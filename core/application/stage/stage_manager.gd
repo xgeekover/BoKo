@@ -44,10 +44,10 @@ func list_stage_cards(world_id: StringName) -> Array[StageCard]:
 	var out: Array[StageCard] = []
 	if _registry == null:
 		return out
-	var snap: ProgressSnapshot = ProgressSnapshot.from_save(_save)
+	var view: ProgressView = _progress()
 	var stages: Array[StageDefinition] = _registry.list_stages(world_id)
 	for i: int in range(stages.size()):
-		out.append(_card(stages, i, snap))
+		out.append(_card(stages, i, view))
 	return out
 
 
@@ -60,7 +60,7 @@ func get_stage_card(stage_id: StringName) -> StageCard:
 	var idx: int = _registry.get_stage_index(stage_id)
 	if idx < 0 or idx >= stages.size():
 		return null
-	return _card(stages, idx, ProgressSnapshot.from_save(_save))
+	return _card(stages, idx, _progress())
 
 
 ## ok → value = null. 실패 code: &"stage_unknown" | &"stage_locked" | &"world_unavailable"
@@ -87,7 +87,7 @@ func open_stage(stage_id: StringName) -> Result:
 	var world_id: StringName = _registry.get_stage_world_id(stage_id)
 	var program: ProgramModel = _restore_program(stage)
 	var attempt := AttemptInfo.new()
-	attempt.attempt_index = ProgressSnapshot.from_save(_save).stage_attempts(stage_id) + 1
+	attempt.attempt_index = _progress().get_stage_attempts(stage_id) + 1
 	_session_serial += 1
 	var session := StageSession.new(stage, world_id, program, BoardSimulation.new(), attempt, _session_serial)
 	_session = session
@@ -126,7 +126,12 @@ func close_stage(reason: StringName = &"leave") -> void:
 
 
 # ------------------------------------------------------------------------------------------------
-func _card(stages: Array[StageDefinition], index: int, snap: ProgressSnapshot) -> StageCard:
+## 진행 읽기는 SaveManager.get_progress_view() 한 곳(§5.14.7 — F-06). 저장이 없으면 빈 진행.
+func _progress() -> ProgressView:
+	return _save.get_progress_view() if _save != null else ProgressView.new()
+
+
+func _card(stages: Array[StageDefinition], index: int, view: ProgressView) -> StageCard:
 	var s: StageDefinition = stages[index]
 	var c := StageCard.new()
 	c.stage_id = s.stage_id
@@ -134,8 +139,8 @@ func _card(stages: Array[StageDefinition], index: int, snap: ProgressSnapshot) -
 	c.title_key = s.title_key
 	c.kind = s.kind
 	c.mission_id = s.mission_id
-	c.completed = snap.stage_completed(s.stage_id)
-	c.best_stars = snap.stage_best_stars(s.stage_id)
+	c.completed = view.is_stage_completed(s.stage_id)
+	c.best_stars = clampi(view.get_stage_best_stars(s.stage_id), 0, 3)
 	c.has_draft = _save != null and not _save.get_draft(s.stage_id).is_empty()
 	var st := UnlockStatus.new()
 	if c.completed:
@@ -145,7 +150,7 @@ func _card(stages: Array[StageDefinition], index: int, snap: ProgressSnapshot) -
 	elif index == 0:
 		st.unlocked = true
 	else:
-		st.unlocked = snap.stage_completed(stages[index - 1].stage_id)
+		st.unlocked = view.is_stage_completed(stages[index - 1].stage_id)
 	c.unlock = st
 	c.unlocked = st.unlocked
 	return c

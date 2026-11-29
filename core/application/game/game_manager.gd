@@ -92,7 +92,7 @@ func has_save() -> bool:
 func is_first_run() -> bool:
 	if has_save():
 		return false
-	return not ProgressSnapshot.from_save(_save).tutorial_done()
+	return not (_save != null and _save.get_progress_view().is_tutorial_done())
 
 
 ## HUB·PUZZLE·RESULT에서, 그 밖 &""
@@ -147,7 +147,7 @@ func continue_game() -> Result:
 		return g
 	if not has_save():
 		return Result.failure_code(&"no_save", "there is no saved progress to continue")
-	var loc: Dictionary = ProgressSnapshot.from_save(_save).last_location()
+	var loc: Dictionary = _last_location()
 	var route: Route = null
 	if not loc.is_empty():
 		var sid: StringName = loc["stage_id"]
@@ -488,6 +488,23 @@ func _set_flow(next: GameState.Flow) -> void:
 
 func _in_test_scene() -> bool:
 	return _flow == GameState.Flow.MAIN_MENU and _current_route != null and _current_route.kind == Route.Kind.TEST_SCENE
+
+
+## progress.last_location(ProgressView — §5.14.7, F-06) → {world_id, anchor, stage_id}(StringName). world_id가 없거나 비면 {}.
+func _last_location() -> Dictionary:
+	if _save == null:
+		return {}
+	var l: Dictionary = _save.get_progress_view().get_last_location()
+	var wid: Variant = l.get("world_id", "")
+	if typeof(wid) != TYPE_STRING or String(wid).is_empty():
+		return {}
+	var anchor: Variant = l.get("anchor", "")
+	var sid: Variant = l.get("stage_id", "")
+	return {
+		"world_id": StringName(wid),
+		"anchor": StringName(anchor) if typeof(anchor) == TYPE_STRING else &"",
+		"stage_id": StringName(sid) if typeof(sid) == TYPE_STRING else &"",
+	}
 
 
 ## T7·T10: 런타임 unavailable(이번 실행 진입 실패)은 StageManager가 모른다 — WorldManager로 보충(N-D13, F-16). ok면 success(null)

@@ -71,6 +71,12 @@ func get_stage_record(stage_id: StringName) -> Dictionary:
 	return _record(_data.stages, stage_id).duplicate(true)
 
 
+## Stop 제외 시도 수(DATA_MODEL §10.9·§12.3 progress.stages[id].attempts). 기록이 없으면 0.
+## [Phase 1 수정 라운드 F-06 — P1-D 임시 다리 ProgressSnapshot의 stage_attempts를 옮김(StageManager가 AttemptInfo에 씀)]
+func get_stage_attempts(stage_id: StringName) -> int:
+	return maxi(Ids.to_json_int(_record(_data.stages, stage_id).get("attempts", 0), 0), 0)
+
+
 ## 그 월드(네임스페이스) 스테이지들의 best_stars 합(주인 없는 기록 포함).
 func stars_in_world(world_id: StringName) -> int:
 	var total: int = 0
@@ -158,6 +164,11 @@ func has_draft(stage_id: StringName) -> bool:
 
 func get_ui_state() -> Dictionary:
 	return _data.ui_state.duplicate(true)
+
+
+## ui_state.tutorial_done(DATA_MODEL §12.3) — GameManager.is_first_run()의 둘째 조건. [F-06 — ProgressSnapshot.tutorial_done을 옮김]
+func is_tutorial_done() -> bool:
+	return _data.ui_state.get("tutorial_done", false) == true
 
 
 # ---------------------------------------------------------------- 내부

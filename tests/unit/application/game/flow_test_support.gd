@@ -5,16 +5,8 @@ extends RefCounted
 ## preload("res://tests/unit/application/game/flow_test_support.gd")로 불러 `Support.StubSave.new()`처럼 쓴다.
 
 
-## boko.save 사전(DATA_MODEL §12.3)을 그대로 돌려주는 SaveData
-class StubSaveData:
-	extends SaveData
-	var d: Dictionary = {}
-
-	func to_dict() -> Dictionary:
-		return d.duplicate(true)
-
-
 ## SaveManager 계약 메서드만 흉내(I/O 없음). calls에 호출을 남긴다.
+## 진행은 data(boko.save 사전 꼴 — DATA_MODEL §12.3의 progress·ui_state 부분만)로 넣고 get_progress_view()로 읽힌다(F-06).
 class StubSave:
 	extends SaveManager
 	var progress: bool = false
@@ -27,10 +19,18 @@ class StubSave:
 	func _init() -> void:
 		super(null, null, null, null)
 
-	func get_data() -> SaveData:
-		var s := StubSaveData.new()
-		s.d = data
-		return s
+	func get_progress_view() -> ProgressView:
+		var s := SaveData.new()
+		var p: Dictionary = _dict(data.get("progress", {}))
+		s.worlds = _dict(p.get("worlds", {})).duplicate(true)
+		s.stages = _dict(p.get("stages", {})).duplicate(true)
+		s.missions = _dict(p.get("missions", {})).duplicate(true)
+		s.last_location = _dict(p.get("last_location", {})).duplicate(true)
+		s.ui_state = _dict(data.get("ui_state", {})).duplicate(true)
+		return ProgressView.new(s)
+
+	static func _dict(v: Variant) -> Dictionary:
+		return v if typeof(v) == TYPE_DICTIONARY else {}
 
 	func has_progress() -> bool:
 		return progress
