@@ -1,0 +1,19 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "창 모드 ID가 headless XML에만 있음(--windowed 없이 게이트) → R3 not_executed(windowed)",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "fail",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "not_executed": [
+   "ZQ-T03(windowed)"
+  ]
+ }
+}

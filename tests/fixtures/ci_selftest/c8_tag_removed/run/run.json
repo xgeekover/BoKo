@@ -1,0 +1,7 @@
+{
+ "format": "boko.ci_run",
+ "run_id": "selftest-c8_tag_removed",
+ "phase": 1,
+ "stages": [],
+ "note": "C8 live fixture — only planned_tests.json · XML · solvability.json are inputs"
+}

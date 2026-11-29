@@ -1,0 +1,6 @@
+R4 CE  declared=241 extracted=241 ok
+R4 MS  declared=163 extracted=163 ok
+R4 UX  declared=11 extracted=11 ok
+R4 TP  declared=241 extracted=241 ok
+R4 ALL declared=656 extracted=656 ok
+PLANNED_TESTS RESULT: PASS total=656 r4=pass

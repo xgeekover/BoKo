@@ -1,0 +1,17 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "태그가 func test_ 바로 위가 아님 → R2",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "fail",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "tag_placement_problems": []
+ }
+}

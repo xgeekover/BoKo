@@ -191,6 +191,10 @@ class Pipeline:
         self.commit = self._git(["rev-parse", "HEAD"]) or "nogit"
         self.dirty = bool(self._git(["status", "--porcelain"]))
         out.append("commit = %s dirty=%s" % (self.commit, self.dirty))
+        if self.phase >= 1 and (self.dirty or self.commit == "nogit"):
+            # C-5(Queen D-048): 게이트 실행은 커밋된 깨끗한 트리에서만 PASS — 판정 G1(judge_ci.py)이 fail로 한다. 일반 실행(--phase 0)은 경고만.
+            out.append("WARNING gate run (--phase %d) on an uncommitted/dirty tree — G1 will fail (commit first)" % self.phase)
+            print("[ci] WARNING --phase %d on an uncommitted/dirty tree: verdict G1 will FAIL (C-5 — commit first)" % self.phase, flush=True)
         out.append("run_dir new = %s" % (not self.preexisted))
         if self.preexisted:
             problems.append("run dir already existed")

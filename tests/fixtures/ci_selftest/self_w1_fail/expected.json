@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "창 모드 XML에 <failure> + 종료 100 → W1",
+ "result": "FAIL",
+ "must_fail": [
+  "W1"
+ ]
+}

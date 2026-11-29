@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "--windowed를 요청(run.json windowed=true)했는데 W1 단계 기록 없음 → W1 not_run",
+ "result": "FAIL",
+ "must_fail": [
+  "W1"
+ ]
+}

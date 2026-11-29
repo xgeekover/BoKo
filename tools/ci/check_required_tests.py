@@ -9,6 +9,9 @@ R3 실행·통과 — 태그된 ID의 함수가 이번 XML에 <testcase name=…
 R4 추출 개수 — planned_tests.json의 r4_pass(문서 합계 = 추출 수).
 R5 동적 케이스 — TP-SOLVE 케이스 수 = C7 S1의 스테이지 수(모듈 CLI가 없는 Phase 4 전에는 해당 없음), `수정됨` 이상 BUG-*는 R1·R3.
 면제: tests/waivers.json(승인자 = 사용자). 면제된 ID는 통과로 세지 않고 따로 보인다. 채택 상태: tests/plan_decisions.json.
+사라진 계획 ID(§5.3 끝 — 수정 라운드 B-11): 가장 최근 게이트 증거 `docs/phase-reports/evidence/P<N>/<run_id>/planned_tests.json`
+  (Phase 번호가 가장 큰 것, 같으면 run_id가 가장 늦은 것 — tools/ci/save_gate_evidence.py가 남긴다)의 ID 중 이번 계획 목록에 없는 것을
+  `removed_since_last_gate`에 적고 `WARN removed_since_last_gate …` 줄로 보고한다(경고 — 판정은 바꾸지 않는다. 계획 축소는 문서 변경 이력으로만).
 --phase 0(기본) = 요구 집합 없음(R1 공집합) — 매 작업 단위 실행용. Phase 게이트는 --phase N(PHASE1_NOTES N-14).
 출력: <run_dir>/required_tests.json(§5.4 꼴) · 마지막 줄 `REQUIRED_TESTS RESULT: PASS|FAIL phase=<N> required=<r> missing=<m> failed=<f>`.
 실행: python3 -I tools/ci/check_required_tests.py <run_dir> --phase N [--repo <root>]
@@ -108,6 +111,28 @@ def read_xml_cases(run_dir, sub):
     return out
 
 
+def last_gate_planned(repo):
+    """→ (상대 경로 | None, 그 증거의 계획 ID 집합). 증거 폴더 이름: P<N>/<run_id>/ (run_id는 UTC 시각으로 시작 — 사전순 = 시간순)."""
+    root = os.path.join(repo, "docs", "phase-reports", "evidence")
+    best = None
+    if os.path.isdir(root):
+        for pdir in os.listdir(root):
+            m = re.match(r"^P(\d+)$", pdir)
+            if not m or not os.path.isdir(os.path.join(root, pdir)):
+                continue
+            for rid in os.listdir(os.path.join(root, pdir)):
+                f = os.path.join(root, pdir, rid, "planned_tests.json")
+                if os.path.isfile(f):
+                    key = (int(m.group(1)), rid)
+                    if best is None or key > best[0]:
+                        best = (key, f)
+    if best is None:
+        return None, set()
+    doc = load_json(best[1], None)
+    ids = {p.get("id") for p in (doc or {}).get("ids", []) if isinstance(p, dict) and p.get("id")}
+    return os.path.relpath(best[1], repo).replace(os.sep, "/"), ids
+
+
 def load_json(path, default):
     try:
         with open(path, encoding="utf-8") as f:
@@ -195,6 +220,8 @@ def main(argv):
                 ok = bid in by_id and all(xml_headless.get((t["classname"], t["func"])) == "passed" for t in by_id[bid])
                 r5["bugs"].append({"id": bid, "ok": ok})
                 r5_pass = r5_pass and ok
+    gate_path, gate_ids = last_gate_planned(repo)
+    removed = sorted(gate_ids - set(planned))
     r1 = not missing
     r2 = not duplicates and not typo and not placement
     r3 = not failed and not [x for x in not_executed]
@@ -206,7 +233,7 @@ def main(argv):
         "tagged_total": len(by_id),
         "missing_in_source": missing, "not_executed": sorted(set(not_executed)), "failed": sorted(set(failed)),
         "orphan_or_typo_ids": typo, "duplicate_ids": duplicates, "tag_placement_problems": placement,
-        "waived": [waived[w] for w in sorted(waived)], "removed_since_last_gate": [],
+        "waived": [waived[w] for w in sorted(waived)], "removed_since_last_gate": removed, "last_gate_evidence": gate_path,
         "r1": r1, "r2": r2, "r3": r3, "r4": r4, "r5": r5_pass, "r5_detail": r5, "result": result,
     }
     with open(os.path.join(run_dir, "required_tests.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -219,6 +246,8 @@ def main(argv):
     for k in ("not_executed", "failed", "orphan_or_typo_ids", "duplicate_ids", "tag_placement_problems"):
         if doc[k]:
             print("%s: %s" % (k, ", ".join(doc[k][:40])))
+    if removed:
+        print("WARN removed_since_last_gate (vs %s): %s" % (gate_path, ", ".join(removed[:40]) + (" …" if len(removed) > 40 else "")))
     print("REQUIRED_TESTS RESULT: %s phase=%d required=%d missing=%d failed=%d" % (result, phase, len(required), len(missing), len(doc["failed"])))
     return 0 if result == "PASS" else 1
 

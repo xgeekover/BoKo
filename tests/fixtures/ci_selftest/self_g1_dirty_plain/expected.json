@@ -1,0 +1,9 @@
+{
+ "self_id": null,
+ "note": "일반 실행(--phase 0) + dirty → G1 warn(경고만, 판정 PASS)",
+ "result": "PASS",
+ "must_fail": [],
+ "must_warn": [
+  "G1"
+ ]
+}

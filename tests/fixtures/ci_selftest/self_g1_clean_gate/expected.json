@@ -1,0 +1,6 @@
+{
+ "self_id": null,
+ "note": "--phase 1 게이트 + 깨끗한 커밋 → G1 pass(대조군)",
+ "result": "PASS",
+ "must_fail": []
+}

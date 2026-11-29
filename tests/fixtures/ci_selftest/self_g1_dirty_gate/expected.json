@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "--phase 1 게이트 실행 + dirty 트리 → G1 fail(C-5)",
+ "result": "FAIL",
+ "must_fail": [
+  "G1"
+ ]
+}
