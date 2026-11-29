@@ -1,0 +1,48 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+tonemap_mode = 2
+ssao_enabled = false
+glow_enabled = false
+fog_enabled = true
+fog_density = 0.002
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_1"]
+exposure_multiplier = 1.1
+dof_blur_far_enabled = false
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_1"]
+collision_mode = 0
+gravity = Vector3(0, -2, 0)
+
+[node name="Hub" type="Node3D"]
+
+[node name="Env" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+camera_attributes = SubResource("CameraAttributesPractical_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+shadow_enabled = false
+
+[node name="Lamp" type="OmniLight3D" parent="."]
+omni_range = 6.0
+
+[node name="Confetti" type="GPUParticles3D" parent="."]
+amount = 120
+process_material = SubResource("ParticleProcessMaterial_1")
+
+[node name="Dust" type="CPUParticles3D" parent="."]
+
+[node name="Torch" type="CPUParticles3D" parent="."]
+amount = 64
+
+[node name="Glow2D" type="PointLight2D" parent="."]
+shadow_enabled = true

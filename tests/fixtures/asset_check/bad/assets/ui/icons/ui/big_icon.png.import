@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/ui/icons/ui/big_icon.png"
+
+[params]
+
+compress/mode=2
+mipmaps/generate=false
+process/size_limit=0
+svg/scale=1.0
