@@ -33,6 +33,8 @@ func report_status() -> StringName:
 			return &"quarantined"
 		State.DISABLED_DEPENDENCY:
 			return &"disabled_dependency"
+		State.REGISTERED, State.ACTIVE, State.UNAVAILABLE:
+			return &"loaded"   # 런타임 문제(REF_ENTRY_SCENE_FAILED 등)는 부팅 상태를 바꾸지 않는다(§3.4.11)
 	return &"quarantined" if has_errors() else &"loaded"
 
 
