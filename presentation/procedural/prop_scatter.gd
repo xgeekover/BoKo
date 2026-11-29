@@ -1,0 +1,102 @@
+class_name PropScatter
+extends RefCounted
+## 반복 소품을 MultiMesh로 그리기(PERFORMANCE_PLAN §5.6 — Compatibility는 자동 배칭이 없다, 실측 draw call 1,176 → 32).
+## MM-1 같은 메시+재질 반복 → MultiMesh · MM-4 공간 덩어리(기본 16 m × 16 m)마다 따로(덩어리 단위 절두체 컬링)
+## MM-5 색만 다른 인스턴스는 재질 복제 없이 인스턴스 색 · MM-6 재질 하나 공유 · MM-7 먼 소품은 visibility_range_end.
+## placement = {"generator": StringName, "variant": int(선택, 0), "transform": Transform3D, "color": Color(선택 — 곱하는 색)}
+
+const DEFAULT_CHUNK: float = 16.0
+
+
+## placements → Node3D(자식 = MultiMeshInstance3D, 이름 "MM_<생성기>_v<variant>_<cx>_<cz>"). 모르는 생성기는 건너뛴다
+static func build(library: ProceduralAssetLibrary, placements: Array[Dictionary], chunk_size: float = DEFAULT_CHUNK,
+		visibility_end: float = 0.0) -> Node3D:
+	var root := Node3D.new()
+	root.name = "PropScatter"
+	var groups: Dictionary = {}   # "gen|variant|cx|cz" → Array[Dictionary]
+	for pl: Dictionary in placements:
+		var gen: StringName = StringName(String(pl.get("generator", "")))
+		if not library.has_mesh(gen):
+			continue
+		var variant: int = int(pl.get("variant", 0))
+		var xf: Transform3D = pl.get("transform", Transform3D.IDENTITY)
+		var cx: int = floori(xf.origin.x / chunk_size)
+		var cz: int = floori(xf.origin.z / chunk_size)
+		var gk: String = "%s|%d|%d|%d" % [gen, variant, cx, cz]
+		if not groups.has(gk):
+			groups[gk] = []
+		(groups[gk] as Array).append(pl)
+	var keys: Array = groups.keys()
+	keys.sort()
+	for gk: String in keys:
+		var parts: PackedStringArray = gk.split("|")
+		var items: Array = groups[gk]
+		var gen2: StringName = StringName(parts[0])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var colored: bool = false
+		for it: Dictionary in items:
+			if it.has("color"):
+				colored = true
+		mm.use_colors = colored
+		mm.mesh = library.build_mesh(gen2, int(parts[1]))
+		mm.instance_count = items.size()
+		for i: int in range(items.size()):
+			var it2: Dictionary = items[i]
+			mm.set_instance_transform(i, it2.get("transform", Transform3D.IDENTITY))
+			if colored:
+				mm.set_instance_color(i, LowPolyPalette.to_color(it2.get("color", null), Color.WHITE))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "MM_%s_v%s_%s_%s" % [parts[0], parts[1], parts[2], parts[3]]
+		mmi.multimesh = mm
+		if visibility_end > 0.0:
+			mmi.visibility_range_end = visibility_end
+		root.add_child(mmi)
+	return root
+
+
+## 결정적 흩뿌리기: 반지름 radius 원 안에 생성기별 개수 counts({생성기: 개수})를 놓는다.
+## keep_clear = 비워 둘 원들(Vector3(x, z, 반지름) — 착륙 광장·NPC 자리·길). 같은 seed_value = 같은 배치
+static func scatter_disc(counts: Dictionary, radius: float, seed_value: int, keep_clear: Array[Vector3] = [],
+		variants: int = 3) -> Array[Dictionary]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var out: Array[Dictionary] = []
+	var gens: Array = counts.keys()
+	gens.sort()
+	for g: Variant in gens:
+		var gen: StringName = StringName(String(g))
+		var n: int = int(counts[g])
+		var placed: int = 0
+		var tries: int = 0
+		while placed < n and tries < n * 30:
+			tries += 1
+			var r: float = radius * sqrt(rng.randf())
+			var a: float = rng.randf() * TAU
+			var p := Vector3(cos(a) * r, 0.0, sin(a) * r)
+			var blocked: bool = false
+			for c: Vector3 in keep_clear:
+				if Vector2(p.x - c.x, p.z - c.y).length() < c.z:
+					blocked = true
+					break
+			if blocked:
+				continue
+			var s: float = rng.randf_range(0.8, 1.25)
+			var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s))
+			out.append({"generator": gen, "variant": rng.randi_range(0, maxi(variants - 1, 0)), "transform": Transform3D(basis, p)})
+			placed += 1
+	return out
+
+
+## 노드 아래 MultiMeshInstance3D·MeshInstance3D의 삼각형 합(인스턴스 수 곱함) — 측정·테스트 보조
+static func count_triangles(root: Node) -> int:
+	var total: int = 0
+	for c: Node in root.get_children():
+		if c is MultiMeshInstance3D:
+			var mm: MultiMesh = (c as MultiMeshInstance3D).multimesh
+			if mm != null:
+				total += LowPolyMeshBuilder.count_triangles(mm.mesh) * mm.instance_count
+		elif c is MeshInstance3D:
+			total += LowPolyMeshBuilder.count_triangles((c as MeshInstance3D).mesh)
+		total += count_triangles(c)
+	return total
