@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.2, Phase 1 정본 동기화)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.3, Phase 1 수정 라운드 정본 반영)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -1982,6 +1982,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-11-29 | 0.7 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-202, 문구 보충만, 필드·`schema_version` 불변): §12.5 M-4 — 마이그레이션 쓰기는 PRIMARY를 읽은 직후 기억한 지문으로 하고, 성공하면 그 결과의 지문을 다시 기억해 이어지는 일반 저장이 PRIMARY에 쓰이게 한다(ARCHITECTURE v0.7 §5.14.7 SM-7 ①②). v0.6 글자대로면 빈 지문 = "없을 때만 만들기"로 불려 스키마를 올린 첫 업데이트 뒤 모든 저장이 충돌 사본으로 갔다. 회귀 TEST_PLAN SD-T29 | G4 |
 | 2026-11-29 | 0.7.1 | Queen(Phase 1): §1.6 asset_keys 예시 `kind`를 필드 표 값 `mat`으로 정정(예시와 표의 모순, P1-A N-21) — 스키마 불변 | Queen |
 | 2026-11-29 | 0.7.2 | **Phase 1 정본 동기화**(병합 코드 대조 — 문구 보충만, 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §1.3 SemVer 숫자 마디 최대 18자리(N-04) · §3.1 디버그 꺾쇠 `【key】` 표기 정정(N-C05) · §12.3 불러올 때의 관대한 읽기(초안 `draft_too_large`·`draft_trimmed` 등, N-B17) · §12.4 설정 읽기 세부(PRIMARY → 없을 때만 TEMP → 기본값, `settings.corrupt-<mtime>.json`, 필드별 기본값, N-B15) · §14 `parse(d, issues)` + `from_dict` 감싸개·조회 보조(N-D26·N-D28) | P1-F(Queen 배정) |
+| 2026-11-29 | 0.7.3 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §12.1 트리 `owner.json`(tmp가 소유 기록일 수 있음, C-3)·`corrupt` 이름 3가지(F-01) · §12.4 설정 파일 열 수 없음 = 기본값 메모리 전용·쓰기 0(C-2) · §12.5 손상 복구 순서 — 읽어 봤지만 못 쓴 사본 전부 보관(되살렸든 새로 시작했든, F-01)·열 수 없는 사본 ≠ 손상 → 저장 안 하는 실행(C-2) · §9.2 `world_file` = 모듈 루트 파일 이름만(A-11 — MODULE_SYSTEM §2.1과 같게) | P1-H(Queen 배정) |
 
 ---
 
