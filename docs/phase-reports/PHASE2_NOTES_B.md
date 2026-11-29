@@ -9,11 +9,12 @@
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree HEAD = `c2c48e9`(지시 커밋 — 빨리 감기 불필요). 기준선 `tools/ci/run_ci.sh` → `CI_VERDICT RESULT: PASS failed_checks=0`, GdUnit4 testcase 424(run `20261129T215614Z-c2c48e9-9t3o`) |
 | 0. 정본 읽기 | 완료 | PHASE2_PLAN(P2-B 행) · WAVE1_BRIEF §2~§5 · BRIEF §8·D-001~D-050 · ARCHITECTURE §2.3·§2.4(R-3·R-16·R-18·R-19)·§4.3·§4.4·§5.15·§6.2·§7.1·§7.2·§9·§13 · ADR-0026 · ADR-0010 결정 4 · GAME_DESIGN §3.3·§3.6·§4.1 · UI_UX_SPEC §2.3·§7.7 · TEST_PLAN §3.14 SCN·§4.1·§4.2·§7 · PERFORMANCE_PLAN §5.1·§5.4·§5.9 · 기존 `input_manager.gd`(P1-E 최소판) |
-| 1. 탐험 코어 | 진행 중 | PlayerController·InteractionArea·Interactable·NpcView·ExploreObjectView·WorldHubController·CameraController·InputManager 확장·시험 허브. headless 손 시험(`build/scratch/P2-B/drive.gd` — 저장소 밖으로 나가지 않는 git 무시 폴더)으로 걷기·달리기·제자리 회전·점프·경사·계단·벽·좁은 틈·낙하 복귀·NPC 상호작용 확인 |
-| 2. 단위 테스트 | 완료 | headless 50개(아래 표). `tools/ci/run_ci.sh` → PASS, testcase 474(run `20261129T223404Z-032ceaa-m5dx`, 커밋 전 작업 트리) |
+| 1. 탐험 코어 | 완료 | PlayerController·InteractionArea·Interactable·NpcView·ExploreObjectView·WorldHubController·CameraController·InputManager 확장·시험 허브. headless 손 시험(`build/scratch/P2-B/drive.gd` — 저장소 밖으로 나가지 않는 git 무시 폴더)으로 걷기·달리기·제자리 회전·점프·경사·계단·벽·좁은 틈·낙하 복귀·NPC 상호작용 확인 |
+| 2. 단위 테스트 | 완료 | headless 51개(아래 표 — 리그 한 번 재생 뒤 idle 복귀 1개 추가) |
 | 3. SCN-01·02(창 모드) | 완료(1차) | `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd` → 2/2 PASSED(10.5 s · 34.3 s). 게이트 실행(`--phase 2 --windowed`)은 단계 5 |
-| 4. 판별력(변이) 확인 | 대기 | |
-| 5. 스크린샷 | 대기 | |
+| 4. 판별력(변이) 확인 | 완료 | 변이 13개 모두 해당 테스트가 실패(아래 표) |
+| 5. 스크린샷 | 완료 | `build/evidence/P2/explore/` 17장 + `index.md`(실제 창 1920×1080) |
+| 6. 게이트 실행 | 아래 "실제로 돌린 명령" | 커밋한 깨끗한 트리에서 `run_ci.sh` · `run_ci.sh --phase 2 --windowed` |
 
 ## 만든 것
 
@@ -38,12 +39,32 @@
 |---|---|---|---|---|
 | **SCN-01** | `tests/ui/test_explore_scenarios.gd` `test_explore_movement_script` | 창(W1) | 실제 창·렌더러·물리, 시험 허브 씬 전체, PlayerController·InteractionArea·NpcView·WorldHubController·CameraController·InputManager·InputMap(실제 키 이벤트 W·Shift·S·Space·E) | FakeRig(플레이어·NPC 리그). 셸(App) 없이 허브 단독 |
 | **SCN-02** | 같은 파일 `test_collision_and_fall_recovery` | 창(W1) | 위와 같음(길 따라가기·벽 밀기 = 이동 액션 세기) | FakeRig |
-| (ID 없음) | `tests/unit/presentation/explore/test_player_in_test_hub.gd` 7개 | headless | 위 시험 허브·물리(창 모드 시나리오의 매 실행 회귀판 — 리그 교체·일시정지·모달/입력 끔·벽·계단/경사·서쪽 낙하 복귀·게시판 상호작용) | FakeRig |
+| (ID 없음) | `tests/unit/presentation/explore/test_player_in_test_hub.gd` 8개 | headless | 위 시험 허브·물리(창 모드 시나리오의 매 실행 회귀판 — 리그 교체·일시정지·모달/입력 끔·벽·계단/경사·서쪽 낙하 복귀·게시판 상호작용·한 번 재생 뒤 idle 복귀) | FakeRig |
 | (ID 없음) | `…/explore/test_explore_locomotion.gd` 9 · `test_stuck_watchdog.gd` 6 · `test_interaction_pick.gd` 7 | headless | 순수 함수(ExploreLocomotion·StuckWatchdog·InteractionArea.pick) | — |
 | (ID 없음) | `tests/unit/presentation/input/test_input_contexts.gd` 11 | headless | InputManager·InputMap·Input 싱글턴·LineEdit 포커스 | — |
 | (ID 없음) | `tests/unit/presentation/camera/test_camera_follow.gd` 10 | headless | CameraController·실제 물리 공간 벽(StaticBody3D)·InputManager | — (시간은 `step(1/60)` 직접 구동) |
 
 보조: `tests/unit/presentation/explore/explore_driver.gd`(class_name 없음 — 허브 띄우기·입력 흉내·끼임/화면 이탈 감시, 두 suite가 preload).
+
+## 판별력 확인 — 변이를 하나씩 넣고 해당 테스트 실행(되돌림 = `git checkout -- <파일>`)
+
+실행기: `build/scratch/P2-B/mutate.py`(git 무시 폴더). 창 모드 = `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd`, headless = `tools/ci/run_tests.sh --add <suite>`.
+
+| # | 변이 | 실행한 테스트 | 결과(첫 실패) |
+|---|---|---|---|
+| M1 | 복귀 지점 무시(늘 시작 지점으로) | SCN-02 · 허브 회귀 | 둘 다 실패 — 복귀 위치가 남쪽 복귀 지점에서 7.5 m(창) / 서쪽 지점에서 17.4 m(headless) |
+| M2 | 다리 광선 끔(계단 오르기 없음 — 캡슐을 발밑까지) | SCN-02 · 허브 회귀 | 둘 다 실패 — `did not reach stairs_up (at (-3.20, 0.01, -9.99))` / 계단 시험 |
+| M3 | 집 벽 충돌 없음(벽 통과) | SCN-02 · 허브 회귀 | 둘 다 실패 — 최대 x 19.54(창) / 12.16(headless), 한계 5.73 |
+| M4 | 낙하 복귀 지연 0 s | SCN-02 | 실패 — 지연 0.00 s(기대 0.9~1.3) |
+| M5 | 리그에 이동 혼합 값 안 보냄 | SCN-01 · 허브 회귀 | 둘 다 실패 — 걷는 중 리그 상태 idle(기대 walk) / `set_locomotion` 0회 |
+| M6 | 제자리 회전 없음 | SCN-01 | 실패 — rig `turn` 0회(기대 1). (첫 시도는 변이가 `hspeed`를 안 쓰게 만들어 경고=오류로 스크립트 로드 실패 — 변이를 고쳐 다시 실행) |
+| M7 | 상호작용 신호(`interacted`) 안 냄 | SCN-01 | 실패 — `interacted` 빈 배열(기대 [test_guide]) |
+| M8 | 벽 밀기를 끼임으로 봄(막힘 무시) | SCN-02 · 허브 회귀 | 둘 다 실패 — 끼임 처리로 순간 이동해 최대 x 18.11 / `trips` 1(기대 0) |
+| M9 | 문맥 무시하고 이동 벡터 | 입력 문맥 단위 | 실패 6/11 — 빈 스택에서 (0, −1) |
+| M10 | 카메라 가림 무시(당기지 않음) | 카메라 단위 | 실패 2/10 — 가림 판정 false |
+| M11 | 상호작용 정면 ±60° 무시 | 고르기 단위 · 허브 회귀 | 둘 다 실패 — 등 뒤 대상 'b' / 등 돌려도 test_board 선택 |
+| M12 | 카메라 회전 감쇠·속도 상한 없음 | 카메라 단위 | 실패 2/10 — 한 프레임 회전 0.09 rad(상한 0.0417) |
+| M13 | 한 번 재생 상태 뒤 혼합 값 다시 안 보냄 | 허브 회귀 | 실패 — 점프 착지 뒤 리그 상태 jump(기대 idle) |
 
 ## 정본과 다르게 한 곳 · 보충 (N-B)
 
@@ -76,6 +97,10 @@
 - **Q-B5 (상호작용 거리 정본 불일치)**: GAME_DESIGN §4.1.2 "거리 ≤ 1.6 m · 정면 ±60°" vs WF-04 §1 "상호작용 가능 거리(≤ 2.5 m)에서만 뜨는 월드 말풍선". 구현은 GAME_DESIGN 수치(1.6 m — `PlayerTuning.INTERACT_DISTANCE` 한 곳). WF-04를 1.6 m로 맞추거나 말풍선 표시 거리를 따로 둘지 정본 정리 요청.
 
 - **Q-B6 (FakeRig 이름 — 병합 주의)**: `tests/support/fake_rig.gd` `FakeRig`(CharacterRig 기록 대역)는 이 지시의 소유 파일이다. P2-A가 리그 교체 시험용으로 같은 이름의 대역을 따로 만들면 병합 때 R-10(class_name 중복). 하나로 합칠 것(이 대역은 `calls`·`state_history`·`played()`·`last_params()`·`locomotion_state()`·소켓 4개·`auto_finish`).
+
+## 증거 스크린샷 (실제 창 1920×1080 · Compatibility · M4 · 리그 없음 = 자리 표시 캡슐)
+
+`build/evidence/P2/explore/`(git 무시 — Queen 확인용): `01_spawn` · `02_walk`(3.00 m/s) · `03_run`(5.50 m/s) · `04_turn_in_place`(제자리) · `05_jump_apex`(1.0 m 턱 위로, 발 높이 1.17 m) · `06_on_ledge` · `07_stairs`(0.76 m 지점) · `08_deck_top`(1.51 m) · `09_ramp` · `10_wall_push`(x 5.68 — 벽면 6.0 − 반지름 0.3) · `11_camera_pulled_in`(집에 가려 2.05 m로 당김) · `12_narrow_gap` · `13_edge` · `14_falling`(카메라 고정·바라봄) · `15_recovered`(남쪽 복귀 지점, 낙하 한계 아래로 간 뒤 0.98 s) · `16_npc_focus`(머리 위 표시) · `17_npc_interacted`(NPC가 돌아봄) + `index.md`(장면별 위치·속도·바닥·카메라 거리). 만든 스크립트 `build/scratch/P2-B/evidence.gd`(`tools/ci/g --windowed --resolution 1920x1080 --path . --script res://build/scratch/P2-B/evidence.gd`).
 
 ## 실제로 돌린 명령과 결과
 
