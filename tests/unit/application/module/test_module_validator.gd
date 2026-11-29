@@ -347,3 +347,79 @@ func test_locale_namespace_is_required_and_must_be_the_module_id() -> void:
 	assert_object(_find(wrong, "LOC_UNKNOWN_FIELD")).is_null()
 	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", 7))
 	_assert_issue(_run(), "LOC_WRONG_TYPE", "locales/ko.json", "$.namespace")
+
+
+func _codes_at(rec: ModuleRecord) -> PackedStringArray:
+	var out := PackedStringArray()
+	for i: ModuleIssue in rec.issues:
+		out.append("%s %s %s" % [i.code, i.file, i.json_path])
+	return out
+
+
+## 잠금 해제 조건의 자기 모듈 대상은 반드시 있어야 한다(DATA_MODEL §8.4 "없으면 검증 오류 REF_UNKNOWN_ID", MODULE_SYSTEM §3.4.4) —
+## world.unlock·미션 unlock·허브 state_props visible_when·스테이지 unlock. 다른 모듈 대상은 "충족 간주" 규칙이라 의존 선언도 존재 확인도 없다.
+## (검토 A-08: 자기 모듈 오타가 그대로 통과 → 그 월드·스테이지가 영영 열리지 않음)
+func test_own_module_unlock_targets_must_exist() -> void:
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	w["unlock"] = {"mode": "any", "requires": [
+		{"type": "stage_completed", "stage_id": "sky_garden_min.s99"},
+		{"type": "world_completed", "world_id": "other_world"},
+		{"type": "stage_completed", "stage_id": "other_world.s01"},
+		{"type": "mission_completed", "mission_id": "other_world.m07"}]}
+	((w["missions"] as Array)[0] as Dictionary)["unlock"] = {"requires": [
+		{"type": "stage_stars_at_least", "stage_id": "sky_garden_min.s1", "stars": 2},
+		{"type": "stage_completed", "stage_id": "sky_garden_min.s02"}]}
+	(w["hub"] as Dictionary)["state_props"] = [{"node": "Bridge", "visible_when": {"requires": [
+		{"type": "mission_completed", "mission_id": "sky_garden_min.m99"}]}}]
+	_src.put_json("sky_garden_min", "world.json", w)
+	var s2: Dictionary = _src.get_json("sky_garden_min", "stages/s02.json")
+	s2["unlock"] = {"requires": [{"type": "mission_completed", "mission_id": "sky_garden_min.m01"},
+			{"type": "stage_completed", "stage_id": "sky_garden_min.s03"}]}
+	_src.put_json("sky_garden_min", "stages/s02.json", s2)
+	var rec := _run()
+	assert_array(_codes_at(rec)).contains_exactly_in_any_order([
+		"REF_UNKNOWN_ID world.json $.unlock.requires[0].stage_id",
+		"REF_UNKNOWN_ID world.json $.missions[0].unlock.requires[0].stage_id",
+		"REF_UNKNOWN_ID world.json $.hub.state_props[0].visible_when.requires[0].mission_id",
+		"REF_UNKNOWN_ID stages/s02.json $.unlock.requires[1].stage_id"])
+	var e := _find(rec, "REF_UNKNOWN_ID", "world.json", "$.unlock.requires[0].stage_id")
+	if e != null:
+		assert_str(e.message).is_equal("stage \"sky_garden_min.s99\" is not defined in this module")
+		assert_str(String(e.details.get("kind", ""))).is_equal("stage")
+
+
+## 스테이지 learning.objectives는 world.json learning_objectives에 있어야 한다(DATA_MODEL §7.3, MODULE_SYSTEM §3.4.4) — 검토 A-08
+func test_stage_learning_objectives_must_be_defined() -> void:
+	var s1: Dictionary = _src.get_json("sky_garden_min", "stages/s01.json")
+	(s1["learning"] as Dictionary)["objectives"] = ["sky_garden_min.obj_sequence", "sky_garden_min.obj_typo"]
+	_src.put_json("sky_garden_min", "stages/s01.json", s1)
+	var rec := _run()
+	assert_array(_codes_at(rec)).contains_exactly(["REF_UNKNOWN_ID stages/s01.json $.learning.objectives[1]"])
+	var e := _find(rec, "REF_UNKNOWN_ID")
+	if e != null:
+		assert_str(e.message).is_equal("objective \"sky_garden_min.obj_typo\" is not defined in this module")
+
+
+## 보상 items(꾸미기 NsId — DATA_MODEL §7.10·§11.2): 자기 모듈 것은 world.json cosmetics에 있어야 하고(REF_UNKNOWN_ID), 다른 모듈 것은
+## 그 모듈을 dependencies에 선언해야 한다(REF_UNDECLARED_DEPENDENCY — 잠금 해제 조건 밖 참조, §2.3). core.* 꾸미기는 Core 소유(P4 대조).
+func test_reward_items_own_and_foreign_references() -> void:
+	var m: Dictionary = _src.get_json("sky_garden_min", "manifest.json")
+	m["dependencies"] = [{"module_id": "declared_world", "min_version": "1.0.0", "optional": true}]
+	_src.put_json("sky_garden_min", "manifest.json", m)
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	w["cosmetics"] = [{"cosmetic_id": "sky_garden_min.cos_hat"}]
+	w["rewards"] = {"world_complete": {"coins": 10, "xp": 5, "items": ["sky_garden_min.cos_hat", "other_world.cos_cape"]}}
+	((w["missions"] as Array)[0] as Dictionary)["rewards"] = {"coins": 1, "items": ["sky_garden_min.cos_nope", "core.cos_star"]}
+	_src.put_json("sky_garden_min", "world.json", w)
+	var s1: Dictionary = _src.get_json("sky_garden_min", "stages/s01.json")
+	s1["rewards"] = {"first_clear": {"coins": 3, "items": ["declared_world.cos_scarf", "bad id"]}}
+	_src.put_json("sky_garden_min", "stages/s01.json", s1)
+	var rec := _run()
+	assert_array(_codes_at(rec)).contains_exactly_in_any_order([
+		"REF_UNDECLARED_DEPENDENCY world.json $.rewards.world_complete.items[1]",
+		"REF_UNKNOWN_ID world.json $.missions[0].rewards.items[0]",
+		"ID_BAD_NSID stages/s01.json $.rewards.first_clear.items[1]"])
+	var e := _find(rec, "REF_UNDECLARED_DEPENDENCY")
+	if e != null:
+		assert_str(e.message).is_equal("references \"other_world.cos_cape\" of module \"other_world\" without declaring a dependency")
+		assert_str(String(e.details.get("module_id", ""))).is_equal("other_world")
