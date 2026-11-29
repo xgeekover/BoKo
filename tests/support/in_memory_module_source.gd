@@ -29,6 +29,10 @@ func get_trust_level() -> StringName:
 	return trust_level
 
 
+func get_root() -> String:
+	return root
+
+
 func list_module_dirs() -> PackedStringArray:
 	var names: Dictionary = {}
 	for p: String in files.keys():

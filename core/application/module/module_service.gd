@@ -47,7 +47,7 @@ func discover_all() -> ModuleLoadReport:
 		if source == null:
 			continue
 		var dirs: PackedStringArray = source.list_module_dirs()
-		_source_info.append({"source_id": String(source.get_source_id()), "root": _root_of(dirs), "error": null})
+		_source_info.append({"source_id": String(source.get_source_id()), "root": source.get_root().trim_suffix("/"), "error": null})
 		for dir: String in dirs:
 			listed.append([source, dir])
 	var validated: Dictionary = {}      # 검증한 dir → true
@@ -217,11 +217,12 @@ func _include_dependencies(listed: Array[Array], vopts: ValidationOptions, valid
 
 
 ## ID_DUPLICATE_MODULE(DATA_MODEL §2.3): builtin끼리(또는 external끼리) 겹치면 모두, external이 builtin과 겹치면 external만.
+## manifest를 못 읽은 기록도 디렉터리 이름(= ModuleRecord.module_id, MODULE_SYSTEM §5.1)으로 그룹에 넣는다 — builtin은
+## MANIFEST_ID_DIR_MISMATCH로 디렉터리 이름 = module_id가 강제되므로 manifest가 깨져도 그 이름은 builtin의 것이다(검토 A-12:
+## 안 그러면 같은 이름의 external이 그 월드 자리·진행 저장 키를 넘겨받는다). 이미 격리된 기록에 붙는 코드 하나가 늘 뿐이다.
 func _apply_module_id_uniqueness() -> void:
 	var groups: Dictionary = {}
 	for rec: ModuleRecord in _records:
-		if rec.manifest == null:
-			continue
 		if not groups.has(rec.module_id):
 			groups[rec.module_id] = []
 		(groups[rec.module_id] as Array).append(rec)
@@ -360,10 +361,6 @@ func _write_report() -> void:
 func _phase() -> StringName:
 	var vopts: ValidationOptions = _options.validation if _options.validation != null else ValidationOptions.new()
 	return vopts.issue_phase()
-
-
-static func _root_of(dirs: PackedStringArray) -> String:
-	return dirs[0].trim_suffix("/").get_base_dir() if dirs.size() > 0 else ""
 
 
 static func _error_codes(rec: ModuleRecord) -> PackedStringArray:

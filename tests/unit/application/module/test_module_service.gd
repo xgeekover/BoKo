@@ -200,3 +200,59 @@ func test_report_truncates_and_orders() -> void:
 	assert_int((mods[1]["issues"] as Array).size()).is_equal(3)
 	assert_str(String(((mods[1]["issues"] as Array)[0] as Dictionary)["json_path"])).is_equal("$.x[0]")
 	assert_object(mods[1]["module_version"]).is_null()
+
+
+## builtin manifest가 깨져도 그 디렉터리 이름(= builtin의 module_id — MANIFEST_ID_DIR_MISMATCH가 강제)은 builtin의 것이다:
+## 같은 이름의 external은 ID_DUPLICATE_MODULE로 격리(DATA_MODEL §2.3 "external이 builtin과 겹치면 external만", MODULE_SYSTEM §5.1
+## ModuleRecord.module_id "manifest를 못 읽으면 디렉터리 이름") — 검토 A-12
+func test_external_cannot_take_the_id_of_a_broken_builtin() -> void:
+	var builtin := InMemoryModuleSource.new(&"builtin", &"builtin", "mem://modules")
+	builtin.add_module("alpha_world")
+	builtin.put_text("alpha_world", "manifest.json", '{"format": "boko.manifest", ')   # 파싱 실패
+	builtin.add_module("beta_world")
+	builtin.remove("beta_world", "manifest.json")                                       # manifest 없음
+	var ext := InMemoryModuleSource.new(&"user", &"external", "mem://user_modules")
+	ext.add_module("alpha_world")
+	ext.add_module("beta_world")
+	ext.add_module("gamma_world")
+	var b: Dictionary = Support.boot([builtin, ext])
+	var registry: WorldRegistry = b["registry"]
+	var rows := PackedStringArray()
+	for rec: ModuleRecord in (b["service"] as ModuleService).list_records():
+		var codes := PackedStringArray()
+		for i: ModuleIssue in rec.issues:
+			if i.is_error():
+				codes.append(String(i.code))
+		rows.append("%s %s %s %s" % [rec.module_id, rec.trust_level, rec.report_status(), ",".join(codes)])
+	assert_array(rows).contains_exactly_in_any_order([
+		"gamma_world external loaded ",
+		"alpha_world builtin quarantined JSON_PARSE_ERROR",
+		"alpha_world external quarantined ID_DUPLICATE_MODULE",
+		"beta_world builtin quarantined MANIFEST_NOT_FOUND",
+		"beta_world external quarantined ID_DUPLICATE_MODULE"])
+	assert_bool(registry.has_world(&"alpha_world")).is_false()
+	assert_bool(registry.has_world(&"beta_world")).is_false()
+	assert_bool(registry.has_world(&"gamma_world")).is_true()
+
+
+## 보고 sources[].root = ModuleSourcePort.get_root()(ARCHITECTURE §5.5 v0.9.1, D-048 C-6) — 첫 모듈 디렉터리에서 추정하지 않는다.
+## 모듈이 0개인 소스도 루트가 보인다(F-04).
+func test_report_source_root_comes_from_the_port() -> void:
+	assert_bool(_method_names(load("res://core/application/ports/module_source_port.gd")).has("get_root")).is_true()
+	var full := InMemoryModuleSource.new(&"builtin", &"builtin", "mem://modules/")
+	full.add_module("alpha_world")
+	var empty := InMemoryModuleSource.new(&"user", &"external", "mem://user_modules")
+	assert_str(empty.get_root()).is_equal("mem://user_modules")
+	var b: Dictionary = Support.boot([full, empty])
+	var sources: Array = (b["report"] as ModuleLoadReport).to_dict()["sources"]
+	var got := PackedStringArray()
+	for s: Dictionary in sources:
+		got.append("%s=%s" % [s["source_id"], s["root"]])
+	assert_array(got).contains_exactly(["builtin=mem://modules", "user=mem://user_modules"])
+
+
+func _method_names(script: Script) -> PackedStringArray:
+	var names := PackedStringArray()
+	for m: Dictionary in script.get_script_method_list():
+		names.append(String(m["name"]))
+	return names
