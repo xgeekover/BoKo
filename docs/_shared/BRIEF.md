@@ -73,6 +73,7 @@
 | D-047 | **gdlint·gdformat은 Phase 1 게이트에 켜지 않는다**: TEST_PLAN T1은 "게이트로 켠 뒤"라는 조건만 있고 켜는 Phase가 없었다(검토 B-13). 도구 사슬을 늘리지 않는 ADR-0003 방향, 정적 타입 경고 = 오류와 계층 검사가 정확성을 맡는다. **P3 착수 때 다시 정한다**(코드량 증가) — 조용히 빼지 않고 결정으로 남긴다 | 검토 `P1_REVIEW_B.md` B-13 |
 | D-048 | **Phase 1 수정 라운드 사전 승인 계약 변경 C-1~C-6**: SM-7 ④ 지문 재기억은 디스크 = 내가 쓰려던 바이트일 때만 · "열 수 없음" ≠ "깨짐" ≠ "충돌"(저장 안 하는 실행 + 보호자 안내) · 잠금 하트비트 일시 실패가 owner.json 없는 상태를 남기지 않음·해제 시 잠금 폴더 안 파일 전부 삭제 · R-18/R-19 정적 검사 강화 · `--phase N` 게이트는 커밋된 깨끗한 트리에서만 PASS · `ModuleSourcePort.get_root()` 구현 | `docs/phase-reports/PHASE1_FIX_ROUND_BRIEF.md` §2 |
 | D-049 | **Phase 1 승인(2026-11-29, 사용자)**: Phase 1 결과 승인 → Phase 2 시작. 변형 실행 5건(D-045)·M1~M7·S1 "해당 없음"(D-041) 수용. OD-20 공식 영어 슬로건 = "Build with code, learn through adventure!"(영어 화면에서도 표시) | `docs/phase-reports/PHASE1_REPORT.md` 10절 |
+| D-050 | **Phase 2 착수 사용자 결정(2026-11-30)**: MAN-P2-02·03(작성자 아닌 사람 수동 점검)은 사용자가 게이트 때 직접 · 기본 효과음 = **CC0 효과음 팩**(ADR-0010 결정 7 해소 — 공식 출처·라이선스 확인·THIRD_PARTY 기록) · 기준 저사양 PC = **Windows**(측정용 Windows 빌드, 공식 내보내기 템플릿 사용) | `docs/phase-reports/PHASE2_PLAN.md` |
 
 ## 3. 용어집 (한국어 ↔ 영어 식별자) — 모든 문서가 이 표기를 쓴다
 
@@ -235,3 +236,4 @@ ADR 파일명: `docs/adr/ADR-00NN-<kebab-case-title>.md`. 대역을 다 쓰지 �
 | 2026-11-29 | D-046 정본 동기화 (나) 11건 결정 |
 | 2026-11-29 | D-047 gdlint 미적용 결정, D-048 수정 라운드 사전 승인 계약 변경 |
 | 2026-11-29 | D-049 Phase 1 승인·OD-20 결정 |
+| 2026-11-30 | D-050 Phase 2 착수 사용자 결정 |

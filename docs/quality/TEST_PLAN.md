@@ -581,12 +581,12 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 
 | ID | 이름 | 모드 | 내용 | 게이트 |
 |---|---|---|---|---|
-| SCN-01 | `test_explore_movement_script` | 창 | 입력 흉내로 걷기 3 s·달리기 3 s·제자리 회전·점프·NPC 상호작용 → 위치 변화·리그 상태(`walk`/`run`/`jump`/`interact`)·상호작용 신호 | REQ-PROC-121 |
-| SCN-02 | `test_collision_and_fall_recovery` | 창(물리) | 벽에 5 s 밀기 → 통과 0 / 섬 가장자리에서 떨어짐 → 정해진 복귀 지점, 끼임 감시(1 s 동안 입력 중 이동 0이면 실패) | REQ-PROC-122 |
-| SCN-03 | `test_block_editor_drag_and_tap` | 창 | 팔레트 → 프로그램 끌어 놓기, 탭 추가(삽입 커서), 삭제, 허용 안 된 자리 놓기 → 원위치(UI_UX §5.3) | REQ-PROC-131 |
-| SCN-04 | `test_w1_full_autoplay` | headless + 창 1회 | 새 저장 → W1 12개 스테이지를 3별 기준 해답으로 순서대로 → 월드 완료·W2 열림, 막힘·BokoLog ERROR 0 | REQ-PROC-141 |
-| SCN-05 | `test_learning_objectives_coverage` | headless | W1 학습 주제 5개마다 학습 목표 스테이지 ≥ 1, 완료 기록으로 달성 계산(P5부터 원문 월드 주제 19개 전부 — PRD §7.1) | REQ-PROC-143 |
-| SCN-06 | `test_full_game_autoplay` | headless | 새 게임 → 4개 월드 44스테이지 → 보상·업적·꾸미기 구매·장착 → 저장 → 다시 조립 → 상태 동일 | REQ-PROC-161 |
+| SCN-01 | `test_explore_movement_script` (창 모드) | 창 | 입력 흉내로 걷기 3 s·달리기 3 s·제자리 회전·점프·NPC 상호작용 → 위치 변화·리그 상태(`walk`/`run`/`jump`/`interact`)·상호작용 신호 | REQ-PROC-121 |
+| SCN-02 | `test_collision_and_fall_recovery` (창 모드) | 창(물리) | 벽에 5 s 밀기 → 통과 0 / 섬 가장자리에서 떨어짐 → 정해진 복귀 지점, 끼임 감시(1 s 동안 입력 중 이동 0이면 실패) | REQ-PROC-122 |
+| SCN-03 | `test_block_editor_drag_and_tap` (P3) | 창 | 팔레트 → 프로그램 끌어 놓기, 탭 추가(삽입 커서), 삭제, 허용 안 된 자리 놓기 → 원위치(UI_UX §5.3) | REQ-PROC-131 |
+| SCN-04 | `test_w1_full_autoplay` (P4) | headless + 창 1회 | 새 저장 → W1 12개 스테이지를 3별 기준 해답으로 순서대로 → 월드 완료·W2 열림, 막힘·BokoLog ERROR 0 | REQ-PROC-141 |
+| SCN-05 | `test_learning_objectives_coverage` (P4) | headless | W1 학습 주제 5개마다 학습 목표 스테이지 ≥ 1, 완료 기록으로 달성 계산(P5부터 원문 월드 주제 19개 전부 — PRD §7.1) | REQ-PROC-143 |
+| SCN-06 | `test_full_game_autoplay` (P6) | headless | 새 게임 → 4개 월드 44스테이지 → 보상·업적·꾸미기 구매·장착 → 저장 → 다시 조립 → 상태 동일 | REQ-PROC-161 |
 
 
 ### 3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)
@@ -1163,6 +1163,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-11-29 | 0.6 | **Phase 1 구현 중 정정(Queen)**: §4.1 아직 없는 도구의 도입 Phase 규칙(D-041, P1-A N-15) · PS-T03 GdUnit4 실제 설정 키 `gdunit4/settings/test/flaky_check_enable`(N-09) · LC-T20 통과 예는 R-1 기준임을 명시(N-12 — 정본 내부 모순) — 케이스 수·ID 불변 | Queen |
 | 2026-11-29 | 0.7 | **Phase 1 정본 동기화**(병합 코드 대조 — 케이스 수·ID 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): **§5.7 새 절 — 뒤 Phase 전제 계획 ID의 변형 실행 규칙 VR-1~5(D-045)** + §6.2 REQ-PROC-113·114 행 연결 · §3.8 IT-LO-08 = 대체 배치는 부분 통과(D-044 D44-4) · §3.9 LK-T10 실측 결과(람다 구독 남음, D44-6)·LK/LG 실제 파일 위치(N-C12·N-D27) · §3.10 UX-A11 선행 구현 `test_font_coverage.gd` 인용(N-C09) · §3.12 SELF-08·10 두 경우 견본·자기 검증 옵션(N-18) · §4 `run_ci.sh` 기본 `--phase 0`(N-14) · §4.1 C2 자기 자신 로드 생략(N-01)·C0b 규칙 데이터 내장 기본값(N-13) · §4.2 V2·V6·V9·V10 판정 세부(N-17) · §5.2 적용 Phase 결정 순서·실행 모드 표기(N-16) | P1-F(Queen 배정) |
 | 2026-11-29 | 0.7.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 계획 ID·케이스 수 불변(추출 656 = 문서 합계, R4 pass 확인), 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): **§3.8 IT-LO-08 이름 칸 "(창 모드)"**·판정 상태(F-10 — 계획 ID = 실제 화면 기하 검사, 대체 배치는 보조)·§6.2 REQ-PROC-114 · §3.9 ES-T12 바깥 관찰(B-07) · §3.11 LC-T26·T27 C-4 우회 견본 · §4.2 새 판정 **G1**(게이트 = 커밋된 깨끗한 트리, C-5·Q-FX3-3)·C9 목록·§6.1 G-RULE-2 · §4.3 게이트 증거 = `save_gate_evidence.py`(+ `planned_tests.json`, 큰 산출물은 SHA-256만 — B-11·Q-FX3-2) · §4.5 C8 살아 있는 견본·W1·G1 견본(B-01·B-02) · §5.3 사라진 ID 경고 = C8(B-11) · §5.7 변형 실행 기록 5건(Queen Q-E2·Q-E7, IT-SL-02 배율 판별 B-12) | P1-H(Queen 배정) |
+| 2026-11-29 | 0.7.2 | Queen(Phase 2 단계 0): SCN-03·04·05·06 이름 칸에 실제 Phase 표기 `(P3)`·`(P4)`·`(P4)`·`(P6)` — 스위트 구현 Phase(P2)로 잡혀 `--phase 2`가 블록 편집기·W1을 요구하던 계획 오류(게이트 행 REQ-PROC-131·141·143·161과 일치). ID·케이스 수 불변. SCN-01·02 이름 칸에 `(창 모드)` — 모드 칸 "창"만으로는 추출기가 창 모드로 읽지 못함 | Queen |
 
 ---
 

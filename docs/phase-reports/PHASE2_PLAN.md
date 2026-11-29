@@ -1,0 +1,34 @@
+# Phase 2 — 3D Character Adventure 착수 계획 (Queen, 2026-11-30)
+
+- **원문 §13 Phase 2 목표**: 플레이어 캐릭터 · 3D 이동 · 카메라 · 충돌 및 물리 · 상호작용 · 애니메이션 · 기본 게임 환경. **게이트**: 캐릭터 이동 정상 · 충돌 및 물리 정상 · 카메라 정상 · 성능 측정 완료.
+- **게이트 판정(TEST_PLAN §6.2)**: REQ-PROC-121(MAN-P2-01 작성자 시연 기록 + SCN-01 창 모드) · 122(**MAN-P2-02 사용자** + SCN-02 창 모드) · 123(**MAN-P2-03 사용자**; UX-A10은 P3 퍼즐 카메라 — P2 해당 없음) · 124(성능 측정 기록 PERFORMANCE_PLAN §10.2 형식 — **보고형: 측정 완료가 기준, 달성 여부 아님**, M4 측정 + 기준 기기 측정 여부 명시) · REQ-PERF-009(PB-T08·T09 + 측정 보고의 CPU/GPU 값, GPU 타이머 미지원이면 실측 사실 + 대체 지표).
+- **필수 계획 ID(`--phase 2`, Phase 1 118개에 더해)**: PB-T01 · PB-T02 · PB-T03 · PB-T04 · PB-T06 · PB-T08 · PB-T09 · SCN-01(창) · SCN-02(창). **C4 도구 `scene_perf_check`·`asset_check`의 도입 Phase = P2**(D-041) — 없으면 FAIL.
+- **계약**: ARCHITECTURE §9(CharacterRig — 단계 0에 계약 파일 `presentation/characters/character_rig.gd` 작성 완료) · §13 P2 행 · §7.1(process_mode) · ADR-0010(절차 로우폴리·리그·MultiMesh) · ADR-0026(입력 액션·컨텍스트) · PERFORMANCE_PLAN §5(예산)·§6(품질 프리셋)·§7(BENCH)·§10.2(보고 형식) · GAME_DESIGN 캐릭터·허브 절 · UI_UX_SPEC 탐험 화면·카메라. 구현 중 계약을 바꿔야 하면 멈추고 메모에 "계약 변경 요청".
+
+## 사용자 결정 (2026-11-30, D-050)
+
+| 항목 | 결정 | 계획에 미치는 것 |
+|---|---|---|
+| MAN-P2-02·03(작성자 아닌 사람 수동 점검) | **사용자가 게이트 때 이 Mac에서 직접**(약 15분) | 단계 2에서 실행 방법 1줄 + 점검표(TEST_PLAN §7 양식)를 준비 |
+| 기본 효과음 | **CC0 효과음 팩 사용**(ADR-0010 결정 7의 미결정 해소) | **공식 출처**에서만, 팩 안 라이선스 파일로 CC0 확인, `assets/THIRD_PARTY.md`에 출처·SHA-256·라이선스, 필요한 소리만(발소리·점프·착지·상호작용·버튼·성공·실패) |
+| 기준 저사양 PC | **Windows** | 단계 2에서 Windows x86_64 측정용(벤치) 빌드 + 사용자 실행 안내. 공식 Godot 4.7.2 내보내기 템플릿 내려받기(약 1 GB, 빌드 도구 — 게임은 오프라인 그대로) |
+
+## 작업 분해 (같은 파일을 두 작업자가 고치지 않는다 — 공통 규칙은 `PHASE1_WAVE1_BRIEF.md` §2~§5 그대로)
+
+| 단계 | 작업자 | 범위 | 작업 공간 |
+|---|---|---|---|
+| 0 | Queen | CharacterRig 계약 파일, TEST_PLAN SCN-03~06 Phase 표기·SCN-01·02 창 모드 표기 | 완료 |
+| 1 | **P2-A 캐릭터·절차 자산·효과음** | `presentation/characters/**`(계약 파일 제외 — `ProceduralBokoRig`·`ProceduralNpcRig`·`RigFactory`), `presentation/procedural/**`(팔레트·보코·NPC·소품·섬 지형 생성기, MultiMesh 소품), `core/data/assets/asset_keys.json`(`core.mesh.*`·`core.rig.*`·`core.visual.*`·`core.sfx.*`), `assets/audio/**`(CC0), `assets/THIRD_PARTY.md`, `tests/performance/budgets.json` + PB-T01, `tests/unit/presentation/{characters,procedural}/**`, 리그 교체 시험(가짜 리그로 바꿔도 소비 코드 무변경) | worktree |
+| 1 | **P2-B 탐험·카메라·입력** | `presentation/explore/**`(`PlayerController` CharacterBody3D — 걷기·달리기·회전·점프·상호작용·낙하 복귀, `InteractionArea`, `NpcView`, `WorldHubController`, **시험용 허브 씬** — 벽·울타리·경사·계단·좁은 틈·섬 가장자리, 프리미티브 충돌 지형), `presentation/camera/**`(따라가기·가림 처리·한계), `presentation/input/**`(ADR-0026 컨텍스트), `tests/support/fake_rig.gd`(CharacterRig 대역 — 리그는 주입받는다), SCN-01·SCN-02(`tests/ui/`), 단위 테스트 | worktree |
+| 1 | **P2-C 성능·도구·측정 빌드** | `presentation/app/debug/`의 **새 파일만**(성능 오버레이 PB-T09), `PerfSampler`+`FakePerfSource`(PB-T08), 품질 프리셋 적용(PB-T06)·그림자 정책(PB-T04), `tools/development/scene_perf_check.gd`·`asset_check.gd`(C4 표식 줄, PB-T02·T03 + 견본), BENCH-01·02 씬·실행기(PERFORMANCE_PLAN §7), `export_presets.cfg` 벤치 프리셋 점검, Windows 측정 빌드 스크립트(템플릿 내려받기·검증), `docs/release/perf/` 보고 양식 | worktree |
+| 2 | **P2-D 조립·시연·측정** | 허브에 보코 리그·NPC·소품·카메라·오버레이·효과음 연결(RigFactory → PlayerController), 디버그 메뉴에서 허브 열기, MAN-P2-01 시연 기록(연속 스크린샷/GIF), **첫 성능 측정(M4)** → `docs/release/perf/`, Windows 측정 빌드 + 사용자 안내, 사용자 수동 점검 MAN-P2-02·03 점검표·실행 방법 | 메인(단계 1 병합 뒤) |
+| 3 | 반박 검토 2명 | 정확성·계약(리그·이동·카메라·입력) / 성능 도구·판정기·테스트 공백 | 읽기 전용 |
+| 4 | 수정 라운드 + 정본 반영 | 검토 지적 + 메모의 정본 변경 요청 | worktree |
+| 5 | Queen + 사용자 | 커밋된 깨끗한 트리에서 `run_ci.sh --phase 2 --windowed` → 증거 저장 → **사용자 MAN-P2-02·03** → PHASE2_REPORT → 승인 대기 | — |
+
+## 위험
+
+- **보코 디자인**: 독자 IP(원문 §1.1·§17) — 참고 이미지(`docs/reference/moodboard/`, 배포 안 함)는 분위기만, 기존 게임·서비스 캐릭터를 닮게 만들지 않는다. 절차 생성 로우폴리라 표현 한계가 있다(최종 마스코트는 리그 교체로 바꿀 수 있게 — ADR-0010).
+- **물리 끼임·낙하**: CharacterBody3D 경사·계단 처리, 섬 가장자리 복귀 — SCN-02와 사용자 10분 점검이 잡는다.
+- **GPU 타이머**: M4 Compatibility에서 0(Phase 0 실측) → 대체 지표(해상도 스윕·OS GPU 사용률)와 "미지원" 실측 기록, Windows 기준 기기에서 다시.
+- **Windows 측정**: 템플릿 1 GB 내려받기, 기준 기기 실행은 사용자 일정 — 기준 기기 측정이 없으면 보고서에 명시(게이트는 "측정 완료" 보고형).

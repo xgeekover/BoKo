@@ -82,3 +82,4 @@
 | 11-29 | 수정 라운드 완료: FX-1(007ab30)·FX-2(0628461)·FX-3(78cf860) 병합, 메인 CI PASS 420→424(F-20 Queen), 판정기 자기 검증 37 시나리오. P1-H 정본 반영 병합(4b508e9 — 51 반영·불일치 0), H-1(R1 모듈 코드 검사가 작업 메모 제외)·H-2(추출기 예외 삭제)·H-3. 다음: 커밋된 깨끗한 트리에서 최종 게이트 |
 | 11-29 | **Phase 1 게이트 PASS** — `run_ci.sh --phase 1 --windowed` run 20261129T144001Z-b8eb104-skau(커밋 b8eb104 깨끗한 트리, 424+W1 4, required 118 missing 0), 증거 저장(docs/phase-reports/evidence/P1/), 화면 순회 PASS shots=6 ×2 해상도 ERROR 0. PHASE1_REPORT 작성 → 사용자 승인 대기 |
 | 11-29 | **사용자 승인**: Phase 1 승인·Phase 2 시작, 변형 실행·M1~M7 해석 수용, OD-20 = "Build with code, learn through adventure!"(영어 화면 표시 — 숨김 삭제). D-049 |
+| 11-30 | Phase 2 착수: 단계 0(CharacterRig 계약 파일, TEST_PLAN v0.7.2 SCN Phase·창 모드 표기 — P2 필수 ID 9개), 사용자 결정 D-050(수동 점검 사용자·CC0 효과음·기준 PC Windows), PHASE2_PLAN → P2-A·B·C worktree 착수 |
