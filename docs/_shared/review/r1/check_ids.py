@@ -577,6 +577,8 @@ def run(ctx: Ctx):
     for p in targets:
         if "spike" in rel(p):
             continue
+        if "phase-reports" in str(p) and p.name.startswith("PHASE") and ("_NOTES" in p.name or p.name.endswith("_BRIEF.md")):
+            continue          # worker notes / Queen briefs mention rejected alternative codes and code constants (P1-H H-1)
         for i, l in enumerate(lines(p)):
             if is_meta(p, i + 1):
                 continue

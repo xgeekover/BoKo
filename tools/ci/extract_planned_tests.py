@@ -40,9 +40,7 @@ PHASE_EXCEPTIONS = {
 }
 CONDITIONAL = {"INST-T01": "D-018 즉시 실행 채택 시", "INST-T02": "D-018 즉시 실행 채택 시", "RW-T08": "끈기 보너스 채택 시"}
 # 실행 모드 예외(문서 이름 칸에 `(창 모드)` 표기가 아직 없는 Queen 결정) — 정본에 표기가 들어오면 지운다(그때 redundant 경고가 뜬다)
-MODE_EXCEPTIONS = {
-    "IT-LO-08": "windowed",            # Queen D-046 Q-E6·수정 목록 F-10: 완전 통과 = 실제 화면 기하 검사(W1). PHASE1_NOTES_FX3 CR-9
-}
+MODE_EXCEPTIONS: dict = {}           # 비어 있음 — IT-LO-08은 TEST_PLAN v0.7.1이 이름 칸에 "(창 모드)"를 적어 예외가 필요 없어졌다(P1-H H-2)
 WINDOWED_HINT = re.compile(r"창 모드|\(창\)|windowed", re.I)
 
 
