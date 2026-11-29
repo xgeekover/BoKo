@@ -367,6 +367,24 @@ func test_t10_next_stage_same_mission_then_hub() -> void:
 	assert_object(l.stages.get_session()).is_null()
 
 
+## T10에서 다음 스테이지를 열 수 없으면 원인 코드를 그대로 — check_open의 코드, 그리고 T7처럼 이번 실행 unavailable 월드는
+## world_unavailable(ARCHITECTURE §5.14.2 T7·T10, F-16). 모두 stage_locked로 바꾸면 원인 안내가 틀린다(F-03). 이동은 T10 실패 그대로
+## 세션을 닫고 허브(그 월드에 못 들어가면 월드맵)로.
+func test_t10_next_stage_failure_keeps_the_cause() -> void:
+	var c := _ctx()
+	_drive(c, F.RESULT)
+	c.save.data = {"progress": {"stages": {"alpha_world.s01": {"completed": true}}}}   # s02가 열려 있다
+	assert_bool(c.stages.check_open(&"alpha_world.s02").ok).is_true()
+	c.worlds.report_entry_failure(&"alpha_world", null)                                  # 이번 실행 동안 unavailable
+	var r: Result = c.gm.next_stage()
+	assert_bool(r.ok).is_false()
+	assert_str(String(r.error.code) if r.error != null else "").is_equal("world_unavailable")
+	assert_str(r.error.user_message_key if r.error != null else "").is_equal("core.module.resting.title")
+	assert_int(c.last().kind).is_equal(Route.Kind.WORLD_MAP)    # 그 월드 허브에 못 들어간다 → 월드맵
+	assert_object(c.stages.get_session()).is_null()
+	assert_bool(c.events.has("stage_closed:alpha_world.s01:leave")).is_true()
+
+
 func test_t11_leave_stage_targets() -> void:
 	for to: Route.Kind in [Route.Kind.HUB, Route.Kind.WORLD_MAP, Route.Kind.MAIN_MENU]:
 		var c := _ctx()
