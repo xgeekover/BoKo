@@ -73,3 +73,4 @@
 
 - (없음 — 2026-11-29 최초)
 - 개정(2026-11-29, 수정 라운드 2 — 결정 유지, Queen QD-11·ARCH_REVIEW AR3-003): `pause` 액션의 결과는 `GameManager.set_overlay(PAUSED, true)` 요청뿐이다 — 트리 일시정지(`get_tree().paused`)의 소유자는 GameManager, 적용은 `Main` 하나(계층 검사 R-18). 결정 3의 `InputManager process_mode = ALWAYS`는 ARCHITECTURE §7.1의 노드별 `process_mode` 표(App·Main·SceneManager·UIRoot·OverlayRoot·InputManager·AudioManager·DebugRoot = ALWAYS, ContentRoot·PuzzleStage = PAUSABLE)의 한 행이 됐다. 일시정지는 RESULT(결과 연출·보상 모달)에서도 허용(T14, QD-12).
+- 정정(2026-11-29, Phase 1 수정 라운드 정본 반영 P1-H(Queen 배정) — 결정 유지·표기만, Queen D-046 Q-1 · 수정 목록 F-11): 결정 4 표 `debug_overlay` 행의 "릴리스 빌드는 배정 없음"은 "**배정은 모든 빌드**(F3 — `project.godot` `[input]`은 빌드마다 따로 두지 않는 한 파일), **반응은 InputManager(P2)가 디버그·벤치 빌드에서만** — 릴리스에서 F3은 아무 일도 하지 않는다"로 읽는다. 아이가 겪는 결과(릴리스에서 성능 오버레이가 열리지 않음)는 같고, 설정 파일을 하나로 유지한다(P1-A N-08).

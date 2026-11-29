@@ -1,10 +1,10 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7, Phase 1 정본 동기화)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.1, Phase 1 수정 라운드 정본 반영)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §7이 "가장 중요한 확장성 요구사항"이라고 한 **Plug & Play 월드 모듈**의 생명주기·검증·격리·등록·로드·다국어·단독 실행·검증 CLI·새 월드 추가 절차·모듈 테스트를 Phase 1~5 구현의 계약으로 확정한다 |
 | 범위 | 절차·규칙·오류 코드·API 시그니처. **스키마(필드·타입)는 `DATA_MODEL.md`가 정본**이며 여기서는 절 번호로 인용만 한다. 블록·메커닉의 실행 의미는 `CODING_ENGINE.md`(B1), 스테이지 수치·월드 내용은 `GAME_DESIGN.md`(B3), 화면 표시는 `UI_UX_SPEC.md`(B4), 테스트 실행 계획은 `TEST_PLAN.md`(B5)가 정한다 |
-| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) |
+| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-008 개정·D-009·D-012·D-022·D-029·D-030·D-031·D-033·D-034, §5, §8), `docs/_shared/ORIGINAL_SPEC.md`(§4.1-C, §6 끝, §7, §14 Module Test), `docs/architecture/DATA_MODEL.md` v0.3(§1·§2·§3·§6·§7·§8·§9·§13), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§3.3·§4.2·§4.5·§5.5·§5.7·§5.9·§5.12·**§5.13**·§6.1·§6.2·§7.3·§10·§11.2·§13), `docs/architecture/TECH_SPIKE_REPORT.md`(§6·§7·§8), `docs/coding-system/CODING_ENGINE.md`(§2.8 모듈 검증기와의 계약·§4 ProgramValidator·§6.7·§7.1·§8·§12) + `blocks.catalog.json`(30블록), ADR-0002·ADR-0006·ADR-0008·ADR-0011, 이 문서의 ADR-0015·ADR-0016·ADR-0017, 예제 `docs/module-system/examples/` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: 모듈 영역 REQ-MOD 전부(001~048, 901~911 — ID별 절은 부록 A), REQ-WORLD-018, REQ-TEST-010·013~018·902(모듈 부분), REQ-PROC-009·104 / **부 담당**: REQ-WORLD-001·004·007·010·013·903, REQ-L10N-001·002·901·902·903, REQ-ARCH-001·009·010·011, REQ-PROC-151~154, REQ-SAFE-801·901 / 절마다 머리에 다시 적는다. Must REQ별 다루는 절 = 부록 A(REQ 추적표) |
 | 반영한 BRIEF | D-008 개정(Optional Scripts 조건부 실행 → §6), D-009(발견·격리 → §1·§4), D-012(모듈 `locales/` → §7), D-021(기준 해답 → §3.7), D-022(semver → §5.4), D-023(외부 링크·네트워크 없음 → §3·§13), D-026(실패 압박 완화 → §4.4), D-029(Autoload `App` 하나 → §5·§8), D-030(씬 스크립트 금지·unlock은 world.json → §2·§3.6), **D-030 개정(v0.4 — 실행 가능한 데이터 금지 → §3.6.2·§3.6.2a·§6.1, Queen QD-14)**, §8 스파이크 함정 전부(R3 실측 포함 — E-12) / **v0.5**: R3 재검증 실측 R3-E4·E5(`ext_resource`는 uid가 path보다 우선 → §3.6.2 ①·②-2·④·⑤·⑥, E-14~E-16) |
@@ -303,7 +303,7 @@ flowchart TB
 | `SIZE_TOO_MANY_FILES` | E | B | 모듈 안 파일 수 > 4,096 | `module has {count} files (limit {limit})` |
 | `SIZE_FILE_TOO_LARGE` | E | B | 파싱 **전에** 파일 크기 확인: manifest·world 256 KiB, 스테이지 512 KiB, 로케일 1 MiB(DATA_MODEL §1.5). 넘으면 읽지 않는다 | `{file} is {bytes} bytes (limit {limit})` |
 | `JSON_BOM` | E | B | 파일이 UTF-8 BOM으로 시작(§1.1. Godot도 거부하지만 원인을 분명히, E-7). v0.7 실측 보충(P1-C·P1-D): Godot 4.7.2 `get_string_from_utf8()`·`get_as_text()`는 BOM 바이트를 **조용히 지워** `JSON.parse`가 거부할 기회가 없다 — 그래서 출처(`ResModuleSource.read_text`·`CoreDataLoader`)가 BOM을 글자 U+FEFF로 남겨 이 코드가 나게 한다 | `UTF-8 BOM is not allowed` |
-| `JSON_PARSE_ERROR` | E | B | Godot `JSON.parse` 실패(주석·잘못된 문법 등). 줄 = `get_error_line()+1` | `{godot_message}` |
+| `JSON_PARSE_ERROR` | E | B · B* | Godot `JSON.parse` 실패(주석·잘못된 문법 등). 줄 = `get_error_line()+1`. **v0.7.1(Phase 1 수정 라운드 — 검토 A-13, Queen Q-FX2-1)**: 어휘 검사(B* — §3.5.4 표대로, FULL에서는 항상)도 이 코드로 낸다 — 문자열 안 **날 제어 문자** U+0000–U+001F, 문자열 밖 공백(스페이스·탭·LF·CR) 아닌 제어 문자. Godot 4.7.2는 받아 주지만(32 이하 바이트를 공백으로 건너뜀) RFC 8259 §7·§2가 거부한다(이식성). 문자열마다 첫 위치 하나, `details.detail` = `U+XXXX`. 표준 JSON 파서라면 파싱 실패인 같은 뜻이라 코드를 새로 만들지 않는다(코드 수·M6 불변) | `{godot_message}` · 제어 문자: `raw control character {U+XXXX} must be escaped (standard JSON rejects it)` |
 | `JSON_NOT_OBJECT` | E | B | 최상위가 객체가 아님 | `top-level value must be an object` |
 | `JSON_DUPLICATE_KEY` | E | B* · F | 한 객체 안 같은 키 2회 이상(R-6, F-5). 첫 위치와 중복 위치를 모두 보고 | `duplicate key "{key}" (first at line {first_line})` |
 | `JSON_TRAILING_COMMA` | E | B* · F | `,` 바로 뒤가 `}` 또는 `]`(R-2, F-4) | `trailing comma before "{char}"` |
@@ -516,7 +516,7 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 
 class_name LexIssue
 extends RefCounted
-var code: StringName          # &"JSON_DUPLICATE_KEY" | &"JSON_TRAILING_COMMA" | &"JSON_NONSTANDARD_NUMBER" | &"JSON_DEPTH_EXCEEDED"
+var code: StringName          # &"JSON_DUPLICATE_KEY" | &"JSON_TRAILING_COMMA" | &"JSON_NONSTANDARD_NUMBER" | &"JSON_DEPTH_EXCEEDED" | &"JSON_PARSE_ERROR"(v0.7.1 날 제어 문자 — §3.4.2)
 var offset: int               # 바이트 위치
 var line: int                 # 1부터
 var first_line: int           # 중복 키의 첫 위치(그 밖에는 0)
@@ -524,8 +524,8 @@ var detail: String            # 키·문자
 var json_path: String = "$"   # v0.7(P1-D) — P-7 "모든 문제에 json_path". 문제가 있을 때만 계산
 ```
 
-- 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"a"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가).
-- 줄 번호·JSON 경로는 **문제가 있을 때만** 계산한다(줄 = 그 위치까지의 `\n` 수 + 1, 경로 = 그 위치까지 다시 훑기). 깨끗한 파일에는 추가 비용이 없다.
+- 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"\u0061"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가. v0.7.1: **서로게이트 쌍 `"\uD83D\uDE00"`은 Godot처럼 한 글자로 합쳐** 리터럴 `"😀"`과도 중복으로 잡는다 — 짝 없는 반쪽은 글자로 만들지 않는다, 검토 A-09). 문자열 안 날 제어 문자(§3.4.2 `JSON_PARSE_ERROR`)는 값별 "다음 위치" 커서로 본다(파일 앞에서 다시 훑지 않음).
+- 줄 번호·JSON 경로는 **문제가 있을 때만** 계산한다(v0.7.1: 줄 = 처음 문제가 날 때 만든 줄바꿈 위치 목록의 이분 탐색 — 값은 "그 위치까지의 `\n` 수 + 1" 그대로, 경로 = 쌓아 둔 객체·배열 프레임). 깨끗한 파일에는 추가 비용이 없다. **문제가 많아도 시간은 바이트 수 + 문제 수에 비례한다**(문제마다 앞부분을 다시 세지 않는다 — Phase 1 수정 라운드 검토 A-10, I-8). 파일당 기록 개수 상한은 두지 않았다 — 상한은 보고 형태를 바꾸므로 P4에서 정한다(§14.1 U-MS-19).
 - 시제품(`<scratchpad>/B2/godot/p/lex.gd`, 약 90줄)이 E-8의 함정을 모두 통과했다. 테스트 MT-100~106이 같은 사례를 고정한다.
 
 #### 3.5.4 결정 — 어휘 검사를 부팅에서도 하는가 (DATA_MODEL U-DM-10)
@@ -739,7 +739,7 @@ func check(stage: StageDefinition) -> Array[ModuleIssue]: ...
 
 | 항목 | 규칙 |
 |---|---|
-| 언제 쓰나 | 부팅의 모듈 단계가 끝날 때 1회(`user://logs/module_report.json`). 런타임 문제(`REF_ENTRY_SCENE_FAILED`, `HOOK_*`)가 생기면 그 모듈 항목의 `issues[]`에 덧붙여 **다시 쓴다**(같은 실행 안 최대 1초에 1회로 묶음) |
+| 언제 쓰나 | 부팅의 모듈 단계가 끝날 때 1회(`user://logs/module_report.json`). 런타임 문제(`REF_ENTRY_SCENE_FAILED`, `HOOK_*`)가 생기면 그 모듈 항목의 `issues[]`에 덧붙여 **다시 쓴다**(같은 실행 안 최대 1초에 1회로 묶음). **v0.7.1(Queen D-046 Q-7)**: Phase 1은 런타임 문제마다 **바로** 다시 쓴다(`ModuleService.report_runtime_issue` — P1의 런타임 문제는 월드 진입 실패뿐이라 드물다). 1초 1회 묶음은 훅 문제(`HOOK_*`)가 생기는 **P4**에 넣는다 |
 | 쓰기 실패 | 로그만 남기고 게임은 계속(보고는 진단용이지 진행 데이터가 아니다) |
 | 모듈 순서 | 등록 순서(`load_order`) → 그다음 격리·비활성 모듈을 `module_id` 사전순 |
 | 문제 순서 | P-6(§3.1): `file` → `line` → `json_path` → `code` |
@@ -1954,6 +1954,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | U-MS-17 (v0.4) | 모듈 씬 허용 목록(§3.6.2a)을 넓힐 요구(예: `AnimationTree` 상태 기계를 식 없이 쓰기, `Label3D`) | v1 목록 그대로. 넓히려면 Core 데이터 변경 + 통과·거부 견본 쌍(§3.6.2a 머리) | B3(허브 제작)·A2 |
 | U-MS-18 (v0.5) | 내보낸 빌드(PCK)에서 `ResourceUID`가 모듈 파일 uid를 모두 아는지 — 릴리스 부팅 §3.6.2 ①의 uid 풀기 전제(모르면 "풀 수 없음"이 오탐 → 모든 모듈 격리) | 엔진이 uid 표(`.godot/uid_cache.bin`)를 내보내기에 넣는다고 보고 오류 유지(**미실측**). Phase 4 첫 내보내기 빌드에서 MT-191 대조 견본(`uid_ok`)을 내보낸 빌드로 부팅해 확인, 틀리면 릴리스 builtin 부팅의 "풀 수 없음"만 W로 낮추고 CI(FULL)는 E 유지 | Phase 4 실측·A2 |
 | U-MS-15 | external 데이터 허브(`hub_layout`)를 manifest `schema_version` 2로 열지, v1처럼 SDK가 텍스트 허브 씬을 생성하는 방식으로 갈지(§13.2.1 XP-3) | v1 이후 결정. v1 형식으로 이미 표현 가능 | 사용자·A2(v1 이후) |
+| U-MS-19 (v0.7.1) | **파일당 어휘 문제 기록 상한**(Phase 1 수정 라운드 N-FX2-01·R-3 — 검토 A-10): 어휘 검사는 이제 바이트 수 + 문제 수에 선형(§3.5.3)이지만 문제 하나당 상수 비용(스캐너 약 4 µs, 검증기 변환·정렬 약 17 µs — FX-2 실측)이 있어, 스테이지 64개 × 512 KiB를 모두 문제로 채운 최악 입력은 선형이라도 수십 초다. 상한(예: 처음 200개 + "나머지 n개 생략" 경고 한 줄)은 스캐너 반환 내용·FULL 보고 의미를 바꾼다 | P1은 상한 없음(모든 문제를 기록 — 보고 상한 200은 §4.1 그대로 모듈 단위). **Queen 결정: P4(모듈 FULL 검증·CLI)에서 정한다**(`PHASE1_FIX_LIST.md` Q-FX2-2) | Queen·B2(P4) |
 
 **이 문서가 결정한 것**: U-DM-10(어휘 검사 부팅 실행 → §3.5.4, BRIEF D-034로 승격), U-DM-16·U-AR-12(번역 도메인 → §7.3, D-034로 승격), U-DM-09의 모듈 시스템 쪽 세부(§5.5 — DATA_MODEL v0.3 §8.4·§15에서 해소, GAME_DESIGN 동의). 셋 다 DATA_MODEL·ARCHITECTURE v0.3의 미결정 표에서 "해소"로 바뀌었다.
 
@@ -2035,6 +2036,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-11-29 | 0.5 | **수정 라운드 2-보충 — AR3-101~104**(R3 재검증 `ARCH_REVIEW.md` §6, Queen 배정 수정자 G3. 이 문서 몫 = AR3-101·102): **AR3-101(MAJOR)** — R3-E4·E5 실측(`ext_resource`는 uid가 path보다 우선 — 텍스트·`get_dependencies()`에는 모듈 안 경로만 보이는데 Core 씬이 인스턴스되고 스크립트가 돈다)을 §0 E-14로, G3 실측(`get_dependencies()` = `"<uid>::<type>::<path>"`, `ResourceUID` API로 로드 없이 풀기, 등록 안 된 uid는 path로 대체, 같은 id의 다른 글자) 포함. §3.6.2 ① 판정 대상 = **uid를 먼저 푼 실제 파일**, uid ≠ path·풀 수 없는 uid = **새 코드 `SECURITY_SCENE_UID_MISMATCH`(B)**(코드 **156 → 157**, B 120 → 121, M6·MT-164·§9.3 예시), ②-2 텍스트 검사가 uid·path를 둘 다 읽음, ④·⑤ `probe_scene()`·월드 진입 재확인이 인스턴스된 PackedScene을 **재귀**로(실제 `resource_path`가 모듈 안인지 + 같은 규칙, `instance_path`, 방문 집합·깊이 8), ⑥ external의 `uid=`는 언제나 오류, `SceneInspection.dependency_refs`. 모듈 폴더 복사 실측 E-15(겹친 uid → 원본 모듈까지 복사본을 가리킴, uid를 지우고 다시 가져오면 해소) → §10.1 **1-b "uid 끊기" 단계**(`tools/development/strip_module_uids.py`). **AR3-102** — 가져온 `.glb` 실측 E-16(리그·카메라·빛 노드, `get_dependencies() == []`) → 가져온 씬·중첩 인스턴스는 F(④)·R(⑤) 재귀 `SceneState` 검사가 담당(B·B*는 속을 못 봄), §3.6.2a·`scene_rules`에 `Skeleton3D`·`BoneAttachment3D`·`Skin` 추가(노드 16 → 18종), 뼈 이름 트랙 경로, `SkeletonModifier3D` 계열·이름 접미사 노드·카메라·방향광 거부, §10.1 5단계 작성 안내. 고정 견본 `scenes_uid/`·`uid_victim/`·`scenes_glb/`, **모듈 테스트 G′ MT-191~MT-194 4개 → 합계 158 → 162**. §14.1 U-MS-18(내보낸 빌드의 uid 표 — Phase 4 실측). 부록 A 보강 | G3(수정 라운드 2-보충) |
 | 2026-11-29 | 0.6 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(Queen 배정 수정자 G4. 이 문서 몫 = AR3-201·203·205): **AR3-201** — §3.6.2 ① `path` 칸에 uid를 적은 한 조각 꼴(`uid://…`, `::` 없음)도 풀어 실제 대상으로 판정하고 언제나 `SECURITY_SCENE_UID_MISMATCH`(§3.4.9 코드 설명 ③), 판정 재료 = 엔진 출력이라 글자 변형(공백·여러 줄·같은 칸 2개·상대 path)은 다시 읽지 않음을 명시. 새 **MT-195**(V1-E1 #3~#8 모듈 쪽 회귀 고정 — 6가지 꼴 모두 실제 대상 기준 거부, 대조 오탐 0)·픽스처 `scenes_uid/text_variants(_ok)/` → **G′ 16 · 163케이스**, 검증 코드 157 그대로 · **AR3-203** — §0 E-15 정정("원본·복사본 둘 다 오염" → 겹친 uid는 스캔 순서상 뒤 경로가 가져가 **한쪽** 모듈만 불일치, V1-E3), **MT-194 기대값 정정**(정확히 한 모듈에 `UID_MISMATCH` — 어느 쪽인지는 기록만, `uid-duplicate` = 겹친 파일 × 2), §10.1 1-b "한쪽이 다른 쪽을 가리킨다" + **Core 자산을 모듈로 복사했을 때도 uid 끊기**(Core 씬이 모듈 파일을 인스턴스 — 모듈 검증기는 못 보고 CI 계층 검사만 잡음, V1-E4 · TEST_PLAN LC-T32) · **AR3-205** — `ModuleService`·`ModuleValidator` 생성자 `logger: BokoLog`, §11 측정 지점 표기, I-8 "Logger 오류 수" = `logger.engine_error_count()`(네이티브 `Logger`를 상속한 `EngineErrorCapture`가 센 엔진 오류 — ARCHITECTURE v0.7 §5.10). 그 밖 "Logger 오류 수" 11곳은 네이티브 포착 뜻이라 그대로 | G4 |
 | 2026-11-29 | 0.7 | **Phase 1 정본 동기화**(병합 코드 대조 — 코드 이름·케이스 수 불변, 모듈 검증 코드 157 그대로, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): **§3.4.12 Core 카탈로그 전용 코드 5개**(`LOC_ASSET_KEY`·`LOC_DUPLICATE_KEY`·`LOC_READ_FAILED`·`LOC_NO_FILES`·`LOC_BAD_LOCALE` — 모듈 검증 코드가 아니므로 157·M6·`--list-codes`에 세지 않음, 개수 요약 문장 보충, P1-C N-C02) · §3.4.2 `JSON_BOM` 실측 보충(Godot UTF-8 해석이 BOM을 지움, N-D22) · §1.4 등록 순서·카탈로그 거부 = `CORE_VALIDATOR_FAULT`·되돌리기(N-D09) · §3.5.3 `LexIssue.json_path`(N-D03) · §5.1 `ModuleRecord.is_registered`·`sort_issues`, 새 `ModuleReportSink` 블록(N-D21·N-D28) · §5.2 `asset_keys: AssetKeyTable` 표기 정정·P1 생성자·검사 범위(N-D06) · §5.3 `RegisteredWorld.stages`·`get_cosmetic`/`get_achievement` = P4(N-D04·N-D05) · §5.4 `ModuleCandidate`·`ResolutionPlan`·`SchemaIssue` = domain, `issues` 원소 = `SchemaIssue`(내부 모순 정정, N-D02) | P1-F(Queen 배정) |
+| 2026-11-29 | 0.7.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 코드 이름·개수 157·케이스 수 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §3.4.2 `JSON_PARSE_ERROR` = 어휘 검사의 날 제어 문자도(단계 `B · B*`, A-13·Queen Q-FX2-1 — 새 코드 없음) · §3.5.3 `LexIssue.code`·이스케이프 예 표기 정정(`"\u0061"`)·서로게이트 쌍 합치기(A-09)·선형 시간 줄 번호(A-10) · §4.1 런타임 보고 = P1 즉시 쓰기, 1초 묶음은 P4(Queen D-046 Q-7) · §14.1 새 **U-MS-19** 파일당 어휘 문제 상한 = P4 결정(Q-FX2-2) | P1-H(Queen 배정) |
 
 ---
 

@@ -1,10 +1,10 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9, Phase 1 정본 동기화)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.3, Phase 1 수정 라운드 정본 반영)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 계층·컴포넌트·포트(인터페이스)·런타임 흐름·씬 구조·디렉터리를 확정해, 병렬 작업자(B1 코딩 엔진, B2 모듈 시스템, B3 게임 디자인, B4 UI/UX, B5 품질)와 Phase 1 이후 구현의 **계약**으로 삼는다 |
 | 범위 | 구조와 계약(시그니처·다이어그램·규칙). 구현 코드는 Phase 1부터. 데이터 형식은 `DATA_MODEL.md`(정본), 블록 의미·VM 내부·실행 상태 기계는 `CODING_ENGINE.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 화면 배치는 `UI_UX_SPEC.md`·ADR-0020, 테스트·CI 판정은 ADR-0002·ADR-0021·`TEST_PLAN.md`, 성능 측정은 `PERFORMANCE_PLAN.md` |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/DATA_MODEL.md`, `docs/architecture/TECH_SPIKE_REPORT.md`(A1), `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/UI_UX_SPEC.md`, `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`, ADR-0003~ADR-0011, ADR-0020(퍼즐 화면), **ADR-0024(씬·리소스 수명)·ADR-0025(플랫폼 격리)·ADR-0026(입력 체계)·ADR-0027(배포 패키지)·ADR-0028(오류 처리·로깅)** |
 | 관련 요구(원문 절) | §1(목표 3·4·5·6), §3.1, §3.2(설계 원칙 8개), §4(전체 아키텍처 A~D), §5.1, §5.3, §7(Plug & Play·보안), §10(저사양), §11, §12(디렉터리), §13(Phase), §14(테스트), §16-15(OS 종속 격리) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약: REQ-ARCH-001~028·901·903 (주 담당), REQ-EXEC-007·010·022·901, REQ-MOD-012·043~046, REQ-MODE-901~904, REQ-CHAR-010·012, REQ-PLAT-010·011, REQ-PERF-005~008, REQ-SAVE-902, REQ-L10N-003·004 — 컴포넌트별 대응은 §3 표의 REQ 열 |
@@ -161,7 +161,7 @@ flowchart TB
 | 전 계층(tests 제외) | `OS.shell_open`, `OS.shell_show_in_file_manager`, `OS.execute`, `OS.execute_with_pipe`, `OS.create_process`, `OS.create_instance`, `HTTPRequest`, `HTTPClient`, `StreamPeerTCP`, `PacketPeerUDP`, `WebSocketPeer`, `MultiplayerPeer`, `JavaScriptBridge` | 없음 — 네트워크·외부 링크·파일 관리자·외부 프로그램 실행 금지(D-023, 원문 §16-11~14, REQ-SAFE-901·906) |
 | `core/infrastructure/platform/**` 밖 전부(tests 제외) | **`OS.*`·`DisplayServer.*` 전체**(v0.5 — 접두 규칙, 열거가 아님: `OS.get_version`·`OS.get_data_dir`·`OS.get_config_dir`·`OS.get_processor_name`·`OS.get_model_name`·`DisplayServer.screen_get_size`·`DisplayServer.get_name` 등도 모두 위반) + `ProjectSettings.globalize_path`. **허용 목록(이것만 예외)**: presentation `OS.is_debug_build`(§4.3 디버그 대체) / `core/infrastructure/logging/**` `OS.add_logger`·`OS.remove_logger`(`EngineErrorCapture` — 네이티브 `Logger` 하위 클래스로 "Logger 오류 수" 포착, §5.10·§5.12) / `tools/**`의 `extends SceneTree` 진입 스크립트 `OS.get_cmdline_user_args`(자립 검사기 인수 — `class_name`을 못 쓰므로 PlatformPort를 조립할 수 없다, G-5)·`OS.add_logger`·`OS.remove_logger`(v0.7 — `tools/ci/check_scripts.gd`가 자기 안의 네이티브 `Logger` 하위 클래스로 로드 오류를 센다, ADR-0002 V3. v0.6까지 이 허용이 빠져 C2 도구 자체가 R-16 위반이었다) | `PlatformPort`(§5.8) — R-16, ADR-0025 |
 | `presentation/app/**` 밖 전부(tests 제외) | **씬 트리 루트 접근**(v0.5, R-3 보강 — QD-15 ④): `"/root"`로 시작하는 문자열 리터럴(`get_node("/root/App")` 등), `.tscn`/`.tres`의 `NodePath("/root…")`, `get_tree().root`·`get_tree().get_root()`, `Engine.get_main_loop` | 주입(§4.3). 트리 루트를 만지는 곳은 App·Main·SceneManager뿐 |
-| `presentation/app/main.gd` 밖 전부(tests 제외) | **트리 일시정지 쓰기**(v0.5, R-18 — QD-11): `get_tree().paused =`·`paused = `(SceneTree 대상)·`set_pause(` | `GameManager.set_overlay(PAUSED, …)` — Main만 `overlay_changed`를 보고 트리에 적용(§5.14.2 GM-7) |
+| `presentation/app/main.gd` 밖 전부(tests 제외) | **트리 일시정지 쓰기**(v0.5, R-18 — QD-11 / **v0.9.3 토큰 판정 — Queen D-048 C-4, 검토 B-07**): **받는 쪽 식과 무관하게** 이름이 `paused`인 속성 대입 `<식>.paused =`(변수에 담은 트리 `var t := get_tree(); t.paused = …` 포함)·`set`/`set_deferred`/`set_indexed`(`&"paused"`, …)(`call(&"set", &"paused", …)` 포함)·첨자 대입 `<식>["paused"] =`·setter `set_pause`(호출·저장한 참조·이름 문자열). 읽기(`get_tree().paused`·`get("paused")`)·사전 키는 통과 | `GameManager.set_overlay(PAUSED, …)` — Main만 `overlay_changed`를 보고 트리에 적용(§5.14.2 GM-7) |
 | `presentation/**` | `change_scene_to_file`, `change_scene_to_packed`, `reload_current_scene` | SceneManager.request(route) — 상주 셸 유지(§7.4, ADR-0024) |
 
 ### 2.4 의존 규칙 자동 검사 설계 — `tools/development/layer_check.gd`
@@ -175,7 +175,7 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
 - 바깥 감싸기 스크립트 `tools/ci/check_layers.sh`(`.ps1` 동반)가 **시간 제한(120 s)** 을 걸고, 표준 출력의 마지막 표식 줄 `LAYER_CHECK RESULT: PASS|FAIL violations=<n> files=<m>`을 찾아 판정한다. 표식이 없으면(시간 초과·실행 중 오류, G-7) 실패. 종료 코드는 보조 신호로만 쓴다(ADR-0002 방침과 같음).
 - 같은 검사를 테스트 묶음 안 테스트 하나(`tests/unit/tools/test_layer_rules.gd`)에서도 호출해 "자동 테스트 통과" 게이트에 포함한다.
 - (v0.9, Phase 1 구현) 검사기는 두 파일이다 — CLI `layer_check.gd`(`extends SceneTree`)가 본체 `layer_check_core.gd`(`class_name` 없음)를 상대 경로 `preload`로 쓴다. 자기 검증(LC-T)은 본체를 같은 프로세스에서 불러 빠르게 돌고, 프로세스 경계가 필요한 경우만 CLI를 하위 프로세스로 띄운다. 둘 다 자립 스크립트 규칙(G-5)을 지킨다.
-- CI 순서(ADR-0002 §2에 끼워 넣음): `godot --version` 확인 → **엔진 밖 사전 검사 `tools/ci/pre_import_check.py`**(v0.5, AR3-010 — python `-I`, 엔진 없이 `modules/**`의 `.import` `import_script/path`·`nodes/root_script`, `.gd` 위치(R-9)·`@tool`·`static`, 씬 텍스트 규칙(MODULE_SYSTEM §3.6.2 ②)을 본다. **FAIL이면 `--import`를 하지 않고 중단** — `--import`·에디터가 여는 순간 도는 코드보다 검사가 먼저여야 한다. 표식 `PRE_IMPORT_CHECK RESULT: PASS|FAIL violations=<n> files=<m>`. ADR-0021 C0와 C1 사이 단계) → `--import`(매번) → `tools/ci/check_scripts.gd` → **`layer_check.gd`** → `tools/module_validator`(builtin 전체, FULL 프로필) → GdUnit4(**언제나 `-c`** — 기본 fail-fast는 실패 suite의 나머지 테스트를 조용히 건너뛴다, BRIEF §8 B5·ADR-0021) → 엔진 밖 판정(ADR-0002 V1~V7 + ADR-0021 V8~V11·L1·T1·M1~M7·S1·R1~R5). 모든 Godot 호출에 외부 타임아웃. 콘텐츠 PR에는 `tools/ci/check_core_untouched.sh`(Phase 5+ "Core 코드 변경 0" 자동 판정, MODULE_SYSTEM §10.3)를 더한다.
+- CI 순서(ADR-0002 §2에 끼워 넣음): `godot --version` 확인 → **엔진 밖 사전 검사 `tools/ci/pre_import_check.py`**(v0.5, AR3-010 — python `-I`, 엔진 없이 `modules/**`의 `.import` `import_script/path`·`nodes/root_script`, `.gd` 위치(R-9)·`@tool`·`static`, 씬 텍스트 규칙(MODULE_SYSTEM §3.6.2 ②)을 본다. **FAIL이면 `--import`를 하지 않고 중단** — `--import`·에디터가 여는 순간 도는 코드보다 검사가 먼저여야 한다. 표식 `PRE_IMPORT_CHECK RESULT: PASS|FAIL violations=<n> files=<m>`. ADR-0021 C0와 C1 사이 단계) → `--import`(매번) → `tools/ci/check_scripts.gd` → **`layer_check.gd`** → `tools/module_validator`(builtin 전체, FULL 프로필) → GdUnit4(**언제나 `-c`** — 기본 fail-fast는 실패 suite의 나머지 테스트를 조용히 건너뛴다, BRIEF §8 B5·ADR-0021) → 엔진 밖 판정(ADR-0002 V1~V7 + ADR-0021 V8~V11·L1·T1·M1~M7·S1·R1~R5 + v0.9.3 G1 — `--phase N` 게이트는 커밋된 깨끗한 트리에서만 PASS, Queen D-048 C-5·TEST_PLAN §4.2). 모든 Godot 호출에 외부 타임아웃. 콘텐츠 PR에는 `tools/ci/check_core_untouched.sh`(Phase 5+ "Core 코드 변경 0" 자동 판정, MODULE_SYSTEM §10.3)를 더한다.
 
 **규칙 파일 `layer_rules.json`** (요지)
 ```json
@@ -222,7 +222,8 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
                                                                             "res://core/infrastructure/logging/": ["OS.add_logger", "OS.remove_logger"],
                                                                             "tools:scene_tree_entry": ["OS.get_cmdline_user_args", "OS.add_logger", "OS.remove_logger"] } },
                          "res://presentation/app/": { "string_prefixes": ["/root"], "names": ["get_tree().root", "get_tree().get_root", "Engine.get_main_loop"] },
-                         "res://presentation/app/main.gd": { "patterns": ["get_tree().paused =", "set_pause("] } },
+                         "res://presentation/app/main.gd": { "property_writes": ["paused"], "setter_methods": ["set_pause"],
+                                                             "set_methods": ["set", "set_deferred", "set_indexed"] } },
   "forbidden_calls_from": { "res://presentation/": { "except": ["res://presentation/app/", "res://presentation/menus/guardian/:reset_progress"],
                                                      "methods": ["open_stage", "close_stage", "save_now", "flush", "mark_dirty", "put_draft",
                                                                  "set_last_location", "load_or_create", "reset_progress", "report_boot_failure"] } },
@@ -241,7 +242,7 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
   ]
 }
 ```
-**구현 보충 키(v0.9, Phase 1 P1-A — 규칙 의미 불변)**: 실제 `layer_rules.json`은 위 요지 밖에 `format`(`boko.layer_rules`)·`note`, `core_layers`·`presentation_layers`, `forbidden_by_path_rule`(경로별 금지의 규칙 번호 R-14·R-15·R-16), `r12_forbidden`(§2.3 전 계층 금지 표), `asset_keys`(R-7 모듈 씬이 기대도 되는 Core 경로 표 — DATA_MODEL §1.6)를 더 두고, `allowed_globals.domain`의 "§2.3 표 그대로"는 표를 펼쳐 적는다. 판정 세부: 같은 `OS.x`가 R-12 목록에도 있으면 R-12만 보고(R-16 중복 없음) · R-11 예외의 `symbol: "load"`는 그 파일의 R-11 전부(`ResourceLoader.*` 포함 — RM-8 "범위 캐시 로더"의 뜻, 다른 기호 이름은 그 기호만) · 계층 밖 소스 파일(예: `res://assets/*.tscn`)에는 uid 규칙만. 위반 줄의 `symbol` 값: `uid-mismatch`·`uid-unresolved`·`uid-duplicate`·`target-unknown`·`hides-native`·`duplicate:<Class>`·`path-outside-res:<리터럴>` 등.
+**구현 보충 키(v0.9, Phase 1 P1-A — 규칙 의미 불변)**: 실제 `layer_rules.json`은 위 요지 밖에 `format`(`boko.layer_rules`)·`note`, `core_layers`·`presentation_layers`, `forbidden_by_path_rule`(경로별 금지의 규칙 번호 R-14·R-15·R-16), `r12_forbidden`(§2.3 전 계층 금지 표), `asset_keys`(R-7 모듈 씬이 기대도 되는 Core 경로 표 — DATA_MODEL §1.6)를 더 두고, `allowed_globals.domain`의 "§2.3 표 그대로"는 표를 펼쳐 적는다. 판정 세부: 같은 `OS.x`가 R-12 목록에도 있으면 R-12만 보고(R-16 중복 없음) · R-11 예외의 `symbol: "load"`는 그 파일의 R-11 전부(`ResourceLoader.*` 포함 — RM-8 "범위 캐시 로더"의 뜻, 다른 기호 이름은 그 기호만) · 계층 밖 소스 파일(예: `res://assets/*.tscn`)에는 uid 규칙만. 위반 줄의 `symbol` 값: `uid-mismatch`·`uid-unresolved`·`uid-duplicate`·`target-unknown`·`hides-native`·`duplicate:<Class>`·`path-outside-res:<리터럴>` 등. (v0.9.3, 수정 라운드 C-4) `forbidden_outside["res://presentation/app/main.gd"]`는 글자 `patterns` 대신 토큰 판정용 키 `property_writes`·`setter_methods`·`set_methods`(+ `note`)를 갖는다 — 아래 알고리즘 8 R-18.
 
 `exceptions`에는 `{ "file", "symbol", "rule", "reason", "approved_by" }`를 적어야 하며 리뷰 대상이다. 코드 안 주석으로 예외를 켜는 방법은 두지 않는다. v0.4까지 `exceptions: []`였던 것은 **첫 커밋부터 L1 FAIL**을 부르는 모순이었다(App → CompositionRoot는 §4.1이 요구하는 호출, R-11 예외는 RM-8이 이미 약속 — AR3-007). `gdscript_globals_4_7.json`은 GDScript 4.7 전역 함수 이름 전체(허용 목록 판정의 "전체 집합", Phase 1에 엔진 문서에서 옮겨 적고 엔진 버전을 올릴 때 다시 만든다).
 
@@ -264,14 +265,14 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
 5. R-8 core·presentation 코드 안에 manifest에 있는 `module_id` 문자열 리터럴(예: `"adventure_island"`)이 나오면 위반 — "월드 추가 시 Core 코드 수정 없음"(원문 §3.2)을 코드 수준에서 지킨다. 테스트는 예외.
 6. R-9 `modules/` 아래 `.gd` 파일이 `modules/<id>/scripts/` 밖에 있거나, 그 모듈 manifest `scripts`에 선언되지 않았으면 위반. `.cs`·`.gdextension`·네이티브 라이브러리는 어디서든 위반. `module_scripts` 계층 파일에는 §5.12.3 허용 식별자 목록 밖 식별자 → 위반(R-4의 허용 목록 판).
 7. R-10 `class_name` 중복 → 위반. **(v0.7, ARCH_REVIEW AR3-205)** `class_name`이 **엔진 클래스 이름**(`ClassDB.class_exists()` — R-4와 같은 엔진 목록)과 같아도 위반(`symbol = hides-native`): Godot가 `Parse Error: Class "X" hides a native class.`로 그 스크립트를 로드하지 않는다(V1-E6·G-17 — 4.5+ 네이티브 `Logger`). C2 스크립트 전수 로드도 파싱 오류로 잡지만, 이 규칙은 gdignore 견본에서도 같고 엔진을 올려 새 네이티브 클래스가 생겼을 때 이름으로 바로 알린다(LC-T30).
-8. R-12 금지 식별자(네트워크·외부 링크·외부 프로그램, §2.3 표) → 위반. R-13 core의 `static var` → 위반. **R-16**(v0.4, ADR-0025 / **v0.5 접두 규칙**) `OS.`·`DisplayServer.`로 시작하는 멤버 접근 전부와 `ProjectSettings.globalize_path`가 `core/infrastructure/platform/**` 밖에 있으면 위반 — 허용 목록(§2.3 표: presentation `OS.is_debug_build`, `core/infrastructure/logging/**` `OS.add_logger`·`OS.remove_logger`, tools 진입 스크립트 `OS.get_cmdline_user_args`·`OS.add_logger`·`OS.remove_logger`(v0.7 — C2 `check_scripts.gd`의 오류 포착)과 tests만 예외. v0.4의 식별자 열거("…"·"등")는 `OS.get_version`·`DisplayServer.screen_get_size` 같은 질의를 놓쳤다(AR3-002 근거 4) — REQ-PLAT-010 "지정 위치 밖 0건"의 판정. 같은 규칙으로 presentation의 `change_scene_to_*`도 위반(ADR-0024). **R-17**(v0.4, QD-1) `class_name`이 `Fake`·`Recording`·`Scripted`·`InMemory`로 시작하는 파일이 `tests/support/` 밖에 있으면 위반(§4.5 — 테스트 대역은 그곳에만). **R-18**(v0.5, QD-11) 트리 일시정지 쓰기(`get_tree().paused =`·`set_pause(`)가 `presentation/app/main.gd` 밖에 있으면 위반(§5.14.2 GM-7 — 일시정지 소유 = GameManager, 적용 = Main 하나). **R-19**(v0.5, AR3-014) `presentation/**`(app·composition 제외)에서 흐름·저장 쓰기 메서드 이름(`open_stage`·`close_stage`·`save_now`·`flush`·`mark_dirty`·`put_draft`·`set_last_location`·`load_or_create`·`reset_progress`·`report_boot_failure`)을 호출하면 위반 — 화면은 GameManager 흐름 요청·읽기 질의·세션의 실행 제어만 부른다. 예외: 보호자 공간(`presentation/menus/guardian/**`)의 `reset_progress`.
+8. R-12 금지 식별자(네트워크·외부 링크·외부 프로그램, §2.3 표) → 위반. R-13 core의 `static var` → 위반. **R-16**(v0.4, ADR-0025 / **v0.5 접두 규칙**) `OS.`·`DisplayServer.`로 시작하는 멤버 접근 전부와 `ProjectSettings.globalize_path`가 `core/infrastructure/platform/**` 밖에 있으면 위반 — 허용 목록(§2.3 표: presentation `OS.is_debug_build`, `core/infrastructure/logging/**` `OS.add_logger`·`OS.remove_logger`, tools 진입 스크립트 `OS.get_cmdline_user_args`·`OS.add_logger`·`OS.remove_logger`(v0.7 — C2 `check_scripts.gd`의 오류 포착)과 tests만 예외. v0.4의 식별자 열거("…"·"등")는 `OS.get_version`·`DisplayServer.screen_get_size` 같은 질의를 놓쳤다(AR3-002 근거 4) — REQ-PLAT-010 "지정 위치 밖 0건"의 판정. 같은 규칙으로 presentation의 `change_scene_to_*`도 위반(ADR-0024). **R-17**(v0.4, QD-1) `class_name`이 `Fake`·`Recording`·`Scripted`·`InMemory`로 시작하는 파일이 `tests/support/` 밖에 있으면 위반(§4.5 — 테스트 대역은 그곳에만). **R-18**(v0.5, QD-11) 트리 일시정지 쓰기가 `presentation/app/main.gd` 밖(tests 제외)에 있으면 위반(§5.14.2 GM-7 — 일시정지 소유 = GameManager, 적용 = Main 하나). **v0.9.3(Queen D-048 C-4 — 검토 B-07)**: v0.5의 글자 패턴(`get_tree().paused =`·`set_pause(`)는 별칭(`var t := get_tree(); t.paused = true`)을 놓쳤다 → **토큰 판정**: 받는 쪽 식과 무관하게 `.paused =`(규칙 파일 `property_writes`), setter 이름 `set_pause`(호출·괄호 없는 참조·맨 이름 — `setter_methods`), `set`·`set_deferred`·`set_indexed`(`set_methods`)의 첫 인수 `"paused"`·`&"paused"`(`call(&"set", &"paused", …)` 꼴 포함), 첨자 대입 `<식>["paused"] =`, 그리고 문자열·`&"…"`로 적은 `"set_pause"`(`call`·`callv`·`Callable(…, "set_pause")`). 읽기는 통과(LC-T26 + 수정 라운드 회귀 견본 `lc_r18_bypass` 위반 8). **R-19**(v0.5, AR3-014) `presentation/**`(app·composition 제외)에서 흐름·저장 쓰기 메서드 이름(`open_stage`·`close_stage`·`save_now`·`flush`·`mark_dirty`·`put_draft`·`set_last_location`·`load_or_create`·`reset_progress`·`report_boot_failure`)을 호출하면 위반 — 화면은 GameManager 흐름 요청·읽기 질의·세션의 실행 제어만 부른다. 예외: 보호자 공간(`presentation/menus/guardian/**`)의 `reset_progress`. **v0.9.3(C-4)**: **메서드 이름 기준**으로 잡는다 — `.m(` 호출, 저장한 참조 `.m`(괄호 없음 — `var f := save.flush` 등), 이름 문자열·`&"m"`(`call`·`callv`·`Callable(…, "m")` 등 — 받는 쪽 식과 무관, 그 이름의 문자열 리터럴이면 문맥 없이 위반). 한계: 문자열을 조립해 만든 이름(`"save_" + "now"`)은 정적으로 못 잡는다 → 리뷰(LC-T27 + 회귀 견본 `lc_r19_bypass` 위반 6).
 9. **R-14** `presentation/editor/**`가 `ProgramInterpreter`·`CommandDispatcher`·`BoardSimulation`·`ProgramWorldPort`를 참조(클래스 이름·경로) → 위반(REQ-BLOCK-040 — 블록 UI는 `ExecutionController`만 부른다, CODING_ENGINE AMP-9). **R-15** `core/application/module/**`·`core/infrastructure/module/**`에서 `Expression`·`str_to_var`·`bytes_to_var_with_objects`, 또는 둘째 인수가 `true`인 `JSON.to_native(` → 위반(MODULE_SYSTEM AP-2). 두 규칙은 `forbidden_by_path`로 적는다.
 10. `module_scripts` 계층의 허용 식별자 목록은 `module_script_rules.json`(Core 데이터, §5.12.3)을 읽는다 — 부팅 검증·`ModuleScriptLoader`·CLI·이 검사기가 **같은 파일**을 쓴다.
 11. 위반마다 `LAYER_VIOLATION <file>:<line> <from>-><to> <rule> <symbol>` 한 줄, 끝에 표식 줄, `quit(0 | 1)`.
 
 **검사기 자체 검증**: `tests/fixtures/layer_check/`(`.gdignore`로 Godot 가져오기 제외 → 일부러 틀린 `.gd`가 프로젝트를 오염시키지 않음)에 규칙마다 위반 예와 통과 예를 두고(R-14·R-15 견본 쌍 포함 — TEST_PLAN AP-TP-4가 제안한 LC-T16, 등록은 TEST_PLAN), 검사기를 `--root res://tests/fixtures/layer_check/` 로 돌려 기대 위반 목록과 대조한다. 검사기는 파일을 `FileAccess`로 직접 읽으므로 gdignore된 폴더도 읽을 수 있다(개발 환경 한정). 단 `.tscn`/`.tres` `ext_resource`는 엔진이 아는 파일이면 언제나 엔진 출력(`get_dependencies()`)으로 판정하고, 텍스트 흉내는 엔진이 모르는 견본에만 쓴다(알고리즘 4, v0.7) — 엔진 출력 경로는 견본을 **임시 프로젝트**에 복사해 `--import` 뒤 검사기를 하위 프로세스로 돌려 확인하고(본 프로젝트에 틀린 견본을 가져오지 않는다 — MODULE_SYSTEM MT-194와 같은 방식), 같은 견본의 텍스트 흉내 판정과 결과가 같은지 대조한다(LC-T31).
 
-**한계(정직하게)**: 문자열을 조립해 만든 경로(`load("res://" + x)`)나 `Variant`를 통한 동적 호출(`obj.call("m")`)은 정적으로 잡지 못한다. 그래서 core에서는 `load`·`preload`·`ResourceLoader.*`의 첫 인수가 문자열 리터럴이 아닌 경우(변수·조립)를 **R-11로 금지**(infrastructure의 ResourceManager·ResModuleSource·GodotModuleProbe만 `exceptions`에 등록 — 그 밖에 CoreDataLoader는 `ResourceLoader.list_directory` 한 기호만, v0.8 D-042)하고, 리뷰 체크리스트에 동적 호출을 넣는다. v0.4까지 적지 않았던 우회 셋 — 상대 경로·`uid://`·`Engine.get_main_loop()`/`"/root/App"` 문자열(R3-E3 실측) — 은 v0.5의 R-1 경로 풀기·R-3 보강·R-4 허용 목록이 막는다. **v0.5가 놓친 넷째 — `.tscn`/`.tres` `ext_resource`의 uid가 path보다 우선하는 것(R3-E4·E5, G-14)과 복사로 겹친 uid(G-15) — 는 v0.6의 알고리즘 2(`uid-duplicate`)·4(uid를 먼저 푼 대상, `uid-mismatch`·`uid-unresolved`, R-7 모듈 밖 대상)가 막는다**(LC-T28·T29). **v0.6이 남긴 다섯째 — 손으로 쓴 `ext_resource` 글자 변형(`path` 칸의 `uid://`·상대 path·공백·여러 줄·같은 칸 2개, V1-E1 #3~#8)과 어느 접두에도 없는 대상의 기본 허용 — 은 v0.7의 알고리즘 4(엔진 출력 기준·`target-unknown` 기본 거부)가 막는다**(LC-T31, ARCH_REVIEW AR3-201). 검사기 자체 검증 견본(`tests/fixtures/layer_check/`)에 이 셋과 R-16 접두·R-18·R-19·App 예외의 위반/통과 쌍을 더한다(TEST_PLAN LC-T — G2·B5에 등록 요청).
+**한계(정직하게)**: 문자열을 조립해 만든 경로(`load("res://" + x)`)나 `Variant`를 통한 동적 호출(`obj.call("m")`)은 정적으로 잡지 못한다(v0.9.3: R-18·R-19의 금지 이름은 **문자열 리터럴로 적혀도** 잡는다 — 조립한 이름 `"save_" + "now"`만 남는다, C-4). 그래서 core에서는 `load`·`preload`·`ResourceLoader.*`의 첫 인수가 문자열 리터럴이 아닌 경우(변수·조립)를 **R-11로 금지**(infrastructure의 ResourceManager·ResModuleSource·GodotModuleProbe만 `exceptions`에 등록 — 그 밖에 CoreDataLoader는 `ResourceLoader.list_directory` 한 기호만, v0.8 D-042)하고, 리뷰 체크리스트에 동적 호출을 넣는다. v0.4까지 적지 않았던 우회 셋 — 상대 경로·`uid://`·`Engine.get_main_loop()`/`"/root/App"` 문자열(R3-E3 실측) — 은 v0.5의 R-1 경로 풀기·R-3 보강·R-4 허용 목록이 막는다. **v0.5가 놓친 넷째 — `.tscn`/`.tres` `ext_resource`의 uid가 path보다 우선하는 것(R3-E4·E5, G-14)과 복사로 겹친 uid(G-15) — 는 v0.6의 알고리즘 2(`uid-duplicate`)·4(uid를 먼저 푼 대상, `uid-mismatch`·`uid-unresolved`, R-7 모듈 밖 대상)가 막는다**(LC-T28·T29). **v0.6이 남긴 다섯째 — 손으로 쓴 `ext_resource` 글자 변형(`path` 칸의 `uid://`·상대 path·공백·여러 줄·같은 칸 2개, V1-E1 #3~#8)과 어느 접두에도 없는 대상의 기본 허용 — 은 v0.7의 알고리즘 4(엔진 출력 기준·`target-unknown` 기본 거부)가 막는다**(LC-T31, ARCH_REVIEW AR3-201). 검사기 자체 검증 견본(`tests/fixtures/layer_check/`)에 이 셋과 R-16 접두·R-18·R-19·App 예외의 위반/통과 쌍을 더한다(TEST_PLAN LC-T — G2·B5에 등록 요청).
 
 ---
 
@@ -392,14 +393,16 @@ UI_UX_SPEC은 위 10개를 화면 19종(부팅·첫 실행, 보호자 공간, �
 
 | Autoload | 스크립트 | 하는 일 | 하지 않는 일 |
 |---|---|---|---|
-| `App` | `res://presentation/app/app.gd` (`extends Node`, `PROCESS_MODE_ALWAYS` — §7.1) | (1) Composition Root를 불러 `AppServices`를 만들고 쥔다 — presentation → composition 참조의 **유일한 명시적 예외**(§2.3·§2.4 `exceptions`, AR3-007) (2) `boot(main)` — 부팅 순서 실행(§6.1, 단일 인스턴스 잠금 결과 확인 §5.8 LK-5) (3) 디버그 빌드에서 씬 단독 실행(F6)용 `dev_services()` (4) 창 닫기 요청(`NOTIFICATION_WM_CLOSE_REQUEST`, `auto_accept_quit = false`) → `game.request_quit()`(T16 — flush 후 종료, v0.5) | `_ready()`에서 **I/O를 하지 않는다**(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음 |
+| `App` | `res://presentation/app/app.gd` (`extends Node`, `PROCESS_MODE_ALWAYS` — §7.1) | (1) Composition Root를 불러 `AppServices`를 만들고 쥔다 — presentation → composition 참조의 **유일한 명시적 예외**(§2.3·§2.4 `exceptions`, AR3-007) (2) `boot(main)` — 부팅 순서 실행(§6.1, 단일 인스턴스 잠금 결과 확인 §5.8 LK-5) (3) 디버그 빌드에서 씬 단독 실행(F6)용 `dev_services()` — v0.9.3(수정 라운드 B-04): F6 서비스의 잠금 하트비트(5 s, Main이 없으므로 App의 `_process`)와 해제(`dispose_dev_services()` — 창 닫기에서도), 잠금이 `held`면 설정·저장 I/O 0(LK-5와 같게), 저장 위치 `App.dev_save_root`(기본 `user://dev/` — 시험은 `user://test/…`로 바꿔 부른다) (4) 창 닫기 요청(`NOTIFICATION_WM_CLOSE_REQUEST`, `auto_accept_quit = false`) → `game.request_quit()`(T16 — flush 후 종료, v0.5). v0.9.3: 그 앞에 `UIManager.flush_pending()`(열린 화면이 디바운스로 기다리던 저장 — §5.15) | `_ready()`에서 **I/O를 하지 않는다**(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음 |
+
+**App 공개 보조(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3·Q-E4)**: `boot(main: Node, services: AppServices = null)` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다, 두 번째 호출은 무시 + WARN · `shutdown()` — 테스트 조립 해제(셸 구독 끊기 → 트리 일시정지 해제 → `AppServices.dispose()`. 제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다) · `get_services()` · `get_boot_outcome()`(`&""`·`&"started"`·`&"held"`·`&"failed"`) · `dev_services()`·`dispose_dev_services()`. **디버그 빌드 전용 개발 인수**(App 몫 — `PlatformPort.get_user_args()`, 릴리스 = 무시 + WARN `dev_args_ignored`): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12) · `--ui-tour --out=<폴더>`(P1 화면 순회 스크린샷 뒤 T16 — TEST_PLAN W2 `ui_tour`의 P1 최소판) · `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 `save_now` 1번씩 + INFO 표식, presentation/app이라 R-19 예외 안). 조립 인수(`--only-module=`·`--no-deps`·`--start=`·`--dev-save`·`--unlock-all`·`--module-root=` — MODULE_SYSTEM §8.1)는 CompositionRoot가 잠금보다 먼저 읽는다(§4.2).
 
 - 그 밖의 원문 Core 컴포넌트는 Autoload가 **아니다**: application/domain/infrastructure 컴포넌트는 `AppServices`의 RefCounted 필드, SceneManager·UIManager·InputManager·AudioManager는 `Main` 셸 씬의 자식 노드.
 - `App`을 이름으로 참조할 수 있는 곳은 **presentation뿐**이며(계층 검사 R-3), 그것도 씬 루트가 주입을 못 받았을 때의 디버그 대체 경로(§4.3)로만 쓴다. 정상 경로는 주입이다.
 
 ### 4.2 Composition Root와 `AppServices`
 
-- `presentation/app/composition/composition_root.gd` (`class_name CompositionRoot`, RefCounted): `static func build(config: AppConfig) -> AppServices`. **구체 클래스(`FileSaveStorage`, `GodotTranslationAdapter` …)를 `new()` 하는 곳은 여기 하나**다.
+- `presentation/app/composition/composition_root.gd` (`class_name CompositionRoot`, RefCounted): `static func build(config: AppConfig) -> AppServices`. **구체 클래스(`FileSaveStorage`, `GodotTranslationAdapter` …)를 `new()` 하는 곳은 여기 하나**다. **v0.9.3(P1-E 구현 — 계약 더하기, F-19)**: 실제 시그니처 `static func build(config: AppConfig, quit_handler: Callable = Callable(), overrides: Dictionary = {}) -> AppServices` — `quit_handler` = `func(code: int)`(App이 트리 종료를 넘긴다 → `GodotPlatformAdapter`에 주입, §5.8 구현 메모), `overrides` = 테스트 조립 전용(키 = AppServices 포트 이름: `clock`·`platform`·`save_storage`·`translation`·`core_data`·`assets`·`module_sources`(Array)·`module_probe`, + `log_sinks`(Array — 주면 콘솔 싱크 대신)·`report_sink`(키가 있으면 그 값, null 포함)·`install_engine_capture`(bool)). 제품 경로(App)는 `overrides` 없이 부른다. 개발 런처 인수(MODULE_SYSTEM §8.1 — 디버그 빌드만, 릴리스 = 무시 + WARN)는 `save_root`가 잠금보다 먼저 정해져야 하므로 build 안에서 잠금 **전에** 읽는다(test 프로필은 읽지 않는다). `assets/asset_keys.json`이 **없으면**(P1 — 파일은 P2 산출물) 검증기에 null(Core 자산 키 대조 생략 — 빈 표를 주면 모든 `core.*` 참조가 "모르는 키"로 격리된다), ResourceManager에는 빈 표, INFO 1줄. 있는데 읽기·해석 실패 = Core 버그 → `boot_errors`.
 - `core/application/common/app_services.gd` (`class_name AppServices`, RefCounted): 포트·서비스를 **포트 타입으로** 담는 상자. application 계층에 있으므로 infrastructure 타입을 모른다.
 
 ```gdscript
@@ -439,6 +442,11 @@ var game: GameManager
 var boot_errors: Array[BokoError] = []
 # 단일 인스턴스 잠금 결과(v0.5, QD-13 — §5.8 LK). status == &"held"면 App.boot()는 LK-5 경로(저장·설정 I/O 0)
 var instance_lock: InstanceLockResult
+
+# v0.9.3(P1-E 구현 — 계약 더하기, F-19): 조립 해제. 정리 Callable(엔진 오류 포착기 해제·로그 파일 닫기)은 조립 루트만 넣는다
+func add_disposer(disposer: Callable) -> void: ...   # dispose() 때 넣은 반대 순서로 한 번씩
+func dispose() -> void: ...                          # 정리 Callable(반대 순서) → EventManager 연결 모두 끊기. 두 번 불러도 안전
+func is_disposed() -> bool: ...
 ```
 
 ```gdscript
@@ -465,8 +473,8 @@ var dev_unlock_all: bool = false                 # 디버그 빌드에서만 효
 
 1. SceneManager·UIManager가 씬을 인스턴스화한 뒤 트리에 붙이기 **전에** 루트의 `setup(services: AppServices, args: Dictionary) -> void`를 부른다.
 2. 씬 루트는 받은 서비스를 자식에게 필요한 것만 다시 넘긴다(자식이 `App`을 찾지 않는다).
-   - **결정(v0.5, ARCH_REVIEW AR3-014 — 사유 기록)**: v1은 화면마다 좁은 서비스 묶음 타입을 두지 않고 `setup(services: AppServices, args)`를 유지한다. 사유: 화면 19종(UI_UX_SPEC)마다 전용 입력 타입을 두면 Phase 1 계약 표면이 크게 늘고, 화면이 쓰는 서비스는 UI_UX_SPEC 화면 표가 이미 정한다. 대신 "주입된 서비스 로케이터"의 위험(화면이 GameManager 상태 기계를 건너뛰고 `stage_manager.open_stage()`·`save.save_now()`를 직접 부름)은 **계층 검사 R-19**(§2.4 — presentation이 흐름·저장 쓰기 메서드를 부르면 위반, 보호자 공간 `reset_progress`만 예외)로 막는다. 화면은 ① GameManager 흐름 요청 ② 읽기 질의·읽기 모델 ③ 받은 `StageSession`·`ExecutionController`의 실행 제어 ④ `SettingsService.set_*`·`MissionService.accept`·꾸미기 구매(ProgressionService)처럼 화면 명세가 정한 명령만 부른다. 좁은 묶음은 Phase 4 화면이 늘 때 다시 본다(U-AR-18과 함께).
-3. 디버그 대체: 씬을 에디터에서 단독 실행(F6)하면 `setup`이 불리지 않는다 → 씬 루트의 `_ready()`가 `_services == null and OS.is_debug_build()`이면 `setup(App.dev_services(), {})`. `dev_services()`는 `AppConfig.profile = &"dev_scene"`, 저장 위치 `user://dev/`로 별도 조립한다. 릴리스 빌드에서는 이 경로가 오류 로그 후 메인 메뉴로 돌아간다.
+   - **결정(v0.5, ARCH_REVIEW AR3-014 — 사유 기록)**: v1은 화면마다 좁은 서비스 묶음 타입을 두지 않고 `setup(services: AppServices, args)`를 유지한다. 사유: 화면 19종(UI_UX_SPEC)마다 전용 입력 타입을 두면 Phase 1 계약 표면이 크게 늘고, 화면이 쓰는 서비스는 UI_UX_SPEC 화면 표가 이미 정한다. 대신 "주입된 서비스 로케이터"의 위험(화면이 GameManager 상태 기계를 건너뛰고 `stage_manager.open_stage()`·`save.save_now()`를 직접 부름)은 **계층 검사 R-19**(§2.4 — presentation이 흐름·저장 쓰기 메서드를 부르면 위반, 보호자 공간 `reset_progress`만 예외. v0.9.3 C-4: 받는 쪽 식과 무관하게 **메서드 이름 기준** — 호출·저장한 참조·이름 문자열(`call`·`callv`·`Callable(…, "m")`·`&"m"`), 조립한 이름만 리뷰)로 막는다. 화면은 ① GameManager 흐름 요청 ② 읽기 질의·읽기 모델 ③ 받은 `StageSession`·`ExecutionController`의 실행 제어 ④ `SettingsService.set_*`·`MissionService.accept`·꾸미기 구매(ProgressionService)처럼 화면 명세가 정한 명령만 부른다. 좁은 묶음은 Phase 4 화면이 늘 때 다시 본다(U-AR-18과 함께).
+3. 디버그 대체: 씬을 에디터에서 단독 실행(F6)하면 `setup`이 불리지 않는다 → 씬 루트의 `_ready()`가 `_services == null`이면 **`DevSceneFallback.ensure(self)`**(`presentation/app/dev_scene_fallback.gd` — v0.9.3 수정 라운드 B-04: `/root/App` 경로는 R-3상 `presentation/app/**` 안에서만 쓸 수 있어 화면 대신 이 도우미가 App을 찾는다)를 부른다 — 디버그 빌드면 `App.dev_services()`를 받아 `setup(services, {})`(true), 아니면 false. `dev_services()`는 `AppConfig.profile = &"dev_scene"`, 저장 위치 `App.dev_save_root`(기본 `user://dev/`)로 별도 조립하고, 잠금을 잡았으면 App이 하트비트(5 s)를 돌리고 창 닫기·`dispose_dev_services()`에서 푼다(다음 F6 실행이 `held`로 거부되지 않게). 잠금이 `held`면 설정·저장 I/O 0(LK-5와 같게 — 로케일은 OS 언어). 릴리스 빌드에서는 이 경로가 오류 로그 후 (부팅된 서비스가 있으면) 메인 메뉴로 돌아간다(T12 `back_to_main_menu`).
 
 ### 4.4 EventManager(이벤트 버스) 사용 범위
 
@@ -481,7 +489,7 @@ var dev_unlock_all: bool = false                 # 디버그 빌드에서만 효
 | `save_failed(error: BokoError)` · `toast_requested(key: String, args: Dictionary)` | |
 
 - 이벤트는 EventManager에 **타입 지정 `signal`로 선언**한 것만 존재한다. 새 이벤트는 이 표와 ADR-0009를 고치는 변경이다.
-- **EV-1 — 같은 사실은 한 번만 받는다**(v0.5, ARCH_REVIEW AR3-015): EventManager로 **중계되는** 사실의 원본 서비스 신호(`SaveManager.write_failed` → `save_failed`, `LocalizationManager.locale_changed` → `locale_changed`, `SettingsService.changed` → `settings_changed`, `ModuleService.report_updated` → `module_report_ready`)는 **application 안 구독자 전용**이다 — presentation은 EventManager 쪽만 구독한다. 중계되지 않는 신호(`GameManager.state_changed`·`overlay_changed`·`route_requested`, `StageSession`·`ExecutionController`·`CommandDispatcher` 신호, `SaveManager.conflict_detected`·`read_only_changed`)는 presentation이 원본을 직접 구독한다. 그래서 두 곳을 모두 구독해 토스트·갱신을 두 번 하는 화면이 생기지 않는다(LK-T03 연결 수 검사가 원본·중계 이중 구독을 잡는다 — TEST_PLAN 견본 추가 요청).
+- **EV-1 — 같은 사실은 한 번만 받는다**(v0.5, ARCH_REVIEW AR3-015): EventManager로 **중계되는** 사실의 원본 서비스 신호(`SaveManager.write_failed` → `save_failed`, `LocalizationManager.locale_changed` → `locale_changed`, `SettingsService.changed` → `settings_changed`, `ModuleService.report_updated` → `module_report_ready`)는 **application 안 구독자 전용**이다 — presentation은 EventManager 쪽만 구독한다. 중계되지 않는 신호(`GameManager.state_changed`·`overlay_changed`·`route_requested`, `StageSession`·`ExecutionController`·`CommandDispatcher` 신호, `SaveManager.conflict_detected`·`read_only_changed`)는 presentation이 원본을 직접 구독한다. 그래서 두 곳을 모두 구독해 토스트·갱신을 두 번 하는 화면이 생기지 않는다(v0.9.3 수정 라운드 B-05: LK-T03이 화면마다 원본 신호 4개 — `save.write_failed`·`localization.locale_changed`·`settings.changed`·`modules.report_updated` — 의 Core 밖 구독 0을 확인한다. 조립 루트의 `events.<신호>.emit` 중계만 허용. 판별력 회귀 `test_origin_and_relay_double_subscription_is_caught`).
 - 이벤트 인수는 값 객체 또는 복사본(받는 쪽이 고쳐도 보낸 쪽 상태가 바뀌지 않게).
 - **구독 정리(REQ-ARCH-024 "씬 해제 뒤 남은 구독 0")**: Node는 자기 **메서드 Callable**로만 구독한다(`events.locale_changed.connect(_on_locale_changed)`) — 대상 Object가 해제되면 엔진이 연결을 끊는다. 람다 구독은 금지(람다가 붙잡은 객체가 해제돼도 연결이 남는다 — **v0.9 확인됨**(D-044 D44-6, LK-T10 Godot 4.7.2 실측): 해제 뒤 연결 수가 남는 경우 = Node 안에서 만들었지만 `self`를 쓰지 않는 람다 · 바깥에서 만든 람다가 Node를 붙잡음(이때 emit하면 `Lambda capture … was freed` 오류) · **RefCounted 안 `self` 람다**(EventManager ↔ 구독 객체가 서로 붙잡아 해제되지 않는다 — 테스트 종료 때 `ObjectDB instances were leaked`, P1-B 실측). 메서드 Callable은 0으로 돌아간다. 그래서 규칙은 Node·RefCounted 구독자 모두 **메서드 Callable만**이다. 계층 검사 정적 규칙으로 올릴지는 Phase 1 단계 3 검토 뒤 Queen이 정한다). RefCounted 구독자는 `dispose()`에서 직접 끊는다. 테스트: 씬을 열고 닫은 뒤 EventManager 모든 시그널의 `get_connections().size()`가 열기 전과 같음.
 
@@ -642,7 +650,8 @@ const FP_UNREADABLE: String = "unreadable"  # v0.7(AR3-202) — get_fingerprint(
 @abstract func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult
 ## tmp에 쓰기 → flush·닫기 → 다시 읽어 길이·내용 확인 → (기존 BACKUP 삭제) → 기존 PRIMARY를 BACKUP으로 → tmp를 PRIMARY로(ADR-0007 결정 2).
 ## v0.5(QD-13): PRIMARY를 건드리기 직전에 현재 지문을 expected_fingerprint와 비교 — 다르면 아무것도 바꾸지 않고
-##   (tmp만 지움) ERR_FILE_ALREADY_IN_USE(이 값은 "다른 쓰기 주체가 파일을 바꿨다"는 뜻으로만 쓴다).
+##   (tmp만 지움) ERR_FILE_ALREADY_IN_USE(지문 불일치 — 다른 쓰기 주체가 파일을 바꿨거나, 지금 PRIMARY를 열 수 없음(FP_UNREADABLE).
+##   v0.9.3(수정 라운드 C-2): 둘을 가르는 것은 SaveManager — 쓴 뒤 get_fingerprint()가 FP_UNREADABLE이면 충돌이 아니다, §5.14.7 SM-7 ③).
 ##   v0.9(P1 구현): "건드리기 직전" = 2단계(다시 읽어 확인) 뒤·3단계(옛 BACKUP 삭제 — 첫 변경) 전.
 ## v0.6(ARCH_REVIEW AR3-103): **기본값 없음**(모든 호출이 지문을 넘긴다). 값의 뜻 —
 ##   "<size>:<modified_unix>:<sha256 hex>" = 지금 PRIMARY가 그 지문일 때만 쓴다 / FP_ABSENT = PRIMARY가 없을 때만 만든다 /
@@ -688,7 +697,8 @@ var modified_unix: int
 
 **구현 메모(v0.9, Phase 1 P1-B — 포트 시그니처 불변)**:
 - 이름 규칙(문서 이름 → 상대 파일 이름, `<doc 줄기>.<suffix>.json`, 보관본 가족·정렬 열쇠)은 **`SaveFileNames`**(`core/application/save/save_file_names.gd`, 정적 함수만·I/O 없음) 한 곳에 둔다 — SaveManager(충돌 사본·보관본 이름을 `SaveLoadResult.preserved`·`get_conflict_copy_name()`에 낼 때)와 포트 구현 `FileSaveStorage`·대역 `InMemorySaveStorage`가 같은 규칙을 쓴다(infrastructure → application 참조 = §2.3 허용).
-- `FileSaveStorage.new(root: String, sleep_ms: Callable = Callable(), max_read_bytes: int = MAX_DOC_BYTES)` — 재시도 간격 기다리기는 `OS.delay_msec`인데 `OS.*`는 platform 폴더 밖 금지(R-16)라 Callable로 받는다(빈 Callable이면 `SystemClock.delay_msec`, 테스트는 `FakeClock`의 기록 전용 함수). 실패 주입 테스트 훅 = `set_fault_injector(f: Callable)`(f(step) → Error, 단계 이름 `write_tmp`·`verify_tmp`·`delete_backup`·`primary_to_backup`·`temp_to_primary`·`aside`·`preserve` — TEST_PLAN SD-T22·T27). 제품 경로에서는 부르지 않는다.
+- `FileSaveStorage.new(root: String, sleep_ms: Callable = Callable(), max_read_bytes: int = MAX_DOC_BYTES)` — 재시도 간격 기다리기는 `OS.delay_msec`인데 `OS.*`는 platform 폴더 밖 금지(R-16)라 Callable로 받는다(빈 Callable이면 `SystemClock.delay_msec`, 테스트는 `FakeClock`의 기록 전용 함수). 실패 주입 테스트 훅 = `set_fault_injector(f: Callable)`(f(step) → Error, 단계 이름 `write_tmp`·`verify_tmp`·`delete_backup`·`primary_to_backup`·`temp_to_primary`·`aside`·`preserve` — TEST_PLAN SD-T22·T27). 제품 경로에서는 부르지 않는다. 읽기 열기(`read_text`·`get_fingerprint`, v0.9.3 수정 라운드): 있는 파일이 열리지 않으면 쓰기 단계와 같은 재시도(50 ms × 최대 3회, 같은 sleep Callable) 뒤 `io_error`·`FP_UNREADABLE` — 부팅 순간 백신이 잠깐 잡은 파일로 "저장 안 하는 실행"(§5.14.7 SM-11)이 되지 않게. 이 재시도에는 실패 주입 단계가 없다(테스트는 실제 권한으로).
+- **보관본 개수 규칙**(DATA_MODEL §12.1 — `conflict` 최근 3 · `reset` 1 · `premigrate` 1, v0.9.3 Queen D-046 Q-2)은 포트 구현이 지킨다: `write_aside`·`preserve_copy`가 쓴 직후 같은 가족의 오래된 것을 지운다(`SaveFileNames.prune_victims` 공용 — `FileSaveStorage`·`InMemorySaveStorage` 같은 규칙). 포트에 나열·삭제 메서드가 없으므로 위 "정책은 SaveManager" 주석의 예외 하나다 — 개수는 정하는 쪽(DATA_MODEL)이 정본이고 SaveManager는 이름(접미)만 넘긴다. `corrupt` 가족에는 개수 규칙이 없어 지우지 않는다.
 
 ### 5.5 `ModuleSourcePort` — 모듈 파일 출처
 
@@ -701,7 +711,7 @@ extends RefCounted
 
 @abstract func get_source_id() -> StringName         # &"builtin" | &"user"
 @abstract func get_trust_level() -> StringName       # &"builtin" | &"external"  (D-008)
-@abstract func get_root() -> String                   # 이 소스의 루트(예: "res://modules/") — 모듈 보고 `sources[].root`(v0.9.1, D-046 — 구현은 Phase 1 수정 라운드 F-04)
+@abstract func get_root() -> String                   # 이 소스의 루트(예: "res://modules" — 끝 "/" 없이, DATA_MODEL §13 sources[].root 예와 같게) — 모듈 보고 `sources[].root`(v0.9.1, D-046 — 구현 F-04·D-048 C-6, 모듈 0개 소스도 루트를 낸다)
 @abstract func list_module_dirs() -> PackedStringArray   # 예: ["res://modules/adventure_island"]
 @abstract func read_text(path: String, max_bytes: int) -> TextReadResult
 ## 원시 파일(JSON 등 가져오기 하지 않는 파일)
@@ -736,7 +746,7 @@ var error: BokoError
 
 - `inspect_scene()`은 **로드하지 않는다**(의존 목록 + 텍스트 검사). **v0.6(AR3-101)**: 의존 항목 `"<uid>::<type>::<path>"`의 uid를 `ResourceUID`(`text_to_id`·`has_id`·`get_id_path` — 로드 없음, G-14)로 풀어 `dependency_refs`·`dependencies`(실제 대상)를 채운다 — 이 일은 엔진 API가 필요하므로 infrastructure(`ResModuleSource`)가 하고, 판정(`SECURITY_SCENE_UID_MISMATCH` 등)은 ModuleValidator가 한다. `node_paths`·`node_types`는 원본이 텍스트(`.tscn`)일 때 텍스트에서 얻고, 바이너리이거나 내보낸 빌드라 못 읽으면 비운 채 `ok`를 돌려준다 — 그때 마커 검사는 `ModuleProbePort`(§5.13, FULL·월드 진입)가 한다. 씬·스크립트는 `load()`만 해도 코드가 돌 수 있기 때문이다(BRIEF §8 B2).
 
-- **구현 메모(v0.9, Phase 1 P1-D — 포트 시그니처 불변)**: `ResModuleSource.new(root: String = "res://modules", source_id: StringName = &"builtin", trust_level: StringName = &"builtin")` + `get_root()`(포트 밖 — 기본값은 위 정본 그대로, 선택 인수는 테스트가 고정 견본 루트를 external 출처로 읽게, MODULE_SYSTEM §12.2). `read_text`는 UTF-8 BOM 바이트를 글자 U+FEFF로 남긴다(Godot 4.7.2 UTF-8 해석은 BOM을 조용히 지우므로 — 검증기가 `JSON_BOM`을 낼 수 있게, MODULE_SYSTEM §3.4.2). **`inspect_scene()`은 P1에 `ok = false` + `not_implemented`**(씬 보안 G10은 P4) — P1 부팅 검증은 이 메서드와 ModuleProbePort를 부르지 않으며, `GodotModuleProbe`는 P4 산출물이라 `AppServices.module_probe`는 P1에 null이어도 된다.
+- **구현 메모(v0.9, Phase 1 P1-D — 포트 시그니처 불변)**: `ResModuleSource.new(root: String = "res://modules", source_id: StringName = &"builtin", trust_level: StringName = &"builtin")`(기본값은 위 정본 그대로, 선택 인수는 테스트가 고정 견본 루트를 external 출처로 읽게, MODULE_SYSTEM §12.2). `get_root()`는 v0.9.3부터 포트 메서드다(수정 라운드 F-04 — 끝 "/"를 지운 루트, ModuleService가 보고 `sources[].root`에 그대로 쓴다. v0.9의 "첫 모듈 디렉터리의 부모" 추정은 지움). `read_text`는 UTF-8 BOM 바이트를 글자 U+FEFF로 남긴다(Godot 4.7.2 UTF-8 해석은 BOM을 조용히 지우므로 — 검증기가 `JSON_BOM`을 낼 수 있게, MODULE_SYSTEM §3.4.2). **`inspect_scene()`은 P1에 `ok = false` + `not_implemented`**(씬 보안 G10은 P4) — P1 부팅 검증은 이 메서드와 ModuleProbePort를 부르지 않으며, `GodotModuleProbe`는 P4 산출물이라 `AppServices.module_probe`는 P1에 null이어도 된다.
 
 ### 5.6 `ClockPort` — 시계·시간
 
@@ -817,12 +827,12 @@ var error: BokoError = null
 | 규칙 | 내용 (구현 `core/infrastructure/platform/instance_lock.gd`, GodotPlatformAdapter가 쓴다) |
 |---|---|
 | LK-1 | 잠금 = **디렉터리** `<root>boko.lock/`을 `DirAccess.make_dir_absolute()`로 만든다 — 이미 있으면 `ERR_ALREADY_EXISTS`(G-12: 배타 생성은 디렉터리 만들기에만 있다). 만든 쪽이 그 안에 `owner.json`(`boko.instance_lock`, DATA_MODEL §1.1·§12.1: `token`(시작 때 무작위 16바이트 hex)·`pid`(정보용)·`started_unix`·`refreshed_unix`)을 쓴다 |
-| LK-2 | 하트비트: 실행 중 5 s마다 `refreshed_unix`를 다시 쓴다(`owner.json.tmp` → 옛 파일 삭제 → rename — 기존 파일 위 rename에 기대지 않음, ADR-0007과 같은 원칙) |
-| LK-3 | **오래된 잠금** = `now − refreshed_unix > 15 s`(하트비트 3번 놓침) ∨ `refreshed_unix − now > 60 s`(시계 되돌림) ∨ `owner.json`이 100 ms 뒤 다시 읽어도 없거나 깨짐(만든 쪽이 쓰기 전에 죽음). **PID 생존은 보지 않는다** — Godot 4.7.2 `OS.is_process_running()`은 자식 프로세스만 확인한다(G-11) |
-| LK-4 | 오래되면 회수: 판정에 쓴 `owner.json`의 `token`을 다시 읽어 같을 때만 지우고 `make_dir`를 1회 다시 시도 → 성공 = `acquired_stale`(WARN), 경합에서 지면 = `held`. 좁은 경합(두 새 인스턴스가 동시에 회수)은 2층 — SaveManager 지문 대조(§5.14.7 SM-7) — 이 막는다 |
+| LK-2 | 하트비트: 실행 중 5 s마다 `refreshed_unix`를 다시 쓴다(`owner.json.tmp` → 옛 파일 삭제 → rename — 기존 파일 위 rename에 기대지 않음, ADR-0007과 같은 원칙. 삭제·rename은 §5.4와 같이 50 ms 간격 최대 3회 다시 시도). **소유 기록 = `owner.json`, 없거나 깨졌으면 `owner.json.tmp`**(v0.9.3 수정 라운드 C-3 — rename이 끝내 실패해 tmp만 남아도 그 기록으로 판정한다). `owner.json`이 없거나 깨진 자리(처음 잡을 때 포함)에서는 tmp를 덮지 않고 `owner.json`을 직접 쓴 뒤 tmp를 지운다(기록이 비는 순간이 없다) |
+| LK-3 | **오래된 잠금** = `now − refreshed_unix > 15 s`(하트비트 3번 놓침) ∨ `refreshed_unix − now > 60 s`(시계 되돌림) ∨ 소유 기록(LK-2 — `owner.json`, 없거나 깨졌으면 `owner.json.tmp`)이 100 ms 뒤 다시 읽어도 없거나 깨짐(만든 쪽이 쓰기 전에 죽음). **PID 생존은 보지 않는다** — Godot 4.7.2 `OS.is_process_running()`은 자식 프로세스만 확인한다(G-11) |
+| LK-4 | 오래되면 회수: 판정에 쓴 소유 기록의 `token`을 다시 읽어 같을 때만 지우고 `make_dir`를 1회 다시 시도 → 성공 = `acquired_stale`(WARN), 경합에서 지면 = `held`. 좁은 경합(두 새 인스턴스가 동시에 회수)은 2층 — SaveManager 지문 대조(§5.14.7 SM-7) — 이 막는다. **지우기(회수·정상 해제 T16 모두) = 잠금 디렉터리 안의 모든 파일(숨김 파일 `.DS_Store`·`._*` 포함) → 디렉터리**(v0.9.3 C-3 — 낯선 파일 하나가 잠금을 영구히 끄지 않게). 디렉터리 밖은 건드리지 않고, 안의 하위 디렉터리로는 들어가지 않으며(있으면 디렉터리 삭제가 실패해 회수 = `lock_reclaim_failed`), 파일 링크는 링크만 지운다 |
 | LK-5 | `held`(두 번째 실행): App은 저장·설정 파일을 **읽지도 쓰지도 않는다**(설정 손상본 보관·저장 복구 쓰기도 없음 — SaveManager·SettingsService는 읽지 않은 상태라 쓰기 0, SM-10). `FileLogSink`를 만들지 않고, 엔진 파일 로그는 프로젝트 설정으로 꺼져 있다(§12.1, v0.6 — G-16) — 그래서 두 번째 인스턴스가 BoKo 파일과 `logs/`에 쓰는 바이트는 0이다(IT-SL-11. 엔진 캐시 쓰기는 U-AR-22). Core 카탈로그만 읽고 로케일은 `get_preferred_locale()`, `GameManager.report_boot_failure(BokoError{code: &"already_running", user_message_key: "core.ui.notice.already_running"})` → BOOT_ERROR 화면이 아이 말로 "보코가 이미 켜져 있어!"(+ 작게 "방금 꺼졌다면 잠깐 뒤에 다시 눌러 줘" — 비정상 종료 직후 15 s 안의 재실행) + [알겠어] → 종료(T2·T16). 다른 창을 앞으로 가져오는 기능은 없다(프로세스 간 통신 없음) |
 | LK-6 | `unavailable`(잠금 디렉터리를 만들 수 없음 — 권한·읽기 전용 매체): WARN 1회 + 잠금 없이 진행. 저장은 SM-7이 지킨다. v0.9(P1 구현) `error.code` = `lock_root_unavailable`(저장 루트 길 중간이 파일 — 엔진 오류 줄 없이 판정) · `lock_path_blocked`(잠금 자리 `boko.lock`을 **파일**이 막음 — `held`로 보지 않는다: 아이가 "켜지지 않는 게임"을 겪지 않게) · `lock_create_failed` · `lock_reclaim_failed` · `lock_owner_write_failed` |
-| LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다. v0.9(P1 구현): `refresh`는 "지금 쥐고 있고 token이 내 것"일 때만 true라 `acquire` 결과가 `held`·`unavailable`이면 처음부터 false — **Main은 status ∈ {`acquired`, `acquired_stale`}일 때만 하트비트를 돌린다**(아니면 거짓 WARN). 하트비트 중 `owner.json` 쓰기의 일시적 실패는 잃음이 아니다(true) |
+| LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다. v0.9(P1 구현): `refresh`는 "지금 쥐고 있고 token이 내 것"일 때만 true라 `acquire` 결과가 `held`·`unavailable`이면 처음부터 false — **Main은 status ∈ {`acquired`, `acquired_stale`}일 때만 하트비트를 돌린다**(아니면 거짓 WARN). 하트비트 중 `owner.json` 쓰기의 일시적 실패는 잃음이 아니다(true) — 실패해도 소유 기록(`owner.json` 또는 tmp)은 남고 다음 하트비트가 `owner.json`을 되살린다(v0.9.3 C-3). 구현 테스트 훅 `InstanceLock.set_fault_injector(f)`(단계 `owner_write`·`owner_remove`·`owner_rename` — 제품 경로에서는 부르지 않는다) |
 | 대역 | `FakePlatform`(§4.5)이 `acquire_instance_lock()` 결과(`acquired`·`held`·`unavailable`)와 `refresh` 실패를 주입한다. 실물 잠금 동작(G-12의 Windows·Linux)은 IT-SL·SD 케이스(TEST_PLAN — G2·B5에 등록 요청) |
 
 ### 5.9 `AssetLoaderPort` — 자원 로딩 (ResourceManager)
@@ -902,6 +912,9 @@ func suppress_own(active: bool) -> void: ...
 func is_installed() -> bool: ...
 func set_file_sink(sink: LogSinkPort) -> void: ...   # 엔진 줄을 옮길 FileLogSink(held·test 프로필은 넣지 않는다). 옮기는 중 다시 들어온 오류는 세되 옮기지 않는다(재귀 방지)
 ```
+
+- **스레드 한계(v0.9.3 — Queen D-046 Q-5 · 수정 목록 F-13, 검토 B-06 나머지)**: ① `suppress_own(true)` 동안 다른 스레드가 낸 엔진 오류도 세지 않는다 ② 엔진 줄을 FileLogSink로 옮기는 동안 다른 스레드가 낸 엔진 오류는 세지만 파일에 남지 않는다. 둘 다 창이 매우 좁고(`push_error` 1회·한 줄 쓰기 길이), I-8·S-9 판정은 같은 스레드 호출 앞뒤 값 비교라 Phase 1은 그대로 둔다. 스레드를 가르려면 R-16 허용 목록 밖 `OS.get_thread_caller_id()`가 필요하다 → **P3(스레드 실행이 늘어날 때) 결정**(§15 U-AR-25).
+- **`FileLogSink`**(`core/infrastructure/logging/file_log_sink.gd`, v0.9.3 수정 라운드 B-06): 한 줄 쓰기(열기·크기 계산·회전·store·flush)와 `close()`를 Mutex 하나로 묶는다 — 엔진 오류 포착기가 다른 스레드에서 같은 싱크에 쓴다(Godot `Mutex`는 재귀라 회전 안의 `close()`가 안전).
 
 ### 5.11 실행 엔진 공개 API (ADR-0005 — B1 CODING_ENGINE이 내부를 채우되 이 시그니처는 계약)
 
@@ -1385,7 +1398,7 @@ func continue_game() -> Result: ...                          # T3 — code: &"no
 func finish_first_run() -> Result: ...                       # T4 — code: &"no_world"
 func open_world_map() -> Result: ...                         # T5
 func enter_world(world_id: StringName, anchor: StringName = &"") -> Result: ...   # T6 — code: WorldManager.check_enter의 값
-func enter_stage(stage_id: StringName) -> Result: ...        # T7 — code: StageManager.check_open의 값
+func enter_stage(stage_id: StringName) -> Result: ...        # T7 — code: StageManager.check_open의 값, 통과하면 WorldManager.check_enter로 이번 실행 진입 실패(world_unavailable) 확인(v0.9.3 F-16)
 func dismiss_result() -> Result: ...                         # T9 — 「다시 하기」: RESULT → PUZZLE(같은 세션, 씬 전환 없음)
 func next_stage() -> Result: ...                             # T10
 func leave_stage(to: Route.Kind = Route.Kind.HUB) -> Result: ...   # T11 — to ∈ {HUB, WORLD_MAP, MAIN_MENU}
@@ -1413,7 +1426,7 @@ func on_route_failed(route: Route, error: BokoError) -> void: ...   # T18 대체
 | T7 | WORLD_MAP · HUB | `enter_stage(id)` | PUZZLE | `StageManager.open_stage(id)` → `puzzle(session)`(`transition = tile_flip`) | `stage_unknown` · `stage_locked` · `world_unavailable` |
 | T8 | PUZZLE | (`StageManager.stage_evaluated`, `result.success == true`) | RESULT | Route 없음 — 퍼즐 화면이 `state_changed`를 보고 보상 모달을 띄운다(GM-3). 실패한 평가는 PUZZLE 그대로. **v0.5(QD-12)**: `stage_evaluated`는 ENDING 진입 즉시(연출 전) 오므로 Flow는 연출 중에 이미 RESULT다 — 퍼즐 화면은 **연출이 끝난 뒤**(`session.run_finished`) 모달을 연다. 연출 중 일시정지·나가기는 RESULT에서 허용(T14·T11). **세션이 닫히는 중의 `run_finished`로는 보상 모달을 열지 않는다**: ENDING을 떠나는 모든 길(연출 완료·`stop()`·`reset()`·`restart()`·`close()`)이 `run_finished`를 정확히 1회 내므로(CODING_ENGINE EC-END2), `StageManager.close_stage()` 안(T10·T11·T14 ②·T16·T18 — `StageSession.is_closed()` 또는 `stage_closed` 직전)에서 온 것은 화면이 무시한다 — 결과는 이미 ENDING 진입 때 저장됐고(ST-1), 떠나는 화면에 모달을 띄울 이유가 없다. `reset()`·`restart()`(일시정지 메뉴 "다시 실행" 포함)로 연출을 건너뛴 경우도 모달 대신 다시 하기 흐름(T9와 같은 결과)으로 간다 | — |
 | T9 | RESULT | `dismiss_result()` | PUZZLE | Route 없음(같은 세션 — 보드는 Reset 상태로) | — |
-| T10 | RESULT | `next_stage()` | PUZZLE 또는 HUB | 같은 미션에 다음 스테이지가 있으면 `close_stage(&"next")` → `open_stage` → `puzzle`, 미션이 끝났으면 `close_stage` → `hub(world, npc 마커)` + `args.outro_mission`(UI_UX_SPEC §2.2, REQ-MODE-904) | `stage_locked`(다음이 잠김 → HUB로) |
+| T10 | RESULT | `next_stage()` | PUZZLE 또는 HUB | 같은 미션에 다음 스테이지가 있으면 `close_stage(&"next")` → `open_stage` → `puzzle`, 미션이 끝났으면 `close_stage` → `hub(world, npc 마커)` + `args.outro_mission`(UI_UX_SPEC §2.2, REQ-MODE-904) | 원인 그대로(v0.9.3 Queen D-046 Q-9 — 수정 F-03): `StageManager.check_open`의 code(`stage_unknown` · `stage_locked` · `world_unavailable`) → 통과하면 T7과 같은 GameManager의 `WorldManager.check_enter` 확인(이번 실행 진입 실패 = `world_unavailable`, user key `core.module.resting.title`) → `open_stage` 실패면 그 code. **어느 실패든** 세션을 닫고(`close_stage(&"leave")`) HUB로(지금 월드에 못 들어가면 WORLD_MAP — T11과 같음) + WARN 1 |
 | T11 | PUZZLE · RESULT | `leave_stage(to)` | HUB · WORLD_MAP · MAIN_MENU | `close_stage(&"leave")` → 해당 Route. 허브 월드가 없으면(단독 실행 등) HUB 대신 WORLD_MAP | `bad_transition`(to가 셋 밖) |
 | T12 | WORLD_MAP · HUB | `back_to_main_menu()` | MAIN_MENU | `main_menu()`. v0.9: 마지막 전환이 TEST_SCENE이고 Flow = MAIN_MENU(T13 시험 씬 중)일 때도 허용 — T13 "돌아올 때 `back_to_main_menu()`"와 맞춤(P1 구현) | — |
 | T13 | MAIN_MENU | `open_test_scene(p)` | MAIN_MENU(유지) | `test_scene(p)`; 돌아올 때 `back_to_main_menu()` — Phase 1 게이트 「기본 씬 전환」의 시험 씬(LK-T01). v0.9: 허용 프로필 = `AppConfig.profile ∈ {debug, test, dev_scene}`(dev_scene = F6 단독 실행, 디버그 빌드 전용) | `not_allowed`(릴리스·bench) |
@@ -1468,6 +1481,8 @@ func _process(_delta: float) -> void: ...    # 전환 중 load_finished 대기(�
 
 화면 ID → 씬 경로 표의 정본은 UI_UX_SPEC §2.1이다(UIManager 상수 표가 그것을 옮긴다).
 
+- **P1 구현(v0.9.3, F-19 — P1-E N-E09)**: 위 표 중 MAIN_MENU·BOOT_ERROR·TEST_SCENE만 화면이 있다. WORLD_MAP·HUB·PUZZLE Route는 S6에서 `BokoError{code: &"screen_unavailable"}`로 실패하고 GameManager가 T18 대체 경로를 탄다(그 화면이 생기는 P3·P4에서 이 분기를 지운다). TEST_SCENE은 `route.scene_path`가 없으면 `scene_missing`.
+
 #### 5.14.4 `WorldManager` — 월드 쪽 읽기 질의
 
 ```gdscript
@@ -1492,7 +1507,7 @@ func report_entry_failure(world_id: StringName, issue: ModuleIssue) -> void: ...
 P1 골격 = `list_world_cards`(상태 `open`·`locked`, 별 수는 저장 값 그대로)·`check_enter`·`get_entry_scene_path`·`get_first_world_id`·`report_entry_failure`. P4 = `resting` 카드·별 합계·`UnlockStatus.unmet` 안내 문장·월드 완료 상태.
 
 - **P1 잠금 판정(v0.9, P1-D 구현 — UnlockEvaluator(P4) 전)**: 월드 = 저장 `progress.worlds[id].unlocked`(SV-4) ∨ "언제나 열림" UnlockSpec(`requires`가 비었거나 `always`뿐). 스테이지(StageManager) = 완료함 ∨ (`unlock` 없음 → `stage_list` 첫 스테이지는 열림, 그 밖은 바로 앞 스테이지 완료 — DATA_MODEL §7.2 기본) ∨ "언제나 열림" 꼴. 그 밖 조건은 잠금으로 두고 P4가 평가한다. `UnlockStatus.unmet`·`assumed`는 P1에 비어 있다.
-- **P1 진행 읽기(v0.9 — 임시 다리, D-044 D44-7 정리 대상)**: WorldManager·StageManager·GameManager는 `core/application/world/progress_snapshot.gd`(`ProgressSnapshot` — `SaveManager.get_data()`의 `to_dict()`만 읽음, 저장을 고치지 않음 SM-3)로 진행을 본다. 병렬 작업 때 `ProgressView`(§5.14.7) 질의가 비어 있었기 때문이고, 통합하면 이 클래스 안만 바뀐다(호출부 변경 0).
+- **P1 진행 읽기**: WorldManager·StageManager·GameManager는 `SaveManager.get_progress_view()`(§5.14.7 `ProgressView`)만 읽는다 — 저장을 고치지 않는다(SM-3). (v0.9의 임시 다리 `ProgressSnapshot`은 Phase 1 수정 라운드 F-06에서 지웠다 — 쓰던 읽기 둘 `get_stage_attempts`·`is_tutorial_done`은 ProgressView로 옮김, v0.9.3)
 
 #### 5.14.5 `StageManager` · `StageSession` · `StageCard` — 스테이지 세션 열기·평가·닫기
 
@@ -1512,6 +1527,9 @@ func _init(registry: WorldRegistry, blocks: BlockRegistry, mechanics: MechanicRe
 func list_stage_cards(world_id: StringName) -> Array[StageCard]: ...   # manifest.stage_list 순서(WF-05)
 func get_stage_card(stage_id: StringName) -> StageCard: ...            # 없으면 null
 ## ok → value = null. 실패 code: &"stage_unknown" | &"stage_locked" | &"world_unavailable"
+## v0.9.3(Queen D-046 Q-8 — 수정 F-16): 여기의 world_unavailable = 그 스테이지의 월드가 레지스트리에 **없음**만(생성자에 WorldManager·ModuleService가 없다).
+##   이번 실행 진입 실패(T18 WorldManager.report_entry_failure → ModuleService.mark_unavailable — 런타임 unavailable)는 GameManager가 WorldManager.check_enter로 확인한다(T7·T10).
+##   check_open만 부르는 쪽(P4 스테이지 선택 화면 등)은 WorldManager도 함께 본다. StageManager에 의존을 더하는 것은 P4 재검토(§15 U-AR-23)
 func check_open(stage_id: StringName) -> Result: ...
 ## 열린 세션이 있으면 먼저 close_stage(&"next"). ok → value = StageSession(초안이 있으면 ProgramModel에 복원)
 func open_stage(stage_id: StringName) -> Result: ...
@@ -1640,8 +1658,10 @@ func is_loaded() -> bool: ...                     # v0.6(AR3-103) — load_or_cr
 func is_read_only() -> bool: ...                  # 더 새 버전이 쓴 파일(M-5) 또는 충돌 모드(SM-8) — PRIMARY 쓰기 0
 func has_conflict() -> bool: ...                  # v0.5 — 이번 실행에서 SM-8 충돌이 났는가(보호자 공간 안내)
 func get_conflict_copy_name() -> String: ...      # v0.5 — 충돌 사본 파일 이름(예: "slot_1.conflict-1764400000.json"), 없으면 ""(보호자 안내 — 경로 아님, SM-6)
-func mark_dirty(reason: StringName) -> void: ...  # 30 s 디바운스 시작(이미 대기 중이면 그대로)
-## 즉시 원자적 쓰기. OK | ERR_UNAVAILABLE(읽기 전용 SM-2 · 읽지 않음 SM-10) | 포트 오류값. 실패해도 메모리 진행 유지 + write_failed(SM-5)
+func is_save_unavailable() -> bool: ...           # v0.9.3(C-2) — 이번 실행이 SM-11 저장 안 하는 실행인가(저장 파일을 열 수 없음). is_read_only()와 따로
+func mark_dirty(reason: StringName) -> void: ...  # 30 s 디바운스 시작(이미 대기 중이면 그대로). 읽기 전용(M-5)·저장 안 하는 실행(SM-11)이면 디바운스를 걸지 않는다(더러움만 기억)
+## 즉시 원자적 쓰기. OK | ERR_UNAVAILABLE(읽기 전용 SM-2 · 읽지 않음 SM-10 · 저장 안 하는 실행 SM-11) | ERR_FILE_CANT_OPEN(v0.9.3 — 실행 중 PRIMARY를 열 수 없음,
+##   SM-7 ③ 단서 → SM-5) | 포트 오류값. 실패해도 메모리 진행 유지 + write_failed(SM-5)
 ## v0.9(P1 구현 보충): 충돌을 **알아챈 그 호출** = ERR_FILE_ALREADY_IN_USE(포트 값 그대로 — 충돌 사본은 씀), 그 뒤 충돌 모드의 save_now·flush =
 ##   같은 사본을 갱신하고 ERR_UNAVAILABLE(PRIMARY 쓰기 0 — SM-2와 같은 값). conflict_detected·save_failed(save_conflict)·read_only_changed(true)는 1회.
 ##   포트 오류값 밖 두 값: 메모리 진행이 DATA_MODEL §12.3 검증 실패 = ERR_INVALID_DATA(쓰지 않음 — 다음 불러오기가 손상으로 보지 않게),
@@ -1655,7 +1675,7 @@ func get_draft(stage_id: StringName) -> Dictionary: ...                    # 없
 func set_last_location(world_id: StringName, anchor: StringName, stage_id: StringName = &"") -> void: ...   # GM-5
 func reset_progress() -> Result: ...              # P6 보호자 「진행 처음부터」: slot_1.reset-<t>.json 보관 → 새 SaveData 원자 쓰기
 ## v0.9: 본체는 P1에 구현(SD-T28 ①이 읽지 않은 상태의 거부를 요구 — 화면은 P6). 실패 code: &"save_unavailable"(args.error = ERR_UNAVAILABLE —
-##   읽지 않음 SM-10·읽기 전용 SM-2) | &"save_reset_preserve_failed" | &"save_reset_write_failed". 닉네임도 기본값으로 돌아간다
+##   읽지 않음 SM-10·읽기 전용 SM-2·저장 안 하는 실행 SM-11) | &"save_reset_preserve_failed" | &"save_reset_write_failed". 닉네임도 기본값으로 돌아간다
 ```
 
 ```gdscript
@@ -1677,6 +1697,7 @@ func has_stage_record(stage_id: StringName) -> bool: ...
 func is_stage_completed(stage_id: StringName) -> bool: ...
 func get_stage_best_stars(stage_id: StringName) -> int: ...
 func get_stage_record(stage_id: StringName) -> Dictionary: ...
+func get_stage_attempts(stage_id: StringName) -> int: ...   # v0.9.3(F-06) — Stop 제외 시도 수(기록 없으면 0) — StageManager AttemptInfo
 func stars_in_world(world_id: StringName) -> int: ...
 func stages_completed_in_world(world_id: StringName) -> int: ...
 func total_stars() -> int: ...
@@ -1693,20 +1714,22 @@ func get_stat(key: StringName) -> int: ...
 func get_last_location() -> Dictionary: ...
 func has_draft(stage_id: StringName) -> bool: ...
 func get_ui_state() -> Dictionary: ...
+func is_tutorial_done() -> bool: ...            # v0.9.3(F-06) — ui_state.tutorial_done — GameManager.is_first_run()의 둘째 조건
 ```
 
 ```gdscript
 # core/application/save/save_load_result.gd
 class_name SaveLoadResult
 extends RefCounted
-var status: StringName      # &"loaded" | &"recovered_tmp" | &"recovered_backup" | &"created_new" | &"created_after_corrupt" | &"read_only_newer"
+var status: StringName      # &"loaded" | &"recovered_tmp" | &"recovered_backup" | &"created_new" | &"created_after_corrupt" | &"read_only_newer" | &"unavailable"(v0.9.3 — SM-11)
 var migrated_from: int = 0  # 0 = 마이그레이션 없음, 아니면 원래 schema_version
-var preserved: PackedStringArray = PackedStringArray()   # 보관한 파일 이름(slot_1.corrupt-<t>.json, slot_1.v1.premigrate.bak) — 경로 아님
+var preserved: PackedStringArray = PackedStringArray()   # 보관한 파일 이름(slot_1.corrupt-<t>.json·slot_1.corrupt-<t>-tmp.json·slot_1.corrupt-<t>-bak.json, slot_1.v1.premigrate.bak) — 경로 아님
 var read_only: bool = false
 var notice_key: String = "" # 보호자용 안내 키(해요체, D-035). 없으면 ""
 ## v0.9(D-044 D44-1): 불러오기 안내의 **유일한 표시 경로** — SaveManager는 이 키를 위해 toast_requested를 보내지 않는다(부팅 중엔 화면이 없다).
 ##   메인 메뉴가 처음 열린 뒤 셸이 1회 notice 대화 상자(WF-14 §4)로 보인다. 값: "core.ui.notice.recovered_backup"(PRIMARY가 깨져 TEMP·BACKUP에서 되살림) |
-##   "core.ui.notice.created_after_corrupt"(모두 손상 → 새로 시작) | "core.ui.notice.read_only"(M-5). PRIMARY가 **없고** TEMP만 정상(5단계 중단 — 손실 없음)이면
+##   "core.ui.notice.created_after_corrupt"(모두 손상 → 새로 시작) | "core.ui.notice.read_only"(M-5) |
+##   "core.ui.notice.save_unavailable"(v0.9.3 SM-11 — 카탈로그 localization/<locale>/save.json). PRIMARY가 **없고** TEMP만 정상(5단계 중단 — 손실 없음)이면
 ##   recovered_tmp + ""(안내 없음). 실행 중 저장 실패 토스트(save_failed → toast_requested, UI_UX_SPEC §10.3)는 그대로
 var errors: Array[BokoError] = []
 ```
@@ -1719,10 +1742,11 @@ var errors: Array[BokoError] = []
 | SM-4 | 저장 시점(§6.5): 즉시 = 스테이지 성공(**ENDING 진입 즉시, 결과 연출보다 먼저** — ST-1, v0.5 QD-12)·미션 수락·꾸미기 구매/장착·스테이지 나감(초안)·종료 요청(`flush`) / 그 밖 = `mark_dirty`. 디바운스는 ClockPort 기준이고 세대 번호를 가진다 — 사이에 즉시 저장이 있었으면 대기 중인 디바운스는 버린다(SD-T18) |
 | SM-5 | 쓰기 실패: 메모리 유지, `write_failed` + `events.save_failed`, 다음 저장 시점에 다시 시도. 연속 실패해도 게임을 멈추지 않는다(SD-T17) |
 | SM-6 | 로그·결과 객체에 닉네임·OS 절대 경로를 쓰지 않는다(§8, D-011) |
-| SM-7 | **쓰기 전 지문 대조**(v0.5, Queen QD-13 — AR3-005 2층 / **v0.7 기억 시점 — ARCH_REVIEW AR3-202**): 기억한 지문은 하나이고 언제나 "이 실행이 마지막으로 본 PRIMARY"다. ① `load_or_create()`가 PRIMARY를 **읽은 직후** `storage.get_fingerprint(DOC)`(크기·수정 시각·해시 — 없으면 `FP_ABSENT`, 손상이어도 그 파일의 실제 지문)를 기억한다. ② **성공한 PRIMARY 쓰기마다 바로 그 직후** `get_fingerprint(DOC)`를 다시 읽어 **그 쓰기 결과의 지문**을 기억한다 — `load_or_create()` **안의** 쓰기(마이그레이션 쓰기 M-4, 복구 쓰기 = TEMP·BACKUP에서 되살린 내용이나 손상 뒤 새 저장을 PRIMARY에 쓰는 경우)와 밖의 `save_now`·`flush`·`reset_progress` 모두. 모든 PRIMARY 쓰기는 `write_text_atomic(DOC, text, 기억한 지문)`이다. v0.6은 "`load_or_create()` **끝에** 기억"이라 그 안의 마이그레이션 쓰기가 아직 `""`(= `FP_ABSENT`, SM-10)로 불렸고, PRIMARY(옛 버전 파일)가 있으니 `ERR_FILE_ALREADY_IN_USE` → SM-8 — **스키마를 올린 첫 업데이트 뒤 모든 실행의 저장이 충돌 사본으로 가고 PRIMARY는 옛 버전에 머무는** 결함이었다(AR3-202, 회귀 SD-T29). ③ `ERR_FILE_ALREADY_IN_USE`(지문 불일치 — 다른 인스턴스가 썼다)면 SM-8 — `load_or_create()` 안에서 생겨도 같다(결과·`get_data()`는 끝까지 만들고 충돌 모드로 시작). ④ 그 밖 I/O 실패면 SM-5 + 지금 지문을 다시 기억(자기 실패를 충돌로 오인하지 않게). `get_fingerprint()`가 있는 PRIMARY를 읽지 못하면 `FP_UNREADABLE`(§5.4) — 그 값으로는 언제나 불일치라 덮어쓰지 않는다(진행은 충돌 사본에). 설정(`settings.json`)은 단일 인스턴스 잠금(§5.8 LK)만 쓴다 — 충돌해도 잃는 것이 진행이 아니다. **v0.6(AR3-103)**: 그래서 SettingsService만 `FP_UNCHECKED`로 쓰고(포트가 `&"settings"` 밖에는 거부 — §5.4), `load_or_default()` 전(잠금 `held` LK-5 포함)에는 설정도 쓰지 않는다(SM-10과 같은 규칙). SaveManager는 `FP_UNCHECKED`를 쓰지 않는다 |
-| SM-8 | **충돌 모드**: PRIMARY를 **덮어쓰지 않는다**. 메모리 진행을 `write_aside(DOC, "conflict-<unix>", text)`로 `slot_1.conflict-<unix>.json`에 쓰고(이번 실행 동안 같은 이름을 계속 갱신, 사본은 최근 3개만 — 오래된 것부터 지움), `is_read_only() = true`·`has_conflict() = true`, `conflict_detected(name)` + `events.save_failed(BokoError{code: &"save_conflict", user_message_key: "core.parent.save_conflict"})` → 보호자용 토스트, 보호자 공간이 `get_conflict_copy_name()`으로 "다른 창에서 보코가 함께 켜져 있었어요. 이 창의 진행은 따로 보관했어요"(해요체, D-035)를 보여 준다. 아이의 플레이는 메모리 진행으로 그대로 계속된다. 충돌 사본은 복구 후보가 아니다(보호자가 고른다 — DATA_MODEL §12.1) |
+| SM-7 | **쓰기 전 지문 대조**(v0.5, Queen QD-13 — AR3-005 2층 / **v0.7 기억 시점 — ARCH_REVIEW AR3-202**): 기억한 지문은 하나이고 언제나 "이 실행이 마지막으로 본 PRIMARY"다. ① `load_or_create()`가 PRIMARY를 **읽은 직후** `storage.get_fingerprint(DOC)`(크기·수정 시각·해시 — 없으면 `FP_ABSENT`, 손상이어도 그 파일의 실제 지문)를 기억한다. ② **성공한 PRIMARY 쓰기마다 바로 그 직후** `get_fingerprint(DOC)`를 다시 읽어 **그 쓰기 결과의 지문**을 기억한다 — `load_or_create()` **안의** 쓰기(마이그레이션 쓰기 M-4, 복구 쓰기 = TEMP·BACKUP에서 되살린 내용이나 손상 뒤 새 저장을 PRIMARY에 쓰는 경우)와 밖의 `save_now`·`flush`·`reset_progress` 모두. 모든 PRIMARY 쓰기는 `write_text_atomic(DOC, text, 기억한 지문)`이다. v0.6은 "`load_or_create()` **끝에** 기억"이라 그 안의 마이그레이션 쓰기가 아직 `""`(= `FP_ABSENT`, SM-10)로 불렸고, PRIMARY(옛 버전 파일)가 있으니 `ERR_FILE_ALREADY_IN_USE` → SM-8 — **스키마를 올린 첫 업데이트 뒤 모든 실행의 저장이 충돌 사본으로 가고 PRIMARY는 옛 버전에 머무는** 결함이었다(AR3-202, 회귀 SD-T29). ③ `ERR_FILE_ALREADY_IN_USE`(지문 불일치 — 다른 인스턴스가 썼다)면 SM-8 — `load_or_create()` 안에서 생겨도 같다(결과·`get_data()`는 끝까지 만들고 충돌 모드로 시작). **단(v0.9.3 수정 라운드 C-2)** 그때 `get_fingerprint()`가 `FP_UNREADABLE`이면(실행 중에 PRIMARY를 열 수 없게 됨 — 백신·권한) **충돌이 아니다**: SM-5 쓰기 실패(`ERR_FILE_CANT_OPEN`, `save_write_failed`, 덮어쓰기 0, 기억한 지문 그대로 — 다시 열리면 다음 저장 시점이 대조를 거쳐 쓰고, 그사이 남이 바꿨으면 그때 SM-8). 실행 중에는 "저장 안 하는 실행"(SM-11)으로 바꾸지 않는다(Queen Q-FX1-2 — SM-5는 다시 시도한다). ④ 그 밖 I/O 실패면 SM-5. 지문을 다시 기억하는 것은 **디스크 내용이 방금 쓰려던 바이트와 같을 때만**(v0.9.3 Queen D-048 C-1 — 검토 A-02: 남의 지문을 받아 그 진행을 덮어쓰지 않게): 지금 지문이 기억과 같거나 `FP_UNREADABLE`이면 그대로 · `FP_ABSENT`(PRIMARY 없음)이고 TEMP = 방금 쓰려던 텍스트(5단계가 끝내 실패 — §5.4 표)면 `FP_ABSENT` · PRIMARY = 방금 쓰려던 텍스트이고 읽기 앞뒤 지문이 같으면(5단계 rename이 실제로는 됐는데 실패로 보고됨) 그 지문 · 그 밖(1~4단계 실패 뒤 남이 PRIMARY를 바꿈)은 이전 지문을 그대로 두고 WARN `save_fingerprint_kept`(→ 다음 쓰기가 SM-8로 잡는다). application은 해시를 쓰지 않으므로 지문 형식을 풀지 않고 포트 읽기로 내용을 비교한다. `get_fingerprint()`가 있는 PRIMARY를 읽지 못하면 `FP_UNREADABLE`(§5.4) — 그 값으로는 언제나 불일치라 덮어쓰지 않는다. **불러오기 때** PRIMARY 지문이 `FP_UNREADABLE`이면 SM-11. 설정(`settings.json`)은 단일 인스턴스 잠금(§5.8 LK)만 쓴다 — 충돌해도 잃는 것이 진행이 아니다. **v0.6(AR3-103)**: 그래서 SettingsService만 `FP_UNCHECKED`로 쓰고(포트가 `&"settings"` 밖에는 거부 — §5.4), `load_or_default()` 전(잠금 `held` LK-5 포함)에는 설정도 쓰지 않는다(SM-10과 같은 규칙). SaveManager는 `FP_UNCHECKED`를 쓰지 않는다 |
+| SM-8 | **충돌 모드**: PRIMARY를 **덮어쓰지 않는다**. 메모리 진행을 `write_aside(DOC, "conflict-<unix>", text)`로 `slot_1.conflict-<unix>.json`에 쓰고(이번 실행 동안 같은 이름을 계속 갱신, 사본은 최근 3개만 — 오래된 것부터 지움), `is_read_only() = true`·`has_conflict() = true`, `conflict_detected(name)` + `events.save_failed(BokoError{code: &"save_conflict", user_message_key: "core.parent.save_conflict"})` → 보호자용 토스트, 보호자 공간이 `get_conflict_copy_name()`으로 "다른 창에서 보코가 함께 켜져 있었어요. 이 창의 진행은 따로 보관했어요"(해요체, D-035)를 보여 준다. 아이의 플레이는 메모리 진행으로 그대로 계속된다. 충돌 사본은 복구 후보가 아니다(보호자가 고른다 — DATA_MODEL §12.1). **v0.9.3(Queen D-046 Q-3 — 수정 F-02)**: 충돌을 알아챈 그 호출에서 충돌 사본 쓰기까지 실패하면 이 실행의 진행은 어디에도 없다 — 그 호출에서 이어서 SM-5(`write_failed` + `events.save_failed(save_write_failed, core.ui.toast.save_failed)` + ERROR `save_write_failed`)를 보낸다(`save_failed`는 `save_conflict` → `save_write_failed` 두 번 — 사실이 둘). 더러움이 남아 다음 저장 시점(디바운스·`flush`)이 같은 사본을 다시 시도한다 |
 | SM-9 | **종료 요청 = flush 후 종료**(v0.5, QD-12): 창 닫기(`NOTIFICATION_WM_CLOSE_REQUEST`)·메뉴 종료는 모두 T16 → `flush()`(더러우면 동기 저장 — 디바운스 대기분·초안 포함) → `release_instance_lock()` → 종료. 충돌 모드면 flush는 충돌 사본에 쓴다 |
 | SM-10 | **읽지 않은 상태(`NOT_LOADED`)에서는 PRIMARY를 쓰지 않는다**(v0.6, ARCH_REVIEW AR3-103): `load_or_create()`가 끝나기 전 — 조립 직후·잠금 `held`(LK-5 — 읽지 않은 채 BOOT_ERROR → T16)·부팅 실패로 BOOT_ERROR가 된 실행 — 에는 `is_loaded() == false`이고 `save_now`·`reset_progress` = `ERR_UNAVAILABLE`(쓰기 0), `flush` = 아무것도 안 하고 `OK`(T16이 그대로 끝난다), `mark_dirty`·`put_draft`·`set_last_location` = 무시 + WARN 1회(`save`, `not_loaded`). 메모리 진행이 없으므로 **기본 SaveData로 PRIMARY를 덮는 길이 없다**. **이 거부는 외부 API(위 6개)에만 적용한다**(v0.7, AR3-202) — `load_or_create()` 안의 마이그레이션·복구 쓰기는 `is_loaded() == false`인 채 내부 쓰기 경로로 하며, SM-7 ①에서 이미 기억한 지문(읽은 직후)을 쓴다(`""`가 아니다). 2층 방어가 꺼지지 않게 하는 이중 장치: 기억한 지문은 `""`로 시작하고 포트는 `""`를 `FP_ABSENT`로 다룬다(§5.4) — 정상 경로에서는 `""`로 쓰는 일이 없고, 이것은 지문을 잃은 경우의 안전장치다 — 어떤 경로로든 지문 없이 PRIMARY 쓰기가 불려도 "**없을 때만 만들기**"가 되어, 파일이 있으면 `ERR_FILE_ALREADY_IN_USE` → SM-8 충돌 사본(덮어쓰기 0). `load_or_create()`가 파일 없음(`created_new`)으로 끝나면 기억하는 지문 = `FP_ABSENT`(첫 쓰기는 만들기만 — 그사이 다른 인스턴스가 만들었으면 충돌로 간다). 회귀 SD-T28 · SD-T29(v0.7 — 마이그레이션·복구 쓰기 뒤 일반 저장이 PRIMARY에) |
+| SM-11 | **저장 안 하는 실행**(v0.9.3 수정 라운드 — Queen D-048 C-2, 검토 A-04: "열 수 없음(I/O 오류)" ≠ "깨짐" ≠ "충돌"): `load_or_create()`의 복구 순서(PRIMARY → TEMP → BACKUP)에서 **정상본보다 앞에 있는 사본이 있는데 열리지 않거나**(`read_text` = `io_error`) PRIMARY 지문이 `FP_UNREADABLE`이면 `status = &"unavailable"`·`notice_key = "core.ui.notice.save_unavailable"`·`is_save_unavailable() == true`. C-2 글자("PRIMARY가 있는데 열리지 않으면")보다 넓게 — 정상본 앞의 TEMP(5단계 중단 흔적 = 가장 새 진행일 수 있음)·BACKUP이 열리지 않아도 같다(되살리기 쓰기의 1단계가 TEMP를 덮고 3단계가 옛 BACKUP을 지우므로 — Queen Q-FX1-1 수용). 정상본 **뒤**에 있는 사본은 읽지 않으므로 평소대로. 그 실행은 읽을 수 있는 최선본(마이그레이션은 메모리에서만, 없으면 기본 SaveData)으로 플레이하되 **저장소 쓰기 계열 호출 0**(PRIMARY·충돌 사본·손상본 보관·보관본 정리 모두): `save_now`·`flush` = `ERR_UNAVAILABLE`, `mark_dirty`는 디바운스를 걸지 않음, `put_draft`·`set_last_location`은 메모리에만, `reset_progress` = `save_unavailable`. 열리지 않는 사본은 손상본으로 보관하지 않는다(복사도 같은 이유로 실패). 안내는 `notice_key` 1회(D44-1 경로 — 메인 메뉴가 처음 열린 뒤 notice 대화 상자) + WARN `save_unavailable` 1회 — `save_failed`·`toast_requested`·`read_only_changed`·`conflict_detected` 0. `is_read_only()`는 M-5·SM-8만 뜻한다(이 경우 false, `SaveLoadResult.read_only`도 false). 메인 메뉴의 저장 상태 줄은 원인별로 고른다 — `has_conflict()` → `core.parent.save_conflict` · `is_save_unavailable()` → `core.ui.notice.save_unavailable` · `is_read_only()` → `core.ui.notice.read_only`(이 순서 — 충돌도 `is_read_only()`가 참이므로, Queen F-20). 다음 실행에 다시 열리면 평소대로. 실행 중에 PRIMARY가 열리지 않게 된 경우는 SM-11이 아니라 SM-7 ③ 단서(SM-5) |
 
 #### 5.14.8 `LocalizationManager` · `SettingsService` · 새 포트 `CoreDataPort`
 
@@ -1784,9 +1808,12 @@ func _init(storage: SaveStoragePort, localization: LocalizationManager, platform
 func load_or_default() -> Result: ...          # ok → value = SettingsData. 없음·손상 = 기본값(+ 손상본 보관), 진행 저장 영향 0
 ## v0.9 읽기 규칙(P1 구현, 정본 DATA_MODEL §12.4 끝): PRIMARY → (PRIMARY가 없을 때만 TEMP — 5단계 중단 흔적) → 기본값. 손상 때 BACKUP으로 내려가지 않는다.
 ##   손상본 = settings.corrupt-<그 파일의 수정 시각>.json(생성자에 ClockPort가 없다). 손상·마이그레이션·TEMP 복구 뒤에는 정상 파일로 다시 쓴다
+##   v0.9.3(수정 라운드 C-2): 읽으려던 파일(PRIMARY, 없으면 TEMP)이 있는데 열리지 않으면(io_error) 손상이 아니다 — 기본값을 메모리에서만 쓰고
+##   그 실행엔 settings.json을 쓰지 않는다(보관·다시 쓰기·set_value/set_locale 저장 0 — 값 적용·changed는 그대로, settings_write_failed 경고 없음).
+##   Result 경고·WARN settings_unavailable 각 1회. is_read_only()는 M-5만(이 경우 false). 다음 실행에 다시 열리면 원래 값 그대로
 func get_settings() -> SettingsData: ...
 func is_loaded() -> bool: ...                   # v0.9 — load_or_default()가 끝났는가(끝나기 전 쓰기 0 — SM-7 v0.6 줄)
-func is_read_only() -> bool: ...                # v0.9 — 더 새 버전이 쓴 설정(M-8 ← M-5): 메모리만 바꾸고 쓰지 않는다
+func is_read_only() -> bool: ...                # v0.9 — 더 새 버전이 쓴 설정(M-8 ← M-5): 메모리만 바꾸고 쓰지 않는다(열 수 없는 설정 파일 — v0.9.3 C-2 — 은 여기에 넣지 않는다)
 ## DATA_MODEL §12.4 검증(범위 밖 = failure(&"setting_out_of_range"), 모르는 키 = &"setting_unknown") → 즉시 원자적 저장 → changed(section)
 ## v0.9 보충 code: 불러오기 전 = failure(&"not_loaded") + WARN. 타입이 틀린 값도 setting_out_of_range. 같은 값이면 쓰기·신호 0.
 ##   쓰기 실패 = 값은 메모리에 적용하고 ok + 경고 settings_write_failed(WARN 로그 — 진행이 아니므로 save_failed 이벤트 없음)
@@ -1841,7 +1868,7 @@ var world_id: StringName   # 화면 갱신 범위(없으면 &"")
 
 ### 5.15 그 밖의 Core 컴포넌트 — 최소 공개 API (원문 §4.1-A, Phase 2+)
 
-원문 §4.1-A 13개 중 위 절에 없는 5개(PlayerController·CameraController·InputManager·AudioManager·UIManager)의 최소 공개 API다. 모두 presentation `Node`이고, 서비스는 `setup()`으로만 받는다(§4.3). 수치(속도·거리·시간)의 정본은 GAME_DESIGN §4.1·UI_UX_SPEC이고 코드는 한 곳의 상수 표에 둔다.
+원문 §4.1-A 13개 중 위 절에 없는 5개(PlayerController·CameraController·InputManager·AudioManager·UIManager)의 최소 공개 API다. **설정 화면 저장 실패(v0.9.3, 수정 라운드 B-03 — WF-11 §1)**: `SettingsService.set_value`·`set_locale` 결과 경고 `settings_write_failed`(값은 메모리에 적용된 채 ok — §5.14.8)를 설정 화면이 버리지 않고 보호자용 토스트 `core.ui.toast.save_failed`(10 s)로 보인다 — 그 화면을 연 동안 1번. 모두 presentation `Node`이고, 서비스는 `setup()`으로만 받는다(§4.3). 수치(속도·거리·시간)의 정본은 GAME_DESIGN §4.1·UI_UX_SPEC이고 코드는 한 곳의 상수 표에 둔다.
 
 ```gdscript
 # presentation/ui/ui_manager.gd — Main/UIRoot(CanvasLayer 10)의 스크립트 (P1)
@@ -1852,13 +1879,15 @@ enum LayoutMode { REGULAR, COMPACT }
 signal screen_changed(top_screen_id: StringName)
 signal layout_mode_changed(mode: LayoutMode)
 signal ui_scale_changed(scale: float)
+signal back_unhandled()                          # v0.9.3(P1 구현) — 뒤로 규칙 끝까지 처리할 것이 없음 → SceneManager가 콘텐츠(시험 씬 등)의 handle_back()으로
+signal audio_preview_requested(key: StringName, value: float)   # v0.9.3(수정 라운드 B-03) — 설정 화면 음량 미리 듣기(저장 전). App이 AudioManager.preview_volume에 잇는다(화면은 AudioManager를 모른다)
 func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer) -> void: ...
 func replace(screen_id: StringName, args: Dictionary = {}) -> Control: ...    # 스택을 비우고 하나 — 주 흐름(SceneManager만 부른다)
 func push(screen_id: StringName, args: Dictionary = {}) -> Control: ...       # 되돌아올 화면(설정·학습 가이드·보호자 공간·스테이지 선택)
 func pop() -> void: ...
 func open_modal(screen_id: StringName, args: Dictionary = {}) -> Control: ... # 한 번에 하나(+ 확인 상자 1) — InputManager에 UI_MODAL push
-func close_modal() -> void: ...
-func show_toast(key: String, args: Dictionary = {}) -> void: ...              # 큐, 동시 1개, 2.5 s
+func close_modal(screen_id: StringName = &"") -> void: ...                   # v0.9.3: screen_id를 주면 그 모달만
+func show_toast(key: String, args: Dictionary = {}, seconds: float = UiTokens.TOAST_SEC) -> void: ...   # 큐, 동시 1개, 기본 2.5 s(v0.9.3: 저장 실패 등 보호자용은 10 s — UI_UX_SPEC §10.3)
 func back() -> bool: ...          # 뒤로 규칙(UI_UX_SPEC §2.3-3). 처리했으면 true — 아니면 호출자(허브·퍼즐)가 일시정지(T14)
 func clear() -> void: ...         # 스택·모달 모두 닫기(HUB 진입)
 func top_screen_id() -> StringName: ...
@@ -1866,6 +1895,12 @@ func get_stack_ids() -> PackedStringArray: ...
 func get_layout_mode() -> LayoutMode: ...
 func get_ui_scale() -> float: ...   # 현재 루트 content_scale_factor
 func recompute_scale() -> void: ... # 창 크기·display.ui_scale_auto/ui_scale·글자 크기 변경 때(100 ms 디바운스)
+# --- v0.9.3 보조(Phase 1 수정 라운드 B-03·B-12 — 위 계약 불변) ---
+func preview_audio(key: StringName, value: float) -> void: ...   # 설정 화면이 손잡이를 움직이는 즉시(key = "master"·"music"·"sfx"·"voice", 0~1) → audio_preview_requested
+func flush_pending() -> void: ...    # T16 직전(App이 request_quit 전에 — 창 닫기·--auto-quit): 스택 화면마다 선택 메서드 flush_pending()(디바운스로 기다리는 설정 저장 등)
+func get_toast_keys() -> PackedStringArray: ...   # 보이는 토스트 + 기다리는 토스트의 키(시험·진단용 — 순서대로)
+static func auto_scale_for(window_size: Vector2) -> float: ...   # D-036 자동 배율 식(창 크기만으로)
+var window_size_override: Vector2i = Vector2i.ZERO   # 시험 보조: 0이 아니면 배율·레이아웃을 이 창 크기로 계산(headless 창은 엔진이 1280×720으로 되돌린다 — IT-SL-02)
 ```
 
 ```gdscript
@@ -1901,6 +1936,7 @@ func play_sfx(ref: StringName) -> bool: ...                   # 풀이 차면 �
 func play_ui(kind: StringName) -> void: ...                   # 버튼·뒤로·토스트 소리(UI_UX_SPEC 소리 절)
 func play_for_events(events: Array[SimulationEvent]) -> void: ...   # SimulationEvent 종류 → 소리 키(대응 표는 UI_UX_SPEC 소리 절, P6)
 func apply_volumes(audio: Dictionary) -> void: ...            # 0~1 → dB, 0이면 그 버스 음소거
+func preview_volume(key: StringName, value: float) -> void: ...   # v0.9.3(수정 라운드 B-03) — 설정 화면 손잡이 미리 듣기(저장 전 — UIManager.audio_preview_requested를 App이 잇는다). 저장된 값이 따라잡으면(settings_changed(&"audio")) 그 미리 듣기 항목을 지운다. P1 = Master 버스만
 func set_focus_muted(muted: bool) -> void: ...                # audio.mute_when_unfocused
 ```
 
@@ -1993,6 +2029,8 @@ sequenceDiagram
     SM->>SM: §7.4 S1~S7 → UIManager.replace(&"main_menu") (+ first_run push)
     SM-->>GM: on_route_finished(route) → Flow = MAIN_MENU
 ```
+
+**P1 구현 범위(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3)**: ① 테스트는 `App.boot(main, TestServices.build(…))`로 조립을 건너뛰고(§4.1 App 공개 보조), 끝에 `App.shutdown()` ② build 안 Core 데이터 읽기는 **P1에 있는 파일만** — `assets/asset_keys.json`(없으면 Core 자산 키 대조 생략 + INFO, §4.2), `blocks.json`·`mechanics.json`·`progression/*.json`은 P3·P4 산출물이라 읽지 않는다(BlockRegistry·MechanicRegistry = P1 스텁, §13.0) ③ 개발 런처 인수는 build가 잠금 **전에** 읽는다(§4.2) ④ App은 `game.start()` 뒤 디버그 개발 인수(`--auto-quit=`·`--ui-tour --out=`·`--save-probe` — §4.1)를 본다 ⑤ SceneManager의 P1 Route = MAIN_MENU·BOOT_ERROR·TEST_SCENE만 화면이 있다 — WORLD_MAP(P4)·HUB(P4)·PUZZLE(P3)은 S6에서 `screen_unavailable`(args `route` = `Route.kind_name`)로 실패 → T18 대체 경로(§5.14.3 표 아래).
 
 부팅 시간 원칙: 부팅에서는 **씬·메시·텍스처·모듈 스크립트를 로드하지 않는다**(존재 확인·텍스트 검사만). 월드 자산은 월드 진입 때 로드한다(원문 §10 초기 로딩 최소화). 같은 검증 코드를 CLI·CI는 FULL 프로필(로드 검사·기준 해답 실행 포함)로 돌리고, Phase 8 릴리스 게이트는 내보내기 직전 같은 소스로 `validate_modules.gd --all --profile full` PASS를 요구한다(D-034 — 릴리스 부팅이 어휘 검사를 생략해도 되는 근거). 부팅 모듈 단계 예산은 PERFORMANCE_PLAN(MODULE_SYSTEM U-MS-09).
 
@@ -2325,7 +2363,7 @@ CodingEditorScreen (UIRoot 화면, Control) presentation/editor/coding_editor_sc
 |---|---|---|---|
 | 아이 프로그램 오류 | 빈 슬롯, 낙하, 무한 반복 | **정상 흐름**. ValidationIssue / FailureInfo → 블록·칸 표시 + 설명 키 + 힌트 제안. 부딪힘 등은 실행을 끝내지 않는 경고(D-032) | "아깝다! 보코가 구멍에 빠졌어. 구멍 앞에서 멈춰 볼까?"(반말 권유형, D-035) — 원인 블록이 흔들리고 실패 칸은 **주황** 표시(종료 실패 = 주황, 비종료 경고 = **노랑** — 빨강은 쓰지 않는다, D-035·Queen 확정 색 규칙) |
 | 콘텐츠 오류 | 잘못된 manifest, 없는 씬 | 모듈 격리(D-009) + module_report + (디버그) 알림. 게임 계속. 런타임 훅 고장은 그 훅만 끔 | 그 섬이 월드맵에 안 보일 뿐(기록이 있으면 "쉬는 중" 카드) |
-| 환경 오류 | 저장 쓰기 실패, 디스크 가득 | 재시도·백업 복구, 메모리 진행 유지, 보호자용 토스트 | "저장이 잘 안 됐어요. 어른에게 알려 주세요."(시스템 안내 = 해요체, D-035) |
+| 환경 오류 | 저장 쓰기 실패, 디스크 가득 · 저장 파일을 열 수 없음(v0.9.3 — 손상 아님, SM-11) | 재시도·백업 복구, 메모리 진행 유지, 보호자용 토스트 · 열 수 없으면 그 실행은 저장하지 않고 보호자 안내 1회 | "저장이 잘 안 됐어요. 어른께 알려 주세요."(시스템 안내 = 해요체, D-035 — 카탈로그 문장, 수정 라운드 F-05) |
 | 프로그래밍 버그 | 불변식 위반 | 디버그: `assert` + 오류 로그 / 릴리스: 오류 로그 + 안전한 화면(월드맵)으로 복귀. 실행 엔진 안이면 `internal_error`로 그 실행만 끝냄 | 잠깐 화면이 바뀜, 진행은 저장됨 |
 
 문장 예시는 톤을 보이기 위한 것이고 최종 문장은 UI_UX_SPEC·CODING_ENGINE §10 카탈로그가 정한다.
@@ -2333,6 +2371,7 @@ CodingEditorScreen (UIRoot 화면, Control) presentation/editor/coding_editor_sc
 - 실패는 반환값(`Result`/`Error`/상태 필드). 흐름 제어에 `push_error`를 쓰지 않는다. `push_error`는 로그 목적으로 BokoLog의 ERROR 싱크(`ConsoleLogSink`)에서만 — 그 호출은 `EngineErrorCapture`가 세지 않는다(§5.10 `suppress_own`).
 - **테스트 중 ERROR 싱크**(v0.5, ARCH_REVIEW AR3-021 — ADR-0028 개정): GdUnit4는 `report/godot/push_error=true`라 `push_error`를 테스트 실패로 센다(ADR-0002). 그래서 `AppConfig.profile = &"test"`(`TestServices.build()`·통합 테스트 조립)에서는 BokoLog의 ERROR가 **`push_error` 대신 기록 전용 경로**(`MemoryLogSink`)로만 간다 — 저장 실패·모듈 격리 같은 **의도된 오류 경로**를 시험하는 테스트는 `MemoryLogSink`의 기록(수준·범주·코드)을 **단언**한다. 의도하지 않은 엔진 오류(스크립트 오류·`push_error`를 직접 부른 코드)는 여전히 GdUnit4가 실패로 잡는다. 테스트 쪽 정본(어떤 suite가 어떤 싱크로 조립되는지·단언 방법)은 TEST_PLAN §1.3·ADR-0002(수정자 G2가 같은 기본안으로 맞춘다).
 - 로그: `BokoLog`(application, v0.7 — 이름 AR3-205, §5.10) → 싱크 `ConsoleLogSink`(디버그), `FileLogSink`(`user://logs/boko.log`, 1 MiB × 3 회전 — 첫 기록 때 파일을 연다, 단일 인스턴스 잠금이 `held`면 만들지 않는다 §4.2), `MemoryLogSink`(test 프로필 — 위). **Godot 자체 파일 로그는 끈다**(v0.6, ARCH_REVIEW AR3-104 — v0.5는 "켠다"였다): `debug/file_logging/enable_file_logging=false` **와** `debug/file_logging/enable_file_logging.pc=false`(데스크톱 기능 덮어쓰기 — 이것을 빼면 기본값 `true`가 이겨 계속 쓴다, G-16). 이유: 엔진 로그는 스크립트보다 먼저 열리므로 단일 인스턴스 잠금(§5.8)이 막을 수 없고, 두 번째 인스턴스가 첫 인스턴스의 열린 `godot.log`를 돌리고(이름 변경) 두 인스턴스의 줄이 섞였다(G-16, macOS 실측 — Windows는 열린 파일 이름 변경이 실패·잠금일 수 있다, Phase 8). 엔진 경고·오류는 `core/infrastructure/logging/`의 오류 포착기 `EngineErrorCapture`(네이티브 `Logger` 하위 클래스, `OS.add_logger`)가 `boko.log`로 옮긴다 — 잠금 뒤에만 열리는 BoKo 로그 하나로 모은다. `App.boot()` 전(엔진 시작) 메시지는 표준 출력·오류에만 남는다(파일 없음 — 개발·CI는 표준 출력을 수집한다).
+- **알려진 한계(v0.9.3, F-13)**: 엔진 오류 포착기(`EngineErrorCapture`)는 BoKo 자신의 `push_error`를 감싸는 동안과 엔진 줄을 파일로 옮기는 동안 **다른 스레드**의 엔진 오류를 각각 세지 않거나 파일에 남기지 않는다(§5.10 "스레드 한계") — P3에 다시 판단(U-AR-25).
 - 로그에 **개인정보를 쓰지 않는다**(닉네임 포함 금지, D-011·D-023). 네트워크 전송 없음.
 - 범주(category)는 `&"boot"`, `&"module"`, `&"save"`, `&"exec"`, `&"scene"`, `&"i18n"`, `&"perf"`, `&"hook"`.
 - 실행 엔진 내부 오류(VM 불변식 위반)는 그 실행만 `FAULTED`(`internal_error`)로 끝내고 보드를 초기 스냅숏으로 되돌린다 — 앱은 계속.
@@ -2429,7 +2468,7 @@ BoKo/
 │   │   ├── ports/                  #   모든 포트(§5) + 결과 DTO
 │   │   ├── common/                 #   AppServices, AppConfig, BokoLog(boko_log.gd — v0.7, 네이티브 `Logger`와 이름이 겹치지 않게)
 │   │   ├── game/                   #   GameManager, GameState, Route
-│   │   ├── world/                  #   WorldManager, WorldCard, ProgressSnapshot(v0.9 P1 임시 다리 — D-044 D44-7 정리 대상)
+│   │   ├── world/                  #   WorldManager, WorldCard
 │   │   ├── stage/                  #   StageManager, StageSession, StageCard, MissionService
 │   │   ├── coding/                 #   ExecutionController, ExecutionSession, RunOptions, ExecutionDebugger, CommandDispatcher,
 │   │   │                           #   HeadlessRunner, InstantPresenter, VirtualClock (§3.2 — 제품 코드)
@@ -2455,7 +2494,7 @@ BoKo/
 │       ├── modules/module_script_rules.json   # 모듈 스크립트 허용 식별자·hook_bases (§5.12.3) + scene_rules(v0.5 — 모듈 씬 허용 목록, MODULE_SYSTEM §3.6.2a) — tools/가 아니라 여기, 내보내기 포함
 │       └── presentation/presets.json          # 카메라 프리셋·표정·월드맵 자리·튜토리얼 대상 값 목록(DATA_MODEL §7.12)
 ├── presentation/
-│   ├── app/                        # main.tscn(셸), app.gd(Autoload App), scene_manager.gd
+│   ├── app/                        # main.tscn(셸), app.gd(Autoload App), scene_manager.gd, dev_scene_fallback.gd(v0.9.3 — F6 대체 경로 §4.3-3)
 │   │   ├── composition/            #   composition_root.gd (유일한 조립 지점)
 │   │   └── debug/                  #   PerfSampler·성능 오버레이(DebugRoot 자식 — 디버그·벤치 빌드만, PERFORMANCE_PLAN)
 │   ├── ui/                         # UIManager, 공용 위젯, theme/ (큰 터치 타깃)
@@ -2504,7 +2543,8 @@ BoKo/
 │   ├── module_validator/           # validate_modules.gd (headless CLI), RawDirModuleSource
 │   ├── development/                # layer_check.gd(+ 본체 layer_check_core.gd — v0.9), layer_rules.json, privacy_scan.gd(v0.9 — LG-T01·T02 개인정보 검사기), i18n_check_rules.json(v0.9 — ADR-0008 결정 6 예외 설정), gdscript_globals_4_7.json(v0.5 — R-4 허용 목록 판정의 전체 집합), i18n_check.gd(하드코딩 문장 검사), stage_report.gd, run_world.sh/.ps1(월드 단독 실행), strip_module_uids.py(v0.6 — 복사한 모듈의 uid 끊기, python `-I`·엔진 없음, MODULE_SYSTEM §10.1 1-b·AR3-101)
 │   └── ci/                         # pre_import_check.py(v0.5 — --import 전 엔진 밖 사전 검사, AR3-010), check_scripts.gd(ADR-0002) + run_tests.sh/.ps1, check_layers.sh/.ps1, check_modules.sh,
-│                                   #   check_core_untouched.sh(Phase 5+ 콘텐츠 PR), 판정 스크립트(ADR-0021). GDScript가 있으므로 .gdignore 하지 않음
+│                                   #   check_core_untouched.sh(Phase 5+ 콘텐츠 PR), 판정 스크립트(ADR-0021), save_gate_evidence.py(v0.9.3 — 게이트 증거 고정, TEST_PLAN §4.3).
+│                                   #   GDScript가 있으므로 .gdignore 하지 않음
 ├── build/                          # .gdignore (D-002) — windows/, linux/, macos/ (산출물, git 제외)
 └── docs/                           # .gdignore (D-002) — architecture/, adr/, game-design/, coding-system/,
                                     #   module-system/, release/, quality/(defects/·playtest/·checklists/ 포함), phase-reports/, reference/, _shared/
@@ -2757,6 +2797,9 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | U-AR-21 (v0.5) | `FileAccess.flush()`가 디스크까지 내리는지(fsync)·전원 차단 시 rename만 반영되는 경우(AR3-012, G-13) | 보장 문구를 "직전 정상 저장 이상"으로(§5.4·§14). 읽기 검증이 빈 PRIMARY를 거르고 TEMP → BACKUP으로 내려간다. **v0.9: Phase 1 구현은 `flush()` 뒤 `close()`만**(P1-B) — 전원 차단 실험은 기기·사람이 필요해 하지 않았다 | Phase 1 실측 → **미실시**(기기·사람 필요). 다음 확인 시점은 Queen이 정한다(후보: P8 실기기 보정 — ADR-0025) |
 | U-AR-22 (v0.6) | 창 모드(Compatibility 렌더러)에서 엔진이 스크립트 전에 `user://`에 쓰는 것 — 셰이더·파이프라인 캐시 등(headless 실측 G-16은 파일 0이었으나 렌더링이 없었다) — 과 두 인스턴스의 경합. 엔진 파일 로그를 끈 뒤 Windows에서 남는 공유 위반 | IT-SL-11은 BoKo 파일·`logs/`만 바이트 0으로 판정하고 그 밖 `user://` 변화는 목록으로 기록(판정 제외). 캐시가 진행 저장과 무관하면 그대로 둔다(AR3-104) | Phase 1 실측(macOS 창 모드)·Phase 8(Windows·Linux) |
 | U-AR-15 | 내보낸 빌드가 `.gd` 원문·`.tscn` 텍스트를 담는지 — 부팅 `B*` 텍스트 검사가 릴리스에서 가능한지(MODULE_SYSTEM U-MS-04) | 못 읽으면 CI 보증(builtin)에 기댄다 — 그래서 Phase 8 릴리스 게이트에 FULL PASS | Phase 8 실측 |
+| U-AR-23 (v0.9.3) | `StageManager.check_open`의 `world_unavailable`은 "월드가 레지스트리에 없음"만 본다 — 이번 실행 진입 실패(런타임 unavailable)는 StageManager 생성자에 WorldManager·ModuleService가 없어 GameManager가 `WorldManager.check_enter`로 확인한다(T7·T10, §5.14.5 주석 — P1-D N-D13·Queen D-046 Q-8 → 수정 F-16). `check_open`만 부르는 화면은 런타임 unavailable을 못 본다 | P1~P3 = 분담 그대로(스테이지 선택 화면은 WorldManager도 본다). **P4에서 재검토**: 스테이지 선택 화면(WF-05)이 생길 때 StageManager에 WorldManager 의존을 더할지(계약 변경 — 생성자 인수) | A2·Queen(P4) |
+| U-AR-24 (v0.9.3) | **domain 하위 폴더 순환** `domain/stage`(`StageDefinition` → `domain/module/schema/SchemaReader`) ↔ `domain/module`(`WorldRegistry` → `StageDefinition`) — §2.2 "순환을 피한다"와 어긋남. 계층 규칙(R-1·R-2) 위반은 아니다(같은 domain 계층) — P1-D N-D29·Queen D-046 Q-11 → 수정 목록 F-17 | P1 그대로. **P3(스테이지 규칙 G7 구현 — 스테이지 코드가 크게 바뀔 때) 결정**: `SchemaReader` 계열을 `domain/common`으로 옮기거나 stage 정의 해석을 module 쪽으로 | Queen(P3) |
+| U-AR-25 (v0.9.3) | **EngineErrorCapture의 스레드 한계 두 가지**(§5.10·§8): ① `suppress_own(true)` 동안(ConsoleLogSink의 `push_error` 1회 길이) **다른 스레드**가 낸 엔진 오류도 세지 않는다 ② 포착기가 엔진 줄을 FileLogSink로 옮기는 동안(`_forwarding`) 다른 스레드가 낸 엔진 오류는 세지만 파일에 남지 않는다. 스레드를 가르려면 R-16 허용 목록 밖 `OS.get_thread_caller_id()`가 필요하다(P1-C N-C08·Queen D-046 Q-5 → F-13, 검토 B-06 나머지 — FileLogSink 자체는 Mutex로 고침) | P1 그대로(창이 매우 좁고 I-8·S-9 판정은 같은 스레드 호출 앞뒤 비교). **P3(스레드 실행이 늘어날 때) F-13과 함께 결정** — R-16 허용 목록(`core/infrastructure/logging/**`)에 `OS.get_thread_caller_id` 추가 + 스레드별 억제·옮기기 | Queen(P3) |
 
 ## 16. 브리프 변경 제안
 
@@ -2784,6 +2827,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-11-29 | 0.9 | **Phase 1 정본 동기화**(단계 1 병합 코드 대조 — 더하기·정정만, 기존 계약 의미 불변. 항목별 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §2.4 검사기 두 파일·규칙 파일 보충 키·`symbol` 값(N-10·N-11) · §4.4 람다 구독 금지 "확인됨"(LK-T10·N-B28, D-044 D44-6) · §5.4 이름 규칙 `SaveFileNames`·`preserve_copy` 이름·지문 대조 시점·PRIMARY 없을 때 3단계 생략·`too_large` 한도·`FileSaveStorage` 생성자·실패 주입 훅 · §5.5 `ResModuleSource` 선택 인수·BOM 보존·`inspect_scene` P1 = not_implemented · §5.8 `GodotPlatformAdapter` 생성자·`quit_handler` 주입, LK-6 사유 코드 5종·LK-7 하트비트 조건 · §5.10 `BokoLog.redact`·`redact_data`·`level_name`·`get_min_level`, `EngineErrorCapture.is_installed`·`set_file_sink` · §5.14.2 `GameState.overlay_name`·`Route.kind_name`·`puzzle()` 채움, T12·T13(시험 씬 돌아오기·허용 프로필)·T18(토스트 경로·대체 Route 세부) · §5.14.4 P1 잠금 판정·ProgressSnapshot 임시 다리(D44-7) · §5.14.5 `StageSession._init`·`get_serial`·`mark_closed` · §5.14.6 RM-2 앱 종료 = 객체 해제 · §5.14.7 SaveManager·SettingsService 선택 인수 `migrator`, `save_now` 충돌·오류값, `reset_progress` 실패 code, 불러오기 전 값, **`SaveLoadResult.notice_key` = 불러오기 안내의 유일한 경로(D44-1)**·키 3개·TEMP만 정상이면 안내 없음, 새 `ProgressView` 블록(질의 30개) · §5.14.8 SettingsService `is_loaded`·`is_read_only`·읽기 규칙·code 보충, LocalizationManager 실패 code·통과 로케일 등록·보조 4개, LC-3 꺾쇠 `【】` · §5.14.9 `SIGNAL_NAMES`·`connection_counts` · §3.3 `ModuleCandidate`·`ResolutionPlan` → domain/module(내부 모순 정정)·`SchemaIssue`·`ModuleReportSink` · §10.1 트리(JsonCatalogLoader → application 정정 등) · §12.1 최소 창 크기 행 · §13.0 포트 값 타입 스텁 행·P1 범위·골격 기록 · §15 U-AR-11 해소·U-AR-21 상태 | P1-F(Queen 배정) |
 | 2026-11-29 | 0.9.1 | Queen D-046: §5.10 `ModuleSourcePort.get_root()` 추가(계약 먼저 — 모듈 보고가 소스 루트를 추정하지 않게, 구현은 수정 라운드 F-04) | Queen |
 | 2026-11-29 | 0.9.2 | Queen Q-E1: 전이 T14 일시정지 허용 흐름에 시험 씬(디버그 빌드) 추가 — ES-T12(TEST_PLAN, R3 AR3-003·QD-11)가 시험 씬에서의 일시정지를 요구하는데 표가 막던 모순 | Queen |
+| 2026-11-29 | 0.9.3 | **Phase 1 수정 라운드 정본 반영**(FX-1·FX-2·FX-3·F-20 병합 코드 대조 — Queen D-046·D-048 C-1~C-6 사전 승인 계약 변경과 계약 더하기·표기 정정, 항목별 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §5.8 LK-2·3·4·7 소유 기록 = `owner.json` 또는 tmp·하트비트 재시도·해제/회수 = 잠금 폴더 안 파일 전부(C-3) · §5.4 `ERR_FILE_ALREADY_IN_USE` 두 뜻·읽기 열기 재시도·보관본 개수 규칙 = 포트 구현(Q-2) · §5.14.7 SM-7 ③ 열 수 없음 ≠ 충돌·④ 지문 재기억 = 쓰려던 바이트일 때만(C-1·C-2) · SM-8 충돌 사본 실패 = 그 호출에서 SM-5(F-02) · **새 SM-11 저장 안 하는 실행**(C-2·Q-FX1-1, 메인 메뉴 원인별 F-20) · `is_save_unavailable()`·`SaveLoadResult` `unavailable`·보관 이름·`ProgressView` 질의 2개(F-06) · §5.14.8 설정 파일 열 수 없음(C-2) · §5.14.2 T10 원인 그대로(F-03)·T7/`check_open` 분담(F-16) · §5.14.4 ProgressSnapshot 삭제(F-06) · §5.5 `get_root()` 끝 "/" 없음·포트 메서드(C-6) · §2.3·§2.4 R-18·R-19 토큰·이름 기준 판정(C-4) · §4.1·§4.2·§4.3-3·§6.1 P1-E 계약 더하기(`build` 선택 인수·overrides·`AppServices.dispose`·`App.boot`/`shutdown`·디버그 인수·`DevSceneFallback`·asset_keys 없음, F-19·B-04) · §4.4 EV-1 LK-T03 실제 검사(B-05) · §5.10 스레드 한계·FileLogSink Mutex(F-13·B-06) · §5.14.3 P1 Route `screen_unavailable` · §5.15 UIManager·AudioManager 미리 듣기·`flush_pending`·실제 시그니처(B-03) · §8 토스트 예 문장(F-05)·알려진 한계 · §2.4 CI 판정에 G1(C-5) · §15 U-AR-23·24·25(F-16·F-17·F-13) | P1-H(Queen 배정) |
 
 ---
 

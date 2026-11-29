@@ -1,11 +1,11 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4, Phase 1 정본 동기화)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.1, Phase 1 수정 라운드 정본 반영)
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
 | 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
 | 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
-| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) |
 | 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
 | 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
 | 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
@@ -87,7 +87,7 @@
 | 검증 안내 | `core.validate.<code>` | 30 | 64 | ≤ 2 |
 | 블록 한 줄 설명(툴팁) | `core.block.*.desc` | 30 | 64 | ≤ 2 |
 | 학습 가이드 긴 설명 | `core.block.*.help`, `core.learn.*` | 120 | 260 | 스크롤 허용 |
-| 토스트 | `core.ui.toast.*` | 24 | 52 | 1 |
+| 토스트 | `core.ui.toast.*` | 24 | 52 | ≤ 2(v0.4.1 — WF-14 §2 상자 640×80 = 24 px × 줄 높이 1.45 두 줄. en 52자는 1줄 글 폭 544 px에 들어가지 않는다 — Queen D-046 Q-6·수정 목록 F-14) |
 | 보호자용 안내(보호자 공간·설정 설명) | `core.parent.*`, `core.settings.*.desc` | 80 | 170 | ≤ 4 |
 
 - **문장 규칙이 함께 걸린다**: 위 상한과 별도로 아이에게 말하는 모든 문구(대사·실패·힌트·코치 마크·검증 안내)는 UX-R13 — **한 문장 ≤ 30자, 한 말풍선 ≤ 2문장** — 을 지킨다. 예: NPC 말풍선은 40자 안이라도 3문장이면 둘로 나눈다(키 `.intro.<n>`을 하나 더 쓴다). 힌트 한 줄 50자는 "두 문장 합계" 상한이며 각 문장은 30자 안(GAME_DESIGN §8.1이 같은 값을 쓰도록 맞춤 — R2-015).
@@ -101,7 +101,7 @@ en 상한이 ko의 약 2.1~2.2배인 근거: 같은 뜻에서 영어 글자 수�
 |---|---|---|
 | 보코·NPC·실행 피드백(실패·경고·힌트·격려)·튜토리얼 | 친근한 반말, 권유형 | "아깝다! 다시 해 볼까?" / "So close! Want to try again?" |
 | 화면 버튼·라벨 | 짧은 아이 말(§9.4 사전) | "멈춤", "처음 자리로", "다시 실행" / "Stop", "Reset", "Run again" |
-| 시스템 안내(설정·저장·보호자 공간) | 해요체, 짧게 | "저장이 잘 안 됐어요. 어른에게 알려 주세요." / "Saving didn't work. Please tell a grown-up." |
+| 시스템 안내(설정·저장·보호자 공간) | 해요체, 짧게 | "저장이 잘 안 됐어요. 어른께 알려 주세요." / "Saving didn't work. Please tell a grown-up." |
 | 금지 | 꾸중·비교·압박·**반복 지적** | "틀렸습니다", "실패!", "또?", "또 여기서!", "또 틀렸네"(GAME_DESIGN F5), "왜 못 해", "다른 친구들은…", "시간이 얼마 안 남았어요", 남은 기회·실패 횟수 표시 |
 
 - 주어는 보코("보코가 떨어졌어")로 — 아이를 탓하지 않는다(PRD R-1·D-026). 같은 실패가 되풀이돼도 "또"처럼 **횟수를 짚지 않고**, 보코가 "여기가 어려운 곳이구나!"처럼 함께 고민하는 말로 바꾼다(§6.8).
@@ -1015,7 +1015,7 @@ D-031: 보드에 전역 `tick`(단위 명령 1개 = 1틱, `wait` 포함, 명령 
 
 **권고(추정 — Phase 1 확인 후 확정, U-UX-01)**: **두 폰트 체계** — 제목·버튼·블록 이름 = **Jua**, 본문·숫자·긴 글 = **Pretendard Regular + Bold**(OTF 2개). 합계 약 **5.3 MB**(2.12 + 약 3.15). 근거: 아이에게 보이는 큰 글(버튼·블록)은 "게임처럼 귀엽게"(REQ-BRAND-009·014), 읽어야 하는 글(힌트·설정·보호자 공간)은 "읽기 쉽게"(REQ-UI-013)를 한 폰트로 둘 다 만족시키기 어렵다. 숫자 칩은 Pretendard Bold `tnum`(1·l·I, 0·O 구분이 분명). 대안 A = NanumSquareRound 한 가족(용량 작고 통일감, 귀여움은 Jua보다 약함 — 추정). 
 
-**확정(v0.4 — 사용자 결정 D-040 OD-03, Queen D-044 D44-5)**: 제목·버튼·블록 = **Jua**, 본문·숫자 = **Pretendard**(Regular·Bold) 동봉(라이선스·SHA-256 = `assets/THIRD_PARTY.md`). 테마 규칙: ① Jua를 쓰는 토큰(아래 표 `display`~`block`)은 Jua 단독이 아니라 **`FontVariation`(base = Jua, fallbacks = [Pretendard])** — Jua에 없는 `–`·`·`·`…`(제품명 "BoKo – Coding Adventure"·핵심 메시지 "CODE · PLAY · EXPLORE")가 같은 테마 안에서 Pretendard로 나온다 ② 모든 동봉 글꼴의 **`allow_system_fallback = false`** — OS마다 다른 대체 글꼴이 섞이지 않게(글자 범위는 자동 검사가 보증: P3 UX-A11, P1 선행 구현 `tests/unit/localization/test_font_coverage.gd`) ③ 글꼴을 얕게 `duplicate()`하지 않는다(BRIEF §8, 아래 마지막 줄). 주의: ②로 시스템 대체가 꺼지므로 동봉 글꼴에 없는 글자(위 `✕`·`⭐`·`↶`·`⟳` 등 — 와이어프레임에 기호로 적힌 것)는 문자열에 넣으면 두부로 보인다 → 이런 기호는 아이콘(§7.6)으로 그린다.
+**확정(v0.4 — 사용자 결정 D-040 OD-03, Queen D-044 D44-5)**: 제목·버튼·블록 = **Jua**, 본문·숫자 = **Pretendard**(Regular·Bold) 동봉(라이선스·SHA-256 = `assets/THIRD_PARTY.md`). 테마 규칙: ① Jua를 쓰는 토큰(아래 표 `display`~`block`)은 Jua 단독이 아니라 **`FontVariation`(base = Jua, fallbacks = [Pretendard])** — Jua에 없는 `–`·`·`·`…`(제품명 "BoKo – Coding Adventure"·핵심 메시지 "CODE · PLAY · EXPLORE")가 같은 테마 안에서 Pretendard로 나온다 ② 모든 동봉 글꼴의 **`allow_system_fallback = false`** — OS마다 다른 대체 글꼴이 섞이지 않게(글자 범위는 자동 검사가 보증: P3 UX-A11, P1 선행 구현 `tests/unit/localization/test_font_coverage.gd`). **정하는 곳 = 각 글꼴의 `.import`**(`assets/fonts/*.import`의 `allow_system_fallback=false` — Godot 표준 위치, 한 곳, 에디터 미리보기도 같다. v0.4.1 수정 라운드 F-09 — 테마 코드(ThemeFactory)에서 실행 중 다시 걸지 않는다) ③ 글꼴을 얕게 `duplicate()`하지 않는다(BRIEF §8, 아래 마지막 줄). 주의: ②로 시스템 대체가 꺼지므로 동봉 글꼴에 없는 글자(위 `✕`·`⭐`·`↶`·`⟳` 등 — 와이어프레임에 기호로 적힌 것)는 문자열에 넣으면 두부로 보인다 → 이런 기호는 아이콘(§7.6)으로 그린다.
 
 Phase 1 확정 절차: ① 배포본의 라이선스 파일 확보·`assets/THIRD_PARTY.md` 기록(D-013) ② cmap 검사(현대 한글 11,172자 + 영문·숫자·기호 — 별명·변수 이름이 아니더라도 번역 문장에 쓰는 모든 글자; 번역 카탈로그 전체 글자 집합 ⊆ 폰트 글자 집합을 자동 검사 UX-A11로) ③ Compatibility 렌더러에서 18/22/24/32/48 px를 1280×720·2560×1440 창에 띄운 스크린샷 비교 ④ 가능하면 아이 2~3명에게 "어느 글자가 게임 같아?" 간단 선호 확인.
 
@@ -1216,8 +1216,8 @@ presentation/ui/theme/
 |---|---|---|
 | 격리된 모듈(검증 실패, D-009) | **아무것도 안 보임** — 그 섬이 월드맵에 나타나지 않을 뿐. 다른 섬의 해금 조건이 그 섬을 가리키면 충족으로 간주(DATA_MODEL U-DM-09)되므로 막히지 않는다 | 보호자 공간 "섬 정보": "1개 섬을 불러오지 못했어요 — 기록 파일 `logs/module_report.json`"(글만). 디버그 빌드는 개발자용 토스트(모듈 ID·오류 코드) |
 | 모듈 Script Hook 고장(D-008) | 기본 연출로 그냥 진행(ARCHITECTURE §14) | 로그만 |
-| 저장 실패 | 토스트 "저장이 잘 안 됐어요. 어른에게 알려 주세요."(10 s, ✕) — 놀이는 계속 | 같은 문장 + 보호자 공간에 저장 위치 |
-| 저장 손상 → 백업 복구 / 새로 시작 / 새 버전 저장(읽기 전용) | `notice` 대화 상자(WF-14 §4) — 해요체, 코드·경로 없음. **메인 메뉴가 처음 열린 뒤 1회**(`SaveLoadResult.notice_key`가 유일한 경로 — 부팅 중 토스트 없음, D-044 D44-1) | 보호자 공간에 보관 파일 위치 |
+| 저장 실패 | 토스트 "저장이 잘 안 됐어요. 어른께 알려 주세요."(24자 — v0.4.1 F-05, 10 s, ✕) — 놀이는 계속. 설정 화면의 설정 저장 실패도 같은 토스트(화면을 연 동안 1번 — WF-11 §1) | 같은 문장 + 보호자 공간에 저장 위치 |
+| 저장 손상 → 백업 복구 / 새로 시작 / 새 버전 저장(읽기 전용) / 저장 파일을 열 수 없음(v0.4.1 — 이번 실행은 저장 안 함, Queen D-048 C-2) | `notice` 대화 상자(WF-14 §4) — 해요체, 코드·경로 없음. **메인 메뉴가 처음 열린 뒤 1회**(`SaveLoadResult.notice_key`가 유일한 경로 — 부팅 중 토스트 없음, D-044 D44-1). 그 뒤 메인 메뉴의 저장 상태 줄은 원인별(충돌 → 열 수 없음 → 새 버전 — WF-02, Queen F-20) | 보호자 공간에 보관 파일 위치 |
 | 코어 데이터 손상(부팅 불가) | 조는 보코 + "어른에게 알려 주세요" + 다시 해 보기 | 로그 경로(글) |
 | 프로그래밍 버그(불변식 위반) | 월드맵으로 부드럽게 돌아감 + 토스트 "잠깐 문제가 있었어요. 기록은 안전해요" | 로그 |
 
@@ -1414,6 +1414,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-11-28 | 0.2 | CODING_ENGINE 완성본·BRIEF D-031·D-032 반영(Queen 지시): 실패 = 실패 패널(실패 칸 반대쪽 가장자리, CE `FailureExplanation` 그대로) / 경고 = 보드 위 짧은 말풍선 + "살펴볼 것" 모음, 종료 실패 코드 목록에 `internal_error`·`endless_loop`, `forever_limit`은 메시지 변형 키로, 검증 말풍선 1개씩(CE §4.5), 편집 잠금 "멈추고 고쳐 볼까?" + [멈추기], 삽입 커서 ED-CUR·`drop_targets()`·감싸기/풀기, 한 단계 정보·조건 설명(`core.debug.*`), 시간 한도 1배속 환산, 즉시 실행 EXPLORED, §6.15 구름 발판 박자 표시, DM-UX-13 | B4 |
 | 2026-11-29 | 0.3 | **수정 라운드 1**(Queen `FIX_ROUND_1.md`, 수정자 F3): ① R1-003·역방향 정합 — §4.2 3항·§4.4·§8·UX-A03의 수동 UI 배율을 1.0·1.25·1.5(하한 1.0, 실제 = max(자동, 수동), D-036·DATA_MODEL v0.3 §12.4)로, §4.4 "수동 1.0 → 물리 43 px" 행 삭제 ② R1-008 — Compact TopBar 제목 `(88,4) 516×64`(간격 12) ③ KNOWN #3 — §6.15 감지 = `tick + 1`(D-031 갱신·DM TP-5), "곧 사라짐/곧 나타남"을 다음 틱 기준으로, 확정 이벤트 이름(`entity_state_changed{cause: tick}`·`actor_fell{by_command: vanish}`·`BoardSnapshot.tick`·`SenseResult.tick`·`TimedPlatformRule.is_solid`), 실패 변형 `fell_void.vanish` ④ 역방향 정합 — S-6·§6.1 상태 이름 AR v0.3 10개, §3.1·§4.6 "A2 수정 필요" 삭제, §12.2 DM-UX-01~13·§12.3 BP-UX-1~6 처리 열(반영됨/보류), §12.4 처리 표시 ⑤ R2-008 — 오프닝 이야기를 §2.1(★20 `cutscene`)·§2.2 다이어그램·§2.4 흐름("언어 → 별명 → 오프닝 이야기 → 허브", W1 `hub.intro_cutscene`)·건너뛰기·다시 보기·훅 없을 때 규칙, U-UX-20 ⑥ QD-8·R2-018 — 일시정지 메뉴 「⟳ 다시 실행」, Restart 표기 하나로(§4.1·§6.1·§6.13·§9.4·UX-R01 예외) ⑦ R2-019 — §9.3 L-1 범위 = ADR-0008 결정 6(표시 지점 목록 확장) ⑧ QD-9·R2-020 — 블록 수 한도·초과 등 경고 표시 주황(§5.8·§7.3·UX-R22) ⑨ R2-014·015 — "또?"·"또 여기서!" 삭제·금지어 추가, 실패 문구 각 ≤ 30자·1문장으로, 첫 말풍선 규칙(§1.3) ⑩ QD-5 — 부록 A REQ 추적표(67행), 머리말 REQ·BRIEF 결정 갱신, REQ-UI-904·905·906·EXEC-905·PROG-904·BRAND-001·ARCH-020 인용·보강 | F3(수정 라운드 1) |
 | 2026-11-29 | 0.4 | **Phase 1 정본 동기화**(병합 코드 대조 — 더하기·정정만, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §7.4 글꼴 확정(D-040 OD-03)과 테마 규칙 — 제목·버튼·블록 = `FontVariation(Jua → Pretendard)`, `allow_system_fallback = false`(D-044 D44-5), Jua·Pretendard 글자 범위 실측(P1-C), 동봉 글꼴에 없는 기호는 아이콘으로 · §9.3 L-4 꺾쇠 `【】`·Latin-1 악센트·고정 문자열 원문 길이(N-C05·N-C13), L-1 i18n_check 구현 해석(범위 불변, N-C14) · §10.3 불러오기 안내 = 메인 메뉴가 처음 열린 뒤 1회(D44-1) · **와이어프레임**: WF-14 §4 키 열·표시 경로·TEMP만 정상이면 안내 없음(D44-1·N-B12), WF-02 제품명 키 `core.brand.product_name`(N-C10) | P1-F(Queen 배정) |
+| 2026-11-29 | 0.4.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §1.3 토스트 줄 수 1 → **≤ 2**(en 52자 유지 — Queen D-046 Q-6·F-14) · §1.4·§10.3 저장 실패 문장 = 카탈로그 24자 "어른께"(F-05) · §10.3 저장 파일을 열 수 없음 안내(C-2)·메인 메뉴 원인별(F-20)·설정 저장 실패 토스트(B-03) · §7.4 시스템 대체 끔을 정하는 곳 = 글꼴 `.import`(F-09) · **WF-14** §2 토스트 ≤ 2줄·문장 24자 · §4 `core.ui.notice.save_unavailable` 행 · **WF-02** 저장 상태 알림 줄 원인별(F-20) | P1-H(Queen 배정) |
 
 ---
 

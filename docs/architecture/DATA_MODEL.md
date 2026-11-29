@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.2, Phase 1 정본 동기화)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.3, Phase 1 수정 라운드 정본 반영)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -1306,7 +1306,7 @@ v1은 **모듈 하나 = 월드 하나**(BRIEF 용어집)이므로 `world_id` = `
 | `learning_categories` | ✔ | Array[학습 분류] | Y | — | 이 월드가 다루는 개념 | §8.5 값, 1개 이상 |
 | `supported_locales` | ✔ | Array[locale] | Y | — | 지원 로케일 | 각 `locales/<locale>.json` 존재. **`ko`·`en` 필수(신뢰 수준 무관 — PRD REQ-MOD-035)** |
 | `content_kind` | 추가 | Enum{`world`} | N | `world` | 모듈 종류(향후 `asset_pack` 등 확장 자리) | v1은 `world`만 |
-| `world_file` | 추가 | AssetRef(.json) | N | `world.json` | 월드 정의 파일 | 존재 |
+| `world_file` | 추가 | AssetRef(.json) | N | `world.json` | 월드 정의 파일 | 존재 · **모듈 루트의 파일 이름만**(`/` 없음, `manifest.json` 아님 — 위반 `MANIFEST_BAD_VALUE`, v0.7.3 Phase 1 수정 라운드 검토 A-11. MODULE_SYSTEM §2.1 최상위 허용 항목 "`world_file`이 가리키는 루트의 `.json`"과 같게) |
 | `trust_level` | 추가 | Enum{`builtin`,`external`} | N | 출처 기본 | **선언값**. 실제 신뢰 수준은 로더가 출처로 정한다(`res://modules` = builtin, `user://modules` = external, D-008). 선언이 출처보다 높으면(external 출처가 builtin 선언) 오류 | 신뢰 상승 금지 |
 | `scripts` | 추가(원문 §4.1-C **Optional Scripts**) | Array[ScriptDecl] | N | `[]` | 선택 스크립트 선언(D-008 개정). 선언된 스크립트만, 조건을 모두 통과할 때만 Core가 훅으로 부른다(§9.5) | §9.5 규칙 S-1~S-9 |
 | `authors` | 추가 | Array[string] | N | `[]` | 제작자(표시용 아님, 개인정보 넣지 않음) | |
@@ -1667,10 +1667,10 @@ user://
 │   ├── slot_1.json.tmp           # 쓰는 중 임시 파일(정상이면 남지 않음)
 │   ├── slot_1.v1.premigrate.bak  # 마이그레이션 직전 원본(가장 최근 것 1개)
 │   ├── slot_1.reset-<unix>.json  # 보호자 "진행 처음부터" 직전 기록(가장 최근 것 1개 — UI_UX_SPEC §10.2)
-│   ├── slot_1.corrupt-<unix>.json# 읽을 수 없던 파일 보관(삭제하지 않음)
+│   ├── slot_1.corrupt-<unix>.json# 읽었지만 쓸 수 없던 파일 보관(삭제하지 않음) — PRIMARY. TEMP·BACKUP은 slot_1.corrupt-<unix>-tmp.json·-bak.json(v0.7.3)
 │   └── slot_1.conflict-<unix>.json # (v0.5) 쓰기 직전 다른 인스턴스가 바꾼 것을 알아챘을 때 이 실행의 진행(최근 3개 — ARCHITECTURE §5.14.7 SM-8)
 ├── boko.lock/                    # (v0.5) 단일 인스턴스 잠금 디렉터리 — 만들기 = 배타 생성(ARCHITECTURE §5.8 LK-1, G-12)
-│   └── owner.json                # boko.instance_lock — 아래 표
+│   └── owner.json                # boko.instance_lock — 아래 표(하트비트 rename이 끝내 실패하면 owner.json.tmp가 소유 기록 — ARCHITECTURE §5.8 LK-2, v0.7.3)
 └── logs/
     ├── boko.log                  # 앱 로그(회전 3개)
     └── module_report.json        # boko.module_report (§13)
@@ -1827,7 +1827,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 
 설정 파일이 없거나 손상되면 기본값으로 시작하고 진행 저장(slot)에는 영향이 없다(파일을 나눈 이유).
 
-**읽기 세부(v0.7.2 — Phase 1 SettingsService 구현, 위 규칙의 정확화)**: `settings.json` → (`settings.json`이 **없을 때만** `.tmp` — 원자적 쓰기 5단계 중단 흔적) → 기본값. 손상이면 `.bak`으로 내려가지 않고 기본값으로 시작하며, 읽지 못한 파일은 `settings.corrupt-<그 파일의 수정 시각>.json`으로 보관한다(SettingsService 생성자에 시계가 없다 — ARCHITECTURE §5.14.8). 필드 하나가 틀리면 **그 필드만** 기본값(WARN `setting_reset`), `display.ui_scale`만 범위로 자른다(`setting_clamped`). 손상·마이그레이션·`.tmp` 복구 뒤에는 정상 파일로 다시 쓴다. 더 새 버전이 쓴 파일(M-5 ← M-8)은 읽기 전용 — 바꾼 값은 메모리에만.
+**읽기 세부(v0.7.2 — Phase 1 SettingsService 구현, 위 규칙의 정확화)**: `settings.json` → (`settings.json`이 **없을 때만** `.tmp` — 원자적 쓰기 5단계 중단 흔적) → 기본값. 손상이면 `.bak`으로 내려가지 않고 기본값으로 시작하며, 읽지 못한 파일은 `settings.corrupt-<그 파일의 수정 시각>.json`으로 보관한다(SettingsService 생성자에 시계가 없다 — ARCHITECTURE §5.14.8). 필드 하나가 틀리면 **그 필드만** 기본값(WARN `setting_reset`), `display.ui_scale`만 범위로 자른다(`setting_clamped`). 손상·마이그레이션·`.tmp` 복구 뒤에는 정상 파일로 다시 쓴다. 더 새 버전이 쓴 파일(M-5 ← M-8)은 읽기 전용 — 바꾼 값은 메모리에만. 읽으려던 파일(`settings.json`, 없으면 `.tmp`)이 있는데 **열리지 않으면**(I/O 오류 — 손상이 아니다, v0.7.3 수정 라운드 C-2) 기본값을 메모리에서만 쓰고 그 실행엔 설정 파일을 쓰지 않는다(보관·다시 쓰기·바꾼 값 저장 0, WARN `settings_unavailable` 1회 — ARCHITECTURE §5.14.8).
 
 ### 12.5 버전·마이그레이션 규칙
 
@@ -1842,7 +1842,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | M-7 | 알 수 없는 키 보존(R-5). 마이그레이션이 지운 키는 그 단계 함수가 명시적으로 지운 것만 |
 | M-8 | 설정 파일도 같은 규칙(`SettingsMigrator`) |
 
-**손상 복구 순서**(SaveManager): `slot_1.json` 읽기·파싱·검증 → 실패하면 `slot_1.json.tmp`(남아 있고 정상이면) → `slot_1.json.bak` → 모두 실패하면 새 저장으로 시작하되 읽지 못한 파일은 `slot_1.corrupt-<unix>.json`으로 **보관**하고 알린다(보호자에게 해요체 안내, 코드·경로를 아이 화면에 띄우지 않음 — UI_UX_SPEC §10.3). 원자적 쓰기 절차는 ADR-0007. `slot_1.reset-<unix>.json`(§12.1)은 복구 후보가 아니다(보호자의 의도적 초기화 기록). `slot_1.conflict-<unix>.json`(v0.5)도 복구 후보가 아니다(두 인스턴스 충돌 — 보호자가 고른다). 보장 범위(v0.5, AR3-012 정확화): 어느 단계에서 끊겨도 **직전 정상 저장 이상**이 남는다 — 단계별 상태는 ARCHITECTURE §5.4 표.
+**손상 복구 순서**(SaveManager): `slot_1.json` 읽기·파싱·검증 → 실패하면 `slot_1.json.tmp`(남아 있고 정상이면) → `slot_1.json.bak` → 모두 실패하면 새 저장으로 시작하고 알린다(보호자에게 해요체 안내, 코드·경로를 아이 화면에 띄우지 않음 — UI_UX_SPEC §10.3). **읽어 봤지만 쓸 수 없던**(크기·파싱·형식·마이그레이션·검증 실패) 사본은 되살렸든 새로 시작했든 **전부** 보관한다 — PRIMARY `slot_1.corrupt-<unix>.json`, TEMP `slot_1.corrupt-<unix>-tmp.json`, BACKUP `slot_1.corrupt-<unix>-bak.json`(되살리기 쓰기가 TEMP를 덮고 옛 BACKUP을 지우기 전에 — v0.7.3 수정 라운드 F-01, Queen D-046 Q-4). 순서상 읽지 않은 사본(앞에서 정상본을 찾음)은 보관 대상이 아니다. **열 수 없는(I/O 오류) 사본은 손상이 아니다**(v0.7.3, Queen D-048 C-2): 순서상 정상본보다 앞에 있는 사본이 있는데 열리지 않으면(또는 PRIMARY 지문을 읽지 못하면) 읽을 수 있는 최선본(없으면 기본값)으로 플레이하되 그 실행은 저장하지 않는다(쓰기·충돌 사본·보관·정리 0, 보호자 안내 `core.ui.notice.save_unavailable` 1회 — ARCHITECTURE §5.14.7 SM-11). 원자적 쓰기 절차는 ADR-0007. `slot_1.reset-<unix>.json`(§12.1)은 복구 후보가 아니다(보호자의 의도적 초기화 기록). `slot_1.conflict-<unix>.json`(v0.5)도 복구 후보가 아니다(두 인스턴스 충돌 — 보호자가 고른다). 보장 범위(v0.5, AR3-012 정확화): 어느 단계에서 끊겨도 **직전 정상 저장 이상**이 남는다 — 단계별 상태는 ARCHITECTURE §5.4 표.
 
 ---
 
@@ -1982,6 +1982,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-11-29 | 0.7 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-202, 문구 보충만, 필드·`schema_version` 불변): §12.5 M-4 — 마이그레이션 쓰기는 PRIMARY를 읽은 직후 기억한 지문으로 하고, 성공하면 그 결과의 지문을 다시 기억해 이어지는 일반 저장이 PRIMARY에 쓰이게 한다(ARCHITECTURE v0.7 §5.14.7 SM-7 ①②). v0.6 글자대로면 빈 지문 = "없을 때만 만들기"로 불려 스키마를 올린 첫 업데이트 뒤 모든 저장이 충돌 사본으로 갔다. 회귀 TEST_PLAN SD-T29 | G4 |
 | 2026-11-29 | 0.7.1 | Queen(Phase 1): §1.6 asset_keys 예시 `kind`를 필드 표 값 `mat`으로 정정(예시와 표의 모순, P1-A N-21) — 스키마 불변 | Queen |
 | 2026-11-29 | 0.7.2 | **Phase 1 정본 동기화**(병합 코드 대조 — 문구 보충만, 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §1.3 SemVer 숫자 마디 최대 18자리(N-04) · §3.1 디버그 꺾쇠 `【key】` 표기 정정(N-C05) · §12.3 불러올 때의 관대한 읽기(초안 `draft_too_large`·`draft_trimmed` 등, N-B17) · §12.4 설정 읽기 세부(PRIMARY → 없을 때만 TEMP → 기본값, `settings.corrupt-<mtime>.json`, 필드별 기본값, N-B15) · §14 `parse(d, issues)` + `from_dict` 감싸개·조회 보조(N-D26·N-D28) | P1-F(Queen 배정) |
+| 2026-11-29 | 0.7.3 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §12.1 트리 `owner.json`(tmp가 소유 기록일 수 있음, C-3)·`corrupt` 이름 3가지(F-01) · §12.4 설정 파일 열 수 없음 = 기본값 메모리 전용·쓰기 0(C-2) · §12.5 손상 복구 순서 — 읽어 봤지만 못 쓴 사본 전부 보관(되살렸든 새로 시작했든, F-01)·열 수 없는 사본 ≠ 손상 → 저장 안 하는 실행(C-2) · §9.2 `world_file` = 모듈 루트 파일 이름만(A-11 — MODULE_SYSTEM §2.1과 같게) | P1-H(Queen 배정) |
 
 ---
 
