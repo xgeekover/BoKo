@@ -59,10 +59,13 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(spacer)
-	if services.save != null and services.save.is_read_only():
-		var ro: Label = UiBuild.wrap_label("core.ui.notice.read_only", &"CaptionLabel", 720.0)
-		ro.name = "ReadOnlyNotice"
-		left.add_child(ro)
+	if services.save != null:
+		var notice_key: String = save_state_notice_key(services.save.has_conflict(), services.save.is_save_unavailable(),
+				services.save.is_read_only())
+		if notice_key != "":
+			var ro: Label = UiBuild.wrap_label(notice_key, &"CaptionLabel", 720.0)
+			ro.name = "ReadOnlyNotice"
+			left.add_child(ro)
 	var version: LocText = UiBuild.loc_text("core.ui.menu.version", {"version": CoreInfo.CORE_VERSION})
 	version.name = "Version"
 	left.add_child(version)
@@ -168,3 +171,16 @@ func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 func _set_margin(m: int) -> void:
 	for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 		_margin.add_theme_constant_override(side, m)
+
+
+## 메인 메뉴 저장 상태 안내 키 — 원인별(Phase 1 수정 F-20). 충돌(SM-8 — 진행은 충돌 사본에 보관) · 열 수 없음(C-2 — 이번 실행은
+## 저장 안 함) · 새 버전 저장(M-5 읽기 전용). `is_read_only()`는 충돌에서도 참이므로 충돌을 먼저 본다. 해당 없음 = "".
+static func save_state_notice_key(conflict: bool, unavailable: bool, read_only: bool) -> String:
+	if conflict:
+		return "core.parent.save_conflict"
+	if unavailable:
+		return "core.ui.notice.save_unavailable"
+	if read_only:
+		return "core.ui.notice.read_only"
+	return ""
+
