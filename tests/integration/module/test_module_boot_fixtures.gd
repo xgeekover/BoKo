@@ -41,6 +41,22 @@ func test_boot_registers_fixture_worlds_and_loads_world_scope() -> void:
 	assert_str(String(wm.get_first_world_id())).is_equal("beta_world")
 
 
+## 고정 견본은 정본 형식 그대로여야 한다 — FULL(CLI·CI) 검증이 경고까지 0(견본이 틀린 형식을 "정상"으로 굳히지 않게 — 검토 A-07)
+func test_fixture_modules_are_canonical_with_zero_issues() -> void:
+	var src := ResModuleSource.new(ROOT)
+	var validator := ModuleValidator.new(null, null, null, null, null)
+	var opts := ValidationOptions.new()
+	opts.profile = ValidationOptions.Profile.FULL
+	var dirs: PackedStringArray = src.list_module_dirs()
+	assert_int(dirs.size()).is_equal(2)
+	for dir: String in dirs:
+		var rec: ModuleRecord = validator.validate_module(dir, src, opts)
+		var listing := PackedStringArray()
+		for i: ModuleIssue in rec.issues:
+			listing.append("%s %s %s %s" % [i.severity, i.code, i.file, i.json_path])
+		assert_array(listing).override_failure_message("%s: %s" % [dir, str(listing)]).is_empty()
+
+
 func test_release_build_boot_skips_lexical_but_debug_boot_runs_it() -> void:
 	# 같은 견본을 BOOT로 — 오류 0이면 어휘 검사 켜기/끄기 모두 loaded(오탐 없음)
 	for debug: bool in [false, true]:

@@ -2,6 +2,7 @@
   "format": "boko.locale",
   "schema_version": 1,
   "locale": "ko",
+  "namespace": "beta_world",
   "messages": {
     "beta_world.world.name": "베타 섬",
     "beta_world.world.description": "시험용 섬이에요.",

@@ -317,3 +317,33 @@ func _time_dup_locale(n: int) -> int:
 			dups += 1
 	assert_int(dups).is_equal(n - 1)
 	return ms
+
+
+func _locale_doc(locale: String, namespace_value: Variant) -> Dictionary:
+	var d: Dictionary = {"format": "boko.locale", "schema_version": 1, "locale": locale,
+			"messages": {"sky_garden_min.world.name": "sky (" + locale + ")"}}
+	if namespace_value != null:
+		d["namespace"] = namespace_value
+	return d
+
+
+## DATA_MODEL §3.3 `boko.locale` — `namespace` 필수(모듈 파일은 자기 module_id만). 정본 형식은 경고 0, 빠지면 LOC_MISSING_FIELD,
+## 남의 네임스페이스면 LOC_NAMESPACE_MISMATCH(MODULE_SYSTEM §3.4.8) — 검토 A-07
+func test_locale_namespace_is_required_and_must_be_the_module_id() -> void:
+	for loc: String in ["ko", "en"]:
+		_src.put_json("sky_garden_min", "locales/%s.json" % loc, _locale_doc(loc, "sky_garden_min"))
+	var clean := _run()
+	assert_array(clean.issues.map(func(i: ModuleIssue) -> String: return "%s %s %s" % [i.code, i.file, i.json_path])).is_empty()
+	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", null))
+	var missing := _run()
+	_assert_issue(missing, "LOC_MISSING_FIELD", "locales/ko.json", "$.namespace")
+	assert_int(missing.state).is_equal(ModuleRecord.State.QUARANTINED)
+	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", "core"))
+	var wrong := _run()
+	_assert_issue(wrong, "LOC_NAMESPACE_MISMATCH", "locales/ko.json", "$.namespace")
+	var mismatch := _find(wrong, "LOC_NAMESPACE_MISMATCH")
+	if mismatch != null:
+		assert_str(mismatch.message).is_equal("namespace must be \"sky_garden_min\"")
+	assert_object(_find(wrong, "LOC_UNKNOWN_FIELD")).is_null()
+	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", 7))
+	_assert_issue(_run(), "LOC_WRONG_TYPE", "locales/ko.json", "$.namespace")

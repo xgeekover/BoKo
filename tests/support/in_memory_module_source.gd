@@ -2,7 +2,8 @@ class_name InMemoryModuleSource
 extends ModuleSourcePort
 ## [테스트 대역 — tests/support 전용, ARCHITECTURE §4.5] ModuleSourcePort 가짜: 경로 → 텍스트 사전 + 신뢰 수준 지정.
 ## 가져오기 자산은 "있다"는 표시(resources)만 둔다. read_text 호출을 기록한다(MT-006류 "다른 디렉터리는 읽지 않음" 확인).
-## add_module()은 DATA_MODEL §8·§9·§7·§3.3 예시를 줄인 **최소 정상 모듈**을 만든다 — 테스트는 get_json/put_json으로 고쳐 쓴다.
+## add_module()은 DATA_MODEL §8·§9·§7·§3.3 예시를 줄인 **최소 정상 모듈**을 만든다(로케일 `namespace` = module_id 포함 — §3.3 필수)
+## — 테스트는 get_json/put_json으로 고쳐 쓴다.
 
 var root: String
 var source_id: StringName
@@ -172,7 +173,7 @@ func add_module(module_id: String, opts: Dictionary = {}) -> void:
 		put_json(dir, "stages/%s.json" % local, stage_doc(String(sid), module_id + ".m01"))
 	for loc: String in ["ko", "en"]:
 		put_json(dir, "locales/%s.json" % loc, {"format": "boko.locale", "schema_version": 1, "locale": loc,
-				"messages": {module_id + ".world.name": module_id + " (" + loc + ")"}})
+				"namespace": module_id, "messages": {module_id + ".world.name": module_id + " (" + loc + ")"}})
 	put_resource(dir, "assets/ui/thumbnail.png")
 	put_resource(dir, "scenes/hub.tscn")
 

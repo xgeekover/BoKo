@@ -16,7 +16,7 @@ const MAX_WORLD_BYTES: int = 262144
 const MAX_STAGE_BYTES: int = 524288        # 512 KiB
 const MAX_LOCALE_BYTES: int = 1048576      # 1 MiB
 const LOCALE_FORMAT: String = "boko.locale"
-const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "messages"]
+const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "namespace", "messages"]
 
 var _blocks: BlockRegistry
 var _mechanics: MechanicRegistry
@@ -266,7 +266,8 @@ static func _lex_message(li: LexIssue) -> String:
 	return String(li.code)
 
 
-## boko.locale 머리·locale 일치·messages 객체(DATA_MODEL §3.3). 키 규칙·완전성(G9)은 P4 — 등록 때 LocalizationManager가 다시 본다.
+## boko.locale 머리·locale 일치·namespace(필수 — 자기 module_id만)·messages 객체(DATA_MODEL §3.3). 키 규칙·완전성(G9)은 P4 —
+## 등록 때 LocalizationManager가 다시 본다.
 func _parse_locale(run: _Run, d: Dictionary, locale: String) -> Variant:
 	var rel: String = "locales/%s.json" % locale
 	var li: Array[SchemaIssue] = []
@@ -278,6 +279,11 @@ func _parse_locale(run: _Run, d: Dictionary, locale: String) -> Variant:
 		if lv != null and String(lv) != locale:
 			r.add_error(&"LOC_LOCALE_FILE_MISMATCH", "$.locale", "file %s declares locale \"%s\"" % [rel, str(lv)],
 					{"expected": locale, "actual": lv})
+		var module_id: String = String(run.rec.module_id)
+		var nv: Variant = r.read_string(d, "namespace", "$", true)
+		if nv != null and String(nv) != module_id:
+			r.add_error(&"LOC_NAMESPACE_MISMATCH", "$.namespace", "namespace must be \"%s\"" % module_id,
+					{"module_id": module_id, "actual": nv})
 		msgs = r.read_object(d, "messages", "$", true)
 		r.warn_unknown(d, LOCALE_KEYS, "$")
 	run.add_schema(li, rel)
