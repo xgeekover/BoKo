@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://presentation/explore/world_hub.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://presentation/explore/test_hub/test_hub_content.tscn" id="2"]
+
+[node name="TestHub" instance=ExtResource("1")]
+content_scene = ExtResource("2")
