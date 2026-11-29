@@ -59,14 +59,18 @@ func boot(main: Node, services: AppServices = null) -> void:
 		_services.logger.warn(&"boot", "App.boot called twice — ignored", {})
 		return
 	var s: AppServices = services
+	var profile: StringName = &"test"    # services를 받으면 테스트 조립(TestServices — profile test)
 	if s == null:
-		s = CompositionRoot.build(_make_config(), _quit)
+		var cfg: AppConfig = _make_config()
+		profile = cfg.profile
+		s = CompositionRoot.build(cfg, _quit)
 	_services = s
 	_main = main
 	_boot_outcome = &""
 	_pending_notice = ""
 	get_tree().auto_accept_quit = false   # 창 닫기는 T16으로(§4.1 (4))
 	_attach_shell(main, s)
+	_attach_debug_overlay(main, profile)
 	s.game.state_changed.connect(_on_state_changed)
 	var ui: UIManager = main.call(&"ui")
 	ui.replace(&"boot", {})
@@ -180,9 +184,11 @@ func _notification(what: int) -> void:
 
 
 # ------------------------------------------------------------------------------------------------
+## 제품 조립 설정. 프로필 = 이 실행 파일의 빌드(CompositionRoot.build_profile — 기능 태그 bench = 벤치 빌드(P2-C N-C04 → P2-D),
+## 디버그 빌드 = debug, 그 밖 = release). 벤치 빌드의 HANDOFF(--bench 없이 연 보통 게임)도 profile bench로 조립된다.
 func _make_config() -> AppConfig:
 	var cfg := AppConfig.new()
-	cfg.profile = &"debug" if OS.is_debug_build() else &"release"
+	cfg.profile = CompositionRoot.build_profile()
 	return cfg
 
 
@@ -198,7 +204,18 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	audio.setup(s)
 	if not ui.audio_preview_requested.is_connected(audio.preview_volume):
 		ui.audio_preview_requested.connect(audio.preview_volume)   # 설정 화면 음량 미리 듣기(B-03)
+	scenes.set_audio(audio)   # 허브(시험 씬) args["audio"] — 탐험 효과음(P2-D, Q-B1과 같은 길)
 	main.call(&"attach", s)
+
+
+## 성능 오버레이(PERFORMANCE_PLAN T-10 — PB-T09): 디버그·벤치 프로필만 DebugRoot 자식으로(릴리스·test = 만들지 않음). F3로 켜고 끈다
+## (오버레이가 debug_overlay 액션을 직접 읽는다 — handle_toggle_input 기본값, InputManager의 같은 신호는 쓰는 곳이 없다 — N-C05 한 곳 처리).
+func _attach_debug_overlay(main: Node, profile: StringName) -> void:
+	var overlay: PerfOverlay = PerfOverlay.create_if_allowed(profile)
+	if overlay == null:
+		return
+	var debug_root: CanvasLayer = main.call(&"debug_root")
+	debug_root.add_child(overlay)
 
 
 ## LK-5: 저장·설정 파일을 읽지도 쓰지도 않는다. Core 카탈로그만 읽고 로케일 = OS 언어 → BOOT_ERROR "보코가 이미 켜져 있어!"

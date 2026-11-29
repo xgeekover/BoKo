@@ -2,11 +2,13 @@ extends Control
 ## 메인 메뉴 `main_menu`(WF-02 — **P1 최소: 시작·설정·끝내기**). 배경 3D는 ContentRoot의 menu_backdrop(SceneManager가 붙인다).
 ## - 「✦ 시작하기」(저장 없음 → T4 finish_first_run) / 「▶ 이어하기」(저장 있음 → T3 continue_game). 열린 섬이 없으면(no_world) 안내 토스트.
 ## - 「⚙ 설정」 → T15 set_overlay(SETTINGS) → UIManager가 설정을 push. 「✕ 끝내기」 → 확인 대화 상자 → T16 request_quit.
-## - 디버그 빌드만: 「시험 장소」 → T13 open_test_scene(P1 게이트 「기본 씬 전환」 — LK-T01).
+## - 디버그 빌드만: 「시험 장소」 → T13 open_test_scene(P1 게이트 「기본 씬 전환」 — LK-T01) · 「탐험 시험」 → 같은 T13으로 시험 허브
+##   (P2-D — 보코·NPC 리그·소품·효과음이 조립된 explore test_hub, 사용자 수동 점검 MAN-P2-02·03이 쓴다). 릴리스·벤치 빌드에는 없다.
 ## - 월드맵(P4 화면)·보호자 공간(P6 화면)은 그 화면이 생길 때 보인다(N-E11). 읽기 전용 저장이면 아래에 안내 줄(WF-02).
 ## - 영어 슬로건은 미정(OD-20) — en에서 숨긴다(N-C16). 화면 코드는 흐름·저장을 직접 부르지 않는다(R-19) — GameManager 흐름 요청만.
 
 const TEST_SCENE_PATH: String = "res://presentation/app/debug/test_scene.tscn"
+const EXPLORE_TEST_HUB_PATH: String = "res://presentation/explore/test_hub/test_hub.tscn"
 const MARGIN_REGULAR: int = 96
 const MARGIN_COMPACT: int = 48
 const MENU_BUTTON_W_COMPACT: int = 448
@@ -89,6 +91,11 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 		test_btn.pressed.connect(_on_test_scene)
 		right.add_child(test_btn)
 		_buttons.append(test_btn)
+		var hub_btn: Button = UiBuild.button("core.ui.menu.explore_test", &"SecondaryButton", item_size)
+		hub_btn.name = "ExploreTest"
+		hub_btn.pressed.connect(_on_explore_test)
+		right.add_child(hub_btn)
+		_buttons.append(hub_btn)
 	var settings: Button = UiBuild.button("core.ui.menu.settings", &"SecondaryButton", item_size)
 	settings.name = "Settings"
 	settings.pressed.connect(_on_settings)
@@ -128,6 +135,10 @@ func _on_primary() -> void:
 
 func _on_test_scene() -> void:
 	_services.game.open_test_scene(TEST_SCENE_PATH)
+
+
+func _on_explore_test() -> void:
+	_services.game.open_test_scene(EXPLORE_TEST_HUB_PATH)
 
 
 func _on_settings() -> void:

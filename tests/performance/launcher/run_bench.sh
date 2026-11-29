@@ -8,14 +8,18 @@
 #   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full]
 #       [--bench BENCH-02 --rep 1 --measurement real_use] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
+#       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #   · 에디터 바이너리 + --project = 참고값(판정에 쓰지 않음 — §2.2). 판정용 = 벤치 빌드(실행 파일 + 같은 이름 .pck + override.cfg —
 #     build_windows_bench.sh가 만든다. 공식 릴리스 템플릿은 --main-pack·--path·명령줄 씬 경로를 거부한다).
-#   · --plan full = BENCH-00 1회 + (BENCH-02·BENCH-01 번갈아) × 5 + BENCH-02 여유 측정 3회, quick = 셋 각 1회. 실행 사이 10 s 쉼(MC-4).
+#   · --plan full = BENCH-00 1회 + (BENCH-02 허브(실제 장면)·BENCH-01·BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회,
+#     quick = BENCH-00·BENCH-02 허브·BENCH-01 각 1회. 실행 사이 10 s 쉼(MC-4). 허브 = HUB_SCENE(아래 — P2-D).
 #   · --home <폴더> = 측정 전용 사용자 폴더(MC-7 — 셰이더 캐시·user://가 진짜 BoKo 폴더를 건드리지 않게, 냉시작 = 새 폴더 — §1.2).
 #     주지 않으면 실행 파일이 보통 사용자 폴더(~/Library/Application Support/BoKo 등)에 셰이더 캐시를 쓴다.
 set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
 DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --resolution 1920x1080"; TIMEOUT=120; COMMIT=""; DIRTY="false"
+SCENE=""; RENDER_SCALE=""; TAG=""
+HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 while [ $# -gt 0 ]; do
   case "$1" in
     --exe) EXE="$2"; shift 2 ;;
@@ -35,6 +39,9 @@ while [ $# -gt 0 ]; do
     --warmup-s) WARMUP_S="$2"; shift 2 ;;
     --commit) COMMIT="$2"; shift 2 ;;
     --dirty) DIRTY="$2"; shift 2 ;;
+    --scene) SCENE="$2"; shift 2 ;;
+    --render-scale) RENDER_SCALE="$2"; shift 2 ;;
+    --tag) TAG="$2"; shift 2 ;;
     *) echo "usage: run_bench.sh --exe BIN [--project DIR] [--plan quick|full] [--bench ID --rep N --measurement M] ..." >&2
        exit 2 ;;
   esac
@@ -88,9 +95,12 @@ cpu_seconds() {  # ps time= → 초 ([[dd-]hh:]mm:ss[.cc])
   ps -o time= -p "$1" 2>/dev/null | awk '{ n = split($1, a, /[-:]/); s = 0; for (i = 1; i <= n; i++) s = s * 60 + a[i]; if (index($1, "-") > 0) s += 0; print s }'
 }
 
-one_run() {  # $1 bench $2 rep $3 measurement
-  local bench="$1" rep="$2" meas="$3"
-  local run_id="$STAMP-$bench-r$rep-$meas"
+one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
+  local bench="$1" rep="$2" meas="$3" scene="${4:-$SCENE}"
+  [ "$scene" = "-" ] && scene=""
+  local kind=""
+  [ -n "$scene" ] && kind="hub"
+  local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
   local dir="$SESSION/$run_id"
   mkdir -p "$dir"
   conditions_json > "$dir/conditions.json"
@@ -104,6 +114,8 @@ one_run() {  # $1 bench $2 rep $3 measurement
   args+=(-- "--bench=$bench" "--rep=$rep" "--quality=$QUALITY"
          "--measurement=$meas" "--bench-out=$dir" "--run-id=$run_id" "--device-id=$DEVICE_ID" "--device-class=$DEVICE_CLASS"
          "--build-commit=$COMMIT" "--build-dirty=$DIRTY")
+  [ -n "$scene" ] && args+=("--scene=$scene")
+  [ -n "$RENDER_SCALE" ] && args+=("--render-scale=$RENDER_SCALE")
   [ -n "$WINDOW_S" ] && args+=("--window=$WINDOW_S")
   [ -n "$WARMUP_S" ] && args+=("--warmup=$WARMUP_S")
   if [ -n "$ISO_HOME" ]; then
@@ -140,19 +152,19 @@ one_run() {  # $1 bench $2 rep $3 measurement
   [ $timed_out -eq 1 ] && printf '{ "result": "TIMEOUT", "timeout_s": %s }\n' "$TIMEOUT" > "$dir/timeout.json"
   local line
   line="$(grep '^BOKO_BENCH RESULT:' "$dir/stdout.log" | tail -n 1)"
-  echo "$bench	$rep	$meas	exit=$code	timeout=$timed_out	${line:-no result line}" | tee -a "$SESSION/summary.txt"
+  echo "$bench$kind	$rep	$meas	exit=$code	timeout=$timed_out	${line:-no result line}" | tee -a "$SESSION/summary.txt"
 }
 
 device_json > "$SESSION/device.json"
 if [ -z "$PLAN" ]; then
   one_run "$BENCH" "$REP" "$MEAS"
 else
-  steps=("BENCH-00 1 real_use")
+  steps=("BENCH-00 1 real_use -")
   if [ "$PLAN" = "quick" ]; then
-    steps+=("BENCH-02 1 real_use" "BENCH-01 1 real_use")
+    steps+=("BENCH-02 1 real_use $HUB_SCENE" "BENCH-01 1 real_use -")
   else
-    for r in 1 2 3 4 5; do steps+=("BENCH-02 $r real_use" "BENCH-01 $r real_use"); done
-    for r in 1 2 3; do steps+=("BENCH-02 $r headroom"); done
+    for r in 1 2 3 4 5; do steps+=("BENCH-02 $r real_use $HUB_SCENE" "BENCH-01 $r real_use -" "BENCH-02 $r real_use -"); done
+    for r in 1 2 3; do steps+=("BENCH-02 $r headroom $HUB_SCENE"); done
   fi
   n=0
   for s in "${steps[@]}"; do

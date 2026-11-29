@@ -50,3 +50,28 @@ func test_bench_runner_refuses_unknown_bench() -> void:
 	var r := _run(["--bench=BENCH-99"])
 	assert_int(int(r["exit"])).is_equal(2)
 	assert_str(String(r["output"])).contains("BOKO_BENCH RESULT: REFUSED bench=BENCH-99 reason=unknown_bench")
+
+
+## P2-D: BENCH-02 실제 장면 = 조립된 시험 허브(bench_hub.tscn — 보코·NPC 절차 리그·소품·카메라, 대본으로 달리며 점프). 품질 low 적용 기록에
+## 소품(boko_prop)·발밑 그림자(리그 3개) 수가 들어가는지, 대본 오류 없이 COMPLETED인지 본다(headless — 수치 확인 아님).
+func test_bench_02_runs_the_assembled_hub_scene() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_hub")
+	var scene := "res://tests/performance/bench/bench_hub.tscn"
+	var r := _run(["--bench=BENCH-02", "--scene=" + scene, "--warmup=0.5", "--window=1.0", "--quality=low", "--bench-out=" + out_dir,
+			"--run-id=smoke_hub", "--device-id=CI", "--build-commit=test"])
+	var text := String(r["output"])
+	assert_int(int(r["exit"])).override_failure_message(text).is_equal(0)
+	assert_str(text).contains("BOKO_BENCH RESULT: COMPLETED bench=BENCH-02 rep=1 file=smoke_hub.json written=true")
+	assert_str(text).not_contains("SCRIPT ERROR")
+	assert_str(text).not_contains("ERROR:")
+	var parser := JSON.new()
+	assert_int(parser.parse(FileAccess.get_file_as_string(out_dir.path_join("smoke_hub.json")))).is_equal(OK)
+	var res: Dictionary = parser.data
+	var settings: Dictionary = res["settings"]
+	assert_str(String(settings["content"])).is_equal("scene:" + scene)
+	var applied: Dictionary = settings["quality_applied"]
+	assert_str(String(applied["quality"])).is_equal("low")
+	assert_int(int(applied["props"])).is_greater(0)
+	assert_int(int(applied["blob_shadows"])).is_greater_equal(3)
+	assert_int(int(applied["shadow_lights"])).is_equal(0)
+	SubprocessRunner.remove_tree(out_dir)

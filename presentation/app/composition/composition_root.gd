@@ -8,8 +8,11 @@ extends RefCounted
 ##   ② module_filter·include_filter_dependencies ← AppConfig ③ FileModuleReportSink(save_root + logs/module_report.json), held면 null
 ##   ④ ModuleService.report_updated → EventManager.module_report_ready 중계 ⑤ ResourceManager instrument = profile ∈ {debug, test, bench}
 ##   ⑥ module_probe = null(P1 — N-D24). NOTES_B: GodotPlatformAdapter quit_handler 주입(N-B06).
-## Core 데이터(§6.1 build 안 읽기): P1에 있는 파일만 읽는다 — assets/asset_keys.json(있는데 깨졌으면 boot_errors).
-##   (asset_keys.json이 없으면 검증기에 null — Core 자산 키 대조 생략). blocks.json·mechanics.json·progression/*.json은 P3·P4 산출물(BlockRegistry·MechanicRegistry = P1 스텁)이라 읽지 않는다(N-E05).
+## Core 데이터(§6.1 build 안 읽기): 지금 있는 파일만 읽는다 — core/data/assets/asset_keys.json(P2 산출물 — CoreDataLoader → AssetKeyTable →
+##   ResourceManager·ModuleValidator·RigFactory). **P2부터 없거나 깨졌으면 boot_errors**(Core 버그 — P1-E N-E05 제안, P2-D N-D02).
+##   blocks.json·mechanics.json·progression/*.json은 P3·P4 산출물(BlockRegistry·MechanicRegistry = P1 스텁)이라 읽지 않는다(N-E05).
+## 빌드 프로필(build_profile — App._make_config가 부른다): 기능 태그 bench = &"bench"(벤치 빌드는 릴리스 템플릿 + bench 태그 —
+##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
 ##
 ## overrides(테스트 조립 — TestServices·통합 테스트만, 키 = AppServices 포트 이름): clock · platform · save_storage · translation ·
 ##   core_data · assets · module_sources(Array) · module_probe · log_sinks(Array[LogSinkPort] — 주면 콘솔 싱크 대신) ·
@@ -20,6 +23,16 @@ extends RefCounted
 
 const CORE_ASSET_KEYS: String = "assets/asset_keys.json"
 const INSTRUMENT_PROFILES: Array[StringName] = [&"debug", &"test", &"bench"]
+## 로그 최소 수준 INFO인 프로필(그 밖 = DEBUG). 벤치 빌드는 릴리스 템플릿이라 릴리스와 같게(측정 중 디버그 줄 비용 없음)
+const INFO_LOG_PROFILES: Array[StringName] = [&"release", &"bench"]
+
+
+## 이 실행 파일의 빌드 프로필(App._make_config). platform을 주지 않으면 제품 플랫폼 어댑터로 묻는다(잠금·파일 I/O 없음 — 질의만).
+static func build_profile(platform: PlatformPort = null) -> StringName:
+	var p: PlatformPort = platform if platform != null else GodotPlatformAdapter.new()
+	if p.has_build_feature(&"bench"):
+		return &"bench"
+	return &"debug" if p.is_debug_build() else &"release"
 
 
 ## 제품 조립. quit_handler = `func(code: int) -> void` — 씬 트리를 아는 App이 넘긴다(infrastructure는 트리에 닿지 않는다 — N-B06).
@@ -50,7 +63,7 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	if cfg.enable_file_log and not held:
 		file_sink = FileLogSink.new(cfg.save_root + "logs/")
 		sinks.append(file_sink)
-	var min_level: BokoLog.Level = BokoLog.Level.INFO if cfg.profile == &"release" else BokoLog.Level.DEBUG
+	var min_level: BokoLog.Level = BokoLog.Level.INFO if INFO_LOG_PROFILES.has(cfg.profile) else BokoLog.Level.DEBUG
 	s.logger = BokoLog.new(sinks, min_level)
 	if capture != null:
 		capture.set_file_sink(file_sink)
@@ -74,8 +87,7 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	var asset_keys: AssetKeyTable = _read_asset_keys(s)
 	s.assets = overrides.get("assets", null) as AssetLoaderPort
 	if s.assets == null:
-		s.assets = ResourceManager.new(asset_keys if asset_keys != null else AssetKeyTable.new(), s.logger,
-				INSTRUMENT_PROFILES.has(cfg.profile))
+		s.assets = ResourceManager.new(asset_keys, s.logger, INSTRUMENT_PROFILES.has(cfg.profile))
 	if overrides.has("module_sources"):
 		for src: Variant in overrides["module_sources"]:
 			s.module_sources.append(src as ModuleSourcePort)
@@ -152,13 +164,15 @@ static func _apply_user_args(cfg: AppConfig, platform: PlatformPort) -> Array[St
 	return notes
 
 
-## Core 자산 키 표(§6.1). **없으면 null**(P1 — 파일은 P2 산출물): 검증기는 null이면 Core 자산 키 대조를 건너뛴다(빈 표를 주면 모든
-## core.* 참조가 "모르는 키"로 격리된다 — N-E05). ResourceManager에는 빈 표. 있는데 읽기·해석 실패 = Core 버그 → boot_errors.
+## Core 자산 키 표(§6.1). P2부터 Core와 함께 배포되는 파일이라 **없음·읽기 실패·해석 실패 = Core 버그 → boot_errors**(빈 표를 돌려준다 —
+## App.boot가 BOOT_ERROR로 보인다). P1의 "없으면 null = 대조 생략"(N-E05)은 파일이 생겨 끝났다(P2-D N-D02). 읽은 표 = ResourceManager(RM-5
+## resolve — RigFactory·AudioManager가 core.rig.*·core.sfx.*를 푼다)와 ModuleValidator(모듈의 core.* 참조 대조)에 같은 것을 넣는다.
 static func _read_asset_keys(s: AppServices) -> AssetKeyTable:
 	var rr: TextReadResult = s.core_data.read_core_data(CORE_ASSET_KEYS)
 	if rr.status == &"not_found":
-		s.logger.info(&"boot", "core asset key table not present — core key checks skipped", {"file": CORE_ASSET_KEYS})
-		return null
+		s.boot_errors.append(BokoError.make(&"core_data_missing", "core asset key table is missing",
+				"core.ui.notice.boot_failed", {"file": CORE_ASSET_KEYS}))
+		return AssetKeyTable.new()
 	if rr.status != &"ok":
 		s.boot_errors.append(BokoError.make(&"core_data_unreadable", "core data could not be read",
 				"core.ui.notice.boot_failed", {"file": CORE_ASSET_KEYS, "status": String(rr.status)}))

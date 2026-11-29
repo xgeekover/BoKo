@@ -20,6 +20,8 @@ const COSMETIC_SLOTS: Array[StringName] = [&"hat", &"outfit", &"accessory"]
 const MIN_SPEED: float = 0.05
 const MAX_SPEED: float = 16.0
 const EXPRESSIONS: Array[StringName] = [&"smile", &"big", &"surprised", &"puzzled"]
+## 발밑 원형 그림자(SH-4) 그룹 — QualityPresets.BLOB_SHADOW_GROUP과 같은 값(low에서만 보이고 medium·high는 실제 그림자 — P2-C N-C06, P2-D 연결)
+const BLOB_SHADOW_GROUP: StringName = &"boko_blob_shadow"
 
 ## 메시 생성기·캐시(RigFactory가 공유 인스턴스를 넣는다 — 없으면 처음 쓸 때 만든다)
 var library: ProceduralAssetLibrary = null
@@ -255,6 +257,8 @@ func _ensure_built() -> void:
 	if library == null:
 		library = ProceduralAssetLibrary.new()
 	_build_model()
+	if _shadow != null:
+		_shadow.add_to_group(BLOB_SHADOW_GROUP)
 	_capture_rest()
 	apply_cosmetics(_loadout)
 
