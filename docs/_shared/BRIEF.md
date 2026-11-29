@@ -70,6 +70,8 @@
 | D-044 | **Phase 1 단계 1 결정 요청 처리**: 불러오기 안내 표시 경로 하나(`SaveLoadResult.notice_key`만, 메인 메뉴 뒤 셸이 표시 — 부팅 중 `toast_requested` 안 보냄) · SD-T26 → P1-E · 저장 견본 `tests/fixtures/saves/` · IT-LO-08 = 부분 통과(실제 화면 검사 P1-E가 보강) · 테마 글꼴 Jua → Pretendard 대체 사슬, `allow_system_fallback=false` · EventManager 구독은 메서드 Callable만(람다 금지 실측 확인) · ProgressSnapshot↔ProgressView·JsonCatalogLoader↔StrictJsonScanner 통합은 정리 대상 | `docs/phase-reports/PHASE1_STEP2_BRIEF.md` §1 |
 | D-045 | **뒤 Phase 산출물을 전제로 하는 P1 계획 ID**: P1에서는 같은 공개 계약 경로를 테스트 견본 모듈로 실행하는 변형(이름·태그 그대로, 공개 API만, 내부 우회·저장 파일 직접 조작 금지)으로 시험하고 Phase 보고서 "변형 실행" 표에 적는다. 원래 전제가 생기는 Phase에서 원형으로 다시 실행. 변형도 불가능하면 "전제 없음" 보고 | PHASE1_STEP2_BRIEF §1 · TEST_PLAN(P1-F가 기록) |
 | D-046 | **정본 동기화 (나) 11건 결정(P1-F `PHASE1_DOCSYNC.md`)**: 코드 수정 = 손상본 보관을 읽지 못한 파일 전부로(정본보다 좁은 구현 = 조용한 축소, Q-4) · 충돌 사본 쓰기 실패 시 그 호출에서 바로 보호자 안내(Q-3) · T10 실패 코드 그대로·`world_unavailable` 확인(Q-9) · `ModuleSourcePort.get_root()` 추가(Q-10) · 토스트 ko 24자(Q-6). 정본 표기 = Q-1·2·5·6·7·8·11 추천안. 처리는 수정 라운드에서 한 번에 | `docs/phase-reports/PHASE1_FIX_LIST.md` |
+| D-047 | **gdlint·gdformat은 Phase 1 게이트에 켜지 않는다**: TEST_PLAN T1은 "게이트로 켠 뒤"라는 조건만 있고 켜는 Phase가 없었다(검토 B-13). 도구 사슬을 늘리지 않는 ADR-0003 방향, 정적 타입 경고 = 오류와 계층 검사가 정확성을 맡는다. **P3 착수 때 다시 정한다**(코드량 증가) — 조용히 빼지 않고 결정으로 남긴다 | 검토 `P1_REVIEW_B.md` B-13 |
+| D-048 | **Phase 1 수정 라운드 사전 승인 계약 변경 C-1~C-6**: SM-7 ④ 지문 재기억은 디스크 = 내가 쓰려던 바이트일 때만 · "열 수 없음" ≠ "깨짐" ≠ "충돌"(저장 안 하는 실행 + 보호자 안내) · 잠금 하트비트 일시 실패가 owner.json 없는 상태를 남기지 않음·해제 시 잠금 폴더 안 파일 전부 삭제 · R-18/R-19 정적 검사 강화 · `--phase N` 게이트는 커밋된 깨끗한 트리에서만 PASS · `ModuleSourcePort.get_root()` 구현 | `docs/phase-reports/PHASE1_FIX_ROUND_BRIEF.md` §2 |
 
 ## 3. 용어집 (한국어 ↔ 영어 식별자) — 모든 문서가 이 표기를 쓴다
 
@@ -230,3 +232,4 @@ ADR 파일명: `docs/adr/ADR-00NN-<kebab-case-title>.md`. 대역을 다 쓰지 �
 | 2026-11-29 | D-041~D-043 Phase 1 P1-A 검토 결정(도구 도입 Phase·CoreDataLoader 예외·표기 정정) |
 | 2026-11-29 | D-044·D-045 Phase 1 단계 1 결정 요청 처리·뒤 Phase 전제 계획 ID 변형 규칙 |
 | 2026-11-29 | D-046 정본 동기화 (나) 11건 결정 |
+| 2026-11-29 | D-047 gdlint 미적용 결정, D-048 수정 라운드 사전 승인 계약 변경 |
