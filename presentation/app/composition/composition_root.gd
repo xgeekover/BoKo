@@ -8,8 +8,8 @@ extends RefCounted
 ##   ② module_filter·include_filter_dependencies ← AppConfig ③ FileModuleReportSink(save_root + logs/module_report.json), held면 null
 ##   ④ ModuleService.report_updated → EventManager.module_report_ready 중계 ⑤ ResourceManager instrument = profile ∈ {debug, test, bench}
 ##   ⑥ module_probe = null(P1 — N-D24). NOTES_B: GodotPlatformAdapter quit_handler 주입(N-B06).
-## Core 데이터(§6.1 build 안 읽기): P1에 있는 파일만 읽는다 — assets/asset_keys.json(없으면 빈 표 + INFO, 있는데 깨졌으면 boot_errors).
-##   blocks.json·mechanics.json·progression/*.json은 P3·P4 산출물(BlockRegistry·MechanicRegistry = P1 스텁)이라 읽지 않는다(N-E05).
+## Core 데이터(§6.1 build 안 읽기): P1에 있는 파일만 읽는다 — assets/asset_keys.json(있는데 깨졌으면 boot_errors).
+##   (asset_keys.json이 없으면 검증기에 null — Core 자산 키 대조 생략). blocks.json·mechanics.json·progression/*.json은 P3·P4 산출물(BlockRegistry·MechanicRegistry = P1 스텁)이라 읽지 않는다(N-E05).
 ##
 ## overrides(테스트 조립 — TestServices·통합 테스트만, 키 = AppServices 포트 이름): clock · platform · save_storage · translation ·
 ##   core_data · assets · module_sources(Array) · module_probe · log_sinks(Array[LogSinkPort] — 주면 콘솔 싱크 대신) ·
@@ -74,7 +74,8 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	var asset_keys: AssetKeyTable = _read_asset_keys(s)
 	s.assets = overrides.get("assets", null) as AssetLoaderPort
 	if s.assets == null:
-		s.assets = ResourceManager.new(asset_keys, s.logger, INSTRUMENT_PROFILES.has(cfg.profile))
+		s.assets = ResourceManager.new(asset_keys if asset_keys != null else AssetKeyTable.new(), s.logger,
+				INSTRUMENT_PROFILES.has(cfg.profile))
 	if overrides.has("module_sources"):
 		for src: Variant in overrides["module_sources"]:
 			s.module_sources.append(src as ModuleSourcePort)
@@ -151,12 +152,13 @@ static func _apply_user_args(cfg: AppConfig, platform: PlatformPort) -> Array[St
 	return notes
 
 
-## Core 자산 키 표(§6.1). 없으면 빈 표(P1 — 파일은 P2 산출물), 있는데 읽기·해석 실패 = Core 버그 → boot_errors.
+## Core 자산 키 표(§6.1). **없으면 null**(P1 — 파일은 P2 산출물): 검증기는 null이면 Core 자산 키 대조를 건너뛴다(빈 표를 주면 모든
+## core.* 참조가 "모르는 키"로 격리된다 — N-E05). ResourceManager에는 빈 표. 있는데 읽기·해석 실패 = Core 버그 → boot_errors.
 static func _read_asset_keys(s: AppServices) -> AssetKeyTable:
 	var rr: TextReadResult = s.core_data.read_core_data(CORE_ASSET_KEYS)
 	if rr.status == &"not_found":
-		s.logger.info(&"boot", "core asset key table not present — empty table", {"file": CORE_ASSET_KEYS})
-		return AssetKeyTable.new()
+		s.logger.info(&"boot", "core asset key table not present — core key checks skipped", {"file": CORE_ASSET_KEYS})
+		return null
 	if rr.status != &"ok":
 		s.boot_errors.append(BokoError.make(&"core_data_unreadable", "core data could not be read",
 				"core.ui.notice.boot_failed", {"file": CORE_ASSET_KEYS, "status": String(rr.status)}))
