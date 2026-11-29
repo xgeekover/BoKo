@@ -1,0 +1,23 @@
+{
+ "self_id": "SELF-10",
+ "kind": "c8_live",
+ "note": "요구 ID ZQ-T02의 태그를 지움(함수는 실행·통과) → R1",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "fail",
+  "R2": "pass",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "missing_in_source": [
+   "ZQ-T02"
+  ]
+ },
+ "empty": [
+  "not_executed",
+  "failed"
+ ]
+}

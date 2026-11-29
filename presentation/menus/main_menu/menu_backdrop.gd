@@ -7,6 +7,9 @@ const TILES: int = 5
 const TILE: float = 1.0
 const TILE_TOP := Color("#7BD389")
 const TILE_SIDE := Color("#B98A5A")
+## 카메라 화면 면 이동(월드 단위): +x = 섬이 왼쪽으로, +y = 섬이 아래로(F-08) · 섬 크기 배율(빈 곳 위아래에 여유 — 1280×720에서 슬로건·버전 줄과 약 50 px)
+const ISLAND_SHIFT := Vector2(3.2, 2.3)
+const ISLAND_SCALE: float = 0.8
 
 var _services: AppServices = null
 
@@ -29,8 +32,17 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	cam.name = "Camera"
 	var eye := Vector3(5.5, 4.5, 6.5)
 	cam.transform = Transform3D(Basis.looking_at(Vector3(1.5, -0.5, 0.0) - eye, Vector3.UP), eye)   # 트리 밖에서도(전역 변환 안 씀)
+	# 섬을 화면 왼쪽 아래 빈 곳(슬로건 아래·메뉴 단추 왼쪽)으로 — 수정 라운드 F-08: 1280×720(UI 배율 1.5)에서 슬로건 줄과 겹쳤다.
+	# 카메라를 화면 면 안에서만 옮긴다(시선 방향 그대로 — 원근 모양 불변). 16:9 두 해상도에서 같은 비율 자리(test_main_menu_layout.gd·W1이 잰다)
+	cam.h_offset = ISLAND_SHIFT.x
+	cam.v_offset = ISLAND_SHIFT.y
 	add_child(cam)
 	add_child(_island())
+
+
+func _ready() -> void:
+	if _services == null:
+		DevSceneFallback.ensure(self)   # F6 단독 실행(§4.3-3 — B-04)
 
 
 func _island() -> MultiMeshInstance3D:
@@ -52,6 +64,7 @@ func _island() -> MultiMeshInstance3D:
 	var inst := MultiMeshInstance3D.new()
 	inst.name = "Island"
 	inst.multimesh = mm
+	inst.scale = Vector3.ONE * ISLAND_SCALE
 	var base := MeshInstance3D.new()
 	var base_mesh := BoxMesh.new()
 	base_mesh.size = Vector3(TILE * TILES, 0.8, TILE * TILES)

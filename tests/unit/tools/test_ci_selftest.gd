@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## 견본 tests/fixtures/ci_selftest/<id>/ = selftest_live.py가 실제 파이프라인을 임시 사본에서 돌려 기록한 산출물(run/)과 기대(expected.json).
 ## 각 테스트는 judge_ci.py --selftest --only <id>(엔진 밖 판정기, 하위 프로세스)를 돌려 기대 판정(PASS 1 · FAIL + 검사 ID)과 같은지 본다.
 ## 실제 실행 표(느림 — Phase 게이트마다)는 tools/ci/selftest_live.sh가 따로 만든다.
+## 수정 라운드(FX-3): `c8_*` 견본은 기록 재생이 아니라 매번 **지금의** check_required_tests.py(C8)를 견본 소스 트리에 돌린다(B-01),
+## `self_w1_*` = W1 창 모드 판정(B-02), `self_g1_*` = 게이트 실행 깨끗한 트리 G1(C-5 — B-08). 계획 표 밖 견본은 expected.json self_id가 null.
 
 const FIXTURES := "res://tests/fixtures/ci_selftest"
 
@@ -73,6 +75,9 @@ func test_broken_non_test_script_is_fail() -> void:
 func test_missing_and_typo_test_ids_are_fail() -> void:
 	_replay("self_10a")
 	_replay("self_10b")
+	# 얼린 결과가 아니라 지금의 C8을 견본 트리에 실제로 돌린다(태그 삭제 → R1, 오타 → R2)
+	_replay("c8_tag_removed")
+	_replay("c8_typo")
 
 
 ## @test-id SELF-11
@@ -96,10 +101,42 @@ func test_pre_import_violation_stops_before_import() -> void:
 	_replay("self_14")
 
 
+func test_required_tests_checker_runs_live_on_sample_trees() -> void:
+	# C8(check_required_tests.py)를 견본 트리에 매번 실행: 대조군 PASS · 중복·태그 위치 → R2 · XML 없음·실패·오류·건너뜀·미실행 → R3 ·
+	# 창 모드 ID가 headless XML에만 → R3(windowed) · W1 XML의 창 모드 실패 → R3 · 지난 게이트 뒤 사라진 ID → 경고(판정 PASS)
+	for case_id: String in ["c8_control", "c8_duplicate", "c8_misplaced_tag", "c8_no_xml", "c8_failed", "c8_error", "c8_skipped",
+			"c8_not_executed", "c8_windowed_headless_only", "c8_windowed_failed", "c8_removed_since_gate"]:
+		_replay(case_id)
+
+
+func test_windowed_w1_verdict_fixtures() -> void:
+	# W1(--windowed) 판정: 대조군 PASS · 창 모드 XML <failure> · W1은 돌았는데 XML 0개 · --windowed 요청인데 W1 단계 없음 → FAIL W1
+	for case_id: String in ["self_w1_pass", "self_w1_fail", "self_w1_missing", "self_w1_notrun"]:
+		_replay(case_id)
+
+
+func test_gate_run_requires_committed_clean_tree() -> void:
+	# G1: --phase 1 + dirty / 커밋 없음 → FAIL G1 · --phase 0 + dirty → PASS(경고 G1) · --phase 1 + 깨끗한 커밋 → PASS
+	for case_id: String in ["self_g1_dirty_gate", "self_g1_nocommit_gate", "self_g1_dirty_plain", "self_g1_clean_gate"]:
+		_replay(case_id)
+
+
+func test_full_selftest_covers_every_fixture() -> void:
+	# 견본 폴더 전체를 한 번에(새 견본이 어느 테스트에도 묶이지 않고 놓이는 일을 막는다)
+	var judge := SubprocessRunner.repo_root() + "/tools/ci/judge_ci.py"
+	var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", judge, "--selftest", ProjectSettings.globalize_path(FIXTURES)]), 240)
+	var out := String(res["output"])
+	var n := DirAccess.get_directories_at(FIXTURES).size()
+	assert_str(out).override_failure_message("full selftest\n%s" % out).contains("CI_SELFTEST RESULT: PASS cases=%d mismatches=0" % n)
+	assert_int(int(res["exit"])).is_equal(0)
+
+
 func test_every_self_id_has_a_fixture() -> void:
 	var ids := PackedStringArray()
 	for d: String in DirAccess.get_directories_at(FIXTURES):
 		var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + "/" + d + "/expected.json"))
+		if expected.get("self_id") == null:
+			continue   # 계획 표 밖 견본(c8_*·self_w1_*·self_g1_* 일부) — 위의 이름 붙은 테스트가 돌린다
 		if not ids.has(String(expected["self_id"])):
 			ids.append(String(expected["self_id"]))
 	ids.sort()

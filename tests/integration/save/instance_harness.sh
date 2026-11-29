@@ -6,6 +6,9 @@
 #            owner.json의 token은 A의 것 그대로, A는 이후 정상 종료(T16 — 잠금 해제). (IT-SL-11 · LK-5)
 #   kill   : A를 부팅해 메인 메뉴에서 SIGKILL → 잠금(boko.lock/owner.json)이 남음 → STALE_WAIT 초 뒤 B 부팅 → acquired_stale(WARN 1) →
 #            정상 부팅(메인 메뉴)·정상 종료(잠금 해제). (IT-SL-12 ③ · LK-3·LK-4)
+# 저장(수정 라운드 B-10 — IT-SL-11 "A는 이후 저장·종료 정상", IT-SL-12 "정상 부팅·저장"): A·B는 디버그 개발 인수 --save-probe로 정상 부팅 직후와
+#   T16 직전에 진행 저장(save_now)을 한 번씩 한다 → 표식 `dev save probe {"code":"dev_save_probe","conflict":false,"result":0,"tag":…}`와
+#   saves/slot_1.json 갱신(크기·mtime·sha256 중 mtime 이상 바뀜)·충돌 사본(slot_1.*conflict*) 0으로 판정한다.
 # 사용: instance_harness.sh <refuse|kill> --home <빈 폴더> --out <로그 폴더> [--stale-wait <초, 기본 35>]
 # 출력: 줄마다 `INSTANCE_HARNESS CHECK <이름> PASS|FAIL <근거>` · 마지막 `INSTANCE_HARNESS RESULT: PASS|FAIL mode=<m> checks=<n> failed=<f>`
 # macOS·Linux(bash·perl·python3). Windows·Linux 실기기 판정은 P8(TEST_PLAN IT-SL-11 마지막 문장).
@@ -58,6 +61,15 @@ except Exception:
     print("")
 PY
 }
+probe_ok() {   # probe_ok <log> <boot|quit> — 그 순간의 save_now가 OK(0)이고 충돌 아님
+  grep -Eq "dev save probe .*\"conflict\":false,\"result\":0,\"tag\":\"$2\"" "$1"
+}
+slot_mtime() {   # 진행 저장 파일 수정 시각(ns) — 없으면 빈 줄
+  python3 -I -c 'import os,sys; p=sys.argv[1]; print(os.stat(p).st_mtime_ns if os.path.exists(p) else "")' "$USERDIR/saves/slot_1.json"
+}
+conflict_copies() {   # 충돌 사본 수(SM-8 — slot_1.<conflict-…>)
+  ls "$USERDIR/saves" 2>/dev/null | grep -c 'conflict'
+}
 wait_marker() {   # wait_marker <log> <grep -E 패턴> <초>
   local i=0
   while [ "$i" -lt $(($3 * 10)) ]; do
@@ -70,7 +82,7 @@ stop_watchdog() { pkill -P "$WD" 2>/dev/null; { kill "$WD"; wait "$WD"; } 2>/dev
 MENU_MARK='transition finished .*"kind":"main_menu"'
 A_SEC=15
 # ---------------------------------------------------------------- A 시작(백그라운드 — g가 exec하므로 $!가 Godot PID) + 감시견
-"$G" --headless --path "$REPO" -- --auto-quit=$A_SEC > "$OUT/a.log" 2>&1 < /dev/null &
+"$G" --headless --path "$REPO" -- --auto-quit=$A_SEC --save-probe > "$OUT/a.log" 2>&1 < /dev/null &
 A_PID=$!
 ( sleep $((A_SEC + 90)); kill -9 "$A_PID" 2>/dev/null ) 2>/dev/null &
 WD=$!
@@ -80,6 +92,12 @@ if wait_marker "$OUT/a.log" "$MENU_MARK" 60; then check a_main_menu 0 "A reached
 fi
 A_TOKEN="$(owner_field token)"; A_STARTED="$(owner_field started_unix)"; A_OWNER_PID="$(owner_field pid)"
 [ -n "$A_TOKEN" ] && check a_lock 0 "boko.lock/owner.json written by A (token ${A_TOKEN:0:6}…)" || check a_lock 1 "no owner.json after A boot"
+if wait_marker "$OUT/a.log" 'dev save probe .*"tag":"boot"' 30 && probe_ok "$OUT/a.log" boot && [ -n "$(slot_mtime)" ]; then
+  check a_boot_save 0 "A saved progress after boot (save_now OK, saves/slot_1.json)"
+else
+  check a_boot_save 1 "A boot save probe not OK: $(grep 'dev save probe' "$OUT/a.log" | head -1)"
+fi
+A_SAVE_MTIME="$(slot_mtime)"
 
 if [ "$MODE" = "refuse" ]; then
   snapshot "$OUT/before.json"
@@ -114,14 +132,26 @@ PY
   grep -q 'auto-quit' "$OUT/a.log" && check a_t16 0 "A went through T16 (auto-quit)" || check a_t16 1 "no T16 line in a.log"
   [ ! -e "$USERDIR/boko.lock" ] && check a_released 0 "A released the lock" || check a_released 1 "boko.lock left after A quit"
   grep -q '\[BoKo ERROR\]' "$OUT/a.log" && check a_no_error 1 "A logged an ERROR" || check a_no_error 0 "A BokoLog ERROR 0"
+  # QD-13 "A는 이후 저장·종료 정상": 거부된 B 뒤에도 A의 T16 직전 저장이 PRIMARY에 됨(충돌 사본 0)
+  if probe_ok "$OUT/a.log" quit && [ "$(slot_mtime)" != "$A_SAVE_MTIME" ] && [ "$(conflict_copies)" = "0" ]; then
+    check a_saves_after_refusal 0 "A saved again before quitting (save_now OK, slot_1.json updated, conflict copies 0)"
+  else
+    check a_saves_after_refusal 1 "A quit save: $(grep 'dev save probe .*"tag":"quit"' "$OUT/a.log" | head -1) conflicts=$(conflict_copies)"
+  fi
 else
   kill -9 "$A_PID" 2>/dev/null; wait "$A_PID" 2>/dev/null
   stop_watchdog
   [ "$(owner_field token)" = "$A_TOKEN" ] && check lock_left 0 "killed A left boko.lock/owner.json" || check lock_left 1 "no lock left after SIGKILL"
   sleep "$STALE_WAIT"
-  "$TO" 60 "$G" --headless --path "$REPO" -- --auto-quit=2 > "$OUT/b.log" 2>&1 < /dev/null
+  "$TO" 60 "$G" --headless --path "$REPO" -- --auto-quit=2 --save-probe > "$OUT/b.log" 2>&1 < /dev/null
   B_EXIT=$?
   [ "$B_EXIT" = "0" ] && check b_exit 0 "B exit 0" || check b_exit 1 "B exit=$B_EXIT"
+  # IT-SL-12 "정상 부팅·저장": 회수한 B의 저장이 PRIMARY에 됨(A가 남긴 잠금·지문 처리로 충돌 사본으로 새지 않음)
+  if probe_ok "$OUT/b.log" boot && probe_ok "$OUT/b.log" quit && [ "$(slot_mtime)" != "$A_SAVE_MTIME" ] && [ "$(conflict_copies)" = "0" ]; then
+    check b_saves_after_reclaim 0 "B saved progress after reclaiming the lock (boot·quit save_now OK, slot_1.json updated, conflict copies 0)"
+  else
+    check b_saves_after_reclaim 1 "B saves: $(grep 'dev save probe' "$OUT/b.log" | tr '\n' ' ') conflicts=$(conflict_copies)"
+  fi
   N_STALE="$(grep -c 'lock_stale' "$OUT/b.log")"
   [ "$N_STALE" = "1" ] && check b_stale_warn 0 "WARN lock_stale x1" || check b_stale_warn 1 "lock_stale lines=$N_STALE"
   grep -Eq "$MENU_MARK" "$OUT/b.log" && check b_main_menu 0 "B booted to the main menu" || check b_main_menu 1 "B did not reach the main menu"

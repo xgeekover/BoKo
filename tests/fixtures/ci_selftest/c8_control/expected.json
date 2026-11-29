@@ -1,0 +1,23 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "대조군 — 요구 ID 모두 태그·실행·통과(창 모드 ID는 W1 XML). 직전 게이트 목록과 같음 → 사라진 ID 0",
+ "phase": 1,
+ "result": "PASS",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "empty": [
+  "missing_in_source",
+  "not_executed",
+  "failed",
+  "orphan_or_typo_ids",
+  "duplicate_ids",
+  "tag_placement_problems",
+  "removed_since_last_gate"
+ ]
+}

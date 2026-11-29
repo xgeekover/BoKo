@@ -1,0 +1,19 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "한 ID를 두 함수에 → R2",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "fail",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "duplicate_ids": [
+   "ZQ-T01"
+  ]
+ }
+}

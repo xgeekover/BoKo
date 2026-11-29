@@ -1,0 +1,6 @@
+{
+ "self_id": null,
+ "note": "W1 대조군 — 창 모드 XML 3 testcase 통과(--windowed)",
+ "result": "PASS",
+ "must_fail": []
+}

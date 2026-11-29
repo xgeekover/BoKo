@@ -3,9 +3,9 @@ extends RefCounted
 ## BoKo Theme을 코드로 굽는다(UI_UX_SPEC §7.8 — 화면은 색·크기를 직접 쓰지 않고 타입 변형만 고른다). UIManager가 UIRoot·OverlayRoot
 ## 최상위 Control에 건다. 접근성 옵션(text_size·high_contrast)은 P4(ThemeOptions) — P1은 기본값 하나.
 ## 글꼴(Queen D44-5): 제목·버튼 = Jua → **Pretendard 대체 사슬**(Jua에 `–`·`·`·`…` 없음 — N-C09 실측), 본문·숫자 = Pretendard.
-##   `allow_system_fallback = false` — OS마다 다른 대체 글꼴을 쓰지 않는다(글자 범위는 test_font_coverage.gd가 보증).
+##   시스템 글꼴 대체 끔(OS마다 다른 대체 글꼴을 쓰지 않는다 — 글자 범위는 test_font_coverage.gd가 보증)은 글꼴 `.import`의
+##   `allow_system_fallback=false` 한 곳에서 정한다(수정 라운드 F-09 — Godot 표준 위치, 에디터 미리보기도 같음). 여기서 다시 걸지 않는다.
 ##   글꼴은 `FontVariation`으로 감싼다 — 얕은 `duplicate()` 금지(BRIEF §8 S-5 글리프 깨짐).
-##   allow_system_fallback은 FontFile 속성이라 불러온(캐시된) FontFile에 직접 건다 — 모든 사용처에서 같은 값이어야 하므로 문제없다(N-E07).
 
 const JUA_PATH: String = "res://assets/fonts/Jua-Regular.ttf"
 const PRETENDARD_REGULAR_PATH: String = "res://assets/fonts/Pretendard-Regular.otf"
@@ -17,9 +17,6 @@ static func fonts() -> Dictionary:
 	var jua: FontFile = load(JUA_PATH) as FontFile
 	var regular: FontFile = load(PRETENDARD_REGULAR_PATH) as FontFile
 	var bold: FontFile = load(PRETENDARD_BOLD_PATH) as FontFile
-	for f: FontFile in [jua, regular, bold]:
-		if f != null and f.allow_system_fallback:
-			f.allow_system_fallback = false
 	var title := FontVariation.new()
 	title.base_font = jua
 	title.fallbacks = [regular]

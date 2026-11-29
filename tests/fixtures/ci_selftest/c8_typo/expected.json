@@ -1,0 +1,19 @@
+{
+ "self_id": "SELF-10",
+ "kind": "c8_live",
+ "note": "계획에 없는 ID 꼴 오타 ZQ-T1 → R2",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "fail",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "orphan_or_typo_ids": [
+   "ZQ-T1"
+  ]
+ }
+}

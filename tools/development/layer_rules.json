@@ -1,6 +1,6 @@
 {
   "format": "boko.layer_rules",
-  "note": "정본 = ARCHITECTURE v0.7 §2.3·§2.4. 이 파일은 그 '요지' JSON을 빠짐없이 옮긴 것이다(…로 줄인 allowed_globals는 §2.3 표 그대로 펼침). P1-A가 더한 키: format, note, forbidden_by_path_rule(경로별 금지의 규칙 번호), r12_forbidden(§2.3 전 계층 금지 표), core_layers·presentation_layers(규칙 적용 계층 묶음) — PHASE1_NOTES N-10.",
+  "note": "정본 = ARCHITECTURE v0.7 §2.3·§2.4. 이 파일은 그 '요지' JSON을 빠짐없이 옮긴 것이다(…로 줄인 allowed_globals는 §2.3 표 그대로 펼침). P1-A가 더한 키: format, note, forbidden_by_path_rule(경로별 금지의 규칙 번호), r12_forbidden(§2.3 전 계층 금지 표), core_layers·presentation_layers(규칙 적용 계층 묶음) — PHASE1_NOTES N-10. 수정 라운드 C-4(Queen D-048): R-18 키 property_writes·setter_methods·set_methods(옛 patterns 대신 토큰 판정), R-19 methods는 호출·저장한 참조·이름 문자열 모두에 적용(PHASE1_NOTES_FX3).",
   "layers": [
     {
       "name": "composition",
@@ -253,9 +253,17 @@
       ]
     },
     "res://presentation/app/main.gd": {
-      "patterns": [
-        "get_tree().paused =",
-        "set_pause("
+      "note": "R-18(트리 일시정지 쓰기는 main.gd 하나). 수정 라운드 C-4(Queen D-048 — 검토 B-07): 글자 패턴(get_tree().paused =·set_pause()) 대신 토큰 판정 — 받는 쪽 식과 무관하게 `.paused =`, setter 이름(호출·참조·문자열), set 계열(&\"paused\", …), 첨자 대입",
+      "property_writes": [
+        "paused"
+      ],
+      "setter_methods": [
+        "set_pause"
+      ],
+      "set_methods": [
+        "set",
+        "set_deferred",
+        "set_indexed"
       ]
     }
   },

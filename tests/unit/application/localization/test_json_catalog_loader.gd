@@ -118,6 +118,30 @@ func test_warnings_url_and_unknown_field_do_not_fail() -> void:
 	assert_array(codes).contains_exactly_in_any_order(["F_UNKNOWN_FIELD", "LOC_URL_IN_TEXT"])
 
 
+# 수정 라운드 F-07(D-044 정리 — "같은 함정 검사를 두 벌 두지 않는다"): 카탈로그 어휘 검사 = domain StrictJsonScanner 결과를
+# 문제 코드·줄·키만 옮긴 것. 두 벌이던 때는 깊이 초과 뒤 문제를 놓치는 등 결과가 달랐다(깊이 초과에서 바로 멈춤).
+func test_lexical_check_is_the_domain_scanner() -> void:
+	var corpus: Array[String] = [
+		'{"a": 1, "a": 2}',
+		'{"a": {"k": 1}, "b": {"k": 2}}',
+		'{"core.ui.run": "a", "core.ui.\\u0072un": "b"}',
+		'{"a": [1, 2, ], "b": 007, "c": -01, "d": 0.5, "e": 10, "f": "007"}',
+		'{"q": "say \\"hi\\"", "q": "x"}',
+		'{\n "a": 1,\n "b": [\n  1,\n ],\n}',
+		"[".repeat(66) + "1," + "]".repeat(66),
+		'{"ok": [true, false, null, -0, 1e05, 2.5E-3]}',
+	]
+	for text: String in corpus:
+		var want: Array = []
+		for li: LexIssue in StrictJsonScanner.scan(text.to_utf8_buffer()):
+			want.append("%s@%d" % [String(li.code), li.line])
+		var got: Array = []
+		for e: BokoError in JsonCatalogLoader.lexical_issues(text, F):
+			got.append("%s@%d" % [String(e.code), int(e.args.get("line", 0))])
+		assert_array(got).override_failure_message("%s\nloader %s\nscanner %s" % [text.substr(0, 80), str(got), str(want)]) \
+				.contains_exactly(want)
+
+
 func test_failure_shape() -> void:
 	var r := JsonCatalogLoader.parse(_doc('{"core.ui": "a"}'), F, "ko", "core")
 	assert_bool(r.ok).is_false()

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="fixture" name="report_1">
+	<testsuite id="0" name="test_zq_sample" package="tests/unit/zq" timestamp="2026-11-29T00:00:00" hostname="localhost">
+		<testcase name="test_alpha" classname="test_zq_sample" time="0.001">
+			<skipped/>
+		</testcase>
+		<testcase name="test_beta" classname="test_zq_sample" time="0.001">
+		</testcase>
+	</testsuite>
+</testsuites>

@@ -96,3 +96,17 @@ func test_title_chain_with_pretendard_fallback_covers_everything() -> void:
 	assert_bool((load(JUA) as Font).has_char(0x2013)).is_false()
 	assert_bool(chain.has_char(0x2013)).is_true()
 	assert_bool(chain.has_char(0x00B7)).is_true()
+
+
+# 수정 라운드 F-09(Q-E5): 시스템 글꼴 대체 끔은 글꼴 `.import`(Godot 표준 위치) 한 곳에서 — 에디터 미리보기·모든 사용처가 같은 값,
+# 실행 중 코드(ThemeFactory)가 따로 바꾸지 않는다. 계획 표 밖 회귀(ID 없음).
+func test_system_font_fallback_off_in_import_settings_only() -> void:
+	for path: String in [JUA, PRE_REGULAR, PRE_BOLD]:
+		var imp := FileAccess.get_file_as_string(path + ".import")
+		assert_str(imp).override_failure_message(path + ".import").contains("\nallow_system_fallback=false\n")
+		# 캐시를 거치지 않고 새로 불러온 리소스도 꺼져 있다(실행 중 누가 바꾼 값이 아니라 가져오기 결과)
+		var fresh: FontFile = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as FontFile
+		assert_bool(fresh.allow_system_fallback).override_failure_message(path).is_false()
+	var factory := FileAccess.get_file_as_string("res://presentation/ui/theme/theme_factory.gd")
+	assert_str(factory).override_failure_message("ThemeFactory must not set allow_system_fallback at runtime") \
+			.not_contains("allow_system_fallback =")

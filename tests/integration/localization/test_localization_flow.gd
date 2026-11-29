@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## I5 Localization 연동(TEST_PLAN §3.8) — P1-C 몫 IT-LO-05·07·08. **실물**: LocalizationManager + GodotTranslationAdapter(TranslationServer
+## I5 Localization 연동(TEST_PLAN §3.8) — P1-C 몫 IT-LO-05·07 + IT-LO-08 보조 검사(ID 없음 — 계획 ID는 실제 화면 창 모드 검사로, F-10). **실물**: LocalizationManager + GodotTranslationAdapter(TranslationServer
 ## 메인 도메인) + CoreDataLoader(실제 res://localization) + 동봉 글꼴. 대역: MemoryLogSink(로그 단언), StubPlatform(이 파일 안 내부 클래스 —
 ## 로케일 고정, P1-B FakePlatform을 만들지 않으려고). IT-LO-01·03·04·06은 P1-E(앱 부팅·화면 필요)가 이 파일에 더한다.
 ## DT-6: 테스트마다 로케일 ko로 시작, 등록한 Translation은 after_test에서 지운다.
@@ -153,14 +153,15 @@ func _box_for(key: String) -> Array:
 	return BOXES[BOXES.size() - 1]
 
 
-## @test-id IT-LO-08
+## IT-LO-08 **보조 검사**(계획 ID 없음 — 수정 라운드 F-10, Queen D-046 Q-E6: ID는 실제 화면 검사 tests/ui/test_shell_windowed.gd
+## test_pseudo_locale_xx_no_overflow로 옮겼다. 이 함수는 화면이 없는 키까지 와이어프레임 상자로 미리 재는 headless 보조로 남는다).
 ## 의사 로캘 `xx`(1.4배·악센트·【】)를 실제 TranslationServer로 켜고, Phase 1 키마다 와이어프레임 상자에 동봉 글꼴로 넣어 넘침을 잰다:
 ## 1줄 요소 = 글자 폭 ≤ 상자 폭(버튼·칩·탭은 85%까지 줄여서 — UI_UX_SPEC §9.1), 여러 줄 요소 = Label(자동 줄바꿈) 줄 수 ≤ 상자가 담는 줄 수.
 ## 같은 상자를 ko·en 실제 문장에도 잰다(대조). 모든 로케일에서 값이 같은 고정 문자열(제품명·핵심 메시지·언어 이름 — UI_UX_SPEC §9.3 L-5
 ## "안 바뀐 글자" 허용 목록)은 번역으로 길어지지 않으므로 xx에서도 원문 길이로 잰다(꺾쇠는 확인).
 ## **한계(N-C13)**: 상자는 와이어프레임 값으로 만든 대체 배치다. 화면 19종 × 해상도 × 배율의 UX-A03 기하 검사(P1-E 화면·창 모드)를
-## 대신하지 않는다 — P1-E가 실제 화면을 만들면 같은 xx 경로로 화면 순회를 더해야 한다.
-func test_pseudo_locale_xx_no_overflow() -> void:
+## 대신하지 않는다 — 실제 화면 순회는 IT-LO-08(창 모드)이 한다.
+func test_pseudo_locale_wireframe_boxes_no_overflow() -> void:
 	_load()
 	assert_bool(_lm.register_pseudo_locale().ok).is_true()
 	var jua := FontVariation.new()   # 제목·버튼 글꼴 + 대체(얕은 duplicate() 금지 — BRIEF §8)

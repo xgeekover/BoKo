@@ -1,0 +1,19 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "가장 최근 게이트 증거(P1/20261101…)에 있던 ZQ-T09가 지금 계획에서 사라짐 → 경고(removed_since_last_gate), 판정은 PASS",
+ "phase": 1,
+ "result": "PASS",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "removed_since_last_gate": [
+   "ZQ-T09"
+  ]
+ }
+}

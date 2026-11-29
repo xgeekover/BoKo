@@ -1,0 +1,23 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "<failure> → R3 failed",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "fail",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "failed": [
+   "ZQ-T02"
+  ]
+ },
+ "empty": [
+  "not_executed",
+  "missing_in_source"
+ ]
+}

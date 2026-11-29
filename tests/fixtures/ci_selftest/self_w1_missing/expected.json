@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "W1 단계는 종료 0인데 gdunit_wnd XML 0개 → W1(V4·V6·V11)",
+ "result": "FAIL",
+ "must_fail": [
+  "W1"
+ ]
+}

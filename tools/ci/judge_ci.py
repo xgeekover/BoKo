@@ -7,6 +7,11 @@
 출력: <run_dir>/verdict.json · summary.md · 마지막 줄 `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>`.
 자기 검증(--selftest): tests/fixtures/ci_selftest/<id>/{run/, expected.json}을 기록 재생(replay)으로 판정해 기대와 대조
   → 마지막 줄 `CI_SELFTEST RESULT: PASS|FAIL cases=<n> mismatches=<m>` (TEST_PLAN §4.5, SELF-01~14).
+  expected.json `kind: "c8_live"` 견본(`c8_*` — 수정 라운드 B-01)은 재생이 아니라 **매번 실행**이다: 견본 소스 트리 `repo/`와 실행 폴더
+  `run/`(계획 목록·XML)의 임시 사본에 **지금의** check_required_tests.py(C8)를 돌려 required_tests.json을 새로 만들고, 그 결과를
+  이 판정기의 R1~R5로 판정해 기대와 대조한다(얼린 결과 파일을 다시 읽지 않는다 — C8이 늘 참을 내게 망가지면 여기서 잡힌다).
+G1(수정 라운드 C-5, Queen D-048 — B-08): `--phase` ≥ 1 게이트 실행은 커밋된 깨끗한 트리(run.json commit ≠ nogit, dirty = false)에서만 pass,
+  일반 실행(--phase 0)은 dirty여도 경고(warn — 실패로 세지 않음)만. 경고는 verdict.json `warnings`·summary.md에 따로 보인다.
 실행: python3 -I tools/ci/judge_ci.py <run_dir> [--replay]   /   python3 -I tools/ci/judge_ci.py --selftest [<fixtures_dir>] [--only <id>]
 """
 import datetime
@@ -14,7 +19,10 @@ import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
@@ -59,6 +67,7 @@ class Judge:
         self.repo = self.run.get("repo", "")
         self.phase = int(self.run.get("phase", 0))
         self.checks = []
+        self.warnings = []
         self.stages = {s["id"]: s for s in self.run.get("stages", []) if isinstance(s, dict) and "id" in s}
 
     # ------------------------------------------------------------------ helpers
@@ -409,6 +418,22 @@ class Judge:
         else:
             self.ok("S1", solv.get("status") == "pass", json.dumps(solv, ensure_ascii=False), "stages = CLI = tests", "solvability.json")
 
+    def check_g1(self):
+        """G1 게이트 증거 = 커밋(C-5 — B-08). --phase ≥ 1이면 commit이 있고 dirty가 거짓이어야 pass(아니면 fail),
+        --phase 0(매 작업 단위 실행)은 dirty여도 warn(경고 — failed에 세지 않음)."""
+        dirty = self.run.get("dirty")
+        commit = str(self.run.get("commit") or "nogit")
+        val = "commit=%s dirty=%s phase=%d" % (commit[:12], dirty, self.phase)
+        exp = "phase ≥ 1: committed clean tree (commit ≠ nogit, dirty=false) · phase 0: warning only"
+        clean = dirty is False and commit != "nogit"
+        if self.phase >= 1:
+            self.ok("G1", clean, val, exp, "run.json", "" if clean else "gate run (--phase %d) on an uncommitted/dirty tree — evidence must match a commit" % self.phase)
+        elif dirty is not False:
+            self.add("G1", "warn", val, exp, "run.json", "dirty working tree (ordinary run — warning only)")
+            self.warnings.append("G1 dirty working tree (phase 0 — warning only; a --phase N gate run would fail)")
+        else:
+            self.add("G1", "pass", val, exp, "run.json")
+
     def check_r(self):
         req = load_json(os.path.join(self.run_dir, "required_tests.json"))
         for k in ("r1", "r2", "r3", "r4", "r5"):
@@ -423,6 +448,10 @@ class Judge:
                 "r5": json.dumps(req.get("r5_detail", {}), ensure_ascii=False),
             }[k]
             self.ok(k.upper(), bool(req.get(k)), detail, "TEST_PLAN §5.3", "required_tests.json")
+        removed = (req or {}).get("removed_since_last_gate") or []
+        if removed:
+            self.warnings.append("removed_since_last_gate=%d (%s) vs %s — TEST_PLAN §5.3" % (
+                len(removed), ",".join(removed[:20]), (req or {}).get("last_gate_evidence")))
 
     # ------------------------------------------------------------------ run
     def judge(self):
@@ -443,11 +472,12 @@ class Judge:
         m_state = self.check_m()
         self.check_s1(m_state)
         self.check_r()
+        self.check_g1()
         failed = [c["id"] for c in self.checks if c["status"] == "fail"]
         na = [c["id"] for c in self.checks if c["status"] == "not_applicable"]
         result = "PASS" if not failed else "FAIL"
         return {"format": "boko.ci_verdict", "run_id": self.run.get("run_id"), "phase": self.phase, "result": result,
-                "failed_checks": len(failed), "failed": failed, "not_applicable": na, "checks": self.checks,
+                "failed_checks": len(failed), "failed": failed, "not_applicable": na, "warnings": self.warnings, "checks": self.checks,
                 "testcases": xr["testcases"], "replay": self.replay}
 
 
@@ -457,7 +487,8 @@ def write_summary(run_dir, run, verdict):
              "- 시작·끝(UTC): %s → %s · 커밋 `%s`%s" % (run.get("start_utc"), run.get("end_utc"), run.get("commit"), " (dirty)" if run.get("dirty") else ""),
              "- 엔진 `%s` · GdUnit4 `%s` · Python `%s`" % (run.get("versions", {}).get("godot"), run.get("versions", {}).get("gdunit4"), run.get("versions", {}).get("python")),
              "- GdUnit4 testcase: %s" % verdict.get("testcases"),
-             "- 해당 없음(아직 없는 도구 — 도입 Phase 전): %s" % (", ".join(verdict["not_applicable"]) or "없음"), "",
+             "- 해당 없음(아직 없는 도구 — 도입 Phase 전): %s" % (", ".join(verdict["not_applicable"]) or "없음"),
+             "- 경고(실패로 세지 않음): %s" % ("; ".join(verdict.get("warnings", [])) or "없음"), "",
              "| 검사 | 판정 | 값 | 기대 | 근거 |", "|---|---|---|---|---|"]
     for c in verdict["checks"]:
         val = str(c["value"]).replace("|", "\\|")[:160]
@@ -481,6 +512,56 @@ def judge_dir(run_dir, replay, write=True):
     return v
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHECK_REQUIRED = os.path.join(HERE, "check_required_tests.py")
+
+
+def selftest_c8_live(case_dir, exp):
+    """C8 살아 있는 자기 검증(B-01): 견본 run/의 임시 사본에서 얼린 required_tests.json을 지우고 **지금의** check_required_tests.py를
+    견본 소스 트리 repo/에 돌린 뒤, 새 결과를 이 판정기의 check_r(R1~R5)로 판정해 expected.json과 대조한다.
+    → (good, got_result, failed_ids, note)"""
+    tmp = tempfile.mkdtemp(prefix="boko_c8_selftest_")
+    try:
+        run_copy = os.path.join(tmp, "run")
+        shutil.copytree(os.path.join(case_dir, "run"), run_copy)
+        stale = os.path.join(run_copy, "required_tests.json")
+        if os.path.exists(stale):
+            os.remove(stale)
+        try:
+            p = subprocess.run([sys.executable, "-I", CHECK_REQUIRED, run_copy, "--phase", str(int(exp.get("phase", 0))),
+                                "--repo", os.path.join(case_dir, "repo")], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+            out = p.stdout
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, "ERROR", [], "c8 did not run: %s" % e
+        req = load_json(os.path.join(run_copy, "required_tests.json"))
+        if req is None:
+            return False, "ERROR", [], "c8 wrote no required_tests.json"
+        j = Judge(run_copy, replay=True)
+        j.check_r()
+        status = {c["id"]: c["status"] for c in j.checks}
+        failed = [cid for cid, st in sorted(status.items()) if st == "fail"]
+        got = "PASS" if not failed else "FAIL"
+        problems = []
+        for cid, want in sorted((exp.get("checks") or {}).items()):
+            if status.get(cid) != want:
+                problems.append("%s=%s(want %s)" % (cid, status.get(cid), want))
+        for field, ids in sorted((exp.get("contains") or {}).items()):
+            lacking = [x for x in ids if x not in (req.get(field) or [])]
+            if lacking:
+                problems.append("%s lacks %s" % (field, lacking))
+        for field in exp.get("empty", []):
+            if req.get(field):
+                problems.append("%s not empty %s" % (field, req.get(field)[:5]))
+        last = [l for l in out.split("\n") if l.strip()]
+        line_ok = bool(last) and last[-1].startswith("REQUIRED_TESTS RESULT: %s " % exp.get("result")) and req.get("result") == exp.get("result")
+        if not line_ok:
+            problems.append("result line %r / json %r" % (last[-1] if last else "", req.get("result")))
+        good = got == exp.get("result") and not problems
+        return good, got, failed, ";".join(problems)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def selftest(fixtures, only=None):
     cases = sorted(d for d in os.listdir(fixtures) if os.path.isdir(os.path.join(fixtures, d)))
     mismatches = 0
@@ -489,6 +570,12 @@ def selftest(fixtures, only=None):
         if only and c != only:
             continue
         exp = load_json(os.path.join(fixtures, c, "expected.json")) or {}
+        if exp.get("kind") == "c8_live":
+            good, got, failed, note = selftest_c8_live(os.path.join(fixtures, c), exp)
+            if not good:
+                mismatches += 1
+            rows.append((c, exp.get("result"), got, ",".join(failed) or "-", "OK live-c8" if good else "MISMATCH live-c8 " + note))
+            continue
         v = judge_dir(os.path.join(fixtures, c, "run"), True, write=False)
         must = exp.get("must_fail", [])
         missing = [m for m in must if m not in v["failed"]]
@@ -498,10 +585,14 @@ def selftest(fixtures, only=None):
         run = load_json(os.path.join(fixtures, c, "run", "run.json")) or {}
         ran = [s.get("id") for s in run.get("stages", []) if not s.get("skipped")]
         ran_forbidden = [s for s in exp.get("stage_not_run", []) if s in ran]
-        good = v["result"] == exp.get("result") and not missing and extra_ok and not contains_missing and not ran_forbidden
+        status = {ch["id"]: ch["status"] for ch in v["checks"]}
+        warn_missing = [w for w in exp.get("must_warn", []) if status.get(w) != "warn"]
+        good = (v["result"] == exp.get("result") and not missing and extra_ok and not contains_missing and not ran_forbidden
+                and not warn_missing)
         if not good:
             mismatches += 1
-        rows.append((c, exp.get("result"), v["result"], ",".join(v["failed"]) or "-", "OK" if good else "MISMATCH missing=%s ran=%s" % (missing + contains_missing, ran_forbidden)))
+        rows.append((c, exp.get("result"), v["result"], ",".join(v["failed"]) or "-", "OK" if good else "MISMATCH missing=%s ran=%s warn=%s" % (
+            missing + contains_missing, ran_forbidden, warn_missing)))
     for r in rows:
         print("SELFTEST %-10s expected=%-4s got=%-4s failed=[%s] %s" % r)
     print("CI_SELFTEST RESULT: %s cases=%d mismatches=%d" % ("PASS" if mismatches == 0 and rows else "FAIL", len(rows), mismatches))
@@ -526,6 +617,8 @@ def main(argv):
     v = judge_dir(argv[1], replay)
     for c in v["checks"]:
         print("%-4s %-14s %s" % (c["id"], c["status"], str(c["value"])[:150]))
+    for w in v.get("warnings", []):
+        print("WARN " + w)
     print("CI_VERDICT RESULT: %s failed_checks=%d" % (v["result"], v["failed_checks"]))
     return 0 if v["result"] == "PASS" else 1
 

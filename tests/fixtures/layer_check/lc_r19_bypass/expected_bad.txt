@@ -1,0 +1,6 @@
+LAYER_VIOLATION res://presentation/menus/zz/r19_probe.gd:5 presentation->- R-19 save_now
+LAYER_VIOLATION res://presentation/menus/zz/r19_probe.gd:6 presentation->- R-19 put_draft
+LAYER_VIOLATION res://presentation/menus/zz/r19_probe.gd:7 presentation->- R-19 put_draft
+LAYER_VIOLATION res://presentation/menus/zz/r19_probe.gd:9 presentation->- R-19 put_draft
+LAYER_VIOLATION res://presentation/menus/zz/r19_probe.gd:11 presentation->- R-19 flush
+LAYER_VIOLATION res://presentation/menus/zz/r19_probe.gd:12 presentation->- R-19 open_stage

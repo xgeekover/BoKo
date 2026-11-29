@@ -218,6 +218,16 @@ func test_r19_presentation_flow_and_save_calls() -> void:
 	_check_case("lc_t27", "LC-T27")
 
 
+# 수정 라운드 C-4(검토 B-07 우회 견본 — 계획 표 밖 회귀): R-18은 main.gd 밖의 `paused` 속성 쓰기를 받는 쪽 식과 무관하게
+# (변수에 담은 트리·set(&"paused")·set_deferred·이름 호출·Callable·첨자 대입), R-19는 금지 메서드를 이름·저장한 참조로 부르는 것까지.
+func test_r18_aliased_tree_and_named_pause_writes() -> void:
+	_check_case("lc_r18_bypass", "R-18 bypass")
+
+
+func test_r19_named_calls_and_stored_method_refs() -> void:
+	_check_case("lc_r19_bypass", "R-19 bypass")
+
+
 ## @test-id LC-T28
 func test_alg4_uid_first_presentation_scene() -> void:
 	_check_case("lc_t28", "LC-T28")

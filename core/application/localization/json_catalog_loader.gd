@@ -2,7 +2,7 @@ class_name JsonCatalogLoader
 extends RefCounted
 ## 번역 카탈로그 문서(`boko.locale`, DATA_MODEL §3.3)의 텍스트 → 검증된 messages.
 ## Godot `JSON`은 끝 쉼표·중복 키·앞자리 0 숫자를 오류 없이 받고 중복 키는 뒤 값으로 조용히 덮는다(BRIEF §8 B2·F-4·F-5)
-## → 파싱과 별도로 어휘 검사를 한다(DATA_MODEL §1.2 R-2·R-6, MODULE_SYSTEM §3.5와 같은 코드 이름).
+## → 파싱과 별도로 어휘 검사를 한다(DATA_MODEL §1.2 R-2·R-6, MODULE_SYSTEM §3.5와 같은 코드 이름) — domain StrictJsonScanner(F-07).
 ## 파일을 읽지 않는다 — 텍스트는 CoreDataPort(Core)·ModuleSourcePort(모듈)가 준다. 그래서 application에 둔다
 ## (ARCHITECTURE §10.1 표는 infrastructure/localization이지만 LocalizationManager가 불러야 한다 — PHASE1_NOTES_C N-C01).
 ##
@@ -166,131 +166,24 @@ static func check_messages(messages: Dictionary, expected_namespace: String, fil
 	return {"issues": issues, "warnings": warnings}
 
 
-## 어휘 검사: 문법이 맞는 JSON 텍스트에서 Godot가 놓치는 것(중복 키·끝 쉼표·앞자리 0 숫자·깊이 초과)만 찾는다.
-## 중복 키는 객체마다 따로 보고, 이스케이프가 있는 키는 풀어서 비교한다("a"와 "a"도 중복).
+## 어휘 검사: 문법이 맞는 JSON 텍스트에서 Godot가 놓치는 것(중복 키·끝 쉼표·앞자리 0 등 비표준 숫자·깊이 초과)만 찾는다.
+## 수정 라운드 F-07(D-044 정리): 검사 자체는 domain `StrictJsonScanner.scan()`(모듈 검증과 같은 함정 검사 하나 — MODULE_SYSTEM §3.5.3)이
+## 하고, 여기서는 그 결과를 카탈로그 문제(BokoError — code·file·key·line)로 옮기기만 한다. 공개 API(scan·LexIssue 필드)만 쓴다.
 static func lexical_issues(text: String, file: String) -> Array[BokoError]:
 	var out: Array[BokoError] = []
-	var frames: Array[Dictionary] = []   # {"obj": bool, "keys": Dictionary(키 → 줄), "want_key": bool, "after_comma": bool}
-	var line: int = 1
-	var i: int = 0
-	var n: int = text.length()
-	while i < n:
-		var c: int = text.unicode_at(i)
-		if c == 10:
-			line += 1
-			i += 1
-			continue
-		if c == 32 or c == 9 or c == 13:
-			i += 1
-			continue
-		if c == 34:   # 문자열
-			var start_line: int = line
-			var j: int = i + 1
-			var has_escape: bool = false
-			while j < n:
-				var d: int = text.unicode_at(j)
-				if d == 92:
-					has_escape = true
-					j += 2
-					continue
-				if d == 34:
-					break
-				if d == 10:
-					line += 1
-				j += 1
-			var raw: String = text.substr(i + 1, j - i - 1)
-			if not frames.is_empty():
-				var top: Dictionary = frames[frames.size() - 1]
-				top["after_comma"] = false
-				if bool(top["obj"]) and bool(top["want_key"]):
-					var key: String = _unescape(raw) if has_escape else raw
-					var seen: Dictionary = top["keys"]
-					if seen.has(key):
-						out.append(issue(JSON_DUPLICATE_KEY, "duplicate key \"%s\" (first at line %d)" % [key, int(seen[key])], file, key,
-								start_line))
-					else:
-						seen[key] = start_line
-					top["want_key"] = false
-			i = j + 1
-			continue
-		if c == 123 or c == 91:   # { [
-			if frames.size() >= MAX_DEPTH:
-				out.append(issue(JSON_DEPTH_EXCEEDED, "nesting deeper than %d" % MAX_DEPTH, file, "", line))
-				return out
-			if not frames.is_empty():
-				frames[frames.size() - 1]["after_comma"] = false
-			frames.append({"obj": c == 123, "keys": {}, "want_key": c == 123, "after_comma": false})
-			i += 1
-			continue
-		if c == 125 or c == 93:   # } ]
-			if not frames.is_empty():
-				var closing: Dictionary = frames.pop_back()
-				if bool(closing["after_comma"]):
-					out.append(issue(JSON_TRAILING_COMMA, "trailing comma before \"%s\"" % String.chr(c), file, "", line))
-			i += 1
-			continue
-		if c == 44:   # ,
-			if not frames.is_empty():
-				var cur: Dictionary = frames[frames.size() - 1]
-				cur["after_comma"] = true
-				if bool(cur["obj"]):
-					cur["want_key"] = true
-			i += 1
-			continue
-		if c == 45 or (c >= 48 and c <= 57):   # 숫자
-			var k: int = i
-			while k < n:
-				var e: int = text.unicode_at(k)
-				if (e >= 48 and e <= 57) or e == 45 or e == 43 or e == 46 or e == 101 or e == 69:
-					k += 1
-				else:
-					break
-			var token: String = text.substr(i, k - i)
-			var digits: String = token.substr(1) if token.begins_with("-") else token
-			if digits.length() >= 2 and digits.unicode_at(0) == 48 and digits.unicode_at(1) >= 48 and digits.unicode_at(1) <= 57:
-				out.append(issue(JSON_NONSTANDARD_NUMBER, "number with leading zero: %s" % token, file, "", line))
-			if not frames.is_empty():
-				frames[frames.size() - 1]["after_comma"] = false
-			i = k
-			continue
-		# 그 밖 토큰(: true false null) — 끝 쉼표 판정만 끈다
-		if c != 58 and not frames.is_empty():
-			frames[frames.size() - 1]["after_comma"] = false
-		i += 1
-	return out
-
-
-static func _unescape(raw: String) -> String:
-	var out: String = ""
-	var i: int = 0
-	var n: int = raw.length()
-	while i < n:
-		var ch: String = raw[i]
-		if ch != "\\" or i + 1 >= n:
-			out += ch
-			i += 1
-			continue
-		var e: String = raw[i + 1]
-		match e:
-			"n":
-				out += "\n"
-			"t":
-				out += "\t"
-			"r":
-				out += "\r"
-			"b":
-				out += String.chr(8)
-			"f":
-				out += String.chr(12)
-			"u":
-				if i + 5 < n and raw.substr(i + 2, 4).is_valid_hex_number():
-					out += String.chr(raw.substr(i + 2, 4).hex_to_int())
-					i += 6
-					continue
-				out += e
+	for li: LexIssue in StrictJsonScanner.scan(text.to_utf8_buffer(), MAX_DEPTH):
+		match li.code:
+			JSON_DUPLICATE_KEY:
+				out.append(issue(JSON_DUPLICATE_KEY, "duplicate key \"%s\" (first at line %d)" % [li.detail, li.first_line], file,
+						li.detail, li.line))
+			JSON_TRAILING_COMMA:
+				out.append(issue(JSON_TRAILING_COMMA, "trailing comma before \"%s\"" % li.detail, file, "", li.line))
+			JSON_NONSTANDARD_NUMBER:
+				out.append(issue(JSON_NONSTANDARD_NUMBER, "nonstandard number: %s" % li.detail, file, "", li.line))
+			JSON_DEPTH_EXCEEDED:
+				out.append(issue(JSON_DEPTH_EXCEEDED, "nesting deeper than %d" % MAX_DEPTH, file, "", li.line))
 			_:
-				out += e
-		i += 2
+				out.append(issue(li.code, "%s %s" % [String(li.code), li.detail], file, "", li.line))
 	return out
 
 

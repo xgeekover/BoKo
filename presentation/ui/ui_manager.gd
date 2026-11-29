@@ -13,6 +13,9 @@ signal screen_changed(top_screen_id: StringName)
 signal layout_mode_changed(mode: LayoutMode)
 signal ui_scale_changed(scale: float)
 signal back_unhandled()   # 뒤로 규칙 끝까지 처리할 것이 없음 — SceneManager가 콘텐츠(시험 씬 등)의 handle_back()으로 넘긴다
+## 음량 미리 듣기(WF-11 §1 "즉시 반영" — 수정 라운드 B-03): 설정 화면이 손잡이를 움직이는 즉시 보낸다(저장은 화면이 500 ms 디바운스).
+## App이 AudioManager.preview_volume에 잇는다(화면은 AudioManager를 모른다).
+signal audio_preview_requested(key: StringName, value: float)
 
 const SCREENS: Dictionary = {
 	&"boot": "res://presentation/menus/boot/boot_splash.tscn",
@@ -46,6 +49,9 @@ var _scale: float = 1.0
 var _mode: LayoutMode = LayoutMode.REGULAR
 var _original_scale: float = -1.0
 var _rescale_timer: Timer = null
+## 시험·개발 보조(SceneManager.transition_time_scale과 같은 종류): 0이 아니면 배율·레이아웃 모드를 이 창 크기로 계산한다.
+## headless 창은 엔진이 크기를 되돌려(실측 720×450 → 1280×720 고정) 1920×1080 창을 흉내 낼 수 없다 — IT-SL-02(B-12)가 쓴다.
+var window_size_override: Vector2i = Vector2i.ZERO
 
 
 func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer) -> void:
@@ -201,17 +207,47 @@ func get_toast_queue_size() -> int:
 	return _toasts.size() + (1 if _toast_node != null else 0)
 
 
+## 지금 보이는 토스트 + 기다리는 토스트의 키(시험·진단용 — 순서대로)
+func get_toast_keys() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _toast_node != null and is_instance_valid(_toast_node):
+		out.append(String(_toast_node.get_meta(&"toast_key", "")))
+	for item: Dictionary in _toasts:
+		out.append(String(item["key"]))
+	return out
+
+
+## 음량 미리 듣기(위 신호) — 설정 화면이 부른다. key = "master"·"music"·"sfx"·"voice", value 0~1.
+func preview_audio(key: StringName, value: float) -> void:
+	audio_preview_requested.emit(key, clampf(value, 0.0, 1.0))
+
+
+## 종료(T16) 직전: 스택 화면마다 선택 메서드 flush_pending()(디바운스로 기다리는 설정 저장 등)을 부른다 — App이 request_quit 전에.
+func flush_pending() -> void:
+	for e: Dictionary in _stack:
+		var node: Control = e["node"]
+		if is_instance_valid(node) and node.has_method("flush_pending"):
+			node.call("flush_pending")
+
+
+## D-036 자동 배율(창 크기만으로) — clamp(1 / min(창W/1920, 창H/1080), 1.0, 1.5)
+static func auto_scale_for(window_size: Vector2) -> float:
+	if window_size.x <= 0.0 or window_size.y <= 0.0:
+		return SCALE_MIN
+	return clampf(1.0 / minf(window_size.x / BASE_SIZE.x, window_size.y / BASE_SIZE.y), SCALE_MIN, SCALE_MAX)
+
+
 ## D-036(UI_UX_SPEC §4.2): 자동 = clamp(1 / min(창W/1920, 창H/1080), 1.0, 1.5), 수동 = max(자동, display.ui_scale).
 ## 루트 Window.content_scale_factor에 건다. 레이아웃 모드 = 논리 ≥ 1760×900 → Regular.
 func recompute_scale() -> void:
 	var w: Window = get_window()
 	if w == null:
 		return
-	var size := Vector2(w.size)
+	var size := Vector2(window_size_override) if window_size_override != Vector2i.ZERO else Vector2(w.size)
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
 	var base: float = minf(size.x / BASE_SIZE.x, size.y / BASE_SIZE.y)
-	var auto_scale: float = clampf(1.0 / base, SCALE_MIN, SCALE_MAX)
+	var auto_scale: float = auto_scale_for(size)
 	var target: float = auto_scale
 	if _services != null and _services.settings != null:
 		var s: SettingsData = _services.settings.get_settings()
@@ -318,6 +354,7 @@ func _show_next_toast() -> void:
 	var packed: PackedScene = load(TOAST_SCENE) as PackedScene
 	var node: Control = packed.instantiate() as Control
 	node.call("setup", String(item["key"]), item["args"], float(item["seconds"]))
+	node.set_meta(&"toast_key", String(item["key"]))
 	node.tree_exited.connect(_on_toast_gone)
 	_toast_node = node
 	_toast_host.add_child(node)

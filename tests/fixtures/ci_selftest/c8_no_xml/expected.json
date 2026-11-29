@@ -1,0 +1,25 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "results.xml 없음(한 번도 안 돎) → R3 not_executed",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "fail",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "contains": {
+  "not_executed": [
+   "ZQ-T01",
+   "ZQ-T02",
+   "ZQ-T03(windowed)"
+  ]
+ },
+ "empty": [
+  "missing_in_source",
+  "failed"
+ ]
+}

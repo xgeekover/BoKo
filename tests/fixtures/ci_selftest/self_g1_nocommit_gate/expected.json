@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "--phase 1 게이트 실행 + 커밋 없음 → G1 fail",
+ "result": "FAIL",
+ "must_fail": [
+  "G1"
+ ]
+}
