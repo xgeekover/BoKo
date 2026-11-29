@@ -309,3 +309,26 @@ func test_unchecked_only_for_settings_and_read_limits() -> void:
 	assert_str(String(st.read_text(SLOT).status)).is_equal("too_large")   # 크기부터 본다(§1.5)
 	assert_str(String(st.read_text(&"../x").status)).is_equal("io_error")
 	assert_str(st.get_fingerprint(&"../x")).is_equal(SaveStoragePort.FP_UNREADABLE)
+
+
+## F-01(수정 라운드 FX-1) 실제 파일: 세 사본이 모두 손상이면 셋 다 보관(바이트 그대로)한 뒤 새 저장을 PRIMARY에 쓴다 —
+## 되살리기 쓰기의 1단계(TEMP 덮기)·3단계(옛 BACKUP 삭제)가 읽지 못한 파일을 지우지 않게.
+func test_every_unreadable_copy_preserved_on_disk() -> void:
+	DirAccess.make_dir_recursive_absolute(ROOT + "saves")
+	for pair: Array in [["saves/slot_1.json", "bad-primary"], ["saves/slot_1.json.tmp", "bad-tmp"], ["saves/slot_1.json.bak", "bad-bak"]]:
+		var f := FileAccess.open(ROOT + String(pair[0]), FileAccess.WRITE)
+		f.store_string(String(pair[1]))
+		f.close()
+	_clock.set_unix(T0 + 5)
+	var r := _manager(_storage()).load_or_create()
+	assert_str(String(r.status)).is_equal("created_after_corrupt")
+	var t := T0 + 5
+	assert_array(Array(r.preserved)).is_equal(["slot_1.corrupt-%d.json" % t, "slot_1.corrupt-%d-tmp.json" % t,
+			"slot_1.corrupt-%d-bak.json" % t])
+	assert_str(_read("saves/slot_1.corrupt-%d.json" % t)).is_equal("bad-primary")
+	assert_str(_read("saves/slot_1.corrupt-%d-tmp.json" % t)).is_equal("bad-tmp")
+	assert_str(_read("saves/slot_1.corrupt-%d-bak.json" % t)).is_equal("bad-bak")
+	assert_bool(_exists("saves/slot_1.json.tmp")).is_false()
+	var j := JSON.new()
+	assert_int(j.parse(_read("saves/slot_1.json"))).is_equal(OK)   # 새 저장(되살리기 쓰기)
+	assert_str(String((j.data as Dictionary)["format"])).is_equal("boko.save")

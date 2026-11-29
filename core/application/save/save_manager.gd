@@ -4,7 +4,8 @@ extends RefCounted
 ## I/O는 SaveStoragePort(원자적, ADR-0007)만. 설정(settings.json)은 SettingsService가 같은 포트로 따로 다룬다.
 ##
 ## 불러오기(SM-1, DATA_MODEL §12.5): PRIMARY → TEMP → BACKUP 순서로 읽기·파싱·(마이그레이션)·검증 → 모두 실패면 새 저장.
-##   - 읽지 못한 PRIMARY는 slot_1.corrupt-<unix>.json으로 보관(지우지 않는다 — SD-T15·IT-SL-05).
+##   - 읽어 본 사본 중 못 쓴 것은 모두 보관(F-01 — 지우지 않는다, SD-T15·IT-SL-05): PRIMARY slot_1.corrupt-<unix>.json ·
+##     TEMP slot_1.corrupt-<unix>-tmp.json · BACKUP slot_1.corrupt-<unix>-bak.json.
 ##   - TEMP·BACKUP에서 되살렸거나 손상 뒤 새로 시작하면 그 내용을 PRIMARY에 쓴다(복구 쓰기), 마이그레이션도 같다(M-4 —
 ##     slot_1.v<old>.premigrate.bak 보관 뒤 쓰기). 파일이 하나도 없으면(created_new) 불러오기 안에서는 쓰지 않는다.
 ##   - 더 새 버전 파일(M-5) = 읽기 전용(read_only_newer) — PRIMARY 쓰기 0, 안내 1회.
@@ -18,6 +19,7 @@ extends RefCounted
 ##   toast_requested를 보내지 않는다(부팅 중엔 화면이 없어 사라진다). 메인 메뉴가 처음 열린 뒤 셸(App)이 그 키를 한 번 보여 준다.
 ##   쓰기 실패 = write_failed + events.save_failed(save_write_failed, core.ui.toast.save_failed) + BokoLog ERROR(save).
 ##   충돌 = conflict_detected(name) + events.save_failed(save_conflict, core.parent.save_conflict) + read_only_changed(true).
+##   그 호출에서 충돌 사본 쓰기도 실패하면 이어서 SM-5(write_failed + events.save_failed(save_write_failed) + ERROR) — F-02.
 ## 로그·결과 객체에 닉네임·OS 절대 경로를 쓰지 않는다(SM-6) — 파일 이름만.
 signal loaded(result: SaveLoadResult)
 signal written(reason: StringName)
@@ -78,6 +80,7 @@ func load_or_create() -> SaveLoadResult:
 	var primary_read: StorageReadResult = _storage.read_text(DOC, SaveStoragePort.Copy.PRIMARY)
 	_fingerprint = _storage.get_fingerprint(DOC)    # SM-7 ① — 읽은 직후(손상이어도 그 파일의 실제 지문)
 	var primary_bad: bool = false
+	var bad_copies: Array[SaveStoragePort.Copy] = []
 	var chosen: Dictionary = {}
 	for copy: SaveStoragePort.Copy in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.TEMP, SaveStoragePort.Copy.BACKUP]:
 		var rr: StorageReadResult = primary_read if copy == SaveStoragePort.Copy.PRIMARY else _storage.read_text(DOC, copy)
@@ -88,6 +91,7 @@ func load_or_create() -> SaveLoadResult:
 			var e: BokoError = attempt["error"]
 			e.args["copy"] = _copy_label(copy)
 			result.errors.append(e)
+			bad_copies.append(copy)
 			if copy == SaveStoragePort.Copy.PRIMARY:
 				primary_bad = true
 			continue
@@ -95,8 +99,10 @@ func load_or_create() -> SaveLoadResult:
 		chosen["copy"] = copy
 		break
 
-	if primary_bad:
-		_preserve(result, SaveStoragePort.Copy.PRIMARY, "corrupt-%d" % now)
+	# F-01(DATA_MODEL §12.5 "읽지 못한 파일은 보관"): 읽어 본 사본 중 못 쓴 것 전부 — 되살리기 쓰기가 TEMP(1단계)·옛 BACKUP(3단계)을
+	# 지우기 전에. 이름은 사본마다 다르다(PRIMARY corrupt-<t> · TEMP corrupt-<t>-tmp · BACKUP corrupt-<t>-bak).
+	for copy: SaveStoragePort.Copy in bad_copies:
+		_preserve(result, copy, _corrupt_suffix(copy, now))
 
 	if chosen.is_empty():
 		_data = SaveData.create_default(now)
@@ -391,13 +397,16 @@ func _enter_conflict(text: String, reason: StringName) -> void:
 	if aerr == OK:
 		_dirty = false
 		_cancel_debounce()
-	else:
-		_error("conflict copy write failed", {"code": "save_conflict_copy_failed", "error": aerr})
 	_announce_read_only()
 	conflict_detected.emit(_conflict_name)
 	if _events != null:
 		_events.save_failed.emit(BokoError.make(&"save_conflict", "save conflict — progress kept in a separate copy",
 				KEY_SAVE_CONFLICT, {"copy": _conflict_name}))
+	if aerr != OK:
+		# F-02: 사본마저 못 썼다 = 이 실행의 진행이 어디에도 없다 → 이 호출에서 바로 SM-5(write_failed + save_failed + ERROR).
+		# 더러움이 남아 다음 저장 시점(디바운스·flush)이 같은 사본을 다시 시도한다(_write_conflict_copy).
+		_report_failure(BokoError.make(&"save_write_failed", "conflict copy write failed (error %d)" % aerr, KEY_SAVE_FAILED,
+				{"error": aerr, "reason": String(reason)}))
 
 
 ## 충돌 모드의 저장 — 이번 실행 동안 같은 이름을 계속 갱신(SM-8). PRIMARY는 쓰지 않으므로 ERR_UNAVAILABLE.
@@ -450,6 +459,16 @@ func _warn_not_loaded(api: String) -> void:
 		return
 	_warned_not_loaded = true
 	_warn("save API called before load_or_create — ignored (SM-10)", {"code": "not_loaded", "api": api})
+
+
+## 손상본 보관 접미(F-01): PRIMARY = "corrupt-<t>"(DATA_MODEL §12.1 이름 그대로), TEMP·BACKUP = "corrupt-<t>-tmp"·"corrupt-<t>-bak".
+static func _corrupt_suffix(copy: SaveStoragePort.Copy, now: int) -> String:
+	match copy:
+		SaveStoragePort.Copy.TEMP:
+			return "corrupt-%d-tmp" % now
+		SaveStoragePort.Copy.BACKUP:
+			return "corrupt-%d-bak" % now
+	return "corrupt-%d" % now
 
 
 static func _copy_label(copy: SaveStoragePort.Copy) -> String:

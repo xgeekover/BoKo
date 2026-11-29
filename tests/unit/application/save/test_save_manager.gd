@@ -420,3 +420,89 @@ func test_last_location_progress_view_and_reset() -> void:
 
 func _assert_dict(actual: Dictionary, expected: Dictionary) -> void:
 	assert_bool(actual == expected).override_failure_message("%s != %s" % [str(actual), str(expected)]).is_true()
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(F-01 · F-02)
+
+## F-02: 충돌을 알아챈 그 호출에서 충돌 사본 쓰기까지 실패하면 이 실행의 진행은 어디에도 없다 — 그 호출에서 바로
+## save_failed(save_write_failed, core.ui.toast.save_failed)를 보낸다(다음 쓰기까지 미루지 않는다). 충돌 안내도 그대로 1회.
+func test_conflict_copy_failure_reported_in_same_call() -> void:
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, _save_text(5))
+	var sm := _manager()
+	sm.load_or_create()
+	var write_failed: Array = []
+	sm.write_failed.connect(func(e: BokoError) -> void: write_failed.append(String(e.code)))
+	var other := _save_text(999)
+	_clock.advance(2000)
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, other)   # 다른 인스턴스
+	_storage.fail_next_aside()
+	sm.get_data().coins = 7
+	assert_int(sm.save_now(&"stage_success")).is_equal(ERR_FILE_ALREADY_IN_USE)
+	var codes: Array = []
+	for e: BokoError in _save_failed:
+		codes.append(String(e.code))
+	assert_array(codes).override_failure_message("save_failed events in the detecting call: %s" % str(codes)) \
+			.is_equal(["save_conflict", "save_write_failed"])
+	if _save_failed.size() == 2:
+		assert_str((_save_failed[1] as BokoError).user_message_key).is_equal("core.ui.toast.save_failed")
+	assert_array(write_failed).is_equal(["save_write_failed"])
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_conflict")).is_equal(1)
+	assert_int(_sink.consume(BokoLog.Level.ERROR, &"save", &"save_write_failed")).is_equal(1)
+	assert_bool(sm.has_conflict()).is_true()
+	assert_str(_storage.get_text(&"slot_1")).is_equal(other)   # PRIMARY 덮어쓰기 0
+	assert_int(_storage.count_files("saves/slot_1.conflict-")).is_equal(0)
+	# 다음 저장 시점에 사본을 다시 시도(더러움 유지) → 성공하면 새 안내 없음
+	assert_int(sm.flush()).is_equal(ERR_UNAVAILABLE)
+	assert_int(_storage.count_files("saves/slot_1.conflict-")).is_equal(1)
+	assert_int(_coins_in(_storage.get_file_text("saves/" + sm.get_conflict_copy_name()))).is_equal(7)
+	assert_int(_save_failed.size()).is_equal(2)
+
+
+## F-01: 읽지 못한 파일은 PRIMARY 하나가 아니라 **전부** 보관(DATA_MODEL §12.5) — 되살리기 쓰기가 TEMP(1단계)·BACKUP(3단계)을
+## 지우기 전에. 이름: PRIMARY = slot_1.corrupt-<t>.json(그대로), TEMP = slot_1.corrupt-<t>-tmp.json, BACKUP = slot_1.corrupt-<t>-bak.json.
+func test_every_unreadable_copy_preserved() -> void:
+	const P := SaveStoragePort.Copy.PRIMARY
+	const B := SaveStoragePort.Copy.BACKUP
+	const TMP := SaveStoragePort.Copy.TEMP
+	var t := T0 + 77
+	_clock.set_unix(t)
+	# (가) PRIMARY·TEMP 손상, BACKUP 정상 → 둘 다 보관 뒤 BACKUP에서 되살림
+	_storage.put_text(&"slot_1", P, "garbage-primary")
+	_storage.put_text(&"slot_1", TMP, "[1, 2")
+	_storage.put_text(&"slot_1", B, _save_text(3))
+	var r := _manager().load_or_create()
+	assert_str(String(r.status)).is_equal("recovered_backup")
+	assert_array(Array(r.preserved)).override_failure_message(str(r.preserved)) \
+			.is_equal(["slot_1.corrupt-%d.json" % t, "slot_1.corrupt-%d-tmp.json" % t])
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d-tmp.json" % t)).is_equal("[1, 2")
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d.json" % t)).is_equal("garbage-primary")
+	assert_int(_coins_in(_storage.get_text(&"slot_1", P))).is_equal(3)
+	# (나) 셋 다 손상 → 셋 다 보관(되살리기 쓰기가 옛 BACKUP을 지우기 전에)
+	_reset()
+	_clock.set_unix(t)
+	_storage.put_text(&"slot_1", P, "garbage-primary")
+	_storage.put_text(&"slot_1", TMP, "garbage-tmp")
+	_storage.put_text(&"slot_1", B, "garbage-bak")
+	var r2 := _manager().load_or_create()
+	assert_str(String(r2.status)).is_equal("created_after_corrupt")
+	assert_array(Array(r2.preserved)).override_failure_message(str(r2.preserved)) \
+			.is_equal(["slot_1.corrupt-%d.json" % t, "slot_1.corrupt-%d-tmp.json" % t, "slot_1.corrupt-%d-bak.json" % t])
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d-bak.json" % t)).is_equal("garbage-bak")
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d-tmp.json" % t)).is_equal("garbage-tmp")
+	# (다) PRIMARY 없음 + TEMP 손상 + BACKUP 정상 → TEMP만 보관(읽지 않은 것은 보관하지 않는다)
+	_reset()
+	_clock.set_unix(t)
+	_storage.put_text(&"slot_1", TMP, "garbage-tmp")
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	var r3 := _manager().load_or_create()
+	assert_str(String(r3.status)).is_equal("recovered_backup")
+	assert_array(Array(r3.preserved)).is_equal(["slot_1.corrupt-%d-tmp.json" % t])
+	# (라) PRIMARY 손상 + TEMP 정상 → BACKUP은 읽지 않으므로 보관하지 않는다
+	_reset()
+	_clock.set_unix(t)
+	_storage.put_text(&"slot_1", P, "garbage-primary")
+	_storage.put_text(&"slot_1", TMP, _save_text(5))
+	_storage.put_text(&"slot_1", B, "garbage-bak")
+	var r4 := _manager().load_or_create()
+	assert_str(String(r4.status)).is_equal("recovered_tmp")
+	assert_array(Array(r4.preserved)).is_equal(["slot_1.corrupt-%d.json" % t])
