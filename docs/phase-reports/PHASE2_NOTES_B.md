@@ -10,8 +10,8 @@
 | 0. 시작 확인 | 완료 | worktree HEAD = `c2c48e9`(지시 커밋 — 빨리 감기 불필요). 기준선 `tools/ci/run_ci.sh` → `CI_VERDICT RESULT: PASS failed_checks=0`, GdUnit4 testcase 424(run `20261129T215614Z-c2c48e9-9t3o`) |
 | 0. 정본 읽기 | 완료 | PHASE2_PLAN(P2-B 행) · WAVE1_BRIEF §2~§5 · BRIEF §8·D-001~D-050 · ARCHITECTURE §2.3·§2.4(R-3·R-16·R-18·R-19)·§4.3·§4.4·§5.15·§6.2·§7.1·§7.2·§9·§13 · ADR-0026 · ADR-0010 결정 4 · GAME_DESIGN §3.3·§3.6·§4.1 · UI_UX_SPEC §2.3·§7.7 · TEST_PLAN §3.14 SCN·§4.1·§4.2·§7 · PERFORMANCE_PLAN §5.1·§5.4·§5.9 · 기존 `input_manager.gd`(P1-E 최소판) |
 | 1. 탐험 코어 | 진행 중 | PlayerController·InteractionArea·Interactable·NpcView·ExploreObjectView·WorldHubController·CameraController·InputManager 확장·시험 허브. headless 손 시험(`build/scratch/P2-B/drive.gd` — 저장소 밖으로 나가지 않는 git 무시 폴더)으로 걷기·달리기·제자리 회전·점프·경사·계단·벽·좁은 틈·낙하 복귀·NPC 상호작용 확인 |
-| 2. 단위 테스트 | 대기 | |
-| 3. SCN-01·02(창 모드) | 대기 | |
+| 2. 단위 테스트 | 완료 | headless 50개(아래 표). `tools/ci/run_ci.sh` → PASS, testcase 474(run `20261129T223404Z-032ceaa-m5dx`, 커밋 전 작업 트리) |
+| 3. SCN-01·02(창 모드) | 완료(1차) | `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd` → 2/2 PASSED(10.5 s · 34.3 s). 게이트 실행(`--phase 2 --windowed`)은 단계 5 |
 | 4. 판별력(변이) 확인 | 대기 | |
 | 5. 스크린샷 | 대기 | |
 

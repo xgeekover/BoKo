@@ -46,6 +46,9 @@ const ROOF := Color("#E76F51")
 const FENCE := Color("#8D6E63")
 const STONE := Color("#A8B5C0")
 const DECK := Color("#9CCB86")
+const CLOUD := Color("#F4FAFF")
+const EDGE_TRIM: float = 0.6
+const CLOUD_SEA_Y: float = -30.0
 
 var _materials: Dictionary = {}    # Color.to_html → StandardMaterial3D (같은 색 재질 하나)
 
@@ -72,12 +75,17 @@ func _build() -> void:
 	# 섬 바닥(윗면 y = 0)
 	_block(terrain, "Island", Vector3(0.0, -ISLAND_THICKNESS * 0.5, 0.0), Vector3(ISLAND_HALF * 2.0, ISLAND_THICKNESS, ISLAND_HALF * 2.0), GRASS)
 	_block(terrain, "IslandSkirt", Vector3(0.0, -ISLAND_THICKNESS - 0.5, 0.0), Vector3(ISLAND_HALF * 1.6, 1.0, ISLAND_HALF * 1.6), DIRT, false)
+	# 열린 가장자리(남·서) 흙빛 띠 — "여기서 떨어질 수 있다"가 보이게(충돌 없음, 윗면보다 1 cm 위)
+	_block(terrain, "EdgeTrimSouth", Vector3(0.0, 0.01, ISLAND_HALF - EDGE_TRIM * 0.5), Vector3(ISLAND_HALF * 2.0, 0.02, EDGE_TRIM), DIRT, false)
+	_block(terrain, "EdgeTrimWest", Vector3(-ISLAND_HALF + EDGE_TRIM * 0.5, 0.01, 0.0), Vector3(EDGE_TRIM, 0.02, ISLAND_HALF * 2.0), DIRT, false)
+	# 섬 아래 구름 바다(충돌 없음) — 가장자리 너머가 하늘과 같은 색이라 지평선처럼 보이지 않게
+	_block(terrain, "CloudSea", Vector3(0.0, CLOUD_SEA_Y, 0.0), Vector3(400.0, 0.1, 400.0), CLOUD, false)
 	# 울타리: 북쪽(z = -20 안쪽) 5칸 · 동쪽(x = +20 안쪽) 5칸
 	var edge: float = ISLAND_HALF - FENCE_THICKNESS * 0.5
 	for i: int in range(5):
 		var a: float = -ISLAND_HALF + FENCE_SEGMENT * (i + 0.5)
-		_block(terrain, "FenceNorth%d" % (i + 1), Vector3(a, FENCE_HEIGHT * 0.5, -edge), Vector3(FENCE_SEGMENT - 0.1, FENCE_HEIGHT, FENCE_THICKNESS), FENCE)
-		_block(terrain, "FenceEast%d" % (i + 1), Vector3(edge, FENCE_HEIGHT * 0.5, a), Vector3(FENCE_THICKNESS, FENCE_HEIGHT, FENCE_SEGMENT - 0.1), FENCE)
+		_block(terrain, "FenceNorth%d" % (i + 1), Vector3(a, FENCE_HEIGHT * 0.5, -edge), Vector3(FENCE_SEGMENT, FENCE_HEIGHT, FENCE_THICKNESS), FENCE)
+		_block(terrain, "FenceEast%d" % (i + 1), Vector3(edge, FENCE_HEIGHT * 0.5, a), Vector3(FENCE_THICKNESS, FENCE_HEIGHT, FENCE_SEGMENT), FENCE)
 	# 집(벽) + 지붕(충돌 없음 — 보기만)
 	_box_between(terrain, "House", HOUSE_MIN, HOUSE_MAX, WALL)
 	_block(terrain, "HouseRoof", Vector3((HOUSE_MIN.x + HOUSE_MAX.x) * 0.5, HOUSE_MAX.y + 0.25, (HOUSE_MIN.z + HOUSE_MAX.z) * 0.5),

@@ -23,6 +23,7 @@ var _pitch: float = deg_to_rad(CameraTuning.PITCH_DEG)
 var _zoom: float = CameraTuning.FOLLOW_DISTANCE    # 바라는 거리(휠)
 var _distance: float = CameraTuning.FOLLOW_DISTANCE   # 실제 거리(가림으로 당겨진 값)
 var _pivot: Vector3 = Vector3.ZERO
+var _floor_y: float = 0.0                # 대상(CharacterBody3D)이 마지막으로 바닥에 있던 높이
 var _last_target_pos: Vector3 = Vector3.ZERO
 var _moving_sec: float = 0.0
 var _since_manual: float = 999.0
@@ -174,6 +175,7 @@ func snap(align_behind: bool = false) -> void:
 		_yaw = _target.global_rotation.y
 	_pivot = _target.global_position + Vector3.UP * CameraTuning.PIVOT_HEIGHT
 	_last_target_pos = _target.global_position
+	_floor_y = _target.global_position.y
 	_yaw_speed = 0.0
 	_distance = _zoom
 	_moving_sec = 0.0
@@ -192,6 +194,11 @@ func is_target_on_screen(target_point: Vector3) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	step(delta)
+
+
+## 한 물리 프레임 갱신(_physics_process의 본체 — 단위 테스트는 물리 처리를 끄고 이것을 직접 부른다)
+func step(delta: float) -> void:
 	_ensure_camera()
 	match _mode:
 		Mode.EXPLORE_FOLLOW:
@@ -241,8 +248,14 @@ func _update_follow(delta: float, instant: bool) -> void:
 		_yaw_speed = lerpf(_yaw_speed, want_speed, 1.0 - exp(-CameraTuning.ORBIT_DAMP * delta))
 		_yaw_speed = clampf(_yaw_speed, -CameraTuning.MAX_YAW_SPEED, CameraTuning.MAX_YAW_SPEED)
 		_yaw = wrapf(_yaw + _yaw_speed * delta, -PI, PI)
-	# --- 바라보는 점(감쇠 따라가기 · 뒤처짐 한계). 떨어지는 동안은 멈춘다
+	# --- 바라보는 점(감쇠 따라가기 · 뒤처짐 한계). 공중에서는 마지막 바닥보다 1 m 넘게 내려가지 않고, 떨어지는 동안(hold)은 멈춘다
 	var want_pivot: Vector3 = tpos + Vector3.UP * CameraTuning.PIVOT_HEIGHT
+	var body := _target as CharacterBody3D
+	if body != null:
+		if body.is_on_floor():
+			_floor_y = tpos.y
+		else:
+			want_pivot.y = maxf(want_pivot.y, _floor_y + CameraTuning.PIVOT_HEIGHT - CameraTuning.AIR_DROP_LIMIT)
 	if instant:
 		_pivot = want_pivot
 	elif not _hold:

@@ -217,14 +217,28 @@ func _on_gui_focus_changed(control: Control) -> void:
 	var is_text: bool = control is LineEdit or control is TextEdit
 	if is_text and _text_focus_owner_id == control.get_instance_id() and _text_focus_token != 0:
 		return
-	if _text_focus_token != 0:
-		var t: int = _text_focus_token
-		_text_focus_token = 0
-		_text_focus_owner_id = 0
-		pop_context(t)
+	_drop_text_focus()
 	if is_text:
 		_text_focus_owner_id = control.get_instance_id()
 		_text_focus_token = push_context(Context.UI_MODAL, control)
+		if not control.focus_exited.is_connected(_on_text_focus_exited):
+			control.focus_exited.connect(_on_text_focus_exited)
+
+
+func _on_text_focus_exited() -> void:
+	_drop_text_focus()
+
+
+func _drop_text_focus() -> void:
+	if _text_focus_token == 0:
+		return
+	var t: int = _text_focus_token
+	var c := instance_from_id(_text_focus_owner_id) as Control
+	_text_focus_token = 0
+	_text_focus_owner_id = 0
+	if c != null and c.focus_exited.is_connected(_on_text_focus_exited):
+		c.focus_exited.disconnect(_on_text_focus_exited)
+	pop_context(t)
 
 
 ## owner가 해제된 문맥은 자동 pop(누수 방지)

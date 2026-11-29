@@ -17,6 +17,7 @@ const NEAR: float = 0.1
 const FOLLOW_RATE_XZ: float = 10.0       # 1/s 지수 감쇠 — 달리기 5.5 m/s에서 뒤처짐 약 0.55 m
 const FOLLOW_RATE_Y: float = 5.0         # 1/s — 점프로 화면이 출렁이지 않게 수직은 느리게
 const MAX_LAG: float = 2.5               # m — 이보다 뒤처지면 그만큼만 끌려 온다(화면 이탈 방지 한계)
+const AIR_DROP_LIMIT: float = 1.0        # m — 대상이 공중에 있는 동안 바라보는 점이 마지막 바닥보다 이만큼 넘게 내려가지 않는다(가장자리 낙하·뛰어내리기)
 
 # --- 회전(수동 Q/R·오른쪽 드래그, 자동 정렬) ---
 const ORBIT_SPEED: float = 1.8           # rad/s — 키를 끝까지 누를 때(약 103°/s)
