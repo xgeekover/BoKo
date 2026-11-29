@@ -1777,6 +1777,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | `stats` | object | Y | `{}` | 업적 계산용 누적 통계(§11.3 표의 키). `runs_total`은 실행 시작마다(ExecutionController `run_started` 신호 — Stop한 실행도 셈) | 값은 int ≥ 0(목록 제외) |
 | `ui_state` | object | N | `{}` | 프로필(슬롯)마다 다른 화면 상태: `seen_blocks`(Array[block_id] — 새 블록 카드를 1번만, UI_UX_SPEC §5.9), `seen_tips`(Array[string] — 코치 마크 1번만), `tutorial_done`(bool). 설정이 아니라 저장에 두는 이유: 프로필마다 달라야 한다(UI_UX_SPEC DM-UX-04) | 목록 중복 없음, 각 ≤ 256개 |
 
+**불러올 때의 관대한 읽기(v0.7.2 — Phase 1 SaveData 구현 세부)**: 위 표의 검증 열 그대로이고, 레코드 안에서 빠진 필드는 기본값으로 채운다. `best_blocks`·`best_commands`·`first_cleared_at`·`completed_at` 같은 기록·시각 필드는 int\|null. 모르는 장착 칸은 보존한다(앞으로의 호환). 레코드 키(world_id·NsId)의 형식은 보지 않는다(아래 보존 규칙이 우선). 노드 300을 넘는 초안은 그 초안만 버리고 경고(`draft_too_large`), 초안이 200개를 넘으면 오래된 것부터 버리고 경고(`draft_trimmed`) — 파일 전체를 손상으로 보지 않는다.
+
 **보존 규칙**: 현재 설치에 없는 모듈의 진행·초안·꾸미기 항목도 **지우지 않는다**(모듈을 다시 넣으면 돌아온다 — 원문 Phase 5 "기존 월드 영향 없음"). 알 수 없는 최상위 키도 그대로 다시 쓴다(R-5).
 
 ### 12.4 Settings v1 (`boko.settings`)
@@ -1824,6 +1826,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 선택 필드 추가(위 v0.3 항목 전부)는 `schema_version`을 올리지 않는다 — 없는 필드는 기본값으로 채운다(§12.5 M-1).
 
 설정 파일이 없거나 손상되면 기본값으로 시작하고 진행 저장(slot)에는 영향이 없다(파일을 나눈 이유).
+
+**읽기 세부(v0.7.2 — Phase 1 SettingsService 구현, 위 규칙의 정확화)**: `settings.json` → (`settings.json`이 **없을 때만** `.tmp` — 원자적 쓰기 5단계 중단 흔적) → 기본값. 손상이면 `.bak`으로 내려가지 않고 기본값으로 시작하며, 읽지 못한 파일은 `settings.corrupt-<그 파일의 수정 시각>.json`으로 보관한다(SettingsService 생성자에 시계가 없다 — ARCHITECTURE §5.14.8). 필드 하나가 틀리면 **그 필드만** 기본값(WARN `setting_reset`), `display.ui_scale`만 범위로 자른다(`setting_clamped`). 손상·마이그레이션·`.tmp` 복구 뒤에는 정상 파일로 다시 쓴다. 더 새 버전이 쓴 파일(M-5 ← M-8)은 읽기 전용 — 바꾼 값은 메모리에만.
 
 ### 12.5 버전·마이그레이션 규칙
 

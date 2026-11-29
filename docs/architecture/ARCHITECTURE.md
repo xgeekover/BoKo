@@ -643,6 +643,7 @@ const FP_UNREADABLE: String = "unreadable"  # v0.7(AR3-202) — get_fingerprint(
 ## tmp에 쓰기 → flush·닫기 → 다시 읽어 길이·내용 확인 → (기존 BACKUP 삭제) → 기존 PRIMARY를 BACKUP으로 → tmp를 PRIMARY로(ADR-0007 결정 2).
 ## v0.5(QD-13): PRIMARY를 건드리기 직전에 현재 지문을 expected_fingerprint와 비교 — 다르면 아무것도 바꾸지 않고
 ##   (tmp만 지움) ERR_FILE_ALREADY_IN_USE(이 값은 "다른 쓰기 주체가 파일을 바꿨다"는 뜻으로만 쓴다).
+##   v0.9(P1 구현): "건드리기 직전" = 2단계(다시 읽어 확인) 뒤·3단계(옛 BACKUP 삭제 — 첫 변경) 전.
 ## v0.6(ARCH_REVIEW AR3-103): **기본값 없음**(모든 호출이 지문을 넘긴다). 값의 뜻 —
 ##   "<size>:<modified_unix>:<sha256 hex>" = 지금 PRIMARY가 그 지문일 때만 쓴다 / FP_ABSENT = PRIMARY가 없을 때만 만든다 /
 ##   **"" = FP_ABSENT와 같다** — 빈 값이 대조를 끄지 않는다(기억한 지문을 잃었거나 읽기 전에 쓰려 해도 "있으면 덮어쓰지 않음",
@@ -659,6 +660,8 @@ const FP_UNREADABLE: String = "unreadable"  # v0.7(AR3-202) — get_fingerprint(
 ## v0.5: 메모리 내용을 별도 이름 <doc 줄기>.<suffix>.json(예: slot_1.conflict-<unix>.json)으로 원자적으로 쓴다. 복구 후보가 아니다(SM-8)
 @abstract func write_aside(doc: StringName, suffix: String, text: String) -> Error
 ## 마이그레이션 직전 원본·손상 파일을 지우지 않고 다른 이름으로 보관.
+## v0.9(P1 구현 이름 규칙): suffix가 ".bak"·".json"으로 끝나면 <doc 줄기>.<suffix>, 아니면 <doc 줄기>.<suffix>.json —
+##   SaveManager는 "corrupt-<unix>"·"reset-<unix>"·"v<N>.premigrate.bak"을 넘긴다(DATA_MODEL §12.1 이름 그대로)
 @abstract func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error
 @abstract func exists(doc: StringName, copy: Copy = Copy.PRIMARY) -> bool
 ```
@@ -670,7 +673,7 @@ const FP_UNREADABLE: String = "unreadable"  # v0.7(AR3-202) — get_fingerprint(
 | 1 tmp 쓰기·`flush()`·닫기 / 2 다시 읽어 확인 | 중단, tmp 지움 | PRIMARY(직전 정상본)·BACKUP 그대로 | PRIMARY |
 | 3 옛 BACKUP 삭제 | 중단 | PRIMARY 그대로 + TEMP(새 정상본) | PRIMARY(직전) — TEMP는 다음 쓰기의 1단계가 덮는다 |
 | 4 PRIMARY → BACKUP rename | 중단 | PRIMARY 그대로 + TEMP(새) | PRIMARY(직전) |
-| 5 TEMP → PRIMARY rename | 중단 | PRIMARY 없음 · BACKUP(직전) · TEMP(새) | **TEMP(새)** — 손실 없음. 다음 쓰기는 PRIMARY가 없으면 4단계를 건너뛴다 |
+| 5 TEMP → PRIMARY rename | 중단 | PRIMARY 없음 · BACKUP(직전) · TEMP(새) | **TEMP(새)** — 손실 없음. 다음 쓰기는 PRIMARY가 없으면 4단계를 건너뛴다 — 바꿔 넣을 PRIMARY가 없으므로 3단계(옛 BACKUP 삭제)도 건너뛰어 직전 BACKUP을 남긴다(v0.9 P1 구현 — 더 보수적, SD-T27) |
 
 - 내구성: `FileAccess.flush()` 뒤 `close()`. `flush()`가 디스크까지 내리는지(fsync)는 미확인(G-13) → **Phase 1 확인 항목 U-AR-21**. 전원이 끊겼을 때 rename만 반영되고 새 PRIMARY 내용이 비어 있으면 읽기 단계의 검증(파싱·스키마)이 실패해 TEMP → BACKUP으로 내려간다 — 그래서 보장은 "**직전 정상 저장 이상이 남는다**"이다(§14 문구 정확화).
 
@@ -678,10 +681,14 @@ const FP_UNREADABLE: String = "unreadable"  # v0.7(AR3-202) — get_fingerprint(
 # core/application/ports/storage_read_result.gd
 class_name StorageReadResult
 extends RefCounted
-var status: StringName      # &"ok" | &"not_found" | &"too_large" | &"io_error"
+var status: StringName      # &"ok" | &"not_found" | &"too_large" | &"io_error"  — too_large = DATA_MODEL §1.5 저장 파일 4 MiB 초과(settings.json도 같은 한도, v0.9)
 var text: String
 var modified_unix: int
 ```
+
+**구현 메모(v0.9, Phase 1 P1-B — 포트 시그니처 불변)**:
+- 이름 규칙(문서 이름 → 상대 파일 이름, `<doc 줄기>.<suffix>.json`, 보관본 가족·정렬 열쇠)은 **`SaveFileNames`**(`core/application/save/save_file_names.gd`, 정적 함수만·I/O 없음) 한 곳에 둔다 — SaveManager(충돌 사본·보관본 이름을 `SaveLoadResult.preserved`·`get_conflict_copy_name()`에 낼 때)와 포트 구현 `FileSaveStorage`·대역 `InMemorySaveStorage`가 같은 규칙을 쓴다(infrastructure → application 참조 = §2.3 허용).
+- `FileSaveStorage.new(root: String, sleep_ms: Callable = Callable(), max_read_bytes: int = MAX_DOC_BYTES)` — 재시도 간격 기다리기는 `OS.delay_msec`인데 `OS.*`는 platform 폴더 밖 금지(R-16)라 Callable로 받는다(빈 Callable이면 `SystemClock.delay_msec`, 테스트는 `FakeClock`의 기록 전용 함수). 실패 주입 테스트 훅 = `set_fault_injector(f: Callable)`(f(step) → Error, 단계 이름 `write_tmp`·`verify_tmp`·`delete_backup`·`primary_to_backup`·`temp_to_primary`·`aside`·`preserve` — TEST_PLAN SD-T22·T27). 제품 경로에서는 부르지 않는다.
 
 ### 5.5 `ModuleSourcePort` — 모듈 파일 출처
 
@@ -802,6 +809,8 @@ var holder_started_unix: int = 0  # held일 때 다른 인스턴스의 시작 �
 var error: BokoError = null
 ```
 
+**구현 메모(v0.9, Phase 1 P1-B — 포트 시그니처 불변)**: `GodotPlatformAdapter.new(clock: ClockPort = null, quit_handler: Callable = Callable(), lock_sleep_ms: Callable = Callable())`, `set_quit_handler(quit_handler: Callable)`. infrastructure는 씬 트리에 닿을 수 없으므로(R-3 — `Engine.get_main_loop` 금지) `request_quit(code)`는 주입된 `quit_handler.call(code)`만 한다 — **CompositionRoot가 트리 종료를 부르는 Callable을 넣어야** 실제로 끝난다(없으면 아무것도 하지 않음). `apply_display()`는 headless 실행이면 창을 건드리지 않고 `Engine.max_fps`만 적용한다.
+
 | 규칙 | 내용 (구현 `core/infrastructure/platform/instance_lock.gd`, GodotPlatformAdapter가 쓴다) |
 |---|---|
 | LK-1 | 잠금 = **디렉터리** `<root>boko.lock/`을 `DirAccess.make_dir_absolute()`로 만든다 — 이미 있으면 `ERR_ALREADY_EXISTS`(G-12: 배타 생성은 디렉터리 만들기에만 있다). 만든 쪽이 그 안에 `owner.json`(`boko.instance_lock`, DATA_MODEL §1.1·§12.1: `token`(시작 때 무작위 16바이트 hex)·`pid`(정보용)·`started_unix`·`refreshed_unix`)을 쓴다 |
@@ -809,8 +818,8 @@ var error: BokoError = null
 | LK-3 | **오래된 잠금** = `now − refreshed_unix > 15 s`(하트비트 3번 놓침) ∨ `refreshed_unix − now > 60 s`(시계 되돌림) ∨ `owner.json`이 100 ms 뒤 다시 읽어도 없거나 깨짐(만든 쪽이 쓰기 전에 죽음). **PID 생존은 보지 않는다** — Godot 4.7.2 `OS.is_process_running()`은 자식 프로세스만 확인한다(G-11) |
 | LK-4 | 오래되면 회수: 판정에 쓴 `owner.json`의 `token`을 다시 읽어 같을 때만 지우고 `make_dir`를 1회 다시 시도 → 성공 = `acquired_stale`(WARN), 경합에서 지면 = `held`. 좁은 경합(두 새 인스턴스가 동시에 회수)은 2층 — SaveManager 지문 대조(§5.14.7 SM-7) — 이 막는다 |
 | LK-5 | `held`(두 번째 실행): App은 저장·설정 파일을 **읽지도 쓰지도 않는다**(설정 손상본 보관·저장 복구 쓰기도 없음 — SaveManager·SettingsService는 읽지 않은 상태라 쓰기 0, SM-10). `FileLogSink`를 만들지 않고, 엔진 파일 로그는 프로젝트 설정으로 꺼져 있다(§12.1, v0.6 — G-16) — 그래서 두 번째 인스턴스가 BoKo 파일과 `logs/`에 쓰는 바이트는 0이다(IT-SL-11. 엔진 캐시 쓰기는 U-AR-22). Core 카탈로그만 읽고 로케일은 `get_preferred_locale()`, `GameManager.report_boot_failure(BokoError{code: &"already_running", user_message_key: "core.ui.notice.already_running"})` → BOOT_ERROR 화면이 아이 말로 "보코가 이미 켜져 있어!"(+ 작게 "방금 꺼졌다면 잠깐 뒤에 다시 눌러 줘" — 비정상 종료 직후 15 s 안의 재실행) + [알겠어] → 종료(T2·T16). 다른 창을 앞으로 가져오는 기능은 없다(프로세스 간 통신 없음) |
-| LK-6 | `unavailable`(잠금 디렉터리를 만들 수 없음 — 권한·읽기 전용 매체): WARN 1회 + 잠금 없이 진행. 저장은 SM-7이 지킨다 |
-| LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다 |
+| LK-6 | `unavailable`(잠금 디렉터리를 만들 수 없음 — 권한·읽기 전용 매체): WARN 1회 + 잠금 없이 진행. 저장은 SM-7이 지킨다. v0.9(P1 구현) `error.code` = `lock_root_unavailable`(저장 루트 길 중간이 파일 — 엔진 오류 줄 없이 판정) · `lock_path_blocked`(잠금 자리 `boko.lock`을 **파일**이 막음 — `held`로 보지 않는다: 아이가 "켜지지 않는 게임"을 겪지 않게) · `lock_create_failed` · `lock_reclaim_failed` · `lock_owner_write_failed` |
+| LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다. v0.9(P1 구현): `refresh`는 "지금 쥐고 있고 token이 내 것"일 때만 true라 `acquire` 결과가 `held`·`unavailable`이면 처음부터 false — **Main은 status ∈ {`acquired`, `acquired_stale`}일 때만 하트비트를 돌린다**(아니면 거짓 WARN). 하트비트 중 `owner.json` 쓰기의 일시적 실패는 잃음이 아니다(true) |
 | 대역 | `FakePlatform`(§4.5)이 `acquire_instance_lock()` 결과(`acquired`·`held`·`unavailable`)와 `refresh` 실패를 주입한다. 실물 잠금 동작(G-12의 Windows·Linux)은 IT-SL·SD 케이스(TEST_PLAN — G2·B5에 등록 요청) |
 
 ### 5.9 `AssetLoaderPort` — 자원 로딩 (ResourceManager)
@@ -1596,11 +1605,13 @@ signal conflict_detected(copy_name: String)     # v0.5(QD-13) — 쓰기 직전 
 const DOC: StringName = &"slot_1"
 const DEBOUNCE_MS: int = 30000
 
-func _init(storage: SaveStoragePort, clock: ClockPort, events: EventManager, logger: BokoLog) -> void: ...
+## v0.9(P1 구현 — 더하기만): 마지막 선택 인수 migrator = 테스트 전용 마이그레이션 사슬을 넣는 유일한 길(SD-T10·T16·T29). 생략(null) = 제품 사슬
+func _init(storage: SaveStoragePort, clock: ClockPort, events: EventManager, logger: BokoLog, migrator: SaveMigrator = null) -> void: ...
 ## 부팅 1회(§6.1). 복구 순서 = DATA_MODEL §12.5(본 → tmp → bak → 새 저장 + corrupt 보관). 어떤 경우에도 쓸 SaveData가 생긴다.
+## v0.9: 두 번째 호출은 첫 결과를 그대로 돌려주고 WARN(다시 읽지 않는다)
 func load_or_create() -> SaveLoadResult: ...
-func get_data() -> SaveData: ...                  # 메모리 진행의 유일한 출처. 고치는 쪽은 SM-3의 application 서비스뿐
-func get_progress_view() -> ProgressView: ...     # 읽기 전용 질의(WorldManager·UnlockEvaluator·화면 읽기 모델)
+func get_data() -> SaveData: ...                  # 메모리 진행의 유일한 출처. 고치는 쪽은 SM-3의 application 서비스뿐. 불러오기 전 = null(SM-10)
+func get_progress_view() -> ProgressView: ...     # 읽기 전용 질의(WorldManager·UnlockEvaluator·화면 읽기 모델). 불러오기 전 = 빈 진행의 보기(null 아님)
 func has_progress() -> bool: ...                  # 스테이지·미션·월드 기록이 하나라도 있음
 func is_loaded() -> bool: ...                     # v0.6(AR3-103) — load_or_create()가 끝났는가. false = NOT_LOADED, 쓰기 0(SM-10)
 func is_read_only() -> bool: ...                  # 더 새 버전이 쓴 파일(M-5) 또는 충돌 모드(SM-8) — PRIMARY 쓰기 0
@@ -1608,6 +1619,10 @@ func has_conflict() -> bool: ...                  # v0.5 — 이번 실행에서
 func get_conflict_copy_name() -> String: ...      # v0.5 — 충돌 사본 파일 이름(예: "slot_1.conflict-1764400000.json"), 없으면 ""(보호자 안내 — 경로 아님, SM-6)
 func mark_dirty(reason: StringName) -> void: ...  # 30 s 디바운스 시작(이미 대기 중이면 그대로)
 ## 즉시 원자적 쓰기. OK | ERR_UNAVAILABLE(읽기 전용 SM-2 · 읽지 않음 SM-10) | 포트 오류값. 실패해도 메모리 진행 유지 + write_failed(SM-5)
+## v0.9(P1 구현 보충): 충돌을 **알아챈 그 호출** = ERR_FILE_ALREADY_IN_USE(포트 값 그대로 — 충돌 사본은 씀), 그 뒤 충돌 모드의 save_now·flush =
+##   같은 사본을 갱신하고 ERR_UNAVAILABLE(PRIMARY 쓰기 0 — SM-2와 같은 값). conflict_detected·save_failed(save_conflict)·read_only_changed(true)는 1회.
+##   포트 오류값 밖 두 값: 메모리 진행이 DATA_MODEL §12.3 검증 실패 = ERR_INVALID_DATA(쓰지 않음 — 다음 불러오기가 손상으로 보지 않게),
+##   직렬화 결과 4 MiB(§1.5) 초과 = ERR_PARAMETER_RANGE_ERROR(SD-T19). 둘 다 SM-5 경로이고 더러움을 유지해 flush·다음 저장이 다시 시도한다
 func save_now(reason: StringName) -> Error: ...
 func poll() -> void: ...                          # Main이 매 프레임 — 디바운스 만기면 save_now(&"debounce")
 func flush() -> Error: ...                        # 종료 요청: 더러우면 동기 저장(NOTIFICATION_WM_CLOSE_REQUEST — IT-SL-04). 읽지 않은 상태면 아무것도 안 하고 OK(SM-10)
@@ -1616,6 +1631,45 @@ func put_draft(stage_id: StringName, program: Dictionary) -> void: ...     # 편
 func get_draft(stage_id: StringName) -> Dictionary: ...                    # 없음 = {}. 해석(from_dict) 실패 처리는 StageManager — 데이터는 지우지 않음
 func set_last_location(world_id: StringName, anchor: StringName, stage_id: StringName = &"") -> void: ...   # GM-5
 func reset_progress() -> Result: ...              # P6 보호자 「진행 처음부터」: slot_1.reset-<t>.json 보관 → 새 SaveData 원자 쓰기
+## v0.9: 본체는 P1에 구현(SD-T28 ①이 읽지 않은 상태의 거부를 요구 — 화면은 P6). 실패 code: &"save_unavailable"(args.error = ERR_UNAVAILABLE —
+##   읽지 않음 SM-10·읽기 전용 SM-2) | &"save_reset_preserve_failed" | &"save_reset_write_failed". 닉네임도 기본값으로 돌아간다
+```
+
+```gdscript
+# core/domain/save/progress_view.gd — get_progress_view()의 반환(v0.9, P1-B 구현 질의 목록). 읽기 전용, 인수는 StringName, 목록·사전은 복사본
+class_name ProgressView
+extends RefCounted
+func _init(data: SaveData = null) -> void: ...   # null = 빈 진행(불러오기 전)
+func has_progress() -> bool: ...
+func get_coins() -> int: ...
+func get_xp_total() -> int: ...
+func get_nickname() -> String: ...
+func get_world_ids() -> PackedStringArray: ...
+func has_world_record(world_id: StringName) -> bool: ...
+func is_world_unlocked(world_id: StringName) -> bool: ...
+func is_world_completed(world_id: StringName) -> bool: ...
+func get_world_record(world_id: StringName) -> Dictionary: ...
+func get_stage_ids() -> PackedStringArray: ...
+func has_stage_record(stage_id: StringName) -> bool: ...
+func is_stage_completed(stage_id: StringName) -> bool: ...
+func get_stage_best_stars(stage_id: StringName) -> int: ...
+func get_stage_record(stage_id: StringName) -> Dictionary: ...
+func stars_in_world(world_id: StringName) -> int: ...
+func stages_completed_in_world(world_id: StringName) -> int: ...
+func total_stars() -> int: ...
+func get_mission_ids() -> PackedStringArray: ...
+func get_mission_state(mission_id: StringName) -> StringName: ...   # 기록 없음 = &""
+func is_mission_completed(mission_id: StringName) -> bool: ...
+func get_mission_record(mission_id: StringName) -> Dictionary: ...
+func owns_cosmetic(cosmetic_id: StringName) -> bool: ...
+func get_cosmetics_owned() -> PackedStringArray: ...
+func get_equipped(slot: StringName) -> String: ...
+func has_achievement(achievement_id: StringName) -> bool: ...
+func get_achievement_ids() -> PackedStringArray: ...
+func get_stat(key: StringName) -> int: ...
+func get_last_location() -> Dictionary: ...
+func has_draft(stage_id: StringName) -> bool: ...
+func get_ui_state() -> Dictionary: ...
 ```
 
 ```gdscript
@@ -1627,6 +1681,10 @@ var migrated_from: int = 0  # 0 = 마이그레이션 없음, 아니면 원래 sc
 var preserved: PackedStringArray = PackedStringArray()   # 보관한 파일 이름(slot_1.corrupt-<t>.json, slot_1.v1.premigrate.bak) — 경로 아님
 var read_only: bool = false
 var notice_key: String = "" # 보호자용 안내 키(해요체, D-035). 없으면 ""
+## v0.9(D-044 D44-1): 불러오기 안내의 **유일한 표시 경로** — SaveManager는 이 키를 위해 toast_requested를 보내지 않는다(부팅 중엔 화면이 없다).
+##   메인 메뉴가 처음 열린 뒤 셸이 1회 notice 대화 상자(WF-14 §4)로 보인다. 값: "core.ui.notice.recovered_backup"(PRIMARY가 깨져 TEMP·BACKUP에서 되살림) |
+##   "core.ui.notice.created_after_corrupt"(모두 손상 → 새로 시작) | "core.ui.notice.read_only"(M-5). PRIMARY가 **없고** TEMP만 정상(5단계 중단 — 손실 없음)이면
+##   recovered_tmp + ""(안내 없음). 실행 중 저장 실패 토스트(save_failed → toast_requested, UI_UX_SPEC §10.3)는 그대로
 var errors: Array[BokoError] = []
 ```
 
@@ -1686,13 +1744,19 @@ class_name SettingsService
 extends RefCounted
 ## settings.json(boko.settings, DATA_MODEL §12.4)의 읽기·검증·저장·적용. 진행 저장(SaveManager)과 파일·실패가 분리돼 있다(M-8).
 signal changed(section: StringName)            # EventManager.settings_changed로도 중계
-func _init(storage: SaveStoragePort, localization: LocalizationManager, platform: PlatformPort,
-		events: EventManager, logger: BokoLog) -> void: ...
+## v0.9(P1 구현 — 더하기만): 마지막 선택 인수 migrator = 테스트 전용 마이그레이션 사슬(생략 = 제품 사슬). 한 줄로 적는다(R1 API 대조)
+func _init(storage: SaveStoragePort, localization: LocalizationManager, platform: PlatformPort, events: EventManager, logger: BokoLog, migrator: SettingsMigrator = null) -> void: ...
 func load_or_default() -> Result: ...          # ok → value = SettingsData. 없음·손상 = 기본값(+ 손상본 보관), 진행 저장 영향 0
+## v0.9 읽기 규칙(P1 구현, 정본 DATA_MODEL §12.4 끝): PRIMARY → (PRIMARY가 없을 때만 TEMP — 5단계 중단 흔적) → 기본값. 손상 때 BACKUP으로 내려가지 않는다.
+##   손상본 = settings.corrupt-<그 파일의 수정 시각>.json(생성자에 ClockPort가 없다). 손상·마이그레이션·TEMP 복구 뒤에는 정상 파일로 다시 쓴다
 func get_settings() -> SettingsData: ...
+func is_loaded() -> bool: ...                   # v0.9 — load_or_default()가 끝났는가(끝나기 전 쓰기 0 — SM-7 v0.6 줄)
+func is_read_only() -> bool: ...                # v0.9 — 더 새 버전이 쓴 설정(M-8 ← M-5): 메모리만 바꾸고 쓰지 않는다
 ## DATA_MODEL §12.4 검증(범위 밖 = failure(&"setting_out_of_range"), 모르는 키 = &"setting_unknown") → 즉시 원자적 저장 → changed(section)
+## v0.9 보충 code: 불러오기 전 = failure(&"not_loaded") + WARN. 타입이 틀린 값도 setting_out_of_range. 같은 값이면 쓰기·신호 0.
+##   쓰기 실패 = 값은 메모리에 적용하고 ok + 경고 settings_write_failed(WARN 로그 — 진행이 아니므로 save_failed 이벤트 없음)
 func set_value(section: StringName, key: StringName, value: Variant) -> Result: ...
-func set_locale(locale: String) -> Result: ...  # localization.set_locale() 성공 뒤 저장(WF-01 언어 카드)
+func set_locale(locale: String) -> Result: ...  # localization.set_locale() 성공 뒤 저장(WF-01 언어 카드). v0.9: LocalizationManager가 없으면 failure(&"localization_unavailable"), 불러오기 전 not_loaded
 func apply_all() -> void: ...                   # 부팅 1회: 로케일 + platform.apply_display(). 소리·UI 배율은 AudioManager·UIManager가 changed로 적용
 ```
 
