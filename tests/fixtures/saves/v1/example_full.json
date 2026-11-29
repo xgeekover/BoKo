@@ -1,0 +1,46 @@
+{
+  "format": "boko.save",
+  "schema_version": 1,
+  "slot_id": "slot_1",
+  "core_version": "0.1.0",
+  "created_at": 1795833600,
+  "updated_at": 1795837200,
+  "profile": { "nickname": "보코친구" },
+  "character": {
+    "rig_id": "core.rig.boko",
+    "equipped": { "hat": "adventure_island.cos_hat_leaf", "outfit": null, "body_color": "core.cos_color_sky", "accessory": null }
+  },
+  "wallet": { "coins": 120 },
+  "xp_total": 340,
+  "inventory": { "cosmetics_owned": ["core.cos_color_sky", "adventure_island.cos_hat_leaf"] },
+  "progress": {
+    "worlds": {
+      "adventure_island": { "unlocked": true, "completed": false, "completed_at": null, "first_entered_at": 1795833700,
+                            "module_version_seen": "1.0.0" }
+    },
+    "stages": {
+      "adventure_island.s01": { "completed": true, "best_stars": 3, "best_blocks": 4, "best_commands": 6,
+                                "attempts": 3, "first_cleared_at": 1795834000, "gems_collected": ["gem_1"],
+                                "coins_collected": ["coin_1"], "hints_used_max_level": 1,
+                                "process_stamps": ["fixed_after_failure"] }
+    },
+    "missions": {
+      "adventure_island.m01": { "state": "accepted", "accepted_at": 1795833800, "completed_at": null,
+                                "current_stage_id": "adventure_island.s02", "intro_seen": true }
+    },
+    "last_location": { "world_id": "adventure_island", "anchor": "NpcPip" }
+  },
+  "drafts": {
+    "adventure_island.s02": { "saved_at": 1795837100, "program": { "format": "boko.program", "schema_version": 1,
+      "next_node_seq": 3, "variables": [], "functions": [],
+      "main": [ { "node_id": "n1", "block_id": "move_forward", "params": { "steps": 2 } },
+                { "node_id": "n2", "block_id": "turn_left" } ] } }
+  },
+  "achievements": { "core.ach_first_run": { "unlocked_at": 1795833900 } },
+  "ui_state": { "seen_blocks": ["move_forward", "turn_left"], "seen_tips": ["tip_drag"], "tutorial_done": false },
+  "stats": {
+    "runs_total": 12, "step_mode_runs_total": 2, "gems_collected_total": 5, "no_hint_clears_total": 1,
+    "retry_success_total": 2, "par_clears_total": 1, "blocks_succeeded_with": ["move_forward", "turn_left"],
+    "play_time_sec": 1800
+  }
+}
