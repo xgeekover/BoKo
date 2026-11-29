@@ -1,0 +1,33 @@
+SCENE_PERF_VIOLATION assets/environments/glow_sky.tres:7 ENV_FORBIDDEN glow_enabled
+SCENE_PERF_VIOLATION assets/environments/glow_sky.tres:8 ENV_FORBIDDEN sdfgi_enabled
+SCENE_PERF_VIOLATION modules/demo_isle/scenes/hub.tscn:11 SHADOW_SAVED_ON (instance) LampPost
+SCENE_PERF_VIOLATION modules/demo_isle/scenes/hub.tscn:7 FORBIDDEN_NODE BackBufferCopy Blur
+SCENE_PERF_VIOLATION presentation/effects/screen_blur.gdshader:5 SCREEN_READ_SHADER hint_screen_texture
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:10 ENV_FORBIDDEN volumetric_fog_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:14 CAMERA_ATTR_FORBIDDEN CameraAttributesPractical dof_blur_far_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:15 CAMERA_ATTR_FORBIDDEN CameraAttributesPractical dof_blur_near_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:16 CAMERA_ATTR_FORBIDDEN CameraAttributesPractical auto_exposure_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:19 PARTICLE_COLLISION collision_mode = 1
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:23 SCREEN_READ_SHADER hint_screen_texture
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:35 SHADOW_SAVED_ON DirectionalLight3D Sun
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:38 SHADOW_OMNI_SPOT OmniLight3D Lamp
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:41 SHADOW_OMNI_SPOT SpotLight3D Spot
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:43 FORBIDDEN_NODE VoxelGI GI
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:45 FORBIDDEN_NODE LightmapGI Bake
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:47 FORBIDDEN_NODE ReflectionProbe Probe
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:49 PARTICLES_OVER_LIMIT amount total 210 > 200
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:5 ENV_FORBIDDEN ssao_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:56 FORBIDDEN_NODE GPUParticlesCollisionBox3D Bumper
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:58 FORBIDDEN_NODE GPUParticlesAttractorSphere3D Magnet
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:6 ENV_FORBIDDEN ssil_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:7 ENV_FORBIDDEN ssr_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:8 ENV_FORBIDDEN sdfgi_enabled
+SCENE_PERF_VIOLATION presentation/explore/heavy_env.tscn:9 ENV_FORBIDDEN glow_enabled
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:10 GD_FORBIDDEN_NODE VoxelGI.new()
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:12 GD_FORBIDDEN_NODE ReflectionProbe.new()
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:15 SCREEN_READ_SHADER hint_depth_texture
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:6 GD_FORBIDDEN_SETTING ssao_enabled = true
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:7 GD_FORBIDDEN_SETTING glow_enabled = true
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:8 GD_FORBIDDEN_SETTING shadow_enabled = true
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:9 GD_FORBIDDEN_SETTING auto_exposure_enabled = true
+SCENE_PERF_VIOLATION tests/performance/bench/bench_bad.tscn:5 FORBIDDEN_NODE LightmapGI Bake

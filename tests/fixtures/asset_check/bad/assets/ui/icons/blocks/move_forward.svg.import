@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/ui/icons/blocks/move_forward.svg"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=false
+process/size_limit=0
+svg/scale=1.0

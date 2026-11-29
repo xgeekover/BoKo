@@ -1,0 +1,71 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "boko-fixture"
+ },
+ "accessors": [
+  {
+   "componentType": 5126,
+   "count": 6000,
+   "type": "VEC3"
+  },
+  {
+   "componentType": 5123,
+   "count": 6000,
+   "type": "SCALAR"
+  },
+  {
+   "componentType": 5126,
+   "count": 4800,
+   "type": "VEC3"
+  },
+  {
+   "componentType": 5123,
+   "count": 4800,
+   "type": "SCALAR"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "m0",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0
+     },
+     "indices": 1,
+     "mode": 4
+    }
+   ]
+  },
+  {
+   "name": "m1",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 2
+     },
+     "indices": 3,
+     "mode": 4
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0
+  },
+  {
+   "mesh": 1
+  }
+ ],
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "scene": 0
+}
