@@ -303,7 +303,7 @@ flowchart TB
 | `SIZE_TOO_MANY_FILES` | E | B | 모듈 안 파일 수 > 4,096 | `module has {count} files (limit {limit})` |
 | `SIZE_FILE_TOO_LARGE` | E | B | 파싱 **전에** 파일 크기 확인: manifest·world 256 KiB, 스테이지 512 KiB, 로케일 1 MiB(DATA_MODEL §1.5). 넘으면 읽지 않는다 | `{file} is {bytes} bytes (limit {limit})` |
 | `JSON_BOM` | E | B | 파일이 UTF-8 BOM으로 시작(§1.1. Godot도 거부하지만 원인을 분명히, E-7). v0.7 실측 보충(P1-C·P1-D): Godot 4.7.2 `get_string_from_utf8()`·`get_as_text()`는 BOM 바이트를 **조용히 지워** `JSON.parse`가 거부할 기회가 없다 — 그래서 출처(`ResModuleSource.read_text`·`CoreDataLoader`)가 BOM을 글자 U+FEFF로 남겨 이 코드가 나게 한다 | `UTF-8 BOM is not allowed` |
-| `JSON_PARSE_ERROR` | E | B | Godot `JSON.parse` 실패(주석·잘못된 문법 등). 줄 = `get_error_line()+1` | `{godot_message}` |
+| `JSON_PARSE_ERROR` | E | B · B* | Godot `JSON.parse` 실패(주석·잘못된 문법 등). 줄 = `get_error_line()+1`. **v0.7.1(Phase 1 수정 라운드 — 검토 A-13, Queen Q-FX2-1)**: 어휘 검사(B* — §3.5.4 표대로, FULL에서는 항상)도 이 코드로 낸다 — 문자열 안 **날 제어 문자** U+0000–U+001F, 문자열 밖 공백(스페이스·탭·LF·CR) 아닌 제어 문자. Godot 4.7.2는 받아 주지만(32 이하 바이트를 공백으로 건너뜀) RFC 8259 §7·§2가 거부한다(이식성). 문자열마다 첫 위치 하나, `details.detail` = `U+XXXX`. 표준 JSON 파서라면 파싱 실패인 같은 뜻이라 코드를 새로 만들지 않는다(코드 수·M6 불변) | `{godot_message}` · 제어 문자: `raw control character {U+XXXX} must be escaped (standard JSON rejects it)` |
 | `JSON_NOT_OBJECT` | E | B | 최상위가 객체가 아님 | `top-level value must be an object` |
 | `JSON_DUPLICATE_KEY` | E | B* · F | 한 객체 안 같은 키 2회 이상(R-6, F-5). 첫 위치와 중복 위치를 모두 보고 | `duplicate key "{key}" (first at line {first_line})` |
 | `JSON_TRAILING_COMMA` | E | B* · F | `,` 바로 뒤가 `}` 또는 `]`(R-2, F-4) | `trailing comma before "{char}"` |
@@ -516,7 +516,7 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 
 class_name LexIssue
 extends RefCounted
-var code: StringName          # &"JSON_DUPLICATE_KEY" | &"JSON_TRAILING_COMMA" | &"JSON_NONSTANDARD_NUMBER" | &"JSON_DEPTH_EXCEEDED"
+var code: StringName          # &"JSON_DUPLICATE_KEY" | &"JSON_TRAILING_COMMA" | &"JSON_NONSTANDARD_NUMBER" | &"JSON_DEPTH_EXCEEDED" | &"JSON_PARSE_ERROR"(v0.7.1 날 제어 문자 — §3.4.2)
 var offset: int               # 바이트 위치
 var line: int                 # 1부터
 var first_line: int           # 중복 키의 첫 위치(그 밖에는 0)
@@ -524,8 +524,8 @@ var detail: String            # 키·문자
 var json_path: String = "$"   # v0.7(P1-D) — P-7 "모든 문제에 json_path". 문제가 있을 때만 계산
 ```
 
-- 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"a"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가).
-- 줄 번호·JSON 경로는 **문제가 있을 때만** 계산한다(줄 = 그 위치까지의 `\n` 수 + 1, 경로 = 그 위치까지 다시 훑기). 깨끗한 파일에는 추가 비용이 없다.
+- 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"\u0061"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가. v0.7.1: **서로게이트 쌍 `"\uD83D\uDE00"`은 Godot처럼 한 글자로 합쳐** 리터럴 `"😀"`과도 중복으로 잡는다 — 짝 없는 반쪽은 글자로 만들지 않는다, 검토 A-09). 문자열 안 날 제어 문자(§3.4.2 `JSON_PARSE_ERROR`)는 값별 "다음 위치" 커서로 본다(파일 앞에서 다시 훑지 않음).
+- 줄 번호·JSON 경로는 **문제가 있을 때만** 계산한다(v0.7.1: 줄 = 처음 문제가 날 때 만든 줄바꿈 위치 목록의 이분 탐색 — 값은 "그 위치까지의 `\n` 수 + 1" 그대로, 경로 = 쌓아 둔 객체·배열 프레임). 깨끗한 파일에는 추가 비용이 없다. **문제가 많아도 시간은 바이트 수 + 문제 수에 비례한다**(문제마다 앞부분을 다시 세지 않는다 — Phase 1 수정 라운드 검토 A-10, I-8). 파일당 기록 개수 상한은 두지 않았다 — 상한은 보고 형태를 바꾸므로 P4에서 정한다(§14.1 U-MS-19).
 - 시제품(`<scratchpad>/B2/godot/p/lex.gd`, 약 90줄)이 E-8의 함정을 모두 통과했다. 테스트 MT-100~106이 같은 사례를 고정한다.
 
 #### 3.5.4 결정 — 어휘 검사를 부팅에서도 하는가 (DATA_MODEL U-DM-10)
@@ -739,7 +739,7 @@ func check(stage: StageDefinition) -> Array[ModuleIssue]: ...
 
 | 항목 | 규칙 |
 |---|---|
-| 언제 쓰나 | 부팅의 모듈 단계가 끝날 때 1회(`user://logs/module_report.json`). 런타임 문제(`REF_ENTRY_SCENE_FAILED`, `HOOK_*`)가 생기면 그 모듈 항목의 `issues[]`에 덧붙여 **다시 쓴다**(같은 실행 안 최대 1초에 1회로 묶음) |
+| 언제 쓰나 | 부팅의 모듈 단계가 끝날 때 1회(`user://logs/module_report.json`). 런타임 문제(`REF_ENTRY_SCENE_FAILED`, `HOOK_*`)가 생기면 그 모듈 항목의 `issues[]`에 덧붙여 **다시 쓴다**(같은 실행 안 최대 1초에 1회로 묶음). **v0.7.1(Queen D-046 Q-7)**: Phase 1은 런타임 문제마다 **바로** 다시 쓴다(`ModuleService.report_runtime_issue` — P1의 런타임 문제는 월드 진입 실패뿐이라 드물다). 1초 1회 묶음은 훅 문제(`HOOK_*`)가 생기는 **P4**에 넣는다 |
 | 쓰기 실패 | 로그만 남기고 게임은 계속(보고는 진단용이지 진행 데이터가 아니다) |
 | 모듈 순서 | 등록 순서(`load_order`) → 그다음 격리·비활성 모듈을 `module_id` 사전순 |
 | 문제 순서 | P-6(§3.1): `file` → `line` → `json_path` → `code` |
@@ -1954,6 +1954,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | U-MS-17 (v0.4) | 모듈 씬 허용 목록(§3.6.2a)을 넓힐 요구(예: `AnimationTree` 상태 기계를 식 없이 쓰기, `Label3D`) | v1 목록 그대로. 넓히려면 Core 데이터 변경 + 통과·거부 견본 쌍(§3.6.2a 머리) | B3(허브 제작)·A2 |
 | U-MS-18 (v0.5) | 내보낸 빌드(PCK)에서 `ResourceUID`가 모듈 파일 uid를 모두 아는지 — 릴리스 부팅 §3.6.2 ①의 uid 풀기 전제(모르면 "풀 수 없음"이 오탐 → 모든 모듈 격리) | 엔진이 uid 표(`.godot/uid_cache.bin`)를 내보내기에 넣는다고 보고 오류 유지(**미실측**). Phase 4 첫 내보내기 빌드에서 MT-191 대조 견본(`uid_ok`)을 내보낸 빌드로 부팅해 확인, 틀리면 릴리스 builtin 부팅의 "풀 수 없음"만 W로 낮추고 CI(FULL)는 E 유지 | Phase 4 실측·A2 |
 | U-MS-15 | external 데이터 허브(`hub_layout`)를 manifest `schema_version` 2로 열지, v1처럼 SDK가 텍스트 허브 씬을 생성하는 방식으로 갈지(§13.2.1 XP-3) | v1 이후 결정. v1 형식으로 이미 표현 가능 | 사용자·A2(v1 이후) |
+| U-MS-19 (v0.7.1) | **파일당 어휘 문제 기록 상한**(Phase 1 수정 라운드 N-FX2-01·R-3 — 검토 A-10): 어휘 검사는 이제 바이트 수 + 문제 수에 선형(§3.5.3)이지만 문제 하나당 상수 비용(스캐너 약 4 µs, 검증기 변환·정렬 약 17 µs — FX-2 실측)이 있어, 스테이지 64개 × 512 KiB를 모두 문제로 채운 최악 입력은 선형이라도 수십 초다. 상한(예: 처음 200개 + "나머지 n개 생략" 경고 한 줄)은 스캐너 반환 내용·FULL 보고 의미를 바꾼다 | P1은 상한 없음(모든 문제를 기록 — 보고 상한 200은 §4.1 그대로 모듈 단위). **Queen 결정: P4(모듈 FULL 검증·CLI)에서 정한다**(`PHASE1_FIX_LIST.md` Q-FX2-2) | Queen·B2(P4) |
 
 **이 문서가 결정한 것**: U-DM-10(어휘 검사 부팅 실행 → §3.5.4, BRIEF D-034로 승격), U-DM-16·U-AR-12(번역 도메인 → §7.3, D-034로 승격), U-DM-09의 모듈 시스템 쪽 세부(§5.5 — DATA_MODEL v0.3 §8.4·§15에서 해소, GAME_DESIGN 동의). 셋 다 DATA_MODEL·ARCHITECTURE v0.3의 미결정 표에서 "해소"로 바뀌었다.
 

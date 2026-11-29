@@ -1306,7 +1306,7 @@ v1은 **모듈 하나 = 월드 하나**(BRIEF 용어집)이므로 `world_id` = `
 | `learning_categories` | ✔ | Array[학습 분류] | Y | — | 이 월드가 다루는 개념 | §8.5 값, 1개 이상 |
 | `supported_locales` | ✔ | Array[locale] | Y | — | 지원 로케일 | 각 `locales/<locale>.json` 존재. **`ko`·`en` 필수(신뢰 수준 무관 — PRD REQ-MOD-035)** |
 | `content_kind` | 추가 | Enum{`world`} | N | `world` | 모듈 종류(향후 `asset_pack` 등 확장 자리) | v1은 `world`만 |
-| `world_file` | 추가 | AssetRef(.json) | N | `world.json` | 월드 정의 파일 | 존재 |
+| `world_file` | 추가 | AssetRef(.json) | N | `world.json` | 월드 정의 파일 | 존재 · **모듈 루트의 파일 이름만**(`/` 없음, `manifest.json` 아님 — 위반 `MANIFEST_BAD_VALUE`, v0.7.3 Phase 1 수정 라운드 검토 A-11. MODULE_SYSTEM §2.1 최상위 허용 항목 "`world_file`이 가리키는 루트의 `.json`"과 같게) |
 | `trust_level` | 추가 | Enum{`builtin`,`external`} | N | 출처 기본 | **선언값**. 실제 신뢰 수준은 로더가 출처로 정한다(`res://modules` = builtin, `user://modules` = external, D-008). 선언이 출처보다 높으면(external 출처가 builtin 선언) 오류 | 신뢰 상승 금지 |
 | `scripts` | 추가(원문 §4.1-C **Optional Scripts**) | Array[ScriptDecl] | N | `[]` | 선택 스크립트 선언(D-008 개정). 선언된 스크립트만, 조건을 모두 통과할 때만 Core가 훅으로 부른다(§9.5) | §9.5 규칙 S-1~S-9 |
 | `authors` | 추가 | Array[string] | N | `[]` | 제작자(표시용 아님, 개인정보 넣지 않음) | |
