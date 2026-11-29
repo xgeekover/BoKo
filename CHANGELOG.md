@@ -4,7 +4,12 @@
 
 ## [Unreleased]
 
-### Added — Phase 1 (Core Foundation, 진행 중)
+### Added — Phase 1 (Core Foundation, 2026-11-29 — 게이트 PASS, 승인 대기)
+- Core 매니저: GameManager(전이표 T1~T18) · SceneManager · WorldManager·StageManager(골격) · ResourceManager · SaveManager(원자적 저장·복구·지문 충돌 방지·실행 잠금) · SettingsService · LocalizationManager(ko·en 실행 중 전환) · EventManager · BokoLog
+- 셸·화면: App·Main·CompositionRoot, 메인 메뉴·설정(소리·언어)·일시정지·안내·부팅 오류, 디버그 시험 씬, 글꼴 Jua + Pretendard(OFL 1.1)
+- 모듈·월드 정보 검증(manifest·world 수준), 엄격 JSON 검사
+- CI 창 모드 단계 W1, 게이트 증거 저장, 판정기 자기 검증 37 시나리오, 깨끗한 커밋에서만 게이트 PASS(G1)
+- 반박 검토 2건(결함 26건) 반영 — `docs/phase-reports/PHASE1_REPORT.md`
 - Godot 4.7.2 프로젝트 뼈대(`project.godot` 고정값·InputMap·내보내기 프리셋), GdUnit4 6.2.3 동봉, 서드파티 대장 `assets/THIRD_PARTY.md`
 - 공통 도메인 타입(Result·BokoError·SemVer·Ids·Dir·GridMath·CoreInfo·AssetKeyTable), application 포트, Phase 3·4 타입 스텁과 단계 간 시그니처 골격
 - 로컬 CI(`tools/ci/run_ci.sh` C0~C10): 가져오기 전 검사, 스크립트 검사, 계층 검사 R-1~R-19, 엔진 밖 판정 V1~V11, "있어야 할 테스트" 게이트 R1~R5, 판정기 자기 검증 SELF-01~14

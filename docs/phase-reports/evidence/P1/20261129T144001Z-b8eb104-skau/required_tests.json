@@ -1,0 +1,32 @@
+{
+ "phase": 1,
+ "planned_total": 656,
+ "required": 118,
+ "conditional_pending": [
+  "INST-T01",
+  "INST-T02",
+  "RW-T08"
+ ],
+ "found_in_source": 118,
+ "executed_passed": 118,
+ "tagged_total": 118,
+ "missing_in_source": [],
+ "not_executed": [],
+ "failed": [],
+ "orphan_or_typo_ids": [],
+ "duplicate_ids": [],
+ "tag_placement_problems": [],
+ "waived": [],
+ "removed_since_last_gate": [],
+ "last_gate_evidence": null,
+ "r1": true,
+ "r2": true,
+ "r3": true,
+ "r4": true,
+ "r5": true,
+ "r5_detail": {
+  "tp_solve": "not_applicable",
+  "bugs": []
+ },
+ "result": "PASS"
+}

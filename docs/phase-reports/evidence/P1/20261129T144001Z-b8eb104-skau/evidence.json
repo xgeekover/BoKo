@@ -1,0 +1,54 @@
+{
+ "format": "boko.gate_evidence",
+ "run_id": "20261129T144001Z-b8eb104-skau",
+ "phase": 1,
+ "commit": "b8eb1048d5a565b487731de9054e64456e3ca2b6",
+ "dirty": false,
+ "windowed": true,
+ "result": "PASS",
+ "failed": [],
+ "warnings": [],
+ "verdict_sha256": "b6e538bffd549ab51cee38affa333016637366bf155c7f8bf053e4304dd4c498",
+ "files": {
+  "run.json": {
+   "sha256_original": "c68e41f3e20f5753f928e3b49af92d5e1fb16e7e3ceff0afca0473aa307ac5cb",
+   "sha256_copy": "205f2849e1df434a13d4d0f0c987e56b8f302874387e65a30d33fcf24a0e3915"
+  },
+  "verdict.json": {
+   "sha256_original": "b6e538bffd549ab51cee38affa333016637366bf155c7f8bf053e4304dd4c498",
+   "sha256_copy": "b6e538bffd549ab51cee38affa333016637366bf155c7f8bf053e4304dd4c498"
+  },
+  "summary.md": {
+   "sha256_original": "d0d4da187c9f8f3a9c2b3dc7325efd849cb9cd8f41e6ddd3353edf09cc80acc8",
+   "sha256_copy": "d0d4da187c9f8f3a9c2b3dc7325efd849cb9cd8f41e6ddd3353edf09cc80acc8"
+  },
+  "required_tests.json": {
+   "sha256_original": "713e6cc966da40b68c9f0bfb138d9edc4e80ad07915c8979fcc8379fb2d39016",
+   "sha256_copy": "713e6cc966da40b68c9f0bfb138d9edc4e80ad07915c8979fcc8379fb2d39016"
+  },
+  "planned_tests.json": {
+   "sha256_original": "110815959646d90aeedaffa702f9c47b994a0f05bcf1dff1ab274994d6702293",
+   "sha256_copy": "110815959646d90aeedaffa702f9c47b994a0f05bcf1dff1ab274994d6702293"
+  }
+ },
+ "not_copied_sha256": {
+  "gdunit/report_1/results.xml": "e5a16398c1753501c156bd9e66c0285a14e297588ccb87ce8763a8c65c3bf323",
+  "gdunit_wnd/report_1/results.xml": "9a80f792a7de445198630fe72a0d2d9cf02483877e2073bf8779b494d8e7698f",
+  "solvability.json": "1a71fc078e827b56c0546d27c1dacd5d502dc3240fc0ca8c21ead0138d448202",
+  "logs/C0_env.log": "e647c8150668885fb167b997a7649c65e44c32c30c9e0201e2f660644682ccf2",
+  "logs/C0b_pre_import.log": "5b5c0f39bfe399196e5b8c0f5c208b905f19965bf2ee851a03dd7c85ed2574a7",
+  "logs/C1_import.log": "d1a59cdd0ed8c846850b24605bb1780e69186cf83a97eb5a20fbc6991f7d6e28",
+  "logs/C2_check_scripts.log": "f724ae0348d9719a8791248e7de6825c754fd9436d1b4ba6a4be3044cebc47c7",
+  "logs/C3_layers.log": "e0b7fe84e8429edbe546d07b9c598e4186c342e43efdc1d9244da8895bcda731",
+  "logs/C4_brand.log": "eb5c2f9138170a9c198fbf6b58d77f7451a09e3fce7c9efbf6fe0d388f7be783",
+  "logs/C4_extract.log": "1435aa1bc143db21014f18a5511a48cda9a5856a7c34c0bd7c19b69e8d7c9e46",
+  "logs/C4_i18n.log": "f8b75c771db006ba16d2b6768f05d34a828bfc425e32dd75bbb871fb47a5d3d0",
+  "logs/C5_modules.log": "deee692af167a5790e184414fb993e1030f738afb6e63d3101cf5454fa330800",
+  "logs/C6_gdunit.log": "91c249b815158bf96fc8ce70568437d7062c5591d60834d256db5bca9a565aa8",
+  "logs/C7_solvability.log": "eca5383e6421da0b82a73c67c66cc108efe66dc94864ee02ccb67f4902cec31c",
+  "logs/C8_required_tests.log": "b5faecdf328a9b667673b2d84421c79dc7e61cb29e138a49714638e831e527c3",
+  "logs/C9_judge.log": "48235694ee01da71444b3ae768a2e99a81470a67910da4420a5e681ffa7eed70",
+  "logs/W1_gdunit_wnd.log": "8bafd1c7fe5e464bbdb337f783f8a09339a016a635f77be42aaf437113f0185a"
+ },
+ "note": "복사본은 로컬 절대 경로를 <repo>/<home>로 바꿨다 — 원본 해시는 sha256_original(build/ci/<run_id>/와 대조)"
+}

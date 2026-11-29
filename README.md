@@ -9,8 +9,8 @@
 | 항목 | 상태 |
 |---|---|
 | Phase 0 — 분석·상세 설계 | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
-| Phase 1 — Core Foundation | **진행 중** ([계획](docs/phase-reports/PHASE1_PLAN.md)) — 뼈대·CI 완료, Core 매니저 구현 중 |
-| 게임 코드 · 자동 테스트 | 뼈대 단계 — 계획 테스트 656개 중 일부 구현 |
+| Phase 1 — Core Foundation | **완료 · 사용자 승인 대기** ([결과 보고](docs/phase-reports/PHASE1_REPORT.md)) — 게이트 `CI_VERDICT RESULT: PASS`(테스트 424 + 창 4) |
+| Phase 2 — 3D Character Adventure | 승인 후 시작 |
 
 ## 기술 스택
 

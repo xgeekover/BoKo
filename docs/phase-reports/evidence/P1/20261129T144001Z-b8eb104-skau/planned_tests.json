@@ -1,0 +1,6608 @@
+{
+ "format": "boko.planned_tests",
+ "total": 656,
+ "counts": {
+  "CE": 241,
+  "MS": 163,
+  "UX": 11,
+  "TP": 241
+ },
+ "declared": {
+  "CE": 241,
+  "MS": 163,
+  "TP": 241,
+  "UX": 11,
+  "ALL": 656
+ },
+ "r4": {
+  "CE": {
+   "declared": 241,
+   "extracted": 241,
+   "pass": true
+  },
+  "MS": {
+   "declared": 163,
+   "extracted": 163,
+   "pass": true
+  },
+  "UX": {
+   "declared": 11,
+   "extracted": 11,
+   "pass": true
+  },
+  "TP": {
+   "declared": 241,
+   "extracted": 241,
+   "pass": true
+  },
+  "ALL": {
+   "declared": 656,
+   "extracted": 656,
+   "pass": true
+  }
+ },
+ "r4_pass": true,
+ "duplicate_planned_ids": [],
+ "ids": [
+  {
+   "id": "REG-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1644,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_core_catalog_loads_and_freezes"
+  },
+  {
+   "id": "REG-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1645,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_catalog_ids_match_brief"
+  },
+  {
+   "id": "REG-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1646,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_catalog_levels_match_brief"
+  },
+  {
+   "id": "REG-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1647,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_duplicate_block_id_rejected"
+  },
+  {
+   "id": "REG-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1648,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_output_type_mismatch_rejected"
+  },
+  {
+   "id": "REG-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1649,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unknown_handler_rejected"
+  },
+  {
+   "id": "REG-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1650,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_input_default_out_of_range_rejected"
+  },
+  {
+   "id": "REG-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1651,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_register_catalog_all_or_nothing"
+  },
+  {
+   "id": "REG-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1652,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_register_after_freeze_rejected"
+  },
+  {
+   "id": "REG-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1653,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_extension_block_data_only"
+  },
+  {
+   "id": "REG-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1654,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_can_place_rules_table"
+  },
+  {
+   "id": "REG-T12",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1655,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_palette_order_and_dynamic_items"
+  },
+  {
+   "id": "REG-T13",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1656,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_palette_disabled_by_limits"
+  },
+  {
+   "id": "REG-T14",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.1 BlockRegistry — REG (14)",
+   "line": 1657,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_experimental_hidden_in_release"
+  },
+  {
+   "id": "PM-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1663,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_spec_example_round_trip"
+  },
+  {
+   "id": "PM-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1664,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_functions_variables_round_trip"
+  },
+  {
+   "id": "PM-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1665,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_insert_assigns_sequential_ids"
+  },
+  {
+   "id": "PM-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1666,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_ids_never_reused_after_delete"
+  },
+  {
+   "id": "PM-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1667,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_undo_insert_keeps_seq"
+  },
+  {
+   "id": "PM-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1668,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_undo_delete_restores_same_ids"
+  },
+  {
+   "id": "PM-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1669,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_preserves_subtree_ids"
+  },
+  {
+   "id": "PM-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1670,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_within_list_index_adjust"
+  },
+  {
+   "id": "PM-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1671,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_into_own_subtree_rejected"
+  },
+  {
+   "id": "PM-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1672,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_wrap_contiguous_into_repeat"
+  },
+  {
+   "id": "PM-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1673,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_wrap_non_contiguous_rejected"
+  },
+  {
+   "id": "PM-T12",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1674,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unwrap_if_else_splices"
+  },
+  {
+   "id": "PM-T13",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1675,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_set_param_coalesces_in_interaction"
+  },
+  {
+   "id": "PM-T14",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1676,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_insert_into_occupied_expression_replaces"
+  },
+  {
+   "id": "PM-T15",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1677,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_autofill_number_slots"
+  },
+  {
+   "id": "PM-T16",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1678,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_count_blocks_rules"
+  },
+  {
+   "id": "PM-T17",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1679,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_max_blocks_blocks_insert_not_move"
+  },
+  {
+   "id": "PM-T18",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1680,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_read_only_rejects_edits_and_undo"
+  },
+  {
+   "id": "PM-T19",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1681,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_locked_node_rules"
+  },
+  {
+   "id": "PM-T20",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1682,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_duplicate_gets_new_ids"
+  },
+  {
+   "id": "PM-T21",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1683,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_variable_remove_rules"
+  },
+  {
+   "id": "PM-T22",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1684,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_function_remove_in_use_rejected"
+  },
+  {
+   "id": "PM-T23",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1685,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_draft_repair_next_node_seq"
+  },
+  {
+   "id": "PM-T24",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1686,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_drop_targets_boolean_only"
+  },
+  {
+   "id": "PM-T25",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1687,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_drop_recursive_call_rejected"
+  },
+  {
+   "id": "PM-T26",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.2 ProgramModel — PM (26) — 원문 §14 \"Program Model\"",
+   "line": 1688,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_tap_cursor_flow"
+  },
+  {
+   "id": "PV-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1694,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_valid_spec_example_no_issues"
+  },
+  {
+   "id": "PV-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1695,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bad_format"
+  },
+  {
+   "id": "PV-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1696,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_duplicate_node_id"
+  },
+  {
+   "id": "PV-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1697,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bad_node_id"
+  },
+  {
+   "id": "PV-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1698,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bad_node_seq"
+  },
+  {
+   "id": "PV-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1699,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unknown_block"
+  },
+  {
+   "id": "PV-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1700,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_disabled_block"
+  },
+  {
+   "id": "PV-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1701,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_block_not_in_palette"
+  },
+  {
+   "id": "PV-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1702,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_locked_outside_palette_allowed"
+  },
+  {
+   "id": "PV-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1703,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_block_limit_exceeded"
+  },
+  {
+   "id": "PV-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1704,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_max_blocks_exceeded"
+  },
+  {
+   "id": "PV-T12",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1705,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bad_slot"
+  },
+  {
+   "id": "PV-T13",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1706,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_wrong_context_function_define_in_main"
+  },
+  {
+   "id": "PV-T14",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1707,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_wrong_context_statement_in_expression"
+  },
+  {
+   "id": "PV-T15",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1708,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_type_mismatch_number_in_condition"
+  },
+  {
+   "id": "PV-T16",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1709,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_type_mismatch_boolean_in_steps"
+  },
+  {
+   "id": "PV-T17",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1710,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_empty_slot_condition"
+  },
+  {
+   "id": "PV-T18",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1711,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_empty_slot_operand"
+  },
+  {
+   "id": "PV-T19",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1712,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bad_param_type"
+  },
+  {
+   "id": "PV-T20",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1713,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bad_param_expression_on_literal_input"
+  },
+  {
+   "id": "PV-T21",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1714,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_param_out_of_range_literal"
+  },
+  {
+   "id": "PV-T22",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1715,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_param_boundaries_ok"
+  },
+  {
+   "id": "PV-T23",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1716,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_variable_initial_out_of_range"
+  },
+  {
+   "id": "PV-T24",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1717,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_missing_param_function_id"
+  },
+  {
+   "id": "PV-T25",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1718,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unknown_function"
+  },
+  {
+   "id": "PV-T26",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1719,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unknown_variable"
+  },
+  {
+   "id": "PV-T27",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1720,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_duplicate_function_and_variable_ids"
+  },
+  {
+   "id": "PV-T28",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1721,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_recursive_call_direct_and_indirect"
+  },
+  {
+   "id": "PV-T29",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1722,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_too_many_nodes"
+  },
+  {
+   "id": "PV-T30",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1723,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_too_deep"
+  },
+  {
+   "id": "PV-T31",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1724,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_too_many_functions_and_variables"
+  },
+  {
+   "id": "PV-T32",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1725,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_loop_body_required"
+  },
+  {
+   "id": "PV-T33",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1726,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_empty_loop_body_warning"
+  },
+  {
+   "id": "PV-T34",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1727,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_zero_times_warning"
+  },
+  {
+   "id": "PV-T35",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1728,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_empty_branch_and_function_body"
+  },
+  {
+   "id": "PV-T36",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1729,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unreachable_after_forever"
+  },
+  {
+   "id": "PV-T37",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1730,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unused_function_and_variable"
+  },
+  {
+   "id": "PV-T38",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1731,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_empty_program_warning"
+  },
+  {
+   "id": "PV-T39",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1732,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_issue_order_deterministic"
+  },
+  {
+   "id": "PV-T40",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.3 ProgramValidator — PV (40) — 원문 §14 \"Program Validator\" (코드마다 실패 케이스 1개 이상, REQ-TEST-002)",
+   "line": 1733,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_errors_never_reach_interpreter"
+  },
+  {
+   "id": "VM-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1741,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_spec_example_command_sequence"
+  },
+  {
+   "id": "VM-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1742,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_l1_blocks_emit_expected_commands"
+  },
+  {
+   "id": "VM-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1743,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_steps_units"
+  },
+  {
+   "id": "VM-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1744,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_blocked_skips_remaining_units"
+  },
+  {
+   "id": "VM-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1745,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_failed_outcome_faults"
+  },
+  {
+   "id": "VM-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1746,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_times_exact"
+  },
+  {
+   "id": "VM-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1747,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_times_zero"
+  },
+  {
+   "id": "VM-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1748,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_count_evaluated_once"
+  },
+  {
+   "id": "VM-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1749,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_nested_repeat_depth3"
+  },
+  {
+   "id": "VM-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1750,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_until_pretest_zero"
+  },
+  {
+   "id": "VM-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1751,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_until_stops"
+  },
+  {
+   "id": "VM-T12",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1752,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_forever_never_finishes"
+  },
+  {
+   "id": "VM-T13",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1753,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_if_then_and_skip"
+  },
+  {
+   "id": "VM-T14",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1754,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_if_else_both_branches"
+  },
+  {
+   "id": "VM-T15",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1755,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_logic_truth_tables"
+  },
+  {
+   "id": "VM-T16",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1756,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_no_short_circuit"
+  },
+  {
+   "id": "VM-T17",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1757,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_left_before_right"
+  },
+  {
+   "id": "VM-T18",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1758,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_compare_boundaries"
+  },
+  {
+   "id": "VM-T19",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1759,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_arithmetic_and_variables"
+  },
+  {
+   "id": "VM-T20",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1760,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_multiply_out_of_range"
+  },
+  {
+   "id": "VM-T21",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1761,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_int_range_boundary"
+  },
+  {
+   "id": "VM-T22",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1762,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_steps_expression_out_of_range"
+  },
+  {
+   "id": "VM-T23",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1763,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_repeat_count_expression_out_of_range"
+  },
+  {
+   "id": "VM-T24",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1764,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_function_call_and_return"
+  },
+  {
+   "id": "VM-T25",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1765,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_function_reuse_twice"
+  },
+  {
+   "id": "VM-T26",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1766,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_function_define_alone_not_executed"
+  },
+  {
+   "id": "VM-T27",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1767,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unvalidated_recursion_depth_limit"
+  },
+  {
+   "id": "VM-T28",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1768,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_step_limit_command_free_loop"
+  },
+  {
+   "id": "VM-T29",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1769,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_command_limit"
+  },
+  {
+   "id": "VM-T30",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1770,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_endless_loop_turn_cycle"
+  },
+  {
+   "id": "VM-T31",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1771,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_endless_loop_no_false_positive"
+  },
+  {
+   "id": "VM-T32",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1772,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_endless_loop_repeat_until"
+  },
+  {
+   "id": "VM-T33",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1773,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_each_step_counts_exactly_one"
+  },
+  {
+   "id": "VM-T34",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1774,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_waiting_until_resume"
+  },
+  {
+   "id": "VM-T35",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1775,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_terminal_states_idempotent"
+  },
+  {
+   "id": "VM-T36",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1776,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_start_rejects_malformed"
+  },
+  {
+   "id": "VM-T37",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1777,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_deep_nesting_no_recursion"
+  },
+  {
+   "id": "VM-T38",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1778,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_determinism_100_runs"
+  },
+  {
+   "id": "VM-T39",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1779,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_variables_reset_each_start"
+  },
+  {
+   "id": "VM-T40",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1780,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_statement_id_for_expression_steps"
+  },
+  {
+   "id": "VM-T41",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1781,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_sense_result_attached"
+  },
+  {
+   "id": "VM-T42",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1782,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_tick_counts_unit_commands_only"
+  },
+  {
+   "id": "VM-T43",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1783,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_endless_loop_cloud_wait_no_false_positive"
+  },
+  {
+   "id": "VM-T44",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1784,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_endless_loop_detected_with_cloud_cycle"
+  },
+  {
+   "id": "VM-T45",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.4 ProgramInterpreter — VM (45) — 원문 §14 \"Interpreter\"",
+   "line": 1785,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_loop_key_fields_classified"
+  },
+  {
+   "id": "CD-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1791,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_apply_before_present"
+  },
+  {
+   "id": "CD-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1792,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_outcome_returned_immediately"
+  },
+  {
+   "id": "CD-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1793,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_completion_emits_once"
+  },
+  {
+   "id": "CD-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1794,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_old_generation_completion_dropped"
+  },
+  {
+   "id": "CD-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1795,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_mismatched_seq_dropped"
+  },
+  {
+   "id": "CD-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1796,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_dead_presenter_completes_synchronously"
+  },
+  {
+   "id": "CD-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1797,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_all_command_kinds_same_path"
+  },
+  {
+   "id": "CD-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1798,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_present_outcome_signal"
+  },
+  {
+   "id": "CD-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1799,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_cancel_and_sync_passthrough"
+  },
+  {
+   "id": "CD-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1800,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_speed_passthrough"
+  },
+  {
+   "id": "CD-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.5 CommandDispatcher — CD (11) — 원문 §14 \"Command Dispatcher\"",
+   "line": 1801,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_duplicate_and_stale_completion_dropped"
+  },
+  {
+   "id": "SIM-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1807,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_forward_flat"
+  },
+  {
+   "id": "SIM-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1808,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_backward_keeps_facing"
+  },
+  {
+   "id": "SIM-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1809,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_turns"
+  },
+  {
+   "id": "SIM-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1810,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_into_wall_blocked"
+  },
+  {
+   "id": "SIM-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1811,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_blocked_reasons_entities"
+  },
+  {
+   "id": "SIM-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1812,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_height_blocked"
+  },
+  {
+   "id": "SIM-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1813,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_off_board_fell_void"
+  },
+  {
+   "id": "SIM-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1814,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_into_void_and_water_ignores_height"
+  },
+  {
+   "id": "SIM-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1815,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_jump_delta_minus1_0_plus1"
+  },
+  {
+   "id": "SIM-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1816,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_jump_too_high"
+  },
+  {
+   "id": "SIM-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1817,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_jump_into_void_falls"
+  },
+  {
+   "id": "SIM-T12",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1818,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_wait_changes_only_tick"
+  },
+  {
+   "id": "SIM-T13",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1819,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_every_command_increments_tick"
+  },
+  {
+   "id": "SIM-T14",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1820,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_sense_blocked_table"
+  },
+  {
+   "id": "SIM-T15",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1821,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_sense_item"
+  },
+  {
+   "id": "SIM-T16",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1822,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_sense_goal"
+  },
+  {
+   "id": "SIM-T17",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1823,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_collect_gem_key_package"
+  },
+  {
+   "id": "SIM-T18",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1824,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_fuel_cell_adds_with_max"
+  },
+  {
+   "id": "SIM-T19",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1825,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_coin_auto_collect_on_enter"
+  },
+  {
+   "id": "SIM-T20",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1826,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_switch_toggle_and_links"
+  },
+  {
+   "id": "SIM-T21",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1827,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_door_with_key"
+  },
+  {
+   "id": "SIM-T22",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1828,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_door_without_key_locked"
+  },
+  {
+   "id": "SIM-T23",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1829,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_switch_only_door"
+  },
+  {
+   "id": "SIM-T24",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1830,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_npc_deliver"
+  },
+  {
+   "id": "SIM-T25",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1831,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_npc_without_item_speaks"
+  },
+  {
+   "id": "SIM-T26",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1832,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_device_on_then_already_on"
+  },
+  {
+   "id": "SIM-T27",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1833,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_interact_nothing"
+  },
+  {
+   "id": "SIM-T28",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1834,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_interact_fallthrough_to_front"
+  },
+  {
+   "id": "SIM-T29",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1835,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_interact_here_priority"
+  },
+  {
+   "id": "SIM-T30",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1836,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_conveyor_chain"
+  },
+  {
+   "id": "SIM-T31",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1837,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_conveyor_into_wall_stops"
+  },
+  {
+   "id": "SIM-T32",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1838,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_conveyor_into_void_falls"
+  },
+  {
+   "id": "SIM-T33",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1839,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_conveyor_loop"
+  },
+  {
+   "id": "SIM-T34",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1840,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_conveyor_off_and_switch_on"
+  },
+  {
+   "id": "SIM-T35",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1841,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bridge_states"
+  },
+  {
+   "id": "SIM-T36",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1842,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_fuel_rules"
+  },
+  {
+   "id": "SIM-T37",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1843,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_goal_status_all_types"
+  },
+  {
+   "id": "SIM-T38",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1844,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_goal_progress_events"
+  },
+  {
+   "id": "SIM-T39",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1845,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_snapshot_restore_roundtrip"
+  },
+  {
+   "id": "SIM-T40",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1846,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_determinism_events"
+  },
+  {
+   "id": "SIM-T41",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1847,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_events_reference_command"
+  },
+  {
+   "id": "SIM-T42",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1848,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_every_command_emits_event"
+  },
+  {
+   "id": "SIM-T43",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1849,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_timed_platform_rule_boundaries"
+  },
+  {
+   "id": "SIM-T44",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1850,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_tick_state_change_events_first"
+  },
+  {
+   "id": "SIM-T45",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1851,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_move_onto_cloud_uses_new_tick"
+  },
+  {
+   "id": "SIM-T46",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1852,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_cloud_vanish_under_actor"
+  },
+  {
+   "id": "SIM-T47",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1853,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_sense_blocked_uses_next_tick"
+  },
+  {
+   "id": "SIM-T48",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1854,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_sense_blocked_agrees_with_next_move"
+  },
+  {
+   "id": "SIM-T49",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1855,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_jump_and_conveyor_onto_cloud"
+  },
+  {
+   "id": "SIM-T50",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1856,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_snapshot_restore_recomputes_cloud_state"
+  },
+  {
+   "id": "SIM-T51",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1857,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_state_key_uses_tick_mod_lcm"
+  },
+  {
+   "id": "SIM-T52",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1858,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_state_key_is_canonical_snapshot"
+  },
+  {
+   "id": "SIM-T53",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1859,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_board_fields_classified"
+  },
+  {
+   "id": "SIM-T54",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.6 BoardSimulation 의미 — SIM (54) — 디스패처가 적용하는 결과 이벤트(REQ-TEST-004 \"결과 이벤트 케이스\")",
+   "line": 1860,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_restore_mid_run_equals_uninterrupted"
+  },
+  {
+   "id": "EC-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1868,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_prepare_idle_board_initial"
+  },
+  {
+   "id": "EC-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1869,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_prepare_errors_block_run"
+  },
+  {
+   "id": "EC-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1870,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_run_success_finished"
+  },
+  {
+   "id": "EC-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1871,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_run_goals_not_met"
+  },
+  {
+   "id": "EC-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1872,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_run_fall_failed"
+  },
+  {
+   "id": "EC-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1873,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_waiting_presentation_halts_vm"
+  },
+  {
+   "id": "EC-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1874,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stop_during_presentation"
+  },
+  {
+   "id": "EC-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1875,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_reset_restores_initial"
+  },
+  {
+   "id": "EC-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1876,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_restart_equals_reset_run"
+  },
+  {
+   "id": "EC-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1877,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_program_unchanged_by_controls"
+  },
+  {
+   "id": "EC-T11",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1878,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_step_visible_boundaries"
+  },
+  {
+   "id": "EC-T12",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1879,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_step_only_equals_run"
+  },
+  {
+   "id": "EC-T13",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1880,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_mode_switch_mixed"
+  },
+  {
+   "id": "EC-T14",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1881,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_pause_waits_for_presentation"
+  },
+  {
+   "id": "EC-T15",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1882,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_pause_reasons"
+  },
+  {
+   "id": "EC-T16",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1883,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_forever_goal_check_per_command"
+  },
+  {
+   "id": "EC-T17",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1884,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_forever_goal_check_at_head"
+  },
+  {
+   "id": "EC-T18",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1885,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_on_goals_met_mode"
+  },
+  {
+   "id": "EC-T19",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1886,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_on_program_end_mode"
+  },
+  {
+   "id": "EC-T20",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1887,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_time_limit_normalized"
+  },
+  {
+   "id": "EC-T21",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1888,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_frame_step_budget"
+  },
+  {
+   "id": "EC-T22",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1889,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_limit_failure_points_to_loop"
+  },
+  {
+   "id": "EC-T23",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1890,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_forever_limit_message_key"
+  },
+  {
+   "id": "EC-T24",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1891,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_invalid_transitions_ignored"
+  },
+  {
+   "id": "EC-T25",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1892,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_all_valid_transitions"
+  },
+  {
+   "id": "EC-T26",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1893,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_close_during_run"
+  },
+  {
+   "id": "EC-T27",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1894,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_presentation_watchdog"
+  },
+  {
+   "id": "EC-T28",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1895,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stop_during_ending_keeps_result"
+  },
+  {
+   "id": "EC-T29",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1896,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_run_report_fields"
+  },
+  {
+   "id": "EC-T30",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1897,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_generation_rules"
+  },
+  {
+   "id": "EC-T31",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1898,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_set_speed_clamped"
+  },
+  {
+   "id": "EC-T32",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1899,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_instant_presenter_no_recursion"
+  },
+  {
+   "id": "EC-T33",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1900,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_no_tick_after_program_end"
+  },
+  {
+   "id": "EC-T34",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1901,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_cloud_vanish_failure_report"
+  },
+  {
+   "id": "EC-T35",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1902,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_controller_checks_pending_seq"
+  },
+  {
+   "id": "EC-T36",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1903,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_watchdog_and_time_paused_with_reasons"
+  },
+  {
+   "id": "EC-T37",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1904,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_result_confirmed_at_ending_entry"
+  },
+  {
+   "id": "EC-T38",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1905,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_headless_nominal_time_bounds"
+  },
+  {
+   "id": "EC-T39",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.7 ExecutionController — EC (39)",
+   "line": 1906,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_single_time_source"
+  },
+  {
+   "id": "DBG-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1912,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_trace_kinds_and_order"
+  },
+  {
+   "id": "DBG-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1913,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_trace_cap"
+  },
+  {
+   "id": "DBG-T03",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1914,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_block_run_counts"
+  },
+  {
+   "id": "DBG-T04",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1915,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_condition_explanation_tree"
+  },
+  {
+   "id": "DBG-T05",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1916,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_step_info_contents"
+  },
+  {
+   "id": "DBG-T06",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1917,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_every_code_has_messages"
+  },
+  {
+   "id": "DBG-T07",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1918,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_explanation_never_reveals_solution"
+  },
+  {
+   "id": "DBG-T08",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1919,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_path_cells"
+  },
+  {
+   "id": "DBG-T09",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1920,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_clear_on_new_generation"
+  },
+  {
+   "id": "DBG-T10",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.8 ExecutionDebugger — DBG (10)",
+   "line": 1921,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_cloud_sense_explanation"
+  },
+  {
+   "id": "INST-T01",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.9 즉시 실행 — INST (2, 채택 시)",
+   "line": 1927,
+   "phase": 3,
+   "conditional": "D-018 즉시 실행 채택 시",
+   "mode": "headless",
+   "name": "test_instant_equals_single_block_run"
+  },
+  {
+   "id": "INST-T02",
+   "source": "docs/coding-system/CODING_ENGINE.md",
+   "section": "13.9 즉시 실행 — INST (2, 채택 시)",
+   "line": 1928,
+   "phase": 3,
+   "conditional": "D-018 즉시 실행 채택 시",
+   "mode": "headless",
+   "name": "test_instant_never_succeeds"
+  },
+  {
+   "id": "MT-001",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1598,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-002",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1599,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-003",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1600,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-004",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1601,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-005",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1602,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-006",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1603,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-007",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1604,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-008",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1605,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-009",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1606,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-010",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1612,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-011",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-012",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-013",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-014",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-015",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-016",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-017",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-018",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-019",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-020",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-021",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1613,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-022",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1614,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-023",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1615,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-024",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1616,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-025",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1617,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-026",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1618,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-027",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1619,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-028",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1620,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-029",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1621,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-030",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1622,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-031",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1623,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-032",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1624,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-033",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1625,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-034",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1626,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-035",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1627,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-036",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1628,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-037",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1629,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-040",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1635,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-041",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1636,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-042",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1637,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-043",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1638,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-044",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1639,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-045",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1640,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-046",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1641,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-047",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1642,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-048",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1643,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-050",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1649,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-051",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1650,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-052",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1651,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-053",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1652,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-054",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1653,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-055",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1654,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-056",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1655,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-057",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1656,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-060",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1662,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-061",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1663,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-062",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1664,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-063",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1665,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-064",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1666,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-065",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1667,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-066",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1668,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-067",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1669,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-070",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1675,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-071",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1676,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-072",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1677,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-073",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1678,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-074",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1679,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-075",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1680,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-076",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1681,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-077",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1682,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-078",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1683,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-079",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1684,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-080",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1690,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-081",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1691,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-082",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1692,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-083",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1693,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-084",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1694,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-085",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1695,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-086",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1696,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-087",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1697,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-088",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1698,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-089",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1699,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-090",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1700,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-091",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1701,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-092",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1702,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-093",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1703,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-094",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1704,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-095",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1705,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-096",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1706,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-097",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1707,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-098",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1708,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-099",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1709,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-180",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1717,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-181",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1718,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-182",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1719,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-183",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1720,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-184",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1721,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-185",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1722,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-186",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1723,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-187",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1724,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-188",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1725,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-189",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1726,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-190",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1727,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-191",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1728,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-192",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1729,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-193",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1730,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-194",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1731,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-195",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1732,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-100",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1738,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-101",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1739,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-102",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1740,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-103",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1741,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-104",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1742,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-105",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1743,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-106",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1744,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-107",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1745,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-108",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1746,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-109",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1747,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-110",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1753,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-111",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1754,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-112",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1755,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-113",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1756,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-114",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1757,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-115",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1758,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-116",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1759,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-117",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1760,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-118",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1761,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-119",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1762,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-120",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1763,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-130",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1769,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-131",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1770,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-132",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1771,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-133",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1772,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-134",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1773,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-135",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1774,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-136",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1775,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-137",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1776,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-140",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1782,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-141",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1783,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-142",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1784,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-143",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1785,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-144",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1786,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-145",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1787,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-146",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1788,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-147",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1789,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-148",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1790,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-149",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1791,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-150",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1797,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-151",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1798,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-152",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1799,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-153",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1800,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-154",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1801,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-155",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1802,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-156",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1803,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-157",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1804,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-158",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1805,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-160",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1811,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-161",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1812,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-162",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1813,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-163",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1814,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-164",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1815,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-170",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1816,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "MT-171",
+   "source": "docs/module-system/MODULE_SYSTEM.md",
+   "section": "12.3 케이스 목록",
+   "line": 1817,
+   "phase": 5,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A01",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1263,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A02",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1264,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A03",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1265,
+   "phase": 3,
+   "conditional": "",
+   "mode": "windowed",
+   "name": ""
+  },
+  {
+   "id": "UX-A04",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1266,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A05",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1267,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A06",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1268,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A07",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1269,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A08",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1270,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A09",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1271,
+   "phase": 3,
+   "conditional": "",
+   "mode": "windowed",
+   "name": ""
+  },
+  {
+   "id": "UX-A10",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1272,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "UX-A11",
+   "source": "docs/game-design/UI_UX_SPEC.md",
+   "section": "11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)",
+   "line": 1273,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SC-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 249,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_reach_success_and_fail"
+  },
+  {
+   "id": "SC-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 250,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_reach_specific_cell"
+  },
+  {
+   "id": "SC-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 251,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_collect_all"
+  },
+  {
+   "id": "SC-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 252,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_collect_count_boundary"
+  },
+  {
+   "id": "SC-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 253,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_deliver"
+  },
+  {
+   "id": "SC-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 254,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_activate_all_default_state_on"
+  },
+  {
+   "id": "SC-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 255,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_entity_state"
+  },
+  {
+   "id": "SC-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 256,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_resource_at_least_boundary"
+  },
+  {
+   "id": "SC-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 257,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_multiple_goals_all_and_order"
+  },
+  {
+   "id": "SC-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 258,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_terminal_failure_overrides_goals"
+  },
+  {
+   "id": "SC-T11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 259,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stopped_report_yields_no_result"
+  },
+  {
+   "id": "SC-T12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 260,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_goals_met_early_end_is_success"
+  },
+  {
+   "id": "SC-T13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 261,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_warnings_do_not_fail"
+  },
+  {
+   "id": "SC-T14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 262,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_limit_failures_are_failures"
+  },
+  {
+   "id": "SC-T15",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 263,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_failure_zero_stars_and_fields_copied"
+  },
+  {
+   "id": "SC-T16",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 264,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_evaluate_deterministic_and_pure"
+  },
+  {
+   "id": "SC-T17",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 265,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_every_goal_type_has_success_and_fail_row"
+  },
+  {
+   "id": "SC-T18",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)",
+   "line": 266,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_overshoot_program_end_vs_goals_met"
+  },
+  {
+   "id": "ST-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 274,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_failure_zero_stars"
+  },
+  {
+   "id": "ST-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 275,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_success_at_least_one_star"
+  },
+  {
+   "id": "ST-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 276,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_three_star_exact_par"
+  },
+  {
+   "id": "ST-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 277,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_three_star_needs_commands"
+  },
+  {
+   "id": "ST-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 278,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_two_star_block_slack_boundary"
+  },
+  {
+   "id": "ST-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 279,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_par_commands_null"
+  },
+  {
+   "id": "ST-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 280,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_two_star_command_slack_set"
+  },
+  {
+   "id": "ST-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 281,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_process_metrics_never_reduce_stars"
+  },
+  {
+   "id": "ST-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 282,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_blocks_used_includes_locked_start_blocks"
+  },
+  {
+   "id": "ST-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 283,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_star_rules_defaults"
+  },
+  {
+   "id": "RW-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 284,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_failure_grants_nothing_never_negative"
+  },
+  {
+   "id": "RW-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 285,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_first_clear_normal_two_stars"
+  },
+  {
+   "id": "RW-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 286,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_first_clear_three_stars"
+  },
+  {
+   "id": "RW-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 287,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_first_clear_challenge"
+  },
+  {
+   "id": "RW-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 288,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_replay_with_new_stars"
+  },
+  {
+   "id": "RW-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 289,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_replay_without_new_stars"
+  },
+  {
+   "id": "RW-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 290,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_replay_fewer_stars_keeps_best"
+  },
+  {
+   "id": "RW-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 291,
+   "phase": 4,
+   "conditional": "끈기 보너스 채택 시",
+   "mode": "headless",
+   "name": "test_persistence_bonus_once` (**조건부** — GAME_DESIGN DM-GD-04 채택 시)"
+  },
+  {
+   "id": "RW-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 292,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_mission_complete_bonus_once"
+  },
+  {
+   "id": "RW-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 293,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_world_complete_bonus_once"
+  },
+  {
+   "id": "RW-T11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 294,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_achievement_reward_added"
+  },
+  {
+   "id": "RW-T12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 295,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_owned_cosmetic_not_regranted"
+  },
+  {
+   "id": "RW-T13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 296,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_level_boundaries"
+  },
+  {
+   "id": "RW-T14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 297,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stage_coins_once_per_entity` (**조건부** — DM-GD-02 채택 시)"
+  },
+  {
+   "id": "RW-T15",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 298,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stage_rewards_override_core_defaults"
+  },
+  {
+   "id": "RW-T16",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 299,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unlocked_lists"
+  },
+  {
+   "id": "RW-T17",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 300,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_calculate_is_pure"
+  },
+  {
+   "id": "RW-T18",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.2 Reward Calculation — ST(`StarRater`) · RW(`RewardCalculator`) (REQ-TEST-006 「별점(평가 5기준·par)·코인·XP 계산 케이스와 경계값」)",
+   "line": 301,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_values_match_rewards_json"
+  },
+  {
+   "id": "SD-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 307,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_new_save_has_required_defaults"
+  },
+  {
+   "id": "SD-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 308,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_round_trip_seven_items"
+  },
+  {
+   "id": "SD-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 309,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_settings_round_trip"
+  },
+  {
+   "id": "SD-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 310,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unknown_keys_preserved"
+  },
+  {
+   "id": "SD-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 311,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_missing_module_entries_preserved"
+  },
+  {
+   "id": "SD-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 312,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_validation_rejects_bad_values"
+  },
+  {
+   "id": "SD-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 313,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_no_personal_data_fields"
+  },
+  {
+   "id": "SD-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 314,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_integers_from_json_floats"
+  },
+  {
+   "id": "SD-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 315,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_migration_v1_identity"
+  },
+  {
+   "id": "SD-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 316,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_migration_chain_order_and_purity"
+  },
+  {
+   "id": "SD-T11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 317,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_all_fixture_versions_migrate"
+  },
+  {
+   "id": "SD-T12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 318,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_future_version_read_only"
+  },
+  {
+   "id": "SD-T13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 319,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_settings_corrupt_uses_defaults_slot_untouched"
+  },
+  {
+   "id": "SD-T14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 320,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_recovery_order_primary_tmp_bak_new"
+  },
+  {
+   "id": "SD-T15",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 321,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_corrupt_file_preserved"
+  },
+  {
+   "id": "SD-T16",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 322,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_premigrate_backup_before_write"
+  },
+  {
+   "id": "SD-T17",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 323,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_write_failure_keeps_memory_progress"
+  },
+  {
+   "id": "SD-T18",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 324,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_save_points_and_debounce"
+  },
+  {
+   "id": "SD-T19",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 325,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_size_and_draft_limits"
+  },
+  {
+   "id": "SD-T20",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 326,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_draft_has_program_only"
+  },
+  {
+   "id": "SD-T21",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 327,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_atomic_write_sequence"
+  },
+  {
+   "id": "SD-T22",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 328,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_interrupted_write_recoverable"
+  },
+  {
+   "id": "SD-T23",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 329,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_save_root_isolated"
+  },
+  {
+   "id": "SD-T24",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 330,
+   "phase": 8,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_platform_rename_semantics"
+  },
+  {
+   "id": "SD-T25",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 331,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_write_conflict_saves_copy_not_overwrite"
+  },
+  {
+   "id": "SD-T26",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 332,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_single_instance_lock_rules"
+  },
+  {
+   "id": "SD-T27",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 333,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_atomic_write_retries_and_failure_states"
+  },
+  {
+   "id": "SD-T28",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 334,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_unloaded_or_empty_fingerprint_never_overwrites"
+  },
+  {
+   "id": "SD-T29",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.3 Save Data — SD (REQ-TEST-007 「저장 7항목 직렬화 왕복, 버전·마이그레이션·손상 처리」, DATA_MODEL §12)",
+   "line": 335,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_migration_and_recovery_writes_keep_fingerprint"
+  },
+  {
+   "id": "IT-CE-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 343,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_final_transform_matches_simulation"
+  },
+  {
+   "id": "IT-CE-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 344,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_vm_waits_for_each_presentation"
+  },
+  {
+   "id": "IT-CE-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 345,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_event_to_rig_state_mapping"
+  },
+  {
+   "id": "IT-CE-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 346,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_bump_returns_to_cell"
+  },
+  {
+   "id": "IT-CE-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 347,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_jump_heights"
+  },
+  {
+   "id": "IT-CE-06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 348,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_conveyor_chain_presented_in_order"
+  },
+  {
+   "id": "IT-CE-07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 349,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stop_mid_tween_syncs"
+  },
+  {
+   "id": "IT-CE-08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 350,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_reset_restores_initial_transform"
+  },
+  {
+   "id": "IT-CE-09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 351,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_speed_change_same_result"
+  },
+  {
+   "id": "IT-CE-10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 352,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_scene_freed_mid_run_clean"
+  },
+  {
+   "id": "IT-CE-11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 353,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_rig_swap_same_transforms"
+  },
+  {
+   "id": "IT-CE-12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 354,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_timed_platform_visual_matches_tick"
+  },
+  {
+   "id": "IT-CE-13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 355,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_cloud_sense_next_tick_matches_move"
+  },
+  {
+   "id": "IT-CE-14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 356,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_presentation_completes_within_nominal"
+  },
+  {
+   "id": "IT-CE-15",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.4 IT-CE — Coding Engine ↔ Character Controller 연동 (REQ-TEST-008 「실행 → 3D 캐릭터 최종 위치·방향 == 시뮬레이션 결과, 애니메이션 완료 대기」)",
+   "line": 357,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_headless_time_bounds_screen_time"
+  },
+  {
+   "id": "IT-SM-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 365,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_accept_mission_saves_state"
+  },
+  {
+   "id": "IT-SM-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 366,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_enter_stage_from_mission"
+  },
+  {
+   "id": "IT-SM-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 367,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_success_advances_mission"
+  },
+  {
+   "id": "IT-SM-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 368,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_last_stage_completes_mission"
+  },
+  {
+   "id": "IT-SM-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 369,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_failure_changes_nothing_but_attempts"
+  },
+  {
+   "id": "IT-SM-06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 370,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stop_is_not_an_attempt"
+  },
+  {
+   "id": "IT-SM-07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 371,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_replay_completed_mission_no_regression"
+  },
+  {
+   "id": "IT-SM-08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 372,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_world_unlock_follows_data"
+  },
+  {
+   "id": "IT-SM-09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 373,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_exit_stage_saves_draft_and_stops"
+  },
+  {
+   "id": "IT-SM-10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 374,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_mission_progress_survives_rebuild"
+  },
+  {
+   "id": "IT-SM-11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.5 IT-SM — Stage ↔ Mission 연동 (REQ-TEST-009 「미션 수락 → 스테이지 진입 → 성공 → 미션 완료·다음 미션 열림」)",
+   "line": 375,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_reward_idempotent_per_attempt"
+  },
+  {
+   "id": "IT-MR-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.6 IT-MR — Module Registry 연동 (REQ-TEST-010 「모듈 스캔 → 검증 → 등록 → 월드 선택 표시 → 로드」)",
+   "line": 383,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_boot_to_world_map_cards"
+  },
+  {
+   "id": "IT-MR-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.6 IT-MR — Module Registry 연동 (REQ-TEST-010 「모듈 스캔 → 검증 → 등록 → 월드 선택 표시 → 로드」)",
+   "line": 384,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_enter_world_loads_hub_then_releases"
+  },
+  {
+   "id": "IT-MR-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.6 IT-MR — Module Registry 연동 (REQ-TEST-010 「모듈 스캔 → 검증 → 등록 → 월드 선택 표시 → 로드」)",
+   "line": 385,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_world_round_trips_stable"
+  },
+  {
+   "id": "IT-MR-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.6 IT-MR — Module Registry 연동 (REQ-TEST-010 「모듈 스캔 → 검증 → 등록 → 월드 선택 표시 → 로드」)",
+   "line": 386,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_registry_frozen_after_boot"
+  },
+  {
+   "id": "IT-MR-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.6 IT-MR — Module Registry 연동 (REQ-TEST-010 「모듈 스캔 → 검증 → 등록 → 월드 선택 표시 → 로드」)",
+   "line": 387,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_r3_scriptless_scene_never_executes_on_real_tree"
+  },
+  {
+   "id": "IT-SL-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 393,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_progress_round_trip_through_rebuild"
+  },
+  {
+   "id": "IT-SL-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 394,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_screen_state_restored_on_continue"
+  },
+  {
+   "id": "IT-SL-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 395,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_draft_restored_on_stage_enter"
+  },
+  {
+   "id": "IT-SL-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 396,
+   "phase": 1,
+   "conditional": "",
+   "mode": "windowed",
+   "name": "test_quit_request_saves_synchronously` (창 모드)"
+  },
+  {
+   "id": "IT-SL-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 397,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_corrupt_primary_recovered_end_to_end"
+  },
+  {
+   "id": "IT-SL-06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 398,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_settings_corrupt_progress_intact"
+  },
+  {
+   "id": "IT-SL-07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 399,
+   "phase": 6,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_each_of_seven_items_persists` (P6)"
+  },
+  {
+   "id": "IT-SL-08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 400,
+   "phase": 6,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_kill_mid_session_recovers` (P6)"
+  },
+  {
+   "id": "IT-SL-09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 401,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_quit_during_ending_then_relaunch` (P4)"
+  },
+  {
+   "id": "IT-SL-10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 402,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_kill_during_ending_then_relaunch` (P4)"
+  },
+  {
+   "id": "IT-SL-11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 403,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_second_instance_refused` (P1)"
+  },
+  {
+   "id": "IT-SL-12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.7 IT-SL — Save/Load 연동 (REQ-TEST-011 「플레이 진행 → 저장 → 재실행 → 불러오기 후 화면·진행 상태가 같다」)",
+   "line": 404,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stale_lock_reclaimed_end_to_end` (P1)"
+  },
+  {
+   "id": "IT-LO-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 410,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_switch_updates_open_screen"
+  },
+  {
+   "id": "IT-LO-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 411,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_switch_updates_module_texts` (P4)"
+  },
+  {
+   "id": "IT-LO-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 412,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_switch_during_run_no_effect"
+  },
+  {
+   "id": "IT-LO-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 413,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_locale_persisted_and_applied_on_boot"
+  },
+  {
+   "id": "IT-LO-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 414,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_fallback_order"
+  },
+  {
+   "id": "IT-LO-06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 415,
+   "phase": 1,
+   "conditional": "",
+   "mode": "windowed",
+   "name": "test_ui_tour_no_raw_keys` (창 모드)"
+  },
+  {
+   "id": "IT-LO-07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 416,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_core_catalog_completeness"
+  },
+  {
+   "id": "IT-LO-08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.8 IT-LO — Localization 연동 (REQ-TEST-012 「언어 전환 시 열린 화면·모듈 텍스트 갱신, 키 누락 0」)",
+   "line": 417,
+   "phase": 1,
+   "conditional": "",
+   "mode": "windowed",
+   "name": "test_pseudo_locale_xx_no_overflow` (창 모드)"
+  },
+  {
+   "id": "LK-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 428,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_menu_scene_menu_no_residual_nodes"
+  },
+  {
+   "id": "LK-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 429,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_hub_puzzle_hub_cycles"
+  },
+  {
+   "id": "LK-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 430,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_event_bus_connections_restored"
+  },
+  {
+   "id": "LK-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 431,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_world_switch_releases_scope"
+  },
+  {
+   "id": "LK-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 432,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_ui_stack_push_pop"
+  },
+  {
+   "id": "LK-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 433,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_tweens_die_with_nodes"
+  },
+  {
+   "id": "LK-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 434,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_hidden_and_offscreen_not_processing"
+  },
+  {
+   "id": "LK-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 435,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_resource_manager_cache_hit"
+  },
+  {
+   "id": "LK-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 436,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_release_scope_drops_refs"
+  },
+  {
+   "id": "LK-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 437,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_lambda_subscription_probe"
+  },
+  {
+   "id": "ES-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 443,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_pause_menu_during_run"
+  },
+  {
+   "id": "ES-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 444,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_focus_loss_auto_pause"
+  },
+  {
+   "id": "ES-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 445,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_exit_to_hub_during_run"
+  },
+  {
+   "id": "ES-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 446,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_quit_request_during_run"
+  },
+  {
+   "id": "ES-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 447,
+   "phase": 3,
+   "conditional": "",
+   "mode": "windowed",
+   "name": "test_window_resize_during_run` (창 모드)"
+  },
+  {
+   "id": "ES-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 448,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_button_mashing_fuzz"
+  },
+  {
+   "id": "ES-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 449,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_edit_locked_while_running"
+  },
+  {
+   "id": "ES-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 450,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_speed_change_during_run"
+  },
+  {
+   "id": "ES-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 451,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_endless_program_keeps_ui_responsive"
+  },
+  {
+   "id": "ES-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 452,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_pause_menu_leave_completes_transition"
+  },
+  {
+   "id": "ES-T11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 453,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_long_pause_during_presentation_no_timeout"
+  },
+  {
+   "id": "ES-T12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 454,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_shell_keeps_processing_while_tree_paused` (P1)"
+  },
+  {
+   "id": "ES-T13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 455,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_success_saved_before_outcome_presentation` (P4)"
+  },
+  {
+   "id": "ES-T14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리",
+   "line": 456,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_leave_during_ending_keeps_success` (P4)"
+  },
+  {
+   "id": "PS-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 466,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_engine_version_pinned"
+  },
+  {
+   "id": "PS-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 467,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_renderer_compatibility_everywhere"
+  },
+  {
+   "id": "PS-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 468,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_gdunit_reporting_strict"
+  },
+  {
+   "id": "PS-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 469,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_typed_warnings_as_errors"
+  },
+  {
+   "id": "PS-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 470,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_core_version_matches_project"
+  },
+  {
+   "id": "PS-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 471,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_only_app_autoload"
+  },
+  {
+   "id": "PS-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 472,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_export_filters"
+  },
+  {
+   "id": "PS-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 473,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_third_party_ledger_complete"
+  },
+  {
+   "id": "PS-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 474,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_custom_user_dir"
+  },
+  {
+   "id": "PS-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 475,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_import_etc2_astc_enabled"
+  },
+  {
+   "id": "PS-T11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 476,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_test_directories_exist"
+  },
+  {
+   "id": "PS-T12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 477,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_no_provisional_project_name"
+  },
+  {
+   "id": "PS-T13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 478,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_product_name_and_hidpi"
+  },
+  {
+   "id": "PS-T14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 479,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_input_map_matches_adr"
+  },
+  {
+   "id": "PS-T15",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 480,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_engine_file_logging_off"
+  },
+  {
+   "id": "L10N-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 486,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_core_key_sets_equal"
+  },
+  {
+   "id": "L10N-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 487,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_core_placeholders_match"
+  },
+  {
+   "id": "L10N-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 488,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_referenced_keys_exist"
+  },
+  {
+   "id": "L10N-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 489,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_hardcoded_text_detector"
+  },
+  {
+   "id": "LG-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 497,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_logs_and_reports_have_no_personal_data"
+  },
+  {
+   "id": "LG-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.10 PS — 프로젝트 설정·정적 규칙 · L10N — Core 카탈로그",
+   "line": 498,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_privacy_scanner_selftest"
+  },
+  {
+   "id": "LC-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 506,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 507,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 508,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 509,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 510,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 511,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 512,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 513,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 514,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 515,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 516,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 517,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 518,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 519,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T15",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 520,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T16",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 521,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T17",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 522,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T18",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 524,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T19",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 525,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T20",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 526,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T21",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 527,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T22",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 528,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T23",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 529,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T24",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 530,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T25",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 531,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T26",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 532,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T27",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 533,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T28",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 534,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T29",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 535,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T30",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 536,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T31",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 537,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "LC-T32",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.11 LC — 계층 검사기 자기 검증 (`tests/unit/tools/test_layer_rules.gd`, ARCHITECTURE §2.4 \"검사기 자체 검증\", P1)",
+   "line": 538,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 548,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 549,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 550,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 551,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 552,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 553,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 554,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 555,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 556,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 557,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-11",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 558,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-12",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 559,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-13",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 560,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "SELF-14",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.12 SELF — CI 판정기 자기 검증 (§4.5 — REQ-TEST-901 \"일부러 실패시킨 테스트가 실패로 판정되는 기록\", REQ-PROC-115)",
+   "line": 561,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "PB-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 569,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_procedural_mesh_triangle_budgets"
+  },
+  {
+   "id": "PB-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 570,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_texture_sizes_within_budget"
+  },
+  {
+   "id": "PB-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 571,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_no_forbidden_post_processing"
+  },
+  {
+   "id": "PB-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 572,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_shadow_policy"
+  },
+  {
+   "id": "PB-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 573,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_board_uses_multimesh"
+  },
+  {
+   "id": "PB-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 574,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_quality_presets_apply"
+  },
+  {
+   "id": "PB-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 575,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_vm_step_cost_recorded"
+  },
+  {
+   "id": "PB-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 576,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_perf_result_has_cpu_gpu_fields"
+  },
+  {
+   "id": "PB-T09",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 577,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_perf_overlay_lists_cpu_gpu"
+  },
+  {
+   "id": "PB-T10",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)",
+   "line": 578,
+   "phase": 3,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_puzzle_subviewport_pixel_cap_and_update_policy"
+  },
+  {
+   "id": "SCN-01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)",
+   "line": 584,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_explore_movement_script"
+  },
+  {
+   "id": "SCN-02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)",
+   "line": 585,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_collision_and_fall_recovery"
+  },
+  {
+   "id": "SCN-03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)",
+   "line": 586,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_block_editor_drag_and_tap"
+  },
+  {
+   "id": "SCN-04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)",
+   "line": 587,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_w1_full_autoplay"
+  },
+  {
+   "id": "SCN-05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)",
+   "line": 588,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_learning_objectives_coverage"
+  },
+  {
+   "id": "SCN-06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)",
+   "line": 589,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_full_game_autoplay"
+  },
+  {
+   "id": "CT-T01",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 598,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_board_size_per_world"
+  },
+  {
+   "id": "CT-T02",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 599,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_height_range_per_world"
+  },
+  {
+   "id": "CT-T03",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 600,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_stage_count_per_world"
+  },
+  {
+   "id": "CT-T04",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 601,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_intro_stage_has_block_slack"
+  },
+  {
+   "id": "CT-T05",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 602,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_new_blocks_per_stage"
+  },
+  {
+   "id": "CT-T06",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 603,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_first_stages_end_on_goals_met"
+  },
+  {
+   "id": "CT-T07",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 604,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_next_world_unlock_not_single_gate"
+  },
+  {
+   "id": "CT-T08",
+   "source": "docs/quality/TEST_PLAN.md",
+   "section": "3.15 CT — 모듈별 콘텐츠 규칙 (`tests/module/test_content_rules.gd`, 수정 라운드 1 — Queen 지시)",
+   "line": 605,
+   "phase": 4,
+   "conditional": "",
+   "mode": "headless",
+   "name": "test_content_rules_table_covers_modules"
+  }
+ ]
+}
