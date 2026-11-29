@@ -1,0 +1,191 @@
+class_name NpcView
+extends Node3D
+## 허브 NPC 하나(ARCHITECTURE §7.2 Npcs — 마커 위치에 WorldHubController가 둔다). 지나갈 수 없는 몸(LAYER_NPC) · 상호작용 대상(Interactable) ·
+## 말풍선 자리(BubbleAnchor — HUD가 화면 위치로 바꿔 쓴다, P4) · 리그 자리(RigSocket — NPC 리그도 **주입**, 구체 클래스를 모른다).
+## 상호작용 응답: 말 건 쪽으로 돌아보고(부드럽게) 리그 `interact` → interacted(npc_id). 대사·미션은 허브(P4 MissionService).
+## 리그가 없으면 자리 표시 몸을 보인다. 가까이 와서 대상으로 골라지면 머리 위 표시(FocusCue)가 켜진다.
+
+signal interacted(npc_id: StringName)
+
+const BODY_RADIUS: float = 0.35
+const BODY_HEIGHT: float = 1.3
+const BUBBLE_HEIGHT: float = 1.9
+const TURN_RATE: float = 8.0       # 1/s — 돌아보기 감쇠
+
+@export var npc_id: StringName = &""
+
+var _rig: CharacterRig = null
+var _rig_socket: Node3D = null
+var _placeholder: Node3D = null
+var _interactable: Interactable = null
+var _bubble: Marker3D = null
+var _cue: MeshInstance3D = null
+var _face_yaw: float = 0.0
+var _facing_active: bool = false
+
+
+func _init() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	body.collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_NPC)
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = BODY_RADIUS
+	capsule.height = BODY_HEIGHT
+	shape.shape = capsule
+	shape.position = Vector3(0.0, BODY_HEIGHT * 0.5, 0.0)
+	body.add_child(shape)
+	add_child(body)
+	_interactable = Interactable.new()
+	_interactable.name = "Talk"
+	_interactable.kind = &"npc"
+	_interactable.position = Vector3(0.0, BODY_HEIGHT * 0.5, 0.0)
+	_interactable.interacted.connect(_on_interacted)
+	_interactable.focus_changed.connect(_on_focus_changed)
+	add_child(_interactable)
+	_bubble = Marker3D.new()
+	_bubble.name = "BubbleAnchor"
+	_bubble.position = Vector3(0.0, BUBBLE_HEIGHT, 0.0)
+	add_child(_bubble)
+	_rig_socket = Node3D.new()
+	_rig_socket.name = "RigSocket"
+	add_child(_rig_socket)
+	_placeholder = _make_placeholder()
+	add_child(_placeholder)
+	_cue = _make_cue()
+	_cue.visible = false
+	_bubble.add_child(_cue)
+
+
+func _ready() -> void:
+	_interactable.target_id = npc_id
+	_face_yaw = rotation.y
+
+
+## NPC 리그 주입(RigFactory → ProceduralNpcRig 등). null이면 자리 표시 몸.
+func set_rig(rig: CharacterRig) -> void:
+	if _rig == rig:
+		return
+	if _rig != null and is_instance_valid(_rig):
+		if _rig.state_finished.is_connected(_on_rig_state_finished):
+			_rig.state_finished.disconnect(_on_rig_state_finished)
+		if _rig.get_parent() == _rig_socket:
+			_rig_socket.remove_child(_rig)
+			_rig.queue_free()
+	_rig = rig
+	if _rig != null:
+		if _rig.get_parent() != null:
+			_rig.get_parent().remove_child(_rig)
+		_rig_socket.add_child(_rig)
+		_rig.position = Vector3.ZERO
+		_rig.rotation = Vector3.ZERO
+		_rig.state_finished.connect(_on_rig_state_finished)
+		_rig.set_locomotion(0.0)
+	_placeholder.visible = _rig == null
+
+
+func get_rig() -> CharacterRig:
+	return _rig
+
+
+func set_npc_id(value: StringName) -> void:
+	npc_id = value
+	_interactable.target_id = value
+
+
+func get_interactable() -> Interactable:
+	return _interactable
+
+
+func get_bubble_anchor() -> Marker3D:
+	return _bubble
+
+
+## 말풍선 자리의 전역 위치(HUD가 camera.unproject_position으로 화면 좌표로)
+func get_bubble_position() -> Vector3:
+	return _bubble.global_position
+
+
+func is_focused() -> bool:
+	return _interactable.is_focused()
+
+
+## 수평으로 그 점을 바라보게(instant = 즉시, 아니면 감쇠 회전)
+func face_toward(point: Vector3, instant: bool = false) -> void:
+	var flat := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
+	if flat.length_squared() < 1e-4:
+		return
+	_face_yaw = ExploreLocomotion.yaw_of(flat)
+	_facing_active = not instant
+	if instant:
+		rotation.y = _face_yaw
+
+
+func _process(delta: float) -> void:
+	if not _facing_active:
+		return
+	rotation.y = ExploreLocomotion.turn_toward(rotation.y, _face_yaw, TURN_RATE, delta)
+	if absf(angle_difference(rotation.y, _face_yaw)) < 0.01:
+		rotation.y = _face_yaw
+		_facing_active = false
+
+
+func _on_interacted(by: Node3D) -> void:
+	if by != null:
+		face_toward(by.global_position)
+	if _rig != null:
+		_rig.play_state(&"interact", {})
+	interacted.emit(npc_id)
+
+
+## 한 번 재생 상태(interact 등)가 끝나면 서 있는 상태로 되돌린다(N-B10 — 혼합 값을 다시 보낸다)
+func _on_rig_state_finished(_state: StringName) -> void:
+	if _rig != null:
+		_rig.set_locomotion(0.0)
+
+
+func _on_focus_changed(focused: bool) -> void:
+	_cue.visible = focused
+
+
+func _make_placeholder() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Placeholder"
+	var body := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = BODY_RADIUS * 0.8
+	mesh.bottom_radius = BODY_RADIUS
+	mesh.height = BODY_HEIGHT
+	mesh.radial_segments = 10
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#8E7CC3")
+	mesh.material = mat
+	body.mesh = mesh
+	body.position = Vector3(0.0, BODY_HEIGHT * 0.5, 0.0)
+	root.add_child(body)
+	var face := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.3, 0.12, 0.12)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color("#FFFFFF")
+	box.material = fmat
+	face.mesh = box
+	face.position = Vector3(0.0, BODY_HEIGHT * 0.78, -BODY_RADIUS * 0.85)
+	root.add_child(face)
+	return root
+
+
+## 대상으로 골라졌을 때 머리 위에 뜨는 작은 노란 마름모(HUD 말풍선 아이콘은 P4 — 이것은 시험 허브용 3D 표시)
+func _make_cue() -> MeshInstance3D:
+	var cue := MeshInstance3D.new()
+	cue.name = "FocusCue"
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(0.28, 0.28, 0.08)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#FFC93C")
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = mat
+	cue.mesh = mesh
+	cue.rotation_degrees = Vector3(180.0, 0.0, 0.0)   # 아래를 가리키는 삼각형
+	return cue

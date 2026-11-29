@@ -1,0 +1,438 @@
+class_name PlayerController
+extends CharacterBody3D
+## 탐험 모드 물리 이동(ARCHITECTURE §5.15 — 허브 씬 Player, player.tscn). 걷기·달리기(입력 세기·달리기 키)·이동 방향으로 몸 돌리기·
+## 제자리 회전(멈춘 채 크게 방향을 바꿀 때 — rig `turn`)·점프(코요테·입력 버퍼)·상호작용(InteractionArea가 고른 대상 하나)·
+## 경사(floor_max_angle 46° — 미끄러지지 않음)·계단 오르기(step up ≤ 0.3 m — 몸통 캡슐을 0.3 m 띄우고 그 아래를 "다리" 광선
+## SeparationRayShape3D가 받친다: 광선이 다음 단 윗면에 닿으면 몸을 들어 올린다 — Godot 문서의 계단 방식)·좁은 틈(지름 0.6 m)·
+## 끼임 방지(StuckWatchdog)·
+## 섬 밖 낙하 → 1.0 s 뒤 **정해진 복귀 지점**(허브가 준 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것, 없으면 시작 지점 — 벌점 없음).
+## 모양·애니메이션은 주입받은 CharacterRig의 set_locomotion·play_state만 부른다 — 구체 리그 클래스를 모른다(§9, 리그 교체 시험).
+## 리그가 없으면 자리 표시 캡슐을 보인다(P2 시험 허브 — 보코 리그 연결은 P2-D).
+## 입력은 InputManager만(EXPLORE 문맥일 때만 값이 나온다 — 모달·퍼즐 중 이동 0). 퍼즐 모드에는 없다(REQ-MODE-902).
+## 트리 일시정지 때 멈춘다(process_mode 상속 — 허브 루트 PAUSABLE, §7.1). 수치 = PlayerTuning(정본 GAME_DESIGN §4.1.2).
+signal interacted(target_id: StringName)             # NPC·게시판·물체 — WorldHubController가 받는다
+signal focus_target_changed(target_id: StringName)   # 가장 가까운 상호작용 대상(&"" = 없음) — HUD 말풍선
+signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 뒤 복귀 지점(벌점 없음)
+signal unstuck(recovered_to_point: bool)             # 끼임 감시가 빠져나오기를 했다(진단 — 1단계 들어 올림 false · 2단계 복귀 지점 true)
+
+const BODY_CENTER: float = PlayerTuning.BODY_HEIGHT * 0.5
+const SECOND_TRIP_WINDOW_SEC: float = 3.0
+
+var _services: AppServices = null
+var _input: InputManager = null
+var _rig: CharacterRig = null
+var _camera: CameraController = null
+var _input_enabled: bool = true
+
+var _rig_socket: Node3D = null
+var _placeholder: Node3D = null
+var _interaction: InteractionArea = null
+var _watchdog := StuckWatchdog.new()
+
+var _coyote: float = 0.0
+var _jump_buffer: float = 0.0
+var _floor_time: float = 0.0
+var _turn_left: float = 0.0
+var _turn_from: float = 0.0
+var _turn_to: float = 0.0
+var _locomotion: float = -1.0
+
+var _spawn: Vector3 = Vector3.ZERO
+var _recovery_points := PackedVector3Array()
+var _fall_limit: float = -INF
+var _last_safe: Vector3 = Vector3.ZERO
+var _recovering: bool = false
+var _recover_left: float = 0.0
+var _since_trip: float = 999.0
+
+var jumps: int = 0                 # 진단·시험: 점프 횟수
+var recoveries: int = 0            # 진단·시험: 낙하 복귀 횟수
+
+
+func _init() -> void:
+	collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_PLAYER)
+	collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD) | PlayerTuning.bit(PlayerTuning.LAYER_NPC)
+	floor_max_angle = deg_to_rad(PlayerTuning.FLOOR_MAX_ANGLE_DEG)
+	floor_snap_length = PlayerTuning.FLOOR_SNAP
+	floor_stop_on_slope = true
+	floor_constant_speed = true
+	floor_block_on_wall = true
+	safe_margin = PlayerTuning.SAFE_MARGIN
+	# 몸통 캡슐(발밑 0.3 m 위부터 머리 1.2 m까지) + 다리 광선(발밑까지 — 계단·경사에서 몸을 받친다, slide_on_slope 끔 = 경사에서 미끄러지지 않음)
+	var shape := CollisionShape3D.new()
+	shape.name = "Body"
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = PlayerTuning.BODY_RADIUS
+	capsule.height = PlayerTuning.BODY_HEIGHT - PlayerTuning.STEP_HEIGHT
+	shape.shape = capsule
+	shape.position = Vector3(0.0, PlayerTuning.STEP_HEIGHT + capsule.height * 0.5, 0.0)
+	add_child(shape)
+	var legs := CollisionShape3D.new()
+	legs.name = "Legs"
+	var ray := SeparationRayShape3D.new()
+	ray.length = PlayerTuning.STEP_HEIGHT + PlayerTuning.LEG_RAY_OVERLAP
+	ray.slide_on_slope = false
+	legs.shape = ray
+	legs.position = Vector3(0.0, PlayerTuning.STEP_HEIGHT + PlayerTuning.LEG_RAY_OVERLAP, 0.0)
+	legs.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	add_child(legs)
+	_rig_socket = Node3D.new()
+	_rig_socket.name = "RigSocket"
+	add_child(_rig_socket)
+	_placeholder = _make_placeholder()
+	add_child(_placeholder)
+	_interaction = InteractionArea.new()
+	_interaction.name = "InteractionArea"
+	_interaction.position = Vector3(0.0, BODY_CENTER, 0.0)
+	add_child(_interaction)
+	_interaction.target_changed.connect(_on_target_changed)
+
+
+func setup(services: AppServices, input: InputManager, rig: CharacterRig, camera: CameraController) -> void:
+	_services = services
+	set_input(input)
+	set_camera(camera)
+	set_rig(rig)
+
+
+func set_input(input: InputManager) -> void:
+	if _input != null and _input.action_triggered.is_connected(_on_action):
+		_input.action_triggered.disconnect(_on_action)
+	_input = input
+	if _input != null:
+		_input.action_triggered.connect(_on_action)
+
+
+func set_camera(camera: CameraController) -> void:
+	_camera = camera
+
+
+## 리그 주입(RigFactory가 만든 것 — 구체 클래스를 모른다). null이면 자리 표시 캡슐. 앞 리그는 소켓에서 떼어 버린다.
+func set_rig(rig: CharacterRig) -> void:
+	if _rig == rig:
+		return
+	if _rig != null and is_instance_valid(_rig):
+		if _rig.state_finished.is_connected(_on_rig_state_finished):
+			_rig.state_finished.disconnect(_on_rig_state_finished)
+		if _rig.get_parent() == _rig_socket:
+			_rig_socket.remove_child(_rig)
+			_rig.queue_free()
+	_rig = rig
+	_locomotion = -1.0
+	if _rig != null:
+		if _rig.get_parent() != null:
+			_rig.get_parent().remove_child(_rig)
+		_rig_socket.add_child(_rig)
+		_rig.position = Vector3.ZERO
+		_rig.rotation = Vector3.ZERO
+		_rig.state_finished.connect(_on_rig_state_finished)
+	_placeholder.visible = _rig == null
+	_push_locomotion(0.0)
+
+
+func get_rig() -> CharacterRig:
+	return _rig
+
+
+## 대화·컷신·전환 중 false — 이동 0, 점프·상호작용 무시(속도는 감속으로 멈춘다)
+func set_input_enabled(enabled: bool) -> void:
+	_input_enabled = enabled
+	if not enabled:
+		_jump_buffer = 0.0
+		_watchdog.reset()
+
+
+func is_input_enabled() -> bool:
+	return _input_enabled
+
+
+## 마커 위치로(속도 0). facing = 바라볼 수평 방향(0이면 그대로)
+func place_at(target_position: Vector3, facing: Vector3) -> void:
+	global_position = target_position
+	velocity = Vector3.ZERO
+	var flat := Vector3(facing.x, 0.0, facing.z)
+	if flat.length_squared() > 1e-6:
+		rotation.y = ExploreLocomotion.yaw_of(flat)
+	_last_safe = target_position
+	_turn_left = 0.0
+	_jump_buffer = 0.0
+	_coyote = 0.0
+	_floor_time = 0.0
+	_watchdog.reset()
+	_push_locomotion(0.0)
+	if _camera != null and _camera.is_inside_tree():
+		_camera.snap(true)
+
+
+## 허브가 준다: 시작 지점(복귀 지점이 없을 때의 복귀 지점 · 복귀 뒤 바라볼 쪽) · 정해진 복귀 지점들 · 이 높이 아래 = 섬 밖
+func set_spawn(spawn_position: Vector3) -> void:
+	_spawn = spawn_position
+	if _fall_limit == -INF:
+		_fall_limit = spawn_position.y - PlayerTuning.FALL_BELOW_SPAWN
+
+
+func set_recovery_points(points: PackedVector3Array) -> void:
+	_recovery_points = points.duplicate()
+
+
+func set_fall_limit(y: float) -> void:
+	_fall_limit = y
+
+
+func get_fall_limit() -> float:
+	return _fall_limit
+
+
+func is_recovering() -> bool:
+	return _recovering
+
+
+func get_last_safe_position() -> Vector3:
+	return _last_safe
+
+
+func get_interaction_area() -> InteractionArea:
+	return _interaction
+
+
+func get_focus_target_id() -> StringName:
+	return _interaction.get_target_id()
+
+
+func get_horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func get_facing() -> Vector3:
+	return ExploreLocomotion.facing_of(rotation.y)
+
+
+func is_turning_in_place() -> bool:
+	return _turn_left > 0.0
+
+
+func get_watchdog() -> StuckWatchdog:
+	return _watchdog
+
+
+## 낙하 복귀 지점: 정해진 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것(없으면 시작 지점)
+func recovery_target() -> Vector3:
+	if _recovery_points.is_empty():
+		return _spawn
+	var best: Vector3 = _recovery_points[0]
+	var best_d: float = INF
+	for p: Vector3 in _recovery_points:
+		var d: float = Vector2(p.x - _last_safe.x, p.z - _last_safe.z).length()
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
+func _physics_process(delta: float) -> void:
+	if _recovering:
+		_process_recovery(delta)
+		return
+	var accepting: bool = _input_enabled and _input != null
+	var move: Vector2 = _input.get_move_vector() if accepting else Vector2.ZERO
+	var run_held: bool = _input.is_run_held() if accepting else false
+	var view_yaw: float = _camera.get_view_yaw() if _camera != null else 0.0
+	var dir: Vector3 = ExploreLocomotion.world_direction(move, view_yaw)
+	var strength: float = dir.length()
+	var on_floor: bool = is_on_floor()
+	var hspeed: float = get_horizontal_speed()
+	# --- 바닥·점프 시간
+	if on_floor:
+		_coyote = PlayerTuning.COYOTE_SEC
+		_floor_time += delta
+	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+		_floor_time = 0.0
+	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+	_since_trip += delta
+	# --- 몸 돌리기: 제자리 회전(멈춘 채 크게 바꿀 때) / 이동 방향으로 감쇠 회전
+	if _turn_left > 0.0:
+		_turn_left = maxf(_turn_left - delta, 0.0)
+		var t: float = 1.0 - _turn_left / PlayerTuning.TURN_IN_PLACE_SEC
+		rotation.y = wrapf(_turn_from + angle_difference(_turn_from, _turn_to) * t, -PI, PI)
+	elif strength > 0.0:
+		var want_yaw: float = ExploreLocomotion.yaw_of(dir)
+		if on_floor and ExploreLocomotion.needs_turn_in_place(rotation.y, want_yaw, hspeed):
+			_start_turn_in_place(want_yaw)
+		else:
+			rotation.y = ExploreLocomotion.turn_toward(rotation.y, want_yaw, PlayerTuning.TURN_RATE, delta)
+	# --- 수평 속도(제자리 회전 중에는 0으로)
+	var target_vel := Vector3.ZERO
+	if strength > 0.0 and _turn_left <= 0.0:
+		target_vel = dir.normalized() * ExploreLocomotion.target_speed(strength, run_held)
+	var hv: Vector3 = ExploreLocomotion.approach_velocity(velocity, target_vel, on_floor, delta)
+	# --- 수직 속도·점프
+	var vy: float = velocity.y
+	if on_floor and vy <= 0.0:
+		vy = 0.0
+	else:
+		vy = ExploreLocomotion.apply_gravity(vy, delta)
+	if _jump_buffer > 0.0 and _coyote > 0.0 and accepting:
+		vy = PlayerTuning.jump_velocity()
+		_jump_buffer = 0.0
+		_coyote = 0.0
+		_turn_left = 0.0
+		jumps += 1
+		if _rig != null:
+			_rig.play_state(&"jump", {})
+	velocity = Vector3(hv.x, vy, hv.z)
+	# --- 미끄러지며 이동(계단은 다리 광선이 들어 올린다 — _init)
+	var before: Vector3 = global_position
+	move_and_slide()
+	var after: Vector3 = global_position
+	var moved: float = Vector2(after.x - before.x, after.z - before.z).length() + absf(after.y - before.y)
+	on_floor = is_on_floor()
+	# --- 끼임 감시
+	var wants_move: bool = strength > 0.0 and _turn_left <= 0.0
+	var blocked: bool = _blocked_by_wall(dir)
+	var vertical: bool = absf(velocity.y) > 0.5
+	if _watchdog.update(delta, wants_move, moved, blocked, on_floor, vertical):
+		_unstick()
+	# --- 안전 지점 기억
+	if on_floor and _floor_time >= PlayerTuning.SAFE_POINT_MIN_FLOOR_SEC:
+		_last_safe = global_position
+	# --- 섬 밖 낙하
+	if global_position.y < _fall_limit:
+		_begin_fall()
+		return
+	# --- 리그·상호작용 대상
+	_push_locomotion(ExploreLocomotion.speed_ratio(get_horizontal_speed()) if on_floor or _locomotion < 0.0 else _locomotion_or_zero())
+	if accepting:
+		_interaction.refresh(global_position + Vector3.UP * BODY_CENTER, get_facing())
+	else:
+		_interaction.clear()
+
+
+func _start_turn_in_place(want_yaw: float) -> void:
+	_turn_from = rotation.y
+	_turn_to = want_yaw
+	_turn_left = PlayerTuning.TURN_IN_PLACE_SEC
+	if _rig != null:
+		_rig.play_state(&"turn", {"direction": ExploreLocomotion.turn_direction_name(_turn_from, _turn_to)})
+
+
+## 입력 방향을 막는 가파른 면에 닿아 있는가(벽 밀기 = 끼임 아님)
+func _blocked_by_wall(dir: Vector3) -> bool:
+	if dir.length_squared() < 1e-6:
+		return false
+	var d: Vector3 = dir.normalized()
+	for i: int in range(get_slide_collision_count()):
+		var c: KinematicCollision3D = get_slide_collision(i)
+		var n: Vector3 = c.get_normal()
+		if n.y < cos(floor_max_angle) and Vector3(n.x, 0.0, n.z).normalized().dot(d) < -0.2:
+			return true
+	return false
+
+
+## 끼임 빠져나오기: 1단계 살짝 들어 올림 · 3 s 안에 또 걸리면 2단계 복귀 지점으로
+func _unstick() -> void:
+	if _since_trip < SECOND_TRIP_WINDOW_SEC:
+		_since_trip = 999.0
+		place_at(recovery_target(), _spawn - recovery_target())
+		unstuck.emit(true)
+		return
+	_since_trip = 0.0
+	global_position += Vector3.UP * PlayerTuning.STUCK_NUDGE_UP
+	velocity = Vector3.ZERO
+	unstuck.emit(false)
+
+
+func _begin_fall() -> void:
+	_recovering = true
+	_recover_left = PlayerTuning.FALL_RECOVER_DELAY_SEC
+	_turn_left = 0.0
+	_jump_buffer = 0.0
+	_interaction.clear()
+	_push_locomotion(0.0)
+	if _camera != null:
+		_camera.hold(true)
+
+
+func _process_recovery(delta: float) -> void:
+	_recover_left -= delta
+	velocity = Vector3(0.0, ExploreLocomotion.apply_gravity(velocity.y, delta), 0.0)
+	move_and_slide()
+	if _recover_left > 0.0:
+		return
+	_recovering = false
+	var target: Vector3 = recovery_target()
+	if _camera != null:
+		_camera.hold(false)
+	place_at(target, _spawn - target)
+	recoveries += 1
+	fell_and_recovered.emit()
+
+
+func _on_action(action: StringName) -> void:
+	if not _input_enabled or _recovering or not is_inside_tree() or not can_process():
+		return
+	if action == &"jump":
+		_jump_buffer = PlayerTuning.JUMP_BUFFER_SEC
+	elif action == &"interact":
+		_interact()
+
+
+func _interact() -> void:
+	var target: Interactable = _interaction.get_target()
+	if target == null:
+		return
+	if _rig != null:
+		_rig.play_state(&"interact", {"target": target.target_id})
+	target.activate(self)
+	interacted.emit(target.target_id)
+
+
+func _on_target_changed(target_id: StringName) -> void:
+	focus_target_changed.emit(target_id)
+
+
+## 한 번 재생 상태(jump·turn·interact)가 끝나면 다음 프레임에 지금 이동 혼합 값을 다시 보낸다(N-B10 — 혼합 값이 그대로여도)
+func _on_rig_state_finished(_state: StringName) -> void:
+	_locomotion = -1.0
+
+
+func _locomotion_or_zero() -> float:
+	return maxf(_locomotion, 0.0)
+
+
+func _push_locomotion(ratio: float) -> void:
+	if _rig == null:
+		_locomotion = ratio
+		return
+	if absf(ratio - _locomotion) < 0.001:
+		return
+	_locomotion = ratio
+	_rig.set_locomotion(ratio)
+
+
+## 리그가 없을 때 보이는 자리 표시 몸(캡슐 + 앞 표시 — 방향이 보이게)
+func _make_placeholder() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Placeholder"
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = PlayerTuning.BODY_RADIUS
+	capsule.height = PlayerTuning.BODY_HEIGHT
+	capsule.radial_segments = 12
+	capsule.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#FFC93C")
+	capsule.material = mat
+	body.mesh = capsule
+	body.position = Vector3(0.0, BODY_CENTER, 0.0)
+	root.add_child(body)
+	var nose := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.22, 0.14, 0.2)
+	var nmat := StandardMaterial3D.new()
+	nmat.albedo_color = Color("#3A86FF")
+	box.material = nmat
+	nose.mesh = box
+	nose.position = Vector3(0.0, BODY_CENTER + 0.25, -PlayerTuning.BODY_RADIUS)
+	root.add_child(nose)
+	return root
