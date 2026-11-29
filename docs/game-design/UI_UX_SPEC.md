@@ -1,11 +1,11 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.3, Phase 0 — 수정 라운드 1)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4, Phase 1 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
 | 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
 | 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
-| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) |
 | 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
 | 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
 | 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
@@ -1413,6 +1413,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-11-28 | 0.1 | 같은 날 CODING_ENGINE·GAME_DESIGN 초안과 맞춤: 상태 기계 K-13, `endless_loop`, 되돌리기 100단계, `value_number` 안 셈, 함수·변수 프리셋 이름, 카메라 프리셋(B3 값), 실패 반복 F6, 보상 화면 par 표시·과정 격려, 월드·NPC 이름 | B4 |
 | 2026-11-28 | 0.2 | CODING_ENGINE 완성본·BRIEF D-031·D-032 반영(Queen 지시): 실패 = 실패 패널(실패 칸 반대쪽 가장자리, CE `FailureExplanation` 그대로) / 경고 = 보드 위 짧은 말풍선 + "살펴볼 것" 모음, 종료 실패 코드 목록에 `internal_error`·`endless_loop`, `forever_limit`은 메시지 변형 키로, 검증 말풍선 1개씩(CE §4.5), 편집 잠금 "멈추고 고쳐 볼까?" + [멈추기], 삽입 커서 ED-CUR·`drop_targets()`·감싸기/풀기, 한 단계 정보·조건 설명(`core.debug.*`), 시간 한도 1배속 환산, 즉시 실행 EXPLORED, §6.15 구름 발판 박자 표시, DM-UX-13 | B4 |
 | 2026-11-29 | 0.3 | **수정 라운드 1**(Queen `FIX_ROUND_1.md`, 수정자 F3): ① R1-003·역방향 정합 — §4.2 3항·§4.4·§8·UX-A03의 수동 UI 배율을 1.0·1.25·1.5(하한 1.0, 실제 = max(자동, 수동), D-036·DATA_MODEL v0.3 §12.4)로, §4.4 "수동 1.0 → 물리 43 px" 행 삭제 ② R1-008 — Compact TopBar 제목 `(88,4) 516×64`(간격 12) ③ KNOWN #3 — §6.15 감지 = `tick + 1`(D-031 갱신·DM TP-5), "곧 사라짐/곧 나타남"을 다음 틱 기준으로, 확정 이벤트 이름(`entity_state_changed{cause: tick}`·`actor_fell{by_command: vanish}`·`BoardSnapshot.tick`·`SenseResult.tick`·`TimedPlatformRule.is_solid`), 실패 변형 `fell_void.vanish` ④ 역방향 정합 — S-6·§6.1 상태 이름 AR v0.3 10개, §3.1·§4.6 "A2 수정 필요" 삭제, §12.2 DM-UX-01~13·§12.3 BP-UX-1~6 처리 열(반영됨/보류), §12.4 처리 표시 ⑤ R2-008 — 오프닝 이야기를 §2.1(★20 `cutscene`)·§2.2 다이어그램·§2.4 흐름("언어 → 별명 → 오프닝 이야기 → 허브", W1 `hub.intro_cutscene`)·건너뛰기·다시 보기·훅 없을 때 규칙, U-UX-20 ⑥ QD-8·R2-018 — 일시정지 메뉴 「⟳ 다시 실행」, Restart 표기 하나로(§4.1·§6.1·§6.13·§9.4·UX-R01 예외) ⑦ R2-019 — §9.3 L-1 범위 = ADR-0008 결정 6(표시 지점 목록 확장) ⑧ QD-9·R2-020 — 블록 수 한도·초과 등 경고 표시 주황(§5.8·§7.3·UX-R22) ⑨ R2-014·015 — "또?"·"또 여기서!" 삭제·금지어 추가, 실패 문구 각 ≤ 30자·1문장으로, 첫 말풍선 규칙(§1.3) ⑩ QD-5 — 부록 A REQ 추적표(67행), 머리말 REQ·BRIEF 결정 갱신, REQ-UI-904·905·906·EXEC-905·PROG-904·BRAND-001·ARCH-020 인용·보강 | F3(수정 라운드 1) |
+| 2026-11-29 | 0.4 | **Phase 1 정본 동기화**(병합 코드 대조 — 더하기·정정만, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §7.4 글꼴 확정(D-040 OD-03)과 테마 규칙 — 제목·버튼·블록 = `FontVariation(Jua → Pretendard)`, `allow_system_fallback = false`(D-044 D44-5), Jua·Pretendard 글자 범위 실측(P1-C), 동봉 글꼴에 없는 기호는 아이콘으로 · §9.3 L-4 꺾쇠 `【】`·Latin-1 악센트·고정 문자열 원문 길이(N-C05·N-C13), L-1 i18n_check 구현 해석(범위 불변, N-C14) · §10.3 불러오기 안내 = 메인 메뉴가 처음 열린 뒤 1회(D44-1) · **와이어프레임**: WF-14 §4 키 열·표시 경로·TEMP만 정상이면 안내 없음(D44-1·N-B12), WF-02 제품명 키 `core.brand.product_name`(N-C10) | P1-F(Queen 배정) |
 
 ---
 

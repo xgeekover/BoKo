@@ -1,10 +1,10 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.5, Phase 0 — 좁은 재검증 대응)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7, Phase 1 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §14 테스트 23항목과 §13 Phase 0~8 품질 게이트를 **실행 가능한 테스트 스위트·명령·판정 규칙·증거 형식**으로 확정한다. 원문 「실행하지 않은 테스트를 통과했다고 보고하지 않는다」(§16-7)·「Phase별 품질 게이트를 통과하기 전 다음 Phase로 이동하지 않는다」(§16-10)의 **판정 기준 문서**다 |
 | 범위 | 테스트 피라미드·실행 모드·결정성 규칙, 원문 §14 전 항목 → 스위트 매핑, 다른 문서에 케이스가 없는 스위트의 케이스 목록, CI 파이프라인(로컬 스크립트), "있어야 할 테스트" 게이트, Phase 0~8 게이트 판정표, 수동 테스트·플레이테스트, 결함·회귀 관리. 성능 측정 방법론은 `PERFORMANCE_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-010·D-021·D-028·D-031·D-032·D-034·D-037, §8 함정), `docs/_shared/ORIGINAL_SPEC.md` §13·§14·§16, `docs/PRD.md` §4.16 TEST·§4.17 PROC·§7·§8.2, `docs/architecture/ARCHITECTURE.md` §2.4·§4.5·§6·§7·§10, `docs/architecture/DATA_MODEL.md` §7.5·§7.7·§11·§12, `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/coding-system/CODING_ENGINE.md` §13(단위 테스트 241), `docs/module-system/MODULE_SYSTEM.md` §9·§10.3·§12(모듈 테스트 162), `docs/_shared/review/ARCH_REVIEW.md`(R3 독립 검토 — 회귀 §3.17), `docs/_shared/review/FIX_ROUND_2.md`(QD-11~15), `docs/game-design/GAME_DESIGN.md` §7, `docs/game-design/UI_UX_SPEC.md` §11, ADR-0002, **ADR-0021**(CI·"있어야 할 테스트" 게이트), **ADR-0022**(성능 측정), **ADR-0023**(게이트 판정 값·판정 불가 처리), `docs/quality/PERFORMANCE_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-TEST 전부(원문 §14 23항목·자동화·디렉터리·해상도·저사양 + 901·902), REQ-PROC의 진행 규칙(원문 §13 머리·§15·§16·§18)·P0~P8 게이트 판정 방법·901~904, REQ-PLAT-902 — **개별 ID는 부록 A**(넓은 범위 표기는 인용으로 치지 않으므로 여기 다시 적지 않는다) / 공동: REQ-MOD-911(MS), REQ-PROC-124·172~174(PP), REQ-PERF-009·017(PP — CPU/GPU 모니터링 게이트 연결), REQ-UI-020·021·022, REQ-PLAY-016~020, REQ-SAFE-001·802. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -817,6 +817,26 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 
 GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게이트 판정표(§6)가 요구하는 **수동 체크리스트 기록**(MAN-*), **성능 측정 보고서**(PERFORMANCE_PLAN §10.2 — PT-01~06·PT-AB·BENCH, **CPU/GPU 사용량 표 포함**), **휴리스틱 점검 기록**(UX-H01~H14), **어린이 플레이테스트 기록**(없으면 그 항목은 "판정 불가"로 적은 줄과, 진행했다면 그 항목 이름을 적은 사용자 승인 기록 — §7.4), **아키텍처 독립 검토 기록**(`docs/_shared/review/ARCH_REVIEW.md` — P0, §6.2 REQ-PROC-102)이 `docs/phase-reports/evidence/P<N>/`·`docs/release/perf/`·`docs/_shared/review/`에 있는지, 각 기록에 실행자·일시·빌드(커밋)·결과가 있는지. 없으면 그 게이트는 "미실행"(통과 아님).
 
+
+### 5.7 뒤 Phase 산출물을 전제로 하는 계획 ID — 변형 실행 (v0.7, Queen D-045)
+
+계획 표의 어떤 ID는 그 ID의 Phase보다 **뒤 Phase 산출물**을 입력으로 적었다(예: IT-SL-01 "W1 s01~s03를 기준 해답으로 진행" — W1 콘텐츠는 P4, 코딩 엔진은 P3). 이런 ID를 그 Phase에서 빼거나 꾸며 통과시키지 않도록 다음 규칙을 둔다.
+
+| # | 규칙 |
+|---|---|
+| VR-1 | 앞 Phase에서는 **같은 공개 계약 경로**를 테스트 견본 모듈(`tests/fixtures/modules/`)로 실행하는 **변형**으로 시험한다. 함수 이름·`## @test-id` 태그는 계획 표 그대로(R1~R3 판정 그대로), 파일 머리에 주석 `P1 변형 — 원형은 P<n>`(원래 전제가 생기는 Phase)을 단다 |
+| VR-2 | 변형은 **공개 API만** 쓴다 — 저장 파일·`SaveData`를 직접 꾸미거나 서비스 내부를 우회하면 변형이 아니라 꾸밈이다(원문 §16-5·§16-7). |
+| VR-3 | 변형 내용(무엇을 견본으로 바꿨나)을 작업 메모와 Phase 보고서 **"변형 실행" 표**(ID · 원형 입력 · 변형 입력 · 원형 재실행 Phase)에 적는다. 보고 표기는 "통과(변형 — 원형 P<n>)"이고 원형 통과로 세지 않는다 |
+| VR-4 | 원래 전제가 생기는 Phase에서 **원형으로 다시 실행**한다 — 그 Phase 게이트(§6.2)의 요구 ID에 포함하고, 같은 함수 본문을 원형 입력으로 바꾸며 머리 주석을 지운다. 그 Phase 보고서는 "변형 실행" 표의 행마다 원형 실행 결과(run_id)를 적는다(E 게이트 §5.6과 같은 방식 — 없으면 그 게이트는 미실행) |
+| VR-5 | 공개 계약으로도 변형이 불가능하면 **"전제 없음"**으로 보고한다(무엇이 필요한지 적음). 그 ID는 R1 missing으로 남고 Queen이 처리한다 — 꾸며서 채우지 않는다 |
+
+**변형 실행 기록(Phase 1)** — Phase 1 단계 2(P1-E)가 확정해 Phase 1 보고서 "변형 실행" 표로 옮긴다. 이 문서에는 원형 재실행 Phase만 남긴다.
+
+| ID | 원형 입력 | 원형 재실행 Phase | 상태 |
+|---|---|---|---|
+| IT-SL-01 | W1 s01~s03 기준 해답으로 진행(코딩 엔진 + W1 콘텐츠) | P4 | P1 변형 여부 = P1-E 확정 대기 |
+| IT-LO-03 | 실행 중 언어 전환(코딩 엔진 실행) | P3 | P1 변형 여부 = P1-E 확정 대기 |
+
 ---
 
 ## 6. Phase 0~8 품질 게이트 판정표 (원문 §13 · PRD §8.2 `REQ-PROC-1PN` — ADR-0023)
@@ -857,8 +877,8 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | **P1** | | | | | |
 | REQ-PROC-111 | 프로젝트 실행 성공 | 자동 + 수동 | C0~C9 PASS(특히 V3 스크립트 오류 0) + 창 모드로 실행해 메인 메뉴까지 BokoLog ERROR 0 + 메인 화면 스크린샷 (MAN-P1-01) | `evidence/P1/<run_id>/`, 스크린샷 | ✘(macOS) — Windows·Linux 실행은 P8 |
 | REQ-PROC-112 | 기본 씬 전환 성공 | 자동 | LK-T01(부팅 → 메인 메뉴 → 시험 씬 → 메인 메뉴, 이전 씬 노드 잔존 0·고아 0) + LK-T03(구독 수 복귀) + ES-T12(트리 일시정지 중 셸 노드 처리 → 일시정지 메뉴에서 메인 메뉴로 전환 완료 — R3 AR3-003, QD-11) 통과 | CI | ✘ |
-| REQ-PROC-113 | 저장 및 불러오기 성공 | 자동 | SD-T01~T23·T25~T29 + IT-SL-01~06·11·12 + PS-T15 통과(마이그레이션·손상 복구 포함, SAVE-009~011·902 / **단일 인스턴스·쓰기 충돌 사본 — R3 AR3-005, QD-13**) | CI | ⚠ SD-T24(Windows rename 의미)는 P8 기기 |
-| REQ-PROC-114 | 다국어 전환 성공 | 자동 | IT-LO-01~08 + L10N-T01~T04 통과(ko·en 키 누락 0, 하드코딩 검사 0건) | CI | ✘ |
+| REQ-PROC-113 | 저장 및 불러오기 성공 | 자동 | SD-T01~T23·T25~T29 + IT-SL-01~06·11·12 + PS-T15 통과(마이그레이션·손상 복구 포함, SAVE-009~011·902 / **단일 인스턴스·쓰기 충돌 사본 — R3 AR3-005, QD-13**). 뒤 Phase 산출물이 전제인 ID(예: IT-SL-01 — W1·코딩 엔진)는 §5.7 변형 실행(D-045) — 원형은 그 Phase에 다시 | CI | ⚠ SD-T24(Windows rename 의미)는 P8 기기 |
+| REQ-PROC-114 | 다국어 전환 성공 | 자동 | IT-LO-01~08 + L10N-T01~T04 통과(ko·en 키 누락 0, 하드코딩 검사 0건). IT-LO-08은 실제 화면 기하 검사까지(대체 배치만이면 부분 통과 — §3.8, D-044 D44-4), IT-LO-03 같은 뒤 Phase 전제 ID는 §5.7(D-045) | CI | ✘ |
 | REQ-PROC-115 | 자동 테스트 통과 | 자동 | `CI_VERDICT RESULT: PASS`(R 게이트 포함) + **판정기 실제 실행 자기 검증 SELF-01~14 결과 표**(§4.5) | CI + selftest 표 | ✘ |
 | **P2** | | | | | |
 | REQ-PROC-121 | 캐릭터 이동 정상 | 수동 + 자동 | MAN-P2-01 걷기·달리기·회전·점프·상호작용 시연 영상/스크린샷 기록 + 이동 자동 입력 테스트(SCN-01, 창 모드 W1) 통과 | 영상 경로, W1 XML | ✘ |
@@ -1136,6 +1156,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-11-29 | 0.4 | **수정 라운드 2-보충 — AR3-101~104 회귀**(수정자 G3, R3 재검증 `ARCH_REVIEW.md` §6): §3.17에 AR3-101(MAJOR)·102·103·104 행. 새 케이스 4개(기존 ID·내용 불변): **LC-T28**(R3-E4 재현 — `.tscn` `ext_resource` uid를 먼저 푼 대상, `uid-mismatch`·`uid-unresolved`) · **LC-T29**(R3-E5 재현 — R-7 모듈 밖 실제 대상, 복사로 겹친 `uid-duplicate`) · **SD-T28**(AR3-103 — NOT_LOADED 쓰기 0, 빈 지문 = 만들기만, `FP_UNCHECKED` 설정 전용) · **PS-T15**(AR3-104 — 엔진 파일 로그 `enable_file_logging`·`.pc` 둘 다 false). **IT-SL-11 기대값 정정**(BoKo 파일·`logs/` 바이트 0, 엔진 캐시 변화는 기록만 — ARCHITECTURE G-16·U-AR-22). 모듈 테스트 MODULE_SYSTEM v0.5 G′ MT-191~194 채택 → **162**(§2.4). 합계: 이 문서 233 → **237**, 계획 ID 643 → **651**. L0·U7·X1·X7·X11 표의 개수 갱신, 게이트 행 PROC-103·113·152 | G3(수정 라운드 2-보충) |
 | 2026-11-29 | 0.5 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(Queen 배정 수정자 G4, `ARCH_REVIEW.md` §7): §3.17에 AR3-201~205 행. 새 케이스 4개(기존 ID 불변): **LC-T30**(AR3-205 — R-10 `hides-native`, `class_name Logger` 위반·`BokoLog`·`EngineErrorCapture` 통과) · **LC-T31**(AR3-201 — 알고리즘 4 엔진 출력·`uid://` 한 조각·상대 path·글자 변형·`target-unknown`, 텍스트 흉내 = 엔진 판정) · **LC-T32**(AR3-203 — Core 자산을 모듈로 복사해 Core 씬이 모듈 파일을 인스턴스, V1-E4) · **SD-T29**(AR3-202 — 스키마 마이그레이션·복구 쓰기 뒤 일반 저장이 PRIMARY에, 다시 실행해도 충돌 0, 다른 인스턴스 쓰기는 여전히 충돌). **PS-T15 판정 정정**(AR3-204 — `get_setting()` → `get_setting_with_override()` + 실행 뒤 `godot.log` 없음) + §3.10 PS 설정 값 판정 규칙(PS-T02·T03·T04·T09·T10·T13도 같은 방식). MODULE_SYSTEM v0.6 인용 갱신(MT-195 → **163케이스**·G′ 16, MT-194 기대값 "정확히 한쪽"). 이름 `Logger` → `BokoLog`(BoKo 클래스 뜻 8곳 — C2의 "Logger와 함께 로드"는 네이티브라 그대로). 합계: 이 문서 **237 → 241**(LC 32·SD 29), 계획 ID 전체 **651 → 656**(MS +1, 이 문서 +4) | G4 |
 | 2026-11-29 | 0.6 | **Phase 1 구현 중 정정(Queen)**: §4.1 아직 없는 도구의 도입 Phase 규칙(D-041, P1-A N-15) · PS-T03 GdUnit4 실제 설정 키 `gdunit4/settings/test/flaky_check_enable`(N-09) · LC-T20 통과 예는 R-1 기준임을 명시(N-12 — 정본 내부 모순) — 케이스 수·ID 불변 | Queen |
+| 2026-11-29 | 0.7 | **Phase 1 정본 동기화**(병합 코드 대조 — 케이스 수·ID 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): **§5.7 새 절 — 뒤 Phase 전제 계획 ID의 변형 실행 규칙 VR-1~5(D-045)** + §6.2 REQ-PROC-113·114 행 연결 · §3.8 IT-LO-08 = 대체 배치는 부분 통과(D-044 D44-4) · §3.9 LK-T10 실측 결과(람다 구독 남음, D44-6)·LK/LG 실제 파일 위치(N-C12·N-D27) · §3.10 UX-A11 선행 구현 `test_font_coverage.gd` 인용(N-C09) · §3.12 SELF-08·10 두 경우 견본·자기 검증 옵션(N-18) · §4 `run_ci.sh` 기본 `--phase 0`(N-14) · §4.1 C2 자기 자신 로드 생략(N-01)·C0b 규칙 데이터 내장 기본값(N-13) · §4.2 V2·V6·V9·V10 판정 세부(N-17) · §5.2 적용 Phase 결정 순서·실행 모드 표기(N-16) | P1-F(Queen 배정) |
 
 ---
 

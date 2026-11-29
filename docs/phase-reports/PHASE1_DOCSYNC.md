@@ -149,3 +149,11 @@
 
 | 항목 | 분류 | 확인한 코드 | 고친 문서·절 | 요지 |
 |---|---|---|---|---|
+| D44-1 | (가) | `core/application/save/save_manager.gd:140-141`(아직 `toast_requested` emit — 이 지시에 따라 P1-E가 지우는 중, 충돌 아님) | ARCHITECTURE §5.14.7 `SaveLoadResult.notice_key`, WF-14 §4, UI_UX_SPEC §10.3 | 불러오기 안내 표시 경로 = `notice_key` 하나, 메인 메뉴가 처음 열린 뒤 셸이 1회. 실행 중 저장 실패 토스트는 그대로 |
+| D44-2 | (다) | `tests/support/fake_platform.gd`(SD-T26 준비) | — | SD-T26 → P1-E. TEST_PLAN은 담당자를 적지 않으므로 변경 없음 |
+| D44-3 | (다) | `tests/fixtures/saves/v1/` | — | 정본 표기가 이미 `saves/` |
+| D44-4 | (가) | `tests/integration/localization/test_localization_flow.gd` | TEST_PLAN §3.8 IT-LO-08 아래, §6.2 REQ-PROC-114 행 | IT-LO-08 = 부분 통과, 실제 화면 검사를 P1-E가 더해야 완전 통과 |
+| D44-5 | (가) | `assets/fonts/`(Jua·Pretendard), `tests/unit/localization/test_font_coverage.gd` | UI_UX_SPEC §7.4(확정 문단·실측 글자 범위) | 제목·버튼·블록 = `FontVariation(Jua → Pretendard)`, 본문·숫자 = Pretendard, `allow_system_fallback = false`, 얕은 `duplicate()` 금지. 결과: 동봉 글꼴에 없는 기호(`✕`·`⭐`·`↶`·`⟳`)는 아이콘으로(주의 한 줄) |
+| D44-6 | (가) | `core/application/event/event_manager.gd`, LK-T10 | ARCHITECTURE §4.4·§15 U-AR-11, TEST_PLAN LK-T10 | 구독은 메서드 Callable만(람다 금지 — 실측 확인). 정적 규칙은 단계 3 검토 뒤 Queen |
+| D44-7 | (가) | `core/application/world/progress_snapshot.gd`, `core/application/localization/json_catalog_loader.gd` | ARCHITECTURE §5.14.4·§10.1(정리 대상 표시) | ProgressSnapshot ↔ ProgressView, JsonCatalogLoader 어휘 검사 ↔ StrictJsonScanner를 "정리 대상"으로 정본에 표시(이번에 고치지 않음) |
+| D-045 | (가) | — | TEST_PLAN §5.7(새 절)·§6.2 REQ-PROC-113·114 행 | 변형 실행 규칙 VR-1~5(같은 공개 계약 경로·견본 모듈, 이름·태그 그대로 + 머리 주석, 공개 API만, "변형 실행" 표, 원형 재실행 Phase를 그 Phase 게이트 요구에 포함, 불가능하면 "전제 없음")와 P1 후보 IT-SL-01(원형 P4)·IT-LO-03(원형 P3) — 실제 변형 여부는 P1-E 확정 |
