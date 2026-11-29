@@ -1,0 +1,9766 @@
+[
+ {
+  "id": "REQ-BRAND-001",
+  "line": 177,
+  "title": "프로젝트명",
+  "origin": "§1",
+  "owners": [
+   "ARC",
+   "UX"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-002",
+  "line": 178,
+  "title": "가칭 폐기",
+  "origin": "§1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-003",
+  "line": 179,
+  "title": "브랜드명",
+  "origin": "§1.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-004",
+  "line": 180,
+  "title": "한글명",
+  "origin": "§1.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-005",
+  "line": 181,
+  "title": "제품명",
+  "origin": "§1.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-006",
+  "line": 182,
+  "title": "브랜드 키워드",
+  "origin": "§1.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P0",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-007",
+  "line": 183,
+  "title": "핵심 메시지",
+  "origin": "§1.1",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-008",
+  "line": 184,
+  "title": "한국어 슬로건",
+  "origin": "§1.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-009",
+  "line": 185,
+  "title": "디자인 방향 ①",
+  "origin": "§1.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-010",
+  "line": 186,
+  "title": "디자인 방향 ②",
+  "origin": "§1.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P2",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-011",
+  "line": 187,
+  "title": "디자인 방향 ③",
+  "origin": "§1.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-012",
+  "line": 188,
+  "title": "디자인 방향 ④",
+  "origin": "§1.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-013",
+  "line": 189,
+  "title": "디자인 방향 ⑤",
+  "origin": "§1.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-014",
+  "line": 190,
+  "title": "디자인 방향 ⑥",
+  "origin": "§1.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-015",
+  "line": 191,
+  "title": "독자 IP",
+  "origin": "§1.1, §17",
+  "owners": [
+   "GD"
+  ],
+  "phase": "상시",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-016",
+  "line": 192,
+  "title": "복제 금지",
+  "origin": "§1.1",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "상시",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-017",
+  "line": 193,
+  "title": "참고 서비스 차별화",
+  "origin": "§2.3",
+  "owners": [
+   "UX",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-018",
+  "line": 194,
+  "title": "독립 IP이자 플랫폼",
+  "origin": "§17",
+  "owners": [
+   "ARC",
+   "GD"
+  ],
+  "phase": "P8",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BRAND-901",
+  "line": 195,
+  "title": "무드보드 사용 규칙",
+  "origin": "출처: D-015 (관련 §1.1)",
+  "owners": [
+   "UX"
+  ],
+  "phase": "상시",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-001",
+  "line": 202,
+  "title": "완성도 높은 3D 어드벤처",
+  "origin": "§1 목표1, §2.2, §17",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P8",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-002",
+  "line": 203,
+  "title": "블록+실행으로 학습",
+  "origin": "§1, §1 목표2",
+  "owners": [
+   "GD",
+   "CE"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-003",
+  "line": 204,
+  "title": "핵심 대상",
+  "origin": "§2.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "상시",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-004",
+  "line": 205,
+  "title": "초보자",
+  "origin": "§2.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-005",
+  "line": 206,
+  "title": "초등학생",
+  "origin": "§2.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-006",
+  "line": 207,
+  "title": "부모 동반",
+  "origin": "§2.1",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-007",
+  "line": 208,
+  "title": "장르",
+  "origin": "§2.2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-008",
+  "line": 209,
+  "title": "진행 ①",
+  "origin": "§2.2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-009",
+  "line": 210,
+  "title": "진행 ②",
+  "origin": "§2.2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-010",
+  "line": 211,
+  "title": "진행 ③",
+  "origin": "§2.2",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-011",
+  "line": 212,
+  "title": "진행 ④",
+  "origin": "§2.2",
+  "owners": [
+   "UX",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-012",
+  "line": 213,
+  "title": "진행 ⑤",
+  "origin": "§2.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P4",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-013",
+  "line": 214,
+  "title": "진행 ⑥",
+  "origin": "§2.2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-014",
+  "line": 215,
+  "title": "진행 ⑦",
+  "origin": "§2.2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "MS": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-015",
+  "line": 216,
+  "title": "핵심 재미",
+  "origin": "§2.2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-016",
+  "line": 217,
+  "title": "재미",
+  "origin": "최종 지시",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-017",
+  "line": 218,
+  "title": "직관성",
+  "origin": "최종 지시",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-018",
+  "line": 219,
+  "title": "성취감",
+  "origin": "최종 지시",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-019",
+  "line": 220,
+  "title": "학습 효과",
+  "origin": "최종 지시",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-020",
+  "line": 221,
+  "title": "최종 목표 문장",
+  "origin": "최종 지시",
+  "owners": [
+   "GD"
+  ],
+  "phase": "상시",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAY-021",
+  "line": 222,
+  "title": "사운드",
+  "origin": "§13 P6, §4.1-A",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MODE-901",
+  "line": 228,
+  "title": "탐험 모드(Explore Mode)",
+  "origin": "출처: D-004 (관련 §2.2, §5.1)",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MODE-902",
+  "line": 229,
+  "title": "퍼즐 모드(Puzzle Mode)",
+  "origin": "출처: D-004 (관련 §2.2, §5.2)",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MODE-903",
+  "line": 230,
+  "title": "공통 캐릭터 계층",
+  "origin": "출처: D-004 (관련 §5.1)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MODE-904",
+  "line": 231,
+  "title": "모드 순환",
+  "origin": "출처: D-004 (관련 §2.2)",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-001",
+  "line": 237,
+  "title": "대표 캐릭터",
+  "origin": "§5.1, §13 P2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-002",
+  "line": 238,
+  "title": "「걷기」",
+  "origin": "§5.1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-003",
+  "line": 239,
+  "title": "「달리기」",
+  "origin": "§5.1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-004",
+  "line": 240,
+  "title": "「회전」",
+  "origin": "§5.1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-005",
+  "line": 241,
+  "title": "「점프」",
+  "origin": "§5.1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-006",
+  "line": 242,
+  "title": "「상호작용」",
+  "origin": "§5.1, §13 P2",
+  "owners": [
+   "ARC",
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-007",
+  "line": 243,
+  "title": "「성공 애니메이션」",
+  "origin": "§5.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-008",
+  "line": 244,
+  "title": "「실패 애니메이션」",
+  "origin": "§5.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-009",
+  "line": 245,
+  "title": "「대기 애니메이션」",
+  "origin": "§5.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-010",
+  "line": 246,
+  "title": "교체 가능 구조",
+  "origin": "§5.1, §13 P2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "wide",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-011",
+  "line": 247,
+  "title": "초기 캐릭터",
+  "origin": "§5.1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-012",
+  "line": 248,
+  "title": "마스코트 교체",
+  "origin": "§5.1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-013",
+  "line": 249,
+  "title": "충돌 및 물리",
+  "origin": "§13 P2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-014",
+  "line": 250,
+  "title": "카메라",
+  "origin": "§13 P2, §4.1-A",
+  "owners": [
+   "UX",
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-CHAR-901",
+  "line": 251,
+  "title": "절차적 로우폴리 자산",
+  "origin": "출처: D-014 (관련 §5.1, §3.1)",
+  "owners": [
+   "ARC",
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-001",
+  "line": 261,
+  "title": "독자 블록 시스템",
+  "origin": "§2.3, §17",
+  "owners": [
+   "CE",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-002",
+  "line": 262,
+  "title": "드래그·선택 연결",
+  "origin": "§2.3-A",
+  "owners": [
+   "UX",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-003",
+  "line": 263,
+  "title": "블록 연결 규칙",
+  "origin": "§13 P3, §5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-004",
+  "line": 264,
+  "title": "L1 「앞으로 이동」(`move_forward`, 파라미터 `steps` 기본 1)",
+  "origin": "§5.2 L1, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-005",
+  "line": 265,
+  "title": "L1 「뒤로 이동」(`move_backward`)",
+  "origin": "§5.2 L1",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-006",
+  "line": 266,
+  "title": "L1 「좌회전」(`turn_left`)",
+  "origin": "§5.2 L1, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-007",
+  "line": 267,
+  "title": "L1 「우회전」(`turn_right`)",
+  "origin": "§5.2 L1",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-008",
+  "line": 268,
+  "title": "L1 「점프」(`jump`)",
+  "origin": "§5.2 L1, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-009",
+  "line": 269,
+  "title": "L1 「대기」(`wait`)",
+  "origin": "§5.2 L1",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-010",
+  "line": 270,
+  "title": "L2 「Repeat」",
+  "origin": "§5.2 L2, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-011",
+  "line": 271,
+  "title": "L2 「Repeat N Times」(`repeat_times`)",
+  "origin": "§5.2 L2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-012",
+  "line": 272,
+  "title": "L2 「중첩 반복」",
+  "origin": "§5.2 L2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-013",
+  "line": 273,
+  "title": "L3 「If」(`if`)",
+  "origin": "§5.2 L3, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-014",
+  "line": 274,
+  "title": "L3 「If / Else」(`if_else`)",
+  "origin": "§5.2 L3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-015",
+  "line": 275,
+  "title": "L3 「장애물 확인」(`sense_blocked`)",
+  "origin": "§5.2 L3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-016",
+  "line": 276,
+  "title": "L3 「아이템 확인」(`sense_item`)",
+  "origin": "§5.2 L3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-017",
+  "line": 277,
+  "title": "L3 「목표 도달 여부 확인」(`sense_goal`)",
+  "origin": "§5.2 L3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-018",
+  "line": 278,
+  "title": "L4 「함수 정의」(`function_define`)",
+  "origin": "§5.2 L4, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-019",
+  "line": 279,
+  "title": "L4 「함수 호출」(`function_call`)",
+  "origin": "§5.2 L4",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-020",
+  "line": 280,
+  "title": "L4 「변수 선언」(`variable_set`)",
+  "origin": "§5.2 L4, §2.3-A",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-021",
+  "line": 281,
+  "title": "L4 「변수 변경」(`variable_change`)",
+  "origin": "§5.2 L4",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-022",
+  "line": 282,
+  "title": "L4 「간단한 계산」",
+  "origin": "§5.2 L4",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-023",
+  "line": 283,
+  "title": "L5 「복합 조건」",
+  "origin": "§5.2 L5",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-024",
+  "line": 284,
+  "title": "L5 「반복과 조건의 결합」",
+  "origin": "§5.2 L5",
+  "owners": [
+   "CE",
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-025",
+  "line": 285,
+  "title": "L5 「함수 재사용」",
+  "origin": "§5.2 L5",
+  "owners": [
+   "CE",
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-026",
+  "line": 286,
+  "title": "L5 「최적화된 명령 작성」",
+  "origin": "§5.2 L5",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-027",
+  "line": 287,
+  "title": "블록 속성 「고유 ID」",
+  "origin": "§5.2",
+  "owners": [
+   "CE",
+   "DM"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-028",
+  "line": 288,
+  "title": "블록 속성 「표시 이름」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-029",
+  "line": 289,
+  "title": "블록 속성 「설명」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-030",
+  "line": 290,
+  "title": "블록 속성 「아이콘」",
+  "origin": "§5.2",
+  "owners": [
+   "CE",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-031",
+  "line": 291,
+  "title": "블록 속성 「블록 유형」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-032",
+  "line": 292,
+  "title": "블록 속성 「입력 파라미터」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-033",
+  "line": 293,
+  "title": "블록 속성 「허용되는 연결 관계」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-034",
+  "line": 294,
+  "title": "블록 속성 「실행 명령」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-035",
+  "line": 295,
+  "title": "블록 속성 「학습 난이도」",
+  "origin": "§5.2",
+  "owners": [
+   "CE",
+   "GD"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-036",
+  "line": 296,
+  "title": "블록 속성 「사용 가능 여부」",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "wide",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-037",
+  "line": 297,
+  "title": "레지스트리 기반 확장",
+  "origin": "§5.2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-038",
+  "line": 298,
+  "title": "「BlockRegistry」",
+  "origin": "§4.1-B",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-039",
+  "line": 299,
+  "title": "「BlockDefinition」",
+  "origin": "§4.1-B, §13 P3",
+  "owners": [
+   "CE",
+   "DM"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-040",
+  "line": 300,
+  "title": "「BlockEditor」",
+  "origin": "§4.1-B, §13 P3",
+  "owners": [
+   "CE",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-041",
+  "line": 301,
+  "title": "스테이지별 허용 블록·개수 제한",
+  "origin": "§5.2, §6 W2",
+  "owners": [
+   "CE",
+   "GD"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-901",
+  "line": 302,
+  "title": "블록 ID 기준 목록",
+  "origin": "출처: BRIEF §4, D-006 (관련 §5.2)",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-902",
+  "line": 303,
+  "title": "상호작용 블록(`interact`)",
+  "origin": "출처: BRIEF §4 (해석: §5.1 「상호작용」, §6 W1·W2 예시 미션)",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-BLOCK-904",
+  "line": 305,
+  "title": "계속 반복(`repeat_forever`)",
+  "origin": "출처: D-027 (관련 §5.2 L2)",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-001",
+  "line": 311,
+  "title": "「ProgramModel」",
+  "origin": "§4.1-B, §13 P3",
+  "owners": [
+   "CE",
+   "DM"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-002",
+  "line": 312,
+  "title": "「ProgramValidator」",
+  "origin": "§4.1-B",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-003",
+  "line": 313,
+  "title": "「ProgramInterpreter」(Phase 3 목표 「Interpreter」)",
+  "origin": "§4.1-B, §13 P3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-004",
+  "line": 314,
+  "title": "「ExecutionController」",
+  "origin": "§4.1-B",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-005",
+  "line": 315,
+  "title": "「ExecutionDebugger」",
+  "origin": "§4.1-B",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-006",
+  "line": 316,
+  "title": "「CommandDispatcher」",
+  "origin": "§4.1-B",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-007",
+  "line": 317,
+  "title": "실행 흐름",
+  "origin": "§4.1-B",
+  "owners": [
+   "ARC",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-008",
+  "line": 318,
+  "title": "방식 A·B 동일 엔진",
+  "origin": "§2.3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-009",
+  "line": 319,
+  "title": "「전체 실행」",
+  "origin": "§5.3, §2.3-B, §13 P3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-010",
+  "line": 320,
+  "title": "3D 행동 수행",
+  "origin": "§2.3-B, §17, §13 P4",
+  "owners": [
+   "CE",
+   "ARC"
+  ],
+  "phase": "P4",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-011",
+  "line": 321,
+  "title": "「실행 중지」(Stop)",
+  "origin": "§5.3, §13 P3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-012",
+  "line": 322,
+  "title": "「재시작」",
+  "origin": "§5.3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-013",
+  "line": 323,
+  "title": "「한 단계씩 실행」(Step, Phase 3 목표 「Step 실행」)",
+  "origin": "§5.3, §13 P3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-014",
+  "line": 324,
+  "title": "「현재 실행 중인 블록 표시」",
+  "origin": "§5.3",
+  "owners": [
+   "UX",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-015",
+  "line": 325,
+  "title": "「실행 순서 표시」",
+  "origin": "§5.3, §2.3-B",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-016",
+  "line": 326,
+  "title": "「잘못된 명령 안내」",
+  "origin": "§5.3, §2.3-B, §13 P3",
+  "owners": [
+   "CE",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-017",
+  "line": 327,
+  "title": "「미션 실패 원인 설명」",
+  "origin": "§5.3",
+  "owners": [
+   "CE",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-018",
+  "line": 328,
+  "title": "고쳐서 다시 실행",
+  "origin": "§2.3-B",
+  "owners": [
+   "CE",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-019",
+  "line": 329,
+  "title": "「실행 횟수 제한」",
+  "origin": "§5.3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-020",
+  "line": 330,
+  "title": "「시간 제한」",
+  "origin": "§5.3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-021",
+  "line": 331,
+  "title": "「취소 기능」",
+  "origin": "§5.3, §13 P3",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-022",
+  "line": 332,
+  "title": "게임 상태 변경 안전 처리",
+  "origin": "§5.3",
+  "owners": [
+   "CE",
+   "ARC"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-901",
+  "line": 333,
+  "title": "시뮬레이션 우선",
+  "origin": "출처: D-005 (관련 §4.1-B, §3.2)",
+  "owners": [
+   "CE",
+   "ARC"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-902",
+  "line": 334,
+  "title": "JSON AST",
+  "origin": "출처: D-006 (관련 §4.1-B)",
+  "owners": [
+   "CE",
+   "DM"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-903",
+  "line": 335,
+  "title": "스택 기반 단계 실행 VM",
+  "origin": "출처: D-007 (관련 §5.3)",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-904",
+  "line": 336,
+  "title": "보드 전역 틱",
+  "origin": "출처: D-031 (관련 §5.2 L1, §5.3)",
+  "owners": [
+   "CE",
+   "DM"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-905",
+  "line": 337,
+  "title": "경고와 종료 실패 구분",
+  "origin": "출처: D-032 (관련 §2.3-B, §5.3, §8)",
+  "owners": [
+   "CE",
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-EXEC-906",
+  "line": 338,
+  "title": "구름 발판(`timed_platform`)",
+  "origin": "출처: D-031 (관련 §5.2 L1, §6 W1)",
+  "owners": [
+   "CE",
+   "DM",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact",
+   "DM": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-001",
+  "line": 344,
+  "title": "4개 월드",
+  "origin": "§6, §17",
+  "owners": [
+   "GD",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-002",
+  "line": 345,
+  "title": "학습 목표 차별",
+  "origin": "§6",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-003",
+  "line": 346,
+  "title": "분위기 차별",
+  "origin": "§6",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-004",
+  "line": 347,
+  "title": "W1 Adventure Island",
+  "origin": "§6 W1, §13 P4",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-005",
+  "line": 348,
+  "title": "W1 학습 주제",
+  "origin": "§6 W1",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-007",
+  "line": 350,
+  "title": "W2 Robo Factory",
+  "origin": "§6 W2, §13 P5",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-008",
+  "line": 351,
+  "title": "W2 학습 주제",
+  "origin": "§6 W2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-010",
+  "line": 353,
+  "title": "W3 Mystery Forest",
+  "origin": "§6 W3, §13 P5",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-011",
+  "line": 354,
+  "title": "W3 학습 주제",
+  "origin": "§6 W3",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-013",
+  "line": 356,
+  "title": "W4 Space Adventure",
+  "origin": "§6 W4, §13 P5",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "GD": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-014",
+  "line": 357,
+  "title": "W4 학습 주제",
+  "origin": "§6 W4",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-016",
+  "line": 359,
+  "title": "5개 개념 학습",
+  "origin": "§17",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P5",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-017",
+  "line": 360,
+  "title": "기본 게임 환경",
+  "origin": "§13 P2",
+  "owners": [
+   "GD",
+   "PP"
+  ],
+  "phase": "P2",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "PP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-WORLD-903",
+  "line": 364,
+  "title": "기준 해답과 par",
+  "origin": "출처: D-021 (관련 §8, §14)",
+  "owners": [
+   "GD",
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-001",
+  "line": 372,
+  "title": "모듈형 게임 아키텍처",
+  "origin": "§1 목표3",
+  "owners": [
+   "MS",
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-002",
+  "line": 373,
+  "title": "월드 콘텐츠 독립 관리",
+  "origin": "§4.1-C",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-003",
+  "line": 374,
+  "title": "구성요소 「World Manifest」",
+  "origin": "§4.1-C",
+  "owners": [
+   "MS",
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-004",
+  "line": 375,
+  "title": "구성요소 「World Metadata」",
+  "origin": "§4.1-C",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-005",
+  "line": 376,
+  "title": "구성요소 「Stage Definitions」",
+  "origin": "§4.1-C",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-006",
+  "line": 377,
+  "title": "구성요소 「Stage Scenes」",
+  "origin": "§4.1-C",
+  "owners": [
+   "DM",
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-007",
+  "line": 378,
+  "title": "구성요소 「NPC Definitions」",
+  "origin": "§4.1-C",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-008",
+  "line": 379,
+  "title": "구성요소 「Mission Definitions」(Phase 4 목표 「미션 시스템」)",
+  "origin": "§4.1-C, §13 P4",
+  "owners": [
+   "DM",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-009",
+  "line": 380,
+  "title": "구성요소 「Rewards」",
+  "origin": "§4.1-C",
+  "owners": [
+   "DM",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-010",
+  "line": 381,
+  "title": "구성요소 「Learning Objectives」",
+  "origin": "§4.1-C",
+  "owners": [
+   "DM",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-011",
+  "line": 382,
+  "title": "구성요소 「World Assets」",
+  "origin": "§4.1-C",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-012",
+  "line": 383,
+  "title": "구성요소 「Optional Scripts」",
+  "origin": "§4.1-C",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-013",
+  "line": 384,
+  "title": "Core 무수정 등록",
+  "origin": "§4.1-C, §7, §13 P5, §17",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-014",
+  "line": 385,
+  "title": "월드별 별도 모듈",
+  "origin": "§6, §13 P5",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-015",
+  "line": 386,
+  "title": "월드별 독립 실행",
+  "origin": "§6",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-016",
+  "line": 387,
+  "title": "월드별 콘텐츠 검증",
+  "origin": "§6",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-017",
+  "line": 388,
+  "title": "등록 절차 1 「새로운 World Module 디렉터리 생성」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-018",
+  "line": 389,
+  "title": "등록 절차 2 「manifest.json 또는 동등한 정의 파일 작성」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-019",
+  "line": 390,
+  "title": "등록 절차 3 「월드 메타데이터 등록」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-020",
+  "line": 391,
+  "title": "등록 절차 4 「스테이지 정의 추가」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-021",
+  "line": 392,
+  "title": "등록 절차 5 「씬 및 리소스 추가」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-022",
+  "line": 393,
+  "title": "등록 절차 6 「모듈 검증」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-023",
+  "line": 394,
+  "title": "등록 절차 7 「World Registry에 등록」. 기본 해석: 부팅 시 자동 발견·검증 후 등록(D-00",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-025",
+  "line": 396,
+  "title": "manifest 필드 「module_id」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-026",
+  "line": 397,
+  "title": "manifest 필드 「module_version」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-027",
+  "line": 398,
+  "title": "manifest 필드 「minimum_core_version」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-028",
+  "line": 399,
+  "title": "manifest 필드 「display_name」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-029",
+  "line": 400,
+  "title": "manifest 필드 「description」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-030",
+  "line": 401,
+  "title": "manifest 필드 「thumbnail」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-031",
+  "line": 402,
+  "title": "manifest 필드 「entry_scene」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-032",
+  "line": 403,
+  "title": "manifest 필드 「stage_list」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-033",
+  "line": 404,
+  "title": "manifest 필드 「dependencies」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-034",
+  "line": 405,
+  "title": "manifest 필드 「learning_categories」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-035",
+  "line": 406,
+  "title": "manifest 필드 「supported_locales」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-036",
+  "line": 407,
+  "title": "검증 항목 「Manifest 유효성」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-037",
+  "line": 408,
+  "title": "검증 항목 「필수 리소스 존재 여부」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-038",
+  "line": 409,
+  "title": "검증 항목 「씬 참조 유효성」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-039",
+  "line": 410,
+  "title": "검증 항목 「Stage ID 중복 여부」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-040",
+  "line": 411,
+  "title": "검증 항목 「의존성 호환성」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-041",
+  "line": 412,
+  "title": "검증 항목 「Core 버전 호환성」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-042",
+  "line": 413,
+  "title": "검증 항목 「잘못된 데이터 구조 여부」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-043",
+  "line": 414,
+  "title": "보안 원칙 「콘텐츠 데이터와 실행 가능한 코드를 구분한다」",
+  "origin": "§7",
+  "owners": [
+   "MS",
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-044",
+  "line": 415,
+  "title": "보안 원칙 「외부 모듈의 스크립트를 무조건 실행하지 않는다」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-045",
+  "line": 416,
+  "title": "보안 원칙 「허용된 인터페이스만 Core와 연결한다」",
+  "origin": "§7",
+  "owners": [
+   "MS",
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-046",
+  "line": 417,
+  "title": "보안 원칙 「잘못된 모듈은 전체 게임에 영향을 주지 않도록 격리한다」",
+  "origin": "§7",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-047",
+  "line": 418,
+  "title": "Creator SDK 기반",
+  "origin": "§7, §17",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-901",
+  "line": 420,
+  "title": "데이터 기본 모듈",
+  "origin": "출처: D-008 (관련 §7 보안 원칙, §4.1-C)",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-902",
+  "line": 421,
+  "title": "메커닉 레지스트리",
+  "origin": "출처: D-008, BRIEF §5 (관련 §7)",
+  "owners": [
+   "DM",
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-904",
+  "line": 423,
+  "title": "자동 발견",
+  "origin": "출처: D-009 (관련 §7 등록 절차)",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-905",
+  "line": 424,
+  "title": "실패 격리 방식",
+  "origin": "출처: D-009 (관련 §7)",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-906",
+  "line": 425,
+  "title": "버전 체계",
+  "origin": "출처: D-022 (관련 §7, §11.1)",
+  "owners": [
+   "MS",
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-907",
+  "line": 426,
+  "title": "Optional Script 실행 조건",
+  "origin": "출처: D-008 (관련 §4.1-C, §7 보안 원칙)",
+  "owners": [
+   "MS",
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-908",
+  "line": 427,
+  "title": "씬에는 스크립트 없음",
+  "origin": "출처: D-030 (관련 §4.1-C 「Stage Scenes」, §7)",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-909",
+  "line": 428,
+  "title": "잠금 해제·표시 순서는 world.json",
+  "origin": "출처: D-030 (관련 §7 Manifest, §8)",
+  "owners": [
+   "DM",
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "MS": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-910",
+  "line": 429,
+  "title": "모듈 파일 허용·금지 목록",
+  "origin": "출처: D-033 (관련 §4.1-C 「World Assets」, §7, §10)",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-MOD-911",
+  "line": 430,
+  "title": "JSON 어휘 검사 단계",
+  "origin": "출처: D-034 (관련 §7 「Manifest 유효성」·「잘못된 데이터 구조 여부」)",
+  "owners": [
+   "MS",
+   "TP"
+  ],
+  "phase": "P5",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact",
+   "TP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-001",
+  "line": 436,
+  "title": "계속 도전하고 싶은 구조",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-002",
+  "line": 437,
+  "title": "필수 기능 「월드 잠금 해제」(Phase 4 목표 「월드 선택」과 연결)",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-003",
+  "line": 438,
+  "title": "필수 기능 「스테이지 잠금 해제」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-004",
+  "line": 439,
+  "title": "필수 기능 「미션 완료」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-005",
+  "line": 440,
+  "title": "필수 기능 「별점 평가」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-006",
+  "line": 441,
+  "title": "필수 기능 「경험치」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-007",
+  "line": 442,
+  "title": "필수 기능 「코인 또는 보상」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-008",
+  "line": 443,
+  "title": "필수 기능 「캐릭터 꾸미기」(Phase 6 목표)",
+  "origin": "§8, §13 P6",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-009",
+  "line": 444,
+  "title": "필수 기능 「수집 아이템」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-010",
+  "line": 445,
+  "title": "필수 기능 「업적」(Phase 6 목표)",
+  "origin": "§8, §13 P6",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-011",
+  "line": 446,
+  "title": "정답 여부만으로 평가 금지",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-012",
+  "line": 447,
+  "title": "평가 기준 「목표 달성 여부」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-013",
+  "line": 448,
+  "title": "평가 기준 「사용한 블록 수」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-014",
+  "line": 449,
+  "title": "평가 기준 「명령 실행 횟수」",
+  "origin": "§8",
+  "owners": [
+   "GD",
+   "CE"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-015",
+  "line": 450,
+  "title": "평가 기준 「효율성」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-016",
+  "line": 451,
+  "title": "평가 기준 「문제 해결 과정」",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "wide",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-017",
+  "line": 452,
+  "title": "실패 압박 완화",
+  "origin": "§8",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-018",
+  "line": 453,
+  "title": "정답 즉시 노출 금지",
+  "origin": "§8",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-019",
+  "line": 454,
+  "title": "힌트와 단계별 설명",
+  "origin": "§8, §13 P6",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-020",
+  "line": 455,
+  "title": "목표 판정",
+  "origin": "§13 P4",
+  "owners": [
+   "GD",
+   "CE"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-021",
+  "line": 456,
+  "title": "튜토리얼",
+  "origin": "§13 P6",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P6",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-022",
+  "line": 457,
+  "title": "학습 목표 확인",
+  "origin": "§4.1-C, §13 P4",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-901",
+  "line": 458,
+  "title": "별점 규칙",
+  "origin": "출처: BRIEF §3 용어집 (관련 §8)",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-902",
+  "line": 459,
+  "title": "par로 3별",
+  "origin": "출처: BRIEF §3, D-021 (관련 §8)",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROG-904",
+  "line": 461,
+  "title": "실패 압박 완화 원칙",
+  "origin": "출처: D-026 (관련 §8)",
+  "owners": [
+   "GD",
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-001",
+  "line": 468,
+  "title": "화면 「Main Menu」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-002",
+  "line": 469,
+  "title": "화면 「World Selection」(Phase 4 목표 「월드 선택」)",
+  "origin": "§4.1-D, §13 P4",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-003",
+  "line": 470,
+  "title": "화면 「Stage Selection」(Phase 4 목표 「스테이지 선택」)",
+  "origin": "§4.1-D, §13 P4",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-004",
+  "line": 471,
+  "title": "화면 「Coding Editor」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-005",
+  "line": 472,
+  "title": "화면 「Mission Panel」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-006",
+  "line": 473,
+  "title": "화면 「Character Status」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P6 (추정)",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-007",
+  "line": 474,
+  "title": "화면 「Reward Screen」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-008",
+  "line": 475,
+  "title": "화면 「Settings」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4 (추정)",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-009",
+  "line": 476,
+  "title": "화면 「Pause Menu」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4 (추정)",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-010",
+  "line": 477,
+  "title": "화면 「Learning Guide」",
+  "origin": "§4.1-D",
+  "owners": [
+   "UX",
+   "GD"
+  ],
+  "phase": "P6 (추정)",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-011",
+  "line": 478,
+  "title": "UX 원칙 「어린이가 직관적으로 사용할 수 있는 인터페이스」",
+  "origin": "§9.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-012",
+  "line": 479,
+  "title": "UX 원칙 「큰 버튼과 명확한 아이콘」",
+  "origin": "§9.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-013",
+  "line": 480,
+  "title": "UX 원칙 「읽기 쉬운 폰트」",
+  "origin": "§9.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-014",
+  "line": 481,
+  "title": "UX 원칙 「과도한 텍스트 최소화」",
+  "origin": "§9.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-015",
+  "line": 482,
+  "title": "UX 원칙 「시각적인 피드백」",
+  "origin": "§9.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-016",
+  "line": 483,
+  "title": "UX 원칙 「부드러운 애니메이션」(Phase 6 목표 「애니메이션」과 연결)",
+  "origin": "§9.1, §13 P6",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P6",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-017",
+  "line": 484,
+  "title": "UX 원칙 「명확한 성공/실패 표시」",
+  "origin": "§9.1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-019",
+  "line": 486,
+  "title": "하단 제어 버튼",
+  "origin": "§9.2, §5.3, §8",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-020",
+  "line": 487,
+  "title": "해상도·비율 대응",
+  "origin": "§9.2",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-021",
+  "line": 488,
+  "title": "비가림",
+  "origin": "§9.2",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-022",
+  "line": 489,
+  "title": "UI 개선",
+  "origin": "§13 P6",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P6",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-901",
+  "line": 490,
+  "title": "입력 방식",
+  "origin": "출처: D-016 (관련 §9.1)",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-902",
+  "line": 491,
+  "title": "해상도 기준",
+  "origin": "출처: D-017 (관련 §9.2)",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-903",
+  "line": 492,
+  "title": "폰트",
+  "origin": "출처: D-013 (관련 §9.1)",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-904",
+  "line": 493,
+  "title": "문구 톤",
+  "origin": "출처: D-035 (관련 §9.1 「과도한 텍스트 최소화」, §8)",
+  "owners": [
+   "UX",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-905",
+  "line": 494,
+  "title": "UI 배율 자동",
+  "origin": "출처: D-036 (관련 §9.2 「유연하게 조정」, §9.1)",
+  "owners": [
+   "UX",
+   "ARC"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-UI-906",
+  "line": 495,
+  "title": "퍼즐 화면 3D 뷰 = 자기 사각형 안의 SubViewport",
+  "origin": "출처: D-037 (관련 §9.2 「가려지지 않도록」, §10)",
+  "owners": [
+   "UX",
+   "ARC",
+   "PP"
+  ],
+  "phase": "P3",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "ARC": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-001",
+  "line": 503,
+  "title": "로컬 저장",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-002",
+  "line": 504,
+  "title": "저장 항목 「플레이어 설정」",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-003",
+  "line": 505,
+  "title": "저장 항목 「완료한 월드」(Phase 4 목표 「진행률 저장」)",
+  "origin": "§11.1, §13 P4",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-004",
+  "line": 506,
+  "title": "저장 항목 「완료한 스테이지」(별점·최고 기록 포함)",
+  "origin": "§11.1, §13 P4",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-005",
+  "line": 507,
+  "title": "저장 항목 「획득 보상」",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-006",
+  "line": 508,
+  "title": "저장 항목 「경험치」",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-007",
+  "line": 509,
+  "title": "저장 항목 「캐릭터 설정」",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P6",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-008",
+  "line": 510,
+  "title": "저장 항목 「진행 중인 미션 상태」",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "GD": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-009",
+  "line": 511,
+  "title": "업데이트 후 호환",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-010",
+  "line": 512,
+  "title": "버전 관리",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-011",
+  "line": 513,
+  "title": "마이그레이션",
+  "origin": "§11.1",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "wide",
+   "DM": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-901",
+  "line": 514,
+  "title": "저장 형식",
+  "origin": "출처: D-011 (관련 §11.1)",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAVE-902",
+  "line": 515,
+  "title": "원자적 쓰기와 백업",
+  "origin": "출처: D-011 (관련 §11.1)",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-001",
+  "line": 521,
+  "title": "초기 지원 언어 「한국어」. 최종 조건 「한국어/영어 지원」",
+  "origin": "§11.2, §17",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-002",
+  "line": 522,
+  "title": "초기 지원 언어 「영어」",
+  "origin": "§11.2, §17",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-003",
+  "line": 523,
+  "title": "하드코딩 금지",
+  "origin": "§11.2",
+  "owners": [
+   "UX",
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-004",
+  "line": 524,
+  "title": "번역 수단",
+  "origin": "§11.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-005",
+  "line": 525,
+  "title": "언어 전환",
+  "origin": "§13 P1",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P1",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-901",
+  "line": 527,
+  "title": "번역 파이프라인",
+  "origin": "출처: D-012 (관련 §11.2)",
+  "owners": [
+   "ARC",
+   "MS"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-902",
+  "line": 528,
+  "title": "번역 키 규칙",
+  "origin": "출처: D-012 (관련 §11.2)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-L10N-903",
+  "line": 529,
+  "title": "모듈 번역 등록 방식",
+  "origin": "출처: D-034 (관련 §11.2, §7)",
+  "owners": [
+   "ARC",
+   "MS"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-001",
+  "line": 535,
+  "title": "확장형 플랫폼",
+  "origin": "§1 목표6",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-002",
+  "line": 536,
+  "title": "설계 원칙 「Clean Architecture의 의존성 분리 원칙」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-003",
+  "line": 537,
+  "title": "설계 원칙 「SOLID」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-004",
+  "line": 538,
+  "title": "설계 원칙 「모듈형 아키텍처」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-005",
+  "line": 539,
+  "title": "설계 원칙 「데이터 중심 콘텐츠 설계」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC",
+   "DM"
+  ],
+  "phase": "P4",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-006",
+  "line": 540,
+  "title": "설계 원칙 「재사용 가능한 게임 시스템」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-007",
+  "line": 541,
+  "title": "설계 원칙 「테스트 가능한 도메인 로직」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P3",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-008",
+  "line": 542,
+  "title": "설계 원칙 「명확한 인터페이스와 계약」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-009",
+  "line": 543,
+  "title": "설계 원칙 「콘텐츠와 실행 엔진의 분리」",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-010",
+  "line": 544,
+  "title": "Core 무수정 확장 구조",
+  "origin": "§3.2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P5",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-011",
+  "line": 545,
+  "title": "엔진·콘텐츠 분리",
+  "origin": "§4",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-012",
+  "line": 546,
+  "title": "Core 「GameManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-013",
+  "line": 547,
+  "title": "Core 「SceneManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-014",
+  "line": 548,
+  "title": "Core 「WorldManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-015",
+  "line": 549,
+  "title": "Core 「StageManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-016",
+  "line": 550,
+  "title": "Core 「PlayerController」",
+  "origin": "§4.1-A, §13 P2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-017",
+  "line": 551,
+  "title": "Core 「CameraController」",
+  "origin": "§4.1-A, §13 P2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-018",
+  "line": 552,
+  "title": "Core 「InputManager」",
+  "origin": "§4.1-A",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P2 (추정)",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-019",
+  "line": 553,
+  "title": "Core 「AudioManager」",
+  "origin": "§4.1-A",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P6 (추정)",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-020",
+  "line": 554,
+  "title": "Core 「UIManager」",
+  "origin": "§4.1-A",
+  "owners": [
+   "ARC",
+   "UX"
+  ],
+  "phase": "P3 (추정)",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-021",
+  "line": 555,
+  "title": "Core 「SaveManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC",
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "DM": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-022",
+  "line": 556,
+  "title": "Core 「LocalizationManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-023",
+  "line": 557,
+  "title": "Core 「ResourceManager」",
+  "origin": "§4.1-A, §13 P1",
+  "owners": [
+   "ARC",
+   "PP"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-024",
+  "line": 558,
+  "title": "Core 「EventManager」",
+  "origin": "§4.1-A",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1 (추정)",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-025",
+  "line": 559,
+  "title": "3계층 분리",
+  "origin": "§4.1-B",
+  "owners": [
+   "ARC",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-026",
+  "line": 560,
+  "title": "블록 UI 독립성",
+  "origin": "§4.1-B",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-028",
+  "line": 562,
+  "title": "구조 확정",
+  "origin": "§12, §13 P0",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-901",
+  "line": 563,
+  "title": "저장소 루트",
+  "origin": "출처: D-002 (관련 §12)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-902",
+  "line": 564,
+  "title": "좌표 규약",
+  "origin": "출처: D-025 (관련 §5.2)",
+  "owners": [
+   "DM",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "CE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-ARCH-903",
+  "line": 565,
+  "title": "Autoload는 `App` 하나",
+  "origin": "출처: D-029 (관련 §4.1-A, §3.2 「명확한 인터페이스와 계약」)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-001",
+  "line": 571,
+  "title": "Target Platform 「Windows」",
+  "origin": "§1 목표4, §3.1, §13 P8, §17",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P8",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-002",
+  "line": 572,
+  "title": "Target Platform 「Linux」(Phase 8 「Linux 빌드」)",
+  "origin": "§1 목표4, §3.1, §13 P8, §17",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P8",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-003",
+  "line": 573,
+  "title": "Target Platform 「macOS」(Phase 8 「macOS 빌드」)",
+  "origin": "§1 목표4, §3.1, §13 P8, §17",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P8",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-004",
+  "line": 574,
+  "title": "「Game Engine: Godot Engine 4.x」(Phase 1 목표 「Godot 프로젝트 생성」)",
+  "origin": "§3.1, §13 P1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-005",
+  "line": 575,
+  "title": "「Programming Language: GDScript」",
+  "origin": "§3.1",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-006",
+  "line": 576,
+  "title": "「Rendering: Compatibility Renderer」",
+  "origin": "§3.1, §10",
+  "owners": [
+   "ARC",
+   "PP"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "PP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-007",
+  "line": 577,
+  "title": "OpenGL 3.3",
+  "origin": "§3.1",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-008",
+  "line": 578,
+  "title": "「Graphics: Low Poly 3D」",
+  "origin": "§3.1, §10",
+  "owners": [
+   "PP",
+   "GD"
+  ],
+  "phase": "P2",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-009",
+  "line": 579,
+  "title": "버전 확정 절차",
+  "origin": "§3.1, §13 P0",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-010",
+  "line": 580,
+  "title": "OS 종속 코드 격리",
+  "origin": "§16-15",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-011",
+  "line": 581,
+  "title": "오프라인 플레이",
+  "origin": "§16-12, §17",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-012",
+  "line": 582,
+  "title": "외부 서비스 금지",
+  "origin": "§16-11",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-013",
+  "line": 583,
+  "title": "배포 패키지",
+  "origin": "§13 P8",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P8",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-014",
+  "line": 584,
+  "title": "설치·실행 가이드",
+  "origin": "§13 P8",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P8",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-901",
+  "line": 586,
+  "title": "엔진 고정",
+  "origin": "출처: D-001 (관련 §3.1)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PLAT-902",
+  "line": 587,
+  "title": "실기기 없는 판정의 처리",
+  "origin": "출처: D-028 (관련 §3.1, §10, §13 P7·P8)",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-001",
+  "line": 595,
+  "title": "저사양 실행",
+  "origin": "§10, §1 목표5, §17",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-002",
+  "line": 596,
+  "title": "핵심 목표 「가벼운 텍스처 사용」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P2",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-003",
+  "line": 597,
+  "title": "핵심 목표 「복잡한 실시간 그림자 최소화」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P2",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-004",
+  "line": 598,
+  "title": "핵심 목표 「무거운 후처리 효과 사용 금지」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P2",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-005",
+  "line": 599,
+  "title": "핵심 목표 「리소스 캐싱」",
+  "origin": "§10",
+  "owners": [
+   "PP",
+   "ARC"
+  ],
+  "phase": "P1",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact",
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "GD": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-006",
+  "line": 600,
+  "title": "핵심 목표 「불필요한 노드 생성 최소화」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-007",
+  "line": 601,
+  "title": "핵심 목표 「필요 없는 오브젝트 비활성화」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "GD": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-008",
+  "line": 602,
+  "title": "핵심 목표 「월드 전환 시 리소스 정리」(Phase 7 목표 「리소스 정리」)",
+  "origin": "§10, §13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-009",
+  "line": 603,
+  "title": "핵심 목표 「CPU/GPU 사용량 모니터링」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P2",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-010",
+  "line": 604,
+  "title": "성능 목표 「일반 PC」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-011",
+  "line": 605,
+  "title": "성능 목표 「저사양 PC」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-012",
+  "line": 606,
+  "title": "성능 목표 「메모리」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-013",
+  "line": 607,
+  "title": "성능 목표 「초기 로딩」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-014",
+  "line": 608,
+  "title": "성능 목표 「월드 전환」",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-015",
+  "line": 609,
+  "title": "목표 조정",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-016",
+  "line": 610,
+  "title": "측정 결과 의무",
+  "origin": "§10",
+  "owners": [
+   "PP"
+  ],
+  "phase": "상시",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-017",
+  "line": 611,
+  "title": "「CPU/GPU 프로파일링」",
+  "origin": "§13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-018",
+  "line": 612,
+  "title": "「메모리 사용량 측정」",
+  "origin": "§13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PERF-019",
+  "line": 613,
+  "title": "「로딩 성능 개선」",
+  "origin": "§13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-001",
+  "line": 621,
+  "title": "Unit Test 「Program Model」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-002",
+  "line": 622,
+  "title": "Unit Test 「Program Validator」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-003",
+  "line": 623,
+  "title": "Unit Test 「Interpreter」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-004",
+  "line": 624,
+  "title": "Unit Test 「Command Dispatcher」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "CE"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-005",
+  "line": 625,
+  "title": "Unit Test 「Stage Completion」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-006",
+  "line": 626,
+  "title": "Unit Test 「Reward Calculation」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-007",
+  "line": 627,
+  "title": "Unit Test 「Save Data」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-008",
+  "line": 628,
+  "title": "Integration Test 「Coding Engine과 Character Controller 연동」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "CE"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-009",
+  "line": 629,
+  "title": "Integration Test 「Stage와 Mission 연동」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-010",
+  "line": 630,
+  "title": "Integration Test 「Module Registry 연동」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-011",
+  "line": 631,
+  "title": "Integration Test 「Save/Load 연동」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "DM": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-012",
+  "line": 632,
+  "title": "Integration Test 「Localization 연동」",
+  "origin": "§14",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-013",
+  "line": 633,
+  "title": "Module Test 「정상 모듈 로딩」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-014",
+  "line": 634,
+  "title": "Module Test 「잘못된 Manifest」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-015",
+  "line": 635,
+  "title": "Module Test 「누락된 리소스」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-016",
+  "line": 636,
+  "title": "Module Test 「중복 ID」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-017",
+  "line": 637,
+  "title": "Module Test 「버전 불일치」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-018",
+  "line": 638,
+  "title": "Module Test 「의존성 오류」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-019",
+  "line": 639,
+  "title": "Performance Test 「월드 로딩」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-020",
+  "line": 640,
+  "title": "Performance Test 「스테이지 전환」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-021",
+  "line": 641,
+  "title": "Performance Test 「메모리 사용량」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-022",
+  "line": 642,
+  "title": "Performance Test 「프레임 레이트」",
+  "origin": "§14",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-023",
+  "line": 643,
+  "title": "Performance Test 「장시간 실행」(Phase 7 목표 「장시간 실행 테스트」)",
+  "origin": "§14, §13 P7",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-024",
+  "line": 644,
+  "title": "자동화",
+  "origin": "§14, §17",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-026",
+  "line": 646,
+  "title": "「다양한 해상도 테스트」",
+  "origin": "§13 P7",
+  "owners": [
+   "TP",
+   "UX"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-027",
+  "line": 647,
+  "title": "「저사양 환경 테스트」",
+  "origin": "§13 P7",
+  "owners": [
+   "TP",
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-901",
+  "line": 648,
+  "title": "테스트 프레임워크",
+  "origin": "출처: D-010, BRIEF §1 (관련 §14)",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-TEST-902",
+  "line": 649,
+  "title": "전 스테이지 자동 검증",
+  "origin": "출처: D-021 (관련 §14, §8)",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "CE": "exact",
+   "MS": "exact",
+   "GD": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-001",
+  "line": 657,
+  "title": "단계별 개발",
+  "origin": "§13",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-002",
+  "line": 658,
+  "title": "Phase 결과 제출",
+  "origin": "§13",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-003",
+  "line": 659,
+  "title": "게이트 통과 후 이동",
+  "origin": "§13, §16-10, §17",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-004",
+  "line": 660,
+  "title": "테스트 실패 시 진행 금지",
+  "origin": "§13",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-005",
+  "line": 661,
+  "title": "Phase 0 산출물 「PRD.md」(Phase 0 목표 「프로젝트 요구사항 분석」)",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "— (이 문서)"
+  ],
+  "phase": "P0",
+  "primary": null,
+  "primary_cited": null,
+  "in_owner": {},
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "other-doc-only"
+ },
+ {
+  "id": "REQ-PROC-006",
+  "line": 662,
+  "title": "Phase 0 산출물 「ARCHITECTURE.md」(목표 「전체 아키텍처 설계」, STEP 2 「기술 아키",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-007",
+  "line": 663,
+  "title": "Phase 0 산출물 「GAME_DESIGN.md」(STEP 2 「게임 월드 설계」)",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "GD"
+  ],
+  "phase": "P0",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-008",
+  "line": 664,
+  "title": "Phase 0 산출물 「CODING_ENGINE.md」(목표 「코딩 엔진 설계」)",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "CE"
+  ],
+  "phase": "P0",
+  "primary": "CE",
+  "primary_cited": "exact",
+  "in_owner": {
+   "CE": "exact"
+  },
+  "anywhere": {
+   "CE": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-009",
+  "line": 665,
+  "title": "Phase 0 산출물 「MODULE_SYSTEM.md」(목표 「모듈 시스템 설계」)",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P0",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-010",
+  "line": 666,
+  "title": "Phase 0 산출물 「UI_UX_SPEC.md」(목표 「UI/UX 와이어프레임」, STEP 2 「UI/UX",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "UX"
+  ],
+  "phase": "P0",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-011",
+  "line": 667,
+  "title": "Phase 0 산출물 「PERFORMANCE_PLAN.md」(목표 「성능 목표 및 검증 계획」)",
+  "origin": "§13 P0",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P0",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "wide",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-012",
+  "line": 668,
+  "title": "Phase 0 산출물 「DATA_MODEL.md」(목표 「핵심 도메인 정의」)",
+  "origin": "§13 P0",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P0",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-013",
+  "line": 669,
+  "title": "Phase 0 산출물 「ADR 문서」(목표 「ADR 작성」, STEP 2 「ADR 작성」)",
+  "origin": "§13 P0, §18 STEP2",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-014",
+  "line": 670,
+  "title": "Godot 기술 검증",
+  "origin": "§13 P0",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-015",
+  "line": 671,
+  "title": "테스트 계획",
+  "origin": "§18 STEP2, §13 P0",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-016",
+  "line": 672,
+  "title": "작업 순서",
+  "origin": "§15",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-018",
+  "line": 674,
+  "title": "동시 수정 금지",
+  "origin": "§15",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-019",
+  "line": 675,
+  "title": "계약 우선",
+  "origin": "§15",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-020",
+  "line": 676,
+  "title": "통합 순서",
+  "origin": "§15",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-021",
+  "line": 677,
+  "title": "규칙 1 「기존 저장소와 파일을 먼저 조사한다」",
+  "origin": "§16-1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-022",
+  "line": 678,
+  "title": "규칙 2 「기존 파일을 무단으로 삭제하거나 덮어쓰지 않는다」",
+  "origin": "§16-2",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-023",
+  "line": 679,
+  "title": "규칙 3 「설계 문서와 ADR을 유지한다」",
+  "origin": "§16-3",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-024",
+  "line": 680,
+  "title": "규칙 4 「모든 주요 기술 결정은 ADR로 기록한다」",
+  "origin": "§16-4",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-025",
+  "line": 681,
+  "title": "규칙 5 「임시 구현을 완료된 기능으로 보고하지 않는다」",
+  "origin": "§16-5",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-026",
+  "line": 682,
+  "title": "규칙 6 「Mock 기능과 실제 기능을 구분한다」",
+  "origin": "§16-6",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-027",
+  "line": 683,
+  "title": "규칙 7 「실행하지 않은 테스트를 통과했다고 보고하지 않는다」. 「테스트 결과를 실제 실행하지 않고 통과했다",
+  "origin": "§16-7, §14",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-028",
+  "line": 684,
+  "title": "규칙 8 「기능 구현 후 반드시 실제 게임 실행을 검증한다」",
+  "origin": "§16-8",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-029",
+  "line": 685,
+  "title": "규칙 9 「오류가 발생하면 원인을 분석하고 수정한 후 재검증한다」",
+  "origin": "§16-9",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-030",
+  "line": 686,
+  "title": "일괄 구현 금지",
+  "origin": "§18",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-031",
+  "line": 687,
+  "title": "STEP 1 환경 조사",
+  "origin": "§18 STEP1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-032",
+  "line": 688,
+  "title": "STEP 2 Phase 0 설계 작업",
+  "origin": "§18 STEP2",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-033",
+  "line": 689,
+  "title": "STEP 3 Phase 0 결과 보고",
+  "origin": "§18 STEP3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-034",
+  "line": 690,
+  "title": "STEP 4 사용자 승인 대기",
+  "origin": "§18 STEP4",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-035",
+  "line": 691,
+  "title": "승인 후 순차 진행",
+  "origin": "§18 STEP4",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-036",
+  "line": 692,
+  "title": "임의 축소·변경 금지",
+  "origin": "§18",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-037",
+  "line": 693,
+  "title": "변경 승인",
+  "origin": "§18",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-040",
+  "line": 696,
+  "title": "릴리스 문서",
+  "origin": "§13 P8",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P8",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-901",
+  "line": 697,
+  "title": "문서 언어",
+  "origin": "출처: D-003",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-902",
+  "line": 698,
+  "title": "REQ ID 체계",
+  "origin": "출처: D-024",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-903",
+  "line": 699,
+  "title": "서드파티 대장",
+  "origin": "출처: D-013 (관련 §1.1)",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-904",
+  "line": 700,
+  "title": "게이트 판정 값 4종",
+  "origin": "출처: D-028 (관련 §13, §16-10)",
+  "owners": [
+   "TP"
+  ],
+  "phase": "상시",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-001",
+  "line": 708,
+  "title": "규칙 13 「개인정보 수집이나 계정 가입을 기본 필수 기능으로 만들지 않는다」",
+  "origin": "§16-13",
+  "owners": [
+   "DM",
+   "GD"
+  ],
+  "phase": "상시",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "GD": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-002",
+  "line": 709,
+  "title": "규칙 14 「어린이에게 적합하지 않은 콘텐츠나 광고를 포함하지 않는다」",
+  "origin": "§16-14",
+  "owners": [
+   "GD"
+  ],
+  "phase": "상시",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-901",
+  "line": 710,
+  "title": "네트워크 없음",
+  "origin": "출처: D-023 (관련 §16-11·12)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-902",
+  "line": 711,
+  "title": "텔레메트리 없음",
+  "origin": "출처: D-023",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "MS": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-903",
+  "line": 712,
+  "title": "계정 없음",
+  "origin": "출처: D-023 (관련 §16-13)",
+  "owners": [
+   "UX"
+  ],
+  "phase": "상시",
+  "primary": "UX",
+  "primary_cited": "exact",
+  "in_owner": {
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-904",
+  "line": 713,
+  "title": "인앱 결제 없음",
+  "origin": "출처: D-023에서 파생 (관련 §16-11·14)",
+  "owners": [
+   "GD"
+  ],
+  "phase": "상시",
+  "primary": "GD",
+  "primary_cited": "exact",
+  "in_owner": {
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "UX": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-905",
+  "line": 714,
+  "title": "닉네임만 저장",
+  "origin": "출처: D-011 (관련 §16-13)",
+  "owners": [
+   "DM"
+  ],
+  "phase": "P1",
+  "primary": "DM",
+  "primary_cited": "exact",
+  "in_owner": {
+   "DM": "exact"
+  },
+  "anywhere": {
+   "DM": "exact",
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-SAFE-906",
+  "line": 715,
+  "title": "외부 링크·브라우저 없음",
+  "origin": "출처: D-023 (관련 §16-14)",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "상시",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-101",
+  "line": 1009,
+  "title": "P0 게이트 「핵심 요구사항 누락 없음」",
+  "origin": "§13 P0",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-102",
+  "line": 1010,
+  "title": "P0 게이트 「아키텍처 검토 완료」",
+  "origin": "§13 P0",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-103",
+  "line": 1011,
+  "title": "P0 게이트 「의존성 방향 명확」",
+  "origin": "§13 P0",
+  "owners": [
+   "ARC"
+  ],
+  "phase": "P0",
+  "primary": "ARC",
+  "primary_cited": "exact",
+  "in_owner": {
+   "ARC": "exact"
+  },
+  "anywhere": {
+   "ARC": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-104",
+  "line": 1012,
+  "title": "P0 게이트 「모듈 확장 전략 확정」",
+  "origin": "§13 P0",
+  "owners": [
+   "MS"
+  ],
+  "phase": "P0",
+  "primary": "MS",
+  "primary_cited": "exact",
+  "in_owner": {
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-105",
+  "line": 1013,
+  "title": "P0 게이트 「테스트 전략 수립」",
+  "origin": "§13 P0",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P0",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-111",
+  "line": 1014,
+  "title": "P1 게이트 「프로젝트 실행 성공」",
+  "origin": "§13 P1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-112",
+  "line": 1015,
+  "title": "P1 게이트 「기본 씬 전환 성공」",
+  "origin": "§13 P1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-113",
+  "line": 1016,
+  "title": "P1 게이트 「저장 및 불러오기 성공」",
+  "origin": "§13 P1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-114",
+  "line": 1017,
+  "title": "P1 게이트 「다국어 전환 성공」",
+  "origin": "§13 P1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-115",
+  "line": 1018,
+  "title": "P1 게이트 「자동 테스트 통과」",
+  "origin": "§13 P1",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P1",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-121",
+  "line": 1019,
+  "title": "P2 게이트 「캐릭터 이동 정상」",
+  "origin": "§13 P2",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P2",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-122",
+  "line": 1020,
+  "title": "P2 게이트 「충돌 및 물리 정상」",
+  "origin": "§13 P2",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P2",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-123",
+  "line": 1021,
+  "title": "P2 게이트 「카메라 정상」",
+  "origin": "§13 P2",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P2",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-124",
+  "line": 1022,
+  "title": "P2 게이트 「성능 측정 완료」",
+  "origin": "§13 P2",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P2",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-131",
+  "line": 1023,
+  "title": "P3 게이트 「블록 생성 및 연결 성공」",
+  "origin": "§13 P3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-132",
+  "line": 1024,
+  "title": "P3 게이트 「프로그램 검증 성공」",
+  "origin": "§13 P3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-133",
+  "line": 1025,
+  "title": "P3 게이트 「순차 실행 성공」",
+  "origin": "§13 P3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-134",
+  "line": 1026,
+  "title": "P3 게이트 「실행 중단 및 초기화 성공」",
+  "origin": "§13 P3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-135",
+  "line": 1027,
+  "title": "P3 게이트 「잘못된 프로그램 처리 성공」",
+  "origin": "§13 P3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-136",
+  "line": 1028,
+  "title": "P3 게이트 「단위 테스트 통과」",
+  "origin": "§13 P3",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P3",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-141",
+  "line": 1029,
+  "title": "P4 게이트 「처음부터 끝까지 플레이 가능」",
+  "origin": "§13 P4",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-142",
+  "line": 1030,
+  "title": "P4 게이트 「핵심 미션 완료 가능」",
+  "origin": "§13 P4",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-143",
+  "line": 1031,
+  "title": "P4 게이트 「학습 목표 달성 여부 확인」",
+  "origin": "§13 P4",
+  "owners": [
+   "TP",
+   "GD"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "GD": "exact"
+  },
+  "anywhere": {
+   "GD": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-144",
+  "line": 1032,
+  "title": "P4 게이트 「UI/UX 검증」",
+  "origin": "§13 P4",
+  "owners": [
+   "TP",
+   "UX"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-145",
+  "line": 1033,
+  "title": "P4 게이트 「통합 테스트 통과」",
+  "origin": "§13 P4",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P4",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-151",
+  "line": 1034,
+  "title": "P5 게이트 「4개 월드 정상 등록」",
+  "origin": "§13 P5",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-152",
+  "line": 1035,
+  "title": "P5 게이트 「모듈 검증 기능 정상」",
+  "origin": "§13 P5",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-153",
+  "line": 1036,
+  "title": "P5 게이트 「모듈 간 독립성 확인」",
+  "origin": "§13 P5",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-154",
+  "line": 1037,
+  "title": "P5 게이트 「콘텐츠 추가 시 기존 월드 영향 없음」",
+  "origin": "§13 P5",
+  "owners": [
+   "TP",
+   "MS"
+  ],
+  "phase": "P5",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "MS": "exact"
+  },
+  "anywhere": {
+   "MS": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-161",
+  "line": 1038,
+  "title": "P6 게이트 「전체 게임 흐름 검증」",
+  "origin": "§13 P6",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P6",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-162",
+  "line": 1039,
+  "title": "P6 게이트 「진행률 저장 검증」",
+  "origin": "§13 P6",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P6",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-163",
+  "line": 1040,
+  "title": "P6 게이트 「UX 검증」",
+  "origin": "§13 P6",
+  "owners": [
+   "TP",
+   "UX"
+  ],
+  "phase": "P6",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact",
+   "UX": "exact"
+  },
+  "anywhere": {
+   "UX": "exact",
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-164",
+  "line": 1041,
+  "title": "P6 게이트 「오류 및 예외 상황 검증」",
+  "origin": "§13 P6",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P6",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-171",
+  "line": 1042,
+  "title": "P7 게이트 「크래시 없음」",
+  "origin": "§13 P7",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P7",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-172",
+  "line": 1043,
+  "title": "P7 게이트 「심각한 성능 문제 없음」",
+  "origin": "§13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-173",
+  "line": 1044,
+  "title": "P7 게이트 「메모리 누수 확인」",
+  "origin": "§13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-174",
+  "line": 1045,
+  "title": "P7 게이트 「목표 성능 달성 여부 보고」",
+  "origin": "§13 P7",
+  "owners": [
+   "PP"
+  ],
+  "phase": "P7",
+  "primary": "PP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "PP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "PP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-181",
+  "line": 1046,
+  "title": "P8 게이트 「각 플랫폼 빌드 성공」",
+  "origin": "§13 P8",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P8",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-182",
+  "line": 1047,
+  "title": "P8 게이트 「각 플랫폼 실행 테스트 성공」",
+  "origin": "§13 P8",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P8",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "exact"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-183",
+  "line": 1048,
+  "title": "P8 게이트 「핵심 기능 정상 작동」",
+  "origin": "§13 P8",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P8",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ },
+ {
+  "id": "REQ-PROC-184",
+  "line": 1049,
+  "title": "P8 게이트 「최종 릴리스 문서 작성」",
+  "origin": "§13 P8",
+  "owners": [
+   "TP"
+  ],
+  "phase": "P8",
+  "primary": "TP",
+  "primary_cited": "exact",
+  "in_owner": {
+   "TP": "exact"
+  },
+  "anywhere": {
+   "TP": "exact",
+   "ADR/SPIKE": "wide"
+  },
+  "status": "owner-exact"
+ }
+]

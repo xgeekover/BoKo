@@ -1,0 +1,221 @@
+# BoKo Phase 0 — 공통 브리프 (Queen 결정 · 용어집 · 작업 규칙)
+
+> 모든 Phase 0 작업자가 **작업 전에 끝까지 읽는다.** 요구사항 정본은 `docs/_shared/ORIGINAL_SPEC.md`(수정 금지).
+> 이 문서는 Queen(총괄)만 고친다. 바꾸고 싶은 점은 자기 문서의 "브리프 변경 제안" 절에 적는다.
+> 작성일 2026-11-28 · 프로젝트 루트 = 저장소 루트 (= Godot 프로젝트 루트)
+
+---
+
+## 1. 환경 조사 결과 (STEP 1, Queen 실측)
+
+| 항목 | 결과 |
+|---|---|
+| 작업 디렉터리 | 빈 디렉터리였다 (기존 파일 없음) |
+| Git | 저장소 없음 → `git init`. **2026-11-29 사용자 결정 OD-02: 커밋 허용 + GitHub 원격 사용**(Phase 0 산출물이 첫 커밋, 기본 브랜치 `main`) |
+| Godot | Homebrew cask 기록만 있고 앱이 지워져 있었다 → `brew reinstall --cask godot` → **4.7.2.stable.official.ed1daf0bf** (`/opt/homebrew/bin/godot`) |
+| Godot 내보내기 템플릿 | `~/Library/Application Support/Godot/export_templates/4.7.2.stable` 있음 |
+| 최신 안정판 | 4.7.2 (2026-08-18). 4.8은 베타(2026-11 기준) |
+| 개발 머신 | macOS 27.2 · Apple M4 · RAM 16 GB · arm64 (저사양 기준 기기 아님) |
+| 기타 도구 | Python 3.14.6, git 2.54, gh, Homebrew, Xcode CLT. **Blender 없음** |
+| 테스트 프레임워크 후보 | GUT 9.7.1 (godot_4_7 브랜치, Godot 4.7.x용) / GdUnit4 — 스파이크로 확정 |
+| 알려진 함정 | Godot 4 headless 실행은 스크립트가 실패해도 **exit 0** 으로 끝나는 경우가 보고됨 → 테스트 판정은 종료 코드만 믿지 않는다 (스파이크가 실측) |
+
+## 2. Queen 결정 (D-번호) — 작업자는 이 결정을 전제로 쓴다
+
+| ID | 결정 | 비고 |
+|---|---|---|
+| D-001 | 엔진 **Godot 4.7.2-stable 고정**, 언어 **GDScript(정적 타입 사용)**, 렌더러 **Compatibility(gl_compatibility)** 를 모든 데스크톱 플랫폼에 적용 | 4.8은 stable + 패치 1회 후 별도 ADR로 평가 |
+| D-002 | 저장소 루트 = Godot 프로젝트 루트(원문 §12 구조). `docs/`·`build/`에는 `.gdignore`를 두어 Godot가 가져오지 않게 한다 | `tools/module_validator`는 GDScript이므로 gdignore 하지 않는다 |
+| D-003 | 문서는 **한국어 본문 + 영어 식별자**(클래스·ID·JSON 키·파일명). 코드 식별자는 영어 | |
+| D-004 | 플레이는 두 모드: **탐험 모드(Explore Mode)** — 월드 섬 허브를 3D로 자유 이동(물리, CharacterBody3D), NPC에게 미션을 받음 / **퍼즐 모드(Puzzle Mode)** — 스테이지 = 격자 보드, 프로그램이 캐릭터를 움직임. 두 모드는 같은 캐릭터 모델·애니메이션 계층(CharacterRig)을 쓴다 | 원문 §2.2 진행 방식 + §5.1 걷기·달리기 + §5.2 블록 |
+| D-005 | **시뮬레이션 우선**: 퍼즐 결과는 Node가 없는 순수 도메인 모델(BoardSimulation)이 결정적으로 계산하고, 3D 표현은 그 결과 이벤트를 애니메이션으로 따라간다. 인터프리터는 포트(인터페이스)로만 월드를 본다 → headless 단위 테스트·정확한 실패 원인 설명이 가능 | 원문 흐름 "Interpreter → CommandDispatcher → 3D Character Controller"를 유지: Dispatcher가 명령을 시뮬레이션에 적용하고, 나온 이벤트를 표현 계층에 넘겨 애니메이션 완료를 기다린다 |
+| D-006 | 프로그램 = **JSON 직렬화 가능한 AST**. 노드마다 고정 `node_id`(블록 강조 표시용). 블록 ID 는 아래 §4 목록이 기준 | |
+| D-007 | 인터프리터 = **명시적 스택 기반 단계 실행 VM**(재귀·await 없음). `step()` 단위로 진행 → 전체 실행·한 단계 실행·중지·취소·한도(최대 스텝·호출 깊이·실행 시간)를 같은 코드로 | |
+| D-008 (개정 2026-11-28, PRD BP-2 반영) | 콘텐츠 모듈의 **기본은 데이터**(JSON + Godot 리소스). 게임 규칙(타일·오브젝트 동작, 퍼즐 판정)은 Core의 **메커닉 레지스트리**만 제공하고 모듈은 ID로 참조한다 — 스크립트로 판정 규칙을 바꿀 수 없다. 원문 §4.1-C **Optional Scripts는 유지**하되 "무조건 실행하지 않는다": 실행 조건 = ① `trust_level=builtin`(게임과 함께 배포·검토된 모듈) ② manifest `scripts` 목록에 선언 ③ 모듈 디렉터리 안 경로 ④ Core가 정의한 **허용 확장 지점 추상 클래스**(예: 월드 허브 연출·컷신·NPC 대화 연출 훅)를 상속 — 검증기가 확인 ⑤ Core는 그 훅 메서드만 부르고, 스크립트에는 제한된 파사드 객체만 넘긴다. `external` 모듈(향후 user://)의 스크립트·스크립트 포함 씬은 **실행·로드하지 않는다**(JSON·이미지·모델·오디오만). GDScript에는 샌드박스가 없으므로 builtin 신뢰는 "출처·검토"로 보장한다는 한계를 ADR에 적는다 | 원문 §4.1-C, §7 보안 원칙 4개 |
+| D-009 | 모듈 발견 = 부팅 시 `res://modules/*/manifest.json` 스캔 → 검증 → WorldRegistry 등록. 검증 실패 모듈은 격리(목록에서 빠지고 오류 보고)하고 게임은 계속 | "Core 코드 수정 없이 등록" 충족 |
+| D-010 | 테스트 프레임워크·exit code 처리 방식은 **스파이크 결과로 ADR-0002에서 확정** | |
+| D-011 | 저장 = `user://` 아래 JSON, `schema_version` 정수 + 순차 마이그레이션, 원자적 쓰기(임시 파일 → 교체) + 직전 백업 1개. 개인정보 없음(닉네임만) | |
+| D-012 | 다국어 = Godot `TranslationServer` 사용. 원문 텍스트는 `localization/ko/*.json`, `localization/en/*.json`(Core) + 모듈별 `locales/ko.json`·`en.json` → 런타임에 `Translation` 객체로 만들어 등록(모듈은 import 단계 없이 꽂힘). 키는 네임스페이스형: `core.ui.run`, `adventure_island.stage.s01.title` (형식 정본은 DATA_MODEL §3) | 원문 §11.2 |
+| D-013 | 폰트 = 한글 지원 OFL 폰트, Phase 1에서 라이선스 확인 후 확정(후보: Jua, Pretendard, NanumSquareRound, Noto Sans KR). 모든 서드파티 자산은 `assets/THIRD_PARTY.md` 대장에 기록 | |
+| D-014 | 아트 = BoKo 독자 IP. Blender가 없으므로 v1 3D 자산은 **Godot 안에서 절차적으로 만든 로우폴리**(플랫 셰이딩, 팔레트 색). 캐릭터는 `CharacterRig` 인터페이스 뒤에 두어 최종 마스코트 GLB로 교체 가능. CC0 에셋 팩 사용 여부는 사용자 결정(미결정) | 원문 §5.1 "교체할 수 있도록" |
+| D-015 | 참고 이미지 = 분위기 참고만(밝은 로우폴리, 떠 있는 하늘 섬, 타일 발판, 섬 전경 월드맵). `docs/reference/moodboard/README.md` 규칙 준수 | |
+| D-016 | 입력 = 마우스+키보드 기본. 버튼은 어린이용 큰 터치 타깃(1080p 기준 최소 64px 권장). 게임패드는 v1 범위 밖(미결정으로 표기) | |
+| D-017 | 기준 해상도 1920×1080, 최소 1280×720, `stretch_mode=canvas_items`, `aspect=expand`, 설정에서 UI 배율 | 원문 §9.2 |
+| D-018 | 원문 §2.3 "방식 A(블록 조립) + 방식 B(명령 실행)" 해석: A = 프로그램 작성(드래그 또는 탭으로 추가), B = 같은 엔진으로 실행·시각화·실패 원인·수정 후 재실행. **두 방식 모두 동일한 ProgramModel → Interpreter 를 통과**한다. 추가 제안 "즉시 실행(블록 하나를 바로 실행해 보기)"도 같은 엔진(노드 1개짜리 프로그램)으로 — 제안으로 표기, 사용자 확인 대상 | |
+| D-019 | 레벨 5(문제 해결)는 새 블록이 아니라 조합 과제 → 각 월드 끝의 **도전 스테이지** + World 4 마지막 구간에 배치하는 안을 기본으로 한다(사용자 확인 대상) | |
+| D-020 | 스테이지 수(기본안): 월드당 **10개 내외**(W1은 튜토리얼 포함). GAME_DESIGN이 확정안을 제시, 사용자 확인 대상 | |
+| D-021 | 모든 스테이지 JSON에 **기준 해답 프로그램(reference_solutions)과 기준 블록 수(par)** 를 넣는다 → 자동 테스트가 모든 스테이지의 풀이 가능 여부·별점 기준을 검증 | |
+| D-022 | 버전: Core 버전 semver(Phase 1 시작 시 `0.1.0`), manifest `minimum_core_version` semver, 저장 `schema_version` 정수 | |
+| D-023 | 네트워크 기능 없음(v1). 텔레메트리·광고·계정·**인앱 결제 없음**, 게임 안에서 **외부 링크·브라우저를 열지 않음**. 오프라인 전용 | 원문 §16-11~14, PRD BP-6 |
+| D-024 | 요구사항 ID는 PRD가 `REQ-<영역>-<3자리>` 형식으로 정의. 다른 문서는 이 ID를 인용. **번호 대역**: 001~099 원문 · `REQ-PROC-1PN` 품질 게이트(P=Phase) · 8xx PRD 제안(승인 전 Should/Could) · 9xx Queen 결정. ID는 재번호·재사용 금지 (PRD §0.2) | PRD BP-1 |
+| D-025 | 좌표 규약: 격자 칸 `cell: Vector2i(x, z)`, x → +X(동), z → +Z(남), 높이 `h: int`. 방향 enum `N,E,S,W`, **N = -Z**(Godot 정면). turn_right = 위에서 볼 때 시계 방향(N→E→S→W). 칸 크기 1 m | |
+| D-026 | **실패 압박 완화 기본 원칙**: 실패해도 코인·별·XP 차감 없음, 재시도 무제한, 꾸짖는 문구 없음("아깝다! 다시 해 볼까?" 톤), 실패 직후 정답을 보여 주지 않고 원인 설명 → 힌트 1~3단계 순으로. 성공하면 별 최소 1개 | 원문 §8, PRD BP-8 |
+| D-027 | 원문 "Repeat"는 두 해석을 모두 담는다: `repeat_until`(~할 때까지)과 `repeat_forever`(계속 반복 — 목표 달성·실패·실행 한도 중 먼저 오는 것에서 실행 종료). 축소 없이 해석 차이를 해소 | 원문 §5.2 L2, PRD BP-5·I-02 |
+| D-028 | 환경 리스크: 저사양 기준 기기·Windows·Linux 실기기가 **현재 없다**(macOS M4만). Linux·Windows 실행 파일 내보내기는 macOS에서 성공(A1 실측)했으나 실행 검증은 불가 → Phase 7·8 게이트 판정에 사용자 기기/VM 결정 필요(미결정). **판정 값은 통과/불통과/판정 불가/미실행 4종이며 "판정 불가"는 통과가 아니다** — 판정 불가 게이트를 둔 채 다음 Phase로 가려면 사용자가 그 게이트를 이름으로 지정해 승인(ADR-0023) | PRD BP-7, B5 |
+| D-029 | **유일한 Autoload = `App`**. 나머지 Core 컴포넌트는 `AppServices` 필드 또는 `Main` 셸의 자식 노드이며 씬에는 `setup(services, args)`로 주입. 구체 클래스 생성은 `presentation/app/composition/`(Composition Root) 한 곳 | A2 제안, ADR-0009 |
+| D-030 | D-008 보충: **builtin 모듈의 씬(.tscn)도 스크립트를 가질 수 없다** — 씬은 데이터, 동작은 Script Hook으로만. **(개정 11-29, QD-14 — R3 실측: 스크립트 없는 씬도 AnimationPlayer method 트랙·AnimationTree `advance_expression`으로 씬 밖 메서드를 호출) 실행 가능한 데이터도 금지**: method(call) 트랙, Expression 속성, `[connection]` 신호 연결, 씬 루트 밖 NodePath, 허용 목록 밖 노드 타입 — builtin·external 모두 텍스트 검사로 거부. 월드 잠금 해제(`unlock`)·표시 순서는 manifest가 아니라 `world.json`에 둔다 | A2 제안, DATA_MODEL §8·§9 |
+| D-031 | **시간 메커닉 추가 — `wait` 블록을 의미 있게**(원문 §5.2 L1 "대기"를 살린다, CODING_ENGINE BP-CE-2): 보드에 전역 `tick`(단위 명령 1개 = 1틱, wait 포함)을 둔다. 새 entity_type **`timed_platform`**(구름 발판: `period`·`solid_ticks`·`phase` 파라미터, `((tick+phase) mod period) < solid_ticks`일 때만 밟을 수 있고 아니면 void와 같다). **감지(`sense_blocked`)는 "지금 앞으로 가면 괜찮나?"를 답하므로 다음 이동이 판정될 틱(`tick+1`) 기준으로 앞 칸을 본다**(U-DM-17 해소 — 감지 결과와 다음 이동 결과가 늘 일치). `sense_item`·`sense_goal`은 현재 상태 기준. 무한 반복 감지 열쇠에 `tick mod 주기`를 넣는다. W1에서 wait를 가르치는 스테이지에 쓴다. **보코가 서 있는 동안 구름이 사라지면 떨어진다**(`fell_void`, 종료 실패 — 틱이 넘어가는 시점에 판정; GAME_DESIGN 제안, 꼼수 풀이 방지). 다른 시간 메커닉은 제안으로 | B1 BP-CE-2, Queen 결정 |
+| D-032 | **경고와 실패 구분**: 부딪힘(`blocked`)·너무 높음(`too_high`)·빈손 상호작용·잠긴 문은 **비종료 경고**(보코 제자리, 프로그램 계속). 떨어짐·연료 소진·컨베이어 고리·목표 미달·한도 초과·무한 반복 감지는 **종료 실패** | B1 CODING_ENGINE §8·§10 |
+| D-033 | 모듈 파일 허용·금지 목록의 **정본은 MODULE_SYSTEM §2.1**(여기서 다시 적지 않는다). 요지: 데이터·이미지·모델·오디오·스크립트 없는 씬·선언된 Optional Script(D-008 조건)만, **모듈이 셰이더·폰트·네이티브 코드를 들고 오지 않는다** — 재질·폰트는 Core가 제공(저사양 성능·보안·일관성) | B2 제안 |
+| D-034 | 모듈 JSON 어휘 검사(중복 키·끝 쉼표·선행 0 숫자)는 CI·external·디버그 부팅에서 항상, **릴리스 builtin 부팅에서만 생략**(PCK 바이트는 CI 검사본과 동일, Phase 8 릴리스 게이트에서 FULL PASS 요구). 모듈 번역은 **메인 TranslationDomain에 출처별 Translation 객체**로 | B2 결정, ADR-0015·0017 |
+| D-035 | **문구 톤**: 보코·NPC 대사와 실행 피드백(실패·힌트·격려) = 친근한 반말("아깝다! 다시 해 볼까?"), 화면 버튼·라벨 = 짧은 아이 말(예: Stop → "멈춤", Reset → "처음 자리로", Restart → "다시 실행"), 설정·보호자 공간 = 해요체. **블록 설명(툴팁 `core.block.*.desc`)·학습 가이드 설명문 = 해요체 허용**(실행 피드백이 아닌 설명문, U-CE-16 해소). 실패 표시는 빨강 대신 주황. 정확한 글자 수 상한·용례는 UI_UX_SPEC | B4 BP-UX-1·5 |
+| D-036 | **UI 배율 자동**: 기본 `clamp(1/기준배율, 1.0, 1.5)`(1280×720에서도 실제 64 px 버튼), 설정에서 덮어쓰기 — **UI 배율 하한 1.0**(사용자가 1.0 밑으로 내릴 수 없음). 터치 타깃 64 px은 1080p 기준 논리 px이며, 위 규칙으로 지원 해상도(≥1280×720)에서 **실제 화면 픽셀도 64 이상**이 된다. 편집기 보조 대상(작은 핸들 등)의 하한 48 px은 UI_UX_SPEC | B4 BP-UX-2·3 실측 |
+| D-037 | **퍼즐 화면 3D 뷰 = 자기 사각형 안의 SubViewport**(TextureRect + 물리 해상도 직접 계산 — `SubViewportContainer(stretch)`는 논리 크기로 렌더하는 함정 실측). 3D와 코딩 영역이 구조적으로 겹치지 않음. Phase 3 저사양 측정에서 10% 이상 불리하면 재검토 | B4 ADR-0020 |
+| D-038 | 콘텐츠 기본안(사용자 승인 대상): 세계관 **블록바람 군도(Blockwind Isles)**, 주인공 보코 디자인, 스테이지 **44개**(W1 12 · W2 10 · W3 10 · W4 12), 보드 스키마 최대 16×16·콘텐츠는 W1 8×8, 그 외 12×12. 별점 = ★성공 / ★★ 블록 ≤ par+2 / ★★★ 블록 ≤ par 이고 명령 ≤ par.commands. 힌트·Step·재시도는 별을 깎지 않음. 실패 XP 없음·차감 없음 | GAME_DESIGN, ADR-0018·0019 |
+| D-039 | **Phase 0 승인(2026-11-29, 사용자)**: ADR-0001~0028 Accepted, CHG-01~19 권장안, OD-01 확정 디렉터리, OD-02 git 커밋 + GitHub 원격, OD-33 Core 무수정 = 기존 규칙 어휘 안의 월드(새 규칙 = Core MINOR). Phase 1 착수 | PHASE0_REPORT §10 |
+
+## 3. 용어집 (한국어 ↔ 영어 식별자) — 모든 문서가 이 표기를 쓴다
+
+| 한국어 | 영어 / 식별자 | 뜻 |
+|---|---|---|
+| 보코 | `Boko` | 브랜드명이자 주인공 캐릭터 이름 |
+| 월드 | World | 학습 주제가 하나인 섬. 모듈 하나 = 월드 하나 |
+| 월드 모듈 | World Module (`module_id`) | `modules/<module_id>/` 디렉터리 단위 콘텐츠 패키지 |
+| 매니페스트 | `manifest.json` | 모듈 신원·버전·호환성·목록 |
+| 월드 정의 | `world.json` | 월드 메타데이터(표시 이름, 테마, 잠금 해제 조건, NPC 등) |
+| 스테이지 | Stage (`stage_id`) | 퍼즐 하나(격자 보드 + 목표 + 허용 블록) |
+| 미션 | Mission | 스테이지를 이야기로 감싼 과제(누가 무엇을 부탁하나) |
+| 허브 / 월드맵 | Hub (월드 섬, 탐험 모드) / World Map (전체 섬 지도, 월드 선택) | |
+| 탐험 모드 / 퍼즐 모드 | Explore Mode / Puzzle Mode | D-004 |
+| 보드 | Board | 퍼즐 모드의 격자 판 |
+| 칸 · 타일 | Cell · Tile (`tile_type`) | 격자 위치 · 그 칸의 지형 종류 |
+| 오브젝트 | Entity (`entity_type`) | 칸 위의 동작 요소(보석, 스위치, 문, NPC 등) |
+| 메커닉 레지스트리 | MechanicRegistry | Core가 제공하는 tile/entity 타입과 규칙 목록 |
+| 액터 | Actor | 보드 위에서 프로그램이 움직이는 캐릭터(보코) |
+| 블록 | Block (`block_id`) | 팔레트에서 고르는 명령·제어·조건·값 단위 |
+| 블록 정의 | BlockDefinition | 블록 하나의 메타데이터(원문 §5.2 속성 10종) |
+| 블록 팔레트 | Palette | 스테이지가 허용한 블록 목록 |
+| 프로그램 영역 | Program Area | 블록을 조립하는 작업 영역 |
+| 프로그램 | Program / ProgramModel | 조립 결과(AST) |
+| 노드 | Node (`node_id`) | AST의 한 원소 (Godot Node와 구분: 문서에서는 "AST 노드"라고 쓴다) |
+| 검증기 | ProgramValidator | 실행 전 구조·규칙 검사 |
+| 인터프리터 | ProgramInterpreter | AST를 단계 실행하는 VM |
+| 실행 세션 | ExecutionSession | 한 번의 실행(토큰·한도·상태) |
+| 명령 | Command | 인터프리터가 내보내는 동작 요청(move, turn, jump, interact, wait) |
+| 시뮬레이션 이벤트 | SimulationEvent | 명령을 보드에 적용한 결과(이동함, 막힘, 떨어짐, 수집함 …) |
+| 실행 / 한 단계 / 중지 / 초기화 / 힌트 | Run / Step / Stop / Reset / Hint | 하단 제어 버튼 |
+| 초기화 | Reset | 보드·캐릭터만 처음 상태로 되돌린다. 실행하지 않는다. 프로그램(블록)은 그대로 |
+| 재시작 | Restart | 초기화 후 곧바로 처음부터 다시 실행 (원문 §5.3 "재시작") |
+| 도전 스테이지 | Challenge Stage | 레벨 5(문제 해결) 조합 과제 스테이지 (D-019) |
+| 허용 확장 지점 | Script Hook (추상 클래스) | builtin 모듈 Optional Script가 상속해야 하는 Core 정의 기반 클래스 (D-008) |
+| 앱 서비스 | AppServices | Composition Root가 만든 서비스 묶음 (D-029) |
+| 구성 루트 | Composition Root | `presentation/app/composition/` — 구체 클래스를 생성·주입하는 유일한 곳 |
+| 월드 포트 | ProgramWorldPort | 인터프리터가 보드를 감지·명령 적용하는 domain 포트 |
+| 표현 포트 | CommandPresenterPort | 시뮬레이션 이벤트를 애니메이션으로 재생·완료 대기 |
+| 실행 세대 | Run Generation | 실행마다 올라가는 번호. 늦게 도착한 콜백을 버리는 기준 |
+| 훅 호스트 · 파사드 | HookHost · Facade(3종) | builtin 모듈 Script Hook을 로드·호출하는 presentation 구성요소와 훅에 넘기는 제한 API |
+| 보이는 단계 | Visible Step | Step 1회 단위 — 문장 블록 하나 진입 또는 단위 명령 하나 (CODING_ENGINE) |
+| 단위 명령 | Unit Command | 보드에 적용되는 최소 명령. `move_forward(3)` = move 3개, 각 1틱 |
+| 무한 반복 감지 | Endless-loop Detection (`endless_loop`) | 반복 머리에서 (VM 상태, 보드 상태, `tick mod L`)이 되풀이되면 즉시 종료 실패 |
+| 경고 | Warning | 비종료 실패 설명(D-032) — 보코 제자리, 프로그램 계속, 노랑 표시 |
+| 목표 | Goal | 스테이지 완료 조건 |
+| 별점 | Stars (1–3) | 성공 시 평가. 성공하면 최소 1개 |
+| 기준 블록 수 | Par | 3별 기준 블록 수 |
+| 코인 | Coin | 보상 화폐(꾸미기 구매) |
+| 경험치 | XP | 누적 성장 지표 |
+| 보석 | Gem | 스테이지 안 수집 아이템 |
+| 꾸미기 | Cosmetic | 보코 외형 아이템 |
+| 업적 | Achievement | 조건 달성 배지 |
+| 힌트 단계 | Hint Level 1–3 | 단계적 힌트 |
+| 캐릭터 리그 | CharacterRig | 캐릭터 모델·애니메이션 교체 경계 |
+
+## 4. 블록 ID 기준 목록 (CODING_ENGINE이 속성을 채우고, GAME_DESIGN은 이 ID만 쓴다)
+
+새 블록이 필요하면 CODING_ENGINE 작성자만 추가하고 "브리프 변경 제안"에 적는다.
+
+| 레벨 | block_id | 표시(ko) | 비고 |
+|---|---|---|---|
+| L1 | `move_forward` | 앞으로 가기 | 파라미터 `steps` (기본 1) |
+| L1 | `move_backward` | 뒤로 가기 | `steps` |
+| L1 | `turn_left` / `turn_right` | 왼쪽/오른쪽으로 돌기 | |
+| L1 | `jump` | 점프 | 앞 칸으로 높이 차 ±1 이동(세부는 CODING_ENGINE) |
+| L1 | `wait` | 기다리기 | |
+| L1 | `interact` | 상호작용(손) | 칸·앞의 대상에 따라: 줍기 / 스위치 켜기 / NPC에게 주기·말하기 — 원문 §5.1 상호작용 |
+| L2 | `repeat_times` | N번 반복 | 중첩 허용 |
+| L2 | `repeat_until` | ~할 때까지 반복 | 원문 "Repeat" 해석 1. 무한 루프는 한도로 방지 |
+| L2 | `repeat_forever` | 계속 반복 | 원문 "Repeat" 해석 2 (D-027). 목표 달성·실패·한도에서 종료 |
+| L3 | `if` / `if_else` | 만약 / 만약-아니면 | |
+| L3 | `sense_blocked` | 앞이 막혔나? | 장애물 확인 |
+| L3 | `sense_item` | 아이템 위인가? | 아이템 확인 |
+| L3 | `sense_goal` | 목표에 도착했나? | 목표 도달 여부 |
+| L4 | `function_define` / `function_call` | 함수 만들기 / 함수 부르기 | v1 함수는 매개변수 없음(미결정으로 표기) |
+| L4 | `variable_set` / `variable_change` | 변수 정하기 / 변수 바꾸기 | |
+| L4 | `value_number`, `value_variable`, `op_add`, `op_subtract`, `op_multiply`, `compare_less`, `compare_equal`, `compare_greater` | 값·계산·비교 | 간단한 계산 |
+| L5 | `logic_and`, `logic_or`, `logic_not` | 그리고/또는/아니다 | 복합 조건 |
+
+## 5. 메커닉 기준 목록 (DATA_MODEL이 형식화, MODULE_SYSTEM이 검증, GAME_DESIGN이 사용)
+
+- tile_type: `ground`, `void`(떨어짐), `water`(떨어짐과 같은 실패, 표현만 다름), `wall`(통과 불가), `goal`
+- entity_type: `gem`, `coin`, `key`, `package`(배달 물건), `switch`, `door`, `bridge`(스위치로 펼침), `npc`, `obstacle`(바위·상자), `conveyor`, `device`(W2 활성화 장치), `fuel_cell`(W4), **`timed_platform`(D-031, 주기적으로 나타나는 구름 발판)**
+- 추가가 필요하면 DATA_MODEL 작성자(아키텍트)에게만 권한이 있고, 다른 작성자는 "브리프 변경 제안"에 적는다.
+
+## 6. 파일 담당 (같은 파일을 두 작업자가 쓰지 않는다)
+
+| 작업자 | 쓰는 파일 | ADR 번호 대역 |
+|---|---|---|
+| Queen | `docs/_shared/*`, `docs/README.md`, `docs/phase-reports/*`, `docs/reference/*`, 루트 `README.md`·`CHANGELOG.md`·`.gitignore` | — |
+| A1 기술 스파이크 | `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/architecture/spike/**` | ADR-0001, ADR-0002 |
+| A2 아키텍트 | `docs/architecture/ARCHITECTURE.md`, `docs/architecture/DATA_MODEL.md` | ADR-0003 ~ ADR-0011 |
+| A3 PRD | `docs/PRD.md` | (없음) |
+| B1 코딩 엔진 | `docs/coding-system/CODING_ENGINE.md` (+ `docs/coding-system/*`) | ADR-0012 ~ ADR-0014 |
+| B2 모듈 시스템 | `docs/module-system/MODULE_SYSTEM.md` (+ `docs/module-system/examples/*`) | ADR-0015 ~ ADR-0017 |
+| B3 게임 디자인 | `docs/game-design/GAME_DESIGN.md` (+ `docs/game-design/worlds/*`) | ADR-0018 ~ ADR-0019 |
+| B4 UI/UX | `docs/game-design/UI_UX_SPEC.md` (+ `docs/game-design/wireframes/*`) | ADR-0020 |
+| B5 품질 (B1·B2 완료 후) | `docs/quality/TEST_PLAN.md`, `docs/quality/PERFORMANCE_PLAN.md` | ADR-0021 ~ ADR-0023 |
+| 공통 | `DATA_MODEL.md`·`ARCHITECTURE.md`는 A2 소유 — 다른 작업자는 **고치지 않고** 자기 문서의 "DATA_MODEL 변경 제안" 절에 적는다(Queen이 모아 반영) | |
+
+ADR 파일명: `docs/adr/ADR-00NN-<kebab-case-title>.md`. 대역을 다 쓰지 않아도 된다(번호 공백 허용).
+
+## 7. 문서 작성 규칙
+
+1. **원문 축소 금지**: 원문 요구를 빼거나 약하게 바꾸지 않는다. 바꿔야 하면 "변경 제안(사유·영향)"으로 적고 미결정에 올린다 (원문 §18).
+2. **사실과 추정 구분**: 측정·확인한 것은 출처(명령·파일·URL)를 붙이고, 추정은 "추정"이라고 쓴다. 실행하지 않은 것을 통과했다고 쓰지 않는다.
+3. **Mock/임시와 실제 구분** (원문 §16-5,6).
+4. 각 문서 첫머리: 목적, 범위, 관련 문서, 관련 REQ ID. 끝머리: 미결정 사항, 브리프 변경 제안(있으면), 변경 이력.
+5. 인터페이스는 GDScript 시그니처로 적는다(정적 타입). JSON 스키마는 예시 JSON + 필드 표(이름·타입·필수·설명·검증 규칙).
+6. 다이어그램은 Mermaid 또는 ASCII.
+7. ADR 형식: 제목 / 상태(Proposed — Phase 0 승인 시 Accepted) / 날짜 / 맥락 / 결정 / 근거 / 대안과 기각 이유 / 결과(장단점·후속 작업) / 관련 REQ·문서.
+8. 어린이 관점 확인: 기능마다 "8~12세 아이가 이걸 어떻게 겪나?"를 한 번 묻는다 (원문 최종 지시).
+9. 외부 서비스·유료 API·네트워크 의존을 넣지 않는다.
+10. vault(옵시디언) 등 저장소 밖 경로에 쓰지 않는다. 임시 파일은 각자 스크래치 하위 폴더 `<scratchpad>/<작업자ID>/`.
+
+## 7.5 수정 라운드 1 Queen 결정 (QD-1~10)
+`docs/_shared/review/FIX_ROUND_1.md`의 QD-1~10은 **D-번호와 같은 효력의 Queen 결정**이다(새 D-번호로 다시 매기지 않는다 — PRD는 해당 REQ 문구로 이미 반영, PRD BP-12). 요지: QD-1 InstantPresenter·VirtualClock = application 제품 코드 / QD-2 CPU·GPU 사용량 모니터링 축소 금지 / QD-3 무응답 결정은 원문 축소 쪽 기본값 금지(판정 불가 → 이름 지정 승인) / QD-4 주요 기술 결정 = ADR(ADR-0024~0026 추가) / QD-5 설계 문서마다 REQ 추적표 / QD-6 아키텍처 검토 = 독립 검토자 체크리스트 + `review/ARCH_REVIEW.md` / QD-7 W2 해금을 급경사 스테이지에 묶지 않음·도입 스테이지 max_blocks ≥ par+2·새 블록 1개 원칙·s01·s02 즉시 성공 / QD-8 일시정지 메뉴에 "다시 실행" / QD-9 표시 색: 종료 실패·블록 수 한도 도달/초과 = 주황, 실행이 계속되는 비종료 경고(D-032) = 노랑(빨강 쓰지 않음, F3 제안 확정) / QD-10 월드별 독립 실행 = 개발용 런처 + 모듈 단독 검증 CLI(확인 권장). 보고형 게이트(PROC-124·174)는 원문 문장의 직역 해석으로 본다(축소 아님, PRD CHG-15 b1).
+
+## 8. A1 기술 스파이크가 실측한 함정 (모든 작업자 필독 — 근거: `docs/architecture/TECH_SPIKE_REPORT.md`)
+- Godot headless는 파싱 오류·`push_error`·호출 함수 런타임 오류에도 **exit 0**, 일부 오류는 **끝나지 않음** → 모든 Godot 호출에 외부 타임아웃, 판정은 ADR-0002의 V1~V7(Logger·XML `<failure>/<error>` 수·testcase 수)로.
+- `--import` 전에는 `class_name`이 해석되지 않는다 → CI·테스트는 항상 `--import` 먼저.
+- 테스트 프레임워크 = **GdUnit4 6.2.3**(ADR-0002, `report/godot/push_error=true`).
+- 내보낸 빌드의 `DirAccess`는 `.import`/`.remap` 이름을 준다 → 모듈 나열은 `ResourceLoader.list_directory()`, 존재 확인은 `ResourceLoader.exists()`.
+- Godot `JSON`은 끝 쉼표·중복 키를 허용하고 정수를 float로 읽는다 → 모듈 검증기가 중복 키·정수 필드를 별도 검사. `get_error_line()`은 0부터.
+- `load(path).new()`는 추상 클래스도 만들고 추상 메서드 호출은 조용히 null → 동적 생성 전 `is_abstract()` 검사. 깨진 스크립트 `load()`도 non-null.
+- GDScript 4.7: `@abstract` 클래스·메서드, typed Array/Dictionary, 가변 인자 가능. `interface`/`trait` 키워드 없음. 경고→오류는 항목별 `debug/gdscript/warnings/<이름>=2`.
+- Compatibility 렌더러는 자동 배칭이 없다 → 반복 타일·소품은 **MultiMesh**(draw call 1,176→32 실측). 색감이 Forward+보다 밝고 채도 낮음 → 아트 값은 Compatibility에서 맞춘다.
+- 기본 폰트에 한글 없음 → 한글 OFL 폰트 동봉 필수(D-013). 폰트를 얕게 `duplicate()`하면 글리프 깨짐.
+- **(B5 실측) GdUnit4 CLI 기본값은 fail-fast** — `-c` 없이 돌리면 실패한 suite의 나머지 테스트가 실행되지 않는데 XML은 `skipped="0"`·루트 `tests`를 그대로 둔다 → `-c` 필수, testcase 수는 suite별 `<testcase>` 요소로 센다(TEST_PLAN, ADR-0021).
+- (B5 실측) headless에서는 렌더 모니터(draw call 등)가 0 → 렌더 성능은 창 모드 벤치 빌드로만. 초기 로딩은 엔진 밖 시계로 잰다. 첫 실행이 약 5배 느렸다 → 냉시작/온시작을 분리 측정.
+- **(R3 실측) 스크립트 없는 `.tscn`도 코드를 실행한다** — 자동 재생 AnimationPlayer method 트랙·AnimationTree `advance_expression`이 `/root/…` 노드 메서드를 호출(D-030 개정). **`preload("../x.gd")` 상대 경로·`load("uid://…")`는 경로 문자열 검사를 우회**한다 → 계층 검사는 경로를 풀어서 판정(QD-15).
+- **(R3·G3 실측) `.tscn` `ext_resource`는 uid가 path보다 우선**한다 — path는 모듈 안, uid는 Core 씬이면 실제로 Core 씬이 인스턴스화된다. 모듈 폴더를 복사하면 uid가 겹쳐 **원본이 복사본을 인스턴스**한다 → uid를 먼저 풀고 path와 다르면 오류(`SECURITY_SCENE_UID_MISMATCH`), 복사 뒤 uid 끊기. 엔진 파일 로그를 끄려면 `enable_file_logging`과 `.pc` 키를 **둘 다** false(하나만이면 무시됨, 켜 두면 두 번째 인스턴스가 첫 인스턴스 로그 이름을 바꾼다).
+- **(V1 실측) Godot 4.7에는 네이티브 `Logger` 클래스가 있다**(4.5+ `OS.add_logger`용) — `class_name Logger`는 `Parse Error: Class "Logger" hides a native class` → BoKo 로거는 `BokoLog`. `ProjectSettings.get_setting()`은 기능 덮어쓰기(`.pc` 등)를 반영하지 않는다 → 설정 고정값 검사는 `get_setting_with_override()`.
+- **(B4 실측) `SubViewportContainer(stretch=true)`는 논리 크기로 렌더한다** → 고해상도에서 흐림. TextureRect + 물리 픽셀 크기 계산(ADR-0020). 또 1280×720 창에서 64 px 버튼이 실제 43 px로 줄어든다 → D-036 자동 배율.
+- **(B2 실측) 씬·스크립트는 `load()`만 해도 `_static_init` 등 코드가 실행된다** → 부팅 시 모듈 스크립트·스크립트 포함 가능 씬을 로드해 "검사"하면 이미 늦다. 텍스트 수준 검사 → 조건 충족 시에만 로드(MODULE_SYSTEM). external은 끝까지 로드하지 않는다.
+- (B2 실측) Godot JSON은 중복 키를 오류 없이 받아 **뒤 값으로 조용히 덮는다**(예: `module_version`) → 어휘 검사는 CI·external·디버그 부팅에서 필수(ADR-0015).
+
+## 9. 변경 이력
+| 날짜 | 내용 |
+|---|---|
+| 2026-11-28 | 최초 작성 (D-001~D-025) |
+| 2026-11-28 | PRD BP-1~8 반영: D-008 개정(Optional Scripts 유지·조건부 실행), D-023·D-024 보완, D-026(실패 압박 완화), D-027(`repeat_forever` 추가), D-028(기기 리스크), 용어 4개 추가(Reset/Restart/Challenge Stage/Script Hook), §8 스파이크 함정 |
+| 2026-11-28 | A2 제안 반영: D-029(Autoload=App 하나), D-030(builtin 씬도 스크립트 금지, unlock·순서는 world.json), 로컬라이즈 키 예시 `.s01`, 용어 6개 |
+| 2026-11-28 | B1 반영: D-031(tick + `timed_platform`으로 wait 의미 부여), D-032(경고 vs 종료 실패 구분) |
+| 2026-11-28 | B2 반영: §8 함정 2개(load 시 코드 실행, JSON 중복 키 덮어쓰기), D-033(모듈 자산 허용 목록, 셰이더·폰트 금지), D-034(어휘 검사 단계·번역 도메인) |
+| 2026-11-28 | B4 반영: D-035(문구 톤), D-036(UI 배율 자동), D-037(퍼즐 3D = SubViewport), §8 함정 1개 |
+| 2026-11-28 | B3 반영: D-031 보충(사라지는 구름 위 → 떨어짐), D-038(세계관·스테이지 44·별점 규칙 기본안) |
+| 2026-11-28 | B5 반영: §8 함정 2개(GdUnit4 fail-fast `-c`, headless 렌더 모니터 0·냉/온시작), D-028 보충(판정 값 4종, 판정 불가 ≠ 통과) |
+| 2026-11-28 | I2 모순 보고 처리: D-031 감지 시점 = tick+1(U-DM-17 해소), D-012 키 예시 `.stage.s01` 로 정정(DATA_MODEL 정본), D-036 64 px 기준 통일(논리 px + 배율 하한 1.0 → 실제 px ≥ 64) |
+| 2026-11-29 | §7.5 수정 라운드 1 결정 QD-1~10 편입(PRD BP-12), 보고형 게이트 해석 확정 |
+| 2026-11-29 | F1 반영: 용어 4개(BP-CE-1 수용), D-035 보충(블록 설명·학습 가이드 해요체 허용, U-CE-16) |
+| 2026-11-29 | R3 독립 아키텍처 검토 반영: D-030 개정(실행 가능한 데이터 금지), §8 함정 1개, 수정 라운드 2 결정 QD-11~15(`review/FIX_ROUND_2.md`) — QD와 같은 효력 |
+| 2026-11-29 | G3 반영: §8 함정(uid 우선·폴더 복사 uid 중복·엔진 파일 로그 `.pc` 키) |
+| 2026-11-29 | V1 반영: §8 함정(네이티브 `Logger` 이름 충돌 → `BokoLog`, `get_setting_with_override`) |
+| 2026-11-29 | D-039 Phase 0 승인 기록, §1 Git 줄 갱신 |

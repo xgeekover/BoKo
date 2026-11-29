@@ -1,0 +1,1484 @@
+{
+  "format": "boko.blocks",
+  "schema_version": 1,
+  "x_source": "docs/coding-system/CODING_ENGINE.md section 1 (B1, Phase 0). Generated - edit the generator, not this file.",
+  "blocks": [
+    {
+      "block_id": "move_forward",
+      "name_key": "core.block.move_forward.name",
+      "description_key": "core.block.move_forward.desc",
+      "help_key": "core.block.move_forward.help",
+      "icon": "res://assets/ui/icons/blocks/move_forward.svg",
+      "block_type": "command",
+      "category": "motion",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "steps",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 9,
+          "accepts_expression": true,
+          "expression_type": "number",
+          "label_key": "core.block.move_forward.input.steps"
+        }
+      ],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "move",
+        "args": {
+          "direction": "forward"
+        },
+        "repeat_input": "steps"
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "move_backward",
+      "name_key": "core.block.move_backward.name",
+      "description_key": "core.block.move_backward.desc",
+      "help_key": "core.block.move_backward.help",
+      "icon": "res://assets/ui/icons/blocks/move_backward.svg",
+      "block_type": "command",
+      "category": "motion",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "steps",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 9,
+          "accepts_expression": true,
+          "expression_type": "number",
+          "label_key": "core.block.move_backward.input.steps"
+        }
+      ],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "move",
+        "args": {
+          "direction": "backward"
+        },
+        "repeat_input": "steps"
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "turn_left",
+      "name_key": "core.block.turn_left.name",
+      "description_key": "core.block.turn_left.desc",
+      "help_key": "core.block.turn_left.help",
+      "icon": "res://assets/ui/icons/blocks/turn_left.svg",
+      "block_type": "command",
+      "category": "motion",
+      "output": "none",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "turn",
+        "args": {
+          "turn": "left"
+        },
+        "repeat_input": null
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "turn_right",
+      "name_key": "core.block.turn_right.name",
+      "description_key": "core.block.turn_right.desc",
+      "help_key": "core.block.turn_right.help",
+      "icon": "res://assets/ui/icons/blocks/turn_right.svg",
+      "block_type": "command",
+      "category": "motion",
+      "output": "none",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "turn",
+        "args": {
+          "turn": "right"
+        },
+        "repeat_input": null
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "jump",
+      "name_key": "core.block.jump.name",
+      "description_key": "core.block.jump.desc",
+      "help_key": "core.block.jump.help",
+      "icon": "res://assets/ui/icons/blocks/jump.svg",
+      "block_type": "command",
+      "category": "motion",
+      "output": "none",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "jump",
+        "args": {},
+        "repeat_input": null
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "wait",
+      "name_key": "core.block.wait.name",
+      "description_key": "core.block.wait.desc",
+      "help_key": "core.block.wait.help",
+      "icon": "res://assets/ui/icons/blocks/wait.svg",
+      "block_type": "command",
+      "category": "action",
+      "output": "none",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "wait",
+        "args": {},
+        "repeat_input": null
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "interact",
+      "name_key": "core.block.interact.name",
+      "description_key": "core.block.interact.desc",
+      "help_key": "core.block.interact.help",
+      "icon": "res://assets/ui/icons/blocks/interact.svg",
+      "block_type": "command",
+      "category": "action",
+      "output": "none",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "command",
+        "command": "interact",
+        "args": {},
+        "repeat_input": null
+      },
+      "level": 1,
+      "concepts": [
+        "sequencing"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "repeat_times",
+      "name_key": "core.block.repeat_times.name",
+      "description_key": "core.block.repeat_times.desc",
+      "help_key": "core.block.repeat_times.help",
+      "icon": "res://assets/ui/icons/blocks/repeat_times.svg",
+      "block_type": "control",
+      "category": "loop",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "count",
+          "type": "int",
+          "default": 2,
+          "min": 0,
+          "max": 20,
+          "accepts_expression": true,
+          "expression_type": "number",
+          "label_key": "core.block.repeat_times.input.count"
+        }
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "control",
+        "op": "repeat_times"
+      },
+      "level": 2,
+      "concepts": [
+        "loops"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "c_block"
+      }
+    },
+    {
+      "block_id": "repeat_until",
+      "name_key": "core.block.repeat_until.name",
+      "description_key": "core.block.repeat_until.desc",
+      "help_key": "core.block.repeat_until.help",
+      "icon": "res://assets/ui/icons/blocks/repeat_until.svg",
+      "block_type": "control",
+      "category": "loop",
+      "output": "none",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "condition",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        },
+        {
+          "name": "body",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "control",
+        "op": "repeat_until"
+      },
+      "level": 2,
+      "concepts": [
+        "loops",
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "c_block"
+      }
+    },
+    {
+      "block_id": "repeat_forever",
+      "name_key": "core.block.repeat_forever.name",
+      "description_key": "core.block.repeat_forever.desc",
+      "help_key": "core.block.repeat_forever.help",
+      "icon": "res://assets/ui/icons/blocks/repeat_forever.svg",
+      "block_type": "control",
+      "category": "loop",
+      "output": "none",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "body",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "control",
+        "op": "repeat_forever"
+      },
+      "level": 2,
+      "concepts": [
+        "loops"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "c_block"
+      }
+    },
+    {
+      "block_id": "if",
+      "name_key": "core.block.if.name",
+      "description_key": "core.block.if.desc",
+      "help_key": "core.block.if.help",
+      "icon": "res://assets/ui/icons/blocks/if.svg",
+      "block_type": "control",
+      "category": "condition",
+      "output": "none",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "condition",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        },
+        {
+          "name": "then",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "control",
+        "op": "if"
+      },
+      "level": 3,
+      "concepts": [
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "c_block"
+      }
+    },
+    {
+      "block_id": "if_else",
+      "name_key": "core.block.if_else.name",
+      "description_key": "core.block.if_else.desc",
+      "help_key": "core.block.if_else.help",
+      "icon": "res://assets/ui/icons/blocks/if_else.svg",
+      "block_type": "control",
+      "category": "condition",
+      "output": "none",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "condition",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        },
+        {
+          "name": "then",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        },
+        {
+          "name": "else",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "control",
+        "op": "if_else"
+      },
+      "level": 3,
+      "concepts": [
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "e_block"
+      }
+    },
+    {
+      "block_id": "sense_blocked",
+      "name_key": "core.block.sense_blocked.name",
+      "description_key": "core.block.sense_blocked.desc",
+      "help_key": "core.block.sense_blocked.help",
+      "icon": "res://assets/ui/icons/blocks/sense_blocked.svg",
+      "block_type": "sensor",
+      "category": "condition",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "sensor",
+        "sensor": "blocked"
+      },
+      "level": 3,
+      "concepts": [
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "sense_item",
+      "name_key": "core.block.sense_item.name",
+      "description_key": "core.block.sense_item.desc",
+      "help_key": "core.block.sense_item.help",
+      "icon": "res://assets/ui/icons/blocks/sense_item.svg",
+      "block_type": "sensor",
+      "category": "condition",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "sensor",
+        "sensor": "item"
+      },
+      "level": 3,
+      "concepts": [
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "sense_goal",
+      "name_key": "core.block.sense_goal.name",
+      "description_key": "core.block.sense_goal.desc",
+      "help_key": "core.block.sense_goal.help",
+      "icon": "res://assets/ui/icons/blocks/sense_goal.svg",
+      "block_type": "sensor",
+      "category": "condition",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "sensor",
+        "sensor": "goal"
+      },
+      "level": 3,
+      "concepts": [
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "function_define",
+      "name_key": "core.block.function_define.name",
+      "description_key": "core.block.function_define.desc",
+      "help_key": "core.block.function_define.help",
+      "icon": "res://assets/ui/icons/blocks/function_define.svg",
+      "block_type": "function_define",
+      "category": "function",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "function_id",
+          "type": "function_ref"
+        },
+        {
+          "name": "label_key",
+          "type": "enum",
+          "values": [
+            "core.func.preset_a",
+            "core.func.preset_b",
+            "core.func.preset_c",
+            "core.func.preset_d",
+            "core.func.preset_e",
+            "core.func.preset_f",
+            "core.func.preset_g",
+            "core.func.preset_h"
+          ],
+          "default": "core.func.preset_a",
+          "label_key": "core.block.function_define.input.label_key"
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "max_length": 12
+        }
+      ],
+      "slots": [
+        {
+          "name": "body",
+          "kind": "statements",
+          "required": false,
+          "min_items": 0,
+          "max_items": null,
+          "accepts_block_types": [
+            "command",
+            "control",
+            "function_call",
+            "variable"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "top_level"
+        ]
+      },
+      "execution": {
+        "kind": "function",
+        "op": "define"
+      },
+      "level": 4,
+      "concepts": [
+        "functions"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hat"
+      }
+    },
+    {
+      "block_id": "function_call",
+      "name_key": "core.block.function_call.name",
+      "description_key": "core.block.function_call.desc",
+      "help_key": "core.block.function_call.help",
+      "icon": "res://assets/ui/icons/blocks/function_call.svg",
+      "block_type": "function_call",
+      "category": "function",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "function_id",
+          "type": "function_ref",
+          "label_key": "core.block.function_call.input.function_id"
+        }
+      ],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "function",
+        "op": "call"
+      },
+      "level": 4,
+      "concepts": [
+        "functions"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "variable_set",
+      "name_key": "core.block.variable_set.name",
+      "description_key": "core.block.variable_set.desc",
+      "help_key": "core.block.variable_set.help",
+      "icon": "res://assets/ui/icons/blocks/variable_set.svg",
+      "block_type": "variable",
+      "category": "variable",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "variable_id",
+          "type": "variable_ref",
+          "label_key": "core.block.variable_set.input.variable_id"
+        }
+      ],
+      "slots": [
+        {
+          "name": "value",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "variable",
+        "op": "set"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "variable_change",
+      "name_key": "core.block.variable_change.name",
+      "description_key": "core.block.variable_change.desc",
+      "help_key": "core.block.variable_change.help",
+      "icon": "res://assets/ui/icons/blocks/variable_change.svg",
+      "block_type": "variable",
+      "category": "variable",
+      "output": "none",
+      "inputs": [
+        {
+          "name": "variable_id",
+          "type": "variable_ref",
+          "label_key": "core.block.variable_change.input.variable_id"
+        }
+      ],
+      "slots": [
+        {
+          "name": "value",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "statement"
+        ]
+      },
+      "execution": {
+        "kind": "variable",
+        "op": "change"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "stack"
+      }
+    },
+    {
+      "block_id": "value_number",
+      "name_key": "core.block.value_number.name",
+      "description_key": "core.block.value_number.desc",
+      "help_key": "core.block.value_number.help",
+      "icon": "res://assets/ui/icons/blocks/value_number.svg",
+      "block_type": "value",
+      "category": "math",
+      "output": "number",
+      "inputs": [
+        {
+          "name": "value",
+          "type": "int",
+          "default": 1,
+          "min": -99,
+          "max": 99,
+          "label_key": "core.block.value_number.input.value"
+        }
+      ],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "literal"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": false,
+      "ui": {
+        "shape": "reporter"
+      }
+    },
+    {
+      "block_id": "value_variable",
+      "name_key": "core.block.value_variable.name",
+      "description_key": "core.block.value_variable.desc",
+      "help_key": "core.block.value_variable.help",
+      "icon": "res://assets/ui/icons/blocks/value_variable.svg",
+      "block_type": "value",
+      "category": "variable",
+      "output": "number",
+      "inputs": [
+        {
+          "name": "variable_id",
+          "type": "variable_ref",
+          "label_key": "core.block.value_variable.input.variable_id"
+        }
+      ],
+      "slots": [],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "variable"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "reporter"
+      }
+    },
+    {
+      "block_id": "op_add",
+      "name_key": "core.block.op_add.name",
+      "description_key": "core.block.op_add.desc",
+      "help_key": "core.block.op_add.help",
+      "icon": "res://assets/ui/icons/blocks/op_add.svg",
+      "block_type": "operator",
+      "category": "math",
+      "output": "number",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "add"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "reporter"
+      }
+    },
+    {
+      "block_id": "op_subtract",
+      "name_key": "core.block.op_subtract.name",
+      "description_key": "core.block.op_subtract.desc",
+      "help_key": "core.block.op_subtract.help",
+      "icon": "res://assets/ui/icons/blocks/op_subtract.svg",
+      "block_type": "operator",
+      "category": "math",
+      "output": "number",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "subtract"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "reporter"
+      }
+    },
+    {
+      "block_id": "op_multiply",
+      "name_key": "core.block.op_multiply.name",
+      "description_key": "core.block.op_multiply.desc",
+      "help_key": "core.block.op_multiply.help",
+      "icon": "res://assets/ui/icons/blocks/op_multiply.svg",
+      "block_type": "operator",
+      "category": "math",
+      "output": "number",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "multiply"
+      },
+      "level": 4,
+      "concepts": [
+        "variables"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "reporter"
+      }
+    },
+    {
+      "block_id": "compare_less",
+      "name_key": "core.block.compare_less.name",
+      "description_key": "core.block.compare_less.desc",
+      "help_key": "core.block.compare_less.help",
+      "icon": "res://assets/ui/icons/blocks/compare_less.svg",
+      "block_type": "compare",
+      "category": "math",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "less"
+      },
+      "level": 4,
+      "concepts": [
+        "variables",
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "compare_equal",
+      "name_key": "core.block.compare_equal.name",
+      "description_key": "core.block.compare_equal.desc",
+      "help_key": "core.block.compare_equal.help",
+      "icon": "res://assets/ui/icons/blocks/compare_equal.svg",
+      "block_type": "compare",
+      "category": "math",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "equal"
+      },
+      "level": 4,
+      "concepts": [
+        "variables",
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "compare_greater",
+      "name_key": "core.block.compare_greater.name",
+      "description_key": "core.block.compare_greater.desc",
+      "help_key": "core.block.compare_greater.help",
+      "icon": "res://assets/ui/icons/blocks/compare_greater.svg",
+      "block_type": "compare",
+      "category": "math",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "number",
+          "required": true,
+          "accepts_block_types": [
+            "value",
+            "operator"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "greater"
+      },
+      "level": 4,
+      "concepts": [
+        "variables",
+        "conditionals"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "logic_and",
+      "name_key": "core.block.logic_and.name",
+      "description_key": "core.block.logic_and.desc",
+      "help_key": "core.block.logic_and.help",
+      "icon": "res://assets/ui/icons/blocks/logic_and.svg",
+      "block_type": "logic",
+      "category": "logic",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "and"
+      },
+      "level": 5,
+      "concepts": [
+        "conditionals",
+        "problem_solving"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "logic_or",
+      "name_key": "core.block.logic_or.name",
+      "description_key": "core.block.logic_or.desc",
+      "help_key": "core.block.logic_or.help",
+      "icon": "res://assets/ui/icons/blocks/logic_or.svg",
+      "block_type": "logic",
+      "category": "logic",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "left",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        },
+        {
+          "name": "right",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "or"
+      },
+      "level": 5,
+      "concepts": [
+        "conditionals",
+        "problem_solving"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    },
+    {
+      "block_id": "logic_not",
+      "name_key": "core.block.logic_not.name",
+      "description_key": "core.block.logic_not.desc",
+      "help_key": "core.block.logic_not.help",
+      "icon": "res://assets/ui/icons/blocks/logic_not.svg",
+      "block_type": "logic",
+      "category": "logic",
+      "output": "boolean",
+      "inputs": [],
+      "slots": [
+        {
+          "name": "operand",
+          "kind": "expression",
+          "expects": "boolean",
+          "required": true,
+          "accepts_block_types": [
+            "sensor",
+            "compare",
+            "logic"
+          ]
+        }
+      ],
+      "placement": {
+        "contexts": [
+          "expression"
+        ]
+      },
+      "execution": {
+        "kind": "expression",
+        "op": "not"
+      },
+      "level": 5,
+      "concepts": [
+        "conditionals",
+        "problem_solving"
+      ],
+      "availability": {
+        "enabled": true,
+        "since_core": "0.1.0",
+        "experimental": false
+      },
+      "counts_as_block": true,
+      "ui": {
+        "shape": "hexagon"
+      }
+    }
+  ]
+}

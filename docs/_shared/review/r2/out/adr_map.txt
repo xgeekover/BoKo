@@ -1,0 +1,70 @@
+ADR-0001  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0002  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0003  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0004  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0005  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0006  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0007  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0008  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0009  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0010  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0011  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0012  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0013  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0014  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0015  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0016  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0017  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0018  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0019  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0020  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0021  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0022  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0023  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0024  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0025  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0026  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0027  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+ADR-0028  상태=Proposed (Phase 0 승인 시 Accepte  빠진 절=-
+
+형식 누락 ADR: 0개 / 전체 28개
+
+BRIEF D-번호 → 그 번호를 인용하는 ADR
+D-001: 0001,0003,0022,0025
+D-002: 0011
+D-003: -- 없음
+D-004: 0004,0010,0026
+D-005: 0002,0004,0006,0011,0012,0019
+D-006: 0005,0014
+D-007: 0004,0005,0013
+D-008: 0006,0011,0015
+D-009: 0006,0015,0016,0028
+D-010: 0002,0021
+D-011: 0007,0025,0028
+D-012: 0008,0017
+D-013: 0001,0002,0008,0010
+D-014: 0001,0010
+D-015: 0010
+D-016: 0020,0026
+D-017: 0001,0020,0025
+D-018: 0005,0020
+D-019: 0019
+D-020: 0019
+D-021: 0002,0004,0006,0013,0015,0018,0021
+D-022: 0007,0016
+D-023: 0006,0018,0021,0025,0027,0028
+D-024: -- 없음
+D-025: 0012
+D-026: 0007,0012,0018,0028
+D-027: 0005,0013,0019
+D-028: 0007,0022,0023,0025,0027
+D-029: 0009,0017,0024
+D-030: 0006,0015
+D-031: 0004,0006,0010,0012,0013,0019
+D-032: 0012,0019,0028
+D-033: 0006,0025
+D-034: 0006,0008,0015,0017,0027
+D-035: 0008,0018,0028
+D-036: 0007,0020,0025,0026
+D-037: 0010,0020,0022,0023,0024
+D-038: -- 없음

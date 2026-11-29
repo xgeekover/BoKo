@@ -1,0 +1,5 @@
+; B1 Phase 0 VM prototype (scratch only)
+config_version=5
+
+[application]
+config/name="b1_vm_proto"

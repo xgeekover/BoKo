@@ -1,0 +1,15 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "sky_garden",
+  "module_version": "0.1.0",
+  "minimum_core_version": "0.1",
+  "display_name": "sky_garden.world.name",
+  "description": "sky_garden.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "stage_list": ["sky_garden.s01", "sky_garden.s02",],
+  "dependencies": [],
+  "learning_categories": ["sequencing"],
+  "supported_locales": ["ko", "en"],
+  "module_version": "0.2.0"
+}

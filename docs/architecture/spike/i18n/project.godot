@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+config/name="spike_i18n"
+run/main_scene="res://i18n_demo.tscn"
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=360
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

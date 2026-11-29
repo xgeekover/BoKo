@@ -1,0 +1,12 @@
+#!/usr/bin/perl
+# usage: to <seconds> cmd args...  -> kills cmd with SIGKILL after timeout, exit 124
+my $t = shift @ARGV;
+my $pid = fork();
+if ($pid == 0) { exec @ARGV; exit 127; }
+local $SIG{ALRM} = sub { kill 'KILL', $pid; waitpid($pid,0); print STDERR "[to] TIMEOUT after ${t}s\n"; exit 124; };
+alarm $t;
+waitpid($pid, 0);
+my $st = $?;
+alarm 0;
+if ($st & 127) { exit 128 + ($st & 127); }
+exit $st >> 8;

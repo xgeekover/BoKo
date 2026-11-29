@@ -1,0 +1,33 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "sky_garden.s01",
+  "mission_id": "sky_garden.m01",
+  "kind": "normal",
+  "title_key": "sky_garden.stage.s01.title",
+  "briefing_key": "sky_garden.stage.s01.briefing",
+  "success_key": "sky_garden.stage.s01.success",
+  "learning": { "objectives": ["sky_garden.obj_sequence"], "concepts": ["sequencing"], "level": 1 },
+  "board": { "size": [5, 3], "tiles": ["~~~~~", "....G", "~~~~~"], "heights": null },
+  "entities": [
+    { "id": "gem_1", "type": "gem", "cell": [7, 1] },
+    { "id": "lava_1", "type": "lava", "cell": [3, 1] }
+  ],
+  "actor": { "start": { "cell": [0, 1], "facing": "E" }, "inventory": {}, "resources": {} },
+  "goals": { "mode": "all", "evaluate": "on_program_end",
+             "list": [ { "type": "reach", "cell": [4, 1] }, { "type": "collect_all", "entity_type": "gem" } ] },
+  "palette": { "blocks": ["move_forward", "turn_left", "turn_right", "interact", "teleport"], "max_blocks": 6 },
+  "starter_program": null,
+  "par": { "blocks": 2.5, "commands": 5 },
+  "hints": [
+    { "level": 1, "text_key": "sky_garden.stage.s01.hint.1" },
+    { "level": 3, "text_key": "sky_garden.stage.s01.hint.3", "highlight_blocks": ["interact"] }
+  ],
+  "reference_solutions": [
+    { "solution_id": "swim", "expect": { "success": true, "stars": 2 },
+      "program": { "format": "boko.program", "schema_version": 1, "next_node_seq": 3, "variables": [], "functions": [],
+                   "main": [ { "node_id": "n1", "block_id": "turn_left" },
+                             { "node_id": "n2", "block_id": "move_forward", "params": { "steps": 1 } } ] },
+      "note": "turns north and walks into the water — expected to fail, but expect says success" }
+  ]
+}

@@ -1,0 +1,815 @@
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.4, Phase 0 — 좁은 재검증 대응)
+
+| 항목 | 내용 |
+|---|---|
+| 목적 | 원문 §10 저사양 최적화 목표를 **측정 가능한 지표·예산·절차**로 바꾸고, "목표 달성" 주장을 할 수 있는 조건(측정 기록 형식·기준 기기·판정 규칙)을 정한다. 원문: 「성능 목표를 달성했다고 주장하려면 반드시 측정 결과를 남긴다」 |
+| 범위 | 성능 지표 정의, 측정 도구·방법론, 기준 기기 정의안, 씬별 성능 예산, 품질 설정 값, 벤치마크 씬, 성능 테스트 5종(원문 §14), 해상도 매트릭스(Phase 7), Phase별 측정 시점·보고 형식, 최적화 기법 백로그. 테스트 파이프라인·게이트 판정 전체는 `TEST_PLAN.md` |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** |
+| 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-017·D-028·D-031·D-033·D-036·D-037), `docs/_shared/ORIGINAL_SPEC.md` §10·§13 P2·P7·§14, `docs/PRD.md` §4.15 PERF·§5.1·§6 I-21~I-25·§8.2, `docs/architecture/TECH_SPIKE_REPORT.md` §4·§12, `docs/architecture/ARCHITECTURE.md` §6.1·§7·§13, `docs/architecture/DATA_MODEL.md` §1.5·§12.4, `docs/coding-system/CODING_ENGINE.md` §5.12·§6.7·§7.1, `docs/module-system/MODULE_SYSTEM.md` §11, `docs/game-design/GAME_DESIGN.md` §4.2.1, `docs/game-design/UI_UX_SPEC.md` §4.5·§4.6, ADR-0001, ADR-0020, **ADR-0022**(이 문서의 방법론 결정), `docs/quality/TEST_PLAN.md` |
+| 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-PERF 전부(원문 §10 · §13 P7 — 특히 REQ-PERF-009 「CPU/GPU 사용량 모니터링」·REQ-PERF-017 「CPU/GPU 프로파일링」 — §1.3, 개별 ID는 부록 A), REQ-PLAT-007·008, REQ-PROC-011·124·172·173·174 / 공동: REQ-TEST-019~023·026·027, REQ-PLAT-006·902, REQ-WORLD-017, REQ-UI-906(PT-AB), REQ-ARCH-013·023, REQ-EXEC-020, REQ-UI-020. 개별 목록은 **부록 A REQ 추적표** |
+
+> **읽는 법.** 이 문서의 모든 수치에는 출처가 붙는다. **(실측 M4)** = 개발 머신 Apple M4에서 잰 값이며 **기준 기기가 아니다** — 저사양 목표 달성의 근거로 쓰지 않는다. **(추정)** = 측정 전 가정, 첫 측정 후 바꾼다(REQ-PERF-015). **(제안)** = 이 문서가 정한 기본안, 사용자·Queen 확인 대상.
+
+---
+
+## 0. 이 문서를 쓰기 위해 확인한 사실
+
+### 0.1 B5가 직접 실행한 확인 (Godot 4.7.2.stable.official.ed1daf0bf 에디터 바이너리, macOS 27.2 · Apple M4, 2026-11-28)
+
+모든 실행은 격리 HOME(`docs/architecture/spike/tools/g`)과 외부 타임아웃(`spike/tools/to`)으로 했다. 스크립트: `<scratchpad>/B5/p1/probe.gd`·`probe2.gd`·`main.tscn`, `<scratchpad>/B5/startup_timer.py`, `<scratchpad>/B5/p_gd/` (`<scratchpad>` = `<scratchpad>`).
+
+| # | 확인 | 결과 | 이 문서에서의 쓰임 |
+|---|---|---|---|
+| B5-E1 | headless에서 `Performance` 렌더 모니터 | `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`·`…OBJECTS…`·`…PRIMITIVES…`·`RENDER_VIDEO_MEM_USED`·`RENDER_TEXTURE_MEM_USED`·`RENDER_BUFFER_MEM_USED` **모두 0**, `RenderingServer.get_video_adapter_name()` = `""`. `MEMORY_STATIC`은 동작(빈 프로젝트 24.1 MB) | 렌더·GPU 지표는 **창 모드(실제 디스플레이)에서만** 잰다. headless는 CPU·노드·객체·정적 메모리 지표만 |
+| B5-E2 | 누수 판정용 모니터·API 존재 | `OBJECT_ORPHAN_NODE_COUNT`, `OBJECT_RESOURCE_COUNT`, `OBJECT_NODE_COUNT`, `OBJECT_COUNT`, `MEMORY_STATIC_MAX` 상수 있음. `Node.get_orphan_node_ids()`, `Node.print_orphan_nodes()` 있음 | §8 PT-05 누수 판정 |
+| B5-E3 | `OS.get_memory_info()` | `physical`·`free`·`available`·`stack`만 준다(이 머신 physical 16 GiB). **프로세스 상주 메모리(RSS)는 엔진 API로 얻을 수 없다** | RSS는 OS 도구로 바깥에서 잰다(§2.3) |
+| B5-E4 | `--benchmark` / `--benchmark-file <절대 경로>` | `godot --help`에 **E(에디터 전용)** 표시. 에디터 바이너리로 실행하면 시작 단계별 시간(초)을 JSON으로 저장: `[Startup] Main::Setup`, `Main::Setup2`, `Load Game`, `Main::Start`, `[Shutdown] Main::Cleanup` 등 | 개발 중 초기 로딩 분해용. 내보낸 릴리스 빌드에서는 못 쓴다 |
+| B5-E5 | 시작 시간 — 엔진 안 시계 vs 바깥 시계(빈 프로젝트, 메인 씬 첫 `_process`까지, 3회) | headless: 엔진 안 `Time.get_ticks_msec()` **92~93 ms** / 바깥(프로세스 생성 → 표준 출력 줄) **106~107 ms**. 창 모드 opengl3 1280×720: 1회차 **2,168 / 2,282 ms**, 2·3회차 **329~332 / 427~428 ms** | ① 엔진 안 시계는 프로세스 생성·창 생성 일부를 빠뜨린다(이번 차이 14~114 ms) → **초기 로딩의 정본은 바깥 시계**. ② 새 HOME의 첫 실행이 5배 느렸다(원인 추정: 셰이더 캐시·설정 파일 생성) → **냉시작(cold)·온시작(warm)을 따로 잰다** |
+| B5-E6 | `ResourceLoader.has_cached(path)` | 로드한 PackedScene을 쥐고 있을 때 `true`, 마지막 참조를 놓은 직후 `false` | "이전 월드 전용 리소스 참조 0"(REQ-PERF-008)을 경로별로 확인 |
+| B5-E7 | 측정에 쓸 실행 옵션 | `--fixed-fps`, `--max-fps`, `--frame-delay <ms>`(CPU 부하 흉내), `--disable-vsync`, `--time-scale`, `--print-fps`, `--write-movie`, `--quit-after`, `--gpu-profile`, `--log-file`, `--rendering-driver` 모두 있음 | §2·§4.4 |
+
+### 0.1a 수정 라운드 1 실측 — CPU/GPU 측정 API (F4, Godot 4.7.2.stable.official.ed1daf0bf 에디터 바이너리, macOS 27.2 · Apple M4, 2026-11-28, 격리 HOME·외부 타임아웃)
+
+시험 프로젝트: `<scratchpad>/F4/proj/`(gl_compatibility, Camera3D + 그림자 켠 DirectionalLight3D + 상자 2,000개 MultiMesh + 640×360 SubViewport(`own_world_3d`, `UPDATE_ALWAYS`)), 400프레임 뒤 종료. 측정 켜기 `RenderingServer.viewport_set_measure_render_time(rid, true)`를 루트 뷰포트·SubViewport 둘 다에. API 이름은 같은 바이너리의 `--doctool` 클래스 목록으로 확인했고, 뜻은 Godot 4.7 공식 클래스 문서(`doc/classes/RenderingServer.xml`, 4.7 브랜치)·Performance 문서(docs.godotengine.org 4.7) 문구로 확인했다.
+
+| # | 확인 | 결과 | 이 문서에서의 쓰임 |
+|---|---|---|---|
+| F4-E1 | **GPU 렌더 시간** `RenderingServer.viewport_get_measured_render_time_gpu(rid)` (창 모드 1280×720, vsync 켬/끔, 드라이버 `opengl3`(API 줄 "4.1 Metal")·`opengl3_angle`) | 루트·SubViewport 모두 **0.0 ms**(모든 조합). 엔진 소스(4.7 `drivers/gles3/storage/utilities.cpp` `capture_timestamp`)는 **데스크톱 GL(`gles_over_gl`)일 때만** `glQueryCounter(GL_TIMESTAMP)`를 낸다 → ANGLE(GLES)은 설계상 0, macOS opengl3은 질의를 내지만 값이 0(드라이버 쪽 — 추정). **Windows·Linux 네이티브 opengl3에서는 값이 나올 것으로 추정 — Phase 2 실측 예정**(그 OS 기기, 없으면 P8) | `gpu_render_ms`에 `gpu_timer_supported` 표시(§1.2·§1.3). 0을 "GPU 부하 0"으로 읽지 않는다 |
+| F4-E2 | **CPU 렌더 시간** `viewport_get_measured_render_time_cpu(rid)` + `get_frame_setup_time_cpu()` | 동작. 루트 0.11~1.29 ms, SubViewport 0.04~1.05 ms, frame setup 0.001~0.052 ms(실행마다 — 실측 M4, 기준 기기 아님). SubViewport는 실제로 그려질 때만 값이 있음(기본 업데이트 모드에서 표시하지 않으면 0) | `cpu_render_ms` = 그려지는 모든 뷰포트 합 + frame setup(공식 문서가 정한 합산법) |
+| F4-E3 | `Performance.TIME_PROCESS`·`TIME_PHYSICS_PROCESS` 갱신 주기 | 4.36 s 동안 `TIME_PROCESS` 값이 **6번만** 바뀜(약 1초에 1번). 같은 실행 프레임 간격 ≈ 10.5 ms(95 FPS)인데 값 평균 36 ms → 1초 구간의 **최대값 성격**으로 추정(공식 문서: "Time it took to complete one frame", "일부 내장 모니터는 성능 때문에 실시간 갱신되지 않아 최대 1초 늦을 수 있다") | 프레임 평균으로 쓰지 않고 1 s 표본·최대로 기록(`cpu_process_ms_1s`). 프레임별 스크립트 시간은 PerfSampler가 직접 잰다(`cpu_script_ms`) |
+| F4-E4 | OS 수준 프로세스 CPU — macOS `ps -o %cpu=,time= -p <pid>` (sudo 없이) | 동작. `time`(누적 CPU 시간, 0.01 s 단위) 차분으로 % 계산 가능(vsync 장면 안정 구간 ≈ 9 %/코어 1개, `%cpu` 열 8.7~9.6과 일치). `%cpu` 열은 감쇠 평균이라 시작 직후 값이 큼(43 %) | `proc_cpu_pct` = 누적 CPU 시간 차분(§1.2) |
+| F4-E5 | OS 수준 GPU 사용률 — macOS `ioreg -r -d 1 -w 0 -c IOAccelerator`의 `"Device Utilization %"` (sudo 없이) | 동작, **시스템 전체** 값: 쉴 때 0, vsync 장면 18~19, 제한 없음 65~84 | `gpu_util_pct`(보조·대체 지표 — 다른 프로세스 0 조건 MC-1 필요) |
+| F4-E6 | `--gpu-profile`(Compatibility) | 출력 "GPU PROFILE (total 0.0ms)" — 값 없음 | T-9는 Compatibility에서 쓸모없음(§2.1) — 병목 조사는 T-7·해상도 스윕 |
+| F4-E7 | headless 같은 프로젝트 | GPU·CPU 렌더 시간 모두 0, 어댑터 이름 빈 문자열(B5-E1과 같음) | CPU/GPU 렌더 지표는 창 모드에서만 |
+
+### 0.2 다른 문서에서 가져온 사실 (출처 그대로)
+
+| # | 사실 | 출처 |
+|---|---|---|
+| F-1 | 로우폴리 테스트 씬(타일 576 + MultiMesh 나무 1,500 + 그림자 + UI), 1280×720, vsync 끔, 설정당 3회 중앙값: opengl3 그림자 끔 219 FPS / 켬 167 FPS / 켬+타일 MultiMesh 287 FPS, ANGLE 182 / 151 / 265 FPS. draw call 노드 타일 597(그림자 켜면 1,176) → MultiMesh **32**. 정적 메모리 약 90 MB, 비디오 메모리 약 14 MB, RSS 188~278 MB **(실측 M4, 기준 기기 아님)** | TECH_SPIKE_REPORT §4.3 |
+| F-2 | 그림자 1개(DirectionalLight)가 draw call·프리미티브를 약 2배로(그림자 패스) | TECH_SPIKE_REPORT §4.4-3 |
+| F-3 | 실행 간 편차 최대 ±30 %(다른 작업자의 동시 부하, load average 2.7~4.9). 같은 스크립트의 첫 1회 측정(310/201 FPS)이 반복 중앙값과 크게 달랐다 → "한 번 잰 값은 믿지 않는다" | TECH_SPIKE_REPORT §1·§4.3 |
+| F-4 | VM 단계당 3.1 µs(감지 없음) / 4.1 µs(감지 최악) / 5.5~6.1 µs(미로, 시뮬레이션 포함) → `frame_step_budget` 200 ≈ **1.1~1.2 ms/프레임 (실측 M4, 기준 기기 아님)**. 저사양 3~5배 가정 시 3.5~6 ms (추정) | CODING_ENGINE §5.12·§7.1 |
+| F-5 | 모듈 부팅 단가: `JSON.parse` 약 7.7 µs/KB, `ResourceLoader.exists` 4.7 µs, `get_dependencies` 51 µs, 디렉터리 나열 230 µs **(실측 M4)**. 4개 월드 부팅 검증 추정 M4 ≤ 50 ms, 저사양 ≤ 250 ms(추정). 예산 제안 "모듈 발견~등록 ≤ 300 ms(기준 저사양 PC)" — PERFORMANCE_PLAN이 확정 | MODULE_SYSTEM §11.1 |
+| F-6 | 퍼즐 화면 3D = BoardView 사각형의 SubViewport(TextureRect + 물리 해상도 직접 계산). 1920×1080에서 3D가 그리는 픽셀 0.85 MP(전체 화면 방식은 2.07 MP) — 계산값. Phase 3 저사양 측정에서 10 % 이상 불리하면 재검토 | UI_UX_SPEC §4.6, ADR-0020, BRIEF D-037 |
+| F-7 | 보드 한도: 스키마 1×1~16×16, 높이 0~9, 엔티티 128개 / 콘텐츠: W1 ≤ 8×8(높이 0~2), W2~W4 ≤ 12×12(높이 0~4). "성능 시험은 16×16 최악 경우로" | DATA_MODEL §1.5, GAME_DESIGN §4.2.1 |
+| F-8 | 스테이지 수(v1 기본안): W1 12 · W2 10 · W3 10 · W4 12 = **44** | GAME_DESIGN §6 |
+| F-9 | 설정 기본값: `display.vsync=true`, `display.max_fps=60`, `display.quality="low"`(첫 실행 — 저사양 우선, "값은 PERFORMANCE_PLAN"), `gameplay.execution_speed` 0.5~3.0 | DATA_MODEL §12.4 |
+| F-10 | 리소스 범위 `core` / `world:<id>` / (허브 인스턴스 캐시 안 함) / `stage`, 부팅에서 씬·메시·텍스처 로드 금지(존재 확인만) | ARCHITECTURE §6.1·§7.3, MODULE_SYSTEM §11 |
+| F-11 | 모듈은 셰이더·폰트·네이티브 코드를 들고 오지 않는다 — 재질·폰트는 Core가 제공 | BRIEF D-033 |
+| F-12 | 원문 §10 「위 수치는 초기 목표이며 실제 하드웨어에서 프로파일링한 결과를 바탕으로 조정한다」, PRD I-22(메모리 측정 대상은 PP가 정함 — 프로세스 상주 메모리를 주 지표로 하는 안), I-23(초기 로딩 목표는 측정 후 제안) | ORIGINAL_SPEC §10, PRD §6 |
+
+---
+
+## 1. 원문 §10 목표 → 측정 가능한 지표
+
+### 1.1 목표 표 5행의 지표화
+
+| 원문 항목 | 원문 목표 | REQ | 판정 지표(정본 정의는 §1.2) | 판정 기준 (초기 — REQ-PERF-015로 조정) | 같이 기록하는 보조 지표 |
+|---|---|---|---|---|---|
+| 일반 PC | 60 FPS | PERF-010 | `fps_avg`, `low1_fps` | 기준 기기 RD-NORMAL, 권장 품질(§6 `medium`), 대표 장면 4종(§7 BENCH-01~04) 각각: **`fps_avg ≥ 58.8`(= 60 × 0.98) ∧ `low1_fps ≥ 48`(= 60 × 0.8)** (제안) | `frame_ms_p50/p95/p99/max`, `hitches_50ms`, draw call·프리미티브, 여유 측정(vsync 끔) FPS |
+| 저사양 PC | 30 FPS 이상 | PERF-011 | `fps_avg`, `low1_fps` | 기준 기기 RD-LOW, 품질 `low`, 같은 4종: **`fps_avg ≥ 30` ∧ `low1_fps ≥ 24`(= 30 × 0.8)** (제안) | 위와 같음 |
+| 메모리 | 가능한 한 1 GB 이내를 목표로 **측정** | PERF-012 | `rss_peak_mib` (프로세스 상주 메모리 최대값, OS 측정) | **측정 기록이 있으면 요구(측정)는 충족.** 달성 판정: 모든 기준 기기·모든 대표 장면·장시간 실행에서 `rss_peak_mib ≤ 1024` → "달성", 넘으면 "미달 + 원인·대책 보고"(PRD 수용 기준) | `static_mem_peak_mib`(`MEMORY_STATIC_MAX`), `video_mem_peak_mib`, `texture_mem_mib`, `rss + video`(보수 합 — 내장 GPU는 시스템 메모리를 나눠 쓰므로) |
+| 초기 로딩 | 최소화 | PERF-013 | `boot_to_menu_ms` (실행 → 메인 메뉴 입력 가능, §1.2) — 냉·온 따로 | **수치 목표는 첫 측정(P1·P4) 뒤 확정**(PRD I-23). 잠정 목표 (추정): RD-LOW 온시작 ≤ 5 s · 냉시작 ≤ 10 s, RD-NORMAL 온시작 ≤ 3 s. P7 「로딩 성능 개선」(PERF-019)은 개선 전후 비교 기록으로 판정 | 엔진 안 시계 값, `--benchmark-file` 단계 분해(에디터 빌드), `module.discover_ms` |
+| 월드 전환 | 불필요한 리소스 재사용 및 정리 | PERF-014, PERF-008 | ① `world_enter_ms` ② 전환 뒤 이전 월드 전용 리소스 캐시 잔존 수 ③ 공용(`core`) 리소스 재로드 수 ④ 전환 10회 왕복 뒤 메모리 증가 | ② = **0**(정확히) ③ = **0**(정확히) ④ `static_mem` 증가 ≤ 8 MiB ∧ `rss` 증가 ≤ 32 MiB (제안) ① 잠정 목표 RD-LOW ≤ 3 s (추정) | 노드·객체·리소스 수 복귀(§1.2 `*_delta`), `stage_enter_ms` |
+
+- **"측정 결과 의무"(PERF-016)**: 위 표의 어떤 행이든 "달성"이라고 쓰려면 §10.2 형식의 측정 기록 링크가 있어야 한다. 기록이 없으면 "미측정", 기준 기기가 없으면 "판정 불가"이고 **둘 다 통과·달성이 아니다**(ADR-0022, ADR-0023).
+- 1 GB는 **1,024 MiB(2³⁰ 바이트)** 로 해석한다(제안 — PRD I-22의 "PP가 정함"). 설계 경고선(예산)은 §5.1의 600 MiB.
+- `fps_avg` 판정 경계를 60이 아니라 58.8로 둔 이유: vsync·60 Hz 화면에서는 측정 창 경계·타이머 정밀도 때문에 59.x가 정상값이다(추정 — Phase 2 첫 측정에서 확인). `low1_fps` 경계 80 %는 "가끔 끊김"을 잡기 위한 B5 제안이며 원문에는 없다 → 사용자 확인 대상(U-PP-03).
+
+**FPS 판정식 — 정본(수정 라운드 1, R1-009).** 일반 PC와 저사양 PC를 **한 식 체계**로 판정한다. PRD CHG-13·REQ-PERF-010·011, ADR-0022 결정 2, TEST_PLAN §6.2는 이 식을 다시 쓰지 않고 "PERFORMANCE_PLAN §1.1 PF-1~PF-3"을 인용한다.
+
+| # | 식 | 뜻 |
+|---|---|---|
+| PF-1 | `cap` = 판정 설정의 프레임 상한 = min(화면 주사율(vsync 켬), `display.max_fps`) — 판정 설정 기본값에서 **60** | 실사용 측정(§3.2)의 상한 |
+| PF-2 | `T_avg(목표) = 목표 × 0.98` (목표 ≥ `cap`일 때) · `T_avg(목표) = 목표` (목표 < `cap`일 때) | 목표가 상한과 같으면 측정 창 경계·타이머 오차로 평균이 상한에 정확히 닿을 수 없어 2 % 여유를 둔다. 목표가 상한보다 낮으면(원문 「30 FPS **이상**」) 여유가 필요 없고 **원문 숫자 그대로** |
+| PF-3 | **달성 ⇔ `fps_avg ≥ T_avg(목표)` ∧ `low1_fps ≥ 목표 × 0.8`**, 대표 장면 4종(BENCH-01~04) 모두, 편차 한도(§3.2) 안 | 평균 + 끊김 |
+
+적용 결과: RD-NORMAL(목표 60 = `cap`) → `fps_avg ≥ 58.8` ∧ `low1_fps ≥ 48` · RD-LOW(목표 30 < `cap`) → `fps_avg ≥ 30` ∧ `low1_fps ≥ 24`. 위 표 1·2행과 같다. "일반식 평균 ≥ 목표 × 0.98을 저사양에도 적용(29.4)"은 **틀린 읽기**다 — PF-2의 조건이 저사양에서는 성립하지 않는다. 58.8 경계(원문 축소 성격)와 1 % low(강화)는 사용자 확인 대상(PRD CHG-13, OD-29). **승인 전(무응답)에는 PF-2의 계수를 1.0으로** — 평균 ≥ 60 / ≥ 30(원문 숫자 그대로) + 1 % low 조건으로 판정하고, 58.8 기준 판정은 참고로 함께 적는다(PRD CHG-13과 같음. 무응답을 축소 승인으로 읽지 않음 — TEST_PLAN §6.1 G-RULE-6).
+
+### 1.2 지표 정의 (정본 — 모든 측정 스크립트·보고서가 이 정의를 쓴다)
+
+| 지표 ID | 정의 | 단위 | 측정 위치 | headless 가능 |
+|---|---|---|---|---|
+| `frames` | 측정 창(워밍업 제외) 안에서 `_process`가 불린 횟수 | 개 | PerfSampler | — |
+| `fps_avg` | `frames / 측정 창 실제 경과 초` (순간 FPS의 평균이 아니다) | FPS | PerfSampler | ✘(렌더 없음 — 수치는 나오지만 의미 없음) |
+| `frame_ms[]` | 연속한 두 `_process` 사이 `Time.get_ticks_usec()` 차이(스파이크와 같은 방법 — 메인 루프 주기 = 렌더·표시 포함) | ms | PerfSampler | ✘ |
+| `frame_ms_p50/p95/p99/max` | `frame_ms[]`의 백분위수(최근접 순위법: 정렬 후 `ceil(p × n)`번째) | ms | 판정 스크립트 | ✘ |
+| `low1_fps` | `1000 / (frame_ms[] 중 가장 느린 1 %의 평균)`. 프레임 수가 100 미만이면 계산하지 않고 "표본 부족" | FPS | 판정 스크립트 | ✘ |
+| `hitches_50ms` | 측정 창 안 `frame_ms > 50`인 프레임 수(전환 연출 구간 제외) | 개 | 판정 스크립트 | ✘ |
+| `draw_calls_med` / `primitives_med` / `objects_med` | `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` / `…PRIMITIVES…` / `…OBJECTS…`를 30프레임마다 표본, 중앙값. **그림자 패스 포함 값**(F-2) | 개 | PerfSampler | ✘(B5-E1: 0) |
+| `static_mem_peak_mib` | `MEMORY_STATIC_MAX` / 2²⁰ (엔진 할당기가 아는 최대 정적 메모리) | MiB | PerfSampler | ✔ |
+| `static_mem_mib` | `MEMORY_STATIC` / 2²⁰ (순간값 — 누수 추세용) | MiB | PerfSampler | ✔ |
+| `video_mem_peak_mib` / `texture_mem_mib` / `buffer_mem_mib` | `RENDER_VIDEO_MEM_USED` / `RENDER_TEXTURE_MEM_USED` / `RENDER_BUFFER_MEM_USED` (최대) | MiB | PerfSampler | ✘ |
+| `rss_peak_mib` / `rss_med_mib` | 프로세스 상주 메모리, 1 s 간격 바깥 표본의 최대·중앙값. macOS·Linux `ps -o rss= -p <pid>`(KiB), Linux 보조 `/proc/<pid>/status`의 `VmRSS`·`VmHWM`, Windows `(Get-Process -Id <pid>).WorkingSet64` · `PeakWorkingSet64` | MiB | OS 샘플러(§2.3) | ✔ |
+| `node_count` / `object_count` / `resource_count` / `orphan_nodes` | `OBJECT_NODE_COUNT` / `OBJECT_COUNT` / `OBJECT_RESOURCE_COUNT` / `OBJECT_ORPHAN_NODE_COUNT` (B5-E2) | 개 | PerfSampler·누수 테스트 | ✔ |
+| `boot_to_menu_ms` | **바깥 시계**: 런처가 프로세스를 만들기 직전 시각 → 표준 출력에 `BOKO_MARK menu_interactive` 줄이 나온 시각. 표식은 메인 메뉴가 `setup()`을 끝내고 입력 처리를 켠 뒤 **첫 프레임이 그려진 다음 프레임**(`RenderingServer.frame_post_draw` 1회 뒤)에 1회 출력한다 | ms | 런처(§2.3) + 표식 | ✔(렌더 제외 시간만) |
+| `boot_to_menu_internal_ms` | 같은 표식 줄에 실린 `Time.get_ticks_msec()` 값(엔진 시작 기준 — B5-E5처럼 프로세스 생성 일부가 빠짐) | ms | 표식 | ✔ |
+| 냉시작 / 온시작 | 냉 = 사용자 데이터 폴더의 셰이더 캐시를 지운 뒤(또는 새 `user://` 프로필) 첫 실행 · 온 = 같은 조건 바로 다음 실행. 각각 따로 5회 | — | 런처 | — |
+| `world_enter_ms` | 월드맵에서 섬을 고른 입력(GameManager `enter_world` 호출) → 허브 씬이 트리에 붙고 **PlayerController 입력이 켜진 뒤 첫 프레임** 표식 `BOKO_MARK hub_interactive world=<id>` | ms | 표식(엔진 안 시계 차이) | ✔(렌더 제외) |
+| `stage_enter_ms` | 미션 수락(`enter_stage`) → 퍼즐 화면 첫 입력 가능 프레임 `BOKO_MARK puzzle_interactive stage=<id>` | ms | 표식 | ✔ |
+| `stage_exit_ms` | 퍼즐에서 허브 복귀 요청 → `hub_interactive` | ms | 표식 | ✔ |
+| `*_delta` | 같은 화면·같은 상태 검사점(예: 월드맵 idle)에서 잰 `node_count`·`object_count`·`resource_count`·`static_mem_mib`·`rss_mib`의 (현재 − 기준 검사점) 차이 | 개 / MiB | 누수 테스트·PT-05 | ✔ |
+| `vm_us_per_step` | `HeadlessRunner`로 고정 프로그램 묶음을 돌린 총 CPU 시간 / 총 VM 단계 수(CODING_ENGINE §5.12 방식) | µs | 마이크로 벤치 | ✔ |
+| `module_discover_ms` | BokoLog `perf` 범주 `module.discover_ms`(MODULE_SYSTEM §11.1) | ms | BokoLog | ✔ |
+| **CPU/GPU 사용량** (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」, REQ-PERF-009 — 수정 라운드 1, 측정법·쓰임은 §1.3) | | | | |
+| `cpu_process_ms_1s` | **프로세스 CPU 시간**: `Performance.get_monitor(Performance.TIME_PROCESS) × 1000`. 엔진 정의 "한 프레임을 끝내는 데 걸린 시간"이지만 **약 1초마다 갱신되는 구간 대표값**(F4-E3 — 최대값 성격으로 추정, Phase 2 확인) → 1 s마다 표본, 보고는 중앙값·최대. 프레임 평균으로 쓰지 않는다 | ms | PerfSampler | ✘(창 모드 기준) |
+| `cpu_physics_ms_1s` | **물리 CPU 시간**: `Performance.TIME_PHYSICS_PROCESS × 1000`, 위와 같은 표본 규칙 | ms | PerfSampler | ✘ |
+| `cpu_script_ms` (+ `vm_sim_ms`·`player_ms`·`editor_ms`·`hook_ms`) | **스크립트 CPU 시간**(프레임별): PerfSampler 계측 구간 합 — presentation이 프레임마다 부르는 BoKo 스크립트 진입점을 `Time.get_ticks_usec()`로 감싼 시간. `vm_sim_ms` = 퍼즐 화면이 부르는 `ExecutionController.tick()` 한 번(VM + BoardSimulation + 디스패치), `player_ms` = 탐험 PlayerController 물리 처리, `editor_ms` = 블록 편집기 끌기·배치 갱신, `hook_ms` = HookHost 훅 호출(HookHost 시간 제한과 같은 지점). 감싸기는 **호출하는 presentation 쪽**에서만(application·domain에 시계를 넣지 않음 — DT-1). 엔진·애드온 내부 함수별 시간은 에디터 프로파일러(T-7)가 맡는다 | ms | PerfSampler | ✘(headless는 `vm_us_per_step`만) |
+| `cpu_render_ms` | **렌더 CPU 시간**(프레임별): Σ(그려지는 뷰포트 v) `RenderingServer.viewport_get_measured_render_time_cpu(v)` + `RenderingServer.get_frame_setup_time_cpu()` — 공식 문서의 "장면 렌더 CPU 시간 전체" 합산법(스크립트 `_process`는 들어가지 않음). 측정 켜기 `RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)`를 루트 뷰포트·퍼즐 SubViewport(D-037)·그 밖의 SubViewport에 | ms | PerfSampler | ✘(F4-E7: 0) |
+| `gpu_render_ms` · `gpu_timer_supported` | **GPU 시간**(프레임별): Σ(그려지는 뷰포트 v) `RenderingServer.viewport_get_measured_render_time_gpu(v)`. 측정 창 전체에서 값이 모두 0이면 `gpu_timer_supported = false`이고 요약은 **"미지원"**(0이라고 쓰지 않음). F4-E1: macOS M4 Compatibility에서 0 — Windows·Linux opengl3는 Phase 2 실측 예정. vsync·프레임 제한 때 GPU 절전으로 값이 커질 수 있다(공식 문서 주의) → 여유 측정(vsync 끔)에서도 기록 | ms | PerfSampler | ✘ |
+| `proc_cpu_pct` / `proc_cpu_pct_norm` | **OS 수준 프로세스 CPU 사용률**: 1 s 간격 바깥 표본의 Δ(프로세스 누적 CPU 시간 user+sys) / Δ(벽시계) × 100(코어 1개 = 100 %). `_norm` = ÷ 논리 코어 수. macOS·Linux `ps -o time= -p <pid>`(F4-E4), Linux 보조 `/proc/<pid>/stat`의 utime+stime ÷ `getconf CLK_TCK`, Windows `(Get-Process -Id <pid>).TotalProcessorTime`(Phase 2 실측 예정). macOS `%cpu` 열은 감쇠 평균이라 참고만 | % | OS 샘플러(§2.3) | ✔ |
+| `gpu_util_pct` | **OS 수준 GPU 사용률**(보조, `gpu_timer_supported = false`일 때 GPU 쪽 대체 지표): macOS `ioreg -r -d 1 -w 0 -c IOAccelerator`의 `"Device Utilization %"`(시스템 전체 — F4-E5), Windows `Get-Counter '\GPU Engine(pid_<pid>_*engtype_3D)\Utilization Percentage'` 합(프로세스별 — Phase 2 실측 예정), Linux AMD `/sys/class/drm/card*/device/gpu_busy_percent`·Intel `intel_gpu_top -J`(권한이 없으면 "미측정"). 시스템 전체 값은 MC-1(다른 Godot 0)·MC-2(부하 통제) 아래에서만 의미가 있다 | % | OS 샘플러 | ✔ |
+| `gpu_bound_sweep` | **GPU 한계 판단**(PT-06 절차): 여유 측정(vsync 끔)에서 3D 해상도 배율(`scaling_3d_scale`/퍼즐 `render_scale`) 1.0 → 0.75 → 0.5로 낮출 때 `frame_ms_p50` 감소율. 감소율 ≥ 25 %면 "GPU(픽셀) 한계 가능성 높음", ≤ 5 %면 "CPU 한계"(경계는 추정 — 첫 측정 뒤 조정) | % | 판정 스크립트 | ✘ |
+
+### 1.3 CPU/GPU 사용량 모니터링 — 원문 §10 핵심 목표 10 · §13 P7 「CPU/GPU 프로파일링」 (REQ-PERF-009·017, 수정 라운드 1 Queen QD-2)
+
+원문은 "CPU/GPU 사용량 모니터링"을 요구한다. 프레임 시간·draw call은 결과(얼마나 느린가)이고, **CPU와 GPU 중 어디가 얼마나 쓰였는가**는 따로 재야 한다(R2-001 — v0.1은 이것을 프레임 시간·draw call로 조용히 바꿨다). 그래서 아래 묶음을 **축소 없이** 재고, 개발용 성능 오버레이와 벤치 보고서에 **둘 다** 낸다. 지표 정의는 §1.2가 정본.
+
+| 묶음 | 지표 | 어디서 재나 | 오버레이(디버그 빌드) | 벤치 결과·보고서 |
+|---|---|---|---|---|
+| ① CPU 시간 | `cpu_process_ms_1s`(프로세스) · `cpu_physics_ms_1s`(물리) · `cpu_script_ms`(스크립트 — `vm_sim_ms`·`player_ms`·`editor_ms`·`hook_ms`) · `cpu_render_ms`(렌더 CPU) | 엔진 안 PerfSampler(`Performance`·`RenderingServer`·계측 구간) | ✔ 4행(ms) | ✔ `samples[]` + 요약(중앙값·p95·최대) |
+| ② GPU 시간 | `gpu_render_ms`(+ `gpu_timer_supported`) | 엔진 안 PerfSampler(`RenderingServer.viewport_get_measured_render_time_gpu`) | ✔ 1행 — 미지원이면 "GPU 타이머 미지원(이 렌더러·드라이버)" | ✔ + 미지원이면 대체 지표 ④⑤ |
+| ③ OS 수준 프로세스 CPU % | `proc_cpu_pct`·`proc_cpu_pct_norm` | 엔진 **밖** OS 샘플러(런처 `run_bench`) | ✘ — 게임 안에서 외부 명령을 실행할 수 없다(`OS.execute` 금지 — ARCHITECTURE §2.4 R-12). 오버레이에는 "OS CPU %는 벤치 보고서" 안내만 | ✔ `cpu.csv` + 요약 |
+| ④ OS 수준 GPU 사용률(보조·대체) | `gpu_util_pct` | 엔진 밖 OS 샘플러 | ✘(③과 같은 이유) | ✔ `gpu_util.csv` + 요약 |
+| ⑤ GPU 한계 판단(대체) | `gpu_bound_sweep` | 판정 스크립트(PT-06 해상도 스윕) | ✘ | ✔ PT-06 표 |
+
+**측정 방법** (Godot 4.7.2 API — 이름은 이 바이너리의 클래스 목록과 4.7 공식 문서로 확인, F4-E1~E7)
+
+1. PerfSampler(T-1)는 측정 시작 때 그려질 모든 뷰포트에 `RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)`를 켜고(루트 + 퍼즐 SubViewport + 월드맵 썸네일 등 — 목록은 화면이 PerfSampler에 등록), 프레임마다 `viewport_get_measured_render_time_cpu/gpu(rid)`와 `get_frame_setup_time_cpu()`를 읽어 합한다. 측정 켜기 자체의 비용은 BENCH-00 기준선에 포함해 보고한다.
+2. `Performance.TIME_PROCESS`·`TIME_PHYSICS_PROCESS`는 1 s마다 표본(F4-E3 — 1초 갱신). `cpu_script_ms`는 계측 구간(`PerfScope` — presentation 내부 도우미, 제안)이 프레임마다 합을 낸다.
+3. OS 샘플러(T-4)는 RSS와 같은 1 s 주기로 `proc_cpu_pct`·`gpu_util_pct`를 바깥에서 잰다(§2.3 4단계).
+4. 렌더 지표는 **창 모드에서만**(headless는 0 — F4-E7·B5-E1). CPU 마이크로 벤치(`vm_us_per_step`)만 headless 허용.
+5. **GPU 타이머가 안 되는 기기·렌더러**(현재 확인: macOS M4 opengl3·ANGLE): `gpu_render_ms`를 "미지원"으로 적고 ④ `gpu_util_pct` + ⑤ `gpu_bound_sweep`으로 GPU 사용을 본다. 원문 「GPU 사용량 모니터링」을 다른 지표로 재는 것이므로 **Phase 2 보고서에 실측 사실을 남기고 원문 대비 변경으로 사용자 확인을 받는다**(U-PP-13, PRD REQ-PERF-009 — 승인 전에 GPU 행을 조용히 빼지 않는다). Windows·Linux 네이티브 opengl3에서 GPU 타이머가 되는지는 **Phase 2 실측 예정**(그 OS 기기가 없으면 P8 — 엔진 소스상 데스크톱 GL에서는 타임스탬프 질의를 낸다, F4-E1).
+
+**개발용 성능 오버레이**(T-10, 디버그 빌드만 — `presentation/app/debug/`, `DebugRoot` 자식): FPS · 프레임 ms(p50·최근 최대) · **CPU: 프로세스 / 물리 / 스크립트(VM·플레이어·편집기·훅) / 렌더 ms** · **GPU: 렌더 ms 또는 "미지원"** · draw call · 정적/비디오 메모리 · 노드 수 · VM 단계/프레임. 릴리스·벤치 빌드에는 오버레이가 없다(벤치는 결과 파일만). 자동 검사: TEST_PLAN PB-T08(결과 파일 필드)·PB-T09(오버레이 행).
+
+**예산(경고 — §5.8 규칙, 모두 추정)**: RD-LOW `low` 30 FPS(33.3 ms) 기준 `cpu_script_ms` p95 ≤ 8 ms(§5.1과 같은 값), `vm_sim_ms` p95 ≤ 2.0 ms(§5.7), `cpu_render_ms` p95 ≤ 12 ms, `gpu_render_ms` p95 ≤ 25 ms(지원될 때, 여유 측정 값), `proc_cpu_pct_norm` 중앙값 ≤ 70 %(아이 PC에서 다른 프로그램·발열 여유). P7에서 기준 기기 측정으로 확정한다(REQ-PERF-015).
+
+**게이트 연결**
+
+| Phase | 무엇을 | 게이트 / 판정 |
+|---|---|---|
+| P2 | 오버레이 구현(CPU·GPU 행) + PB-T08·T09 + 첫 측정(시험 허브, BENCH-02 축약)의 CPU/GPU 표 + GPU 타이머 지원 여부 실측 | TEST_PLAN §6.2 (P2 목표) REQ-PERF-009 행, REQ-PROC-124 「성능 측정 완료」(보고형 — 기록에 CPU/GPU 표 포함) |
+| P3 | BENCH-01·09에서 `vm_sim_ms`·`cpu_render_ms`(SubViewport 포함)·GPU 값 — PT-AB A/B 비교의 원인 해석 | P3 보고 필수 PT-AB(TEST_PLAN §6.2·§6.4) |
+| P7 | **PT-06**(§8): 대표 장면별 CPU/GPU 프로파일 + 병목 목록 | TEST_PLAN §6.2 (P7 목표) REQ-PERF-017, REQ-PROC-172 원인 칸, REQ-PROC-174 보고 표 |
+
+---
+
+## 2. 측정 도구와 계측 지점
+
+### 2.1 도구 목록
+
+| # | 도구 | 위치 (제안) | 무엇을 | 어디서 | 비고 |
+|---|---|---|---|---|---|
+| T-1 | **PerfSampler** (엔진 안 표본기) | `presentation/app/debug/perf_sampler.gd` (RefCounted + Main의 `DebugRoot`에서 `_process` 구동) — 위치는 ARCHITECTURE v0.3 §7.1·§10.1에 반영됨(AP-PP-1) | 프레임 시간 배열, 30프레임마다 `Performance` 모니터 표본, **CPU/GPU 시간**(§1.3 — 프레임마다 `RenderingServer` 뷰포트 렌더 시간 CPU/GPU, 1 s마다 `TIME_PROCESS`·`TIME_PHYSICS_PROCESS`, 계측 구간 `cpu_script_ms`), 측정 창 관리(워밍업 → 측정 → JSON 저장) | 벤치 빌드·디버그 빌드 | 릴리스 빌드에서는 생성하지 않는다(벤치 빌드만 — §2.2) |
+| T-2 | **표식 줄(perf marks)** `BOKO_MARK <name> t=<ticks_ms> [k=v…]` | `BokoLog` `perf` 범주가 표준 출력에도 쓴다 | 부팅·월드 진입·스테이지 진입·복귀 시각, 모듈 발견 시간 | **모든 빌드**(릴리스 포함), 사용자 인수 `--perf-marks`가 있을 때만 표준 출력 | 동작을 바꾸지 않고 줄만 찍으므로 릴리스에 둬도 안전(제안 AP-PP-2 — MODULE_SYSTEM §8.1의 "릴리스는 개발 인수 무시" 규칙의 예외로 등록) |
+| T-3 | **벤치 씬** | `tests/performance/bench/*.tscn` + 고정 견본 `tests/performance/fixtures/` | §7 BENCH-01~08 | 창 모드 | 결정적 대본(카메라·캐릭터 경로 고정) |
+| T-4 | **런처·OS 샘플러** | `tools/performance/run_bench.sh` / `run_bench.ps1` | 프로세스 실행, 바깥 시계(부팅 시간), 1 s 간격 RSS·**프로세스 CPU 시간(`proc_cpu_pct`)·GPU 사용률(`gpu_util_pct`)** 표본, 결과 폴더 정리, 외부 타임아웃 | 기기 쪽 | 기준 기기에는 **내보낸 벤치 빌드 + 이 스크립트 하나**만 필요(Python·Godot 에디터 불필요) |
+| T-5 | **판정 스크립트** | `tools/performance/judge_perf.py` (Python 3 표준 라이브러리만, `python3 -I`) | `boko.perf_result` JSON 모아 지표 계산(백분위·1 % low·기울기)·예산 대조·보고서 표 생성 | 개발 머신 | 기기에서 가져온 결과 폴더를 입력으로 |
+| T-6 | **VM 마이크로 벤치** | `tests/performance/test_vm_step_cost.gd` | `vm_us_per_step`, `frame_step_budget` 조정 근거(U-CE-06) | headless(CPU만) | 기준 기기에서도 실행 가능하도록 벤치 빌드에 포함 |
+| T-7 | **Godot 에디터 프로파일러·모니터** | 에디터 원격 디버거 | 함수별 CPU 시간, 물리·스크립트 시간, 비주얼 프로파일러(GPU 패스별 — Compatibility·macOS에서는 GPU 값이 0일 수 있다: F4-E1과 같은 타이머를 쓴다고 추정, Phase 2 확인) | P7 프로파일링(수동, PT-06) | 결과는 스크린샷 + 병목 목록으로 기록(PERF-017) |
+| T-8 | `--benchmark-file` (B5-E4) | 에디터 바이너리 전용 | 시작 단계별 시간 | 개발 머신 | 릴리스 빌드에는 없음 → 초기 로딩 판정에는 T-2·T-4 |
+| T-9 | `--gpu-profile` (B5-E7) | — | 프레임에서 GPU 시간이 큰 작업 출력 | 창 모드 | **Compatibility에서는 값 없음**(F4-E6: 출력 "GPU PROFILE (total 0.0ms)", macOS M4) — Windows·Linux opengl3에서 값이 나오는지 Phase 2 실측 예정, 안 나오면 GPU 병목 조사는 `gpu_bound_sweep`·`gpu_util_pct`(§1.3) |
+| T-10 | 개발용 성능 오버레이(REQ-PERF-009) | `DebugRoot` 오버레이(ARCHITECTURE §7.1 "디버그 빌드만: FPS·메모리·실행 세대 표시") | FPS·프레임 ms · **CPU 시간(프로세스·물리·스크립트·렌더 ms)** · **GPU 시간(렌더 ms 또는 "미지원")** · draw call·정적/비디오 메모리·노드 수·VM 단계/프레임(§1.3 표 — OS 수준 CPU %·GPU 사용률은 엔진 밖이라 벤치 보고서에만) | 디버그 빌드 | F3 키로 켜고 끔(제안). 검사 TEST_PLAN PB-T09 |
+
+### 2.2 빌드 종류 — 무엇으로 잰 값을 판정에 쓰나
+
+| 빌드 | 만드는 법 | 판정에 쓰나 |
+|---|---|---|
+| 에디터 바이너리(`godot --path .`) | 개발 중 | **쓰지 않는다**(참고값). 에디터 빌드는 디버그 코드·`assert`가 남아 있다(TECH_SPIKE §2.2 f) |
+| 디버그 내보내기 | `--export-debug` | 쓰지 않는다 |
+| **벤치 빌드** | 내보내기 프리셋 `bench_<os>`(이름 `bench_windows`·`bench_linux`·`bench_macos` — ARCHITECTURE v0.3 §10.2와 같음 확인, AP-PP-5·U-PP-12 반영됨): **릴리스 템플릿** + 사용자 기능 태그 `bench` + `tests/performance/**` 포함(나머지 `tests/**`·`tools/**`는 제외). `OS.has_feature("bench")`일 때만 PerfSampler·벤치 씬 경로가 켜진다 | **판정에 쓴다**(FPS·메모리·전환 시간) |
+| 릴리스 빌드 | `--export-release` | 부팅 시간(T-2 표식 + T-4 바깥 시계)과 RSS만 확인 — 벤치 빌드와 차이가 5 % 넘으면 벤치 빌드 결과를 쓰지 않고 원인 조사 |
+
+> 벤치 빌드에만 있는 코드(PerfSampler·대본)는 측정 대상 장면에 노드 1개·프레임당 수 µs를 더한다(추정). 이 비용을 측정해 보고서에 적는다(BENCH-00 "빈 대본" 기준선).
+
+### 2.3 바깥 측정 — RSS와 바깥 시계
+
+```text
+run_bench.sh <build_dir> <bench_id> <rep> <out_dir>      # macOS·Linux
+run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
+
+1) 측정 조건 기록: uptime(1분 load), 실행 중인 godot/BoKo 프로세스 수, 전원(AC/배터리), 화면 해상도·주사율, OS 버전   → conditions.json
+2) t_launch = 단조 시계(ms)  →  실행:  <BoKo 실행 파일> --fullscreen|--windowed --resolution WxH -- --perf-marks --bench=<bench_id> --bench-out=<out_dir>/<run_id>.json
+3) 표준 출력을 한 줄씩 읽어 BOKO_MARK 줄마다 (바깥 시각 − t_launch)를 marks.jsonl에 기록
+4) 1 s마다 RSS 표본 → rss.csv  (macOS/Linux: ps -o rss= -p PID · Windows: Get-Process -Id PID 의 WorkingSet64, 끝에 PeakWorkingSet64)
+4b) 같은 1 s마다 CPU·GPU 사용 표본 → cpu.csv(t_s, proc_cpu_time_s, proc_cpu_pct) · gpu_util.csv(t_s, gpu_util_pct, scope=process|system)
+    CPU: macOS/Linux "ps -o time= -p PID" 차분, Linux 보조 /proc/PID/stat · Windows (Get-Process -Id PID).TotalProcessorTime 차분
+    GPU: macOS ioreg IOAccelerator "Device Utilization %"(system) · Windows Get-Counter GPU Engine pid_PID *engtype_3D(process)
+         · Linux gpu_busy_percent / intel_gpu_top(없으면 생략, 보고서에 "미측정")
+5) 외부 타임아웃(벤치별 §7 표) 넘으면 강제 종료 → 결과 "TIMEOUT"(실패)
+6) 끝나면 PerfSampler JSON + marks.jsonl + rss.csv + conditions.json + stdout.log 를 한 폴더로
+```
+
+- macOS에는 `timeout` 명령이 없다(TECH_SPIKE §1) → 스파이크의 perl 래퍼(`spike/tools/to`)를 `tools/performance/`·`tools/ci/`에 옮겨 쓴다(TEST_PLAN §4).
+- Windows의 `WorkingSet64`는 RSS와 정의가 조금 다르다(공유 페이지 포함 방식 — 추정). 플랫폼 사이 메모리 비교는 하지 않고, **같은 플랫폼 안의 추세·한도 판정**에만 쓴다.
+
+---
+
+## 3. 측정 규칙 — 횟수 · 중앙값 · 편차 · 부하 통제 · 판정
+
+스파이크 교훈(F-3): 동시 부하 아래 3회 측정에서도 편차가 ±30 %였고, 1회 측정값은 반복 중앙값과 크게 달랐다. 그래서 아래 규칙을 **모든 판정용 측정**에 적용한다(ADR-0022).
+
+### 3.1 측정 조건 (측정 전에 확인하고 `conditions.json`에 남긴다)
+
+| # | 조건 | 기준 | 어기면 |
+|---|---|---|---|
+| MC-1 | 다른 Godot·BoKo 프로세스 | 0개(`pgrep -fl godot` / `Get-Process`) | 측정 시작 안 함 |
+| MC-2 | 시스템 부하 | 1분 load average ≤ 1.0 (Windows: 측정 전 10 s 평균 CPU 사용률 ≤ 15 %) | 기다렸다 재확인(최대 5분), 그래도 높으면 결과에 "부하 통제 실패" 표시 → 판정 무효 |
+| MC-3 | 전원 | 노트북은 AC 전원 연결, OS 전원 모드 "균형/기본"(최고 성능 모드로 바꾸지 않는다 — 아이 집의 기본 상태를 잰다) | 기록만 하고 진행, 보고서에 표시 |
+| MC-4 | 열 | 측정 사이 10 s 쉼, 같은 설정을 연달아 돌리지 않고 **설정을 번갈아**(스파이크 `bench_reps.sh` 방식) | — |
+| MC-5 | 화면 | 기기 기본 해상도·주사율, 다른 창 최소화, 화면 보호기·알림 끔 | 기록 |
+| MC-6 | 빌드 | §2.2 벤치 빌드, 커밋 해시·Core 버전 고정 | 다른 빌드 결과를 한 표에 섞지 않는다 |
+| MC-7 | 사용자 데이터 | 측정 전용 프로필(`user://` 아래 `bench/` — 진짜 아이 저장을 건드리지 않음), 냉시작 측정 전 셰이더 캐시 삭제 | — |
+| MC-8 | 네트워크 | 상관없음(게임은 오프라인 — D-023). 단 OS 업데이트·백신 검사가 도는 중이면 MC-2로 걸러진다 | — |
+
+### 3.2 반복·워밍업·창
+
+| 항목 | 규칙 | 근거 |
+|---|---|---|
+| 워밍업 | 장면 진입 후 **3 s 버림**(셰이더 첫 컴파일·캐시 채움). 워밍업 구간 최대 프레임 시간은 따로 `first_entry_hitch_ms`로 기록(아이가 실제로 겪는 끊김) | 스파이크 2 s → 셰이더 컴파일 여유를 더함(추정) |
+| 측정 창 | **30 s**(BENCH-01~04). 30 FPS에서도 900프레임 → 1 % low 표본 9프레임 | 스파이크 5 s는 1 % low를 계산하기에 짧음 |
+| 반복 | 설정당 **5회**, 실행마다 프로세스를 새로 띄운다 | 스파이크 3회에서 중앙값이 흔들림 |
+| 대표값 | 실행별 지표를 구한 뒤 **5회 중앙값**을 대표값으로, 최소–최대를 함께 적는다 | |
+| 편차 한도 | `(max − min) / median` 이 `fps_avg` 15 %, `rss_peak_mib` 10 % 이하. 넘으면 "편차 초과" → 원인(부하·열·백그라운드) 확인 후 그 설정 5회 재측정. 두 번째도 넘으면 대표값은 적되 판정은 "판정 불가(측정 불안정)" | |
+| 판정 | 대표값(중앙값)이 §1.1 기준을 넘는가. **가장 나쁜 실행도 함께 보고**하고, 가장 나쁜 실행이 기준의 90 % 미만이면 "달성(불안정)"으로 표시 | |
+| 실사용 측정 / 여유 측정 | **판정 = 실사용 측정**: 설정 기본값(`vsync` 켬, `max_fps` 60). **여유 측정**: `--disable-vsync --max-fps 0` — 판정에 쓰지 않고 회귀 감지·예산 비교에만 | 아이는 기본 설정으로 논다. 여유 값은 "얼마나 남았나" |
+| 해상도 | 기기 기본 해상도 전체 화면. 1920×1080보다 크면 1920×1080 전체 화면도 함께 | |
+
+### 3.3 판정 값 네 가지 (ADR-0022·ADR-0023)
+
+| 값 | 뜻 | 통과로 치나 |
+|---|---|---|
+| **달성** | 기준 기기(§4)의 벤치 빌드 측정 대표값이 기준을 만족, 편차 한도 안 | ✔ |
+| **미달** | 같은 조건에서 기준을 못 넘음 → 원인·대책 기록 필수 | ✘ |
+| **판정 불가** | 기준 기기가 없거나(근사 환경만), 측정 불안정, 기록 형식 불충분 | **✘ — 통과가 아니다** |
+| **미측정** | 측정하지 않음 | ✘ |
+
+- 근사 환경(§4.4)에서 잰 값은 언제나 "판정 불가(근사)"로 적고 수치는 참고로만 남긴다. M4 값은 "(실측 M4, 기준 기기 아님)" 꼬리표를 붙인다.
+
+---
+
+## 4. 기준 기기 정의안 (PRD Q-01·Q-21 — **사용자 확정 대상**)
+
+원문은 "일반 PC"·"저사양 PC"의 사양을 정하지 않았다(PRD I-21). 아래는 B5 초안이며 모두 **(제안)**이다. 개발 머신(Apple M4 · 16 GB)은 어느 등급의 기준 기기도 아니다(BRIEF §1, D-028).
+
+### 4.1 기기 등급
+
+| 등급 ID | 이름 | 사양 초안 | 대표 예(참고 — 특정 제품 권장 아님) | 판정 목표 |
+|---|---|---|---|---|
+| **RD-LOW** | 저사양 PC | 2016~2018년 보급형 노트북급. CPU 2코어 4스레드(또는 저전력 4코어), 기본 클럭 2.0~2.5 GHz · **내장 GPU**(Intel HD/UHD 620급), 드라이버가 **OpenGL 3.3 이상**을 제공 · RAM **4~8 GB**(4 GB를 하한으로 판정) · 저장 장치 eMMC/HDD 허용 · 화면 1366×768 또는 1920×1080 60 Hz · Windows 10/11 64비트 | Intel Core i3-7100U / i5-7200U + HD 620, 4 GB | 30 FPS 이상(PERF-011), 메모리 측정(PERF-012), 초기 로딩·월드 전환 측정 |
+| **RD-NORMAL** | 일반 PC | 2020~2023년 일반 가정용 노트북·데스크톱. CPU 4코어 8스레드 · 내장 GPU Intel Iris Xe / AMD Radeon(Vega 7~8)급 또는 보급형 외장 · RAM 8 GB · SSD · 1920×1080 60 Hz · Windows 10/11 또는 Ubuntu 22.04+ | Core i5-1135G7 + Iris Xe, 8 GB | 60 FPS(PERF-010), 메모리 측정 |
+| RD-FLOOR | 최저 지원선(기능 확인) | OpenGL 3.3 Core만 제공하는 환경(Compatibility 렌더러 최소 요구, 원문 §3.1) | 오래된 내장 GPU, 또는 §4.4 소프트웨어 렌더러 근사 | **구동 확인만**(REQ-PLAT-007): 부팅·메뉴·퍼즐 1개 진행·종료가 오류 없이. FPS 판정 없음 |
+| RD-MAC-LOW | macOS 저사양 참고(선택) | Intel 내장 GPU Mac(2015~2017년) | MacBook Air 2017 | 있으면 측정해 ADR-0001 후속(macOS 기본 드라이버 opengl3 vs ANGLE) 근거로 |
+| REF-DEV | 개발 머신(기준 아님) | Apple M4 · 16 GB · macOS 27.2 | — | 회귀 감지·예산 조기 확인만. 결과에 언제나 "(실측 M4, 기준 기기 아님)" |
+
+- 등급은 **기기 하나가 아니라 사양 범위**다. 실제로 쓰는 기기마다 `device_id`(예: `RD-LOW-01`)를 붙이고 사양 기록(§10.2 `device`)을 남긴다. 같은 등급에 기기가 둘 이상이면 **더 나쁜 결과로 판정**한다.
+- 사양을 정할 때 고려한 것(추정): 8~12세 아이가 쓰는 가정 PC는 형제·부모와 함께 쓰는 오래된 노트북이 흔하다 — 그래서 저사양을 "최신 저가형"이 아니라 "5~8년 된 보급형"으로 잡았다. 사용자가 실제 대상 기기를 알려 주면 그 기기를 RD-LOW로 바꾼다(U-PP-01).
+
+### 4.2 결정이 필요한 것 (사용자에게)
+
+| # | 질문 | 기본안 |
+|---|---|---|
+| Q-PP-1 (= PRD Q-01) | RD-LOW 실기기를 마련할 수 있나? 사양은? | 위 초안. 기기가 없으면 §4.4 근사 + "판정 불가" |
+| Q-PP-2 (= PRD Q-21) | "일반 PC" 기준 사양을 정해 줄 것인가? | 위 RD-NORMAL 초안 |
+| Q-PP-3 | 기기를 빌리거나 중고로 살 수 있는가(비용 발생 — 원문 §16-11과 무관한 개발 비용) | 사용자 결정 |
+| Q-PP-4 (= PRD Q-02 일부) | Windows·Linux 실행 확인용 기기·VM을 성능 측정에도 쓸 수 있나 | VM은 성능 판정에 쓰지 않는다(§4.4) |
+
+### 4.3 기기마다 남기는 사양 기록
+
+`device.json`: `device_id`, `class`(low/normal/floor/mac_low/ref_dev/approx), 제조사·모델, CPU 모델·코어/스레드·기본/최대 클럭, GPU 모델·드라이버 버전·**엔진이 출력한 API 줄**(예: `OpenGL API 4.6 … Compatibility - Using Device: …` — TECH_SPIKE §4.2처럼 실행 로그 첫 줄), RAM 용량, 저장 장치 종류, 화면 해상도·주사율·OS 배율(Windows 125 % 등), OS 이름·빌드, 전원 모드, 측정자, 기록 일자.
+
+### 4.4 실기기가 없을 때 — 근사 방법과 한계 (판정에 쓰지 않는다)
+
+| # | 근사 방법 | 무엇을 알 수 있나 | 한계 | 결과 표기 |
+|---|---|---|---|---|
+| AP-1 | M4에서 `--frame-delay <ms>`로 프레임마다 CPU 지연 주입(B5-E7) + `render_scale`·해상도 낮춤 | CPU 예산 여유("프레임에 X ms가 더 걸려도 30 FPS를 지키나"), 지연이 생길 때 VM·UI가 멈추지 않는지 | GPU(내장 GPU의 채우기 속도·드라이버 품질)·메모리 대역폭·열 제한은 전혀 흉내 내지 못함 | "판정 불가(근사 AP-1)" |
+| AP-2 | Linux에서 Mesa 소프트웨어 렌더러(`LIBGL_ALWAYS_SOFTWARE=1`, 필요하면 `MESA_GL_VERSION_OVERRIDE=3.3`) — 실기기 Linux 또는 GPU 없는 VM | **OpenGL 3.3급에서 렌더러가 뜨고 셰이더가 컴파일되는지**(REQ-PLAT-007 구동 확인의 근사) | CPU 렌더라 FPS는 의미 없음. 실제 3.3 드라이버의 버그는 못 잡음. Linux x86_64 실행 환경이 필요(현재 없음, D-028) | 구동: "근사 통과/실패", FPS: 기록 안 함 |
+| AP-3 | GPU 가속 없는 가상 머신(Windows·Linux) | 실행 파일이 뜨는지, 저장 경로·파일 rename 동작(ARCHITECTURE U-AR-03) | 성능 무의미. Apple 실리콘에서 x86_64 게스트는 에뮬레이션이라 더 느림(추정) | 기능만 |
+| AP-4 | 외부 CI 러너(예: 공개 CI 서비스의 Windows/Ubuntu 러너) | 내보내기·실행·자동 테스트가 그 OS에서 도는지 | 외부 서비스 의존(BRIEF §7-9) → **선택 사항, 사용자 승인 시만**. GPU 없음 | 기능만 |
+| AP-5 | M4에서 해상도를 3840×2160·render_scale 1.0으로 올려 GPU 부하를 키움 | 픽셀 비용 증가 추세(SubViewport 방식 A vs 전체 화면 B 비교 등 **상대 비교**) | 절대 FPS는 저사양과 무관 | "상대 비교(M4)" |
+
+**규칙**: 근사 결과로 "30 FPS 달성"·"60 FPS 달성"을 쓰지 않는다. P7 게이트 보고서의 해당 행은 "판정 불가 — 기준 기기 없음(근사 AP-n 결과 참고)"으로 남기고, 판정 불가 행이 있는 게이트의 처리는 TEST_PLAN §6.3·ADR-0023을 따른다.
+
+---
+
+## 5. 성능 예산
+
+예산은 "RD-LOW에서 `low` 품질로 30 FPS"를 지키도록 잡은 **설계 상한**이다. 모든 수치는 **(추정)** 이며, Phase 2(허브 시험 씬)·Phase 3(퍼즐 씬) 첫 측정 뒤 이 표를 고치고 변경 이력에 근거 측정 파일을 링크한다(REQ-PERF-015). 예산 초과는 그 자체로 실패가 아니라 **조사 대상**이다(자동 검사는 경고 → P7에서 실패로 올림, §5.8).
+
+### 5.1 장면별 예산
+
+| 장면 | `draw_calls_med` low / med·high | `primitives_med`(그림자 패스 포함) low / med·high | `node_count` | 텍스처 메모리 | 비디오 메모리 | RSS 설계 상한 |
+|---|---|---|---|---|---|---|
+| SC-MENU 메인 메뉴(3D 배경 + UI) | ≤ 80 / ≤ 150 | ≤ 60 k / ≤ 120 k | ≤ 600 | ≤ 64 MiB | ≤ 128 MiB | ≤ 600 MiB |
+| SC-MAP 월드맵(섬 4~8개 3D 전경 — UI_UX U-UX-09) | ≤ 120 / ≤ 220 | ≤ 100 k / ≤ 200 k | ≤ 800 | ≤ 96 MiB(썸네일 포함) | ≤ 160 MiB | ≤ 600 MiB |
+| SC-HUB 허브(탐험 모드) | ≤ 150 / ≤ 300 | ≤ 150 k / ≤ 300 k | ≤ 1,200 | ≤ 128 MiB | ≤ 192 MiB | ≤ 600 MiB |
+| SC-PUZZLE 퍼즐(SubViewport 3D + 편집기, 프로그램 300노드·보드 16×16·엔티티 128 최악) | ≤ 250 / ≤ 400 | ≤ 80 k / ≤ 160 k | ≤ 3,000(편집기 블록 위젯 포함) | ≤ 96 MiB | ≤ 192 MiB(렌더 타깃 1개 추가 포함 — ADR-0020 "색+깊이 약 7 MB" 추정) | ≤ 600 MiB |
+| SC-REWARD 보상 화면(퍼즐 위 겹침) | SC-PUZZLE + 50 | SC-PUZZLE + 20 k | SC-PUZZLE + 300 | 〃 | 〃 | 〃 |
+
+- 근거(참고): 스파이크 테스트 씬(타일 576 + 나무 1,500 + 그림자)이 MultiMesh로 draw call 32·프리미티브 227 k였다(F-1, 실측 M4) — 위 예산은 그 씬보다 draw call은 넉넉하고(엔티티·UI 몫) 프리미티브는 비슷하거나 적다.
+- `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 2D(UI) 그리기가 들어가는지는 확인하지 못했다(미확인) → Phase 2 첫 측정에서 UI를 숨긴 값과 보인 값을 둘 다 재서 이 표의 뜻을 확정한다(U-PP-05).
+- 프레임 CPU 예산(RD-LOW 30 FPS = 33.3 ms): 스크립트(`cpu_script_ms`) ≤ 8 ms, VM+시뮬레이션(`vm_sim_ms`) ≤ 2 ms(§5.7), 렌더 CPU(`cpu_render_ms`) ≤ 12 ms, 나머지는 드라이버·OS 몫(추정 배분 — 지표 정의 §1.2, 예산 대조 §1.3).
+
+### 5.2 자산 폴리곤 예산 (REQ-PLAT-008 「Low Poly」 — 자산 검사 스크립트 대상)
+
+| 자산 | 삼각형 상한 | 검사 방법 |
+|---|---|---|
+| 보코(CharacterRig 절차적, 꾸미기 장착 제외) | 3,000 | 절차 생성기 출력 삼각형 수 단위 테스트(TEST_PLAN PB-T01) |
+| 꾸미기 아이템 1개 | 600 (장착 합계 +1,000 이하) | 〃 |
+| NPC 1명 | 2,000 | 〃 |
+| 보드 타일 1칸(윗면·옆면·모서리 깎기 포함) | 60 | 〃 — 16×16 = 256칸 × 60 = 15.4 k |
+| 퍼즐 엔티티 1개 | 400 (door·device·npc 800) | 〃 |
+| 허브 소품: 나무 / 바위 / 풀·꽃 / 울타리 1칸 / 건물 | 300 / 150 / 50 / 80 / 2,500 | 〃 + 모듈 씬 메시(가져온 자산) 검사 `tools/development/asset_check.gd` |
+| 허브 섬 지형 전체 | 40,000 | 〃 |
+| 월드맵 섬 1개(축소 모델) | 8,000 | 〃 |
+
+- 모듈 자산(GLB 등)도 같은 상한을 쓴다. 모듈 검증기의 경고로도 넣을 것을 제안(MODULE_SYSTEM 변경 제안 MSP-PP-1, §12.3).
+
+### 5.3 텍스처 (REQ-PERF-002 「가벼운 텍스처」)
+
+| 규칙 | 값 |
+|---|---|
+| TX-1 3D 재질 | **기본은 텍스처 없음** — 정점 색 또는 알베도 색(팔레트, D-014 플랫 셰이딩). 텍스처를 쓰면 ≤ 512×512, 밉맵 켬, VRAM 압축(데스크톱 S3TC/BPTC + macOS용 ETC2/ASTC — ADR-0001 `import_etc2_astc=true`) |
+| TX-2 UI | 아이콘은 SVG → 가져오기 배율 2.0(UI_UX_SPEC §12.4), 아틀라스 1장 ≤ 2048×2048, 개별 UI 텍스처 ≤ 1024×1024, 무손실 |
+| TX-3 썸네일 | 512×288(MODULE_SYSTEM `SIZE_THUMBNAIL` 경고), 월드맵이 열릴 때 비동기 로드 |
+| TX-4 하늘·배경 | `ProceduralSkyMaterial`(텍스처 없음), 반사광(radiance) 해상도 최소값 |
+| TX-5 장면 텍스처 메모리 | §5.1 표 열 |
+| TX-6 폰트 | 한글 OFL 2종(UI_UX U-UX-01 — Jua + Pretendard 기본안). 폰트 파일 크기·메모리·**첫 글리프 지연** `first_glyph_ms`(한글 동적 글리프 생성)를 Phase 1에 측정. 지연이 1프레임(16.7 ms)을 넘으면 자주 쓰는 글자 미리 굽기(백로그 OPT-6c) |
+| TX-7 모듈 | 모듈은 셰이더·폰트를 들고 오지 않는다(D-033). 모듈 텍스처도 TX-1~3 상한 |
+
+### 5.4 그림자·조명 정책 (REQ-PERF-003 「복잡한 실시간 그림자 최소화」)
+
+| 규칙 | low | medium | high |
+|---|---|---|---|
+| SH-1 그림자를 만드는 광원 수(장면당) | **0** | 1 (DirectionalLight3D) | 1 |
+| SH-2 Omni·Spot 그림자 | 0 | 0 | 0 |
+| SH-3 Directional 그림자 | 끔 | ORTHOGONAL, 최대 거리 30 m(퍼즐 20 m), 그림자 지도 2048 | PSSM 2분할, 최대 거리 50 m, 4096 |
+| SH-4 가짜 그림자 | **보코·NPC 발밑 원형 그림자**(반투명 원 1장, 그림자 대신 — 점프 높이·서 있는 칸을 읽게 해 줌) | 끔(실제 그림자) | 끔 |
+| SH-5 그림자 없는 Omni·Spot | 화면 안 ≤ 2 | ≤ 4 | ≤ 4 |
+| SH-6 환경광 | 색 또는 ProceduralSky 환경광, 반사광 갱신 없음(정적 하늘) | 〃 | 〃 |
+
+- 근거: 그림자 1개 = draw call·프리미티브 약 2배(F-2). 기본 품질 `low`(F-9)에서 그림자를 끄면 그 비용이 없다.
+- 검사: 씬·리소스 정적 검사(TEST_PLAN PB-T04) + 품질 적용 테스트(PB-T06).
+
+### 5.5 후처리 금지 목록 (REQ-PERF-004 「무거운 후처리 효과 사용 금지」)
+
+| 분류 | 금지(어떤 품질에서도) | 허용 |
+|---|---|---|
+| Environment | `ssao_enabled`, `ssil_enabled`, `ssr_enabled`, `sdfgi_enabled`, `volumetric_fog_enabled`, `glow_enabled`(**high에서만 허용 — 제안**, low·medium 금지) | 톤매핑, 깊이 안개(비볼류메트릭 `fog_enabled`), 배경 색·하늘 |
+| CameraAttributes | `dof_blur_far_enabled`, `dof_blur_near_enabled`, `auto_exposure_enabled` | 노출 고정값 |
+| 전역 조명·반사 노드 | `VoxelGI`, `LightmapGI`(v1 사용 안 함), `ReflectionProbe` | — |
+| 화면 읽기 | 셰이더의 `hint_screen_texture`·`hint_depth_texture`, UI 흐림용 `BackBufferCopy` | — |
+| 입자 | 한 화면 입자 합계 > 200, `GPUParticles3D`의 충돌·끌개 | `CPUParticles3D`/`GPUParticles3D` 소량(성공 연출 등) |
+| 안티에일리어싱 | — | MSAA: low 끔, medium 2×, high 4× (Compatibility 지원 범위 안에서 — Phase 2 확인) |
+
+- SSAO·SSR·SDFGI·볼류메트릭 안개는 Compatibility 렌더러에서 원래 동작하지 않는다(추정 — Godot 렌더러 기능 비교 문서 기준). 그래도 **켜 둔 채 저장하면 안 된다**: 렌더러를 바꾸는 순간 무거워지고, 검사 규칙이 단순해진다.
+- 검사: `tools/development/scene_perf_check.gd`가 `.tscn`/`.tres`의 Environment·CameraAttributes·노드 종류를 읽어 위반 0(TEST_PLAN PB-T03). Core 씬·모듈 씬 모두.
+
+### 5.6 MultiMesh 사용 규칙 (스파이크 실측 draw call 1,176 → 32, F-1)
+
+| # | 규칙 |
+|---|---|
+| MM-1 | 같은 메시 + 같은 재질이 한 장면에 **8번 이상** 나오면 MultiMesh(또는 메시 병합)로 그린다 |
+| MM-2 | 보드 타일: (타일 모양, 재질) 조합마다 MultiMesh 1개(ARCHITECTURE §7.2 BoardView). 타일 노드(`MeshInstance3D`)를 칸마다 만들지 않는다 — 검사 PB-T05 |
+| MM-3 | 상태가 없는 반복 엔티티(`gem`·`coin`·`key`·`package`·`fuel_cell`·`obstacle`)는 종류별 MultiMesh를 쓸 수 있다(회전 등은 인스턴스 변환 갱신 — 엔티티 ≤ 128). 상태가 바뀌는 엔티티(`door`·`switch`·`bridge`·`npc`·`conveyor`·`device`·`timed_platform`)는 개별 `EntityView` 노드 |
+| MM-4 | 허브 소품(나무·바위·풀·울타리)은 종류별 MultiMesh로 하되 **공간 덩어리(16 m × 16 m 제안)로 나눠** 덩어리마다 절두체 컬링이 되게 한다(MultiMesh 하나는 통째로 컬링된다 — Godot 동작) |
+| MM-5 | 색만 다른 인스턴스는 재질을 복제하지 않고 MultiMesh `use_colors`(인스턴스 색) |
+| MM-6 | 팔레트 재질은 리소스 하나를 공유한다. 장면당 고유 재질 수 ≤ 32(제안) |
+| MM-7 | 먼 소품은 `visibility_range_end`(품질별 거리 — §6)로 끈다 |
+
+### 5.7 인터프리터·시뮬레이션 프레임 예산 (REQ-EXEC-020, CODING_ENGINE §6.7·§7.1)
+
+| 항목 | 값 |
+|---|---|
+| 현재 기본 | `frame_step_budget` = 200단계/프레임 ≈ **1.1~1.2 ms (실측 M4, 기준 기기 아님 — F-4)** |
+| 예산 | 실행 중 VM + BoardSimulation CPU ≤ **2.0 ms/프레임**(RD-LOW 30 FPS 프레임의 6 %) |
+| 저사양 조정식 | RD-LOW에서 `vm_us_per_step`(최악 묶음 — 감지·시뮬레이션 포함)을 재고 `frame_step_budget_low = clamp(floor(2000 / vm_us_per_step), 50, 200)`. 이 값이 200보다 작으면 Core 기본값 변경을 B1에 제안(U-CE-06 해소) |
+| 대안(제안 AP-PP-3, B1 검토) | 단계 수 대신 **시간 상한**도 함께: 한 `tick` 안에서 `ClockPort`로 2.0 ms를 넘으면 그 프레임은 멈춤. VM 진행은 `step()` 호출 순서로만 정해지므로(CODING_ENGINE DET-4) 결정성은 깨지지 않는다 |
+| 무한 반복 감지 비용 | 최악 +32 %(CODING_ENGINE §14.1) — 위 측정 묶음에 포함 |
+| 측정 | T-6 마이크로 벤치(headless, CPU만이라 headless 결과도 유효) + BENCH-01 실행 중 프레임 시간 |
+
+### 5.8 부팅·전환·메모리 예산
+
+| 항목 | 예산(RD-LOW, 추정) | 근거 |
+|---|---|---|
+| `module_discover_ms`(4개 월드) | ≤ 300 ms | MODULE_SYSTEM §11.1 제안 채택(F-5) |
+| `boot_to_menu_ms` 온시작 / 냉시작 | ≤ 5 s / ≤ 10 s | 추정(§1.1). 부팅에서 씬·메시·텍스처를 읽지 않는 원칙(ARCHITECTURE §6.1) |
+| `world_enter_ms` | ≤ 3 s(전환 연출이 가림, 스레드 로딩 `ResourceLoader.load_threaded_request` — 존재 확인 B5 probe2) | 추정 |
+| `stage_enter_ms` / `stage_exit_ms` | ≤ 1.5 s / ≤ 2 s | 추정 |
+| 전환 중 끊김 | 페이드 가림 구간 밖에서 `frame_ms > 100` 0회, 입력 유실 0 | 제안 |
+| RSS 설계 상한 | 모든 장면 ≤ 600 MiB(4 GB 기기에서 OS·브라우저와 함께 쓰는 여유 — 추정). 판정 목표는 1,024 MiB(§1.1) | 스파이크 RSS 188~278 MiB(실측 M4) |
+| 비디오 메모리 | ≤ 256 MiB | 내장 GPU 공유 메모리 고려(추정) |
+
+**예산 위반 처리**: P2~P6에서는 자동 검사 **경고**(보고서에 목록) — 측정이 쌓이기 전 수치라서. P7 게이트에서는 기준 기기 측정으로 확정한 예산을 **실패 기준**으로 올린다. 예산을 고치려면 근거 측정 파일 링크와 변경 이력이 필요하다(REQ-PERF-015).
+
+### 5.9 "필요 없는 오브젝트 비활성화" · "불필요한 노드 생성 최소화" 정책 (REQ-PERF-006·007)
+
+| # | 정책 | 확인 |
+|---|---|---|
+| OFF-1 | UI 스택에서 가려진 화면은 `process_mode = DISABLED`, 보이지 않는 화면의 애니메이션 정지 | TEST_PLAN LK-T07 |
+| OFF-2 | 허브의 NPC·장식 애니메이션은 화면 밖이면 처리 중지(`VisibleOnScreenEnabler3D`) | LK-T07, BENCH-02 비교 |
+| OFF-3 | 퍼즐 진입 시 허브 인스턴스 해제(ARCHITECTURE §7.3 — 탐험 PlayerController 없음) | LK-T02 |
+| OFF-4 | 일시정지 메뉴·보호자 공간에서 3D 처리 정지(`get_tree().paused` — 소유자 GameManager, 적용은 Main 하나: ARCHITECTURE §5.14.2 GM-7, QD-11) + 퍼즐 SubViewport 갱신 멈춤(§5.10 SV-2 ③) | ES-T01·ES-T12, PB-T10 |
+| OFF-5 | 창이 포커스를 잃으면 `Engine.max_fps` 10으로 낮춤(노트북 배터리·열 — 제안, 설정 `audio.mute_when_unfocused`처럼 켬/끔) | 수동 확인 |
+| OFF-6 | 정적인 메뉴 화면에서 `OS.low_processor_usage_mode`(존재 확인 B5 probe2) 사용 검토 — 3D 배경이 움직이면 해당 없음 | P7 측정 후 |
+| NODE-1 | 칸마다·소품마다 노드를 만들지 않는다(MM-1~4) | PB-T05 |
+| NODE-2 | 블록 편집기는 블록 위젯을 재사용(풀)하고 화면 밖 줄은 그리지 않는 방식을 검토(300노드 프로그램 기준 `node_count` 예산 안이면 불필요) | BENCH-01 |
+| NODE-3 | 장시간 실행 중 노드 수가 늘지 않는다 | PT-05 |
+
+### 5.10 퍼즐 SubViewport · 한글 동적 폰트의 숨은 비용 — 상한과 정책 (수정 라운드 2 — R3 AR3-017)
+
+**왜**: 퍼즐 3D는 BoardView 사각형의 SubViewport다(D-037, ADR-0020). 그 물리 크기 = 사각형 논리 크기 × 캔버스 최종 배율 × `render_scale`이라 **고해상도 화면에서 상한 없이 커진다** — 4K(3840×2160)·UI 배율 1.5에서 3D 타깃이 약 2000×1700 px(≈ 3.4 MP)를 넘는다(R3 계산, 미실측). 저사양 내장 GPU는 채움률이 먼저 막힌다. 또 v0.2는 편집만 하는 동안·보상 모달 아래에서도 매 프레임 다시 그렸다. 한글 OFL 동적 폰트는 처음 보는 글자를 그 자리에서 래스터화하고 UI 배율이 바뀌면 다시 래스터화한다 → 끊김(추정 — 미실측). 아래 값은 **제안**이며 수치는 Phase 2·3 측정(BENCH-09·BENCH-10)과 RD-LOW 결과로 확정한다(U-PP-15·16).
+
+| # | 정책 | 값(제안) | 확인 |
+|---|---|---|---|
+| SV-1 | **SubViewport 물리 픽셀 상한**(품질 프리셋별, §6 표): 계산한 크기 `w × h`가 상한 `P_max`를 넘으면 `render_scale_eff = render_scale × √(P_max ÷ (w × h))`로 **가로·세로를 같은 비율로** 줄인다(TextureRect가 늘려 보여 줌 — 4K에서 3D만 조금 부드러워지고 UI 글자는 물리 해상도 그대로). 상한은 창 크기·UI 배율·화면 배율이 바뀔 때마다(ADR-0020 100 ms 디바운스) 다시 계산 | `low` **1.0 MP** · `medium` **2.1 MP**(1920×1080 전체와 같은 양) · `high` **3.7 MP**(2560×1440) | PB-T10, PT-AB(4K·배율 1.5 행) |
+| SV-2 | **갱신 빈도**: ① 실행 중(RUNNING·STEPPING·WAITING·ENDING)·카메라 이동·보드 애니메이션 중 = 매 프레임(`UPDATE_ALWAYS`) ② 편집만 하는 동안(IDLE·끝 상태 — 보코 숨쉬기·구름 박자 표시만) = **30 Hz**(두 프레임에 한 번 `UPDATE_ONCE`), `reduce_motion`이면 상태가 바뀔 때만 ③ 화면을 덮는 모달(보상·설정·보호자 공간) 아래이거나 **트리 일시정지 중** = **갱신 멈춤**(`UPDATE_DISABLED` — 마지막 그림 유지. 일시정지 중엔 트윈도 멈춰 같은 그림이다, QD-11) | 위 | PB-T10, BENCH-01 편집 구간 `cpu_render_ms`·`gpu_util_pct` 비교 |
+| FN-1 | **한글 글리프 사전 워밍**: 부팅 직후(메인 메뉴 뒤, 입력 가능 표식 뒤라 초기 로딩 시간에 넣지 않음) Core 카탈로그 현재 로케일 문장의 글자 집합 + 자주 쓰는 한글 음절(목록 = Phase 1에 카탈로그에서 뽑음)을 UI 글꼴 크기 단계별로 한 번 그려 글리프 캐시를 채운다. 모듈 문장은 월드 진입 로딩 화면에서 같은 방식 | 첫 글리프 지연 `first_glyph_ms` ≤ 16.7 ms(TX-6 기준 그대로) — 넘으면 OPT-6c(미리 굽기) | BENCH-10 |
+| FN-2 | **UI 배율 변경은 설정 화면에서만**(실행·전환 중에는 바꾸지 않음) + 바꾼 직후 FN-1 워밍을 다시 한다 — 재래스터 끊김이 아이가 보는 장면(퍼즐 실행·허브 이동)에서 나지 않게 | 배율 변경 직후 프레임 시간 스파이크 ≤ 2프레임 | BENCH-10 |
+| FN-3 | **MSDF(다채널 거리장) 검토**: `FontFile` MSDF는 크기와 무관하게 한 번 굽기라 배율 변경 재래스터가 없다 — 대신 작은 글자 선명도·한글 복잡 글자 모양·첫 생성 비용이 문제일 수 있다. FN-1·2로 기준을 못 맞추면 MSDF를 BENCH-10에서 비트맵과 비교해 채택 여부를 정한다(사용자 승인 대상 아님 — 성능 기법) | 비교 지표: `first_glyph_ms`, 글꼴 메모리, 48 px 이하 글자 스크린샷 사람 확인 | BENCH-10, U-PP-16 |
+
+- 이 절의 비용은 예산 표(§5.1 SC-PUZZLE `≤ 192 MiB(렌더 타깃 1개 추가 포함)`)와 PT-AB 판정을 바꾸지 않는다 — **상한이 있는 상태로** PT-AB를 잰다(상한 없는 A와 B를 비교하면 4K에서 A가 근거 없이 불리해진다).
+- SubViewport 갱신을 멈춰도 시뮬레이션·VM은 영향 없다(D-005 — 3D는 결과를 따라갈 뿐). 실행이 시작되면 ①로 돌아간다.
+
+---
+
+## 6. 품질 설정 값 (`settings.display.quality` — DATA_MODEL §12.4 "값은 PERFORMANCE_PLAN")
+
+| 항목 | `low` (첫 실행 기본, F-9) | `medium` (RD-NORMAL 권장) | `high` |
+|---|---|---|---|
+| 실시간 그림자 | 끔 + 발밑 원형 그림자(SH-4) | Directional 1개, 30 m, 2048 | PSSM 2분할, 50 m, 4096 |
+| 3D MSAA | 끔 | 2× | 4× |
+| 퍼즐 SubViewport `render_scale`(ADR-0020) | 0.75 | 1.0 | 1.0 |
+| 퍼즐 SubViewport **물리 픽셀 상한**(§5.10 SV-1 — 넘으면 같은 비율로 축소, 수정 라운드 2) | 1.0 MP | 2.1 MP | 3.7 MP |
+| 퍼즐 SubViewport **편집 중 갱신**(§5.10 SV-2 — 실행 중은 언제나 매 프레임, 모달 아래·트리 일시정지 중은 멈춤) | 30 Hz | 30 Hz | 매 프레임 |
+| 허브·메뉴 3D 해상도 배율(`Viewport.scaling_3d_scale`) | 0.75 | 1.0 | 1.0 |
+| 허브 소품 밀도(MultiMesh `visible_instance_count` 비율) | 60 % | 100 % | 100 % |
+| 소품 보이는 거리(`visibility_range_end`) | 40 m | 60 m | 80 m |
+| glow | 끔 | 끔 | 켬(약하게) |
+| 입자 양 | 50 % | 100 % | 100 % |
+| 프레임 제한 | vsync 켬 + `max_fps` 60 | 〃 | 〃 |
+| UI | 품질과 무관(글자 선명도 유지 — UI는 언제나 물리 해상도) | 〃 | 〃 |
+
+- 기본값이 `low`인 이유: 첫 실행에서 저사양 PC가 버벅이면 아이가 바로 지친다. 일반 PC 사용자는 설정(보호자 공간)에서 올린다. **자동 품질 감지**(첫 실행에서 몇 초 측정해 권장값 제안)는 v1 범위 밖 제안(U-PP-06).
+- `Viewport.scaling_3d_scale`·MSAA가 Compatibility 렌더러에서 기대대로 동작하는지는 미확인 → Phase 2 첫 주에 확인하고, 안 되면 이 표의 해당 칸을 지운다(U-PP-07).
+- 판정 설정: RD-LOW는 `low`, RD-NORMAL은 `medium`에서 §1.1 기준을 판정한다. 다른 품질 값은 참고로 기록한다.
+
+---
+
+## 7. 벤치마크 씬과 자동 측정
+
+### 7.1 벤치마크 목록
+
+| ID | 이름 | 내용(최악 장면) | 실행 방식 | 길이 · 외부 타임아웃 | 쓰는 곳 |
+|---|---|---|---|---|---|
+| BENCH-00 | `empty_baseline` | 빈 3D 장면 + PerfSampler만 | 창 모드 | 33 s · 90 s | 계측 비용 기준선 |
+| BENCH-01 | `worst_puzzle` | 퍼즐 화면 최악: **16×16 보드**(스키마 상한, F-7), 높이 0~9 섞음, **엔티티 128개**(BRIEF §5 메커닉 전부 — 컨베이어 연쇄·`timed_platform` 포함), 프로그램 영역에 **300노드** 프로그램 표시, `repeat_forever` 실행을 **3배속**으로 돌리는 중, 21:9가 아니면 기기 기본 해상도 전체 화면 | 창 모드 | 워밍업 3 s + 30 s · 120 s | PT-04, 예산 SC-PUZZLE, ADR-0020 A/B 비교 |
+| BENCH-02 | `worst_hub` | 4개 허브 중 가장 큰 섬 + 소품 25 % 더 많게 만든 견본, NPC 전원, 보코가 정해진 경로를 달리기·점프로 한 바퀴(결정적 대본), 카메라 고정 경로, 바람 깃발 등 연출 켬 | 창 모드 | 3 s + 30 s · 120 s | PT-04, 예산 SC-HUB |
+| BENCH-03 | `world_map_full` | 월드맵에 섬 8개(4 + 견본 4) — 자리 자동 배치까지(MODULE_SYSTEM §10.2 전제), 썸네일 모두 로드 | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MAP |
+| BENCH-04 | `menu` | 메인 메뉴(3D 배경 섬) | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MENU |
+| BENCH-05 | `transition_cycle` | 대본 한 바퀴: 메인 메뉴 → 월드맵 → 월드 k 허브 → 미션 수락 → 스테이지(기준 해답을 3배속으로 실제 표현과 함께 실행) → 보상 → 허브 → 월드맵 → 다음 월드 … 4개 월드. 전환마다 표식·검사점(월드맵 idle 상태) | 창 모드(벤치 빌드) | 1바퀴 약 3~5분(추정) · 바퀴당 600 s | PT-01·02·03 |
+| BENCH-06 | `soak` | BENCH-05를 정해진 시간 동안 반복 + 퍼즐에서 Run/Stop/Reset 50회 묶음, 언어 전환, 일시정지 메뉴 열고 닫기, 저장(전용 프로필) | 창 모드(벤치 빌드) | 2 h(§8 PT-05) · 2 h + 10 min | PT-05 |
+| BENCH-07 | `vm_microbench` | CODING_ENGINE §5.12 시험 프로그램 묶음(미로·감지 최악·명령 없는 반복·12겹 중첩)을 HeadlessRunner로 각 1,000회 | **headless**(CPU만 — 결과 유효) | 60 s · 180 s | §5.7 |
+| BENCH-08 | `boot` | 실행 → 메인 메뉴 입력 가능(표식) → 종료. 냉시작 5회 + 온시작 5회 | 런처(바깥 시계) | 회당 60 s 타임아웃 | PERF-013·019 |
+| BENCH-09 | `puzzle_view_ab` (**Phase 3**) | 퍼즐 3D 배치 방식 비교(ADR-0020·BRIEF D-037): **방식 A** = BoardView 사각형의 SubViewport(`own_world_3d`, TextureRect, 물리 해상도 직접 계산) / **방식 B** = 전체 화면 3D + 카메라 투영 오프셋, 코딩 패널이 위를 덮음. 같은 BENCH-01 보드·프로그램·카메라, 품질 `low`·`medium` 각각 | 창 모드 | A·B 각 5회 × 3 s + 30 s · 회당 120 s | §8 PT-AB, ADR-0020 재검토 조건 |
+| BENCH-10 | `font_warmup` (**Phase 1 첫 측정 · Phase 2 확정**, 수정 라운드 2 — AR3-017) | 한글 동적 폰트 비용: ① 냉시작·온시작 각각 메인 메뉴 → 처음 보는 문장 화면 10종(보호자 공간·도움말 등 긴 문장) 순회, 화면마다 첫 프레임 `frame_ms`·`first_glyph_ms` ② 설정에서 UI 배율 1.0 → 1.25 → 1.5 바꾼 직후 120프레임 `frame_ms` ③ FN-1 워밍 켬/끔 ④ (FN-3 필요 시) 비트맵 vs MSDF | 창 모드 | 화면당 3 s · 전체 180 s | §5.10 FN-1~3, TX-6 |
+
+- 최악 견본 데이터는 `tests/performance/fixtures/modules/perf_worst/`(모듈 형식 그대로, **모듈 검증 FULL을 통과**해야 한다 — 비현실적인 데이터로 재지 않게). 벤치 빌드에만 들어간다(§2.2).
+- 대본 결정성: 카메라·보코 경로는 "측정 창 시작 뒤 경과 시간"의 함수로 정하고, 난수는 고정 시드(`AppConfig` 시드 — TEST_PLAN §1.3). `--fixed-fps`는 **쓰지 않는다**(실시간 동기화를 꺼서 FPS 측정을 망친다 — B5-E7 도움말 문구).
+
+### 7.2 결과 JSON 형식 `boko.perf_result` v1 (PerfSampler가 쓴다 — 실행 1회 = 파일 1개)
+
+```json
+{
+  "format": "boko.perf_result",
+  "schema_version": 1,
+  "run_id": "20261128T043000Z-BENCH-02-r3-9f2c",
+  "bench_id": "BENCH-02",
+  "rep": 3,
+  "started_at_unix": 1795833600,
+  "warmup_s": 3.0,
+  "window_s": 30.0,
+  "build": { "core_version": "0.1.0", "git_commit": "abc1234", "git_dirty": false,
+             "godot_version": "4.7.2.stable.official.ed1daf0bf", "build_kind": "bench", "export_preset": "bench_windows" },
+  "device": { "device_id": "RD-LOW-01", "class": "low", "os": "Windows 10 22H2", "cpu": "Intel Core i5-7200U", "threads": 4,
+              "ram_mib": 4096, "gpu": "Intel(R) HD Graphics 620", "gpu_driver": "…",
+              "video_api_line": "OpenGL API 4.6 … - Compatibility - Using Device: Intel - Intel(R) HD Graphics 620",
+              "rendering_driver": "opengl3", "display": "1920x1080@60", "os_scale_percent": 125 },
+  "settings": { "quality": "low", "resolution": "1920x1080", "window_mode": "fullscreen", "vsync": true, "max_fps": 60,
+                "ui_scale": 1.0, "render_scale": 0.75, "measurement": "real_use" },
+  "conditions": { "load_avg_1m_before": 0.4, "other_godot_processes": 0, "power": "ac", "notes": "" },
+  "gpu_timer_supported": false,
+  "frames": 905,
+  "frame_ms": [33.1, 33.4, "…(측정 창의 모든 프레임)"],
+  "first_entry_hitch_ms": 210.0,
+  "samples": [ { "t_s": 0.0, "draw_calls": 118, "primitives": 71000, "objects": 260, "static_mib": 95.1, "video_mib": 61.0,
+                 "texture_mib": 22.4, "buffer_mib": 9.8, "nodes": 812, "objects_total": 4100, "resources": 351, "orphans": 0,
+                 "cpu_process_ms_1s": 3.9, "cpu_physics_ms_1s": 0.8 } ],
+  "frame_cpu_gpu": { "cpu_script_ms": [1.2, 1.3, "…(프레임마다)"], "vm_sim_ms": [0.9, "…"], "player_ms": [0.0, "…"],
+                     "editor_ms": [0.1, "…"], "hook_ms": [0.0, "…"],
+                     "cpu_render_ms": [4.1, 4.3, "…"], "gpu_render_ms": [0.0, 0.0, "…"],
+                     "measured_viewports": ["root", "puzzle_board"] },
+  "marks": [ { "name": "hub_interactive", "t_ms": 5321, "args": { "world": "adventure_island" } } ],
+  "result": "COMPLETED"
+}
+```
+
+- `frame_ms` 원자료를 모두 남긴다(판정 스크립트가 백분위·1 % low를 다시 계산 — 기기에서 계산한 요약을 믿지 않는다).
+- 런처가 같은 폴더에 `rss.csv`(`t_s,rss_kib`), **`cpu.csv`(`t_s,proc_cpu_time_s,proc_cpu_pct`)·`gpu_util.csv`(`t_s,gpu_util_pct,scope`)**, `marks.jsonl`(바깥 시각), `conditions.json`, `device.json`, `stdout.log`를 둔다. 판정 스크립트 출력은 `verdict_perf.json` + 표 `summary.md`.
+- **CPU/GPU 필드**(수정 라운드 1, §1.2·§1.3): `samples[]`의 `cpu_process_ms_1s`·`cpu_physics_ms_1s`(1 s 표본 — 예전 이름 `process_ms`·`physics_ms`), `frame_cpu_gpu`의 프레임별 `cpu_script_ms`(+ 구간 4종)·`cpu_render_ms`·`gpu_render_ms`, 머리 `gpu_timer_supported`. 판정 스크립트 요약: 각 지표의 중앙값·p95·최대, `proc_cpu_pct`·`proc_cpu_pct_norm`·`gpu_util_pct`의 중앙값·최대, `gpu_timer_supported = false`면 GPU 칸 "미지원". 필드가 하나라도 없으면 그 실행 결과는 불완전(TEST_PLAN PB-T08이 형식을 검사).
+- `result` ∈ {`COMPLETED`, `ABORTED`(대본 오류), `TIMEOUT`(런처가 기록)} — `COMPLETED`가 아니면 그 실행은 판정에 쓰지 않고 실패로 센다.
+
+### 7.3 기록 위치
+
+| 무엇 | 어디 | 커밋 |
+|---|---|---|
+| 벤치 씬·대본·최악 견본·예산 표 기계 판독본 | `tests/performance/bench/`, `tests/performance/fixtures/`, `tests/performance/budgets.json`(§5 표를 옮긴 것 — 판정 스크립트 입력) | ✔ |
+| 원자료(실행 폴더 전체) | `build/perf/<run_id>/` | ✘ (`build/`는 `.gdignore`·git 제외) |
+| 판정용 원자료 보관본 | `docs/release/perf/data/<YYYY-MM-DD>_<device_id>_<phase>/` — 판정에 쓴 실행 폴더를 압축 없이 복사(파일 크기가 크면 `frame_ms`만 남기고 `samples`는 1/10로 줄인 사본 + 원본 SHA-256) | ✔ |
+| 측정 보고서 | `docs/release/perf/<YYYY-MM-DD>_<device_id>_<phase>.md` (§10.2 형식) | ✔ |
+| Phase 게이트 증거 링크 | Phase 보고서(`docs/phase-reports/`)가 위 보고서를 링크(Queen) | — |
+
+---
+
+## 8. 성능 테스트 5종 (원문 §14 Performance Test — REQ-TEST-019~023)
+
+모든 PT는 **벤치 빌드 + 기준 기기**에서 돈 것만 "달성/미달" 판정에 쓴다. 같은 절차를 M4에서 먼저 돌려 절차 자체를 검증하고(결과 꼬리표 "실측 M4, 기준 기기 아님"), headless로 돌 수 있는 누수 부분은 매 CI에서 회귀 테스트로 돈다(TEST_PLAN LK-T*).
+
+### PT-01 월드 로딩 (REQ-TEST-019 · PERF-014 · PERF-008)
+
+| 항목 | 내용 |
+|---|---|
+| 절차 | BENCH-05 대본에서 월드마다(4개 + Phase 5부터 리허설 `sky_garden`) ① 부팅 뒤 처음 진입(`world_enter_ms` 세션 첫) ② 퍼즐에서 돌아온 재진입(`stage_exit_ms`) ③ 다른 월드에서 넘어온 진입. 각 5회(실행마다 새 프로세스). 진입 전후 검사점에서 `static_mem_mib`·`rss_mib`·`resource_count`, ResourceManager 범위 내용, 이전 월드 전용 경로들의 `ResourceLoader.has_cached()`(B5-E6), Core 범위 리소스 로드 횟수 계측(ResourceManager 카운터) |
+| 통과 기준 | **(정확)** 이전 월드 전용 경로 `has_cached` = false 전부 · Core 범위 재로드 0 · 진입 실패 0 / **(예산)** `world_enter_ms` 중앙값 ≤ 3 s (RD-LOW, 추정 — §5.8) · 월드별 메모리 측정표 작성(PERF-018) |
+| 자동화 | 자동(대본 + 판정 스크립트). 기기 위 실행은 사람이 런처를 한 번 시작 |
+| 결과 | 월드 × (첫·재·교차 진입) 표: 중앙값(최소–최대), 전후 메모리, 정확 검사 결과 |
+
+### PT-02 스테이지 전환 (REQ-TEST-020)
+
+| 항목 | 내용 |
+|---|---|
+| 절차 | 월드마다 가장 큰 보드 스테이지 1개 + 가장 작은 스테이지 1개 × (허브 → 스테이지 진입, 스테이지 → 허브 복귀, 보상 → 다음 스테이지) × 5회. 메모리 변화는 **모든 스테이지(44개, F-8)** 를 BENCH-06 한 바퀴에서 한 번씩 거쳐 잰다 |
+| 통과 기준 | **(정확)** 허브로 돌아온 검사점의 `node_count` = 같은 허브 첫 진입 검사점 값 · `orphan_nodes` = 0 / **(예산)** `stage_enter_ms` ≤ 1.5 s, `stage_exit_ms` ≤ 2 s(RD-LOW, 추정) · 전환 중 입력 유실 0 |
+| 자동화 | 자동 |
+
+### PT-03 메모리 사용량 (REQ-TEST-021 · PERF-012 · PERF-018)
+
+| 항목 | 내용 |
+|---|---|
+| 절차 | BENCH-01~04 실행 중 RSS(1 s 표본)·정적·비디오 메모리 최대값, BENCH-05 월드별 허브 체류 30 s 동안 최대값(월드별 측정표), BENCH-06 전 구간 최대값 |
+| 통과 기준 | **요구(측정)**: 기준 기기별 대표 장면 최대 메모리가 기록됨 → 측정 요구 충족. **달성 판정**: `rss_peak_mib ≤ 1024` → 달성 / 넘으면 미달 + 원인(어느 장면·어느 자원)·대책 보고. 설계 상한 600 MiB 초과는 경고 |
+| 자동화 | 자동 |
+| 표 | 장면·월드 × {RSS 최대, 정적 최대, 비디오 최대, 텍스처, RSS+비디오} |
+
+### PT-04 프레임 레이트 (REQ-TEST-022 · PERF-010 · PERF-011)
+
+| 항목 | 내용 |
+|---|---|
+| 절차 | 기준 기기마다 BENCH-01~04를 판정 품질(RD-LOW `low`, RD-NORMAL `medium`)·실사용 측정(vsync 켬)으로 5회씩, 설정 순서를 번갈아. 같은 장면을 여유 측정(vsync 끔)으로 3회(참고) |
+| 통과 기준 | §1.1: RD-NORMAL `fps_avg ≥ 58.8 ∧ low1_fps ≥ 48`, RD-LOW `fps_avg ≥ 30 ∧ low1_fps ≥ 24`, 4개 장면 모두. 편차 한도(§3.2) 안 |
+| 자동화 | 자동(판정), 실행 시작은 수동 |
+| 함께 보고 | `frame_ms_p95/p99/max`, `hitches_50ms`, draw call·프리미티브 vs 예산(§5.1), `first_entry_hitch_ms` |
+
+### PT-05 장시간 실행 (REQ-TEST-023 · PERF-006 · REQ-PROC-171·173)
+
+| 항목 | 내용 |
+|---|---|
+| 시간 · 반복 | **2시간**(PRD 예시값 채택, 추정 — 아이 한 세션 15~40분(PRD A-4)의 3배 이상 여유) · BENCH-05 바퀴를 끝없이 반복(바퀴당 3~5분 추정 → **24~40바퀴**). 바퀴마다 퍼즐 Run/Stop/Reset 묶음 50회, 언어 ko↔en 1회, 일시정지 메뉴 1회, 저장 여러 번. **최소 20바퀴**가 안 되면 시간을 늘린다 |
+| 검사점 | 바퀴 끝 **월드맵 idle**(같은 화면·같은 상태)에서: `node_count`, `object_count`, `resource_count`, `orphan_nodes`, `static_mem_mib`, `rss_mib`, `video_mem_mib`, EventManager 시그널 연결 수 합계, BokoLog ERROR 줄 수 |
+| 워밍업 제외 | 처음 2바퀴(캐시·셰이더가 채워지는 구간)는 기준선 계산에서 뺀다. 기준 검사점 = 3번째 바퀴 |
+| 누수 판정 (모두 만족해야 "누수 없음") | **L-1 (정확)** 모든 검사점 `orphan_nodes` = 0 · **L-2 (정확)** 3바퀴 이후 모든 검사점의 `node_count` = 기준 검사점 값 · **L-3 (정확)** EventManager 연결 수 = 기준값 · **L-4 (추세)** 3바퀴~끝 검사점에 최소제곱 직선을 맞춘 `static_mem_mib` 기울기 ≤ **2 MiB/시간**, `rss_mib` 기울기 ≤ **10 MiB/시간**, `object_count` 기울기 ≤ **1 %/시간**(기준값 대비) · **L-5 (경계)** 끝 검사점 − 기준 검사점: `static_mem` ≤ +8 MiB, `rss` ≤ +32 MiB(PERF-008 "10회 전환 뒤 허용치"와 같은 값) · **L-6** `resource_count` 끝 − 기준 ≤ 2 (제안 — Godot 내부 캐시 흔들림 여유, 추정) |
+| 안정성 판정 (REQ-PROC-171) | 크래시 0(프로세스가 `result: COMPLETED`로 끝남), 외부 타임아웃 0, BokoLog ERROR 0, `presentation_timeout` 경고 0, `HOOK_*` 런타임 오류 0 |
+| 자동화 | 자동. 결과 그래프(검사점별 메모리·노드 수)는 판정 스크립트가 CSV + 표로 낸다(그림은 선택) |
+| 기기 | 기준 기기 각각. 기기가 없으면 M4에서만 → **macOS 누수 판정은 가능**(엔진·게임 코드의 누수는 대부분 플랫폼과 무관 — 추정), Windows·Linux는 "판정 불가"(드라이버 메모리는 플랫폼마다 다름) |
+
+- 기울기 기준의 근거: 2시간 동안 정적 메모리가 4 MiB 넘게 꾸준히 는다면 아이가 하루 몇 시간씩 쓸 때 문제가 커진다(추정). 측정 잡음(RSS는 OS 페이지 관리로 흔들림)을 고려해 RSS 기준을 정적 메모리보다 느슨하게 했다. 첫 측정 뒤 잡음 크기를 보고 조정한다(REQ-PERF-015).
+
+### PT-06 CPU/GPU 사용량 프로파일 (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」 · §13 P7 「CPU/GPU 프로파일링」 — REQ-PERF-009·017, 수정 라운드 1)
+
+원문 §14의 5종에 들지 않는 **원문 §10·§13 P7 측정**이다(TEST_PLAN §2.2 X14).
+
+| 항목 | 내용 |
+|---|---|
+| 절차 | ① 기준 기기마다 BENCH-01~04를 PT-04와 **같은 실행**에서(따로 돌리지 않음) §1.3 지표 묶음 ①~④를 수집 — 실사용 측정 5회 + 여유 측정(vsync 끔) 3회 ② **`gpu_bound_sweep`**: 여유 측정으로 BENCH-01·02를 3D 해상도 배율 1.0 / 0.75 / 0.5 각 3회(설정 번갈아 — MC-4) ③ P7: 에디터 바이너리 + 원격 디버거 프로파일러(T-7)로 BENCH-01·02 대표 30 s의 상위 함수 10개(스크립트·물리·렌더) 스크린샷·표(참고값 — 에디터 빌드는 판정에 쓰지 않음, §2.2) |
+| 결과 | 장면 × {`cpu_process_ms_1s`·`cpu_physics_ms_1s`·`cpu_script_ms`(구간 4종)·`cpu_render_ms`·`gpu_render_ms` 또는 "미지원"·`proc_cpu_pct(_norm)`·`gpu_util_pct`} 중앙값·p95·최대 + 스윕 감소율 + **병목 목록**(장면마다 "CPU 한계: 스크립트/렌더 CPU" 또는 "GPU 한계" 판단과 근거 수치) |
+| 판정 | **보고형**(TEST_PLAN §6.4): P2 REQ-PERF-009 = 지표가 오버레이·결과 파일·보고서에 값으로 있음, P7 REQ-PERF-017 = 대표 장면별 프로파일 + 병목 목록 있음. §1.3 예산은 P7 전까지 경고, P7에 실패 기준으로 올림(§5.8) |
+| 기기 | 기준 기기 각각. M4 값은 "(실측 M4, 기준 기기 아님)". GPU 타이머 "미지원" 기기는 ④·⑤로 — 대체 사용은 사용자 확인(U-PP-13) |
+| 기록 | §10.2 보고서의 "CPU/GPU 사용량" 표 |
+
+### PT-AB 퍼즐 3D 배치 방식 A/B 프레임 시간 비교 (Phase 3 측정 항목 — ADR-0020 후속 1, BRIEF D-037)
+
+원문 §14의 5종에 들지 않는 **설계 검증 측정**이다. 결과가 퍼즐 화면 구조(D-037)를 유지할지 다시 열지를 정한다.
+
+| 항목 | 내용 |
+|---|---|
+| 목적 | 방식 A(SubViewport, 채택안)가 방식 B(전체 화면 3D + 투영 오프셋)보다 저사양에서 **프레임 시간 10 % 이상 불리하지 않은지** 확인. ADR-0020 계산값(1920×1080에서 3D 픽셀 A 0.85 MP vs B 2.07 MP)은 A가 유리하다고 예측하지만 렌더 타깃 1개 추가 비용(VRAM·복사)은 미측정 |
+| 준비 | Phase 3 첫 주 스파이크로 B를 최소 구현(같은 BoardPresenter, 카메라 `frustum_offset`·`h_offset`만 다름 — 비교용 임시 코드이며 Mock으로 표시, 원문 §16-5·6). A는 실제 구현 |
+| 절차 | BENCH-09: 같은 보드(BENCH-01 최악 견본)·같은 프로그램 실행(3배속)·같은 해상도에서 A·B를 **번갈아** 5회씩(§3.1 MC-4), 품질 `low`·`medium`. 해상도는 1920×1080 + 1366×768(+ 기기에 있으면 2560×1080 — 3D 영역이 가장 넓은 경우) + **3840×2160·UI 배율 1.5**(AP-5 — M4 상대 비교, §5.10 SV-1 상한을 켠 A와 B를 비교하고 상한을 끈 A는 참고로만). 편집 구간(실행 없이 10 s — SV-2 ② 30 Hz)과 실행 구간을 나눠 잰다(수정 라운드 2 — AR3-017) |
+| 지표 | `frame_ms_p50`·`frame_ms_p95`·`fps_avg`·`low1_fps`(실사용 측정) + 여유 측정 `frame_ms_p50`(vsync 끔), `video_mem_peak_mib`, `draw_calls_med`, `subviewport_px`(실제 렌더 타깃 물리 크기 — SV-1 상한 적용 확인)·`subviewport_update_hz`(SV-2), `own_world_3d`에서 조명·그림자·안개가 기대대로인지 스크린샷 비교(ADR-0020 위험 항목) |
+| 판정 | `Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B의 frame_ms_p50`(여유 측정, 5회 중앙값끼리). **RD-LOW에서 Δ ≥ +10 %이면 ADR-0020을 다시 연다**(재검토 조건 그대로). Δ < +10 %이면 A 유지. p95도 같은 방향인지 함께 보고 |
+| 기기 | **판정은 RD-LOW**(또는 사용자가 합의한 대체 환경 — PRD Q-01). M4에서도 같은 절차를 돌려 절차를 검증하고 값은 "(실측 M4, 기준 기기 아님)"으로 남긴다. RD-LOW가 없으면 Phase 3 보고서의 이 항목은 **"판정 불가 — A 유지(기본안), P7 RD-LOW 측정에서 재판정"** 으로 적고 해소 계획(어느 기기로 언제)을 함께 적는다. 이 항목은 **P3 보고서 필수 항목**(보고형 — TEST_PLAN §6.2 P3 행·§6.4, PRD CHG-16): 행이 4값 판정과 함께 있으면 보고 의무는 다한 것이고 그 안의 판정 불가는 REQ-UI-906 저사양 조건을 "미확인"으로 남겨 매 Phase 보고서의 미해결 목록에 다시 나온다. 행이 없으면 미실행 — 조용히 건너뛰지 않는다(R2-022) |
+| 기록 | `docs/release/perf/<날짜>_<device_id>_P3_puzzle_view_ab.md` (§10.2 형식 + A/B 표) |
+
+---
+
+## 9. 해상도·화면 비율 테스트 매트릭스 (Phase 7 「다양한 해상도 테스트」 — REQ-TEST-026)
+
+UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘림·겹침, UX-A08 퍼즐 비가림, UX-A10 보드 맞춤 — UI_UX_SPEC §11.2), **S** = 기준 그림 비교(UI_UX_SPEC 기준 그림 48장 조합), **P** = 성능 참고 측정(BENCH-01 10 s, 1회 — 판정 아님, 해상도에 따른 비용 추세).
+
+| 창(물리) | 비율 | UI 배율(자동) | 모드 | G | S | P | 실행 환경 |
+|---|---|---|---|---|---|---|---|
+| 1280×720 (최소, D-017) | 16:9 | 1.5 | Compact | ✔ | ✔ | ✔ | M4 창 모드 |
+| 1366×768 | 16:9 | 1.406 | C | ✔ | — | ✔ | 〃 (RD-LOW 화면 흔함) |
+| 1600×900 | 16:9 | 1.2 | C | ✔ | — | — | 〃 |
+| 1920×1080 (기준) | 16:9 | 1.0 | Regular | ✔ | ✔ | ✔ | 〃 |
+| 2560×1440 | 16:9 | 1.0 | R | ✔ | — | ✔ | 〃 |
+| 3840×2160 | 16:9 | 1.0 | R | ✔ | — | ✔ | 〃 (M4 외장 화면 또는 창 크기만) |
+| 1280×800 | 16:10 | 1.5 | C | ✔ | — | — | 〃 |
+| 1440×900 | 16:10 | 1.333 | C | ✔ | — | — | 〃 |
+| 1920×1200 | 16:10 | 1.0 | R | ✔ | ✔ | — | 〃 |
+| 2560×1600 | 16:10 | 1.0 | R | ✔ | — | — | 〃 |
+| 2560×1080 | 21:9 | 1.0 | R | ✔ | ✔ | ✔ | 〃 |
+| 3440×1440 | 21:9 | 1.0 | R | ✔ | — | — | 〃 |
+| 3840×1080 | 32:9 | 1.0 | R | ✔ | — | — | 〃 (UI_UX §4.5 문장 — 표 밖 사례) |
+| 1600×1200 | 4:3 | 1.2 | C | ✔ | — | — | 〃 |
+| 1280×1024 | 5:4 | 1.5 | C | ✔ | — | — | 〃 |
+
+**곱하는 축**(G 검사에만, 모든 조합): UI 배율 {자동, 1.0, 1.5} × 언어 {ko, en, `xx`(의사 로캘 — 문장 1.4배 길이, TEST_PLAN IT-LO-08)} × 글자 크기 {normal, large} × 창 모드 {창, 전체 화면}. 조합 수 = 15 해상도 × 3 × 3 × 2 × 2 = **540**(화면 19종 각각) → 기하 검사는 그리지 않고 Control 사각형만 계산하므로 headless 가능 여부를 Phase 1에 확인(UI_UX U-UX-12). 안 되면 창 모드에서 해상도별로 묶어 돈다.
+
+**실기기 필요 항목**: Windows OS 배율 125 %·150 %(DPI 확대가 `content_scale` 계산과 겹치는지), 실제 노트북 1366×768 화면, 멀티 모니터 이동 — **Windows 기기 없음 → 판정 불가**(D-028).
+
+**통과 기준**(UI_UX_SPEC §11.5 P7 행과 같음): 전 조합 G 실패 0, S는 차이 > 기준이면 사람 확인 기록, 창 크기 실시간 변경(드래그) 중 오류 0·SubViewport 크기 갱신(디바운스 100 ms) 확인.
+
+---
+
+## 10. Phase별 측정 시점과 보고 형식
+
+### 10.1 측정 시점
+
+| Phase | 측정 | 판정·게이트 연결 | 기기 |
+|---|---|---|---|
+| P0 | (이 문서) 방법론·기준 기기 정의안·예산 초안. B5 실측 B5-E1~E7 | REQ-PROC-011 | M4 |
+| P1 | BENCH-08 부팅(빈 메뉴 단계) 냉·온 기준선, `module_discover_ms`(골격), 첫 글리프 지연(TX-6) + **BENCH-10 첫 측정**(한글 글리프 워밍·UI 배율 변경 스파이크 — §5.10 FN-1~3, 수정 라운드 2), ResourceManager 캐시 단위 테스트(PERF-005), 누수 회귀 테스트(LK-T*) headless 시작, PerfSampler·표식·런처·판정 스크립트 구현과 **자기 검증**(BENCH-00으로 계측 비용 측정) | PERF-005 / P1 게이트에는 성능 항목 없음(기록만) | M4 (+ 있으면 RD-*) |
+| P2 | **게이트 REQ-PROC-124 「성능 측정 완료」**: 기본 환경 씬(시험 허브) BENCH-02 축약판(시험 허브로) FPS·메모리 측정 기록 — §10.2 형식. 품질 설정 동작 확인(U-PP-07), draw call 정의 확인(U-PP-05), 정적 검사 PB-T01~T06 시작(PERF-002~004, PLAT-008), **개발용 성능 오버레이의 CPU·GPU 행 + PB-T08·T09 + 첫 CPU/GPU 사용량 표 + GPU 타이머 지원 여부 실측(F4-E1 후속 — 그 OS 기기가 있으면 Windows·Linux도)**(PERF-009, §1.3) | REQ-PROC-124(보고형 — TEST_PLAN §6.4, PRD CHG-15): 기록이 빠짐없이 있으면 통과(게이트는 "측정 완료" — 달성 여부 아님). M4만 있으면 M4 기록으로 통과하되 "기준 기기 측정 없음"을 보고서에 명시. TEST_PLAN (P2 목표) REQ-PERF-009 행 | M4 필수, RD-LOW 있으면 함께 |
+| P3 | BENCH-01(퍼즐 최악), **PT-AB 퍼즐 3D 배치 A/B 비교(BENCH-09 — SubViewport vs 전체 화면, 프레임 시간·VRAM·조명 확인, RD-LOW에서 A가 10 % 이상 불리하면 ADR-0020 재검토, D-037 — §5.10 SV-1 상한·SV-2 갱신 빈도를 켠 채로, 4K·배율 1.5 행 포함)**, BENCH-07 VM 마이크로 벤치 → `frame_step_budget` 근거 | ADR-0020 후속, U-CE-06, **P3 보고 필수 PT-AB**(보고형 4값 — TEST_PLAN §6.2 P3 행, PRD CHG-16) | M4 + (가능하면 RD-LOW) |
+| P4 | W1로 BENCH-05 축약(월드 1개) — `world_enter_ms`·`stage_enter_ms` 첫 값, 예산 대조(경고) | (P4 게이트에 성능 항목 없음 — 기록) | M4 |
+| P5 | 4개 월드 부팅 `module_discover_ms` ≤ 300 ms 확인(예산), BENCH-03 월드맵, 리허설 모듈 추가 전후 부팅 시간 비교 | MODULE_SYSTEM §11.1 예산 | M4 (+RD-LOW) |
+| P6 | 다듬기(사운드·효과·튜토리얼) 뒤 BENCH-01~04 회귀 비교(P3·P4 값 대비 10 % 넘게 나빠지면 조사) | — | M4 |
+| P7 | **전체 프로파일링**: 기준 기기마다 PT-01~06 전부(PT-06 = CPU/GPU 사용량 프로파일·병목 목록 — PERF-017), BENCH-08 냉·온, 에디터 프로파일러로 대표 장면별 병목 목록(PERF-017), 월드별 메모리표(PERF-018), 로딩 개선 전후 비교(PERF-019), 해상도 매트릭스(§9), RD-FLOOR 구동 확인(PLAT-007), 예산 확정(경고 → 실패) | **게이트 REQ-PROC-171~174** | RD-LOW, RD-NORMAL, (RD-FLOOR), M4 |
+| P8 | 플랫폼별 **릴리스 빌드**로 BENCH-08 부팅·RSS 스모크(벤치 빌드와 5 % 이내인지), 각 OS에서 PT-04 축약(BENCH-02 10 s) | PROC-182·183 보조 | 각 OS 기기(없으면 판정 불가) |
+
+### 10.2 측정 보고서 형식 (`docs/release/perf/<YYYY-MM-DD>_<device_id>_<phase>.md`) — REQ-PERF-016 "기기 사양·OS·빌드·장면·명령·수치·일시"
+
+```markdown
+# 성능 측정 보고 — <device_id> · <phase> · <YYYY-MM-DD>
+
+| 항목 | 값 |
+|---|---|
+| 기기 | <device.json 요약: 등급(class), CPU, GPU+드라이버, 엔진 API 줄, RAM, 화면, OS> |
+| 빌드 | Core <ver> · 커밋 <hash>(dirty 여부) · Godot 4.7.2.stable.official.ed1daf0bf · 빌드 종류 bench · 프리셋 <name> |
+| 조건 | load avg <…>, 다른 Godot 0, 전원 <AC>, 측정자 <…> |
+| 명령 | `tools/performance/run_bench.ps1 -Build … -Bench BENCH-02 -Rep 5 -Out …` (그대로 복사) |
+| 원자료 | `docs/release/perf/data/<…>/` (SHA-256: …) · 판정 출력 `verdict_perf.json` |
+
+## 원문 §10 목표 대비 (REQ-PROC-174 형식)
+| 원문 항목 | 목표 | 판정 지표 | 측정값(중앙값, 최소–최대, n) | 판정 | 근거 |
+|---|---|---|---|---|---|
+| 일반 PC | 60 FPS | fps_avg / low1_fps (BENCH-01~04) | 예: 59.7 (59.5–59.9, 5) / 52 (49–55) | 달성 / 미달 / 판정 불가 / 미측정 | 링크 |
+| 저사양 PC | 30 FPS 이상 | 〃 | | | |
+| 메모리 | ≤ 1 GB 목표 측정 | rss_peak_mib | | 측정 완료 + 달성/미달 | |
+| 초기 로딩 | 최소화 | boot_to_menu_ms 냉/온 | | (목표 확정 전: "기록") | |
+| 월드 전환 | 재사용·정리 | world_enter_ms + 정확 검사 3종 | | | |
+
+## CPU/GPU 사용량 (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」 — §1.3, PT-06)
+| 장면 | cpu_process_ms_1s | cpu_physics_ms_1s | cpu_script_ms (vm_sim / player / editor / hook) | cpu_render_ms | gpu_render_ms | proc_cpu_pct (norm) | gpu_util_pct (scope) | gpu_bound_sweep | 병목 판단 |
+|---|---|---|---|---|---|---|---|---|---|
+| BENCH-01 퍼즐 최악 | 중앙값 / p95 / 최대 | | | | 값 또는 "미지원" | | 값 또는 "미측정" | 감소율 % | CPU(스크립트·렌더) / GPU / 판단 불가 |
+| BENCH-02 허브 · 03 월드맵 · 04 메뉴 | | | | | | | | | |
+
+## 예산 대조 (§5) · 미달 항목의 원인·대책 · 편차 초과 기록 · 근사 환경 결과(판정 불가 표시)
+```
+
+- 표의 **판정 칸에 "달성"을 쓰려면** 그 행의 근거 링크가 기준 기기 벤치 빌드 원자료를 가리켜야 한다. M4 값은 "(실측 M4, 기준 기기 아님)"과 함께 측정값 칸에만 쓰고 판정 칸은 "판정 불가".
+- 미측정 행을 지우지 않는다 — "미측정"으로 남긴다.
+- CPU/GPU 표의 GPU 칸이 "미지원"이면 표 아래에 **실측 근거**(렌더러·드라이버·API 줄, F4-E1과 같은 확인)와 대체 지표(`gpu_util_pct`·`gpu_bound_sweep`)를 쓰고, 대체 사용에 대한 사용자 확인 상태(U-PP-13)를 적는다.
+
+---
+
+## 11. 최적화 기법 백로그 (원문 §10 핵심 목표 10개 → 구체 기법)
+
+| # | 원문 핵심 목표 | 기법 (ID) | 적용 Phase | 확인 방법 |
+|---|---|---|---|---|
+| 1 | Compatibility Renderer 사용 | OPT-1a 모든 플랫폼 `gl_compatibility`, 플랫폼별 덮어쓰기 금지(ADR-0001) · OPT-1b macOS 드라이버 opengl3 유지, RD-MAC-LOW 측정 뒤 ANGLE 재평가 | P1 / P7 | TEST_PLAN PS-T02 / P7 측정 |
+| 2 | Low Poly 모델 사용 | OPT-2a 자산 삼각형 상한(§5.2) · OPT-2b 플랫 셰이딩(정점 법선 분리 대신 면 법선 — 정점 수와 균형) · OPT-2c 먼 소품 `visibility_range_end`(MM-7) · OPT-2d 월드맵 섬은 축소 전용 메시 | P2 | PB-T01, asset_check |
+| 3 | 가벼운 텍스처 사용 | OPT-3a 3D는 텍스처 없이 팔레트 색(TX-1) · OPT-3b VRAM 압축·밉맵 · OPT-3c UI 아틀라스·SVG 굽기 배율 2.0 · OPT-3d 썸네일 512×288 비동기 로드 | P2 / P4 | PB-T02 |
+| 4 | 복잡한 실시간 그림자 최소화 | OPT-4a 품질별 그림자(§5.4), `low` 기본 끔 · OPT-4b 발밑 원형 가짜 그림자 · OPT-4c 그림자 거리 최소, 퍼즐 20 m | P2 | PB-T04·T06, BENCH-01·02 low/medium 비교 |
+| 5 | 무거운 후처리 효과 사용 금지 | OPT-5a 금지 목록(§5.5) 정적 검사 · OPT-5b glow는 high만 | P2 | PB-T03 |
+| 6 | 리소스 캐싱 | OPT-6a ResourceManager 범위 캐시(`core`/`world`/`stage`, ARCHITECTURE §7.3) — 같은 경로 두 번 요청 = 같은 인스턴스 · OPT-6b 월드 진입은 스레드 로딩(`load_threaded_request`) + 전환 연출로 가림 · OPT-6c 자주 쓰는 한글 글리프 미리 굽기(첫 글리프 지연이 클 때) · OPT-6d **셰이더 미리 데우기**: 부팅 직후 메뉴 뒤에서 주요 재질을 한 번씩 그려 셰이더 캐시를 채움(냉시작 첫 진입 끊김이 클 때 — B5-E5 냉/온 5배 차이 참고) · OPT-6e Core 공용 자산은 메인 메뉴 표시 **뒤** 배경으로 로드(초기 로딩 단축) | P1 / P4 / P7 | LK-T08·T09, PT-01, BENCH-08 냉/온 |
+| 7 | 불필요한 노드 생성 최소화 | OPT-7a 보드 타일·반복 엔티티·허브 소품 MultiMesh(MM-1~5) · OPT-7b 블록 위젯 재사용 풀(NODE-2, 필요 시) · OPT-7c 칸마다 충돌체 만들지 않음(퍼즐은 시뮬레이션이 판정 — D-005, 물리 없음) | P3 / P7 | PB-T05, `node_count` 예산 |
+| 8 | 필요 없는 오브젝트 비활성화 | OPT-8a 가려진 UI 화면 처리 중지(OFF-1) · OPT-8b 화면 밖 NPC·장식 처리 중지(OFF-2) · OPT-8c 퍼즐 진입 시 허브 해제(OFF-3) · OPT-8d 포커스 잃으면 프레임 낮춤(OFF-5) · OPT-8e 정적 메뉴 저전력 모드 검토(OFF-6) | P2 / P6 / P7 | LK-T07, 수동 확인 |
+| 9 | 월드 전환 시 리소스 정리 | OPT-9a `release_scope("world:<이전>")` + `queue_free` · OPT-9b 트윈은 노드에 묶음(ARCHITECTURE §6.4) · OPT-9c 이벤트 구독은 메서드 Callable만(ARCHITECTURE §4.4) · OPT-9d `has_cached` 기반 잔존 검사(B5-E6) | P1(구조) / P7(측정) | LK-T01~T06, PT-01·05 |
+| 10 | CPU/GPU 사용량 모니터링 | OPT-10a 개발용 성능 오버레이(T-10) — **CPU 시간(프로세스·물리·스크립트·렌더)·GPU 시간** 행 · OPT-10b BokoLog `perf` 범주 + 표식 줄(T-2) · OPT-10c 벤치 JSON(§7.2) **CPU/GPU 필드** + OS 샘플러 `proc_cpu_pct`·`gpu_util_pct` + 판정 스크립트 · OPT-10d PT-06 프로파일·병목 목록(에디터 프로파일러 T-7, `gpu_bound_sweep` — Compatibility에서 `--gpu-profile`은 값 없음, F4-E6)(PERF-017) | P2 / P7 | PB-T08·T09, PT-06, §1.3 게이트 연결(REQ-PERF-009·017) |
+| + | (원문 외 — 실행 엔진) | OPT-11a `frame_step_budget` 기기 측정 조정(§5.7) · OPT-11b 시간 상한 병행(AP-PP-3) · OPT-11c 퍼즐 SubViewport `render_scale` 품질 손잡이(ADR-0020) · **OPT-11d SubViewport 물리 픽셀 상한·편집 중 30 Hz·모달 아래 멈춤(§5.10 SV-1·2)** · **OPT-11e 한글 글리프 워밍·배율 변경 위치 제한·MSDF 검토(§5.10 FN-1~3)** | P1(FN) · P3 / P7 | BENCH-07, BENCH-01, BENCH-09, BENCH-10, PB-T10 |
+
+---
+
+## 12. 미결정 · 변경 제안 · 변경 이력
+
+### 12.1 미결정 사항
+
+| ID | 내용 | 기본안 | 결정 주체 |
+|---|---|---|---|
+| U-PP-01 | 저사양 기준 기기(RD-LOW) 실기기 확보와 사양(PRD Q-01) | §4.1 초안, 없으면 근사 + "판정 불가" | **사용자** |
+| U-PP-02 | 일반 PC 기준 사양(PRD Q-21) | §4.1 RD-NORMAL 초안 | **사용자** |
+| U-PP-03 | FPS 판정에 `low1_fps ≥ 0.8 × 목표`를 더하는가(원문은 평균 FPS만 — 더 엄격한 해석) | 더한다(끊김이 아이 경험을 해침). 사용자가 원하면 `fps_avg`만으로 판정하고 `low1_fps`는 보고만 | 사용자 |
+| U-PP-04 | 초기 로딩·월드 전환 수치 목표(PRD I-23) | 잠정 추정값(§1.1·§5.8) → P1·P4 첫 측정 뒤 확정 제안 | B5(측정 후) · 사용자 |
+| U-PP-05 | `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 UI(2D) 그리기가 포함되는가 | Phase 2에 UI 숨김/보임 둘 다 재서 확정 | Phase 2 실측 |
+| U-PP-06 | 첫 실행 자동 품질 감지 | v1 범위 밖(기본 `low`, 보호자가 올림) | 사용자 |
+| U-PP-07 | Compatibility에서 `scaling_3d_scale`·MSAA 동작 | §6 표 그대로, 안 되면 칸 제거 | Phase 2 실측 |
+| U-PP-08 | 장시간 실행 시간(2 h)과 누수 기울기 기준 | §8 PT-05 값, 첫 측정 잡음 보고 조정 | B5 |
+| U-PP-09 | 외부 CI 러너(AP-4) 사용 | 쓰지 않음(외부 서비스) — 사용자가 원하면 선택 | 사용자 |
+| U-PP-10 | 보호자 공간에 "호환 그래픽 모드(ANGLE)" 노출(UI_UX U-UX-17) | P7 측정 전까지 노출 안 함 | P7 측정 → B4·사용자 |
+| U-PP-11 | `frame_step_budget` 저사양 값(CODING_ENGINE U-CE-06) | §5.7 조정식 | P3·P7 실측 → B1 |
+| U-PP-12 | 벤치 빌드에 `tests/performance/` 포함·`bench` 기능 태그 방식(§2.2) | 채택 — **해소**(ARCHITECTURE v0.3 §10.2에 반영됨) | A2(ARCHITECTURE 내보내기 규칙) |
+| U-PP-13 | **GPU 시간을 잴 수 없는 기기·렌더러의 GPU 모니터링 방법**(원문 §10 「CPU/GPU 사용량 모니터링」) — F4-E1: Compatibility(macOS M4, opengl3·ANGLE)에서 `viewport_get_measured_render_time_gpu` = 0 | GPU 칸 "미지원" + 대체 지표 OS GPU 사용률(`gpu_util_pct`)·해상도 스윕(`gpu_bound_sweep`)으로 GPU 사용을 본다. 지표를 바꾸는 것이므로 Phase 2 실측 보고와 함께 **원문 대비 변경으로 사용자 확인**(PRD REQ-PERF-009 — PRD §6.2 변경 표 등록은 PRD 작성자·Queen). 답이 없으면 대체 지표를 **추가로** 적되 GPU 행을 빼지 않는다(축소 기본값 금지) | **사용자** (Phase 2 보고 시) |
+| U-PP-14 | Windows·Linux 네이티브 opengl3에서 GPU 타이머·`--gpu-profile`·OS GPU 사용률 카운터가 실제로 값을 주는가 | 엔진 소스상 데스크톱 GL은 타임스탬프 질의를 낸다(F4-E1) → 값이 나올 것으로 추정 | Phase 2(그 OS 기기가 있으면) / P8 실측 |
+| U-PP-15 | 퍼즐 SubViewport 물리 픽셀 상한 값(§5.10 SV-1 — `low` 1.0 · `medium` 2.1 · `high` 3.7 MP)과 편집 중 갱신 30 Hz | 제안값으로 시작 → PT-AB(P3)·RD-LOW(P7)로 확정 | P3·P7 실측 → B5 |
+| U-PP-16 | 한글 폰트 MSDF 채택(§5.10 FN-3) | 비트맵 + 워밍(FN-1·2)으로 시작, 기준(`first_glyph_ms` ≤ 16.7 ms·배율 변경 스파이크 ≤ 2프레임)을 못 맞추면 BENCH-10 비교로 결정 | P1·P2 실측 → B5·B4(글자 선명도 확인) |
+
+### 12.2 브리프 변경 제안 (Queen 검토)
+
+| # | 제안 | 사유 | 영향 | 상태(수정 라운드 1 확인) |
+|---|---|---|---|---|
+| BP-PP-1 | 용어집 추가: **기준 기기**(RD-LOW·RD-NORMAL·RD-FLOOR, 개발 머신은 기준 아님), **판정 값 4종**(달성·미달·판정 불가·미측정 — 판정 불가·미측정은 통과가 아님), **벤치 빌드**(릴리스 템플릿 + `bench` 태그), **냉시작/온시작**, **실사용 측정/여유 측정** | 성능·품질 보고서가 같은 말을 쓰게 | 용어집 | 미반영(BRIEF §3에 없음) — Queen 검토 대기 |
+| BP-PP-2 | D-028 보충: "근사 환경(AP-1~5) 결과로 성능 목표 '달성'을 쓰지 않는다. 판정 불가 게이트를 둔 채 다음 Phase로 가려면 사용자의 명시적 예외 승인이 필요하다(ADR-0023)" | 원문 §13 「테스트 실패 시 진행 금지」·§10 「측정 결과 의무」를 기기 부재 상황에도 지키기 | 모든 Phase 보고 | 부분 반영(BRIEF D-028 보충 — 판정 불가 ≠ 통과·이름 지정 승인. "근사 결과로 달성 금지"는 PRD REQ-PLAT-902에 있음) |
+| BP-PP-3 | BRIEF §8 함정 추가(B5 실측): ① **headless에서는 렌더 모니터가 0**(draw call·비디오 메모리) — 성능 측정은 창 모드에서만 ② **엔진 시계는 프로세스 시작을 다 못 잰다** — 초기 로딩은 바깥 시계 ③ **첫 실행(빈 셰이더 캐시)이 5배 느렸다** — 냉·온 분리 | 다른 작업자가 headless 성능 수치를 근거로 쓰지 않게 | 전원 | **반영됨**(BRIEF §8 B5 실측 줄) |
+
+### 12.3 다른 문서 변경 제안 (해당 작업자·A2 검토 — 이 문서는 고치지 않았다. 상태 = 수정 라운드 1에 대상 문서에서 확인)
+
+| # | 대상 | 제안 | 사유 | 상태 |
+|---|---|---|---|---|
+| AP-PP-1 | ARCHITECTURE §10.1 | `presentation/app/debug/` 폴더(PerfSampler·성능 표시 오버레이 — `DebugRoot` 자식)를 디렉터리 표에 추가 | 계측 코드의 자리. presentation이라 `Performance`·`Time` 사용 허용 | **반영됨**(ARCHITECTURE v0.3 §7.1 `DebugRoot`·§10.1 `presentation/app/debug/`) |
+| AP-PP-2 | ARCHITECTURE §8 BokoLog · MODULE_SYSTEM §8.1 | 사용자 인수 `--perf-marks`(표식 줄을 표준 출력에도 씀)는 **릴리스 빌드에서도 허용**(동작 변화 없음). `--bench=<id>`·`--bench-out=<path>`는 `bench` 기능 태그 빌드에서만 | 릴리스 빌드 부팅 시간 측정(§2.2) | **반영됨**(ARCHITECTURE v0.3 §8 성능 표식·벤치 인수) |
+| AP-PP-3 | CODING_ENGINE §6.7 (B1) | `tick()` 단계 예산에 **시간 상한**(기본 2.0 ms, `ClockPort`) 병행 — 결정성 영향 없음(DET-4) | 저사양에서 프레임 예산 보장 | **보류**(CODING_ENGINE §6.7·§14.4 — BENCH-07(P3)에서 단계 예산만으로 부족하면 다시 연다) |
+| AP-PP-4 | ARCHITECTURE §7.3 · ResourceManager | 범위별 로드 횟수 카운터·`list_scope(scope)` 조회(테스트·PT-01 계측용, 디버그·벤치 빌드) | "Core 리소스 재로드 0", "이전 월드 참조 0" 판정 | **반영됨**(ARCHITECTURE v0.3 §5.9 `list_scope()`·`get_load_counts()`, §7.3) |
+| AP-PP-5 | ARCHITECTURE §10.2 내보내기 | 프리셋 `bench_windows`·`bench_linux`·`bench_macos`(릴리스 템플릿 + `custom_features="bench"` + `tests/performance/*` 포함) | §2.2 | **반영됨**(ARCHITECTURE v0.3 §10.2 — 이름 같음 확인) |
+| AP-PP-6 | DATA_MODEL §12.4 Settings | `display.quality` 값의 뜻 = 이 문서 §6 표로 링크 | 정본 위치 | **반영됨**(DATA_MODEL v0.3 §12.4) |
+| MSP-PP-1 | MODULE_SYSTEM §3.10 (B2) | 모듈 메시 삼각형 수·텍스처 크기가 §5.2·§5.3 상한을 넘으면 **경고** 코드(예: `SIZE_MESH_TRIANGLES`, `SIZE_TEXTURE_DIMENSIONS`) | 모듈 작가에게 저사양 예산 알림(D-033과 같은 정신) | 미반영(MODULE_SYSTEM에 경고 코드 없음 — 해당 작성자 검토 대기) |
+
+### 12.4 변경 이력
+
+| 날짜 | 버전 | 내용 | 작성 |
+|---|---|---|---|
+| 2026-11-28 | 0.1 | 최초 작성(Phase 0): 원문 §10 지표화·지표 정의, 도구·빌드 종류·바깥 측정, 측정 규칙(5회·30 s·편차 한도·부하 통제)·판정 값 4종, 기준 기기 정의안(RD-LOW·NORMAL·FLOOR)·근사 방법과 한계, 장면·자산·텍스처·그림자·후처리·MultiMesh·VM·부팅·전환·메모리 예산(모두 추정), 품질 설정 값, 벤치 BENCH-00~08·결과 JSON, PT-01~05, 해상도 매트릭스, Phase별 측정·보고 형식, 최적화 백로그. B5 실측 B5-E1~E7(headless 렌더 모니터 0, 누수 모니터 존재, RSS 엔진 API 없음, `--benchmark` 에디터 전용, 시작 시간 엔진 시계 vs 바깥 시계·냉/온, `has_cached`, 실행 옵션) | B5 |
+| 2026-11-28 | 0.1 | Queen 추가 입력 반영: 퍼즐 3D 배치 A/B(SubViewport vs 전체 화면) 프레임 시간 비교를 Phase 3 측정 항목 **PT-AB**·**BENCH-09**로 추가(§7.1·§8·§10.1), 해상도 매트릭스를 UI_UX_SPEC 완성본 §4.5·§11.5와 대조 | B5 |
+| 2026-11-29 | 0.2 | **수정 라운드 1**(F4, Queen QD-2·5 — R2-001·022, R1-009, INTEGRATION_LOG §5): **CPU/GPU 사용량 모니터링 복원**(원문 §10 — v0.1은 프레임 시간·draw call로 바꿨음): §1.2 지표 9개(`cpu_process_ms_1s`·`cpu_physics_ms_1s`·`cpu_script_ms`(+구간 4)·`cpu_render_ms`·`gpu_render_ms`/`gpu_timer_supported`·`proc_cpu_pct`(+norm)·`gpu_util_pct`·`gpu_bound_sweep`), §1.3 측정법·오버레이·예산·게이트 연결, §2.1 T-1·T-4·T-7·T-9·T-10, §2.3 4b, §7.2 JSON 필드, §8 **PT-06**, §10.1·§10.2 CPU/GPU 표, §11 OPT-10 · §0.1a 실측 F4-E1~E7(Compatibility GPU 타이머 0 — macOS M4 opengl3·ANGLE, 엔진 GLES3 소스 확인, CPU 렌더 시간 동작, `TIME_PROCESS` 1초 갱신, `ps`·`ioreg` 샘플러 동작, `--gpu-profile` 값 없음) · §1.1 **FPS 판정식 PF-1~PF-3**(일반 58.8 · 저사양 30을 한 식으로, PRD CHG-13이 인용, 무응답 시 계수 1.0) · PT-AB를 P3 보고 필수(보고형) 항목으로 · §5.1 예산 참조 §5.6 → §5.7 정정 · §12 U-PP-12 해소, U-PP-13·14 추가, 제안 표 상태 열 · 부록 A REQ 추적표(37행) | F4 |
+| 2026-11-29 | 0.3 | **수정 라운드 2 — AR3-017**(수정자 G2, Queen `docs/_shared/review/FIX_ROUND_2.md` — R3 독립 아키텍처 검토 `ARCH_REVIEW.md`): 새 §5.10 퍼즐 SubViewport·한글 동적 폰트 비용 상한·정책 — SV-1 물리 픽셀 상한(`low` 1.0 · `medium` 2.1 · `high` 3.7 MP, 넘으면 같은 비율 축소), SV-2 갱신 빈도(실행 중 매 프레임 · 편집 중 30 Hz · 모달 아래·트리 일시정지 중 멈춤), FN-1 한글 글리프 사전 워밍, FN-2 UI 배율 변경은 설정 화면에서만 + 다시 워밍, FN-3 MSDF 검토. §6 품질 표 2행, OFF-4 보충(트리 일시정지 소유 = GameManager — QD-11), 새 BENCH-10 `font_warmup`, PT-AB에 4K·UI 배율 1.5 행·편집/실행 구간 분리·`subviewport_px`·`subviewport_update_hz` 지표, 백로그 OPT-11d·11e, U-PP-15·16. 확인 테스트 TEST_PLAN PB-T10 | G2 |
+| 2026-11-29 | 0.4 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-205 표기만): BoKo 로거 이름 `Logger` → **`BokoLog`**(Godot 4.5+ 네이티브 `Logger`와 겹쳐 `class_name Logger`는 파싱 오류 — ARCHITECTURE v0.7 §5.10). `perf` 범주·표식 줄·ERROR 줄 수를 말하는 7곳을 고침. 지표·예산·절차 변경 없음 | G4 |
+
+---
+
+## 부록 A. REQ 추적표 (수정 라운드 1, Queen QD-5)
+
+PRD에서 담당 열에 PERFORMANCE_PLAN(PP)이 있는 **Must REQ 전부**(37개 — 근거 `docs/_shared/review/r2/out/req_coverage.json`, 2026-11-28 생성분). 게이트 판정 방법(4값·보고형/달성형)은 TEST_PLAN §6이 정본이고, 이 표는 측정·지표·절차의 자리를 가리킨다.
+
+| REQ | 제목(PRD) | 다루는 절(이 문서) |
+|---|---|---|
+| REQ-WORLD-017 | 기본 게임 환경 | §5.4 · §5.5 · §10.1 P2 |
+| REQ-UI-906 | 퍼즐 화면 3D 뷰 = 자기 사각형 안의 SubViewport | §7.1 BENCH-09 · §8 PT-AB · §10.1 P3 |
+| REQ-ARCH-023 | Core 「ResourceManager」 | §5.9 · §8 PT-01 · §11 OPT-6 |
+| REQ-PLAT-006 | 「Rendering: Compatibility Renderer」 | §0.1a · §11 OPT-1 |
+| REQ-PLAT-007 | OpenGL 3.3 | §4.1 RD-FLOOR · §4.4 AP-2 · §10.1 P7 |
+| REQ-PLAT-008 | 「Graphics: Low Poly 3D」 | §5.2 |
+| REQ-PLAT-902 | 실기기 없는 판정의 처리 | §3.3 · §4.4 |
+| REQ-PERF-001 | 저사양 실행 | §1.1 · §4.1 |
+| REQ-PERF-002 | 핵심 목표 「가벼운 텍스처 사용」 | §5.3 |
+| REQ-PERF-003 | 핵심 목표 「복잡한 실시간 그림자 최소화」 | §5.4 · §6 |
+| REQ-PERF-004 | 핵심 목표 「무거운 후처리 효과 사용 금지」 | §5.5 |
+| REQ-PERF-005 | 핵심 목표 「리소스 캐싱」 | §8 PT-01 · §11 OPT-6 |
+| REQ-PERF-006 | 핵심 목표 「불필요한 노드 생성 최소화」 | §5.6 · §5.9 |
+| REQ-PERF-007 | 핵심 목표 「필요 없는 오브젝트 비활성화」 | §5.9 · §6 |
+| REQ-PERF-008 | 핵심 목표 「월드 전환 시 리소스 정리」(Phase 7 목표 「리소스 정리」) | §1.1 · §8 PT-01 |
+| REQ-PERF-009 | 핵심 목표 「CPU/GPU 사용량 모니터링」 | §1.2 · §1.3 · §2.1 T-10 · §7.2 · §8 PT-06 |
+| REQ-PERF-010 | 성능 목표 「일반 PC」 | §1.1 PF-1~PF-3 · §8 PT-04 |
+| REQ-PERF-011 | 성능 목표 「저사양 PC」 | §1.1 PF-1~PF-3 · §8 PT-04 |
+| REQ-PERF-012 | 성능 목표 「메모리」 | §1.1 · §8 PT-03 |
+| REQ-PERF-013 | 성능 목표 「초기 로딩」 | §1.1 · §7.1 BENCH-08 |
+| REQ-PERF-014 | 성능 목표 「월드 전환」 | §1.1 · §8 PT-01 |
+| REQ-PERF-015 | 목표 조정 | §5 · §12.1 |
+| REQ-PERF-016 | 측정 결과 의무 | §1.1 · §10.2 |
+| REQ-PERF-017 | 「CPU/GPU 프로파일링」 | §1.3 · §8 PT-06 |
+| REQ-PERF-018 | 「메모리 사용량 측정」 | §8 PT-03 |
+| REQ-PERF-019 | 「로딩 성능 개선」 | §1.1 · §10.1 P7 |
+| REQ-TEST-019 | Performance Test 「월드 로딩」 | §8 PT-01 |
+| REQ-TEST-020 | Performance Test 「스테이지 전환」 | §8 PT-02 |
+| REQ-TEST-021 | Performance Test 「메모리 사용량」 | §8 PT-03 |
+| REQ-TEST-022 | Performance Test 「프레임 레이트」 | §8 PT-04 |
+| REQ-TEST-023 | Performance Test 「장시간 실행」(Phase 7 목표 「장시간 실행 테스트」) | §8 PT-05 |
+| REQ-TEST-027 | 「저사양 환경 테스트」 | §4 · §10.1 P7 |
+| REQ-PROC-011 | Phase 0 산출물 「PERFORMANCE_PLAN.md」(목표 「성능 목표 및 검증 계획」) | 문서 전체(§1~§11) |
+| REQ-PROC-124 | P2 게이트 「성능 측정 완료」 | §1.3 · §10.1 P2 · §10.2 |
+| REQ-PROC-172 | P7 게이트 「심각한 성능 문제 없음」 | §8 PT-04 · §10.1 P7 |
+| REQ-PROC-173 | P7 게이트 「메모리 누수 확인」 | §8 PT-05 |
+| REQ-PROC-174 | P7 게이트 「목표 성능 달성 여부 보고」 | §10.1 P7 · §10.2 |

@@ -1,0 +1,1489 @@
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.3, Phase 0 — 수정 라운드 1)
+
+| 항목 | 내용 |
+|---|---|
+| 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
+| 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
+| 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) |
+| 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
+| 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
+| 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
+| 반영한 BRIEF 결정 | D-004(탐험·퍼즐 두 모드), D-012(다국어), D-013(한글 OFL 폰트), D-016(마우스+키보드, 64 px), D-017(1920×1080 기준·최소 1280×720·`canvas_items`·`expand`·UI 배율), D-018(방식 A/B 같은 엔진), D-023(외부 링크·결제 없음), D-026(실패 압박 완화), D-027(`repeat_forever`), D-029(Autoload `App` 하나), D-031(시간 발판·전역 tick, 감지 = `tick + 1`), D-032(경고 vs 종료 실패), D-035(문구 톤 — REQ-UI-904), D-036(UI 배율 자동·하한 1.0 — REQ-UI-905), D-037(퍼즐 3D = SubViewport — REQ-UI-906), Queen 수정 라운드 1 결정 QD-8(일시정지 메뉴 "다시 실행")·QD-9(경고 주황), 용어집(Run/Step/Stop/Reset/Restart/Hint), §4 블록 ID, §8 함정(기본 폰트에 한글 없음) |
+
+**표기**: 크기는 따로 적지 않으면 **논리 픽셀(logical px)** = Godot 캔버스 단위(기준 해상도 1920×1080에서 1 논리 px = 1 물리 px). "물리 px"는 실제 화면 픽셀. 규칙 ID는 `UX-R<번호>`(원칙 규칙), `UX-H<번호>`(휴리스틱 점검), `UX-A<번호>`(자동 검사). 미결정은 `U-UX-<번호>`, 브리프 변경 제안은 `BP-UX-<번호>`, DATA_MODEL 변경 제안은 `DM-UX-<번호>`. **추정**은 "추정"이라고 쓰고, 측정한 것은 출처를 붙인다(BRIEF §7-2).
+
+---
+
+## 0. 이 문서를 쓰기 위해 확인한 사실 (2026-11-28)
+
+| # | 확인한 것 | 결과 | 출처 |
+|---|---|---|---|
+| S-1 | Godot 4.7.2 `canvas_items` + `expand`에서 창 크기·`content_scale_factor`(UI 배율)에 따른 논리 화면 크기 | 1920×1080 창 → 논리 1920×1080(배율 1.0) · 1280×720 창 → 논리 1920×1080, 캔버스 배율 0.667 · 1280×720 창 + `content_scale_factor=1.5` → 논리 1280×720, 배율 1.0 · 1920×1080 창 + 1.25 → 논리 1536×864 · 2560×1080 → 논리 2560×1080 · 1920×1200 → 논리 1920×1200 | 스크래치 스파이크 `<scratchpad>/B4/svp/spike.gd`, `godot --windowed --resolution …` 6회 실행 로그 |
+| S-2 | `SubViewportContainer(stretch=true)` 안 `SubViewport`의 크기 | **항상 컨테이너의 논리 크기**(1056×880으로 둔 경우 창이 1280×720이든 1920×1080+배율 1.25든 1056×880). 즉 작은 창에서는 필요 이상으로 크게 그리고(낭비), 큰 화면·UI 배율을 올리면 작게 그려 확대된다(흐림). 기본 `own_world_3d=false`이고 `find_world_3d()`가 루트와 같다(같은 World3D를 본다) | 같은 스파이크 |
+| S-3 | 한글 폰트 후보 파일 크기 | Jua `Jua-Regular.ttf` **2,119,352 B**(굵기 1개, OFL, Google Fonts, 분류 DISPLAY) · Noto Sans KR 가변 `NotoSansKR[wght].ttf` **10,414,588 B**(OFL) · Pretendard 1.3.9 정적 OTF **약 1.49~1.60 MB/굵기**(Regular 1,574,352 B), TTF 약 2.66~2.87 MB, 가변 TTF 6,739,336 B(OFL) · NanumSquareRound: 이번에 공식 배포 파일 크기를 확인하지 못했다(추정 약 1 MB/굵기, Phase 1 실측) | GitHub API `google/fonts` `ofl/jua`·`ofl/notosanskr` 목록, `orioncactus/pretendard` `packages/pretendard/dist/public/static` 목록 (2026-11-28 조회) |
+| S-4 | 블록 카테고리 색 후보의 글자 대비·색각 이상 구분도 | §7.2 표의 값. 대비는 WCAG 2.x 상대 휘도 식, 색 거리는 CIEDE2000, 색각 이상은 Machado(2009) 심각도 1.0 행렬로 모사 | 스크래치 스크립트 `<scratchpad>/B4/palette_check.py` |
+| S-5 | 기본 폰트의 한글 | 기본 폰트에 한글이 없고 macOS에서만 OS 대체 폰트로 보인다(시스템 대체를 끈 줄은 두부 □). → 한글 OFL 폰트를 동봉해 테마 기본 폰트로 지정 필수. 폰트를 얕게 `duplicate()`하면 글리프 캐시 공유로 글자가 깨진다 → `FontVariation` 사용 | `docs/architecture/TECH_SPIKE_REPORT.md` §7.3, `spike/screenshots/i18n_ko.png` |
+| S-6 | 기존 계약(작성 당시 v0.2 → 수정 라운드 1에서 v0.3 정본으로 갱신) | 퍼즐 3D 배치는 아키텍트가 미결정(U-AR-02)으로 넘김 → **D-037로 해소**(ARCHITECTURE v0.3 §7) · ExecutionController 상태 = ARCHITECTURE v0.3 §5.11 = CODING_ENGINE §6.1의 10개 `IDLE·RUNNING·STEPPING·WAITING_PRESENTATION·PAUSED·ENDING·SUCCEEDED·FAILED·STOPPED·CLOSED`, 신호 `state_changed`·`node_entered(node_id, generation)`·`run_finished(RunReport)` · Settings v1 필드 · FailureInfo·RunReport·StageResult·RewardGrant 형식 · `TutorialStep.highlight.ui`·`camera_preset`·`map.map_anchor`·대화 `emote` 목록은 UI_UX_SPEC이 정하기로 됨 | ARCHITECTURE §5.11·§6.3~6.6·§7, DATA_MODEL §7.12·§8.2·§10·§11·§12.4 |
+
+스크래치(`<scratchpad>` = 세션 임시 폴더)는 지워질 수 있다. 같은 측정을 Phase 1에서 다시 할 수 있도록 방법을 각 절에 적었고, 자동 검사 도구로 옮길 것을 제안한다(§11.2).
+
+---
+
+## 1. UX 원칙 — 원문 §9.1을 측정 가능한 규칙으로
+
+관련 REQ: REQ-UI-011~017, REQ-UI-801~811, REQ-UI-901, REQ-BRAND-012·014, REQ-PLAY-010·017, REQ-PROG-017(UX 몫)
+
+### 1.1 설계 기준이 되는 사용자 (PRD §2 페르소나 요약)
+
+| 대상 | 화면에서 특히 고려할 점 (PRD §2.2 · 추정 포함) |
+|---|---|
+| A. 8~9세 첫 코딩("하늘") | 한글은 읽지만 긴 문장은 부담 → **아이콘이 먼저, 글은 짧게**. 마우스 드래그가 서툴다 → **탭(클릭)으로 추가**가 드래그와 같은 대접. 실패가 꾸중처럼 느껴지면 포기 → 실패 표시는 부드럽게(D-026) |
+| B. 10~12세 게이머("준서") | "교육용" 느낌이면 이탈 → 실제 게임 같은 연출·반응 속도·3별 도전. 튜토리얼은 건너뛸 수 있게 |
+| C. 보호자 + 아이 | 두 사람이 한 화면을 같이 본다 → 큰 요소, 화면 위 위치가 늘 같음(어디를 누르라고 말해 주기 쉬움). 보호자는 광고·결제·개인정보 걱정 없음을 확인하고 싶다 → 보호자 공간(§10) |
+
+### 1.2 원칙별 측정 가능한 규칙
+
+| 원문 §9.1 원칙 | 규칙 ID | 규칙 (수치) | 확인 방법 |
+|---|---|---|---|
+| 「어린이가 직관적으로 사용할 수 있는 인터페이스」 REQ-UI-011 | UX-R01 | 한 화면에 **주 행동(primary) 버튼은 1개**, 눈에 띄는 버튼은 합쳐 **최대 5개**(예외 2개: 퍼즐 화면 하단 제어 바 6개 Run·Step·Stop·Reset·속도·Hint / 일시정지 메뉴는 목록형 메뉴라 주 행동 1 + 보조 목록 — WF-10) | 와이어프레임 리뷰(UX-H01), 자동 검사 UX-A06(primary 개수) |
+| | UX-R02 | 같은 기능은 **모든 화면에서 같은 자리**: 왼쪽 위 = 뒤로/일시정지, 오른쪽 위 = 보조(설정·가이드), 주 행동 = 아래쪽 또는 가운데 아래 | 휴리스틱 점검 UX-H02 |
+| | UX-R03 | 이어하기는 **메인 메뉴에서 클릭 1번**으로 마지막 장소(허브 또는 퍼즐)로 간다. 새 스테이지 시작은 허브에서 **NPC 클릭 → 시작** 2번 | 흐름 표(§2.2) 대조 |
+| | UX-R04 | 처음 쓰는 기능은 코치 마크(§5.12)로 **딱 한 번** 알려 준다(다시 보기는 학습 가이드에서) | 튜토리얼 데이터 리뷰 |
+| 「큰 버튼과 명확한 아이콘」 REQ-UI-012, REQ-UI-901 | UX-R05 | 누를 수 있는 모든 컨트롤의 **히트 영역 ≥ 64×64 논리 px**(D-016). 편집기 안의 보조 대상(삽입 지점·파라미터 칩·식 슬롯)은 **히트 영역 ≥ 48×48**(보이는 크기보다 크게 잡는다) — §5.3 | 자동 검사 UX-A01 |
+| | UX-R06 | 이웃한 두 히트 영역 사이 간격 **≥ 12 px**(퍼즐 하단 제어 바 ≥ 16 px) | UX-A02 |
+| | UX-R07 | 버튼 안 아이콘 크기: 64 px 버튼 → 40 px, 88 px 버튼 → 48 px. 아이콘은 단색 실루엣 + 2 px 이상 외곽(§7.6) | 아이콘 리뷰 |
+| | UX-R08 | 주 행동 버튼은 **높이 ≥ 80 px**(Regular 88 px), 너비 ≥ 200 px | UX-A01 |
+| 「읽기 쉬운 폰트」 REQ-UI-013, REQ-UI-803 | UX-R09 | 아이가 읽는 본문 **≥ 24 px**, 버튼 글자 ≥ 26 px(굵게), 보조 글자(캡션·툴팁) ≥ 22 px, 제목 40~56 px. 글자 크기 `large` 설정 시 ×1.2 | 테마 검사 UX-A04 |
+| | UX-R10 | 줄 간격 1.35~1.5, 한 줄 길이 ≤ 한글 24자 / 영어 42자, 본문 정렬 왼쪽(가운데 정렬은 2줄 이하 제목·말풍선만) | 리뷰 |
+| | UX-R11 | 글자–배경 대비 ≥ 4.5:1(24 px 이상 굵은 글자는 ≥ 3:1 허용, WCAG "큰 글자"), 고대비 설정 시 ≥ 7:1 | 팔레트 대비 계산 UX-A05 |
+| 「과도한 텍스트 최소화」 REQ-UI-014 | UX-R12 | 요소별 **최대 글자 수**는 §1.3 표. 퍼즐 화면에 **늘 보이는 문장은 1개**(상단 미션 한 줄), 그 밖의 글은 누를 때만 | 번역 자동 검사 UX-A07 |
+| | UX-R13 | 아이에게 말하는 한 문장 ≤ 한글 30자(공백 포함), 한 말풍선 ≤ 2문장. 한자어·외래어 대신 쉬운 말(예: "초기화" → "처음 자리로", §9.4) | 문구 리뷰(GD와 공동) |
+| 「시각적인 피드백」 REQ-UI-015 | UX-R14 | 모든 입력에 **100 ms 안에** 눈에 보이는 반응(눌림 상태·하이라이트), Run을 누르면 **300 ms 안에** 캐릭터가 움직이기 시작하거나 "왜 안 되는지"가 보인다 | 프레임 기록 측정(UX-A09) |
+| | UX-R15 | 1 s 넘게 걸리는 일(로딩·저장)은 진행 표시를 띄우고, 300 ms 미만이면 띄우지 않는다(깜빡임 방지) | 리뷰 |
+| | UX-R16 | 상호작용 피드백 목록(§6·§5의 표 "피드백")의 모든 항목에 시각 반응이 있다 | 체크리스트 UX-H05 |
+| 「부드러운 애니메이션」 REQ-UI-016, REQ-UI-804·805 | UX-R17 | 길이 단계: 누름 80~120 ms · 작은 전환(패널 열림) 200~250 ms · 화면 전환 300~500 ms · **모드 전환(허브↔퍼즐 "타일 넘김", GAME_DESIGN §4.3) 0.6~0.8 s** · 축하 연출 ≤ 2.5 s(0.5 s 뒤부터 클릭으로 건너뛰기) | 모션 표(§7.7) 대조 |
+| | UX-R18 | UI 애니메이션이 입력을 막는 시간 ≤ 300 ms(축하 연출 제외, 그것도 건너뛰기 가능) | 리뷰 |
+| | UX-R19 | 1초에 3번 넘게 번쩍이는 효과 금지, 큰 면적(화면 25% 이상) 밝기 급변 금지 | 효과 목록 리뷰 |
+| | UX-R20 | 움직임 줄이기(`accessibility.reduce_motion`)를 켜면 흔들림·카메라 급이동·튀어 오름이 0, 길이는 ×0.5 또는 페이드로 대체 | 시연 |
+| 「명확한 성공/실패 표시」 REQ-UI-017, REQ-UI-801·806 | UX-R21 | 성공·실패는 **색 + 모양(아이콘) + 움직임(캐릭터 애니메이션) + 글 + 소리** 중 **소리를 뺀 4개로도** 구별된다(색만·소리만 금지) | 회색조·음소거 시연(UX-H07) |
+| | UX-R22 | 실패 표시는 빨간 X·"실패"·"틀렸습니다" 금지. 머리말은 "아깝다!"류(D-026), 색은 부드러운 주황 `oops.orange`(§7.3). **종료 실패·실행 전 검증 문제·블록 수 한도 도달/초과 등 아이 화면의 모든 주의·경고 표시에 빨강을 쓰지 않는다 — 주황**(D-035, Queen QD-9). 빨강 계열 `danger`는 보호자 공간 위험 버튼에만 | 문구·색 리뷰, 테마 검사(실패·경고 색 = `oops.orange`, 빨강 0 — REQ-UI-904) |
+
+### 1.3 텍스트 분량 상한 (UX-R12) — 번역 자동 검사의 기준
+
+글자 수 = 공백 포함 유니코드 문자 수. **ko / en** 상한. 넘으면 자동 검사(UX-A07)가 실패로 알리고, 디자이너·작가가 줄인다(키 범주는 키 접두로 판정 — §9.3).
+
+| 요소 | 키 예 | ko 상한 | en 상한 | 줄 수 |
+|---|---|---|---|---|
+| 버튼 레이블 | `core.ui.run` | 6 | 14 | 1 (넘치면 85%까지 축소, 그래도 넘치면 오류) |
+| 블록 이름(팔레트·프로그램) | `core.block.move_forward.name` | 8 | 18 | 1 (팔레트 Compact는 2줄 허용) |
+| 탭·칩·배지 | `core.ui.tab.blocks` | 5 | 12 | 1 |
+| 화면 제목 | `core.ui.settings.title` | 10 | 24 | 1 |
+| 스테이지 제목 | `<module>.stage.<id>.title` | 12 | 28 | 1 |
+| 미션 한 줄(퍼즐 상단) / 목표 요약 | `<module>.stage.<id>.briefing`, `core.goal.*.summary` | 30 | 64 | 1~2 |
+| NPC 대사 말풍선 1개 | `<module>.mission.<id>.intro.<n>` | 40 | 90 | ≤ 2 |
+| 힌트 1단계 문장 | `<module>.stage.<id>.hint.<n>` | 50 | 110 | ≤ 3 |
+| 실패 설명 | `core.fail.<code>` | 30 | 64 | ≤ 2 |
+| 검증 안내 | `core.validate.<code>` | 30 | 64 | ≤ 2 |
+| 블록 한 줄 설명(툴팁) | `core.block.*.desc` | 30 | 64 | ≤ 2 |
+| 학습 가이드 긴 설명 | `core.block.*.help`, `core.learn.*` | 120 | 260 | 스크롤 허용 |
+| 토스트 | `core.ui.toast.*` | 24 | 52 | 1 |
+| 보호자용 안내(보호자 공간·설정 설명) | `core.parent.*`, `core.settings.*.desc` | 80 | 170 | ≤ 4 |
+
+- **문장 규칙이 함께 걸린다**: 위 상한과 별도로 아이에게 말하는 모든 문구(대사·실패·힌트·코치 마크·검증 안내)는 UX-R13 — **한 문장 ≤ 30자, 한 말풍선 ≤ 2문장** — 을 지킨다. 예: NPC 말풍선은 40자 안이라도 3문장이면 둘로 나눈다(키 `.intro.<n>`을 하나 더 쓴다). 힌트 한 줄 50자는 "두 문장 합계" 상한이며 각 문장은 30자 안(GAME_DESIGN §8.1이 같은 값을 쓰도록 맞춤 — R2-015).
+- **게임에서 처음 읽는 말풍선**(오프닝 이야기 자막·첫 NPC 대사·첫 코치 마크)은 특히 이 규칙을 지킨다 — 8~9세가 처음 1분에 읽기를 포기하지 않게. 자동 검사 UX-A07이 범주별 상한 + 문장 수(마침표·물음표·느낌표로 센다)를 함께 본다.
+
+en 상한이 ko의 약 2.1~2.2배인 근거: 같은 뜻에서 영어 글자 수가 한국어보다 대략 1.8~2.5배 많다(예: "처음 자리로" 6자 ↔ "Back to start" 13자) — 추정, 실제 번역으로 Phase 4에 보정. 라틴 글자는 한글보다 폭이 좁아(약 0.5~0.6 em vs 1 em, 추정) 화면 폭은 1.0~1.4배 정도가 된다 → 레이아웃 폭은 **en 기준으로 잡는다**(§9.1).
+
+### 1.4 문체(톤) 규칙 — 아이에게 말하는 방식 (BRIEF D-035로 확정 · REQ-UI-904 · GAME_DESIGN §7.8 F5와 공통)
+
+| 누가 말하나 | 문체 | 예 (ko / en) |
+|---|---|---|
+| 보코·NPC·실행 피드백(실패·경고·힌트·격려)·튜토리얼 | 친근한 반말, 권유형 | "아깝다! 다시 해 볼까?" / "So close! Want to try again?" |
+| 화면 버튼·라벨 | 짧은 아이 말(§9.4 사전) | "멈춤", "처음 자리로", "다시 실행" / "Stop", "Reset", "Run again" |
+| 시스템 안내(설정·저장·보호자 공간) | 해요체, 짧게 | "저장이 잘 안 됐어요. 어른에게 알려 주세요." / "Saving didn't work. Please tell a grown-up." |
+| 금지 | 꾸중·비교·압박·**반복 지적** | "틀렸습니다", "실패!", "또?", "또 여기서!", "또 틀렸네"(GAME_DESIGN F5), "왜 못 해", "다른 친구들은…", "시간이 얼마 안 남았어요", 남은 기회·실패 횟수 표시 |
+
+- 주어는 보코("보코가 떨어졌어")로 — 아이를 탓하지 않는다(PRD R-1·D-026). 같은 실패가 되풀이돼도 "또"처럼 **횟수를 짚지 않고**, 보코가 "여기가 어려운 곳이구나!"처럼 함께 고민하는 말로 바꾼다(§6.8).
+- 영어는 2~3학년 읽기 수준의 짧은 낱말(추정 기준), 명령형보다 권유형.
+
+### 1.5 아이콘 + 글자 병기 (REQ-UI-810)
+
+- **모든 버튼 = 아이콘 + 글자 레이블**이 기본이다. 아이콘만 있는 버튼은 아래 목록만 허용하고, 그때도 **툴팁(마우스 올림 400 ms 뒤)**과 번역 키 레이블(보조 기술·검사용)을 반드시 가진다.
+- 아이콘만 허용 목록(9종): 닫기(✕), 뒤로(←), 일시정지(≡), 되돌리기(↶), 다시하기(↷), 보드 돌려 보기(⟲·⟳), 위에서 보기(🔍), 팔레트 스크롤(▲▼), 음소거(🔇). 이 목록을 늘리려면 이 표를 고친다.
+- 블록은 **아이콘 + 이름**을 항상 함께 보인다(아이콘만 있는 "작은 블록 보기"는 v1에 없다).
+
+### 1.6 8~9세 읽기 부담을 줄이는 장치
+
+1. **아이콘 먼저**: 목표는 "💎 0/3", "🏁" 같은 아이콘+숫자 칩으로 보여 주고 문장은 미션 패널에만.
+2. **문장 대신 미리 보기**: 블록 툴팁에 작은 그림(보코가 한 칸 앞으로 가는 그림)을 붙인다.
+3. **같은 말 반복 금지**: 같은 실패를 연속으로 하면 두 번째부터 긴 설명 대신 아이콘 + 보코 말 한 줄 "여기가 어려운 곳이구나! 한 단계씩 같이 볼까?"(`core.ui.fail.repeat`) + 힌트 버튼 강조(§6.8). 되풀이를 짚는 말("또?")은 쓰지 않는다(§1.4 금지).
+4. **선택적 읽어 주기(제안, REQ-UI-809 Could, Q-20)**: 설정 `accessibility.read_aloud`(DM-UX-03)를 켜면 미션·힌트·실패 패널 옆에 🔊 버튼이 생기고, 누르면 OS 내장 음성(오프라인)으로 읽는다. Godot `DisplayServer.tts_speak()`를 쓰고 네트워크는 쓰지 않는다. OS마다 한국어 음성이 없을 수 있다(추정 — Phase 6 실기기 확인, 음성이 없으면 버튼을 숨김).
+
+### 1.7 어린이 관점 확인 (BRIEF §7-8)
+
+| 규칙 | 아이가 겪는 것 |
+|---|---|
+| UX-R05 64 px | 손이 조금 빗나가도 버튼이 눌린다 |
+| UX-R12 문장 1개 | 퍼즐 화면에서 읽을 것이 거의 없고, 그림(보드·블록)을 보며 생각한다 |
+| UX-R14 100 ms | 누르면 바로 반응해서 "고장 났나?" 하고 연타하지 않는다 |
+| UX-R21·R22 | 실패해도 혼나는 느낌이 없고, 보코가 귀엽게 넘어졌다가 일어난다 |
+
+---
+
+## 2. 화면 목록과 흐름
+
+관련 REQ: REQ-UI-001~010, REQ-PLAY-008~013·015, REQ-MODE-901~904, REQ-PROG-021, REQ-SAFE-903, REQ-BRAND-001·003·005·007·008, REQ-ARCH-020(UX 몫 — UIManager 화면 스택)
+
+### 2.1 화면 목록
+
+원문 §4.1-D의 10개 화면은 모두 그대로 둔다(축소 없음). 흐름에 필요한 화면·오버레이를 추가했다(★ = 추가). 레이어: **S** = 화면(UIRoot, CanvasLayer 10, UIManager 스택), **O** = 오버레이(OverlayRoot, CanvasLayer 50, `process_mode=ALWAYS`), **H** = HUD(콘텐츠 위에 상주) — ARCHITECTURE §7.1.
+
+| # | 화면 ID | 이름 | 원문 | 레이어 | 씬 (ARCHITECTURE §3.4·§10 기준, ★은 제안 경로) | 진입 | REQ · Phase | 와이어프레임 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `main_menu` | 메인 메뉴 | Main Menu | S | `presentation/menus/main_menu/main_menu_screen.tscn` | 부팅 후 | UI-001, BRAND-003·005·007·008 · P1(최소)·P4 | WF-02 |
+| 2 | `world_map` | 월드 선택(월드맵) | World Selection | S | `presentation/menus/world_map/world_map_screen.tscn` | 메인 메뉴·허브·일시정지 | UI-002, PROG-002 · P4 | WF-03 |
+| 3 | `stage_select` | 스테이지 선택 | Stage Selection | S | `presentation/menus/stage_select/stage_select_screen.tscn` | 허브 모험 게시판·월드맵 | UI-003, PROG-003 · P4 | WF-05 |
+| 4 | `coding_editor` | 퍼즐 화면(코딩 에디터) | Coding Editor | S | `presentation/editor/coding_editor_screen.tscn` | 미션 패널 「시작!」 | UI-004·018~021, MODE-902 · P3 | WF-06 |
+| 5 | `mission_panel` | 미션 패널 | Mission Panel | O(모달) | `presentation/hud/mission_panel.tscn` | NPC 대화 뒤 · 퍼즐 상단 📜 | UI-005, PLAY-009·010 · P4 | WF-07 |
+| 6 | `character_status` | 보코 상태(꾸미기·업적·수집 탭) | Character Status | S | `presentation/menus/character_status/character_status_screen.tscn` | 월드맵·허브 HUD 👕 | UI-006, PROG-008~010 · P6 | WF-12 |
+| 7 | `reward` | 보상 화면 | Reward Screen | O(모달) | `presentation/menus/reward/reward_screen.tscn` | 스테이지 성공 | UI-007, PROG-005~007 · P4 | WF-09 |
+| 8 | `settings` | 설정 | Settings | S(모달 스택) | `presentation/menus/settings/settings_screen.tscn` | 메인 메뉴·일시정지·월드맵 ⚙ | UI-008, SAVE-002, L10N-005 · P1(최소)·P4 | WF-11 |
+| 9 | `pause` | 일시정지 메뉴 | Pause Menu | O(모달) | `presentation/menus/pause/pause_menu.tscn` | Esc · ≡ (허브·퍼즐) | UI-009, EXEC-022 · P4 | WF-10 |
+| 10 | `learning_guide` | 학습 가이드 | Learning Guide | S(모달 스택) | `presentation/menus/learning_guide/learning_guide_screen.tscn` | 퍼즐 📖 · 일시정지 · 월드맵 | UI-010, PROG-022 · P6 | WF-13 |
+| 11★ | `boot` | 부팅 스플래시 | — | S | `presentation/menus/boot/boot_splash.tscn` | 앱 시작 | BRAND-007·008, PERF-013 · P1 | WF-01 |
+| 12★ | `first_run` | 첫 실행(언어·별명) | — | S | `presentation/menus/first_run/first_run_screen.tscn` | 저장 없음 + 첫 실행 | SAFE-001·905, PROG-021 · P4 | WF-01 |
+| 13★ | `loading` | 로딩·전환 | — | O | `presentation/ui/overlays/loading_overlay.tscn` | 월드·스테이지 전환 | UX-R15, PERF-013·014 · P1 | WF-14 |
+| 14★ | `hub` | 탐험 HUD | — | H | `presentation/hud/explore_hud.tscn` | 월드 진입(허브) | MODE-901, PLAY-008 · P4 | WF-04 |
+| 15★ | `dialogue` | NPC 대화 상자 | — | O | `presentation/hud/dialogue_box.tscn` | 허브 NPC 상호작용 | PLAY-009, MOD-007·008 · P4 | WF-04 |
+| 16★ | `hint_card` · `failure_panel` · `coach` · `new_block_card` · `param_popover` | 퍼즐 위 오버레이 5종 | — | O(퍼즐 안) | `presentation/hud/hint_card.tscn` 등 (§3 표) | 퍼즐 중 | PROG-018·019·021, EXEC-016·017 · P3~P6 | WF-08 |
+| 17★ | `parent_corner` | 보호자 공간 | — | S | `presentation/menus/parent/parent_corner_screen.tscn` | 메인 메뉴 👪 · 설정 | PLAY-006, PROG-022, SAFE-* · P6 | WF-11 |
+| 18★ | `confirm` · `notice` · `toast` · `break_reminder` | 공용 대화 상자·알림 | — | O | `presentation/ui/overlays/*.tscn` | 위험 동작·저장 실패·업적 | UI-811, SAFE-803 · P1~P6 | WF-14 |
+| 19★ | `boot_error` | 시작 오류(코어 데이터 손상) | — | S | `presentation/menus/boot/boot_error_screen.tscn` | 부팅 실패 | ARCHITECTURE §8 · P1 | WF-14 |
+| 20★ | `cutscene` | 컷신 자막·건너뛰기 띠(오프닝 이야기 등) | — | O | `presentation/hud/cutscene_overlay.tscn`(제안) — 3D 연출은 HookHost가 부르는 모듈 `cutscene` 훅(ARCHITECTURE §5.12), 이 오버레이는 `CutsceneFacade.show_line()` 자막과 건너뛰기만 그린다 | 월드 첫 진입(`hub.intro_cutscene`, trigger `world_intro`) · 미션 시작·완료 · 월드 완료 · 다시 보기 | PLAY-008·015(이야기), PROG-021 · P4(오프닝)·P6(나머지) | WF-01 §3 |
+
+추가 화면의 근거: ★11·13 = 원문 §10 「초기 로딩 최소화」를 체감 지연 없이 보여 주기 + 브랜드 노출(REQ-BRAND-007·008), ★12 = 언어 선택·튜토리얼 진입(REQ-PROG-021), ★20 = 원문 §2.2 「코딩을 이용해서 모험을 해결하는 것이 게임의 핵심 재미」 — 왜 블록을 놓는지를 이야기로 먼저 보여 주는 오프닝(GAME_DESIGN §2.2, R2-008), ★14·15 = D-004 탐험 모드와 원문 §2.2-② 「NPC가 미션을 제공」, ★16 = 원문 §5.3·§8의 실패 원인·힌트·튜토리얼, ★17 = 원문 §2.1 「부모와 함께」(PRD I-08 기본안 (2) — 사용자 확인 Q-10), ★18·19 = 원문 §16-9 오류 처리와 REQ-UI-811. **계정·로그인·결제 화면은 없다**(REQ-SAFE-903·904).
+
+**이름 표기**(REQ-BRAND-001·003·004·005): 창 제목(`Window.title`)·부팅 스플래시·메인 메뉴 타이틀·설정 ℹ 정보 탭에 나오는 이름은 프로젝트·브랜드 **BoKo**(ko 화면 브랜드명 "보코"), 제품명 **"BoKo – Coding Adventure"**(대시 – 그대로)뿐이다. 모두 `core.brand.*` 키로만 넣고(§9.3 L-1 — 하드코딩 금지), 다른 이름(옛 가칭 포함)은 화면 어디에도 없다.
+
+### 2.2 화면 전환 다이어그램
+
+```mermaid
+flowchart TD
+    BOOT["boot<br/>로고 · CODE · PLAY · EXPLORE"] -->|저장 없음| FR["first_run<br/>언어 · 별명(선택)"]
+    BOOT -->|저장 있음| MM["main_menu"]
+    BOOT -->|코어 데이터 손상| BE["boot_error"]
+    FR -->|W1 허브 첫 진입| OP["cutscene: 오프닝 이야기<br/>(W1 hub.intro_cutscene · 30~40 s · 언제든 ⏭ 건너뛰기)"]
+    OP -->|끝 · 건너뛰기| HUB
+    MM -->|▶ 이어하기 · 1클릭| LAST{"마지막 장소"}
+    LAST -->|허브| HUB
+    LAST -->|퍼즐 초안 있음| CE
+    MM -->|🗺 월드맵| WM["world_map"]
+    MM -->|⚙| SET["settings"]
+    MM -->|👪| PC["parent_corner"]
+    MM -->|✕ 끝내기| QUIT(["앱 종료 확인"])
+    WM -->|열린 섬 선택 → 들어가기| HUB["hub (탐험 모드 + explore_hud)"]
+    WM -->|📋 스테이지 목록| SS["stage_select"]
+    WM -->|👕| CS["character_status"]
+    HUB -->|NPC 클릭/상호작용| DLG["dialogue"]
+    DLG --> MP["mission_panel (offer)"]
+    MP -->|시작!| CE["coding_editor (퍼즐 모드)"]
+    MP -->|나중에| HUB
+    HUB -->|모험 게시판| SS
+    SS -->|스테이지 타일| MP
+    CE -->|📜| MP2["mission_panel (다시 보기)"]
+    MP2 --> CE
+    CE -->|성공| RW["reward"]
+    RW -->|다음 단계 ▶| CE
+    RW -->|다시 하기 ↺| CE
+    RW -->|섬으로 🏝| HUB
+    CE -->|Esc / ≡| PAUSE["pause"]
+    HUB -->|Esc / ≡| PAUSE
+    PAUSE -->|계속| BACK(["원래 화면"])
+    PAUSE -->|"⟳ 다시 실행 (퍼즐: Restart)"| CE
+    PAUSE -->|"↺ 처음 자리로 (퍼즐: Reset)"| CE
+    PAUSE -->|섬으로 / 월드맵| HUB
+    PAUSE -->|월드맵| WM
+    PAUSE -->|메인 메뉴| MM
+    PAUSE -->|⚙ / 📖| SET
+    CE -->|📖| LG["learning_guide"]
+    PAUSE --> LG
+    HUB -->|🗺| WM
+    HUB -->|👕| CS
+    SET -->|👪 보호자 공간| PC
+    WM -->|섬 카드 🎬 이야기 다시 보기| OP2["cutscene: 다시 보기<br/>(그 섬 허브에서 · 진행 기록 안 바뀜)"]
+    OP2 --> HUB
+```
+
+- 허브와 퍼즐 사이 이동(→ CE, → HUB)은 항상 `loading` 오버레이의 **"타일 넘김" 전환**(화면이 발판 타일 모양으로 뒤집히며 바뀜, 0.8 s — GAME_DESIGN §4.3)을 거친다. 그 밖의 화면 전환은 구름 와이프 300 ms. 로딩이 전환 시간 안에 끝나면 진행 표시는 띄우지 않는다(UX-R15).
+- 「다음 단계 ▶」는 같은 미션의 다음 스테이지가 있으면 바로 퍼즐로, 미션이 끝났으면 허브로 돌아가 NPC 완료 대사(`outro_keys`)를 보여 준다(REQ-MODE-904).
+- 퍼즐 성공 후 새 월드가 열리면 보상 화면이 "새 섬이 열렸어!" 카드를 보여 주고 「섬으로」 대신 「새 섬 보러 가기」(월드맵)를 주 행동으로 바꾼다.
+
+### 2.3 GameManager 상태 ↔ 화면, UIManager 스택 규칙 (REQ-ARCH-020 UX 몫 — 화면 열기·닫기·쌓기·해상도 대응, ARCHITECTURE v0.3 §3.1)
+
+| GameManager 상태(ARCHITECTURE §3.1) | 콘텐츠(ContentRoot) | 화면(UIRoot) | 상주 HUD/오버레이 |
+|---|---|---|---|
+| BOOT | 없음 | `boot` | — |
+| MAIN_MENU | 메뉴 배경 3D(떠 있는 섬 위 보코 idle) | `main_menu` (+ `first_run`, `settings`, `parent_corner` push) | — |
+| WORLD_MAP | 월드맵 3D(섬들) | `world_map` (+ `stage_select`, `character_status` push) | — |
+| HUB | 월드 허브 3D(탐험) | — | `hub`(explore_hud), `dialogue`·`mission_panel` 모달 |
+| PUZZLE | **없음** — 퍼즐 3D는 `coding_editor`의 BoardViewport 안(§4.6, ADR-0020) | `coding_editor` | `hint_card`·`failure_panel`·`coach`·`mission_panel` |
+| RESULT | (퍼즐 유지) | `coding_editor` 위 `reward` 모달 | — |
+| PAUSED·SETTINGS(겹침) | 유지(트리 일시정지) | — | `pause` → `settings`/`learning_guide` push |
+
+UIManager 규칙:
+
+1. **스택**: `replace(screen)`은 메인 흐름 이동(메뉴 ↔ 월드맵 ↔ 퍼즐), `push(screen)`은 되돌아올 화면(설정·학습 가이드·보호자 공간·스테이지 선택·보코 상태), `pop()`은 뒤로.
+2. **모달은 한 번에 하나**(확인 대화 상자는 예외로 모달 위에 1개 더). 모달이 떠 있으면 아래 화면 입력을 막고, 배경을 50% 어둡게(`#1E2A3B` 50%).
+3. **뒤로 규칙**: 맨 위 모달 닫기 → 없으면 `push`된 화면 `pop` → 없으면 허브·퍼즐에서는 일시정지 메뉴 열기, 월드맵에서는 메인 메뉴로. 같은 규칙을 Esc 키와 화면 왼쪽 위 ← 버튼이 공유한다.
+4. **토스트**는 큐(동시에 1개, 2.5 s, 업적·저장 실패·되돌리기 안내).
+5. **입력 문맥**(InputManager EXPLORE/PUZZLE/UI_MODAL, ARCHITECTURE §3.1): 모달이 열리면 UI_MODAL을 push → 탐험 이동 키가 캐릭터를 움직이지 않는다. 퍼즐에서는 이동 키가 처음부터 캐릭터를 움직이지 않는다(REQ-MODE-902).
+
+### 2.4 대표 흐름
+
+**첫 실행(새 아이)** — 목표: 앱 실행부터 **첫 Run까지 3분 이내**(PRD §7.3 P4 목표, 추정). 흐름은 GAME_DESIGN §8.4 "처음 10분"과 **하나로** 맞춘다(R2-008): **언어 → 별명 → 오프닝 이야기 → W1 허브**.
+
+1. `boot`(최대 2 s, 클릭하면 건너뜀) → 2. `first_run` ① 언어 카드(OS 언어로 미리 선택, "한국어 / English" 두 버튼) ② 별명(선택, 「건너뛰기」가 기본 강조 — Q-14) → 3. **오프닝 이야기**(`cutscene` 오버레이, 30~40 s — GAME_DESIGN §2.2의 블록바람·탱글이의 재채기·블록 주머니·루미의 부탁): W1 허브를 불러온 뒤 **월드 첫 진입 컷신 = W1 world.json `hub.intro_cutscene`**(trigger `world_intro`, `hook=cutscene` Script Hook — D-008, DATA_MODEL §8.2·§9.5 S-7)으로 재생 → 4. 컷신이 끝나거나 건너뛰면 바로 W1 허브(모험섬) 탐험, 첫 NPC(루미 — GAME_DESIGN §3.6)가 바로 앞에 서 있고 머리 위 「!」 → 5. 대화 2줄 → 미션 패널 「시작!」 → 6. 튜토리얼 스테이지(`kind=tutorial`): 코치 마크가 블록 1개 넣기 → 「실행」을 안내.
+
+**오프닝 이야기(컷신) 규칙** — 화면 배치는 WF-01 §3:
+
+| 규칙 | 내용 |
+|---|---|
+| 언제 재생 | 월드 허브 **첫 진입** 1회 = `progress.worlds.<world_id>.first_entered_at`이 비어 있을 때(DATA_MODEL §12.3). 재생을 **시작할 때** 값을 기록한다(건너뛰어도, 도중에 앱을 꺼도 다시 강제로 보여 주지 않음 — 다시 보기로 볼 수 있다). W1에서는 이것이 곧 "오프닝 이야기"이고, W2~W4는 각 섬의 짧은 첫 진입 컷신(있으면) |
+| 건너뛰기 | **언제든**(첫 프레임부터) 오른쪽 위 「⏭ 건너뛰기」(`core.ui.skip`, 160×64, 아이콘+글자) 또는 Esc → 확인 없이 즉시 끝. HookHost가 훅의 `on_skipped()`를 부르고 `cutscene_finished(script_id, skipped = true)`(ARCHITECTURE §5.12) → 허브 조작으로. 건너뛴 직후 토스트 1회 "이야기는 섬 카드에서 다시 볼 수 있어"(`core.ui.toast.story_replay`, ≤ 24자) |
+| 넘기기 | 클릭·Space·Enter = 지금 자막 말풍선의 남은 글자를 바로 다 보이기(타자 효과 생략). 장면 진행 시간은 훅이 정한다(`CutsceneFacade.schedule`) — 아이가 클릭을 연타해도 건너뛰기가 되지 않는다(건너뛰기는 버튼·Esc로만) |
+| 자막 | `CutsceneFacade.show_line(speaker, loc_key)` → 화면 아래 가운데 `SpeechBubble`(최대 너비 960, `body` 24 px + 말하는 이 얼굴 72). 자막 키는 모듈 키(`<module_id>.…`, 영역은 GAME_DESIGN·W1 데이터가 정함). 한 말풍선 ≤ 2문장·한 문장 ≤ 30자·말풍선 40자(§1.3, UX-R13) — 게임에서 처음 읽는 글이므로 특히 지킨다 |
+| 화면 | 위아래 검은 띠 없이 3D 전체 화면(루트 뷰포트 — 허브와 같은 장면). HUD·미션 카드·조작 안내 카드는 숨기고, 끝나면 페이드 300 ms로 나타난다. 움직임 줄이기면 카메라 이동은 컷(UX-R20) |
+| 소리 없이 | 자막이 항상 나오므로 음소거로도 이야기를 안다(REQ-UI-806) |
+| 다시 보기 | 월드맵 섬 카드의 「🎬 이야기 다시 보기」(그 섬에 한 번 들어간 뒤에만 보임 — WF-03) → 그 섬 허브로 전환 후 같은 컷신을 trigger `world_intro`로 재생, 끝나면 그 허브에 머문다. 배움 노트 📒 탐험 일지에도 같은 목록(퍼즐 중에 연 배움 노트에서는 비활성 + 툴팁 "섬에서 볼 수 있어" — 퍼즐을 갑자기 떠나지 않게). 다시 보기는 진행·보상·`first_entered_at`을 바꾸지 않는다 |
+| 훅이 없거나 실패 | 컷신 훅이 없거나(W1 `hub.intro_cutscene: null`), 로드·실행 오류·시간 초과면 HookHost가 기본 처리 = **컷신 없이 바로 허브**(ARCHITECTURE §14 "기본 연출로 그냥 진행", 아이에게 오류 표시 없음). 따라서 OD-25가 "스크립트 0종"이 되면 오프닝·엔딩 이야기가 사라진다 → 그때의 대안(Core가 데이터만으로 보여 주는 "그림 카드 이야기": 정지 그림 + 자막 키 목록)은 아직 스키마가 없다 — 미결정 U-UX-20 |
+
+**이어하기** — 메인 메뉴 「▶ 이어하기」 1클릭 → `progress.last_location`의 허브, 또는 퍼즐 초안(`drafts`)이 있는 스테이지에서 종료했으면 그 퍼즐로(초안 블록 그대로, 보드는 처음 자리).
+
+**실패 → 고쳐서 성공**(원문 §2.3 방식 B) — §6.8·§6.10.
+
+---
+
+## 3. 화면별 와이어프레임
+
+관련 REQ: REQ-UI-001~010·018·019, REQ-PROC-010(원문 §13 Phase 0 「UI/UX 와이어프레임」·산출물 UI_UX_SPEC.md) — 화면별 REQ는 각 파일 머리에
+
+### 3.1 읽는 법
+
+- 와이어프레임은 `docs/game-design/wireframes/WF-*.md`에 화면(묶음)별로 둔다. 각 파일 = ASCII 배치(Regular 1920×1080 논리, Compact 차이) + **요소 표**(크기·아이콘·로컬라이즈 키) + **상태**(기본·비활성·진행 중·오류) + **입력 → 출력 이벤트**(어느 서비스·신호로 가는가) + 어린이 관점 한 줄.
+- ASCII는 비율이 정확하지 않다. **수치는 표가 정본**이다. 퍼즐 화면 수치의 정본은 이 문서 §4.
+- 이름·대사·수치(월드 "모험섬", NPC "루미", 코인 +10 등)는 GAME_DESIGN 초안에서 가져온 **자리 채움 예시**다 — 확정값은 GAME_DESIGN·월드 데이터가 정본이다.
+- 버튼 레이블 키는 `core.ui.*`, 대화 상자 `core.dialog.*`, 설정 `core.settings.*`, 보호자 공간 `core.parent.*`, 학습 `core.learn.*`(DATA_MODEL §3.2 예약 영역). 이 문서가 새로 쓴 접두 `core.brand.*`·`core.unlock.*`·`core.parent.*`와 CODING_ENGINE이 쓰는 `core.editor.*`(드롭 거절 이유)·`core.debug.*`(조건 설명)·`core.fail.goals_not_met.<goal_type>`은 DM-UX-11로 **DATA_MODEL v0.3 §3.2 표에 반영됨**.
+
+### 3.2 목록
+
+| WF | 파일 | 화면 | 핵심 결정 |
+|---|---|---|---|
+| WF-01 | `wireframes/WF-01_boot_first_run.md` | `boot`, `first_run`, `cutscene`(오프닝 이야기) | 브랜드(로고·CODE · PLAY · EXPLORE·슬로건) 노출 위치, 언어 카드 → 별명(선택, 건너뛰기 기본) → **오프닝 이야기**(W1 `hub.intro_cutscene`, 언제든 건너뛰기, 섬 카드에서 다시 보기) → W1 허브. 첫 Run까지 3분 목표 |
+| WF-02 | `wireframes/WF-02_main_menu.md` | `main_menu` | 주 행동 = 이어하기(1클릭으로 마지막 장소). "처음부터"는 메인 메뉴에 없음(보호자 공간에만) |
+| WF-03 | `wireframes/WF-03_world_map.md` | `world_map` | 3D 섬 전경형 월드맵, 잠긴 섬도 보이고 해금 조건 한 줄, 앵커 `island_1~8` |
+| WF-04 | `wireframes/WF-04_explore_hud_dialogue.md` | `hub`(탐험 HUD), `dialogue` | 가장자리 띠만 쓰는 HUD, NPC 표식 !/?/…(색+모양), 길 안내, 대화 표정 `emote` 8종 |
+| WF-05 | `wireframes/WF-05_stage_select.md` | `stage_select` | 미션별 묶음, 200×200 타일, 도전 스테이지 금테+👑 |
+| WF-06 | `wireframes/WF-06_coding_editor.md` | `coding_editor` | §4·§5·§6 요약 — 상태별 모습 표, Compact 배치, 입력·출력 |
+| WF-07 | `wireframes/WF-07_mission_panel.md` | `mission_panel` | 할 일(아이콘 칩)·보상·배우는 것, offer / 다시 보기 두 모드 |
+| WF-08 | `wireframes/WF-08_puzzle_overlays.md` | `hint_card`, `failure_panel`(+ 경고 말풍선), `coach`, `new_block_card`, `param_popover` | 실패 = BoardView 가장자리에 붙는 패널(실패 칸 반대쪽), 경고 = 보드 위 짧은 말풍선, 팝오버 −/＋ 72 px |
+| WF-09 | `wireframes/WF-09_reward.md` | `reward` | 별 + 기준 문장, 블록·걸음 vs 기준, 과정 격려, 받은 값만 표시 |
+| WF-10 | `wireframes/WF-10_pause_menu.md` | `pause` | 무엇을 눌러도 블록이 사라지지 않음, 어른과 함께 상자 |
+| WF-11 | `wireframes/WF-11_settings_parent.md` | `settings`, `parent_corner` | 설정 7탭, 언어 즉시 전환 + 5초 되돌리기, 보호자 공간(2초 꾹 입장, 위험 구역 3초 꾹) |
+| WF-12 | `wireframes/WF-12_character_status.md` | `character_status`(나의 기록·꾸미기·업적·모음) | 게임 코인만, 결제·유도 문구 없음, 3D 미리보기 |
+| WF-13 | `wireframes/WF-13_learning_guide.md` | `learning_guide`(배움 노트) | 본 블록만 사전에, 탐험 일지(긍정 도장), 어른을 위한 설명 |
+| WF-14 | `wireframes/WF-14_common_overlays.md` | `loading`, `toast`, `confirm`, `notice`, `break_reminder`, `boot_error` | 기본 포커스 = 안전한 쪽, 꾹 누르기, 보호자를 향한 오류 문장 |
+
+### 3.3 공용 위젯과 상태 어휘
+
+모든 화면은 아래 공용 위젯(`presentation/ui/widgets/`, 제안)으로 만든다 — 크기·상태 규칙을 한 곳에서 지키고 자동 검사(UX-A01·A04)가 위젯 종류로 판정할 수 있게.
+
+| 위젯 | 용도 | 크기 규칙 |
+|---|---|---|
+| `BokoButton` (변형 `Primary`·`Secondary`·`Quiet`·`Danger`·`ControlBar`·`Run`) | 모든 글자+아이콘 버튼 | 높이 64/80/88, 최소 너비 = 높이 |
+| `IconButton` | §1.5 허용 목록 9종만 | 64×64, 툴팁 필수 |
+| `HoldButton` | 꾹 누르기(보호자 입장 2 s, 위험 동작 3 s) | ≥ 400×96 |
+| `Chip` · `GoalChip` · `CounterChip` | 목표·블록 수·코인 | 높이 64(정보용 칩은 누를 수 없음 — 누를 수 있으면 버튼 규칙) |
+| `Card` · `Panel` · `ModalFrame` | 카드·모달 | 모서리 24, 안쪽 여백 24 |
+| `SpeechBubble` | NPC·보코·실패·코치 말풍선 | 최대 너비 560, 꼬리 위치 자동 |
+| `AutoFitLabel` | 버튼·칩 글자 1줄 맞춤(85%까지 축소) | §9.1 |
+| `TabBar` · `SegmentedButtons` · `BokoSlider` · `BokoSwitch` | 설정·탭 | 탭 높이 72~80, 슬라이더 손잡이 히트 64, 스위치 히트 96×64 |
+| `BlockView` · `ParamChip` · `Rail` · `PaletteTile` | 블록 편집기 | §5 |
+| `StarRow` · `CountUpLabel` | 보상 | §6.12 |
+
+| 상태 | 시각 규칙 (모든 위젯 공통) |
+|---|---|
+| 기본 | 토큰 색(§7), 아래 "옆면" 6 px |
+| 마우스 올림 | 1.03배 + 밝기 +8%, 커서 손 모양 |
+| 누름 | 옆면 6 → 2 px(눌려 들어감), 80 ms |
+| 키보드 포커스 | 포커스 링: 안쪽 3 px 흰색 + 바깥 3 px 잉크색(§7.3) — 어떤 바탕에서도 보임 |
+| 비활성 | 바탕 `disabled` 토큰, 글자 `ink.disabled`, 아이콘 위 작은 🔒 또는 사선 — **색만 흐리게 하지 않는다**(REQ-UI-801). 툴팁으로 "왜 안 되는지" |
+| 진행 중 | 버튼 안 작은 회전 표시(움직임 줄이기면 점 3개 정지) + 입력 잠금 |
+| 오류 | 주황 테두리 + "!" 배지 + 짧은 말풍선(빨강·X 금지, UX-R22) |
+| 선택됨 | 4 px 흰 테두리 + 체크 배지 |
+
+
+---
+
+## 4. 퍼즐 화면(Coding Editor) 상세 배치
+
+관련 REQ: REQ-UI-004·018·019·020·021, REQ-UI-902·905·906, REQ-MODE-902, REQ-CHAR-014, REQ-PLAY-010·011·012, REQ-BRAND-016·017 · ADR-0020 · BRIEF D-036·D-037 · U-AR-02 해소됨(ARCHITECTURE v0.3 §15)
+
+### 4.1 구조 — 원문 §9.2와의 대응
+
+```text
+원문 §9.2                                   BoKo 퍼즐 화면 (Regular, 1920×1080 논리)
+┌──────────────────────────────────────┐    ┌──────────────────────────────────────────────────────────────┐
+│ World Name           Mission / Reward│    │ ≡ │ 🏝 모험섬 · 3 다리를 건너자  │💎0/3│🏁│🔑0/1│ ☆☆☆ 🪙+10 │📜미션│📖배움 노트│  TopBar 88
+├───────────────────┬──────────────────┤    ├──────────────────────────────┬──────────────────┬────────────┤
+│                   │  Coding Blocks   │    │                              │ 📜 내 코드  블록 7/12 ↶ ↷│ 🧩 블록     │
+│   3D GAME VIEW    │                  │    │      BoardView (3D)          │ ● 시작                   │ ➡ 앞으로 가기│
+│                   │  Program Area    │    │      보코 · 격자 보드          │ ①┃➡ 앞으로 가기 [2]       │ ⬅ 뒤로 가기 │
+│   Character       │                  │    │                              │ ②┃↪ 오른쪽으로 돌기       │ ↩ 왼쪽으로…  │
+│                   │                  │    │                     🔍       │  ┃ …                    │ ⤴ 점프      │
+├───────────────────┴──────────────────┤    ├──────────────────────────────┴──────────────────┴────────────┤
+│ Run   Step   Stop   Reset   Hint     │    │ ▶ 실행 │▶| 한 단계│■ 멈춤│↺ 처음 자리로│🐢 보통│ (실행 상태)       │💡 힌트│  ControlBar 112
+└──────────────────────────────────────┘    └──────────────────────────────────────────────────────────────┘
+```
+
+| 원문 요소 | BoKo | 같은 점 / 다른 점(사유) |
+|---|---|---|
+| 상단 World Name | TopBar 왼쪽: 월드 아이콘·이름 · 스테이지 번호·제목 + 미션 한 줄 | 같음 |
+| 상단 Mission / Reward | TopBar 가운데~오른쪽: 목표 칩(아이콘+진행), 보상 미리보기(최고 별·첫 클리어 코인), 📜 미션 다시 보기 | 같음 — 문장 대신 아이콘 칩(UX-R12) |
+| 왼쪽 3D GAME VIEW · Character | BoardView: 3D 보드와 보코 | 같음. 3D는 **자기 사각형 안에서만** 그린다(§4.6) |
+| 오른쪽 Coding Blocks · Program Area | 오른쪽 두 열: **Program Area(가운데 열) + Palette(오른쪽 끝 열)** | **다른 점**: 원문 그림은 오른쪽 칸 안에 Coding Blocks를 위, Program Area를 아래로 적었다. BoKo는 같은 오른쪽 영역 안에서 **나란히** 둔다. 사유 ① 프로그램은 아래로 길어지는데 위아래로 나누면 1920×1080에서 보이는 블록 줄이 7줄, 나란히 두면 10줄(§4.3 계산) ② 실행 중 아이는 3D와 프로그램(강조된 블록)을 번갈아 보므로 프로그램을 3D 바로 옆에 둔다 — 팔레트는 실행 중 쓰지 않는다 ③ 팔레트 → 프로그램 끌기 거리가 짧다. REQ-UI-018은 Should이며 "다르면 사유를 적는다"를 이 표로 충족한다 |
+| 하단 Run Step Stop Reset Hint | ControlBar: 실행(Run) · 한 단계(Step) · 멈춤(Stop) · 처음 자리로(Reset) · 속도 · 힌트(Hint). **재시작(Restart, 원문 §5.3)** = 화면 문구 **"다시 실행"**(`core.ui.restart`): 멈춤·끝 상태에서 실행 버튼이 "⟳ 다시 실행"으로 바뀌어 맡고(§6.1), **일시정지 메뉴에도 「⟳ 다시 실행」 버튼**이 있다(WF-10, QD-8) | 같음 + 속도 토글 추가(원문 §5.3 실행 순서를 아이 속도로 보기 위해). 5개 버튼은 퍼즐 화면에 **항상 보인다**(REQ-UI-019) |
+
+### 4.2 UI 배율과 레이아웃 모드 — 어떤 창에서도 버튼이 작아지지 않게
+
+D-017(`canvas_items` + `expand`, 기준 1920×1080)만으로는 1280×720 창에서 64 px 버튼이 **물리 43 px**로 줄어든다(S-1: 캔버스 배율 0.667). 그래서 UI 배율을 다음처럼 정한다 — BRIEF **D-036**(REQ-UI-905)으로 확정, 저장 형식은 DATA_MODEL v0.3 §12.4(`display.ui_scale_auto`·`display.ui_scale`), 계산 주체는 ARCHITECTURE v0.3 §3.1 UIManager.
+
+1. **UI 배율 = 루트 `Window.content_scale_factor`**. 논리 화면 = 창 ÷ (기준 배율 × UI 배율), 기준 배율 = `min(창W/1920, 창H/1080)`(S-1 실측과 일치).
+2. **자동(기본값, `display.ui_scale_auto = true`)**: 자동 배율 = `clamp(1 / 기준 배율, 1.0, 1.5)` = `clamp(1 / min(창W/1920, 창H/1080), 1.0, 1.5)`. 1080p보다 작은 창에서는 **논리 px = 물리 px**가 되어 64 px 버튼이 실제로 64 px다. 1080p 이상에서는 1.0(더 커질 뿐 작아지지 않는다).
+3. **수동**(`ui_scale_auto = false`): 설정 「UI 크기」에서 **보통 1.0 / 크게 1.25 / 아주 크게 1.5** 세 단계(DATA_MODEL §12.4 `display.ui_scale` 범위 1.0~1.5 — **하한 1.0, D-036**). 수동 값은 자동 배율보다 작게 적용되지 않는다: **실제 배율 = `max(자동 배율, 수동 값)`**. 그래서 지원 해상도(≥ 1280×720)에서 64 px 버튼(1080p 기준 논리 px)은 어떤 설정에서도 실제 화면 픽셀 64 이상이다. 수동은 "큰 화면에서 더 크게" 고르는 용도다(WF-11). 범위 밖 옛 값은 읽을 때 1.0으로 자른다(DATA_MODEL §12.4).
+4. UI 배율 최대 1.5에서 논리 화면은 수학적으로 **항상 ≥ 1280×720**이다(가로가 16:9보다 넓으면 높이 기준, 좁으면 너비 기준으로 늘어나므로) → 레이아웃은 **논리 1280×720 ~ 무한**만 지원하면 된다.
+5. **레이아웃 모드**: 논리 너비 ≥ 1760 **그리고** 논리 높이 ≥ 900 → **Regular**, 아니면 **Compact**. 모드는 창 크기·UI 배율·글자 크기 설정이 바뀔 때 다시 고른다(전환 애니메이션 없이 즉시, 프로그램·실행 상태 유지).
+
+| 값 | Regular | Compact |
+|---|---|---|
+| 바깥 여백 m / 영역 사이 간격 g | 16 / 16 | 12 / 12 |
+| TopBar 높이 T / ControlBar 높이 B | 88 / 112 | 72 / 88 |
+| 제어 버튼 높이 | 88 | 64 |
+| Program 너비 P | `clamp(round(0.30·W), 576, 720)` | `clamp(round(0.33·W), 424, 576)` |
+| Palette 너비 L | `clamp(round(0.1417·W), 272, 320)` | `clamp(round(0.156·W), 200, 272)` |
+| BoardView 너비 V | `W − 2m − 2g − P − L` | 같음 |
+| 세 영역 높이 h | `H − T − B − 2m` | 같음 |
+| 블록 줄 높이 / 중첩 들여쓰기 / 블록 아이콘 | 64 / 40 / 40 | 64 / 32 / 32 |
+| 블록 글자 · 본문 글자 | 26 · 24 | 24 · 24(캡션 22) |
+
+### 4.3 1920×1080 (Regular, UI 배율 자동 = 1.0, 논리 = 물리)
+
+| 영역 | x | y | 너비 | 높이 | 화면 비율 |
+|---|---|---|---|---|---|
+| TopBar | 0 | 0 | 1920 | 88 | 높이 8.1% |
+| BoardView(3D) | 16 | 104 | **1008** | **848** | 너비 52.5% |
+| ProgramArea | 1040 | 104 | **576** | 848 | 너비 30.0% |
+| Palette | 1632 | 104 | **272** | 848 | 너비 14.2% |
+| ControlBar | 0 | 968 | 1920 | 112 | 높이 10.4% |
+
+TopBar 내부(y 12, 높이 64): ≡ 일시정지 `(16,12) 64×64` · 제목 블록 `(96,8) 760×72`(1줄: 월드 칩 + 스테이지 번호·제목 28 px 굵게, 2줄: 미션 한 줄 24 px) · 목표 칩 영역 `(872,12) 496×64`(칩 112×64 최대 4개, 간격 16 — 5개 이상이면 마지막 칩이 "+2") · 보상 미리보기 `(1384,12) 192×64` · 📜 미션 `(1592,12) 128×64` · 📖 배움 노트 `(1736,12) 168×64`.
+
+ControlBar 내부(y 980, 높이 88): ▶ 실행 `(16) 256` · ▶| 한 단계 `(288) 192` · ■ 멈춤 `(496) 192` · ↺ 처음 자리로 `(704) 272` · 🐢/🚶/🐇 속도 `(992) 160` · 실행 상태 칩(누를 수 없음) `(1168) 512` · 💡 힌트 `(1696) 208`. 버튼 사이 간격 16(UX-R06).
+
+ProgramArea 내부: 머리줄 `(1040,104) 576×64`(📜 내 코드 · 블록 수 칩 · ↶ 되돌리기 64 · ↷ 다시하기 64) · 스크롤 내용 `(1040,176) 576×776` = 블록 줄(64 + 간격 8) **10줄** 보임(위아래로 나눴다면 7줄 — §4.1 사유) · 끄는 중에만 나타나는 휴지통 `(1496,848) 96×96`.
+
+Palette 내부: 머리줄 64(🧩 블록 · 스크롤 ▲) · 타일 248×64, 간격 12 → **10개** 보임 · 넘치면 ▼ 버튼(64×64)과 마우스 휠.
+
+### 4.4 1280×720
+
+| 경우 | 논리 화면 | 모드 | TopBar | BoardView | ProgramArea | Palette | ControlBar | 64 논리 px의 물리 크기 · 24 px 글자 |
+|---|---|---|---|---|---|---|---|---|
+| **UI 배율 자동(=1.5, 기본)** | 1280×720 | Compact | `(0,0) 1280×72` | `(12,84) 608×536` (47.5%) | `(632,84) 424×536` | `(1068,84) 200×536` | `(0,632) 1280×88` | 64 px · 24 px |
+
+수동 「보통·크게·아주 크게」를 골라도 실제 배율은 `max(자동 1.5, 수동)` = 1.5이므로 1280×720에서는 늘 위 행과 같다(§4.2 3항, D-036). 그래서 "논리 1920×1080을 1280×720 창에 줄여 그려 버튼이 물리 43 px가 되는" 경우는 설정으로도 생기지 않는다.
+
+Compact 내부(UI 배율 자동, 논리 = 물리):
+
+- TopBar(y 4, 높이 64): ≡ `(12,4) 64` · 제목 블록 `(88,4) 516×64`(1줄 24 px 굵게 + 2줄 미션 22 px — ≡와 간격 12 = g, 끝 604 유지) · 목표 칩 `(616,4)` 96×64 최대 3개(넘치면 "+n") · 보상 미리보기는 **숨김**(미션 패널에서 봄) · 📜 미션 `(1032,4) 104×64` · 📖 배움 `(1148,4) 120×64`.
+- ControlBar(y 644, 높이 64): ▶ 실행 `(12) 176` · ▶| 한 단계 `(200) 136` · ■ 멈춤 `(348) 136` · ↺ 처음 자리로 `(496) 168`(레이블 85% 축소 허용) · 속도 `(676) 120` · 실행 상태 칩 `(808) 300` · 💡 힌트 `(1120) 148`.
+- ProgramArea: 머리줄 56 → 내용 480 = 블록 줄 **6줄**. 들여쓰기 32, 깊이 3에서도 블록 너비 ≥ 280.
+- Palette: 타일 176×64(아이콘 32 + 이름 2줄 22 px까지) → 6개 보임.
+
+### 4.5 다른 해상도·비율 (UI 배율 자동, 스크립트 계산 — `<scratchpad>/B4/layout_calc.py`)
+
+| 창 | 비율 | UI 배율 | 논리 | 모드 | BoardView(w×h) | Program w | Palette w | 3D 너비 비율 |
+|---|---|---|---|---|---|---|---|---|
+| 1366×768 | 16:9 | 1.406 | 1366×768 | C | 654×584 | 451 | 213 | 47.9% |
+| 1600×900 | 16:9 | 1.2 | 1600×900 | C | 774×716 | 528 | 250 | 48.4% |
+| 1760×990 | 16:9 | 1.091 | 1760×990 | R | 848×758 | 576 | 272 | 48.2% |
+| 2560×1440 | 16:9 | 1.0 | 1920×1080 | R | 1008×848 (물리 ×1.333) | 576 | 272 | 52.5% |
+| 3840×2160 | 16:9 | 1.0 | 1920×1080 | R | 1008×848 (물리 ×2) | 576 | 272 | 52.5% |
+| 1280×800 | 16:10 | 1.5 | 1280×800 | C | 608×616 | 424 | 200 | 47.5% |
+| 1440×900 | 16:10 | 1.333 | 1440×900 | C | 692×716 | 475 | 225 | 48.1% |
+| 1680×1050 | 16:10 | 1.143 | 1680×1050 | C | 816×866 | 554 | 262 | 48.6% |
+| 1920×1200 | 16:10 | 1.0 | 1920×1200 | R | 1008×968 | 576 | 272 | 52.5% |
+| 2560×1600 | 16:10 | 1.0 | 1920×1200 | R | 1008×968 | 576 | 272 | 52.5% |
+| 2560×1080 | 21:9 | 1.0 | 2560×1080 | R | **1456×848** | 720 | 320 | 56.9% |
+| 3440×1440 | 21:9 | 1.0 | 2580×1080 | R | 1476×848 | 720 | 320 | 57.2% |
+| 1600×1200 | 4:3 | 1.2 | 1600×1200 | C | 774×1016 | 528 | 250 | 48.4% |
+| 1280×1024 | 5:4 | 1.5 | 1280×1024 | C | 608×840 | 424 | 200 | 47.5% |
+
+- **16:10·4:3·5:4**(세로가 긴 화면): `expand`가 논리 높이를 늘린다 → 늘어난 높이는 세 영역이 모두 나눠 갖는다(프로그램 줄이 늘고, 3D는 세로로 길어져 카메라가 보드를 더 크게 맞춘다).
+- **21:9 이상**(가로가 긴 화면): 늘어난 너비는 Program(최대 720)·Palette(최대 320)를 채운 뒤 **나머지를 모두 3D**에 준다. 32:9(3840×1080)에서도 같은 식(3D 약 2,700 px) — 카메라가 보드를 가운데 맞추고 양옆은 배경(하늘·구름)이다.
+- 모든 경우 BoardView ≥ 600×530, ProgramArea ≥ 424 너비가 유지된다(위 표의 최소값). 이 표는 자동 검사 UX-A03의 해상도 목록 초안이다(§11.2, TEST-026).
+
+### 4.6 3D 뷰 배치 방식 — 비교와 결정 (U-AR-02 해소 → ADR-0020 · BRIEF D-037 · REQ-UI-906)
+
+원문 §9.2 「3D 플레이 영역과 코딩 영역이 서로 가려지지 않도록 한다」(REQ-UI-021). Godot 4에는 Unity의 "카메라 뷰포트 사각형" 같은 속성이 없으므로 현실적인 방식은 둘이다.
+
+| 기준 | **A. 별도 SubViewport에 3D를 그려 BoardView 사각형에 붙임 (권고)** | B. 전체 화면 3D(루트 뷰포트) + 카메라 오프셋, 코딩 패널을 위에 덮음 |
+|---|---|---|
+| 비가림 보장 | **구조로 보장**: 3D는 BoardView 사각형 밖에 그려질 수 없다. 검사 = Control 사각형 두 개의 교집합이 비었는지(UX-A08) | 카메라 수학으로 "보드가 왼쪽 사각형 안에 투영되는지"를 보장해야 함. 3D 자체는 패널 밑에도 그려진다 → 검사 = 보드 8꼭짓점 투영 검사 + 패널 불투명 검사 |
+| 저사양 비용(원문 §10) | 1920×1080에서 3D가 그리는 픽셀 **1008×848 = 0.85 MP** | 전체 **1920×1080 = 2.07 MP**를 그리고 45%를 패널로 덮음 → 3D 픽셀 비용 약 **2.4배**(계산). 내장 GPU는 채움률(fill rate)에 민감하다고 본다(추정, Phase 7 측정) |
+| 추가 비용 | 렌더 타깃 1개(색+깊이 약 7 MB VRAM, 추정) + 화면에 붙이는 사각형 1번 그리기 | 없음 |
+| 카메라 | 사각형 비율이 곧 카메라 비율 → 보드 맞춤이 단순 | 비대칭 투영(`Camera3D.projection = FRUSTUM` + `frustum_offset`) 또는 `h_offset`으로 보드를 왼쪽으로 밀어야 함. 21:9·UI 배율 변화마다 다시 계산 |
+| 해상도 대응 | ⚠ `SubViewportContainer(stretch)`는 논리 크기로 그린다(S-2) → **컨테이너를 쓰지 않고** `TextureRect` + `SubViewport.size = 사각형 논리 크기 × 캔버스 배율 × render_scale`을 직접 계산(창 크기·UI 배율 변경 시 갱신). 이렇게 하면 어느 화면에서도 물리 해상도로 선명하게 그린다 | 루트 뷰포트라 자연히 물리 해상도 |
+| 품질 조절 | `render_scale`(예: 저품질 0.75)로 **3D만** 낮은 해상도로 그리고 UI 글자는 선명하게 유지 | `scaling_3d_scale`로 가능(Compatibility는 bilinear만) — 비슷 |
+| 씬 구조 영향 | 퍼즐 중 `ContentRoot`는 비고, PuzzleStage는 `CodingEditorScreen`의 BoardViewport(`own_world_3d=true`) 안에 인스턴스된다 — **ARCHITECTURE v0.3 §6.2·§7.1·§7.2에 반영됨**(D-037, `screen.get_3d_host()`). BoardPresenter·CameraController 코드는 영향 없음(ARCHITECTURE §7.2 "BoardPresenter는 어느 방식인지 몰라도 된다") | 변경 없음 |
+| 화면 위 말풍선 위치 | 3D 좌표 → `camera.unproject_position()`(SubViewport 픽셀) → BoardView 사각형 좌표로 비율 변환 | `unproject_position()` 그대로 |
+| 아이가 겪는 것 | 3D가 **둥근 액자 안 "게임 창"**처럼 보이고 코딩 영역과 경계가 분명 — 어디를 봐야 할지 헷갈리지 않는다 | 하늘이 패널 뒤로 이어져 몰입감은 조금 더 있음 |
+
+**결정: A**(BRIEF D-037, ADR-0020 — 3D 렌더 사각형 ⊆ BoardView, 물리 해상도 직접 계산, `SubViewportContainer(stretch)` 금지 — REQ-UI-906). 근거 — ① 원문 §9.2 비가림을 구조로 보장하고 검사가 단순하다 ② 원문 §10 저사양 목표에 유리(3D 픽셀 약 2.4배 절감 — 계산값, 실제 FPS 차이는 PERFORMANCE_PLAN이 Phase 3에 A/B 비교 측정) ③ 3D만 해상도를 낮추는 품질 손잡이가 생긴다. 메뉴 배경·월드맵·허브(탐험 모드)는 옆 패널이 없으므로 **루트 뷰포트 전체 화면(B 방식)** 그대로 쓴다.
+
+A 구현 규칙(Phase 3 구현 계약):
+
+```text
+CodingEditorScreen (Control, 전체)
+├── TopBar
+├── BoardFrame (Panel — 모서리 24, 테두리 4 px, 사각형 = BoardView)
+│   ├── BoardTexture (TextureRect: expand_mode=IGNORE_SIZE, stretch_mode=SCALE, texture=ViewportTexture → BoardViewport)
+│   ├── BoardViewport (SubViewport: own_world_3d=true, transparent_bg=false, msaa_3d=품질값, render_target_update_mode=ALWAYS)
+│   │   └── PuzzleStage (SceneManager가 screen.get_3d_host()로 받은 자리에 인스턴스 — ARCHITECTURE §7.2 구조 그대로)
+│   └── BoardOverlay (Control, BoardFrame 전체 — 실패 패널·경고 말풍선·힌트 카드·카메라 버튼·성공 배너·발자국 번호·박자 칩)
+├── ProgramArea · Palette · ControlBar
+```
+
+```gdscript
+# presentation/editor/board_view.gd (제안 — 이름은 Phase 3 확정)
+func _update_render_size() -> void:
+	var canvas_scale: Vector2 = get_viewport().get_final_transform().get_scale()  # S-1: 1280×720 창 = 0.667
+	var px: Vector2 = size * canvas_scale * _render_scale                          # _render_scale: 품질 설정(PERFORMANCE_PLAN)
+	_board_viewport.size = Vector2i(maxi(64, roundi(px.x)), maxi(64, roundi(px.y)))
+```
+
+- 갱신 시점: `resized`, 루트 `size_changed`, `settings_changed(&"display")`. 연속 크기 변경(창 드래그) 중에는 100 ms 디바운스.
+- **B로 되돌릴 조건**(ADR-0020 결과 절): Phase 3 측정에서 A가 저사양 기준 기기(또는 합의한 대체 환경, Q-01)에서 B보다 프레임 시간이 10% 이상 나쁘면 재검토. 이 화면 구조는 BoardFrame 안만 바뀌므로 교체 비용이 작다.
+- 실측 필요(추정으로 남긴 것): SubViewport 렌더 타깃 VRAM, Compatibility에서 SubViewport 1개 추가의 프레임 비용, `own_world_3d=true`에서 WorldEnvironment·DirectionalLight 그림자가 정상인지 — Phase 3 첫 주 스파이크(§12 U-UX-02).
+
+### 4.7 보드 카메라 프리셋과 맞춤 규칙 (`StagePresentation.camera_preset` 값 목록 — DATA_MODEL §7.12, GAME_DESIGN §4.2.2와 일치)
+
+GAME_DESIGN §4.2.2의 학습 근거(**보드 남쪽에서 북쪽을 보는 고정 3/4 시점, N = 화면 위**, 45° 대각 시점 금지 — 좌우 회전 학습)를 따른다. 프리셋 값은 GAME_DESIGN 제안을 그대로 확정 목록으로 삼는다.
+
+| 값 | 요(yaw) | 피치 | 투영 | 용도 |
+|---|---|---|---|---|
+| `iso_default` (기본) | 15° | 55° | 원근 FOV 35° | 대부분의 스테이지. 살짝 비스듬해 타일 옆면(무드보드의 흙·바위 옆면)과 높이 차가 보인다 |
+| `iso_low` | 15° | 40° | 원근 FOV 35° | 높이 차가 큰 스테이지(점프 읽기) |
+| `wide` | 15° | 60° | 원근 FOV 35° | 10×10 이상 |
+| `top_down` | 0° | 80° | 원근 FOV 30°(직교 투영으로 바꿀지는 Phase 3 시안 비교) | 미로·W3 안개 스테이지, 아이가 켜는 "위에서 보기" |
+
+- **맞춤**: 보드 AABB(칸 1 m, `heights`, 엔티티 높이, 보코 키 1.2 m) + **여백 1칸**(GAME_DESIGN)의 8꼭짓점이 BoardView 안에 투영될 때까지 거리를 이분 탐색(사각형 비율 반영, 최소 여백 6%). 자동 검사 UX-A10이 모든 스테이지 × 해상도 목록에서 확인(REQ-CHAR-014, PROC-123).
+- **칸 크기 하한**: 가장 작은 화면(Compact 1280×720, BoardView 608×536)에서 투영된 칸 한 변 **≥ 40 px**(보석·화살표를 알아볼 크기, 추정). 어림 계산(추정): 12×12 보드 + 여백 1칸 → 약 43 px로 통과, 16×16 → 약 34 px로 미달 → GAME_DESIGN §4.2.1의 "콘텐츠 ≤ 12×12(W1 ≤ 8×8)"와 맞는다(GAME_DESIGN이 물은 "12×12가 1080p 3D 영역에서 괜찮은가"의 답: Regular 1008×848에서 약 70 px로 충분, Compact에서도 하한 통과). 16×16은 스키마 한도로만 두고, 실제 스테이지는 UX-A10이 40 px 미만이면 경고한다.
+- **아이 조작**: BoardOverlay 오른쪽 위 🔍 "위에서 보기"(`top_down` 켜기/끄기 — N이 위로 유지되므로 학습 혼동 없음). **90° 돌려 보기 ⟲ ⟳는 기본 숨김**(GAME_DESIGN 결정), 설정 `gameplay.allow_camera_rotate`(DM-UX-07)를 켜면 나타난다. 실행 중 카메라는 스스로 움직이지 않는다(멀미 방지, UX-R20). 스테이지를 다시 열면 프리셋으로 돌아간다.
+- **스테이지 시작 소개**(GAME_DESIGN §4.2.2): 보코 가까이에서 보드 전체로 1.2 s 물러나며 목표 칸·아이템이 차례로 반짝 — 클릭하면 건너뜀, 움직임 줄이기면 생략(바로 전체 시점 + 반짝임만).
+- **보코 방향 표시**(GAME_DESIGN §3.2 D4·D5): 발밑 V자 화살표(월드 `accent` 색, α 0.7)는 **가려져도 보이게** 깊이 검사 없이 맨 위에 그린다(머티리얼 `no_depth_test` + 높은 `render_priority` — Compatibility에서 동작 확인은 Phase 3, GAME_DESIGN이 물은 "그리기 순서를 위로"의 답). 회전 순간 원호 화살표 0.3 s. `top_down`에서도 보인다.
+
+### 4.8 상단 바와 하단 제어 바 요소
+
+| 요소 | ID(코치 마크용 `ui` 값) | 크기(R / C) | 아이콘 · 레이블 키 | 누르면 | 비활성·숨김 조건 |
+|---|---|---|---|---|---|
+| 일시정지 | `pause_button` | 64 / 64 | ≡ · `core.ui.pause` | `pause` 모달 + `ExecutionController.pause()` | 없음 |
+| 위에서 보기 · 돌려 보기 | `camera_buttons` | 64 / 64 (BoardView 안 오른쪽 위) | 🔍 `core.ui.camera.top` · ⟲ ⟳ `core.ui.camera.rotate_left/right` | §4.7 | ⟲ ⟳는 설정이 켜졌을 때만 |
+| 제목 블록 | — | 760×72 / 520×64 | 월드 아이콘 · `<module>.world.name`, `<module>.stage.<id>.title`, `…briefing` | (누를 수 없음) | — |
+| 목표 칩 | `goal_chips` | 112×64 / 96×64 | 목표 종류 아이콘 + `{current}/{required}` · 툴팁 `core.goal.<type>.summary` | 툴팁·해당 칸 반짝임(보드) | — |
+| 보상 미리보기 | — | 192×64 / 숨김 | ☆☆☆(최고 별) · 🪙 +n(첫 클리어 코인 — B3 값) | 미션 패널 열기 | Compact 숨김 |
+| 미션 | `mission_button` | 128 / 104 | 📜 · `core.ui.mission` | `mission_panel`(다시 보기) | 없음 |
+| 배움 노트 | `guide_button` | 168 / 120 | 📖 · `core.ui.guide` / `core.ui.guide.short` | `learning_guide` push(실행은 일시정지) | 없음 |
+| 실행 | `run_button` | 256×88 / 176×64 | ▶ `core.ui.run` · ▶ `core.ui.continue` · ⟳ `core.ui.restart` | §6.1 상태 표 | §6.1 |
+| 한 단계 | `step_button` | 192 / 136 | ▶\| · `core.ui.step` | §6.1 | §6.1 |
+| 멈춤 | `stop_button` | 192 / 136 | ■ · `core.ui.stop` | §6.1 | 실행 중이 아닐 때 |
+| 처음 자리로 | `reset_button` | 272 / 168 | ↺ · `core.ui.reset` | §6.1 | 보드가 이미 처음 상태일 때 |
+| 속도 | `speed_toggle` | 160 / 120 | 🐢·🚶·🐇 · `core.ui.speed.slow/normal/fast` | 0.5× → 1× → 2× 순환(§6.5) | 없음 |
+| 실행 상태 칩 | — | 512 / 300 | 상태 아이콘 + `core.ui.status.*` | (누를 수 없음) | — |
+| 힌트 | `hint_button` | 208 / 148 | 💡 · `core.ui.hint` (+ 단계 점 ●○○) | `hint_card`(§6.10) | 힌트 데이터 없음(모듈 검증상 없어야 함) |
+
+### 4.9 참고 서비스와 다른 점 (REQ-BRAND-016·017 — "그대로 복제하지 않는다")
+
+원문 §2.3은 Apple Swift Playgrounds의 **학습 방식**에서 아이디어를 얻되 UI·콘텐츠를 복제하지 말라고 한다. 다른 블록 코딩 도구(Scratch·Blockly 계열)와도 겹치지 않게 아래를 BoKo 고유 규칙으로 둔다. 비교 대상의 세부 화면은 이 문서에서 단정하지 않으며(기억에 의존하지 않기 위해), 구현 리뷰 때 체크리스트 UX-H12(§11.1)로 실제 화면과 대조한다.
+
+| 항목 | BoKo 고유 설계 | 피하는 것 |
+|---|---|---|
+| 블록 모양 | **발판 타일 블록**: 무드보드의 떠 있는 타일 발판처럼 윗면이 밝고 아래에 6 px 두께의 어두운 "옆면"이 있는 두꺼운 타일. 블록끼리 홈·돌기로 맞물리지 않고, 왼쪽의 **레일(길)** 위에 순서대로 놓인다 — 레일의 점 = 실행 순번 자리(§5.1) | 직소 퍼즐식 홈·돌기 맞물림 |
+| 프로그램 시작·끝 | 레일 위쪽 **"시작" 깃발 발판**, 아래쪽 **"끝" 구름 발판** — 보코가 걷는 길 은유 | 이벤트 모자(hat) 블록으로 시작 |
+| 화면 배치 | 3D 왼쪽 · 내 코드 가운데 · 블록 상자 오른쪽 끝, 하단 전체 폭 제어 바(원문 §9.2) | 텍스트 코드 편집기 + 명령 바로가기 줄, 실행 버튼이 결과 화면 안에 있는 구성 |
+| 코드 표현 | 블록만(텍스트 코드 없음, PRD 비목표) | 텍스트 코드·자동 완성 |
+| 실패 설명 | 보드 위 표시 + 보코 말풍선 + 원인 블록 흔들기를 **동시에**(§6.8) | 콘솔식 오류 메시지 |
+| 캐릭터·세계 | 보코와 떠 있는 섬 4개(독자 IP, GAME_DESIGN) | 참고 서비스의 캐릭터·보석·섬 디자인 |
+
+---
+
+## 5. 블록 편집 상호작용 (방식 A — 블록 조립)
+
+관련 REQ: REQ-BLOCK-001·002·003·030·036·040·041, REQ-PLAY-011, REQ-UI-015·811, REQ-EXEC-018·902, REQ-BRAND-017 · D-018 · CODING_ENGINE(B1)과 맞출 것: 카테고리 ID, `block_type`별 슬롯, 편집 연산 이름
+
+**원칙**: 드래그 앤 드롭(a)과 탭(클릭) 추가(b)는 **같은 편집 연산**(ProgramModel `insert/move/remove/set_param`, ARCHITECTURE §3.2)을 부른다 → 두 방식으로 같은 프로그램을 만들 수 있다(REQ-BLOCK-002 수용 기준). BlockEditor는 ProgramModel만 고치고 인터프리터를 부르지 않는다(REQ-BLOCK-040).
+
+### 5.1 블록의 생김새 — 모양은 "무엇을 하는 블록인가", 색은 "어느 무리인가", 아이콘은 "정확히 어떤 동작인가"
+
+| `ui.shape`(DATA_MODEL §4.3) | `block_type` | BoKo 시각 형태 | 크기(R) | 예 |
+|---|---|---|---|---|
+| `stack` | `command`, `variable`, `function_call` | **발판 타일**: 모서리 14, 윗면 = 카테고리 색, 아래 6 px "옆면" = 같은 색 25% 어둡게, 왼쪽 끝이 레일에 닿음. [아이콘 40][이름 26 px][파라미터 칩] | 높이 64, 너비 = 내용(최소 200) | `move_forward` "➡ 앞으로 가기 [2]" |
+| `c_block` | `control`(반복·조건 1분기) | **ㄷ자 발판**: 머리 타일(64) + 왼쪽 팔(폭 24, 카테고리 색) + 꼬리 캡(40, 반복은 ↻·횟수 배지). 안쪽은 카테고리 색 10% 바탕 | 머리 64 · 팔 24 · 꼬리 40 · 빈 몸통 56 | `repeat_times` "🔁 [3]번 반복" |
+| `e_block` | `if_else` | ㄷ자 두 칸: 머리(조건 소켓) · "그렇지 않으면" 가운데 띠(48) · 꼬리 | 위와 같음 + 띠 48 | `if_else` |
+| `hat` | `function_define` | **이름표 발판**: 위가 둥근 아치(리본) + 몸통 슬롯. 최상위에만(`functions` 줄) | 머리 72 | "⭐ [춤추기] 만들기" |
+| `hexagon` | `sensor`, `compare`, `logic` | **양끝이 뾰족한 육각 알약**(참/거짓 값). 조건 소켓에만 맞는다 | 높이 48, 최소 너비 120 | `sense_blocked` "👀 앞이 막혔나?" |
+| `reporter` | `value`, `operator` | **양끝이 둥근 알약**(숫자 값) + "#" 표식. 숫자 칩 자리에만 맞는다 | 높이 48, 최소 너비 96 | `op_add` "( ) + ( )" |
+
+- **카테고리**(CODING_ENGINE §1.2 확정 — 8개, 팔레트 순서도 같음): `motion`(이동·회전·점프) · `action`(기다리기·손 쓰기) · `loop` · `condition`(`if`·`if_else` + **감지 3종**) · `function` · `variable`(`value_variable` 포함) · `math`(`value_number`·`op_*` + **비교 3종**) · `logic`. 감지는 `condition` 색의 옅은 변형, 비교는 `math` 색 + 육각 모양으로 구분한다(§7.2).
+- **모양이 곧 끼울 자리**: 육각 알약은 육각 소켓에만, 둥근 알약은 둥근 숫자 칩에만, 타일은 레일 위에만 들어간다. 잘못된 자리에 놓으면 "이 블록은 ◇ 모양 칸에 들어가요"처럼 **모양 그림**으로 알려 준다(§5.3). 색각 이상이 있어도 모양·아이콘으로 구분된다(REQ-UI-801).
+- **레일(길)**: 프로그램 영역 왼쪽(블록 왼쪽 끝에서 12 px)에 세로로 이어진 4 px 길. 블록마다 레일 위에 지름 28 px 점이 있고, 실행하면 이 점에 순번 숫자가 찍힌다(§6.3). ㄷ자 블록 안에서는 레일이 안쪽으로 한 칸 들어가 "길이 갈라지고 돌아오는" 모양을 만든다.
+- **시작·끝**: 레일 맨 위 "🚩 시작" 발판(지울 수 없음, 클릭하면 삽입 커서가 맨 앞으로), 맨 아래 "☁ 끝" 발판. 함수(`functions`)는 프로그램 영역 맨 아래 "📦 내 함수" 구역에 따로 놓인다(원문 §4.1 예시의 START…END = `main` 배열, DATA_MODEL §5.1).
+- **잠긴 블록**(`starter_program`의 `locked`): 회색 자물쇠 배지, 끌기·지우기·파라미터 변경 불가. 그 앞뒤에는 블록을 넣을 수 있다.
+
+### 5.2 블록 넣기 — (a) 끌어다 놓기 · (b) 눌러서 넣기
+
+| 단계 | (a) 드래그 앤 드롭 | (b) 탭(클릭) 추가 |
+|---|---|---|
+| 시작 | 팔레트 타일 또는 프로그램 블록을 누른 채 **8 px 이상** 움직이면 끌기 시작(그 전에는 클릭으로 본다). 프로그램 블록을 끌면 그 블록과 **아래에 딸린 것 없이 그 블록 하나**(ㄷ자면 안쪽 포함)가 따라온다 | 팔레트 타일을 **누르고 8 px 안에서 떼면** 추가 |
+| 위치 | 끄는 블록의 "잡은 점"이 아니라 **블록 왼쪽 위 + (24, 32)** 를 기준점으로 가장 가까운 삽입 지점을 찾는다(§5.3) | **삽입 커서** 자리에 들어간다. 커서 = 레일 위 깜빡이는 노란 띠(4 px) + "▶ 여기" 꼬리표. 기본 위치 = `main`의 끝 |
+| 미리 보기 | 들어갈 틈이 120 ms 동안 벌어지고(아래 블록이 64 px 밀림), 그 자리에 카테고리 색 50% 점선 윤곽 + 레일 점 미리 보기 | 커서 띠가 늘 보이므로 "어디에 들어갈지"가 누르기 전부터 보인다 |
+| 놓기 | 놓으면 "딸깍" + 블록이 자리로 80 ms 끼워지는 움직임 | 팔레트에서 커서 자리까지 블록이 **날아가는 250 ms 궤적**(어디에 들어갔는지 눈으로 따라감) + "딸깍" |
+| 다음 | 커서가 방금 놓은 블록 **바로 뒤**로 옮겨 간다(이어서 누르면 차례로 쌓인다) | 같음 |
+
+**삽입 커서**(CODING_ENGINE §3.3 ED-CUR1~5가 규칙의 정본, 화면은 그것을 보여 준다): 처음 = `main` 끝 · 프로그램 블록을 클릭 → 그 블록이 **선택**되고 커서는 그 블록 **뒤**로 · "🚩 시작" 클릭 → 맨 앞 · 빈 몸통·빈 ◇ 칸 클릭 → 그 자리 · 블록을 넣으면 커서는 그 블록 뒤, 단 **비어 있는 필수 ◇ 칸이 있으면 그 칸으로**(예: "만약"을 넣으면 커서가 조건 칸에서 깜빡) → 그다음 감싸는 블록이면 첫 몸통 안. 커서가 ◇·숫자 칸에 있을 때는 그 칸이 노란 점선으로 깜빡이고, 그때 감지·계산 블록을 누르면 그 칸에 들어간다. 맞는 칸이 없으면 "이 블록은 빈칸(◇)에 끼워요"(ED-CUR3). 키보드 ↑↓도 커서를 옮긴다(§5.11).
+
+**왜 둘 다 1급인가**: 마우스 드래그가 서툰 8~9세와 터치패드 사용자(PRD 가정 A-2)는 (b)만으로 모든 스테이지를 풀 수 있어야 한다. 튜토리얼은 (b)를 먼저, (a)는 두 번째 스테이지에서 알려 준다(GAME_DESIGN과 맞출 것).
+
+### 5.3 넉넉한 드롭 판정 (마우스 정밀도가 낮은 아이)
+
+| 규칙 | 값(Regular / Compact) |
+|---|---|
+| 후보 삽입 지점 | 모든 문장 사이 · 각 몸통의 처음과 끝 · 빈 몸통 자리 · 빈 조건 소켓 · 숫자 칩(`accepts_expression` 입력) |
+| 문장 지점 선택 | 기준점(블록 왼쪽 위 + (24,32))과 각 지점 가로선의 **세로 거리 ≤ 48 / 44 px** 중 가장 가까운 것 |
+| 가로 허용 범위 | 프로그램 영역 안 전체 + 영역 밖 **96 px**까지(블록이 반쯤 걸쳐도 인정) |
+| 중첩 깊이 고르기 | 세로 거리가 같거나 12 px 안이면, 기준점 x가 몸통 들여쓰기선 − 16 px보다 오른쪽이면 **안쪽**, 아니면 **바깥** |
+| 떨림 방지(히스테리시스) | 미리 보기 중인 지점에서 다른 지점으로 바뀌려면 새 지점이 **12 px 이상 더 가까워야** 함 |
+| 값 소켓(육각·둥근) | 끄는 블록 중심과 소켓 중심 거리 ≤ 56 / 48 px → 소켓이 커지며 빛남 |
+| 자동 스크롤 | 끄는 중 프로그램 영역 위·아래 64 px 띠에 들어가면 초당 400 px 스크롤 |
+| 놓을 곳이 없는데 놓음 | 팔레트에서 온 블록 → 팔레트로 200 ms 날아 돌아감(아무 일 없음) · 프로그램 블록 → **원래 자리로** 돌아감(지워지지 않음) |
+| 놓을 수 없는 자리 | 미리 보기 대신 블록 윤곽이 주황으로 바뀌고 이유 꼬리표 = CODING_ENGINE §3.4의 `reason_code` 문구(`core.editor.drop.<code>`: `wrong_context`·`type_mismatch` → "여기에는 예·아니요 블록(◇)이 들어가"처럼 **모양 그림과 함께**, `too_deep`·`too_many_nodes`·`block_limit`·`max_blocks`·`into_itself`·`recursive_call`·`locked`·`edit_locked`) — 놓으면 돌아감 |
+| 한도 초과 | 블록 수가 `max_blocks`·`block_limits`에 닿았으면 끌기 시작부터 막고 블록 수 칩이 흔들림(§5.8) |
+
+**역할 나눔**: *어디가 유효한가*는 domain — 끌기를 시작할 때 `ProgramModel.drop_targets(source, registry, palette, limits)`(CE §3.4)를 **한 번** 불러 유효한 자리 목록(`DropTarget{address, mode, ok, reason_code}`)을 받는다. *그중 어디가 가장 가까운가*는 화면 — `DropResolver`(Node 없는 순수 함수, `presentation/editor/drop_resolver.gd` 제안)가 위 수치로 고른다. 그래서 끄는 동안 프레임마다 엔진을 부르지 않는다(60 FPS). 모든 수치는 Phase 3 플레이테스트(또는 대리 점검)로 조정한다(추정값). 자동 테스트는 "기준점이 지점에서 ±47 px면 그 지점으로, ±49 px면 아님" 같은 경계값으로 `DropResolver`를 단위 테스트한다.
+
+### 5.4 ㄷ자 블록(반복·조건·함수)의 중첩 표현
+
+- 들여쓰기 40 px(Compact 32) = 팔 24 + 여백 16. 안쪽 몸통 바탕은 카테고리 색 10% → 깊이가 짝수면 6%, 홀수면 12%로 번갈아 칠해 **겹겹이 몇 단인지** 눈으로 센다.
+- 깊이 4부터는 팔에 작은 단계 점(●●●●)을 찍는다. 최대 깊이는 CODING_ENGINE의 `too_deep` 한도를 따른다 — 한도에 닿은 몸통은 끌기 미리 보기 대신 "더 깊이는 못 넣어요" 꼬리표.
+- 빈 몸통: 높이 56 점선 자리 + 흐린 글 "여기에 넣어요"(`core.ui.slot.empty_body`). `required` 몸통(CE 정의)이 비면 실행 시 그 자리가 깜빡인다(§6.7).
+- `if_else`의 두 몸통은 "✔ 그렇다면" / "✘ 그렇지 않으면" 띠로 나누고, 실행 중 고른 쪽만 밝게 남긴다(§6.3).
+- `repeat_times`의 꼬리 캡: ↻ + 횟수 배지 "×3", 실행 중엔 "2/3". `repeat_until`: 꼬리에 "⟲ ~할 때까지" + 조건 소켓 요약. `repeat_forever`(D-027): 꼬리에 "∞ 계속" + 작은 깃발 🏁("목표에 닿으면 멈춰요" 툴팁 `core.block.repeat_forever.help`).
+- 접기(선택, Could): ㄷ자 머리의 ▾를 누르면 "🔁 3번 반복 (블록 4개)" 한 줄로 접힌다(AST `ui.collapsed`, DATA_MODEL §5.3). 실행 강조가 접힌 블록 안으로 들어가면 자동으로 펼친다.
+
+### 5.5 파라미터 편집 — 큰 −/＋, 숫자 키패드 없음
+
+```text
+ 블록 위:  ➡ 앞으로 가기 ( 2 )        ← 숫자 칩 56×48, 글자 28 px 굵게 (히트 영역 64×56)
+ 칩 클릭 → 칩 위에 말풍선 팝오버(param_popover) 320×144:
+          ┌──────────────────────────────┐
+          │  [ − ]      2      [ ＋ ]     │   − / ＋ 버튼 72×72, 숫자 48 px
+          │        1 ─────●──── 9        │   범위 막대(누를 수 없음, 범위 보여 주기)
+          └──────────────────────────────┘
+```
+
+- 값은 누를 때마다 **바로** 바뀐다(확인 버튼 없음). 바깥을 누르거나 Esc로 닫힌다. 팝오버는 열린 블록을 가리지 않도록 블록 위(공간이 없으면 아래)에 뜬다.
+- 범위 `min`/`max`(InputParam, DATA_MODEL §4.4)에 닿으면 그 버튼이 비활성 + 숫자가 살짝 튕김(80 ms). 범위 밖 값은 만들 수 없으므로 `param_out_of_range` 검증 오류가 UI로는 생기지 않는다.
+- 꾹 누르기: 400 ms 뒤부터 150 ms마다 1씩. 마우스 휠(칩 위) ±1, 키보드 ←→ 또는 −/＋ ±1.
+- 범위 폭이 20을 넘으면(예: `value_number` −99~99, CE §1.3) 팝오버에 [−10] [＋10] 버튼(64×64)이 더 생긴다. 0을 지나 음수가 되면 숫자 앞에 큰 "−" 표시와 색 변화 없이 글자만(음수가 "틀림"처럼 보이지 않게).
+- 변수·계산 슬롯의 숫자 칩은 CE §3.6에 따라 편집기가 자동으로 넣은 `value_number`(블록 수에 안 셈)이며, 겉모양은 파라미터 칩과 같다.
+- `enum` 입력(있다면): 칩 대신 아이콘 버튼 줄(각 64×64).
+- 변경은 ProgramModel `set_param(node_id, name, value)` 1회 = 되돌리기 1칸(팝오버를 닫을 때 연속 변경을 1칸으로 합친다).
+
+### 5.6 값 슬롯(L3 조건 · L4 계산)
+
+- **조건 소켓**(육각, 빈 상태): 높이 48, 너비 120, 점선 + "?" 아이콘. 비어 있으면 실행 전 검증(`empty_slot`)으로 깜빡인다.
+- **숫자 칩 + 식**(`accepts_expression=true`, L4): 칩에 둥근 알약(`value_variable`, `op_*`)을 끌어다 놓으면 칩 자리에 알약이 들어가고 칩은 사라진다. 알약을 빼면 칩이 원래 숫자로 돌아온다. 리터럴이 들어 있는 칩도 소켓처럼 받는다(덮어쓰기 미리 보기).
+- 알약 안 알약(중첩 계산)은 깊이 2까지만 화면에서 권장 — 그 이상은 검증기 한도(`too_deep`)를 따른다(CE).
+- **실행 중 값 보기**(REQ-BLOCK-020 「실행 중 현재 값을 화면에서 볼 수 있다」): 변수 블록·알약 오른쪽에 작은 값 말풍선 "= 6"이 실행 중 갱신된다. 프로그램 영역 머리줄 아래 **변수 띠**(높이 48)에 `🧮 연료 6 · 걸음 2`처럼 모든 변수의 현재 값이 보인다(변수가 있는 스테이지만).
+
+### 5.7 선택 · 지우기 · 복사 · 되돌리기
+
+| 동작 | 방법 | 피드백 |
+|---|---|---|
+| 선택 | 프로그램 블록 클릭(끌지 않고) | 4 px 흰 테두리 + 위에 작은 도구 띠 `[🗑 빼기] [⧉ 복사] [🔁 감싸기] [↥ 풀기]`(각 64 높이, 레이블 포함 — CE §3.3 "큰 버튼"). 감싸기 = 팔레트에 있는 감싸는 블록(`repeat_*`·`if`·`if_else`) 중 하나를 골라 선택 블록을 그 안에 넣기(CE `Wrap`), 풀기 = 감싸는 블록을 없애고 안쪽을 펼치기(`Unwrap`, 감싸는 블록일 때만 보임). Shift+클릭으로 같은 목록의 연속 블록 여러 개 선택(감싸기용, Could) |
+| 지우기 | ① 휴지통(끄는 중 프로그램 영역 오른쪽 아래에 96×96으로 나타남)에 놓기 ② **팔레트 위에 놓기** ③ 도구 띠 🗑 ④ Delete/Backspace | 블록이 "뿅" 하고 작아지며 사라짐(200 ms). 2개 이상(ㄷ자+안쪽)이 지워지면 토스트 "블록 4개를 뺐어 · ↶ 되돌리기"(`core.ui.toast.removed`) |
+| 복사 | 도구 띠 ⧉ → 선택 블록 바로 뒤에 복사본(`node_id`는 새로 발급 — DATA_MODEL `next_node_seq`) | 복사본이 옆에서 미끄러져 들어감 |
+| 되돌리기 / 다시하기 | 머리줄 ↶ ↷(64×64, 아이콘만 허용 목록) · Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z(또는 Ctrl+Y) | 바뀐 블록이 300 ms 반짝 |
+| 모두 지우기 | 머리줄 ⋯ 메뉴 → "모두 지우기" → **확인 대화 상자**(REQ-UI-811): "블록을 모두 뺄까? · 되돌리기로 다시 가져올 수 있어" [그대로 두기(기본)] [모두 빼기] | 되돌리기 1칸으로 복구 가능 |
+
+되돌리기 깊이는 CODING_ENGINE K-14 = **100단계**(UI 요구 최소 30칸을 넘음). 실행·Reset·Restart는 되돌리기 기록에 넣지 않는다(편집만). 스테이지를 나가면 기록은 사라지고 초안(`drafts`)만 남는다.
+
+### 5.8 블록 수 한도 표시 (원문 §6 W2 「제한된 블록으로」, REQ-BLOCK-041)
+
+- 머리줄 **블록 수 칩**: `🧩 7 / 12`(`core.ui.block_count` = "블록 {used}/{max}") + 칩 아래 12칸 막대. `max_blocks`가 없으면 `🧩 7`만.
+  - 상태: 평소 흰 칩 · 80% 이상 = 색 변화 없이 막대 칸만 채워짐(압박 없이 "얼마 남았나"만 — D-026) · 한도 도달 = **주황**(`oops.orange`) 테두리 + 🔒 + 팔레트 전체 흐려짐(70%) · 넘음(초안 복원 등으로 생길 때만) = **주황** 채움 + "!" — 실행 버튼 비활성 + 안내 "블록이 너무 많아. 몇 개 빼 볼까?"(`core.validate.max_blocks_exceeded`). **빨강은 쓰지 않는다**(D-035, QD-9 — CODING_ENGINE §3.8의 "카운터가 빨갛게"는 이 문서의 주황으로 읽는다).
+- 블록별 한도(`block_limits`): 팔레트 타일 오른쪽 위 배지 "×2"(남은 개수). 0이 되면 타일 흐림 + 🔒 + 툴팁 "이 블록은 다 썼어"(`core.ui.palette.limit_reached`).
+- 셈은 DATA_MODEL §5.6 `blocks_used`와 **같은 함수**를 쓴다 — 칩 숫자와 별점 판정 숫자가 어긋나지 않게(CE 공용 함수). CODING_ENGINE K-15에 따라 숫자 칸(`value_number`)은 세지 않으므로, 숫자 알약을 넣어도 칩 숫자는 그대로다(아이에게 "숫자는 블록으로 안 세" 툴팁).
+- 3별 기준(par)을 퍼즐 화면에 보일지는 GAME_DESIGN 결정(U-UX-13). 보인다면 미션 패널 안 "도전: 블록 7개 이하로 ★★★"로만(퍼즐 화면 상단에는 넣지 않음 — 압박 완화, D-026).
+
+### 5.9 팔레트 — 구성 · 잠금 · 새 블록 등장
+
+- **내용 = 스테이지 `palette.blocks`만**(REQ-BLOCK-036). 아직 배우지 않은 블록은 보이지 않는다(잠긴 실루엣도 두지 않음 — 화면을 단순하게).
+- **순서·묶음**: 카테고리 순서 motion → action → loop → condition → function → variable → math → logic(§7.2), 같은 카테고리 안은 `blocks.json` 순서. 카테고리가 2개 이상이면 묶음마다 얇은 머리(아이콘 + 이름 22 px, 높이 32 — 누를 수 없음).
+- **타일**: [아이콘][이름] 248×64(Compact 176×64, 이름 2줄 허용). 마우스를 400 ms 올리면 툴팁 = 한 줄 설명(`desc_key`) + 작은 그림(보코가 하는 동작 3프레임, 아이콘 세트에 포함).
+- **새 블록 등장**(그 블록을 처음 보는 스테이지 — 저장 `ui_state.seen_blocks`, DM-UX-04):
+  1. 스테이지가 열리면 가운데에 **새 블록 카드**(`new_block_card`, 720×480 모달): 큰 블록 그림 · 이름 · 한 줄 설명 · 보코가 그 동작을 하는 짧은 반복 그림 · [알았어! ✓](주 행동). 움직임 줄이기면 반복 그림 대신 정지 그림 3장.
+  2. 카드를 닫으면 블록이 팔레트 자리로 **날아 들어가고**(400 ms) 타일에 "NEW" 리본(첫 사용까지 유지).
+  3. 배움 노트 블록 사전에 그 블록 카드가 생긴다(REQ-UI-010).
+- **팔레트가 길 때**: 위아래 ▲▼ 버튼(64×64) + 휠. 자동 스크롤은 하지 않는다(아이가 잃어버리지 않게).
+- **즉시 실행(제안 Q-08, REQ-BLOCK-903 Could — CODING_ENGINE §11)**: 채택되면 팔레트 타일과 프로그램 블록에 마우스를 올렸을 때 오른쪽 끝에 "▶ 해 보기" 미니 버튼(히트 48×48, 툴팁 `core.ui.instant.try`). IDLE·STOPPED·EXPLORED에서만(실행 중 비활성, 끝 상태면 먼저 자동 Reset — CE IX-R1). **지금 보드 상태에서** 그 블록만 실행하고 평가·보상·별과 무관 — 목표를 다 이뤄도 성공이 아니라 배너 "길을 찾았어! 이제 블록으로 프로그램을 만들어 볼까?"(별·코인 없음, IX-R2). 상태 칩 "둘러보는 중"(EXPLORED). 선택 확장 "● 기록하기" 토글(프로그램 영역 머리줄)을 켜면 해 본 블록이 커서 자리에 차례로 쌓인다(CE §11.4). 채택 전까지 숨김(U-UX-11).
+
+### 5.10 함수·변수 이름 — 키보드 없이 (CODING_ENGINE BD-4·BD-7)
+
+- 아이는 이름을 **타이핑하지 않는다**. 함수 = 그림 이름 프리셋 8개(`core.func.preset_a`~`preset_h`, 예: ⭐ 별 · 🌙 달 · ☁ 구름 …), 변수 = 프리셋(`core.var.preset_*`) 또는 스테이지가 준 이름(예: ⛽ 연료 `core.var.fuel`). 프리셋의 그림·이름 목록은 GAME_DESIGN, 키 형식은 DATA_MODEL §5.2.
+- 고르는 방법: `function_define`·변수 블록을 넣으면 이름 칩이 자동으로 빈 프리셋을 고르고(`f1`~`f8` 빈 번호 — 아이에게 안 보임), 칩을 누르면 그림 이름 8개 격자(각 120×96)에서 바꾼다.
+- 자유 이름(`label`, ≤ 12자)은 형식만 있고 **v1 편집기에는 노출하지 않는다**(CE BD-4 — 타이핑 부담·실명 유입 방지, D-011).
+- 함수를 만들면 팔레트 맨 위 "📦 내 함수" 묶음에 그 함수의 **부르기 타일**(`function_call`, 같은 그림·이름)이 자동으로 생긴다. 프로그램 영역에서는 "📦 내 함수" 구역(레일 아래)에 정의 블록이 놓인다.
+- 변수가 있는 스테이지는 프로그램 영역 머리줄 아래 변수 띠(§5.6)에 그림 이름 + 현재 값.
+
+### 5.11 키보드만으로 편집 (REQ-UI-808 확장, §8)
+
+| 키 | 동작 |
+|---|---|
+| Tab / Shift+Tab | 영역 이동: 상단 바 → 팔레트 → 프로그램 → 제어 바 (포커스 링 §7.3) |
+| ↑ ↓ (팔레트) | 블록 고르기 · Enter = 커서 자리에 넣기 |
+| ↑ ↓ (프로그램) | 삽입 커서·선택을 위아래로 · → = ㄷ자 몸통 안으로, ← = 밖으로 |
+| Enter (프로그램) | 선택 블록의 첫 파라미터 팝오버 열기 |
+| Alt+↑ / Alt+↓ | 선택 블록을 한 칸 위/아래로 옮기기(`move`) |
+| Delete / Backspace | 선택 블록 빼기 |
+| Ctrl/Cmd+Z · Ctrl/Cmd+Shift+Z | 되돌리기 · 다시하기 |
+| Ctrl/Cmd+D | 복사 |
+
+### 5.12 코치 마크(튜토리얼) 대상 ID — `TutorialStep.highlight.ui` 값 목록 (DATA_MODEL §7.12)
+
+형식 `^[a-z_]+(:[a-z0-9_]+){0,2}$`. 모르는 값은 모듈 검증 경고 + 강조 없이 말풍선만 표시.
+
+| 값 | 가리키는 것 |
+|---|---|
+| `palette` · `palette_block:<block_id>` | 팔레트 전체 · 특정 타일 |
+| `program_area` · `program_start` · `program_end` · `insert_cursor` | 프로그램 영역 · 🚩 시작 · ☁ 끝 · 삽입 커서 |
+| `program_node:<node_id>` · `param_chip:<node_id>:<param>` | `starter_program`의 특정 블록 · 그 블록의 숫자 칩 |
+| `block_counter` · `undo_button` · `trash` | 블록 수 칩 · 되돌리기 · 휴지통(끄는 중) |
+| `run_button` · `step_button` · `stop_button` · `reset_button` · `speed_toggle` · `hint_button` | 제어 바 |
+| `mission_button` · `guide_button` · `goal_chips` · `pause_button` | 상단 바 |
+| `board` · `board_actor` · `camera_buttons` | 3D 영역 · 보코 · 카메라 버튼 |
+
+코치 마크 표시: 대상 바깥을 `#1E2A3B` 60%로 어둡게, 대상은 모서리 16의 밝은 구멍 + 2 px 흰 테두리 + 숨쉬는 빛(1.2 s 주기 — 움직임 줄이기면 정지). 보코 말풍선(≤ 30자) + 손가락 그림이 끌기 경로를 1회 보여 줌. `advance_on`(DATA_MODEL)에 맞춰 넘어가고, 오른쪽 위 "건너뛰기"(64 px) 항상 있음.
+
+### 5.13 BlockEditor가 내는 의도(intent) — 다른 계층과의 계약 초안
+
+| UI 의도 | 받는 쪽 | 비고 |
+|---|---|---|
+| `insert(block_id, parent_node_id, slot, index)` · `move(node_id, parent_node_id, slot, index)` · `remove(node_id)` · `set_param(node_id, name, value)` · `duplicate(node_id)` · (ㄷ자로 감싸기/풀기 `wrap`/`unwrap` — 채택 시) · `undo()` · `redo()` | ProgramModel(domain) | 이름·시그니처는 CODING_ENGINE §3(명령 패턴 Insert·Move·Remove·SetParam·Wrap·Unwrap·Duplicate, K-14)이 정본. 모든 연산은 성공/실패 `Result`를 돌려주고, 실패(규칙 위반)면 UI는 블록을 원래 자리로 돌린다. **떠 있는 블록(어디에도 안 붙은 블록)은 없다**(CE K-14) — 놓을 곳이 없으면 돌아간다(§5.3) |
+| `drop_targets(source, registry, palette, limits)` 질의(끌기 시작 때 1회) · `can_place(block_id, slot)` | ProgramModel · BlockRegistry(domain) | 유효한 자리·거절 이유(CE §3.4). 모든 변경은 `ProgramModel.apply(EditOp) -> Result`(CE §3.2) |
+| `program_changed` → 초안 저장 디바운스 | StageManager | 저장 시점은 ARCHITECTURE §6.5 |
+| `run_requested` / `step_requested` / `stop_requested` / `reset_requested` / `restart_requested` | CodingEditorScreen → ExecutionController | §6.1. BlockEditor는 ExecutionController를 직접 부르지 않고 화면 루트가 중계(REQ-BLOCK-040) |
+
+**어린이 관점 확인**: 드래그가 서툴러도 "누르면 들어가고, 날아가는 걸 보며 어디 들어갔는지 안다". 잘못 놓아도 블록이 사라지지 않고 제자리로 돌아온다. 실수로 지워도 ↶ 한 번이면 돌아온다.
+
+---
+
+## 6. 실행 시각화 (방식 B — 명령 실행·실패 원인·고쳐서 다시)
+
+관련 REQ: REQ-EXEC-009·011·012·013·014·015·016·017·018·019·021·022, REQ-UI-015·017·019, REQ-PLAY-012·013·018, REQ-PROG-005·017·018·019·903, REQ-BLOCK-020 · D-026 · CODING_ENGINE(B1)과 맞출 것: "보이는 단계" 단위, FailureInfo 코드 목록, `FailureExplanation` 필드 · GAME_DESIGN(B3)과 맞출 것: 별·보상 값, 실패·힌트 문구
+
+### 6.1 제어 바 상태 표 (ExecutionController.State → 버튼)
+
+UI 상태는 `ExecutionController.get_state()` + "보드가 처음 상태인가"(`board_at_start`) + 프로그램 비었는가로 정한다. 상태 이름은 **ARCHITECTURE v0.3 §5.11 = CODING_ENGINE §6.1**의 10개(끝 상태를 `ENDING`·`SUCCEEDED`·`FAILED`로 나누고 `CLOSED`를 더한 확정본 — AMP-4 반영됨)를 그대로 쓴다. `WAITING_PRESENTATION`은 UI에서 RUNNING 또는 STEPPING과 같게 취급하고, `CLOSED`(스테이지를 나감)에서는 제어 바를 그리지 않는다.
+
+| UI 상태 | 조건 | 실행 버튼 | 한 단계 | 멈춤 | 처음 자리로 | 힌트 | 편집 | 상태 칩 |
+|---|---|---|---|---|---|---|---|---|
+| **준비** | IDLE ∧ board_at_start | ▶ **실행**(`core.ui.run`) → `prepare()` 후 오류 없으면 `run()`. 프로그램이 비면 비활성 + 툴팁 "블록을 먼저 넣어 줘" | ▶\| → `prepare()` 후 `step()` | 비활성 | 비활성 | ✔ | ✔ | "준비 완료" |
+| **실행 중** | RUNNING | 눌린 모양 + 비활성("실행 중…") | ✔ `step()` → 한 단계 모드로(CE 전이: RUNNING → STEPPING, 다음 보이는 단계에서 멈춤) | ✔ `stop()` | ✔ `reset()`(멈추고 바로 처음 자리로) | ✔(실행은 계속) | 🔒 | "▶ 실행 중 · n번째" |
+| **한 단계 모드** | PAUSED (한 단계가 진행 중인 STEPPING 동안에는 한 단계 버튼만 눌린 모양·비활성, 나머지 같음) | ▶ **계속**(`core.ui.continue`) → `run()`(CE 전이: PAUSED·STEPPING → RUNNING, 멈춘 자리에서 이어서) | ✔ `step()` | ✔ | ✔ | ✔ | 🔒 | "▶\| 한 단계 · n번째" |
+| **결과 연출** | ENDING | 비활성 | 비활성 | ■ → **연출 건너뛰기**(CE 전이 표) | ✔ | ✔ | 🔒 | "해냈어!" / "아깝다!" |
+| **멈춤/끝(실패)** | STOPPED ∨ FAILED | ⟳ **다시 실행**(`core.ui.restart`) → `prepare()` 후 `restart()` = Reset 후 곧바로 Run(원문 §5.3 재시작, CE §6.3) | ✔ → `prepare()`(보드가 처음으로) 후 `step()` | 비활성 | ✔ | ✔(실패 n회 뒤 빛남) | ✔ | "■ 멈췄어" / "아깝다!" |
+| **끝(성공)** | SUCCEEDED | (보상 화면이 덮음) 보상 화면에서 "다시 하기"를 고르면 `reset()` 후 **준비** | | | | | | "해냈어!" |
+| **검증 실패** | Run/Step 직후 `prepare()`가 오류를 돌려줌 | 실행 버튼 흔들림(300 ms) 후 **준비**로 | | | | | ✔ | "아직 준비가 덜 됐어" |
+| **둘러보기**(즉시 실행 채택 시) | EXPLORED(CE §11.3) | ▶ 실행 → `prepare()`가 보드를 처음 자리로 되돌린 뒤 실행(IX-R4) | ✔ | 비활성 | ✔ | ✔ | ✔ | "둘러보는 중" |
+
+- IDLE에서 "처음 자리로"는 엔진상 허용(CE §6.1)이지만 화면에서는 **비활성**으로 둔다 — 눌러도 아무것도 바뀌지 않아 "고장 났나?" 하게 만들지 않기 위해.
+- **연타 안전**: 버튼 입력은 상태가 바뀔 때까지 무시하지 않고 그대로 ExecutionController에 넘긴다 — 컨트롤러가 허용 안 된 전이를 무시·기록하고(REQ-EXEC-004), 세대 번호가 늦은 콜백을 버린다(ARCHITECTURE §6.4). UI는 상태 신호(`state_changed`)로만 버튼을 다시 그린다.
+- **단축키**(REQ-UI-808, Could — 채택 시): 실행 F5 · 한 단계 F6 · 멈춤 F7 · 처음 자리로 F8 · 힌트 F1. 버튼 툴팁에 단축키를 함께 보인다. 마우스만으로 모든 기능이 된다(ARCHITECTURE §11.1).
+- **재시작과 초기화가 따로 보이는가**(용어집 Reset/Restart): Reset은 언제나 "↺ 처음 자리로" 버튼, Restart는 멈춤/끝 상태에서 실행 버튼이 "⟳ 다시 실행"으로 바뀐 것 + 일시정지 메뉴의 「⟳ 다시 실행」(실행 중에도 — 메뉴를 닫고 `prepare()` → `restart()`, WF-10). 둘 다 블록은 지우지 않는다.
+- **표기 하나로(QD-8)**: 문서 용어 재시작(Restart) ↔ 화면 "다시 실행"(ko)·"Run again"(en) ↔ 키 `core.ui.restart` ↔ `ExecutionController.restart()`. 화면 어디에서도 "다시 시작"·"다시 하기"를 Restart의 이름으로 쓰지 않는다 — 「↺ 다시 하기」는 보상 화면에서 **같은 스테이지를 처음 자리에서 다시 풀기**(`reset()` 후 준비, `core.ui.reward.retry`)라는 다른 동작이다(§6.12, WF-09).
+
+### 6.2 현재 실행 중인 블록 강조 (REQ-EXEC-014)
+
+- 신호: `node_entered(node_id, generation)` — 현재 세대가 아니면 무시. 강조된 `node_id` == 인터프리터의 현재 `node_id`(REQ-EXEC-014 수용 기준, 통합 테스트).
+- 표시(동시에 4가지 — 색 하나에 기대지 않음): ① 블록 테두리 4 px 흰색 + 바깥 2 px 잉크색 ② 블록 1.04배로 커짐(80 ms) ③ 레일 점이 노란 별 모양으로 바뀌며 맥박(움직임 줄이기면 정지) ④ 레일 왼쪽 바깥에 ▶ 표시.
+- 프로그램 영역은 강조 블록이 보이도록 자동 스크롤(블록이 보이는 영역 위아래 20% 밖으로 나가면 200 ms 스크롤). 아이가 실행 중 직접 스크롤하면 3초 동안 자동 스크롤을 쉰다.
+- 함수 안으로 들어가면 아래 "내 함수" 구역의 함수 블록이 강조되고, 부른 `function_call` 블록에는 "⤵ 함수 실행 중" 꼬리표가 남는다(`Command.call_stack`, DATA_MODEL §10.1).
+- 감지·조건처럼 명령 없는 단계도 강조는 한다(최소 표시 시간 = 1배속에서 250 ms — 너무 빨라 안 보이는 것을 막음. 0.5배속 500 ms, 2배속 125 ms). 이 최소 시간은 표현 계층의 대기이며 VM 결과에 영향이 없다(D-005).
+
+### 6.3 실행 순서 표시 (REQ-EXEC-015, 원문 §2.3-B 「실행 순서를 시각적으로 확인」)
+
+| 표시 | 어디 | 규칙 |
+|---|---|---|
+| **레일 순번** | 프로그램 영역 레일 점(지름 28) | 블록이 처음 실행될 때 점에 순번(1, 2, 3…) — `gameplay.show_step_numbers`(DATA_MODEL)가 끄면 숫자 대신 채운 점. 반복으로 같은 블록을 다시 실행하면 숫자를 **가장 최근 순번**으로 바꾸고 점 옆에 "×3"(몇 번 실행했나) 작은 배지 |
+| **단위 진행** | 숫자 칩 | `move_forward(3)`처럼 단위 명령이 여럿인 블록은 실행 중 칩이 "2/3"으로 바뀐다(`Command.unit_index/unit_count`, CE §6.5) |
+| **반복 횟수** | ㄷ자 꼬리 캡 | `repeat_times` "2/3", `repeat_until` "2번째", `repeat_forever` "∞ 5번째" |
+| **고른 분기 · 왜?** | `if`/`if_else`/`repeat_until` 머리와 몸통 | 조건 소켓에 판정 결과 배지 ✔ 예 / ✘ 아니요 + 고르지 않은 몸통은 40% 흐리게. **조건 설명 말풍선**(CE §9.3 조건 설명 트리, 키 `core.debug.*`): "앞 칸에 벽이 있어서 '예'" — 한 단계 모드에서는 자동으로, 자동 실행 중·끝난 뒤에는 조건 블록을 누르면(프로그램 영역 안, 3D를 가리지 않음) |
+| **감지 근거** | 3D 보드 | 감지 블록 단계에서 보코 앞(또는 발밑) 칸에 살짝 빛나는 네모 + 머리 위 작은 말풍선 "앞이 막혔나? → 응!"(아이콘 위주, `SenseResult.reason`을 아이콘으로: 벽 🧱·물 💧·빈 곳 ☁·문 🚪·없음 ✔ · 구름 발판이 다음 박자에 없음 = ☁⏳ — `sense_blocked`는 `tick + 1` 기준, §6.15). 실행 기록(TraceEntry `kind=sense`)과 같은 값 |
+| **발자국 길** | 3D 보드 | 보코가 지나간 칸에 발자국 데칼 + 순번 숫자(그 칸에 처음 들어간 명령의 `Command.seq`). 같은 칸을 다시 지나면 숫자가 겹치지 않게 최근 것만 크게. 점프는 포물선 점선 |
+| **명령 수** | 상태 칩 | "n번째"(= `commands_executed`, 원문 §8 명령 실행 횟수와 같은 수) |
+
+표시 자료는 `ExecutionDebugger`(CE §9.6: `trace_appended`·`get_block_run_counts()`·`get_path_cells()`·`get_condition_explanation()`)와 SimulationEvent에서 만든다 — UI가 스스로 실행 순서를 계산하지 않는다. CE §9.5는 "이미 실행한 블록을 옅게"를 예로 들지만, 화면에서는 블록 글자 대비를 지키기 위해(UX-R11) **블록 자체는 흐리게 하지 않고** 레일 점을 채우고 번호를 찍는 것으로 "지나간 길"을 보인다(흐리게 하는 것은 고르지 않은 분기뿐). 순번·발자국은 다음 Run·Reset 때 지워지고, **실패·멈춤 뒤에는 남아 있어** 아이가 "어디까지 갔나"를 본다(REQ-EXEC-018).
+
+### 6.4 한 단계 실행일 때의 표시 (REQ-EXEC-013)
+
+- 한 번 누르면 **보이는 단계 1개**(블록 1개 진입 또는 명령 1개 표현 완료 — ARCHITECTURE §6.3, 단위는 CODING_ENGINE 확정)만 진행하고 멈춘다.
+- 멈춰 있는 동안 **한 단계 정보**(CE §9.4 `get_step_info()`)를 나눠 보여 준다: 상태 칩 2줄 = ① 진행("3번째 · 3번 중 2번째", 함수 안이면 "⭐ 함수 안") ② 방금 일어난 일("보석을 주웠어", "콩! 벽이야") · 조건 판단 = 조건 블록 옆 설명 말풍선(§6.3) · 변수 = 변수 띠(§5.6, 바뀐 값 반짝) · 보코 상태 = BoardOverlay 왼쪽 아래 작은 칩(💎 2 · 🔑 1 · ⛽ 3 — 그 스테이지에 있는 것만). 문장은 모두 디버거가 주는 키 + 인수(`core.debug.*`).
+- 멈춰 있는 동안: 방금 실행한 블록 = 강조(§6.2) · **다음에 실행할 블록** = 점선 테두리 + "다음" 꼬리표(`core.ui.step.next`) — 다음 블록을 아직 모르면(조건 판단 전) 조건 블록 자체에 "다음: 확인하기" 표시.
+- 상태 칩 "▶| 한 단계 · 3번째". 제어 바 위에 처음 한 번만 코치 말풍선 "한 단계를 누를 때마다 보코가 한 걸음씩 움직여"(`seen_tips`, DM-UX-04).
+- Step만 반복한 최종 상태 == Run 최종 상태(REQ-EXEC-013 수용 기준) — UI는 같은 신호만 그리므로 따로 할 일이 없다.
+
+### 6.5 속도 조절
+
+- 토글 3단: 🐢 느리게 0.5× → 🚶 보통 1× → 🐇 빠르게 2× → 다시 🐢. 설정 화면에는 0.5~3.0 슬라이더(`gameplay.execution_speed`, DATA_MODEL)가 있고, 토글은 그 값을 세 프리셋 중 가장 가까운 것으로 보여 준다.
+- 바꾸면 **다음 표현부터** 즉시 반영(`ExecutionController.set_speed()`, ARCHITECTURE §6.6). 2배속 이상이면 걷기 대신 달리기 애니메이션(ARCHITECTURE §9.1 표 — 선택).
+- 속도는 설정에 저장되어 다음 스테이지에도 유지(아이가 고른 속도 존중).
+- 실행 시간 한도는 **1배속 환산**(CE LIM-T4) — 🐢 느리게 보는 아이가 시간 한도 때문에 손해 보지 않는다. 그래서 화면에 "느리게 하면 시간이 모자랄 수 있어" 같은 안내는 필요 없다.
+
+### 6.6 실행 중 편집 잠금 표시 (CODING_ENGINE §3.5 · DT-8 `edit_locked`)
+
+- 잠금 구간 = `ExecutionController.is_editing_locked()`가 참인 상태(RUNNING·STEPPING·WAITING_PRESENTATION·PAUSED·ENDING). 이때 프로그램 영역 위에 흰 30% 베일, 팔레트 60% 흐림, 머리줄 오른쪽에 작은 🔒 칩(누를 수 없음).
+- 블록을 끌거나 칩·되돌리기를 누르면: 블록은 제자리(움직이지 않음) + 그 자리에서 말풍선 **"멈추고 고쳐 볼까?"**(`core.editor.drop.edit_locked`) + 말풍선 안 **[■ 멈추기]** 버튼(160×64, = `stop()`) — 제어 바까지 눈을 옮기지 않아도 된다. 제어 바의 멈춤 버튼도 1회 맥박.
+- 카메라 버튼·힌트·미션 다시 보기·배움 노트는 잠금 중에도 된다(힌트 3단계 유령 블록은 겹쳐 그리기일 뿐 편집이 아님 — CE §6.9).
+- 끝나면(SUCCEEDED·FAILED·STOPPED) 바로 편집 가능. 보드는 끝 자리(실패 표시 포함)를 그대로 보여 주어 "어디서 어긋났는지" 보면서 고친다. 실패 표시가 붙은 블록을 고치거나 빼면 그 블록의 표시만 사라진다(CE §3.5). 다음 Run/Step 때 보드는 저절로 처음 자리로(`prepare()`).
+
+### 6.7 실행 전 검증 문제 표시 (REQ-EXEC-002·016, CODING_ENGINE §4.5·§10.5)
+
+Run/Step을 누르면 `prepare()`가 `ValidationIssue` 목록을 돌려준다(순서 결정적 — CE §4.4). 오류가 있으면 실행하지 않고:
+
+1. 실행 버튼 흔들림(3회 × 6 px, 300 ms) + 부드러운 "통"(`core.sfx.soft_bonk`).
+2. **말풍선은 한 번에 1개** — 목록의 첫 오류 블록(또는 빈 자리) 옆, 머리 **"아직 준비가 덜 됐어"**(`cheer_key`) + `core.validate.<code>` 한 문장. 자동 스크롤로 보이게. 빈 자리(`empty_slot` — ◇ 조건 칸 등)는 그 자리 자체가 깜빡인다.
+3. 나머지 오류 블록은 **주황 점선 테두리만**(말풍선 없음). 첫 오류를 고치면 다음 오류에 말풍선이 옮겨 간다 — 고칠 것이 여러 개여도 한꺼번에 쏟아지지 않는다.
+4. "오류·에러·잘못" 낱말을 쓰지 않는다(CE §4.5). 테두리 색은 CE 문서의 "빨간 테두리" 대신 `oops.orange`(UX-R22 — 빨강 금지).
+5. 경고(`severity=warning`: `empty_loop_body`·`repeat_zero_times`·`empty_branch`·`empty_function_body`·`unreachable_after_forever`·`unused_variable`·`unused_function`)는 실행을 막지 않고 블록에 회색 "?" 배지만, 실행이 끝난 뒤 상태 칩의 "살펴볼 것"에 모인다(§6.9).
+6. `empty_program`: Run·Step 비활성 + 팔레트가 한 번 반짝(실행해서 "목표 미달"이 나오는 허무한 경험을 막음 — CE §4.5).
+
+문구 예(아이 말·반말로 다듬은 최종안 — CE §10.1이 문장 최종본을 UI_UX_SPEC에 맡김): `empty_slot` "여기 ◇ 칸에 질문 블록을 넣어 줘" · `loop_body_required` "반복 안에 블록을 넣어 줘" · `missing_param` "어떤 함수(변수)인지 골라 줘" · `recursive_call` "함수 안에서 자기 자신을 부르면 끝나지 않아" · `unknown_function` "이 함수는 아직 안 만들었어" · `max_blocks_exceeded` "블록이 너무 많아. 몇 개 빼 볼까?" · `repeat_zero_times`(경고) "0번 반복이면 안쪽 블록은 안 해". **모든 `core.validate.*`·`core.fail.*`·`core.warn.*` 코드에 문구와 표시 위치가 있어야 한다**(REQ-EXEC-016, CE §10.6 DBG-T06 + UX-A07).
+
+### 6.8 종료 실패 — 실패 패널 (REQ-EXEC-016·017·905, REQ-PROG-017·018·904, D-026, D-032)
+
+종료 실패(`RunReport.ended_by = failed`, `FailureInfo.terminal = true`)는 **세 곳에 동시에** 보인다 — "어디서(칸)·어느 블록에서·왜". 자료는 `ExecutionDebugger.explain(failure) -> FailureExplanation`(CE §10.2: `code`·`terminal`·`cheer_key`·`message_key/args`·`tip_key`·`node_id`·`mark_cells`·`board_marker`·`block_marker`·`suggest{try_step, hint_level}`)을 **그대로** 쓴다 — UI가 원인을 다시 계산하지 않는다.
+
+1. **보드**: `mark_cells`에 주황 고리(지름 0.9칸, 천천히 맥박 — 움직임 줄이기면 정지) + `board_marker` 아이콘. 보코는 `fail` 애니메이션(GAME_DESIGN §3.4 — 구름 위로 통통 튀어 돌아오기, 울거나 다치는 모습 금지).
+2. **블록**: `node_id` 블록에 `block_marker`(흔들기 3회 × 6 px / 빛 / 테두리) + 주황 "!" 배지, 자동 스크롤로 보이게.
+3. **실패 패널**(`failure_panel`): BoardView 안 **위 또는 아래 가장자리에 붙는 카드** — `mark_cells`·보코가 있는 쪽의 **반대쪽 가장자리**에 붙여 실패 칸을 가리지 않는다. Regular: 너비 = BoardView − 32, 높이 ≤ 200 / Compact: 너비 = BoardView − 24, 높이 ≤ 176.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ┌─────┐  아깝다!                                    (cheer_key, 32 px Jua)      │
+│ │ 보코  │  보코가 구멍에 빠졌어.                         (message_key, 26 px)         │
+│ │ 얼굴  │  💭 구멍 앞에서 멈추거나 돌아가 볼까?            (tip_key, 24 px — 정답 아님)    │
+│ └─────┘          [💡 힌트 보기]  [▶| 한 단계씩 보기]  [✓ 고쳐 볼게]   ← 각 높이 64      │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- 버튼: 💡 = `suggest.hint_level > 0`일 때(다음 힌트 단계 열기), ▶| = `suggest.try_step`일 때(`prepare()` 후 `step()` — 한도·무한 반복·목표 미달처럼 따라가 보면 좋은 실패), ✓ = 패널을 작은 칩("아깝다! ▾", 다시 펼치기)으로 접기. 아이가 블록을 고치기 시작하면 패널은 저절로 칩으로 접힌다. 보드 고리·블록 "!"는 다음 Run/Reset까지 남는다.
+- 머리말(`cheer_key`)은 "아깝다! / 거의 다 왔어! / 괜찮아!" 중 돌아가며(CE §10.1). 기준 해답은 어떤 경우에도 패널에 나오지 않는다(REQ-PROG-018).
+
+| `code`(CE §10.3 · BRIEF D-032 종료 실패 목록) | 보드 표시(`board_marker`) · 보코 | 패널 문장 예(ko 반말 최종안 / en) — 키는 CE 그대로. message·💭 tip **각각** ≤ 30자·1문장(§1.3 실패 설명, UX-R13) |
+|---|---|---|
+| `fell_void` (+ 변형 `.conveyor`·`.vanish`) | ☁ 구름 고리 · 떨어졌다가 구름 타고 복귀 | "보코가 구멍에 빠졌어." 💭 "구멍 앞에서 멈추거나 돌아가 볼까?" / "Boko fell into a hole." · `.vanish`(서 있던 구름 발판이 사라짐, D-031·DATA_MODEL §6.3 TP-3): "구름이 사라져서 보코가 떨어졌어." 💭 "구름이 있을 때 건너가 볼까?" / "The cloud faded and Boko fell." |
+| `fell_water` | 💧 물보라 · 튜브 타고 둥둥 | "첨벙! 물에 빠졌어." 💭 "다리를 펼 방법이 있을까?" / "Splash! Into the water." |
+| `out_of_fuel` | ⛽ 게이지 깜빡 · 분사구 "푸시식" | "연료가 다 떨어졌어." 💭 "연료 전지를 먼저 주워 볼까?" / "Out of fuel!" |
+| `conveyor_loop` | ↻ 고리 칸들 · 빙글빙글 | "컨베이어가 보코를 계속 돌리고 있어." 💭 "스위치로 컨베이어를 꺼 볼까?" / "The belts keep spinning Boko around." |
+| `goals_not_met` (`core.fail.goals_not_met.<goal_type>`) | 못 이룬 목표 대상 반짝 + 목표 칩 흔들림 · 보코 "갸웃"(머리 위 남은 목표 아이콘) · 마지막 블록 옆 "여기서 끝났어" | reach "깃발까지 {n}칸 남았어!" · collect "보석이 {left}개 남았어." · deliver "{item}, 아직 {npc}에게 안 줬어."(조사 병기 없이 — §9.1) · activate "아직 꺼진 장치가 {left}개 있어." · resource "연료가 {need} 필요해. 지금은 {have}." |
+| `step_limit` · `command_limit` · `time_limit` (`repeat_forever` 안이면 메시지 키만 `core.fail.forever_limit`) | ⏳ 보코 "어질어질" · **가장 안쪽 반복 블록** 반짝 | "너무 오래 걸려서 멈췄어." 💭 "반복이 언제 끝나는지 볼까?" / forever: "'계속 반복'이 멈추지 않았어." 💭 "목표에 닿게 길을 바꿔 볼까?" |
+| `call_depth_limit` | 🌀 · 그 호출 블록 | "함수가 너무 깊이 이어져서 멈췄어." (재귀는 실행 전 `recursive_call`로 먼저 막힘) |
+| `endless_loop` (CE K-9 — 같은 상태 되풀이를 바로 감지) | 🔁 되풀이 구간 발자국 강조 · 그 반복 블록 반짝 | "보코가 같은 일을 끝없이 되풀이해." 💭 "'~할 때까지 반복'의 조건을 바꿔 볼까?" |
+| `value_out_of_range` (+ `.input`) | 🔢 계산 블록 옆 값 말풍선 | "숫자가 너무 크거나 작아({value})." 💭 "{min}~{max} 사이로 해 볼까?" · input "칸 수는 1~9야. 지금은 {value}." |
+| `internal_error` (정상 흐름에서는 없음) | 표시 없음 · 보드를 처음 자리로 | "앗, 잠깐 문제가 생겼어." 💭 "처음 자리에서 다시 해 볼까?" (상세는 로그만 — ARCHITECTURE §8) |
+
+- **같은 실패 반복**(GAME_DESIGN §7.8 F6, 같은 `code`·같은 칸 연속): **2회** → 패널이 보코 생각 말풍선 한 줄 **"여기가 어려운 곳이구나! 한 단계씩 같이 볼까?"**(`core.ui.fail.repeat` — 보코가 주어, 반복을 짚지 않음, 2문장·각 ≤ 30자)로 짧아지고 💡 힌트 버튼(패널·제어 바 둘 다)이 크게 빛나며 1회 통통 + ▶| 한 단계씩 보기 버튼 강조 · **3회** → 💭 줄 아래에 힌트 1단계 문장 한 줄 미리 보기. 기준 횟수 = `gameplay.offer_hints_after_failures`(기본 2, CE §10.2 `suggest.hint_level`과 같은 기준). 힌트를 **자동으로 열지는 않는다**(원문 §8, REQ-PROG-018). 실패 횟수 숫자는 어디에도 보이지 않는다(F10).
+- **차감 없음 표시**: 실패해도 코인·별·XP 숫자가 화면에서 바뀌지 않고, "남은 기회" 표시가 없다(D-026).
+- 문체: 실패·경고·힌트·격려는 **친근한 반말 권유형**(BRIEF D-035, REQ-UI-904 — §1.4) — 키는 CE 그대로, 카탈로그 문장만. GAME_DESIGN F5·D-026 예시("아깝다! 다시 해 볼까?")와 같은 톤. 위 표의 문장이 CE 카탈로그 최종 문장의 기준이다(CE §10.1이 UI_UX_SPEC에 맡김).
+
+### 6.9 비종료 경고 — 보드 위 짧은 표시 (`terminal = false`, D-032 · REQ-EXEC-905 — 경고 = 보드 위 짧은 말풍선, 실패 = 실패 패널)
+
+경고는 실행을 멈추지 않으므로 **패널을 띄우지 않는다**. 실행 중에는 보드 위 작은 표시만, 끝난 뒤에 모아서 보여 준다(CE §10.1-6).
+
+| `code` (`core.warn.<code>.<reason>`) | 실행 중 (보드 위, 배속에 맞춰 1.2 s) | 블록 | 끝난 뒤 |
+|---|---|---|---|
+| `blocked` (`wall`·`obstacle`·`npc`·`door_closed`·`height`) | 보코 "콩" 튕김 + 앞 칸 노란 테두리 + 머리 위 작은 말풍선(280×72) "콩! 벽이야" / 높이면 "높이가 달라. 점프해 볼까?" | 노란 "!" 배지 | 상태 칩 "살펴볼 것 n" |
+| `too_high` | 점프 자세로 들썩 + "너무 높아(낮아)!" | 〃 | 〃 |
+| `interacted_nothing` (`.<reason>`) | 손 흔들고 갸웃 + "?" 구름 "여긴 손 쓸 게 없네" / "이미 켜져 있어" | 〃 | 〃 |
+| `door_locked` (`.needs_key` / `.needs_switch`) | 🔒 흔들림 + "열쇠가 필요해!" / "이 문은 스위치로 열려" | 〃 | 〃 |
+
+- **"살펴볼 것" 칩**: 실행이 끝나면(성공·실패·멈춤 모두) 경고가 있었을 때 제어 바 상태 칩에 "⚠ 살펴볼 것 2"가 생기고, 누르면 작은 목록 말풍선(경고별 한 줄 + 누르면 그 블록·칸 반짝)이 뜬다. 같은 경고는 묶어서 "벽에 2번 부딪혔어"(CE §10.4).
+- 경고 말풍선은 보드 위 보코 머리 위에만(BoardView 안). 실패 패널과 모양이 다르다(작고, 버튼 없고, 저절로 사라짐) — 아이가 "멈췄다(실패)"와 "부딪혔지만 계속 간다(경고)"를 구분한다.
+
+### 6.10 힌트 (REQ-PROG-019·903, Hint Level 1~3)
+
+- 💡 힌트 → BoardView **왼쪽 위**에 힌트 카드(`hint_card`, R 520×최대 240 / C 400×최대 200 — 코딩 영역을 가리지 않음): 안내 캐릭터 얼굴 + 문장(≤ 50자, `hint.<n>`) + 단계 점 ●●○ + [더 큰 힌트 ▶](다음 단계, 앞 단계를 본 뒤에만 — REQ-PROG-903) + [닫기].
+- 단계별 보조 표시(DATA_MODEL §7.8): `highlight_cells` → 보드 칸에 별빛 고리 · `highlight_blocks` → 팔레트 타일이 빛남 · `reveal_solution_prefix`(3단계만) → 프로그램 영역 맨 앞에 **흐린 유령 블록** n개(40% 투명, 점선) — 유령 블록을 누르면 그 자리에 실제 블록이 놓인다(탭 추가와 같은 연산). 유령은 정답 전체가 아니라 앞부분만이다(원문 §8).
+- 힌트 단계는 기록만 한다(`hints_used_max_level`) — 별·보상에 영향 없음(DATA_MODEL §7.7, U-DM-08 기본안) → 화면에 "힌트를 쓰면 별이 줄어요" 같은 문구를 쓰지 않는다.
+- 보호자가 옆에 있을 때: 힌트 카드 문장은 보호자가 읽어 주기 좋은 길이(≤ 50자) — 페르소나 C "정답 대신 힌트 함께 보기".
+
+### 6.11 성공 연출 → 보상 화면
+
+1. 마지막 목표가 채워지는 순간 목표 칩이 하나씩 ✔로 뒤집힘(150 ms 간격) + "딩".
+2. 보코 성공 애니메이션(`success`) + BoardView 안 "해냈어!"(`core.ui.success.header`) 배너가 튀어 오름(300 ms) + 색종이(BoardOverlay의 2D 입자 — 3D 비용 없음). 움직임 줄이기면 배너만 페이드 + 정지 반짝이.
+3. 1.2 s 뒤(또는 아무 곳 클릭) 보상 화면 모달(§6.12). 스테이지에 `success_key` 말풍선이 있으면 배너 대신 보코/NPC 말풍선으로.
+
+### 6.12 보상 화면 — 별점·보상 (REQ-UI-007, REQ-PROG-005~007·011~015, REQ-PLAY-013·018)
+
+수치는 GAME_DESIGN이 정하고 이 화면은 **받은 값을 그대로 보여 준다**. 입력: `StageResult`(DATA_MODEL §10.9), `RewardGrant`(§11.1), 별 기준(StageDefinition `par`·`stars` — 화면용 문장을 만들려고 기준값이 필요), 이전 최고 기록(`progress.stages[id].best_stars`).
+
+```text
+┌──────────────────────── 보상 (모달 1200×760, 배경 50% 어둡게) ────────────────────────┐
+│                   🎉  해냈어!  · 3 다리를 건너자                                        │
+│        ★            ★            ☆           ← 별이 하나씩 0.4 s 간격으로 채워짐        │
+│     목표 달성!   블록 9개 이하   블록 7개 이하  ← 별 아래 기준 문장(아이가 "왜 ★2인지" 안다) │
+│     블록 9 / 기준 7 · 걸음 14 / 기준 11          (최고 기록 ★★★이면 "최고 기록 ★★★ 그대로!")│
+│   ┌────────────┐ ┌────────────┐ ┌────────────────────┐                                 │
+│   │ 🪙 +15     │ │ ✨ XP +25   │ │ 🔓 새로 열림: 4 섬의 끝│   ← RewardGrant 값만큼 카운트업  │
+│   └────────────┘ └────────────┘ └────────────────────┘                                 │
+│   (레벨 업이면) ⬆ 레벨 3! 배너     (꾸미기 · 업적을 얻었으면 아이콘 카드)                    │
+│   포기하지 않았구나! 🌱 끈기 보너스 ✨+5            ← 과정 격려(GAME_DESIGN §7.2), 있을 때만        │
+│   블록을 2개 줄이면 ★★★! 도전해 볼래?            ← ★3 미만일 때만, 작게                     │
+│  [↺ 다시 하기]          [🏝 섬으로]          [ 다음 단계 ▶ ] ← 주 행동(가장 큼, 오른쪽)      │
+└───────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- 별: 이번 실행의 `stars`만큼 채움. 기준 문장은 StarRater 규칙(DATA_MODEL §7.7)을 화면 문장으로 바꾼 것(`core.ui.reward.star1` "목표 달성!", `…star2` "블록 {n}개 이하", `…star3` "블록 {par}개 이하", `par.commands`가 있으면 "명령 {m}번 이하"를 덧붙임). 별 기준 문장 계산은 StarRater와 같은 값을 쓰도록 application 읽기 모델에서 만든다(UI가 공식을 다시 구현하지 않음).
+- **블록·걸음과 기준을 나란히**(GAME_DESIGN §7.2): "블록 9 / 기준 7 · 걸음 14 / 기준 11" — 걸음 = `commands_executed`, 기준 = `par.blocks`·`par.commands`. 아이가 무엇을 줄이면 되는지 안다. 기준 이하인 숫자는 초록 ✓.
+- **과정 격려 한 줄**(GAME_DESIGN §7.2 ③): `attempt_index > 1` → "포기하지 않았구나!", `step_mode_used` → "한 단계씩 따라가서 찾아냈구나", `hints_used_max_level > 0` → "힌트로 실마리를 찾았구나" 중 하나(`core.ui.reward.praise.*`). 끈기 보너스 XP(GAME_DESIGN U-DM-08 결정)는 XP 카드 안에 "🌱 끈기 보너스 +5"로 따로 표시 — 값은 `RewardGrant.xp_breakdown.persistence`(DATA_MODEL v0.3 §11.1, DM-UX-10 반영됨)를 그대로 보여 준다. 실패 횟수 숫자는 쓰지 않는다(F10).
+- 코인·XP는 `RewardGrant.coins/xp`를 0에서 카운트업(600 ms, 움직임 줄이기면 즉시). **재도전에서 새 별이 없으면** `replay` 보상만 보여 주고 "이미 받은 보상"을 다시 세지 않는다.
+- `RewardGrant.unlocked`의 각 항목은 카드(🔓 + 이름 + 작은 아이콘). 새 월드가 열렸으면 주 행동이 [새 섬 보러 가기 🗺].
+- 업적·꾸미기 새로 얻음: 카드 + 토스트 큐로 하나씩(WF-14 업적 토스트와 중복 표시하지 않음 — 보상 화면에서 보였으면 토스트 생략).
+- 버튼 3개(각 높이 88): 「다음 단계 ▶」(주 행동, 280 폭) · 「🏝 섬으로」 · 「↺ 다시 하기」. 미션의 마지막 스테이지면 「다음 단계」 대신 「🏝 섬으로」가 주 행동(NPC 완료 대사로 이어짐).
+- 별·보상이 없는 실패에는 이 화면이 뜨지 않는다(§6.8로 처리).
+- **"🎬 다시 보여 주기"(제안, Could — GAME_DESIGN P5 "내가 만든 거 봐!")**: 보상 화면 왼쪽 아래 작은 버튼(200×72). 누르면 모달이 닫히고 같은 프로그램을 처음부터 다시 실행해 보여 준 뒤 보상 화면 없이 "해냈어!" 배너만. 보상·통계 중복을 막으려면 CE `RunOptions`에 `replay=true`(평가·보상 생략)가 필요 — U-UX-16.
+
+### 6.13 실행 중 게임 상태 변경 (원문 §5.3 마지막 줄, REQ-EXEC-022 — ARCHITECTURE §6.6과 같은 표의 UI 쪽)
+
+| 상황 | 화면 |
+|---|---|
+| 일시정지 메뉴 열기(Esc/≡) | 즉시 멈춤(트리 일시정지) → 메뉴 닫으면 그 자리에서 계속 |
+| 일시정지 메뉴 「⟳ 다시 실행」 / 「↺ 처음 자리로」 | 메뉴를 닫고 `prepare()` 후 `restart()`(처음부터 곧바로 실행) / `reset()`(처음 자리, 실행 안 함) — CODING_ENGINE §6.9의 메뉴 행과 같은 호출, WF-10 |
+| 창 포커스 잃음(`auto_pause_on_focus_loss`) | 돌아오면 BoardView 가운데 "잠깐 멈췄어 · ▶ 계속" 큰 버튼(제어 바 실행 버튼과 같은 동작) |
+| 배움 노트·미션 다시 보기 열기 | 실행 일시정지 → 닫으면 "▶ 계속" 상태(자동 재개하지 않음 — 아이가 놓친 동작이 없게) |
+| 언어 바꾸기 | 열린 화면 글이 바로 바뀜(§9). 실행은 영향 없음 |
+| 스테이지 나가기·월드맵·메인 메뉴 | 확인 없이 나감(초안이 저장되므로 잃는 것 없음) → 전환 오버레이 |
+| 저장 실패(디바운스 저장) | 토스트(보호자용 문구) — 실행은 계속 |
+
+### 6.14 상호작용 피드백 목록 (UX-R16 · REQ-UI-015 「블록 놓기·연결 실패·버튼 누름·실행 상태·성공/실패마다 시각 반응」)
+
+| 상호작용 | 시각 반응 | 소리 키(AudioManager, `core.sfx.*`) |
+|---|---|---|
+| 버튼 마우스 올림 / 누름 | 1.03배 + 밝게 / 옆면 두께 6→2 px로 눌림(80 ms) | — / `core.sfx.ui_press` |
+| 블록 집기 | 블록이 들려 그림자 커짐, 커서 손 모양 | `core.sfx.block_pick` |
+| 놓을 자리 미리 보기 | 틈 벌어짐 + 점선 윤곽 | — |
+| 블록 끼움 | 80 ms 끼워짐 + 레일 점 반짝 | `core.sfx.block_snap` |
+| 놓을 수 없음 | 주황 윤곽 + 모양 안내 + 제자리 귀환 | `core.sfx.soft_bonk` |
+| 블록 빼기 | 뿅 작아짐 | `core.sfx.poof` |
+| 되돌리기 | 바뀐 블록 반짝 | `core.sfx.rewind` |
+| 한도 도달 | 블록 수 칩 흔들림 + 🔒 | `core.sfx.soft_bonk` |
+| 실행 시작 | 실행 버튼 눌림 유지 + 레일 점 1 강조 | `core.sfx.run_start` |
+| 한 단계 | 다음 꼬리표 이동 | `core.sfx.step_tick` |
+| 멈춤 / 처음 자리로 | 상태 칩 변경 / 보코가 시작 칸으로 순간 이동 + 작은 연기 | `core.sfx.stop` / `core.sfx.reset_whoosh` |
+| 목표 진행 | 목표 칩 숫자 튀어 오름 | `core.sfx.goal_ding` |
+| 성공 | §6.11 | `core.sfx.success_fanfare` |
+| 실패 | §6.8 실패 패널 | `core.sfx.oops`(부드러운 소리 — 버저음 금지) |
+| 경고(부딪힘 등) | §6.9 보코 "콩" + 짧은 말풍선 + 블록 노란 "!" | `core.sfx.bonk` |
+| 구름 발판 생김·사라짐 | §6.15 부풀기·흩어지기 + 박자 구슬 이동 | `core.sfx.cloud_puff` |
+| 별 채움 / 코인 카운트 | 별 튀어 오름 / 숫자 굴러감 | `core.sfx.star` / `core.sfx.coin` |
+| 업적 | 토스트(배지 아이콘) | `core.sfx.achievement` |
+
+모든 행은 **소리를 꺼도** 시각 반응만으로 알 수 있다(REQ-UI-806). 효과음 파일·음량은 GAME_DESIGN·AudioManager가 정하고, 키 목록은 이 표가 시작점이다.
+
+**어린이 관점 확인**: 실행하면 "지금 어느 블록을 하고 있는지" 손가락으로 가리키듯 보이고, 실패하면 보코가 넘어진 자리·원인 블록·이유가 한꺼번에 보여서 "아, 여기서 왼쪽으로 돌아야 했구나"를 스스로 찾는다. 몇 번을 실패해도 아무것도 잃지 않는다.
+
+### 6.15 시간 발판(구름 발판) 예고 표시 (D-031 `timed_platform` · 전역 tick — 규칙 정본 DATA_MODEL v0.3 §6.3 TP-1~TP-8)
+
+D-031: 보드에 전역 `tick`(단위 명령 1개 = 1틱, `wait` 포함, 명령 처리의 맨 처음에 `tick += 1` — TP-1)이 있고, 구름 발판은 `((tick + phase) mod period) < solid_ticks`일 때만 밟을 수 있다. 아이가 `wait`로 "기다렸다 건너기"를 **계획**하려면 실행 전에도 발판의 박자가 보여야 한다. 핵심: 다음 명령은 **다음 틱(`tick + 1`)**에 판정되므로, 화면이 아이에게 보여 줄 "지금 앞으로 가면 되나?"의 답은 언제나 **다음 틱의 발판 상태**다.
+
+| 표시 | 규칙 |
+|---|---|
+| **박자 구슬** | 구름 발판마다 칸 가장자리를 도는 작은 구슬 `period`개. 그중 `solid_ticks`개는 흰 구름 구슬(있음), 나머지는 점선 빈 구슬(없음). **지금 틱의 구슬**은 노란 테두리, **다음 틱의 구슬**(= 다음 명령이 판정될 박자)은 그 옆에 작은 ▶ 표시 — 실행 전(IDLE, tick 0)에도 보인다. 구슬은 위에서 볼 때 시계 방향으로 다음 틱 순서 |
+| 상태 4가지(다음 틱 기준 예고) | 있음 = 폭신한 흰 구름 발판 · **곧 사라짐**(지금은 있고 `tick + 1`에 없음) = 발판이 엷어지고 가장자리에 점선 테두리 + 작은 ⏳ · 없음 = 구멍 위에 점선 구름 윤곽만(나중에 생긴다는 것을 알림) · **곧 나타남**(지금은 없고 `tick + 1`에 있음) = 윤곽이 진해짐 |
+| 보코가 선 발판 | 보코가 서 있는 발판이 "곧 사라짐"이면 발밑 ⏳가 1회 통통 튀어 "다음 명령 때 떨어진다"를 알린다(D-031 "서 있는 동안 사라지면 떨어진다", TP-3 — 다음 명령 시작 때 `actor_fell{by_command: vanish}` → 종료 실패 `fell_void`, 실패 패널 변형 `core.fail.fell_void.vanish`, §6.8) |
+| 박자 칩 | 보드 오른쪽 아래(BoardOverlay) "⏱ 3"(지금 틱 = `BoardSnapshot.tick`) — 구름 발판이 있는 스테이지만. 한 단계 모드에서는 다음 틱 예고("다음 박자: 구름 생김") 한 줄을 상태 칩에 |
+| 툴팁 | 발판에 마우스를 올리면 "2박자 있고 1박자 없어"(`core.mechanic.timed_platform.pattern`, `{solid}`·`{gap}`) |
+| 전환 연출 | 틱이 바뀔 때 구름이 0.25 s 동안 부풀며 생기고 / 흩어지며 사라짐(`entity_state_changed{cause: tick}` 이벤트마다). 움직임 줄이기면 즉시 바뀌고 구슬 강조만 이동(깜빡임 없음 — UX-R19) |
+| 색 의존 금지 | 있음/없음은 구슬 **모양**(꽉 찬 원 vs 점선 원)과 발판 유무로 구분(REQ-UI-801) |
+| 감지와 같은 기준 | `sense_blocked`는 "지금 앞으로 가면 괜찮나?"를 답하므로 **다음 이동이 판정될 틱(`tick + 1`) 기준**으로 앞 칸을 본다(BRIEF D-031 갱신, DATA_MODEL §6.3 TP-5 — 감지 결과와 바로 다음 `move_forward` 결과가 늘 같다). 감지 자체는 틱을 올리지 않는다. `sense_item`·`sense_goal`은 현재 상태 기준. 그래서 조건 설명 말풍선(§6.3)은 "앞으로 가면 구름이 없어서 '예'"처럼 **다음 박자**를 말한다(CE `core.debug.sense.blocked.void.cloud`(앞 구름이 다음 박자에 없음)·`core.debug.sense.clear.cloud`(다음 박자에 구름이 있음) + `{tick}` 인수 = `SenseResult.tick`, 즉 기준으로 삼은 틱 `tick + 1` — CE §9.3). 감지 근거 표시(§6.3)의 칸 네모는 박자 구슬의 ▶(다음 틱) 구슬과 같은 박자를 가리킨다 — 화면의 "곧 사라짐/곧 나타남" 예고와 감지 결과가 언제나 일치한다 |
+
+자료(DATA_MODEL v0.3 §10 확정 이름):
+- 상태 변화 이벤트: `entity_state_changed{entity_id, entity_type: timed_platform, from_state, to_state ∈ {solid, gone}, cause: tick}`(§10.3 — 구름 발판이 있는 보드에서는 각 명령 이벤트 열의 **맨 앞**에 온다, TP-3).
+- 서 있던 발판이 사라짐: `actor_fell{into, hazard: fall, by_command: vanish}`(§10.3) → `FailureInfo.code = fell_void`, `message_args.cause = vanish`(§10.6).
+- 현재 틱: `BoardSnapshot.tick`(§10.5, 실행 시작 0 — 스냅숏의 발판 `state`는 그 틱에서 계산한 값).
+- 감지가 기준으로 삼은 틱: `SenseResult.tick`(§10.2 — `blocked` = 현재 `tick + 1`, `item`·`goal` = 현재 `tick`), 원인 발판 = `SenseResult.entity_id`, `reason = void`.
+- 박자 구슬·예고 상태 계산: 화면은 규칙을 다시 구현하지 않고 domain 순수 함수 **`TimedPlatformRule.is_solid(params: Dictionary, tick: int) -> bool`**(·`state_at(params, tick)`, `core/domain/board/rules/timed_platform_rule.gd`, DATA_MODEL §6.3 TP-8·§14, ARCHITECTURE v0.3 §5.2 — presentation이 읽기로 호출하는 허용 범위)을 지금 틱과 다음 틱(`tick + 1`)으로 두 번 불러 4가지 상태를 고른다. 입력 = 스테이지 엔티티 파라미터 `period`·`solid_ticks`·`phase`(DATA_MODEL §6.4 범위)와 `BoardSnapshot.tick`.
+
+**어린이 관점 확인**: 구름 옆 ▶ 구슬이 "다음에 움직일 때 구름이 있을까?"를 보여 주고, "앞이 막혔나?" 블록도 같은 답을 한다 — 아이가 본 것과 보코가 겪는 것이 어긋나지 않는다.
+
+---
+
+## 7. 시각 디자인 토큰
+
+관련 REQ: REQ-BRAND-009·010·011·012·014·015, REQ-UI-012·013·016·017·801·802·803·804, REQ-UI-903, REQ-BLOCK-001·030 · D-013·D-014·D-015 · S-3·S-4·S-5
+
+**방향**: 무드보드(D-015, REQ-BRAND-901 — 참고 이미지는 분위기 참고로만 쓰고 UI 자산·스크린샷 기준 그림·빌드·외부 공개 자료에 넣지 않는다, `docs/reference/moodboard/README.md`)에서 가져온 원칙 — 밝은 하늘색 바탕, 떠 있는 타일 발판(밝은 윗면 + 어두운 옆면), 플랫 셰이딩, 채도 높은 원색 포인트. UI는 **"발판 타일"**을 공통 모티프로 쓴다: 버튼·블록·카드 모두 아래쪽에 두께가 보이는 옆면(lip)을 가져 "눌러 보고 싶은 물건"처럼 보이게 한다(교육용 소프트웨어의 납작한 폼이 아니라 장난감 느낌 — REQ-BRAND-014). Compatibility 렌더러는 색이 밝고 채도가 낮게 나오므로(TECH_SPIKE §4.4) **3D 색은 Compatibility에서 맞추고**, 아래 UI 토큰(2D)은 렌더러와 무관하다.
+
+### 7.1 브랜드·UI 색 토큰 (REQ-BRAND-010 팔레트)
+
+대비 수치는 S-4 스크립트 실측(WCAG 상대 휘도).
+
+| 토큰 | 값 | 용도 | 대비(글자색 기준) |
+|---|---|---|---|
+| `ink` | `#1E2A3B` | 기본 글자·아이콘·포커스 링 바깥 | 흰 바탕 14.49, 크림 13.59 |
+| `ink.soft` | `#4A5A70` | 보조 글자 | 흰 바탕 7.03, `program.bg` 6.41 |
+| `ink.disabled` | `#5B6B80` | 비활성 글자(굵은 큰 글자만) | `disabled.bg` 위 4.21(큰 글자 기준 통과) |
+| `paper` / `paper.cream` | `#FFFFFF` / `#FFF7E6` | 패널 / 모달·말풍선 | — |
+| `program.bg` / `program.grid` | `#EEF5FF` / `#D6E4F5` | 프로그램 영역 바탕·점 격자 | ink 13.20 |
+| `sky.top` / `sky.bottom` | `#8FD3FF` / `#EAF7FF` | 메뉴 2D 하늘 그라데이션 | ink 8.92 |
+| `brand.blue` | `#1F6FE0` | 강조·선택·탭 표시(흰 글자) | 흰 글자 4.76 |
+| `brand.yellow` | `#FFC83D` | 보코 모자색(GAME_DESIGN §3.1)·별·코인 | ink 9.37 |
+| `go.green` | `#3DDC84` | **실행 버튼**·주 행동·성공 | ink 8.12 |
+| `oops.orange` | `#FFA24C` | 실패 고리·오류 테두리(부드러운 주의) | ink 7.26 |
+| `warn.yellow` | `#FFD43B` | 비종료 경고 배지 | ink 10.16 |
+| `danger` | `#E5484D` | 보호자 공간 위험 버튼만(아이 화면에는 쓰지 않음) | 흰 굵은 큰 글자 3.91(큰 글자 기준) |
+| `disabled.bg` | `#DCE3EB` | 비활성 바탕(+ 🔒) | — |
+| `dim` | `#1E2A3B` α 0.5 / 0.6 | 모달 배경 / 코치 마크 | — |
+| `glow.star` | `#FFE066` | 힌트 별빛 고리·현재 블록 레일 점 | — |
+| `focus` | 안쪽 3 px `#FFFFFF` + 바깥 3 px `ink` | 키보드 포커스 링 — 어떤 바탕(블록 9색 포함)에서도 보임 | — |
+
+**고대비 모드**(`accessibility.high_contrast`): 글자 `#000000`, 패널 `#FFFFFF`, 모든 컨트롤에 3 px `#000000` 테두리, 흐린 바탕·투명도 효과 끔, 글자 대비 ≥ 7:1(UX-R11).
+
+### 7.2 블록 카테고리 색 · 모양 · 아이콘 (CODING_ENGINE §1.2 카테고리 ID와 일치)
+
+| 순서 | `category` | 아이에게(묶음 머리) | 바탕(윗면) | 옆면(×0.75) | 글자 | 대비(실측) | 모양(`ui.shape`) | 아이콘 예 | 색 보조 무늬(색 구분 도우미) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `motion` | 🏃 움직이기 | **하늘 파랑** `#4FA8FF` | `#3B7EBF` | ink | 5.78 | stack | ➡ ⬅ ↩ ↪ ⤴(화살표 방향 = 동작 방향) | ››› 화살 |
+| 2 | `action` | ✋ 행동 | **햇살 노랑** `#FFD43B` | `#BF9F2C` | ink | 10.16 | stack | ✋ ⏸ | ••• 점 |
+| 3 | `loop` | 🔁 반복 | **포도 보라** `#7448E0` | `#5736A8` | **흰색** | 5.61 | c_block | 🔁 ⟲ ∞ | ↻ 고리 |
+| 4 | `condition` (`if`·`if_else`) | 🤔 살펴보고 고르기 | **딸기 분홍** `#FF6FA8` | `#BF537E` | ink | 5.58 | c_block / e_block | ❓ ⑂ 갈림길 | ◇ 마름모 |
+| 4' | `condition` 중 감지(`sensor`) | (같은 묶음) | **연분홍** `#FFB3D0` | `#BF869C` | ink | 8.70 | hexagon | 👀 앞 · 💎 발밑 · 🏁 목표 | ◇ 마름모 |
+| 5 | `function` | 📦 함수 | **새싹 초록** `#2FBF71` | `#238F55` | ink | 6.08 | hat(정의) / stack(부르기) | 📦 + 그림 이름(⭐🌙☁) | ✦ 별 |
+| 6 | `variable` | 🧮 변수 | **귤 주황** `#FF8A3D` | `#BF682E` | ink | 6.18 | stack(정하기·바꾸기) / reporter(변수 값) | 🧮 + 그림 이름(⛽👣) | ▪ 네모 |
+| 7 | `math` (값·계산·**비교**) | ➕ 계산 | **얼음 하늘** `#9FE8FF` | `#77AEBF` | ink | 10.67 | reporter(숫자·계산) / **hexagon(비교)** | ＃ ＋ − × · < = > | ＋ 더하기 |
+| 8 | `logic` | 🔗 그리고·또는 | **돌 남색** `#4F5D75` | `#3B4658` | **흰색** | 6.66 | hexagon | ∧ ∨ ¬ (아이 글자 "그리고/또는/아니다" 함께) | ∧ 지그재그 |
+
+**색 구분도 실측**(S-4, CIEDE2000 최소값 — 클수록 잘 구분, 대략 10 미만은 헷갈릴 수 있음): 정상 시각 14.4(일부러 같은 무리인 condition–감지, 그 외 최소 17.1 loop–logic) · 적색맹 모사 8.7(function–variable) · 녹색맹 모사 9.9(condition–감지), 그다음 10.8(action–variable) · 청색맹 모사 5.7(condition–variable). → **색만으로는 완전하지 않으므로 모양·아이콘·묶음 머리 글자·(선택) 무늬를 함께 쓰는 것이 규칙**이다(REQ-UI-801). 헷갈릴 수 있는 쌍은 모양이 다르다: function(hat·📦) vs variable(stack·🧮), condition(ㄷ자) vs variable(타일).
+
+- 감지(4')를 독립 카테고리로 나누지 않은 것은 CODING_ENGINE §1.2 결정(감지 = `condition`)을 따른 것이다. 화면에서는 같은 분홍 무리의 옅은 색 + 육각 모양으로 "조건 칸에 끼우는 질문"임을 보여 준다.
+- 비교(`compare_*`)는 CODING_ENGINE BD-8에 따라 `math` 색이지만 **육각** 모양 → 숫자 칸이 아니라 조건 칸(◇)에 들어간다는 것을 모양이 말해 준다.
+- 블록 글자색은 카테고리마다 대비 ≥ 4.5를 만족하는 쪽(ink 또는 흰색)을 고정한다. 새 카테고리를 추가하면(CE 변경) 이 표에 행을 추가하고 S-4 검사를 다시 돌린다(UX-A05).
+- 블록 아이콘 파일: `res://assets/ui/icons/blocks/<block_id>.svg`(CODING_ENGINE §1.1). 이 문서의 이모지는 자리 표시일 뿐이다(§7.6).
+
+### 7.3 상태 색 · 성공/실패 표현 (UX-R21·R22)
+
+| 상황 | 색 | 모양·아이콘 | 움직임 | 글 | 소리 |
+|---|---|---|---|---|---|
+| 성공 | `go.green` + `brand.yellow` | ✔ 목표 칩, ★ | 보코 `success`, 배너 튀어 오름 | "해냈어!" | 팡파르 |
+| 종료 실패 | `oops.orange` | 고리 + 원인 아이콘(☁💧⏳…) + 블록 "!" | 보코 `fail`(귀엽게), 블록 흔들림 | "아깝다!" + 원인 | 부드러운 "아잇" |
+| 비종료 경고(D-032 — 실행은 계속) | `warn.yellow` | "!" 배지 · 💥 | "콩" 튕김 | "쿵!" | 작은 "통" |
+| 검증 오류(실행 전) | `oops.orange` 점선 | 빈 자리 깜빡 · ◇ 모양 안내 | 실행 버튼 흔들림 | 고칠 곳 한 줄 | "통" |
+| 블록 수 한도 도달 · 초과(§5.8) · 블록별 한도 0 | `oops.orange`(도달 = 테두리, 초과 = 채움) | 🔒(도달) · "!"(초과) | 블록 수 칩 흔들림 | "블록이 너무 많아. 몇 개 빼 볼까?" | "통" |
+| 잠김 | `disabled.bg` | 🔒 | 눌러도 살짝 흔들림 | 조건 한 줄 | — |
+| 현재 실행 블록 | 흰 테두리 + ink 바깥선 + `glow.star` 레일 점 | ▶ 표시 | 1.04배 + 맥박 | — | — |
+
+- **색 규칙(D-035, QD-9)**: 아이 화면의 실패·검증 문제·한도(블록 수 초과 등) 표시는 모두 **주황 `oops.orange`**, 빨강 0. 실행이 멈추지 않는 비종료 경고(D-032 부딪힘 등)만 `warn.yellow`로 한 단계 가볍게 구분한다(종료 실패 = 주황 패널, 경고 = 노란 작은 말풍선 — §6.8·§6.9, 모양도 다름). 테마 검사(UX-A05)가 이 표의 토큰만 쓰였는지 본다.
+
+### 7.4 타이포그래피 — 한글 OFL 폰트 후보 비교 (D-013, REQ-UI-903 — 확정은 Phase 1)
+
+| 후보 | 라이선스 | 굵기 | 파일 크기(S-3) | 한글 글자 범위 | 라틴·숫자 | 귀여움(게임 느낌) | 본문 가독성 | 판단 |
+|---|---|---|---|---|---|---|---|---|
+| **Jua**(배달의민족 주아, Google Fonts) | OFL(Google Fonts 메타데이터 `license: "OFL"`) | 1(Regular) | **2.12 MB**(TTF 1개) | 미확인 — Phase 1에 cmap으로 11,172자/KS X 1001 2,350자 확인 | 있음(둥근 디스플레이) | **높음** — 둥글고 두꺼워 장난감 같음 | 긴 글에는 낮음(굵기 하나, 획이 두꺼워 작은 크기에서 뭉침 — 추정) | **제목·버튼·블록 이름** 후보 |
+| **Pretendard** 1.3.9 | OFL 1.1 | 9 | 정적 OTF **약 1.57 MB/굵기**(Regular 1,574,352 B) · 가변 6.74 MB | 현대 한글 11,172자로 알려짐(추정 — Phase 1 확인) | 매우 좋음(Inter 기반, 숫자 고정폭 기능 `tnum`) | 낮음(중립) | **높음** | **본문·숫자·설정** 후보 |
+| NanumSquareRound(나눔스퀘어라운드) | 네이버 배포 — OFL 1.1로 알려짐(추정, 배포본 라이선스 파일로 확인 필요) | 4 | 미확인(추정 약 1 MB/굵기) | 미확인 | 둥근 라틴 | 중~높음(둥근 끝) | 중~높음 | **한 가족으로 제목+본문** 대안 |
+| Noto Sans KR | OFL 1.1 | 가변 100~900 | **10.41 MB**(가변 TTF) | 한글 + 한자 다수 | 좋음 | 낮음 | 높음 | 크기가 커서 기본 폰트로는 비권장. 글리프 대체(fallback) 후보로만 |
+
+**권고(추정 — Phase 1 확인 후 확정, U-UX-01)**: **두 폰트 체계** — 제목·버튼·블록 이름 = **Jua**, 본문·숫자·긴 글 = **Pretendard Regular + Bold**(OTF 2개). 합계 약 **5.3 MB**(2.12 + 약 3.15). 근거: 아이에게 보이는 큰 글(버튼·블록)은 "게임처럼 귀엽게"(REQ-BRAND-009·014), 읽어야 하는 글(힌트·설정·보호자 공간)은 "읽기 쉽게"(REQ-UI-013)를 한 폰트로 둘 다 만족시키기 어렵다. 숫자 칩은 Pretendard Bold `tnum`(1·l·I, 0·O 구분이 분명). 대안 A = NanumSquareRound 한 가족(용량 작고 통일감, 귀여움은 Jua보다 약함 — 추정). 
+
+Phase 1 확정 절차: ① 배포본의 라이선스 파일 확보·`assets/THIRD_PARTY.md` 기록(D-013) ② cmap 검사(현대 한글 11,172자 + 영문·숫자·기호 — 별명·변수 이름이 아니더라도 번역 문장에 쓰는 모든 글자; 번역 카탈로그 전체 글자 집합 ⊆ 폰트 글자 집합을 자동 검사 UX-A11로) ③ Compatibility 렌더러에서 18/22/24/32/48 px를 1280×720·2560×1440 창에 띄운 스크린샷 비교 ④ 가능하면 아이 2~3명에게 "어느 글자가 게임 같아?" 간단 선호 확인.
+
+**크기 단계**(논리 px, `text_size=normal` — `large`는 ×1.2 후 2 px 단위로 반올림):
+
+| 토큰 | 크기 · 줄 높이 | 폰트 | 용도 |
+|---|---|---|---|
+| `display` | 56 · 1.2 | Jua | 타이틀·"해냈어!" 배너 |
+| `h1` | 40 · 1.25 | Jua | 화면 제목 |
+| `h2` | 32 · 1.3 | Jua | 대화 상자·카드 제목, 실패 머리말 |
+| `h3` | 28 · 1.3 | Jua | 스테이지 제목, 버튼(88 높이) |
+| `button` | 26 · 1.2 | Jua | 버튼(64~80 높이) |
+| `block` | 26 · 1.2 (Compact 24) | Jua | 블록 이름 |
+| `body` | 24 · 1.45 | Pretendard Regular/Bold | 말풍선·힌트·설명 |
+| `caption` | 22 · 1.4 | Pretendard Regular | 툴팁·보조(최소) |
+| `number` | 28(칩) · 48(팝오버) | Pretendard Bold `tnum` | 숫자 |
+
+- 최소 글자 22 px(UX-R09). Compact에서도 줄이지 않는다(대신 레이아웃이 줄어듦).
+- 한국어 자간 0, 영어 자간 0. 굵게는 Jua에 없으므로 강조는 색·크기로.
+- 폰트 변형은 `FontVariation`으로(얕은 `duplicate()` 금지 — S-5 글리프 깨짐).
+
+### 7.5 크기 · 간격 · 모서리 · 그림자
+
+| 토큰 | 값 |
+|---|---|
+| 간격 단계 | 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 |
+| 모서리 | `r.s` 8(칩 안 작은 요소) · `r.m` 14(버튼·블록) · `r.l` 24(카드·모달·BoardFrame) · `r.pill` 999(알약·칩) |
+| 옆면(lip) | 버튼·블록·카드 아래쪽 6 px, 색 = 바탕 × 0.75, 흐림 없음 — 누르면 2 px |
+| 떠 있는 그림자 | 끄는 블록·모달만: y +8, 흐림 16, `ink` 18% |
+| 테두리 | 흰 패널 2 px `ink` 12% · 고대비 3 px `#000` |
+| 터치 타깃 | §1.2 UX-R05(64 / 편집기 보조 48), 간격 UX-R06 |
+
+### 7.6 아이콘 원칙
+
+- **BoKo 자체 아이콘 세트**(SVG, `assets/ui/icons/blocks/`·`assets/ui/icons/ui/`). 서드파티 아이콘을 쓰면 라이선스(CC0/OFL 등)를 `assets/THIRD_PARTY.md`에 기록(D-013). 참고 서비스 아이콘을 따라 그리지 않는다(REQ-BRAND-016).
+- 모양: 48 px 격자, 둥근 끝 굵은 외곽(2.5 px 이상 — 64 px 버튼의 40 px 아이콘에서도 선명), 단색 + 포인트 1색. **24 px로 줄여도 실루엣만으로 알아볼 것**(흑백 실루엣 리뷰 — REQ-BRAND-011과 같은 방식).
+- 방향이 있는 아이콘은 실제 동작 방향과 같게: `turn_left` = 왼쪽으로 휘는 화살표, `move_backward` = 뒤로 가는 발자국.
+- **글자 안에 이모지를 쓰지 않는다**: 폰트에 이모지가 없고 OS마다 다르게(또는 두부로) 보인다 — 이 문서의 이모지는 자리 표시이며 실제 화면은 SVG 아이콘이다.
+- SVG는 Godot가 가져올 때 비트맵으로 굽는다 → UI 배율 1.5·4K에서도 선명하도록 가져오기 배율 2.0(`svg/scale`)으로 굽는 안(추정 — Phase 1 스크린샷으로 확인, 메모리 영향은 PERFORMANCE_PLAN).
+
+### 7.7 모션 원칙 (UX-R17~R20)
+
+| 종류 | 길이 | 가속 곡선 | 움직임 줄이기(`reduce_motion`) |
+|---|---|---|---|
+| 누름·끼움 | 80~120 ms | `out_quad` | 같음(작아서 유지) |
+| 패널 열림·닫힘 | 200~250 ms / 150 ms | `out_cubic` / `in_cubic` | 페이드만 120 ms |
+| 튀어 오름(배너·별·카드) | 300 ms | `out_back`(넘침 1.2) | 페이드 150 ms, 넘침 없음 |
+| 블록 날아가기(탭 추가·새 블록) | 250 / 400 ms | `in_out_sine` 곡선 경로 | 즉시 놓고 자리만 반짝 200 ms |
+| 화면 전환 / 모드 전환 | 300~500 ms / 0.6~0.8 s | `in_out_cubic` | 페이드 300 ms |
+| 흔들림(오류) | 3회 × 6 px, 300 ms | — | 흔들림 대신 테두리 깜빡 2회 |
+| 숨쉬기·맥박(강조) | 주기 1.2 s, 진폭 ≤ 4% | `in_out_sine` | 정지(색·테두리만) |
+| 색종이·반짝이 | ≤ 2.5 s | — | 정지 반짝이 그림 |
+| 카메라 | 시작 소개 1.2 s, 돌려 보기 250 ms | `in_out_sine` | 컷 |
+
+- 번쩍임 금지(UX-R19), 화면 흔들림(카메라 셰이크) 없음 — 효과에 쓰지 않는다.
+- 실행 애니메이션 길이(보코 걸음 0.45 s/칸 등)는 GAME_DESIGN §3.3이 정본이고, UI의 강조 최소 시간(§6.2)은 그 길이에 맞춘다.
+- 모든 트윈은 노드에 묶어 만든다(`node.create_tween()`, ARCHITECTURE §6.4).
+
+### 7.8 Godot Theme 리소스로 옮기는 구조
+
+```text
+presentation/ui/theme/
+├── ui_tokens.gd          # class_name UiTokens extends RefCounted — §7.1~7.5의 색·크기·간격·모서리·길이를 const로 (단일 정본)
+├── block_styles.gd       # class_name BlockStyles — category → {fill, side, label_color, pattern, header_icon}, block_type → shape (§7.2)
+├── theme_factory.gd      # class_name ThemeFactory — static func build(opts: ThemeOptions) -> Theme
+├── theme_options.gd      # text_scale(1.0 | 1.2) · high_contrast(bool)   (UI 배율은 Theme이 아니라 content_scale_factor — §4.2)
+├── fonts/
+│   ├── jua_regular.ttf · pretendard_regular.otf · pretendard_bold.otf   (+ LICENSE 파일, THIRD_PARTY.md 기록)
+│   └── title.tres · body.tres · body_bold.tres · number.tres            (FontVariation — 대체 글꼴 순서: 자기 → Pretendard)
+└── boko_theme.tres       # 에디터 미리보기용으로 ThemeFactory가 구운 결과(도구로 재생성, 손으로 고치지 않음)
+```
+
+- **Theme 타입 변형(type variation)**: `PrimaryButton`·`SecondaryButton`·`QuietButton`·`DangerButton`·`ControlBarButton`·`RunButton`·`IconButton`·`TitleLabel`·`HeadingLabel`·`BodyLabel`·`CaptionLabel`·`ChipPanel`·`CardPanel`·`ModalPanel`·`BubblePanel`·`ToastPanel`·`BlockLabel`·`ParamChipLabel`. 버튼 상태는 `StyleBoxFlat`(normal/hover/pressed/disabled/focus) — 옆면은 `border_width_bottom` + `border_color`(바탕 × 0.75), 누름은 `content_margin`·`expand_margin`으로 2 px 내려앉게.
+- **적용**: UIManager가 UIRoot·OverlayRoot 최상위 Control에 Theme 하나를 건다. 접근성 설정(`text_size`·`high_contrast`)이 바뀌면 `ThemeFactory.build()`로 새 Theme을 만들어 교체(`settings_changed(&"accessibility")`). 화면 코드는 색·크기 숫자를 직접 쓰지 않는다(정적 검사 대상 — Color 리터럴·font_size 리터럴 금지, 허용 목록 관리).
+- **블록**: BlockView는 Theme 대신 `BlockStyles`에서 색을 읽어 직접 그린다(`_draw` — 모양이 StyleBox로 표현되지 않음). 카테고리 색은 데이터(blocks.json)가 아니라 Core 표현 계층에 둔다 — 새 카테고리는 어차피 CE·Core 변경이므로(CODING_ENGINE §2.7).
+- **폰트 가져오기 설정**(추정, Phase 1 확인): 안티에일리어싱 gray, 힌팅 light, 서브픽셀 위치 auto, **MSDF 끔**(한글 글리프 수가 많아 MSDF 생성 비용이 클 수 있음 — 확대·축소 선명도는 Godot 폰트 오버샘플링에 맡기고 1280×720·4K 스크린샷으로 확인).
+- **월드 테마**: 월드 `theme.palette.accent`(DATA_MODEL §8.2.1)는 3D 연출(목표 고리·방향 화살표)과 월드맵 섬 카드 띠에만 쓰고, UI 토큰은 바꾸지 않는다(모든 월드에서 버튼 색·위치가 같아야 함 — UX-R02).
+
+**어린이 관점 확인**: 블록 색만 봐도 "파란 건 움직이는 것, 보라는 반복"이 익숙해지고, 색을 잘 구분하지 못하는 아이도 모양(ㄷ자·육각)과 그림으로 찾는다. 버튼이 장난감 발판처럼 생겨 눌러 보고 싶다.
+
+---
+
+## 8. 접근성
+
+관련 REQ: REQ-UI-801~811(PRD 제안 — 사용자 승인 대상 Q-18), REQ-UI-012~017, REQ-UI-901·902·905 · Settings `accessibility.*`·`display.*`(DATA_MODEL v0.3 §12.4 — DM-UX-01~03·06 반영됨)
+
+| 영역 | v1 규칙 | 설정 | 확인 |
+|---|---|---|---|
+| **색각 이상**(UI-801) | 정보는 색 + 모양 + 아이콘(+ 글)으로. 블록은 카테고리 색 + 모양(§7.2) + 아이콘, 목표 칩은 아이콘, 잠김은 🔒, NPC 표식은 !/?/… 모양이 다름, 성공/실패는 4채널(UX-R21). 측정: 색각 이상 모사 최소 ΔE(§7.2) | `accessibility.color_patterns`(DM-UX-02): 블록 왼쪽 띠·목표 칩에 카테고리 무늬(§7.2 마지막 열) | 회색조 스크린샷 리뷰 UX-H07, 모사 필터 스크린샷(Phase 4) |
+| **움직임 줄이기**(UI-805) | §7.7 표의 대체 규칙. 카메라는 원래도 스스로 움직이지 않음(§4.7). 화면 흔들림 효과는 아예 없음 | `accessibility.reduce_motion` | 시연: 켠 상태로 전체 흐름 1회 — 흔들림·튀어 오름 0 |
+| **번쩍임**(UI-804) | 1초에 3회 초과 번쩍임 금지, 25% 이상 면적의 급격한 밝기 변화 금지 | — | 효과 목록 리뷰 |
+| **글자 크기·UI 배율**(UI-803·902·905) | 최소 22 px(본문 24). 글자 `large` ×1.2. UI 배율 자동(§4.2) + 수동 3단계(보통 1.0·크게 1.25·아주 크게 1.5 — 하한 1.0, 실제 = max(자동, 수동), D-036). 레이아웃은 논리 1280×720까지 반응형 | `accessibility.text_size`, `display.ui_scale_auto`·`display.ui_scale`(DATA_MODEL §12.4) | UX-A04(테마 최소 크기), UX-A03(해상도 × 배율 × 글자 크기 × 언어 조합에서 잘림 0) |
+| **고대비** | §7.1 고대비 모드 | `accessibility.high_contrast` | 대비 계산 UX-A05(≥ 7:1) |
+| **키보드만으로**(UI-808 확장) | 메뉴·설정·대화 상자·월드맵·스테이지 선택·보상·**블록 편집 전부**(§5.11)·제어 바(단축키 F1·F5~F8 채택 시)를 키보드만으로. 탐험 모드는 원래 키보드 조작. Tab 순서 = 위→아래, 왼쪽→오른쪽, 영역 단위. 포커스 링 항상 보임. Esc = 뒤로(§2.3) | — | 키보드만 쓰는 시나리오 시연(UX-H09) |
+| **마우스만으로** | 키보드 없이도 전부 됨(D-016) — 탐험 모드 이동만 예외 → 클릭 이동 제안(U-UX-15, GAME_DESIGN Q-GD-07). 오른쪽 클릭·더블 클릭·마우스 올림에만 있는 정보 없음(툴팁 내용은 포커스·꾹 누르기로도 열림) | — | 마우스만 시연 |
+| **손 정밀도** | 64 px 타깃, 넉넉한 드롭(§5.3), 탭 추가(§5.2), 놓쳐도 사라지지 않음, 되돌리기 | `accessibility.sticky_drag`(DM-UX-06, Could — 클릭으로 집고 클릭으로 놓기: 누른 채 끌기가 어려운 아이·터치패드) | 플레이테스트 끌기 성공률 |
+| **소리 없이**(UI-806) | 모든 소리에 짝이 되는 시각 반응(§6.14). 음성 대사 없음(v1) — 읽어 주기를 켜도 글이 함께 보임. 음량 4개 분리 | `audio.*` | 음소거로 전체 흐름 시연(UX-H08) |
+| **읽기 부담**(UI-809·810, UX-R12·R13) | 아이콘 먼저, 글자 수 상한(§1.3), 아이 말 사전(§9.4), 문장 대신 그림 툴팁 | `accessibility.read_aloud`(DM-UX-03, Could — OS 음성, 오프라인) | 번역 자동 검사 UX-A07 |
+| **시간 압박 없음**(UI-807) | 퍼즐에 시간 제한·빠른 반응 요구 없음. 실행 한도는 안전장치(아이에게 "너무 오래 걸렸어"로만) | — | 스테이지 스키마 검사(GD) |
+| **화면 읽기 프로그램** | v1 범위 밖. 다만 모든 컨트롤이 번역 키 레이블을 가지므로(§1.5) 나중에 붙일 수 있다. Godot 최근 버전의 접근성(AccessKit) 지원 범위는 미확인(U-UX-07) | — | — |
+
+**어린이 관점 확인**: 색을 헷갈리는 아이도, 마우스가 서툰 아이도, 소리를 끈 채 하는 아이도 같은 스테이지를 끝까지 풀 수 있다.
+
+---
+
+## 9. 다국어 UI
+
+관련 REQ: REQ-L10N-001·002·003·004·005·901·902, REQ-BRAND-004·008·013, REQ-UI-014·904 · D-012·D-035 · DATA_MODEL §3 · ADR-0008
+
+### 9.1 한국어·영어 길이 차이 대응
+
+| 규칙 | 내용 |
+|---|---|
+| 폭은 en 기준 | 버튼·칩·탭의 최소 너비는 en 레이블 기준으로 잡는다(§1.3: en 글자 수가 약 2배, 폭은 1.0~1.4배 — 추정) |
+| 버튼·칩·탭(1줄) | `AutoFitLabel`: 1줄에 맞을 때까지 글자를 100% → 85%까지 2 px씩 줄임. 85%에서도 넘치면 **검사 실패**(UX-A07) — 말줄임(…)으로 숨기지 않는다(아이가 뜻을 잃음) |
+| 블록 이름 | 프로그램 영역: 1줄, 블록 너비가 늘어남(최대 = 영역 너비 − 들여쓰기). 팔레트 Compact: 2줄 허용 |
+| 본문·말풍선 | 자동 줄바꿈 `AUTOWRAP_WORD_SMART`(한국어는 띄어쓰기 단위 — 어절 중간에서 끊지 않음), 줄 수 상한(§1.3) 넘으면 검사 실패. 하이픈 없음 |
+| 숫자·이름 | 자리표시자 `{name}`(DATA_MODEL §3.1)로만 넣고, 문장 안 순서는 언어별 문장이 정한다(조사 처리: 한국어 "을(를)" 같은 병기 대신 값이 들어가도 자연스러운 문장으로 쓰기 — 예 "⭐ {stars}개 모으면 열려") |
+| 복수형 | 영어만 `.one`/`.other`(DATA_MODEL §3.1) — 예 `core.ui.reward.gems.one/.other` |
+| 말줄임 허용 | 별명(≤ 12자) 표시처럼 사람이 정한 값만 |
+| 폰트 | 두 언어가 같은 폰트(Jua·Pretendard 모두 라틴 포함) → 언어를 바꿔도 줄 높이가 같다 |
+
+### 9.2 언어 전환 즉시 반영 (REQ-L10N-005, TEST-012)
+
+1. 화면 코드는 **번역된 문장을 저장하지 않는다**. Label/Button의 `text`에는 키를 두고 Godot 자동 번역(`auto_translate_mode` 상속, 스파이크에서 동작 확인 — TECH_SPIKE §7.2)을 쓴다.
+2. 인수가 있는 문장(`{used}/{max}` 등)은 공용 도우미 `LocText`(제안: `presentation/ui/widgets/loc_text.gd` — `key`·`args`를 보관하고 `NOTIFICATION_TRANSLATION_CHANGED`에서 다시 그림)로만 만든다.
+3. 언어가 바뀌면 `AutoFitLabel`이 다시 맞추고, 레이아웃이 다시 계산된다(같은 프레임 안, 깜빡임 없이).
+4. 실행 중 바꿔도 실행에 영향 없음(ARCHITECTURE §6.6) — 실패 패널·힌트 카드도 열린 채로 새 언어로 바뀐다.
+5. 언어 카드를 누른 직후 5초 동안 "↶ 되돌리기" 토스트(새 언어로 표시 + 원래 언어 이름 병기) — 아이가 실수로 모르는 언어로 바꿔도 돌아올 수 있게.
+
+### 9.3 하드코딩 금지 확인 방법 (REQ-L10N-003)
+
+| # | 방법 | 도구·시점 | 판정 |
+|---|---|---|---|
+| L-1 | **정적 검사 — 범위는 ADR-0008 결정 6과 같다**(R2-019 정렬, 이 행이 검사 대상 목록의 정본): 아래 "표시 지점"에 넘기는 문자열 리터럴 중 **키 정규식(DATA_MODEL §3.1 `^[a-z0-9_]+(\.[a-z0-9_]+){2,}$`)에 맞지 않는 것 전부** — 언어·글자 종류·낱말 수와 무관하다(한글 문장뿐 아니라 영어 한 낱말 `"OK"`·`"Run"`·`"Back"`도 위반). 표시 지점: `.gd` — `text =`·`tooltip_text =`·`placeholder_text =`·`set_text(`·`add_item(`(ItemList·OptionButton·PopupMenu)·`set_item_text(`·`add_tab(`/`set_tab_title(`·`Label3D.text`·`RichTextLabel.text`/`append_text(`/`add_text(`·`AcceptDialog.dialog_text`/`ok_button_text`·`Window.title`·`tr(`/`tr_n(`의 인수(키가 아닌 문장을 번역 함수에 넣는 것), 그리고 `String.format()`의 틀 문자열이 리터럴 문장인 경우 / `.tscn`·`.tres` — `text`·`tooltip_text`·`placeholder_text`·`title`·`dialog_text`·`ok_button_text` 속성 값 | `tools/development/i18n_check.gd`(ARCHITECTURE §10.1) — CI C4 매 실행, 견본 검사 TEST_PLAN L10N-T04 | 0건(허용 목록: 빈 문자열, 숫자·기호만(`"0"`, `"/"`, `"×"`), 개발 전용 디버그 씬·`presentation/app/debug/`. 제품명·핵심 메시지도 키 `core.brand.*`로만 넣는다) |
+| L-2 | **키 완전성**: ko·en 키 집합이 같고 값이 비지 않음 | 같은 도구 + 모듈 검증(DATA_MODEL §3.1) | 누락 0 (REQ-L10N-001·002) |
+| L-3 | **글자 수 상한**: 키 접두 → 범주 → §1.3 상한 | 도구 설정 파일 `tools/development/text_limits.json`(게임 데이터가 아님 — DATA_MODEL 변경 불필요) | 초과 0 (REQ-UI-014, UX-A07) |
+| L-4 | **의사 언어(pseudo-locale) `xx`**(디버그 빌드만): 모든 값을 "⟦Ŕûñ~~~⟧"처럼 꺾쇠로 감싸고 40% 늘린 가짜 언어 | 화면 순회 스크린샷(§11.2)을 `xx`로 한 번 더 | 꺾쇠 없는 글자가 보이면 하드코딩, 잘림이 보이면 길이 대응 실패 |
+| L-5 | **전환 검사**: 각 화면을 열고 ko→en 전환 후 모든 Label/Button 글자가 바뀌었는지 | GdUnit4 UI 테스트(TEST-012) | 안 바뀐 글자 0(허용 목록: 숫자, 제품명 "BoKo – Coding Adventure", "CODE · PLAY · EXPLORE") |
+| L-6 | **폰트 글자 범위**: 두 언어 카탈로그 전체 글자 ⊆ 폰트 글자 | UX-A11(§7.4) | 없는 글자 0 |
+
+### 9.4 아이 말 사전 — 화면에 쓰는 낱말 (용어집 ↔ UI 표시, BRIEF D-035 · REQ-UI-904)
+
+키와 문서 용어는 BRIEF 용어집 그대로이고, **화면 문구만** 아이 말로 바꾼다.
+
+| 용어집(문서) | 키 | 화면 ko | 화면 en |
+|---|---|---|---|
+| 실행 (Run) | `core.ui.run` | 실행 | Run |
+| 한 단계 (Step) | `core.ui.step` | 한 단계 | Step |
+| 중지 (Stop) | `core.ui.stop` | **멈춤** | Stop |
+| 초기화 (Reset) | `core.ui.reset` | **처음 자리로** | Reset |
+| 재시작 (Restart) | `core.ui.restart` | **다시 실행** (제어 바 실행 버튼의 멈춤·끝 상태 + 일시정지 메뉴 — 화면 이름은 이것 하나) | Run again |
+| (보상 화면) 같은 스테이지 다시 풀기 | `core.ui.reward.retry` | 다시 하기 (Restart가 아님 — `reset()` 후 준비) | Play again |
+| 힌트 (Hint) | `core.ui.hint` | 힌트 | Hint |
+| 블록 팔레트 | `core.ui.palette.title` | 블록 | Blocks |
+| 프로그램 영역 | `core.ui.program.title` | 내 코드 | My Code |
+| Learning Guide | `core.ui.guide` | 배움 노트 | Learning Notes |
+| Character Status | `core.ui.character` | 보코 | Boko |
+| 상호작용(`interact` 블록) | `core.block.interact.name` | **손 쓰기**(제안 — CODING_ENGINE U-CE-04에 대한 UX 답) | Use hand |
+| 실패 | `core.ui.fail.header` | 아깝다! | So close! |
+| 성공 | `core.ui.success.header` | 해냈어! | You did it! |
+
+**어린이 관점 확인**: 어려운 한자어 대신 "멈춤·처음 자리로"처럼 몸으로 아는 말을 쓰고, 영어로 바꿔도 화면이 깨지지 않는다.
+
+---
+
+## 10. 부모·어린이 안전 UX
+
+관련 REQ: REQ-SAFE-001·002·801·802·803·901~905, REQ-PLAY-006, REQ-PROG-017, REQ-UI-811, REQ-MOD-046 · D-011·D-023·D-026
+
+### 10.1 없는 것 (화면 목록 대조로 확인 — UX-H10)
+
+| 없는 것 | UI에서 지키는 방법 |
+|---|---|
+| 외부 링크·브라우저(D-023, SAFE-801) | 어떤 글에도 누를 수 있는 URL·QR 코드가 없다. 크레딧·라이선스는 글로만. "웹사이트 방문" 같은 문구 없음. (코드는 ARCHITECTURE 계층 검사 R-12가 `OS.shell_open` 금지) |
+| 결제·광고(SAFE-002·904) | 상점은 게임 코인만. 가격 옆에 화폐 기호·"구매"·"할인"·타이머 없음, 코인이 모자라도 다른 곳으로 유도하지 않음(WF-12) |
+| 계정·로그인·개인정보(SAFE-001·903·905) | 별명은 선택(건너뛰기 기본), "진짜 이름 말고 별명" 안내, 자유 이름 짓기 없음(CE BD-4). 나이·학교·사진 묻지 않음 |
+| 공유·채팅·순위 | 없음(네트워크 없음, SAFE-901). 보호자에게 보여 주기는 같은 화면에서(🎬 다시 보여 주기, U-UX-16) |
+| 압박 장치(PROG-017, D-026) | 에너지·하트·쿨다운·남은 기회·시간 제한·실패 횟수 표시 없음(GAME_DESIGN §7.8) |
+
+### 10.2 아이를 지키는 확인 장치 (제안)
+
+| 동작 | 장치 | 이유 |
+|---|---|---|
+| 진행 처음부터(별·코인·꾸미기 모두 지움) | **보호자 공간 안에만** + 3초 꾹 누르기 + 확인 대화 상자(지워지는 것 목록, 기본 포커스 = 취소) + **지우기 전 기록을 따로 보관**(`slot_1.reset-<unix>.json`, DM-UX-09) | 아이가 실수로 지우면 되돌릴 수 없는 유일한 동작 |
+| 보호자 공간 들어가기 | 2초 꾹 누르기 | 보안이 아니라 "실수로 들어가지 않기". 셈 문제(예: 17+25) 같은 관문은 10~12세가 풀 수 있어 보호 효과가 작고 아이에게 "여긴 너 못 들어와"라는 느낌을 주므로 쓰지 않는다(U-UX-03에서 사용자 확인) |
+| 모두 지우기(블록) | 확인 대화 상자 + 되돌리기 가능 | REQ-UI-811 |
+| 언어 바꾸기 | 5초 되돌리기 토스트 | 모르는 언어 화면에 갇히지 않게 |
+| 전체 화면 | Esc → 일시정지 메뉴(메인 메뉴·끝내기로 가는 길 항상 있음), 설정에서 창 모드 | "나갈 수 없는 화면" 없음 |
+| 끝내기 | 확인 대화 상자 "끝낼까? 기록은 저장돼 있어" | 안심 |
+| 쉬어 가기(SAFE-803, Could) | 보호자가 켜면 n분마다 부드러운 카드(강제 종료 아님, 퍼즐 실행 중엔 미룸) | 보호자 선택 |
+
+설정 화면 자체는 잠그지 않는다 — 아이가 소리·속도·보기 편하게를 스스로 바꾸는 것은 좋은 일이다. 아이 화면의 설정에는 기록을 지우는 기능이 없다(보호자 공간으로만 연결).
+
+### 10.3 오류를 무섭지 않게 보여 주기
+
+| 오류 | 아이가 보는 것 | 보호자가 보는 것 |
+|---|---|---|
+| 격리된 모듈(검증 실패, D-009) | **아무것도 안 보임** — 그 섬이 월드맵에 나타나지 않을 뿐. 다른 섬의 해금 조건이 그 섬을 가리키면 충족으로 간주(DATA_MODEL U-DM-09)되므로 막히지 않는다 | 보호자 공간 "섬 정보": "1개 섬을 불러오지 못했어요 — 기록 파일 `logs/module_report.json`"(글만). 디버그 빌드는 개발자용 토스트(모듈 ID·오류 코드) |
+| 모듈 Script Hook 고장(D-008) | 기본 연출로 그냥 진행(ARCHITECTURE §14) | 로그만 |
+| 저장 실패 | 토스트 "저장이 잘 안 됐어요. 어른에게 알려 주세요."(10 s, ✕) — 놀이는 계속 | 같은 문장 + 보호자 공간에 저장 위치 |
+| 저장 손상 → 백업 복구 / 새로 시작 / 새 버전 저장(읽기 전용) | `notice` 대화 상자(WF-14) — 해요체, 코드·경로 없음 | 보호자 공간에 보관 파일 위치 |
+| 코어 데이터 손상(부팅 불가) | 조는 보코 + "어른에게 알려 주세요" + 다시 해 보기 | 로그 경로(글) |
+| 프로그래밍 버그(불변식 위반) | 월드맵으로 부드럽게 돌아감 + 토스트 "잠깐 문제가 있었어요. 기록은 안전해요" | 로그 |
+
+공통: 빨간 경고 아이콘·"Error"·영어 기술 용어·스택 추적을 아이 화면에 띄우지 않는다. 오류 문구 키는 `core.ui.notice.*`·`core.ui.toast.*`.
+
+### 10.4 부모 동반(REQ-PLAY-006, PRD I-08 기본안 (1)+(2) — 사용자 확인 Q-10)
+
+(1) **UX로**: 큰 화면 요소(두 사람이 같이 봄), 늘 같은 위치(말로 안내하기 쉬움 — UX-R02), 힌트 1단계가 질문형이라 보호자가 정답 대신 질문을 던지기 좋음. (2) **보호자용 정보**: 보호자 공간(진행·배운 것·약속·함께 하는 방법), 배움 노트 "어른을 위한 설명"·탐험 일지, 일시정지 메뉴 "어른과 함께" 상자(GAME_DESIGN §7.10). 2인 동시 조작은 범위 밖(PRD §3.2).
+
+**어린이 관점 확인**: 아이는 무서운 경고나 돈 얘기를 볼 일이 없고, 실수로 기록을 지울 수 없다. 보호자는 "광고·결제·인터넷 없음"을 화면에서 직접 확인한다.
+
+---
+
+## 11. UX 검증 계획 — Phase 4 「UI/UX 검증」 · Phase 6 「UX 검증」 판정
+
+관련 REQ: REQ-PROC-144(P4 「UI/UX 검증」), REQ-PROC-163(P6 「UX 검증」), REQ-UI-011·020·021·022, REQ-TEST-026(P7 해상도 — UX 몫), REQ-PLAY-016~020, PRD §7(성공 지표)·§6 I-28·Q-16 · 판정 원칙: 실행하지 않은 검사를 통과로 적지 않는다(REQ-PROC-027)
+
+검증은 세 갈래다: **(A) 자동 검사**(사람 없이, 매 빌드) · **(B) 휴리스틱 점검**(작성자가 아닌 어른 1명 이상) · **(C) 어린이 플레이테스트**(사용자·보호자 동의 시, PRD §7.2). 게이트는 아래 §11.5 규칙으로 판정한다. TEST_PLAN(B5)이 이 절을 테스트 ID로 옮겨 확정한다.
+
+### 11.1 휴리스틱 점검표 (B) — 화면마다 표시: 통과 / 문제(심각도) / 해당 없음
+
+| ID | 점검 (근거) | 방법 |
+|---|---|---|
+| UX-H01 | 주 행동이 화면마다 1개이고 가장 크다(UX-R01) | 화면 순회 스크린샷 |
+| UX-H02 | 뒤로·일시정지·설정이 모든 화면에서 같은 자리(UX-R02) | 스크린샷 나란히 비교 |
+| UX-H03 | 처음 보는 사람이 설명 없이 블록 추가 → 실행까지 간다(REQ-UI-011) | 작성자 아닌 어른 1명이 말 없이 시도, 걸린 시간·막힌 곳 기록 |
+| UX-H04 | 글이 §1.3 상한 안이고, 아이 말 사전(§9.4)과 톤(§1.4)을 지킨다 | 문구 리뷰(GAME_DESIGN 문구 체크리스트 F5와 함께) |
+| UX-H05 | §6.14 피드백 목록 모든 행에 시각 반응이 있다(REQ-UI-015) | 행마다 시연 |
+| UX-H06 | 실패 표시가 세 곳(보드·블록·말풍선)에 동시에, 꾸중 없이 나온다(D-026) | 실패 예시 해답(DATA_MODEL §7.9 `expect.success=false`)마다 실행 |
+| UX-H07 | 회색조 스크린샷에서 블록 카테고리·성공/실패·잠김이 구분된다(REQ-UI-801) | 회색조 변환 스크린샷 |
+| UX-H08 | 음소거로 W1 전체를 끝낼 수 있다(REQ-UI-806) | 시연 |
+| UX-H09 | 키보드만으로 메뉴 → 블록 편집 → 실행 → 보상 → 다음 단계가 된다(§8) | 시연 |
+| UX-H10 | 외부 링크·결제·계정·광고·압박 장치가 화면 어디에도 없다(§10.1) | 화면 목록 대조 |
+| UX-H11 | 실행 중 상태 변경(일시정지·포커스·언어·나가기)에서 화면이 꼬이지 않는다(§6.13, REQ-EXEC-022) | 표의 행마다 시연 |
+| UX-H12 | 참고 서비스와 같은 구도·형태가 없다(§4.9, REQ-BRAND-016·017) | 리뷰어 2명이 참고 서비스 실제 화면과 나란히 비교 |
+| UX-H13 | 움직임 줄이기·고대비·큰 글자를 켜도 모든 화면이 쓸 수 있다 | 설정 조합 순회 |
+| UX-H14 | 보호자가 보호자 공간에서 "무엇을 배웠는지"를 1분 안에 찾는다(PLAY-006) | 어른 리뷰어 과제 |
+
+### 11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)
+
+| ID | 검사 | 방법 | 대상 REQ |
+|---|---|---|---|
+| UX-A01 | 누를 수 있는 모든 컨트롤 히트 영역 ≥ 64×64(편집기 보조 ≥ 48), 주 행동 높이 ≥ 80 | 화면 씬을 열어 `BaseButton`·`BokoButton` 등 모든 입력 컨트롤의 `get_global_rect()` 검사(논리 px), 예외 목록 | UI-012·901 |
+| UX-A02 | 히트 영역 사이 간격 ≥ 12(제어 바 16), 겹침 0 | 같은 순회, 사각형 쌍 비교 | UI-012 |
+| UX-A03 | **잘림·겹침 0**: 모든 화면 × 해상도 목록(§4.5) × UI 배율(자동 · 수동 1.25 · 1.5 — 수동 1.0은 실제 = max(자동, 1.0)이라 자동과 같음) × 언어(ko·en·`xx`) × 글자 크기(normal·large)에서 컨트롤이 화면 밖으로 나가지 않고, 글자가 넘치지 않는다(`Label.get_line_count()`·`get_visible_line_count()`) | 창 모드 실행 `--resolution W×H` + 화면 순회 씬 | UI-020, TEST-026 |
+| UX-A04 | 테마 최소 글자 ≥ 22 px, 본문 ≥ 24 | Theme·씬 순회로 `font_size` 확인 | UI-013·803 |
+| UX-A05 | 토큰 대비: 글자–바탕 ≥ 4.5(큰 굵은 글 ≥ 3.0), 고대비 ≥ 7.0. 블록 9색 색각 모사 최소 ΔE 보고 | `ui_tokens.gd`를 읽는 계산 스크립트(S-4 방법을 GDScript로 옮김) | UI-802·801 |
+| UX-A06 | 화면마다 `PrimaryButton`/`RunButton` 변형 개수 = 1 | 씬 순회 | UX-R01 |
+| UX-A07 | 번역 키: ko·en 완전성, 글자 수 상한(§1.3), 모든 `core.fail.*`·`core.validate.*` 코드에 문구 있음 | i18n 도구 + `text_limits.json` | L10N-001·002, UI-014, EXEC-016 |
+| UX-A08 | **퍼즐 비가림**: BoardFrame 사각형 ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 그리고 모두 화면 안 | UX-A03과 같은 조합에서 사각형 계산 | **UI-021** |
+| UX-A09 | 입력 반응 지연: 버튼 누름 → 눌림 그림까지 ≤ 100 ms, Run → 첫 이동 시작 ≤ 300 ms(검증 통과 프로그램) | 입력 흉내 + 프레임 시각 기록(창 모드) | UI-015, UX-R14 |
+| UX-A10 | 보드 맞춤: 모든 스테이지 × 해상도 목록에서 보드 8꼭짓점이 BoardView 안, 칸 한 변 ≥ 40 px | 스테이지를 열어 카메라 투영 계산(렌더 없이 가능 — 추정) | CHAR-014, PROC-123 |
+| UX-A11 | 폰트 글자 범위 ⊇ 카탈로그 전체 글자 | 폰트 cmap ↔ 카탈로그 글자 집합 | UI-903, L10N |
+
+- **실행 환경**: A1 실측상 headless는 그리지 않는다. 그래서 사각형·글자 수 검사(UX-A01·02·04·06·07·08·10·11)는 **headless에서도 돌 수 있게 만들되**(Control 배치는 그리기 없이 계산됨 — 단 headless에서 창 크기를 원하는 값으로 줄 수 있는지는 Phase 1 확인, U-UX-12), 스크린샷이 필요한 UX-A03의 그림 비교·UX-A09는 **창 모드**(현재 macOS 개발 머신)에서 돈다. 판정은 ADR-0002 방식(외부 시간 제한 + 결과 파일).
+- **해상도 스크린샷 비교**: 화면 순회 씬(`tests/manual/ui_tour.tscn`, 제안)이 화면·상태별로 정해진 순서대로 열고 `get_viewport().get_texture().get_image().save_png()`(A1이 쓴 방법). 결정적으로 만들기: 고정 난수, `reduce_motion=true`, 애니메이션 시간 0, 3D 카메라 고정, 보코 idle 정지 프레임. **기준 그림**은 대표 화면 6개(메인·월드맵·퍼즐 준비·퍼즐 실패·보상·설정) × 해상도 4개(1280×720·1920×1080·2560×1080·1920×1200) × 언어 2개 = 48장만 `tests/baselines/ui/`에 둔다(저장소 크기 관리). 비교: 채널 차이 > 16인 픽셀이 0.5% 넘으면 **사람 확인 요청**(자동 실패가 아님 — 의도한 디자인 변경과 구분). 나머지 조합은 기하 검사(UX-A03·A08)만.
+
+### 11.3 어린이 플레이테스트 (C) — 사용자·보호자 동의가 있을 때만 (PRD §7.2, Q-16)
+
+PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)을 그대로 쓰고, UI 관찰 항목을 더한다. 개인 식별 정보는 기록하지 않는다(참가자 번호·나이대만, 녹화는 별도 동의).
+
+| 관찰 항목 | 기록 방법 | 연결 |
+|---|---|---|
+| 첫 Run까지 시간 | 초시계 | PRD §7.3 ≤ 3분(P4) |
+| 블록 넣기 방식: 탭 vs 끌기, 끌기 시도 중 **의도한 자리에 놓인 비율** | 시도마다 ✔/✘ | §5.3 수치 조정 |
+| 잘못 누름(의도와 다른 버튼) 횟수와 위치 | 바를 정(正) 자 | 버튼 크기·간격 |
+| Run·Step·Stop·Reset·Hint를 **스스로 찾았나**(T2·T4·T5) | ✔/도움 단계 ①②③ | REQ-UI-011 |
+| 실패 후 원인을 말로 설명할 수 있나("보코가 왜 떨어졌어?") | 예/부분/아니요 | REQ-EXEC-017, PLAY-019 |
+| 읽기 도움 요청(글을 읽어 달라고 함) | 횟수·어느 화면 | UX-R12, 읽어 주기 필요성(Q-20) |
+| 좌절·즐거움 신호 | PRD §7.2 정의 | PLAY-016·018 |
+| 보호자 개입 방식(정답 말하기 vs 힌트 같이 보기) | 관찰 | PLAY-006 |
+| 블록 색·모양을 말로 구분하나("보라는 반복") | 사후 질문 | §7.2 |
+
+기록 양식: `docs/quality/playtest/YYYY-MM-DD_<session>.md`(TEST_PLAN이 위치 확정) — 과제별 완료/도움 단계, 관찰 메모, 문제 목록(아래 심각도).
+
+**문제 심각도**: **상** = 과제를 끝내지 못하게 막음 · 아이가 포기하거나 울음 · 안전·개인정보·결제 관련 · 데이터 손실 / **중** = 도움이 필요했음 · 같은 실수 2회 이상 · 혼란을 말로 표현 / **하** = 겉모양·사소한 불편.
+
+### 11.4 PRD §7 지표와의 연결
+
+| PRD §7.3 지표 | 이 문서에서 무엇이 그 지표를 움직이나 | 확인 |
+|---|---|---|
+| T2 무도움 완료 ≥ 70% / 첫 Run ≤ 3분 | 탭 추가·삽입 커서(§5.2), 튜토리얼 코치 마크(§5.12), 64 px(UX-R05) | (C) |
+| T3 실패 후 고쳐서 성공 ≥ 70% | 실패 3곳 표시(§6.8), 순번·발자국(§6.3), 힌트 단계(§6.10) | (C) + UX-H06 |
+| "또 하고 싶어?" · "게임 같았어" | 발판 타일 모티프·성공 연출(§7, §6.11), 보상 화면(§6.12) | (C) |
+| 보호자 "안심" | 보호자 공간 약속(§10), 안전 장치(UX-H10) | (C) 보호자 질문 |
+| 텍스트 분량 초과 0(§7.1 자동 지표) | §1.3 상한 | UX-A07 |
+
+### 11.5 게이트 판정 규칙
+
+| 게이트 | 통과 조건 | 불가 시 |
+|---|---|---|
+| **P4 「UI/UX 검증」**(REQ-PROC-144) | ① UX-A01~A11 자동 검사 실패 0(해상도 목록 = §4.5 표의 16:9·16:10·21:9 각 2개 이상 + 1280×720 필수) ② 작성자 아닌 리뷰어의 UX-H01~H14 점검 기록과 문제 목록(심각도 포함) ③ (C)를 했다면 결과 보고, 안 했다면 어린이 확인 항목은 **"판정 불가"**로 남긴다 — 성인 대리 점검 결과는 참고 기록일 뿐 통과 근거가 아니며, 다음 Phase 진행은 사용자가 그 항목을 이름으로 지정해 승인할 때만(Queen QD-3, TEST_PLAN §6 G-RULE-6이 정본, ADR-0023) ④ **T1~T6 과제를 막는 '상' 문제 0** | ④를 못 채우면 불통과. 그 밖의 '상'·'중'은 P6까지 해결 계획(REQ-UI-022) |
+| **P6 「UX 검증」**(REQ-PROC-163) | ① P4의 ①② 다시 통과(새 화면 포함: 보코 상태·배움 노트·보호자 공간) ② (C) 플레이테스트 보고(PRD §7.3 목표 대비 — 미달 항목은 원인·조치 기록, 미달 자체는 불통과 사유가 아님) ③ **'상' 문제 0**(P4에서 넘어온 것 100% 해결, REQ-UI-022) | (C)를 못 하면 ②는 **"판정 불가"**(성인 대리 점검은 참고 기록), REQ-PLAY-016~020은 "미확인". 진행은 이름 지정 승인으로만(QD-3, TEST_PLAN §6 정본) |
+| P7 「다양한 해상도」(REQ-TEST-026, TEST_PLAN 주관) | UX-A03·A08·A10을 확장 해상도 목록 전체(§4.5 + 2560×1440·3840×2160)에서 실패 0 | — |
+
+**어린이 관점 확인**: 검사 숫자가 모두 통과해도 아이가 막히면 통과가 아니다 — 그래서 P4·P6 모두 "과제를 막는 문제 0"을 따로 둔다.
+
+---
+
+## 12. 미결정 · DATA_MODEL 변경 제안 · 브리프 변경 제안 · 다른 작업자에게 · 변경 이력
+
+### 12.1 미결정 사항
+
+| ID | 내용 | 기본안(이 문서) | 결정 주체 |
+|---|---|---|---|
+| U-UX-01 | 폰트 확정 | Jua(제목·버튼·블록) + Pretendard R/B(본문·숫자), 대안 NanumSquareRound 한 가족 — 라이선스 파일·cmap·렌더 비교 후(§7.4) | Phase 1 · 사용자 |
+| U-UX-02 | 퍼즐 3D = SubViewport 방식(ADR-0020)의 실측: VRAM·프레임 비용·`own_world_3d`에서 조명·그림자 | A 권고, B로 되돌릴 조건 명시 | Phase 3 스파이크 · PERFORMANCE_PLAN |
+| U-UX-03 | 보호자 공간 관문 방식 | 2초 꾹 누르기(셈 문제 관문 안 씀) | 사용자 |
+| U-UX-04 | ~~함수·변수 자유 이름~~ → **해결**: v1은 프리셋만(CODING_ENGINE BD-4·BD-7) | — | B1(완료) |
+| U-UX-05 | 속도 프리셋(0.5/1/2)에 3배속 추가 여부 | 토글 3단, 3배속은 설정 슬라이더에서만 | GAME_DESIGN · 플레이테스트 |
+| U-UX-06 | 제어 바 단축키(F1·F5~F8) 채택(REQ-UI-808 Could) | 채택 권장(비용 작음) | 사용자(Q-18) |
+| U-UX-07 | 화면 읽기 프로그램 지원 | v1 범위 밖, 레이블 키는 준비 | 사용자 |
+| U-UX-08 | Compact 레이아웃 수치(블록 6줄·팔레트 200 폭)의 실사용 적합성 | §4.4 | Phase 4 플레이테스트 |
+| U-UX-09 | 월드맵을 3D 섬 장면으로 할지 2D 일러스트 지도로 할지 | 3D(무드보드 섬 전경, 절차적 섬) — 성능 측정 후 | GAME_DESIGN · PERFORMANCE_PLAN |
+| U-UX-10 | 영어 슬로건(Q-12) | 임시 영문안 + `TODO(Q-12)`, en 화면에서 슬로건 줄 숨김 | 사용자 |
+| U-UX-11 | 즉시 실행(Q-08, REQ-BLOCK-903) UI | 블록 "▶ 해 보기" + EXPLORED 상태 + "기록하기" 토글(CE §11, 채택 전 숨김) | 사용자 |
+| U-UX-12 | headless에서 창 크기를 지정해 Control 배치 검사를 돌릴 수 있는지 | 안 되면 UX-A03·A08도 창 모드 | Phase 1 실측 |
+| U-UX-13 | par(3별 기준)를 퍼즐 전에 보여 줄지 | 미션 패널 "도전" 한 줄만(퍼즐 화면 상단에는 없음) | GAME_DESIGN |
+| U-UX-14 | 읽어 주기(Q-20) — OS별 한국어 음성 유무 | Could, 음성 없으면 버튼 숨김 | 사용자 · Phase 6 실기기 |
+| U-UX-15 | 탐험 모드 클릭 이동(GAME_DESIGN Q-GD-07) | Could — 마우스만 쓰는 아이용 | 사용자 · ARCHITECTURE |
+| U-UX-16 | "🎬 다시 보여 주기"(평가 없는 재생) | Could — CE `RunOptions.replay` 필요 | 사용자 · B1 |
+| U-UX-17 | 설정 화면에 "호환 그래픽 모드(ANGLE)" 노출(TECH_SPIKE §13) | 노출하지 않음(보호자 공간 "문제 해결" 항목으로만 — Phase 7 측정 후) | PERFORMANCE_PLAN |
+| U-UX-18 | 구름 발판(D-031) 박자 구슬 표시를 8~9세가 읽을 수 있나(§6.15) | 박자 구슬 + 상태 3가지 + 박자 칩. 안 읽히면 "다음 박자 미리 보기"(유령 구름)로 바꿈 | GAME_DESIGN · Phase 4 플레이테스트(W1 wait 스테이지) |
+| U-UX-19 | 실패 패널 위치(실패 칸 반대쪽 가장자리)가 작은 화면에서 보드를 너무 가리는가 | Compact 높이 ≤ 176, 편집 시작하면 칩으로 접힘 | Phase 4 대리 점검 |
+| U-UX-20 | 컷신 훅이 없을 때(OD-25 "0종" 또는 모듈이 훅을 선언하지 않음)의 오프닝·엔딩 이야기 대체안 | 지금은 "컷신 없이 바로 허브"(§2.4). 대안 제안: Core가 데이터만으로 보여 주는 **그림 카드 이야기**(world.json에 정지 그림 `AssetRef` + 자막 키 목록, 스크립트 없음 — D-008과 무관) — 스키마는 DATA_MODEL, 내용은 GAME_DESIGN이 정해야 한다 | Queen · 사용자(OD-25) · A2 · B3 |
+
+### 12.2 DATA_MODEL 변경 제안 — 처리 결과 (DATA_MODEL v0.3에 모두 반영, 처리 기록 `docs/_shared/INTEGRATION_LOG_DM_AR.md` §1.3)
+
+모두 선택 필드 추가라 `schema_version` 유지(DATA_MODEL §12.5 M-1). 아래 "처리" 열이 현재 상태이고, 제안 원문은 기록으로 남긴다.
+
+| ID | 대상 | 제안(원문 요지) | 처리(수정 라운드 1 확인) |
+|---|---|---|---|
+| DM-UX-01 | Settings `display` | `ui_scale_auto: bool = true` — true면 §4.2 자동 식 | **반영됨**(DATA_MODEL v0.3 §12.4 `display.ui_scale_auto`, D-036) |
+| DM-UX-02 | Settings `accessibility` | `color_patterns: bool = false` | **반영됨**(§12.4) |
+| DM-UX-03 | Settings `accessibility` | `read_aloud: bool = false`(음량은 `audio.voice`) | **반영됨**(§12.4 — 기능 채택은 사용자 OD-17) |
+| DM-UX-04 | SaveData 최상위 | `ui_state{seen_blocks, seen_tips, tutorial_done}`(선택) | **반영됨**(§12.2 예시·§12.3 필드 표) |
+| DM-UX-05 | Settings `display.ui_scale` 설명 | 화면 선택지 설명(v0.2 안은 1.0 미만 단계 포함) | **반영됨(변형)** — D-036 갱신에 맞춰 범위 **1.0~1.5**(하한 1.0), 선택지 1.0·1.25·1.5(+자동), 실제 배율 = `max(자동, 수동)`(§12.4, ARCHITECTURE v0.3 §3.1). 이 문서 §4.2·§4.4·§8·WF-11도 같은 값으로 고침 |
+| DM-UX-06 | Settings `accessibility` | `sticky_drag: bool = false` | **반영됨**(§12.4) |
+| DM-UX-07 | Settings `gameplay` | `allow_camera_rotate = false`, `show_trail = true` | **반영됨**(§12.4) |
+| DM-UX-08 | Settings 새 묶음 `parental` | `break_reminder_min: int = 0` | **반영됨**(§12.4) |
+| DM-UX-09 | §12.1 파일 배치 | "진행 처음부터" 전 `slot_1.reset-<unix>.json` 보관(최근 1개) | **반영됨**(§12.1, `SaveStoragePort.preserve_copy`) |
+| DM-UX-10 | §11.1 RewardGrant | 끈기 보너스를 따로 보이게 `xp_breakdown` 등 | **반영됨**(§11.1 `xp_breakdown{stage, persistence, mission, world, achievement}` — DM-GD-04와 합침) |
+| DM-UX-11 | §3.2 키 영역 표 | `core.brand.*`·`core.unlock.*`·`core.parent.*`·`core.editor.drop.*`·`core.debug.*`·`core.fail.<code>.<variant>`·`core.fail.forever_limit`·`core.warn.<code>.<reason>` 예약, `core.sfx.*`는 오디오 키 | **반영됨**(§3.2 — 자산 키 접두 `core.sfx`·`core.fx`·`core.mesh` 등은 번역 키 예약 제외) |
+| DM-UX-12 | §7.12 값 목록 | `camera_preset`·`highlight.ui`·`map_anchor`·`emote` 값 목록 링크 | **반영됨**(§1.1·§7.12 `core/data/presentation/presets.json` = 런타임 정본, 값 정의 = 이 문서 §4.7·§5.12·WF-03·WF-04) |
+| DM-UX-13 | §10 SimulationEvent·BoardSnapshot | 구름 발판 상태 변화 이벤트 + `BoardSnapshot.tick` | **반영됨**(§10.3 `entity_state_changed{cause: tick}`, §10.5 `BoardSnapshot.tick`, §10.2 `SenseResult.tick` — 이름 확정, §6.15에 반영) |
+
+### 12.3 브리프 변경 제안 — 처리 결과 (Queen 검토 완료)
+
+| ID | 제안(요지) | 처리(수정 라운드 1 확인) |
+|---|---|---|
+| BP-UX-1 | 문서 용어와 화면 문구 구분 — 키는 용어집 그대로, 화면 ko는 아이 말(멈춤·처음 자리로·다시 실행, §9.4) | **반영됨**(BRIEF D-035 "화면 버튼·라벨 = 짧은 아이 말", PRD REQ-UI-904) |
+| BP-UX-2 | D-017 보충: UI 배율 = `content_scale_factor`, 기본 자동 `clamp(1/기준 배율, 1.0, 1.5)`, Regular/Compact | **반영됨**(BRIEF D-036 — 하한 1.0 추가, REQ-UI-905, DATA_MODEL v0.3 §12.4, ARCHITECTURE v0.3 §3.1) |
+| BP-UX-3 | D-016 보충: 64 px = 논리 px 히트 영역, 편집기 보조 대상 48 px | **반영됨**(BRIEF D-036 — 64 px은 1080p 기준 논리 px이고 배율 하한 1.0으로 실제 px도 ≥ 64, 48 px 하한은 이 문서 UX-R05) |
+| BP-UX-4 | U-AR-02 해소: 퍼즐 3D = BoardView SubViewport + TextureRect, ARCHITECTURE §7.1·§7.2 갱신 | **반영됨**(BRIEF D-037, REQ-UI-906, ARCHITECTURE v0.3 §6.2·§7.1·§7.2·§15 U-AR-02 해결, ADR-0020) |
+| BP-UX-5 | 문체 규칙을 BRIEF에: 아이에게 반말 권유형, 시스템·보호자 해요체, 금지어 | **반영됨**(BRIEF D-035, REQ-UI-904, DATA_MODEL §3.1 문구 톤 줄). 금지어는 이 문서 §1.4 + GAME_DESIGN F5 |
+| BP-UX-6 | 부모 동반(PRD I-08) 기본안을 보호자 공간 화면으로 구체화(§10.4, WF-11) | **보류 — 사용자 확인 대기**(OPEN_DECISIONS OD-22). 화면 설계는 기본안대로 유지 |
+
+### 12.4 다른 작업자가 알아야 할 것 (수정 라운드 1에서 처리 상태 표시)
+
+**GAME_DESIGN(B3)**
+- 별·보상·XP **값**은 B3, 화면은 `StageResult`·`RewardGrant`를 받아 보여 줄 뿐. 보상 화면은 "블록 n / 기준 · 걸음 n / 기준", 과정 격려 한 줄, 끈기 보너스를 따로 보여 준다(§6.12) — 끈기 보너스 필드는 **반영됨**(DATA_MODEL v0.3 §11.1 `xp_breakdown.persistence`).
+- **오프닝 이야기(R2-008)**: 첫 실행 흐름은 "언어 → 별명 → 오프닝 이야기 → W1 허브"(§2.4, WF-01 §3). 이야기는 W1 world.json `hub.intro_cutscene`(trigger `world_intro`) + manifest `scripts[]`의 `hook: cutscene` 선언으로 재생된다 — `script_id`·자막 키·장면은 GAME_DESIGN §8·`worlds/adventure_island.md`가 정한다. 자막 말풍선도 §1.3·UX-R13(≤ 2문장·문장 ≤ 30자·말풍선 ≤ 40자)을 지킨다.
+- 힌트 문장 상한은 §1.3 "힌트 1단계 50자(두 문장 합) · 한 문장 30자(UX-R13)" — GAME_DESIGN §8.1의 "40자"를 이 값으로 맞춰 달라(R2-015).
+- 글자 수 상한(§1.3)과 문체(§1.4)를 대사·힌트·미션 문구에 적용. NPC 말풍선 40자는 B3 규칙과 같다. 화면 문구 사전(§9.4) — "손 쓰기" 제안.
+- 카메라 프리셋은 B3 제안값을 그대로 확정(§4.7). 12×12 보드는 1080p·1280×720 모두 칸 크기 하한 통과(추정), 16×16은 Compact에서 미달 → 콘텐츠 12×12 이하 유지.
+- 튜토리얼 `highlight.ui` 값은 §5.12 표만 쓴다. 튜토리얼 순서: 탭 추가를 먼저, 끌기는 두 번째.
+- 함수 프리셋 8개·변수 프리셋의 그림 이름 목록이 필요(§5.10). 대화 표정 8종(WF-04) — `sad`·`worried`는 아이 실패 반응에 쓰지 않기.
+- 꾸미기 상점 화면은 결제 연상 문구 금지(WF-12). `hat`은 앞 방향 요소 필수(B3 D2)라 미리보기 3D 회전으로 확인 가능.
+
+**CODING_ENGINE(B1)**
+- 카테고리 ID 8개와 모양 계약(CE §1.2)을 그대로 썼고, 색은 §7.2. 감지는 `condition` 색의 옅은 변형, 비교는 `math` 색 + 육각.
+- 상태 기계 K-13(ENDING·SUCCEEDED·FAILED·CLOSED)을 전제로 제어 바 표를 썼다(§6.1). IDLE에서 Reset은 화면상 비활성.
+- 화면은 CE §10.2 `FailureExplanation`(`cheer_key`·`message_key/args`·`tip_key`·`node_id`·`mark_cells`·`board_marker`·`block_marker`·`suggest`)을 **그대로** 쓴다(§6.8). 추가로 필요한 것: ① `core.fail.*`·`core.warn.*`·`core.validate.*`·`core.debug.*` 카탈로그 문장은 **아이에게 반말 권유형**(BRIEF D-035, §1.4, GAME_DESIGN F5)으로 — 키는 그대로, 문장 기준은 §6.7·§6.8·§6.9 표(각 ≤ 30자) ② 보드·블록·블록 수 칩 표시 색은 "빨간" 대신 `oops.orange`(UX-R22, QD-9 — CE §3.8 포함) ③ 구름 발판 이벤트·`BoardSnapshot.tick`·`SenseResult.tick` — **반영됨**(DATA_MODEL v0.3 §10.2·§10.3·§10.5), 감지 설명 구름 변형 `core.debug.sense.blocked.void.cloud`·`core.debug.sense.clear.cloud`에 `{tick}`(= `tick + 1`) 인수, 실패 변형 `core.fail.fell_void.vanish` ④ 구름 발판 판정 순수 함수 — **반영됨**(`TimedPlatformRule`, DATA_MODEL §6.3 TP-8, ARCHITECTURE §5.2) ⑤ `drop_targets()`는 끌기 시작 때 1회 호출로 충분하도록(§5.3) ⑥ 즉시 실행 채택 시 EXPLORED 상태·`instant_run()`(§5.9·§6.1) ⑦ **재시작 표기(QD-8)**: CE §6.9 메뉴 행의 "다시 하기"를 화면 문구 "다시 실행"(`core.ui.restart`)으로 — 일시정지 메뉴의 Restart 버튼은 WF-10이 정본 ⑧ CE §3.7 제목의 "실행 취소 / 다시 실행"(undo/redo)은 화면에서 "되돌리기 / 다시하기"(↶ ↷)로 쓴다 — 재시작의 "다시 실행"과 헷갈리지 않게.
+- 편집 연산(Insert·Move·Remove·SetParam·Wrap·Unwrap·Duplicate)과 `can_place` 질의를 드롭 미리 보기에서 프레임마다 부를 수 있을 만큼 가벼워야 한다(끄는 중 60 FPS — 결과 캐시 허용).
+- "🎬 다시 보여 주기"(U-UX-16)에는 `RunOptions.replay`(평가·보상·통계 생략) 같은 선택이 필요.
+
+**TEST_PLAN · PERFORMANCE_PLAN(B5)**
+- 자동 검사 UX-A01~A11(§11.2)을 테스트 ID로 옮기고, 화면 순회 씬·기준 그림 48장·해상도 목록(§4.5)을 TEST-026과 합칠 것. 스크린샷·입력 지연 검사는 **창 모드 전용**(headless는 그리지 않음).
+- 게이트 판정 규칙 §11.5(P4: 자동 0 실패 + 대리/아이 점검 + 과제를 막는 '상' 0, P6: '상' 0).
+- PERFORMANCE_PLAN: 퍼즐 3D SubViewport(A)와 전체 화면(B)의 프레임 시간 비교(Phase 3), `render_scale` 품질 값, SVG 아이콘 굽기 배율 2.0의 메모리, 폰트 2종 메모리·첫 글리프 지연(한글 글리프 동적 생성).
+
+**ARCHITECTURE(A2) · MODULE_SYSTEM(B2)**
+- BP-UX-4(퍼즐 3D 호스트)·UIManager "UI 배율 자동 계산·레이아웃 모드 통지" — **반영됨**(ARCHITECTURE v0.3 §3.1·§6.2·§7.1·§7.2).
+- **재시작 표기(QD-8)**: ARCHITECTURE §3.4 Pause Menu 줄의 "계속·다시 시작·설정·월드로"를 WF-10 버튼 이름(계속하기·다시 실행·처음 자리로·섬으로/월드맵·배움 노트·설정·메인 메뉴)으로 맞춰 달라 — 화면 문구 "다시 실행" = 재시작(Restart).
+- **하드코딩 검사 범위(R2-019)**: ADR-0008 결정 6을 §9.3 L-1(키 정규식에 안 맞는 모든 표시 리터럴, 영어 한 낱말 포함, `Label3D.text`·`RichTextLabel.append_text`·`AcceptDialog.dialog_text`·`Window.title` 등)과 같은 범위로.
+- 모듈 검증기: `camera_preset`·`highlight.ui`·`map_anchor`·`emote` 값 목록 검사 — **반영됨**(`presets.json`, MODULE_SYSTEM AP-3·DATA_MODEL §7.12). 모듈 번역 문구의 글자 수 상한(§1.3)을 경고로 검사하면 모듈 작가에게 도움.
+
+### 12.5 변경 이력
+
+| 날짜 | 버전 | 내용 | 작성 |
+|---|---|---|---|
+| 2026-11-28 | 0.1 | 최초 작성(Phase 0): UX 원칙·화면 19종·와이어프레임 14개·퍼즐 화면 픽셀 배치(Regular/Compact)·3D 배치 권고(ADR-0020)·블록 편집·실행 시각화·디자인 토큰(블록 9색 대비·색각 실측)·폰트 비교(파일 크기 실측)·접근성·다국어·안전 UX·검증 계획. 실측 S-1~S-5 | B4 |
+| 2026-11-28 | 0.1 | 같은 날 CODING_ENGINE·GAME_DESIGN 초안과 맞춤: 상태 기계 K-13, `endless_loop`, 되돌리기 100단계, `value_number` 안 셈, 함수·변수 프리셋 이름, 카메라 프리셋(B3 값), 실패 반복 F6, 보상 화면 par 표시·과정 격려, 월드·NPC 이름 | B4 |
+| 2026-11-28 | 0.2 | CODING_ENGINE 완성본·BRIEF D-031·D-032 반영(Queen 지시): 실패 = 실패 패널(실패 칸 반대쪽 가장자리, CE `FailureExplanation` 그대로) / 경고 = 보드 위 짧은 말풍선 + "살펴볼 것" 모음, 종료 실패 코드 목록에 `internal_error`·`endless_loop`, `forever_limit`은 메시지 변형 키로, 검증 말풍선 1개씩(CE §4.5), 편집 잠금 "멈추고 고쳐 볼까?" + [멈추기], 삽입 커서 ED-CUR·`drop_targets()`·감싸기/풀기, 한 단계 정보·조건 설명(`core.debug.*`), 시간 한도 1배속 환산, 즉시 실행 EXPLORED, §6.15 구름 발판 박자 표시, DM-UX-13 | B4 |
+| 2026-11-29 | 0.3 | **수정 라운드 1**(Queen `FIX_ROUND_1.md`, 수정자 F3): ① R1-003·역방향 정합 — §4.2 3항·§4.4·§8·UX-A03의 수동 UI 배율을 1.0·1.25·1.5(하한 1.0, 실제 = max(자동, 수동), D-036·DATA_MODEL v0.3 §12.4)로, §4.4 "수동 1.0 → 물리 43 px" 행 삭제 ② R1-008 — Compact TopBar 제목 `(88,4) 516×64`(간격 12) ③ KNOWN #3 — §6.15 감지 = `tick + 1`(D-031 갱신·DM TP-5), "곧 사라짐/곧 나타남"을 다음 틱 기준으로, 확정 이벤트 이름(`entity_state_changed{cause: tick}`·`actor_fell{by_command: vanish}`·`BoardSnapshot.tick`·`SenseResult.tick`·`TimedPlatformRule.is_solid`), 실패 변형 `fell_void.vanish` ④ 역방향 정합 — S-6·§6.1 상태 이름 AR v0.3 10개, §3.1·§4.6 "A2 수정 필요" 삭제, §12.2 DM-UX-01~13·§12.3 BP-UX-1~6 처리 열(반영됨/보류), §12.4 처리 표시 ⑤ R2-008 — 오프닝 이야기를 §2.1(★20 `cutscene`)·§2.2 다이어그램·§2.4 흐름("언어 → 별명 → 오프닝 이야기 → 허브", W1 `hub.intro_cutscene`)·건너뛰기·다시 보기·훅 없을 때 규칙, U-UX-20 ⑥ QD-8·R2-018 — 일시정지 메뉴 「⟳ 다시 실행」, Restart 표기 하나로(§4.1·§6.1·§6.13·§9.4·UX-R01 예외) ⑦ R2-019 — §9.3 L-1 범위 = ADR-0008 결정 6(표시 지점 목록 확장) ⑧ QD-9·R2-020 — 블록 수 한도·초과 등 경고 표시 주황(§5.8·§7.3·UX-R22) ⑨ R2-014·015 — "또?"·"또 여기서!" 삭제·금지어 추가, 실패 문구 각 ≤ 30자·1문장으로, 첫 말풍선 규칙(§1.3) ⑩ QD-5 — 부록 A REQ 추적표(67행), 머리말 REQ·BRIEF 결정 갱신, REQ-UI-904·905·906·EXEC-905·PROG-904·BRAND-001·ARCH-020 인용·보강 | F3(수정 라운드 1) |
+
+---
+
+## 부록 A. REQ 추적표 (Queen QD-5 — PRD에서 담당에 UX가 있는 Must REQ 전부)
+
+근거: `docs/_shared/review/r2/out/req_coverage.json`(PRD 담당 열에 UX가 있는 Must 67개 = 주 담당 48 + 다른 문서 주 담당·UX 몫 19). "다루는 절"은 이 문서(§)·와이어프레임(WF)·ADR-0020에서 그 REQ의 수용 기준을 설계로 다루는 곳이다. R2가 "ID 없음"으로 본 REQ-UI-904·905·906·EXEC-905·PROG-904·BRAND-001·ARCH-020(UX 몫)은 수정 라운드 1에서 해당 절 머리에 ID를 달고 내용을 보강했다(§2.1 이름 표기·§6.8·§6.9·§7 방향 등). R2-011의 "부분 반영 9건"에는 UX 담당 REQ가 없다.
+
+| REQ | 요구(PRD 제목 요약) | 담당 | Phase | 다루는 절 |
+|---|---|---|---|---|
+| REQ-BRAND-003 | 브랜드명 | 주 담당 | P4 | §2.1 이름 표기 · WF-01 §1 · WF-02 |
+| REQ-BRAND-004 | 한글명 | 주 담당 | P1 | §2.1 이름 표기 · §9 · WF-01 §1(`core.brand.name` 보코/BoKo) |
+| REQ-BRAND-005 | 제품명 | 주 담당 | P4 | §2.1 이름 표기 · WF-01 · WF-02 |
+| REQ-BRAND-008 | 한국어 슬로건 | 주 담당 | P4 | §2.1 · §9.3 L-5 · WF-01 §1 · U-UX-10 |
+| REQ-BRAND-010 | 디자인 방향 ② | 주 담당 | P2 | §7.1 · §7.2 · WF-03 |
+| REQ-BRAND-012 | 디자인 방향 ④ | 주 담당 | P4 | §1.2 · §7 · §11.3 · §11.4 |
+| REQ-BRAND-017 | 참고 서비스 차별화 | 주 담당 | P3 | §4.9 · §5.1 · §11.1 UX-H12 |
+| REQ-BRAND-901 | 무드보드 사용 규칙 | 주 담당 | 상시 | §7 방향(무드보드 사용 규칙) |
+| REQ-PLAY-010 | 진행 ③ | 주 담당 | P4 | §1.6 · §4.1 · §4.8 · WF-07 |
+| REQ-PLAY-011 | 진행 ④ | 주 담당 | P3 | §5.2~§5.7 · WF-06 · WF-08 §5 |
+| REQ-PLAY-017 | 직관성 | 주 담당 | P4 | §1.2 · §11.3 · §11.5 |
+| REQ-CHAR-014 | 카메라 | 주 담당 | P2 | §4.7 · §11.2 UX-A10 |
+| REQ-BLOCK-002 | 드래그·선택 연결 | 주 담당 | P3 | §5.2 · §5.3 · ADR-0020 결정 6 · WF-06 |
+| REQ-EXEC-014 | 「현재 실행 중인 블록 표시」 | 주 담당 | P3 | §6.2 |
+| REQ-EXEC-015 | 「실행 순서 표시」 | 주 담당 | P3 | §6.3 |
+| REQ-UI-001 | 화면 「Main Menu」 | 주 담당 | P4 | §2.1 · WF-02 |
+| REQ-UI-002 | 화면 「World Selection」(Phase 4 목표 「… | 주 담당 | P4 | §2.1 · WF-03 |
+| REQ-UI-003 | 화면 「Stage Selection」(Phase 4 목표 「… | 주 담당 | P4 | §2.1 · WF-05 |
+| REQ-UI-004 | 화면 「Coding Editor」 | 주 담당 | P3 | §4 · §5 · §6 · WF-06 · ADR-0020 |
+| REQ-UI-005 | 화면 「Mission Panel」 | 주 담당 | P4 | §2.1 · WF-07 |
+| REQ-UI-006 | 화면 「Character Status」 | 주 담당 | P6 (추정) | §2.1 · WF-12 |
+| REQ-UI-007 | 화면 「Reward Screen」 | 주 담당 | P4 | §6.12 · WF-09 |
+| REQ-UI-008 | 화면 「Settings」 | 주 담당 | P4 (추정) | §2.1 · WF-11 §1 |
+| REQ-UI-009 | 화면 「Pause Menu」 | 주 담당 | P4 (추정) | §2.1 · §6.13 · WF-10 |
+| REQ-UI-010 | 화면 「Learning Guide」 | 주 담당 | P6 (추정) | §5.9 · WF-13 |
+| REQ-UI-011 | UX 원칙 「어린이가 직관적으로 사용할 수 있는 인터페이스」 | 주 담당 | P4 | §1.2 UX-R01~R04 · §11.1 UX-H03 · §11.3 |
+| REQ-UI-012 | UX 원칙 「큰 버튼과 명확한 아이콘」 | 주 담당 | P4 | §1.2 UX-R05~R08 · §7.5 · §11.2 UX-A01·A02 |
+| REQ-UI-013 | UX 원칙 「읽기 쉬운 폰트」 | 주 담당 | P4 | §1.2 UX-R09~R11 · §7.4 · §11.2 UX-A04 |
+| REQ-UI-014 | UX 원칙 「과도한 텍스트 최소화」 | 주 담당 | P4 | §1.2 UX-R12·R13 · §1.3 · §9.3 L-3 · §11.2 UX-A07 |
+| REQ-UI-015 | UX 원칙 「시각적인 피드백」 | 주 담당 | P4 | §1.2 UX-R14~R16 · §6.14 · §11.2 UX-A09 |
+| REQ-UI-016 | UX 원칙 「부드러운 애니메이션」(Phase 6 목표 「애니… | 주 담당 | P6 | §1.2 UX-R17~R20 · §7.7 |
+| REQ-UI-017 | UX 원칙 「명확한 성공/실패 표시」 | 주 담당 | P4 | §1.2 UX-R21·R22 · §6.8 · §6.11 · §7.3 |
+| REQ-UI-019 | 하단 제어 버튼 | 주 담당 | P3 | §4.1 · §4.8 · §6.1 · WF-06 |
+| REQ-UI-020 | 해상도·비율 대응 | 주 담당 | P4 | §4.2~§4.5 · §11.2 UX-A03 |
+| REQ-UI-021 | 비가림 | 주 담당 | P3 | §4.6 · §11.2 UX-A08 · ADR-0020 |
+| REQ-UI-022 | UI 개선 | 주 담당 | P6 | §11.5 |
+| REQ-UI-901 | 입력 방식 | 주 담당 | P3 | §1.2 UX-R05 · §8 · §5.11 |
+| REQ-UI-902 | 해상도 기준 | 주 담당 | P1 | §4.2 · §8 |
+| REQ-UI-903 | 폰트 | 주 담당 | P1 | §7.4 · §11.2 UX-A11 · U-UX-01 |
+| REQ-UI-904 | 문구 톤 | 주 담당 | P4 | §1.3 · §1.4 · §6.7~§6.9 · §7.3 · §9.4 |
+| REQ-UI-905 | UI 배율 자동 | 주 담당 | P3 | §4.2 · §4.4 · §8 · ADR-0020 결정 3 · WF-11 |
+| REQ-UI-906 | 퍼즐 화면 3D 뷰 = 자기 사각형 안의 SubViewport | 주 담당 | P3 | §4.6 · ADR-0020 결정 4 |
+| REQ-L10N-001 | 초기 지원 언어 「한국어」. 최종 조건 「한국어/영어 지원」 | 주 담당 | P1 | §9 · §9.3 L-2 |
+| REQ-L10N-002 | 초기 지원 언어 「영어」 | 주 담당 | P1 | §9 · §9.3 L-2 |
+| REQ-L10N-003 | 하드코딩 금지 | 주 담당 | P1 | §9.2 · §9.3 L-1(범위 = ADR-0008 결정 6)·L-4 |
+| REQ-L10N-005 | 언어 전환 | 주 담당 | P1 | §9.2 · §9.3 L-5 · WF-01 · WF-11 |
+| REQ-PROC-010 | Phase 0 산출물 「UI_UX_SPEC.md」(목표 「U… | 주 담당 | P0 | 문서 전체 · §3(와이어프레임 14개) |
+| REQ-SAFE-903 | 계정 없음 | 주 담당 | 상시 | §2.1 · §10.1 |
+| REQ-BRAND-001 | 프로젝트명 | UX 몫(주 ARC) | 상시 | §2.1 이름 표기 · §9.3 L-1 · WF-01 |
+| REQ-BRAND-007 | 핵심 메시지 | UX 몫(주 GD) | P4 | §2.1 · WF-01 §1 · WF-02 |
+| REQ-BRAND-016 | 복제 금지 | UX 몫(주 GD) | 상시 | §4.9 · §7.6 · §11.1 UX-H12 |
+| REQ-PLAY-006 | 부모 동반 | UX 몫(주 GD) | P6 | §10.4 · WF-10(어른과 함께) · WF-11 §2 · WF-13 |
+| REQ-PLAY-021 | 사운드 | UX 몫(주 GD) | P6 | §6.14(소리 키) · §8 소리 없이 · WF-11 🔊 |
+| REQ-MODE-902 | 퍼즐 모드(Puzzle Mode) | UX 몫(주 GD) | P3 | §2.3 입력 문맥 · §4 · WF-06 §4 |
+| REQ-BLOCK-001 | 독자 블록 시스템 | UX 몫(주 CE) | P3 | §5.1 · §7.2 |
+| REQ-BLOCK-030 | 블록 속성 「아이콘」 | UX 몫(주 CE) | P3 | §5.1 · §7.2 · §7.6 |
+| REQ-BLOCK-040 | 「BlockEditor」 | UX 몫(주 CE) | P3 | §5 원칙 · §5.13 |
+| REQ-EXEC-016 | 「잘못된 명령 안내」 | UX 몫(주 CE) | P3 | §6.7 · §6.8 · WF-08 §2 |
+| REQ-EXEC-018 | 고쳐서 다시 실행 | UX 몫(주 CE) | P3 | §6.3 · §6.6 |
+| REQ-EXEC-905 | 경고와 종료 실패 구분 | UX 몫(주 CE) | P3 | §6.8 · §6.9 · WF-08 §2 |
+| REQ-PROG-017 | 실패 압박 완화 | UX 몫(주 GD) | P4 | §1.4 · §6.8 · §10.1 · WF-08 |
+| REQ-PROG-021 | 튜토리얼 | UX 몫(주 GD) | P6 | §2.4 · §5.12 · WF-01 · WF-08 §3 · WF-13 |
+| REQ-PROG-904 | 실패 압박 완화 원칙 | UX 몫(주 GD) | P4 | §1.4 · §6.8 · §6.10 · §10.1 |
+| REQ-ARCH-020 | Core 「UIManager」 | UX 몫(주 ARC) | P3 (추정) | §2.3 · §4.2 |
+| REQ-TEST-026 | 「다양한 해상도 테스트」 | UX 몫(주 TP) | P7 | §4.5 · §11.2 UX-A03 · §11.5 |
+| REQ-PROC-144 | P4 게이트 「UI/UX 검증」 | UX 몫(주 TP) | P4 | §11 · §11.5 |
+| REQ-PROC-163 | P6 게이트 「UX 검증」 | UX 몫(주 TP) | P6 | §11 · §11.5 |

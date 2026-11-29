@@ -1,0 +1,5 @@
+{
+  "module_id": "broken_mod",
+  "version": "0.1.0",
+  "stages": ["a.json" "b.json"]
+}

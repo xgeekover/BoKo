@@ -1,0 +1,39 @@
+# BoKo – Coding Adventure (보코)
+
+> **CODE · PLAY · EXPLORE** — 코딩으로 만들고, 모험으로 배우는 세상!
+
+8~12세 어린이가 블록을 조립해 캐릭터 보코를 움직이며 코딩의 핵심 원리(순차 · 반복 · 조건 · 함수 · 변수)를 익히는 3D 어드벤처 게임.
+
+## 현재 상태
+
+| 항목 | 상태 |
+|---|---|
+| Phase 0 — 분석·상세 설계 | **완료 · 사용자 승인 대기** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
+| Phase 1 — Core Foundation | 승인 후 시작 |
+| 게임 코드 · 자동 테스트 | 아직 없음 (테스트 656개는 계획 상태) |
+
+## 기술 스택
+
+- Godot Engine **4.7.2-stable** (고정) · GDScript(정적 타입) · Compatibility 렌더러
+- 대상: Windows · Linux · macOS, 저사양 PC, 오프라인, 한국어·영어
+- 테스트: GdUnit4 6.2.3 + 엔진 밖 판정(ADR-0002·0021)
+
+## 문서
+
+- [문서 색인](docs/README.md) — Phase 0 산출물 전체
+- [요구사항 원문](docs/_shared/ORIGINAL_SPEC.md) · [PRD](docs/PRD.md) · [아키텍처](docs/architecture/ARCHITECTURE.md) · [데이터 모델](docs/architecture/DATA_MODEL.md)
+- [코딩 엔진](docs/coding-system/CODING_ENGINE.md) · [모듈 시스템](docs/module-system/MODULE_SYSTEM.md) · [게임 디자인](docs/game-design/GAME_DESIGN.md) · [UI/UX](docs/game-design/UI_UX_SPEC.md)
+- [테스트 계획](docs/quality/TEST_PLAN.md) · [성능 계획](docs/quality/PERFORMANCE_PLAN.md) · [ADR](docs/adr/)
+- [사용자 결정이 필요한 항목](docs/_shared/OPEN_DECISIONS.md)
+
+## 설계 문서 검사 (Phase 0)
+
+```bash
+python3 docs/_shared/review/r1/run_all.py        # 문서 간 계약·데이터 일관성 → R1 ALL PASS
+python3 docs/_shared/review/r2/run_all.py        # 원문 요구 반영·문구 길이·ADR 형식
+(cd docs/game-design/worlds/sim && python3 verify.py)   # W1 기준 해답 임시 검증 → ALL OK
+```
+
+## 라이선스·자산
+
+BoKo는 독자 IP다. 서드파티 자산은 `assets/THIRD_PARTY.md`(Phase 1부터)에 기록한다. `docs/reference/moodboard/`의 참고 이미지는 내부 분위기 참고용이며 배포하지 않는다.

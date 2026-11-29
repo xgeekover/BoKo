@@ -1,0 +1,2435 @@
+{
+ "rows": [
+  {
+   "stage": "s01",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 2,
+    "commands_executed": 2
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 2,
+   "commands": 2,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    1,
+    0
+   ],
+   "match": true,
+   "opt": [
+    2,
+    2
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ]
+   ],
+   "steps_cap": "1~1 (input_limits)"
+  },
+  {
+   "stage": "s01",
+   "solution": "extra_block",
+   "expect": {
+    "success": true,
+    "stars": 2,
+    "blocks_used": 3,
+    "commands_executed": 2
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 3,
+   "commands": 2,
+   "stars": 2,
+   "warnings": 0,
+   "final": [
+    1,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s01",
+   "solution": "fail_short",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 1,
+   "commands": 1,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    1,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s02",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 5,
+    "commands_executed": 5
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 5,
+   "commands": 5,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    2,
+    0
+   ],
+   "match": true,
+   "opt": [
+    5,
+    5
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "turn_right",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ]
+   ],
+   "steps_cap": "1~1 (input_limits)"
+  },
+  {
+   "stage": "s02",
+   "solution": "fail_wrong_turn",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 4,
+   "commands": 4,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    0,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s03",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 6,
+    "commands_executed": 6
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 6,
+   "commands": 6,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    1,
+    0
+   ],
+   "match": true,
+   "opt": [
+    6,
+    6
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "interact",
+     1
+    ]
+   ],
+   "steps_cap": "1~1 (input_limits)"
+  },
+  {
+   "stage": "s03",
+   "solution": "fail_forgot_pickup",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 5,
+   "commands": 5,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    1,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s04",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 3,
+    "commands_executed": 10
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 3,
+   "commands": 10,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    5,
+    0
+   ],
+   "match": true,
+   "opt": [
+    3,
+    10
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     4
+    ],
+    [
+     "turn_right",
+     1
+    ],
+    [
+     "move_forward",
+     5
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s04",
+   "solution": "one_by_one",
+   "expect": {
+    "success": true,
+    "stars": 1,
+    "blocks_used": 10,
+    "commands_executed": 10
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 10,
+   "commands": 10,
+   "stars": 1,
+   "warnings": 0,
+   "final": [
+    5,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s04",
+   "solution": "fail_too_far",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 1,
+   "commands": 5,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    0,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s05",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 7,
+    "commands_executed": 12
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 7,
+   "commands": 12,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    5,
+    2
+   ],
+   "match": true,
+   "opt": [
+    7,
+    12
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     3
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_backward",
+     2
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     2
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s05",
+   "solution": "turn_around",
+   "expect": {
+    "success": true,
+    "stars": 2,
+    "blocks_used": 9,
+    "commands_executed": 14
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 9,
+   "commands": 14,
+   "stars": 2,
+   "warnings": 0,
+   "final": [
+    5,
+    2
+   ],
+   "match": true
+  },
+  {
+   "stage": "s06",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 7,
+    "commands_executed": 7
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 7,
+   "commands": 7,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    6,
+    1
+   ],
+   "match": true,
+   "opt": [
+    7,
+    7
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "jump",
+     1
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s06",
+   "solution": "fail_walk_into_hill",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 1,
+   "commands": 2,
+   "stars": 0,
+   "warnings": 1,
+   "final": [
+    1,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s07",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 7,
+    "commands_executed": 11
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 7,
+   "commands": 11,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    6,
+    1
+   ],
+   "match": true,
+   "opt": [
+    7,
+    11
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     4
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s07",
+   "solution": "fail_no_switch",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 1,
+   "commands": 3,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    2,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s07",
+   "solution": "turn_around",
+   "expect": {
+    "success": true,
+    "stars": 2,
+    "blocks_used": 9,
+    "commands_executed": 13
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 9,
+   "commands": 13,
+   "stars": 2,
+   "warnings": 0,
+   "final": [
+    6,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s08",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 7,
+    "commands_executed": 14
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 7,
+   "commands": 14,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    6,
+    0
+   ],
+   "match": true,
+   "opt": [
+    7,
+    14
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     1
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     2
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     4
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_forward",
+     4
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s08",
+   "solution": "fail_pond",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_water"
+   },
+   "success": false,
+   "failure": "fell_water",
+   "blocks": 1,
+   "commands": 4,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    0,
+    2
+   ],
+   "match": true
+  },
+  {
+   "stage": "s08",
+   "solution": "long_way",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 7,
+    "commands_executed": 14
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 7,
+   "commands": 14,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    6,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s09",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 6,
+    "commands_executed": 8
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 6,
+   "commands": 8,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    2,
+    1
+   ],
+   "match": true,
+   "opt": [
+    6,
+    8
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_backward",
+     2
+    ],
+    [
+     "turn_right",
+     1
+    ],
+    [
+     "interact",
+     1
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s09",
+   "solution": "fail_empty_hands",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 5,
+   "commands": 7,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    2,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s10",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 4,
+    "commands_executed": 8
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 4,
+   "commands": 8,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    6,
+    1
+   ],
+   "match": true,
+   "opt": [
+    4,
+    8
+   ],
+   "opt_prog": [
+    [
+     "wait",
+     1
+    ],
+    [
+     "move_forward",
+     3
+    ],
+    [
+     "wait",
+     1
+    ],
+    [
+     "move_forward",
+     3
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s10",
+   "solution": "fail_rush",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 1,
+   "commands": 2,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    1,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s10",
+   "solution": "fail_second_cloud",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 2,
+   "commands": 6,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    4,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s11",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 12,
+    "commands_executed": 14
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 12,
+   "commands": 14,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    4,
+    1
+   ],
+   "match": true,
+   "opt": [
+    12,
+    14
+   ],
+   "opt_prog": [
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "turn_right",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "jump",
+     1
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "interact",
+     1
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s11",
+   "solution": "fail_no_switch",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 11,
+   "commands": 11,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    4,
+    3
+   ],
+   "match": true
+  },
+  {
+   "stage": "s11",
+   "solution": "fail_walk_hill",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 4,
+   "commands": 5,
+   "stars": 0,
+   "warnings": 1,
+   "final": [
+    0,
+    3
+   ],
+   "match": true
+  },
+  {
+   "stage": "s12",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 13,
+    "commands_executed": 23
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 13,
+   "commands": 23,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    5,
+    0
+   ],
+   "match": true,
+   "opt": [
+    13,
+    23
+   ],
+   "opt_prog": [
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     3
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_backward",
+     4
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_forward",
+     3
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "turn_left",
+     1
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_forward",
+     2
+    ],
+    [
+     "interact",
+     1
+    ],
+    [
+     "move_forward",
+     2
+    ]
+   ],
+   "steps_cap": "1~9"
+  },
+  {
+   "stage": "s12",
+   "solution": "turn_around",
+   "expect": {
+    "success": true,
+    "stars": 2,
+    "blocks_used": 15,
+    "commands_executed": 25
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 15,
+   "commands": 25,
+   "stars": 2,
+   "warnings": 0,
+   "final": [
+    5,
+    0
+   ],
+   "match": true
+  }
+ ],
+ "checks": [
+  [
+   "s01",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "W1 board <= 8x8",
+   true,
+   "3x3"
+  ],
+  [
+   "s01",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "['move_forward']"
+  ],
+  [
+   "s01",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s01",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "tutorial stage judged on_goals_met (R2-012)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s01.1"
+  ],
+  [
+   "s01",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s01.2"
+  ],
+  [
+   "s01",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s01.3"
+  ],
+  [
+   "s01",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s01.4"
+  ],
+  [
+   "s01",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "reveal <= floor(par/2)",
+   true,
+   "1 <= 1"
+  ],
+  [
+   "s01",
+   "hint cell in board",
+   true,
+   "[1, 0]"
+  ],
+  [
+   "s01",
+   "hint block in palette",
+   true,
+   "move_forward"
+  ],
+  [
+   "s01",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "commands within stage max_commands",
+   true,
+   "2<=50"
+  ],
+  [
+   "s01",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s01",
+   "program valid: palette/max_blocks/block_limits/input_limits (extra_block)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "commands within stage max_commands",
+   true,
+   "2<=50"
+  ],
+  [
+   "s01",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_short)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "par == lexicographic optimum",
+   true,
+   "opt=(2, 2) par=(2, 2) (steps 1~1 (input_limits))"
+  ],
+  [
+   "s02",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "W1 board <= 8x8",
+   true,
+   "3x3"
+  ],
+  [
+   "s02",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "['turn_left', 'turn_right']"
+  ],
+  [
+   "s02",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s02",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "tutorial stage judged on_goals_met (R2-012)",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s02.1"
+  ],
+  [
+   "s02",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s02.2"
+  ],
+  [
+   "s02",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s02.3"
+  ],
+  [
+   "s02",
+   "tutorial key area <module>.tutorial.<stage>.<n> (DM §3.2)",
+   true,
+   "adventure_island.tutorial.s02.4"
+  ],
+  [
+   "s02",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 2"
+  ],
+  [
+   "s02",
+   "hint cell in board",
+   true,
+   "[0, 0]"
+  ],
+  [
+   "s02",
+   "hint block in palette",
+   true,
+   "turn_right"
+  ],
+  [
+   "s02",
+   "starter_program valid",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "commands within stage max_commands",
+   true,
+   "5<=50"
+  ],
+  [
+   "s02",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s02",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_wrong_turn)",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "par == lexicographic optimum",
+   true,
+   "opt=(5, 5) par=(5, 5) (steps 1~1 (input_limits))"
+  ],
+  [
+   "s03",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "W1 board <= 8x8",
+   true,
+   "4x3"
+  ],
+  [
+   "s03",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "['interact']"
+  ],
+  [
+   "s03",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 3"
+  ],
+  [
+   "s03",
+   "hint cell in board",
+   true,
+   "[1, 0]"
+  ],
+  [
+   "s03",
+   "hint block in palette",
+   true,
+   "interact"
+  ],
+  [
+   "s03",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "commands within stage max_commands",
+   true,
+   "6<=50"
+  ],
+  [
+   "s03",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s03",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_forgot_pickup)",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "par == lexicographic optimum",
+   true,
+   "opt=(6, 6) par=(6, 6) (steps 1~1 (input_limits))"
+  ],
+  [
+   "s04",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "W1 board <= 8x8",
+   true,
+   "6x5"
+  ],
+  [
+   "s04",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "reveal <= floor(par/2)",
+   true,
+   "1 <= 1"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[0, 0]"
+  ],
+  [
+   "s04",
+   "hint block in palette",
+   true,
+   "move_forward"
+  ],
+  [
+   "s04",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "commands within stage max_commands",
+   true,
+   "10<=50"
+  ],
+  [
+   "s04",
+   "all coins on par path",
+   true,
+   "['coin_1', 'coin_2']"
+  ],
+  [
+   "s04",
+   "program valid: palette/max_blocks/block_limits/input_limits (one_by_one)",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "commands within stage max_commands",
+   true,
+   "10<=50"
+  ],
+  [
+   "s04",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_too_far)",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "par == lexicographic optimum",
+   true,
+   "opt=(3, 10) par=(3, 10) (steps 1~9)"
+  ],
+  [
+   "s05",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "W1 board <= 8x8",
+   true,
+   "6x3"
+  ],
+  [
+   "s05",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "['move_backward']"
+  ],
+  [
+   "s05",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s05",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 3"
+  ],
+  [
+   "s05",
+   "hint cell in board",
+   true,
+   "[3, 0]"
+  ],
+  [
+   "s05",
+   "hint block in palette",
+   true,
+   "move_backward"
+  ],
+  [
+   "s05",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "commands within stage max_commands",
+   true,
+   "12<=50"
+  ],
+  [
+   "s05",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s05",
+   "program valid: palette/max_blocks/block_limits/input_limits (turn_around)",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "commands within stage max_commands",
+   true,
+   "14<=50"
+  ],
+  [
+   "s05",
+   "par == lexicographic optimum",
+   true,
+   "opt=(7, 12) par=(7, 12) (steps 1~9)"
+  ],
+  [
+   "s06",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "W1 board <= 8x8",
+   true,
+   "7x3"
+  ],
+  [
+   "s06",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "['jump']"
+  ],
+  [
+   "s06",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s06",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 3"
+  ],
+  [
+   "s06",
+   "hint cell in board",
+   true,
+   "[2, 1]"
+  ],
+  [
+   "s06",
+   "hint cell in board",
+   true,
+   "[3, 1]"
+  ],
+  [
+   "s06",
+   "hint block in palette",
+   true,
+   "jump"
+  ],
+  [
+   "s06",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "commands within stage max_commands",
+   true,
+   "7<=50"
+  ],
+  [
+   "s06",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s06",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_walk_into_hill)",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "par == lexicographic optimum",
+   true,
+   "opt=(7, 7) par=(7, 7) (steps 1~9)"
+  ],
+  [
+   "s07",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "W1 board <= 8x8",
+   true,
+   "7x3"
+  ],
+  [
+   "s07",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 3"
+  ],
+  [
+   "s07",
+   "hint cell in board",
+   true,
+   "[2, 2]"
+  ],
+  [
+   "s07",
+   "hint block in palette",
+   true,
+   "interact"
+  ],
+  [
+   "s07",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "commands within stage max_commands",
+   true,
+   "11<=50"
+  ],
+  [
+   "s07",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s07",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_no_switch)",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "program valid: palette/max_blocks/block_limits/input_limits (turn_around)",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "commands within stage max_commands",
+   true,
+   "13<=50"
+  ],
+  [
+   "s07",
+   "par == lexicographic optimum",
+   true,
+   "opt=(7, 11) par=(7, 11) (steps 1~9)"
+  ],
+  [
+   "s08",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "W1 board <= 8x8",
+   true,
+   "7x6"
+  ],
+  [
+   "s08",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "[]"
+  ],
+  [
+   "s08",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s08",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 3"
+  ],
+  [
+   "s08",
+   "hint cell in board",
+   true,
+   "[2, 4]"
+  ],
+  [
+   "s08",
+   "hint cell in board",
+   true,
+   "[2, 0]"
+  ],
+  [
+   "s08",
+   "hint block in palette",
+   true,
+   "turn_right"
+  ],
+  [
+   "s08",
+   "hint block in palette",
+   true,
+   "turn_left"
+  ],
+  [
+   "s08",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "commands within stage max_commands",
+   true,
+   "14<=50"
+  ],
+  [
+   "s08",
+   "all coins on par path",
+   true,
+   "['coin_1', 'coin_2']"
+  ],
+  [
+   "s08",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_pond)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "program valid: palette/max_blocks/block_limits/input_limits (long_way)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "commands within stage max_commands",
+   true,
+   "14<=50"
+  ],
+  [
+   "s08",
+   "par == lexicographic optimum",
+   true,
+   "opt=(7, 14) par=(7, 14) (steps 1~9)"
+  ],
+  [
+   "s09",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "W1 board <= 8x8",
+   true,
+   "5x4"
+  ],
+  [
+   "s09",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "[]"
+  ],
+  [
+   "s09",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s09",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 3"
+  ],
+  [
+   "s09",
+   "hint cell in board",
+   true,
+   "[0, 1]"
+  ],
+  [
+   "s09",
+   "hint cell in board",
+   true,
+   "[2, 1]"
+  ],
+  [
+   "s09",
+   "hint block in palette",
+   true,
+   "interact"
+  ],
+  [
+   "s09",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "commands within stage max_commands",
+   true,
+   "8<=50"
+  ],
+  [
+   "s09",
+   "all coins on par path",
+   true,
+   "['coin_1']"
+  ],
+  [
+   "s09",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_empty_hands)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "par == lexicographic optimum",
+   true,
+   "opt=(6, 8) par=(6, 8) (steps 1~9)"
+  ],
+  [
+   "s10",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "W1 board <= 8x8",
+   true,
+   "7x3"
+  ],
+  [
+   "s10",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "['wait']"
+  ],
+  [
+   "s10",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s10",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 2"
+  ],
+  [
+   "s10",
+   "hint cell in board",
+   true,
+   "[2, 1]"
+  ],
+  [
+   "s10",
+   "hint cell in board",
+   true,
+   "[5, 1]"
+  ],
+  [
+   "s10",
+   "hint block in palette",
+   true,
+   "wait"
+  ],
+  [
+   "s10",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "commands within stage max_commands",
+   true,
+   "8<=50"
+  ],
+  [
+   "s10",
+   "all coins on par path",
+   true,
+   "[]"
+  ],
+  [
+   "s10",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_rush)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_second_cloud)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "par == lexicographic optimum",
+   true,
+   "opt=(4, 8) par=(4, 8) (steps 1~9)"
+  ],
+  [
+   "s11",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "W1 board <= 8x8",
+   true,
+   "7x6"
+  ],
+  [
+   "s11",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "[]"
+  ],
+  [
+   "s11",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s11",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "reveal <= floor(par/2)",
+   true,
+   "5 <= 6"
+  ],
+  [
+   "s11",
+   "hint cell in board",
+   true,
+   "[4, 3]"
+  ],
+  [
+   "s11",
+   "hint block in palette",
+   true,
+   "jump"
+  ],
+  [
+   "s11",
+   "hint block in palette",
+   true,
+   "interact"
+  ],
+  [
+   "s11",
+   "starter_program valid",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "commands within stage max_commands",
+   true,
+   "14<=50"
+  ],
+  [
+   "s11",
+   "all coins on par path",
+   true,
+   "['coin_1', 'coin_2']"
+  ],
+  [
+   "s11",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_no_switch)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "program valid: palette/max_blocks/block_limits/input_limits (fail_walk_hill)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "par == lexicographic optimum",
+   true,
+   "opt=(12, 14) par=(12, 14) (steps 1~9)"
+  ],
+  [
+   "s12",
+   "board/entities/start valid",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "W1 board <= 8x8",
+   true,
+   "6x6"
+  ],
+  [
+   "s12",
+   "palette L1 only",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "new palette blocks <= 1 (2 only with recorded reason, QD-7)",
+   true,
+   "[]"
+  ],
+  [
+   "s12",
+   "palette.input_limits valid (DM §7.6)",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "no x_ fields (DM R-4)",
+   true,
+   "[]"
+  ],
+  [
+   "s12",
+   "goals.evaluate explicit",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "reveal <= floor(par/2)",
+   true,
+   "4 <= 6"
+  ],
+  [
+   "s12",
+   "hint cell in board",
+   true,
+   "[3, 1]"
+  ],
+  [
+   "s12",
+   "hint block in palette",
+   true,
+   "move_backward"
+  ],
+  [
+   "s12",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "15 >= 13+2"
+  ],
+  [
+   "s12",
+   ">=1 solution success&3stars",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "program valid: palette/max_blocks/block_limits/input_limits (par)",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "commands within stage max_commands",
+   true,
+   "23<=69"
+  ],
+  [
+   "s12",
+   "all coins on par path",
+   true,
+   "['coin_1', 'coin_2']"
+  ],
+  [
+   "s12",
+   "program valid: palette/max_blocks/block_limits/input_limits (turn_around)",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "commands within stage max_commands",
+   true,
+   "25<=69"
+  ],
+  [
+   "s12",
+   "par == lexicographic optimum",
+   true,
+   "opt=(13, 23) par=(13, 23) (steps 1~9)"
+  ],
+  [
+   "s10",
+   "no-wait impossible within 9 blocks",
+   true,
+   "None"
+  ],
+  [
+   "s10",
+   "D-031 sense_blocked(tick+1) agrees with next move_forward (48 cases)",
+   true,
+   "[]"
+  ]
+ ],
+ "ok": true
+}

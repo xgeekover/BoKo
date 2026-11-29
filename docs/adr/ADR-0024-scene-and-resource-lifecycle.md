@@ -1,0 +1,58 @@
+# ADR-0024: 씬·리소스 수명 — 상주 셸 + 한 길 전환 + 범위(scope) 캐시
+
+- **상태**: Accepted (2026-11-29 사용자 Phase 0 승인)
+- **날짜**: 2026-11-29
+- **작성**: A2 아키텍트(수정 라운드 1, 수정자 F6 — Queen QD-4·R2-010)
+- **근거 자료**: `ARCHITECTURE.md` §5.9·§5.14.2·§5.14.3·§5.14.6·§6.2·§6.4·§7.1~§7.4, `TEST_PLAN.md` LK-T01~T10·IT-MR-02·03, `PERFORMANCE_PLAN.md` PT-01, BRIEF D-029·D-037, `TECH_SPIKE_REPORT.md` §4(MultiMesh)
+
+## 맥락
+
+- 원문 §10 「리소스 캐싱」「불필요한 노드 생성 최소화」「필요 없는 오브젝트 비활성화」「월드 전환 시 리소스 정리」, 성능 표 「월드 전환 — 불필요한 리소스 재사용 및 정리」「메모리 가능한 한 1GB 이내」. 원문 §13 Phase 1 게이트 「기본 씬 전환 성공」.
+- PRD: REQ-ARCH-013(SceneManager — 이전 씬 노드 잔존 0), REQ-ARCH-023(ResourceManager), REQ-PERF-005~008(캐싱·노드 최소화·비활성화·월드 전환 정리), REQ-PROC-112(기본 씬 전환).
+- Godot 기본 방식 `get_tree().change_scene_to_file()`은 현재 씬 전체를 갈아 끼운다 — 오디오·입력·오버레이가 끊기고, 전환 순서(해제 → 로드)를 앱이 정할 수 없다. 퍼즐 3D는 CodingEditorScreen 안 SubViewport에 산다(D-037) — 콘텐츠 자리가 두 곳이다.
+- Godot `ResourceLoader`는 자체 캐시를 갖지만 "어느 월드의 것인가"를 모른다 → 월드를 바꿀 때 무엇을 놓을지 앱이 따로 알아야 한다. 씬 로딩은 스레드로 할 수 있고(`load_threaded_request`), 늦게 도착한 결과가 이미 떠난 화면에 붙으면 안 된다.
+- 이 결정은 v0.3까지 ARCHITECTURE 본문(§7)에만 있었고 ADR이 없었다(R2-010 — 원문 §16-4 위반).
+
+## 결정
+
+1. **상주 셸**: 메인 씬 `Main`(ContentRoot·UIRoot·OverlayRoot·DebugRoot + SceneManager·InputManager·AudioManager 노드)은 앱 수명 동안 바뀌지 않는다. `change_scene_to_file`·`change_scene_to_packed`·`reload_current_scene`은 presentation에서 금지(계층 검사 — ARCHITECTURE §2.3·§2.4).
+2. **한 길 전환**: 주 화면 전환은 `GameManager.route_requested(Route)` → `SceneManager.request(route)` 하나뿐이다. GameManager(application)는 요청만 하고, SceneManager가 끝났다고 보고(`on_route_finished`)해야 흐름 상태가 바뀐다. 모달(보상·일시정지·설정·대화)은 Route가 아니다(ARCHITECTURE §5.14.2 GM-1~GM-7, 전이표 T1~T18).
+3. **전환 절차 고정**(ARCHITECTURE §7.4 S1~S7): 세대++·입력 잠금·연출 → **떠나는 쪽 정리를 새 로드보다 먼저**(teardown·HookHost 해제·`queue_free`·범위 해제) → 새 자원 요청 → 세대 확인 → 검사·`setup(services, args)`·`add_child` → 연출 끝·잠금 해제·완료 보고. 실패는 대체 Route로 — 빈 화면으로 남지 않는다.
+4. **범위 캐시**(ResourceManager = `AssetLoaderPort` 구현): 범위 = `core`(앱 수명) · `world:<module_id>`(월드 진입 ~ 다른 월드·월드맵·메인 메뉴) · `stage`(스테이지 진입 ~ 나감). 같은 경로 = 같은 Resource 인스턴스이고, 범위는 "쥠" 표시만 가진다 — `release_scope(s)`는 s의 쥠만 지우고 어느 범위도 쥐지 않은 것만 참조를 놓는다(ARCHITECTURE §5.14.6 RM-1~RM-8).
+5. **인스턴스는 캐시하지 않는다**: `PackedScene`은 범위에 남겨 다시 쓰지만 노드 트리(허브 인스턴스 포함)는 떠날 때 해제하고 돌아올 때 다시 만든다. 재진입이 느리다는 **측정**이 나오면 PERFORMANCE_PLAN이 예외(명시적 캐시 + 잔존 검사 제외 목록)를 제안하고 이 ADR을 개정한다.
+6. **늦은 결과 버림**: 씬 로딩(`load_generation`)·표현 완료(실행 세대)·저장 디바운스가 같은 "세대 번호" 방식을 쓴다(ADR-0004 결정 5).
+7. **노드에 묶인 수명**: 트윈은 노드에 묶고(`node.create_tween()`), 신호 구독은 메서드 Callable(람다 금지 — ADR-0009 결정 7). 화면 밖·비활성 오브젝트는 `visible=false` + `process_mode=DISABLED`, 반복 메시는 MultiMesh(ADR-0010).
+8. **검증**: LK-T01(부팅 → 메인 메뉴 → 시험 씬 → 메인 메뉴, 노드 잔존 0·고아 0 — Phase 1 게이트), LK-T02~T10, IT-MR-02·03, PT-01. 계측은 `list_scope()`·`get_load_counts()`(디버그·벤치·test 프로필).
+
+## 근거
+
+- 상주 셸이면 음악·입력·토스트가 전환 중에도 끊기지 않고, 전환 연출을 오버레이 하나로 일관되게 보여 줄 수 있다(아이에게 "멈춘 화면"이 없다).
+- 해제를 로드보다 먼저 하면 월드 A·B가 동시에 메모리에 있는 순간이 없어 저사양 1 GB 목표에 유리하다(전환 연출이 그 시간을 가린다).
+- 범위 + 쥠 표시는 "이전 월드 참조 0"과 "Core 재로드 0"을 함께 지킨다 — Godot 자체 캐시만 쓰면 둘 중 하나를 앱이 보장할 수 없다.
+- Flow를 완료 보고에서만 바꾸면 화면과 상태가 어긋나는 순간이 없고, 테스트가 흐름을 headless로 확인할 수 있다(GameManager는 application).
+
+## 대안과 기각 이유
+
+| 대안 | 기각 이유 |
+|---|---|
+| `change_scene_to_file()`로 화면마다 씬 교체 | 상주 노드(오디오·입력·오버레이)가 끊기고, 해제/로드 순서·실패 대체를 앱이 정할 수 없다. 퍼즐 3D가 화면 안 SubViewport에 사는 구조(D-037)와 맞지 않는다 |
+| 허브 인스턴스를 `remove_child`로 떼어 두었다가 다시 붙이기 | 빠르지만 REQ-ARCH-013 "이전 씬 노드 잔존 0"을 깨고, 떼어 둔 노드의 `_process`·타이머·훅이 살아 있을 위험. 측정이 필요를 보일 때만 예외로(결정 5) |
+| 범위 없이 Godot `ResourceLoader` 캐시만 사용 | 월드 전환 때 무엇을 놓을지 알 수 없어 "월드 전환 시 리소스 정리"(원문 §10)를 보장·측정할 수 없다 |
+| 부팅 때 모든 월드 자산 미리 로드 | 초기 로딩 최소화(원문 §10)와 1 GB 목표에 어긋난다 |
+| 새 씬을 먼저 로드하고 옛 씬을 나중에 해제(교차) | 전환이 조금 짧지만 두 월드가 동시에 메모리에 있다. 저사양 우선 |
+| 화면마다 `ResourcePreloader` 노드 | 수명이 노드에 묶여 범위(월드)와 맞지 않고, 계측이 흩어진다 |
+
+## 결과
+
+- 장점: 전환 경로 하나 · 순서 고정 · 실패해도 빈 화면 없음 · 월드 전환 정리를 테스트로 판정 · 상주 노드 유지.
+- 단점·비용: 허브 재진입마다 인스턴스화 비용(측정 대상 — PERFORMANCE_PLAN `stage_exit_ms`). SceneManager·ResourceManager·GameManager 세 곳의 계약을 함께 지켜야 한다(ARCHITECTURE §5.14).
+- 후속 작업: Phase 1 — SceneManager·ResourceManager·GameManager 골격, LK-T01·T03·T05·T08·T09·T10, 시험 씬(`open_test_scene`, 디버그·test 프로필). Phase 4 — 허브 진입·마커 검사·LK-T02·T04·IT-MR-02·03. Phase 7 — 범위 조정·재진입 측정.
+
+## 관련 REQ·문서
+
+- REQ-ARCH-012·013·023, REQ-PERF-005·006·007·008, REQ-PROC-112, REQ-MODE-902(퍼즐에 PlayerController 없음), REQ-ARCH-024(구독 정리)
+- ARCHITECTURE §5.9·§5.14·§6.2·§6.4·§7, ADR-0004(세대 번호), ADR-0009(Composition Root·구독 정리), ADR-0010(MultiMesh), ADR-0020(퍼즐 SubViewport), TEST_PLAN §3.9(LK), PERFORMANCE_PLAN PT-01
+
+## 개정 이력
+
+- 개정(2026-11-29, 수정 라운드 2 — 결정 유지·보충, Queen QD-11·ARCH_REVIEW AR3-003·AR3-013): ① **트리 일시정지 소유권**: `get_tree().paused`의 소유자는 **GameManager**(`set_overlay(PAUSED, …)`)이고 트리에 적용하는 코드는 상주 셸 `Main` 하나다(`overlay_changed(PAUSED, x)` → 같은 호출 안에서 적용, 계층 검사 R-18). v0.4는 퍼즐 화면(일시적 콘텐츠)이 트리를 멈춰, 일시정지 메뉴에서 나갈 때 해제 신호를 받을 화면이 먼저 사라지면 트리가 계속 정지 → 스레드 로딩을 폴링하는 Main·SceneManager도 멈춤 → **로딩 화면 영구 정지** 경로가 있었고 허브 일시정지에는 소유자가 없었다 ② **노드별 `process_mode` 표**(결정 1 보충, ARCHITECTURE §7.1): `App`·`Main`·`SceneManager`·`UIRoot`/`OverlayRoot`(일시정지 메뉴·대화 상자)·`InputManager`·`AudioManager`·`DebugRoot` = `PROCESS_MODE_ALWAYS`, `ContentRoot`(월드·허브)·`PuzzleStage` = `PROCESS_MODE_PAUSABLE`(명시 — ALWAYS 부모를 끊는다) ③ **일시정지 메뉴에서 떠나는 순서 고정**(결정 2·3 보충, 전이표 T14): 오버레이 닫기 → `ExecutionController.stop()`·`close()`(GM-4 `close_stage`) → 일시정지 해제 → `SceneManager.request()` — 전환은 언제나 정지되지 않은 트리에서 돈다 ④ **떠나는 쪽 정리를 호출 사슬 밖으로**(결정 3 보충, SC-8 — AR3-013): `request()`는 S1(세대·입력 잠금·연출)만 동기로 하고 S2 이후(teardown·`queue_free`·범위 해제)는 `call_deferred`로 다음 유휴 시점에(세대 확인 후). 버튼 처리기가 반환한 뒤 이미 정리된 파사드·구독 위에서 코드가 도는 일이 없다 ⑤ 월드 진입 S5는 모듈 씬을 **인스턴스화하기 전에** 씬 규칙(실행 가능한 데이터 금지, ADR-0006 개정·QD-14)을 `ModuleProbePort.probe_scene()`으로 재확인하고, 위반이면 S6(대체 Route). 회귀 테스트(일시정지 → 섬으로, 표현 중 일시정지 10 s 후 재개)는 TEST_PLAN §3.9 ES(수정자 G2).

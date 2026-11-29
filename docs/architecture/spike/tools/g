@@ -1,0 +1,12 @@
+#!/bin/bash
+# Run Godot 4.7.2 with an isolated HOME so editor settings, shader cache and user://
+# land in a throwaway folder instead of the real ~/Library/Application Support/Godot.
+# Usage: GODOT_SPIKE_HOME=/path/to/scratch/home tools/g [godot args...]
+: "${GODOT_SPIKE_HOME:?set GODOT_SPIKE_HOME to an isolated directory}"
+GODOT_BIN="${GODOT_BIN:-/opt/homebrew/bin/godot}"
+mkdir -p "$GODOT_SPIKE_HOME/Library/Application Support/Godot"
+# export templates are read-only; link them from the real install
+ln -sfn "$HOME/Library/Application Support/Godot/export_templates" \
+  "$GODOT_SPIKE_HOME/Library/Application Support/Godot/export_templates" 2>/dev/null
+export HOME="$GODOT_SPIKE_HOME"
+exec "$GODOT_BIN" "$@"
