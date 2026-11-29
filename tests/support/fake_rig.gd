@@ -4,7 +4,8 @@ extends CharacterRig
 ## 탐험(PlayerController·NpcView)과 퍼즐(ActorView, P3)이 리그를 **주입받는다**는 계약을 이 대역으로 시험한다 — 소비 코드가
 ## 구체 리그 클래스를 몰라야 이 대역으로 바꿔 끼울 수 있다(§13 P2 "리그 교체 시험").
 ## 기록: calls(메서드·인수 순서대로) · state_history(지금 상태가 바뀔 때마다 — set_locomotion의 혼합 값을 idle/walk/run으로 읽은 것 +
-##   play_state의 한 번 재생 상태). auto_finish = true면 한 번 재생 상태가 끝났다고(state_finished) 다음 유휴 시점에 알린다.
+##   play_state의 한 번 재생 상태). auto_finish = true면 한 번 재생 상태가 그 길이(DURATIONS) 뒤에 끝났다고(state_finished) 알린다
+##   (물리 시간 타이머 — 트리 일시정지 때 멈춤).
 
 ## GAME_DESIGN §3.3 길이(1.0배속, 추정)
 const DURATIONS: Dictionary = {&"idle": 1.6, &"walk": 0.45, &"run": 0.30, &"turn": 0.30, &"jump": 0.50,
@@ -37,7 +38,12 @@ func play_state(state: StringName, params: Dictionary = {}) -> void:
 		unknown_states.append(state)
 	_enter(state)
 	if auto_finish and ONE_SHOT.has(state):
-		call_deferred(&"_finish", state)
+		# 실제 리그처럼 그 상태 길이(1.0배속 표 ÷ 재생 속도)가 지나면 끝났다고 알린다. 트리 밖이면 다음 유휴 시점에
+		if is_inside_tree():
+			var t: SceneTreeTimer = get_tree().create_timer(get_state_duration(state) / maxf(playback_speed, 0.01), false, true)
+			t.timeout.connect(_finish.bind(state))
+		else:
+			call_deferred(&"_finish", state)
 
 
 func get_state_duration(state: StringName) -> float:

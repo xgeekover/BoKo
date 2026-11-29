@@ -2,9 +2,9 @@ extends RefCounted
 ## [테스트 도우미 — class_name 없음, preload로 쓴다] 시험 허브(`presentation/explore/test_hub/test_hub.tscn`)를 띄우고 **입력을 흉내** 낸다.
 ## 입력 두 길(둘 다 제품과 같은 InputMap 액션 → InputManager → PlayerController):
 ##   ① key(): 실제 키 이벤트(InputEventKey 물리 키)를 Input.parse_input_event로 — InputMap 키 배정(ADR-0026 표)까지 지난다(걷기·달리기·점프·상호작용)
-##   ② steer(): 액션 세기(Input.action_press(walk_*, 세기)) — 아날로그 방향으로 목표 지점까지 길 찾기(SCN-02 길 따라가기)
+##   ② steer(): 액션 세기(Input.action_press(walk_*, 세기)) — 아날로그 방향으로 목표 지점까지 길 찾기(충돌 시나리오의 길 따라가기)
 ## 창이 포커스를 잃으면 엔진이 눌린 액션을 놓는다 → 누르고 있어야 할 액션은 매 물리 프레임 다시 확인해 다시 누른다(focus_reasserts로 셈).
-## 끼임 감시(TEST_PLAN SCN-02): 입력을 1 s 내내 누르는 동안 1 s 사이 이동이 STUCK_MIN_MOVE 미만이면 기록(stuck_windows).
+## 끼임 감시(TEST_PLAN §3.14 충돌 시나리오 행): 입력을 1 s 내내 누르는 동안 1 s 사이 이동이 STUCK_MIN_MOVE 미만이면 기록(stuck_windows).
 ## 리그 = FakeRig(대역 — 보코 리그는 P2-D). NPC 리그도 FakeRig.
 
 const HUB_SCENE: String = "res://presentation/explore/test_hub/test_hub.tscn"

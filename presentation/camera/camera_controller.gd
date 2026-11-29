@@ -85,6 +85,7 @@ func is_occluded() -> bool:
 
 
 func follow(target: Node3D, _preset_id: StringName = &"follow_default") -> void:
+	_ensure_camera()
 	_target = target
 	_exclude.clear()
 	var body := target as CollisionObject3D
@@ -92,6 +93,8 @@ func follow(target: Node3D, _preset_id: StringName = &"follow_default") -> void:
 		_exclude.append(body.get_rid())
 	if target != null:
 		_yaw = target.global_rotation.y if target.is_inside_tree() else target.rotation.y
+	if _camera.is_inside_tree():
+		_camera.make_current()           # 탐험 중 화면 카메라는 이것(콘텐츠 씬마다 하나)
 	set_mode(Mode.EXPLORE_FOLLOW, 0.0)
 	snap()
 

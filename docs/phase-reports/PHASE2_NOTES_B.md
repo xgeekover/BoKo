@@ -32,6 +32,19 @@
 | `presentation/input/input_manager.gd` | `InputManager`(확장) | ADR-0026 EXPLORE 질의·눌림 액션·텍스트 포커스 UI_MODAL·드래그/휠 |
 | `tests/support/fake_rig.gd` | `FakeRig` | CharacterRig 기록 대역 |
 
+## 테스트 — 무엇으로 통과했나 (실물 / 대역)
+
+| ID | 파일 · 함수 | 모드 | 실물 | 대역 |
+|---|---|---|---|---|
+| **SCN-01** | `tests/ui/test_explore_scenarios.gd` `test_explore_movement_script` | 창(W1) | 실제 창·렌더러·물리, 시험 허브 씬 전체, PlayerController·InteractionArea·NpcView·WorldHubController·CameraController·InputManager·InputMap(실제 키 이벤트 W·Shift·S·Space·E) | FakeRig(플레이어·NPC 리그). 셸(App) 없이 허브 단독 |
+| **SCN-02** | 같은 파일 `test_collision_and_fall_recovery` | 창(W1) | 위와 같음(길 따라가기·벽 밀기 = 이동 액션 세기) | FakeRig |
+| (ID 없음) | `tests/unit/presentation/explore/test_player_in_test_hub.gd` 7개 | headless | 위 시험 허브·물리(창 모드 시나리오의 매 실행 회귀판 — 리그 교체·일시정지·모달/입력 끔·벽·계단/경사·서쪽 낙하 복귀·게시판 상호작용) | FakeRig |
+| (ID 없음) | `…/explore/test_explore_locomotion.gd` 9 · `test_stuck_watchdog.gd` 6 · `test_interaction_pick.gd` 7 | headless | 순수 함수(ExploreLocomotion·StuckWatchdog·InteractionArea.pick) | — |
+| (ID 없음) | `tests/unit/presentation/input/test_input_contexts.gd` 11 | headless | InputManager·InputMap·Input 싱글턴·LineEdit 포커스 | — |
+| (ID 없음) | `tests/unit/presentation/camera/test_camera_follow.gd` 10 | headless | CameraController·실제 물리 공간 벽(StaticBody3D)·InputManager | — (시간은 `step(1/60)` 직접 구동) |
+
+보조: `tests/unit/presentation/explore/explore_driver.gd`(class_name 없음 — 허브 띄우기·입력 흉내·끼임/화면 이탈 감시, 두 suite가 preload).
+
 ## 정본과 다르게 한 곳 · 보충 (N-B)
 
 - **N-B01 (계약 더하기 — PlayerController)**: §5.15 시그니처는 그대로 두고 더했다 — `set_rig(rig)`(지시문 "set_rig로 주입" — `setup()`의 rig 인수와 같은 길) · `set_input`·`set_camera` · `set_spawn`·`set_recovery_points`·`set_fall_limit`(허브가 복귀 지점을 준다) · 읽기 `is_recovering`·`get_last_safe_position`·`recovery_target`·`get_focus_target_id`·`get_interaction_area`·`get_horizontal_speed`·`get_facing`·`is_turning_in_place`·`get_watchdog` · 신호 `unstuck(recovered_to_point)`(진단). 계약 신호 3개(`interacted`·`focus_target_changed`·`fell_and_recovered`)는 그대로.
@@ -42,10 +55,27 @@
 - **N-B06 (CameraController 더하기)**: `get_view_yaw()`(탐험 이동의 카메라 기준) · `hold(enabled)`·`snap(align_behind)`(낙하 중 위치 고정·복귀 때 즉시 — 지도를 가로지르는 휘돌기 없음) · `is_target_on_screen(point)` · `get_distance`·`get_zoom`·`is_occluded`·`get_mode`. 가림 처리 = **당기기**(구 쓸기 — 가리면 즉시, 풀리면 천천히). `frame_board`·`rotate_board`는 P3 스텁(모드만 바꿈 — UX-A10 퍼즐 카메라는 만들지 않음).
 - **N-B07 (허브 args)**: SceneManager S5는 `setup(services, args)`만 부르고 AppServices에 InputManager가 없다 → 허브는 `args["input"]`(셸의 InputManager)을 받는다. 없으면 허브 전용 InputManager를 자식으로 만든다(F6·시험). → **Q-B1**.
 
+- **N-B08 (시험 허브 = Core 시험 콘텐츠, 스크립트 있음)**: 지형은 `ExploreTestHub`가 상수 표로 만든다(모듈 entry_scene과 달리 스크립트가 있다 — `modules/` 밖 Core 시험용이라 D-030 대상 아님). 마커 이름(`PlayerSpawn`·`RecoveryPoints/*`·`NpcAnchors/*`·`FallLimit`)은 WorldHubController가 읽는 규약이고 `PlayerSpawn`은 DATA_MODEL `hub.player_spawn` 예시와 같다. `RecoveryPoints`·`FallLimit`·`NpcAnchors` 묶음은 정본에 없는 이름 → P4 world.json(`npcs[].hub_anchor`)이 오면 NPC 자리는 그쪽을 따른다(지금은 마커 이름 → npc_id = snake_case). 시험 허브 수치: 섬 40 × 40 m(남·서 가장자리 열림 + 흙빛 띠, 아래 구름 바다) · 울타리 북 5 + 동 5칸(1.0 m) · 집 6 × 3 × 5 m · 전망대 1.5 m + 경사 22° + 계단 0.25 m × 5 · 점프 턱 1.0 m · 좁은 틈 0.8 m · NPC `test_guide`·`test_builder` · 게시판 `test_board` · 복귀 지점 남·서·남서. 사용자 점검(MAN-P2-02 #1 "벽·울타리 10곳")용 이름 = `ExploreTestHub.wall_names()`.
+- **N-B09 (카메라 공중 하한)**: 대상(CharacterBody3D)이 공중이면 바라보는 점이 마지막 바닥보다 1 m 넘게 내려가지 않는다(`AIR_DROP_LIMIT`) — 가장자리에서 떨어질 때 낙하 판정(바닥 − 4 m) 전까지 카메라가 섬 아래로 끌려 내려가던 것을 SCN-02가 잡았다(첫 실행 카메라 최저 y = −0.58 m → 고친 뒤 > 0).
+- **N-B10 (리그 상태 되돌리기)**: 한 번 재생 상태(jump·turn·interact)가 끝나면(`state_finished`) 다음 프레임에 지금 이동 혼합 값을 다시 보낸다 — 제자리 점프처럼 혼합 값이 그대로면 `set_locomotion`이 다시 불리지 않아 리그가 한 번 재생 상태에 머물 수 있다(계약 §9.1은 끝난 뒤 동작을 정하지 않음 — P2-A 리그와 맞출 것: Q-B3).
+
+## 못 한 것 · 다음 작업자에게
+
+- **대상 클릭으로 상호작용**(GAME_DESIGN §4.1.2 "E · Enter 또는 대상 클릭")·**땅 클릭 이동**(제안 Q-GD-07): 만들지 않았다 — 마우스 고르기는 HUD(P4 `explore_hud`)와 함께. 키(E·Enter) 상호작용만.
+- **NPC 화면 밖 처리 중지**(PERFORMANCE_PLAN OFF-2 `VisibleOnScreenEnabler3D`): NpcView에 넣지 않았다 — P2-D 성능 측정 뒤 필요하면.
+- **보코·NPC 리그 연결**(RigFactory → `WorldHubController.setup(args.player_rig / npc_rigs)` 또는 `set_player_rig`·`set_npc_rig`)·소품·효과음(발소리·점프·착지 — PlayerController에 소리 훅 없음, `jumps`·`fell_and_recovered`·`interacted` 신호로 붙일 수 있음)·디버그 메뉴에서 허브 열기 = P2-D.
+- **퍼즐 카메라**(`frame_board`·`rotate_board`, UX-A10) = P3(스텁).
+- 사용자 점검(MAN-P2-02·03)용 실행 방법·점검표 = P2-D. 시험 허브에서 볼 곳: 울타리 북 5·동 5 + 집 4면(벽 밀기) · 남·서 열린 가장자리(낙하 → 남·서·남서 복귀 지점) · 전망대 경사(남쪽)·계단(동쪽) · 좁은 틈(동남쪽, 0.8 m) · 점프 턱(1.0 m) · 집 뒤로 돌기(카메라 당김) · Q/R·오른쪽 드래그 회전·휠 줌.
+
 ## Queen 결정 요청 (Q-B)
 
 - **Q-B1 (P2-D 연결 — SceneManager가 허브에 InputManager 넘기기)**: 허브(·퍼즐)를 여는 경로에서 `args["input"] = <셸 InputManager>`를 넣어 주거나(SceneManager S5 — `presentation/app/` 소유), §4.3 규칙에 "탐험 씬은 InputManager를 args로 받는다"를 더할지. 안 넣으면 허브가 자기 InputManager를 만들어 셸 문맥 스택(모달 UI_MODAL 차단)과 따로 논다.
 - **Q-B2 (project.godot 층 이름)**: 충돌 층 1 = 세계 · 2 = 플레이어 · 3 = NPC · 4 = 상호작용(`PlayerTuning.LAYER_*`). `project.godot [layer_names] 3d_physics/layer_1..4` 이름 붙이기 요청(편집기 표시용 — 동작 무관).
+- **Q-B3 (CharacterRig 한 번 재생 상태가 끝난 뒤)**: §9.1에 "한 번 재생 상태가 끝나면 리그는 마지막 `set_locomotion` 값의 반복 상태로 돌아간다"를 적을지. PlayerController·NpcView는 `state_finished`를 받으면 혼합 값을 다시 보내므로 어느 쪽이든 동작한다(N-B10).
+- **Q-B4 (character_rig.gd.uid)**: 단계 0 커밋 `c2c48e9`에 `presentation/characters/character_rig.gd.uid`가 없어 `--import`가 매번 새 uid로 만든다. P2-B는 커밋하지 않았다(P2-A 소유 폴더). 게이트 실행 전에는 지워서 깨끗한 트리로 돌렸다. P2-A 또는 Queen이 하나만 커밋 요청.
+- **Q-B5 (상호작용 거리 정본 불일치)**: GAME_DESIGN §4.1.2 "거리 ≤ 1.6 m · 정면 ±60°" vs WF-04 §1 "상호작용 가능 거리(≤ 2.5 m)에서만 뜨는 월드 말풍선". 구현은 GAME_DESIGN 수치(1.6 m — `PlayerTuning.INTERACT_DISTANCE` 한 곳). WF-04를 1.6 m로 맞추거나 말풍선 표시 거리를 따로 둘지 정본 정리 요청.
+
+- **Q-B6 (FakeRig 이름 — 병합 주의)**: `tests/support/fake_rig.gd` `FakeRig`(CharacterRig 기록 대역)는 이 지시의 소유 파일이다. P2-A가 리그 교체 시험용으로 같은 이름의 대역을 따로 만들면 병합 때 R-10(class_name 중복). 하나로 합칠 것(이 대역은 `calls`·`state_history`·`played()`·`last_params()`·`locomotion_state()`·소켓 4개·`auto_finish`).
 
 ## 실제로 돌린 명령과 결과
 

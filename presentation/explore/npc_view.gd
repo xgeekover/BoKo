@@ -67,9 +67,12 @@ func _ready() -> void:
 func set_rig(rig: CharacterRig) -> void:
 	if _rig == rig:
 		return
-	if _rig != null and is_instance_valid(_rig) and _rig.get_parent() == _rig_socket:
-		_rig_socket.remove_child(_rig)
-		_rig.queue_free()
+	if _rig != null and is_instance_valid(_rig):
+		if _rig.state_finished.is_connected(_on_rig_state_finished):
+			_rig.state_finished.disconnect(_on_rig_state_finished)
+		if _rig.get_parent() == _rig_socket:
+			_rig_socket.remove_child(_rig)
+			_rig.queue_free()
 	_rig = rig
 	if _rig != null:
 		if _rig.get_parent() != null:
@@ -77,6 +80,7 @@ func set_rig(rig: CharacterRig) -> void:
 		_rig_socket.add_child(_rig)
 		_rig.position = Vector3.ZERO
 		_rig.rotation = Vector3.ZERO
+		_rig.state_finished.connect(_on_rig_state_finished)
 		_rig.set_locomotion(0.0)
 	_placeholder.visible = _rig == null
 
@@ -133,6 +137,12 @@ func _on_interacted(by: Node3D) -> void:
 	if _rig != null:
 		_rig.play_state(&"interact", {})
 	interacted.emit(npc_id)
+
+
+## 한 번 재생 상태(interact 등)가 끝나면 서 있는 상태로 되돌린다(N-B10 — 혼합 값을 다시 보낸다)
+func _on_rig_state_finished(_state: StringName) -> void:
+	if _rig != null:
+		_rig.set_locomotion(0.0)
 
 
 func _on_focus_changed(focused: bool) -> void:

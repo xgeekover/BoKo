@@ -111,9 +111,12 @@ func set_camera(camera: CameraController) -> void:
 func set_rig(rig: CharacterRig) -> void:
 	if _rig == rig:
 		return
-	if _rig != null and is_instance_valid(_rig) and _rig.get_parent() == _rig_socket:
-		_rig_socket.remove_child(_rig)
-		_rig.queue_free()
+	if _rig != null and is_instance_valid(_rig):
+		if _rig.state_finished.is_connected(_on_rig_state_finished):
+			_rig.state_finished.disconnect(_on_rig_state_finished)
+		if _rig.get_parent() == _rig_socket:
+			_rig_socket.remove_child(_rig)
+			_rig.queue_free()
 	_rig = rig
 	_locomotion = -1.0
 	if _rig != null:
@@ -122,6 +125,7 @@ func set_rig(rig: CharacterRig) -> void:
 		_rig_socket.add_child(_rig)
 		_rig.position = Vector3.ZERO
 		_rig.rotation = Vector3.ZERO
+		_rig.state_finished.connect(_on_rig_state_finished)
 	_placeholder.visible = _rig == null
 	_push_locomotion(0.0)
 
@@ -297,7 +301,7 @@ func _physics_process(delta: float) -> void:
 		_begin_fall()
 		return
 	# --- 리그·상호작용 대상
-	_push_locomotion(ExploreLocomotion.speed_ratio(get_horizontal_speed()) if on_floor else _locomotion_or_zero())
+	_push_locomotion(ExploreLocomotion.speed_ratio(get_horizontal_speed()) if on_floor or _locomotion < 0.0 else _locomotion_or_zero())
 	if accepting:
 		_interaction.refresh(global_position + Vector3.UP * BODY_CENTER, get_facing())
 	else:
@@ -385,6 +389,11 @@ func _interact() -> void:
 
 func _on_target_changed(target_id: StringName) -> void:
 	focus_target_changed.emit(target_id)
+
+
+## 한 번 재생 상태(jump·turn·interact)가 끝나면 다음 프레임에 지금 이동 혼합 값을 다시 보낸다(N-B10 — 혼합 값이 그대로여도)
+func _on_rig_state_finished(_state: StringName) -> void:
+	_locomotion = -1.0
 
 
 func _locomotion_or_zero() -> float:

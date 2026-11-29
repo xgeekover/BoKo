@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## 시험 허브 안 PlayerController(headless — 실제 물리 프레임). 창 모드 SCN-01·02의 **매 실행 회귀판**(계획 ID 없음 — 판정은 SCN이 한다).
+## 시험 허브 안 PlayerController(headless — 실제 물리 프레임). 창 모드 시나리오(`tests/ui/test_explore_scenarios.gd`)의 **매 실행 회귀판**(계획 ID 없음 — 게이트 판정은 창 모드 쪽).
 ## **실물**: 시험 허브 씬(지형·NPC·물체)·PlayerController·InteractionArea·NpcView·CameraController·InputManager·Input/InputMap.
 ## **대역**: FakeRig(플레이어·NPC 리그 — 보코 리그는 P2-D). 입력 = explore_driver(액션 세기 + 실제 키 이벤트).
 
@@ -148,3 +148,24 @@ func test_board_object_interaction() -> void:
 	assert_str(String(p.get_focus_target_id())).is_equal("")
 	await _d.tap(&"interact")
 	assert_array(got).is_equal([&"test_board"])
+
+
+func test_rig_returns_to_idle_after_one_shot_states() -> void:
+	# 제자리 점프: 혼합 값은 그대로 0이지만 jump가 끝나면 리그가 다시 idle을 받아야 한다(한 번 재생 상태에 머물지 않음)
+	var p: PlayerController = _d.player()
+	await _d.tap(&"jump")
+	assert_str(String(_d.rig.current_state)).is_equal("jump")       # FakeRig는 jump 길이(0.5 s) 동안 그 상태
+	await _d.until(func() -> bool: return p.is_on_floor() and p.velocity.y <= 0.0, 2.0)
+	await _d.physics(5)
+	assert_str(String(_d.rig.current_state)).is_equal("idle")
+	# NPC도: 상호작용(interact)이 끝나면 idle로
+	var npc: NpcView = _d.hub.get_npc(&"test_guide")
+	var npc_rig: FakeRig = _d.npc_rigs[&"test_guide"]
+	p.place_at(npc.global_position + Vector3(-1.2, 0.0, 0.0), Vector3.RIGHT)
+	await _d.physics(3)
+	await _d.tap(&"interact")
+	assert_int(npc_rig.played(&"interact")).is_equal(1)
+	assert_str(String(npc_rig.current_state)).is_equal("interact")
+	await _d.seconds(FakeRig.DURATIONS[&"interact"] + 0.1)
+	assert_str(String(npc_rig.current_state)).is_equal("idle")
+	assert_str(String(_d.rig.current_state)).is_equal("idle")
