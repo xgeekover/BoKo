@@ -203,7 +203,9 @@ TXT
     echo " \"template\": \"$TPZ\","
     echo " \"template_sha256\": \"$(sed -n 's/.*"sha256_computed": "\([0-9a-f]*\)".*/\1/p' "$VERIFY_JSON")\","
     echo " \"git_commit\": \"$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo nogit)\","
-    echo " \"git_dirty\": $([ -n "$(git -C "$REPO" status --porcelain 2>/dev/null)" ] && echo true || echo false),"
+    # git_dirty = 추적 파일 변경(커밋과 다른 내용). 추적 안 되는 파일은 따로 이름만(예: --import가 만든 남의 .uid) — 숨기지 않는다
+    echo " \"git_dirty\": $([ -n "$(git -C "$REPO" status --porcelain --untracked-files=no 2>/dev/null)" ] && echo true || echo false),"
+    echo " \"git_untracked\": [$(git -C "$REPO" ls-files --others --exclude-standard 2>/dev/null | sed 's/.*/"&"/' | paste -sd, -)],"
     echo " \"built_at_utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
     echo " \"export_log_known_harmless_lines\": $benign,"
     echo " \"files\": ["
