@@ -260,6 +260,9 @@ static func _lex_message(li: LexIssue) -> String:
 			return "non-standard number literal \"%s\"" % li.detail
 		&"JSON_DEPTH_EXCEEDED":
 			return "nesting depth %s exceeds %d" % [li.detail, StrictJsonScanner.MAX_DEPTH]
+		&"JSON_PARSE_ERROR":
+			# 어휘 검사가 찾은 날 제어 문자 — Godot는 받아 주지만 표준 JSON이 거부(RFC 8259 §7·§2, PHASE1_NOTES_FX2 N-FX2-02)
+			return "raw control character %s must be escaped (standard JSON rejects it)" % li.detail
 	return String(li.code)
 
 

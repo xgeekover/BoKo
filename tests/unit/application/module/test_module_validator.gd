@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## 계획 ID 없음(같은 사례의 MT-* 계획 케이스는 P4 모듈 그룹이라 태그하지 않는다).
 
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
+## 900 KB·어휘 문제 10만 개 로케일 하나의 검증 상한(ms). 개발 머신(M4) 실측 약 2.2 s(고치기 전 8.3 s)의 몇 배 — 비율 단언이 본 판정.
+const LARGE_VALIDATE_BUDGET_MS: int = 6000
 
 var _src: InMemoryModuleSource
 var _validator: ModuleValidator
@@ -270,3 +272,48 @@ func test_validator_fault_is_quarantined_as_core_bug() -> void:
 	_assert_issue(rec, "CORE_VALIDATOR_FAULT")
 	assert_int(rec.state).is_equal(ModuleRecord.State.QUARANTINED)
 	assert_int(sink.count(BokoLog.Level.ERROR, &"module")).is_equal(1)
+
+
+## 로케일 문장 안의 날 줄바꿈(편집기에서 Enter) — Godot는 받아 주지만 표준 JSON은 거부: 어휘 검사(B*)가 JSON_PARSE_ERROR로 잡는다
+func test_raw_newline_in_locale_message_is_a_lexical_error() -> void:
+	var path: String = _src.path_of("sky_garden_min", "locales/ko.json")
+	var text: String = _src.files[path]
+	var broken: String = text.replace(' (ko)"', ' (ko)\n둘째 줄"')
+	assert_str(broken).is_not_equal(text)
+	_src.put_text("sky_garden_min", "locales/ko.json", broken)
+	var rec := _run()
+	var e := _find(rec, "JSON_PARSE_ERROR", "locales/ko.json")
+	assert_object(e).override_failure_message(str(rec.issues.map(func(i: ModuleIssue) -> String: return String(i.code)))).is_not_null()
+	if e != null:
+		assert_str(e.message).contains("U+000A")
+		assert_str(String(e.details.get("detail", ""))).is_equal("U+000A")
+		assert_int(e.line).is_greater(1)
+
+
+## 크기 한도 안의 문제 많은 로케일(같은 키 10만 번, 900 KB)도 검증 한 번이 바이트 수에 비례(MODULE_SYSTEM §4.2 I-8 — 검토 A-10)
+func test_validation_time_grows_linearly_with_lexical_issues() -> void:
+	var small_ms: int = _time_dup_locale(25000)
+	var big_ms: int = _time_dup_locale(100000)
+	assert_int(big_ms).override_failure_message("900 KB locale validated in %d ms (budget %d)" % [big_ms, LARGE_VALIDATE_BUDGET_MS]) \
+			.is_less_equal(LARGE_VALIDATE_BUDGET_MS)
+	assert_int(big_ms).override_failure_message("4x issues took %d ms vs %d ms (not linear)" % [big_ms, small_ms]) \
+			.is_less_equal(8 * maxi(small_ms, 50))
+
+
+func _time_dup_locale(n: int) -> int:
+	before_test()
+	var parts := PackedStringArray()
+	parts.resize(n)
+	parts.fill('"k":"x"')
+	var text: String = ('{"format":"boko.locale","schema_version":1,"locale":"ko","namespace":"sky_garden_min","messages":{\n'
+			+ ",\n".join(parts) + "\n}}")
+	_src.put_text("sky_garden_min", "locales/ko.json", text)
+	var t0: int = Time.get_ticks_msec()
+	var rec := _run()
+	var ms: int = Time.get_ticks_msec() - t0
+	var dups: int = 0
+	for i: ModuleIssue in rec.issues:
+		if i.code == &"JSON_DUPLICATE_KEY":
+			dups += 1
+	assert_int(dups).is_equal(n - 1)
+	return ms
