@@ -21,6 +21,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	if FileAccess.file_exists(ROOT + "settings.json"):
+		FileAccess.set_unix_permissions(ROOT + "settings.json", 420)   # 권한을 뺀 테스트가 중간에 끝나도 다음 실행을 막지 않게
 	_wipe(ROOT)
 	assert_array(_sink.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_sink.unconsumed_errors())).is_empty()
 
@@ -169,3 +171,35 @@ func test_settings_corrupt_progress_intact() -> void:
 	var third := Run.new(ROOT, _clock, _logger).boot()
 	assert_array(third.settings_result.warnings).is_empty()
 	assert_int(third.save.get_data().coins).is_equal(42)
+
+
+## 수정 라운드 FX-1 회귀(검토 A-06 — C-2) 실물: settings.json이 열리지 않음(권한 0 — 부팅 순간 백신이 잡은 것과 같은 결과) →
+## 기본값으로 시작하되 이번 실행엔 설정 파일을 쓰지 않는다. 고치기 전: 기본값으로 다시 써서 원래 파일이 settings.json.bak으로 밀려남.
+func test_settings_unopenable_never_overwritten() -> void:
+	var first := Run.new(ROOT, _clock, _logger).boot()
+	assert_bool(first.settings.set_value(&"audio", &"master", 0.3).ok).is_true()
+	assert_bool(first.settings.set_value(&"parental", &"break_reminder_min", 30).ok).is_true()
+	var path := ROOT + "settings.json"
+	var original := FileAccess.get_file_as_bytes(path)
+	var names_before := Array(DirAccess.get_files_at(ROOT.trim_suffix("/")))
+	assert_int(FileAccess.set_unix_permissions(path, 0)).is_equal(OK)
+	if FileAccess.open(path, FileAccess.READ) != null:
+		FileAccess.set_unix_permissions(path, 420)
+		fail("this file system ignores permissions — cannot make settings.json unreadable here")
+		return
+	_clock.advance_sec(60)
+	var second := Run.new(ROOT, _clock, _logger).boot()
+	assert_bool(second.settings_result.ok).is_true()
+	assert_float(float(second.settings.get_settings().get_value("audio", "master"))).is_equal(0.8)   # 기본값(메모리)
+	assert_bool(second.settings.set_value(&"audio", &"master", 0.5).ok).is_true()                    # 메모리에서만
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"settings_unavailable")).is_equal(1)
+	FileAccess.set_unix_permissions(path, 420)
+	assert_bool(FileAccess.get_file_as_bytes(path) == original).override_failure_message("settings.json was overwritten while it could not be opened") \
+			.is_true()
+	assert_array(Array(DirAccess.get_files_at(ROOT.trim_suffix("/")))).override_failure_message("new files: %s" % str(DirAccess.get_files_at(ROOT.trim_suffix("/")))) \
+			.is_equal(names_before)
+	# 다음 실행(다시 열림) = 보호자가 맞춘 값 그대로
+	var third := Run.new(ROOT, _clock, _logger).boot()
+	assert_array(third.settings_result.warnings).is_empty()
+	assert_float(float(third.settings.get_settings().get_value("audio", "master"))).is_equal(0.3)
+	assert_int(int(third.settings.get_settings().get_value("parental", "break_reminder_min"))).is_equal(30)
