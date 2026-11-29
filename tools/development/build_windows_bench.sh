@@ -14,7 +14,10 @@
 #   5) report  만든 파일 이름·크기·SHA-256 → build/windows_bench/build_info.json, 마지막 줄 표식
 #              `WINDOWS_BENCH_BUILD RESULT: PASS|FAIL <이유>`
 #
-# 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all] [--godot <godot 실행 파일>]
+# 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local] [--godot <godot 실행 파일>]
+#   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기) · run_bench.cmd·.ps1 ·
+#   읽어주세요.txt · build_info.json + 이것을 묶은 BoKo_bench_windows_<커밋>.zip(사용자에게 건넬 파일 하나).
+#   macos-local(선택) = 이 Mac에서 돌릴 벤치 빌드 build/macos_bench_local/(M4 측정용 — 판정 불가 꼬리표).
 #   기본 --step all. 게임은 오프라인 그대로다 — 내려받기는 이 빌드 도구만 한다(D-050). 네트워크는 1)에서만 쓴다.
 #   macOS·Linux용(bash·curl·unzip·shasum 또는 sha*sum). Windows 기기에서 실행하는 방법 = docs/release/perf/WINDOWS_BENCH_HOWTO.md
 set -u
@@ -26,7 +29,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --step) STEP="$2"; shift 2 ;;
     --godot) GODOT_BIN="$2"; shift 2 ;;
-    *) echo "usage: build_windows_bench.sh [--step fetch|verify|install|export|all] [--godot BIN]" >&2; exit 2 ;;
+    *) echo "usage: build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local] [--godot BIN]" >&2; exit 2 ;;
   esac
 done
 
@@ -54,6 +57,14 @@ finish() {  # $1 = PASS|FAIL, $2 = 이유
 sha512_of() { if command -v sha512sum >/dev/null 2>&1; then sha512sum "$1" | cut -d' ' -f1; else shasum -a 512 "$1" | cut -d' ' -f1; fi; }
 sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 size_of() { wc -c < "$1" | tr -d ' '; }
+BENCH_SCENE="res://tests/performance/bench/bench_runner.tscn"
+MAC_DIR="$REPO/build/macos_bench_local"
+# 공식 릴리스 템플릿은 명령줄 씬 경로·--main-pack·--path를 거부한다(disable_path_overrides — P2-C 실측, PHASE2_NOTES_C N-C03).
+# 그래서 시작 씬을 실행 파일 옆 override.cfg로 정한다(엔진이 실행 파일 폴더의 override.cfg를 프로젝트 설정 위에 덮는다 — 실측 확인).
+write_override() {  # $1 = 폴더
+  printf '; BoKo bench build only - start scene = bench runner (PERFORMANCE_PLAN 7). Without --bench=... it hands off to the game.\n[application]\n\nrun/main_scene="%s"\n' \
+    "$BENCH_SCENE" > "$1/override.cfg"
+}
 template_home_dir() {  # 엔진이 내보내기 템플릿을 찾는 자리(격리 HOME 기준)
   case "$(uname -s)" in
     Darwin) echo "$ISO_HOME/Library/Application Support/Godot/export_templates/$TEMPLATE_DIR_NAME" ;;
@@ -135,7 +146,7 @@ step_export() {
   [ "$v" = "$ENGINE_VERSION" ] || finish FAIL "engine_version_mismatch:$v"
   grep -q "^name=\"$PRESET\"" "$REPO/export_presets.cfg" || finish FAIL "preset_missing:$PRESET"
   mkdir -p "$OUT_DIR" "$ISO_HOME/.local/share" "$ISO_HOME/.config"
-  rm -f "$OUT_DIR/BoKo_bench.exe" "$OUT_DIR/BoKo_bench.pck" "$OUT_DIR/BoKo_bench.console.exe"
+  rm -f "$OUT_DIR/BoKo_bench.exe" "$OUT_DIR/BoKo_bench.pck" "$OUT_DIR/BoKo_bench.console.exe" "$OUT_DIR/run_bench.ps1" "$OUT_DIR/run_bench.cmd" "$OUT_DIR/build_info.json" "$OUT_DIR/override.cfg"
   local env_iso=(env HOME="$ISO_HOME" XDG_DATA_HOME="$ISO_HOME/.local/share" XDG_CONFIG_HOME="$ISO_HOME/.config")
   say "export: --import (isolated HOME)"
   "${env_iso[@]}" "$TO" 600 "$GODOT_BIN" --headless --path "$REPO" --import < /dev/null > "$OUT_DIR/import.log" 2>&1
@@ -148,13 +159,42 @@ step_export() {
   [ -s "$OUT_EXE" ] || finish FAIL "exe_missing"
   # PE 머리('MZ') 확인 — 다른 플랫폼 템플릿이 잘못 들어가지 않았는지
   [ "$(head -c 2 "$OUT_EXE")" = "MZ" ] || finish FAIL "not_a_windows_executable"
-  if grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$OUT_DIR/export.log" >/dev/null; then
+  # 오류 줄 검사. 알려진 무해 줄 하나만 따로 센다: 옵션이 비어 있는 **릴리스** 프리셋(preset.0~2 — 이 스크립트 소유 밖, P8)의
+  # `Cannot get keys from nonexistent section "preset.N.options"`(빈 섹션은 ConfigFile에서 사라진다 — 내보내기 결과와 무관).
+  local benign_re='Cannot get keys from nonexistent section "preset\.[012]\.options"'
+  local benign
+  benign="$(grep -cE "$benign_re" "$OUT_DIR/export.log")"
+  if grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$OUT_DIR/export.log" | grep -vE "$benign_re" | grep -q .; then
     say "export: log has error lines — see build/windows_bench/export.log"
-    grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$OUT_DIR/export.log" | head -n 20
+    grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$OUT_DIR/export.log" | grep -vE "$benign_re" | head -n 20
     finish FAIL "export_log_errors"
   fi
+  [ "$benign" -gt 0 ] && say "export: $benign known harmless line(s) about empty release-preset options (preset.0-2, owner P8)"
+  # 사용자 실행 도구(tests/performance/launcher/)를 실행 파일 옆에 — Windows 줄 끝(CRLF)으로 바꿔 둔다. .ps1의 UTF-8 BOM은 그대로
+  local launcher="$REPO/tests/performance/launcher"
+  for f in run_bench.ps1 run_bench.cmd; do
+    [ -f "$launcher/$f" ] || finish FAIL "launcher_missing:$f"
+    perl -pe 's/\r?\n/\r\n/' "$launcher/$f" > "$OUT_DIR/$f"
+  done
+  write_override "$OUT_DIR"
+  printf '\xef\xbb\xbf' > "$OUT_DIR/읽어주세요.txt"
+  perl -pe 's/\r?\n/\r\n/' >> "$OUT_DIR/읽어주세요.txt" <<'TXT'
+BoKo 성능 측정용 프로그램 (Windows)
+
+1. 이 폴더 안의 run_bench.cmd 를 두 번 클릭하세요.
+   ("Windows의 PC 보호" 창이 뜨면: "추가 정보" → "실행")
+2. 약 15분 동안 화면이 여러 번 바뀝니다. 마우스와 키보드를 만지지 말고 기다려 주세요.
+3. 끝나면 검은 창에 "끝났어요!"와 파일 이름이 나옵니다.
+   results 폴더 안의 BoKo_bench_results_....zip 파일 하나를 개발자에게 보내 주세요.
+
+이 프로그램은 인터넷에 연결하지 않고, 아이의 저장 파일을 건드리지 않습니다.
+자세한 안내: 저장소의 docs/release/perf/WINDOWS_BENCH_HOWTO.md
+TXT
   local files=()
-  for f in "$OUT_DIR"/BoKo_bench*; do files+=("$f"); done
+  for f in "$OUT_DIR"/BoKo_bench.exe "$OUT_DIR"/BoKo_bench.pck "$OUT_DIR"/BoKo_bench.console.exe "$OUT_DIR"/override.cfg \
+      "$OUT_DIR"/run_bench.ps1 "$OUT_DIR"/run_bench.cmd "$OUT_DIR"/읽어주세요.txt; do
+    [ -f "$f" ] && files+=("$f")
+  done
   {
     echo "{"
     echo " \"format\": \"boko.windows_bench_build\","
@@ -165,6 +205,7 @@ step_export() {
     echo " \"git_commit\": \"$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo nogit)\","
     echo " \"git_dirty\": $([ -n "$(git -C "$REPO" status --porcelain 2>/dev/null)" ] && echo true || echo false),"
     echo " \"built_at_utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
+    echo " \"export_log_known_harmless_lines\": $benign,"
     echo " \"files\": ["
     local first=1
     for f in "${files[@]}"; do
@@ -176,6 +217,44 @@ step_export() {
     echo "}"
   } > "$OUT_DIR/build_info.json"
   for f in "${files[@]}"; do say "built: $(basename "$f") $(size_of "$f") bytes"; done
+  # 사용자에게 건넬 zip 하나(폴더 BoKo_bench/ 아래 전부 + build_info.json). 파이썬 표준 라이브러리만(python3 -I)
+  local commit
+  commit="$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo nogit)"
+  ZIP="$OUT_DIR/BoKo_bench_windows_$commit.zip"
+  rm -f "$OUT_DIR"/BoKo_bench_windows_*.zip
+  python3 -I - "$ZIP" "${files[@]}" "$OUT_DIR/build_info.json" <<'PY' || finish FAIL "zip_failed"
+import os, sys, zipfile
+out = sys.argv[1]
+with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+    for p in sys.argv[2:]:
+        z.write(p, arcname="BoKo_bench/" + os.path.basename(p))
+PY
+  say "package: $(basename "$ZIP") $(size_of "$ZIP") bytes sha256=$(sha256_of "$ZIP")"
+}
+
+# 선택: 이 Mac에서 돌리는 벤치 빌드(M4 측정용 — 판정은 언제나 "판정 불가(실측 M4)"). 같은 공식 템플릿의 macOS **릴리스** 실행 파일 +
+# `--export-pack bench_macos`로 만든 PCK + override.cfg + run_bench.sh. 앱 번들·서명·공증 없음(로컬 실행만 — 배포용 아님, P8).
+step_macos_local() {
+  [ "$(uname -s)" = "Darwin" ] || finish FAIL "macos_local_needs_macos"
+  [ -f "$VERIFY_JSON" ] && grep -q '"sha512_match": true' "$VERIFY_JSON" || finish FAIL "not_verified(run --step verify)"
+  local tmp="$ROOT/macos_extract"
+  mkdir -p "$tmp" "$MAC_DIR"
+  rm -f "$MAC_DIR/BoKo_bench" "$MAC_DIR/BoKo_bench.pck" "$MAC_DIR/override.cfg" "$MAC_DIR/run_bench.sh"
+  unzip -o -j -q "$DL/$TPZ" "templates/macos.zip" -d "$tmp" || finish FAIL "extract_failed:macos.zip"
+  unzip -o -j -q "$tmp/macos.zip" "macos_template.app/Contents/MacOS/godot_macos_release.universal" -d "$tmp" \
+    || finish FAIL "extract_failed:godot_macos_release.universal"
+  cp "$tmp/godot_macos_release.universal" "$MAC_DIR/BoKo_bench"
+  chmod +x "$MAC_DIR/BoKo_bench"
+  local env_iso=(env HOME="$ISO_HOME" XDG_DATA_HOME="$ISO_HOME/.local/share" XDG_CONFIG_HOME="$ISO_HOME/.config")
+  "${env_iso[@]}" "$TO" 600 "$GODOT_BIN" --headless --path "$REPO" --import < /dev/null > "$MAC_DIR/import.log" 2>&1
+  "${env_iso[@]}" "$TO" 600 "$GODOT_BIN" --headless --path "$REPO" --export-pack bench_macos "$MAC_DIR/BoKo_bench.pck" < /dev/null \
+    > "$MAC_DIR/export.log" 2>&1 || finish FAIL "export_pack_failed"
+  [ -s "$MAC_DIR/BoKo_bench.pck" ] || finish FAIL "pck_missing"
+  write_override "$MAC_DIR"
+  cp "$REPO/tests/performance/launcher/run_bench.sh" "$MAC_DIR/run_bench.sh"
+  chmod +x "$MAC_DIR/run_bench.sh"
+  say "macos-local: build/macos_bench_local/BoKo_bench ($(size_of "$MAC_DIR/BoKo_bench") bytes) + BoKo_bench.pck ($(size_of "$MAC_DIR/BoKo_bench.pck") bytes)"
+  say "macos-local: run e.g. build/macos_bench_local/run_bench.sh --exe build/macos_bench_local/BoKo_bench --plan quick"
 }
 
 case "$STEP" in
@@ -183,6 +262,7 @@ case "$STEP" in
   verify) step_verify; finish PASS "verified" ;;
   install) step_install; finish PASS "installed" ;;
   export) step_export; finish PASS "exported" ;;
+  macos-local) step_macos_local; finish PASS "macos_local_ready" ;;
   all) step_fetch; step_verify; step_install; step_export; finish PASS "exported" ;;
   *) echo "unknown step: $STEP" >&2; exit 2 ;;
 esac
