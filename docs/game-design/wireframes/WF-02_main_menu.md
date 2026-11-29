@@ -35,7 +35,7 @@
 | 설정 | `menu_settings` | 544×80 | ⚙ `core.ui.menu.settings` | 항상 | `UIManager.push(settings)` |
 | 보호자 공간 | `menu_parent` | 544×80 | 👪 `core.ui.menu.parent` | 항상 | `UIManager.push(parent_corner)`(입장 시 2초 꾹 누르기, WF-11) |
 | 끝내기 | `menu_quit` | 544×80 | ✕ `core.ui.menu.quit` | 항상 | 확인 대화 상자 "끝낼까? 기록은 저장돼 있어" → 저장 후 종료 |
-| 버전·알림 | — | 22 px | `core.ui.menu.version`, `core.ui.notice.read_only` | 읽기 전용 모드일 때 알림 줄 | — |
+| 버전·알림 | — | 22 px | `core.ui.menu.version`, `core.ui.notice.read_only` · `core.parent.save_conflict` · `core.ui.notice.save_unavailable` | 저장 상태 알림 줄 — **원인별 한 줄**(v0.4.1, Queen F-20 — `MainMenuScreen.save_state_notice_key`): 충돌(SM-8 — 진행은 충돌 사본에) → 저장 파일을 열 수 없음(SM-11) → 새 버전 저장(M-5) 순서로 하나. 충돌도 읽기 전용이므로 충돌을 먼저 본다 | — |
 
 - **"처음부터 새로 하기"는 메인 메뉴에 없다** — 진행 초기화는 보호자 공간의 위험 구역에만(§10, 아이가 실수로 별·꾸미기를 잃지 않게).
 - 키보드: ↑↓ 이동, Enter 실행, Esc = 끝내기 대화 상자. 첫 포커스 = 이어하기.

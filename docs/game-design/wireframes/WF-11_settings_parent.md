@@ -35,6 +35,7 @@
 | ℹ 정보 | 버전, 만든 사람·폰트 라이선스(OFL 전문 보기), 서드파티 목록(`assets/THIRD_PARTY.md` 내용) | **링크 없음**(글만, D-023) |
 
 - 모든 변경은 즉시 반영 + 500 ms 디바운스 저장(`settings.json`). 저장 실패 → 토스트(보호자용).
+  - (Phase 1 수정 라운드 B-03) 음량 손잡이는 **움직이는 즉시** 들린다 — 설정 화면 → `UIManager.preview_audio` → `audio_preview_requested`(App이 잇는다) → `AudioManager.preview_volume`(저장 전 미리 듣기), 저장은 500 ms 디바운스 뒤 `SettingsService.set_value`. 저장 실패(`settings_write_failed` 경고) → `core.ui.toast.save_failed` 10 s — 이 화면을 연 동안 1번. 기다리던 값은 닫을 때·화면이 빠질 때·앱 종료(T16 — App이 `request_quit` 전에 `UIManager.flush_pending()`) 때 바로 저장한다(ARCHITECTURE §5.15).
 - 「기본값으로」는 탭별, 확인 대화 상자.
 
 ## 2. 보호자 공간
@@ -80,3 +81,4 @@
 |---|---|
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(R1-003): 🖥 화면 탭 UI 크기 선택지에서 1.0 미만(「작게」)과 "물리 48 px 미만 비활성" 문장을 삭제 — D-036 하한 1.0, DATA_MODEL v0.3 §12.4(1.0·1.25·1.5 + 자동, 실제 = max(자동, 수동)). 데이터 줄을 DATA_MODEL v0.3 반영 상태로 |
+| 2026-11-29 | Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정) — `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §1 음량 즉시 반영(미리 듣기)·설정 저장 실패 토스트 1회·종료 전 대기 값 저장(검토 B-03, FX-3 CR-12) |
