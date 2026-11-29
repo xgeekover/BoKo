@@ -72,3 +72,5 @@
 | 11-29 | Queen: 루트 README.md·CHANGELOG.md 작성(남은 정리 완료). BRIEF 옛 합계 없음 확인. 사용자 승인 대기 |
 | 11-29 | **사용자 승인(STEP 4)**: Phase 0 승인·Phase 1 시작, OD-01 확정안, OD-02 GitHub 원격까지, OD-33 승인 → Phase 0 게이트 5/5 통과. ADR 28건 Accepted, BRIEF D-039, OD·PRD·보고서 기록 |
 | 11-29 | Phase 1 착수: 저장소 공개(github.com/xgeekover/BoKo, 첫 커밋 60d5bd0, noreply 작성자). PHASE1_PLAN 작성, P1-A 뼈대·CI 시작. 사용자 결정 OD-03 Jua+Pretendard · OD-05 기기 마련 · OD-06 Windows O / Linux 연기 · OD-23 플레이테스트 불가 → BRIEF D-040 |
+| 11-29 | P1-A 완료 — Queen 직접 `run_ci.sh` PASS(108 testcase)·심은 실패 FAIL 확인·hostname 기록 제거, D-041~043, 커밋 bf6a8c9(push). 단계 1 공통 지시 PHASE1_WAVE1_BRIEF(bf42b2c) → P1-B·C·D worktree 3개 동시 착수 |
+| 11-29 | P1-C 완료·병합(2efd742) — worktree·메인 모두 Queen 직접 CI PASS(177 testcase). 병합 직후 메인 FAIL: 저장소 안 `.claude/worktrees/`를 `check_brand.sh`가 훑음 → 제외 추가 후 PASS. P1-C 결정 요청(람다 구독 규칙·IT-LO-08 대체 배치·토스트 상한·문서 정정 N-C01·02·05·09·10·글꼴 시스템 대체)은 단계 1 전원 보고 뒤 일괄 처리 |
