@@ -13,7 +13,8 @@ extends RefCounted
 ##   ③ ERR_FILE_ALREADY_IN_USE → 충돌 모드(SM-8) ④ 그 밖 실패 → SM-5 + 지금 지문을 다시 기억.
 ## 읽지 않은 상태(SM-10): load_or_create() 전에는 save_now·reset_progress = ERR_UNAVAILABLE, flush = OK(아무것도 안 함),
 ##   mark_dirty·put_draft·set_last_location = 무시 + WARN 1회(save, not_loaded). 기억한 지문은 ""(= FP_ABSENT)로 시작.
-## 보호자 안내: SaveLoadResult.notice_key + events.toast_requested(notice_key, {}) 1회(복구·새로 시작·읽기 전용).
+## 보호자 안내(D44-1 — 표시 경로 하나): 불러오기 안내(복구·새로 시작·읽기 전용)는 SaveLoadResult.notice_key로만 돌려준다 —
+##   toast_requested를 보내지 않는다(부팅 중엔 화면이 없어 사라진다). 메인 메뉴가 처음 열린 뒤 셸(App)이 그 키를 한 번 보여 준다.
 ##   쓰기 실패 = write_failed + events.save_failed(save_write_failed, core.ui.toast.save_failed) + BokoLog ERROR(save).
 ##   충돌 = conflict_detected(name) + events.save_failed(save_conflict, core.parent.save_conflict) + read_only_changed(true).
 ## 로그·결과 객체에 닉네임·OS 절대 경로를 쓰지 않는다(SM-6) — 파일 이름만.
@@ -137,8 +138,6 @@ func load_or_create() -> SaveLoadResult:
 			"preserved": Array(result.preserved), "errors": result.errors.size()})
 	if is_read_only():
 		_announce_read_only()
-	if result.notice_key != "" and _events != null:
-		_events.toast_requested.emit(result.notice_key, {})
 	loaded.emit(result)
 	return result
 

@@ -100,9 +100,10 @@ func test_corrupt_primary_recovered_end_to_end() -> void:
 	assert_str(String(second.save_result.status)).is_equal("recovered_backup")
 	assert_int(second.save.get_data().coins).is_equal(10)
 	assert_bool(second.save.get_progress_view().is_stage_completed(&"adventure_island.s01")).is_true()
-	# 보호자용 안내(토스트 이벤트 1 + 결과 객체의 안내 키) — 오류 코드·경로 없음
+	# 보호자용 안내 = 결과 객체의 안내 키 하나(D44-1 — SaveManager는 toast_requested를 보내지 않고, 메인 메뉴가 열린 뒤 셸이
+	# 이 키를 한 번 보여 준다: tests/integration/app/test_boot_shell.gd) — 오류 코드·경로 없음
 	assert_str(second.save_result.notice_key).is_equal("core.ui.notice.recovered_backup")
-	assert_array(second.toasts).is_equal(["core.ui.notice.recovered_backup"])
+	assert_array(second.toasts).is_empty()
 	assert_array(second.save_failed).is_empty()
 	# 손상본 보관(바이트 그대로, 이름만 결과에 — 경로 아님)
 	var name := "slot_1.corrupt-%d.json" % t_boot
