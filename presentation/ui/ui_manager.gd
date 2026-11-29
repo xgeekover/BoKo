@@ -1,0 +1,375 @@
+class_name UIManager
+extends CanvasLayer
+## Main/UIRoot(CanvasLayer 10)의 스크립트(ARCHITECTURE §5.15, P1) — 화면 스택·모달·토스트·UI 배율(D-036)·레이아웃 모드.
+## 화면 ID → 씬 경로 = UI_UX_SPEC §2.1(아래 SCREENS·MODALS — Phase 1에 있는 화면만. 없는 ID = null + WARN).
+## 스택 규칙(UI_UX_SPEC §2.3): replace = 주 흐름(SceneManager만), push = 되돌아올 화면(설정), 모달은 OverlayRoot(CanvasLayer 50) —
+##   모달이 떠 있을 때 push한 화면은 모달 위(OverlayRoot)에 쌓는다(일시정지 → 설정). 아래 항목은 숨긴다(가려진 화면은 그리지 않음).
+## 겹침 상태(§5.14.2 GM-7·T15): GameManager.overlay_changed를 직접 구독(중계되지 않는 신호 — EV-1) — PAUSED → 일시정지 메뉴 열기·닫기,
+##   SETTINGS → 설정 push·제거. 트리 일시정지 적용은 Main만 한다(R-18).
+## 알림: EventManager.toast_requested·save_failed → 토스트 큐(동시 1개, 2.5 s — 저장 실패는 10 s). 구독은 메서드 Callable만(D44-6).
+## 화면 계약: 루트 Control에 `setup(services, args)`(트리에 붙이기 **전** — §4.3), 선택 `bind_ui(ui)`·`handle_back() -> bool`·`teardown()`.
+enum LayoutMode { REGULAR, COMPACT }
+signal screen_changed(top_screen_id: StringName)
+signal layout_mode_changed(mode: LayoutMode)
+signal ui_scale_changed(scale: float)
+signal back_unhandled()   # 뒤로 규칙 끝까지 처리할 것이 없음 — SceneManager가 콘텐츠(시험 씬 등)의 handle_back()으로 넘긴다
+
+const SCREENS: Dictionary = {
+	&"boot": "res://presentation/menus/boot/boot_splash.tscn",
+	&"main_menu": "res://presentation/menus/main_menu/main_menu_screen.tscn",
+	&"settings": "res://presentation/menus/settings/settings_screen.tscn",
+	&"boot_error": "res://presentation/menus/boot/boot_error_screen.tscn",
+}
+const MODALS: Dictionary = {
+	&"pause": "res://presentation/menus/pause/pause_menu.tscn",
+	&"notice": "res://presentation/ui/overlays/notice_dialog.tscn",
+	&"confirm": "res://presentation/ui/overlays/confirm_dialog.tscn",
+}
+const TOAST_SCENE: String = "res://presentation/ui/overlays/toast.tscn"
+const BASE_SIZE := Vector2(1920.0, 1080.0)       # D-017 기준 해상도
+const REGULAR_MIN := Vector2(1760.0, 900.0)      # UI_UX_SPEC §4.2-5
+const SCALE_MIN: float = 1.0                     # D-036 하한
+const SCALE_MAX: float = 1.5
+const RESCALE_DEBOUNCE_SEC: float = 0.1
+
+var _services: AppServices = null
+var _input: InputManager = null
+var _overlay_root: CanvasLayer = null
+var _theme: Theme = null
+var _screen_host: Control = null
+var _overlay_host: Control = null
+var _toast_host: Control = null
+var _stack: Array[Dictionary] = []        # {id: StringName, node: Control, modal: bool, ctx: int}
+var _toasts: Array[Dictionary] = []       # {key, args, seconds}
+var _toast_node: Control = null
+var _scale: float = 1.0
+var _mode: LayoutMode = LayoutMode.REGULAR
+var _original_scale: float = -1.0
+var _rescale_timer: Timer = null
+
+
+func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer) -> void:
+	_services = services
+	_input = input
+	_overlay_root = overlay_root
+	_theme = ThemeFactory.build()
+	_screen_host = _make_host("ScreenHost", self)
+	_overlay_host = _make_host("ModalHost", overlay_root)
+	_toast_host = _make_host("ToastHost", overlay_root)
+	if _input != null and not _input.action_triggered.is_connected(_on_action):
+		_input.action_triggered.connect(_on_action)
+	services.game.overlay_changed.connect(_on_overlay_changed)
+	services.events.toast_requested.connect(_on_toast_requested)
+	services.events.save_failed.connect(_on_save_failed)
+	services.events.settings_changed.connect(_on_settings_changed)
+	_rescale_timer = Timer.new()
+	_rescale_timer.one_shot = true
+	_rescale_timer.wait_time = RESCALE_DEBOUNCE_SEC
+	_rescale_timer.timeout.connect(recompute_scale)
+	add_child(_rescale_timer)
+	var w: Window = get_window()
+	if w != null:
+		_original_scale = w.content_scale_factor
+		w.size_changed.connect(_on_window_resized)
+	recompute_scale()
+
+
+func get_theme() -> Theme:
+	return _theme
+
+
+## 스택을 비우고 하나 — 주 흐름(SceneManager만 부른다)
+func replace(screen_id: StringName, args: Dictionary = {}) -> Control:
+	_remove_from(0)
+	var node: Control = _instance(screen_id, SCREENS, args)
+	if node == null:
+		return null
+	_screen_host.add_child(node)
+	_stack.append({"id": screen_id, "node": node, "modal": false, "ctx": 0})
+	_emit_top()
+	return node
+
+
+## 되돌아올 화면(설정·…). 모달이 떠 있으면 모달 위(OverlayRoot)에 쌓는다.
+func push(screen_id: StringName, args: Dictionary = {}) -> Control:
+	var node: Control = _instance(screen_id, SCREENS, args)
+	if node == null:
+		return null
+	var over_modal: bool = _has_modal()
+	_hide_top()
+	(_overlay_host if over_modal else _screen_host).add_child(node)
+	_stack.append({"id": screen_id, "node": node, "modal": false, "ctx": 0})
+	_emit_top()
+	return node
+
+
+## 맨 위 push 화면 하나를 닫는다(바탕 화면은 남긴다).
+func pop() -> void:
+	if _stack.size() <= 1 or bool(_stack[_stack.size() - 1]["modal"]):
+		return
+	_remove_from(_stack.size() - 1)
+	_emit_top()
+
+
+## 한 번에 하나(+ 확인 상자 1 — UI_UX_SPEC §2.3-2). InputManager에 UI_MODAL을 push한다.
+func open_modal(screen_id: StringName, args: Dictionary = {}) -> Control:
+	var node: Control = _instance(screen_id, MODALS, args)
+	if node == null:
+		return null
+	_overlay_host.add_child(node)
+	var ctx: int = _input.push_context(InputManager.Context.UI_MODAL, node) if _input != null else 0
+	_stack.append({"id": screen_id, "node": node, "modal": true, "ctx": ctx})
+	_emit_top()
+	return node
+
+
+## 맨 위 모달(screen_id를 주면 그 모달)과 그 위에 쌓인 것을 닫는다.
+func close_modal(screen_id: StringName = &"") -> void:
+	for i: int in range(_stack.size() - 1, -1, -1):
+		var e: Dictionary = _stack[i]
+		if bool(e["modal"]) and (screen_id == &"" or StringName(e["id"]) == screen_id):
+			_remove_from(i)
+			_emit_top()
+			return
+
+
+## 토스트 큐 — 동시 1개, 기본 2.5 s(UI_UX_SPEC §2.3-4).
+func show_toast(key: String, args: Dictionary = {}, seconds: float = UiTokens.TOAST_SEC) -> void:
+	if key.is_empty():
+		return
+	_toasts.append({"key": key, "args": args.duplicate(true), "seconds": seconds})
+	if _toast_node == null:
+		_show_next_toast()
+
+
+## 뒤로 규칙(UI_UX_SPEC §2.3-3): 맨 위 모달 → push 화면 → 바탕 화면의 handle_back(). 처리했으면 true.
+func back() -> bool:
+	if _stack.is_empty():
+		return false
+	var top: Dictionary = _stack[_stack.size() - 1]
+	var node: Control = top["node"]
+	if node.has_method("handle_back") and bool(node.call("handle_back")):
+		return true
+	if bool(top["modal"]):
+		close_modal()
+		return true
+	if _stack.size() > 1:
+		pop()
+		return true
+	return false
+
+
+## 스택·모달 모두 닫기(HUB 진입·시험 씬)
+func clear() -> void:
+	_remove_from(0)
+	_emit_top()
+
+
+func top_screen_id() -> StringName:
+	if _stack.is_empty():
+		return &""
+	return StringName(_stack[_stack.size() - 1]["id"])
+
+
+## 바탕부터 위로(모달 포함)
+func get_stack_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for e: Dictionary in _stack:
+		out.append(String(e["id"]))
+	return out
+
+
+func get_top_screen() -> Control:
+	if _stack.is_empty():
+		return null
+	return _stack[_stack.size() - 1]["node"]
+
+
+func has_screen(screen_id: StringName) -> bool:
+	return SCREENS.has(screen_id) or MODALS.has(screen_id)
+
+
+func get_layout_mode() -> LayoutMode:
+	return _mode
+
+
+func get_ui_scale() -> float:
+	return _scale
+
+
+func get_toast_queue_size() -> int:
+	return _toasts.size() + (1 if _toast_node != null else 0)
+
+
+## D-036(UI_UX_SPEC §4.2): 자동 = clamp(1 / min(창W/1920, 창H/1080), 1.0, 1.5), 수동 = max(자동, display.ui_scale).
+## 루트 Window.content_scale_factor에 건다. 레이아웃 모드 = 논리 ≥ 1760×900 → Regular.
+func recompute_scale() -> void:
+	var w: Window = get_window()
+	if w == null:
+		return
+	var size := Vector2(w.size)
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	var base: float = minf(size.x / BASE_SIZE.x, size.y / BASE_SIZE.y)
+	var auto_scale: float = clampf(1.0 / base, SCALE_MIN, SCALE_MAX)
+	var target: float = auto_scale
+	if _services != null and _services.settings != null:
+		var s: SettingsData = _services.settings.get_settings()
+		if not bool(s.get_value("display", "ui_scale_auto")):
+			target = maxf(auto_scale, clampf(float(s.get_value("display", "ui_scale")), SCALE_MIN, SCALE_MAX))
+	var logical: Vector2 = size / (base * target)
+	var mode: LayoutMode = LayoutMode.REGULAR if logical.x >= REGULAR_MIN.x and logical.y >= REGULAR_MIN.y else LayoutMode.COMPACT
+	if not is_equal_approx(w.content_scale_factor, target):
+		w.content_scale_factor = target
+	if not is_equal_approx(_scale, target):
+		_scale = target
+		ui_scale_changed.emit(target)
+	_scale = target
+	if mode != _mode:
+		_mode = mode
+		layout_mode_changed.emit(mode)
+
+
+func _exit_tree() -> void:
+	var w: Window = get_window()
+	if w != null and _original_scale > 0.0:
+		w.content_scale_factor = _original_scale
+
+
+# ------------------------------------------------------------------------------------------------
+func _make_host(host_name: String, parent: Node) -> Control:
+	var c := Control.new()
+	c.name = host_name
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.theme = _theme
+	parent.add_child(c)
+	return c
+
+
+func _instance(screen_id: StringName, table: Dictionary, args: Dictionary) -> Control:
+	if not table.has(screen_id):
+		_warn("screen is not available in this phase", {"screen": String(screen_id)})
+		return null
+	var packed: PackedScene = load(String(table[screen_id])) as PackedScene
+	if packed == null:
+		_warn("screen scene could not be loaded", {"screen": String(screen_id)})
+		return null
+	var node: Control = packed.instantiate() as Control
+	if node == null:
+		return null
+	node.set_meta(&"screen_id", screen_id)
+	if node.has_method("setup"):
+		node.call("setup", _services, args)   # 트리에 붙이기 전(§4.3)
+	if node.has_method("bind_ui"):
+		node.call("bind_ui", self)
+	return node
+
+
+func _remove_from(index: int) -> void:
+	while _stack.size() > index:
+		var e: Dictionary = _stack.pop_back()
+		var node: Control = e["node"]
+		if int(e["ctx"]) != 0 and _input != null:
+			_input.pop_context(int(e["ctx"]))
+		if is_instance_valid(node):
+			if node.has_method("teardown"):
+				node.call("teardown")
+			if node.get_parent() != null:
+				node.get_parent().remove_child(node)
+			node.queue_free()
+	if not _stack.is_empty():
+		var top: Control = _stack[_stack.size() - 1]["node"]
+		if is_instance_valid(top):
+			top.visible = true
+
+
+func _hide_top() -> void:
+	if _stack.is_empty():
+		return
+	var top: Control = _stack[_stack.size() - 1]["node"]
+	if is_instance_valid(top):
+		top.visible = false
+
+
+func _has_modal() -> bool:
+	for e: Dictionary in _stack:
+		if bool(e["modal"]):
+			return true
+	return false
+
+
+func _index_of(screen_id: StringName) -> int:
+	for i: int in range(_stack.size() - 1, -1, -1):
+		if StringName(_stack[i]["id"]) == screen_id:
+			return i
+	return -1
+
+
+func _emit_top() -> void:
+	screen_changed.emit(top_screen_id())
+
+
+func _show_next_toast() -> void:
+	if _toasts.is_empty():
+		_toast_node = null
+		return
+	var item: Dictionary = _toasts.pop_front()
+	var packed: PackedScene = load(TOAST_SCENE) as PackedScene
+	var node: Control = packed.instantiate() as Control
+	node.call("setup", String(item["key"]), item["args"], float(item["seconds"]))
+	node.tree_exited.connect(_on_toast_gone)
+	_toast_node = node
+	_toast_host.add_child(node)
+
+
+func _on_toast_gone() -> void:
+	_toast_node = null
+	if is_inside_tree():
+		_show_next_toast.call_deferred()
+
+
+func _on_action(action: StringName) -> void:
+	if action != &"ui_back" and action != &"pause":
+		return
+	if not back():
+		back_unhandled.emit()
+
+
+func _on_overlay_changed(overlay: GameState.Overlay, active: bool) -> void:
+	if overlay == GameState.Overlay.PAUSED:
+		if active and _index_of(&"pause") < 0:
+			open_modal(&"pause", {})
+		elif not active and _index_of(&"pause") >= 0:
+			close_modal(&"pause")
+	elif overlay == GameState.Overlay.SETTINGS:
+		var i: int = _index_of(&"settings")
+		if active and i < 0:
+			push(&"settings", {})
+		elif not active and i >= 0:
+			_remove_from(i)
+			_emit_top()
+
+
+func _on_toast_requested(key: String, args: Dictionary) -> void:
+	show_toast(key, args)
+
+
+func _on_save_failed(error: BokoError) -> void:
+	if error != null:
+		show_toast(error.user_message_key, {}, UiTokens.TOAST_LONG_SEC)
+
+
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"display":
+		recompute_scale()
+
+
+func _on_window_resized() -> void:
+	if _rescale_timer != null and _rescale_timer.is_inside_tree():
+		_rescale_timer.start()
+
+
+func _warn(message: String, data: Dictionary) -> void:
+	if _services != null and _services.logger != null:
+		_services.logger.warn(&"scene", message, data)

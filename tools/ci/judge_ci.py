@@ -24,6 +24,7 @@ DUE_PHASE = {"MODULE_CLI": 4, "I18N_CHECK": 1, "SCENE_PERF_CHECK": 2, "ASSET_CHE
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 FORBIDDEN_LOG = ["Parse Error:", "Failed to load script", "SCRIPT ERROR"]
 TEST_SUITE_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario"]
+WINDOWED_SUITE_ROOTS = ["tests/ui"]   # W1(--windowed — TEST_PLAN §4.1 W1 행). 판정 W1 = V 규칙을 gdunit_wnd/에 같은 방식으로
 MODULE_CODE_COUNT = 157   # MODULE_SYSTEM §9.5 M6 — 코드 표 개수
 
 
@@ -163,11 +164,11 @@ class Judge:
         return {"suites": suites, "failures": failures, "skipped": skipped, "skipped_elems": skipped_elems,
                 "testcases": testcases, "timestamps": timestamps, "parse_ok": parse_ok}
 
-    def static_test_counts(self):
+    def static_test_counts(self, roots=None):
         if self.replay and self.ctx is not None:
-            return self.ctx.get("static_test_counts", {})
+            return self.ctx.get("static_test_counts" if roots is None else "static_test_counts_wnd", {})
         out = {}
-        for root in TEST_SUITE_ROOTS:
+        for root in (roots or TEST_SUITE_ROOTS):
             base = os.path.join(self.repo, root)
             for dirpath, dirnames, filenames in os.walk(base):
                 if os.path.exists(os.path.join(dirpath, ".gdignore")):
@@ -228,7 +229,7 @@ class Judge:
             problems.append("no start/end")
         else:
             arts = []
-            for pat in ["logs/*", "gdunit/**/*", "planned_tests.json", "required_tests.json", "solvability.json", "module_report.json"]:
+            for pat in ["logs/*", "gdunit/**/*", "gdunit_wnd/**/*", "planned_tests.json", "required_tests.json", "solvability.json", "module_report.json"]:
                 arts += [p for p in glob.glob(os.path.join(self.run_dir, pat), recursive=True) if os.path.isfile(p)]
             arts = [p for p in arts if not os.path.basename(p).startswith("C9_")]   # 판정기 자신의 로그(판정 뒤에 쓰임)
             for p in arts:
@@ -276,6 +277,45 @@ class Judge:
                 good = int(tc.group(1)) == xr["testcases"] and int(orph.group(1)) == 0
                 val = "summary=%s xml=%d orphans=%s" % (tc.group(1), xr["testcases"], orph.group(1))
         self.ok("V11", good, val, "1 summary · count = XML · orphans 0", "logs/C6")
+
+    def check_w1(self):
+        """W1 창 모드 GdUnit4(--windowed일 때만 — 기록에 W1 단계가 없는 실행은 이 검사를 만들지 않는다: 판정·SELF 결과 불변).
+        V 규칙을 gdunit_wnd/에 같은 방식으로: 시간 제한 안·종료 0(V1·V2) · results.xml 정확히 1개(V4) · <failure>/<error> 0(V5) ·
+        suite별 testcase = tests/ui 정적 func test_ 수(V6) · skipped 0(V8) · 로그 금지 줄 0(V7) · Overall Summary 1줄·수 일치·orphans 0(V11)."""
+        if "W1" not in self.stages and not self.run.get("windowed"):
+            return
+        bad = []
+        st = self.stages.get("W1")
+        if not self.ran("W1"):
+            bad.append("W1:not_run")
+        elif st.get("exit") in (124, 137):
+            bad.append("V1:timeout")
+        elif st.get("exit") != 0:
+            bad.append("V2:exit=%s" % st.get("exit"))
+        xs = self.xml_paths("gdunit_wnd")
+        if len(xs) != 1:
+            bad.append("V4:results.xml=%d" % len(xs))
+        xr = self.parse_xml(xs)
+        if not xr["parse_ok"] or xr["failures"] != 0 or not xr["suites"]:
+            bad.append("V5:failures=%d" % xr["failures"])
+        static = self.static_test_counts(WINDOWED_SUITE_ROOTS)
+        diffs = ["%s:%s/%d" % (f, xr["suites"].get(f, 0), n) for f, n in sorted(static.items()) if xr["suites"].get(f, 0) != n]
+        diffs += ["%s:xml_only" % f for f in sorted(xr["suites"]) if f not in static]
+        if diffs or sum(static.values()) != xr["testcases"] or not static:
+            bad.append("V6:" + " ".join(diffs[:6]))
+        if xr["skipped"] or xr["skipped_elems"]:
+            bad.append("V8:skipped=%d" % (xr["skipped"] + xr["skipped_elems"]))
+        lines = nonempty_lines(self.log("W1"))
+        hits = [l for l in lines for b in FORBIDDEN_LOG if b in l]
+        if hits:
+            bad.append("V7:%d" % len(hits))
+        summ = [l for l in lines if "Overall Summary:" in l]
+        tc = re.search(r"(\d+) test cases", summ[0]) if len(summ) == 1 else None
+        orph = re.search(r"(\d+) orphans", summ[0]) if len(summ) == 1 else None
+        if not (tc and orph and int(tc.group(1)) == xr["testcases"] and int(orph.group(1)) == 0):
+            bad.append("V11:summary=%s" % (summ[0][:80] if summ else "none"))
+        self.ok("W1", not bad, "testcases=%d %s" % (xr["testcases"], ",".join(bad) or "all V rules pass"),
+                "W1 windowed GdUnit4: V1·V2·V4~V8·V11 on gdunit_wnd/", "gdunit_wnd/ · logs/W1")
 
     def check_pi(self):
         text = self.log("C0b")
@@ -396,6 +436,7 @@ class Judge:
         self.check_v9(xr)
         self.check_v10(n)
         self.check_v11(xr)
+        self.check_w1()
         self.check_pi()
         self.check_l1()
         self.check_t1()

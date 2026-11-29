@@ -1,10 +1,26 @@
 extends Node
 ## Autoload `App` — 유일한 Autoload(D-029, ARCHITECTURE §4.1). `class_name`을 붙이지 않는다(Autoload 이름과 겹침).
-## [P1-A 최소 자리표시] 조립(CompositionRoot.build → AppServices)·boot(main)·dev_services()·창 닫기 → game.request_quit()은
-## P1-E(단계 2)가 채운다. 규칙: _ready()에서 I/O를 하지 않는다(테스트 실행 때 Autoload가 떠도 파일을 건드리지 않게).
+## (1) CompositionRoot를 불러 AppServices를 만들고 쥔다 — presentation → composition 참조의 유일한 예외(R-2, layer_rules exceptions)
+## (2) boot(main) — 부팅 순서(§6.1) + 단일 인스턴스 잠금 결과 처리(§5.8 LK-5·LK-6)
+## (3) 디버그 빌드 씬 단독 실행(F6)용 dev_services()(§4.3)
+## (4) 창 닫기 요청(NOTIFICATION_WM_CLOSE_REQUEST, auto_accept_quit = false) → game.request_quit()(T16 — flush 후 종료, SM-9)
+## 하지 않는 일: _ready()에서 I/O를 하지 않는다(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음.
+## 부팅 순서(§6.1): 조립(잠금이 맨 앞) → 셸 노드 setup → [held면 LK-5: Core 카탈로그만 읽고 OS 로케일 → report_boot_failure(already_running) → 끝]
+##   → Core 카탈로그 → 설정 load_or_default → apply_all → (boot_errors·카탈로그 실패 → report_boot_failure) → 모듈 discover_all
+##   → 저장 load_or_create(안내 키 보관 — D44-1) → (progression.reconcile = P4) → game.start().
+## 불러오기 안내(D44-1): SaveLoadResult.notice_key를 보관했다가 **메인 메뉴가 처음 열린 뒤 한 번** notice 대화 상자로 보여 준다.
+## 디버그 빌드 개발 인수(App 몫 — 조립 인수는 CompositionRoot): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12),
+##   `--ui-tour --out=<절대 폴더>`(P1 화면 순회 스크린샷 → 끝나면 T16 — W2 ui_tour의 P1 최소판, N-E15). 릴리스 = 무시 + WARN.
 
 ## D-017 최소 창 크기 — project.godot에 최소 크기 설정이 없어(Godot 4.7.2 ProjectSettings 확인) 여기서 적용한다(PHASE1_NOTES N-07).
 const MIN_WINDOW_SIZE := Vector2i(1280, 720)
+const UI_TOUR_SCRIPT: String = "res://presentation/app/debug/ui_tour.gd"
+
+var _services: AppServices = null
+var _main: Node = null
+var _dev_services: AppServices = null
+var _pending_notice: String = ""
+var _boot_outcome: StringName = &""
 
 
 func _ready() -> void:
@@ -12,3 +28,191 @@ func _ready() -> void:
 	var window: Window = get_window()
 	if window != null:
 		window.min_size = MIN_WINDOW_SIZE
+
+
+## 부팅 1회. services를 주면(테스트 — TestServices) 조립을 건너뛴다. 이미 부팅했으면 아무것도 하지 않는다(WARN).
+func boot(main: Node, services: AppServices = null) -> void:
+	if _services != null:
+		_services.logger.warn(&"boot", "App.boot called twice — ignored", {})
+		return
+	var s: AppServices = services
+	if s == null:
+		s = CompositionRoot.build(_make_config(), _quit)
+	_services = s
+	_main = main
+	_boot_outcome = &""
+	_pending_notice = ""
+	get_tree().auto_accept_quit = false   # 창 닫기는 T16으로(§4.1 (4))
+	_attach_shell(main, s)
+	s.game.state_changed.connect(_on_state_changed)
+	var ui: UIManager = main.call(&"ui")
+	ui.replace(&"boot", {})
+	# --- 단일 인스턴스 잠금(LK-5·LK-6)
+	var status: StringName = s.instance_lock.status if s.instance_lock != null else &"unavailable"
+	if status == &"held":
+		_boot_held(s)
+		return
+	if status == &"acquired_stale":
+		s.logger.warn(&"boot", "stale single-instance lock reclaimed", {"code": "lock_stale"})
+	elif status == &"unavailable":
+		var why: String = String(s.instance_lock.error.code) if s.instance_lock != null and s.instance_lock.error != null else ""
+		s.logger.warn(&"boot", "single-instance lock unavailable — continuing without a lock (LK-6)",
+				{"code": "lock_unavailable", "reason": why})
+	# --- Core 카탈로그 → 설정
+	var catalogs: Result = s.localization.load_core_catalogs()
+	s.settings.load_or_default()
+	s.settings.apply_all()
+	ui.recompute_scale()
+	if not catalogs.ok:
+		_boot_failed(s, catalogs.error)
+		return
+	if not s.boot_errors.is_empty():
+		_boot_failed(s, s.boot_errors[0])
+		return
+	# --- 모듈 → 저장 → 시작
+	s.modules.discover_all()
+	var loaded: SaveLoadResult = s.save.load_or_create()
+	_pending_notice = loaded.notice_key
+	_boot_outcome = &"started"
+	s.logger.info(&"boot", "boot finished — starting", {"save": String(loaded.status), "notice": _pending_notice != ""})
+	s.game.start()
+	_start_dev_tools(s)
+
+
+func get_services() -> AppServices:
+	return _services
+
+
+## &"" = 부팅 전, &"started" = 정상, &"held" = 두 번째 실행(LK-5), &"failed" = BOOT_ERROR
+func get_boot_outcome() -> StringName:
+	return _boot_outcome
+
+
+## 디버그 빌드 씬 단독 실행(F6)용 — profile dev_scene, 저장 user://dev/(§4.3). 릴리스 빌드 = null(호출자가 메인 메뉴로 돌아간다).
+func dev_services() -> AppServices:
+	if not OS.is_debug_build():
+		return null
+	if _dev_services == null:
+		var cfg := AppConfig.new()
+		cfg.profile = &"dev_scene"
+		cfg.save_root = "user://dev/"
+		cfg.dev_save = true
+		_dev_services = CompositionRoot.build(cfg, _quit)
+		if _dev_services.instance_lock.status != &"held":
+			_dev_services.localization.load_core_catalogs()
+			_dev_services.settings.load_or_default()
+			_dev_services.settings.apply_all()
+			_dev_services.save.load_or_create()
+	return _dev_services
+
+
+## 테스트 조립 해제(제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다): 셸 구독 끊기 → 트리 일시정지 해제 → services.dispose().
+func shutdown() -> void:
+	if _services == null:
+		return
+	var s: AppServices = _services
+	if s.game.state_changed.is_connected(_on_state_changed):
+		s.game.state_changed.disconnect(_on_state_changed)
+	if _main != null and is_instance_valid(_main) and _main.has_method(&"detach"):
+		_main.call(&"detach")
+	if get_tree() != null:
+		get_tree().auto_accept_quit = true
+	s.dispose()
+	_services = null
+	_main = null
+	_pending_notice = ""
+	_boot_outcome = &""
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _services != null:
+		_services.logger.info(&"boot", "window close requested — quitting through T16", {})
+		_services.game.request_quit()
+
+
+# ------------------------------------------------------------------------------------------------
+func _make_config() -> AppConfig:
+	var cfg := AppConfig.new()
+	cfg.profile = &"debug" if OS.is_debug_build() else &"release"
+	return cfg
+
+
+func _attach_shell(main: Node, s: AppServices) -> void:
+	var input: InputManager = main.call(&"input_manager")
+	var ui: UIManager = main.call(&"ui")
+	var overlay: CanvasLayer = main.call(&"overlay_root")
+	input.setup(s)
+	ui.setup(s, input, overlay)
+	var scenes: SceneManager = main.call(&"scene_manager")
+	scenes.setup(s, main.call(&"content_root"), ui, overlay, input)
+	var audio: AudioManager = main.call(&"audio_manager")
+	audio.setup(s)
+	main.call(&"attach", s)
+
+
+## LK-5: 저장·설정 파일을 읽지도 쓰지도 않는다. Core 카탈로그만 읽고 로케일 = OS 언어 → BOOT_ERROR "보코가 이미 켜져 있어!"
+func _boot_held(s: AppServices) -> void:
+	_boot_outcome = &"held"
+	s.localization.load_core_catalogs()
+	s.localization.set_locale(s.localization.resolve_initial_locale(""))
+	s.logger.info(&"boot", "another BoKo is already running — showing the already-running screen",
+			{"code": "already_running", "holder_started_unix": s.instance_lock.holder_started_unix})
+	s.game.report_boot_failure(BokoError.make(&"already_running", "another instance holds the single-instance lock",
+			"core.ui.notice.already_running"))
+	_start_dev_tools(s)
+
+
+func _boot_failed(s: AppServices, error: BokoError) -> void:
+	_boot_outcome = &"failed"
+	s.game.report_boot_failure(error)
+	_start_dev_tools(s)
+
+
+## D44-1: 메인 메뉴가 처음 열린 뒤 불러오기 안내를 한 번
+func _on_state_changed(_previous: GameState.Flow, current: GameState.Flow) -> void:
+	if current != GameState.Flow.MAIN_MENU or _pending_notice.is_empty() or _main == null:
+		return
+	var key: String = _pending_notice
+	_pending_notice = ""
+	var ui: UIManager = _main.call(&"ui")
+	ui.open_modal(&"notice", {"key": key})
+
+
+## 디버그 빌드 개발 인수(머리 주석). 릴리스 = 무시 + WARN.
+func _start_dev_tools(s: AppServices) -> void:
+	var args: PackedStringArray = s.platform.get_user_args()
+	var auto_quit: float = -1.0
+	var tour_out: String = ""
+	var tour: bool = false
+	for a: String in args:
+		if a.begins_with("--auto-quit="):
+			auto_quit = float(a.substr(len("--auto-quit=")))
+		elif a == "--ui-tour":
+			tour = true
+		elif a.begins_with("--out="):
+			tour_out = a.substr(len("--out="))
+	if auto_quit < 0.0 and not tour:
+		return
+	if not s.platform.is_debug_build():
+		s.logger.warn(&"boot", "developer arguments are ignored in release builds", {"code": "dev_args_ignored"})
+		return
+	if tour:
+		var tour_script: GDScript = load(UI_TOUR_SCRIPT) as GDScript
+		var node: Node = tour_script.new() as Node
+		node.call(&"configure", s, _main, tour_out)
+		var debug_root: CanvasLayer = _main.call(&"debug_root")
+		debug_root.add_child(node)
+	elif auto_quit >= 0.0:
+		var t: SceneTreeTimer = get_tree().create_timer(auto_quit, true)
+		t.timeout.connect(_on_auto_quit)
+
+
+func _on_auto_quit() -> void:
+	if _services != null:
+		_services.logger.info(&"boot", "auto-quit (developer argument) — quitting through T16", {})
+		_services.game.request_quit()
+
+
+## GodotPlatformAdapter quit_handler(N-B06) — infrastructure는 트리에 닿지 않으므로 App이 넘긴다.
+func _quit(code: int) -> void:
+	get_tree().quit(code)

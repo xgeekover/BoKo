@@ -75,9 +75,9 @@ func test_future_version_read_only() -> void:
 	assert_bool(sm.is_read_only()).is_true()
 	assert_bool(sm.has_conflict()).is_false()
 	assert_str(r.notice_key).is_equal("core.ui.notice.read_only")
-	# 안내는 1회(신호 + 토스트 이벤트)
+	# 안내는 1회(신호) + 결과 객체의 안내 키. 불러오기 안내는 toast_requested로 보내지 않는다(D44-1 — 셸이 notice_key를 보여 준다)
 	assert_array(read_only_events).is_equal([true])
-	assert_array(_toasts).is_equal(["core.ui.notice.read_only"])
+	assert_array(_toasts).is_empty()
 	# 메모리 진행으로 계속 논다(아는 만큼 읽음)
 	assert_object(sm.get_data()).is_not_null()
 	assert_int(sm.get_data().coins).is_equal(77)
@@ -94,7 +94,7 @@ func test_future_version_read_only() -> void:
 	assert_int(_storage.write_attempts).is_equal(0)
 	assert_str(_storage.get_text(&"slot_1")).is_equal(newer)
 	assert_array(read_only_events).is_equal([true])
-	assert_array(_toasts).is_equal(["core.ui.notice.read_only"])
+	assert_array(_toasts).is_empty()
 
 
 ## @test-id SD-T14
@@ -121,7 +121,7 @@ func test_recovery_order_primary_tmp_bak_new() -> void:
 	assert_int(sm2.get_data().coins).is_equal(3)
 	assert_str(r2.notice_key).is_equal("core.ui.notice.recovered_backup")
 	assert_int(r2.errors.size()).is_equal(2)
-	assert_array(_toasts).is_equal(["core.ui.notice.recovered_backup"])
+	assert_array(_toasts).is_empty()   # D44-1: 안내는 notice_key로만
 	# (다) 모두 손상 → 새 저장 + 알림
 	_reset()
 	_storage.put_text(&"slot_1", P, "garbage")
@@ -133,7 +133,7 @@ func test_recovery_order_primary_tmp_bak_new() -> void:
 	assert_str(r3.notice_key).is_equal("core.ui.notice.created_after_corrupt")
 	assert_int(sm3.get_data().coins).is_equal(0)
 	assert_int(r3.errors.size()).is_equal(3)
-	assert_array(_toasts).is_equal(["core.ui.notice.created_after_corrupt"])
+	assert_array(_toasts).is_empty()   # D44-1
 	assert_int(_coins_in(_storage.get_text(&"slot_1", P))).is_equal(0)   # 새 저장이 PRIMARY에
 	# (라) 본이 정상이면 tmp·bak은 보지 않는다(본 = 직전 정상본, §5.4 표)
 	_reset()

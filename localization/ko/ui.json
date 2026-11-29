@@ -31,6 +31,7 @@
     "core.ui.notice.read_only": "이 기록은 새 버전에서 저장됐어요. 게임을 업데이트해 주세요. 지금은 저장되지 않아요.",
     "core.ui.notice.recovered_backup": "지난 기록 일부를 백업에서 되살렸어요.",
     "core.ui.notice.created_after_corrupt": "기록을 읽지 못해 새로 시작해요. 이전 파일은 따로 보관했어요.",
+    "core.ui.notice.no_world": "아직 들어갈 수 있는 섬이 없어요.",
     "core.ui.toast.save_failed": "저장이 잘 안 됐어요. 어른에게 알려 주세요.",
     "core.ui.toast.language_changed": "언어를 바꿨어요",
     "core.dialog.quit.title": "끝낼까?",

@@ -1,0 +1,301 @@
+class_name SceneManager
+extends Node
+## GameManager.route_requested의 유일한 수행자(ARCHITECTURE §5.14.3). ContentRoot 자식만 바꾸고 UIRoot 주 화면은 UIManager.replace()로.
+## 전환 절차 정본 = §7.4 S1~S7(ADR-0024):
+##   S1(request 안, 동기): load_generation++ · 입력 잠금 · 덮개 시작 · transition_started — 나머지는 call_deferred(SC-8).
+##   S2(덮개가 다 덮인 뒤 + 다음 유휴 시점): 떠나는 콘텐츠 teardown()·queue_free · 범위 해제(스테이지·이전 월드).
+##   S3·S4: 새 자원 요청(메뉴 = core load_now, 시험 씬 = stage request_async) → load_finished 수신(세대가 다르면 버림).
+##   S5: 인스턴스 → root.setup(services, args) **먼저** → add_child · UIManager replace/clear.
+##   S6(실패): 만들던 것 정리 → transition_failed → GameManager.on_route_failed(T18). 빈 화면으로 남지 않는다.
+##   S7: 덮개 걷기 → 입력 풀기 → transition_finished → GameManager.on_route_finished(Flow 확정 — GM-1).
+## **Phase 1에 있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE. WORLD_MAP(P4)·HUB(P4 world_hub)·PUZZLE(P3 coding_editor)은 화면이 없어
+##   S6 `screen_unavailable`로 실패 → T18 대체 경로(N-E09). 콘텐츠 인스턴스(Node)는 캐시하지 않는다(SC-2).
+## 구독은 메서드 Callable만(D44-6). get_tree().change_scene_*는 쓰지 않는다(SC-1·R-16).
+signal transition_started(route: Route, generation: int)
+signal transition_finished(route: Route, generation: int)
+signal transition_failed(route: Route, generation: int, error: BokoError)
+
+const MENU_BACKDROP: String = "res://presentation/menus/main_menu/menu_backdrop.tscn"
+const SLOW_LOAD_WARN_MSEC: int = 10000
+const LOADING_OVERLAY_SCRIPT: String = "res://presentation/ui/overlays/loading_overlay.gd"
+
+## 전환 연출 길이 배율(테스트는 0 — 연출 없이 같은 S1~S7 순서). 제품 = 1.0.
+var transition_time_scale: float = 1.0
+
+var _services: AppServices = null
+var _content_root: Node3D = null
+var _ui: UIManager = null
+var _overlay_root: CanvasLayer = null
+var _input: InputManager = null
+var _cover: Control = null
+
+var _load_generation: int = 0
+var _transitioning: bool = false
+var _route: Route = null                 # 진행 중인 전환
+var _current_route: Route = null         # 마지막으로 끝난 전환
+var _current_content: Node = null
+var _deferred_ready: bool = false        # S1 뒤 유휴 시점에 도달
+var _covered: bool = false               # 덮개가 다 덮임
+var _left: bool = false                  # S2를 했다
+var _waiting: Dictionary = {}            # request_id → path (이번 세대)
+var _wait_started_msec: int = 0
+var _slow_warned: bool = false
+var _finishing: bool = false             # S7 덮개 걷는 중
+
+
+func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_root: CanvasLayer, input: InputManager) -> void:
+	_services = services
+	_content_root = content_root
+	_ui = ui
+	_overlay_root = overlay_root
+	_input = input
+	services.game.route_requested.connect(request)
+	transition_finished.connect(_report_finished)
+	transition_failed.connect(_report_failed)
+	services.assets.load_finished.connect(_on_load_finished)
+	if ui != null:
+		ui.back_unhandled.connect(_on_back_unhandled)
+	var overlay_script: GDScript = load(LOADING_OVERLAY_SCRIPT) as GDScript
+	_cover = overlay_script.new() as Control
+	if ui != null:
+		_cover.theme = ui.get_theme()
+	overlay_root.add_child(_cover)
+	_cover.connect(&"covered", _on_covered)
+	_cover.connect(&"uncovered", _on_uncovered)
+
+
+## 새 전환을 시작하고 올린 load_generation을 돌려준다. 앞 전환이 아직 진행 중이면 그 결과는 버려진다(GM-2).
+func request(route: Route) -> int:
+	_load_generation += 1
+	var gen: int = _load_generation
+	_route = route
+	_transitioning = true
+	_deferred_ready = false
+	_covered = false
+	_left = false
+	_finishing = false
+	_waiting.clear()
+	_slow_warned = false
+	if _input != null:
+		_input.set_locked(true, &"transition")
+	_cover.move_to_front()
+	_cover.call(&"cover", _duration(route))
+	_debug("transition started", {"route": route.to_dict(), "generation": gen})
+	transition_started.emit(route, gen)
+	_continue.call_deferred(gen)
+	return gen
+
+
+func get_load_generation() -> int:
+	return _load_generation
+
+
+func is_transitioning() -> bool:
+	return _transitioning
+
+
+func get_current_route() -> Route:
+	return _current_route
+
+
+## ContentRoot의 현재 씬 루트(시험 씬·메뉴 배경). 없으면 null(LK-T01·T02)
+func get_current_content() -> Node:
+	if _current_content != null and is_instance_valid(_current_content):
+		return _current_content
+	return null
+
+
+func _process(_delta: float) -> void:
+	if not _transitioning or _waiting.is_empty() or _slow_warned or _services == null:
+		return
+	if _services.clock.now_msec() - _wait_started_msec >= SLOW_LOAD_WARN_MSEC:
+		_slow_warned = true
+		_services.logger.warn(&"scene", "scene load is taking longer than 10 s", {"route": _route.to_dict()})
+
+
+# ------------------------------------------------------------------------------------------------ S2~S7
+func _continue(gen: int) -> void:
+	if gen != _load_generation:
+		return
+	_deferred_ready = true
+	_try_leave(gen)
+
+
+func _on_covered() -> void:
+	_covered = true
+	_try_leave(_load_generation)
+
+
+func _try_leave(gen: int) -> void:
+	if gen != _load_generation or not _transitioning or _left or not _deferred_ready or not _covered:
+		return
+	_left = true
+	_leave_current(_route)                       # S2
+	_request_assets(gen)                         # S3
+
+
+## S2 — 떠나는 쪽 정리(새 자원을 요청하기 전에)
+func _leave_current(next: Route) -> void:
+	var content: Node = get_current_content()
+	if content != null:
+		if content.has_method("teardown"):
+			content.call("teardown")
+		if content.get_parent() != null:
+			content.get_parent().remove_child(content)
+		content.queue_free()
+	_current_content = null
+	var prev: Route = _current_route
+	if prev == null:
+		return
+	if prev.kind == Route.Kind.TEST_SCENE or prev.kind == Route.Kind.PUZZLE:
+		_services.assets.release_scope(AssetLoaderPort.SCOPE_STAGE)
+	var prev_world: StringName = prev.world_id if prev.kind == Route.Kind.HUB or prev.kind == Route.Kind.PUZZLE else &""
+	var next_world: StringName = next.world_id if next.kind == Route.Kind.HUB or next.kind == Route.Kind.PUZZLE else &""
+	if prev_world != &"" and prev_world != next_world:
+		_services.assets.release_scope(AssetLoaderPort.world_scope(prev_world))
+
+
+## S3 — 새 자원 요청
+func _request_assets(gen: int) -> void:
+	var route: Route = _route
+	match route.kind:
+		Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR:
+			_build(gen)
+		Route.Kind.TEST_SCENE:
+			if route.scene_path.is_empty() or not ResourceLoader.exists(route.scene_path):
+				_fail(gen, BokoError.make(&"scene_missing", "test scene not found", "", {"path": route.scene_path}))
+				return
+			_wait_started_msec = _services.clock.now_msec()
+			var id: int = _services.assets.request_async(route.scene_path, AssetLoaderPort.SCOPE_STAGE)
+			_waiting[id] = route.scene_path
+		_:
+			_fail(gen, BokoError.make(&"screen_unavailable", "this route has no screen in Phase 1", "",
+					{"route": Route.kind_name(route.kind)}))
+
+
+## S4 — 세대가 다른 결과는 버린다
+func _on_load_finished(request_id: int, path: String, ok: bool) -> void:
+	if not _transitioning or not _waiting.has(request_id):
+		return
+	_waiting.erase(request_id)
+	if not ok:
+		_fail(_load_generation, BokoError.make(&"scene_load_failed", "scene could not be loaded", "", {"path": path}))
+		return
+	if _waiting.is_empty():
+		_build(_load_generation)
+
+
+## S5 — 검사 → 인스턴스 → setup(먼저) → add_child · UI
+func _build(gen: int) -> void:
+	if gen != _load_generation:
+		return
+	var route: Route = _route
+	var content: Node = null
+	match route.kind:
+		Route.Kind.MAIN_MENU:
+			content = _instance(_services.assets.load_now(MENU_BACKDROP, AssetLoaderPort.SCOPE_CORE), {})
+			if content == null:
+				_fail(gen, BokoError.make(&"scene_load_failed", "menu backdrop could not be loaded", "", {"path": MENU_BACKDROP}))
+				return
+			if _ui.replace(&"main_menu", route.args) == null:
+				content.free()
+				_fail(gen, BokoError.make(&"screen_missing", "main menu screen missing"))
+				return
+			if bool(route.args.get("first_run", false)) and _ui.has_screen(&"first_run"):
+				_ui.push(&"first_run", {})   # first_run 화면은 P4(WF-01) — 그 전에는 메인 메뉴 그대로(N-E11)
+		Route.Kind.BOOT_ERROR:
+			if _ui.replace(&"boot_error", {"error": route.error}) == null:
+				_fail(gen, BokoError.make(&"screen_missing", "boot error screen missing"))
+				return
+		Route.Kind.TEST_SCENE:
+			content = _instance(_services.assets.get_loaded(route.scene_path), {})
+			if content == null:
+				_fail(gen, BokoError.make(&"scene_load_failed", "test scene could not be instantiated", "", {"path": route.scene_path}))
+				return
+			_ui.clear()
+	if content != null:
+		_content_root.add_child(content)
+		_current_content = content
+	_finish(gen)
+
+
+func _instance(res: Resource, args: Dictionary) -> Node:
+	var packed: PackedScene = res as PackedScene
+	if packed == null:
+		return null
+	var node: Node = packed.instantiate()
+	if node == null:
+		return null
+	if node.has_method("setup"):
+		node.call("setup", _services, args)    # 트리에 붙이기 전(§4.3)
+	return node
+
+
+## S7 — 덮개 걷기 → (걷힌 뒤) 입력 풀기 → transition_finished
+func _finish(gen: int) -> void:
+	if gen != _load_generation:
+		return
+	_finishing = true
+	_cover.call(&"uncover", _duration(_route))
+
+
+func _on_uncovered() -> void:
+	if not _transitioning or not _finishing:
+		return
+	var route: Route = _route
+	var gen: int = _load_generation
+	_transitioning = false
+	_finishing = false
+	_current_route = route
+	_route = null
+	if _input != null:
+		_input.set_locked(false, &"transition")
+	_debug("transition finished", {"route": route.to_dict(), "generation": gen})
+	transition_finished.emit(route, gen)
+
+
+## S6 — 만들던 것은 S2와 같은 순서로 정리(여기까지 붙인 것 없음) → 덮개를 걷고 → transition_failed(대체 Route는 GameManager가)
+func _fail(gen: int, error: BokoError) -> void:
+	if gen != _load_generation:
+		return
+	var route: Route = _route
+	_transitioning = false
+	_finishing = false
+	_waiting.clear()
+	_route = null
+	if _input != null:
+		_input.set_locked(false, &"transition")
+	_cover.call(&"uncover", 0.0)
+	_services.logger.warn(&"scene", "transition failed", {"route": route.to_dict(), "code": String(error.code)})
+	transition_failed.emit(route, gen, error)
+
+
+func _report_finished(route: Route, _generation: int) -> void:
+	_services.game.on_route_finished(route)
+
+
+func _report_failed(route: Route, _generation: int, error: BokoError) -> void:
+	_services.game.on_route_failed(route, error)
+
+
+## UIManager가 뒤로 규칙으로 처리할 것이 없을 때 — 콘텐츠(시험 씬 등)의 handle_back()으로
+func _on_back_unhandled() -> void:
+	var content: Node = get_current_content()
+	if content != null and content.has_method("handle_back"):
+		content.call("handle_back")
+
+
+func _duration(route: Route) -> float:
+	if route == null or transition_time_scale <= 0.0:
+		return 0.0
+	match route.transition:
+		&"none":
+			return 0.0
+		&"tile_flip":
+			return UiTokens.TILE_FLIP_SEC * 0.5 * transition_time_scale
+	return UiTokens.WIPE_SEC * transition_time_scale
+
+
+func _debug(message: String, data: Dictionary) -> void:
+	if _services != null and _services.logger != null:
+		_services.logger.debug(&"scene", message, data)
