@@ -22,6 +22,7 @@ var laps: int = 0
 var _target: int = 0
 var _next_jump_t: float = -INF
 var _jump_release: bool = false
+var _timed: bool = false
 
 
 func bench_prepare(_args: Dictionary) -> void:
@@ -38,6 +39,11 @@ func bench_prepare(_args: Dictionary) -> void:
 func bench_animate(t: float) -> void:
 	if hub == null or hub.get_player() == null:
 		return
+	if not _timed:
+		_timed = true
+		# 벤치 실행기(부모)의 표본기 — 플레이어 물리 처리 시간을 player_ms 계측 구간으로(PERFORMANCE_PLAN §1.2 cpu_script_ms)
+		var sampler: PerfSampler = get_parent().get(&"_sampler") as PerfSampler if get_parent() != null else null
+		hub.set_perf_sampler(sampler)
 	if _jump_release:
 		Input.parse_input_event(_jump_event(false))
 		_jump_release = false

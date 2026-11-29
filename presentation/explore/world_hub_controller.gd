@@ -13,7 +13,8 @@ extends Node3D
 ## 품질(PERFORMANCE_PLAN §6): services가 있으면 settings display.quality를 이 허브 + 뷰포트에 적용(QualityPresets) — 설정이 바뀌면 다시.
 ## args(모두 선택): "input" InputManager(셸의 것 — Q-B1. 없으면 이 허브 전용으로 하나 만든다: F6·시험·벤치) · "audio" AudioManager ·
 ##   "rig_factory" RigFactory · "player_rig" CharacterRig · "player_rig_key" StringName · "npc_rigs" {npc_id: CharacterRig} ·
-##   "content_scene" PackedScene(없으면 content_scene 속성) · "world_id"(P4).
+##   "content_scene" PackedScene(없으면 content_scene 속성) · "world_id"(P4) · "perf_sampler" PerfSampler(디버그 오버레이·벤치 — 플레이어
+##   물리 처리 시간을 `player_ms` 계측 구간으로 넘긴다, PERFORMANCE_PLAN §1.2).
 ## 흐름·저장을 부르지 않는다(R-19). Esc(뒤로 규칙 끝) = 일시정지 요청(GameManager.set_overlay — 트리 정지는 Main이, R-18).
 
 signal npc_interacted(npc_id: StringName)
@@ -140,6 +141,17 @@ func get_quality_report() -> Dictionary:
 	return _quality_report.duplicate()
 
 
+## 플레이어 물리 처리 시간을 이 표본기의 `player` 계측 구간으로(PERFORMANCE_PLAN §1.2 cpu_script_ms). null = 재지 않음
+func set_perf_sampler(sampler: PerfSampler) -> void:
+	_args["perf_sampler"] = sampler
+	if _player == null:
+		return
+	if sampler == null:
+		_player.script_timer = Callable()
+	else:
+		_player.script_timer = func(usec: int) -> void: sampler.add_script_usec(&"player", usec)
+
+
 ## 품질 프리셋을 이 허브(+ 루트 뷰포트)에 적용한다 — 설정 화면·벤치가 부른다(PERFORMANCE_PLAN §6)
 func apply_quality(quality: StringName) -> Dictionary:
 	_quality_report = QualityPresets.apply(quality, self, get_viewport() if is_inside_tree() else null)
@@ -201,6 +213,8 @@ func _enter() -> void:
 		_player.fell_and_recovered.connect(_on_player_recovered)
 	_spawn_npcs()
 	_attach_sfx()
+	if _args.get("perf_sampler", null) != null:
+		set_perf_sampler(_args["perf_sampler"] as PerfSampler)
 	_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)
 	_camera.follow(_player)
 	_context_token = _input.push_context(InputManager.Context.EXPLORE, self)

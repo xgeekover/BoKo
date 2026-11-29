@@ -216,6 +216,8 @@ func _attach_debug_overlay(main: Node, profile: StringName) -> void:
 		return
 	var debug_root: CanvasLayer = main.call(&"debug_root")
 	debug_root.add_child(overlay)
+	var scenes: SceneManager = main.call(&"scene_manager")
+	scenes.set_perf_sampler(overlay.sampler())   # 허브 플레이어 물리 시간 → 오버레이 "스크립트(플레이어)" 행
 
 
 ## LK-5: 저장·설정 파일을 읽지도 쓰지도 않는다. Core 카탈로그만 읽고 로케일 = OS 언어 → BOOT_ERROR "보코가 이미 켜져 있어!"

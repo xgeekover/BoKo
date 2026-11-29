@@ -50,6 +50,9 @@ var _since_trip: float = 999.0
 var _air_time: float = 0.0
 
 var jumps: int = 0                 # 진단·시험: 점프 횟수
+## 계측 구간(PERFORMANCE_PLAN §1.2 `player_ms` — "탐험 PlayerController 물리 처리", 감싸기는 presentation 쪽에서만): 주면 물리 처리 한 번이
+## 끝날 때마다 걸린 µs로 부른다(`func(usec: int)`). 허브가 PerfSampler(오버레이·벤치)를 받으면 넣는다(P2-D). 비면 재지 않는다.
+var script_timer: Callable = Callable()
 var recoveries: int = 0            # 진단·시험: 낙하 복귀 횟수
 
 
@@ -235,6 +238,15 @@ func recovery_target() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if not script_timer.is_valid():
+		_physics_step(delta)
+		return
+	var t0: int = Time.get_ticks_usec()
+	_physics_step(delta)
+	script_timer.call(Time.get_ticks_usec() - t0)
+
+
+func _physics_step(delta: float) -> void:
 	if _recovering:
 		_process_recovery(delta)
 		return

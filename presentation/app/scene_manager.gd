@@ -31,6 +31,7 @@ var _ui: UIManager = null
 var _overlay_root: CanvasLayer = null
 var _input: InputManager = null
 var _audio: AudioManager = null
+var _perf_sampler: PerfSampler = null
 var _cover: Control = null
 
 var _load_generation: int = 0
@@ -73,13 +74,20 @@ func set_audio(audio: AudioManager) -> void:
 	_audio = audio
 
 
-## S5에서 콘텐츠 루트 setup에 넘길 args(route.args + 셸 input·audio — 머리 주석). 시험이 같은 값을 확인한다.
+## 디버그·벤치 성능 오버레이의 표본기(App이 오버레이를 붙였을 때만). 콘텐츠 args["perf_sampler"] — 허브가 플레이어 물리 시간을 넘긴다
+func set_perf_sampler(sampler: PerfSampler) -> void:
+	_perf_sampler = sampler
+
+
+## S5에서 콘텐츠 루트 setup에 넘길 args(route.args + 셸 input·audio(+ 오버레이 표본기) — 머리 주석). 시험이 같은 값을 확인한다.
 func content_args(route: Route) -> Dictionary:
 	var out: Dictionary = route.args.duplicate() if route != null else {}
 	if _input != null:
 		out["input"] = _input
 	if _audio != null:
 		out["audio"] = _audio
+	if _perf_sampler != null:
+		out["perf_sampler"] = _perf_sampler
 	return out
 
 

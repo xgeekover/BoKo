@@ -181,3 +181,20 @@ func test_closing_the_hub_leaves_no_orphans() -> void:
 	await get_tree().process_frame
 	assert_bool(is_instance_valid(rig)).is_false()
 	assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).is_less_equal(_orphans_before)
+
+
+func test_player_physics_time_reaches_the_perf_sampler() -> void:
+	# PERFORMANCE_PLAN §1.2 cpu_script_ms(player_ms) — 허브가 받은 표본기에 플레이어 물리 처리 시간이 쌓인다(오버레이·벤치)
+	var sampler := PerfSampler.new(GodotPerfSource.new())
+	_d.hub.set_perf_sampler(sampler)
+	sampler.frame()
+	_d.key(&"walk_forward", true)
+	await _d.physics(10)
+	sampler.frame()
+	_d.key(&"walk_forward", false)
+	assert_float(float(sampler.snapshot()["player_ms"])).is_greater(0.0)
+	_d.hub.set_perf_sampler(null)
+	sampler.frame()
+	await _d.physics(5)
+	sampler.frame()
+	assert_float(float(sampler.snapshot()["player_ms"])).is_equal(0.0)

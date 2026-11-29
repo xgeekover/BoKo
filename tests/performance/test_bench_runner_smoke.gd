@@ -74,4 +74,6 @@ func test_bench_02_runs_the_assembled_hub_scene() -> void:
 	assert_int(int(applied["props"])).is_greater(0)
 	assert_int(int(applied["blob_shadows"])).is_greater_equal(3)
 	assert_int(int(applied["shadow_lights"])).is_equal(0)
+	var player_ms: Array = (res["frame_cpu_gpu"] as Dictionary)["player_ms"]   # 플레이어 물리 처리 계측 구간(§1.2 cpu_script_ms)
+	assert_float(float(player_ms.max())).is_greater(0.0)
 	SubprocessRunner.remove_tree(out_dir)
