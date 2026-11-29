@@ -8,6 +8,11 @@ const Support := preload("res://tests/unit/application/game/flow_test_support.gd
 const ROOT: String = "res://tests/fixtures/modules/valid"
 
 
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
+
+
 func test_boot_registers_fixture_worlds_and_loads_world_scope() -> void:
 	var src := ResModuleSource.new(ROOT)
 	var b: Dictionary = Support.boot([src])
@@ -24,8 +29,8 @@ func test_boot_registers_fixture_worlds_and_loads_world_scope() -> void:
 	var service: ModuleService = b["service"]
 	assert_bool(service.get_record(&"alpha_world").catalogs.has("ko")).is_true()
 	# 월드 진입 자산: entry_scene 해석 → world 범위 로드 → 다른 월드로 가면 해제(§7.4 SC-4)
-	var rm := ResourceManager.new(null, null, true)
-	var wm := WorldManager.new(registry, service, Support.StubSave.new(), rm, null)
+	var rm := ResourceManager.new(null, Support.tracked_logger(), true)
+	var wm := WorldManager.new(registry, service, Support.StubSave.new(), rm, Support.tracked_logger())
 	var entry: String = wm.get_entry_scene_path(&"alpha_world")
 	assert_str(entry).is_equal(ROOT + "/alpha_world/scenes/hub.tscn")
 	var scope: StringName = AssetLoaderPort.world_scope(&"alpha_world")
@@ -39,6 +44,22 @@ func test_boot_registers_fixture_worlds_and_loads_world_scope() -> void:
 	assert_int(cards.size()).is_equal(2)
 	assert_str(cards[1].thumbnail_ref).is_equal(ROOT + "/alpha_world/assets/ui/thumbnail.png")
 	assert_str(String(wm.get_first_world_id())).is_equal("beta_world")
+
+
+## 고정 견본은 정본 형식 그대로여야 한다 — FULL(CLI·CI) 검증이 경고까지 0(견본이 틀린 형식을 "정상"으로 굳히지 않게 — 검토 A-07)
+func test_fixture_modules_are_canonical_with_zero_issues() -> void:
+	var src := ResModuleSource.new(ROOT)
+	var validator := ModuleValidator.new(null, null, null, null, Support.tracked_logger())
+	var opts := ValidationOptions.new()
+	opts.profile = ValidationOptions.Profile.FULL
+	var dirs: PackedStringArray = src.list_module_dirs()
+	assert_int(dirs.size()).is_equal(2)
+	for dir: String in dirs:
+		var rec: ModuleRecord = validator.validate_module(dir, src, opts)
+		var listing := PackedStringArray()
+		for i: ModuleIssue in rec.issues:
+			listing.append("%s %s %s %s" % [i.severity, i.code, i.file, i.json_path])
+		assert_array(listing).override_failure_message("%s: %s" % [dir, str(listing)]).is_empty()
 
 
 func test_release_build_boot_skips_lexical_but_debug_boot_runs_it() -> void:

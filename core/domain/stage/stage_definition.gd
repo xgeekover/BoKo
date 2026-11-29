@@ -21,6 +21,7 @@ var kind: StringName = &"normal"
 var title_key: String = ""
 var briefing_key: String = ""
 var success_key: String = ""
+var learning_objectives: Array[StringName] = []   # learning.objectives(§7.3) — 모듈 안 존재 대조는 ModuleValidator(REF_UNKNOWN_ID)
 var unlock: Dictionary = {}                # UnlockSpec 원본. has_unlock == false면 "stage_list 바로 앞 스테이지 완료"(§7.2 기본)
 var has_unlock: bool = false
 var starter_program: Dictionary = {}       # boko.program 원본(없으면 {}) — 해석은 ProgramModel.from_dict
@@ -62,6 +63,9 @@ static func parse(d: Dictionary, issues: Array[SchemaIssue], module_id: String) 
 		s.success_key = sk
 	for key: String in REQUIRED_OBJECTS:
 		r.read_object(d, key, "$", true)
+	var lv: Variant = d.get("learning", null)
+	if typeof(lv) == TYPE_DICTIONARY:
+		s.learning_objectives = _read_objectives(lv, r)
 	for key: String in REQUIRED_ARRAYS:
 		r.read_array(d, key, "$", true)
 	var g: Variant = d.get("goals", null)
@@ -83,6 +87,28 @@ static func parse(d: Dictionary, issues: Array[SchemaIssue], module_id: String) 
 		r.check_unlock_spec(un, "$.unlock")
 	r.warn_unknown(d, KNOWN_KEYS, "$")
 	return s
+
+
+## learning.objectives(DATA_MODEL §7.3): Array[NsId], 1개 이상. concepts·level 같은 나머지 학습 필드 규칙은 G7(P4).
+static func _read_objectives(learning: Dictionary, r: SchemaReader) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var at: String = "$.learning.objectives"
+	var v: Variant = r.read_array(learning, "objectives", "$.learning", true)
+	if v == null:
+		return out
+	var arr: Array = v
+	if arr.is_empty():
+		r.bad_value(at, "at least 1 learning objective", "[]")
+	for i: int in range(arr.size()):
+		var item: Variant = arr[i]
+		if typeof(item) != TYPE_STRING:
+			r.wrong_type(SchemaReader.index_path(at, i), "string", item)
+		elif not Ids.is_ns_id(item):
+			r.add_error(&"ID_BAD_NSID", SchemaReader.index_path(at, i), "\"%s\" is not a valid <module_id>.<local_id>" % str(item),
+					{"value": item})
+		else:
+			out.append(StringName(item))
+	return out
 
 
 ## goals.evaluate(기본 on_program_end — DATA_MODEL §7.5) → RunOptions.goal_evaluate

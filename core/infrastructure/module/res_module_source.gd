@@ -21,6 +21,7 @@ func _init(root: String = "res://modules", source_id: StringName = &"builtin", t
 	_trust_level = trust_level
 
 
+## ModuleSourcePort.get_root()(ARCHITECTURE §5.5 v0.9.1) — 끝 "/" 없이(DATA_MODEL §13 `sources[].root` 예 "res://modules")
 func get_root() -> String:
 	return _root
 

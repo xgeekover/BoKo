@@ -92,7 +92,7 @@ func has_save() -> bool:
 func is_first_run() -> bool:
 	if has_save():
 		return false
-	return not ProgressSnapshot.from_save(_save).tutorial_done()
+	return not (_save != null and _save.get_progress_view().is_tutorial_done())
 
 
 ## HUB·PUZZLE·RESULT에서, 그 밖 &""
@@ -147,7 +147,7 @@ func continue_game() -> Result:
 		return g
 	if not has_save():
 		return Result.failure_code(&"no_save", "there is no saved progress to continue")
-	var loc: Dictionary = ProgressSnapshot.from_save(_save).last_location()
+	var loc: Dictionary = _last_location()
 	var route: Route = null
 	if not loc.is_empty():
 		var sid: StringName = loc["stage_id"]
@@ -219,13 +219,9 @@ func enter_stage(stage_id: StringName) -> Result:
 	if not chk.ok:
 		_warn("enter_stage rejected", {"stage_id": String(stage_id), "code": String(chk.error.code)})
 		return chk
-	# 런타임 unavailable(이번 실행 진입 실패)은 StageManager가 모른다 — WorldManager로 보충(N-D13)
-	var wid: StringName = StringName(Ids.namespace_of(String(stage_id)))
-	if _worlds != null:
-		var wchk: Result = _worlds.check_enter(wid)
-		if wchk.has_error_code(&"world_unavailable"):
-			return Result.failure_code(&"world_unavailable", "stage's world failed to load in this run", "core.module.resting.title",
-					{"world_id": String(wid)})
+	var wchk: Result = _runtime_world_check(stage_id)
+	if not wchk.ok:
+		return wchk
 	var opened: Result = _stages.open_stage(stage_id)
 	if not opened.ok:
 		return opened
@@ -245,8 +241,9 @@ func dismiss_result() -> Result:
 
 
 ## T10 — 같은 미션에 다음 스테이지가 있으면 close_stage(&"next") → open_stage → puzzle, 미션이 끝났으면 close_stage → hub + outro.
-## 다음이 잠겼으면 HUB로 가고 failure(&"stage_locked")를 돌려준다(전이표 실패 코드 칸 "다음이 잠김 → HUB로", N-D14).
-## NPC 마커(hub anchor)는 MissionService(P4) 몫 — P1은 마지막 허브 도착 마커를 쓴다.
+## 다음을 열 수 없으면 세션을 닫고 HUB(그 월드에 못 들어가면 WORLD_MAP)로 가며 **원인 코드를 그대로** 돌려준다(전이표 "다음이 잠김 →
+## HUB로", N-D14 · F-03): check_open의 코드(stage_unknown · stage_locked · world_unavailable), 그리고 T7처럼 이번 실행 unavailable
+## 월드는 WorldManager로 확인한 world_unavailable(F-16). NPC 마커(hub anchor)는 MissionService(P4) 몫 — P1은 마지막 허브 도착 마커.
 func next_stage() -> Result:
 	var g: Result = _gate("next_stage")
 	if g != null:
@@ -270,16 +267,20 @@ func next_stage() -> Result:
 	if next_id != &"":
 		var chk: Result = _stages.check_open(next_id)
 		if chk.ok:
+			chk = _runtime_world_check(next_id)
+		if chk.ok:
 			var opened: Result = _stages.open_stage(next_id)   # 열린 세션을 close_stage(&"next")로 먼저 닫는다
 			if opened.ok:
 				var pr: Route = Route.puzzle(opened.value)
 				pr.reason = &"next_stage"
 				_request(pr)
 				return Result.success(pr)
+			chk = opened
+		_warn("next_stage could not open the next stage", {"stage_id": String(next_id),
+				"code": String(chk.error.code) if chk.error != null else ""})
 		_stages.close_stage(&"leave")
 		_request(_hub_or_map(&"next_stage_locked", {}))
-		return Result.failure_code(&"stage_locked", "next stage is locked; returned to the hub", "",
-				{"stage_id": String(next_id)})
+		return chk
 	if _stages != null:
 		_stages.close_stage(&"leave")
 	var args: Dictionary = {"outro_mission": mission} if mission != &"" else {}
@@ -487,6 +488,32 @@ func _set_flow(next: GameState.Flow) -> void:
 
 func _in_test_scene() -> bool:
 	return _flow == GameState.Flow.MAIN_MENU and _current_route != null and _current_route.kind == Route.Kind.TEST_SCENE
+
+
+## progress.last_location(ProgressView — §5.14.7, F-06) → {world_id, anchor, stage_id}(StringName). world_id가 없거나 비면 {}.
+func _last_location() -> Dictionary:
+	if _save == null:
+		return {}
+	var l: Dictionary = _save.get_progress_view().get_last_location()
+	var wid: Variant = l.get("world_id", "")
+	if typeof(wid) != TYPE_STRING or String(wid).is_empty():
+		return {}
+	var anchor: Variant = l.get("anchor", "")
+	var sid: Variant = l.get("stage_id", "")
+	return {
+		"world_id": StringName(wid),
+		"anchor": StringName(anchor) if typeof(anchor) == TYPE_STRING else &"",
+		"stage_id": StringName(sid) if typeof(sid) == TYPE_STRING else &"",
+	}
+
+
+## T7·T10: 런타임 unavailable(이번 실행 진입 실패)은 StageManager가 모른다 — WorldManager로 보충(N-D13, F-16). ok면 success(null)
+func _runtime_world_check(stage_id: StringName) -> Result:
+	var wid: StringName = StringName(Ids.namespace_of(String(stage_id)))
+	if _worlds != null and _worlds.check_enter(wid).has_error_code(&"world_unavailable"):
+		return Result.failure_code(&"world_unavailable", "stage's world failed to load in this run", "core.module.resting.title",
+				{"world_id": String(wid)})
+	return Result.success(null)
 
 
 func _world_enterable(world_id: StringName) -> bool:

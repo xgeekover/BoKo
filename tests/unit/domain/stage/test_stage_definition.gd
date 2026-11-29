@@ -63,6 +63,27 @@ func test_identity_and_kind() -> void:
 	assert_bool(SchemaReader.is_always_open(s.unlock)).is_true()
 
 
+## learning.objectives(DATA_MODEL §7.3 — Array[NsId], 1개 이상). 모듈 안 존재 대조는 ModuleValidator(REF_UNKNOWN_ID)
+func test_learning_objectives_are_read_with_format_checks() -> void:
+	var s: StageDefinition = _parse(_valid())[0]
+	assert_array(s.learning_objectives).contains_exactly([&"sky_garden_min.obj_sequence"])
+	var cases: Dictionary = {
+		"missing": [null, "STAGE_MISSING_FIELD", "$.learning.objectives"],
+		"empty": [[], "STAGE_BAD_VALUE", "$.learning.objectives"],
+		"not_array": ["sky_garden_min.obj_sequence", "STAGE_WRONG_TYPE", "$.learning.objectives"],
+		"bad_id": [["obj sequence"], "ID_BAD_NSID", "$.learning.objectives[0]"],
+		"not_string": [[3], "STAGE_WRONG_TYPE", "$.learning.objectives[0]"],
+	}
+	for name: String in cases.keys():
+		var c: Array = cases[name]
+		var d := _valid()
+		if c[0] == null:
+			(d["learning"] as Dictionary).erase("objectives")
+		else:
+			(d["learning"] as Dictionary)["objectives"] = c[0]
+		assert_bool(_has(_parse(d)[1], String(c[1]), String(c[2]))).override_failure_message(name).is_true()
+
+
 func test_from_dict_uses_own_namespace() -> void:
 	var r: Result = StageDefinition.from_dict(_valid())
 	assert_bool(r.ok).is_true()

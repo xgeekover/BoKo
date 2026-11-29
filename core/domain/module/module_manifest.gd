@@ -6,6 +6,7 @@ extends RefCounted
 ## 디렉터리 이름 대조(MANIFEST_ID_DIR_MISMATCH)·Core 버전 호환·신뢰 상승은 출처·Core 버전을 아는 ModuleValidator가 한다.
 
 const FORMAT: String = "boko.manifest"
+const MANIFEST_FILE_NAME: String = "manifest.json"   # world_file이 될 수 없는 이름(§2.1)
 const MAX_STAGES: int = 64                     # DATA_MODEL §1.5
 ## DATA_MODEL §8.5 학습 분류(Core 고정 — core/data/learning/categories.json과 같아야 한다, N-D08)
 const LEARNING_CATEGORIES: Array[String] = ["sequencing", "loops", "conditionals", "functions", "variables", "problem_solving"]
@@ -129,7 +130,12 @@ static func parse(d: Dictionary, issues: Array[SchemaIssue]) -> ModuleManifest:
 	if wf != null:
 		var wf_ok: Variant = r.check_asset_ref(wf, "$.world_file", "world_file", SchemaReader.JSON_EXTS)
 		if wf_ok != null:
-			m.world_file = wf_ok
+			# 모듈 루트의 .json 하나(MODULE_SYSTEM §2.1 최상위 허용 항목) — 하위 폴더는 내보내기 필터 `modules/*/*.json` 밖이라
+			# 릴리스 빌드에서만 격리된다(P-1 어긋남, 검토 A-11). manifest 자신은 월드 파일이 될 수 없다.
+			if String(wf_ok).contains("/") or wf_ok == MANIFEST_FILE_NAME:
+				r.bad_value("$.world_file", "world_file is a .json file at the module root (not manifest.json)", wf_ok)
+			else:
+				m.world_file = wf_ok
 	var tl: Variant = r.read_string(d, "trust_level", "$", false, "")
 	if tl != null and tl != "":
 		if TRUST_LEVELS.has(tl):

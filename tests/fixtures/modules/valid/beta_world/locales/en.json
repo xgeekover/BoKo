@@ -2,6 +2,7 @@
   "format": "boko.locale",
   "schema_version": 1,
   "locale": "en",
+  "namespace": "beta_world",
   "messages": {
     "beta_world.world.name": "Beta Island",
     "beta_world.world.description": "A test island.",

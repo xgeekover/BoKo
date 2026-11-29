@@ -50,14 +50,14 @@ func load_now(path: String, scope: StringName) -> Resource:
 		_hold(path, scope)
 		return _cache[path]
 	if _pending.has(path):
-		# 같은 경로가 스레드 로딩 중 — 그 결과를 기다려 받는다(디스크 로드 하나, RM-3)
+		# 같은 경로가 스레드 로딩 중 — 그 결과를 기다려 받는다(디스크 로드 하나, RM-3). 부른 범위를 기다리는 범위에 먼저 더해
+		# _finish_pending이 캐시에 넣고 쥐게 한다(기다리던 범위가 그새 모두 풀렸어도 이 범위가 쥔다 — RM-1)
+		var p_wait: Dictionary = _pending[path]
+		(p_wait["scopes"] as Dictionary)[scope] = true
 		var res_p: Resource = ResourceLoader.load_threaded_get(path)
-		for pid: Variant in (_pending[path] as Dictionary)["ids"]:
+		for pid: Variant in p_wait["ids"]:
 			_outbox.append([int(pid), path, res_p != null])   # 기다리던 request_async에는 다음 poll()에서 알린다
 		_finish_pending(path, res_p)
-		if res_p == null:
-			return null
-		_hold(path, scope)
 		return res_p
 	if not ResourceLoader.exists(path):
 		_warn("load_now: resource not found", {"path": path})

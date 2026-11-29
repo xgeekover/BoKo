@@ -2,6 +2,7 @@
   "format": "boko.locale",
   "schema_version": 1,
   "locale": "ko",
+  "namespace": "alpha_world",
   "messages": {
     "alpha_world.world.name": "알파 섬",
     "alpha_world.world.description": "시험용 섬이에요.",

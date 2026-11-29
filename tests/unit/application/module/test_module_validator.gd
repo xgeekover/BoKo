@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## 계획 ID 없음(같은 사례의 MT-* 계획 케이스는 P4 모듈 그룹이라 태그하지 않는다).
 
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
+## 900 KB·어휘 문제 10만 개 로케일 하나의 검증 상한(ms). 개발 머신(M4) 실측 약 2.2 s(고치기 전 8.3 s)의 몇 배 — 비율 단언이 본 판정.
+const LARGE_VALIDATE_BUDGET_MS: int = 6000
 
 var _src: InMemoryModuleSource
 var _validator: ModuleValidator
@@ -11,7 +13,12 @@ var _validator: ModuleValidator
 func before_test() -> void:
 	_src = InMemoryModuleSource.new()
 	_src.add_module("sky_garden_min", {"stages": 2})
-	_validator = ModuleValidator.new(null, null, null, null, null)
+	_validator = ModuleValidator.new(null, null, null, null, Support.tracked_logger())
+
+
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
 
 
 func _opts(profile: ValidationOptions.Profile = ValidationOptions.Profile.FULL, core: String = "") -> ValidationOptions:
@@ -221,7 +228,7 @@ func test_unknown_core_asset_key_with_table() -> void:
 	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1,
 			"keys": [{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"}]})
 	assert_bool(keys.ok).is_true()
-	_validator = ModuleValidator.new(null, null, keys.value, null, null)
+	_validator = ModuleValidator.new(null, null, keys.value, null, Support.tracked_logger())
 	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.npcs[0].rig")
 
 
@@ -259,7 +266,7 @@ func test_issues_are_sorted_deterministically() -> void:
 
 
 func test_validator_fault_is_quarantined_as_core_bug() -> void:
-	var sink := Support.CollectSink.new()
+	var sink := Support.new_sink()
 	var log_: BokoLog = Support.logger(sink)
 	var counter: Array[int] = [0]
 	log_.set_engine_error_counter(func() -> int:
@@ -269,4 +276,155 @@ func test_validator_fault_is_quarantined_as_core_bug() -> void:
 	var rec := _run()
 	_assert_issue(rec, "CORE_VALIDATOR_FAULT")
 	assert_int(rec.state).is_equal(ModuleRecord.State.QUARANTINED)
-	assert_int(sink.count(BokoLog.Level.ERROR, &"module")).is_equal(1)
+	assert_int(sink.consume(BokoLog.Level.ERROR, &"module", &"CORE_VALIDATOR_FAULT")).is_equal(1)   # 의도한 Core 버그 신호
+
+
+## 로케일 문장 안의 날 줄바꿈(편집기에서 Enter) — Godot는 받아 주지만 표준 JSON은 거부: 어휘 검사(B*)가 JSON_PARSE_ERROR로 잡는다
+func test_raw_newline_in_locale_message_is_a_lexical_error() -> void:
+	var path: String = _src.path_of("sky_garden_min", "locales/ko.json")
+	var text: String = _src.files[path]
+	var broken: String = text.replace(' (ko)"', ' (ko)\n둘째 줄"')
+	assert_str(broken).is_not_equal(text)
+	_src.put_text("sky_garden_min", "locales/ko.json", broken)
+	var rec := _run()
+	var e := _find(rec, "JSON_PARSE_ERROR", "locales/ko.json")
+	assert_object(e).override_failure_message(str(rec.issues.map(func(i: ModuleIssue) -> String: return String(i.code)))).is_not_null()
+	if e != null:
+		assert_str(e.message).contains("U+000A")
+		assert_str(String(e.details.get("detail", ""))).is_equal("U+000A")
+		assert_int(e.line).is_greater(1)
+
+
+## 크기 한도 안의 문제 많은 로케일(같은 키 10만 번, 900 KB)도 검증 한 번이 바이트 수에 비례(MODULE_SYSTEM §4.2 I-8 — 검토 A-10)
+func test_validation_time_grows_linearly_with_lexical_issues() -> void:
+	var small_ms: int = _time_dup_locale(25000)
+	var big_ms: int = _time_dup_locale(100000)
+	assert_int(big_ms).override_failure_message("900 KB locale validated in %d ms (budget %d)" % [big_ms, LARGE_VALIDATE_BUDGET_MS]) \
+			.is_less_equal(LARGE_VALIDATE_BUDGET_MS)
+	assert_int(big_ms).override_failure_message("4x issues took %d ms vs %d ms (not linear)" % [big_ms, small_ms]) \
+			.is_less_equal(8 * maxi(small_ms, 50))
+
+
+func _time_dup_locale(n: int) -> int:
+	before_test()
+	var parts := PackedStringArray()
+	parts.resize(n)
+	parts.fill('"k":"x"')
+	var text: String = ('{"format":"boko.locale","schema_version":1,"locale":"ko","namespace":"sky_garden_min","messages":{\n'
+			+ ",\n".join(parts) + "\n}}")
+	_src.put_text("sky_garden_min", "locales/ko.json", text)
+	var t0: int = Time.get_ticks_msec()
+	var rec := _run()
+	var ms: int = Time.get_ticks_msec() - t0
+	var dups: int = 0
+	for i: ModuleIssue in rec.issues:
+		if i.code == &"JSON_DUPLICATE_KEY":
+			dups += 1
+	assert_int(dups).is_equal(n - 1)
+	return ms
+
+
+func _locale_doc(locale: String, namespace_value: Variant) -> Dictionary:
+	var d: Dictionary = {"format": "boko.locale", "schema_version": 1, "locale": locale,
+			"messages": {"sky_garden_min.world.name": "sky (" + locale + ")"}}
+	if namespace_value != null:
+		d["namespace"] = namespace_value
+	return d
+
+
+## DATA_MODEL §3.3 `boko.locale` — `namespace` 필수(모듈 파일은 자기 module_id만). 정본 형식은 경고 0, 빠지면 LOC_MISSING_FIELD,
+## 남의 네임스페이스면 LOC_NAMESPACE_MISMATCH(MODULE_SYSTEM §3.4.8) — 검토 A-07
+func test_locale_namespace_is_required_and_must_be_the_module_id() -> void:
+	for loc: String in ["ko", "en"]:
+		_src.put_json("sky_garden_min", "locales/%s.json" % loc, _locale_doc(loc, "sky_garden_min"))
+	var clean := _run()
+	assert_array(clean.issues.map(func(i: ModuleIssue) -> String: return "%s %s %s" % [i.code, i.file, i.json_path])).is_empty()
+	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", null))
+	var missing := _run()
+	_assert_issue(missing, "LOC_MISSING_FIELD", "locales/ko.json", "$.namespace")
+	assert_int(missing.state).is_equal(ModuleRecord.State.QUARANTINED)
+	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", "core"))
+	var wrong := _run()
+	_assert_issue(wrong, "LOC_NAMESPACE_MISMATCH", "locales/ko.json", "$.namespace")
+	var mismatch := _find(wrong, "LOC_NAMESPACE_MISMATCH")
+	if mismatch != null:
+		assert_str(mismatch.message).is_equal("namespace must be \"sky_garden_min\"")
+	assert_object(_find(wrong, "LOC_UNKNOWN_FIELD")).is_null()
+	_src.put_json("sky_garden_min", "locales/ko.json", _locale_doc("ko", 7))
+	_assert_issue(_run(), "LOC_WRONG_TYPE", "locales/ko.json", "$.namespace")
+
+
+func _codes_at(rec: ModuleRecord) -> PackedStringArray:
+	var out := PackedStringArray()
+	for i: ModuleIssue in rec.issues:
+		out.append("%s %s %s" % [i.code, i.file, i.json_path])
+	return out
+
+
+## 잠금 해제 조건의 자기 모듈 대상은 반드시 있어야 한다(DATA_MODEL §8.4 "없으면 검증 오류 REF_UNKNOWN_ID", MODULE_SYSTEM §3.4.4) —
+## world.unlock·미션 unlock·허브 state_props visible_when·스테이지 unlock. 다른 모듈 대상은 "충족 간주" 규칙이라 의존 선언도 존재 확인도 없다.
+## (검토 A-08: 자기 모듈 오타가 그대로 통과 → 그 월드·스테이지가 영영 열리지 않음)
+func test_own_module_unlock_targets_must_exist() -> void:
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	w["unlock"] = {"mode": "any", "requires": [
+		{"type": "stage_completed", "stage_id": "sky_garden_min.s99"},
+		{"type": "world_completed", "world_id": "other_world"},
+		{"type": "stage_completed", "stage_id": "other_world.s01"},
+		{"type": "mission_completed", "mission_id": "other_world.m07"}]}
+	((w["missions"] as Array)[0] as Dictionary)["unlock"] = {"requires": [
+		{"type": "stage_stars_at_least", "stage_id": "sky_garden_min.s1", "stars": 2},
+		{"type": "stage_completed", "stage_id": "sky_garden_min.s02"}]}
+	(w["hub"] as Dictionary)["state_props"] = [{"node": "Bridge", "visible_when": {"requires": [
+		{"type": "mission_completed", "mission_id": "sky_garden_min.m99"}]}}]
+	_src.put_json("sky_garden_min", "world.json", w)
+	var s2: Dictionary = _src.get_json("sky_garden_min", "stages/s02.json")
+	s2["unlock"] = {"requires": [{"type": "mission_completed", "mission_id": "sky_garden_min.m01"},
+			{"type": "stage_completed", "stage_id": "sky_garden_min.s03"}]}
+	_src.put_json("sky_garden_min", "stages/s02.json", s2)
+	var rec := _run()
+	assert_array(_codes_at(rec)).contains_exactly_in_any_order([
+		"REF_UNKNOWN_ID world.json $.unlock.requires[0].stage_id",
+		"REF_UNKNOWN_ID world.json $.missions[0].unlock.requires[0].stage_id",
+		"REF_UNKNOWN_ID world.json $.hub.state_props[0].visible_when.requires[0].mission_id",
+		"REF_UNKNOWN_ID stages/s02.json $.unlock.requires[1].stage_id"])
+	var e := _find(rec, "REF_UNKNOWN_ID", "world.json", "$.unlock.requires[0].stage_id")
+	if e != null:
+		assert_str(e.message).is_equal("stage \"sky_garden_min.s99\" is not defined in this module")
+		assert_str(String(e.details.get("kind", ""))).is_equal("stage")
+
+
+## 스테이지 learning.objectives는 world.json learning_objectives에 있어야 한다(DATA_MODEL §7.3, MODULE_SYSTEM §3.4.4) — 검토 A-08
+func test_stage_learning_objectives_must_be_defined() -> void:
+	var s1: Dictionary = _src.get_json("sky_garden_min", "stages/s01.json")
+	(s1["learning"] as Dictionary)["objectives"] = ["sky_garden_min.obj_sequence", "sky_garden_min.obj_typo"]
+	_src.put_json("sky_garden_min", "stages/s01.json", s1)
+	var rec := _run()
+	assert_array(_codes_at(rec)).contains_exactly(["REF_UNKNOWN_ID stages/s01.json $.learning.objectives[1]"])
+	var e := _find(rec, "REF_UNKNOWN_ID")
+	if e != null:
+		assert_str(e.message).is_equal("objective \"sky_garden_min.obj_typo\" is not defined in this module")
+
+
+## 보상 items(꾸미기 NsId — DATA_MODEL §7.10·§11.2): 자기 모듈 것은 world.json cosmetics에 있어야 하고(REF_UNKNOWN_ID), 다른 모듈 것은
+## 그 모듈을 dependencies에 선언해야 한다(REF_UNDECLARED_DEPENDENCY — 잠금 해제 조건 밖 참조, §2.3). core.* 꾸미기는 Core 소유(P4 대조).
+func test_reward_items_own_and_foreign_references() -> void:
+	var m: Dictionary = _src.get_json("sky_garden_min", "manifest.json")
+	m["dependencies"] = [{"module_id": "declared_world", "min_version": "1.0.0", "optional": true}]
+	_src.put_json("sky_garden_min", "manifest.json", m)
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	w["cosmetics"] = [{"cosmetic_id": "sky_garden_min.cos_hat"}]
+	w["rewards"] = {"world_complete": {"coins": 10, "xp": 5, "items": ["sky_garden_min.cos_hat", "other_world.cos_cape"]}}
+	((w["missions"] as Array)[0] as Dictionary)["rewards"] = {"coins": 1, "items": ["sky_garden_min.cos_nope", "core.cos_star"]}
+	_src.put_json("sky_garden_min", "world.json", w)
+	var s1: Dictionary = _src.get_json("sky_garden_min", "stages/s01.json")
+	s1["rewards"] = {"first_clear": {"coins": 3, "items": ["declared_world.cos_scarf", "bad id"]}}
+	_src.put_json("sky_garden_min", "stages/s01.json", s1)
+	var rec := _run()
+	assert_array(_codes_at(rec)).contains_exactly_in_any_order([
+		"REF_UNDECLARED_DEPENDENCY world.json $.rewards.world_complete.items[1]",
+		"REF_UNKNOWN_ID world.json $.missions[0].rewards.items[0]",
+		"ID_BAD_NSID stages/s01.json $.rewards.first_clear.items[1]"])
+	var e := _find(rec, "REF_UNDECLARED_DEPENDENCY")
+	if e != null:
+		assert_str(e.message).is_equal("references \"other_world.cos_cape\" of module \"other_world\" without declaring a dependency")
+		assert_str(String(e.details.get("module_id", ""))).is_equal("other_world")

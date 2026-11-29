@@ -6,6 +6,7 @@ extends RefCounted
 
 @abstract func get_source_id() -> StringName         # &"builtin" | &"user"
 @abstract func get_trust_level() -> StringName       # &"builtin" | &"external"  (D-008)
+@abstract func get_root() -> String                   # 이 소스의 루트(예: "res://modules") — 모듈 보고 `sources[].root`(v0.9.1, D-046·D-048 C-6)
 @abstract func list_module_dirs() -> PackedStringArray   # 예: ["res://modules/adventure_island"]
 @abstract func read_text(path: String, max_bytes: int) -> TextReadResult
 ## 원시 파일(JSON 등 가져오기 하지 않는 파일)

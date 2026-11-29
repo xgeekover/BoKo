@@ -26,9 +26,9 @@ func list_world_cards() -> Array[WorldCard]:
 	var out: Array[WorldCard] = []
 	if _registry == null:
 		return out
-	var snap: ProgressSnapshot = ProgressSnapshot.from_save(_save)
+	var view: ProgressView = _progress()
 	for w: RegisteredWorld in _registry.list_worlds():
-		out.append(_card(w, snap))
+		out.append(_card(w, view))
 	return out
 
 
@@ -37,12 +37,12 @@ func get_world_card(world_id: StringName) -> WorldCard:
 	var w: RegisteredWorld = _registry.get_world(world_id) if _registry != null else null
 	if w == null:
 		return null
-	return _card(w, ProgressSnapshot.from_save(_save))
+	return _card(w, _progress())
 
 
 ## P1: unlocked만 실제(위 머리 주석의 규칙). unmet·assumed 채우기는 P4.
 func get_unlock_status(world_id: StringName) -> UnlockStatus:
-	return _unlock(world_id, ProgressSnapshot.from_save(_save))
+	return _unlock(world_id, _progress())
 
 
 func can_enter(world_id: StringName) -> bool:
@@ -57,7 +57,7 @@ func check_enter(world_id: StringName) -> Result:
 	if _modules != null and not _modules.is_available(world_id):
 		return Result.failure_code(&"world_unavailable", "world failed to load in this run", "core.module.resting.title",
 				{"world_id": String(world_id)})
-	if not _unlock(world_id, ProgressSnapshot.from_save(_save)).unlocked:
+	if not _unlock(world_id, _progress()).unlocked:
 		return Result.failure_code(&"world_locked", "world is locked", "", {"world_id": String(world_id)})
 	return Result.success(w)
 
@@ -94,26 +94,31 @@ func report_entry_failure(world_id: StringName, issue: ModuleIssue) -> void:
 
 
 # ------------------------------------------------------------------------------------------------
-func _card(w: RegisteredWorld, snap: ProgressSnapshot) -> WorldCard:
+## 진행 읽기는 SaveManager.get_progress_view() 한 곳(§5.14.7 — F-06). 저장이 없으면 빈 진행.
+func _progress() -> ProgressView:
+	return _save.get_progress_view() if _save != null else ProgressView.new()
+
+
+func _card(w: RegisteredWorld, view: ProgressView) -> WorldCard:
 	var c := WorldCard.new()
 	c.world_id = w.module_id
 	c.display_name_key = w.manifest.display_name
 	c.description_key = w.manifest.description
 	c.thumbnail_ref = _assets.resolve(w.manifest.thumbnail, w.root) if _assets != null else ""
-	c.unlock = _unlock(w.module_id, snap)
+	c.unlock = _unlock(w.module_id, view)
 	c.state = &"open" if c.unlock.unlocked else &"locked"
 	var earned: int = 0
 	for sid: StringName in w.manifest.stage_list:
-		earned += snap.stage_best_stars(sid)
+		earned += clampi(view.get_stage_best_stars(sid), 0, 3)
 	c.stars_earned = earned
 	c.stars_total = 3 * w.manifest.stage_list.size()
 	return c
 
 
-func _unlock(world_id: StringName, snap: ProgressSnapshot) -> UnlockStatus:
+func _unlock(world_id: StringName, view: ProgressView) -> UnlockStatus:
 	var st := UnlockStatus.new()
 	var w: RegisteredWorld = _registry.get_world(world_id) if _registry != null else null
 	if w == null:
 		return st
-	st.unlocked = snap.world_unlocked(world_id) or SchemaReader.is_always_open(w.world.unlock)
+	st.unlocked = view.is_world_unlocked(world_id) or SchemaReader.is_always_open(w.world.unlock)
 	return st

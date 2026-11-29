@@ -5,7 +5,8 @@ extends RefCounted
 ##   G1 어휘(manifest·world·stages·locales: 크기 → BOM → parse → (B*)StrictJsonScanner → 객체)
 ##   G2·G3 manifest 스키마·신원·버전(minimum_core_version 호환·schema_version)·신뢰 상승, world·stage·locale 머리와 필드 형식
 ##   G4 ID(형식·네임스페이스·모듈 안 중복·stage_list 중복·파일 ↔ stage_id) · G5 필수 파일·자산 존재(포트 — 로드 없음)·
-##   Core 자산 키·모듈 안 참조 ID·Script Hook 참조(S-7) · G6 미션 ↔ 스테이지
+##   Core 자산 키·모듈 안 참조 ID(미션·스테이지·학습 목표·잠금 조건의 자기 모듈 대상·보상 items)·의존 선언 없는 다른 모듈 참조·
+##   Script Hook 참조(S-7) · G6 미션 ↔ 스테이지
 ## P4: G0 인벤토리(파일 나열·이름·금지 파일), G7 스테이지 규칙·메커닉, G9 로케일 완전성, G10 씬·스크립트 보안(S-2·S-4·씬 규칙),
 ##   FULL의 F1~F4. 모듈 스크립트·씬은 로드하지 않는다(BRIEF §8 B2 — 로드 = 코드 실행).
 ## 단락(P-5): manifest를 못 읽거나 신원이 틀리면 즉시 끝. BOOT는 오류가 난 그룹을 마친 뒤 멈춘다, FULL은 끝까지 모은다.
@@ -16,7 +17,7 @@ const MAX_WORLD_BYTES: int = 262144
 const MAX_STAGE_BYTES: int = 524288        # 512 KiB
 const MAX_LOCALE_BYTES: int = 1048576      # 1 MiB
 const LOCALE_FORMAT: String = "boko.locale"
-const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "messages"]
+const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "namespace", "messages"]
 
 var _blocks: BlockRegistry
 var _mechanics: MechanicRegistry
@@ -180,6 +181,7 @@ func _validate(run: _Run) -> void:
 	_check_resources(run, manifest, world)
 	if world != null:
 		_check_world_refs(run, manifest, world, stages)
+		_check_condition_and_reward_refs(run, manifest, world, stages)
 		_check_script_refs(run, manifest, world)
 	if run.should_stop():
 		_store_stages(rec, manifest, stages)
@@ -260,10 +262,14 @@ static func _lex_message(li: LexIssue) -> String:
 			return "non-standard number literal \"%s\"" % li.detail
 		&"JSON_DEPTH_EXCEEDED":
 			return "nesting depth %s exceeds %d" % [li.detail, StrictJsonScanner.MAX_DEPTH]
+		&"JSON_PARSE_ERROR":
+			# 어휘 검사가 찾은 날 제어 문자 — Godot는 받아 주지만 표준 JSON이 거부(RFC 8259 §7·§2, PHASE1_NOTES_FX2 N-FX2-02)
+			return "raw control character %s must be escaped (standard JSON rejects it)" % li.detail
 	return String(li.code)
 
 
-## boko.locale 머리·locale 일치·messages 객체(DATA_MODEL §3.3). 키 규칙·완전성(G9)은 P4 — 등록 때 LocalizationManager가 다시 본다.
+## boko.locale 머리·locale 일치·namespace(필수 — 자기 module_id만)·messages 객체(DATA_MODEL §3.3). 키 규칙·완전성(G9)은 P4 —
+## 등록 때 LocalizationManager가 다시 본다.
 func _parse_locale(run: _Run, d: Dictionary, locale: String) -> Variant:
 	var rel: String = "locales/%s.json" % locale
 	var li: Array[SchemaIssue] = []
@@ -275,6 +281,11 @@ func _parse_locale(run: _Run, d: Dictionary, locale: String) -> Variant:
 		if lv != null and String(lv) != locale:
 			r.add_error(&"LOC_LOCALE_FILE_MISMATCH", "$.locale", "file %s declares locale \"%s\"" % [rel, str(lv)],
 					{"expected": locale, "actual": lv})
+		var module_id: String = String(run.rec.module_id)
+		var nv: Variant = r.read_string(d, "namespace", "$", true)
+		if nv != null and String(nv) != module_id:
+			r.add_error(&"LOC_NAMESPACE_MISMATCH", "$.namespace", "namespace must be \"%s\"" % module_id,
+					{"module_id": module_id, "actual": nv})
 		msgs = r.read_object(d, "messages", "$", true)
 		r.warn_unknown(d, LOCALE_KEYS, "$")
 	run.add_schema(li, rel)
@@ -379,6 +390,113 @@ func _check_world_refs(run: _Run, manifest: ModuleManifest, world: WorldDefiniti
 		if st.mission_id != &"" and world.find_mission(st.mission_id) == null:
 			run.add(&"error", &"REF_UNKNOWN_ID", ModuleManifest.stage_file_of(sid2), "$.mission_id",
 					"mission \"%s\" is not defined in this module" % st.mission_id, {"kind": "mission", "id": String(st.mission_id)})
+
+
+## 잠금 해제 조건·학습 목표·보상 items의 NsId 참조(MODULE_SYSTEM §3.4.4, DATA_MODEL §8.4·§7.3·§7.10·§2.3 — 검토 A-08):
+##   · 잠금 조건(world·미션·허브 state_props visible_when·스테이지 unlock)의 **자기 모듈** stage_id·mission_id = 정의돼 있어야 한다
+##     (REF_UNKNOWN_ID). 다른 모듈 대상은 "충족 간주" 규칙(§5.5)이라 의존 선언도 존재 대조도 하지 않는다(REF_UNLOCK_TARGET_MISSING은 세트·런타임).
+##   · 스테이지 learning.objectives = 이 모듈 world.json learning_objectives 안(§7.3 — 다른 모듈 것도 REF_UNKNOWN_ID).
+##   · 보상 items(꾸미기 NsId): 자기 모듈 것 = world.json cosmetics 안(REF_UNKNOWN_ID), 다른 모듈 것 = 그 모듈을 dependencies에 선언
+##     (REF_UNDECLARED_DEPENDENCY — 잠금 조건 밖 참조), core.* = Core 꾸미기(대조는 진행·보상과 함께 P4). items의 꼴(배열·NsId)도 여기서 본다.
+##   P4로 남긴 것: 꾸미기·업적 정의 안의 unlock·reward·condition(그 내용 검증과 함께 — PHASE1_NOTES_FX2 N-FX2-04).
+func _check_condition_and_reward_refs(run: _Run, manifest: ModuleManifest, world: WorldDefinition, stages: Dictionary) -> void:
+	var wf: String = manifest.world_file
+	var wi: Array[SchemaIssue] = []
+	var wr := SchemaReader.new("WORLD", wi)
+	_unlock_refs(run, manifest, world, wf, "$.unlock", world.unlock)
+	var wc: Variant = wr.read_object(world.rewards, "world_complete", "$.rewards", false, true)
+	if wc != null:
+		_reward_item_refs(run, manifest, world, wr, wf, "$.rewards.world_complete", wc)
+	for i: int in range(world.missions.size()):
+		var m: MissionDefinition = world.missions[i]
+		_unlock_refs(run, manifest, world, wf, "$.missions[%d].unlock" % i, m.unlock)
+		_reward_item_refs(run, manifest, world, wr, wf, "$.missions[%d].rewards" % i, m.rewards)
+	for i: int in range(world.state_props.size()):
+		var prop: Variant = world.state_props[i]
+		if typeof(prop) == TYPE_DICTIONARY and typeof((prop as Dictionary).get("visible_when", null)) == TYPE_DICTIONARY:
+			_unlock_refs(run, manifest, world, wf, "$.hub.state_props[%d].visible_when" % i, (prop as Dictionary)["visible_when"])
+	run.add_schema(wi, wf)
+	var objectives: Dictionary = {}
+	for o: LearningObjective in world.learning_objectives:
+		objectives[o.objective_id] = true
+	for sid: StringName in manifest.stage_list:
+		if not stages.has(sid):
+			continue
+		var st: StageDefinition = stages[sid]
+		var rel: String = ModuleManifest.stage_file_of(sid)
+		_unlock_refs(run, manifest, world, rel, "$.unlock", st.unlock)
+		for j: int in range(st.learning_objectives.size()):
+			var oid: StringName = st.learning_objectives[j]
+			if not objectives.has(oid):
+				run.add(&"error", &"REF_UNKNOWN_ID", rel, "$.learning.objectives[%d]" % j,
+						"objective \"%s\" is not defined in this module" % oid, {"kind": "objective", "id": String(oid)})
+		var si: Array[SchemaIssue] = []
+		var sr := SchemaReader.new("STAGE", si)
+		var rw: Variant = sr.read_object(st.to_dict(), "rewards", "$", false, true)
+		if rw != null:
+			var fc: Variant = sr.read_object(rw, "first_clear", "$.rewards", false, true)
+			if fc != null:
+				_reward_item_refs(run, manifest, world, sr, rel, "$.rewards.first_clear", fc)
+		run.add_schema(si, rel)
+
+
+## UnlockSpec 하나의 자기 모듈 대상(형식 오류는 SchemaReader.check_unlock_spec가 이미 냈다 — 여기서는 꼴이 맞는 조건만 본다)
+func _unlock_refs(run: _Run, manifest: ModuleManifest, world: WorldDefinition, file: String, at: String, spec: Dictionary) -> void:
+	var req_v: Variant = spec.get("requires", null)
+	if typeof(req_v) != TYPE_ARRAY:
+		return
+	var own: String = String(manifest.module_id)
+	var req: Array = req_v
+	for i: int in range(req.size()):
+		if typeof(req[i]) != TYPE_DICTIONARY:
+			continue
+		var cond: Dictionary = req[i]
+		for key: String in ["stage_id", "mission_id"]:
+			var v: Variant = cond.get(key, null)
+			if typeof(v) != TYPE_STRING or not Ids.is_ns_id(v) or Ids.namespace_of(v) != own:
+				continue
+			var id: StringName = StringName(v)
+			var known: bool = manifest.stage_list.has(id) if key == "stage_id" else world.find_mission(id) != null
+			if not known:
+				var kind: String = "stage" if key == "stage_id" else "mission"
+				run.add(&"error", &"REF_UNKNOWN_ID", file, "%s.requires[%d].%s" % [at, i, key],
+						"%s \"%s\" is not defined in this module" % [kind, id], {"kind": kind, "id": String(id)})
+
+
+## Reward.items(DATA_MODEL §7.10 — Array[NsId] 꾸미기). 꼴 오류는 r(그 파일 종류의 SchemaReader)에, 참조 오류는 run에.
+func _reward_item_refs(run: _Run, manifest: ModuleManifest, world: WorldDefinition, r: SchemaReader, file: String, at: String,
+		reward: Dictionary) -> void:
+	var v: Variant = r.read_array(reward, "items", at, false)
+	if v == null:
+		return
+	var items: Array = v
+	var items_at: String = SchemaReader.key_path(at, "items")
+	var own: String = String(manifest.module_id)
+	for i: int in range(items.size()):
+		var p: String = SchemaReader.index_path(items_at, i)
+		var item: Variant = items[i]
+		if typeof(item) != TYPE_STRING:
+			r.wrong_type(p, "string", item)
+			continue
+		if not Ids.is_ns_id(item):
+			r.add_error(&"ID_BAD_NSID", p, "\"%s\" is not a valid <module_id>.<local_id>" % str(item), {"value": item})
+			continue
+		var ns: String = Ids.namespace_of(item)
+		if ns == own:
+			if not world.cosmetic_ids.has(StringName(item)):
+				run.add(&"error", &"REF_UNKNOWN_ID", file, p, "cosmetic \"%s\" is not defined in this module" % item,
+						{"kind": "cosmetic", "id": String(item)})
+		elif ns != Ids.CORE_NAMESPACE and not _declares_dependency(manifest, ns):
+			run.add(&"error", &"REF_UNDECLARED_DEPENDENCY", file, p,
+					"references \"%s\" of module \"%s\" without declaring a dependency" % [item, ns],
+					{"id": String(item), "module_id": ns})
+
+
+static func _declares_dependency(manifest: ModuleManifest, module_id: String) -> bool:
+	for dep: ModuleDependency in manifest.dependencies:
+		if String(dep.module_id) == module_id:
+			return true
+	return false
 
 
 ## S-7: world.json의 훅 참조가 선언된 script_id이고 hook 종류가 맞는가. 선언했지만 안 쓰는 스크립트 = 경고.

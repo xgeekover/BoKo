@@ -8,27 +8,12 @@ const MAT: String = ROOT + "/assets/materials/ground.tres"
 const HUB: String = ROOT + "/scenes/hub.tscn"
 const SCOPE_A: StringName = &"world:alpha_world"
 
-var _sink: CollectSink
+var _sink: MemoryLogSink
 var _rm: ResourceManager
 
 
-class CollectSink:
-	extends LogSinkPort
-	var entries: Array[Dictionary] = []
-
-	func write(level: int, category: StringName, message: String, data: Dictionary) -> void:
-		entries.append({"level": level, "category": category, "message": message, "data": data})
-
-	func warns() -> int:
-		var n: int = 0
-		for e: Dictionary in entries:
-			if int(e["level"]) == BokoLog.Level.WARN and StringName(e["category"]) == &"scene":
-				n += 1
-		return n
-
-
 func before_test() -> void:
-	_sink = CollectSink.new()
+	_sink = MemoryLogSink.new()
 	var sinks: Array[LogSinkPort] = [_sink]
 	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1, "keys": [
 		{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"},
@@ -38,6 +23,12 @@ func before_test() -> void:
 
 func after_test() -> void:
 	_rm = null
+	# DT-12: 단언으로 소비되지 않은 ERROR가 남으면 실패(예상 밖 오류를 놓치지 않게 — SELF-13 견본)
+	assert_array(_sink.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_sink.unconsumed_errors())).is_empty()
+
+
+func _scene_warns() -> int:
+	return _sink.count(BokoLog.Level.WARN, &"scene")
 
 
 func _id_of_load(path: String, scope: StringName) -> int:
@@ -117,9 +108,9 @@ func test_unknown_scope_and_missing_path_are_rejected_with_warn() -> void:
 	_rm.poll()
 	assert_int(got.size()).is_equal(2)
 	assert_bool(bool(got[0][2]) or bool(got[1][2])).is_false()
-	assert_int(_sink.warns()).is_equal(4)
+	assert_int(_scene_warns()).is_equal(4)
 	_rm.release_scope(AssetLoaderPort.SCOPE_CORE)   # 앱 종료 때만 — 무시 + WARN(RM-2)
-	assert_int(_sink.warns()).is_equal(5)
+	assert_int(_scene_warns()).is_equal(5)
 
 
 func test_resolve_asset_keys_and_module_refs() -> void:
@@ -146,3 +137,21 @@ func test_poll_creates_no_nodes_and_instrument_off_hides_counters() -> void:
 	assert_array(plain.list_scope(AssetLoaderPort.SCOPE_CORE)).is_empty()
 	assert_dict(plain.get_load_counts()).is_empty()
 	assert_str(plain.resolve("core.mat.ground", "")).is_equal("")   # 표가 없으면 키를 풀지 못한다
+
+
+## 기다리던 범위가 풀린 뒤 같은 경로를 다른 범위가 load_now — 그 범위는 캐시에 든 같은 인스턴스를 쥐고, 다시 읽지 않는다
+## (RM-1 "같은 경로 = 같은 인스턴스", RM-3 "동시 요청은 디스크 로드 하나" — 검토 A의 대기 중 범위 해제 재현)
+func test_load_now_joins_pending_load_after_its_scope_was_released() -> void:
+	var oks: Array[bool] = []
+	_rm.load_finished.connect(func(_id: int, _p: String, ok: bool) -> void: oks.append(ok))
+	_rm.request_async(MAT, AssetLoaderPort.SCOPE_STAGE)
+	_rm.release_scope(AssetLoaderPort.SCOPE_STAGE)          # 스테이지를 떠남 — 그 범위의 로드는 아직 진행 중
+	var got: int = _id_of_load(MAT, AssetLoaderPort.SCOPE_CORE)
+	assert_int(got).is_not_equal(0)
+	assert_array(_rm.list_scope(AssetLoaderPort.SCOPE_CORE)).contains_exactly([MAT])
+	var cached_id: int = _rm.get_loaded(MAT).get_instance_id() if _rm.get_loaded(MAT) != null else 0
+	assert_int(cached_id).override_failure_message("core holds the path but get_loaded() is null").is_equal(got)
+	assert_int(_id_of_load(MAT, AssetLoaderPort.SCOPE_CORE)).is_equal(got)   # 캐시 적중 — 같은 인스턴스
+	assert_int(int(_rm.get_load_counts()[MAT])).is_equal(1)                   # 디스크 로드 1회
+	_rm.poll()
+	assert_array(oks).contains_exactly([true])                               # 기다리던 비동기 요청에도 결과는 간다
