@@ -156,6 +156,7 @@ func continue_game() -> Result:
 			var opened: Result = _stages.open_stage(sid)
 			if opened.ok:
 				route = Route.puzzle(opened.value)
+				_current_anchor = loc["anchor"]   # 퍼즐을 떠나 허브로 돌아갈 자리(GM-5 기록도 이 값)
 		if route == null and _world_enterable(loc["world_id"]):
 			route = Route.hub(loc["world_id"], loc["anchor"])
 	if route == null:
@@ -172,7 +173,7 @@ func finish_first_run() -> Result:
 		return g
 	var wid: StringName = _worlds.get_first_world_id() if _worlds != null else &""
 	if wid == &"":
-		return Result.failure_code(&"no_world", "no world can be entered", "core.module.empty.title")
+		return Result.failure_code(&"no_world", "no world can be entered")
 	var route: Route = Route.hub(wid)
 	route.reason = &"first_run"
 	_request(route)

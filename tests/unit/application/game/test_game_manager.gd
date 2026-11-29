@@ -220,6 +220,10 @@ func test_t3_continue_game_routes() -> void:
 	assert_bool(c.gm.continue_game().ok).is_true()
 	assert_int(c.last().kind).is_equal(Route.Kind.PUZZLE)
 	assert_str(String(c.last().stage_id)).is_equal("alpha_world.s01")
+	c.finish()
+	assert_array(c.save.last_location).contains_exactly([&"alpha_world", &"Gate", &"alpha_world.s01"])
+	c.gm.leave_stage(Route.Kind.HUB)
+	assert_str(String(c.last().anchor)).is_equal("Gate")
 	var c2 := _ctx()
 	_drive(c2, F.MAIN_MENU)
 	c2.save.progress = true
