@@ -14,7 +14,7 @@
 | 3. SCN-01·02(창 모드) | 완료(1차) | `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd` → 2/2 PASSED(10.5 s · 34.3 s). 게이트 실행(`--phase 2 --windowed`)은 단계 5 |
 | 4. 판별력(변이) 확인 | 완료 | 변이 13개 모두 해당 테스트가 실패(아래 표) |
 | 5. 스크린샷 | 완료 | `build/evidence/P2/explore/` 17장 + `index.md`(실제 창 1920×1080) |
-| 6. 게이트 실행 | 아래 "실제로 돌린 명령" | 커밋한 깨끗한 트리에서 `run_ci.sh` · `run_ci.sh --phase 2 --windowed` |
+| 6. 게이트 실행 | 완료 | 커밋 `d4be894`(깨끗한 트리): `run_ci.sh` PASS(475) · `run_ci.sh --phase 2 --windowed` → SCN-01·SCN-02 실행·통과, 전체 FAIL은 다른 작업자 몫(아래) |
 
 ## 만든 것
 
@@ -48,7 +48,7 @@
 
 ## 판별력 확인 — 변이를 하나씩 넣고 해당 테스트 실행(되돌림 = `git checkout -- <파일>`)
 
-실행기: `build/scratch/P2-B/mutate.py`(git 무시 폴더). 창 모드 = `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd`, headless = `tools/ci/run_tests.sh --add <suite>`.
+실행기: `build/scratch/P2-B/mutate.py`(git 무시 폴더). M1~M12 = 커밋 `fc9f54d` 코드 기준, M13 = 그 뒤 리그 되돌리기(N-B10) 코드 기준. 창 모드 = `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd`, headless = `tools/ci/run_tests.sh --add <suite>`.
 
 | # | 변이 | 실행한 테스트 | 결과(첫 실패) |
 |---|---|---|---|
@@ -100,9 +100,17 @@
 
 ## 증거 스크린샷 (실제 창 1920×1080 · Compatibility · M4 · 리그 없음 = 자리 표시 캡슐)
 
-`build/evidence/P2/explore/`(git 무시 — Queen 확인용): `01_spawn` · `02_walk`(3.00 m/s) · `03_run`(5.50 m/s) · `04_turn_in_place`(제자리) · `05_jump_apex`(1.0 m 턱 위로, 발 높이 1.17 m) · `06_on_ledge` · `07_stairs`(0.76 m 지점) · `08_deck_top`(1.51 m) · `09_ramp` · `10_wall_push`(x 5.68 — 벽면 6.0 − 반지름 0.3) · `11_camera_pulled_in`(집에 가려 2.05 m로 당김) · `12_narrow_gap` · `13_edge` · `14_falling`(카메라 고정·바라봄) · `15_recovered`(남쪽 복귀 지점, 낙하 한계 아래로 간 뒤 0.98 s) · `16_npc_focus`(머리 위 표시) · `17_npc_interacted`(NPC가 돌아봄) + `index.md`(장면별 위치·속도·바닥·카메라 거리). 만든 스크립트 `build/scratch/P2-B/evidence.gd`(`tools/ci/g --windowed --resolution 1920x1080 --path . --script res://build/scratch/P2-B/evidence.gd`).
+`build/evidence/P2/explore/`(git 무시 — Queen 확인용): `01_spawn` · `02_walk`(3.00 m/s) · `03_run`(5.50 m/s) · `04_turn_in_place`(제자리) · `05_jump_apex`(1.0 m 턱 위로, 발 높이 1.17 m) · `06_on_ledge` · `07_stairs`(0.76 m 지점) · `08_deck_top`(1.51 m) · `09_ramp` · `10_wall_push`(x 5.68 — 벽면 6.0 − 반지름 0.3) · `11_camera_pulled_in`(집에 가려 2.05 m로 당김) · `12_narrow_gap` · `13_edge` · `14_falling`(카메라 고정·바라봄) · `15_recovered`(남쪽 복귀 지점, 낙하 한계 아래로 간 뒤 0.98 s) · `16_npc_focus`(머리 위 표시, NPC는 서쪽을 봄) · `17_npc_interacted`(E 뒤 NPC가 플레이어 쪽으로 돌아봄) + `index.md`(장면별 위치·속도·바닥·카메라 거리). 만든 스크립트 `build/scratch/P2-B/evidence.gd`(`tools/ci/g --windowed --resolution 1920x1080 --path . --script res://build/scratch/P2-B/evidence.gd`).
 
 ## 실제로 돌린 명령과 결과
 
 - `tools/ci/run_ci.sh`(기준선) → `CI_VERDICT RESULT: PASS failed_checks=0`, testcase 424.
 - 물리 엔진: `project.godot`에 `physics/3d/physics_engine` 없음 → `DEFAULT`(설정 힌트 "DEFAULT,Jolt Physics,GodotPhysics3D,Dummy"). 손 시험은 이 기본값으로.
+- 손 시험(headless): `tools/ci/g --headless --path . --script res://build/scratch/P2-B/drive.gd` — 걷기 3 s 8.84 m · 달리기 3 s 16.39 m · 제자리 회전 위치 변화 0 · 점프 최고 1.17 m · 남쪽 낙하 → (0, 0, 15.5) · 계단 → 1.51 m · 경사 → 1.52 m · 벽 최대 x 5.697 · 좁은 틈 통과 · NPC 상호작용 신호.
+- 단위·회귀(headless): `tools/ci/run_tests.sh --add res://tests/unit/presentation` → 51/51 PASSED, 고아 0.
+- 창 모드(작업 중): `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd` → 2/2 PASSED(SCN-01 10.5 s · SCN-02 34.3 s). 처음 실행에서 SCN-02가 카메라 최저 y −0.58 m를 잡아 N-B09로 고침.
+- **`tools/ci/run_ci.sh`**(커밋 `d4be894`, 깨끗한 트리) → `CI_VERDICT RESULT: PASS failed_checks=0`, GdUnit4 testcase **475**(기준선 424 + 51), V6 xml=475·static=475, V11 orphans 0, L1 계층 검사 PASS, G1 pass — run `20261129T225353Z-d4be894-2yjy`.
+- **`tools/ci/run_ci.sh --phase 2 --windowed`**(같은 커밋, C0 `dirty=False`) → `CI_VERDICT RESULT: FAIL failed_checks=5`, run `20261129T225548Z-d4be894-zrk3`, `verdict.json` SHA-256 `5e409d2293b8e1374b63666df809e7d9bc38a6dccc6093f6f70beaf34f357e03`.
+  - **P2-B 몫**: SCN-01·SCN-02는 `missing_in_source`·`failed`·`not_executed` 어디에도 없음(`required` 127 · 소스에 있음 120 · 실행·통과 119). **W1 pass**(창 모드 testcase 6 = P1 4 + SCN 2, V 규칙 모두 통과 — SCN-01 10.5 s · SCN-02 34.3 s). R2 pass(중복·오타·자리 0), G1 pass(commit d4be894, dirty False, phase 2).
+  - 실패 5건은 모두 다른 작업자 몫: R1 missing 7 = PB-T01·T02·T03·T04·T06·T08·T09(P2-A·P2-C) · T1 = `scene_perf_check`·`asset_check` 없음(P2-C, D-041 도입 Phase P2) · R3 failed 1 = **PS-T11** `test_test_directories_exist`(`tests/performance`에 suite 0 — P2 부터 ≥ 1, PB-T01 등이 들어오면 풀림) · 그 때문에 V2(C6 종료 100)·V5(failure 1).
+- 이 worktree는 `presentation/characters/character_rig.gd.uid`(가져오기가 만드는 파일, Q-B4)를 커밋하지 않았다 — 게이트 실행 전에 지우고 돌렸고, 실행 뒤 다시 생긴 파일은 추적하지 않는 채로 둔다.
