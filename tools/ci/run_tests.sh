@@ -4,6 +4,8 @@
 # 외부 시간 제한(기본 900 s) 안에서 돌고, 표준 출력·오류를 그대로 내보낸다(판정은 엔진 밖 judge_ci.py V2·V4~V9·V11).
 # 사용: tools/ci/run_tests.sh --report-dir res://build/ci/<run_id>/gdunit [--timeout <s>] [--add <res://dir>]… [--ignore <suite>]…
 #   --add를 주지 않으면 TEST_PLAN §4.1의 네 폴더(unit·integration·module·scenario). 창 모드 전용 suite는 --ignore로 뺀다.
+#   --windowed: 창 모드 작업 W1(TEST_PLAN §4.1 W1 행) — `--headless`·`--ignoreHeadlessMode`를 빼고 `--windowed --resolution 1920x1080`로
+#   실제 창에서 돈다(--add를 주지 않으면 res://tests/ui). 그 밖은 같다(언제나 -c, 외부 시간 제한).
 # 환경: BOKO_GODOT_HOME(격리 HOME — tools/ci/g), GODOT_BIN, BOKO_CI_PHASE(PS-T11·T13 단계 기준)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -12,6 +14,7 @@ TIMEOUT=900
 REPORT=""
 ADDS=()
 IGNORES=()
+WINDOWED=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --report-dir) REPORT="$2"; shift 2 ;;
@@ -19,13 +22,19 @@ while [ $# -gt 0 ]; do
     --add) ADDS+=(-a "$2"); shift 2 ;;
     --ignore) IGNORES+=(-i "$2"); shift 2 ;;
     --path) REPO="$2"; shift 2 ;;
+    --windowed) WINDOWED=1; shift ;;
     *) echo "[run_tests] usage error: $1" >&2; exit 2 ;;
   esac
 done
 if [ -z "$REPORT" ]; then echo "[run_tests] --report-dir is required" >&2; exit 2; fi
 if [ ${#ADDS[@]} -eq 0 ]; then
-  ADDS=(-a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario)
+  if [ "$WINDOWED" = "1" ]; then ADDS=(-a res://tests/ui); else
+  ADDS=(-a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario); fi
 fi
 if [ -n "${BOKO_GODOT_HOME:-}" ]; then GODOT=("$HERE/g"); else GODOT=("${GODOT_BIN:-godot}"); fi
+if [ "$WINDOWED" = "1" ]; then
+  exec "$HERE/to" "$TIMEOUT" "${GODOT[@]}" --windowed --resolution 1920x1080 --path "$REPO" -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
+    -c "${ADDS[@]}" ${IGNORES[@]+"${IGNORES[@]}"} -rd "$REPORT" < /dev/null
+fi
 exec "$HERE/to" "$TIMEOUT" "${GODOT[@]}" --headless --path "$REPO" -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
   --ignoreHeadlessMode -c "${ADDS[@]}" ${IGNORES[@]+"${IGNORES[@]}"} -rd "$REPORT" < /dev/null
