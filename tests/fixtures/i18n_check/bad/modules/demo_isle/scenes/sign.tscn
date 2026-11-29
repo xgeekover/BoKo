@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Sign" type="Node3D"]
+
+[node name="Label3D" type="Label3D" parent="."]
+text = "Welcome"

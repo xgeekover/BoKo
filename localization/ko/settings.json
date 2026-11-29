@@ -1,0 +1,21 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "설정 화면 Phase 1 최소(WF-11 — 언어·소리). 언어 카드 값은 각 언어의 자기 이름이라 ko·en이 같은 글자다(WF-01). 설정 설명 = 해요체(D-035).",
+  "messages": {
+    "core.ui.settings.title": "설정",
+    "core.settings.tab.sound": "소리",
+    "core.settings.tab.display": "화면",
+    "core.settings.tab.language": "언어",
+    "core.settings.language.ko": "한국어",
+    "core.settings.language.en": "English",
+    "core.settings.language.desc": "고르면 바로 바뀌어요.",
+    "core.settings.audio.master": "전체 소리",
+    "core.settings.audio.music": "음악",
+    "core.settings.audio.sfx": "효과음",
+    "core.settings.audio.voice": "목소리",
+    "core.settings.defaults": "기본값으로"
+  }
+}

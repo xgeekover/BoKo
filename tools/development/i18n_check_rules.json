@@ -1,0 +1,5 @@
+{
+  "format": "boko.i18n_check_rules",
+  "note": "tools/development/i18n_check.gd 예외 설정(ADR-0008 결정 6) — 코드 주석으로 검사를 끄지 않고 이 목록으로만. 항목: {file(뿌리 기준 상대 경로), line_text(그 줄에 들어 있는 글자), reason, approved_by(비면 무효)}. 리뷰 대상.",
+  "exceptions": []
+}

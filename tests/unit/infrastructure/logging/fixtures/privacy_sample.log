@@ -1,0 +1,14 @@
+2026-11-29T05:00:00Z INFO boot core catalogs registered {"locales":["ko","en"]}
+2026-11-29T05:00:01Z INFO save profile loaded {"nickname":"테스트보코닉"}
+2026-11-29T05:00:02Z ERROR save write failed {"path":"/Users/fixture_user/Library/Application Support/BoKo/saves/slot_1.json"}
+2026-11-29T05:00:03Z WARN engine cannot open {"where":"/home/fixture_user/.local/share/BoKo/settings.json:0"}
+2026-11-29T05:00:04Z ERROR engine Can't open file from path 'C:\Users\fixture_user\AppData\Roaming\BoKo\logs\boko.log'.
+2026-11-29T05:00:05Z INFO boot started by fixture_user
+2026-11-29T05:00:06Z INFO save saved {"path":"user://saves/slot_1.json"}
+2026-11-29T05:00:07Z INFO module report written {"file":"user://logs/module_report.json","modules":0}
+2026-11-29T05:00:08Z INFO i18n locale changed {"locale":"en"}
+2026-11-29T05:00:09Z INFO perf PERF_MARK boot.done ms=812
+2026-11-29T05:00:10Z WARN save path <home>/Library/Application Support/BoKo (redacted)
+2026-11-29T05:00:11Z INFO boot users are welcome; home screen ready
+2026-11-29T05:00:12Z INFO boot skimming fixture_username_long
+2026-11-29T05:00:13Z ERROR save conflict {"globalized":"/custom/data/BoKo/saves"}

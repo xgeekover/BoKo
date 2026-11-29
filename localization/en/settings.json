@@ -1,0 +1,21 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Settings screen, Phase 1 minimum (WF-11 — language, sound). Language cards show each language in its own name, so ko and en have the same text (WF-01).",
+  "messages": {
+    "core.ui.settings.title": "Settings",
+    "core.settings.tab.sound": "Sound",
+    "core.settings.tab.display": "Display",
+    "core.settings.tab.language": "Language",
+    "core.settings.language.ko": "한국어",
+    "core.settings.language.en": "English",
+    "core.settings.language.desc": "Changes right away.",
+    "core.settings.audio.master": "All sounds",
+    "core.settings.audio.music": "Music",
+    "core.settings.audio.sfx": "Effects",
+    "core.settings.audio.voice": "Voices",
+    "core.settings.defaults": "Defaults"
+  }
+}

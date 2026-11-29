@@ -1,0 +1,10 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "보호자 공간·보호자용 안내(해요체, D-035). Phase 1은 저장 충돌 안내(ARCHITECTURE §5.14.7 SM-8 — SaveManager가 save_failed로 보내는 키)만.",
+  "messages": {
+    "core.parent.save_conflict": "다른 창에서 보코가 함께 켜져 있었어요. 이 창의 진행은 따로 보관했어요."
+  }
+}

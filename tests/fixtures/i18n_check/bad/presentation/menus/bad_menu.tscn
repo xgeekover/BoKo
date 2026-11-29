@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[node name="BadMenu" type="Control"]
+
+[node name="Title" type="Label" parent="."]
+text = "시작하기"
+
+[node name="Run" type="Button" parent="."]
+tooltip_text = "Settings"
+text = "core.ui.menu.start"
+
+[node name="Popup" type="AcceptDialog" parent="."]
+title = "Window"
+dialog_text = "첫 줄
+둘째 줄"
+ok_button_text = "core.ui.ok"
+
+[node name="Number" type="Label" parent="."]
+text = "0 / 3 ×"
