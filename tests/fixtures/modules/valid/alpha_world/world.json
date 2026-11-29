@@ -1,0 +1,32 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "alpha_world",
+  "tagline_key": "alpha_world.world.tagline",
+  "map": { "order": 2, "map_anchor": "island_2" },
+  "unlock": { "mode": "all", "requires": [] },
+  "completion": { "type": "all_stages" },
+  "theme": {
+    "palette": { "sky_top": "#8fd3ff", "sky_bottom": "#e9f8ff", "tile_top": "#7bd36a",
+                 "tile_side": "#b07d4f", "accent": "#ffcf4a", "fog": "#dff3ff" },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": { "player_spawn": "PlayerSpawn", "camera_preset": "follow_default", "stage_board_anchor": null },
+  "npcs": [
+    { "npc_id": "alpha_world.npc_pip", "name_key": "alpha_world.npc.npc_pip.name", "rig": "core.rig.npc_basic",
+      "hub_anchor": "NpcPip", "idle_line_keys": ["alpha_world.npc.npc_pip.idle.1"] }
+  ],
+  "missions": [
+    { "mission_id": "alpha_world.m01", "npc_id": "alpha_world.npc_pip", "title_key": "alpha_world.mission.m01.title",
+      "intro_keys": ["alpha_world.mission.m01.intro.1"], "outro_keys": [],
+      "stage_ids": ["alpha_world.s01", "alpha_world.s02"], "unlock": null, "rewards": null }
+  ],
+  "learning_objectives": [
+    { "objective_id": "alpha_world.obj_sequence", "category": "sequencing", "level": 1,
+      "title_key": "alpha_world.obj.obj_sequence.title", "description_key": "alpha_world.obj.obj_sequence.desc" }
+  ],
+  "achievements": [],
+  "cosmetics": []
+}

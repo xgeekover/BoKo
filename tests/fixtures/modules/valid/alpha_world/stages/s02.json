@@ -1,0 +1,16 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "alpha_world.s02",
+  "mission_id": "alpha_world.m01",
+  "title_key": "alpha_world.stage.s02.title",
+  "briefing_key": "alpha_world.stage.s02.briefing",
+  "learning": { "objectives": ["alpha_world.obj_sequence"], "concepts": ["sequencing"], "level": 1 },
+  "board": { "size": [4, 1], "tiles": ["...."] },
+  "actor": { "cell": [0, 0], "facing": "E" },
+  "goals": { "all": [ { "type": "reach", "cell": [3, 0] } ] },
+  "palette": { "blocks": ["move_forward"] },
+  "par": { "blocks": 3 },
+  "hints": [],
+  "reference_solutions": []
+}

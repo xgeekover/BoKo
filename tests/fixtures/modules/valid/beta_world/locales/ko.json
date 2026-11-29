@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "messages": {
+    "beta_world.world.name": "베타 섬",
+    "beta_world.world.description": "시험용 섬이에요.",
+    "beta_world.world.tagline": "첫 걸음",
+    "beta_world.stage.s01.title": "한 걸음",
+    "beta_world.stage.s01.briefing": "앞으로 가 보자!",
+    "beta_world.npc.npc_pip.name": "핍",
+    "beta_world.npc.npc_pip.idle.1": "안녕!",
+    "beta_world.mission.m01.title": "길 건너기",
+    "beta_world.mission.m01.intro.1": "도와줄래?",
+    "beta_world.obj.obj_sequence.title": "차례대로",
+    "beta_world.obj.obj_sequence.desc": "블록을 차례대로 놓아요."
+  }
+}

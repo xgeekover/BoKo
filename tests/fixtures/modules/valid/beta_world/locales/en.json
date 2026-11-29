@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "messages": {
+    "beta_world.world.name": "Beta Island",
+    "beta_world.world.description": "A test island.",
+    "beta_world.world.tagline": "First steps",
+    "beta_world.stage.s01.title": "One Step",
+    "beta_world.stage.s01.briefing": "Let's go forward!",
+    "beta_world.npc.npc_pip.name": "Pip",
+    "beta_world.npc.npc_pip.idle.1": "Hi!",
+    "beta_world.mission.m01.title": "Cross the Path",
+    "beta_world.mission.m01.intro.1": "Can you help?",
+    "beta_world.obj.obj_sequence.title": "In Order",
+    "beta_world.obj.obj_sequence.desc": "Place blocks in order."
+  }
+}

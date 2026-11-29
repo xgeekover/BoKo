@@ -1,0 +1,20 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "messages": {
+    "alpha_world.world.name": "알파 섬",
+    "alpha_world.world.description": "시험용 섬이에요.",
+    "alpha_world.world.tagline": "첫 걸음",
+    "alpha_world.stage.s01.title": "한 걸음",
+    "alpha_world.stage.s01.briefing": "앞으로 가 보자!",
+    "alpha_world.stage.s02.title": "세 걸음",
+    "alpha_world.stage.s02.briefing": "조금 더 가 보자!",
+    "alpha_world.npc.npc_pip.name": "핍",
+    "alpha_world.npc.npc_pip.idle.1": "안녕!",
+    "alpha_world.mission.m01.title": "길 건너기",
+    "alpha_world.mission.m01.intro.1": "도와줄래?",
+    "alpha_world.obj.obj_sequence.title": "차례대로",
+    "alpha_world.obj.obj_sequence.desc": "블록을 차례대로 놓아요."
+  }
+}
