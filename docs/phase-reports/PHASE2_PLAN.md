@@ -32,3 +32,8 @@
 - **물리 끼임·낙하**: CharacterBody3D 경사·계단 처리, 섬 가장자리 복귀 — SCN-02와 사용자 10분 점검이 잡는다.
 - **GPU 타이머**: M4 Compatibility에서 0(Phase 0 실측) → 대체 지표(해상도 스윕·OS GPU 사용률)와 "미지원" 실측 기록, Windows 기준 기기에서 다시.
 - **Windows 측정**: 템플릿 1 GB 내려받기, 기준 기기 실행은 사용자 일정 — 기준 기기 측정이 없으면 보고서에 명시(게이트는 "측정 완료" 보고형).
+
+## 단계 1 진행 기록 (Queen)
+
+- **P2-A 병합(a64c988)**: Queen이 보코 정면·상태 8종 스크린샷을 직접 확인(둥근 독자 로우폴리, 599 삼각형). `character_rig.gd.uid`를 메인에 커밋(3168586 — 작업자마다 다른 uid가 생겨 G1 실패를 부르던 것). 요청: PS-T11(`tests/performance` suite) → P2-C 벤치 suite로 해소 · PS-T08 `assets/audio/**` 확장·GAME_DESIGN 효과음 목록·W1 NPC 실루엣·turn/jump 계약 해석 → 정본 반영 단계 · NPC 실루엣은 P4 콘텐츠.
+- **P2-C 병합(84be58b)**: 메인 CI PASS 467 testcase, T1 `SCENE_PERF_CHECK:PASS; ASSET_CHECK:PASS`, 판정기 자기 검증 37 PASS. Windows 벤치 빌드 내보내기 성공(공식 템플릿 SHA-512 일치), **Windows 실제 실행은 사용자 기기 대기**. 결정: Q-C1 벤치 빌드 오버레이 허용·측정 중엔 끔(ADR-0026 정정과 일치) · Q-C2 시작 씬은 `override.cfg` 유지(릴리스 템플릿이 명령줄 씬 경로를 거부하는 실측 — `project.godot` 기능 태그 방식은 P8에 재검토) · Q-C3 SVG 배율 규칙·Q-C4 런처 위치·결과 형식 칸 → 정본 반영 단계에서 PERFORMANCE_PLAN과 맞춤 · 릴리스 프리셋 options는 P8 · `App._make_config` bench 프로필은 P2-D.
