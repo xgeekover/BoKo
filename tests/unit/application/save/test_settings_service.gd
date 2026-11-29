@@ -248,3 +248,54 @@ func test_newer_settings_read_only_and_temp_recovery() -> void:
 	svc3.load_or_default()
 	assert_bool(_storage.has_file("settings.v1.premigrate.bak")).is_true()
 	assert_int(int(_saved_settings()["schema_version"])).is_equal(2)
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(검토 A-06 — 계약 변경 C-2)
+
+## C-2: 설정 파일이 **열리지 않으면**(io_error — 손상이 아니다) 기본값을 메모리에서만 쓰고 이번 실행엔 설정 파일을 쓰지 않는다(WARN 1회).
+## 고치기 전: 손상과 같은 길 — 보관 복사 실패 WARN → 기본값으로 다시 쓰기(원래 파일은 .bak으로 밀려 다음 쓰기에 사라짐).
+func test_settings_unopenable_defaults_in_memory_only() -> void:
+	var custom := SettingsData.create_default("en")
+	custom.set_value_checked("audio", "master", 0.3)
+	var text := JSON.stringify(custom.to_dict())
+	_storage.put_text(&"settings", SaveStoragePort.Copy.PRIMARY, text)
+	_storage.set_unreadable(&"settings")
+	var svc := _service()
+	var r := svc.load_or_default()
+	assert_bool(r.ok).is_true()
+	var codes: Array = []
+	for w: BokoError in r.warnings:
+		codes.append(String(w.code))
+	assert_array(codes).is_equal(["settings_unavailable"])
+	assert_bool(svc.get_settings().to_dict() == SettingsData.create_default("ko").to_dict()).is_true()   # 기본값(OS 로케일)
+	assert_int(_storage.write_attempts).override_failure_message("settings writes while the file cannot be opened: %s" % str(_storage.ops)) \
+			.is_equal(0)
+	# 바꾼 값은 메모리에만(적용·신호는 그대로), 쓰기 실패 경고도 없다 — 이번 실행엔 쓰지 않기로 했으므로
+	var sv := svc.set_value(&"audio", &"master", 0.5)
+	assert_bool(sv.ok).is_true()
+	assert_array(sv.warnings).is_empty()
+	assert_float(float(svc.get_settings().get_value("audio", "master"))).is_equal(0.5)
+	assert_array(_changed).is_equal([&"audio"])
+	assert_bool(svc.set_locale("en").ok).is_true()
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"settings_unavailable")).is_equal(1)
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"settings_preserve_failed")).is_equal(0)
+	# 다음 실행에 파일이 다시 열리면 원래 설정 그대로
+	_storage.set_unreadable(&"settings", SaveStoragePort.Copy.PRIMARY, false)
+	assert_str(_storage.get_text(&"settings")).is_equal(text)
+	var svc2 := _service()
+	svc2.load_or_default()
+	assert_float(float(svc2.get_settings().get_value("audio", "master"))).is_equal(0.3)
+	assert_str(svc2.get_settings().locale).is_equal("en")
+	# PRIMARY 없음 + TEMP(5단계 중단 흔적)가 열리지 않음도 같다 — TEMP를 다음 쓰기가 덮지 않게
+	before_test()
+	_storage.put_text(&"settings", SaveStoragePort.Copy.TEMP, text)
+	_storage.set_unreadable(&"settings", SaveStoragePort.Copy.TEMP)
+	var svc3 := _service()
+	var r3 := svc3.load_or_default()
+	assert_int(r3.warnings.size()).is_equal(1)
+	if r3.warnings.size() == 1:
+		assert_str(String(r3.warnings[0].code)).is_equal("settings_unavailable")
+	assert_bool(svc3.set_value(&"audio", &"master", 0.6).ok).is_true()
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"settings_unavailable")).is_equal(1)

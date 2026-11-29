@@ -420,3 +420,177 @@ func test_last_location_progress_view_and_reset() -> void:
 
 func _assert_dict(actual: Dictionary, expected: Dictionary) -> void:
 	assert_bool(actual == expected).override_failure_message("%s != %s" % [str(actual), str(expected)]).is_true()
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(F-01 · F-02)
+
+## F-02: 충돌을 알아챈 그 호출에서 충돌 사본 쓰기까지 실패하면 이 실행의 진행은 어디에도 없다 — 그 호출에서 바로
+## save_failed(save_write_failed, core.ui.toast.save_failed)를 보낸다(다음 쓰기까지 미루지 않는다). 충돌 안내도 그대로 1회.
+func test_conflict_copy_failure_reported_in_same_call() -> void:
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, _save_text(5))
+	var sm := _manager()
+	sm.load_or_create()
+	var write_failed: Array = []
+	sm.write_failed.connect(func(e: BokoError) -> void: write_failed.append(String(e.code)))
+	var other := _save_text(999)
+	_clock.advance(2000)
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, other)   # 다른 인스턴스
+	_storage.fail_next_aside()
+	sm.get_data().coins = 7
+	assert_int(sm.save_now(&"stage_success")).is_equal(ERR_FILE_ALREADY_IN_USE)
+	var codes: Array = []
+	for e: BokoError in _save_failed:
+		codes.append(String(e.code))
+	assert_array(codes).override_failure_message("save_failed events in the detecting call: %s" % str(codes)) \
+			.is_equal(["save_conflict", "save_write_failed"])
+	if _save_failed.size() == 2:
+		assert_str((_save_failed[1] as BokoError).user_message_key).is_equal("core.ui.toast.save_failed")
+	assert_array(write_failed).is_equal(["save_write_failed"])
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_conflict")).is_equal(1)
+	assert_int(_sink.consume(BokoLog.Level.ERROR, &"save", &"save_write_failed")).is_equal(1)
+	assert_bool(sm.has_conflict()).is_true()
+	assert_str(_storage.get_text(&"slot_1")).is_equal(other)   # PRIMARY 덮어쓰기 0
+	assert_int(_storage.count_files("saves/slot_1.conflict-")).is_equal(0)
+	# 다음 저장 시점에 사본을 다시 시도(더러움 유지) → 성공하면 새 안내 없음
+	assert_int(sm.flush()).is_equal(ERR_UNAVAILABLE)
+	assert_int(_storage.count_files("saves/slot_1.conflict-")).is_equal(1)
+	assert_int(_coins_in(_storage.get_file_text("saves/" + sm.get_conflict_copy_name()))).is_equal(7)
+	assert_int(_save_failed.size()).is_equal(2)
+
+
+## F-01: 읽지 못한 파일은 PRIMARY 하나가 아니라 **전부** 보관(DATA_MODEL §12.5) — 되살리기 쓰기가 TEMP(1단계)·BACKUP(3단계)을
+## 지우기 전에. 이름: PRIMARY = slot_1.corrupt-<t>.json(그대로), TEMP = slot_1.corrupt-<t>-tmp.json, BACKUP = slot_1.corrupt-<t>-bak.json.
+func test_every_unreadable_copy_preserved() -> void:
+	const P := SaveStoragePort.Copy.PRIMARY
+	const B := SaveStoragePort.Copy.BACKUP
+	const TMP := SaveStoragePort.Copy.TEMP
+	var t := T0 + 77
+	_clock.set_unix(t)
+	# (가) PRIMARY·TEMP 손상, BACKUP 정상 → 둘 다 보관 뒤 BACKUP에서 되살림
+	_storage.put_text(&"slot_1", P, "garbage-primary")
+	_storage.put_text(&"slot_1", TMP, "[1, 2")
+	_storage.put_text(&"slot_1", B, _save_text(3))
+	var r := _manager().load_or_create()
+	assert_str(String(r.status)).is_equal("recovered_backup")
+	assert_array(Array(r.preserved)).override_failure_message(str(r.preserved)) \
+			.is_equal(["slot_1.corrupt-%d.json" % t, "slot_1.corrupt-%d-tmp.json" % t])
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d-tmp.json" % t)).is_equal("[1, 2")
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d.json" % t)).is_equal("garbage-primary")
+	assert_int(_coins_in(_storage.get_text(&"slot_1", P))).is_equal(3)
+	# (나) 셋 다 손상 → 셋 다 보관(되살리기 쓰기가 옛 BACKUP을 지우기 전에)
+	_reset()
+	_clock.set_unix(t)
+	_storage.put_text(&"slot_1", P, "garbage-primary")
+	_storage.put_text(&"slot_1", TMP, "garbage-tmp")
+	_storage.put_text(&"slot_1", B, "garbage-bak")
+	var r2 := _manager().load_or_create()
+	assert_str(String(r2.status)).is_equal("created_after_corrupt")
+	assert_array(Array(r2.preserved)).override_failure_message(str(r2.preserved)) \
+			.is_equal(["slot_1.corrupt-%d.json" % t, "slot_1.corrupt-%d-tmp.json" % t, "slot_1.corrupt-%d-bak.json" % t])
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d-bak.json" % t)).is_equal("garbage-bak")
+	assert_str(_storage.get_file_text("saves/slot_1.corrupt-%d-tmp.json" % t)).is_equal("garbage-tmp")
+	# (다) PRIMARY 없음 + TEMP 손상 + BACKUP 정상 → TEMP만 보관(읽지 않은 것은 보관하지 않는다)
+	_reset()
+	_clock.set_unix(t)
+	_storage.put_text(&"slot_1", TMP, "garbage-tmp")
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	var r3 := _manager().load_or_create()
+	assert_str(String(r3.status)).is_equal("recovered_backup")
+	assert_array(Array(r3.preserved)).is_equal(["slot_1.corrupt-%d-tmp.json" % t])
+	# (라) PRIMARY 손상 + TEMP 정상 → BACKUP은 읽지 않으므로 보관하지 않는다
+	_reset()
+	_clock.set_unix(t)
+	_storage.put_text(&"slot_1", P, "garbage-primary")
+	_storage.put_text(&"slot_1", TMP, _save_text(5))
+	_storage.put_text(&"slot_1", B, "garbage-bak")
+	var r4 := _manager().load_or_create()
+	assert_str(String(r4.status)).is_equal("recovered_tmp")
+	assert_array(Array(r4.preserved)).is_equal(["slot_1.corrupt-%d.json" % t])
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(검토 A-04 — 계약 변경 C-2)
+
+## C-2: "열 수 없음(I/O 오류)" ≠ "깨짐" ≠ "충돌". 있는 PRIMARY가 열리지 않으면 읽을 수 있는 최선본(BACKUP 등)으로 놀되 이번 실행은
+## 저장하지 않는다 — 쓰기·충돌 사본·보관본 정리 0, 보호자 안내(core.ui.notice.save_unavailable) 1회(불러오기 결과의 notice_key).
+func test_unopenable_primary_runs_without_saving() -> void:
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, _save_text(10))
+	_storage.set_unreadable(&"slot_1", SaveStoragePort.Copy.PRIMARY)
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.BACKUP, _save_text(5))
+	var sm := _manager()
+	var conflicts: Array = []
+	var read_only_events: Array = []
+	sm.conflict_detected.connect(func(n: String) -> void: conflicts.append(n))
+	sm.read_only_changed.connect(func(v: bool) -> void: read_only_events.append(v))
+	var r := sm.load_or_create()
+	assert_str(String(r.status)).override_failure_message("status=%s conflict=%s writes=%d" % [r.status, sm.has_conflict(),
+			_storage.write_attempts]).is_equal("unavailable")
+	assert_str(r.notice_key).is_equal("core.ui.notice.save_unavailable")
+	assert_bool(sm.is_save_unavailable()).is_true()
+	assert_int(sm.get_data().coins).is_equal(5)   # 읽을 수 있는 최선본
+	assert_bool(sm.has_conflict()).is_false()
+	assert_bool(sm.is_read_only()).is_false()    # M-5·SM-8 뜻의 읽기 전용이 아니다(메인 메뉴 "업데이트해 주세요" 문구가 뜨지 않게)
+	assert_int(_storage.write_attempts).is_equal(0)
+	# 이번 실행 저장 0: 디바운스·즉시 저장·초안·종료 flush·진행 처음부터
+	sm.get_data().coins = 105
+	sm.mark_dirty(&"runs_total")
+	_clock.advance(DEBOUNCE_PLUS)
+	sm.poll()
+	assert_int(sm.save_now(&"stage_success")).is_equal(ERR_UNAVAILABLE)
+	sm.put_draft(&"adventure_island.s01", {"format": "boko.program", "schema_version": 1, "next_node_seq": 1,
+			"variables": [], "functions": [], "main": []})
+	assert_bool(sm.get_draft(&"adventure_island.s01").is_empty()).is_false()   # 메모리에는 있다
+	assert_int(sm.flush()).is_equal(ERR_UNAVAILABLE)
+	var reset := sm.reset_progress()
+	assert_bool(reset.has_error_code(&"save_unavailable")).is_true()
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_int(_storage.count_files("saves/slot_1.conflict-")).is_equal(0)
+	assert_int(_storage.count_files("saves/slot_1.corrupt-")).is_equal(0)
+	assert_array(conflicts).is_empty()
+	assert_array(read_only_events).is_empty()
+	assert_array(_save_failed).is_empty()   # "다른 창" 안내도, 쓰기 실패 토스트도 없다 — 안내는 notice_key 하나
+	assert_array(_toasts).is_empty()
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	# 다음 실행에 파일이 다시 열리면 원래 PRIMARY 그대로 — 진행이 되돌아가지 않았다
+	_storage.set_unreadable(&"slot_1", SaveStoragePort.Copy.PRIMARY, false)
+	var sm2 := _manager()
+	assert_str(String(sm2.load_or_create().status)).is_equal("loaded")
+	assert_int(sm2.get_data().coins).is_equal(10)
+	sm2.get_data().coins = 11
+	assert_int(sm2.save_now(&"stage_success")).is_equal(OK)
+
+
+## 같은 규칙의 다른 자리: 되살리기 순서에서 정상본보다 앞에 있는 사본이 열리지 않으면 그 사본이 가장 새것일 수 있다 —
+## 되살리기 쓰기가 그것을 덮거나(1단계 TEMP) 지우지(3단계 BACKUP) 않게 저장하지 않는다. 읽을 사본이 하나도 없으면 기본값으로.
+func test_unopenable_copy_before_a_good_one_disables_saving() -> void:
+	const P := SaveStoragePort.Copy.PRIMARY
+	const B := SaveStoragePort.Copy.BACKUP
+	const TMP := SaveStoragePort.Copy.TEMP
+	# (가) PRIMARY 없음 + TEMP 열리지 않음(5단계 중단 흔적일 수 있다) + BACKUP 정상
+	_storage.put_text(&"slot_1", TMP, _save_text(9))
+	_storage.set_unreadable(&"slot_1", TMP)
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	var r := _manager().load_or_create()
+	assert_str(String(r.status)).is_equal("unavailable")
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	# (나) PRIMARY 손상 + BACKUP 열리지 않음 → 기본값으로 놀되 손상본 보관·새 저장 쓰기도 없다(옛 BACKUP을 지우지 않게)
+	_reset()
+	_storage.put_text(&"slot_1", P, "garbage")
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	_storage.set_unreadable(&"slot_1", B)
+	var sm2 := _manager()
+	var r2 := sm2.load_or_create()
+	assert_str(String(r2.status)).is_equal("unavailable")
+	assert_int(sm2.get_data().coins).is_equal(0)
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_str(_storage.get_text(&"slot_1", P)).is_equal("garbage")
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	# (다) 열리지 않는 사본이 정상본 **뒤**에 있으면(읽지 않음) 평소대로
+	_reset()
+	_storage.put_text(&"slot_1", P, _save_text(6))
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	_storage.set_unreadable(&"slot_1", B)
+	var sm3 := _manager()
+	assert_str(String(sm3.load_or_create().status)).is_equal("loaded")
+	assert_bool(sm3.is_save_unavailable()).is_false()
+	assert_int(sm3.save_now(&"x")).is_equal(OK)

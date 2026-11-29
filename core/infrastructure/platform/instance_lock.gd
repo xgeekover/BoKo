@@ -5,12 +5,19 @@ extends RefCounted
 ##   LK-1 잠금 = 디렉터리 <root>boko.lock/ 을 DirAccess.make_dir_absolute()로 만든다 — 있으면 ERR_ALREADY_EXISTS(배타 생성, G-12).
 ##        만든 쪽이 owner.json(token 16바이트 hex·pid(정보용)·started_unix·refreshed_unix)을 쓴다.
 ##   LK-2 하트비트: refresh()가 refreshed_unix를 다시 쓴다(owner.json.tmp → 옛 파일 삭제 → rename). 부르는 간격(5 s)은 Main 몫.
-##   LK-3 오래된 잠금 = now − refreshed > 15 s ∨ refreshed − now > 60 s(시계 되돌림) ∨ owner.json이 100 ms 뒤 다시 읽어도 없거나 깨짐.
+##        삭제·rename은 실패하면 50 ms 간격 최대 3회 다시 시도(§5.4와 같은 원칙 — 백신·색인기의 일시적 공유 위반).
+##   소유 기록(C-3, 수정 라운드 FX-1 — 검토 A-01): owner.json, **owner.json이 없으면 owner.json.tmp**. rename까지 끝내 실패해
+##        owner.json이 없고 tmp만 남아도 그 tmp가 소유 기록이다 — 두 번째 실행은 그 기록으로 판정하고(살아 있으면 held),
+##        주인의 다음 하트비트는 owner.json을 직접 다시 만든다(tmp를 덮지 않아 기록이 비는 순간이 없다).
+##   LK-3 오래된 잠금 = now − refreshed > 15 s ∨ refreshed − now > 60 s(시계 되돌림) ∨ 소유 기록이 100 ms 뒤 다시 읽어도 없거나 깨짐.
 ##        **PID 생존은 보지 않는다**(4.7.2 OS.is_process_running은 자식 프로세스만 — G-11).
 ##   LK-4 회수: 판정에 쓴 token을 다시 읽어 같을 때만 지우고 make_dir를 1회 다시 시도 → 성공 acquired_stale, 경합에서 지면 held.
+##        해제·회수는 잠금 디렉터리 안의 **모든 파일**(숨김 파일 `.DS_Store`·`._*` 포함 — 검토 A-03)을 지운 뒤 디렉터리를 지운다.
+##        디렉터리 밖은 건드리지 않고, 안의 하위 디렉터리로는 들어가지 않는다(링크는 링크만 지운다 — 대상 불변).
 ##   LK-6 잠금 디렉터리를 만들 수 없음 → unavailable(잠금 없이 진행 — WARN은 App 몫).
-##   LK-7 refresh()가 false = 잠금이 더는 내 것이 아님(회수당함·지워짐) — 이후 쓰기 0.
-## 시각은 ClockPort로만(테스트 = FakeClock). 기다리기(100 ms)는 sleep Callable(기본 SystemClock.delay_msec — 테스트는 FakeClock.advance).
+##   LK-7 refresh()가 false = 잠금이 더는 내 것이 아님(회수당함·지워짐) — 이후 쓰기 0. 쓰기의 일시적 실패는 잃음이 아니다(true).
+## 시각은 ClockPort로만(테스트 = FakeClock). 기다리기(100 ms·50 ms)는 sleep Callable(기본 SystemClock.delay_msec — 테스트는 FakeClock).
+## 테스트 훅: set_fault_injector(f) — f(step) -> Error(OK가 아니면 그 단계의 그 시도를 실패로), 단계 owner_write · owner_remove · owner_rename.
 
 const LOCK_DIR_NAME: String = "boko.lock"
 const OWNER_FILE: String = "owner.json"
@@ -19,6 +26,8 @@ const HEARTBEAT_SEC: int = 5          # LK-2 — Main._process가 이 간격으�
 const STALE_AFTER_SEC: int = 15       # LK-3 — 하트비트 3번 놓침
 const CLOCK_BACK_SEC: int = 60        # LK-3 — refreshed가 now보다 이만큼 넘게 미래
 const RECHECK_DELAY_MS: int = 100     # LK-3 — owner.json 없음·깨짐 재확인
+const RETRY_COUNT: int = 3            # 삭제·rename 다시 시도 횟수(첫 시도 + 3, §5.4와 같다)
+const RETRY_DELAY_MS: int = 50
 
 var _clock: ClockPort
 var _sleep: Callable
@@ -27,6 +36,7 @@ var _token: String = ""
 var _started_unix: int = 0
 var _held: bool = false
 var _lost: bool = false
+var _fault: Callable = Callable()
 
 
 func _init(clock: ClockPort, sleep_ms: Callable = Callable()) -> void:
@@ -88,7 +98,7 @@ func refresh() -> bool:
 		_lost = true
 		_held = false
 		return false
-	_write_owner(_clock.unix_now())
+	_write_owner(_clock.unix_now())   # 실패해도 소유 기록(owner.json 또는 tmp)은 남는다 — 일시적 실패 = true(LK-7)
 	return true
 
 
@@ -102,6 +112,11 @@ func release() -> void:
 		_lost = true
 		return
 	_remove_lock_dir()
+
+
+## 테스트 훅(제품 경로에서는 부르지 않는다). f(step) -> Error. 빈 Callable = 끔.
+func set_fault_injector(f: Callable) -> void:
+	_fault = f
 
 
 func is_held() -> bool:
@@ -120,17 +135,13 @@ func owner_path() -> String:
 	return lock_dir() + "/" + OWNER_FILE
 
 
-## owner.json을 읽어 검증한 값({token, pid, started_unix, refreshed_unix}). 없거나 깨졌으면 {}.
+## 소유 기록을 읽어 검증한 값({token, pid, started_unix, refreshed_unix}): owner.json, 없거나 깨졌으면 owner.json.tmp
+## (하트비트의 rename이 끝내 실패한 자리 — C-3). 둘 다 없거나 깨졌으면 {}.
 func read_owner() -> Dictionary:
-	var path: String = owner_path()
-	if not FileAccess.file_exists(path):
-		return {}
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var text: String = f.get_as_text()
-	f.close()
-	return parse_owner(text)
+	var owner: Dictionary = _read_owner_file(owner_path())
+	if owner.is_empty():
+		owner = _read_owner_file(owner_path() + ".tmp")
+	return owner
 
 
 ## owner.json 텍스트 → 검증된 사전(형식·버전·token 32 hex·정수 필드). 아니면 {}.
@@ -181,32 +192,90 @@ func _unavailable(res: InstanceLockResult, code: StringName, message: String) ->
 	return res
 
 
-## owner.json.tmp에 쓰고 → 옛 owner.json 삭제 → rename(기존 파일 위 rename에 기대지 않음 — ADR-0007과 같은 원칙).
+## owner.json이 있으면: owner.json.tmp에 쓰고 → 옛 owner.json 삭제 → rename(기존 파일 위 rename에 기대지 않음 — ADR-0007과 같은 원칙).
+##   삭제·rename은 다시 시도(RETRY_COUNT × RETRY_DELAY_MS). 삭제가 끝내 실패 = 옛 owner.json 그대로(tmp 지움).
+##   rename이 끝내 실패 = owner.json 없음 + tmp(새 기록) — read_owner가 tmp를 소유 기록으로 읽는다(C-3).
+## owner.json이 없거나 깨졌으면(처음 잡을 때, 또는 지난 하트비트의 rename 실패로 tmp만 남은 자리): owner.json을 직접 쓴다 —
+##   쓰는 동안 깨진 owner.json은 읽는 쪽이 tmp(직전 기록)로 대신하고, 다 쓴 뒤 tmp를 지운다(기록이 비는 순간이 없다).
 func _write_owner(refreshed_unix: int) -> bool:
 	var path: String = owner_path()
 	var tmp: String = path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	var text: String = owner_text(_token, OS.get_process_id(), _started_unix, refreshed_unix)
+	if _read_owner_file(path).is_empty():
+		if not _write_text(path, text):
+			return false
+		_remove_quiet(tmp)
+		return true
+	if not _write_text(tmp, text):
+		_remove_quiet(tmp)
+		return false
+	if _retry(&"owner_remove", func() -> Error: return DirAccess.remove_absolute(path)) != OK:
+		_remove_quiet(tmp)
+		return false
+	return _retry(&"owner_rename", func() -> Error: return DirAccess.rename_absolute(tmp, path)) == OK
+
+
+func _write_text(path: String, text: String) -> bool:
+	if _inject(&"owner_write") != OK:
+		return false
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(owner_text(_token, OS.get_process_id(), _started_unix, refreshed_unix))
+	f.store_string(text)
 	f.flush()
 	var err: Error = f.get_error()
 	f.close()
-	if err != OK:
-		DirAccess.remove_absolute(tmp)
-		return false
-	if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
-		DirAccess.remove_absolute(tmp)
-		return false
-	return DirAccess.rename_absolute(tmp, path) == OK
+	return err == OK
 
 
+static func _read_owner_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var text: String = f.get_as_text()
+	f.close()
+	return parse_owner(text)
+
+
+## 첫 시도 + 최대 RETRY_COUNT번 다시 시도, 사이마다 RETRY_DELAY_MS(sleep Callable). 성공 OK, 최종 실패 ERR_FILE_CANT_WRITE.
+func _retry(step: StringName, op: Callable) -> Error:
+	for attempt: int in range(RETRY_COUNT + 1):
+		if attempt > 0:
+			_sleep.call(RETRY_DELAY_MS)
+		if _inject(step) != OK:
+			continue
+		var v: Variant = op.call()
+		if typeof(v) == TYPE_INT and int(v) == OK:
+			return OK
+	return ERR_FILE_CANT_WRITE
+
+
+static func _remove_quiet(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
+func _inject(step: StringName) -> Error:
+	if not _fault.is_valid():
+		return OK
+	var v: Variant = _fault.call(step)
+	if typeof(v) != TYPE_INT:
+		return OK
+	return v
+
+
+## 잠금 디렉터리 안의 파일을 모두(숨김 파일 포함) 지우고 디렉터리를 지운다. 하위 디렉터리로는 들어가지 않는다 — 있으면 디렉터리
+## 삭제가 실패해 false(회수 = unavailable). 링크 파일은 링크만 지운다(remove = unlink — 대상 불변). 디렉터리 밖은 건드리지 않는다.
 func _remove_lock_dir() -> bool:
 	var dir: String = lock_dir()
 	if not DirAccess.dir_exists_absolute(dir):
 		return true
-	for file_name: String in [OWNER_FILE, OWNER_FILE + ".tmp"]:
-		if FileAccess.file_exists(dir + "/" + file_name):
+	var d := DirAccess.open(dir)
+	if d != null:
+		d.include_hidden = true
+		for file_name: String in d.get_files():
 			DirAccess.remove_absolute(dir + "/" + file_name)
 	return DirAccess.remove_absolute(dir) == OK
 

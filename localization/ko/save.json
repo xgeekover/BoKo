@@ -1,0 +1,10 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "저장 안내(보호자용, 해요체 — D-035). 저장 파일을 열 수 없어 이번 실행은 저장하지 않을 때 SaveManager가 불러오기 결과의 notice_key로 돌려주는 키(수정 라운드 C-2 — 검토 A-04).",
+  "messages": {
+    "core.ui.notice.save_unavailable": "기록 파일을 열 수 없어 이번에는 저장하지 않아요. 원래 기록은 그대로 있어요."
+  }
+}

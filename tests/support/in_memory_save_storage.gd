@@ -4,7 +4,7 @@ extends SaveStoragePort
 ## 의미는 FileSaveStorage와 같게 맞춘다(§5.4): 파일 이름(SaveFileNames), PRIMARY → BACKUP 이동, TEMP 없음(성공 시),
 ## 지문 "<size>:<mtime>:<sha256>"(`""` = FP_ABSENT, FP_UNREADABLE = 언제나 불일치, FP_UNCHECKED는 settings만), 보관본 개수 규칙.
 ## 실패 주입: fail_next_write(err) — 다음 write_text_atomic이 아무것도 바꾸지 않고 err(1단계 실패와 같은 상태).
-##           fail_next_aside / fail_next_preserve, set_unreadable(doc, copy) — 읽기 io_error·지문 FP_UNREADABLE.
+##           fail_next_aside / fail_next_preserve, set_unreadable(doc, copy) — 읽기 io_error·지문 FP_UNREADABLE·보관(복사) 실패.
 ## "디스크"를 직접 바꾸기: put_text(doc, copy, text) — 다른 인스턴스의 쓰기·손상 흉내(수정 시각도 새로).
 ## 기록: ops(호출 순서 — "read:slot_1:PRIMARY", "write:slot_1", "aside:slot_1:conflict-…", "preserve:slot_1:PRIMARY:…"),
 ##       write_attempts(쓰기 계열 호출 수 — 실패 포함).
@@ -192,6 +192,8 @@ func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error:
 	var src: String = SaveFileNames.copy_name(doc, from_copy)
 	if not files.has(src):
 		return ERR_FILE_NOT_FOUND
+	if _unreadable.has(src):
+		return ERR_FILE_CANT_WRITE   # 실물과 같다 — 열리지 않는 파일은 복사도 못 한다(copy_absolute가 읽어야 함)
 	var rel: String = SaveFileNames.preserve_name(doc, suffix)
 	files[rel] = (files[src] as Dictionary).duplicate(true)
 	_prune(doc, rel)

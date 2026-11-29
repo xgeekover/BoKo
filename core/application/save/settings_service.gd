@@ -6,6 +6,9 @@ extends RefCounted
 ##   손상(파싱 실패·형식 아님)이면 settings.corrupt-<그 파일 수정 시각>.json으로 보관하고 기본값(SD-T13·IT-SL-06) — BACKUP으로
 ##   내려가지 않는다(설정은 기본값이 안전, 정본 "없음·손상 = 기본값"). 필드 하나가 틀리면 그 필드만 기본값(+ WARN).
 ##   더 새 버전(M-5·M-8) = 읽기 전용 — 메모리에서만 바꾸고 파일은 쓰지 않는다.
+##   **열 수 없음(io_error) ≠ 손상**(수정 라운드 C-2 — 검토 A-06): 읽으려던 설정 파일(PRIMARY, PRIMARY가 없으면 TEMP)이 있는데 열리지
+##   않으면 기본값을 메모리에서만 쓰고 이번 실행엔 설정 파일을 쓰지 않는다(보관·되살리기 쓰기·set_value 저장 0) + WARN 1회
+##   (settings_unavailable — Result 경고에도 같은 code). 다음 실행에 다시 열리면 원래 값 그대로.
 ## 쓰기 = write_text_atomic(&"settings", text, FP_UNCHECKED) — 설정은 단일 인스턴스 잠금(LK)만 쓴다(SM-7).
 ## load_or_default() 전(잠금 held — LK-5 포함)에는 쓰지 않는다(SM-10과 같은 규칙): set_value·set_locale = failure(&"not_loaded").
 ## 이 서비스에는 시계가 없다(§5.14.8 생성자) → 보관 이름·마이그레이션 시각 = 읽은 파일의 수정 시각(StorageReadResult.modified_unix).
@@ -24,6 +27,7 @@ var _migrator: SettingsMigrator
 var _data: SettingsData = null
 var _loaded: bool = false
 var _read_only: bool = false
+var _unavailable: bool = false   # C-2 — 설정 파일을 열 수 없어 이번 실행엔 쓰지 않는다(is_read_only()와 따로 — M-5 안내와 섞지 않게)
 
 
 ## migrator: 생략하면 제품 사슬. 테스트 전용 단계를 넣을 때만 준다(§5.14.8 시그니처 + 선택 인수).
@@ -46,12 +50,20 @@ func load_or_default() -> Result:
 	var rr: StorageReadResult = _storage.read_text(DOC, SaveStoragePort.Copy.PRIMARY)
 	if rr.status == &"not_found":
 		var tmp: StorageReadResult = _storage.read_text(DOC, SaveStoragePort.Copy.TEMP)
-		if tmp.status == &"ok":
+		if tmp.status == &"ok" or tmp.status == &"io_error":
 			rr = tmp
 			source = SaveStoragePort.Copy.TEMP
 	var warnings: Array[BokoError] = []
 	var heal: bool = false
-	if rr.status == &"not_found":
+	if rr.status == &"io_error":
+		# C-2: 손상이 아니다 — 보관(복사도 같은 이유로 실패)·기본값 다시 쓰기를 하지 않는다. 이번 실행은 메모리에서만.
+		_unavailable = true
+		_data = SettingsData.create_default(preferred)
+		var label: String = "temp" if source == SaveStoragePort.Copy.TEMP else "primary"
+		warnings.append(BokoError.make(&"settings_unavailable", "settings file could not be opened", "", {"copy": label}))
+		_warn("settings file could not be opened — defaults in memory, this run will not write settings",
+				{"code": "settings_unavailable", "copy": label})
+	elif rr.status == &"not_found":
 		_data = SettingsData.create_default(preferred)
 		_info("settings not found — defaults", {"locale": _data.locale})
 	else:
@@ -82,7 +94,7 @@ func load_or_default() -> Result:
 			elif source == SaveStoragePort.Copy.TEMP:
 				heal = true
 	_loaded = true
-	if heal and not _read_only:
+	if heal and not _read_only and not _unavailable:
 		_persist()
 	var res := Result.success(_data)
 	for w: BokoError in warnings:
@@ -195,7 +207,7 @@ func _parse(rr: StorageReadResult, preferred: String) -> Result:
 
 
 func _persist() -> Error:
-	if _read_only:
+	if _read_only or _unavailable:
 		return OK
 	var err: Error = _storage.write_text_atomic(DOC, JSON.stringify(_data.to_dict(), "  "), SaveStoragePort.FP_UNCHECKED)
 	if err != OK:

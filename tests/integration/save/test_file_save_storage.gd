@@ -27,13 +27,16 @@ func after_test() -> void:
 	assert_array(_sink.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_sink.unconsumed_errors())).is_empty()
 
 
+## 숨김 파일까지 지운다(DirAccess.get_files_at은 숨김 파일을 뺀다 — 남은 파일이 다음 실행을 오염시키지 않게).
 static func _wipe(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path):
 		return
-	for f: String in DirAccess.get_files_at(path):
+	var d := DirAccess.open(path)
+	d.include_hidden = true
+	for f: String in d.get_files():
 		DirAccess.remove_absolute(path.path_join(f))
-	for d: String in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
+	for sub: String in d.get_directories():
+		_wipe(path.path_join(sub))
 	DirAccess.remove_absolute(path)
 
 
@@ -309,3 +312,65 @@ func test_unchecked_only_for_settings_and_read_limits() -> void:
 	assert_str(String(st.read_text(SLOT).status)).is_equal("too_large")   # 크기부터 본다(§1.5)
 	assert_str(String(st.read_text(&"../x").status)).is_equal("io_error")
 	assert_str(st.get_fingerprint(&"../x")).is_equal(SaveStoragePort.FP_UNREADABLE)
+
+
+## F-01(수정 라운드 FX-1) 실제 파일: 세 사본이 모두 손상이면 셋 다 보관(바이트 그대로)한 뒤 새 저장을 PRIMARY에 쓴다 —
+## 되살리기 쓰기의 1단계(TEMP 덮기)·3단계(옛 BACKUP 삭제)가 읽지 못한 파일을 지우지 않게.
+func test_every_unreadable_copy_preserved_on_disk() -> void:
+	DirAccess.make_dir_recursive_absolute(ROOT + "saves")
+	for pair: Array in [["saves/slot_1.json", "bad-primary"], ["saves/slot_1.json.tmp", "bad-tmp"], ["saves/slot_1.json.bak", "bad-bak"]]:
+		var f := FileAccess.open(ROOT + String(pair[0]), FileAccess.WRITE)
+		f.store_string(String(pair[1]))
+		f.close()
+	_clock.set_unix(T0 + 5)
+	var r := _manager(_storage()).load_or_create()
+	assert_str(String(r.status)).is_equal("created_after_corrupt")
+	var t := T0 + 5
+	assert_array(Array(r.preserved)).is_equal(["slot_1.corrupt-%d.json" % t, "slot_1.corrupt-%d-tmp.json" % t,
+			"slot_1.corrupt-%d-bak.json" % t])
+	assert_str(_read("saves/slot_1.corrupt-%d.json" % t)).is_equal("bad-primary")
+	assert_str(_read("saves/slot_1.corrupt-%d-tmp.json" % t)).is_equal("bad-tmp")
+	assert_str(_read("saves/slot_1.corrupt-%d-bak.json" % t)).is_equal("bad-bak")
+	assert_bool(_exists("saves/slot_1.json.tmp")).is_false()
+	var j := JSON.new()
+	assert_int(j.parse(_read("saves/slot_1.json"))).is_equal(OK)   # 새 저장(되살리기 쓰기)
+	assert_str(String((j.data as Dictionary)["format"])).is_equal("boko.save")
+
+
+## C-2를 받치는 읽기 재시도(수정 라운드 FX-1 — 검토 A-04 "읽기에는 재시도가 없다"): 있는 파일이 잠깐 열리지 않으면(백신·색인기)
+## 50 ms 간격 최대 3회 다시 연다 — 실제 권한으로 만들고, 기다리기 Callable 안에서 권한을 되돌려 "잠깐"을 흉내(실제로 기다리지 않는다).
+func test_read_open_retries_transient_failure() -> void:
+	var st := _storage()
+	assert_int(st.write_text_atomic(SLOT, _save_text(4), SaveStoragePort.FP_ABSENT)).is_equal(OK)
+	var path := ROOT + "saves/slot_1.json"
+	var fp := st.get_fingerprint(SLOT)
+	# ① 첫 열기만 실패 → 한 번 기다린 뒤 성공(read_text·get_fingerprint 둘 다)
+	var waits: Array[int] = []
+	var flaky := FileSaveStorage.new(ROOT, func(ms: int) -> void:
+		waits.append(ms)
+		FileAccess.set_unix_permissions(path, 420)
+	)
+	FileAccess.set_unix_permissions(path, 0)
+	if FileAccess.open(path, FileAccess.READ) != null:
+		FileAccess.set_unix_permissions(path, 420)
+		fail("this file system ignores permissions — cannot make slot_1.json unreadable here")
+		return
+	var rr := flaky.read_text(SLOT)
+	assert_str(String(rr.status)).is_equal("ok")
+	assert_str(rr.text).is_equal(_save_text(4))
+	assert_array(waits).is_equal([FileSaveStorage.RETRY_DELAY_MS])
+	waits.clear()
+	FileAccess.set_unix_permissions(path, 0)
+	assert_str(flaky.get_fingerprint(SLOT)).is_equal(fp)
+	assert_array(waits).is_equal([FileSaveStorage.RETRY_DELAY_MS])
+	# ② 계속 열리지 않음 → 첫 시도 + 3회 뒤 io_error · FP_UNREADABLE(지문 FP_ABSENT로 착각하지 않는다)
+	FileAccess.set_unix_permissions(path, 0)
+	_clock.sleeps.clear()
+	assert_str(String(st.read_text(SLOT).status)).is_equal("io_error")
+	assert_str(st.get_fingerprint(SLOT)).is_equal(SaveStoragePort.FP_UNREADABLE)
+	assert_array(_clock.sleeps).is_equal([50, 50, 50, 50, 50, 50])
+	FileAccess.set_unix_permissions(path, 420)
+	# 0바이트 파일(전원 끊김 흔적)의 지문 — 엔진 오류 줄 없이 빈 입력의 해시
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.close()
+	assert_str(st.get_fingerprint(SLOT)).ends_with(":" + "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
