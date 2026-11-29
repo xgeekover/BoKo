@@ -156,7 +156,7 @@ func test_load_notice_shown_once_after_main_menu() -> void:
 	assert_bool(sh.services.game.back_to_main_menu().ok).is_true()
 	await sh.idle()
 	assert_array(Array(sh.ui().get_stack_ids())).is_equal(["main_menu"])
-	sh.mem_log.consume_all_errors()   # 손상본 보관·복구 경로의 의도된 기록이 있으면 소비
+	# (B-09: 이 경로는 ERROR 0 — 예전의 consume_all_errors() 전부 소비를 지웠다. after_test가 예상 밖 ERROR를 잡는다)
 
 
 ## Core 카탈로그 실패(Core 버그) → BOOT_ERROR(core.ui.notice.boot_failed) — 저장은 읽지 않는다(SM-10), 모듈 발견 없음
@@ -171,4 +171,6 @@ func test_core_catalog_failure_shows_boot_error() -> void:
 	assert_str(String(sh.ui().top_screen_id())).is_equal("boot_error")
 	assert_bool(sh.services.save.is_loaded()).is_false()
 	assert_int(storage.write_ops_for(&"slot_1")).is_equal(0)
-	assert_int(sh.mem_log.consume_all_errors()).is_greater_equal(1)
+	# 의도된 ERROR만 하나씩 소비(B-09 — 전부 소비하면 같은 경로의 예상 밖 ERROR를 놓친다): 카탈로그 en 없음 · 부팅 실패 보고
+	assert_int(sh.mem_log.consume(BokoLog.Level.ERROR, &"i18n", &"LOC_REQUIRED_LOCALE_MISSING")).is_equal(1)
+	assert_int(sh.mem_log.consume(BokoLog.Level.ERROR, &"boot", &"core_catalog_invalid")).is_equal(1)

@@ -71,7 +71,10 @@ func test_logs_and_reports_have_no_personal_data() -> void:
 	assert_object(boot_route).is_not_null()
 	_errors.append(boot_route.error)
 	await sh2.close()
-	assert_int(mem2.consume_all_errors()).is_greater_equal(1)
+	# 의도된 ERROR만 하나씩 소비(B-09): 카탈로그 en 없음 · 부팅 실패 보고 — 나머지가 있으면 실패
+	assert_int(mem2.consume(BokoLog.Level.ERROR, &"i18n", &"LOC_REQUIRED_LOCALE_MISSING")).is_equal(1)
+	assert_int(mem2.consume(BokoLog.Level.ERROR, &"boot", &"core_catalog_invalid")).is_equal(1)
+	assert_array(mem2.unconsumed_errors()).override_failure_message(str(mem2.unconsumed_errors())).is_empty()
 	# --- 검사
 	var terms: Dictionary = {"nicknames": [NICK], "absolute_paths": [ProjectSettings.globalize_path("user://"),
 			ProjectSettings.globalize_path("res://")], "usernames": []}

@@ -10,7 +10,10 @@ extends Node
 ##   → 저장 load_or_create(안내 키 보관 — D44-1) → (progression.reconcile = P4) → game.start().
 ## 불러오기 안내(D44-1): SaveLoadResult.notice_key를 보관했다가 **메인 메뉴가 처음 열린 뒤 한 번** notice 대화 상자로 보여 준다.
 ## 디버그 빌드 개발 인수(App 몫 — 조립 인수는 CompositionRoot): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12),
-##   `--ui-tour --out=<절대 폴더>`(P1 화면 순회 스크린샷 → 끝나면 T16 — W2 ui_tour의 P1 최소판, N-E15). 릴리스 = 무시 + WARN.
+##   `--ui-tour --out=<절대 폴더>`(P1 화면 순회 스크린샷 → 끝나면 T16 — W2 ui_tour의 P1 최소판, N-E15),
+##   `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 진행 저장 save_now를 한 번씩 부르고 결과를 INFO
+##   `dev save probe {"code":"dev_save_probe","result":<Error>,"tag":"boot|quit"}`로 남긴다: P1에는 진행을 바꾸는 공개 경로가 없어
+##   하네스가 "잠금 회수 뒤에도 실제로 저장된다"를 볼 길이 이것뿐. presentation/app — R-19 예외 안). 릴리스 = 무시 + WARN.
 
 ## D-017 최소 창 크기 — project.godot에 최소 크기 설정이 없어(Godot 4.7.2 ProjectSettings 확인) 여기서 적용한다(PHASE1_NOTES N-07).
 const MIN_WINDOW_SIZE := Vector2i(1280, 720)
@@ -27,6 +30,7 @@ var _dev_lock_active: bool = false
 var _dev_next_refresh_msec: int = 0
 var _pending_notice: String = ""
 var _boot_outcome: StringName = &""
+var _save_probe: bool = false
 
 
 func _ready() -> void:
@@ -231,6 +235,7 @@ func _start_dev_tools(s: AppServices) -> void:
 	var auto_quit: float = -1.0
 	var tour_out: String = ""
 	var tour: bool = false
+	var probe: bool = false
 	for a: String in args:
 		if a.begins_with("--auto-quit="):
 			auto_quit = float(a.substr(len("--auto-quit=")))
@@ -238,11 +243,16 @@ func _start_dev_tools(s: AppServices) -> void:
 			tour = true
 		elif a.begins_with("--out="):
 			tour_out = a.substr(len("--out="))
-	if auto_quit < 0.0 and not tour:
+		elif a == "--save-probe":
+			probe = true
+	if auto_quit < 0.0 and not tour and not probe:
 		return
 	if not s.platform.is_debug_build():
 		s.logger.warn(&"boot", "developer arguments are ignored in release builds", {"code": "dev_args_ignored"})
 		return
+	_save_probe = probe and _boot_outcome == &"started"
+	if _save_probe:
+		_run_save_probe(s, "boot")
 	if tour:
 		var tour_script: GDScript = load(UI_TOUR_SCRIPT) as GDScript
 		var node: Node = tour_script.new() as Node
@@ -256,8 +266,17 @@ func _start_dev_tools(s: AppServices) -> void:
 
 func _on_auto_quit() -> void:
 	if _services != null:
+		if _save_probe:
+			_run_save_probe(_services, "quit")
 		_services.logger.info(&"boot", "auto-quit (developer argument) — quitting through T16", {})
 		_quit_through_t16()
+
+
+## `--save-probe`(디버그): 진행 저장을 지금 한 번 — 결과 코드를 INFO 표식으로(하네스 B-10이 읽는다)
+func _run_save_probe(s: AppServices, tag: String) -> void:
+	var err: Error = s.save.save_now(StringName("dev_probe_" + tag))
+	s.logger.info(&"boot", "dev save probe", {"code": "dev_save_probe", "tag": tag, "result": err,
+			"conflict": s.save.has_conflict()})
 
 
 ## T16 앞에 열린 화면이 기다리던 저장(설정 화면 500 ms 디바운스 등)을 먼저 끝낸다 — request_quit은 잠금을 풀고 끝내므로
