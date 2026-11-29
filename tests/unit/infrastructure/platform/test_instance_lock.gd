@@ -21,15 +21,19 @@ func after_test() -> void:
 	_wipe(ROOT)
 
 
+## 숨김 파일(.DS_Store 등)까지 지운다 — DirAccess.get_files_at()은 숨김 파일을 빼므로(include_hidden 기본 false) 그걸로 지우면
+## 테스트가 남긴 숨김 파일이 다음 실행의 잠금 폴더를 오염시킨다(검토 A 재현 환경이 그랬다).
 static func _wipe(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path):
 		if FileAccess.file_exists(path.trim_suffix("/")):
 			DirAccess.remove_absolute(path.trim_suffix("/"))
 		return
-	for f: String in DirAccess.get_files_at(path):
+	var d := DirAccess.open(path)
+	d.include_hidden = true
+	for f: String in d.get_files():
 		DirAccess.remove_absolute(path.path_join(f))
-	for d: String in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
+	for sub: String in d.get_directories():
+		_wipe(path.path_join(sub))
 	DirAccess.remove_absolute(path)
 
 
@@ -224,4 +228,153 @@ func test_platform_adapter_delegates_lock() -> void:
 	other.release_instance_lock()
 	assert_bool(DirAccess.dir_exists_absolute(ROOT + "boko.lock")).is_true()
 	adapter.release_instance_lock()
+	assert_bool(DirAccess.dir_exists_absolute(ROOT + "boko.lock")).is_false()
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(검토 A-01·A-03)
+
+## 하트비트가 옛 owner.json을 지운 뒤 rename(tmp → owner.json)이 실패한 상태 = 잠금 폴더에 owner.json.tmp만 남음.
+## A는 1 s 전에 하트비트를 했다(살아 있다) — 두 번째 실행은 그 기록을 보고 held여야 한다(회수하면 두 인스턴스가 함께 돈다).
+func test_owner_left_only_as_tmp_is_still_a_live_lock() -> void:
+	var a := _lock()
+	assert_str(String(a.acquire(ROOT).status)).is_equal("acquired")
+	DirAccess.rename_absolute(ROOT + "boko.lock/owner.json", ROOT + "boko.lock/owner.json.tmp")
+	_clock.advance_sec(1)
+	var b := _lock()
+	var r := b.acquire(ROOT)
+	assert_str(String(r.status)).override_failure_message("second instance got '%s' while the first is alive" % r.status) \
+			.is_equal("held")
+	assert_int(r.holder_started_unix).is_equal(T0)
+	assert_str(String(a.read_owner().get("token", ""))).is_equal(a.get_token())   # tmp도 소유 기록으로 읽힌다
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json.tmp")).is_true()   # B는 아무것도 건드리지 않았다
+
+
+## 같은 상태에서 A의 다음 하트비트: 잠금을 잃은 것이 아니다(LK-7) — true, owner.json을 되살리고 tmp는 남기지 않는다.
+func test_heartbeat_restores_owner_left_only_as_tmp() -> void:
+	var a := _lock()
+	a.acquire(ROOT)
+	DirAccess.rename_absolute(ROOT + "boko.lock/owner.json", ROOT + "boko.lock/owner.json.tmp")
+	_clock.advance_sec(InstanceLock.HEARTBEAT_SEC)
+	assert_bool(a.refresh()).override_failure_message("own lock considered lost after one transient rename failure").is_true()
+	assert_bool(a.is_held()).is_true()
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json")).is_true()
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json.tmp")).is_false()
+	var owner := InstanceLock.parse_owner(FileAccess.get_file_as_string(ROOT + "boko.lock/owner.json"))
+	assert_str(String(owner.get("token", ""))).is_equal(a.get_token())
+	assert_int(int(owner.get("refreshed_unix", 0))).is_equal(T0 + InstanceLock.HEARTBEAT_SEC)
+	_clock.advance_sec(InstanceLock.HEARTBEAT_SEC)
+	assert_bool(a.refresh()).is_true()
+	assert_str(String(_lock().acquire(ROOT).status)).is_equal("held")
+
+
+## 잠금 폴더 안의 낯선 파일(macOS Finder `.DS_Store`·`._owner.json` 등): 정상 해제는 폴더를 지워야 하고, 다음 실행은 바로 acquired.
+func test_release_removes_foreign_files_in_lock_dir() -> void:
+	var a := _lock()
+	assert_str(String(a.acquire(ROOT).status)).is_equal("acquired")
+	_put(ROOT + "boko.lock/.DS_Store", "finder")
+	_put(ROOT + "boko.lock/._owner.json", "appledouble")
+	_put(ROOT + "boko.lock/notes.txt", "x")
+	_put(ROOT + "keep.txt", "outside")
+	_put(ROOT + ".DS_Store", "outside-hidden")
+	a.release()
+	assert_bool(DirAccess.dir_exists_absolute(ROOT + "boko.lock")).override_failure_message("lock dir left behind after release") \
+			.is_false()
+	var b := _lock()
+	var r := b.acquire(ROOT)
+	assert_str(String(r.status)).override_failure_message("next launch: status=%s code=%s" % [r.status,
+			String(r.error.code) if r.error != null else ""]).is_equal("acquired")
+	b.release()
+	# 잠금 폴더 밖은 건드리지 않는다
+	assert_str(FileAccess.get_file_as_string(ROOT + "keep.txt")).is_equal("outside")
+	assert_str(FileAccess.get_file_as_string(ROOT + ".DS_Store")).is_equal("outside-hidden")
+
+
+## 오래된 잠금 + 낯선 파일: 회수가 폴더 안 파일을 모두 지우고 잡는다(acquired_stale). 폴더 밖·링크가 가리키는 대상은 그대로.
+func test_stale_reclaim_removes_foreign_files_only_inside_lock_dir() -> void:
+	_plant_owner(InstanceLock.owner_text(_token("e"), 4242, T0 - 100, T0 - 40))
+	_put(ROOT + "boko.lock/.DS_Store", "finder")
+	_put(ROOT + "boko.lock/owner.json.tmp", "{ half")
+	DirAccess.make_dir_recursive_absolute(ROOT + "saves")
+	_put(ROOT + "saves/slot_1.json", "progress")
+	_put(ROOT + "outside_target.txt", "target")
+	var linked: bool = DirAccess.open(ROOT).create_link(ProjectSettings.globalize_path(ROOT + "outside_target.txt"),
+			ProjectSettings.globalize_path(ROOT + "boko.lock/link_to_outside")) == OK
+	var b := _lock()
+	var r := b.acquire(ROOT)
+	assert_str(String(r.status)).override_failure_message("reclaim: status=%s code=%s" % [r.status,
+			String(r.error.code) if r.error != null else ""]).is_equal("acquired_stale")
+	assert_str(String(b.read_owner().get("token", ""))).is_equal(b.get_token())
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/.DS_Store")).is_false()
+	assert_str(FileAccess.get_file_as_string(ROOT + "saves/slot_1.json")).is_equal("progress")
+	assert_str(FileAccess.get_file_as_string(ROOT + "outside_target.txt")).is_equal("target")
+	if GodotPlatformAdapter.new().get_os_family() in [&"macos", &"linux"]:
+		assert_bool(linked).override_failure_message("symlink could not be created for the check").is_true()
+	if linked:
+		assert_bool(FileAccess.file_exists(ROOT + "boko.lock/link_to_outside")).is_false()   # 링크만 지우고 대상은 그대로
+	b.release()
+	assert_bool(DirAccess.dir_exists_absolute(ROOT + "boko.lock")).is_false()
+	assert_str(FileAccess.get_file_as_string(ROOT + "outside_target.txt")).is_equal("target")
+
+
+static func _put(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## 하트비트 rename이 두 번 실패한 뒤 성공(백신·색인기의 일시적 공유 위반 흉내): 50 ms 간격으로 다시 시도해 owner.json이 남는다.
+func test_heartbeat_rename_retries_transient_failure() -> void:
+	var a := _lock()
+	a.acquire(ROOT)
+	var fails := [2]
+	a.set_fault_injector(func(step: StringName) -> Error:
+		if step == &"owner_rename" and int(fails[0]) > 0:
+			fails[0] = int(fails[0]) - 1
+			return ERR_FILE_CANT_WRITE
+		return OK
+	)
+	_clock.sleeps.clear()
+	_clock.advance_sec(InstanceLock.HEARTBEAT_SEC)
+	assert_bool(a.refresh()).is_true()
+	assert_array(_clock.sleeps).is_equal([InstanceLock.RETRY_DELAY_MS, InstanceLock.RETRY_DELAY_MS])
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json")).is_true()
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json.tmp")).is_false()
+	assert_int(int(a.read_owner().get("refreshed_unix", 0))).is_equal(T0 + InstanceLock.HEARTBEAT_SEC)
+
+
+## rename이 재시도까지 모두 실패(옛 owner.json은 이미 지워짐): 그 하트비트는 true(LK-7 일시적 실패), 두 번째 실행은 held,
+## 다음 하트비트가 owner.json을 되살린다 — "owner.json이 사라진 상태"가 잠금 상실·회수로 이어지지 않는다(C-3).
+func test_heartbeat_rename_failure_never_leaves_lock_unowned() -> void:
+	var a := _lock()
+	a.acquire(ROOT)
+	var broken := [true]
+	a.set_fault_injector(func(step: StringName) -> Error:
+		return ERR_FILE_CANT_WRITE if step == &"owner_rename" and bool(broken[0]) else OK
+	)
+	_clock.advance_sec(InstanceLock.HEARTBEAT_SEC)
+	assert_bool(a.refresh()).is_true()
+	assert_bool(a.is_held()).is_true()
+	var record := InstanceLock.parse_owner(FileAccess.get_file_as_string(ROOT + "boko.lock/owner.json.tmp")) \
+			if not FileAccess.file_exists(ROOT + "boko.lock/owner.json") \
+			else InstanceLock.parse_owner(FileAccess.get_file_as_string(ROOT + "boko.lock/owner.json"))
+	assert_str(String(record.get("token", ""))).is_equal(a.get_token())
+	assert_int(int(record.get("refreshed_unix", 0))).is_equal(T0 + InstanceLock.HEARTBEAT_SEC)
+	_clock.advance_sec(3)
+	var b := _lock()
+	assert_str(String(b.acquire(ROOT).status)).override_failure_message("live lock reclaimed after a failed heartbeat rename") \
+			.is_equal("held")
+	broken[0] = false
+	_clock.advance_sec(2)
+	assert_bool(a.refresh()).is_true()
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json")).is_true()
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json.tmp")).is_false()
+	assert_int(int(a.read_owner().get("refreshed_unix", 0))).is_equal(T0 + 10)
+	# 옛 owner.json 삭제가 재시도까지 모두 실패해도: owner.json(직전 기록) 그대로 + true
+	a.set_fault_injector(func(step: StringName) -> Error: return ERR_FILE_CANT_WRITE if step == &"owner_remove" else OK)
+	_clock.advance_sec(InstanceLock.HEARTBEAT_SEC)
+	assert_bool(a.refresh()).is_true()
+	assert_int(int(a.read_owner().get("refreshed_unix", 0))).is_equal(T0 + 10)
+	assert_bool(FileAccess.file_exists(ROOT + "boko.lock/owner.json.tmp")).is_false()
+	a.set_fault_injector(Callable())
+	a.release()
 	assert_bool(DirAccess.dir_exists_absolute(ROOT + "boko.lock")).is_false()
