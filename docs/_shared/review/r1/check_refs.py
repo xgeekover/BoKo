@@ -27,6 +27,14 @@ DOC2["OS"] = DOCS / "_shared/ORIGINAL_SPEC.md"
 DOC2["OD"] = DOCS / "_shared/OPEN_DECISIONS.md"
 
 
+
+def _is_working_note(p):
+    """Phase 1~ worker notes / Queen briefs (docs/phase-reports/PHASE<n>_NOTES*.md, *_BRIEF.md):
+    informal § and future-file references are expected there. API-USE and code-usage checks
+    still scan them (those flag real gaps between code-facing notes and the contract docs)."""
+    n = p.name
+    return "phase-reports" in str(p) and (n.startswith("PHASE") and ("_NOTES" in n or n.endswith("_BRIEF.md")))
+
 def defined_reqs():
     out = set()
     for ln, l in enumerate(lines(DOC["PRD"]), 1):
@@ -157,7 +165,7 @@ def run(ctx: Ctx):
         pass
     bad, n = [], 0
     for p in docs:
-        if p.name in skip_docs:
+        if p.name in skip_docs or _is_working_note(p):
             continue
         sk = selfkey.get(p)
         if p == DOC["PRD"]:
@@ -312,7 +320,7 @@ def run(ctx: Ctx):
             for m in re.finditer(r"`(docs/[A-Za-z0-9_./-]+\.(?:md|json|py|gd))`", l):
                 if "NNNN" in m.group(1) or "<" in m.group(1) or not (ROOT / m.group(1)).parent.exists():
                     continue          # template / future directory (defects/, release/, phase-reports/)
-                if not (ROOT / m.group(1)).exists():
+                if not (ROOT / m.group(1)).exists() and not _is_working_note(p):
                     bad.append((f"{rel(p)}:{i+1}", f"missing file {m.group(1)}"))
     ctx.items("refs: backticked docs/… paths exist", sorted(set(bad)), code="REF-PATH", severity="MINOR",
               known_fn=lambda w, t: "")

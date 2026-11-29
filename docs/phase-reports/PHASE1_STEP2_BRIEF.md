@@ -33,6 +33,8 @@
 
 **목적**: 병합된 코드와 정본 문서를 맞춘다 — 단계 3 반박 검토자가 "문서 = 계약"으로 코드를 대조하므로, 구현이 정당하게 더하거나 해석한 것이 문서에 없으면 거짓 지적이 쏟아지고, 문서와 다른 진짜 결함은 묻힌다.
 
+**지금 상태(Queen 실행, e544daf 뒤)**: `r1/run_all.py` → `R1 FAIL: 2 findings (MAJOR 2)` — `API-USE`(작업 메모가 부르는 메서드·생성자 인수가 ARCHITECTURE에 없음: `SettingsService._init`·`BokoLog.redact`·`GameState.overlay_name`·`ModuleRecord.is_registered`·`Route.kind_name`·`StageSession._init`)와 `ID-MSCODE-USAGE`(Core 카탈로그 코드 `LOC_*` 5개가 MODULE_SYSTEM §3.4 표에 없음). 이것이 동기화할 차이의 실례다 — `-v`로 전체 목록을 본다. 작업 메모의 비공식 `§`·미래 파일 참조는 R1이 이제 건너뛴다(Queen).
+
 **입력**: `docs/phase-reports/PHASE1_NOTES.md`(P1-A — N-03·09·12·21·22는 이미 반영) · `PHASE1_NOTES_B.md`(N-B01~31) · `PHASE1_NOTES_C.md`(N-C01~16) · `PHASE1_NOTES_D.md`(N-D01~29) + 위 §1 결정.
 
 **할 일**: N-항목마다 셋 중 하나로 분류해 `docs/phase-reports/PHASE1_DOCSYNC.md` 표에 적는다(항목 · 분류 · 고친 문서·절 · 한 줄 요지):
