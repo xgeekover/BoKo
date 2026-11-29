@@ -39,6 +39,11 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_update_slogan()
 
 
+func _ready() -> void:
+	if _services == null:
+		DevSceneFallback.ensure(self)   # F6 단독 실행(§4.3-3 — B-04)
+
+
 func _on_locale_changed(_locale: String) -> void:
 	_update_slogan()
 

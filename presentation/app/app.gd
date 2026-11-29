@@ -2,7 +2,7 @@ extends Node
 ## Autoload `App` — 유일한 Autoload(D-029, ARCHITECTURE §4.1). `class_name`을 붙이지 않는다(Autoload 이름과 겹침).
 ## (1) CompositionRoot를 불러 AppServices를 만들고 쥔다 — presentation → composition 참조의 유일한 예외(R-2, layer_rules exceptions)
 ## (2) boot(main) — 부팅 순서(§6.1) + 단일 인스턴스 잠금 결과 처리(§5.8 LK-5·LK-6)
-## (3) 디버그 빌드 씬 단독 실행(F6)용 dev_services()(§4.3)
+## (3) 디버그 빌드 씬 단독 실행(F6)용 dev_services()(§4.3-3 — 화면 루트가 DevSceneFallback으로 부른다, 잠금 하트비트·해제 포함)
 ## (4) 창 닫기 요청(NOTIFICATION_WM_CLOSE_REQUEST, auto_accept_quit = false) → game.request_quit()(T16 — flush 후 종료, SM-9)
 ## 하지 않는 일: _ready()에서 I/O를 하지 않는다(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음.
 ## 부팅 순서(§6.1): 조립(잠금이 맨 앞) → 셸 노드 setup → [held면 LK-5: Core 카탈로그만 읽고 OS 로케일 → report_boot_failure(already_running) → 끝]
@@ -15,19 +15,38 @@ extends Node
 ## D-017 최소 창 크기 — project.godot에 최소 크기 설정이 없어(Godot 4.7.2 ProjectSettings 확인) 여기서 적용한다(PHASE1_NOTES N-07).
 const MIN_WINDOW_SIZE := Vector2i(1280, 720)
 const UI_TOUR_SCRIPT: String = "res://presentation/app/debug/ui_tour.gd"
+const DEV_LOCK_REFRESH_MSEC: int = 5000
+
+## F6 단독 실행 저장 위치(§4.3-3 user://dev/). 시험은 user://test/… 로 바꿔 부른다(DT-5).
+var dev_save_root: String = "user://dev/"
 
 var _services: AppServices = null
 var _main: Node = null
 var _dev_services: AppServices = null
+var _dev_lock_active: bool = false
+var _dev_next_refresh_msec: int = 0
 var _pending_notice: String = ""
 var _boot_outcome: StringName = &""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_process(false)   # F6 단독 실행(dev_services)의 잠금 하트비트만 — 평소 하트비트는 Main
 	var window: Window = get_window()
 	if window != null:
 		window.min_size = MIN_WINDOW_SIZE
+
+
+## F6 단독 실행의 잠금 하트비트(Main이 없으므로 여기서 — LK-2·LK-3: 5 s마다, 실패면 멈춤)
+func _process(_delta: float) -> void:
+	if _dev_services == null or not _dev_lock_active:
+		set_process(false)
+		return
+	if _dev_services.clock.now_msec() >= _dev_next_refresh_msec:
+		_dev_next_refresh_msec = _dev_services.clock.now_msec() + DEV_LOCK_REFRESH_MSEC
+		if not _dev_services.platform.refresh_instance_lock():
+			_dev_lock_active = false
+			_dev_services.logger.warn(&"boot", "dev scene lock was lost — heartbeat stopped", {"code": "lock_lost"})
 
 
 ## 부팅 1회. services를 주면(테스트 — TestServices) 조립을 건너뛴다. 이미 부팅했으면 아무것도 하지 않는다(WARN).
@@ -88,22 +107,46 @@ func get_boot_outcome() -> StringName:
 	return _boot_outcome
 
 
-## 디버그 빌드 씬 단독 실행(F6)용 — profile dev_scene, 저장 user://dev/(§4.3). 릴리스 빌드 = null(호출자가 메인 메뉴로 돌아간다).
+## 디버그 빌드 씬 단독 실행(F6)용 — profile dev_scene, 저장 user://dev/(§4.3-3). 릴리스 빌드 = null(호출자가 메인 메뉴로 돌아간다).
+## 화면 루트의 _ready()가 setup 없이 떴을 때 DevSceneFallback.ensure()가 부른다(수정 라운드 B-04). 잠금을 잡았으면 여기서 하트비트를
+## 돌리고(5 s), 창 닫기(NOTIFICATION_WM_CLOSE_REQUEST)·dispose_dev_services()에서 푼다 — 다음 F6 실행이 held로 거부되지 않게.
 func dev_services() -> AppServices:
 	if not OS.is_debug_build():
 		return null
 	if _dev_services == null:
 		var cfg := AppConfig.new()
 		cfg.profile = &"dev_scene"
-		cfg.save_root = "user://dev/"
+		cfg.save_root = dev_save_root
 		cfg.dev_save = true
 		_dev_services = CompositionRoot.build(cfg, _quit)
-		if _dev_services.instance_lock.status != &"held":
-			_dev_services.localization.load_core_catalogs()
+		var status: StringName = _dev_services.instance_lock.status if _dev_services.instance_lock != null else &"unavailable"
+		_dev_services.localization.load_core_catalogs()
+		if status != &"held":
 			_dev_services.settings.load_or_default()
 			_dev_services.settings.apply_all()
 			_dev_services.save.load_or_create()
+		else:
+			_dev_services.localization.set_locale(_dev_services.localization.resolve_initial_locale(""))
+			_dev_services.logger.warn(&"boot", "dev scene: another BoKo holds the dev lock — settings and saves are not read or written",
+					{"code": "already_running"})
+		_dev_lock_active = status == &"acquired" or status == &"acquired_stale"
+		_dev_next_refresh_msec = _dev_services.clock.now_msec() + DEV_LOCK_REFRESH_MSEC
+		set_process(_dev_lock_active)
 	return _dev_services
+
+
+## F6 서비스 해제: 잠금 해제(쥐었을 때만) → dispose. 창 닫기와 시험이 부른다. 두 번 불러도 안전.
+func dispose_dev_services() -> void:
+	if _dev_services == null:
+		return
+	var s: AppServices = _dev_services
+	_dev_services = null
+	var status: StringName = s.instance_lock.status if s.instance_lock != null else &"unavailable"
+	if status == &"acquired" or status == &"acquired_stale":
+		s.platform.release_instance_lock()
+	_dev_lock_active = false
+	set_process(false)
+	s.dispose()
 
 
 ## 테스트 조립 해제(제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다): 셸 구독 끊기 → 트리 일시정지 해제 → services.dispose().
@@ -127,7 +170,9 @@ func shutdown() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _services != null:
 		_services.logger.info(&"boot", "window close requested — quitting through T16", {})
-		_services.game.request_quit()
+		_quit_through_t16()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _dev_services != null:
+		dispose_dev_services()   # F6 단독 실행: 잠금을 풀고 끝낸다(auto_accept_quit 기본값 — 부팅하지 않았다)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -147,6 +192,8 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	scenes.setup(s, main.call(&"content_root"), ui, overlay, input)
 	var audio: AudioManager = main.call(&"audio_manager")
 	audio.setup(s)
+	if not ui.audio_preview_requested.is_connected(audio.preview_volume):
+		ui.audio_preview_requested.connect(audio.preview_volume)   # 설정 화면 음량 미리 듣기(B-03)
 	main.call(&"attach", s)
 
 
@@ -210,7 +257,17 @@ func _start_dev_tools(s: AppServices) -> void:
 func _on_auto_quit() -> void:
 	if _services != null:
 		_services.logger.info(&"boot", "auto-quit (developer argument) — quitting through T16", {})
-		_services.game.request_quit()
+		_quit_through_t16()
+
+
+## T16 앞에 열린 화면이 기다리던 저장(설정 화면 500 ms 디바운스 등)을 먼저 끝낸다 — request_quit은 잠금을 풀고 끝내므로
+## 그 뒤에는 쓰지 않는다(B-03 ③).
+func _quit_through_t16() -> void:
+	if _main != null and is_instance_valid(_main):
+		var ui: UIManager = _main.call(&"ui")
+		if ui != null:
+			ui.flush_pending()
+	_services.game.request_quit()
 
 
 ## GodotPlatformAdapter quit_handler(N-B06) — infrastructure는 트리에 닿지 않으므로 App이 넘긴다.

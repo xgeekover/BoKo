@@ -49,6 +49,8 @@ func bind_ui(ui: UIManager) -> void:
 
 
 func _ready() -> void:
+	if _cancel == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
+		return
 	_cancel.grab_focus()   # 기본 포커스 = 안전한 쪽(Enter로 위험 동작이 실행되지 않게)
 
 

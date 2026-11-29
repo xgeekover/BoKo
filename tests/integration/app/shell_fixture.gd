@@ -16,6 +16,8 @@ var mem_log: MemoryLogSink = null
 
 
 ## overrides = TestServices.build() 키. 기본으로 real_catalogs·real_assets = true, log = 새 MemoryLogSink.
+## + "window_size"(Vector2i — 셸 전용, 부팅 전에 UIManager.window_size_override로: headless 창은 1280×720 고정이라 다른 창 크기의
+##   D-036 배율·레이아웃 모드를 보려면 이것으로 — IT-SL-02 B-12)
 func open(p_suite: Node, overrides: Dictionary = {}, wait_menu: bool = true) -> void:
 	suite = p_suite
 	app = suite.get_tree().root.get_node_or_null(^"App")
@@ -34,6 +36,8 @@ func open(p_suite: Node, overrides: Dictionary = {}, wait_menu: bool = true) -> 
 		services = TestServices.build(o)
 	main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	main.set(&"auto_boot", false)
+	if o.has("window_size"):
+		(main.get_node(^"UIRoot") as UIManager).window_size_override = o["window_size"] as Vector2i
 	suite.add_child(main)
 	(main.call(&"scene_manager") as SceneManager).transition_time_scale = 0.0
 	app.call(&"boot", main, services)

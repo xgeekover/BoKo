@@ -46,6 +46,8 @@ func bind_ui(ui: UIManager) -> void:
 
 
 func _ready() -> void:
+	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
+		return
 	_resume.grab_focus()
 
 

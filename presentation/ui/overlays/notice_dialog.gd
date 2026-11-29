@@ -39,6 +39,8 @@ func get_key() -> String:
 
 
 func _ready() -> void:
+	if _ok == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
+		return
 	_ok.grab_focus()
 
 

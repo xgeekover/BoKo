@@ -54,6 +54,8 @@ func get_error_code() -> StringName:
 
 
 func _ready() -> void:
+	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
+		return
 	_button.grab_focus()
 
 
