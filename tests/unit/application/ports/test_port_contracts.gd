@@ -5,7 +5,7 @@ const PORTS: Dictionary = {
 	"res://core/domain/coding/ports/program_world_port.gd": ["sense", "apply_command", "evaluate_goals", "snapshot", "restore", "state_key"],
 	"res://core/application/ports/command_presenter_port.gd": ["present", "present_outcome", "sync_to", "cancel", "set_speed", "is_alive"],
 	"res://core/application/ports/save_storage_port.gd": ["read_text", "write_text_atomic", "get_fingerprint", "write_aside", "preserve_copy", "exists"],
-	"res://core/application/ports/module_source_port.gd": ["get_source_id", "get_trust_level", "list_module_dirs", "read_text", "raw_file_exists", "resource_exists", "list_files", "inspect_scene"],
+	"res://core/application/ports/module_source_port.gd": ["get_source_id", "get_trust_level", "get_root", "list_module_dirs", "read_text", "raw_file_exists", "resource_exists", "list_files", "inspect_scene"],
 	"res://core/application/ports/clock_port.gd": ["now_msec", "unix_now"],
 	"res://core/application/ports/translation_port.gd": ["add_catalog", "remove_catalogs", "set_locale", "get_locale", "translate", "has_key", "loaded_locales"],
 	"res://core/application/ports/platform_port.gd": ["get_os_family", "get_preferred_locale", "is_debug_build", "has_build_feature", "get_user_args", "apply_display", "get_user_data_dir_display", "get_screen_scale", "get_memory_usage_bytes", "request_quit", "acquire_instance_lock", "refresh_instance_lock", "release_instance_lock"],
