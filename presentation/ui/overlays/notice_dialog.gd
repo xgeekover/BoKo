@@ -1,0 +1,52 @@
+extends Control
+## 알림 `notice`(WF-14 §4) — 보호자를 향한 안내 한 줄(해요체) + [알겠어]. 불러오기 안내(D44-1: SaveLoadResult.notice_key — 복구·새로 시작·
+## 읽기 전용)를 메인 메뉴가 처음 열린 뒤 셸이 한 번 띄운다. 오류 코드·파일 경로·영어 기술 용어 없음.
+## args: {"key": String}
+
+const CARD_WIDTH: float = 720.0
+
+var _ui: UIManager = null
+var _key: String = ""
+var _ok: Button = null
+
+
+func setup(_services: AppServices, args: Dictionary) -> void:
+	_key = String(args.get("key", ""))
+	UiBuild.full_rect(self)
+	add_child(UiBuild.dim())
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"ModalPanel"
+	card.custom_minimum_size = Vector2(CARD_WIDTH, 0.0)
+	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
+	card.add_child(box)
+	var body: Label = UiBuild.wrap_label(_key, &"BodyLabel", CARD_WIDTH - 2.0 * UiTokens.GAP_XL)
+	body.name = "Body"
+	box.add_child(body)
+	_ok = UiBuild.button("core.ui.ok", &"PrimaryButton", Vector2(UiTokens.DIALOG_BUTTON_W, UiTokens.DIALOG_BUTTON_H))
+	_ok.name = "Ok"
+	_ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_ok.pressed.connect(_on_ok)
+	box.add_child(_ok)
+	add_child(UiBuild.centered(card))
+
+
+func bind_ui(ui: UIManager) -> void:
+	_ui = ui
+
+
+func get_key() -> String:
+	return _key
+
+
+func _ready() -> void:
+	_ok.grab_focus()
+
+
+func handle_back() -> bool:
+	_on_ok()
+	return true
+
+
+func _on_ok() -> void:
+	if _ui != null:
+		_ui.close_modal(&"notice")

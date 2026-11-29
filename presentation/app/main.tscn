@@ -1,3 +1,39 @@
-[gd_scene format=3]
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://presentation/app/main.gd" id="1"]
+[ext_resource type="Script" path="res://presentation/ui/ui_manager.gd" id="2"]
+[ext_resource type="Script" path="res://presentation/app/scene_manager.gd" id="3"]
+[ext_resource type="Script" path="res://presentation/input/input_manager.gd" id="4"]
+[ext_resource type="Script" path="res://presentation/audio/audio_manager.gd" id="5"]
 
 [node name="Main" type="Node"]
+process_mode = 3
+script = ExtResource("1")
+
+[node name="ContentRoot" type="Node3D" parent="."]
+process_mode = 1
+
+[node name="UIRoot" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 10
+script = ExtResource("2")
+
+[node name="OverlayRoot" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 50
+
+[node name="DebugRoot" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 100
+
+[node name="SceneManager" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("3")
+
+[node name="InputManager" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("4")
+
+[node name="AudioManager" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("5")

@@ -9,7 +9,8 @@ extends RefCounted
 ##   report_sink = null(보고 파일 쓰기 0). AppConfig: profile test · save_root user://test/services/ · enable_file_log false · seed 20261128.
 ## overrides: CompositionRoot.build()의 키(clock·platform·save_storage·translation·core_data·assets·module_sources·module_probe·
 ##   log_sinks·report_sink·install_engine_capture) + "config"(AppConfig) · "log"(MemoryLogSink — log_sinks를 [이것]으로) ·
-##   "real_catalogs"(true면 core_data = CoreDataLoader(실제 res://localization), translation = GodotTranslationAdapter — 화면 문장 시험용).
+##   "real_catalogs"(true면 core_data = CoreDataLoader(실제 res://localization), translation = GodotTranslationAdapter — 화면 문장 시험용) ·
+##   "real_assets"(true면 assets = 제품 ResourceManager(instrument) — 씬을 실제로 불러오는 셸 시험용).
 ## 조립한 뒤 서비스의 대역은 AppServices 필드를 포트 타입에서 캐스팅해 쓴다(예: `services.platform as FakePlatform`).
 ## 해제: 테스트 끝에 services.dispose()(EventManager 연결 끊기 · 포착기 해제). DT-6: real_catalogs면 GodotTranslationAdapter.clear()도.
 
@@ -44,7 +45,8 @@ static func build(overrides: Dictionary = {}) -> AppServices:
 	else:
 		parts["translation"] = overrides.get("translation", FakeTranslation.new())
 		parts["core_data"] = overrides.get("core_data", InMemoryCoreData.new())
-	parts["assets"] = overrides.get("assets", FakeAssetLoader.new())
+	if not bool(overrides.get("real_assets", false)):   # real_assets = 제품 ResourceManager(씬을 실제로 불러오는 셸 시험)
+		parts["assets"] = overrides.get("assets", FakeAssetLoader.new())
 	parts["module_sources"] = overrides.get("module_sources", [])
 	parts["module_probe"] = overrides.get("module_probe", null)
 	var mem_log: Variant = overrides.get("log", null)

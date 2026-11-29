@@ -31,6 +31,7 @@
     "core.ui.notice.read_only": "This save is from a newer version. Please update the game. Progress won't be saved for now.",
     "core.ui.notice.recovered_backup": "Some progress was brought back from a backup.",
     "core.ui.notice.created_after_corrupt": "We couldn't read the save, so a new one was started. The old file was kept.",
+    "core.ui.notice.no_world": "There's no island to visit yet.",
     "core.ui.toast.save_failed": "Saving didn't work. Please tell a grown-up.",
     "core.ui.toast.language_changed": "Language changed",
     "core.dialog.quit.title": "Quit now?",
