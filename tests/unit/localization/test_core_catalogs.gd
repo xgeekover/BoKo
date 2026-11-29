@@ -196,3 +196,19 @@ func test_hardcoded_text_detector() -> void:
 	assert_int(int(cli["exit"])).override_failure_message(out).is_equal(1)
 	assert_str(out).contains("I18N_CHECK RESULT: FAIL violations=28 files=5")
 	assert_int(out.count("I18N_CHECK RESULT:")).is_equal(1)
+
+
+# 토스트 글 길이(수정 라운드 F-05 — WF-14 §2 "글 24(≤ 24자)", en은 52자 상한 F-14). 계획 표 밖 회귀(ID 없음).
+func test_toast_texts_fit_wf14_limits() -> void:
+	var failures: Array = []
+	var cat := _load_core(failures)
+	assert_array(failures).is_empty()
+	var limits: Dictionary = {"ko": 24, "en": 52}
+	var over: Array[String] = []
+	for loc: String in limits.keys():
+		var msgs: Dictionary = cat[loc]
+		for k: Variant in msgs.keys():
+			if String(k).begins_with("core.ui.toast.") and String(msgs[k]).length() > int(limits[loc]):
+				over.append("%s %s = %d > %d: %s" % [loc, String(k), String(msgs[k]).length(), int(limits[loc]), String(msgs[k])])
+	assert_array(over).override_failure_message("\n".join(over)).is_empty()
+	assert_str(String((cat["ko"] as Dictionary)["core.ui.toast.save_failed"])).is_equal("저장이 잘 안 됐어요. 어른께 알려 주세요.")
