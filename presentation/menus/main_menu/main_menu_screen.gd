@@ -9,12 +9,14 @@ extends Control
 const TEST_SCENE_PATH: String = "res://presentation/app/debug/test_scene.tscn"
 const MARGIN_REGULAR: int = 96
 const MARGIN_COMPACT: int = 48
+const MENU_BUTTON_W_COMPACT: int = 448
 
 var _services: AppServices = null
 var _ui: UIManager = null
 var _slogan: Label = null
 var _primary: Button = null
 var _margin: MarginContainer = null
+var _buttons: Array[Button] = []
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -37,20 +39,20 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	var logo_box := PanelContainer.new()
 	logo_box.name = "Logo"
 	logo_box.theme_type_variation = &"CardPanel"
-	logo_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	logo_box.size_flags_horizontal = Control.SIZE_FILL
 	var logo_col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	logo_box.add_child(logo_col)
-	var name_label: Label = UiBuild.label("core.brand.name", &"DisplayLabel")
+	var name_label: Label = UiBuild.wrap_label("core.brand.name", &"DisplayLabel")
 	name_label.name = "BrandName"
 	logo_col.add_child(name_label)
-	var product: Label = UiBuild.label("core.brand.product_name", &"TitleLabel")
+	var product: Label = UiBuild.wrap_label("core.brand.product_name", &"TitleLabel")
 	product.name = "ProductName"
 	logo_col.add_child(product)
 	left.add_child(logo_box)
-	var message: Label = UiBuild.label("core.brand.message", &"MessageLabel")
+	var message: Label = UiBuild.wrap_label("core.brand.message", &"MessageLabel")
 	message.name = "Message"
 	left.add_child(message)
-	_slogan = UiBuild.label("core.brand.slogan", &"MessageLabel")
+	_slogan = UiBuild.wrap_label("core.brand.slogan", &"MessageLabel")
 	_slogan.name = "Slogan"
 	left.add_child(_slogan)
 	var spacer := Control.new()
@@ -76,20 +78,24 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_primary.name = "Continue" if has_save else "Start"
 	_primary.pressed.connect(_on_primary)
 	right.add_child(_primary)
+	_buttons.append(_primary)
 	var item_size := Vector2(UiTokens.MENU_BUTTON_W, UiTokens.MENU_BUTTON_H)
 	if services.platform != null and services.platform.is_debug_build():
 		var test_btn: Button = UiBuild.button("core.ui.test_scene.title", &"SecondaryButton", item_size)
 		test_btn.name = "TestScene"
 		test_btn.pressed.connect(_on_test_scene)
 		right.add_child(test_btn)
+		_buttons.append(test_btn)
 	var settings: Button = UiBuild.button("core.ui.menu.settings", &"SecondaryButton", item_size)
 	settings.name = "Settings"
 	settings.pressed.connect(_on_settings)
 	right.add_child(settings)
+	_buttons.append(settings)
 	var quit: Button = UiBuild.button("core.ui.menu.quit", &"SecondaryButton", item_size)
 	quit.name = "Quit"
 	quit.pressed.connect(_on_quit)
 	right.add_child(quit)
+	_buttons.append(quit)
 	services.events.locale_changed.connect(_on_locale_changed)
 	_update_slogan()
 
@@ -147,8 +153,14 @@ func _update_slogan() -> void:
 		_slogan.visible = _services.localization.get_locale() != "en"   # OD-20
 
 
+## Compact(1280×720 논리 등): 바깥 여백 48, 메뉴 묶음 폭 448·버튼 높이 80/64(WF-02 Compact). 왼쪽 글은 줄바꿈으로 줄어든다.
 func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
-	_set_margin(MARGIN_REGULAR if mode == UIManager.LayoutMode.REGULAR else MARGIN_COMPACT)
+	var regular: bool = mode == UIManager.LayoutMode.REGULAR
+	_set_margin(MARGIN_REGULAR if regular else MARGIN_COMPACT)
+	for b: Button in _buttons:
+		var primary: bool = b == _primary
+		var h: int = (UiTokens.MENU_PRIMARY_H if primary else UiTokens.MENU_BUTTON_H) if regular else (UiTokens.MENU_BUTTON_H if primary else UiTokens.TARGET_MIN)
+		b.custom_minimum_size = Vector2(UiTokens.MENU_BUTTON_W if regular else MENU_BUTTON_W_COMPACT, h)
 
 
 func _set_margin(m: int) -> void:
