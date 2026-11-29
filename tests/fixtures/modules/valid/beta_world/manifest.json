@@ -1,0 +1,26 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "beta_world",
+  "module_version": "1.0.0",
+  "minimum_core_version": "0.1.0",
+  "display_name": "beta_world.world.name",
+  "description": "beta_world.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "beta_world.s01"
+  ],
+  "dependencies": [],
+  "learning_categories": [
+    "sequencing"
+  ],
+  "supported_locales": [
+    "ko",
+    "en"
+  ],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "x_note": "P1-D fixture (tests/fixtures/modules/valid) - map.order 1"
+}

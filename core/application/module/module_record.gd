@@ -24,6 +24,31 @@ func has_errors() -> bool:
 	return false
 
 
-## &"loaded" | &"quarantined" | &"disabled_dependency" (MODULE_SYSTEM §1.3 표). [골격: P1-D 구현 — 지금은 &""]
+## &"loaded" | &"quarantined" | &"disabled_dependency" (MODULE_SYSTEM §1.3 표).
+## registered·active·unavailable = loaded(unavailable은 런타임 문제로 따로 보인다). 해석 전 상태(CLI 단독 검증)는
+## 자기 오류가 있으면 quarantined, 없으면 loaded.
 func report_status() -> StringName:
-	return &""
+	match state:
+		State.QUARANTINED:
+			return &"quarantined"
+		State.DISABLED_DEPENDENCY:
+			return &"disabled_dependency"
+		State.REGISTERED, State.ACTIVE, State.UNAVAILABLE:
+			return &"loaded"   # 런타임 문제(REF_ENTRY_SCENE_FAILED 등)는 부팅 상태를 바꾸지 않는다(§3.4.11)
+	return &"quarantined" if has_errors() else &"loaded"
+
+
+func is_registered() -> bool:
+	return state == State.REGISTERED or state == State.ACTIVE or state == State.UNAVAILABLE
+
+
+## P-6 정렬(file → line → json_path → code) — 같은 입력 → 같은 보고 바이트(MODULE_SYSTEM §3.1)
+func sort_issues() -> void:
+	issues.sort_custom(func(a: ModuleIssue, b: ModuleIssue) -> bool:
+		if a.file != b.file:
+			return a.file < b.file
+		if a.line != b.line:
+			return a.line < b.line
+		if a.json_path != b.json_path:
+			return a.json_path < b.json_path
+		return String(a.code) < String(b.code))

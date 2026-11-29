@@ -1,0 +1,561 @@
+class_name GameManager
+extends RefCounted
+## 게임 흐름 상태 기계(ARCHITECTURE §5.14.2 — **전이표 T1~T18·규칙 GM-1~GM-7이 정본**). 화면을 직접 바꾸지 않는다 —
+## 주 화면 전환은 route_requested로 요청만 하고(SceneManager가 수행), SceneManager의 on_route_finished 보고를 받고서야 Flow가 바뀐다.
+## 노드를 만지지 않는다(QD-11·R-18): 트리 일시정지 **상태의 소유자**는 여기지만 적용은 Main이 overlay_changed를 보고 한다(GM-7).
+## 허용되지 않은 호출은 아무것도 바꾸지 않고 failure(&"bad_transition") + WARN, 전환 중이면 failure(&"transition_busy")(T17, §5.14.0).
+## 생성자에서 stages.stage_evaluated를 구독한다(성공 → RESULT, T8).
+signal route_requested(route: Route)
+signal state_changed(previous: GameState.Flow, current: GameState.Flow)
+signal overlay_changed(overlay: GameState.Overlay, active: bool)   # PAUSED는 Main이 같은 호출 안에서 트리에 적용(GM-7)
+
+## 흐름 요청 → 허용되는 현재 Flow(전이표 "현재 Flow" 열). T16 request_quit은 언제나(표 "전부").
+const ALLOWED_FLOWS: Dictionary = {
+	"start": [GameState.Flow.BOOT],                                                  # T1·T1d
+	"report_boot_failure": [GameState.Flow.BOOT],                                    # T2
+	"continue_game": [GameState.Flow.MAIN_MENU],                                     # T3
+	"finish_first_run": [GameState.Flow.MAIN_MENU],                                  # T4
+	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB],                # T5
+	"enter_world": [GameState.Flow.WORLD_MAP],                                       # T6
+	"enter_stage": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],                   # T7
+	"dismiss_result": [GameState.Flow.RESULT],                                       # T9
+	"next_stage": [GameState.Flow.RESULT],                                           # T10
+	"leave_stage": [GameState.Flow.PUZZLE, GameState.Flow.RESULT],                   # T11
+	"back_to_main_menu": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],             # T12 (+ T13 시험 씬에서 돌아오기)
+	"open_test_scene": [GameState.Flow.MAIN_MENU],                                   # T13
+	"pause": [GameState.Flow.HUB, GameState.Flow.PUZZLE, GameState.Flow.RESULT],     # T14
+	"settings": [GameState.Flow.MAIN_MENU, GameState.Flow.WORLD_MAP, GameState.Flow.HUB, GameState.Flow.PUZZLE,
+			GameState.Flow.RESULT],                                                  # T15 (BOOT 밖 전부)
+}
+## T14: 일시정지 중 허용 흐름 호출 = T5·T11·T12(·T16). 그 밖 흐름 요청은 bad_transition
+const ALLOWED_WHILE_PAUSED: Array[String] = ["open_world_map", "leave_stage", "back_to_main_menu"]
+## T13: 시험 씬은 디버그·test 프로필만(릴리스 = not_allowed)
+const TEST_SCENE_PROFILES: Array[StringName] = [&"debug", &"test", &"dev_scene"]
+const LEAVE_TARGETS: Array[Route.Kind] = [Route.Kind.HUB, Route.Kind.WORLD_MAP, Route.Kind.MAIN_MENU]
+
+var _save: SaveManager
+var _worlds: WorldManager
+var _stages: StageManager
+var _missions: MissionService
+var _platform: PlatformPort
+var _logger: BokoLog
+var _config: AppConfig
+
+var _flow: GameState.Flow = GameState.Flow.BOOT
+var _overlays: Dictionary = {}          # GameState.Overlay → true
+var _pending: Route = null              # 전환 중인 Route(GM-1·GM-2)
+var _current_route: Route = null        # 마지막으로 끝난 전환
+var _current_world: StringName = &""
+var _current_anchor: StringName = &""
+var _last_result: StageResult = null
+var _last_grant: RewardGrant = null
+var _quitting: bool = false
+
+
+func _init(save: SaveManager, worlds: WorldManager, stages: StageManager, missions: MissionService,
+		platform: PlatformPort, logger: BokoLog, config: AppConfig) -> void:
+	_save = save
+	_worlds = worlds
+	_stages = stages
+	_missions = missions
+	_platform = platform
+	_logger = logger
+	_config = config if config != null else AppConfig.new()
+	if _stages != null:
+		_stages.stage_evaluated.connect(_on_stage_evaluated)
+
+
+# --- 조회 ---
+func get_state() -> GameState.Flow:
+	return _flow
+
+
+func has_overlay(overlay: GameState.Overlay) -> bool:
+	return _overlays.has(overlay)
+
+
+## 전환 중이면 그 Route, 아니면 null
+func get_pending_route() -> Route:
+	return _pending
+
+
+func is_transitioning() -> bool:
+	return _pending != null
+
+
+## 메인 메뉴 「이어하기」 표시 = SaveManager.has_progress()
+func has_save() -> bool:
+	return _save != null and _save.has_progress()
+
+
+## 진행 기록 없음 ∧ ui_state.tutorial_done == false
+func is_first_run() -> bool:
+	if has_save():
+		return false
+	return not ProgressSnapshot.from_save(_save).tutorial_done()
+
+
+## HUB·PUZZLE·RESULT에서, 그 밖 &""
+func get_current_world_id() -> StringName:
+	if _flow == GameState.Flow.HUB or _flow == GameState.Flow.PUZZLE or _flow == GameState.Flow.RESULT:
+		return _current_world
+	return &""
+
+
+## RESULT일 때 보상 화면이 읽는다(그 밖 null)
+func get_last_result() -> StageResult:
+	return _last_result if _flow == GameState.Flow.RESULT else null
+
+
+func get_last_grant() -> RewardGrant:
+	return _last_grant if _flow == GameState.Flow.RESULT else null
+
+
+# --- 흐름 요청 ---
+## T1 — App.boot()의 마지막(§6.1). T1d: 디버그 빌드만 AppConfig.start_route(&"hub" | &"stage:<id>"), 실패·릴리스 = T1
+func start() -> void:
+	if _gate("start") != null:
+		return
+	var route: Route = null
+	if _config.start_route != &"":
+		if _platform != null and _platform.is_debug_build():
+			route = _start_route(String(_config.start_route))
+		else:
+			_warn("start_route ignored outside debug builds", {"start_route": String(_config.start_route)})
+	if route == null:
+		route = Route.main_menu({"first_run": is_first_run()})
+	route.reason = &"start"
+	_request(route)
+
+
+## T2 — Core 데이터·Core 카탈로그 실패, 단일 인스턴스 held(§8 "프로그래밍 버그", LK-5)
+func report_boot_failure(error: BokoError) -> void:
+	if _gate("report_boot_failure") != null:
+		return
+	var e: BokoError = error if error != null else BokoError.make(&"boot_failed", "boot failure without an error")
+	var route: Route = Route.boot_error(e)
+	route.reason = &"boot_failure"
+	if _logger != null:
+		_logger.error(&"boot", "boot failure", {"code": e.code})
+	_request(route)
+
+
+## T3 — code: &"no_save". last_location.stage_id에 초안이 있고 열 수 있으면 퍼즐, 아니면 허브, 월드가 미등록·잠김이면 월드맵(SV-7)
+func continue_game() -> Result:
+	var g: Result = _gate("continue_game")
+	if g != null:
+		return g
+	if not has_save():
+		return Result.failure_code(&"no_save", "there is no saved progress to continue")
+	var loc: Dictionary = ProgressSnapshot.from_save(_save).last_location()
+	var route: Route = null
+	if not loc.is_empty():
+		var sid: StringName = loc["stage_id"]
+		if sid != &"" and not _save.get_draft(sid).is_empty() and _stages != null and _stages.check_open(sid).ok \
+				and _world_enterable(StringName(Ids.namespace_of(String(sid)))):
+			var opened: Result = _stages.open_stage(sid)
+			if opened.ok:
+				route = Route.puzzle(opened.value)
+				_current_anchor = loc["anchor"]   # 퍼즐을 떠나 허브로 돌아갈 자리(GM-5 기록도 이 값)
+		if route == null and _world_enterable(loc["world_id"]):
+			route = Route.hub(loc["world_id"], loc["anchor"])
+	if route == null:
+		route = Route.world_map()
+	route.reason = &"continue"
+	_request(route)
+	return Result.success(route)
+
+
+## T4 — code: &"no_world"(열린 월드 0 — 메인 메뉴 유지 + 안내)
+func finish_first_run() -> Result:
+	var g: Result = _gate("finish_first_run")
+	if g != null:
+		return g
+	var wid: StringName = _worlds.get_first_world_id() if _worlds != null else &""
+	if wid == &"":
+		return Result.failure_code(&"no_world", "no world can be entered")
+	var route: Route = Route.hub(wid)
+	route.reason = &"first_run"
+	_request(route)
+	return Result.success(route)
+
+
+## T5
+func open_world_map() -> Result:
+	var g: Result = _gate("open_world_map")
+	if g != null:
+		return g
+	var route: Route = Route.world_map()
+	route.reason = &"open_world_map"
+	_request(route)
+	return Result.success(route)
+
+
+## T6 — code: WorldManager.check_enter의 값(world_unknown · world_locked · world_unavailable)
+func enter_world(world_id: StringName, anchor: StringName = &"") -> Result:
+	var g: Result = _gate("enter_world")
+	if g != null:
+		return g
+	if _worlds == null:
+		return Result.failure_code(&"world_unknown", "no world manager")
+	var chk: Result = _worlds.check_enter(world_id)
+	if not chk.ok:
+		_warn("enter_world rejected", {"world_id": String(world_id), "code": String(chk.error.code)})
+		return chk
+	var route: Route = Route.hub(world_id, anchor)
+	route.reason = &"enter_world"
+	_request(route)
+	return Result.success(route)
+
+
+## T7 — code: StageManager.check_open의 값(stage_unknown · stage_locked · world_unavailable). 전환 = tile_flip
+func enter_stage(stage_id: StringName) -> Result:
+	var g: Result = _gate("enter_stage")
+	if g != null:
+		return g
+	if _stages == null:
+		return Result.failure_code(&"stage_unknown", "no stage manager")
+	var chk: Result = _stages.check_open(stage_id)
+	if not chk.ok:
+		_warn("enter_stage rejected", {"stage_id": String(stage_id), "code": String(chk.error.code)})
+		return chk
+	# 런타임 unavailable(이번 실행 진입 실패)은 StageManager가 모른다 — WorldManager로 보충(N-D13)
+	var wid: StringName = StringName(Ids.namespace_of(String(stage_id)))
+	if _worlds != null:
+		var wchk: Result = _worlds.check_enter(wid)
+		if wchk.has_error_code(&"world_unavailable"):
+			return Result.failure_code(&"world_unavailable", "stage's world failed to load in this run", "core.module.resting.title",
+					{"world_id": String(wid)})
+	var opened: Result = _stages.open_stage(stage_id)
+	if not opened.ok:
+		return opened
+	var route: Route = Route.puzzle(opened.value)
+	route.reason = &"enter_stage"
+	_request(route)
+	return Result.success(route)
+
+
+## T9 — 「다시 하기」: RESULT → PUZZLE(같은 세션, 씬 전환 없음 — GM-1 예외)
+func dismiss_result() -> Result:
+	var g: Result = _gate("dismiss_result")
+	if g != null:
+		return g
+	_set_flow(GameState.Flow.PUZZLE)
+	return Result.success(null)
+
+
+## T10 — 같은 미션에 다음 스테이지가 있으면 close_stage(&"next") → open_stage → puzzle, 미션이 끝났으면 close_stage → hub + outro.
+## 다음이 잠겼으면 HUB로 가고 failure(&"stage_locked")를 돌려준다(전이표 실패 코드 칸 "다음이 잠김 → HUB로", N-D14).
+## NPC 마커(hub anchor)는 MissionService(P4) 몫 — P1은 마지막 허브 도착 마커를 쓴다.
+func next_stage() -> Result:
+	var g: Result = _gate("next_stage")
+	if g != null:
+		return g
+	var session: StageSession = _stages.get_session() if _stages != null else null
+	var cur: StringName = session.stage.stage_id if session != null and session.stage != null else &""
+	var mission: StringName = &""
+	var next_id: StringName = &""
+	if cur != &"" and _stages != null:
+		var cards: Array[StageCard] = _stages.list_stage_cards(_current_world)
+		var cur_index: int = -1
+		for i: int in range(cards.size()):
+			if cards[i].stage_id == cur:
+				cur_index = i
+				mission = cards[i].mission_id
+		if mission != &"" and cur_index >= 0:
+			for j: int in range(cur_index + 1, cards.size()):
+				if cards[j].mission_id == mission:
+					next_id = cards[j].stage_id
+					break
+	if next_id != &"":
+		var chk: Result = _stages.check_open(next_id)
+		if chk.ok:
+			var opened: Result = _stages.open_stage(next_id)   # 열린 세션을 close_stage(&"next")로 먼저 닫는다
+			if opened.ok:
+				var pr: Route = Route.puzzle(opened.value)
+				pr.reason = &"next_stage"
+				_request(pr)
+				return Result.success(pr)
+		_stages.close_stage(&"leave")
+		_request(_hub_or_map(&"next_stage_locked", {}))
+		return Result.failure_code(&"stage_locked", "next stage is locked; returned to the hub", "",
+				{"stage_id": String(next_id)})
+	if _stages != null:
+		_stages.close_stage(&"leave")
+	var args: Dictionary = {"outro_mission": mission} if mission != &"" else {}
+	var route: Route = _hub_or_map(&"mission_end", args)
+	_request(route)
+	return Result.success(route)
+
+
+## T11 — to ∈ {HUB, WORLD_MAP, MAIN_MENU}. close_stage(&"leave") → 해당 Route. 허브 월드가 없으면 HUB 대신 WORLD_MAP
+func leave_stage(to: Route.Kind = Route.Kind.HUB) -> Result:
+	var g: Result = _gate("leave_stage")
+	if g != null:
+		return g
+	if not LEAVE_TARGETS.has(to):
+		_warn("leave_stage: target must be HUB, WORLD_MAP or MAIN_MENU", {"to": Route.kind_name(to)})
+		return Result.failure_code(&"bad_transition", "leave_stage target must be HUB, WORLD_MAP or MAIN_MENU")
+	if _stages != null:
+		_stages.close_stage(&"leave")
+	var route: Route
+	match to:
+		Route.Kind.HUB:
+			route = _hub_or_map(&"leave_stage", {})
+		Route.Kind.WORLD_MAP:
+			route = Route.world_map()
+		_:
+			route = Route.main_menu()
+	route.reason = &"leave_stage"
+	_request(route)
+	return Result.success(route)
+
+
+## T12 (+ T13 시험 씬에서 메인 메뉴로 돌아오기)
+func back_to_main_menu() -> Result:
+	var g: Result = _gate("back_to_main_menu")
+	if g != null:
+		return g
+	var route: Route = Route.main_menu()
+	route.reason = &"back_to_main_menu"
+	_request(route)
+	return Result.success(route)
+
+
+## T13 — 디버그·test 프로필만. 릴리스 = failure(&"not_allowed"). Phase 1 게이트 「기본 씬 전환」의 시험 씬(LK-T01)
+func open_test_scene(scene_path: String) -> Result:
+	var g: Result = _gate("open_test_scene")
+	if g != null:
+		return g
+	if not TEST_SCENE_PROFILES.has(_config.profile):
+		_warn("open_test_scene is not allowed in this profile", {"profile": String(_config.profile)})
+		return Result.failure_code(&"not_allowed", "test scenes are only allowed in debug/test profiles")
+	if scene_path.is_empty():
+		return Result.failure_code(&"bad_transition", "test scene path is empty")
+	var route: Route = Route.test_scene(scene_path)
+	route.reason = &"test_scene"
+	_request(route)
+	return Result.success(route)
+
+
+## T14(PAUSED — HUB·PUZZLE·RESULT)·T15(SETTINGS — BOOT 밖 전부). 같은 값이면 ok(신호 없음). 끄기는 언제나 허용.
+func set_overlay(overlay: GameState.Overlay, active: bool) -> Result:
+	if _quitting:
+		return _reject("set_overlay", &"bad_transition")
+	if _pending != null:
+		return _reject("set_overlay", &"transition_busy")
+	if has_overlay(overlay) == active:
+		return Result.success(null)
+	if active:
+		var key: String = "pause" if overlay == GameState.Overlay.PAUSED else "settings"
+		if not (ALLOWED_FLOWS[key] as Array).has(_flow):
+			return _reject("set_overlay", &"bad_transition")
+		_overlays[overlay] = true
+	else:
+		_overlays.erase(overlay)
+	overlay_changed.emit(overlay, active)
+	return Result.success(null)
+
+
+## T16 — 열린 세션 close_stage(&"quit") → (PAUSED 해제) → save.flush() → platform.release_instance_lock() → platform.request_quit(0).
+## 저장 실패는 로그만 남기고 종료. 창 닫기 요청도 여기로(App). 두 번째 호출은 무시.
+func request_quit() -> void:
+	if _quitting:
+		return
+	_quitting = true
+	if _stages != null:
+		_stages.close_stage(&"quit")
+	_clear_pause()
+	if _save != null:
+		var err: Error = _save.flush()
+		if err != OK:
+			_warn("flush before quit failed; quitting anyway", {"error": err})
+	if _platform != null:
+		_platform.release_instance_lock()
+		_platform.request_quit(0)
+
+
+# --- SceneManager가 부른다 ---
+## Flow 확정 + state_changed(GM-1). 대기 중인 Route가 아니면 무시. HUB·PUZZLE이면 위치 기록(GM-5)
+func on_route_finished(route: Route) -> void:
+	if route == null or route != _pending:
+		_debug("on_route_finished ignored (not the pending route)", {"route": route.to_dict() if route != null else {}})
+		return
+	_pending = null
+	_current_route = route
+	match route.kind:
+		Route.Kind.HUB:
+			_current_world = route.world_id
+			_current_anchor = route.anchor
+			if _save != null:
+				_save.set_last_location(route.world_id, route.anchor, &"")
+		Route.Kind.PUZZLE:
+			_current_world = route.world_id
+			if _save != null:
+				_save.set_last_location(route.world_id, _current_anchor, route.stage_id)
+		Route.Kind.TEST_SCENE:
+			pass
+		_:
+			_current_world = &""
+			_current_anchor = &""
+	_set_flow(route.target_flow())
+
+
+## T18 대체 경로. 대기 중인 Route가 아니면 무시.
+## HUB 실패 → report_entry_failure + 안내 + world_map / PUZZLE 실패 → 세션 close + 이전 Flow의 Route /
+## WORLD_MAP·MAIN_MENU 실패 → boot_error(e) / BOOT_ERROR 화면도 실패 → platform.request_quit(3) / TEST_SCENE 실패 → main_menu(N-D15)
+func on_route_failed(route: Route, error: BokoError) -> void:
+	if route == null or route != _pending:
+		_debug("on_route_failed ignored (not the pending route)", {})
+		return
+	_pending = null
+	var e: BokoError = error if error != null else BokoError.make(&"route_failed", "route failed without an error")
+	_warn("route failed", {"route": route.to_dict(), "code": String(e.code)})
+	var fallback: Route = null
+	match route.kind:
+		Route.Kind.HUB:
+			if _worlds != null:
+				var issue := ModuleIssue.error(&"REF_ENTRY_SCENE_FAILED", "", "$",
+						"entering world failed: %s" % String(e.code), {"reason": String(e.code)})
+				_worlds.report_entry_failure(route.world_id, issue)
+			fallback = Route.world_map()
+			fallback.args = {"notice_key": "core.module.resting.title", "world_id": route.world_id}
+		Route.Kind.PUZZLE:
+			if _stages != null:
+				_stages.close_stage(&"error")
+			fallback = _route_for_flow(_flow)
+		Route.Kind.BOOT_ERROR:
+			if _platform != null:
+				_platform.request_quit(3)
+			return
+		Route.Kind.TEST_SCENE:
+			fallback = Route.main_menu()
+		_:
+			fallback = Route.boot_error(e)
+	fallback.reason = &"fallback"
+	_request(fallback)
+
+
+# ------------------------------------------------------------------------------------------------
+## 전이표 문지기: 허용이면 null, 아니면 failure(값을 바꾸지 않음) + WARN
+func _gate(op: String) -> Result:
+	if _quitting:
+		return _reject(op, &"bad_transition")
+	if _pending != null:
+		return _reject(op, &"transition_busy")
+	var allowed: Array = ALLOWED_FLOWS[op]
+	var ok: bool = allowed.has(_flow)
+	if op == "back_to_main_menu" and _in_test_scene():
+		ok = true
+	if not ok:
+		return _reject(op, &"bad_transition")
+	if has_overlay(GameState.Overlay.PAUSED) and not ALLOWED_WHILE_PAUSED.has(op):
+		return _reject(op, &"bad_transition")
+	return null
+
+
+func _reject(op: String, code: StringName) -> Result:
+	_warn("flow request rejected", {"call": op, "flow": String(GameState.flow_name(_flow)), "code": code,
+			"paused": has_overlay(GameState.Overlay.PAUSED)})
+	return Result.failure_code(code, "%s is not allowed now (%s)" % [op, GameState.flow_name(_flow)], "",
+			{"call": op, "flow": String(GameState.flow_name(_flow))})
+
+
+## T14 떠나는 순서 ③④: PAUSED를 지우고(overlay_changed → Main이 같은 호출 안에서 트리 해제) 그다음 route_requested
+func _request(route: Route) -> void:
+	_clear_pause()
+	_pending = route
+	_debug("route requested", route.to_dict())
+	route_requested.emit(route)
+
+
+func _clear_pause() -> void:
+	if has_overlay(GameState.Overlay.PAUSED):
+		_overlays.erase(GameState.Overlay.PAUSED)
+		overlay_changed.emit(GameState.Overlay.PAUSED, false)
+
+
+func _set_flow(next: GameState.Flow) -> void:
+	var prev: GameState.Flow = _flow
+	_flow = next
+	if next != GameState.Flow.RESULT:
+		_last_result = null
+		_last_grant = null
+	if prev != next:
+		state_changed.emit(prev, next)
+
+
+func _in_test_scene() -> bool:
+	return _flow == GameState.Flow.MAIN_MENU and _current_route != null and _current_route.kind == Route.Kind.TEST_SCENE
+
+
+func _world_enterable(world_id: StringName) -> bool:
+	return world_id != &"" and _worlds != null and _worlds.check_enter(world_id).ok
+
+
+## 퍼즐을 떠나 허브로: 지금 월드에 들어갈 수 없으면(미등록·단독 실행 등) 월드맵(T11). 허브↔퍼즐 = tile_flip
+func _hub_or_map(reason: StringName, args: Dictionary) -> Route:
+	var route: Route
+	if _world_enterable(_current_world):
+		route = Route.hub(_current_world, _current_anchor)
+		route.transition = &"tile_flip"
+	else:
+		route = Route.world_map()
+	route.args = args.duplicate(true)
+	route.reason = reason
+	return route
+
+
+## T18 PUZZLE 실패의 "이전 Flow의 Route"
+func _route_for_flow(flow: GameState.Flow) -> Route:
+	match flow:
+		GameState.Flow.HUB, GameState.Flow.PUZZLE, GameState.Flow.RESULT:
+			return _hub_or_map(&"fallback", {})
+		GameState.Flow.WORLD_MAP:
+			return Route.world_map()
+	return Route.main_menu()
+
+
+## T1d 시작 경로 해석 — 실패면 null(→ T1)
+func _start_route(spec: String) -> Route:
+	if spec == "hub":
+		if _worlds != null:
+			for card: WorldCard in _worlds.list_world_cards():
+				return Route.hub(card.world_id)
+		_warn("start_route hub: no registered world", {})
+		return null
+	if spec.begins_with("stage:"):
+		var sid: StringName = StringName(spec.substr(6))
+		if _stages != null:
+			var opened: Result = _stages.open_stage(sid)
+			if opened.ok:
+				var session: StageSession = opened.value
+				_current_world = session.world_id
+				return Route.puzzle(session)
+			_warn("start_route stage could not be opened", {"stage_id": String(sid), "code": String(opened.error.code)})
+		return null
+	_warn("start_route not understood", {"start_route": spec})
+	return null
+
+
+## T8 — 성공한 평가면 PUZZLE → RESULT(Route 없음). 실패한 평가는 PUZZLE 그대로. 전환 중이면 무시
+func _on_stage_evaluated(result: StageResult, grant: RewardGrant) -> void:
+	if result == null or not result.success:
+		return
+	if _flow != GameState.Flow.PUZZLE or _pending != null:
+		return
+	_last_result = result
+	_last_grant = grant
+	var prev: GameState.Flow = _flow
+	_flow = GameState.Flow.RESULT
+	state_changed.emit(prev, _flow)
+
+
+func _warn(message: String, data: Dictionary) -> void:
+	if _logger != null:
+		_logger.warn(&"scene", message, data)
+
+
+func _debug(message: String, data: Dictionary) -> void:
+	if _logger != null:
+		_logger.debug(&"scene", message, data)

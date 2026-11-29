@@ -1,0 +1,272 @@
+extends GdUnitTestSuite
+## ModuleValidator — Phase 1 manifest·world 수준(MODULE_SYSTEM §3, 코드 이름 §3.4). InMemoryModuleSource 사용(Mock — 파일 I/O 없음).
+## 계획 ID 없음(같은 사례의 MT-* 계획 케이스는 P4 모듈 그룹이라 태그하지 않는다).
+
+const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
+
+var _src: InMemoryModuleSource
+var _validator: ModuleValidator
+
+
+func before_test() -> void:
+	_src = InMemoryModuleSource.new()
+	_src.add_module("sky_garden_min", {"stages": 2})
+	_validator = ModuleValidator.new(null, null, null, null, null)
+
+
+func _opts(profile: ValidationOptions.Profile = ValidationOptions.Profile.FULL, core: String = "") -> ValidationOptions:
+	var o := ValidationOptions.new()
+	o.profile = profile
+	if core != "":
+		o.core_version = SemVer.parse(core)
+	return o
+
+
+func _run(opts: ValidationOptions = null, dir: String = "sky_garden_min") -> ModuleRecord:
+	return _validator.validate_module(_src.root.path_join(dir), _src, opts if opts != null else _opts())
+
+
+func _find(rec: ModuleRecord, code: String, file: String = "", json_path: String = "") -> ModuleIssue:
+	for i: ModuleIssue in rec.issues:
+		if String(i.code) == code and (file == "" or i.file == file) and (json_path == "" or i.json_path == json_path):
+			return i
+	return null
+
+
+func _assert_issue(rec: ModuleRecord, code: String, file: String = "", json_path: String = "") -> void:
+	var listing := PackedStringArray()
+	for i: ModuleIssue in rec.issues:
+		listing.append("%s %s %s" % [i.code, i.file, i.json_path])
+	assert_object(_find(rec, code, file, json_path)).override_failure_message(
+			"expected %s %s %s in %s" % [code, file, json_path, str(listing)]).is_not_null()
+
+
+func _patch(rel: String, key: String, value: Variant) -> void:
+	var d: Dictionary = _src.get_json("sky_garden_min", rel)
+	d[key] = value
+	_src.put_json("sky_garden_min", rel, d)
+
+
+func test_valid_module_validates_with_models() -> void:
+	var rec := _run()
+	assert_array(rec.issues).is_empty()
+	assert_int(rec.state).is_equal(ModuleRecord.State.VALIDATED)
+	assert_str(String(rec.module_id)).is_equal("sky_garden_min")
+	assert_object(rec.manifest).is_not_null()
+	assert_object(rec.world).is_not_null()
+	assert_int(rec.stages.size()).is_equal(2)
+	assert_bool(rec.catalogs.has("ko") and rec.catalogs.has("en")).is_true()
+	assert_str(String(rec.report_status())).is_equal("loaded")
+	assert_str(String(rec.trust_level)).is_equal("builtin")
+
+
+func test_manifest_not_found_uses_dir_name() -> void:
+	_src.remove("sky_garden_min", "manifest.json")
+	var rec := _run()
+	_assert_issue(rec, "MANIFEST_NOT_FOUND", "manifest.json")
+	assert_str(String(rec.module_id)).is_equal("sky_garden_min")
+	assert_int(rec.state).is_equal(ModuleRecord.State.QUARANTINED)
+
+
+func test_lexical_problems() -> void:
+	_src.put_text("sky_garden_min", "manifest.json", '{\n  "format": "boko.manifest",\n  "schema_version": 1\n  "x": 2\n}')
+	var rec := _run()
+	var e := _find(rec, "JSON_PARSE_ERROR", "manifest.json")
+	assert_object(e).is_not_null()
+	assert_int(e.line).is_equal(4)
+	_src.put_text("sky_garden_min", "manifest.json", String.chr(0xFEFF) + "{}")
+	_assert_issue(_run(), "JSON_BOM", "manifest.json")
+	_src.put_text("sky_garden_min", "manifest.json", "[1, 2]")
+	_assert_issue(_run(), "JSON_NOT_OBJECT", "manifest.json")
+	_src.put_text("sky_garden_min", "manifest.json", "{" + " ".repeat(262144) + "}")
+	_assert_issue(_run(), "SIZE_FILE_TOO_LARGE", "manifest.json")
+
+
+func test_duplicate_key_is_caught_only_when_strict_applies() -> void:
+	var good: String = _src.files[_src.path_of("sky_garden_min", "manifest.json")]
+	var dup: String = good.replace('"module_version": "1.0.0"', '"module_version": "1.0.0",\n  "module_version": "9.9.9"')
+	assert_str(dup).is_not_equal(good)
+	_src.put_text("sky_garden_min", "manifest.json", dup)
+	# FULL(CLI·CI)은 언제나 어휘 검사
+	var rec := _run(_opts(ValidationOptions.Profile.FULL))
+	var e := _find(rec, "JSON_DUPLICATE_KEY", "manifest.json", "$.module_version")
+	assert_object(e).is_not_null()
+	assert_int(int(e.details["first_line"])).is_less(e.line)
+	# 릴리스 빌드의 builtin 부팅은 생략(§3.5.4 — CI가 같은 바이트를 이미 검사)
+	var boot := _opts(ValidationOptions.Profile.BOOT)
+	boot.is_debug_build = false
+	assert_object(_find(_run(boot), "JSON_DUPLICATE_KEY")).is_null()
+	# 디버그 빌드 부팅 · external 소스는 언제나
+	boot.is_debug_build = true
+	assert_object(_find(_run(boot), "JSON_DUPLICATE_KEY")).is_not_null()
+
+
+func test_identity_error_stops_validation() -> void:
+	_patch("manifest.json", "module_id", "Sky-Garden")
+	_src.remove("sky_garden_min", "world.json")
+	var rec := _run()
+	_assert_issue(rec, "ID_BAD_MODULE_ID", "manifest.json", "$.module_id")
+	assert_object(_find(rec, "REF_FILE_NOT_FOUND")).is_null()   # 신원 오류 뒤로는 보지 않는다(P-5)
+	assert_object(rec.manifest).is_null()
+
+
+func test_directory_mismatch_and_core_versions() -> void:
+	_patch("manifest.json", "module_id", "robo_factory")
+	var rec := _run()
+	_assert_issue(rec, "MANIFEST_ID_DIR_MISMATCH", "manifest.json", "$.module_id")
+	assert_str(String(rec.module_id)).is_equal("robo_factory")
+	before_test()
+	_patch("manifest.json", "minimum_core_version", "0.2.0")
+	_assert_issue(_run(_opts(ValidationOptions.Profile.FULL, "0.1.0")), "VERSION_CORE_TOO_OLD", "manifest.json",
+			"$.minimum_core_version")
+	for core: String in ["0.2.0", "0.2.1", "0.9.0"]:
+		assert_array(_run(_opts(ValidationOptions.Profile.FULL, core)).issues).override_failure_message(core).is_empty()
+	_patch("manifest.json", "minimum_core_version", "2.0.0")
+	_assert_issue(_run(_opts(ValidationOptions.Profile.FULL, "1.2.0")), "VERSION_CORE_TOO_OLD")
+	_patch("manifest.json", "minimum_core_version", "1.4.0")
+	_assert_issue(_run(_opts(ValidationOptions.Profile.FULL, "2.0.0")), "VERSION_CORE_MAJOR_MISMATCH")
+
+
+func test_required_files_and_resources_missing() -> void:
+	_src.remove("sky_garden_min", "world.json")
+	_assert_issue(_run(), "REF_FILE_NOT_FOUND", "manifest.json", "$.world_file")
+	before_test()
+	_src.remove("sky_garden_min", "stages/s02.json")
+	_assert_issue(_run(), "REF_FILE_NOT_FOUND", "manifest.json", "$.stage_list[1]")
+	before_test()
+	_src.remove("sky_garden_min", "locales/en.json")
+	_assert_issue(_run(), "REF_FILE_NOT_FOUND", "manifest.json", "$.supported_locales[1]")
+	before_test()
+	_src.remove("sky_garden_min", "assets/ui/thumbnail.png")
+	var rec := _run()
+	_assert_issue(rec, "REF_RESOURCE_NOT_FOUND", "manifest.json", "$.thumbnail")
+	assert_str(_find(rec, "REF_RESOURCE_NOT_FOUND").message).contains("assets/ui/thumbnail.png")
+	before_test()
+	_src.remove("sky_garden_min", "scenes/hub.tscn")
+	_assert_issue(_run(), "REF_RESOURCE_NOT_FOUND", "manifest.json", "$.entry_scene")
+
+
+func test_stage_file_identity() -> void:
+	var d: Dictionary = _src.get_json("sky_garden_min", "stages/s02.json")
+	d["stage_id"] = "sky_garden_min.s01"
+	_src.put_json("sky_garden_min", "stages/s02.json", d)
+	var rec := _run()
+	_assert_issue(rec, "ID_STAGE_FILE_MISMATCH", "stages/s02.json", "$.stage_id")
+	_assert_issue(rec, "ID_DUPLICATE_STAGE", "stages/s02.json", "$.stage_id")
+	before_test()
+	var s1: Dictionary = _src.get_json("sky_garden_min", "stages/s01.json")
+	s1["schema_version"] = 2
+	_src.put_json("sky_garden_min", "stages/s01.json", s1)
+	_assert_issue(_run(), "VERSION_SCHEMA_UNSUPPORTED", "stages/s01.json", "$.schema_version")
+
+
+func test_trust_rules_for_external_source() -> void:
+	var ext := InMemoryModuleSource.new(&"user", &"external", "mem://user_modules")
+	ext.add_module("sky_garden_min")
+	var m: Dictionary = ext.get_json("sky_garden_min", "manifest.json")
+	m["trust_level"] = "builtin"
+	m["scripts"] = [{"script_id": "hub_birds", "hook": "hub_presentation", "path": "scripts/hub_birds.gd"}]
+	ext.put_json("sky_garden_min", "manifest.json", m)
+	var rec: ModuleRecord = _validator.validate_module(ext.root.path_join("sky_garden_min"), ext, _opts())
+	_assert_issue(rec, "SECURITY_TRUST_ESCALATION", "manifest.json", "$.trust_level")
+	_assert_issue(rec, "SECURITY_SCRIPT_IN_EXTERNAL", "manifest.json", "$.scripts")
+	assert_str(String(rec.trust_level)).is_equal("external")
+
+
+func test_world_consistency_and_references() -> void:
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	# NPC와 미션이 같은 NsId → ID_DUPLICATE
+	((w["missions"] as Array)[0] as Dictionary)["mission_id"] = "sky_garden_min.npc_pip"
+	_src.put_json("sky_garden_min", "world.json", w)
+	_assert_issue(_run(), "ID_DUPLICATE", "world.json", "$.missions[0].mission_id")
+	before_test()
+	w = _src.get_json("sky_garden_min", "world.json")
+	((w["missions"] as Array)[0] as Dictionary)["npc_id"] = "sky_garden_min.npc_nobody"
+	((w["missions"] as Array)[0] as Dictionary)["stage_ids"] = ["sky_garden_min.s01", "sky_garden_min.s09"]
+	_src.put_json("sky_garden_min", "world.json", w)
+	var rec := _run()
+	_assert_issue(rec, "REF_UNKNOWN_ID", "world.json", "$.missions[0].npc_id")
+	_assert_issue(rec, "REF_UNKNOWN_ID", "world.json", "$.missions[0].stage_ids[1]")
+	_assert_issue(rec, "WORLD_MISSION_STAGE_MISMATCH", "stages/s02.json", "$.mission_id")
+
+
+func test_stage_in_two_missions() -> void:
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	var m2: Dictionary = ((w["missions"] as Array)[0] as Dictionary).duplicate(true)
+	m2["mission_id"] = "sky_garden_min.m02"
+	m2["stage_ids"] = ["sky_garden_min.s02"]
+	(w["missions"] as Array).append(m2)
+	_src.put_json("sky_garden_min", "world.json", w)
+	_assert_issue(_run(), "WORLD_STAGE_IN_MULTIPLE_MISSIONS", "world.json", "$.missions")
+
+
+func test_script_references_s7() -> void:
+	var m: Dictionary = _src.get_json("sky_garden_min", "manifest.json")
+	m["scripts"] = [{"script_id": "hub_birds", "hook": "hub_presentation", "path": "scripts/hub_birds.gd"},
+			{"script_id": "unused_one", "hook": "cutscene", "path": "scripts/unused_one.gd"}]
+	_src.put_json("sky_garden_min", "manifest.json", m)
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	(w["hub"] as Dictionary)["intro_cutscene"] = "hub_birds"
+	(w["hub"] as Dictionary)["presentation_hook"] = "nope"
+	_src.put_json("sky_garden_min", "world.json", w)
+	var rec := _run()
+	_assert_issue(rec, "REF_SCRIPT_HOOK_MISMATCH", "world.json", "$.hub.intro_cutscene")
+	_assert_issue(rec, "REF_UNKNOWN_SCRIPT_ID", "world.json", "$.hub.presentation_hook")
+	var unused := _find(rec, "REF_UNUSED_SCRIPT", "manifest.json", "$.scripts[1]")
+	assert_object(unused).is_not_null()
+	assert_bool(unused.is_error()).is_false()
+
+
+func test_unknown_core_asset_key_with_table() -> void:
+	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1,
+			"keys": [{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"}]})
+	assert_bool(keys.ok).is_true()
+	_validator = ModuleValidator.new(null, null, keys.value, null, null)
+	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.npcs[0].rig")
+
+
+func test_boot_stops_after_failing_group_full_collects_more() -> void:
+	_patch("manifest.json", "display_name", "not a key")
+	_src.remove("sky_garden_min", "stages/s02.json")
+	var boot := _run(_opts(ValidationOptions.Profile.BOOT))
+	_assert_issue(boot, "MANIFEST_BAD_VALUE", "manifest.json", "$.display_name")
+	assert_object(_find(boot, "REF_FILE_NOT_FOUND")).is_null()
+	assert_str(String(boot.issues[0].phase)).is_equal("boot")
+	var full := _run(_opts(ValidationOptions.Profile.FULL))
+	_assert_issue(full, "MANIFEST_BAD_VALUE")
+	_assert_issue(full, "REF_FILE_NOT_FOUND", "manifest.json", "$.stage_list[1]")
+	assert_str(String(full.issues[0].phase)).is_equal("ci")
+
+
+func test_issues_are_sorted_deterministically() -> void:
+	_src.remove("sky_garden_min", "assets/ui/thumbnail.png")
+	_src.remove("sky_garden_min", "scenes/hub.tscn")
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	((w["missions"] as Array)[0] as Dictionary)["npc_id"] = "sky_garden_min.npc_nobody"
+	_src.put_json("sky_garden_min", "world.json", w)
+	var a := _run()
+	var b := _run()
+	var keys_a := PackedStringArray()
+	var keys_b := PackedStringArray()
+	for i: ModuleIssue in a.issues:
+		keys_a.append("%s|%d|%s|%s" % [i.file, i.line, i.json_path, i.code])
+	for i: ModuleIssue in b.issues:
+		keys_b.append("%s|%d|%s|%s" % [i.file, i.line, i.json_path, i.code])
+	assert_array(keys_a).contains_exactly(keys_b)
+	assert_int(keys_a.size()).is_equal(3)
+	assert_str(a.issues[0].file).is_equal("manifest.json")
+	assert_str(a.issues[2].file).is_equal("world.json")
+
+
+func test_validator_fault_is_quarantined_as_core_bug() -> void:
+	var sink := Support.CollectSink.new()
+	var log_: BokoLog = Support.logger(sink)
+	var counter: Array[int] = [0]
+	log_.set_engine_error_counter(func() -> int:
+		counter[0] += 1
+		return counter[0])   # 호출마다 늘어난다 = 검증 중 엔진 오류가 생긴 것처럼
+	_validator = ModuleValidator.new(null, null, null, null, log_)
+	var rec := _run()
+	_assert_issue(rec, "CORE_VALIDATOR_FAULT")
+	assert_int(rec.state).is_equal(ModuleRecord.State.QUARANTINED)
+	assert_int(sink.count(BokoLog.Level.ERROR, &"module")).is_equal(1)

@@ -1,0 +1,20 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "messages": {
+    "alpha_world.world.name": "Alpha Island",
+    "alpha_world.world.description": "A test island.",
+    "alpha_world.world.tagline": "First steps",
+    "alpha_world.stage.s01.title": "One Step",
+    "alpha_world.stage.s01.briefing": "Let's go forward!",
+    "alpha_world.stage.s02.title": "Three Steps",
+    "alpha_world.stage.s02.briefing": "A little further!",
+    "alpha_world.npc.npc_pip.name": "Pip",
+    "alpha_world.npc.npc_pip.idle.1": "Hi!",
+    "alpha_world.mission.m01.title": "Cross the Path",
+    "alpha_world.mission.m01.intro.1": "Can you help?",
+    "alpha_world.obj.obj_sequence.title": "In Order",
+    "alpha_world.obj.obj_sequence.desc": "Place blocks in order."
+  }
+}
