@@ -1,0 +1,13 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "브랜드 문구 — 원문 §1.1(REQ-BRAND-001·004·005·007·008). 슬로건은 원문과 글자 단위로 같아야 한다.",
+  "messages": {
+    "core.brand.name": "보코",
+    "core.brand.product_name": "BoKo – Coding Adventure",
+    "core.brand.message": "CODE · PLAY · EXPLORE",
+    "core.brand.slogan": "코딩으로 만들고, 모험으로 배우는 세상!"
+  }
+}

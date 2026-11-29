@@ -1,0 +1,13 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Brand strings — ORIGINAL_SPEC §1.1. core.brand.slogan (en) is the provisional draft from WF-01, TODO(Q-12 / OD-20): until the user picks an official English slogan, en screens hide the slogan line.",
+  "messages": {
+    "core.brand.name": "BoKo",
+    "core.brand.product_name": "BoKo – Coding Adventure",
+    "core.brand.message": "CODE · PLAY · EXPLORE",
+    "core.brand.slogan": "Make it with code, learn it on an adventure!"
+  }
+}
