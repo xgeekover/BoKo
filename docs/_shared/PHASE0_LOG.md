@@ -77,3 +77,4 @@
 | 11-29 | P1-B 완료·병합(9c58148) — 병합 직후 L10N-T03이 B·C의 안내 키 이름 불일치 2건을 잡음(정본에 이름 없음) → SaveManager를 카탈로그 키로(fdd4d4e), 메인 CI PASS 227 testcase. 결정 대기: 불러오기 안내 표시 경로 하나로, SD-T26 → P1-E, fixtures `saves/` 확인 |
 | 11-29 | P1-D 완료·병합(eb0fe94) — Q-D1 승인(골격 단언을 실제 동작으로), L10N-T03이 `core.module.resting.title` 누락 잡음 → MODULE_SYSTEM 문구로 module.json 추가, 메인 CI PASS 348 testcase(61e2d98). D-044·D-045, 단계 2 지시 PHASE1_STEP2_BRIEF → P1-E(셸·조립)·P1-F(정본 동기화) 착수 |
 | 11-29 | 사용량 한도로 P1-E·P1-F 중단 → 재개. P1-F 완료·병합(45af53a, 문서만 — 115행 분류 가 78·나 11·다 26), 메인 R1 ALL PASS·sim ALL OK. D-046 (나) 11건 결정 → PHASE1_FIX_LIST(F-01~07 코드·F-11~18 표기). P1-E 진행 중 |
+| 11-29 | P1-E 완료·병합(29e02b0). Queen 스크린샷 직접 확인(ko·en·1280×720 — 슬로건·섬 배경 겹침 F-08 발견, 시험 장소 버튼은 디버그 전용 확인). Q-E1 승인(T14 시험 씬 일시정지 — ARCHITECTURE v0.9.2), **`run_ci.sh --phase 1 --windowed` PASS(required=118 missing=0, 364 testcase, W1 pass)** run 20261129T101105Z. 다음: 단계 3 반박 검토 |

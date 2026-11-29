@@ -12,6 +12,9 @@
 | F-04 | Q-10 N-D25 | `ModuleSourcePort.get_root() -> String` 추가(ARCHITECTURE §5.10 + ResModuleSource·InMemoryModuleSource), 모듈 보고 `sources[].root`를 추정 대신 그 값으로 | 보고서가 추정값을 쓰지 않게 — 작은 포트 추가(계약 변경은 정본 먼저) |
 | F-05 | Q-6 N-C13′ | ko `core.ui.toast.save_failed`를 24자 이하로("저장이 잘 안 됐어요. 어른께 알려 주세요.") — P1-E 병합 뒤 카탈로그에서 | WF-14 상한 |
 | F-06 | D-044 정리 | ProgressSnapshot(P1-D 임시 다리) → ProgressView(P1-B)로 통합(빠진 읽기 `stage_attempts`·`tutorial_done`은 ProgressView에 더함) | 저장 스키마를 두 곳이 따로 읽으면 어긋난다 |
+| F-08 | Queen 스크린샷 확인 | 1280×720 메인 메뉴에서 3D 섬 배경이 한국어 슬로건 줄과 겹친다(`build/evidence/P1/1280x720/main_menu_ko.png`) — 배경을 글자 없는 영역에 두거나 크기 조정, 겹침을 잡는 검사 추가 검토 | 읽기 어려움(아이 대상) |
+| F-09 | Q-E5 | 글꼴 시스템 대체 끔을 코드 대신 글꼴 `.import` 설정으로(Godot 표준 위치) — 테마 쪽 중복 설정 제거 | 한 곳에서만 정한다 |
+| F-10 | Q-E6 | `@test-id IT-LO-08`을 실제 화면 검사(P1-E)로 옮기고, 와이어프레임 상자 대체 검사(P1-C)는 태그 없는 보조 검사로 — IT-LO-08 완전 통과 판정은 실제 화면 기준 | 계획 ID = 실제 기대값을 재는 시험 |
 | F-07 | D-044 정리 | JsonCatalogLoader 어휘 검사 → domain `StrictJsonScanner` 하나로 | 같은 함정 검사를 두 벌 두지 않는다 |
 
 ## 정본 표기 (코드 그대로 두고 문서에 적기)
@@ -25,4 +28,13 @@
 | F-15 | Q-7 N-D10 | MODULE_SYSTEM: 런타임 모듈 보고는 P1 즉시 쓰기, "1초 1회 묶음"은 P4 |
 | F-16 | Q-8 N-D13 | ARCHITECTURE 전이표: 이번 실행 진입 실패(`world_unavailable`)는 GameManager가 WorldManager로 확인(T7·T10) — StageManager 의존 추가는 P4 재검토(U-AR 항목) |
 | F-17 | Q-11 N-D29 | ARCHITECTURE U-AR: domain 하위 폴더 순환 `stage` ↔ `module` — P3에 결정 |
+| F-19 | Q-E3 | P1-E 계약 더하기(`CompositionRoot.build()` 선택 인수 quit handler·test overrides, 개발자 인수 읽기, `App.boot(test_services)`·`App.shutdown()`, 디버그 인수 `--auto-quit=`·`--ui-tour --out=`, asset_keys.json 없을 때 Core 자산 키 검사 건너뜀, P1 월드맵·허브·퍼즐 경로 = `screen_unavailable`)를 ARCHITECTURE §4.1·§4.2·§6.1에 적는다 |
 | F-18 | Q-3·Q-4 | F-01·F-02 반영 뒤 ARCHITECTURE §5.14.7·DATA_MODEL §12.5 문구를 코드와 다시 맞춘다 |
+
+## Queen 결정만 (수정 없음)
+
+- Q-E1 승인·반영: T14에 시험 씬(디버그) 일시정지 허용(ARCHITECTURE v0.9.2), ES-T12 테스트 정식 위치로.
+- Q-E2 변형 실행 5건(IT-SL-01·02·03, IT-LO-03·06) 수용 — Phase 1 보고서 "변형 실행" 표에 적고 원형은 P3·P4에 다시(D-045).
+- Q-E4 디버그 전용 인수 2개 승인(`--ui-tour`는 TEST_PLAN W2가 정한 인수, `--auto-quit`는 디버그 빌드만).
+- Q-E7 수용: P1에는 진행 기록을 만드는 공개 경로가 없어 "이어하기"가 P4 전에는 보이지 않는다 — 변형 실행 표에 함께 적는다.
+
