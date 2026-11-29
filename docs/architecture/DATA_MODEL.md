@@ -1904,6 +1904,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 
 모든 도메인 클래스는 `RefCounted`이고 `static func from_dict(d: Dictionary) -> Result` 와 `func to_dict() -> Dictionary` 를 가진다(`Result`는 ARCHITECTURE §5.1). JSON 텍스트 ↔ Dictionary 변환은 도메인 밖(application/infrastructure)에서 한다.
 
+**Phase 1 구현 세부(v0.7.2 — 계약 불변, P1-D)**: 검증은 문제를 **모두** 모아야 하므로 모듈 문서 클래스(`ModuleManifest`·`WorldDefinition`·`StageDefinition`)는 `static func parse(d: Dictionary, issues: Array[SchemaIssue], …)`를 두고 `from_dict()`는 그 감싸개다 — 오류가 있으면 `failure(첫 오류)` + 나머지 문제를 `warnings`(각 `args.severity`로 오류/경고 구별, `args.json_path`·`line`·`details`), 없으면 `success(value)` + 경고(`SchemaIssue.to_result` — MODULE_SYSTEM §5.4). 조회 보조(더하기만): `ModuleManifest.find_script(script_id)`·`required_dependency_ids()`·정적 `stage_file_of(stage_id)`, `WorldDefinition.script_refs()`·`find_mission(id)`·`find_npc(id)`, `StageDefinition.goal_evaluate()`, `ModuleLoadReport.from_records(records, core_version, generated_at, sources = [], profile = &"boot", mode = &"set", max_issues = 200)`·`module_count()`·`count_status(status)`·`get_module(module_id)`·`issue_codes(module_id)`.
+
 | 스키마 | class_name | 파일 (ARCHITECTURE §10 디렉터리) |
 |---|---|---|
 | §4 BlockDefinition | `BlockDefinition` (+ `BlockInputParam`, `BlockSlotDef`) | `core/domain/coding/block_definition.gd` |

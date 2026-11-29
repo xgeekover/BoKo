@@ -131,6 +131,7 @@ func discover_all() -> ModuleLoadReport:
 	return report
 ```
 
+- (v0.7, P1-D 구현) `_register_atomically` 순서 = 번역 카탈로그(LocalizationManager) → WorldRegistry(레지스트리에는 해제가 없으므로 마지막). 검증을 통과했는데 카탈로그 등록이 거부되면 그 모듈을 격리하고 `CORE_VALIDATOR_FAULT`(details.stage = `register_catalogs`, `error_code`) — 검증기 빈틈 = Core 버그. 레지스트리가 거부하면(`ID_DUPLICATE_MODULE`) 그 모듈의 카탈로그를 `unregister_source`로 되돌린다(I-3). (5)의 보고 출구는 `ModuleReportSink`(§5.1)이고, `events.module_report_ready` 중계는 조립 루트가 `report_updated`를 연결한다(ModuleService 의존에 EventManager가 없다 — ARCHITECTURE §4.4 EV-1).
 - (1)의 모듈별 검증은 다른 모듈의 결과를 보지 않는다. 그래서 한 모듈을 지워도 **나머지 모듈의 (1) 결과는 바이트 단위로 같다** → 모듈 독립성 테스트(PROC-153, MT-007)의 근거.
 - (2)~(3)만 모듈 사이를 본다. 모듈 사이 영향은 **의존성 실패 전파와 module_id 중복 두 가지뿐**이다(§4.2).
 - 잠금 해제 조건이 다른 월드를 가리키는 것(예: W2 `world_completed: adventure_island`)은 의존성이 아니다(DATA_MODEL §8.4, PRD I-20) — 부팅 상태에 영향 없음, 대상이 없으면 경고 `REF_UNLOCK_TARGET_MISSING`(§3.4)과 "충족으로 간주"(§5.5).
@@ -301,7 +302,7 @@ flowchart TB
 | `SECURITY_FORBIDDEN_FILE_TYPE` | E | B | 금지 확장자(이 문서 §2.1)가 어디든 있음 | `forbidden file type: {path}` |
 | `SIZE_TOO_MANY_FILES` | E | B | 모듈 안 파일 수 > 4,096 | `module has {count} files (limit {limit})` |
 | `SIZE_FILE_TOO_LARGE` | E | B | 파싱 **전에** 파일 크기 확인: manifest·world 256 KiB, 스테이지 512 KiB, 로케일 1 MiB(DATA_MODEL §1.5). 넘으면 읽지 않는다 | `{file} is {bytes} bytes (limit {limit})` |
-| `JSON_BOM` | E | B | 파일이 UTF-8 BOM으로 시작(§1.1. Godot도 거부하지만 원인을 분명히, E-7) | `UTF-8 BOM is not allowed` |
+| `JSON_BOM` | E | B | 파일이 UTF-8 BOM으로 시작(§1.1. Godot도 거부하지만 원인을 분명히, E-7). v0.7 실측 보충(P1-C·P1-D): Godot 4.7.2 `get_string_from_utf8()`·`get_as_text()`는 BOM 바이트를 **조용히 지워** `JSON.parse`가 거부할 기회가 없다 — 그래서 출처(`ResModuleSource.read_text`·`CoreDataLoader`)가 BOM을 글자 U+FEFF로 남겨 이 코드가 나게 한다 | `UTF-8 BOM is not allowed` |
 | `JSON_PARSE_ERROR` | E | B | Godot `JSON.parse` 실패(주석·잘못된 문법 등). 줄 = `get_error_line()+1` | `{godot_message}` |
 | `JSON_NOT_OBJECT` | E | B | 최상위가 객체가 아님 | `top-level value must be an object` |
 | `JSON_DUPLICATE_KEY` | E | B* · F | 한 객체 안 같은 키 2회 이상(R-6, F-5). 첫 위치와 중복 위치를 모두 보고 | `duplicate key "{key}" (first at line {first_line})` |
@@ -520,6 +521,7 @@ var offset: int               # 바이트 위치
 var line: int                 # 1부터
 var first_line: int           # 중복 키의 첫 위치(그 밖에는 0)
 var detail: String            # 키·문자
+var json_path: String = "$"   # v0.7(P1-D) — P-7 "모든 문제에 json_path". 문제가 있을 때만 계산
 ```
 
 - 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"a"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가).
@@ -851,6 +853,17 @@ var issues: Array[ModuleIssue] = []
 var load_order: int = -1
 func has_errors() -> bool: ...
 func report_status() -> StringName: ...   # &"loaded" | &"quarantined" | &"disabled_dependency" (§1.3 표)
+func is_registered() -> bool: ...         # v0.7 보조(P1-D) — state ∈ {REGISTERED, ACTIVE, UNAVAILABLE}
+func sort_issues() -> void: ...           # v0.7 보조 — file → line → json_path → code 순(보고 결정성)
+```
+
+```gdscript
+@abstract
+class_name ModuleReportSink   # core/application/module/module_report_sink.gd (v0.7 — §1.4 (5) 보고 출구, P1-D 구현)
+extends RefCounted
+## 실구현 FileModuleReportSink(core/infrastructure/module/file_module_report_sink.gd): _init(path: String = "user://logs/module_report.json"), report_path().
+## CompositionRoot가 저장 루트 기준 경로로 만든다. 잠금 held 인스턴스(LK-5)·테스트는 null을 넘긴다 = 쓰지 않음. 쓰기 실패는 로그만(게임 계속)
+@abstract func write(report: ModuleLoadReport) -> Error
 ```
 
 ```gdscript
@@ -874,7 +887,7 @@ func to_dict() -> Dictionary: ...
 ```gdscript
 class_name ModuleValidator   # core/application/module/module_validator.gd
 extends RefCounted
-func _init(blocks: BlockRegistry, mechanics: MechanicRegistry, asset_keys: AssetKeyCatalog,
+func _init(blocks: BlockRegistry, mechanics: MechanicRegistry, asset_keys: AssetKeyTable,
 		core_catalogs: CoreCatalogIndex, script_rules: ModuleScriptRules,
 		probe: ModuleProbePort, solutions: StageSolutionChecker, logger: BokoLog) -> void: ...
 ## 모듈 하나 — 그룹 G0~G10(+FULL이면 F1~F4). 다른 모듈을 보지 않는다(I-1).
@@ -882,6 +895,8 @@ func validate_module(dir: String, source: ModuleSourcePort, options: ValidationO
 ## CLI --all 세트 검사: REF_UNLOCK_TARGET_MISSING 격상 등 모듈 간 데이터 검사(의존성 해석은 DependencyResolver)
 func validate_set(records: Array[ModuleRecord], options: ValidationOptions) -> void: ...
 ```
+
+- **Phase 1 구현 범위(v0.7 — P1-D, ARCHITECTURE §13 "ModuleService/Validator(manifest·world 수준)")**: 생성자는 `_init(blocks, mechanics, asset_keys: AssetKeyTable, probe, logger)` — `CoreCatalogIndex`·`ModuleScriptRules`·`StageSolutionChecker`는 P4 타입이라 P4에 위 계약 시그니처로 맞춘다(`asset_keys` 타입 이름은 DATA_MODEL §14 `AssetKeyTable` — v0.6까지의 `AssetKeyCatalog` 표기 정정). P1 검사 = G1(크기·BOM·parse·B* 어휘·객체) · G2/G3 manifest 전부(필드·형식·신원·SemVer·`minimum_core_version`·`schema_version`·신뢰 상승·S-1·S-3 경로·훅 종류) · world·stage·locale 머리와 필드 형식 · G4 ID · G5 필수 파일·가져오기 자산 존재(로드 없음)·확장자·경로 탈출·Core 자산 키·모듈 안 참조·S-7 · G6 미션 ↔ 스테이지 · I-8 · X(DependencyResolver). **P4로 남김**: G0 인벤토리(`list_files`·`FILE_*`·금지 파일·S-2), G7, G9, G10·S-4, FULL F1~F4, `validate_set()`(P1은 빈 메서드).
 
 ```gdscript
 class_name ValidationOptions   # core/application/module/validation_options.gd
@@ -962,6 +977,7 @@ func get_mission_for_stage(stage_id: StringName) -> MissionDefinition: ...   # �
 func get_npc(npc_id: StringName) -> NpcDefinition: ...
 func get_objective(objective_id: StringName) -> LearningObjective: ...
 func list_objectives(world_id: StringName) -> Array[LearningObjective]: ...
+## v0.7: 아래 둘은 반환 타입(domain/progression)과 함께 P4에 더한다 — P1 코드에는 없다(P1 계약 ARCHITECTURE §5.14에 나오지 않음). NsId 중복 판정은 P1에도 world.json id로 한다
 func get_cosmetic(cosmetic_id: StringName) -> CosmeticDefinition: ...       # 모듈 꾸미기만(Core 꾸미기는 ProgressionService)
 func get_achievement(achievement_id: StringName) -> AchievementDefinition: ...
 
@@ -980,6 +996,7 @@ var root: String
 var source_id: StringName
 var trust_level: StringName
 var load_order: int
+var stages: Array[StageDefinition] = []   # v0.7(P1-D) — 검증된 스테이지(manifest.stage_list 순서). register(entry) 하나로 get_stage·list_stages를 채운다
 
 class_name WorldFilter
 extends RefCounted
@@ -1006,6 +1023,8 @@ func _to_string() -> String: ...
 ```
 
 ```gdscript
+## v0.7 정정(P1-D N-D02): ModuleCandidate·ResolutionPlan·SchemaIssue는 domain(core/domain/module/, schema/) — domain DependencyResolver의 시그니처가 쓰므로
+##   application에 두면 R-2 위반이던 내부 모순. ModuleService가 SchemaIssue에 파일 이름을 붙여 ModuleIssue로 옮긴다
 class_name DependencyResolver   # core/domain/module/dependency_resolver.gd
 extends RefCounted
 static func resolve(candidates: Array[ModuleCandidate], core: SemVer) -> ResolutionPlan: ...
@@ -1022,7 +1041,21 @@ class_name ResolutionPlan
 extends RefCounted
 var order: Array[StringName] = []        # 등록 순서(의존 대상 먼저). 상태 ok만
 var status: Dictionary = {}              # module_id → &"ok" | &"quarantined" | &"disabled_dependency"
-var issues: Dictionary = {}              # module_id → Array[ModuleIssue] (DEP_*)
+var issues: Dictionary = {}              # module_id → Array[SchemaIssue] (DEP_*) — v0.7 정정(옛 표기 ModuleIssue)
+func issues_of(module_id: StringName) -> Array[SchemaIssue]: ...
+func status_of(module_id: StringName) -> StringName: ...
+
+class_name SchemaIssue   # core/domain/module/schema/schema_issue.gd (v0.7) — domain 문제 값(파일 이름 없음)
+extends RefCounted
+var severity: StringName = &"error"   # &"error" | &"warning"
+var code: StringName                  # §3.4 이름
+var json_path: String = "$"
+var line: int = 0
+var message: String
+var details: Dictionary = {}
+static func error(p_code: StringName, p_json_path: String, p_message: String, p_details: Dictionary = {}) -> SchemaIssue: ...
+static func warning(p_code: StringName, p_json_path: String, p_message: String, p_details: Dictionary = {}) -> SchemaIssue: ...
+static func to_result(value: Variant, issues: Array[SchemaIssue]) -> Result: ...   # from_dict 감싸개(DATA_MODEL §14)
 ```
 
 **알고리즘**(입력 크기 V 모듈·E 의존, O(V+E), 결정적):

@@ -365,7 +365,7 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
 | DependencyResolver | REQ-MOD-040 | domain | `core/domain/module/dependency_resolver.gd` | 위상 정렬·순환 감지·실패 전파 |
 | module_validator CLI | REQ-MOD-016·047·048 | tools | `tools/module_validator/validate_modules.gd` | 같은 ModuleValidator를 headless로 실행(원문 §6 "월드별 독립 실행 및 콘텐츠 검증"). tools 전용 `RawDirModuleSource`(원본 트리 나열) |
 
-MODULE_SYSTEM §5가 정한 그 밖의 클래스(계층은 위 표의 규칙대로): `ModuleRecord`·`ValidationOptions`·`ModuleServiceOptions`·`ModuleCandidate`·`ResolutionPlan`·`ModuleReportSink`(application/module), `StrictJsonScanner`·`LexIssue`·`ScriptSourceScanner`(domain/module/schema — 파일·엔진 API 없이 텍스트만 본다), `RegisteredWorld`·`WorldFilter`(domain/module), `UnlockEvaluator`·`UnlockContext`·`UnlockStatus`(domain/progression), `WorldCard`(application/world 읽기 모델 — 필드는 MODULE_SYSTEM §5.5).
+MODULE_SYSTEM §5가 정한 그 밖의 클래스(계층은 위 표의 규칙대로): `ModuleRecord`·`ModuleIssue`·`ValidationOptions`·`ModuleServiceOptions`·`ModuleReportSink`(application/module — 실구현 `FileModuleReportSink`는 infrastructure/module, v0.9), `ModuleCandidate`·`ResolutionPlan`(domain/module — v0.9 정정: domain `DependencyResolver`의 시그니처가 쓰므로 application에 두면 R-2 위반이던 내부 모순, P1-D N-D02), `StrictJsonScanner`·`LexIssue`·`SchemaIssue`(v0.9 — `ResolutionPlan.issues`·스키마 parse의 domain 문제 값)·`SchemaReader`·`ScriptSourceScanner`(domain/module/schema — 파일·엔진 API 없이 텍스트만 본다), `RegisteredWorld`·`WorldFilter`(domain/module), `UnlockEvaluator`·`UnlockContext`·`UnlockStatus`(domain/progression), `WorldCard`(application/world 읽기 모델 — 필드는 MODULE_SYSTEM §5.5).
 
 ### 3.4 UI System (원문 §4.1-D, 10개 화면) — 모두 presentation, 화면마다 `setup(services: AppServices, args: Dictionary)` 를 가진다
 
@@ -734,6 +734,8 @@ var error: BokoError
 ```
 
 - `inspect_scene()`은 **로드하지 않는다**(의존 목록 + 텍스트 검사). **v0.6(AR3-101)**: 의존 항목 `"<uid>::<type>::<path>"`의 uid를 `ResourceUID`(`text_to_id`·`has_id`·`get_id_path` — 로드 없음, G-14)로 풀어 `dependency_refs`·`dependencies`(실제 대상)를 채운다 — 이 일은 엔진 API가 필요하므로 infrastructure(`ResModuleSource`)가 하고, 판정(`SECURITY_SCENE_UID_MISMATCH` 등)은 ModuleValidator가 한다. `node_paths`·`node_types`는 원본이 텍스트(`.tscn`)일 때 텍스트에서 얻고, 바이너리이거나 내보낸 빌드라 못 읽으면 비운 채 `ok`를 돌려준다 — 그때 마커 검사는 `ModuleProbePort`(§5.13, FULL·월드 진입)가 한다. 씬·스크립트는 `load()`만 해도 코드가 돌 수 있기 때문이다(BRIEF §8 B2).
+
+- **구현 메모(v0.9, Phase 1 P1-D — 포트 시그니처 불변)**: `ResModuleSource.new(root: String = "res://modules", source_id: StringName = &"builtin", trust_level: StringName = &"builtin")` + `get_root()`(포트 밖 — 기본값은 위 정본 그대로, 선택 인수는 테스트가 고정 견본 루트를 external 출처로 읽게, MODULE_SYSTEM §12.2). `read_text`는 UTF-8 BOM 바이트를 글자 U+FEFF로 남긴다(Godot 4.7.2 UTF-8 해석은 BOM을 조용히 지우므로 — 검증기가 `JSON_BOM`을 낼 수 있게, MODULE_SYSTEM §3.4.2). **`inspect_scene()`은 P1에 `ok = false` + `not_implemented`**(씬 보안 G10은 P4) — P1 부팅 검증은 이 메서드와 ModuleProbePort를 부르지 않으며, `GodotModuleProbe`는 P4 산출물이라 `AppServices.module_probe`는 P1에 null이어도 된다.
 
 ### 5.6 `ClockPort` — 시계·시간
 
@@ -1319,6 +1321,7 @@ enum Flow { BOOT, MAIN_MENU, WORLD_MAP, HUB, PUZZLE, RESULT }
 ## 겹침 상태 — Flow와 독립이고 동시에 여럿 켜질 수 있다(일시정지 위에 설정).
 enum Overlay { PAUSED, SETTINGS }
 static func flow_name(flow: Flow) -> StringName: ...      # 로그·테스트 표시용(&"hub" 등)
+static func overlay_name(overlay: Overlay) -> StringName: ...   # v0.9 보조(P1-D) — &"paused" | &"settings"
 ```
 
 ```gdscript
@@ -1341,11 +1344,12 @@ var reason: StringName = &""              # 로그용 — &"continue" | &"enter_
 static func main_menu(p_args: Dictionary = {}) -> Route: ...
 static func world_map() -> Route: ...
 static func hub(p_world_id: StringName, p_anchor: StringName = &"") -> Route: ...
-static func puzzle(p_session: StageSession) -> Route: ...
+static func puzzle(p_session: StageSession) -> Route: ...   # v0.9: transition = &"tile_flip", world_id·stage_id를 세션에서 채운다
 static func boot_error(p_error: BokoError) -> Route: ...
 static func test_scene(p_scene_path: String) -> Route: ...
 func target_flow() -> GameState.Flow: ...   # 전환이 끝나면 될 Flow (BOOT_ERROR → BOOT, TEST_SCENE → MAIN_MENU 유지)
 func to_dict() -> Dictionary: ...           # 로그·테스트 비교용(session 대신 stage_id)
+static func kind_name(p_kind: Kind) -> String: ...   # v0.9 보조(P1-D) — "main_menu" … "test_scene", 범위 밖 = "unknown"
 ```
 
 ```gdscript
@@ -1410,13 +1414,13 @@ func on_route_failed(route: Route, error: BokoError) -> void: ...   # T18 대체
 | T9 | RESULT | `dismiss_result()` | PUZZLE | Route 없음(같은 세션 — 보드는 Reset 상태로) | — |
 | T10 | RESULT | `next_stage()` | PUZZLE 또는 HUB | 같은 미션에 다음 스테이지가 있으면 `close_stage(&"next")` → `open_stage` → `puzzle`, 미션이 끝났으면 `close_stage` → `hub(world, npc 마커)` + `args.outro_mission`(UI_UX_SPEC §2.2, REQ-MODE-904) | `stage_locked`(다음이 잠김 → HUB로) |
 | T11 | PUZZLE · RESULT | `leave_stage(to)` | HUB · WORLD_MAP · MAIN_MENU | `close_stage(&"leave")` → 해당 Route. 허브 월드가 없으면(단독 실행 등) HUB 대신 WORLD_MAP | `bad_transition`(to가 셋 밖) |
-| T12 | WORLD_MAP · HUB | `back_to_main_menu()` | MAIN_MENU | `main_menu()` | — |
-| T13 | MAIN_MENU | `open_test_scene(p)` | MAIN_MENU(유지) | `test_scene(p)`; 돌아올 때 `back_to_main_menu()` — Phase 1 게이트 「기본 씬 전환」의 시험 씬(LK-T01) | `not_allowed`(릴리스) |
+| T12 | WORLD_MAP · HUB | `back_to_main_menu()` | MAIN_MENU | `main_menu()`. v0.9: 마지막 전환이 TEST_SCENE이고 Flow = MAIN_MENU(T13 시험 씬 중)일 때도 허용 — T13 "돌아올 때 `back_to_main_menu()`"와 맞춤(P1 구현) | — |
+| T13 | MAIN_MENU | `open_test_scene(p)` | MAIN_MENU(유지) | `test_scene(p)`; 돌아올 때 `back_to_main_menu()` — Phase 1 게이트 「기본 씬 전환」의 시험 씬(LK-T01). v0.9: 허용 프로필 = `AppConfig.profile ∈ {debug, test, dev_scene}`(dev_scene = F6 단독 실행, 디버그 빌드 전용) | `not_allowed`(릴리스·bench) |
 | T14 | HUB · PUZZLE · RESULT | `set_overlay(PAUSED, on/off)` | (같음) | Route 없음 — `overlay_changed`(→ Main이 트리 정지·해제, GM-7). 일시정지 중 허용 흐름 호출 = T5·T11·T12·T16. **떠나는 순서 고정(v0.5, QD-11)**: ① 일시정지 메뉴가 자기 오버레이를 닫는다(버튼 처리기 — 닫지 못한 경우 ③의 신호로 UIManager가 닫는다) ② PUZZLE·RESULT면 GM-4 `StageManager.close_stage()` → `ExecutionController.stop()`·`close()`(stop 보고서·세대++·CLOSED) ③ GameManager가 PAUSED를 지우고 `overlay_changed(PAUSED, false)` → Main이 **같은 호출 안에서** `get_tree().paused = false` ④ 그다음에야 `route_requested(route)` → `SceneManager.request()`. T16은 ③ 뒤 `save.flush()` → `platform.request_quit(0)`. 이 순서라 전환(S1~S7)은 언제나 **정지되지 않은 트리**에서 돈다 | `bad_transition` |
 | T15 | BOOT 밖 전부 | `set_overlay(SETTINGS, on/off)` | (같음) | Route 없음 | — |
 | T16 | 전부 | `request_quit()` | — | 열린 세션 `close_stage(&"quit")` → `save.flush()` → `platform.release_instance_lock()` → `platform.request_quit(0)`. 저장 실패는 로그만 남기고 종료. **창 닫기**: `App`이 `get_tree().auto_accept_quit = false`로 두고 `NOTIFICATION_WM_CLOSE_REQUEST`를 받으면 이 메서드를 부른다(v0.5, QD-12 — 디바운스 대기 중인 진행·초안도 flush로 남는다). ENDING 중이면 결과는 이미 ST-1로 저장돼 있다 | — |
 | T17 | (전환 중) | 흐름 요청 무엇이든 | (그대로) | 없음 | `transition_busy` |
-| T18 | (전환 실패) | `on_route_failed(route, e)` | 대체 | HUB 실패 → `WorldManager.report_entry_failure` + 토스트 `core.module.*` + `world_map()` / PUZZLE 실패 → 세션 close + 이전 Flow의 Route(HUB 또는 WORLD_MAP) / WORLD_MAP·MAIN_MENU 실패 → `boot_error(e)` / BOOT_ERROR 화면도 실패 → `platform.request_quit(3)` | — |
+| T18 | (전환 실패) | `on_route_failed(route, e)` | 대체 | HUB 실패 → `WorldManager.report_entry_failure` + 토스트 `core.module.*` + `world_map()` / PUZZLE 실패 → 세션 close + 이전 Flow의 Route(HUB 또는 WORLD_MAP) / WORLD_MAP·MAIN_MENU 실패 → `boot_error(e)` / BOOT_ERROR 화면도 실패 → `platform.request_quit(3)`. **v0.9 구현 세부**: HUB 실패의 토스트는 GameManager가 직접 보내지 않는다(의존에 EventManager 없음) — 대체 `world_map()` Route의 `args = {notice_key: "core.module.resting.title", world_id}`로 월드맵 화면이 띄운다(Route.args = 화면 setup args). PUZZLE 실패의 "이전 Flow의 Route" = HUB·PUZZLE·RESULT → 허브(그 월드에 못 들어가면 월드맵), WORLD_MAP → 월드맵, MAIN_MENU·BOOT → 메인 메뉴. TEST_SCENE 실패 → `main_menu()`(시험 씬은 메인 메뉴에서만 연다) | — |
 
 | 규칙 | 내용 |
 |---|---|
@@ -1486,6 +1490,9 @@ func report_entry_failure(world_id: StringName, issue: ModuleIssue) -> void: ...
 
 P1 골격 = `list_world_cards`(상태 `open`·`locked`, 별 수는 저장 값 그대로)·`check_enter`·`get_entry_scene_path`·`get_first_world_id`·`report_entry_failure`. P4 = `resting` 카드·별 합계·`UnlockStatus.unmet` 안내 문장·월드 완료 상태.
 
+- **P1 잠금 판정(v0.9, P1-D 구현 — UnlockEvaluator(P4) 전)**: 월드 = 저장 `progress.worlds[id].unlocked`(SV-4) ∨ "언제나 열림" UnlockSpec(`requires`가 비었거나 `always`뿐). 스테이지(StageManager) = 완료함 ∨ (`unlock` 없음 → `stage_list` 첫 스테이지는 열림, 그 밖은 바로 앞 스테이지 완료 — DATA_MODEL §7.2 기본) ∨ "언제나 열림" 꼴. 그 밖 조건은 잠금으로 두고 P4가 평가한다. `UnlockStatus.unmet`·`assumed`는 P1에 비어 있다.
+- **P1 진행 읽기(v0.9 — 임시 다리, D-044 D44-7 정리 대상)**: WorldManager·StageManager·GameManager는 `core/application/world/progress_snapshot.gd`(`ProgressSnapshot` — `SaveManager.get_data()`의 `to_dict()`만 읽음, 저장을 고치지 않음 SM-3)로 진행을 본다. 병렬 작업 때 `ProgressView`(§5.14.7) 질의가 비어 있었기 때문이고, 통합하면 이 클래스 안만 바뀐다(호출부 변경 0).
+
 #### 5.14.5 `StageManager` · `StageSession` · `StageCard` — 스테이지 세션 열기·평가·닫기
 
 ```gdscript
@@ -1525,6 +1532,8 @@ signal run_finished(report: RunReport)                        # controller 신�
 signal hint_level_changed(level: int)
 var stage: StageDefinition        # 읽기 전용으로만 쓴다
 var world_id: StringName
+## v0.9(P1-D 구현): StageManager만 만든다(화면·테스트 대역은 만들지 않는다). serial = 열린 세션 번호
+func _init(p_stage: StageDefinition, p_world_id: StringName, p_program: ProgramModel, p_world: ProgramWorldPort, p_attempt: AttemptInfo, p_serial: int) -> void: ...
 func get_program() -> ProgramModel: ...          # 편집 중 원본. 실행에는 duplicate_deep() 복사본을 넘긴다(§3.2)
 func get_world() -> ProgramWorldPort: ...        # 이 세션의 BoardSimulation
 func get_palette() -> PaletteSpec: ...
@@ -1540,6 +1549,8 @@ func request_hint() -> Result: ...
 func get_hint_level() -> int: ...                # 이 세션 최고 단계(0 = 안 씀) → StageResult 입력
 func get_attempt_info() -> AttemptInfo: ...      # 평가 입력(아래)
 func is_closed() -> bool: ...
+func get_serial() -> int: ...                    # v0.9 보조(P1-D)
+func mark_closed() -> void: ...                  # v0.9 보조 — StageManager.close_stage()만 부른다
 ```
 
 ```gdscript
@@ -1590,7 +1601,7 @@ func _init(asset_keys: AssetKeyTable, logger: BokoLog, instrument: bool) -> void
 | 규칙 | 내용 |
 |---|---|
 | RM-1 | **같은 경로 = 같은 Resource 인스턴스.** 여러 범위가 같은 경로를 요청하면 Resource 하나를 공유하고 범위마다 "쥠" 표시만 더한다. `release_scope(s)`는 s의 쥠만 지우고, **어느 범위도 쥐지 않은 경로만** 참조를 놓는다 → Core 자산은 월드를 바꿔도 다시 읽지 않는다(LK-T08, PT-01 "Core 재로드 0") |
-| RM-2 | 범위 이름 = `AssetLoaderPort.SCOPE_CORE`(`&"core"`) · `AssetLoaderPort.world_scope(id)`(`&"world:<module_id>"`) · `SCOPE_STAGE`(`&"stage"`). 그 밖 이름 = 거부(`load_now` → null, `request_async` → 실패 결과) + WARN. `release_scope(&"core")`는 앱 종료 때만(그 밖은 무시 + WARN) |
+| RM-2 | 범위 이름 = `AssetLoaderPort.SCOPE_CORE`(`&"core"`) · `AssetLoaderPort.world_scope(id)`(`&"world:<module_id>"`) · `SCOPE_STAGE`(`&"stage"`). 그 밖 이름 = 거부(`load_now` → null, `request_async` → 실패 결과) + WARN. `release_scope(&"core")`는 앱 종료 때만(그 밖은 무시 + WARN). v0.9(P1 구현): 포트에 "앱 종료" 신호가 없으므로 이 호출은 언제나 무시 + WARN이고, 앱 종료 = ResourceManager 객체 해제(참조가 모두 풀린다) |
 | RM-3 | `request_async`는 언제나 request_id를 돌려주고, 결과 `load_finished(id, path, ok)`는 **그 호출 안에서 보내지 않고 다음 `poll()`에서** 보낸다(이미 캐시에 있어도) — 호출자가 신호를 연결하기 전에 결과를 놓치지 않게. 같은 경로의 동시 요청은 디스크 로드 하나로 합친다 |
 | RM-4 | 스레드 로딩 = `ResourceLoader.load_threaded_request(path, "", false)` + `poll()`의 `load_threaded_get_status`/`load_threaded_get`. 실패(경로 없음·로드 오류) = `ok = false` + WARN(`&"scene"`). **미실측 주의(v0.5, AR3-018)**: 스크립트가 붙은 Core 씬(`world_hub.tscn`·`puzzle_stage.tscn`·`TEST_SCENE`)을 스레드에서 처음 로드·컴파일하는 경로는 4.7.2에서 재지 않았다 → Phase 1 첫 주 실측(U-AR-19). 문제가 있으면 Core 씬은 `load_now`·부팅 뒤 `core` 범위 사전 로드로 바꾸고 스레드 로딩은 모듈 자산(스크립트 없음 — D-030)만 — 호출자(SceneManager)의 계약(`request_async` → `load_finished`)은 그대로 |
 | RM-5 | `resolve(ref, module_root)`: `core.<kind>.<name>` 자산 키 → `asset_keys.json` → `res://…` 또는 `procedural:<key>` / 그 밖 = AssetRef(모듈 상대, DATA_MODEL §1.6 — `..`·절대 경로·다른 모듈 경로는 `""`) |
@@ -2410,26 +2421,26 @@ BoKo/
 │   │   ├── stage/                  #   StageDefinition, GoalDefinition, GoalStatus, StageEvaluator, StarRater, StageResult
 │   │   ├── progression/            #   RewardCalculator, UnlockSpec(평가), AchievementEvaluator, XpTable, Cosmetic/AchievementDefinition
 │   │   ├── module/                 #   ModuleManifest, WorldDefinition, Npc/Mission/LearningObjective, WorldRegistry, RegisteredWorld,
-│   │   │   └── schema/             #   DependencyResolver, schema/(스키마 검증 규칙, StrictJsonScanner, ScriptSourceScanner, SceneTextScanner — v0.5 씬 규칙)
-│   │   ├── save/                   #   SaveData, SettingsData, SaveMigrator, SettingsMigrator, migrations/
-│   │   └── localization/           #   LocKey 규칙 검사
+│   │   │   └── schema/             #   DependencyResolver, ModuleCandidate·ResolutionPlan(v0.9 — domain), schema/(SchemaReader·SchemaIssue·LexIssue(v0.9), StrictJsonScanner, ScriptSourceScanner, SceneTextScanner — v0.5 씬 규칙)
+│   │   ├── save/                   #   SaveData, SettingsData, SaveMigrator, SettingsMigrator, migrations/ (+ v0.9: ProgressView, SchemaMigrator, DocFieldReader)
+│   │   └── localization/           #   LocKey 규칙 검사, PseudoLocale(의사 로케일 xx — v0.9)
 │   ├── application/
 │   │   ├── ports/                  #   모든 포트(§5) + 결과 DTO
 │   │   ├── common/                 #   AppServices, AppConfig, BokoLog(boko_log.gd — v0.7, 네이티브 `Logger`와 이름이 겹치지 않게)
 │   │   ├── game/                   #   GameManager, GameState, Route
-│   │   ├── world/                  #   WorldManager, WorldCard
+│   │   ├── world/                  #   WorldManager, WorldCard, ProgressSnapshot(v0.9 P1 임시 다리 — D-044 D44-7 정리 대상)
 │   │   ├── stage/                  #   StageManager, StageSession, StageCard, MissionService
 │   │   ├── coding/                 #   ExecutionController, ExecutionSession, RunOptions, ExecutionDebugger, CommandDispatcher,
 │   │   │                           #   HeadlessRunner, InstantPresenter, VirtualClock (§3.2 — 제품 코드)
-│   │   ├── module/                 #   ModuleService, ModuleValidator, ValidationOptions, StageSolutionChecker, ModuleLoadReport, ModuleRecord
+│   │   ├── module/                 #   ModuleService, ModuleValidator, ValidationOptions, StageSolutionChecker, ModuleLoadReport, ModuleRecord, ModuleIssue, ModuleServiceOptions, ModuleReportSink(v0.9)
 │   │   ├── progression/            #   ProgressionService
-│   │   ├── save/                   #   SaveManager, SettingsService
-│   │   ├── localization/           #   LocalizationManager
+│   │   ├── save/                   #   SaveManager, SettingsService, SaveLoadResult, SaveFileNames(v0.9 — 저장 파일 이름 규칙, §5.4)
+│   │   ├── localization/           #   LocalizationManager, JsonCatalogLoader(v0.9 정정 — 파일을 읽지 않는 순수 해석이라 application. CoreDataPort 뒤 infrastructure 자리는 계층 위반이던 내부 모순)
 │   │   └── event/                  #   EventManager
 │   ├── infrastructure/
 │   │   ├── save/                   #   FileSaveStorage (원자적 쓰기)
-│   │   ├── module/                 #   ResModuleSource, SceneInspector, GodotModuleProbe (향후 UserModuleSource)
-│   │   ├── localization/           #   JsonCatalogLoader, GodotTranslationAdapter
+│   │   ├── module/                 #   ResModuleSource, SceneInspector, GodotModuleProbe (향후 UserModuleSource), FileModuleReportSink(v0.9)
+│   │   ├── localization/           #   GodotTranslationAdapter
 │   │   ├── resource/               #   ResourceManager
 │   │   ├── data/                   #   CoreDataLoader (core/data/*.json → domain)
 │   │   ├── platform/               #   GodotPlatformAdapter, SystemClock, InstanceLock(v0.5 — §5.8 LK), os/(windows·macos·linux 분기)
@@ -2490,7 +2501,7 @@ BoKo/
 │   └── manual/                     # 개발용 수동 확인 씬(내보내기 제외)
 ├── tools/
 │   ├── module_validator/           # validate_modules.gd (headless CLI), RawDirModuleSource
-│   ├── development/                # layer_check.gd, layer_rules.json, gdscript_globals_4_7.json(v0.5 — R-4 허용 목록 판정의 전체 집합), i18n_check.gd(하드코딩 문장 검사), stage_report.gd, run_world.sh/.ps1(월드 단독 실행), strip_module_uids.py(v0.6 — 복사한 모듈의 uid 끊기, python `-I`·엔진 없음, MODULE_SYSTEM §10.1 1-b·AR3-101)
+│   ├── development/                # layer_check.gd(+ 본체 layer_check_core.gd — v0.9), layer_rules.json, privacy_scan.gd(v0.9 — LG-T01·T02 개인정보 검사기), i18n_check_rules.json(v0.9 — ADR-0008 결정 6 예외 설정), gdscript_globals_4_7.json(v0.5 — R-4 허용 목록 판정의 전체 집합), i18n_check.gd(하드코딩 문장 검사), stage_report.gd, run_world.sh/.ps1(월드 단독 실행), strip_module_uids.py(v0.6 — 복사한 모듈의 uid 끊기, python `-I`·엔진 없음, MODULE_SYSTEM §10.1 1-b·AR3-101)
 │   └── ci/                         # pre_import_check.py(v0.5 — --import 전 엔진 밖 사전 검사, AR3-010), check_scripts.gd(ADR-0002) + run_tests.sh/.ps1, check_layers.sh/.ps1, check_modules.sh,
 │                                   #   check_core_untouched.sh(Phase 5+ 콘텐츠 PR), 판정 스크립트(ADR-0021). GDScript가 있으므로 .gdignore 하지 않음
 ├── build/                          # .gdignore (D-002) — windows/, linux/, macos/ (산출물, git 제외)
