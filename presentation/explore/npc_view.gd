@@ -63,7 +63,7 @@ func _ready() -> void:
 	_face_yaw = rotation.y
 
 
-## NPC 리그 주입(RigFactory → ProceduralNpcRig 등). null이면 자리 표시 몸.
+## NPC 리그 주입(RigFactory가 만든 것 — 구체 클래스를 모른다). null이면 자리 표시 몸.
 func set_rig(rig: CharacterRig) -> void:
 	if _rig == rig:
 		return
