@@ -6,15 +6,34 @@
 
 ## 1. 요약
 
-(작성 중 — 항목 표가 끝나면 채운다)
+- **분류 115행**(P1-A N-01~24 · P1-B N-B01~31 + P1-F 확인 1 · P1-C N-C01~16 + 1 · P1-D N-D01~29 + Q-D1~5 · 단계 2 지시 D44-1~7·D-045): **(가) 78**(이번 반영 72 + 이미 반영 6 — N-03·09·12·15·21·22) · **(나) 11** · **(다) 26**.
+- **고친 정본과 새 버전**: ARCHITECTURE 0.8 → **0.9** · DATA_MODEL 0.7.1 → **0.7.2**(스키마 불변) · TEST_PLAN 0.6 → **0.7**(케이스 수·ID 불변) · MODULE_SYSTEM 0.6 → **0.7**(모듈 검증 코드 157 불변) · UI_UX_SPEC 0.3 → **0.4**(WF-02·WF-14 포함) · ADR-0008 정정 줄(결정 불변). 머리 버전 표기도 맞춤(ARCHITECTURE·DATA_MODEL·TEST_PLAN 머리가 변경 이력보다 뒤처져 있던 것 포함).
+- **R1 지적 해소 방법**: API-USE 6건 = 실제 코드 시그니처를 정본 선언 블록에 옮김(`SettingsService._init`은 한 줄로 — 여러 줄 `func _init(`은 R1 파서가 읽지 못한다), ID-MSCODE-USAGE 5건 = MODULE_SYSTEM §3.4.12 Core 전용 표(개수 요약 문장 함께). 검사 스크립트·작업 메모는 고치지 않았다.
+- **P1-E에 영향 있는 것**: D44-1에 따라 `save_manager.gd:140-141`의 `toast_requested` emit은 아직 코드에 있다(P1-E 몫) · `GodotPlatformAdapter`에 `quit_handler`를 넣어야 실제로 종료(ARCHITECTURE §5.8 메모) · 하트비트는 `acquired`·`acquired_stale`일 때만(LK-7) · `allow_system_fallback = false`면 `✕`·`⭐`·`↶`·`⟳` 같은 기호는 두부가 되므로 아이콘으로(UI_UX_SPEC §7.4) · 월드맵 화면이 Route `args.notice_key`를 토스트로(T18) · D-045 변형 대상 확정(TEST_PLAN §5.7 표).
+
+### 1.1 (나) Queen 판단 목록 — 선택지와 추천
+
+| Q | 항목 | 문제(정본 ↔ 코드) | 선택지 | 추천 |
+|---|---|---|---|---|
+| Q-1 | N-08 | ADR-0026 결정 4 "`debug_overlay` — 릴리스 빌드는 배정 없음" ↔ `project.godot` `[input]`은 모든 빌드 공통이라 F3이 늘 배정됨 | (a) ADR 표기 정정: "배정은 모든 빌드, **반응**은 InputManager(P2)가 디버그·벤치 빌드에서만 — 릴리스에서 F3은 아무 일도 안 함" (b) 릴리스 내보내기에서 기능 태그 덮어쓰기로 액션을 지우고 PS-T14·PS-T07에 검사 추가 | (a) — 아이가 겪는 결과가 같고 설정 파일 하나로 유지된다 |
+| Q-2 | N-B03 | 보관본 개수(DATA_MODEL §12.1 conflict 3·reset 1·premigrate 1)를 `FileSaveStorage`·`InMemorySaveStorage`가 쓴 직후 지움 ↔ ARCHITECTURE §5.4 "정책은 SaveManager, 포트는 원자적 I/O만" | (a) §5.4 주석에 "보관본 개수 규칙은 `write_aside`·`preserve_copy` 구현이 지킨다(포트에 나열·삭제가 없으므로)" (b) 포트에 `prune_asides(doc, family, keep)`를 더해 SaveManager가 정책을 쥠(계약 변경 + 코드) | (a) — 동작이 이미 시험됨(SaveFileNames 공용), 계약 표면을 늘리지 않음 |
+| Q-3 | N-B09′ | 충돌을 **알아챈 호출**에서 충돌 사본 쓰기마저 실패하면 ERROR 로그 `save_conflict_copy_failed`만 — SM-5의 `write_failed`·`save_failed(save_write_failed)`는 다음 쓰기부터(`save_manager.gd:366-372`). `save_failed(save_conflict)`는 그 호출에서 나감 | (a) 정본 SM-8에 지금 동작을 적음(사용자 안내는 save_conflict 1회, 더러움 유지 → 다음 저장이 SM-5) (b) 코드: 그 호출에서도 SM-5 경로(토스트 두 개 연속 — EV-1 "같은 사실 한 번"과 부딪힘) | (a) |
+| Q-4 | N-B14 | DATA_MODEL §12.5 "모두 실패하면 … 읽지 못한 파일은 `slot_1.corrupt-<unix>.json`으로 보관" ↔ 코드는 **PRIMARY만** 보관(이름이 하나), 손상 TEMP·BACKUP은 이어지는 쓰기가 덮음. 보관 자체가 실패하면 ERROR 로그만 하고 계속(`:409`) | (a) §12.5를 "보관 = 읽지 못한 PRIMARY 하나(BACKUP은 직전 PRIMARY의 사본)"로 정확화 (b) `corrupt-<t>-tmp`·`-bak` 이름을 더하고 셋 다 보관(P1-B 코드 + DATA_MODEL) | (a) — 주 기록은 남고 이름 규칙이 늘지 않음. 원문 "손상 시 처리" 축소가 걱정되면 (b) |
+| Q-5 | N-C08 | `EngineErrorCapture.suppress_own(true)` 동안(ConsoleLogSink의 `push_error` 1회 길이) **다른 스레드**의 엔진 오류도 세지 않음 ↔ ARCHITECTURE §5.10 "다른 스레드에서도 불리므로 누계는 Mutex로" — 스레드 구분에는 R-16 밖 `OS.get_thread_caller_id()`가 필요 | (a) §5.10에 한계로 적음(창이 매우 좁음, I-8·S-9 판정은 같은 스레드 호출 앞뒤) (b) R-16 허용 목록(`core/infrastructure/logging/**`)에 `OS.get_thread_caller_id` 추가 + 스레드별 억제(도구 규칙 + 코드) | (a) for P1, 스레드 실행이 늘어나는 P3에 다시 |
+| Q-6 | N-C13′ | 토스트: UI_UX_SPEC §1.3 "1줄·en ≤ 52자" ↔ WF-14 §2 상자 640×80(글 폭 544 px) — en 52자는 1줄에 안 들어감(약 549 px 실측), 저장 실패 문장(WF-14·§10.3) ko 25자 > ko 상한 24자 | (a) §1.3 토스트 줄 수를 "≤ 2줄"로(80 px = 24 px × 1.45 두 줄) + 문장을 24자 안으로(예: "저장이 잘 안 됐어요. 어른께 알려 주세요." = 24자) (b) 1줄 유지, en 상한 약 45자로 줄이고 ko 문장도 줄임 | (a) — 상자 크기가 이미 두 줄을 담고 번역 여유가 생김 |
+| Q-7 | N-D10 | MODULE_SYSTEM §4.1 "보고 다시 쓰기는 같은 실행 안 최대 1초에 1회로 묶음" ↔ P1은 런타임 문제마다 바로 씀(`module_service.gd:157-166`) | (a) §4.1에 "P1 = 즉시 쓰기(런타임 문제가 드묾), 묶음은 훅 문제가 생기는 P4" (b) 지금 묶음 구현 | (a) |
+| Q-8 | N-D13 | ARCHITECTURE §5.14.5 `check_open` 실패 code에 `world_unavailable`(이번 실행 진입 실패) ↔ StageManager 생성자에 WorldManager·ModuleService가 없어 "레지스트리에 없음"만 판정, 런타임 unavailable은 `enter_stage`(T7)가 보충 | (a) 정본에 이 분담을 적고 스테이지 선택 화면은 WorldManager도 본다 (b) P4에 StageManager 생성자 의존 추가(계약 변경) | (a) 지금, P4 화면이 생길 때 (b) 재검토 |
+| Q-9 | N-D14 | 전이표 T10 실패 "`stage_locked`(다음이 잠김 → HUB로)" ↔ 코드는 다음 스테이지를 못 여는 **모든** 경우(미등록·진입 실패·`open_stage` 실패)를 `stage_locked`로, 허브에 못 들어가면 WORLD_MAP, T7의 `world_unavailable` 런타임 확인 없음(`game_manager.gd:270-282`) | (a) 정본 T10을 구현대로 넓힘 (b) 코드: `check_open`의 code를 그대로 돌려주고 T7처럼 `WorldManager.check_enter` 확인(P1-D 영역 작은 수정) | (b) — T7과 같은 의미를 유지하고 오류 정보를 잃지 않음. 허브 못 들어가면 월드맵은 T11과 같으므로 (a)로 함께 적음 |
+| Q-10 | N-D25 | 보고 `sources[].root`를 포트로 알 수 없어 첫 모듈 디렉터리의 부모로 추정(모듈 0개면 `""`) | (a) 추정 그대로 적음 (b) `ModuleSourcePort`에 `get_root()` 추가(ResModuleSource는 이미 가짐, 대역 InMemoryModuleSource 한 줄) | (b) — 값이 정확해지고 변경이 작음(포트 변경 = Queen) |
+| Q-11 | N-D29 | domain 하위 폴더 순환 `domain/stage`(StageDefinition → SchemaReader) ↔ `domain/module`(WorldRegistry → StageDefinition), ARCHITECTURE §2.2 "순환을 피한다" | (a) 기록하고 P3(스테이지 규칙 G7 구현 때) 결정 (b) 지금 `SchemaReader`를 domain/common(Queen 소유)으로 옮김 | (a) — 계층 규칙(R-1·R-2) 위반은 아니고 P3에 스테이지 코드가 크게 바뀐다 |
 
 ## 2. 검사 전후
 
 | 검사 | 전(`c7c2266`) | 후 |
 |---|---|---|
-| `python3 docs/_shared/review/r1/run_all.py` | `R1 FAIL: 2 findings (CRITICAL 0 / MAJOR 2 / MINOR 0)` — API-USE 6건, ID-MSCODE-USAGE 5건 | (작성 중) |
-| `python3 docs/_shared/review/r2/run_all.py` | Must REQ 457 · owner-exact 456 · other-doc-only 1(REQ-PROC-005) · nowhere 0 · 글자 수 위반 0/58 · 형식 누락 ADR 0/28 | (작성 중) |
-| `(cd docs/game-design/worlds/sim && python3 verify.py)` | (작성 중) | (작성 중) |
+| `python3 docs/_shared/review/r1/run_all.py` | `checks=192 passed=190 findings=2` · `R1 FAIL: 2 findings (CRITICAL 0 / MAJOR 2 / MINOR 0)` — API-USE 6건, ID-MSCODE-USAGE 5건 | `checks=192 passed=192 findings=0 (CRITICAL 0 / MAJOR 0 / MINOR 0) known-excluded=1` · **`R1 ALL PASS`**(KNOWN#4 MISC-FIELDS 2건은 전과 같음) |
+| `python3 docs/_shared/review/r2/run_all.py` | Must REQ 457 · owner-exact 456 · other-doc-only 1(REQ-PROC-005) · nowhere 0 · 글자 수 위반 0/58 · 형식 누락 ADR 0/28 | **출력 전체가 전과 같음**(`diff` 0줄 — 종료 코드 0, `r2/out/` 파일 변경 없음) |
+| `(cd docs/game-design/worlds/sim && python3 verify.py)` | `solutions: 30 mismatch: 0` · `checks: 237 failed: 0` · `ALL OK` | 같음 — **`ALL OK`** |
 
 ## 3. 항목 표
 
