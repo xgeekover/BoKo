@@ -176,3 +176,34 @@
 | D44-6 | (가) | `core/application/event/event_manager.gd`, LK-T10 | ARCHITECTURE §4.4·§15 U-AR-11, TEST_PLAN LK-T10 | 구독은 메서드 Callable만(람다 금지 — 실측 확인). 정적 규칙은 단계 3 검토 뒤 Queen |
 | D44-7 | (가) | `core/application/world/progress_snapshot.gd`, `core/application/localization/json_catalog_loader.gd` | ARCHITECTURE §5.14.4·§10.1(정리 대상 표시) | ProgressSnapshot ↔ ProgressView, JsonCatalogLoader 어휘 검사 ↔ StrictJsonScanner를 "정리 대상"으로 정본에 표시(이번에 고치지 않음) |
 | D-045 | (가) | — | TEST_PLAN §5.7(새 절)·§6.2 REQ-PROC-113·114 행 | 변형 실행 규칙 VR-1~5(같은 공개 계약 경로·견본 모듈, 이름·태그 그대로 + 머리 주석, 공개 API만, "변형 실행" 표, 원형 재실행 Phase를 그 Phase 게이트 요구에 포함, 불가능하면 "전제 없음")와 P1 후보 IT-SL-01(원형 P4)·IT-LO-03(원형 P3) — 실제 변형 여부는 P1-E 확정 |
+
+---
+
+## 4. 수정 라운드 반영 (P1-H(Queen 배정), 2026-11-29)
+
+> 입력: `PHASE1_NOTES_FX1.md` "정본 변경 요청" 1~17 · `PHASE1_NOTES_FX2.md` R-1~R-9 · `PHASE1_NOTES_FX3.md` CR-1~CR-16 · `PHASE1_FIX_LIST.md` F-11~F-19와 끝의 Queen 결정 줄 · BRIEF D-048 C-1~C-6. 기준 커밋 `86b2fa9`(수정 라운드 FX-1·FX-2·FX-3·F-20 병합 뒤). "확인한 코드" 열은 이 커밋의 파일:줄이다 — 요청 문장을 작업자 메모가 아니라 **병합된 코드**와 대조했다.
+> 판정: **반영** = 코드와 맞고 원문·기존 계약 의미를 줄이지 않아 정본에 적음(문구를 코드에 맞춰 고친 곳은 "요지"에 적음) · **불일치** = 요청 문장이 지금 코드와 달라 반영하지 않음 · **Queen 판단** = 의미 축소 의심·정본 밖 대상 등 — 고치지 않고 선택지를 적음 · **해당 없음** = 정본 문서가 아닌 대상(도구·테스트·작업 메모).
+
+### 4.1 항목 표
+
+| 요청 ID | 판정 | 확인한 코드(파일:줄) | 고친 문서·절 | 요지 |
+|---|---|---|---|---|
+| FX1-1 | 반영 | `core/infrastructure/platform/instance_lock.gd:140-144`(`read_owner` — `owner.json`, 없거나 깨졌으면 `.tmp`) · `:200-215`(`_write_owner` — 없거나 깨진 자리는 직접 쓰고 tmp 삭제, 삭제·rename `_retry`) · `:243-252`(3 × 50 ms) | ARCHITECTURE §5.8 LK-2 | 하트비트 재시도·소유 기록 = `owner.json` 또는 tmp·기록이 비는 순간 없음(처음 잡을 때 `_take`도 같은 길 — 괄호로 보충) |
+| FX1-2 | 반영 | `instance_lock.gd:66-70`(판정에 `read_owner`) | ARCHITECTURE §5.8 LK-3 | "`owner.json`이 … 없거나 깨짐" → "소유 기록(…)이 …" |
+| FX1-3 | 반영 | `instance_lock.gd:74-82`(token 재확인 후 `_remove_lock_dir`) · `:271-280`(`include_hidden = true`로 파일 전부 삭제 → 디렉터리 삭제, 하위 디렉터리면 삭제 실패) · `:106-114`(해제도 같은 함수) | ARCHITECTURE §5.8 LK-4 | 회수·해제 = 잠금 디렉터리 안 파일 전부(숨김 포함) → 디렉터리, 밖은 불변, 하위 디렉터리 있으면 `lock_reclaim_failed`, 링크는 링크만 |
+| FX1-4 | 반영 | `instance_lock.gd:93-102`(쓰기 실패해도 true) · `:117-119`·`:260-266`(`set_fault_injector`, 단계 `:212`·`:215`·`:219`) | ARCHITECTURE §5.8 LK-7 끝 | 일시 실패 = 잃음 아님 + 다음 하트비트가 되살림 + 테스트 훅 이름 |
+| FX1-5 | 반영 | `instance_lock.gd:140-144` | DATA_MODEL §12.1 트리 `owner.json` 줄 | tmp가 소유 기록일 수 있음(LK-2 가리킴) |
+| FX1-6 | 반영 | `core/application/save/save_manager.gd:512-519`(`_corrupt_suffix` — `corrupt-<t>`·`-tmp`·`-bak`) · `:120-123` | DATA_MODEL §12.1 트리 `corrupt` 줄 | "읽을 수 없던" → "읽었지만 쓸 수 없던"(열 수 없는 파일은 보관하지 않으므로 — FX1-7) + TEMP·BACKUP 이름 |
+| FX1-7 | 반영(문구 보정) | `save_manager.gd:93-113`(순서대로 읽고 정상본에서 멈춤, `io_error`는 보관 없이 넘어감) · `:115-118`(열 수 없음 → `_finish_unavailable`) · `:120-123`(되살리기 쓰기 **전에** 못 쓴 사본 전부 보관 — 정상본을 찾았어도) · `:333-368`(못 씀 = 크기·파싱·형식·마이그레이션·검증) | DATA_MODEL §12.5 "손상 복구 순서" | 요청 문장은 "모두 실패하면 … 전부 보관"이었으나 코드는 **되살린 경우에도** 못 쓴 사본을 보관한다(`:122`가 `chosen` 판정보다 앞) → "되살렸든 새로 시작했든"으로 정확화. 실패 종류에 마이그레이션 실패(`save_migration_failed`)를 더함. 원문 "손상 시 처리" 축소 없음(보관 범위가 넓어짐) |
+| FX1-8 | 반영 | `core/application/save/settings_service.gd:49-65`(PRIMARY, 없으면 TEMP의 `io_error` → `_unavailable`, 기본값) · `:97`·`:209-211`(쓰기 0) | DATA_MODEL §12.4 읽기 세부 끝 | 설정 파일 열 수 없음 = 기본값 메모리 전용, 그 실행 쓰기 0, WARN 1회 |
+| FX1-9 | 반영 | `core/infrastructure/save/file_save_storage.gd:99-105`(`current == FP_UNREADABLE` → `ERR_FILE_ALREADY_IN_USE`) · `save_manager.gd:400-406`(쓴 뒤 `FP_UNREADABLE`이면 충돌 아님) | ARCHITECTURE §5.4 `write_text_atomic` 주석 | 이 오류값의 두 뜻과 가르는 쪽(SaveManager) |
+| FX1-10 | 반영 | `file_save_storage.gd:13-14`·`:60-63`·`:127-129`·`:199-208`(`_open_read` — 첫 시도 + 3 × 50 ms, 실패 주입 없음) | ARCHITECTURE §5.4 아래 구현 메모 `FileSaveStorage` 항목 | 읽기 열기 재시도 |
+| FX1-11 | 반영(문구 보정) | `save_manager.gd:400-408`(③ 단서 — `ERR_FILE_CANT_OPEN`·`save_write_failed`) · `:409`·`:421-435`(④ `_remember_after_failed_write`) · `:115-118`(불러오기 때 `FP_UNREADABLE` → SM-11) | ARCHITECTURE §5.14.7 SM-7 ③·④·끝 | C-1·C-2 그대로. 코드에 맞춘 보정: 지금 지문 = 기억 또는 `FP_UNREADABLE`이면 그대로(경고 없음, `:423-424`), `FP_ABSENT`인데 TEMP ≠ 쓰려던 텍스트면 경고 없이 그대로(`:425-429`) — WARN `save_fingerprint_kept`는 PRIMARY가 다른 내용일 때만(`:434`). Queen Q-FX1-2(실행 중 열 수 없음 = SM-5) 함께 적음 |
+| FX1-12 | 반영 | `save_manager.gd:438-457`(`_enter_conflict` — `save_conflict` 뒤 `aerr != OK`면 `_report_failure(save_write_failed)`) · `:475-480`(더러움 표시) · `:461-470`(다음 저장 = 같은 사본) | ARCHITECTURE §5.14.7 SM-8 끝 | F-02. `save_failed` 두 번(사실이 둘)도 적음 |
+| FX1-13 | 반영 | `save_manager.gd:162-173`(`_finish_unavailable`) · `:225-231`(디바운스 안 걸음) · `:241-247`·`:264-268`(`ERR_UNAVAILABLE`) · `:276-302`(초안·위치 메모리만) · `:308-313`(`save_unavailable`) · `:176-185`(`is_read_only()` 거짓 → `read_only_changed` 없음) · `presentation/menus/main_menu/main_menu_screen.gd:62-68`·`:178-185`(F-20 원인별 키) | ARCHITECTURE §5.14.7 SM 표 새 행 **SM-11** | C-2 + Q-FX1-1(정상본 앞 TEMP·BACKUP도). 요청 문장의 "메인 메뉴가 '새 버전' 문구를 띄우지 않게"는 F-20 병합 뒤 코드에 맞춰 "메인 메뉴 저장 상태 줄은 원인별(충돌 → 열 수 없음 → 새 버전)"로 바꿔 적음(F-18 문구 맞춤) |
+| FX1-14 | 반영 | `save_manager.gd:220-221`(`is_save_unavailable`) · `:238-247`(`save_now` 반환값) · `:305-313`(`reset_progress`) | ARCHITECTURE §5.14.7 SaveManager 블록 | 새 질의 1줄, `save_now`(`ERR_FILE_CANT_OPEN` 추가)·`reset_progress`·`mark_dirty` 주석 |
+| FX1-15 | 반영 | `save_manager.gd:166`(`status = &"unavailable"`) · `:42`·`:167`(키) · `:512-519`(보관 이름) — 참고: `core/application/save/save_load_result.gd:4`의 **코드 주석**은 아직 옛 `status` 목록(동작과 무관 — 코드 주석 정리는 FX 소유자 몫) | ARCHITECTURE §5.14.7 `SaveLoadResult` | `status`·`preserved`·`notice_key` 값 목록 |
+| FX1-16 | 반영 | `settings_service.gd:9-11`·`:58-65`·`:97`·`:116-118`(`is_read_only`는 M-5만) | ARCHITECTURE §5.14.8 SettingsService 읽기 규칙 주석·`is_read_only` 주석 | C-2 설정 쪽 |
+| FX1-17 | 해당 없음 | `tests/integration/save/test_save_conflict_and_fingerprint.gd`(SD-T29 계획 기대 ①~⑤ 불변 — 바뀐 것은 계획 행 밖 보조 단언) | — | 요청 자체가 "(선택) 바꿀 필요 없음" — TEST_PLAN 변경 없음 |
+| F-12 | 반영 | `core/application/save/save_file_names.gd:15-17`(KEEP 3·1·1)·`:95`(`prune_victims`) · `file_save_storage.gd:157`·`:170`·`:257-263` · `tests/support/in_memory_save_storage.gd:235` | ARCHITECTURE §5.4 아래 구현 메모(새 글머리) | Queen D-046 Q-2 (a): 보관본 개수 규칙은 포트 구현이 지킨다("정책은 SaveManager" 주석의 예외 하나로 명시), `corrupt` 가족은 지우지 않음 |
+| F-18 | 반영 | 위 FX1-7·11·12·13 행의 코드 | DATA_MODEL §12.5 · ARCHITECTURE §5.14.7 SM-7·SM-8·SM-11·`SaveLoadResult` | F-01·F-02 반영 뒤 문구를 코드와 다시 맞춤 = 위 행들(특히 FX1-7 "되살렸든 새로 시작했든", FX1-11 경고 조건, FX1-13 메인 메뉴 원인별) |

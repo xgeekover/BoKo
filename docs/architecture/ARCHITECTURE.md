@@ -642,7 +642,8 @@ const FP_UNREADABLE: String = "unreadable"  # v0.7(AR3-202) — get_fingerprint(
 @abstract func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult
 ## tmp에 쓰기 → flush·닫기 → 다시 읽어 길이·내용 확인 → (기존 BACKUP 삭제) → 기존 PRIMARY를 BACKUP으로 → tmp를 PRIMARY로(ADR-0007 결정 2).
 ## v0.5(QD-13): PRIMARY를 건드리기 직전에 현재 지문을 expected_fingerprint와 비교 — 다르면 아무것도 바꾸지 않고
-##   (tmp만 지움) ERR_FILE_ALREADY_IN_USE(이 값은 "다른 쓰기 주체가 파일을 바꿨다"는 뜻으로만 쓴다).
+##   (tmp만 지움) ERR_FILE_ALREADY_IN_USE(지문 불일치 — 다른 쓰기 주체가 파일을 바꿨거나, 지금 PRIMARY를 열 수 없음(FP_UNREADABLE).
+##   v0.9.3(수정 라운드 C-2): 둘을 가르는 것은 SaveManager — 쓴 뒤 get_fingerprint()가 FP_UNREADABLE이면 충돌이 아니다, §5.14.7 SM-7 ③).
 ##   v0.9(P1 구현): "건드리기 직전" = 2단계(다시 읽어 확인) 뒤·3단계(옛 BACKUP 삭제 — 첫 변경) 전.
 ## v0.6(ARCH_REVIEW AR3-103): **기본값 없음**(모든 호출이 지문을 넘긴다). 값의 뜻 —
 ##   "<size>:<modified_unix>:<sha256 hex>" = 지금 PRIMARY가 그 지문일 때만 쓴다 / FP_ABSENT = PRIMARY가 없을 때만 만든다 /
@@ -688,7 +689,8 @@ var modified_unix: int
 
 **구현 메모(v0.9, Phase 1 P1-B — 포트 시그니처 불변)**:
 - 이름 규칙(문서 이름 → 상대 파일 이름, `<doc 줄기>.<suffix>.json`, 보관본 가족·정렬 열쇠)은 **`SaveFileNames`**(`core/application/save/save_file_names.gd`, 정적 함수만·I/O 없음) 한 곳에 둔다 — SaveManager(충돌 사본·보관본 이름을 `SaveLoadResult.preserved`·`get_conflict_copy_name()`에 낼 때)와 포트 구현 `FileSaveStorage`·대역 `InMemorySaveStorage`가 같은 규칙을 쓴다(infrastructure → application 참조 = §2.3 허용).
-- `FileSaveStorage.new(root: String, sleep_ms: Callable = Callable(), max_read_bytes: int = MAX_DOC_BYTES)` — 재시도 간격 기다리기는 `OS.delay_msec`인데 `OS.*`는 platform 폴더 밖 금지(R-16)라 Callable로 받는다(빈 Callable이면 `SystemClock.delay_msec`, 테스트는 `FakeClock`의 기록 전용 함수). 실패 주입 테스트 훅 = `set_fault_injector(f: Callable)`(f(step) → Error, 단계 이름 `write_tmp`·`verify_tmp`·`delete_backup`·`primary_to_backup`·`temp_to_primary`·`aside`·`preserve` — TEST_PLAN SD-T22·T27). 제품 경로에서는 부르지 않는다.
+- `FileSaveStorage.new(root: String, sleep_ms: Callable = Callable(), max_read_bytes: int = MAX_DOC_BYTES)` — 재시도 간격 기다리기는 `OS.delay_msec`인데 `OS.*`는 platform 폴더 밖 금지(R-16)라 Callable로 받는다(빈 Callable이면 `SystemClock.delay_msec`, 테스트는 `FakeClock`의 기록 전용 함수). 실패 주입 테스트 훅 = `set_fault_injector(f: Callable)`(f(step) → Error, 단계 이름 `write_tmp`·`verify_tmp`·`delete_backup`·`primary_to_backup`·`temp_to_primary`·`aside`·`preserve` — TEST_PLAN SD-T22·T27). 제품 경로에서는 부르지 않는다. 읽기 열기(`read_text`·`get_fingerprint`, v0.9.3 수정 라운드): 있는 파일이 열리지 않으면 쓰기 단계와 같은 재시도(50 ms × 최대 3회, 같은 sleep Callable) 뒤 `io_error`·`FP_UNREADABLE` — 부팅 순간 백신이 잠깐 잡은 파일로 "저장 안 하는 실행"(§5.14.7 SM-11)이 되지 않게. 이 재시도에는 실패 주입 단계가 없다(테스트는 실제 권한으로).
+- **보관본 개수 규칙**(DATA_MODEL §12.1 — `conflict` 최근 3 · `reset` 1 · `premigrate` 1, v0.9.3 Queen D-046 Q-2)은 포트 구현이 지킨다: `write_aside`·`preserve_copy`가 쓴 직후 같은 가족의 오래된 것을 지운다(`SaveFileNames.prune_victims` 공용 — `FileSaveStorage`·`InMemorySaveStorage` 같은 규칙). 포트에 나열·삭제 메서드가 없으므로 위 "정책은 SaveManager" 주석의 예외 하나다 — 개수는 정하는 쪽(DATA_MODEL)이 정본이고 SaveManager는 이름(접미)만 넘긴다. `corrupt` 가족에는 개수 규칙이 없어 지우지 않는다.
 
 ### 5.5 `ModuleSourcePort` — 모듈 파일 출처
 
@@ -817,12 +819,12 @@ var error: BokoError = null
 | 규칙 | 내용 (구현 `core/infrastructure/platform/instance_lock.gd`, GodotPlatformAdapter가 쓴다) |
 |---|---|
 | LK-1 | 잠금 = **디렉터리** `<root>boko.lock/`을 `DirAccess.make_dir_absolute()`로 만든다 — 이미 있으면 `ERR_ALREADY_EXISTS`(G-12: 배타 생성은 디렉터리 만들기에만 있다). 만든 쪽이 그 안에 `owner.json`(`boko.instance_lock`, DATA_MODEL §1.1·§12.1: `token`(시작 때 무작위 16바이트 hex)·`pid`(정보용)·`started_unix`·`refreshed_unix`)을 쓴다 |
-| LK-2 | 하트비트: 실행 중 5 s마다 `refreshed_unix`를 다시 쓴다(`owner.json.tmp` → 옛 파일 삭제 → rename — 기존 파일 위 rename에 기대지 않음, ADR-0007과 같은 원칙) |
-| LK-3 | **오래된 잠금** = `now − refreshed_unix > 15 s`(하트비트 3번 놓침) ∨ `refreshed_unix − now > 60 s`(시계 되돌림) ∨ `owner.json`이 100 ms 뒤 다시 읽어도 없거나 깨짐(만든 쪽이 쓰기 전에 죽음). **PID 생존은 보지 않는다** — Godot 4.7.2 `OS.is_process_running()`은 자식 프로세스만 확인한다(G-11) |
-| LK-4 | 오래되면 회수: 판정에 쓴 `owner.json`의 `token`을 다시 읽어 같을 때만 지우고 `make_dir`를 1회 다시 시도 → 성공 = `acquired_stale`(WARN), 경합에서 지면 = `held`. 좁은 경합(두 새 인스턴스가 동시에 회수)은 2층 — SaveManager 지문 대조(§5.14.7 SM-7) — 이 막는다 |
+| LK-2 | 하트비트: 실행 중 5 s마다 `refreshed_unix`를 다시 쓴다(`owner.json.tmp` → 옛 파일 삭제 → rename — 기존 파일 위 rename에 기대지 않음, ADR-0007과 같은 원칙. 삭제·rename은 §5.4와 같이 50 ms 간격 최대 3회 다시 시도). **소유 기록 = `owner.json`, 없거나 깨졌으면 `owner.json.tmp`**(v0.9.3 수정 라운드 C-3 — rename이 끝내 실패해 tmp만 남아도 그 기록으로 판정한다). `owner.json`이 없거나 깨진 자리(처음 잡을 때 포함)에서는 tmp를 덮지 않고 `owner.json`을 직접 쓴 뒤 tmp를 지운다(기록이 비는 순간이 없다) |
+| LK-3 | **오래된 잠금** = `now − refreshed_unix > 15 s`(하트비트 3번 놓침) ∨ `refreshed_unix − now > 60 s`(시계 되돌림) ∨ 소유 기록(LK-2 — `owner.json`, 없거나 깨졌으면 `owner.json.tmp`)이 100 ms 뒤 다시 읽어도 없거나 깨짐(만든 쪽이 쓰기 전에 죽음). **PID 생존은 보지 않는다** — Godot 4.7.2 `OS.is_process_running()`은 자식 프로세스만 확인한다(G-11) |
+| LK-4 | 오래되면 회수: 판정에 쓴 소유 기록의 `token`을 다시 읽어 같을 때만 지우고 `make_dir`를 1회 다시 시도 → 성공 = `acquired_stale`(WARN), 경합에서 지면 = `held`. 좁은 경합(두 새 인스턴스가 동시에 회수)은 2층 — SaveManager 지문 대조(§5.14.7 SM-7) — 이 막는다. **지우기(회수·정상 해제 T16 모두) = 잠금 디렉터리 안의 모든 파일(숨김 파일 `.DS_Store`·`._*` 포함) → 디렉터리**(v0.9.3 C-3 — 낯선 파일 하나가 잠금을 영구히 끄지 않게). 디렉터리 밖은 건드리지 않고, 안의 하위 디렉터리로는 들어가지 않으며(있으면 디렉터리 삭제가 실패해 회수 = `lock_reclaim_failed`), 파일 링크는 링크만 지운다 |
 | LK-5 | `held`(두 번째 실행): App은 저장·설정 파일을 **읽지도 쓰지도 않는다**(설정 손상본 보관·저장 복구 쓰기도 없음 — SaveManager·SettingsService는 읽지 않은 상태라 쓰기 0, SM-10). `FileLogSink`를 만들지 않고, 엔진 파일 로그는 프로젝트 설정으로 꺼져 있다(§12.1, v0.6 — G-16) — 그래서 두 번째 인스턴스가 BoKo 파일과 `logs/`에 쓰는 바이트는 0이다(IT-SL-11. 엔진 캐시 쓰기는 U-AR-22). Core 카탈로그만 읽고 로케일은 `get_preferred_locale()`, `GameManager.report_boot_failure(BokoError{code: &"already_running", user_message_key: "core.ui.notice.already_running"})` → BOOT_ERROR 화면이 아이 말로 "보코가 이미 켜져 있어!"(+ 작게 "방금 꺼졌다면 잠깐 뒤에 다시 눌러 줘" — 비정상 종료 직후 15 s 안의 재실행) + [알겠어] → 종료(T2·T16). 다른 창을 앞으로 가져오는 기능은 없다(프로세스 간 통신 없음) |
 | LK-6 | `unavailable`(잠금 디렉터리를 만들 수 없음 — 권한·읽기 전용 매체): WARN 1회 + 잠금 없이 진행. 저장은 SM-7이 지킨다. v0.9(P1 구현) `error.code` = `lock_root_unavailable`(저장 루트 길 중간이 파일 — 엔진 오류 줄 없이 판정) · `lock_path_blocked`(잠금 자리 `boko.lock`을 **파일**이 막음 — `held`로 보지 않는다: 아이가 "켜지지 않는 게임"을 겪지 않게) · `lock_create_failed` · `lock_reclaim_failed` · `lock_owner_write_failed` |
-| LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다. v0.9(P1 구현): `refresh`는 "지금 쥐고 있고 token이 내 것"일 때만 true라 `acquire` 결과가 `held`·`unavailable`이면 처음부터 false — **Main은 status ∈ {`acquired`, `acquired_stale`}일 때만 하트비트를 돌린다**(아니면 거짓 WARN). 하트비트 중 `owner.json` 쓰기의 일시적 실패는 잃음이 아니다(true) |
+| LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다. v0.9(P1 구현): `refresh`는 "지금 쥐고 있고 token이 내 것"일 때만 true라 `acquire` 결과가 `held`·`unavailable`이면 처음부터 false — **Main은 status ∈ {`acquired`, `acquired_stale`}일 때만 하트비트를 돌린다**(아니면 거짓 WARN). 하트비트 중 `owner.json` 쓰기의 일시적 실패는 잃음이 아니다(true) — 실패해도 소유 기록(`owner.json` 또는 tmp)은 남고 다음 하트비트가 `owner.json`을 되살린다(v0.9.3 C-3). 구현 테스트 훅 `InstanceLock.set_fault_injector(f)`(단계 `owner_write`·`owner_remove`·`owner_rename` — 제품 경로에서는 부르지 않는다) |
 | 대역 | `FakePlatform`(§4.5)이 `acquire_instance_lock()` 결과(`acquired`·`held`·`unavailable`)와 `refresh` 실패를 주입한다. 실물 잠금 동작(G-12의 Windows·Linux)은 IT-SL·SD 케이스(TEST_PLAN — G2·B5에 등록 요청) |
 
 ### 5.9 `AssetLoaderPort` — 자원 로딩 (ResourceManager)
@@ -1640,8 +1642,10 @@ func is_loaded() -> bool: ...                     # v0.6(AR3-103) — load_or_cr
 func is_read_only() -> bool: ...                  # 더 새 버전이 쓴 파일(M-5) 또는 충돌 모드(SM-8) — PRIMARY 쓰기 0
 func has_conflict() -> bool: ...                  # v0.5 — 이번 실행에서 SM-8 충돌이 났는가(보호자 공간 안내)
 func get_conflict_copy_name() -> String: ...      # v0.5 — 충돌 사본 파일 이름(예: "slot_1.conflict-1764400000.json"), 없으면 ""(보호자 안내 — 경로 아님, SM-6)
-func mark_dirty(reason: StringName) -> void: ...  # 30 s 디바운스 시작(이미 대기 중이면 그대로)
-## 즉시 원자적 쓰기. OK | ERR_UNAVAILABLE(읽기 전용 SM-2 · 읽지 않음 SM-10) | 포트 오류값. 실패해도 메모리 진행 유지 + write_failed(SM-5)
+func is_save_unavailable() -> bool: ...           # v0.9.3(C-2) — 이번 실행이 SM-11 저장 안 하는 실행인가(저장 파일을 열 수 없음). is_read_only()와 따로
+func mark_dirty(reason: StringName) -> void: ...  # 30 s 디바운스 시작(이미 대기 중이면 그대로). 읽기 전용(M-5)·저장 안 하는 실행(SM-11)이면 디바운스를 걸지 않는다(더러움만 기억)
+## 즉시 원자적 쓰기. OK | ERR_UNAVAILABLE(읽기 전용 SM-2 · 읽지 않음 SM-10 · 저장 안 하는 실행 SM-11) | ERR_FILE_CANT_OPEN(v0.9.3 — 실행 중 PRIMARY를 열 수 없음,
+##   SM-7 ③ 단서 → SM-5) | 포트 오류값. 실패해도 메모리 진행 유지 + write_failed(SM-5)
 ## v0.9(P1 구현 보충): 충돌을 **알아챈 그 호출** = ERR_FILE_ALREADY_IN_USE(포트 값 그대로 — 충돌 사본은 씀), 그 뒤 충돌 모드의 save_now·flush =
 ##   같은 사본을 갱신하고 ERR_UNAVAILABLE(PRIMARY 쓰기 0 — SM-2와 같은 값). conflict_detected·save_failed(save_conflict)·read_only_changed(true)는 1회.
 ##   포트 오류값 밖 두 값: 메모리 진행이 DATA_MODEL §12.3 검증 실패 = ERR_INVALID_DATA(쓰지 않음 — 다음 불러오기가 손상으로 보지 않게),
@@ -1655,7 +1659,7 @@ func get_draft(stage_id: StringName) -> Dictionary: ...                    # 없
 func set_last_location(world_id: StringName, anchor: StringName, stage_id: StringName = &"") -> void: ...   # GM-5
 func reset_progress() -> Result: ...              # P6 보호자 「진행 처음부터」: slot_1.reset-<t>.json 보관 → 새 SaveData 원자 쓰기
 ## v0.9: 본체는 P1에 구현(SD-T28 ①이 읽지 않은 상태의 거부를 요구 — 화면은 P6). 실패 code: &"save_unavailable"(args.error = ERR_UNAVAILABLE —
-##   읽지 않음 SM-10·읽기 전용 SM-2) | &"save_reset_preserve_failed" | &"save_reset_write_failed". 닉네임도 기본값으로 돌아간다
+##   읽지 않음 SM-10·읽기 전용 SM-2·저장 안 하는 실행 SM-11) | &"save_reset_preserve_failed" | &"save_reset_write_failed". 닉네임도 기본값으로 돌아간다
 ```
 
 ```gdscript
@@ -1699,14 +1703,15 @@ func get_ui_state() -> Dictionary: ...
 # core/application/save/save_load_result.gd
 class_name SaveLoadResult
 extends RefCounted
-var status: StringName      # &"loaded" | &"recovered_tmp" | &"recovered_backup" | &"created_new" | &"created_after_corrupt" | &"read_only_newer"
+var status: StringName      # &"loaded" | &"recovered_tmp" | &"recovered_backup" | &"created_new" | &"created_after_corrupt" | &"read_only_newer" | &"unavailable"(v0.9.3 — SM-11)
 var migrated_from: int = 0  # 0 = 마이그레이션 없음, 아니면 원래 schema_version
-var preserved: PackedStringArray = PackedStringArray()   # 보관한 파일 이름(slot_1.corrupt-<t>.json, slot_1.v1.premigrate.bak) — 경로 아님
+var preserved: PackedStringArray = PackedStringArray()   # 보관한 파일 이름(slot_1.corrupt-<t>.json·slot_1.corrupt-<t>-tmp.json·slot_1.corrupt-<t>-bak.json, slot_1.v1.premigrate.bak) — 경로 아님
 var read_only: bool = false
 var notice_key: String = "" # 보호자용 안내 키(해요체, D-035). 없으면 ""
 ## v0.9(D-044 D44-1): 불러오기 안내의 **유일한 표시 경로** — SaveManager는 이 키를 위해 toast_requested를 보내지 않는다(부팅 중엔 화면이 없다).
 ##   메인 메뉴가 처음 열린 뒤 셸이 1회 notice 대화 상자(WF-14 §4)로 보인다. 값: "core.ui.notice.recovered_backup"(PRIMARY가 깨져 TEMP·BACKUP에서 되살림) |
-##   "core.ui.notice.created_after_corrupt"(모두 손상 → 새로 시작) | "core.ui.notice.read_only"(M-5). PRIMARY가 **없고** TEMP만 정상(5단계 중단 — 손실 없음)이면
+##   "core.ui.notice.created_after_corrupt"(모두 손상 → 새로 시작) | "core.ui.notice.read_only"(M-5) |
+##   "core.ui.notice.save_unavailable"(v0.9.3 SM-11 — 카탈로그 localization/<locale>/save.json). PRIMARY가 **없고** TEMP만 정상(5단계 중단 — 손실 없음)이면
 ##   recovered_tmp + ""(안내 없음). 실행 중 저장 실패 토스트(save_failed → toast_requested, UI_UX_SPEC §10.3)는 그대로
 var errors: Array[BokoError] = []
 ```
@@ -1719,10 +1724,11 @@ var errors: Array[BokoError] = []
 | SM-4 | 저장 시점(§6.5): 즉시 = 스테이지 성공(**ENDING 진입 즉시, 결과 연출보다 먼저** — ST-1, v0.5 QD-12)·미션 수락·꾸미기 구매/장착·스테이지 나감(초안)·종료 요청(`flush`) / 그 밖 = `mark_dirty`. 디바운스는 ClockPort 기준이고 세대 번호를 가진다 — 사이에 즉시 저장이 있었으면 대기 중인 디바운스는 버린다(SD-T18) |
 | SM-5 | 쓰기 실패: 메모리 유지, `write_failed` + `events.save_failed`, 다음 저장 시점에 다시 시도. 연속 실패해도 게임을 멈추지 않는다(SD-T17) |
 | SM-6 | 로그·결과 객체에 닉네임·OS 절대 경로를 쓰지 않는다(§8, D-011) |
-| SM-7 | **쓰기 전 지문 대조**(v0.5, Queen QD-13 — AR3-005 2층 / **v0.7 기억 시점 — ARCH_REVIEW AR3-202**): 기억한 지문은 하나이고 언제나 "이 실행이 마지막으로 본 PRIMARY"다. ① `load_or_create()`가 PRIMARY를 **읽은 직후** `storage.get_fingerprint(DOC)`(크기·수정 시각·해시 — 없으면 `FP_ABSENT`, 손상이어도 그 파일의 실제 지문)를 기억한다. ② **성공한 PRIMARY 쓰기마다 바로 그 직후** `get_fingerprint(DOC)`를 다시 읽어 **그 쓰기 결과의 지문**을 기억한다 — `load_or_create()` **안의** 쓰기(마이그레이션 쓰기 M-4, 복구 쓰기 = TEMP·BACKUP에서 되살린 내용이나 손상 뒤 새 저장을 PRIMARY에 쓰는 경우)와 밖의 `save_now`·`flush`·`reset_progress` 모두. 모든 PRIMARY 쓰기는 `write_text_atomic(DOC, text, 기억한 지문)`이다. v0.6은 "`load_or_create()` **끝에** 기억"이라 그 안의 마이그레이션 쓰기가 아직 `""`(= `FP_ABSENT`, SM-10)로 불렸고, PRIMARY(옛 버전 파일)가 있으니 `ERR_FILE_ALREADY_IN_USE` → SM-8 — **스키마를 올린 첫 업데이트 뒤 모든 실행의 저장이 충돌 사본으로 가고 PRIMARY는 옛 버전에 머무는** 결함이었다(AR3-202, 회귀 SD-T29). ③ `ERR_FILE_ALREADY_IN_USE`(지문 불일치 — 다른 인스턴스가 썼다)면 SM-8 — `load_or_create()` 안에서 생겨도 같다(결과·`get_data()`는 끝까지 만들고 충돌 모드로 시작). ④ 그 밖 I/O 실패면 SM-5 + 지금 지문을 다시 기억(자기 실패를 충돌로 오인하지 않게). `get_fingerprint()`가 있는 PRIMARY를 읽지 못하면 `FP_UNREADABLE`(§5.4) — 그 값으로는 언제나 불일치라 덮어쓰지 않는다(진행은 충돌 사본에). 설정(`settings.json`)은 단일 인스턴스 잠금(§5.8 LK)만 쓴다 — 충돌해도 잃는 것이 진행이 아니다. **v0.6(AR3-103)**: 그래서 SettingsService만 `FP_UNCHECKED`로 쓰고(포트가 `&"settings"` 밖에는 거부 — §5.4), `load_or_default()` 전(잠금 `held` LK-5 포함)에는 설정도 쓰지 않는다(SM-10과 같은 규칙). SaveManager는 `FP_UNCHECKED`를 쓰지 않는다 |
-| SM-8 | **충돌 모드**: PRIMARY를 **덮어쓰지 않는다**. 메모리 진행을 `write_aside(DOC, "conflict-<unix>", text)`로 `slot_1.conflict-<unix>.json`에 쓰고(이번 실행 동안 같은 이름을 계속 갱신, 사본은 최근 3개만 — 오래된 것부터 지움), `is_read_only() = true`·`has_conflict() = true`, `conflict_detected(name)` + `events.save_failed(BokoError{code: &"save_conflict", user_message_key: "core.parent.save_conflict"})` → 보호자용 토스트, 보호자 공간이 `get_conflict_copy_name()`으로 "다른 창에서 보코가 함께 켜져 있었어요. 이 창의 진행은 따로 보관했어요"(해요체, D-035)를 보여 준다. 아이의 플레이는 메모리 진행으로 그대로 계속된다. 충돌 사본은 복구 후보가 아니다(보호자가 고른다 — DATA_MODEL §12.1) |
+| SM-7 | **쓰기 전 지문 대조**(v0.5, Queen QD-13 — AR3-005 2층 / **v0.7 기억 시점 — ARCH_REVIEW AR3-202**): 기억한 지문은 하나이고 언제나 "이 실행이 마지막으로 본 PRIMARY"다. ① `load_or_create()`가 PRIMARY를 **읽은 직후** `storage.get_fingerprint(DOC)`(크기·수정 시각·해시 — 없으면 `FP_ABSENT`, 손상이어도 그 파일의 실제 지문)를 기억한다. ② **성공한 PRIMARY 쓰기마다 바로 그 직후** `get_fingerprint(DOC)`를 다시 읽어 **그 쓰기 결과의 지문**을 기억한다 — `load_or_create()` **안의** 쓰기(마이그레이션 쓰기 M-4, 복구 쓰기 = TEMP·BACKUP에서 되살린 내용이나 손상 뒤 새 저장을 PRIMARY에 쓰는 경우)와 밖의 `save_now`·`flush`·`reset_progress` 모두. 모든 PRIMARY 쓰기는 `write_text_atomic(DOC, text, 기억한 지문)`이다. v0.6은 "`load_or_create()` **끝에** 기억"이라 그 안의 마이그레이션 쓰기가 아직 `""`(= `FP_ABSENT`, SM-10)로 불렸고, PRIMARY(옛 버전 파일)가 있으니 `ERR_FILE_ALREADY_IN_USE` → SM-8 — **스키마를 올린 첫 업데이트 뒤 모든 실행의 저장이 충돌 사본으로 가고 PRIMARY는 옛 버전에 머무는** 결함이었다(AR3-202, 회귀 SD-T29). ③ `ERR_FILE_ALREADY_IN_USE`(지문 불일치 — 다른 인스턴스가 썼다)면 SM-8 — `load_or_create()` 안에서 생겨도 같다(결과·`get_data()`는 끝까지 만들고 충돌 모드로 시작). **단(v0.9.3 수정 라운드 C-2)** 그때 `get_fingerprint()`가 `FP_UNREADABLE`이면(실행 중에 PRIMARY를 열 수 없게 됨 — 백신·권한) **충돌이 아니다**: SM-5 쓰기 실패(`ERR_FILE_CANT_OPEN`, `save_write_failed`, 덮어쓰기 0, 기억한 지문 그대로 — 다시 열리면 다음 저장 시점이 대조를 거쳐 쓰고, 그사이 남이 바꿨으면 그때 SM-8). 실행 중에는 "저장 안 하는 실행"(SM-11)으로 바꾸지 않는다(Queen Q-FX1-2 — SM-5는 다시 시도한다). ④ 그 밖 I/O 실패면 SM-5. 지문을 다시 기억하는 것은 **디스크 내용이 방금 쓰려던 바이트와 같을 때만**(v0.9.3 Queen D-048 C-1 — 검토 A-02: 남의 지문을 받아 그 진행을 덮어쓰지 않게): 지금 지문이 기억과 같거나 `FP_UNREADABLE`이면 그대로 · `FP_ABSENT`(PRIMARY 없음)이고 TEMP = 방금 쓰려던 텍스트(5단계가 끝내 실패 — §5.4 표)면 `FP_ABSENT` · PRIMARY = 방금 쓰려던 텍스트이고 읽기 앞뒤 지문이 같으면(5단계 rename이 실제로는 됐는데 실패로 보고됨) 그 지문 · 그 밖(1~4단계 실패 뒤 남이 PRIMARY를 바꿈)은 이전 지문을 그대로 두고 WARN `save_fingerprint_kept`(→ 다음 쓰기가 SM-8로 잡는다). application은 해시를 쓰지 않으므로 지문 형식을 풀지 않고 포트 읽기로 내용을 비교한다. `get_fingerprint()`가 있는 PRIMARY를 읽지 못하면 `FP_UNREADABLE`(§5.4) — 그 값으로는 언제나 불일치라 덮어쓰지 않는다. **불러오기 때** PRIMARY 지문이 `FP_UNREADABLE`이면 SM-11. 설정(`settings.json`)은 단일 인스턴스 잠금(§5.8 LK)만 쓴다 — 충돌해도 잃는 것이 진행이 아니다. **v0.6(AR3-103)**: 그래서 SettingsService만 `FP_UNCHECKED`로 쓰고(포트가 `&"settings"` 밖에는 거부 — §5.4), `load_or_default()` 전(잠금 `held` LK-5 포함)에는 설정도 쓰지 않는다(SM-10과 같은 규칙). SaveManager는 `FP_UNCHECKED`를 쓰지 않는다 |
+| SM-8 | **충돌 모드**: PRIMARY를 **덮어쓰지 않는다**. 메모리 진행을 `write_aside(DOC, "conflict-<unix>", text)`로 `slot_1.conflict-<unix>.json`에 쓰고(이번 실행 동안 같은 이름을 계속 갱신, 사본은 최근 3개만 — 오래된 것부터 지움), `is_read_only() = true`·`has_conflict() = true`, `conflict_detected(name)` + `events.save_failed(BokoError{code: &"save_conflict", user_message_key: "core.parent.save_conflict"})` → 보호자용 토스트, 보호자 공간이 `get_conflict_copy_name()`으로 "다른 창에서 보코가 함께 켜져 있었어요. 이 창의 진행은 따로 보관했어요"(해요체, D-035)를 보여 준다. 아이의 플레이는 메모리 진행으로 그대로 계속된다. 충돌 사본은 복구 후보가 아니다(보호자가 고른다 — DATA_MODEL §12.1). **v0.9.3(Queen D-046 Q-3 — 수정 F-02)**: 충돌을 알아챈 그 호출에서 충돌 사본 쓰기까지 실패하면 이 실행의 진행은 어디에도 없다 — 그 호출에서 이어서 SM-5(`write_failed` + `events.save_failed(save_write_failed, core.ui.toast.save_failed)` + ERROR `save_write_failed`)를 보낸다(`save_failed`는 `save_conflict` → `save_write_failed` 두 번 — 사실이 둘). 더러움이 남아 다음 저장 시점(디바운스·`flush`)이 같은 사본을 다시 시도한다 |
 | SM-9 | **종료 요청 = flush 후 종료**(v0.5, QD-12): 창 닫기(`NOTIFICATION_WM_CLOSE_REQUEST`)·메뉴 종료는 모두 T16 → `flush()`(더러우면 동기 저장 — 디바운스 대기분·초안 포함) → `release_instance_lock()` → 종료. 충돌 모드면 flush는 충돌 사본에 쓴다 |
 | SM-10 | **읽지 않은 상태(`NOT_LOADED`)에서는 PRIMARY를 쓰지 않는다**(v0.6, ARCH_REVIEW AR3-103): `load_or_create()`가 끝나기 전 — 조립 직후·잠금 `held`(LK-5 — 읽지 않은 채 BOOT_ERROR → T16)·부팅 실패로 BOOT_ERROR가 된 실행 — 에는 `is_loaded() == false`이고 `save_now`·`reset_progress` = `ERR_UNAVAILABLE`(쓰기 0), `flush` = 아무것도 안 하고 `OK`(T16이 그대로 끝난다), `mark_dirty`·`put_draft`·`set_last_location` = 무시 + WARN 1회(`save`, `not_loaded`). 메모리 진행이 없으므로 **기본 SaveData로 PRIMARY를 덮는 길이 없다**. **이 거부는 외부 API(위 6개)에만 적용한다**(v0.7, AR3-202) — `load_or_create()` 안의 마이그레이션·복구 쓰기는 `is_loaded() == false`인 채 내부 쓰기 경로로 하며, SM-7 ①에서 이미 기억한 지문(읽은 직후)을 쓴다(`""`가 아니다). 2층 방어가 꺼지지 않게 하는 이중 장치: 기억한 지문은 `""`로 시작하고 포트는 `""`를 `FP_ABSENT`로 다룬다(§5.4) — 정상 경로에서는 `""`로 쓰는 일이 없고, 이것은 지문을 잃은 경우의 안전장치다 — 어떤 경로로든 지문 없이 PRIMARY 쓰기가 불려도 "**없을 때만 만들기**"가 되어, 파일이 있으면 `ERR_FILE_ALREADY_IN_USE` → SM-8 충돌 사본(덮어쓰기 0). `load_or_create()`가 파일 없음(`created_new`)으로 끝나면 기억하는 지문 = `FP_ABSENT`(첫 쓰기는 만들기만 — 그사이 다른 인스턴스가 만들었으면 충돌로 간다). 회귀 SD-T28 · SD-T29(v0.7 — 마이그레이션·복구 쓰기 뒤 일반 저장이 PRIMARY에) |
+| SM-11 | **저장 안 하는 실행**(v0.9.3 수정 라운드 — Queen D-048 C-2, 검토 A-04: "열 수 없음(I/O 오류)" ≠ "깨짐" ≠ "충돌"): `load_or_create()`의 복구 순서(PRIMARY → TEMP → BACKUP)에서 **정상본보다 앞에 있는 사본이 있는데 열리지 않거나**(`read_text` = `io_error`) PRIMARY 지문이 `FP_UNREADABLE`이면 `status = &"unavailable"`·`notice_key = "core.ui.notice.save_unavailable"`·`is_save_unavailable() == true`. C-2 글자("PRIMARY가 있는데 열리지 않으면")보다 넓게 — 정상본 앞의 TEMP(5단계 중단 흔적 = 가장 새 진행일 수 있음)·BACKUP이 열리지 않아도 같다(되살리기 쓰기의 1단계가 TEMP를 덮고 3단계가 옛 BACKUP을 지우므로 — Queen Q-FX1-1 수용). 정상본 **뒤**에 있는 사본은 읽지 않으므로 평소대로. 그 실행은 읽을 수 있는 최선본(마이그레이션은 메모리에서만, 없으면 기본 SaveData)으로 플레이하되 **저장소 쓰기 계열 호출 0**(PRIMARY·충돌 사본·손상본 보관·보관본 정리 모두): `save_now`·`flush` = `ERR_UNAVAILABLE`, `mark_dirty`는 디바운스를 걸지 않음, `put_draft`·`set_last_location`은 메모리에만, `reset_progress` = `save_unavailable`. 열리지 않는 사본은 손상본으로 보관하지 않는다(복사도 같은 이유로 실패). 안내는 `notice_key` 1회(D44-1 경로 — 메인 메뉴가 처음 열린 뒤 notice 대화 상자) + WARN `save_unavailable` 1회 — `save_failed`·`toast_requested`·`read_only_changed`·`conflict_detected` 0. `is_read_only()`는 M-5·SM-8만 뜻한다(이 경우 false, `SaveLoadResult.read_only`도 false). 메인 메뉴의 저장 상태 줄은 원인별로 고른다 — `has_conflict()` → `core.parent.save_conflict` · `is_save_unavailable()` → `core.ui.notice.save_unavailable` · `is_read_only()` → `core.ui.notice.read_only`(이 순서 — 충돌도 `is_read_only()`가 참이므로, Queen F-20). 다음 실행에 다시 열리면 평소대로. 실행 중에 PRIMARY가 열리지 않게 된 경우는 SM-11이 아니라 SM-7 ③ 단서(SM-5) |
 
 #### 5.14.8 `LocalizationManager` · `SettingsService` · 새 포트 `CoreDataPort`
 
@@ -1784,9 +1790,12 @@ func _init(storage: SaveStoragePort, localization: LocalizationManager, platform
 func load_or_default() -> Result: ...          # ok → value = SettingsData. 없음·손상 = 기본값(+ 손상본 보관), 진행 저장 영향 0
 ## v0.9 읽기 규칙(P1 구현, 정본 DATA_MODEL §12.4 끝): PRIMARY → (PRIMARY가 없을 때만 TEMP — 5단계 중단 흔적) → 기본값. 손상 때 BACKUP으로 내려가지 않는다.
 ##   손상본 = settings.corrupt-<그 파일의 수정 시각>.json(생성자에 ClockPort가 없다). 손상·마이그레이션·TEMP 복구 뒤에는 정상 파일로 다시 쓴다
+##   v0.9.3(수정 라운드 C-2): 읽으려던 파일(PRIMARY, 없으면 TEMP)이 있는데 열리지 않으면(io_error) 손상이 아니다 — 기본값을 메모리에서만 쓰고
+##   그 실행엔 settings.json을 쓰지 않는다(보관·다시 쓰기·set_value/set_locale 저장 0 — 값 적용·changed는 그대로, settings_write_failed 경고 없음).
+##   Result 경고·WARN settings_unavailable 각 1회. is_read_only()는 M-5만(이 경우 false). 다음 실행에 다시 열리면 원래 값 그대로
 func get_settings() -> SettingsData: ...
 func is_loaded() -> bool: ...                   # v0.9 — load_or_default()가 끝났는가(끝나기 전 쓰기 0 — SM-7 v0.6 줄)
-func is_read_only() -> bool: ...                # v0.9 — 더 새 버전이 쓴 설정(M-8 ← M-5): 메모리만 바꾸고 쓰지 않는다
+func is_read_only() -> bool: ...                # v0.9 — 더 새 버전이 쓴 설정(M-8 ← M-5): 메모리만 바꾸고 쓰지 않는다(열 수 없는 설정 파일 — v0.9.3 C-2 — 은 여기에 넣지 않는다)
 ## DATA_MODEL §12.4 검증(범위 밖 = failure(&"setting_out_of_range"), 모르는 키 = &"setting_unknown") → 즉시 원자적 저장 → changed(section)
 ## v0.9 보충 code: 불러오기 전 = failure(&"not_loaded") + WARN. 타입이 틀린 값도 setting_out_of_range. 같은 값이면 쓰기·신호 0.
 ##   쓰기 실패 = 값은 메모리에 적용하고 ok + 경고 settings_write_failed(WARN 로그 — 진행이 아니므로 save_failed 이벤트 없음)

@@ -1667,10 +1667,10 @@ user://
 │   ├── slot_1.json.tmp           # 쓰는 중 임시 파일(정상이면 남지 않음)
 │   ├── slot_1.v1.premigrate.bak  # 마이그레이션 직전 원본(가장 최근 것 1개)
 │   ├── slot_1.reset-<unix>.json  # 보호자 "진행 처음부터" 직전 기록(가장 최근 것 1개 — UI_UX_SPEC §10.2)
-│   ├── slot_1.corrupt-<unix>.json# 읽을 수 없던 파일 보관(삭제하지 않음)
+│   ├── slot_1.corrupt-<unix>.json# 읽었지만 쓸 수 없던 파일 보관(삭제하지 않음) — PRIMARY. TEMP·BACKUP은 slot_1.corrupt-<unix>-tmp.json·-bak.json(v0.7.3)
 │   └── slot_1.conflict-<unix>.json # (v0.5) 쓰기 직전 다른 인스턴스가 바꾼 것을 알아챘을 때 이 실행의 진행(최근 3개 — ARCHITECTURE §5.14.7 SM-8)
 ├── boko.lock/                    # (v0.5) 단일 인스턴스 잠금 디렉터리 — 만들기 = 배타 생성(ARCHITECTURE §5.8 LK-1, G-12)
-│   └── owner.json                # boko.instance_lock — 아래 표
+│   └── owner.json                # boko.instance_lock — 아래 표(하트비트 rename이 끝내 실패하면 owner.json.tmp가 소유 기록 — ARCHITECTURE §5.8 LK-2, v0.7.3)
 └── logs/
     ├── boko.log                  # 앱 로그(회전 3개)
     └── module_report.json        # boko.module_report (§13)
@@ -1827,7 +1827,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 
 설정 파일이 없거나 손상되면 기본값으로 시작하고 진행 저장(slot)에는 영향이 없다(파일을 나눈 이유).
 
-**읽기 세부(v0.7.2 — Phase 1 SettingsService 구현, 위 규칙의 정확화)**: `settings.json` → (`settings.json`이 **없을 때만** `.tmp` — 원자적 쓰기 5단계 중단 흔적) → 기본값. 손상이면 `.bak`으로 내려가지 않고 기본값으로 시작하며, 읽지 못한 파일은 `settings.corrupt-<그 파일의 수정 시각>.json`으로 보관한다(SettingsService 생성자에 시계가 없다 — ARCHITECTURE §5.14.8). 필드 하나가 틀리면 **그 필드만** 기본값(WARN `setting_reset`), `display.ui_scale`만 범위로 자른다(`setting_clamped`). 손상·마이그레이션·`.tmp` 복구 뒤에는 정상 파일로 다시 쓴다. 더 새 버전이 쓴 파일(M-5 ← M-8)은 읽기 전용 — 바꾼 값은 메모리에만.
+**읽기 세부(v0.7.2 — Phase 1 SettingsService 구현, 위 규칙의 정확화)**: `settings.json` → (`settings.json`이 **없을 때만** `.tmp` — 원자적 쓰기 5단계 중단 흔적) → 기본값. 손상이면 `.bak`으로 내려가지 않고 기본값으로 시작하며, 읽지 못한 파일은 `settings.corrupt-<그 파일의 수정 시각>.json`으로 보관한다(SettingsService 생성자에 시계가 없다 — ARCHITECTURE §5.14.8). 필드 하나가 틀리면 **그 필드만** 기본값(WARN `setting_reset`), `display.ui_scale`만 범위로 자른다(`setting_clamped`). 손상·마이그레이션·`.tmp` 복구 뒤에는 정상 파일로 다시 쓴다. 더 새 버전이 쓴 파일(M-5 ← M-8)은 읽기 전용 — 바꾼 값은 메모리에만. 읽으려던 파일(`settings.json`, 없으면 `.tmp`)이 있는데 **열리지 않으면**(I/O 오류 — 손상이 아니다, v0.7.3 수정 라운드 C-2) 기본값을 메모리에서만 쓰고 그 실행엔 설정 파일을 쓰지 않는다(보관·다시 쓰기·바꾼 값 저장 0, WARN `settings_unavailable` 1회 — ARCHITECTURE §5.14.8).
 
 ### 12.5 버전·마이그레이션 규칙
 
@@ -1842,7 +1842,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | M-7 | 알 수 없는 키 보존(R-5). 마이그레이션이 지운 키는 그 단계 함수가 명시적으로 지운 것만 |
 | M-8 | 설정 파일도 같은 규칙(`SettingsMigrator`) |
 
-**손상 복구 순서**(SaveManager): `slot_1.json` 읽기·파싱·검증 → 실패하면 `slot_1.json.tmp`(남아 있고 정상이면) → `slot_1.json.bak` → 모두 실패하면 새 저장으로 시작하되 읽지 못한 파일은 `slot_1.corrupt-<unix>.json`으로 **보관**하고 알린다(보호자에게 해요체 안내, 코드·경로를 아이 화면에 띄우지 않음 — UI_UX_SPEC §10.3). 원자적 쓰기 절차는 ADR-0007. `slot_1.reset-<unix>.json`(§12.1)은 복구 후보가 아니다(보호자의 의도적 초기화 기록). `slot_1.conflict-<unix>.json`(v0.5)도 복구 후보가 아니다(두 인스턴스 충돌 — 보호자가 고른다). 보장 범위(v0.5, AR3-012 정확화): 어느 단계에서 끊겨도 **직전 정상 저장 이상**이 남는다 — 단계별 상태는 ARCHITECTURE §5.4 표.
+**손상 복구 순서**(SaveManager): `slot_1.json` 읽기·파싱·검증 → 실패하면 `slot_1.json.tmp`(남아 있고 정상이면) → `slot_1.json.bak` → 모두 실패하면 새 저장으로 시작하고 알린다(보호자에게 해요체 안내, 코드·경로를 아이 화면에 띄우지 않음 — UI_UX_SPEC §10.3). **읽어 봤지만 쓸 수 없던**(크기·파싱·형식·마이그레이션·검증 실패) 사본은 되살렸든 새로 시작했든 **전부** 보관한다 — PRIMARY `slot_1.corrupt-<unix>.json`, TEMP `slot_1.corrupt-<unix>-tmp.json`, BACKUP `slot_1.corrupt-<unix>-bak.json`(되살리기 쓰기가 TEMP를 덮고 옛 BACKUP을 지우기 전에 — v0.7.3 수정 라운드 F-01, Queen D-046 Q-4). 순서상 읽지 않은 사본(앞에서 정상본을 찾음)은 보관 대상이 아니다. **열 수 없는(I/O 오류) 사본은 손상이 아니다**(v0.7.3, Queen D-048 C-2): 순서상 정상본보다 앞에 있는 사본이 있는데 열리지 않으면(또는 PRIMARY 지문을 읽지 못하면) 읽을 수 있는 최선본(없으면 기본값)으로 플레이하되 그 실행은 저장하지 않는다(쓰기·충돌 사본·보관·정리 0, 보호자 안내 `core.ui.notice.save_unavailable` 1회 — ARCHITECTURE §5.14.7 SM-11). 원자적 쓰기 절차는 ADR-0007. `slot_1.reset-<unix>.json`(§12.1)은 복구 후보가 아니다(보호자의 의도적 초기화 기록). `slot_1.conflict-<unix>.json`(v0.5)도 복구 후보가 아니다(두 인스턴스 충돌 — 보호자가 고른다). 보장 범위(v0.5, AR3-012 정확화): 어느 단계에서 끊겨도 **직전 정상 저장 이상**이 남는다 — 단계별 상태는 ARCHITECTURE §5.4 표.
 
 ---
 
