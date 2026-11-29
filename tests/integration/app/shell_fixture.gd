@@ -105,6 +105,7 @@ static func _collect(n: Node, out: Array[Dictionary]) -> void:
 		var raw: String = n.get(&"text")
 		if not raw.is_empty():
 			var shown: String = raw if (n as Node).auto_translate_mode == Node.AUTO_TRANSLATE_MODE_DISABLED else (n as Node).atr(raw)
-			out.append({"path": String(n.get_path()), "raw": raw, "shown": shown})
+			var key: String = String(n.call(&"get_key")) if n.has_method(&"get_key") else raw   # LocText = 인수 문장의 키
+			out.append({"path": String(n.get_path()), "raw": raw, "shown": shown, "key": key})
 	for c: Node in n.get_children():
 		_collect(c, out)
