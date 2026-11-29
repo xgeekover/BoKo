@@ -1,0 +1,160 @@
+class_name LowPolyPalette
+extends RefCounted
+## 절차 로우폴리 색 팔레트 — 월드 `theme.palette` 6색(DATA_MODEL §8.2.1: sky_top·sky_bottom·tile_top·tile_side·accent·fog)과
+## 거기서 계산한 소품 색(나무잎·줄기·바위·꽃 …). 보코 색은 모든 월드 공통(GAME_DESIGN §9.2 마지막 줄)이라 상수.
+## 재질은 셰이더 없이 StandardMaterial3D 하나를 공유한다(정점 색 = 알베도, 텍스처 없음 — PERFORMANCE_PLAN TX-1·MM-6).
+## 색 값은 Compatibility 렌더러에서 맞춘다(GAME_DESIGN §9.3) — 보정은 팔레트 값 자체로, 후처리 없음.
+
+const ROLES: Array[StringName] = [&"sky_top", &"sky_bottom", &"tile_top", &"tile_side", &"accent", &"fog"]
+
+## W1 모험섬 값(GAME_DESIGN §9.2) — theme.palette가 없거나 빠진 칸이 있을 때의 기본값
+const DEFAULT_THEME: Dictionary = {
+	"sky_top": "#5EC8FF", "sky_bottom": "#DFF6FF", "tile_top": "#7CCB5B",
+	"tile_side": "#B5835A", "accent": "#FFC93C", "fog": "#E8F7FF",
+}
+
+# 보코(공통, GAME_DESIGN §3.1·§9.2)
+const BOKO_BODY: Color = Color("#FF7A59")
+const BOKO_LIMB: Color = Color("#E8664A")
+const BOKO_FACE: Color = Color("#FFF4E0")
+const BOKO_EYE: Color = Color("#232340")
+const BOKO_CHEEK: Color = Color("#FF9BB0")
+const BOKO_HAT: Color = Color("#FFC83D")
+const BOKO_BRIM: Color = Color("#F2A91E")
+const BOKO_POUCH: Color = Color("#2BB3A3")
+const BOKO_PATTERN: Color = Color("#FFE27A")
+const BOKO_SHOE: Color = Color("#2F3A66")
+const WHITE_SOFT: Color = Color("#F4F7FB")   # 넓은 면적에 순백 금지(GAME_DESIGN §9.3-4) — 구름·하이라이트
+const SHADOW: Color = Color(0.0, 0.0, 0.0, 0.25)
+
+var sky_top: Color
+var sky_bottom: Color
+var tile_top: Color
+var tile_side: Color
+var accent: Color
+var fog: Color
+
+var _vertex_material: StandardMaterial3D = null
+var _shadow_material: StandardMaterial3D = null
+
+
+func _init(theme_palette: Dictionary = {}) -> void:
+	sky_top = _pick(theme_palette, "sky_top")
+	sky_bottom = _pick(theme_palette, "sky_bottom")
+	tile_top = _pick(theme_palette, "tile_top")
+	tile_side = _pick(theme_palette, "tile_side")
+	accent = _pick(theme_palette, "accent")
+	fog = _pick(theme_palette, "fog")
+
+
+## theme.palette(값 = Color 또는 "#RRGGBB" 문자열)에서. 모르는 값·빠진 칸은 W1 기본값.
+static func from_theme(theme_palette: Dictionary) -> LowPolyPalette:
+	return LowPolyPalette.new(theme_palette)
+
+
+## "#RRGGBB"·"#RRGGBBAA"·Color → Color. 해석할 수 없으면 fallback.
+static func to_color(value: Variant, fallback: Color) -> Color:
+	if value is Color:
+		return value
+	if value is String or value is StringName:
+		var text: String = String(value)
+		if Color.html_is_valid(text):
+			return Color.html(text)
+	return fallback
+
+
+# ---------------------------------------------------------------- 계산한 소품 색 (6색에서만 — 월드마다 분위기가 따라 바뀐다)
+
+func grass() -> Color:
+	return tile_top
+
+
+func dirt() -> Color:
+	return tile_side
+
+
+func foliage() -> Color:
+	return tile_top.darkened(0.12)
+
+
+func foliage_light() -> Color:
+	return tile_top.lightened(0.12)
+
+
+func trunk() -> Color:
+	return tile_side.darkened(0.28)
+
+
+func rock() -> Color:
+	return tile_side.lerp(Color("#A7AEB8"), 0.62)
+
+
+func rock_dark() -> Color:
+	return rock().darkened(0.22)
+
+
+func wood() -> Color:
+	return tile_side.lightened(0.1)
+
+
+func flower() -> Color:
+	return accent
+
+
+func wall() -> Color:
+	return Color("#FFF1DA")
+
+
+func roof() -> Color:
+	return accent.lerp(Color("#E8664A"), 0.55)
+
+
+func cloud() -> Color:
+	return WHITE_SOFT
+
+
+func path() -> Color:
+	return tile_side.lightened(0.35)
+
+
+# ---------------------------------------------------------------- 재질 (공유)
+
+## 정점 색 재질 하나(모든 소품·부품이 공유). 플랫 셰이딩은 메시의 면 법선이 만든다.
+func vertex_material() -> StandardMaterial3D:
+	if _vertex_material == null:
+		_vertex_material = make_vertex_material(Color.WHITE)
+	return _vertex_material
+
+
+## 알베도 색 × 정점 색 재질 — 색을 바꿀 수 있는 부품(보코 몸 body_color)은 정점 색을 흰색으로 만들고 이 재질의 albedo를 바꾼다
+static func make_vertex_material(albedo: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.albedo_color = albedo
+	m.roughness = 0.92
+	m.metallic_specular = 0.2
+	return m
+
+
+## 블롭 그림자(반투명 검정, α 0.25 — GAME_DESIGN §3.1·§9.4)
+func shadow_material() -> StandardMaterial3D:
+	if _shadow_material == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = SHADOW
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = false
+		_shadow_material = m
+	return _shadow_material
+
+
+func to_dict() -> Dictionary:
+	return {"sky_top": sky_top, "sky_bottom": sky_bottom, "tile_top": tile_top, "tile_side": tile_side,
+			"accent": accent, "fog": fog}
+
+
+static func _pick(theme_palette: Dictionary, role: String) -> Color:
+	var fallback: Color = Color(String(DEFAULT_THEME[role]))
+	return to_color(theme_palette.get(role, null), fallback)
