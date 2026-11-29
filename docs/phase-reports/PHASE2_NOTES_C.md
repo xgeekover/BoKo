@@ -17,7 +17,7 @@
 | 7 | BENCH-00·01·02 씬·실행기 + 런처(Windows ps1/cmd, macOS·Linux sh) | 완료 | 에디터 창 모드 · macOS 공식 릴리스 템플릿 + 내보낸 PCK + override.cfg로 실행 확인 |
 | 8 | Windows 벤치 빌드 내보내기 | 완료 | `WINDOWS_BENCH_BUILD RESULT: PASS exported` — 아래 "Windows 벤치 빌드" 절 |
 | 9 | 사용자 안내·보고 양식(`docs/release/perf/`) | 완료 | `WINDOWS_BENCH_HOWTO.md`(보호자용 + 개발자 절), `MEASUREMENT_FORM.md`(§10.2 양식) |
-| 10 | 전체 CI · `--phase 2` · `judge_ci.py --selftest` | 아래 "끝 조건" 절 | |
+| 10 | 전체 CI · `--phase 2` · `judge_ci.py --selftest` | 완료 | 아래 "끝 조건" 절 |
 
 ## 만든 것
 
@@ -86,6 +86,17 @@
 | 돌연변이 확인(일부러 고장): low `scaling_3d_scale` 0.8 · 보조 방향광에도 그림자 · GPU 미지원 요약을 수치로 | PB-T06·PB-T04·PB-T08 **FAILED**(잡음) → 원복 확인 |
 | 창 모드(에디터 바이너리) BENCH-00·01·02 3 s | COMPLETED 3/3, `gpu_timer=unsupported` |
 | macOS 릴리스 템플릿 + 벤치 PCK + override.cfg(`--step macos-local` + `run_bench.sh --plan quick --home …`) | COMPLETED 3/3, `build_kind: bench`, `export_preset: bench_macos` |
+
+## 끝 조건 (실제 실행 — 커밋 fd1b326, 추적 안 되는 파일 = 남의 `character_rig.gd.uid` 하나 → G1 dirty)
+
+| 조건 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh` | run `20261129T224217Z-fd1b326-3gso` — `CI_VERDICT RESULT: PASS failed_checks=0`, testcase 434(기준선 424 + 이 작업 10), orphans 0, **T1 = `BRAND_CHECK:PASS; I18N_CHECK:PASS; SCENE_PERF_CHECK:PASS; ASSET_CHECK:PASS`**, G1 warn(dirty — phase 0). verdict.json SHA-256 `468b9049…d8a4c` |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0`(tools/ci 무변경 — `git diff c2c48e9 -- tools/ci` 비어 있음) |
+| `tools/ci/run_ci.sh --phase 2` | run `20261129T224356Z-fd1b326-lug5` — 전체 FAIL(failed_checks=3: R1·R3·G1). `required_tests.json`: missing_in_source = PB-T01(P2-A)·SCN-01·SCN-02(P2-B), not_executed = IT-LO-06·IT-LO-08·IT-SL-04(창 모드 — `--windowed` 필요), failed = 없음. **PB-T02·T03·T04·T06·T08·T09는 세 목록 어디에도 없다**(XML에서 10 testcase 모두 pass). PS-T11(phase 2에 tests/performance suite ≥ 1)은 `tests/performance/test_bench_runner_smoke.gd`로 통과 |
+| Windows 벤치 빌드 | `tools/development/build_windows_bench.sh --step export` → `WINDOWS_BENCH_BUILD RESULT: PASS exported`(exit 0, 무해 줄 6 = N-C15). `BoKo_bench.exe` 109,268,480 B(PE32+ GUI x86-64, SHA-256 `d34d36f3…0562`) · `BoKo_bench.pck` 4,058,068 B(`8528fcd7…5af1`) · `override.cfg` 201 B · 전달용 `BoKo_bench_windows_fd1b326.zip` 42,029,190 B(SHA-256 `1608827d5b05bd0fc62addc0b6744dc5b09ca921d95be6c56e165437fb5eace0`). `build_info.json`: git_dirty false, git_untracked = [`presentation/characters/character_rig.gd.uid`] |
+| 같은 PCK 실행 확인(macOS 릴리스 템플릿 + override.cfg, 격리 HOME) | BENCH-01 COMPLETED, build_kind bench, rendering_driver opengl3, gpu_timer_supported false → 요약 "미지원". (결과 `build.export_preset`은 실행 OS 기능 태그로 정한다 — macOS에서 돌렸으므로 bench_macos로 적힘. Windows에서는 bench_windows) |
+| 성능 suite(C6 밖) | `tools/ci/run_tests.sh --report-dir … --add res://tests/performance` → 2 testcases PASS(headless BENCH-00·01·02 결과 파일·REFUSED) |
 
 ## 다른 작업자·Queen에게
 
