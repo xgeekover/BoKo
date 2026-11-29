@@ -672,6 +672,9 @@ func _check_gd(vp: String) -> void:
 	if is_core and _is_node_family(vp, 0):
 		_add(vp, _first_line_of(toks, "extends"), "", "R-5", "extends " + entry_extends)
 	var fbp: Dictionary = _forbidden_by_path_for(vp)
+	# R-18(트리 일시정지 쓰기는 main.gd 하나 — C-4 토큰 판정): forbidden_outside["res://presentation/app/main.gd"]
+	var pause_spec: Dictionary = (_rules.get("forbidden_outside", {}) as Dictionary).get("res://presentation/app/main.gd", {})
+	var check_pause: bool = not is_tests and vp != "res://presentation/app/main.gd" and not pause_spec.is_empty()
 	for i: int in range(toks.size()):
 		var t: Dictionary = toks[i]
 		var tt: String = t["t"]
@@ -691,6 +694,14 @@ func _check_gd(vp: String) -> void:
 						_add(vp, ln, "", "R-3", "\"" + v + "\"")
 			if (is_core or is_pres) and _module_ids.has(v) and (String(t["pre"]) == "" or String(t["pre"]) == "&"):
 				_add(vp, ln, "", "R-8", "\"" + v + "\"")
+			# --- R-19 금지 메서드 이름을 문자열·&"…"로(call·callv·Callable(…, "…") 등 — C-4: 받는 쪽 식과 무관, 이름 기준) ---
+			if _r19_applies(vp, v):
+				_add(vp, ln, "", R19_RULE, v)
+			# --- R-18 이름(문자열)으로 쓰는 트리 일시정지(C-4) ---
+			if check_pause:
+				var r18s: String = _r18_string_hit(toks, i, pause_spec)
+				if r18s != "":
+					_add(vp, ln, "", "R-18", r18s)
 			continue
 		if tt != "id":
 			continue
@@ -747,28 +758,28 @@ func _check_gd(vp: String) -> void:
 				_add(vp, ln, "", "R-12", dotted if r12.has(dotted) else v)
 			elif dotted != "" and _r16_hit(dotted) and not _r16_allowed(vp, layer, dotted, scene_tree_entry):
 				_add(vp, ln, "", "R-16", dotted)
-		# --- R-19 presentation 흐름·저장 쓰기 호출 ---
-		if after_dot and _tv(toks, i + 1) == "(" and _r19_applies(vp, v):
+		# --- R-19 presentation 흐름·저장 쓰기 — 호출 `.m(`과 저장한 참조 `.m`(괄호 없음) 모두(C-4) ---
+		if after_dot and _r19_applies(vp, v):
 			_add(vp, ln, "", R19_RULE, v)
-	# --- 줄 패턴: R-3(트리 루트 접근 — forbidden_outside["res://presentation/app/"].names) ·
-	#     R-18(트리 일시정지 쓰기 — forbidden_outside["res://presentation/app/main.gd"].patterns) ---
-	#     (platform 항목의 names = ProjectSettings.globalize_path는 위 R-16 토큰 판정이 맡는다)
+		# --- R-18 트리 일시정지 쓰기(C-4 — main.gd 밖): `<아무 식>.paused =` · set_pause(호출·참조·맨 이름) ---
+		if check_pause:
+			if after_dot and (pause_spec.get("property_writes", []) as Array).has(v) and _tv(toks, i + 1) == "=" and _tt(toks, i + 1) == "op":
+				_add(vp, ln, "", "R-18", v + "=")
+			elif (pause_spec.get("setter_methods", []) as Array).has(v) and not declared:
+				_add(vp, ln, "", "R-18", v)
+	# --- 줄 패턴: R-3(트리 루트 접근 — forbidden_outside["res://presentation/app/"].names) ---
+	#     (platform 항목의 names = ProjectSettings.globalize_path는 위 R-16 토큰 판정이 맡는다.
+	#      R-18은 v0.9 수정 라운드 C-4부터 위 토큰 판정 — 글자 패턴은 별칭(`var t := get_tree(); t.paused = …`)을 놓쳤다)
 	if not is_tests:
 		var fo: Dictionary = _rules.get("forbidden_outside", {})
 		var root_spec: Dictionary = fo.get("res://presentation/app/", {})
-		var pause_spec: Dictionary = fo.get("res://presentation/app/main.gd", {})
 		var check_root: bool = not vp.begins_with("res://presentation/app/")
-		var check_pause: bool = vp != "res://presentation/app/main.gd"
 		for ln2: int in lines.keys():
 			var code: String = lines[ln2]
 			if check_root:
 				for name: Variant in root_spec.get("names", []):
 					if pattern_hits(code, String(name)):
 						_add(vp, ln2, "", "R-3", String(name))
-			if check_pause:
-				for pat: Variant in pause_spec.get("patterns", []):
-					if pattern_hits(code, String(pat)):
-						_add(vp, ln2, "", "R-18", String(pat).replace(" ", ""))
 
 
 func _string_prefixes_root() -> Array:
@@ -892,6 +903,26 @@ func _r19_applies(vp: String, method: String) -> bool:
 		if not excepted:
 			return true
 	return false
+
+
+## R-18 문자열 판정(C-4): 문자열 토큰 i가 일시정지 쓰기를 이름으로 하는가 → 위반 기호("" = 아님).
+## ① setter 이름 "set_pause"(call·callv·Callable(…, "…")·&"…" — 이름 기준) ② set·set_deferred·set_indexed(&"paused", …)
+## ③ call(&"set", &"paused", …)처럼 set 계열 이름 뒤 인수 ④ 첨자 대입 obj["paused"] = …  (읽기 get("paused")·사전 키는 통과)
+func _r18_string_hit(toks: Array, i: int, spec: Dictionary) -> String:
+	var v: String = _tv(toks, i)
+	if (spec.get("setter_methods", []) as Array).has(v):
+		return v
+	if not (spec.get("property_writes", []) as Array).has(v):
+		return ""
+	var setters: Array = spec.get("set_methods", [])
+	var prev: String = _tv(toks, i - 1)
+	if prev == "(" and _tt(toks, i - 2) == "id" and setters.has(_tv(toks, i - 2)):
+		return "set(%s)" % v
+	if prev == "," and _tt(toks, i - 2) == "str" and setters.has(_tv(toks, i - 2)) and _tv(toks, i - 3) == "(":
+		return "set(%s)" % v
+	if prev == "[" and _tv(toks, i + 1) == "]" and _tv(toks, i + 2) == "=" and _tt(toks, i + 2) == "op":
+		return "[%s]=" % v
+	return ""
 
 
 ## 첫 `extends` — {"kind": "class"|"path"|"none", "v": 이름 또는 경로}

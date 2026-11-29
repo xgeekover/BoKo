@@ -127,5 +127,13 @@
     "rule": "R-1",
     "doc_bad": 2
   },
-  "_note": "rule = 그 케이스가 겨냥한 규칙(LAYER_VIOLATION 줄의 규칙 칸). \"*\" = 줄 전체 수(TEST_PLAN 표가 여러 규칙의 합으로 적은 경우 — LC-T29 uid-mismatch + R-7). doc_bad = TEST_PLAN §3.11 표의 위반 수."
+  "lc_r18_bypass": {
+    "rule": "R-18",
+    "doc_bad": 8
+  },
+  "lc_r19_bypass": {
+    "rule": "R-19",
+    "doc_bad": 6
+  },
+  "_note": "rule = 그 케이스가 겨냥한 규칙(LAYER_VIOLATION 줄의 규칙 칸). \"*\" = 줄 전체 수(TEST_PLAN 표가 여러 규칙의 합으로 적은 경우 — LC-T29 uid-mismatch + R-7). doc_bad = TEST_PLAN §3.11 표의 위반 수. lc_r18_bypass·lc_r19_bypass = 수정 라운드 C-4(검토 B-07 우회 견본 — 계획 표 밖 회귀, doc_bad는 견본의 위반 줄 수)."
 }

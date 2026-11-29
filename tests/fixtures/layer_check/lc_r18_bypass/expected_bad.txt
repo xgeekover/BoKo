@@ -1,0 +1,8 @@
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:5 presentation->- R-18 paused=
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:7 presentation->- R-18 set(paused)
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:10 presentation->- R-18 set(paused)
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:11 presentation->- R-18 set_pause
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:12 presentation->- R-18 set_pause
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:14 presentation->- R-18 [paused]=
+LAYER_VIOLATION res://presentation/app/debug/test_scene.gd:15 presentation->- R-18 paused=
+LAYER_VIOLATION res://presentation/puzzle/puzzle_stage.gd:4 presentation->- R-18 paused=
