@@ -110,7 +110,13 @@
 | `build/scratch/P1-E/evidence.sh`(실제 창 `--ui-tour`, 격리 HOME — 1920×1080·1280×720 + 두 번째 실행 거부 화면) | 1920·1280 각 exit 0 · `UI_TOUR SHOT` 5장씩(main_menu ko·en, settings en·ko, test_scene ko) · `UI_TOUR RESULT: FAIL … missing=pause_ko(… Q-E1)` · 두 실행 모두 콘솔 `[BoKo ERROR]` 0·`boko.log` ERROR 0 · already_running B = `UI_TOUR RESULT: PASS shots=1`(boot_error) |
 | 같은 투어 + Q-E1 패치 임시 적용(되돌림) | `UI_TOUR RESULT: PASS shots=6 missing=none` → `build/evidence/P1/q_e1_preview/pause_ko.png` |
 
-(최종 커밋 기준 실행은 아래 "최종 실행"에 적는다.)
+### 최종 실행 (커밋 `6c50660` — 이 뒤 커밋은 이 메모 한 파일뿐)
+
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh` | run `20261129T100446Z-6c50660-vmut` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · V6 `xml=363 static=363` · V11 `orphans=0` · L1 `violations=0 files=228` · T1 `I18N_CHECK:PASS` · `verdict.json` SHA-256 `1e2f4384b6db0683ee33e4821f43b17a353cdf0208caee9bab1b446397a04b53` |
+| `tools/ci/run_ci.sh --phase 1 --windowed` | run `20261129T100611Z-6c50660-yier` · **`CI_VERDICT RESULT: FAIL failed_checks=1`** — R1 `required=118 missing=1` = **ES-T12**(Q-E1) · W1 `testcases=3 all V rules pass` · R3 `not_executed=0 failed=0` · `required_tests.json` found 117 · executed_passed 117 · failed [] · `verdict.json` SHA-256 `e5ec6ce221faad337130fb43af0d678bb7f2a5d8441755263f89dea4198bed4b` |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=16 mismatches=0` |
 
 ### 스크린샷 (`build/` — git 무시, 경로만)
 
