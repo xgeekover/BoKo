@@ -92,6 +92,9 @@
 | `tools/ci/run_ci.sh --phase 1` (커밋 `b7319c5`) | FAIL failed_checks=5(다른 작업자 몫 정상 — R1 missing 54 = SD·IT-SL·IT-LO·L10N·LG·LK-T01·T03·T05·T10·ES-T12, T1 I18N_CHECK 없음, R3 failed = PS-T13(Core 카탈로그 — P1-C)). **내 몫 LK-T08·LK-T09·MT-067은 missing·failed·not_executed 어디에도 없음**(found 64 / executed_passed 63), XML에 `test_resource_manager_cache_hit`·`test_release_scope_drops_refs` testcase 있음·failure 0 |
 | 위 FAIL 한 줄만 임시로 `has_error_code(&"STAGE_MISSING_FIELD")`로 바꾼 사본으로 `tools/ci/run_ci.sh` (커밋하지 않고 `git checkout`으로 되돌림) | run_id `20261129T060655Z-b7319c5-8lil` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · V3 `CHECK files=134 errors=0` · V6 xml=229 static=229 · V11 summary=229 · L1 `PASS violations=0 files=138` |
 
+| **최종 커밋 `518d1c5`** `tools/ci/run_ci.sh` | run_id `20261129T060933Z-518d1c5-fqzl` · `CI_VERDICT RESULT: FAIL failed_checks=2`(V2·V5) — GdUnit `229 test cases | 0 errors | 1 failures`, 실패 = `test_port_contracts.gd > test_p1_stubs_report_not_implemented` 하나(Q-D1). V3 `CHECK files=134 errors=0` · V6 xml=229 static=229 · L1 PASS files=138 · R2·R3 pass |
+| 최종 커밋 + Q-D1 한 줄 임시 수정(되돌림) `run_ci.sh` / `run_ci.sh --phase 1` | `20261129T061002Z-518d1c5-4za8` **PASS failed_checks=0** / `20261129T061025Z-518d1c5-bqmb` FAIL 5(R1 missing 54·R3 PS-T13·T1 I18N = 다른 작업자 몫) — **LK-T08·LK-T09·MT-067: missing·failed·not_executed에 없음**(found 64·passed 63) |
+
 ## Queen 결정 요청
 
 - **Q-D1 (CI를 막는 한 줄 — 다른 작업자 파일)**: `tests/unit/application/ports/test_port_contracts.gd:74` `assert_bool(StageDefinition.from_dict({}).has_error_code(&"not_implemented")).is_true()` — P1-A 골격 시점의 단언이다. ARCHITECTURE §13.0 "StageDefinition — P1은 필드·from_dict만 실제"이고 골격 머리가 "P1-D가 채운다"라 내 구현으로 이 줄이 깨진다. 소유 규칙(WAVE1_BRIEF §2)대로 고치지 않았다. **제안**: 그 줄을 `has_error_code(&"STAGE_MISSING_FIELD")`(빈 사전 = 머리 필드 없음)로 바꾼다 — 임시 사본으로 PASS 확인(실행 기록 표). P1-B·C는 이 줄과 무관(같은 함수의 나머지는 P3 스텁).
