@@ -40,13 +40,18 @@ func acquire(root: String) -> InstanceLockResult:
 	_root = root if root.ends_with("/") else root + "/"
 	_held = false
 	_lost = false
-	if not DirAccess.dir_exists_absolute(_root) and DirAccess.make_dir_recursive_absolute(_root) != OK:
-		return _unavailable(res, &"lock_root_unavailable", "save root could not be created")
+	if not DirAccess.dir_exists_absolute(_root):
+		# 길 중간이 파일이면 만들 수 없다 — 엔진 오류 줄을 남기지 않게 먼저 본다(EngineErrorCapture 오류 수를 늘리지 않음)
+		if _blocked_by_file(_root) or DirAccess.make_dir_recursive_absolute(_root) != OK:
+			return _unavailable(res, &"lock_root_unavailable", "save root could not be created")
 	var err: Error = DirAccess.make_dir_absolute(lock_dir())
 	if err == OK:
 		return _take(res, &"acquired")
 	if err != ERR_ALREADY_EXISTS:
 		return _unavailable(res, &"lock_create_failed", "lock directory could not be created (error %d)" % err)
+	if not DirAccess.dir_exists_absolute(lock_dir()):
+		# 같은 이름의 "파일"이 자리를 막고 있다 — 다른 인스턴스의 잠금이 아니므로 held로 거부하지 않는다(LK-6)
+		return _unavailable(res, &"lock_path_blocked", "lock path is occupied by a file")
 	# 이미 있음 — 살아 있는 잠금인가, 오래된 잠금인가(LK-3)
 	var owner: Dictionary = read_owner()
 	if owner.is_empty():
@@ -204,6 +209,19 @@ func _remove_lock_dir() -> bool:
 		if FileAccess.file_exists(dir + "/" + file_name):
 			DirAccess.remove_absolute(dir + "/" + file_name)
 	return DirAccess.remove_absolute(dir) == OK
+
+
+## "user://a/b/c/"의 앞 조각(user://a, user://a/b, …) 중 하나라도 파일이면 true.
+static func _blocked_by_file(path: String) -> bool:
+	var scheme_end: int = path.find("://")
+	var head: String = path.substr(0, scheme_end + 3) if scheme_end >= 0 else ""
+	var rest: String = path.substr(head.length())
+	var cur: String = head
+	for seg: String in rest.split("/", false):
+		cur = seg if cur == "" else (cur + seg if cur.ends_with("/") else cur + "/" + seg)
+		if FileAccess.file_exists(cur):
+			return true
+	return false
 
 
 static func _is_token(s: String) -> bool:
