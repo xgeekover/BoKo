@@ -199,3 +199,22 @@ func test_from_dict_result_form() -> void:
 	assert_bool(bad.ok).is_false()
 	assert_bool(bad.has_error_code(&"MANIFEST_MISSING_FIELD")).is_true()
 	assert_str(String(bad.error.args["json_path"])).is_equal("$.thumbnail")
+
+
+## world_file = 모듈 **루트**의 .json 파일 하나(MODULE_SYSTEM §2.1 "world.json(또는 world_file이 가리키는 루트의 .json)") — 하위 폴더는
+## 내보내기 필터(modules/*/*.json)에 없어 릴리스 빌드에서만 그 월드가 격리된다(검토 A-11). manifest 자신도 월드 파일이 될 수 없다.
+func test_world_file_must_be_a_root_json_file() -> void:
+	for ok_name: String in ["world.json", "sky_world.json"]:
+		var d := _valid()
+		d["world_file"] = ok_name
+		var r: Array = _parse(d)
+		assert_int(_errors(r[1])).override_failure_message(ok_name).is_equal(0)
+		assert_str((r[0] as ModuleManifest).world_file).is_equal(ok_name)
+	for bad_name: String in ["data/world.json", "stages/s01.json", "locales/ko.json", "manifest.json"]:
+		var d2 := _valid()
+		d2["world_file"] = bad_name
+		var r2: Array = _parse(d2)
+		assert_bool(_has(r2[1], "MANIFEST_BAD_VALUE", "$.world_file")).override_failure_message(bad_name).is_true()
+	var d3 := _valid()
+	d3["world_file"] = "../other/world.json"
+	assert_bool(_has(_parse(d3)[1], "SECURITY_PATH_ESCAPE", "$.world_file")).is_true()   # 탈출은 기존 코드 그대로
