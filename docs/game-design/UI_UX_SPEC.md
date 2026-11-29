@@ -1,11 +1,11 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.3, Phase 0 — 수정 라운드 1)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4, Phase 1 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
 | 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
 | 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
-| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) |
 | 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
 | 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
 | 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
@@ -1008,12 +1008,14 @@ D-031: 보드에 전역 `tick`(단위 명령 1개 = 1틱, `wait` 포함, 명령 
 
 | 후보 | 라이선스 | 굵기 | 파일 크기(S-3) | 한글 글자 범위 | 라틴·숫자 | 귀여움(게임 느낌) | 본문 가독성 | 판단 |
 |---|---|---|---|---|---|---|---|---|
-| **Jua**(배달의민족 주아, Google Fonts) | OFL(Google Fonts 메타데이터 `license: "OFL"`) | 1(Regular) | **2.12 MB**(TTF 1개) | 미확인 — Phase 1에 cmap으로 11,172자/KS X 1001 2,350자 확인 | 있음(둥근 디스플레이) | **높음** — 둥글고 두꺼워 장난감 같음 | 긴 글에는 낮음(굵기 하나, 획이 두꺼워 작은 크기에서 뭉침 — 추정) | **제목·버튼·블록 이름** 후보 |
-| **Pretendard** 1.3.9 | OFL 1.1 | 9 | 정적 OTF **약 1.57 MB/굵기**(Regular 1,574,352 B) · 가변 6.74 MB | 현대 한글 11,172자로 알려짐(추정 — Phase 1 확인) | 매우 좋음(Inter 기반, 숫자 고정폭 기능 `tnum`) | 낮음(중립) | **높음** | **본문·숫자·설정** 후보 |
+| **Jua**(배달의민족 주아, Google Fonts) | OFL(Google Fonts 메타데이터 `license: "OFL"`) | 1(Regular) | **2.12 MB**(TTF 1개) | 미확인 — Phase 1에 cmap으로 11,172자/KS X 1001 2,350자 확인 → **실측(v0.4, P1-C)**: 전체 2,519자 — 한글 음절 2,367자(KS X 1001 수준, 11,172자 아님)·ASCII 94자, `–`(U+2013)·`·`(U+00B7)·`…`·악센트 라틴·화살표 **없음** | 있음(둥근 디스플레이) | **높음** — 둥글고 두꺼워 장난감 같음 | 긴 글에는 낮음(굵기 하나, 획이 두꺼워 작은 크기에서 뭉침 — 추정) | **제목·버튼·블록 이름** 후보 |
+| **Pretendard** 1.3.9 | OFL 1.1 | 9 | 정적 OTF **약 1.57 MB/굵기**(Regular 1,574,352 B) · 가변 6.74 MB | 현대 한글 11,172자로 알려짐(추정 — Phase 1 확인) → **실측(v0.4)**: Regular·Bold 각 14,336자 — 한글 11,172자 전부·Latin-1·`–`·`·`·`…`·`【】` 있음(`⟦⟧`·`✕`·`⭐`·`↶`·`⟳`는 두 글꼴 모두 없음) | 매우 좋음(Inter 기반, 숫자 고정폭 기능 `tnum`) | 낮음(중립) | **높음** | **본문·숫자·설정** 후보 |
 | NanumSquareRound(나눔스퀘어라운드) | 네이버 배포 — OFL 1.1로 알려짐(추정, 배포본 라이선스 파일로 확인 필요) | 4 | 미확인(추정 약 1 MB/굵기) | 미확인 | 둥근 라틴 | 중~높음(둥근 끝) | 중~높음 | **한 가족으로 제목+본문** 대안 |
 | Noto Sans KR | OFL 1.1 | 가변 100~900 | **10.41 MB**(가변 TTF) | 한글 + 한자 다수 | 좋음 | 낮음 | 높음 | 크기가 커서 기본 폰트로는 비권장. 글리프 대체(fallback) 후보로만 |
 
 **권고(추정 — Phase 1 확인 후 확정, U-UX-01)**: **두 폰트 체계** — 제목·버튼·블록 이름 = **Jua**, 본문·숫자·긴 글 = **Pretendard Regular + Bold**(OTF 2개). 합계 약 **5.3 MB**(2.12 + 약 3.15). 근거: 아이에게 보이는 큰 글(버튼·블록)은 "게임처럼 귀엽게"(REQ-BRAND-009·014), 읽어야 하는 글(힌트·설정·보호자 공간)은 "읽기 쉽게"(REQ-UI-013)를 한 폰트로 둘 다 만족시키기 어렵다. 숫자 칩은 Pretendard Bold `tnum`(1·l·I, 0·O 구분이 분명). 대안 A = NanumSquareRound 한 가족(용량 작고 통일감, 귀여움은 Jua보다 약함 — 추정). 
+
+**확정(v0.4 — 사용자 결정 D-040 OD-03, Queen D-044 D44-5)**: 제목·버튼·블록 = **Jua**, 본문·숫자 = **Pretendard**(Regular·Bold) 동봉(라이선스·SHA-256 = `assets/THIRD_PARTY.md`). 테마 규칙: ① Jua를 쓰는 토큰(아래 표 `display`~`block`)은 Jua 단독이 아니라 **`FontVariation`(base = Jua, fallbacks = [Pretendard])** — Jua에 없는 `–`·`·`·`…`(제품명 "BoKo – Coding Adventure"·핵심 메시지 "CODE · PLAY · EXPLORE")가 같은 테마 안에서 Pretendard로 나온다 ② 모든 동봉 글꼴의 **`allow_system_fallback = false`** — OS마다 다른 대체 글꼴이 섞이지 않게(글자 범위는 자동 검사가 보증: P3 UX-A11, P1 선행 구현 `tests/unit/localization/test_font_coverage.gd`) ③ 글꼴을 얕게 `duplicate()`하지 않는다(BRIEF §8, 아래 마지막 줄). 주의: ②로 시스템 대체가 꺼지므로 동봉 글꼴에 없는 글자(위 `✕`·`⭐`·`↶`·`⟳` 등 — 와이어프레임에 기호로 적힌 것)는 문자열에 넣으면 두부로 보인다 → 이런 기호는 아이콘(§7.6)으로 그린다.
 
 Phase 1 확정 절차: ① 배포본의 라이선스 파일 확보·`assets/THIRD_PARTY.md` 기록(D-013) ② cmap 검사(현대 한글 11,172자 + 영문·숫자·기호 — 별명·변수 이름이 아니더라도 번역 문장에 쓰는 모든 글자; 번역 카탈로그 전체 글자 집합 ⊆ 폰트 글자 집합을 자동 검사 UX-A11로) ③ Compatibility 렌더러에서 18/22/24/32/48 px를 1280×720·2560×1440 창에 띄운 스크린샷 비교 ④ 가능하면 아이 2~3명에게 "어느 글자가 게임 같아?" 간단 선호 확인.
 
@@ -1148,10 +1150,10 @@ presentation/ui/theme/
 
 | # | 방법 | 도구·시점 | 판정 |
 |---|---|---|---|
-| L-1 | **정적 검사 — 범위는 ADR-0008 결정 6과 같다**(R2-019 정렬, 이 행이 검사 대상 목록의 정본): 아래 "표시 지점"에 넘기는 문자열 리터럴 중 **키 정규식(DATA_MODEL §3.1 `^[a-z0-9_]+(\.[a-z0-9_]+){2,}$`)에 맞지 않는 것 전부** — 언어·글자 종류·낱말 수와 무관하다(한글 문장뿐 아니라 영어 한 낱말 `"OK"`·`"Run"`·`"Back"`도 위반). 표시 지점: `.gd` — `text =`·`tooltip_text =`·`placeholder_text =`·`set_text(`·`add_item(`(ItemList·OptionButton·PopupMenu)·`set_item_text(`·`add_tab(`/`set_tab_title(`·`Label3D.text`·`RichTextLabel.text`/`append_text(`/`add_text(`·`AcceptDialog.dialog_text`/`ok_button_text`·`Window.title`·`tr(`/`tr_n(`의 인수(키가 아닌 문장을 번역 함수에 넣는 것), 그리고 `String.format()`의 틀 문자열이 리터럴 문장인 경우 / `.tscn`·`.tres` — `text`·`tooltip_text`·`placeholder_text`·`title`·`dialog_text`·`ok_button_text` 속성 값 | `tools/development/i18n_check.gd`(ARCHITECTURE §10.1) — CI C4 매 실행, 견본 검사 TEST_PLAN L10N-T04 | 0건(허용 목록: 빈 문자열, 숫자·기호만(`"0"`, `"/"`, `"×"`), 개발 전용 디버그 씬·`presentation/app/debug/`. 제품명·핵심 메시지도 키 `core.brand.*`로만 넣는다) |
+| L-1 | **정적 검사 — 범위는 ADR-0008 결정 6과 같다**(R2-019 정렬, 이 행이 검사 대상 목록의 정본): 아래 "표시 지점"에 넘기는 문자열 리터럴 중 **키 정규식(DATA_MODEL §3.1 `^[a-z0-9_]+(\.[a-z0-9_]+){2,}$`)에 맞지 않는 것 전부** — 언어·글자 종류·낱말 수와 무관하다(한글 문장뿐 아니라 영어 한 낱말 `"OK"`·`"Run"`·`"Back"`도 위반). 표시 지점: `.gd` — `text =`·`tooltip_text =`·`placeholder_text =`·`set_text(`·`add_item(`(ItemList·OptionButton·PopupMenu)·`set_item_text(`·`add_tab(`/`set_tab_title(`·`Label3D.text`·`RichTextLabel.text`/`append_text(`/`add_text(`·`AcceptDialog.dialog_text`/`ok_button_text`·`Window.title`·`tr(`/`tr_n(`의 인수(키가 아닌 문장을 번역 함수에 넣는 것), 그리고 `String.format()`의 틀 문자열이 리터럴 문장인 경우 / `.tscn`·`.tres` — `text`·`tooltip_text`·`placeholder_text`·`title`·`dialog_text`·`ok_button_text` 속성 값 | `tools/development/i18n_check.gd`(ARCHITECTURE §10.1) — CI C4 매 실행, 견본 검사 TEST_PLAN L10N-T04. 구현 해석(v0.4, 범위 불변): `&"…"`·`^"…"`(StringName·NodePath) 리터럴은 ID로 본다 · 속성 대입은 식의 **맨 바깥** 리터럴만(`text = tr("key").format({…})`의 사전 키·값은 표시 문자열이 아님) · 호출 규칙은 그 호출 괄호 바로 안 인수만 · `func set_text(` 같은 정의 줄은 호출이 아님 · 지역 변수 `var text = "…"`도 `text =`로 잡힌다(표시 지점 이름을 지역 변수로 쓰지 않는다) · 예외 설정 `tools/development/i18n_check_rules.json`(ADR-0008 결정 6 "검사 설정 파일") | 0건(허용 목록: 빈 문자열, 숫자·기호만(`"0"`, `"/"`, `"×"`), 개발 전용 디버그 씬·`presentation/app/debug/`. 제품명·핵심 메시지도 키 `core.brand.*`로만 넣는다) |
 | L-2 | **키 완전성**: ko·en 키 집합이 같고 값이 비지 않음 | 같은 도구 + 모듈 검증(DATA_MODEL §3.1) | 누락 0 (REQ-L10N-001·002) |
 | L-3 | **글자 수 상한**: 키 접두 → 범주 → §1.3 상한 | 도구 설정 파일 `tools/development/text_limits.json`(게임 데이터가 아님 — DATA_MODEL 변경 불필요) | 초과 0 (REQ-UI-014, UX-A07) |
-| L-4 | **의사 언어(pseudo-locale) `xx`**(디버그 빌드만): 모든 값을 "⟦Ŕûñ~~~⟧"처럼 꺾쇠로 감싸고 40% 늘린 가짜 언어 | 화면 순회 스크린샷(§11.2)을 `xx`로 한 번 더 | 꺾쇠 없는 글자가 보이면 하드코딩, 잘림이 보이면 길이 대응 실패 |
+| L-4 | **의사 언어(pseudo-locale) `xx`**(디버그 빌드만): 모든 값을 "【Rûñ~~~】"처럼 꺾쇠로 감싸고 40% 늘린 가짜 언어(v0.4 표기 정정: 꺾쇠 `【】`·악센트는 동봉 글꼴 Pretendard가 가진 Latin-1만 — `⟦⟧`·`Ŕ`는 두 글꼴에 없음, P1-C 실측. 제품명·핵심 메시지 같은 고정 문자열은 늘리지 않은 원문 길이로 잰다 — L-5 허용 목록과 같은 생각) | 화면 순회 스크린샷(§11.2)을 `xx`로 한 번 더 | 꺾쇠 없는 글자가 보이면 하드코딩, 잘림이 보이면 길이 대응 실패 |
 | L-5 | **전환 검사**: 각 화면을 열고 ko→en 전환 후 모든 Label/Button 글자가 바뀌었는지 | GdUnit4 UI 테스트(TEST-012) | 안 바뀐 글자 0(허용 목록: 숫자, 제품명 "BoKo – Coding Adventure", "CODE · PLAY · EXPLORE") |
 | L-6 | **폰트 글자 범위**: 두 언어 카탈로그 전체 글자 ⊆ 폰트 글자 | UX-A11(§7.4) | 없는 글자 0 |
 
@@ -1215,7 +1217,7 @@ presentation/ui/theme/
 | 격리된 모듈(검증 실패, D-009) | **아무것도 안 보임** — 그 섬이 월드맵에 나타나지 않을 뿐. 다른 섬의 해금 조건이 그 섬을 가리키면 충족으로 간주(DATA_MODEL U-DM-09)되므로 막히지 않는다 | 보호자 공간 "섬 정보": "1개 섬을 불러오지 못했어요 — 기록 파일 `logs/module_report.json`"(글만). 디버그 빌드는 개발자용 토스트(모듈 ID·오류 코드) |
 | 모듈 Script Hook 고장(D-008) | 기본 연출로 그냥 진행(ARCHITECTURE §14) | 로그만 |
 | 저장 실패 | 토스트 "저장이 잘 안 됐어요. 어른에게 알려 주세요."(10 s, ✕) — 놀이는 계속 | 같은 문장 + 보호자 공간에 저장 위치 |
-| 저장 손상 → 백업 복구 / 새로 시작 / 새 버전 저장(읽기 전용) | `notice` 대화 상자(WF-14) — 해요체, 코드·경로 없음 | 보호자 공간에 보관 파일 위치 |
+| 저장 손상 → 백업 복구 / 새로 시작 / 새 버전 저장(읽기 전용) | `notice` 대화 상자(WF-14 §4) — 해요체, 코드·경로 없음. **메인 메뉴가 처음 열린 뒤 1회**(`SaveLoadResult.notice_key`가 유일한 경로 — 부팅 중 토스트 없음, D-044 D44-1) | 보호자 공간에 보관 파일 위치 |
 | 코어 데이터 손상(부팅 불가) | 조는 보코 + "어른에게 알려 주세요" + 다시 해 보기 | 로그 경로(글) |
 | 프로그래밍 버그(불변식 위반) | 월드맵으로 부드럽게 돌아감 + 토스트 "잠깐 문제가 있었어요. 기록은 안전해요" | 로그 |
 
@@ -1411,6 +1413,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-11-28 | 0.1 | 같은 날 CODING_ENGINE·GAME_DESIGN 초안과 맞춤: 상태 기계 K-13, `endless_loop`, 되돌리기 100단계, `value_number` 안 셈, 함수·변수 프리셋 이름, 카메라 프리셋(B3 값), 실패 반복 F6, 보상 화면 par 표시·과정 격려, 월드·NPC 이름 | B4 |
 | 2026-11-28 | 0.2 | CODING_ENGINE 완성본·BRIEF D-031·D-032 반영(Queen 지시): 실패 = 실패 패널(실패 칸 반대쪽 가장자리, CE `FailureExplanation` 그대로) / 경고 = 보드 위 짧은 말풍선 + "살펴볼 것" 모음, 종료 실패 코드 목록에 `internal_error`·`endless_loop`, `forever_limit`은 메시지 변형 키로, 검증 말풍선 1개씩(CE §4.5), 편집 잠금 "멈추고 고쳐 볼까?" + [멈추기], 삽입 커서 ED-CUR·`drop_targets()`·감싸기/풀기, 한 단계 정보·조건 설명(`core.debug.*`), 시간 한도 1배속 환산, 즉시 실행 EXPLORED, §6.15 구름 발판 박자 표시, DM-UX-13 | B4 |
 | 2026-11-29 | 0.3 | **수정 라운드 1**(Queen `FIX_ROUND_1.md`, 수정자 F3): ① R1-003·역방향 정합 — §4.2 3항·§4.4·§8·UX-A03의 수동 UI 배율을 1.0·1.25·1.5(하한 1.0, 실제 = max(자동, 수동), D-036·DATA_MODEL v0.3 §12.4)로, §4.4 "수동 1.0 → 물리 43 px" 행 삭제 ② R1-008 — Compact TopBar 제목 `(88,4) 516×64`(간격 12) ③ KNOWN #3 — §6.15 감지 = `tick + 1`(D-031 갱신·DM TP-5), "곧 사라짐/곧 나타남"을 다음 틱 기준으로, 확정 이벤트 이름(`entity_state_changed{cause: tick}`·`actor_fell{by_command: vanish}`·`BoardSnapshot.tick`·`SenseResult.tick`·`TimedPlatformRule.is_solid`), 실패 변형 `fell_void.vanish` ④ 역방향 정합 — S-6·§6.1 상태 이름 AR v0.3 10개, §3.1·§4.6 "A2 수정 필요" 삭제, §12.2 DM-UX-01~13·§12.3 BP-UX-1~6 처리 열(반영됨/보류), §12.4 처리 표시 ⑤ R2-008 — 오프닝 이야기를 §2.1(★20 `cutscene`)·§2.2 다이어그램·§2.4 흐름("언어 → 별명 → 오프닝 이야기 → 허브", W1 `hub.intro_cutscene`)·건너뛰기·다시 보기·훅 없을 때 규칙, U-UX-20 ⑥ QD-8·R2-018 — 일시정지 메뉴 「⟳ 다시 실행」, Restart 표기 하나로(§4.1·§6.1·§6.13·§9.4·UX-R01 예외) ⑦ R2-019 — §9.3 L-1 범위 = ADR-0008 결정 6(표시 지점 목록 확장) ⑧ QD-9·R2-020 — 블록 수 한도·초과 등 경고 표시 주황(§5.8·§7.3·UX-R22) ⑨ R2-014·015 — "또?"·"또 여기서!" 삭제·금지어 추가, 실패 문구 각 ≤ 30자·1문장으로, 첫 말풍선 규칙(§1.3) ⑩ QD-5 — 부록 A REQ 추적표(67행), 머리말 REQ·BRIEF 결정 갱신, REQ-UI-904·905·906·EXEC-905·PROG-904·BRAND-001·ARCH-020 인용·보강 | F3(수정 라운드 1) |
+| 2026-11-29 | 0.4 | **Phase 1 정본 동기화**(병합 코드 대조 — 더하기·정정만, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §7.4 글꼴 확정(D-040 OD-03)과 테마 규칙 — 제목·버튼·블록 = `FontVariation(Jua → Pretendard)`, `allow_system_fallback = false`(D-044 D44-5), Jua·Pretendard 글자 범위 실측(P1-C), 동봉 글꼴에 없는 기호는 아이콘으로 · §9.3 L-4 꺾쇠 `【】`·Latin-1 악센트·고정 문자열 원문 길이(N-C05·N-C13), L-1 i18n_check 구현 해석(범위 불변, N-C14) · §10.3 불러오기 안내 = 메인 메뉴가 처음 열린 뒤 1회(D44-1) · **와이어프레임**: WF-14 §4 키 열·표시 경로·TEMP만 정상이면 안내 없음(D44-1·N-B12), WF-02 제품명 키 `core.brand.product_name`(N-C10) | P1-F(Queen 배정) |
 
 ---
 

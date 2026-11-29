@@ -12,7 +12,7 @@
 │ (3D 배경: 떠 있는 타일 섬 위 보코 idle + 구름이 천천히 — 움직임 줄이기면 구름 정지)               │
 │  ╭──────────────────────────╮                                                          │
 │  │  BoKo 로고                 │ (96,96) 720×240                                          │
-│  │  BoKo – Coding Adventure   │ `core.brand.product` 40 px (REQ-BRAND-005 대시까지 일치)   │
+│  │  BoKo – Coding Adventure   │ `core.brand.product_name` 40 px (REQ-BRAND-005 대시까지 일치)   │
 │  ╰──────────────────────────╯                                                          │
 │  CODE · PLAY · EXPLORE  (96,352) 28 px                                                  │
 │  코딩으로 만들고, 모험으로 배우는 세상!  (96,396) 26 px                                         │

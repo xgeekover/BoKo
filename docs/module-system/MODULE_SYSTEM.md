@@ -1,10 +1,10 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.6, Phase 0)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7, Phase 1 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §7이 "가장 중요한 확장성 요구사항"이라고 한 **Plug & Play 월드 모듈**의 생명주기·검증·격리·등록·로드·다국어·단독 실행·검증 CLI·새 월드 추가 절차·모듈 테스트를 Phase 1~5 구현의 계약으로 확정한다 |
 | 범위 | 절차·규칙·오류 코드·API 시그니처. **스키마(필드·타입)는 `DATA_MODEL.md`가 정본**이며 여기서는 절 번호로 인용만 한다. 블록·메커닉의 실행 의미는 `CODING_ENGINE.md`(B1), 스테이지 수치·월드 내용은 `GAME_DESIGN.md`(B3), 화면 표시는 `UI_UX_SPEC.md`(B4), 테스트 실행 계획은 `TEST_PLAN.md`(B5)가 정한다 |
-| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) |
+| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-008 개정·D-009·D-012·D-022·D-029·D-030·D-031·D-033·D-034, §5, §8), `docs/_shared/ORIGINAL_SPEC.md`(§4.1-C, §6 끝, §7, §14 Module Test), `docs/architecture/DATA_MODEL.md` v0.3(§1·§2·§3·§6·§7·§8·§9·§13), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§3.3·§4.2·§4.5·§5.5·§5.7·§5.9·§5.12·**§5.13**·§6.1·§6.2·§7.3·§10·§11.2·§13), `docs/architecture/TECH_SPIKE_REPORT.md`(§6·§7·§8), `docs/coding-system/CODING_ENGINE.md`(§2.8 모듈 검증기와의 계약·§4 ProgramValidator·§6.7·§7.1·§8·§12) + `blocks.catalog.json`(30블록), ADR-0002·ADR-0006·ADR-0008·ADR-0011, 이 문서의 ADR-0015·ADR-0016·ADR-0017, 예제 `docs/module-system/examples/` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: 모듈 영역 REQ-MOD 전부(001~048, 901~911 — ID별 절은 부록 A), REQ-WORLD-018, REQ-TEST-010·013~018·902(모듈 부분), REQ-PROC-009·104 / **부 담당**: REQ-WORLD-001·004·007·010·013·903, REQ-L10N-001·002·901·902·903, REQ-ARCH-001·009·010·011, REQ-PROC-151~154, REQ-SAFE-801·901 / 절마다 머리에 다시 적는다. Must REQ별 다루는 절 = 부록 A(REQ 추적표) |
 | 반영한 BRIEF | D-008 개정(Optional Scripts 조건부 실행 → §6), D-009(발견·격리 → §1·§4), D-012(모듈 `locales/` → §7), D-021(기준 해답 → §3.7), D-022(semver → §5.4), D-023(외부 링크·네트워크 없음 → §3·§13), D-026(실패 압박 완화 → §4.4), D-029(Autoload `App` 하나 → §5·§8), D-030(씬 스크립트 금지·unlock은 world.json → §2·§3.6), **D-030 개정(v0.4 — 실행 가능한 데이터 금지 → §3.6.2·§3.6.2a·§6.1, Queen QD-14)**, §8 스파이크 함정 전부(R3 실측 포함 — E-12) / **v0.5**: R3 재검증 실측 R3-E4·E5(`ext_resource`는 uid가 path보다 우선 → §3.6.2 ①·②-2·④·⑤·⑥, E-14~E-16) |
@@ -131,6 +131,7 @@ func discover_all() -> ModuleLoadReport:
 	return report
 ```
 
+- (v0.7, P1-D 구현) `_register_atomically` 순서 = 번역 카탈로그(LocalizationManager) → WorldRegistry(레지스트리에는 해제가 없으므로 마지막). 검증을 통과했는데 카탈로그 등록이 거부되면 그 모듈을 격리하고 `CORE_VALIDATOR_FAULT`(details.stage = `register_catalogs`, `error_code`) — 검증기 빈틈 = Core 버그. 레지스트리가 거부하면(`ID_DUPLICATE_MODULE`) 그 모듈의 카탈로그를 `unregister_source`로 되돌린다(I-3). (5)의 보고 출구는 `ModuleReportSink`(§5.1)이고, `events.module_report_ready` 중계는 조립 루트가 `report_updated`를 연결한다(ModuleService 의존에 EventManager가 없다 — ARCHITECTURE §4.4 EV-1).
 - (1)의 모듈별 검증은 다른 모듈의 결과를 보지 않는다. 그래서 한 모듈을 지워도 **나머지 모듈의 (1) 결과는 바이트 단위로 같다** → 모듈 독립성 테스트(PROC-153, MT-007)의 근거.
 - (2)~(3)만 모듈 사이를 본다. 모듈 사이 영향은 **의존성 실패 전파와 module_id 중복 두 가지뿐**이다(§4.2).
 - 잠금 해제 조건이 다른 월드를 가리키는 것(예: W2 `world_completed: adventure_island`)은 의존성이 아니다(DATA_MODEL §8.4, PRD I-20) — 부팅 상태에 영향 없음, 대상이 없으면 경고 `REF_UNLOCK_TARGET_MISSING`(§3.4)과 "충족으로 간주"(§5.5).
@@ -301,7 +302,7 @@ flowchart TB
 | `SECURITY_FORBIDDEN_FILE_TYPE` | E | B | 금지 확장자(이 문서 §2.1)가 어디든 있음 | `forbidden file type: {path}` |
 | `SIZE_TOO_MANY_FILES` | E | B | 모듈 안 파일 수 > 4,096 | `module has {count} files (limit {limit})` |
 | `SIZE_FILE_TOO_LARGE` | E | B | 파싱 **전에** 파일 크기 확인: manifest·world 256 KiB, 스테이지 512 KiB, 로케일 1 MiB(DATA_MODEL §1.5). 넘으면 읽지 않는다 | `{file} is {bytes} bytes (limit {limit})` |
-| `JSON_BOM` | E | B | 파일이 UTF-8 BOM으로 시작(§1.1. Godot도 거부하지만 원인을 분명히, E-7) | `UTF-8 BOM is not allowed` |
+| `JSON_BOM` | E | B | 파일이 UTF-8 BOM으로 시작(§1.1. Godot도 거부하지만 원인을 분명히, E-7). v0.7 실측 보충(P1-C·P1-D): Godot 4.7.2 `get_string_from_utf8()`·`get_as_text()`는 BOM 바이트를 **조용히 지워** `JSON.parse`가 거부할 기회가 없다 — 그래서 출처(`ResModuleSource.read_text`·`CoreDataLoader`)가 BOM을 글자 U+FEFF로 남겨 이 코드가 나게 한다 | `UTF-8 BOM is not allowed` |
 | `JSON_PARSE_ERROR` | E | B | Godot `JSON.parse` 실패(주석·잘못된 문법 등). 줄 = `get_error_line()+1` | `{godot_message}` |
 | `JSON_NOT_OBJECT` | E | B | 최상위가 객체가 아님 | `top-level value must be an object` |
 | `JSON_DUPLICATE_KEY` | E | B* · F | 한 객체 안 같은 키 2회 이상(R-6, F-5). 첫 위치와 중복 위치를 모두 보고 | `duplicate key "{key}" (first at line {first_line})` |
@@ -473,7 +474,19 @@ flowchart TB
 | `HOOK_TIMEOUT` | E | 컷신이 제한 시간(기본 60 s) 안에 `finish()` 안 함 | 강제 종료·기본 흐름 | `cutscene "{id}" did not finish within {sec}s` |
 | `HOOK_FACADE_REJECTED` | W | 파사드가 요청을 거부(남의 Callable, 예약 상한 초과 등, 이 문서 §6.4) | 그 호출만 무시 | `facade rejected {method}: {reason}` |
 
-**개수 요약**(이 표의 정본 개수 — 스크래치 스크립트로 셈, §14.6): 공통 스키마 28 + G0·G1 17 + G3·G4 15 + G5 15 + G6 6 + G7 20 + F3 9 + G9 13 + G10·크기 **24** + X 10 = **검증 코드 157개**(중복 0), 런타임 코드 5개. 가장 이른 단계 기준: **B 121**(부팅·CLI 모두) · **B* 12**(부팅 조건부: 어휘 4·`LOC_URL_IN_TEXT`·`SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER`·씬 실행 데이터 6, FULL에서는 항상) · **F 24**(CLI·CI 전용, 그중 7개 — 씬 로드·마커 4개, 스크립트 로드 3개 — 는 런타임 R에서도 다시 확인). 씬 실행 데이터 6종(`SECURITY_SCENE_METHOD_TRACK`·`_EXPRESSION`·`_CONNECTION`·`_PATH_ESCAPE`·`_FORBIDDEN_TYPE`·`_FORBIDDEN_PROPERTY`)은 바이너리 builtin(F)·월드 진입(R)에서도 다시 확인한다. `STAGE_PROGRAM_INVALID`·`SECURITY_SCENE_HAS_SCRIPT`처럼 단계가 둘 이상인 코드는 가장 이른 단계로 셌다. 셈: `<scratchpad>/B2/py/count_codes.py`(v0.4: +6 — 수정 라운드 2, Queen QD-14 / **v0.5: +1 `SECURITY_SCENE_UID_MISMATCH`(B) — 수정 라운드 2-보충, AR3-101**. 검증: R1 `check_ids`의 §3.4 코드 추출과 같은 규칙으로 157).
+**개수 요약**(이 표의 정본 개수 — 스크래치 스크립트로 셈, §14.6): 공통 스키마 28 + G0·G1 17 + G3·G4 15 + G5 15 + G6 6 + G7 20 + F3 9 + G9 13 + G10·크기 **24** + X 10 = **검증 코드 157개**(중복 0), 런타임 코드 5개(+ **Core 카탈로그 전용 코드 5개** — 아래 §3.4.12, v0.7: 모듈 검증 코드가 아니므로 157·M6·MT-164 `--list-codes`에 세지 않는다). 가장 이른 단계 기준: **B 121**(부팅·CLI 모두) · **B* 12**(부팅 조건부: 어휘 4·`LOC_URL_IN_TEXT`·`SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER`·씬 실행 데이터 6, FULL에서는 항상) · **F 24**(CLI·CI 전용, 그중 7개 — 씬 로드·마커 4개, 스크립트 로드 3개 — 는 런타임 R에서도 다시 확인). 씬 실행 데이터 6종(`SECURITY_SCENE_METHOD_TRACK`·`_EXPRESSION`·`_CONNECTION`·`_PATH_ESCAPE`·`_FORBIDDEN_TYPE`·`_FORBIDDEN_PROPERTY`)은 바이너리 builtin(F)·월드 진입(R)에서도 다시 확인한다. `STAGE_PROGRAM_INVALID`·`SECURITY_SCENE_HAS_SCRIPT`처럼 단계가 둘 이상인 코드는 가장 이른 단계로 셌다. 셈: `<scratchpad>/B2/py/count_codes.py`(v0.4: +6 — 수정 라운드 2, Queen QD-14 / **v0.5: +1 `SECURITY_SCENE_UID_MISMATCH`(B) — 수정 라운드 2-보충, AR3-101**. 검증: R1 `check_ids`의 §3.4 코드 추출과 같은 규칙으로 157 — v0.7부터 §3.4.12 Core 전용 5개는 그 추출에 함께 잡히지만 이 합계에는 넣지 않는다).
+
+#### 3.4.12 Core 카탈로그 전용 코드 — 모듈 검증 코드가 아니다 (v0.7, Phase 1 구현 — P1-C N-C02)
+
+Core 번역 카탈로그(`localization/<locale>/*.json`)는 모듈이 아니지만 같은 해석기(`JsonCatalogLoader` — application/localization)를 써서 **같은 코드 이름**(`JSON_*`·`F_*`→`LOC_*`·`VERSION_SCHEMA_UNSUPPORTED`·`SIZE_FILE_TOO_LARGE`·위 §3.4.8의 `LOC_*`)으로 문제를 낸다. 아래 5개는 Core에만 있는 규칙(ARCHITECTURE §5.14.8 LC-1)용이다 — 모듈 검증기(G9)는 이 코드를 내지 않고, 위 개수 요약·M6·`--list-codes`에 들어가지 않는다. 여기 두는 이유: 코드 이름의 정본이 이 표 하나여야 보고·테스트·로그가 같은 키를 쓴다(DATA_MODEL §13 `issues[].code`와 같은 계열 `LOC_`). Core 카탈로그 문제는 **Core 버그**라 부팅이 BOOT_ERROR로 간다(`LocalizationManager.load_core_catalogs()` → `BokoError.code = core_catalog_invalid`).
+
+| 코드 | 심각도 | 단계 | 검사(정본 절) | 메시지 |
+|---|---|---|---|---|
+| `LOC_ASSET_KEY` | E | Core 부팅·CI(L10N-T01~T04) | 카탈로그 키가 Core 자산 키 접두(DATA_MODEL §3.2 예약 제외 행 — `core.mat.*` 등)를 씀(ARCHITECTURE §5.14.8 LC-1) | `key "{key}" uses a reserved asset-key prefix` |
+| `LOC_DUPLICATE_KEY` | E | Core 부팅·CI | 같은 로케일의 두 파일에 같은 키(LC-1) | `key "{key}" is defined in two files ({file})` |
+| `LOC_READ_FAILED` | E | Core 부팅 | 카탈로그 파일을 읽지 못함(`CoreDataPort.read_catalog` 상태가 `ok` 아님) | `cannot read catalog ({status})` |
+| `LOC_NO_FILES` | E | Core 부팅 | 로케일 폴더에 카탈로그 파일이 없음 | `no catalog files for locale "{locale}"` |
+| `LOC_BAD_LOCALE` | E | Core 부팅 | `localization/` 아래 폴더 이름이 로케일 꼴이 아님(DATA_MODEL §3.3) | `catalog folder "{name}" is not a locale` |
 
 ### 3.5 JSON 엄격성
 
@@ -508,6 +521,7 @@ var offset: int               # 바이트 위치
 var line: int                 # 1부터
 var first_line: int           # 중복 키의 첫 위치(그 밖에는 0)
 var detail: String            # 키·문자
+var json_path: String = "$"   # v0.7(P1-D) — P-7 "모든 문제에 json_path". 문제가 있을 때만 계산
 ```
 
 - 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"a"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가).
@@ -839,6 +853,17 @@ var issues: Array[ModuleIssue] = []
 var load_order: int = -1
 func has_errors() -> bool: ...
 func report_status() -> StringName: ...   # &"loaded" | &"quarantined" | &"disabled_dependency" (§1.3 표)
+func is_registered() -> bool: ...         # v0.7 보조(P1-D) — state ∈ {REGISTERED, ACTIVE, UNAVAILABLE}
+func sort_issues() -> void: ...           # v0.7 보조 — file → line → json_path → code 순(보고 결정성)
+```
+
+```gdscript
+@abstract
+class_name ModuleReportSink   # core/application/module/module_report_sink.gd (v0.7 — §1.4 (5) 보고 출구, P1-D 구현)
+extends RefCounted
+## 실구현 FileModuleReportSink(core/infrastructure/module/file_module_report_sink.gd): _init(path: String = "user://logs/module_report.json"), report_path().
+## CompositionRoot가 저장 루트 기준 경로로 만든다. 잠금 held 인스턴스(LK-5)·테스트는 null을 넘긴다 = 쓰지 않음. 쓰기 실패는 로그만(게임 계속)
+@abstract func write(report: ModuleLoadReport) -> Error
 ```
 
 ```gdscript
@@ -862,7 +887,7 @@ func to_dict() -> Dictionary: ...
 ```gdscript
 class_name ModuleValidator   # core/application/module/module_validator.gd
 extends RefCounted
-func _init(blocks: BlockRegistry, mechanics: MechanicRegistry, asset_keys: AssetKeyCatalog,
+func _init(blocks: BlockRegistry, mechanics: MechanicRegistry, asset_keys: AssetKeyTable,
 		core_catalogs: CoreCatalogIndex, script_rules: ModuleScriptRules,
 		probe: ModuleProbePort, solutions: StageSolutionChecker, logger: BokoLog) -> void: ...
 ## 모듈 하나 — 그룹 G0~G10(+FULL이면 F1~F4). 다른 모듈을 보지 않는다(I-1).
@@ -870,6 +895,8 @@ func validate_module(dir: String, source: ModuleSourcePort, options: ValidationO
 ## CLI --all 세트 검사: REF_UNLOCK_TARGET_MISSING 격상 등 모듈 간 데이터 검사(의존성 해석은 DependencyResolver)
 func validate_set(records: Array[ModuleRecord], options: ValidationOptions) -> void: ...
 ```
+
+- **Phase 1 구현 범위(v0.7 — P1-D, ARCHITECTURE §13 "ModuleService/Validator(manifest·world 수준)")**: 생성자는 `_init(blocks, mechanics, asset_keys: AssetKeyTable, probe, logger)` — `CoreCatalogIndex`·`ModuleScriptRules`·`StageSolutionChecker`는 P4 타입이라 P4에 위 계약 시그니처로 맞춘다(`asset_keys` 타입 이름은 DATA_MODEL §14 `AssetKeyTable` — v0.6까지의 `AssetKeyCatalog` 표기 정정). P1 검사 = G1(크기·BOM·parse·B* 어휘·객체) · G2/G3 manifest 전부(필드·형식·신원·SemVer·`minimum_core_version`·`schema_version`·신뢰 상승·S-1·S-3 경로·훅 종류) · world·stage·locale 머리와 필드 형식 · G4 ID · G5 필수 파일·가져오기 자산 존재(로드 없음)·확장자·경로 탈출·Core 자산 키·모듈 안 참조·S-7 · G6 미션 ↔ 스테이지 · I-8 · X(DependencyResolver). **P4로 남김**: G0 인벤토리(`list_files`·`FILE_*`·금지 파일·S-2), G7, G9, G10·S-4, FULL F1~F4, `validate_set()`(P1은 빈 메서드).
 
 ```gdscript
 class_name ValidationOptions   # core/application/module/validation_options.gd
@@ -950,6 +977,7 @@ func get_mission_for_stage(stage_id: StringName) -> MissionDefinition: ...   # �
 func get_npc(npc_id: StringName) -> NpcDefinition: ...
 func get_objective(objective_id: StringName) -> LearningObjective: ...
 func list_objectives(world_id: StringName) -> Array[LearningObjective]: ...
+## v0.7: 아래 둘은 반환 타입(domain/progression)과 함께 P4에 더한다 — P1 코드에는 없다(P1 계약 ARCHITECTURE §5.14에 나오지 않음). NsId 중복 판정은 P1에도 world.json id로 한다
 func get_cosmetic(cosmetic_id: StringName) -> CosmeticDefinition: ...       # 모듈 꾸미기만(Core 꾸미기는 ProgressionService)
 func get_achievement(achievement_id: StringName) -> AchievementDefinition: ...
 
@@ -968,6 +996,7 @@ var root: String
 var source_id: StringName
 var trust_level: StringName
 var load_order: int
+var stages: Array[StageDefinition] = []   # v0.7(P1-D) — 검증된 스테이지(manifest.stage_list 순서). register(entry) 하나로 get_stage·list_stages를 채운다
 
 class_name WorldFilter
 extends RefCounted
@@ -994,6 +1023,8 @@ func _to_string() -> String: ...
 ```
 
 ```gdscript
+## v0.7 정정(P1-D N-D02): ModuleCandidate·ResolutionPlan·SchemaIssue는 domain(core/domain/module/, schema/) — domain DependencyResolver의 시그니처가 쓰므로
+##   application에 두면 R-2 위반이던 내부 모순. ModuleService가 SchemaIssue에 파일 이름을 붙여 ModuleIssue로 옮긴다
 class_name DependencyResolver   # core/domain/module/dependency_resolver.gd
 extends RefCounted
 static func resolve(candidates: Array[ModuleCandidate], core: SemVer) -> ResolutionPlan: ...
@@ -1010,7 +1041,21 @@ class_name ResolutionPlan
 extends RefCounted
 var order: Array[StringName] = []        # 등록 순서(의존 대상 먼저). 상태 ok만
 var status: Dictionary = {}              # module_id → &"ok" | &"quarantined" | &"disabled_dependency"
-var issues: Dictionary = {}              # module_id → Array[ModuleIssue] (DEP_*)
+var issues: Dictionary = {}              # module_id → Array[SchemaIssue] (DEP_*) — v0.7 정정(옛 표기 ModuleIssue)
+func issues_of(module_id: StringName) -> Array[SchemaIssue]: ...
+func status_of(module_id: StringName) -> StringName: ...
+
+class_name SchemaIssue   # core/domain/module/schema/schema_issue.gd (v0.7) — domain 문제 값(파일 이름 없음)
+extends RefCounted
+var severity: StringName = &"error"   # &"error" | &"warning"
+var code: StringName                  # §3.4 이름
+var json_path: String = "$"
+var line: int = 0
+var message: String
+var details: Dictionary = {}
+static func error(p_code: StringName, p_json_path: String, p_message: String, p_details: Dictionary = {}) -> SchemaIssue: ...
+static func warning(p_code: StringName, p_json_path: String, p_message: String, p_details: Dictionary = {}) -> SchemaIssue: ...
+static func to_result(value: Variant, issues: Array[SchemaIssue]) -> Result: ...   # from_dict 감싸개(DATA_MODEL §14)
 ```
 
 **알고리즘**(입력 크기 V 모듈·E 의존, O(V+E), 결정적):
@@ -1989,6 +2034,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-11-29 | 0.4 | **수정 라운드 2 — 독립 아키텍처 검토(R3) 대응**(Queen `FIX_ROUND_2.md` QD-14, 수정자 G1): **AR3-001** — R3 실측(스크립트 없는 `.tscn`의 method 트랙·`advance_expression`이 `/root/…` 메서드 호출)을 §0 E-12로, `SceneState` 검사로 로드만으로는 트랙·식이 돌지 않음을 E-13으로(G1 실측). §3.6.2를 "실행할 수 없는 데이터"로 다시 씀(② 텍스트 규칙 6종, ④ 바이너리 builtin = `SceneState`·`Animation` API, ⑤ 월드 진입 때 인스턴스화 전 재확인 → `REF_ENTRY_SCENE_FAILED(scene_rules)`), **§3.6.2a 허용 노드·리소스·트랙·속성·경로 규칙 정본**, §6.4 `module_script_rules.json` `scene_rules`, 새 검증 코드 6개 `SECURITY_SCENE_METHOD_TRACK`·`SECURITY_SCENE_EXPRESSION`·`SECURITY_SCENE_CONNECTION`·`SECURITY_SCENE_PATH_ESCAPE`·`SECURITY_SCENE_FORBIDDEN_TYPE`·`SECURITY_SCENE_FORBIDDEN_PROPERTY`(코드 **150 → 156**, B* 6 → 12, M6·MT-164·§9.3 예시 갱신), §3.6.3 표면 표에 씬 내용 행, §6.1 external "텍스트 검사 통과분만" 정책을 규칙 전체로(v0.3 정책은 코드 실행 구멍이었다), `SceneInspection.rule_issues`, §11.2 진입 재확인. **AR3-010** §3.6.2 ③·§9.5 CI 연결 — `tools/ci/pre_import_check.py`를 `--import` 앞에(FAIL이면 중단). **AR3-011** §6.4 H-3 ⑥ 허용 문법 부분집합(정본 ARCHITECTURE §5.12.3 S4-G). **AR3-009(CODING_ENGINE AMP-12)** §3.7 ③ VirtualClock 진행 규칙(루프당 100 ms + 명령별 명목 1배속 표현 시간 LIM-T6). **AR3-006** §10.2 경계 상자(Core 무수정 = 기존 규칙 어휘 안의 월드, 새 규칙 = Core MINOR — OD-33 확인 대기), §14.1 U-MS-16(파생 메커닉·블록 별칭 = v1.1 후보, 별도 ADR)·U-MS-17(씬 허용 목록 확장). 고정 견본 `scenes_exec/`·`modules_text/scenes/exec_*`·`grammar_*`, **모듈 테스트 G′ MT-180~MT-190 11개 → 합계 147 → 158**(R3 재현 씬 = MT-180). 부록 A 보강 | G1(수정 라운드 2) |
 | 2026-11-29 | 0.5 | **수정 라운드 2-보충 — AR3-101~104**(R3 재검증 `ARCH_REVIEW.md` §6, Queen 배정 수정자 G3. 이 문서 몫 = AR3-101·102): **AR3-101(MAJOR)** — R3-E4·E5 실측(`ext_resource`는 uid가 path보다 우선 — 텍스트·`get_dependencies()`에는 모듈 안 경로만 보이는데 Core 씬이 인스턴스되고 스크립트가 돈다)을 §0 E-14로, G3 실측(`get_dependencies()` = `"<uid>::<type>::<path>"`, `ResourceUID` API로 로드 없이 풀기, 등록 안 된 uid는 path로 대체, 같은 id의 다른 글자) 포함. §3.6.2 ① 판정 대상 = **uid를 먼저 푼 실제 파일**, uid ≠ path·풀 수 없는 uid = **새 코드 `SECURITY_SCENE_UID_MISMATCH`(B)**(코드 **156 → 157**, B 120 → 121, M6·MT-164·§9.3 예시), ②-2 텍스트 검사가 uid·path를 둘 다 읽음, ④·⑤ `probe_scene()`·월드 진입 재확인이 인스턴스된 PackedScene을 **재귀**로(실제 `resource_path`가 모듈 안인지 + 같은 규칙, `instance_path`, 방문 집합·깊이 8), ⑥ external의 `uid=`는 언제나 오류, `SceneInspection.dependency_refs`. 모듈 폴더 복사 실측 E-15(겹친 uid → 원본 모듈까지 복사본을 가리킴, uid를 지우고 다시 가져오면 해소) → §10.1 **1-b "uid 끊기" 단계**(`tools/development/strip_module_uids.py`). **AR3-102** — 가져온 `.glb` 실측 E-16(리그·카메라·빛 노드, `get_dependencies() == []`) → 가져온 씬·중첩 인스턴스는 F(④)·R(⑤) 재귀 `SceneState` 검사가 담당(B·B*는 속을 못 봄), §3.6.2a·`scene_rules`에 `Skeleton3D`·`BoneAttachment3D`·`Skin` 추가(노드 16 → 18종), 뼈 이름 트랙 경로, `SkeletonModifier3D` 계열·이름 접미사 노드·카메라·방향광 거부, §10.1 5단계 작성 안내. 고정 견본 `scenes_uid/`·`uid_victim/`·`scenes_glb/`, **모듈 테스트 G′ MT-191~MT-194 4개 → 합계 158 → 162**. §14.1 U-MS-18(내보낸 빌드의 uid 표 — Phase 4 실측). 부록 A 보강 | G3(수정 라운드 2-보충) |
 | 2026-11-29 | 0.6 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(Queen 배정 수정자 G4. 이 문서 몫 = AR3-201·203·205): **AR3-201** — §3.6.2 ① `path` 칸에 uid를 적은 한 조각 꼴(`uid://…`, `::` 없음)도 풀어 실제 대상으로 판정하고 언제나 `SECURITY_SCENE_UID_MISMATCH`(§3.4.9 코드 설명 ③), 판정 재료 = 엔진 출력이라 글자 변형(공백·여러 줄·같은 칸 2개·상대 path)은 다시 읽지 않음을 명시. 새 **MT-195**(V1-E1 #3~#8 모듈 쪽 회귀 고정 — 6가지 꼴 모두 실제 대상 기준 거부, 대조 오탐 0)·픽스처 `scenes_uid/text_variants(_ok)/` → **G′ 16 · 163케이스**, 검증 코드 157 그대로 · **AR3-203** — §0 E-15 정정("원본·복사본 둘 다 오염" → 겹친 uid는 스캔 순서상 뒤 경로가 가져가 **한쪽** 모듈만 불일치, V1-E3), **MT-194 기대값 정정**(정확히 한 모듈에 `UID_MISMATCH` — 어느 쪽인지는 기록만, `uid-duplicate` = 겹친 파일 × 2), §10.1 1-b "한쪽이 다른 쪽을 가리킨다" + **Core 자산을 모듈로 복사했을 때도 uid 끊기**(Core 씬이 모듈 파일을 인스턴스 — 모듈 검증기는 못 보고 CI 계층 검사만 잡음, V1-E4 · TEST_PLAN LC-T32) · **AR3-205** — `ModuleService`·`ModuleValidator` 생성자 `logger: BokoLog`, §11 측정 지점 표기, I-8 "Logger 오류 수" = `logger.engine_error_count()`(네이티브 `Logger`를 상속한 `EngineErrorCapture`가 센 엔진 오류 — ARCHITECTURE v0.7 §5.10). 그 밖 "Logger 오류 수" 11곳은 네이티브 포착 뜻이라 그대로 | G4 |
+| 2026-11-29 | 0.7 | **Phase 1 정본 동기화**(병합 코드 대조 — 코드 이름·케이스 수 불변, 모듈 검증 코드 157 그대로, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): **§3.4.12 Core 카탈로그 전용 코드 5개**(`LOC_ASSET_KEY`·`LOC_DUPLICATE_KEY`·`LOC_READ_FAILED`·`LOC_NO_FILES`·`LOC_BAD_LOCALE` — 모듈 검증 코드가 아니므로 157·M6·`--list-codes`에 세지 않음, 개수 요약 문장 보충, P1-C N-C02) · §3.4.2 `JSON_BOM` 실측 보충(Godot UTF-8 해석이 BOM을 지움, N-D22) · §1.4 등록 순서·카탈로그 거부 = `CORE_VALIDATOR_FAULT`·되돌리기(N-D09) · §3.5.3 `LexIssue.json_path`(N-D03) · §5.1 `ModuleRecord.is_registered`·`sort_issues`, 새 `ModuleReportSink` 블록(N-D21·N-D28) · §5.2 `asset_keys: AssetKeyTable` 표기 정정·P1 생성자·검사 범위(N-D06) · §5.3 `RegisteredWorld.stages`·`get_cosmetic`/`get_achievement` = P4(N-D04·N-D05) · §5.4 `ModuleCandidate`·`ResolutionPlan`·`SchemaIssue` = domain, `issues` 원소 = `SchemaIssue`(내부 모순 정정, N-D02) | P1-F(Queen 배정) |
 
 ---
 

@@ -1,10 +1,10 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.5, Phase 0 — 좁은 재검증 대응)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7, Phase 1 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §14 테스트 23항목과 §13 Phase 0~8 품질 게이트를 **실행 가능한 테스트 스위트·명령·판정 규칙·증거 형식**으로 확정한다. 원문 「실행하지 않은 테스트를 통과했다고 보고하지 않는다」(§16-7)·「Phase별 품질 게이트를 통과하기 전 다음 Phase로 이동하지 않는다」(§16-10)의 **판정 기준 문서**다 |
 | 범위 | 테스트 피라미드·실행 모드·결정성 규칙, 원문 §14 전 항목 → 스위트 매핑, 다른 문서에 케이스가 없는 스위트의 케이스 목록, CI 파이프라인(로컬 스크립트), "있어야 할 테스트" 게이트, Phase 0~8 게이트 판정표, 수동 테스트·플레이테스트, 결함·회귀 관리. 성능 측정 방법론은 `PERFORMANCE_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-010·D-021·D-028·D-031·D-032·D-034·D-037, §8 함정), `docs/_shared/ORIGINAL_SPEC.md` §13·§14·§16, `docs/PRD.md` §4.16 TEST·§4.17 PROC·§7·§8.2, `docs/architecture/ARCHITECTURE.md` §2.4·§4.5·§6·§7·§10, `docs/architecture/DATA_MODEL.md` §7.5·§7.7·§11·§12, `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/coding-system/CODING_ENGINE.md` §13(단위 테스트 241), `docs/module-system/MODULE_SYSTEM.md` §9·§10.3·§12(모듈 테스트 162), `docs/_shared/review/ARCH_REVIEW.md`(R3 독립 검토 — 회귀 §3.17), `docs/_shared/review/FIX_ROUND_2.md`(QD-11~15), `docs/game-design/GAME_DESIGN.md` §7, `docs/game-design/UI_UX_SPEC.md` §11, ADR-0002, **ADR-0021**(CI·"있어야 할 테스트" 게이트), **ADR-0022**(성능 측정), **ADR-0023**(게이트 판정 값·판정 불가 처리), `docs/quality/PERFORMANCE_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-TEST 전부(원문 §14 23항목·자동화·디렉터리·해상도·저사양 + 901·902), REQ-PROC의 진행 규칙(원문 §13 머리·§15·§16·§18)·P0~P8 게이트 판정 방법·901~904, REQ-PLAT-902 — **개별 ID는 부록 A**(넓은 범위 표기는 인용으로 치지 않으므로 여기 다시 적지 않는다) / 공동: REQ-MOD-911(MS), REQ-PROC-124·172~174(PP), REQ-PERF-009·017(PP — CPU/GPU 모니터링 게이트 연결), REQ-UI-020·021·022, REQ-PLAY-016~020, REQ-SAFE-001·802. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -416,9 +416,11 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | IT-LO-07 | `test_core_catalog_completeness` | `localization/ko`·`en` | 키 집합 같음, 자리표시자 같음(L10N-T01·T02의 통합판 — 실제 등록 뒤 `tr()`로) |
 | IT-LO-08 | `test_pseudo_locale_xx_no_overflow` | 의사 로캘 `xx`(문장 1.4배·악센트) | UX-A03 기하 검사 실패 0 |
 
+- **IT-LO-08 판정 상태(v0.7, D-044 D44-4)**: Phase 1 단계 1은 화면이 없어 실제 TranslationServer `xx` + 동봉 글꼴로 **와이어프레임 크기 상자**(WF-02 버튼·WF-11 탭·카드·WF-14 확인 상자·토스트·로딩·WF-10 일시정지 — UI_UX_SPEC §7.4 크기 토큰)에 넣어 잰 **대체 배치**로 통과했다 = **부분 통과**. 화면 기하 검사를 대신하지 않는다 — Phase 1 화면(메인 메뉴·설정·시험 씬·일시정지·안내 상자·토스트)을 실제 테마로 같은 경로(`register_pseudo_locale()` + `set_locale("xx")`)에서 재는 검사를 더해야 완전 통과. 제품명·핵심 메시지처럼 모든 로케일에서 같은 고정 문자열은 늘리지 않은 원문 길이로 잰다(UI_UX_SPEC §9.3 L-5 허용 목록).
+
 ### 3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리
 
-**LK** (`tests/integration/scene/test_scene_transition_leaks.gd`, headless. 지표 정의는 PERFORMANCE_PLAN §1.2 — B5-E2 모니터)
+**LK** (`tests/integration/scene/test_scene_transition_leaks.gd`, headless. 지표 정의는 PERFORMANCE_PLAN §1.2 — B5-E2 모니터. **v0.7 Phase 1 실제 위치**: LK-T08·T09 = `tests/unit/infrastructure/resource/test_resource_manager.gd`(ResourceManager 단위 검사), LK-T10 = `tests/unit/application/event/test_event_manager.gd` — 판정 R1~R3은 파일 위치를 보지 않는다)
 
 | ID | 이름 | 입력 | 기대 | Phase |
 |---|---|---|---|---|
@@ -431,7 +433,7 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | LK-T07 | `test_hidden_and_offscreen_not_processing` | 가려진 UI 화면, 화면 밖 NPC | `can_process()` false(PERF-007, PERFORMANCE_PLAN OFF-1·2) | P4 |
 | LK-T08 | `test_resource_manager_cache_hit` | 같은 경로 두 번 요청 | 같은 인스턴스, 실제 로드 1회(REQ-PERF-005) | P1 |
 | LK-T09 | `test_release_scope_drops_refs` | `release_scope` | 범위 비움, 경로 `has_cached` false | P1 |
-| LK-T10 | `test_lambda_subscription_probe` | 람다로 연결한 객체 해제 | **실측 시험**(ARCHITECTURE U-AR-11): 연결이 남는지 기록 → 남으면 계층 검사에 람다 구독 금지 규칙 추가 근거 | P1 |
+| LK-T10 | `test_lambda_subscription_probe` | 람다로 연결한 객체 해제 | **실측 시험**(ARCHITECTURE U-AR-11): 연결이 남는지 기록 → 남으면 계층 검사에 람다 구독 금지 규칙 추가 근거. **v0.7 실측 결과(4.7.2)**: 메서드 Callable·Node 안 `self` 람다 = 0, `self`를 안 쓰는 Node 안 람다·바깥 람다·RefCounted 안 `self` 람다 = **1(남음)** → ARCHITECTURE §4.4 규칙 확인(D-044 D44-6, 정적 규칙 채택은 Queen) | P1 |
 
 **ES** (`tests/integration/coding/test_execution_safety.gd` — REQ-EXEC-022 상황 목록, ARCHITECTURE §6.6, UI_UX_SPEC §6.13)
 
@@ -485,9 +487,9 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | L10N-T03 | `test_referenced_keys_exist` | 씬(`.tscn`)의 Control `text`·코드의 `tr("…")` 리터럴·`core.*` 데이터 키가 카탈로그에 있음 | L10N-002 |
 | L10N-T04 | `test_hardcoded_text_detector` | `i18n_check.gd`를 고정 견본(`tests/fixtures/i18n_check/` — 하드코딩 문장 있는 씬·스크립트 / 없는 것)에 돌림 → 기대 위반 목록과 일치, 실제 프로젝트 위반 0 | L10N-003 |
 
-(실패·검증 코드마다 문구가 있는지는 CODING_ENGINE DBG-T06, 글자 수 상한은 UX-A07, 폰트 글자 범위는 UX-A11, 모듈 로케일은 MT-130~137 — 인용.)
+(실패·검증 코드마다 문구가 있는지는 CODING_ENGINE DBG-T06, 글자 수 상한은 UX-A07, 폰트 글자 범위는 UX-A11, 모듈 로케일은 MT-130~137 — 인용. **v0.7**: UX-A11(P3)의 선행 구현 `tests/unit/localization/test_font_coverage.gd`(4케이스 — Pretendard ⊇ ko·en·xx 카탈로그 전체 글자, Jua ⊇ 한글 음절·ASCII, `FontVariation(Jua → Pretendard)` ⊇ 전체)가 P1부터 매 실행 돈다. 태그는 다른 담당·Phase의 ID라 달지 않았다 — UX-A11 담당이 P3에 이 파일에 달거나 옮긴다(P1-C N-C09).)
 
-**LG** — 로그·보고서에 개인정보 없음 (`tests/integration/logging/test_log_privacy.gd`, ADR-0028 결정 5, P1)
+**LG** — 로그·보고서에 개인정보 없음 (`tests/integration/logging/test_log_privacy.gd`, ADR-0028 결정 5, P1. **v0.7 Phase 1 실제 위치**: LG-T02 = `tests/unit/infrastructure/logging/test_log_privacy_scanner.gd`, 검사기 = `tools/development/privacy_scan.gd`(class_name 없음 — LG-T01이 preload로 쓴다), 합성 견본 = `tests/unit/infrastructure/logging/fixtures/privacy_sample.log`)
 
 | ID | 이름 | 기대 | REQ |
 |---|---|---|---|
@@ -556,6 +558,8 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | SELF-12 | 아무것도 망가뜨리지 않음(대조군) | **PASS** | 전부 |
 | SELF-13 | 테스트 프로필(`AppConfig.profile = test`)에서 테스트가 **기대하지 않은** `logger.error()`를 남김(기록 전용 싱크라 `push_error` 없음 — DT-12) | FAIL | V5(`after_test` 단언 "소비되지 않은 ERROR 0" 실패 → `<failure>`) — 싱크를 바꿔도 예상 밖 오류를 놓치지 않음(AR3-021) |
 | SELF-14 | 모듈 폴더에 R3-E1 씬(method 트랙)·`import_script` 가진 `.import`를 심음 | FAIL | **PI**(C0b `PRE_IMPORT_CHECK RESULT: FAIL`) — 그리고 C1 `--import` 실행 기록 0(가져오기 전 중단, AR3-010·MODULE_SYSTEM MT-189) |
+
+- (v0.7, P1-A 구현) 한 칸에 두 경우가 적힌 SELF-08·10은 견본을 둘로 나눠 각각 기록한다(`self_08a`·`self_08b`, `self_10a`·`self_10b`). SELF-10의 태그 삭제는 **그 Phase에 요구되는 ID**여야 R1이 잡는다 — P1 기록은 LC-T01(`--phase 1`)을 쓴다(표의 예 PV-T27은 P3 ID). "잡는 검사" 열은 겨냥한 검사이고, 실제 판정에는 연쇄로 함께 FAIL인 검사가 더 있을 수 있다. 자기 검증 전용 파이프라인 옵션(`--skip-import`·`--preseed-report`·`--c6-timeout`·`--no-continue`)은 `run.json` `selftest_options`에 남는다.
 
 ### 3.13 PB — 성능 정적 예산 (`tests/unit/presentation/test_perf_budgets.gd` + 도구 — PERFORMANCE_PLAN §5)
 
@@ -659,7 +663,7 @@ Phase 1 단위·통합 케이스는 아래 **§5.14 시그니처만** 부른다(
 외부 CI 서비스는 **선택**이다(BRIEF §7-9, D-023 — 사용자 승인 시만, PERFORMANCE_PLAN U-PP-09). 정본은 저장소의 스크립트이고, 개발 머신에서 **명령 한 줄**로 돈다(REQ-TEST-024).
 
 ```bash
-tools/ci/run_ci.sh                 # headless 파이프라인 C0~C10 (매 작업 단위·커밋 전)
+tools/ci/run_ci.sh                 # headless 파이프라인 C0~C10 (매 작업 단위·커밋 전) — 기본 = --phase 0(요구 집합이 비어 R1은 공집합, R2~R5는 언제나 판정)
 tools/ci/run_ci.sh --phase 3       # + 그 Phase의 "있어야 할 테스트" 기준(§5)으로 R 판정
 tools/ci/run_ci.sh --windowed      # + 창 모드 작업 W1~W3 (Phase 게이트·UI 변경 시, macOS 개발 머신)
 tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
@@ -672,9 +676,9 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | 단계 | 하는 일 | 명령(요지) | 타임아웃 | 판정 신호 | 실패 시 |
 |---|---|---|---|---|---|
 | **C0** 환경 확인 | 엔진·도구 버전, 실행 폴더 생성, 시작 시각·커밋 기록 | `godot --version` = **`4.7.2.stable.official.ed1daf0bf`**(정확히 — ADR-0001), `addons/gdUnit4/plugin.cfg`의 `version="6.2.3"`, `python3 --version` ≥ 3.10, `git rev-parse HEAD`·`git status --porcelain`(dirty 여부), `build/ci/<run_id>/`가 **없던 폴더**인지 | 30 s | 문자열 일치 | **중단**(이후 단계 무의미) |
-| **C0b** 가져오기 전 텍스트 검사 (수정 라운드 2 — R3 AR3-010, MODULE_SYSTEM §9 정본) | **엔진을 띄우기 전에** `modules/**`의 `.import`(`import_script/path`·`nodes/root_script`)·`.gd` 위치(R-9)·`@tool`·`static`·씬 텍스트 금지 규칙(MODULE_SYSTEM §3.6.2 — method 트랙·Expression·`[connection]`·씬 밖 NodePath·허용 밖 타입)을 본다 — `--import`·에디터가 그 코드를 먼저 실행하지 않게 | `python3 -I tools/ci/pre_import_check.py` | 60 s | `PRE_IMPORT_CHECK RESULT: PASS violations=0 files=<m>`(PI) | **중단**(C1 `--import`를 하지 않는다 — 이후 단계 미실행, 판정 FAIL) |
+| **C0b** 가져오기 전 텍스트 검사 (수정 라운드 2 — R3 AR3-010, MODULE_SYSTEM §9 정본) | **엔진을 띄우기 전에** `modules/**`의 `.import`(`import_script/path`·`nodes/root_script`)·`.gd` 위치(R-9)·`@tool`·`static`·씬 텍스트 금지 규칙(MODULE_SYSTEM §3.6.2 — method 트랙·Expression·`[connection]`·씬 밖 NodePath·허용 밖 타입)을 본다 — `--import`·에디터가 그 코드를 먼저 실행하지 않게. 규칙 데이터 `core/data/modules/module_script_rules.json` `scene_rules`가 아직 없으면(P4 데이터) MODULE_SYSTEM §3.6.2a 표의 같은 값을 내장 기본값으로 쓰고 출력 첫 줄에 그 사실을 적는다(v0.7) | `python3 -I tools/ci/pre_import_check.py` | 60 s | `PRE_IMPORT_CHECK RESULT: PASS violations=0 files=<m>`(PI) | **중단**(C1 `--import`를 하지 않는다 — 이후 단계 미실행, 판정 FAIL) |
 | **C1** 깨끗한 import | `.godot/` 삭제 후 전역 클래스 캐시·리소스 가져오기 — **매번** | `rm -rf .godot && godot --headless --path . --import` | 300 s | V1·V2 | **중단** |
-| **C2** 스크립트 전수 로드 | 모든 `.gd`(애드온·gdignore 폴더 제외)를 Logger와 함께 로드 | `godot --headless --path . --script res://tools/ci/check_scripts.gd` | 120 s | `CHECK files=N errors=0`(V3·V10) | 계속(증거 수집) |
+| **C2** 스크립트 전수 로드 | 모든 `.gd`(애드온·gdignore 폴더 제외)를 Logger와 함께 로드. 실행 중인 `check_scripts.gd` 자신은 다시 로드하지 않고 `files=N`에만 센다(4.7.2에서 자기 재로드 = `Internal script error! Opcode: 31` 뒤 멈춤 — P1-A 실측, v0.7) | `godot --headless --path . --script res://tools/ci/check_scripts.gd` | 120 s | `CHECK files=N errors=0`(V3·V10) | 계속(증거 수집) |
 | **C3** 계층 검사 | R-1~R-19(ARCHITECTURE v0.5 §2.4) | `tools/ci/check_layers.sh` (내부: `--script res://tools/development/layer_check.gd -- --rules res://tools/development/layer_rules.json`) | 120 s | `LAYER_CHECK RESULT: PASS violations=0 files=<m>`(L1) | 계속 |
 | **C4** 정적 도구 | 하드코딩 문장(L10N-003), 후처리·그림자·노드 종류, 자산 폴리곤·텍스처, 스타일, **계획 테스트 ID 추출** | `--script res://tools/development/i18n_check.gd`, `…/scene_perf_check.gd`, `…/asset_check.gd` 각각 표식 줄 `<TOOL> RESULT: PASS|FAIL …`, `tools/ci/check_brand.sh`(가칭 폐기 — PS-T12, 표식 `BRAND_CHECK RESULT:`), `gdlint`·`gdformat --check`(gdtoolkit **4.5.0** 고정, venv — Phase 1에 `gdlintrc` 합의 뒤 게이트로), `python3 -I tools/ci/extract_planned_tests.py` | 도구당 120 s | T1, R(정적 부분) | 계속 |
 | **C5** 모듈 검증 CLI | 출시 모듈 전체 FULL(기준 해답 실행 포함) | `tools/ci/check_modules.sh --all --profile full --out build/ci/<run_id>/module_report.json` | 300 s(MODULE_SYSTEM M1) | M1~M7 | 계속 |
@@ -698,15 +702,15 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | # | 검사 | 잡는 함정 | 출처 |
 |---|---|---|---|
 | V1 | 모든 단계가 타임아웃 안에 끝남(124·137 = 실패) | 무한 대기(진입 함수 런타임 오류·assert) | ADR-0002 |
-| V2 | C0~C4의 Godot·도구 종료 코드 0, C6 GdUnit4 종료 코드 0(100 실패·101 경고·103 headless 거부·104 버전·105 스크립트 오류) | 일반 실패 | ADR-0002 |
+| V2 | C0~C4의 Godot·도구 종료 코드 0(C0b 포함, C4는 실제로 돈 도구만), C6 GdUnit4 종료 코드 0(100 실패·101 경고·103 headless 거부·104 버전·105 스크립트 오류) | 일반 실패 | ADR-0002 |
 | V3 | C2 출력에 `CHECK files=N errors=0`, N ≥ 1 · `project.godot`에 `[gdunit4] report/godot/push_error=true` | exit 0 파싱 오류, push_error가 통과로 처리됨 | ADR-0002(위험 항목 권고 반영) |
 | V4 | `build/ci/<run_id>/gdunit/` 아래 `results.xml`이 **정확히 1개** | import 전 실행·러너 로드 실패(exit 0 + XML 없음) | ADR-0002 |
 | V5 | XML의 `<failure`·`<error` **요소 수** = 0 | 루트 `failures="0"`인 런타임 오류 | ADR-0002 |
-| V6 | **suite 파일마다** `<testcase>` 요소 수 = 그 파일의 `func test_` 정의 수(정적), 전체 합도 같음. `tests` 속성은 쓰지 않는다 | 조용히 빠진 테스트 파일, **fail-fast로 실행 안 된 테스트(B5-T1)** | ADR-0002 강화 |
+| V6 | **suite 파일마다** `<testcase>` 요소 수 = 그 파일의 `func test_` 정의 수(정적), 전체 합도 같음. `tests` 속성은 쓰지 않는다. 정적 계수 대상 = `tests/{unit,integration,module,scenario}`의 `test_*.gd`(또는 `GdUnitTestSuite` 상속) 파일 | 조용히 빠진 테스트 파일, **fail-fast로 실행 안 된 테스트(B5-T1)** | ADR-0002 강화 |
 | V7 | C2~C6 로그에 `Parse Error:`·`Failed to load script`·`SCRIPT ERROR` 없음 — 단 의도적 오류 테스트가 남기는 줄은 `tests/expected_log_errors.json`(테스트 ID·패턴)에 등록된 것만 허용(Phase 1에 `assert_error` 감싼 오류가 로그에 찍히는지 확인 후 필요하면 사용) | 프레임워크가 못 본 로드 실패 | ADR-0002 + MODULE_SYSTEM M7 |
 | V8 | 건너뛴 테스트 0: XML `skipped` 합 = 0, `<skipped` 요소 0 — 예외는 `tests/waivers.json` 승인 목록(§5.5)만 | "있는데 안 돈" 테스트 | 신규 |
-| V9 | **신선도**: ① 실행 폴더가 C0 전에 없었다 ② 모든 산출물의 수정 시각 ∈ [시작, 끝] ③ XML 모든 `testsuite@timestamp`(UTC, B5-T2) ∈ [시작 − 2분, 끝] ④ `module_report.json` 머리 `validator`가 있고 수정 시각이 C5 시작 뒤 | 옛 결과를 읽음 | 신규(ADR-0002 V4 확장, MS M4) |
-| V10 | C2의 `files=N`이 바깥에서 센 `.gd` 수(애드온·`.gdignore` 폴더 제외)와 **같다** | 검사기가 일부만 로드 | 신규 |
+| V9 | **신선도**: ① 실행 폴더가 C0 전에 없었다 ② 모든 산출물(판정 뒤에 쓰이는 판정기 자신의 로그 `logs/C9_*` 제외)의 수정 시각 ∈ [시작, 끝] ③ XML 모든 `testsuite@timestamp`(UTC, B5-T2) ∈ [시작 − 2분, 끝] ④ `module_report.json` 머리 `validator`가 있고 수정 시각이 C5 시작 뒤 | 옛 결과를 읽음 | 신규(ADR-0002 V4 확장, MS M4) |
+| V10 | C2의 `files=N`이 바깥에서 센 `.gd` 수(애드온·숨김 폴더·`.gdignore` 폴더 제외, `check_scripts.gd` 자신 포함)와 **같다** | 검사기가 일부만 로드 | 신규 |
 | V11 | GdUnit4 로그의 `Overall Summary` 줄이 정확히 1개, 그 `test cases` 수 = XML `<testcase>` 수, **`orphans` = 0**(ANSI 색 코드 제거 후 파싱, B5-T3) | 고아 노드 누수, 로그와 XML 불일치 | 신규 |
 | PI | C0b 표식 `PRE_IMPORT_CHECK RESULT: PASS violations=0` 정확히 1개 + C1이 C0b **뒤에** 시작(`run.json` 단계 시각) | 가져오기 때 도는 코드(`import_script`·`@tool`)·실행 가능한 씬 데이터가 검사보다 먼저 실행됨(AR3-010) | MODULE_SYSTEM §9 · 수정 라운드 2 |
 | L1 | `LAYER_CHECK RESULT: PASS violations=0` 표식 줄이 정확히 1개(마지막 줄) | 계층 위반, 검사기 미실행 | ARCHITECTURE §2.4 |
@@ -769,7 +773,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 ### 5.2 계획 ID 원천과 추출 (`tools/ci/extract_planned_tests.py`, C4)
 
 - 원천 = **문서가 정본**: `docs/coding-system/CODING_ENGINE.md` §13 표의 첫 열(`| REG-T01 |` 꼴), `docs/module-system/MODULE_SYSTEM.md` §12.3 표 첫 열(`MT-011~021` 같은 범위 표기 포함), `docs/game-design/UI_UX_SPEC.md` §11.2 첫 열, 이 문서 §3 표 첫 열. `docs/`는 `.gdignore`지만 Python은 읽을 수 있다.
-- 각 ID에 붙이는 속성: 출처 문서·절, **적용 Phase**(이 문서 §2 매핑 표의 스위트 Phase), `conditional`(채택 전 기능 — 예: INST-T01·T02 "즉시 실행 채택 시", RW-T08 "끈기 보너스 채택 시"), 실행 모드(headless / 창).
+- 각 ID에 붙이는 속성: 출처 문서·절, **적용 Phase**(이 문서 §2 매핑 표의 스위트 Phase — v0.7 구현 순서: ① 그 표의 Phase 열 ② 이름 칸의 `(P<n>)` 표기 ③ §2 스위트 표의 Phase(추출기 상수로 옮김, 예외 줄은 `PHASE_EXCEPTIONS`)), `conditional`(채택 전 기능 — 예: INST-T01·T02 "즉시 실행 채택 시", RW-T08 "끈기 보너스 채택 시"), 실행 모드(headless / 창 — 이름 칸 `(창 모드)` 표기, UX-A는 그 줄 전체).
 - **추출 자기 검증(R4)**: 문서가 스스로 적은 합계와 추출 개수가 같아야 한다 — CODING_ENGINE "합계 241개", MODULE_SYSTEM "163케이스", 이 문서 §3.0 합계 표. 다르면 추출기 오류 또는 문서 불일치 → 실패(문서를 고치는 사람이 합계를 갱신하게 만든다).
 - 채택 결정 상태는 `tests/plan_decisions.json`(예: `{"INST": "pending", "RW-T08": "adopted"}`)에 둔다. `pending`인 조건부 ID는 요구하지 않고 "보류"로 보고.
 
@@ -813,6 +817,26 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 
 GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게이트 판정표(§6)가 요구하는 **수동 체크리스트 기록**(MAN-*), **성능 측정 보고서**(PERFORMANCE_PLAN §10.2 — PT-01~06·PT-AB·BENCH, **CPU/GPU 사용량 표 포함**), **휴리스틱 점검 기록**(UX-H01~H14), **어린이 플레이테스트 기록**(없으면 그 항목은 "판정 불가"로 적은 줄과, 진행했다면 그 항목 이름을 적은 사용자 승인 기록 — §7.4), **아키텍처 독립 검토 기록**(`docs/_shared/review/ARCH_REVIEW.md` — P0, §6.2 REQ-PROC-102)이 `docs/phase-reports/evidence/P<N>/`·`docs/release/perf/`·`docs/_shared/review/`에 있는지, 각 기록에 실행자·일시·빌드(커밋)·결과가 있는지. 없으면 그 게이트는 "미실행"(통과 아님).
 
+
+### 5.7 뒤 Phase 산출물을 전제로 하는 계획 ID — 변형 실행 (v0.7, Queen D-045)
+
+계획 표의 어떤 ID는 그 ID의 Phase보다 **뒤 Phase 산출물**을 입력으로 적었다(예: IT-SL-01 "W1 s01~s03를 기준 해답으로 진행" — W1 콘텐츠는 P4, 코딩 엔진은 P3). 이런 ID를 그 Phase에서 빼거나 꾸며 통과시키지 않도록 다음 규칙을 둔다.
+
+| # | 규칙 |
+|---|---|
+| VR-1 | 앞 Phase에서는 **같은 공개 계약 경로**를 테스트 견본 모듈(`tests/fixtures/modules/`)로 실행하는 **변형**으로 시험한다. 함수 이름·`## @test-id` 태그는 계획 표 그대로(R1~R3 판정 그대로), 파일 머리에 주석 `P1 변형 — 원형은 P<n>`(원래 전제가 생기는 Phase)을 단다 |
+| VR-2 | 변형은 **공개 API만** 쓴다 — 저장 파일·`SaveData`를 직접 꾸미거나 서비스 내부를 우회하면 변형이 아니라 꾸밈이다(원문 §16-5·§16-7). |
+| VR-3 | 변형 내용(무엇을 견본으로 바꿨나)을 작업 메모와 Phase 보고서 **"변형 실행" 표**(ID · 원형 입력 · 변형 입력 · 원형 재실행 Phase)에 적는다. 보고 표기는 "통과(변형 — 원형 P<n>)"이고 원형 통과로 세지 않는다 |
+| VR-4 | 원래 전제가 생기는 Phase에서 **원형으로 다시 실행**한다 — 그 Phase 게이트(§6.2)의 요구 ID에 포함하고, 같은 함수 본문을 원형 입력으로 바꾸며 머리 주석을 지운다. 그 Phase 보고서는 "변형 실행" 표의 행마다 원형 실행 결과(run_id)를 적는다(E 게이트 §5.6과 같은 방식 — 없으면 그 게이트는 미실행) |
+| VR-5 | 공개 계약으로도 변형이 불가능하면 **"전제 없음"**으로 보고한다(무엇이 필요한지 적음). 그 ID는 R1 missing으로 남고 Queen이 처리한다 — 꾸며서 채우지 않는다 |
+
+**변형 실행 기록(Phase 1)** — Phase 1 단계 2(P1-E)가 확정해 Phase 1 보고서 "변형 실행" 표로 옮긴다. 이 문서에는 원형 재실행 Phase만 남긴다.
+
+| ID | 원형 입력 | 원형 재실행 Phase | 상태 |
+|---|---|---|---|
+| IT-SL-01 | W1 s01~s03 기준 해답으로 진행(코딩 엔진 + W1 콘텐츠) | P4 | P1 변형 여부 = P1-E 확정 대기 |
+| IT-LO-03 | 실행 중 언어 전환(코딩 엔진 실행) | P3 | P1 변형 여부 = P1-E 확정 대기 |
+
 ---
 
 ## 6. Phase 0~8 품질 게이트 판정표 (원문 §13 · PRD §8.2 `REQ-PROC-1PN` — ADR-0023)
@@ -853,8 +877,8 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | **P1** | | | | | |
 | REQ-PROC-111 | 프로젝트 실행 성공 | 자동 + 수동 | C0~C9 PASS(특히 V3 스크립트 오류 0) + 창 모드로 실행해 메인 메뉴까지 BokoLog ERROR 0 + 메인 화면 스크린샷 (MAN-P1-01) | `evidence/P1/<run_id>/`, 스크린샷 | ✘(macOS) — Windows·Linux 실행은 P8 |
 | REQ-PROC-112 | 기본 씬 전환 성공 | 자동 | LK-T01(부팅 → 메인 메뉴 → 시험 씬 → 메인 메뉴, 이전 씬 노드 잔존 0·고아 0) + LK-T03(구독 수 복귀) + ES-T12(트리 일시정지 중 셸 노드 처리 → 일시정지 메뉴에서 메인 메뉴로 전환 완료 — R3 AR3-003, QD-11) 통과 | CI | ✘ |
-| REQ-PROC-113 | 저장 및 불러오기 성공 | 자동 | SD-T01~T23·T25~T29 + IT-SL-01~06·11·12 + PS-T15 통과(마이그레이션·손상 복구 포함, SAVE-009~011·902 / **단일 인스턴스·쓰기 충돌 사본 — R3 AR3-005, QD-13**) | CI | ⚠ SD-T24(Windows rename 의미)는 P8 기기 |
-| REQ-PROC-114 | 다국어 전환 성공 | 자동 | IT-LO-01~08 + L10N-T01~T04 통과(ko·en 키 누락 0, 하드코딩 검사 0건) | CI | ✘ |
+| REQ-PROC-113 | 저장 및 불러오기 성공 | 자동 | SD-T01~T23·T25~T29 + IT-SL-01~06·11·12 + PS-T15 통과(마이그레이션·손상 복구 포함, SAVE-009~011·902 / **단일 인스턴스·쓰기 충돌 사본 — R3 AR3-005, QD-13**). 뒤 Phase 산출물이 전제인 ID(예: IT-SL-01 — W1·코딩 엔진)는 §5.7 변형 실행(D-045) — 원형은 그 Phase에 다시 | CI | ⚠ SD-T24(Windows rename 의미)는 P8 기기 |
+| REQ-PROC-114 | 다국어 전환 성공 | 자동 | IT-LO-01~08 + L10N-T01~T04 통과(ko·en 키 누락 0, 하드코딩 검사 0건). IT-LO-08은 실제 화면 기하 검사까지(대체 배치만이면 부분 통과 — §3.8, D-044 D44-4), IT-LO-03 같은 뒤 Phase 전제 ID는 §5.7(D-045) | CI | ✘ |
 | REQ-PROC-115 | 자동 테스트 통과 | 자동 | `CI_VERDICT RESULT: PASS`(R 게이트 포함) + **판정기 실제 실행 자기 검증 SELF-01~14 결과 표**(§4.5) | CI + selftest 표 | ✘ |
 | **P2** | | | | | |
 | REQ-PROC-121 | 캐릭터 이동 정상 | 수동 + 자동 | MAN-P2-01 걷기·달리기·회전·점프·상호작용 시연 영상/스크린샷 기록 + 이동 자동 입력 테스트(SCN-01, 창 모드 W1) 통과 | 영상 경로, W1 XML | ✘ |
@@ -1132,6 +1156,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-11-29 | 0.4 | **수정 라운드 2-보충 — AR3-101~104 회귀**(수정자 G3, R3 재검증 `ARCH_REVIEW.md` §6): §3.17에 AR3-101(MAJOR)·102·103·104 행. 새 케이스 4개(기존 ID·내용 불변): **LC-T28**(R3-E4 재현 — `.tscn` `ext_resource` uid를 먼저 푼 대상, `uid-mismatch`·`uid-unresolved`) · **LC-T29**(R3-E5 재현 — R-7 모듈 밖 실제 대상, 복사로 겹친 `uid-duplicate`) · **SD-T28**(AR3-103 — NOT_LOADED 쓰기 0, 빈 지문 = 만들기만, `FP_UNCHECKED` 설정 전용) · **PS-T15**(AR3-104 — 엔진 파일 로그 `enable_file_logging`·`.pc` 둘 다 false). **IT-SL-11 기대값 정정**(BoKo 파일·`logs/` 바이트 0, 엔진 캐시 변화는 기록만 — ARCHITECTURE G-16·U-AR-22). 모듈 테스트 MODULE_SYSTEM v0.5 G′ MT-191~194 채택 → **162**(§2.4). 합계: 이 문서 233 → **237**, 계획 ID 643 → **651**. L0·U7·X1·X7·X11 표의 개수 갱신, 게이트 행 PROC-103·113·152 | G3(수정 라운드 2-보충) |
 | 2026-11-29 | 0.5 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(Queen 배정 수정자 G4, `ARCH_REVIEW.md` §7): §3.17에 AR3-201~205 행. 새 케이스 4개(기존 ID 불변): **LC-T30**(AR3-205 — R-10 `hides-native`, `class_name Logger` 위반·`BokoLog`·`EngineErrorCapture` 통과) · **LC-T31**(AR3-201 — 알고리즘 4 엔진 출력·`uid://` 한 조각·상대 path·글자 변형·`target-unknown`, 텍스트 흉내 = 엔진 판정) · **LC-T32**(AR3-203 — Core 자산을 모듈로 복사해 Core 씬이 모듈 파일을 인스턴스, V1-E4) · **SD-T29**(AR3-202 — 스키마 마이그레이션·복구 쓰기 뒤 일반 저장이 PRIMARY에, 다시 실행해도 충돌 0, 다른 인스턴스 쓰기는 여전히 충돌). **PS-T15 판정 정정**(AR3-204 — `get_setting()` → `get_setting_with_override()` + 실행 뒤 `godot.log` 없음) + §3.10 PS 설정 값 판정 규칙(PS-T02·T03·T04·T09·T10·T13도 같은 방식). MODULE_SYSTEM v0.6 인용 갱신(MT-195 → **163케이스**·G′ 16, MT-194 기대값 "정확히 한쪽"). 이름 `Logger` → `BokoLog`(BoKo 클래스 뜻 8곳 — C2의 "Logger와 함께 로드"는 네이티브라 그대로). 합계: 이 문서 **237 → 241**(LC 32·SD 29), 계획 ID 전체 **651 → 656**(MS +1, 이 문서 +4) | G4 |
 | 2026-11-29 | 0.6 | **Phase 1 구현 중 정정(Queen)**: §4.1 아직 없는 도구의 도입 Phase 규칙(D-041, P1-A N-15) · PS-T03 GdUnit4 실제 설정 키 `gdunit4/settings/test/flaky_check_enable`(N-09) · LC-T20 통과 예는 R-1 기준임을 명시(N-12 — 정본 내부 모순) — 케이스 수·ID 불변 | Queen |
+| 2026-11-29 | 0.7 | **Phase 1 정본 동기화**(병합 코드 대조 — 케이스 수·ID 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): **§5.7 새 절 — 뒤 Phase 전제 계획 ID의 변형 실행 규칙 VR-1~5(D-045)** + §6.2 REQ-PROC-113·114 행 연결 · §3.8 IT-LO-08 = 대체 배치는 부분 통과(D-044 D44-4) · §3.9 LK-T10 실측 결과(람다 구독 남음, D44-6)·LK/LG 실제 파일 위치(N-C12·N-D27) · §3.10 UX-A11 선행 구현 `test_font_coverage.gd` 인용(N-C09) · §3.12 SELF-08·10 두 경우 견본·자기 검증 옵션(N-18) · §4 `run_ci.sh` 기본 `--phase 0`(N-14) · §4.1 C2 자기 자신 로드 생략(N-01)·C0b 규칙 데이터 내장 기본값(N-13) · §4.2 V2·V6·V9·V10 판정 세부(N-17) · §5.2 적용 Phase 결정 순서·실행 모드 표기(N-16) | P1-F(Queen 배정) |
 
 ---
 

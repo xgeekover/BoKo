@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7, Phase 0)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.2, Phase 1 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -93,7 +93,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `NsId` | string | 모듈 네임스페이스 ID `<module_id>.<local_id>` (§2) |
 | `LocKey` | string | 로컬라이즈 키(§3) |
 | `AssetRef` | string | 자산 참조(§1.6) |
-| `SemVer` | string | `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` (v1은 pre-release·build 표기 없음) |
+| `SemVer` | string | `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` (v1은 pre-release·build 표기 없음). 숫자 마디는 **최대 18자리**(int64 안전 범위 — 더 길면 형식 오류, Phase 1 `SemVer.parse` 실측 세부 v0.7.2) |
 | `Color` | string | `^#[0-9a-fA-F]{6}$` |
 | `UnixTime` | int | 1970-01-01 UTC 기준 초 |
 | `Enum{a,b}` | string | 나열된 값 중 하나 |
@@ -209,7 +209,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 - 첫 마디(네임스페이스) = `core` 또는 `module_id`. 모듈 카탈로그는 **자기 네임스페이스 키만** 넣을 수 있다(다른 네임스페이스 키가 있으면 오류 — Core 문구 덮어쓰기 방지).
 - 자리표시자: `{name}` 형식, 이름은 `[a-z_]+`. 값은 `Dictionary`로 넘기고 `String.format()`으로 채운다. 숫자 자리표시자 `{0}` 금지.
 - 복수형: 한국어는 없음. 영어가 필요하면 `.one` / `.other` 접미 키 쌍을 두고 표현 계층 도우미가 고른다.
-- 없는 키 처리(대체 순서): 현재 로케일 → `en` → `ko` → 키 문자열 그대로. 디버그 빌드는 `⟦key⟧`로 감싸 눈에 띄게 한다. 모듈 검증기는 `supported_locales` 전부에 키가 있는지 검사한다(없으면 경고, **`ko`·`en` 누락은 신뢰 수준과 무관하게 오류** — PRD REQ-MOD-035, `LOC_MISSING_KEY`, MODULE_SYSTEM §3.8). 이유: TranslationServer 자동 번역은 fallback 로케일 하나만 쓰므로 `en`에 키가 없으면 화면에 키 문자열이 그대로 보인다(MODULE_SYSTEM §7.4).
+- 없는 키 처리(대체 순서): 현재 로케일 → `en` → `ko` → 키 문자열 그대로. 디버그 빌드는 `【key】`로 감싸 눈에 띄게 한다(v0.7.2 표기 정정 — 동봉 글꼴에 `⟦⟧`가 없음, ADR-0008 정정 줄). 모듈 검증기는 `supported_locales` 전부에 키가 있는지 검사한다(없으면 경고, **`ko`·`en` 누락은 신뢰 수준과 무관하게 오류** — PRD REQ-MOD-035, `LOC_MISSING_KEY`, MODULE_SYSTEM §3.8). 이유: TranslationServer 자동 번역은 fallback 로케일 하나만 쓰므로 `en`에 키가 없으면 화면에 키 문자열이 그대로 보인다(MODULE_SYSTEM §7.4).
 - 등록: Core·모듈 카탈로그 모두 **TranslationServer 메인 도메인**에 출처(`core` 또는 `module_id`)별 `Translation` 객체로 넣는다 — 별도 `TranslationDomain`을 쓰지 않는다(D-034, MODULE_SYSTEM §7.3, U-DM-16 해소). 모듈을 빼면 그 출처의 객체만 제거.
 - **문구 톤(D-035)**: 보코·NPC 대사와 실행 피드백(실패·경고·힌트·격려) = 친근한 반말("아깝다! 다시 해 볼까?"), 화면 버튼·라벨 = 짧은 아이 말, 설정·보호자 공간 = 해요체. 키 이름은 용어집 그대로(`core.ui.stop`)이고 화면 문장만 아이 말로 쓴다. 글자 수 상한·용례·금지어는 UI_UX_SPEC §1.3·§1.4·§9.4, GAME_DESIGN §7.8.
 
@@ -1777,6 +1777,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | `stats` | object | Y | `{}` | 업적 계산용 누적 통계(§11.3 표의 키). `runs_total`은 실행 시작마다(ExecutionController `run_started` 신호 — Stop한 실행도 셈) | 값은 int ≥ 0(목록 제외) |
 | `ui_state` | object | N | `{}` | 프로필(슬롯)마다 다른 화면 상태: `seen_blocks`(Array[block_id] — 새 블록 카드를 1번만, UI_UX_SPEC §5.9), `seen_tips`(Array[string] — 코치 마크 1번만), `tutorial_done`(bool). 설정이 아니라 저장에 두는 이유: 프로필마다 달라야 한다(UI_UX_SPEC DM-UX-04) | 목록 중복 없음, 각 ≤ 256개 |
 
+**불러올 때의 관대한 읽기(v0.7.2 — Phase 1 SaveData 구현 세부)**: 위 표의 검증 열 그대로이고, 레코드 안에서 빠진 필드는 기본값으로 채운다. `best_blocks`·`best_commands`·`first_cleared_at`·`completed_at` 같은 기록·시각 필드는 int\|null. 모르는 장착 칸은 보존한다(앞으로의 호환). 레코드 키(world_id·NsId)의 형식은 보지 않는다(아래 보존 규칙이 우선). 노드 300을 넘는 초안은 그 초안만 버리고 경고(`draft_too_large`), 초안이 200개를 넘으면 오래된 것부터 버리고 경고(`draft_trimmed`) — 파일 전체를 손상으로 보지 않는다.
+
 **보존 규칙**: 현재 설치에 없는 모듈의 진행·초안·꾸미기 항목도 **지우지 않는다**(모듈을 다시 넣으면 돌아온다 — 원문 Phase 5 "기존 월드 영향 없음"). 알 수 없는 최상위 키도 그대로 다시 쓴다(R-5).
 
 ### 12.4 Settings v1 (`boko.settings`)
@@ -1824,6 +1826,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 선택 필드 추가(위 v0.3 항목 전부)는 `schema_version`을 올리지 않는다 — 없는 필드는 기본값으로 채운다(§12.5 M-1).
 
 설정 파일이 없거나 손상되면 기본값으로 시작하고 진행 저장(slot)에는 영향이 없다(파일을 나눈 이유).
+
+**읽기 세부(v0.7.2 — Phase 1 SettingsService 구현, 위 규칙의 정확화)**: `settings.json` → (`settings.json`이 **없을 때만** `.tmp` — 원자적 쓰기 5단계 중단 흔적) → 기본값. 손상이면 `.bak`으로 내려가지 않고 기본값으로 시작하며, 읽지 못한 파일은 `settings.corrupt-<그 파일의 수정 시각>.json`으로 보관한다(SettingsService 생성자에 시계가 없다 — ARCHITECTURE §5.14.8). 필드 하나가 틀리면 **그 필드만** 기본값(WARN `setting_reset`), `display.ui_scale`만 범위로 자른다(`setting_clamped`). 손상·마이그레이션·`.tmp` 복구 뒤에는 정상 파일로 다시 쓴다. 더 새 버전이 쓴 파일(M-5 ← M-8)은 읽기 전용 — 바꾼 값은 메모리에만.
 
 ### 12.5 버전·마이그레이션 규칙
 
@@ -1900,6 +1904,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 
 모든 도메인 클래스는 `RefCounted`이고 `static func from_dict(d: Dictionary) -> Result` 와 `func to_dict() -> Dictionary` 를 가진다(`Result`는 ARCHITECTURE §5.1). JSON 텍스트 ↔ Dictionary 변환은 도메인 밖(application/infrastructure)에서 한다.
 
+**Phase 1 구현 세부(v0.7.2 — 계약 불변, P1-D)**: 검증은 문제를 **모두** 모아야 하므로 모듈 문서 클래스(`ModuleManifest`·`WorldDefinition`·`StageDefinition`)는 `static func parse(d: Dictionary, issues: Array[SchemaIssue], …)`를 두고 `from_dict()`는 그 감싸개다 — 오류가 있으면 `failure(첫 오류)` + 나머지 문제를 `warnings`(각 `args.severity`로 오류/경고 구별, `args.json_path`·`line`·`details`), 없으면 `success(value)` + 경고(`SchemaIssue.to_result` — MODULE_SYSTEM §5.4). 조회 보조(더하기만): `ModuleManifest.find_script(script_id)`·`required_dependency_ids()`·정적 `stage_file_of(stage_id)`, `WorldDefinition.script_refs()`·`find_mission(id)`·`find_npc(id)`, `StageDefinition.goal_evaluate()`, `ModuleLoadReport.from_records(records, core_version, generated_at, sources = [], profile = &"boot", mode = &"set", max_issues = 200)`·`module_count()`·`count_status(status)`·`get_module(module_id)`·`issue_codes(module_id)`.
+
 | 스키마 | class_name | 파일 (ARCHITECTURE §10 디렉터리) |
 |---|---|---|
 | §4 BlockDefinition | `BlockDefinition` (+ `BlockInputParam`, `BlockSlotDef`) | `core/domain/coding/block_definition.gd` |
@@ -1975,6 +1981,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-11-29 | 0.6 | **수정 라운드 2-보충 — AR3-101~104**(R3 재검증 `ARCH_REVIEW.md` §6, 수정자 G3 — 이 문서 몫은 문구 보충, 필드·`schema_version` 불변): §9.5 씬 의존 = `ext_resource`의 uid를 먼저 푼 실제 파일, uid ≠ path = `SECURITY_SCENE_UID_MISMATCH`(AR3-101 — MODULE_SYSTEM v0.5 §3.6.2) · §12.1 충돌 사본 — 빈·`absent` 지문 = 없을 때만 만들기, 읽지 않은 실행은 쓰지 않음(AR3-103 — ARCHITECTURE v0.6 SM-10) | G3(수정 라운드 2-보충) |
 | 2026-11-29 | 0.7 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-202, 문구 보충만, 필드·`schema_version` 불변): §12.5 M-4 — 마이그레이션 쓰기는 PRIMARY를 읽은 직후 기억한 지문으로 하고, 성공하면 그 결과의 지문을 다시 기억해 이어지는 일반 저장이 PRIMARY에 쓰이게 한다(ARCHITECTURE v0.7 §5.14.7 SM-7 ①②). v0.6 글자대로면 빈 지문 = "없을 때만 만들기"로 불려 스키마를 올린 첫 업데이트 뒤 모든 저장이 충돌 사본으로 갔다. 회귀 TEST_PLAN SD-T29 | G4 |
 | 2026-11-29 | 0.7.1 | Queen(Phase 1): §1.6 asset_keys 예시 `kind`를 필드 표 값 `mat`으로 정정(예시와 표의 모순, P1-A N-21) — 스키마 불변 | Queen |
+| 2026-11-29 | 0.7.2 | **Phase 1 정본 동기화**(병합 코드 대조 — 문구 보충만, 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §1.3 SemVer 숫자 마디 최대 18자리(N-04) · §3.1 디버그 꺾쇠 `【key】` 표기 정정(N-C05) · §12.3 불러올 때의 관대한 읽기(초안 `draft_too_large`·`draft_trimmed` 등, N-B17) · §12.4 설정 읽기 세부(PRIMARY → 없을 때만 TEMP → 기본값, `settings.corrupt-<mtime>.json`, 필드별 기본값, N-B15) · §14 `parse(d, issues)` + `from_dict` 감싸개·조회 보조(N-D26·N-D28) | P1-F(Queen 배정) |
 
 ---
 
