@@ -8,6 +8,13 @@
 | 단계 | 상태 | 비고 |
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree HEAD = `eab15b7`(지시 커밋 — 빨리 감기 불필요). 기준선 `tools/ci/run_ci.sh` → run `20261129T104305Z-eab15b7-94gn` **`CI_VERDICT RESULT: PASS failed_checks=0`** · V6 `xml=364 static=364` |
+| 1. CI 판정기 B-01·B-02·B-08(C-5)·B-11 | 완료 | 커밋 `b7e3209` |
+| 2. 계층 검사 C-4 · ES-T12 (B-07) | 완료 | 커밋 `1c9192e` |
+| 3. 설정 화면 B-03 · F6 B-04 · IT-SL-02 B-12 | 완료 | 커밋 `a6492e0` |
+| 4. LK-T03 B-05 · FileLogSink B-06 | 완료 | 커밋 `309fda0` |
+| 5. F-05·F-07·F-08·F-09·F-10 | 완료 | 커밋 `097a107` |
+| 6. B-09(자기 suite) · B-10 하네스 | 완료 | 커밋 `b10a1c4` |
+| 7. 끝 조건 · 스크린샷 | 완료 | 아래 실행 기록(헤드리스 PASS 386 · `--phase 1 --windowed` PASS — 커밋 `b10a1c4`) · `build/evidence/P1/{1920x1080,1280x720}/` 다시 찍음 |
 
 ## 지적별 표
 
@@ -32,17 +39,45 @@
 | B-10 하네스 저장 확인 | `tests/integration/save/instance_harness.sh`(IT-SL-11·IT-SL-12 ③이 부름): 새 판정 `a_boot_save`·`a_saves_after_refusal`(refuse — 거부된 B 뒤에도 A의 T16 직전 저장 OK·slot_1.json 갱신·충돌 사본 0) · `b_saves_after_reclaim`(kill — 회수한 B의 부팅 직후·T16 직전 저장 OK·갱신·충돌 사본 0). 실제 프로세스 2개(대역 없음) | 변이(SaveManager가 늘 다른 지문으로 쓰기 → 충돌 사본) + 옛 하네스: `INSTANCE_HARNESS RESULT: PASS mode=kill checks=8 failed=0` | 같은 변이 + 새 하네스: `a_boot_save FAIL … "conflict":true,"result":11` · `b_saves_after_reclaim FAIL … conflicts=2` → `RESULT: FAIL`. 원본: `PASS mode=refuse checks=14 failed=0` · `PASS mode=kill checks=10 failed=0`(stale-wait 16) | 하네스 + `presentation/app/app.gd` 디버그 개발 인수 `--save-probe`(정상 부팅 직후·`--auto-quit` T16 직전 `save.save_now` 1번씩 + INFO 표식 — presentation/app은 R-19 예외). 변이는 사본 원복(FX-1 파일 미변경) |
 | B-11 사라진 계획 ID · 증거 폴더 | `c8_removed_since_gate`(직전 게이트 증거 3개 중 가장 최근 P1/20261101…에만 있는 ZQ-T09 → 경고, 판정 PASS) · `tests/unit/tools/test_gate_evidence.gd`: `test_saves_summary_artifacts_and_next_run_warns_on_removed_ids`·`test_refuses_overwrite_non_gate_and_unclean_runs` | `SELFTEST c8_removed_since_gate expected=PASS got=PASS failed=[-] MISMATCH live-c8 removed_since_last_gate lacks ['ZQ-T09']`(필드가 늘 `[]`) · 증거 스크립트 없음 | `OK` · suite 2/2 | `tools/ci/check_required_tests.py`(`last_gate_planned` — `docs/phase-reports/evidence/P<N>/<run_id>/planned_tests.json` 중 (N, run_id) 최대와 차집합 → `removed_since_last_gate`·`last_gate_evidence`·`WARN` 줄), 새 `tools/ci/save_gate_evidence.py`, `judge_ci.py`(경고로 표시) |
 
+## 대역(Mock)·실물 구분
+
+| 시험 | 실물 | 대역 |
+|---|---|---|
+| C8 살아 있는 견본(c8_*)·W1/G1 견본 | 지금의 `check_required_tests.py`·`judge_ci.py`(하위 프로세스) | 견본 소스 트리·XML·기록 재생 run 폴더(파일) |
+| `test_gate_evidence.gd` | `save_gate_evidence.py`·`check_required_tests.py`·`judge_ci.py --replay` | 기록 견본 run 폴더 |
+| ES-T12 · LK-T03 · 설정 화면 · 메인 메뉴 겹침(headless) · B-09 셸 시험 | 셸 전부(App.boot·SceneManager·UIManager·화면·AudioManager·배경 씬)·SettingsService·GodotTranslationAdapter·CoreDataLoader | TestServices: FakeClock·FakePlatform·InMemorySaveStorage(실패 주입)·MemoryLogSink |
+| F6 대체(`test_dev_scene_fallback.gd`) | 대역 없음 — CompositionRoot(dev_scene)·GodotPlatformAdapter(실제 잠금)·FileSaveStorage·ConsoleLogSink·FileLogSink | — |
+| FileLogSink 스레드 | FileLogSink·Thread 실물 | — |
+| IT-LO-08 · 겹침(창) | 실제 창 W1 + 셸 전부 | FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink |
+| 하네스 refuse·kill | 실제 프로세스 2개(대역 없음) | — |
+| 계층 검사 견본 | layer_check_core.gd | `.gdignore` 견본 루트(텍스트 흉내) |
+
 ## 실행 기록
 
 | 명령 | 결과 |
 |---|---|
 | `tools/ci/run_ci.sh`(기준선) | run `20261129T104305Z-eab15b7-94gn` · `CI_VERDICT RESULT: PASS failed_checks=0` · 364 testcase |
+| `python3 -I tools/ci/judge_ci.py --selftest`(최종) | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0`(SELF 16 + c8 13 + W1 4 + G1 4) |
+| 변이 확인(사본 — 모두 원복) | R1·R3 늘 참 → `FAIL cases=37 mismatches=8` · W1 늘 pass → `mismatches=3` · 옛 판정기 + G1 견본 → `self_g1_dirty_gate … got=PASS MISMATCH` · ES-T12 별칭 쓰기 → ES-T12 FAILED + R-18 · 설정 화면 원본 구독 → LK-T03 FAILED · 저장 배율 무시 → IT-SL-02 FAILED · 부팅 실패 경로 예상 밖 ERROR → boot_shell·LG-T01 FAILED · 늘 충돌 저장 → 하네스 `RESULT: FAIL`(옛 하네스 PASS) · 섬 이동 0 → 겹침 검사 FAILED(헤드리스·창) |
+| `tests/integration/save/instance_harness.sh refuse` / `kill --stale-wait 16`(수동) | `INSTANCE_HARNESS RESULT: PASS mode=refuse checks=14 failed=0` / `PASS mode=kill checks=10 failed=0` |
+| `tools/ci/run_ci.sh`(커밋 `b10a1c4`) | run `20261129T112418Z-b10a1c4-ldn0` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · V6 `xml=386 static=386` · V11 orphans 0 · L1 `violations=0 files=236` · G1 `dirty=False phase=0` · `verdict.json` SHA-256 `7b117c675515ee52afd7bcdf166fa8d870f40a0dfeeba21907cf8a473f57bb23` |
+| `tools/ci/run_ci.sh --phase 1 --windowed`(커밋 `b10a1c4`, 깨끗한 트리) | run `20261129T112556Z-b10a1c4-mfit` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · W1 `testcases=4 all V rules pass` · R1 `required=118 missing=0` · R3 `not_executed=0 failed=0` · G1 `commit=b10a1c43ac43 dirty=False phase=1` · `required_tests.json` found 118 · executed_passed 118 · `removed_since_last_gate` [] (증거 폴더 아직 없음 — `last_gate_evidence` null) · `verdict.json` SHA-256 `5dbf1aed79ed5c4474f91eeb07de5b9506e2b9e13eee3593538995eda31ba8c6` |
+| 같은 run 폴더 사본의 `run.json` dirty=true로 판정 | `G1 fail commit=b10a1c43ac43 dirty=True phase=1` → `CI_VERDICT RESULT: FAIL`(C-5 확인 — 사본 복사로 V9도 fail) |
+| `build/scratch/FX-3/tour.sh build/evidence/P1`(실제 창 `--ui-tour`, 격리 HOME) | 1920×1080·1280×720 각 `UI_TOUR RESULT: PASS shots=6 missing=none`, exit 0 → `build/evidence/P1/{1920x1080,1280x720}/{main_menu_ko,main_menu_en,settings_ko,settings_en,test_scene_ko,pause_ko}.png` |
+
+이 뒤 커밋은 이 메모 한 파일뿐이다(게이트 실행 트리 = `b10a1c4`).
 
 ## 정본과 다르게 한 곳 / 보충
 
 - **N-FX3-01 G1의 "커밋 없음"** — C-5 문구는 "dirty가 참이면 G1 = fail"이다. 제목("커밋된 깨끗한 트리에서만 PASS")에 맞춰 `commit == nogit`(git 밖 사본)도 `--phase ≥ 1`에서 fail로 했다(selftest_live 사본은 nogit — 거기서 도는 `--phase 1` 견본 self_10a는 원래 FAIL 기대라 결과 불변). `--phase 0`은 dirty여도 `warn`(새 상태 값 — failed에 세지 않음, verdict.json `warnings`·summary.md "경고" 줄).
 - **N-FX3-02 증거 폴더 파일** — 수정 라운드 지시 §3 "요약 산출물(verdict.json·summary.md·required_tests.json·run.json)만"에 **planned_tests.json을 더했다**(§5.3 "직전 게이트의 `…/planned_tests.json`과 비교"의 원본 — 없으면 B-11 경고를 낼 수 없다, 약 190 KB). TEST_PLAN §4.3이 적은 `results.xml`은 복사하지 않고 `evidence.json`에 SHA-256만(지시의 "요약 산출물만" + §4.3 "로그 전체는 크면 SHA-256만"). 복사본은 공개 저장소라 로컬 절대 경로를 `<repo>`·`<home>`으로 바꾸고, 원본 해시(`sha256_original`)를 따로 남긴다. 게이트 실행(`--phase ≥ 1`)·PASS·G1 pass만 받는다(`--allow-fail`이면 실패 기록으로). **P1 증거 복사는 하지 않았다** — 이 worktree의 실행은 다른 FX 병합 전이라 P1 게이트 증거가 아니다(Queen이 병합 뒤 `python3 -I tools/ci/save_gate_evidence.py build/ci/<run_id>`).
 - **N-FX3-03 "직전 게이트"의 뜻** — 증거 폴더 전체에서 (Phase 번호, run_id) 최대인 것 하나와 비교한다(같은 Phase를 다시 게이트하면 그 Phase의 지난 증거와 비교 — 경고라 판정은 그대로).
+- **N-FX3-04 IT-LO-08 실행 모드 예외(F-10)** — 태그를 창 모드 시험으로 옮기면 정본 이름 칸에 "(창 모드)"가 없어 추출기가 headless ID로 보고 R3가 headless XML을 찾는다(→ not_executed). `extract_planned_tests.py`에 `MODE_EXCEPTIONS = {"IT-LO-08": "windowed"}`(PHASE_EXCEPTIONS와 같은 꼴)를 두고 CR-9로 정본 표기를 요청했다. 정본이 고쳐지면 추출기가 "redundant" 경고를 내므로 그때 지운다. 결과: `--phase 1`은 `--windowed` 없이는 IT-LO-08 때문에도 R3 FAIL(원래 IT-SL-04·IT-LO-06과 같음).
+- **N-FX3-05 시험 보조 API(더하기만)** — UIManager `window_size_override`(headless 창은 엔진이 1280×720으로 되돌려 다른 창 크기의 배율을 볼 수 없다 — 실측) · `auto_scale_for()` · `get_toast_keys()` · `preview_audio()`/`audio_preview_requested` · `flush_pending()` · ShellFixture `window_size` 키 · App `dev_save_root`·`dispose_dev_services()`·`--save-probe`(디버그 개발 인수 — 릴리스는 기존 규칙대로 무시 + WARN).
+- **N-FX3-06 메인 메뉴 섬 자리(F-08)** — 섬을 옮기는 방법 = 카메라 `h_offset`·`v_offset`(시선 방향은 그대로, 화면 면 안 이동) + 섬 배율 0.8. 기준은 "16:9 두 해상도 × ko·en에서 섬 투영 사각형 ∩ 보이는 Label·Button·로고 상자 = ∅ 그리고 화면 안". 왼쪽 열 Label의 사각형은 열 폭 전체라(EXPAND_FILL) 글자보다 넓게 재는 보수적 판정이다. 4:3·21:9 같은 다른 비율과 P2 보코 리그·구름은 그 Phase에서 같은 도우미로 다시 잰다.
+- **N-FX3-07 F6 대체 경로의 릴리스 분기** — 정본 "릴리스 빌드에서는 오류 로그 후 메인 메뉴로"를 `push_error` + (App이 부팅한 서비스가 있으면) `back_to_main_menu()`로 했다. 시험 프로세스는 디버그 빌드라 이 분기는 자동 시험이 없다.
+- **N-FX3-08 B-06의 나머지(F-13)** — FileLogSink는 Mutex로 보호했지만 EngineErrorCapture의 `_forwarding` 동안 **다른 스레드**의 엔진 오류는 세기만 하고 파일에 남지 않는 한계는 그대로다(F-13 정본 표기 대상). 고치려면 스레드 ID(`OS.get_thread_caller_id`)가 필요한데 logging에서 `OS.*`는 R-16 허용 목록 밖(규칙 변경 = Queen).
+- **N-FX3-09 FX-1 소유 파일을 고친 곳 1개** — B-12가 FX-3 배정이라 `tests/integration/save/test_save_load_flow.gd`의 IT-SL-02 열기 줄(+ `window_size`)·배율 단언 4줄만 바꿨다. 병합 때 FX-1이 같은 함수를 고쳤다면 이 두 덩어리만 옮기면 된다. 또 `test_instance_lock_e2e.gd`(FX-1)의 "핵심 판정 이름 목록"에 새 하네스 판정 `a_saves_after_refusal`·`b_saves_after_reclaim`을 더하면 표식이 빠진 거짓 통과까지 막는다(지금도 하네스 RESULT가 FAIL이면 IT-SL-11·12가 실패한다).
 
 ## 정본 변경 요청
 
@@ -66,3 +101,8 @@
 | CR-8 (B-11) | TEST_PLAN §5.3 마지막 항목 | "추출기는 직전 Phase 게이트 때의 목록(…)과 비교해 사라진 ID를 경고로 보고한다" | "C8(`check_required_tests.py`)이 증거 폴더에서 (Phase, run_id)가 가장 큰 `planned_tests.json`과 비교해 `removed_since_last_gate`·`last_gate_evidence`에 적고 `WARN` 줄·판정기 경고로 보고한다(판정은 바꾸지 않음)" |
 
 ## Queen 결정 요청
+
+- **Q-FX3-1 (F-10)** `MODE_EXCEPTIONS`(IT-LO-08 = windowed)를 CR-9 반영 때까지 두는 것 승인 여부. 승인하지 않으면 IT-LO-08 태그를 headless 대체 배치로 되돌려야 R3가 맞는다(F-10 취지와 반대).
+- **Q-FX3-2 (B-11)** P1 게이트 증거 복사는 모든 FX 병합 뒤 Queen이 `python3 -I tools/ci/save_gate_evidence.py build/ci/<깨끗한 게이트 run_id>`로(이 worktree의 run은 병합 전이라 증거로 남기지 않았다). planned_tests.json을 증거에 넣는 것(N-FX3-02) 승인 여부.
+- **Q-FX3-3 (C-5)** "커밋 없음(nogit)"도 게이트 G1 fail로 한 해석(N-FX3-01) 확인.
+- **Q-FX3-4 (B-04)** `App.dev_save_root`(시험이 user://test/로 바꿔 부름)와 F6 held 시 설정·저장 I/O 0 — §4.3-3 문구 보충(CR-13) 확인.
