@@ -336,3 +336,87 @@ func test_migration_and_recovery_writes_keep_fingerprint() -> void:
 	assert_int(sm6.save_now(&"test")).is_equal(ERR_FILE_ALREADY_IN_USE)
 	assert_bool(sm6.has_conflict()).is_true()
 	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_conflict")).is_equal(1)
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(검토 A-02 — 계약 변경 C-1)
+
+## 쓰기 실패를 한 번 주입한다: 대역 = fail_next_write(1단계 실패와 같은 상태), 실물 = 1단계(TEMP 쓰기) 1회 실패.
+func _fail_next_write(st: SaveStoragePort) -> void:
+	if st is InMemorySaveStorage:
+		(st as InMemorySaveStorage).fail_next_write()
+		return
+	var once := [true]
+	(st as FileSaveStorage).set_fault_injector(func(step: StringName) -> Error:
+		if step == &"write_tmp" and bool(once[0]):
+			once[0] = false
+			return ERR_FILE_CANT_WRITE
+		return OK
+	)
+
+
+## A가 불러온 뒤 다른 인스턴스 B가 PRIMARY를 바꾸고, A의 다음 쓰기가 지문 대조 전(1단계)에 실패한다 → A가 B의 지문을 기억하면
+## A의 그다음 저장이 B의 진행을 충돌 사본 없이 덮는다. C-1: 실패 뒤에는 디스크 내용이 방금 쓰려던 바이트와 같을 때만 다시 기억한다.
+func test_failed_write_does_not_adopt_foreign_fingerprint() -> void:
+	for kind: String in ["memory", "file"]:
+		var st := _fresh(kind)
+		_save_failed.clear()
+		_external_write(st, SaveStoragePort.Copy.PRIMARY, _save_text(10))
+		var sm := _manager(st)
+		assert_str(String(sm.load_or_create().status)).is_equal("loaded")
+		_clock.advance_sec(3)
+		var other := _save_text(500)
+		_external_write(st, SaveStoragePort.Copy.PRIMARY, other)   # B의 진행
+		_fail_next_write(st)
+		sm.get_data().coins = 11
+		assert_int(sm.save_now(&"test")).override_failure_message(kind).is_equal(ERR_FILE_CANT_WRITE)
+		assert_int(_sink.consume(BokoLog.Level.ERROR, &"save", &"save_write_failed")).is_equal(1)
+		assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_fingerprint_kept")).override_failure_message(kind).is_equal(1)
+		_clock.advance_sec(3)
+		var e2 := sm.save_now(&"test")
+		assert_bool(sm.has_conflict()).override_failure_message("%s: no conflict detected: save_now -> %d, disk coins now %d (other instance's 500 overwritten)" % [kind, e2, _coins_of(_primary_text(st))]).is_true()
+		assert_int(e2).is_equal(ERR_FILE_ALREADY_IN_USE)
+		assert_str(_primary_text(st)).override_failure_message(kind).is_equal(other)   # B의 진행 그대로
+		assert_int(_file_count(st, "slot_1.conflict-")).is_equal(1)
+		assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_conflict")).is_equal(1)
+
+
+## 대조(C-1이 막지 말아야 할 것): 자기 쓰기 실패는 충돌로 오인하지 않는다 — ① 1단계 실패(디스크 그대로) ② 5단계가 끝내 실패
+## (PRIMARY 없음 · TEMP = 방금 쓰려던 바이트 — §5.4 표 "손실 없음, 다음 쓰기는 4단계 건너뜀") ③ 5단계 rename이 실제로는 됐는데
+## 실패로 보고됨(PRIMARY = 방금 쓰려던 바이트). 셋 다 다음 저장 = OK, PRIMARY = 새 진행, 충돌 사본 0.
+func test_own_failed_write_is_not_mistaken_for_conflict() -> void:
+	var cases: Array[String] = ["memory_step1", "file_step1", "file_step5", "file_step5_renamed"]
+	for c: String in cases:
+		var st := _fresh("memory" if c.begins_with("memory") else "file")
+		_external_write(st, SaveStoragePort.Copy.PRIMARY, _save_text(1))
+		var sm := _manager(st)
+		sm.load_or_create()
+		_clock.advance_sec(2)
+		match c:
+			"memory_step1", "file_step1":
+				_fail_next_write(st)
+			"file_step5":
+				(st as FileSaveStorage).set_fault_injector(func(step: StringName) -> Error:
+					return ERR_FILE_CANT_WRITE if step == &"temp_to_primary" else OK
+				)
+			"file_step5_renamed":
+				var done := [false]
+				(st as FileSaveStorage).set_fault_injector(func(step: StringName) -> Error:
+					if step != &"temp_to_primary":
+						return OK
+					if not bool(done[0]):
+						done[0] = true
+						DirAccess.rename_absolute(ROOT + "saves/slot_1.json.tmp", ROOT + "saves/slot_1.json")
+					return ERR_FILE_CANT_WRITE
+				)
+		sm.get_data().coins = 2
+		assert_int(sm.save_now(&"test")).override_failure_message(c).is_equal(ERR_FILE_CANT_WRITE)
+		assert_int(_sink.consume(BokoLog.Level.ERROR, &"save", &"save_write_failed")).is_equal(1)
+		assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_fingerprint_kept")).override_failure_message(c).is_equal(0)
+		if st is FileSaveStorage:
+			(st as FileSaveStorage).set_fault_injector(Callable())
+		_clock.advance_sec(2)
+		sm.get_data().coins = 3
+		assert_int(sm.save_now(&"test")).override_failure_message(c).is_equal(OK)
+		assert_int(_coins_of(_primary_text(st))).override_failure_message(c).is_equal(3)
+		assert_bool(sm.has_conflict()).override_failure_message(c).is_false()
+		assert_int(_file_count(st, "slot_1.conflict-")).override_failure_message(c).is_equal(0)

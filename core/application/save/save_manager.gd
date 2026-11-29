@@ -10,7 +10,8 @@ extends RefCounted
 ##   - 더 새 버전 파일(M-5) = 읽기 전용(read_only_newer) — PRIMARY 쓰기 0, 안내 1회.
 ## 지문(SM-7): 기억하는 지문은 하나 = "이 실행이 마지막으로 본 PRIMARY". ① PRIMARY를 읽은 직후 ② 성공한 PRIMARY 쓰기마다 그 직후
 ##   (불러오기 안의 마이그레이션·복구 쓰기 포함). 모든 PRIMARY 쓰기 = write_text_atomic(DOC, text, 기억한 지문).
-##   ③ ERR_FILE_ALREADY_IN_USE → 충돌 모드(SM-8) ④ 그 밖 실패 → SM-5 + 지금 지문을 다시 기억.
+##   ③ ERR_FILE_ALREADY_IN_USE → 충돌 모드(SM-8) ④ 그 밖 실패 → SM-5 + 디스크 내용이 방금 쓰려던 바이트와 같을 때만
+##   지금 지문을 다시 기억(C-1 — 다르면 남의 쓰기이므로 이전 지문을 둔다 → 다음 쓰기가 충돌을 잡는다).
 ## 읽지 않은 상태(SM-10): load_or_create() 전에는 save_now·reset_progress = ERR_UNAVAILABLE, flush = OK(아무것도 안 함),
 ##   mark_dirty·put_draft·set_last_location = 무시 + WARN 1회(save, not_loaded). 기억한 지문은 ""(= FP_ABSENT)로 시작.
 ## 보호자 안내(D44-1 — 표시 경로 하나): 불러오기 안내(복구·새로 시작·읽기 전용)는 SaveLoadResult.notice_key로만 돌려준다 —
@@ -351,10 +352,33 @@ func _write_primary(reason: StringName) -> Error:
 	if err == ERR_FILE_ALREADY_IN_USE:
 		_enter_conflict(text, reason)                    # SM-7 ③ → SM-8
 		return ERR_FILE_ALREADY_IN_USE
-	_fingerprint = _storage.get_fingerprint(DOC)        # SM-7 ④ — 자기 실패를 충돌로 오인하지 않게
+	_remember_after_failed_write(text)                   # SM-7 ④(C-1) — 자기 실패를 충돌로 오인하지 않되 남의 지문은 받지 않는다
 	_report_failure(BokoError.make(&"save_write_failed", "save write failed (error %d)" % err, KEY_SAVE_FAILED,
 			{"error": err, "reason": String(reason)}))
 	return err
+
+
+## SM-7 ④(수정 라운드 C-1 — 검토 A-02): 쓰기가 실패한 뒤 지문을 다시 기억하는 것은 **디스크 내용이 방금 쓰려던 바이트와 같을 때만**.
+## 1~4단계 실패는 PRIMARY를 바꾸지 않으므로 그때의 "지금 지문"이 기억과 다르면 남의 쓰기다 — 받아들이면 다음 저장이 그 진행을
+## 충돌 사본 없이 덮는다. 그래서 다르면 이전 지문을 그대로 둔다(→ 다음 쓰기가 SM-8로 잡는다). 받아들이는 경우:
+##   - PRIMARY = 방금 쓰려던 바이트(5단계 rename이 실제로는 됐는데 실패로 보고됨) → 그 PRIMARY의 지문(읽기 앞뒤 지문이 같을 때만)
+##   - PRIMARY 없음 + TEMP = 방금 쓰려던 바이트(5단계가 끝내 실패 — §5.4 표, 손실 없음) → FP_ABSENT(다음 쓰기는 만들기만)
+## 지문 형식("<size>:<mtime>:<sha256>")을 여기서 풀지 않는다 — application은 해시를 쓰지 않으므로 포트 읽기로 내용을 비교한다.
+func _remember_after_failed_write(text: String) -> void:
+	var current: String = _storage.get_fingerprint(DOC)
+	if current == _fingerprint or current == SaveStoragePort.FP_UNREADABLE:
+		return
+	if current == SaveStoragePort.FP_ABSENT:
+		var tmp: StorageReadResult = _storage.read_text(DOC, SaveStoragePort.Copy.TEMP)
+		if tmp.status == &"ok" and tmp.text == text:
+			_fingerprint = current
+		return
+	var rr: StorageReadResult = _storage.read_text(DOC, SaveStoragePort.Copy.PRIMARY)
+	if rr.status == &"ok" and rr.text == text and _storage.get_fingerprint(DOC) == current:
+		_fingerprint = current
+		return
+	_warn("save write failed and the save file changed meanwhile — keeping the last fingerprint (next save will not overwrite it)",
+			{"code": "save_fingerprint_kept"})
 
 
 func _enter_conflict(text: String, reason: StringName) -> void:
