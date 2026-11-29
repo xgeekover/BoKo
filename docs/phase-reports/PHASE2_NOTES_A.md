@@ -13,7 +13,7 @@
 | 3. 리그·RigFactory | 완료 | `ProceduralRig`(@abstract 공통 — 위상 트윈 2개 + 상태별 평행 트윈), `ProceduralBokoRig`, `ProceduralNpcRig`(7모양), `RigFactory`(키 → source → 등록된 구현, 데이터·코드 두 교체 길) |
 | 4. 자산 키 | 완료 | `core/data/assets/asset_keys.json` 43키 = rig 8 · mesh 26 · sfx 9 |
 | 5. CC0 효과음 | 완료 | Kenney 공식 사이트 팩 4개에서 소리 13 + License.txt 4(아래 "효과음 출처") |
-| 6. 테스트(PB-T01 + 단위) | 완료 | 5 suite 34 케이스(아래 실행 기록) |
+| 6. 테스트(PB-T01 + 단위) | 완료 | 5 suite 33 케이스(아래 실행 기록) |
 | 7. 화면 확인 스크린샷 | 완료 | `build/evidence/P2/rig/` 26장 + 시트 2장(아래 "스크린샷") |
 
 ## 만든 것 요약
@@ -45,7 +45,7 @@
 
 ## 정본과 다르게 한 곳 / 보충 (Queen 검토 요청)
 
-- **N-A01 PB-T01 파일 위치** — TEST_PLAN §3.13 머리는 `tests/unit/presentation/test_perf_budgets.gd`, 지시는 "`tests/performance/**`의 PB-T01 파일". 그런데 C6(`run_tests.sh`)는 `tests/unit·integration·module·scenario`만 돌린다 → `tests/performance`에 두면 R3 `not_executed`. 그래서 **`tests/unit/presentation/procedural/test_procedural_mesh_budgets.gd`**(내 소유 경로)에 두었고 예산 값 파일만 지시대로 `tests/performance/budgets.json`. 판정기는 파일 위치를 보지 않는다(R1~R3 영향 없음). **관련 — PS-T11**: `--phase 2`부터 `tests/performance`에 suite ≥ 1이 있어야 하는데 이 폴더에 suite를 두면 C6가 안 돌린다(위와 같은 이유) — P2-C의 BENCH suite가 들어올지, C6에 `tests/performance`(벤치 전용 suite 제외)를 넣을지 **Queen 결정 요청**.
+- **N-A01 PB-T01 파일 위치** — TEST_PLAN §3.13 머리는 `tests/unit/presentation/test_perf_budgets.gd`, 지시는 "`tests/performance/**`의 PB-T01 파일". 그런데 C6(`run_tests.sh`)는 `tests/unit·integration·module·scenario`만 돌린다 → `tests/performance`에 두면 R3 `not_executed`. 그래서 **`tests/unit/presentation/procedural/test_procedural_mesh_budgets.gd`**(내 소유 경로)에 두었고 예산 값 파일만 지시대로 `tests/performance/budgets.json`. 판정기는 파일 위치를 보지 않는다(R1~R3 영향 없음). **관련 — PS-T11**: `--phase 2`부터 `tests/performance`에 suite ≥ 1이 있어야 하는데 이 폴더에 suite를 두면 C6가 안 돌린다(위와 같은 이유) — P2-C의 BENCH suite가 들어올지, C6에 `tests/performance`(벤치 전용 suite 제외)를 넣을지 **Queen 결정 요청**. 실측: `--phase 2`에서 PS-T11 = "no suite in tests/performance (phase 2)"로 실패(내 변경 전에도 같음 — 이 폴더엔 suite가 없었다). V6 정적 개수(`judge_ci.py` TEST_SUITE_ROOTS)는 `tests/performance`를 세지 않으므로 벤치 전용 suite를 두어도 V6는 깨지지 않는다.
 - **N-A02 삼각형 예산 두 표가 다름** — GAME_DESIGN §9.5(보코 ≤ 600, NPC ≤ 500, 타일 ≤ 24, 나무 ≤ 120, 바위 ≤ 60, 허브 ≤ 60 k)와 PERFORMANCE_PLAN §5.2(3,000 · 2,000 · 60 · 300 · 150 · 40,000). 지시대로 `budgets.json` = PERFORMANCE_PLAN §5.2. 실제 값은 디자인 목표도 대부분 맞춘다: 보코 599 · NPC 266~400 · 나무 79/49 · 바위 24/**62**(GD 60 초과 2) · 보드 타일 **36**(GD 24 초과 — 깎은 모서리 + 잔디 띠, PP 60 안) · 허브 섬 556 · 작은 섬 218 · 집 100 · 꾸미기 30~104. PB-T01은 리그의 **숨긴 효과 메시까지** 센다(엄격). 제안: GAME_DESIGN §9.5를 "디자인 목표", §5.2를 "검사 상한"으로 문구 정리.
 - **N-A03 turn은 방향을 바꾸지 않는다(계약 질문)** — §9.1 "제자리 애니메이션만 · 이동은 리그 밖"을 방향에도 적용: 리그는 0.12 m 깡충 + 회전 쪽으로 기울기·살짝 비틀기 + 착지 찌그러짐만 하고 끝나면 쉬는 자세(루트 회전 0). **실제 90° 회전은 리그 밖**(PlayerController / ActorView가 같은 길이 `get_state_duration(&"turn")`/speed로 트윈) — §9.2 그림에 회전 주체가 안 적혀 있어 확인 요청. params `{"direction": &"left"|&"right"}`(기본 right).
 - **N-A04 jump의 포물선(계약 질문)** — params에 `height_delta`가 **있으면**(퍼즐) 몸(Model 노드)에 정점 0.4 m + 0.25 m × max(오르는 단, 0)(높이 한 단 = 0.5 m, GAME_DESIGN §9.6 — 직선 이동 중간점 위로 "0.4 m + 오르는 높이의 절반")의 호를 더하고 블롭 그림자를 줄인다. **없으면**(탐험 — 물리가 몸을 띄움) 제자리 동작만(겹쳐 두 번 뛰지 않게). §9.1 params 예시에 이 뜻을 적을 것을 제안.
@@ -81,4 +81,6 @@
 | 창 모드 미리보기 1차 | 26장 — 문제 발견: 상자 몸이 TV 로봇처럼 보임, 팔이 몸에 붙어 안 보임, 하늘 환경광에 색이 회청·올리브로 틀어짐, 깎지 않은 상자 면 감김 방향 반대(집 창·문이 안 보임), 섬 윗면 바큇살 무늬 → 모두 고침(N-A14·N-A15, `add_box` 면 방향, 들로네 윗면) |
 | `run_tests.sh --add tests/unit/presentation/{procedural,characters}`(1차) | 31 중 실패: push_warning이 런타임 오류로 집계(N-A07), 팩토리 해제 뒤 꾸미기 해석 Callable 무효(해석 람다를 넘기도록 고침), 압축 법선 근사 비교 → 고친 뒤 **31/31 통과, orphans 0** |
 | 같은 폴더 + `tests/unit/tools`(효과음·대장 뒤) | **104/104 통과**, orphans 0 |
-| 중간 커밋 | `087c68f`(생성기·리그·키·PB-T01) |
+| 중간 커밋 | `087c68f`(생성기·리그·키·PB-T01) · `57d69b5`(효과음·대장·메모) |
+| `tools/ci/run_ci.sh`(`57d69b5`) | run_id `20261129T224242Z-57d69b5-2w0c` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · testcase **457**(V6 xml=static=457, 기준선 424 + 33) · L1 `LAYER_CHECK RESULT: PASS violations=0 files=257` · V3 `CHECK files=242 errors=0` · orphans 0 · G1 warn(dirty = 미추적 `character_rig.gd.uid` 하나 — N-A13) |
+| `tools/ci/run_ci.sh --phase 2`(`57d69b5`) | run_id `20261129T224426Z-57d69b5-vxbv` · FAIL failed_checks=6(예상 — 다른 작업자 몫·창 모드·dirty): R1 missing 8 = PB-T02·T03·T04·T06·T08·T09·SCN-01·SCN-02(P2-B·P2-C 몫), R3 failed 1 = PS-T11(N-A01), not_executed 3 = 창 모드 IT-LO-06·08·IT-SL-04(`--windowed` 안 줌), T1 = scene_perf·asset_check 없음(P2-C), G1 dirty. **PB-T01은 missing·failed·not_executed 어디에도 없음**(executed_passed 115에 포함) |
