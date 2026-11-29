@@ -34,8 +34,6 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 	var ctrl := _ControlCursor.new(bytes)
 	var stack: Array[Dictionary] = []
 	var depth_reported: bool = false
-	var in_order: bool = true          # 문제가 위치 순서로 쌓였나(끝 쉼표만 뒤늦게 쌓일 수 있다)
-	var last_offset: int = -1
 	var n: int = bytes.size()
 	var i: int = 0
 	while i < n:
@@ -67,9 +65,6 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 				var where: String = _path_of(stack, stack.size()) + "." + key if is_key else _path_of(stack, stack.size() + 1)
 				out.append(LexIssue.make(&"JSON_PARSE_ERROR", raw_ctrl, lines.line_of(raw_ctrl), _code_point_name(bytes[raw_ctrl]),
 						where))
-			if not out.is_empty():
-				in_order = in_order and out[out.size() - 1].offset >= last_offset
-				last_offset = out[out.size() - 1].offset
 			i = end + 1
 			continue
 		if c == _LBRACE or c == _LBRACKET:
@@ -80,8 +75,6 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 				depth_reported = true
 				out.append(LexIssue.make(&"JSON_DEPTH_EXCEEDED", i, lines.line_of(i), str(stack.size()),
 						_path_of(stack, stack.size())))
-				in_order = in_order and i >= last_offset
-				last_offset = i
 			i += 1
 			continue
 		if c == _RBRACE or c == _RBRACKET:
@@ -91,8 +84,6 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 				if comma_at >= 0:
 					out.append(LexIssue.make(&"JSON_TRAILING_COMMA", comma_at, lines.line_of(comma_at),
 							"}" if c == _RBRACE else "]", _path_of(stack, stack.size())))
-					in_order = in_order and comma_at >= last_offset
-					last_offset = maxi(last_offset, comma_at)
 				stack.pop_back()
 			i += 1
 			continue
@@ -112,8 +103,6 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 		if c < _SPACE:
 			# 문자열 밖의 공백 아닌 제어 문자 — Godot는 32 이하를 모두 공백으로 건너뛰지만 JSON 공백은 넷뿐(RFC 8259 §2)
 			out.append(LexIssue.make(&"JSON_PARSE_ERROR", i, lines.line_of(i), _code_point_name(c), _path_of(stack, stack.size())))
-			in_order = in_order and i >= last_offset
-			last_offset = i
 			i += 1
 			continue
 		# 숫자·리터럴 토큰
@@ -129,11 +118,17 @@ static func scan(bytes: PackedByteArray, max_depth: int = MAX_DEPTH) -> Array[Le
 		if not _is_standard_scalar(token):
 			out.append(LexIssue.make(&"JSON_NONSTANDARD_NUMBER", start, lines.line_of(start), token,
 					_path_of(stack, stack.size() + 1)))
-			in_order = in_order and start >= last_offset
-			last_offset = start
-	if not in_order:
+	# 문제는 거의 언제나 위치 순으로 쌓인다(끝 쉼표만 닫는 괄호에서 뒤늦게) — 이미 순서대로면 정렬하지 않는다
+	if not _sorted_by_offset(out):
 		out.sort_custom(func(a: LexIssue, b: LexIssue) -> bool: return a.offset < b.offset)
 	return out
+
+
+static func _sorted_by_offset(issues: Array[LexIssue]) -> bool:
+	for j: int in range(1, issues.size()):
+		if issues[j].offset < issues[j - 1].offset:
+			return false
+	return true
 
 
 ## 여는 따옴표 위치 → 닫는 따옴표 위치(없으면 -1). 앞 백슬래시 개수가 홀수면 이스케이프된 따옴표다.
@@ -153,8 +148,8 @@ static func _string_end(bytes: PackedByteArray, open_at: int) -> int:
 	return -1
 
 
-## 키 비교는 이스케이프를 푼 값으로("a"와 "a"도 같은 키 — MODULE_SYSTEM §3.5.3 Phase 1 추가 사항).
-## 😀 같은 서로게이트 쌍은 Godot JSON처럼 글자 하나(U+1F600)로 합친다 — Godot가 두 키를 같게 보고 덮기 때문(검토 A-09).
+## 키 비교는 이스케이프를 푼 값으로("a"와 "\u0061"도 같은 키 — MODULE_SYSTEM §3.5.3 Phase 1 추가 사항).
+## "\uD83D\uDE00" 같은 서로게이트 쌍은 Godot JSON처럼 글자 하나(U+1F600)로 합친다 — Godot가 두 키를 같게 보고 덮기 때문(검토 A-09).
 ## 짝 없는 반쪽 서로게이트는 Godot가 파싱에서 거부하므로 전제 밖이지만, 글자로 만들지 않고 이스케이프 글자 그대로 둔다(엔진 오류 줄 없음).
 ## 백슬래시는 UTF-8 여러 바이트 글자의 일부가 될 수 없으므로 그 위치에서 잘라도 글자가 깨지지 않는다.
 static func _decode_key(bytes: PackedByteArray, from: int, to: int) -> String:

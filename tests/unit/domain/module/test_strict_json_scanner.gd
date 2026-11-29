@@ -124,6 +124,9 @@ func test_raw_control_characters_are_rejected() -> void:
 			assert_str(issues[0].detail).override_failure_message(text.c_escape()).is_equal(String(want[2]))
 	# 한 문자열에 여러 개여도 그 문자열당 하나
 	assert_int(_scan('{"a": "1\n2\n3\t4"}').size()).is_equal(1)
+	# 끝 쉼표(닫을 때 뒤늦게 쌓임)와 그 뒤 제어 문자 — 결과는 위치 순
+	var mixed := _scan('{"a": [1,' + String.chr(1) + ']}')
+	assert_array(_codes(mixed)).contains_exactly(["JSON_TRAILING_COMMA", "JSON_PARSE_ERROR"])
 	# 이스케이프한 제어 문자·문자열 밖 공백·탭 들여쓰기·CRLF는 깨끗하다
 	assert_array(_scan('{\r\n\t"a": "x\\ny\\t\\u0001",\r\n\t"b": [ 1 ,\t2 ]\r\n}')).is_empty()
 
