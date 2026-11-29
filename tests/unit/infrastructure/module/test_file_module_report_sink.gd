@@ -30,5 +30,5 @@ func test_writes_report_json_and_creates_folder() -> void:
 	var d: Dictionary = data
 	assert_str(String(d["format"])).is_equal("boko.module_report")
 	assert_str(String(((d["modules"] as Array)[0] as Dictionary)["status"])).is_equal("loaded")
-	assert_bool(text.contains("/Users/") or text.contains("/home/")).is_false()   # 논리 경로만(D-011)
+	assert_str(String(((d["modules"] as Array)[0] as Dictionary)["path"])).is_equal("res://modules/alpha_world")   # 논리 경로만(D-011)
 	assert_int(sink.write(null)).is_equal(ERR_INVALID_PARAMETER)

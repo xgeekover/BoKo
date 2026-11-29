@@ -11,7 +11,38 @@
 | 1. 정본 읽기 | 완료 | WAVE1_BRIEF, PHASE1_PLAN, PHASE1_NOTES, BRIEF §8·D-041~043, ARCHITECTURE §2·§4·§5.1·§5.5·§5.9·§5.13·§5.14·§6.1·§7·§10.1·§13, MODULE_SYSTEM §1~§5·§12, DATA_MODEL §1~§3·§8·§9·§13·§14, TEST_PLAN §3.9 |
 | 2. 실측 | 완료 | Godot 4.7.2 스크래치(`build/scratch/d/p`): `get_string_from_utf8()`·`get_as_text()`가 UTF-8 BOM을 **조용히 지운다**(N-D22), `ResourceLoader.list_directory(없는 폴더)` = `[]`(오류 출력 없음), 폴더 항목은 `"name/"`, `JSON.parse('{"a":1,"a":2,}')` = OK·`{"a":2.0}`(중복 키 뒤 값·끝 쉼표 통과), `01` 통과, 정수는 float, 실패 parse는 오류 출력 없이 코드만 |
 | 3. 구현(코드) | 완료 | 커밋 `d5e61cd` — domain/module(+schema), domain/stage StageDefinition(P1 필드), application/module·world·stage·game, infrastructure/module·resource. `check_scripts` = `CHECK files=114 errors=0`, `check_layers.sh` = `LAYER_CHECK RESULT: PASS violations=0 files=115` |
-| 4. 테스트 대역·고정 견본·테스트 | 진행 중 | |
+| 4. 테스트 대역·고정 견본·테스트 | 완료 | 대역 2(`InMemoryModuleSource`·`FakeAssetLoader`), 고정 견본 `tests/fixtures/modules/valid/{alpha_world,beta_world}`(PNG 썸네일 + `.import` 커밋), 테스트 suite 17개·testcase 121개(아래 표) |
+| 5. 전체 CI | 완료(보고 참고) | 커밋 상태 = FAIL 1건(남의 파일 — Q-D1), 그 한 줄을 임시로 고친 사본 = PASS(실행 기록 표) |
+
+### 만든 테스트 (계획 ID = LK-T08·T09만, 나머지는 ID 없음 — R2)
+
+| 파일 | testcase | 대상 · 대역 |
+|---|---|---|
+| `tests/unit/infrastructure/resource/test_resource_manager.gd` | 6 | **LK-T08** `test_resource_manager_cache_hit` · **LK-T09** `test_release_scope_drops_refs` + 스레드 로딩 합치기·범위 거부·resolve·노드 0. 실물 ResourceLoader·고정 견본(대역 없음) |
+| `tests/unit/infrastructure/module/test_res_module_source.gd` | 6 | ResModuleSource 실물 + `user://test/res_module_source/`(BOM) |
+| `tests/unit/infrastructure/module/test_file_module_report_sink.gd` | 1 | 실물 파일 `user://test/file_module_report_sink/` |
+| `tests/integration/module/test_module_boot_fixtures.gd` | 2 | ResModuleSource(실물) → 검증·해석·등록 → WorldManager·ResourceManager world 범위. StubLocalization·StubReportSink·StubClock·StubSave |
+| `tests/unit/domain/module/test_strict_json_scanner.gd` | 9 | 중복 키(중첩·배열·이스케이프)·끝 쉼표·앞자리 0·깊이 64/65·오탐 없음 |
+| `tests/unit/domain/module/test_module_manifest.gd` | 12 | 11개 필수 필드 누락·신원 단락·SemVer·정수·로컬라이즈 키·경로 탈출·확장자·stage_list·의존·로케일·모르는 키·scripts·from_dict |
+| `tests/unit/domain/module/test_world_definition.gd` | 7 | world_id·정수·필수·네임스페이스·UnlockSpec 꼴·"언제나 열림"·색·마커·rig |
+| `tests/unit/domain/module/test_world_registry.gd` | 5 | 등록·조회·정렬(order → id)·중복(모듈·NsId) 원자적 거부·freeze·거르개 |
+| `tests/unit/domain/module/test_dependency_resolver.gd` | 6 | 없음·선택 없음·버전(상한 배타)·순환 2·3 + 고리 의존자·자기·중복·빈 범위·신뢰·전파·위상 순서 결정성 |
+| `tests/unit/domain/stage/test_stage_definition.gd` | 4 | P1 필드·필수 필드·네임스페이스·kind·from_dict |
+| `tests/unit/application/module/test_module_validator.gd` | 16 | 정상·manifest 없음·parse 줄·BOM·객체 아님·크기·어휘(FULL/릴리스/디버그)·신원 단락·디렉터리·Core 버전 경계·필수 파일·자산·stage 파일 신원·external 신뢰·NsId 중복·참조·미션 이중·S-7·Core 자산 키·BOOT 단락 vs FULL·정렬·I-8 |
+| `tests/unit/application/module/test_module_service.gd` | 9 | 등록 순서·격리·ID_DUPLICATE_MODULE(builtin끼리/external만)·의존 전파·필터 + 의존 포함(읽기 0)·런타임 문제·unavailable·카탈로그 거부 되돌리기·두 번 부르기·보고 자르기·정렬 |
+| `tests/unit/application/world/test_world_manager.gd` | 6 | 카드 순서·open/locked·SV-4·별·check_enter 3코드·entry_scene·첫 월드·진입 실패 → unavailable·열린 월드 0 |
+| `tests/unit/application/world/test_progress_snapshot.gd` | 3 | boko.save 사전 읽기·last_location·tutorial_done·is_first_run |
+| `tests/unit/application/stage/test_stage_manager.gd` | 7 | 카드·기본 잠금·진행·check_open 코드·초안 복원/변경 시에만 저장·깨진 초안 보존·두 번째 open = close(&"next") |
+| `tests/unit/application/game/test_game_manager.gd` | 18 | **전이표 전체 표 시험**(6 Flow × 12 흐름 요청 — 허용 = bad_transition 아님, 거부 = Route·Flow 그대로) + T1·T1d·T2·T3·T4·T5·T6·T7·T8·T9·T10·T11·T12·T13·T14(떠나는 순서 ②③④)·T15·T16(순서·1회·전환 중)·T17·T18(5경우)·GM-1·GM-4·GM-5 |
+| `tests/unit/application/game/test_route_and_state.gd` | 4 | Route 생성 함수·target_flow·to_dict·GameState 이름 |
+
+공용 보조 `tests/unit/application/game/flow_test_support.gd`(class_name 없음 — 남의 포트·서비스 대역을 tests/support에 만들지 않기 위해): `StubSave`(SaveManager 계약 메서드만)·`StubSaveData`·`StubPlatform`·`StubClock`·`CollectSink`·`StubLocalization`·`StubReportSink`.
+
+### Mock(대역) 사용 목록 (REQ-PROC-026 보고용)
+
+- `tests/support/` (내 소유, class_name): **InMemoryModuleSource**(ModuleSourcePort — validator·service·world·stage·game 단위 테스트), **FakeAssetLoader**(AssetLoaderPort — WorldManager·GameManager 단위 테스트). FakeModuleProbe는 만들지 않았다(P1에 ModuleProbePort를 부르는 코드 없음).
+- 파일 안 내부 대역(class_name 없음): StubSave·StubSaveData(SaveManager·SaveData — P1-B 소유), StubPlatform(PlatformPort — FakePlatform은 P1-B), StubClock(ClockPort — FakeClock은 P1-B), StubLocalization(LocalizationManager — P1-C), StubReportSink(ModuleReportSink), CollectSink(LogSinkPort — MemoryLogSink는 P1-C).
+- 대역 없이 실물: ResourceManager·ResModuleSource·FileModuleReportSink 테스트(실제 res:// 고정 견본·user://test/), 통합 테스트의 ResModuleSource·ResourceManager.
 
 ## 자기 몫 계획 ID
 
@@ -55,7 +86,16 @@
 | 명령 | 결과 |
 |---|---|
 | `tools/ci/run_ci.sh` (기준선, `bf42b2c`) | run_id `20261129T052343Z-bf42b2c-7oal` · `CI_VERDICT RESULT: PASS failed_checks=0` · 22.7 s |
+| `check_scripts.gd` / `check_layers.sh` (구현 커밋 `d5e61cd` 뒤) | `CHECK files=114 errors=0` / `LAYER_CHECK RESULT: PASS violations=0 files=115` |
+| `run_tests.sh --add` 폴더별(스크래치 보조 `build/scratch/d/rt.sh`) | domain/module+stage 49 · application 60(→ 이후 64·22) · infrastructure+integration 15 — 모두 `0 errors | 0 failures` (중간에 고친 실패 3건: ① unavailable 모듈이 report_status에서 quarantined로 보임 → 수정 ② list_scope 정렬 기대값 ③ 노드 수가 프레임워크 노드 해제로 1 줄어듦 → "늘지 않음"으로) |
+| `tools/ci/run_ci.sh` (커밋 `b038074`) | `CI_VERDICT RESULT: FAIL failed_checks=2` — V2·V5 = `tests/unit/application/ports/test_port_contracts.gd:74`(P1-A 파일) 하나뿐: `StageDefinition.from_dict({})`가 not_implemented라고 단언하는데 §13.0·골격 머리대로 P1-D가 from_dict를 실제로 만들었다(Q-D1). V6 xml=226 static=226, L1 PASS files=137, PI PASS |
+| `tools/ci/run_ci.sh --phase 1` (커밋 `b7319c5`) | FAIL failed_checks=5(다른 작업자 몫 정상 — R1 missing 54 = SD·IT-SL·IT-LO·L10N·LG·LK-T01·T03·T05·T10·ES-T12, T1 I18N_CHECK 없음, R3 failed = PS-T13(Core 카탈로그 — P1-C)). **내 몫 LK-T08·LK-T09·MT-067은 missing·failed·not_executed 어디에도 없음**(found 64 / executed_passed 63), XML에 `test_resource_manager_cache_hit`·`test_release_scope_drops_refs` testcase 있음·failure 0 |
+| 위 FAIL 한 줄만 임시로 `has_error_code(&"STAGE_MISSING_FIELD")`로 바꾼 사본으로 `tools/ci/run_ci.sh` (커밋하지 않고 `git checkout`으로 되돌림) | run_id `20261129T060655Z-b7319c5-8lil` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · V3 `CHECK files=134 errors=0` · V6 xml=229 static=229 · V11 summary=229 · L1 `PASS violations=0 files=138` |
 
 ## Queen 결정 요청
 
-(작업하면서 채운다)
+- **Q-D1 (CI를 막는 한 줄 — 다른 작업자 파일)**: `tests/unit/application/ports/test_port_contracts.gd:74` `assert_bool(StageDefinition.from_dict({}).has_error_code(&"not_implemented")).is_true()` — P1-A 골격 시점의 단언이다. ARCHITECTURE §13.0 "StageDefinition — P1은 필드·from_dict만 실제"이고 골격 머리가 "P1-D가 채운다"라 내 구현으로 이 줄이 깨진다. 소유 규칙(WAVE1_BRIEF §2)대로 고치지 않았다. **제안**: 그 줄을 `has_error_code(&"STAGE_MISSING_FIELD")`(빈 사전 = 머리 필드 없음)로 바꾼다 — 임시 사본으로 PASS 확인(실행 기록 표). P1-B·C는 이 줄과 무관(같은 함수의 나머지는 P3 스텁).
+- **Q-D2 ProgressView API(P1-B)**: N-D01. 병합 때 ProgressView에 `world_unlocked/world_completed/stage_completed/stage_best_stars/stage_attempts/last_location/tutorial_done` 같은 질의가 생기면 `ProgressSnapshot` 안만 그쪽으로 바꾼다(호출부 변경 0). 결정: 그 메서드 이름을 P1-B와 맞출지, P1은 `get_data().to_dict()` 다리를 유지할지.
+- **Q-D3 정본 정정 제안(계약 문서)**: N-D02(ModuleCandidate·ResolutionPlan 위치·issues 타입), N-D04(RegisteredWorld.stages), N-D05(get_cosmetic·get_achievement = P4), N-D06(ModuleValidator P1 생성자), N-D13(StageManager의 world_unavailable 판정 통로), N-D14·N-D15·N-D16·N-D17(전이표 해석 4건), N-D25(포트 get_root).
+- **Q-D4 P1-E(조립)에 넘길 것**: CompositionRoot가 ① `ModuleServiceOptions.validation.is_debug_build = platform.is_debug_build()`(안 넣으면 디버그 부팅도 어휘 검사를 건너뛴다 — §3.5.4) ② `module_filter`·`include_filter_dependencies` ← AppConfig ③ `FileModuleReportSink(save_root + "logs/module_report.json")`, 잠금 held면 null ④ `ModuleService.report_updated → EventManager.module_report_ready` 중계 연결(EV-1 — ModuleService 의존에 EventManager가 없다) ⑤ `ResourceManager(asset_keys, logger, instrument = profile ∈ {debug, test, bench})` ⑥ `module_probe`는 P1에 null 가능(N-D24) ⑦ HUB 실패 대체 월드맵 Route의 `args.notice_key`(N-D17)를 월드맵 화면이 토스트로 ⑧ `AppConfig.dev_unlock_all`은 P1 WorldManager가 보지 않는다(AppConfig 의존 없음 — P4).
+- **Q-D5 vault 적립**: 재사용 가치가 있는 실측 2건(Godot 4.7.2 UTF-8 해석이 BOM을 조용히 지움 · `ResourceLoader.list_directory(없는 폴더)` = 오류 없이 `[]`)은 프로젝트 규칙(BRIEF §7-10 저장소 밖 쓰기 금지)에 따라 적립하지 않았다 — Queen이 정한다.
