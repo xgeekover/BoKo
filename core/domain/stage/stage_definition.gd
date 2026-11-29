@@ -1,12 +1,103 @@
 class_name StageDefinition
 extends RefCounted
-## [P1 스텁, ARCHITECTURE §13.0] 스테이지 정의(`boko.stage`, DATA_MODEL §7).
-## P1에서 실제가 될 부분(필드·from_dict — 스테이지 카드·잠금 판정용)은 P1-D가 채운다. 나머지 의미는 P3·P4.
+## 스테이지 정의(`boko.stage`, DATA_MODEL §7.2). [ARCHITECTURE §13.0 — P1은 필드·from_dict만 실제(P1-D)]
+## P1 실제: 머리·신원(stage_id·mission_id·kind)·카드 문구 키·잠금 조건 꼴, 그리고 필수 필드의 존재·컨테이너 타입.
+## board·entities·actor·goals·palette·par·hints·reference_solutions 등 **내용 규칙(G7)은 P3·P4** — 원본을 보관해
+## P3의 BoardSimulation·PaletteSpec 등이 같은 사전에서 읽는다(to_dict()는 받은 원본 그대로).
+
+const FORMAT: String = "boko.stage"
+const KINDS: Array[String] = ["normal", "tutorial", "challenge"]
+const KNOWN_KEYS: Array[String] = ["format", "schema_version", "stage_id", "mission_id", "kind", "title_key", "briefing_key",
+		"success_key", "learning", "board", "entities", "actor", "goals", "palette", "starter_program", "par", "stars",
+		"hints", "reference_solutions", "rewards", "unlock", "execution_limits", "resource_rules", "presentation", "tutorial"]
+## 필수 컨테이너(DATA_MODEL §7.2 "필수 Y") — P1은 존재·타입만
+const REQUIRED_OBJECTS: Array[String] = ["learning", "board", "actor", "goals", "palette", "par"]
+const REQUIRED_ARRAYS: Array[String] = ["hints", "reference_solutions"]
+
+var schema_version: int = 0
+var stage_id: StringName = &""
+var mission_id: StringName = &""           # 없으면 &""
+var kind: StringName = &"normal"
+var title_key: String = ""
+var briefing_key: String = ""
+var success_key: String = ""
+var unlock: Dictionary = {}                # UnlockSpec 원본. has_unlock == false면 "stage_list 바로 앞 스테이지 완료"(§7.2 기본)
+var has_unlock: bool = false
+var starter_program: Dictionary = {}       # boko.program 원본(없으면 {}) — 해석은 ProgramModel.from_dict
+var goals: Dictionary = {}                 # GoalSet 원본(evaluate 등 — 의미 P3)
+var palette: Dictionary = {}               # Palette 원본 — PaletteSpec.from_dict(P3)
+var execution_limits: Dictionary = {}      # 부분 ExecutionLimits 원본 — ExecutionLimits.merge(P3)
+var _source: Dictionary = {}
 
 
-static func from_dict(_d: Dictionary) -> Result:
-	return Result.failure_code(&"not_implemented", "StageDefinition.from_dict is not implemented yet")
+## module_id = 이 스테이지를 담은 모듈(네임스페이스 판정 기준). 머리가 틀리면 null.
+static func parse(d: Dictionary, issues: Array[SchemaIssue], module_id: String) -> StageDefinition:
+	var r := SchemaReader.new("STAGE", issues)
+	if not r.check_header(d, FORMAT):
+		return null
+	var s := StageDefinition.new()
+	s._source = d.duplicate(true)
+	s.schema_version = Ids.to_json_int(d["schema_version"])
+	s.stage_id = r.read_own_ns_id(d, "stage_id", "$", module_id)
+	var mid: Variant = r.read_string(d, "mission_id", "$", false, "", true)
+	if mid != null and mid != "":
+		if Ids.is_ns_id(mid):
+			s.mission_id = StringName(mid)
+		else:
+			r.add_error(&"ID_BAD_NSID", "$.mission_id", "\"%s\" is not a valid <module_id>.<local_id>" % str(mid), {"value": mid})
+	var k: Variant = r.read_string(d, "kind", "$", false, "normal")
+	if k != null:
+		if KINDS.has(k):
+			s.kind = StringName(k)
+		else:
+			r.bad_value("$.kind", "kind in [normal, tutorial, challenge]", k)
+	var tk: Variant = r.read_loc_key(d, "title_key", "$", true)
+	if tk != null:
+		s.title_key = tk
+	var bk: Variant = r.read_loc_key(d, "briefing_key", "$", true)
+	if bk != null:
+		s.briefing_key = bk
+	var sk: Variant = r.read_loc_key(d, "success_key", "$", false, true)
+	if sk != null:
+		s.success_key = sk
+	for key: String in REQUIRED_OBJECTS:
+		r.read_object(d, key, "$", true)
+	for key: String in REQUIRED_ARRAYS:
+		r.read_array(d, key, "$", true)
+	var g: Variant = d.get("goals", null)
+	if typeof(g) == TYPE_DICTIONARY:
+		s.goals = g
+	var p: Variant = d.get("palette", null)
+	if typeof(p) == TYPE_DICTIONARY:
+		s.palette = p
+	var sp: Variant = r.read_object(d, "starter_program", "$", false, true)
+	if sp != null:
+		s.starter_program = sp
+	var el: Variant = r.read_object(d, "execution_limits", "$", false)
+	if el != null:
+		s.execution_limits = el
+	var un: Variant = r.read_object(d, "unlock", "$", false, true)
+	if un != null:
+		s.unlock = un
+		s.has_unlock = true
+		r.check_unlock_spec(un, "$.unlock")
+	r.warn_unknown(d, KNOWN_KEYS, "$")
+	return s
+
+
+## goals.evaluate(기본 on_program_end — DATA_MODEL §7.5) → RunOptions.goal_evaluate
+func goal_evaluate() -> StringName:
+	var v: Variant = goals.get("evaluate", "on_program_end")
+	return StringName(v) if typeof(v) == TYPE_STRING else &"on_program_end"
+
+
+static func from_dict(d: Dictionary) -> Result:
+	var issues: Array[SchemaIssue] = []
+	var sid: Variant = d.get("stage_id", "")
+	var ns: String = Ids.namespace_of(sid) if typeof(sid) == TYPE_STRING else ""
+	var s: StageDefinition = parse(d, issues, ns)
+	return SchemaIssue.to_result(s, issues)
 
 
 func to_dict() -> Dictionary:
-	return {}
+	return _source.duplicate(true)
