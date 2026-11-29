@@ -83,12 +83,14 @@ func test_switch_updates_open_screen() -> void:
 		if String(before["shown"]) == String(d["shown"]):
 			unchanged.append(d["path"] + " = " + String(d["shown"]))
 	assert_array(unchanged).override_failure_message("not translated: " + str(unchanged)).is_empty()
-	# 영어 슬로건은 미정(OD-20) — en에서 숨김, ko로 돌아오면 다시 보인다
+	# 공식 영어 슬로건(OD-20, 2026-11-29 사용자 결정) — en에서도 보이고 그 문장이다
 	var slogan: Label = screen.find_child("Slogan", true, false) as Label
-	assert_bool(slogan.is_visible_in_tree()).is_false()
+	assert_bool(slogan.is_visible_in_tree()).is_true()
+	assert_str(slogan.atr(slogan.text)).is_equal("Build with code, learn through adventure!")
 	sh.services.settings.set_locale("ko")
 	await sh.frames(1)
 	assert_bool(slogan.is_visible_in_tree()).is_true()
+	assert_str(slogan.atr(slogan.text)).is_equal("코딩으로 만들고, 모험으로 배우는 세상!")
 
 
 ## @test-id IT-LO-03

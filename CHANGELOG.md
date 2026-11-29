@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-### Added — Phase 1 (Core Foundation, 2026-11-29 — 게이트 PASS, 승인 대기)
+### Added — Phase 1 (Core Foundation, 2026-11-29 — 게이트 PASS, 2026-11-29 승인)
 - Core 매니저: GameManager(전이표 T1~T18) · SceneManager · WorldManager·StageManager(골격) · ResourceManager · SaveManager(원자적 저장·복구·지문 충돌 방지·실행 잠금) · SettingsService · LocalizationManager(ko·en 실행 중 전환) · EventManager · BokoLog
 - 셸·화면: App·Main·CompositionRoot, 메인 메뉴·설정(소리·언어)·일시정지·안내·부팅 오류, 디버그 시험 씬, 글꼴 Jua + Pretendard(OFL 1.1)
 - 모듈·월드 정보 검증(manifest·world 수준), 엄격 JSON 검사

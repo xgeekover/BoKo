@@ -99,8 +99,6 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	quit.pressed.connect(_on_quit)
 	right.add_child(quit)
 	_buttons.append(quit)
-	services.events.locale_changed.connect(_on_locale_changed)
-	_update_slogan()
 
 
 func bind_ui(ui: UIManager) -> void:
@@ -149,13 +147,6 @@ func _on_quit_confirmed() -> void:
 	_services.game.request_quit()
 
 
-func _on_locale_changed(_locale: String) -> void:
-	_update_slogan()
-
-
-func _update_slogan() -> void:
-	if _slogan != null:
-		_slogan.visible = _services.localization.get_locale() != "en"   # OD-20
 
 
 ## Compact(1280×720 논리 등): 바깥 여백 48, 메뉴 묶음 폭 448·버튼 높이 80/64(WF-02 Compact). 왼쪽 글은 줄바꿈으로 줄어든다.

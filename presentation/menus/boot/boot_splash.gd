@@ -35,8 +35,6 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	version.offset_bottom = -float(UiTokens.GAP_M)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(version)
-	services.events.locale_changed.connect(_on_locale_changed)
-	_update_slogan()
 
 
 func _ready() -> void:
@@ -44,11 +42,3 @@ func _ready() -> void:
 		DevSceneFallback.ensure(self)   # F6 단독 실행(§4.3-3 — B-04)
 
 
-func _on_locale_changed(_locale: String) -> void:
-	_update_slogan()
-
-
-## OD-20: 공식 영어 슬로건이 정해지기 전에는 en에서 숨긴다
-func _update_slogan() -> void:
-	if _slogan != null and _services != null:
-		_slogan.visible = _services.localization.get_locale() != "en"

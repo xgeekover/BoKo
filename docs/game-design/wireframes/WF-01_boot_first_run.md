@@ -30,7 +30,7 @@
 |---|---|---|---|
 | 로고 | 480×360 | `assets/ui/brand/logo_boko.svg`(독자 IP, GD) · `core.brand.name`(ko "보코"/en "BoKo", REQ-BRAND-004) | — |
 | 핵심 메시지 | 1줄 | `core.brand.message` = "CODE · PLAY · EXPLORE"(두 로케일 같은 값) | — |
-| 슬로건 | 1줄 | `core.brand.slogan` = ko 「코딩으로 만들고, 모험으로 배우는 세상!」(글자 단위 일치, REQ-BRAND-008) · en 미정(Q-12) — 정해지기 전에는 en에서 슬로건 줄을 숨긴다(키 값은 임시 영문안 "Make it with code, learn it on an adventure!"을 넣고 `TODO(Q-12)` 표시) | — |
+| 슬로건 | 1줄 | `core.brand.slogan` = ko 「코딩으로 만들고, 모험으로 배우는 세상!」(글자 단위 일치, REQ-BRAND-008) · en 「Build with code, learn through adventure!」(공식 — OD-20 사용자 결정 2026-11-29, 두 언어 모두 표시) |
 | 진행 막대 | 640×16 | — | 부팅이 1 s 넘으면 나타남(UX-R15) |
 
 - 입력: 아무 곳 클릭·아무 키 = 건너뛰기(부팅 작업이 끝났을 때만 효과, 아니면 막대만 보임).

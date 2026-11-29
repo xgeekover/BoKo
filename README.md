@@ -9,8 +9,8 @@
 | 항목 | 상태 |
 |---|---|
 | Phase 0 — 분석·상세 설계 | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
-| Phase 1 — Core Foundation | **완료 · 사용자 승인 대기** ([결과 보고](docs/phase-reports/PHASE1_REPORT.md)) — 게이트 `CI_VERDICT RESULT: PASS`(테스트 424 + 창 4) |
-| Phase 2 — 3D Character Adventure | 승인 후 시작 |
+| Phase 1 — Core Foundation | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE1_REPORT.md)) — 게이트 `CI_VERDICT RESULT: PASS`(테스트 424 + 창 4) |
+| Phase 2 — 3D Character Adventure | **계획 중** |
 
 ## 기술 스택
 
