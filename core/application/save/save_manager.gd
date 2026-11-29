@@ -27,8 +27,8 @@ const DEBOUNCE_MS: int = 30000
 const MAX_SAVE_BYTES: int = 4 * 1024 * 1024     # DATA_MODEL §1.5 — 이보다 큰 저장은 쓰지 않는다(SD-T19)
 const LOG_CATEGORY: StringName = &"save"
 ## 보호자용 안내 키(해요체, D-035 — UI_UX_SPEC §10.3·WF-14 §4). Core 카탈로그(P1-C)에 있어야 한다.
-const NOTICE_RECOVERED: String = "core.ui.notice.save_recovered"
-const NOTICE_CORRUPT_NEW: String = "core.ui.notice.save_corrupt_new"
+const NOTICE_RECOVERED: String = "core.ui.notice.recovered_backup"
+const NOTICE_CORRUPT_NEW: String = "core.ui.notice.created_after_corrupt"
 const NOTICE_READ_ONLY: String = "core.ui.notice.read_only"
 const KEY_SAVE_FAILED: String = "core.ui.toast.save_failed"
 const KEY_SAVE_CONFLICT: String = "core.parent.save_conflict"

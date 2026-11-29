@@ -108,7 +108,7 @@ func test_recovery_order_primary_tmp_bak_new() -> void:
 	_storage.put_text(&"slot_1", B, _save_text(3))
 	var r1 := _manager().load_or_create()
 	assert_str(String(r1.status)).is_equal("recovered_tmp")
-	assert_str(r1.notice_key).is_equal("core.ui.notice.save_recovered")
+	assert_str(r1.notice_key).is_equal("core.ui.notice.recovered_backup")
 	assert_int(_coins_in(_storage.get_text(&"slot_1", P))).is_equal(5)   # 복구 쓰기 — PRIMARY가 되살아남
 	# (나) tmp도 손상 → bak 사용
 	_reset()
@@ -119,9 +119,9 @@ func test_recovery_order_primary_tmp_bak_new() -> void:
 	var r2 := sm2.load_or_create()
 	assert_str(String(r2.status)).is_equal("recovered_backup")
 	assert_int(sm2.get_data().coins).is_equal(3)
-	assert_str(r2.notice_key).is_equal("core.ui.notice.save_recovered")
+	assert_str(r2.notice_key).is_equal("core.ui.notice.recovered_backup")
 	assert_int(r2.errors.size()).is_equal(2)
-	assert_array(_toasts).is_equal(["core.ui.notice.save_recovered"])
+	assert_array(_toasts).is_equal(["core.ui.notice.recovered_backup"])
 	# (다) 모두 손상 → 새 저장 + 알림
 	_reset()
 	_storage.put_text(&"slot_1", P, "garbage")
@@ -130,10 +130,10 @@ func test_recovery_order_primary_tmp_bak_new() -> void:
 	var sm3 := _manager()
 	var r3 := sm3.load_or_create()
 	assert_str(String(r3.status)).is_equal("created_after_corrupt")
-	assert_str(r3.notice_key).is_equal("core.ui.notice.save_corrupt_new")
+	assert_str(r3.notice_key).is_equal("core.ui.notice.created_after_corrupt")
 	assert_int(sm3.get_data().coins).is_equal(0)
 	assert_int(r3.errors.size()).is_equal(3)
-	assert_array(_toasts).is_equal(["core.ui.notice.save_corrupt_new"])
+	assert_array(_toasts).is_equal(["core.ui.notice.created_after_corrupt"])
 	assert_int(_coins_in(_storage.get_text(&"slot_1", P))).is_equal(0)   # 새 저장이 PRIMARY에
 	# (라) 본이 정상이면 tmp·bak은 보지 않는다(본 = 직전 정상본, §5.4 표)
 	_reset()
