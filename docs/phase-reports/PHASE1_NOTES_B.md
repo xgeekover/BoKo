@@ -61,6 +61,7 @@
 | `build/scratch/P1-B/quick.sh check · layers · test <dir>`(반복용, 격리 HOME) | 각 단계 `CHECK errors=0`·`LAYER_CHECK RESULT: PASS violations=0` · suite별 전부 PASS(위 반증 확인 포함) |
 | `tools/ci/run_ci.sh` (작업 후, 커밋 `8f15bd9` + 플랫폼 테스트 작업 트리) | run `20261129T055728Z-8f15bd9-0jq8` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · V6 `xml=158 static=158` · L1 `violations=0 files=108` · R2 `dup=0 orphan=0 placement=0` · R3 `not_executed=0 failed=0` |
 | `tools/ci/run_ci.sh --phase 1` (커밋 `ac48f7f`) | run `20261129T055808Z-ac48f7f-0rva` · `FAIL failed_checks=5`(V2·V5·T1·R1·R3 — 다른 작업자 몫, 정상) · `required_tests.json`: required 118 · found 91 · executed_passed 90 · **P1-B 몫 29개(SD-T01~T23·T25·T27~T29 = 27 + IT-SL-05·06) 모두 missing·failed·not_executed에 없음** · missing 27 = ES-T12·IT-LO-01·03~08·IT-SL-01~04·11·12·L10N-T01~T04·LG-T01·T02·LK-T01·T03·T05·T08~T10·**SD-T26**(N-B22 — P1-E로) · failed = PS-T13(Core 카탈로그 — P1-C) · PS-T11(통합 suite ≥ 1)은 이 작업의 integration suite로 풀림 |
+| `tools/ci/run_ci.sh` (최종, 커밋 `c49d2a1`) | run `20261129T060059Z-c49d2a1-r9zg` · **`CI_VERDICT RESULT: PASS failed_checks=0`** · V6 `xml=158 static=158`(기준선 108 + P1-B 50) · L1 `violations=0` · R2 `dup=0 orphan=0 placement=0` · R3 `not_executed=0 failed=0` |
 
 ## 정본과 다르게 한 곳 / 보충 (Queen 검토 요청)
 
