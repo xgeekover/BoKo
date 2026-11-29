@@ -9,6 +9,8 @@
 | 단계 | 상태 | 비고 |
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree가 이미 `eab15b7`(수정 라운드 지시 커밋). 기준선 `tools/ci/run_ci.sh` = `CI_VERDICT RESULT: PASS failed_checks=0`(run `20261129T104245Z-eab15b7-rpkk`, C6 364 testcase) |
+| 1. 지적별 수정(실패 먼저) | 완료 | A-05 `7ea4ea2` · A-09·A-10·A-13 `dd99046`(+정리 `307005c`) · A-07 `1d857ed` · A-08 `ce2d764` · A-11 `73e883c` · A-12·F-04 `4158f7c` · F-03 `f5f1011` · F-06 `d023dff` · B-09 `eaf4cea`(리소스 suite는 `7ea4ea2`) |
+| 2. 끝 조건 | 아래 실행 기록 | `run_ci.sh` PASS(C6 380). `--phase 1`은 창 모드 ID 2개(P1-E 몫 IT-LO-06·IT-SL-04 — `--windowed` 없이는 R3 not_executed, 검토 B 머리 글 그대로)만 FAIL → `--phase 1 --windowed` = PASS(run `20261129T111942Z-307005c-4i5i`) |
 
 ## 지적별 표
 
@@ -53,8 +55,28 @@
 | R-9 | ARCHITECTURE §5.14.4 끝 "P1 진행 읽기(v0.9 — 임시 다리, D-044 D44-7 정리 대상)" 글머리 · §10.1 트리 `world/` 줄 | "WorldManager·StageManager·GameManager는 `core/application/world/progress_snapshot.gd`(`ProgressSnapshot` — `SaveManager.get_data()`의 `to_dict()`만 읽음 …)로 진행을 본다. …" · `#   WorldManager, WorldCard, ProgressSnapshot(v0.9 P1 임시 다리 — D-044 D44-7 정리 대상)` | "**P1 진행 읽기**: WorldManager·StageManager·GameManager는 `SaveManager.get_progress_view()`(§5.14.7 `ProgressView`)만 읽는다 — 저장을 고치지 않는다(SM-3). (v0.9의 임시 다리 `ProgressSnapshot`은 Phase 1 수정 라운드 F-06에서 지움)" · `#   WorldManager, WorldCard` | F-06 |
 | R-3 (결정 요청) | MODULE_SYSTEM §4.2 I-8 또는 §3.5.3 | (없음) | (선택) "파일 하나의 어휘 문제는 처음 200개만 기록하고 `JSON_*` 대신 경고 한 줄 `… {n} more lexical issues omitted`" — Queen이 채택할 때만 | N-FX2-01: 선형이어도 64 × 512 KiB 최악 입력은 수십 초 |
 
+## Mock(대역) 사용
+
+- `tests/support/` 대역: **InMemoryModuleSource**(ModuleSourcePort — 검증기·서비스·월드·스테이지·흐름 단위 테스트, 이번에 `get_root()`·로케일 `namespace` 추가), **FakeAssetLoader**(WorldManager 테스트), **MemoryLogSink**(FX-3 소유 — 쓰기만, B-09 단언).
+- 파일 안 내부 대역(class_name 없음): `flow_test_support.gd`의 StubSave(이제 `get_progress_view()`가 사전에서 SaveData를 채움)·StubPlatform·StubClock·StubLocalization·StubReportSink, `test_progress_view_reads.gd`의 ViewOnlySave(`get_data()` = null).
+- 실물: ResourceManager + ResourceLoader(고정 견본 자산), ResModuleSource(고정 견본 폴더 — 견본 정본 형식 시험 포함), StrictJsonScanner·ModuleValidator·ModuleService·WorldRegistry·WorldManager·StageManager·GameManager·ProgressView·SaveData, EngineErrorCapture(서로게이트 시험).
+
+## Queen 결정 요청 · 다른 작업자에게
+
+- **Q-FX2-1** 날 제어 문자 코드: `JSON_PARSE_ERROR` 재사용(지금, R-1) vs 새 코드(N-FX2-02).
+- **Q-FX2-2** 파일당 어휘 문제 기록 상한(R-3, N-FX2-01) — 채택하면 스캐너 반환 내용·FULL 보고 의미가 바뀐다.
+- **Q-FX2-3** `tests/unit/application/ports/test_port_contracts.gd` PORTS 표에 `get_root` 추가(R-6 — Queen 소유 파일).
+- **FX-3에게**: `StrictJsonScanner.scan()` 공개 이름·반환 형태 그대로. 새로 `JSON_PARSE_ERROR` LexIssue(날 제어 문자, `detail` = `U+XXXX`)가 나올 수 있다 — JsonCatalogLoader의 메시지 표에 한 줄 필요. 저장소 Core 카탈로그는 모두 깨끗하다(실행 기록).
+- **FX-1에게**: `core/domain/save/progress_view.gd`에 읽기 둘(`get_stage_attempts`·`is_tutorial_done`)만 더했다 — 기존 질의는 그대로.
+
 ## 실행 기록
 
 | 명령 | 결과 |
 |---|---|
 | `tools/ci/run_ci.sh`(기준선, 수정 전) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261129T104245Z-eab15b7-rpkk` |
+| suite별 확인 `build/scratch/fx2/rt.sh <res://…>`(= `tools/ci/run_tests.sh --add …`, 격리 HOME) | 지적마다 고치기 전 실패·고친 뒤 통과(위 표의 출력은 이 실행에서 옮김). 최종 `res://tests/unit` + `res://tests/integration/module` = `350 test cases, 0 failures` |
+| `tools/ci/run_ci.sh`(B-09 뒤, `eaf4cea`) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261129T111309Z-eaf4cea-m4or`, C6 380 testcase, V7 0 hits, L1 `LAYER_CHECK RESULT: PASS violations=0 files=228` |
+| `tools/ci/run_ci.sh`(최종 코드, `307005c`, dirty=False) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261129T111530Z-307005c-8k6y`, C6 380 testcase |
+| `tools/ci/run_ci.sh --phase 1`(`307005c`) | `CI_VERDICT RESULT: FAIL failed_checks=1` — run `20261129T111657Z-307005c-6gm5`, 실패 = R3 `not_executed=['IT-LO-06(windowed)', 'IT-SL-04(windowed)']`(창 모드 ID — `--windowed` 없이 도는 게이트는 언제나 이 둘이 빠진다). `missing_in_source=[]`·`failed=[]`, 내 몫 LK-T08·LK-T09 실행·통과 |
+| `tools/ci/run_ci.sh --phase 1 --windowed`(`307005c`, dirty=False) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261129T111942Z-307005c-4i5i`, C6 380 · W1 3 testcase, R1 `required=118 missing=0`, R3 `not_executed=0 failed=0` |
+| 저장소 JSON 엄격 읽기(Python `json.load`, `localization/*/*.json`·`core/data/**`·`tests/fixtures/modules/**` 21개) | 실패 0 — 새 제어 문자 검사로 FX-3의 JsonCatalogLoader 전환 때 새로 걸릴 Core 카탈로그 없음 |
