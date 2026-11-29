@@ -390,8 +390,10 @@ func _write_conflict_copy(text: String, reason: StringName) -> Error:
 	return ERR_UNAVAILABLE
 
 
-## SM-5: 메모리 유지, write_failed + events.save_failed, ERROR 로그. 다음 저장 시점에 다시 시도한다(더러움 유지).
+## SM-5: 메모리 유지, write_failed + events.save_failed, ERROR 로그. 다음 저장 시점(디바운스·flush·즉시 저장)에 다시 시도한다
+## — 쓰지 못한 진행이 메모리에 있으므로 더러움으로 표시한다.
 func _report_failure(e: BokoError) -> void:
+	_dirty = true
 	_error(e.message, {"code": String(e.code), "error": e.args.get("error", OK), "reason": e.args.get("reason", "")})
 	write_failed.emit(e)
 	if _events != null:
