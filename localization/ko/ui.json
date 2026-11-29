@@ -15,8 +15,6 @@
     "core.ui.back": "뒤로",
     "core.ui.close": "닫기",
     "core.ui.ok": "알겠어",
-    "core.ui.next": "다음",
-    "core.ui.skip": "건너뛰기",
     "core.ui.undo": "되돌리기",
     "core.ui.loading": "불러오는 중",
     "core.ui.loading.wait": "조금만 기다려 줘…",

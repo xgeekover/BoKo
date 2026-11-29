@@ -15,8 +15,6 @@
     "core.ui.back": "Back",
     "core.ui.close": "Close",
     "core.ui.ok": "OK",
-    "core.ui.next": "Next",
-    "core.ui.skip": "Skip",
     "core.ui.undo": "Undo",
     "core.ui.loading": "Loading",
     "core.ui.loading.wait": "Just a moment…",

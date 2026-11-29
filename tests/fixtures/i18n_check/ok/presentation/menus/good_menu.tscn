@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[node name="GoodMenu" type="Control"]
+
+[node name="Title" type="Label" parent="."]
+text = "core.brand.product_name"
+
+[node name="Run" type="Button" parent="."]
+tooltip_text = "core.ui.menu.start"
+text = "core.ui.menu.start"
+
+[node name="Count" type="Label" parent="."]
+text = "0 / 3"
+
+[node name="Empty" type="Label" parent="."]
+text = ""

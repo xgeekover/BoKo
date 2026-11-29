@@ -1,0 +1,10 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Grown-ups corner and notices for grown-ups. Phase 1 has only the save-conflict notice (ARCHITECTURE §5.14.7 SM-8 — key sent by SaveManager via save_failed).",
+  "messages": {
+    "core.parent.save_conflict": "BoKo was also open in another window. Progress from this window was kept separately."
+  }
+}
