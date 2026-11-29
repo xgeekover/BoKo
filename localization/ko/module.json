@@ -1,0 +1,11 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "모듈(섬) 상태 안내 — 아이용(MODULE_SYSTEM 아이 행 문구 그대로). 진행 기록이 있는데 이번 실행에 섬을 불러오지 못했을 때.",
+  "messages": {
+    "core.module.resting.title": "이 섬은 지금 쉬고 있어요",
+    "core.module.resting.body": "모은 별 {stars}개는 잘 보관하고 있어요. 어른에게 이 화면을 보여 주세요."
+  }
+}

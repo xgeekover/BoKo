@@ -1,0 +1,11 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Module (island) status notices for children (MODULE_SYSTEM child row). Shown when an island with saved progress could not be loaded in this run.",
+  "messages": {
+    "core.module.resting.title": "This island is resting right now",
+    "core.module.resting.body": "Your {stars} stars are safely kept. Please show this screen to a grown-up."
+  }
+}

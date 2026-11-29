@@ -71,7 +71,11 @@ func test_program_model_stub_round_trips_draft() -> void:
 
 
 func test_p1_stubs_report_not_implemented() -> void:
-	assert_bool(StageDefinition.from_dict({}).has_error_code(&"not_implemented")).is_true()
+	# StageDefinition.from_dict는 P1-D가 실제 구현(§13.0 — Queen Q-D1 승인): 빈 사전은 필드 누락으로 거부
+	var sd: Result = StageDefinition.from_dict({})
+	assert_bool(sd.ok).is_false()
+	assert_bool(sd.has_error_code(&"STAGE_MISSING_FIELD")).is_true()
+	assert_bool(sd.has_error_code(&"not_implemented")).is_false()
 	assert_bool(ExecutionLimits.from_dict({}).has_error_code(&"not_implemented")).is_true()
 	var reg := BlockRegistry.new(CoreInfo.core_version())
 	assert_bool(reg.register_catalog({}).has_error_code(&"not_implemented")).is_true()
