@@ -45,6 +45,8 @@
 ## 실제로 돌린 명령과 결과
 
 - `tools/ci/run_ci.sh`(A-06까지 고친 뒤, 커밋 `e7981dd` + 메모만 고친 트리) → 마지막 줄 `CI_VERDICT RESULT: PASS failed_checks=0`, C6 testcase 382(V6 `xml=382 static=382`, 기준선 364 + 이번 회귀 18), L1 `LAYER_CHECK RESULT: PASS violations=0 files=229`(run `20261129T110704Z-e7981dd-01b1`).
+- `tools/ci/run_ci.sh --phase 1`(커밋 `13e50d3`, 깨끗한 트리) → `CI_VERDICT RESULT: FAIL failed_checks=1` — R3 `not_executed=2`가 **창 모드 ID 둘뿐**(`IT-LO-06(windowed)`·`IT-SL-04(windowed)` — headless `--phase 1`은 창 모드 W1을 돌리지 않으므로 구조상 늘 이렇다, 검토 B 요약 "fail-open 아님" 항목과 같음). R1 `required=118 missing=0`, `failed=[]`, 자기 몫 ID(SD-T12~T23·T25·T27~T29·IT-SL-05·06·11·12) 전부 실행·통과(run `20261129T110857Z-13e50d3-1ey6`).
+- `tools/ci/run_ci.sh --phase 1 --windowed`(커밋 `9f7202f`, 깨끗한 트리) → 마지막 줄 **`CI_VERDICT RESULT: PASS failed_checks=0`**, C6 382 · W1 3 testcase, R1 `required=118 missing=0`, R3 `not_executed=0 failed=0`(run `20261129T111053Z-9f7202f-2fj0`).
 - suite 단위: `BOKO_GODOT_HOME=build/scratch/fx1/home tools/ci/run_tests.sh --report-dir res://build/scratch/fx1/rep/<t> --add <suite>`(격리 HOME — 메인·다른 worktree와 `user://`를 나누지 않게). 위 표의 "고치기 전/고친 뒤" 줄은 모두 이 실행의 출력에서 옮겼다.
 - 테스트는 실제로 기다리지 않는다: 잠금 하트비트·재확인·재시도, 저장 재시도·읽기 재시도 모두 FakeClock(`sleep_ms`)이나 기록 Callable. 권한 0(`FileAccess.set_unix_permissions`)은 macOS P1 실측(APFS `noowners` 볼륨에서도 열기 실패 = `ERR_FILE_CANT_OPEN` 확인) — 권한을 무시하는 파일 시스템이면 테스트가 "cannot make … unreadable here"로 실패해 조용히 통과하지 않는다.
 
