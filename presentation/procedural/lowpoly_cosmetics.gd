@@ -76,10 +76,10 @@ static func hat_leaf() -> LowPolyMeshBuilder:
 static func outfit_scarf() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	b.color = Color("#FFC83D")
-	octagon_band(b, Vector2(0.315, 0.295), 0.095, 0.06, 0.045, 0.0)
+	octagon_band(b, Vector2(0.296, 0.276), 0.11, 0.06, 0.04, 0.0)   # 둥근 몸(초타원) 그 높이 단면에 맞춤
 	b.color = Color("#F2A91E")
-	b.add_box(Vector3(0.03, 0.16, 0.07), Vector3(0.355, -0.08, -0.12))
-	b.add_box(Vector3(0.03, 0.12, 0.07), Vector3(0.36, -0.06, -0.2))
+	b.add_box(Vector3(0.03, 0.16, 0.07), Vector3(0.335, -0.08, -0.1))
+	b.add_box(Vector3(0.03, 0.12, 0.07), Vector3(0.335, -0.06, -0.18))
 	return b
 
 
@@ -100,14 +100,16 @@ static func outfit_glasses() -> LowPolyMeshBuilder:
 ## 길잡이 깃발(hand_r): 대 + 삼각 깃발 + 꼭대기 공
 static func acc_flag() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
+	# 손 앞(−Z)으로 조금 내밀어 쥔다 — 팔을 따라 몸 옆에 숨지 않게
+	var hold := Vector3(0.02, 0.0, -0.075)
 	b.color = Color("#B5835A")
-	b.add_cylinder(0.014, 0.014, 0.46, 5, Vector3(0.0, -0.08, 0.0))
+	b.add_cylinder(0.014, 0.014, 0.6, 5, hold + Vector3(0.0, -0.1, 0.0))
 	b.color = LowPolyPalette.BOKO_POUCH
-	b.transform = Transform3D(Basis(Vector3.FORWARD, deg_to_rad(-90.0)), Vector3(0.09, 0.3, 0.0))
+	b.transform = Transform3D(Basis(Vector3.FORWARD, deg_to_rad(-90.0)), hold + Vector3(0.09, 0.4, 0.0))
 	b.add_prism(0.14, 0.17, 0.012, Vector3.ZERO)
 	b.transform = Transform3D.IDENTITY
 	b.color = LowPolyPalette.BOKO_HAT
-	b.add_sphere(Vector3(0.025, 0.025, 0.025), 5, 3, Vector3(0.0, 0.39, 0.0))
+	b.add_sphere(Vector3(0.025, 0.025, 0.025), 5, 3, hold + Vector3(0.0, 0.53, 0.0))
 	return b
 
 

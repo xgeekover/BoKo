@@ -37,6 +37,16 @@
     { "key": "core.mesh.acc_map_roll", "kind": "mesh", "source": "procedural:acc_map_roll" },
     { "key": "core.mesh.acc_hardhat", "kind": "mesh", "source": "procedural:acc_hardhat" },
     { "key": "core.mesh.acc_bread_hat", "kind": "mesh", "source": "procedural:acc_bread_hat" },
-    { "key": "core.mesh.acc_scarf", "kind": "mesh", "source": "procedural:acc_scarf" }
+    { "key": "core.mesh.acc_scarf", "kind": "mesh", "source": "procedural:acc_scarf" },
+
+    { "key": "core.sfx.foot_grass", "kind": "sfx", "source": "res://assets/audio/sfx/foot_grass.tres" },
+    { "key": "core.sfx.jump", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_digital_audio/phaseJump1.ogg" },
+    { "key": "core.sfx.land", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_impact_sounds/impactSoft_medium_000.ogg" },
+    { "key": "core.sfx.interact", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/pluck_002.ogg" },
+    { "key": "core.sfx.ui_tap", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/click_001.ogg" },
+    { "key": "core.sfx.success_1", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI10.ogg" },
+    { "key": "core.sfx.success_2", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI02.ogg" },
+    { "key": "core.sfx.success_3", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_STEEL02.ogg" },
+    { "key": "core.sfx.fail", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI05.ogg" }
   ]
 }
