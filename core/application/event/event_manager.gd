@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## 구독 규칙(§4.4, REQ-ARCH-024 "씬 해제 뒤 남은 구독 0"):
 ## - Node는 자기 **메서드 Callable**로만 구독한다(`events.locale_changed.connect(_on_locale_changed)`) — 대상이 해제되면
-##   엔진이 연결을 끊는다. **람다 구독 금지**: LK-T10 실측(4.7.2) — 람다는 만든 객체에 묶이지만 람다가 붙잡은(capture)
-##   다른 객체가 해제돼도 연결은 남는다(tests/unit/application/event/test_event_manager.gd LK-T10, PHASE1_NOTES_C N-C07).
+##   엔진이 연결을 끊는다. **람다 구독 금지** — LK-T10 실측(4.7.2, tests/unit/application/event/test_event_manager.gd):
+##   메서드 Callable·self를 쓰는 람다는 객체 해제 때 끊기지만, self를 쓰지 않는 람다·바깥에서 만든 람다(객체를 붙잡음)·
+##   RefCounted 안 람다는 해제 뒤에도 **연결이 남는다**(붙잡은 객체가 해제된 람다를 부르면 엔진 오류) — PHASE1_NOTES_C N-C07.
 ## - RefCounted 구독자는 자기 dispose()에서 직접 끊는다.
 ## - EV-1: 중계되는 사실(locale_changed·settings_changed·save_failed·module_report_ready)의 원본 서비스 신호는
 ##   application 안 구독자 전용, presentation은 이 버스만 구독한다.

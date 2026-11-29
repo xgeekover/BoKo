@@ -3,7 +3,8 @@ extends RefCounted
 ## LG-T01(P1-E)이 실제로 만들어진 로그 파일·module_report.json·to_dict() 결과·perf 표식 줄에 돌리고,
 ## LG-T02가 고정 견본으로 이 검사기 자체를 검증한다(아무것도 안 잡는 거짓 통과 방지).
 ## class_name 없이 static 함수만 — 쓰는 쪽: `const PrivacyScan = preload("res://tools/development/privacy_scan.gd")`.
-## 엔진·OS를 부르지 않는다(글자 비교만) — OS 사용자 이름·user:// 실제 경로는 부르는 쪽(tests 계층)이 구해서 넘긴다.
+## 판정은 글자 비교만 한다(OS를 부르지 않는다 — scan_file()은 FileAccess로 읽기만). OS 사용자 이름·user:// 실제 경로는
+## 부르는 쪽(tests 계층 — R-16 예외)이 구해서 terms로 넘긴다.
 ##
 ## 찾는 것(kind):
 ##   "nickname"  — terms.nicknames의 각 글자(그대로, 대소문자 구분)
