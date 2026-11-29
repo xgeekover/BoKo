@@ -10,6 +10,8 @@ extends SaveStoragePort
 ##   PRIMARY가 없으면 3·4를 건너뛴다(BACKUP을 지우지 않고 남겨 둔다 — 바꿔 넣을 PRIMARY가 없으므로).
 ##   어느 단계에서 멈춰도 PRIMARY·BACKUP·TEMP 중 하나에 직전 정상본 이상이 남는다 — 단계별 상태는 §5.4 표 그대로.
 ## 지문 = "<size>:<modified_unix>:<sha256 hex>"(없음 FP_ABSENT, 있는데 못 읽음 FP_UNREADABLE).
+## 읽기 열기(read_text·get_fingerprint): 있는 파일이 열리지 않으면 같은 간격(50 ms × 최대 3회)으로 다시 연다 — 부팅 순간 백신·색인기가
+##   잠깐 잡은 파일 때문에 "저장 안 하는 실행"(SaveManager C-2)이 되지 않게. 끝내 못 열면 io_error·FP_UNREADABLE.
 ## 내구성: flush() 뒤 close(). fsync까지 내려가는지는 미확인(ARCHITECTURE G-13 · U-AR-21) — 대신 읽기 쪽 검증이 거른다.
 ## 테스트 훅: set_fault_injector(f) — f(step: StringName) -> Error. OK가 아니면 그 단계의 그 시도를 실패로 본다(SD-T22·T27).
 
@@ -55,7 +57,7 @@ func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult:
 	if not FileAccess.file_exists(path):
 		r.status = &"not_found"
 		return r
-	var f := FileAccess.open(path, FileAccess.READ)
+	var f: FileAccess = _open_read(path)
 	if f == null:
 		r.status = &"io_error"
 		return r
@@ -122,7 +124,7 @@ func get_fingerprint(doc: StringName) -> String:
 	var path: String = _root + SaveFileNames.copy_name(doc, Copy.PRIMARY)
 	if not FileAccess.file_exists(path):
 		return FP_ABSENT
-	var f := FileAccess.open(path, FileAccess.READ)
+	var f: FileAccess = _open_read(path)
 	if f == null:
 		return FP_UNREADABLE
 	var size: int = f.get_length()
@@ -178,7 +180,8 @@ func exists(doc: StringName, copy: Copy = Copy.PRIMARY) -> bool:
 static func sha256_hex(bytes: PackedByteArray) -> String:
 	var hc := HashingContext.new()
 	hc.start(HashingContext.HASH_SHA256)
-	hc.update(bytes)
+	if not bytes.is_empty():   # 빈 배열 update는 엔진 오류 줄을 찍는다(0바이트 저장 파일 — 전원 끊김 흔적). 빈 입력의 해시는 그대로 맞다
+		hc.update(bytes)
 	return hc.finish().hex_encode()
 
 
@@ -191,6 +194,18 @@ func _inject(step: StringName) -> Error:
 	if typeof(v) != TYPE_INT:
 		return OK
 	return v
+
+
+## 있는 파일 읽기 열기 — 첫 시도 + 최대 RETRY_COUNT번 다시 시도(사이마다 RETRY_DELAY_MS). 끝내 못 열면 null.
+## (실패 주입 단계 없음 — 쓰기 단계 기록을 흐리지 않게. 테스트는 실제 권한으로 연다·못 연다를 만든다.)
+func _open_read(path: String) -> FileAccess:
+	for attempt: int in range(RETRY_COUNT + 1):
+		if attempt > 0:
+			_sleep.call(RETRY_DELAY_MS)
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f != null:
+			return f
+	return null
 
 
 ## 첫 시도 + 최대 RETRY_COUNT번 다시 시도, 사이마다 RETRY_DELAY_MS. 성공 OK, 최종 실패 ERR_FILE_CANT_WRITE.

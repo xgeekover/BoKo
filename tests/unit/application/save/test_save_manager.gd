@@ -506,3 +506,91 @@ func test_every_unreadable_copy_preserved() -> void:
 	var r4 := _manager().load_or_create()
 	assert_str(String(r4.status)).is_equal("recovered_tmp")
 	assert_array(Array(r4.preserved)).is_equal(["slot_1.corrupt-%d.json" % t])
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(검토 A-04 — 계약 변경 C-2)
+
+## C-2: "열 수 없음(I/O 오류)" ≠ "깨짐" ≠ "충돌". 있는 PRIMARY가 열리지 않으면 읽을 수 있는 최선본(BACKUP 등)으로 놀되 이번 실행은
+## 저장하지 않는다 — 쓰기·충돌 사본·보관본 정리 0, 보호자 안내(core.ui.notice.save_unavailable) 1회(불러오기 결과의 notice_key).
+func test_unopenable_primary_runs_without_saving() -> void:
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, _save_text(10))
+	_storage.set_unreadable(&"slot_1", SaveStoragePort.Copy.PRIMARY)
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.BACKUP, _save_text(5))
+	var sm := _manager()
+	var conflicts: Array = []
+	var read_only_events: Array = []
+	sm.conflict_detected.connect(func(n: String) -> void: conflicts.append(n))
+	sm.read_only_changed.connect(func(v: bool) -> void: read_only_events.append(v))
+	var r := sm.load_or_create()
+	assert_str(String(r.status)).override_failure_message("status=%s conflict=%s writes=%d" % [r.status, sm.has_conflict(),
+			_storage.write_attempts]).is_equal("unavailable")
+	assert_str(r.notice_key).is_equal("core.ui.notice.save_unavailable")
+	assert_bool(sm.is_save_unavailable()).is_true()
+	assert_int(sm.get_data().coins).is_equal(5)   # 읽을 수 있는 최선본
+	assert_bool(sm.has_conflict()).is_false()
+	assert_bool(sm.is_read_only()).is_false()    # M-5·SM-8 뜻의 읽기 전용이 아니다(메인 메뉴 "업데이트해 주세요" 문구가 뜨지 않게)
+	assert_int(_storage.write_attempts).is_equal(0)
+	# 이번 실행 저장 0: 디바운스·즉시 저장·초안·종료 flush·진행 처음부터
+	sm.get_data().coins = 105
+	sm.mark_dirty(&"runs_total")
+	_clock.advance(DEBOUNCE_PLUS)
+	sm.poll()
+	assert_int(sm.save_now(&"stage_success")).is_equal(ERR_UNAVAILABLE)
+	sm.put_draft(&"adventure_island.s01", {"format": "boko.program", "schema_version": 1, "next_node_seq": 1,
+			"variables": [], "functions": [], "main": []})
+	assert_bool(sm.get_draft(&"adventure_island.s01").is_empty()).is_false()   # 메모리에는 있다
+	assert_int(sm.flush()).is_equal(ERR_UNAVAILABLE)
+	var reset := sm.reset_progress()
+	assert_bool(reset.has_error_code(&"save_unavailable")).is_true()
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_int(_storage.count_files("saves/slot_1.conflict-")).is_equal(0)
+	assert_int(_storage.count_files("saves/slot_1.corrupt-")).is_equal(0)
+	assert_array(conflicts).is_empty()
+	assert_array(read_only_events).is_empty()
+	assert_array(_save_failed).is_empty()   # "다른 창" 안내도, 쓰기 실패 토스트도 없다 — 안내는 notice_key 하나
+	assert_array(_toasts).is_empty()
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	# 다음 실행에 파일이 다시 열리면 원래 PRIMARY 그대로 — 진행이 되돌아가지 않았다
+	_storage.set_unreadable(&"slot_1", SaveStoragePort.Copy.PRIMARY, false)
+	var sm2 := _manager()
+	assert_str(String(sm2.load_or_create().status)).is_equal("loaded")
+	assert_int(sm2.get_data().coins).is_equal(10)
+	sm2.get_data().coins = 11
+	assert_int(sm2.save_now(&"stage_success")).is_equal(OK)
+
+
+## 같은 규칙의 다른 자리: 되살리기 순서에서 정상본보다 앞에 있는 사본이 열리지 않으면 그 사본이 가장 새것일 수 있다 —
+## 되살리기 쓰기가 그것을 덮거나(1단계 TEMP) 지우지(3단계 BACKUP) 않게 저장하지 않는다. 읽을 사본이 하나도 없으면 기본값으로.
+func test_unopenable_copy_before_a_good_one_disables_saving() -> void:
+	const P := SaveStoragePort.Copy.PRIMARY
+	const B := SaveStoragePort.Copy.BACKUP
+	const TMP := SaveStoragePort.Copy.TEMP
+	# (가) PRIMARY 없음 + TEMP 열리지 않음(5단계 중단 흔적일 수 있다) + BACKUP 정상
+	_storage.put_text(&"slot_1", TMP, _save_text(9))
+	_storage.set_unreadable(&"slot_1", TMP)
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	var r := _manager().load_or_create()
+	assert_str(String(r.status)).is_equal("unavailable")
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	# (나) PRIMARY 손상 + BACKUP 열리지 않음 → 기본값으로 놀되 손상본 보관·새 저장 쓰기도 없다(옛 BACKUP을 지우지 않게)
+	_reset()
+	_storage.put_text(&"slot_1", P, "garbage")
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	_storage.set_unreadable(&"slot_1", B)
+	var sm2 := _manager()
+	var r2 := sm2.load_or_create()
+	assert_str(String(r2.status)).is_equal("unavailable")
+	assert_int(sm2.get_data().coins).is_equal(0)
+	assert_int(_storage.write_attempts).is_equal(0)
+	assert_str(_storage.get_text(&"slot_1", P)).is_equal("garbage")
+	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	# (다) 열리지 않는 사본이 정상본 **뒤**에 있으면(읽지 않음) 평소대로
+	_reset()
+	_storage.put_text(&"slot_1", P, _save_text(6))
+	_storage.put_text(&"slot_1", B, _save_text(4))
+	_storage.set_unreadable(&"slot_1", B)
+	var sm3 := _manager()
+	assert_str(String(sm3.load_or_create().status)).is_equal("loaded")
+	assert_bool(sm3.is_save_unavailable()).is_false()
+	assert_int(sm3.save_now(&"x")).is_equal(OK)

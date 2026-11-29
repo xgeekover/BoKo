@@ -9,9 +9,14 @@ extends RefCounted
 ##   - TEMP·BACKUP에서 되살렸거나 손상 뒤 새로 시작하면 그 내용을 PRIMARY에 쓴다(복구 쓰기), 마이그레이션도 같다(M-4 —
 ##     slot_1.v<old>.premigrate.bak 보관 뒤 쓰기). 파일이 하나도 없으면(created_new) 불러오기 안에서는 쓰지 않는다.
 ##   - 더 새 버전 파일(M-5) = 읽기 전용(read_only_newer) — PRIMARY 쓰기 0, 안내 1회.
+##   - **열 수 없음(io_error) ≠ 깨짐 ≠ 충돌**(수정 라운드 C-2 — 검토 A-04): 순서상 정상본 앞의 사본이 있는데 열리지 않거나 PRIMARY 지문을
+##     읽지 못하면(FP_UNREADABLE) = 저장 안 하는 실행(status unavailable) — 읽을 수 있는 최선본(없으면 기본값)으로 놀되 이번 실행은
+##     쓰기·충돌 사본·보관(정리 포함) 0, 안내 notice_key = core.ui.notice.save_unavailable 1회 + WARN(save_unavailable) 1회.
+##     열리지 않는 사본은 가장 새것일 수 있다 — 되살리기 쓰기가 그것을 덮거나(TEMP) 지우지(BACKUP·옛 PRIMARY) 않게.
 ## 지문(SM-7): 기억하는 지문은 하나 = "이 실행이 마지막으로 본 PRIMARY". ① PRIMARY를 읽은 직후 ② 성공한 PRIMARY 쓰기마다 그 직후
 ##   (불러오기 안의 마이그레이션·복구 쓰기 포함). 모든 PRIMARY 쓰기 = write_text_atomic(DOC, text, 기억한 지문).
-##   ③ ERR_FILE_ALREADY_IN_USE → 충돌 모드(SM-8) ④ 그 밖 실패 → SM-5 + 디스크 내용이 방금 쓰려던 바이트와 같을 때만
+##   ③ ERR_FILE_ALREADY_IN_USE → 충돌 모드(SM-8). 단 지금 PRIMARY 지문이 FP_UNREADABLE이면(실행 중에 열리지 않게 됨) 충돌이 아니라
+##   SM-5 쓰기 실패(ERR_FILE_CANT_OPEN — 덮어쓰기 0, 더러움 유지, 다음 저장 시점에 다시 — C-2) ④ 그 밖 실패 → SM-5 + 디스크 내용이 방금 쓰려던 바이트와 같을 때만
 ##   지금 지문을 다시 기억(C-1 — 다르면 남의 쓰기이므로 이전 지문을 둔다 → 다음 쓰기가 충돌을 잡는다).
 ## 읽지 않은 상태(SM-10): load_or_create() 전에는 save_now·reset_progress = ERR_UNAVAILABLE, flush = OK(아무것도 안 함),
 ##   mark_dirty·put_draft·set_last_location = 무시 + WARN 1회(save, not_loaded). 기억한 지문은 ""(= FP_ABSENT)로 시작.
@@ -34,6 +39,7 @@ const LOG_CATEGORY: StringName = &"save"
 const NOTICE_RECOVERED: String = "core.ui.notice.recovered_backup"
 const NOTICE_CORRUPT_NEW: String = "core.ui.notice.created_after_corrupt"
 const NOTICE_READ_ONLY: String = "core.ui.notice.read_only"
+const NOTICE_SAVE_UNAVAILABLE: String = "core.ui.notice.save_unavailable"   # C-2 — 카탈로그 localization/<locale>/save.json
 const KEY_SAVE_FAILED: String = "core.ui.toast.save_failed"
 const KEY_SAVE_CONFLICT: String = "core.parent.save_conflict"
 
@@ -48,6 +54,7 @@ var _loaded: bool = false
 var _load_result: SaveLoadResult = null
 var _fingerprint: String = ""          # SM-10 안전장치: ""(= FP_ABSENT)로 시작
 var _read_only_newer: bool = false
+var _save_unavailable: bool = false    # C-2 — 이번 실행은 저장하지 않는다(저장 파일을 열 수 없음)
 var _conflict: bool = false
 var _conflict_suffix: String = ""
 var _conflict_name: String = ""
@@ -81,10 +88,16 @@ func load_or_create() -> SaveLoadResult:
 	_fingerprint = _storage.get_fingerprint(DOC)    # SM-7 ① — 읽은 직후(손상이어도 그 파일의 실제 지문)
 	var primary_bad: bool = false
 	var bad_copies: Array[SaveStoragePort.Copy] = []
+	var unopenable: Array[String] = []
 	var chosen: Dictionary = {}
 	for copy: SaveStoragePort.Copy in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.TEMP, SaveStoragePort.Copy.BACKUP]:
 		var rr: StorageReadResult = primary_read if copy == SaveStoragePort.Copy.PRIMARY else _storage.read_text(DOC, copy)
 		if rr.status == &"not_found":
+			continue
+		if rr.status == &"io_error":
+			# C-2: 열 수 없음은 깨짐이 아니다 — 보관하지 않고(복사도 같은 이유로 실패) 그 뒤 사본으로 넘어간다
+			result.errors.append(BokoError.make(&"save_io_error", "save file could not be opened", "", {"copy": _copy_label(copy)}))
+			unopenable.append(_copy_label(copy))
 			continue
 		var attempt: Dictionary = _interpret(rr, now)
 		if String(attempt["kind"]) == "bad":
@@ -98,6 +111,11 @@ func load_or_create() -> SaveLoadResult:
 		chosen = attempt
 		chosen["copy"] = copy
 		break
+
+	if _fingerprint == SaveStoragePort.FP_UNREADABLE and not unopenable.has("primary"):
+		unopenable.append("primary")   # 읽기는 됐는데 지문을 못 읽음 — 이 지문으로는 어떤 쓰기도 덮어쓰지 못한다
+	if not unopenable.is_empty():
+		return _finish_unavailable(result, chosen, now, unopenable)
 
 	# F-01(DATA_MODEL §12.5 "읽지 못한 파일은 보관"): 읽어 본 사본 중 못 쓴 것 전부 — 되살리기 쓰기가 TEMP(1단계)·옛 BACKUP(3단계)을
 	# 지우기 전에. 이름은 사본마다 다르다(PRIMARY corrupt-<t> · TEMP corrupt-<t>-tmp · BACKUP corrupt-<t>-bak).
@@ -138,6 +156,24 @@ func load_or_create() -> SaveLoadResult:
 		elif copy != SaveStoragePort.Copy.PRIMARY:
 			_write_primary(&"recovery")
 
+	return _finish_load(result)
+
+
+## C-2 저장 안 하는 실행: 읽을 수 있는 최선본(마이그레이션은 메모리에서만 — 보관·쓰기 0) 또는 기본값. 안내 1회(notice_key) + WARN 1회.
+func _finish_unavailable(result: SaveLoadResult, chosen: Dictionary, now: int, unopenable: Array[String]) -> SaveLoadResult:
+	_save_unavailable = true
+	_data = SaveData.create_default(now) if chosen.is_empty() else chosen["data"]
+	result.status = &"unavailable"
+	result.notice_key = NOTICE_SAVE_UNAVAILABLE
+	if not chosen.is_empty():
+		result.migrated_from = int(chosen["from_version"])
+	_warn("save file could not be opened — playing from the best readable copy, this run will not save",
+			{"code": "save_unavailable", "copies": Array(unopenable),
+			"source": "default" if chosen.is_empty() else _copy_label(chosen["copy"])})
+	return _finish_load(result)
+
+
+func _finish_load(result: SaveLoadResult) -> SaveLoadResult:
 	_loaded = true
 	result.read_only = is_read_only()
 	_load_result = result
@@ -179,13 +215,19 @@ func get_conflict_copy_name() -> String:
 	return _conflict_name
 
 
-## 30 s 디바운스 시작(이미 대기 중이면 그대로). 읽기 전용(M-5)이면 쓸 수 없으므로 시작하지 않는다(더러움만 기억).
+## C-2(수정 라운드): 저장 파일을 열 수 없어 이번 실행은 저장하지 않는다(status unavailable). is_read_only()(M-5·SM-8)와 따로 —
+## 메인 메뉴의 "새 버전" 문구가 이 경우에 뜨지 않게. 안내는 불러오기 결과의 notice_key 1회.
+func is_save_unavailable() -> bool:
+	return _save_unavailable
+
+
+## 30 s 디바운스 시작(이미 대기 중이면 그대로). 읽기 전용(M-5)·저장 안 하는 실행(C-2)이면 쓸 수 없으므로 시작하지 않는다(더러움만 기억).
 func mark_dirty(reason: StringName) -> void:
 	if not _loaded:
 		_warn_not_loaded("mark_dirty")
 		return
 	_dirty = true
-	if _read_only_newer or _debounce_pending:
+	if _read_only_newer or _save_unavailable or _debounce_pending:
 		return
 	_debounce_pending = true
 	_debounce_due_msec = _clock.now_msec() + DEBOUNCE_MS
@@ -200,7 +242,7 @@ func save_now(reason: StringName) -> Error:
 	if not _loaded:
 		_warn_not_loaded("save_now")
 		return ERR_UNAVAILABLE
-	if _read_only_newer:
+	if _read_only_newer or _save_unavailable:
 		return ERR_UNAVAILABLE
 	return _write_primary(reason)
 
@@ -222,7 +264,7 @@ func poll() -> void:
 func flush() -> Error:
 	if not _loaded:
 		return OK
-	if _read_only_newer:
+	if _read_only_newer or _save_unavailable:
 		return ERR_UNAVAILABLE
 	if not _dirty and not _debounce_pending:
 		return OK
@@ -267,7 +309,7 @@ func reset_progress() -> Result:
 	if not _loaded:
 		_warn_not_loaded("reset_progress")
 		return Result.failure_code(&"save_unavailable", "reset_progress before load_or_create", "", {"error": ERR_UNAVAILABLE})
-	if is_read_only():
+	if is_read_only() or _save_unavailable:
 		return Result.failure_code(&"save_unavailable", "reset_progress in read-only mode", "", {"error": ERR_UNAVAILABLE})
 	var now: int = _clock.unix_now()
 	if _storage.exists(DOC, SaveStoragePort.Copy.PRIMARY):
@@ -356,6 +398,12 @@ func _write_primary(reason: StringName) -> Error:
 		written.emit(reason)
 		return OK
 	if err == ERR_FILE_ALREADY_IN_USE:
+		if _storage.get_fingerprint(DOC) == SaveStoragePort.FP_UNREADABLE:
+			# C-2: 열 수 없음 ≠ 충돌 — 실행 중에 PRIMARY가 열리지 않게 됨(백신·권한). 덮어쓰지 않았고 기억한 지문도 그대로 둔다:
+			# 다시 열리면 다음 저장이 대조를 거쳐 쓰고, 그사이 남이 바꿨으면 그때 충돌로 잡는다.
+			_report_failure(BokoError.make(&"save_write_failed", "save file could not be opened — not saved (not a conflict)",
+					KEY_SAVE_FAILED, {"error": ERR_FILE_CANT_OPEN, "reason": String(reason), "cause": "unreadable"}))
+			return ERR_FILE_CANT_OPEN
 		_enter_conflict(text, reason)                    # SM-7 ③ → SM-8
 		return ERR_FILE_ALREADY_IN_USE
 	_remember_after_failed_write(text)                   # SM-7 ④(C-1) — 자기 실패를 충돌로 오인하지 않되 남의 지문은 받지 않는다

@@ -25,13 +25,16 @@ func after_test() -> void:
 	assert_array(_sink.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_sink.unconsumed_errors())).is_empty()
 
 
+## 숨김 파일까지 지운다(DirAccess.get_files_at은 숨김 파일을 뺀다 — 남은 파일이 다음 실행을 오염시키지 않게).
 static func _wipe(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path):
 		return
-	for f: String in DirAccess.get_files_at(path):
+	var d := DirAccess.open(path)
+	d.include_hidden = true
+	for f: String in d.get_files():
 		DirAccess.remove_absolute(path.path_join(f))
-	for d: String in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
+	for sub: String in d.get_directories():
+		_wipe(path.path_join(sub))
 	DirAccess.remove_absolute(path)
 
 

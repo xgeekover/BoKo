@@ -29,17 +29,22 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	if FileAccess.file_exists(ROOT + "saves/slot_1.json"):
+		FileAccess.set_unix_permissions(ROOT + "saves/slot_1.json", 420)   # 권한을 뺀 테스트가 중간에 끝나도 다음 실행을 막지 않게
 	_wipe(ROOT)
 	assert_array(_sink.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_sink.unconsumed_errors())).is_empty()
 
 
+## 숨김 파일까지 지운다(DirAccess.get_files_at은 숨김 파일을 뺀다 — 남은 파일이 다음 실행을 오염시키지 않게).
 static func _wipe(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(path):
 		return
-	for f: String in DirAccess.get_files_at(path):
+	var d := DirAccess.open(path)
+	d.include_hidden = true
+	for f: String in d.get_files():
 		DirAccess.remove_absolute(path.path_join(f))
-	for d: String in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
+	for sub: String in d.get_directories():
+		_wipe(path.path_join(sub))
 	DirAccess.remove_absolute(path)
 
 
@@ -326,15 +331,23 @@ func test_migration_and_recovery_writes_keep_fingerprint() -> void:
 		assert_int(st5.write_text_atomic(SLOT, _save_text(3), SaveStoragePort.FP_UNREADABLE)).is_equal(ERR_FILE_ALREADY_IN_USE)
 		assert_int(_coins_of(_primary_text(st5))).is_equal(2)
 		assert_bool(st5.exists(SLOT, SaveStoragePort.Copy.TEMP)).is_false()
-	# 대역에서 읽지 못하는 PRIMARY → 지문 FP_UNREADABLE → 덮어쓰지 않고 충돌 사본(진행은 사본에)
+	# 대역에서 읽지 못하는 PRIMARY → 지문 FP_UNREADABLE → 덮어쓰지 않는다. 수정 라운드 C-2(검토 A-04): "열 수 없음 ≠ 충돌" —
+	# 이번 쓰기는 SM-5(ERR_FILE_CANT_OPEN, 충돌 사본 0). 다시 열리면 그 파일은 남이 만든 것이므로 그때 지문 대조가 충돌로 잡는다.
 	var mem := InMemorySaveStorage.new(_clock)
 	var sm6 := _manager(mem)
 	sm6.load_or_create()
-	mem.put_text(SLOT, SaveStoragePort.Copy.PRIMARY, _save_text(50))
+	var foreign := _save_text(50)
+	mem.put_text(SLOT, SaveStoragePort.Copy.PRIMARY, foreign)
 	mem.set_unreadable(SLOT)
 	assert_str(mem.get_fingerprint(SLOT)).is_equal(SaveStoragePort.FP_UNREADABLE)
+	assert_int(sm6.save_now(&"test")).is_equal(ERR_FILE_CANT_OPEN)
+	assert_bool(sm6.has_conflict()).is_false()
+	assert_str(mem.get_text(SLOT)).is_equal(foreign)   # 덮어쓰기 0
+	assert_int(_sink.consume(BokoLog.Level.ERROR, &"save", &"save_write_failed")).is_equal(1)
+	mem.set_unreadable(SLOT, SaveStoragePort.Copy.PRIMARY, false)
 	assert_int(sm6.save_now(&"test")).is_equal(ERR_FILE_ALREADY_IN_USE)
 	assert_bool(sm6.has_conflict()).is_true()
+	assert_str(mem.get_text(SLOT)).is_equal(foreign)
 	assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_conflict")).is_equal(1)
 
 
@@ -420,3 +433,85 @@ func test_own_failed_write_is_not_mistaken_for_conflict() -> void:
 		assert_int(_coins_of(_primary_text(st))).override_failure_message(c).is_equal(3)
 		assert_bool(sm.has_conflict()).override_failure_message(c).is_false()
 		assert_int(_file_count(st, "slot_1.conflict-")).override_failure_message(c).is_equal(0)
+
+
+# ---------------------------------------------------------------- 수정 라운드 FX-1 회귀(검토 A-04 — 계약 변경 C-2, 실물)
+
+## 검토 A-04 재현(실물 FileSaveStorage + 실제 권한): slot_1.json(coins 10)이 읽기 권한 없음, .bak = coins 5. 네 번 실행하며
+## 실행마다 진행을 바꿔 저장·종료 → 고치기 전: 실행마다 옛 BACKUP에서 시작, "다른 창" 충돌 사본으로만 가다가 4번째에 첫 사본이 지워짐.
+## C-2: 실행마다 status unavailable(BACKUP으로 놀기)·저장 0·충돌 사본 0·saves/ 바이트 불변, 권한이 돌아오면 PRIMARY(coins 10) 그대로.
+func test_unopenable_primary_is_not_a_conflict_on_disk() -> void:
+	var st := _fresh("file")
+	_external_write(st, SaveStoragePort.Copy.BACKUP, _save_text(5))
+	_external_write(st, SaveStoragePort.Copy.PRIMARY, _save_text(10))
+	var primary_path := ROOT + "saves/slot_1.json"
+	var before := _snapshot(ROOT.trim_suffix("/"), {})   # 권한을 빼기 전에(열리지 않는 파일은 해시할 수 없다)
+	assert_int(FileAccess.set_unix_permissions(primary_path, 0)).is_equal(OK)
+	if FileAccess.open(primary_path, FileAccess.READ) != null:
+		FileAccess.set_unix_permissions(primary_path, 420)
+		fail("this file system ignores permissions — cannot make slot_1.json unreadable here")
+		return
+	var seen: Array = []
+	for run: int in range(4):
+		_clock.advance_sec(100)
+		_save_failed.clear()
+		var sm := _manager(FileSaveStorage.new(ROOT, _clock.sleep_ms))
+		var r := sm.load_or_create()
+		seen.append("run%d:%s coins=%d conflict=%s" % [run, r.status, sm.get_data().coins, sm.has_conflict()])
+		sm.get_data().coins += 100 * (run + 1)
+		sm.mark_dirty(&"runs_total")
+		assert_int(sm.save_now(&"test")).is_equal(ERR_UNAVAILABLE)
+		assert_int(sm.flush()).is_equal(ERR_UNAVAILABLE)
+		assert_str(r.notice_key).is_equal("core.ui.notice.save_unavailable")
+		assert_array(_save_failed).override_failure_message(str(seen)).is_empty()
+		assert_int(_sink.consume(BokoLog.Level.WARN, &"save", &"save_unavailable")).is_equal(1)
+	assert_array(seen).override_failure_message(str(seen)).is_equal(["run0:unavailable coins=5 conflict=false",
+			"run1:unavailable coins=5 conflict=false", "run2:unavailable coins=5 conflict=false", "run3:unavailable coins=5 conflict=false"])
+	assert_int(_file_count(st, "slot_1.conflict-")).is_equal(0)
+	assert_bool(_clock.sleeps.has(FileSaveStorage.RETRY_DELAY_MS)).is_true()   # 읽기도 다시 시도했다(기다림은 FakeClock — 실제 0)
+	# 권한이 돌아오면 원래 PRIMARY 그대로 — 진행이 되돌아가지 않았고 저장 루트의 어떤 파일도 바뀌거나 생기지 않았다
+	FileAccess.set_unix_permissions(primary_path, 420)
+	assert_bool(_snapshot(ROOT.trim_suffix("/"), {}) == before).override_failure_message("save root changed while unopenable").is_true()
+	var sm5 := _manager(FileSaveStorage.new(ROOT, _clock.sleep_ms))
+	assert_str(String(sm5.load_or_create().status)).is_equal("loaded")
+	assert_int(sm5.get_data().coins).is_equal(10)
+	sm5.get_data().coins = 11
+	assert_int(sm5.save_now(&"test")).is_equal(OK)
+	assert_int(_coins_of(_primary_text(st))).is_equal(11)
+
+
+## 실행 중에 PRIMARY가 열리지 않게 됨(백신이 잠깐 잡음·권한 바뀜) — 대역·실물: 충돌로 보지 않는다(C-2). 이번 쓰기는 SM-5
+## (save_write_failed — 덮어쓰기 0, 메모리 유지)이고, 다시 열리면 다음 저장이 PRIMARY에 쓴다(충돌 사본 0).
+func test_primary_unopenable_mid_run_is_a_write_failure_not_conflict() -> void:
+	for kind: String in ["memory", "file"]:
+		var st := _fresh(kind)
+		_save_failed.clear()
+		_external_write(st, SaveStoragePort.Copy.PRIMARY, _save_text(1))
+		var sm := _manager(st)
+		sm.load_or_create()
+		sm.get_data().coins = 2
+		assert_int(sm.save_now(&"test")).is_equal(OK)
+		var on_disk := _primary_text(st)
+		_set_unopenable(st, true)
+		sm.get_data().coins = 3
+		var e := sm.save_now(&"test")
+		assert_bool(sm.has_conflict()).override_failure_message("%s: unopenable PRIMARY became a conflict (save_now -> %d)" % [kind, e]).is_false()
+		assert_int(e).override_failure_message(kind).is_equal(ERR_FILE_CANT_OPEN)
+		assert_int(_save_failed.size()).is_equal(1)
+		if _save_failed.size() == 1:
+			assert_str(String((_save_failed[0] as BokoError).code)).is_equal("save_write_failed")
+		assert_int(_sink.consume(BokoLog.Level.ERROR, &"save", &"save_write_failed")).is_equal(1)
+		assert_int(_file_count(st, "slot_1.conflict-")).is_equal(0)
+		_set_unopenable(st, false)
+		assert_str(_primary_text(st)).is_equal(on_disk)   # 덮어쓰기 0
+		assert_int(sm.flush()).override_failure_message(kind).is_equal(OK)   # 더러움 유지 → 다시 시도
+		assert_int(_coins_of(_primary_text(st))).is_equal(3)
+		assert_bool(sm.has_conflict()).is_false()
+		_sink.consume(BokoLog.Level.WARN, &"save", &"save_conflict")
+
+
+func _set_unopenable(st: SaveStoragePort, on: bool) -> void:
+	if st is InMemorySaveStorage:
+		(st as InMemorySaveStorage).set_unreadable(SLOT, SaveStoragePort.Copy.PRIMARY, on)
+		return
+	FileAccess.set_unix_permissions(ROOT + "saves/slot_1.json", 0 if on else 420)

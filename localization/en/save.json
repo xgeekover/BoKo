@@ -1,0 +1,10 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Save notices for grown-ups. Key SaveManager returns as the load result's notice_key when the save file cannot be opened and this run will not save (fix round C-2 — review A-04).",
+  "messages": {
+    "core.ui.notice.save_unavailable": "The save file couldn't be opened, so nothing will be saved this time. Your saved progress is untouched."
+  }
+}
