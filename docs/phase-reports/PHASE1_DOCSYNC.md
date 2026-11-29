@@ -88,6 +88,23 @@
 
 | 항목 | 분류 | 확인한 코드 | 고친 문서·절 | 요지 |
 |---|---|---|---|---|
+| N-C01 | (가) | `core/application/localization/json_catalog_loader.gd`(파일을 읽지 않는 순수 해석) | ARCHITECTURE §10.1 트리 | 트리의 `infrastructure/localization/JsonCatalogLoader`는 v0.4 CoreDataPort 뒤 생긴 내부 모순(application이 infrastructure를 못 부름) — `application/localization/`으로 정정. StrictJsonScanner와 어휘 검사 통합은 D44-7 정리 대상 |
+| N-C02 | (가) | `json_catalog_loader.gd:18-41`·`:154`, `core/application/localization/localization_manager.gd:18-24`·`:61-101`·`:120`·`:163-204` | MODULE_SYSTEM §3.4.12(새 Core 전용 표), ARCHITECTURE §5.14.8 주석 | Core 카탈로그 전용 코드 5개(`LOC_ASSET_KEY`·`LOC_DUPLICATE_KEY`·`LOC_READ_FAILED`·`LOC_NO_FILES`·`LOC_BAD_LOCALE`)를 MODULE_SYSTEM §3.4 코드 표 정본 구조 그대로 **Core 전용 줄**로 더함 — 모듈 검증 코드 수 157(M6)에는 세지 않는다(그 문장도 맞춤). `BokoError.code` = `core_catalog_invalid`(user key `core.ui.notice.boot_failed`)·`catalog_invalid`, 실패 Result `value` = 문제 전부 |
+| N-C03 | (가) | `localization_manager.gd:104-127` | ARCHITECTURE §5.14.8 `load_core_catalogs` 주석 | 실패여도 LC-1을 통과한 로케일은 등록한다(BOOT_ERROR 화면이 문장을 보여야 함) — 결과는 여전히 `ok = false` |
+| N-C04 | (가) | `localization_manager.gd:131`·`:301-319` | ARCHITECTURE §5.14.8 LocalizationManager 블록 | 보조 `register_pseudo_locale()`·`is_pseudo_locale_registered()`·`core_messages(locale)`·정적 `compare_catalogs(...)` — 계약 시그니처 그대로 + 더하기. `xx`는 등록했을 때만 `set_locale` 성공, `get_supported_locales()`에는 없음 |
+| N-C05 | (가) | `core/domain/localization/pseudo_locale.gd:8-9`, `core/infrastructure/localization/godot_translation_adapter.gd:10-11`(`【`·`】`) | UI_UX_SPEC §9.3 L-4, ARCHITECTURE §5.14.8 LC-3, DATA_MODEL §3.1, ADR-0008(정정 줄 — 결정 본문 불변) | 표기 정정: 동봉 글꼴 Jua·Pretendard 둘 다 `⟦⟧`(U+27E6·27E7)가 없어(P1-C cmap 실측) 꺾쇠를 `【】`(U+3010·3011)로. 악센트는 Pretendard의 Latin-1만 |
+| N-C06 | (가) | `core/application/event/event_manager.gd:26`·`:44` | ARCHITECTURE §5.14.9 | 보조 `SIGNAL_NAMES`(§4.4 표 8개)·`connection_counts()`(신호별 연결 수 — 진단·테스트) |
+| N-C07 | (가) | `tests/unit/application/event/test_event_manager.gd`(LK-T10 `test_lambda_subscription_probe` — 실측값 고정) | ARCHITECTURE §4.4 구독 정리·§15 U-AR-11, TEST_PLAN §3.9 LK-T10 | "람다 구독 금지(추정)" → **확인됨**: 해제 뒤 연결이 남는 경우 (C)`self`를 안 쓰는 Node 안 람다 (D)바깥 람다가 Node를 붙잡음 (E)RefCounted 안 `self` 람다. 계층 검사 정적 규칙은 D44-6대로 단계 3 검토 뒤 Queen |
+| N-C08 | (나) | `core/infrastructure/logging/engine_error_capture.gd:11`·`:54-59`·`:73` | — | `suppress_own(true)` 동안 다른 스레드의 엔진 오류도 세지 않는다 — ARCHITECTURE §5.10 "다른 스레드에서도 불리므로 누계는 Mutex로" 보다 좁음(아래 §1 Q-5) |
+| N-C09 | (가) | `tests/unit/localization/test_font_coverage.gd`(4케이스, 태그 없음) | UI_UX_SPEC §7.4(확정·실측 결과), TEST_PLAN §3.10 L10N 아래 인용 줄 | §7.4 "미확인"을 실측으로: Jua 2,519자(한글 2,367 — KS X 1001 수준, `–`·`·`·`…` 없음), Pretendard 14,336자(한글 11,172 전부). UX-A11 검사의 선행 구현이 있음(태그는 P3 UX-A11 담당이 단다) |
+| N-C10 | (가) | `localization/{ko,en}/brand.json`(`core.brand.product_name`) | WF-02 표 | 표기 오류 정정 `core.brand.product` → `core.brand.product_name`(PS-T13·ARCHITECTURE §12.1과 같게) |
+| N-C11 | (가) | `core/application/common/boko_log.gd:10`·`:65-76`·`:124`, `engine_error_capture.gd:86-88` | ARCHITECTURE §5.10 BokoLog 블록 | 개인정보 2차 방어 `static func redact(text)`·`redact_data(data)`(OS 홈·볼륨 경로 → `<home>`·`<volume>`) + 보조 `get_min_level()`·`level_name()`. 1차는 호출자 책임(ADR-0028 결정 5) 그대로, 닉네임은 LG-T01 검사기가 잡는다 |
+| N-C12 | (가) | `tests/unit/application/event/test_event_manager.gd`(LK-T10), `tests/unit/infrastructure/logging/test_log_privacy_scanner.gd`(LG-T02) | TEST_PLAN §3.9 LK·§3.10 LG 머리 | 계획 표가 적은 파일(P1-E 소유 폴더)과 실제 위치가 다름 — 실제 위치를 적음. 판정(R1~R3)은 파일 위치를 보지 않는다 |
+| N-C13 | (가) | `tests/integration/localization/test_localization_flow.gd` `test_pseudo_locale_xx_no_overflow`(와이어프레임 상자 대체 배치) | TEST_PLAN §3.8 IT-LO-08 | D44-4 기록: P1 단계 1의 대체 배치 통과 = **부분 통과**, P1-E가 실제 화면 기하 검사를 더해야 완전 통과. 고정 문자열(제품명·핵심 메시지)은 원문 길이로 잰다(UI_UX_SPEC §9.3 L-5 허용 목록과 같은 생각) |
+| N-C13′ | (나) | `localization/ko/ui.json` `core.ui.toast.save_failed`(정본 문장 그대로 25자) | — | 토스트 줄 수·상한의 정본 내부 불일치(UI_UX_SPEC §1.3 "1줄"·en 52자 ↔ WF-14 §2 상자 640×80, ko 문장 25자 > 상한 24자) — 어느 쪽을 바꿀지 선택(아래 §1 Q-6) |
+| N-C14 | (가) | `tools/development/i18n_check.gd`·`i18n_check_rules.json`·`privacy_scan.gd` | ARCHITECTURE §10.1 트리, UI_UX_SPEC §9.3 L-1 판정 세부 한 줄 | 새 도구 파일 3개를 트리에. i18n 판정 세부(StringName·NodePath 리터럴은 ID, 속성 대입은 식의 맨 바깥 리터럴만, 호출 규칙은 괄호 바로 안 인수만, 지역 변수 `text =`도 잡힘)는 L-1 범위를 줄이지 않는 구현 해석 |
+| N-C15 | (다) | `tests/unit/localization/test_core_catalogs.gd`(L10N-T03) | — | 다른 작업자 코드가 카탈로그에 없는 키를 쓰면 실패(의도) — 정본 그대로. 미리 넣은 키 목록은 진행 기록 |
+| N-C16 | (다) | `localization/en/brand.json` `core.brand.slogan`(임시 영문안, note TODO) | — | OD-20 미결정 — WF-01대로 en 화면 슬로건 줄 처리는 P1-E 몫 |
 
 ### 3.4 P1-D (`PHASE1_NOTES_D.md`)
 

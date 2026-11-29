@@ -209,7 +209,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 - 첫 마디(네임스페이스) = `core` 또는 `module_id`. 모듈 카탈로그는 **자기 네임스페이스 키만** 넣을 수 있다(다른 네임스페이스 키가 있으면 오류 — Core 문구 덮어쓰기 방지).
 - 자리표시자: `{name}` 형식, 이름은 `[a-z_]+`. 값은 `Dictionary`로 넘기고 `String.format()`으로 채운다. 숫자 자리표시자 `{0}` 금지.
 - 복수형: 한국어는 없음. 영어가 필요하면 `.one` / `.other` 접미 키 쌍을 두고 표현 계층 도우미가 고른다.
-- 없는 키 처리(대체 순서): 현재 로케일 → `en` → `ko` → 키 문자열 그대로. 디버그 빌드는 `⟦key⟧`로 감싸 눈에 띄게 한다. 모듈 검증기는 `supported_locales` 전부에 키가 있는지 검사한다(없으면 경고, **`ko`·`en` 누락은 신뢰 수준과 무관하게 오류** — PRD REQ-MOD-035, `LOC_MISSING_KEY`, MODULE_SYSTEM §3.8). 이유: TranslationServer 자동 번역은 fallback 로케일 하나만 쓰므로 `en`에 키가 없으면 화면에 키 문자열이 그대로 보인다(MODULE_SYSTEM §7.4).
+- 없는 키 처리(대체 순서): 현재 로케일 → `en` → `ko` → 키 문자열 그대로. 디버그 빌드는 `【key】`로 감싸 눈에 띄게 한다(v0.7.2 표기 정정 — 동봉 글꼴에 `⟦⟧`가 없음, ADR-0008 정정 줄). 모듈 검증기는 `supported_locales` 전부에 키가 있는지 검사한다(없으면 경고, **`ko`·`en` 누락은 신뢰 수준과 무관하게 오류** — PRD REQ-MOD-035, `LOC_MISSING_KEY`, MODULE_SYSTEM §3.8). 이유: TranslationServer 자동 번역은 fallback 로케일 하나만 쓰므로 `en`에 키가 없으면 화면에 키 문자열이 그대로 보인다(MODULE_SYSTEM §7.4).
 - 등록: Core·모듈 카탈로그 모두 **TranslationServer 메인 도메인**에 출처(`core` 또는 `module_id`)별 `Translation` 객체로 넣는다 — 별도 `TranslationDomain`을 쓰지 않는다(D-034, MODULE_SYSTEM §7.3, U-DM-16 해소). 모듈을 빼면 그 출처의 객체만 제거.
 - **문구 톤(D-035)**: 보코·NPC 대사와 실행 피드백(실패·경고·힌트·격려) = 친근한 반말("아깝다! 다시 해 볼까?"), 화면 버튼·라벨 = 짧은 아이 말, 설정·보호자 공간 = 해요체. 키 이름은 용어집 그대로(`core.ui.stop`)이고 화면 문장만 아이 말로 쓴다. 글자 수 상한·용례·금지어는 UI_UX_SPEC §1.3·§1.4·§9.4, GAME_DESIGN §7.8.
 

@@ -473,7 +473,19 @@ flowchart TB
 | `HOOK_TIMEOUT` | E | 컷신이 제한 시간(기본 60 s) 안에 `finish()` 안 함 | 강제 종료·기본 흐름 | `cutscene "{id}" did not finish within {sec}s` |
 | `HOOK_FACADE_REJECTED` | W | 파사드가 요청을 거부(남의 Callable, 예약 상한 초과 등, 이 문서 §6.4) | 그 호출만 무시 | `facade rejected {method}: {reason}` |
 
-**개수 요약**(이 표의 정본 개수 — 스크래치 스크립트로 셈, §14.6): 공통 스키마 28 + G0·G1 17 + G3·G4 15 + G5 15 + G6 6 + G7 20 + F3 9 + G9 13 + G10·크기 **24** + X 10 = **검증 코드 157개**(중복 0), 런타임 코드 5개. 가장 이른 단계 기준: **B 121**(부팅·CLI 모두) · **B* 12**(부팅 조건부: 어휘 4·`LOC_URL_IN_TEXT`·`SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER`·씬 실행 데이터 6, FULL에서는 항상) · **F 24**(CLI·CI 전용, 그중 7개 — 씬 로드·마커 4개, 스크립트 로드 3개 — 는 런타임 R에서도 다시 확인). 씬 실행 데이터 6종(`SECURITY_SCENE_METHOD_TRACK`·`_EXPRESSION`·`_CONNECTION`·`_PATH_ESCAPE`·`_FORBIDDEN_TYPE`·`_FORBIDDEN_PROPERTY`)은 바이너리 builtin(F)·월드 진입(R)에서도 다시 확인한다. `STAGE_PROGRAM_INVALID`·`SECURITY_SCENE_HAS_SCRIPT`처럼 단계가 둘 이상인 코드는 가장 이른 단계로 셌다. 셈: `<scratchpad>/B2/py/count_codes.py`(v0.4: +6 — 수정 라운드 2, Queen QD-14 / **v0.5: +1 `SECURITY_SCENE_UID_MISMATCH`(B) — 수정 라운드 2-보충, AR3-101**. 검증: R1 `check_ids`의 §3.4 코드 추출과 같은 규칙으로 157).
+**개수 요약**(이 표의 정본 개수 — 스크래치 스크립트로 셈, §14.6): 공통 스키마 28 + G0·G1 17 + G3·G4 15 + G5 15 + G6 6 + G7 20 + F3 9 + G9 13 + G10·크기 **24** + X 10 = **검증 코드 157개**(중복 0), 런타임 코드 5개(+ **Core 카탈로그 전용 코드 5개** — 아래 §3.4.12, v0.7: 모듈 검증 코드가 아니므로 157·M6·MT-164 `--list-codes`에 세지 않는다). 가장 이른 단계 기준: **B 121**(부팅·CLI 모두) · **B* 12**(부팅 조건부: 어휘 4·`LOC_URL_IN_TEXT`·`SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER`·씬 실행 데이터 6, FULL에서는 항상) · **F 24**(CLI·CI 전용, 그중 7개 — 씬 로드·마커 4개, 스크립트 로드 3개 — 는 런타임 R에서도 다시 확인). 씬 실행 데이터 6종(`SECURITY_SCENE_METHOD_TRACK`·`_EXPRESSION`·`_CONNECTION`·`_PATH_ESCAPE`·`_FORBIDDEN_TYPE`·`_FORBIDDEN_PROPERTY`)은 바이너리 builtin(F)·월드 진입(R)에서도 다시 확인한다. `STAGE_PROGRAM_INVALID`·`SECURITY_SCENE_HAS_SCRIPT`처럼 단계가 둘 이상인 코드는 가장 이른 단계로 셌다. 셈: `<scratchpad>/B2/py/count_codes.py`(v0.4: +6 — 수정 라운드 2, Queen QD-14 / **v0.5: +1 `SECURITY_SCENE_UID_MISMATCH`(B) — 수정 라운드 2-보충, AR3-101**. 검증: R1 `check_ids`의 §3.4 코드 추출과 같은 규칙으로 157 — v0.7부터 §3.4.12 Core 전용 5개는 그 추출에 함께 잡히지만 이 합계에는 넣지 않는다).
+
+#### 3.4.12 Core 카탈로그 전용 코드 — 모듈 검증 코드가 아니다 (v0.7, Phase 1 구현 — P1-C N-C02)
+
+Core 번역 카탈로그(`localization/<locale>/*.json`)는 모듈이 아니지만 같은 해석기(`JsonCatalogLoader` — application/localization)를 써서 **같은 코드 이름**(`JSON_*`·`F_*`→`LOC_*`·`VERSION_SCHEMA_UNSUPPORTED`·`SIZE_FILE_TOO_LARGE`·위 §3.4.8의 `LOC_*`)으로 문제를 낸다. 아래 5개는 Core에만 있는 규칙(ARCHITECTURE §5.14.8 LC-1)용이다 — 모듈 검증기(G9)는 이 코드를 내지 않고, 위 개수 요약·M6·`--list-codes`에 들어가지 않는다. 여기 두는 이유: 코드 이름의 정본이 이 표 하나여야 보고·테스트·로그가 같은 키를 쓴다(DATA_MODEL §13 `issues[].code`와 같은 계열 `LOC_`). Core 카탈로그 문제는 **Core 버그**라 부팅이 BOOT_ERROR로 간다(`LocalizationManager.load_core_catalogs()` → `BokoError.code = core_catalog_invalid`).
+
+| 코드 | 심각도 | 단계 | 검사(정본 절) | 메시지 |
+|---|---|---|---|---|
+| `LOC_ASSET_KEY` | E | Core 부팅·CI(L10N-T01~T04) | 카탈로그 키가 Core 자산 키 접두(DATA_MODEL §3.2 예약 제외 행 — `core.mat.*` 등)를 씀(ARCHITECTURE §5.14.8 LC-1) | `key "{key}" uses a reserved asset-key prefix` |
+| `LOC_DUPLICATE_KEY` | E | Core 부팅·CI | 같은 로케일의 두 파일에 같은 키(LC-1) | `key "{key}" is defined in two files ({file})` |
+| `LOC_READ_FAILED` | E | Core 부팅 | 카탈로그 파일을 읽지 못함(`CoreDataPort.read_catalog` 상태가 `ok` 아님) | `cannot read catalog ({status})` |
+| `LOC_NO_FILES` | E | Core 부팅 | 로케일 폴더에 카탈로그 파일이 없음 | `no catalog files for locale "{locale}"` |
+| `LOC_BAD_LOCALE` | E | Core 부팅 | `localization/` 아래 폴더 이름이 로케일 꼴이 아님(DATA_MODEL §3.3) | `catalog folder "{name}" is not a locale` |
 
 ### 3.5 JSON 엄격성
 

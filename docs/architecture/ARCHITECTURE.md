@@ -483,7 +483,7 @@ var dev_unlock_all: bool = false                 # 디버그 빌드에서만 효
 - 이벤트는 EventManager에 **타입 지정 `signal`로 선언**한 것만 존재한다. 새 이벤트는 이 표와 ADR-0009를 고치는 변경이다.
 - **EV-1 — 같은 사실은 한 번만 받는다**(v0.5, ARCH_REVIEW AR3-015): EventManager로 **중계되는** 사실의 원본 서비스 신호(`SaveManager.write_failed` → `save_failed`, `LocalizationManager.locale_changed` → `locale_changed`, `SettingsService.changed` → `settings_changed`, `ModuleService.report_updated` → `module_report_ready`)는 **application 안 구독자 전용**이다 — presentation은 EventManager 쪽만 구독한다. 중계되지 않는 신호(`GameManager.state_changed`·`overlay_changed`·`route_requested`, `StageSession`·`ExecutionController`·`CommandDispatcher` 신호, `SaveManager.conflict_detected`·`read_only_changed`)는 presentation이 원본을 직접 구독한다. 그래서 두 곳을 모두 구독해 토스트·갱신을 두 번 하는 화면이 생기지 않는다(LK-T03 연결 수 검사가 원본·중계 이중 구독을 잡는다 — TEST_PLAN 견본 추가 요청).
 - 이벤트 인수는 값 객체 또는 복사본(받는 쪽이 고쳐도 보낸 쪽 상태가 바뀌지 않게).
-- **구독 정리(REQ-ARCH-024 "씬 해제 뒤 남은 구독 0")**: Node는 자기 **메서드 Callable**로만 구독한다(`events.locale_changed.connect(_on_locale_changed)`) — 대상 Object가 해제되면 엔진이 연결을 끊는다. 람다 구독은 금지(람다가 붙잡은 객체가 해제돼도 연결이 남을 수 있다 — 추정, Phase 1 테스트로 확인). RefCounted 구독자는 `dispose()`에서 직접 끊는다. 테스트: 씬을 열고 닫은 뒤 EventManager 모든 시그널의 `get_connections().size()`가 열기 전과 같음.
+- **구독 정리(REQ-ARCH-024 "씬 해제 뒤 남은 구독 0")**: Node는 자기 **메서드 Callable**로만 구독한다(`events.locale_changed.connect(_on_locale_changed)`) — 대상 Object가 해제되면 엔진이 연결을 끊는다. 람다 구독은 금지(람다가 붙잡은 객체가 해제돼도 연결이 남는다 — **v0.9 확인됨**(D-044 D44-6, LK-T10 Godot 4.7.2 실측): 해제 뒤 연결 수가 남는 경우 = Node 안에서 만들었지만 `self`를 쓰지 않는 람다 · 바깥에서 만든 람다가 Node를 붙잡음(이때 emit하면 `Lambda capture … was freed` 오류) · **RefCounted 안 `self` 람다**(EventManager ↔ 구독 객체가 서로 붙잡아 해제되지 않는다 — 테스트 종료 때 `ObjectDB instances were leaked`, P1-B 실측). 메서드 Callable은 0으로 돌아간다. 그래서 규칙은 Node·RefCounted 구독자 모두 **메서드 Callable만**이다. 계층 검사 정적 규칙으로 올릴지는 Phase 1 단계 3 검토 뒤 Queen이 정한다). RefCounted 구독자는 `dispose()`에서 직접 끊는다. 테스트: 씬을 열고 닫은 뒤 EventManager 모든 시그널의 `get_connections().size()`가 열기 전과 같음.
 
 ### 4.5 테스트 시 대체
 
@@ -870,6 +870,14 @@ func error(category: StringName, message: String, data: Dictionary = {}) -> void
 func engine_error_count() -> int: ...
 ## CompositionRoot가 조립 때 1회 — EngineErrorCapture.error_count를 Callable로 넘긴다(application은 infrastructure 타입을 모른다).
 func set_engine_error_counter(counter: Callable) -> void: ...
+# --- v0.9 보조(Phase 1 P1-C 구현 — 위 계약 불변) ---
+func get_min_level() -> Level: ...
+static func level_name(level: int) -> String: ...
+## 개인정보 2차 방어(1차 = 호출자 — 경로는 user://·res://로만, 닉네임 금지, ADR-0028 결정 5): 싱크로 넘기기 전에 메시지·data 문자열의
+## OS 홈·볼륨 경로 모양(/Users/<이름>·/home/<이름>·<드라이브>:\Users\<이름>·/Volumes/<이름>)을 <home>·<volume>으로 바꾼다.
+## EngineErrorCapture가 엔진 줄을 옮길 때도 쓴다. 닉네임은 이 계층이 모르므로 못 지운다(LG-T01 검사기가 잡는다)
+static func redact(text: String) -> String: ...
+static func redact_data(data: Dictionary) -> Dictionary: ...
 ```
 
 ```gdscript
@@ -887,6 +895,9 @@ func install() -> void: ...
 func uninstall() -> void: ...
 func error_count() -> int: ...
 func suppress_own(active: bool) -> void: ...
+# --- v0.9 보조(Phase 1 P1-C 구현) ---
+func is_installed() -> bool: ...
+func set_file_sink(sink: LogSinkPort) -> void: ...   # 엔진 줄을 옮길 FileLogSink(held·test 프로필은 넣지 않는다). 옮기는 중 다시 들어온 오류는 세되 옮기지 않는다(재귀 방지)
 ```
 
 ### 5.11 실행 엔진 공개 API (ADR-0005 — B1 CODING_ENGINE이 내부를 채우되 이 시그니처는 계약)
@@ -1714,10 +1725,14 @@ func _init(translation: TranslationPort, core_data: CoreDataPort, platform: Plat
 		events: EventManager, logger: BokoLog) -> void: ...
 ## 부팅 1회(§6.1): localization/<locale>/*.json 전부 → 검증(LC-1·LC-2) → add_catalog(&"core", locale, messages).
 ## ko·en 둘 다 있어야 ok. ok → value = PackedStringArray(등록한 로케일). 실패 = Core 버그 → GameManager.report_boot_failure
+## v0.9(P1 구현): 실패 error.code = &"core_catalog_invalid"(user_message_key "core.ui.notice.boot_failed"), 실패 Result.value = Array[BokoError] 문제 전부
+##   (각 code = MODULE_SYSTEM §3.4 이름 — Core 전용 5개는 §3.4.12, args = file·key·line). 실패여도 LC-1을 통과한 로케일은 등록한다
+##   (BOOT_ERROR 화면이 키 대신 문장을 보여야 하므로) — 결과는 여전히 ok = false
 func load_core_catalogs() -> Result: ...
 ## 모듈 등록 단계(ModuleService, MODULE_SYSTEM §7.2). record.catalogs의 로케일마다 add_catalog(module_id, …)
 func register_module_catalogs(record: ModuleRecord) -> Result: ...
 ## 위 둘의 공통 경로(테스트도 쓴다). 키 규칙·네임스페이스를 다시 확인하고 하나라도 어기면 등록하지 않는다
+## v0.9: 실패 error.code = &"catalog_invalid"(register_module_catalogs도 같음), value = Array[BokoError] 문제 전부
 func register_catalog(source_id: StringName, locale: String, messages: Dictionary) -> Result: ...
 func unregister_source(source_id: StringName) -> void: ...       # translation.remove_catalogs(source_id)
 ## 지원하지 않는 로케일 = failure(&"locale_unsupported"). 같은 값 = ok(신호 없음). 바뀌면 translation.set_locale → locale_changed.
@@ -1729,13 +1744,21 @@ func resolve_initial_locale(saved_locale: String) -> String: ... # 설정 값 �
 func translate(key: String, args: Dictionary = {}) -> String: ...   # application 쪽 문장(보고서 등). 화면은 tr()·auto_translate
 func has_key(key: String, locale: String) -> bool: ...
 func missing_keys(keys: PackedStringArray, locale: String) -> PackedStringArray: ...   # 검사·테스트용(L10N-T03)
+# --- v0.9 보조(Phase 1 P1-C 구현 — 위 계약 불변) ---
+## LC-2 비교(L10N-T01·T02와 같은 규칙). 문제 목록(비면 같음)
+static func compare_catalogs(a: Dictionary, b: Dictionary, a_name: String, b_name: String) -> Array[BokoError]: ...
+## 의사 로케일 xx(UI_UX_SPEC §9.3 L-4)를 Core en 문장으로 만들어 등록 — 디버그·테스트만(부르는 쪽이 판단), load_core_catalogs() 뒤에만.
+## 등록했을 때만 set_locale("xx")가 성공하고, get_supported_locales()에는 넣지 않는다
+func register_pseudo_locale() -> Result: ...
+func is_pseudo_locale_registered() -> bool: ...
+func core_messages(locale: String) -> Dictionary: ...   # 등록된 Core 문장 복사본(글꼴 글자 범위 검사 등)
 ```
 
 | 규칙 | 내용 |
 |---|---|
 | LC-1 | Core 카탈로그 검사: 키 정규식·네임스페이스 `core`(DATA_MODEL §3.1), 같은 키가 두 파일에 있으면 오류, 자산 키 접두(§3.2 예약 제외 행)면 오류, 빈 값·2,000자 초과 오류 |
 | LC-2 | ko·en 키 집합·자리표시자 집합 비교 — 다르면 오류(CI L10N-T01·T02가 먼저 막는다. 부팅은 확인만) |
-| LC-3 | 등록 = 메인 TranslationDomain에 (source_id, locale)마다 `Translation` 하나(D-034). 대체 순서 현재 → en → ko → 키(디버그 `⟦key⟧`) |
+| LC-3 | 등록 = 메인 TranslationDomain에 (source_id, locale)마다 `Translation` 하나(D-034). 대체 순서 현재 → en → ko → 키(디버그 `【key】` — v0.9 표기 정정: 동봉 글꼴 Jua·Pretendard에 `⟦⟧`(U+27E6·27E7)가 없어 두부로 보였다, P1-C cmap 실측) |
 | LC-4 | 로케일 전환은 실행·저장 데이터에 영향 없음(§6.6). 열린 화면은 `NOTIFICATION_TRANSLATION_CHANGED`로 갱신(IT-LO-01·03) |
 
 ```gdscript
@@ -1792,6 +1815,9 @@ signal save_failed(error: BokoError)
 signal toast_requested(key: String, args: Dictionary)
 func connection_count() -> int: ...    # 위 신호 8개의 연결 수 합 — LK-T03 "화면을 열고 닫은 뒤 그대로"
 func dispose() -> void: ...            # 앱 종료: 모든 연결 끊기
+# --- v0.9 보조(Phase 1 P1-C 구현 — 진단·테스트) ---
+const SIGNAL_NAMES: Array[StringName] = [&"locale_changed", &"settings_changed", &"progress_changed", &"reward_granted", &"achievement_unlocked", &"module_report_ready", &"save_failed", &"toast_requested"]   # §4.4 표 8개
+func connection_counts() -> Dictionary: ...   # 신호 이름 → 연결 수
 
 # core/application/progression/progress_change.gd — progress_changed 인수(값 객체)
 class_name ProgressChange
@@ -2707,7 +2733,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | U-AR-08 | CC0 에셋 팩 사용 | 미결정(D-014). CharacterRig·asset_keys로 어느 쪽이든 수용 | 사용자 |
 | U-AR-09 | "즉시 실행"(블록 하나 바로 실행) | 같은 엔진(노드 1개 프로그램)으로 가능 — 제안(D-018) | 사용자 |
 | U-AR-10 | Script Hook 종류(v1 3종: 허브 연출·컷신·NPC 대화 연출)와 파사드 메서드 목록 | §5.12 안 | B2·B3·사용자(PRD Q-05) |
-| U-AR-11 | 람다 구독이 대상 해제 뒤에도 남는지 | 남는다고 보고 금지(§4.4) | Phase 1 실측 |
+| U-AR-11 | 람다 구독이 대상 해제 뒤에도 남는지 | 남는다고 보고 금지(§4.4) — **v0.9 해소: 남는다**(LK-T10 실측 3경우, D-044 D44-6). 남은 일 = 정적 규칙 채택 여부(Queen, 단계 3 뒤) | Phase 1 실측(완료) |
 | U-AR-12 | ~~모듈 번역 TranslationDomain~~ → **해결**: 메인 도메인 + 출처별 `Translation`(D-034, MODULE_SYSTEM §7.3, 이 문서 §5.7) | — | B2(완료) |
 | U-AR-13 | 저사양·Windows·Linux 실기기 없음(D-028) — 플랫폼 어댑터(저장 경로·rename) 실측 불가 | 교체에 기대지 않는 저장 절차, Phase 8 실측. 판정 불가는 통과가 아님(ADR-0023) | 사용자 |
 | U-AR-14 | 퍼즐 SubViewport의 VRAM·프레임 비용, `own_world_3d`에서 Compatibility 조명·그림자·안개, 발밑 화살표 `no_depth_test` 동작 | 추정만(색+깊이 약 7 MB) — Phase 3 첫 주 스파이크(UI_UX_SPEC U-UX-02, PERFORMANCE_PLAN PT-AB) | Phase 3 실측 |
@@ -2716,7 +2742,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | U-AR-18 (v0.5) | StageManager가 의존 9개에 세션 수명·평가 파이프라인(ST-1)·힌트를 함께 맡는다(AR3-014) | v1 유지. Phase 4 착수 전에 평가·보상·저장 사슬(ST-1·ST-5)을 `StageOutcomeService`(application)로 떼는 것을 검토 — 떼어도 공개 신호(`stage_evaluated`)는 그대로 | A2(Phase 4 착수 전) |
 | U-AR-19 (v0.5) | **스크립트가 붙은 Core 씬**(`world_hub.tscn`·`puzzle_stage.tscn`·`TEST_SCENE`)을 백그라운드 스레드로 처음 로드·컴파일하는 경로(RM-4 `load_threaded_request`)의 안정성 — 4.7.2 미실측(AR3-018) | Phase 1 첫 주 실측 항목. 문제가 있으면 Core 씬은 `load_now`·부팅 뒤 `core` 범위 사전 로드, 스레드 로딩은 모듈 자산(스크립트 없음)만 | Phase 1 실측 |
 | U-AR-20 (v0.5) | **값싼 확장 — v1.1 후보**(AR3-006 제안): 모듈이 기존 프리미티브(MechanicProps·InteractionRule·OnEnter·Collect·Link·Cycle)만 조합한 **파생 메커닉**(예: `lava` = `void` 성질 + 모듈 메시)과 같은 처리기·다른 기본값의 **블록 별칭**을 데이터로 선언, tile 메시를 모듈 자산으로 공급 — 검증기가 프리미티브 조합만 허용하면 결정성·보안을 지키며 5번째 월드 수요 일부가 Core 무수정이 된다 | **v1 범위 밖 — 별도 ADR로 검토**(결정 아님). v1 경계 = §1.2 O 행(OD-33) | 사용자(OD-33)·A2 |
-| U-AR-21 (v0.5) | `FileAccess.flush()`가 디스크까지 내리는지(fsync)·전원 차단 시 rename만 반영되는 경우(AR3-012, G-13) | 보장 문구를 "직전 정상 저장 이상"으로(§5.4·§14). 읽기 검증이 빈 PRIMARY를 거르고 TEMP → BACKUP으로 내려간다 | Phase 1 실측 |
+| U-AR-21 (v0.5) | `FileAccess.flush()`가 디스크까지 내리는지(fsync)·전원 차단 시 rename만 반영되는 경우(AR3-012, G-13) | 보장 문구를 "직전 정상 저장 이상"으로(§5.4·§14). 읽기 검증이 빈 PRIMARY를 거르고 TEMP → BACKUP으로 내려간다. **v0.9: Phase 1 구현은 `flush()` 뒤 `close()`만**(P1-B) — 전원 차단 실험은 기기·사람이 필요해 하지 않았다 | Phase 1 실측 → **미실시**(기기·사람 필요). 다음 확인 시점은 Queen이 정한다(후보: P8 실기기 보정 — ADR-0025) |
 | U-AR-22 (v0.6) | 창 모드(Compatibility 렌더러)에서 엔진이 스크립트 전에 `user://`에 쓰는 것 — 셰이더·파이프라인 캐시 등(headless 실측 G-16은 파일 0이었으나 렌더링이 없었다) — 과 두 인스턴스의 경합. 엔진 파일 로그를 끈 뒤 Windows에서 남는 공유 위반 | IT-SL-11은 BoKo 파일·`logs/`만 바이트 0으로 판정하고 그 밖 `user://` 변화는 목록으로 기록(판정 제외). 캐시가 진행 저장과 무관하면 그대로 둔다(AR3-104) | Phase 1 실측(macOS 창 모드)·Phase 8(Windows·Linux) |
 | U-AR-15 | 내보낸 빌드가 `.gd` 원문·`.tscn` 텍스트를 담는지 — 부팅 `B*` 텍스트 검사가 릴리스에서 가능한지(MODULE_SYSTEM U-MS-04) | 못 읽으면 CI 보증(builtin)에 기댄다 — 그래서 Phase 8 릴리스 게이트에 FULL PASS | Phase 8 실측 |
 

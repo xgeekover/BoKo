@@ -416,9 +416,11 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | IT-LO-07 | `test_core_catalog_completeness` | `localization/ko`·`en` | 키 집합 같음, 자리표시자 같음(L10N-T01·T02의 통합판 — 실제 등록 뒤 `tr()`로) |
 | IT-LO-08 | `test_pseudo_locale_xx_no_overflow` | 의사 로캘 `xx`(문장 1.4배·악센트) | UX-A03 기하 검사 실패 0 |
 
+- **IT-LO-08 판정 상태(v0.7, D-044 D44-4)**: Phase 1 단계 1은 화면이 없어 실제 TranslationServer `xx` + 동봉 글꼴로 **와이어프레임 크기 상자**(WF-02 버튼·WF-11 탭·카드·WF-14 확인 상자·토스트·로딩·WF-10 일시정지 — UI_UX_SPEC §7.4 크기 토큰)에 넣어 잰 **대체 배치**로 통과했다 = **부분 통과**. 화면 기하 검사를 대신하지 않는다 — Phase 1 화면(메인 메뉴·설정·시험 씬·일시정지·안내 상자·토스트)을 실제 테마로 같은 경로(`register_pseudo_locale()` + `set_locale("xx")`)에서 재는 검사를 더해야 완전 통과. 제품명·핵심 메시지처럼 모든 로케일에서 같은 고정 문자열은 늘리지 않은 원문 길이로 잰다(UI_UX_SPEC §9.3 L-5 허용 목록).
+
 ### 3.9 LK — 씬 전환 누수 · ES — 실행 안전 처리
 
-**LK** (`tests/integration/scene/test_scene_transition_leaks.gd`, headless. 지표 정의는 PERFORMANCE_PLAN §1.2 — B5-E2 모니터)
+**LK** (`tests/integration/scene/test_scene_transition_leaks.gd`, headless. 지표 정의는 PERFORMANCE_PLAN §1.2 — B5-E2 모니터. **v0.7 Phase 1 실제 위치**: LK-T08·T09 = `tests/unit/infrastructure/resource/test_resource_manager.gd`(ResourceManager 단위 검사), LK-T10 = `tests/unit/application/event/test_event_manager.gd` — 판정 R1~R3은 파일 위치를 보지 않는다)
 
 | ID | 이름 | 입력 | 기대 | Phase |
 |---|---|---|---|---|
@@ -431,7 +433,7 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | LK-T07 | `test_hidden_and_offscreen_not_processing` | 가려진 UI 화면, 화면 밖 NPC | `can_process()` false(PERF-007, PERFORMANCE_PLAN OFF-1·2) | P4 |
 | LK-T08 | `test_resource_manager_cache_hit` | 같은 경로 두 번 요청 | 같은 인스턴스, 실제 로드 1회(REQ-PERF-005) | P1 |
 | LK-T09 | `test_release_scope_drops_refs` | `release_scope` | 범위 비움, 경로 `has_cached` false | P1 |
-| LK-T10 | `test_lambda_subscription_probe` | 람다로 연결한 객체 해제 | **실측 시험**(ARCHITECTURE U-AR-11): 연결이 남는지 기록 → 남으면 계층 검사에 람다 구독 금지 규칙 추가 근거 | P1 |
+| LK-T10 | `test_lambda_subscription_probe` | 람다로 연결한 객체 해제 | **실측 시험**(ARCHITECTURE U-AR-11): 연결이 남는지 기록 → 남으면 계층 검사에 람다 구독 금지 규칙 추가 근거. **v0.7 실측 결과(4.7.2)**: 메서드 Callable·Node 안 `self` 람다 = 0, `self`를 안 쓰는 Node 안 람다·바깥 람다·RefCounted 안 `self` 람다 = **1(남음)** → ARCHITECTURE §4.4 규칙 확인(D-044 D44-6, 정적 규칙 채택은 Queen) | P1 |
 
 **ES** (`tests/integration/coding/test_execution_safety.gd` — REQ-EXEC-022 상황 목록, ARCHITECTURE §6.6, UI_UX_SPEC §6.13)
 
@@ -485,9 +487,9 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | L10N-T03 | `test_referenced_keys_exist` | 씬(`.tscn`)의 Control `text`·코드의 `tr("…")` 리터럴·`core.*` 데이터 키가 카탈로그에 있음 | L10N-002 |
 | L10N-T04 | `test_hardcoded_text_detector` | `i18n_check.gd`를 고정 견본(`tests/fixtures/i18n_check/` — 하드코딩 문장 있는 씬·스크립트 / 없는 것)에 돌림 → 기대 위반 목록과 일치, 실제 프로젝트 위반 0 | L10N-003 |
 
-(실패·검증 코드마다 문구가 있는지는 CODING_ENGINE DBG-T06, 글자 수 상한은 UX-A07, 폰트 글자 범위는 UX-A11, 모듈 로케일은 MT-130~137 — 인용.)
+(실패·검증 코드마다 문구가 있는지는 CODING_ENGINE DBG-T06, 글자 수 상한은 UX-A07, 폰트 글자 범위는 UX-A11, 모듈 로케일은 MT-130~137 — 인용. **v0.7**: UX-A11(P3)의 선행 구현 `tests/unit/localization/test_font_coverage.gd`(4케이스 — Pretendard ⊇ ko·en·xx 카탈로그 전체 글자, Jua ⊇ 한글 음절·ASCII, `FontVariation(Jua → Pretendard)` ⊇ 전체)가 P1부터 매 실행 돈다. 태그는 다른 담당·Phase의 ID라 달지 않았다 — UX-A11 담당이 P3에 이 파일에 달거나 옮긴다(P1-C N-C09).)
 
-**LG** — 로그·보고서에 개인정보 없음 (`tests/integration/logging/test_log_privacy.gd`, ADR-0028 결정 5, P1)
+**LG** — 로그·보고서에 개인정보 없음 (`tests/integration/logging/test_log_privacy.gd`, ADR-0028 결정 5, P1. **v0.7 Phase 1 실제 위치**: LG-T02 = `tests/unit/infrastructure/logging/test_log_privacy_scanner.gd`, 검사기 = `tools/development/privacy_scan.gd`(class_name 없음 — LG-T01이 preload로 쓴다), 합성 견본 = `tests/unit/infrastructure/logging/fixtures/privacy_sample.log`)
 
 | ID | 이름 | 기대 | REQ |
 |---|---|---|---|
