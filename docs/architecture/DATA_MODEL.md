@@ -93,7 +93,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `NsId` | string | 모듈 네임스페이스 ID `<module_id>.<local_id>` (§2) |
 | `LocKey` | string | 로컬라이즈 키(§3) |
 | `AssetRef` | string | 자산 참조(§1.6) |
-| `SemVer` | string | `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` (v1은 pre-release·build 표기 없음) |
+| `SemVer` | string | `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` (v1은 pre-release·build 표기 없음). 숫자 마디는 **최대 18자리**(int64 안전 범위 — 더 길면 형식 오류, Phase 1 `SemVer.parse` 실측 세부 v0.7.2) |
 | `Color` | string | `^#[0-9a-fA-F]{6}$` |
 | `UnixTime` | int | 1970-01-01 UTC 기준 초 |
 | `Enum{a,b}` | string | 나열된 값 중 하나 |

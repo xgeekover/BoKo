@@ -174,6 +174,7 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
 - 스크립트는 `extends SceneTree`이며 **`class_name`을 쓰지도, 참조하지도 않는 자립 스크립트**다(G-5: 가져오기 전에도 실행되게).
 - 바깥 감싸기 스크립트 `tools/ci/check_layers.sh`(`.ps1` 동반)가 **시간 제한(120 s)** 을 걸고, 표준 출력의 마지막 표식 줄 `LAYER_CHECK RESULT: PASS|FAIL violations=<n> files=<m>`을 찾아 판정한다. 표식이 없으면(시간 초과·실행 중 오류, G-7) 실패. 종료 코드는 보조 신호로만 쓴다(ADR-0002 방침과 같음).
 - 같은 검사를 테스트 묶음 안 테스트 하나(`tests/unit/tools/test_layer_rules.gd`)에서도 호출해 "자동 테스트 통과" 게이트에 포함한다.
+- (v0.9, Phase 1 구현) 검사기는 두 파일이다 — CLI `layer_check.gd`(`extends SceneTree`)가 본체 `layer_check_core.gd`(`class_name` 없음)를 상대 경로 `preload`로 쓴다. 자기 검증(LC-T)은 본체를 같은 프로세스에서 불러 빠르게 돌고, 프로세스 경계가 필요한 경우만 CLI를 하위 프로세스로 띄운다. 둘 다 자립 스크립트 규칙(G-5)을 지킨다.
 - CI 순서(ADR-0002 §2에 끼워 넣음): `godot --version` 확인 → **엔진 밖 사전 검사 `tools/ci/pre_import_check.py`**(v0.5, AR3-010 — python `-I`, 엔진 없이 `modules/**`의 `.import` `import_script/path`·`nodes/root_script`, `.gd` 위치(R-9)·`@tool`·`static`, 씬 텍스트 규칙(MODULE_SYSTEM §3.6.2 ②)을 본다. **FAIL이면 `--import`를 하지 않고 중단** — `--import`·에디터가 여는 순간 도는 코드보다 검사가 먼저여야 한다. 표식 `PRE_IMPORT_CHECK RESULT: PASS|FAIL violations=<n> files=<m>`. ADR-0021 C0와 C1 사이 단계) → `--import`(매번) → `tools/ci/check_scripts.gd` → **`layer_check.gd`** → `tools/module_validator`(builtin 전체, FULL 프로필) → GdUnit4(**언제나 `-c`** — 기본 fail-fast는 실패 suite의 나머지 테스트를 조용히 건너뛴다, BRIEF §8 B5·ADR-0021) → 엔진 밖 판정(ADR-0002 V1~V7 + ADR-0021 V8~V11·L1·T1·M1~M7·S1·R1~R5). 모든 Godot 호출에 외부 타임아웃. 콘텐츠 PR에는 `tools/ci/check_core_untouched.sh`(Phase 5+ "Core 코드 변경 0" 자동 판정, MODULE_SYSTEM §10.3)를 더한다.
 
 **규칙 파일 `layer_rules.json`** (요지)
@@ -240,6 +241,8 @@ godot --headless --path . --script res://tools/development/layer_check.gd -- \
   ]
 }
 ```
+**구현 보충 키(v0.9, Phase 1 P1-A — 규칙 의미 불변)**: 실제 `layer_rules.json`은 위 요지 밖에 `format`(`boko.layer_rules`)·`note`, `core_layers`·`presentation_layers`, `forbidden_by_path_rule`(경로별 금지의 규칙 번호 R-14·R-15·R-16), `r12_forbidden`(§2.3 전 계층 금지 표), `asset_keys`(R-7 모듈 씬이 기대도 되는 Core 경로 표 — DATA_MODEL §1.6)를 더 두고, `allowed_globals.domain`의 "§2.3 표 그대로"는 표를 펼쳐 적는다. 판정 세부: 같은 `OS.x`가 R-12 목록에도 있으면 R-12만 보고(R-16 중복 없음) · R-11 예외의 `symbol: "load"`는 그 파일의 R-11 전부(`ResourceLoader.*` 포함 — RM-8 "범위 캐시 로더"의 뜻, 다른 기호 이름은 그 기호만) · 계층 밖 소스 파일(예: `res://assets/*.tscn`)에는 uid 규칙만. 위반 줄의 `symbol` 값: `uid-mismatch`·`uid-unresolved`·`uid-duplicate`·`target-unknown`·`hides-native`·`duplicate:<Class>`·`path-outside-res:<리터럴>` 등.
+
 `exceptions`에는 `{ "file", "symbol", "rule", "reason", "approved_by" }`를 적어야 하며 리뷰 대상이다. 코드 안 주석으로 예외를 켜는 방법은 두지 않는다. v0.4까지 `exceptions: []`였던 것은 **첫 커밋부터 L1 FAIL**을 부르는 모순이었다(App → CompositionRoot는 §4.1이 요구하는 호출, R-11 예외는 RM-8이 이미 약속 — AR3-007). `gdscript_globals_4_7.json`은 GDScript 4.7 전역 함수 이름 전체(허용 목록 판정의 "전체 집합", Phase 1에 엔진 문서에서 옮겨 적고 엔진 버전을 올릴 때 다시 만든다).
 
 **알고리즘**
@@ -2514,6 +2517,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | HiDPI | `display/window/dpi/allow_hidpi = true` | ADR-0025 결정 7 | PS-T(추가 요청) |
 | 엔진 파일 로그 | `debug/file_logging/enable_file_logging = false` **그리고** `debug/file_logging/enable_file_logging.pc = false`(v0.6 — 둘째를 빼면 데스크톱에서 계속 쓴다, G-16) | §8, §5.8 LK-5(두 번째 인스턴스 `user://` 쓰기 0), ARCH_REVIEW AR3-104 | PS-T15 |
 | Autoload | `App` 하나 | D-029 | PS-T06 |
+| 최소 창 크기 | 1280×720 — Godot 4.7.2 ProjectSettings에는 최소 창 크기 항목이 없어(`--doctool` 확인) `App._ready()`가 `get_window().min_size`로 적용한다(I/O 없음 — §4.1, v0.9 P1-A 실측) | D-017 | 창 모드 확인(W1) |
 | 입력 | 액션 목록 = ADR-0026 표, 게임패드 이벤트 0 | ADR-0026 결정 7 | PS-T(추가 요청) |
 | 가칭 폐기 | 코드·데이터·빌드 메타데이터·문서에서 `genesis`(대소문자 무시) 0건 — 허용 = `docs/_shared/ORIGINAL_SPEC.md`·`docs/PRD.md`의 폐기 안내 | REQ-BRAND-002 | `tools/ci/check_brand.sh`(`grep -ri genesis`, 허용 목록 제외) — TEST_PLAN 케이스 추가 요청 |
 | 외부 서비스 | `addons/`에는 테스트 프레임워크만. 새 외부 의존(애드온·라이브러리·SDK)은 ADR로만, 네트워크·텔레메트리·광고·결제 SDK 0 | REQ-PLAT-012, REQ-SAFE-901·902, D-023 | PS-T08(대장), 리뷰 |
@@ -2543,11 +2547,13 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | StageManager·StageSession(§5.14.5) | `StageDefinition`(domain/stage · P1은 필드·`from_dict`만 실제 — 스테이지 카드·잠금 판정에 필요), `PaletteSpec`·`ExecutionLimits`·`HintDefinition`(domain/stage·coding · P3 — 파일 위치 정본 DATA_MODEL §14), `ProgramModel`(domain/coding · P3 — P1은 `to_dict()`/`from_dict()`만 실제: 초안 왕복), `BoardSimulation`(domain/board · P3), `ProgramWorldPort`·`CommandPresenterPort`(포트 — P1 완성), `RunOptions`·`ExecutionController`·`ExecutionDebugger`·`CommandDispatcher`(application/coding · P3), `RunReport`(domain/coding · P3), `StageResult`(domain/stage · P4), `RewardGrant`(domain/progression · P4), `AttemptInfo`(application/stage · P1 실제 — 필드만) |
 | GameManager(§5.14.2) | `MissionService`·`ProgressionService`(application · P4 — §5.14.1 아래 줄), `StageResult`·`RewardGrant`(위와 같음) |
 | WorldManager(§5.14.4) | `WorldCard`·`UnlockStatus`(application/world·domain/progression · P1 골격 실제·P4 확장), `RegisteredWorld`·`ModuleRecord`·`ModuleIssue`(P1 실제 — manifest·world 수준) |
-| AppServices(§4.2) | `BlockRegistry`·`MechanicRegistry`(domain · P1은 빈 레지스트리 + CoreDataLoader 읽기, 의미는 P3), `MissionService`·`ProgressionService`(위) |
+| AppServices(§4.2) | `BlockRegistry`·`MechanicRegistry`(domain · P1은 빈 레지스트리 + CoreDataLoader 읽기, 의미는 P3), `MissionService`·`ProgressionService`(위). **P1 범위(v0.9)**: BlockRegistry = `_init(core_version: SemVer)`·`register_catalog`·`freeze`·`is_frozen`·`has_block`(CODING_ENGINE §2 중 BlockDefinition·PaletteItem이 필요 없는 부분), MechanicRegistry = `freeze`·`is_frozen`, ExecutionDebugger·MissionService·ProgressionService = 클래스만(공개 API는 P3·P4 문서가 정한다) |
+| 포트 시그니처(§5.2·§5.3·§5.11) | (v0.9 — 표 누락 보충) `Command`·`SenseResult`·`FailureInfo`·`ValidationIssue`(domain/coding · P3), `CommandOutcome`·`BoardSnapshot`·`SimulationEvent`(domain/board · P3), `GoalStatus`(domain/stage · P3), `UnlockCondition`(domain/progression · P4) — 필드만(DATA_MODEL §10·§14), 포트를 P1에 완성하려고 둔 값 타입 |
 | Script Hook(§5.12) | P4 전까지 만들지 않는다 — P1 시그니처에 나오지 않는다 |
 
 - 초안 API는 `Dictionary`(`boko.program`)로 주고받아(§5.14.7 v0.5) SaveManager가 `ProgramModel`·`BlockRegistry`를 몰라도 된다 — P1 저장 왕복 테스트(IT-SL)는 ProgramModel 스텁 없이도 돈다.
 - 스텁이 실제 구현으로 바뀌어도 시그니처는 바뀌지 않는다(바꾸면 §13.2 AD-4 — 계약 변경).
+- (v0.9, Phase 1 병합 기록) 단계 1 병렬 작업 동안 P1-A는 위 표 밖에도 서로의 시그니처에 나오는 서비스·값 객체(EventManager·LocalizationManager·SaveManager·SaveLoadResult·ProgressView·ModuleLoadReport·ModuleManifest·WorldDefinition)의 **골격**(본문 `not_implemented`)을 먼저 두었다 — 구현 작업자가 이어받아 병합 때 실제 구현이 됐다. 스텁에서 쓰지 않는 인수 이름 앞의 `_`는 경고 억제일 뿐 호출 호환은 같다.
 
 ### 13.1 계약 우선 — 병렬 구현 전 확정 기록 (원문 §15, REQ-PROC-019)
 
