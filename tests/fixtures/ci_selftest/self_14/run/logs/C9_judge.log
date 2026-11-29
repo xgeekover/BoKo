@@ -1,0 +1,28 @@
+V1   pass           none
+V2   fail           C1:not_run,C2:not_run,C3:not_run,C6:not_run,C0b:1
+V3   fail           no CHECK line push_error=True
+V4   fail           0
+V5   fail           0
+V6   fail           xml=0 static=93 tests/unit/application/common/test_boko_log:0/3 tests/unit/application/ports/test_port_contracts:0/6 tests/unit/domain/common/test_cor
+V8   pass           skipped=0 elems=0 waivers=0
+V7   pass           0 hits []
+V9   pass           fresh
+V10  fail           C2=None outside=83
+V11  fail           summary lines=0
+PI   fail           PRE_IMPORT_CHECK RESULT: FAIL violations=3 files=2 order=False
+L1   fail           no marker
+T1   fail           BRAND_CHECK:no marker; I18N_CHECK:no marker; SCENE_PERF_CHECK:no marker; ASSET_CHECK:no marker; gdlint:not_enabled
+M1   fail           None
+M2   fail           None
+M3   fail           no marker
+M4   fail           report=missing/invalid
+M5   fail           report modules=-1 dirs=1 errors=?
+M6   fail           
+M7   pass           0
+S1   fail           no solvability.json
+R1   fail           no required_tests.json
+R2   fail           no required_tests.json
+R3   fail           no required_tests.json
+R4   fail           no required_tests.json
+R5   fail           no required_tests.json
+CI_VERDICT RESULT: FAIL failed_checks=22

@@ -1,0 +1,4 @@
+LAYER_VIOLATION res://core/infrastructure/module/a.gd:3 infrastructure->- R-15 Expression
+LAYER_VIOLATION res://core/infrastructure/module/a.gd:4 infrastructure->- R-15 str_to_var
+LAYER_VIOLATION res://core/infrastructure/module/a.gd:5 infrastructure->- R-15 bytes_to_var_with_objects
+LAYER_VIOLATION res://core/infrastructure/module/a.gd:6 infrastructure->- R-15 JSON.to_native(…, true)

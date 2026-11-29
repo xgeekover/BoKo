@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://core/domain/a.gd:2 domain->presentation R-1 res://presentation/ui/x.gd
+LAYER_VIOLATION res://core/domain/a.gd:2 domain->- R-4 preload

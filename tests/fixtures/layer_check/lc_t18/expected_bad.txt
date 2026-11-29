@@ -1,0 +1,6 @@
+LAYER_VIOLATION res://core/application/y.gd:3 application->- R-16 OS.get_locale
+LAYER_VIOLATION res://core/application/y.gd:3 application->- R-4 OS
+LAYER_VIOLATION res://presentation/ui/x.gd:3 presentation->- R-16 OS.get_name
+LAYER_VIOLATION res://presentation/ui/x.gd:4 presentation->- R-16 OS.has_feature
+LAYER_VIOLATION res://presentation/ui/z.gd:3 presentation->- R-16 change_scene_to_file
+LAYER_VIOLATION res://presentation/ui/z.gd:4 presentation->- R-16 reload_current_scene

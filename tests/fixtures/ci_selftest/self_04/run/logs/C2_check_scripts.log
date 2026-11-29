@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Expected expression for variable initial value after "=".
+          at: GDScript::reload (res://tests/unit/zz_selftest/test_self04.gd:5)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/zz_selftest/test_self04.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+  res://tests/unit/zz_selftest/test_self04.gd:5 Parse Error: Expected expression for variable initial value after "=". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/zz_selftest/test_self04.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/zz_selftest/test_self04.gd
+CHECK files=84 errors=3

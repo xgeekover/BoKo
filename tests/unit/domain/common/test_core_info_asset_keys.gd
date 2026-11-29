@@ -1,0 +1,79 @@
+extends GdUnitTestSuite
+## CoreInfo (ARCHITECTURE §12) · AssetKeyTable (DATA_MODEL §1.6). 계획 ID 없음(PS-T05가 버전 일치를 따로 본다).
+
+
+func test_core_version_is_semver_0_1_0() -> void:
+	assert_str(CoreInfo.CORE_VERSION).is_equal("0.1.0")
+	assert_str(str(CoreInfo.core_version())).is_equal("0.1.0")
+
+
+func test_supported_schemas_cover_all_formats() -> void:
+	for f: String in ["boko.manifest", "boko.world", "boko.stage", "boko.program", "boko.locale", "boko.blocks",
+			"boko.mechanics", "boko.progression", "boko.learning", "boko.asset_keys", "boko.save", "boko.settings",
+			"boko.module_report", "boko.module_script_rules", "boko.presets", "boko.instance_lock"]:
+		assert_bool(CoreInfo.knows_format(f)).override_failure_message(f).is_true()
+		assert_bool(CoreInfo.supports_schema(f, 1)).override_failure_message(f).is_true()
+		assert_bool(CoreInfo.supports_schema(f, 2)).is_false()
+		assert_bool(CoreInfo.supports_schema(f, 0)).is_false()
+	assert_int(CoreInfo.SUPPORTED_SCHEMAS.size()).is_equal(16)
+	assert_bool(CoreInfo.supports_schema("boko.unknown", 1)).is_false()
+	assert_int(CoreInfo.max_schema("boko.save")).is_equal(1)
+
+
+func _sample() -> Dictionary:
+	return {"format": "boko.asset_keys", "schema_version": 1.0, "keys": [
+		{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"},
+		{"key": "core.visual.timed_platform", "kind": "visual", "source": "procedural:cloud_platform"},
+		{"key": "core.mat.grass_top", "kind": "mat", "source": "res://assets/materials/grass_top.tres", "module_scene_dependency": true},
+	]}
+
+
+func test_asset_key_table_from_dict_and_queries() -> void:
+	var r := AssetKeyTable.from_dict(_sample())
+	assert_bool(r.ok).is_true()
+	var t: AssetKeyTable = r.value
+	assert_int(t.size()).is_equal(3)
+	assert_bool(t.has_key("core.rig.boko")).is_true()
+	assert_str(t.get_source("core.rig.boko")).is_equal("procedural:boko")
+	assert_str(t.get_kind("core.mat.grass_top")).is_equal("mat")
+	assert_bool(t.is_procedural("core.rig.boko")).is_true()
+	assert_bool(t.is_module_scene_dependency("core.mat.grass_top")).is_true()
+	assert_bool(t.is_module_scene_dependency("core.rig.boko")).is_false()
+	assert_array(t.module_scene_dependency_paths()).contains_exactly(["res://assets/materials/grass_top.tres"])
+	assert_str(t.get_source("core.none.x")).is_equal("")
+	var again := AssetKeyTable.from_dict(t.to_dict())
+	assert_bool(again.ok).is_true()
+	assert_array((again.value as AssetKeyTable).keys()).contains_exactly(t.keys())
+
+
+func test_asset_key_syntax() -> void:
+	assert_bool(AssetKeyTable.is_asset_key("core.mesh.tree_round")).is_true()
+	assert_bool(AssetKeyTable.is_asset_key("core.mesh")).is_false()
+	assert_bool(AssetKeyTable.is_asset_key("adventure.mesh.x")).is_false()
+	assert_bool(AssetKeyTable.is_asset_key("core.Mesh.x")).is_false()
+	assert_bool(AssetKeyTable.is_asset_key("core..x")).is_false()
+	assert_str(AssetKeyTable.kind_of_key("core.sfx.wind_bell")).is_equal("sfx")
+
+
+func test_asset_key_table_rejects_bad_tables() -> void:
+	var cases: Array[Dictionary] = []
+	var d := _sample()
+	d["format"] = "boko.blocks"
+	cases.append(d)
+	d = _sample()
+	d["schema_version"] = 2
+	cases.append(d)
+	d = _sample()
+	(d["keys"] as Array).append({"key": "core.rig.boko", "kind": "rig", "source": "procedural:x"})   # 중복
+	cases.append(d)
+	d = _sample()
+	(d["keys"] as Array)[0] = {"key": "core.rig.boko", "kind": "mesh", "source": "procedural:boko"}   # kind ≠ 둘째 마디
+	cases.append(d)
+	d = _sample()
+	(d["keys"] as Array)[0] = {"key": "core.rig.boko", "kind": "rig", "source": "http://x"}            # 출처 형식
+	cases.append(d)
+	d = _sample()
+	(d["keys"] as Array)[0] = {"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko", "module_scene_dependency": true}
+	cases.append(d)
+	for c: Dictionary in cases:
+		assert_bool(AssetKeyTable.from_dict(c).ok).override_failure_message(str(c)).is_false()

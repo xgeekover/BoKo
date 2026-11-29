@@ -1,0 +1,7 @@
+{
+ "self_id": "SELF-08",
+ "result": "FAIL",
+ "must_fail": [
+  "V6"
+ ]
+}

@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://modules/w/scenes/a.tscn:1 modules->- R-1 uid-duplicate
+LAYER_VIOLATION res://modules/w2/scenes/a.tscn:1 modules->- R-1 uid-duplicate

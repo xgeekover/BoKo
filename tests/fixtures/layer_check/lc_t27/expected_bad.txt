@@ -1,0 +1,4 @@
+LAYER_VIOLATION res://presentation/hub/y.gd:4 presentation->- R-19 save_now
+LAYER_VIOLATION res://presentation/hub/y.gd:5 presentation->- R-19 put_draft
+LAYER_VIOLATION res://presentation/puzzle/x.gd:4 presentation->- R-19 open_stage
+LAYER_VIOLATION res://presentation/puzzle/x.gd:5 presentation->- R-19 close_stage

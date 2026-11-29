@@ -1,0 +1,3 @@
+BRAND_HIT docs/note.md:4
+BRAND_HIT scripts/x.gd.txt:1
+BRAND_HIT src/game_data.json:1

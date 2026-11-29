@@ -1,0 +1,7 @@
+R1 PASS
+R2 FAIL
+R3 PASS
+R4 PASS
+R5 PASS
+orphan_or_typo_ids: PM-T1
+REQUIRED_TESTS RESULT: FAIL phase=0 required=0 missing=0 failed=0

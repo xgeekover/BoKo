@@ -1,0 +1,14 @@
+; PS-T15 고장 견본(ARCH_REVIEW AR3-104·204): enable_file_logging=false만 있고 `.pc` 덮어쓰기 키가 빠졌다.
+; 데스크톱에서는 기능 덮어쓰기 기본값(true)이 이겨 엔진이 user://logs/godot.log를 계속 쓴다(G-16, V1-E5).
+; 테스트가 임시 프로젝트의 project.godot으로 복사해 하위 프로세스로 실행한다 — 이 파일은 가져오기 대상이 아니다(.gdignore).
+config_version=5
+
+[application]
+
+config/name="BoKo PS-T15 broken fixture"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="BoKoPST15"
+
+[debug]
+
+file_logging/enable_file_logging=false

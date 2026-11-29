@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Root" type="Node3D"]
+
+[node name="Link" type="Node" parent="."]
+target = NodePath("/root/App")

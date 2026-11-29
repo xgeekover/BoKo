@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://assets/tree.tscn:1 none->- R-1 uid-duplicate
+LAYER_VIOLATION res://modules/m/scenes/tree.tscn:1 modules->- R-1 uid-duplicate

@@ -1,0 +1,1 @@
+LAYER_VIOLATION res://core/domain/a.gd:2 domain->- R-13 static var

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Godot 4.7.2를 격리된 HOME으로 실행한다(TEST_PLAN DT-5 — 진짜 사용자 저장·편집기 설정·셰이더 캐시를 건드리지 않는다).
+# 스파이크 docs/architecture/spike/tools/g 를 옮긴 것. 사용: BOKO_GODOT_HOME=<격리 폴더> tools/ci/g [godot 인수...]
+# 외부 타임아웃은 이 래퍼가 걸지 않는다 — 호출자가 tools/ci/to <초> 로 감싼다(ADR-0002 V1).
+: "${BOKO_GODOT_HOME:?set BOKO_GODOT_HOME to an isolated directory}"
+GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
+mkdir -p "$BOKO_GODOT_HOME/Library/Application Support/Godot" "$BOKO_GODOT_HOME/.local/share" "$BOKO_GODOT_HOME/.config"
+# 내보내기 템플릿은 읽기 전용 — 실제 설치에서 링크만 건다(있을 때만)
+if [ -d "$HOME/Library/Application Support/Godot/export_templates" ]; then
+  ln -sfn "$HOME/Library/Application Support/Godot/export_templates" \
+    "$BOKO_GODOT_HOME/Library/Application Support/Godot/export_templates" 2>/dev/null
+fi
+export HOME="$BOKO_GODOT_HOME"
+export XDG_DATA_HOME="$BOKO_GODOT_HOME/.local/share"
+export XDG_CONFIG_HOME="$BOKO_GODOT_HOME/.config"
+exec "$GODOT_BIN" "$@"

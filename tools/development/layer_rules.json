@@ -1,0 +1,342 @@
+{
+  "format": "boko.layer_rules",
+  "note": "정본 = ARCHITECTURE v0.7 §2.3·§2.4. 이 파일은 그 '요지' JSON을 빠짐없이 옮긴 것이다(…로 줄인 allowed_globals는 §2.3 표 그대로 펼침). P1-A가 더한 키: format, note, forbidden_by_path_rule(경로별 금지의 규칙 번호), r12_forbidden(§2.3 전 계층 금지 표), core_layers·presentation_layers(규칙 적용 계층 묶음) — PHASE1_NOTES N-10.",
+  "layers": [
+    {
+      "name": "composition",
+      "prefix": "res://presentation/app/composition/"
+    },
+    {
+      "name": "domain",
+      "prefix": "res://core/domain/"
+    },
+    {
+      "name": "application",
+      "prefix": "res://core/application/"
+    },
+    {
+      "name": "infrastructure",
+      "prefix": "res://core/infrastructure/"
+    },
+    {
+      "name": "presentation",
+      "prefix": "res://presentation/"
+    },
+    {
+      "name": "tools",
+      "prefix": "res://tools/"
+    },
+    {
+      "name": "tests",
+      "prefix": "res://tests/"
+    },
+    {
+      "name": "module_hooks",
+      "prefix": "res://presentation/module_hooks/"
+    },
+    {
+      "name": "module_scripts",
+      "prefix": "res://modules/*/scripts/"
+    },
+    {
+      "name": "modules",
+      "prefix": "res://modules/"
+    },
+    {
+      "name": "addons",
+      "prefix": "res://addons/"
+    }
+  ],
+  "allow": {
+    "domain": [
+      "domain"
+    ],
+    "application": [
+      "domain",
+      "application"
+    ],
+    "infrastructure": [
+      "domain",
+      "application",
+      "infrastructure"
+    ],
+    "presentation": [
+      "domain",
+      "application",
+      "presentation",
+      "module_hooks"
+    ],
+    "composition": [
+      "domain",
+      "application",
+      "infrastructure",
+      "presentation",
+      "module_hooks",
+      "composition"
+    ],
+    "tools": [
+      "domain",
+      "application",
+      "infrastructure",
+      "tools"
+    ],
+    "module_hooks": [
+      "module_hooks"
+    ],
+    "module_scripts": [
+      "module_hooks",
+      "module_scripts:same_module"
+    ],
+    "tests": [
+      "*"
+    ]
+  },
+  "core_layers": [
+    "domain",
+    "application",
+    "infrastructure"
+  ],
+  "presentation_layers": [
+    "presentation",
+    "composition",
+    "module_hooks"
+  ],
+  "allowed_globals": {
+    "domain": [
+      "int",
+      "float",
+      "bool",
+      "String",
+      "StringName",
+      "Vector2i",
+      "Vector3i",
+      "Rect2i",
+      "Array",
+      "Dictionary",
+      "PackedByteArray",
+      "PackedInt32Array",
+      "PackedInt64Array",
+      "PackedFloat32Array",
+      "PackedStringArray",
+      "PackedVector2Array",
+      "PackedVector3Array",
+      "Callable",
+      "Signal",
+      "Variant",
+      "RefCounted",
+      "abs",
+      "absi",
+      "min",
+      "mini",
+      "max",
+      "maxi",
+      "clamp",
+      "clampi",
+      "sign",
+      "signi",
+      "floor",
+      "floori",
+      "ceil",
+      "ceili",
+      "round",
+      "roundi",
+      "posmod",
+      "wrapi",
+      "lerp",
+      "is_equal_approx",
+      "typeof",
+      "str",
+      "len",
+      "range",
+      "hash",
+      "is_instance_valid",
+      "assert",
+      "OK",
+      "ERR_*",
+      "TYPE_*",
+      "PI",
+      "TAU",
+      "INF"
+    ],
+    "application": [
+      "@domain",
+      "JSON",
+      "Resource"
+    ]
+  },
+  "gdscript_global_functions": "res://tools/development/gdscript_globals_4_7.json",
+  "forbidden_identifiers": {
+    "infrastructure": [
+      "extends Node…"
+    ],
+    "*core*": [
+      "@tool",
+      "static var"
+    ]
+  },
+  "forbidden_by_path": {
+    "res://presentation/editor/": [
+      "ProgramInterpreter",
+      "CommandDispatcher",
+      "BoardSimulation",
+      "ProgramWorldPort"
+    ],
+    "res://core/application/module/": [
+      "Expression",
+      "str_to_var",
+      "bytes_to_var_with_objects"
+    ],
+    "res://core/infrastructure/module/": [
+      "Expression",
+      "str_to_var",
+      "bytes_to_var_with_objects"
+    ],
+    "res://presentation/": [
+      "change_scene_to_file",
+      "change_scene_to_packed",
+      "reload_current_scene"
+    ]
+  },
+  "forbidden_by_path_rule": {
+    "res://presentation/editor/": "R-14",
+    "res://core/application/module/": "R-15",
+    "res://core/infrastructure/module/": "R-15",
+    "res://presentation/": "R-16"
+  },
+  "r12_forbidden": [
+    "OS.shell_open",
+    "OS.shell_show_in_file_manager",
+    "OS.execute",
+    "OS.execute_with_pipe",
+    "OS.create_process",
+    "OS.create_instance",
+    "HTTPRequest",
+    "HTTPClient",
+    "StreamPeerTCP",
+    "PacketPeerUDP",
+    "WebSocketPeer",
+    "MultiplayerPeer",
+    "JavaScriptBridge"
+  ],
+  "forbidden_outside": {
+    "res://core/infrastructure/platform/": {
+      "prefixes": [
+        "OS.",
+        "DisplayServer."
+      ],
+      "names": [
+        "ProjectSettings.globalize_path"
+      ],
+      "allow": {
+        "presentation": [
+          "OS.is_debug_build"
+        ],
+        "res://core/infrastructure/logging/": [
+          "OS.add_logger",
+          "OS.remove_logger"
+        ],
+        "tools:scene_tree_entry": [
+          "OS.get_cmdline_user_args",
+          "OS.add_logger",
+          "OS.remove_logger"
+        ]
+      }
+    },
+    "res://presentation/app/": {
+      "string_prefixes": [
+        "/root"
+      ],
+      "names": [
+        "get_tree().root",
+        "get_tree().get_root",
+        "Engine.get_main_loop"
+      ]
+    },
+    "res://presentation/app/main.gd": {
+      "patterns": [
+        "get_tree().paused =",
+        "set_pause("
+      ]
+    }
+  },
+  "forbidden_calls_from": {
+    "res://presentation/": {
+      "except": [
+        "res://presentation/app/",
+        "res://presentation/menus/guardian/:reset_progress"
+      ],
+      "methods": [
+        "open_stage",
+        "close_stage",
+        "save_now",
+        "flush",
+        "mark_dirty",
+        "put_draft",
+        "set_last_location",
+        "load_or_create",
+        "reset_progress",
+        "report_boot_failure"
+      ]
+    }
+  },
+  "test_double_prefixes": {
+    "prefixes": [
+      "Fake",
+      "Recording",
+      "Scripted",
+      "InMemory"
+    ],
+    "only_under": "res://tests/support/"
+  },
+  "module_script_rules": "res://core/data/modules/module_script_rules.json",
+  "asset_keys": "res://core/data/assets/asset_keys.json",
+  "asset_prefixes": [
+    "res://assets/",
+    "res://core/data/",
+    "res://localization/"
+  ],
+  "exclude": [
+    "res://.godot/",
+    "res://addons/",
+    "res://tests/fixtures/layer_check/",
+    "res://tests/fixtures/ci_selftest/",
+    "res://tests/fixtures/i18n_check/"
+  ],
+  "exceptions": [
+    {
+      "file": "res://presentation/app/app.gd",
+      "symbol": "CompositionRoot",
+      "rule": "R-2",
+      "reason": "Autoload App이 조립 루트를 부르는 유일한 자리(§4.1 일 (1)·(3))",
+      "approved_by": "A2 — ARCH_REVIEW AR3-007(수정 라운드 2)"
+    },
+    {
+      "file": "res://core/infrastructure/resource/resource_manager.gd",
+      "symbol": "load",
+      "rule": "R-11",
+      "reason": "범위 캐시 로더(RM-8)",
+      "approved_by": "A2"
+    },
+    {
+      "file": "res://core/infrastructure/module/res_module_source.gd",
+      "symbol": "load",
+      "rule": "R-11",
+      "reason": "모듈 자산 존재·로드(RM-8)",
+      "approved_by": "A2"
+    },
+    {
+      "file": "res://core/infrastructure/module/godot_module_probe.gd",
+      "symbol": "load",
+      "rule": "R-11",
+      "reason": "FULL·월드 진입 로드 검사(§5.13)",
+      "approved_by": "A2 — 수정 라운드 2"
+    },
+    {
+      "file": "res://core/infrastructure/data/core_data_loader.gd",
+      "symbol": "ResourceLoader.list_directory",
+      "rule": "R-11",
+      "reason": "CoreDataPort.list_catalog_files(locale) 등 Core 데이터 폴더 나열(§5.14.8 — 내보낸 빌드에서 DirAccess 대신)",
+      "approved_by": "Queen D-042 (Phase 1)"
+    }
+  ]
+}

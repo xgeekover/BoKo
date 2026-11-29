@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""C9 종합 판정 · C10 보고서 (TEST_PLAN §4.2·§4.3·§4.4, ADR-0002 V1~V7, ADR-0021 V8~V11·PI·L1·T1·M1~M7·S1·R1~R5).
+
+하나라도 fail이면 FAIL. 판정은 엔진 밖(표준 라이브러리만)에서 산출물(run.json·logs·XML·JSON)로 한다.
+"해당 없음(not_applicable)"은 정본에 처리가 없는 '아직 만들어지지 않은 도구' 경우에만, 그 도구의 도입 Phase(DUE_PHASE) 전에만 허용한다
+  — `--phase` ≥ 도입 Phase면 같은 상황이 fail이다(PHASE1_NOTES N-15). 해당 없음은 verdict.json·summary.md에 따로 보인다.
+출력: <run_dir>/verdict.json · summary.md · 마지막 줄 `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>`.
+자기 검증(--selftest): tests/fixtures/ci_selftest/<id>/{run/, expected.json}을 기록 재생(replay)으로 판정해 기대와 대조
+  → 마지막 줄 `CI_SELFTEST RESULT: PASS|FAIL cases=<n> mismatches=<m>` (TEST_PLAN §4.5, SELF-01~14).
+실행: python3 -I tools/ci/judge_ci.py <run_dir> [--replay]   /   python3 -I tools/ci/judge_ci.py --selftest [<fixtures_dir>] [--only <id>]
+"""
+import datetime
+import glob
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
+GDUNIT_VERSION = "6.2.3"
+# 아직 없는 도구의 도입 Phase(이 Phase 전에는 '도구 없음'을 해당 없음으로, 이후에는 fail로). 정본: ARCHITECTURE §13·TEST_PLAN §2·PERFORMANCE_PLAN §5
+DUE_PHASE = {"MODULE_CLI": 4, "I18N_CHECK": 1, "SCENE_PERF_CHECK": 2, "ASSET_CHECK": 2}
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+FORBIDDEN_LOG = ["Parse Error:", "Failed to load script", "SCRIPT ERROR"]
+TEST_SUITE_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario"]
+MODULE_CODE_COUNT = 157   # MODULE_SYSTEM §9.5 M6 — 코드 표 개수
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def load_json(path):
+    t = read(path)
+    if t is None:
+        return None
+    try:
+        return json.loads(t)
+    except ValueError:
+        return None
+
+
+def nonempty_lines(text):
+    return [ANSI_RE.sub("", l).rstrip() for l in (text or "").split("\n") if ANSI_RE.sub("", l).strip()]
+
+
+class Judge:
+    def __init__(self, run_dir, replay=False):
+        self.run_dir = os.path.abspath(run_dir)
+        self.replay = replay
+        self.run = load_json(os.path.join(self.run_dir, "run.json")) or {}
+        self.ctx = load_json(os.path.join(self.run_dir, "replay_context.json")) if replay else None
+        self.repo = self.run.get("repo", "")
+        self.phase = int(self.run.get("phase", 0))
+        self.checks = []
+        self.stages = {s["id"]: s for s in self.run.get("stages", []) if isinstance(s, dict) and "id" in s}
+
+    # ------------------------------------------------------------------ helpers
+    def add(self, cid, status, value="", expected="", evidence="", reason=""):
+        self.checks.append({"id": cid, "status": status, "value": value, "expected": expected,
+                            "evidence": evidence, "reason": reason})
+
+    def ok(self, cid, cond, value="", expected="", evidence="", reason=""):
+        self.add(cid, "pass" if cond else "fail", value, expected, evidence, reason)
+
+    def log(self, stage_id):
+        st = self.stages.get(stage_id)
+        if not st or not st.get("log"):
+            return None
+        return read(os.path.join(self.run_dir, st["log"]))
+
+    def ran(self, stage_id):
+        st = self.stages.get(stage_id)
+        return bool(st) and not st.get("skipped") and st.get("exit") is not None
+
+    def xml_paths(self, sub="gdunit"):
+        return sorted(glob.glob(os.path.join(self.run_dir, sub, "**", "results.xml"), recursive=True))
+
+    def mtime(self, path):
+        if self.replay and self.ctx is not None:
+            rel = os.path.relpath(path, self.run_dir).replace(os.sep, "/")
+            return self.ctx.get("mtimes", {}).get(rel)
+        try:
+            return os.path.getmtime(path)
+        except OSError:
+            return None
+
+    # ------------------------------------------------------------------ checks
+    def check_v1(self):
+        bad = [s["id"] for s in self.stages.values() if s.get("exit") in (124, 137)]
+        self.ok("V1", not bad and bool(self.stages), ",".join(bad) or "none", "no timeout(124/137)", "run.json stages")
+
+    def check_v2(self):
+        need = [sid for sid in self.stages if re.match(r"^C(0|0b|1|2|3|4_\w+|6)$", sid)]
+        bad = []
+        for sid in ["C0", "C0b", "C1", "C2", "C3", "C6"]:
+            if not self.ran(sid):
+                bad.append(sid + ":not_run")
+        for sid in need:
+            st = self.stages[sid]
+            if st.get("skipped"):
+                continue
+            if st.get("exit") != 0:
+                bad.append("%s:%s" % (sid, st.get("exit")))
+        self.ok("V2", not bad, ",".join(bad) or "all 0", "C0~C4·C6 exit 0", "run.json stages")
+
+    def check_v3(self):
+        text = self.log("C2") or ""
+        m = [l for l in nonempty_lines(text) if l.startswith("CHECK files=")]
+        good = False
+        n = None
+        if len(m) == 1:
+            mm = re.match(r"^CHECK files=(\d+) errors=(\d+)$", m[0])
+            if mm:
+                n = int(mm.group(1))
+                good = n >= 1 and int(mm.group(2)) == 0
+        if self.replay and self.ctx is not None:
+            push_error = bool(self.ctx.get("project_push_error"))
+        else:
+            proj = read(os.path.join(self.repo, "project.godot")) or ""
+            push_error = bool(re.search(r"^\[gdunit4\][^\[]*^report/godot/push_error=true\s*$", proj, re.M | re.S))
+        self.ok("V3", good and push_error, "%s push_error=%s" % (m[0] if m else "no CHECK line", push_error),
+                "CHECK files=N≥1 errors=0 · [gdunit4] report/godot/push_error=true", self.stages.get("C2", {}).get("log", ""))
+        return n
+
+    def check_v4(self):
+        xs = self.xml_paths()
+        self.ok("V4", len(xs) == 1, str(len(xs)), "exactly 1 results.xml", "gdunit/")
+        return xs
+
+    def parse_xml(self, xs):
+        suites = {}
+        failures = 0
+        skipped = 0
+        skipped_elems = 0
+        testcases = 0
+        timestamps = []
+        parse_ok = True
+        for p in xs:
+            try:
+                tree = ET.parse(p)
+            except ET.ParseError:
+                parse_ok = False
+                continue
+            for suite in tree.iter("testsuite"):
+                key = (suite.get("package", "").strip("/") + "/" + suite.get("name", "")).lstrip("/")
+                cases = list(suite.iter("testcase"))
+                suites[key] = suites.get(key, 0) + len(cases)
+                testcases += len(cases)
+                try:
+                    skipped += int(suite.get("skipped", "0") or 0)
+                except ValueError:
+                    pass
+                if suite.get("timestamp"):
+                    timestamps.append(suite.get("timestamp"))
+            failures += sum(1 for _ in tree.iter("failure")) + sum(1 for _ in tree.iter("error"))
+            skipped_elems += sum(1 for _ in tree.iter("skipped"))
+        return {"suites": suites, "failures": failures, "skipped": skipped, "skipped_elems": skipped_elems,
+                "testcases": testcases, "timestamps": timestamps, "parse_ok": parse_ok}
+
+    def static_test_counts(self):
+        if self.replay and self.ctx is not None:
+            return self.ctx.get("static_test_counts", {})
+        out = {}
+        for root in TEST_SUITE_ROOTS:
+            base = os.path.join(self.repo, root)
+            for dirpath, dirnames, filenames in os.walk(base):
+                if os.path.exists(os.path.join(dirpath, ".gdignore")):
+                    dirnames[:] = []
+                    continue
+                dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+                for name in filenames:
+                    if not name.endswith(".gd"):
+                        continue
+                    full = os.path.join(dirpath, name)
+                    text = read(full) or ""
+                    if not (name.startswith("test_") or "extends GdUnitTestSuite" in text):
+                        continue
+                    n = len(re.findall(r"^func test_\w*\s*\(", text, re.M))
+                    if n:
+                        rel = os.path.relpath(full, self.repo).replace(os.sep, "/")
+                        out[rel[:-3]] = n
+        return out
+
+    def check_v5_v6_v8(self, xr):
+        self.ok("V5", xr["parse_ok"] and xr["failures"] == 0 and bool(xr["suites"]), str(xr["failures"]),
+                "<failure>+<error> elements = 0", "results.xml")
+        static = self.static_test_counts()
+        diffs = []
+        for f, n in sorted(static.items()):
+            if xr["suites"].get(f, 0) != n:
+                diffs.append("%s:%s/%d" % (f, xr["suites"].get(f, 0), n))
+        for f in sorted(xr["suites"]):
+            if f not in static:
+                diffs.append("%s:xml_only" % f)
+        total_static = sum(static.values())
+        self.ok("V6", not diffs and total_static == xr["testcases"] and total_static > 0,
+                "xml=%d static=%d %s" % (xr["testcases"], total_static, " ".join(diffs[:8])),
+                "per suite <testcase> = func test_", "results.xml · tests/**")
+        waivers = (load_json(os.path.join(self.repo, "tests", "waivers.json")) or {}).get("waivers", []) if not self.replay else []
+        self.ok("V8", xr["skipped"] == 0 and xr["skipped_elems"] == 0, "skipped=%d elems=%d waivers=%d" % (
+            xr["skipped"], xr["skipped_elems"], len(waivers)), "0 (waivers only)", "results.xml")
+
+    def check_v7(self):
+        allowed = []
+        if not self.replay:
+            allowed = [a.get("pattern", "") for a in (load_json(os.path.join(self.repo, "tests", "expected_log_errors.json")) or {}).get("allowed", [])]
+        hits = []
+        for sid in [s for s in self.stages if re.match(r"^C(2|3|4_\w+|5|6)$", s)]:
+            for line in nonempty_lines(self.log(sid)):
+                for bad in FORBIDDEN_LOG:
+                    if bad in line and not any(a and a in line for a in allowed):
+                        hits.append("%s: %s" % (sid, line[:120]))
+        self.ok("V7", not hits, "%d hits %s" % (len(hits), hits[:3]), "no Parse Error/Failed to load script/SCRIPT ERROR", "logs/C2~C6")
+
+    def check_v9(self, xr):
+        start = self.run.get("start_epoch")
+        end = self.run.get("end_epoch")
+        problems = []
+        if self.run.get("run_dir_preexisted") is not False:
+            problems.append("run_dir_preexisted")
+        if start is None or end is None:
+            problems.append("no start/end")
+        else:
+            arts = []
+            for pat in ["logs/*", "gdunit/**/*", "planned_tests.json", "required_tests.json", "solvability.json", "module_report.json"]:
+                arts += [p for p in glob.glob(os.path.join(self.run_dir, pat), recursive=True) if os.path.isfile(p)]
+            arts = [p for p in arts if not os.path.basename(p).startswith("C9_")]   # 판정기 자신의 로그(판정 뒤에 쓰임)
+            for p in arts:
+                mt = self.mtime(p)
+                if mt is None or mt < start - 2 or mt > end + 2:
+                    problems.append("mtime:" + os.path.relpath(p, self.run_dir))
+            for ts in xr["timestamps"]:
+                try:
+                    t = datetime.datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
+                except ValueError:
+                    problems.append("bad timestamp " + ts)
+                    continue
+                if t < start - 120 or t > end + 2:
+                    problems.append("xml timestamp " + ts)
+            rep = os.path.join(self.run_dir, "module_report.json")
+            if os.path.exists(rep):
+                rj = load_json(rep) or {}
+                c5 = self.stages.get("C5", {})
+                if "validator" not in rj or (self.mtime(rep) or 0) < c5.get("start_epoch", end) - 1:
+                    problems.append("module_report stale/no validator")
+        self.ok("V9", not problems, ", ".join(problems[:6]) or "fresh", "new dir · mtimes ∈ [start,end] · XML UTC ∈ [start−2min,end]", "run.json")
+
+    def check_v10(self, n):
+        if self.replay and self.ctx is not None:
+            count = self.ctx.get("external_gd_count")
+        else:
+            count = 0
+            for dirpath, dirnames, filenames in os.walk(self.repo):
+                rel = os.path.relpath(dirpath, self.repo).replace(os.sep, "/")
+                if rel != "." and os.path.exists(os.path.join(dirpath, ".gdignore")):
+                    dirnames[:] = []
+                    continue
+                dirnames[:] = [d for d in dirnames if not d.startswith(".") and not (rel == "." and d == "addons")]
+                count += sum(1 for f in filenames if f.endswith(".gd"))
+        self.ok("V10", n is not None and n == count, "C2=%s outside=%s" % (n, count), "equal", "logs/C2 · repo walk")
+
+    def check_v11(self, xr):
+        lines = [l for l in nonempty_lines(self.log("C6")) if "Overall Summary:" in l]
+        good = False
+        val = "summary lines=%d" % len(lines)
+        if len(lines) == 1:
+            tc = re.search(r"(\d+) test cases", lines[0])
+            orph = re.search(r"(\d+) orphans", lines[0])
+            if tc and orph:
+                good = int(tc.group(1)) == xr["testcases"] and int(orph.group(1)) == 0
+                val = "summary=%s xml=%d orphans=%s" % (tc.group(1), xr["testcases"], orph.group(1))
+        self.ok("V11", good, val, "1 summary · count = XML · orphans 0", "logs/C6")
+
+    def check_pi(self):
+        text = self.log("C0b")
+        ls = nonempty_lines(text)
+        markers = [l for l in ls if l.startswith("PRE_IMPORT_CHECK RESULT:")]
+        good = len(markers) == 1 and markers[0].startswith("PRE_IMPORT_CHECK RESULT: PASS violations=0")
+        c0b = self.stages.get("C0b", {})
+        c1 = self.stages.get("C1", {})
+        order = bool(c0b) and bool(c1) and c1.get("start_epoch", 0) >= c0b.get("end_epoch", float("inf")) - 0.001
+        self.ok("PI", good and order, (markers[0] if markers else "no marker") + " order=%s" % order,
+                "PRE_IMPORT_CHECK RESULT: PASS violations=0 ×1 · C1 after C0b", "logs/C0b")
+
+    def check_l1(self):
+        ls = nonempty_lines(self.log("C3"))
+        markers = [l for l in ls if l.startswith("LAYER_CHECK RESULT:")]
+        good = len(markers) == 1 and bool(ls) and ls[-1] == markers[0] and markers[0].startswith("LAYER_CHECK RESULT: PASS violations=0")
+        self.ok("L1", good, markers[0] if markers else "no marker", "LAYER_CHECK RESULT: PASS violations=0 (last line, ×1)", "logs/C3")
+
+    def check_t1(self):
+        parts = []
+        failed = False
+        na = []
+        for tool, sid in [("BRAND_CHECK", "C4_brand"), ("I18N_CHECK", "C4_i18n"), ("SCENE_PERF_CHECK", "C4_scene_perf"), ("ASSET_CHECK", "C4_asset")]:
+            st = self.stages.get(sid)
+            if st and st.get("skipped") and st.get("skip_reason") == "tool_not_present":
+                if self.phase < DUE_PHASE.get(tool, 0):
+                    na.append(tool)
+                    parts.append("%s:n/a(due P%d)" % (tool, DUE_PHASE[tool]))
+                    continue
+                failed = True
+                parts.append("%s:missing(due P%d)" % (tool, DUE_PHASE.get(tool, 0)))
+                continue
+            ls = nonempty_lines(self.log(sid))
+            markers = [l for l in ls if l.startswith(tool + " RESULT:")]
+            good = len(markers) == 1 and markers[0].startswith(tool + " RESULT: PASS")
+            failed = failed or not good
+            parts.append("%s:%s" % (tool, "PASS" if good else (markers[0] if markers else "no marker")))
+        gd = self.stages.get("C4_gdlint")
+        parts.append("gdlint:%s" % ("not_enabled" if not gd else gd.get("exit")))
+        self.add("T1", "fail" if failed else "pass", "; ".join(parts), "C4 tool markers PASS", "logs/C4_*",
+                 "n/a: " + ",".join(na) if na else "")
+
+    def check_m(self):
+        text = self.log("C5")
+        ls = nonempty_lines(text)
+        markers = [l for l in ls if l.startswith("MODULE_VALIDATOR RESULT:")]
+        marker = markers[-1] if markers else ""
+        modules_dir = (self.ctx or {}).get("module_dirs") if self.replay else None
+        if modules_dir is None:
+            mdir = os.path.join(self.repo, "modules")
+            modules_dir = len([d for d in os.listdir(mdir) if os.path.isdir(os.path.join(mdir, d)) and not d.startswith(".")]) if os.path.isdir(mdir) else 0
+        if "ERROR reason=validator_not_implemented" in marker:
+            if modules_dir == 0 and self.phase < DUE_PHASE["MODULE_CLI"]:
+                for k in range(1, 8):
+                    self.add("M%d" % k, "not_applicable", marker, "module CLI (due P%d)" % DUE_PHASE["MODULE_CLI"], "logs/C5",
+                             "module validator CLI not implemented yet and 0 modules (phase %d < %d)" % (self.phase, DUE_PHASE["MODULE_CLI"]))
+                return "not_applicable"
+            for k in range(1, 8):
+                self.add("M%d" % k, "fail", marker, "module CLI present", "logs/C5", "validator missing with modules=%d or phase ≥ %d" % (modules_dir, DUE_PHASE["MODULE_CLI"]))
+            return "fail"
+        c5 = self.stages.get("C5", {})
+        self.ok("M1", c5.get("exit") not in (124, 137, None), str(c5.get("exit")), "within timeout", "run.json")
+        self.ok("M2", c5.get("exit") == 0, str(c5.get("exit")), "exit 0", "run.json")
+        self.ok("M3", len(markers) == 1 and bool(ls) and ls[-1] == marker and marker.startswith("MODULE_VALIDATOR RESULT: PASS"), marker or "no marker", "PASS ×1 last line", "logs/C5")
+        rep = load_json(os.path.join(self.run_dir, "module_report.json"))
+        fresh = rep is not None and rep.get("format") == "boko.module_report"
+        self.ok("M4", fresh, "report=%s" % ("ok" if fresh else "missing/invalid"), "this run's boko.module_report", "module_report.json")
+        mods = len(rep.get("modules", [])) if rep else -1
+        err_m = re.search(r"\berrors=(\d+)", marker)
+        self.ok("M5", rep is not None and mods == modules_dir and err_m is not None and int(err_m.group(1)) == 0,
+                "report modules=%s dirs=%s errors=%s" % (mods, modules_dir, err_m.group(1) if err_m else "?"), "equal · errors 0", "module_report.json")
+        chk = re.search(r"\bchecks=(\d+)", marker)
+        solv = load_json(os.path.join(self.run_dir, "solvability.json")) or {}
+        ss = re.search(r"\bstages_solved=(\d+)", marker)
+        self.ok("M6", chk is not None and int(chk.group(1)) >= MODULE_CODE_COUNT and ss is not None and int(ss.group(1)) == solv.get("stage_list_total", -1),
+                marker, "checks ≥ %d · stages_solved = stage_list total" % MODULE_CODE_COUNT, "logs/C5")
+        bad = [l for l in ls if any(b in l for b in FORBIDDEN_LOG)]
+        self.ok("M7", not bad, "%d" % len(bad), "no load errors", "logs/C5")
+        return "checked"
+
+    def check_s1(self, m_state):
+        solv = load_json(os.path.join(self.run_dir, "solvability.json"))
+        if solv is None:
+            self.add("S1", "fail", "no solvability.json", "C7 ran", "solvability.json")
+        elif solv.get("status") == "not_applicable":
+            if m_state == "not_applicable":
+                self.add("S1", "not_applicable", json.dumps(solv, ensure_ascii=False), "stages = CLI = tests", "solvability.json",
+                         "module CLI not implemented yet (due P%d), stage_list total=%s" % (DUE_PHASE["MODULE_CLI"], solv.get("stage_list_total")))
+            else:
+                self.add("S1", "fail", json.dumps(solv, ensure_ascii=False), "stages = CLI = tests", "solvability.json")
+        else:
+            self.ok("S1", solv.get("status") == "pass", json.dumps(solv, ensure_ascii=False), "stages = CLI = tests", "solvability.json")
+
+    def check_r(self):
+        req = load_json(os.path.join(self.run_dir, "required_tests.json"))
+        for k in ("r1", "r2", "r3", "r4", "r5"):
+            if req is None:
+                self.add(k.upper(), "fail", "no required_tests.json", "C8 ran", "required_tests.json")
+                continue
+            detail = {
+                "r1": "required=%s missing=%s" % (req.get("required"), len(req.get("missing_in_source", []))),
+                "r2": "dup=%s orphan=%s placement=%s" % (len(req.get("duplicate_ids", [])), len(req.get("orphan_or_typo_ids", [])), len(req.get("tag_placement_problems", []))),
+                "r3": "not_executed=%s failed=%s" % (len(req.get("not_executed", [])), len(req.get("failed", []))),
+                "r4": "planned_total=%s" % req.get("planned_total"),
+                "r5": json.dumps(req.get("r5_detail", {}), ensure_ascii=False),
+            }[k]
+            self.ok(k.upper(), bool(req.get(k)), detail, "TEST_PLAN §5.3", "required_tests.json")
+
+    # ------------------------------------------------------------------ run
+    def judge(self):
+        self.check_v1()
+        self.check_v2()
+        n = self.check_v3()
+        xs = self.check_v4()
+        xr = self.parse_xml(xs)
+        self.check_v5_v6_v8(xr)
+        self.check_v7()
+        self.check_v9(xr)
+        self.check_v10(n)
+        self.check_v11(xr)
+        self.check_pi()
+        self.check_l1()
+        self.check_t1()
+        m_state = self.check_m()
+        self.check_s1(m_state)
+        self.check_r()
+        failed = [c["id"] for c in self.checks if c["status"] == "fail"]
+        na = [c["id"] for c in self.checks if c["status"] == "not_applicable"]
+        result = "PASS" if not failed else "FAIL"
+        return {"format": "boko.ci_verdict", "run_id": self.run.get("run_id"), "phase": self.phase, "result": result,
+                "failed_checks": len(failed), "failed": failed, "not_applicable": na, "checks": self.checks,
+                "testcases": xr["testcases"], "replay": self.replay}
+
+
+def write_summary(run_dir, run, verdict):
+    lines = ["# CI 요약 — %s" % verdict.get("run_id"), "",
+             "- 판정: **%s** (failed_checks=%d) · Phase 기준 `--phase %s`" % (verdict["result"], verdict["failed_checks"], verdict["phase"]),
+             "- 시작·끝(UTC): %s → %s · 커밋 `%s`%s" % (run.get("start_utc"), run.get("end_utc"), run.get("commit"), " (dirty)" if run.get("dirty") else ""),
+             "- 엔진 `%s` · GdUnit4 `%s` · Python `%s`" % (run.get("versions", {}).get("godot"), run.get("versions", {}).get("gdunit4"), run.get("versions", {}).get("python")),
+             "- GdUnit4 testcase: %s" % verdict.get("testcases"),
+             "- 해당 없음(아직 없는 도구 — 도입 Phase 전): %s" % (", ".join(verdict["not_applicable"]) or "없음"), "",
+             "| 검사 | 판정 | 값 | 기대 | 근거 |", "|---|---|---|---|---|"]
+    for c in verdict["checks"]:
+        val = str(c["value"]).replace("|", "\\|")[:160]
+        lines.append("| %s | %s | %s | %s | %s |" % (c["id"], c["status"], val, str(c["expected"]).replace("|", "\\|"), c["evidence"]))
+    lines += ["", "| 단계 | 종료 코드 | ms | 제한 s | 로그 |", "|---|---|---|---|---|"]
+    for s in run.get("stages", []):
+        lines.append("| %s | %s | %s | %s | %s |" % (s.get("id"), "skipped(%s)" % s.get("skip_reason") if s.get("skipped") else s.get("exit"),
+                                                    s.get("duration_ms"), s.get("timeout_s"), s.get("log", "")))
+    with open(os.path.join(run_dir, "summary.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def judge_dir(run_dir, replay, write=True):
+    j = Judge(run_dir, replay)
+    v = j.judge()
+    if write:
+        with open(os.path.join(run_dir, "verdict.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(v, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        write_summary(run_dir, j.run, v)
+    return v
+
+
+def selftest(fixtures, only=None):
+    cases = sorted(d for d in os.listdir(fixtures) if os.path.isdir(os.path.join(fixtures, d)))
+    mismatches = 0
+    rows = []
+    for c in cases:
+        if only and c != only:
+            continue
+        exp = load_json(os.path.join(fixtures, c, "expected.json")) or {}
+        v = judge_dir(os.path.join(fixtures, c, "run"), True, write=False)
+        must = exp.get("must_fail", [])
+        missing = [m for m in must if m not in v["failed"]]
+        extra_ok = all(v["failed"].count(x) for x in must)
+        req = load_json(os.path.join(fixtures, c, "run", "required_tests.json")) or {}
+        contains_missing = [m for m in exp.get("missing_in_source_contains", []) if m not in req.get("missing_in_source", [])]
+        run = load_json(os.path.join(fixtures, c, "run", "run.json")) or {}
+        ran = [s.get("id") for s in run.get("stages", []) if not s.get("skipped")]
+        ran_forbidden = [s for s in exp.get("stage_not_run", []) if s in ran]
+        good = v["result"] == exp.get("result") and not missing and extra_ok and not contains_missing and not ran_forbidden
+        if not good:
+            mismatches += 1
+        rows.append((c, exp.get("result"), v["result"], ",".join(v["failed"]) or "-", "OK" if good else "MISMATCH missing=%s ran=%s" % (missing + contains_missing, ran_forbidden)))
+    for r in rows:
+        print("SELFTEST %-10s expected=%-4s got=%-4s failed=[%s] %s" % r)
+    print("CI_SELFTEST RESULT: %s cases=%d mismatches=%d" % ("PASS" if mismatches == 0 and rows else "FAIL", len(rows), mismatches))
+    return 0 if mismatches == 0 and rows else 1
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[1] == "--selftest":
+        here = os.path.dirname(os.path.abspath(__file__))
+        fixtures = os.path.abspath(os.path.join(here, "..", "..", "tests", "fixtures", "ci_selftest"))
+        only = None
+        rest = argv[2:]
+        if rest and not rest[0].startswith("--"):
+            fixtures = os.path.abspath(rest[0]); rest = rest[1:]
+        if len(rest) >= 2 and rest[0] == "--only":
+            only = rest[1]
+        return selftest(fixtures, only)
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    replay = "--replay" in argv
+    v = judge_dir(argv[1], replay)
+    for c in v["checks"]:
+        print("%-4s %-14s %s" % (c["id"], c["status"], str(c["value"])[:150]))
+    print("CI_VERDICT RESULT: %s failed_checks=%d" % (v["result"], v["failed_checks"]))
+    return 0 if v["result"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

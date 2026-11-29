@@ -1,0 +1,6 @@
+LAYER_VIOLATION res://core/application/a.gd:3 application->- R-3 Engine.get_main_loop
+LAYER_VIOLATION res://core/application/a.gd:3 application->- R-4 Engine
+LAYER_VIOLATION res://core/application/a.gd:4 application->- R-4 ClassDB
+LAYER_VIOLATION res://core/application/a.gd:5 application->- R-4 ProjectSettings
+LAYER_VIOLATION res://core/application/a.gd:6 application->- R-4 RenderingServer
+LAYER_VIOLATION res://core/application/a.gd:7 application->- R-4 WorkerThreadPool

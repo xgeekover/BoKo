@@ -1,0 +1,4 @@
+LAYER_VIOLATION res://presentation/editor/x.gd:2 presentation->- R-14 ProgramInterpreter
+LAYER_VIOLATION res://presentation/editor/x.gd:3 presentation->- R-14 BoardSimulation
+LAYER_VIOLATION res://presentation/editor/x.gd:4 presentation->- R-14 CommandDispatcher
+LAYER_VIOLATION res://presentation/editor/x.gd:5 presentation->- R-14 ProgramWorldPort(path)

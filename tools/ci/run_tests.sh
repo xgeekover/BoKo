@@ -1,0 +1,31 @@
+#!/bin/bash
+# C6 GdUnit4 실행 감싸기 (ADR-0002 §2 개정·ADR-0021 결정 2, TEST_PLAN §4.1 C6).
+# 언제나 `-c`(continue) — 기본 fail-fast는 실패한 suite의 나머지 테스트를 조용히 건너뛰고 XML은 skipped="0"으로 남는다(B5-T1).
+# 외부 시간 제한(기본 900 s) 안에서 돌고, 표준 출력·오류를 그대로 내보낸다(판정은 엔진 밖 judge_ci.py V2·V4~V9·V11).
+# 사용: tools/ci/run_tests.sh --report-dir res://build/ci/<run_id>/gdunit [--timeout <s>] [--add <res://dir>]… [--ignore <suite>]…
+#   --add를 주지 않으면 TEST_PLAN §4.1의 네 폴더(unit·integration·module·scenario). 창 모드 전용 suite는 --ignore로 뺀다.
+# 환경: BOKO_GODOT_HOME(격리 HOME — tools/ci/g), GODOT_BIN, BOKO_CI_PHASE(PS-T11·T13 단계 기준)
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+TIMEOUT=900
+REPORT=""
+ADDS=()
+IGNORES=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --report-dir) REPORT="$2"; shift 2 ;;
+    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --add) ADDS+=(-a "$2"); shift 2 ;;
+    --ignore) IGNORES+=(-i "$2"); shift 2 ;;
+    --path) REPO="$2"; shift 2 ;;
+    *) echo "[run_tests] usage error: $1" >&2; exit 2 ;;
+  esac
+done
+if [ -z "$REPORT" ]; then echo "[run_tests] --report-dir is required" >&2; exit 2; fi
+if [ ${#ADDS[@]} -eq 0 ]; then
+  ADDS=(-a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario)
+fi
+if [ -n "${BOKO_GODOT_HOME:-}" ]; then GODOT=("$HERE/g"); else GODOT=("${GODOT_BIN:-godot}"); fi
+exec "$HERE/to" "$TIMEOUT" "${GODOT[@]}" --headless --path "$REPO" -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
+  --ignoreHeadlessMode -c "${ADDS[@]}" ${IGNORES[@]+"${IGNORES[@]}"} -rd "$REPORT" < /dev/null

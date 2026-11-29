@@ -1,0 +1,266 @@
+{
+ "format": "boko.ci_run",
+ "run_id": "selftest-self_10b",
+ "repo": "<repo>",
+ "phase": 0,
+ "start_utc": "2026-11-29T05:04:38Z",
+ "end_utc": "2026-11-29T05:04:59Z",
+ "start_epoch": 1795928678.401918,
+ "end_epoch": 1795928699.722322,
+ "run_dir_preexisted": false,
+ "host": {
+  "system": "Darwin",
+  "release": "27.2.0",
+  "machine": "arm64"
+ },
+ "commit": "nogit",
+ "dirty": false,
+ "versions": {
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "gdunit4": "6.2.3",
+  "python": "3.14.6"
+ },
+ "aborted_after": null,
+ "selftest_options": {},
+ "stages": [
+  {
+   "id": "C0",
+   "name": "env",
+   "cmd": [
+    "(internal)"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928678.402117,
+   "end_epoch": 1795928678.434782,
+   "duration_ms": 32,
+   "timeout_s": 30,
+   "log": "logs/C0_env.log",
+   "skipped": false
+  },
+  {
+   "id": "C0b",
+   "name": "pre_import",
+   "cmd": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "<repo>/tools/ci/pre_import_check.py",
+    "--root",
+    "<repo>"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928678.434806,
+   "end_epoch": 1795928678.4586701,
+   "duration_ms": 23,
+   "timeout_s": 60,
+   "log": "logs/C0b_pre_import.log",
+   "skipped": false
+  },
+  {
+   "id": "C1",
+   "name": "import",
+   "cmd": [
+    "<repo>/tools/ci/g",
+    "--headless",
+    "--path",
+    "<repo>",
+    "--import"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928678.458752,
+   "end_epoch": 1795928680.894799,
+   "duration_ms": 2436,
+   "timeout_s": 300,
+   "log": "logs/C1_import.log",
+   "skipped": false
+  },
+  {
+   "id": "C2",
+   "name": "check_scripts",
+   "cmd": [
+    "<repo>/tools/ci/g",
+    "--headless",
+    "--path",
+    "<repo>",
+    "--script",
+    "res://tools/ci/check_scripts.gd"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928680.894956,
+   "end_epoch": 1795928681.498543,
+   "duration_ms": 603,
+   "timeout_s": 120,
+   "log": "logs/C2_check_scripts.log",
+   "skipped": false
+  },
+  {
+   "id": "C3",
+   "name": "layers",
+   "cmd": [
+    "/bin/bash",
+    "<repo>/tools/ci/check_layers.sh",
+    "--timeout",
+    "115"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928681.4986281,
+   "end_epoch": 1795928681.986976,
+   "duration_ms": 488,
+   "timeout_s": 120,
+   "log": "logs/C3_layers.log",
+   "skipped": false
+  },
+  {
+   "id": "C4_brand",
+   "name": "brand",
+   "cmd": [
+    "/bin/bash",
+    "<repo>/tools/ci/check_brand.sh"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928681.987046,
+   "end_epoch": 1795928682.189701,
+   "duration_ms": 202,
+   "timeout_s": 120,
+   "log": "logs/C4_brand.log",
+   "skipped": false
+  },
+  {
+   "id": "C4_i18n",
+   "name": "i18n_check",
+   "cmd": [],
+   "exit": null,
+   "start_epoch": 1795928682.1897979,
+   "end_epoch": 1795928682.1897979,
+   "duration_ms": 0,
+   "timeout_s": 0,
+   "log": "",
+   "skipped": true,
+   "skip_reason": "tool_not_present"
+  },
+  {
+   "id": "C4_scene_perf",
+   "name": "scene_perf_check",
+   "cmd": [],
+   "exit": null,
+   "start_epoch": 1795928682.189816,
+   "end_epoch": 1795928682.189816,
+   "duration_ms": 0,
+   "timeout_s": 0,
+   "log": "",
+   "skipped": true,
+   "skip_reason": "tool_not_present"
+  },
+  {
+   "id": "C4_asset",
+   "name": "asset_check",
+   "cmd": [],
+   "exit": null,
+   "start_epoch": 1795928682.189824,
+   "end_epoch": 1795928682.189824,
+   "duration_ms": 0,
+   "timeout_s": 0,
+   "log": "",
+   "skipped": true,
+   "skip_reason": "tool_not_present"
+  },
+  {
+   "id": "C4_extract",
+   "name": "extract_planned",
+   "cmd": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "<repo>/tools/ci/extract_planned_tests.py",
+    "--repo",
+    "<repo>",
+    "--out",
+    "<repo>/build/ci/selftest-self_10b/planned_tests.json"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928682.189835,
+   "end_epoch": 1795928682.234387,
+   "duration_ms": 44,
+   "timeout_s": 120,
+   "log": "logs/C4_extract.log",
+   "skipped": false
+  },
+  {
+   "id": "C5",
+   "name": "modules",
+   "cmd": [
+    "/bin/bash",
+    "<repo>/tools/ci/check_modules.sh",
+    "--all",
+    "--profile",
+    "full",
+    "--out",
+    "<repo>/build/ci/selftest-self_10b/module_report.json"
+   ],
+   "exit": 3,
+   "start_epoch": 1795928682.234463,
+   "end_epoch": 1795928682.257909,
+   "duration_ms": 23,
+   "timeout_s": 300,
+   "log": "logs/C5_modules.log",
+   "skipped": false
+  },
+  {
+   "id": "C6",
+   "name": "gdunit",
+   "cmd": [
+    "/bin/bash",
+    "<repo>/tools/ci/run_tests.sh",
+    "--report-dir",
+    "res://build/ci/selftest-self_10b/gdunit",
+    "--timeout",
+    "895"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928682.257983,
+   "end_epoch": 1795928699.633114,
+   "duration_ms": 17375,
+   "timeout_s": 900,
+   "log": "logs/C6_gdunit.log",
+   "skipped": false
+  },
+  {
+   "id": "C7",
+   "name": "solvability",
+   "cmd": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "<repo>/tools/ci/check_solvability.py",
+    "<repo>/build/ci/selftest-self_10b",
+    "--repo",
+    "<repo>"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928699.633188,
+   "end_epoch": 1795928699.676448,
+   "duration_ms": 43,
+   "timeout_s": 60,
+   "log": "logs/C7_solvability.log",
+   "skipped": false
+  },
+  {
+   "id": "C8",
+   "name": "required_tests",
+   "cmd": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "<repo>/tools/ci/check_required_tests.py",
+    "<repo>/build/ci/selftest-self_10b",
+    "--phase",
+    "0",
+    "--repo",
+    "<repo>"
+   ],
+   "exit": 1,
+   "start_epoch": 1795928699.6765141,
+   "end_epoch": 1795928699.722273,
+   "duration_ms": 45,
+   "timeout_s": 60,
+   "log": "logs/C8_required_tests.log",
+   "skipped": false
+  }
+ ]
+}

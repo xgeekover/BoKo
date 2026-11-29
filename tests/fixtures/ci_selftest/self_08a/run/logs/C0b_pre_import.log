@@ -1,0 +1,2 @@
+pre_import_check: root=modules/ rules=builtin defaults (MODULE_SYSTEM §3.6.2a — data file not present yet)
+PRE_IMPORT_CHECK RESULT: PASS violations=0 files=0

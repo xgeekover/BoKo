@@ -115,7 +115,7 @@ def run(ctx: Ctx):
         if not h.startswith(f"# {p.name[:8]}"):
             bad.append((rel(p), h[:80]))
         st = next((l for l in lines(p)[:8] if "상태" in l), "")
-        if "Proposed" not in st:
+        if not ("Proposed" in st or "Accepted" in st or "Superseded" in st or "Deprecated" in st):
             bad.append((rel(p), f"status line: {st[:80]}"))
     ctx.items("refs: ADR heading number = file number, status line present", bad, code="REF-ADR-HEAD", severity="MINOR")
 

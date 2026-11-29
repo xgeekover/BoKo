@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://presentation/screen.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/screen.tscn:3 presentation->infrastructure R-1 uid-mismatch

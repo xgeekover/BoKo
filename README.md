@@ -8,9 +8,9 @@
 
 | 항목 | 상태 |
 |---|---|
-| Phase 0 — 분석·상세 설계 | **완료 · 사용자 승인 대기** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
-| Phase 1 — Core Foundation | 승인 후 시작 |
-| 게임 코드 · 자동 테스트 | 아직 없음 (테스트 656개는 계획 상태) |
+| Phase 0 — 분석·상세 설계 | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
+| Phase 1 — Core Foundation | **진행 중** ([계획](docs/phase-reports/PHASE1_PLAN.md)) — 뼈대·CI 완료, Core 매니저 구현 중 |
+| 게임 코드 · 자동 테스트 | 뼈대 단계 — 계획 테스트 656개 중 일부 구현 |
 
 ## 기술 스택
 
@@ -25,6 +25,13 @@
 - [코딩 엔진](docs/coding-system/CODING_ENGINE.md) · [모듈 시스템](docs/module-system/MODULE_SYSTEM.md) · [게임 디자인](docs/game-design/GAME_DESIGN.md) · [UI/UX](docs/game-design/UI_UX_SPEC.md)
 - [테스트 계획](docs/quality/TEST_PLAN.md) · [성능 계획](docs/quality/PERFORMANCE_PLAN.md) · [ADR](docs/adr/)
 - [사용자 결정이 필요한 항목](docs/_shared/OPEN_DECISIONS.md)
+
+## 자동 테스트 (Phase 1~)
+
+```bash
+tools/ci/run_ci.sh              # 매 작업 — 마지막 줄 CI_VERDICT RESULT: PASS 여야 한다
+tools/ci/run_ci.sh --phase 1    # Phase 게이트(그 Phase 요구 테스트 ID 전부)
+```
 
 ## 설계 문서 검사 (Phase 0)
 

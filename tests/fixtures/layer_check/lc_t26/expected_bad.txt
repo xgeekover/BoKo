@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://presentation/hub/hub.gd:3 presentation->- R-18 set_pause(
+LAYER_VIOLATION res://presentation/puzzle/puzzle_stage.gd:3 presentation->- R-18 get_tree().paused=

@@ -1,0 +1,131 @@
+{
+  "lc_t01": {
+    "rule": "R-1",
+    "doc_bad": 1
+  },
+  "lc_t02": {
+    "rule": "R-2",
+    "doc_bad": 1
+  },
+  "lc_t03": {
+    "rule": "R-3",
+    "doc_bad": 1
+  },
+  "lc_t04": {
+    "rule": "R-4",
+    "doc_bad": 3
+  },
+  "lc_t05": {
+    "rule": "R-5",
+    "doc_bad": 1
+  },
+  "lc_t06": {
+    "rule": "R-6",
+    "doc_bad": 1
+  },
+  "lc_t07": {
+    "rule": "R-7",
+    "doc_bad": 1
+  },
+  "lc_t08": {
+    "rule": "R-8",
+    "doc_bad": 1
+  },
+  "lc_t09": {
+    "rule": "R-9",
+    "doc_bad": 3
+  },
+  "lc_t10": {
+    "rule": "R-10",
+    "doc_bad": 1
+  },
+  "lc_t11": {
+    "rule": "R-11",
+    "doc_bad": 1
+  },
+  "lc_t12": {
+    "rule": "R-12",
+    "doc_bad": 3
+  },
+  "lc_t13": {
+    "rule": "R-13",
+    "doc_bad": 1
+  },
+  "lc_t16": {
+    "rule": "R-14",
+    "doc_bad": 4
+  },
+  "lc_t17": {
+    "rule": "R-15",
+    "doc_bad": 4
+  },
+  "lc_t18": {
+    "rule": "R-16",
+    "doc_bad": 5
+  },
+  "lc_t19": {
+    "rule": "R-17",
+    "doc_bad": 2
+  },
+  "lc_t20": {
+    "rule": "R-1",
+    "doc_bad": 3
+  },
+  "lc_t21": {
+    "rule": "R-1",
+    "doc_bad": 3
+  },
+  "lc_t22": {
+    "rule": "R-4",
+    "doc_bad": 5
+  },
+  "lc_t23": {
+    "rule": "R-3",
+    "doc_bad": 7
+  },
+  "lc_t24": {
+    "rule": "R-2",
+    "doc_bad": 1
+  },
+  "lc_t25": {
+    "rule": "R-16",
+    "doc_bad": 4
+  },
+  "lc_t26": {
+    "rule": "R-18",
+    "doc_bad": 2
+  },
+  "lc_t27": {
+    "rule": "R-19",
+    "doc_bad": 4
+  },
+  "lc_t28": {
+    "rule": "R-1",
+    "doc_bad": 2
+  },
+  "lc_t28_unresolved": {
+    "rule": "R-1",
+    "doc_bad": 1
+  },
+  "lc_t29": {
+    "rule": "*",
+    "doc_bad": 2
+  },
+  "lc_t29_copy": {
+    "rule": "R-1",
+    "doc_bad": 2
+  },
+  "lc_t30": {
+    "rule": "R-10",
+    "doc_bad": 2
+  },
+  "lc_t31": {
+    "rule": "R-1",
+    "doc_bad": 10
+  },
+  "lc_t32": {
+    "rule": "R-1",
+    "doc_bad": 2
+  },
+  "_note": "rule = 그 케이스가 겨냥한 규칙(LAYER_VIOLATION 줄의 규칙 칸). \"*\" = 줄 전체 수(TEST_PLAN 표가 여러 규칙의 합으로 적은 경우 — LC-T29 uid-mismatch + R-7). doc_bad = TEST_PLAN §3.11 표의 위반 수."
+}

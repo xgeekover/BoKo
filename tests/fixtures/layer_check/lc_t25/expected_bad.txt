@@ -1,0 +1,5 @@
+LAYER_VIOLATION res://core/application/y.gd:3 application->- R-16 OS.get_processor_name
+LAYER_VIOLATION res://core/application/y.gd:3 application->- R-4 OS
+LAYER_VIOLATION res://presentation/ui/x.gd:3 presentation->- R-16 OS.get_version
+LAYER_VIOLATION res://presentation/ui/x.gd:4 presentation->- R-16 DisplayServer.screen_get_size
+LAYER_VIOLATION res://presentation/ui/x.gd:5 presentation->- R-16 ProjectSettings.globalize_path

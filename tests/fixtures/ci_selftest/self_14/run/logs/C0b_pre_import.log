@@ -1,0 +1,5 @@
+pre_import_check: root=modules/ rules=builtin defaults (MODULE_SYSTEM §3.6.2a — data file not present yet)
+PRE_IMPORT_VIOLATION modules/selftest_evil/assets/x.png.import:6 PRE_IMPORT_SCRIPT import_script/path
+PRE_IMPORT_VIOLATION modules/selftest_evil/scenes/hub.tscn:5 SCENE_METHOD_TRACK method track
+PRE_IMPORT_VIOLATION modules/selftest_evil/scenes/hub.tscn:6 SCENE_PATH_ESCAPE absolute NodePath
+PRE_IMPORT_CHECK RESULT: FAIL violations=3 files=2

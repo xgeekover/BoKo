@@ -1,0 +1,5 @@
+LAYER_VIOLATION res://core/domain/c.gd:2 domain->- R-1 path-outside-res:../../../x.gd
+LAYER_VIOLATION res://core/domain/c.gd:2 domain->- R-4 preload
+LAYER_VIOLATION res://core/domain/sneaky.gd:2 domain->infrastructure R-1 ../infrastructure/secret_io.gd
+LAYER_VIOLATION res://core/domain/sneaky.gd:2 domain->- R-4 preload
+LAYER_VIOLATION res://core/domain/sub/b.gd:1 domain->infrastructure R-1 ../../infrastructure/y.gd

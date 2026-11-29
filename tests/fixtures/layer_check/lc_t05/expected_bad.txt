@@ -1,0 +1,1 @@
+LAYER_VIOLATION res://core/infrastructure/a.gd:1 infrastructure->- R-5 extends Node

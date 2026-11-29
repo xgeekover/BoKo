@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://core/application/common/logger.gd:1 application->- R-10 hides-native
+LAYER_VIOLATION res://presentation/x.gd:1 presentation->- R-10 hides-native

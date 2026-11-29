@@ -143,7 +143,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
   "keys": [
     { "key": "core.rig.boko", "kind": "rig", "source": "procedural:boko" },
     { "key": "core.visual.timed_platform", "kind": "visual", "source": "procedural:cloud_platform" },
-    { "key": "core.mat.grass_top", "kind": "material", "source": "res://assets/materials/grass_top.tres",
+    { "key": "core.mat.grass_top", "kind": "mat", "source": "res://assets/materials/grass_top.tres",
       "module_scene_dependency": true }
   ] }
 ```
@@ -1974,6 +1974,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-11-29 | 0.5 | **수정 라운드 2 — 독립 아키텍처 검토(R3) 대응**(Queen `FIX_ROUND_2.md`, 수정자 G1): ① **AR3-001**(QD-14) §9.4·§9.5 — 스크립트 없는 씬도 실행 가능한 데이터(method 트랙·Expression·`[connection]`·씬 밖 `NodePath`·허용 목록 밖 타입)를 담을 수 없다(R3 실측), 허용 목록 정본 MODULE_SYSTEM §3.6.2a, §1.1 `boko.module_script_rules`에 선택 키 `scene_rules`(버전 불변) ② **AR3-005**(QD-13) §1.1 새 문서 종류 `boko.instance_lock`(`user://boko.lock/owner.json` — token·pid·started_unix·refreshed_unix), §12.1 `boko.lock/`·`slot_1.conflict-<unix>.json`(복구 후보 아님) ③ **AR3-012** §12.5 보장 문구 "직전 정상 저장 이상" ④ **AR3-004**(QD-12) §10.9 `StageResult.attempt_id`(보상 멱등 키, 메모리 필드) ⑤ **AR3-020** §6.3 TP-7·§10.5 — `state_key()` = 스냅숏 정규 직렬화에서 `tick`만 `tick mod L`로(별도 직렬화 금지), `BoardSnapshot` 완전성 계약. SaveData 스키마 변경 없음(`schema_version` 1 그대로) | G1(수정 라운드 2) |
 | 2026-11-29 | 0.6 | **수정 라운드 2-보충 — AR3-101~104**(R3 재검증 `ARCH_REVIEW.md` §6, 수정자 G3 — 이 문서 몫은 문구 보충, 필드·`schema_version` 불변): §9.5 씬 의존 = `ext_resource`의 uid를 먼저 푼 실제 파일, uid ≠ path = `SECURITY_SCENE_UID_MISMATCH`(AR3-101 — MODULE_SYSTEM v0.5 §3.6.2) · §12.1 충돌 사본 — 빈·`absent` 지문 = 없을 때만 만들기, 읽지 않은 실행은 쓰지 않음(AR3-103 — ARCHITECTURE v0.6 SM-10) | G3(수정 라운드 2-보충) |
 | 2026-11-29 | 0.7 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-202, 문구 보충만, 필드·`schema_version` 불변): §12.5 M-4 — 마이그레이션 쓰기는 PRIMARY를 읽은 직후 기억한 지문으로 하고, 성공하면 그 결과의 지문을 다시 기억해 이어지는 일반 저장이 PRIMARY에 쓰이게 한다(ARCHITECTURE v0.7 §5.14.7 SM-7 ①②). v0.6 글자대로면 빈 지문 = "없을 때만 만들기"로 불려 스키마를 올린 첫 업데이트 뒤 모든 저장이 충돌 사본으로 갔다. 회귀 TEST_PLAN SD-T29 | G4 |
+| 2026-11-29 | 0.7.1 | Queen(Phase 1): §1.6 asset_keys 예시 `kind`를 필드 표 값 `mat`으로 정정(예시와 표의 모순, P1-A N-21) — 스키마 불변 | Queen |
 
 ---
 

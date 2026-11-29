@@ -71,3 +71,4 @@
 | 11-29 | G4 완료: AR3-201~205 처리(BokoLog 51곳·네이티브 22곳 유지, SM-7 모든 쓰기 뒤 지문, 알고리즘 4 get_dependencies 판정, MT-194, get_setting_with_override), 계획 ID 656. 보고서 수치 갱신. **Phase 0 작업 완료 — 사용자 승인 대기(STEP 4)** |
 | 11-29 | Queen: 루트 README.md·CHANGELOG.md 작성(남은 정리 완료). BRIEF 옛 합계 없음 확인. 사용자 승인 대기 |
 | 11-29 | **사용자 승인(STEP 4)**: Phase 0 승인·Phase 1 시작, OD-01 확정안, OD-02 GitHub 원격까지, OD-33 승인 → Phase 0 게이트 5/5 통과. ADR 28건 Accepted, BRIEF D-039, OD·PRD·보고서 기록 |
+| 11-29 | Phase 1 착수: 저장소 공개(github.com/xgeekover/BoKo, 첫 커밋 60d5bd0, noreply 작성자). PHASE1_PLAN 작성, P1-A 뼈대·CI 시작. 사용자 결정 OD-03 Jua+Pretendard · OD-05 기기 마련 · OD-06 Windows O / Linux 연기 · OD-23 플레이테스트 불가 → BRIEF D-040 |

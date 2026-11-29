@@ -1,0 +1,3 @@
+[autoload]
+
+App="*res://presentation/app/app.gd"

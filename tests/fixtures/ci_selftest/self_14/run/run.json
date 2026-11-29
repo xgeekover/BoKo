@@ -1,0 +1,59 @@
+{
+ "format": "boko.ci_run",
+ "run_id": "selftest-self_14",
+ "repo": "<repo>",
+ "phase": 0,
+ "start_utc": "2026-11-29T05:06:06Z",
+ "end_utc": "2026-11-29T05:06:06Z",
+ "start_epoch": 1795928766.1260102,
+ "end_epoch": 1795928766.1806269,
+ "run_dir_preexisted": false,
+ "host": {
+  "system": "Darwin",
+  "release": "27.2.0",
+  "machine": "arm64"
+ },
+ "commit": "nogit",
+ "dirty": false,
+ "versions": {
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "gdunit4": "6.2.3",
+  "python": "3.14.6"
+ },
+ "aborted_after": "C0b",
+ "selftest_options": {},
+ "stages": [
+  {
+   "id": "C0",
+   "name": "env",
+   "cmd": [
+    "(internal)"
+   ],
+   "exit": 0,
+   "start_epoch": 1795928766.126219,
+   "end_epoch": 1795928766.1569972,
+   "duration_ms": 30,
+   "timeout_s": 30,
+   "log": "logs/C0_env.log",
+   "skipped": false
+  },
+  {
+   "id": "C0b",
+   "name": "pre_import",
+   "cmd": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "<repo>/tools/ci/pre_import_check.py",
+    "--root",
+    "<repo>"
+   ],
+   "exit": 1,
+   "start_epoch": 1795928766.157023,
+   "end_epoch": 1795928766.180587,
+   "duration_ms": 23,
+   "timeout_s": 60,
+   "log": "logs/C0b_pre_import.log",
+   "skipped": false
+  }
+ ]
+}

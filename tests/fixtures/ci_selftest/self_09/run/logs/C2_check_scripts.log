@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Expected parameter name.
+          at: GDScript::reload (res://tools/development/zz_selftest_broken.gd:2)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tools/development/zz_selftest_broken.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+  res://tools/development/zz_selftest_broken.gd:2 Parse Error: Expected parameter name. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tools/development/zz_selftest_broken.gd" with error "Parse error". 
+  not instantiable: res://tools/development/zz_selftest_broken.gd
+CHECK files=84 errors=3

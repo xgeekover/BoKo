@@ -1,0 +1,10 @@
+LAYER_VIOLATION res://presentation/v1_path_uid.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/v2_relative.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/v3_spaces.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/v3_spaces.tscn:3 presentation->infrastructure R-1 uid-mismatch
+LAYER_VIOLATION res://presentation/v4_multiline.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/v4_multiline.tscn:3 presentation->infrastructure R-1 uid-mismatch
+LAYER_VIOLATION res://presentation/v5_two_uids.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/v5_two_uids.tscn:3 presentation->infrastructure R-1 uid-mismatch
+LAYER_VIOLATION res://presentation/v6_two_paths.tscn:3 presentation->infrastructure R-1 res://core/infrastructure/secret.gd
+LAYER_VIOLATION res://presentation/v7_unknown.tscn:3 presentation->- R-1 target-unknown

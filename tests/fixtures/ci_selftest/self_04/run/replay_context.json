@@ -1,0 +1,37 @@
+{
+ "mtimes": {
+  "required_tests.json": 1795928582.646897,
+  "summary.md": 1795928582.696918,
+  "solvability.json": 1795928582.595164,
+  "planned_tests.json": 1795928581.7800808,
+  "verdict.json": 1795928582.6967936,
+  "run.json": 1795928582.668013,
+  "logs/C7_solvability.log": 1795928582.5952265,
+  "logs/C4_extract.log": 1795928581.7802072,
+  "logs/C5_modules.log": 1795928581.7977726,
+  "logs/C6_gdunit.log": 1795928582.4740164,
+  "logs/C9_judge.log": 1795928582.6995609,
+  "logs/C0_env.log": 1795928578.1701522,
+  "logs/C3_layers.log": 1795928581.5752459,
+  "logs/C0b_pre_import.log": 1795928578.1899698,
+  "logs/C8_required_tests.log": 1795928582.6470582,
+  "logs/C4_brand.log": 1795928581.7329288,
+  "logs/C2_check_scripts.log": 1795928581.0181105,
+  "logs/C1_import.log": 1795928579.9684958
+ },
+ "external_gd_count": 84,
+ "static_test_counts": {
+  "tests/unit/tools/test_layer_rules": 33,
+  "tests/unit/tools/test_project_settings": 15,
+  "tests/unit/zz_selftest/test_self04": 1,
+  "tests/unit/application/common/test_boko_log": 3,
+  "tests/unit/application/ports/test_port_contracts": 6,
+  "tests/unit/domain/module/test_semver": 6,
+  "tests/unit/domain/common/test_ids": 7,
+  "tests/unit/domain/common/test_result_and_error": 9,
+  "tests/unit/domain/common/test_dir_grid_math": 9,
+  "tests/unit/domain/common/test_core_info_asset_keys": 5
+ },
+ "project_push_error": true,
+ "module_dirs": 0
+}

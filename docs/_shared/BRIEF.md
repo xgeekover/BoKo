@@ -62,7 +62,11 @@
 | D-036 | **UI 배율 자동**: 기본 `clamp(1/기준배율, 1.0, 1.5)`(1280×720에서도 실제 64 px 버튼), 설정에서 덮어쓰기 — **UI 배율 하한 1.0**(사용자가 1.0 밑으로 내릴 수 없음). 터치 타깃 64 px은 1080p 기준 논리 px이며, 위 규칙으로 지원 해상도(≥1280×720)에서 **실제 화면 픽셀도 64 이상**이 된다. 편집기 보조 대상(작은 핸들 등)의 하한 48 px은 UI_UX_SPEC | B4 BP-UX-2·3 실측 |
 | D-037 | **퍼즐 화면 3D 뷰 = 자기 사각형 안의 SubViewport**(TextureRect + 물리 해상도 직접 계산 — `SubViewportContainer(stretch)`는 논리 크기로 렌더하는 함정 실측). 3D와 코딩 영역이 구조적으로 겹치지 않음. Phase 3 저사양 측정에서 10% 이상 불리하면 재검토 | B4 ADR-0020 |
 | D-038 | 콘텐츠 기본안(사용자 승인 대상): 세계관 **블록바람 군도(Blockwind Isles)**, 주인공 보코 디자인, 스테이지 **44개**(W1 12 · W2 10 · W3 10 · W4 12), 보드 스키마 최대 16×16·콘텐츠는 W1 8×8, 그 외 12×12. 별점 = ★성공 / ★★ 블록 ≤ par+2 / ★★★ 블록 ≤ par 이고 명령 ≤ par.commands. 힌트·Step·재시도는 별을 깎지 않음. 실패 XP 없음·차감 없음 | GAME_DESIGN, ADR-0018·0019 |
-| D-039 | **Phase 0 승인(2026-11-29, 사용자)**: ADR-0001~0028 Accepted, CHG-01~19 권장안, OD-01 확정 디렉터리, OD-02 git 커밋 + GitHub 원격, OD-33 Core 무수정 = 기존 규칙 어휘 안의 월드(새 규칙 = Core MINOR). Phase 1 착수 | PHASE0_REPORT §10 |
+| D-039 | **Phase 0 승인(2026-11-29, 사용자)**: ADR-0001~0028 Accepted, CHG-01~19 권장안, OD-01 확정 디렉터리, OD-02 git 커밋 + GitHub 원격, OD-33 Core 무수정 = 기존 규칙 어휘 안의 월드(새 규칙 = Core MINOR). Phase 1 착수 | `docs/phase-reports/PHASE0_REPORT.md` 10절 |
+| D-040 | **Phase 1 중 사용자 결정(2026-11-29)**: 글꼴 Jua(제목·버튼·블록) + Pretendard(본문·숫자) 동봉(OD-03), 기준 저사양 기기 마련(OD-05, Phase 3 전), Windows 실기기 있음 · **Linux 실행 확인은 사용자 지시로 연기**(빌드는 유지, P8 Linux 실행 항목 = 판정 불가·사용자 지정 연기), 어린이 플레이테스트 불가(OD-23 — P4·P6 어린이 확인 항목 판정 불가, 대리 점검 통과 금지) | OPEN_DECISIONS 결정 기록 |
+| D-041 | **아직 없는 도구의 판정(Phase 1, P1-A N-15)**: 도구별 도입 Phase(모듈 CLI P4 · i18n_check P1 · scene_perf·asset P2). 도입 전 부재 = `not_applicable`(PASS로 세지 않고 보고서에 이름을 적음, M1~M7·S1은 모듈 0개일 때만), 도입 이후 부재 = FAIL. 원문 §13 P1 게이트를 줄이지 않는다(모듈 CLI는 P4~P5 산출물) | TEST_PLAN v0.6 §4.1 |
+| D-042 | **CoreDataLoader R-11 예외(P1-A N-22)**: `core_data_loader.gd`의 `ResourceLoader.list_directory`(변수 인수) 한 기호만 예외 — `load`는 포함 안 함. ARCHITECTURE §5.14.8 포트가 locale별 폴더 나열을 요구하는데 예외가 없던 정본 내부 모순 해소 | ARCHITECTURE v0.8 §2.4·RM-8, `layer_rules.json` |
+| D-043 | **Phase 1 정본 표기 정정**: `Result.failure_code` 등 보조 함수(N-03), PS-T03 GdUnit4 키(N-09), LC-T20 통과 예 R-1 기준(N-12), DATA_MODEL asset_keys 예시 `mat`(N-21). 창 모드 W1(`run_ci.sh --windowed`)은 P1-E 담당(IT-SL-04·IT-LO-06), `.ps1` 짝은 TEST_PLAN대로 P8 | ARCHITECTURE v0.8 · TEST_PLAN v0.6 · DATA_MODEL v0.7.1 · PHASE1_PLAN |
 
 ## 3. 용어집 (한국어 ↔ 영어 식별자) — 모든 문서가 이 표기를 쓴다
 
@@ -219,3 +223,5 @@ ADR 파일명: `docs/adr/ADR-00NN-<kebab-case-title>.md`. 대역을 다 쓰지 �
 | 2026-11-29 | G3 반영: §8 함정(uid 우선·폴더 복사 uid 중복·엔진 파일 로그 `.pc` 키) |
 | 2026-11-29 | V1 반영: §8 함정(네이티브 `Logger` 이름 충돌 → `BokoLog`, `get_setting_with_override`) |
 | 2026-11-29 | D-039 Phase 0 승인 기록, §1 Git 줄 갱신 |
+| 2026-11-29 | D-040 Phase 1 중 사용자 결정(OD-03·05·06·23) |
+| 2026-11-29 | D-041~D-043 Phase 1 P1-A 검토 결정(도구 도입 Phase·CoreDataLoader 예외·표기 정정) |

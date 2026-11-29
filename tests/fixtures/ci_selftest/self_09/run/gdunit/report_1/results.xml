@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-11-29" name="report_1" tests="93" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="test_layer_rules" package="tests/unit/tools" timestamp="2026-11-29T05:03:59" hostname="localhost" tests="33" failures="0" errors="0" skipped="0" flaky="0" time="15.494">
+		<testcase name="test_r1_res_path_literal" classname="test_layer_rules" time="0.025">
+		</testcase>
+		<testcase name="test_r2_class_name_reference" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r3_autoload_name" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r4_forbidden_identifiers_domain" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_r5_node_inheritance" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_r6_tool_annotation" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_r7_module_scene_script_reference" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_r8_module_id_literal" classname="test_layer_rules" time="0.006">
+		</testcase>
+		<testcase name="test_r9_module_gd_location_and_native" classname="test_layer_rules" time="0.008">
+		</testcase>
+		<testcase name="test_r10_duplicate_class_name" classname="test_layer_rules" time="0.006">
+		</testcase>
+		<testcase name="test_r11_assembled_load_path" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r12_network_and_external_exec" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_r13_static_var" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_marker_and_wrapper_verdict_on_hang" classname="test_layer_rules" time="8.497">
+		</testcase>
+		<testcase name="test_exception_without_approver_is_invalid" classname="test_layer_rules" time="0.004">
+		</testcase>
+		<testcase name="test_r14_editor_must_not_reference_engine" classname="test_layer_rules" time="0.010">
+		</testcase>
+		<testcase name="test_r15_module_code_must_not_execute_strings" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r16_os_queries_and_scene_change" classname="test_layer_rules" time="0.007">
+		</testcase>
+		<testcase name="test_r17_test_double_prefix_location" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r1_relative_paths_resolved" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r1_uid_paths_resolved" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r4_allowed_globals_application" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r3_tree_root_access" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r2_app_composition_exception" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r16_os_prefix_everything" classname="test_layer_rules" time="0.007">
+		</testcase>
+		<testcase name="test_r18_tree_pause_only_in_main" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_r19_presentation_flow_and_save_calls" classname="test_layer_rules" time="0.005">
+		</testcase>
+		<testcase name="test_alg4_uid_first_presentation_scene" classname="test_layer_rules" time="0.007">
+		</testcase>
+		<testcase name="test_r7_module_scene_real_target_and_uid_duplicate" classname="test_layer_rules" time="0.010">
+		</testcase>
+		<testcase name="test_r10_hides_native_class" classname="test_layer_rules" time="0.006">
+		</testcase>
+		<testcase name="test_alg4_engine_output_equals_text_emulation" classname="test_layer_rules" time="3.362">
+		</testcase>
+		<testcase name="test_core_asset_copied_into_module_uid_duplicate" classname="test_layer_rules" time="3.237">
+		</testcase>
+		<testcase name="test_real_project_has_no_layer_violations" classname="test_layer_rules" time="0.204">
+		</testcase>
+	</testsuite>
+	<testsuite id="1" name="test_project_settings" package="tests/unit/tools" timestamp="2026-11-29T05:04:15" hostname="localhost" tests="15" failures="0" errors="0" skipped="0" flaky="0" time="0.597">
+		<testcase name="test_engine_version_pinned" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_renderer_compatibility_everywhere" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_gdunit_reporting_strict" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_typed_warnings_as_errors" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_core_version_matches_project" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_only_app_autoload" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_export_filters" classname="test_project_settings" time="0.002">
+		</testcase>
+		<testcase name="test_third_party_ledger_complete" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_custom_user_dir" classname="test_project_settings" time="0.000">
+		</testcase>
+		<testcase name="test_import_etc2_astc_enabled" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_test_directories_exist" classname="test_project_settings" time="0.004">
+		</testcase>
+		<testcase name="test_no_provisional_project_name" classname="test_project_settings" time="0.267">
+		</testcase>
+		<testcase name="test_product_name_and_hidpi" classname="test_project_settings" time="0.001">
+		</testcase>
+		<testcase name="test_input_map_matches_adr" classname="test_project_settings" time="0.002">
+		</testcase>
+		<testcase name="test_engine_file_logging_off" classname="test_project_settings" time="0.300">
+		</testcase>
+	</testsuite>
+	<testsuite id="2" name="test_boko_log" package="tests/unit/application/common" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="3" failures="0" errors="0" skipped="0" flaky="0" time="0.007">
+		<testcase name="test_level_filter_and_dispatch" classname="test_boko_log" time="0.001">
+		</testcase>
+		<testcase name="test_engine_error_counter" classname="test_boko_log" time="0.001">
+		</testcase>
+		<testcase name="test_native_logger_name_is_not_shadowed" classname="test_boko_log" time="0.000">
+		</testcase>
+	</testsuite>
+	<testsuite id="3" name="test_port_contracts" package="tests/unit/application/ports" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="6" failures="0" errors="0" skipped="0" flaky="0" time="0.015">
+		<testcase name="test_ports_are_abstract_with_contract_methods" classname="test_port_contracts" time="0.005">
+		</testcase>
+		<testcase name="test_board_simulation_stub_implements_world_port" classname="test_port_contracts" time="0.001">
+		</testcase>
+		<testcase name="test_result_dtos_have_safe_defaults" classname="test_port_contracts" time="0.001">
+		</testcase>
+		<testcase name="test_storage_constants_and_world_scope" classname="test_port_contracts" time="0.001">
+		</testcase>
+		<testcase name="test_program_model_stub_round_trips_draft" classname="test_port_contracts" time="0.000">
+		</testcase>
+		<testcase name="test_p1_stubs_report_not_implemented" classname="test_port_contracts" time="0.000">
+		</testcase>
+	</testsuite>
+	<testsuite id="4" name="test_semver" package="tests/unit/domain/module" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="6" failures="0" errors="0" skipped="0" flaky="0" time="0.011">
+		<testcase name="test_semver_boundaries" classname="test_semver" time="0.000">
+		</testcase>
+		<testcase name="test_parse_rejects_bad_forms" classname="test_semver" time="0.001">
+		</testcase>
+		<testcase name="test_parse_accepts_and_prints" classname="test_semver" time="0.001">
+		</testcase>
+		<testcase name="test_compare_orders_major_minor_patch" classname="test_semver" time="0.001">
+		</testcase>
+		<testcase name="test_in_range_without_upper_bound" classname="test_semver" time="0.001">
+		</testcase>
+		<testcase name="test_core_compatibility_rules" classname="test_semver" time="0.000">
+		</testcase>
+	</testsuite>
+	<testsuite id="5" name="test_ids" package="tests/unit/domain/common" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="7" failures="0" errors="0" skipped="0" flaky="0" time="0.012">
+		<testcase name="test_module_id" classname="test_ids" time="0.001">
+		</testcase>
+		<testcase name="test_local_id" classname="test_ids" time="0.001">
+		</testcase>
+		<testcase name="test_ns_id" classname="test_ids" time="0.001">
+		</testcase>
+		<testcase name="test_core_and_entity_ids" classname="test_ids" time="0.001">
+		</testcase>
+		<testcase name="test_ast_ids" classname="test_ids" time="0.000">
+		</testcase>
+		<testcase name="test_locale" classname="test_ids" time="0.001">
+		</testcase>
+		<testcase name="test_json_int_rule" classname="test_ids" time="0.001">
+		</testcase>
+	</testsuite>
+	<testsuite id="6" name="test_result_and_error" package="tests/unit/domain/common" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="9" failures="0" errors="0" skipped="0" flaky="0" time="0.012">
+		<testcase name="test_success_holds_value_and_no_error" classname="test_result_and_error" time="0.001">
+		</testcase>
+		<testcase name="test_success_without_value_is_null" classname="test_result_and_error" time="0.001">
+		</testcase>
+		<testcase name="test_failure_carries_error" classname="test_result_and_error" time="0.000">
+		</testcase>
+		<testcase name="test_failure_with_null_error_still_has_error" classname="test_result_and_error" time="0.001">
+		</testcase>
+		<testcase name="test_failure_code_shorthand_builds_error" classname="test_result_and_error" time="0.001">
+		</testcase>
+		<testcase name="test_add_warning_chains_and_skips_null" classname="test_result_and_error" time="0.001">
+		</testcase>
+		<testcase name="test_error_make_copies_args" classname="test_result_and_error" time="0.000">
+		</testcase>
+		<testcase name="test_error_to_dict_with_cause" classname="test_result_and_error" time="0.001">
+		</testcase>
+		<testcase name="test_result_to_dict" classname="test_result_and_error" time="0.001">
+		</testcase>
+	</testsuite>
+	<testsuite id="7" name="test_dir_grid_math" package="tests/unit/domain/common" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="9" failures="0" errors="0" skipped="0" flaky="0" time="0.014">
+		<testcase name="test_turn_right_is_clockwise" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+		<testcase name="test_turn_left_reverses_turn_right" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+		<testcase name="test_delta_vectors_match_data_model" classname="test_dir_grid_math" time="0.000">
+		</testcase>
+		<testcase name="test_codes_round_trip" classname="test_dir_grid_math" time="0.000">
+		</testcase>
+		<testcase name="test_quarter_turns" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+		<testcase name="test_step_and_bounds" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+		<testcase name="test_distance_adjacency_and_facing" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+		<testcase name="test_cell_index_round_trip" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+		<testcase name="test_parse_cell_json" classname="test_dir_grid_math" time="0.001">
+		</testcase>
+	</testsuite>
+	<testsuite id="8" name="test_core_info_asset_keys" package="tests/unit/domain/common" timestamp="2026-11-29T05:04:16" hostname="localhost" tests="5" failures="0" errors="0" skipped="0" flaky="0" time="0.011">
+		<testcase name="test_core_version_is_semver_0_1_0" classname="test_core_info_asset_keys" time="0.001">
+		</testcase>
+		<testcase name="test_supported_schemas_cover_all_formats" classname="test_core_info_asset_keys" time="0.001">
+		</testcase>
+		<testcase name="test_asset_key_table_from_dict_and_queries" classname="test_core_info_asset_keys" time="0.000">
+		</testcase>
+		<testcase name="test_asset_key_syntax" classname="test_core_info_asset_keys" time="0.001">
+		</testcase>
+		<testcase name="test_asset_key_table_rejects_bad_tables" classname="test_core_info_asset_keys" time="0.001">
+		</testcase>
+	</testsuite>
+</testsuites>

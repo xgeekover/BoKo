@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Could not find type "GdUnitTestCIRunner" in the current scope.
+          at: GDScript::reload (res://addons/gdUnit4/bin/GdUnitCmdTool.gd:5)
+SCRIPT ERROR: Parse Error: Identifier "GdUnitTestCIRunner" not declared in the current scope.
+          at: GDScript::reload (res://addons/gdUnit4/bin/GdUnitCmdTool.gd:10)
+ERROR: Failed to load script "res://addons/gdUnit4/bin/GdUnitCmdTool.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)

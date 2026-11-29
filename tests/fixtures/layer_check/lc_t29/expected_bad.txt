@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://modules/m/scenes/hub.tscn:3 modules->presentation R-1 uid-mismatch
+LAYER_VIOLATION res://modules/m/scenes/hub.tscn:3 modules->presentation R-7 outside-module:res://presentation/core_screen.tscn

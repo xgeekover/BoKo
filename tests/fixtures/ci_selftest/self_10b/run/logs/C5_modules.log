@@ -1,0 +1,2 @@
+check_modules: <repo>/tools/module_validator/validate_modules.gd not found (module validator CLI is a Phase 4~5 deliverable — ARCHITECTURE §13)
+MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0

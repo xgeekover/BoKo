@@ -1,0 +1,7 @@
+R1 PASS
+R2 PASS
+R3 FAIL
+R4 PASS
+R5 PASS
+failed: LC-T29
+REQUIRED_TESTS RESULT: FAIL phase=0 required=0 missing=0 failed=1

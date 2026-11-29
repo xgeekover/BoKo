@@ -1,0 +1,1284 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Could not find type "CommandOutcome" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:4)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CommandPresenterPort" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CommandPresenterPort" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Command" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ProgramWorldPort" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CommandOutcome" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "FailureInfo" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:22)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BoardSnapshot" in the current scope.
+          at: GDScript::reload (res://core/application/coding/command_dispatcher.gd:30)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/coding/command_dispatcher.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "RunReport" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "RunReport" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:11)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BlockRegistry" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:13)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CommandDispatcher" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ExecutionDebugger" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ClockPort" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BlockRegistry" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CommandDispatcher" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ExecutionDebugger" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ClockPort" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ProgramModel" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:26)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ProgramWorldPort" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:26)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ExecutionLimits" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:26)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "PaletteSpec" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:26)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "RunOptions" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:27)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ValidationIssue" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:27)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "RunReport" in the current scope.
+          at: GDScript::reload (res://core/application/coding/execution_controller.gd:75)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/coding/execution_controller.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "LogSinkPort" in the current scope.
+          at: GDScript::reload (res://core/application/common/boko_log.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "LogSinkPort" in the current scope.
+          at: GDScript::reload (res://core/application/common/boko_log.gd:17)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "LogSinkPort" in the current scope.
+          at: GDScript::reload (res://core/application/common/boko_log.gd:56)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/common/boko_log.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ProgressChange" in the current scope.
+          at: GDScript::reload (res://core/application/event/event_manager.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "RewardGrant" in the current scope.
+          at: GDScript::reload (res://core/application/event/event_manager.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleLoadReport" in the current scope.
+          at: GDScript::reload (res://core/application/event/event_manager.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/application/event/event_manager.gd:11)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/event/event_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "TranslationPort" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CoreDataPort" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "PlatformPort" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "EventManager" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoLog" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:11)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "TranslationPort" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CoreDataPort" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "PlatformPort" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "EventManager" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoLog" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:25)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleRecord" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:29)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:29)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:33)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:42)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:70)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/application/localization/localization_manager.gd:71)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/localization/localization_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Compile Error: Identifier not found: ModuleIssue
+          at: GDScript::reload (res://core/application/module/module_issue.gd:24)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/module/module_issue.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleManifest" in the current scope.
+          at: GDScript::reload (res://core/application/module/module_record.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "WorldDefinition" in the current scope.
+          at: GDScript::reload (res://core/application/module/module_record.gd:13)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleIssue" in the current scope.
+          at: GDScript::reload (res://core/application/module/module_record.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleIssue" in the current scope.
+          at: GDScript::reload (res://core/application/module/module_record.gd:21)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/module/module_record.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SimulationEvent" in the current scope.
+          at: GDScript::reload (res://core/application/ports/command_presenter_port.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "FailureInfo" in the current scope.
+          at: GDScript::reload (res://core/application/ports/command_presenter_port.gd:13)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BoardSnapshot" in the current scope.
+          at: GDScript::reload (res://core/application/ports/command_presenter_port.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/command_presenter_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "TextReadResult" in the current scope.
+          at: GDScript::reload (res://core/application/ports/core_data_port.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "TextReadResult" in the current scope.
+          at: GDScript::reload (res://core/application/ports/core_data_port.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/core_data_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/application/ports/hook_script_probe.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/hook_script_probe.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/application/ports/instance_lock_result.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/instance_lock_result.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SceneInspection" in the current scope.
+          at: GDScript::reload (res://core/application/ports/module_probe_port.gd:11)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "HookScriptProbe" in the current scope.
+          at: GDScript::reload (res://core/application/ports/module_probe_port.gd:13)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/module_probe_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "TextReadResult" in the current scope.
+          at: GDScript::reload (res://core/application/ports/module_source_port.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SceneInspection" in the current scope.
+          at: GDScript::reload (res://core/application/ports/module_source_port.gd:18)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/module_source_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "InstanceLockResult" in the current scope.
+          at: GDScript::reload (res://core/application/ports/platform_port.gd:18)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/platform_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "StorageReadResult" in the current scope.
+          at: GDScript::reload (res://core/application/ports/save_storage_port.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/save_storage_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleIssue" in the current scope.
+          at: GDScript::reload (res://core/application/ports/scene_inspection.gd:13)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/application/ports/scene_inspection.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/ports/scene_inspection.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_load_result.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/save/save_load_result.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SaveLoadResult" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:5)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SaveStoragePort" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:13)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ClockPort" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "EventManager" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoLog" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SaveStoragePort" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ClockPort" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "EventManager" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoLog" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SaveLoadResult" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:26)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SaveData" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:32)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ProgressView" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:36)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:88)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "SaveLoadResult" not declared in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:27)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "r" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:27)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:28)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/application/save/save_manager.gd:89)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/save/save_manager.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "UnlockStatus" in the current scope.
+          at: GDScript::reload (res://core/application/world/world_card.gd:11)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/application/world/world_card.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "ProgramWorldPort".
+          at: GDScript::reload (res://core/domain/board/board_simulation.gd:2)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/board/board_simulation.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SimulationEvent" in the current scope.
+          at: GDScript::reload (res://core/domain/board/command_outcome.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "FailureInfo" in the current scope.
+          at: GDScript::reload (res://core/domain/board/command_outcome.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "FailureInfo" in the current scope.
+          at: GDScript::reload (res://core/domain/board/command_outcome.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/board/command_outcome.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SemVer" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/block_registry.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SemVer" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/block_registry.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/block_registry.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/block_registry.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/coding/block_registry.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/execution_limits.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/execution_limits.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/coding/execution_limits.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SenseResult" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/ports/program_world_port.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Command" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/ports/program_world_port.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "CommandOutcome" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/ports/program_world_port.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "GoalStatus" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/ports/program_world_port.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BoardSnapshot" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/ports/program_world_port.gd:18)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BoardSnapshot" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/ports/program_world_port.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/coding/ports/program_world_port.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:12)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "CoreInfo" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:17)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/coding/program_model.gd:20)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/coding/program_model.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "FailureInfo" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/run_report.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "FailureInfo" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/run_report.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BoardSnapshot" in the current scope.
+          at: GDScript::reload (res://core/domain/coding/run_report.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/coding/run_report.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:40)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:85)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:42)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:42)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:44)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:44)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "CoreInfo" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:44)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:45)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:45)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:48)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:48)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:79)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:79)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:82)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:86)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:86)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "CoreInfo" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/asset_key_table.gd:144)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/common/asset_key_table.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Compile Error: Identifier not found: BokoError
+          at: GDScript::reload (res://core/domain/common/boko_error.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/common/boko_error.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "SemVer" in the current scope.
+          at: GDScript::reload (res://core/domain/common/core_info.gd:18)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "SemVer" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/core_info.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/common/core_info.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Dir" in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:26)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:50)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Dir" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:28)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:28)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Dir" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:30)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Dir" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:30)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Dir" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:30)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Dir" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:30)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Dir" in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:30)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Dir" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:31)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:32)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:33)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:33)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:52)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:52)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:54)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:54)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:55)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:55)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:56)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Ids" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:56)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/grid_math.gd:56)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/common/grid_math.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:19)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:36)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:23)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "BokoError" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:32)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "BokoError" in the current scope.
+          at: GDScript::reload (res://core/domain/common/result.gd:49)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/common/result.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Compile Error: Identifier not found: SemVer
+          at: GDScript::reload (res://core/domain/common/semver.gd:14)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/common/semver.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/module/module_manifest.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/module/module_manifest.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/module/module_manifest.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "ModuleManifest" in the current scope.
+          at: GDScript::reload (res://core/domain/module/registered_world.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "WorldDefinition" in the current scope.
+          at: GDScript::reload (res://core/domain/module/registered_world.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/module/registered_world.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/module/world_definition.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/module/world_definition.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/module/world_definition.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/progression/unlock_condition.gd:9)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/progression/unlock_condition.gd:10)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/progression/unlock_condition.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "UnlockCondition" in the current scope.
+          at: GDScript::reload (res://core/domain/progression/unlock_status.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "UnlockCondition" in the current scope.
+          at: GDScript::reload (res://core/domain/progression/unlock_status.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/progression/unlock_status.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/save/save_data.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/save/save_data.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/save/save_data.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/stage/hint_definition.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/stage/hint_definition.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/stage/hint_definition.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/stage/palette_spec.gd:6)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/stage/palette_spec.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/stage/palette_spec.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find type "Result" in the current scope.
+          at: GDScript::reload (res://core/domain/stage/stage_definition.gd:7)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Identifier "Result" not declared in the current scope.
+          at: GDScript::reload (res://core/domain/stage/stage_definition.gd:8)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://core/domain/stage/stage_definition.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "LogSinkPort".
+          at: GDScript::reload (res://tests/support/memory_log_sink.gd:2)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/support/memory_log_sink.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/application/common/test_boko_log.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/application/common/test_boko_log.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/application/ports/test_port_contracts.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/application/ports/test_port_contracts.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/domain/common/test_core_info_asset_keys.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/domain/common/test_core_info_asset_keys.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/domain/common/test_dir_grid_math.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/domain/common/test_dir_grid_math.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/domain/common/test_ids.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/domain/common/test_ids.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/domain/common/test_result_and_error.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/domain/common/test_result_and_error.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/domain/module/test_semver.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/domain/module/test_semver.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/tools/test_layer_rules.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/tools/test_layer_rules.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+SCRIPT ERROR: Parse Error: Could not find base class "GdUnitTestSuite".
+          at: GDScript::reload (res://tests/unit/tools/test_project_settings.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://tools/ci/check_scripts.gd:55)
+ERROR: Failed to load script "res://tests/unit/tools/test_project_settings.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tools/ci/check_scripts.gd:55)
+  res://core/application/coding/command_dispatcher.gd:4 Parse Error: Could not find type "CommandOutcome" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:7 Parse Error: Could not find type "CommandPresenterPort" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:10 Parse Error: Could not find type "CommandPresenterPort" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:14 Parse Error: Could not find type "Command" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:14 Parse Error: Could not find type "ProgramWorldPort" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:14 Parse Error: Could not find type "CommandOutcome" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:22 Parse Error: Could not find type "FailureInfo" in the current scope. 
+  res://core/application/coding/command_dispatcher.gd:30 Parse Error: Could not find type "BoardSnapshot" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/coding/command_dispatcher.gd" with error "Parse error". 
+  not instantiable: res://core/application/coding/command_dispatcher.gd
+  res://core/application/coding/execution_controller.gd:9 Parse Error: Could not find type "RunReport" in the current scope. 
+  res://core/application/coding/execution_controller.gd:11 Parse Error: Could not find type "RunReport" in the current scope. 
+  res://core/application/coding/execution_controller.gd:13 Parse Error: Could not find type "BlockRegistry" in the current scope. 
+  res://core/application/coding/execution_controller.gd:14 Parse Error: Could not find type "CommandDispatcher" in the current scope. 
+  res://core/application/coding/execution_controller.gd:15 Parse Error: Could not find type "ExecutionDebugger" in the current scope. 
+  res://core/application/coding/execution_controller.gd:16 Parse Error: Could not find type "ClockPort" in the current scope. 
+  res://core/application/coding/execution_controller.gd:19 Parse Error: Could not find type "BlockRegistry" in the current scope. 
+  res://core/application/coding/execution_controller.gd:19 Parse Error: Could not find type "CommandDispatcher" in the current scope. 
+  res://core/application/coding/execution_controller.gd:19 Parse Error: Could not find type "ExecutionDebugger" in the current scope. 
+  res://core/application/coding/execution_controller.gd:19 Parse Error: Could not find type "ClockPort" in the current scope. 
+  res://core/application/coding/execution_controller.gd:26 Parse Error: Could not find type "ProgramModel" in the current scope. 
+  res://core/application/coding/execution_controller.gd:26 Parse Error: Could not find type "ProgramWorldPort" in the current scope. 
+  res://core/application/coding/execution_controller.gd:26 Parse Error: Could not find type "ExecutionLimits" in the current scope. 
+  res://core/application/coding/execution_controller.gd:26 Parse Error: Could not find type "PaletteSpec" in the current scope. 
+  res://core/application/coding/execution_controller.gd:27 Parse Error: Could not find type "RunOptions" in the current scope. 
+  res://core/application/coding/execution_controller.gd:27 Parse Error: Could not find type "ValidationIssue" in the current scope. 
+  res://core/application/coding/execution_controller.gd:75 Parse Error: Could not find type "RunReport" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/coding/execution_controller.gd" with error "Parse error". 
+  not instantiable: res://core/application/coding/execution_controller.gd
+  res://core/application/common/boko_log.gd:12 Parse Error: Could not find type "LogSinkPort" in the current scope. 
+  res://core/application/common/boko_log.gd:17 Parse Error: Could not find type "LogSinkPort" in the current scope. 
+  res://core/application/common/boko_log.gd:56 Parse Error: Could not find type "LogSinkPort" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/common/boko_log.gd" with error "Parse error". 
+  not instantiable: res://core/application/common/boko_log.gd
+  res://core/application/event/event_manager.gd:7 Parse Error: Could not find type "ProgressChange" in the current scope. 
+  res://core/application/event/event_manager.gd:8 Parse Error: Could not find type "RewardGrant" in the current scope. 
+  res://core/application/event/event_manager.gd:10 Parse Error: Could not find type "ModuleLoadReport" in the current scope. 
+  res://core/application/event/event_manager.gd:11 Parse Error: Could not find type "BokoError" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/event/event_manager.gd" with error "Parse error". 
+  not instantiable: res://core/application/event/event_manager.gd
+  res://core/application/localization/localization_manager.gd:7 Parse Error: Could not find type "TranslationPort" in the current scope. 
+  res://core/application/localization/localization_manager.gd:8 Parse Error: Could not find type "CoreDataPort" in the current scope. 
+  res://core/application/localization/localization_manager.gd:9 Parse Error: Could not find type "PlatformPort" in the current scope. 
+  res://core/application/localization/localization_manager.gd:10 Parse Error: Could not find type "EventManager" in the current scope. 
+  res://core/application/localization/localization_manager.gd:11 Parse Error: Could not find type "BokoLog" in the current scope. 
+  res://core/application/localization/localization_manager.gd:14 Parse Error: Could not find type "TranslationPort" in the current scope. 
+  res://core/application/localization/localization_manager.gd:14 Parse Error: Could not find type "CoreDataPort" in the current scope. 
+  res://core/application/localization/localization_manager.gd:14 Parse Error: Could not find type "PlatformPort" in the current scope. 
+  res://core/application/localization/localization_manager.gd:15 Parse Error: Could not find type "EventManager" in the current scope. 
+  res://core/application/localization/localization_manager.gd:15 Parse Error: Could not find type "BokoLog" in the current scope. 
+  res://core/application/localization/localization_manager.gd:25 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/application/localization/localization_manager.gd:29 Parse Error: Could not find type "ModuleRecord" in the current scope. 
+  res://core/application/localization/localization_manager.gd:29 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/application/localization/localization_manager.gd:33 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/application/localization/localization_manager.gd:42 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/application/localization/localization_manager.gd:70 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/application/localization/localization_manager.gd:71 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/localization/localization_manager.gd" with error "Parse error". 
+  not instantiable: res://core/application/localization/localization_manager.gd
+  res://core/application/module/module_issue.gd:24 Compile Error: Identifier not found: ModuleIssue 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/module/module_issue.gd" with error "Compilation failed". 
+  not instantiable: res://core/application/module/module_issue.gd
+  res://core/application/module/module_record.gd:12 Parse Error: Could not find type "ModuleManifest" in the current scope. 
+  res://core/application/module/module_record.gd:13 Parse Error: Could not find type "WorldDefinition" in the current scope. 
+  res://core/application/module/module_record.gd:16 Parse Error: Could not find type "ModuleIssue" in the current scope. 
+  res://core/application/module/module_record.gd:21 Parse Error: Could not find type "ModuleIssue" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/module/module_record.gd" with error "Parse error". 
+  not instantiable: res://core/application/module/module_record.gd
+  res://core/application/ports/command_presenter_port.gd:12 Parse Error: Could not find type "SimulationEvent" in the current scope. 
+  res://core/application/ports/command_presenter_port.gd:13 Parse Error: Could not find type "FailureInfo" in the current scope. 
+  res://core/application/ports/command_presenter_port.gd:15 Parse Error: Could not find type "BoardSnapshot" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/command_presenter_port.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/command_presenter_port.gd
+  res://core/application/ports/core_data_port.gd:7 Parse Error: Could not find type "TextReadResult" in the current scope. 
+  res://core/application/ports/core_data_port.gd:10 Parse Error: Could not find type "TextReadResult" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/core_data_port.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/core_data_port.gd
+  res://core/application/ports/hook_script_probe.gd:8 Parse Error: Could not find type "BokoError" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/hook_script_probe.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/hook_script_probe.gd
+  res://core/application/ports/instance_lock_result.gd:6 Parse Error: Could not find type "BokoError" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/instance_lock_result.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/instance_lock_result.gd
+  res://core/application/ports/module_probe_port.gd:11 Parse Error: Could not find type "SceneInspection" in the current scope. 
+  res://core/application/ports/module_probe_port.gd:13 Parse Error: Could not find type "HookScriptProbe" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/module_probe_port.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/module_probe_port.gd
+  res://core/application/ports/module_source_port.gd:10 Parse Error: Could not find type "TextReadResult" in the current scope. 
+  res://core/application/ports/module_source_port.gd:18 Parse Error: Could not find type "SceneInspection" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/module_source_port.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/module_source_port.gd
+  res://core/application/ports/platform_port.gd:18 Parse Error: Could not find type "InstanceLockResult" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/platform_port.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/platform_port.gd
+  res://core/application/ports/save_storage_port.gd:12 Parse Error: Could not find type "StorageReadResult" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/save_storage_port.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/save_storage_port.gd
+  res://core/application/ports/scene_inspection.gd:13 Parse Error: Could not find type "ModuleIssue" in the current scope. 
+  res://core/application/ports/scene_inspection.gd:14 Parse Error: Could not find type "BokoError" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/ports/scene_inspection.gd" with error "Parse error". 
+  not instantiable: res://core/application/ports/scene_inspection.gd
+  res://core/application/save/save_load_result.gd:9 Parse Error: Could not find type "BokoError" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/save/save_load_result.gd" with error "Parse error". 
+  not instantiable: res://core/application/save/save_load_result.gd
+  res://core/application/save/save_manager.gd:5 Parse Error: Could not find type "SaveLoadResult" in the current scope. 
+  res://core/application/save/save_manager.gd:7 Parse Error: Could not find type "BokoError" in the current scope. 
+  res://core/application/save/save_manager.gd:13 Parse Error: Could not find type "SaveStoragePort" in the current scope. 
+  res://core/application/save/save_manager.gd:14 Parse Error: Could not find type "ClockPort" in the current scope. 
+  res://core/application/save/save_manager.gd:15 Parse Error: Could not find type "EventManager" in the current scope. 
+  res://core/application/save/save_manager.gd:16 Parse Error: Could not find type "BokoLog" in the current scope. 
+  res://core/application/save/save_manager.gd:19 Parse Error: Could not find type "SaveStoragePort" in the current scope. 
+  res://core/application/save/save_manager.gd:19 Parse Error: Could not find type "ClockPort" in the current scope. 
+  res://core/application/save/save_manager.gd:19 Parse Error: Could not find type "EventManager" in the current scope. 
+  res://core/application/save/save_manager.gd:19 Parse Error: Could not find type "BokoLog" in the current scope. 
+  res://core/application/save/save_manager.gd:26 Parse Error: Could not find type "SaveLoadResult" in the current scope. 
+  res://core/application/save/save_manager.gd:32 Parse Error: Could not find type "SaveData" in the current scope. 
+  res://core/application/save/save_manager.gd:36 Parse Error: Could not find type "ProgressView" in the current scope. 
+  res://core/application/save/save_manager.gd:88 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/application/save/save_manager.gd:27 Parse Error: Identifier "SaveLoadResult" not declared in the current scope. 
+  res://core/application/save/save_manager.gd:27 Parse Error: Cannot infer the type of "r" variable because the value doesn't have a set type. 
+  res://core/application/save/save_manager.gd:28 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/application/save/save_manager.gd:89 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/save/save_manager.gd" with error "Parse error". 
+  not instantiable: res://core/application/save/save_manager.gd
+  res://core/application/world/world_card.gd:11 Parse Error: Could not find type "UnlockStatus" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/application/world/world_card.gd" with error "Parse error". 
+  not instantiable: res://core/application/world/world_card.gd
+  res://core/domain/board/board_simulation.gd:2 Parse Error: Could not find base class "ProgramWorldPort". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/board/board_simulation.gd" with error "Parse error". 
+  not instantiable: res://core/domain/board/board_simulation.gd
+  res://core/domain/board/command_outcome.gd:6 Parse Error: Could not find type "SimulationEvent" in the current scope. 
+  res://core/domain/board/command_outcome.gd:7 Parse Error: Could not find type "FailureInfo" in the current scope. 
+  res://core/domain/board/command_outcome.gd:8 Parse Error: Could not find type "FailureInfo" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/board/command_outcome.gd" with error "Parse error". 
+  not instantiable: res://core/domain/board/command_outcome.gd
+  res://core/domain/coding/block_registry.gd:6 Parse Error: Could not find type "SemVer" in the current scope. 
+  res://core/domain/coding/block_registry.gd:10 Parse Error: Could not find type "SemVer" in the current scope. 
+  res://core/domain/coding/block_registry.gd:15 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/coding/block_registry.gd:16 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/coding/block_registry.gd" with error "Parse error". 
+  not instantiable: res://core/domain/coding/block_registry.gd
+  res://core/domain/coding/execution_limits.gd:6 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/coding/execution_limits.gd:7 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/coding/execution_limits.gd" with error "Parse error". 
+  not instantiable: res://core/domain/coding/execution_limits.gd
+  res://core/domain/coding/ports/program_world_port.gd:9 Parse Error: Could not find type "SenseResult" in the current scope. 
+  res://core/domain/coding/ports/program_world_port.gd:12 Parse Error: Could not find type "Command" in the current scope. 
+  res://core/domain/coding/ports/program_world_port.gd:12 Parse Error: Could not find type "CommandOutcome" in the current scope. 
+  res://core/domain/coding/ports/program_world_port.gd:15 Parse Error: Could not find type "GoalStatus" in the current scope. 
+  res://core/domain/coding/ports/program_world_port.gd:18 Parse Error: Could not find type "BoardSnapshot" in the current scope. 
+  res://core/domain/coding/ports/program_world_port.gd:19 Parse Error: Could not find type "BoardSnapshot" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/coding/ports/program_world_port.gd" with error "Parse error". 
+  not instantiable: res://core/domain/coding/ports/program_world_port.gd
+  res://core/domain/coding/program_model.gd:12 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/coding/program_model.gd:14 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/coding/program_model.gd:16 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/coding/program_model.gd:16 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/coding/program_model.gd:16 Parse Error: Identifier "CoreInfo" not declared in the current scope. 
+  res://core/domain/coding/program_model.gd:17 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/coding/program_model.gd:20 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/coding/program_model.gd" with error "Parse error". 
+  not instantiable: res://core/domain/coding/program_model.gd
+  res://core/domain/coding/run_report.gd:7 Parse Error: Could not find type "FailureInfo" in the current scope. 
+  res://core/domain/coding/run_report.gd:8 Parse Error: Could not find type "FailureInfo" in the current scope. 
+  res://core/domain/coding/run_report.gd:15 Parse Error: Could not find type "BoardSnapshot" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/coding/run_report.gd" with error "Parse error". 
+  not instantiable: res://core/domain/coding/run_report.gd
+  res://core/domain/common/asset_key_table.gd:40 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/common/asset_key_table.gd:85 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/common/asset_key_table.gd:42 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:42 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:44 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:44 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:44 Parse Error: Identifier "CoreInfo" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:45 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:45 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:48 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:48 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:79 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:79 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:82 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:86 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:86 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/asset_key_table.gd:144 Parse Error: Identifier "CoreInfo" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/common/asset_key_table.gd" with error "Parse error". 
+  not instantiable: res://core/domain/common/asset_key_table.gd
+  res://core/domain/common/boko_error.gd:15 Compile Error: Identifier not found: BokoError 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/common/boko_error.gd" with error "Compilation failed". 
+  not instantiable: res://core/domain/common/boko_error.gd
+  res://core/domain/common/core_info.gd:18 Parse Error: Could not find type "SemVer" in the current scope. 
+  res://core/domain/common/core_info.gd:19 Parse Error: Identifier "SemVer" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/common/core_info.gd" with error "Parse error". 
+  not instantiable: res://core/domain/common/core_info.gd
+  res://core/domain/common/grid_math.gd:8 Parse Error: Could not find type "Dir" in the current scope. 
+  res://core/domain/common/grid_math.gd:26 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/common/grid_math.gd:50 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/common/grid_math.gd:9 Parse Error: Identifier "Dir" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:28 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:28 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:30 Parse Error: Identifier "Dir" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:30 Parse Error: Identifier "Dir" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:30 Parse Error: Identifier "Dir" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:30 Parse Error: Identifier "Dir" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:30 Parse Error: Could not find type "Dir" in the current scope. 
+  res://core/domain/common/grid_math.gd:31 Parse Error: Identifier "Dir" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:32 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:33 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:33 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:52 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:52 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:54 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:54 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:55 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:55 Parse Error: Identifier "Result" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:56 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:56 Parse Error: Identifier "Ids" not declared in the current scope. 
+  res://core/domain/common/grid_math.gd:56 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/common/grid_math.gd" with error "Parse error". 
+  not instantiable: res://core/domain/common/grid_math.gd
+  res://core/domain/common/result.gd:8 Parse Error: Could not find type "BokoError" in the current scope. 
+  res://core/domain/common/result.gd:9 Parse Error: Could not find type "BokoError" in the current scope. 
+  res://core/domain/common/result.gd:19 Parse Error: Could not find type "BokoError" in the current scope. 
+  res://core/domain/common/result.gd:36 Parse Error: Could not find type "BokoError" in the current scope. 
+  res://core/domain/common/result.gd:23 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/result.gd:32 Parse Error: Identifier "BokoError" not declared in the current scope. 
+  res://core/domain/common/result.gd:49 Parse Error: Could not find type "BokoError" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/common/result.gd" with error "Parse error". 
+  not instantiable: res://core/domain/common/result.gd
+  res://core/domain/common/semver.gd:14 Compile Error: Identifier not found: SemVer 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/common/semver.gd" with error "Compilation failed". 
+  not instantiable: res://core/domain/common/semver.gd
+  res://core/domain/module/module_manifest.gd:6 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/module/module_manifest.gd:7 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/module/module_manifest.gd" with error "Parse error". 
+  not instantiable: res://core/domain/module/module_manifest.gd
+  res://core/domain/module/registered_world.gd:6 Parse Error: Could not find type "ModuleManifest" in the current scope. 
+  res://core/domain/module/registered_world.gd:7 Parse Error: Could not find type "WorldDefinition" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/module/registered_world.gd" with error "Parse error". 
+  not instantiable: res://core/domain/module/registered_world.gd
+  res://core/domain/module/world_definition.gd:6 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/module/world_definition.gd:7 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/module/world_definition.gd" with error "Parse error". 
+  not instantiable: res://core/domain/module/world_definition.gd
+  res://core/domain/progression/unlock_condition.gd:9 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/progression/unlock_condition.gd:10 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/progression/unlock_condition.gd" with error "Parse error". 
+  not instantiable: res://core/domain/progression/unlock_condition.gd
+  res://core/domain/progression/unlock_status.gd:6 Parse Error: Could not find type "UnlockCondition" in the current scope. 
+  res://core/domain/progression/unlock_status.gd:7 Parse Error: Could not find type "UnlockCondition" in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/progression/unlock_status.gd" with error "Parse error". 
+  not instantiable: res://core/domain/progression/unlock_status.gd
+  res://core/domain/save/save_data.gd:6 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/save/save_data.gd:7 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/save/save_data.gd" with error "Parse error". 
+  not instantiable: res://core/domain/save/save_data.gd
+  res://core/domain/stage/hint_definition.gd:6 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/stage/hint_definition.gd:7 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/stage/hint_definition.gd" with error "Parse error". 
+  not instantiable: res://core/domain/stage/hint_definition.gd
+  res://core/domain/stage/palette_spec.gd:6 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/stage/palette_spec.gd:7 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/stage/palette_spec.gd" with error "Parse error". 
+  not instantiable: res://core/domain/stage/palette_spec.gd
+  res://core/domain/stage/stage_definition.gd:7 Parse Error: Could not find type "Result" in the current scope. 
+  res://core/domain/stage/stage_definition.gd:8 Parse Error: Identifier "Result" not declared in the current scope. 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://core/domain/stage/stage_definition.gd" with error "Parse error". 
+  not instantiable: res://core/domain/stage/stage_definition.gd
+  res://tests/support/memory_log_sink.gd:2 Parse Error: Could not find base class "LogSinkPort". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/support/memory_log_sink.gd" with error "Parse error". 
+  not instantiable: res://tests/support/memory_log_sink.gd
+  res://tests/unit/application/common/test_boko_log.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/application/common/test_boko_log.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/application/common/test_boko_log.gd
+  res://tests/unit/application/ports/test_port_contracts.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/application/ports/test_port_contracts.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/application/ports/test_port_contracts.gd
+  res://tests/unit/domain/common/test_core_info_asset_keys.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/domain/common/test_core_info_asset_keys.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/domain/common/test_core_info_asset_keys.gd
+  res://tests/unit/domain/common/test_dir_grid_math.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/domain/common/test_dir_grid_math.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/domain/common/test_dir_grid_math.gd
+  res://tests/unit/domain/common/test_ids.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/domain/common/test_ids.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/domain/common/test_ids.gd
+  res://tests/unit/domain/common/test_result_and_error.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/domain/common/test_result_and_error.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/domain/common/test_result_and_error.gd
+  res://tests/unit/domain/module/test_semver.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/domain/module/test_semver.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/domain/module/test_semver.gd
+  res://tests/unit/tools/test_layer_rules.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/tools/test_layer_rules.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/tools/test_layer_rules.gd
+  res://tests/unit/tools/test_project_settings.gd:1 Parse Error: Could not find base class "GdUnitTestSuite". 
+  modules/gdscript/gdscript_resource_format.cpp:46 Failed to load script "res://tests/unit/tools/test_project_settings.gd" with error "Parse error". 
+  not instantiable: res://tests/unit/tools/test_project_settings.gd
+CHECK files=83 errors=297

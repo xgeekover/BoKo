@@ -1,0 +1,5 @@
+LAYER_VIOLATION res://core/domain/a.gd:2 domain->infrastructure R-1 uid://qnuryrwd2ku7
+LAYER_VIOLATION res://core/domain/a.gd:2 domain->- R-4 load
+LAYER_VIOLATION res://core/domain/b.gd:2 domain->- R-1 uid-unresolved:uid://dnotexist0abc
+LAYER_VIOLATION res://core/domain/b.gd:2 domain->- R-4 load
+LAYER_VIOLATION res://presentation/ui/c.gd:2 presentation->- R-1 uid-unresolved:uid://dnotexist0abc

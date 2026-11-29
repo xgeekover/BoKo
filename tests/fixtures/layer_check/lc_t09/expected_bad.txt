@@ -1,0 +1,3 @@
+LAYER_VIOLATION res://modules/x_mod/assets/a.gd:1 modules->- R-9 gd-outside-scripts
+LAYER_VIOLATION res://modules/x_mod/c.cs:1 modules->- R-9 native:cs
+LAYER_VIOLATION res://modules/x_mod/scripts/b.gd:1 module_scripts->- R-9 undeclared-script

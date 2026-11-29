@@ -1,0 +1,2 @@
+LAYER_VIOLATION res://core/application/fake_clock.gd:1 application->- R-17 FakeClock
+LAYER_VIOLATION res://presentation/recording_rig.gd:1 presentation->- R-17 RecordingRig

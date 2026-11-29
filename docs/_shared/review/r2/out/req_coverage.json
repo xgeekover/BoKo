@@ -8914,7 +8914,7 @@
  },
  {
   "id": "REQ-PROC-101",
-  "line": 1009,
+  "line": 1011,
   "title": "P0 게이트 「핵심 요구사항 누락 없음」",
   "origin": "§13 P0",
   "owners": [
@@ -8934,7 +8934,7 @@
  },
  {
   "id": "REQ-PROC-102",
-  "line": 1010,
+  "line": 1012,
   "title": "P0 게이트 「아키텍처 검토 완료」",
   "origin": "§13 P0",
   "owners": [
@@ -8955,7 +8955,7 @@
  },
  {
   "id": "REQ-PROC-103",
-  "line": 1011,
+  "line": 1013,
   "title": "P0 게이트 「의존성 방향 명확」",
   "origin": "§13 P0",
   "owners": [
@@ -8976,7 +8976,7 @@
  },
  {
   "id": "REQ-PROC-104",
-  "line": 1012,
+  "line": 1014,
   "title": "P0 게이트 「모듈 확장 전략 확정」",
   "origin": "§13 P0",
   "owners": [
@@ -8997,7 +8997,7 @@
  },
  {
   "id": "REQ-PROC-105",
-  "line": 1013,
+  "line": 1015,
   "title": "P0 게이트 「테스트 전략 수립」",
   "origin": "§13 P0",
   "owners": [
@@ -9017,7 +9017,7 @@
  },
  {
   "id": "REQ-PROC-111",
-  "line": 1014,
+  "line": 1016,
   "title": "P1 게이트 「프로젝트 실행 성공」",
   "origin": "§13 P1",
   "owners": [
@@ -9037,7 +9037,7 @@
  },
  {
   "id": "REQ-PROC-112",
-  "line": 1015,
+  "line": 1017,
   "title": "P1 게이트 「기본 씬 전환 성공」",
   "origin": "§13 P1",
   "owners": [
@@ -9057,7 +9057,7 @@
  },
  {
   "id": "REQ-PROC-113",
-  "line": 1016,
+  "line": 1018,
   "title": "P1 게이트 「저장 및 불러오기 성공」",
   "origin": "§13 P1",
   "owners": [
@@ -9077,7 +9077,7 @@
  },
  {
   "id": "REQ-PROC-114",
-  "line": 1017,
+  "line": 1019,
   "title": "P1 게이트 「다국어 전환 성공」",
   "origin": "§13 P1",
   "owners": [
@@ -9097,7 +9097,7 @@
  },
  {
   "id": "REQ-PROC-115",
-  "line": 1018,
+  "line": 1020,
   "title": "P1 게이트 「자동 테스트 통과」",
   "origin": "§13 P1",
   "owners": [
@@ -9117,7 +9117,7 @@
  },
  {
   "id": "REQ-PROC-121",
-  "line": 1019,
+  "line": 1021,
   "title": "P2 게이트 「캐릭터 이동 정상」",
   "origin": "§13 P2",
   "owners": [
@@ -9137,7 +9137,7 @@
  },
  {
   "id": "REQ-PROC-122",
-  "line": 1020,
+  "line": 1022,
   "title": "P2 게이트 「충돌 및 물리 정상」",
   "origin": "§13 P2",
   "owners": [
@@ -9157,7 +9157,7 @@
  },
  {
   "id": "REQ-PROC-123",
-  "line": 1021,
+  "line": 1023,
   "title": "P2 게이트 「카메라 정상」",
   "origin": "§13 P2",
   "owners": [
@@ -9177,7 +9177,7 @@
  },
  {
   "id": "REQ-PROC-124",
-  "line": 1022,
+  "line": 1024,
   "title": "P2 게이트 「성능 측정 완료」",
   "origin": "§13 P2",
   "owners": [
@@ -9198,7 +9198,7 @@
  },
  {
   "id": "REQ-PROC-131",
-  "line": 1023,
+  "line": 1025,
   "title": "P3 게이트 「블록 생성 및 연결 성공」",
   "origin": "§13 P3",
   "owners": [
@@ -9218,7 +9218,7 @@
  },
  {
   "id": "REQ-PROC-132",
-  "line": 1024,
+  "line": 1026,
   "title": "P3 게이트 「프로그램 검증 성공」",
   "origin": "§13 P3",
   "owners": [
@@ -9238,7 +9238,7 @@
  },
  {
   "id": "REQ-PROC-133",
-  "line": 1025,
+  "line": 1027,
   "title": "P3 게이트 「순차 실행 성공」",
   "origin": "§13 P3",
   "owners": [
@@ -9258,7 +9258,7 @@
  },
  {
   "id": "REQ-PROC-134",
-  "line": 1026,
+  "line": 1028,
   "title": "P3 게이트 「실행 중단 및 초기화 성공」",
   "origin": "§13 P3",
   "owners": [
@@ -9278,7 +9278,7 @@
  },
  {
   "id": "REQ-PROC-135",
-  "line": 1027,
+  "line": 1029,
   "title": "P3 게이트 「잘못된 프로그램 처리 성공」",
   "origin": "§13 P3",
   "owners": [
@@ -9298,7 +9298,7 @@
  },
  {
   "id": "REQ-PROC-136",
-  "line": 1028,
+  "line": 1030,
   "title": "P3 게이트 「단위 테스트 통과」",
   "origin": "§13 P3",
   "owners": [
@@ -9318,7 +9318,7 @@
  },
  {
   "id": "REQ-PROC-141",
-  "line": 1029,
+  "line": 1031,
   "title": "P4 게이트 「처음부터 끝까지 플레이 가능」",
   "origin": "§13 P4",
   "owners": [
@@ -9339,7 +9339,7 @@
  },
  {
   "id": "REQ-PROC-142",
-  "line": 1030,
+  "line": 1032,
   "title": "P4 게이트 「핵심 미션 완료 가능」",
   "origin": "§13 P4",
   "owners": [
@@ -9360,7 +9360,7 @@
  },
  {
   "id": "REQ-PROC-143",
-  "line": 1031,
+  "line": 1033,
   "title": "P4 게이트 「학습 목표 달성 여부 확인」",
   "origin": "§13 P4",
   "owners": [
@@ -9383,7 +9383,7 @@
  },
  {
   "id": "REQ-PROC-144",
-  "line": 1032,
+  "line": 1034,
   "title": "P4 게이트 「UI/UX 검증」",
   "origin": "§13 P4",
   "owners": [
@@ -9406,7 +9406,7 @@
  },
  {
   "id": "REQ-PROC-145",
-  "line": 1033,
+  "line": 1035,
   "title": "P4 게이트 「통합 테스트 통과」",
   "origin": "§13 P4",
   "owners": [
@@ -9426,7 +9426,7 @@
  },
  {
   "id": "REQ-PROC-151",
-  "line": 1034,
+  "line": 1036,
   "title": "P5 게이트 「4개 월드 정상 등록」",
   "origin": "§13 P5",
   "owners": [
@@ -9449,7 +9449,7 @@
  },
  {
   "id": "REQ-PROC-152",
-  "line": 1035,
+  "line": 1037,
   "title": "P5 게이트 「모듈 검증 기능 정상」",
   "origin": "§13 P5",
   "owners": [
@@ -9472,7 +9472,7 @@
  },
  {
   "id": "REQ-PROC-153",
-  "line": 1036,
+  "line": 1038,
   "title": "P5 게이트 「모듈 간 독립성 확인」",
   "origin": "§13 P5",
   "owners": [
@@ -9495,7 +9495,7 @@
  },
  {
   "id": "REQ-PROC-154",
-  "line": 1037,
+  "line": 1039,
   "title": "P5 게이트 「콘텐츠 추가 시 기존 월드 영향 없음」",
   "origin": "§13 P5",
   "owners": [
@@ -9518,7 +9518,7 @@
  },
  {
   "id": "REQ-PROC-161",
-  "line": 1038,
+  "line": 1040,
   "title": "P6 게이트 「전체 게임 흐름 검증」",
   "origin": "§13 P6",
   "owners": [
@@ -9538,7 +9538,7 @@
  },
  {
   "id": "REQ-PROC-162",
-  "line": 1039,
+  "line": 1041,
   "title": "P6 게이트 「진행률 저장 검증」",
   "origin": "§13 P6",
   "owners": [
@@ -9558,7 +9558,7 @@
  },
  {
   "id": "REQ-PROC-163",
-  "line": 1040,
+  "line": 1042,
   "title": "P6 게이트 「UX 검증」",
   "origin": "§13 P6",
   "owners": [
@@ -9581,7 +9581,7 @@
  },
  {
   "id": "REQ-PROC-164",
-  "line": 1041,
+  "line": 1043,
   "title": "P6 게이트 「오류 및 예외 상황 검증」",
   "origin": "§13 P6",
   "owners": [
@@ -9601,7 +9601,7 @@
  },
  {
   "id": "REQ-PROC-171",
-  "line": 1042,
+  "line": 1044,
   "title": "P7 게이트 「크래시 없음」",
   "origin": "§13 P7",
   "owners": [
@@ -9622,7 +9622,7 @@
  },
  {
   "id": "REQ-PROC-172",
-  "line": 1043,
+  "line": 1045,
   "title": "P7 게이트 「심각한 성능 문제 없음」",
   "origin": "§13 P7",
   "owners": [
@@ -9643,7 +9643,7 @@
  },
  {
   "id": "REQ-PROC-173",
-  "line": 1044,
+  "line": 1046,
   "title": "P7 게이트 「메모리 누수 확인」",
   "origin": "§13 P7",
   "owners": [
@@ -9664,7 +9664,7 @@
  },
  {
   "id": "REQ-PROC-174",
-  "line": 1045,
+  "line": 1047,
   "title": "P7 게이트 「목표 성능 달성 여부 보고」",
   "origin": "§13 P7",
   "owners": [
@@ -9685,7 +9685,7 @@
  },
  {
   "id": "REQ-PROC-181",
-  "line": 1046,
+  "line": 1048,
   "title": "P8 게이트 「각 플랫폼 빌드 성공」",
   "origin": "§13 P8",
   "owners": [
@@ -9705,7 +9705,7 @@
  },
  {
   "id": "REQ-PROC-182",
-  "line": 1047,
+  "line": 1049,
   "title": "P8 게이트 「각 플랫폼 실행 테스트 성공」",
   "origin": "§13 P8",
   "owners": [
@@ -9725,7 +9725,7 @@
  },
  {
   "id": "REQ-PROC-183",
-  "line": 1048,
+  "line": 1050,
   "title": "P8 게이트 「핵심 기능 정상 작동」",
   "origin": "§13 P8",
   "owners": [
@@ -9745,7 +9745,7 @@
  },
  {
   "id": "REQ-PROC-184",
-  "line": 1049,
+  "line": 1051,
   "title": "P8 게이트 「최종 릴리스 문서 작성」",
   "origin": "§13 P8",
   "owners": [

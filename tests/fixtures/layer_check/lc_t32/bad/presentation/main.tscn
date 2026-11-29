@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bqywput2gwhpf" path="res://assets/tree.tscn" id="1"]
+
+[node name="Root" type="Node3D"]

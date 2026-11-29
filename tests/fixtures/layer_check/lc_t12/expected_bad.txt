@@ -1,0 +1,3 @@
+LAYER_VIOLATION res://presentation/ui/a.gd:3 presentation->- R-12 HTTPRequest
+LAYER_VIOLATION res://presentation/ui/a.gd:4 presentation->- R-12 OS.shell_open
+LAYER_VIOLATION res://presentation/ui/a.gd:5 presentation->- R-12 OS.execute

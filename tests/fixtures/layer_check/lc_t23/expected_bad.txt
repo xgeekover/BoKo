@@ -1,0 +1,7 @@
+LAYER_VIOLATION res://core/application/y.gd:2 application->- R-3 "/root/App"
+LAYER_VIOLATION res://presentation/hub/x.gd:3 presentation->- R-3 "/root/App"
+LAYER_VIOLATION res://presentation/hub/x.gd:4 presentation->- R-3 "/root/Main"
+LAYER_VIOLATION res://presentation/hub/x.gd:5 presentation->- R-3 get_tree().root
+LAYER_VIOLATION res://presentation/hub/x.gd:6 presentation->- R-3 get_tree().get_root
+LAYER_VIOLATION res://presentation/hub/x.gd:7 presentation->- R-3 Engine.get_main_loop
+LAYER_VIOLATION res://presentation/hub/z.tscn:6 presentation->- R-3 NodePath("/root…")

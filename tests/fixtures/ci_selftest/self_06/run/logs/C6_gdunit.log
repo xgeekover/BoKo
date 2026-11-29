@@ -1,0 +1,177 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[2J[H[38;2;233;150;122m
+--------------------------------------------------------------------------------------------------
+GdUnit4 Comandline Tool
+--------------------------------------------------------------------------------------------------[0m
+[38;2;0;191;255mDisabled fail fast![0m
+[38;2;0;191;255mSet write reports to <repo>/build/ci/selftest-self_06/gdunit[0m
+[38;2;218;165;32m
+Headless mode is ignored by option '--ignoreHeadlessMode'"
+
+Please note that tests that use UI interaction do not work correctly in headless mode.
+Godot 'InputEvents' are not transported by the Godot engine in headless mode and therefore
+have no effect in the test!
+[0m
+Scanning for test suites in: res://tests/unit
+Scanning for test suites in: res://tests/integration
+Scanning for test suites in: res://tests/module
+Scanning for test suites in: res://tests/scenario
+[38;2;100;149;237mInstalling GdUnit4 session system hooks.[0m
+[38;2;100;149;237mSession hook 'GdUnitHtmlTestReporter' installed.[0m
+[38;2;100;149;237mSession hook 'GdUnitXMLTestReporter' installed.[0m
+[38;2;0;206;209mRun Test Suite: [0m[38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r1_res_path_literal[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r1_res_path_literal[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 23ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r2_class_name_reference[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r2_class_name_reference[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r3_autoload_name[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r3_autoload_name[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r4_forbidden_identifiers_domain[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r4_forbidden_identifiers_domain[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 4ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r5_node_inheritance[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r5_node_inheritance[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 4ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r6_tool_annotation[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r6_tool_annotation[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r7_module_scene_script_reference[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r7_module_scene_script_reference[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r8_module_id_literal[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r8_module_id_literal[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r9_module_gd_location_and_native[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r9_module_gd_location_and_native[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 7ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r10_duplicate_class_name[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r10_duplicate_class_name[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r11_assembled_load_path[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r11_assembled_load_path[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 4ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r12_network_and_external_exec[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r12_network_and_external_exec[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r13_static_var[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r13_static_var[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_marker_and_wrapper_verdict_on_hang[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_marker_and_wrapper_verdict_on_hang[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 8s 394ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_exception_without_approver_is_invalid[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_exception_without_approver_is_invalid[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r14_editor_must_not_reference_engine[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r14_editor_must_not_reference_engine[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 9ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r15_module_code_must_not_execute_strings[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r15_module_code_must_not_execute_strings[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r16_os_queries_and_scene_change[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r16_os_queries_and_scene_change[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 7ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r17_test_double_prefix_location[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r17_test_double_prefix_location[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 6ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r1_relative_paths_resolved[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r1_relative_paths_resolved[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r1_uid_paths_resolved[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r1_uid_paths_resolved[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 6ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r4_allowed_globals_application[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r4_allowed_globals_application[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 4ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r3_tree_root_access[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r3_tree_root_access[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 6ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r2_app_composition_exception[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r2_app_composition_exception[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r16_os_prefix_everything[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r16_os_prefix_everything[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 8ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r18_tree_pause_only_in_main[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r18_tree_pause_only_in_main[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 4ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r19_presentation_flow_and_save_calls[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r19_presentation_flow_and_save_calls[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_alg4_uid_first_presentation_scene[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_alg4_uid_first_presentation_scene[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 7ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r7_module_scene_real_target_and_uid_duplicate[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r7_module_scene_real_target_and_uid_duplicate[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 10ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r10_hides_native_class[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_r10_hides_native_class[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 5ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_alg4_engine_output_equals_text_emulation[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_alg4_engine_output_equals_text_emulation[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3s 124ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_core_asset_copied_into_module_uid_duplicate[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_core_asset_copied_into_module_uid_duplicate[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3s 282ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_real_project_has_no_layer_violations[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_layer_rules.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_real_project_has_no_layer_violations[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 197ms[0m
+[38;2;128;128;128m[0m
+[38;2;30;144;255mStatistics:[0m[38;2;128;128;128m 33 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 15s 184ms[0m
+[38;2;128;128;128m[0m
+[38;2;128;128;128m[0m
+[38;2;0;206;209mRun Test Suite: [0m[38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_engine_version_pinned[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_engine_version_pinned[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_renderer_compatibility_everywhere[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_renderer_compatibility_everywhere[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_gdunit_reporting_strict[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_gdunit_reporting_strict[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_typed_warnings_as_errors[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_typed_warnings_as_errors[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_core_version_matches_project[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_core_version_matches_project[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_only_app_autoload[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_only_app_autoload[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 2ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_export_filters[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_export_filters[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 2ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_third_party_ledger_complete[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_third_party_ledger_complete[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_custom_user_dir[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_custom_user_dir[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_import_etc2_astc_enabled[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_import_etc2_astc_enabled[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_test_directories_exist[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_test_directories_exist[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 3ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_no_provisional_project_name[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_no_provisional_project_name[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 285ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_product_name_and_hidpi[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_product_name_and_hidpi[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 2ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_input_map_matches_adr[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_input_map_matches_adr[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_engine_file_logging_off[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/unit/tools/test_project_settings.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_engine_file_logging_off[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 289ms[0m
+[38;2;128;128;128m[0m
+[38;2;30;144;255mStatistics:[0m[38;2;128;128;128m 15 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 603ms[0m
+[38;2;128;128;128m[0m
+[38;2;128;128;128m[0m
+[38;2;0;206;209mRun Test Suite: [0m[38;2;250;235;215mres://tests/unit/zz_selftest/test_self06.gd[0m
+  [38;2;250;235;215mres://tests/unit/zz_selftest/test_self06.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_infinite_loop[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+[to] TIMEOUT after 55s

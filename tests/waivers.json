@@ -1,0 +1,4 @@
+{
+  "note": "TEST_PLAN §5.5 — 면제 {id, reason, approved_by, approved_at, expires_phase}. 승인자는 사용자. 면제는 통과로 세지 않는다.",
+  "waivers": []
+}

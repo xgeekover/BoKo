@@ -1,0 +1,28 @@
+V1   pass           none
+V2   pass           all 0
+V3   pass           CHECK files=84 errors=0 push_error=True
+V4   pass           1
+V5   pass           0
+V6   fail           xml=93 static=94 tests/unit/zz_selftest/test_self08:0/1
+V8   pass           skipped=0 elems=0 waivers=0
+V7   pass           0 hits []
+V9   pass           fresh
+V10  pass           C2=84 outside=84
+V11  pass           summary=93 xml=93 orphans=0
+PI   pass           PRE_IMPORT_CHECK RESULT: PASS violations=0 files=0 order=True
+L1   pass           LAYER_CHECK RESULT: PASS violations=0 files=85
+T1   pass           BRAND_CHECK:PASS; I18N_CHECK:n/a(due P1); SCENE_PERF_CHECK:n/a(due P2); ASSET_CHECK:n/a(due P2); gdlint:not_enabled
+M1   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+M2   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+M3   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+M4   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+M5   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+M6   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+M7   not_applicable MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0
+S1   not_applicable {"stage_list_total": 0, "modules": 0, "cli_marker": "ERROR", "cli_stages_solved": null, "reference_solution_cases_passed": 0, "status": "not_applicabl
+R1   pass           required=0 missing=0
+R2   pass           dup=0 orphan=0 placement=0
+R3   pass           not_executed=0 failed=0
+R4   pass           planned_total=656
+R5   pass           {"tp_solve": "not_applicable", "bugs": []}
+CI_VERDICT RESULT: FAIL failed_checks=1
