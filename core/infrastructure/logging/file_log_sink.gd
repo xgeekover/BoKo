@@ -6,6 +6,8 @@ extends LogSinkPort
 ##   EngineErrorCapture가 직접 옮기는 엔진 줄도 redact된 것만 온다. 여기서는 줄바꿈만 한 줄로 접는다.
 ## - 줄마다 flush — 비정상 종료 직전 줄도 남게(로그 양이 적다).
 ## 개인정보: 닉네임·OS 절대 경로·사용자 이름을 쓰지 않는다(LG-T01이 실제 파일로 확인 — P1-E).
+## 스레드(수정 라운드 B-06 — ARCHITECTURE §5.10): EngineErrorCapture가 엔진이 부른 스레드(스레드 로딩 등)에서, BokoLog가 메인 스레드에서
+##   같은 싱크에 쓴다 → 한 줄 쓰기(열기·크기 계산·회전·store·flush)와 close()를 Mutex 하나로 묶는다(Godot Mutex는 재귀 — 회전이 close를 부름).
 
 const DEFAULT_DIR: String = "user://logs/"
 const FILE_NAME: String = "boko.log"
@@ -18,6 +20,7 @@ var _keep: int
 var _file: FileAccess = null
 var _size: int = 0
 var _open_failed: bool = false
+var _mutex := Mutex.new()
 
 
 func _init(dir: String = DEFAULT_DIR, max_bytes: int = MAX_BYTES, keep_files: int = KEEP_FILES) -> void:
@@ -39,22 +42,28 @@ func rotated_path(index: int) -> String:
 
 func write(level: int, category: StringName, message: String, data: Dictionary) -> void:
 	var line: String = format_line(level, category, message, data, Time.get_datetime_string_from_system(true) + "Z")
-	if not _ensure_open():
-		return
 	var bytes: int = line.to_utf8_buffer().size() + 1
+	_mutex.lock()
+	if not _ensure_open():
+		_mutex.unlock()
+		return
 	if _size > 0 and _size + bytes > _max_bytes:
 		_rotate()
 		if not _ensure_open():
+			_mutex.unlock()
 			return
 	_file.store_line(line)
 	_file.flush()
 	_size += bytes
+	_mutex.unlock()
 
 
 func close() -> void:
+	_mutex.lock()
 	if _file != null:
 		_file.close()
 		_file = null
+	_mutex.unlock()
 
 
 static func format_line(level: int, category: StringName, message: String, data: Dictionary, stamp: String) -> String:
