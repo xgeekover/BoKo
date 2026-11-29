@@ -69,6 +69,7 @@
 | D-043 | **Phase 1 정본 표기 정정**: `Result.failure_code` 등 보조 함수(N-03), PS-T03 GdUnit4 키(N-09), LC-T20 통과 예 R-1 기준(N-12), DATA_MODEL asset_keys 예시 `mat`(N-21). 창 모드 W1(`run_ci.sh --windowed`)은 P1-E 담당(IT-SL-04·IT-LO-06), `.ps1` 짝은 TEST_PLAN대로 P8 | ARCHITECTURE v0.8 · TEST_PLAN v0.6 · DATA_MODEL v0.7.1 · PHASE1_PLAN |
 | D-044 | **Phase 1 단계 1 결정 요청 처리**: 불러오기 안내 표시 경로 하나(`SaveLoadResult.notice_key`만, 메인 메뉴 뒤 셸이 표시 — 부팅 중 `toast_requested` 안 보냄) · SD-T26 → P1-E · 저장 견본 `tests/fixtures/saves/` · IT-LO-08 = 부분 통과(실제 화면 검사 P1-E가 보강) · 테마 글꼴 Jua → Pretendard 대체 사슬, `allow_system_fallback=false` · EventManager 구독은 메서드 Callable만(람다 금지 실측 확인) · ProgressSnapshot↔ProgressView·JsonCatalogLoader↔StrictJsonScanner 통합은 정리 대상 | `docs/phase-reports/PHASE1_STEP2_BRIEF.md` §1 |
 | D-045 | **뒤 Phase 산출물을 전제로 하는 P1 계획 ID**: P1에서는 같은 공개 계약 경로를 테스트 견본 모듈로 실행하는 변형(이름·태그 그대로, 공개 API만, 내부 우회·저장 파일 직접 조작 금지)으로 시험하고 Phase 보고서 "변형 실행" 표에 적는다. 원래 전제가 생기는 Phase에서 원형으로 다시 실행. 변형도 불가능하면 "전제 없음" 보고 | PHASE1_STEP2_BRIEF §1 · TEST_PLAN(P1-F가 기록) |
+| D-046 | **정본 동기화 (나) 11건 결정(P1-F `PHASE1_DOCSYNC.md`)**: 코드 수정 = 손상본 보관을 읽지 못한 파일 전부로(정본보다 좁은 구현 = 조용한 축소, Q-4) · 충돌 사본 쓰기 실패 시 그 호출에서 바로 보호자 안내(Q-3) · T10 실패 코드 그대로·`world_unavailable` 확인(Q-9) · `ModuleSourcePort.get_root()` 추가(Q-10) · 토스트 ko 24자(Q-6). 정본 표기 = Q-1·2·5·6·7·8·11 추천안. 처리는 수정 라운드에서 한 번에 | `docs/phase-reports/PHASE1_FIX_LIST.md` |
 
 ## 3. 용어집 (한국어 ↔ 영어 식별자) — 모든 문서가 이 표기를 쓴다
 
@@ -228,3 +229,4 @@ ADR 파일명: `docs/adr/ADR-00NN-<kebab-case-title>.md`. 대역을 다 쓰지 �
 | 2026-11-29 | D-040 Phase 1 중 사용자 결정(OD-03·05·06·23) |
 | 2026-11-29 | D-041~D-043 Phase 1 P1-A 검토 결정(도구 도입 Phase·CoreDataLoader 예외·표기 정정) |
 | 2026-11-29 | D-044·D-045 Phase 1 단계 1 결정 요청 처리·뒤 Phase 전제 계획 ID 변형 규칙 |
+| 2026-11-29 | D-046 정본 동기화 (나) 11건 결정 |

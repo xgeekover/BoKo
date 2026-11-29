@@ -76,3 +76,4 @@
 | 11-29 | P1-C 완료·병합(2efd742) — worktree·메인 모두 Queen 직접 CI PASS(177 testcase). 병합 직후 메인 FAIL: 저장소 안 `.claude/worktrees/`를 `check_brand.sh`가 훑음 → 제외 추가 후 PASS. P1-C 결정 요청(람다 구독 규칙·IT-LO-08 대체 배치·토스트 상한·문서 정정 N-C01·02·05·09·10·글꼴 시스템 대체)은 단계 1 전원 보고 뒤 일괄 처리 |
 | 11-29 | P1-B 완료·병합(9c58148) — 병합 직후 L10N-T03이 B·C의 안내 키 이름 불일치 2건을 잡음(정본에 이름 없음) → SaveManager를 카탈로그 키로(fdd4d4e), 메인 CI PASS 227 testcase. 결정 대기: 불러오기 안내 표시 경로 하나로, SD-T26 → P1-E, fixtures `saves/` 확인 |
 | 11-29 | P1-D 완료·병합(eb0fe94) — Q-D1 승인(골격 단언을 실제 동작으로), L10N-T03이 `core.module.resting.title` 누락 잡음 → MODULE_SYSTEM 문구로 module.json 추가, 메인 CI PASS 348 testcase(61e2d98). D-044·D-045, 단계 2 지시 PHASE1_STEP2_BRIEF → P1-E(셸·조립)·P1-F(정본 동기화) 착수 |
+| 11-29 | 사용량 한도로 P1-E·P1-F 중단 → 재개. P1-F 완료·병합(45af53a, 문서만 — 115행 분류 가 78·나 11·다 26), 메인 R1 ALL PASS·sim ALL OK. D-046 (나) 11건 결정 → PHASE1_FIX_LIST(F-01~07 코드·F-11~18 표기). P1-E 진행 중 |
