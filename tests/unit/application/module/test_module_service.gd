@@ -1,9 +1,14 @@
 extends GdUnitTestSuite
 ## ModuleService.discover_all (MODULE_SYSTEM §1.4·§4.2·§5.1) + ModuleLoadReport(DATA_MODEL §13).
-## 대역: InMemoryModuleSource(Mock), 이 파일 밖 공용 보조 flow_test_support.gd의 StubLocalization·StubReportSink·StubClock.
+## 대역: InMemoryModuleSource(Mock), 이 파일 밖 공용 보조 flow_test_support.gd의 StubLocalization·StubReportSink·StubClock + 추적 MemoryLogSink.
 ## 계획 ID 없음.
 
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
+
+
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
 
 
 func _status(report: ModuleLoadReport, id: String) -> String:
@@ -51,7 +56,7 @@ func test_broken_module_is_isolated() -> void:
 	assert_object(report.get_module(&"broken_world")["load_order"]).is_null()
 	var quarantined: Array[ModuleRecord] = (b["service"] as ModuleService).list_records(PackedStringArray(["quarantined"]))
 	assert_int(quarantined.size()).is_equal(1)
-	assert_int((b["log"] as Support.CollectSink).count(BokoLog.Level.ERROR)).is_equal(0)   # 콘텐츠 오류 = WARN
+	assert_int((b["log"] as MemoryLogSink).count(BokoLog.Level.ERROR)).is_equal(0)   # 콘텐츠 오류 = WARN
 
 
 func test_duplicate_module_ids() -> void:
@@ -166,7 +171,7 @@ func test_catalog_rejection_rolls_back_module() -> void:
 	assert_array(report.issue_codes(&"beta_world")).contains(["CORE_VALIDATOR_FAULT"])
 	assert_bool((b["registry"] as WorldRegistry).has_world(&"beta_world")).is_false()
 	assert_str(_status(report, "alpha_world")).is_equal("loaded")
-	assert_int((b["log"] as Support.CollectSink).count(BokoLog.Level.ERROR, &"module")).is_equal(1)
+	assert_int((b["log"] as MemoryLogSink).consume(BokoLog.Level.ERROR, &"module", &"CORE_VALIDATOR_FAULT")).is_equal(1)   # 의도한 Core 버그 신호
 
 
 func test_discover_twice_returns_first_report() -> void:

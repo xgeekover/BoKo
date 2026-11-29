@@ -7,6 +7,11 @@ extends GdUnitTestSuite
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
 
 
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
+
+
 ## get_data()는 null, 진행은 get_progress_view()로만 보이는 SaveManager
 class ViewOnlySave:
 	extends SaveManager
@@ -57,8 +62,8 @@ func test_managers_read_progress_only_through_the_progress_view() -> void:
 	var registry: WorldRegistry = b["registry"]
 	var save := ViewOnlySave.new()
 	save.view_data = _sample()
-	var worlds := WorldManager.new(registry, b["service"], save, FakeAssetLoader.new(), null)
-	var stages := StageManager.new(registry, null, null, save, null, null, null, null, null)
+	var worlds := WorldManager.new(registry, b["service"], save, FakeAssetLoader.new(), Support.tracked_logger())
+	var stages := StageManager.new(registry, null, null, save, null, null, null, null, Support.tracked_logger())
 	# WorldManager — SV-4 기록으로 열린 월드, 별 합
 	assert_bool(worlds.check_enter(&"beta_world").ok).override_failure_message("beta_world unlock record not read").is_true()
 	assert_int(worlds.get_world_card(&"alpha_world").stars_earned).is_equal(3)
@@ -73,7 +78,7 @@ func test_managers_read_progress_only_through_the_progress_view() -> void:
 		assert_int((opened.value as StageSession).get_attempt_info().attempt_index).is_equal(5)
 	stages.close_stage()
 	# GameManager — 튜토리얼 끝남(is_first_run), 이어하기 = last_location
-	var gm := GameManager.new(save, worlds, stages, null, Support.StubPlatform.new(), null, null)
+	var gm := GameManager.new(save, worlds, stages, null, Support.StubPlatform.new(), Support.tracked_logger(), null)
 	save.progress = false
 	assert_bool(gm.is_first_run()).override_failure_message("tutorial_done not read").is_false()
 	save.progress = true
@@ -92,7 +97,7 @@ func test_managers_read_progress_only_through_the_progress_view() -> void:
 ## (옛 ProgressSnapshot 시험에서 옮김)
 func test_first_run_needs_no_progress_and_no_tutorial() -> void:
 	var save := Support.StubSave.new()
-	var gm := GameManager.new(save, null, null, null, null, null, null)
+	var gm := GameManager.new(save, null, null, null, null, Support.tracked_logger(), null)
 	assert_bool(gm.is_first_run()).is_true()
 	save.data = {"ui_state": {"tutorial_done": true}}
 	assert_bool(gm.is_first_run()).is_false()

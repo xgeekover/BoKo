@@ -13,7 +13,12 @@ var _validator: ModuleValidator
 func before_test() -> void:
 	_src = InMemoryModuleSource.new()
 	_src.add_module("sky_garden_min", {"stages": 2})
-	_validator = ModuleValidator.new(null, null, null, null, null)
+	_validator = ModuleValidator.new(null, null, null, null, Support.tracked_logger())
+
+
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
 
 
 func _opts(profile: ValidationOptions.Profile = ValidationOptions.Profile.FULL, core: String = "") -> ValidationOptions:
@@ -223,7 +228,7 @@ func test_unknown_core_asset_key_with_table() -> void:
 	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1,
 			"keys": [{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"}]})
 	assert_bool(keys.ok).is_true()
-	_validator = ModuleValidator.new(null, null, keys.value, null, null)
+	_validator = ModuleValidator.new(null, null, keys.value, null, Support.tracked_logger())
 	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.npcs[0].rig")
 
 
@@ -261,7 +266,7 @@ func test_issues_are_sorted_deterministically() -> void:
 
 
 func test_validator_fault_is_quarantined_as_core_bug() -> void:
-	var sink := Support.CollectSink.new()
+	var sink := Support.new_sink()
 	var log_: BokoLog = Support.logger(sink)
 	var counter: Array[int] = [0]
 	log_.set_engine_error_counter(func() -> int:
@@ -271,7 +276,7 @@ func test_validator_fault_is_quarantined_as_core_bug() -> void:
 	var rec := _run()
 	_assert_issue(rec, "CORE_VALIDATOR_FAULT")
 	assert_int(rec.state).is_equal(ModuleRecord.State.QUARANTINED)
-	assert_int(sink.count(BokoLog.Level.ERROR, &"module")).is_equal(1)
+	assert_int(sink.consume(BokoLog.Level.ERROR, &"module", &"CORE_VALIDATOR_FAULT")).is_equal(1)   # 의도한 Core 버그 신호
 
 
 ## 로케일 문장 안의 날 줄바꿈(편집기에서 Enter) — Godot는 받아 주지만 표준 JSON은 거부: 어휘 검사(B*)가 JSON_PARSE_ERROR로 잡는다

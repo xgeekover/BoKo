@@ -20,7 +20,12 @@ func before_test() -> void:
 	_registry = b["registry"]
 	assert_bool(_registry.has_world(&"alpha_world")).is_true()
 	_save = Support.StubSave.new()
-	_sm = StageManager.new(_registry, null, null, _save, null, null, null, null, null)
+	_sm = StageManager.new(_registry, null, null, _save, null, null, null, null, Support.tracked_logger())
+
+
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
 
 
 func _program(n: String) -> Dictionary:

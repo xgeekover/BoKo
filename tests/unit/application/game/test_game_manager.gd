@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## GameManager 전이표 T1~T18·규칙 GM-1~GM-7(ARCHITECTURE §5.14.2) — 허용 전이 전부와 거부 전이(표 밖·전환 중·일시정지 중).
-## 대역: InMemoryModuleSource(Mock — 모듈 3개), flow_test_support.gd의 StubSave·StubPlatform·CollectSink(계약 흉내).
+## 대역: InMemoryModuleSource(Mock — 모듈 3개), flow_test_support.gd의 StubSave·StubPlatform(계약 흉내) + 추적 MemoryLogSink.
 ## WorldManager·StageManager·ModuleService·WorldRegistry는 실물(제품 코드). 계획 ID 없음.
 
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
@@ -20,7 +20,7 @@ class Ctx:
 	var platform: Support.StubPlatform
 	var stages: StageManager
 	var worlds: WorldManager
-	var sink: Support.CollectSink
+	var sink: MemoryLogSink
 	var routes: Array[Route] = []
 	var events: PackedStringArray = PackedStringArray()   # 신호 순서 기록
 
@@ -54,12 +54,17 @@ func before_test() -> void:
 	_service = b["service"]
 
 
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
+
+
 func _ctx(profile: StringName = &"test", debug: bool = false, start_route: StringName = &"") -> Ctx:
 	var c := Ctx.new()
 	c.save = Support.StubSave.new()
 	c.platform = Support.StubPlatform.new()
 	c.platform.debug = debug
-	c.sink = Support.CollectSink.new()
+	c.sink = Support.new_sink()
 	var log_: BokoLog = Support.logger(c.sink)
 	c.worlds = WorldManager.new(_registry, _service, c.save, FakeAssetLoader.new(), log_)
 	c.stages = StageManager.new(_registry, null, null, c.save, null, null, null, null, log_)
@@ -155,6 +160,8 @@ func test_transition_table_allows_and_rejects_by_flow() -> void:
 					assert_bool((r as Result).has_error_code(&"bad_transition")).override_failure_message(label).is_false()
 				assert_bool(c.gm.is_transitioning() or c.gm.get_state() != flow or r is Result) \
 						.override_failure_message(label + " should act").is_true()
+				if call_name == "report_boot_failure":   # T2는 ERROR 1줄을 남긴다(§8 — 의도한 오류)
+					assert_int(c.sink.consume(BokoLog.Level.ERROR, &"boot", &"core_data_missing")).override_failure_message(label).is_equal(1)
 			else:
 				if r is Result:
 					assert_bool((r as Result).has_error_code(&"bad_transition")).override_failure_message(label).is_true()
@@ -207,7 +214,7 @@ func test_t2_boot_failure_route() -> void:
 	assert_str(String(c.last().error.code)).is_equal("already_running")
 	c.finish()
 	assert_int(c.gm.get_state()).is_equal(F.BOOT)
-	assert_int(c.sink.count(BokoLog.Level.ERROR, &"boot")).is_equal(1)
+	assert_int(c.sink.consume(BokoLog.Level.ERROR, &"boot", &"already_running")).is_equal(1)   # 의도한 ERROR 1줄(§8)
 
 
 func test_t3_continue_game_routes() -> void:
@@ -250,8 +257,9 @@ func test_t4_finish_first_run() -> void:
 	src.add_module("beta_world", {"unlock_requires": [{"type": "xp_at_least", "xp": 9}]})
 	var b: Dictionary = Support.boot([src])
 	var save := Support.StubSave.new()
-	var gm := GameManager.new(save, WorldManager.new(b["registry"], b["service"], save, null, null),
-			StageManager.new(b["registry"], null, null, save, null, null, null, null, null), null, Support.StubPlatform.new(), null, null)
+	var gm := GameManager.new(save, WorldManager.new(b["registry"], b["service"], save, null, Support.tracked_logger()),
+			StageManager.new(b["registry"], null, null, save, null, null, null, null, Support.tracked_logger()), null,
+			Support.StubPlatform.new(), Support.tracked_logger(), null)
 	gm.start()
 	gm.on_route_finished(gm.get_pending_route())
 	assert_bool(gm.finish_first_run().has_error_code(&"no_world")).is_true()

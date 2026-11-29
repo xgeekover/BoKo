@@ -1,7 +1,8 @@
 extends RefCounted
 ## P1-D 단위 테스트 공용 보조(class_name 없음 — 다른 작업자 소유 클래스의 대역은 tests/support에 만들지 않는다, WAVE1_BRIEF §2).
 ## SaveManager(P1-B)·PlatformPort 대역(FakePlatform = P1-B)·LocalizationManager(P1-C)·ClockPort 대역(FakeClock = P1-B)을
-## 계약 시그니처만으로 흉내 낸다. 쓰는 곳: tests/unit/application/{module,world,stage,game}/test_*.gd
+## 계약 시그니처만으로 흉내 낸다. 로그는 tests/support의 MemoryLogSink(추적 — 아래 DT-12 절).
+## 쓰는 곳: tests/unit/application/{module,world,stage,game}/test_*.gd, tests/integration/module/test_module_boot_fixtures.gd
 ## preload("res://tests/unit/application/game/flow_test_support.gd")로 불러 `Support.StubSave.new()`처럼 쓴다.
 
 
@@ -116,21 +117,6 @@ class StubClock:
 		return unix
 
 
-class CollectSink:
-	extends LogSinkPort
-	var entries: Array[Dictionary] = []
-
-	func write(level: int, category: StringName, message: String, data: Dictionary) -> void:
-		entries.append({"level": level, "category": category, "message": message, "data": data.duplicate(true)})
-
-	func count(level: int, category: StringName = &"") -> int:
-		var n: int = 0
-		for e: Dictionary in entries:
-			if int(e["level"]) == level and (category == &"" or StringName(e["category"]) == category):
-				n += 1
-		return n
-
-
 ## LocalizationManager 계약 메서드 중 모듈 등록 둘만 흉내(P1-C 구현과 무관하게 ModuleService 등록 순서를 본다)
 class StubLocalization:
 	extends LocalizationManager
@@ -166,9 +152,42 @@ static func logger(sink: LogSinkPort) -> BokoLog:
 	return BokoLog.new(sinks, BokoLog.Level.DEBUG)
 
 
+# --- DT-12 ② 예상 밖 ERROR 잡기(B-09, SELF-13 견본과 같은 MemoryLogSink) -------------------------------------------
+## 이 보조로 만든 기록 싱크를 모아 두고, 쓰는 suite의 after_test가 assert_no_unexpected_errors()로 "소비되지 않은 ERROR 0"을
+## 단언한다(의도한 ERROR는 테스트가 sink.consume(…)으로 먼저 소비). 정적 목록은 테스트 전용(core 규칙의 static var 금지 밖).
+static var _sinks: Array[MemoryLogSink] = []
+
+
+static func new_sink() -> MemoryLogSink:
+	var s := MemoryLogSink.new()
+	_sinks.append(s)
+	return s
+
+
+## 서비스에 null 대신 넘기는 로거(새 추적 싱크 하나)
+static func tracked_logger() -> BokoLog:
+	return logger(new_sink())
+
+
+## 지금까지 만든 싱크들의 소비되지 않은 ERROR를 모아 돌려주고 목록을 비운다.
+static func drain_unconsumed_errors() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s: MemoryLogSink in _sinks:
+		out.append_array(s.unconsumed_errors())
+	_sinks.clear()
+	return out
+
+
+## suite의 after_test에서 부른다: assert는 suite가 해야 하므로 suite를 받는다.
+static func assert_no_unexpected_errors(suite: GdUnitTestSuite) -> void:
+	var left: Array[Dictionary] = drain_unconsumed_errors()
+	suite.assert_array(left).override_failure_message("unconsumed BokoLog ERROR: %s" % str(left)).is_empty()
+
+
 ## 모듈 소스 → 검증 → 등록까지(ModuleService.discover_all). 반환 {"registry", "service", "report", "localization", "sink", "log"}
+## log = 추적되는 MemoryLogSink(after_test의 assert_no_unexpected_errors가 본다)
 static func boot(sources: Array, options: ModuleServiceOptions = null, loc: LocalizationManager = null) -> Dictionary:
-	var log_sink := CollectSink.new()
+	var log_sink := new_sink()
 	var log_ := logger(log_sink)
 	var typed: Array[ModuleSourcePort] = []
 	for s: ModuleSourcePort in sources:

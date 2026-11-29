@@ -18,7 +18,12 @@ func before_test() -> void:
 	_boot = Support.boot([src])
 	_save = Support.StubSave.new()
 	_assets = FakeAssetLoader.new()
-	_wm = WorldManager.new(_boot["registry"], _boot["service"], _save, _assets, null)
+	_wm = WorldManager.new(_boot["registry"], _boot["service"], _save, _assets, Support.tracked_logger())
+
+
+func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(B-09 — 의도한 ERROR는 테스트가 consume으로 먼저 소비)
+	Support.assert_no_unexpected_errors(self)
 
 
 func test_cards_in_map_order_with_lock_state() -> void:
@@ -74,5 +79,5 @@ func test_no_world_open_gives_empty_first_world() -> void:
 	var src := InMemoryModuleSource.new()
 	src.add_module("beta_world", {"unlock_requires": [{"type": "xp_at_least", "xp": 100}]})
 	var b: Dictionary = Support.boot([src])
-	var wm := WorldManager.new(b["registry"], b["service"], Support.StubSave.new(), _assets, null)
+	var wm := WorldManager.new(b["registry"], b["service"], Support.StubSave.new(), _assets, Support.tracked_logger())
 	assert_str(String(wm.get_first_world_id())).is_equal("")
