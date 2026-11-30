@@ -14,9 +14,12 @@ signal interacted(target_id: StringName)             # NPC·게시판·물체 �
 signal focus_target_changed(target_id: StringName)   # 가장 가까운 상호작용 대상(&"" = 없음) — HUD 말풍선
 signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 뒤 복귀 지점(벌점 없음)
 signal unstuck(recovered_to_point: bool)             # 끼임 감시가 빠져나오기를 했다(진단 — 1단계 들어 올림 false · 2단계 복귀 지점 true)
+signal jumped()                                      # 점프가 시작됐다(P2-D — 효과음·진단. 계약 신호 3개는 그대로)
+signal landed(fall_speed: float)                     # 공중(≥ LAND_MIN_AIR_SEC)에서 바닥에 닿았다 — fall_speed = 닿기 직전 아래 속도 m/s(P2-D 효과음)
 
 const BODY_CENTER: float = PlayerTuning.BODY_HEIGHT * 0.5
 const SECOND_TRIP_WINDOW_SEC: float = 3.0
+const LAND_MIN_AIR_SEC: float = 0.12        # 이보다 짧은 공중(계단 한 단 등)은 착지로 치지 않는다
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -44,8 +47,12 @@ var _last_safe: Vector3 = Vector3.ZERO
 var _recovering: bool = false
 var _recover_left: float = 0.0
 var _since_trip: float = 999.0
+var _air_time: float = 0.0
 
 var jumps: int = 0                 # 진단·시험: 점프 횟수
+## 계측 구간(PERFORMANCE_PLAN §1.2 `player_ms` — "탐험 PlayerController 물리 처리", 감싸기는 presentation 쪽에서만): 주면 물리 처리 한 번이
+## 끝날 때마다 걸린 µs로 부른다(`func(usec: int)`). 허브가 PerfSampler(오버레이·벤치)를 받으면 넣는다(P2-D). 비면 재지 않는다.
+var script_timer: Callable = Callable()
 var recoveries: int = 0            # 진단·시험: 낙하 복귀 횟수
 
 
@@ -158,6 +165,7 @@ func place_at(target_position: Vector3, facing: Vector3) -> void:
 	_jump_buffer = 0.0
 	_coyote = 0.0
 	_floor_time = 0.0
+	_air_time = 0.0
 	_watchdog.reset()
 	_push_locomotion(0.0)
 	if _camera != null and _camera.is_inside_tree():
@@ -230,6 +238,15 @@ func recovery_target() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if not script_timer.is_valid():
+		_physics_step(delta)
+		return
+	var t0: int = Time.get_ticks_usec()
+	_physics_step(delta)
+	script_timer.call(Time.get_ticks_usec() - t0)
+
+
+func _physics_step(delta: float) -> void:
 	if _recovering:
 		_process_recovery(delta)
 		return
@@ -280,13 +297,22 @@ func _physics_process(delta: float) -> void:
 		jumps += 1
 		if _rig != null:
 			_rig.play_state(&"jump", {})
+		jumped.emit()
 	velocity = Vector3(hv.x, vy, hv.z)
 	# --- 미끄러지며 이동(계단은 다리 광선이 들어 올린다 — _init)
 	var before: Vector3 = global_position
+	var was_on_floor: bool = on_floor
+	var fall_speed: float = maxf(-velocity.y, 0.0)
 	move_and_slide()
 	var after: Vector3 = global_position
 	var moved: float = Vector2(after.x - before.x, after.z - before.z).length() + absf(after.y - before.y)
 	on_floor = is_on_floor()
+	if on_floor:
+		if not was_on_floor and _air_time >= LAND_MIN_AIR_SEC:
+			landed.emit(fall_speed)
+		_air_time = 0.0
+	else:
+		_air_time += delta
 	# --- 끼임 감시
 	var wants_move: bool = strength > 0.0 and _turn_left <= 0.0
 	var blocked: bool = _blocked_by_wall(dir)

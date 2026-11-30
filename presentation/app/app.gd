@@ -31,6 +31,7 @@ var _dev_next_refresh_msec: int = 0
 var _pending_notice: String = ""
 var _boot_outcome: StringName = &""
 var _save_probe: bool = false
+var _overlay: PerfOverlay = null
 
 
 func _ready() -> void:
@@ -59,14 +60,18 @@ func boot(main: Node, services: AppServices = null) -> void:
 		_services.logger.warn(&"boot", "App.boot called twice — ignored", {})
 		return
 	var s: AppServices = services
+	var profile: StringName = &"test"    # services를 받으면 테스트 조립(TestServices — profile test)
 	if s == null:
-		s = CompositionRoot.build(_make_config(), _quit)
+		var cfg: AppConfig = _make_config()
+		profile = cfg.profile
+		s = CompositionRoot.build(cfg, _quit)
 	_services = s
 	_main = main
 	_boot_outcome = &""
 	_pending_notice = ""
 	get_tree().auto_accept_quit = false   # 창 닫기는 T16으로(§4.1 (4))
 	_attach_shell(main, s)
+	_attach_debug_overlay(main, profile)
 	s.game.state_changed.connect(_on_state_changed)
 	var ui: UIManager = main.call(&"ui")
 	ui.replace(&"boot", {})
@@ -167,6 +172,7 @@ func shutdown() -> void:
 	s.dispose()
 	_services = null
 	_main = null
+	_overlay = null
 	_pending_notice = ""
 	_boot_outcome = &""
 
@@ -180,9 +186,11 @@ func _notification(what: int) -> void:
 
 
 # ------------------------------------------------------------------------------------------------
+## 제품 조립 설정. 프로필 = 이 실행 파일의 빌드(CompositionRoot.build_profile — 기능 태그 bench = 벤치 빌드(P2-C N-C04 → P2-D),
+## 디버그 빌드 = debug, 그 밖 = release). 벤치 빌드의 HANDOFF(--bench 없이 연 보통 게임)도 profile bench로 조립된다.
 func _make_config() -> AppConfig:
 	var cfg := AppConfig.new()
-	cfg.profile = &"debug" if OS.is_debug_build() else &"release"
+	cfg.profile = CompositionRoot.build_profile()
 	return cfg
 
 
@@ -198,7 +206,38 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	audio.setup(s)
 	if not ui.audio_preview_requested.is_connected(audio.preview_volume):
 		ui.audio_preview_requested.connect(audio.preview_volume)   # 설정 화면 음량 미리 듣기(B-03)
+	scenes.set_audio(audio)   # 허브(시험 씬) args["audio"] — 탐험 효과음(P2-D, Q-B1과 같은 길)
 	main.call(&"attach", s)
+
+
+## 성능 오버레이(PERFORMANCE_PLAN T-10 — PB-T09): 디버그·벤치 프로필만 DebugRoot 자식으로(릴리스·test = 만들지 않음). F3로 켜고 끈다.
+## F3 처리는 한 곳 = 셸 InputManager(N-C05): InputManager가 `_unhandled_input`에서 debug_overlay를 먼저 받아 처리됨으로 표시하므로(트리
+## 순서상 오버레이보다 먼저 — 실측: 오버레이가 직접 읽으면 F3가 닿지 않았다) 오버레이는 키를 읽지 않고(handle_toggle_input = false)
+## InputManager.action_triggered(&"debug_overlay")에 toggle()을 잇는다(P2-D N-D15).
+func _attach_debug_overlay(main: Node, profile: StringName) -> void:
+	var overlay: PerfOverlay = PerfOverlay.create_if_allowed(profile)
+	if overlay == null:
+		return
+	overlay.handle_toggle_input = false
+	var debug_root: CanvasLayer = main.call(&"debug_root")
+	debug_root.add_child(overlay)
+	_overlay = overlay
+	var input: InputManager = main.call(&"input_manager")
+	input.debug_reactions = true   # 벤치 빌드(릴리스 템플릿 — OS.is_debug_build() false)에서도 F3 반응(ADR-0026 정정 줄: 디버그·벤치 빌드)
+	if not input.action_triggered.is_connected(_on_shell_action):
+		input.action_triggered.connect(_on_shell_action)
+	var scenes: SceneManager = main.call(&"scene_manager")
+	scenes.set_perf_sampler(overlay.sampler())   # 허브 플레이어 물리 시간 → 오버레이 "스크립트(플레이어)" 행
+
+
+func _on_shell_action(action: StringName) -> void:
+	if action == &"debug_overlay" and _overlay != null and is_instance_valid(_overlay):
+		_overlay.toggle()
+
+
+## 붙인 성능 오버레이(디버그·벤치 프로필 — 없으면 null). 시험·진단용
+func get_debug_overlay() -> PerfOverlay:
+	return _overlay if _overlay != null and is_instance_valid(_overlay) else null
 
 
 ## LK-5: 저장·설정 파일을 읽지도 쓰지도 않는다. Core 카탈로그만 읽고 로케일 = OS 언어 → BOOT_ERROR "보코가 이미 켜져 있어!"

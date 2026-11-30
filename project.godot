@@ -175,6 +175,13 @@ debug_overlay={
 ]
 }
 
+[layer_names]
+
+3d_physics/layer_1="World"
+3d_physics/layer_2="Player"
+3d_physics/layer_3="NPC"
+3d_physics/layer_4="Interact"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

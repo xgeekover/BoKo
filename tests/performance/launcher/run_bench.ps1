@@ -6,6 +6,7 @@
 #   번역되므로 Get-Counter 경로 대신 — 클래스 이름은 번역되지 않는다). 못 읽으면 빈 칸("미측정").
 # 사용: run_bench.cmd 더블클릭(이 스크립트를 부른다) 또는
 #   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-DeviceId RD-LOW-01] [-DeviceClass low]
+# 계획(P2-D): BENCH-00 1회 → (BENCH-02 허브 = 조립된 시험 허브 실제 장면 · BENCH-01 대리 · BENCH-02 대리) × Rep → BENCH-02 허브 여유 측정 3회.
 # 이 파일은 UTF-8(BOM 있음)이어야 한다 — Windows PowerShell 5.1은 BOM이 없으면 한국어를 깨뜨린다.
 param(
   [int]$Rep = 5,
@@ -86,8 +87,11 @@ function Get-GpuUtil([int]$procId) {
   } catch { return "" }
 }
 
-function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS) {
-  $runId = "{0}-{1}-r{2}-{3}" -f $stamp, $bench, $rep, $measurement
+$hubScene = "res://tests/performance/bench/bench_hub.tscn"
+
+function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene) {
+  $kind = if ($scene) { "hub" } else { "" }
+  $runId = "{0}-{1}{2}-r{3}-{4}" -f $stamp, $bench, $kind, $rep, $measurement
   $dir = Join-Path $session $runId
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   Write-Json (Get-Conditions) (Join-Path $dir "conditions.json")
@@ -95,6 +99,7 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS) {
   $argList = @("--fullscreen", "--", ("--bench=" + $bench), ("--rep=" + $rep),
                ("--quality=" + $Quality), ("--measurement=" + $measurement), ('"--bench-out=' + $dir + '"'), ("--run-id=" + $runId),
                ("--device-id=" + $DeviceId), ("--device-class=" + $DeviceClass), ("--build-commit=" + $Commit), ("--build-dirty=" + $Dirty))
+  if ($scene) { $argList += ("--scene=" + $scene) }
   $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -WorkingDirectory $here `
        -RedirectStandardOutput (Join-Path $dir "stdout.log") -RedirectStandardError (Join-Path $dir "stderr.log")
   $null = $p.Handle   # 끝난 뒤 ExitCode를 읽으려면 핸들을 먼저 잡아 둔다(Start-Process -PassThru의 알려진 동작)
@@ -134,28 +139,30 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS) {
     } catch { $status = "UNREADABLE" }
   }
   if ($timedOut) { $status = "TIMEOUT"; Write-Json @{ result = "TIMEOUT"; timeout_s = $timeoutS } (Join-Path $dir "timeout.json") }
-  return ("{0}`t{1}`t{2}`texit={3}`tresult={4}`tfps_avg={5}`tgpu_timer_supported={6}" -f $bench, $rep, $measurement, $exit, $status, $fps, $gpuTimer)
+  return ("{0}{1}`t{2}`t{3}`texit={4}`tresult={5}`tfps_avg={6}`tgpu_timer_supported={7}" -f $bench, $kind, $rep, $measurement, $exit, $status, $fps, $gpuTimer)
 }
 
 Write-Host ""
-Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 15분 — -Quick이면 약 4분)."
+Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 20분 — -Quick이면 약 4분)."
 Write-Host "그동안 다른 프로그램은 닫아 두고, 노트북이면 전원선을 꽂아 주세요."
 Write-Host ""
 Write-Json (Get-DeviceInfo) (Join-Path $session "device.json")
 $plan = New-Object System.Collections.Generic.List[object]
 if ($Quick) {
-  $plan.Add(@("BENCH-00", 1, "real_use")); $plan.Add(@("BENCH-02", 1, "real_use")); $plan.Add(@("BENCH-01", 1, "real_use"))
+  $plan.Add(@("BENCH-00", 1, "real_use", "")); $plan.Add(@("BENCH-02", 1, "real_use", $hubScene)); $plan.Add(@("BENCH-01", 1, "real_use", ""))
 } else {
-  $plan.Add(@("BENCH-00", 1, "real_use"))
-  for ($r = 1; $r -le $Rep; $r++) { $plan.Add(@("BENCH-02", $r, "real_use")); $plan.Add(@("BENCH-01", $r, "real_use")) }
-  for ($r = 1; $r -le 3; $r++) { $plan.Add(@("BENCH-02", $r, "headroom")) }
+  $plan.Add(@("BENCH-00", 1, "real_use", ""))
+  for ($r = 1; $r -le $Rep; $r++) {
+    $plan.Add(@("BENCH-02", $r, "real_use", $hubScene)); $plan.Add(@("BENCH-01", $r, "real_use", "")); $plan.Add(@("BENCH-02", $r, "real_use", ""))
+  }
+  for ($r = 1; $r -le 3; $r++) { $plan.Add(@("BENCH-02", $r, "headroom", $hubScene)) }
 }
 $lines = New-Object System.Collections.Generic.List[string]
 $i = 0
 foreach ($step in $plan) {
   $i++
   Write-Host ("[{0}/{1}] {2} {3}회차 ({4}) 측정 중…" -f $i, $plan.Count, $step[0], $step[1], $step[2])
-  $line = Invoke-BenchRun $step[0] $step[1] $step[2] 120
+  $line = Invoke-BenchRun $step[0] $step[1] $step[2] 120 $step[3]
   $lines.Add($line)
   Write-Host ("        → " + $line)
   if ($i -lt $plan.Count) { Start-Sleep -Seconds 10 }

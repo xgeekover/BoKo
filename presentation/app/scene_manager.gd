@@ -11,6 +11,9 @@ extends Node
 ## **Phase 1에 있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE. WORLD_MAP(P4)·HUB(P4 world_hub)·PUZZLE(P3 coding_editor)은 화면이 없어
 ##   S6 `screen_unavailable`로 실패 → T18 대체 경로(N-E09). 콘텐츠 인스턴스(Node)는 캐시하지 않는다(SC-2).
 ## 구독은 메서드 Callable만(D44-6). get_tree().change_scene_*는 쓰지 않는다(SC-1·R-16).
+## S5 args(P2-D — Queen Q-B1): TEST_SCENE(·앞으로 HUB) 콘텐츠 루트의 setup(services, args)에 **셸의 InputManager**(`args["input"]` — 허브가
+##   자기 것을 따로 만들지 않게: 모달 UI_MODAL·전환 잠금이 탐험 입력을 막는다)와 **AudioManager**(`args["audio"]` — 탐험 효과음, set_audio로
+##   받은 것)를 route.args 위에 얹어 넘긴다. 시험 씬처럼 모르는 키는 무시한다(setup은 필요한 키만 읽는다).
 signal transition_started(route: Route, generation: int)
 signal transition_finished(route: Route, generation: int)
 signal transition_failed(route: Route, generation: int, error: BokoError)
@@ -27,6 +30,8 @@ var _content_root: Node3D = null
 var _ui: UIManager = null
 var _overlay_root: CanvasLayer = null
 var _input: InputManager = null
+var _audio: AudioManager = null
+var _perf_sampler: PerfSampler = null
 var _cover: Control = null
 
 var _load_generation: int = 0
@@ -62,6 +67,28 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	overlay_root.add_child(_cover)
 	_cover.connect(&"covered", _on_covered)
 	_cover.connect(&"uncovered", _on_uncovered)
+
+
+## 셸 AudioManager(App._attach_shell이 setup 뒤 1회 — §5.14.3 setup 시그니처는 그대로 두고 더한 보조). 콘텐츠 args["audio"]로 넘긴다.
+func set_audio(audio: AudioManager) -> void:
+	_audio = audio
+
+
+## 디버그·벤치 성능 오버레이의 표본기(App이 오버레이를 붙였을 때만). 콘텐츠 args["perf_sampler"] — 허브가 플레이어 물리 시간을 넘긴다
+func set_perf_sampler(sampler: PerfSampler) -> void:
+	_perf_sampler = sampler
+
+
+## S5에서 콘텐츠 루트 setup에 넘길 args(route.args + 셸 input·audio(+ 오버레이 표본기) — 머리 주석). 시험이 같은 값을 확인한다.
+func content_args(route: Route) -> Dictionary:
+	var out: Dictionary = route.args.duplicate() if route != null else {}
+	if _input != null:
+		out["input"] = _input
+	if _audio != null:
+		out["audio"] = _audio
+	if _perf_sampler != null:
+		out["perf_sampler"] = _perf_sampler
+	return out
 
 
 ## 새 전환을 시작하고 올린 load_generation을 돌려준다. 앞 전환이 아직 진행 중이면 그 결과는 버려진다(GM-2).
@@ -208,7 +235,7 @@ func _build(gen: int) -> void:
 				_fail(gen, BokoError.make(&"screen_missing", "boot error screen missing"))
 				return
 		Route.Kind.TEST_SCENE:
-			content = _instance(_services.assets.get_loaded(route.scene_path), {})
+			content = _instance(_services.assets.get_loaded(route.scene_path), content_args(route))
 			if content == null:
 				_fail(gen, BokoError.make(&"scene_load_failed", "test scene could not be instantiated", "", {"path": route.scene_path}))
 				return
