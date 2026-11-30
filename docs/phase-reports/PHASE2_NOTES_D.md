@@ -63,6 +63,24 @@
 - **N-D09 (실측 — 창 1920×1080은 이 Mac에서 1900×920)**: 개발 머신 화면 = 1920×1080(배율 1.0, 메뉴 막대 30 px + Dock — 작업 영역 1920×972). `--windowed --resolution 1920x1080`은 macOS가 작업 영역에 맞춰 줄여 **게임 창 1900×920**(App 부팅 뒤)이 된다 — `--fullscreen`·`window_set_mode(EXCLUSIVE_FULLSCREEN)`·테두리 없는 창도 1920×1080이 되지 않았다(이 실행 환경에서 전체 화면 전환이 일어나지 않음, 실측 1920×940/1900×920). 그래서 "1920×1080" 시연·허브 스크린샷은 실제 창 **1900×920**, 1280×720은 그대로 1280×720. 성능 측정도 같은 창(결과 JSON `settings.resolution`에 실제 크기).
 - **N-D10 (실측 — 품질 medium·high가 하얗게 뜬다)**: 조립 허브에서 medium(주 방향광 그림자 켬)으로 바꾸면 화면 전체가 밝게 바랜다. 원인 조사(같은 장면·같은 카메라, 땅 한 점 색, 1280×720): low (138, 230, 148) · low+MSAA 2× 같음 · low+배율 1.0 같음 · **low+햇빛 그림자만 켬 (199, 255, 214)** · 그림자 켬 + 햇빛 0.45 (170, 255, 185) · **환경광 0이면 그림자 켬/끔 같음 (104, 170, 104)**. → Compatibility(macOS M4, opengl3)에서 그림자를 켠 방향광이 있으면 **환경광(AMBIENT_SOURCE_COLOR)이 더 크게 더해진다**(엔진 동작 추정 — 확인 안 됨). 품질 표(PERFORMANCE_PLAN §6)는 고치지 않았다 → **Q-D1**.
 
+- **N-D11 (플레이어 물리 시간 계측)**: PERFORMANCE_PLAN §1.2 `player_ms`("탐험 PlayerController 물리 처리" — 감싸기는 presentation 쪽)를
+  `PlayerController.script_timer`(물리 처리 한 번의 µs) → `WorldHubController.set_perf_sampler()` → `PerfSampler.add_script_usec(&"player")`로
+  연결했다. 셸에서는 디버그 오버레이의 표본기(App → SceneManager args `perf_sampler`), 벤치에서는 실행기의 표본기(bench_hub가 부모의
+  `_sampler`를 읽는다 — 벤치 대본 코드). 측정 첫 시작(6cdddd1)에서 빠진 것을 알아채 측정을 멈추고 넣은 뒤 다시 빌드·측정했다(f225c56).
+- **N-D12 (실측 — 이 Mac의 vsync 상한 약 40 FPS)**: 벤치 빌드(macOS 공식 릴리스 템플릿, opengl3 = "OpenGL API 4.1 Metal")를 창 모드로
+  vsync 켬(실사용 측정 — §3.2)으로 돌리면 **빈 장면(BENCH-00)도 약 39.6 FPS**(프레임 간격 20~32 ms 고르게 퍼짐, 16.7 ms 계단 아님),
+  vsync 끔(여유 측정)이면 같은 빈 장면 747 FPS(5 s 확인 실행). 화면 = 외부 1920×1080@60(배율 1.0). → M4의 실사용 측정 값은 **장면 비용이
+  아니라 이 기기·드라이버의 vsync 동작이 정한 상한**이다(P2-C N-C18의 "BENCH-00조차 약 25 ms"와 같은 현상). 장면 비용은 여유 측정
+  (vsync 끔) 행으로 본다 — 측정 기록에 두 표를 나눠 적었다.
+- **N-D13 (런처 조건 기록의 잘못 셈)**: `run_bench.sh`의 `other_godot_processes`는 `pgrep -fil 'godot|boko'`라 명령줄에 "boko"가 들어간
+  모든 프로세스(저장소 경로 `…/Boko/…`가 명령줄에 든 작업 셸 — 실측 확인)를 센다 → M4 실행마다 1~2로 적혔다(실제 Godot·BoKo 실행 파일은
+  0 — 세션 확인 `pgrep -fil 'godot|BoKo_bench'` = 0, `conditions_session.txt`). 고칠 곳: 런처가 실행 파일 이름(`BoKo_bench`·`godot`)만
+  세게(다음 런처 손볼 때 — 측정 중이라 이번엔 고치지 않았다).
+- **N-D14 (절차 메시 캐시가 허브마다 새로)**: 허브에 들어갈 때마다 RigFactory(`from_assets`)·시험 허브 꾸미기가 새 ProceduralAssetLibrary로
+  메시를 다시 만든다(ADR-0010 "절차 생성 비용은 캐시(core 범위)로 한 번만"과 다름). 시험 허브 첫 진입 끊김(first_entry_hitch_ms)에 들어
+  있다(측정 기록 냉/온시작 표). 앱 수명 라이브러리 하나(조립 루트 또는 SceneManager가 쥐고 args `rig_factory`로)를 P4 월드 진입 측정
+  (`world_enter_ms`) 때 넣기를 제안 — 지금은 바꾸지 않았다.
+
 ## Mock(대역) 사용
 
 - TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink — `real_catalogs`·`real_assets`로 CoreDataLoader·ResourceManager·GodotTranslationAdapter는 실물) · InMemoryCoreData(빈 — asset_keys 없음 시험) · FakePlatform(release·bench 기능 태그). 리그·소리·허브·셸·입력은 모두 실물. SCN-01·02는 FakeRig 그대로(P2-B).
@@ -79,3 +97,21 @@
 | `tools/ci/run_tests.sh --windowed`(tests/ui — SCN-01·02 + 셸 창 4) | 6/6 PASSED(SCN-01 10.5 s · SCN-02 34.3 s) — 꾸미기 충돌(나무·바위)·조명 바꾼 뒤 |
 | `tools/ci/run_tests.sh --add res://tests/performance` | 3/3 PASSED(BENCH-02 허브 장면 포함) |
 | 캡처(스크래치 `build/scratch/P2-D/capture.gd` — 실제 셸 부팅 → 「탐험 시험」 → 실제 키 이벤트) | demo 24장(1900×920) · hub 9장 × 2(1900×920·1280×720) |
+
+## 정본 변경 요청 (문서 · 절 · 전 → 후) — P2-D는 정본을 고치지 않았다
+
+1. **ARCHITECTURE §5.14.3 SceneManager 표 "씬 루트 setup의 args" 열**
+   - 전: `| TEST_SCENE | route.scene_path 인스턴스 | clear() | stage | {} |` · HUB 행 `{world_id, anchor} + route.args`
+   - 후: TEST_SCENE `route.args + {input: 셸 InputManager, audio: 셸 AudioManager, perf_sampler: 성능 오버레이 표본기(디버그·벤치 프로필만)}` ·
+     HUB `{world_id, anchor} + route.args + {input, audio, perf_sampler}`. 코드 블록에 `func set_audio(audio: AudioManager) -> void`·
+     `func set_perf_sampler(sampler: PerfSampler) -> void`·`func content_args(route: Route) -> Dictionary`(보조) 더하기. (Q-B1 → P2-D 구현, N-D01)
+2. **ARCHITECTURE §4.2 첫 항목의 asset_keys 문장**
+   - 전: "`assets/asset_keys.json`이 **없으면**(P1 — 파일은 P2 산출물) 검증기에 null(Core 자산 키 대조 생략 — …), ResourceManager에는 빈 표, INFO 1줄. 있는데 읽기·해석 실패 = Core 버그 → `boot_errors`."
+   - 후: "`core/data/assets/asset_keys.json`(CoreDataPort 상대 경로 `assets/asset_keys.json`)이 없거나 읽기·해석에 실패하면 Core 버그 → `boot_errors`(`core_data_missing`·`core_data_unreadable`·`core_data_invalid`). 읽은 표 하나를 ResourceManager(RM-5 — RigFactory·AudioManager가 `core.rig.*`·`core.sfx.*`를 푼다)와 ModuleValidator에 넣는다(v0.9.4 — P2-D N-D02)."
+3. **ARCHITECTURE §4.1 App 공개 보조 문단 끝**에 더하기: "조립 설정의 profile = `CompositionRoot.build_profile()`(기능 태그 `bench` = bench · 디버그 빌드 = debug · 그 밖 = release — OS 질의는 PlatformPort, P2-D N-D03). 디버그·벤치 프로필이면 `PerfOverlay`를 DebugRoot에 붙이고 그 표본기를 SceneManager에 넘긴다(N-D04)." · §4.2 코드 블록 `static func build_profile(platform: PlatformPort = null) -> StringName` 한 줄.
+4. **ARCHITECTURE §5.15 PlayerController 블록**에 더하기: `signal jumped()` · `signal landed(fall_speed: float)`(공중 ≥ 0.12 s) · `var script_timer: Callable`(물리 처리 µs — PERFORMANCE_PLAN §1.2 `player_ms`). **AudioManager 블록** 머리 주석: "P2 기본 = 버스 Music·Sfx·Voice(없으면 실행 중 생성) · 효과음 풀 8 · 트리에 들어오는 모든 BaseButton의 pressed → `play_ui(&"tap")`(화면은 AudioManager를 모른다)". **WorldHubController**(§7.2 그림 옆 설명): args `audio`·`rig_factory`·`player_rig_key`·`perf_sampler`, NPC 마커 메타 `rig`·`appearance`(P4 world.json `npcs[].rig`가 오면 그쪽).
+5. **PERFORMANCE_PLAN §7.1 BENCH-02 행**에 더하기: "P2 실제 장면 = `tests/performance/bench/bench_hub.tscn`(조립된 시험 허브 — 보코·NPC 2 절차 리그·P2-A 소품·카메라, 섬 한 바퀴 달리기 + 2.5 s마다 점프 대본, `--scene=`), 대리 장면(standin)과 섞지 않는다". **§2.3 런처** 사용 줄에 `--scene`·`--render-scale`(sh `--tag`) 더하기, 기본 계획 = BENCH-00 → (BENCH-02 허브·BENCH-01·BENCH-02 대리) × 5 → BENCH-02 허브 여유 3.
+6. **PERFORMANCE_PLAN §6 표 아래 U-PP-07 결과 줄**(측정 기록 `docs/release/perf/P2_M4_2026-11-30.md` 근거): `scaling_3d_scale`·MSAA는 Compatibility에서 동작(값 반영 확인), **그림자를 켠 방향광 + AMBIENT_SOURCE_COLOR 환경광에서 화면이 밝게 바랜다**(N-D10) — Q-D1 결정 뒤 문구.
+7. **GAME_DESIGN §10 효과음**: 발소리 간격 규칙(보폭 걷기 0.9 m·달리기 1.4 m, 느린 걸음 최대 0.6 s, 착지 소리 = 아래 속도 ≥ 2 m/s — `ExploreSfx` 상수 한 곳)과 `core.sfx.interact`(N-A11) 더하기 — 사용자 귀 점검(PHASE2_MANUAL_CHECKS §6) 뒤 확정.
+8. **TEST_PLAN §7.1 기록 파일 이름**: 정본 `docs/phase-reports/evidence/P<N>/MAN-<id>_<YYYY-MM-DD>.md` ↔ 이번 지시 `docs/phase-reports/evidence/P2/MAN-P2-01.md`(지시대로 만들었다). 둘 중 하나로 맞추기.
+9. **UI_UX_SPEC WF-02(메인 메뉴)**: 디버그 빌드 전용 단추에 「탐험 시험」(`core.ui.menu.explore_test`, 시험 허브 — T13) 더하기(「시험 장소」와 같은 줄).

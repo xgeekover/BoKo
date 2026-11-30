@@ -4,9 +4,9 @@
 > 초안(Phase 2 P2-C, 2026-11-30) → P2-D 고침(2026-11-30 — 조립된 시험 섬이 들어간 빌드, 실제 파일 이름·결과 보내는 법).
 > Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: `BoKo_bench_windows_6cdddd1.zip` (42,280,006 바이트 ≈ 40 MB)
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 이 파일의 SHA-256 = `49876841b90fc66d19107f1956af51a34abdf6e32ca9732056dca84a8094c22c`
-(Windows에서 확인: 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_6cdddd1.zip` → 위 값과 같으면 맞음).
+**이번에 받을 파일**: `BoKo_bench_windows_f225c56.zip` (42,281,165 바이트 ≈ 40 MB)
+— 받은 파일이 맞는지 확인하고 싶으면(선택): 이 파일의 SHA-256 = `e81db32c327707352eff099a7ed0cc6a847d71475ae7ad06cb46ed6eca725028`
+(Windows에서 확인: 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_f225c56.zip` → 위 값과 같으면 맞음).
 
 ## 이 프로그램은 무엇인가요?
 
@@ -22,7 +22,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 | 무엇 | 설명 |
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_6cdddd1.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
+| 파일 `BoKo_bench_windows_f225c56.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
 | 시간 약 25분 | 측정은 약 20분 — 그동안 컴퓨터를 쓰지 않습니다 |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 
@@ -93,10 +93,10 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 
 ## 개발자에게 (P2-D · Queen)
 
-- **이번 빌드(P2-D, 커밋 `6cdddd1` — 깨끗한 트리, `build_info.json` `git_dirty: false`)**: `build/windows_bench/BoKo_bench_windows_6cdddd1.zip`
-  42,280,006 B · SHA-256 `49876841b90fc66d19107f1956af51a34abdf6e32ca9732056dca84a8094c22c`. 안의 `BoKo_bench.exe` 109,268,480 B
+- **이번 빌드(P2-D, 커밋 `f225c56` — 깨끗한 트리, `build_info.json` `git_dirty: false`)**: `build/windows_bench/BoKo_bench_windows_f225c56.zip`
+  42,281,165 B · SHA-256 `e81db32c327707352eff099a7ed0cc6a847d71475ae7ad06cb46ed6eca725028`. 안의 `BoKo_bench.exe` 109,268,480 B
   (`d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562` — 공식 windows_release_x86_64 템플릿 그대로) · `BoKo_bench.pck`
-  4,391,040 B(`71410ab9372fb0299dbc4e4e2e62c589297695caa7490031ea584edeb4ca50f7`) · `override.cfg` · `run_bench.ps1`·`run_bench.cmd`·
+  4,392,240 B(`275daa174663e0d1d5a7e42aade7cbedce9aa4812698f86a026019eb97ad635a`) · `override.cfg` · `run_bench.ps1`·`run_bench.cmd`·
   `읽어주세요.txt` · `build_info.json`. 템플릿 tpz SHA-512 공식 대조 일치(SHA-256 `f298490b…248011`).
 - **만드는 법**: 저장소에서 `tools/development/build_windows_bench.sh`(macOS·Linux) — 공식 Godot 4.7.2 내보내기 템플릿을 격리 폴더
   `build/godot_templates/`에 내려받아 공식 `SHA512-SUMS.txt`와 대조한 뒤(전역 Godot 폴더는 쓰지 않음) `bench_windows` 프리셋으로 내보낸다.
