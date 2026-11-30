@@ -129,3 +129,29 @@ func test_build_profile_follows_build_features() -> void:
 	var o: PerfOverlay = PerfOverlay.create_if_allowed(&"bench")
 	assert_object(o).is_not_null()
 	o.free()
+
+
+func test_f3_toggles_the_debug_overlay_through_the_shell_input() -> void:
+	# 디버그·벤치 프로필의 오버레이: F3(debug_overlay)는 셸 InputManager가 먼저 받는다 → action_triggered → 오버레이 toggle(N-D15).
+	# ShellFixture는 test 프로필이라 오버레이가 없다 → App의 붙이기 단계를 debug 프로필로 직접 부른다(제품 부팅과 같은 함수)
+	var sh: ShellFixture = await _open()
+	sh.app.call(&"_attach_debug_overlay", sh.main, &"debug")
+	var overlay: PerfOverlay = sh.app.call(&"get_debug_overlay") as PerfOverlay
+	assert_object(overlay).is_not_null()
+	assert_object(overlay.get_parent()).is_same(sh.main.call(&"debug_root"))
+	assert_bool(overlay.visible).is_false()
+	assert_object(sh.scenes().content_args(Route.main_menu()).get("perf_sampler")).is_same(overlay.sampler())
+	for i: int in range(2):
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_F3
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await sh.frames(2)
+		var up := InputEventKey.new()
+		up.keycode = KEY_F3
+		up.pressed = false
+		Input.parse_input_event(up)
+		Input.flush_buffered_events()
+		await sh.frames(2)
+		assert_bool(overlay.visible).is_equal(i == 0)       # 한 번 = 켜짐, 두 번 = 꺼짐
