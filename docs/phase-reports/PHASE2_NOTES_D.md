@@ -18,7 +18,7 @@
 | 6. 첫 성능 측정(M4) | 완료 | `docs/release/perf/P2_M4_2026-11-30.md` · 원자료 `docs/release/perf/data/2026-11-30_M4-DEV_P2/` · 86/86 COMPLETED(벤치 빌드 f225c56) |
 | 7. Windows 측정 빌드 다시 | 완료 | `BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f` · `WINDOWS_BENCH_HOWTO.md` 고침 |
 | 8. 사용자 수동 점검 준비 | 완료 | `docs/phase-reports/PHASE2_MANUAL_CHECKS.md` · `tools/development/run_game.sh`(실행 확인 — 디버그 프로필 부팅·메인 메뉴) |
-| 9. 끝 조건(`--phase 2 --windowed`·selftest·허브 스크린샷) | 아래 "끝 조건" | 허브 스크린샷 `build/evidence/P2/hub/` 18장 + `index.md` |
+| 9. 끝 조건(`--phase 2 --windowed`·selftest·허브 스크린샷) | 완료 | `CI_VERDICT RESULT: PASS failed_checks=0`(run `20261130T011533Z-f9d0c72-fgt1`, 커밋 `f9d0c72`) · selftest PASS 37 · 허브 스크린샷 `build/evidence/P2/hub/` 18장 + `index.md` |
 
 ## 만든 것 · 고친 것
 
@@ -125,6 +125,16 @@
 | F3 오버레이 고침 → 커밋 `71fcdcb` · 문서·데이터 커밋 `1a44d25` → `--step export` | `WINDOWS_BENCH_BUILD RESULT: PASS exported` · `BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f` · `BoKo_bench.exe` 109,268,480 B(`d34d36f3…0562` — 공식 템플릿 그대로) · `BoKo_bench.pck` 4,392,752 B(`2e8426b6…de22`) · `build_info.json` git_dirty false · 무해 ERROR 줄 6(N-C15) |
 | `tools/ci/to 45 tools/development/run_game.sh` | 가져오기 → 창 1280×720 게임 — `services assembled … profile debug`, 메인 메뉴까지(45 s 뒤 강제 종료 — 점검용 기록 폴더는 지움) |
 | 변이 5개(`mutate.py`) | 5/5 해당 시험 실패(위 표) — 되돌린 뒤 `git status` 깨끗 |
+
+## 끝 조건 (실제 실행 — 커밋 `f9d0c72`, 깨끗한 트리)
+
+| 조건 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 2 --windowed` | run `20261130T011533Z-f9d0c72-fgt1` — **`CI_VERDICT RESULT: PASS failed_checks=0`** · testcase **533**(V6 xml = static = 533 — 기준선 518 + 이 작업 15) · W1 창 모드 6(SCN-01 10.5 s · SCN-02 34.3 s + 셸 창 4) · R1 required 127 missing 0 · R3 executed_passed 127, not_executed 0, failed 0 · L1 `LAYER_CHECK RESULT: PASS violations=0 files=305` · T1 `BRAND_CHECK:PASS; I18N_CHECK:PASS; SCENE_PERF_CHECK:PASS; ASSET_CHECK:PASS` · V3 `CHECK files=284 errors=0` · V11 orphans 0 · G1 commit f9d0c72 dirty False phase 2 · `verdict.json` SHA-256 `cb1db5fba5c53c0104334b3d61ea3f7b1effc5f64e9c04fb28107d89883033c7` |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0`(`tools/ci/` 무변경) |
+| 조립 허브 스크린샷(실제 창) | `build/evidence/P2/hub/` — `hub_{1920,1280}_{play_spawn_low,play_npc_low,overview_low,closeup_low,deck_low,play_npc_medium,overview_medium,overlay}.png` + `menu_{1920,1280}.png` + `index.md`(1920 요청 = 1900×920 — N-D09) |
+| 시연 | `docs/phase-reports/evidence/P2/MAN-P2-01.md` · 원본 `build/evidence/P2/demo/` |
+| Windows 측정 빌드 | `build/windows_bench/BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f`(커밋 1a44d25 — 코드는 f9d0c72와 같음, 그 뒤는 문서만) |
 
 ## 첫 성능 측정 요약 (M4 — 판정 아님, 기준 기기 아님 — 전체 = `docs/release/perf/P2_M4_2026-11-30.md`)
 

@@ -9,7 +9,7 @@
 | 기기 | M4 개발 머신 · macOS 27.2 · 화면 1920×1080@60(배율 1.0). **창 = 1900×920**(1920×1080 요청을 macOS가 메뉴 막대·Dock을 뺀 작업 영역에 맞춰 줄임 — PHASE2_NOTES_D N-D09) |
 | 실행자 | 작성자(P2-D) — 이 항목은 작성자 가능 |
 | 일시 | 2026-11-30 10:05 (UTC 01:05) |
-| 같이 돈 CI | run_id `<끝 조건 실행 — PHASE2_NOTES_D 실행 기록>` |
+| 같이 돈 CI | run_id `20261130T011533Z-f9d0c72-fgt1`(커밋 `f9d0c72`, `run_ci.sh --phase 2 --windowed` → `CI_VERDICT RESULT: PASS failed_checks=0` — SCN-01 10.5 s·SCN-02 34.3 s 창 모드 통과) |
 | 효과음 | 캡처는 `--audio-driver Dummy`(스피커로 내지 않음) — 재생 **요청**은 AudioManager 기록으로 셌다. 사람 귀 확인은 사용자 점검(PHASE2_MANUAL_CHECKS §6) |
 
 | # | 확인 | 절차 | 기대 | 결과(통과 / 문제[심각도] / 해당 없음) | 증거(스크린샷) |
