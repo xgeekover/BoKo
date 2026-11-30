@@ -4,9 +4,9 @@
 > 초안(Phase 2 P2-C, 2026-11-30) → P2-D 고침(2026-11-30 — 조립된 시험 섬이 들어간 빌드, 실제 파일 이름·결과 보내는 법).
 > Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: `BoKo_bench_windows_f225c56.zip` (42,281,165 바이트 ≈ 40 MB)
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 이 파일의 SHA-256 = `e81db32c327707352eff099a7ed0cc6a847d71475ae7ad06cb46ed6eca725028`
-(Windows에서 확인: 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_f225c56.zip` → 위 값과 같으면 맞음).
+**이번에 받을 파일**: `BoKo_bench_windows_1a44d25.zip` (42,281,667 바이트 ≈ 40 MB)
+— 받은 파일이 맞는지 확인하고 싶으면(선택): 이 파일의 SHA-256 = `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f`
+(Windows에서 확인: 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_1a44d25.zip` → 위 값과 같으면 맞음).
 
 ## 이 프로그램은 무엇인가요?
 
@@ -22,7 +22,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 | 무엇 | 설명 |
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_f225c56.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
+| 파일 `BoKo_bench_windows_1a44d25.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
 | 시간 약 25분 | 측정은 약 20분 — 그동안 컴퓨터를 쓰지 않습니다 |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 
@@ -93,10 +93,10 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 
 ## 개발자에게 (P2-D · Queen)
 
-- **이번 빌드(P2-D, 커밋 `f225c56` — 깨끗한 트리, `build_info.json` `git_dirty: false`)**: `build/windows_bench/BoKo_bench_windows_f225c56.zip`
-  42,281,165 B · SHA-256 `e81db32c327707352eff099a7ed0cc6a847d71475ae7ad06cb46ed6eca725028`. 안의 `BoKo_bench.exe` 109,268,480 B
+- **이번 빌드(P2-D, 커밋 `1a44d25` — 깨끗한 트리, `build_info.json` `git_dirty: false`)**: `build/windows_bench/BoKo_bench_windows_1a44d25.zip`
+  42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f`. 안의 `BoKo_bench.exe` 109,268,480 B
   (`d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562` — 공식 windows_release_x86_64 템플릿 그대로) · `BoKo_bench.pck`
-  4,392,240 B(`275daa174663e0d1d5a7e42aade7cbedce9aa4812698f86a026019eb97ad635a`) · `override.cfg` · `run_bench.ps1`·`run_bench.cmd`·
+  4,392,752 B(`2e8426b61caa38647d9e9a955b829fd2e1240d3747aae224d01c65cc2602de22`) · `override.cfg` · `run_bench.ps1`·`run_bench.cmd`·
   `읽어주세요.txt` · `build_info.json`. 템플릿 tpz SHA-512 공식 대조 일치(SHA-256 `f298490b…248011`).
 - **만드는 법**: 저장소에서 `tools/development/build_windows_bench.sh`(macOS·Linux) — 공식 Godot 4.7.2 내보내기 템플릿을 격리 폴더
   `build/godot_templates/`에 내려받아 공식 `SHA512-SUMS.txt`와 대조한 뒤(전역 Godot 폴더는 쓰지 않음) `bench_windows` 프리셋으로 내보낸다.
@@ -121,12 +121,13 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
   ② `unzip -q build/perf/incoming/BoKo_bench_results_<stamp>.zip -d build/perf/incoming/<stamp>` ③ 폴더마다 `<run_id>.json`(boko.perf_result v1)·
   `conditions.json`·`rss.csv`·`cpu.csv`·`gpu_util.csv`·`stdout.log`/`stderr.log`, 세션 폴더에 `device.json`·`summary.txt`가 있는지 본다
   ④ 판정용 보관본 = `docs/release/perf/data/<YYYY-MM-DD>_<device_id>_P2/`(PERFORMANCE_PLAN §7.3 — 크면 `frame_ms`만 남긴 사본 + 원본 zip
-  SHA-256) ⑤ 요약 = M4 측정과 같은 스크래치 분석(P2-D 기록 `P2_M4_2026-11-30.md`의 "다시 계산하는 법")으로 표를 만들고
+  SHA-256) ⑤ 요약 = `python3 -I tools/development/summarize_bench.py build/perf/incoming/<stamp> <출력 폴더>`(M4 기록 `P2_M4_2026-11-30.md`과 같은 도구 —
+  summary.json·runs_reduced.json·tables.md)로 표를 만들고
   `MEASUREMENT_FORM.md`를 복사해 `docs/release/perf/<YYYY-MM-DD>_<device_id>_P2.md`로.
 - **가장 먼저 볼 것**: `gpu_timer_supported`(Windows 네이티브 opengl3에서 GPU 타이머가 값을 주는지 — U-PP-14, PERFORMANCE_PLAN F4-E1 후속)와
   `device.rendering_driver`(opengl3인지, ANGLE로 대체됐는지).
-- **확인하지 못한 것(정직하게)**: 이 zip은 macOS에서 만들었고 **Windows에서 실행해 보지 않았다**(기기 없음). 같은 커밋의 macOS 벤치 빌드
-  (`--step macos-local` — 공식 macOS 릴리스 템플릿 + `--export-pack bench_macos` + `override.cfg`)로 허브 실제 장면·대리 장면·BENCH-00을
+- **확인하지 못한 것(정직하게)**: 이 zip은 macOS에서 만들었고 **Windows에서 실행해 보지 않았다**(기기 없음). 코드가 같은 커밋(`f225c56` — 이 zip과
+  차이는 디버그 오버레이 F3 연결뿐)의 macOS 벤치 빌드(`--step macos-local` — 공식 macOS 릴리스 템플릿 + `--export-pack bench_macos` + `override.cfg`)로 허브 실제 장면·대리 장면·BENCH-00을
   모두 돌렸다(M4 측정 — `P2_M4_2026-11-30.md`). P2-C 때는 실행기·결과 파일·HANDOFF를 같은 방법으로 확인했다(PHASE2_NOTES_C). `run_bench.ps1`·`run_bench.cmd`는 문법만
   사람이 검토했다 — 첫 Windows 실행이 이 스크립트의 첫 시험이다. Windows에서 GUI 프로그램의 표준 출력 리디렉션이 비어 있을 수 있다
   (결과 판정은 `<run_id>.json`만 쓰므로 영향 없음).

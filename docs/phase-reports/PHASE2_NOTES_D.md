@@ -13,12 +13,12 @@
 | 1. 허브 조립 | 완료 | RigFactory → 보코·NPC 리그, P2-A 소품, asset_keys 실제 연결(없음 = boot_errors), 효과음(AudioManager 풀·버스·발소리 간격), 품질 적용, 오버레이 |
 | 2. Q-B1·Q-B2·bench 프로필 | 완료 | SceneManager S5 args `input`·`audio` · `[layer_names]` · `CompositionRoot.build_profile()` |
 | 3. 디버그 메뉴 「탐험 시험」 | 완료 | `core.ui.menu.explore_test`(ko 「탐험 시험」·en "Explore Test") |
-| 4. 실제 리그 통합 시험 | 완료 | `tests/integration/explore/test_hub_assembly.gd` 3 + `tests/integration/app/test_explore_hub_shell.gd` 5 + `tests/unit/presentation/audio/test_audio_manager.gd` 5 + 성능 suite 1 |
-| 5. MAN-P2-01 시연 기록 | 1차 캡처 완료(커밋 뒤 다시 찍음) | `build/evidence/P2/demo/` |
-| 6. 첫 성능 측정(M4) | 대기 | |
-| 7. Windows 측정 빌드 다시 | 대기 | 템플릿 내려받기·검증·설치는 끝(아래) |
-| 8. 사용자 수동 점검 준비 | 진행 중 | `tools/development/run_game.sh` |
-| 9. 끝 조건(`--phase 2 --windowed`·selftest·허브 스크린샷) | 대기 | |
+| 4. 실제 리그 통합 시험 | 완료 | `tests/integration/explore/test_hub_assembly.gd` 4 + `tests/integration/app/test_explore_hub_shell.gd` 6 + `tests/unit/presentation/audio/test_audio_manager.gd` 5 + 성능 suite 1 · 판별력 변이 5/5 잡음 |
+| 5. MAN-P2-01 시연 기록 | 완료 | `docs/phase-reports/evidence/P2/MAN-P2-01.md` + `evidence/P2/demo/` 17장(0.6 MB) · 원본 `build/evidence/P2/demo/` 25장 |
+| 6. 첫 성능 측정(M4) | 완료 | `docs/release/perf/P2_M4_2026-11-30.md` · 원자료 `docs/release/perf/data/2026-11-30_M4-DEV_P2/` · 86/86 COMPLETED(벤치 빌드 f225c56) |
+| 7. Windows 측정 빌드 다시 | 완료 | `BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f` · `WINDOWS_BENCH_HOWTO.md` 고침 |
+| 8. 사용자 수동 점검 준비 | 완료 | `docs/phase-reports/PHASE2_MANUAL_CHECKS.md` · `tools/development/run_game.sh`(실행 확인 — 디버그 프로필 부팅·메인 메뉴) |
+| 9. 끝 조건(`--phase 2 --windowed`·selftest·허브 스크린샷) | 아래 "끝 조건" | 허브 스크린샷 `build/evidence/P2/hub/` 18장 + `index.md` |
 
 ## 만든 것 · 고친 것
 
@@ -81,6 +81,27 @@
   있다(측정 기록 냉/온시작 표). 앱 수명 라이브러리 하나(조립 루트 또는 SceneManager가 쥐고 args `rig_factory`로)를 P4 월드 진입 측정
   (`world_enter_ms`) 때 넣기를 제안 — 지금은 바꾸지 않았다.
 
+- **N-D15 (실측 — F3가 오버레이에 닿지 않았다)**: 오버레이가 `debug_overlay`를 직접 읽으면(P2-C 기본 `handle_toggle_input`) 셸에서는 InputManager가
+  같은 키를 `_unhandled_input`에서 먼저 받아 처리됨으로 표시해(트리 순서상 먼저) F3가 오버레이에 오지 않았다(허브 캡처에서 발견). → 오버레이는 키를
+  읽지 않고 App이 `InputManager.action_triggered(&"debug_overlay")`에 `toggle()`을 잇는다(N-C05 "한 곳 처리" = InputManager). 벤치 빌드(릴리스 템플릿)에서도
+  반응하게 오버레이를 붙일 때 `input.debug_reactions = true`(ADR-0026 정정 줄 "디버그·벤치 빌드"). 시험 `test_f3_toggles_the_debug_overlay_through_the_shell_input`.
+- **N-D16 (실측 — 허브 대본 한 자리의 끊김, 원인 미확인)**: BENCH-02 허브 실제 장면은 실행마다 측정 창 안에서 한 번 75~146 ms 프레임이 난다(한 바퀴의
+  같은 자리 — 보코 약 (−4.6, 0, 4.9), 게시판 옆을 지나 시작 자리 쪽으로 돌 때, 시작 뒤 약 18.7 s). headless로 같은 대본을 돌리면 없다(렌더 쪽).
+  게시판·NPC 초점 표시 재질을 미리 그려도 그대로(스크래치 확인). 첫 진입 끊김(워밍업 안 약 240 ms)과 별개. P7 프로파일링 대상 — 측정 기록에 적었다.
+- **N-D17 (실측 — low 프리셋 배율 0.75가 M4에서 더 느리다)**: 여유 측정 허브 1920 low — 배율 1.0 830 FPS · 0.75(low 프리셋 값) 378 · 0.5 407.
+  Compatibility의 3D 배율 < 1은 중간 렌더 타깃 + 확대 복사를 더한다(추정) → gpu_bound_sweep은 M4에서 판단 불가. 기준 기기(Windows)에서 다시 보고
+  PERFORMANCE_PLAN §6 low의 `scaling_3d_scale`을 정할 것 → **Q-D3**.
+
+## 판별력 확인 — 변이를 하나씩 넣고 해당 suite 실행(되돌림 = 원본 다시 쓰기, 스크래치 `build/scratch/P2-D/mutate.py`)
+
+| # | 변이 | 실행한 suite | 결과 |
+|---|---|---|---|
+| M1 | SceneManager가 허브 args에 셸 InputManager를 넣지 않음(Q-B1) | `test_explore_hub_shell.gd` | 실패 — 셸 입력 = 허브 입력·모달 차단 시험 |
+| M2 | NPC 마커 메타 `rig` 무시(늘 npc_basic) | `test_hub_assembly.gd` | 실패 — `test_hub_builds_real_rigs_from_core_asset_keys`(cylinder 기대) |
+| M3 | asset_keys 없음을 boot_errors로 보지 않음 | `test_explore_hub_shell.gd` | 실패 — `test_missing_core_asset_key_table_is_a_boot_error` |
+| M4 | 착지 신호를 내지 않음 | `test_hub_assembly.gd` | 실패 — `test_walk_run_jump_interact_drive_the_real_rig_and_sounds`(착지 소리 1 기대). 첫 시도는 `pass`로 바꿔 안 읽는 변수 경고 = 오류로 로드 실패 → 조건문으로 바꿔 다시 |
+| M5 | 버튼 → tap 연결 없음 | `test_audio_manager.gd` | 실패 — `test_any_button_press_plays_the_tap_sound` |
+
 ## Mock(대역) 사용
 
 - TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink — `real_catalogs`·`real_assets`로 CoreDataLoader·ResourceManager·GodotTranslationAdapter는 실물) · InMemoryCoreData(빈 — asset_keys 없음 시험) · FakePlatform(release·bench 기능 태그). 리그·소리·허브·셸·입력은 모두 실물. SCN-01·02는 FakeRig 그대로(P2-B).
@@ -96,7 +117,44 @@
 | `tools/ci/run_ci.sh`(작업 중, 미커밋) | FAIL 1원인: 계층 L1 R-3 `get_tree().root`(AudioManager 버튼 연결) → 부모(Main) 아래만 보게 고침 → `check_layers.sh` PASS violations=0 |
 | `tools/ci/run_tests.sh --windowed`(tests/ui — SCN-01·02 + 셸 창 4) | 6/6 PASSED(SCN-01 10.5 s · SCN-02 34.3 s) — 꾸미기 충돌(나무·바위)·조명 바꾼 뒤 |
 | `tools/ci/run_tests.sh --add res://tests/performance` | 3/3 PASSED(BENCH-02 허브 장면 포함) |
-| 캡처(스크래치 `build/scratch/P2-D/capture.gd` — 실제 셸 부팅 → 「탐험 시험」 → 실제 키 이벤트) | demo 24장(1900×920) · hub 9장 × 2(1900×920·1280×720) |
+| 캡처(스크래치 `build/scratch/P2-D/capture.gd` — 실제 셸 부팅 → 「탐험 시험」 → 실제 키 이벤트) | 1차(작업 중) demo 24장 · hub 9장 × 2 → 커밋 뒤 다시: demo 24장(f225c56 코드) · hub 9장 × 2(71fcdcb — F3 오버레이 보임) |
+| 커밋 `6cdddd1` → `--step export`·`--step macos-local` → 측정 시작 | 측정 중 `player_ms` 계측이 없음을 알아 멈춤(N-D11) → 계측 넣고 커밋 `f225c56` → 다시 빌드(`BoKo_bench_windows_f225c56.zip` · macOS 벤치) |
+| M4 측정(스크래치 `measure.sh` — 벤치 빌드 f225c56, `run_bench.sh` 한 줄씩) | 세션 `build/perf/P2_M4_20261129T234733Z` — 86/86 COMPLETED, 시간 초과 0. 첫 세션 2실행 뒤 스크립트 버그(bash 3.2 `set -u` + 빈 배열)로 멈춤 → 고쳐 같은 세션에 이어 씀(냉·온시작 2실행 유지). MC-2: 시작 0.99(통과) 뒤 1.4~3.3(실패 기록) |
+| `python3 -I tools/development/summarize_bench.py build/perf/P2_M4_20261129T234733Z docs/release/perf/data/2026-11-30_M4-DEV_P2` | 실행 86 · 설정 34 · summary.json·runs_reduced.json·tables.md(스크래치 분석기와 같은 결과 — cmp 확인) |
+| 끊김 조사(스크래치 `hitch_probe.gd`) | 창 모드: t = 18.7 s, (−4.5, 0, 4.7)에서 75 ms · 초점 표시 예열 뒤에도 같음 · headless: 없음(N-D16) |
+| F3 오버레이 고침 → 커밋 `71fcdcb` · 문서·데이터 커밋 `1a44d25` → `--step export` | `WINDOWS_BENCH_BUILD RESULT: PASS exported` · `BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f` · `BoKo_bench.exe` 109,268,480 B(`d34d36f3…0562` — 공식 템플릿 그대로) · `BoKo_bench.pck` 4,392,752 B(`2e8426b6…de22`) · `build_info.json` git_dirty false · 무해 ERROR 줄 6(N-C15) |
+| `tools/ci/to 45 tools/development/run_game.sh` | 가져오기 → 창 1280×720 게임 — `services assembled … profile debug`, 메인 메뉴까지(45 s 뒤 강제 종료 — 점검용 기록 폴더는 지움) |
+| 변이 5개(`mutate.py`) | 5/5 해당 시험 실패(위 표) — 되돌린 뒤 `git status` 깨끗 |
+
+## 첫 성능 측정 요약 (M4 — 판정 아님, 기준 기기 아님 — 전체 = `docs/release/perf/P2_M4_2026-11-30.md`)
+
+| 장면(1920 요청 창 = 실제 1920×940) | 품질 | 실사용 fps_avg(vsync 켬 — 이 Mac 상한 ≈ 40) | 여유 fps_avg(vsync 끔) | frame_ms p99(실사용) | draw call | primitives | RSS 최대 MiB | cpu_render p95 ms | player_ms p95 | gpu_render |
+|---|---|---|---|---|---|---|---|---|---|---|
+| BENCH-02 허브(실제) | low | 36.9 | 830(배율 1.0) · 378(배율 0.75 = 프리셋) | 32.6 | 69 | 6.1 k | 221.1 | 3.63 | 0.36 | 미지원 |
+| BENCH-02 허브(실제) | medium | 36.4 | 359 | 33.3 | 161 | 13.4 k | 223.3 | 3.79 | 0.36 | 미지원 |
+| BENCH-02 허브(실제) | high | 34.6 | 208 | 35.3 | 183 | 17.3 k | 220.2 | 6.21 | 0.37 | 미지원 |
+| BENCH-02 허브(대리) | low | 38.2 | 381 | 31.0 | 43 | 45.4 k | 207.6 | 3.05 | — | 미지원 |
+| BENCH-01 퍼즐(대리) | low | 36.1 | 442 | 33.4 | 135 | 20.7 k | 225.8 | 4.88 | — | 미지원 |
+| BENCH-00 빈 장면 | low | 39.6 | (확인 실행 747 — 1280 창, 5 s) | 30.2 | 0 | 0 | 197.9 | 2.27 | — | 미지원 |
+
+냉시작(새 사용자 폴더) 엔진 시작 → 장면 557 ms · 첫 진입 끊김 246.3 ms / 온시작 502~531 ms · 238.9~239.5 ms. 1280×720 창도 같은 경향(전체 표).
+
+## Queen 결정 요청 (Q-D)
+
+- **Q-D1 (품질 medium·high가 하얗게 바랜다 — N-D10)**: Compatibility(M4 opengl3)에서 그림자를 켠 방향광 + AMBIENT_SOURCE_COLOR 환경광이면 밝게 뜬다.
+  고를 것: ① 그대로 두고 Windows 기준 기기에서도 같은지 본 뒤 정함 ② 그림자를 켤 때 환경광 세기 보정(실측 비율로 — 원인 이해 없이 맞추는 땜질)
+  ③ 환경광 소스를 바꿔 다시 실측(SKY 등) ④ medium·high의 실제 그림자를 P7까지 미룸. 사용자 점검(MAN-P2-03)은 기본 low라 영향 없음.
+- **Q-D2 (1920×1080 창 — N-D09)**: 이 Mac에서는 1920×1080 창이 1900×920(시연·허브)·1920×940(벤치)이 된다. SCN-01·02(`run_tests.sh --windowed
+  --resolution 1920x1080`)도 같은 창으로 돈다. 그대로 "1920×1080 요청 창"으로 기록할지, 1920×1080 전체 화면 증거가 꼭 필요하면 다른 화면(또는
+  사용자가 Dock 숨김)에서 다시 찍을지.
+- **Q-D3 (low 배율 0.75 — N-D17)**: M4에서는 배율 0.75가 1.0보다 느리다. PERFORMANCE_PLAN §6 low의 `scaling_3d_scale`을 Windows 기준 기기 측정 뒤
+  정하기(그때까지 0.75 유지 — 정본 값).
+- **Q-D4 (허브 대본 끊김 — N-D16)**: 75~146 ms 한 번(렌더 쪽, 원인 미확인)을 P7 프로파일링 목록에 올릴지, Phase 2 수정 라운드에서 먼저 볼지.
+- **Q-D5 (부하 통제 실패 측정의 지위)**: 이 M4 기록은 MC-2를 지키지 못했다(같은 Mac의 다른 작업). 게이트가 보고형이라 "측정 완료"로 쓰되 수치는 참고 —
+  다른 작업이 없는 시간에 다시 잴지.
+- **Q-D6 (런처 `other_godot_processes` 잘못 셈 — N-D13)**: 다음 런처 손볼 때 실행 파일 이름만 세게 고칠지(작은 변경 — 지금은 측정 뒤라 두었다).
+- **Q-D7 (절차 메시 캐시 — N-D14)**: 앱 수명 ProceduralAssetLibrary/RigFactory 하나를 둘 위치(조립 루트 또는 SceneManager)와 시점(P4 월드 진입 측정 때).
+
 
 ## 정본 변경 요청 (문서 · 절 · 전 → 후) — P2-D는 정본을 고치지 않았다
 
