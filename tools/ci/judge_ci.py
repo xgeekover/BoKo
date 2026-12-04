@@ -31,7 +31,7 @@ GDUNIT_VERSION = "6.2.3"
 DUE_PHASE = {"MODULE_CLI": 4, "I18N_CHECK": 1, "SCENE_PERF_CHECK": 2, "ASSET_CHECK": 2}
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 FORBIDDEN_LOG = ["Parse Error:", "Failed to load script", "SCRIPT ERROR"]
-TEST_SUITE_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario"]
+TEST_SUITE_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario", "tests/performance"]   # performance = Phase 2 Q-FX2-3
 WINDOWED_SUITE_ROOTS = ["tests/ui"]   # W1(--windowed — TEST_PLAN §4.1 W1 행). 판정 W1 = V 규칙을 gdunit_wnd/에 같은 방식으로
 MODULE_CODE_COUNT = 157   # MODULE_SYSTEM §9.5 M6 — 코드 표 개수
 

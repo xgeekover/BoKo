@@ -143,7 +143,7 @@ class Pipeline:
             shutil.copy2(pre, os.path.join(self.run_dir, "gdunit", "report_1", "results.xml"))
         if self.opts.get("no_continue"):
             cmd = self.godot_cmd("--headless", "--path", self.repo, "-s", "res://addons/gdUnit4/bin/GdUnitCmdTool.gd", "--ignoreHeadlessMode",
-                                 "-a", "res://tests/unit", "-a", "res://tests/integration", "-a", "res://tests/module", "-a", "res://tests/scenario",
+                                 "-a", "res://tests/unit", "-a", "res://tests/integration", "-a", "res://tests/module", "-a", "res://tests/scenario", "-a", "res://tests/performance",
                                  "-rd", report_dir)
         else:
             cmd = ["/bin/bash", os.path.join(HERE, "run_tests.sh"), "--report-dir", report_dir, "--timeout", str(c6_timeout - 5)]

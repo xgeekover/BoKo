@@ -29,7 +29,7 @@ done
 if [ -z "$REPORT" ]; then echo "[run_tests] --report-dir is required" >&2; exit 2; fi
 if [ ${#ADDS[@]} -eq 0 ]; then
   if [ "$WINDOWED" = "1" ]; then ADDS=(-a res://tests/ui); else
-  ADDS=(-a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario); fi
+  ADDS=(-a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance); fi
 fi
 if [ -n "${BOKO_GODOT_HOME:-}" ]; then GODOT=("$HERE/g"); else GODOT=("${GODOT_BIN:-godot}"); fi
 if [ "$WINDOWED" = "1" ]; then
