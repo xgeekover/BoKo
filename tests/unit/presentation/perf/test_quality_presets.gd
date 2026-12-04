@@ -131,6 +131,53 @@ func test_quality_presets_apply() -> void:
 	assert_str(String(QualityPresets.quality_from_args(PackedStringArray([]), &"medium"))).is_equal("medium")
 	assert_str(String(QualityPresets.normalize(&"nope"))).is_equal("low")
 	assert_array(QualityPresets.QUALITIES).is_equal([&"low", &"medium", &"high"])
+	# 그림자 지도 크기(§6 "2048" / "4096"): 엔진에 방향 그림자 아틀라스 크기를 읽는 함수가 없다(Godot 4.7.2 RenderingServer —
+	# directional_shadow_atlas_set_size만, 실측) → 적용 기록(rep)만 보면 실제 적용 호출을 지워도 통과한다(수정 라운드 B-05 — 검토 변이 M2).
+	# 그래서 ① 표 값을 문서 값과 대조하고 ② apply() 본문(주석 뺀 코드)이 그 표 값을 RenderingServer 적용 호출에 넘기는지 소스로 본다.
+	# (주입 가능한 적용 지점으로 바꾸는 것은 quality_presets.gd 변경 — PHASE2_NOTES_FX2 Q-FX2-1)
+	for q: StringName in SHADOW_MAP.keys():
+		assert_int(int(QualityPresets.values(q)["shadow_map_size"])).is_equal(int(SHADOW_MAP[q]))
+	assert_str(_shadow_atlas_call_problem(FileAccess.get_file_as_string("res://presentation/app/perf/quality_presets.gd"))).is_empty()
+	# 판별력 확인(검사 함수 자체): 호출을 지운 꼴·고정 숫자를 넘기는 꼴·주석으로 막은 꼴은 문제로 잡는다
+	var body := "static func apply(q: StringName) -> Dictionary:\n\tvar v: Dictionary = TABLE[q]\n\tif want_shadow:\n%s\n\treturn {}\n"
+	assert_str(_shadow_atlas_call_problem(body % "\t\tpass")).is_not_empty()
+	assert_str(_shadow_atlas_call_problem(body % "\t\tRenderingServer.directional_shadow_atlas_set_size(2048, true)")).is_not_empty()
+	assert_str(_shadow_atlas_call_problem(body % "\t\t# RenderingServer.directional_shadow_atlas_set_size(int(v[\"shadow_map_size\"]), true)")).is_not_empty()
+	assert_str(_shadow_atlas_call_problem(body % "\t\tRenderingServer.directional_shadow_atlas_set_size(int(v[\"shadow_map_size\"]), true)")).is_empty()
+	assert_str(_shadow_atlas_call_problem(body % "\t\tvar size := int(v[\"shadow_map_size\"])\n\t\tRenderingServer.directional_shadow_atlas_set_size(size, true)")).is_empty()
+
+
+## apply() 본문에서 RenderingServer.directional_shadow_atlas_set_size(…)가 표 값(shadow_map_size — 직접 또는 그 값을 담은 지역 변수)을
+## 받는지. 문제가 없으면 "", 있으면 이유.
+func _shadow_atlas_call_problem(source: String) -> String:
+	var lines := source.split("\n")
+	var start := -1
+	for i: int in range(lines.size()):
+		if lines[i].begins_with("static func apply("):
+			start = i
+			break
+	if start < 0:
+		return "no static func apply("
+	var code: Array[String] = []
+	for i: int in range(start + 1, lines.size()):
+		var l: String = lines[i]
+		if l.begins_with("func ") or l.begins_with("static func ") or l.begins_with("const ") or l.begins_with("var "):
+			break
+		var hash_at := l.find("#")
+		code.append(l.substr(0, hash_at) if hash_at >= 0 else l)
+	var call_re := RegEx.create_from_string("RenderingServer\\.directional_shadow_atlas_set_size\\(\\s*([^,)]+)")
+	for l: String in code:
+		var m := call_re.search(l)
+		if m == null:
+			continue
+		var arg := m.get_string(1).strip_edges()
+		if arg.contains("shadow_map_size"):
+			return ""
+		for other: String in code:
+			if (other.contains("var " + arg) or other.contains(arg + " =")) and other.contains("shadow_map_size"):
+				return ""
+		return "atlas size argument '%s' does not come from shadow_map_size" % arg
+	return "apply() does not call RenderingServer.directional_shadow_atlas_set_size"
 
 
 ## @test-id PB-T04
@@ -169,6 +216,7 @@ func test_shadow_policy() -> void:
 		"presentation/explore/heavy_env.tscn:35 SHADOW_SAVED_ON DirectionalLight3D Sun",
 		"presentation/explore/heavy_env.tscn:38 SHADOW_OMNI_SPOT OmniLight3D Lamp",
 		"presentation/explore/heavy_env.tscn:41 SHADOW_OMNI_SPOT SpotLight3D Spot",
+		"presentation/procedural/heavy_builder.gd:25 GD_FORBIDDEN_SETTING shadow_enabled = true (set_shadow)",
 		"presentation/procedural/heavy_builder.gd:8 GD_FORBIDDEN_SETTING shadow_enabled = true",
 	])
 	# 통과 견본(그림자 false 저장·2D 빛 그림자)과 실제 프로젝트에는 그림자 위반 0

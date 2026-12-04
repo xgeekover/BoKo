@@ -1,12 +1,20 @@
 ﻿# BoKo 벤치 실행기 — Windows (PERFORMANCE_PLAN §2.3 T-4 run_bench.ps1, §3 측정 규칙, §7 BENCH). Windows PowerShell 5.1 이상.
-# 하는 일: 측정 조건 기록(conditions.json) · 기기 사양(device.json — 컴퓨터 이름·사용자 이름은 적지 않는다) · BoKo_bench.exe 실행 ·
+# 하는 일: 측정 조건 확인·기록(conditions.json) · 기기 사양(device.json — 컴퓨터 이름·사용자 이름은 적지 않는다) · BoKo_bench.exe 실행 ·
 #   1초마다 바깥 표본(rss.csv = WorkingSet64, cpu.csv = TotalProcessorTime 차분, gpu_util.csv = 프로세스별 GPU 3D 엔진 사용률) ·
 #   외부 시간 제한(넘으면 강제 종료 = TIMEOUT) · 실행 사이 10초 쉼(MC-4) · 끝나면 결과 폴더를 zip 하나로.
+# 측정 조건(§3.1 — Phase 2 수정 라운드 E-7·B-10): 실행마다 시작 전에
+#   MC-1 다른 BoKo*·Godot* **실행 파일**(프로세스 이름) 0개 · MC-2 측정 전 10초 평균 CPU 사용률 ≤ -LoadMaxPct(기본 15 %).
+#   둘 다 맞을 때까지 -McPollS(10 s)마다 다시 보며 최대 -McWaitS(기본 300 s = 5분) 기다린다. 그래도 MC-1이 안 맞으면 그 실행은
+#   **시작하지 않는다**(skipped.json "SKIPPED"), MC-2만 안 맞으면 측정하되 conditions.json load_control_failed = true("부하 통제 실패" —
+#   판정 무효, tools/development/summarize_bench.py가 센다).
+# 빌드 출처(MC-6 — B-08): 실행 파일 옆 build_info.json(build_windows_bench.sh가 쓴다)을 **벤치 실행기가 직접 읽어** 결과 build에 싣는다
+#   (이 스크립트는 그 파일을 결과 폴더에 복사만 — 커밋·dirty를 인수로 넘기지 않는다). -Commit·-Dirty를 주면 그 값이 이긴다(출처 "args").
 # GPU 사용률은 WMI 클래스 Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine로 읽는다(성능 카운터 이름이 한국어 Windows에서
 #   번역되므로 Get-Counter 경로 대신 — 클래스 이름은 번역되지 않는다). 못 읽으면 빈 칸("미측정").
 # 사용: run_bench.cmd 더블클릭(이 스크립트를 부른다) 또는
-#   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-DeviceId RD-LOW-01] [-DeviceClass low]
-# 계획(P2-D): BENCH-00 1회 → (BENCH-02 허브 = 조립된 시험 허브 실제 장면 · BENCH-01 대리 · BENCH-02 대리) × Rep → BENCH-02 허브 여유 측정 3회.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-DeviceId RD-LOW-01] [-DeviceClass low] [-McWaitS 300]
+# 계획: (BENCH-00 · BENCH-02 허브 = 조립된 시험 허브 실제 장면 · BENCH-01 대리 · BENCH-02 대리 번갈아) × Rep(기본 5 — §3.2 설정당 5회)
+#   → BENCH-02 허브 여유 측정 3회(PT-06 ①). -Quick = 각 1회(반복 수 미달 — 요약이 표시).
 # 이 파일은 UTF-8(BOM 있음)이어야 한다 — Windows PowerShell 5.1은 BOM이 없으면 한국어를 깨뜨린다.
 param(
   [int]$Rep = 5,
@@ -15,24 +23,24 @@ param(
   [string]$DeviceClass = "low",
   [string]$Quality = "low",
   [string]$Commit = "",
-  [string]$Dirty = "false"
+  [string]$Dirty = "",
+  [int]$McWaitS = 300,
+  [int]$McPollS = 10,
+  [double]$LoadMaxPct = 15
 )
 $ErrorActionPreference = "Stop"
 [System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::InvariantCulture
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $exe = Join-Path $here "BoKo_bench.exe"
 if (-not (Test-Path $exe)) { Write-Host "BoKo_bench.exe 를 찾지 못했어요. 압축을 푼 폴더 안에서 실행해 주세요."; exit 2 }
-if ($Commit -eq "" -and (Test-Path (Join-Path $here "build_info.json"))) {
-  try {
-    $bi = Get-Content -Raw -Encoding UTF8 (Join-Path $here "build_info.json") | ConvertFrom-Json
-    $Commit = [string]$bi.git_commit
-    $Dirty = ([string]$bi.git_dirty).ToLower()
-  } catch { }
-}
+$buildInfo = Join-Path $here "build_info.json"
+$buildSource = "none"
+if ($Commit -ne "" -or $Dirty -ne "") { $buildSource = "args" } elseif (Test-Path $buildInfo) { $buildSource = "build_info.json" }
 $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
 $outRoot = Join-Path $here "results"
 $session = Join-Path $outRoot $stamp
 New-Item -ItemType Directory -Force -Path $session | Out-Null
+if (Test-Path $buildInfo) { Copy-Item -Path $buildInfo -Destination (Join-Path $session "build_info.json") -Force }
 
 function Write-Json($obj, $path) {
   $json = $obj | ConvertTo-Json -Depth 6
@@ -57,13 +65,19 @@ function Get-DeviceInfo {
     gpus = $gpus; disks = $disks
     os = ("{0} {1} (build {2})" -f $os.Caption, $os.Version, $os.BuildNumber); os_arch = $os.OSArchitecture
     laptop = ($battery.Count -gt 0)
+    build_source = $buildSource
     recorded_at_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     note = "computer name and user name are intentionally not recorded"
   }
 }
 
-function Get-Conditions {
-  $others = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "BoKo*" -or $_.ProcessName -like "Godot*" }).Count
+# MC-1: 다른 BoKo*·Godot* 실행 파일(프로세스 이름 — 명령줄은 보지 않는다, N-D13과 같은 원칙)
+function Get-OtherGodotCount {
+  return @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "BoKo*" -or $_.ProcessName -like "Godot*" }).Count
+}
+
+# MC-2: 10초 평균 CPU 사용률(%). 못 읽으면 -1(= 조건 모름 → 통과로 치지 않음)
+function Get-CpuLoad10s {
   $loads = @()
   for ($i = 0; $i -lt 10; $i++) {
     try {
@@ -71,12 +85,35 @@ function Get-Conditions {
     } catch { }
     Start-Sleep -Milliseconds 1000
   }
-  $avg = if ($loads.Count -gt 0) { ($loads | Measure-Object -Average).Average } else { -1 }
-  $power = "unknown"
+  if ($loads.Count -gt 0) { return [math]::Round(($loads | Measure-Object -Average).Average, 1) }
+  return -1
+}
+
+function Get-PowerState {
   $bat = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
-  if ($bat.Count -eq 0) { $power = "ac(desktop)" } elseif ($bat[0].BatteryStatus -eq 2) { $power = "ac" } else { $power = "battery" }
-  return @{ other_godot_processes = $others; cpu_load_pct_10s_before = [math]::Round($avg, 1); load_ok = ($avg -ge 0 -and $avg -le 15);
-            power = $power; recorded_at_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
+  if ($bat.Count -eq 0) { return "ac(desktop)" }
+  if ($bat[0].BatteryStatus -eq 2) { return "ac" }
+  return "battery"
+}
+
+# 조건이 맞을 때까지 최대 -McWaitS 초 기다린다(E-7) → 조건 사전(conditions.json 그대로)
+function Wait-Conditions {
+  $sw = [System.Diagnostics.Stopwatch]::StartNew()
+  while ($true) {
+    $others = Get-OtherGodotCount
+    $load = Get-CpuLoad10s
+    $loadOk = ($load -ge 0 -and $load -le $LoadMaxPct)
+    if ($others -eq 0 -and $loadOk) { break }
+    if ($sw.Elapsed.TotalSeconds -ge $McWaitS) { break }
+    Start-Sleep -Seconds $McPollS
+  }
+  return [ordered]@{
+    other_godot_processes = $others; process_count_method = "executable_name"; mc1_ok = ($others -eq 0)
+    cpu_load_pct_10s_before = $load; load_max_pct = $LoadMaxPct; load_ok = $loadOk; load_control_failed = (-not $loadOk)
+    mc_waited_s = [int]$sw.Elapsed.TotalSeconds; mc_wait_limit_s = $McWaitS
+    power = (Get-PowerState); logical_cpus = [Environment]::ProcessorCount
+    recorded_at_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
 }
 
 function Get-GpuUtil([int]$procId) {
@@ -94,11 +131,21 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
   $runId = "{0}-{1}{2}-r{3}-{4}" -f $stamp, $bench, $kind, $rep, $measurement
   $dir = Join-Path $session $runId
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  Write-Json (Get-Conditions) (Join-Path $dir "conditions.json")
+  $cond = Wait-Conditions
+  Write-Json $cond (Join-Path $dir "conditions.json")
+  if (-not $cond.mc1_ok) {   # MC-1: 측정 시작 안 함(§3.1)
+    Write-Json ([ordered]@{ result = "SKIPPED"; reason = "MC-1 other Godot/BoKo executables running";
+                            other_godot_processes = $cond.other_godot_processes; waited_s = $cond.mc_waited_s }) (Join-Path $dir "skipped.json")
+    return ("{0}{1}`t{2}`t{3}`tSKIPPED`tmc1=fail(others={4} waited={5}s)" -f $bench, $kind, $rep, $measurement, $cond.other_godot_processes,
+            $cond.mc_waited_s)
+  }
+  $mc2 = if ($cond.load_ok) { "ok" } else { "LOAD_CONTROL_FAILED(cpu={0}% waited={1}s)" -f $cond.cpu_load_pct_10s_before, $cond.mc_waited_s }
   # 시작 씬은 실행 파일 옆 override.cfg가 정한다(공식 릴리스 템플릿은 명령줄 씬 경로를 거부한다)
   $argList = @("--fullscreen", "--", ("--bench=" + $bench), ("--rep=" + $rep),
                ("--quality=" + $Quality), ("--measurement=" + $measurement), ('"--bench-out=' + $dir + '"'), ("--run-id=" + $runId),
-               ("--device-id=" + $DeviceId), ("--device-class=" + $DeviceClass), ("--build-commit=" + $Commit), ("--build-dirty=" + $Dirty))
+               ("--device-id=" + $DeviceId), ("--device-class=" + $DeviceClass))
+  if ($Commit -ne "") { $argList += ("--build-commit=" + $Commit) }
+  if ($Dirty -ne "") { $argList += ("--build-dirty=" + $Dirty) }
   if ($scene) { $argList += ("--scene=" + $scene) }
   $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -WorkingDirectory $here `
        -RedirectStandardOutput (Join-Path $dir "stdout.log") -RedirectStandardError (Join-Path $dir "stderr.log")
@@ -139,24 +186,29 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
     } catch { $status = "UNREADABLE" }
   }
   if ($timedOut) { $status = "TIMEOUT"; Write-Json @{ result = "TIMEOUT"; timeout_s = $timeoutS } (Join-Path $dir "timeout.json") }
-  return ("{0}{1}`t{2}`t{3}`texit={4}`tresult={5}`tfps_avg={6}`tgpu_timer_supported={7}" -f $bench, $kind, $rep, $measurement, $exit, $status, $fps, $gpuTimer)
+  return ("{0}{1}`t{2}`t{3}`texit={4}`tresult={5}`tfps_avg={6}`tgpu_timer_supported={7}`tmc2={8}" -f $bench, $kind, $rep, $measurement, $exit,
+          $status, $fps, $gpuTimer, $mc2)
 }
 
 Write-Host ""
-Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 20분 — -Quick이면 약 4분)."
+Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 25분 — -Quick이면 약 4분)."
 Write-Host "그동안 다른 프로그램은 닫아 두고, 노트북이면 전원선을 꽂아 주세요."
+Write-Host "(컴퓨터가 바쁘면 측정마다 최대 5분까지 조용해지기를 기다려요.)"
 Write-Host ""
 Write-Json (Get-DeviceInfo) (Join-Path $session "device.json")
 $plan = New-Object System.Collections.Generic.List[object]
-if ($Quick) {
-  $plan.Add(@("BENCH-00", 1, "real_use", "")); $plan.Add(@("BENCH-02", 1, "real_use", $hubScene)); $plan.Add(@("BENCH-01", 1, "real_use", ""))
-} else {
-  $plan.Add(@("BENCH-00", 1, "real_use", ""))
-  for ($r = 1; $r -le $Rep; $r++) {
-    $plan.Add(@("BENCH-02", $r, "real_use", $hubScene)); $plan.Add(@("BENCH-01", $r, "real_use", "")); $plan.Add(@("BENCH-02", $r, "real_use", ""))
-  }
-  for ($r = 1; $r -le 3; $r++) { $plan.Add(@("BENCH-02", $r, "headroom", $hubScene)) }
+$reps = if ($Quick) { 1 } else { $Rep }
+for ($r = 1; $r -le $reps; $r++) {
+  $plan.Add(@("BENCH-00", $r, "real_use", "")); $plan.Add(@("BENCH-02", $r, "real_use", $hubScene))
+  $plan.Add(@("BENCH-01", $r, "real_use", "")); $plan.Add(@("BENCH-02", $r, "real_use", ""))
 }
+if (-not $Quick) { for ($r = 1; $r -le 3; $r++) { $plan.Add(@("BENCH-02", $r, "headroom", $hubScene)) } }
+Write-Json ([ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1";
+                        reps = [ordered]@{ real_use = $reps; headroom = $(if ($Quick) { 0 } else { 3 }) };
+                        contract = [ordered]@{ real_use = 5; headroom = 3; sweep = 3; cold = 5; warm1 = 5 };
+                        runs_planned = $plan.Count; mc = [ordered]@{ wait_s = $McWaitS; poll_s = $McPollS; load_max_pct = $LoadMaxPct };
+                        quick = [bool]$Quick; device_id = $DeviceId; device_class = $DeviceClass;
+                        started_at_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }) (Join-Path $session "plan.json")
 $lines = New-Object System.Collections.Generic.List[string]
 $i = 0
 foreach ($step in $plan) {

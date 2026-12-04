@@ -10,6 +10,9 @@ extends Node
 ##   인수: --bench=BENCH-00|01|02 [--rep=1] [--quality=low|medium|high]
 ##       [--measurement=real_use|headroom] [--warmup=3] [--window=30] [--bench-out=<폴더>] [--run-id=<id>] [--scene=res://…(BENCH-02)]
 ##       [--render-scale=<0.5~1.0>] [--device-id=RD-LOW-01] [--device-class=low] [--build-commit=<hash>] [--build-dirty=true|false]
+##   빌드 출처(결과 `build` — MC-6, Phase 2 수정 라운드 B-08): --build-commit·--build-dirty를 주면 그 값(source "args"), 없으면 **실행 파일 옆
+##   build_info.json**(벤치 빌드 — tools/development/build_windows_bench.sh가 커밋·dirty·파일별 SHA-256을 쓴다 — source "build_info.json",
+##   + pck_sha256), 둘 다 없으면 git_commit "unknown"·git_dirty null(source "none" — 깨끗하다고 적지 않는다).
 ##   real_use(판정용, 기본) = vsync 켬 + max_fps 60 · headroom(여유 측정) = vsync 끔 + max_fps 0(§3.2)
 ## 출력: <bench-out>/<run_id>.json(기본 bench-out = user://bench/results/) · 표준 출력 표식(절대 경로 없음 — 개인정보)
 ##   `BOKO_MARK bench_measure_start t=<ms> bench=<id>` · 끝 줄 `BOKO_BENCH RESULT: COMPLETED|ABORTED|REFUSED bench=<id> rep=<n> file=<name> …`
@@ -26,6 +29,7 @@ const EXIT_ABORTED: int = 4
 const EXIT_BAD_ARGS: int = 2
 const EXIT_NOT_BENCH: int = 3
 const GAME_MAIN_SCENE: String = "res://presentation/app/main.tscn"   # project.godot run/main_scene(ARCHITECTURE §7.1)
+const BUILD_INFO_FILE: String = "build_info.json"
 
 var _args: Dictionary = {}
 var _sampler: PerfSampler = null
@@ -124,6 +128,40 @@ static func parse_args(args: PackedStringArray) -> Dictionary:
 	return out
 
 
+## 빌드 출처(머리 주석 — B-08). args = parse_args 결과, build_info = 실행 파일 옆 build_info.json(없으면 {}).
+## → {git_commit, git_dirty(bool 또는 null = 모름), source("args" | "build_info.json" | "none"), pck_sha256("" = 모름)}
+static func build_provenance(args: Dictionary, build_info: Dictionary) -> Dictionary:
+	var out: Dictionary = {"git_commit": "unknown", "git_dirty": null, "source": "none", "pck_sha256": ""}
+	if not build_info.is_empty():
+		var c := String(build_info.get("git_commit", ""))
+		out["git_commit"] = c if not c.is_empty() else "unknown"
+		var d: Variant = build_info.get("git_dirty", null)
+		out["git_dirty"] = d if typeof(d) == TYPE_BOOL else null
+		out["source"] = BUILD_INFO_FILE
+		for f: Variant in (build_info.get("files", []) as Array):
+			if typeof(f) == TYPE_DICTIONARY and String((f as Dictionary).get("name", "")).ends_with(".pck"):
+				out["pck_sha256"] = String((f as Dictionary).get("sha256", ""))
+	var commit := String(args.get("build_commit", ""))
+	var dirty := String(args.get("build_dirty", "")).to_lower()
+	if not commit.is_empty() or not dirty.is_empty():
+		if not commit.is_empty():
+			out["git_commit"] = commit
+		if dirty == "true" or dirty == "false":
+			out["git_dirty"] = dirty == "true"
+		out["source"] = "args"
+	return out
+
+
+## 실행 파일 옆 build_info.json(없거나 읽을 수 없으면 {}). 에디터 바이너리로 돌면 그 폴더에는 없다.
+static func read_build_info(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parser := JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(path)) != OK or typeof(parser.data) != TYPE_DICTIONARY:
+		return {}
+	return parser.data
+
+
 static func make_run_id(bench_id: String, rep: int) -> String:
 	var d := Time.get_datetime_dict_from_system(true)
 	return "%04d%02d%02dT%02d%02d%02dZ-%s-r%d-%04x" % [int(d["year"]), int(d["month"]), int(d["day"]), int(d["hour"]), int(d["minute"]),
@@ -189,11 +227,12 @@ func _meta() -> Dictionary:
 	var win := DisplayServer.window_get_size()
 	var mode := DisplayServer.window_get_mode()
 	var vp: Viewport = _content["viewport"] as Viewport if _content.get("viewport") != null else get_viewport()
+	var prov := build_provenance(_args, read_build_info(OS.get_executable_path().get_base_dir().path_join(BUILD_INFO_FILE)))
 	return {
 		"run_id": _run_id,
 		"started_at_unix": _started_unix,
 		"build": {"core_version": String(ProjectSettings.get_setting("application/config/version", "")),
-				"git_commit": String(_args.get("build_commit", "")), "git_dirty": String(_args.get("build_dirty", "false")) == "true",
+				"git_commit": prov["git_commit"], "git_dirty": prov["git_dirty"], "source": prov["source"], "pck_sha256": prov["pck_sha256"],
 				"godot_version": godot_version, "build_kind": kind, "export_preset": preset},
 		"device": {"device_id": String(_args.get("device_id", "")), "class": String(_args.get("device_class", "")),
 				"os": "%s %s" % [OS.get_name(), OS.get_version()], "cpu": OS.get_processor_name(), "threads": OS.get_processor_count(),

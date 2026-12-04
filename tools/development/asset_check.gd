@@ -19,12 +19,13 @@ extends SceneTree
 ##   (뿌리에 project.godot이 있을 때만)
 ## 메시 상한(§5.2 — 경로 낱말로 분류, 첫 일치): MESH_BUDGETS. 분류 낱말이 없으면 "unclassified" 2,500(허브 건물 상한 = 소품 최대).
 ##   넘으면 MESH_OVER_BUDGET. glTF는 accessor count(인덱스, 없으면 POSITION)로, OBJ는 면(f) 다각형 n → n−2, ArrayMesh는 index_count(없으면
-##   vertex_count) ÷ 3(primitive 3 = 삼각형만). 한계: fbx·dae·blend·바이너리 .mesh/.res는 풀지 않는다(ASSET_WARNING MESH_NOT_PARSED).
+##   vertex_count) ÷ 3(primitive 3 = 삼각형만). 한계: fbx·dae·blend·바이너리 .mesh·.res·.scn(바이너리 씬 — 안의 메시)은 풀지 않는다
+##   (파일마다 ASSET_WARNING MESH_NOT_PARSED 한 줄 — 세지 않는 경고. 수정 라운드 B-07: 전에는 .res·.scn이 대상 밖이라 경고도 없었다).
 
 const SCAN_ROOTS: Array[String] = ["assets/", "presentation/", "modules/", "core/", "tests/performance/"]
 const IMAGE_EXTS: Array[String] = ["png", "jpg", "jpeg", "webp", "svg", "tga", "bmp"]
 const MODEL_EXTS: Array[String] = ["glb", "gltf", "obj"]
-const UNPARSED_MODEL_EXTS: Array[String] = ["fbx", "dae", "blend", "mesh"]
+const UNPARSED_MODEL_EXTS: Array[String] = ["fbx", "dae", "blend", "mesh", "res", "scn"]
 const SCENE_EXTS: Array[String] = ["tscn", "tres"]
 const TX1_MAX: int = 512
 const TX2_MAX: int = 1024

@@ -14,3 +14,11 @@ func apply(env: Environment, sun: DirectionalLight3D, on: bool, glow: bool) -> v
 	var light := OmniLight3D.new()
 	light.shadow_enabled = false
 	add_child(light)
+	# 수정 라운드 B-07: 통과 꼴 — false·식 값·읽기·허용 노드·주석 안 env.set_ssr_enabled(true)
+	env.set_ssao_enabled(false)
+	env.set_glow_enabled(glow)
+	sun.set_shadow(on)
+	env.set("sdfgi_enabled", false)
+	if env.is_ssr_enabled() == true:
+		pass
+	add_child(ClassDB.instantiate("OmniLight3D"))

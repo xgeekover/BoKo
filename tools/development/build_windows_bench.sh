@@ -14,10 +14,15 @@
 #   5) report  만든 파일 이름·크기·SHA-256 → build/windows_bench/build_info.json, 마지막 줄 표식
 #              `WINDOWS_BENCH_BUILD RESULT: PASS|FAIL <이유>`
 #
-# 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local] [--godot <godot 실행 파일>]
+# 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info] [--godot <godot 실행 파일>]
 #   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기) · run_bench.cmd·.ps1 ·
 #   읽어주세요.txt · build_info.json + 이것을 묶은 BoKo_bench_windows_<커밋>.zip(사용자에게 건넬 파일 하나).
-#   macos-local(선택) = 이 Mac에서 돌릴 벤치 빌드 build/macos_bench_local/(M4 측정용 — 판정 불가 꼬리표).
+#   macos-local(선택) = 이 Mac에서 돌릴 벤치 빌드 build/macos_bench_local/(M4 측정용 — 판정 불가 꼬리표): BoKo_bench · BoKo_bench.pck ·
+#   override.cfg · run_bench.sh · run_matrix.sh · **build_info.json**(Phase 2 수정 라운드 B-08 — export와 같은 형식).
+#   build_info.json(커밋 · git_dirty(추적 파일 변경) · git_untracked · 파일별 크기·SHA-256)은 **벤치 실행기가 실행 파일 옆에서 직접 읽어**
+#   결과 `build`(source "build_info.json", pck_sha256)에 싣는다 — 측정자가 커밋·dirty를 손으로 넘기지 않는다(MC-6).
+#   build-info(시험·점검용) = --out-dir <폴더>의 BoKo_bench* · override.cfg · run_bench.* · run_matrix.sh를 적은 build_info.json만 쓴다
+#   [--preset <이름>](기본 bench_macos). 템플릿·내려받기 필요 없음.
 #   기본 --step all. 게임은 오프라인 그대로다 — 내려받기는 이 빌드 도구만 한다(D-050). 네트워크는 1)에서만 쓴다.
 #   macOS·Linux용(bash·curl·unzip·shasum 또는 sha*sum). Windows 기기에서 실행하는 방법 = docs/release/perf/WINDOWS_BENCH_HOWTO.md
 set -u
@@ -25,11 +30,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 STEP="all"
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
+INFO_DIR=""; INFO_PRESET="bench_macos"
 while [ $# -gt 0 ]; do
   case "$1" in
     --step) STEP="$2"; shift 2 ;;
     --godot) GODOT_BIN="$2"; shift 2 ;;
-    *) echo "usage: build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local] [--godot BIN]" >&2; exit 2 ;;
+    --out-dir) INFO_DIR="$2"; shift 2 ;;
+    --preset) INFO_PRESET="$2"; shift 2 ;;
+    *) echo "usage: build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info] [--godot BIN] [--out-dir DIR --preset P]" >&2; exit 2 ;;
   esac
 done
 
@@ -65,6 +73,36 @@ write_override() {  # $1 = 폴더
   printf '; BoKo bench build only - start scene = bench runner (PERFORMANCE_PLAN 7). Without --bench=... it hands off to the game.\n[application]\n\nrun/main_scene="%s"\n' \
     "$BENCH_SCENE" > "$1/override.cfg"
 }
+# build_info.json 쓰기(export·macos-local·build-info 공용 — B-08). $1 = 폴더, $2 = 프리셋, $3 = godot 버전 줄, $4 = 알려진 무해 줄 수,
+# 나머지 = 적을 파일들. 커밋·dirty는 이 저장소 git에서 지금 읽는다(손으로 넘기지 않는다).
+write_build_info() {
+  local dir="$1" preset="$2" godot="$3" benign="$4"
+  shift 4
+  {
+    echo "{"
+    echo " \"format\": \"boko.windows_bench_build\","
+    echo " \"preset\": \"$preset\","
+    echo " \"godot\": \"$godot\","
+    echo " \"template\": \"$TPZ\","
+    echo " \"template_sha256\": \"$([ -f "$VERIFY_JSON" ] && sed -n 's/.*"sha256_computed": "\([0-9a-f]*\)".*/\1/p' "$VERIFY_JSON")\","
+    echo " \"git_commit\": \"$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo nogit)\","
+    # git_dirty = 추적 파일 변경(커밋과 다른 내용). 추적 안 되는 파일은 따로 이름만(예: --import가 만든 남의 .uid) — 숨기지 않는다
+    echo " \"git_dirty\": $([ -n "$(git -C "$REPO" status --porcelain --untracked-files=no 2>/dev/null)" ] && echo true || echo false),"
+    echo " \"git_untracked\": [$(git -C "$REPO" ls-files --others --exclude-standard 2>/dev/null | sed 's/.*/"&"/' | paste -sd, -)],"
+    echo " \"built_at_utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
+    echo " \"export_log_known_harmless_lines\": $benign,"
+    echo " \"files\": ["
+    local first=1 f
+    for f in "$@"; do
+      [ $first -eq 1 ] || echo "  ,"
+      first=0
+      echo "  {\"name\": \"$(basename "$f")\", \"size_bytes\": $(size_of "$f"), \"sha256\": \"$(sha256_of "$f")\"}"
+    done
+    echo " ]"
+    echo "}"
+  } > "$dir/build_info.json"
+}
+
 template_home_dir() {  # 엔진이 내보내기 템플릿을 찾는 자리(격리 HOME 기준)
   case "$(uname -s)" in
     Darwin) echo "$ISO_HOME/Library/Application Support/Godot/export_templates/$TEMPLATE_DIR_NAME" ;;
@@ -183,7 +221,8 @@ BoKo 성능 측정용 프로그램 (Windows)
 
 1. 이 폴더 안의 run_bench.cmd 를 두 번 클릭하세요.
    ("Windows의 PC 보호" 창이 뜨면: "추가 정보" → "실행")
-2. 약 15분 동안 화면이 여러 번 바뀝니다. 마우스와 키보드를 만지지 말고 기다려 주세요.
+2. 약 25분 동안 화면이 여러 번 바뀝니다(컴퓨터가 바쁘면 조용해질 때까지 더 기다려요). 마우스와 키보드를 만지지 말고 기다려 주세요.
+   BoKo 게임이 켜져 있으면 먼저 닫아 주세요.
 3. 끝나면 검은 창에 "끝났어요!"와 파일 이름이 나옵니다.
    results 폴더 안의 BoKo_bench_results_....zip 파일 하나를 개발자에게 보내 주세요.
 
@@ -195,29 +234,7 @@ TXT
       "$OUT_DIR"/run_bench.ps1 "$OUT_DIR"/run_bench.cmd "$OUT_DIR"/읽어주세요.txt; do
     [ -f "$f" ] && files+=("$f")
   done
-  {
-    echo "{"
-    echo " \"format\": \"boko.windows_bench_build\","
-    echo " \"preset\": \"$PRESET\","
-    echo " \"godot\": \"$v\","
-    echo " \"template\": \"$TPZ\","
-    echo " \"template_sha256\": \"$(sed -n 's/.*"sha256_computed": "\([0-9a-f]*\)".*/\1/p' "$VERIFY_JSON")\","
-    echo " \"git_commit\": \"$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo nogit)\","
-    # git_dirty = 추적 파일 변경(커밋과 다른 내용). 추적 안 되는 파일은 따로 이름만(예: --import가 만든 남의 .uid) — 숨기지 않는다
-    echo " \"git_dirty\": $([ -n "$(git -C "$REPO" status --porcelain --untracked-files=no 2>/dev/null)" ] && echo true || echo false),"
-    echo " \"git_untracked\": [$(git -C "$REPO" ls-files --others --exclude-standard 2>/dev/null | sed 's/.*/"&"/' | paste -sd, -)],"
-    echo " \"built_at_utc\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
-    echo " \"export_log_known_harmless_lines\": $benign,"
-    echo " \"files\": ["
-    local first=1
-    for f in "${files[@]}"; do
-      [ $first -eq 1 ] || echo "  ,"
-      first=0
-      echo "  {\"name\": \"$(basename "$f")\", \"size_bytes\": $(size_of "$f"), \"sha256\": \"$(sha256_of "$f")\"}"
-    done
-    echo " ]"
-    echo "}"
-  } > "$OUT_DIR/build_info.json"
+  write_build_info "$OUT_DIR" "$PRESET" "$v" "$benign" "${files[@]}"
   for f in "${files[@]}"; do say "built: $(basename "$f") $(size_of "$f") bytes"; done
   # 사용자에게 건넬 zip 하나(폴더 BoKo_bench/ 아래 전부 + build_info.json). 파이썬 표준 라이브러리만(python3 -I)
   local commit
@@ -241,7 +258,8 @@ step_macos_local() {
   [ -f "$VERIFY_JSON" ] && grep -q '"sha512_match": true' "$VERIFY_JSON" || finish FAIL "not_verified(run --step verify)"
   local tmp="$ROOT/macos_extract"
   mkdir -p "$tmp" "$MAC_DIR"
-  rm -f "$MAC_DIR/BoKo_bench" "$MAC_DIR/BoKo_bench.pck" "$MAC_DIR/override.cfg" "$MAC_DIR/run_bench.sh"
+  rm -f "$MAC_DIR/BoKo_bench" "$MAC_DIR/BoKo_bench.pck" "$MAC_DIR/override.cfg" "$MAC_DIR/run_bench.sh" "$MAC_DIR/run_matrix.sh" \
+    "$MAC_DIR/build_info.json"
   unzip -o -j -q "$DL/$TPZ" "templates/macos.zip" -d "$tmp" || finish FAIL "extract_failed:macos.zip"
   unzip -o -j -q "$tmp/macos.zip" "macos_template.app/Contents/MacOS/godot_macos_release.universal" -d "$tmp" \
     || finish FAIL "extract_failed:godot_macos_release.universal"
@@ -253,10 +271,31 @@ step_macos_local() {
     > "$MAC_DIR/export.log" 2>&1 || finish FAIL "export_pack_failed"
   [ -s "$MAC_DIR/BoKo_bench.pck" ] || finish FAIL "pck_missing"
   write_override "$MAC_DIR"
-  cp "$REPO/tests/performance/launcher/run_bench.sh" "$MAC_DIR/run_bench.sh"
-  chmod +x "$MAC_DIR/run_bench.sh"
+  for f in run_bench.sh run_matrix.sh; do
+    cp "$REPO/tests/performance/launcher/$f" "$MAC_DIR/$f"
+    chmod +x "$MAC_DIR/$f"
+  done
+  local v
+  v="$(HOME="$ISO_HOME" "$TO" 30 "$GODOT_BIN" --version < /dev/null 2>/dev/null | tail -n 1 | tr -d '[:space:]')"
+  write_build_info "$MAC_DIR" "bench_macos" "$v" 0 "$MAC_DIR/BoKo_bench" "$MAC_DIR/BoKo_bench.pck" "$MAC_DIR/override.cfg" \
+    "$MAC_DIR/run_bench.sh" "$MAC_DIR/run_matrix.sh"
   say "macos-local: build/macos_bench_local/BoKo_bench ($(size_of "$MAC_DIR/BoKo_bench") bytes) + BoKo_bench.pck ($(size_of "$MAC_DIR/BoKo_bench.pck") bytes)"
-  say "macos-local: run e.g. build/macos_bench_local/run_bench.sh --exe build/macos_bench_local/BoKo_bench --plan quick"
+  say "macos-local: build_info.json commit=$(sed -n 's/.*"git_commit": "\([^"]*\)".*/\1/p' "$MAC_DIR/build_info.json") dirty=$(sed -n 's/.*"git_dirty": \([a-z]*\),.*/\1/p' "$MAC_DIR/build_info.json")"
+  say "macos-local: run e.g. build/macos_bench_local/run_matrix.sh --exe build/macos_bench_local/BoKo_bench --device-id M4-DEV --device-class ref_dev"
+}
+
+# 시험·점검용: --out-dir의 벤치 빌드 파일을 적은 build_info.json만(템플릿 필요 없음)
+step_build_info() {
+  [ -n "$INFO_DIR" ] && [ -d "$INFO_DIR" ] || finish FAIL "build_info_needs_out_dir"
+  local files=() f
+  for f in "$INFO_DIR"/BoKo_bench* "$INFO_DIR"/override.cfg "$INFO_DIR"/run_bench.* "$INFO_DIR"/run_matrix.sh; do
+    [ -f "$f" ] && files+=("$f")
+  done
+  [ ${#files[@]} -gt 0 ] || finish FAIL "no_bench_files_in_out_dir"
+  local v
+  v="$("$TO" 30 "$GODOT_BIN" --version < /dev/null 2>/dev/null | tail -n 1 | tr -d '[:space:]')"
+  write_build_info "$INFO_DIR" "$INFO_PRESET" "$v" 0 "${files[@]}"
+  say "build-info: ${#files[@]} file(s) → $(basename "$INFO_DIR")/build_info.json"
 }
 
 case "$STEP" in
@@ -265,6 +304,7 @@ case "$STEP" in
   install) step_install; finish PASS "installed" ;;
   export) step_export; finish PASS "exported" ;;
   macos-local) step_macos_local; finish PASS "macos_local_ready" ;;
+  build-info) step_build_info; finish PASS "build_info_written" ;;
   all) step_fetch; step_verify; step_install; step_export; finish PASS "exported" ;;
   *) echo "unknown step: $STEP" >&2; exit 2 ;;
 esac

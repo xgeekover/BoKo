@@ -1,9 +1,48 @@
 extends GdUnitTestSuite
 ## PB — 개발용 성능 오버레이 `presentation/app/debug/perf_overlay.gd`(TEST_PLAN §3.13 PB-T09, PERFORMANCE_PLAN §1.3·T-10).
 ## **대역 사용**: FakePerfSource(모니터 값 고정). PerfOverlay·PerfSampler는 실물. headless로 만들어 행 목록·글을 본다(렌더 없음).
+## PB-T09 "릴리스 프로필에서는 오버레이가 만들어지지 않음"은 **App 조립 경로**로도 본다(수정 라운드 B-04 · Queen E-6): 실제 셸(main.tscn +
+## Autoload App.boot)을 release·test·bench 프로필로 부팅해 App이 붙인 오버레이와 InputManager.debug_reactions(디버그 키 반응)를 확인한다.
+## 셸 **대역**: TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink) — ShellFixture와 같은 길, 프로필만 App.boot 인수로.
 
+const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const ROOT: String = "user://test/perf_overlay_shell/"
 const ROWS: Array[StringName] = [&"fps", &"frame_ms", &"cpu_process", &"cpu_physics", &"cpu_script", &"cpu_render", &"gpu_render",
 		&"draw_calls", &"memory", &"nodes", &"vm_steps", &"os_usage"]
+
+var _shells: Array = []
+
+
+func after_test() -> void:
+	for sh: Variant in _shells:
+		var fx := sh as ShellFixture
+		await fx.close()
+		# DT-12: 셸 부팅·해제에서 예상 밖 BokoLog ERROR가 남으면 실패
+		assert_array(fx.mem_log.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(
+				fx.mem_log.unconsumed_errors())).is_empty()
+	_shells.clear()
+
+
+## 실제 셸을 그 프로필로 부팅(ShellFixture.open과 같은 순서 — 프로필 인수만 더함). release면 FakePlatform도 릴리스 빌드로.
+func _boot_shell(profile: StringName) -> ShellFixture:
+	var sh := ShellFixture.new()
+	_shells.append(sh)
+	var platform := FakePlatform.new()
+	platform.debug_build = profile != &"release" and profile != &"bench"
+	if profile == &"bench":
+		platform.build_features = PackedStringArray(["bench"])
+	sh.suite = self
+	sh.app = get_tree().root.get_node(^"App")
+	sh.mem_log = MemoryLogSink.new()
+	sh.services = TestServices.build({"real_catalogs": true, "real_assets": true, "log": sh.mem_log, "platform": platform,
+			"config": TestServices.default_config(ROOT)})
+	sh.main = (load(ShellFixture.MAIN_SCENE) as PackedScene).instantiate()
+	sh.main.set(&"auto_boot", false)
+	add_child(sh.main)
+	(sh.main.call(&"scene_manager") as SceneManager).transition_time_scale = 0.0
+	sh.app.call(&"boot", sh.main, sh.services, profile)
+	await sh.idle()
+	return sh
 
 
 func _overlay(src: FakePerfSource, profile: StringName = &"debug") -> PerfOverlay:
@@ -62,6 +101,26 @@ func test_perf_overlay_lists_cpu_gpu() -> void:
 	assert_object(PerfOverlay.create_if_allowed(&"test")).is_null()
 	assert_object(_overlay(FakePerfSource.new(), &"bench")).is_not_null()
 	assert_object(_overlay(FakePerfSource.new(), &"dev_scene")).is_not_null()
+	# App 조립 경로(B-04 · E-6): release·test 프로필로 부팅한 셸 = 오버레이 없음 · 디버그 키 반응 꺼짐 · 허브에 표본기 안 넘김
+	for profile: StringName in [&"release", &"test"]:
+		var sh: ShellFixture = await _boot_shell(profile)
+		assert_str(String(sh.app.call(&"get_boot_outcome"))).is_equal("started")
+		assert_object(sh.app.call(&"get_debug_overlay")).override_failure_message("%s profile got an overlay" % profile).is_null()
+		assert_int((sh.main.call(&"debug_root") as CanvasLayer).find_children("*", "PerfOverlay", true, false).size()).is_equal(0)
+		assert_bool(sh.input().debug_reactions).override_failure_message("%s profile reacts to debug keys" % profile).is_false()
+		assert_bool(sh.input().accepts(&"debug_overlay")).is_false()
+		assert_object(sh.scenes().content_args(Route.main_menu()).get("perf_sampler")).is_null()
+		await sh.close()
+		_shells.erase(sh)
+		assert_array(sh.mem_log.unconsumed_errors()).is_empty()
+	# 대조군: bench 프로필(벤치 빌드 = 릴리스 템플릿 + bench 태그) = 오버레이 하나(DebugRoot 자식, 숨김) · 디버그 키 반응 켜짐 · 표본기 넘김
+	var bench: ShellFixture = await _boot_shell(&"bench")
+	var ov := bench.app.call(&"get_debug_overlay") as PerfOverlay
+	assert_object(ov).is_not_null()
+	assert_object(ov.get_parent()).is_same(bench.main.call(&"debug_root"))
+	assert_bool(ov.visible).is_false()
+	assert_bool(bench.input().debug_reactions).is_true()
+	assert_object(bench.scenes().content_args(Route.main_menu()).get("perf_sampler")).is_same(ov.sampler())
 
 
 # F3(`debug_overlay`) 켜고 끄기 · 처음엔 숨김 · 자기 표본기 구동(계획 표 밖 — ID 없음)

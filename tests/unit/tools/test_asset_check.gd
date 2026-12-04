@@ -35,11 +35,13 @@ func _info(report: Dictionary, rel: String) -> Dictionary:
 func test_texture_sizes_within_budget() -> void:
 	# ① 위반 견본: 기대 목록과 정확히 같다 — TX-1(512 초과·밉맵 없음·VRAM 압축 아님) · TX-2(1024/아틀라스 2048 초과·무손실 아님·SVG 배율)
 	#    · TX-3(썸네일 512×288 초과) · .import 없음 · 풀 수 없는 그림 · 프로젝트 ETC2/ASTC 끔 · 메시 상한(§5.2 — glTF·GLB·OBJ·ArrayMesh)
-	#    / 대상 밖: .gdignore 폴더·tools/ / fbx는 경고만
+	#    / 대상 밖: .gdignore 폴더·tools/ / fbx·바이너리 .res·.scn은 경고만(머리 주석과 같게 — 수정 라운드 B-07)
 	var bad := AssetCheck.run(FIX + "bad/")
 	assert_array(_lines(bad, "violations", "ASSET_VIOLATION")).is_equal(_expected(FIX + "expected_bad.txt"))
-	assert_array(_lines(bad, "warnings", "ASSET_WARNING")).is_equal(
-			["ASSET_WARNING assets/models/legacy_rock.fbx MESH_NOT_PARSED fbx is not parsed by asset_check (budget not checked)"])
+	assert_array(_lines(bad, "warnings", "ASSET_WARNING")).is_equal([
+			"ASSET_WARNING assets/models/legacy_rock.fbx MESH_NOT_PARSED fbx is not parsed by asset_check (budget not checked)",
+			"ASSET_WARNING assets/models/rock_baked.res MESH_NOT_PARSED res is not parsed by asset_check (budget not checked)",
+			"ASSET_WARNING modules/demo_isle/scenes/hub_baked.scn MESH_NOT_PARSED scn is not parsed by asset_check (budget not checked)"])
 	assert_int(int(bad["textures"])).is_equal(8)
 	assert_dict(_info(bad, "assets/materials/big_albedo.png")).is_equal({"file": "assets/materials/big_albedo.png", "category": "3d",
 			"width": 1024, "height": 1024})
@@ -63,13 +65,14 @@ func test_texture_sizes_within_budget() -> void:
 			"--script", "res://tools/development/asset_check.gd", "--", "--root", FIX + "bad/"]), 120)
 	var out := String(cli["output"])
 	assert_int(int(cli["exit"])).override_failure_message(out).is_equal(1)
-	assert_str(out).contains("ASSET_CHECK RESULT: FAIL violations=17 files=14 textures=8 meshes=5 warnings=1")
+	assert_str(out).contains("ASSET_CHECK RESULT: FAIL violations=17 files=16 textures=8 meshes=5 warnings=3")
 	assert_int(out.count("ASSET_CHECK RESULT:")).is_equal(1)
 	assert_str(out).not_contains("ERROR:")   # 깨진 그림은 디코더에 넘기기 전에 거른다
 	var cli_ok := SubprocessRunner.run(PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", SubprocessRunner.repo_root(),
 			"--script", "res://tools/development/asset_check.gd", "--", "--root", FIX + "ok/"]), 120)
 	assert_int(int(cli_ok["exit"])).override_failure_message(String(cli_ok["output"])).is_equal(0)
 	assert_str(String(cli_ok["output"])).contains("ASSET_CHECK RESULT: PASS violations=0")
+	assert_str(String(cli_ok["output"])).not_contains("ERROR:")   # 예상 밖 엔진 ERROR 줄(DT-12)
 
 
 # 메시 분류·삼각형 세기(계획 표 밖 — §5.2 표 옮김 확인, ID 없음)
