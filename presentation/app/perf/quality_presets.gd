@@ -12,6 +12,13 @@ extends RefCounted
 ##   · 소품(그룹 PROP_GROUP의 MultiMeshInstance3D·GeometryInstance3D): 밀도(visible_instance_count 비율) · 보이는 거리(visibility_range_end)
 ##   · 입자(GPUParticles3D.amount_ratio): 입자 양 비율
 ##   · 발밑 원형 그림자(SH-4): 그룹 BLOB_SHADOW_GROUP 노드의 visible = low에서만 true
+##   · **Compatibility 색 맞추기(수정 라운드 V-1 — Queen D-051 E-4)**: gl_compatibility는 그림자를 켠 광원을 덧그리기 패스로 따로 그리고
+##     패스마다 sRGB로 바꾼 뒤 더한다(실측 — 땅 한 점: 환경광만 sRGB (95,167,110) + 햇빛만 (104,170,104) = 그림자 켬 (199,255,214),
+##     맞는 값 sRGB(선형 합) = (138,230,148) = low). 그래서 그림자를 켤 때 주 방향광 색을 채널마다 줄여 **위를 보는 면(땅)**이 low와 같은 색이
+##     되게 한다: sRGB(ρ·a) + sRGB(ρ·k·s·NL) = sRGB(ρ·(a + s·NL))를 반사율 ρ = SUN_MATCH_ALBEDO에서 푼 k(a = 환경광 선형 색 × 세기,
+##     s = 햇빛 선형 색 × 세기, NL = 위 방향과 햇빛 방향 코사인). 다른 반사율·면 방향은 대략 맞는다(검증 표 PHASE2_NOTES_FX1 N-FX1-07).
+##     그림자를 끄면 원래 색으로 되돌린다(메타 META_SUN_COLOR). 다른 렌더러(Forward+·Mobile)는 맞추지 않는다.
+##   · 그림자 가장자리: 부드러운 그림자 필터(SHADOW_FILTER — 계단 줄이기), 바이어스 SHADOW_BIAS·SHADOW_NORMAL_BIAS(acne), PSSM 첫 분할 SHADOW_SPLIT_1
 ## 퍼즐 SubViewport 값(render_scale·물리 픽셀 상한·편집 중 갱신 Hz — §5.10 SV-1·SV-2)은 표 값만 준다(적용은 P3 퍼즐 화면 — PB-T10).
 ## 프레임 제한(vsync·max_fps)은 품질과 무관(§6 표 "〃") — 설정 서비스가 적용한다.
 
@@ -22,6 +29,16 @@ const PROP_GROUP: StringName = &"boko_prop"       # 허브 소품(밀도·보이
 const BLOB_SHADOW_GROUP: StringName = &"boko_blob_shadow"   # 보코·NPC 발밑 원형 그림자(SH-4)
 const META_FULL_COUNT: StringName = &"boko_full_instance_count"   # 밀도를 줄이기 전 인스턴스 수(다시 올릴 때 기준)
 const QUALITY_ARG_PREFIX: String = "--quality="
+const META_SUN_COLOR: StringName = &"boko_sun_color_unmatched"      # 색 맞추기 전 주 방향광 색(되돌릴 때)
+const SUN_MATCH_ALBEDO: float = 0.5          # 색 맞추기 기준 반사율(0.3~0.7에서 땅·벽·돌·주황 오차 ≤ 7/255 — N-FX1-07 표)
+## 그림자 필터·바이어스·분할(표 §6 밖 — 정본에 없는 값, 수정 라운드 V-1 — 실제 창 비교 PHASE2_NOTES_FX1 N-FX1-08):
+##   필터 = 부드러운 그림자 높음(가장자리 계단이 가장 덜 보인다 — 낮음·중간은 집 그림자 가장자리 계단이 남았다, 광원 shadow_blur는 Compatibility에서
+##   차이 없음) · medium(정사영 30 m) 바이어스 = 엔진 기본(0.1 · 법선 1.0 — acne 없음) · high(PSSM 2분할 50 m)는 같은 바이어스에서 땅에 줄무늬
+##   acne → 0.3 · 법선 3.0(보코 그림자는 붙어 있음), 첫 분할을 50 m의 40 %(기본 10 %)까지 넓혀 가까운 그림자 해상도를 올린다
+const SHADOW_FILTER: Dictionary = {&"medium": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, &"high": RenderingServer.SHADOW_QUALITY_SOFT_HIGH}
+const SHADOW_BIAS: Dictionary = {&"medium": 0.2, &"high": 0.3}
+const SHADOW_NORMAL_BIAS: Dictionary = {&"medium": 2.0, &"high": 3.0}
+const SHADOW_SPLIT_1: float = 0.4
 
 ## §6 표 그대로(+ §5.4 SH-3 그림자 모드·거리·지도 크기). shadow_mode: -1 = 끔
 const TABLE: Dictionary = {
@@ -89,6 +106,7 @@ static func apply(quality: StringName, content_root: Node, viewport: Viewport = 
 	# --- 빛(SH-1~SH-3)
 	var sun: DirectionalLight3D = _primary_sun(nodes)
 	var want_shadow: bool = int(v["shadow_lights"]) > 0
+	var scene_env: Environment = _first_environment(nodes)
 	for n: Node in nodes:
 		if n is DirectionalLight3D:
 			var d := n as DirectionalLight3D
@@ -97,13 +115,19 @@ static func apply(quality: StringName, content_root: Node, viewport: Viewport = 
 			if on:
 				d.directional_shadow_mode = int(v["shadow_mode"]) as DirectionalLight3D.ShadowMode
 				d.directional_shadow_max_distance = float(v["shadow_max_distance"])
+				d.shadow_bias = float(SHADOW_BIAS.get(q, 0.1))
+				d.shadow_normal_bias = float(SHADOW_NORMAL_BIAS.get(q, 1.0))
+				d.directional_shadow_split_1 = SHADOW_SPLIT_1
 				report["shadow_light"] = String(content_root.get_path_to(d))
 				report["shadow_lights"] = int(report["shadow_lights"]) + 1
+			_match_sun_color(d, scene_env if on and compatibility_renderer() else null)
 		elif n is OmniLight3D or n is SpotLight3D:
 			(n as Light3D).shadow_enabled = false   # SH-2: 어떤 품질에서도 0
 	if want_shadow:
 		RenderingServer.directional_shadow_atlas_set_size(int(v["shadow_map_size"]), true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTER.get(q, RenderingServer.SHADOW_QUALITY_SOFT_HIGH))
 		report["shadow_map_size"] = int(v["shadow_map_size"])
+		report["sun_color_matched"] = sun != null and sun.has_meta(META_SUN_COLOR) and sun.light_color != sun.get_meta(META_SUN_COLOR)
 	# --- Environment(glow — §5.5: high만)
 	for n: Node in nodes:
 		var env: Environment = null
@@ -140,6 +164,58 @@ static func shadow_casters(content_root: Node) -> Array[Dictionary]:
 		if n is Light3D and (n as Light3D).shadow_enabled:
 			out.append({"path": String(content_root.get_path_to(n)), "type": n.get_class()})
 	return out
+
+
+## 지금 렌더러가 gl_compatibility인가(headless·더미면 프로젝트 설정 값)
+static func compatibility_renderer() -> bool:
+	var method: String = RenderingServer.get_current_rendering_method()
+	if method.is_empty() or method == "dummy":
+		method = String(ProjectSettings.get_setting("rendering/renderer/rendering_method", "gl_compatibility"))
+	return method == "gl_compatibility"
+
+
+## 색 맞추기 배율(채널 하나): sRGB(ρ·a) + sRGB(ρ·k·s) = sRGB(ρ·(a + s))를 k로 푼 값(s = 햇빛 × NL, 선형). s ≤ 0이면 1
+static func sun_match_scale(ambient_lin: float, sun_lin: float, albedo: float = SUN_MATCH_ALBEDO) -> float:
+	if sun_lin <= 1e-6:
+		return 1.0
+	var want: float = _to_srgb(albedo * (ambient_lin + sun_lin)) - _to_srgb(albedo * ambient_lin)
+	return clampf(_to_linear(want) / albedo / sun_lin, 0.0, 1.0)
+
+
+## env = null이면 원래 색으로(맞춘 적이 있으면). 아니면 원래 색 기준으로 채널마다 sun_match_scale
+static func _match_sun_color(sun: DirectionalLight3D, env: Environment) -> void:
+	if env == null:
+		if sun.has_meta(META_SUN_COLOR):
+			sun.light_color = sun.get_meta(META_SUN_COLOR)
+			sun.remove_meta(META_SUN_COLOR)
+		return
+	if not sun.has_meta(META_SUN_COLOR):
+		sun.set_meta(META_SUN_COLOR, sun.light_color)
+	var base: Color = sun.get_meta(META_SUN_COLOR)
+	var amb := Color(0, 0, 0)
+	if env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR or env.ambient_light_source == Environment.AMBIENT_SOURCE_BG:
+		var ac: Color = env.ambient_light_color if env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR else env.background_color
+		amb = ac.srgb_to_linear() * env.ambient_light_energy
+	var nl: float = clampf(sun.global_basis.z.y if sun.is_inside_tree() else sun.basis.z.y, 0.0, 1.0)
+	var sl: Color = base.srgb_to_linear()
+	var e: float = sun.light_energy * nl
+	var k := Color(sun_match_scale(amb.r, sl.r * e), sun_match_scale(amb.g, sl.g * e), sun_match_scale(amb.b, sl.b * e))
+	sun.light_color = Color(sl.r * k.r, sl.g * k.g, sl.b * k.b).linear_to_srgb()
+
+
+static func _to_srgb(x: float) -> float:
+	return x * 12.92 if x <= 0.0031308 else 1.055 * pow(x, 1.0 / 2.4) - 0.055
+
+
+static func _to_linear(c: float) -> float:
+	return c / 12.92 if c <= 0.04045 else pow((c + 0.055) / 1.055, 2.4)
+
+
+static func _first_environment(nodes: Array[Node]) -> Environment:
+	for n: Node in nodes:
+		if n is WorldEnvironment and (n as WorldEnvironment).environment != null:
+			return (n as WorldEnvironment).environment
+	return null
 
 
 # ------------------------------------------------------------------------------------------------

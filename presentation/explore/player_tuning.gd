@@ -16,6 +16,7 @@ const TURN_RATE: float = 12.0            # rad/s 지수 감쇠율 — 이동 방
 const TURN_IN_PLACE_MIN_DEG: float = 100.0   # 멈춰 있을 때 이보다 크게 방향을 바꾸면 제자리 회전(rig `turn`) 먼저
 const TURN_IN_PLACE_SEC: float = 0.25        # 제자리 회전 길이(GAME_DESIGN §3.3 turn 0.30 s보다 짧게 — 조작 지연 줄이기)
 const STOP_SPEED: float = 0.05           # 이보다 느리면 "멈춤"(제자리 회전 판단·idle)
+const MOVE_RELATCH_DEG: float = 5.0      # 이동 입력 방향이 이보다 크게 바뀌면 이동 기준 카메라 yaw를 다시 잡는다(A-02 — PlayerController._input_view_yaw)
 
 # --- 점프 (GAME_DESIGN §4.1.2: 최고 1.1 m, 코요테 0.12 s, 입력 버퍼 0.10 s) ---
 const GRAVITY: float = 20.0              # m/s² — 아이용 가벼운 점프(체공 약 0.66 s). Godot 기본 9.8보다 크게: 둥실 뜨는 느낌 줄이기
@@ -29,7 +30,9 @@ const BODY_RADIUS: float = 0.3           # m — 좁은 틈 0.8 m 통과
 const BODY_HEIGHT: float = 1.2           # m — 보코 키(UI_UX_SPEC §4.7 "보코 키 1.2 m")
 const STEP_HEIGHT: float = 0.3           # m — 계단 자동으로 오름(GAME_DESIGN §4.1.2) = 몸통 캡슐을 띄우는 높이 = 다리 광선 길이
 const LEG_RAY_OVERLAP: float = 0.05      # m — 다리 광선이 캡슐 아래 끝보다 이만큼 위(캡슐 안)에서 시작한다(틈 없이)
-const FLOOR_MAX_ANGLE_DEG: float = 46.0  # 이보다 가파르면 벽(미끄러져 내려옴)
+const FLOOR_MAX_ANGLE_DEG: float = 46.0  # 이보다 가파르면 벽(미끄러져 내려옴) — 다리 광선이 받치는 면도 PlayerController가 따로 본다(A-06)
+const STEEP_SLIDE_SPEED: float = 4.0     # m/s — 46°보다 가파른 면 위에서 내리막 쪽 수평 속도(정본에 없는 값 — 수정 라운드 A-06)
+const STEEP_SLIDE_ACCEL: float = 20.0    # m/s² — 그 속도까지(중력과 같은 값 — 약 0.2 s)
 const FLOOR_SNAP: float = 0.35           # m — 계단 내려갈 때 붙어 있기(STEP_HEIGHT 이상)
 const SAFE_MARGIN: float = 0.02
 
@@ -43,6 +46,7 @@ const INTERACT_KEEP_BONUS: float = 0.25  # 지금 고른 대상을 유지하는 
 const FALL_BELOW_SPAWN: float = 4.0      # 허브가 fall_limit를 주지 않으면: 시작 지점보다 이만큼 아래 = 섬 밖
 const FALL_RECOVER_DELAY_SEC: float = 1.0
 const SAFE_POINT_MIN_FLOOR_SEC: float = 0.25   # 이만큼 바닥에 서 있어야 "안전 지점"으로 기억
+const CLOUD_POP_SEC: float = 1.0         # 복귀 순간 "구름 퐁" 연출(발밑 구름 + 리그 fail {kind: fall}) 동안 조작을 받지 않는 시간(정본에 없는 값 — 수정 라운드 A-05)
 
 # --- 끼임 방지 (GAME_DESIGN §4.1.2 "충돌" 행의 보충 — 정본에 수치 없음) ---
 const STUCK_SEC: float = 0.6             # 이 시간 동안 아래 조건이면 끼임으로 본다

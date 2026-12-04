@@ -12,7 +12,7 @@ const MOVE_ACTIONS: Array[StringName] = [&"walk_forward", &"walk_back", &"walk_l
 const ALL_ACTIONS: Array[StringName] = [&"walk_forward", &"walk_back", &"walk_left", &"walk_right", &"run", &"jump", &"interact",
 		&"camera_orbit_left", &"camera_orbit_right"]
 const KEY_OF: Dictionary = {&"walk_forward": KEY_W, &"walk_back": KEY_S, &"walk_left": KEY_A, &"walk_right": KEY_D,
-		&"run": KEY_SHIFT, &"jump": KEY_SPACE, &"interact": KEY_E}
+		&"run": KEY_SHIFT, &"jump": KEY_SPACE, &"interact": KEY_E, &"camera_orbit_left": KEY_Q, &"camera_orbit_right": KEY_R}
 const STUCK_WINDOW_FRAMES: int = 60      # 1 s(물리 60 Hz)
 const STUCK_MIN_MOVE: float = 0.05       # m — "이동 0"의 판정 여유
 

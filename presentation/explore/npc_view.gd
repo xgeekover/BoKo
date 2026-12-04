@@ -7,14 +7,16 @@ extends Node3D
 
 signal interacted(npc_id: StringName)
 
-const BODY_RADIUS: float = 0.35
-const BODY_HEIGHT: float = 1.3
+const BODY_RADIUS: float = 0.35     # 자리 표시 몸(리그 없음)의 반지름 = 그때 충돌 반지름
+const BODY_HEIGHT: float = 1.3      # 충돌 원기둥 높이(보코가 점프해 올라서지 못하게 — 리그 모양과 무관)
+const MIN_BODY_RADIUS: float = 0.2  # 리그가 아주 가늘어도 이보다 작게 두지 않는다
 const BUBBLE_HEIGHT: float = 1.9
 const TURN_RATE: float = 8.0       # 1/s — 돌아보기 감쇠
 
 @export var npc_id: StringName = &""
 
 var _rig: CharacterRig = null
+var _body_shape: CylinderShape3D = null
 var _rig_socket: Node3D = null
 var _placeholder: Node3D = null
 var _interactable: Interactable = null
@@ -30,10 +32,10 @@ func _init() -> void:
 	body.collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_NPC)
 	body.collision_mask = 0
 	var shape := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = BODY_RADIUS
-	capsule.height = BODY_HEIGHT
-	shape.shape = capsule
+	_body_shape = CylinderShape3D.new()     # 세로 원기둥 — 돌아볼 때 모서리로 보코를 밀지 않는다. 반지름은 리그 모양에 맞춘다(_fit_body)
+	_body_shape.radius = BODY_RADIUS
+	_body_shape.height = BODY_HEIGHT
+	shape.shape = _body_shape
 	shape.position = Vector3(0.0, BODY_HEIGHT * 0.5, 0.0)
 	body.add_child(shape)
 	add_child(body)
@@ -83,6 +85,25 @@ func set_rig(rig: CharacterRig) -> void:
 		_rig.state_finished.connect(_on_rig_state_finished)
 		_rig.set_locomotion(0.0)
 	_placeholder.visible = _rig == null
+	_fit_body()
+
+
+## 충돌 반지름(수정 라운드 A-04 — 예전엔 모든 NPC가 0.35 m 캡슐이라 상자 NPC 몸·팔(0.49 m)·거북(0.74 m) 속으로 보코가 들어갔다):
+## 리그의 보이는 메시(쉬는 자세 — 숨긴 효과·발밑 원형 그림자 제외)가 몸 높이 안에서 세로축으로부터 가장 먼 수평 거리. 구체 리그 클래스를
+## 모른다(MeshInstance3D만 본다 — §9). 리그가 없거나 보이는 메시가 없으면 자리 표시 몸 반지름.
+func _fit_body() -> void:
+	if _body_shape == null:
+		return
+	var radius: float = BODY_RADIUS
+	if _rig != null:
+		var seen: float = PropCollision.meshes_footprint_radius(_rig, self, 0.0, BODY_HEIGHT, QualityPresets.BLOB_SHADOW_GROUP)
+		if seen > 0.0:                       # 보이는 메시가 없는 리그(시험 대역 등)는 자리 표시 몸 반지름 그대로
+			radius = maxf(seen, MIN_BODY_RADIUS)
+	_body_shape.radius = radius
+
+
+func get_body_radius() -> float:
+	return _body_shape.radius if _body_shape != null else BODY_RADIUS
 
 
 func get_rig() -> CharacterRig:

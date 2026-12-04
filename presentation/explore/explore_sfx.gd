@@ -7,6 +7,8 @@ extends Node
 ##     느리게 걸으면 간격이 길어지고(최대 MAX_INTERVAL_SEC), 멈추면 소리가 없다. 착지 직후 AFTER_LAND_QUIET_SEC 동안은 쉰다(겹침 방지).
 ##   · 점프 `core.sfx.jump`(PlayerController.jumped) · 착지 `core.sfx.land`(landed — 아래 속도 ≥ LAND_MIN_FALL_SPEED만, 계단 한 단은 없음)
 ##   · 상호작용 `core.sfx.interact`(interacted — NPC·게시판)
+##   · 구름 퐁(cloud_popped — 낙하 복귀, 수정 라운드 A-05) = `core.sfx.land`("폭신 퐁" — GAME_DESIGN §10의 `core.sfx.fall` + `cloud_puff`
+##     키는 자산 키 표에 아직 없다 → 그 키가 생기면 CLOUD_POP을 바꾼다, 메모 정본 변경 요청)
 ## 수치는 이 파일 상수 표 한 곳(정본 없음 — GAME_DESIGN §10 효과음 목록에 간격 규칙이 없다, 메모 N-D06). 일시정지 중에는 허브와 함께 멈춘다
 ## (부모 PAUSABLE). 낙하 복귀 중에는 소리 없음.
 
@@ -14,6 +16,7 @@ const FOOT: StringName = &"core.sfx.foot_grass"
 const JUMP: StringName = &"core.sfx.jump"
 const LAND: StringName = &"core.sfx.land"
 const INTERACT: StringName = &"core.sfx.interact"
+const CLOUD_POP: StringName = &"core.sfx.land"
 const WALK_STRIDE: float = 0.9          # m — 걷기 속도(3.0 m/s)에서 약 0.30 s 간격
 const RUN_STRIDE: float = 1.4           # m — 달리기 속도(5.5 m/s)에서 약 0.25 s 간격
 const MIN_STEP_SPEED: float = 0.4       # m/s 아래는 발소리 없음(제자리 회전·멈추기 직전)
@@ -40,6 +43,8 @@ func bind(player: PlayerController, audio: AudioManager) -> void:
 		player.landed.connect(_on_landed)
 	if not player.interacted.is_connected(_on_interacted):
 		player.interacted.connect(_on_interacted)
+	if not player.cloud_popped.is_connected(_on_cloud_popped):
+		player.cloud_popped.connect(_on_cloud_popped)
 	_distance = WALK_STRIDE * 0.5     # 걷기 시작하고 반 보폭 뒤 첫 발소리
 	_has_last = false
 
@@ -99,3 +104,9 @@ func _on_landed(fall_speed: float) -> void:
 func _on_interacted(_target_id: StringName) -> void:
 	if _audio != null:
 		_audio.play_sfx(INTERACT)
+
+
+func _on_cloud_popped() -> void:
+	if _audio != null:
+		_quiet = AFTER_LAND_QUIET_SEC
+		_audio.play_sfx(CLOUD_POP)

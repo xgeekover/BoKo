@@ -42,6 +42,9 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(예상 밖 오류 — 수정 라운드 "자기 suite 예상 밖 ERROR")
+	if _mem != null:
+		assert_array(_mem.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_mem.unconsumed_errors())).is_empty()
 	if _d != null:
 		await _d.close()
 	if _audio != null and is_instance_valid(_audio):
@@ -168,6 +171,29 @@ func test_walk_run_jump_interact_drive_the_real_rig_and_sounds() -> void:
 	assert_int(_audio.played_count(ExploreSfx.INTERACT)).is_equal(1)
 	assert_bool(seen.has(&"walk") and seen.has(&"run")).is_true()
 	assert_array(_mem.unconsumed_errors()).is_empty()
+
+
+## 섬 밖 낙하 → 1.0 s 뒤 복귀 지점에서 구름 퐁(수정 라운드 A-05): 실제 보코 리그가 fail(쏙 → 퐁)을 재생하고 끝나면 idle,
+## 발밑 구름이 보였다 사라지고, 구름 퐁 소리(ExploreSfx.CLOUD_POP) 한 번
+func test_falling_off_pops_the_real_rig_on_a_cloud_with_a_sound() -> void:
+	var p: PlayerController = _d.player()
+	var rig: ProceduralRig = _proc(p.get_rig())
+	var finished: Array[StringName] = []
+	rig.state_finished.connect(func(s: StringName) -> void: finished.append(s))
+	p.place_at(Vector3(0.0, 0.0, 17.5), Vector3.BACK)
+	await _d.physics(5)
+	_audio.clear_play_log()
+	_d.key(&"walk_forward", true)
+	assert_bool(await _d.until(func() -> bool: return p.recoveries > 0, 5.0)).is_true()
+	_d.key(&"walk_forward", false)
+	assert_str(String(rig.get_current_state())).is_equal("fail")
+	assert_bool((p.get_node(^"CloudPuff") as Node3D).visible).is_true()
+	assert_int(_audio.played_count(ExploreSfx.CLOUD_POP)).is_equal(1)
+	assert_bool(await _d.until(func() -> bool: return finished.has(&"fail"), 2.0)).is_true()
+	await _d.physics(3)
+	assert_str(String(rig.get_current_state())).is_equal("idle")
+	assert_bool((p.get_node(^"CloudPuff") as Node3D).visible).is_false()
+	assert_bool(p.is_on_floor()).is_true()
 
 
 func test_closing_the_hub_leaves_no_orphans() -> void:

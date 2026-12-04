@@ -133,22 +133,37 @@ func test_manual_orbit_is_damped_and_speed_limited() -> void:
 	assert_float(absf(angle_difference(settled, _cam.get_view_yaw()))).is_less(0.001)
 
 
+## 카메라 앞쪽 ±60°(ALIGN_FORWARD_DEG) 안으로 걷는 대상(수정 라운드 A-02 전에는 -90° = 옆걸음으로 시험했다 — 옆걸음은 이제 정렬하지 않는다)
 func test_auto_align_waits_then_turns_behind_moving_target() -> void:
 	_cam.follow(_target)
 	_steps(1)
-	_target.rotation.y = deg_to_rad(-90.0)     # 동쪽(+X)을 보고 걷는다
+	_target.rotation.y = deg_to_rad(-50.0)     # 북동쪽(앞 오른쪽)을 보고 걷는다
+	var step: Vector3 = ExploreLocomotion.facing_of(_target.rotation.y) * 3.0 * DT
 	var yaw0: float = _cam.get_view_yaw()
 	for i: int in range(80):                    # 1.33 s — 아직 지연 시간 안
-		_target.position.x += 3.0 * DT
+		_target.position += step
 		_cam.step(DT)
 	assert_float(absf(angle_difference(yaw0, _cam.get_view_yaw()))).is_less(0.01)
 	var prev: float = _cam.get_view_yaw()
 	for i: int in range(240):
-		_target.position.x += 3.0 * DT
+		_target.position += step
 		_cam.step(DT)
 		assert_float(absf(angle_difference(prev, _cam.get_view_yaw()))).is_less_equal(CameraTuning.ALIGN_MAX_SPEED * DT + 1e-5)
 		prev = _cam.get_view_yaw()
-	assert_float(absf(rad_to_deg(angle_difference(_cam.get_view_yaw(), deg_to_rad(-90.0))))).is_less(10.0)
+	assert_float(absf(rad_to_deg(angle_difference(_cam.get_view_yaw(), deg_to_rad(-50.0))))).is_less(5.0)
+	assert_bool(_cam.is_target_on_screen(_target.global_position + Vector3.UP * 1.2)).is_true()
+
+
+## 옆걸음(카메라 기준 90° — D·A만 누름)은 정렬하지 않는다(A-02 — 이동이 카메라 기준이라 정렬하면 원을 그린다)
+func test_sideways_walking_target_does_not_turn_the_camera() -> void:
+	_cam.follow(_target)
+	_steps(1)
+	_target.rotation.y = deg_to_rad(-90.0)     # 동쪽(+X) — 카메라는 북쪽을 본다
+	var yaw0: float = _cam.get_view_yaw()
+	for i: int in range(300):
+		_target.position.x += 3.0 * DT
+		_cam.step(DT)
+	assert_float(absf(angle_difference(yaw0, _cam.get_view_yaw()))).is_less(0.01)
 	assert_bool(_cam.is_target_on_screen(_target.global_position + Vector3.UP * 1.2)).is_true()
 
 
@@ -223,3 +238,24 @@ func test_two_shot_shows_both_and_follow_resumes() -> void:
 	_cam.set_mode(CameraController.Mode.EXPLORE_FOLLOW, 0.0)
 	_steps(2)
 	assert_float((_pivot() - _cam.get_camera().global_position).length()).is_equal_approx(CameraTuning.FOLLOW_DISTANCE, 0.3)
+
+
+## A-03(수정 라운드): 벽 때문에 팔이 1 m 남짓으로 당겨진 채(높이각을 올리지 않는 길이) 대상이 1.1 m 점프 — 바라보는 점은 수직으로 느리게
+## 따라가므로(FOLLOW_RATE_Y) 머리 점이 화면 위로 나가던 경우. 카메라를 기울여 머리 점이 늘 화면 안
+func test_jump_with_a_short_arm_keeps_the_head_on_screen() -> void:
+	_cam.follow(_target)
+	_wall(Vector3(0.0, 2.0, 1.5), Vector3(12.0, 8.0, 0.4))    # 대상 뒤 1.5 m 벽 → 팔 약 1.3 m(1 m 넘음 — 높이각 그대로)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_steps(2)
+	assert_float(_cam.get_distance()).is_between(CameraTuning.MIN_DISTANCE, 1.6)
+	assert_float(rad_to_deg(_cam.get_pitch())).is_equal_approx(CameraTuning.PITCH_DEG, 0.5)   # 높이각은 그대로인 경우
+	var v: float = PlayerTuning.jump_velocity()
+	var off: int = 0
+	for i: int in range(60):                                     # 1 s — 오르고 내려옴
+		_target.position.y = maxf(_target.position.y + v * DT, 0.0)
+		v -= PlayerTuning.GRAVITY * DT
+		_cam.step(DT)
+		if not _cam.is_target_on_screen(_target.global_position + Vector3.UP * CameraTuning.HEAD_HEIGHT):
+			off += 1
+	assert_int(off).override_failure_message("head off screen in %d of 60 frames during the jump" % off).is_equal(0)

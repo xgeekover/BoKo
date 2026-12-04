@@ -2,10 +2,11 @@ class_name PlayerController
 extends CharacterBody3D
 ## 탐험 모드 물리 이동(ARCHITECTURE §5.15 — 허브 씬 Player, player.tscn). 걷기·달리기(입력 세기·달리기 키)·이동 방향으로 몸 돌리기·
 ## 제자리 회전(멈춘 채 크게 방향을 바꿀 때 — rig `turn`)·점프(코요테·입력 버퍼)·상호작용(InteractionArea가 고른 대상 하나)·
-## 경사(floor_max_angle 46° — 미끄러지지 않음)·계단 오르기(step up ≤ 0.3 m — 몸통 캡슐을 0.3 m 띄우고 그 아래를 "다리" 광선
+## 경사(floor_max_angle 46° — 그보다 완만하면 미끄러지지 않음, 가파르면 오르지 못하고 미끄러져 내려옴: 다리 광선이 받치는 면도 따로 본다 — A-06)·계단 오르기(step up ≤ 0.3 m — 몸통 캡슐을 0.3 m 띄우고 그 아래를 "다리" 광선
 ## SeparationRayShape3D가 받친다: 광선이 다음 단 윗면에 닿으면 몸을 들어 올린다 — Godot 문서의 계단 방식)·좁은 틈(지름 0.6 m)·
 ## 끼임 방지(StuckWatchdog)·
-## 섬 밖 낙하 → 1.0 s 뒤 **정해진 복귀 지점**(허브가 준 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것, 없으면 시작 지점 — 벌점 없음).
+## 섬 밖 낙하 → 1.0 s 뒤 **정해진 복귀 지점**(허브가 준 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것, 없으면 시작 지점 — 벌점 없음)에
+## **구름 퐁**(GAME_DESIGN §4.1.2·§3.4 — 발밑에 작은 구름이 퐁 나타나 받아 주고 리그 `fail {kind: fall}`, CLOUD_POP_SEC 동안 조작 쉼 — 수정 라운드 A-05).
 ## 모양·애니메이션은 주입받은 CharacterRig의 set_locomotion·play_state만 부른다 — 구체 리그 클래스를 모른다(§9, 리그 교체 시험).
 ## 리그가 없으면 자리 표시 캡슐을 보인다(P2 시험 허브 — 보코 리그 연결은 P2-D).
 ## 입력은 InputManager만(EXPLORE 문맥일 때만 값이 나온다 — 모달·퍼즐 중 이동 0). 퍼즐 모드에는 없다(REQ-MODE-902).
@@ -16,10 +17,13 @@ signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 
 signal unstuck(recovered_to_point: bool)             # 끼임 감시가 빠져나오기를 했다(진단 — 1단계 들어 올림 false · 2단계 복귀 지점 true)
 signal jumped()                                      # 점프가 시작됐다(P2-D — 효과음·진단. 계약 신호 3개는 그대로)
 signal landed(fall_speed: float)                     # 공중(≥ LAND_MIN_AIR_SEC)에서 바닥에 닿았다 — fall_speed = 닿기 직전 아래 속도 m/s(P2-D 효과음)
+signal cloud_popped()                                # 낙하 복귀 순간 "구름 퐁"이 시작됐다(수정 라운드 A-05 — 효과음·진단)
 
 const BODY_CENTER: float = PlayerTuning.BODY_HEIGHT * 0.5
 const SECOND_TRIP_WINDOW_SEC: float = 3.0
 const LAND_MIN_AIR_SEC: float = 0.12        # 이보다 짧은 공중(계단 한 단 등)은 착지로 치지 않는다
+const CLOUD_PUFF_SCALE: float = 0.55        # 구름 퐁 구름 크기(생성기 구름 약 2.2 m 폭 → 약 1.2 m — 보코 발밑을 덮는다)
+const CLOUD_PUFF_LIFT: float = 0.1          # 발밑에서 이만큼 위가 구름 가운데(윗면 약 0.35 m — 리그가 쏙 가라앉는 깊이)
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -48,6 +52,13 @@ var _recovering: bool = false
 var _recover_left: float = 0.0
 var _since_trip: float = 999.0
 var _air_time: float = 0.0
+var _cloud: MeshInstance3D = null   # 발밑 구름(구름 퐁 — 평소 숨김)
+var _popping: bool = false
+var _pop_left: float = 0.0
+var _pop_tween: Tween = null
+var _move_yaw: float = 0.0          # 이동 입력을 세계 방향으로 바꿀 때 쓰는 카메라 yaw — 같은 입력을 누르는 동안 고정(A-02)
+var _move_latch := Vector2.ZERO     # 그 yaw를 잡을 때의 이동 입력(이것과 MOVE_RELATCH_DEG 넘게 달라지면 다시 잡는다)
+var _steep_normal := Vector3.ZERO   # 이번 프레임 발밑·앞 발끝의 가파른 면 법선(없으면 ZERO — A-06, 끼임 감시가 벽으로 본다)
 
 var jumps: int = 0                 # 진단·시험: 점프 횟수
 ## 계측 구간(PERFORMANCE_PLAN §1.2 `player_ms` — "탐험 PlayerController 물리 처리", 감싸기는 presentation 쪽에서만): 주면 물리 처리 한 번이
@@ -65,7 +76,7 @@ func _init() -> void:
 	floor_constant_speed = true
 	floor_block_on_wall = true
 	safe_margin = PlayerTuning.SAFE_MARGIN
-	# 몸통 캡슐(발밑 0.3 m 위부터 머리 1.2 m까지) + 다리 광선(발밑까지 — 계단·경사에서 몸을 받친다, slide_on_slope 끔 = 경사에서 미끄러지지 않음)
+	# 몸통 캡슐(발밑 0.3 m 위부터 머리 1.2 m까지) + 다리 광선(발밑까지 — 계단·경사에서 몸을 받친다, slide_on_slope 끔 = 계단 모서리에서도 위로 받침. 46°보다 가파른 면은 _steep_normal_at이 따로 본다)
 	var shape := CollisionShape3D.new()
 	shape.name = "Body"
 	var capsule := CapsuleShape3D.new()
@@ -88,6 +99,8 @@ func _init() -> void:
 	add_child(_rig_socket)
 	_placeholder = _make_placeholder()
 	add_child(_placeholder)
+	_cloud = _make_cloud_puff()
+	add_child(_cloud)
 	_interaction = InteractionArea.new()
 	_interaction.name = "InteractionArea"
 	_interaction.position = Vector3(0.0, BODY_CENTER, 0.0)
@@ -166,6 +179,8 @@ func place_at(target_position: Vector3, facing: Vector3) -> void:
 	_coyote = 0.0
 	_floor_time = 0.0
 	_air_time = 0.0
+	_move_latch = Vector2.ZERO
+	_stop_cloud_pop()
 	_watchdog.reset()
 	_push_locomotion(0.0)
 	if _camera != null and _camera.is_inside_tree():
@@ -193,6 +208,11 @@ func get_fall_limit() -> float:
 
 func is_recovering() -> bool:
 	return _recovering
+
+
+## 복귀 지점에서 "구름 퐁" 연출 중(조작을 받지 않는다)
+func is_cloud_popping() -> bool:
+	return _popping
 
 
 func get_last_safe_position() -> Vector3:
@@ -250,16 +270,27 @@ func _physics_step(delta: float) -> void:
 	if _recovering:
 		_process_recovery(delta)
 		return
-	var accepting: bool = _input_enabled and _input != null
+	if _popping:
+		_pop_left -= delta
+		if _pop_left <= 0.0:
+			_stop_cloud_pop()
+	var accepting: bool = _input_enabled and _input != null and not _popping
 	var move: Vector2 = _input.get_move_vector() if accepting else Vector2.ZERO
 	var run_held: bool = _input.is_run_held() if accepting else false
-	var view_yaw: float = _camera.get_view_yaw() if _camera != null else 0.0
-	var dir: Vector3 = ExploreLocomotion.world_direction(move, view_yaw)
+	var dir: Vector3 = ExploreLocomotion.world_direction(move, _input_view_yaw(move))
 	var strength: float = dir.length()
 	var on_floor: bool = is_on_floor()
 	var hspeed: float = get_horizontal_speed()
+	# --- 가파른 비탈(A-06): 다리 광선은 닿은 면이 무엇이든 위로 받치므로(slide_on_slope 끔 — 계단 모서리에서 필요) 46°보다 가파른 면은
+	#     여기서 따로 본다 — 발밑이 가파르면 미끄러져 내려오고(점프·안전 지점 없음), 발밑·이동 방향 앞 발끝이 가파르면 오르막 쪽 속도를 뺀다
+	var steep_under: Vector3 = _steep_normal_at(global_position) if on_floor else Vector3.ZERO
+	var steep_ahead: Vector3 = steep_under
+	if steep_ahead == Vector3.ZERO and on_floor and strength > 0.0:
+		steep_ahead = _steep_normal_at(global_position + dir.normalized() * PlayerTuning.BODY_RADIUS)
+	_steep_normal = steep_ahead
+	var walkable: bool = on_floor and steep_under == Vector3.ZERO
 	# --- 바닥·점프 시간
-	if on_floor:
+	if walkable:
 		_coyote = PlayerTuning.COYOTE_SEC
 		_floor_time += delta
 	else:
@@ -274,7 +305,7 @@ func _physics_step(delta: float) -> void:
 		rotation.y = wrapf(_turn_from + angle_difference(_turn_from, _turn_to) * t, -PI, PI)
 	elif strength > 0.0:
 		var want_yaw: float = ExploreLocomotion.yaw_of(dir)
-		if on_floor and ExploreLocomotion.needs_turn_in_place(rotation.y, want_yaw, hspeed):
+		if walkable and ExploreLocomotion.needs_turn_in_place(rotation.y, want_yaw, hspeed):
 			_start_turn_in_place(want_yaw)
 		else:
 			rotation.y = ExploreLocomotion.turn_toward(rotation.y, want_yaw, PlayerTuning.TURN_RATE, delta)
@@ -282,7 +313,11 @@ func _physics_step(delta: float) -> void:
 	var target_vel := Vector3.ZERO
 	if strength > 0.0 and _turn_left <= 0.0:
 		target_vel = dir.normalized() * ExploreLocomotion.target_speed(strength, run_held)
+	if steep_ahead != Vector3.ZERO:
+		target_vel = _without_uphill(target_vel, steep_ahead)
 	var hv: Vector3 = ExploreLocomotion.approach_velocity(velocity, target_vel, on_floor, delta)
+	if steep_under != Vector3.ZERO:
+		hv = _slide_down(_without_uphill(hv, steep_under), velocity, steep_under, delta)
 	# --- 수직 속도·점프
 	var vy: float = velocity.y
 	if on_floor and vy <= 0.0:
@@ -319,7 +354,7 @@ func _physics_step(delta: float) -> void:
 	var vertical: bool = absf(velocity.y) > 0.5
 	if _watchdog.update(delta, wants_move, moved, blocked, on_floor, vertical):
 		_unstick()
-	# --- 안전 지점 기억
+	# --- 안전 지점 기억(가파른 비탈 위는 안전 지점이 아니다 — _floor_time이 0)
 	if on_floor and _floor_time >= PlayerTuning.SAFE_POINT_MIN_FLOOR_SEC:
 		_last_safe = global_position
 	# --- 섬 밖 낙하
@@ -334,6 +369,21 @@ func _physics_step(delta: float) -> void:
 		_interaction.clear()
 
 
+## 이동 기준 카메라 yaw(A-02): 이동 입력을 새로 누르거나 방향을 MOVE_RELATCH_DEG 넘게 바꾸면, 또는 카메라를 손으로 돌리는 중이면 지금 카메라
+## yaw로 다시 잡는다. 같은 입력을 누르고 있는 동안 **자동 정렬로** 카메라가 돌아도 기준은 그대로 — 카메라가 돌면 "오른쪽"도 같이 돌아
+## 옆·비스듬히 누르는 동안 원을 그리던 되먹임을 끊는다(카메라는 걷는 방향 뒤로 돌아 멈추고, 보코는 누른 방향으로 곧게 간다).
+func _input_view_yaw(move: Vector2) -> float:
+	var cam_yaw: float = _camera.get_view_yaw() if _camera != null else 0.0
+	if move.length_squared() < 1e-6:
+		_move_latch = Vector2.ZERO
+		_move_yaw = cam_yaw
+	elif _move_latch == Vector2.ZERO or absf(move.angle_to(_move_latch)) > deg_to_rad(PlayerTuning.MOVE_RELATCH_DEG) \
+			or (_camera != null and _camera.is_turning_by_hand()):
+		_move_latch = move
+		_move_yaw = cam_yaw
+	return _move_yaw
+
+
 func _start_turn_in_place(want_yaw: float) -> void:
 	_turn_from = rotation.y
 	_turn_to = want_yaw
@@ -342,11 +392,57 @@ func _start_turn_in_place(want_yaw: float) -> void:
 		_rig.play_state(&"turn", {"direction": ExploreLocomotion.turn_direction_name(_turn_from, _turn_to)})
 
 
-## 입력 방향을 막는 가파른 면에 닿아 있는가(벽 밀기 = 끼임 아님)
+## 이 자리 발밑(다리 광선 자리) 면의 법선이 FLOOR_MAX_ANGLE_DEG보다 가파르면 그 법선, 아니면 Vector3.ZERO(A-06).
+## 광선 = 다리 광선과 같은 구간(발 위 STEP_HEIGHT + 겹침 → 발 아래 0.1 m). 거의 수직인 면(n.y ≤ 0.05 — 벽 옆면 모서리)은 벽이 맡으니 뺀다.
+func _steep_normal_at(feet: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return Vector3.ZERO
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return Vector3.ZERO
+	var top: Vector3 = feet + Vector3.UP * (PlayerTuning.STEP_HEIGHT + PlayerTuning.LEG_RAY_OVERLAP)
+	var q := PhysicsRayQueryParameters3D.create(top, feet + Vector3.DOWN * 0.1, PlayerTuning.bit(PlayerTuning.LAYER_WORLD), [get_rid()])
+	var hit: Dictionary = space.intersect_ray(q)
+	if hit.is_empty():
+		return Vector3.ZERO
+	var n: Vector3 = hit["normal"]
+	if n.y < cos(floor_max_angle) and n.y > 0.05:
+		return n
+	return Vector3.ZERO
+
+
+## 수평 속도에서 가파른 면 오르막 쪽 성분을 뺀다(법선의 수평 성분 = 내리막 쪽)
+static func _without_uphill(v: Vector3, steep: Vector3) -> Vector3:
+	var down := Vector3(steep.x, 0.0, steep.z)
+	if down.length_squared() < 1e-8:
+		return v
+	down = down.normalized()
+	var into: float = v.dot(-down)
+	if into <= 0.0:
+		return v
+	return v + down * into
+
+
+## 가파른 면 위: 내리막 쪽으로 미끄러진다 — 지난 프레임 내리막 속도에서 STEEP_SLIDE_ACCEL로 STEEP_SLIDE_SPEED까지(땅 감속을 받지 않는다)
+static func _slide_down(v: Vector3, prev: Vector3, steep: Vector3, delta: float) -> Vector3:
+	var down := Vector3(steep.x, 0.0, steep.z)
+	if down.length_squared() < 1e-8:
+		return v
+	down = down.normalized()
+	var want: float = minf(maxf(prev.dot(down), 0.0) + PlayerTuning.STEEP_SLIDE_ACCEL * delta, PlayerTuning.STEEP_SLIDE_SPEED)
+	var along: float = v.dot(down)
+	if along >= want:
+		return v
+	return v + down * (want - along)
+
+
+## 입력 방향을 막는 가파른 면에 닿아 있는가(벽 밀기 = 끼임 아님). 46°보다 가파른 비탈(다리 광선이 받쳐 충돌로는 안 보인다 — A-06)도 벽
 func _blocked_by_wall(dir: Vector3) -> bool:
 	if dir.length_squared() < 1e-6:
 		return false
 	var d: Vector3 = dir.normalized()
+	if _steep_normal != Vector3.ZERO and Vector3(_steep_normal.x, 0.0, _steep_normal.z).normalized().dot(d) < -0.2:
+		return true
 	for i: int in range(get_slide_collision_count()):
 		var c: KinematicCollision3D = get_slide_collision(i)
 		var n: Vector3 = c.get_normal()
@@ -391,11 +487,49 @@ func _process_recovery(delta: float) -> void:
 		_camera.hold(false)
 	place_at(target, _spawn - target)
 	recoveries += 1
+	_start_cloud_pop()
 	fell_and_recovered.emit()
 
 
+## 구름 퐁(A-05): 발밑 구름이 퐁 커졌다 잠깐 받친 뒤 줄어 사라진다 + 리그 `fail {kind: fall}`(쏙 가라앉았다 퐁 튕김·웃음 — P2-A 연출).
+## CLOUD_POP_SEC 동안 이동·점프·상호작용을 받지 않는다(연출이 보이게). place_at(다른 순간 이동)이 끊는다.
+func _start_cloud_pop() -> void:
+	_popping = true
+	_pop_left = PlayerTuning.CLOUD_POP_SEC
+	_cloud.visible = true
+	_cloud.scale = Vector3.ONE * 0.2
+	if _pop_tween != null and _pop_tween.is_valid():
+		_pop_tween.kill()
+	var d: float = PlayerTuning.CLOUD_POP_SEC
+	var full := Vector3.ONE * CLOUD_PUFF_SCALE
+	_pop_tween = create_tween()
+	_pop_tween.tween_property(_cloud, "scale", full * 1.15, 0.15 * d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pop_tween.tween_property(_cloud, "scale", full, 0.1 * d)
+	_pop_tween.tween_interval(0.45 * d)
+	_pop_tween.tween_property(_cloud, "scale", full * 0.05, 0.25 * d).set_ease(Tween.EASE_IN)
+	_pop_tween.tween_callback(_hide_cloud)
+	if _rig != null:
+		_rig.play_state(&"fail", {"kind": &"fall"})
+	cloud_popped.emit()
+
+
+func _stop_cloud_pop() -> void:
+	_popping = false
+	_pop_left = 0.0
+	if _pop_tween != null and _pop_tween.is_valid():
+		_pop_tween.kill()
+	_pop_tween = null
+	_hide_cloud()
+
+
+func _hide_cloud() -> void:
+	if _cloud != null:
+		_cloud.visible = false
+		_cloud.scale = Vector3.ONE * CLOUD_PUFF_SCALE
+
+
 func _on_action(action: StringName) -> void:
-	if not _input_enabled or _recovering or not is_inside_tree() or not can_process():
+	if not _input_enabled or _recovering or _popping or not is_inside_tree() or not can_process():
 		return
 	if action == &"jump":
 		_jump_buffer = PlayerTuning.JUMP_BUFFER_SEC
@@ -434,6 +568,19 @@ func _push_locomotion(ratio: float) -> void:
 		return
 	_locomotion = ratio
 	_rig.set_locomotion(ratio)
+
+
+## 구름 퐁 구름(절차 로우폴리 구름 — LowPolyProps.cloud, 기본 팔레트 구름색). 발밑 가운데, 평소 숨김, 그림자 없음
+func _make_cloud_puff() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "CloudPuff"
+	var palette := LowPolyPalette.new()
+	mi.mesh = LowPolyProps.cloud(palette, 1).commit(palette.vertex_material())
+	mi.position = Vector3(0.0, CLOUD_PUFF_LIFT, 0.0)
+	mi.scale = Vector3.ONE * CLOUD_PUFF_SCALE
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	return mi
 
 
 ## 리그가 없을 때 보이는 자리 표시 몸(캡슐 + 앞 표시 — 방향이 보이게)

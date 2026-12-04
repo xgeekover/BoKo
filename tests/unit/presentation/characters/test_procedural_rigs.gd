@@ -233,6 +233,7 @@ func test_unbuildable_cosmetic_keeps_default_hat_and_logs_warning() -> void:
 	assert_object((rig.get_cosmetic_node(&"hat") as MeshInstance3D).mesh).is_same(rig.library.build_mesh(&"hat_explorer"))
 	assert_object(rig.get_cosmetic_node(&"accessory")).is_null()
 	assert_int(sink.consume(BokoLog.Level.WARN, &"scene", &"cosmetic_unbuildable")).is_equal(2)
+	assert_array(sink.unconsumed_errors()).is_empty()     # DT-12 ②: 경고 경로에 예상 밖 ERROR 없음(수정 라운드 — 자기 suite)
 	await _despawn(rig)
 
 
