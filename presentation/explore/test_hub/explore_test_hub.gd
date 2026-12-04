@@ -56,7 +56,11 @@ const ROOF := Color("#E76F51")
 const FENCE := Color("#8D6E63")
 const STONE := Color("#A8B5C0")
 const DECK := Color("#9CCB86")
-const CLOUD := Color("#E4F2FF")          # 구름 바다 — 하늘(#BDE0FE)과 섞이게 살짝 푸른 흰색(P2-D — 순백 넓은 면 금지 GAME_DESIGN §9.3-4)
+## 구름 바다(수정 라운드 V-2): 예전엔 #E4F2FF를 빛 받는 재질로 400 m 판에 칠해 햇빛·환경광을 받아 거의 흰색(255)이 되고, 판 끝(200 m)이
+## 지평선 아래 약 10°에 걸려 울타리 너머 "흰 띠"로 보였다. → 빛 받지 않는 재질(색 그대로) · 하늘색(#BDE0FE)에 흰색 35 %를 섞은 연한 하늘빛 ·
+## 판을 CLOUD_SEA_SIZE로 넓혀 끝이 지평선(약 1° 아래)에 붙게 — 하늘보다 조금 밝은 아지랑이 바다로 보인다(순백 넓은 면 금지 GAME_DESIGN §9.3-4)
+const CLOUD := Color("#D4EBFE")          # = 하늘색 #BDE0FE에 흰색 35 %
+const CLOUD_SEA_SIZE: float = 4000.0
 const EDGE_TRIM: float = 0.6
 const CLOUD_SEA_Y: float = -30.0
 const GRASS_TOP_THICKNESS: float = 0.25
@@ -125,7 +129,14 @@ func _build() -> void:
 	_block(terrain, "EdgeTrimSouth", Vector3(0.0, 0.01, ISLAND_HALF - EDGE_TRIM * 0.5), Vector3(ISLAND_HALF * 2.0, 0.02, EDGE_TRIM), DIRT, false)
 	_block(terrain, "EdgeTrimWest", Vector3(-ISLAND_HALF + EDGE_TRIM * 0.5, 0.01, 0.0), Vector3(EDGE_TRIM, 0.02, ISLAND_HALF * 2.0), DIRT, false)
 	# 섬 아래 구름 바다(충돌 없음) — 가장자리 너머가 하늘과 같은 색이라 지평선처럼 보이지 않게
-	_block(terrain, "CloudSea", Vector3(0.0, CLOUD_SEA_Y, 0.0), Vector3(400.0, 0.1, 400.0), CLOUD, false)
+	var sea: StaticBody3D = _block(terrain, "CloudSea", Vector3(0.0, CLOUD_SEA_Y, 0.0), Vector3(CLOUD_SEA_SIZE, 0.1, CLOUD_SEA_SIZE), CLOUD, false)
+	var sea_mesh := sea.get_child(0) as MeshInstance3D
+	var sea_mat := StandardMaterial3D.new()
+	sea_mat.albedo_color = CLOUD
+	sea_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sea_mat.disable_receive_shadows = true
+	(sea_mesh.mesh as BoxMesh).material = sea_mat
+	sea_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 울타리: 북쪽(z = -20 안쪽) 5칸 · 동쪽(x = +20 안쪽) 5칸
 	var edge: float = ISLAND_HALF - FENCE_THICKNESS * 0.5
 	for i: int in range(5):
@@ -219,6 +230,9 @@ func _decorate(terrain: Node3D) -> void:
 	ground.name = "GroundCover"
 	for c: Node in ground.get_children():
 		c.add_to_group(QualityPresets.PROP_GROUP)
+		if c is GeometryInstance3D:
+			# 풀·꽃은 그림자를 만들지 않는다(수정 라운드 V-1 — 작은 잎 그림자가 부드러운 필터로 번진 얼룩이 됐다 · 그림자 패스 비용도 줄임)
+			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	decor.add_child(ground)
 	# 하늘 구름 · 먼 작은 섬(충돌 없음 — 섬 밖 멀리)
 	var sky_items: Array[Dictionary] = []
