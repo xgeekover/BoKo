@@ -15,6 +15,9 @@ extends Node3D
 ##   "rig_factory" RigFactory · "player_rig" CharacterRig · "player_rig_key" StringName · "npc_rigs" {npc_id: CharacterRig} ·
 ##   "content_scene" PackedScene(없으면 content_scene 속성) · "world_id"(P4) · "perf_sampler" PerfSampler(디버그 오버레이·벤치 — 플레이어
 ##   물리 처리 시간을 `player_ms` 계측 구간으로 넘긴다, PERFORMANCE_PLAN §1.2).
+## 셰이더 미리 데우기(수정 라운드 N-D16): Compatibility는 재질 변형을 처음 그릴 때 컴파일한다 — 게시판 초점 표시가 처음 켜지는 프레임이
+##   75~146 ms(실측). 허브에 들어올 때·그림자 상태가 바뀔 때 **숨은 메시**(초점 표시·리그 효과·구름 퐁·자리 표시 몸)를 카메라 바로 앞에
+##   아주 작게(WARMUP_SCALE — 화면에 보이지 않음) WARMUP_FRAMES 동안 그려 미리 컴파일한다(get_warmup_report — 시험·진단).
 ## 흐름·저장을 부르지 않는다(R-19). Esc(뒤로 규칙 끝) = 일시정지 요청(GameManager.set_overlay — 트리 정지는 Main이, R-18).
 
 signal npc_interacted(npc_id: StringName)
@@ -35,6 +38,9 @@ const AMBIENT_ENERGY: float = 0.62
 const SUN_ENERGY: float = 0.9
 const SUN_COLOR: Color = Color("#FFF6E8")
 const SUN_DIRECTION: Vector3 = Vector3(0.45, -0.75, 0.55)
+const WARMUP_FRAMES: int = 2
+const WARMUP_SCALE: float = 0.001
+const WARMUP_DISTANCE: float = 1.0
 
 @export var content_scene: PackedScene = null
 @export var sky_color: Color = Color("#BDE0FE")
@@ -56,6 +62,11 @@ var _entered: bool = false
 var _rig_factory: RigFactory = null
 var _sfx: ExploreSfx = null
 var _quality_report: Dictionary = {}
+var _warmup: Node3D = null
+var _warmup_left: int = 0
+var _warm_shadow_state: int = -1         # 마지막으로 데운 때 주 방향광 그림자(0 끔 · 1 켬, -1 아직)
+var _warmups: int = 0
+var _last_warmed: Array[Mesh] = []
 
 
 func _init() -> void:
@@ -155,7 +166,72 @@ func set_perf_sampler(sampler: PerfSampler) -> void:
 ## 품질 프리셋을 이 허브(+ 루트 뷰포트)에 적용한다 — 설정 화면·벤치가 부른다(PERFORMANCE_PLAN §6)
 func apply_quality(quality: StringName) -> Dictionary:
 	_quality_report = QualityPresets.apply(quality, self, get_viewport() if is_inside_tree() else null)
+	_warm_if_needed()
 	return _quality_report.duplicate()
+
+
+## 셰이더 미리 데우기 기록(N-D16): {warmups: 데운 횟수, meshes: 마지막에 데운 메시 수, active: 지금 데우는 중}
+func get_warmup_report() -> Dictionary:
+	return {"warmups": _warmups, "meshes": _last_warmed.size(), "active": _warmup != null}
+
+
+func get_last_warmed_meshes() -> Array[Mesh]:
+	return _last_warmed.duplicate()
+
+
+## 주 방향광 그림자 상태가 마지막으로 데운 때와 다르면(처음 포함) 다시 데운다 — 벤치처럼 바깥에서 QualityPresets.apply를 불러도 _process가 본다
+func _warm_if_needed() -> void:
+	if not is_inside_tree() or _camera == null:
+		return
+	var sun: DirectionalLight3D = get_node_or_null(^"Environment/Sun") as DirectionalLight3D
+	var state: int = 1 if sun != null and sun.shadow_enabled else 0
+	if state == _warm_shadow_state:
+		return
+	_warm_shadow_state = state
+	_warm_hidden_meshes()
+
+
+## 숨은 MeshInstance3D마다 같은 메시·재질 복사본을 카메라 앞 WARMUP_DISTANCE에 WARMUP_SCALE 크기로(그림자 설정도 같게) — 메시당 하나
+func _warm_hidden_meshes() -> void:
+	if _warmup != null and is_instance_valid(_warmup):
+		_warmup.queue_free()
+	_warmup = null
+	_last_warmed.clear()
+	var cam: Camera3D = _camera.get_camera()
+	if cam == null or not cam.is_inside_tree():
+		return
+	var holder := Node3D.new()
+	holder.name = "ShaderWarmup"
+	var seen: Dictionary = {}
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.is_visible_in_tree() or seen.has(mi.mesh):
+			continue
+		seen[mi.mesh] = true
+		var d := MeshInstance3D.new()
+		d.mesh = mi.mesh
+		d.material_override = mi.material_override
+		for i: int in range(mi.get_surface_override_material_count()):
+			d.set_surface_override_material(i, mi.get_surface_override_material(i))
+		d.cast_shadow = mi.cast_shadow
+		d.scale = Vector3.ONE * WARMUP_SCALE
+		d.position = Vector3(0.0, 0.0, -WARMUP_DISTANCE)
+		holder.add_child(d)
+		_last_warmed.append(mi.mesh)
+	cam.add_child(holder)
+	_warmup = holder
+	_warmup_left = WARMUP_FRAMES
+	_warmups += 1
+
+
+func _process(_delta: float) -> void:
+	if _warmup != null:
+		_warmup_left -= 1
+		if _warmup_left < 0:
+			_warmup.queue_free()
+			_warmup = null
+	elif _entered:
+		_warm_if_needed()
 
 
 func set_player_rig(rig: CharacterRig) -> void:
@@ -219,6 +295,7 @@ func _enter() -> void:
 	_camera.follow(_player)
 	_context_token = _input.push_context(InputManager.Context.EXPLORE, self)
 	_apply_settings_quality()
+	_warm_if_needed()
 	if _services != null and _services.events != null and not _services.events.settings_changed.is_connected(_on_settings_changed):
 		_services.events.settings_changed.connect(_on_settings_changed)
 
