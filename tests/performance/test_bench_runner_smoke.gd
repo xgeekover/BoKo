@@ -26,6 +26,7 @@ func test_bench_runner_writes_perf_result_for_each_bench() -> void:
 		assert_str(text).contains("BOKO_BENCH RESULT: COMPLETED bench=%s rep=1 file=%s.json written=true" % [bench, run_id])
 		assert_str(text).contains("BOKO_MARK bench_measure_start")
 		assert_str(text).not_contains("SCRIPT ERROR")
+		assert_str(text).not_contains("ERROR:")          # 예상 밖 엔진·BokoLog ERROR 줄도 실패(DT-12 — 하위 프로세스는 출력으로 본다)
 		var parser := JSON.new()
 		assert_int(parser.parse(FileAccess.get_file_as_string(out_dir.path_join(run_id + ".json")))).is_equal(OK)
 		var res: Dictionary = parser.data
@@ -50,6 +51,8 @@ func test_bench_runner_refuses_unknown_bench() -> void:
 	var r := _run(["--bench=BENCH-99"])
 	assert_int(int(r["exit"])).is_equal(2)
 	assert_str(String(r["output"])).contains("BOKO_BENCH RESULT: REFUSED bench=BENCH-99 reason=unknown_bench")
+	assert_str(String(r["output"])).not_contains("SCRIPT ERROR")
+	assert_str(String(r["output"])).not_contains("ERROR:")
 
 
 ## P2-D: BENCH-02 실제 장면 = 조립된 시험 허브(bench_hub.tscn — 보코·NPC 절차 리그·소품·카메라, 대본으로 달리며 점프). 품질 low 적용 기록에

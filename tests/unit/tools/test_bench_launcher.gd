@@ -57,11 +57,16 @@ func _fake_exe(dir_name: String) -> String:
 	return p
 
 
+## 셸 스크립트 실행 + 예상 밖 오류 줄 0(DT-12 — 하위 프로세스는 출력으로 본다: bash 3.2 set -u·문법·없는 명령·파이썬 예외)
 func _sh(script: String, args: Array, timeout_s: int = 120) -> Dictionary:
 	var argv := PackedStringArray(["/bin/bash", SubprocessRunner.repo_root().path_join(script)])
 	for a: Variant in args:
 		argv.append(String(a))
-	return SubprocessRunner.run(argv, timeout_s)
+	var r := SubprocessRunner.run(argv, timeout_s)
+	var out := String(r["output"])
+	for bad: String in ["unbound variable", "syntax error", "command not found", "integer expression expected", "Traceback", "ERROR:"]:
+		assert_str(out).override_failure_message("%s %s printed '%s':\n%s" % [script, str(args), bad, out]).not_contains(bad)
+	return r
 
 
 func _json(path: String) -> Dictionary:
@@ -93,7 +98,8 @@ func _run_dirs(out: String) -> Array[String]:
 
 func _summarize(session: String) -> Dictionary:
 	var out_dir := session + "_summary"
-	SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(SUMMARIZE), session, out_dir]), 60)
+	var r := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(SUMMARIZE), session, out_dir]), 60)
+	assert_str(String(r["output"])).not_contains("Traceback")
 	var s := _json(out_dir.path_join("summary.json"))
 	s["_tables"] = FileAccess.get_file_as_string(out_dir.path_join("tables.md"))
 	return s

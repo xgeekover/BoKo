@@ -72,6 +72,7 @@ func test_texture_sizes_within_budget() -> void:
 			"--script", "res://tools/development/asset_check.gd", "--", "--root", FIX + "ok/"]), 120)
 	assert_int(int(cli_ok["exit"])).override_failure_message(String(cli_ok["output"])).is_equal(0)
 	assert_str(String(cli_ok["output"])).contains("ASSET_CHECK RESULT: PASS violations=0")
+	assert_str(String(cli_ok["output"])).not_contains("ERROR:")   # 예상 밖 엔진 ERROR 줄(DT-12)
 
 
 # 메시 분류·삼각형 세기(계획 표 밖 — §5.2 표 옮김 확인, ID 없음)

@@ -77,6 +77,7 @@ func _run(base: String, o: Dictionary) -> String:
 func _summarize(session: String) -> Dictionary:
 	var out_dir := _root.path_join("out_" + session.get_file())
 	var r := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(TOOL), session, out_dir]), 60)
+	assert_str(String(r["output"])).not_contains("Traceback")   # 예상 밖 도구 오류(DT-12 — 하위 프로세스는 출력으로 본다)
 	var parser := JSON.new()
 	var summary: Dictionary = {}
 	if parser.parse(FileAccess.get_file_as_string(out_dir.path_join("summary.json"))) == OK:

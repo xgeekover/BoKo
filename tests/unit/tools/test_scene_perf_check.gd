@@ -73,10 +73,12 @@ func test_no_forbidden_post_processing() -> void:
 	assert_str(out).contains("SCENE_PERF_CHECK RESULT: FAIL violations=40 files=8 warnings=1")
 	assert_str(out).contains("SCENE_PERF_WARNING presentation/explore/sky_env.res:0 BINARY_SCENE_UNCHECKED")
 	assert_int(out.count("SCENE_PERF_CHECK RESULT:")).is_equal(1)
+	assert_str(out).not_contains("ERROR:")   # 검사기는 글만 읽는다 — 엔진 ERROR 줄이 나오면 예상 밖(DT-12)
 	var cli_ok := SubprocessRunner.run(PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", SubprocessRunner.repo_root(),
 			"--script", "res://tools/development/scene_perf_check.gd", "--", "--root", FIX + "ok/"]), 120)
 	assert_int(int(cli_ok["exit"])).override_failure_message(String(cli_ok["output"])).is_equal(0)
 	assert_str(String(cli_ok["output"])).contains("SCENE_PERF_CHECK RESULT: PASS violations=0 files=4 warnings=0")
+	assert_str(String(cli_ok["output"])).not_contains("ERROR:")
 
 
 # 글 단위 규칙의 경계(계획 표 밖 회귀 — ID 없음): 여러 줄 문자열 건너뛰기, 섹션 타입별 속성, .gd 주석·문자열 처리
