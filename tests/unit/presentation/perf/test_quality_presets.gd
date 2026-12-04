@@ -216,6 +216,7 @@ func test_shadow_policy() -> void:
 		"presentation/explore/heavy_env.tscn:35 SHADOW_SAVED_ON DirectionalLight3D Sun",
 		"presentation/explore/heavy_env.tscn:38 SHADOW_OMNI_SPOT OmniLight3D Lamp",
 		"presentation/explore/heavy_env.tscn:41 SHADOW_OMNI_SPOT SpotLight3D Spot",
+		"presentation/procedural/heavy_builder.gd:25 GD_FORBIDDEN_SETTING shadow_enabled = true (set_shadow)",
 		"presentation/procedural/heavy_builder.gd:8 GD_FORBIDDEN_SETTING shadow_enabled = true",
 	])
 	# 통과 견본(그림자 false 저장·2D 빛 그림자)과 실제 프로젝트에는 그림자 위반 0

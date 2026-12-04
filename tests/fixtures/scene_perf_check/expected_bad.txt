@@ -31,3 +31,10 @@ SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:7 GD_FORBIDDEN_SET
 SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:8 GD_FORBIDDEN_SETTING shadow_enabled = true
 SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:9 GD_FORBIDDEN_SETTING auto_exposure_enabled = true
 SCENE_PERF_VIOLATION tests/performance/bench/bench_bad.tscn:5 FORBIDDEN_NODE LightmapGI Bake
+SCENE_PERF_VIOLATION modules/demo_isle/scenes/hub_baked.scn:0 BINARY_SCENE_UNCHECKED binary .scn in a module cannot be checked — save it as text (.tscn/.tres)
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:22 GD_FORBIDDEN_SETTING ssao_enabled = true (set_ssao_enabled)
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:23 GD_FORBIDDEN_SETTING sdfgi_enabled = true (set)
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:24 GD_FORBIDDEN_SETTING glow_enabled = true (set_deferred)
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:25 GD_FORBIDDEN_SETTING shadow_enabled = true (set_shadow)
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:26 GD_FORBIDDEN_SETTING dof_blur_far_enabled = true (set_dof_blur_far_enabled)
+SCENE_PERF_VIOLATION presentation/procedural/heavy_builder.gd:27 GD_FORBIDDEN_NODE ReflectionProbe (ClassDB.instantiate)

@@ -18,3 +18,10 @@ func build(env: Environment, sun: DirectionalLight3D, cam: CameraAttributesPract
 		pass
 	var not_a_setting_enabled := true
 	print(not_a_setting_enabled)
+	# 수정 라운드 B-07: 세터·set()·ClassDB 꼴도 같은 금지(아래 6줄은 모두 위반)
+	env.set_ssao_enabled(true)
+	env.set("sdfgi_enabled", true)
+	env.set_deferred(&"glow_enabled", true)
+	sun.set_shadow(true)
+	cam.set_dof_blur_far_enabled( true )
+	add_child(ClassDB.instantiate("ReflectionProbe"))

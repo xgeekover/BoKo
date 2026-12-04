@@ -6,10 +6,12 @@ extends SceneTree
 ##
 ## 실행: godot --headless --path . --script res://tools/development/scene_perf_check.gd [-- --root res://<폴더>/]
 ##   --root  검사 뿌리(기본 res://). 대상 폴더는 뿌리 기준 SCAN_ROOTS(자기 검증 견본 tests/fixtures/scene_perf_check/<case>/).
-## 출력: 위반마다 `SCENE_PERF_VIOLATION <파일>:<줄> <코드> <내용>`, 끝에 표식 줄 한 번
-##   `SCENE_PERF_CHECK RESULT: PASS|FAIL violations=<n> files=<m>` → quit(0 | 1). 판정기 judge_ci.py T1이 이 표식 한 줄을 본다.
+## 출력: 위반마다 `SCENE_PERF_VIOLATION <파일>:<줄> <코드> <내용>`, 참고 경고 `SCENE_PERF_WARNING …`(세지 않음), 끝에 표식 줄 한 번
+##   `SCENE_PERF_CHECK RESULT: PASS|FAIL violations=<n> files=<m> warnings=<w>` → quit(0 | 1). 판정기 judge_ci.py T1이 이 표식 한 줄을 본다.
 ##
-## 대상: SCAN_ROOTS 아래 `.tscn`·`.tres`(씬·리소스 글), `.gdshader`·`.gdshaderinc`(셰이더), `.gd`(코드로 만드는 노드·설정).
+## 대상: SCAN_ROOTS 아래 `.tscn`·`.tres`(씬·리소스 글), `.gdshader`·`.gdshaderinc`(셰이더), `.gd`(코드로 만드는 노드·설정),
+##   `.scn`·`.res`(바이너리 씬·리소스 — 글로 읽을 수 없다: 수정 라운드 B-07. 모듈 안이면 위반 BINARY_SCENE_UNCHECKED(§5.5 "모듈 씬 모두" 검사를
+##   증명할 수 없다 — 텍스트로 저장, MODULE_SYSTEM §3.6.2 ④ builtin 바이너리 "가능하면 텍스트로 저장(권장)"과 같은 쪽), 모듈 밖이면 경고(같은 코드)).
 ##   `.gdignore` 폴더·숨김 폴더·addons는 들어가지 않는다.
 ## 규칙(코드 — 어떤 품질에서도 금지, §5.5 표):
 ##   ENV_FORBIDDEN        Environment의 ssao·ssil·ssr·sdfgi·volumetric_fog·glow `_enabled = true`(glow는 high에서 품질 적용이 실행 중에만 켠다 —
@@ -22,8 +24,11 @@ extends SceneTree
 ##   SHADOW_OMNI_SPOT     OmniLight3D·SpotLight3D `shadow_enabled = true`(SH-2 — 어떤 품질에서도 0)
 ##   SHADOW_SAVED_ON      DirectionalLight3D(또는 타입을 모르는 인스턴스 덮어쓰기)의 `shadow_enabled = true` 저장 — 씬 기본값은 low 정책
 ##                        (그림자 0개, SH-1). medium·high의 Directional 그림자 1개는 품질 적용(QualityPresets)이 실행 중에만 켠다
-##   .gd: 같은 속성을 리터럴 true로 대입(`x.ssao_enabled = true`·`light.shadow_enabled = true`)·금지 노드 `.new(` → GD_FORBIDDEN_SETTING·GD_FORBIDDEN_NODE
-## 한계: 식으로 만든 값(`env.glow_enabled = flag`)·문자열 조립은 못 잡는다 → 품질 적용 테스트(PB-T06)·그림자 정책 테스트(PB-T04)가 실행 결과를 본다.
+##   .gd: 같은 속성을 리터럴 true로 켜는 꼴 → GD_FORBIDDEN_SETTING — 대입(`x.ssao_enabled = true`·`light.shadow_enabled = true`), 세터
+##        (`x.set_ssao_enabled(true)`·`light.set_shadow(true)` — shadow_enabled의 세터는 set_shadow), 이름으로 쓰기(`x.set("sdfgi_enabled", true)`·
+##        `set_deferred`·`set_indexed`, 따옴표 두 꼴·`&"…"`) · 금지 노드 만들기(`VoxelGI.new(`·`ClassDB.instantiate("ReflectionProbe")`) → GD_FORBIDDEN_NODE
+## 한계: 식으로 만든 값(`env.glow_enabled = flag`·`set_shadow(on)`)·문자열 조립(`set("ssao_" + "enabled", true)`)·`Object.call("set_…")`은 못 잡는다
+##   → 품질 적용 테스트(PB-T06)·그림자 정책 테스트(PB-T04)가 실행 결과를 본다. 바이너리 씬 내용은 읽지 않는다(위 대상 줄).
 
 const SCAN_ROOTS: Array[String] = ["presentation/", "modules/", "assets/", "core/", "tests/performance/"]
 const ENV_PROPS: Array[String] = ["ssao_enabled", "ssil_enabled", "ssr_enabled", "sdfgi_enabled", "volumetric_fog_enabled", "glow_enabled"]
@@ -37,6 +42,10 @@ const PARTICLE_DEFAULT_AMOUNT: int = 8
 const PARTICLE_LIMIT: int = 200
 const OMNI_SPOT: Array[String] = ["OmniLight3D", "SpotLight3D"]
 const LIGHT_2D: Array[String] = ["PointLight2D", "DirectionalLight2D", "Light2D"]
+const BINARY_EXTS: Array[String] = ["scn", "res"]
+const MODULES_ROOT: String = "modules/"
+## 속성 → 세터 이름(엔진 이름 그대로 — shadow_enabled만 set_shadow, 나머지는 set_<속성>)
+const SETTER_OF: Dictionary = {"shadow_enabled": "set_shadow"}
 
 
 func _init() -> void:
@@ -50,18 +59,22 @@ func _init() -> void:
 		else:
 			i += 1
 	var report := run(root)
+	for w: Dictionary in report["warnings"]:
+		print(format_violation(w, "SCENE_PERF_WARNING"))
 	for v: Dictionary in report["violations"]:
 		print(format_violation(v))
 	var n: int = (report["violations"] as Array).size()
-	print("SCENE_PERF_CHECK RESULT: %s violations=%d files=%d" % ["PASS" if n == 0 else "FAIL", n, int(report["files"])])
+	print("SCENE_PERF_CHECK RESULT: %s violations=%d files=%d warnings=%d" % ["PASS" if n == 0 else "FAIL", n, int(report["files"]),
+			(report["warnings"] as Array).size()])
 	quit(0 if n == 0 else 1)
 
 
-static func format_violation(v: Dictionary) -> String:
-	return "SCENE_PERF_VIOLATION %s:%d %s %s" % [String(v["file"]), int(v["line"]), String(v["code"]), String(v["detail"])]
+static func format_violation(v: Dictionary, prefix: String = "SCENE_PERF_VIOLATION") -> String:
+	return "%s %s:%d %s %s" % [prefix, String(v["file"]), int(v["line"]), String(v["code"]), String(v["detail"])]
 
 
-## 검사 본체(테스트가 같은 프로세스에서 부른다). → {"violations": Array[Dictionary{file, line, code, detail}], "files": int}
+## 검사 본체(테스트가 같은 프로세스에서 부른다).
+## → {"violations": Array[Dictionary{file, line, code, detail}], "warnings": Array[같은 꼴], "files": int}
 static func run(root: String) -> Dictionary:
 	var base := root if root.ends_with("/") else root + "/"
 	var files: PackedStringArray = PackedStringArray()
@@ -70,9 +83,18 @@ static func run(root: String) -> Dictionary:
 			_collect(base, base + r, files)
 	files.sort()
 	var violations: Array[Dictionary] = []
+	var warnings: Array[Dictionary] = []
 	for rel: String in files:
-		var text := FileAccess.get_file_as_string(base + rel)
 		var ext := rel.get_extension().to_lower()
+		if BINARY_EXTS.has(ext):
+			if rel.begins_with(MODULES_ROOT):
+				violations.append({"file": rel, "line": 0, "code": "BINARY_SCENE_UNCHECKED",
+						"detail": "binary .%s in a module cannot be checked — save it as text (.tscn/.tres)" % ext})
+			else:
+				warnings.append({"file": rel, "line": 0, "code": "BINARY_SCENE_UNCHECKED",
+						"detail": "binary .%s is not checked by scene_perf_check — save it as text (.tscn/.tres)" % ext})
+			continue
+		var text := FileAccess.get_file_as_string(base + rel)
 		var found: Array[Dictionary] = []
 		if ext == "tscn" or ext == "tres":
 			found = scan_scene(text)
@@ -83,12 +105,12 @@ static func run(root: String) -> Dictionary:
 		for v: Dictionary in found:
 			v["file"] = rel
 			violations.append(v)
-	return {"violations": violations, "files": files.size()}
+	return {"violations": violations, "warnings": warnings, "files": files.size()}
 
 
 static func is_target(rel: String) -> bool:
 	var ext := rel.get_extension().to_lower()
-	return ext in ["tscn", "tres", "gdshader", "gdshaderinc", "gd"]
+	return ext in ["tscn", "tres", "gdshader", "gdshaderinc", "gd"] or BINARY_EXTS.has(ext)
 
 
 static func _collect(base: String, dir: String, out: PackedStringArray) -> void:
@@ -182,26 +204,43 @@ static func scan_shader(text: String) -> Array[Dictionary]:
 	return out
 
 
-## `.gd` — 주석을 뺀 줄에서 금지 설정의 리터럴 true 대입, 금지 노드 생성, 화면 읽기 셰이더 문자열.
+## `.gd` — 주석을 뺀 줄에서 금지 설정을 리터럴 true로 켜는 꼴(대입·세터·set 이름 쓰기), 금지 노드 생성(.new·ClassDB.instantiate),
+## 화면 읽기 셰이더 문자열.
 static func scan_gd(text: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var props: Array[String] = []
 	props.append_array(ENV_PROPS)
 	props.append_array(CAM_ATTR_PROPS)
 	props.append("shadow_enabled")
-	var set_re := RegEx.create_from_string("(?<![A-Za-z0-9_])(%s)\\s*=(?!=)\\s*true(?![A-Za-z0-9_])" % "|".join(PackedStringArray(props)))
+	var alt := "|".join(PackedStringArray(props))
+	var set_re := RegEx.create_from_string("(?<![A-Za-z0-9_])(%s)\\s*=(?!=)\\s*true(?![A-Za-z0-9_])" % alt)
+	var setter_of: Dictionary = {}        # 세터 이름 → 속성
+	for p: String in props:
+		setter_of[String(SETTER_OF.get(p, "set_" + p))] = p
+	var setter_re := RegEx.create_from_string("(?<![A-Za-z0-9_])(%s)\\s*\\(\\s*true\\s*\\)" % "|".join(PackedStringArray(setter_of.keys())))
+	var by_name_re := RegEx.create_from_string(
+			"(?<![A-Za-z0-9_])(set|set_deferred|set_indexed)\\s*\\(\\s*&?[\"'](%s)[\"']\\s*,\\s*true\\s*\\)" % alt)
 	var node_names: Array[String] = []
 	node_names.append_array(FORBIDDEN_NODES)
 	for p: String in FORBIDDEN_NODE_PREFIXES:
 		node_names.append(p + "\\w*")
-	var new_re := RegEx.create_from_string("(?<![A-Za-z0-9_])(%s)\\.new\\s*\\(" % "|".join(PackedStringArray(node_names)))
+	var node_alt := "|".join(PackedStringArray(node_names))
+	var new_re := RegEx.create_from_string("(?<![A-Za-z0-9_])(%s)\\.new\\s*\\(" % node_alt)
+	var classdb_re := RegEx.create_from_string("(?<![A-Za-z0-9_])ClassDB\\s*\\.\\s*instantiate\\s*\\(\\s*&?[\"'](%s)[\"']\\s*\\)" % node_alt)
 	var lines := text.split("\n")
 	for idx: int in range(lines.size()):
 		var code := _strip_gd_comment(lines[idx])
 		for m: RegExMatch in set_re.search_all(code):
 			out.append({"line": idx + 1, "code": "GD_FORBIDDEN_SETTING", "detail": "%s = true" % m.get_string(1)})
+		for m: RegExMatch in setter_re.search_all(code):
+			out.append({"line": idx + 1, "code": "GD_FORBIDDEN_SETTING", "detail": "%s = true (%s)" % [String(setter_of[m.get_string(1)]),
+					m.get_string(1)]})
+		for m: RegExMatch in by_name_re.search_all(code):
+			out.append({"line": idx + 1, "code": "GD_FORBIDDEN_SETTING", "detail": "%s = true (%s)" % [m.get_string(2), m.get_string(1)]})
 		for m: RegExMatch in new_re.search_all(code):
 			out.append({"line": idx + 1, "code": "GD_FORBIDDEN_NODE", "detail": "%s.new()" % m.get_string(1)})
+		for m: RegExMatch in classdb_re.search_all(code):
+			out.append({"line": idx + 1, "code": "GD_FORBIDDEN_NODE", "detail": "%s (ClassDB.instantiate)" % m.get_string(1)})
 		for hint: String in SCREEN_READ_HINTS:
 			if code.contains(hint):
 				out.append({"line": idx + 1, "code": "SCREEN_READ_SHADER", "detail": hint})
