@@ -83,3 +83,4 @@
 | 11-29 | **Phase 1 게이트 PASS** — `run_ci.sh --phase 1 --windowed` run 20261129T144001Z-b8eb104-skau(커밋 b8eb104 깨끗한 트리, 424+W1 4, required 118 missing 0), 증거 저장(docs/phase-reports/evidence/P1/), 화면 순회 PASS shots=6 ×2 해상도 ERROR 0. PHASE1_REPORT 작성 → 사용자 승인 대기 |
 | 11-29 | **사용자 승인**: Phase 1 승인·Phase 2 시작, 변형 실행·M1~M7 해석 수용, OD-20 = "Build with code, learn through adventure!"(영어 화면 표시 — 숨김 삭제). D-049 |
 | 11-30 | Phase 2 착수: 단계 0(CharacterRig 계약 파일, TEST_PLAN v0.7.2 SCN Phase·창 모드 표기 — P2 필수 ID 9개), 사용자 결정 D-050(수동 점검 사용자·CC0 효과음·기준 PC Windows), PHASE2_PLAN → P2-A·B·C worktree 착수 |
+| 12-05 | Phase 2 반박 검토 완료(사용량 한도 중단 뒤 재개): A(탐험·카메라·리그) 6건 전부 재현(MAJOR 1 — 카메라가 벽 속, MAN-P2-03 그대로의 상황), B(성능 도구·측정 정직성·테스트 공백) 10건(MAJOR 4 — 보고서 편차·GPU 서술, Windows 요약 도구 CPU% 오류, PB-T09 판별력), 게이트 거짓 통과 0. D-051 → 수정 라운드 FX2-1·FX2-2 착수 |

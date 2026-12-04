@@ -74,6 +74,7 @@
 | D-048 | **Phase 1 수정 라운드 사전 승인 계약 변경 C-1~C-6**: SM-7 ④ 지문 재기억은 디스크 = 내가 쓰려던 바이트일 때만 · "열 수 없음" ≠ "깨짐" ≠ "충돌"(저장 안 하는 실행 + 보호자 안내) · 잠금 하트비트 일시 실패가 owner.json 없는 상태를 남기지 않음·해제 시 잠금 폴더 안 파일 전부 삭제 · R-18/R-19 정적 검사 강화 · `--phase N` 게이트는 커밋된 깨끗한 트리에서만 PASS · `ModuleSourcePort.get_root()` 구현 | `docs/phase-reports/PHASE1_FIX_ROUND_BRIEF.md` §2 |
 | D-049 | **Phase 1 승인(2026-11-29, 사용자)**: Phase 1 결과 승인 → Phase 2 시작. 변형 실행 5건(D-045)·M1~M7·S1 "해당 없음"(D-041) 수용. OD-20 공식 영어 슬로건 = "Build with code, learn through adventure!"(영어 화면에서도 표시) | `docs/phase-reports/PHASE1_REPORT.md` 10절 |
 | D-050 | **Phase 2 착수 사용자 결정(2026-11-30)**: MAN-P2-02·03(작성자 아닌 사람 수동 점검)은 사용자가 게이트 때 직접 · 기본 효과음 = **CC0 효과음 팩**(ADR-0010 결정 7 해소 — 공식 출처·라이선스 확인·THIRD_PARTY 기록) · 기준 저사양 PC = **Windows**(측정용 Windows 빌드, 공식 내보내기 템플릿 사용) | `docs/phase-reports/PHASE2_PLAN.md` |
+| D-051 | **Phase 2 수정 라운드 사전 승인 결정 E-1~E-7**: 카메라는 충돌 지형 안에 절대 들어가지 않음(당김·투명화) · 섬 밖 낙하 = GAME_DESIGN "구름 퐁" · 경사 한계 46° 실제 동작 · medium·high도 low와 같은 색감·그림자 계단 줄임 · 울타리 너머 흰 띠 제거 · 디버그 오버레이가 release·test에 붙지 않음을 App 조립 경로로 시험 · 측정 실행기는 조용한 조건이 안 맞으면 기다리거나 "조건 불충족" 표시 | `docs/phase-reports/PHASE2_FIX_ROUND_BRIEF.md` |
 
 ## 3. 용어집 (한국어 ↔ 영어 식별자) — 모든 문서가 이 표기를 쓴다
 
@@ -237,3 +238,4 @@ ADR 파일명: `docs/adr/ADR-00NN-<kebab-case-title>.md`. 대역을 다 쓰지 �
 | 2026-11-29 | D-047 gdlint 미적용 결정, D-048 수정 라운드 사전 승인 계약 변경 |
 | 2026-11-29 | D-049 Phase 1 승인·OD-20 결정 |
 | 2026-11-30 | D-050 Phase 2 착수 사용자 결정 |
+| 2026-12-05 | D-051 Phase 2 수정 라운드 사전 승인 결정 |
