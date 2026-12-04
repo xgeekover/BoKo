@@ -97,6 +97,7 @@ func test_unknown_rig_key_falls_back_with_warning() -> void:
 	assert_bool(rig is ProceduralNpcRig).is_true()
 	assert_str(f.last_warning).contains("core.rig.does_not_exist")
 	assert_int(sink.consume(BokoLog.Level.WARN, &"scene", &"rig_unknown_key")).is_equal(1)
+	assert_array(sink.unconsumed_errors()).is_empty()     # DT-12 ②: 경고 경로에 예상 밖 ERROR 없음(수정 라운드 — 자기 suite)
 	rig.free()
 
 

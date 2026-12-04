@@ -36,8 +36,8 @@ const SUN_MATCH_ALBEDO: float = 0.5          # 색 맞추기 기준 반사율(0.
 ##   차이 없음) · medium(정사영 30 m) 바이어스 = 엔진 기본(0.1 · 법선 1.0 — acne 없음) · high(PSSM 2분할 50 m)는 같은 바이어스에서 땅에 줄무늬
 ##   acne → 0.3 · 법선 3.0(보코 그림자는 붙어 있음), 첫 분할을 50 m의 40 %(기본 10 %)까지 넓혀 가까운 그림자 해상도를 올린다
 const SHADOW_FILTER: Dictionary = {&"medium": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, &"high": RenderingServer.SHADOW_QUALITY_SOFT_HIGH}
-const SHADOW_BIAS: Dictionary = {&"medium": 0.1, &"high": 0.3}
-const SHADOW_NORMAL_BIAS: Dictionary = {&"medium": 1.0, &"high": 3.0}
+const SHADOW_BIAS: Dictionary = {&"medium": 0.2, &"high": 0.3}
+const SHADOW_NORMAL_BIAS: Dictionary = {&"medium": 2.0, &"high": 3.0}
 const SHADOW_SPLIT_1: float = 0.4
 
 ## §6 표 그대로(+ §5.4 SH-3 그림자 모드·거리·지도 크기). shadow_mode: -1 = 끔
