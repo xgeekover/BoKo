@@ -1,9 +1,21 @@
-"""BoKo 벤치 결과 요약(PERFORMANCE_PLAN §1.2 지표 · §3 대표값 · §7.3 보관본) — 표준 라이브러리만, `python3 -I`.
-런처(`run_bench.sh`·`run_bench.ps1`)가 만든 세션 폴더들을 읽어 실행별 지표·설정별 대표값(중앙값·최소–최대·n)·보관용 줄인 원자료·보고서 표를 만든다.
+"""BoKo 벤치 결과 요약(PERFORMANCE_PLAN §1.2 지표 · §3 측정 규칙 · §7.3 보관본 · §10.2 보고서 표) — 표준 라이브러리만, `python3 -I`.
+런처(`run_bench.sh`·`run_bench.ps1`·`run_matrix.sh`)가 만든 세션 폴더들을 읽어 실행별 지표·설정별 대표값(중앙값·최소–최대·n)·보관용 줄인
+원자료·보고서 표를 만든다.
   python3 -I tools/development/summarize_bench.py <세션 묶음 폴더(아래에 runs/<stamp>/<run_id>/ 또는 <stamp>/<run_id>/)> <출력 폴더>
-출력: summary.json(실행별 지표 + 설정별 대표값 + gpu_bound_sweep + 세션 조건 — 부하·Godot 수만) · runs_reduced.json(실행마다 frame_ms(0.01 ms)·
-1 s CPU 표본·바깥 표본·원본 결과 파일 SHA-256) · tables.md(측정 기록에 붙이는 표). PERFORMANCE_PLAN T-5 판정 스크립트(judge_perf.py)가
-아니다 — 판정(달성/미달)을 하지 않고 기록용 표만 만든다(P2-D, 2026-11-30 M4 첫 측정에 쓴 것).
+출력: summary.json(실행별 지표 + 설정별 대표값 + gpu_bound_sweep + **checks** — 측정 품질 점검) · runs_reduced.json(실행마다 frame_ms(0.01 ms)·
+1 s CPU 표본·바깥 표본·원본 결과 파일 SHA-256) · tables.md(측정 기록에 붙이는 표 + "측정 품질 점검" 절).
+PERFORMANCE_PLAN T-5 판정 스크립트(judge_perf.py)가 아니다 — 달성/미달 판정을 하지 않는다. 대신 **측정 조건·반복·편차·지표 유효성**을 스스로
+점검해 표와 summary.json `checks`에 적는다(Phase 2 수정 라운드 B-01·B-02·B-03·B-08·B-10 — 보고서가 손으로 "없음"이라 쓰지 않게):
+  · 반복 수(§3.2 실사용 설정당 5 · §1.2 냉/온 각 5 · PT-06 여유 측정 3·배율 스윕 각 3)에 못 미치는 설정 = "반복 수 미달".
+  · 편차 한도(§3.2) `(최대−최소)/중앙값` fps_avg 15 % · rss_peak_mib 10 % — **모든 설정**(여유 측정 포함). n < 2면 "판단 불가"(0으로 적지 않음).
+  · 조건(§3.1): MC-1(다른 Godot·BoKo **실행 파일** 0 — 옛 런처의 명령줄 셈(N-D13)은 믿지 않음 → "기록 믿을 수 없음"), MC-2(macOS·Linux
+    `load_avg_1m_before` ≤ 1.0 · Windows `cpu_load_pct_10s_before` ≤ 15 % · 런처 `load_control_failed`). 런처가 MC-1로 건너뛴 실행 = SKIPPED.
+  · `proc_cpu_pct_norm` = ÷ **측정한 기기의** 논리 코어 수(결과 `device.threads`, 없으면 세션 `device.json` `threads`) — 없으면 "기록 없음"
+    (요약하는 컴퓨터의 코어 수로 나누지 않는다 — B-03).
+  · `gpu_util_pct`(GPU 사용률 대체 지표): 측정 창 표본의 0이 25 % 넘거나 3번 넘게 연달아 0이면 샘플러 불량 → "미측정"(0을 값으로 쓰지 않음 —
+    `gpu_render_ms` "0이면 미지원"과 같은 원리, 문턱은 M4 첫 측정 실측으로 정한 추정값), 시스템 전체 값(scope system — macOS)은 MC-1·MC-2를
+    통과한 실행만 값으로(§1.2). 설정 안 실행 하나라도 무효면 그 설정 = "미측정"(부분 값으로 정상 범위를 만들지 않는다).
+  · 빌드(MC-6): 실행마다 결과 `build`(커밋·dirty·출처 — 실행기가 build_info.json에서 읽음, B-08)를 모아 섞임·모름을 센다.
 """
 import csv
 import hashlib
@@ -14,7 +26,14 @@ import re
 import statistics
 import sys
 
-CORES = os.cpu_count() or 10
+# --- 계약 값(PERFORMANCE_PLAN — 바꾸면 이 도구와 MEASUREMENT_FORM.md를 함께)
+CONTRACT_REPS = {("real_use", ""): 5, ("real_use", "cold"): 5, ("real_use", "warm1"): 5, ("headroom", ""): 3}   # §3.2 · §1.2 · PT-06 ①②
+SPREAD_LIMITS = (("fps_avg", 0.15), ("rss_peak_mib", 0.10))                                               # §3.2
+MC2_KEYS = (("load_avg_1m_before", 1.0), ("cpu_load_pct_10s_before", 15.0))                               # §3.1 MC-2 (mac·Linux / Windows)
+GPU_ZERO_SHARE_MAX = 0.25        # 측정 창 표본 중 0의 비율이 이보다 크면 샘플러 불량(추정 문턱 — M4: 정상 실행 0 ~ 14 %, 불량 48 ~ 97 %)
+GPU_ZERO_RUN_MAX = 2             # 0이 이보다 길게(3번 이상) 연달아 나오면 샘플러 불량(M4: 정상 실행 최대 2)
+OUTER_FROM_S = 4.0               # 바깥 표본은 시작 4 s 뒤부터(엔진 시작 + 워밍업 3 s)
+UNKNOWN_COMMITS = ("", "unknown", "nogit")
 
 
 def pct(values, p):
@@ -43,8 +62,18 @@ def stats(values):
 def read_csv(path):
     if not os.path.exists(path):
         return []
-    with open(path, newline='') as f:
+    with open(path, newline='', encoding='utf-8-sig') as f:
         return list(csv.DictReader(f))
+
+
+def read_json(path):
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding='utf-8-sig') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def outer(rows, key, t_from):
@@ -61,10 +90,96 @@ def outer(rows, key, t_from):
     return vals
 
 
+def num(v):
+    """조건 파일 값 → float(없음·-1·문자열 = None)"""
+    if isinstance(v, bool) or v is None:
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if f < 0 else f
+
+
 TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
 
 
-def run_metrics(run_dir):
+# ------------------------------------------------------------------------------------------------ 조건 · 코어 · GPU · 빌드
+def mc1_of(cond):
+    """MC-1 다른 Godot·BoKo 실행 파일 0. 런처가 실행 파일 이름으로 셌을 때(process_count_method)만 믿는다(N-D13)."""
+    n = cond.get("other_godot_processes")
+    method = cond.get("process_count_method")
+    if n is None or (isinstance(n, (int, float)) and n < 0):
+        return {"count": None, "method": method, "ok": None, "note": "기록 없음"}
+    if not method:
+        if n == 0:
+            return {"count": n, "method": "command_line", "ok": True, "note": "옛 런처(명령줄 셈) — 0은 믿을 수 있음"}
+        return {"count": n, "method": "command_line", "ok": None, "note": "옛 런처의 명령줄 셈(N-D13 — 저장소 경로가 든 셸까지 셈) — 믿지 않음"}
+    ok = cond.get("mc1_ok")
+    return {"count": n, "method": method, "ok": bool(ok) if ok is not None else n == 0}
+
+
+def mc2_of(cond):
+    """MC-2 부하. 런처가 기다린 뒤에도 높으면 load_control_failed = true(E-7)."""
+    for key, limit in MC2_KEYS:
+        v = num(cond.get(key))
+        if v is None:
+            continue
+        ok = v <= limit and cond.get("load_control_failed") is not True
+        return {"metric": key, "value": v, "limit": limit, "ok": ok, "waited_s": cond.get("mc_waited_s")}
+    return {"metric": None, "value": None, "limit": None, "ok": None, "waited_s": None}
+
+
+def cores_of(dev, session_device):
+    t = dev.get("threads") if isinstance(dev, dict) else None
+    if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0:
+        return {"threads": int(t), "source": "result device.threads"}
+    t = (session_device or {}).get("threads")
+    if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0:
+        return {"threads": int(t), "source": "session device.json threads"}
+    return {"threads": None, "source": "기록 없음"}
+
+
+def gpu_util_of(rows, mc1, mc2):
+    """→ 값 사전 {med, max, scope, n, zeros} 또는 "미측정(이유)" 문자열"""
+    g = outer(rows, 'gpu_util_pct', OUTER_FROM_S)
+    scope = next((r.get('scope') for r in rows if r.get('scope')), "") or "unknown"
+    if not g:
+        return "미측정(표본 없음)", g
+    zeros = sum(1 for x in g if x == 0)
+    run = best = 0
+    for x in g:
+        run = run + 1 if x == 0 else 0
+        best = max(best, run)
+    reasons = []
+    if zeros / len(g) > GPU_ZERO_SHARE_MAX or best > GPU_ZERO_RUN_MAX:
+        reasons.append("샘플러 0 — 표본 %d/%d개가 0, 연속 최대 %d" % (zeros, len(g), best))
+    if scope == "system" and not (mc1.get("ok") is True and mc2.get("ok") is True):
+        reasons.append("시스템 전체 값인데 MC-1·MC-2 통과 아님(MC-1 %s · MC-2 %s — §1.2)" % (_okword(mc1.get("ok")), _okword(mc2.get("ok"))))
+    if reasons:
+        return "미측정(" + "; ".join(reasons) + ")", g
+    return {"med": round(statistics.median(g), 1), "max": round(max(g), 1), "scope": scope, "n": len(g), "zeros": zeros}, g
+
+
+def _okword(ok):
+    return "통과" if ok is True else ("실패" if ok is False else "모름")
+
+
+def build_key(b):
+    commit = str((b or {}).get("git_commit") or "")
+    dirty = (b or {}).get("git_dirty")
+    pck = str((b or {}).get("pck_sha256") or "")[:12]
+    return "%s dirty=%s%s" % (commit if commit not in UNKNOWN_COMMITS else "unknown", {True: "true", False: "false"}.get(dirty, "unknown"),
+                              (" pck=" + pck) if pck else "")
+
+
+def build_unknown(b):
+    b = b or {}
+    return str(b.get("git_commit") or "") in UNKNOWN_COMMITS or not isinstance(b.get("git_dirty"), bool) or b.get("source") in (None, "", "none")
+
+
+# ------------------------------------------------------------------------------------------------ 실행 1개
+def run_metrics(run_dir, session_device):
     rid = os.path.basename(run_dir)
     m = TAG_RE.match(rid)
     if not m:
@@ -73,20 +188,34 @@ def run_metrics(run_dir):
     res_json = os.path.join(run_dir, rid + '.json')
     out = {"run_id": rid, "bench": bench, "scene": "hub" if hub else ("empty" if bench == "BENCH-00" else "standin"), "rep": rep,
            "measurement": meas, "tag": tag}
-    cond = {}
-    if os.path.exists(os.path.join(run_dir, 'conditions.json')):
-        cond = json.load(open(os.path.join(run_dir, 'conditions.json')))
+    cond = read_json(os.path.join(run_dir, 'conditions.json')) or {}
+    out["conditions"] = {k: cond.get(k) for k in ("load_avg_1m_before", "cpu_load_pct_10s_before", "load_ok", "load_control_failed",
+                                                  "mc_waited_s", "other_godot_processes", "process_count_method", "mc1_ok", "power")
+                         if k in cond}
     out["load_avg_1m_before"] = cond.get("load_avg_1m_before")
     out["other_godot_processes"] = cond.get("other_godot_processes")
     out["power"] = cond.get("power")
-    stdout = open(os.path.join(run_dir, 'stdout.log'), errors='replace').read() if os.path.exists(os.path.join(run_dir, 'stdout.log')) else ''
-    mk = re.search(r'BOKO_MARK bench_start t=(\d+)', stdout)
+    out["mc1"] = mc1_of(cond)
+    out["mc2"] = mc2_of(cond)
+    logs = ''
+    for name in ('stdout.log', 'stderr.log'):
+        p = os.path.join(run_dir, name)
+        if os.path.exists(p):
+            with open(p, errors='replace') as f:
+                logs += f.read()
+    mk = re.search(r'BOKO_MARK bench_start t=(\d+)', logs)
     out["bench_start_ms"] = int(mk.group(1)) if mk else None
-    out["stdout_errors"] = len(re.findall(r'^(?:ERROR|SCRIPT ERROR)', stdout, re.M))
-    if not os.path.exists(res_json):
-        out["result"] = "MISSING"
+    out["stdout_errors"] = len(re.findall(r'^(?:ERROR|SCRIPT ERROR)', logs, re.M))
+    skipped = read_json(os.path.join(run_dir, 'skipped.json'))
+    if skipped is not None:
+        out["result"] = "SKIPPED"
+        out["skip_reason"] = skipped.get("reason")
         return out, None
-    raw = open(res_json, 'rb').read()
+    if not os.path.exists(res_json):
+        out["result"] = "TIMEOUT" if os.path.exists(os.path.join(run_dir, 'timeout.json')) else "MISSING"
+        return out, None
+    with open(res_json, 'rb') as f:
+        raw = f.read()
     d = json.loads(raw)
     out["sha256"] = hashlib.sha256(raw).hexdigest()
     out["result"] = d.get("result")
@@ -98,10 +227,13 @@ def run_metrics(run_dir):
     out["max_fps"] = s.get("max_fps")
     out["content"] = s.get("content")
     out["quality_applied"] = s.get("quality_applied")
-    dev = d.get("device", {})
+    dev = d.get("device", {}) or {}
     out["device"] = {k: dev.get(k) for k in ("os", "cpu", "threads", "ram_mib", "gpu", "gpu_driver", "video_api_line", "rendering_driver",
                                              "display", "os_scale_percent")}
+    out["cores"] = cores_of(dev, session_device)
     out["build"] = d.get("build")
+    out["build_key"] = build_key(d.get("build"))
+    out["build_unknown"] = build_unknown(d.get("build"))
     fm = [float(x) for x in d.get("frame_ms", [])]
     win = float(d.get("window_s", 30.0))
     out["frames"] = d.get("frames")
@@ -132,25 +264,28 @@ def run_metrics(run_dir):
     rss = read_csv(os.path.join(run_dir, 'rss.csv'))
     rv = outer(rss, 'rss_kib', 0.0)
     out["rss_peak_mib"] = round(max(rv) / 1024.0, 1) if rv else None
-    rv4 = outer(rss, 'rss_kib', 4.0)
+    rv4 = outer(rss, 'rss_kib', OUTER_FROM_S)
     out["rss_med_mib"] = round(statistics.median(rv4) / 1024.0, 1) if rv4 else None
-    cpu = outer(read_csv(os.path.join(run_dir, 'cpu.csv')), 'proc_cpu_pct', 4.0)
+    cpu = outer(read_csv(os.path.join(run_dir, 'cpu.csv')), 'proc_cpu_pct', OUTER_FROM_S)
     cpu = cpu[:-1] if len(cpu) > 2 else cpu        # 마지막 표본 = 종료 직전(부분 구간)
     out["proc_cpu_pct"] = {"med": round(statistics.median(cpu), 1), "max": round(max(cpu), 1)} if cpu else None
-    out["proc_cpu_pct_norm_med"] = round(statistics.median(cpu) / CORES, 1) if cpu else None
-    g = outer(read_csv(os.path.join(run_dir, 'gpu_util.csv')), 'gpu_util_pct', 4.0)
-    out["gpu_util_pct"] = {"med": round(statistics.median(g), 1), "max": round(max(g), 1), "scope": "system"} if g else "미측정"
+    threads = out["cores"]["threads"]
+    out["proc_cpu_pct_norm_med"] = round(statistics.median(cpu) / threads, 1) if cpu and threads else None
+    gu, g = gpu_util_of(read_csv(os.path.join(run_dir, 'gpu_util.csv')), out["mc1"], out["mc2"])
+    out["gpu_util_pct"] = gu
     reduced = {"run_id": rid, "source_sha256": out["sha256"], "bench_id": d.get("bench_id"), "rep": d.get("rep"),
                "settings": s, "build": d.get("build"), "device": d.get("device"), "gpu_timer_supported": d.get("gpu_timer_supported"),
                "frames": d.get("frames"), "window_s": win, "first_entry_hitch_ms": d.get("first_entry_hitch_ms"),
                "frame_ms": [round(x, 2) for x in fm], "samples_1s": s1, "samples_every_10th": samples[::10],
                "frame_cpu_gpu_stats": {k: stats(v) for k, v in fc.items() if isinstance(v, list) and v and not isinstance(v[0], str)},
                "summary_on_device": summ, "result": d.get("result"), "conditions_launcher": cond,
-               "outer": {"rss_kib": [[float(r['t_s']), int(r['rss_kib'])] for r in rss if r.get('rss_kib')],
-                         "proc_cpu_pct": cpu, "gpu_util_pct_system": g}}
+               "outer": {"rss_kib": [[float(r['t_s']), int(float(r['rss_kib']))] for r in rss if r.get('rss_kib')],
+                         "proc_cpu_pct": cpu, "gpu_util_pct": g,
+                         "gpu_util_scope": next((r.get('scope') for r in read_csv(os.path.join(run_dir, 'gpu_util.csv')) if r.get('scope')), "")}}
     return out, reduced
 
 
+# ------------------------------------------------------------------------------------------------ 설정 묶기 · 점검
 def group_key(r):
     return (r["bench"], r["scene"], r["measurement"], r.get("resolution_req"), r.get("quality"), r.get("render_scale"), r.get("phase"))
 
@@ -163,20 +298,129 @@ def med_range(vals):
             "spread": round((max(v) - min(v)) / statistics.median(v), 3) if statistics.median(v) else None}
 
 
+def label(e):
+    scene = {"hub": "허브(실제)", "standin": "대리", "empty": "빈 장면"}.get(e["scene"], e["scene"])
+    parts = [e["bench"], scene, e["measurement"]]
+    for k in ("resolution_req", "quality"):
+        if e.get(k):
+            parts.append(str(e[k]))
+    if e.get("render_scale") not in (None, 1.0):
+        parts.append("배율 %s" % e["render_scale"])
+    if e.get("phase"):
+        parts.append(e["phase"])
+    return " ".join(parts)
+
+
+def check_config(e, rs):
+    """설정 하나의 반복·편차·조건·GPU 점검 → e에 n_contract·reps_short·spread·spread_over·spread_unknown·conditions·gpu_util_pct·valid·problems"""
+    n = len(rs)
+    e["n_contract"] = CONTRACT_REPS.get((e["measurement"], e["phase"] or ""), 5)
+    e["reps_short"] = n < e["n_contract"]
+    e["spread"] = {k: (e[k] or {}).get("spread") if n >= 2 else None for k, _ in SPREAD_LIMITS}
+    e["spread_unknown"] = n < 2
+    e["spread_over"] = [k for k, lim in SPREAD_LIMITS if e["spread"][k] is not None and e["spread"][k] > lim]
+    c = {"n": n}
+    for mc in ("mc1", "mc2"):
+        c[mc + "_failed"] = sum(1 for x in rs if x[mc]["ok"] is False)
+        c[mc + "_unknown"] = sum(1 for x in rs if x[mc]["ok"] is None)
+    e["conditions"] = c
+    bad = [x["gpu_util_pct"] for x in rs if not isinstance(x.get("gpu_util_pct"), dict)]
+    if bad:
+        kinds = []
+        for b in bad:
+            for k in ("샘플러 0", "MC-1·MC-2", "표본 없음"):
+                if k in b and k not in kinds:
+                    kinds.append(k)
+        e["gpu_util_pct"] = "미측정(무효 %d/%d 실행 — %s)" % (len(bad), n, " · ".join(kinds) if kinds else bad[0])
+        if "MC-1·MC-2" in kinds:
+            e["gpu_util_pct"] = e["gpu_util_pct"][:-1] + "; MC-2 %d/%d · MC-1 %d/%d 실패, 모름 %d·%d)" % (
+                c["mc2_failed"], n, c["mc1_failed"], n, c["mc2_unknown"], c["mc1_unknown"])
+    else:
+        gu = [x["gpu_util_pct"] for x in rs]
+        e["gpu_util_pct"] = {s: med_range([x.get(s) for x in gu]) for s in ("med", "max")}
+        e["gpu_util_pct"]["scope"] = gu[0].get("scope")
+    p = []
+    if e["reps_short"]:
+        p.append("반복 수 미달 %d/%d" % (n, e["n_contract"]))
+    for k, lim in SPREAD_LIMITS:
+        if k in e["spread_over"]:
+            p.append("편차 초과 %s %.1f %% > %d %%" % (k, e["spread"][k] * 100.0, round(lim * 100)))
+    if e["spread_unknown"]:
+        p.append("편차 판단 불가(n < 2)")
+    if c["mc1_failed"]:
+        p.append("MC-1 실패 %d/%d" % (c["mc1_failed"], n))
+    if c["mc1_unknown"]:
+        p.append("MC-1 기록 믿을 수 없음 %d/%d" % (c["mc1_unknown"], n))
+    if c["mc2_failed"]:
+        p.append("MC-2 부하 통제 실패 %d/%d" % (c["mc2_failed"], n))
+    if c["mc2_unknown"]:
+        p.append("MC-2 기록 없음 %d/%d" % (c["mc2_unknown"], n))
+    e["problems"] = p
+    e["valid"] = not p
+
+
+def make_checks(runs, cfg, plan):
+    done = [r for r in runs if r.get("result") == "COMPLETED"]
+    results = {}
+    for r in runs:
+        results[str(r.get("result"))] = results.get(str(r.get("result")), 0) + 1
+
+    def mc_count(key):
+        d = {"runs": len(done), "ok": 0, "failed": 0, "unknown": 0}
+        for r in done:
+            ok = r[key]["ok"]
+            d["ok" if ok is True else ("failed" if ok is False else "unknown")] += 1
+        return d
+    mc1 = mc_count("mc1")
+    mc1["skipped"] = sum(1 for r in runs if r.get("result") == "SKIPPED" and str(r.get("skip_reason", "")).startswith("MC-1"))
+    mc1["methods"] = sorted({str(r["mc1"].get("method")) for r in done})
+    mc2 = mc_count("mc2")
+    mc2["metrics"] = sorted({str(r["mc2"]["metric"]) for r in done if r["mc2"]["metric"]})
+    vals = [r["mc2"]["value"] for r in done if r["mc2"]["value"] is not None]
+    mc2["value_min_med_max"] = [min(vals), statistics.median(vals), max(vals)] if vals else None
+    mc2["waited_runs"] = sum(1 for r in done if (r["mc2"].get("waited_s") or 0) > 0)
+    measured = sum(1 for e in cfg if isinstance(e["gpu_util_pct"], dict))
+    gpu = {"configs": len(cfg), "measured_configs": measured,
+           "verdict": "미측정" if measured == 0 else ("측정" if measured == len(cfg) else "일부 측정"),
+           "rule": "0 > %d %% 또는 %d번 넘게 연속 0 = 샘플러 불량, 시스템 전체 값은 MC-1·MC-2 통과 실행만(§1.2)" % (
+               round(GPU_ZERO_SHARE_MAX * 100), GPU_ZERO_RUN_MAX)}
+    builds = sorted({r["build_key"] for r in done})
+    return {"contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5,
+                         "source": "PERFORMANCE_PLAN §3.2(설정당 5) · §1.2(냉/온 각 5) · PT-06(여유 3 · 배율 스윕 각 3)"},
+            "plan": plan, "results": results,
+            "reps_short": ["%s n=%d/%d" % (label(e), e["n"], e["n_contract"]) for e in cfg if e["reps_short"]],
+            "spread_over": ["%s %s" % (label(e), ", ".join("%s %.1f %%" % (k, e["spread"][k] * 100.0) for k in e["spread_over"]))
+                            for e in cfg if e["spread_over"]],
+            "spread_unknown": [label(e) for e in cfg if e["spread_unknown"]],
+            "spread_checked_configs": sum(1 for e in cfg if not e["spread_unknown"]),
+            "mc1": mc1, "mc2": mc2, "gpu_util": gpu,
+            "cores": sorted({r["cores"]["threads"] for r in done if r["cores"]["threads"]}),
+            "cores_missing_runs": sum(1 for r in done if not r["cores"]["threads"]),
+            "builds": builds, "build_mixed": len(builds) > 1, "build_unknown": sum(1 for r in done if r["build_unknown"]),
+            "invalid_configs": ["%s — %s" % (label(e), "; ".join(e["problems"])) for e in cfg if not e["valid"]],
+            "stdout_error_lines": sum(r.get("stdout_errors") or 0 for r in runs)}
+
+
 def main():
     session, keep = sys.argv[1], sys.argv[2]
     runs = []
     reduced_all = {}
     base = os.path.join(session, 'runs') if os.path.isdir(os.path.join(session, 'runs')) else session
+    session_builds = []
     for stamp in sorted(os.listdir(base)):
         sdir = os.path.join(base, stamp)
         if not os.path.isdir(sdir):
             continue
+        session_device = read_json(os.path.join(sdir, 'device.json')) or {}
+        bi = read_json(os.path.join(sdir, 'build_info.json'))
+        if bi is not None:
+            session_builds.append({"session": stamp, "git_commit": bi.get("git_commit"), "git_dirty": bi.get("git_dirty"),
+                                   "pck_sha256": next((f.get("sha256") for f in bi.get("files", []) if str(f.get("name", "")).endswith(".pck")), None)})
         for rid in sorted(os.listdir(sdir)):
             rdir = os.path.join(sdir, rid)
             if not os.path.isdir(rdir):
                 continue
-            got = run_metrics(rdir)
+            got = run_metrics(rdir, session_device)
             if got is None:
                 continue
             r, red = got
@@ -194,7 +438,7 @@ def main():
     rep = []
     for k, rs in sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]]):
         e = {"bench": k[0], "scene": k[1], "measurement": k[2], "resolution_req": k[3], "quality": k[4], "render_scale": k[5],
-             "phase": k[6], "n": len(rs), "resolution_actual": sorted({x["resolution"] for x in rs})}
+             "phase": k[6], "n": len(rs), "resolution_actual": sorted({str(x["resolution"]) for x in rs})}
         for f in ("fps_avg", "frame_ms_p50", "frame_ms_p95", "frame_ms_p99", "frame_ms_max", "low1_fps", "hitches_50ms",
                   "first_entry_hitch_ms", "draw_calls_med", "primitives_med", "objects_med", "static_mem_peak_mib", "video_mem_peak_mib",
                   "rss_peak_mib", "rss_med_mib", "proc_cpu_pct_norm_med", "load_avg_1m_before", "bench_start_ms", "nodes_med"):
@@ -202,10 +446,9 @@ def main():
         for f in ("cpu_process_ms_1s", "cpu_physics_ms_1s", "cpu_script_ms", "player_ms", "cpu_render_ms"):
             e[f] = {s: med_range([(x.get(f) or {}).get(s) for x in rs]) for s in ("med", "p95", "max")}
         e["proc_cpu_pct"] = {s: med_range([(x.get("proc_cpu_pct") or {}).get(s) for x in rs]) for s in ("med", "max")}
-        gu = [x["gpu_util_pct"] for x in rs if isinstance(x.get("gpu_util_pct"), dict)]
-        e["gpu_util_pct"] = {s: med_range([x.get(s) for x in gu]) for s in ("med", "max")} if gu else "미측정"
         e["gpu_render_ms"] = "미지원" if all(x["gpu_render_ms"] == "미지원" for x in rs) else "일부 지원"
         e["quality_applied"] = rs[0].get("quality_applied")
+        check_config(e, rs)
         rep.append(e)
     # GPU 한계 판단(여유 측정 배율 스윕)
     sweep = {}
@@ -220,29 +463,36 @@ def main():
     os.makedirs(keep, exist_ok=True)
     device = next((r["device"] for r in runs if r.get("device")), {})
     build = next((r["build"] for r in runs if r.get("build")), {})
-    cond_txt = open(os.path.join(session, 'conditions_session.txt')).read() if os.path.exists(os.path.join(session, 'conditions_session.txt')) else ''
+    cond_txt = ''
+    if os.path.exists(os.path.join(session, 'conditions_session.txt')):
+        with open(os.path.join(session, 'conditions_session.txt'), errors='replace') as f:
+            cond_txt = f.read()
     # 공개 저장소 — 프로세스 이름 목록은 남기지 않는다(부하·Godot 수만)
-    cond_txt = "\n".join(l for l in cond_txt.splitlines() if l.startswith(("==", "load", "godot_processes")))
-    summary = {"format": "boko.p2_m4_summary", "device": device, "build": build, "cores": CORES, "runs": runs, "configs": rep,
-               "gpu_bound_sweep": sweep, "session_conditions": cond_txt}
+    cond_txt = "\n".join(l for l in cond_txt.splitlines() if l.startswith(("==", "load", "godot_processes", "mc")))
+    plan = read_json(os.path.join(session, 'plan.json'))
+    checks = make_checks(runs, rep, plan)
+    summary = {"format": "boko.p2_m4_summary", "schema": 2, "device": device, "build": build, "session_builds": session_builds,
+               "runs": runs, "configs": rep, "gpu_bound_sweep": sweep, "checks": checks, "session_conditions": cond_txt}
     with open(os.path.join(keep, 'summary.json'), 'w', encoding='utf-8') as f:
         json.dump(summary, f, ensure_ascii=False, indent=1)
     with open(os.path.join(keep, 'runs_reduced.json'), 'w', encoding='utf-8') as f:
         json.dump(reduced_all, f, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(keep, 'tables.md'), 'w', encoding='utf-8') as f:
         f.write(tables(summary))
-    print("runs", len(runs), "completed", sum(1 for r in runs if r.get("result") == "COMPLETED"), "configs", len(rep))
+    print("runs", len(runs), "completed", sum(1 for r in runs if r.get("result") == "COMPLETED"), "configs", len(rep),
+          "invalid_configs", len(checks["invalid_configs"]))
     print("sweep", sweep)
 
 
+# ------------------------------------------------------------------------------------------------ 보고서 표
 def tables(d):
     """summary → 보고서 표(마크다운 문자열)"""
     out = []
+    ck = d["checks"]
 
     def _p(*args):
         out.append(" ".join(str(x) for x in args))
     cfg = d["configs"]
-
 
     def mr(x, nd=1):
         if not x:
@@ -250,12 +500,10 @@ def tables(d):
         f = "%." + str(nd) + "f"
         return (f % x["med"]) + " (" + (f % x["min"]) + "–" + (f % x["max"]) + ", " + str(x["n"]) + ")"
 
-
     def m(x, nd=1):
         if not x:
             return "—"
         return ("%." + str(nd) + "f") % x["med"]
-
 
     def tri(x, nd=2):
         # {"med": mr, "p95": mr, "max": mr} → "med / p95 / max" (각 = 실행들의 중앙값)
@@ -263,9 +511,12 @@ def tables(d):
             return "—"
         return " / ".join(m(x[k], nd) for k in ("med", "p95", "max"))
 
+    def gus(e):
+        gu = e["gpu_util_pct"]
+        return gu if isinstance(gu, str) else "%s / %s (%s)" % (m(gu["med"]), m(gu["max"]), gu.get("scope"))
 
-    SCENE = {"hub": "BENCH-02 허브(실제 장면)", "standin": None, "empty": "BENCH-00 빈 장면"}
-
+    def chk(e):
+        return "; ".join(e["problems"]) if e["problems"] else "—"
 
     def name(e):
         if e["scene"] == "hub":
@@ -276,63 +527,92 @@ def tables(d):
             return "BENCH-02 허브(대리)"
         return "BENCH-00 빈 장면"
 
+    cores = ck["cores"]
+    norm_h = ("norm ÷ 측정 기기 논리 코어 %s" % "/".join(str(c) for c in cores)) if cores else "norm — 코어 수 기록 없음"
 
     rows = [e for e in cfg if e["measurement"] == "real_use" and not e["phase"]]
     order = {"BENCH-02 허브(실제)": 0, "BENCH-02 허브(대리)": 1, "BENCH-01 퍼즐(대리)": 2, "BENCH-00 빈 장면": 3}
     qorder = {"low": 0, "medium": 1, "high": 2}
     rows.sort(key=lambda e: (order[name(e)], -int(e["resolution_req"] or 0), qorder.get(e["quality"], 9)))
 
-    _p("### 프레임·draw call·메모리 (실사용 측정 — vsync 켬, max_fps 60, 창 모드; 값 = 중앙값 (최소–최대, n))\n")
-    _p("| 장면 | 창(요청 → 실제) | 품질 | fps_avg | frame_ms p50 / p95 / p99 | low1_fps | 50 ms 넘는 프레임 | draw call | primitives | 정적 메모리 최대 MiB | RSS 최대 MiB |")
-    _p("|---|---|---|---|---|---|---|---|---|---|---|")
+    _p("### 프레임·draw call·메모리 (실사용 측정 — vsync 켬, max_fps 60; 값 = 중앙값 (최소–최대, n))\n")
+    _p("| 장면 | 창(요청 → 실제) | 품질 | fps_avg | frame_ms p50 / p95 / p99 | low1_fps | 50 ms 넘는 프레임 | draw call | primitives | 정적 메모리 최대 MiB | RSS 최대 MiB | 점검 |")
+    _p("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for e in rows:
-        _p("| %s | %s → %s | %s | %s | %s / %s / %s | %s | %s | %s | %s | %s | %s |" % (
-            name(e), e["resolution_req"], ",".join(e["resolution_actual"]), e["quality"], mr(e["fps_avg"]),
+        _p("| %s | %s → %s | %s | %s | %s / %s / %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            name(e), e["resolution_req"] or "기본", ",".join(e["resolution_actual"]), e["quality"], mr(e["fps_avg"]),
             m(e["frame_ms_p50"]), m(e["frame_ms_p95"]), m(e["frame_ms_p99"]), mr(e["low1_fps"]), m(e["hitches_50ms"], 0),
-            m(e["draw_calls_med"], 0), m(e["primitives_med"], 0), m(e["static_mem_peak_mib"]), mr(e["rss_peak_mib"])))
+            m(e["draw_calls_med"], 0), m(e["primitives_med"], 0), m(e["static_mem_peak_mib"]), mr(e["rss_peak_mib"]), chk(e)))
 
     _p("\n### CPU/GPU 사용량 (실사용 측정; ms = 실행별 중앙값 / p95 / 최대의 중앙값)\n")
-    _p("| 장면 | 창 | 품질 | cpu_process_ms_1s | cpu_physics_ms_1s | cpu_script_ms (player) | cpu_render_ms | gpu_render_ms | proc_cpu_pct 중앙값 (norm ÷%d) | gpu_util_pct (system) 중앙값 / 최대 |" % d["cores"])
+    _p("| 장면 | 창 | 품질 | cpu_process_ms_1s | cpu_physics_ms_1s | cpu_script_ms (player) | cpu_render_ms | gpu_render_ms | proc_cpu_pct 중앙값 (%s) | gpu_util_pct 중앙값 / 최대 (scope) |" % norm_h)
     _p("|---|---|---|---|---|---|---|---|---|---|")
     for e in rows:
-        gu = e["gpu_util_pct"]
-        gu_s = "미측정" if gu == "미측정" else "%s / %s" % (m(gu["med"]), m(gu["max"]))
         _p("| %s | %s | %s | %s | %s | %s (%s) | %s | %s | %s (%s) | %s |" % (
-            name(e), e["resolution_req"], e["quality"], tri(e["cpu_process_ms_1s"]), tri(e["cpu_physics_ms_1s"]),
+            name(e), e["resolution_req"] or "기본", e["quality"], tri(e["cpu_process_ms_1s"]), tri(e["cpu_physics_ms_1s"]),
             tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), tri(e["cpu_render_ms"]), e["gpu_render_ms"],
-            m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gu_s))
+            m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gus(e)))
 
     _p("\n### 냉시작 / 온시작 (BENCH-02 허브 실제 장면, 1920 요청 창, low)\n")
-    _p("| 구분 | n | 엔진 시작 → 장면 시작(bench_start, ms) | 첫 진입 끊김 first_entry_hitch_ms | fps_avg | frame_ms p99 |")
-    _p("|---|---|---|---|---|---|")
+    _p("| 구분 | n (계약) | 엔진 시작 → 장면 시작(bench_start, ms) | 첫 진입 끊김 first_entry_hitch_ms | fps_avg | frame_ms p99 | 점검 |")
+    _p("|---|---|---|---|---|---|---|")
     for e in cfg:
         if e["scene"] == "hub" and e["measurement"] == "real_use" and e["resolution_req"] == "1920" and e["quality"] == "low":
-            label = {"cold": "냉시작(새 사용자 폴더 — 셰이더 캐시 없음)", "warm1": "온시작(바로 다음 실행)", "": "온시작(행렬 실행들)"}[e["phase"]]
-            _p("| %s | %d | %s | %s | %s | %s |" % (label, e["n"], mr(e["bench_start_ms"], 0), mr(e["first_entry_hitch_ms"]),
-                                                    mr(e["fps_avg"]), m(e["frame_ms_p99"])))
+            lab = {"cold": "냉시작(새 사용자 폴더 — 셰이더 캐시 없음)", "warm1": "온시작(바로 다음 실행)", "": "온시작(행렬 실행들)"}[e["phase"]]
+            _p("| %s | %d (%d) | %s | %s | %s | %s | %s |" % (lab, e["n"], e["n_contract"], mr(e["bench_start_ms"], 0),
+                                                         mr(e["first_entry_hitch_ms"]), mr(e["fps_avg"]), m(e["frame_ms_p99"]), chk(e)))
 
     _p("\n### 여유 측정(vsync 끔·상한 없음 — 장면 비용; 값 = 중앙값 (최소–최대, n))\n")
-    _p("| 장면 | 창 | 품질 | render_scale | fps_avg | frame_ms p50 / p95 / p99 | cpu_process_ms_1s | cpu_render_ms | cpu_script_ms (player) | proc_cpu_pct 중앙값 (norm) | gpu_util_pct 중앙값 / 최대 | draw call |")
-    _p("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    _p("| 장면 | 창 | 품질 | render_scale | fps_avg | frame_ms p50 / p95 / p99 | cpu_process_ms_1s | cpu_render_ms | cpu_script_ms (player) | proc_cpu_pct 중앙값 (norm) | gpu_util_pct 중앙값 / 최대 (scope) | draw call | RSS 최대 MiB | 점검 |")
+    _p("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     hr = [e for e in cfg if e["measurement"] == "headroom"]
     hr.sort(key=lambda e: (order[name(e)], -int(e["resolution_req"] or 0), qorder.get(e["quality"], 9), -float(e["render_scale"] or 0)))
     for e in hr:
-        gu = e["gpu_util_pct"]
-        gu_s = "미측정" if gu == "미측정" else "%s / %s" % (m(gu["med"]), m(gu["max"]))
-        _p("| %s | %s | %s | %s | %s | %s / %s / %s | %s | %s | %s (%s) | %s (%s) | %s | %s |" % (
-            name(e), e["resolution_req"], e["quality"], e["render_scale"], mr(e["fps_avg"]), m(e["frame_ms_p50"], 2),
+        _p("| %s | %s | %s | %s | %s | %s / %s / %s | %s | %s | %s (%s) | %s (%s) | %s | %s | %s | %s |" % (
+            name(e), e["resolution_req"] or "기본", e["quality"], e["render_scale"], mr(e["fps_avg"]), m(e["frame_ms_p50"], 2),
             m(e["frame_ms_p95"], 2), m(e["frame_ms_p99"], 2), tri(e["cpu_process_ms_1s"]), tri(e["cpu_render_ms"]),
-            tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gu_s,
-            m(e["draw_calls_med"], 0)))
+            tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gus(e),
+            m(e["draw_calls_med"], 0), mr(e["rss_peak_mib"]), chk(e)))
     _p("\ngpu_bound_sweep:", json.dumps(d["gpu_bound_sweep"], ensure_ascii=False))
-    spread = [(name(e), e["resolution_req"], e["quality"], e["fps_avg"]["spread"]) for e in rows if e["fps_avg"] and e["fps_avg"].get("spread") is not None and e["fps_avg"]["spread"] > 0.15]
-    _p("\n편차 초과(fps_avg (최대−최소)/중앙값 > 15 %):", spread if spread else "없음")
-    loads = [r["load_avg_1m_before"] for r in d["runs"] if r.get("load_avg_1m_before") is not None]
-    _p("\nload_avg_1m_before: 최소 %.2f · 중앙값 %.2f · 최대 %.2f (n=%d) · 다른 Godot 프로세스 최대 %s" % (
-        min(loads), sorted(loads)[len(loads) // 2], max(loads), len(loads), max(r.get("other_godot_processes") or 0 for r in d["runs"])))
-    _p("결과: ", {k: sum(1 for r in d["runs"] if r.get("result") == k) for k in set(r.get("result") for r in d["runs"])})
-    _p("stdout ERROR 줄 합:", sum(r.get("stdout_errors") or 0 for r in d["runs"]))
-    _p("device:", json.dumps(d["device"], ensure_ascii=False))
+
+    # --- 측정 품질 점검(자동 — 보고서는 이 줄들을 그대로 옮긴다. 손으로 "없음"이라 쓰지 않는다)
+    _p("\n### 측정 품질 점검 (자동 — PERFORMANCE_PLAN §3.1·§3.2·§1.2·PT-06, summarize_bench.py)\n")
+    c = ck["contract"]
+    _p("- 계약 반복 수: 실사용 설정당 %d · 냉/온 각 %d · 여유 측정 %d · 배율 스윕 각 %d (%s)" % (c["real_use"], c["cold"], c["headroom"],
+                                                                                    c["sweep"], c["source"]))
+    if ck["plan"]:
+        _p("- 이 세션의 계획(plan.json): `%s`" % json.dumps(ck["plan"].get("reps", ck["plan"]), ensure_ascii=False))
+    _p("- 반복 수 미달: %s" % (("%d개 설정 — " % len(ck["reps_short"])) + " · ".join(ck["reps_short"]) if ck["reps_short"] else "없음"))
+    if ck["spread_over"]:
+        _p("- 편차 초과(fps_avg > 15 %% · rss_peak_mib > 10 %% — 모든 설정, 여유 측정 포함): %d개 설정 — %s" % (
+            len(ck["spread_over"]), " · ".join(ck["spread_over"])))
+    else:
+        _p("- 편차 초과: 없음(fps_avg 15 %% · rss_peak_mib 10 %% — 판단한 설정 %d개 전부, 여유 측정 포함)" % ck["spread_checked_configs"])
+    _p("- 편차 판단 불가(n < 2): %s" % (" · ".join(ck["spread_unknown"]) if ck["spread_unknown"] else "없음"))
+    m1 = ck["mc1"]
+    _p("- MC-1 다른 Godot·BoKo 실행 파일 0: 실행 %d개 중 통과 %d · 실패 %d · 기록 믿을 수 없음/없음 %d(옛 런처 명령줄 셈 — N-D13) · "
+       "런처가 MC-1로 건너뜀(SKIPPED) %d · 셈 방법 %s" % (m1["runs"], m1["ok"], m1["failed"], m1["unknown"], m1["skipped"],
+                                                    ",".join(m1["methods"]) or "—"))
+    m2 = ck["mc2"]
+    rng = m2["value_min_med_max"]
+    _p("- MC-2 부하(%s; 기준 load_avg_1m_before ≤ 1.0 · cpu_load_pct_10s_before ≤ 15): 실행 %d개 중 통과 %d · **부하 통제 실패 %d** · 기록 없음 %d"
+       " · 기다린 실행 %d%s" % (",".join(m2["metrics"]) or "기록 없음", m2["runs"], m2["ok"], m2["failed"], m2["unknown"], m2["waited_runs"],
+                             (" · 값 최소 %.2f · 중앙값 %.2f · 최대 %.2f" % tuple(rng)) if rng else ""))
+    g = ck["gpu_util"]
+    _p("- GPU 사용률 대체 지표(gpu_util_pct): **%s** — 유효 설정 %d/%d (규칙: %s)" % (g["verdict"], g["measured_configs"], g["configs"], g["rule"]))
+    _p("- CPU 정규화: proc_cpu_pct_norm = proc_cpu_pct ÷ %s" % (("측정 기기 논리 코어 %s(결과 device.threads)" % "/".join(str(x) for x in cores))
+                                                         if cores else "코어 수 기록 없음 → norm 미계산"))
+    if ck["cores_missing_runs"]:
+        _p("  - 코어 수 기록 없음 실행: %d" % ck["cores_missing_runs"])
+    _p("- 빌드(MC-6): %s%s%s" % (" · ".join(ck["builds"]) or "—", " — **빌드 섞임**(한 표에 섞지 않는다)" if ck["build_mixed"] else "",
+                              (" · 빌드 모름(커밋·dirty·출처 없음) 실행 %d" % ck["build_unknown"]) if ck["build_unknown"] else ""))
+    for sb in d.get("session_builds", []):
+        _p("  - 세션 %s build_info.json: 커밋 %s · dirty %s · PCK SHA-256 %s" % (sb["session"], sb["git_commit"], sb["git_dirty"], sb["pck_sha256"]))
+    _p("- 판정 무효 설정(위 점검 하나라도 걸림 — 유효 측정처럼 쓰지 않는다): %s" % (
+        ("%d개\n" % len(ck["invalid_configs"])) + "\n".join("  - " + x for x in ck["invalid_configs"]) if ck["invalid_configs"] else "없음"))
+    _p("- 결과: %s" % json.dumps(ck["results"], ensure_ascii=False, sort_keys=True))
+    _p("- stdout·stderr ERROR 줄 합: %d" % ck["stdout_error_lines"])
+    _p("\ndevice:", json.dumps(d["device"], ensure_ascii=False))
     _p("build:", json.dumps(d["build"], ensure_ascii=False))
     return "\n".join(out) + "\n"
 
