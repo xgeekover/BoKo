@@ -19,6 +19,7 @@
 | 7. V-2 울타리 너머 흰 띠 | 고침 | 원인 = 빛 받는 구름 바다 판(400 m)이 255로 탐. 빛 받지 않는 연한 하늘빛 4 km 판 → 창 모드 시험 고치기 전 `(255, 255, 255)` → 고친 뒤 `(212, 235, 254)` |
 | 8. N-D16 허브 렌더 끊김 | 원인 확인·고침 | 실제 창 BENCH-02 대본 재현(고치기 전 사본 111 ms · 지금 트리 96 ms — 게시판 초점 표시가 **처음 보인 다음 프레임**) → 그 메시를 미리 한 번 그리면 사라짐 → 허브 셰이더 미리 데우기 → low·medium 각 2회 끊김 0(최악 28~35 ms) |
 | 9. 판별력·스크린샷·자기 suite ERROR | 완료 | 변이 12개 모두 해당 시험 실패(M2는 시험 보강 뒤) · 실제 창 전후 48장 × 2 · `test_hub_assembly` after_test ERROR 0 단언 |
+| 10. 끝 조건 | 완료 | `run_ci.sh` PASS(559) · `--phase 2 --windowed` PASS(커밋 `19435e0`) · 판정기 자기 검증 PASS 37 |
 
 ## 지적별 표
 
@@ -96,6 +97,8 @@
 | `tools/ci/run_tests.sh --path build/scratch/FX2-1/before_proj --windowed --add res://tests/ui/test_explore_visuals.gd`(고치기 전 사본 `3c7f7fe`) | `2 test cases \| 0 errors \| 4 failures`(땅 66/255 차 · 구름 바다 띠 255) |
 | `… --windowed --add res://tests/ui/test_explore_visuals.gd`(고친 뒤) | `2 test cases \| 0 errors \| 0 failures` |
 | `tools/ci/run_ci.sh`(커밋 `33b33c0`, 깨끗한 트리) | run `20261204T225148Z-33b33c0-df85` · `CI_VERDICT RESULT: PASS failed_checks=0` · 559 testcase(기준선 533 + 새 26) · L1 violations=0 · T1 SCENE_PERF_CHECK:PASS |
+| **끝 조건** `tools/ci/run_ci.sh --phase 2 --windowed`(커밋 `19435e0`, 깨끗한 트리) | run `20261204T225553Z-19435e0-83r6` · `CI_VERDICT RESULT: PASS failed_checks=0` · C6 559 testcase · W1 `testcases=8 all V rules pass`(SCN-01·SCN-02·셸 창 4·새 시각 2) · R1 `required=127 missing=0` · R3 `not_executed=0 failed=0` · G1 `commit=19435e0fb0a0 dirty=False phase=2` |
+| **끝 조건** `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0` |
 | `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd`(A-01·02·03·06 뒤) | SCN-01 PASSED 10.5 s · SCN-02 PASSED 34.3 s — `2 test cases \| 0 errors \| 0 failures` |
 
 ## 정본 변경 요청 (수정 라운드 뒤 문서 작업자가 한꺼번에)
