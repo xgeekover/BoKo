@@ -48,6 +48,8 @@ var _recovering: bool = false
 var _recover_left: float = 0.0
 var _since_trip: float = 999.0
 var _air_time: float = 0.0
+var _move_yaw: float = 0.0          # 이동 입력을 세계 방향으로 바꿀 때 쓰는 카메라 yaw — 같은 입력을 누르는 동안 고정(A-02)
+var _move_latch := Vector2.ZERO     # 그 yaw를 잡을 때의 이동 입력(이것과 MOVE_RELATCH_DEG 넘게 달라지면 다시 잡는다)
 
 var jumps: int = 0                 # 진단·시험: 점프 횟수
 ## 계측 구간(PERFORMANCE_PLAN §1.2 `player_ms` — "탐험 PlayerController 물리 처리", 감싸기는 presentation 쪽에서만): 주면 물리 처리 한 번이
@@ -166,6 +168,7 @@ func place_at(target_position: Vector3, facing: Vector3) -> void:
 	_coyote = 0.0
 	_floor_time = 0.0
 	_air_time = 0.0
+	_move_latch = Vector2.ZERO
 	_watchdog.reset()
 	_push_locomotion(0.0)
 	if _camera != null and _camera.is_inside_tree():
@@ -253,8 +256,7 @@ func _physics_step(delta: float) -> void:
 	var accepting: bool = _input_enabled and _input != null
 	var move: Vector2 = _input.get_move_vector() if accepting else Vector2.ZERO
 	var run_held: bool = _input.is_run_held() if accepting else false
-	var view_yaw: float = _camera.get_view_yaw() if _camera != null else 0.0
-	var dir: Vector3 = ExploreLocomotion.world_direction(move, view_yaw)
+	var dir: Vector3 = ExploreLocomotion.world_direction(move, _input_view_yaw(move))
 	var strength: float = dir.length()
 	var on_floor: bool = is_on_floor()
 	var hspeed: float = get_horizontal_speed()
@@ -332,6 +334,21 @@ func _physics_step(delta: float) -> void:
 		_interaction.refresh(global_position + Vector3.UP * BODY_CENTER, get_facing())
 	else:
 		_interaction.clear()
+
+
+## 이동 기준 카메라 yaw(A-02): 이동 입력을 새로 누르거나 방향을 MOVE_RELATCH_DEG 넘게 바꾸면, 또는 카메라를 손으로 돌리는 중이면 지금 카메라
+## yaw로 다시 잡는다. 같은 입력을 누르고 있는 동안 **자동 정렬로** 카메라가 돌아도 기준은 그대로 — 카메라가 돌면 "오른쪽"도 같이 돌아
+## 옆·비스듬히 누르는 동안 원을 그리던 되먹임을 끊는다(카메라는 걷는 방향 뒤로 돌아 멈추고, 보코는 누른 방향으로 곧게 간다).
+func _input_view_yaw(move: Vector2) -> float:
+	var cam_yaw: float = _camera.get_view_yaw() if _camera != null else 0.0
+	if move.length_squared() < 1e-6:
+		_move_latch = Vector2.ZERO
+		_move_yaw = cam_yaw
+	elif _move_latch == Vector2.ZERO or absf(move.angle_to(_move_latch)) > deg_to_rad(PlayerTuning.MOVE_RELATCH_DEG) \
+			or (_camera != null and _camera.is_turning_by_hand()):
+		_move_latch = move
+		_move_yaw = cam_yaw
+	return _move_yaw
 
 
 func _start_turn_in_place(want_yaw: float) -> void:

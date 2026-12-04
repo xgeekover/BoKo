@@ -16,6 +16,7 @@ const TURN_RATE: float = 12.0            # rad/s 지수 감쇠율 — 이동 방
 const TURN_IN_PLACE_MIN_DEG: float = 100.0   # 멈춰 있을 때 이보다 크게 방향을 바꾸면 제자리 회전(rig `turn`) 먼저
 const TURN_IN_PLACE_SEC: float = 0.25        # 제자리 회전 길이(GAME_DESIGN §3.3 turn 0.30 s보다 짧게 — 조작 지연 줄이기)
 const STOP_SPEED: float = 0.05           # 이보다 느리면 "멈춤"(제자리 회전 판단·idle)
+const MOVE_RELATCH_DEG: float = 5.0      # 이동 입력 방향이 이보다 크게 바뀌면 이동 기준 카메라 yaw를 다시 잡는다(A-02 — PlayerController._input_view_yaw)
 
 # --- 점프 (GAME_DESIGN §4.1.2: 최고 1.1 m, 코요테 0.12 s, 입력 버퍼 0.10 s) ---
 const GRAVITY: float = 20.0              # m/s² — 아이용 가벼운 점프(체공 약 0.66 s). Godot 기본 9.8보다 크게: 둥실 뜨는 느낌 줄이기

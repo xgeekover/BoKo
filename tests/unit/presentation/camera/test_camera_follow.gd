@@ -133,22 +133,37 @@ func test_manual_orbit_is_damped_and_speed_limited() -> void:
 	assert_float(absf(angle_difference(settled, _cam.get_view_yaw()))).is_less(0.001)
 
 
+## 카메라 앞쪽 ±60°(ALIGN_FORWARD_DEG) 안으로 걷는 대상(수정 라운드 A-02 전에는 -90° = 옆걸음으로 시험했다 — 옆걸음은 이제 정렬하지 않는다)
 func test_auto_align_waits_then_turns_behind_moving_target() -> void:
 	_cam.follow(_target)
 	_steps(1)
-	_target.rotation.y = deg_to_rad(-90.0)     # 동쪽(+X)을 보고 걷는다
+	_target.rotation.y = deg_to_rad(-50.0)     # 북동쪽(앞 오른쪽)을 보고 걷는다
+	var step: Vector3 = ExploreLocomotion.facing_of(_target.rotation.y) * 3.0 * DT
 	var yaw0: float = _cam.get_view_yaw()
 	for i: int in range(80):                    # 1.33 s — 아직 지연 시간 안
-		_target.position.x += 3.0 * DT
+		_target.position += step
 		_cam.step(DT)
 	assert_float(absf(angle_difference(yaw0, _cam.get_view_yaw()))).is_less(0.01)
 	var prev: float = _cam.get_view_yaw()
 	for i: int in range(240):
-		_target.position.x += 3.0 * DT
+		_target.position += step
 		_cam.step(DT)
 		assert_float(absf(angle_difference(prev, _cam.get_view_yaw()))).is_less_equal(CameraTuning.ALIGN_MAX_SPEED * DT + 1e-5)
 		prev = _cam.get_view_yaw()
-	assert_float(absf(rad_to_deg(angle_difference(_cam.get_view_yaw(), deg_to_rad(-90.0))))).is_less(10.0)
+	assert_float(absf(rad_to_deg(angle_difference(_cam.get_view_yaw(), deg_to_rad(-50.0))))).is_less(5.0)
+	assert_bool(_cam.is_target_on_screen(_target.global_position + Vector3.UP * 1.2)).is_true()
+
+
+## 옆걸음(카메라 기준 90° — D·A만 누름)은 정렬하지 않는다(A-02 — 이동이 카메라 기준이라 정렬하면 원을 그린다)
+func test_sideways_walking_target_does_not_turn_the_camera() -> void:
+	_cam.follow(_target)
+	_steps(1)
+	_target.rotation.y = deg_to_rad(-90.0)     # 동쪽(+X) — 카메라는 북쪽을 본다
+	var yaw0: float = _cam.get_view_yaw()
+	for i: int in range(300):
+		_target.position.x += 3.0 * DT
+		_cam.step(DT)
+	assert_float(absf(angle_difference(yaw0, _cam.get_view_yaw()))).is_less(0.01)
 	assert_bool(_cam.is_target_on_screen(_target.global_position + Vector3.UP * 1.2)).is_true()
 
 

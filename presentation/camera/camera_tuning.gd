@@ -27,7 +27,10 @@ const ALIGN_DELAY_SEC: float = 1.5       # 이동이 이만큼 이어지고 수�
 const ALIGN_RATE: float = 1.2            # 1/s 지수 감쇠
 const ALIGN_MAX_SPEED: float = 1.0       # rad/s
 const ALIGN_MIN_SPEED: float = 0.5       # m/s — 대상이 이보다 빠를 때만 "이동 중"
-const ALIGN_SKIP_DEG: float = 135.0      # 카메라 쪽으로 걸어오면(차이 > 이 값) 정렬하지 않는다(카메라가 180° 휘돌지 않게)
+## 정렬은 대상이 카메라 앞쪽 ±이 각도 안으로 갈 때만(A-02 — 옆걸음 `D`·`A`(90°)·뒤로 걷기에서는 하지 않는다: 이동이 카메라 기준이라
+## 옆으로 가는 동안 정렬하면 카메라가 돌고 "오른쪽"도 같이 돌아 원을 그렸다. 예전 값 135°는 카메라 쪽으로 걸어올 때만 뺐다 — N-B03)
+const ALIGN_FORWARD_DEG: float = 60.0
+const MANUAL_SETTLE_SEC: float = 0.3     # 수동 회전(Q/R·드래그)을 놓은 뒤 감쇠로 더 도는 시간 — 그동안은 "손으로 돌리는 중"
 
 # --- 가림(스프링 암 — 당기기) ---
 const COLLISION_RADIUS: float = 0.25     # m — 구 쓸기 반지름(가까운 면에 카메라가 박히지 않게, NEAR보다 넉넉히)

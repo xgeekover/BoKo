@@ -85,6 +85,11 @@ func is_occluded() -> bool:
 	return _occluded
 
 
+## 손(Q/R·오른쪽 드래그)으로 돌리는 중이거나 놓은 뒤 감쇠로 아직 도는 중 — PlayerController가 이동 기준 방향을 카메라에 바로 맞춘다(A-02)
+func is_turning_by_hand() -> bool:
+	return _since_manual < CameraTuning.MANUAL_SETTLE_SEC
+
+
 func follow(target: Node3D, _preset_id: StringName = &"follow_default") -> void:
 	_ensure_camera()
 	_target = target
@@ -244,7 +249,7 @@ func _update_follow(delta: float, instant: bool) -> void:
 	if absf(orbit) <= 0.01 and _moving_sec >= CameraTuning.ALIGN_DELAY_SEC and _since_manual >= CameraTuning.ALIGN_DELAY_SEC:
 		var behind_yaw: float = _target.global_rotation.y
 		var diff: float = angle_difference(_yaw, behind_yaw)
-		if absf(rad_to_deg(diff)) < CameraTuning.ALIGN_SKIP_DEG:
+		if absf(rad_to_deg(diff)) <= CameraTuning.ALIGN_FORWARD_DEG:
 			want_speed = clampf(diff * CameraTuning.ALIGN_RATE, -CameraTuning.ALIGN_MAX_SPEED, CameraTuning.ALIGN_MAX_SPEED)
 	if instant:
 		_yaw_speed = 0.0
