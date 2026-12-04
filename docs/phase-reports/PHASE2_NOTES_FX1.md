@@ -11,6 +11,7 @@
 | 0. 시작 확인 | 완료 | worktree HEAD = `3c7f7fe`(지시 커밋) — 빨리 감기 불필요 |
 | 0. 기준선 CI | 완료 | `tools/ci/run_ci.sh` → `CI_VERDICT RESULT: PASS failed_checks=0`(run `20261204T212400Z-3c7f7fe-2juz`, C6 533 testcase) |
 | 1. A-01 · A-03 카메라 | 고침 | 실패 4/4 확인 → `CameraController` 고침 → 14/14 통과(새 4 + 기존 10) |
+| 3. A-06 경사 한계 46° | 고침 | 실패 3/5 확인(40°·허브 경사 22°는 대조 — 고치기 전에도 통과) → 1차 `slide_on_slope = true`는 계단을 못 오름(기존 `test_stairs_up_and_ramp_down` 실패) → 가파른 면을 따로 보는 방식 → 6/6 + 탐험 suite 40/40 + 창 모드 SCN-01·02 통과 |
 | 2. A-02 옆걸음 원 그리기 | 고침 | 실패 2/4 확인(W만·손 회전은 고치기 전에도 통과 — 회귀 막기) → 카메라 정렬 범위 + 이동 기준 yaw 고정 → 탐험·카메라 suite 56/56 |
 
 ## 지적별 표
@@ -21,6 +22,7 @@
 | A-03 | 같은 파일 `test_jumping_with_a_pulled_in_camera_keeps_the_head_on_screen`(문·집 뒤·전망대 벽·좁은 틈에서 점프 2회씩 — 실제 Space 키, 드라이버 화면 이탈 감시 + 매 프레임 머리 점 확인) | `head off screen in 118 frames, first: ["jump_(5.68, 0.0, -3.5)_0 @(5.68, 0.23209, -3.5)", …]` + `camera in or touching collision terrain in 202 frames` | 통과 | 같은 파일 |
 
 | A-02 | `tests/unit/presentation/explore/test_explore_camera_input.gd`: `test_holding_d_only_walks_straight_sideways`(실제 `D` 키 4 s) · `test_holding_a_diagonal_walks_straight_and_camera_settles_behind`(`W`+`A` 5 s) · 대조 `test_holding_w_keeps_camera_and_heading` · `test_manual_orbit_while_walking_still_steers_with_the_camera`(W 누른 채 Q) / `tests/unit/presentation/camera/test_camera_follow.gd`: 새 `test_sideways_walking_target_does_not_turn_the_camera` + 기존 `test_auto_align_waits_then_turns_behind_moving_target`의 대상 방향 −90° → −50°(옆걸음은 이제 정렬하지 않는다 — 시험 뜻 "1.5 s 뒤 등 뒤로 정렬"은 그대로) | `D held 4 s: moved (6.755323, -0.352684, 5.201015), heading drift 108°, camera turned 137°`(남쪽으로 꺾여 섬 밖으로 떨어짐) · `W+A held 5 s: moved (-8.642086, 0.0, 1.083439), heading drift 144°, camera 72° off the walk direction`(실행 `4 test cases \| 0 errors \| 7 failures`) | 통과(`4 test cases \| 0 errors \| 0 failures`, 카메라 suite 15/15, 탐험 suite 34/34) | `presentation/camera/camera_controller.gd` · `camera_tuning.gd` · `presentation/explore/player_controller.gd` · `player_tuning.gd` |
+| A-06 | `tests/unit/presentation/explore/test_player_slopes.gd`: `test_50_degree_slope_cannot_be_climbed` · `test_55_degree_slope_cannot_be_climbed` · `test_58_degree_slope_cannot_be_climbed`(남쪽 빈 땅에 높이 2 m 비탈 — 허브 경사와 같은 회전 상자, 4 s 밀기: 오른 높이 < 0.45 m · 손 떼고 1.5 s 뒤 아래 땅 · 끼임 감시 0) · `test_standing_on_a_55_degree_slope_slides_down`(비탈 가운데에 놓고 Space — 점프 0·미끄러져 아래로·끼임 0) · 대조 `test_40_degree_slope_is_climbed` · `test_standing_on_the_hub_ramp_does_not_slide`(22° 경사 가운데 2 s 이동 < 2 cm) | `slope 50°: { "max_y": 1.96059095859528, "floor_on_slope": 37, … }` · `slope 55°: { "max_y": 1.96081638336182, … }` · `slope 58°: { "max_y": 1.97233581542969, "floor_on_slope": 78, … }`(끝까지 오름 — 실행 `5 test cases \| 0 errors \| 3 failures`) | 통과(`6 test cases \| 0 errors \| 0 failures` — `FX1 slope 50°/55°/58°: max_y 0.00 … trips 0` · `55° placed mid-slope: start y 0.98 -> rest y 0.00` · `40°: max_y 1.97`) | `presentation/explore/player_controller.gd` · `player_tuning.gd` |
 
 ## 정본과 다르게 한 곳 · 해석 (N-FX1-xx)
 
@@ -28,6 +30,7 @@
 - **N-FX1-02 (A-03 — 머리 점 화면 안 지키기)** — 바라보는 점(감쇠 피벗)을 정한 뒤 머리 점(발 + 1.2 m — 화면 이탈 감시와 같은 점)이 수직 시야 ±(30° − 4°) 밖이면 그만큼 카메라를 위·아래로 **기울인다**(자리는 그대로 — 벽 밖 보장 유지). 떨어지는 동안(hold)은 하지 않는다. 수직 감쇠율(5/s)은 그대로(점프 때 화면이 출렁이지 않게 — 원래 의도).
 
 - **N-FX1-03 (A-02 — 옆걸음·비스듬히 누를 때 원을 그리지 않게, 두 가지)** — ① 자동 정렬은 대상이 카메라 앞쪽 **±60°** 안으로 갈 때만(`CameraTuning.ALIGN_FORWARD_DEG` — 예전 `ALIGN_SKIP_DEG` 135°는 카메라 쪽으로 걸어올 때만 뺐다, N-B03). `D`·`A`(90°)·뒤로 걷기는 정렬하지 않는다 — 보코는 곧게 옆으로 가고 카메라는 자리만 따라간다. ② `PlayerController`는 **같은 이동 입력을 누르는 동안** 이동 기준 카메라 yaw를 고정한다(입력을 새로 누르거나 방향이 5° 넘게 바뀌면, 또는 카메라를 손(Q/R·드래그)으로 돌리는 중·놓은 뒤 0.3 s 감쇠 동안이면 지금 카메라 yaw로 다시 잡는다). ①만으로는 `W`+`A`(45°)가 여전히 반지름 약 3 m 원을 그린다(카메라가 돌면 "비스듬히"도 같이 돈다) — ②로 보코는 누른 방향으로 곧게 가고 카메라는 1.5 s 뒤 그 등 뒤로 돌아 **멈춘다**. 손을 떼고 `W`를 누르면 지금 카메라 앞(= 걷던 방향)으로 간다. 정본 GAME_DESIGN §4.1.2 "카메라 기준 방향"·§4.1.3 "이동 중 1.5 s 지연 자동 정렬"의 해석 — 정본 변경 요청 1.
+- **N-FX1-04 (A-06 — 46°를 지키는 방법)** — 다리 광선(`SeparationRayShape3D`, `slide_on_slope = false`)은 닿은 면이 무엇이든 위로 받쳐 몸을 "바닥"에 세운다 → 60°보다 완만한 면은 캡슐이 닿지 않아 `floor_max_angle`이 아무것도 막지 않았다. 1차로 `slide_on_slope = true`(광선이 실제 면 법선을 돌려줌)를 시험했더니 비탈은 막혔지만 **계단을 못 올랐다**(광선 끝이 단 모서리에 닿아 옆 법선 — 기존 `test_stairs_up_and_ramp_down` 실패). 그래서 광선은 그대로 두고 `PlayerController`가 매 물리 프레임 **발밑(다리 광선 자리)과 이동 방향 앞 발끝(몸 반지름 앞)**을 아래로 쏘아(다리 광선과 같은 구간, LAYER_WORLD) 면 법선이 46°보다 가파르면(`n.y < cos 46°`, 거의 수직 면 `n.y ≤ 0.05`는 벽이 맡으니 뺌): ① 목표 속도에서 오르막 쪽 성분을 뺀다(가파른 비탈 앞에서 멈춘다 — 벽처럼) ② 발밑이 가파르면 내리막 쪽으로 미끄러진다(`STEEP_SLIDE_ACCEL` 20 m/s²로 `STEEP_SLIDE_SPEED` 4 m/s까지 — 땅 감속을 받지 않음, 정본에 없는 값) ③ 그 동안은 "걸을 수 있는 바닥"이 아니다 — 코요테·점프·제자리 회전·안전 지점 기억 없음 ④ 끼임 감시는 입력 반대쪽 가파른 면을 벽으로 본다(벽 밀기와 같음 — 끼임 아님). 계단 윗면·허브 경사(22°)·평지는 그대로.
 
 ## 실행 기록 (실제로 돌린 명령과 결과 요지)
 
@@ -38,6 +41,10 @@
 | `tools/ci/run_tests.sh --add res://tests/unit/presentation/camera`(고친 뒤) | `14 test cases \| 0 errors \| 0 failures` |
 | `… --add res://tests/unit/presentation/explore/test_explore_camera_input.gd`(A-02 고치기 전) | `4 test cases \| 0 errors \| 7 failures` |
 | `… --add res://tests/unit/presentation/camera/test_camera_follow.gd --add res://tests/unit/presentation/explore`(A-02 고친 뒤) | `45 test cases \| 0 errors \| 0 failures` |
+| `… --add res://tests/unit/presentation/explore/test_player_slopes.gd`(A-06 고치기 전) | `5 test cases \| 0 errors \| 3 failures` |
+| 같은 suite + 탐험·카메라·통합(1차 `slide_on_slope = true`) | 비탈 5/5 통과, 그러나 `test_stairs_up_and_ramp_down FAILED`(`Expecting to be greater than: 1.400000 but was 0.018991` — 계단 못 오름) → 버림 |
+| `… --add res://tests/unit/presentation/explore`(가파른 면 따로 보기) | `40 test cases \| 0 errors \| 0 failures`(비탈 6/6) |
+| `tools/ci/run_tests.sh --windowed --add res://tests/ui/test_explore_scenarios.gd`(A-01·02·03·06 뒤) | SCN-01 PASSED 10.5 s · SCN-02 PASSED 34.3 s — `2 test cases \| 0 errors \| 0 failures` |
 
 ## 정본 변경 요청 (수정 라운드 뒤 문서 작업자가 한꺼번에)
 

@@ -30,7 +30,9 @@ const BODY_RADIUS: float = 0.3           # m — 좁은 틈 0.8 m 통과
 const BODY_HEIGHT: float = 1.2           # m — 보코 키(UI_UX_SPEC §4.7 "보코 키 1.2 m")
 const STEP_HEIGHT: float = 0.3           # m — 계단 자동으로 오름(GAME_DESIGN §4.1.2) = 몸통 캡슐을 띄우는 높이 = 다리 광선 길이
 const LEG_RAY_OVERLAP: float = 0.05      # m — 다리 광선이 캡슐 아래 끝보다 이만큼 위(캡슐 안)에서 시작한다(틈 없이)
-const FLOOR_MAX_ANGLE_DEG: float = 46.0  # 이보다 가파르면 벽(미끄러져 내려옴)
+const FLOOR_MAX_ANGLE_DEG: float = 46.0  # 이보다 가파르면 벽(미끄러져 내려옴) — 다리 광선이 받치는 면도 PlayerController가 따로 본다(A-06)
+const STEEP_SLIDE_SPEED: float = 4.0     # m/s — 46°보다 가파른 면 위에서 내리막 쪽 수평 속도(정본에 없는 값 — 수정 라운드 A-06)
+const STEEP_SLIDE_ACCEL: float = 20.0    # m/s² — 그 속도까지(중력과 같은 값 — 약 0.2 s)
 const FLOOR_SNAP: float = 0.35           # m — 계단 내려갈 때 붙어 있기(STEP_HEIGHT 이상)
 const SAFE_MARGIN: float = 0.02
 

@@ -2,7 +2,7 @@ class_name PlayerController
 extends CharacterBody3D
 ## 탐험 모드 물리 이동(ARCHITECTURE §5.15 — 허브 씬 Player, player.tscn). 걷기·달리기(입력 세기·달리기 키)·이동 방향으로 몸 돌리기·
 ## 제자리 회전(멈춘 채 크게 방향을 바꿀 때 — rig `turn`)·점프(코요테·입력 버퍼)·상호작용(InteractionArea가 고른 대상 하나)·
-## 경사(floor_max_angle 46° — 미끄러지지 않음)·계단 오르기(step up ≤ 0.3 m — 몸통 캡슐을 0.3 m 띄우고 그 아래를 "다리" 광선
+## 경사(floor_max_angle 46° — 그보다 완만하면 미끄러지지 않음, 가파르면 오르지 못하고 미끄러져 내려옴: 다리 광선이 받치는 면도 따로 본다 — A-06)·계단 오르기(step up ≤ 0.3 m — 몸통 캡슐을 0.3 m 띄우고 그 아래를 "다리" 광선
 ## SeparationRayShape3D가 받친다: 광선이 다음 단 윗면에 닿으면 몸을 들어 올린다 — Godot 문서의 계단 방식)·좁은 틈(지름 0.6 m)·
 ## 끼임 방지(StuckWatchdog)·
 ## 섬 밖 낙하 → 1.0 s 뒤 **정해진 복귀 지점**(허브가 준 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것, 없으면 시작 지점 — 벌점 없음).
@@ -50,6 +50,7 @@ var _since_trip: float = 999.0
 var _air_time: float = 0.0
 var _move_yaw: float = 0.0          # 이동 입력을 세계 방향으로 바꿀 때 쓰는 카메라 yaw — 같은 입력을 누르는 동안 고정(A-02)
 var _move_latch := Vector2.ZERO     # 그 yaw를 잡을 때의 이동 입력(이것과 MOVE_RELATCH_DEG 넘게 달라지면 다시 잡는다)
+var _steep_normal := Vector3.ZERO   # 이번 프레임 발밑·앞 발끝의 가파른 면 법선(없으면 ZERO — A-06, 끼임 감시가 벽으로 본다)
 
 var jumps: int = 0                 # 진단·시험: 점프 횟수
 ## 계측 구간(PERFORMANCE_PLAN §1.2 `player_ms` — "탐험 PlayerController 물리 처리", 감싸기는 presentation 쪽에서만): 주면 물리 처리 한 번이
@@ -67,7 +68,7 @@ func _init() -> void:
 	floor_constant_speed = true
 	floor_block_on_wall = true
 	safe_margin = PlayerTuning.SAFE_MARGIN
-	# 몸통 캡슐(발밑 0.3 m 위부터 머리 1.2 m까지) + 다리 광선(발밑까지 — 계단·경사에서 몸을 받친다, slide_on_slope 끔 = 경사에서 미끄러지지 않음)
+	# 몸통 캡슐(발밑 0.3 m 위부터 머리 1.2 m까지) + 다리 광선(발밑까지 — 계단·경사에서 몸을 받친다, slide_on_slope 끔 = 계단 모서리에서도 위로 받침. 46°보다 가파른 면은 _steep_normal_at이 따로 본다)
 	var shape := CollisionShape3D.new()
 	shape.name = "Body"
 	var capsule := CapsuleShape3D.new()
@@ -260,8 +261,16 @@ func _physics_step(delta: float) -> void:
 	var strength: float = dir.length()
 	var on_floor: bool = is_on_floor()
 	var hspeed: float = get_horizontal_speed()
+	# --- 가파른 비탈(A-06): 다리 광선은 닿은 면이 무엇이든 위로 받치므로(slide_on_slope 끔 — 계단 모서리에서 필요) 46°보다 가파른 면은
+	#     여기서 따로 본다 — 발밑이 가파르면 미끄러져 내려오고(점프·안전 지점 없음), 발밑·이동 방향 앞 발끝이 가파르면 오르막 쪽 속도를 뺀다
+	var steep_under: Vector3 = _steep_normal_at(global_position) if on_floor else Vector3.ZERO
+	var steep_ahead: Vector3 = steep_under
+	if steep_ahead == Vector3.ZERO and on_floor and strength > 0.0:
+		steep_ahead = _steep_normal_at(global_position + dir.normalized() * PlayerTuning.BODY_RADIUS)
+	_steep_normal = steep_ahead
+	var walkable: bool = on_floor and steep_under == Vector3.ZERO
 	# --- 바닥·점프 시간
-	if on_floor:
+	if walkable:
 		_coyote = PlayerTuning.COYOTE_SEC
 		_floor_time += delta
 	else:
@@ -276,7 +285,7 @@ func _physics_step(delta: float) -> void:
 		rotation.y = wrapf(_turn_from + angle_difference(_turn_from, _turn_to) * t, -PI, PI)
 	elif strength > 0.0:
 		var want_yaw: float = ExploreLocomotion.yaw_of(dir)
-		if on_floor and ExploreLocomotion.needs_turn_in_place(rotation.y, want_yaw, hspeed):
+		if walkable and ExploreLocomotion.needs_turn_in_place(rotation.y, want_yaw, hspeed):
 			_start_turn_in_place(want_yaw)
 		else:
 			rotation.y = ExploreLocomotion.turn_toward(rotation.y, want_yaw, PlayerTuning.TURN_RATE, delta)
@@ -284,7 +293,11 @@ func _physics_step(delta: float) -> void:
 	var target_vel := Vector3.ZERO
 	if strength > 0.0 and _turn_left <= 0.0:
 		target_vel = dir.normalized() * ExploreLocomotion.target_speed(strength, run_held)
+	if steep_ahead != Vector3.ZERO:
+		target_vel = _without_uphill(target_vel, steep_ahead)
 	var hv: Vector3 = ExploreLocomotion.approach_velocity(velocity, target_vel, on_floor, delta)
+	if steep_under != Vector3.ZERO:
+		hv = _slide_down(_without_uphill(hv, steep_under), velocity, steep_under, delta)
 	# --- 수직 속도·점프
 	var vy: float = velocity.y
 	if on_floor and vy <= 0.0:
@@ -321,7 +334,7 @@ func _physics_step(delta: float) -> void:
 	var vertical: bool = absf(velocity.y) > 0.5
 	if _watchdog.update(delta, wants_move, moved, blocked, on_floor, vertical):
 		_unstick()
-	# --- 안전 지점 기억
+	# --- 안전 지점 기억(가파른 비탈 위는 안전 지점이 아니다 — _floor_time이 0)
 	if on_floor and _floor_time >= PlayerTuning.SAFE_POINT_MIN_FLOOR_SEC:
 		_last_safe = global_position
 	# --- 섬 밖 낙하
@@ -359,11 +372,57 @@ func _start_turn_in_place(want_yaw: float) -> void:
 		_rig.play_state(&"turn", {"direction": ExploreLocomotion.turn_direction_name(_turn_from, _turn_to)})
 
 
-## 입력 방향을 막는 가파른 면에 닿아 있는가(벽 밀기 = 끼임 아님)
+## 이 자리 발밑(다리 광선 자리) 면의 법선이 FLOOR_MAX_ANGLE_DEG보다 가파르면 그 법선, 아니면 Vector3.ZERO(A-06).
+## 광선 = 다리 광선과 같은 구간(발 위 STEP_HEIGHT + 겹침 → 발 아래 0.1 m). 거의 수직인 면(n.y ≤ 0.05 — 벽 옆면 모서리)은 벽이 맡으니 뺀다.
+func _steep_normal_at(feet: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return Vector3.ZERO
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return Vector3.ZERO
+	var top: Vector3 = feet + Vector3.UP * (PlayerTuning.STEP_HEIGHT + PlayerTuning.LEG_RAY_OVERLAP)
+	var q := PhysicsRayQueryParameters3D.create(top, feet + Vector3.DOWN * 0.1, PlayerTuning.bit(PlayerTuning.LAYER_WORLD), [get_rid()])
+	var hit: Dictionary = space.intersect_ray(q)
+	if hit.is_empty():
+		return Vector3.ZERO
+	var n: Vector3 = hit["normal"]
+	if n.y < cos(floor_max_angle) and n.y > 0.05:
+		return n
+	return Vector3.ZERO
+
+
+## 수평 속도에서 가파른 면 오르막 쪽 성분을 뺀다(법선의 수평 성분 = 내리막 쪽)
+static func _without_uphill(v: Vector3, steep: Vector3) -> Vector3:
+	var down := Vector3(steep.x, 0.0, steep.z)
+	if down.length_squared() < 1e-8:
+		return v
+	down = down.normalized()
+	var into: float = v.dot(-down)
+	if into <= 0.0:
+		return v
+	return v + down * into
+
+
+## 가파른 면 위: 내리막 쪽으로 미끄러진다 — 지난 프레임 내리막 속도에서 STEEP_SLIDE_ACCEL로 STEEP_SLIDE_SPEED까지(땅 감속을 받지 않는다)
+static func _slide_down(v: Vector3, prev: Vector3, steep: Vector3, delta: float) -> Vector3:
+	var down := Vector3(steep.x, 0.0, steep.z)
+	if down.length_squared() < 1e-8:
+		return v
+	down = down.normalized()
+	var want: float = minf(maxf(prev.dot(down), 0.0) + PlayerTuning.STEEP_SLIDE_ACCEL * delta, PlayerTuning.STEEP_SLIDE_SPEED)
+	var along: float = v.dot(down)
+	if along >= want:
+		return v
+	return v + down * (want - along)
+
+
+## 입력 방향을 막는 가파른 면에 닿아 있는가(벽 밀기 = 끼임 아님). 46°보다 가파른 비탈(다리 광선이 받쳐 충돌로는 안 보인다 — A-06)도 벽
 func _blocked_by_wall(dir: Vector3) -> bool:
 	if dir.length_squared() < 1e-6:
 		return false
 	var d: Vector3 = dir.normalized()
+	if _steep_normal != Vector3.ZERO and Vector3(_steep_normal.x, 0.0, _steep_normal.z).normalized().dot(d) < -0.2:
+		return true
 	for i: int in range(get_slide_collision_count()):
 		var c: KinematicCollision3D = get_slide_collision(i)
 		var n: Vector3 = c.get_normal()
