@@ -49,6 +49,10 @@
   동안 기다린 뒤 "측정 시작 안 함"(SKIPPED)으로 하고, 다시 보는 간격은 10 s, Windows MC-2는 매번 10 s 평균을 다시 잰다(한 번 확인 ≈ 10 s).
   load average를 못 읽으면 -1로 적고 통과로 치지 않는다. 런처 `--plan full`·`run_bench.ps1` 기본 계획에 BENCH-00을 5회로 넣었다(전에는 1회 —
   §3.2 "설정당 5회"에 못 미침, 측정 시간 약 +4분).
+- **N-FX2-05 측정 행렬의 여유 측정 배율(B-09 — 실측으로 찾음)** — 실제 실행기 끝까지(에디터 바이너리 + `run_bench.sh` + summarize) 한 번 돌려
+  보니 low 품질은 `scaling_3d_scale` 0.75를 스스로 적용한다(§6 표) → 배율을 명시하지 않은 허브 여유 측정은 0.75로 재진다. PT-06 ② 스윕의
+  기준점 1.0이 되도록 `run_matrix.sh`는 허브 여유 측정에 `--render-scale 1.0`을 **명시**한다(첫 M4 측정 기록의 "허브 품질 3(배율 1.0)"과 같게).
+  `run_bench.sh --plan full`·`run_bench.ps1`의 허브 여유 측정 3회는 품질 기본 배율 그대로다(스윕 없음 — 표의 "배율 0.75" 표시로 드러남).
 - **N-FX2-02 `App.boot` 셋째 인수(B-04 · E-6)** — ARCHITECTURE §4.1 "App 공개 보조" `boot(main: Node, services: AppServices = null)`에
   `profile: StringName = &""`를 더했다(services를 줄 때만 쓰임 — 셸 프로필, 기본 test). 제품 경로는 그대로(빌드 프로필). 또 App이 셸
   InputManager의 `debug_reactions`를 **프로필로 정한다**(오버레이가 붙는 debug·dev_scene·bench = 켬, release·test = 끔) — 전에는 test 프로필

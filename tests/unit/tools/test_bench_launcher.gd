@@ -258,6 +258,7 @@ func test_plans_meet_contract_repetitions_and_live_in_the_repository() -> void:
 	var prev := ""
 	var same_neighbours := 0
 	var rows := 0
+	var hub_headroom_without_scale := 0
 	for line: String in String(dry["output"]).split("\n"):
 		var c := line.split("\t")
 		if c.size() < 9:
@@ -273,13 +274,17 @@ func test_plans_meet_contract_repetitions_and_live_in_the_repository() -> void:
 			counts["warm1"] = int(counts["warm1"]) + 1
 		elif c[3] == "real_use":
 			counts["real_use"] = int(counts["real_use"]) + 1
-		elif c[7] == "scale=1.0":
-			counts["headroom"] = int(counts["headroom"]) + 1
-		else:
+		elif c[7] == "scale=0.75" or c[7] == "scale=0.5":
 			counts["sweep"] = int(counts["sweep"]) + 1
+		else:
+			counts["headroom"] = int(counts["headroom"]) + 1
+			# 허브 여유 측정은 배율 1.0을 명시한다(low 품질 기본 배율 0.75가 스윕 기준점이 되지 않게)
+			if c[1] == "BENCH-02hub" and c[7] != "scale=1.0":
+				hub_headroom_without_scale += 1
 	assert_int(rows).is_equal(146)
 	assert_dict(counts).is_equal({"cold": 5, "warm1": 5, "real_use": 100, "headroom": 30, "sweep": 6})
 	assert_int(same_neighbours).is_equal(0)
+	assert_int(hub_headroom_without_scale).is_equal(0)
 	assert_str(String(dry["output"])).contains("\"runs_planned\": 146")
 	# ③ 줄인 행렬을 실제로 돌림 → plan.json · 반복 수 미달 표시 · §10.2 미측정 행 · 이어 쓰기(--resume)는 이미 있는 실행을 다시 돌지 않는다
 	var m := _root.path_join("matrix")

@@ -7,7 +7,8 @@
 #   ① 냉/온시작 × --reps-coldwarm(기본 5 — §1.2 "각각 따로 5회"): 냉 = 새 측정 전용 사용자 폴더(셰이더 캐시 없음) → 온 = 같은 폴더 바로 다음.
 #      BENCH-02 허브(실제 장면), 첫 창, low. 태그 <창>-low-cold / <창>-low-warm1.
 #   ② 실사용 측정(vsync 켬 — 판정용) × --reps-real(기본 5 — §3.2): 창마다 BENCH-00 low → 품질마다 (BENCH-02 허브 · BENCH-01 대리 · BENCH-02 대리).
-#   ③ 여유 측정(vsync 끔) × --reps-headroom(기본 3 — PT-06 ①): 창마다 허브 품질 3(배율 1.0) → BENCH-01 low → BENCH-02 대리 low,
+#   ③ 여유 측정(vsync 끔) × --reps-headroom(기본 3 — PT-06 ①): 창마다 허브 품질 3(**배율 1.0을 명시** — low 품질 기본 배율은 0.75라
+#      명시하지 않으면 스윕의 1.0 기준점이 0.75가 된다) → BENCH-01 low → BENCH-02 대리 low(품질 기본 배율),
 #      같은 반복 안에 배율 스윕 × --reps-sweep(기본 3 — PT-06 ②): 허브 첫 창 low 배율 --sweep-scales(기본 0.75 0.5; 1.0은 ③의 허브 값).
 #   기본값 = 계약 그대로 146회(약 2시간 + 조건 기다림). 줄이면(--reps-*) summarize_bench.py가 "반복 수 미달"로 드러낸다.
 # 출력: <세션>/plan.json(이 계획 — summarize가 읽는다) · conditions_session.txt(세션 시작·이어 쓰기 때 조건 — 부하·Godot 수만) ·
@@ -85,7 +86,7 @@ r=1
 while [ $r -le "$max_h" ]; do
   if [ $r -le "$REPS_HEAD" ]; then
     for w in $WINDOWS; do
-      for q in $QUALITIES; do add BENCH-02 hub $r headroom "$q" "$w" "$(res_of "$w")-$q" "" home; done
+      for q in $QUALITIES; do add BENCH-02 hub $r headroom "$q" "$w" "$(res_of "$w")-$q" "1.0" home; done
       add BENCH-01 - $r headroom low "$w" "$(res_of "$w")-low" "" home
       add BENCH-02 - $r headroom low "$w" "$(res_of "$w")-low" "" home
     done
@@ -116,7 +117,7 @@ if [ "$DRY" = "1" ]; then
     IFS='|' read -r b k rp m q w t s h <<EOF
 $line
 EOF
-    echo "$i	$b$([ "$k" = hub ] && echo hub)	r$rp	$m	$q	$w	$t	scale=${s:-1.0}	home=$h"
+    echo "$i	$b$([ "$k" = hub ] && echo hub)	r$rp	$m	$q	$w	$t	scale=${s:-quality}	home=$h"
   done
   plan_json
   exit 0
@@ -163,7 +164,7 @@ EOF
   [ "$k" = hub ] && kind="hub" && scene="$HUB_SCENE"
   if done_already "$b$kind-r$rp-$m-$t"; then skipped_done=$((skipped_done + 1)); continue; fi
   [ $ran -gt 0 ] && [ "$PAUSE_S" != "0" ] && sleep "$PAUSE_S"
-  echo "[run_matrix] $i/$N $b$kind r$rp $m $t scale=${s:-1.0}"
+  echo "[run_matrix] $i/$N $b$kind r$rp $m $t scale=${s:-quality}"
   args=(--exe "$EXE" --bench "$b" --rep "$rp" --measurement "$m" --quality "$q" --window-args "--windowed --resolution $w"
         --out "$SESSION/runs" --home "$SESSION/$h" --device-id "$DEVICE_ID" --device-class "$DEVICE_CLASS" --tag "$t"
         --mc-wait "$MC_WAIT" --mc-poll "$MC_POLL" --load-max "$LOAD_MAX" --timeout "$TIMEOUT")
