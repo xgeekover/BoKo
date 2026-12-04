@@ -5,7 +5,8 @@ extends CharacterBody3D
 ## 경사(floor_max_angle 46° — 그보다 완만하면 미끄러지지 않음, 가파르면 오르지 못하고 미끄러져 내려옴: 다리 광선이 받치는 면도 따로 본다 — A-06)·계단 오르기(step up ≤ 0.3 m — 몸통 캡슐을 0.3 m 띄우고 그 아래를 "다리" 광선
 ## SeparationRayShape3D가 받친다: 광선이 다음 단 윗면에 닿으면 몸을 들어 올린다 — Godot 문서의 계단 방식)·좁은 틈(지름 0.6 m)·
 ## 끼임 방지(StuckWatchdog)·
-## 섬 밖 낙하 → 1.0 s 뒤 **정해진 복귀 지점**(허브가 준 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것, 없으면 시작 지점 — 벌점 없음).
+## 섬 밖 낙하 → 1.0 s 뒤 **정해진 복귀 지점**(허브가 준 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것, 없으면 시작 지점 — 벌점 없음)에
+## **구름 퐁**(GAME_DESIGN §4.1.2·§3.4 — 발밑에 작은 구름이 퐁 나타나 받아 주고 리그 `fail {kind: fall}`, CLOUD_POP_SEC 동안 조작 쉼 — 수정 라운드 A-05).
 ## 모양·애니메이션은 주입받은 CharacterRig의 set_locomotion·play_state만 부른다 — 구체 리그 클래스를 모른다(§9, 리그 교체 시험).
 ## 리그가 없으면 자리 표시 캡슐을 보인다(P2 시험 허브 — 보코 리그 연결은 P2-D).
 ## 입력은 InputManager만(EXPLORE 문맥일 때만 값이 나온다 — 모달·퍼즐 중 이동 0). 퍼즐 모드에는 없다(REQ-MODE-902).
@@ -16,10 +17,13 @@ signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 
 signal unstuck(recovered_to_point: bool)             # 끼임 감시가 빠져나오기를 했다(진단 — 1단계 들어 올림 false · 2단계 복귀 지점 true)
 signal jumped()                                      # 점프가 시작됐다(P2-D — 효과음·진단. 계약 신호 3개는 그대로)
 signal landed(fall_speed: float)                     # 공중(≥ LAND_MIN_AIR_SEC)에서 바닥에 닿았다 — fall_speed = 닿기 직전 아래 속도 m/s(P2-D 효과음)
+signal cloud_popped()                                # 낙하 복귀 순간 "구름 퐁"이 시작됐다(수정 라운드 A-05 — 효과음·진단)
 
 const BODY_CENTER: float = PlayerTuning.BODY_HEIGHT * 0.5
 const SECOND_TRIP_WINDOW_SEC: float = 3.0
 const LAND_MIN_AIR_SEC: float = 0.12        # 이보다 짧은 공중(계단 한 단 등)은 착지로 치지 않는다
+const CLOUD_PUFF_SCALE: float = 0.55        # 구름 퐁 구름 크기(생성기 구름 약 2.2 m 폭 → 약 1.2 m — 보코 발밑을 덮는다)
+const CLOUD_PUFF_LIFT: float = 0.1          # 발밑에서 이만큼 위가 구름 가운데(윗면 약 0.35 m — 리그가 쏙 가라앉는 깊이)
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -48,6 +52,10 @@ var _recovering: bool = false
 var _recover_left: float = 0.0
 var _since_trip: float = 999.0
 var _air_time: float = 0.0
+var _cloud: MeshInstance3D = null   # 발밑 구름(구름 퐁 — 평소 숨김)
+var _popping: bool = false
+var _pop_left: float = 0.0
+var _pop_tween: Tween = null
 var _move_yaw: float = 0.0          # 이동 입력을 세계 방향으로 바꿀 때 쓰는 카메라 yaw — 같은 입력을 누르는 동안 고정(A-02)
 var _move_latch := Vector2.ZERO     # 그 yaw를 잡을 때의 이동 입력(이것과 MOVE_RELATCH_DEG 넘게 달라지면 다시 잡는다)
 var _steep_normal := Vector3.ZERO   # 이번 프레임 발밑·앞 발끝의 가파른 면 법선(없으면 ZERO — A-06, 끼임 감시가 벽으로 본다)
@@ -91,6 +99,8 @@ func _init() -> void:
 	add_child(_rig_socket)
 	_placeholder = _make_placeholder()
 	add_child(_placeholder)
+	_cloud = _make_cloud_puff()
+	add_child(_cloud)
 	_interaction = InteractionArea.new()
 	_interaction.name = "InteractionArea"
 	_interaction.position = Vector3(0.0, BODY_CENTER, 0.0)
@@ -170,6 +180,7 @@ func place_at(target_position: Vector3, facing: Vector3) -> void:
 	_floor_time = 0.0
 	_air_time = 0.0
 	_move_latch = Vector2.ZERO
+	_stop_cloud_pop()
 	_watchdog.reset()
 	_push_locomotion(0.0)
 	if _camera != null and _camera.is_inside_tree():
@@ -197,6 +208,11 @@ func get_fall_limit() -> float:
 
 func is_recovering() -> bool:
 	return _recovering
+
+
+## 복귀 지점에서 "구름 퐁" 연출 중(조작을 받지 않는다)
+func is_cloud_popping() -> bool:
+	return _popping
 
 
 func get_last_safe_position() -> Vector3:
@@ -254,7 +270,11 @@ func _physics_step(delta: float) -> void:
 	if _recovering:
 		_process_recovery(delta)
 		return
-	var accepting: bool = _input_enabled and _input != null
+	if _popping:
+		_pop_left -= delta
+		if _pop_left <= 0.0:
+			_stop_cloud_pop()
+	var accepting: bool = _input_enabled and _input != null and not _popping
 	var move: Vector2 = _input.get_move_vector() if accepting else Vector2.ZERO
 	var run_held: bool = _input.is_run_held() if accepting else false
 	var dir: Vector3 = ExploreLocomotion.world_direction(move, _input_view_yaw(move))
@@ -467,11 +487,49 @@ func _process_recovery(delta: float) -> void:
 		_camera.hold(false)
 	place_at(target, _spawn - target)
 	recoveries += 1
+	_start_cloud_pop()
 	fell_and_recovered.emit()
 
 
+## 구름 퐁(A-05): 발밑 구름이 퐁 커졌다 잠깐 받친 뒤 줄어 사라진다 + 리그 `fail {kind: fall}`(쏙 가라앉았다 퐁 튕김·웃음 — P2-A 연출).
+## CLOUD_POP_SEC 동안 이동·점프·상호작용을 받지 않는다(연출이 보이게). place_at(다른 순간 이동)이 끊는다.
+func _start_cloud_pop() -> void:
+	_popping = true
+	_pop_left = PlayerTuning.CLOUD_POP_SEC
+	_cloud.visible = true
+	_cloud.scale = Vector3.ONE * 0.2
+	if _pop_tween != null and _pop_tween.is_valid():
+		_pop_tween.kill()
+	var d: float = PlayerTuning.CLOUD_POP_SEC
+	var full := Vector3.ONE * CLOUD_PUFF_SCALE
+	_pop_tween = create_tween()
+	_pop_tween.tween_property(_cloud, "scale", full * 1.15, 0.15 * d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pop_tween.tween_property(_cloud, "scale", full, 0.1 * d)
+	_pop_tween.tween_interval(0.45 * d)
+	_pop_tween.tween_property(_cloud, "scale", full * 0.05, 0.25 * d).set_ease(Tween.EASE_IN)
+	_pop_tween.tween_callback(_hide_cloud)
+	if _rig != null:
+		_rig.play_state(&"fail", {"kind": &"fall"})
+	cloud_popped.emit()
+
+
+func _stop_cloud_pop() -> void:
+	_popping = false
+	_pop_left = 0.0
+	if _pop_tween != null and _pop_tween.is_valid():
+		_pop_tween.kill()
+	_pop_tween = null
+	_hide_cloud()
+
+
+func _hide_cloud() -> void:
+	if _cloud != null:
+		_cloud.visible = false
+		_cloud.scale = Vector3.ONE * CLOUD_PUFF_SCALE
+
+
 func _on_action(action: StringName) -> void:
-	if not _input_enabled or _recovering or not is_inside_tree() or not can_process():
+	if not _input_enabled or _recovering or _popping or not is_inside_tree() or not can_process():
 		return
 	if action == &"jump":
 		_jump_buffer = PlayerTuning.JUMP_BUFFER_SEC
@@ -510,6 +568,19 @@ func _push_locomotion(ratio: float) -> void:
 		return
 	_locomotion = ratio
 	_rig.set_locomotion(ratio)
+
+
+## 구름 퐁 구름(절차 로우폴리 구름 — LowPolyProps.cloud, 기본 팔레트 구름색). 발밑 가운데, 평소 숨김, 그림자 없음
+func _make_cloud_puff() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "CloudPuff"
+	var palette := LowPolyPalette.new()
+	mi.mesh = LowPolyProps.cloud(palette, 1).commit(palette.vertex_material())
+	mi.position = Vector3(0.0, CLOUD_PUFF_LIFT, 0.0)
+	mi.scale = Vector3.ONE * CLOUD_PUFF_SCALE
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	return mi
 
 
 ## 리그가 없을 때 보이는 자리 표시 몸(캡슐 + 앞 표시 — 방향이 보이게)

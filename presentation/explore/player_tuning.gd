@@ -46,6 +46,7 @@ const INTERACT_KEEP_BONUS: float = 0.25  # 지금 고른 대상을 유지하는 
 const FALL_BELOW_SPAWN: float = 4.0      # 허브가 fall_limit를 주지 않으면: 시작 지점보다 이만큼 아래 = 섬 밖
 const FALL_RECOVER_DELAY_SEC: float = 1.0
 const SAFE_POINT_MIN_FLOOR_SEC: float = 0.25   # 이만큼 바닥에 서 있어야 "안전 지점"으로 기억
+const CLOUD_POP_SEC: float = 1.0         # 복귀 순간 "구름 퐁" 연출(발밑 구름 + 리그 fail {kind: fall}) 동안 조작을 받지 않는 시간(정본에 없는 값 — 수정 라운드 A-05)
 
 # --- 끼임 방지 (GAME_DESIGN §4.1.2 "충돌" 행의 보충 — 정본에 수치 없음) ---
 const STUCK_SEC: float = 0.6             # 이 시간 동안 아래 조건이면 끼임으로 본다
