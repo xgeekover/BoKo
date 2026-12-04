@@ -25,11 +25,26 @@
 |---|---|---|---|---|
 | B-03 | `tests/unit/tools/test_summarize_bench.gd:test_cpu_percent_is_normalized_by_the_measured_device_threads`(Windows 세션 모양 — `<stamp>/<run_id>`, `device.threads = 4`, `cpu.csv` 280 %, 조건 키 `cpu_load_pct_10s_before`) | `ValueError: min() iterable argument is empty`(tables.md 미완성) + 이미 쓴 summary.json `"proc_cpu_pct_norm_med": 28.0`(÷ 요약하는 Mac 10코어) | `norm = 70.0`(÷ 측정 기기 4), MC-2 = `cpu_load_pct_10s_before 8.0 ok`, 표 머리 "norm ÷ 측정 기기 논리 코어 4", 코어 수가 어디에도 없으면 norm `null` + "코어 수 기록 없음" | `tools/development/summarize_bench.py`(`CORES = os.cpu_count()` 삭제 → `cores_of`(결과 `device.threads` → 세션 `device.json`), `mc2_of`(mac·Linux `load_avg_1m_before` ≤ 1.0 / Windows `cpu_load_pct_10s_before` ≤ 15), 빈 목록 `min()` 없앰, `stderr.log`도 ERROR 셈, `utf-8-sig`(PowerShell BOM)) |
 | B-01 | 같은 파일 `test_spread_and_repetitions_are_checked_for_every_config`(실사용 n 3 · 여유 n 2 = 검토 보관본 값 fps 328.2/390.5 · rss 214.5/155.6 · n 1) + 대조군(5·3, 편차 안) | `Invalid access to property or key 'n_contract'`(점검 없음 — 옛 표는 실사용 표의 fps만 보고 "편차 초과 … 없음") | 모든 설정(여유 포함) fps·RSS 편차 → 여유 설정 `spread_over = [fps_avg, rss_peak_mib]`, 반복 계약(실사용 5 · 여유 3 · 스윕 3 · 냉/온 5) 미달 3개, n 1 = "편차 판단 불가", 대조군 "편차 초과: 없음(… 판단한 설정 2개 전부, 여유 측정 포함)"·"반복 수 미달: 없음". 표마다 "점검" 열, 여유 표에 RSS 열, 끝에 "측정 품질 점검(자동)" 절 | 같은 도구(`CONTRACT_REPS`·`SPREAD_LIMITS`·`check_config`·`make_checks`·`tables` 점검 절) |
+| B-04 · E-6 | `tests/unit/presentation/perf/test_perf_overlay.gd:test_perf_overlay_lists_cpu_gpu`(**PB-T09 태그 시험 안**) — 실제 셸(main.tscn + Autoload `App.boot`)을 release·test 프로필로 부팅 → `App.get_debug_overlay() == null` · DebugRoot에 PerfOverlay 0 · `InputManager.debug_reactions == false` · `accepts(&"debug_overlay") == false` · 허브 args에 `perf_sampler` 없음, 대조군 bench 프로필 = 오버레이 1(DebugRoot·숨김)·반응 켜짐·표본기 넘김. `after_test` = 셸 `mem_log.unconsumed_errors()` 0(DT-12) | `Invalid call to function 'boot (via call)' … Expected 2 argument(s)`(셸 프로필을 App 조립에 넘길 길이 없음 — test 프로필 셸은 InputManager 기본값 `OS.is_debug_build()` = true라 디버그 키 반응이 켜져 있었다) | 6/6(perf) · 셸·입력 포함 33/33 PASS. **검토자 변이 M1 다시 넣음**(`_attach_debug_overlay(main, &"debug" …)` — 프로필 무시): `Overall Summary: 22 test cases \| 0 errors \| 10 failures` — "release profile got an overlay"(이전 라운드 검토: 22 cases 0 failures). 추가 변이 `debug_reactions = true` 고정: `4 failures` — "release profile reacts to debug keys". 모두 되돌림 | `presentation/app/app.gd`(`boot(main, services, profile = &"")` — services를 주면 셸 프로필 = 인수(기본 test), `_attach_debug_overlay`가 `input.debug_reactions = overlay != null`로 프로필마다 정함 — release·test 끔) · N-FX2-02 |
 | B-02 | 같은 파일 `test_gpu_util_that_is_zero_or_unconditioned_is_unmeasured`(29표본 중 28개 0 · 시스템 전체 값 + MC-2 실패 · 0 하나 섞인 정상) | `Invalid access to property or key 'checks'`(옛 도구는 0을 값으로 평균 — 무효 판단 없음) | 0이 25 % 넘거나 3번 넘게 연속 = "미측정(샘플러 0 …)", 시스템 전체(scope system) 값은 MC-1·MC-2 통과 실행만, 설정 안 하나라도 무효면 그 설정 "미측정(무효 k/n …)", 세션 `checks.gpu_util.verdict` = 측정/일부 측정/**미측정** | 같은 도구(`gpu_util_of`, 문턱 `GPU_ZERO_SHARE_MAX`·`GPU_ZERO_RUN_MAX` — N-FX2-01) |
 
 ## 정본과 다르게 한 곳 · 보충
 
+- **N-FX2-01 GPU 사용률 샘플러 불량 문턱(B-02)** — PERFORMANCE_PLAN §1.2 `gpu_util_pct` 행은 "시스템 전체 값은 MC-1·MC-2 아래에서만 의미"까지만
+  정한다. 샘플러가 값을 못 읽고 0을 내는 경우(M4 `ioreg … | head -n 1` — 1,248 FPS 여유 측정에서 29표본 중 28개 0)를 가르는 규칙이 없어
+  `summarize_bench.py`가 **측정 창 표본의 0 비율 > 25 % 또는 3번 이상 연속 0 = "미측정(샘플러 0)"**으로 정했다(M4 86실행 실측: 정상 실행 0 비율
+  0~14 %·연속 최대 2, 불량 48~97 %·연속 3~28). 추정 문턱이다 — Windows(프로세스별 3D 엔진 값)는 실측 뒤 조정. 정본 문구는 아래 R-2.
+- **N-FX2-02 `App.boot` 셋째 인수(B-04 · E-6)** — ARCHITECTURE §4.1 "App 공개 보조" `boot(main: Node, services: AppServices = null)`에
+  `profile: StringName = &""`를 더했다(services를 줄 때만 쓰임 — 셸 프로필, 기본 test). 제품 경로는 그대로(빌드 프로필). 또 App이 셸
+  InputManager의 `debug_reactions`를 **프로필로 정한다**(오버레이가 붙는 debug·dev_scene·bench = 켬, release·test = 끔) — 전에는 test 프로필
+  셸에서 InputManager 기본값(`OS.is_debug_build()`)이 남아 시험 실행에서 F3 반응이 켜져 있었다. 정본 문구 R-1.
+
 ## 정본 변경 요청 (문서 · 절 · 전 → 후)
+
+| # | 문서 · 절 | 전 | 후 | 이유 |
+|---|---|---|---|---|
+| R-1 | ARCHITECTURE §4.1 "App 공개 보조"(398행) 첫 항목 | "`boot(main: Node, services: AppServices = null)` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다, 두 번째 호출은 무시 + WARN" | "`boot(main: Node, services: AppServices = null, profile: StringName = &\"\")` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다(셸 프로필 = `profile`, 기본 `test` — 시험이 release·debug·bench 셸 조립을 볼 때만 준다; 제품 경로는 빌드 프로필), 두 번째 호출은 무시 + WARN. **성능 오버레이(PerfOverlay)와 셸 InputManager `debug_reactions`는 셸 프로필이 debug·dev_scene·bench일 때만** — release·test는 오버레이 없음·디버그 키 반응 끔(PB-T09, Queen E-6)" | B-04·E-6 |
+| R-2 | PERFORMANCE_PLAN §1.2 `gpu_util_pct` 행 끝 | "… 시스템 전체 값은 MC-1(다른 Godot 0)·MC-2(부하 통제) 아래에서만 의미가 있다" | "… 시스템 전체 값은 MC-1(다른 Godot 0)·MC-2(부하 통제) 아래에서만 의미가 있다(그 밖 실행은 요약에서 "미측정"). **샘플러가 0을 내면 값이 아니다**: 측정 창 표본의 0이 25 % 넘거나 3번 이상 연속이면 그 실행은 "미측정(샘플러 0)"(문턱은 M4 첫 측정 실측 — 추정), 한 설정의 실행 중 하나라도 무효면 그 설정 칸은 "미측정"" | B-02·N-FX2-01 |
 
 ## Queen 결정 요청
 

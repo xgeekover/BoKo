@@ -55,15 +55,17 @@ func _process(_delta: float) -> void:
 
 
 ## 부팅 1회. services를 주면(테스트 — TestServices) 조립을 건너뛴다. 이미 부팅했으면 아무것도 하지 않는다(WARN).
-func boot(main: Node, services: AppServices = null) -> void:
+## 셸 프로필(디버그 성능 오버레이·디버그 키 반응을 붙일지 — PB-T09·E-6): 제품 경로(services 없음) = 이 실행 파일의 빌드 프로필(_make_config),
+## services를 주면 profile 인수(기본 test). profile 인수는 시험이 release·debug·bench 프로필의 셸 조립을 볼 때만 준다(제품 경로는 무시).
+func boot(main: Node, services: AppServices = null, profile: StringName = &"") -> void:
 	if _services != null:
 		_services.logger.warn(&"boot", "App.boot called twice — ignored", {})
 		return
 	var s: AppServices = services
-	var profile: StringName = &"test"    # services를 받으면 테스트 조립(TestServices — profile test)
+	var shell_profile: StringName = profile if profile != &"" else &"test"   # 테스트 조립(TestServices — 기본 profile test)
 	if s == null:
 		var cfg: AppConfig = _make_config()
-		profile = cfg.profile
+		shell_profile = cfg.profile
 		s = CompositionRoot.build(cfg, _quit)
 	_services = s
 	_main = main
@@ -71,7 +73,7 @@ func boot(main: Node, services: AppServices = null) -> void:
 	_pending_notice = ""
 	get_tree().auto_accept_quit = false   # 창 닫기는 T16으로(§4.1 (4))
 	_attach_shell(main, s)
-	_attach_debug_overlay(main, profile)
+	_attach_debug_overlay(main, shell_profile)
 	s.game.state_changed.connect(_on_state_changed)
 	var ui: UIManager = main.call(&"ui")
 	ui.replace(&"boot", {})
@@ -214,16 +216,18 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 ## F3 처리는 한 곳 = 셸 InputManager(N-C05): InputManager가 `_unhandled_input`에서 debug_overlay를 먼저 받아 처리됨으로 표시하므로(트리
 ## 순서상 오버레이보다 먼저 — 실측: 오버레이가 직접 읽으면 F3가 닿지 않았다) 오버레이는 키를 읽지 않고(handle_toggle_input = false)
 ## InputManager.action_triggered(&"debug_overlay")에 toggle()을 잇는다(P2-D N-D15).
+## 디버그 키 반응(InputManager.debug_reactions)은 **오버레이가 붙은 프로필에서만** 켠다 — release·test는 언제나 끈다(Queen E-6: InputManager
+## 기본값 OS.is_debug_build()에 맡기지 않는다 — 시험 실행·디버그 템플릿에서도 프로필이 정한다).
 func _attach_debug_overlay(main: Node, profile: StringName) -> void:
+	var input: InputManager = main.call(&"input_manager")
 	var overlay: PerfOverlay = PerfOverlay.create_if_allowed(profile)
+	input.debug_reactions = overlay != null   # 벤치 빌드(릴리스 템플릿 — OS.is_debug_build() false)에서도 F3 반응(ADR-0026 정정 줄: 디버그·벤치 빌드)
 	if overlay == null:
 		return
 	overlay.handle_toggle_input = false
 	var debug_root: CanvasLayer = main.call(&"debug_root")
 	debug_root.add_child(overlay)
 	_overlay = overlay
-	var input: InputManager = main.call(&"input_manager")
-	input.debug_reactions = true   # 벤치 빌드(릴리스 템플릿 — OS.is_debug_build() false)에서도 F3 반응(ADR-0026 정정 줄: 디버그·벤치 빌드)
 	if not input.action_triggered.is_connected(_on_shell_action):
 		input.action_triggered.connect(_on_shell_action)
 	var scenes: SceneManager = main.call(&"scene_manager")
