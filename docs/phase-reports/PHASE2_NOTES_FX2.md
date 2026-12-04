@@ -91,6 +91,7 @@
 |---|---|
 | `tools/ci/run_ci.sh`(기준선, `3c7f7fe`) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261204T212422Z-3c7f7fe-0ubj` |
 | `tools/ci/run_ci.sh`(`7cf194d`) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261204T220625Z-7cf194d-6ei7`, C6 testcase 543(V6 xml=543 static=543), V7 0 hits, L1 `LAYER_CHECK RESULT: PASS violations=0 files=309`, T1 `SCENE_PERF_CHECK RESULT: PASS violations=0 files=195 warnings=0` · `ASSET_CHECK RESULT: PASS violations=0 files=18 textures=0 meshes=0 warnings=0` |
+| `tools/ci/run_ci.sh --phase 2 --windowed`(깨끗한 커밋 `5b4f8d2`) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261204T220941Z-5b4f8d2-2284`, C6 543 · **W1 testcases=8**(전 6 + `test_perf_windowed.gd` 2) · R1 required=127 missing=0 · R3 not_executed=0 failed=0 · T1 PASS · G1 dirty=False phase=2 |
 | `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0` |
 | 자기 suite 묶음(`tests/unit/tools/test_{bench_launcher,summarize_bench,scene_perf_check,asset_check}.gd` · `tests/unit/presentation/perf` · `tests/performance`) | `Overall Summary: 23 test cases \| 0 errors \| 0 failures` |
 | W1 `tests/ui/test_perf_windowed.gd`(창 모드 단독) | `2 test cases \| 0 errors \| 0 failures` |
