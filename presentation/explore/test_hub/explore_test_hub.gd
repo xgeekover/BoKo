@@ -8,11 +8,12 @@ extends Node3D
 ## **꾸미기(P2-D)** — 위 충돌 지형은 그대로 두고 P2-A 절차 로우폴리 소품을 얹는다(ProceduralAssetLibrary — W1 팔레트):
 ##   · 땅 덮개(풀·꽃) = PropScatter MultiMesh(그룹 boko_prop — 품질의 밀도·보이는 거리 대상), 충돌 없음(걸어 지나가는 풀), 구조물 자리·
 ##     NPC·게시판·시작·복귀 지점 근처는 비운다(GROUND_CLEAR_*).
-##   · 나무 10·큰 바위 2(+ 곁 작은 바위) = 고정 자리 TREES·BIG_ROCKS(SCN-01·02 길과 MAN-P2-02 울타리 밀기 자리에서 떨어진 구석) — 줄기·바위에
-##     충돌(LAYER_WORLD, 지나가지 못함 — 사용자 점검 "벽 통과 0"과 같은 규칙). 밀도로 숨기지 않는다(boko_prop 아님 — 보이지 않는 충돌 방지).
+##   · 나무 10·큰 바위 2(+ 곁 작은 바위) = 고정 자리 TREES·BIG_ROCKS(SCN-01·02 길과 MAN-P2-02 울타리 밀기 자리에서 떨어진 구석) — 충돌 =
+##     보이는 모양(LAYER_WORLD, 지나가지 못함 — 사용자 점검 "벽 통과 0"과 같은 규칙, 수정 라운드 A-04: 나무 = 보이는 면을 덮는 원기둥,
+##     바위 = 메시 볼록 껍질). 밀도로 숨기지 않는다(boko_prop 아님 — 보이지 않는 충돌 방지).
 ##   · 울타리 = 충돌 상자는 그대로(높이 1.0 m), 보이는 것만 로우폴리 울타리 1 m 칸 × 80(MultiMesh, 높이를 충돌에 맞춰 늘림).
 ##   · 섬 = 충돌 상자 그대로, 보이는 것 = 잔디 윗판 + 흙 몸통 + 아래 바위 뿌리(island_hub 메시) · 하늘 구름 · 먼 작은 섬(충돌 없음).
-##   · 집 = 벽 상자 그대로 + 박공 지붕·문·창(충돌 없음). 그림자를 만드는 빛은 없다(허브 Sun — 품질이 켠다).
+##   · 집 = 벽 상자 그대로 + 박공 지붕·문·창(지붕·굴뚝만 볼록 껍질 충돌 — 보코는 닿지 못하는 높이, 카메라 구 쓸기용). 그림자를 만드는 빛은 없다(허브 Sun — 품질이 켠다).
 ## NPC 마커 메타 `rig`(WorldHubController가 RigFactory로 만든다): TestGuide = core.rig.npc_cylinder · TestBuilder = core.rig.npc_box.
 
 const ISLAND_HALF: float = 20.0
@@ -68,11 +69,12 @@ const TREES: Array = [
 	[&"tree_round", 2, 16.8, -8.0, 1.2], [&"tree_pine", 1, 17.4, -4.0, 1.15], [&"tree_round", 0, 17.2, 0.5, 1.0],
 	[&"tree_pine", 2, 16.2, 13.6, 1.25], [&"tree_round", 1, 17.6, 16.6, 1.15],
 ]
-const TREE_TRUNK_RADIUS: float = 0.24
-const TREE_TRUNK_HEIGHT: float = 1.8
 const BIG_ROCKS: Array = [[&"rock_large", 0, 16.0, 9.6, 1.0], [&"rock_large", 1, -16.6, -12.0, 0.9]]
-const BIG_ROCK_RADIUS: float = 0.75
-const BIG_ROCK_HEIGHT: float = 1.0
+## 충돌 = 보이는 모양(수정 라운드 A-04 — 예전 줄기 원기둥 0.24 m·바위 원기둥 0.75 m × 배율·곁 작은 바위 충돌 없음은 보이는 것보다 작았다):
+##   나무 = 세로 원기둥, 반지름 = 땅에서 TREE_COLLIDE_HEIGHT까지 보이는 면의 가장 먼 수평 거리(소나무 아랫가지·둥근 나무 잎 아랫면 포함 —
+##   보코가 점프해도 머리가 잎 속으로 들어가지 않는 높이), 줄기보다 작지 않게 · 바위(큰·곁 작은) = 메시 꼭짓점의 볼록 껍질
+const TREE_TRUNK_RADIUS: float = 0.24
+const TREE_COLLIDE_HEIGHT: float = PlayerTuning.BODY_HEIGHT + PlayerTuning.JUMP_HEIGHT
 ## 땅 덮개를 비울 곳: 사각형 [x0, z0, x1, z1](구조물 + 0.3 m) · 원 [x, z, r]
 const GROUND_CLEAR_RECTS: Array = [
 	[5.7, -6.3, 12.3, -0.7], [-14.3, -14.3, -5.7, -5.7], [-14.3, -6.3, -10.7, -2.0], [-6.3, -12.3, -3.2, -7.7],
@@ -197,23 +199,18 @@ func _decorate(terrain: Node3D) -> void:
 	var fences: Node3D = PropScatter.build(_library, fence_items, 200.0)
 	fences.name = "FenceMeshes"
 	decor.add_child(fences)
-	# 나무·큰 바위(충돌 있음 — 고정 자리)
-	var solid_items: Array[Dictionary] = []
+	# 나무·바위(충돌 = 보이는 모양 — 고정 자리)
+	var solid_items: Array[Dictionary] = solid_placements()
 	var n_solid: int = 0
-	for t: Array in TREES:
-		solid_items.append(_placement(t))
+	for item: Dictionary in solid_items:
 		n_solid += 1
-		_collider(decor, "TreeTrunk%d" % n_solid, Vector3(float(t[2]), TREE_TRUNK_HEIGHT * 0.5, float(t[3])), TREE_TRUNK_RADIUS,
-				TREE_TRUNK_HEIGHT)
-	for r: Array in BIG_ROCKS:
-		solid_items.append(_placement(r))
-		n_solid += 1
-		_collider(decor, "BigRock%d" % n_solid, Vector3(float(r[2]), BIG_ROCK_HEIGHT * 0.5, float(r[3])),
-				BIG_ROCK_RADIUS * float(r[4]), BIG_ROCK_HEIGHT)
-		for j: int in range(3):   # 곁 작은 바위(큰 바위 충돌 원 가까이 — 큰 바위에 붙은 자리)
-			var ang: float = TAU * float(j) / 3.0 + float(r[1])
-			solid_items.append({"generator": &"rock_small", "variant": j, "transform": Transform3D(Basis(Vector3.UP, ang),
-					Vector3(float(r[2]) + cos(ang) * 0.7, 0.0, float(r[3]) + sin(ang) * 0.7))})
+		var xf: Transform3D = item["transform"]
+		var mesh: ArrayMesh = _library.build_mesh(item["generator"], int(item["variant"]))
+		if String(item["generator"]).begins_with("tree_"):
+			var radius: float = maxf(PropCollision.footprint_radius(mesh, xf, 0.0, TREE_COLLIDE_HEIGHT), TREE_TRUNK_RADIUS)
+			_collider(decor, "Tree%d" % n_solid, Vector3(xf.origin.x, TREE_COLLIDE_HEIGHT * 0.5, xf.origin.z), radius, TREE_COLLIDE_HEIGHT)
+		else:
+			_hull_collider(decor, "Rock%d" % n_solid, PropCollision.hull_points(mesh, xf))
 	var solids: Node3D = PropScatter.build(_library, solid_items, 200.0)
 	solids.name = "TreesAndRocks"
 	decor.add_child(solids)
@@ -241,6 +238,20 @@ func _decorate(terrain: Node3D) -> void:
 	decor.add_child(sky)
 	# 집 지붕·문·창(보이는 것만)
 	_house_trim(decor)
+
+
+## 지나갈 수 없는 소품 배치(결정적) — 나무 10 · 큰 바위 2 · 큰 바위마다 곁 작은 바위 3. {generator, variant, transform}. 시험이 같은 함수로 확인한다
+static func solid_placements() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t: Array in TREES:
+		out.append(_placement(t))
+	for r: Array in BIG_ROCKS:
+		out.append(_placement(r))
+		for j: int in range(3):   # 곁 작은 바위(큰 바위에 붙은 자리)
+			var ang: float = TAU * float(j) / 3.0 + float(r[1])
+			out.append({"generator": &"rock_small", "variant": j, "transform": Transform3D(Basis(Vector3.UP, ang),
+					Vector3(float(r[2]) + cos(ang) * 0.7, 0.0, float(r[3]) + sin(ang) * 0.7))})
+	return out
 
 
 ## 땅 덮개 배치(결정적) — 섬 안쪽에서 GROUND_CLEAR_*·나무·바위 자리를 뺀 곳. 시험이 같은 함수로 확인한다
@@ -288,7 +299,21 @@ static func _placement(item: Array) -> Dictionary:
 					Vector3(float(item[2]), 0.0, float(item[3])))}
 
 
-## 나무 줄기·바위 충돌(세운 원기둥, LAYER_WORLD — 플레이어·카메라 가림 검사가 본다)
+## 볼록 껍질 충돌(바위·지붕 — LAYER_WORLD, 점은 이 허브 공간)
+func _hull_collider(parent: Node3D, node_name: String, points: PackedVector3Array) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_WORLD)
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	shape.shape = hull
+	body.add_child(shape)
+	parent.add_child(body)
+
+
+## 나무 충돌(세운 원기둥, LAYER_WORLD — 플레이어·카메라 가림 검사가 본다)
 func _collider(parent: Node3D, node_name: String, center: Vector3, radius: float, height: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = node_name
@@ -324,6 +349,12 @@ func _house_trim(parent: Node3D) -> void:
 	mi.name = "HouseTrim"
 	mi.mesh = b.commit(_library.material())
 	parent.add_child(mi)
+	# 지붕·굴뚝 충돌(벽 위 — 보코는 닿지 못하는 높이. 카메라 구 쓸기가 지붕 처마 속에 들어가지 않게 — 수정 라운드 A-01)
+	var roof := PackedVector3Array()
+	for p: Vector3 in PropCollision.hull_points(mi.mesh, Transform3D.IDENTITY):
+		if p.y >= HOUSE_MAX.y - 0.01:
+			roof.append(p)
+	_hull_collider(parent, "HouseRoof", roof)
 
 
 ## 경사: 전망대 남쪽 가장자리(z = -6, y = 1.5)에서 바닥(z = -2.3, y = 0)까지 기운 판
