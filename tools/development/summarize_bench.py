@@ -34,6 +34,8 @@ GPU_ZERO_SHARE_MAX = 0.25        # 측정 창 표본 중 0의 비율이 이보�
 GPU_ZERO_RUN_MAX = 2             # 0이 이보다 길게(3번 이상) 연달아 나오면 샘플러 불량(M4: 정상 실행 최대 2)
 OUTER_FROM_S = 4.0               # 바깥 표본은 시작 4 s 뒤부터(엔진 시작 + 워밍업 3 s)
 UNKNOWN_COMMITS = ("", "unknown", "nogit")
+BENCH_ROWS = (("BENCH-00", "빈 장면(계측 비용 기준선)"), ("BENCH-01", "퍼즐 최악"), ("BENCH-02", "허브"), ("BENCH-03", "월드맵"),
+              ("BENCH-04", "메뉴"))   # PERFORMANCE_PLAN §7.1 · §10.2 CPU/GPU 표 행
 
 
 def pct(values, p):
@@ -169,8 +171,8 @@ def build_key(b):
     commit = str((b or {}).get("git_commit") or "")
     dirty = (b or {}).get("git_dirty")
     pck = str((b or {}).get("pck_sha256") or "")[:12]
-    return "%s dirty=%s%s" % (commit if commit not in UNKNOWN_COMMITS else "unknown", {True: "true", False: "false"}.get(dirty, "unknown"),
-                              (" pck=" + pck) if pck else "")
+    return "%s dirty=%s source=%s%s" % (commit if commit not in UNKNOWN_COMMITS else "unknown", {True: "true", False: "false"}.get(dirty, "unknown"),
+                                        (b or {}).get("source") or "none", (" pck=" + pck) if pck else "")
 
 
 def build_unknown(b):
@@ -382,8 +384,8 @@ def make_checks(runs, cfg, plan):
     measured = sum(1 for e in cfg if isinstance(e["gpu_util_pct"], dict))
     gpu = {"configs": len(cfg), "measured_configs": measured,
            "verdict": "미측정" if measured == 0 else ("측정" if measured == len(cfg) else "일부 측정"),
-           "rule": "0 > %d %% 또는 %d번 넘게 연속 0 = 샘플러 불량, 시스템 전체 값은 MC-1·MC-2 통과 실행만(§1.2)" % (
-               round(GPU_ZERO_SHARE_MAX * 100), GPU_ZERO_RUN_MAX)}
+           "rule": "측정 창 표본 중 0이 %d %% 넘거나 %d번 이상 연속이면 샘플러 불량, 시스템 전체 값은 MC-1·MC-2 통과 실행만(§1.2)" % (
+               round(GPU_ZERO_SHARE_MAX * 100), GPU_ZERO_RUN_MAX + 1)}
     builds = sorted({r["build_key"] for r in done})
     return {"contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5,
                          "source": "PERFORMANCE_PLAN §3.2(설정당 5) · §1.2(냉/온 각 5) · PT-06(여유 3 · 배율 스윕 각 3)"},
@@ -450,12 +452,16 @@ def main():
         e["quality_applied"] = rs[0].get("quality_applied")
         check_config(e, rs)
         rep.append(e)
-    # GPU 한계 판단(여유 측정 배율 스윕)
+    # GPU 한계 판단(여유 측정 배율 스윕 — PT-06 ②: 허브 실제 장면 low, 배율을 바꾼 설정이 있는 창 하나)
     sweep = {}
+    swept = sorted({e["resolution_req"] for e in rep if e["measurement"] == "headroom" and e["scene"] == "hub" and e["quality"] == "low"
+                    and e["render_scale"] not in (None, 1.0)}, key=str)
     for e in rep:
-        if e["measurement"] == "headroom" and e["frame_ms_p50"] and e["scene"] == "hub" and e["resolution_req"] == "1920" \
-                and e["quality"] == "low":
+        if swept and e["measurement"] == "headroom" and e["frame_ms_p50"] and e["scene"] == "hub" and e["resolution_req"] == swept[0] \
+                and e["quality"] == "low" and not e["phase"]:
             sweep[str(e["render_scale"])] = e["frame_ms_p50"]["med"]
+    if swept:
+        sweep["window"] = swept[0]
     if "1.0" in sweep and "0.5" in sweep and sweep["1.0"]:
         sweep["reduction_1_to_0.5_pct"] = round((sweep["1.0"] - sweep["0.5"]) / sweep["1.0"] * 100.0, 1)
     if "1.0" in sweep and "0.75" in sweep and sweep["1.0"]:
@@ -553,11 +559,14 @@ def tables(d):
             tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), tri(e["cpu_render_ms"]), e["gpu_render_ms"],
             m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gus(e)))
 
-    _p("\n### 냉시작 / 온시작 (BENCH-02 허브 실제 장면, 1920 요청 창, low)\n")
+    cw_res = sorted({e["resolution_req"] for e in cfg if e["phase"]}, key=str)
+    _p("\n### 냉시작 / 온시작 (BENCH-02 허브 실제 장면, %s 요청 창, low)\n" % (", ".join(str(x) for x in cw_res) or "—"))
     _p("| 구분 | n (계약) | 엔진 시작 → 장면 시작(bench_start, ms) | 첫 진입 끊김 first_entry_hitch_ms | fps_avg | frame_ms p99 | 점검 |")
     _p("|---|---|---|---|---|---|---|")
+    if not cw_res:
+        _p("| 냉시작·온시작 | **미측정** — 이 세션에 냉/온 실행 없음 | — | — | — | — | — |")
     for e in cfg:
-        if e["scene"] == "hub" and e["measurement"] == "real_use" and e["resolution_req"] == "1920" and e["quality"] == "low":
+        if e["scene"] == "hub" and e["measurement"] == "real_use" and e["resolution_req"] in cw_res and e["quality"] == "low":
             lab = {"cold": "냉시작(새 사용자 폴더 — 셰이더 캐시 없음)", "warm1": "온시작(바로 다음 실행)", "": "온시작(행렬 실행들)"}[e["phase"]]
             _p("| %s | %d (%d) | %s | %s | %s | %s | %s |" % (lab, e["n"], e["n_contract"], mr(e["bench_start_ms"], 0),
                                                          mr(e["first_entry_hitch_ms"]), mr(e["fps_avg"]), m(e["frame_ms_p99"]), chk(e)))
@@ -574,6 +583,18 @@ def tables(d):
             tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gus(e),
             m(e["draw_calls_med"], 0), mr(e["rss_peak_mib"]), chk(e)))
     _p("\ngpu_bound_sweep:", json.dumps(d["gpu_bound_sweep"], ensure_ascii=False))
+
+    # --- §10.2 장면 행: 미측정 행을 지우지 않는다(B-09) — 이 세션에 없는 벤치는 "미측정"으로 남긴다
+    _p("\n### §10.2 장면 행 (미측정 행을 지우지 않는다 — 보고서 CPU/GPU 표·목표 대비 표에 그대로)\n")
+    _p("| 벤치 | 이름 | 이 세션 | 설정 수 · 실행 수 |")
+    _p("|---|---|---|---|")
+    for bid, title in BENCH_ROWS:
+        got = [e for e in cfg if e["bench"] == bid]
+        if got:
+            kinds = sorted({{"hub": "실제 장면", "standin": "대리 장면", "empty": "빈 장면"}.get(e["scene"], e["scene"]) for e in got})
+            _p("| %s | %s | 측정(%s) | %d · %d |" % (bid, title, ", ".join(kinds), len(got), sum(e["n"] for e in got)))
+        else:
+            _p("| %s | %s | **미측정** — 이 세션 계획에 없음(이유는 보고서에: 예 \"BENCH-03 월드맵 = P5\", \"BENCH-04 메뉴 = P2 범위 밖\") | 0 · 0 |" % (bid, title))
 
     # --- 측정 품질 점검(자동 — 보고서는 이 줄들을 그대로 옮긴다. 손으로 "없음"이라 쓰지 않는다)
     _p("\n### 측정 품질 점검 (자동 — PERFORMANCE_PLAN §3.1·§3.2·§1.2·PT-06, summarize_bench.py)\n")

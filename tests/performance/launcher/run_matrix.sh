@@ -1,0 +1,181 @@
+#!/bin/bash
+# BoKo 측정 행렬 — macOS·Linux (PERFORMANCE_PLAN §3 측정 규칙 · §1.2 냉/온 · PT-06 ①② · §10.2 "명령" 칸 — Phase 2 수정 라운드 B-09).
+# 측정 순서·반복 수·기다림을 저장소 안 이 한 파일이 정한다(첫 M4 측정은 git 밖 스크래치 오케스트레이터였다 — 기록만으로 다시 돌릴 수 없었다).
+# 실행마다 같은 폴더의 run_bench.sh를 한 번 부른다(조건 MC-1·MC-2 기다림·건너뜀·"부하 통제 실패" 표시는 run_bench.sh — E-7).
+#
+# 순서(설정을 번갈아 — MC-4, 실행 사이 --pause-s 쉼):
+#   ① 냉/온시작 × --reps-coldwarm(기본 5 — §1.2 "각각 따로 5회"): 냉 = 새 측정 전용 사용자 폴더(셰이더 캐시 없음) → 온 = 같은 폴더 바로 다음.
+#      BENCH-02 허브(실제 장면), 첫 창, low. 태그 <창>-low-cold / <창>-low-warm1.
+#   ② 실사용 측정(vsync 켬 — 판정용) × --reps-real(기본 5 — §3.2): 창마다 BENCH-00 low → 품질마다 (BENCH-02 허브 · BENCH-01 대리 · BENCH-02 대리).
+#   ③ 여유 측정(vsync 끔) × --reps-headroom(기본 3 — PT-06 ①): 창마다 허브 품질 3(배율 1.0) → BENCH-01 low → BENCH-02 대리 low,
+#      같은 반복 안에 배율 스윕 × --reps-sweep(기본 3 — PT-06 ②): 허브 첫 창 low 배율 --sweep-scales(기본 0.75 0.5; 1.0은 ③의 허브 값).
+#   기본값 = 계약 그대로 146회(약 2시간 + 조건 기다림). 줄이면(--reps-*) summarize_bench.py가 "반복 수 미달"로 드러낸다.
+# 출력: <세션>/plan.json(이 계획 — summarize가 읽는다) · conditions_session.txt(세션 시작·이어 쓰기 때 조건 — 부하·Godot 수만) ·
+#   runs/<stamp>/<run_id>/…(run_bench.sh) · home/(실사용·여유 공용 사용자 폴더) · home_cold_rN/(냉시작마다 새 폴더).
+#   요약: python3 -I tools/development/summarize_bench.py <세션> <출력 폴더>
+#
+# 사용: tests/performance/launcher/run_matrix.sh --exe <벤치 빌드 실행 파일> [--project <저장소>(에디터 바이너리 — 참고값)]
+#         [--out <세션 폴더>(기본 build/perf/<UTC>_<device_id>)] [--resume <세션 폴더>(이미 결과가 있는 실행은 건너뜀 — 중간에 멈춘 세션 이어 쓰기)]
+#         [--device-id M4-DEV] [--device-class ref_dev] [--windows "1920x1080 1280x720"] [--qualities "low medium high"]
+#         [--reps-real 5] [--reps-headroom 3] [--reps-sweep 3] [--reps-coldwarm 5] [--sweep-scales "0.75 0.5"]
+#         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--load-max 1.0] [--timeout 120] [--warmup-s 3] [--window-s 30]
+#         [--dry-run](실행 목록만 출력) · 시험 전용: [--process-list-file F] [--load-override X](run_bench.sh로 넘김)
+# bash 3.2(macOS 기본)에서 돈다 — 연관 배열·빈 배열 "${a[@]}"(set -u)를 쓰지 않는다.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+RUN_BENCH="$HERE/run_bench.sh"
+HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
+EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
+REPS_REAL=5; REPS_HEAD=3; REPS_SWEEP=3; REPS_CW=5; SWEEP_SCALES="0.75 0.5"; PAUSE_S=10; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"
+TIMEOUT=120; WARMUP_S=""; WINDOW_S=""; DRY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --exe) EXE="$2"; shift 2 ;;
+    --project) PROJECT="$2"; shift 2 ;;
+    --out) OUT="$2"; shift 2 ;;
+    --resume) RESUME="$2"; shift 2 ;;
+    --device-id) DEVICE_ID="$2"; shift 2 ;;
+    --device-class) DEVICE_CLASS="$2"; shift 2 ;;
+    --windows) WINDOWS="$2"; shift 2 ;;
+    --qualities) QUALITIES="$2"; shift 2 ;;
+    --reps-real) REPS_REAL="$2"; shift 2 ;;
+    --reps-headroom) REPS_HEAD="$2"; shift 2 ;;
+    --reps-sweep) REPS_SWEEP="$2"; shift 2 ;;
+    --reps-coldwarm) REPS_CW="$2"; shift 2 ;;
+    --sweep-scales) SWEEP_SCALES="$2"; shift 2 ;;
+    --pause-s) PAUSE_S="$2"; shift 2 ;;
+    --mc-wait) MC_WAIT="$2"; shift 2 ;;
+    --mc-poll) MC_POLL="$2"; shift 2 ;;
+    --load-max) LOAD_MAX="$2"; shift 2 ;;
+    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --warmup-s) WARMUP_S="$2"; shift 2 ;;
+    --window-s) WINDOW_S="$2"; shift 2 ;;
+    --dry-run) DRY=1; shift ;;
+    --process-list-file) PS_LIST_FILE="$2"; shift 2 ;;
+    --load-override) LOAD_OVERRIDE="$2"; shift 2 ;;
+    *) echo "usage: run_matrix.sh --exe BIN [--project DIR] [--out DIR | --resume DIR] [--reps-real 5 ...] [--dry-run]" >&2; exit 2 ;;
+  esac
+done
+
+# --- 계획(한 줄 = bench|kind|rep|meas|quality|window|tag|scale|home) ---------------------------------------------------
+PLAN=()
+first_window="${WINDOWS%% *}"
+res_of() { echo "${1%%x*}"; }
+add() { PLAN+=("$1|$2|$3|$4|$5|$6|$7|$8|$9"); }
+r=1
+while [ $r -le "$REPS_CW" ]; do
+  add BENCH-02 hub $r real_use low "$first_window" "$(res_of "$first_window")-low-cold" "" "home_cold_r$r"
+  add BENCH-02 hub $r real_use low "$first_window" "$(res_of "$first_window")-low-warm1" "" "home_cold_r$r"
+  r=$((r + 1))
+done
+r=1
+while [ $r -le "$REPS_REAL" ]; do
+  for w in $WINDOWS; do
+    add BENCH-00 - $r real_use low "$w" "$(res_of "$w")-low" "" home
+    for q in $QUALITIES; do
+      add BENCH-02 hub $r real_use "$q" "$w" "$(res_of "$w")-$q" "" home
+      add BENCH-01 - $r real_use "$q" "$w" "$(res_of "$w")-$q" "" home
+      add BENCH-02 - $r real_use "$q" "$w" "$(res_of "$w")-$q" "" home
+    done
+  done
+  r=$((r + 1))
+done
+max_h=$REPS_HEAD; [ "$REPS_SWEEP" -gt "$max_h" ] && max_h=$REPS_SWEEP
+r=1
+while [ $r -le "$max_h" ]; do
+  if [ $r -le "$REPS_HEAD" ]; then
+    for w in $WINDOWS; do
+      for q in $QUALITIES; do add BENCH-02 hub $r headroom "$q" "$w" "$(res_of "$w")-$q" "" home; done
+      add BENCH-01 - $r headroom low "$w" "$(res_of "$w")-low" "" home
+      add BENCH-02 - $r headroom low "$w" "$(res_of "$w")-low" "" home
+    done
+  fi
+  if [ $r -le "$REPS_SWEEP" ]; then
+    for s in $SWEEP_SCALES; do add BENCH-02 hub $r headroom low "$first_window" "$(res_of "$first_window")-low-s$s" "$s" home; done
+  fi
+  r=$((r + 1))
+done
+N=${#PLAN[@]}
+
+json_list() { local out="" x; for x in $1; do out="$out${out:+, }\"$x\""; done; echo "[$out]"; }
+plan_json() {
+  printf '{\n "format": "boko.bench_plan",\n "schema_version": 1,\n "launcher": "tests/performance/launcher/run_matrix.sh",\n'
+  printf ' "reps": {"real_use": %s, "headroom": %s, "sweep": %s, "cold": %s, "warm1": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_SWEEP" "$REPS_CW" "$REPS_CW"
+  printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},\n'
+  printf ' "windows": %s,\n "qualities": %s,\n "sweep_scales": %s,\n "runs_planned": %s,\n' "$(json_list "$WINDOWS")" "$(json_list "$QUALITIES")" \
+    "$(json_list "$SWEEP_SCALES")" "$N"
+  printf ' "mc": {"wait_s": %s, "poll_s": %s, "load_max": %s},\n "pause_s": %s,\n "timeout_s": %s,\n' "$MC_WAIT" "$MC_POLL" "$LOAD_MAX" "$PAUSE_S" "$TIMEOUT"
+  printf ' "exe_name": "%s",\n "device_id": "%s",\n "device_class": "%s",\n "started_at_utc": "%s"\n}\n' "$(basename "${EXE:-none}")" "$DEVICE_ID" \
+    "$DEVICE_CLASS" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+
+if [ "$DRY" = "1" ]; then
+  i=0
+  for line in "${PLAN[@]}"; do
+    i=$((i + 1))
+    IFS='|' read -r b k rp m q w t s h <<EOF
+$line
+EOF
+    echo "$i	$b$([ "$k" = hub ] && echo hub)	r$rp	$m	$q	$w	$t	scale=${s:-1.0}	home=$h"
+  done
+  plan_json
+  exit 0
+fi
+
+[ -n "$EXE" ] && [ -x "$EXE" ] || { echo "[run_matrix] --exe is required (executable)" >&2; exit 2; }
+if [ -n "$RESUME" ]; then
+  SESSION="$RESUME"
+else
+  SESSION="${OUT:-$PWD/build/perf/$(date -u +%Y%m%dT%H%M%SZ)_$DEVICE_ID}"
+fi
+mkdir -p "$SESSION/runs"
+[ -f "$SESSION/plan.json" ] || plan_json > "$SESSION/plan.json"
+pass_test=()
+[ -n "$PS_LIST_FILE" ] && pass_test+=(--process-list-file "$PS_LIST_FILE")
+[ -n "$LOAD_OVERRIDE" ] && pass_test+=(--load-override "$LOAD_OVERRIDE")
+session_conditions() {  # $1 = 표제 — 공개 저장소: 프로세스 이름은 적지 않는다(부하·Godot 수만)
+  local c
+  c="$("$RUN_BENCH" --check-conditions --load-max "$LOAD_MAX" ${pass_test[@]+"${pass_test[@]}"})"
+  {
+    echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) $1"
+    echo "load_avg_1m=$(printf '%s\n' "$c" | sed -n 's/.*"load_avg_1m_before": \([^,]*\),.*/\1/p')"
+    echo "godot_processes=$(printf '%s\n' "$c" | sed -n 's/.*"other_godot_processes": \([^,]*\),.*/\1/p')"
+  } >> "$SESSION/conditions_session.txt"
+}
+session_conditions "$([ -n "$RESUME" ] && echo resumed || echo start)"
+
+done_already() {  # $1 = run_id 꼬리(<bench><kind>-r<rep>-<meas>-<tag>) — 결과 파일이 있는 실행(SKIPPED·TIMEOUT은 다시 돈다)
+  local d
+  for d in "$SESSION"/runs/*/*Z-"$1"; do
+    [ -d "$d" ] || continue
+    [ -f "$d/$(basename "$d").json" ] && return 0
+  done
+  return 1
+}
+
+i=0; ran=0; skipped_done=0
+for line in "${PLAN[@]}"; do
+  i=$((i + 1))
+  IFS='|' read -r b k rp m q w t s h <<EOF
+$line
+EOF
+  kind=""; scene="-"
+  [ "$k" = hub ] && kind="hub" && scene="$HUB_SCENE"
+  if done_already "$b$kind-r$rp-$m-$t"; then skipped_done=$((skipped_done + 1)); continue; fi
+  [ $ran -gt 0 ] && [ "$PAUSE_S" != "0" ] && sleep "$PAUSE_S"
+  echo "[run_matrix] $i/$N $b$kind r$rp $m $t scale=${s:-1.0}"
+  args=(--exe "$EXE" --bench "$b" --rep "$rp" --measurement "$m" --quality "$q" --window-args "--windowed --resolution $w"
+        --out "$SESSION/runs" --home "$SESSION/$h" --device-id "$DEVICE_ID" --device-class "$DEVICE_CLASS" --tag "$t"
+        --mc-wait "$MC_WAIT" --mc-poll "$MC_POLL" --load-max "$LOAD_MAX" --timeout "$TIMEOUT")
+  [ -n "$PROJECT" ] && args+=(--project "$PROJECT")
+  [ "$scene" != "-" ] && args+=(--scene "$scene")
+  [ -n "$s" ] && args+=(--render-scale "$s")
+  [ -n "$WARMUP_S" ] && args+=(--warmup-s "$WARMUP_S")
+  [ -n "$WINDOW_S" ] && args+=(--window-s "$WINDOW_S")
+  "$RUN_BENCH" "${args[@]}" ${pass_test[@]+"${pass_test[@]}"} | grep -v '^\[run_bench\] session' | tee -a "$SESSION/matrix.log"
+  ran=$((ran + 1))
+done
+session_conditions "end"
+echo "[run_matrix] planned $N · ran $ran · already done $skipped_done"
+echo "[run_matrix] session = $SESSION"
+echo "[run_matrix] summarize: python3 -I tools/development/summarize_bench.py \"$SESSION\" <output folder>"
