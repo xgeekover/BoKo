@@ -1,0 +1,18 @@
+{
+ "format": "boko.bench_plan",
+ "schema_version": 1,
+ "launcher": "tests/performance/launcher/run_matrix.sh",
+ "reps": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},
+ "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},
+ "windows": ["1920x1080", "1280x720"],
+ "qualities": ["low", "medium", "high"],
+ "sweep_scales": ["0.75", "0.5"],
+ "runs_planned": 146,
+ "mc": {"wait_s": 300, "poll_s": 10, "load_max": 1.0},
+ "pause_s": 10,
+ "timeout_s": 120,
+ "exe_name": "BoKo_bench",
+ "device_id": "M4-DEV",
+ "device_class": "ref_dev",
+ "started_at_utc": "2026-12-05T02:04:09Z"
+}
