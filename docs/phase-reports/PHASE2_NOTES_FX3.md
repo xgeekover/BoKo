@@ -19,7 +19,7 @@
 | 6. 판별력(변이) | 완료 | 복사 프로젝트(`build/scratch/FX3/mutproj`)에 변이를 하나씩 — 아래 표 |
 | 7. 전체 다시 실행 | 완료 | 커밋 `ee8baa6` 깨끗한 트리 — 실행 `20261205T103649Z-ee8baa6`: **21행 모두 통과(문제 0)** · 고장 시험 19개 모두 검출 |
 | 8. 실제 창 스크린샷 | 완료 | `docs/phase-reports/evidence/P2/auto/fx3_01~07_*.jpg`(1280×720, 26~40 KB) |
-| 9. CI | 완료 | 아래 "CI · 검증" |
+| 9. CI | 일부 | `run_ci.sh` PASS · 선택 시험 PASS · `--phase 2 --windowed`는 W1 창 그리기 4개가 잠긴 화면 때문에 FAIL(코드 무관 — 다시 실행 필요) |
 
 ## 결함별 표 (실패 먼저 → 고침 → 통과)
 
@@ -207,8 +207,8 @@ for f in frames:
 | `tools/ci/run_tests.sh --add res://tests/unit/presentation/explore --add res://tests/integration/explore --add res://tests/unit/presentation/camera --add res://tests/unit/presentation/procedural` | `92 test cases \| 0 errors \| 0 failures`(방향 거름 넣기 전) → 거름 뒤 카메라 suite `13 + 5 + 4 + 4(test_explore_camera_input)` 모두 통과 |
 | `tools/ci/run_tests.sh --add res://tests/unit/presentation/audio` | `8 test cases \| 0 errors \| 0 failures` |
 | `tools/ci/run_ci.sh`(커밋 `54f2525`, 깨끗한 트리) | `CI_VERDICT RESULT: PASS failed_checks=0` — run `20261205T104736Z-54f2525-zbe3` · GdUnit4 testcase **587**(전 AUTO 때 572) · C2 `CHECK files=312 errors=0` · C3 `LAYER_CHECK RESULT: PASS violations=0 files=333` · C6 409 s(제한 1500 s) · C5 모듈 CLI = not_applicable(P4 산출물 — 원래 그렇다) |
-| `tools/ci/run_ci.sh --phase 2 --windowed`(커밋한 깨끗한 트리) | ⟪GATE⟫ |
-| `python3 -I tools/ci/judge_ci.py --selftest` | ⟪SELF⟫ |
+| `tools/ci/run_ci.sh --phase 2 --windowed`(커밋한 깨끗한 트리) | **`CI_VERDICT RESULT: FAIL failed_checks=1` — W1만**(run `20261205T212246Z-7cc9585-2qkq`, 커밋 `7cc9585` 깨끗한 트리 — G1 `dirty=False phase=2` 통과 · C6 headless 587 testcase 통과 · L1·V7 통과). W1 창 모드 10개 중 **탐험 SCN-01·SCN-02 2/2 · 셸 4/4 통과**, 실패 4개(`test_perf_windowed` 2 · `test_explore_visuals` 2)는 모두 **창이 한 프레임도 그리지 못함**(`the W1 window did not draw` · `window never drew a frame (can_draw=false)` · 화면 값 `(0, 0, 0)`). 원인 = 실행 시각(2026-12-06 06:2x) macOS 세션이 **잠겨 있음**(`ioreg` `CGSSessionScreenIsLocked=Yes` — 잠긴 화면에서는 창 그리기가 멈춘다). `caffeinate -u`로 화면을 깨워 `test_perf_windowed.gd`만 다시 돌려도 같은 실패. 이 두 파일과 그들이 쓰는 코드는 이번 라운드에서 바꾸지 않았다(`git diff 447211c -- tests/ui/ presentation/app/` 비어 있음 — 상자 하나 그리기·고정 카메라 화면 색). → **화면이 풀린 상태에서 같은 명령을 다시 돌려야 한다**(작업자가 잠금을 풀 수 없음 — Queen 결정 요청 Q-FX3-4) |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0` |
 
 ## 볼 스크린샷 (실제 창 1280×720 — 실제 셸 부팅 → 메인 메뉴 클릭 → 시험 허브, `build/scratch/FX3/capture_driver.gd`로 자리만 잡고 입력은 키 이벤트)
 
@@ -227,7 +227,8 @@ for f in frames:
 - **Q-FX3-1** 정본 변경 요청 1~6 반영(특히 §4.1.3 수평 감쇠 제거 · 미리 올림 2.0 m · 89° 너머 · 0.3 s 지키기 — 체감 조정 대상).
 - **Q-FX3-2** 도구 변경 요청 1(F-1 검출기 `cam_close`)을 다음 도구 작업에 — 지금은 다시 실행 기록에서 따로 잰다.
 - **Q-FX3-3** `project.godot` 층 5 이름(`Boundary`) — 계약 변경 요청 2.
+- **Q-FX3-4** 끝 조건 "커밋한 깨끗한 트리에서 `run_ci.sh --phase 2 --windowed` PASS"가 W1 창 그리기(잠긴 화면)로 막혔다 — 화면을 푼 뒤 같은 커밋에서 다시 실행이 필요하다(headless 전체·탐험 창 시험은 통과).
 
 ## 마지막 커밋 · 브랜치
 
-⟪COMMIT⟫
+브랜치 `worktree-agent-ad66d12e4a9808c17` · 코드·도구·시험 마지막 커밋 `7cc9585`(게이트 실행 대상) · 이 메모를 채운 커밋은 그 뒤(문서만). push 하지 않음.
