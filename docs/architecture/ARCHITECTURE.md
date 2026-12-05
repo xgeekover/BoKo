@@ -1,10 +1,10 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.3, Phase 1 수정 라운드 정본 반영)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.4, Phase 2 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 계층·컴포넌트·포트(인터페이스)·런타임 흐름·씬 구조·디렉터리를 확정해, 병렬 작업자(B1 코딩 엔진, B2 모듈 시스템, B3 게임 디자인, B4 UI/UX, B5 품질)와 Phase 1 이후 구현의 **계약**으로 삼는다 |
 | 범위 | 구조와 계약(시그니처·다이어그램·규칙). 구현 코드는 Phase 1부터. 데이터 형식은 `DATA_MODEL.md`(정본), 블록 의미·VM 내부·실행 상태 기계는 `CODING_ENGINE.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 화면 배치는 `UI_UX_SPEC.md`·ADR-0020, 테스트·CI 판정은 ADR-0002·ADR-0021·`TEST_PLAN.md`, 성능 측정은 `PERFORMANCE_PLAN.md` |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/DATA_MODEL.md`, `docs/architecture/TECH_SPIKE_REPORT.md`(A1), `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/UI_UX_SPEC.md`, `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`, ADR-0003~ADR-0011, ADR-0020(퍼즐 화면), **ADR-0024(씬·리소스 수명)·ADR-0025(플랫폼 격리)·ADR-0026(입력 체계)·ADR-0027(배포 패키지)·ADR-0028(오류 처리·로깅)** |
 | 관련 요구(원문 절) | §1(목표 3·4·5·6), §3.1, §3.2(설계 원칙 8개), §4(전체 아키텍처 A~D), §5.1, §5.3, §7(Plug & Play·보안), §10(저사양), §11, §12(디렉터리), §13(Phase), §14(테스트), §16-15(OS 종속 격리) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약: REQ-ARCH-001~028·901·903 (주 담당), REQ-EXEC-007·010·022·901, REQ-MOD-012·043~046, REQ-MODE-901~904, REQ-CHAR-010·012, REQ-PLAT-010·011, REQ-PERF-005~008, REQ-SAVE-902, REQ-L10N-003·004 — 컴포넌트별 대응은 §3 표의 REQ 열 |
@@ -395,14 +395,16 @@ UI_UX_SPEC은 위 10개를 화면 19종(부팅·첫 실행, 보호자 공간, �
 |---|---|---|---|
 | `App` | `res://presentation/app/app.gd` (`extends Node`, `PROCESS_MODE_ALWAYS` — §7.1) | (1) Composition Root를 불러 `AppServices`를 만들고 쥔다 — presentation → composition 참조의 **유일한 명시적 예외**(§2.3·§2.4 `exceptions`, AR3-007) (2) `boot(main)` — 부팅 순서 실행(§6.1, 단일 인스턴스 잠금 결과 확인 §5.8 LK-5) (3) 디버그 빌드에서 씬 단독 실행(F6)용 `dev_services()` — v0.9.3(수정 라운드 B-04): F6 서비스의 잠금 하트비트(5 s, Main이 없으므로 App의 `_process`)와 해제(`dispose_dev_services()` — 창 닫기에서도), 잠금이 `held`면 설정·저장 I/O 0(LK-5와 같게), 저장 위치 `App.dev_save_root`(기본 `user://dev/` — 시험은 `user://test/…`로 바꿔 부른다) (4) 창 닫기 요청(`NOTIFICATION_WM_CLOSE_REQUEST`, `auto_accept_quit = false`) → `game.request_quit()`(T16 — flush 후 종료, v0.5). v0.9.3: 그 앞에 `UIManager.flush_pending()`(열린 화면이 디바운스로 기다리던 저장 — §5.15) | `_ready()`에서 **I/O를 하지 않는다**(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음 |
 
-**App 공개 보조(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3·Q-E4)**: `boot(main: Node, services: AppServices = null)` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다, 두 번째 호출은 무시 + WARN · `shutdown()` — 테스트 조립 해제(셸 구독 끊기 → 트리 일시정지 해제 → `AppServices.dispose()`. 제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다) · `get_services()` · `get_boot_outcome()`(`&""`·`&"started"`·`&"held"`·`&"failed"`) · `dev_services()`·`dispose_dev_services()`. **디버그 빌드 전용 개발 인수**(App 몫 — `PlatformPort.get_user_args()`, 릴리스 = 무시 + WARN `dev_args_ignored`): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12) · `--ui-tour --out=<폴더>`(P1 화면 순회 스크린샷 뒤 T16 — TEST_PLAN W2 `ui_tour`의 P1 최소판) · `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 `save_now` 1번씩 + INFO 표식, presentation/app이라 R-19 예외 안). 조립 인수(`--only-module=`·`--no-deps`·`--start=`·`--dev-save`·`--unlock-all`·`--module-root=` — MODULE_SYSTEM §8.1)는 CompositionRoot가 잠금보다 먼저 읽는다(§4.2).
+**App 공개 보조(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3·Q-E4)**: `boot(main: Node, services: AppServices = null, profile: StringName = &"")` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다(v0.9.4 — P2 수정 라운드 B-04·Queen E-6: 이때 **셸 프로필** = `profile`, 기본 `test` — 시험이 release·debug·bench 셸 조립을 볼 때만 준다. 제품 경로(services 없음)는 이 실행 파일의 빌드 프로필 = `CompositionRoot.build_profile()`이고 `profile` 인수를 무시한다), 두 번째 호출은 무시 + WARN · `shutdown()` — 테스트 조립 해제(셸 구독 끊기 → 트리 일시정지 해제 → `AppServices.dispose()`. 제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다) · `get_services()` · `get_boot_outcome()`(`&""`·`&"started"`·`&"held"`·`&"failed"`) · `dev_services()`·`dispose_dev_services()`. **디버그 빌드 전용 개발 인수**(App 몫 — `PlatformPort.get_user_args()`, 릴리스 = 무시 + WARN `dev_args_ignored`): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12) · `--ui-tour --out=<폴더>`(P1 화면 순회 스크린샷 뒤 T16 — TEST_PLAN W2 `ui_tour`의 P1 최소판) · `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 `save_now` 1번씩 + INFO 표식, presentation/app이라 R-19 예외 안). 조립 인수(`--only-module=`·`--no-deps`·`--start=`·`--dev-save`·`--unlock-all`·`--module-root=` — MODULE_SYSTEM §8.1)는 CompositionRoot가 잠금보다 먼저 읽는다(§4.2).
+
+**셸 프로필과 디버그 도구(v0.9.4 — P2-D N-D03·N-D04·N-D15, 수정 라운드 B-04·Queen E-6·Q-C1)**: 제품 조립 설정의 `profile` = `CompositionRoot.build_profile()`(기능 태그 `bench` = `bench` · 디버그 빌드 = `debug` · 그 밖 = `release` — OS 질의는 PlatformPort `has_build_feature`·`is_debug_build`로만, presentation이 `OS.has_feature`를 직접 부르지 않는다 — §2.4 `forbidden_outside`). 셸 프로필이 `debug`·`dev_scene`·`bench`일 때만 App이 성능 오버레이(`PerfOverlay.create_if_allowed(profile)` — `presentation/app/debug/perf_overlay.gd`, PERFORMANCE_PLAN T-10)를 `DebugRoot`에 붙이고 그 표본기를 `SceneManager.set_perf_sampler()`로 넘긴다(허브 플레이어 물리 시간 `player_ms` — §5.15). **F3 처리는 한 곳 = 셸 InputManager**: 오버레이는 키를 읽지 않고(`handle_toggle_input = false`) App이 `InputManager.action_triggered(&"debug_overlay")`에 `toggle()`을 잇는다(오버레이가 직접 읽으면 트리 순서상 먼저 받는 InputManager가 처리됨으로 표시해 F3가 닿지 않는다 — P2-D 실측). 셸 InputManager의 `debug_reactions`(F3를 `action_triggered`로 낼지)도 App이 **셸 프로필로** 정한다 — 오버레이가 붙은 프로필 = 켬(릴리스 템플릿인 벤치 빌드 포함 — ADR-0026 정정 줄 "디버그·벤치 빌드"), `release`·`test` = 끔(InputManager 기본값 `OS.is_debug_build()`에 맡기지 않는다 — 시험 실행·디버그 템플릿에서도 프로필이 정한다, PB-T09가 App 조립 경로로 확인). 벤치 실행기는 측정 중에는 오버레이를 만들지 않는다(결과 파일만 — PERFORMANCE_PLAN §1.3).
 
 - 그 밖의 원문 Core 컴포넌트는 Autoload가 **아니다**: application/domain/infrastructure 컴포넌트는 `AppServices`의 RefCounted 필드, SceneManager·UIManager·InputManager·AudioManager는 `Main` 셸 씬의 자식 노드.
 - `App`을 이름으로 참조할 수 있는 곳은 **presentation뿐**이며(계층 검사 R-3), 그것도 씬 루트가 주입을 못 받았을 때의 디버그 대체 경로(§4.3)로만 쓴다. 정상 경로는 주입이다.
 
 ### 4.2 Composition Root와 `AppServices`
 
-- `presentation/app/composition/composition_root.gd` (`class_name CompositionRoot`, RefCounted): `static func build(config: AppConfig) -> AppServices`. **구체 클래스(`FileSaveStorage`, `GodotTranslationAdapter` …)를 `new()` 하는 곳은 여기 하나**다. **v0.9.3(P1-E 구현 — 계약 더하기, F-19)**: 실제 시그니처 `static func build(config: AppConfig, quit_handler: Callable = Callable(), overrides: Dictionary = {}) -> AppServices` — `quit_handler` = `func(code: int)`(App이 트리 종료를 넘긴다 → `GodotPlatformAdapter`에 주입, §5.8 구현 메모), `overrides` = 테스트 조립 전용(키 = AppServices 포트 이름: `clock`·`platform`·`save_storage`·`translation`·`core_data`·`assets`·`module_sources`(Array)·`module_probe`, + `log_sinks`(Array — 주면 콘솔 싱크 대신)·`report_sink`(키가 있으면 그 값, null 포함)·`install_engine_capture`(bool)). 제품 경로(App)는 `overrides` 없이 부른다. 개발 런처 인수(MODULE_SYSTEM §8.1 — 디버그 빌드만, 릴리스 = 무시 + WARN)는 `save_root`가 잠금보다 먼저 정해져야 하므로 build 안에서 잠금 **전에** 읽는다(test 프로필은 읽지 않는다). `assets/asset_keys.json`이 **없으면**(P1 — 파일은 P2 산출물) 검증기에 null(Core 자산 키 대조 생략 — 빈 표를 주면 모든 `core.*` 참조가 "모르는 키"로 격리된다), ResourceManager에는 빈 표, INFO 1줄. 있는데 읽기·해석 실패 = Core 버그 → `boot_errors`.
+- `presentation/app/composition/composition_root.gd` (`class_name CompositionRoot`, RefCounted): `static func build(config: AppConfig) -> AppServices`. **구체 클래스(`FileSaveStorage`, `GodotTranslationAdapter` …)를 `new()` 하는 곳은 여기 하나**다. **v0.9.3(P1-E 구현 — 계약 더하기, F-19)**: 실제 시그니처 `static func build(config: AppConfig, quit_handler: Callable = Callable(), overrides: Dictionary = {}) -> AppServices` — `quit_handler` = `func(code: int)`(App이 트리 종료를 넘긴다 → `GodotPlatformAdapter`에 주입, §5.8 구현 메모), `overrides` = 테스트 조립 전용(키 = AppServices 포트 이름: `clock`·`platform`·`save_storage`·`translation`·`core_data`·`assets`·`module_sources`(Array)·`module_probe`, + `log_sinks`(Array — 주면 콘솔 싱크 대신)·`report_sink`(키가 있으면 그 값, null 포함)·`install_engine_capture`(bool)). 제품 경로(App)는 `overrides` 없이 부른다. 개발 런처 인수(MODULE_SYSTEM §8.1 — 디버그 빌드만, 릴리스 = 무시 + WARN)는 `save_root`가 잠금보다 먼저 정해져야 하므로 build 안에서 잠금 **전에** 읽는다(test 프로필은 읽지 않는다). **v0.9.4(P2-D N-D02)**: `core/data/assets/asset_keys.json`(CoreDataPort 상대 경로 `assets/asset_keys.json`)이 **없거나** 읽기·해석에 실패하면 Core 버그 → `boot_errors`(`core_data_missing`·`core_data_unreadable`·`core_data_invalid` — BOOT_ERROR). 읽은 표 하나를 ResourceManager(RM-5 — RigFactory·AudioManager가 `core.rig.*`·`core.sfx.*`·`core.mesh.*`를 푼다)와 ModuleValidator에 함께 넣는다. (v0.9.3까지의 "없으면 검증기에 null + INFO"는 파일이 P2 산출물이던 P1 동안의 규칙 — P2부터 파일이 있으므로 지움.) 보조 `static func build_profile(platform: PlatformPort = null) -> StringName`(§4.1 "셸 프로필" — 인수가 없으면 GodotPlatformAdapter로 묻는다).
 - `core/application/common/app_services.gd` (`class_name AppServices`, RefCounted): 포트·서비스를 **포트 타입으로** 담는 상자. application 계층에 있으므로 infrastructure 타입을 모른다.
 
 ```gdscript
@@ -1468,16 +1470,20 @@ func is_transitioning() -> bool: ...
 func get_current_route() -> Route: ...       # 마지막으로 끝난 전환(없으면 null)
 func get_current_content() -> Node: ...      # ContentRoot의 현재 씬 루트, PUZZLE이면 호스트 안 PuzzleStage(테스트 LK-T01·T02)
 func _process(_delta: float) -> void: ...    # 전환 중 load_finished 대기(폴링 자체는 Main이 assets.poll())
+# --- v0.9.4 보조(P2-D N-D01 — Queen Q-B1. setup 시그니처는 그대로 두고 더함) ---
+func set_audio(audio: AudioManager) -> void: ...          # App이 setup 뒤 1회 — 콘텐츠 args["audio"]로 넘길 셸 AudioManager
+func set_perf_sampler(sampler: PerfSampler) -> void: ...  # App이 성능 오버레이를 붙였을 때만(디버그·벤치 프로필 — §4.1) — 콘텐츠 args["perf_sampler"]
+func content_args(route: Route) -> Dictionary: ...        # S5에서 콘텐츠 루트 setup에 넘길 args = route.args 복사본 + input·audio(+ perf_sampler) — 아래 표 끝 열
 ```
 
 | Route.Kind | ContentRoot | UIRoot 주 화면(UIManager) | 자원 범위(§7.3) | 씬 루트 `setup(services, args)`의 args |
 |---|---|---|---|---|
 | MAIN_MENU | 메뉴 배경 3D(경로 제안 `presentation/menus/main_menu/menu_backdrop.tscn`) | `replace(&"main_menu")`, `args.first_run`이면 `push(&"first_run")` | `core` | `route.args` |
 | WORLD_MAP | 월드맵 3D(경로 제안 `presentation/menus/world_map/world_map_3d.tscn`) | `replace(&"world_map")` | `core`(+ 섬 썸네일은 `core`) | `{}` |
-| HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `hub` | `world:<id>` | `{world_id, anchor}` + `route.args` |
+| HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `hub` | `world:<id>` | `{world_id, anchor}` + `route.args` + `{input, audio, perf_sampler}`(v0.9.4 — TEST_SCENE 행과 같은 셸 키, P4에 HUB 화면이 생길 때 같은 `content_args`로) |
 | PUZZLE | **비움**(D-037) | `replace(&"coding_editor")` → `get_3d_host()` 안에 `presentation/puzzle/puzzle_stage.tscn` | `stage`(+ `world:<id>` 유지) | `{session}` |
 | BOOT_ERROR | 비움 | `replace(&"boot_error")` | — | `{error}` |
-| TEST_SCENE | `route.scene_path` 인스턴스 | `clear()` | `stage` | `{}` |
+| TEST_SCENE | `route.scene_path` 인스턴스 | `clear()` | `stage` | `route.args` + `{input: 셸 InputManager, audio: 셸 AudioManager, perf_sampler: 오버레이 표본기(디버그·벤치 프로필만)}`(v0.9.4 — P2-D N-D01·Queen Q-B1: 시험 허브가 셸 문맥 스택(모달 UI_MODAL·전환 잠금)과 따로 놀지 않게 자기 InputManager를 만들지 않는다. 키가 없을 때만(F6·시험·벤치) 허브가 자기 것을 만든다. 모르는 키는 씬이 무시한다) |
 
 화면 ID → 씬 경로 표의 정본은 UI_UX_SPEC §2.1이다(UIManager 상수 표가 그것을 옮긴다).
 
@@ -1921,6 +1927,14 @@ func get_move_vector() -> Vector2: ...       # 맨 위가 EXPLORE일 때만, 아
 func is_run_held() -> bool: ...              # EXPLORE 달리기
 func get_camera_orbit() -> float: ...        # -1..1, 키 + 오른쪽 드래그 합(EXPLORE만)
 func set_locked(locked: bool, reason: StringName) -> void: ...   # 전환 중 잠금(SceneManager §7.4 S1·S7)
+# --- v0.9.4 보조(P2-B N-B05 — ADR-0026 범위 안, 위 계약 불변) ---
+func is_locked() -> bool: ...
+func is_explore_active() -> bool: ...        # 맨 위 문맥 = EXPLORE이고 잠기지 않음
+func get_camera_zoom() -> float: ...         # 지난 질의 뒤 모은 휠 칸 수(+ = 멀리, EXPLORE만 — 읽으면 비워진다)
+func accepts(action: StringName) -> bool: ... # 지금 문맥이 그 눌림 액션을 받는가: 잠김 = 없음, ui_back·pause = 모든 문맥, jump·interact = EXPLORE만, debug_overlay = debug_reactions일 때만
+func trigger(action: StringName) -> bool: ... # accepts면 action_triggered 1회(시험·디버그 런처가 실제 키와 같은 길로 — 잠금·문맥 포함)
+func process_event(event: InputEvent) -> bool: ...   # _unhandled_input 본체(시험이 직접 부른다). 텍스트 입력 포커스 = UI_MODAL처럼(ADR-0026 결정 8)
+var debug_reactions: bool                     # F3(debug_overlay)를 action_triggered로 낼지 — 셸에서는 App이 셸 프로필로 정한다(§4.1, v0.9.4). 빈 스택의 top_context() = UI_MODAL(P1 동작 — 메뉴 문맥은 has_context() == false로 구별)
 ```
 
 ```gdscript
@@ -1928,7 +1942,12 @@ func set_locked(locked: bool, reason: StringName) -> void: ...   # 전환 중 �
 class_name AudioManager
 extends Node
 ## 버스 음량(settings audio.*), 음악 교차 페이드(MusicA/MusicB), 효과음 풀 8개. 소리 참조 해석 = AssetLoaderPort(core.sfx.* · core.music.* · 모듈 assets/ 상대 경로).
+## v0.9.4 P2 기본(P2-D N-D07 — 음악 교차 페이드·SimulationEvent 소리 표는 P6): 버스 Master + Music·Sfx·Voice — `default_bus_layout.tres`가 없어
+##   **없으면 실행 중에 만든다**(이름으로 찾아 두 번 만들지 않음, 버스 배치 파일은 P6과 함께). 효과음 = core.sfx.* → AssetLoaderPort.resolve → load_now(core),
+##   해석 실패 WARN은 참조마다 1번. 화면은 AudioManager를 모른다 → **트리(Main 아래)에 들어오는 모든 BaseButton의 pressed → play_ui(&"tap")**
+##   (SceneTree.node_added — 셸 수명 동안 하나). UI kind 3개(tap·back·toast)는 P2에 모두 core.sfx.ui_tap.
 signal music_changed(ref: StringName)
+signal sfx_played(ref: StringName)                            # v0.9.4 — 진단·시험
 func setup(services: AppServices) -> void: ...                # events.settings_changed(&"audio") 구독
 func play_music(ref: StringName, fade_sec: float = 1.0) -> void: ...
 func stop_music(fade_sec: float = 1.0) -> void: ...
@@ -1938,6 +1957,13 @@ func play_for_events(events: Array[SimulationEvent]) -> void: ...   # Simulation
 func apply_volumes(audio: Dictionary) -> void: ...            # 0~1 → dB, 0이면 그 버스 음소거
 func preview_volume(key: StringName, value: float) -> void: ...   # v0.9.3(수정 라운드 B-03) — 설정 화면 손잡이 미리 듣기(저장 전 — UIManager.audio_preview_requested를 App이 잇는다). 저장된 값이 따라잡으면(settings_changed(&"audio")) 그 미리 듣기 항목을 지운다. P1 = Master 버스만
 func set_focus_muted(muted: bool) -> void: ...                # audio.mute_when_unfocused
+# --- v0.9.4 보조(시험·진단 — 위 계약 불변) ---
+func get_play_log() -> Array[StringName]: ...   # 재생 요청한 참조(최근 64개)
+func played_count(ref: StringName) -> int: ...
+func clear_play_log() -> void: ...
+func get_pool_size() -> int: ...
+func get_applied_master() -> float: ...
+func get_applied_volume(key: String) -> float: ...
 ```
 
 ```gdscript
@@ -1956,6 +1982,26 @@ func frame_two_shot(a: Node3D, b: Node3D, duration_sec: float) -> void: ...
 func move_to(position: Vector3, look_at: Vector3, duration_sec: float) -> void: ...   # CutsceneFacade.move_camera_to의 구현
 func set_mode(mode: Mode, blend_sec: float = 0.4) -> void: ...
 func get_camera() -> Camera3D: ...
+# --- v0.9.4 보조(P2-B N-B06 · 수정 라운드 A-01~A-03, 위 계약 불변). frame_board·rotate_board는 P3까지 모드만 바꾸는 스텁(UX-A10 퍼즐 카메라 = P3) ---
+func get_mode() -> Mode: ...
+func get_view_yaw() -> float: ...            # 탐험 이동의 카메라 기준 방향
+func get_distance() -> float: ...            # 지금 팔 길이(가림으로 당겼으면 짧다)
+func get_zoom() -> float: ...
+func get_pitch() -> float: ...
+func is_occluded() -> bool: ...
+func is_turning_by_hand() -> bool: ...       # Q/R·오른쪽 드래그 중 또는 놓은 뒤 감쇠 0.3 s 동안(PlayerController가 이동 기준 yaw를 다시 잡는다)
+func hold(enabled: bool) -> void: ...        # 낙하 중 위치 고정(바라보기만)
+func is_holding() -> bool: ...
+func snap(align_behind: bool = false) -> void: ...   # 복귀 때 즉시(지도를 가로지르는 휘돌기 없음)
+func is_target_on_screen(target_point: Vector3) -> bool: ...
+func step(delta: float) -> void: ...         # 한 프레임 갱신 본체(시험이 시간을 직접 구동)
+## 탐험 추적 규칙(v0.9.4 — 수치 정본 GAME_DESIGN §4.1.3, 상수 표 presentation/camera/camera_tuning.gd):
+##   ① 가림 = **당기기**(대상 가슴에서 바라보는 점까지, 그 점에서 카메라 쪽으로 반지름 0.25 m 구 쓸기 — 막히면 즉시 짧게, 풀리면 천천히).
+##      막힌 길이를 올려 잡지 않는다 → 카메라는 **충돌 지형 안에 절대 들어가지 않는다**(Queen D-051 E-1). 기본 높이각 팔이 1.0 m보다 짧으면
+##      높이각을 40°~89°(5° 간격)에서 1.0 m를 확보하는 첫 값으로 올려 벽 위에서 내려다본다(A-01 — 반투명 처리는 고르지 않음: 카메라 자리가 벽 안이면 E-1 위반)
+##   ② 머리 점(발 + 1.2 m)이 수직 시야 ±(30° − 4°) 밖이면 자리를 그대로 둔 채 위·아래로 기울인다(A-03 — 짧은 팔 점프에서 머리가 화면 밖으로 안 나감)
+##   ③ 자동 정렬은 대상이 카메라 앞쪽 ±60° 안으로 갈 때만(A-02 — 옆걸음·뒤로 걷기는 정렬 안 함)
+##   ④ 대상이 공중이면 바라보는 점이 마지막 바닥보다 1 m 넘게 내려가지 않는다(N-B09 — 가장자리 낙하 때 카메라가 섬 아래로 끌려가지 않게)
 ```
 
 ```gdscript
@@ -1969,8 +2015,37 @@ signal focus_target_changed(target_id: StringName)   # 가장 가까운 상호�
 signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 뒤 마지막 안전 지점(벌점 없음)
 func setup(services: AppServices, input: InputManager, rig: CharacterRig, camera: CameraController) -> void: ...
 func set_input_enabled(enabled: bool) -> void: ...   # 대화·컷신·전환 중 false
-func place_at(position: Vector3, facing: Vector3) -> void: ...   # 마커 위치로(속도 0)
+func place_at(position: Vector3, facing: Vector3) -> void: ...   # 마커 위치로(속도 0). 구름 퐁 연출 중이면 연출을 끊는다
 func get_rig() -> CharacterRig: ...
+# --- v0.9.4 보조(P2-B N-B01 · P2-D N-D05·N-D11 · 수정 라운드 A-05 — 위 계약 신호 3개·메서드 불변, 더하기만) ---
+signal unstuck(recovered_to_point: bool)             # 끼임 감시가 빠져나오기를 함(진단 — 1단계 들어 올림 false · 2단계 복귀 지점 true)
+signal jumped()                                      # 점프 시작(효과음·진단)
+signal landed(fall_speed: float)                     # 공중 ≥ 0.12 s 뒤 바닥에 닿음 — 닿기 직전 아래 속도 m/s(착지 소리)
+signal cloud_popped()                                # 낙하 복귀 순간 "구름 퐁" 시작(효과음·진단)
+func set_rig(rig: CharacterRig) -> void: ...         # setup의 rig 인수와 같은 길(리그는 주입 — 구체 클래스를 모른다)
+func set_input(input: InputManager) -> void: ...
+func set_camera(camera: CameraController) -> void: ...
+func set_spawn(spawn_position: Vector3) -> void: ...
+func set_recovery_points(points: PackedVector3Array) -> void: ...   # 허브가 정한 복귀 지점(RecoveryPoints/*)
+func set_fall_limit(y: float) -> void: ...           # 섬 밖 높이(FallLimit — 없으면 생성 지점 − 4 m)
+func get_fall_limit() -> float: ...
+func is_input_enabled() -> bool: ...
+func is_recovering() -> bool: ...                    # 낙하 1.0 s 동안만(구름 퐁 연출 중엔 false)
+func is_cloud_popping() -> bool: ...
+func get_last_safe_position() -> Vector3: ...
+func recovery_target() -> Vector3: ...
+func get_focus_target_id() -> StringName: ...
+func get_interaction_area() -> InteractionArea: ...
+func get_horizontal_speed() -> float: ...
+func get_facing() -> Vector3: ...
+func is_turning_in_place() -> bool: ...
+func get_watchdog() -> StuckWatchdog: ...
+var script_timer: Callable                           # 물리 처리 한 번의 µs를 받는 함수 — WorldHubController가 PerfSampler.add_script_usec(&"player")로 잇는다(PERFORMANCE_PLAN §1.2 player_ms)
+## 낙하 복귀 규칙(v0.9.4 — P2-B N-B02, GAME_DESIGN §4.1.2 "마지막 안전 지점" ↔ TEST_PLAN SCN-02 "정해진 복귀 지점"을 함께): 바닥에 0.25 s 이상
+##   서 있던 마지막 위치를 기억하고, 섬 밖 높이 아래로 내려간 때부터 1.0 s 뒤 **허브가 정한 복귀 지점 중 그 위치에 가장 가까운 곳**으로(복귀 지점이
+##   없으면 생성 지점) — 가장자리 바로 앞에 다시 서서 또 떨어지지 않게. 옮기는 순간 "구름 퐁"(GAME_DESIGN §4.1.2) 1.0 s 동안 조작을 받지 않는다.
+## 46°보다 가파른 면(v0.9.4 — 수정 라운드 A-06): 다리 광선이 받치는 면도 매 물리 프레임 발밑·발끝 아래를 쏘아 본다 — 오르막 성분을 빼고(벽처럼),
+##   발밑이 가파르면 미끄러져 내려간다. 그 동안은 "걸을 수 있는 바닥"이 아니다(코요테·점프·제자리 회전·안전 지점 기억 없음).
 ```
 
 ---
@@ -2030,7 +2105,7 @@ sequenceDiagram
     SM-->>GM: on_route_finished(route) → Flow = MAIN_MENU
 ```
 
-**P1 구현 범위(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3)**: ① 테스트는 `App.boot(main, TestServices.build(…))`로 조립을 건너뛰고(§4.1 App 공개 보조), 끝에 `App.shutdown()` ② build 안 Core 데이터 읽기는 **P1에 있는 파일만** — `assets/asset_keys.json`(없으면 Core 자산 키 대조 생략 + INFO, §4.2), `blocks.json`·`mechanics.json`·`progression/*.json`은 P3·P4 산출물이라 읽지 않는다(BlockRegistry·MechanicRegistry = P1 스텁, §13.0) ③ 개발 런처 인수는 build가 잠금 **전에** 읽는다(§4.2) ④ App은 `game.start()` 뒤 디버그 개발 인수(`--auto-quit=`·`--ui-tour --out=`·`--save-probe` — §4.1)를 본다 ⑤ SceneManager의 P1 Route = MAIN_MENU·BOOT_ERROR·TEST_SCENE만 화면이 있다 — WORLD_MAP(P4)·HUB(P4)·PUZZLE(P3)은 S6에서 `screen_unavailable`(args `route` = `Route.kind_name`)로 실패 → T18 대체 경로(§5.14.3 표 아래).
+**P1 구현 범위(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3)**: ① 테스트는 `App.boot(main, TestServices.build(…))`로 조립을 건너뛰고(§4.1 App 공개 보조), 끝에 `App.shutdown()` ② build 안 Core 데이터 읽기는 **P1에 있는 파일만** — `assets/asset_keys.json`(P1 당시: 없으면 Core 자산 키 대조 생략 + INFO — **v0.9.4: P2부터 없음 = `boot_errors`**, §4.2), `blocks.json`·`mechanics.json`·`progression/*.json`은 P3·P4 산출물이라 읽지 않는다(BlockRegistry·MechanicRegistry = P1 스텁, §13.0) ③ 개발 런처 인수는 build가 잠금 **전에** 읽는다(§4.2) ④ App은 `game.start()` 뒤 디버그 개발 인수(`--auto-quit=`·`--ui-tour --out=`·`--save-probe` — §4.1)를 본다 ⑤ SceneManager의 P1 Route = MAIN_MENU·BOOT_ERROR·TEST_SCENE만 화면이 있다 — WORLD_MAP(P4)·HUB(P4)·PUZZLE(P3)은 S6에서 `screen_unavailable`(args `route` = `Route.kind_name`)로 실패 → T18 대체 경로(§5.14.3 표 아래).
 
 부팅 시간 원칙: 부팅에서는 **씬·메시·텍스처·모듈 스크립트를 로드하지 않는다**(존재 확인·텍스트 검사만). 월드 자산은 월드 진입 때 로드한다(원문 §10 초기 로딩 최소화). 같은 검증 코드를 CLI·CI는 FULL 프로필(로드 검사·기준 해답 실행 포함)로 돌리고, Phase 8 릴리스 게이트는 내보내기 직전 같은 소스로 `validate_modules.gd --all --profile full` PASS를 요구한다(D-034 — 릴리스 부팅이 어휘 검사를 생략해도 되는 근거). 부팅 모듈 단계 예산은 PERFORMANCE_PLAN(MODULE_SYSTEM U-MS-09).
 
@@ -2291,6 +2366,17 @@ presentation/explore/world_hub.tscn
 ├── HookHost          (presentation/hook_host — 선언된 허브 연출·컷신·대화 훅만 호출, §5.12)
 └── Environment       (WorldEnvironment·DirectionalLight3D — 월드 theme 팔레트로 설정, 그림자 최소)
 
+(v0.9.4 — P2 구현, P2-B N-B08·P2-D N-D01·FX2-1 N-FX1-10) WorldHubController(world_hub.tscn 루트, PAUSABLE)가 읽는 HubContent 마커 이름 규약:
+  PlayerSpawn(DATA_MODEL hub.player_spawn) · RecoveryPoints/*(낙하 복귀 지점) · FallLimit(섬 밖 높이) · NpcAnchors/*(NPC 자리 — 마커 메타
+  rig = core.rig.* 키 · appearance = DATA_MODEL §8.3. P4 world.json npcs[].hub_anchor·rig가 오면 그쪽을 따른다). setup args(모두 선택):
+  input·audio·perf_sampler(§5.14.3 content_args) · rig_factory · player_rig · player_rig_key(기본 core.rig.boko) · npc_rigs · content_scene · world_id(P4).
+  리그 = args → RigFactory.from_assets(services.assets) 순(§9.2). 허브 진입·주 방향광 그림자 상태 변경 때 숨은 메시(초점 표시·리그 효과·
+  구름 퐁·자리 표시 몸)를 카메라 앞 1 m에 0.001배로 2프레임 그려 셰이더를 미리 컴파일한다(Compatibility는 재질 변형을 처음 그릴 때
+  컴파일 — 게시판 초점 표시가 처음 보인 프레임 75~146 ms 실측, 미리 데운 뒤 50 ms 넘는 프레임 0). 품질 = settings display.quality →
+  QualityPresets.apply(PERFORMANCE_PLAN §6, settings_changed(&"display")에 다시). 시험 허브(presentation/explore/test_hub/ — Core 시험 콘텐츠라
+  스크립트가 있다, modules/ 밖이라 D-030 대상 아님)도 같은 마커 규약. NpcView 충돌 원기둥 반지름 = 리그의 보이는 메시(쉬는 자세 — 숨긴 효과·
+  발밑 그림자 제외)에서 몸 높이 안 가장 먼 수평 거리(구체 리그 클래스를 모른다 — §9, 수정 라운드 A-04).
+
 CodingEditorScreen (UIRoot 화면, Control) presentation/editor/coding_editor_screen.tscn — D-037, ADR-0020
 ├── TopBar
 ├── BoardFrame        (Panel — 사각형 = BoardView, 3D는 이 사각형 밖에 그려질 수 없다)
@@ -2409,6 +2495,15 @@ const STATES: Array[StringName] = [&"idle", &"walk", &"run", &"turn", &"jump", &
 @abstract func get_socket(socket: StringName) -> Node3D
 ```
 
+**계약 해석·구현 규칙(v0.9.4 — P2 구현 대조, P2-A N-A03~N-A08·N-A16·N-A17 · P2-B N-B10 · Queen Q-B3)** — 위 시그니처는 그대로다(계약 파일 `presentation/characters/character_rig.gd`):
+- **한 번 재생이 끝난 뒤(Q-B3)**: 한 번 재생 상태(turn·jump·interact·success·fail)가 끝나면 리그는 **마지막 `set_locomotion` 값의 반복 상태**(idle·walk·run)로 돌아가고 `state_finished(state)`를 보낸다. 다른 상태가 끼어들어 끊긴 한 번 재생도 `state_finished(끊긴 상태)`를 **다음 프레임**에 보낸다(기다리는 쪽이 멈추지 않게 — 그 사이 리그가 해제되면 엔진이 호출을 버린다). 반복 상태(walk + `bump` 포함)는 보내지 않는다. 소비 코드(PlayerController·NpcView)는 `state_finished`를 받으면 지금 혼합 값을 다시 보낸다 — 리그 쪽 복귀와 겹쳐도 안전하다(제자리 점프처럼 혼합 값이 그대로여서 `set_locomotion`이 다시 불리지 않는 경우의 이중 안전). `play_state(idle|walk|run)`는 걸음 위상을 0으로 되돌린다(퍼즐 한 칸 = walk 한 주기 0.45 s).
+- **turn은 방향을 바꾸지 않는다**(N-A03 — "제자리 애니메이션만"을 방향에도 적용): 리그는 살짝 뛰기·회전 쪽으로 기울기·착지 찌그러짐만 하고 끝나면 루트 회전 0의 쉬는 자세. **실제 90° 회전은 리그 밖**(PlayerController·ActorView가 `get_state_duration(&"turn") / speed` 길이로 트윈). params `{"direction": &"left"|&"right"}`(기본 right).
+- **jump의 포물선**(N-A04): params에 `height_delta`(칸 높이 단 수)가 **있으면**(퍼즐 — 위치 트윈은 직선) 리그가 몸에 호를 더한다 — 직선 위치 트윈의 중간점 위로 0.4 m + 0.25 m × max(오르는 단, 0)(높이 한 단 0.5 m라 출발점 기준 정점 = 0.4 m + 오르는 높이, GAME_DESIGN §3.3). **없으면**(탐험 — 물리가 몸을 띄움) 제자리 동작만(두 번 뛰지 않게).
+- **fail 길이**(N-A05): `get_state_duration(state)`는 params를 받지 않아 종류별 길이를 알릴 수 없다 → P2 절차 리그는 fail = **1.2 s**(종류 무관 — GAME_DESIGN §3.3 0.9~1.4 s 안). 받는 `kind`: `fall`·`void`·`vanish`(구름 퐁) · `water` · `fuel` · `limit`·`step_limit`·`loop`(어지러움) · 그 밖(목표 미달 — 두리번 + 머리 긁기).
+- **꾸미기 해석**(N-A08): loadout 값 = `CosmeticDefinition.visual`(또는 `visual` 키를 가진 정의 전체). 붙일 자리 = `visual.socket` → 생성기 기본(`ProceduralAssetLibrary.DEFAULT_ATTACH`) → 칸 기본(hat → head, outfit → 몸 띠, accessory → back). `visual.color`는 그 메시를 물들인다. `apply_cosmetics`는 **전체 교체**(이전 장식을 지운다), hat이 비거나 못 만들면 기본 탐험 모자, body_color가 없으면 기본 몸 색. `kind: "scene"` 장식은 P2에 아직 붙이지 않는다(경고 후 건너뜀 — ResourceManager 연결은 P4 꾸미기와 함께).
+- **발밑 원형 그림자**(N-A17·PERFORMANCE_PLAN §5.4 SH-4): 리그마다 그림자를 드리우지 않는 원형 메시 노드를 두고 **그룹 `boko_blob_shadow`**에 넣는다 — 품질 적용(QualityPresets)이 그룹으로 low에서만 보이게 한다(계약 메서드를 더하지 않는다).
+- **경계**(N-A16): 구현 클래스의 보조 공개 메서드(`configure`·`get_current_state`·`pose_at` 등)는 시험·미리보기 전용 — 소비 코드는 계약 메서드만 쓰고 구현 클래스 이름을 쓰지 않는다(`tests/unit/presentation/characters/test_rig_factory.gd`의 경계 시험이 `presentation/**`(characters·procedural 밖)에서 구현 이름을 찾으면 실패). 경고는 주입된 `BokoLog`(범주 `scene`)로만 — `push_warning`은 시험 프로필에서 런타임 오류로 집계된다(TEST_PLAN DT-12).
+
 | 애니메이션 상태 | 원문 §5.1 | 탐험 모드에서 | 퍼즐 모드에서(SimulationEvent → 상태) |
 |---|---|---|---|
 | `idle` | 대기 애니메이션 | 멈춰 있을 때 | `actor_waited`, 명령 사이 |
@@ -2428,7 +2523,8 @@ RigFactory.create(rig_id: "core.rig.boko", cosmetics) -> CharacterRig      (pres
         ├── 탐험: Player(CharacterBody3D, PlayerController)
         │         └── RigSocket(Node3D) ── CharacterRig
         │         PlayerController._physics_process: velocity·move_and_slide → rig.set_locomotion(…),
-        │                                            점프 시 rig.play_state(&"jump")
+        │                                            점프 시 rig.play_state(&"jump"), 멈춘 채 100° 넘게 돌면
+        │                                            rig.play_state(&"turn") + 몸 회전은 PlayerController(0.25 s)
         │
         └── 퍼즐: ActorView(Node3D, BoardPresenter 자식)
                   └── CharacterRig
@@ -2436,6 +2532,7 @@ RigFactory.create(rig_id: "core.rig.boko", cosmetics) -> CharacterRig      (pres
                   칸 중심 → 칸 중심 이동(길이 = rig.get_state_duration(&"walk") / speed) → 모두 끝나면 완료 신호
 ```
 
+- **RigFactory(v0.9.4 — P2-A 구현)**: `static from_assets(assets: AssetLoaderPort, library = null, logger = null)`(조립·허브가 `services.assets`로) · `static from_key_table(table: AssetKeyTable, …)` · `register_builder(source, builder: Callable)`(코드 교체 길 — 데이터 교체 길은 asset_keys의 source) · `create(rig_id, cosmetics = {}) -> CharacterRig`(모르는 키 = 대체 `procedural:npc_basic` 리그 + 경고 `rig_unknown_key` — null을 돌려주지 않는다, 게임 계속) · `static loadout_from_appearance(appearance) -> Dictionary`(DATA_MODEL §8.3 NPC `appearance {body_color, accessory}` → loadout).
 - 구현체: **`ProceduralBokoRig`**(v1 — Godot 안에서 프리미티브 메시로 만든 로우폴리 보코, 트윈 기반 절차 애니메이션, D-014) / `GltfCharacterRig`(향후 — GLB의 `AnimationPlayer` 클립 이름을 `anim_map`으로 STATES에 대응) / `ProceduralNpcRig`(NPC). 어느 것을 쓸지는 Core 자산 키 `core.rig.*` → `asset_keys.json`이 정한다 — **리그를 바꿔도 PlayerController·BoardPresenter 코드는 바뀌지 않는다**.
 - 퍼즐 결과는 BoardSimulation이 이미 정했으므로 리그는 "보여 주기"만 한다. 애니메이션이 늦거나 빨라도 결과가 바뀌지 않는다(D-005).
 
@@ -2661,6 +2758,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | Autoload | `App` 하나 | D-029 | PS-T06 |
 | 최소 창 크기 | 1280×720 — Godot 4.7.2 ProjectSettings에는 최소 창 크기 항목이 없어(`--doctool` 확인) `App._ready()`가 `get_window().min_size`로 적용한다(I/O 없음 — §4.1, v0.9 P1-A 실측) | D-017 | 창 모드 확인(W1) |
 | 입력 | 액션 목록 = ADR-0026 표, 게임패드 이벤트 0 | ADR-0026 결정 7 | PS-T(추가 요청) |
+| 3D 물리 층 이름(v0.9.4 — Queen Q-B2, P2-D) | `[layer_names]` `3d_physics/layer_1..4` = `World` · `Player` · `NPC` · `Interact` — 편집기 표시용(동작 무관). 값은 `PlayerTuning.LAYER_WORLD`·`LAYER_PLAYER`·`LAYER_NPC`·`LAYER_INTERACT`(1·2·3·4)와 같다 | P2-B Q-B2 | `tests/unit/presentation/audio/test_audio_manager.gd`(ID 없는 대조 — 층 이름 = 상수) |
 | 가칭 폐기 | 코드·데이터·빌드 메타데이터·문서에서 `genesis`(대소문자 무시) 0건 — 허용 = `docs/_shared/ORIGINAL_SPEC.md`·`docs/PRD.md`의 폐기 안내 | REQ-BRAND-002 | `tools/ci/check_brand.sh`(`grep -ri genesis`, 허용 목록 제외) — TEST_PLAN 케이스 추가 요청 |
 | 외부 서비스 | `addons/`에는 테스트 프레임워크만. 새 외부 의존(애드온·라이브러리·SDK)은 ADR로만, 네트워크·텔레메트리·광고·결제 SDK 0 | REQ-PLAT-012, REQ-SAFE-901·902, D-023 | PS-T08(대장), 리뷰 |
 
@@ -2799,6 +2897,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | U-AR-15 | 내보낸 빌드가 `.gd` 원문·`.tscn` 텍스트를 담는지 — 부팅 `B*` 텍스트 검사가 릴리스에서 가능한지(MODULE_SYSTEM U-MS-04) | 못 읽으면 CI 보증(builtin)에 기댄다 — 그래서 Phase 8 릴리스 게이트에 FULL PASS | Phase 8 실측 |
 | U-AR-23 (v0.9.3) | `StageManager.check_open`의 `world_unavailable`은 "월드가 레지스트리에 없음"만 본다 — 이번 실행 진입 실패(런타임 unavailable)는 StageManager 생성자에 WorldManager·ModuleService가 없어 GameManager가 `WorldManager.check_enter`로 확인한다(T7·T10, §5.14.5 주석 — P1-D N-D13·Queen D-046 Q-8 → 수정 F-16). `check_open`만 부르는 화면은 런타임 unavailable을 못 본다 | P1~P3 = 분담 그대로(스테이지 선택 화면은 WorldManager도 본다). **P4에서 재검토**: 스테이지 선택 화면(WF-05)이 생길 때 StageManager에 WorldManager 의존을 더할지(계약 변경 — 생성자 인수) | A2·Queen(P4) |
 | U-AR-24 (v0.9.3) | **domain 하위 폴더 순환** `domain/stage`(`StageDefinition` → `domain/module/schema/SchemaReader`) ↔ `domain/module`(`WorldRegistry` → `StageDefinition`) — §2.2 "순환을 피한다"와 어긋남. 계층 규칙(R-1·R-2) 위반은 아니다(같은 domain 계층) — P1-D N-D29·Queen D-046 Q-11 → 수정 목록 F-17 | P1 그대로. **P3(스테이지 규칙 G7 구현 — 스테이지 코드가 크게 바뀔 때) 결정**: `SchemaReader` 계열을 `domain/common`으로 옮기거나 stage 정의 해석을 module 쪽으로 | Queen(P3) |
+| U-AR-26 (v0.9.4) | **절차 메시 캐시가 허브마다 새로 만들어진다**(P2-D N-D14): 허브에 들어갈 때마다 RigFactory(`from_assets`)·시험 허브 꾸미기가 새 `ProceduralAssetLibrary`로 메시를 다시 만든다 — ADR-0010 "절차 생성 비용은 캐시(core 범위)로 한 번만"과 다르고 첫 진입 끊김(`first_entry_hitch_ms` 약 240 ms, M4)에 들어 있다 | Queen Q-D7: 앱 수명 라이브러리 하나(조립 루트 또는 SceneManager가 쥐고 args `rig_factory`로)를 **P7**(성능)에 — 위치·시점은 그때. P4 `world_enter_ms` 측정에 영향이 보이면 앞당김 | Queen(P7) |
 | U-AR-25 (v0.9.3) | **EngineErrorCapture의 스레드 한계 두 가지**(§5.10·§8): ① `suppress_own(true)` 동안(ConsoleLogSink의 `push_error` 1회 길이) **다른 스레드**가 낸 엔진 오류도 세지 않는다 ② 포착기가 엔진 줄을 FileLogSink로 옮기는 동안(`_forwarding`) 다른 스레드가 낸 엔진 오류는 세지만 파일에 남지 않는다. 스레드를 가르려면 R-16 허용 목록 밖 `OS.get_thread_caller_id()`가 필요하다(P1-C N-C08·Queen D-046 Q-5 → F-13, 검토 B-06 나머지 — FileLogSink 자체는 Mutex로 고침) | P1 그대로(창이 매우 좁고 I-8·S-9 판정은 같은 스레드 호출 앞뒤 비교). **P3(스레드 실행이 늘어날 때) F-13과 함께 결정** — R-16 허용 목록(`core/infrastructure/logging/**`)에 `OS.get_thread_caller_id` 추가 + 스레드별 억제·옮기기 | Queen(P3) |
 
 ## 16. 브리프 변경 제안
@@ -2828,6 +2927,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-11-29 | 0.9.1 | Queen D-046: §5.10 `ModuleSourcePort.get_root()` 추가(계약 먼저 — 모듈 보고가 소스 루트를 추정하지 않게, 구현은 수정 라운드 F-04) | Queen |
 | 2026-11-29 | 0.9.2 | Queen Q-E1: 전이 T14 일시정지 허용 흐름에 시험 씬(디버그 빌드) 추가 — ES-T12(TEST_PLAN, R3 AR3-003·QD-11)가 시험 씬에서의 일시정지를 요구하는데 표가 막던 모순 | Queen |
 | 2026-11-29 | 0.9.3 | **Phase 1 수정 라운드 정본 반영**(FX-1·FX-2·FX-3·F-20 병합 코드 대조 — Queen D-046·D-048 C-1~C-6 사전 승인 계약 변경과 계약 더하기·표기 정정, 항목별 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §5.8 LK-2·3·4·7 소유 기록 = `owner.json` 또는 tmp·하트비트 재시도·해제/회수 = 잠금 폴더 안 파일 전부(C-3) · §5.4 `ERR_FILE_ALREADY_IN_USE` 두 뜻·읽기 열기 재시도·보관본 개수 규칙 = 포트 구현(Q-2) · §5.14.7 SM-7 ③ 열 수 없음 ≠ 충돌·④ 지문 재기억 = 쓰려던 바이트일 때만(C-1·C-2) · SM-8 충돌 사본 실패 = 그 호출에서 SM-5(F-02) · **새 SM-11 저장 안 하는 실행**(C-2·Q-FX1-1, 메인 메뉴 원인별 F-20) · `is_save_unavailable()`·`SaveLoadResult` `unavailable`·보관 이름·`ProgressView` 질의 2개(F-06) · §5.14.8 설정 파일 열 수 없음(C-2) · §5.14.2 T10 원인 그대로(F-03)·T7/`check_open` 분담(F-16) · §5.14.4 ProgressSnapshot 삭제(F-06) · §5.5 `get_root()` 끝 "/" 없음·포트 메서드(C-6) · §2.3·§2.4 R-18·R-19 토큰·이름 기준 판정(C-4) · §4.1·§4.2·§4.3-3·§6.1 P1-E 계약 더하기(`build` 선택 인수·overrides·`AppServices.dispose`·`App.boot`/`shutdown`·디버그 인수·`DevSceneFallback`·asset_keys 없음, F-19·B-04) · §4.4 EV-1 LK-T03 실제 검사(B-05) · §5.10 스레드 한계·FileLogSink Mutex(F-13·B-06) · §5.14.3 P1 Route `screen_unavailable` · §5.15 UIManager·AudioManager 미리 듣기·`flush_pending`·실제 시그니처(B-03) · §8 토스트 예 문장(F-05)·알려진 한계 · §2.4 CI 판정에 G1(C-5) · §15 U-AR-23·24·25(F-16·F-17·F-13) | P1-H(Queen 배정) |
+| 2026-12-05 | 0.9.4 | **Phase 2 정본 동기화**(병합된 P2 코드 `56f8472`와 계약 대조 — 계약 더하기·해석·Queen 결정 기록, 항목별 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §4.1 `App.boot` 셋째 인수 `profile`(셸 프로필)·셸 프로필이 성능 오버레이와 InputManager `debug_reactions`를 정함(B-04·E-6)·F3 = 셸 InputManager 한 곳(N-D15)·`profile = CompositionRoot.build_profile()`(N-D03) · §4.2 `asset_keys.json` 없음·실패 = `boot_errors`(N-D02)·`build_profile` · §5.14.3 `set_audio`·`set_perf_sampler`·`content_args`, TEST_SCENE·HUB args = route.args + 셸 `input`·`audio`·`perf_sampler`(Q-B1·N-D01) · §5.15 InputManager·AudioManager·CameraController·PlayerController 보조(N-B01·N-B05·N-B06·N-D05·N-D07·N-D11), 카메라 추적 규칙(벽 안 금지·높이각 올리기·머리 점·정렬 ±60° — A-01~A-03·E-1), 낙하 복귀 = 가장 가까운 정해진 복귀 지점(N-B02)·46° 가파른 면(A-06) · §6.1 P1 범위 ② asset_keys 문구 · §7.2 허브 마커 규약·args·셰이더 미리 데우기·NPC 충돌(N-B08·N-FX1-10·A-04) · §9.1 한 번 재생 뒤 반복 상태로·끊긴 한 번 재생 알림(Q-B3·N-A06)·turn은 방향을 바꾸지 않음·jump `height_delta`·fail 1.2 s·꾸미기 해석·발밑 그림자 그룹·경계(N-A03~08·16·17) · §9.2 RigFactory API(N-A09) · §12.1 3D 물리 층 이름(Q-B2) · §15 새 U-AR-26 절차 메시 캐시(Q-D7) | P2-H(Queen 배정) |
 
 ---
 

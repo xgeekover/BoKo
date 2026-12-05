@@ -2,7 +2,7 @@
 
 > **양식**(PERFORMANCE_PLAN §10.2 그대로 + Phase 2에 필요한 칸 — P2-C 작성, P2-D 첫 사용, Phase 2 수정 라운드 FX2-2 고침 — B-01·B-02·B-09).
 > 이 파일을 복사해 `docs/release/perf/<YYYY-MM-DD>_<device_id>_<phase>.md`로 저장하고 `<…>`를 채운다.
-> 판정 칸 규칙(§10.2·§3.3): "달성"은 기준 기기(§4) 벤치 빌드 원자료를 가리킬 때만. M4 값은 측정값 칸에 "(실측 M4, 기준 기기 아님)"을
+> 이 양식의 문서 이름 없는 `§`는 **PERFORMANCE_PLAN**의 절이다("원문 §" = ORIGINAL_SPEC). 판정 칸 규칙(§10.2·§3.3): "달성"은 기준 기기(§4) 벤치 빌드 원자료를 가리킬 때만. M4 값은 측정값 칸에 "(실측 M4, 기준 기기 아님)"을
 > 붙이고 판정 칸은 "판정 불가". 판정 값은 달성 · 미달 · 판정 불가 · 미측정 넷뿐(판정 불가·미측정은 통과가 아니다).
 > Phase 2 게이트(REQ-PROC-124)는 **보고형** — 이 기록이 빠짐없이 있으면 "측정 완료"다(달성 여부가 아님). 기준 기기 측정이 없으면 아래
 > "기준 기기 측정 여부"에 명시한다.
@@ -57,7 +57,7 @@
 - 편차 한도(§3.2): `(max − min) / median` fps_avg 15 %, rss_peak 10 % — **모든 설정**(여유 측정 포함)에 도구가 검사한다. 넘으면 "편차 초과"와
   재측정 기록. n < 2인 설정은 "편차 판단 불가"(통과가 아니다).
 
-## CPU/GPU 사용량 (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」 — §1.3, PT-06)
+## CPU/GPU 사용량 (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」 — PERFORMANCE_PLAN §1.3, PT-06)
 
 | 장면 | cpu_process_ms_1s | cpu_physics_ms_1s | cpu_script_ms (vm_sim / player / editor / hook) | cpu_render_ms | gpu_render_ms | proc_cpu_pct (norm ÷ 측정 기기 논리 코어) | gpu_util_pct (scope) | gpu_bound_sweep | 병목 판단 |
 |---|---|---|---|---|---|---|---|---|---|
