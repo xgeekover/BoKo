@@ -35,6 +35,7 @@ var _look: Vector3 = Vector3.ZERO         # 마지막 따라가기 바라보는 
 var _has_eye: bool = false
 var forced_pitch_count: int = 0           # 높이각 올림이 속도 상한으로 따라가지 못해 ②를 지키려고 바로 올린 횟수(시험·진단)
 var _persisting: bool = false            # 이 틱: 막힌 팔 대신 지난 카메라 거리를 지킴(_update_pitch ⑴)
+var _turn_free: bool = true              # 다음 따라가기 틱은 방향 거름 없이(모드를 바꾼 직후 — 컷은 컷으로)
 var _persist_sec: float = 0.0
 var _clear_query: PhysicsShapeQueryParameters3D = null
 
@@ -167,6 +168,7 @@ func set_mode(mode: Mode, blend_sec: float = CameraTuning.DEFAULT_BLEND_SEC) -> 
 	_blend_left = _blend_total
 	_move_left = 0.0
 	_mode = mode
+	_turn_free = true
 	if mode == Mode.EXPLORE_FOLLOW and _target != null:
 		_last_target_pos = _target.global_position if _target.is_inside_tree() else _target.position
 	if changed:
@@ -291,7 +293,7 @@ func _update_follow(delta: float, instant: bool) -> void:
 	#     몸은 화면 아래 가장자리에 기울여 담겨 있었다)
 	var chest: Vector3 = tpos + Vector3.UP * CameraTuning.PIVOT_HEIGHT
 	if _hold and not instant and _has_eye:
-		_blend_toward(_keep_in_view(_look_xform(_eye, _look), tpos), delta)
+		_blend_toward(_limit_turn(_keep_in_view(_look_xform(_eye, _look), tpos), tpos), delta)
 		return
 	var mid: Vector3 = tpos + Vector3.UP * CameraTuning.CHEST_HEIGHT
 	var origin: Vector3 = _safe_origin(chest, Vector3(chest.x, _pivot.y, chest.z))
@@ -315,7 +317,51 @@ func _update_follow(delta: float, instant: bool) -> void:
 	_has_eye = true
 	var xform: Transform3D = _look_xform(_eye, origin)
 	xform = _keep_in_view(xform, tpos)
+	if not instant and not _turn_free:
+		xform = _limit_turn(xform, tpos)
+	_turn_free = false
 	_blend_toward(xform, delta)
+
+
+## 정본 ④ 마지막 거름(수정 라운드 2 F-3): 이번 틱 카메라 방향이 지난 틱보다 MAX_TURN_DEG 넘게 돌면(회전 + 높이각 + 화면 안 기울이기가 겹치거나
+## 팔이 갑자기 당겨져 기울이기가 바뀐 경우) 지난 방향에서 MAX_TURN_DEG만큼만 돌린다 — 그래도 몸 세 점이 정본 ① 여백(VIEW_HARD_MARGIN) 안에
+## 남을 때만(우선순위 ① > ④ — 아니면 ①을 지키는 데 필요한 만큼 더 돈다). 자리는 바꾸지 않는다(충돌 지형·② 거리는 자리로 이미 지켰다).
+## 모드 혼합 중·순간 맞춤(snap)에서는 하지 않는다
+func _limit_turn(xform: Transform3D, feet: Vector3) -> Transform3D:
+	if _blend_left > 0.0 or not _camera.is_inside_tree():
+		return xform
+	var prev: Basis = _camera.global_transform.basis.orthonormalized()
+	var want: Basis = xform.basis.orthonormalized()
+	var turn: float = rad_to_deg((-prev.z).angle_to(-want.z))
+	if turn <= CameraTuning.MAX_TURN_DEG:
+		return xform
+	var q0 := Quaternion(prev)
+	var q1 := Quaternion(want)
+	var t: float = CameraTuning.MAX_TURN_DEG / turn
+	while t < 1.0:
+		var cand := Transform3D(Basis(q0.slerp(q1, t)), xform.origin)
+		if _body_margin(cand, feet) >= CameraTuning.VIEW_HARD_MARGIN:
+			return cand
+		t += 0.1
+	return xform
+
+
+## 몸 세 점(발·가슴·머리)의 화면 가장자리까지 가장 짧은 거리(화면 높이 비율 — 카메라 뒤 점이면 −1). 자동 점검 os와 같은 식(투영 대신 시야각 tan)
+func _body_margin(xform: Transform3D, feet: Vector3) -> float:
+	var size: Vector2 = _viewport_size()
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	var tan_v: float = tan(deg_to_rad(CameraTuning.FOV_DEG * 0.5))
+	var inv: Basis = xform.basis.transposed()
+	var worst: float = INF
+	for h: float in CameraTuning.BODY_POINT_HEIGHTS:
+		var local: Vector3 = inv * (feet + Vector3.UP * h - xform.origin)
+		var depth: float = -local.z
+		if depth <= 0.05:
+			return -1.0
+		var ny: float = local.y / depth / tan_v                 # −1 ~ 1 = 화면 아래 ~ 위
+		var nx: float = local.x / depth / (tan_v * aspect)
+		worst = minf(worst, minf((1.0 - absf(ny)) * 0.5, (1.0 - absf(nx)) * 0.5 * aspect))
+	return worst
 
 
 ## eye에서 look을 바라보는 변환. 화면 위 = 위쪽(높이각이 낮을 때) · 대상 앞쪽(높이각이 높을 때 — 머리 위에서 내려다보기, 90° 너머 포함).

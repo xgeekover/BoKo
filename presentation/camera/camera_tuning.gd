@@ -80,6 +80,9 @@ const BODY_POINT_HEIGHTS: Array[float] = [0.1, 0.6, 1.2]
 const HEAD_HEIGHT: float = 1.2           # m — 대상 발밑 위 머리 점(보코 키 1.2 m — PlayerTuning.BODY_HEIGHT, 화면 이탈 감시와 같은 점)
 ## 화면 높이에 대한 여백 비율 — 정본 2 % + 여유(관찰 틱의 반올림·투영 오차)
 const VIEW_EDGE_MARGIN: float = 0.035
+## 방향 거름(정본 ④ — camera_controller._limit_turn): 한 틱 방향 변화 상한(°, 정본 6°보다 여유)과 그 거름이 지켜야 하는 몸 여백(정본 ① 2 % + 여유)
+const MAX_TURN_DEG: float = 5.5
+const VIEW_HARD_MARGIN: float = 0.022
 
 # --- 대화 투샷·컷신 ---
 const TWO_SHOT_SIDE: float = 3.2         # m — 두 사람 가운데에서 옆으로
