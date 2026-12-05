@@ -37,6 +37,8 @@ TEMP = {  # 정본 수치 없음 → 임시 기준(메모 PHASE2_NOTES_AUTO에 �
     "foot_interval_tol_s": 0.05,
 }
 TICK_HZ = 60.0
+FX_FALL_Y = -0.3            # 그보다 낮은 데서 울타리 평면을 넘음 = 섬 밖으로 떨어지는 중(모서리 근처 열린 가장자리)
+ISLAND_HALF = 20.0          # 시험 허브 섬 반 폭(meta probe.island_half와 같음 — 울타리는 북쪽 |x| ≤ 20 · 동쪽 |z| ≤ 20)
 FX_JUMP_Y = 0.5             # 울타리 너머로 처음 나간 틱의 발 높이가 이보다 높으면 점프로 넘은 것(울타리 1.0 m · 점프 1.1 m)
 OVERLAP_FRAMES = 9          # 효과음 요청 앞 0.15 s 안에 다른 요청이 있으면 '겹침'(앞 소리 꼬리가 시작을 가린다 — 지연 판정에서 뺀다)
 JUMP_V = math.sqrt(2.0 * CANON["gravity"] * CANON["jump_height"])
@@ -143,10 +145,15 @@ def frame_hits(frames, events, judge_restore=False):
             add("pen", f, f["pen"])
         if f.get("hv"):
             add("hv", f, 1)
-        if f.get("fx"):
+        px, pz = f["p"][0], f["p"][2]
+        in_span = (pz < -ISLAND_HALF and abs(px) <= ISLAND_HALF) or (px > ISLAND_HALF and abs(pz) <= ISLAND_HALF)
+        if f.get("fx") and in_span:
             if fx_start_y is None:
                 fx_start_y = f["p"][1]
-            add("fx_jump" if fx_start_y > FX_JUMP_Y else "fx", f, round(fx_start_y, 3))
+            if fx_start_y < FX_FALL_Y:
+                pass                       # 열린 가장자리로 먼저 떨어진 뒤 울타리 평면 아래를 지남 — 울타리와 무관
+            else:
+                add("fx_jump" if fx_start_y > FX_JUMP_Y else "fx", f, round(fx_start_y, 3))
         else:
             fx_start_y = None
         if f.get("vm"):

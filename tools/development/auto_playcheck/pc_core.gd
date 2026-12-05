@@ -60,6 +60,11 @@ var _window: Array[Vector3] = []
 var _window_input: Array[bool] = []
 var _window_combo: String = ""
 var _last_check_tick: int = 0
+var _prev_cf: Variant = []
+var _auto_counts: Dictionary = {}
+var _auto_last: Dictionary = {}
+const AUTO_SHOT_MAX: int = 6
+const AUTO_SHOT_GAP: int = 240
 
 
 func _init() -> void:
@@ -216,8 +221,55 @@ func _on_physics_frame() -> void:
 	if mutation != "":
 		r["mut"] = mutation
 	rec.frame(r)
+	_auto_shot(r)
 	_watch_stuck()
 	input.guard()
+
+
+## 검출기가 울린 틱의 화면(직전에 그린 프레임 = 이 관찰과 같은 상태)을 남긴다 — Queen이 본다. 고장 시험 구간은 _begin이 따로 찍는다
+func _auto_shot(r: Dictionary) -> void:
+	if mutation != "":
+		_prev_cf = r.get("cf", [])
+		return
+	var kind: String = ""
+	var os_v: Variant = r.get("os")
+	if int(r.get("ob", 0)) == 1 or (os_v != null and float(os_v) < -0.15):
+		kind = "offscreen"
+	elif String(r.get("pen", "")) != "" or int(r.get("hv", 0)) == 1:
+		kind = "penetration"
+	elif String(r.get("nm", "")) != "":
+		kind = "npc_mesh"
+	elif String(r.get("vm", "")) != "":
+		kind = "visible_mesh"
+	elif int(r.get("ci", 0)) == 1 or int(r.get("cn", 0)) == 1:
+		kind = "camera_inside"
+	elif r.get("cd") != null and float(r.get("cd")) < 0.9 and int(r.get("ch", 0)) == 0:
+		kind = "camera_too_close"
+	elif _cam_step_deg(r.get("cf", [])) > 12.0 and int(r.get("rc", 0)) == 0:
+		kind = "camera_snap"
+	_prev_cf = r.get("cf", [])
+	if kind == "":
+		return
+	var n: int = int(_auto_counts.get(kind, 0))
+	if n >= AUTO_SHOT_MAX or tick - int(_auto_last.get(kind, -999999)) < AUTO_SHOT_GAP:
+		return
+	_auto_counts[kind] = n + 1
+	_auto_last[kind] = tick
+	shot("AUTO_%s_%s" % [kind, seg])
+
+
+func _cam_step_deg(cf: Variant) -> float:
+	if not (cf is Array) or not (_prev_cf is Array) or (cf as Array).size() != 3 or (_prev_cf as Array).size() != 3:
+		return 0.0
+	var a: Array = cf
+	var b: Array = _prev_cf
+	if a.has(null) or b.has(null):
+		return 0.0
+	var va := Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var vb := Vector3(float(b[0]), float(b[1]), float(b[2]))
+	if va.length_squared() < 1e-6 or vb.length_squared() < 1e-6:
+		return 0.0
+	return rad_to_deg(va.angle_to(vb))
 
 
 ## 끼임 감시(PHASE2_AUTO_CHECK_BRIEF 02-5): 이동 키를 2 s 내내 누르는데 그동안 수평으로 0.05 m 미만 → stuck_suspect(대본·봇이
@@ -607,13 +659,17 @@ func bump_and_talk(npc_id: String, stand: Vector3) -> bool:
 	if npc == null:
 		return false
 	var before: int = int((counters["npc_interacted"] as Dictionary).get(npc_id, 0))
-	for t: int in range(36):
-		steer(flat(npc.global_position - pos()), false)
+	# 일부러 NPC 몸을 미는 동안은 끼임 감시를 끈다(반대 키 2 s가 전망대 밖으로 걸어 나가 대본이 깨졌다 — 실측). 한 방향으로만 0.5 s
+	stuck_watch = false
+	var toward: Vector3 = flat(npc.global_position - pos())
+	for t: int in range(30):
+		steer(toward, false)
 		await tree.physics_frame
-	await resolve_suspect()
 	input.stop()
 	await settle(0.4)
-	await walk_straight(Vector3(stand.x, 0.0, stand.z), false, 4.0, 0.25)
+	await walk_straight(Vector3(stand.x, 0.0, stand.z), false, 3.0, 0.25)
+	stuck_watch = true
+	reset_stuck_window()
 	await face(flat(npc.global_position - pos()))
 	await ticks(5)
 	var focus: String = focus_id()

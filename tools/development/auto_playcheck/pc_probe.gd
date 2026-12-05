@@ -280,7 +280,8 @@ func sample() -> Dictionary:
 	var hits: Array[Dictionary] = space.intersect_shape(_q_pen, 4)
 	rec["pen"] = _label(hits[0].get("collider")) if not hits.is_empty() else ""
 	rec["hv"] = 1 if (p.x > house_min.x and p.x < house_max.x and p.z > house_min.z and p.z < house_max.z and p.y < house_max.y) else 0
-	rec["fx"] = 1 if (p.z < -island_half or p.x > island_half) else 0
+	# 울타리 길이 안에서만(북 |x| ≤ 반 폭 · 동 |z| ≤ 반 폭) — 모서리 옆 열린 가장자리로 떨어진 것은 울타리와 무관
+	rec["fx"] = 1 if ((p.z < -island_half and absf(p.x) <= island_half) or (p.x > island_half and absf(p.z) <= island_half)) else 0
 	# --- 보이는 메시(나무·바위·집 꾸밈 / NPC)
 	var vspace: PhysicsDirectSpaceState3D = _vis_world.direct_space_state
 	_q_pen_vis.transform = cap_xf

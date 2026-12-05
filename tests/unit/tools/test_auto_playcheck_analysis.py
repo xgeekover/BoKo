@@ -260,6 +260,9 @@ class FrameDetectorTests(unittest.TestCase):
         for k in range(30, 33):
             fr[k]["fx"] = 1
             fr[k]["p"] = [0.0, 0.0, -20.2]                             # 땅 높이로 넘음 = 뚫고 나감
+        for k in range(20, 24):
+            fr[k]["fx"] = 1
+            fr[k]["p"] = [20.1, -0.7 - 0.1 * k, 20.9]                    # 남쪽 열린 가장자리로 떨어지며 동쪽 평면 바깥 — 울타리 길이 밖·낙하 중
         for k in range(40, 79):
             fr[k]["lp"] = 0
             fr[k]["rc"] = 1                                            # 낙하 복귀 중 가림 — 03-3에서 따로
