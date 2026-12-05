@@ -95,8 +95,8 @@ for m in $MODES; do
     mutation) run_one mutation mutation 900 fixed ;;
     scripts) run_one scripts scripts 3000 fixed ${ROWS:+--rows=$ROWS} ;;
     bot) for s in $SEEDS; do run_one "bot_s$s" bot 3000 fixed --seed="$s" --minutes="$MINUTES"; done ;;
-    audio) run_one audio audio 900 movie ;;
-    audio_mutation) run_one audio_mutation audio_mutation 900 movie ;;
+    audio) run_one audio audio 420 movie ;;
+    audio_mutation) run_one audio_mutation audio_mutation 420 movie ;;
     *) echo "[playcheck] unknown mode $m" >&2 ;;
   esac
 done

@@ -5,7 +5,7 @@ extends SceneTree
 ## 붙인다. 그 뒤는 사람이 하는 것과 같다 — 메인 메뉴 → 「탐험 시험」 단추 클릭 → 시험 허브(입력 = 키·마우스 이벤트).
 ## 게임 코드·씬은 고치지 않는다. 메인 씬 경로는 ProjectSettings에서 읽는다(tools → presentation 경로 리터럴 없음 — ARCHITECTURE R-1).
 
-const Driver = preload("res://tools/development/auto_playcheck/playcheck_driver.gd")
+const DRIVER_PATH: String = "res://tools/development/auto_playcheck/playcheck_driver.gd"
 
 
 func _initialize() -> void:
@@ -19,7 +19,12 @@ func _initialize() -> void:
 	var game_main: Node = packed.instantiate()
 	root.add_child(game_main)
 	current_scene = game_main
-	var driver: Node = Driver.new()
+	var drv: GDScript = load(DRIVER_PATH) as GDScript      # preload가 아니라 load — 점검 도구가 컴파일되지 않으면 여기서 멈춘다
+	var driver: Node = drv.new() as Node if drv != null and drv.can_instantiate() else null
+	if driver == null or not driver.has_method(&"configure"):
+		print("AUTO_PLAYCHECK RESULT: FAILED reason=driver_not_compiled")
+		quit(3)          # Movie Maker 실행이 멈추지 않고 파일만 키우지 않게
+		return
 	driver.name = "AutoPlaycheck"
 	root.add_child(driver)
 	driver.call(&"configure", game_main, user_args)

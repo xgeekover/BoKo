@@ -61,7 +61,7 @@ func _visit(spot: Dictionary, end_tick: int) -> void:
 	c.set_seg("bot:%s:rub" % nm, "02-5")
 	var npc_id: String = String(spot.get("npc", ""))
 	if npc_id != "":
-		await _talk(npc_id)
+		await _talk(npc_id, stand)
 	await _rub(spot, rng.randf_range(RUB_MIN, RUB_MAX), end_tick)
 	c.input.release_all()
 	_maybe_shot()
@@ -82,18 +82,8 @@ func _travel_extras() -> void:
 		c.input.wheel(rng.randf() < 0.5)
 
 
-func _talk(npc_id: String) -> void:
-	var npc: Node3D = c.npc_node(npc_id)
-	if npc == null:
-		return
-	var before: int = int((c.counters["npc_interacted"] as Dictionary).get(npc_id, 0))
-	await c.hold_dir(PcCore.flat(npc.global_position - c.pos()), 0.6)     # 몸에 닿게
-	await c.settle(0.4)
-	await c.face(PcCore.flat(npc.global_position - c.pos()))
-	await c.tap("E", 4)
-	await c.seconds(0.6)
-	var after: int = int((c.counters["npc_interacted"] as Dictionary).get(npc_id, 0))
-	c.event({"type": "bot_talk", "npc": npc_id, "opened": after > before, "focus": c.focus_id()})
+func _talk(npc_id: String, stand: Vector3) -> void:
+	await c.bump_and_talk(npc_id, stand)
 
 
 func _rub(spot: Dictionary, s: float, end_tick: int) -> void:

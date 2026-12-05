@@ -252,6 +252,22 @@ class FrameDetectorTests(unittest.TestCase):
         self.assertEqual(hits["pen"][0]["value"], "House")
         self.assertEqual(len(hits["vm"]), 1)
 
+    def test_fence_crossing_split_by_jump_height_and_fall_occlusion_excluded(self):
+        fr = [frame(i) for i in range(1, 80)]
+        for k in range(10, 14):
+            fr[k]["fx"] = 1
+            fr[k]["p"] = [0.0, 1.15 - 0.05 * (k - 10), -20.2]          # 발 1.15 m에서 넘음 = 점프(13행 관찰)
+        for k in range(30, 33):
+            fr[k]["fx"] = 1
+            fr[k]["p"] = [0.0, 0.0, -20.2]                             # 땅 높이로 넘음 = 뚫고 나감
+        for k in range(40, 79):
+            fr[k]["lp"] = 0
+            fr[k]["rc"] = 1                                            # 낙하 복귀 중 가림 — 03-3에서 따로
+        hits = ap.frame_hits(fr, [])
+        self.assertEqual(len(hits["fx_jump"]), 4)
+        self.assertEqual(len(hits["fx"]), 3)
+        self.assertEqual(hits["occlusion"], [])
+
     def test_restore_frames_are_not_judged(self):
         fr = [frame(i) for i in range(1, 20)]
         fr[5]["p"] = [5.0, 0.0, 0.0]

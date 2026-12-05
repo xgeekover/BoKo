@@ -513,13 +513,21 @@ func walk_straight(target: Vector3, run: bool = false, max_s: float = 10.0, radi
 func go_deck(target: Vector3, run: bool = false) -> bool:
 	var rx: Vector2 = const_v2("RAMP_X", Vector2(-14.0, -11.0))
 	var rz: Vector2 = const_v2("RAMP_Z", Vector2(-6.0, -2.3))
-	var dmax: Vector3 = const_v3("DECK_MAX", Vector3(-6.0, 1.5, -6.0))
 	var mid_x: float = (rx.x + rx.y) * 0.5
-	if pos().y < dmax.y - 0.3:
-		if not await go_to(Vector3(mid_x, 0.0, rz.y + 1.3), run):
-			return false
-		if not await walk_straight(Vector3(mid_x, 0.0, rz.x - 0.9), run, 8.0):
-			return false
+	for attempt: int in range(3):
+		if on_deck():
+			break
+		# 경사 아래 가운데 → 카메라를 북쪽(경사 위)으로 → W로 곧게(8방향 키로 비스듬히 오르다 3 m 폭 경사 옆으로 떨어지지 않게)
+		if not await go_to(Vector3(mid_x, 0.0, rz.y + 1.3), false, 40.0, 0.3):
+			continue
+		await align_camera(0.0, 2.0)
+		input.press_combo("W", run, view_yaw())
+		await until(func() -> bool: return pos().z < rz.x - 0.8 or (pos().y < 0.05 and pos().z < rz.y - 0.6), 6.0)
+		input.stop()
+		await settle(0.5)
+	if not on_deck():
+		event({"type": "nav_fail", "target": PcLog.vec(target), "pos": PcLog.vec(pos()), "what": "deck not reached"})
+		return false
 	return await walk_straight(target, run, 10.0)
 
 
@@ -591,6 +599,30 @@ func face(world_dir: Vector3) -> void:
 	await ticks(3)
 	input.stop()
 	await ticks(20)
+
+
+## NPC 몸에 바짝 붙었다가(틱마다 NPC 쪽으로 다시 겨눔 — 상자 몸을 미끄러져 지나치지 않게) 선 자리로 돌아와 NPC를 보고 E. 열렸으면 true
+func bump_and_talk(npc_id: String, stand: Vector3) -> bool:
+	var npc: Node3D = npc_node(npc_id)
+	if npc == null:
+		return false
+	var before: int = int((counters["npc_interacted"] as Dictionary).get(npc_id, 0))
+	for t: int in range(36):
+		steer(flat(npc.global_position - pos()), false)
+		await tree.physics_frame
+	await resolve_suspect()
+	input.stop()
+	await settle(0.4)
+	await walk_straight(Vector3(stand.x, 0.0, stand.z), false, 4.0, 0.25)
+	await face(flat(npc.global_position - pos()))
+	await ticks(5)
+	var focus: String = focus_id()
+	await tap("E", 4)
+	await seconds(0.8)
+	var after: int = int((counters["npc_interacted"] as Dictionary).get(npc_id, 0))
+	event({"type": "talk", "npc": npc_id, "opened": after > before, "focus_before_e": focus,
+			"dist": snappedf(flat(npc.global_position - pos()).length(), 0.001)})
+	return after > before
 
 
 ## 회의록용 메타(끝날 때 meta.json)

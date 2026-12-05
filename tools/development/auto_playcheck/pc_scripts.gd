@@ -182,15 +182,20 @@ func trees_row() -> void:
 	c.event({"type": "info", "what": "solid_objects", "objects": listed})
 	for o: Dictionary in objects:
 		var centre: Vector3 = o["pos"]
-		var reach: float = float(o["radius"]) + 2.2
 		var touched_any: bool = false
 		for k: int in range(8):
 			var ang: float = float(k) * PI * 0.25
 			var dir := Vector3(sin(ang), 0.0, -cos(ang))      # k = 0 북, 1 북동 …
-			var stand: Vector3 = centre + dir * reach
 			var tag: String = "%s:dir%d" % [o["name"], k]
-			if absf(stand.x) > c.probe.island_half - 1.2 or absf(stand.z) > c.probe.island_half - 1.2 or not c.nav.is_walkable(stand):
-				c.event({"type": "skip", "row": "02-4", "what": tag, "reason": "stand point outside island or blocked"})
+			# 선 자리: 물체 겉면에서 2.2 → 1.6 → 1.1 m 가운데 다닐 수 있는 첫 곳(울타리·가장자리·옆 나무에 막힌 방향은 건너뜀 — 사람도 못 민다)
+			var stand := Vector3.INF
+			for gap: float in [2.2, 1.6, 1.1]:
+				var cand: Vector3 = centre + dir * (float(o["radius"]) + gap)
+				if c.nav.is_walkable(cand) and not c.probe.ray_blocked(cand + Vector3.UP * 0.8, centre + dir * (float(o["radius"]) + 0.3) + Vector3.UP * 0.8):
+					stand = cand
+					break
+			if stand == Vector3.INF:
+				c.event({"type": "skip", "row": "02-4", "what": tag, "reason": "no free stand point (fence, open edge or another object in that direction)"})
 				continue
 			if not await c.go_to(stand, false, 25.0, 0.35):
 				c.event({"type": "skip", "row": "02-4", "what": tag, "reason": "stand point not reached"})
@@ -739,19 +744,13 @@ func npc_row() -> void:
 		else:
 			await c.go_to(Vector3(stand.x, 0.0, stand.z), false, 40.0, 0.25)
 		c.set_seg("02-12:npc_%s" % npc_id, "02-12")
-		# NPC 쪽으로 바짝(몸에 닿게) 다가갔다가 조금 물러나 E
-		await c.hold_dir(PcCore.flat(npc.global_position - c.pos()), 1.2)
-		await c.settle(0.5)
-		await c.hold_dir(-front, 0.25)
-		await c.settle(0.5)
-		await c.face(PcCore.flat(npc.global_position - c.pos()))
-		await c.ticks(5)
-		var focus: String = c.focus_id()
-		await c.tap("E", 4)
-		await c.seconds(0.8)
+		# NPC 몸에 바짝 붙었다가(몸·팔 메시 속으로 들어가는지 nm 검출기) 선 자리로 돌아와 E
+		var opened: bool = await c.bump_and_talk(npc_id, stand)
+		if not opened:
+			opened = await c.bump_and_talk(npc_id, stand)        # 한 번 더(사람도 다시 누른다) — 기록에 두 번 남는다
 		var after: int = int((c.counters["npc_interacted"] as Dictionary).get(npc_id, 0))
 		c.check("02-12", "npc_%s_interacted" % npc_id, after - before, after > before,
-				"E opens the NPC response (npc_interacted, NPC turns, rig interact — dialogue UI is P4)", "focus before E = '%s'" % focus)
+				"E opens the NPC response (npc_interacted, NPC turns, rig interact — dialogue UI is P4)", "focus before E = '%s'" % c.focus_id())
 		c.shot("02-12_npc_%s" % npc_id)
 		if npc.global_position.y > 0.9:
 			await c.leave_deck()

@@ -37,11 +37,12 @@ TEMP = {  # 정본 수치 없음 → 임시 기준(메모 PHASE2_NOTES_AUTO에 �
     "foot_interval_tol_s": 0.05,
 }
 TICK_HZ = 60.0
+FX_JUMP_Y = 0.5             # 울타리 너머로 처음 나간 틱의 발 높이가 이보다 높으면 점프로 넘은 것(울타리 1.0 m · 점프 1.1 m)
 OVERLAP_FRAMES = 9          # 효과음 요청 앞 0.15 s 안에 다른 요청이 있으면 '겹침'(앞 소리 꼬리가 시작을 가린다 — 지연 판정에서 뺀다)
 JUMP_V = math.sqrt(2.0 * CANON["gravity"] * CANON["jump_height"])
-FRAME_DETECTORS = ["pen", "hv", "fx", "vm", "nm", "ci", "cn", "offscreen", "margin", "occlusion", "occlusion_vis", "teleport", "spike",
-                   "nan", "cam_snap"]
-SEVERITY_HINT = {"stuck": "상", "pen": "중", "hv": "상", "fx": "중", "vm": "하", "nm": "하", "ci": "중", "cn": "하", "offscreen": "중",
+FRAME_DETECTORS = ["pen", "hv", "fx", "fx_jump", "vm", "vm_house", "nm", "ci", "cn", "offscreen", "margin", "occlusion", "occlusion_vis",
+                   "teleport", "spike", "nan", "cam_snap"]
+SEVERITY_HINT = {"stuck": "상", "pen": "중", "hv": "상", "fx": "중", "fx_jump": "", "vm": "하", "vm_house": "하", "nm": "하", "ci": "중", "cn": "하", "offscreen": "중",
                  "margin": "하", "occlusion": "중", "occlusion_vis": "하", "teleport": "중", "spike": "중", "nan": "상", "cam_snap": "하"}
 
 
@@ -119,6 +120,7 @@ def frame_hits(frames, events, judge_restore=False):
     prev = None
     occl = {"occlusion": [], "occlusion_vis": []}
     run_start = {"occlusion": None, "occlusion_vis": None}
+    fx_start_y = None          # 울타리 너머 구간이 시작될 때 발 높이(> FX_JUMP_Y = 점프로 넘음 — 13행 관찰, 아니면 뚫고 나감)
 
     def add(det, f, value):
         hits[det].append({"i": f.get("i"), "seg": f.get("seg", ""), "mut": f.get("mut", ""), "pos": f.get("p"), "value": value})
@@ -142,9 +144,13 @@ def frame_hits(frames, events, judge_restore=False):
         if f.get("hv"):
             add("hv", f, 1)
         if f.get("fx"):
-            add("fx", f, 1)
+            if fx_start_y is None:
+                fx_start_y = f["p"][1]
+            add("fx_jump" if fx_start_y > FX_JUMP_Y else "fx", f, round(fx_start_y, 3))
+        else:
+            fx_start_y = None
         if f.get("vm"):
-            add("vm", f, f["vm"])
+            add("vm_house" if str(f["vm"]).startswith("house_trim") else "vm", f, f["vm"])
         if f.get("nm"):
             add("nm", f, f["nm"])
         if f.get("ci"):
@@ -171,7 +177,7 @@ def frame_hits(frames, events, judge_restore=False):
             if ang > TEMP["cam_snap_deg"]:
                 add("cam_snap", f, round(ang, 2))
         for key, field in (("occlusion", "lp"), ("occlusion_vis", "lv")):
-            blocked = f.get(field) == 0
+            blocked = f.get(field) == 0 and not f.get("rc")      # 낙하 복귀 중(섬 아래로 떨어짐)은 03-3에서 따로 센다
             if blocked and run_start[key] is None:
                 run_start[key] = f
             elif not blocked and run_start[key] is not None:
@@ -727,7 +733,7 @@ ROW_SEGS = {
     "03-4": ["03-4:"], "03-5": ["03-5:"], "03-6": ["03-6:"], "03-7": ["03-7:"],
 }
 ROW_DETECTORS = {
-    "02-1": ["pen", "fx"], "02-2": ["pen", "fx"], "02-3": ["pen", "hv"], "02-4": ["pen", "vm"], "02-8": ["pen"], "02-9": ["pen"],
+    "02-1": ["pen", "fx"], "02-2": ["pen", "fx"], "02-3": ["pen", "hv", "vm_house"], "02-4": ["pen", "vm"], "02-8": ["pen"], "02-9": ["pen"],
     "02-10": ["pen"], "02-11": ["pen"], "02-12a": [], "02-13": [], "02-6": ["offscreen"], "02-7": ["offscreen"],
     "03-2": ["offscreen", "ci", "cn"], "03-4": ["ci", "cn", "occlusion", "offscreen"], "03-5": ["ci", "cn", "occlusion", "offscreen"],
     "03-6": [], "03-7": ["ci", "cn"], "03-3": ["offscreen", "ci", "cn"],
@@ -777,17 +783,14 @@ def judge_rows(modes, trusted):
     rows["02-5"] = {"row": "02-5", "stuck": stuck_all, "stuck_probes": probes, "watchdog_nudge": len(nudge), "watchdog_to_point": len(to_point),
                     "watchdog_examples": (nudge + to_point)[:5], "checks": [], "detector_hits": {}, "untrusted": [] if "stuck" in trusted else ["stuck"]}
     free = {"row": "02-12", "checks": checks.get("02-12", []), "detector_hits": {}, "untrusted": [], "per_seed": {}}
-    for det in ("teleport", "spike", "nan", "nm", "pen", "hv", "fx", "vm"):
+    for det in ("teleport", "spike", "nan", "nm", "pen", "hv", "fx", "vm", "vm_house"):
         if det not in trusted:
             free["untrusted"].append(det)
             continue
         tot = []
         for m in bots:
-            lst = hits_by_mode[m["name"]][det]
-            if det == "fx":
-                lst = [h for h in lst if not str(h["seg"]).startswith("02-13")]
-            tot += [dict(h, mode=m["name"]) for h in lst]
-        free["detector_hits"][det] = {"count": len(tot), "examples": tot[:3]}
+            tot += [dict(h, mode=m["name"]) for h in hits_by_mode[m["name"]][det]]
+        free["detector_hits"][det] = {"count": len(tot), "examples": tot[:3], "episodes": _episodes(tot)}
     for m in bots:
         npc = (m["meta"].get("counters") or {}).get("npc_interacted", {})
         free["per_seed"][m["name"]] = {"npc_interacted": npc, "ticks": m["meta"].get("ticks"), "minutes": round(len(m["frames"]) / TICK_HZ / 60.0, 2),
@@ -806,6 +809,16 @@ def judge_rows(modes, trusted):
         scr["detector_hits"][det] = {"count": len(tot), "examples": tot[:3]}
     scr["frames_judged"] = sum(len(m["frames"]) for m in all_judged)
     rows["03-1"] = scr
+    # 02-13 관찰: 봇이 울타리 앞에서 뛰다 넘은 일(점프로 넘음 — 문제 아님, 넘으면 떨어졌다 돌아와야 함)
+    jumps = []
+    for m in bots:
+        jumps += [dict(h, mode=m["name"]) for h in hits_by_mode[m["name"]]["fx_jump"]]
+    rows["02-13"]["bot_jump_over_episodes"] = _episodes(jumps)
+    # 03-3 떨어지는 동안 시선: 섬 아래로 떨어지면 섬 몸통이 가린다(설계상 카메라는 위에 멈춤) — 관찰로 센다
+    fall_frames = [f for m in all_judged for f in m["frames"] if f.get("rc")]
+    rows["03-3"]["fall_frames"] = len(fall_frames)
+    rows["03-3"]["fall_frames_fully_blocked"] = sum(1 for f in fall_frames if f.get("lp") == 0)
+    rows["03-3"]["fall_frames_offscreen"] = sum(1 for f in fall_frames if f.get("ob") or (f.get("os") is not None and f["os"] < 0.0))
     # 03-4·03-5 가림 연속 시간
     for row in ("03-4", "03-5"):
         if scripts:
@@ -828,9 +841,28 @@ def judge_rows(modes, trusted):
     for m in all_judged:
         allcam[m["name"]] = camera_metrics(m["frames"], m["events"])
     rows["03-6"]["camera_metrics_all_runs"] = allcam
+    snaps = []
+    for m in all_judged:
+        snaps += [dict(h, mode=m["name"]) for h in hits_by_mode[m["name"]]["cam_snap"]]
+    rows["03-6"]["cam_snaps"] = {"count": len(snaps), "max_deg": max([h["value"] for h in snaps], default=0.0),
+                                 "episodes": _episodes(snaps), "examples": sorted(snaps, key=lambda h: -h["value"])[:5]}
     for row, r in rows.items():
         r["status"], r["reason"], r["severity_hint"] = _row_status(row, r)
     return rows
+
+
+def _episodes(hits):
+    """연속 틱 묶음 수·가장 긴 묶음(틱)"""
+    eps = []
+    last = None
+    for h in sorted(hits, key=lambda x: (x.get("mode", ""), int(x.get("i") or 0))):
+        key = (h.get("mode", ""), int(h.get("i") or 0))
+        if last is not None and key[0] == last[0] and key[1] == last[1] + 1:
+            eps[-1]["n"] += 1
+        else:
+            eps.append({"mode": key[0], "i": key[1], "n": 1, "seg": h.get("seg"), "pos": h.get("pos"), "value": h.get("value")})
+        last = key
+    return {"count": len(eps), "longest_ticks": max([e["n"] for e in eps], default=0), "first": eps[:5]}
 
 
 def _row_status(row, r):
@@ -899,6 +931,10 @@ def analyze(run_dir):
         trusted = {d for d, ok in det_ok.items() if ok}
         if "offscreen" in trusted:
             trusted.add("margin")          # 같은 화면 좌표 값(os)의 더 엄한 문턱 — offscreen 고장 시험으로 함께 확인
+        if "vm" in trusted:
+            trusted.add("vm_house")        # 같은 보이는 메시 세계(집 꾸밈 몸 — M1에서 문을 지나며 울림)
+        if "fx" in trusted:
+            trusted.add("fx_jump")         # 같은 울타리 평면 값(시작 높이로만 나눔)
 
     summary["trusted_detectors"] = sorted(trusted)
     summary["fps_check"] = judge_fps(modes.get("fps"), modes.get("fps_rt"))

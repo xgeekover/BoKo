@@ -375,5 +375,8 @@ func meta() -> Dictionary:
 func _npc_mesh_counts() -> Dictionary:
 	var out: Dictionary = {}
 	for e: Dictionary in _npcs:
-		out[String(e["name"])] = {"meshes": (e["meshes"] as Array).size(), "last_faces": int(e.get("faces", 0))}
+		var npc: Node3D = e["node"]
+		var br: float = float(npc.call(&"get_body_radius")) if is_instance_valid(npc) and npc.has_method(&"get_body_radius") else -1.0
+		out[String(e["name"])] = {"meshes": (e["meshes"] as Array).size(), "last_faces": int(e.get("faces", 0)), "body_radius": snappedf(br, 0.001),
+				"pos": PcLog.vec(npc.global_position) if is_instance_valid(npc) else []}
 	return out
