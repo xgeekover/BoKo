@@ -37,6 +37,7 @@ TEMP = {  # 정본 수치 없음 → 임시 기준(메모 PHASE2_NOTES_AUTO에 �
     "foot_interval_tol_s": 0.05,
 }
 TICK_HZ = 60.0
+OVERLAP_FRAMES = 9          # 효과음 요청 앞 0.15 s 안에 다른 요청이 있으면 '겹침'(앞 소리 꼬리가 시작을 가린다 — 지연 판정에서 뺀다)
 JUMP_V = math.sqrt(2.0 * CANON["gravity"] * CANON["jump_height"])
 FRAME_DETECTORS = ["pen", "hv", "fx", "vm", "nm", "ci", "cn", "offscreen", "margin", "occlusion", "occlusion_vis", "teleport", "spike",
                    "nan", "cam_snap"]
@@ -126,9 +127,11 @@ def frame_hits(frames, events, judge_restore=False):
         mut = str(f.get("mut", ""))
         restoring = mut.startswith("restore:")
         if restoring and not judge_restore:
-            prev = f
             for k in run_start:
+                if run_start[k] is not None and prev is not None:
+                    occl[k].append((run_start[k], prev))      # 되돌리기 직전까지의 가림은 센다
                 run_start[k] = None
+            prev = f
             continue
         if is_bad(f):
             add("nan", f, "non-finite position/velocity/camera")
@@ -487,6 +490,16 @@ def find_onset(env, at_block, pre_blocks=25, post_blocks=250, floor_dbfs=-60.0, 
     return None
 
 
+def audible_onset(env, start, peak, below_peak_db=20.0, max_blocks=400):
+    """들리는 시작 = 시작(start)부터 그 소리 피크보다 below_peak_db dB 낮은 수준에 처음 닿는 블록(작게 시작하는 소리 — 앞부분이 −40 dBFS 아래로
+    길게 끄는 효과음 — 의 체감 시작). 시작 블록 자체가 이미 그 수준이면 start"""
+    th = peak * (10 ** (-below_peak_db / 20.0))
+    for k in range(start, min(len(env), start + max_blocks)):
+        if env[k] >= th:
+            return k
+    return start
+
+
 def analyze_audio(mode, write_wav=True):
     path = os.path.join(mode["dir"], "movie.avi")
     res = {"mode": mode["name"], "ok": False}
@@ -539,6 +552,7 @@ def analyze_audio(mode, write_wav=True):
                             "peak_dbfs": round(db(peak_after(on, 40)), 2) if on is not None else None}
     # 효과음 요청마다
     sounds = []
+    sfx_events = [e for e in events if e.get("type") == "signal" and e.get("name") == "sfx"]
     inputs = [e for e in events if e.get("type") in ("key", "mouse") and e.get("down") is not None]
     muted = [e for e in events if e.get("type") == "mut" and e.get("name") == "A2_jump_sound_off"]
     for e in events:
@@ -551,13 +565,18 @@ def analyze_audio(mode, write_wav=True):
         trig = _trigger(kind, df, inputs, events)
         on = find_onset(env, blk(df))
         item = {"ref": ref, "kind": kind, "seg": seg, "df": df, "i": e.get("i"), "trigger": trig.get("what"),
-                "found": on is not None}
+                "found": on is not None,
+                "overlap": any(0 < df - int(o["df"]) <= OVERLAP_FRAMES for o in sfx_events if o is not e)}
         if on is not None:
-            item["onset_s"] = round(on * block / rate, 4)
-            item["mix_latency_ms"] = round((on - blk(df)) * block * 1000.0 / rate, 1)
-            if trig.get("df") is not None:
-                item["latency_ms"] = round((on - blk(int(trig["df"]))) * block * 1000.0 / rate, 1)
             pk = peak_after(on)
+            aud = audible_onset(env, on, pk)
+            item["onset_s"] = round(aud * block / rate, 4)
+            item["start_s"] = round(on * block / rate, 4)
+            item["mix_latency_ms"] = round((aud - blk(df)) * block * 1000.0 / rate, 1)
+            item["start_mix_latency_ms"] = round((on - blk(df)) * block * 1000.0 / rate, 1)
+            if trig.get("df") is not None:
+                item["latency_ms"] = round((aud - blk(int(trig["df"]))) * block * 1000.0 / rate, 1)
+                item["start_latency_ms"] = round((on - blk(int(trig["df"]))) * block * 1000.0 / rate, 1)
             item["peak_dbfs"] = round(db(pk), 2)
             item["rms100_dbfs"] = round(db(rms_after(on)), 2)
             item["clip"] = db(pk) > TEMP["clip_dbfs"]
@@ -618,8 +637,10 @@ def _sound_table(sounds):
         t["found"] += 1
         t["peaks"].append(s["peak_dbfs"])
         t["rms"].append(s["rms100_dbfs"])
-        if "latency_ms" in s:
+        if "latency_ms" in s and not s.get("overlap"):
             t["latency"].append(s["latency_ms"])
+        if "start_latency_ms" in s and not s.get("overlap"):
+            t.setdefault("start_latency", []).append(s["start_latency_ms"])
         t["mix"].append(s["mix_latency_ms"])
         t["clip"] += 1 if s.get("clip") else 0
         t["inaudible"] += 0 if s.get("audible") else 1
@@ -630,6 +651,9 @@ def _sound_table(sounds):
                   "peak_dbfs_median": round(statistics.median(t["peaks"]), 2) if t["peaks"] else None,
                   "rms100_dbfs_median": round(statistics.median(t["rms"]), 2) if t["rms"] else None,
                   "latency_ms_max": max(t["latency"]) if t["latency"] else None,
+                  "latency_ms_median": round(statistics.median(t["latency"]), 1) if t["latency"] else None,
+                  "start_latency_ms_max": max(t["start_latency"]) if t.get("start_latency") else None,
+                  "overlapped": sum(1 for s in sounds if s["kind"] == k and s.get("overlap")),
                   "mix_latency_ms_max": max(t["mix"]) if t["mix"] else None,
                   "vs_target_db": round(statistics.median(t["peaks"]) - CANON["sfx_peak_target_dbfs"], 2) if t["peaks"] else None}
     return out

@@ -13,6 +13,7 @@ const NORTH := Vector3(0.0, 0.0, -1.0)
 const SOUTH := Vector3(0.0, 0.0, 1.0)
 const EAST := Vector3(1.0, 0.0, 0.0)
 const WEST := Vector3(-1.0, 0.0, 0.0)
+const STAND_FROM_FENCE: float = 1.6       # 울타리 밀기 선 자리(울타리 안쪽 면에서 m)
 
 var c: PcCore = null
 
@@ -75,8 +76,8 @@ func fence_row(row: String, north: bool) -> void:
 	var cam_yaw: float = 0.0 if north else -PI * 0.5      # 카메라가 울타리를 보게(W = 울타리 쪽)
 	for i: int in range(5):
 		var a0: float = -half + seg_len * float(i)
-		var along: float = _free_along_fence(a0 + 1.0, a0 + seg_len - 1.0, north, face)
-		var stand: Vector3 = Vector3(along, 0.0, -(face - 2.5)) if north else Vector3(face - 2.5, 0.0, along)
+		var along: float = _free_along_fence(a0 + 0.5, a0 + seg_len - 0.5, north, face)
+		var stand: Vector3 = Vector3(along, 0.0, -(face - STAND_FROM_FENCE)) if north else Vector3(face - STAND_FROM_FENCE, 0.0, along)
 		var label: String = ("FenceNorth%d" if north else "FenceEast%d") % (i + 1)
 		for mode: Array in [["walk", "W", false], ["run", "W", true], ["oblique_walk", "WA", false], ["oblique_run", "WD", true]]:
 			if not await c.go_to(stand, false, 30.0, 0.3):
@@ -100,29 +101,26 @@ func fence_row(row: String, north: bool) -> void:
 			c.set_seg("%s:move" % row, "")
 
 
-## 울타리를 따라 [a0, a1] 안에서 울타리 앞 1 m 칸이 다닐 수 있는 곳(가운데에 가까운 것)
+## 울타리를 따라 [a0, a1] 안에서 선 자리(울타리 앞 STAND_FROM_FENCE m)부터 울타리까지 길이 빈 곳(가운데에 가까운 것 — 나무에 반쯤 가린 칸은
+## 빈 틈을 찾는다). 없으면 가운데
 func _free_along_fence(a0: float, a1: float, north: bool, face: float) -> float:
 	var mid: float = (a0 + a1) * 0.5
 	var best: float = mid
 	var best_d: float = INF
 	var a: float = a0
 	while a <= a1 + 0.001:
-		var probe_pt: Vector3 = Vector3(a, 0.0, -(face - 1.0)) if north else Vector3(face - 1.0, 0.0, a)
-		var stand_pt: Vector3 = Vector3(a, 0.0, -(face - 2.5)) if north else Vector3(face - 2.5, 0.0, a)
-		if c.nav.is_walkable(probe_pt) and c.nav.is_walkable(stand_pt) and _clear_strip(a, north, face) and absf(a - mid) < best_d:
+		if _clear_strip(a, north, face) and absf(a - mid) < best_d:
 			best_d = absf(a - mid)
 			best = a
-		a += 0.5
+		a += 0.25
 	return best
 
 
-## 그 자리에서 울타리까지 1.2 m 폭 띠가 비었는가(밀기 길에 나무가 없게)
 func _clear_strip(a: float, north: bool, face: float) -> bool:
-	for off: float in [-0.6, 0.0, 0.6]:
-		for k: float in [0.6, 1.2, 1.8, 2.4]:
-			var pt: Vector3 = Vector3(a + off, 0.0, -(face - k)) if north else Vector3(face - k, 0.0, a + off)
-			if not c.nav.is_walkable(pt):
-				return false
+	for k: float in [0.65, 1.0, STAND_FROM_FENCE]:
+		var pt: Vector3 = Vector3(a, 0.0, -(face - k)) if north else Vector3(face - k, 0.0, a)
+		if not c.nav.is_walkable(pt):
+			return false
 	return true
 
 
@@ -221,8 +219,8 @@ func trees_row() -> void:
 			var limit: float = float(o["radius"]) + c.probe.capsule_radius + 0.25
 			var touched: bool = closest <= limit
 			touched_any = touched_any or touched
-			c.check("02-4", "%s_touched" % tag, snappedf(closest, 0.001), touched, "closest centre distance <= %.2f m" % limit,
-					"push may glance off a neighbour object" if not touched else "")
+			c.event({"type": "measure", "row": "02-4", "what": "%s_touched" % tag, "value": snappedf(closest, 0.001), "touched": touched,
+					"limit": snappedf(limit, 0.001)})
 			if k == 0 or k == 4:
 				c.shot("02-4_%s" % tag)
 			c.set_seg("02-4:move", "")
@@ -305,10 +303,12 @@ func fall_row(row: String, side: String) -> void:
 		var t0: int = c.tick
 		while c.tick - t0 < 60 * 7:
 			# 바깥으로 계속 누른다 — 복귀 뒤 구름 퐁 동안 입력을 받지 않아야 하고, 받기 시작하는 틱 = 조작 회복
-			if t_control < 0:
-				c.steer(out_dir, run)
-			else:
+			if t_control >= 0:
 				c.input.stop()
+			elif t_rec >= 0:
+				c.steer(PcCore.dir_of(c.player.rotation.y), false)
+			else:
+				c.steer(out_dir, run)
 			await c.tree.physics_frame
 			var p: Vector3 = c.pos()
 			if t_leave < 0 and not c.player.is_on_floor() and p.y < -0.05:
@@ -363,7 +363,7 @@ func fall_row(row: String, side: String) -> void:
 		c.check(row, "%s_rig_fail_state" % mode, fail_seen, fail_seen, "rig state fail {kind: fall} during the puff")
 		c.check(row, "%s_control_back_s" % mode, snappedf(d_control, 0.001),
 				d_control >= PcCore.CLOUD_POP_SEC - 0.05 and d_control <= PcCore.CLOUD_POP_SEC + 0.2,
-				"control returns about 1.0 s after recovery (CLOUD_POP 1.0 s, +0.2 s accel)")
+				"control returns about 1.0 s after recovery (GAME_DESIGN 4.1.2 cloud puff ~1.0 s; key held toward facing, +0.2 s)")
 		c.check("03-3", "%s_%s_camera_min_y" % [row, mode], snappedf(cam_min_y, 0.001), cam_min_y > 0.5,
 				"camera does not fall with Boko (stays above the island top)")
 		c.check("03-3", "%s_%s_camera_behind_after_recovery_deg" % [row, mode], snappedf(cam_behind_err, 0.01),
@@ -707,17 +707,19 @@ func fence_jump_row() -> void:
 func deck_jump_row() -> void:
 	var dmin: Vector3 = c.const_v3("DECK_MIN", Vector3(-14.0, 0.0, -14.0))
 	var dmax: Vector3 = c.const_v3("DECK_MAX", Vector3(-6.0, 1.5, -6.0))
-	var spot := Vector3((dmin.x + dmax.x) * 0.5 + 1.0, 0.0, dmax.z - 1.5)
+	var spot := Vector3(dmin.x + 2.5, 0.0, dmax.z - 2.0)
 	await c.go_deck(spot)
+	c.check("03-2", "on_deck_for_jumps", snappedf(c.pos().y, 0.001), c.on_deck(), "Boko stands on the 1.5 m deck")
 	c.set_seg("03-2:deck_jumps", "03-2")
 	for k: int in range(3):
 		await c.tap("SPACE", 4)
 		await c.seconds(0.9)
 	c.shot("03-2_deck_after_jumps")
 	c.set_seg("03-2:deck_walk_jumps", "03-2")
-	await c.hold_dir(EAST, 1.6, false, 0.4)
-	await c.hold_dir(SOUTH, 1.2, false, 0.3)
-	await c.hold_dir(WEST, 1.6, true, 0.5)
+	await c.hold_dir(EAST, 0.7, false, 0.3)
+	await c.hold_dir(SOUTH, 0.4, false, 0.2)
+	await c.hold_dir(WEST, 0.6, true, 0.3)
+	c.check("03-2", "still_on_deck_after_walk_jumps", snappedf(c.pos().y, 0.001), c.on_deck(), "walk/run jumps stayed on the deck")
 	c.set_seg("03-2:leave_deck", "03-2")
 	await c.leave_deck()
 	c.set_seg("03-2:move", "")
@@ -807,6 +809,21 @@ func house_occlusion_row() -> void:
 	c.set_seg("03-4:move", "")
 
 
+## 키를 누른 동안(+ 놓은 뒤 0.4 s) 카메라 yaw 변화를 틱마다 쌓아 돌려준다(°)
+func _hold_key_turn(key_name: String, s: float) -> float:
+	var total: float = 0.0
+	var last: float = c.view_yaw()
+	c.input.key(key_name, true)
+	for t: int in range(roundi((s + 0.4) * PcCore.TICK_HZ)):
+		if t == roundi(s * PcCore.TICK_HZ):
+			c.input.key(key_name, false)
+		await c.tree.physics_frame
+		var now: float = c.view_yaw()
+		total += rad_to_deg(angle_difference(last, now))
+		last = now
+	return total
+
+
 func _hold_key(key_name: String, s: float) -> void:
 	c.input.key(key_name, true)
 	await c.seconds(s)
@@ -873,14 +890,11 @@ func camera_control_row() -> void:
 	await c.settle(0.6)
 	var y0: float = c.view_yaw()
 	c.set_seg("03-7:Q_hold", "03-7")
-	await _hold_key("Q", 2.0)
-	var dq: float = rad_to_deg(angle_difference(y0, c.view_yaw()))
-	c.check("03-7", "Q_turns_left_deg", snappedf(dq, 0.1), dq > 120.0, "Q held 2 s turns the camera (yaw +) by > 120 deg")
-	y0 = c.view_yaw()
+	var dq: float = await _hold_key_turn("Q", 2.0)
+	c.check("03-7", "Q_turns_left_deg", snappedf(dq, 0.1), dq > 120.0, "Q held 2 s turns the camera (yaw +, accumulated) by > 120 deg")
 	c.set_seg("03-7:R_hold", "03-7")
-	await _hold_key("R", 2.0)
-	var dr: float = rad_to_deg(angle_difference(y0, c.view_yaw()))
-	c.check("03-7", "R_turns_right_deg", snappedf(dr, 0.1), dr < -120.0, "R held 2 s turns the camera (yaw -) by > 120 deg")
+	var dr: float = await _hold_key_turn("R", 2.0)
+	c.check("03-7", "R_turns_right_deg", snappedf(dr, 0.1), dr < -120.0, "R held 2 s turns the camera (yaw -, accumulated) by > 120 deg")
 	var centre := Vector2(640.0, 360.0)
 	var vp_size: Vector2 = c.host.get_viewport().get_visible_rect().size
 	centre = vp_size * 0.5

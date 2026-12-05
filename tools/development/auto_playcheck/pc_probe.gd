@@ -103,6 +103,7 @@ func teardown() -> void:
 # ------------------------------------------------------------------------------------------------ 보이는 메시 세계
 func _build_vis_world() -> void:
 	_vis_world = World3D.new()
+	PhysicsServer3D.space_set_active(_vis_world.space, true)
 	var decor: Node = content.get_node_or_null(^"Terrain/Decor") if content != null else null
 	if decor == null:
 		return
@@ -178,7 +179,8 @@ func _build_npcs() -> void:
 					continue
 				meshes.append(mi)
 		var made: Dictionary = _add_vis_body(far_triangle(), "npc:" + String(idv), VIS_LAYER_NPC)
-		_npcs.append({"node": npc, "meshes": meshes, "shape": made["shape"], "name": "npc:" + String(idv), "near": false})
+		_npcs.append({"node": npc, "meshes": meshes, "shape": made["shape"], "body": made["body"], "name": "npc:" + String(idv), "near": false,
+				"faces": 0})
 
 
 func _faces_of(mesh: Mesh) -> PackedVector3Array:
@@ -195,18 +197,30 @@ func _refresh_npcs(at: Vector3) -> bool:
 		var npc: Node3D = e["node"]
 		var near: bool = is_instance_valid(npc) and Vector2(npc.global_position.x - at.x, npc.global_position.z - at.z).length() < NPC_NEAR \
 				and absf(npc.global_position.y - at.y) < NPC_NEAR
-		var shape: ConcavePolygonShape3D = e["shape"]
 		if near:
 			var faces := PackedVector3Array()
 			for mi: MeshInstance3D in e["meshes"]:
 				if is_instance_valid(mi) and mi.is_visible_in_tree():
 					faces.append_array(xform_faces(_faces_of(mi.mesh), mi.global_transform))
-			shape.set_faces(faces if not faces.is_empty() else far_triangle())
+			e["faces"] = faces.size() / 3
+			_replace_npc_body(e, faces if not faces.is_empty() else far_triangle())
 			any = true
 		elif bool(e["near"]):
-			shape.set_faces(far_triangle())
+			_replace_npc_body(e, far_triangle())
 		e["near"] = near
 	return any
+
+
+## NPC 메시 몸을 새로 만든다(옛 몸은 지운다) — 이번 틱 리그 자세의 삼각형
+func _replace_npc_body(e: Dictionary, faces: PackedVector3Array) -> void:
+	var old: RID = e["body"]
+	_vis_names.erase(old.get_id())
+	_vis_bodies.erase(old)
+	PhysicsServer3D.free_rid(old)
+	_vis_shapes.erase(e["shape"])
+	var made: Dictionary = _add_vis_body(faces, String(e["name"]), VIS_LAYER_NPC)
+	e["body"] = made["body"]
+	e["shape"] = made["shape"]
 
 
 ## 보코 리그의 보이는 메시가 몸 세로축에서 가장 먼 수평 거리·가장 높은 점(참고 — 캡슐 반지름과 비교)
@@ -231,11 +245,10 @@ func sample() -> Dictionary:
 	var rec: Dictionary = {}
 	var p: Vector3 = player.global_position
 	var v: Vector3 = player.velocity
-	if inject_nan:
-		p = Vector3(NAN, p.y, p.z)
-	rec["p"] = PcLog.vec(p)
+	var rec_p: Vector3 = Vector3(NAN, p.y, p.z) if inject_nan else p     # NaN 고장 시험 = 기록 값만(계산은 실제 위치로)
+	rec["p"] = PcLog.vec(rec_p)
 	rec["v"] = PcLog.vec(v)
-	if not (_finite(p) and _finite(v)):
+	if not (_finite(rec_p) and _finite(v)):
 		rec["bad"] = 1
 	rec["fl"] = 1 if player.is_on_floor() else 0
 	rec["py"] = PcLog.num(player.rotation.y)
@@ -290,6 +303,7 @@ func sample() -> Dictionary:
 	# --- 화면 안
 	var size: Vector2 = camera.get_viewport().get_visible_rect().size
 	var worst: float = INF
+	var worst_h: float = -1.0
 	var behind: bool = false
 	for h: float in ONSCREEN_HEIGHTS:
 		var pt: Vector3 = p + Vector3.UP * h
@@ -299,9 +313,13 @@ func sample() -> Dictionary:
 			continue
 		var s: Vector2 = camera.unproject_position(pt)
 		var edge: float = minf(minf(s.x, size.x - s.x), minf(s.y, size.y - s.y)) / maxf(size.y, 1.0)
-		worst = minf(worst, edge)
+		if edge < worst:
+			worst = edge
+			worst_h = h
 	rec["os"] = PcLog.num(worst, 0.0001)
 	rec["ob"] = 1 if behind else 0
+	if worst < 0.05:
+		rec["osh"] = worst_h          # 가장자리에 가장 가까운 점의 높이(0.1 발 · 0.6 가슴 · 1.2 머리)
 	# --- 시선
 	var clear_phys: int = 0
 	var clear_vis: int = 0
@@ -351,4 +369,11 @@ func meta() -> Dictionary:
 			"vis_bodies": vis_counts, "boko_visual_radius_m": snappedf(boko_visual_radius, 0.001),
 			"boko_visual_height_m": snappedf(boko_visual_height, 0.001), "npcs": npc_ids,
 			"house_min": PcLog.vec(house_min), "house_max": PcLog.vec(house_max), "island_half": island_half,
-			"camera_fov": camera.fov, "camera_near": camera.near}
+			"camera_fov": camera.fov, "camera_near": camera.near, "npc_meshes": _npc_mesh_counts()}
+
+
+func _npc_mesh_counts() -> Dictionary:
+	var out: Dictionary = {}
+	for e: Dictionary in _npcs:
+		out[String(e["name"])] = {"meshes": (e["meshes"] as Array).size(), "last_faces": int(e.get("faces", 0))}
+	return out

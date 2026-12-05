@@ -109,6 +109,16 @@ class AviAndOnsetTests(unittest.TestCase):
         quiet = [0.0] * 400
         self.assertIsNone(ap.find_onset(quiet, 100))
 
+    def test_audible_onset_skips_a_quiet_lead_in(self):
+        env = [0.0] * 400
+        for k in range(100, 220):
+            env[k] = 10 ** (-55 / 20.0)                             # −55 dBFS 앞부분(거의 안 들림) 120 ms
+        for k in range(220, 300):
+            env[k] = 0.5                                            # 본소리 −6 dBFS
+        start = ap.find_onset(env, 98)
+        self.assertEqual(start, 100)
+        self.assertEqual(ap.audible_onset(env, start, max(env[start:start + 300])), 220)
+
     def test_find_onset_needs_a_rise_over_an_ongoing_sound(self):
         env = [0.1] * 400                                           # 계속 나는 소리(−20 dBFS)
         for k in range(150, 180):

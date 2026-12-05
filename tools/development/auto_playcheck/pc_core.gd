@@ -58,6 +58,7 @@ var last_events: Array[Dictionary] = []
 var button_pressed_at: int = -1
 var _window: Array[Vector3] = []
 var _window_input: Array[bool] = []
+var _window_combo: String = ""
 var _last_check_tick: int = 0
 
 
@@ -222,8 +223,13 @@ func _on_physics_frame() -> void:
 ## 끼임 감시(PHASE2_AUTO_CHECK_BRIEF 02-5): 이동 키를 2 s 내내 누르는데 그동안 수평으로 0.05 m 미만 → stuck_suspect(대본·봇이
 ## escape_probe로 반대 키 2 s를 눌러 본다). 낙하 복귀·구름 퐁(조작 쉼) 중은 세지 않는다
 func _watch_stuck() -> void:
-	var held_move: bool = input.move_combo() != "" and stuck_watch and not probing \
+	var combo: String = input.move_combo()
+	var held_move: bool = combo != "" and stuck_watch and not probing \
 			and not bool(player.call(&"is_recovering")) and not bool(player.call(&"is_cloud_popping"))
+	if combo != _window_combo:          # "같은 입력을 2 s" — 키 조합이 바뀌면 처음부터(바뀐 직후 제자리 회전 0.25 s를 끼임으로 세지 않게)
+		_window_combo = combo
+		_window.clear()
+		_window_input.clear()
 	_window.append(player.global_position)
 	_window_input.append(held_move)
 	if _window.size() > STUCK_WINDOW_TICKS + 1:
@@ -527,6 +533,8 @@ func on_deck() -> bool:
 
 ## 전망대에서 내려오기(계단): 계단 위 → 계단 아래
 func leave_deck() -> bool:
+	if not on_deck():
+		return true
 	var sz: Vector2 = const_v2("STAIR_Z", Vector2(-12.0, -8.0))
 	var dmax: Vector3 = const_v3("DECK_MAX", Vector3(-6.0, 1.5, -6.0))
 	var steps: int = int(const_f("STAIR_STEPS", 5.0))

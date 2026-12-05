@@ -21,10 +21,20 @@ func configure(game_main: Node, user_args: PackedStringArray) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_main = game_main
 	_args = parse_args(user_args)
-	core.tree = get_tree()
 	core.host = self
 	core.main = game_main
-	core.args = _args
+	var logged: Dictionary = _args.duplicate()
+	logged["out"] = String(_args.get("out", "")).get_file()     # 기록에는 폴더 이름만(절대 경로 = 개인 정보)
+	core.args = logged
+	if is_inside_tree():
+		_ready()
+
+
+## SceneTree._initialize 안에서는 루트가 아직 트리에 들어가기 전이다 — 트리에 들어온 뒤 시작한다
+func _ready() -> void:
+	if core.tree != null or core.main == null:
+		return
+	core.tree = get_tree()
 	_run.call_deferred()
 
 
@@ -46,7 +56,7 @@ func _run() -> void:
 		return
 	var started_ms: int = Time.get_ticks_msec()
 	core.start()
-	core.event({"type": "start", "mode": mode, "args": _args})
+	core.event({"type": "start", "mode": mode, "args": core.args})
 	var audio := PcAudio.new()
 	if mode == "audio" or mode == "audio_mutation":
 		await audio.prelude(core, mode == "audio_mutation")

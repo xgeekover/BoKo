@@ -87,6 +87,7 @@ func run(core: PcCore) -> void:
 	var behind := Vector3(cam.origin.x, 0.0, cam.origin.z) + back * 8.0
 	await _begin("M5_boko_behind_camera")
 	c.player.call(&"place_at", behind, -back)
+	c.camera.global_transform = cam          # place_at이 카메라를 등 뒤로 바로 옮긴다(snap) — 고장 = 카메라는 그대로
 	await c.ticks(8)
 	await _end()
 	c.cc.set_physics_process(true)
@@ -104,7 +105,9 @@ func run(core: PcCore) -> void:
 		var bp := Vector3(float(b0[2]), 0.0, float(b0[3]))
 		var rr: float = _rock_radius(bp)
 		var inward: Vector3 = PcCore.flat(-bp).normalized()
-		await _place_window("M6b_rock_mesh", bp + inward * (rr * 0.85), bp + inward * (rr + 2.5))
+		# 캡슐(발 위 0.33~1.17 m)이 바위 **윗면**에 걸치게: 발 = 바위 꼭대기 − 0.75 m(가운데가 윗면) — 메시 속에 통째로 들어가면 면과 닿지 않는다
+		var top: float = _rock_top(bp)
+		await _place_window("M6b_rock_mesh", bp + Vector3(0.0, maxf(top - 0.75, 0.0), 0.0), bp + inward * (rr + 2.5))
 	for npc_id: String in c.probe.npc_ids:
 		var npc: Node3D = c.npc_node(npc_id)
 		if npc == null or npc.global_position.y > 0.9:
@@ -199,9 +202,12 @@ func _place_window(mut_name: String, at: Vector3, back_to: Vector3) -> void:
 	await c.settle(0.5)
 	c.stuck_watch = false
 	await _begin(mut_name)
+	# 옮긴 자리를 유지하려고 고장 구간 동안 보코 물리 처리를 멈춘다(멈추지 않으면 같은 틱 move_and_slide가 겹침을 밀어내 관찰 전에 빠진다 — 실측)
 	c.player.call(&"place_at", at, PcCore.flat(at - back_to))
+	c.player.set_physics_process(false)
 	await c.ticks(6)
 	await _end()
+	c.player.set_physics_process(true)
 	c.player.call(&"place_at", back_to, PcCore.flat(at - back_to))
 	c.stuck_watch = true
 	await _clear()
@@ -214,6 +220,33 @@ func _shape_of(body: Node) -> CollisionShape3D:
 		if ch is CollisionShape3D:
 			return ch as CollisionShape3D
 	return null
+
+
+## 그 자리 큰 바위 껍질의 가장 높은 점(y)
+func _rock_top(at: Vector3) -> float:
+	var decor: Node = c.content.get_node_or_null(^"Terrain/Decor")
+	var top: float = 1.0
+	var best_d: float = INF
+	if decor == null:
+		return top
+	for n: Node in decor.get_children():
+		if not String(n.name).begins_with("Rock"):
+			continue
+		var cs: CollisionShape3D = _shape_of(n)
+		var hull: ConvexPolygonShape3D = (cs.shape as ConvexPolygonShape3D) if cs != null else null
+		if hull == null or hull.points.is_empty():
+			continue
+		var ctr := Vector3.ZERO
+		var hi: float = 0.0
+		for q: Vector3 in hull.points:
+			ctr += q
+			hi = maxf(hi, q.y)
+		ctr /= float(hull.points.size())
+		var d: float = Vector2(ctr.x - at.x, ctr.z - at.z).length()
+		if d < best_d:
+			best_d = d
+			top = hi
+	return top
 
 
 ## 큰 바위의 충돌 껍질 수평 반지름(Terrain/Decor/Rock* 가운데 그 자리에 가장 가까운 것)
