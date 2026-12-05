@@ -76,6 +76,6 @@ func test_any_button_press_plays_the_tap_sound() -> void:
 func test_physics_layer_names_match_player_tuning() -> void:
 	# Q-B2: 편집기 표시용 이름(동작 무관) — PlayerTuning.LAYER_* 번호와 같은 자리
 	var want: Dictionary = {PlayerTuning.LAYER_WORLD: "World", PlayerTuning.LAYER_PLAYER: "Player", PlayerTuning.LAYER_NPC: "NPC",
-			PlayerTuning.LAYER_INTERACT: "Interact"}
+			PlayerTuning.LAYER_INTERACT: "Interact", PlayerTuning.LAYER_BOUNDARY: "Boundary"}
 	for layer: int in want.keys():
 		assert_str(String(ProjectSettings.get_setting("layer_names/3d_physics/layer_%d" % layer, ""))).is_equal(String(want[layer]))

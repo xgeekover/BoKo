@@ -59,8 +59,8 @@ const LAYER_PLAYER: int = 2
 const LAYER_NPC: int = 3                 # NPC 몸(지나갈 수 없음)
 const LAYER_INTERACT: int = 4            # 상호작용 대상 Area3D
 ## 보이지 않는 경계(울타리 위 막 — 수정 라운드 2 F-5, 정본 GAME_DESIGN §4.1.2 v0.4.1 "울타리는 넘을 수 없는 경계"). 보코만 막는다 —
-## 카메라 팔 쓸기·시선 검사(LAYER_WORLD)는 보지 않는다(보이지 않는 막 때문에 카메라가 울타리 앞에서 당겨지지 않게). project.godot에 층 이름이
-## 아직 없다(Queen 전용 파일 — 메모 "계약 변경 요청")
+## 카메라 팔 쓸기·시선 검사(LAYER_WORLD)는 보지 않는다(보이지 않는 막 때문에 카메라가 울타리 앞에서 당겨지지 않게). project.godot 층 이름
+## "Boundary"(Queen Q-FX3-3)
 const LAYER_BOUNDARY: int = 5
 
 

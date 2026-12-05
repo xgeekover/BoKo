@@ -1,4 +1,4 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.5, Phase 2 정본 동기화)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.6, Phase 2 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
@@ -687,7 +687,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | **C3** 계층 검사 | R-1~R-19(ARCHITECTURE v0.5 §2.4) | `tools/ci/check_layers.sh` (내부: `--script res://tools/development/layer_check.gd -- --rules res://tools/development/layer_rules.json`) | 120 s | `LAYER_CHECK RESULT: PASS violations=0 files=<m>`(L1) | 계속 |
 | **C4** 정적 도구 | 하드코딩 문장(L10N-003), 후처리·그림자·노드 종류, 자산 폴리곤·텍스처, 스타일, **계획 테스트 ID 추출** | `--script res://tools/development/i18n_check.gd`, `…/scene_perf_check.gd`, `…/asset_check.gd` 각각 표식 줄 `<TOOL> RESULT: PASS|FAIL …`, `tools/ci/check_brand.sh`(가칭 폐기 — PS-T12, 표식 `BRAND_CHECK RESULT:`), `gdlint`·`gdformat --check`(gdtoolkit **4.5.0** 고정, venv — Phase 1에 `gdlintrc` 합의 뒤 게이트로), `python3 -I tools/ci/extract_planned_tests.py` | 도구당 120 s | T1, R(정적 부분) | 계속 |
 | **C5** 모듈 검증 CLI | 출시 모듈 전체 FULL(기준 해답 실행 포함) | `tools/ci/check_modules.sh --all --profile full --out build/ci/<run_id>/module_report.json` | 300 s(MODULE_SYSTEM M1) | M1~M7 | 계속 |
-| **C6** GdUnit4 (headless) | 단위·통합·모듈·시나리오 | `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode **-c** -a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance <-i 창 모드 전용 suite…> -rd res://build/ci/<run_id>/gdunit`(v0.7.3 — `tests/performance` 추가: Queen Q-FX2-3, 벤치 실행기 연기 시험 `test_bench_runner_smoke.gd`가 매 CI에) | 1500 s(v0.7.4 — Phase 2 실측 약 250 s × 5 규칙, Queen P2-H Q-3) | V2(종료 0)·V4~V9·V11 | 계속 |
+| **C6** GdUnit4 (headless) | 단위·통합·모듈·시나리오 | `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode **-c** -a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance <-i 창 모드 전용 suite…> -rd res://build/ci/<run_id>/gdunit`(v0.7.3 — `tests/performance` 추가: Queen Q-FX2-3, 벤치 실행기 연기 시험 `test_bench_runner_smoke.gd`가 매 CI에. v0.7.6 — 자동 대리 점검 분석기의 파이썬 시험 `tests/unit/tools/test_auto_playcheck*.py`(지금 20개)를 `tests/unit/tools/test_auto_playcheck_python_suite.gd`가 하위 프로세스로 돌린다 — 실패하거나 18개 아래로 줄면 실패, Queen D-053·수정 라운드 2 F-8) | 2100 s(v0.7.6 — Phase 2 수정 라운드 2 뒤 실측 409 s × 5 규칙, Queen. 이전 1500 s = v0.7.4 실측 약 250 s) | V2(종료 0)·V4~V9·V11 | 계속 |
 | **C7** 풀이 가능성 대조 | 스테이지 수 = CLI가 푼 수 = 테스트 케이스 수 | `python3 -I tools/ci/check_solvability.py <run_dir>` | 60 s | S1 | 계속 |
 | **C8** "있어야 할 테스트" | 계획 ID ↔ 소스 태그 ↔ XML 실행 결과 | `python3 -I tools/ci/check_required_tests.py <run_dir> --phase N` | 60 s | R1~R5(§5) | 계속 |
 | **C9** 종합 판정 | V1~V11·PI·L1·T1·M1~M7·S1·R1~R5·G1(v0.7.1 — §4.2, C-5) | `python3 -I tools/ci/judge_ci.py <run_dir>` → `verdict.json` · 마지막 줄 `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>` | 60 s | 전부 PASS여야 PASS | — |
@@ -1172,6 +1172,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-05 | 0.7.3 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조 — 계획 ID·케이스 수·판정 규칙 불변, 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §1 DT-12 ⑤ `push_warning`·엔진 `ERROR:` 줄도 테스트 실패(실측 N-A07·N-C17) · §2 X9 실제 위치 가리킴 · §3.10 PS-T08 현재 구현 범위(N-A12) · §3.13 PB 실제 위치·판별 세부(N-A01·B-04·B-05·B-06·B-07·N-C02) · §3.14 SCN-01·02 실제 위치 · §4.1 C6 명령에 `tests/performance`(Q-FX2-3)·C6 실측 250 s 기록(타임아웃 값은 Queen (나))·W1 P2 suite · §4.2 V6 정적 계수에 `tests/performance` | P2-H(Queen 배정) |
 | 2026-12-05 | 0.7.4 | Queen(P2-H Q-3): C6 타임아웃 900 s → **1500 s** — Phase 2 수정 라운드 뒤 실측 약 250 s, 이 문서의 "실측 × 5" 규칙(`tools/ci/ci_pipeline.py`·`run_tests.sh` 같은 커밋) | Queen |
 | 2026-12-05 | 0.7.5 | Queen D-053: §7.2에 자동 대리 점검 기록 종류(AUTO-P2-02·03·AUTO-SND) 한 줄 — 사람 점검을 대신하지 않음을 명시(D-052) |
+| 2026-12-06 | 0.7.6 | Queen(수정 라운드 2 FX3 병합): §4 C6 — 분석기 파이썬 시험 감싸기(`test_auto_playcheck_python_suite.gd`, F-8)가 C6에서 돎 · C6 타임아웃 1500 → **2100 s**(실측 409 s × 5 — `tools/ci/ci_pipeline.py`·`run_tests.sh` 같은 커밋) | Queen |
 
 ---
 
