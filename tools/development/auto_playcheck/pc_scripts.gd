@@ -752,7 +752,35 @@ func npc_row() -> void:
 		c.check("02-12", "npc_%s_interacted" % npc_id, after - before, after > before,
 				"E opens the NPC response (npc_interacted, NPC turns, rig interact — dialogue UI is P4)", "focus before E = '%s'" % c.focus_id())
 		c.shot("02-12_npc_%s" % npc_id)
-		if npc.global_position.y > 0.9:
+		# NPC 몸을 8방향에서 1.5 s씩 밀기(0.75 s에 점프) — 보코 캡슐이 NPC 몸·팔 메시 속으로 들어가는지(nm)·NPC 충돌체와 겹치는지(pen)
+		var on_deck_npc: bool = npc.global_position.y > 0.9
+		for k: int in range(8):
+			var ang: float = float(k) * PI * 0.25
+			var dir := Vector3(sin(ang), 0.0, -cos(ang))
+			var st: Vector3 = Vector3(npc.global_position.x, 0.0, npc.global_position.z) + dir * 1.6
+			if not on_deck_npc and not c.nav.is_walkable(st):
+				c.event({"type": "skip", "row": "02-12", "what": "%s:push%d" % [npc_id, k], "reason": "stand point blocked"})
+				continue
+			if on_deck_npc:
+				await c.walk_straight(st, false, 6.0, 0.3)
+			else:
+				await c.go_to(st, false, 25.0, 0.3)
+			c.stuck_watch = false
+			c.set_seg("02-12:npc_%s:push%d" % [npc_id, k], "02-12")
+			for t: int in range(90):
+				c.steer(PcCore.flat(npc.global_position - c.pos()), false)
+				if t == 45:
+					c.input.key("SPACE", true)
+				elif t == 49:
+					c.input.key("SPACE", false)
+				await c.tree.physics_frame
+			c.input.stop()
+			c.stuck_watch = true
+			c.reset_stuck_window()
+			if k == 0:
+				c.shot("02-12_npc_%s_push" % npc_id)
+			c.set_seg("02-12:move", "")
+		if on_deck_npc:
 			await c.leave_deck()
 		c.set_seg("02-12:move", "")
 

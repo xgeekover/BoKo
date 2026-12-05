@@ -797,6 +797,8 @@ def judge_rows(modes, trusted):
         tot = []
         for m in bots:
             tot += [dict(h, mode=m["name"]) for h in hits_by_mode[m["name"]][det]]
+        if scripts and det in ("nm", "pen", "teleport", "spike", "nan"):
+            tot += [dict(h, mode=scripts["name"]) for h in hits_by_mode[scripts["name"]][det] if str(h["seg"]).startswith("02-12:")]
         free["detector_hits"][det] = {"count": len(tot), "examples": tot[:3], "episodes": _episodes(tot)}
     for m in bots:
         npc = (m["meta"].get("counters") or {}).get("npc_interacted", {})

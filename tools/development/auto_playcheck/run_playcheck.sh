@@ -101,4 +101,4 @@ for m in $MODES; do
   esac
 done
 python3 -I "$HERE/analyze_playcheck.py" "$OUT"
-echo "[playcheck] out = build/evidence/P2/auto/$(basename "$OUT")"
+echo "[playcheck] out = ${OUT#"$REPO"/}"
