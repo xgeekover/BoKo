@@ -33,7 +33,11 @@ def _is_working_note(p):
     informal § and future-file references are expected there. API-USE and code-usage checks
     still scan them (those flag real gaps between code-facing notes and the contract docs)."""
     n = p.name
-    return "phase-reports" in str(p) and (n.startswith("PHASE") and ("_NOTES" in n or n.endswith("_BRIEF.md")))
+    sp = str(p)
+    if "phase-reports" in sp and (n.startswith("PHASE") and ("_NOTES" in n or n.endswith("_BRIEF.md"))):
+        return True
+    # records (P2-H Q-5): gate/manual-check evidence and dated measurement reports keep the text they had when written
+    return "/phase-reports/evidence/" in sp or ("/release/perf/" in sp and n.startswith("P") and n[1:2].isdigit() and "_" in n)
 
 def defined_reqs():
     out = set()

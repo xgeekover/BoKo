@@ -1,4 +1,4 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.3, Phase 2 정본 동기화)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.4, Phase 2 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
@@ -687,7 +687,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | **C3** 계층 검사 | R-1~R-19(ARCHITECTURE v0.5 §2.4) | `tools/ci/check_layers.sh` (내부: `--script res://tools/development/layer_check.gd -- --rules res://tools/development/layer_rules.json`) | 120 s | `LAYER_CHECK RESULT: PASS violations=0 files=<m>`(L1) | 계속 |
 | **C4** 정적 도구 | 하드코딩 문장(L10N-003), 후처리·그림자·노드 종류, 자산 폴리곤·텍스처, 스타일, **계획 테스트 ID 추출** | `--script res://tools/development/i18n_check.gd`, `…/scene_perf_check.gd`, `…/asset_check.gd` 각각 표식 줄 `<TOOL> RESULT: PASS|FAIL …`, `tools/ci/check_brand.sh`(가칭 폐기 — PS-T12, 표식 `BRAND_CHECK RESULT:`), `gdlint`·`gdformat --check`(gdtoolkit **4.5.0** 고정, venv — Phase 1에 `gdlintrc` 합의 뒤 게이트로), `python3 -I tools/ci/extract_planned_tests.py` | 도구당 120 s | T1, R(정적 부분) | 계속 |
 | **C5** 모듈 검증 CLI | 출시 모듈 전체 FULL(기준 해답 실행 포함) | `tools/ci/check_modules.sh --all --profile full --out build/ci/<run_id>/module_report.json` | 300 s(MODULE_SYSTEM M1) | M1~M7 | 계속 |
-| **C6** GdUnit4 (headless) | 단위·통합·모듈·시나리오 | `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode **-c** -a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance <-i 창 모드 전용 suite…> -rd res://build/ci/<run_id>/gdunit`(v0.7.3 — `tests/performance` 추가: Queen Q-FX2-3, 벤치 실행기 연기 시험 `test_bench_runner_smoke.gd`가 매 CI에) | 900 s(v0.7.3 실측·재검토 — 아래 "타임아웃 값" 글머리) | V2(종료 0)·V4~V9·V11 | 계속 |
+| **C6** GdUnit4 (headless) | 단위·통합·모듈·시나리오 | `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode **-c** -a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance <-i 창 모드 전용 suite…> -rd res://build/ci/<run_id>/gdunit`(v0.7.3 — `tests/performance` 추가: Queen Q-FX2-3, 벤치 실행기 연기 시험 `test_bench_runner_smoke.gd`가 매 CI에) | 1500 s(v0.7.4 — Phase 2 실측 약 250 s × 5 규칙, Queen P2-H Q-3) | V2(종료 0)·V4~V9·V11 | 계속 |
 | **C7** 풀이 가능성 대조 | 스테이지 수 = CLI가 푼 수 = 테스트 케이스 수 | `python3 -I tools/ci/check_solvability.py <run_dir>` | 60 s | S1 | 계속 |
 | **C8** "있어야 할 테스트" | 계획 ID ↔ 소스 태그 ↔ XML 실행 결과 | `python3 -I tools/ci/check_required_tests.py <run_dir> --phase N` | 60 s | R1~R5(§5) | 계속 |
 | **C9** 종합 판정 | V1~V11·PI·L1·T1·M1~M7·S1·R1~R5·G1(v0.7.1 — §4.2, C-5) | `python3 -I tools/ci/judge_ci.py <run_dir>` → `verdict.json` · 마지막 줄 `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>` | 60 s | 전부 PASS여야 PASS | — |
@@ -1169,6 +1169,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-11-29 | 0.7.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 계획 ID·케이스 수 불변(추출 656 = 문서 합계, R4 pass 확인), 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): **§3.8 IT-LO-08 이름 칸 "(창 모드)"**·판정 상태(F-10 — 계획 ID = 실제 화면 기하 검사, 대체 배치는 보조)·§6.2 REQ-PROC-114 · §3.9 ES-T12 바깥 관찰(B-07) · §3.11 LC-T26·T27 C-4 우회 견본 · §4.2 새 판정 **G1**(게이트 = 커밋된 깨끗한 트리, C-5·Q-FX3-3)·C9 목록·§6.1 G-RULE-2 · §4.3 게이트 증거 = `save_gate_evidence.py`(+ `planned_tests.json`, 큰 산출물은 SHA-256만 — B-11·Q-FX3-2) · §4.5 C8 살아 있는 견본·W1·G1 견본(B-01·B-02) · §5.3 사라진 ID 경고 = C8(B-11) · §5.7 변형 실행 기록 5건(Queen Q-E2·Q-E7, IT-SL-02 배율 판별 B-12) | P1-H(Queen 배정) |
 | 2026-11-29 | 0.7.2 | Queen(Phase 2 단계 0): SCN-03·04·05·06 이름 칸에 실제 Phase 표기 `(P3)`·`(P4)`·`(P4)`·`(P6)` — 스위트 구현 Phase(P2)로 잡혀 `--phase 2`가 블록 편집기·W1을 요구하던 계획 오류(게이트 행 REQ-PROC-131·141·143·161과 일치). ID·케이스 수 불변. SCN-01·02 이름 칸에 `(창 모드)` — 모드 칸 "창"만으로는 추출기가 창 모드로 읽지 못함 | Queen |
 | 2026-12-05 | 0.7.3 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조 — 계획 ID·케이스 수·판정 규칙 불변, 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §1 DT-12 ⑤ `push_warning`·엔진 `ERROR:` 줄도 테스트 실패(실측 N-A07·N-C17) · §2 X9 실제 위치 가리킴 · §3.10 PS-T08 현재 구현 범위(N-A12) · §3.13 PB 실제 위치·판별 세부(N-A01·B-04·B-05·B-06·B-07·N-C02) · §3.14 SCN-01·02 실제 위치 · §4.1 C6 명령에 `tests/performance`(Q-FX2-3)·C6 실측 250 s 기록(타임아웃 값은 Queen (나))·W1 P2 suite · §4.2 V6 정적 계수에 `tests/performance` | P2-H(Queen 배정) |
+| 2026-12-05 | 0.7.4 | Queen(P2-H Q-3): C6 타임아웃 900 s → **1500 s** — Phase 2 수정 라운드 뒤 실측 약 250 s, 이 문서의 "실측 × 5" 규칙(`tools/ci/ci_pipeline.py`·`run_tests.sh` 같은 커밋) | Queen |
 
 ---
 

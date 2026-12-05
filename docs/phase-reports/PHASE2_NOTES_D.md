@@ -14,7 +14,7 @@
 | 2. Q-B1·Q-B2·bench 프로필 | 완료 | SceneManager S5 args `input`·`audio` · `[layer_names]` · `CompositionRoot.build_profile()` |
 | 3. 디버그 메뉴 「탐험 시험」 | 완료 | `core.ui.menu.explore_test`(ko 「탐험 시험」·en "Explore Test") |
 | 4. 실제 리그 통합 시험 | 완료 | `tests/integration/explore/test_hub_assembly.gd` 4 + `tests/integration/app/test_explore_hub_shell.gd` 6 + `tests/unit/presentation/audio/test_audio_manager.gd` 5 + 성능 suite 1 · 판별력 변이 5/5 잡음 |
-| 5. MAN-P2-01 시연 기록 | 완료 | `docs/phase-reports/evidence/P2/MAN-P2-01.md` + `evidence/P2/demo/` 17장(0.6 MB) · 원본 `build/evidence/P2/demo/` 25장 |
+| 5. MAN-P2-01 시연 기록 | 완료 | `docs/phase-reports/evidence/P2/MAN-P2-01_2026-11-30.md` + `evidence/P2/demo/` 17장(0.6 MB) · 원본 `build/evidence/P2/demo/` 25장 |
 | 6. 첫 성능 측정(M4) | 완료 | `docs/release/perf/P2_M4_2026-11-30.md` · 원자료 `docs/release/perf/data/2026-11-30_M4-DEV_P2/` · 86/86 COMPLETED(벤치 빌드 f225c56) |
 | 7. Windows 측정 빌드 다시 | 완료 | `BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f` · `WINDOWS_BENCH_HOWTO.md` 고침 |
 | 8. 사용자 수동 점검 준비 | 완료 | `docs/phase-reports/PHASE2_MANUAL_CHECKS.md` · `tools/development/run_game.sh`(실행 확인 — 디버그 프로필 부팅·메인 메뉴) |
@@ -133,7 +133,7 @@
 | `tools/ci/run_ci.sh --phase 2 --windowed` | run `20261130T011533Z-f9d0c72-fgt1` — **`CI_VERDICT RESULT: PASS failed_checks=0`** · testcase **533**(V6 xml = static = 533 — 기준선 518 + 이 작업 15) · W1 창 모드 6(SCN-01 10.5 s · SCN-02 34.3 s + 셸 창 4) · R1 required 127 missing 0 · R3 executed_passed 127, not_executed 0, failed 0 · L1 `LAYER_CHECK RESULT: PASS violations=0 files=305` · T1 `BRAND_CHECK:PASS; I18N_CHECK:PASS; SCENE_PERF_CHECK:PASS; ASSET_CHECK:PASS` · V3 `CHECK files=284 errors=0` · V11 orphans 0 · G1 commit f9d0c72 dirty False phase 2 · `verdict.json` SHA-256 `cb1db5fba5c53c0104334b3d61ea3f7b1effc5f64e9c04fb28107d89883033c7` |
 | `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0`(`tools/ci/` 무변경) |
 | 조립 허브 스크린샷(실제 창) | `build/evidence/P2/hub/` — `hub_{1920,1280}_{play_spawn_low,play_npc_low,overview_low,closeup_low,deck_low,play_npc_medium,overview_medium,overlay}.png` + `menu_{1920,1280}.png` + `index.md`(1920 요청 = 1900×920 — N-D09) |
-| 시연 | `docs/phase-reports/evidence/P2/MAN-P2-01.md` · 원본 `build/evidence/P2/demo/` |
+| 시연 | `docs/phase-reports/evidence/P2/MAN-P2-01_2026-11-30.md` · 원본 `build/evidence/P2/demo/` |
 | Windows 측정 빌드 | `build/windows_bench/BoKo_bench_windows_1a44d25.zip` 42,281,667 B · SHA-256 `90dcd8b548002c6cd7f37272cb24d0f04ba823ded4af6e1a828e3e876811bc2f`(커밋 1a44d25 — 코드는 f9d0c72와 같음, 그 뒤는 문서만) |
 
 ## 첫 성능 측정 요약 (M4 — 판정 아님, 기준 기기 아님 — 전체 = `docs/release/perf/P2_M4_2026-11-30.md`)
@@ -181,5 +181,5 @@
 5. **PERFORMANCE_PLAN §7.1 BENCH-02 행**에 더하기: "P2 실제 장면 = `tests/performance/bench/bench_hub.tscn`(조립된 시험 허브 — 보코·NPC 2 절차 리그·P2-A 소품·카메라, 섬 한 바퀴 달리기 + 2.5 s마다 점프 대본, `--scene=`), 대리 장면(standin)과 섞지 않는다". **§2.3 런처** 사용 줄에 `--scene`·`--render-scale`(sh `--tag`) 더하기, 기본 계획 = BENCH-00 → (BENCH-02 허브·BENCH-01·BENCH-02 대리) × 5 → BENCH-02 허브 여유 3.
 6. **PERFORMANCE_PLAN §6 표 아래 U-PP-07 결과 줄**(측정 기록 `docs/release/perf/P2_M4_2026-11-30.md` 근거): `scaling_3d_scale`·MSAA는 Compatibility에서 동작(값 반영 확인), **그림자를 켠 방향광 + AMBIENT_SOURCE_COLOR 환경광에서 화면이 밝게 바랜다**(N-D10) — Q-D1 결정 뒤 문구.
 7. **GAME_DESIGN §10 효과음**: 발소리 간격 규칙(보폭 걷기 0.9 m·달리기 1.4 m, 느린 걸음 최대 0.6 s, 착지 소리 = 아래 속도 ≥ 2 m/s — `ExploreSfx` 상수 한 곳)과 `core.sfx.interact`(N-A11) 더하기 — 사용자 귀 점검(PHASE2_MANUAL_CHECKS §6) 뒤 확정.
-8. **TEST_PLAN §7.1 기록 파일 이름**: 정본 `docs/phase-reports/evidence/P<N>/MAN-<id>_<YYYY-MM-DD>.md` ↔ 이번 지시 `docs/phase-reports/evidence/P2/MAN-P2-01.md`(지시대로 만들었다). 둘 중 하나로 맞추기.
+8. **TEST_PLAN §7.1 기록 파일 이름**: 정본 `docs/phase-reports/evidence/P<N>/MAN-<id>_<YYYY-MM-DD>.md` ↔ 이번 지시 `docs/phase-reports/evidence/P2/MAN-P2-01_2026-11-30.md`(지시대로 만들었다). 둘 중 하나로 맞추기.
 9. **UI_UX_SPEC WF-02(메인 메뉴)**: 디버그 빌드 전용 단추에 「탐험 시험」(`core.ui.menu.explore_test`, 시험 허브 — T13) 더하기(「시험 장소」와 같은 줄).

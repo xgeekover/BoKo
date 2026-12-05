@@ -17,6 +17,15 @@ from common import (DOC, Ctx, all_md, backticked, code_blocks, grep, is_meta, li
 BLOCKISH = re.compile(r"^(move_|turn_|repeat_|sense_|function_|variable_|value_|op_|compare_|logic_|if_?|jump$|wait$|interact$)")
 
 
+
+def _is_record(p):
+    """Worker notes, Queen briefs, gate evidence and dated measurement reports: they quote engine
+    method names and screenshot labels that look like block IDs (P2-H Q-5)."""
+    n, sp = p.name, str(p)
+    if "phase-reports" in sp and n.startswith("PHASE") and ("_NOTES" in n or n.endswith("_BRIEF.md")):
+        return True
+    return "/phase-reports/evidence/" in sp or ("/release/perf/" in sp and n.startswith("P") and n[1:2].isdigit() and "_" in n)
+
 def is_invalid_example(p):
     return "/examples/invalid/" in str(p)
 
@@ -340,6 +349,8 @@ def run(ctx: Ctx):
                  "variable_in_use", "turn_around", "if_else_count"}
     bad = []
     for p in all_md():
+        if _is_record(p):
+            continue          # worker notes / evidence / dated measurement reports (P2-H Q-5)
         for i, l in enumerate(lines(p)):
             if is_meta(p, i + 1):
                 continue
