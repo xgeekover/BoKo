@@ -92,8 +92,8 @@ func _check(label: String) -> void:
 	_frames += 1
 	var feet: Vector3 = p.global_position
 	var c: Vector3 = cam.global_position
-	var where: String = "%s feet=(%.2f,%.2f,%.2f) pitch=%.0f yaw=%.0f arm=%.2f forced=%d" % [label, feet.x, feet.y, feet.z,
-			rad_to_deg(cc.get_pitch()), rad_to_deg(cc.get_view_yaw()), cc.get_distance(), cc.forced_pitch_count]
+	var where: String = "%s feet=(%.2f,%.2f,%.2f) pitch=%.0f yaw=%.0f arm=%.2f forced=%s" % [label, feet.x, feet.y, feet.z,
+			rad_to_deg(cc.get_pitch()), rad_to_deg(cc.get_view_yaw()), cc.get_distance(), str(cc.get(&"forced_pitch_count"))]
 	var dist: float = c.distance_to(feet + Vector3.UP * CHEST)
 	_min_dist = minf(_min_dist, dist)
 	if dist < MIN_CHEST_DISTANCE:
@@ -133,8 +133,9 @@ func _check(label: String) -> void:
 
 
 func _assert_canon() -> void:
-	var summary: String = "frames=%d min_chest=%.2f max_step=%.1f forced_raises=%d" % [_frames, _min_dist, _max_step,
-			_d.camera().forced_pitch_count]
+	# forced_pitch_count = 진단 값(없던 판 — 고치기 전 코드 — 에서도 이 시험이 실패로 돌도록 이름으로 읽는다)
+	var summary: String = "frames=%d min_chest=%.2f max_step=%.1f forced_raises=%s" % [_frames, _min_dist, _max_step,
+			str(_d.camera().get(&"forced_pitch_count"))]
 	assert_int(_frames).is_greater(0)
 	assert_array(_inside).override_failure_message("camera in collision terrain in %d frames (%s), first: %s" % [_inside.size(), summary,
 			str(_inside.slice(0, 3))]).is_empty()
