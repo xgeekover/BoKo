@@ -240,22 +240,44 @@ func test_two_shot_shows_both_and_follow_resumes() -> void:
 	assert_float((_pivot() - _cam.get_camera().global_position).length()).is_equal_approx(CameraTuning.FOLLOW_DISTANCE, 0.3)
 
 
-## A-03(수정 라운드): 벽 때문에 팔이 1 m 남짓으로 당겨진 채(높이각을 올리지 않는 길이) 대상이 1.1 m 점프 — 바라보는 점은 수직으로 느리게
-## 따라가므로(FOLLOW_RATE_Y) 머리 점이 화면 위로 나가던 경우. 카메라를 기울여 머리 점이 늘 화면 안
+## A-03(수정 라운드) → 수정 라운드 2 F-2: 벽 때문에 팔이 짧은 채(뒤 1.5 m 벽) 대상이 1.1 m 점프 — 바라보는 점은 수직으로 느리게 따라가므로
+## (FOLLOW_RATE_Y) 몸이 화면 위·아래로 나가던 경우. 정본 GAME_DESIGN §4.1.3 v0.4.1: 발·가슴·머리가 화면 안(여백 화면 높이 2 %) · 카메라 ↔ 가슴
+## ≥ 1.0 m · 한 틱 방향 변화 ≤ 6°. (예전 판은 "높이각 35° 그대로"도 단언했다 — v0.4.1 ②·④를 함께 지키려고 가슴까지 COMFORT_DISTANCE가
+## 안 닿으면 높이각을 미리 감쇠로 올리므로 그 단언은 뺐다. 머리 점만 보던 화면 판정은 몸 세 점으로)
 func test_jump_with_a_short_arm_keeps_the_head_on_screen() -> void:
 	_cam.follow(_target)
-	_wall(Vector3(0.0, 2.0, 1.5), Vector3(12.0, 8.0, 0.4))    # 대상 뒤 1.5 m 벽 → 팔 약 1.3 m(1 m 넘음 — 높이각 그대로)
+	_wall(Vector3(0.0, 2.0, 1.5), Vector3(12.0, 8.0, 0.4))    # 대상 뒤 1.5 m 벽 → 팔이 짧다
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_steps(2)
-	assert_float(_cam.get_distance()).is_between(CameraTuning.MIN_DISTANCE, 1.6)
-	assert_float(rad_to_deg(_cam.get_pitch())).is_equal_approx(CameraTuning.PITCH_DEG, 0.5)   # 높이각은 그대로인 경우
+	assert_float(_cam.get_distance()).is_less(2.0)
 	var v: float = PlayerTuning.jump_velocity()
-	var off: int = 0
-	for i: int in range(60):                                     # 1 s — 오르고 내려옴
+	var bad: Array[String] = []
+	var prev: Vector3 = -_cam.get_camera().global_basis.z
+	for i: int in range(90):                                     # 1.5 s — 오르고 내려와 선다
 		_target.position.y = maxf(_target.position.y + v * DT, 0.0)
 		v -= PlayerTuning.GRAVITY * DT
 		_cam.step(DT)
-		if not _cam.is_target_on_screen(_target.global_position + Vector3.UP * CameraTuning.HEAD_HEIGHT):
-			off += 1
-	assert_int(off).override_failure_message("head off screen in %d of 60 frames during the jump" % off).is_equal(0)
+		var cam3d: Camera3D = _cam.get_camera()
+		var chest: float = cam3d.global_position.distance_to(_target.global_position + Vector3.UP * 0.6)
+		if chest < CameraTuning.MIN_DISTANCE:
+			bad.append("f%d chest %.2f" % [i, chest])
+		for h: float in [0.1, 0.6, 1.2]:
+			var e: float = _edge(_target.global_position + Vector3.UP * h)
+			if e < 0.02:
+				bad.append("f%d point %.1f edge %.3f" % [i, h, e])
+		var fwd: Vector3 = -cam3d.global_basis.z
+		if rad_to_deg(prev.angle_to(fwd)) > 6.0:
+			bad.append("f%d step %.1f" % [i, rad_to_deg(prev.angle_to(fwd))])
+		prev = fwd
+	assert_array(bad).override_failure_message("during the jump: %s" % str(bad.slice(0, 5))).is_empty()
+
+
+## 점의 화면 가장자리까지 최소 거리(화면 높이 비율, 카메라 뒤 = −1) — 자동 대리 점검 pc_probe `os`와 같은 식
+func _edge(point: Vector3) -> float:
+	var cam3d: Camera3D = _cam.get_camera()
+	if cam3d.is_position_behind(point):
+		return -1.0
+	var size: Vector2 = cam3d.get_viewport().get_visible_rect().size
+	var s: Vector2 = cam3d.unproject_position(point)
+	return minf(minf(s.x, size.x - s.x), minf(s.y, size.y - s.y)) / maxf(size.y, 1.0)

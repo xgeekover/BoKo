@@ -30,6 +30,12 @@ var _moving_sec: float = 0.0
 var _since_manual: float = 999.0
 var _hold: bool = false
 var _occluded: bool = false
+var _eye: Vector3 = Vector3.ZERO          # 마지막 따라가기 카메라 자리(떨어지는 동안 멈춰 둔다)
+var _has_eye: bool = false
+var forced_pitch_count: int = 0           # 높이각 올림이 속도 상한으로 따라가지 못해 ②를 지키려고 바로 올린 횟수(시험·진단)
+var _persisting: bool = false            # 이 틱: 막힌 팔 대신 지난 카메라 거리를 지킴(_update_pitch ⑴)
+var _persist_sec: float = 0.0
+var _clear_query: PhysicsShapeQueryParameters3D = null
 
 # 모드 혼합(투샷·컷신·복귀)
 var _blend_from: Transform3D = Transform3D.IDENTITY
@@ -268,40 +274,56 @@ func _update_follow(delta: float, instant: bool) -> void:
 	if instant:
 		_pivot = want_pivot
 	elif not _hold:
-		var kx: float = 1.0 - exp(-CameraTuning.FOLLOW_RATE_XZ * delta)
+		# 수평은 대상과 같이(수정 라운드 2 F-1·F-3 — 머리 주석 "스프링 암"), 수직만 감쇠(점프로 화면이 출렁이지 않게)
 		var ky: float = 1.0 - exp(-CameraTuning.FOLLOW_RATE_Y * delta)
-		_pivot = Vector3(lerpf(_pivot.x, want_pivot.x, kx), lerpf(_pivot.y, want_pivot.y, ky), lerpf(_pivot.z, want_pivot.z, kx))
-		var lag: Vector3 = want_pivot - _pivot
-		if lag.length() > CameraTuning.MAX_LAG:
-			_pivot = want_pivot - lag.normalized() * CameraTuning.MAX_LAG
-	# --- 스프링 암(A-01 — 카메라는 어떤 경우에도 충돌 지형 안에 들어가지 않는다):
-	#   ① 쓸기 시작점 = 대상 가슴(몸 캡슐 안 — 늘 비어 있다)에서 뒤처진 바라보는 점까지 구를 쓸어 닿는 곳(바라보는 점이 모서리를 가로질러
-	#      뒤처져도 벽 안에서 시작하지 않는다) ② 기본 높이각 팔이 MIN_DISTANCE보다 짧으면 높이각을 올려(벽 위로) 다시 쓸어 본다
-	#   ③ 막힌 길이는 올려 잡지 않고 그대로(즉시 당김) — 풀리면 천천히 원래 거리
+		_pivot = Vector3(want_pivot.x, lerpf(_pivot.y, want_pivot.y, ky), want_pivot.z)
+		_pivot.y = clampf(_pivot.y, want_pivot.y - CameraTuning.MAX_LAG, want_pivot.y + CameraTuning.MAX_LAG)
+	# --- 스프링 암(정본 GAME_DESIGN §4.1.3 v0.4.1 — 우선순위: 충돌 지형 안 금지 > ② 가슴 거리 ≥ 1.0 m > ① 몸 전체 화면 안 > ④ 한 틱 ≤ 6°):
+	#   · 쓸기 시작점 = 바라보는 점 = 대상 가슴 높이 축(몸 캡슐 안 — 늘 비어 있다)에서 수직으로만 감쇠한 높이까지 구를 쓸어 닿는 곳. 수평은
+	#     대상과 같이 간다(수정 라운드 2 F-1·F-3: 예전에는 수평으로도 뒤처진 바라보는 점 쪽으로 시작점을 옮기고 그 점을 바라봤다 — ① 카메라가
+	#     가슴에 팔 길이보다 가까워지고 ② 모서리에서 그 쓸기가 막히는 순간 시작점이 한 틱에 수십 cm 튀고 ③ 팔이 당겨질 때 팔 선 밖의 점을
+	#     바라보던 시차로 방향이 한 틱 8~55° 튀었다). 이제 카메라는 늘 팔 선 위의 점(시작점)을 바라본다 — 당김·풀림은 방향을 바꾸지 않는다
+	#   · 높이각: 가슴까지 COMFORT_DISTANCE가 안 닿을 것 같으면(앞날 보기 포함) 감쇠·속도 상한으로 미리 올린다 · 그래도 ②가 깨지면 그 틱에 바로
+	#   · 막힌 길이는 올려 잡지 않고 그대로(즉시 당김) — 풀리면 천천히 원래 거리. 다만 가슴과 ② 거리보다 가까운 자리까지는 당기지 않는다
+	#   · 떨어지는 동안(hold)은 자리를 멈추고 가슴을 바라보기만 한다
 	var chest: Vector3 = tpos + Vector3.UP * CameraTuning.PIVOT_HEIGHT
-	var origin: Vector3 = _safe_origin(chest, _pivot)
-	_update_pitch(origin, delta, instant)
+	if _hold and not instant and _has_eye:
+		_blend_toward(_look_xform(_eye, chest), delta)
+		return
+	var mid: Vector3 = tpos + Vector3.UP * CameraTuning.CHEST_HEIGHT
+	var origin: Vector3 = _safe_origin(chest, Vector3(chest.x, _pivot.y, chest.z))
+	_update_pitch(origin, mid, moved / delta if delta > 0.0 else Vector3.ZERO, delta, instant)
 	var back: Vector3 = _arm_direction()
 	var allowed: float = _cast_arm(origin, back, _zoom)
 	_occluded = allowed < _zoom - 0.01
+	if _persisting:
+		allowed = _distance          # 모서리를 스친 팔 — 지난 거리를 잠깐 지킨다(_update_pitch ⑴)
 	if instant or allowed < _distance:
 		if allowed < _distance - 0.05 and not instant:
 			pull_in_count += 1
 		_distance = allowed
 	else:
 		_distance = minf(lerpf(_distance, allowed, 1.0 - exp(-CameraTuning.RETURN_RATE * delta)), allowed)
-	var eye: Vector3 = origin + back * _distance
-	var look: Vector3 = chest if _hold else _pivot
+	var near_limit: float = _min_arm_for(origin, back, mid)
+	if near_limit <= allowed:
+		_distance = maxf(_distance, near_limit)
+	_eye = origin + back * _distance
+	_has_eye = true
+	var xform: Transform3D = _look_xform(_eye, origin)
+	xform = _keep_in_view(xform, tpos)
+	_blend_toward(xform, delta)
+
+
+## eye에서 look을 바라보는 변환. 화면 위 = 위쪽(높이각이 낮을 때) · 대상 앞쪽(높이각이 높을 때 — 머리 위에서 내려다보기, 90° 너머 포함).
+## 90°보다 낮은 높이각에서는 두 위 방향이 같은 화면을 만든다(시선에 수직인 성분이 같은 방향) — 바꾸는 높이각에서 화면이 돌지 않는다
+func _look_xform(eye: Vector3, look: Vector3) -> Transform3D:
 	var dir: Vector3 = look - eye
 	if dir.length_squared() < 1e-6:
-		dir = -back
+		dir = -_arm_direction()
 	var up: Vector3 = Vector3.UP
-	if absf(dir.normalized().y) > 0.98:          # 머리 바로 위에서 내려다볼 때(89°) — 위 방향 = 대상 앞쪽(화면 위 = 앞)
+	if _pitch > deg_to_rad(CameraTuning.UP_FROM_FACING_DEG) or absf(dir.normalized().y) > 0.98:
 		up = ExploreLocomotion.facing_of(_yaw)
-	var xform := Transform3D(Basis.looking_at(dir, up), eye)
-	if not _hold:
-		xform = _keep_in_view(xform, tpos + Vector3.UP * CameraTuning.HEAD_HEIGHT)
-	_blend_toward(xform, delta)
+	return Transform3D(Basis.looking_at(dir, up), eye)
 
 
 ## 대상 → 카메라 단위 방향(yaw 뒤쪽 + 높이각)
@@ -310,8 +332,7 @@ func _arm_direction() -> Vector3:
 
 
 func _arm_direction_at(pitch: float) -> Vector3:
-	var fwd: Vector3 = ExploreLocomotion.facing_of(_yaw)
-	return (-fwd * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
+	return _arm_dir(_yaw, pitch)
 
 
 ## 지금 높이각(라디안) — 기본 35°, 벽에 등을 대면 올라간다(A-01)
@@ -319,60 +340,206 @@ func get_pitch() -> float:
 	return _pitch
 
 
-## 쓸기 시작점: 대상 가슴에서 뒤처진 바라보는 점 쪽으로 구를 쓸어 막히기 전까지(바라보는 점이 벽 모서리 안쪽으로 뒤처질 때)
-func _safe_origin(chest: Vector3, pivot: Vector3) -> Vector3:
-	var to: Vector3 = pivot - chest
+## 쓸기 시작점: from(대상 가슴 — 비어 있는 곳)에서 to 쪽으로 구를 쓸어 막히기 전까지
+func _safe_origin(from: Vector3, to_point: Vector3) -> Vector3:
+	var to: Vector3 = to_point - from
 	var span: float = to.length()
 	if span < 1e-4:
-		return chest
-	return chest + to / span * _cast_arm(chest, to / span, span)
+		return from
+	return from + to / span * _cast_arm(from, to / span, span)
 
 
-## 기본 높이각 팔이 MIN_DISTANCE보다 짧으면 OCCLUDED_PITCH_STEPS_DEG에서 MIN_DISTANCE를 확보하는 첫 높이각으로 올린다(감쇠).
-## 올린 뒤에는 기본 팔이 MIN_DISTANCE + PITCH_RELEASE_MARGIN 확보될 때 천천히 내린다.
-func _update_pitch(origin: Vector3, delta: float, instant: bool) -> void:
+## 높이각(F-1·F-3 — 정본 ②·④): 기본 높이각(35°)부터 OCCLUDED_PITCH_STEPS_DEG까지 차례로, 가슴(mid)까지 COMFORT_DISTANCE가 닿는 첫
+## 높이각을 바란다. "닿는다" = 지금 yaw·자리뿐 아니라 앞날 보기(지금 회전 속도·이동 속도로 LOOKAHEAD_SEC 뒤의 yaw·자리)의 쓸기에서도.
+## 올릴 때는 감쇠 + 속도 상한(PITCH_RAISE_MAX_SPEED — 한 틱 4°) · 내릴 때는 낮은 높이각이 COMFORT + PITCH_RELEASE_MARGIN 닿을 때만 천천히.
+## 그래도 지금 높이각에서 가슴 거리 ②(MIN_DISTANCE + DISTANCE_SAFETY)가 안 되면 되는 가장 낮은 높이각으로 바로 올린다(우선순위 ② > ④).
+func _update_pitch(origin: Vector3, mid: Vector3, velocity: Vector3, delta: float, instant: bool) -> void:
 	var base: float = deg_to_rad(CameraTuning.PITCH_DEG)
-	var base_len: float = _cast_arm(origin, _arm_direction_at(base), _zoom)
-	var need: float = CameraTuning.MIN_DISTANCE + (CameraTuning.PITCH_RELEASE_MARGIN if _pitch_raised else 0.0)
-	var want: float = base
-	if base_len < need:
-		want = deg_to_rad(CameraTuning.OCCLUDED_PITCH_STEPS_DEG[CameraTuning.OCCLUDED_PITCH_STEPS_DEG.size() - 1])
-		for deg: float in CameraTuning.OCCLUDED_PITCH_STEPS_DEG:
-			if _cast_arm(origin, _arm_direction_at(deg_to_rad(deg)), _zoom) >= CameraTuning.MIN_DISTANCE:
-				want = deg_to_rad(deg)
-				break
+	var top: float = deg_to_rad(CameraTuning.PITCH_MAX_DEG)
+	var hard: float = CameraTuning.MIN_DISTANCE + CameraTuning.DISTANCE_SAFETY
+	var probes: Array[Dictionary] = [{"o": origin, "m": mid, "yaw": _yaw}]
+	if not instant:
+		var ahead: float = clampf(_yaw_speed * CameraTuning.LOOKAHEAD_SEC, -deg_to_rad(CameraTuning.LOOKAHEAD_MAX_YAW_DEG),
+				deg_to_rad(CameraTuning.LOOKAHEAD_MAX_YAW_DEG))
+		if absf(ahead) > deg_to_rad(1.0):
+			probes.append({"o": origin, "m": mid, "yaw": _yaw + ahead})
+		var v := Vector3(velocity.x, 0.0, velocity.z)
+		if v.length() > CameraTuning.ALIGN_MIN_SPEED:
+			var shift: Vector3 = v.limit_length(PlayerTuning.RUN_SPEED * 1.5) * CameraTuning.LOOKAHEAD_SEC
+			var o2: Vector3 = _safe_origin(origin, origin + shift)
+			probes.append({"o": o2, "m": mid + (o2 - origin), "yaw": _yaw})
+	# 멈춰 있다 막 움직이기 시작해도(속도 앞날 보기가 아직 짧을 때) 팔이 스치는 모서리를 미리 보게 — 앞·뒤·옆으로 조금 옮긴 자리
+	var fwd: Vector3 = ExploreLocomotion.facing_of(_yaw)
+	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	for side: Vector3 in [fwd, -fwd, right, -right]:
+		var o3: Vector3 = _safe_origin(origin, origin + side * CameraTuning.LOOKAHEAD_SIDE_M)
+		probes.append({"o": o3, "m": mid + (o3 - origin), "yaw": _yaw})
+	# 바라는 높이각 — 내릴 때는 여유를 더 요구한다(경계에서 깜빡임 없음)
+	var want: float = top
+	var best_reach: float = -1.0
+	var best_pitch: float = top
+	var candidates: Array[float] = [base]
+	for deg: float in CameraTuning.OCCLUDED_PITCH_STEPS_DEG:
+		candidates.append(deg_to_rad(deg))
+	var found: bool = false
+	for p: float in candidates:
+		var need: float = CameraTuning.COMFORT_DISTANCE + (CameraTuning.PITCH_RELEASE_MARGIN if p < _pitch - 1e-4 else 0.0)
+		var reach: float = INF
+		for pr: Dictionary in probes:
+			reach = minf(reach, _reach(pr["o"], pr["yaw"], p, pr["m"]))
+		if reach > best_reach + 1e-3:
+			best_reach = reach
+			best_pitch = p
+		if reach >= need:
+			want = p
+			found = true
+			break
+	if not found:
+		want = best_pitch
 	_pitch_raised = want > base + 1e-4
 	if instant:
-		_pitch = want
+		_pitch = maxf(want, _lowest_pitch_for(origin, mid, hard, base))
 		return
-	var now_len: float = _cast_arm(origin, _arm_direction_at(_pitch), _zoom)
-	if want > _pitch and now_len < CameraTuning.MIN_DISTANCE:
-		_pitch = want          # 지금 높이각으로는 팔이 너무 짧다 — 감쇠 없이 바로(중간 높이각에서 카메라가 몸에 붙지 않게)
-		return
-	var rate: float = CameraTuning.PITCH_RAISE_RATE if want > _pitch else CameraTuning.PITCH_RETURN_RATE
-	var next: float = lerpf(_pitch, want, 1.0 - exp(-rate * delta))
-	if next < _pitch and _cast_arm(origin, _arm_direction_at(next), _zoom) < CameraTuning.MIN_DISTANCE:
-		return                 # 내리는 중 그 높이각이 다시 막히면 그대로 둔다(벽 위로 넘겨 보는 자리를 지킨다)
+	var next: float = _pitch
+	if want > _pitch:
+		var step: float = maxf((want - _pitch) * (1.0 - exp(-CameraTuning.PITCH_RAISE_RATE * delta)), CameraTuning.PITCH_RAISE_MIN_SPEED * delta)
+		next = minf(_pitch + minf(step, CameraTuning.PITCH_RAISE_MAX_SPEED * delta), want)
+	elif want < _pitch:
+		next = lerpf(_pitch, want, 1.0 - exp(-CameraTuning.PITCH_RETURN_RATE * delta))
+		if _reach(origin, _yaw, next, mid) < CameraTuning.COMFORT_DISTANCE:
+			next = _pitch          # 내리는 중 그 높이각이 다시 막히면 그대로 둔다(벽 위로 넘겨 보는 자리를 지킨다)
 	_pitch = next
+	# ② 가슴 거리 — 지금 높이각의 팔이 막혀 가슴까지 닿지 못하면:
+	#   ⑴ 지난 틱 카메라 거리를 지금 높이각에 두어도 그 자리가 비어 있고(카메라 둘레 PERSIST_CLEARANCE 구 — 충돌 지형 안 아님) 가슴과 ②
+	#      거리이면, 그 자리를 PERSIST_MAX_SEC까지 지킨다 — 팔 쓸기가 모서리를 스쳐 막혔을 뿐 카메라는 빈 곳에 있다(③ 시선이 모두 막혀도
+	#      0.5 s 안). 그동안 높이각은 속도 상한으로 계속 오른다(④)
+	#   ⑵ 아니면 닿는 가장 낮은 높이각으로 바로(이 틱의 ④보다 ②가 먼저)
+	_persisting = false
+	if _reach(origin, _yaw, _pitch, mid) < hard:
+		var keep: Vector3 = origin + _arm_dir(_yaw, _pitch) * _distance
+		if _persist_sec + delta <= CameraTuning.PERSIST_MAX_SEC and (keep - mid).length() >= hard and _is_clear(keep, CameraTuning.PERSIST_CLEARANCE):
+			_persisting = true
+			_persist_sec += delta
+			return
+		var forced: float = _lowest_pitch_for(origin, mid, hard, _pitch)
+		if forced > _pitch + 1e-4:
+			forced_pitch_count += 1
+			_pitch = forced
+	_persist_sec = 0.0
 
 
-## 머리 점이 화면 위·아래 가장자리(여유 VIEW_EDGE_MARGIN_DEG) 밖이면 카메라를 그만큼 위·아래로 기울인다(A-03 — 당겨진 카메라에서 점프).
-## 위치는 바꾸지 않는다(벽 밖 보장 그대로).
-func _keep_in_view(xform: Transform3D, point: Vector3) -> Transform3D:
-	var local: Vector3 = xform.basis.transposed() * (point - xform.origin)
-	var depth: float = -local.z
-	if depth <= 0.05:
-		return xform
-	var half: float = deg_to_rad(CameraTuning.FOV_DEG * 0.5 - CameraTuning.VIEW_EDGE_MARGIN_DEG)
-	var ang: float = atan2(local.y, depth)
-	var tilt: float = 0.0
-	if ang > half:
-		tilt = ang - half
-	elif ang < -half:
-		tilt = ang + half
-	if tilt == 0.0:
-		return xform
-	return Transform3D(xform.basis * Basis(Vector3.RIGHT, tilt), xform.origin)
+## 점 at 둘레 반지름 r 구가 충돌 지형(World·NPC)과 겹치지 않는가
+func _is_clear(at: Vector3, r: float) -> bool:
+	if not is_inside_tree():
+		return true
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return true
+	if _clear_query == null:
+		_clear_query = PhysicsShapeQueryParameters3D.new()
+		_clear_query.shape = SphereShape3D.new()
+	(_clear_query.shape as SphereShape3D).radius = r
+	_clear_query.transform = Transform3D(Basis.IDENTITY, at)
+	_clear_query.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD) | PlayerTuning.bit(PlayerTuning.LAYER_NPC)
+	_clear_query.exclude = _exclude
+	return space.intersect_shape(_clear_query, 1).is_empty()
+
+
+## from(라디안)부터 위로 1°씩, 가슴까지 need m 닿는 가장 낮은 높이각. 없으면 가장 멀리 닿는 높이각
+func _lowest_pitch_for(origin: Vector3, mid: Vector3, need: float, from: float) -> float:
+	var top: float = deg_to_rad(CameraTuning.PITCH_MAX_DEG)
+	var p: float = from
+	var best: float = from
+	var best_reach: float = -1.0
+	while true:
+		var r: float = _reach(origin, _yaw, p, mid)
+		if r >= need:
+			return p
+		if r > best_reach + 1e-3:
+			best_reach = r
+			best = p
+		if p >= top - 1e-5:
+			break
+		p = minf(p + deg_to_rad(1.0), top)
+	return best
+
+
+## 높이각 pitch·yaw의 팔을 origin에서 끝까지 쓸었을 때(막히면 막힌 자리) 그 자리와 가슴 점 mid 사이 거리
+func _reach(origin: Vector3, yaw: float, pitch: float, mid: Vector3) -> float:
+	var d: Vector3 = _arm_dir(yaw, pitch)
+	return (origin + d * _cast_arm(origin, d, _zoom) - mid).length()
+
+
+func _arm_dir(yaw: float, pitch: float) -> Vector3:
+	var fwd: Vector3 = ExploreLocomotion.facing_of(yaw)
+	return (-fwd * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
+
+
+## 팔 방향 back 위에서 가슴 점 mid와 ② 거리(MIN_DISTANCE + DISTANCE_SAFETY)를 지키는 가장 짧은 팔 길이(0 이상)
+func _min_arm_for(origin: Vector3, back: Vector3, mid: Vector3) -> float:
+	var need: float = CameraTuning.MIN_DISTANCE + CameraTuning.DISTANCE_SAFETY
+	var w: Vector3 = origin - mid
+	var b: float = w.dot(back)
+	var disc: float = b * b - w.length_squared() + need * need
+	if disc <= 0.0:
+		return 0.0
+	return maxf(-b + sqrt(disc), 0.0)
+
+
+## 정본 ① 몸 전체(발 0.1·가슴 0.6·머리 1.2 m)가 화면 안·여백 VIEW_EDGE_MARGIN(화면 높이 비율): 세 점 가운데 하나라도 여백 안이면 카메라를
+## 그만큼 위·아래로 기울이고 옆으로 돌린다(A-03은 머리 점만 — 수정 라운드 2 F-2: 당겨진 카메라 쪽으로 걷거나 점프할 때 발이 화면 아래로 잘렸다).
+## 위치는 바꾸지 않는다(벽 밖 보장 그대로). 세 점이 시야보다 크면 가운데에 둔다.
+func _keep_in_view(xform: Transform3D, feet: Vector3) -> Transform3D:
+	var size: Vector2 = _viewport_size()
+	var tan_v: float = tan(deg_to_rad(CameraTuning.FOV_DEG * 0.5))
+	var lim_v: float = atan((1.0 - 2.0 * CameraTuning.VIEW_EDGE_MARGIN) * tan_v)
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	var lim_h: float = atan((1.0 - 2.0 * CameraTuning.VIEW_EDGE_MARGIN / aspect) * tan_v * aspect)
+	var out: Transform3D = xform
+	for pass_i: int in range(2):
+		var lo: float = -INF
+		var hi: float = INF
+		var lo_h: float = -INF
+		var hi_h: float = INF
+		var inv: Basis = out.basis.transposed()
+		for h: float in CameraTuning.BODY_POINT_HEIGHTS:
+			var local: Vector3 = inv * (feet + Vector3.UP * h - out.origin)
+			var depth: float = -local.z
+			if depth <= 0.05:
+				continue
+			var av: float = atan2(local.y, depth)
+			lo = maxf(lo, av - lim_v)
+			hi = minf(hi, av + lim_v)
+			var ah: float = atan2(local.x, depth)
+			lo_h = maxf(lo_h, ah - lim_h)
+			hi_h = minf(hi_h, ah + lim_h)
+		var tilt: float = _shift_into(lo, hi)
+		var pan: float = _shift_into(lo_h, hi_h)
+		if tilt == 0.0 and pan == 0.0:
+			break
+		out = Transform3D(out.basis * Basis(Vector3.RIGHT, tilt) * Basis(Vector3.UP, -pan), out.origin)
+	return out
+
+
+## [lo, hi] 안에 0이 있으면 0, 아니면 0에 가장 가까운 값(lo > hi면 가운데)
+static func _shift_into(lo: float, hi: float) -> float:
+	if lo == -INF:
+		return 0.0
+	if lo > hi:
+		return (lo + hi) * 0.5
+	if lo > 0.0:
+		return lo
+	if hi < 0.0:
+		return hi
+	return 0.0
+
+
+func _viewport_size() -> Vector2:
+	if _camera != null and _camera.is_inside_tree():
+		var s: Vector2 = _camera.get_viewport().get_visible_rect().size
+		if s.x > 0.0 and s.y > 0.0:
+			return s
+	return Vector2(16.0, 9.0)
 
 
 ## 바라는 길이만큼 구를 쓸어 막히지 않는 길이(m) — 막히면 막힌 자리에서 COLLISION_MARGIN 앞(0 아래로는 안 감). **올려 잡지 않는다**(A-01)
