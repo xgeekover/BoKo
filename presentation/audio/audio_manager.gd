@@ -10,6 +10,9 @@ extends Node
 ##   모른다 → 트리에 들어오는 **모든 BaseButton의 pressed**를 여기서 받아 tap을 낸다(SceneTree.node_added — 셸 수명 동안 하나).
 ## - 미리 듣기(수정 라운드 B-03 — WF-11 §1): 설정 화면 손잡이 → UIManager.audio_preview_requested → preview_volume()이 **저장 전에**
 ##   그 버스에 건다. 저장된 값이 따라잡으면(settings_changed(&"audio")) 그 미리 듣기 항목을 지운다.
+## - 효과음 표 SFX_TABLE(수정 라운드 2 F-6·F-7 — 정본 GAME_DESIGN §10.1 v0.4.1): 키마다 재생 음량(dB — 기본 설정 음량 Master·Sfx 0.8에서
+##   피크 ≤ −6 dBFS가 되게, 자산 파일은 그대로) · 시작 위치(s — 자산 앞쪽 −40 dBFS 아래 구간이 20 ms를 넘으면 그만큼 건너뛴다).
+##   값 = 소리 파일을 풀어 잰 피크(발소리는 무작위 음량 +1.5 dB 포함)로 정한 것 — 시험 test_sfx_levels가 파일로 다시 잰다. 표에 없는 키 = 0 dB·0 s.
 ## 기록(시험·진단): get_play_log()(재생 요청한 참조 — 최근 64개), played_count(ref).
 signal music_changed(ref: StringName)
 signal sfx_played(ref: StringName)
@@ -19,6 +22,19 @@ const BUS_NAMES: Dictionary = {"music": &"Music", "sfx": &"Sfx", "voice": &"Voic
 const SFX_POOL_SIZE: int = 8
 const UI_SOUNDS: Dictionary = {&"tap": &"core.sfx.ui_tap", &"back": &"core.sfx.ui_tap", &"toast": &"core.sfx.ui_tap"}
 const PLAY_LOG_MAX: int = 64
+## 키 → {"volume_db": 재생 음량, "start_sec": 시작 위치}. 출력 피크(기본 음량, 가장 큰 경우) 목표 ≈ −7 dBFS(정본 −6 dBFS보다 1 dB 여유 — Movie
+## Maker 48 kHz 리샘플·무작위 음높이). 주석 = 자산 피크(dBFS) → 기본 음량 출력 피크
+const SFX_TABLE: Dictionary = {
+	&"core.sfx.foot_grass": {"volume_db": -4.0},     # 발소리 5개 최대 −0.93 + 무작위 +1.5 → −7.3
+	&"core.sfx.jump": {"volume_db": -2.0, "start_sec": 0.10},   # −1.25 → −7.1 · phaseJump1.ogg 앞 약 111 ms가 −40 dBFS 아래(D-SND-1) → 0.10 s부터
+	&"core.sfx.land": {"volume_db": -2.5},           # −0.96 → −7.3
+	&"core.sfx.interact": {"volume_db": -3.0},       # −0.46 → −7.3
+	&"core.sfx.ui_tap": {"volume_db": -2.0},         # −1.35 → −7.2
+	&"core.sfx.success_1": {"volume_db": 0.0},       # −4.56 → −8.4
+	&"core.sfx.success_2": {"volume_db": 0.0},       # −3.88 → −7.8
+	&"core.sfx.success_3": {"volume_db": -2.5, "start_sec": 0.005},   # −0.80 → −7.2 · 앞 약 20 ms가 출력 −40 dBFS 언저리 → 5 ms 건너뜀
+	&"core.sfx.fail": {"volume_db": 0.0},            # −5.58 → −9.5
+}
 
 var _services: AppServices = null
 var _applied_master: float = -1.0
@@ -85,11 +101,22 @@ func play_sfx(ref: StringName) -> bool:
 	var player: AudioStreamPlayer = _pool[slot]
 	player.stop()
 	player.stream = stream
-	player.play()
+	player.volume_db = sfx_volume_db(ref)
+	player.play(sfx_start_sec(ref))
 	_started_msec[slot] = Time.get_ticks_msec()
 	_record(ref)
 	sfx_played.emit(ref)
 	return true
+
+
+## 효과음 표의 재생 음량(dB) — 표에 없으면 0
+static func sfx_volume_db(ref: StringName) -> float:
+	return float((SFX_TABLE.get(ref, {}) as Dictionary).get("volume_db", 0.0))
+
+
+## 효과음 표의 시작 위치(s) — 표에 없으면 0
+static func sfx_start_sec(ref: StringName) -> float:
+	return float((SFX_TABLE.get(ref, {}) as Dictionary).get("start_sec", 0.0))
 
 
 ## 버튼·뒤로·토스트 소리(kind = &"tap" | &"back" | &"toast"). 모르는 kind = tap

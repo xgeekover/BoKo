@@ -31,6 +31,7 @@ var _since_manual: float = 999.0
 var _hold: bool = false
 var _occluded: bool = false
 var _eye: Vector3 = Vector3.ZERO          # 마지막 따라가기 카메라 자리(떨어지는 동안 멈춰 둔다)
+var _look: Vector3 = Vector3.ZERO         # 마지막 따라가기 바라보는 점(팔 시작점)
 var _has_eye: bool = false
 var forced_pitch_count: int = 0           # 높이각 올림이 속도 상한으로 따라가지 못해 ②를 지키려고 바로 올린 횟수(시험·진단)
 var _persisting: bool = false            # 이 틱: 막힌 팔 대신 지난 카메라 거리를 지킴(_update_pitch ⑴)
@@ -285,10 +286,12 @@ func _update_follow(delta: float, instant: bool) -> void:
 	#     바라보던 시차로 방향이 한 틱 8~55° 튀었다). 이제 카메라는 늘 팔 선 위의 점(시작점)을 바라본다 — 당김·풀림은 방향을 바꾸지 않는다
 	#   · 높이각: 가슴까지 COMFORT_DISTANCE가 안 닿을 것 같으면(앞날 보기 포함) 감쇠·속도 상한으로 미리 올린다 · 그래도 ②가 깨지면 그 틱에 바로
 	#   · 막힌 길이는 올려 잡지 않고 그대로(즉시 당김) — 풀리면 천천히 원래 거리. 다만 가슴과 ② 거리보다 가까운 자리까지는 당기지 않는다
-	#   · 떨어지는 동안(hold)은 자리를 멈추고 가슴을 바라보기만 한다
+	#   · 떨어지는 동안(hold)은 자리와 바라보는 점을 멈추고, 떨어지는 몸이 화면 안에 남게 기울이기만 한다(①과 같은 기울이기 — 예전에는
+	#     hold 첫 틱에 가슴 쪽으로 바로 돌려 한 틱 15~28° 튀었다: 낙하 직전 공중에서는 바라보는 점이 마지막 바닥 − 0.1 m에 멈춰 있고
+	#     몸은 화면 아래 가장자리에 기울여 담겨 있었다)
 	var chest: Vector3 = tpos + Vector3.UP * CameraTuning.PIVOT_HEIGHT
 	if _hold and not instant and _has_eye:
-		_blend_toward(_look_xform(_eye, chest), delta)
+		_blend_toward(_keep_in_view(_look_xform(_eye, _look), tpos), delta)
 		return
 	var mid: Vector3 = tpos + Vector3.UP * CameraTuning.CHEST_HEIGHT
 	var origin: Vector3 = _safe_origin(chest, Vector3(chest.x, _pivot.y, chest.z))
@@ -308,6 +311,7 @@ func _update_follow(delta: float, instant: bool) -> void:
 	if near_limit <= allowed:
 		_distance = maxf(_distance, near_limit)
 	_eye = origin + back * _distance
+	_look = origin
 	_has_eye = true
 	var xform: Transform3D = _look_xform(_eye, origin)
 	xform = _keep_in_view(xform, tpos)

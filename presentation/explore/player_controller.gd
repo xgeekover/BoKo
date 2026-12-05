@@ -69,7 +69,8 @@ var recoveries: int = 0            # 진단·시험: 낙하 복귀 횟수
 
 func _init() -> void:
 	collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_PLAYER)
-	collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD) | PlayerTuning.bit(PlayerTuning.LAYER_NPC)
+	collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD) | PlayerTuning.bit(PlayerTuning.LAYER_NPC) \
+			| PlayerTuning.bit(PlayerTuning.LAYER_BOUNDARY)
 	floor_max_angle = deg_to_rad(PlayerTuning.FLOOR_MAX_ANGLE_DEG)
 	floor_snap_length = PlayerTuning.FLOOR_SNAP
 	floor_stop_on_slope = true

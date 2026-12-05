@@ -12,8 +12,11 @@ extends Node3D
 ##     보이는 모양(LAYER_WORLD, 지나가지 못함 — 사용자 점검 "벽 통과 0"과 같은 규칙, 수정 라운드 A-04: 나무 = 보이는 면을 덮는 원기둥,
 ##     바위 = 메시 볼록 껍질). 밀도로 숨기지 않는다(boko_prop 아님 — 보이지 않는 충돌 방지).
 ##   · 울타리 = 충돌 상자는 그대로(높이 1.0 m), 보이는 것만 로우폴리 울타리 1 m 칸 × 80(MultiMesh, 높이를 충돌에 맞춰 늘림).
+##     + 보이지 않는 막 FenceBlockerNorth·East(수정 라운드 2 F-5 — 정본 v0.4.1 "울타리는 넘을 수 없는 경계": 점프 1.1 m > 울타리 1.0 m라 넘어갔다)
+##     — 울타리 줄 위 땅에서 FENCE_BLOCK_TOP까지, 줄 끝 너머 FENCE_BLOCK_OVERHANG. 층 = PlayerTuning.LAYER_BOUNDARY(보코만 막고 카메라는 보지 않음).
 ##   · 섬 = 충돌 상자 그대로, 보이는 것 = 잔디 윗판 + 흙 몸통 + 아래 바위 뿌리(island_hub 메시) · 하늘 구름 · 먼 작은 섬(충돌 없음).
 ##   · 집 = 벽 상자 그대로 + 박공 지붕·문·창(지붕·굴뚝만 볼록 껍질 충돌 — 보코는 닿지 못하는 높이, 카메라 구 쓸기용). 그림자를 만드는 빛은 없다(허브 Sun — 품질이 켠다).
+##     문·창은 벽면 밖으로 TRIM_RELIEF만 나오게 벽에 붙인다(수정 라운드 2 F-4 — 예전 0.08 m는 충돌 없이 튀어나와 벽을 미는 보코 캡슐이 약 6 cm 겹쳤다).
 ## NPC 마커 메타 `rig`(WorldHubController가 RigFactory로 만든다): TestGuide = core.rig.npc_cylinder · TestBuilder = core.rig.npc_box.
 
 const ISLAND_HALF: float = 20.0
@@ -21,6 +24,11 @@ const ISLAND_THICKNESS: float = 3.0
 const FENCE_HEIGHT: float = 1.0
 const FENCE_THICKNESS: float = 0.15
 const FENCE_SEGMENT: float = 8.0
+const FENCE_BLOCK_TOP: float = FENCE_HEIGHT + 2.2     # m — 보이지 않는 막의 윗면(정본: 울타리 위 2.0 m 이상)
+const FENCE_BLOCK_OVERHANG: float = 0.5               # m — 울타리 줄 양 끝 너머로 더(모서리 옆으로 돌아 넘지 못하게)
+## m — 집 문·창 꾸밈이 벽면 밖으로 나온 두께(그림이 벽과 겹쳐 깜빡이지 않을 만큼만 — 보코 캡슐 안전 여유 SAFE_MARGIN 0.02 m보다 작다)
+const TRIM_RELIEF: float = 0.01
+const TRIM_DEPTH: float = 0.08                        # m — 꾸밈 상자 두께(나머지는 벽 속)
 const SPAWN := Vector3(0.0, 0.0, 8.0)                 # 북쪽(-Z)을 본다 — 앞으로 약 25 m 빈 길(SCN-01 걷기·달리기)
 const FALL_LIMIT_Y: float = -4.0
 const RECOVERY_SOUTH := Vector3(0.0, 0.0, 15.5)
@@ -145,6 +153,10 @@ func _build() -> void:
 				true, false)
 		_block(terrain, "FenceEast%d" % (i + 1), Vector3(edge, FENCE_HEIGHT * 0.5, a), Vector3(FENCE_THICKNESS, FENCE_HEIGHT, FENCE_SEGMENT), FENCE,
 				true, false)
+	# 울타리 위 보이지 않는 막(머리 주석) — 울타리 줄마다 하나
+	var span: float = ISLAND_HALF * 2.0 + FENCE_BLOCK_OVERHANG * 2.0
+	_boundary(terrain, "FenceBlockerNorth", Vector3(0.0, FENCE_BLOCK_TOP * 0.5, -edge), Vector3(span, FENCE_BLOCK_TOP, FENCE_THICKNESS))
+	_boundary(terrain, "FenceBlockerEast", Vector3(edge, FENCE_BLOCK_TOP * 0.5, 0.0), Vector3(FENCE_THICKNESS, FENCE_BLOCK_TOP, span))
 	# 집(벽) + 지붕(충돌 없음 — 보기만)
 	_box_between(terrain, "House", HOUSE_MIN, HOUSE_MAX, WALL)   # 지붕·문·창은 _house_trim(보이는 것만)
 	# 전망대 + 경사 + 계단
@@ -327,6 +339,21 @@ func _hull_collider(parent: Node3D, node_name: String, points: PackedVector3Arra
 	parent.add_child(body)
 
 
+## 보이지 않는 경계 상자(LAYER_BOUNDARY — 보코만 막는다, 보이는 메시 없음)
+func _boundary(parent: Node3D, node_name: String, center: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = center
+	body.collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_BOUNDARY)
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	parent.add_child(body)
+
+
 ## 나무 충돌(세운 원기둥, LAYER_WORLD — 플레이어·카메라 가림 검사가 본다)
 func _collider(parent: Node3D, node_name: String, center: Vector3, radius: float, height: float) -> void:
 	var body := StaticBody3D.new()
@@ -353,10 +380,11 @@ func _house_trim(parent: Node3D) -> void:
 	b.color = _library.palette.roof()
 	b.add_prism(w + 0.6, 1.6, d + 0.6, Vector3(cx, HOUSE_MAX.y + 0.8, cz))
 	b.color = _library.palette.trunk()
-	b.add_box(Vector3(0.08, 1.6, 1.0), Vector3(HOUSE_MIN.x - 0.04, 0.8, cz))
+	var inset: float = TRIM_DEPTH * 0.5 - TRIM_RELIEF        # 꾸밈 상자 가운데를 벽 안쪽으로 — 바깥 면이 벽면 밖 TRIM_RELIEF
+	b.add_box(Vector3(TRIM_DEPTH, 1.6, 1.0), Vector3(HOUSE_MIN.x + inset, 0.8, cz))
 	b.color = Color("#8FD3FF")
 	for x: float in [HOUSE_MIN.x + w * 0.28, HOUSE_MAX.x - w * 0.28]:
-		b.add_box(Vector3(0.9, 0.8, 0.08), Vector3(x, 1.7, HOUSE_MAX.z + 0.04))
+		b.add_box(Vector3(0.9, 0.8, TRIM_DEPTH), Vector3(x, 1.7, HOUSE_MAX.z - inset))
 	b.color = _library.palette.rock_dark()
 	b.add_box(Vector3(0.5, 1.2, 0.5), Vector3(cx + w * 0.25, HOUSE_MAX.y + 1.3, cz - d * 0.15))
 	var mi := MeshInstance3D.new()
