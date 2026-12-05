@@ -30,6 +30,7 @@
 | N-A09 | (가) | `presentation/characters/rig_factory.gd:32`·`:37`·`:46`·`:61`·`:80` | ARCHITECTURE §9.2 RigFactory 글머리 | `from_assets`·`from_key_table`·`register_builder`·`create`(모르는 키 = 대체 리그 + 경고)·`loadout_from_appearance` |
 | N-A16 | (가) | `tests/unit/presentation/characters/test_rig_factory.gd`(`test_consumer_code_does_not_name_rig_implementations`) | ARCHITECTURE §9.1 "계약 해석" 마지막 글머리 | 구현 보조 메서드는 시험·미리보기 전용, 소비 코드는 계약만 — 경계 시험이 지킨다 |
 | N-A17 | (가) | `procedural_rig.gd:24`(`BLOB_SHADOW_GROUP`), `presentation/app/perf/quality_presets.gd:29`·`:152` | ARCHITECTURE §9.1 "계약 해석" · PERFORMANCE_PLAN §5.4 SH-4 | 계약 메서드를 더하지 않고 그룹 `boko_blob_shadow`로 — 질문("메서드를 더할지")의 답은 구현이 이미 정함 |
+| N-A02 | (가) | `tests/performance/budgets.json`(PERFORMANCE_PLAN §5.2 값), `tests/unit/presentation/procedural/test_procedural_mesh_budgets.gd`(PB-T01 — 숨긴 효과 메시 포함) | PERFORMANCE_PLAN §5.2 "두 예산 표의 역할" · GAME_DESIGN §9.5 표 아래 | 문서 간 불일치 정리: §5.2 = 검사 상한(CI), GAME_DESIGN §9.5 = 디자인 목표(제목이 이미 "PERFORMANCE_PLAN이 측정으로 확정"). 두 값 모두 남기고 실측(바위 62·보드 타일 36이 디자인 목표를 조금 넘음)을 숨기지 않고 적음 |
 
 ### 3.2 P2-B (`PHASE2_NOTES_B.md` N-B01~10 · Q-B1~B6)
 
@@ -50,6 +51,17 @@
 | 항목 | 분류 | 확인한 코드 | 고친 문서·절 | 요지 |
 |---|---|---|---|---|
 | N-C04·N-C05 | (가) | `presentation/app/debug/perf_overlay.gd:14`(`ALLOWED_PROFILES` = debug·dev_scene·bench)·`:32-37`, `app.gd:216-239` | ARCHITECTURE §4.1 "셸 프로필과 디버그 도구" | 오버레이 = 디버그·벤치 프로필, F3 한 곳 = InputManager(N-D15가 최종). PERFORMANCE_PLAN §1.3 문장은 아래 PP 행 |
+| N-C01 | (가) | `presentation/app/perf/perf_sampler.gd`·`perf_source.gd`·`godot_perf_source.gd`·`quality_presets.gd` | PERFORMANCE_PLAN §2.1 T-1 | 위치 = `presentation/app/perf/`(오버레이만 `debug/`) — "위치(제안)" 갱신 |
+| N-C02 | (가) | `perf_sampler.gd:9`·`:14-15`·`:46`·`:51`, `tests/performance/bench/bench_runner.gd:235`·`:250-254` | PERFORMANCE_PLAN §7.2 "v0.5에 더한 칸" | Queen Q-C4: §7.2 v1의 상위 집합(`samples_1s`·`summary`·`abort_reason`·`measurement_note`·`settings.content`·`quality_applied`·`display_server`), PB-T08 글의 이름 = `_1s` 이름 |
+| N-C03 | (가) | `tools/development/build_windows_bench.sh:18-24`(`override.cfg`), `bench_runner.gd`(인수 없으면 `main.tscn`) | PERFORMANCE_PLAN §2.2 벤치 빌드 행 | 공식 릴리스 템플릿이 명령줄 씬 경로를 거부(실측) → 시작 씬 = `override.cfg`(Queen Q-C2 — `project.godot` 기능 태그 방식은 P8 재검토). BRIEF §8 함정 후보는 Queen 몫(BRIEF는 이 작업이 고치지 않음) |
+| N-C04(PP 쪽) | (가) | `perf_overlay.gd:14`·`:32-37`, `bench_runner.gd`(측정 중 오버레이 없음) | PERFORMANCE_PLAN §1.3 오버레이 문단 · §2.1 T-10 | Queen Q-C1: "릴리스·벤치 빌드에는 오버레이가 없다" → 릴리스 없음, 벤치 = 붙되 측정 중엔 없음(ADR-0026 정정 줄·ARCHITECTURE §7.1 "디버그·벤치 빌드만"과 세 문서 일치) |
+| N-C06 | (가) | `quality_presets.gd:27-29`·`:143`·`:152`·`:228-232` | PERFORMANCE_PLAN §5.4 "적용 대상을 고르는 그룹" | `boko_sun`·`boko_prop`·`boko_blob_shadow` 약속 — 충돌 있는 나무·바위는 `boko_prop`에 넣지 않음(N-D08) |
+| N-C07 | (가) | `quality_presets.gd:76`(`values`)·`:92`(`apply`) | PERFORMANCE_PLAN §6 "적용 범위" | vsync·`max_fps`는 설정 서비스, 퍼즐 SubViewport 칸은 표 값만(적용 P3 PB-T10) |
+| N-C08 | (가) | `tools/development/scene_perf_check.gd:13`·`:25-30`(SHADOW_SAVED_ON·`.gd` 리터럴·세터·ClassDB) | PERFORMANCE_PLAN §5.4 "PB-T04 판정" · §5.5 "검사 범위 세부" | 정적 검사 해석(저장된 그림자 켬 = 위반, `.gd` 리터럴 true도) — §5.5 범위를 넓히는 쪽(축소 아님), 한계(식 값)는 실행 시험이 맡음 |
+| N-C09 | **(나)** | `tools/development/asset_check.gd:20`·`:39-46`(`MESH_BUDGETS` 자기 상수) ↔ `tests/performance/budgets.json` | PERFORMANCE_PLAN §5.2 끝(현재 상태만 적음) | 같은 표 두 사본 — 합칠지 Queen(§1.1 Q-1) |
+| N-C10 | (가) | `asset_check.gd:15`·`:35`·`:186-187`(`UI_SVG_SCALE` 위반) | PERFORMANCE_PLAN §5.3 TX-2 | Queen Q-C3: 정본 TX-2 "배율 2.0"을 검사가 위반으로 센다고 적음(UI_UX_SPEC §12.4 "(추정)" 값은 그대로 — 저장소 SVG 0개) |
+| N-C11 | (가) | `tests/performance/bench/bench_scenes.gd:95`(`empty`)·`:215`·`:341`(`standin`), `bench_runner.gd:183`(`scene:`) | PERFORMANCE_PLAN §7.1 "대리 장면" 글머리 | BENCH-01·02 대리 장면 = `standin`, 실제 장면과 한 표에 섞지 않음 + 실행기 인수 |
+| N-C12 | (가) | `tests/performance/launcher/run_bench.{sh,ps1,cmd}`·`run_matrix.sh` | PERFORMANCE_PLAN §2.1 T-4·T-5 | Queen Q-C4: 런처 = `tests/performance/launcher/`(`tools/**`는 벤치 PCK에서 빠짐), `judge_perf.py`는 아직 없음(P2 요약 도구 = `summarize_bench.py`) |
 
 ### 3.4 P2-D (`PHASE2_NOTES_D.md` N-D01~17 · 정본 변경 요청 1~9)
 
@@ -65,6 +77,12 @@
 | N-D14 | (가) 결정 기록 | `world_hub_controller.gd:305-317`(허브마다 `RigFactory.from_assets` — 새 라이브러리) | ARCHITECTURE §15 새 **U-AR-26** | Queen Q-D7(앱 전체 캐시 = P7)을 정본 미결정 표에. ADR-0010 "캐시로 한 번만"과 다른 현재 상태를 숨기지 않는다 |
 | N-D15 | (가) | `app.gd:216-238`(`handle_toggle_input = false`·`action_triggered` → `toggle`·`debug_reactions = overlay != null`) | ARCHITECTURE §4.1 "셸 프로필과 디버그 도구" | F3 = 셸 InputManager 한 곳(실측 — 오버레이가 직접 읽으면 F3가 닿지 않음) |
 | 요청 4(WorldHubController) | (가) | `world_hub_controller.gd:8-20`(머리 주석 — args·메타·데우기) | ARCHITECTURE §7.2 "P2 구현" 문단 | args `audio`·`rig_factory`·`player_rig_key`·`perf_sampler`, NPC 마커 메타 `rig`·`appearance` |
+| N-D11(PP 쪽) | (가) | `player_controller.gd:66`, `world_hub_controller.gd:156-157`·`:292-293` | PERFORMANCE_PLAN §1.2 `cpu_script_ms` 행 | `player_ms` 연결 경로(셸 = 오버레이 표본기, 벤치 = 실행기 표본기) |
+| N-D12 | (가) | (측정 기록 `docs/release/perf/P2_M4_2026-11-30.md` — 읽기만) | PERFORMANCE_PLAN §3.2 표 아래 "실측 주의" | M4 vsync 켬 = 빈 장면도 약 39.6 FPS(기기·드라이버 상한) → 장면 비용은 여유 측정으로. 측정 해석 규칙에 필요한 실측(판정 기준 불변) |
+| N-D13 | (가) | `run_bench.sh:9-16`(`ps -A -o comm=` 실행 파일 이름) — FX2-2가 고침 | PERFORMANCE_PLAN §3.1 MC-1 · §2.3 1) | 명령줄이 아니라 실행 파일 이름으로 센다(Q-D6 해소) |
+| N-D17 | (가) 결정 기록 | `quality_presets.gd`(low `scaling_3d_scale` 0.75 그대로) | PERFORMANCE_PLAN §6 표 아래 · §12.1 U-PP-07 | Queen Q-D3: Windows 기준 기기 측정 뒤 low 배율 결정, 그때까지 0.75 유지 |
+| 요청 5 | (가) | `tests/performance/bench/bench_hub.{gd,tscn}`, `run_bench.sh`(`--scene`·`--render-scale`·`--tag`·`--plan full`), `run_matrix.sh` | PERFORMANCE_PLAN §7.1 BENCH-02 행 · §2.3 "실제 런처" | BENCH-02 실제 장면 = `bench_hub.tscn`. 기본 계획은 메모 이후 FX2-2가 바꿨다 — 요청 문장("× 5 → 허브 여유 3")이 아니라 **지금 코드**(`--plan full` 23회 · `run_matrix.sh` 146회)로 적음 |
+| 요청 6 | (가) | `quality_presets.gd:118-128`·`:186`(`_match_sun_color`) | PERFORMANCE_PLAN §6 표 아래(U-PP-07 결과) · §5.4 | Q-D1 결정 뒤 문구: 배율·MSAA는 적용됨, 바램은 원인(sRGB 패스 합성)과 고친 방법으로 — FX2-1 요청 4와 같은 글머리 |
 
 ### 3.5 FX2-1 (`PHASE2_NOTES_FX1.md` 정본 변경 요청 1~4 · N-FX1-01~10)
 
@@ -74,12 +92,18 @@
 | N-FX1-04 | (가) | `player_controller.gd:286-289`·`:397`(`_steep_normal_at`), `player_tuning.gd:33-35` | ARCHITECTURE §5.15 PlayerController "46°보다 가파른 면" | 다리 광선 + 발밑·발끝 법선 검사로 46° 실제 동작(D-051 E-3) |
 | N-FX1-05 | (가) | `npc_view.gd:91-94`(`_fit_body`) | ARCHITECTURE §7.2 "P2 구현" 문단 끝 | NPC 충돌 원기둥 = 리그 보이는 메시에서(구체 클래스 모름) |
 | N-FX1-10 | (가) | `world_hub_controller.gd:17-19`·`:37-39`(`WARMUP_*`)·`:174-178` | ARCHITECTURE §7.2 "P2 구현" 문단 | 허브 진입·그림자 상태 변경 때 셰이더 미리 데우기(N-D16 원인 = 재질 변형 첫 컴파일) |
+| 요청 4 · N-FX1-07 · N-FX1-08 | (가) | `quality_presets.gd:33-41`(필터 SOFT_HIGH·바이어스 medium 0.2/2.0·high 0.3/3.0·분할 0.4)·`:123`·`:186-212`(햇빛 색 맞추기, Compatibility에서만), `explore_test_hub.gd`(땅 덮개 그림자 끔) | PERFORMANCE_PLAN §5.4 "Compatibility 렌더러의 그림자 광원 합성" | 실측 원인·고친 값 그대로. 참고: `quality_presets.gd:34-37` **코드 주석**은 medium 바이어스를 "엔진 기본 0.1·법선 1.0"이라 적지만 상수(`:39-40`)는 0.2/2.0(FX2-1 33b33c0에서 올림) — 정본은 상수를 따름, 주석 정리는 코드 소유자 몫 |
 
 ### 3.6 FX2-2 (`PHASE2_NOTES_FX2.md` 정본 변경 요청 R-1~R-5 · N-FX2-01~05 · Q-FX2-1~3)
 
 | 항목 | 분류 | 확인한 코드 | 고친 문서·절 | 요지 |
 |---|---|---|---|---|
 | R-1 · N-FX2-02 | (가) | `app.gd:55-76`(`boot(main, services = null, profile = &"")`, 셸 프로필 기본 test)·`:221-224` | ARCHITECTURE §4.1 "App 공개 보조" 첫 항목 · "셸 프로필과 디버그 도구" | 셋째 인수 `profile`(테스트 조립 때만), release·test = 오버레이 없음·디버그 키 반응 끔(Queen E-6) |
+| R-2 · N-FX2-01 | (가) | `tools/development/summarize_bench.py:33-34`·`:157` | PERFORMANCE_PLAN §1.2 `gpu_util_pct` 행 | 샘플러 0 = 미측정(0 비율 > 25 % 또는 3번 이상 연속, 문턱은 M4 실측 추정), 설정 하나라도 무효 = 그 칸 미측정 |
+| R-3 | (가) | `scene_perf_check.gd:13`·`:46`(`MODULES_ROOT`)·`:28-30` | PERFORMANCE_PLAN §5.5 "검사 범위 세부" · MODULE_SYSTEM §3.1 `scenes/` 행 주의 · §14.1 새 **U-MS-20** | Queen Q-FX2-2(지금 위반 유지, P4 재결정)를 함께. 요청의 MODULE_SYSTEM 문구 "텍스트 권장이 아니라 필수"는 쓰지 않음 — Queen이 P4에 다시 정한다고 했으므로 "지금 C4가 위반으로 센다 + P4 정리"로 적음(허용 표를 바꾸지 않음) |
+| R-4 · N-FX2-03 | (가) | `bench_runner.gd:132-151`(`build_provenance`)·`:235` | PERFORMANCE_PLAN §7.2 견본 `build` 줄 · "빌드 출처" 글머리 | `source`·`pck_sha256`, 모르면 `unknown`/`null`(false로 적지 않음) |
+| R-5 · N-FX2-04 | (가) | `run_bench.sh:9-16`(조건 기다림·SKIPPED·`load_control_failed`), `run_matrix.sh`(146회) | PERFORMANCE_PLAN §2.3 1)·"실제 런처" · §3.1 MC-1·MC-2 | MC-1도 5분 기다린 뒤 SKIPPED, 10 s 간격, load −1 = 통과 아님, 측정 행렬 위치 |
+| N-FX2-05 | (가) | `run_matrix.sh` 머리 ③(허브 여유 `--render-scale 1.0` 명시) | PERFORMANCE_PLAN §2.3 "실제 런처" | PT-06 ② 스윕 기준점 1.0을 지키는 실측 발견 |
 
 ### 3.7 `PHASE2_PLAN.md` 단계 1 진행 기록의 Queen 결정
 
@@ -87,9 +111,20 @@
 |---|---|---|---|---|
 | Q-B3 | (가) 결정 기록 | `procedural_rig.gd:552-562`·`:133-141`(`_loop_state` = 마지막 `set_locomotion`), `player_controller.gd:555-556` | ARCHITECTURE §9.1 "계약 해석" 첫 글머리 | 한 번 재생이 끝나면 리그는 마지막 `set_locomotion`의 반복 상태로 + `state_finished`. 소비 코드의 재전송도 안전 |
 | Q-D7 | (가) 결정 기록 | (N-D14 행) | ARCHITECTURE §15 U-AR-26 | 앱 전체 절차 메시 캐시 = P7 |
+| Q-C1 | (가) 결정 기록 | (N-C04 행) | PERFORMANCE_PLAN §1.3 · ARCHITECTURE §4.1 | 벤치 빌드 오버레이 허용·측정 중엔 끔 |
+| Q-C2 | (가) 결정 기록 | (N-C03 행) | PERFORMANCE_PLAN §2.2 | `override.cfg` 유지, 기능 태그 방식 P8 |
+| Q-C3 | (가) 결정 기록 | (N-C10 행) | PERFORMANCE_PLAN §5.3 TX-2 | SVG 배율 = 위반 |
+| Q-C4 | (가) 결정 기록 | (N-C02·N-C12 행) | PERFORMANCE_PLAN §2.1·§7.2 | 런처 위치·결과 형식 칸 |
+| Q-D1 | (가) 결정 기록 | (FX2-1 요청 4 행) | PERFORMANCE_PLAN §5.4·§6 | 바램 = 수정 라운드에서 고침 → 원인·값 기록 |
+| Q-D2 | (가) 결정 기록 | — | PERFORMANCE_PLAN §3.2 "실측 주의" | 이 Mac 창 1900×920·1920×940 = 기록으로 수용 |
+| Q-D3 | (가) 결정 기록 | (N-D17 행) | PERFORMANCE_PLAN §6·U-PP-07 | low 배율 = Windows 측정 뒤 |
+| Q-D6 | (다) | `run_bench.sh:9-16` | — | FX2-2가 고침(N-D13 행) |
+| Q-FX2-2 | (가) 결정 기록 | (R-3 행) | PERFORMANCE_PLAN §5.5 · MODULE_SYSTEM U-MS-20 | 모듈 바이너리 씬 = 지금 위반, P4 재결정 |
 
 ### 3.8 R1 지적 3건 (작업 시작 때 `python3 docs/_shared/review/r1/run_all.py -v`)
 
 | 지적 | 분류 | 확인한 것 | 고친 문서·절 | 요지 |
 |---|---|---|---|---|
 | API-USE(MAJOR) `PHASE2_NOTES_D.md:28`·`:55` — `SceneManager.set_audio()`·`content_args()` | (가) | `scene_manager.gd:73`·`:83` — 코드에 실제로 있다(메모가 옳다) | ARCHITECTURE §5.14.3 코드 블록 | 실제 시그니처를 정본에 옮김(`set_perf_sampler` 함께) → 해소 |
+| REF-SEC(MINOR) `docs/release/perf/MEASUREMENT_FORM.md:60` | (가) | — | `MEASUREMENT_FORM.md` 머리 인용 줄·`## CPU/GPU 사용량` 제목 | "— §1.3" → "— PERFORMANCE_PLAN §1.3" + 양식의 문서 이름 없는 `§` = PERFORMANCE_PLAN이라는 한 줄 → 이 파일 해소 |
+| REF-SEC(MINOR) `docs/release/perf/P2_M4_2026-11-30.md:45` | **(나)** | 같은 문장(양식에서 복사) | — (측정 보고서 — 고치지 않음) | 다른 작업자가 측정 보고서를 쓰는 중이고 옛 보고서도 "다시 측정 때 새 보고서"(FX2-2 지시) — §1.1 Q-5 |
