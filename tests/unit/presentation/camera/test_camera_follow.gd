@@ -281,3 +281,35 @@ func _edge(point: Vector3) -> float:
 	var size: Vector2 = cam3d.get_viewport().get_visible_rect().size
 	var s: Vector2 = cam3d.unproject_position(point)
 	return minf(minf(s.x, size.x - s.x), minf(s.y, size.y - s.y)) / maxf(size.y, 1.0)
+
+
+## 수정 라운드 2 F-2(정본 ① 몸 전체): 화면 안 기울이기가 머리 점만이 아니라 **발·가슴·머리 세 점**을 여백(화면 높이 2 %) 안에 둔다 — 머리는 화면 안인데
+## 발이 화면 아래로 나가는 구도(가까이 당겨진 낮은 카메라가 가슴 위를 바라봄 — 자동 점검 D-CAM-2)와 머리가 위로 나가는 구도(점프)를 직접 넣는다
+func test_view_correction_keeps_feet_chest_and_head_inside_the_margin() -> void:
+	_cam.follow(_target)
+	_steps(1)
+	var feet := Vector3.ZERO
+	var cases: Dictionary = {
+		"feet_below": Transform3D(Basis.looking_at(Vector3(0.0, -0.32, -0.885), Vector3.UP), Vector3(0.0, 1.22, 0.885)),   # 가슴과 1.08 m·35°, 가슴 위를 봄
+		"head_above": Transform3D(Basis.looking_at(Vector3(0.0, -0.4, -1.3), Vector3.UP), Vector3(0.0, 0.4, 1.3)),         # 낮은 카메라·발을 봄 — 머리가 위로
+	}
+	for k: String in cases.keys():
+		var pose: Transform3D = cases[k]
+		var before: float = _edge_of(pose, feet)
+		assert_float(before).override_failure_message("%s: the test pose must start outside the margin (%.3f)" % [k, before]).is_less(0.02)
+		var fixed: Transform3D = _cam._keep_in_view(pose, feet)
+		assert_vector(fixed.origin).is_equal(pose.origin)                       # 자리는 그대로(벽 밖 보장)
+		var after: float = _edge_of(fixed, feet)
+		assert_float(after).override_failure_message("%s: after correction %.3f" % [k, after]).is_greater_equal(0.02)
+
+
+## 몸 세 점(발 0.1·가슴 0.6·머리 1.2 m)의 화면 가장자리까지 최소 거리(화면 높이 비율) — 주어진 카메라 변환에서
+func _edge_of(xform: Transform3D, feet: Vector3) -> float:
+	var cam3d: Camera3D = _cam.get_camera()
+	var keep: Transform3D = cam3d.global_transform
+	cam3d.global_transform = xform
+	var worst: float = INF
+	for h: float in [0.1, 0.6, 1.2]:
+		worst = minf(worst, _edge(feet + Vector3.UP * h))
+	cam3d.global_transform = keep
+	return worst
