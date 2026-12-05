@@ -13,11 +13,13 @@ const AUDIBLE_DBFS: float = -40.0           # 정본 §10.1 "거의 들리지 �
 const LEAD_MAX_SEC: float = 0.020           # 정본 §10.1
 
 var _services: AppServices = null
+var _mem: MemoryLogSink = null
 var _audio: AudioManager = null
 
 
 func before_test() -> void:
-	_services = TestServices.build({"real_catalogs": true, "real_assets": true, "log": MemoryLogSink.new(),
+	_mem = MemoryLogSink.new()
+	_services = TestServices.build({"real_catalogs": true, "real_assets": true, "log": _mem,
 			"config": TestServices.default_config("user://test/sfx_levels/")})
 	_audio = AudioManager.new()
 	add_child(_audio)
@@ -25,6 +27,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	# DT-12 ②: 소비되지 않은 BokoLog ERROR가 남으면 실패(예상 밖 오류)
+	assert_array(_mem.unconsumed_errors()).override_failure_message("unconsumed BokoLog ERROR: %s" % str(_mem.unconsumed_errors())).is_empty()
 	if _audio != null and is_instance_valid(_audio):
 		_audio.queue_free()
 	await get_tree().process_frame
