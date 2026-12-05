@@ -8,7 +8,8 @@ extends RefCounted
 ##   M2b_straddle_wall(벽에 반쯤 박음) → pen · M3_block_movement(보코 물리 처리 멈춤 + 이동 키) → stuck · M4_camera_in_wall → ci·cn ·
 ##   M5_boko_behind_camera → offscreen · M6_tree_mesh / M6b_rock_mesh(나무 줄기·바위 가장자리에 옮김) → vm · M6c_npc_mesh → nm ·
 ##   M7_teleport → teleport · M8_speed_spike(속도 25 m/s) → spike · M9_occlusion(카메라를 집 너머에 고정) → occlusion ·
-##   M10_camera_snap(카메라 60° 한 틱) → cam_snap · M11_nan(기록 단계 NaN — 물리에 넣으면 엔진이 깨진다) → nan · M12_beyond_fence → fx
+##   M10_camera_snap(카메라 60° 한 틱) → cam_snap · M11_nan(기록 단계 NaN — 물리에 넣으면 엔진이 깨진다) → nan · M12_beyond_fence → fx ·
+##   M13_boko_mesh_in_wall(보코를 집 벽면에 반쯤 박음 — 몸 가운데가 벽면 위) → bvis(F-9 기록 전용 측정 "보이는 메시 침투 깊이"의 판별력)
 ## 공개 메서드 place_at(PlayerController)·노드 속성(set_physics_process·CollisionShape3D.disabled·Camera3D 변환)만 쓴다.
 
 const PcCore = preload("res://tools/development/auto_playcheck/pc_core.gd")
@@ -18,6 +19,7 @@ const EXPECT: Dictionary = {
 	"M3_block_movement": ["stuck"], "M4_camera_in_wall": ["ci", "cn"], "M5_boko_behind_camera": ["offscreen"],
 	"M6_tree_mesh": ["vm"], "M6b_rock_mesh": ["vm"], "M6c_npc_mesh": ["nm"], "M7_teleport": ["teleport"], "M8_speed_spike": ["spike"],
 	"M9_occlusion": ["occlusion", "occlusion_vis"], "M10_camera_snap": ["cam_snap"], "M11_nan": ["nan"], "M12_beyond_fence": ["fx"],
+	"M13_boko_mesh_in_wall": ["bvis"],
 }
 
 var c: PcCore = null
@@ -57,6 +59,8 @@ func run(core: PcCore) -> void:
 	# --- M2 집 안으로 옮김 · M2b 벽에 반쯤
 	await _place_window("M2_boko_in_house", Vector3(cx, 0.0, cz), Vector3(hmin.x - 2.0, 0.0, cz))
 	await _place_window("M2b_straddle_wall", Vector3(hmin.x + 0.12, 0.0, cz), Vector3(hmin.x - 2.0, 0.0, cz))
+	# --- M13 보이는 메시 침투(F-9 기록 전용 측정의 판별력): 몸 가운데를 서쪽 벽면 위에(문 옆 — 몸 절반이 벽 속)
+	await _place_window("M13_boko_mesh_in_wall", Vector3(hmin.x, 0.0, cz + 1.4), Vector3(hmin.x - 2.0, 0.0, cz + 1.4))
 	# --- M3 보코 이동을 막기(물리 처리 멈춤) + 이동 키 → 끼임 감시 → 반대 키로도 못 빠짐
 	await c.go_to(Vector3(0.0, 0.0, 2.0), false, 30.0, 0.4)
 	await _begin("M3_block_movement")

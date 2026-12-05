@@ -369,5 +369,61 @@ class EndToEndTests(unittest.TestCase):
             self.assertEqual(s["rows"]["02-4"]["untrusted"], ["vm"])
 
 
+class FixRound2Tests(unittest.TestCase):
+    """Phase 2 수정 라운드 2: F-9 기록 전용 보이는 메시 침투(bvis) · 13행 '울타리를 넘지 못함' 판정(D-053)"""
+
+    def test_boko_visual_depth_is_recorded_but_never_judged(self):
+        fr = [frame(i, seg="02-3:west:walk") for i in range(1, 60)]
+        for k in range(10, 20):
+            fr[k]["bd"] = 0.02 + 0.01 * (k - 10)                       # 벽을 따라 미끄러지며 팔이 묻힘 2~11 cm
+        hits = ap.frame_hits(fr, [])
+        self.assertEqual(len(hits["bvis"]), 10)
+        mut = [frame(i) for i in range(1, 40)]
+        for k in range(5, 12):
+            mut[k]["mut"] = "M13_boko_mesh_in_wall"
+            mut[k]["bd"] = 0.4
+        mut[30]["bd"] = 0.05                                             # 고장 밖 — 잰 값이지 오탐이 아님
+        ev = [{"type": "mut", "phase": "start", "name": "M13_boko_mesh_in_wall", "i": 6, "expect": ["bvis"]},
+              {"type": "mut", "phase": "end", "name": "M13_boko_mesh_in_wall", "i": 12}]
+        jm = ap.judge_mutations(mut, ev)
+        self.assertTrue(jm["windows"][0]["pass"])
+        self.assertNotIn("bvis", jm["baseline_false_positives"])
+        modes = {"scripts": {"name": "scripts", "frames": fr, "events": [], "meta": {}}, "mutation": {"name": "mutation", "frames": mut, "events": ev, "meta": {}}}
+        pen = ap.boko_visual_penetration(modes)
+        self.assertEqual(pen["scripts"]["ticks"], 10)
+        self.assertAlmostEqual(pen["scripts"]["max_m"], 0.11, places=3)
+        self.assertEqual(pen["scripts"]["bands"][">0.050"], 6)
+        self.assertEqual(pen["scripts"]["bands"][">0.100"], 1)
+        self.assertEqual(pen["mutation"]["mutation_ticks"], 7)
+        self.assertEqual(pen["mutation"]["ticks"], 1)
+        rows = ap.judge_rows({"scripts": modes["scripts"]}, set(ap.FRAME_DETECTORS))
+        self.assertEqual(rows["02-3"]["status"], "통과")                  # 행 판정에 bvis를 쓰지 않는다
+
+    def test_fence_row_13_fails_when_crossed_by_script_or_bot(self):
+        trusted = set(ap.FRAME_DETECTORS) | {"stuck"}
+        ok_ev = [{"type": "check", "row": "02-13", "name": "north_walk_jump_blocked", "value": True, "pass": True, "expect": "blocked"}]
+        sc = [frame(i, seg="02-13:north_walk_jump") for i in range(1, 40)]
+        rows = ap.judge_rows({"scripts": {"name": "scripts", "frames": sc, "events": ok_ev, "meta": {}}}, trusted)
+        self.assertEqual(rows["02-13"]["status"], "통과")
+        bad_ev = [dict(ok_ev[0], value=False, **{"pass": False})]
+        rows = ap.judge_rows({"scripts": {"name": "scripts", "frames": sc, "events": bad_ev, "meta": {}}}, trusted)
+        self.assertEqual(rows["02-13"]["status"], "문제")
+        sc2 = [dict(f) for f in sc]
+        for k in range(10, 14):
+            sc2[k]["fx"] = 1
+            sc2[k]["p"] = [0.0, 1.15 - 0.05 * (k - 10), -20.2]           # 점프로 넘음 = fx_jump
+        rows = ap.judge_rows({"scripts": {"name": "scripts", "frames": sc2, "events": ok_ev, "meta": {}}}, trusted)
+        self.assertEqual(rows["02-13"]["status"], "문제")
+        self.assertEqual(rows["02-13"]["detector_hits"]["fx_jump"]["count"], 4)
+        bot = [frame(i, seg="bot:fence_north:rub") for i in range(1, 40)]
+        for k in range(20, 23):
+            bot[k]["fx"] = 1
+            bot[k]["p"] = [3.0, 1.1, -20.3]
+        rows = ap.judge_rows({"scripts": {"name": "scripts", "frames": sc, "events": ok_ev, "meta": {}},
+                              "bot_s11": {"name": "bot_s11", "frames": bot, "events": [], "meta": {}}}, trusted)
+        self.assertEqual(rows["02-13"]["status"], "문제")
+        self.assertIn("bot jumped over the fence 1 times", rows["02-13"]["reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

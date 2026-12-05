@@ -8,7 +8,8 @@
   * 프레임 검출기(틱마다 pc_probe.gd가 남긴 값): pen(캡슐 겹침) · hv(집 부피) · fx(울타리 너머) · vm(보이는 나무·바위·집 꾸밈 메시) ·
     nm(NPC 메시) · ci/cn(카메라가 충돌체 안 / 근평면 구 겹침) · offscreen(보코 점이 화면 밖·카메라 뒤) · margin(화면 가장자리 여백 MARGIN 안) ·
     occlusion(카메라→보코 세 점 시선이 모두 막힌 연속 시간 > OCCLUSION_MAX_S) · teleport(한 틱 이동 > TELEPORT_M, 낙하 복귀 제외) ·
-    spike(속도 상한 넘음) · nan · cam_snap(한 틱 카메라 방향 변화 > CAM_SNAP_DEG, 복귀 스냅 제외)
+    spike(속도 상한 넘음) · nan · cam_snap(한 틱 카메라 방향 변화 > CAM_SNAP_DEG, 복귀 스냅 제외) ·
+    bvis(**기록 전용** — 보코 보이는 메시가 정적 충돌체에 들어간 깊이 bd > 0. 행 판정·기준선 오탐에 쓰지 않는다 — Phase 2 수정 라운드 2 F-9)
   * 끼임 = events의 stuck_probe 결과 escaped=false(이동 키 2 s 동안 0.05 m 미만 + 반대 키 2 s로도 못 빠짐)
   * 대본 check 사건(그 자리에서 잰 값과 기대) · 고장 시험(mutation 구간 안에서 기대 검출기가 울렸는가 — 못 울리면 그 검출기 결과를 쓰지 않음)
   * fixed-fps 확인: 고정 실행에서 물리 틱이 프레임마다 정확히 1번·물리 간격 = 실시간 실행과 같음·같은 대본의 위치가 같음
@@ -43,9 +44,11 @@ FX_JUMP_Y = 0.5             # 울타리 너머로 처음 나간 틱의 발 높�
 OVERLAP_FRAMES = 9          # 효과음 요청 앞 0.15 s 안에 다른 요청이 있으면 '겹침'(앞 소리 꼬리가 시작을 가린다 — 지연 판정에서 뺀다)
 JUMP_V = math.sqrt(2.0 * CANON["gravity"] * CANON["jump_height"])
 FRAME_DETECTORS = ["pen", "hv", "fx", "fx_jump", "vm", "vm_house", "nm", "ci", "cn", "offscreen", "margin", "occlusion", "occlusion_vis",
-                   "teleport", "spike", "nan", "cam_snap"]
-SEVERITY_HINT = {"stuck": "상", "pen": "중", "hv": "상", "fx": "중", "fx_jump": "", "vm": "하", "vm_house": "하", "nm": "하", "ci": "중", "cn": "하", "offscreen": "중",
-                 "margin": "하", "occlusion": "중", "occlusion_vis": "하", "teleport": "중", "spike": "중", "nan": "상", "cam_snap": "하"}
+                   "teleport", "spike", "nan", "cam_snap", "bvis"]
+RECORD_ONLY = {"bvis"}      # 재서 기록만 — 행 판정·기준선 오탐에 넣지 않는다(정본 GAME_DESIGN §4.1.2 v0.4.1: 보코 팔이 벽에 묻혀 보이는 것은 관례로 수용)
+BVIS_BANDS = [0.05, 0.10, 0.163]   # 기록 표의 깊이 구간(m) — 0.163 = 팔 끝 0.463 − 캡슐 반지름 0.30
+SEVERITY_HINT = {"stuck": "상", "pen": "중", "hv": "상", "fx": "중", "fx_jump": "중", "vm": "하", "vm_house": "하", "nm": "하", "ci": "중", "cn": "하", "offscreen": "중",
+                 "margin": "하", "occlusion": "중", "occlusion_vis": "하", "teleport": "중", "spike": "중", "nan": "상", "cam_snap": "하", "bvis": ""}
 
 
 # ---------------------------------------------------------------------------------------------- 읽기
@@ -160,6 +163,8 @@ def frame_hits(frames, events, judge_restore=False):
             add("vm_house" if str(f["vm"]).startswith("house_trim") else "vm", f, f["vm"])
         if f.get("nm"):
             add("nm", f, f["nm"])
+        if f.get("bd"):
+            add("bvis", f, f["bd"])
         if f.get("ci"):
             add("ci", f, 1)
         if f.get("cn"):
@@ -314,6 +319,8 @@ def judge_mutations(frames, events):
                         "pass": (all(d in fired for d in exp) if exp else len(fired) == 0)})
     outside = {}
     for det, lst in hits.items():
+        if det in RECORD_ONLY:
+            continue                       # 기록 전용 — 고장 밖 값은 오탐이 아니라 잰 값(boko_visual_penetration)
         for h in lst:
             if not h.get("mut"):
                 outside.setdefault(det, []).append(h)
@@ -741,7 +748,7 @@ ROW_SEGS = {
 }
 ROW_DETECTORS = {
     "02-1": ["pen", "fx"], "02-2": ["pen", "fx"], "02-3": ["pen", "hv", "vm_house"], "02-4": ["pen", "vm"], "02-8": ["pen"], "02-9": ["pen"],
-    "02-10": ["pen"], "02-11": ["pen"], "02-12a": [], "02-13": [], "02-6": ["offscreen"], "02-7": ["offscreen"],
+    "02-10": ["pen"], "02-11": ["pen"], "02-12a": [], "02-13": ["fx", "fx_jump"], "02-6": ["offscreen"], "02-7": ["offscreen"],
     "03-2": ["offscreen", "ci", "cn"], "03-4": ["ci", "cn", "occlusion", "offscreen"], "03-5": ["ci", "cn", "occlusion", "offscreen"],
     "03-6": [], "03-7": ["ci", "cn"], "03-3": ["offscreen", "ci", "cn"],
 }
@@ -818,7 +825,7 @@ def judge_rows(modes, trusted):
         scr["detector_hits"][det] = {"count": len(tot), "examples": tot[:3]}
     scr["frames_judged"] = sum(len(m["frames"]) for m in all_judged)
     rows["03-1"] = scr
-    # 02-13 관찰: 봇이 울타리 앞에서 뛰다 넘은 일(점프로 넘음 — 문제 아님, 넘으면 떨어졌다 돌아와야 함)
+    # 02-13: 봇이 울타리 앞에서 뛰다 넘은 일 — 정본 v0.4.1(D-053) "울타리는 넘을 수 없는 경계" → 한 번이라도 있으면 문제
     jumps = []
     for m in bots:
         jumps += [dict(h, mode=m["name"]) for h in hits_by_mode[m["name"]]["fx_jump"]]
@@ -860,6 +867,29 @@ def judge_rows(modes, trusted):
     return rows
 
 
+def boko_visual_penetration(modes):
+    """F-9 기록 전용: 모드마다 보코 보이는 메시 침투 깊이(bd) — 틱 수(깊이 > 0 · 구간별)·최대·가장 깊은 예. 고장 구간(mut)은 따로"""
+    out = {}
+    for name, m in sorted(modes.items()):
+        if not m["frames"]:
+            continue
+        normal, mutated = [], []
+        for f in m["frames"]:
+            d = f.get("bd")
+            if not d:
+                continue
+            item = (float(d), f.get("i"), f.get("seg", ""), f.get("p"))
+            (mutated if f.get("mut") else normal).append(item)
+        rec = {"frames": len(m["frames"]), "ticks": len(normal), "max_m": round(max([x[0] for x in normal], default=0.0), 3),
+               "bands": {">%.3f" % b: sum(1 for x in normal if x[0] > b) for b in BVIS_BANDS},
+               "deepest": [{"depth": x[0], "i": x[1], "seg": x[2], "pos": x[3]} for x in sorted(normal, key=lambda x: -x[0])[:5]]}
+        if mutated:
+            rec["mutation_ticks"] = len(mutated)
+            rec["mutation_max_m"] = round(max(x[0] for x in mutated), 3)
+        out[name] = rec
+    return out
+
+
 def _episodes(hits):
     """연속 틱 묶음 수·가장 긴 묶음(틱)"""
     eps = []
@@ -880,8 +910,6 @@ def _row_status(row, r):
         if bad:
             return "문제", "; ".join("%s=%s" % (c.get("name"), c.get("value")) for c in bad), "하"
         return "대리 지표만(사람 확인 대기)", "angular-speed proxies recorded", ""
-    if row == "02-13":
-        return "관찰", "; ".join("%s=%s (%s)" % (c.get("name"), c.get("value"), c.get("note", "")) for c in r.get("checks", [])), ""
     probs = []
     sev = []
     for c in r.get("checks", []):
@@ -892,6 +920,9 @@ def _row_status(row, r):
         if d["count"]:
             probs.append("%s %d" % (det, d["count"]))
             sev.append(SEVERITY_HINT.get(det, "중"))
+    if row == "02-13" and (r.get("bot_jump_over_episodes") or {}).get("count"):
+        probs.append("bot jumped over the fence %d times" % r["bot_jump_over_episodes"]["count"])
+        sev.append("중")
     if row == "02-5" and r.get("stuck"):
         probs.append("stuck %d" % len(r["stuck"]))
         sev.append("상")
@@ -946,6 +977,7 @@ def analyze(run_dir):
             trusted.add("fx_jump")         # 같은 울타리 평면 값(시작 높이로만 나눔)
 
     summary["trusted_detectors"] = sorted(trusted)
+    summary["boko_visual_penetration"] = boko_visual_penetration(modes)
     summary["fps_check"] = judge_fps(modes.get("fps"), modes.get("fps_rt"))
     summary["rows"] = judge_rows(modes, trusted)
     if "audio" in modes:
@@ -999,6 +1031,17 @@ def render_md(s):
     if "audio_mutation" in s:
         L.append("")
         L.append("오디오 고장 시험: %s" % json.dumps(s["audio_mutation"]["detectors"], ensure_ascii=False))
+    if s.get("boko_visual_penetration"):
+        L.append("")
+        L.append("## 보코 보이는 메시 침투 깊이(기록 전용 — 판정에 쓰지 않음, F-9)")
+        L.append("")
+        L.append("| 모드 | 틱 | 침투 틱(> 0.005 m) | %s | 최대 m | 가장 깊은 곳 | 고장 구간 틱 · 최대 m |" % " | ".join("> %.3f m" % b for b in BVIS_BANDS))
+        L.append("|---|---|---|%s---|---|---|" % ("---|" * len(BVIS_BANDS)))
+        for name, b in s["boko_visual_penetration"].items():
+            deep = b["deepest"][0] if b["deepest"] else None
+            L.append("| %s | %s | %s | %s | %s | %s | %s |" % (name, b["frames"], b["ticks"], " | ".join(str(v) for v in b["bands"].values()),
+                                                         b["max_m"], ("%s @%s %s" % (deep["seg"], deep["i"], deep["pos"])) if deep else "-",
+                                                         ("%s · %s" % (b.get("mutation_ticks"), b.get("mutation_max_m"))) if "mutation_ticks" in b else "-"))
     L.append("")
     L.append("## 행별")
     L.append("")

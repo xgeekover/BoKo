@@ -665,47 +665,55 @@ func _measure_combo(combo: String, s: float, label: String) -> Dictionary:
 	return m
 
 
-# ================================================================================================ 02-13 (관찰) 울타리 넘기
+# ================================================================================================ 02-13 울타리 넘기(넘지 못함)
+## 정본 GAME_DESIGN §4.1.2 v0.4.1(Queen D-053): **울타리는 넘을 수 없는 경계**(Phase 2 수정 라운드 2 — 예전 이 행은 "관찰"이었고 1.0 m 울타리를
+## 점프로 넘었다). 북쪽·동쪽 울타리 앞에서 걷기·달리기로 다가가 0.6·0.9 m 앞에서 Space → 울타리 바깥 평면을 넘지 않고(fx·fx_jump 0) 섬 안에 남는다
+## (낙하 복귀 없음). 정말 뛰었는지도 본다(발 최고 높이 > 0.9 m).
 func fence_jump_row() -> void:
 	var half: float = c.probe.island_half
 	var face: float = half - c.const_f("FENCE_THICKNESS", 0.15)
-	for run: bool in [false, true]:
-		var mode: String = "run" if run else "walk"
-		var back: float = 3.0 if not run else 5.0
-		await c.go_to(Vector3(-3.0, 0.0, -(face - back)), false, 30.0, 0.3)
-		await c.align_camera(0.0, 2.0)
-		c.set_seg("02-13:%s_jump" % mode, "02-13")
-		var rec0: int = int(c.counters["recoveries"])
-		var lead: float = 0.9 if run else 0.6
-		var jumped: bool = false
-		var max_y: float = 0.0
-		var min_z: float = INF
-		c.input.press_combo("W", run, c.view_yaw())
-		for t: int in range(60 * 4):
-			var p: Vector3 = c.pos()
-			if not jumped and -p.z >= face - c.probe.capsule_radius - lead:
-				c.input.key("SPACE", true)
-				jumped = true
-			elif jumped and c.input.is_held("SPACE") and t % 6 == 0:
+	for north: bool in [true, false]:
+		var side: String = "north" if north else "east"
+		for run: bool in [false, true]:
+			var mode: String = "run" if run else "walk"
+			var back: float = 3.0 if not run else 5.0
+			var stand: Vector3 = Vector3(-3.0, 0.0, -(face - back)) if north else Vector3(face - back, 0.0, 3.0)
+			await c.go_to(stand, false, 30.0, 0.3)
+			await c.align_camera(0.0 if north else -PI * 0.5, 2.0)
+			c.set_seg("02-13:%s_%s_jump" % [side, mode], "02-13")
+			var rec0: int = int(c.counters["recoveries"])
+			var lead: float = 0.9 if run else 0.6
+			var jumped: bool = false
+			var max_y: float = 0.0
+			var beyond: float = -INF                     # 울타리 바깥 평면 너머로 간 가장 먼 거리(m — 음수 = 안쪽)
+			c.input.press_combo("W", run, c.view_yaw())
+			for t: int in range(60 * 4):
+				var p: Vector3 = c.pos()
+				var into: float = -p.z if north else p.x
+				if not jumped and into >= face - c.probe.capsule_radius - lead:
+					c.input.key("SPACE", true)
+					jumped = true
+				elif jumped and c.input.is_held("SPACE") and t % 6 == 0:
+					c.input.key("SPACE", false)
+				await c.tree.physics_frame
+				var q: Vector3 = c.pos()
+				max_y = maxf(max_y, q.y)
+				beyond = maxf(beyond, (-q.z if north else q.x) - half)
+				if int(c.counters["recoveries"]) > rec0:
+					break
+			c.input.stop()
+			if c.input.is_held("SPACE"):
 				c.input.key("SPACE", false)
-			await c.tree.physics_frame
-			max_y = maxf(max_y, c.pos().y)
-			min_z = minf(min_z, c.pos().z)
-			if int(c.counters["recoveries"]) > rec0:
-				break
-		c.input.stop()
-		if c.input.is_held("SPACE"):
-			c.input.key("SPACE", false)
-		var crossed: bool = min_z < -half
-		c.check("02-13", "%s_jump_crossed_fence" % mode, crossed, true, "observation only (no expectation)",
-				"max foot height %.2f m, min z %.2f, recovered=%s" % [max_y, min_z, int(c.counters["recoveries"]) > rec0])
-		c.shot("02-13_%s_after" % mode)
-		if crossed:
-			await c.until(func() -> bool: return int(c.counters["recoveries"]) > rec0, 6.0)
-			await c.until(func() -> bool: return not c.is_recovering(), 3.0)
-			c.check("02-13", "%s_crossed_then_recovered" % mode, int(c.counters["recoveries"]) > rec0, int(c.counters["recoveries"]) > rec0,
-					"if it crosses, it must fall and come back")
-		c.set_seg("02-13:move", "")
+			var crossed: bool = beyond > 0.0
+			var recovered: bool = int(c.counters["recoveries"]) > rec0
+			c.check("02-13", "%s_%s_jump_blocked" % [side, mode], not crossed, jumped and max_y > 0.9 and not crossed,
+					"jumped (foot > 0.9 m) and did not cross the fence plane (D-053: the fence cannot be jumped over)",
+					"max foot height %.2f m, furthest beyond fence plane %.2f m, jumped=%s" % [max_y, beyond, jumped])
+			c.check("02-13", "%s_%s_stayed_on_island" % [side, mode], not recovered, not recovered, "no fall recovery after the jump")
+			c.shot("02-13_%s_%s_after" % [side, mode])
+			if recovered:
+				await c.until(func() -> bool: return not c.is_recovering(), 3.0)
+			c.set_seg("02-13:move", "")
 
 
 # ================================================================================================ 03-2 전망대 위 점프

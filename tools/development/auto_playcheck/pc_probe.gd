@@ -10,6 +10,9 @@ extends RefCounted
 ##   ci   카메라 위치 점이 충돌체 안 · cn 카메라 둘레 근평면 반지름 구가 충돌체와 겹침 · cv 같은 구가 보이는 메시 면에 닿음(참고)
 ##   os   보코 발·가슴·머리 점의 화면 가장자리까지 최소 거리(화면 높이 비율 — 음수 = 화면 밖, 카메라 뒤 = −1) · ob 카메라 뒤 점 있음
 ##   lp   카메라 → 보코 세 점(0.3·0.6·1.1 m) 시선 가운데 충돌체(World·NPC)에 막히지 않은 수 · lv 보이는 메시까지 봐도 막히지 않은 수
+##   bd   [기록 전용 — 판정에 쓰지 않음, Phase 2 수정 라운드 2 F-9 · 정본 GAME_DESIGN §4.1.2 v0.4.1] 보코 **보이는 메시**(리그 부분마다 볼록 껍질)가
+##        정적 충돌체(World·NPC 층)에 들어간 깊이(m — 접촉 점 쌍 사이 가장 먼 거리, BD_MIN 아래는 0). 팔(0.463 m)이 캡슐(0.30 m)보다 넓어
+##        벽을 따라 미끄러질 때 묻혀 보이는 정도를 잰다(관례로 받아들임 — 보이는 느낌은 사람 확인). 몸 둘레에 충돌체가 있을 때만 잰다
 ## 고장 시험(NaN 검출기)만 기록 단계에서 값을 바꾼다(inject_nan — 게임 상태에 NaN을 넣으면 물리 엔진이 깨진다).
 
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
@@ -24,6 +27,10 @@ const NPC_NEAR: float = 2.5
 const VIS_LAYER_PROPS: int = 1
 const VIS_LAYER_NPC: int = 2
 const BLOB_GROUP: StringName = &"boko_blob_shadow"
+const BD_MIN: float = 0.005               # m — 이보다 얕은 접촉은 0(수치 떨림)
+const BD_NEAR_PAD: float = 0.05           # m — 보이는 몸 반지름 + 이만큼 안에 충돌체가 있을 때만 잰다
+const BD_FLOOR_SKIP: float = 0.08         # m — 둘레 검사는 발밑 이 높이 위부터(서 있는 바닥 제외)
+const BD_FLOOR_NORMAL: float = 0.7        # 접촉 점 쌍 방향의 수직 성분이 이 비율보다 크면 바닥 접촉으로 보고 뺀다
 
 var player: CharacterBody3D = null
 var cc: Node3D = null
@@ -53,6 +60,9 @@ var _vis_bodies: Array[RID] = []
 var _vis_names: Dictionary = {}          # body RID id → 이름
 var _npcs: Array[Dictionary] = []        # {node, meshes, shape, body, name, near}
 var _face_cache: Dictionary = {}         # Mesh instance id → PackedVector3Array(메시 공간)
+var _bd_parts: Array[Dictionary] = []    # {"mi": MeshInstance3D, "verts": PackedVector3Array(메시 공간, 중복 없음), "shape": ConvexPolygonShape3D}
+var _q_bd: PhysicsShapeQueryParameters3D = null
+var _q_bd_near: PhysicsShapeQueryParameters3D = null
 
 
 func setup(p_player: CharacterBody3D, p_cc: Node3D, p_hub: Node3D) -> void:
@@ -91,6 +101,7 @@ func setup(p_player: CharacterBody3D, p_cc: Node3D, p_hub: Node3D) -> void:
 	_build_vis_world()
 	_build_npcs()
 	_measure_boko_visual()
+	_build_boko_depth()
 
 
 func teardown() -> void:
@@ -240,6 +251,69 @@ func _measure_boko_visual() -> void:
 			boko_visual_height = maxf(boko_visual_height, p.y)
 
 
+## F-9 기록 전용: 보코 리그의 보이는 메시마다 꼭짓점(중복 없음) — 틱마다 세계 좌표 볼록 껍질로 정적 충돌체와 부딪쳐 본다
+func _build_boko_depth() -> void:
+	var rig: Node = (player.call(&"get_rig") as Node) if player.has_method(&"get_rig") else null
+	if rig == null:
+		return
+	for n: Node in rig.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.is_in_group(BLOB_GROUP):
+			continue
+		var seen: Dictionary = {}
+		var verts := PackedVector3Array()
+		for v: Vector3 in mi.mesh.get_faces():
+			var key: Vector3i = Vector3i(roundi(v.x * 1000.0), roundi(v.y * 1000.0), roundi(v.z * 1000.0))
+			if not seen.has(key):
+				seen[key] = true
+				verts.append(v)
+		if verts.size() >= 4:
+			_bd_parts.append({"mi": mi, "verts": verts, "shape": ConvexPolygonShape3D.new()})
+	_q_bd = PhysicsShapeQueryParameters3D.new()
+	_q_bd.collision_mask = MASK_WORLD | MASK_NPC
+	_q_bd.exclude = [player.get_rid()]
+	_q_bd.margin = 0.0
+	_q_bd_near = PhysicsShapeQueryParameters3D.new()
+	var near := CylinderShape3D.new()          # 발밑 BD_FLOOR_SKIP 위부터 — 서 있는 바닥은 늘 닿으니 빼고 둘레만 본다
+	near.radius = boko_visual_radius + BD_NEAR_PAD
+	near.height = maxf(boko_visual_height + BD_NEAR_PAD - BD_FLOOR_SKIP, 0.1)
+	_q_bd_near.shape = near
+	_q_bd_near.collision_mask = MASK_WORLD | MASK_NPC
+	_q_bd_near.exclude = [player.get_rid()]
+
+
+## 보코 보이는 메시가 정적 충돌체에 들어간 가장 깊은 깊이(m). 둘레에 충돌체가 없으면 0
+func boko_visual_depth(space: PhysicsDirectSpaceState3D) -> float:
+	if _bd_parts.is_empty() or _q_bd == null:
+		return 0.0
+	var cyl := _q_bd_near.shape as CylinderShape3D
+	_q_bd_near.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3.UP * (BD_FLOOR_SKIP + cyl.height * 0.5))
+	if space.intersect_shape(_q_bd_near, 1).is_empty():
+		return 0.0
+	var deepest: float = 0.0
+	for part: Dictionary in _bd_parts:
+		var mi: MeshInstance3D = part["mi"]
+		if not is_instance_valid(mi) or not mi.is_visible_in_tree():
+			continue
+		var xf: Transform3D = mi.global_transform
+		var src: PackedVector3Array = part["verts"]
+		var pts := PackedVector3Array()
+		pts.resize(src.size())
+		for i: int in range(src.size()):
+			pts[i] = xf * src[i]
+		var shape: ConvexPolygonShape3D = part["shape"]
+		shape.points = pts
+		_q_bd.shape = shape
+		_q_bd.transform = Transform3D.IDENTITY
+		var pairs: Array[Vector3] = space.collide_shape(_q_bd, 8)
+		for k: int in range(0, pairs.size() - 1, 2):
+			var sep: Vector3 = pairs[k + 1] - pairs[k]
+			if absf(sep.y) > BD_FLOOR_NORMAL * sep.length():
+				continue                     # 거의 수직 = 발이 바닥·발판 윗면에 닿은 것(벽에 묻힘이 아님)
+			deepest = maxf(deepest, sep.length())
+	return deepest if deepest >= BD_MIN else 0.0
+
+
 # ------------------------------------------------------------------------------------------------ 틱 관찰
 func sample() -> Dictionary:
 	var rec: Dictionary = {}
@@ -335,6 +409,9 @@ func sample() -> Dictionary:
 				clear_vis += 1
 	rec["lp"] = clear_phys
 	rec["lv"] = clear_vis
+	var bd: float = boko_visual_depth(space)
+	if bd > 0.0:
+		rec["bd"] = PcLog.num(bd)          # F-9 기록 전용(0이면 남기지 않는다)
 	return rec
 
 
@@ -370,7 +447,8 @@ func meta() -> Dictionary:
 			"vis_bodies": vis_counts, "boko_visual_radius_m": snappedf(boko_visual_radius, 0.001),
 			"boko_visual_height_m": snappedf(boko_visual_height, 0.001), "npcs": npc_ids,
 			"house_min": PcLog.vec(house_min), "house_max": PcLog.vec(house_max), "island_half": island_half,
-			"camera_fov": camera.fov, "camera_near": camera.near, "npc_meshes": _npc_mesh_counts()}
+			"camera_fov": camera.fov, "camera_near": camera.near, "npc_meshes": _npc_mesh_counts(),
+			"boko_depth_parts": _bd_parts.size(), "boko_depth_min_m": BD_MIN}
 
 
 func _npc_mesh_counts() -> Dictionary:
