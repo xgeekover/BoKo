@@ -5,10 +5,13 @@
 > 고침(2026-12-05 — 측정 도구가 컴퓨터가 조용해질 때까지 기다림, 측정 23번, 결과 요약 방법).
 > Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: `BoKo_bench_windows_<커밋>.zip` (약 40 MB — **개발자가 수정 라운드 뒤 새로 만든 zip**. 파일 이름·크기·SHA-256은 개발자가
-건넬 때 여기에 적는다. 예전 `BoKo_bench_windows_1a44d25.zip`은 옛 측정 도구가 들어 있어 쓰지 않는다 — 아래 "개발자에게")
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash <받은 zip 이름>` →
-개발자가 알려 준 SHA-256과 같으면 맞음.
+**이번에 받을 파일**: **`BoKo_bench_windows_56f8472.zip`** — 크기 **42,309,039 바이트**(약 40 MB),
+SHA-256 **`43beedd83c68e053af3d917dde02757b0644af3dc3a3130caff7c9808499e254`**
+(수정 라운드 뒤 2026-12-05 P2-M이 새로 만든 zip. 안의 `build_info.json`: 커밋 `56f8472` · `git_dirty: false` · `git_untracked: []` ·
+프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-512 공식 대조 일치(SHA-256 `f298490b…248011`).
+예전 `BoKo_bench_windows_1a44d25.zip`은 옛 측정 도구가 들어 있어 쓰지 않는다 — 아래 "개발자에게")
+— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_56f8472.zip` →
+위 SHA-256과 같으면 맞음(대소문자는 상관없음).
 
 ## 이 프로그램은 무엇인가요?
 
@@ -24,7 +27,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 | 무엇 | 설명 |
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_1a44d25.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
+| 파일 `BoKo_bench_windows_56f8472.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
 | 시간 약 30분 | 측정은 약 25분(컴퓨터가 바쁘면 더 — 아래 4단계) — 그동안 컴퓨터를 쓰지 않습니다 |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 
@@ -104,6 +107,11 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
   실패" 표시 없음, BENCH-00 1회)과 **옛 벤치 실행기**(빌드 출처를 인수로만 — build_info.json을 읽지 않음)가 들어 있다. 사용자에게 건네기 전에
   병합된 깨끗한 커밋에서 `tools/development/build_windows_bench.sh --step export`로 새로 만들고, 위 "이번에 받을 파일"에 새 이름·크기·SHA-256을 적는다.
   (참고 — 옛 zip 안: `BoKo_bench.exe` 109,268,480 B `d34d36f3…0562` = 공식 windows_release_x86_64 템플릿 그대로, 템플릿 tpz SHA-512 공식 대조 일치.)
+  → **다시 만듦(2026-12-05, P2-M)**: 커밋 `56f8472`(main, 깨끗함)에서 `--step fetch`(템플릿 tpz는 이전 작업자가 받은 사본을 APFS 복제로 재사용 —
+  다시 내려받지 않음, `SHA512-SUMS.txt`만 공식 릴리스에서 새로 받음) → `--step verify`(SHA-512 공식 값과 일치) → `--step install` → `--step export`.
+  결과 `build/windows_bench/BoKo_bench_windows_56f8472.zip`(git 제외) 42,309,039 B · SHA-256 `43beedd8…9e254`. zip 안 `BoKo_bench.exe`는 옛 zip과
+  같은 바이트(`d34d36f3…0562` — 공식 템플릿 그대로), `BoKo_bench.pck` 4,430,780 B `01121fcc…8e64` = 같은 커밋의 macOS 벤치 빌드 PCK와 같은 해시
+  (M4 다시 측정 `P2_M4_2026-12-05.md`가 잰 게임 내용과 같다), `run_bench.ps1`·`.cmd`는 수정 라운드 도구(CRLF). 기록 `PHASE2_NOTES_M.md`.
 - **만드는 법**: 저장소에서 `tools/development/build_windows_bench.sh`(macOS·Linux) — 공식 Godot 4.7.2 내보내기 템플릿을 격리 폴더
   `build/godot_templates/`에 내려받아 공식 `SHA512-SUMS.txt`와 대조한 뒤(전역 Godot 폴더는 쓰지 않음) `bench_windows` 프리셋으로 내보낸다.
   순서: `--step fetch` → `--step verify` → `--step install` → `--step export`(또는 `--step all`). 이미 받은 템플릿은 다시 받지 않는다.

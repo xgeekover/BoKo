@@ -1,0 +1,4 @@
+커밋하지 않은 원자료(크기 — 요약 JSON + 실행별 줄인 원자료 합이 5 MB를 넘어 일부는 build/에 둠, git 제외) — SHA-256만 기록:
+runs_reduced.json(summarize_bench.py 원 출력, 실행 146개, 4,684,592 B) SHA-256 7dbbc0e4f9893cad0986fc4d1e53f43c8649c0ce6c70cf2425f5f04b1c21b807 = 아래 두 파일의 합(키·값 같음 확인)
+  · 커밋: runs_reduced_real_use.json(실사용 측정 110개 — 냉/온 포함) · build/에만: runs_reduced_headroom.json(여유 측정 36개, 3,189,921 B) SHA-256 eb5196f84ab969b2f655db8316fac7ad0a42d6738576a3c2c5f864ea1e27a70f
+실행별 원본 결과 파일(<run_id>.json 146개 · rss/cpu/gpu_util.csv · conditions.json · stdout.log, 세션 33 MB)은 build/perf/20261205_M4-DEV_P2M/runs/ — 원본 결과 파일마다 SHA-256은 summary.json runs[].sha256
