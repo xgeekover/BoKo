@@ -31,6 +31,8 @@
 | N-A16 | (가) | `tests/unit/presentation/characters/test_rig_factory.gd`(`test_consumer_code_does_not_name_rig_implementations`) | ARCHITECTURE §9.1 "계약 해석" 마지막 글머리 | 구현 보조 메서드는 시험·미리보기 전용, 소비 코드는 계약만 — 경계 시험이 지킨다 |
 | N-A17 | (가) | `procedural_rig.gd:24`(`BLOB_SHADOW_GROUP`), `presentation/app/perf/quality_presets.gd:29`·`:152` | ARCHITECTURE §9.1 "계약 해석" · PERFORMANCE_PLAN §5.4 SH-4 | 계약 메서드를 더하지 않고 그룹 `boko_blob_shadow`로 — 질문("메서드를 더할지")의 답은 구현이 이미 정함 |
 | N-A02 | (가) | `tests/performance/budgets.json`(PERFORMANCE_PLAN §5.2 값), `tests/unit/presentation/procedural/test_procedural_mesh_budgets.gd`(PB-T01 — 숨긴 효과 메시 포함) | PERFORMANCE_PLAN §5.2 "두 예산 표의 역할" · GAME_DESIGN §9.5 표 아래 | 문서 간 불일치 정리: §5.2 = 검사 상한(CI), GAME_DESIGN §9.5 = 디자인 목표(제목이 이미 "PERFORMANCE_PLAN이 측정으로 확정"). 두 값 모두 남기고 실측(바위 62·보드 타일 36이 디자인 목표를 조금 넘음)을 숨기지 않고 적음 |
+| N-A03(GD 쪽) | (가) | (N-A03 행) | GAME_DESIGN §3.3 turn 행 | 묘사 "90° 회전"은 그대로 두고 "몸 방향 회전은 리그 밖"·탐험 제자리 회전 0.25 s를 덧붙임 |
+| N-A11 | (가) | `core/data/assets/asset_keys.json:45`(`core.sfx.interact` → `kenney_interface_sounds/pluck_002.ogg`), `presentation/explore/explore_sfx.gd`(상호작용 소리) | GAME_DESIGN §10.2 새 행 | 탐험 상호작용 공용 키 — 목록에 없던 실제 키를 더함(퍼즐용 키는 그대로) |
 
 ### 3.2 P2-B (`PHASE2_NOTES_B.md` N-B01~10 · Q-B1~B6)
 
@@ -45,6 +47,10 @@
 | N-B10 | (가) | `player_controller.gd:555-556`(`state_finished` → 혼합 값 다시 보냄), `presentation/explore/npc_view.gd:163` | ARCHITECTURE §9.1 "계약 해석" 첫 글머리 | Q-B3 결정과 함께 — 리그 복귀 + 소비 코드 재전송 둘 다 안전 |
 | Q-B1 | (가) | `scene_manager.gd:73-91`·`:238`, `presentation/app/app.gd:211` | ARCHITECTURE §5.14.3 블록·표 | P2-D가 구현(= N-D01 행) |
 | Q-B2 | (가) | `project.godot:178-183`(`[layer_names]`), `tests/unit/presentation/audio/test_audio_manager.gd:76-81` | ARCHITECTURE §12.1 표 새 행 | 3D 물리 층 이름 World·Player·NPC·Interact = `PlayerTuning.LAYER_*`(편집기 표시용) |
+| N-B02(GD 쪽) | (가) | (N-B02 행) | GAME_DESIGN §4.1.2 낙하 행 | "마지막 안전 지점"의 뜻을 적음(가장 가까운 정해진 복귀 지점) |
+| N-B03 | (가) | `presentation/explore/player_tuning.gd:8-60`, `presentation/camera/camera_tuning.gd:7-57` | GAME_DESIGN §4.1.2 표 아래 "P2 구현 값" · §4.1.3 "P2 구현 값" | 정본에 없던 수치(중력·가감속·제자리 회전·카메라 감쇠·한계)를 "조정 대상"으로 적음 — §4.1.2 제목이 이미 "Phase 2 플레이 감으로 조정". 메모의 카메라 값 중 "135° 넘게 오면 정렬 안 함"은 수정 라운드 A-02로 바뀌었으므로(`ALIGN_FORWARD_DEG` 60) 지금 값으로 적음 |
+| N-B09 | (가) | `camera_tuning.gd:20`(`AIR_DROP_LIMIT` 1.0) | GAME_DESIGN §4.1.3 "P2 구현 값" · ARCHITECTURE §5.15 카메라 규칙 ④ | 공중일 때 바라보는 점 하한 — SCN-02가 잡은 실측 문제의 해결 |
+| Q-B5 | (가) 결정 기록 | `player_tuning.gd:40-41`(`INTERACT_DISTANCE` 1.6 · ±60°) | WF-04 §1 그림·요소 표 · UI_UX_SPEC 변경 이력 | Queen 결정: 게임 규칙 = GAME_DESIGN 1.6 m, WF-04 "≤ 2.5 m" → "≤ 1.6 m·정면 ±60°"(말풍선 표시 거리를 따로 두지 않음) |
 
 ### 3.3 P2-C (`PHASE2_NOTES_C.md` N-C01~18)
 
@@ -83,6 +89,8 @@
 | N-D17 | (가) 결정 기록 | `quality_presets.gd`(low `scaling_3d_scale` 0.75 그대로) | PERFORMANCE_PLAN §6 표 아래 · §12.1 U-PP-07 | Queen Q-D3: Windows 기준 기기 측정 뒤 low 배율 결정, 그때까지 0.75 유지 |
 | 요청 5 | (가) | `tests/performance/bench/bench_hub.{gd,tscn}`, `run_bench.sh`(`--scene`·`--render-scale`·`--tag`·`--plan full`), `run_matrix.sh` | PERFORMANCE_PLAN §7.1 BENCH-02 행 · §2.3 "실제 런처" | BENCH-02 실제 장면 = `bench_hub.tscn`. 기본 계획은 메모 이후 FX2-2가 바꿨다 — 요청 문장("× 5 → 허브 여유 3")이 아니라 **지금 코드**(`--plan full` 23회 · `run_matrix.sh` 146회)로 적음 |
 | 요청 6 | (가) | `quality_presets.gd:118-128`·`:186`(`_match_sun_color`) | PERFORMANCE_PLAN §6 표 아래(U-PP-07 결과) · §5.4 | Q-D1 결정 뒤 문구: 배율·MSAA는 적용됨, 바램은 원인(sRGB 패스 합성)과 고친 방법으로 — FX2-1 요청 4와 같은 글머리 |
+| N-D06 · 요청 7 | (가) | `explore_sfx.gd:6-8`·`:20-25` | GAME_DESIGN §10.2 `foot_<style>`·`jump`/`land` 행 | 발소리 간격(보폭 0.9/1.4 m·최대 0.6 s·0.4 m/s 아래 없음·착지 뒤 0.15 s)·착지 소리 조건 — 요청대로 "사용자 귀 점검(MAN-P2-03) 뒤 확정" 표시. `core.sfx.interact`는 N-A11 행 |
+| 요청 9 | (가) | `presentation/menus/main_menu/main_menu_screen.gd:5`·`:10-11`·`:88-98`·`:136-141`, `localization/ko/ui.json:24-25` | WF-02 요소 표 새 행 | 디버그 빌드 전용 「시험 장소」(P1 — 정본에 없던 단추)·「탐험 시험」(P2-D) 함께 |
 
 ### 3.5 FX2-1 (`PHASE2_NOTES_FX1.md` 정본 변경 요청 1~4 · N-FX1-01~10)
 
@@ -93,6 +101,11 @@
 | N-FX1-05 | (가) | `npc_view.gd:91-94`(`_fit_body`) | ARCHITECTURE §7.2 "P2 구현" 문단 끝 | NPC 충돌 원기둥 = 리그 보이는 메시에서(구체 클래스 모름) |
 | N-FX1-10 | (가) | `world_hub_controller.gd:17-19`·`:37-39`(`WARMUP_*`)·`:174-178` | ARCHITECTURE §7.2 "P2 구현" 문단 | 허브 진입·그림자 상태 변경 때 셰이더 미리 데우기(N-D16 원인 = 재질 변형 첫 컴파일) |
 | 요청 4 · N-FX1-07 · N-FX1-08 | (가) | `quality_presets.gd:33-41`(필터 SOFT_HIGH·바이어스 medium 0.2/2.0·high 0.3/3.0·분할 0.4)·`:123`·`:186-212`(햇빛 색 맞추기, Compatibility에서만), `explore_test_hub.gd`(땅 덮개 그림자 끔) | PERFORMANCE_PLAN §5.4 "Compatibility 렌더러의 그림자 광원 합성" | 실측 원인·고친 값 그대로. 참고: `quality_presets.gd:34-37` **코드 주석**은 medium 바이어스를 "엔진 기본 0.1·법선 1.0"이라 적지만 상수(`:39-40`)는 0.2/2.0(FX2-1 33b33c0에서 올림) — 정본은 상수를 따름, 주석 정리는 코드 소유자 몫 |
+| 요청 1 · N-FX1-03 | (가) 결정 기록 | `camera_tuning.gd:26-33`(`ALIGN_FORWARD_DEG` 60·`MANUAL_SETTLE_SEC`), `player_tuning.gd:19`(`MOVE_RELATCH_DEG` 5) | GAME_DESIGN §4.1.3 첫 글머리 | Queen 수용(PHASE2_PLAN FX2-1 요청 1): 자동 정렬 = 앞쪽 ±60°에서만, 같은 키를 누르는 동안 이동 기준 유지. 요청 문장 + 다시 잡는 조건(새 입력·5°·손 회전)을 코드대로 |
+| 요청 3 · N-FX1-06 | (가) | `player_controller.gd:496`(`_start_cloud_pop`), `player_tuning.gd:47-49` | GAME_DESIGN §4.1.2 낙하 행 | 구름 퐁 모양(발밑 구름·`fail {kind: fall}`·약 1.0 s 조작 쉼) — 시간·복귀 규칙은 그대로 |
+| N-FX1-01·02(GD 쪽) | (가) 결정 기록 | (N-FX1-01 행) | GAME_DESIGN §4.1.3 둘째 글머리 | "스프링 암으로 지형에 박히지 않음"을 D-051 E-1(절대 들어가지 않음)·높이각 올리기·머리 점으로 구체화 |
+| N-FX1-04(GD 쪽) · N-FX1-05 | (가) 결정 기록 | `player_tuning.gd:33-35`, `presentation/procedural/prop_collision.gd`, `npc_view.gd:91-94` | GAME_DESIGN §4.1.2 충돌 행 | 경사 46°(D-051 E-3)·충돌 = 보이는 모양(A-04) |
+| 요청 2 | (다) | `explore_sfx.gd`(`CLOUD_POP` = `core.sfx.land` 빌려 씀), `asset_keys.json`(`core.sfx.fall`·`cloud_puff` 없음) | — | Queen: 효과음 키 추가는 **P6(사운드)** — 이번에 적지 않음(GAME_DESIGN §10.2의 `fall`·`cloud_puff` 행은 원래 계획 그대로) |
 
 ### 3.6 FX2-2 (`PHASE2_NOTES_FX2.md` 정본 변경 요청 R-1~R-5 · N-FX2-01~05 · Q-FX2-1~3)
 
@@ -120,6 +133,10 @@
 | Q-D3 | (가) 결정 기록 | (N-D17 행) | PERFORMANCE_PLAN §6·U-PP-07 | low 배율 = Windows 측정 뒤 |
 | Q-D6 | (다) | `run_bench.sh:9-16` | — | FX2-2가 고침(N-D13 행) |
 | Q-FX2-2 | (가) 결정 기록 | (R-3 행) | PERFORMANCE_PLAN §5.5 · MODULE_SYSTEM U-MS-20 | 모듈 바이너리 씬 = 지금 위반, P4 재결정 |
+| Q-B5 | (가) 결정 기록 | (Q-B5 행 §3.2) | WF-04 · UI_UX_SPEC 0.4.2 | 상호작용 거리 = 1.6 m(게임 규칙) |
+| FX2-1 요청 1 수용 | (가) 결정 기록 | (§3.5 요청 1 행) | GAME_DESIGN §4.1.3 | A-02 동작 변경 |
+| FX2-1 요청 2 → P6 | (다) | (§3.5 요청 2 행) | — | 적지 않음 |
+| FX2-1 요청 3(medium 그림자 필터 비용) | (가) 결정 기록 | `quality_presets.gd:38` | PERFORMANCE_PLAN §5.4 끝 문장 | 다시 측정의 medium 행에서 확인 |
 
 ### 3.8 R1 지적 3건 (작업 시작 때 `python3 docs/_shared/review/r1/run_all.py -v`)
 
