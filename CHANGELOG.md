@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added — Phase 2 (3D Character Adventure, 2026-11-30 ~ 2026-12-06 — 결과 보고·승인 대기)
+- 보코 절차 로우폴리 캐릭터(599 삼각형)·NPC 리그, 리그 계약 `CharacterRig`(교체 가능), RigFactory
+- 탐험: PlayerController(걷기·달리기·회전·점프·상호작용·경사 46°·구름 퐁 낙하 복귀·끼임 감시), 3인칭 카메라(지형 안 금지·좁은 곳 높이각 올림·몸 전체 화면 안·한 틱 회전 상한·투샷), 입력 컨텍스트, 시험 허브(울타리 = 못 넘는 경계)
+- CC0 효과음 13개(Kenney 4팩, `assets/THIRD_PARTY.md`) · 효과음 표(음량·시작 위치)
+- 성능: 디버그 오버레이·PerfSampler·품질 프리셋·장면 성능/자산 예산 검사(CI C4)·BENCH 장면·실행기·요약기·Windows 측정 빌드, M4 측정 기록 `docs/release/perf/P2_M4_2026-12-05.md`
+- 자동 대리 점검 도구 `tools/development/auto_playcheck/`(창 모드 봇·검출기 19종·고장 시험·소리 분석 — 사용자 결정 D-052)
+- 반박 검토 2건(결함 16건)·자동 점검 결함 6건 반영 — `docs/phase-reports/PHASE2_REPORT.md`
+
+### Changed — Phase 2
+- GAME_DESIGN v0.4.2 · TEST_PLAN v0.7.6 · ARCHITECTURE v0.9.4 · UI_UX_SPEC v0.4.2 등 정본 동기화(BRIEF D-050~D-053) · C6 타임아웃 2100 s
+
 ### Added — Phase 1 (Core Foundation, 2026-11-29 — 게이트 PASS, 2026-11-29 승인)
 - Core 매니저: GameManager(전이표 T1~T18) · SceneManager · WorldManager·StageManager(골격) · ResourceManager · SaveManager(원자적 저장·복구·지문 충돌 방지·실행 잠금) · SettingsService · LocalizationManager(ko·en 실행 중 전환) · EventManager · BokoLog
 - 셸·화면: App·Main·CompositionRoot, 메인 메뉴·설정(소리·언어)·일시정지·안내·부팅 오류, 디버그 시험 씬, 글꼴 Jua + Pretendard(OFL 1.1)
