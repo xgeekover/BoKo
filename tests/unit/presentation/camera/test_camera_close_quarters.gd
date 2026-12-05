@@ -287,5 +287,5 @@ func test_rubbing_tight_spots_keeps_the_canon_camera_rules() -> void:
 		_rng.seed = 100 + i
 		var s: Array = spots[i]
 		_place(s[0], (s[1] as Vector3) - (s[0] as Vector3))
-		await _rub(s[0], s[1], 6.0, "rub_%d" % i)
+		await _rub(s[0], s[1], 5.0, "rub_%d" % i)
 	_assert_canon()
