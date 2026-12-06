@@ -10,7 +10,7 @@
 |---|---|
 | Phase 0 — 분석·상세 설계 | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
 | Phase 1 — Core Foundation | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE1_REPORT.md)) — 게이트 `CI_VERDICT RESULT: PASS`(테스트 424 + 창 4) |
-| Phase 2 — 3D Character Adventure | **결과 보고 · 승인 대기** ([결과 보고](docs/phase-reports/PHASE2_REPORT.md)) — CI PASS(테스트 587), 자동 대리 점검 통과, 창 모드 게이트는 화면 잠금 풀림 뒤 실행 · 사람 확인 대기 항목 있음 |
+| Phase 2 — 3D Character Adventure | **게이트 PASS · 승인 대기** ([결과 보고](docs/phase-reports/PHASE2_REPORT.md)) — 창 모드 게이트 PASS(테스트 587 + 창 모드 10, run `20261206T061719Z-dd9728e-v974`), 자동 대리 점검 통과 · 사람 확인 대기 항목 있음 |
 
 ## 기술 스택
 
