@@ -55,6 +55,10 @@
     "rule": "R-14",
     "doc_bad": 4
   },
+  "lc_t16_world": {
+    "rule": "R-14",
+    "doc_bad": 4
+  },
   "lc_t17": {
     "rule": "R-15",
     "doc_bad": 4
@@ -135,5 +139,5 @@
     "rule": "R-19",
     "doc_bad": 6
   },
-  "_note": "rule = 그 케이스가 겨냥한 규칙(LAYER_VIOLATION 줄의 규칙 칸). \"*\" = 줄 전체 수(TEST_PLAN 표가 여러 규칙의 합으로 적은 경우 — LC-T29 uid-mismatch + R-7). doc_bad = TEST_PLAN §3.11 표의 위반 수. lc_r18_bypass·lc_r19_bypass = 수정 라운드 C-4(검토 B-07 우회 견본 — 계획 표 밖 회귀, doc_bad는 견본의 위반 줄 수)."
+  "_note": "rule = 그 케이스가 겨냥한 규칙(LAYER_VIOLATION 줄의 규칙 칸). \"*\" = 줄 전체 수(TEST_PLAN 표가 여러 규칙의 합으로 적은 경우 — LC-T29 uid-mismatch + R-7). doc_bad = TEST_PLAN §3.11 표의 위반 수. lc_r18_bypass·lc_r19_bypass = 수정 라운드 C-4(검토 B-07 우회 견본 — 계획 표 밖 회귀, doc_bad는 견본의 위반 줄 수). lc_t16_world = LC-T16 같은 ID 안의 R-14 ② 견본(Phase 3 단계 6b — Queen D-065 C6-7: 편집기·HUD의 get_world 호출·저장한 참조·이름 문자열 → 위반 4, puzzle은 대상 밖)."
 }
