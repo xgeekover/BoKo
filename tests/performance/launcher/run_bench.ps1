@@ -12,13 +12,18 @@
 # GPU 사용률은 WMI 클래스 Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine로 읽는다(성능 카운터 이름이 한국어 Windows에서
 #   번역되므로 Get-Counter 경로 대신 — 클래스 이름은 번역되지 않는다). 못 읽으면 빈 칸("미측정").
 # 사용: run_bench.cmd 더블클릭(이 스크립트를 부른다) 또는
-#   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-DeviceId RD-LOW-01] [-DeviceClass low] [-McWaitS 300]
-# 계획: (BENCH-00 · BENCH-02 허브 = 조립된 시험 허브 실제 장면 · BENCH-01 대리 · BENCH-02 대리 번갈아) × Rep(기본 5 — §3.2 설정당 5회)
-#   → BENCH-02 허브 여유 측정 3회(PT-06 ①). -Quick = 각 1회(반복 수 미달 — 요약이 표시).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-Plan all|p2|p3] [-DeviceId RD-LOW-01] [-DeviceClass low] [-McWaitS 300]
+# 계획 p2(Phase 2): (BENCH-00 · BENCH-02 허브 = 조립된 시험 허브 실제 장면 · BENCH-01 대리 · BENCH-02 대리 번갈아) × Rep(기본 5 — §3.2 설정당 5회)
+#   → BENCH-02 허브 여유 측정 3회(PT-06 ①).
+# 계획 p3(P3-M — PERFORMANCE_PLAN §7.1 BENCH-01·09, §8 PT-AB): 퍼즐 실제 장면(bench_puzzle.tscn — 제품 셸·퍼즐 화면·견본 모듈 perf_worst) ×
+#   Rep: BENCH-01 실제(방식 A·실행 중, low) 실사용 + BENCH-09 방식 A/B 번갈아 — 실행 중 low·medium 여유 측정(Δ 판정 값) · 실행 중 low 실사용 ·
+#   편집만 low 여유 측정. 방식 B = 전체 화면 3D(비교용 Mock — 제품 아님). 실행 이름 `…-BENCH-09puzzleB_run-r3-headroom-fs-low`.
+# 기본 -Plan all = p2 다음 p3(약 75분 + 조건 기다림). -Quick = 각 1회(반복 수 미달 — 요약이 표시, 연습용).
 # 이 파일은 UTF-8(BOM 있음)이어야 한다 — Windows PowerShell 5.1은 BOM이 없으면 한국어를 깨뜨린다.
 param(
   [int]$Rep = 5,
   [switch]$Quick,
+  [string]$Plan = "all",
   [string]$DeviceId = "RD-LOW-01",
   [string]$DeviceClass = "low",
   [string]$Quality = "low",
@@ -125,10 +130,13 @@ function Get-GpuUtil([int]$procId) {
 }
 
 $hubScene = "res://tests/performance/bench/bench_hub.tscn"
+$puzzleScene = "res://tests/performance/bench/bench_puzzle.tscn"
 
-function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene) {
-  $kind = if ($scene) { "hub" } else { "" }
-  $runId = "{0}-{1}{2}-r{3}-{4}" -f $stamp, $bench, $kind, $rep, $measurement
+function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene, $q, $layout, $pmode) {
+  if (-not $q) { $q = $Quality }
+  $kind = if ($layout) { "puzzle{0}_{1}" -f $layout, $pmode } elseif ($scene) { "hub" } else { "" }
+  $tag = if ($layout) { "-fs-" + $q } else { "" }
+  $runId = "{0}-{1}{2}-r{3}-{4}{5}" -f $stamp, $bench, $kind, $rep, $measurement, $tag
   $dir = Join-Path $session $runId
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $cond = Wait-Conditions
@@ -142,11 +150,12 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
   $mc2 = if ($cond.load_ok) { "ok" } else { "LOAD_CONTROL_FAILED(cpu={0}% waited={1}s)" -f $cond.cpu_load_pct_10s_before, $cond.mc_waited_s }
   # 시작 씬은 실행 파일 옆 override.cfg가 정한다(공식 릴리스 템플릿은 명령줄 씬 경로를 거부한다)
   $argList = @("--fullscreen", "--", ("--bench=" + $bench), ("--rep=" + $rep),
-               ("--quality=" + $Quality), ("--measurement=" + $measurement), ('"--bench-out=' + $dir + '"'), ("--run-id=" + $runId),
+               ("--quality=" + $q), ("--measurement=" + $measurement), ('"--bench-out=' + $dir + '"'), ("--run-id=" + $runId),
                ("--device-id=" + $DeviceId), ("--device-class=" + $DeviceClass))
   if ($Commit -ne "") { $argList += ("--build-commit=" + $Commit) }
   if ($Dirty -ne "") { $argList += ("--build-dirty=" + $Dirty) }
   if ($scene) { $argList += ("--scene=" + $scene) }
+  if ($layout) { $argList += ("--layout=" + $layout); $argList += ("--puzzle-mode=" + $pmode) }
   $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -WorkingDirectory $here `
        -RedirectStandardOutput (Join-Path $dir "stdout.log") -RedirectStandardError (Join-Path $dir "stderr.log")
   $null = $p.Handle   # 끝난 뒤 ExitCode를 읽으려면 핸들을 먼저 잡아 둔다(Start-Process -PassThru의 알려진 동작)
@@ -191,21 +200,34 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
 }
 
 Write-Host ""
-Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 25분 — -Quick이면 약 4분)."
+Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 75분 — -Quick이면 약 10분)."
 Write-Host "그동안 다른 프로그램은 닫아 두고, 노트북이면 전원선을 꽂아 주세요."
 Write-Host "(컴퓨터가 바쁘면 측정마다 최대 5분까지 조용해지기를 기다려요.)"
 Write-Host ""
 Write-Json (Get-DeviceInfo) (Join-Path $session "device.json")
 $plan = New-Object System.Collections.Generic.List[object]
 $reps = if ($Quick) { 1 } else { $Rep }
-for ($r = 1; $r -le $reps; $r++) {
-  $plan.Add(@("BENCH-00", $r, "real_use", "")); $plan.Add(@("BENCH-02", $r, "real_use", $hubScene))
-  $plan.Add(@("BENCH-01", $r, "real_use", "")); $plan.Add(@("BENCH-02", $r, "real_use", ""))
+if ($Plan -ne "all" -and $Plan -ne "p2" -and $Plan -ne "p3") { Write-Host "-Plan 은 all, p2, p3 중 하나예요."; exit 2 }
+if ($Plan -ne "p3") {
+  for ($r = 1; $r -le $reps; $r++) {
+    $plan.Add(@("BENCH-00", $r, "real_use", "", "", "", "")); $plan.Add(@("BENCH-02", $r, "real_use", $hubScene, "", "", ""))
+    $plan.Add(@("BENCH-01", $r, "real_use", "", "", "", "")); $plan.Add(@("BENCH-02", $r, "real_use", "", "", "", ""))
+  }
+  if (-not $Quick) { for ($r = 1; $r -le 3; $r++) { $plan.Add(@("BENCH-02", $r, "headroom", $hubScene, "", "", "")) } }
 }
-if (-not $Quick) { for ($r = 1; $r -le 3; $r++) { $plan.Add(@("BENCH-02", $r, "headroom", $hubScene)) } }
+if ($Plan -ne "p2") {
+  for ($r = 1; $r -le $reps; $r++) {
+    $plan.Add(@("BENCH-01", $r, "real_use", $puzzleScene, "low", "A", "run"))
+    foreach ($q in @("low", "medium")) {
+      $plan.Add(@("BENCH-09", $r, "headroom", $puzzleScene, $q, "A", "run")); $plan.Add(@("BENCH-09", $r, "headroom", $puzzleScene, $q, "B", "run"))
+    }
+    $plan.Add(@("BENCH-09", $r, "real_use", $puzzleScene, "low", "A", "run")); $plan.Add(@("BENCH-09", $r, "real_use", $puzzleScene, "low", "B", "run"))
+    $plan.Add(@("BENCH-09", $r, "headroom", $puzzleScene, "low", "A", "edit")); $plan.Add(@("BENCH-09", $r, "headroom", $puzzleScene, "low", "B", "edit"))
+  }
+}
 Write-Json ([ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1";
-                        reps = [ordered]@{ real_use = $reps; headroom = $(if ($Quick) { 0 } else { 3 }) };
-                        contract = [ordered]@{ real_use = 5; headroom = 3; sweep = 3; cold = 5; warm1 = 5 };
+                        plan = $Plan; reps = [ordered]@{ real_use = $reps; headroom = $(if ($Quick) { 0 } else { 3 }); pt_ab = $reps };
+                        contract = [ordered]@{ real_use = 5; headroom = 3; sweep = 3; cold = 5; warm1 = 5; pt_ab = 5 };
                         runs_planned = $plan.Count; mc = [ordered]@{ wait_s = $McWaitS; poll_s = $McPollS; load_max_pct = $LoadMaxPct };
                         quick = [bool]$Quick; device_id = $DeviceId; device_class = $DeviceClass;
                         started_at_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }) (Join-Path $session "plan.json")
@@ -214,7 +236,7 @@ $i = 0
 foreach ($step in $plan) {
   $i++
   Write-Host ("[{0}/{1}] {2} {3}회차 ({4}) 측정 중…" -f $i, $plan.Count, $step[0], $step[1], $step[2])
-  $line = Invoke-BenchRun $step[0] $step[1] $step[2] 120 $step[3]
+  $line = Invoke-BenchRun $step[0] $step[1] $step[2] 120 $step[3] $step[4] $step[5] $step[6]
   $lines.Add($line)
   Write-Host ("        → " + $line)
   if ($i -lt $plan.Count) { Start-Sleep -Seconds 10 }

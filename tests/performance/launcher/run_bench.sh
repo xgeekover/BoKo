@@ -30,6 +30,7 @@
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
+#       [--layout A|B] [--puzzle-mode run|edit](퍼즐 실제 장면 — BENCH-01 --scene=…/bench_puzzle.tscn · BENCH-09 A/B, P3-M)
 #       [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--pause-s 10](--plan 실행 사이 쉼 — MC-4, 시험은 0)
 #   tests/performance/launcher/run_bench.sh --check-conditions     # 지금 조건 한 번(JSON) — 기다리지 않음(macOS는 CPU 10 s 표본), --exe 필요 없음
 #   · 시험 전용 주입: --process-list-file <파일>(ps 대신 이 파일의 실행 파일 이름 줄) · --cpu-override <%>(CPU 사용률 대신) ·
@@ -38,7 +39,9 @@
 #     build_windows_bench.sh가 만든다. 공식 릴리스 템플릿은 --main-pack·--path·명령줄 씬 경로를 거부한다).
 #   · --plan full = (BENCH-00 · BENCH-02 허브(실제 장면) · BENCH-01 · BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회(§3.2·PT-06 ①),
 #     quick = BENCH-00·BENCH-02 허브·BENCH-01 각 1회(반복 수 미달 — 요약이 표시). 실행 사이 10 s 쉼(MC-4). 허브 = HUB_SCENE(아래 — P2-D).
-#     품질·창·배율 스윕·냉/온까지 도는 측정 행렬 = run_matrix.sh.
+#     품질·창·배율 스윕·냉/온까지 도는 측정 행렬 = run_matrix.sh(P3 퍼즐·PT-AB 행렬 = run_matrix.sh --plan p3).
+#   · 실행 이름의 종류 조각(P3-M): 허브 장면 = `hub`, 퍼즐 실제 장면(BENCH-01 --scene=PUZZLE_SCENE · BENCH-09) = `puzzle<A|B>_<run|edit>`
+#     (예: `…-BENCH-09puzzleB_run-r3-headroom-1920-low`) — summarize_bench.py가 이것으로 장면·방식·구간을 가른다.
 #   · --home <폴더> = 측정 전용 사용자 폴더(MC-7 — 셰이더 캐시·user://가 진짜 BoKo 폴더를 건드리지 않게, 냉시작 = 새 폴더 — §1.2).
 #     주지 않으면 실행 파일이 보통 사용자 폴더(~/Library/Application Support/BoKo 등)에 셰이더 캐시를 쓴다.
 # bash 3.2(macOS 기본)에서 돈다 — 연관 배열·빈 배열 "${a[@]}"(set -u)를 쓰지 않는다.
@@ -46,8 +49,10 @@ set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
 DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --resolution 1920x1080"; TIMEOUT=120; COMMIT=""; DIRTY=""
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
+LAYOUT=""; PMODE=""
 CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
 HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
+PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
 while [ $# -gt 0 ]; do
   case "$1" in
     --exe) EXE="$2"; shift 2 ;;
@@ -70,6 +75,8 @@ while [ $# -gt 0 ]; do
     --scene) SCENE="$2"; shift 2 ;;
     --render-scale) RENDER_SCALE="$2"; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
+    --layout) LAYOUT="$2"; shift 2 ;;
+    --puzzle-mode) PMODE="$2"; shift 2 ;;
     --mc-wait) MC_WAIT="$2"; shift 2 ;;
     --mc-poll) MC_POLL="$2"; shift 2 ;;
     --load-max) LOAD_MAX="$2"; shift 2 ;;
@@ -229,6 +236,7 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ "$scene" = "-" ] && scene=""
   local kind=""
   [ -n "$scene" ] && kind="hub"
+  if [ "$bench" = "BENCH-09" ] || [ "$scene" = "$PUZZLE_SCENE" ]; then kind="puzzle${LAYOUT:-A}_${PMODE:-run}"; fi
   local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
   local dir="$SESSION/$run_id"
   mkdir -p "$dir"
@@ -258,6 +266,8 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ -n "$COMMIT" ] && args+=("--build-commit=$COMMIT")
   [ -n "$DIRTY" ] && args+=("--build-dirty=$DIRTY")
   [ -n "$scene" ] && args+=("--scene=$scene")
+  [ -n "$LAYOUT" ] && args+=("--layout=$LAYOUT")
+  [ -n "$PMODE" ] && args+=("--puzzle-mode=$PMODE")
   [ -n "$RENDER_SCALE" ] && args+=("--render-scale=$RENDER_SCALE")
   [ -n "$WINDOW_S" ] && args+=("--window=$WINDOW_S")
   [ -n "$WARMUP_S" ] && args+=("--warmup=$WARMUP_S")

@@ -1,0 +1,21 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "perf_worst",
+  "messages": {
+    "perf_worst.world.name": "Benchmark Island",
+    "perf_worst.world.description": "An island for measuring the heaviest puzzle.",
+    "perf_worst.world.tagline": "Benchmark",
+    "perf_worst.npc.npc_a.name": "Jemi",
+    "perf_worst.npc.npc_a.idle.1": "Hi!",
+    "perf_worst.npc.npc_a.thanks": "Thanks!",
+    "perf_worst.mission.m01.title": "Measure",
+    "perf_worst.mission.m01.intro.1": "Shall we measure?",
+    "perf_worst.obj.obj_perf.title": "In order",
+    "perf_worst.obj.obj_perf.desc": "Place blocks in order.",
+    "perf_worst.stage.s01.title": "The biggest board",
+    "perf_worst.stage.s01.briefing": "Let's get to the flag!",
+    "perf_worst.stage.s01.hint.1": "Think one cell at a time."
+  }
+}

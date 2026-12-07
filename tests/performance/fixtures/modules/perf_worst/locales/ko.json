@@ -1,0 +1,21 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "perf_worst",
+  "messages": {
+    "perf_worst.world.name": "성능 측정 섬",
+    "perf_worst.world.description": "가장 무거운 퍼즐을 재는 섬이에요.",
+    "perf_worst.world.tagline": "측정용",
+    "perf_worst.npc.npc_a.name": "재미",
+    "perf_worst.npc.npc_a.idle.1": "안녕!",
+    "perf_worst.npc.npc_a.thanks": "고마워!",
+    "perf_worst.mission.m01.title": "측정",
+    "perf_worst.mission.m01.intro.1": "재 볼까?",
+    "perf_worst.obj.obj_perf.title": "차례대로",
+    "perf_worst.obj.obj_perf.desc": "블록을 차례대로 놓아요.",
+    "perf_worst.stage.s01.title": "가장 큰 판",
+    "perf_worst.stage.s01.briefing": "깃발까지 가 보자!",
+    "perf_worst.stage.s01.hint.1": "한 칸씩 생각해 봐."
+  }
+}

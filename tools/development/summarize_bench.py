@@ -16,6 +16,11 @@ PERFORMANCE_PLAN T-5 판정 스크립트(judge_perf.py)가 아니다 — 달성/
     `gpu_render_ms` "0이면 미지원"과 같은 원리, 문턱은 M4 첫 측정 실측으로 정한 추정값), 시스템 전체 값(scope system — macOS)은 MC-1·MC-2를
     통과한 실행만 값으로(§1.2). 설정 안 실행 하나라도 무효면 그 설정 = "미측정"(부분 값으로 정상 범위를 만들지 않는다).
   · 빌드(MC-6): 실행마다 결과 `build`(커밋·dirty·출처 — 실행기가 build_info.json에서 읽음, B-08)를 모아 섞임·모름을 센다.
+P3-M(퍼즐 실제 장면·PT-AB): 실행 이름 `<벤치>puzzle<A|B>_<run|edit>` = 퍼즐 실제 장면(bench_puzzle.tscn — A = 제품 SubViewport, B = 전체 화면 3D
+비교용 Mock)과 그 구간(실행 중 / 편집만). 결과 `content_stats`(프레임당 VM 단계·다시 실행 수·SubViewport 물리 크기)와 `editor_ms`·`vm_sim_ms`를
+요약하고, BENCH-09 A/B 짝마다 PT-AB Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B(설정별 실행 중앙값끼리 — 여유 측정이 판정 값, PERFORMANCE_PLAN
+§8 PT-AB)와 p95 방향을 표로 낸다. BENCH-09 설정의 계약 반복 수는 실사용·여유 모두 5(PT-AB "A·B를 번갈아 5회씩"). 창 크기 칸이 숫자가 아니면
+(Windows 전체 화면 태그 `fs-<품질>`) "기본"으로 적는다.
 """
 import csv
 import hashlib
@@ -35,7 +40,7 @@ GPU_ZERO_RUN_MAX = 2             # 0이 이보다 길게(3번 이상) 연달아 
 OUTER_FROM_S = 4.0               # 바깥 표본은 시작 4 s 뒤부터(엔진 시작 + 워밍업 3 s)
 UNKNOWN_COMMITS = ("", "unknown", "nogit")
 BENCH_ROWS = (("BENCH-00", "빈 장면(계측 비용 기준선)"), ("BENCH-01", "퍼즐 최악"), ("BENCH-02", "허브"), ("BENCH-03", "월드맵"),
-              ("BENCH-04", "메뉴"))   # PERFORMANCE_PLAN §7.1 · §10.2 CPU/GPU 표 행
+              ("BENCH-04", "메뉴"), ("BENCH-09", "퍼즐 3D 배치 A/B(PT-AB)"))   # PERFORMANCE_PLAN §7.1 · §10.2 CPU/GPU 표 행
 
 
 def pct(values, p):
@@ -103,7 +108,24 @@ def num(v):
     return None if f < 0 else f
 
 
-TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+PT_AB_CONTRACT = 5               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
+SCENE_NAMES = {"hub": "허브(실제)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
+               "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만"}
+
+
+def scene_of(kind, bench):
+    """실행 이름의 종류 조각 → 장면 키(hub · puzzle:<A|B>:<run|edit> · empty · standin)"""
+    if kind == "hub":
+        return "hub"
+    if kind and kind.startswith("puzzle"):
+        return "puzzle:%s:%s" % (kind[6], kind.split("_", 1)[1])
+    return "empty" if bench == "BENCH-00" else "standin"
+
+
+def res_num(v):
+    """창 크기 칸(요청 해상도 가로) → 정렬용 정수(숫자가 아니면 0 — Windows 전체 화면 태그 fs-<품질>)"""
+    return int(v) if isinstance(v, str) and v.isdigit() else 0
 
 
 # ------------------------------------------------------------------------------------------------ 조건 · 코어 · GPU · 빌드
@@ -188,7 +210,7 @@ def run_metrics(run_dir, session_device):
         return None
     bench, hub, rep, meas, tag = m.group(1), m.group(2), int(m.group(3)), m.group(4), m.group(5) or ''
     res_json = os.path.join(run_dir, rid + '.json')
-    out = {"run_id": rid, "bench": bench, "scene": "hub" if hub else ("empty" if bench == "BENCH-00" else "standin"), "rep": rep,
+    out = {"run_id": rid, "bench": bench, "scene": scene_of(hub, bench), "rep": rep,
            "measurement": meas, "tag": tag}
     cond = read_json(os.path.join(run_dir, 'conditions.json')) or {}
     out["conditions"] = {k: cond.get(k) for k in ("load_avg_1m_before", "cpu_load_pct_10s_before", "load_ok", "load_control_failed",
@@ -256,8 +278,17 @@ def run_metrics(run_dir, session_device):
     out["cpu_process_ms_1s"] = stats([x.get("cpu_process_ms_1s") for x in s1])
     out["cpu_physics_ms_1s"] = stats([x.get("cpu_physics_ms_1s") for x in s1])
     fc = d.get("frame_cpu_gpu", {})
-    for k in ("cpu_script_ms", "player_ms", "vm_sim_ms", "cpu_render_ms"):
+    for k in ("cpu_script_ms", "player_ms", "vm_sim_ms", "editor_ms", "cpu_render_ms"):
         out[k] = stats(fc.get(k, []))
+    cs = d.get("content_stats") or {}
+    out["content_stats"] = cs
+    vspf = cs.get("vm_steps_per_frame") or {}
+    out["vm_steps_p95"] = vspf.get("p95")
+    out["vm_steps_max"] = vspf.get("max")
+    out["frames_at_budget"] = vspf.get("frames_at_budget")
+    out["reruns"] = cs.get("reruns")
+    svp = cs.get("subviewport_px")
+    out["subviewport_px"] = svp[0] * svp[1] if isinstance(svp, list) and len(svp) == 2 and None not in svp else None
     out["gpu_timer_supported"] = bool(d.get("gpu_timer_supported"))
     out["gpu_render_ms"] = stats(fc.get("gpu_render_ms", [])) if out["gpu_timer_supported"] else "미지원"
     samples = d.get("samples", [])
@@ -280,7 +311,7 @@ def run_metrics(run_dir, session_device):
                "frames": d.get("frames"), "window_s": win, "first_entry_hitch_ms": d.get("first_entry_hitch_ms"),
                "frame_ms": [round(x, 2) for x in fm], "samples_1s": s1, "samples_every_10th": samples[::10],
                "frame_cpu_gpu_stats": {k: stats(v) for k, v in fc.items() if isinstance(v, list) and v and not isinstance(v[0], str)},
-               "summary_on_device": summ, "result": d.get("result"), "conditions_launcher": cond,
+               "summary_on_device": summ, "result": d.get("result"), "conditions_launcher": cond, "content_stats": cs,
                "outer": {"rss_kib": [[float(r['t_s']), int(float(r['rss_kib']))] for r in rss if r.get('rss_kib')],
                          "proc_cpu_pct": cpu, "gpu_util_pct": g,
                          "gpu_util_scope": next((r.get('scope') for r in read_csv(os.path.join(run_dir, 'gpu_util.csv')) if r.get('scope')), "")}}
@@ -300,8 +331,35 @@ def med_range(vals):
             "spread": round((max(v) - min(v)) / statistics.median(v), 3) if statistics.median(v) else None}
 
 
+def pt_ab(cfg):
+    """PERFORMANCE_PLAN §8 PT-AB — BENCH-09 A/B 짝(같은 구간·측정·창·품질)마다 Δ = (A p50 − B p50) / B p50(설정별 실행 중앙값끼리, %).
+    판정 값은 여유 측정 Δ(실사용 Δ는 함께 보고), p95도 같은 방향인지. 짝 한쪽이 판정 무효(점검 걸림)면 valid = False(값은 기록)."""
+    out = []
+    by = {}
+    for e in cfg:
+        if e["bench"] != "BENCH-09" or not str(e["scene"]).startswith("puzzle:"):
+            continue
+        _, lay, mode = e["scene"].split(":")
+        by[(mode, e["measurement"], e["resolution_req"], e["quality"], lay)] = e
+    for (mode, meas, res, q, lay), a in sorted(by.items(), key=lambda kv: [str(x) for x in kv[0]]):
+        if lay != "A" or (mode, meas, res, q, "B") not in by:
+            continue
+        b = by[(mode, meas, res, q, "B")]
+        ap, bp = (a["frame_ms_p50"] or {}).get("med"), (b["frame_ms_p50"] or {}).get("med")
+        a95, b95 = (a["frame_ms_p95"] or {}).get("med"), (b["frame_ms_p95"] or {}).get("med")
+        delta = round((ap - bp) / bp * 100.0, 1) if ap is not None and bp else None
+        d95 = round((a95 - b95) / b95 * 100.0, 1) if a95 is not None and b95 else None
+        out.append({"mode": mode, "measurement": meas, "resolution_req": res, "quality": q, "a_p50": ap, "b_p50": bp, "delta_pct": delta,
+                    "a_p95": a95, "b_p95": b95, "delta_p95_pct": d95,
+                    "same_direction": (delta is not None and d95 is not None and (delta >= 0) == (d95 >= 0)),
+                    "n_a": a["n"], "n_b": b["n"], "valid": bool(a["valid"] and b["valid"]),
+                    "problems": ["A: " + x for x in a["problems"]] + ["B: " + x for x in b["problems"]],
+                    "reopen_threshold_pct": 10.0})
+    return out
+
+
 def label(e):
-    scene = {"hub": "허브(실제)", "standin": "대리", "empty": "빈 장면"}.get(e["scene"], e["scene"])
+    scene = SCENE_NAMES.get(e["scene"], e["scene"])
     parts = [e["bench"], scene, e["measurement"]]
     for k in ("resolution_req", "quality"):
         if e.get(k):
@@ -316,7 +374,7 @@ def label(e):
 def check_config(e, rs):
     """설정 하나의 반복·편차·조건·GPU 점검 → e에 n_contract·reps_short·spread·spread_over·spread_unknown·conditions·gpu_util_pct·valid·problems"""
     n = len(rs)
-    e["n_contract"] = CONTRACT_REPS.get((e["measurement"], e["phase"] or ""), 5)
+    e["n_contract"] = PT_AB_CONTRACT if e["bench"] == "BENCH-09" else CONTRACT_REPS.get((e["measurement"], e["phase"] or ""), 5)
     e["reps_short"] = n < e["n_contract"]
     e["spread"] = {k: (e[k] or {}).get("spread") if n >= 2 else None for k, _ in SPREAD_LIMITS}
     e["spread_unknown"] = n < 2
@@ -427,7 +485,7 @@ def main():
                 continue
             r, red = got
             tag = r["tag"]
-            r["resolution_req"] = tag.split('-')[0] if tag else None
+            r["resolution_req"] = tag.split('-')[0] if tag and tag.split('-')[0].isdigit() else None
             r["phase"] = "cold" if tag.endswith('cold') else ("warm1" if tag.endswith('warm1') else "")
             runs.append(r)
             if red is not None:
@@ -443,9 +501,10 @@ def main():
              "phase": k[6], "n": len(rs), "resolution_actual": sorted({str(x["resolution"]) for x in rs})}
         for f in ("fps_avg", "frame_ms_p50", "frame_ms_p95", "frame_ms_p99", "frame_ms_max", "low1_fps", "hitches_50ms",
                   "first_entry_hitch_ms", "draw_calls_med", "primitives_med", "objects_med", "static_mem_peak_mib", "video_mem_peak_mib",
-                  "rss_peak_mib", "rss_med_mib", "proc_cpu_pct_norm_med", "load_avg_1m_before", "bench_start_ms", "nodes_med"):
+                  "rss_peak_mib", "rss_med_mib", "proc_cpu_pct_norm_med", "load_avg_1m_before", "bench_start_ms", "nodes_med",
+                  "vm_steps_p95", "vm_steps_max", "frames_at_budget", "reruns", "subviewport_px"):
             e[f] = med_range([x.get(f) for x in rs])
-        for f in ("cpu_process_ms_1s", "cpu_physics_ms_1s", "cpu_script_ms", "player_ms", "cpu_render_ms"):
+        for f in ("cpu_process_ms_1s", "cpu_physics_ms_1s", "cpu_script_ms", "player_ms", "vm_sim_ms", "editor_ms", "cpu_render_ms"):
             e[f] = {s: med_range([(x.get(f) or {}).get(s) for x in rs]) for s in ("med", "p95", "max")}
         e["proc_cpu_pct"] = {s: med_range([(x.get("proc_cpu_pct") or {}).get(s) for x in rs]) for s in ("med", "max")}
         e["gpu_render_ms"] = "미지원" if all(x["gpu_render_ms"] == "미지원" for x in rs) else "일부 지원"
@@ -478,7 +537,7 @@ def main():
     plan = read_json(os.path.join(session, 'plan.json'))
     checks = make_checks(runs, rep, plan)
     summary = {"format": "boko.p2_m4_summary", "schema": 2, "device": device, "build": build, "session_builds": session_builds,
-               "runs": runs, "configs": rep, "gpu_bound_sweep": sweep, "checks": checks, "session_conditions": cond_txt}
+               "runs": runs, "configs": rep, "gpu_bound_sweep": sweep, "pt_ab": pt_ab(rep), "checks": checks, "session_conditions": cond_txt}
     with open(os.path.join(keep, 'summary.json'), 'w', encoding='utf-8') as f:
         json.dump(summary, f, ensure_ascii=False, indent=1)
     with open(os.path.join(keep, 'runs_reduced.json'), 'w', encoding='utf-8') as f:
@@ -491,6 +550,15 @@ def main():
 
 
 # ------------------------------------------------------------------------------------------------ 보고서 표
+def scene_kind(scene):
+    """§10.2 장면 행 칸 — 실제 장면 / 대리 장면 / 빈 장면 / 비교용 Mock(PT-AB 방식 B)"""
+    if str(scene).startswith("puzzle:B"):
+        return "비교용 Mock(방식 B)"
+    if scene == "hub" or str(scene).startswith("puzzle:"):
+        return "실제 장면"
+    return {"standin": "대리 장면", "empty": "빈 장면"}.get(scene, str(scene))
+
+
 def tables(d):
     """summary → 보고서 표(마크다운 문자열)"""
     out = []
@@ -525,6 +593,8 @@ def tables(d):
         return "; ".join(e["problems"]) if e["problems"] else "—"
 
     def name(e):
+        if str(e["scene"]).startswith("puzzle:"):
+            return "%s %s" % (e["bench"], SCENE_NAMES.get(e["scene"], e["scene"]))
         if e["scene"] == "hub":
             return "BENCH-02 허브(실제)"
         if e["bench"] == "BENCH-01":
@@ -539,7 +609,7 @@ def tables(d):
     rows = [e for e in cfg if e["measurement"] == "real_use" and not e["phase"]]
     order = {"BENCH-02 허브(실제)": 0, "BENCH-02 허브(대리)": 1, "BENCH-01 퍼즐(대리)": 2, "BENCH-00 빈 장면": 3}
     qorder = {"low": 0, "medium": 1, "high": 2}
-    rows.sort(key=lambda e: (order[name(e)], -int(e["resolution_req"] or 0), qorder.get(e["quality"], 9)))
+    rows.sort(key=lambda e: (order.get(name(e), 4), name(e), -res_num(e["resolution_req"]), qorder.get(e["quality"], 9)))
 
     _p("### 프레임·draw call·메모리 (실사용 측정 — vsync 켬, max_fps 60; 값 = 중앙값 (최소–최대, n))\n")
     _p("| 장면 | 창(요청 → 실제) | 품질 | fps_avg | frame_ms p50 / p95 / p99 | low1_fps | 50 ms 넘는 프레임 | draw call | primitives | 정적 메모리 최대 MiB | RSS 최대 MiB | 점검 |")
@@ -575,7 +645,8 @@ def tables(d):
     _p("| 장면 | 창 | 품질 | render_scale | fps_avg | frame_ms p50 / p95 / p99 | cpu_process_ms_1s | cpu_render_ms | cpu_script_ms (player) | proc_cpu_pct 중앙값 (norm) | gpu_util_pct 중앙값 / 최대 (scope) | draw call | RSS 최대 MiB | 점검 |")
     _p("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     hr = [e for e in cfg if e["measurement"] == "headroom"]
-    hr.sort(key=lambda e: (order[name(e)], -int(e["resolution_req"] or 0), qorder.get(e["quality"], 9), -float(e["render_scale"] or 0)))
+    hr.sort(key=lambda e: (order.get(name(e), 4), name(e), -res_num(e["resolution_req"]), qorder.get(e["quality"], 9),
+                           -float(e["render_scale"] or 0)))
     for e in hr:
         _p("| %s | %s | %s | %s | %s | %s / %s / %s | %s | %s | %s (%s) | %s (%s) | %s | %s | %s | %s |" % (
             name(e), e["resolution_req"] or "기본", e["quality"], e["render_scale"], mr(e["fps_avg"]), m(e["frame_ms_p50"], 2),
@@ -584,6 +655,29 @@ def tables(d):
             m(e["draw_calls_med"], 0), mr(e["rss_peak_mib"]), chk(e)))
     _p("\ngpu_bound_sweep:", json.dumps(d["gpu_bound_sweep"], ensure_ascii=False))
 
+    # --- P3: 퍼즐 실제 장면 프레임 비용(스크립트 계측 구간 — vm_sim = controller.tick, editor = 화면 refresh_run_view)
+    pz = [e for e in cfg if str(e["scene"]).startswith("puzzle:")]
+    if pz:
+        _p("\n### 퍼즐 실제 장면 — 프레임당 스크립트 비용 (ms = 실행별 중앙값 / p95 / 최대의 중앙값; VM 단계 = 실행별 p95·최대의 중앙값)\n")
+        _p("| 장면 | 측정 | 창 | 품질 | vm_sim_ms (tick) | editor_ms (refresh_run_view) | cpu_script_ms | cpu_render_ms | VM 단계/프레임 p95 / 최대 | 예산(200) 찬 프레임 | 다시 실행 | SubViewport px | 점검 |")
+        _p("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        pz.sort(key=lambda e: (name(e), e["measurement"], -res_num(e["resolution_req"]), qorder.get(e["quality"], 9)))
+        for e in pz:
+            _p("| %s | %s | %s | %s | %s | %s | %s | %s | %s / %s | %s | %s | %s | %s |" % (
+                name(e), e["measurement"], e["resolution_req"] or "기본", e["quality"], tri(e["vm_sim_ms"], 3), tri(e["editor_ms"], 3),
+                tri(e["cpu_script_ms"]), tri(e["cpu_render_ms"]), m(e["vm_steps_p95"], 0), m(e["vm_steps_max"], 0),
+                m(e["frames_at_budget"], 0), m(e["reruns"], 0), m(e["subviewport_px"], 0), chk(e)))
+    if d.get("pt_ab"):
+        _p("\n### PT-AB 퍼즐 3D 배치 A/B (BENCH-09 — Δ = (A p50 − B p50) / B p50, 설정별 실행 중앙값끼리; 판정 값 = 여유 측정, 재검토 문턱 +10 %)\n")
+        _p("| 구간 | 측정 | 창 | 품질 | A p50 ms (n) | B(Mock) p50 ms (n) | Δ p50 | A p95 | B p95 | Δ p95 | 같은 방향 | 점검 |")
+        _p("|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for x in d["pt_ab"]:
+            _p("| %s | %s | %s | %s | %s (%d) | %s (%d) | %s | %s | %s | %s | %s | %s |" % (
+                {"run": "실행 중", "edit": "편집만"}.get(x["mode"], x["mode"]), x["measurement"], x["resolution_req"] or "기본", x["quality"],
+                x["a_p50"], x["n_a"], x["b_p50"], x["n_b"], ("%+.1f %%" % x["delta_pct"]) if x["delta_pct"] is not None else "—",
+                x["a_p95"], x["b_p95"], ("%+.1f %%" % x["delta_p95_pct"]) if x["delta_p95_pct"] is not None else "—",
+                "예" if x["same_direction"] else "아니오", "; ".join(x["problems"]) if x["problems"] else "—"))
+
     # --- §10.2 장면 행: 미측정 행을 지우지 않는다(B-09) — 이 세션에 없는 벤치는 "미측정"으로 남긴다
     _p("\n### §10.2 장면 행 (미측정 행을 지우지 않는다 — 보고서 CPU/GPU 표·목표 대비 표에 그대로)\n")
     _p("| 벤치 | 이름 | 이 세션 | 설정 수 · 실행 수 |")
@@ -591,7 +685,7 @@ def tables(d):
     for bid, title in BENCH_ROWS:
         got = [e for e in cfg if e["bench"] == bid]
         if got:
-            kinds = sorted({{"hub": "실제 장면", "standin": "대리 장면", "empty": "빈 장면"}.get(e["scene"], e["scene"]) for e in got})
+            kinds = sorted({scene_kind(e["scene"]) for e in got})
             _p("| %s | %s | 측정(%s) | %d · %d |" % (bid, title, ", ".join(kinds), len(got), sum(e["n"] for e in got)))
         else:
             _p("| %s | %s | **미측정** — 이 세션 계획에 없음(이유는 보고서에: 예 \"BENCH-03 월드맵 = P5\", \"BENCH-04 메뉴 = P2 범위 밖\") | 0 · 0 |" % (bid, title))

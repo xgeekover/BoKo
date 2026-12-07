@@ -11,6 +11,11 @@
 #      명시하지 않으면 스윕의 1.0 기준점이 0.75가 된다) → BENCH-01 low → BENCH-02 대리 low(품질 기본 배율),
 #      같은 반복 안에 배율 스윕 × --reps-sweep(기본 3 — PT-06 ②): 허브 첫 창 low 배율 --sweep-scales(기본 0.75 0.5; 1.0은 ③의 허브 값).
 #   기본값 = 계약 그대로 146회(약 2시간 + 조건 기다림). 줄이면(--reps-*) summarize_bench.py가 "반복 수 미달"로 드러낸다.
+# --plan p3(P3-M — PERFORMANCE_PLAN §7.1 BENCH-01·09, §8 PT-AB): 퍼즐 실제 장면(bench_puzzle.tscn — 제품 셸·퍼즐 화면·견본 모듈 perf_worst)만:
+#   반복 r마다 창마다 품질(--qualities, p3 기본 "low medium")마다 ① BENCH-01 실제(방식 A·실행 중) 실사용 ② BENCH-09 A/B 번갈아
+#   (실행 중·편집만) × (여유 측정 — Δ 판정 값 · 실사용) — 반복 수 = --reps-ab(기본 5, PT-AB "5회씩"), BENCH-01 여유 측정은 --reps-headroom(3).
+#   창 기본 "1920x1080 1366x768"(PT-AB 절차). 4K·UI 배율 1.5 행은 화면이 그만큼 큰 기기에서만(--windows에 3840x2160 — 화면보다 큰 창은 줄어든다).
+#   기본값 = 4 + 4 × 5 × 2 × 2 × 2 × 2 … 실행 수는 --dry-run이 센다. 방식 B는 비교용 Mock(bench_puzzle.gd 머리 주석).
 # 출력: <세션>/plan.json(이 계획 — summarize가 읽는다) · conditions_session.txt(세션 시작·이어 쓰기 때 조건 — 부하·Godot 수만) ·
 #   runs/<stamp>/<run_id>/…(run_bench.sh) · home/(실사용·여유 공용 사용자 폴더) · home_cold_rN/(냉시작마다 새 폴더).
 #   요약: python3 -I tools/development/summarize_bench.py <세션> <출력 폴더>
@@ -19,6 +24,8 @@
 #         [--out <세션 폴더>(기본 build/perf/<UTC>_<device_id>)] [--resume <세션 폴더>(이미 결과가 있는 실행은 건너뜀 — 중간에 멈춘 세션 이어 쓰기)]
 #         [--device-id M4-DEV] [--device-class ref_dev] [--windows "1920x1080 1280x720"] [--qualities "low medium high"]
 #         [--reps-real 5] [--reps-headroom 3] [--reps-sweep 3] [--reps-coldwarm 5] [--sweep-scales "0.75 0.5"]
+#         [--plan p2|p3](기본 p2 = 위 ①②③) [--reps-ab 5] [--ab-modes "run edit"] [--ab-measurements "headroom real_use"](p3 — 줄이면
+#         기록에 "설정 축소"로 적는다. 예: M4 참고 측정은 vsync 상한(약 40 FPS) 때문에 실사용 A/B가 의미 없어 --ab-measurements headroom)
 #         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--timeout 120]
 #         [--warmup-s 3] [--window-s 30] [--dry-run](실행 목록만 출력)
 #         · 시험 전용(run_bench.sh로 넘김): [--process-list-file F] [--cpu-override X] [--load-override X] [--mc2-metric cpu|load]
@@ -30,6 +37,8 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 RUN_BENCH="$HERE/run_bench.sh"
 HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
+PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
+MPLAN="p2"; REPS_AB=5; WINDOWS_SET=0; QUALITIES_SET=0; AB_MODES="run edit"; AB_MEAS="headroom real_use"
 EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
 REPS_REAL=5; REPS_HEAD=3; REPS_SWEEP=3; REPS_CW=5; SWEEP_SCALES="0.75 0.5"; PAUSE_S=10; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"
 TIMEOUT=120; WARMUP_S=""; WINDOW_S=""; DRY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""
@@ -42,8 +51,12 @@ while [ $# -gt 0 ]; do
     --resume) RESUME="$2"; shift 2 ;;
     --device-id) DEVICE_ID="$2"; shift 2 ;;
     --device-class) DEVICE_CLASS="$2"; shift 2 ;;
-    --windows) WINDOWS="$2"; shift 2 ;;
-    --qualities) QUALITIES="$2"; shift 2 ;;
+    --windows) WINDOWS="$2"; WINDOWS_SET=1; shift 2 ;;
+    --qualities) QUALITIES="$2"; QUALITIES_SET=1; shift 2 ;;
+    --plan) MPLAN="$2"; shift 2 ;;
+    --reps-ab) REPS_AB="$2"; shift 2 ;;
+    --ab-modes) AB_MODES="$2"; shift 2 ;;
+    --ab-measurements) AB_MEAS="$2"; shift 2 ;;
     --reps-real) REPS_REAL="$2"; shift 2 ;;
     --reps-headroom) REPS_HEAD="$2"; shift 2 ;;
     --reps-sweep) REPS_SWEEP="$2"; shift 2 ;;
@@ -68,10 +81,40 @@ while [ $# -gt 0 ]; do
 done
 
 # --- 계획(한 줄 = bench|kind|rep|meas|quality|window|tag|scale|home) ---------------------------------------------------
+# kind: hub = 허브 실제 장면 · puzzle<A|B>_<run|edit> = 퍼즐 실제 장면(방식·구간) · - = 대리/빈 장면
+case "$MPLAN" in p2|p3) ;; *) echo "[run_matrix] --plan must be p2 or p3" >&2; exit 2 ;; esac
+if [ "$MPLAN" = "p3" ]; then
+  [ "$WINDOWS_SET" = "1" ] || WINDOWS="1920x1080 1366x768"
+  [ "$QUALITIES_SET" = "1" ] || QUALITIES="low medium"
+fi
 PLAN=()
 first_window="${WINDOWS%% *}"
 res_of() { echo "${1%%x*}"; }
 add() { PLAN+=("$1|$2|$3|$4|$5|$6|$7|$8|$9"); }
+if [ "$MPLAN" = "p3" ]; then
+  max_p=$REPS_AB; [ "$REPS_REAL" -gt "$max_p" ] && max_p=$REPS_REAL; [ "$REPS_HEAD" -gt "$max_p" ] && max_p=$REPS_HEAD
+  r=1
+  while [ $r -le "$max_p" ]; do
+    for w in $WINDOWS; do
+      for q in $QUALITIES; do
+        [ $r -le "$REPS_REAL" ] && add BENCH-01 puzzleA_run $r real_use "$q" "$w" "$(res_of "$w")-$q" "" home
+        [ $r -le "$REPS_HEAD" ] && add BENCH-01 puzzleA_run $r headroom "$q" "$w" "$(res_of "$w")-$q" "" home
+        if [ $r -le "$REPS_AB" ]; then
+          for pm in $AB_MODES; do
+            for meas in $AB_MEAS; do
+              add BENCH-09 "puzzleA_$pm" $r "$meas" "$q" "$w" "$(res_of "$w")-$q" "" home
+              add BENCH-09 "puzzleB_$pm" $r "$meas" "$q" "$w" "$(res_of "$w")-$q" "" home
+            done
+          done
+        fi
+      done
+    done
+    r=$((r + 1))
+  done
+  REPS_CW=0; REPS_REAL_P2=0
+else
+  REPS_REAL_P2=$REPS_REAL
+fi
 r=1
 while [ $r -le "$REPS_CW" ]; do
   add BENCH-02 hub $r real_use low "$first_window" "$(res_of "$first_window")-low-cold" "" "home_cold_r$r"
@@ -79,7 +122,7 @@ while [ $r -le "$REPS_CW" ]; do
   r=$((r + 1))
 done
 r=1
-while [ $r -le "$REPS_REAL" ]; do
+while [ $r -le "$REPS_REAL_P2" ]; do
   for w in $WINDOWS; do
     add BENCH-00 - $r real_use low "$w" "$(res_of "$w")-low" "" home
     for q in $QUALITIES; do
@@ -91,6 +134,7 @@ while [ $r -le "$REPS_REAL" ]; do
   r=$((r + 1))
 done
 max_h=$REPS_HEAD; [ "$REPS_SWEEP" -gt "$max_h" ] && max_h=$REPS_SWEEP
+[ "$MPLAN" = "p3" ] && max_h=0
 r=1
 while [ $r -le "$max_h" ]; do
   if [ $r -le "$REPS_HEAD" ]; then
@@ -115,8 +159,15 @@ mc2_metric_name() {  # run_bench.sh와 같은 규칙(macOS = CPU 사용률, 그 
 }
 plan_json() {
   printf '{\n "format": "boko.bench_plan",\n "schema_version": 1,\n "launcher": "tests/performance/launcher/run_matrix.sh",\n'
-  printf ' "reps": {"real_use": %s, "headroom": %s, "sweep": %s, "cold": %s, "warm1": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_SWEEP" "$REPS_CW" "$REPS_CW"
-  printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},\n'
+  printf ' "plan": "%s",\n' "$MPLAN"
+  if [ "$MPLAN" = "p3" ]; then
+    printf ' "reps": {"real_use": %s, "headroom": %s, "pt_ab": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_AB"
+    printf ' "ab_modes": %s,\n "ab_measurements": %s,\n' "$(json_list "$AB_MODES")" "$(json_list "$AB_MEAS")"
+    printf ' "contract": {"real_use": 5, "headroom": 3, "pt_ab": 5},\n'
+  else
+    printf ' "reps": {"real_use": %s, "headroom": %s, "sweep": %s, "cold": %s, "warm1": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_SWEEP" "$REPS_CW" "$REPS_CW"
+    printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},\n'
+  fi
   printf ' "windows": %s,\n "qualities": %s,\n "sweep_scales": %s,\n "runs_planned": %s,\n' "$(json_list "$WINDOWS")" "$(json_list "$QUALITIES")" \
     "$(json_list "$SWEEP_SCALES")" "$N"
   printf ' "mc": {"wait_s": %s, "poll_s": %s, "mc2_metric": "%s", "cpu_max_pct": %s, "cpu_sample_s": %s, "load_max": %s},\n' "$MC_WAIT" "$MC_POLL" \
@@ -133,7 +184,7 @@ if [ "$DRY" = "1" ]; then
     IFS='|' read -r b k rp m q w t s h <<EOF
 $line
 EOF
-    echo "$i	$b$([ "$k" = hub ] && echo hub)	r$rp	$m	$q	$w	$t	scale=${s:-quality}	home=$h"
+    echo "$i	$b$([ "$k" != - ] && echo "$k")	r$rp	$m	$q	$w	$t	scale=${s:-quality}	home=$h"
   done
   plan_json
   exit 0
@@ -185,8 +236,9 @@ for line in "${PLAN[@]}"; do
   IFS='|' read -r b k rp m q w t s h <<EOF
 $line
 EOF
-  kind=""; scene="-"
+  kind=""; scene="-"; layout=""; pmode=""
   [ "$k" = hub ] && kind="hub" && scene="$HUB_SCENE"
+  case "$k" in puzzle*) kind="$k"; scene="$PUZZLE_SCENE"; layout="${k:6:1}"; pmode="${k#*_}" ;; esac
   if done_already "$b$kind-r$rp-$m-$t"; then skipped_done=$((skipped_done + 1)); continue; fi
   [ $ran -gt 0 ] && [ "$PAUSE_S" != "0" ] && sleep "$PAUSE_S"
   echo "[run_matrix] $i/$N $b$kind r$rp $m $t scale=${s:-quality}"
@@ -196,6 +248,7 @@ EOF
   [ -n "$PROJECT" ] && args+=(--project "$PROJECT")
   [ "$scene" != "-" ] && args+=(--scene "$scene")
   [ -n "$s" ] && args+=(--render-scale "$s")
+  [ -n "$layout" ] && args+=(--layout "$layout" --puzzle-mode "$pmode")
   [ -n "$WARMUP_S" ] && args+=(--warmup-s "$WARMUP_S")
   [ -n "$WINDOW_S" ] && args+=(--window-s "$WINDOW_S")
   "$RUN_BENCH" "${args[@]}" ${pass_test[@]+"${pass_test[@]}"} | grep -v '^\[run_bench\] session' | tee -a "$SESSION/matrix.log"

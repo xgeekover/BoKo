@@ -26,13 +26,15 @@ func _write(path: String, text: String) -> void:
 	f.close()
 
 
-## 실행 폴더 하나(런처 모양). o 키: bench, hub(bool), rep, meas, tag, fps, rss_mib, cpu_pct, gpu(Array), scope, device(Dictionary),
-## build(Dictionary), conditions(Dictionary), quality, scale, threads(-1 = 결과 파일에 없음)
+## 실행 폴더 하나(런처 모양). o 키: bench, hub(bool), kind(실행 이름의 종류 조각 — 예 puzzleA_run, hub보다 먼저), rep, meas, tag, fps, rss_mib,
+## cpu_pct, gpu(Array), scope, device(Dictionary), build(Dictionary), conditions(Dictionary), quality, scale, threads(-1 = 결과 파일에 없음),
+## content_stats(Dictionary — 퍼즐 실제 장면)
 func _run(base: String, o: Dictionary) -> String:
 	var bench := String(o.get("bench", "BENCH-02"))
 	var meas := String(o.get("meas", "real_use"))
 	var tag := String(o.get("tag", ""))
-	var run_id := "%s-%s%s-r%d-%s%s" % [STAMP, bench, "hub" if bool(o.get("hub", false)) else "", int(o.get("rep", 1)), meas,
+	var kind := String(o.get("kind", "hub" if bool(o.get("hub", false)) else ""))
+	var run_id := "%s-%s%s-r%d-%s%s" % [STAMP, bench, kind, int(o.get("rep", 1)), meas,
 			("-" + tag) if not tag.is_empty() else ""]
 	var dir := base.path_join(run_id)
 	var fps := float(o.get("fps", 40.0))
@@ -53,6 +55,8 @@ func _run(base: String, o: Dictionary) -> String:
 		"samples_1s": [{"t_s": 1.0, "cpu_process_ms_1s": 5.0, "cpu_physics_ms_1s": 0.1}], "samples": [{"nodes": 10}],
 		"frame_cpu_gpu": {"cpu_script_ms": [0.2], "player_ms": [0.1], "vm_sim_ms": [0.0], "cpu_render_ms": [2.0], "gpu_render_ms": [0.0]},
 		"gpu_timer_supported": false, "result": "COMPLETED"}
+	if o.has("content_stats"):
+		result["content_stats"] = o["content_stats"]
 	_write(dir.path_join(run_id + ".json"), JSON.stringify(result))
 	_write(dir.path_join("conditions.json"), JSON.stringify(o.get("conditions", {"load_avg_1m_before": 0.5, "load_ok": true,
 			"other_godot_processes": 0, "process_count_method": "executable_name", "power": "AC Power"})))
@@ -249,3 +253,49 @@ func test_conditions_and_build_provenance_are_reported() -> void:
 	assert_str(t).contains("판정 무효")
 	assert_str(t).contains("SKIPPED")
 	assert_str(t).contains("빌드")
+
+
+# ------------------------------------------------------------------------------------------------ P3-M 퍼즐 실제 장면 · PT-AB
+# 실행 이름 `<벤치>puzzle<A|B>_<run|edit>`(run_bench.sh·run_bench.ps1) → 장면 키 puzzle:<방식>:<구간>, BENCH-09 A/B 짝마다 Δ = (A p50 − B p50) / B p50,
+# BENCH-09 계약 반복 수 5(PT-AB), 결과 content_stats(프레임당 VM 단계·다시 실행) 요약, Windows 전체 화면 태그(fs-<품질>)는 창 "기본"
+func test_puzzle_runs_and_pt_ab_delta_are_summarized() -> void:
+	var s := _root.path_join("p3/runs/" + STAMP)
+	for rep: int in [1, 2, 3, 4, 5]:
+		# 여유 측정: A 100 FPS(10 ms) · B 125 FPS(8 ms) → Δ = (10 − 8) / 8 = +25 %
+		_run(s, {"bench": "BENCH-09", "kind": "puzzleA_run", "rep": rep, "meas": "headroom", "tag": "1920-low", "fps": 100.0,
+				"content_stats": {"vm_steps_per_frame": {"p50": 3, "p95": 40, "max": 200, "frames_at_budget": 2}, "reruns": 1,
+					"subviewport_px": [960, 600]}})
+		_run(s, {"bench": "BENCH-09", "kind": "puzzleB_run", "rep": rep, "meas": "headroom", "tag": "1920-low", "fps": 125.0})
+	# Windows 전체 화면 태그 — 3회뿐(계약 5 → 반복 수 미달), 창 크기 칸 = 기본
+	for rep2: int in [1, 2, 3]:
+		_run(s, {"bench": "BENCH-09", "kind": "puzzleA_edit", "rep": rep2, "meas": "headroom", "tag": "fs-low", "fps": 200.0})
+		_run(s, {"bench": "BENCH-09", "kind": "puzzleB_edit", "rep": rep2, "meas": "headroom", "tag": "fs-low", "fps": 100.0})
+	var got := _summarize(_root.path_join("p3"))
+	assert_int(int(got["exit"])).override_failure_message(String(got["output"])).is_equal(0)
+	var summary: Dictionary = got["summary"]
+	var a := _config(summary, "BENCH-09", "headroom", "puzzle:A:run")
+	assert_int(int(a.get("n", 0))).is_equal(5)
+	assert_int(int(a.get("n_contract", 0))).is_equal(5)
+	assert_float(float((a["vm_steps_max"] as Dictionary)["med"])).is_equal(200.0)
+	assert_float(float((a["subviewport_px"] as Dictionary)["med"])).is_equal(576000.0)
+	var ab: Array = summary["pt_ab"]
+	assert_int(ab.size()).is_equal(2)
+	var run_row: Dictionary = {}
+	var edit_row: Dictionary = {}
+	for x: Dictionary in ab:
+		if String(x["mode"]) == "run":
+			run_row = x
+		else:
+			edit_row = x
+	assert_float(float(run_row["delta_pct"])).is_equal_approx(25.0, 0.01)
+	assert_bool(bool(run_row["same_direction"])).is_true()
+	assert_bool(bool(run_row["valid"])).is_true()
+	assert_float(float(edit_row["delta_pct"])).is_equal_approx(-50.0, 0.01)            # 편집만: A 5 ms · B 10 ms
+	assert_bool(bool(edit_row["valid"])).is_false()                                      # 3/5 — 반복 수 미달
+	assert_that(edit_row["resolution_req"]).is_null()                                    # fs-low → 창 "기본"
+	var tables := String(got["tables"])
+	assert_str(tables).contains("### PT-AB 퍼즐 3D 배치 A/B")
+	assert_str(tables).contains("+25.0 %")
+	assert_str(tables).contains("퍼즐 B(Mock 비교용) 실행 중")
+	assert_str(tables).contains("반복 수 미달 3/5")
+	assert_str(tables).contains("| BENCH-09 | 퍼즐 3D 배치 A/B(PT-AB) | 측정(비교용 Mock(방식 B), 실제 장면)")

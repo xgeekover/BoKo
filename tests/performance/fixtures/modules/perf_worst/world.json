@@ -1,0 +1,73 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "perf_worst",
+  "tagline_key": "perf_worst.world.tagline",
+  "map": {
+    "order": 99,
+    "map_anchor": "island_1"
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#8fd3ff",
+      "sky_bottom": "#e9f8ff",
+      "tile_top": "#7bd36a",
+      "tile_side": "#b07d4f",
+      "accent": "#ffcf4a",
+      "fog": "#dff3ff"
+    },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": null
+  },
+  "npcs": [
+    {
+      "npc_id": "perf_worst.npc_a",
+      "name_key": "perf_worst.npc.npc_a.name",
+      "rig": "core.rig.npc_basic",
+      "hub_anchor": "NpcA",
+      "idle_line_keys": [
+        "perf_worst.npc.npc_a.idle.1"
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "perf_worst.m01",
+      "npc_id": "perf_worst.npc_a",
+      "title_key": "perf_worst.mission.m01.title",
+      "intro_keys": [
+        "perf_worst.mission.m01.intro.1"
+      ],
+      "outro_keys": [],
+      "stage_ids": [
+        "perf_worst.s01"
+      ],
+      "unlock": null,
+      "rewards": null
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "perf_worst.obj_perf",
+      "category": "sequencing",
+      "level": 1,
+      "title_key": "perf_worst.obj.obj_perf.title",
+      "description_key": "perf_worst.obj.obj_perf.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": []
+}

@@ -7,9 +7,16 @@ extends Node
 ##     tools/development/build_windows_bench.sh가 실행 파일 옆에 `override.cfg`(application/run/main_scene = 이 씬)를 둔다 →
 ##     `<BoKo_bench> --fullscreen -- --bench=BENCH-02 …`. `--bench`가 없으면 보통 게임 메인 씬(main.tscn)으로 넘긴다(HANDOFF).
 ##   · 에디터 바이너리(참고값 — §2.2): `godot --path . res://tests/performance/bench/bench_runner.tscn -- --bench=…`
-##   인수: --bench=BENCH-00|01|02 [--rep=1] [--quality=low|medium|high]
-##       [--measurement=real_use|headroom] [--warmup=3] [--window=30] [--bench-out=<폴더>] [--run-id=<id>] [--scene=res://…(BENCH-02)]
+##   인수: --bench=BENCH-00|01|02|09 [--rep=1] [--quality=low|medium|high]
+##       [--measurement=real_use|headroom] [--warmup=3] [--window=30] [--bench-out=<폴더>] [--run-id=<id>] [--scene=res://…(BENCH-01·02)]
 ##       [--render-scale=<0.5~1.0>] [--device-id=RD-LOW-01] [--device-class=low] [--build-commit=<hash>] [--build-dirty=true|false]
+##       [--layout=A|B] [--puzzle-mode=run|edit] [--puzzle-program=worst|busy](퍼즐 장면 — BENCH-01 실제 장면·BENCH-09, busy = Q-G2 측정용)
+##   장면(P3-M): BENCH-01 `--scene=res://tests/performance/bench/bench_puzzle.tscn` = **실제 퍼즐 장면**(제품 셸·퍼즐 화면·PuzzleStage·견본 모듈
+##     perf_worst — bench_puzzle.gd 머리 주석), 없으면 대리 장면(standin). BENCH-09 = 같은 퍼즐 장면(PUZZLE_SCENE)의 배치 방식 --layout=A(제품
+##     SubViewport)·B(전체 화면 3D — 비교용 Mock, PT-AB). 장면 루트에 bench_is_ready()가 있으면 true가 될 때까지 워밍업을 시작하지 않고(셸 부팅·
+##     퍼즐 화면 조립이 측정 창에 들지 않게 — 상한 READY_MAX_S, 넘거나 bench_failed()가 비어 있지 않으면 ABORTED), bench_stats()가 있으면 결과에
+##     `content_stats`(상위 집합 칸 — §7.2 schema_version 1 유지)로 싣고, bench_cleanup()이 있으면 결과를 쓴 뒤 끝내기 전에 부른다(퍼즐 장면 = 단일
+##     인스턴스 잠금 풀기 — 다음 실행이 막히지 않게).
 ##   빌드 출처(결과 `build` — MC-6, Phase 2 수정 라운드 B-08): --build-commit·--build-dirty를 주면 그 값(source "args"), 없으면 **실행 파일 옆
 ##   build_info.json**(벤치 빌드 — tools/development/build_windows_bench.sh가 커밋·dirty·파일별 SHA-256을 쓴다 — source "build_info.json",
 ##   + pck_sha256), 둘 다 없으면 git_commit "unknown"·git_dirty null(source "none" — 깨끗하다고 적지 않는다).
@@ -30,6 +37,9 @@ const EXIT_BAD_ARGS: int = 2
 const EXIT_NOT_BENCH: int = 3
 const GAME_MAIN_SCENE: String = "res://presentation/app/main.tscn"   # project.godot run/main_scene(ARCHITECTURE §7.1)
 const BUILD_INFO_FILE: String = "build_info.json"
+const PUZZLE_SCENE: String = "res://tests/performance/bench/bench_puzzle.tscn"
+const SCENE_BENCHES: Array[String] = ["BENCH-01", "BENCH-02", "BENCH-09"]   # --scene=을 받는 벤치(BENCH-09는 늘 PUZZLE_SCENE)
+const READY_MAX_S: float = 60.0
 
 var _args: Dictionary = {}
 var _sampler: PerfSampler = null
@@ -41,6 +51,8 @@ var _quality_report: Dictionary = {}
 var _run_id: String = ""
 var _done: bool = false
 var _measure_marked: bool = false
+var _waiting_ready: bool = false
+var _ready_deadline_usec: int = 0
 
 
 func _ready() -> void:
@@ -55,7 +67,7 @@ func _ready() -> void:
 		print("BOKO_BENCH RESULT: HANDOFF reason=no_bench_argument scene=%s" % GAME_MAIN_SCENE)
 		get_tree().change_scene_to_file.call_deferred(GAME_MAIN_SCENE)
 		return
-	if not BenchScenes.supported_ids().has(bench_id):
+	if not (BenchScenes.supported_ids().has(bench_id) or SCENE_BENCHES.has(bench_id)):
 		_refuse(bench_id, "unknown_bench", EXIT_BAD_ARGS)
 		return
 	var measurement := String(_args.get("measurement", "real_use"))
@@ -86,19 +98,51 @@ func _ready() -> void:
 	var window := float(_args.get("window", DEFAULT_WINDOW_S))
 	var rep := int(_args.get("rep", 1))
 	_run_id = String(_args.get("run_id", make_run_id(bench_id, rep)))
+	_args["warmup_s"] = warmup
+	_args["window_s"] = window
+	_args["quality_name"] = String(quality)
+	_sampler.run_finished.connect(_on_finished)
+	var root: Node = _content["root"] as Node
+	if root.has_method(&"bench_is_ready"):
+		_waiting_ready = true                                    # 장면이 준비될 때까지 워밍업을 미룬다(머리 주석)
+		_ready_deadline_usec = Time.get_ticks_usec() + int(READY_MAX_S * 1000000.0)
+	else:
+		_begin_measure()
+
+
+func _begin_measure() -> void:
+	_waiting_ready = false
+	var bench_id := String(_args.get("bench", ""))
+	var warmup := float(_args.get("warmup_s", DEFAULT_WARMUP_S))
+	var window := float(_args.get("window_s", DEFAULT_WINDOW_S))
+	var rep := int(_args.get("rep", 1))
 	_started_unix = int(Time.get_unix_time_from_system())
 	_start_usec = Time.get_ticks_usec()
 	_deadline_usec = _start_usec + int((warmup + window + SAFETY_EXTRA_S) * 1000000.0)
-	_args["warmup_s"] = warmup
-	_sampler.run_finished.connect(_on_finished)
 	_sampler.start_run(bench_id, rep, warmup, window)
 	print("BOKO_MARK bench_start t=%d bench=%s rep=%d quality=%s measurement=%s content=%s" % [Time.get_ticks_msec(), bench_id, rep,
-			String(quality), measurement, String(_content.get("content", ""))])
+			String(_args.get("quality_name", "")), String(_args.get("measurement", "")), String(_content.get("content", ""))])
 
 
 func _process(_delta: float) -> void:
 	if _done or _sampler == null:
 		return
+	if _waiting_ready:
+		var root: Node = _content["root"] as Node
+		var why: String = String(root.call(&"bench_failed")) if root.has_method(&"bench_failed") else ""
+		if why.is_empty() and Time.get_ticks_usec() > _ready_deadline_usec:
+			why = "content_not_ready_%ds" % int(READY_MAX_S)
+		if not why.is_empty():
+			_begin_measure()
+			_sampler.abort("content_setup_failed: " + why)
+			return
+		if bool(root.call(&"bench_is_ready")):
+			_begin_measure()
+		else:
+			var animate0: Callable = _content.get("animate", Callable())
+			if animate0.is_valid():
+				animate0.call(-1.0)
+			return
 	_sampler.frame()
 	if _done:
 		return
@@ -115,11 +159,11 @@ func _process(_delta: float) -> void:
 
 
 ## 사용자 인수(`--` 뒤) → 사전. 키: bench, rep, quality, measurement, warmup, window, bench_out, run_id, scene, render_scale, device_id,
-## device_class, build_commit, build_dirty. 모르는 인수는 무시한다.
+## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program. 모르는 인수는 무시한다.
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	var keys: Array[String] = ["bench", "rep", "quality", "measurement", "warmup", "window", "bench-out", "run-id", "scene",
-			"render-scale", "device-id", "device-class", "build-commit", "build-dirty"]
+			"render-scale", "device-id", "device-class", "build-commit", "build-dirty", "layout", "puzzle-mode", "puzzle-program"]
 	for a: String in args:
 		for k: String in keys:
 			var prefix := "--%s=" % k
@@ -170,7 +214,9 @@ static func make_run_id(bench_id: String, rep: int) -> String:
 
 func _build_content(bench_id: String) -> Dictionary:
 	var scene_path := String(_args.get("scene", ""))
-	if bench_id == "BENCH-02" and not scene_path.is_empty():
+	if bench_id == "BENCH-09":
+		scene_path = PUZZLE_SCENE                                # 배치 방식 A/B는 늘 실제 퍼즐 장면으로(PT-AB)
+	if SCENE_BENCHES.has(bench_id) and not scene_path.is_empty():
 		if not ResourceLoader.exists(scene_path):
 			return {}
 		var ps := load(scene_path) as PackedScene
@@ -188,6 +234,9 @@ func _build_content(bench_id: String) -> Dictionary:
 func _on_finished() -> void:
 	_done = true
 	var result := _sampler.build_result(_meta())
+	var root: Node = _content.get("root") as Node
+	if root != null and root.has_method(&"bench_stats"):
+		result["content_stats"] = root.call(&"bench_stats")     # 상위 집합 칸(머리 주석)
 	var out_dir := String(_args.get("bench_out", DEFAULT_OUT))
 	if out_dir.begins_with("user://") or out_dir.begins_with("res://"):
 		out_dir = ProjectSettings.globalize_path(out_dir)
@@ -198,6 +247,8 @@ func _on_finished() -> void:
 	if written:
 		f.store_string(PerfSampler.to_json_text(result))
 		f.close()
+	if root != null and root.has_method(&"bench_cleanup"):
+		root.call(&"bench_cleanup")                             # 장면 정리(퍼즐 장면 = 단일 인스턴스 잠금 풀기·셸 서비스 정리)
 	var summ: Dictionary = result["summary"]
 	var status := String(result["result"])
 	print("BOKO_BENCH RESULT: %s bench=%s rep=%d file=%s written=%s frames=%d fps_avg=%s gpu_timer=%s" % [status,
@@ -248,6 +299,8 @@ func _meta() -> Dictionary:
 				"vsync": DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED, "max_fps": Engine.max_fps,
 				"ui_scale": get_window().content_scale_factor, "render_scale": vp.scaling_3d_scale,
 				"measurement": String(_args.get("measurement", "real_use")), "content": String(_content.get("content", "")),
+				"puzzle_layout": String(_args.get("layout", "A")).to_upper() if String(_content.get("content", "")) == "scene:" + PUZZLE_SCENE else "",
+				"puzzle_mode": String(_args.get("puzzle_mode", "run")) if String(_content.get("content", "")) == "scene:" + PUZZLE_SCENE else "",
 				"quality_applied": _quality_report.duplicate(), "display_server": DisplayServer.get_name()},
 		"conditions": {"load_avg_1m_before": -1.0, "other_godot_processes": -1, "power": "",
 				"notes": "conditions are recorded by the launcher (conditions.json)"},

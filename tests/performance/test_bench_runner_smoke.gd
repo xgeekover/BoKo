@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const RUNNER := "res://tests/performance/bench/bench_runner.tscn"
 const OUT_REL := "test/bench_smoke"
+const PUZZLE_SCENE := "res://tests/performance/bench/bench_puzzle.tscn"
 
 
 func _run(args: Array[String]) -> Dictionary:
@@ -79,4 +80,46 @@ func test_bench_02_runs_the_assembled_hub_scene() -> void:
 	assert_int(int(applied["shadow_lights"])).is_equal(0)
 	var player_ms: Array = (res["frame_cpu_gpu"] as Dictionary)["player_ms"]   # 플레이어 물리 처리 계측 구간(§1.2 cpu_script_ms)
 	assert_float(float(player_ms.max())).is_greater(0.0)
+	SubprocessRunner.remove_tree(out_dir)
+
+
+## P3-M: BENCH-01 실제 퍼즐 장면(bench_puzzle.tscn — 제품 셸 + 퍼즐 화면 + PuzzleStage + 견본 모듈 perf_worst)과 BENCH-09 방식 B(비교용 Mock).
+## 셸 부팅·퍼즐 조립이 끝난 뒤에 측정이 시작되고(bench_is_ready), 실행 중이면 vm_sim·editor 계측 구간에 값이 있고, 결과에 content_stats
+## (방식·구간·300노드·프레임당 VM 단계)가 들어가는지 본다(headless — 렌더 수치 확인 아님, 오류 줄 0).
+func test_puzzle_scene_runs_layout_a_and_b() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_puzzle")
+	var cases: Array[Array] = [["BENCH-01", "A", "run"], ["BENCH-09", "B", "edit"]]
+	for c: Array in cases:
+		var bench := String(c[0])
+		var run_id := "smoke_puzzle_%s_%s" % [c[1], c[2]]
+		var args: Array[String] = ["--bench=" + bench, "--warmup=0.3", "--window=1.5", "--quality=low", "--bench-out=" + out_dir,
+				"--run-id=" + run_id, "--device-id=CI", "--build-commit=test", "--layout=" + String(c[1]), "--puzzle-mode=" + String(c[2])]
+		if bench == "BENCH-01":
+			args.append("--scene=" + PUZZLE_SCENE)
+		var r := _run(args)
+		var text := String(r["output"])
+		assert_int(int(r["exit"])).override_failure_message(text).is_equal(0)
+		assert_str(text).contains("BOKO_BENCH RESULT: COMPLETED bench=%s rep=1 file=%s.json written=true" % [bench, run_id])
+		assert_str(text).not_contains("SCRIPT ERROR")
+		assert_str(text).not_contains("ERROR:")
+		var parser := JSON.new()
+		assert_int(parser.parse(FileAccess.get_file_as_string(out_dir.path_join(run_id + ".json")))).is_equal(OK)
+		var res: Dictionary = parser.data
+		var settings: Dictionary = res["settings"]
+		assert_str(String(settings["content"])).is_equal("scene:" + PUZZLE_SCENE)
+		assert_str(String(settings["puzzle_layout"])).is_equal(String(c[1]))
+		assert_str(String(settings["puzzle_mode"])).is_equal(String(c[2]))
+		var cs: Dictionary = res["content_stats"]
+		assert_str(String(cs["failed"])).is_empty()
+		assert_int(int(cs["program_nodes"])).is_equal(300)
+		assert_str(String(cs["stage_id"])).is_equal("perf_worst.s01")
+		var fc: Dictionary = res["frame_cpu_gpu"]
+		if String(c[1]) == "A":
+			assert_array(fc["measured_viewports"] as Array).is_equal(["root", "puzzle_board"])
+			assert_float(float((fc["vm_sim_ms"] as Array).max())).is_greater(0.0)          # 실행 중 — tick 계측 구간
+			assert_int(int((cs["vm_steps_per_frame"] as Dictionary)["max"])).is_greater(0)
+		else:
+			assert_array(fc["measured_viewports"] as Array).is_equal(["root"])              # B: 3D는 루트 뷰포트(SubViewport 3D 끔)
+			assert_int(int((cs["vm_steps_per_frame"] as Dictionary)["max"])).is_equal(0)  # 편집만 — VM 단계 없음
+			assert_str(String(cs["layout_kind"])).contains("Mock")
 	SubprocessRunner.remove_tree(out_dir)

@@ -1,0 +1,1449 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "perf_worst.s01",
+  "mission_id": "perf_worst.m01",
+  "kind": "normal",
+  "title_key": "perf_worst.stage.s01.title",
+  "briefing_key": "perf_worst.stage.s01.briefing",
+  "learning": {
+    "objectives": [
+      "perf_worst.obj_perf"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      16,
+      16
+    ],
+    "tiles": [
+      "................",
+      ".G....#......#..",
+      ".....#......#...",
+      "....__....~~....",
+      "...#__....~~....",
+      "..#.__...#~~....",
+      ".#..__..#.~~....",
+      "....__.#..~~..#.",
+      "....__#...~~.#..",
+      "....__....~~#...",
+      "....__....~~....",
+      "...#__....~~....",
+      "..#.__...#~~....",
+      ".#......#.......",
+      ".......#......#.",
+      "................"
+    ],
+    "heights": [
+      "0000000000000000",
+      "0074180296307010",
+      "0307408529630740",
+      "0630001852003070",
+      "0960004185006300",
+      "0206007410009630",
+      "0029000701002960",
+      "0852003074005200",
+      "0185000307008020",
+      "0418009630000850",
+      "0741002963004180",
+      "0070005296007410",
+      "0307008520000740",
+      "0030741802963070",
+      "0963074085296300",
+      "0000000000000000"
+    ]
+  },
+  "entities": [
+    {
+      "id": "belt_top_1",
+      "type": "conveyor",
+      "cell": [
+        4,
+        0
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_top_2",
+      "type": "conveyor",
+      "cell": [
+        5,
+        0
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_top_3",
+      "type": "conveyor",
+      "cell": [
+        6,
+        0
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_top_4",
+      "type": "conveyor",
+      "cell": [
+        7,
+        0
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_right_1",
+      "type": "conveyor",
+      "cell": [
+        15,
+        4
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "belt_right_2",
+      "type": "conveyor",
+      "cell": [
+        15,
+        5
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "belt_right_3",
+      "type": "conveyor",
+      "cell": [
+        15,
+        6
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "belt_right_4",
+      "type": "conveyor",
+      "cell": [
+        15,
+        7
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "coin_ring_1",
+      "type": "coin",
+      "cell": [
+        10,
+        0
+      ]
+    },
+    {
+      "id": "coin_ring_2",
+      "type": "coin",
+      "cell": [
+        12,
+        0
+      ]
+    },
+    {
+      "id": "coin_ring_3",
+      "type": "coin",
+      "cell": [
+        15,
+        10
+      ]
+    },
+    {
+      "id": "coin_ring_4",
+      "type": "coin",
+      "cell": [
+        9,
+        15
+      ]
+    },
+    {
+      "id": "coin_ring_5",
+      "type": "coin",
+      "cell": [
+        5,
+        15
+      ]
+    },
+    {
+      "id": "coin_ring_6",
+      "type": "coin",
+      "cell": [
+        0,
+        9
+      ]
+    },
+    {
+      "id": "bridge_v_1",
+      "type": "bridge",
+      "cell": [
+        4,
+        3
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_v_2",
+      "type": "bridge",
+      "cell": [
+        4,
+        4
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_v_3",
+      "type": "bridge",
+      "cell": [
+        4,
+        5
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_v_4",
+      "type": "bridge",
+      "cell": [
+        4,
+        6
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_w_1",
+      "type": "bridge",
+      "cell": [
+        10,
+        3
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_w_2",
+      "type": "bridge",
+      "cell": [
+        11,
+        4
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_w_3",
+      "type": "bridge",
+      "cell": [
+        10,
+        6
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "bridge_w_4",
+      "type": "bridge",
+      "cell": [
+        11,
+        7
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+        5,
+        7
+      ],
+      "params": {
+        "period": 2,
+        "solid_ticks": 1,
+        "phase": 0
+      }
+    },
+    {
+      "id": "cloud_2",
+      "type": "timed_platform",
+      "cell": [
+        4,
+        8
+      ],
+      "params": {
+        "period": 4,
+        "solid_ticks": 2,
+        "phase": 1
+      }
+    },
+    {
+      "id": "cloud_3",
+      "type": "timed_platform",
+      "cell": [
+        5,
+        8
+      ],
+      "params": {
+        "period": 6,
+        "solid_ticks": 3,
+        "phase": 2
+      }
+    },
+    {
+      "id": "cloud_4",
+      "type": "timed_platform",
+      "cell": [
+        4,
+        9
+      ],
+      "params": {
+        "period": 8,
+        "solid_ticks": 1,
+        "phase": 3
+      }
+    },
+    {
+      "id": "cloud_5",
+      "type": "timed_platform",
+      "cell": [
+        5,
+        9
+      ],
+      "params": {
+        "period": 2,
+        "solid_ticks": 2,
+        "phase": 0
+      }
+    },
+    {
+      "id": "cloud_6",
+      "type": "timed_platform",
+      "cell": [
+        4,
+        10
+      ],
+      "params": {
+        "period": 4,
+        "solid_ticks": 3,
+        "phase": 1
+      }
+    },
+    {
+      "id": "cloud_7",
+      "type": "timed_platform",
+      "cell": [
+        5,
+        10
+      ],
+      "params": {
+        "period": 6,
+        "solid_ticks": 1,
+        "phase": 2
+      }
+    },
+    {
+      "id": "cloud_8",
+      "type": "timed_platform",
+      "cell": [
+        4,
+        11
+      ],
+      "params": {
+        "period": 8,
+        "solid_ticks": 2,
+        "phase": 3
+      }
+    },
+    {
+      "id": "switch_1",
+      "type": "switch",
+      "cell": [
+        3,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_v_1"
+        ]
+      }
+    },
+    {
+      "id": "switch_2",
+      "type": "switch",
+      "cell": [
+        4,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_v_2"
+        ]
+      }
+    },
+    {
+      "id": "switch_3",
+      "type": "switch",
+      "cell": [
+        5,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_v_3"
+        ]
+      }
+    },
+    {
+      "id": "switch_4",
+      "type": "switch",
+      "cell": [
+        7,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_v_4"
+        ]
+      }
+    },
+    {
+      "id": "switch_5",
+      "type": "switch",
+      "cell": [
+        8,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_w_1"
+        ]
+      }
+    },
+    {
+      "id": "switch_6",
+      "type": "switch",
+      "cell": [
+        9,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_w_2"
+        ]
+      }
+    },
+    {
+      "id": "switch_7",
+      "type": "switch",
+      "cell": [
+        10,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_w_3"
+        ]
+      }
+    },
+    {
+      "id": "switch_8",
+      "type": "switch",
+      "cell": [
+        11,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_w_4"
+        ]
+      }
+    },
+    {
+      "id": "key_1",
+      "type": "key",
+      "cell": [
+        12,
+        1
+      ]
+    },
+    {
+      "id": "key_2",
+      "type": "key",
+      "cell": [
+        14,
+        1
+      ]
+    },
+    {
+      "id": "key_3",
+      "type": "key",
+      "cell": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "key_4",
+      "type": "key",
+      "cell": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "key_5",
+      "type": "key",
+      "cell": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "key_6",
+      "type": "key",
+      "cell": [
+        6,
+        2
+      ]
+    },
+    {
+      "id": "key_7",
+      "type": "key",
+      "cell": [
+        7,
+        2
+      ]
+    },
+    {
+      "id": "key_8",
+      "type": "key",
+      "cell": [
+        8,
+        2
+      ]
+    },
+    {
+      "id": "door_1",
+      "type": "door",
+      "cell": [
+        9,
+        2
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_2",
+      "type": "door",
+      "cell": [
+        10,
+        2
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_3",
+      "type": "door",
+      "cell": [
+        11,
+        2
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_4",
+      "type": "door",
+      "cell": [
+        13,
+        2
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_5",
+      "type": "door",
+      "cell": [
+        14,
+        2
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_6",
+      "type": "door",
+      "cell": [
+        1,
+        3
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_7",
+      "type": "door",
+      "cell": [
+        2,
+        3
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "door_8",
+      "type": "door",
+      "cell": [
+        3,
+        3
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "pkg_1",
+      "type": "package",
+      "cell": [
+        6,
+        3
+      ]
+    },
+    {
+      "id": "pkg_2",
+      "type": "package",
+      "cell": [
+        7,
+        3
+      ]
+    },
+    {
+      "id": "pkg_3",
+      "type": "package",
+      "cell": [
+        8,
+        3
+      ]
+    },
+    {
+      "id": "pkg_4",
+      "type": "package",
+      "cell": [
+        9,
+        3
+      ]
+    },
+    {
+      "id": "pkg_5",
+      "type": "package",
+      "cell": [
+        12,
+        3
+      ]
+    },
+    {
+      "id": "pkg_6",
+      "type": "package",
+      "cell": [
+        13,
+        3
+      ]
+    },
+    {
+      "id": "pkg_7",
+      "type": "package",
+      "cell": [
+        14,
+        3
+      ]
+    },
+    {
+      "id": "pkg_8",
+      "type": "package",
+      "cell": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "npc_1",
+      "type": "npc",
+      "cell": [
+        2,
+        4
+      ],
+      "params": {
+        "npc_id": "perf_worst.npc_a",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "perf_worst.npc.npc_a.thanks"
+      }
+    },
+    {
+      "id": "npc_2",
+      "type": "npc",
+      "cell": [
+        6,
+        4
+      ],
+      "params": {
+        "npc_id": "perf_worst.npc_a",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "perf_worst.npc.npc_a.thanks"
+      }
+    },
+    {
+      "id": "npc_3",
+      "type": "npc",
+      "cell": [
+        7,
+        4
+      ],
+      "params": {
+        "npc_id": "perf_worst.npc_a",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "perf_worst.npc.npc_a.thanks"
+      }
+    },
+    {
+      "id": "npc_4",
+      "type": "npc",
+      "cell": [
+        8,
+        4
+      ],
+      "params": {
+        "npc_id": "perf_worst.npc_a",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "perf_worst.npc.npc_a.thanks"
+      }
+    },
+    {
+      "id": "gem_1",
+      "type": "gem",
+      "cell": [
+        9,
+        4
+      ]
+    },
+    {
+      "id": "gem_2",
+      "type": "gem",
+      "cell": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "gem_3",
+      "type": "gem",
+      "cell": [
+        13,
+        4
+      ]
+    },
+    {
+      "id": "gem_4",
+      "type": "gem",
+      "cell": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "gem_5",
+      "type": "gem",
+      "cell": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "gem_6",
+      "type": "gem",
+      "cell": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "gem_7",
+      "type": "gem",
+      "cell": [
+        6,
+        5
+      ]
+    },
+    {
+      "id": "gem_8",
+      "type": "gem",
+      "cell": [
+        7,
+        5
+      ]
+    },
+    {
+      "id": "gem_9",
+      "type": "gem",
+      "cell": [
+        8,
+        5
+      ]
+    },
+    {
+      "id": "gem_10",
+      "type": "gem",
+      "cell": [
+        12,
+        5
+      ]
+    },
+    {
+      "id": "gem_11",
+      "type": "gem",
+      "cell": [
+        13,
+        5
+      ]
+    },
+    {
+      "id": "gem_12",
+      "type": "gem",
+      "cell": [
+        14,
+        5
+      ]
+    },
+    {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+        2,
+        6
+      ]
+    },
+    {
+      "id": "coin_2",
+      "type": "coin",
+      "cell": [
+        3,
+        6
+      ]
+    },
+    {
+      "id": "coin_3",
+      "type": "coin",
+      "cell": [
+        6,
+        6
+      ]
+    },
+    {
+      "id": "coin_4",
+      "type": "coin",
+      "cell": [
+        7,
+        6
+      ]
+    },
+    {
+      "id": "coin_5",
+      "type": "coin",
+      "cell": [
+        9,
+        6
+      ]
+    },
+    {
+      "id": "coin_6",
+      "type": "coin",
+      "cell": [
+        12,
+        6
+      ]
+    },
+    {
+      "id": "coin_7",
+      "type": "coin",
+      "cell": [
+        13,
+        6
+      ]
+    },
+    {
+      "id": "coin_8",
+      "type": "coin",
+      "cell": [
+        14,
+        6
+      ]
+    },
+    {
+      "id": "coin_9",
+      "type": "coin",
+      "cell": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": "coin_10",
+      "type": "coin",
+      "cell": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "coin_11",
+      "type": "coin",
+      "cell": [
+        3,
+        7
+      ]
+    },
+    {
+      "id": "coin_12",
+      "type": "coin",
+      "cell": [
+        6,
+        7
+      ]
+    },
+    {
+      "id": "coin_13",
+      "type": "coin",
+      "cell": [
+        8,
+        7
+      ]
+    },
+    {
+      "id": "coin_14",
+      "type": "coin",
+      "cell": [
+        9,
+        7
+      ]
+    },
+    {
+      "id": "rock_1",
+      "type": "obstacle",
+      "cell": [
+        12,
+        7
+      ],
+      "params": {
+        "variant": "rock"
+      }
+    },
+    {
+      "id": "rock_2",
+      "type": "obstacle",
+      "cell": [
+        13,
+        7
+      ],
+      "params": {
+        "variant": "crate"
+      }
+    },
+    {
+      "id": "rock_3",
+      "type": "obstacle",
+      "cell": [
+        1,
+        8
+      ],
+      "params": {
+        "variant": "rock"
+      }
+    },
+    {
+      "id": "rock_4",
+      "type": "obstacle",
+      "cell": [
+        2,
+        8
+      ],
+      "params": {
+        "variant": "crate"
+      }
+    },
+    {
+      "id": "rock_5",
+      "type": "obstacle",
+      "cell": [
+        3,
+        8
+      ],
+      "params": {
+        "variant": "rock"
+      }
+    },
+    {
+      "id": "rock_6",
+      "type": "obstacle",
+      "cell": [
+        7,
+        8
+      ],
+      "params": {
+        "variant": "crate"
+      }
+    },
+    {
+      "id": "rock_7",
+      "type": "obstacle",
+      "cell": [
+        8,
+        8
+      ],
+      "params": {
+        "variant": "rock"
+      }
+    },
+    {
+      "id": "rock_8",
+      "type": "obstacle",
+      "cell": [
+        9,
+        8
+      ],
+      "params": {
+        "variant": "crate"
+      }
+    },
+    {
+      "id": "belt_in_1",
+      "type": "conveyor",
+      "cell": [
+        12,
+        8
+      ],
+      "params": {
+        "dir": "N"
+      }
+    },
+    {
+      "id": "belt_in_2",
+      "type": "conveyor",
+      "cell": [
+        14,
+        8
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_in_3",
+      "type": "conveyor",
+      "cell": [
+        1,
+        9
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "belt_in_4",
+      "type": "conveyor",
+      "cell": [
+        2,
+        9
+      ],
+      "params": {
+        "dir": "W"
+      }
+    },
+    {
+      "id": "belt_in_5",
+      "type": "conveyor",
+      "cell": [
+        3,
+        9
+      ],
+      "params": {
+        "dir": "N"
+      }
+    },
+    {
+      "id": "belt_in_6",
+      "type": "conveyor",
+      "cell": [
+        6,
+        9
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_in_7",
+      "type": "conveyor",
+      "cell": [
+        7,
+        9
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "belt_in_8",
+      "type": "conveyor",
+      "cell": [
+        8,
+        9
+      ],
+      "params": {
+        "dir": "W"
+      }
+    },
+    {
+      "id": "belt_in_9",
+      "type": "conveyor",
+      "cell": [
+        9,
+        9
+      ],
+      "params": {
+        "dir": "N"
+      }
+    },
+    {
+      "id": "belt_in_10",
+      "type": "conveyor",
+      "cell": [
+        13,
+        9
+      ],
+      "params": {
+        "dir": "E"
+      }
+    },
+    {
+      "id": "belt_in_11",
+      "type": "conveyor",
+      "cell": [
+        14,
+        9
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "belt_in_12",
+      "type": "conveyor",
+      "cell": [
+        1,
+        10
+      ],
+      "params": {
+        "dir": "W"
+      }
+    },
+    {
+      "id": "device_1",
+      "type": "device",
+      "cell": [
+        2,
+        10
+      ]
+    },
+    {
+      "id": "device_2",
+      "type": "device",
+      "cell": [
+        3,
+        10
+      ]
+    },
+    {
+      "id": "device_3",
+      "type": "device",
+      "cell": [
+        6,
+        10
+      ]
+    },
+    {
+      "id": "device_4",
+      "type": "device",
+      "cell": [
+        7,
+        10
+      ]
+    },
+    {
+      "id": "device_5",
+      "type": "device",
+      "cell": [
+        8,
+        10
+      ]
+    },
+    {
+      "id": "device_6",
+      "type": "device",
+      "cell": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": "device_7",
+      "type": "device",
+      "cell": [
+        12,
+        10
+      ]
+    },
+    {
+      "id": "device_8",
+      "type": "device",
+      "cell": [
+        13,
+        10
+      ]
+    },
+    {
+      "id": "fuel_1",
+      "type": "fuel_cell",
+      "cell": [
+        14,
+        10
+      ],
+      "params": {
+        "amount": 1
+      }
+    },
+    {
+      "id": "fuel_2",
+      "type": "fuel_cell",
+      "cell": [
+        1,
+        11
+      ],
+      "params": {
+        "amount": 2
+      }
+    },
+    {
+      "id": "fuel_3",
+      "type": "fuel_cell",
+      "cell": [
+        2,
+        11
+      ],
+      "params": {
+        "amount": 3
+      }
+    },
+    {
+      "id": "fuel_4",
+      "type": "fuel_cell",
+      "cell": [
+        6,
+        11
+      ],
+      "params": {
+        "amount": 4
+      }
+    },
+    {
+      "id": "fuel_5",
+      "type": "fuel_cell",
+      "cell": [
+        7,
+        11
+      ],
+      "params": {
+        "amount": 5
+      }
+    },
+    {
+      "id": "fuel_6",
+      "type": "fuel_cell",
+      "cell": [
+        8,
+        11
+      ],
+      "params": {
+        "amount": 6
+      }
+    },
+    {
+      "id": "fuel_7",
+      "type": "fuel_cell",
+      "cell": [
+        9,
+        11
+      ],
+      "params": {
+        "amount": 7
+      }
+    },
+    {
+      "id": "fuel_8",
+      "type": "fuel_cell",
+      "cell": [
+        12,
+        11
+      ],
+      "params": {
+        "amount": 8
+      }
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "wait",
+      "interact",
+      "repeat_times",
+      "repeat_until",
+      "repeat_forever",
+      "if",
+      "if_else",
+      "sense_blocked",
+      "sense_item",
+      "sense_goal",
+      "logic_not",
+      "logic_and",
+      "logic_or",
+      "variable_set",
+      "variable_change",
+      "value_variable",
+      "value_number"
+    ],
+    "max_variables": 2
+  },
+  "par": {
+    "blocks": 3,
+    "commands": 3
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "perf_worst.stage.s01.hint.1"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n2",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n3",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 3
+      },
+      "note": "BENCH-01 최악 견본 — 기준 해답(벤치가 돌리는 300노드 프로그램은 tests/performance/bench/bench_puzzle.gd)"
+    }
+  ]
+}

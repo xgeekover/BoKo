@@ -436,3 +436,54 @@ func test_plans_meet_contract_repetitions_and_live_in_the_repository() -> void:
 	var rr := _sh(MATRIX, again, 300)
 	assert_str(String(rr["output"])).contains("planned 11 · ran 0 · already done 11")
 	assert_int(_run_dirs(m.path_join("runs")).size()).is_equal(11)
+
+
+# ------------------------------------------------------------------------------------------------ P3-M 퍼즐 실제 장면 · PT-AB 행렬
+# run_bench.sh: 퍼즐 장면(--scene=…/bench_puzzle.tscn · BENCH-09)은 실행 이름 종류 조각이 puzzle<방식>_<구간>이고 --layout·--puzzle-mode를 실행기에
+# 넘긴다(허브 장면은 그대로 hub). run_matrix.sh --plan p3: BENCH-01 실제 + BENCH-09 A/B 번갈아(이웃한 실행은 설정이 다르다), 계획 반복 수·축소 칸이 plan.json에.
+func test_puzzle_runs_are_named_and_planned() -> void:
+	var exe := _fake_exe("bin")
+	var quiet := _list("quiet.txt", QUIET)
+	var out := _root.path_join("pz")
+	var r := _sh(LAUNCHER, ["--exe", exe, "--out", out, "--bench", "BENCH-09", "--layout", "B", "--puzzle-mode", "edit", "--measurement",
+			"headroom", "--tag", "1920-low", "--mc-wait", "0"] + _calm(quiet), 120)
+	assert_int(int(r["exit"])).override_failure_message(String(r["output"])).is_equal(0)
+	var dirs := _run_dirs(out)
+	assert_int(dirs.size()).is_equal(1)
+	assert_str(dirs[0].get_file()).ends_with("-BENCH-09puzzleB_edit-r1-headroom-1920-low")
+	var args_text := FileAccess.get_file_as_string(dirs[0].path_join("args.txt"))
+	assert_str(args_text).contains("--layout=B")
+	assert_str(args_text).contains("--puzzle-mode=edit")
+	var out2 := _root.path_join("pz1")
+	var r2 := _sh(LAUNCHER, ["--exe", exe, "--out", out2, "--bench", "BENCH-01", "--scene", "res://tests/performance/bench/bench_puzzle.tscn",
+			"--mc-wait", "0"] + _calm(quiet), 120)
+	assert_int(int(r2["exit"])).override_failure_message(String(r2["output"])).is_equal(0)
+	assert_str(_run_dirs(out2)[0].get_file()).ends_with("-BENCH-01puzzleA_run-r1-real_use")
+	# 행렬 p3(기본 창 2 · 품질 low·medium): BENCH-01 실사용 5·여유 3 + BENCH-09 (A/B × 실행 중·편집만 × 여유·실사용) × 5
+	var dry := _sh(MATRIX, ["--plan", "p3", "--dry-run"])
+	var rows := 0
+	var b09 := 0
+	var prev := ""
+	var same_neighbours := 0
+	for line: String in String(dry["output"]).split("\n"):
+		var c := line.split("\t")
+		if c.size() < 9:
+			continue
+		rows += 1
+		if c[1].begins_with("BENCH-09puzzle"):
+			b09 += 1
+		var key := "%s %s %s" % [c[1], c[3], c[6]]
+		if key == prev:
+			same_neighbours += 1
+		prev = key
+	assert_int(rows).is_equal(192)
+	assert_int(b09).is_equal(160)
+	assert_int(same_neighbours).is_equal(0)
+	assert_str(String(dry["output"])).contains("\"plan\": \"p3\"")
+	assert_str(String(dry["output"])).contains("\"pt_ab\": 5")
+	# 축소(M4 참고 — 여유 측정만, 창 하나): 50회, 축소 칸이 plan.json에
+	var dry2 := _sh(MATRIX, ["--plan", "p3", "--windows", "1920x1080", "--ab-measurements", "headroom", "--reps-headroom", "0", "--dry-run"])
+	assert_str(String(dry2["output"])).contains("\"runs_planned\": 50")
+	assert_str(String(dry2["output"])).contains("\"ab_measurements\": [\"headroom\"]")
+	# 기본 p2 계획은 그대로(146회)
+	assert_str(String(_sh(MATRIX, ["--dry-run"])["output"])).contains("\"runs_planned\": 146")
