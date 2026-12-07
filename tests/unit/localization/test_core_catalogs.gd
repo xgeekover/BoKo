@@ -138,11 +138,13 @@ func _walk_data(v: Variant, where: String, refs: Dictionary) -> void:
 		for k: Variant in d.keys():
 			var field := String(k)
 			var item: Variant = d[k]
-			if field.ends_with("_key") and typeof(item) == TYPE_STRING and String(item).begins_with("core."):
+			# 자산 키(core.visual.* 등 — DATA_MODEL §3.2 "번역 키가 아님")는 코드 리터럴 쪽과 같이 뺀다(P3-B mechanics.json visual_key — CR-B2)
+			if field.ends_with("_key") and typeof(item) == TYPE_STRING and String(item).begins_with("core.") \
+					and not LocKey.is_asset_key(String(item)):
 				refs[String(item)] = where
 			elif field.ends_with("_keys") and typeof(item) == TYPE_ARRAY:
 				for s: Variant in item:
-					if typeof(s) == TYPE_STRING and String(s).begins_with("core."):
+					if typeof(s) == TYPE_STRING and String(s).begins_with("core.") and not LocKey.is_asset_key(String(s)):
 						refs[String(s)] = where
 			_walk_data(item, where, refs)
 	elif typeof(v) == TYPE_ARRAY:

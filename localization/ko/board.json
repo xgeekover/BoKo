@@ -1,0 +1,28 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "퍼즐 보드 문장(P3-B — Queen 승인 대기 CR-B1): 메커닉 이름 core.mechanic.<id>.name(DATA_MODEL §3.2·§6.4 — core/data/mechanics/mechanics.json의 name_key)과 NPC 고마움 말 core.dialog.npc_thanks(CODING_ENGINE §8.5 — BoardSimulation). 문구 최종은 UI_UX_SPEC 담당.",
+  "messages": {
+    "core.mechanic.ground.name": "땅",
+    "core.mechanic.void.name": "빈 곳",
+    "core.mechanic.water.name": "물",
+    "core.mechanic.wall.name": "벽",
+    "core.mechanic.goal.name": "목표",
+    "core.mechanic.gem.name": "보석",
+    "core.mechanic.coin.name": "코인",
+    "core.mechanic.key.name": "열쇠",
+    "core.mechanic.package.name": "소포",
+    "core.mechanic.switch.name": "스위치",
+    "core.mechanic.door.name": "문",
+    "core.mechanic.bridge.name": "다리",
+    "core.mechanic.npc.name": "친구",
+    "core.mechanic.obstacle.name": "장애물",
+    "core.mechanic.conveyor.name": "컨베이어",
+    "core.mechanic.device.name": "장치",
+    "core.mechanic.fuel_cell.name": "연료 전지",
+    "core.mechanic.timed_platform.name": "구름 발판",
+    "core.dialog.npc_thanks": "고마워!"
+  }
+}
