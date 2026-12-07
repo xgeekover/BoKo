@@ -40,6 +40,8 @@
 | `assets/THIRD_PARTY.md` | 이 대장 | BoKo · 2026-11-29(P1-A) | 저장소 문서 — 게임 빌드에 넣지 않아도 됨 |
 | `assets/audio/sfx/foot_grass.tres` | 발소리 묶음 리소스(AudioStreamRandomizer — 위 Kenney 발소리 5개를 무작위·음높이 ±로 고름) | BoKo · 2026-11-30(P2-A) | 저장소와 같음 · 게임 빌드에 포함(소리 자체는 위 표의 CC0 파일) |
 | `assets/ui/icons/blocks/` | 블록 아이콘 SVG 30개(`<block_id>.svg` — CODING_ENGINE §1.1, UI_UX_SPEC §7.6: 48 격자·둥근 굵은 선·한 색, 참고 서비스 아이콘을 따라 그리지 않음) | BoKo · 2026-12-07(P3 척추, 생성 스크립트로 그린 단순 기하 도형) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/editor/` | 블록 편집기 아이콘(해 보기·기록하기·삭제·되돌리기 등 — UI_UX_SPEC §5·§7.6) | BoKo · 2026-12-07(P3-F 예정 — Queen이 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/ui/` | 퍼즐 화면·제어 바 아이콘(UI_UX_SPEC §6·§7.6) | BoKo · 2026-12-07(P3-V 예정 — Queen이 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 
 ## 변경 이력
 
@@ -49,3 +51,4 @@
 | 2026-11-29 | 글꼴 등록(P1-C, OD-03): Jua Regular(Google Fonts 저장소 고정 커밋) · Pretendard 1.3.9 Regular·Bold(공식 릴리스 zip) + 라이선스 원문 2개. 합계 글꼴 5,270,364 B(약 5.03 MiB — UI_UX_SPEC §7.4 추정 5.3 MB 안). 굵기 = UI_UX_SPEC §7.4 권고(Jua 1 + Pretendard Regular·Bold)만 |
 | 2026-11-30 | 효과음 등록(P2-A, D-050 CC0 팩): Kenney 공식 사이트(kenney.nl)의 Impact Sounds·Interface Sounds·Music Jingles·Digital Audio 팩에서 발소리 5·착지·버튼·상호작용·성공 3·실패·점프 = 소리 13개 + 팩 License.txt 4개(모두 CC0 확인). 소리 합계 127,285 B. 폴더 = `assets/audio/sfx/kenney_<팩>/`(원본 파일 이름 유지, Music Jingles 하위 폴더는 평평하게). 받은 zip은 저장소에 넣지 않음(`build/scratch/`) |
 | 2026-12-07 | "자체 제작" 목록(경로 접두어) 신설 — PS-T08을 `assets/**` 전체로 넓힌 규칙(TEST_PLAN v0.7.7, Queen D-056 C-13). 블록 아이콘 30개(P3 척추)·발소리 묶음 리소스·이 대장 |
+| 2026-12-07 | 자체 제작 접두어 `assets/ui/icons/editor/`·`assets/ui/icons/ui/` 미리 등록(Queen D-058 — 단계 3 P3-F·V가 아이콘을 들일 곳, 같은 파일을 두 작업자가 고치지 않게) |

@@ -471,7 +471,8 @@ def run(ctx: Ctx):
                 continue
             for m in re.finditer(r"\bcore\.fail\.([a-z_]+)", l):
                 v = m.group(1)
-                if v != "forever_limit":
+                # cheer = 머리말 예약 이름(CE §10.2 v0.4.3, Queen D-058 CR-E2) — 실패 코드 아님
+                if v not in ("forever_limit", "cheer"):
                     used.append((p, i + 1, v, "core.fail key"))
             for m in re.finditer(r"\bcore\.warn\.([a-z_]+)", l):
                 used.append((p, i + 1, m.group(1), "core.warn key"))
@@ -568,7 +569,8 @@ def run(ctx: Ctx):
     for p in all_md():
         for i, l in enumerate(lines(p)):
             for m in re.finditer(r"\bcore\.validate\.([a-z_]+)", l):
-                used.append((p, i + 1, m.group(1)))
+                if m.group(1) != "cheer":   # 머리말 예약 이름(CE §10.2 v0.4.3, Queen D-058 CR-E2)
+                    used.append((p, i + 1, m.group(1)))
     for p, ln, obj in iter_json_docs():
         for path, k, v in walk(obj):
             if k == "issue_code" and isinstance(v, str):

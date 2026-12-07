@@ -1,4 +1,4 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.6, Phase 3 착수 계약)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.7, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -940,6 +940,9 @@ func get_variables() -> Dictionary: ...            # variable_id → int (한 �
 func get_call_stack() -> PackedStringArray: ...    # ["main", "f1"]
 func get_steps_executed() -> int: ...
 func get_commands_executed() -> int: ...
+## v0.9.7(Queen D-058 CR-E4): 팔레트 `input_limits`를 VM에 넣는다(CODING_ENGINE §3.8 ③ — start()에는 팔레트가 없다). 컨트롤러가 start 전에 부른다.
+func set_input_limits(input_limits: Dictionary) -> void: ...
+func get_innermost_loop_id() -> String: ...       # 시간 한도 실패의 node_id(가장 안쪽 반복)
 
 # core/domain/coding/step_result.gd
 class_name StepResult
@@ -3043,6 +3046,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-05 | 0.9.4 | **Phase 2 정본 동기화**(병합된 P2 코드 `56f8472`와 계약 대조 — 계약 더하기·해석·Queen 결정 기록, 항목별 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §4.1 `App.boot` 셋째 인수 `profile`(셸 프로필)·셸 프로필이 성능 오버레이와 InputManager `debug_reactions`를 정함(B-04·E-6)·F3 = 셸 InputManager 한 곳(N-D15)·`profile = CompositionRoot.build_profile()`(N-D03) · §4.2 `asset_keys.json` 없음·실패 = `boot_errors`(N-D02)·`build_profile` · §5.14.3 `set_audio`·`set_perf_sampler`·`content_args`, TEST_SCENE·HUB args = route.args + 셸 `input`·`audio`·`perf_sampler`(Q-B1·N-D01) · §5.15 InputManager·AudioManager·CameraController·PlayerController 보조(N-B01·N-B05·N-B06·N-D05·N-D07·N-D11), 카메라 추적 규칙(벽 안 금지·높이각 올리기·머리 점·정렬 ±60° — A-01~A-03·E-1), 낙하 복귀 = 가장 가까운 정해진 복귀 지점(N-B02)·46° 가파른 면(A-06) · §6.1 P1 범위 ② asset_keys 문구 · §7.2 허브 마커 규약·args·셰이더 미리 데우기·NPC 충돌(N-B08·N-FX1-10·A-04) · §9.1 한 번 재생 뒤 반복 상태로·끊긴 한 번 재생 알림(Q-B3·N-A06)·turn은 방향을 바꾸지 않음·jump `height_delta`·fail 1.2 s·꾸미기 해석·발밑 그림자 그룹·경계(N-A03~08·16·17) · §9.2 RigFactory API(N-A09) · §12.1 3D 물리 층 이름(Q-B2) · §15 새 U-AR-26 절차 메시 캐시(Q-D7) | P2-H(Queen 배정) |
 | 2026-12-07 | 0.9.5 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S): §5.11 즉시 실행(D-055 OD-15 채택) — `instant_run(program) -> Array[ValidationIssue]`·`State.EXPLORED`(맨 뒤, 기존 순번 불변)·`signal exploration_goals_reached(generation)`·요약 줄(C-3) · §3.2·§5.11 HeadlessRunner `_init(blocks, mechanics)`·상속 가능(C-7) · §5.14.2 T7 출발에 시험 씬(debug·test·dev_scene 프로필만, T13과 같은 규칙)·P4 전 허브·월드맵 목적지는 T18(변형 — C-4) · §3.2·§5.14.5 StageEvaluator `static func evaluate(stage, report, attempt: AttemptFacts) -> StageResult`·`goals_not_met_failure`, 새 domain 값 객체 `AttemptFacts`, `AttemptInfo.to_facts()`, stopped → null(C-5) · §13 P3 행 StarRater 시그니처만(C-6) · §7.2 BoardView(3D, `presentation/puzzle/board_view.gd`)·BoardFrame(화면 사각형, `presentation/editor/board_frame.gd`) 이름(C-8)·BoardView 상수 `CELL_SIZE = 1.0`·`HEIGHT_STEP = 0.5`(C-10) · §10.1·§13.1 | P3-S(Queen 배정) |
 | 2026-12-07 | 0.9.6 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): §5.11 InstantPresenter `_init(clock: VirtualClock = null)`·`present_nominal_ms(events)`·VirtualClock `advance(ms)`(CR-6) · §5.3·§7.2 BoardPresenterAdapter `_init(presenter: BoardPresenter)`·BoardPresenter(CR-8) · §5.14.3 PUZZLE 행 args `{session}` + 선택 `rig`, 4인수 꼴 없음(CR-7) · §5.14.5 StarRater `static rate(stage, result) -> int` 시그니처만(구현 P4 — CR-18) · §7.2 표현 경계 시그니처(PuzzleStage·BoardPresenter·BoardPresenterAdapter·CodingEditorScreen·BoardFrame(CR-9)·BlockEditor(CR-10)·BoardOverlay(CR-11)) · T7 시험 씬 `not_allowed` 확정(Q-2) | P3-S(Queen 배정) |
+| 2026-12-07 | 0.9.7 | **Queen D-058 CR-E4**(Phase 3 단계 2 결정): §5.11 ProgramInterpreter에 `set_input_limits(input_limits)`(CE §3.8 ③ 팔레트 입력 한도 — P3-E가 더한 공개 보조)·`get_innermost_loop_id()`. 나머지 공개 보조 이름(CR-E4 목록·CR-A2·Q-C2)은 단계 6 정본 반영 | Queen |
 
 ---
 

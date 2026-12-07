@@ -33,6 +33,9 @@ def run(ctx: Ctx):
         for p in all_md():
             if "/_shared/" in rel(p):
                 continue
+            # 작업자 메모(PHASE<n>_NOTES*.md)의 변이 표는 옛 규칙을 일부러 적는다(일부러 고장 낸 코드의 설명) — Queen D-058
+            if "/phase-reports/" in str(p) and p.name.startswith("PHASE") and "_NOTES" in p.name:
+                continue
             for i, l in enumerate(lines(p)):
                 if is_meta(p, i + 1):
                     continue
