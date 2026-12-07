@@ -85,6 +85,11 @@
   `TopBar.set_goal_progress`(P3-V가 "P3-H 연결"로 둔 메서드). 즉시 실행으로 닿아도 칩은 보드 그대로 보인다(둘러보기 — 별·성공은 아님).
 - **N-H13 꼬리표 그림 = 보이는 근거 문장의 예/아니요**: "아니다(앞이 막혔나?)"에서 문장 "…구름이 없어서 '예'"에 판단 전체 값(거짓 ✘)을 붙이면 어긋난다(시연 그림에서 찾음) →
   감지 근거(가장 깊은 `sense_*`)가 있으면 그 문장·그 값, 없으면 판단 전체(비교·논리)의 문장·값.
+- **N-H14 (P3-V 창 시험 UX-A03 — 조립 뒤 처음 드러남) 스크롤로 가려진 팔레트 타일을 "화면 밖"으로 셈**: V의 증거 그림·통과 실행은 세션 팔레트가 P3-G 전이라
+  **빈 편집기**였다(V 메모 §2). P3-G 병합 뒤 실제 팔레트(견본 7종)가 들어오자 Compact 팔레트(536 px)에서 아래 타일이 스크롤 밖 → 창 실행 `…/Tiles/Tile_interact/Name
+  outside the screen` 544줄로 실패(run `20261207T125946Z-dfba032-o36n`). 단계 3 합친 실행은 headless라 창 시험이 돌지 않아 아무도 못 봤다. 화면 결함이 아니라
+  판정 규칙(P3-F CR-F4와 같은 문제) → `test_puzzle_layout_windowed.gd`에 **보이는 사각형 = 컨트롤 ∩ 자르는 조상(clip_contents)**(`visible_rect`) — 다 가려진 것은 판정 밖,
+  일부 보이면 보이는 부분으로 화면·겹침 판정. 판별력: 팔레트 자르기를 모두 끄면(W-m7) 같은 544줄로 실패, 글자 맞춤 하한 변이(W-m5)도 실패, D-059 보고 줄 수는 611 그대로.
 - **N-H11 화면 순회 퍼즐 상태**: 견본 보드 1×5(시작 → 빈칸 2 → 구멍 → 깃발), 팔레트 4개(Compact 팔레트 칸에 스크롤 없이 — P3-F CR-F4 "스크롤로 가려진 타일" 거짓 실패를 피함).
   실행 = 걷는 도중(실제 프레임), 실패·둘러보기 = 표현 앞당김(custom_step) + tick으로 결정적으로 끝. 리그 = RecordingRig(UX 판정은 리그와 무관).
 
@@ -92,9 +97,9 @@
 
 | ID | P1 변형(PHASE1_REPORT §3) | P3 원형 입력(같은 함수 본문을 바꿈, 머리 주석 `P1 변형` 지움) | 남은 것 | run_id |
 |---|---|---|---|---|
-| IT-LO-03 | 시험 씬이 도는 중 + 열린 StageSession, 명령 실행 없음 | 실제 퍼즐 화면에서 **코딩 엔진이 실행 중**(보코 걷기 + 높은 칸 "앗!" 말풍선이 떠 있는 동안) ko → en: 말풍선 같은 키·새 언어 문장, 세션·편집 원본·저장·흐름·씬·로드 세대 그대로, 명령 결과·끝 스냅숏 = 전환 없는 기준(HeadlessRunner), 끝난 뒤 실패 패널도 en | — | (§8) |
-| IT-SL-03 | put_draft로 초안 → 다시 조립 → T7 → 세션 프로그램 = 초안 | 퍼즐 화면에서 블록을 넣고(편집 연산) 떠나면 close_stage가 초안 저장(FileSaveStorage) → 같은 루트로 다시 조립 → 초안이 있는 스테이지 진입 → 세션 프로그램 = 초안 + **퍼즐 화면 편집기에 블록으로 보임**(노드마다 BlockView·블록 수 4·편집기 칸 안) | 들어가는 길 = 시험 씬 T7(C-4) — 허브·월드맵 진입·W1 스테이지는 P4 | (§8) |
-| IT-LO-06 | 실제 창 P1 화면·상태 13 × ko·en | + **퍼즐 화면 5상태**(준비·실행·실패·둘러보기·퍼즐 일시정지 메뉴) × ko·en = 36, 키 모양 글자 0 | 월드맵·허브·보상·미션 등 화면 19종의 나머지 = P4·P6(그 화면이 생길 때) | (§8 창) |
+| IT-LO-03 | 시험 씬이 도는 중 + 열린 StageSession, 명령 실행 없음 | 실제 퍼즐 화면에서 **코딩 엔진이 실행 중**(보코 걷기 + 높은 칸 "앗!" 말풍선이 떠 있는 동안) ko → en: 말풍선 같은 키·새 언어 문장, 세션·편집 원본·저장·흐름·씬·로드 세대 그대로, 명령 결과·끝 스냅숏 = 전환 없는 기준(HeadlessRunner), 끝난 뒤 실패 패널도 en | — | 통과 — `20261207T125126Z-dfba032-3dmj`(headless) |
+| IT-SL-03 | put_draft로 초안 → 다시 조립 → T7 → 세션 프로그램 = 초안 | 퍼즐 화면에서 블록을 넣고(편집 연산) 떠나면 close_stage가 초안 저장(FileSaveStorage) → 같은 루트로 다시 조립 → 초안이 있는 스테이지 진입 → 세션 프로그램 = 초안 + **퍼즐 화면 편집기에 블록으로 보임**(노드마다 BlockView·블록 수 4·편집기 칸 안) | 들어가는 길 = 시험 씬 T7(C-4) — 허브·월드맵 진입·W1 스테이지는 P4 | 통과 — `20261207T125126Z-dfba032-3dmj`(headless) |
+| IT-LO-06 | 실제 창 P1 화면·상태 13 × ko·en | + **퍼즐 화면 5상태**(준비·실행·실패·둘러보기·퍼즐 일시정지 메뉴) × ko·en = 36, 키 모양 글자 0 | 월드맵·허브·보상·미션 등 화면 19종의 나머지 = P4·P6(그 화면이 생길 때) | 통과 — `20261207T125946Z-dfba032-o36n`(창) |
 
 ## 6. 변이 표 (판별력 — 저장소 사본에서 한 곳을 고장 → 그 시험 파일만 → 되돌림)
 
@@ -132,6 +137,37 @@
 | V-m3 | 화면이 편집기에 세션 프로그램을 bind하지 않음 | IT-SL-03 — 블록 수 `4 but was` |
 | V-m4 | 스테이지 열 때 초안 복원 안 함 | IT-SL-03 — 초안 비교 |
 | V-m5 | 실패 패널이 문장 대신 키를 보임 | IT-LO-06(창) — 키 모양 글자 |
+| W-m5 | (UX-A03 판정 규칙 바꾼 뒤) 글자 맞춤 하한 85 → 100 % | UX-A03(창) FAILED |
+| W-m6 | 팔레트 ScrollContainer 자르기만 끔 | **살아남음 — 변이가 결함을 만들지 못함**: 바깥 PaletteView가 또 자른다(`palette_view.gd:31`) — 화면에 넘쳐 보이지 않음 |
+| W-m7 | 팔레트 자르기 둘 다 끔(타일이 실제로 화면 밖에 그려짐) | UX-A03(창) FAILED — 544 problems `Tile_interact/Name … outside the screen` |
+
+## 8. 실제로 돌린 명령과 결과
+
+격리 HOME = `build/scratch/p3h/home`(`BOKO_GODOT_HOME`). 숫자는 출력에서 옮겼다.
+
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | 마지막 `CHECK files=424 errors=0` |
+| `tools/ci/run_tests.sh --add …/test_execution_safety.gd` | `10 test cases \| 0 errors \| 0 failures \| 0 orphans` · `ES_T06 actions={…6가지…} ignored_logs=78` · `ES_T09 tick_us median=4330 … (record only)` |
+| `… --add …/test_puzzle_assembly.gd` | `6 test cases \| 0 failures` |
+| `… --add …/test_screen_hit_areas.gd --add …/test_theme_tokens_fonts.gd` | `3 \| 0 failures` · `3 \| 0 failures`(퍼즐 4상태 + 세션 없는 상태, UX-A06 퍼즐 판정 20회) |
+| `… --add …/test_puzzle_board_fit.gd` | `1 \| 0 failures` · `UX_A10_PROBE Compact 읽기 한계 탐침(D-062): hills_8x8@1280x720(compact 608x536): centre cell 38.2 × 31.9 px …` |
+| `… --add …/test_localization_screens.gd --add …/test_save_load_flow.gd` | `3 \| 0 failures` · `3 \| 0 failures` |
+| 창 `run_tests.sh --windowed --add …/test_puzzle_windowed.gd --add …/test_shell_windowed.gd`(잠김 Yes) | `2 \| 0 failures` · `4 \| 0 failures` — `ES_T05 … (recomputed 2, first after 126~249 ms)` · `UX_A09 press_ms=[3.6, 6.8, 2.9] move_ms=[26.0, 18.4, 18.5]`(run_ci 창 실행 값) |
+| `python3 docs/_shared/review/r1/run_all.py` | 종료 0, `checks=192 passed=192 findings=0` · `R1 ALL PASS`(처음 1건 API-HEADLESS-WIRING — 메모 글 고침) |
+| `tools/ci/run_ci.sh --phase 3`(1회째 `ca2c27d`, load 24 + 변이 동시) | run `20261207T123257Z-ca2c27d-jvy4` — R1 `missing=0` · R3 `not_executed=9 failed=1`(**ES-T09 벽시계 27 ms 거짓 실패** → N-H09로 기록 전용) · V2·V5 같은 1개 · C6 694,819 ms(부하) |
+| **`tools/ci/run_ci.sh --phase 3`(headless — `dfba032`, 깨끗한 트리)** | run **`20261207T125126Z-dfba032-3dmj`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3만** `not_executed=9 failed=0`(모두 창 모드: ES-T05·IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·SCN-03·UX-A03·UX-A09) · **R1 `required=428 missing=0`** · V1~V11(testcase **1013**, `xml=1013 static=1013`, orphans 0)·PI·L1(`violations=0 files=448`)·T1·R2·R4·R5·G1(`commit=dfba0327389e dirty=False`) pass · `required_tests.json`: found_in_source 428 · executed_passed 419 · failed [] · C6 **466,493 ms**(시작 load 7.75) |
+| `tools/ci/run_ci.sh --phase 3 --windowed`(`dfba032`, 잠김 Yes) | run `20261207T125946Z-dfba032-o36n` — R1 missing 0 · R3 `not_executed=0 failed=2` = **UX-A03**(N-H14 — 판정 규칙, 고침) · **SCN-03**(P3-F 시험 — `_ghosts() 0 but was 1` 하나, 단독 재실행 통과: 돌아가는 유령 0.2 s + 여유 0.15 s 벽시계 기다림이 부하에서 모자람 — 내 코드와 무관, Queen 확인 요청 Q-H2) · W1 실패 = 그 둘 + 그리기 재는 P2 suite 2개(`the W1 window did not draw`·`can_draw=false` — 잠긴 화면, 예전과 같음). **ES-T05·UX-A09·IT-LO-06 창 통과**. C6 469,141 ms · W1 193,463 ms |
+| 창 `run_tests.sh --windowed --add …/test_puzzle_layout_windowed.gd --add …/test_block_editor_scenarios.gd`(N-H14 고친 뒤) | `test_no_clipping_or_overlap_matrix PASSED 54s`(`UX_A03_COMBOS 126 visited=17`, D-059 보고 611줄) · SCN-03 `PASSED 2s` |
+| 마지막 창 run_ci | §8-1 |
+
+### C6 소요(전 → 후)
+
+- 전 = P3-V 메모 `68c3c2f` **436,590 ms**(testcase 936) · P3-G `3b2b93a` 435,550 ms(955) — 단계 3 합친 실행(`7b68721`)의 C6 값은 메모에 없어 이 둘을 기준으로 씀.
+- 후 = **466,493 ms**(`dfba032`, testcase 1013, 시작 load 7.75 — 다른 작업 부하 있음). 내 suite GdUnit 시간 합(XML) ≈ **16.9 s**: test_execution_safety 7.73 ·
+  test_localization_screens 4.46(IT-LO-03 원형 — 실제 실행) · test_screen_hit_areas 2.36(퍼즐 4상태) · test_theme_tokens_fonts 0.81 · test_puzzle_assembly 0.64 ·
+  test_puzzle_board_fit 0.58 · test_save_load_flow 0.31. 나머지 차이는 단계 3 병합분(G·V·F 시험)과 부하.
+- 창 W1 = 193,463 ms(14 testcase) — 내 몫 test_puzzle_windowed ≈ 11.4 s, IT-LO-06 퍼즐 5상태 +약 2 s.
 
 ## 9. 시연 기록(실제 창 — 화면 잠김 `CGSSessionScreenIsLocked=Yes`, 그래도 `window_can_draw=true`·뷰포트가 그림)
 
@@ -158,4 +194,6 @@
 | CR-H2 | UI_UX_SPEC WF-10 | 떠나는 항목 = 목적지 화면이 있을 때만(D-061) · 섬으로 키 `core.ui.pause.to_hub` · 월드맵 = `core.ui.menu.world_map`(같은 뜻 같은 키) | WF-10 표에 한 줄 |
 | CR-H3 | CODING_ENGINE §9.4·PERFORMANCE_PLAN §5.7 | `step_info_changed`를 구독하면 디버거가 VM 단계마다 StepInfo(스냅숏 복사)를 만든다 — 화면은 프레임마다 당겨 쓴다(N-H05). P3-M Q-G2 단계 비용 측정에 이 차이를 넣어 볼 것 | 정본에 "화면은 프레임마다 get_step_info" 한 줄 |
 | 정본 요청 | GAME_DESIGN §4.2.1 | D-062 — "8×8 + 높이 차 ≥ 3인 iso_default 보드는 Compact 칸 깊이 기준 미달 → top_down·더 작은 보드·높이 차 줄이기"(P4 W1 설계 규칙) | 단계 6 |
+| Q-H1 | (보고) P2 그리기 재는 창 suite | 잠긴 화면에서 `test_perf_windowed`·`test_explore_visuals`가 `can_draw=false`로 실패(예전과 같음) — 잠금 풀린 때 Queen 창 실행 | — |
+| Q-H2 | (보고) SCN-03(P3-F) | 전체 W1 실행에서 1번 `_ghosts() 0 but was 1`(유령 돌아감 0.2 s + 0.15 s 벽시계) — 단독 재실행 통과. 부하에서의 시간 여유 문제로 보임 | F 소유 시험 — 기다림을 "유령 0이 될 때까지(상한)"로 바꿀지 Queen 판단 |
 | 정본 요청 | UI_UX_SPEC §5.6·§6.3·§6.4 | 편집기 안 한 단계 표시 범위(N-H06) — 꼬리표 1개 + 변수 값, 분기 흐림·식 값 말풍선은 다음 | 단계 6 |

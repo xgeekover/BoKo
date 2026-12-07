@@ -9,7 +9,7 @@ extends GdUnitTestSuite
 ##   창으로 계산 — 논리 화면은 목표와 같다, 메모 N-V07). 어느 쪽이었는지 줄로 남긴다.
 ## 화면·상태: UIManager 화면 표 전부(screen_tour.gd의 표 열거·상태 표를 그대로 읽어 쓴다 — 그 파일은 고치지 않음) + 퍼즐 화면은 견본 세션으로 8상태
 ##   (준비·실행·한 단계·실패·같은 실패 3회·힌트·둘러보기·성공 — test_puzzle_layout.gd의 drive, 화면 공개 API).
-## 판정(사각형·글자 — 그림 비교는 P4 기준 그림 48장): ① 보이는 Label·Button이 논리 화면 안 ② 버튼끼리 겹침 0 ③ 글자 넘침 0 — 줄바꿈 라벨은
+## 판정(사각형·글자 — 그림 비교는 P4 기준 그림 48장): ① 보이는 Label·Button이 논리 화면 안(자르는 조상 — 스크롤 — 으로 가려진 부분은 뺀 사각형, P3-H N-H14) ② 버튼끼리 겹침 0 ③ 글자 넘침 0 — 줄바꿈 라벨은
 ##   get_visible_line_count() ≥ get_line_count(), 1줄 잘라 그리기(clip_text) 라벨·버튼은 글 폭 ≤ 칸 폭(AutoFit 판정 포함) ④ 퍼즐 화면은 배치 판정
 ##   (CodingEditorScreen.layout_problems — 제어 바·상단 바 맞춤·오버레이) + 비가림(UX-A08 판정 몸통).
 ## **D-059 ①**: xx × Compact의 제어 바(상태·경고 칩 포함) 넘침 줄만 "사람 확인 요청 — xx 길이 스트레스" 보고 줄(실패 아님, 개수 출력). 나머지는 모두 실패.
@@ -67,7 +67,9 @@ static func clip_problems(root: Node, view: Rect2, where: String) -> PackedStrin
 			continue
 		if String(c.get(&"text")).strip_edges().is_empty() and not (c is Button and (c as Button).icon != null):
 			continue
-		var r: Rect2 = c.get_global_rect()
+		var r: Rect2 = visible_rect(c, root)
+		if r.size.x <= EPS or r.size.y <= EPS:
+			continue                                              # 스크롤로 가려진 내용(팔레트 아래 타일 등) — 보이지 않으니 화면 판정 밖(N-H14)
 		var label: String = String(root.get_path_to(c))          # 화면 기준 경로(예: ControlBar/Hint — D-059 갈래가 이 경로로 가른다)
 		if not view.grow(EPS).encloses(r):
 			out.append("%s: %s %s outside the screen %s" % [where, label, r, view])
@@ -80,9 +82,23 @@ static func clip_problems(root: Node, view: Rect2, where: String) -> PackedStrin
 		for j: int in range(i + 1, buttons.size()):
 			if buttons[i].is_ancestor_of(buttons[j]) or buttons[j].is_ancestor_of(buttons[i]):
 				continue
-			if buttons[i].get_global_rect().grow(-EPS).intersects(buttons[j].get_global_rect().grow(-EPS)):
+			if visible_rect(buttons[i], root).grow(-EPS).intersects(visible_rect(buttons[j], root).grow(-EPS)):
 				out.append("%s: buttons %s and %s overlap" % [where, String(root.get_path_to(buttons[i])), String(root.get_path_to(buttons[j]))])
 	return out
+
+
+## 보이는 사각형 = 컨트롤 사각형 ∩ 자르는 조상(clip_contents — ScrollContainer 등, 화면 루트까지)의 사각형(P3-H N-H14 — P3-F CR-F4와 같은 규칙).
+## 스크롤로 밖에 나간 내용은 "화면 밖"이 아니라 가려진 것이다. 자르는 조상 자신은 따로 판정된다(목록에 있음)
+static func visible_rect(c: Control, root: Node) -> Rect2:
+	var r: Rect2 = c.get_global_rect()
+	var n: Node = c.get_parent()
+	while n != null and n != root.get_parent():
+		if n is Control and (n as Control).clip_contents:
+			r = r.intersection((n as Control).get_global_rect())
+			if r.size.x <= 0.0 or r.size.y <= 0.0:
+				return Rect2()
+		n = n.get_parent()
+	return r
 
 
 ## 글자 넘침(빈 = 없음): AutoFit이 판정한 컨트롤은 그 판정, 줄바꿈 라벨은 보이는 줄 < 전체 줄, 1줄 잘라 그리기는 글 폭 > 칸 폭
