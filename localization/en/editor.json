@@ -43,6 +43,8 @@
     "core.editor.category.function": "Functions",
     "core.editor.category.variable": "Variables",
     "core.editor.category.math": "Math",
-    "core.editor.category.logic": "And & or"
+    "core.editor.category.logic": "And & or",
+    "core.editor.refuse.function_in_use": "Some blocks still call this function. Remove them first?",
+    "core.editor.refuse.variable_in_use": "Some blocks still use this variable. Remove them first?"
   }
 }

@@ -17,8 +17,8 @@
 | B. 블록 모습·레일·칩·칸 | 완료 | `block_view.gd`(BlockView + 안쪽 Part·RailList·Metrics·Ctx) |
 | C. 프로그램 영역·팔레트·커서·블록 수·숫자 말풍선·이름 고르기 | 완료 | `program_area_view.gd`·`palette_view.gd`·`insert_cursor.gd`·`block_counter.gd`·`param_popover.gd`·`name_picker.gd` |
 | D. BlockEditor(끌기·탭·선택 도구·키보드·잠금·강조·실행 번호·검증 표시·해 보기·기록하기) | 완료 | `block_editor.gd` |
-| E. 문장·아이콘 | 완료 | `localization/{ko,en}/editor.json`(39키) · `blocks.json` `core.var.preset_a~h`(Q-A1) · `assets/ui/icons/editor/` 39개(`svg/scale=2.0`) |
-| F. headless 편집기 시험 · SCN-03(창) | 완료 | `tests/unit/presentation/editor_blocks/`(도우미 + 29 시험) · `tests/ui/test_block_editor_scenarios.gd`(SCN-03) |
+| E. 문장·아이콘 | 완료 | `localization/{ko,en}/editor.json`(41키) · `blocks.json` `core.var.preset_a~h`(Q-A1) · `assets/ui/icons/editor/` 39개(`svg/scale=2.0`) |
+| F. headless 편집기 시험 · SCN-03(창) | 완료 | `tests/unit/presentation/editor_blocks/`(도우미 + 30 시험) · `tests/ui/test_block_editor_scenarios.gd`(SCN-03) |
 | G. 변이 · 그림 · run_ci | 완료 | §5 변이 9 · §8 그림 11장 · §7 실행 기록 |
 
 ## 2. 만든 것
@@ -34,12 +34,12 @@
 | `presentation/editor/block_counter.gd` | **BlockCounter** — "블록 {used}/{max}"(max 없으면 숫자만) + 칸 막대 · normal / near(≥ 80 % — 막대만) / reached(주황 테두리 + 자물쇠) / over(주황 채움 + "!") — 빨강 없음(D-035) · 흔들림(움직임 줄이기 = 깜빡 2회) |
 | `presentation/editor/param_popover.gd` | **ParamPopover** — [−] 값(48 px) [＋] 72×72 + 범위 막대 · 폭 > 20이면 [−10][＋10] 64×64 · 끝에서 단추 흐림 + 숫자 튐 · 꾹 누르기 400 ms → 150 ms · 휠·←→·−/＋ · 바깥 누름·Esc·Enter로 닫힘 · 칩 위(자리 없으면 아래) |
 | `presentation/editor/name_picker.gd` | **NamePicker** — 그림 이름 격자 4×2(각 120×96): 함수 `core.func.preset_a~h` · 변수 `core.var.preset_a~h` · 부르기 블록 = 정의된 함수 · 변수 블록 = 선언된 변수. 타이핑 없음(BD-4) |
-| `localization/{ko,en}/editor.json` | 39키 — Queen 배정 8키(`core.ui.program.title|start|end`·`core.ui.palette.title`·`core.ui.block_count`·`core.ui.edit_locked`·`core.ui.slot.empty_body`·`core.ui.cursor.here`) + 정본 이름 3키(`core.ui.instant.try`·`core.ui.toast.removed`·`core.ui.palette.limit_reached`) + `core.ui.instant.record` + 정본에 이름이 없는 편집기 문구 `core.editor.{tool,lock,tap,branch,functions,variables,picker,wrap,counter,category}.*`(27). 놓을 수 없는 이유는 새로 만들지 않고 `coding.json`의 `core.editor.drop.*`·`core.editor.palette.*`(P3-E), 검증 문장은 `core.validate.*` |
+| `localization/{ko,en}/editor.json` | 41키 — Queen 배정 8키(`core.ui.program.title|start|end`·`core.ui.palette.title`·`core.ui.block_count`·`core.ui.edit_locked`·`core.ui.slot.empty_body`·`core.ui.cursor.here`) + 정본 이름 3키(`core.ui.instant.try`·`core.ui.toast.removed`·`core.ui.palette.limit_reached`) + `core.ui.instant.record` + 정본에 이름이 없는 편집기 문구 `core.editor.{tool,lock,tap,branch,functions,variables,picker,wrap,counter,category,refuse}.*`(29). 놓을 수 없는 이유는 새로 만들지 않고 `coding.json`의 `core.editor.drop.*`·`core.editor.palette.*`(P3-E), 검증 문장은 `core.validate.*` |
 | `localization/{ko,en}/blocks.json` | `core.var.preset_a~h` 칸 수·개수·크기·풍선·사과·상자·꽃·돌 / Steps·Count·Size·Balloon·Apple·Box·Flower·Pebble(GAME_DESIGN §8.5 — Q-A1) + ko `note` 한 줄 |
 | `assets/ui/icons/editor/*.svg` (39) | 자체 제작(대장 접두어는 Queen이 미리 등록) — 해 보기·기록·멈춤·여기·빼기·복사·감싸기·풀기·되돌리기·다시하기·＋·−·▲·▼·깃발·구름·자물쇠·내 함수·내 코드·블록·반복 캡·계속 캡·변수 기본 + 함수 그림 a~h(별·달·구름·무지개·잎·방울·로켓·물고기) + 변수 그림 a~h(발자국·#·자·풍선·사과·상자·꽃·돌). 48 격자·둥근 굵은 선 ink + 포인트 1색, 생성 스크립트로 그린 단순 기하 도형(참고 서비스 아이콘을 따라 그리지 않음). `.import` `svg/scale=2.0`(TX-2) |
 | `tests/unit/presentation/editor_blocks/editor_driver.gd` | 시험 도우미(class_name 없음) — 실제 blocks.json·ProgramModel·ThemeFactory, 입력 = `Viewport.push_input(ev, true)`(실제 GUI 길: 누른 컨트롤이 끌기 동안 움직임·떼기를 받는다), 선택 locale = 실제 카탈로그(TestServices real_catalogs, 끝에 DT-6 clear) |
 | `tests/unit/presentation/editor_blocks/test_drop_resolver.gd` | ID 없음 — DropResolver 경계 13(±47/48/49 · Compact 43/44/45 · 식 칸 55/56/57·47/48/49 · 가로 95/96/97 · 깊이 152/153 · 묶음 12/13 · 떨림 11/12 · 보이는 영역 · 식 칸 먼저 · ok 무관 · 자동 스크롤 63/64) |
-| `tests/unit/presentation/editor_blocks/test_block_editor.gd` | ID 없음 — 편집기 headless 16: 탭·커서 규칙 · 거절(ED-CUR3) · **끌기 = 탭 같은 프로그램** · 놓을 수 없는 자리 · 자기 안으로 · 옮기기(같은 ID) · 지우기 4길 + 되돌리기 · 숫자 말풍선 + 되돌리기 1칸 · 잠금 + [멈추기] · 블록 수·max_blocks · 이름 고르기 · 키보드만 · 해 보기·기록하기 · 강조·번호 · UX-R05·R06 자기 확인(실제 en 카탈로그) · 검증 표시 |
+| `tests/unit/presentation/editor_blocks/test_block_editor.gd` | ID 없음 — 편집기 headless 17: 탭·커서 규칙 · 거절(ED-CUR3) · **끌기 = 탭 같은 프로그램** · 놓을 수 없는 자리 · 자기 안으로 · 옮기기(같은 ID) · 지우기 4길 + 되돌리기 · 숫자 말풍선 + 되돌리기 1칸 · 잠금 + [멈추기] · 블록 수·max_blocks · 이름 고르기 · 키보드만 · 해 보기·기록하기 · 강조·번호 · UX-R05·R06 자기 확인(실제 en 카탈로그) · 검증 표시 · 거절 이유 키 |
 | `tests/ui/test_block_editor_scenarios.gd` | **SCN-03** `test_block_editor_drag_and_tap`(창 모드 W1) — §6 |
 
 ## 3. 실제 / 스텁 / 대역 사용
@@ -47,7 +47,7 @@
 | 시험 | 실물 | 대역 | 스텁 |
 |---|---|---|---|
 | SCN-03(창) | 실제 창·GUI 입력 길 · BlockEditor 전부 · blocks.json 레지스트리 · ProgramModel(P3-A) · ko 카탈로그(CoreDataLoader + GodotTranslationAdapter) · ThemeFactory | 없음 | 없음 — 화면 루트(CodingEditorScreen, P3-V)·실행 엔진은 띄우지 않는다(편집기 단독 시나리오). 조립 연결은 P3-H |
-| 편집기 headless 16 | 위와 같음(카탈로그는 UX 자기 확인만 en 실제, 나머지 라벨 = 키) | 없음 | 없음 |
+| 편집기 headless 17 | 위와 같음(카탈로그는 UX 자기 확인만 en 실제, 나머지 라벨 = 키) | 없음 | 없음 |
 | DropResolver 13 | 순수 함수 | 없음(후보 = 숫자) | 없음 |
 
 ## 4. 정본과 다르게 한 곳 · 내가 정한 것 (N-F)
@@ -71,6 +71,7 @@
 | N-F-15 | Compact 팔레트 이름 2줄(§5.9) | 엔진 줄바꿈은 한글 음절 사이도 끊는다("돌\|기" 실측) → 한 줄에 안 들어가면 **띄어쓰기에서** 두 줄로 나누는 라벨(키를 쥐고 언어 바뀌면 다시 — LocText와 같은 방식) |
 | N-F-16 | 블록 아이콘 | 진한 아이콘(ink)이 보라·남색(loop·logic) 위에서도 보이게 흰 둥근 "돌" 위에 얹는다 |
 | N-F-17 | 문장 키 이름 | §5에 이름이 있는 키는 그 이름(`core.ui.instant.try`·`core.ui.toast.removed`·`core.ui.palette.limit_reached`), 없는 것은 `core.editor.*`(coding.json의 `core.editor.drop`·`palette` 영역은 피함) + `core.ui.instant.record`. V의 UX-A07 범주 판정이 이 키들을 어떻게 셀지는 V가 정한다(→ §9) |
+| N-F-19 | 거절 문장 | 연산 실패 코드 → 키: DT 코드·function_limit·bad_slot = `core.editor.drop.<code>`(P3-E) · variable_limit = `core.editor.palette.variable_limit` · function_in_use·variable_in_use = 새 `core.editor.refuse.*`(부르는·쓰는 블록이 있어. 먼저 빼 볼까?) · 그 밖 = `core.editor.drop.wrong_context` — 없는 키가 화면에 나오지 않게 |
 | N-F-18 | 하지 않은 것(범위·소유 — "구현됨"으로 보고하지 않음) | ① 머리줄 ⋯ "모두 지우기" + 확인 대화 상자(§5.7 — 확인 모달은 UIManager 몫, 조립 P3-H 또는 후속) ② Shift+클릭 여러 개 선택(Could) ③ ㄷ자 접기(Could) ④ 새 블록 카드·NEW 리본(§5.9 — `seen_blocks` 저장, P4) ⑤ sticky drag(Could) ⑥ 실행 중 값 말풍선 "= 6"·변수 띠 현재 값·고른 분기 흐림·✔/✘ 배지·조건 설명 말풍선·"⤵ 함수 실행 중"·한 단계 "다음" 점선(§5.6·§6.3·§6.4 — 디버거 StepInfo·ConditionExplanation을 받을 편집기 API가 AR §7.2에 없음 → Q-F2) ⑦ 아이가 직접 스크롤하면 3 s 자동 스크롤 쉼(§6.2) ⑧ 소리("딸깍"·"통" — 오디오는 화면 루트) ⑨ 툴팁 속 3프레임 그림 ⑩ 변수 초기값 바꾸기 ⑪ 제어 바 멈춤 단추 맥박(§6.6 — V). `run_requested`·`step_requested`·`reset_requested`·`restart_requested` 신호는 계약대로 두었지만 편집기 안에서 내는 곳이 없다(제어 바·단축키 F5~F8은 V) |
 
 ## 5. 판별력 — 일부러 고장 낸 변이 (파일마다 3개, 코드는 되돌림)
@@ -111,7 +112,13 @@
 
 ### 7.1 run_ci
 
-(커밋 뒤 채움)
+| 실행 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 3` — `160997c`(첫 커밋, 깨끗한 트리) | run **`20261207T110605Z-160997c-83ra`** — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1** `required=428 missing=58`(= 메인 합친 실행 59 − SCN-03 — 남은 것은 G 42·V 4·H 12의 ID) · **R3** `not_executed=6 failed=0` = IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·**SCN-03** — 모두 `(windowed)`(`--windowed` 없이 돌면 남는 창 모드 ID). V1~V11·PI·L1(`violations=0 files=420`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4·R5·G1(`commit=160997c0e289 dirty=False`) pass, M1~M7·S1 해당 없음(모듈 검증기 P4). GdUnit testcase **925**(V6 xml=925 static=925 — 메인 896 + 29), orphans 0. `required_tests.json`: `failed` 0, SCN-03은 `missing_in_source`에 없음(소스 있음)·`not_executed`에만(창 모드 ID) |
+| (최종 커밋 headless · `--windowed`) | §7.2 |
+
+**C6 소요 시간(전 → 후)**: 내 기준선 실행은 따로 하지 않았다 — 기준 = 메인 합친 실행(`5b38f26`)의 PHASE3_PLAN 기록 **406~577 s**(작업자 동시 실행 부하로 흔들림), 후 =
+**425,961 ms**(`160997c`). 내 두 스위트는 C6 로그 Statistics로 **약 1.3 s**(test_drop_resolver 44 ms · test_block_editor 1,275 ms). SCN-03(창)은 C6가 아니라 W1.
 
 ## 8. 그림(증거) — `docs/phase-reports/evidence/P3/editor_P3F_2026-12-07/`
 

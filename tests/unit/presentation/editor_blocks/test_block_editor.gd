@@ -333,3 +333,19 @@ func test_show_issues_flags_first_error_only_bubble() -> void:
 	var none: Array[ValidationIssue] = []
 	_d.editor.show_issues(none)
 	assert_bool(socket.flagged).is_false()
+
+
+## 연산이 거절되면(ED-FN 부르는 블록이 있는 함수 지우기 — function_in_use) 편집 없이 그 이유 문장(없는 키를 보이지 않는다)
+func test_refused_operation_shows_reason_key() -> void:
+	await _d.open(self, PALETTE, P.main([P.call_fn("f1")], [P.define("f1", [P.jump()])]))
+	var fid: String = _d.editor.get_program().get_functions()[0].node_id
+	var before: Dictionary = _d.editor.get_program().to_dict()
+	var at: Vector2 = _d.point_in(_d.head(fid), Vector2(30.0, 30.0))   # 아이콘 자리(가운데는 이름 칩 — 누르면 이름 고르기)
+	_d.press(at)
+	await _d.frames(1)
+	_d.release(at)
+	await _d.frames(2)
+	assert_str(_d.editor.selected_node_id()).is_equal(fid)
+	await _d.key(KEY_DELETE)
+	assert_dict(_d.editor.get_program().to_dict()).is_equal(before)
+	assert_str(_d.editor.last_notice_key()).is_equal("core.editor.refuse.function_in_use")

@@ -43,6 +43,8 @@
     "core.editor.category.function": "함수",
     "core.editor.category.variable": "변수",
     "core.editor.category.math": "계산",
-    "core.editor.category.logic": "그리고·또는"
+    "core.editor.category.logic": "그리고·또는",
+    "core.editor.refuse.function_in_use": "이 함수를 부르는 블록이 있어. 먼저 빼 볼까?",
+    "core.editor.refuse.variable_in_use": "이 변수를 쓰는 블록이 있어. 먼저 빼 볼까?"
   }
 }

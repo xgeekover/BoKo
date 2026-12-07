@@ -31,6 +31,9 @@ const SNAP_SEC: float = 0.08         # 끼워지는 움직임(§5.2)
 const FLASH_SEC: float = 0.2         # 움직임 줄이기 = 자리만 반짝(§7.7)
 const BUBBLE_SEC: float = 2.5
 const LIMIT_CODES: Array[StringName] = [&"block_limit", &"max_blocks", &"function_limit"]
+## core.editor.drop.<code> 문장이 있는 코드(CE §3.4 DT-1~8 + function_limit·bad_slot — coding.json, P3-E). 그 밖 연산 실패는 _refusal_key가 고른다
+const DROP_CODES: Array[StringName] = [&"wrong_context", &"type_mismatch", &"too_deep", &"too_many_nodes", &"block_limit", &"max_blocks",
+		&"into_itself", &"recursive_call", &"locked", &"edit_locked", &"function_limit", &"bad_slot"]
 const WRAPPERS: Array[StringName] = [&"repeat_times", &"repeat_until", &"repeat_forever", &"if", &"if_else"]
 
 var program_area: ProgramAreaView = null
@@ -1747,7 +1750,21 @@ func _refuse_code(code: StringName, near: Rect2) -> void:
 	if code == &"edit_locked":
 		_notice_locked(near)
 		return
-	_refuse("core.editor.drop." + String(code), near, code)
+	_refuse(_refusal_key(code), near, code)
+
+
+## 연산 실패 코드 → 아이 문장 키(없는 키가 화면에 나오지 않게 — ProgramModel 연산별 코드 N-A-09)
+static func _refusal_key(code: StringName) -> String:
+	if DROP_CODES.has(code):
+		return "core.editor.drop." + String(code)
+	match code:
+		&"variable_limit":
+			return "core.editor.palette.variable_limit"
+		&"function_in_use":
+			return "core.editor.refuse.function_in_use"
+		&"variable_in_use":
+			return "core.editor.refuse.variable_in_use"
+	return "core.editor.drop.wrong_context"
 
 
 func _hide_transients() -> void:
