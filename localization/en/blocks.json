@@ -3,7 +3,7 @@
   "schema_version": 1,
   "locale": "en",
   "namespace": "core",
-  "note": "Block names, one-line descriptions, learning-guide help and input labels (DATA_MODEL §3.2 core.block.*). Names = CODING_ENGINE §1.3. Descriptions, help and labels are the P3 spine draft; final wording follows UI_UX_SPEC (tone D-035, length check UX-A07).",
+  "note": "Block names, one-line descriptions, learning-guide help and input labels (DATA_MODEL §3.2 core.block.*) plus function preset names (core.func.preset_a~h — GAME_DESIGN §8.5, Queen D-057 Q-7). Names = CODING_ENGINE §1.3. Descriptions, help and labels are the P3 spine draft; final wording follows UI_UX_SPEC (tone D-035, length check UX-A07).",
   "messages": {
     "core.block.compare_equal.desc": "Yes if the two numbers are the same.",
     "core.block.compare_equal.help": "Yes if the two numbers are the same.",
@@ -103,6 +103,14 @@
     "core.block.variable_set.name": "Set variable",
     "core.block.wait.desc": "Boko rests for one beat.",
     "core.block.wait.help": "Boko stays in place and rests for one beat.",
-    "core.block.wait.name": "Wait"
+    "core.block.wait.name": "Wait",
+    "core.func.preset_a": "Star",
+    "core.func.preset_b": "Moon",
+    "core.func.preset_c": "Cloud",
+    "core.func.preset_d": "Rainbow",
+    "core.func.preset_e": "Leaf",
+    "core.func.preset_f": "Bell",
+    "core.func.preset_g": "Rocket",
+    "core.func.preset_h": "Fish"
   }
 }

@@ -1,0 +1,104 @@
+{
+  "format": "boko.program",
+  "schema_version": 1,
+  "next_node_seq": 15,
+  "variables": [
+    {
+      "variable_id": "v1",
+      "label_key": "core.var.fuel",
+      "initial": 0
+    }
+  ],
+  "functions": [
+    {
+      "node_id": "n1",
+      "block_id": "function_define",
+      "params": {
+        "function_id": "f1",
+        "label_key": "core.func.preset_a"
+      },
+      "body": [
+        {
+          "node_id": "n2",
+          "block_id": "move_forward",
+          "params": {
+            "steps": 1
+          }
+        },
+        {
+          "node_id": "n3",
+          "block_id": "if",
+          "condition": {
+            "node_id": "n4",
+            "block_id": "sense_item"
+          },
+          "then": [
+            {
+              "node_id": "n5",
+              "block_id": "interact"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "main": [
+    {
+      "node_id": "n6",
+      "block_id": "variable_set",
+      "params": {
+        "variable_id": "v1"
+      },
+      "value": {
+        "node_id": "n7",
+        "block_id": "op_multiply",
+        "left": {
+          "node_id": "n8",
+          "block_id": "value_number",
+          "params": {
+            "value": 2
+          }
+        },
+        "right": {
+          "node_id": "n9",
+          "block_id": "value_number",
+          "params": {
+            "value": 3
+          }
+        }
+      }
+    },
+    {
+      "node_id": "n10",
+      "block_id": "repeat_times",
+      "params": {
+        "count": {
+          "node_id": "n11",
+          "block_id": "value_variable",
+          "params": {
+            "variable_id": "v1"
+          }
+        }
+      },
+      "body": [
+        {
+          "node_id": "n12",
+          "block_id": "function_call",
+          "params": {
+            "function_id": "f1"
+          }
+        }
+      ]
+    },
+    {
+      "node_id": "n13",
+      "block_id": "if_else",
+      "condition": {
+        "node_id": "n14",
+        "block_id": "sense_goal"
+      },
+      "then": [],
+      "else": []
+    }
+  ]
+}

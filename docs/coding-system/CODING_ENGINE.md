@@ -1,4 +1,4 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.1, Phase 3 착수 계약)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.2, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -87,7 +87,7 @@
 
 열 설명: "허용 연결 관계"는 이 블록이 **놓이는 곳**(`placement.contexts`)과 이 블록이 **품는 슬롯**(`slots`). 문장 슬롯(`body`·`then`·`else`)은 `command`·`control`·`function_call`·`variable` 유형을 받고, 식 슬롯은 `expects`와 출력이 같은 유형만 받는다(number ← `value`·`operator`, boolean ← `sensor`·`compare`·`logic`) — DM §4.5 표와 같다. "집계" = `counts_as_block`(DM §5.6).
 
-| # | block_id | 표시 이름 ko / en (`name_key`) | 설명 ko (`description_key`) | 유형 · 카테고리 · 출력 · 모양 | 입력 파라미터 (타입·범위·기본값) | 허용 연결 관계 | 실행 명령 (`execution`) | 레벨 · 개념 | 집계 |
+| # | block_id | 표시 이름 ko / en (`name_key`) | 설명 ko (전문 = `help_key` · 한 줄 `description_key`는 §1.5) | 유형 · 카테고리 · 출력 · 모양 | 입력 파라미터 (타입·범위·기본값) | 허용 연결 관계 | 실행 명령 (`execution`) | 레벨 · 개념 | 집계 |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | `move_forward` | 앞으로 가기 / Move forward | 보코가 보고 있는 쪽으로 칸 수만큼 걸어가요. | command · motion · none · stack | `steps`: int 1~9, 기본 1, 식 허용(number) | 놓이는 곳: statement | `command:move` {direction=forward} × `steps` 단위 | L1 · sequencing | 센다 |
 | 2 | `move_backward` | 뒤로 가기 / Move back | 보는 쪽은 그대로 두고 뒤로 칸 수만큼 걸어가요. | command · motion · none · stack | `steps`: int 1~9, 기본 1, 식 허용(number) | 놓이는 곳: statement | `command:move` {direction=backward} × `steps` 단위 | L1 · sequencing | 센다 |
@@ -97,13 +97,13 @@
 | 6 | `wait` | 기다리기 / Wait | 그 자리에서 한 박자 쉬어요. | command · action · none · stack | — | 놓이는 곳: statement | `command:wait` | L1 · sequencing | 센다 |
 | 7 | `interact` | 상호작용 / Use hand | 발밑이나 바로 앞에 있는 것을 손으로 써요: 줍기, 스위치 누르기, 문 열기, 건네주기. | command · action · none · stack | — | 놓이는 곳: statement | `command:interact` | L1 · sequencing | 센다 |
 | 8 | `repeat_times` | N번 반복 / Repeat N times | 안에 넣은 블록을 정한 횟수만큼 되풀이해요. | control · loop · none · c_block | `count`: int 0~20, 기본 2, 식 허용(number) | 놓이는 곳: statement<br>슬롯 `body`: 문장 목록(비어도 됨) | `control:repeat_times` | L2 · loops | 센다 |
-| 9 | `repeat_until` | ~할 때까지 반복 / Repeat until | 조건이 '예'가 될 때까지 안의 블록을 되풀이해요. 처음부터 '예'면 한 번도 하지 않아요. | control · loop · none · c_block | — | 놓이는 곳: statement<br>슬롯 `condition`: boolean 식 1개(필수)<br>슬롯 `body`: 문장 목록(비어도 됨) | `control:repeat_until` | L2 · loops, conditionals | 센다 |
+| 9 | `repeat_until` | 될 때까지 반복 / Repeat until | 조건이 '예'가 될 때까지 안의 블록을 되풀이해요. 처음부터 '예'면 한 번도 하지 않아요. | control · loop · none · c_block | — | 놓이는 곳: statement<br>슬롯 `condition`: boolean 식 1개(필수)<br>슬롯 `body`: 문장 목록(비어도 됨) | `control:repeat_until` | L2 · loops, conditionals | 센다 |
 | 10 | `repeat_forever` | 계속 반복 / Repeat forever | 안의 블록을 계속 되풀이해요. 목표를 이루면 거기서 끝나요. | control · loop · none · c_block | — | 놓이는 곳: statement<br>슬롯 `body`: 문장 목록(비어도 됨) | `control:repeat_forever` | L2 · loops | 센다 |
 | 11 | `if` | 만약 / If | 조건이 '예'일 때만 안의 블록을 해요. | control · condition · none · c_block | — | 놓이는 곳: statement<br>슬롯 `condition`: boolean 식 1개(필수)<br>슬롯 `then`: 문장 목록(비어도 됨) | `control:if` | L3 · conditionals | 센다 |
 | 12 | `if_else` | 만약-아니면 / If / else | 조건이 '예'면 위쪽을, '아니요'면 아래쪽을 해요. | control · condition · none · e_block | — | 놓이는 곳: statement<br>슬롯 `condition`: boolean 식 1개(필수)<br>슬롯 `then`: 문장 목록(비어도 됨)<br>슬롯 `else`: 문장 목록(비어도 됨) | `control:if_else` | L3 · conditionals | 센다 |
 | 13 | `sense_blocked` | 앞이 막혔나? / Way blocked? | 바로 앞 칸으로 걸어갈 수 없으면 '예'예요. 벽·바위·닫힌 문·구멍·물·높이가 다른 칸이 그래요. | sensor · condition · boolean · hexagon | — | 놓이는 곳: expression | `sensor:blocked` → `sense()` | L3 · conditionals | 센다 |
 | 14 | `sense_item` | 아이템 위인가? / On an item? | 발밑에 주울 수 있는 것(보석·열쇠·소포·연료)이 있으면 '예'예요. | sensor · condition · boolean · hexagon | — | 놓이는 곳: expression | `sensor:item` → `sense()` | L3 · conditionals | 센다 |
-| 15 | `sense_goal` | 목표에 도착했나? / At the goal? | 목표 칸 위에 있거나, 미션 목표를 모두 이뤘으면 '예'예요. | sensor · condition · boolean · hexagon | — | 놓이는 곳: expression | `sensor:goal` → `sense()` | L3 · conditionals | 센다 |
+| 15 | `sense_goal` | 목표에 왔나? / At the goal? | 목표 칸 위에 있거나, 미션 목표를 모두 이뤘으면 '예'예요. | sensor · condition · boolean · hexagon | — | 놓이는 곳: expression | `sensor:goal` → `sense()` | L3 · conditionals | 센다 |
 | 16 | `function_define` | 함수 만들기 / Make a function | 블록 묶음에 이름을 붙여 둬요. 만들기만 해서는 실행되지 않아요. | function_define · function · none · hat | `function_id`: function_ref, 필수(기본 없음)<br>`label_key`: enum (8개 프리셋), 기본 `preset_a`<br>`label`: text ≤12자, 선택 | 놓이는 곳: top_level<br>슬롯 `body`: 문장 목록(비어도 됨) | `function:define` | L4 · functions | 센다 |
 | 17 | `function_call` | 함수 부르기 / Call function | 만들어 둔 함수의 블록을 실행하고, 끝나면 다음 블록으로 돌아와요. | function_call · function · none · stack | `function_id`: function_ref, 필수(기본 없음) | 놓이는 곳: statement | `function:call` | L4 · functions | 센다 |
 | 18 | `variable_set` | 변수 정하기 / Set variable | 변수에 새 숫자를 넣어요. | variable · variable · none · stack | `variable_id`: variable_ref, 필수(기본 없음) | 놓이는 곳: statement<br>슬롯 `value`: number 식 1개(필수) | `variable:set` | L4 · variables | 센다 |
@@ -141,6 +141,17 @@
 ### 1.5 블록 이름·설명 문장의 위치
 
 §1.3의 ko/en 이름·설명은 Phase 3에서 Core 카탈로그 `localization/ko/blocks.json`·`localization/en/blocks.json`(`boko.locale`, DM §3.3)의 값이 된다. `help_key`(긴 설명), 입력칸 라벨, 함수·변수 프리셋 이름(`core.func.preset_*`, `core.var.preset_*`)의 문장은 UI_UX_SPEC(문구 톤)·GAME_DESIGN(학습 가이드)이 채운다. 키 누락은 부팅 검사 REG-03과 i18n 검사가 잡는다.
+
+**글자 수 규칙(v0.4.2 — Queen D-057 CR-19, UI_UX_SPEC §1.3 UX-R12)**: ko 블록 이름 ≤ 8자, 한 줄 설명(`desc`) ≤ 30자. §1.3 "설명" 열은 **전문**이고 그대로 `help`가 된다. `desc`는 전문이 30자 이하면 전문, 넘으면 **첫 문장**, 첫 문장도 30자를 넘으면(한 문장짜리 설명) 아래 표의 줄인 문장이다. 전문이 30자를 넘는 블록은 9개 — 첫 문장 5(`jump`·`repeat_until`·`repeat_forever`·`sense_blocked`·`function_define`) + 줄인 문장 4(아래 표).
+
+| block_id | `desc` ko (줄인 문장) |
+|---|---|
+| `interact` | 발밑이나 앞에 있는 것을 손으로 써요. |
+| `sense_item` | 발밑에 주울 것이 있으면 '예'예요. |
+| `sense_goal` | 목표 칸 위거나 목표를 다 이뤘으면 '예'예요. |
+| `function_call` | 만들어 둔 함수를 실행하고 돌아와요. |
+
+함수 프리셋 이름(BD-4, Queen D-057 Q-7): `core.func.preset_a`~`preset_h` = ko 별·달·구름·무지개·잎·방울·로켓·물고기 / en Star·Moon·Cloud·Rainbow·Leaf·Bell·Rocket·Fish(GAME_DESIGN §8.5 — 그림은 편집기 몫, 카탈로그는 이름 낱말만). 위치 = Core 카탈로그 `localization/{ko,en}/blocks.json`.
 
 ### 1.6 `blocks.catalog.json` — Phase 3 `core/data/blocks/blocks.json` 초안
 
@@ -2151,6 +2162,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-11-29 | 0.2 | **수정 라운드 1**(수정자 F1, Queen 배정 `docs/_shared/review/FIX_ROUND_1.md`). KNOWN_ISSUES #2: D-031 반영 — §8.2 SIM-G1 개정(틱이 판정에 쓰임)·새 SIM-TK(틱 넘김: 구름 상태 이벤트 맨 앞 → 선 구름이 사라지면 `fell_void{vanish}`)·SIM-P3(판정 틱), §8.3 `sense_blocked` = `tick + 1`·SIM-S1, §8.4 `wait`·이동의 새 틱 판정, §8.6 구름 발판 행, §8.8 `[TK…]` 머리·vanish 행, §8.10, §9.3 감지 설명 `{tick}`·`.cloud` 변형 키, §10.3 `core.fail.fell_void.vanish`, BD-12·U-CE-11 해소, K-16. **R1-001**: §5.9 무한 반복 열쇠 = 프레임 + 변수 + `state_key()`(`tick mod L`) — 증명 갱신·재현 사례 기록. D-035: 실행 피드백 ko 예시(검증·드롭·팔레트·실패·경고·감지·즉시 실행)를 반말로, 빨강 → 주황(R2-020 §3.8 카운터 포함, QD-9), K-17·§10.1. 역방향 정합(INTEGRATION_LOG §5): §14.3·§14.4·§14.5 처리 표시, §6.10 API = AR v0.3(`run_started` 추가, `started_by_override` 삭제), §6.12 HeadlessRunner(application)·QD-1(`InstantPresenter`·`VirtualClock` 제품 코드 — §6.7·§13.0), `palette.input_limits`(§3.6·§3.8), §2.8 HeadlessRunner 시그니처. 새 절 §1.7(참고 서비스와 다른 점, REQ-BRAND-017), EC-G6(REQ-PLAY-002)·EC-G7(TP-4), U-CE-07 해소, U-CE-15·16, AP-PP-3 보류 기록. 단위 테스트 15개 새 ID(VM-T42~T44·SIM-T43~T51·EC-T33~T34·DBG-T10) → 합계 231. QD-5 부록 A REQ 추적표(Must 86건) | F1 |
 | 2026-11-29 | 0.3 | **수정 라운드 2 — AR3-003·004·008·009·020**(수정자 G2, Queen `docs/_shared/review/FIX_ROUND_2.md` QD-11·QD-12 — R3 독립 아키텍처 검토 `ARCH_REVIEW.md`). **AR3-003**(MAJOR, QD-11 실행 제어 몫): 트리 일시정지 = GameManager 소유(퍼즐 화면·엔진은 켜고 끄지 않음 — §6.9), 일시정지 메뉴에서 나가기 순서 고정(오버레이 닫기 → `stop()`·`close()` → 트리 해제 → `SceneManager.request()`), 새 EC-W2(표현 감시 = 잘린 dt 누적, `pause`가 멈추고 `resume`이 0부터 다시 검), WAITING 중 `resume`이 이유를 지우게 §6.2 표 정정(v0.2 "무시" → PAUSED{menu}에 갇히던 결함), LIM-T3 보충. **AR3-004**(MAJOR, QD-12): 결과 확정과 연출 분리 — ENDING **진입** 때 보고서 + `run_concluded`(ARCHITECTURE v0.5의 새 신호 — §6.10 API에 추가) → StageManager 평가·보상·`save_now` → 그다음 연출, `run_finished`는 화면 알림(세대마다 1회)(EC-END1~4, §6.1 표·그림·§6.2 표·내부 사건·§6.11), ENDING 중 stop·reset·restart·close·앱 종료에도 결과 유지·`run_concluded` 1회, 보상 멱등은 시도 ID(StageManager ST-5). **AR3-008**: EC-SEQ1·CD-2·CD-5 — 완료 통지 `(g, seq)` 완전 일치, 받은 뒤 대기 정보 비움. **AR3-009**: LIM-T0(시간원 = `ClockPort` 하나, `tick(delta)` 인수 무시)·LIM-T2(자르기는 프레임 경계만)·LIM-T6(명목 1배속 표현 시간 표 + 표현 계약)·LIM-T7(누적·판정 지점 = `tick()` 시작 + 명령 완료)·LIM-T8(headless ≥ 화면 보증, 기본 한도 일관성), §6.12 HeadlessRunner 시계 = 루프마다 100 ms + 명령마다 명목 시간, LIM-2 상수. **AR3-020**: §5.9 VM-E2a~d(`state_key()` = 스냅숏 정규 직렬화, 보드·VM 필드 분류 강제, restore 성질 테스트). 요약 K-18·K-19. §14.1 계약 행(GAME_DESIGN·UI_UX_SPEC·ARCHITECTURE·MODULE_SYSTEM), §14.4 AMP-10~12. 단위 테스트 10개 새 ID(VM-T45·CD-T11·SIM-T52~T54·EC-T35~T39) → 합계 **241** | G2 |
 | 2026-12-07 | 0.4 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-3 즉시 실행 채택**(D-055 OD-15) — §6.1 상태 `EXPLORED`(enum 맨 뒤, 기존 순번 불변)·상태도, §6.2 전이 표에 `instant_run(p)` 열과 EXPLORED 행(IX-R1·IX-R4) + 내부 사건 "즉시 실행의 끝"(EXPLORED·`exploration_goals_reached`·`run_finished`, 실패는 보통 실패 길 — IX-2~4·IX-R2·R3를 옮김), §6.10 API(`instant_run`·`exploration_goals_reached` — ARCHITECTURE v0.9.5 §5.11과 같음), §6.11 `started_by = instant`·`exploration`, §11 머리·IX-3·§11.4 "채택" 표기, §12.3 · **C-7** §6.12 HeadlessRunner `_init(blocks, mechanics)`·상속 가능 · **C-12** §13.0 ScriptedWorld `evaluate_goals()` 기본 `[]`(목표 없음 → 끝 = 성공) + 선택적 목표 대본 · §14.2 U-CE-02·§14.3 DMP-8·§14.5 BP-CE-3 해소. 테스트 ID·이름·합계 241 불변 | P3-S(Queen 배정) |
+| 2026-12-07 | 0.4.2 | **Queen D-057 CR-19**(반영 P3-A(Queen 배정), Phase 3 단계 2): §1.3 ko 이름 `repeat_until` "~할 때까지 반복" → **"될 때까지 반복"**, `sense_goal` "목표에 도착했나?" → **"목표에 왔나?"**(UX-R12 이름 ≤ 8자) · "설명" 열 = 전문(`help`) · §1.5 글자 수 규칙(`desc` ≤ 30자 = 전문·첫 문장·줄인 문장 표 4개) · **Q-7** 함수 프리셋 이름 키 `core.func.preset_a~h`(ko·en `blocks.json`). 다른 절의 옛 이름 인용(§3.2 ED-R3·§9.3 표)과 BRIEF §4·UI_UX_SPEC §6.8·GAME_DESIGN W3 문서는 단계 6 정본 반영 몫(PHASE3_NOTES_A 요청). 블록 ID·`blocks.catalog.json` 값·테스트 ID·합계 불변 | P3-A(Queen 배정) |
 | 2026-12-07 | 0.4.1 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): **CR-1** §3.2 EditOp 모양(한 클래스·종류 14·정적 생성자 — "8종"은 셈 오류, 표 전부가 계약) · **CR-2** §3.9 ProgramChange · **CR-3** §3.4 DragSource·DropTarget · **CR-4** §9.3 ConditionExplanation · **CR-5** §9.4 StepInfo · **CR-6** §6.12·§7.3 InstantPresenter 생성자·`present_nominal_ms` · **CR-17** §8.2 MechanicRegistry · **CR-12~16** §13.0 대역 API(`call` → `call_fn`) · **Q-1** §11.3 IX-R6·§6.2(즉시 실행 실패 = 보통 실패 길, `run_concluded(exploration = true)`, EC-END1 예외 없음). 테스트 ID·합계 불변 | P3-S(Queen 배정) |
 
 ## 부록 A. REQ 추적표 (QD-5)

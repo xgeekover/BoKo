@@ -72,7 +72,14 @@ static func unwrap(p_node_id: String) -> EditOp:
 	return op
 
 
+## 정본 이름(CE §3.2). 주의: 클래스 이름으로 부르면(`EditOp.duplicate(id)`) GDScript 리소스의 `Resource.duplicate(bool)`이
+## 먼저 잡혀 이 함수에 닿지 않는다(실측 — PHASE3_NOTES_A CR-A1). 클래스에서는 duplicate_node를 쓴다.
 static func duplicate(p_node_id: String) -> EditOp:
+	return duplicate_node(p_node_id)
+
+
+## ED-DUP 생성자 — duplicate와 같다(kind = &"duplicate"). 클래스 이름으로 부를 수 있는 이름(CR-A1)
+static func duplicate_node(p_node_id: String) -> EditOp:
 	var op := _make(&"duplicate")
 	op.node_id = p_node_id
 	return op
