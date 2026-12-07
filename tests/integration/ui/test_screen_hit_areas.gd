@@ -1,0 +1,99 @@
+extends GdUnitTestSuite
+## P3 변형 — 원형은 P4·P6
+## UX 자동 검사(A) headless — UI_UX_SPEC §11.2 UX-A01(히트 영역 크기) · UX-A02(간격·겹침) · UX-A06(화면마다 주 행동 1개), TEST_PLAN §2.1 X10.
+## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 화면 19종(UI_UX_SPEC §2.1), 변형 입력 = **지금 UIManager 화면 표에 있는 화면·상태**
+##   (부팅·메인·설정 소리/언어·시작 오류 2·퍼즐 화면(P3 단계 0 스텁 — 단계 3 P3-V가 채운다)·일시정지·안내·확인·토스트). 화면 표를 열거하므로
+##   화면이 생길 때마다 그대로 원형 쪽으로 넓어진다 — 원형 재실행 P4(월드맵·스테이지 선택·미션·보상…)·P6(보코 상태·배움 노트·보호자 공간).
+##   퍼즐 화면의 상태(준비·실행·실패·둘러보기)는 세션이 붙는 단계(P3-H)에 screen_tour.gd states_of()에 더한다(지금은 인수 없는 한 상태).
+## 창 크기 = UIManager.window_size_override(Regular 1920×1080 · Compact 1280×720) × 언어 ko·en. 판정 몸통 = tools/development/ui_check.gd.
+## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그). **대역**: TestServices(FakeClock·FakePlatform·
+##   InMemorySaveStorage·MemoryLogSink — ShellFixture 기본).
+
+const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
+## 주 행동이 없는 화면(UX-R01 "주 행동 1개"의 예외 — 정본 와이어프레임에 주 행동이 없다). 키 = 화면 ID, 값 = 근거. 이 화면도 2개 이상이면 실패
+const NO_PRIMARY: Dictionary = {
+	&"settings": "WF-11 §1 — 탭·슬라이더·카드 화면, 주 행동 표시 없음(← 뒤로 · 탭 · 「기본값으로」는 보조)",
+}
+## 누를 컨트롤이 하나도 없는 화면(판정 대상 없음 — UX-R01은 "누를 것이 있는 화면의 주 행동"). 새 빈 화면은 여기에 근거와 함께 적어야 통과한다
+const NOTHING_TO_PRESS: Dictionary = {
+	&"boot": "WF-01 §1 — 부팅 스플래시(아무 곳 클릭 = 건너뛰기, 버튼 없음)",
+	&"toast": "WF-14 §2 — 알림(누를 것 없음 — 되돌리기 버튼 토스트는 P4)",
+	&"coding_editor": "P3 단계 0 스텁(빈 화면) — 단계 3 P3-V가 제어 바(RunButton)를 넣으면 자동으로 판정 대상이 된다",
+}
+## UX-A01 예외(UI_UX_SPEC §11.2 "예외 목록") — 지금 없음. 키 = 화면 루트 기준 컨트롤 경로, 값 = 근거
+const SIZE_EXEMPT: Dictionary = {}
+## UX-A02 예외 — 지금 없음. 키 = "<경로> | <경로>"
+const GAP_EXEMPT: Dictionary = {}
+
+var _sh: ShellFixture = null
+var _tour: ScreenTour = null
+
+
+func before_test() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self)
+	_tour = ScreenTour.new()
+
+
+func after_test() -> void:
+	await _sh.close()
+	assert_array(_sh.mem_log.unconsumed_errors()).override_failure_message(str(_sh.mem_log.unconsumed_errors())).is_empty()
+
+
+## 순회가 표 전체를 돌았는가(자동 포함) · 잰 것이 있었는가
+func _assert_tour_complete(measured: int) -> void:
+	assert_array(Array(_tour.open_failures)).override_failure_message("screens that did not open: %s" % str(_tour.open_failures)).is_empty()
+	assert_array(Array(_tour.not_visited())).override_failure_message("screen table ids not visited: %s" % str(_tour.not_visited())).is_empty()
+	assert_int(measured).override_failure_message("nothing was measured").is_greater(0)
+
+
+## @test-id UX-A01
+## 누를 수 있는 모든 컨트롤 히트 영역 ≥ 64×64 논리 px(편집기 보조 대상 그룹 ≥ 48), 주 행동 높이 ≥ 80·너비 ≥ 200(UX-R05·R08).
+func test_hit_areas_min_size() -> void:
+	var problems: Array = []
+	var counted: Array[int] = [0]
+	var visit := func(where: String, root: Node, _id: StringName) -> void:
+		var controls: Array[Control] = UiCheck.hit_controls(root)
+		counted[0] += controls.size()
+		problems.append_array(Array(UiCheck.min_size_problems(controls, root, where, SIZE_EXEMPT)))
+	await _tour.run(_sh, visit)
+	_assert_tour_complete(counted[0])
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+
+
+## @test-id UX-A02
+## 히트 영역 사이 간격 ≥ 12 논리 px(퍼즐 하단 제어 바 버튼끼리 ≥ 16), 겹침 0(UX-R06).
+func test_hit_area_spacing_no_overlap() -> void:
+	var problems: Array = []
+	var multi: Array[int] = [0]
+	var visit := func(where: String, root: Node, _id: StringName) -> void:
+		var controls: Array[Control] = UiCheck.hit_controls(root)
+		if controls.size() > 1:
+			multi[0] += 1
+		problems.append_array(Array(UiCheck.spacing_problems(controls, root, where, GAP_EXEMPT)))
+	await _tour.run(_sh, visit)
+	_assert_tour_complete(multi[0])
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+
+
+## @test-id UX-A06
+## 화면마다 주 행동(PrimaryButton·RunButton 변형) = 1(UX-R01). 누를 컨트롤이 없는 화면은 NOTHING_TO_PRESS(근거)에 있어야 하고,
+## 와이어프레임에 주 행동이 없는 화면은 NO_PRIMARY(근거) — 0개여야 한다(그 화면도 2개 이상이면 실패).
+func test_one_primary_action_per_screen() -> void:
+	var problems: Array = []
+	var judged: Array[int] = [0]
+	var visit := func(where: String, root: Node, id: StringName) -> void:
+		var n: int = UiCheck.primary_count(root)
+		if UiCheck.hit_controls(root).is_empty():
+			if not NOTHING_TO_PRESS.has(id):
+				problems.append("%s: no pressable control at all — add it to NOTHING_TO_PRESS with a reason, or give it a primary action" % where)
+			return
+		judged[0] += 1
+		var want: int = 0 if NO_PRIMARY.has(id) else 1
+		if n != want:
+			problems.append("%s: %d primary actions (want %d%s)" % [where, n, want, "" if want == 1 else " — " + String(NO_PRIMARY[id])])
+	await _tour.run(_sh, visit)
+	_assert_tour_complete(judged[0])
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
