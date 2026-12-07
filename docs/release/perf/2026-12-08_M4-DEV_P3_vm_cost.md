@@ -80,4 +80,22 @@ P3-M은 같은 일을 벤치가 직접 불러 쟀다(같은 tick·같은 순서 
 
 ## 4. BENCH-01 실제 퍼즐 창 여유 측정 — P3-M 값 대비 회귀
 
-(아래 P3-K 메모 §3 — 창이 그렸는지(`frames_drawn`) 확인한 뒤 채운다)
+- **빌드**: 같은 커밋 macOS 벤치 빌드(`tools/development/build_windows_bench.sh --step macos-local`, 커밋 `4844d64` · dirty false · `build.source = build_info.json` ·
+  PCK SHA-256 `fd303eed…8b40` = 같은 커밋 Windows zip의 PCK). P3-M = 커밋 `faeb934` 빌드(단계 6a 고침 전).
+- **명령**(P3-M `run_matrix.sh --plan p3`가 실행마다 부른 것과 같은 인수, 방식 A·실행 중만, low·medium 번갈아 3회 — 스크래치 반복이 아래 한 줄을 6번 부름):
+  `tests/performance/launcher/run_bench.sh --exe build/macos_bench_local/BoKo_bench --bench BENCH-09 --rep <r> --measurement headroom --quality <low|medium> --window-args "--windowed --resolution 1920x1080" --out <세션>/runs --home <세션>/home --device-id M4-DEV --device-class ref_dev --tag 1920-<품질> --mc-wait 60 --mc-poll 10 --timeout 120 --scene res://tests/performance/bench/bench_puzzle.tscn --layout A --puzzle-mode run`
+- **조건**: 18:46~18:51Z · 1분 load 1.93 → 1.97 · 다른 Godot 0 · 화면 잠김 Yes · MC-1 6/6 · **MC-2 6/6 통과**(10 s CPU 4~10 %) · **창이 그렸음 6/6**(`frames_drawn` = 측정 프레임) ·
+  요약 도구 "편차 초과: 없음" · **"반복 수 미달 2개 설정(n = 3/5)"** — 지시가 회귀 점검용으로 3회를 정했다(BENCH-09 PT-AB 계약 5회의 판정 값이 아니다). 원자료 축약 `data/2026-12-08_M4-DEV_P3_vm_cost/window_bench01/`(summarize_bench.py 출력).
+
+| 실행 중 여유 측정 1920 | P3-M(`faeb934`, n 5) `frame_ms` p50 | **P3-K(`4844d64`, n 3)** p50 | Δ | p95 전 → 후 | draw call(중앙값) 전 → 후 | `cpu_render_ms` 중앙값 전 → 후 | `editor_ms` p95 전 → 후 |
+|---|---|---|---|---|---|---|---|
+| low | 4.246 (4.211–4.276) | **5.200** (5.166–5.204) | **+22.4 %** | 5.98 → 14.9 | 1,126 → 1,601 | 2.39 → 3.25 | 0.001 → 0.37 |
+| medium | 4.474 (4.359–4.591) | **5.686** (5.676–5.687) | **+27.2 %** | 6.64 → 16.1 | 1,330 → 1,805 | 2.72 → 3.69 | 0.001 → 0.57 |
+
+- **판정: 회귀(> 10 %) — 같은 기기·같은 명령 상대 비교**(M4는 기준 기기가 아니라 예산 판정은 판정 불가). 실행 사이 흩어짐은 1 % 안이라 잡음이 아니다.
+- 보이는 원인 후보(확정 아님): ① 2D 캔버스 draw call **+475**(단계 6a 화면 표시 — 레일 번호·단위/반복/분기 표시·박자 구슬·변수 띠 등, 같은 300노드 프로그램) → 렌더 CPU +0.86~0.97 ms ·
+  ② 화면 반영(`editor_ms`) p95 0.001 → 0.37~0.57 ms(강조 최소 표시 대기열·실행 표시 반영이 자주) · ③ **약 16 프레임마다 10 ms 넘는 프레임**(측정 창 7 %, p95가 6 → 15 ms) —
+  그 프레임의 계측 구간(스크립트 0.9 · 렌더 3.2 ms)으로는 설명되지 않는 몫(엔진 레이아웃·캔버스 갱신 추정). 이 벤치는 이제 제품 `_process`로 잰다(CR-J1) — 전에는 벤치가 반영을
+  매 프레임 직접 불렀으므로 화면 일이 줄었으면 줄었지 늘지 않았다(벤치 변경이 원인일 가능성은 낮다 — 메모 §3.1).
+- VM 몫은 문제 아님: 반복 머리 프레임 `vm_sim_ms` 최대 1.5~2.4 ms(전 P3-M 2.3~2.7 ms).
+- → P3-K 메모 결정 요청 **K-Q3**(원인 조사·고침 = 화면 코드 소유자, 기준 기기 PT-AB 전).

@@ -11,7 +11,7 @@
 | 1 | 목록 W3 행 항목 | **완료**(§2.1 — 보류 1 · 해당 없음 3) | 여러 |
 | 2 | C6-7 R-14 강화(규칙·견본·LC-T16) | **완료** | `04870f6` |
 | 3 | CR-M5 C6 2,400 s(한 커밋) | **완료** | `257b027` |
-| 4 | M1 고친 뒤 측정 | headless **완료**(§3) · 창 BENCH-01 여유 측정 = 대기(벤치 빌드와 함께) | `98c4720` · `8a89e86` |
+| 4 | M1 고친 뒤 측정 | **완료** — headless(§3) · 창 BENCH-01 여유 측정 low·medium 각 3회(§3.1 — **회귀 +22~27 %**, 결정 요청 K-Q3) | `98c4720` · `8a89e86` · 기록 `2026-12-08_M4-DEV_P3_vm_cost.md` |
 | 5 | VM-P5 BENCH-07 방법 · PB-T07 · 정본 수치 | **완료**(도구·PB-T07 · TP·PP·CE 수치) | `9459ef8` · `0c895f2` · `d7baa07` · `4844d64` |
 | 6 | R-β 변이 18 다시 돌리기 | **완료 — 18/18 잡힘**(§5.2) | — |
 | 7 | D3 검사 도구 규칙(CR-J5) | **완료**(+ CR-F4 — 결함 K-D1 드러남, §2.4) | `62e3d54` |
@@ -28,7 +28,7 @@
 | 3 | R-A3(R-14 규칙·견본) | 아래 2.2 | 완료 |
 | 18 | R-D6(문서 갈래) | Q4 = (a)(시험 갈래 — P3-I가 SC-T18을 실제 컨트롤러 보고서로) → TEST_PLAN SC-T18 문구 "EC-T18·T19의 보고서" 그대로가 맞다 | 해당 없음(문구 불변) |
 | 24 | VM-P5 · CR-M3 | 아래 2.5 | 완료 `9459ef8` · `0c895f2` |
-| 25 | M1-측정 | §3 | headless 완료 |
+| 25 | M1-측정 | §3 · §3.1 | 완료 |
 | 28 | CR-M5 · C-15 | TEST_PLAN §4.1 C6 행 2400 s(+ 변경 이력 0.7.9) · `ci_pipeline.py` `TIMEOUTS["C6"]` · `run_tests.sh` 기본값·머리 주석 — 한 커밋 | 완료 `257b027` |
 | 29 | W1-TO | 지시대로 바꾸지 않음(잠금 풀린 화면 실측 뒤 — Queen 게이트) | 보류 |
 | 69 | V-REQ5(json 갈래) | `tools/development/text_limits.json`(UI_UX §1.3을 키 접두로 — 13범주, 위에서부터 처음 맞는 규칙) + ID 없는 시험 `test_text_limits.gd`(표 꼴 + 지금 UX-A07 `RULES`와 같은 내용·순서). UX-A07이 json을 직접 읽게 바꾸는 것은 소유 밖 → 변경 요청 CR-K1 | 완료(도구) `f9c7760` |
@@ -51,6 +51,14 @@
   `presentation/puzzle/`의 `get_world()`(대상 밖 — AR §2.4).
 - 지금 main(`610c574` 뒤): 실제 프로젝트 검사(`test_real_project_has_no_layer_violations`) 위반 0 — P3-J CR-J2와 같음.
 - TEST_PLAN LC-T16 행에 ② 문구(P3-L 변경 요청 2). 정본 AR §2.4 JSON 요지·"켠다" 문구는 정본 마무리(항목 8)에서.
+
+### 2.3 S-OBS(Q17 (a))
+
+- `extract_planned_tests.py` `name` = 이름 칸 **첫 백틱 쌍 안** `test_…`(새 함수 `test_name`). 전에는 앞뒤 백틱만 떼어 꼬리가 붙었다.
+- 전·후 추출 비교(같은 트리, `python3 -I tools/ci/extract_planned_tests.py --out …` 두 번): **합계 656 = 656 · ID 순서 같음 · name 밖 칸(phase·mode·section·line·conditional) 모두 같음 ·
+  Phase ≤ 3 비조건부 426 = 426**(R1 요구 428은 CI `required_tests.json`으로 확인 — §4) · 바뀐 name 22개(RW-T08·RW-T14·IT-SL-04·07~12·IT-LO-02·06·08·ES-T05·12~14·SCN-01~06)는
+  모두 "옛 값의 첫 백틱 앞까지"와 같음 · 남은 꼬리 0. `name`은 판정기(C8·C9)가 읽지 않는다(grep) — R 게이트 영향 없음.
+- ID 없는 시험 `test_ci_selftest.gd::test_planned_test_names_are_the_first_backtick_pair`(하위 프로세스로 추출기 — 꼬리 0, SCN-03 이름·모드 windowed·Phase 3, RW-T08 이름).
 
 ### 2.4 D3(Queen D-066 — P3-J CR-J5) · CR-F4(#79) — `tools/development/ui_check.gd`
 
@@ -102,14 +110,6 @@
   **PCK `fd303eed…8b40` = 같은 커밋 macOS 벤치 빌드 PCK** · zip 안 `run_bench.ps1` = 저장소 파일(CRLF만 다름 — `cmp`). **커밋하지 않았다**(`build/` git 제외).
 - `docs/release/perf/WINDOWS_BENCH_HOWTO.md`: 파일 이름·크기·SHA-256·커밋만(개발자 절의 옛 zip 줄은 "그때의 zip"으로).
 
-### 2.3 S-OBS(Q17 (a))
-
-- `extract_planned_tests.py` `name` = 이름 칸 **첫 백틱 쌍 안** `test_…`(새 함수 `test_name`). 전에는 앞뒤 백틱만 떼어 꼬리가 붙었다.
-- 전·후 추출 비교(같은 트리, `python3 -I tools/ci/extract_planned_tests.py --out …` 두 번): **합계 656 = 656 · ID 순서 같음 · name 밖 칸(phase·mode·section·line·conditional) 모두 같음 ·
-  Phase ≤ 3 비조건부 426 = 426**(R1 요구 428은 CI `required_tests.json`으로 확인 — §4) · 바뀐 name 22개(RW-T08·RW-T14·IT-SL-04·07~12·IT-LO-02·06·08·ES-T05·12~14·SCN-01~06)는
-  모두 "옛 값의 첫 백틱 앞까지"와 같음 · 남은 꼬리 0. `name`은 판정기(C8·C9)가 읽지 않는다(grep) — R 게이트 영향 없음.
-- ID 없는 시험 `test_ci_selftest.gd::test_planned_test_names_are_the_first_backtick_pair`(하위 프로세스로 추출기 — 꼬리 0, SCN-03 이름·모드 windowed·Phase 3, RW-T08 이름).
-
 ## 3. 측정 — M1 고친 뒤(지시 4)
 
 기록 = **`docs/release/perf/2026-12-08_M4-DEV_P3_vm_cost.md`**(원자료 `docs/release/perf/data/2026-12-08_M4-DEV_P3_vm_cost/`).
@@ -131,6 +131,22 @@
 
 - 판정 = 판정 불가(M4 — 기준 기기 아님).
 
+### 3.1 BENCH-01 실제 퍼즐 창 여유 측정 — P3-M 값 대비(지시 4 끝 문장)
+
+- 창이 그렸다: 화면 잠김 Yes인데 6/6 실행 모두 `frames_drawn` = 측정 프레임(5,000·4,554 …). 빌드 = 같은 커밋 macOS 벤치 빌드(`4844d64`, §2.7 `--step macos-local`).
+- 18:46~18:51Z · load 1.93 → 1.97 · 다른 Godot 0 · MC-2 6/6(10 s CPU 4~10 %) · 명령 = P3-M `run_matrix --plan p3`가 실행마다 부른 `run_bench.sh` 인수 그대로(방식 A·실행 중·여유 측정·1920, 기록 §4).
+
+| 품질 | P3-M p50(n 5) | P3-K p50(n 3) | Δ | p95 | draw call | `cpu_render_ms` | `editor_ms` p95 |
+|---|---|---|---|---|---|---|---|
+| low | 4.246 | **5.200** | **+22.4 %** | 5.98 → 14.9 | 1,126 → 1,601 | 2.39 → 3.25 | 0.001 → 0.37 |
+| medium | 4.474 | **5.686** | **+27.2 %** | 6.64 → 16.1 | 1,330 → 1,805 | 2.72 → 3.69 | 0.001 → 0.57 |
+
+- **회귀(> 10 %)다.** 실행 사이 흩어짐 1 % 안. 요약 도구: 편차 초과 없음 · 반복 수 미달 2개 설정(n 3/5 — 지시가 3회, PT-AB 판정 값 아님).
+- 원인(확정 아님 — 화면 코드는 소유 밖이라 조사·고침을 하지 않았다): 2D draw call +475(단계 6a 실행 표시 추가) · 화면 반영 p95 상승 · **16 프레임마다 10 ms 넘는
+  프레임(7 %)** — 그 프레임의 계측 구간(스크립트 0.9 · 렌더 3.2 ms)으로 설명되지 않는 몫. 벤치 변경(CR-J1 — 제품 `_process` 켬)은 원인일 가능성이 낮다: 전 벤치도
+  같은 tick·반영을 매 프레임 불렀고, 지금은 반영이 "바뀌었을 때만"이다. 다만 이 두 가지(벤치 방법 변경·6a 코드)를 따로 가르는 측정(옛 벤치 × 새 코드)은 하지 않았다.
+- VM 몫 문제 없음(반복 머리 프레임 `vm_sim_ms` 최대 1.5~2.4 ms — 전 2.3~2.7).
+
 ## 4. 실제로 돌린 명령과 결과
 
 | 때(UTC) | 명령 | 결과 |
@@ -142,6 +158,17 @@
 | 18:16~18:17 | 측정 2차(busy ×3 · worst — 단계 합 칸 추가 뒤) | 모두 종료 0 |
 | 18:17 | GdUnit `test_layer_rules.gd`·`test_summarize_bench.gd`·`test_ci_selftest.gd` | 61/61 통과(실제 프로젝트 계층 검사 위반 0 포함) |
 | 18:2x | 도구 변이 K01~K09(§5.1) | 9/9 잡힘 · 끝난 뒤 `git status` = 이 메모만(코드 되돌림 확인) |
+| 18:25 | GdUnit `test_vm_step_cost.gd`(PB-T07 — 방법 v2) | 1/1 통과 · `BOKO_PERF PB-T07 reps=100 worst_us_per_step=31.116 budget_low=64 (record only)` |
+| 18:25~18:28 | 측정 3차 — BENCH-07 v2 1,000회 · `vm_profile` 100(공유 함수) | 종료 0 · §2.5 값 · load 1.59 → 1.83 · 다른 Godot 0 |
+| 18:30 | GdUnit `test_ui_check.gd`·`test_screen_hit_areas.gd`(CR-F4 첫 실행) | **UX-A01 실패 1** — `1280x720/{ko,en}/coding_editor:running: …/Header/Redo hit area 54.0x64.0 · 11.0x64.0` → 결함 K-D1(§2.4) · 결함 대기 줄 뒤 11/11 통과 |
+| 18:31 | GdUnit `test_theme_tokens_fonts.gd`·`test_block_editor.gd`(ui_check 쓰는 다른 suite) | 21/21 통과 |
+| 18:3x | `--import`(새 시험 파일 `.uid`) → GdUnit `test_text_limits.gd` | 종료 0 · 2/2 통과 |
+| 18:2x~18:33 | 도구 변이 K10~K13 · K14~K18 | 9/9 잡힘 |
+| 18:36~18:38 | R-β 변이 18(§5.2) + R21 다시 | 18/18 잡힘 · 끝난 뒤 `git status` 제품·시험 변화 없음 |
+| 18:4x | `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?`(정본 마무리 뒤) | `exit=0` · `checks=192 passed=192 findings=0` · R1 ALL PASS |
+| 18:4x | `python3 docs/_shared/review/r2/run_all.py > <log> 2>&1; echo $?` | `exit=0`(`docs/_shared/review/r2/out` 추적 파일 변화 없음) |
+| 18:44~18:45 | `tools/development/build_windows_bench.sh --step fetch` → `verify` → `install` → `macos-local` → `export`(깨끗한 트리 `4844d64`) | 모두 PASS — §2.7 |
+| 18:46~18:51 | 창 BENCH-01(BENCH-09 방식 A·실행 중) 여유 측정 low·medium × 3(`run_bench.sh` — §3.1) → `python3 -I tools/development/summarize_bench.py <세션> <출력>` | 6/6 COMPLETED · 창 그림 6/6 · MC-2 6/6 · 회귀 +22.4 %·+27.2 % |
 
 ## 5. 변이 표
 
@@ -214,5 +241,6 @@ R21은 첫 꼴(`glow_hint(false)`)이 지역 변수 `offer`를 안 쓰게 만들
 
 | # | 무엇 | 선택지 · 권장 |
 |---|---|---|
+| K-Q3 | **실제 퍼즐 창 프레임 회귀**(§3.1 — M4, 같은 명령 상대 비교): 실행 중 여유 측정 p50 low 4.25 → 5.20 ms(+22 %) · medium 4.47 → 5.69 ms(+27 %), p95 6 → 15 ms(16 프레임마다 10 ms 넘는 프레임) · 2D draw call +475 | (a) 단계 7에서 화면 쪽 원인 조사(실행 표시 그리기 묶기·반영 빈도·주기적 느린 프레임) + 같은 명령으로 다시 측정 — **권장**: 저사양 기준 기기(30 FPS)에서 커질 수 있는 몫, PT-AB 재판정 전에 / (b) 기준 기기 PT-AB(Windows zip) 결과를 보고 판단 / (c) P6 성능 다듬기로 |
 | K-Q2 | **결함 K-D1**(CR-F4가 드러냄 — §2.4): Compact 실행 중 ↷가 영역 밖으로 밀려 잘림. 지금은 UX-A01 `SIZE_EXEMPT`에 경로 한 줄(결함 대기 표시)로 CI를 통과시켰다 | (a) 단계 7(또는 P3 게이트 전) 화면 고침 + 그 줄 지움(CR-K2) — **권장**: 아이에게 잘린 단추가 보이는 것은 UX-A03 "잘림 0"의 뜻과도 어긋난다, 고침 범위 작음 / (b) P6 Compact 다듬기로 미루고 보고서 미구현 표 / (c) 예외 줄 없이 UX-A01을 실패로 두고 게이트에서 판정 |
 | K-Q1 | **VM-P1 (b)**(열쇠 = 실행 중 바뀌는 상태만) — D-066 "P3-K 측정 뒤 재검토" | 측정(§3): 명령 없는 반복은 C6-5·C6-4로 1.4 ms 프레임(해결). **명령 있는 반복은 그대로** — 최악 보드에서 반복 머리 한 단계 ≈ 1.6~2.3 ms(명령마다 세대가 올라 보드 전체를 다시 직렬화), 상한(C6-4)은 단계를 나누지 못해 그런 프레임이 2.26 ms(BENCH-01 300노드 3배속, 20 s 창에 76개 > 2 ms). (a) P3 그대로 — 최악 보드(16×16·엔티티 128)는 측정용 견본이고 W1 실제 보드는 ≤ 8×8(작은 보드 열쇠 ≈ 17 µs), 기준 기기 측정(PT-AB·BENCH-01) 뒤 P6 성능 다듬기에서 (b) / (b) 지금 — AR §5.2·DM TP-7·CE VM-E2a·SIM-T52 개정 + 완전성 논증. **권장 (a)** — 실제 콘텐츠 보드에서 2 ms를 넘는지 기준 기기로 먼저 보고, 정의를 바꾸는 큰 변경은 그 근거로 |
