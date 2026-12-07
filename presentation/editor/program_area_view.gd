@@ -37,6 +37,7 @@ var _title_row: HBoxContainer = null
 var _title: BlockView.FitLabel = null
 var _locked: bool = false
 var _record_available: bool = true
+var _var_values: Dictionary = {}        # variable_id → [Label "= n", 처음 값] — show_variable_values(P3-H)
 
 
 ## 스크롤 내용 — 시작 발판 · main · 끝 발판 · 내 함수 머리 · functions를 위에서 아래로. 맨 바깥 레일(시작 점 → 끝 점)을 그린다.
@@ -279,6 +280,7 @@ func _end_tile(role: StringName, icon: String, key: String, color: Color) -> Blo
 
 ## 변수 띠(§5.6·§5.10): 변수마다 그림 이름 칩 + "변수 만들기"(남은 자리가 있으면)
 func set_variables(program: ProgramModel, max_variables: int, interactive: bool) -> void:
+	_var_values.clear()
 	for c: Node in variables_band.get_children():
 		variables_band.remove_child(c)
 		c.queue_free()
@@ -298,7 +300,10 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 		chip.add_child(BlockView.icon_stone(BlockView.preset_icon(v.label_key), 28.0))
 		var key: String = v.label_key if not v.label_key.is_empty() else "core.editor.variables.title"
 		chip.add_child(BlockView.name_label(key, UiTokens.INK, UiTokens.FONT_CAPTION))
-		chip.add_child(BlockView.plain_label("= %d" % v.initial, UiTokens.INK_SOFT, UiTokens.FONT_CAPTION))
+		var value_label: Label = BlockView.plain_label("= %d" % v.initial, UiTokens.INK_SOFT, UiTokens.FONT_CAPTION)
+		value_label.name = "Value"
+		chip.add_child(value_label)
+		_var_values[v.variable_id] = [value_label, v.initial]
 		chip.add_to_group(BlockView.AUX_GROUP)
 		chip.gui_input.connect(_on_variable_input.bind(chip))
 		variables_band.add_child(chip)
@@ -307,6 +312,27 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 		mk.min_size = Vector2(64.0, 48.0)
 		mk.add_child(BlockView.name_label("core.editor.variables.make", UiTokens.INK, UiTokens.FONT_CAPTION))
 		variables_band.add_child(mk)
+
+
+## (P3-H — BlockEditor.show_step_info) 변수 띠의 "= 값"을 실행 중 값으로(variable_id → int). 빈 사전 = 처음 값으로 되돌림
+func show_variable_values(values: Dictionary) -> void:
+	for id: Variant in _var_values.keys():
+		var pair: Array = _var_values[id]
+		var l: Label = pair[0] as Label
+		if not is_instance_valid(l):
+			continue
+		var v: Variant = values.get(String(id), null)
+		l.text = "= %d" % (int(v) if v != null else int(pair[1]))
+
+
+## 변수 띠의 지금 표시 값(시험·진단): variable_id → 보이는 글("= n")
+func variable_value_texts() -> Dictionary:
+	var out: Dictionary = {}
+	for id: Variant in _var_values.keys():
+		var l: Label = (_var_values[id] as Array)[0] as Label
+		if is_instance_valid(l):
+			out[String(id)] = l.text
+	return out
 
 
 func _on_variable_input(event: InputEvent, chip: Control) -> void:

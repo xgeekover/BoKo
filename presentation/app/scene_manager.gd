@@ -26,6 +26,10 @@ const MENU_BACKDROP: String = "res://presentation/menus/main_menu/menu_backdrop.
 const PUZZLE_STAGE: String = "res://presentation/puzzle/puzzle_stage.tscn"
 const PUZZLE_SCREEN: StringName = &"coding_editor"
 const SLOW_LOAD_WARN_MSEC: int = 10000
+## 목적지 화면이 있는 Route 종류(S3·S5가 처리하는 것 — 그 밖은 S6 screen_unavailable). 화면이 생기는 Phase에 여기 더한다(P4 = WORLD_MAP·HUB).
+## 일시정지 메뉴는 이 표로 "목적지 화면이 있는 항목만" 보인다(Queen D-061 — P3-H): 없는 목적지로 leave_stage를 부르면 T18 연쇄로
+## BOOT_ERROR·월드 unavailable이 된다(P3-G Q-G3).
+const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE]
 const LOADING_OVERLAY_SCRIPT: String = "res://presentation/ui/overlays/loading_overlay.gd"
 
 ## 전환 연출 길이 배율(테스트는 0 — 연출 없이 같은 S1~S7 순서). 제품 = 1.0.
@@ -95,6 +99,11 @@ func content_args(route: Route) -> Dictionary:
 	if _perf_sampler != null:
 		out["perf_sampler"] = _perf_sampler
 	return out
+
+
+## 이 Route 종류로 갈 화면이 있는가(SCREEN_ROUTES) — 일시정지 메뉴 목적지 표시(D-061)
+static func has_destination(kind: Route.Kind) -> bool:
+	return SCREEN_ROUTES.has(kind)
 
 
 ## 새 전환을 시작하고 올린 load_generation을 돌려준다. 앞 전환이 아직 진행 중이면 그 결과는 버려진다(GM-2).
@@ -210,7 +219,7 @@ func _request_assets(gen: int) -> void:
 			var pid: int = _services.assets.request_async(PUZZLE_STAGE, AssetLoaderPort.SCOPE_STAGE)
 			_waiting[pid] = PUZZLE_STAGE
 		_:
-			_fail(gen, BokoError.make(&"screen_unavailable", "this route has no screen in Phase 1", "",
+			_fail(gen, BokoError.make(&"screen_unavailable", "this route has no screen yet (SCREEN_ROUTES)", "",
 					{"route": Route.kind_name(route.kind)}))
 
 

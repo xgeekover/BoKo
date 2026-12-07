@@ -21,6 +21,7 @@
     "core.ui.pause.title": "잠깐 쉬기",
     "core.ui.pause.resume": "계속하기",
     "core.ui.pause.to_main": "메인 메뉴",
+    "core.ui.pause.to_hub": "섬으로",
     "core.ui.menu.explore_test": "탐험 시험",
     "core.ui.test_scene.title": "시험 장소",
     "core.ui.test_scene.open_sample": "견본 퍼즐",

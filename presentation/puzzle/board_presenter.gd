@@ -47,6 +47,8 @@ var _active: Array[Dictionary] = []   # {tween: Tween, g: int, seq: int}
 var _cell: Vector2i = Vector2i.ZERO
 var _h: int = 0
 var _facing: String = "N"
+## (P3-H — 시험·진단) 즉시 배치(sync_to)를 받은 횟수: 처음 자리·멈춤·처음 자리로·표현 시간 초과(EC-W1)가 부른다. ES-T11 "순간 이동 0"
+var sync_calls: int = 0
 
 
 func _init() -> void:
@@ -212,6 +214,7 @@ func cancel_upto(generation: int) -> void:
 
 ## 애니메이션 없이 즉시 배치(Reset·취소 뒤·세션 시작). 진행 중 표현은 모두 멈춘다(완료 없음)
 func sync_to(snapshot: BoardSnapshot) -> void:
+	sync_calls += 1
 	for a: Dictionary in _active:
 		var tw: Tween = a["tween"]
 		if tw != null and tw.is_valid():

@@ -9,8 +9,16 @@ extends RefCounted
 ## 프레임 = 결정적 진행(트리 프레임을 기다리지 않는다): frame(ms)마다 FakeClock.advance(ms) → BoardPresenter.advance(ms 초 — Tween.custom_step,
 ##   속도 배율은 Tween이 적용) → controller.tick. (TEST_PLAN §3.4의 "씬 러너 simulate_frames" 대신 — 실시간 프레임 대기 없이 같은 Tween·tick 경로,
 ##   메모 N-G10.) 그동안 PuzzleStage._process는 불리지 않는다(트리 프레임을 기다리지 않으므로 — tick은 여기 한 곳).
+## (P3-H 단계 4 — 더하기만) **퍼즐 화면 조립** mount_screen(): 실제 coding_editor 화면(CodingEditorScreen)을 세우고 그 3D 호스트(BoardViewport)
+##   안에 PuzzleStage — SceneManager S5와 같은 순서(화면 setup → 트리 → PuzzleStage setup → 호스트에 add_child). 화면은 호스트에 들어온
+##   PuzzleStage의 컨트롤러로 스스로 연결한다(조립). **흐름** enter_flow(): 시험 씬 → T7(C-4) — SceneManager 자리 대역(route_requested →
+##   on_route_finished, flow_support와 같은 방식)으로 GameManager를 PUZZLE에 둔다(일시정지 메뉴 T14가 PUZZLE에서만 열린다).
+##   frame()은 GameManager PAUSED(일시정지 메뉴)이면 트리 일시정지처럼 시계만 흐른다(PAUSABLE 퍼즐 노드·트윈·tick 멈춤 — Main이 트리에
+##   적용하는 것과 같은 결과, ARCHITECTURE §7.1).
 
 const PUZZLE_SCENE: String = "res://presentation/puzzle/puzzle_stage.tscn"
+const SCREEN_SCENE: String = "res://presentation/editor/coding_editor_screen.tscn"
+const TEST_SCENE: String = "res://presentation/app/debug/test_scene.tscn"
 const FIXTURE_ROOT: String = "res://tests/fixtures/modules/p3_engine"
 const END_STATES: Array[ExecutionController.State] = [ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED,
 		ExecutionController.State.STOPPED, ExecutionController.State.EXPLORED, ExecutionController.State.CLOSED]
@@ -21,6 +29,8 @@ var log_sink: MemoryLogSink = null
 var session: StageSession = null
 var stage_node: PuzzleStage = null
 var viewport: SubViewport = null
+var screen: CodingEditorScreen = null       # mount_screen()(P3-H)
+var routes: Array[Route] = []               # enter_flow()의 Route 기록
 var _parent: Node = null
 
 
@@ -81,6 +91,46 @@ func mount(rig: CharacterRig = null) -> PuzzleStage:
 	return stage_node
 
 
+## 시험 씬 → T7(C-4) — SceneManager 자리 대역으로 흐름 = PUZZLE. 세션 = StageManager.open_stage(공개 경로 — 견본 모듈이 필요)
+func enter_flow(stage_id: StringName, program: Dictionary = {}) -> StageSession:
+	if not services.game.route_requested.is_connected(_on_route_requested):
+		services.game.route_requested.connect(_on_route_requested)
+	services.game.start()
+	if not services.game.open_test_scene(TEST_SCENE).ok:
+		return null
+	var r: Result = services.game.enter_stage(stage_id)
+	if not r.ok:
+		return null
+	session = services.stage_manager.get_session()
+	if not program.is_empty():
+		_set_program(program)
+	return session
+
+
+func _on_route_requested(route: Route) -> void:
+	routes.append(route)
+	services.game.on_route_finished(route)
+
+
+## 실제 퍼즐 화면 + 그 3D 호스트 안 PuzzleStage(SceneManager S5 순서). size = 화면 논리 크기(1280×720 = Compact — headless 창 안)
+func mount_screen(rig: CharacterRig = null, size: Vector2 = Vector2(1280.0, 720.0)) -> CodingEditorScreen:
+	screen = (load(SCREEN_SCENE) as PackedScene).instantiate() as CodingEditorScreen
+	screen.setup(services, {"session": session})
+	_parent.add_child(screen)
+	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	screen.position = Vector2.ZERO
+	screen.size = size
+	stage_node = (load(PUZZLE_SCENE) as PackedScene).instantiate() as PuzzleStage
+	var args: Dictionary = {"session": session}
+	if rig != null:
+		args["rig"] = rig
+	stage_node.setup(services, args)
+	viewport = screen.get_3d_host()
+	viewport.add_child(stage_node)
+	stage_node.get_camera_rig().skip_intro()
+	return screen
+
+
 func controller() -> ExecutionController:
 	return session.get_controller() if session != null else null
 
@@ -89,15 +139,19 @@ func presenter() -> BoardPresenter:
 	return stage_node.get_presenter() if is_instance_valid(stage_node) else null
 
 
-## 프레임 1개: 시계 → 트윈 → tick(같은 경과)
+## 프레임 1개: 시계 → 트윈 → tick(같은 경과). 일시정지 메뉴(GameManager PAUSED) 동안은 트리 일시정지처럼 시계만(PAUSABLE 노드 멈춤)
 func frame(ms: int = 33) -> void:
 	clock.advance(ms)
+	if services != null and services.game != null and services.game.has_overlay(GameState.Overlay.PAUSED):
+		return
 	var p: BoardPresenter = presenter()
 	if p != null:
 		p.advance(float(ms) / 1000.0)
 	var c: ExecutionController = controller()
 	if c != null:
 		c.tick(float(ms) / 1000.0)
+	if screen != null and is_instance_valid(screen):
+		screen.refresh_run_view()                           # 화면의 프레임 반영(_process 몫 — 트리 프레임을 기다리지 않으므로)
 
 
 ## 끝 상태(SUCCEEDED·FAILED·STOPPED·EXPLORED·CLOSED)까지 프레임 진행. 돌려주는 값 = 쓴 프레임 수(guard 넘으면 −1)
@@ -136,9 +190,14 @@ func actor_facing() -> String:
 
 ## 퍼즐 노드·뷰포트만 내린다(세션은 그대로 — 다음 스테이지를 같은 서비스로)
 func unmount() -> void:
-	if is_instance_valid(viewport):
+	if screen != null and is_instance_valid(screen):
+		screen.teardown()
+		screen.get_parent().remove_child(screen)
+		screen.free()                                      # 호스트(BoardViewport)·PuzzleStage도 함께
+	elif is_instance_valid(viewport):
 		viewport.get_parent().remove_child(viewport)
 		viewport.free()
+	screen = null
 	stage_node = null
 	viewport = null
 
@@ -157,6 +216,11 @@ func dispose() -> void:
 			(services.translation as GodotTranslationAdapter).clear()
 		TranslationServer.set_locale("ko")
 	services = null
+
+
+## (P3-H) 편집 원본을 이 프로그램으로(편집 연산 — 공개 길)
+func set_program(program: Dictionary) -> void:
+	_set_program(program)
 
 
 func _set_program(program: Dictionary) -> void:

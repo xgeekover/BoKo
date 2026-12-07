@@ -21,6 +21,7 @@
     "core.ui.pause.title": "Paused",
     "core.ui.pause.resume": "Keep going",
     "core.ui.pause.to_main": "Main Menu",
+    "core.ui.pause.to_hub": "To Island",
     "core.ui.menu.explore_test": "Explore Test",
     "core.ui.test_scene.title": "Test Room",
     "core.ui.test_scene.open_sample": "Sample puzzle",

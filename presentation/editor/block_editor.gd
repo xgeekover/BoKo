@@ -73,6 +73,10 @@ var _drag: Dictionary = {}
 var _drag_geometry: Dictionary = {}   # 후보 key → {kind, rect, rail_x}(끌기 시작 때 배치, 이 노드 좌표)
 var _cursor_dirty: int = 0
 var _popover_session: int = 0
+var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리를 다시 만들기·스크롤 뒤 다시 잡는다
+var _step_badge: PanelContainer = null
+var _step_badge_icon: TextureRect = null
+var _step_badge_text: LocText = null
 
 
 ## 끄는 동안 자리 미리 보기(§5.2 "카테고리 색 50 % 점선 윤곽 + 레일 점") · 놓을 수 없는 자리(주황 + 이유 꼬리표)
@@ -151,6 +155,8 @@ func _init() -> void:
 	_layer.add_child(_wrap_menu)
 	_bubble = _make_bubble()
 	_layer.add_child(_bubble)
+	_step_badge = _make_step_badge()
+	_layer.add_child(_step_badge)
 	popover = ParamPopover.new()
 	popover.value_changed.connect(_on_popover_value)
 	popover.closed.connect(_on_popover_closed)
@@ -219,6 +225,26 @@ func highlight(node_id: String) -> void:
 func show_run_counts(counts: Dictionary) -> void:
 	_run_counts = counts.duplicate(true)
 	_apply_marks()
+
+
+## (ARCHITECTURE v0.9.8 §7.2 — Queen D-061 Q-F2, P3-H 연결) 한 단계 실행 중 블록 안 표시(UI_UX_SPEC §5.6·§6.3·§6.4):
+## ① 지금 블록(info.statement_id) 옆 꼬리표 하나 — 판단이면 조건 설명(ExecutionDebugger 조건 설명 트리의 맨 아래 근거 문장 +
+##   ✔/✘ 그림, CE §9.3), 반복 머리면 "n번 중 i번째"·"계속 반복 i번째"(core.debug.loop.*), 함수 안이면 "함수 안이야"
+## ② 변수 띠의 "= 값"을 지금 값으로(StepInfo.variables). null = 지움(실행 시작·처음 자리로 — 변수 띠는 처음 값으로)
+## 꼬리표는 누를 수 없다(MOUSE_FILTER_IGNORE — 히트 영역 아님). 편집 연산 없음(실행 표시만).
+func show_step_info(info: StepInfo) -> void:
+	_step_info = info
+	program_area.show_variable_values(info.variables if info != null else {})
+	_place_step_badge()
+
+
+## 지금 꼬리표 문장 키(시험·진단 — "" = 숨김)
+func step_badge_key() -> String:
+	return _step_badge_text.get_key() if _step_badge.visible else ""
+
+
+func step_badge() -> Control:
+	return _step_badge
 
 
 # =====================================================================================================================
@@ -384,6 +410,7 @@ func _rebuild() -> void:
 	_apply_marks()
 	_update_toolbar()
 	_cursor_dirty = 3
+	_place_step_badge.call_deferred()                 # 다시 만든 머리 자리에(배치가 끝난 뒤)
 
 
 func _refresh_history() -> void:
@@ -421,6 +448,8 @@ func _on_scrolled(_v: float) -> void:
 	_cursor_dirty = 1
 	_try.visible = false
 	_update_toolbar()
+	if _step_badge != null and _step_badge.visible:
+		_place_step_badge()
 
 
 func _process(delta: float) -> void:
@@ -1700,6 +1729,89 @@ func _make_bubble() -> PanelContainer:
 	_bubble_button.pressed.connect(_on_bubble_button)
 	h.add_child(_bubble_button)
 	return pc
+
+
+## 한 단계 꼬리표(show_step_info): [그림][문장] — 밝은 말풍선 바탕(UX-A05 대비 = 본문 글자 × 패널 바탕)
+func _make_step_badge() -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.name = "StepBadge"
+	pc.theme_type_variation = &"BubblePanel"
+	pc.visible = false
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override(&"separation", 8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(h)
+	_step_badge_icon = TextureRect.new()
+	_step_badge_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_step_badge_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_step_badge_icon.custom_minimum_size = Vector2(28.0, 28.0)
+	_step_badge_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(_step_badge_icon)
+	_step_badge_text = LocText.new()
+	_step_badge_text.name = "StepText"
+	_step_badge_text.theme_type_variation = &"BodyLabel"
+	_step_badge_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_step_badge_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_step_badge_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(_step_badge_text)
+	return pc
+
+
+## 꼬리표 문장 고르기 → [키, 인수, 그림 경로]. 보일 것이 없으면 키 ""
+static func step_badge_content(info: StepInfo) -> Array:
+	if info == null or info.statement_id.is_empty():
+		return ["", {}, ""]
+	var c: ConditionExplanation = info.condition
+	if c != null and c.statement_id == info.statement_id and not c.nodes.is_empty():
+		var leaf: Dictionary = c.nodes[c.nodes.size() - 1]
+		for i: int in range(c.nodes.size() - 1, -1, -1):                       # 맨 아래(감지 근거)부터 — 키가 있는 첫 줄
+			if not String((c.nodes[i] as Dictionary).get("reason_key", "")).is_empty():
+				leaf = c.nodes[i]
+				break
+		var key: String = String(leaf.get("reason_key", ""))
+		if not key.is_empty():
+			var args: Variant = leaf.get("args", {})
+			return [key, args if args is Dictionary else {}, "res://assets/ui/icons/ui/%s.svg" % ("tick" if c.value else "close")]
+	if info.iteration > 0 and info.iteration_total != 0:
+		if info.iteration_total < 0:
+			return ["core.debug.loop.forever", {"n": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]
+		return ["core.debug.loop.times", {"n": info.iteration_total, "i": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]
+	if not info.call_stack.is_empty():
+		return ["core.ui.step.in_function", {}, BlockView.ICON_DIR + "functions.svg"]
+	return ["", {}, ""]
+
+
+func _place_step_badge() -> void:
+	if _step_badge == null:
+		return
+	var content: Array = step_badge_content(_step_info)
+	var key: String = content[0]
+	if key.is_empty() or _ctx == null or not _ctx.views.has(_step_info.statement_id):
+		_step_badge.visible = false
+		return
+	var head: Control = (_ctx.views[_step_info.statement_id] as BlockView).head
+	if not is_instance_valid(head) or not head.is_visible_in_tree():
+		_step_badge.visible = false
+		return
+	_step_badge_text.set_key(key, content[1] as Dictionary)
+	_step_badge_icon.texture = BlockView.texture(String(content[2]))
+	_step_badge_text.custom_minimum_size = Vector2(0.0, 0.0)
+	_step_badge.visible = true
+	var near: Rect2 = _rect_of(head)
+	var room: float = maxf(160.0, size.x - near.end.x - 16.0)
+	var max_w: float = minf(room, maxf(200.0, size.x * 0.6))
+	_step_badge_text.custom_minimum_size = Vector2(minf(max_w - 44.0, AutoFit.text_width(_step_badge_text, _step_badge_text.text,
+			_step_badge_text.get_theme_font_size(&"font_size")) + 4.0), 0.0)
+	_step_badge.size = _step_badge.get_combined_minimum_size()
+	var x: float = near.end.x + 8.0
+	var y: float = near.position.y + (near.size.y - _step_badge.size.y) * 0.5
+	if x + _step_badge.size.x > size.x:                                         # 오른쪽 자리가 없으면 블록 위(가리지 않게)
+		x = clampf(near.position.x, 0.0, maxf(0.0, size.x - _step_badge.size.x))
+		y = near.position.y - _step_badge.size.y - 6.0
+		if y < 0.0:
+			y = near.end.y + 6.0
+	_step_badge.position = Vector2(x, clampf(y, 0.0, maxf(0.0, size.y - _step_badge.size.y)))
 
 
 func _show_bubble(key: String, near: Rect2, action: StringName, seconds: float, args: Dictionary = {}) -> void:

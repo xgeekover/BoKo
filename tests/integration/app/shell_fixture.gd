@@ -6,7 +6,9 @@ extends RefCounted
 
 const MAIN_SCENE: String = "res://presentation/app/main.tscn"
 const TEST_SCENE: String = "res://presentation/app/debug/test_scene.tscn"
-const IDLE_FRAMES_MAX: int = 600
+## idle() 상한 = 벽시계(Q-D4 — P3-H): 프레임 수(옛 600)는 headless 프레임이 아주 빨라 다른 작업으로 CPU가 바쁠 때 부팅·씬 로딩(스레드)보다
+## 먼저 닳았다(screen_tour.gd SETTLE_MAX_MS와 같은 실측). 기대는 그대로 — 넘으면 push_error(시험 실패)
+const IDLE_MAX_MS: int = 30000
 
 var suite: Node = null
 var app: Node = null
@@ -47,12 +49,11 @@ func open(p_suite: Node, overrides: Dictionary = {}, wait_menu: bool = true) -> 
 
 ## 전환이 끝나고(GameManager·SceneManager 모두) 지연 해제가 끝날 때까지 프레임을 돌린다.
 func idle(extra_frames: int = 2) -> void:
-	var n: int = 0
+	var t0: int = Time.get_ticks_msec()
 	while services.game.is_transitioning() or scenes().is_transitioning():
 		await suite.get_tree().process_frame
-		n += 1
-		if n > IDLE_FRAMES_MAX:
-			push_error("shell did not become idle")
+		if Time.get_ticks_msec() - t0 > IDLE_MAX_MS:
+			push_error("shell did not become idle in %d ms" % IDLE_MAX_MS)
 			return
 	for i: int in range(extra_frames):
 		await suite.get_tree().process_frame

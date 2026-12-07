@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 화면 19종(UI_UX_SPEC §2.1), 변형 입력 = **지금 UIManager 화면 표에 있는 화면·상태**
 ##   (부팅·메인·설정 소리/언어·시작 오류 2·퍼즐 화면(P3 단계 0 스텁 — 단계 3 P3-V가 채운다)·일시정지·안내·확인·토스트). 화면 표를 열거하므로
 ##   화면이 생길 때마다 그대로 원형 쪽으로 넓어진다 — 원형 재실행 P4(월드맵·스테이지 선택·미션·보상…)·P6(보코 상태·배움 노트·보호자 공간).
-##   퍼즐 화면의 상태(준비·실행·실패·둘러보기)는 세션이 붙는 단계(P3-H)에 screen_tour.gd states_of()에 더한다(지금은 인수 없는 한 상태).
+##   퍼즐 화면은 세션 없는 한 상태 + 실제 세션(견본 보드·실제 컨트롤러·PuzzleStage)의 준비·실행·실패·둘러보기 4상태(screen_tour.gd — P3-H).
+##   퍼즐 화면은 누를 것(제어 바)이 있어 판정 대상이다 — 단계 0 스텁 때의 NOTHING_TO_PRESS 줄은 P3-H가 지웠다(D-061).
 ## 창 크기 = UIManager.window_size_override(Regular 1920×1080 · Compact 1280×720) × 언어 ko·en. 판정 몸통 = tools/development/ui_check.gd.
 ## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그). **대역**: TestServices(FakeClock·FakePlatform·
 ##   InMemorySaveStorage·MemoryLogSink — ShellFixture 기본).
@@ -20,7 +21,6 @@ const NO_PRIMARY: Dictionary = {
 const NOTHING_TO_PRESS: Dictionary = {
 	&"boot": "WF-01 §1 — 부팅 스플래시(아무 곳 클릭 = 건너뛰기, 버튼 없음)",
 	&"toast": "WF-14 §2 — 알림(누를 것 없음 — 되돌리기 버튼 토스트는 P4)",
-	&"coding_editor": "P3 단계 0 스텁(빈 화면) — 단계 3 P3-V가 제어 바(RunButton)를 넣으면 자동으로 판정 대상이 된다",
 }
 ## UX-A01 예외(UI_UX_SPEC §11.2 "예외 목록") — 지금 없음. 키 = 화면 루트 기준 컨트롤 경로, 값 = 근거
 const SIZE_EXEMPT: Dictionary = {}
