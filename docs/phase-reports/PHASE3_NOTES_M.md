@@ -56,6 +56,20 @@
   "**잠정(부분 부하)**". 이 작업이 더한 시험(§6 — 퍼즐 장면 연기 시험 등)의 시간은 측정 값에 들지 않았다(측정은 `65518e5` 그대로) — 아래 검증 실행의
   C6(참고, 측정 아님)으로 늘어난 몫을 적는다.
 
+### W1 (창 모드 GdUnit) — **창 실행 대기**
+
+- 창이 그리는지 먼저 확인(14:20Z, 잠김 Yes): 스크래치 탐침(`--script` 창 1280×720, 상자 20개)은 `DisplayServer.window_can_draw()` = true · draw call 20 · 찍은 그림
+  정상(색 46가지) — **그릴 때가 있다**. 벤치 실행기 창도 그렸다(퍼즐 장면 draw call 850, 그림 정상 — §5).
+- **W1 측정 1**(14:51:48~14:54:25Z, 앞 load 1.54 · 뒤 2.57, 측정 중 1.5~3.0, 잠김 Yes): `tools/ci/run_tests.sh --windowed --report-dir res://build/scratch/w1_r1
+  --timeout 1195`(= `ci_pipeline.py` W1 단계 명령, 격리 HOME) → **157,109 ms** · testcase 14 · 실패 9 = **P2 그리기 suite 4개**(`test_perf_windowed` 2 "the W1 window
+  did not draw"·`test_explore_visuals` 2 "window never drew a frame (can_draw=false)") — P3-H 마지막 창 실행과 같은 현상. P3 창 suite(`test_puzzle_windowed`·
+  `test_puzzle_layout_windowed`·`test_block_editor_scenarios`·`test_explore_scenarios`·`test_shell_windowed`)는 통과.
+- 판단: 같은 실행 안에서도 창이 그리지 못한 구간이 있다 → 실패한 suite는 빨리 끝나 **W1 시간이 "모두 그린 W1"의 시간이 아니다**. 그래서 W1 값은 **참고**
+  (157.1 s — P3-H의 잠긴 화면 W1 193~197 s와 같은 조건)로만 두고 **3회 측정·타임아웃 제안은 "창 실행 대기"**. 지금 W1 타임아웃 1,200 s는 참고 값의 7.6배.
+- **잠금이 풀린 때 다시 돌릴 명령**(3회, 회마다 load ≤ 4.0 기다림 · 앞뒤 `uptime`·CPU 상위 5·Godot 0 기록, 다른 Godot 없음):
+  `tools/ci/run_tests.sh --windowed --report-dir res://build/scratch/w1_r<n> --timeout 1195`(소요 = 바깥 벽시계; 또는 `tools/ci/run_ci.sh --phase 3 --windowed`의
+  `run.json` W1 단계 ms) → 4개 P2 그리기 suite까지 통과한 실행만 값으로 → 제안 = 최대 × 5(100 s 단위 올림, 최소 표 값).
+
 ## 4. 항목 2 — Q-G2 VM 단계 비용 (headless, CPU만)
 
 **측정 도구**(이 작업이 더함 — `b6efd0e`): `tests/performance/bench/vm_profile.gd`(층별 분해 — 판정 아님) · 퍼즐 실제 장면의 `--puzzle-program=busy`
@@ -121,3 +135,30 @@
 - **VM-P5 BENCH-07 방법**: tick 루프만 재기(vm_profile L2 방식) + 묶음에 "최악 보드 forever" 추가(열쇠 비용이 보드를 따른다 — CE §5.12 묶음에 없음). PB-T07의
   직전 값 비교도 그 값으로. (이 도구는 P3-G 정의 그대로 두었다 — 바꾸면 PB-T07 기록 값이 달라진다.)
 - 기대 효과 합(추정): VM-P1·P3·P4로 작은 보드 단계당 약 20 → 8~10 µs, 최악 보드 548 → 10~15 µs. 저사양(3~5배 느림 가정)에서도 VM-P2가 프레임을 2 ms로 묶는다.
+
+## 6. 항목 4 — Windows 측정 zip 갱신 + HOWTO
+
+| 시각(UTC) | 명령 | 결과 |
+|---|---|---|
+| 14:42 | 이전 작업자(P2-M) worktree의 템플릿 tpz를 `cp -c`(APFS 복제)로 이 worktree `build/godot_templates/4.7.2-stable/download/`에 — 체크섬 파일은 복사하지 않음 | 1,281,349,702 B |
+| 14:42 | `tools/development/build_windows_bench.sh --step fetch` | tpz "already present — not downloading again", `SHA512-SUMS.txt`(5,682 B)만 공식 릴리스에서 새로 받음 |
+| 14:43 | `… --step verify` → `… --step install` | `sha512 match=true`(공식 `ca4d71c4…` = 계산 값), SHA-256 `f298490b…248011` · 격리 HOME에 windows 템플릿 2개 + version.txt |
+| 14:55 | (깨끗한 커밋 `75dabdd`) `… --step macos-local` → `… --step export` | PASS · **`build/windows_bench/BoKo_bench_windows_75dabdd.zip` 43,058,017 B, SHA-256 `5df2895e50a56bb231e9ddce4d6b184b86ab7c405d49955293b1f4f59af81b9b`** · build_info 커밋 `75dabdd` · `git_dirty: false` · `git_untracked: []` · 알려진 무해 줄 6 · zip 안 7파일(`unzip -t` 이상 없음) · `BoKo_bench.exe` `d34d36f3…`(옛 zip과 같은 공식 템플릿) · **PCK `a663dbfe…8b84` = 같은 커밋 macOS 벤치 빌드 PCK와 같은 해시** · zip 안 `run_bench.ps1` = 저장소 파일(CRLF만 다름 — `cmp`) |
+
+- 앞서 만든 zip(`2f1700d`·`388b06b`)은 같은 날 코드를 고치기 전 것이라 지웠다(사용자에게 건넨 적 없음). zip은 `build/`(git 제외 — `.gitignore` `build/**/*`)에만 있다 —
+  **커밋하지 않았다**. 사용자에게 건넬 파일 = 위 zip 하나(D-054 — 사용자가 나중에 Windows에서 돌린다).
+- zip 안 계획(`run_bench.ps1 -Plan all` 기본): P2 23번 + P3 45번 = 68번 약 75분(`-Plan p2`/`-Plan p3`로 나눠 돌릴 수 있음, `-Quick` 약 15분 연습용).
+  읽어주세요.txt "약 75분". **ps1 자체는 이번에도 Windows에서 돌려 보지 못했다**(PowerShell 없음 — 같은 논리의 `run_bench.sh`·`run_matrix.sh`는 시험으로 확인).
+- 퍼즐 장면이 **내보낸 빌드에서** 도는지: 같은 커밋의 macOS 벤치 빌드(공식 macOS 릴리스 템플릿 + 같은 PCK)로 BENCH-01(A)·BENCH-09(B)를 창으로 돌려 COMPLETED ·
+  모듈 perf_worst가 PCK 안에서 발견·검증됨(`modules discovered loaded=1`) — §5 M4 측정이 바로 이 빌드다.
+- `WINDOWS_BENCH_HOWTO.md` 고침: 받을 파일(이름·크기·SHA-256) · 시간(약 75분) · 퍼즐 화면 설명(비교용 B 모양 포함) · 나눠 돌리기 · 개발자 P3-M 절.
+
+## 8. 실제 / Mock·비교용 구분
+
+| 무엇 | 실제(제품 코드·데이터) | Mock·비교용·측정 도구(제품 아님) |
+|---|---|---|
+| BENCH-01 실제 퍼즐 장면 | 제품 셸 main.tscn·App.boot·CompositionRoot(프로필 bench) · ModuleService · StageManager · SceneManager PUZZLE · CodingEditorScreen · BlockEditor · BoardFrame SubViewport · PuzzleStage · BoardPresenter · 절차 보코 리그 · ExecutionController·디버거·BoardSimulation | 견본 모듈 `tests/performance/fixtures/modules/perf_worst`(측정용 콘텐츠 — 모듈 형식) · 벤치 장면 `bench_puzzle.gd`(들어가는 길·계측·다시 실행 — 머리 주석 ①~④) |
+| BENCH-09 방식 A | 위와 같음(제품 배치) | — |
+| **BENCH-09 방식 B** | 같은 PuzzleStage·보드·프로그램 | **비교용 Mock**: 루트 뷰포트가 퍼즐 World3D를 그림 + 비교용 카메라(FRUSTUM 투영 오프셋) + SubViewport 3D 끔 — `bench_puzzle.gd` `_make_layout_b`(제품에 들어가지 않음, 벤치 빌드에만) |
+| Q-G2 분해 | ProgramInterpreter·ExecutionDebugger·ExecutionController·BoardSimulation·HeadlessRunner 조립 | `vm_profile.gd`(측정 도구 — 제품을 부르기만, L2는 HeadlessRunner.run 본문을 옮겨 tick 루프만 잼) · `bench_puzzle_programs.gd` busy 프로그램 |
+| 비교 기준 | — | Phase 0 시제품 `docs/coding-system/prototype/vm_proto.gd`(Mock — CE §5.12) |

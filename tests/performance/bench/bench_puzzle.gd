@@ -252,6 +252,11 @@ static func set_program(session: StageSession, program: Dictionary) -> Result:
 	var src: ProgramModel = parsed.value
 	for old: ProgramNode in pm.get_main():
 		pm.apply(EditOp.remove_node(old.node_id))
+	# 같은 저장 루트로 다음 실행을 띄우면 StageManager가 지난 실행의 초안(변수 포함)을 되살린다 — 변수도 비우고 다시 선언한다(실행마다 같은 프로그램)
+	for vd0: VariableDecl in pm.get_variables():
+		var rv: Result = pm.apply(EditOp.remove_variable(vd0.variable_id))
+		if not rv.ok:
+			return rv
 	# 변수 선언(편집 연산 declare_variable — 그림 이름 키 core.var.preset_*, 비어 있는 편집 원본이면 v1·v2… 순서로 생긴다)
 	var labels: Array[String] = ["core.var.preset_a", "core.var.preset_b", "core.var.preset_c", "core.var.preset_d"]
 	var k: int = 0
@@ -261,6 +266,12 @@ static func set_program(session: StageSession, program: Dictionary) -> Result:
 		if not r0.ok:
 			return r0
 		k += 1
+	var ids: Array[String] = []
+	for vd1: VariableDecl in pm.get_variables():
+		ids.append(vd1.variable_id)
+	for v2: Variant in (program.get("variables", []) as Array):
+		if not ids.has(String((v2 as Dictionary).get("variable_id", ""))):
+			return Result.failure_code(&"bench_variable_mismatch", "declared %s, program needs %s" % [str(ids), str((v2 as Dictionary).get("variable_id"))])
 	var i: int = 0
 	for n: ProgramNode in src.get_main():
 		var at := SlotAddress.new()
