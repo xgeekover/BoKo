@@ -70,14 +70,15 @@ func test_program_model_stub_round_trips_draft() -> void:
 	assert_bool(ProgramModel.from_dict({"format": "boko.program", "schema_version": 2}).ok).is_false()
 
 
-func test_p1_stubs_report_not_implemented() -> void:
+func test_p1_stub_types_reject_empty_input() -> void:
 	# StageDefinition.from_dict는 P1-D가 실제 구현(§13.0 — Queen Q-D1 승인): 빈 사전은 필드 누락으로 거부
 	var sd: Result = StageDefinition.from_dict({})
 	assert_bool(sd.ok).is_false()
 	assert_bool(sd.has_error_code(&"STAGE_MISSING_FIELD")).is_true()
 	assert_bool(sd.has_error_code(&"not_implemented")).is_false()
-	assert_bool(ExecutionLimits.from_dict({}).has_error_code(&"not_implemented")).is_true()
+	# P3 척추부터 실제: 빈 한도 사전·빈 카탈로그는 형식 오류(P1에서는 not_implemented였다)
+	assert_bool(ExecutionLimits.from_dict({}).has_error_code(&"limits_invalid")).is_true()
 	var reg := BlockRegistry.new(CoreInfo.core_version())
-	assert_bool(reg.register_catalog({}).has_error_code(&"not_implemented")).is_true()
+	assert_bool(reg.register_catalog({}).has_error_code(&"catalog_bad_format")).is_true()
 	reg.freeze()
 	assert_bool(reg.is_frozen()).is_true()

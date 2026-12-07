@@ -19,5 +19,36 @@ var failure_code: StringName = &""
 var goal_status: Array = []
 
 
+## DATA_MODEL §10.9 — to_dict/from_dict = P3 척추(단계 1). failure_code가 비면 null(뺀다). attempt_id는 메모리 필드(저장하지 않음)
 func to_dict() -> Dictionary:
-	return {}   # P3(P3-B)
+	var d: Dictionary = {"stage_id": String(stage_id), "attempt_id": attempt_id, "success": success, "stars": stars,
+			"blocks_used": blocks_used, "commands_executed": commands_executed, "steps_executed": steps_executed,
+			"attempt_index": attempt_index, "hints_used_max_level": hints_used_max_level, "step_mode_used": step_mode_used,
+			"fixed_after_failure": fixed_after_failure, "coins_collected": MsgCodec.to_json_value(coins_collected),
+			"goal_status": MsgCodec.to_json_value(goal_status)}
+	if failure_code != &"":
+		d["failure_code"] = String(failure_code)
+	return d
+
+
+static func from_dict(d: Dictionary) -> Result:
+	var sid: String = MsgCodec.get_str(d, "stage_id")
+	if sid.is_empty():
+		return Result.failure_code(&"bad_value", "StageResult.stage_id is required", "", {"field": "stage_id"})
+	var r := StageResult.new()
+	r.stage_id = StringName(sid)
+	r.attempt_id = MsgCodec.get_str(d, "attempt_id")
+	r.success = MsgCodec.get_bool(d, "success")
+	r.stars = MsgCodec.get_int(d, "stars")
+	r.blocks_used = MsgCodec.get_int(d, "blocks_used")
+	r.commands_executed = MsgCodec.get_int(d, "commands_executed")
+	r.steps_executed = MsgCodec.get_int(d, "steps_executed")
+	r.attempt_index = MsgCodec.get_int(d, "attempt_index")
+	r.hints_used_max_level = MsgCodec.get_int(d, "hints_used_max_level")
+	r.step_mode_used = MsgCodec.get_bool(d, "step_mode_used")
+	r.fixed_after_failure = MsgCodec.get_bool(d, "fixed_after_failure")
+	r.coins_collected = MsgCodec.get_str_array(d, "coins_collected")
+	r.failure_code = StringName(MsgCodec.get_str(d, "failure_code"))
+	var gs: Variant = d.get("goal_status", [])
+	r.goal_status = MsgCodec.from_json_value(gs) if typeof(gs) == TYPE_ARRAY else []
+	return Result.success(r)
