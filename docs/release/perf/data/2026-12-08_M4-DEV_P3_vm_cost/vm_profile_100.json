@@ -1,0 +1,300 @@
+{
+  "chunks_forever_change": {
+    "L0_vm": [
+      7.5,
+      7.38,
+      7.36,
+      7.41,
+      7.36,
+      7.38,
+      7.39,
+      7.36,
+      7.37,
+      7.36,
+      7.38,
+      7.38,
+      7.39,
+      7.4,
+      7.36,
+      7.38,
+      7.37,
+      7.37,
+      7.38,
+      7.36
+    ],
+    "L1_dbg": [
+      10.99,
+      10.82,
+      10.81,
+      10.78,
+      10.8,
+      10.79,
+      11.82,
+      11.86,
+      11.83,
+      11.77,
+      11.74,
+      11.73,
+      11.87,
+      11.96,
+      11.85,
+      11.8,
+      11.78,
+      11.76,
+      11.86,
+      11.95
+    ]
+  },
+  "device": {
+    "cores": 10,
+    "cpu": "Apple M4",
+    "os": "macOS"
+  },
+  "format": "boko.vm_profile",
+  "layers": {
+    "forever_change": {
+      "L0_vm": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 0.0,
+        "ended": "faulted:step_limit",
+        "runs": 100,
+        "steps_total": 1000000,
+        "us_per_step": 7.428361,
+        "vm_step_us_per_step": 7.240769
+      },
+      "L1_dbg": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 3.885278,
+        "ended": "faulted:step_limit",
+        "runs": 100,
+        "steps_total": 1000000,
+        "us_per_step": 11.618159,
+        "vm_step_us_per_step": 7.557783
+      },
+      "L1s_dbg_subscribed": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 6.508123,
+        "ended": "faulted:step_limit",
+        "runs": 100,
+        "steps_total": 1000000,
+        "us_per_step": 14.373154,
+        "vm_step_us_per_step": 7.689534
+      },
+      "L2_full": {
+        "ended": "failed:step_limit",
+        "runs": 100,
+        "steps_total": 1000000,
+        "ticks_total": 5100,
+        "us_per_step": 12.385946
+      }
+    },
+    "forever_change_worst_board": {
+      "L0_vm": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 0.0,
+        "ended": "faulted:step_limit",
+        "runs": 3,
+        "steps_total": 30000,
+        "us_per_step": 14.7374666666667,
+        "vm_step_us_per_step": 14.5419666666667
+      },
+      "L1_dbg": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 3.97793333333333,
+        "ended": "faulted:step_limit",
+        "runs": 3,
+        "steps_total": 30000,
+        "us_per_step": 18.3538333333333,
+        "vm_step_us_per_step": 14.2002333333333
+      },
+      "L1s_dbg_subscribed": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 6.69956666666667,
+        "ended": "faulted:step_limit",
+        "runs": 3,
+        "steps_total": 30000,
+        "us_per_step": 21.3432666666667,
+        "vm_step_us_per_step": 14.4621666666667
+      },
+      "L2_full": {
+        "ended": "failed:step_limit",
+        "runs": 3,
+        "steps_total": 30000,
+        "ticks_total": 153,
+        "us_per_step": 20.2963
+      }
+    },
+    "maze": {
+      "L0_vm": {
+        "apply_command_us_per_step": 2.76157894736842,
+        "debugger_us_per_step": 0.0,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 5700,
+        "us_per_step": 19.3778947368421,
+        "vm_step_us_per_step": 16.1842105263158
+      },
+      "L1_dbg": {
+        "apply_command_us_per_step": 4.70684210526316,
+        "debugger_us_per_step": 7.63754385964912,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 5700,
+        "us_per_step": 29.6017543859649,
+        "vm_step_us_per_step": 16.8715789473684
+      },
+      "L1s_dbg_subscribed": {
+        "apply_command_us_per_step": 5.57964912280702,
+        "debugger_us_per_step": 10.4628070175439,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 5700,
+        "us_per_step": 33.4728070175439,
+        "vm_step_us_per_step": 17.0459649122807
+      },
+      "L2_full": {
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 5700,
+        "ticks_total": 100,
+        "us_per_step": 31.5815789473684
+      }
+    },
+    "nested_12": {
+      "L0_vm": {
+        "apply_command_us_per_step": 0.250869565217391,
+        "debugger_us_per_step": 0.0,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 2300,
+        "us_per_step": 7.90173913043478,
+        "vm_step_us_per_step": 7.38434782608696
+      },
+      "L1_dbg": {
+        "apply_command_us_per_step": 0.472173913043478,
+        "debugger_us_per_step": 4.55869565217391,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 2300,
+        "us_per_step": 12.8304347826087,
+        "vm_step_us_per_step": 7.55217391304348
+      },
+      "L1s_dbg_subscribed": {
+        "apply_command_us_per_step": 0.679130434782609,
+        "debugger_us_per_step": 8.5895652173913,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 2300,
+        "us_per_step": 17.47,
+        "vm_step_us_per_step": 7.95130434782609
+      },
+      "L2_full": {
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 2300,
+        "ticks_total": 100,
+        "us_per_step": 14.8734782608696
+      }
+    },
+    "no_command_loop": {
+      "L0_vm": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 0.0,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 324100,
+        "us_per_step": 6.52938290651034,
+        "vm_step_us_per_step": 6.33978093181117
+      },
+      "L1_dbg": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 3.72372415921012,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 324100,
+        "us_per_step": 10.4471521135452,
+        "vm_step_us_per_step": 6.54910521443999
+      },
+      "L1s_dbg_subscribed": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 6.61123727244678,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 324100,
+        "us_per_step": 13.5074174637458,
+        "vm_step_us_per_step": 6.7220240666461
+      },
+      "L2_full": {
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 324100,
+        "ticks_total": 1700,
+        "us_per_step": 10.9918697932737
+      }
+    },
+    "sense_worst": {
+      "L0_vm": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 0.0,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 164100,
+        "us_per_step": 8.48860450944546,
+        "vm_step_us_per_step": 8.30310176721511
+      },
+      "L1_dbg": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 6.34314442413163,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 164100,
+        "us_per_step": 15.7515112736136,
+        "vm_step_us_per_step": 9.22762949421085
+      },
+      "L1s_dbg_subscribed": {
+        "apply_command_us_per_step": 0.0,
+        "debugger_us_per_step": 7.60899451553931,
+        "ended": "finished:",
+        "runs": 100,
+        "steps_total": 164100,
+        "us_per_step": 17.1820597196831,
+        "vm_step_us_per_step": 9.38468007312614
+      },
+      "L2_full": {
+        "ended": "finished:goals_not_met",
+        "runs": 100,
+        "steps_total": 164100,
+        "ticks_total": 900,
+        "us_per_step": 16.0468251066423
+      }
+    }
+  },
+  "micro_us": {
+    "MsgCodec.get_str(execution, kind)": 0.255,
+    "StepResult.new": 0.797,
+    "Time.get_ticks_usec (L0·L1 안쪽 계측 3번/단계)": 0.045,
+    "TraceEntry.new": 0.878,
+    "dbg.get_step_info (maze)": 2.708,
+    "empty_loop": 0.035,
+    "program.find_node": 0.273,
+    "registry.get_block": 0.183,
+    "signal emit (0 connections)": 0.113,
+    "trace append (not full) + pop_back": 0.163,
+    "trace append+pop_front (2000 full)": 0.616,
+    "vm._state_key (maze 6x6, 0 entities)": 4.223,
+    "vm.get_call_stack": 0.106,
+    "vm.get_innermost_loop_id": 0.473,
+    "vm.get_variables(dup)": 0.16,
+    "world.evaluate_goals": 2.446,
+    "world.evaluate_goals (worst)": 2.434,
+    "world.sense(blocked)": 3.455,
+    "world.sense(blocked) (worst)": 3.384,
+    "world.snapshot (maze 6x6)": 1.191,
+    "world.snapshot (worst)": 51.505,
+    "world.state_key (maze 6x6)": 0.138,
+    "world.state_key (worst 16x16, 128 entities)": 0.948
+  },
+  "reps": 100,
+  "schema_version": 1,
+  "unix": 1796667249
+}
