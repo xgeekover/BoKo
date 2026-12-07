@@ -102,7 +102,7 @@ BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값�
 
 ## 5. 재현 시험(PLAUSIBLE — 먼저 쓰고 고치기 전 코드에서 실패 확인)
 
-고치기 전 상태 = 그 결함의 고침만 뺀 트리(A12는 고치기 전, A7·B12·N-B14는 고침 줄을 잠시 끈 사본 — 끝나고 되돌림). 명령: `tools/ci/to 900 tools/ci/g --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c -a <suite> -rd res://build/scratch/gd_repro`(17:58Z 무렵, load 2.28).
+고치기 전 상태 = 그 결함의 고침만 뺀 트리(A12는 고치기 전, A7·B12·N-B14는 고침 줄을 잠시 끈 사본 — 끝나고 되돌림). 명령: `tools/ci/to 900 tools/ci/g --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -c -a <suite> -rd res://build/scratch/gd_repro`(16:58Z, load 2.28).
 
 | 결함 | 시험 | 고치기 전 결과(한 줄) | 판정 |
 |---|---|---|---|
@@ -114,7 +114,7 @@ BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값�
 ## 6. 변이 표(고친 결함을 다시 넣음 → 새 시험 실패 확인, 코드는 되돌림)
 
 도구: 스크래치 변이 실행기(파일 한 곳을 바꿈 → 그 suite만 headless 실행 → 대상 시험 FAILED 확인 → 원본으로 되돌림, 한 번에 변이 하나).
-18:08~18:20Z(커밋 `c0b0382` 트리, 시작 load 1.62) · **25개 모두 잡힘** · 끝난 뒤 `git status` 깨끗(코드 되돌림 확인).
+17:08~17:11Z(커밋 `c0b0382` 트리, 시작 load 1.62) · **25개 모두 잡힘** · 끝난 뒤 `git status` 깨끗(코드 되돌림 확인).
 
 | # | 결함·고침 | 변이 | 잡은 시험 | 실패 출력(한 줄) |
 |---|---|---|---|---|
@@ -151,10 +151,12 @@ BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값�
 | 16:39 | `tools/ci/to 300 tools/ci/g --headless --path . --import`(격리 HOME) | 종료 0 |
 | 16:39~16:44 | 전 벤치(§4) | vm_profile 종료 0 · BENCH-07 종료 0 |
 | 16:46~16:47 | 중간 벤치(C6-5 + C6-4) | 종료 0 |
-| 17:58 | 재현 실행(§5) | 대상 4건 FAILED(기대) |
-| 17:59 · 18:04 · 18:10 | 소유 suite(`tests/unit/{coding,board,stage,domain}` · `tests/unit/application/{stage,coding}`) | 302 → 431 testcase, 실패 0 |
-| 18:00 | 다른 작업자 suite 영향 확인(`tests/integration/{coding,app,ui}` · `tests/unit/presentation` · `tests/scenario` · `tests/module`) | 258 testcase, 실패 0 |
-| 17:05~17:07 | 후 벤치(VM-P3·C6-1 포함, 정본 맞춤 전) | 종료 0 — 최종 값은 §4.1 |
+| 16:58 | 재현 실행(§5) | 대상 4건 FAILED(기대) |
+| 17:00 · 17:03 · 17:08 | 소유 suite(`tests/unit/{coding,board,stage}` → + `tests/unit/domain` · `tests/unit/application/{stage,coding}`) | 302 → 431 testcase, 실패 0 |
+| 17:00 | 다른 작업자 suite 영향 확인(`tests/integration/{coding,app,ui}` · `tests/unit/presentation` · `tests/scenario` · `tests/module`) | 258 testcase, 실패 0 |
+| 17:05~17:07 | 후 벤치 1(VM-P3·C6-1 포함, 정본 맞춤 전) | 종료 0 — 최종 값은 §4.1 |
+| 17:08~17:11 | 변이 25(§6) | 모두 잡힘 |
+| 17:11 | 문서 R1 `python3 docs/_shared/review/r1/run_all.py > log; echo $?`(메모 커밋 전) | `exit=0` · `checks=192 passed=192 findings=0` · **R1 ALL PASS** |
 
 ## 8. 변경 요청(소유 밖 — 무엇·왜·제안)
 
