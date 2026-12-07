@@ -29,6 +29,8 @@ var _session_serial: int = 0
 var _opened_program_json: String = ""   # 열 때의 편집 원본(바뀌었을 때만 초안을 쓴다)
 var _drafted_json: String = ""          # 마지막으로 put_draft한 편집 원본("" = 이 세션에서 아직 없음)
 var _draft_due_msec: int = -1           # 초안 디바운스 만기(-1 = 기다리는 것 없음)
+## (보조 — P3-G) 디버그 빌드면 true — 세션 컨트롤러가 실험 블록을 검증에서 허용(N-G08). CompositionRoot가 platform.is_debug_build()로 넣는다
+var allow_experimental: bool = false
 
 const DRAFT_DEBOUNCE_MS: int = 1500
 
@@ -98,7 +100,7 @@ func open_stage(stage_id: StringName) -> Result:
 	attempt.attempt_index = _progress().get_stage_attempts(stage_id) + 1
 	_session_serial += 1
 	var session := StageSession.new(stage, world_id, program, _make_world(stage), attempt, _session_serial)
-	session.attach_engine(_blocks, _mechanics, _clock, _logger)
+	session.attach_engine(_blocks, _mechanics, _clock, _logger, allow_experimental)
 	session.program_changed.connect(_on_program_changed)
 	_session = session
 	_opened_program_json = _program_json(program)

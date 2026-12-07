@@ -39,6 +39,7 @@ var _blocks: BlockRegistry = null
 var _mechanics: MechanicRegistry = null
 var _clock: ClockPort = null
 var _logger: BokoLog = null
+var _allow_experimental: bool = false
 var _palette: PaletteSpec = null
 var _palette_read: bool = false
 var _limits: ExecutionLimits = null
@@ -62,7 +63,10 @@ func _init(p_stage: StageDefinition, p_world_id: StringName, p_program: ProgramM
 
 
 ## (보조 — P3-G, StageManager가 생성 직후 1회) 실행 엔진 부품. 편집 원본에 편집 문맥(레지스트리·팔레트·한도 — P3-A N-A-03)도 넣는다
-func attach_engine(blocks: BlockRegistry, mechanics: MechanicRegistry, clock: ClockPort, logger: BokoLog) -> void:
+## allow_experimental = 디버그 빌드(실험 블록 검증 허용 — ExecutionController.allow_experimental, N-G08)
+func attach_engine(blocks: BlockRegistry, mechanics: MechanicRegistry, clock: ClockPort, logger: BokoLog,
+		allow_experimental: bool = false) -> void:
+	_allow_experimental = allow_experimental
 	_blocks = blocks
 	_mechanics = mechanics
 	_clock = clock
@@ -130,6 +134,7 @@ func bind_presenter(presenter: CommandPresenterPort) -> ExecutionController:
 	_debugger.next_hint_level = _next_hint_level()
 	_controller = ExecutionController.new(_blocks, _dispatcher, _debugger, _clock)
 	_controller.logger = _logger
+	_controller.allow_experimental = _allow_experimental
 	_controller.run_started.connect(_on_run_started)
 	_controller.run_concluded.connect(_on_run_concluded)
 	_controller.run_finished.connect(_on_run_finished)

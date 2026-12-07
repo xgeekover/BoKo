@@ -29,6 +29,10 @@ const FOREVER_LIMIT_KEY: String = "core.fail.forever_limit"
 ## 선택 — 무시한 호출(debug)·늦은 콜백(debug)·seq 불일치·표현 시간 초과(warn) 로그. 생성자 계약(AR §5.11)을 바꾸지 않으려고
 ## 선택 필드로 둔다(CommandDispatcher.logger와 같은 방식 — 조립하는 쪽이 넣는다)
 var logger: BokoLog = null
+## (보조 — P3-G 단계 3, 결함 수정 N-G08) 실험 블록(availability.experimental) 검증 허용 = 디버그 빌드(ValidationContext.allow_experimental).
+## 팔레트는 디버그 빌드에서 실험 블록을 보이는데(PaletteFlags.debug_build — CE §2.6) 실행 검증은 언제나 거부하던 엇갈림을 막는다.
+## 세션(StageSession.attach_engine)이 넣는다 — 기본 false(릴리스와 같음, REG-T14)
+var allow_experimental: bool = false
 
 var _registry: BlockRegistry
 var _dispatcher: CommandDispatcher
@@ -371,6 +375,7 @@ func _validate(program: ProgramModel, instant: bool) -> Array[ValidationIssue]:
 	var ctx := ValidationContext.new()
 	ctx.limits = _limits
 	ctx.palette = _palette
+	ctx.allow_experimental = allow_experimental
 	if instant and _palette != null and _palette.max_blocks != null:
 		var p := PaletteSpec.new()
 		p.blocks = _palette.blocks.duplicate()
