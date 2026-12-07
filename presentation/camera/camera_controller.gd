@@ -4,11 +4,15 @@ extends Node3D
 ## **P2 = 탐험 추적(EXPLORE_FOLLOW)**: 3인칭 따라가기 · 스프링 암(구 쓸기)으로 가릴 때 **당기기**(즉시) → 풀리면 천천히 원래 거리 ·
 ##   Q/R·오른쪽 드래그 수동 회전 · 이동 중 1.5 s 뒤 자동 정렬 · 휠 줌 5~10 m · 회전 속도 상한·감쇠(급회전 없음) · 떨어지는 동안 위치 고정.
 ##   대화 투샷(frame_two_shot)·컷신 이동(move_to)은 기본 구현(혼합 = 보간, 움직임 줄이기면 컷 — UI_UX_SPEC §7.7).
-##   **퍼즐 보드 프리셋(frame_board·rotate_board, UX-A10)은 P3** — 지금은 모드만 바꾸고 아무것도 맞추지 않는다(스텁).
+##   **퍼즐 보드(BOARD — P3-C 단계 2, UI_UX_SPEC §4.7)**: 프리셋(yaw·pitch·fov — CameraTuning.BOARD_PRESETS)으로 보드 남쪽에서 북쪽을 보고,
+##   맞춤 상자(보드 + 여백 1칸 + 보코 키)의 8꼭짓점이 화면(뷰포트 = 퍼즐 SubViewport) 안 여백 6 %에 들 때까지 거리를 이분 탐색한다(UX-A10).
+##   뷰포트 크기가 바뀌면 다시 맞춘다. 실행 중에는 스스로 움직이지 않는다(UX-R20). 소개(play_board_intro) = 보코 가까이 → 보드 전체 1.2 s,
+##   누르면 건너뜀(skip_intro), 움직임 줄이기면 생략. 90° 돌려 보기(rotate_board)는 설정이 켜졌을 때 화면이 부른다.
 ## 입력은 InputManager만 읽는다(EXPLORE 문맥일 때만 값이 나온다). 갱신은 물리 프레임(대상 PlayerController 뒤 — 우선순위 10).
 ## 트리 일시정지 때 멈춘다(process_mode 상속 — 허브 루트가 PAUSABLE, §7.1).
 enum Mode { EXPLORE_FOLLOW, BOARD, DIALOGUE, CUTSCENE }
 signal mode_changed(mode: Mode)
+signal board_intro_finished()
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -48,6 +52,16 @@ var _move_from: Transform3D = Transform3D.IDENTITY
 var _move_left: float = 0.0
 var _move_total: float = 0.0
 var reduce_motion_override: int = -1    # 시험 보조: -1 = 설정을 따름, 0 = 끔, 1 = 켬
+# 퍼즐 보드(BOARD)
+var _board_preset: StringName = CameraTuning.BOARD_DEFAULT_PRESET
+var _board_bounds: AABB = AABB()          # 맞출 상자(부모 좌표 — PuzzleStage 원점 = 보드 원점). 비면 board_size로 짐작
+var _board_size: Vector2i = Vector2i.ZERO
+var _board_quarter: int = 0               # 90° 돌려 보기 횟수(0~3)
+var _board_xform: Transform3D = Transform3D.IDENTITY
+var _intro_left: float = 0.0
+var _intro_from: Transform3D = Transform3D.IDENTITY
+var _viewport_hooked: Viewport = null
+var aspect_override: float = 0.0        # 시험 보조: 0이 아니면 뷰포트 가로/세로 대신 이 비율로 맞춘다(headless 뷰포트 크기가 고정이라)
 
 var pull_in_count: int = 0              # 가림으로 당긴 횟수(시험·진단)
 var _query: PhysicsShapeQueryParameters3D = null
@@ -109,18 +123,108 @@ func follow(target: Node3D, _preset_id: StringName = &"follow_default") -> void:
 		_yaw = target.global_rotation.y if target.is_inside_tree() else target.rotation.y
 	if _camera.is_inside_tree():
 		_camera.make_current()           # 탐험 중 화면 카메라는 이것(콘텐츠 씬마다 하나)
+	_camera.fov = CameraTuning.FOV_DEG
 	set_mode(Mode.EXPLORE_FOLLOW, 0.0)
 	snap()
 
 
-## 보드 프리셋(presets.json board_camera) — **P3**(UX-A10). P2는 모드만 바꾼다.
-func frame_board(_preset_id: StringName, _board_size: Vector2i) -> void:
-	set_mode(Mode.BOARD, 0.0)
+## 보드 프리셋(presets.json board_camera — UI_UX_SPEC §4.7)으로 보드 전체를 맞춘다(UX-A10). 모르는 프리셋 = iso_default.
+## 맞춤 상자는 set_board_bounds로 준 것(없으면 board_size·높이 0으로 짐작). 즉시 그 자리로(소개는 play_board_intro)
+func frame_board(preset_id: StringName, board_size: Vector2i) -> void:
+	_ensure_camera()
+	_board_preset = preset_id if CameraTuning.BOARD_PRESETS.has(preset_id) else CameraTuning.BOARD_DEFAULT_PRESET
+	_board_size = board_size
+	_intro_left = 0.0
+	_hook_viewport()
+	_mode = Mode.BOARD
+	_blend_left = 0.0
+	_move_left = 0.0
+	_refit_board()
+	_apply(_board_xform)
+	if _camera.is_inside_tree():
+		_camera.make_current()
+	mode_changed.emit(_mode)
 
 
-## 보드 90° 돌려 보기 — **P3**
-func rotate_board(_quarter_turns: int) -> void:
-	pass
+## 맞출 상자(부모 좌표): BoardView.get_board_aabb()(+ 엔티티). 보드 둘레 여백 1칸·보코 키는 여기서 더한다
+func set_board_bounds(bounds: AABB) -> void:
+	_board_bounds = bounds
+	if _mode == Mode.BOARD:
+		_refit_board()
+		_apply(_board_xform)
+
+
+## 보드 90° 돌려 보기(설정 gameplay.allow_camera_rotate가 켜졌을 때 화면이 부른다 — UI_UX_SPEC §4.7). 누적, 4번이면 제자리
+func rotate_board(quarter_turns: int) -> void:
+	_board_quarter = posmod(_board_quarter + quarter_turns, 4)
+	if _mode == Mode.BOARD:
+		_refit_board()
+		_apply(_board_xform)
+
+
+func get_board_preset() -> StringName:
+	return _board_preset
+
+
+## 지금 보드 시점 변환(맞춤 결과 — 시험·진단)
+func get_board_xform() -> Transform3D:
+	return _board_xform
+
+
+## 스테이지 시작 소개(GAME_DESIGN §4.2.2): focus(보코 발밑) 가까이에서 보드 전체로 BOARD_INTRO_SEC 동안 물러난다.
+## 움직임 줄이기면 바로 전체 시점(소개 끝 신호는 그대로 보낸다). frame_board 뒤에 부른다
+func play_board_intro(focus: Vector3) -> void:
+	_ensure_camera()
+	if _mode != Mode.BOARD:
+		return
+	if _reduce_motion():
+		_intro_left = 0.0
+		_apply(_board_xform)
+		board_intro_finished.emit()
+		return
+	var look: Vector3 = focus + Vector3.UP * CameraTuning.CHEST_HEIGHT
+	var back: Vector3 = (_board_xform.origin - look).normalized()
+	var eye: Vector3 = look + back * CameraTuning.BOARD_INTRO_NEAR
+	_intro_from = Transform3D(Basis.looking_at(look - eye, Vector3.UP), eye)
+	_intro_left = CameraTuning.BOARD_INTRO_SEC
+	_apply(_intro_from)
+
+
+## 소개 건너뛰기(클릭) — 바로 전체 시점
+func skip_intro() -> void:
+	if _intro_left > 0.0:
+		_intro_left = 0.0
+		_apply(_board_xform)
+		board_intro_finished.emit()
+
+
+func is_intro_playing() -> bool:
+	return _intro_left > 0.0
+
+
+## 점 point(부모 좌표)가 화면에서 어디에 오는가: (x, y) = 정규 좌표 −1~1(y 위 +), z = 카메라 앞 거리(음수 = 뒤). xform = 볼 카메라 변환
+func board_ndc(point: Vector3, xform: Transform3D) -> Vector3:
+	var local: Vector3 = xform.affine_inverse() * point
+	var depth: float = -local.z
+	var t: float = tan(deg_to_rad(_board_fov()) * 0.5)
+	if depth <= 1e-6:
+		return Vector3(0.0, 0.0, depth)
+	return Vector3(local.x / (depth * t * _aspect()), local.y / (depth * t), depth)
+
+
+## 맞춤 상자(보드 + 여백 1칸 + 보코 키)의 8꼭짓점
+func board_fit_corners() -> PackedVector3Array:
+	var box: AABB = _board_bounds
+	if box.size == Vector3.ZERO:
+		var half: float = BoardView.CELL_SIZE * 0.5
+		box = AABB(Vector3(-half, -BoardView.HEIGHT_STEP, -half),
+				Vector3(float(maxi(_board_size.x, 1)) * BoardView.CELL_SIZE, BoardView.HEIGHT_STEP, float(maxi(_board_size.y, 1)) * BoardView.CELL_SIZE))
+	var m: float = CameraTuning.BOARD_MARGIN_CELLS * BoardView.CELL_SIZE
+	box = AABB(box.position - Vector3(m, 0.0, m), box.size + Vector3(2.0 * m, CameraTuning.BOARD_ACTOR_HEIGHT, 2.0 * m))
+	var out := PackedVector3Array()
+	for i: int in range(8):
+		out.append(box.get_endpoint(i))
+	return out
 
 
 ## 대화 투샷: 두 대상을 옆에서 함께 담는다(가운데를 바라봄). 끝나면 호출자가 set_mode(EXPLORE_FOLLOW)
@@ -232,7 +336,12 @@ func step(delta: float) -> void:
 			else:
 				_apply(_fixed_xform)
 		Mode.BOARD:
-			pass
+			if _intro_left > 0.0:
+				_intro_left = maxf(_intro_left - delta, 0.0)
+				var t: float = 1.0 - _intro_left / CameraTuning.BOARD_INTRO_SEC
+				_apply(_intro_from.interpolate_with(_board_xform, _ease(t)))
+				if _intro_left <= 0.0:
+					board_intro_finished.emit()
 
 
 func _update_follow(delta: float, instant: bool) -> void:
@@ -582,6 +691,77 @@ static func _shift_into(lo: float, hi: float) -> float:
 	if hi < 0.0:
 		return hi
 	return 0.0
+
+
+## 보드 시점 다시 맞추기: 프리셋 방향으로 바라보는 점 = 맞춤 상자 가운데, 거리 = 8꼭짓점이 여백 안에 드는 가장 가까운 거리(이분 탐색)
+func _refit_board() -> void:
+	var preset: Array = CameraTuning.BOARD_PRESETS[_board_preset]
+	_camera.fov = float(preset[2])
+	var yaw: float = deg_to_rad(float(preset[0])) + PI * 0.5 * float(_board_quarter)
+	var pitch: float = deg_to_rad(float(preset[1]))
+	var corners: PackedVector3Array = board_fit_corners()
+	var center := Vector3.ZERO
+	for c: Vector3 in corners:
+		center += c
+	center /= float(corners.size())
+	var arm := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var lo: float = CameraTuning.BOARD_DIST_MIN
+	var hi: float = CameraTuning.BOARD_DIST_MAX
+	for _i: int in range(CameraTuning.BOARD_FIT_STEPS):
+		var mid: float = (lo + hi) * 0.5
+		if _board_fits(_board_view_xform(center, arm, mid), corners):
+			hi = mid
+		else:
+			lo = mid
+	_board_xform = _board_view_xform(center, arm, hi)
+
+
+## 정북(−Z)이 화면 위가 되도록 바라보는 변환(top_down 80°에서도 위 방향 = 북쪽 쪽)
+func _board_view_xform(center: Vector3, arm: Vector3, dist: float) -> Transform3D:
+	var eye: Vector3 = center + arm * dist
+	var fwd: Vector3 = (center - eye).normalized()
+	var up: Vector3 = Vector3.UP if absf(fwd.dot(Vector3.UP)) < 0.98 else Vector3(-arm.x, 0.0, -arm.z).normalized()
+	return Transform3D(Basis.looking_at(fwd, up), eye)
+
+
+func _board_fits(xform: Transform3D, corners: PackedVector3Array) -> bool:
+	var limit: float = 1.0 - 2.0 * CameraTuning.BOARD_MIN_MARGIN
+	for c: Vector3 in corners:
+		var p: Vector3 = board_ndc(c, xform)
+		if p.z <= CameraTuning.NEAR or absf(p.x) > limit or absf(p.y) > limit:
+			return false
+	return true
+
+
+func _board_fov() -> float:
+	return float((CameraTuning.BOARD_PRESETS[_board_preset] as Array)[2])
+
+
+func _aspect() -> float:
+	if aspect_override > 0.0:
+		return aspect_override
+	var s: Vector2 = _viewport_size()
+	return s.x / maxf(s.y, 1.0)
+
+
+func _hook_viewport() -> void:
+	if not is_inside_tree():
+		return
+	var vp: Viewport = get_viewport()
+	if vp == _viewport_hooked or vp == null:
+		return
+	if _viewport_hooked != null and is_instance_valid(_viewport_hooked) and _viewport_hooked.size_changed.is_connected(_on_viewport_resized):
+		_viewport_hooked.size_changed.disconnect(_on_viewport_resized)
+	_viewport_hooked = vp
+	vp.size_changed.connect(_on_viewport_resized)
+
+
+func _on_viewport_resized() -> void:
+	if _mode != Mode.BOARD:
+		return
+	_refit_board()
+	if _intro_left <= 0.0:
+		_apply(_board_xform)
 
 
 func _viewport_size() -> Vector2:

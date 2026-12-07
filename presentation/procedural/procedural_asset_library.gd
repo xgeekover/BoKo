@@ -14,6 +14,12 @@ const MESH_GENERATORS: Dictionary = {
 	&"grass_tuft": &"prop", &"flower": &"prop", &"fence": &"prop", &"bridge": &"prop", &"house_small": &"prop",
 	&"cloud": &"prop",
 	&"island_hub": &"terrain", &"island_chunk": &"terrain", &"hill": &"terrain", &"tile_block": &"terrain",
+	# 퍼즐 보드(P3-C — LowPolyPuzzle): 타일 5 + 오브젝트·표시
+	&"tile_ground": &"board", &"tile_goal": &"board", &"tile_wall": &"board", &"tile_water": &"board", &"tile_pillar": &"board",
+	&"piece_goal_flag": &"puzzle", &"piece_gem": &"puzzle", &"piece_coin": &"puzzle", &"piece_key": &"puzzle",
+	&"piece_package": &"puzzle", &"piece_switch": &"puzzle", &"piece_lever": &"puzzle", &"piece_door_frame": &"puzzle",
+	&"piece_door_panel": &"puzzle", &"piece_crate": &"puzzle", &"piece_conveyor": &"puzzle", &"piece_device": &"puzzle",
+	&"piece_device_lamp": &"puzzle", &"piece_fuel_cell": &"puzzle", &"piece_arrow": &"puzzle", &"piece_turn_arc": &"puzzle",
 	&"hat_explorer": &"cosmetic", &"hat_straw": &"cosmetic", &"hat_captain": &"cosmetic", &"hat_leaf": &"cosmetic",
 	&"outfit_scarf": &"cosmetic", &"outfit_glasses": &"cosmetic", &"acc_flag": &"cosmetic", &"acc_cape": &"cosmetic",
 	&"acc_map_roll": &"cosmetic", &"acc_hardhat": &"cosmetic", &"acc_bread_hat": &"cosmetic", &"acc_scarf": &"cosmetic",
@@ -109,6 +115,27 @@ func builder(generator: StringName, variant: int = 0) -> LowPolyMeshBuilder:
 		&"island_chunk": return LowPolyTerrain.island_chunk(p, variant)
 		&"hill": return LowPolyTerrain.hill(p, variant)
 		&"tile_block": return LowPolyTerrain.tile_block(p, variant)
+		&"tile_ground": return LowPolyPuzzle.tile_ground(p, variant)
+		&"tile_goal": return LowPolyPuzzle.tile_goal(p, variant)
+		&"tile_wall": return LowPolyPuzzle.tile_wall(p, variant)
+		&"tile_water": return LowPolyPuzzle.tile_water(p, variant)
+		&"tile_pillar": return LowPolyPuzzle.tile_pillar(p, variant)
+		&"piece_goal_flag": return LowPolyPuzzle.piece_goal_flag(p, variant)
+		&"piece_gem": return LowPolyPuzzle.piece_gem(p, variant)
+		&"piece_coin": return LowPolyPuzzle.piece_coin(p, variant)
+		&"piece_key": return LowPolyPuzzle.piece_key(p, variant)
+		&"piece_package": return LowPolyPuzzle.piece_package(p, variant)
+		&"piece_switch": return LowPolyPuzzle.piece_switch(p, variant)
+		&"piece_lever": return LowPolyPuzzle.piece_lever(p, variant)
+		&"piece_door_frame": return LowPolyPuzzle.piece_door_frame(p, variant)
+		&"piece_door_panel": return LowPolyPuzzle.piece_door_panel(p, variant)
+		&"piece_crate": return LowPolyPuzzle.piece_crate(p, variant)
+		&"piece_conveyor": return LowPolyPuzzle.piece_conveyor(p, variant)
+		&"piece_device": return LowPolyPuzzle.piece_device(p, variant)
+		&"piece_device_lamp": return LowPolyPuzzle.piece_device_lamp(p, variant)
+		&"piece_fuel_cell": return LowPolyPuzzle.piece_fuel_cell(p, variant)
+		&"piece_arrow": return LowPolyPuzzle.piece_arrow(p, variant)
+		&"piece_turn_arc": return LowPolyPuzzle.piece_turn_arc(p, variant)
 		&"hat_explorer": return LowPolyCosmetics.hat_explorer()
 		&"hat_straw": return LowPolyCosmetics.hat_straw()
 		&"hat_captain": return LowPolyCosmetics.hat_captain()

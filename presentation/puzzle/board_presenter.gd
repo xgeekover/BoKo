@@ -1,4 +1,494 @@
 class_name BoardPresenter
 extends Node3D
-## [P3 스텁 — 구현 P3-C(단계 2)] 보드 3D(ARCHITECTURE v0.9.6 §7.2 — BoardView·Entities·ActorView를 품고 이벤트를 애니메이션으로 따라간다).
+## 보드 3D(ARCHITECTURE v0.9.6 §7.2 — BoardView·Entities·ActorView를 품고 이벤트를 애니메이션으로 따라간다). P3-C 단계 2.
 ## CommandPresenterPort는 RefCounted 어댑터 BoardPresenterAdapter가 이것을 감싸 구현한다(§4.5·§5.3, Queen D-057 CR-8).
+## 결과는 BoardSimulation이 이미 정했다 — 이 노드는 보여 주기만 하고 판정하지 않는다(D-005). 그래서 표현이 늦거나 끊겨도 결과는 같다.
+##
+## 한 명령 = Tween 하나(평행 모드). 계획표 plan(events)가 이벤트마다 시작·길이(1배속 초)를 정한다:
+##   · 보코 박자(차례로): moved·conveyed·blocked·waited 0.45 · jumped 0.50 · turned 0.30 · 상호작용 0.50(한 명령에 하나 —
+##     item_used·item_delivered·npc_spoke·interacted_nothing·수집·entity_state_changed{interact}가 같은 박자를 나눈다) ·
+##     actor_fell 1.2 · out_of_fuel 1.0(GAME_DESIGN §3.3 — fail 0.9~1.4)
+##   · 오브젝트(박자와 함께, 시간을 더하지 않음): 구름 틱 변화 0.25 s를 명령 맨 앞에서 보코 동작과 동시에(UI_UX_SPEC §6.15 · CE §8.10),
+##     link·enter 변화와 코인 반짝은 직전 박자 끝에 맞춰, 수집·상호작용 변화는 상호작용 박자 안
+##   · LIM-T6 표현 계약(CODING_ENGINE §7.3): 완료 시각 ≤ InstantPresenter.present_nominal_ms(events) − 프레임 여유(①~③).
+##     계획 합이 그보다 길면 전체를 같은 비율로 줄인다(scale) — 1배속에서 언제나 ①~③ 안에 완료.
+## 완료(presentation_finished)는 Tween 마지막 콜백 1회. cancel_upto(g) = g 이하 Tween을 죽이고 완료를 보내지 않는다(포트 계약).
+## 속도 = Tween.set_speed_scale + rig.set_playback_speed(다음 명령부터 — LIM-T5). 트리 일시정지 = Tween도 멈춘다(바운드 노드 PAUSABLE).
+
+signal presentation_finished(generation: int, command_seq: int)
+
+## 1배속 길이(초) — GAME_DESIGN §3.3
+const WALK_SEC: float = 0.45
+const JUMP_SEC: float = 0.50
+const TURN_SEC: float = 0.30
+const INTERACT_SEC: float = 0.50
+const FALL_SEC: float = 1.2
+const FUEL_SEC: float = 1.0
+const CLOUD_SEC: float = 0.25          # 구름 발판 부풂/흩어짐(UI_UX_SPEC §6.15)
+const CHANGE_SEC: float = 0.30         # 스위치·문·다리·장치 상태 바뀜
+const COLLECT_SEC: float = 0.25        # 집은 물건이 떠올라 사라짐
+const BUMP_REACH: float = 0.3          # 부딪힘: 앞 칸 쪽으로 칸의 30 %까지 갔다 돌아옴
+const FALL_DEPTH: float = 3.0          # 구멍에 떨어질 때 내려가는 깊이(m)
+const WATER_SINK: float = 0.6
+const OUTCOME_FALLBACK_SEC: float = 1.2
+const SPEED_MIN: float = 0.5
+const SPEED_MAX: float = 3.0
+
+var _library: ProceduralAssetLibrary = null
+var _board_view: BoardView = null
+var _entities_root: Node3D = null
+var _entities: Dictionary = {}        # id → EntityView
+var _actor: ActorView = null
+var _speed: float = 1.0
+var _active: Array[Dictionary] = []   # {tween: Tween, g: int, seq: int}
+# 논리 상태(마지막으로 계획한 명령이 끝났을 때의 자리) — 부딪힘·낙하의 출발점
+var _cell: Vector2i = Vector2i.ZERO
+var _h: int = 0
+var _facing: String = "N"
+
+
+func _init() -> void:
+	name = "BoardPresenter"
+	_board_view = BoardView.new()
+	_board_view.name = "BoardView"
+	add_child(_board_view)
+	_entities_root = Node3D.new()
+	_entities_root.name = "Entities"
+	add_child(_entities_root)
+	_actor = ActorView.new()
+	add_child(_actor)
+
+
+## stage = StageDefinition 원본(board·entities·actor), snapshot = 지금 보드(없으면 스테이지 시작 상태), rig = 보코 리그(주입).
+## rig_factory = NPC 리그용(없으면 NPC 자리 비움). 방향 화살표 색 = 팔레트 accent. 다시 부르면 처음부터 다시 만든다.
+func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, library: ProceduralAssetLibrary,
+		rig_factory: RigFactory = null) -> void:
+	_library = library if library != null else ProceduralAssetLibrary.new()
+	_board_view.build(stage.get("board", {}) if stage.get("board", null) is Dictionary else {}, _library)
+	for c: Node in _entities_root.get_children():
+		_entities_root.remove_child(c)
+		c.free()
+	_entities.clear()
+	var placements: Array = stage.get("entities", []) if stage.get("entities", null) is Array else []
+	for p: Variant in placements:
+		if not (p is Dictionary):
+			continue
+		var ev := EntityView.new()
+		ev.setup(p as Dictionary, _library, rig_factory)
+		_entities_root.add_child(ev)
+		ev.position = _board_view.cell_top(ev.cell)
+		_entities[ev.entity_id] = ev
+	_actor.set_rig(rig)
+	_actor.build_markers(_library, _library.palette.accent)
+	sync_to(snapshot if snapshot != null and not snapshot.actor.is_empty() else start_snapshot(stage))
+
+
+## 스테이지 시작 상태(액터 start·엔티티 기본 상태, tick 0) — 세계가 아직 없을 때(시험·미리보기)
+static func start_snapshot(stage: Dictionary) -> BoardSnapshot:
+	var s := BoardSnapshot.new()
+	var actor: Dictionary = stage.get("actor", {}) if stage.get("actor", null) is Dictionary else {}
+	var start: Dictionary = actor.get("start", {}) if actor.get("start", null) is Dictionary else {}
+	var cell: Vector2i = EntityView.cell_of(start.get("cell", [0, 0]))
+	s.actor = {"cell": cell, "h": 0, "facing": String(start.get("facing", "N")), "inventory": {}, "resources": {}}
+	var board: Dictionary = stage.get("board", {}) if stage.get("board", null) is Dictionary else {}
+	var hrows: Array = board.get("heights", []) if board.get("heights", null) is Array else []
+	if cell.y >= 0 and cell.y < hrows.size():
+		var row: String = String(hrows[cell.y])
+		if cell.x >= 0 and cell.x < row.length() and row[cell.x].is_valid_int():
+			s.actor["h"] = int(row[cell.x])
+	var placements: Array = stage.get("entities", []) if stage.get("entities", null) is Array else []
+	for p: Variant in placements:
+		if p is Dictionary:
+			var d: Dictionary = p
+			var e: Dictionary = {"id": String(d.get("id", "")), "type": String(d.get("type", "")),
+					"cell": EntityView.cell_of(d.get("cell", [0, 0])), "collected": false}
+			if d.has("state"):
+				e["state"] = String(d["state"])
+			s.entities.append(e)
+	return s
+
+
+func get_board_view() -> BoardView:
+	return _board_view
+
+
+func get_actor_view() -> ActorView:
+	return _actor
+
+
+func get_entity_view(entity_id: String) -> EntityView:
+	return _entities.get(entity_id, null)
+
+
+func get_entity_count() -> int:
+	return _entities.size()
+
+
+## 지금 진행 중인 표현 수(시험·진단)
+func get_active_count() -> int:
+	_prune()
+	return _active.size()
+
+
+func get_speed() -> float:
+	return _speed
+
+
+## 스테이지 시작 소개의 반짝임(GAME_DESIGN §4.2.2 · UI_UX_SPEC §4.7 — 목표 칸·아이템이 차례로 반짝): 목표 깃발 → 수집형·NPC 순서로
+## total_sec 안에 하나씩 부풀었다 돌아온다. 결과·완료 신호와 무관(포트 표현이 아님 — sync_to가 멈추지 않는다). 반짝일 것 수를 돌려준다
+func play_intro_sparkle(total_sec: float) -> int:
+	var flags: Array = _board_view.get_instance_transforms(BoardView.GOAL_FLAG_PIECE)
+	var targets: Array[EntityView] = []
+	for ev: EntityView in _entities.values():
+		if EntityView.COLLECTIBLES.has(ev.entity_type) or ev.entity_type == &"npc":
+			if not ev.collected:
+				targets.append(ev)
+	var count: int = flags.size() + targets.size()
+	if count == 0 or total_sec <= 0.0:
+		return count
+	var slot: float = total_sec / float(count)
+	var pulse: float = minf(slot * 2.0, 0.4)
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	var layer: MultiMeshInstance3D = _board_view.get_layers().get(BoardView.GOAL_FLAG_PIECE, null)
+	var k: int = 0
+	for i: int in range(flags.size()):
+		if layer != null:
+			tw.tween_method(_pulse_flag.bind(layer.multimesh, i, flags[i] as Transform3D), 0.0, 1.0, pulse).set_delay(slot * float(k))
+		k += 1
+	for ev: EntityView in targets:
+		ev.tween_react(tw, slot * float(k), pulse)
+		k += 1
+	return count
+
+
+static func _pulse_flag(t: float, mm: MultiMesh, index: int, base: Transform3D) -> void:
+	var s: float = 1.0 + 0.35 * sin(PI * clampf(t, 0.0, 1.0))
+	mm.set_instance_transform(index, Transform3D(base.basis.scaled(Vector3.ONE * s), base.origin))
+
+
+# ------------------------------------------------------------------ 포트가 부르는 것(BoardPresenterAdapter)
+
+func play_command(events: Array[SimulationEvent], generation: int, command_seq: int) -> void:
+	var p: Dictionary = plan(events)
+	var tw: Tween = _new_tween()
+	for step: Dictionary in p["steps"]:
+		_schedule(tw, step)
+	tw.tween_interval(float(p["total"]))
+	tw.chain().tween_callback(_finish.bind(generation, command_seq, tw))
+	_active.append({"tween": tw, "g": generation, "seq": command_seq})
+
+
+## 성공·실패 연출(command_seq = −1로 완료) — LIM-T6 밖(ENDING은 시간 한도를 세지 않음 — LIM-T3)
+func play_outcome(success: bool, failure: FailureInfo, generation: int) -> void:
+	var tw: Tween = _new_tween()
+	var rig: CharacterRig = _actor.get_rig()
+	var state_name: StringName = &"success" if success else &"fail"
+	var params: Dictionary = {} if success else {"kind": fail_kind(failure)}
+	var sec: float = OUTCOME_FALLBACK_SEC
+	if rig != null:
+		sec = maxf(rig.get_state_duration(state_name), 0.1)
+		tw.tween_callback(rig.play_state.bind(state_name, params))
+	tw.tween_interval(sec)
+	tw.chain().tween_callback(_finish.bind(generation, -1, tw))
+	_active.append({"tween": tw, "g": generation, "seq": -1})
+
+
+## g 이하 세대의 진행 중 표현을 멈춘다 — 완료 신호 없음(ARCHITECTURE §5.3)
+func cancel_upto(generation: int) -> void:
+	var keep: Array[Dictionary] = []
+	for a: Dictionary in _active:
+		var tw: Tween = a["tween"]
+		if int(a["g"]) <= generation:
+			if tw != null and tw.is_valid():
+				tw.kill()
+		else:
+			keep.append(a)
+	_active = keep
+
+
+## 애니메이션 없이 즉시 배치(Reset·취소 뒤·세션 시작). 진행 중 표현은 모두 멈춘다(완료 없음)
+func sync_to(snapshot: BoardSnapshot) -> void:
+	for a: Dictionary in _active:
+		var tw: Tween = a["tween"]
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active.clear()
+	if snapshot == null:
+		return
+	var actor: Dictionary = snapshot.actor
+	_cell = EntityView.cell_of(actor.get("cell", Vector2i.ZERO))
+	_h = int(actor.get("h", 0))
+	_facing = String(actor.get("facing", "N"))
+	_actor.place(BoardView.cell_to_local(_cell, _h), _facing)
+	var rig: CharacterRig = _actor.get_rig()
+	if rig != null:
+		rig.play_state(&"idle")
+	for e: Variant in snapshot.entities:
+		if not (e is Dictionary):
+			continue
+		var d: Dictionary = e
+		var ev: EntityView = _entities.get(String(d.get("id", "")), null)
+		if ev == null:
+			continue
+		var st: StringName = StringName(String(d.get("state", ev.state)))
+		ev.apply_state(st, bool(d.get("collected", false)))
+
+
+func set_speed(multiplier: float) -> void:
+	_speed = clampf(multiplier, SPEED_MIN, SPEED_MAX)
+	var rig: CharacterRig = _actor.get_rig()
+	if rig != null:
+		rig.set_playback_speed(_speed)
+
+
+## 시험 보조: 진행 중 Tween을 seconds(실제 초 — 속도 배율 적용 전)만큼 앞당긴다(트리 프레임 없이 결정적으로)
+func advance(seconds: float) -> void:
+	for a: Dictionary in _active.duplicate():
+		var tw: Tween = a["tween"]
+		if tw != null and tw.is_valid():
+			tw.custom_step(seconds)
+	_prune()
+
+
+# ------------------------------------------------------------------ 계획표
+
+## 이벤트 열 → {steps: Array[{t, d, kind, event}], total: 초, budget: 초(LIM-T6 ①~③), scale: 줄인 비율(≤ 1)} — 모두 1배속
+static func plan(events: Array[SimulationEvent]) -> Dictionary:
+	var steps: Array[Dictionary] = []
+	var cursor: float = 0.0
+	var beat_t: float = -1.0            # 마지막 보코 박자 시작
+	var beat_d: float = 0.0
+	var interact_t: float = -1.0        # 이 명령의 상호작용 박자 시작(하나만)
+	for e: SimulationEvent in events:
+		if e == null:
+			continue
+		match e.type:
+			SimulationEventTypes.ACTOR_MOVED, SimulationEventTypes.ACTOR_CONVEYED, SimulationEventTypes.ACTOR_BLOCKED, SimulationEventTypes.ACTOR_WAITED:
+				steps.append(_step(cursor, WALK_SEC, e.type, e))
+				beat_t = cursor
+				beat_d = WALK_SEC
+				cursor += WALK_SEC
+			SimulationEventTypes.ACTOR_JUMPED:
+				steps.append(_step(cursor, JUMP_SEC, e.type, e))
+				beat_t = cursor
+				beat_d = JUMP_SEC
+				cursor += JUMP_SEC
+			SimulationEventTypes.ACTOR_TURNED:
+				steps.append(_step(cursor, TURN_SEC, e.type, e))
+				beat_t = cursor
+				beat_d = TURN_SEC
+				cursor += TURN_SEC
+			SimulationEventTypes.ACTOR_FELL:
+				steps.append(_step(cursor, FALL_SEC, e.type, e))
+				beat_t = cursor
+				beat_d = FALL_SEC
+				cursor += FALL_SEC
+			SimulationEventTypes.OUT_OF_FUEL:
+				steps.append(_step(cursor, FUEL_SEC, e.type, e))
+				beat_t = cursor
+				beat_d = FUEL_SEC
+				cursor += FUEL_SEC
+			SimulationEventTypes.ITEM_USED, SimulationEventTypes.ITEM_DELIVERED, SimulationEventTypes.NPC_SPOKE, SimulationEventTypes.INTERACTED_NOTHING:
+				if interact_t < 0.0:
+					interact_t = cursor
+					steps.append(_step(cursor, INTERACT_SEC, &"interact", e))
+					beat_t = cursor
+					beat_d = INTERACT_SEC
+					cursor += INTERACT_SEC
+				if e.type == SimulationEventTypes.NPC_SPOKE:              # 받기(item_delivered)는 NPC 상태 변화(served)가 보여 준다
+					steps.append(_step(interact_t + 0.1, CHANGE_SEC, &"react", e))
+			SimulationEventTypes.ITEM_COLLECTED:
+				if String(e.data.get("entity_type", "")) == "coin" and beat_t >= 0.0:
+					# 코인은 밟으면 자동(짧은 반짝) — 직전 박자 끝에 맞춘다(시간을 더하지 않음)
+					steps.append(_step(maxf(beat_t, beat_t + beat_d - COLLECT_SEC), COLLECT_SEC, &"collect", e))
+				else:
+					if interact_t < 0.0:
+						interact_t = cursor
+						steps.append(_step(cursor, INTERACT_SEC, &"interact", e))
+						beat_t = cursor
+						beat_d = INTERACT_SEC
+						cursor += INTERACT_SEC
+					steps.append(_step(interact_t + 0.2, COLLECT_SEC, &"collect", e))
+			SimulationEventTypes.ENTITY_STATE_CHANGED:
+				var cause: String = String(e.data.get("cause", ""))
+				if cause == "tick":
+					steps.append(_step(cursor, CLOUD_SEC, &"state", e))         # 명령 맨 앞 — 보코 동작과 동시에
+				elif cause == "interact":
+					if interact_t < 0.0:
+						interact_t = cursor
+						steps.append(_step(cursor, INTERACT_SEC, &"interact", e))
+						beat_t = cursor
+						beat_d = INTERACT_SEC
+						cursor += INTERACT_SEC
+					steps.append(_step(interact_t + 0.15, CHANGE_SEC, &"state", e))
+				elif beat_t >= 0.0:
+					steps.append(_step(maxf(beat_t, beat_t + beat_d - CHANGE_SEC), CHANGE_SEC, &"state", e))
+				else:
+					steps.append(_step(cursor, CHANGE_SEC, &"state", e))
+			_:
+				pass                                                            # resource_changed·goal_progress = HUD
+	var total: float = cursor
+	for s: Dictionary in steps:
+		total = maxf(total, float(s["t"]) + float(s["d"]))
+	var budget: float = float(InstantPresenter.present_nominal_ms(events) - InstantPresenter.NOMINAL_FRAME_MS) / 1000.0
+	var scale: float = 1.0
+	if total > budget and total > 0.0:
+		scale = budget / total
+		for s: Dictionary in steps:
+			s["t"] = float(s["t"]) * scale
+			s["d"] = float(s["d"]) * scale
+		total = budget
+	return {"steps": steps, "total": total, "budget": budget, "scale": scale}
+
+
+## 실패 연출 종류(CharacterRig fail params.kind — ARCHITECTURE §9.1 N-A05)
+static func fail_kind(failure: FailureInfo) -> StringName:
+	if failure == null:
+		return &"other"
+	match failure.code:
+		FailureCodes.FELL_VOID:
+			return &"vanish" if String(failure.message_args.get("cause", "")) == "vanish" else &"fall"
+		FailureCodes.FELL_WATER:
+			return &"water"
+		FailureCodes.OUT_OF_FUEL:
+			return &"fuel"
+		FailureCodes.STEP_LIMIT, FailureCodes.COMMAND_LIMIT, FailureCodes.TIME_LIMIT, FailureCodes.CALL_DEPTH_LIMIT:
+			return &"limit"
+		FailureCodes.ENDLESS_LOOP, FailureCodes.CONVEYOR_LOOP:
+			return &"loop"
+	return &"other"
+
+
+static func _step(t: float, d: float, kind: StringName, e: SimulationEvent) -> Dictionary:
+	return {"t": t, "d": d, "kind": kind, "event": e}
+
+
+# ------------------------------------------------------------------ 실행
+
+func _new_tween() -> Tween:
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.set_speed_scale(_speed)
+	return tw
+
+
+func _finish(generation: int, command_seq: int, tw: Tween) -> void:
+	for i: int in range(_active.size()):
+		if _active[i]["tween"] == tw:
+			_active.remove_at(i)
+			break
+	presentation_finished.emit(generation, command_seq)
+
+
+func _prune() -> void:
+	var keep: Array[Dictionary] = []
+	for a: Dictionary in _active:
+		var tw: Tween = a["tween"]
+		if tw != null and tw.is_valid():
+			keep.append(a)
+	_active = keep
+
+
+func _schedule(tw: Tween, step: Dictionary) -> void:
+	var t: float = step["t"]
+	var d: float = step["d"]
+	var e: SimulationEvent = step["event"]
+	var kind: StringName = step["kind"]
+	var rig: CharacterRig = _actor.get_rig()
+	match kind:
+		SimulationEventTypes.ACTOR_MOVED, SimulationEventTypes.ACTOR_JUMPED, SimulationEventTypes.ACTOR_CONVEYED:
+			var from_cell: Vector2i = _cell_field(e, "from", _cell)
+			var to_cell: Vector2i = _cell_field(e, "to", _cell)
+			var from_h: int = int(e.data.get("from_h", _h))
+			var to_h: int = int(e.data.get("to_h", _board_view.get_height(to_cell)))
+			if kind == SimulationEventTypes.ACTOR_CONVEYED:
+				to_h = _board_view.get_height(to_cell)
+				from_h = _board_view.get_height(from_cell)
+			var state_name: StringName = &"walk"
+			var params: Dictionary = {}
+			if kind == SimulationEventTypes.ACTOR_JUMPED:
+				state_name = &"jump"
+				params = {"height_delta": to_h - from_h}
+			elif kind == SimulationEventTypes.ACTOR_CONVEYED:
+				state_name = &"idle"           # 미끄러짐(트윈), 리그는 idle(CE §8.10)
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(state_name, params)).set_delay(t)
+			tw.tween_property(_actor, "position", BoardView.cell_to_local(to_cell, to_h), d) \
+					.from(BoardView.cell_to_local(from_cell, from_h)).set_delay(t)
+			if state_name == &"walk" and rig != null:
+				tw.tween_callback(rig.play_state.bind(&"idle", {})).set_delay(t + d)
+			_cell = to_cell
+			_h = to_h
+			if e.data.has("facing"):
+				_facing = String(e.data["facing"])
+		SimulationEventTypes.ACTOR_TURNED:
+			var from_yaw: float = ActorView.facing_yaw(String(e.data.get("from_facing", _facing)))
+			var to_facing: String = String(e.data.get("to_facing", _facing))
+			var to_yaw: float = from_yaw + wrapf(ActorView.facing_yaw(to_facing) - from_yaw, -PI, PI)
+			var turn: StringName = StringName(String(e.data.get("turn", "right")))
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(&"turn", {"direction": turn})).set_delay(t)
+			tw.tween_property(_actor.get_body(), "rotation:y", to_yaw, d).from(from_yaw).set_delay(t)
+			_actor.tween_turn_arc(tw, t, turn, from_yaw)
+			_facing = to_facing
+		SimulationEventTypes.ACTOR_BLOCKED:
+			var here: Vector3 = BoardView.cell_to_local(_cell, _h)
+			var at: Vector2i = _cell_field(e, "at", _cell + Dir.delta(Dir.from_code(_facing)))
+			var dir3 := Vector3(float(at.x - _cell.x), 0.0, float(at.y - _cell.y)).normalized()
+			var near: Vector3 = here + dir3 * (BoardView.CELL_SIZE * BUMP_REACH)
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(&"walk", {"bump": true})).set_delay(t)
+				tw.tween_callback(rig.play_state.bind(&"idle", {})).set_delay(t + d)
+			tw.tween_property(_actor, "position", near, d * 0.45).from(here).set_delay(t)
+			tw.tween_property(_actor, "position", here, d * 0.55).from(near).set_delay(t + d * 0.45)
+		SimulationEventTypes.ACTOR_WAITED:
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(&"idle", {})).set_delay(t)
+		SimulationEventTypes.ACTOR_FELL:
+			var into: Vector2i = _cell_field(e, "into", _cell)
+			var hazard: String = String(e.data.get("hazard", "fall"))
+			var by: String = String(e.data.get("by_command", "move"))
+			var kind_param: StringName = &"vanish" if by == "vanish" else StringName(hazard)
+			var here2: Vector3 = BoardView.cell_to_local(_cell, _h)
+			var edge: Vector3 = BoardView.cell_to_local(into, _h)
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(&"fail", {"kind": kind_param})).set_delay(t)
+			var step_d: float = 0.0 if into == _cell else d * 0.35
+			if step_d > 0.0:
+				tw.tween_property(_actor, "position", edge, step_d).from(here2).set_delay(t)
+			var depth: float = WATER_SINK if hazard == "water" else FALL_DEPTH
+			var base: Vector3 = edge if into != _cell else here2
+			tw.tween_property(_actor, "position", base - Vector3(0.0, depth, 0.0), d - step_d).from(base) \
+					.set_delay(t + step_d).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			_cell = into
+		SimulationEventTypes.OUT_OF_FUEL:
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(&"fail", {"kind": &"fuel"})).set_delay(t)
+		&"interact":
+			var p: Dictionary = {}
+			if e.type == SimulationEventTypes.INTERACTED_NOTHING:
+				p = {"kind": &"nothing"}
+			if rig != null:
+				tw.tween_callback(rig.play_state.bind(&"interact", p)).set_delay(t)
+		&"react":
+			var target: EntityView = _entities.get(String(e.data.get("entity_id", "")), null)
+			if target != null:
+				target.tween_react(tw, t, d)
+		&"collect":
+			var got: EntityView = _entities.get(String(e.data.get("entity_id", "")), null)
+			if got != null:
+				got.tween_collect(tw, t, d)
+		&"state":
+			var ev: EntityView = _entities.get(String(e.data.get("entity_id", "")), null)
+			if ev != null:
+				ev.tween_state(tw, t, d, StringName(String(e.data.get("to_state", ev.state))))
+
+
+static func _cell_field(e: SimulationEvent, key: String, fallback: Vector2i) -> Vector2i:
+	var v: Variant = e.data.get(key, null)
+	if v is Vector2i:
+		return v
+	if v is Array and (v as Array).size() == 2:
+		return Vector2i(int((v as Array)[0]), int((v as Array)[1]))
+	return fallback

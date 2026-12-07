@@ -88,3 +88,21 @@ const VIEW_HARD_MARGIN: float = 0.022
 const TWO_SHOT_SIDE: float = 3.2         # m — 두 사람 가운데에서 옆으로
 const TWO_SHOT_HEIGHT: float = 1.6       # m
 const DEFAULT_BLEND_SEC: float = 0.4
+
+# --- 퍼즐 보드(P3-C — UI_UX_SPEC §4.7 · GAME_DESIGN §4.2.2: 보드 남쪽에서 북쪽을 보는 고정 3/4 시점, N = 화면 위, 45° 대각 금지) ---
+## 프리셋 = presets.json board_camera 값 → [yaw°, pitch°, fov°(세로)]. yaw = 남쪽(+Z)에서 동쪽으로 돈 각 — 카메라는 보드 남남동에서 북북서를 본다
+const BOARD_PRESETS: Dictionary = {
+	&"iso_default": [15.0, 55.0, 35.0],
+	&"iso_low": [15.0, 40.0, 35.0],
+	&"wide": [15.0, 60.0, 35.0],
+	&"top_down": [0.0, 80.0, 30.0],
+}
+const BOARD_DEFAULT_PRESET: StringName = &"iso_default"
+const BOARD_MARGIN_CELLS: float = 1.0     # 보드 둘레 여백 1칸(GAME_DESIGN)
+const BOARD_MIN_MARGIN: float = 0.06      # 화면 가장자리 최소 여백(화면 너비·높이 비율, UI_UX_SPEC §4.7)
+const BOARD_ACTOR_HEIGHT: float = 1.2     # 보코 키(m) — 맞춤 상자 높이에 더한다
+const BOARD_DIST_MIN: float = 1.0
+const BOARD_DIST_MAX: float = 200.0
+const BOARD_FIT_STEPS: int = 40           # 거리 이분 탐색 횟수
+const BOARD_INTRO_SEC: float = 1.2        # 스테이지 시작 소개: 보코 가까이 → 보드 전체(GAME_DESIGN §4.2.2)
+const BOARD_INTRO_NEAR: float = 3.0       # m — 소개 시작 거리(보코 가슴에서)

@@ -1,9 +1,163 @@
 class_name BoardView
 extends Node3D
-## [P3 단계 0 스텁 — 구현 P3-C] 퍼즐 보드 3D 타일 노드(ARCHITECTURE v0.9.5 §7.2 — 타일 종류별 MultiMeshInstance3D, 절차적 로우폴리,
-## TEST_PLAN PB-T05). 화면의 보드 사각형(SubViewport 크기 계산)은 이것이 아니라 BoardFrame(presentation/editor) — Queen D-056 C-8.
+## 퍼즐 보드 3D 타일 노드(ARCHITECTURE v0.9.5 §7.2 — 타일 종류별 MultiMeshInstance3D, 절차적 로우폴리, TEST_PLAN PB-T05). P3-C 단계 2.
+## 화면의 보드 사각형(SubViewport 크기 계산)은 이것이 아니라 BoardFrame(presentation/editor) — Queen D-056 C-8.
+## PERFORMANCE_PLAN MM-2·NODE-1: (타일 모양, 재질) 조합마다 MultiMesh 1개 — 칸마다 노드를 만들지 않는다. 재질은 팔레트 공유 재질 하나(MM-6)라
+## 조합 수 = 쓰인 조각(piece) 수다. 조각: 타일 4종(void는 그리지 않음) + 높이 기둥(높이 h 칸 밑에 h개) + 목표 깃발.
+## 좌표 규약(C-10): 칸 (x, z)의 윗면 가운데 = (x × CELL_SIZE, h × HEIGHT_STEP, z × CELL_SIZE) — 행 z = 0이 북쪽(−Z, 화면 위).
+## 타일은 바뀌지 않는다(BoardSnapshot에 없음 — DATA_MODEL §10.5) → 한 번 만들면 끝. 상태가 바뀌는 것은 EntityView.
 
 ## 보드 → 3D 규약(Queen D-056 C-10, ARCHITECTURE §7.2): 칸 한 변(m)
 const CELL_SIZE: float = 1.0
 ## 높이 한 단(m) — 높이 h 칸 위의 y = h × HEIGHT_STEP(TEST_PLAN IT-CE-05)
 const HEIGHT_STEP: float = 0.5
+## mechanics.json `default_legend`(DATA_MODEL §6.1) — 스테이지 board.legend가 일부를 덮어쓴다(병합)
+const DEFAULT_LEGEND: Dictionary = {".": "ground", "#": "wall", "_": "void", "~": "water", "G": "goal"}
+## 타일 메커닉 → 조각(절차 생성기). void는 없음(그리지 않음). 모르는 타일 = ground 조각(Core 5종 밖 — 모듈 타일 메커닉은 v1 없음)
+const TILE_PIECES: Dictionary = {&"ground": &"tile_ground", &"goal": &"tile_goal", &"wall": &"tile_wall", &"water": &"tile_water"}
+const PILLAR_PIECE: StringName = &"tile_pillar"
+const GOAL_FLAG_PIECE: StringName = &"piece_goal_flag"
+const VOID_TILE: StringName = &"void"
+
+var _size: Vector2i = Vector2i.ZERO
+var _tiles: Dictionary = {}          # Vector2i → StringName(타일 메커닉 id)
+var _heights: Dictionary = {}        # Vector2i → int
+var _layers: Dictionary = {}         # 조각(StringName) → MultiMeshInstance3D
+var _xforms: Dictionary = {}         # 조각 → Array[Transform3D](인스턴스 변환 사본 — headless 더미 렌더러는 MultiMesh 변환을 돌려주지 않는다)
+
+
+## board = StageDefinition 원본의 "board"(size·tiles·heights·legend — DATA_MODEL §7.3). 다시 부르면 처음부터 다시 만든다.
+func build(board: Dictionary, library: ProceduralAssetLibrary) -> void:
+	_clear()
+	var legend: Dictionary = DEFAULT_LEGEND.duplicate()
+	var over: Variant = board.get("legend", null)
+	if over is Dictionary:
+		for k: Variant in (over as Dictionary).keys():
+			legend[String(k)] = String((over as Dictionary)[k])
+	var rows: Array = board.get("tiles", []) if board.get("tiles", null) is Array else []
+	var hrows: Array = board.get("heights", []) if board.get("heights", null) is Array else []
+	var size_v: Variant = board.get("size", null)
+	var w: int = 0
+	var d: int = rows.size()
+	if size_v is Array and (size_v as Array).size() == 2:
+		w = int((size_v as Array)[0])
+		d = int((size_v as Array)[1])
+	for z: int in range(d):
+		var row: String = String(rows[z]) if z < rows.size() else ""
+		var hrow: String = String(hrows[z]) if z < hrows.size() else ""
+		w = maxi(w, row.length())
+		for x: int in range(row.length()):
+			var cell := Vector2i(x, z)
+			_tiles[cell] = StringName(String(legend.get(row[x], "ground")))
+			_heights[cell] = int(hrow[x]) if x < hrow.length() and hrow[x].is_valid_int() else 0
+	_size = Vector2i(w, d)
+	# 조각별 변환 모으기
+	var xforms: Dictionary = {}       # 조각 → Array[Transform3D]
+	for z: int in range(_size.y):
+		for x: int in range(_size.x):
+			var cell := Vector2i(x, z)
+			var tile: StringName = _tiles.get(cell, VOID_TILE)
+			if tile == VOID_TILE:
+				continue
+			var h: int = _heights.get(cell, 0)
+			var top: Vector3 = cell_to_local(cell, h)
+			var piece: StringName = TILE_PIECES.get(tile, &"tile_ground")
+			var at: Vector3 = top
+			if piece == &"tile_wall":
+				at.y += LowPolyPuzzle.WALL_RISE
+			_push(xforms, piece, Transform3D(Basis.IDENTITY, at))
+			for k: int in range(h):                       # 높이 기둥: 타일 밑(−0.5)부터 땅 높이까지
+				_push(xforms, PILLAR_PIECE, Transform3D(Basis.IDENTITY, top - Vector3(0.0, HEIGHT_STEP * float(k + 1), 0.0)))
+			if tile == &"goal":
+				_push(xforms, GOAL_FLAG_PIECE, Transform3D(Basis.IDENTITY, top))
+	_xforms = xforms
+	var pieces: Array = xforms.keys()
+	pieces.sort()
+	for piece: Variant in pieces:
+		var list: Array = xforms[piece]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = library.build_mesh(piece)
+		mm.instance_count = list.size()
+		for i: int in range(list.size()):
+			mm.set_instance_transform(i, list[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Tiles_%s" % String(piece)
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(mmi)
+		_layers[piece] = mmi
+
+
+## 칸 윗면 가운데(로컬) — h = 그 칸의 높이 단 수
+static func cell_to_local(cell: Vector2i, h: int) -> Vector3:
+	return Vector3(float(cell.x) * CELL_SIZE, float(h) * HEIGHT_STEP, float(cell.y) * CELL_SIZE)
+
+
+## 이 보드에서 칸의 윗면 가운데(높이 표 반영 — void는 높이 표 값, 없으면 0)
+func cell_top(cell: Vector2i) -> Vector3:
+	return cell_to_local(cell, get_height(cell))
+
+
+func get_board_size() -> Vector2i:
+	return _size
+
+
+func get_tile(cell: Vector2i) -> StringName:
+	return _tiles.get(cell, VOID_TILE)
+
+
+func get_height(cell: Vector2i) -> int:
+	return _heights.get(cell, 0)
+
+
+func get_max_height() -> int:
+	var m: int = 0
+	for h: Variant in _heights.values():
+		m = maxi(m, int(h))
+	return m
+
+
+## 조각 → MultiMeshInstance3D(시험·진단)
+func get_layers() -> Dictionary:
+	return _layers.duplicate()
+
+
+## 조각의 인스턴스 변환(만들 때 넣은 값 — 시험·진단)
+func get_instance_transforms(piece: StringName) -> Array:
+	return (_xforms.get(piece, []) as Array).duplicate()
+
+
+func get_instance_count(piece: StringName) -> int:
+	var mmi: MultiMeshInstance3D = _layers.get(piece, null)
+	return mmi.multimesh.instance_count if mmi != null and mmi.multimesh != null else 0
+
+
+## 보드가 차지하는 로컬 상자(타일 윗면·바닥 + 벽 높이 — 카메라 맞춤 UI_UX_SPEC §4.7의 바탕)
+func get_board_aabb() -> AABB:
+	if _size == Vector2i.ZERO:
+		return AABB()
+	var half: float = CELL_SIZE * 0.5
+	var top_y: float = float(get_max_height()) * HEIGHT_STEP + LowPolyPuzzle.WALL_RISE
+	var lo := Vector3(-half, -HEIGHT_STEP, -half)
+	var hi := Vector3(float(_size.x - 1) * CELL_SIZE + half, top_y, float(_size.y - 1) * CELL_SIZE + half)
+	return AABB(lo, hi - lo)
+
+
+func _push(xforms: Dictionary, piece: StringName, xf: Transform3D) -> void:
+	if not xforms.has(piece):
+		xforms[piece] = []
+	(xforms[piece] as Array).append(xf)
+
+
+func _clear() -> void:
+	for mmi: Variant in _layers.values():
+		var n: Node = mmi as Node
+		if is_instance_valid(n):
+			remove_child(n)
+			n.free()
+	_layers.clear()
+	_xforms = {}
+	_tiles.clear()
+	_heights.clear()
+	_size = Vector2i.ZERO
