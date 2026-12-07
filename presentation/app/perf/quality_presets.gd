@@ -33,8 +33,9 @@ const META_SUN_COLOR: StringName = &"boko_sun_color_unmatched"      # 색 맞추
 const SUN_MATCH_ALBEDO: float = 0.5          # 색 맞추기 기준 반사율(0.3~0.7에서 땅·벽·돌·주황 오차 ≤ 7/255 — N-FX1-07 표)
 ## 그림자 필터·바이어스·분할(표 §6 밖 — 정본에 없는 값, 수정 라운드 V-1 — 실제 창 비교 PHASE2_NOTES_FX1 N-FX1-08):
 ##   필터 = 부드러운 그림자 높음(가장자리 계단이 가장 덜 보인다 — 낮음·중간은 집 그림자 가장자리 계단이 남았다, 광원 shadow_blur는 Compatibility에서
-##   차이 없음) · medium(정사영 30 m) 바이어스 = 엔진 기본(0.1 · 법선 1.0 — acne 없음) · high(PSSM 2분할 50 m)는 같은 바이어스에서 땅에 줄무늬
-##   acne → 0.3 · 법선 3.0(보코 그림자는 붙어 있음), 첫 분할을 50 m의 40 %(기본 10 %)까지 넓혀 가까운 그림자 해상도를 올린다
+##   차이 없음) · medium(정사영 30 m) 바이어스 = 0.2 · 법선 2.0(엔진 기본 0.1 · 1.0은 벽에 등을 대고 위에서 내려다볼 때 옅은 줄무늬 —
+##   N-FX1-08, 보코 그림자는 붙어 있음) · high(PSSM 2분할 50 m)는 그 값에서도 땅에 줄무늬 acne → 0.3 · 법선 3.0(보코 그림자는 붙어 있음),
+##   첫 분할을 50 m의 40 %(기본 10 %)까지 넓혀 가까운 그림자 해상도를 올린다. 값 정본 = PERFORMANCE_PLAN §5.4(Queen D-056 C-16 — 주석만 고침)
 const SHADOW_FILTER: Dictionary = {&"medium": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, &"high": RenderingServer.SHADOW_QUALITY_SOFT_HIGH}
 const SHADOW_BIAS: Dictionary = {&"medium": 0.2, &"high": 0.3}
 const SHADOW_NORMAL_BIAS: Dictionary = {&"medium": 2.0, &"high": 3.0}
