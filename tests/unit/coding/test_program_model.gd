@@ -502,3 +502,28 @@ func test_tap_cursor_flow() -> void:
 	# ED-CUR5: 커서 자리가 지워지면 지운 자리의 틈으로
 	_ok(m, EditOp.remove_node("n1"))
 	assert_str(_addr(m.get_cursor())).is_equal("/main/0")
+
+
+# --- 계획 ID 없는 확인 시험(ED-CUR3 tap_target — 정본 규칙, PM-T26이 다루지 않는 식 블록 탭 경로) ---
+
+func test_tap_target_expression_search() -> void:
+	# main: n1 if(◇){} · n2 move — 커서 = main 끝(틈 2)
+	var m: ProgramModel = _model(P.main([{"block_id": "if", "then": []}, P.move(1)]))
+	assert_str(_addr(m.get_cursor())).is_equal("/main/2")
+	# 커서 바로 앞 블록(move)에는 빈 예/아니요 칸이 없다 → 거절
+	assert_object(m.tap_target(&"sense_goal")).is_null()
+	# 선택된 블록(if)의 첫 빈 호환 식 칸
+	assert_str(_addr(m.tap_target(&"sense_goal", "n1"))).is_equal("n1/condition/-1")
+	# 커서를 if 바로 뒤(틈 1)로 → 바로 앞 블록 = if
+	m.set_cursor(_at("", "main", 1))
+	assert_str(_addr(m.tap_target(&"sense_goal"))).is_equal("n1/condition/-1")
+	# 숫자 블록은 조건 칸에 못 간다
+	assert_object(m.tap_target(&"value_number")).is_null()
+	# 문장 블록은 커서 틈 그대로
+	assert_str(_addr(m.tap_target(&"jump"))).is_equal("/main/1")
+	# 커서가 식 칸이면 문장 블록은 그 문장 뒤(감싸는 블록이면 첫 문장 슬롯 안)
+	m.set_cursor(_at("n1", "condition", -1))
+	assert_str(_addr(m.tap_target(&"jump"))).is_equal("n1/then/0")
+	# 없는 자리로 커서를 옮기면 main 끝
+	m.set_cursor(_at("n99", "body", 0))
+	assert_str(_addr(m.get_cursor())).is_equal("/main/2")
