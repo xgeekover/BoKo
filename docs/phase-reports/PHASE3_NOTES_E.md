@@ -13,7 +13,7 @@
 | B. 디버거·설명 모델 | 완료 | `a2f77a1` |
 | C. 컨트롤러(상태 기계·세대·LIM-T·EC-W·즉시 실행) | 완료 | `a2f77a1` |
 | D. HeadlessRunner | 완료 | `a2f77a1`(상속 지점 `_make_world`) |
-| E. `localization/{ko,en}/coding.json` | 완료 | 150키(ko·en 같은 키·같은 자리표시자) |
+| E. `localization/{ko,en}/coding.json` | 완료 | 152키(ko·en 같은 키·같은 자리표시자) |
 | F. 시험 73개 + 계획 ID 없는 확인 4개 + 변이 | 완료 | `dbe73e1` · 변이 20개 모두 잡힘(§6) |
 | G. `run_ci.sh --phase 3` | 아래 §5 | |
 
@@ -26,7 +26,7 @@
 | `core/application/coding/execution_controller.gd` | CE §6.2 전이 표 그대로(EXPLORED 행·열), 무시 + 로그 · 세대 EC-GEN1·2 · 보이는 단계(§6.5) · 목표 EC-G1·G2·G3·G7 · tick 예산 루프(재귀 없음) · EC-SEQ1 · EC-W1·W2 · EC-END1~3 · LIM-T0~T7(시간원 ClockPort 하나) · 즉시 실행 IX-1~R6 · RunReport §6.11 |
 | `core/application/coding/execution_debugger.gd` | CE §9 전부(trace 상한 2,000·블록별 횟수·조건 설명 트리·한 단계 정보·지나간 길) + §10 `explain`·`explain_validation` |
 | `core/application/coding/headless_runner.gd` | CE §6.12: InstantPresenter + VirtualClock, `advance(100)` → `tick()` 루프, 상속 지점 `_make_world(stage)` |
-| `localization/{ko,en}/coding.json`(새) | `core.fail.*`(종료 12 + 변형 + 힌트 + 머리말 3) · `core.warn.*`(경고 4 + 이유 변형) · `core.validate.*`(34 + 머리말) · `core.debug.*`(조건 설명·반복 머리) · `core.editor.drop.*`(DT 10) · `core.editor.palette.*`(7) — 150키. 문장 = UI_UX_SPEC §6.7~§6.9 반말 최종안(없으면 CE 예시), ko 실패·검증 ≤ 30자 |
+| `localization/{ko,en}/coding.json`(새) | `core.fail.*`(종료 12 + 변형 + 힌트 + 머리말 3) · `core.warn.*`(경고 4 + 이유 변형) · `core.validate.*`(34 + 머리말) · `core.debug.*`(조건 설명·반복 머리) · `core.editor.drop.*`(DT 10 + P3-A CR-A4의 function_limit·bad_slot) · `core.editor.palette.*`(7) — 152키. 문장 = UI_UX_SPEC §6.7~§6.9 반말 최종안(없으면 CE 예시), ko 실패·검증 ≤ 30자 |
 | `tests/support/scripted_world.gd` | 더하기만: `reason_script`·`checked_cell_script`(감지 근거 대본)·`actor`(스냅숏 actor) |
 | `tests/unit/coding/test_program_interpreter.gd`(새) | VM 38개 |
 | `tests/unit/coding/test_execution_controller.gd`(새) | EC 28개 + 계획 ID 없는 확인 3개 |
@@ -92,8 +92,12 @@
 | `tools/ci/to 300 tools/ci/g --headless --path . --import` → `… --script res://tools/ci/check_scripts.gd`(격리 HOME, 매 단계) | 마지막 `CHECK files=365 errors=0` |
 | `tools/ci/check_layers.sh`(컨트롤러·디버거 뒤) | `LAYER_CHECK RESULT: PASS violations=0 files=386` |
 | `tools/ci/run_tests.sh --add res://tests/unit/coding`(커밋 `dbe73e1` 작업 트리) | `Overall Summary: 77 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`(VM 38 · EC 31 · DBG 8) |
-| `python3 -I build/scratch/p3e/gen_coding_catalog.py <repo>` | `wrote localization/ko/coding.json 150` · en 150(생성기가 ko·en 키·자리표시자 같음, ko 실패·검증 ≤ 30자를 확인) |
+| `python3 -I build/scratch/p3e/gen_coding_catalog.py <repo>` | `wrote localization/ko/coding.json 152` · en 152(CR-A4 반영 뒤 — 처음 150, 생성기가 ko·en 키·자리표시자 같음, ko 실패·검증 ≤ 30자를 확인) |
 | `python3 -I build/scratch/p3e/mutate.py <repo>`(변이 20개 — §6) | 20개 모두 해당 suite에서 실패, 매번 `git checkout`으로 되돌림, 뒤에 `git status` 깨끗 |
+| 기준 커밋 `ff8976c` 사본(`git archive`, 격리 HOME)에서 `tools/ci/run_tests.sh`(C6 기본 폴더)만 시간 재기 | `BASE_C6 exit=0 seconds=432` · `Overall Summary: 621 test cases | 0 errors | 0 failures` |
+| **`tools/ci/run_ci.sh --phase 3`(커밋 `52d5131`, 깨끗한 트리)** | run **`20261207T094843Z-52d5131-y1p1`** — `CI_VERDICT RESULT: FAIL failed_checks=4`: **R1** `required=428 missing=228`(남의 ID — 기대) · **R3** `not_executed=5 failed=0`(IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 창 모드 — Queen이 기대라고 알림) · **V2 `C6:100`·V5 `1`** = 내 것이 아닌 P1 시간 예산 시험 하나(`test_strict_json_scanner.gd` `test_many_issues_in_a_large_file_scan_in_linear_time` — "980 KB scan took 3362 ms (budget 3000)"). 그때 `uptime` load average 8.9/14.1/15.3(다른 작업자 CI가 함께 돎) — 부하로 인한 벽시계 초과. 그 밖 V1·V3·V4·V6~V11·PI·L1(`violations=0 files=388`)·T1·R2·R4·R5·G1(`dirty=False`) pass. testcase 698(V11 `summary=698 xml=698`) |
+| 같은 run의 `required_tests.json` + GdUnit XML에서 내 ID 73개(`build/scratch/p3e/my_ids_in_xml.py`) | `MY_IDS planned=73 executed_passed=73 failed=0 missing_in_source=0 not_executed=0 req_failed=0` |
+| Queen 알림(P3-A 병합 `73124fe`, CR-A4) 반영 뒤 교차 확인 — `git archive main` 사본에 내 파일 16개를 덮어쓰고(병합하지 않음) `check_scripts` + `run_tests.sh --add res://tests/unit/coding --add …/application/localization --add …/application/coding` | `CHECK files=375 errors=0` · `Overall Summary: 188 test cases | 0 errors | 0 failures`(P3-A 실제 ProgramValidator 위에서 내 VM 38·EC 31·DBG 8 그대로 통과, P3-A 시험·지역화 시험도 통과) |
 
 ## 6. 변이 표 (판별력 — 코드는 되돌렸다)
 
@@ -122,7 +126,19 @@
 
 ## 7. C6 소요 시간
 
-(측정 중 — §5 표 뒤에 채움)
+| | 값 | 조건 |
+|---|---|---|
+| 전 | **432 s**(621 testcase) | `ff8976c` 사본, `run_tests.sh`만, 같은 기계(M4) — 다른 작업자 부하 있음(정확한 load 미기록) |
+| 후 | **549 s**(`C6 … 548697 ms`, 698 testcase) | run `20261207T094843Z-52d5131-y1p1`, load average 약 14~15 |
+
+- 내 시험 77개가 C6에 더하는 시간은 1 s 미만이다(GdUnit 출력: VM 38개 171 ms · EC 31개 207 ms · DBG 8개 158 ms). 전후 차이(+117 s)는 대부분 기계 부하(병렬 작업자 CI)로 보이며 이 수치로 C6 타임아웃을 정하면 안 된다(단계 6 실측 × 5 — 깨끗한 기계에서).
+
+## 7-1. Queen 알림 처리 (P3-A 병합 `73124fe`)
+
+- **CR-A4**: `core.editor.drop.function_limit`("함수를 더 만들 수 없어" / "You can't make more functions") · `core.editor.drop.bad_slot`("여기에는 블록을 둘 수 없어" / "No block can go here" — 정상 흐름 밖, 안전용)을 ko·en에 더했다 → DT 10 + 2 = 12키, 카탈로그 152키. `test_debug_and_editor_keys_exist_in_catalogs`가 12개를 본다. P3-A 팔레트 이유 7개는 이미 같은 이름으로 있었다.
+- P3-A 검증기의 `message_args`(main에서 읽음): `block_limit_exceeded {block, max}` · `max_blocks_exceeded {count, max}` · `param_out_of_range {param|variable_id, min, max, value}` · `too_deep {max}` · `too_many_functions {max}` · `too_many_variables {count, max}` — 내 `core.validate.*` 자리표시자(`{max}`·`{min}`)는 모두 이 안에 있다.
+- CR-A1 `EditOp.duplicate_node` — 엔진은 EditOp를 쓰지 않아 해당 없음.
+- 병합하지 않았다. main 사본 교차 확인 = §5 마지막 줄.
 
 ## 8. Queen 결정 요청
 

@@ -294,8 +294,9 @@ func test_debug_and_editor_keys_exist_in_catalogs() -> void:
 			"logic.and", "logic.or", "logic.not", "value.variable", "value.number", "loop.times", "loop.until.continue",
 			"loop.until.exit", "loop.forever"]:
 		keys.append("core.debug." + k)
+	# DT-1~8 이유 10개 + P3-A CR-A4(DropTarget.reason_code에 function_limit·bad_slot도 나온다)
 	for code: String in ["wrong_context", "type_mismatch", "too_deep", "too_many_nodes", "block_limit", "max_blocks",
-			"into_itself", "recursive_call", "locked", "edit_locked"]:
+			"into_itself", "recursive_call", "locked", "edit_locked", "function_limit", "bad_slot"]:
 		keys.append("core.editor.drop." + code)
 	for reason: String in ["block_limit", "max_blocks", "need_function", "need_variable", "function_limit", "variable_limit",
 			"locked_tutorial"]:
