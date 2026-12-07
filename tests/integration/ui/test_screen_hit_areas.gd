@@ -23,15 +23,12 @@ const NOTHING_TO_PRESS: Dictionary = {
 	&"boot": "WF-01 §1 — 부팅 스플래시(아무 곳 클릭 = 건너뛰기, 버튼 없음)",
 	&"toast": "WF-14 §2 — 알림(누를 것 없음 — 되돌리기 버튼 토스트는 P4)",
 }
-## UX-A01 예외(UI_UX_SPEC §11.2 "예외 목록"). 키 = 화면 루트 기준 컨트롤 경로, 값 = 근거.
+## UX-A01 예외(UI_UX_SPEC §11.2 "예외 목록"). 키 = 화면 루트 기준 컨트롤 경로, 값 = 근거. **지금 없음.**
 ## (Queen D-066 D3, P3-K 단계 6b) P3-J가 둔 넘친 실패 패널 몸통 예외 줄(N-J06)은 지웠다 — 검사 도구 규칙(ui_check.gd `is_pressable`: 넘기는 글 영역
 ## ScrollContainer는 키보드 초점을 받아도 누를 것이 아님)이 대신한다.
-## 아래 한 줄은 **알려진 제품 결함**(예외가 아니라 결함 대기 — P3-K 메모 K-D1, Queen 결정 대기): 판정 사각형을 보이는 사각형으로 바꾸자(CR-F4 —
-## UI_UX_SPEC §11.2 UX-A01·A03) Compact 1280×720 실행 중에 머리줄 「편집 잠김」 칩이 ↷를 프로그램 영역 밖으로 밀어 잘린다(보이는 폭 ko 54 · en 11).
-## 제품 코드(presentation/editor/program_area_view.gd 머리줄)를 고치면 이 줄을 지운다
-const SIZE_EXEMPT: Dictionary = {
-	"BlockEditor/Columns/ProgramAreaView/Column/Header/Redo": "결함 K-D1(P3-K 6b) — Compact 실행 중 잠금 칩이 ↷를 영역 밖으로 밈(보이는 폭 ko 54·en 11), 고칠 때 지움",
-}
+## (Queen D-067 CR-K2, P3-J2) 결함 K-D1(Compact 1280×720 실행 중 🔒 칩이 ↷를 프로그램 영역 밖으로 밈)을 고쳤다 — 🔒 칩이 기록하기 자리에
+## 그 폭(Compact = 아이콘만 64)으로 들어간다(program_area_view.gd 머리줄). 그 결함 대기 줄을 같은 커밋에서 지웠다.
+const SIZE_EXEMPT: Dictionary = {}
 ## UX-A02 예외 — 지금 없음. 키 = "<경로> | <경로>"
 const GAP_EXEMPT: Dictionary = {}
 

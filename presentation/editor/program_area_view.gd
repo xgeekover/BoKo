@@ -2,7 +2,7 @@ class_name ProgramAreaView
 extends Control
 ## 프로그램 영역 "내 코드"(P3-F — UI_UX_SPEC §4.3 ProgramArea · §5.1 레일·시작/끝 · §5.6 변수 띠 · §5.7 되돌리기 · §5.8 블록 수 칩 ·
 ## §6.6 잠금 표시 · §5.9 "● 기록하기"). 바탕 = program.bg + 점 격자(§7.1).
-## 머리줄: [내 코드][블록 수 칩][기록하기][🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
+## 머리줄: [블록 수 칩][기록하기 | 🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
 ##   "시작" 깃발 발판 → main 레일 → "끝" 구름 발판 → (함수가 있거나 만들 수 있으면) "내 함수" 구역 + functions 레일.
 ## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
 ## "멈추고 고쳐 볼까?"로 받는다), 끄는 동안만 오른쪽 아래 휴지통(96×96).
@@ -34,6 +34,7 @@ var _scroll: ScrollContainer = null
 var _content: Content = null
 var _veil: ColorRect = null
 var _record_label: Label = null
+var _lock_label: Label = null             # 🔒 칩 글 "실행 중"(Compact = 숨김 — 아이콘만 + 툴팁, K-D1)
 var _title_row: HBoxContainer = null
 var _title: BlockView.FitLabel = null
 var _locked: bool = false
@@ -187,17 +188,22 @@ func _tool(node_name: String, icon: String, action: StringName, tip: String) -> 
 	return b
 
 
+## 🔒 칩(§6.6 잠금 구간 "머리줄 오른쪽에 작은 🔒 칩(누를 수 없음)" · §4.4 Compact "실행 중에는 기록하기 대신 🔒 칩"): 실행 중에 기록하기 **자리**에
+## 보인다. Compact = 기록하기처럼 아이콘만 + 툴팁 "실행 중"(칩 폭 ≤ 기록하기 64 — 머리줄 폭이 실행 전과 같아 ↶·↷가 영역 밖으로 밀리지 않는다,
+## 결함 K-D1 · Queen D-067 CR-K2). Regular = 아이콘 + 글. 누를 것이 아니다(초점 없음 — 툴팁만 받으려고 마우스는 통과)
 func _make_lock_chip() -> Control:
 	var c := BlockView.Part.new(&"deco", &"chip")
 	c.name = "LockChip"
 	c.side = UiTokens.INK_SOFT
 	c.min_size = Vector2(0.0, 48.0)
 	c.set_pad(8.0, 0.0, 12.0, 0.0)
+	c.tooltip_text = "core.ui.edit_locked"
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	c.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 24.0))
-	var l: Label = BlockView.name_label("core.ui.edit_locked", UiTokens.INK, UiTokens.FONT_CAPTION)
-	l.theme_type_variation = &"CaptionLabel"
-	l.add_theme_color_override(&"font_color", UiTokens.INK)
-	c.add_child(l)
+	_lock_label = BlockView.name_label("core.ui.edit_locked", UiTokens.INK, UiTokens.FONT_CAPTION)
+	_lock_label.theme_type_variation = &"CaptionLabel"
+	_lock_label.add_theme_color_override(&"font_color", UiTokens.INK)
+	c.add_child(_lock_label)
 	c.visible = false
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return c
@@ -221,6 +227,14 @@ func _on_tool_input(part: Control, event: InputEvent) -> void:
 func set_metrics(m: BlockView.Metrics) -> void:
 	_m = m
 	_record_label.visible = not m.compact
+	_lock_label.visible = not m.compact                       # Compact 🔒 칩 = 아이콘만(K-D1)
+	var chip: BlockView.Part = lock_chip as BlockView.Part
+	if m.compact:
+		chip.set_pad(20.0, 0.0, 20.0, 0.0)                    # 20 + 🔒 24 + 20 = 64 = 기록하기 아이콘 자리(실행 전후 머리줄이 같은 폭)
+	else:
+		chip.set_pad(8.0, 0.0, 12.0, 0.0)
+	chip.update_minimum_size()
+	chip.queue_sort()
 
 
 ## 프로그램 → 내용 다시 만들기(편집마다 — 노드 ≤ 300). ctx.views·parts·lists가 채워진다
