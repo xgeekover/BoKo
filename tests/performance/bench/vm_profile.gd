@@ -18,6 +18,7 @@ const DEFAULT_OUT: String = "res://build/perf/"
 const WORST_STAGE: String = "res://tests/performance/fixtures/modules/perf_worst/stages/s01.json"
 const MICRO_N: int = 20000
 const CHUNK: int = 500
+const WORST_REPS_CAP: int = 3
 
 
 class StepInfoSink:
@@ -50,6 +51,7 @@ func _initialize() -> void:
 		var worst: Dictionary = _forever_change()
 		worst["id"] = "forever_change_worst_board"
 		worst["stage_json"] = WORST_STAGE
+		worst["reps_cap"] = WORST_REPS_CAP                       # 한 실행 약 5 s(10000단계 × 약 0.5 ms) — 반복을 줄인다(결과 runs 칸)
 		progs.append(worst)
 	var layers: Dictionary = {}
 	for b: Dictionary in progs:
@@ -58,11 +60,12 @@ func _initialize() -> void:
 			stage = StageDefinition.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(b["stage_json"])))).value
 		var pm: ProgramModel = ProgramModel.from_dict(b["program"]).value
 		var lim: ExecutionLimits = ExecutionLimits.core_defaults()
+		var n: int = mini(reps, int(b.get("reps_cap", reps)))
 		var row: Dictionary = {}
-		row["L0_vm"] = _layer(blocks, mechanics, stage, pm, lim, reps, 0)
-		row["L1_dbg"] = _layer(blocks, mechanics, stage, pm, lim, reps, 1)
-		row["L1s_dbg_subscribed"] = _layer(blocks, mechanics, stage, pm, lim, reps, 2)
-		row["L2_full"] = _full(blocks, mechanics, stage, pm, lim, reps)
+		row["L0_vm"] = _layer(blocks, mechanics, stage, pm, lim, n, 0)
+		row["L1_dbg"] = _layer(blocks, mechanics, stage, pm, lim, n, 1)
+		row["L1s_dbg_subscribed"] = _layer(blocks, mechanics, stage, pm, lim, n, 2)
+		row["L2_full"] = _full(blocks, mechanics, stage, pm, lim, n)
 		layers[b["id"]] = row
 	var chunks: Dictionary = _chunks(blocks, mechanics, _forever_change())
 	var micro: Dictionary = _micro(blocks, mechanics)

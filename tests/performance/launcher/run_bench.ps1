@@ -200,7 +200,7 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
 }
 
 Write-Host ""
-Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 75분 — -Quick이면 약 10분)."
+Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 75분 — -Quick이면 약 15분, -Plan p3이면 약 50분)."
 Write-Host "그동안 다른 프로그램은 닫아 두고, 노트북이면 전원선을 꽂아 주세요."
 Write-Host "(컴퓨터가 바쁘면 측정마다 최대 5분까지 조용해지기를 기다려요.)"
 Write-Host ""
