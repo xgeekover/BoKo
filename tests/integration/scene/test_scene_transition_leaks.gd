@@ -155,7 +155,7 @@ func test_ui_stack_push_pop() -> void:
 	var ui: UIManager = _sh.ui()
 	var events: EventManager = _sh.services.events
 	var err := BokoError.make(&"boot_failed", "x", "core.ui.notice.boot_failed")
-	var screen_args: Dictionary = {&"boot": {}, &"main_menu": {}, &"settings": {}, &"boot_error": {"error": err}}
+	var screen_args: Dictionary = {&"boot": {}, &"main_menu": {}, &"settings": {}, &"boot_error": {"error": err}, &"coding_editor": {}}
 	var modal_args: Dictionary = {&"pause": {}, &"notice": {"key": "core.ui.notice.read_only"},
 			&"confirm": {"title_key": "core.dialog.quit.title", "body_key": "core.dialog.quit.body",
 				"confirm_key": "core.dialog.quit.confirm", "cancel_key": "core.dialog.quit.cancel"}}

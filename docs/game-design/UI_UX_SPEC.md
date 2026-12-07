@@ -1,11 +1,11 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.2, Phase 2 정본 동기화)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.3, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
 | 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
 | 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
-| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) · v0.4.2 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — WF-02·WF-04, `docs/phase-reports/PHASE2_DOCSYNC.md`) |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) · v0.4.2 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — WF-02·WF-04, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-2·C-8·C-9·C-11, `docs/phase-reports/PHASE3_PLAN.md` 부록 C) |
 | 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
 | 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
 | 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
@@ -329,6 +329,8 @@ UIManager 규칙:
 
 관련 REQ: REQ-UI-004·018·019·020·021, REQ-UI-902·905·906, REQ-MODE-902, REQ-CHAR-014, REQ-PLAY-010·011·012, REQ-BRAND-016·017 · ADR-0020 · BRIEF D-036·D-037 · U-AR-02 해소됨(ARCHITECTURE v0.3 §15)
 
+> **이름(v0.4.3 — Queen D-056 C-8)**: 이 문서의 배치 표·글에서 "BoardView"(사각형·너비·"BoardView 안")는 **화면의 보드 사각형**이다 = `presentation/editor/board_frame.gd` **BoardFrame**(ARCHITECTURE v0.9.5 §7.2 트리 이름 — SubViewport 물리 크기 계산·갱신 빈도). 3D 타일 노드 **BoardView**(`presentation/puzzle/board_view.gd` — MultiMesh, TEST_PLAN PB-T05)와 다른 것이다. 표의 열 이름은 와이어프레임과 맞추려고 그대로 둔다.
+
 ### 4.1 구조 — 원문 §9.2와의 대응
 
 ```text
@@ -455,16 +457,16 @@ A 구현 규칙(Phase 3 구현 계약):
 ```text
 CodingEditorScreen (Control, 전체)
 ├── TopBar
-├── BoardFrame (Panel — 모서리 24, 테두리 4 px, 사각형 = BoardView)
+├── BoardFrame (Panel, presentation/editor/board_frame.gd — 모서리 24, 테두리 4 px, 사각형 = 표의 "BoardView" 칸)
 │   ├── BoardTexture (TextureRect: expand_mode=IGNORE_SIZE, stretch_mode=SCALE, texture=ViewportTexture → BoardViewport)
-│   ├── BoardViewport (SubViewport: own_world_3d=true, transparent_bg=false, msaa_3d=품질값, render_target_update_mode=ALWAYS)
+│   ├── BoardViewport (SubViewport: own_world_3d=true, transparent_bg=false, msaa_3d=품질값, render_target_update_mode = PERFORMANCE_PLAN §5.10 SV-2: 실행 중 ALWAYS · 편집 중 low·medium 30 Hz / high 매 프레임 · 모달 아래·트리 일시정지 중 DISABLED — v0.4.3 C-9)
 │   │   └── PuzzleStage (SceneManager가 screen.get_3d_host()로 받은 자리에 인스턴스 — ARCHITECTURE §7.2 구조 그대로)
 │   └── BoardOverlay (Control, BoardFrame 전체 — 실패 패널·경고 말풍선·힌트 카드·카메라 버튼·성공 배너·발자국 번호·박자 칩)
 ├── ProgramArea · Palette · ControlBar
 ```
 
 ```gdscript
-# presentation/editor/board_view.gd (제안 — 이름은 Phase 3 확정)
+# presentation/editor/board_frame.gd — BoardFrame(v0.4.3 확정, Queen D-056 C-8. SV-1 픽셀 상한은 PERFORMANCE_PLAN §5.10)
 func _update_render_size() -> void:
 	var canvas_scale: Vector2 = get_viewport().get_final_transform().get_scale()  # S-1: 1280×720 창 = 0.667
 	var px: Vector2 = size * canvas_scale * _render_scale                          # _render_scale: 품질 설정(PERFORMANCE_PLAN)
@@ -1256,22 +1258,23 @@ presentation/ui/theme/
 | UX-H13 | 움직임 줄이기·고대비·큰 글자를 켜도 모든 화면이 쓸 수 있다 | 설정 조합 순회 |
 | UX-H14 | 보호자가 보호자 공간에서 "무엇을 배웠는지"를 1분 안에 찾는다(PLAY-006) | 어른 리뷰어 과제 |
 
-### 11.2 자동 검사 (A) — `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd`(제안)
+### 11.2 자동 검사 (A) — headless `tests/integration/ui/`(C6) · 창 모드 UX-A03·A09만 `tests/ui/`(W1) + `tools/development/ui_check.gd`(제안)
 
-| ID | 검사 | 방법 | 대상 REQ |
-|---|---|---|---|
-| UX-A01 | 누를 수 있는 모든 컨트롤 히트 영역 ≥ 64×64(편집기 보조 ≥ 48), 주 행동 높이 ≥ 80 | 화면 씬을 열어 `BaseButton`·`BokoButton` 등 모든 입력 컨트롤의 `get_global_rect()` 검사(논리 px), 예외 목록 | UI-012·901 |
-| UX-A02 | 히트 영역 사이 간격 ≥ 12(제어 바 16), 겹침 0 | 같은 순회, 사각형 쌍 비교 | UI-012 |
-| UX-A03 | **잘림·겹침 0**: 모든 화면 × 해상도 목록(§4.5) × UI 배율(자동 · 수동 1.25 · 1.5 — 수동 1.0은 실제 = max(자동, 1.0)이라 자동과 같음) × 언어(ko·en·`xx`) × 글자 크기(normal·large)에서 컨트롤이 화면 밖으로 나가지 않고, 글자가 넘치지 않는다(`Label.get_line_count()`·`get_visible_line_count()`) | 창 모드 실행 `--resolution W×H` + 화면 순회 씬 | UI-020, TEST-026 |
-| UX-A04 | 테마 최소 글자 ≥ 22 px, 본문 ≥ 24 | Theme·씬 순회로 `font_size` 확인 | UI-013·803 |
-| UX-A05 | 토큰 대비: 글자–바탕 ≥ 4.5(큰 굵은 글 ≥ 3.0), 고대비 ≥ 7.0. 블록 9색 색각 모사 최소 ΔE 보고 | `ui_tokens.gd`를 읽는 계산 스크립트(S-4 방법을 GDScript로 옮김) | UI-802·801 |
-| UX-A06 | 화면마다 `PrimaryButton`/`RunButton` 변형 개수 = 1 | 씬 순회 | UX-R01 |
-| UX-A07 | 번역 키: ko·en 완전성, 글자 수 상한(§1.3), 모든 `core.fail.*`·`core.validate.*` 코드에 문구 있음 | i18n 도구 + `text_limits.json` | L10N-001·002, UI-014, EXEC-016 |
-| UX-A08 | **퍼즐 비가림**: BoardFrame 사각형 ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 그리고 모두 화면 안 | UX-A03과 같은 조합에서 사각형 계산 | **UI-021** |
-| UX-A09 | 입력 반응 지연: 버튼 누름 → 눌림 그림까지 ≤ 100 ms, Run → 첫 이동 시작 ≤ 300 ms(검증 통과 프로그램) | 입력 흉내 + 프레임 시각 기록(창 모드) | UI-015, UX-R14 |
-| UX-A10 | 보드 맞춤: 모든 스테이지 × 해상도 목록에서 보드 8꼭짓점이 BoardView 안, 칸 한 변 ≥ 40 px | 스테이지를 열어 카메라 투영 계산(렌더 없이 가능 — 추정) | CHAR-014, PROC-123 |
-| UX-A11 | 폰트 글자 범위 ⊇ 카탈로그 전체 글자 | 폰트 cmap ↔ 카탈로그 글자 집합 | UI-903, L10N |
+| ID | 이름 | 검사 | 방법 | 대상 REQ |
+|---|---|---|---|---|
+| UX-A01 | `test_hit_areas_min_size` | 누를 수 있는 모든 컨트롤 히트 영역 ≥ 64×64(편집기 보조 ≥ 48), 주 행동 높이 ≥ 80 | 화면 씬을 열어 `BaseButton`·`BokoButton` 등 모든 입력 컨트롤의 `get_global_rect()` 검사(논리 px), 예외 목록 | UI-012·901 |
+| UX-A02 | `test_hit_area_spacing_no_overlap` | 히트 영역 사이 간격 ≥ 12(제어 바 16), 겹침 0 | 같은 순회, 사각형 쌍 비교 | UI-012 |
+| UX-A03 | `test_no_clipping_or_overlap_matrix` | **잘림·겹침 0**: 모든 화면 × 해상도 목록(§4.5) × UI 배율(자동 · 수동 1.25 · 1.5 — 수동 1.0은 실제 = max(자동, 1.0)이라 자동과 같음) × 언어(ko·en·`xx`) × 글자 크기(normal·large)에서 컨트롤이 화면 밖으로 나가지 않고, 글자가 넘치지 않는다(`Label.get_line_count()`·`get_visible_line_count()`). **P3·P4 게이트 범위(v0.4.3 — Queen D-056 C-11)**: 해상도 = P4 부분집합(종횡비마다 2개 + 1280×720 — TEST_PLAN §6.2 REQ-PROC-144 ①) × UI 배율 3 × 언어 3 × 글자 크기 2, 전체 행렬은 P7(REQ-TEST-026). 기준 그림은 그때 있는 화면만 | 창 모드 실행 `--resolution W×H` + 화면 순회 씬 | UI-020, TEST-026 |
+| UX-A04 | `test_theme_min_font_sizes` | 테마 최소 글자 ≥ 22 px, 본문 ≥ 24 | Theme·씬 순회로 `font_size` 확인 | UI-013·803 |
+| UX-A05 | `test_token_contrast_ratios` | 토큰 대비: 글자–바탕 ≥ 4.5(큰 굵은 글 ≥ 3.0), 고대비 ≥ 7.0. 블록 9색 색각 모사 최소 ΔE 보고 | `ui_tokens.gd`를 읽는 계산 스크립트(S-4 방법을 GDScript로 옮김) | UI-802·801 |
+| UX-A06 | `test_one_primary_action_per_screen` | 화면마다 `PrimaryButton`/`RunButton` 변형 개수 = 1 | 씬 순회 | UX-R01 |
+| UX-A07 | `test_translation_keys_complete_and_short` | 번역 키: ko·en 완전성, 글자 수 상한(§1.3), 모든 `core.fail.*`·`core.validate.*` 코드에 문구 있음 | i18n 도구 + `text_limits.json` | L10N-001·002, UI-014, EXEC-016 |
+| UX-A08 | `test_puzzle_board_not_covered` | **퍼즐 비가림**: BoardFrame 사각형 ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 그리고 모두 화면 안 | UX-A03과 같은 조합에서 사각형 계산 | **UI-021** |
+| UX-A09 | `test_input_latency_press_and_run` | 입력 반응 지연: 버튼 누름 → 눌림 그림까지 ≤ 100 ms, Run → 첫 이동 시작 ≤ 300 ms(검증 통과 프로그램) | 입력 흉내 + 프레임 시각 기록(창 모드) | UI-015, UX-R14 |
+| UX-A10 | `test_board_fits_board_view` | 보드 맞춤: 모든 스테이지 × 해상도 목록에서 보드 8꼭짓점이 BoardFrame 사각형(표의 "BoardView") 안, 칸 한 변 ≥ 40 px | 스테이지를 열어 카메라 투영 계산(렌더 없이 가능 — 추정) | CHAR-014, PROC-123 |
+| UX-A11 | `test_fonts_cover_catalog_glyphs` | 폰트 글자 범위 ⊇ 카탈로그 전체 글자 | 폰트 cmap ↔ 카탈로그 글자 집합 | UI-903, L10N |
 
+- **위치(v0.4.3 — Queen D-056 C-2)**: headless 검사(UX-A01·02·04~08·10·11)는 `tests/integration/ui/`(C6가 돌린다 — C6는 `tests/ui`를 돌리지 않는다), 창 모드 UX-A03·A09만 `tests/ui/`(W1). 화면은 UIManager 화면 표에서 열거한다(뒤에 생기는 화면도 자동 포함).
 - **실행 환경**: A1 실측상 headless는 그리지 않는다. 그래서 사각형·글자 수 검사(UX-A01·02·04·06·07·08·10·11)는 **headless에서도 돌 수 있게 만들되**(Control 배치는 그리기 없이 계산됨 — 단 headless에서 창 크기를 원하는 값으로 줄 수 있는지는 Phase 1 확인, U-UX-12), 스크린샷이 필요한 UX-A03의 그림 비교·UX-A09는 **창 모드**(현재 macOS 개발 머신)에서 돈다. 판정은 ADR-0002 방식(외부 시간 제한 + 결과 파일).
 - **해상도 스크린샷 비교**: 화면 순회 씬(`tests/manual/ui_tour.tscn`, 제안)이 화면·상태별로 정해진 순서대로 열고 `get_viewport().get_texture().get_image().save_png()`(A1이 쓴 방법). 결정적으로 만들기: 고정 난수, `reduce_motion=true`, 애니메이션 시간 0, 3D 카메라 고정, 보코 idle 정지 프레임. **기준 그림**은 대표 화면 6개(메인·월드맵·퍼즐 준비·퍼즐 실패·보상·설정) × 해상도 4개(1280×720·1920×1080·2560×1080·1920×1200) × 언어 2개 = 48장만 `tests/baselines/ui/`에 둔다(저장소 크기 관리). 비교: 채널 차이 > 16인 픽셀이 0.5% 넘으면 **사람 확인 요청**(자동 실패가 아님 — 의도한 디자인 변경과 구분). 나머지 조합은 기하 검사(UX-A03·A08)만.
 
@@ -1416,6 +1419,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-11-29 | 0.4 | **Phase 1 정본 동기화**(병합 코드 대조 — 더하기·정정만, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §7.4 글꼴 확정(D-040 OD-03)과 테마 규칙 — 제목·버튼·블록 = `FontVariation(Jua → Pretendard)`, `allow_system_fallback = false`(D-044 D44-5), Jua·Pretendard 글자 범위 실측(P1-C), 동봉 글꼴에 없는 기호는 아이콘으로 · §9.3 L-4 꺾쇠 `【】`·Latin-1 악센트·고정 문자열 원문 길이(N-C05·N-C13), L-1 i18n_check 구현 해석(범위 불변, N-C14) · §10.3 불러오기 안내 = 메인 메뉴가 처음 열린 뒤 1회(D44-1) · **와이어프레임**: WF-14 §4 키 열·표시 경로·TEMP만 정상이면 안내 없음(D44-1·N-B12), WF-02 제품명 키 `core.brand.product_name`(N-C10) | P1-F(Queen 배정) |
 | 2026-11-29 | 0.4.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §1.3 토스트 줄 수 1 → **≤ 2**(en 52자 유지 — Queen D-046 Q-6·F-14) · §1.4·§10.3 저장 실패 문장 = 카탈로그 24자 "어른께"(F-05) · §10.3 저장 파일을 열 수 없음 안내(C-2)·메인 메뉴 원인별(F-20)·설정 저장 실패 토스트(B-03) · §7.4 시스템 대체 끔을 정하는 곳 = 글꼴 `.import`(F-09) · **WF-14** §2 토스트 ≤ 2줄·문장 24자 · §4 `core.ui.notice.save_unavailable` 행 · **WF-02** 저장 상태 알림 줄 원인별(F-20) | P1-H(Queen 배정) |
 | 2026-12-05 | 0.4.2 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조, 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): **WF-04** §1 상호작용 말풍선 거리 ≤ 2.5 m → **≤ 1.6 m·정면 ±60°**(Queen Q-B5 — 게임 규칙 GAME_DESIGN §4.1.2 값으로 맞춤, 말풍선 표시 거리를 따로 두지 않음) · **WF-02** 디버그 빌드 전용 단추 「시험 장소」(P1)·「탐험 시험」(P2-D, `core.ui.menu.explore_test`) 행 | P2-H(Queen 배정) |
+| 2026-12-07 | 0.4.3 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-2** §11.2 표에 "이름" 열(UX-A01~A11 테스트 함수 이름 11개 — ID·개수 불변) + 위치 headless `tests/integration/ui/`·창 UX-A03·A09 `tests/ui/` · **C-8** §4 머리 이름 주석(배치 표의 "BoardView" = 화면 사각형 BoardFrame `presentation/editor/board_frame.gd`, 3D 노드 BoardView와 구별)·§4.6 트리·코드 블록 파일 이름·UX-A10 문구 · **C-9** §4.6 `render_target_update_mode` = PERFORMANCE_PLAN SV-2("ALWAYS" 고정 줄 정정) · **C-11** UX-A03 P3·P4 게이트 범위 = P4 부분집합, 전체 행렬 P7 | P3-S(Queen 배정) |
 
 ---
 

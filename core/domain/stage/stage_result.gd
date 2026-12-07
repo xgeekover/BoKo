@@ -1,6 +1,7 @@
 class_name StageResult
 extends RefCounted
-## [P1 스텁 — 실제 구현 P4, ARCHITECTURE §13.0] 평가 결과(DATA_MODEL §10.9 — StageEvaluator·StarRater).
+## [P1 스텁 — 실제 구현 P3(Queen D-056 C-6 — StageEvaluator와 함께, 구현 P3-B. 별 계산 StarRater = P4), ARCHITECTURE §13.0]
+## 평가 결과(DATA_MODEL §10.9 — StageEvaluator·StarRater).
 
 var stage_id: StringName = &""
 var attempt_id: String = ""
@@ -19,4 +20,4 @@ var goal_status: Array = []
 
 
 func to_dict() -> Dictionary:
-	return {}   # P4
+	return {}   # P3(P3-B)

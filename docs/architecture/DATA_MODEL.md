@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.3, Phase 1 수정 라운드 정본 반영)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.4, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -1530,7 +1530,8 @@ modules/<module_id>/
 | `final_snapshot` | BoardSnapshot | |
 | `duration_ms` | int | 실제 경과(일시정지 제외). 한도 판정은 별도의 1배속 환산 값(§7.11) |
 | `mode` | Enum{`run`,`step`,`mixed`} | 한 단계 실행을 썼는가 |
-| `started_by` | Enum{`run`,`step`,`restart`} | 어떻게 시작했나. **Restart** = 초기화 후 곧바로 처음부터 다시 실행(원문 §5.3 재시작). **Reset**(보드·캐릭터만 되돌림, 실행 안 함)은 RunReport를 만들지 않는다(BRIEF 용어집). 즉시 실행(D-018) 값은 사용자 결정 전까지 두지 않는다(§15 U-DM-20) |
+| `started_by` | Enum{`run`,`step`,`restart`,`instant`} | 어떻게 시작했나. **Restart** = 초기화 후 곧바로 처음부터 다시 실행(원문 §5.3 재시작). **Reset**(보드·캐릭터만 되돌림, 실행 안 함)은 RunReport를 만들지 않는다(BRIEF 용어집). `instant` = 즉시 실행(D-018 — v0.7.4, D-055 OD-15 채택·Queen D-056 C-3, CODING_ENGINE §11) |
+| `exploration` | bool | v0.7.4: 즉시 실행 보고서면 `true`(그 밖 `false`). 평가·`attempts`·`runs_total`에 쓰지 않는다(ARCHITECTURE §5.14.5 ST-2, CODING_ENGINE §12.3) |
 
 **TraceEntry**(CODING_ENGINE §9.2 — 필수 4 + 선택 11, 선택 필드는 값이 있을 때만):
 
@@ -1921,7 +1922,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | §10.2 | `SenseResult` | `core/domain/coding/sense_result.gd` |
 | §10.3–10.5 | `SimulationEvent`, `CommandOutcome`, `BoardSnapshot` | `core/domain/board/*.gd` |
 | §10.6–10.7 | `FailureInfo`, `ValidationIssue`, 코드 상수 `FailureCodes`·`ValidationCodes`·`SimulationEventTypes` | `core/domain/coding/*.gd`(이벤트 종류 상수는 `core/domain/board/`) |
-| §10.8–10.9 | `RunReport`, `TraceEntry`, `StageResult` | `core/domain/coding/run_report.gd`, `trace_entry.gd`, `core/domain/stage/stage_result.gd` |
+| §10.8–10.9 | `RunReport`, `TraceEntry`, `StageResult`(+ v0.7.4 평가 입력 `AttemptFacts` — ARCHITECTURE v0.9.5 §5.14.5, 메모리 값 객체) | `core/domain/coding/run_report.gd`, `trace_entry.gd`, `core/domain/stage/stage_result.gd`, `attempt_facts.gd` |
 | §11 | `RewardGrant`, `CosmeticDefinition`, `AchievementDefinition`, `XpTable` | `core/domain/progression/*.gd` |
 | §12 | `SaveData`, `SettingsData`, `SaveMigrator`, `SettingsMigrator` | `core/domain/save/*.gd` |
 | §13 | `ModuleLoadReport`, `ModuleIssue` | `core/application/module/*.gd` |
@@ -1954,7 +1955,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | U-DM-17 | ~~구름 발판 감지 시점~~ → **해소(Queen, BRIEF D-031 갱신)**: `sense_blocked`는 다음 이동이 판정될 틱(`tick + 1`) 기준 — 감지 결과와 다음 이동 결과가 늘 일치. `sense_item`·`sense_goal`은 현재 상태 기준(§6.3 TP-5, §10.2) | — | Queen(완료) |
 | U-DM-18 | 허브 수집품(바람방울) 스키마 — GAME_DESIGN DM-GD-03 **보류** | 사용자가 Q-GD-09를 승인하면 `HubSpec.collectibles[{collectible_id, marker, coins}]`, `WorldProgress.hub_collectibles`, 업적 조건 `hub_collectibles_total`, `stats.hub_collectibles_total`을 제안 그대로 추가(선택 필드 — 버전 불변) | 사용자(Q-GD-09)·Queen |
 | U-DM-19 | 보드 변형 `StageDefinition.variants`(같은 프로그램이 모든 변형에서 성공) — GAME_DESIGN DM-GD-08 **보류** | v1 범위 밖. v1.1에서 별도 ADR(평가·별점·UI·기준 해답 검증 모두 영향) | 사용자·Queen |
-| U-DM-20 | 즉시 실행(D-018) 기록 — CODING_ENGINE DMP-8 **보류** | 채택 시 `RunReport.started_by`에 `instant`, 필드 `exploration: bool` 추가(평가·`attempts`·`runs_total` 제외) | 사용자(PRD Q-08) |
+| U-DM-20 | ~~즉시 실행(D-018) 기록~~ → **해소(D-055 OD-15 채택, Queen D-056 C-3 — v0.7.4)**: `RunReport.started_by`에 `instant`, 필드 `exploration: bool`(§10.8 — 평가·`attempts`·`runs_total` 제외) | — | 사용자(완료) |
 
 ## 16. 브리프 변경 제안
 
@@ -1983,6 +1984,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-11-29 | 0.7.1 | Queen(Phase 1): §1.6 asset_keys 예시 `kind`를 필드 표 값 `mat`으로 정정(예시와 표의 모순, P1-A N-21) — 스키마 불변 | Queen |
 | 2026-11-29 | 0.7.2 | **Phase 1 정본 동기화**(병합 코드 대조 — 문구 보충만, 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §1.3 SemVer 숫자 마디 최대 18자리(N-04) · §3.1 디버그 꺾쇠 `【key】` 표기 정정(N-C05) · §12.3 불러올 때의 관대한 읽기(초안 `draft_too_large`·`draft_trimmed` 등, N-B17) · §12.4 설정 읽기 세부(PRIMARY → 없을 때만 TEMP → 기본값, `settings.corrupt-<mtime>.json`, 필드별 기본값, N-B15) · §14 `parse(d, issues)` + `from_dict` 감싸개·조회 보조(N-D26·N-D28) | P1-F(Queen 배정) |
 | 2026-11-29 | 0.7.3 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §12.1 트리 `owner.json`(tmp가 소유 기록일 수 있음, C-3)·`corrupt` 이름 3가지(F-01) · §12.4 설정 파일 열 수 없음 = 기본값 메모리 전용·쓰기 0(C-2) · §12.5 손상 복구 순서 — 읽어 봤지만 못 쓴 사본 전부 보관(되살렸든 새로 시작했든, F-01)·열 수 없는 사본 ≠ 손상 → 저장 안 하는 실행(C-2) · §9.2 `world_file` = 모듈 루트 파일 이름만(A-11 — MODULE_SYSTEM §2.1과 같게) | P1-H(Queen 배정) |
+| 2026-12-07 | 0.7.4 | **Phase 3 착수 계약**(Queen D-056 C-3 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C): 즉시 실행 채택(D-055 OD-15)에 따라 §10.8 RunReport `started_by`에 `instant`, 필드 `exploration: bool` · §15 U-DM-20 해소 · §14 `AttemptFacts`(StageEvaluator 입력 — C-5) 줄. 메모리 객체만 — 저장·콘텐츠 `schema_version` 불변 | P3-S(Queen 배정) |
 
 ---
 

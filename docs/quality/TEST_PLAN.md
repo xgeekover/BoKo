@@ -1,10 +1,10 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.6, Phase 2 정본 동기화)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.7, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §14 테스트 23항목과 §13 Phase 0~8 품질 게이트를 **실행 가능한 테스트 스위트·명령·판정 규칙·증거 형식**으로 확정한다. 원문 「실행하지 않은 테스트를 통과했다고 보고하지 않는다」(§16-7)·「Phase별 품질 게이트를 통과하기 전 다음 Phase로 이동하지 않는다」(§16-10)의 **판정 기준 문서**다 |
 | 범위 | 테스트 피라미드·실행 모드·결정성 규칙, 원문 §14 전 항목 → 스위트 매핑, 다른 문서에 케이스가 없는 스위트의 케이스 목록, CI 파이프라인(로컬 스크립트), "있어야 할 테스트" 게이트, Phase 0~8 게이트 판정표, 수동 테스트·플레이테스트, 결함·회귀 관리. 성능 측정 방법론은 `PERFORMANCE_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.7.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — 계획 ID·케이스 수 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.2 Queen(Phase 2 단계 0) · v0.7.3 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 계획 ID·케이스 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.7.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — 계획 ID·케이스 수 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.2 Queen(Phase 2 단계 0) · v0.7.3 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 계획 ID·케이스 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.7.7 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-1·C-2·C-5·C-9·C-11·C-13·C-14·C-15, 계획 ID·케이스 수 불변) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-010·D-021·D-028·D-031·D-032·D-034·D-037, §8 함정), `docs/_shared/ORIGINAL_SPEC.md` §13·§14·§16, `docs/PRD.md` §4.16 TEST·§4.17 PROC·§7·§8.2, `docs/architecture/ARCHITECTURE.md` §2.4·§4.5·§6·§7·§10, `docs/architecture/DATA_MODEL.md` §7.5·§7.7·§11·§12, `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/coding-system/CODING_ENGINE.md` §13(단위 테스트 241), `docs/module-system/MODULE_SYSTEM.md` §9·§10.3·§12(모듈 테스트 162), `docs/_shared/review/ARCH_REVIEW.md`(R3 독립 검토 — 회귀 §3.17), `docs/_shared/review/FIX_ROUND_2.md`(QD-11~15), `docs/game-design/GAME_DESIGN.md` §7, `docs/game-design/UI_UX_SPEC.md` §11, ADR-0002, **ADR-0021**(CI·"있어야 할 테스트" 게이트), **ADR-0022**(성능 측정), **ADR-0023**(게이트 판정 값·판정 불가 처리), `docs/quality/PERFORMANCE_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-TEST 전부(원문 §14 23항목·자동화·디렉터리·해상도·저사양 + 901·902), REQ-PROC의 진행 규칙(원문 §13 머리·§15·§16·§18)·P0~P8 게이트 판정 방법·901~904, REQ-PLAT-902 — **개별 ID는 부록 A**(넓은 범위 표기는 인용으로 치지 않으므로 여기 다시 적지 않는다) / 공동: REQ-MOD-911(MS), REQ-PROC-124·172~174(PP), REQ-PERF-009·017(PP — CPU/GPU 모니터링 게이트 연결), REQ-UI-020·021·022, REQ-PLAY-016~020, REQ-SAFE-001·802. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -167,7 +167,7 @@
 | X7 | 프로젝트 설정·정적 규칙 | PLAT-004~006·010·901, SAFE-901, PROC-903, TEST-025 | `tests/unit/tools/test_project_settings.gd` + C4 `check_brand.sh` | **PS-T01~T15**(§3.10 — T12 가칭 폐기 REQ-BRAND-002, T13 제품 이름·HiDPI, T14 InputMap = ADR-0026, T15 엔진 파일 로그 끔 — AR3-104) + **LG-T01·T02**(로그 개인정보 — ADR-0028) | 15 + 2 | headless | P1 |
 | X8 | CI 판정기 자기 검증 | REQ-TEST-901, PROC-115 | `tests/fixtures/ci_selftest/` + `judge_ci.py --selftest` + `tools/ci/selftest_live.sh` | **SELF-01~14**(§3.12) | 14 | Python + 실제 실행 | P1 |
 | X9 | 성능 정적 예산 · CPU/GPU 계측 형식 | REQ-PLAT-008, PERF-002~004·007·009 | 계획 `tests/unit/presentation/test_perf_budgets.gd` + `scene_perf_check.gd`·`asset_check.gd` — **실제 위치(v0.7.3)는 §3.13 머리** | **PB-T01~T10**(§3.13 — T08·T09 = CPU/GPU 지표가 결과 파일·성능 오버레이에 있는지, T10 = 퍼즐 SubViewport 픽셀 상한·갱신 정책 — AR3-017) | 10 | headless | P2(T05·T10은 P3) |
-| X10 | UI 자동 검사 | REQ-UI-012·013·015·020·021·801·802·803·903, TEST-026 | `tests/ui/`(GdUnit4 씬 테스트) + `tools/development/ui_check.gd` | **UX-A01~A11**(UI_UX_SPEC §11.2 — 인용, 재정의 안 함) | 11 | headless(사각형·글자 수) + 창(그림·입력 지연) | P3 / P4 |
+| X10 | UI 자동 검사 | REQ-UI-012·013·015·020·021·801·802·803·903, TEST-026 | v0.7.7(Queen D-056 C-2): headless `tests/integration/ui/`(C6) · 창 모드 UX-A03·A09만 `tests/ui/`(W1) + `tools/development/ui_check.gd` | **UX-A01~A11**(UI_UX_SPEC §11.2 — 인용, 재정의 안 함. 이름 = 그 표의 "이름" 열) | 11 | headless(사각형·글자 수) + 창(그림·입력 지연). UX-A03 조합(C-11): P3·P4 = P4 부분집합(종횡비마다 해상도 2 + 1280×720) × 배율 3 × 언어 3 × 글자 크기 2, 전체 행렬은 P7 | P3 / P4 |
 | X11 | 모듈 보안·JSON 엄격성·스테이지 구조·격리·CLI | REQ-MOD-012·036~048·901~905 | `tests/module/test_security.gd`·`test_json_strict.gd`·`test_stage_structure.gd`·`test_isolation_report.gd`·`tests/unit/tools/test_module_cli.gd` | MT-080~099(G) · MT-180~195(G′ — 씬의 실행 가능한 데이터·CI 사전 검사·S-4 문법·uid 우선·재귀·가져온 모델·글자 변형) · MT-100~109(H) · MT-140~149(K) · MT-150~158(L) · MT-160~171(M) | 20·16·10·10·9·7 = 72 | headless | P4 / P5 |
 | X12 | 시나리오(E2E) | REQ-PROC-121·122·131·141·143·161 | `tests/scenario/` + `ScenarioDriver` | **SCN-01~06**(§3.14) | 6 | headless + 창 | P2~P6 |
 | X13 | 결함 회귀 | REQ-PROC-029 | 결함마다 | `BUG-NNNN`(§8) | 결함 수 | — | 상시 |
@@ -242,7 +242,7 @@
 
 ### 3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)
 
-입력은 `RunReport`(DATA_MODEL §10.8) 고정 견본 + `StageDefinition`. 성공 규칙 = `failure == null ∧ ended_by ∈ {finished, goals_met} ∧ goal_status 모두 충족`(CODING_ENGINE §12.1). 목표 7종 = DATA_MODEL §7.5.
+입력은 `RunReport`(DATA_MODEL §10.8) 고정 견본 + `StageDefinition` + `AttemptFacts`(v0.7.7 — domain 값 객체, `StageEvaluator.evaluate(stage, report, attempt)` — ARCHITECTURE v0.9.5 §5.14.5, Queen D-056 C-5). 성공 규칙 = `failure == null ∧ ended_by ∈ {finished, goals_met} ∧ goal_status 모두 충족`(CODING_ENGINE §12.1). 목표 7종 = DATA_MODEL §7.5.
 
 | ID | 이름 | 입력 | 기대 |
 |---|---|---|---|
@@ -256,7 +256,7 @@
 | SC-T08 | `test_resource_at_least_boundary` | `resource_at_least fuel 3`, 끝 연료 2 / 3 | false / true |
 | SC-T09 | `test_multiple_goals_all_and_order` | `reach` + `collect_all gem`, 하나만 충족 | false, `goal_status` 순서 = 정의 순서, 미충족 인덱스 정확 |
 | SC-T10 | `test_terminal_failure_overrides_goals` | 보석 다 모은 뒤 `fell_void`로 끝(goal_status 충족) | false, `failure_code = fell_void` |
-| SC-T11 | `test_stopped_report_yields_no_result` | `ended_by = stopped` | 결과 없음(`null` 또는 `NO_RESULT`) — 평가·보상 대상 아님(CE §12.3) |
+| SC-T11 | `test_stopped_report_yields_no_result` | `ended_by = stopped` | 결과 없음 = `null`(v0.7.7 Queen D-056 C-5 확정 — `NO_RESULT` 값은 두지 않는다) — 평가·보상 대상 아님(CE §12.3) |
 | SC-T12 | `test_goals_met_early_end_is_success` | `ended_by = goals_met`(on_goals_met·forever) | true |
 | SC-T13 | `test_warnings_do_not_fail` | 성공 + 경고 `blocked`×2·`too_high`(D-032) | true, 경고는 결과에 그대로 |
 | SC-T14 | `test_limit_failures_are_failures` | `step_limit`·`command_limit`·`time_limit`·`call_depth_limit`·`endless_loop` 각각 | 모두 false, code 보존 |
@@ -470,7 +470,7 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | PS-T05 | `test_core_version_matches_project` | `CoreInfo.CORE_VERSION` = `application/config/version` | ARCHITECTURE §12 |
 | PS-T06 | `test_only_app_autoload` | `[autoload]`에 `App` 하나 | D-029 |
 | PS-T07 | `test_export_filters` | 프리셋 `include_filter`가 모듈·로케일·Core 데이터 JSON 경로를 좁혀 포함, `exclude_filter`에 `tests/*`(벤치 프리셋은 `tests/performance/*` 포함 — PERFORMANCE_PLAN §2.2), `tools/*`, 테스트 애드온 | ARCHITECTURE §10.2 |
-| PS-T08 | `test_third_party_ledger_complete` | `addons/**`·`assets/fonts/**`·서드파티 자산 파일이 모두 `assets/THIRD_PARTY.md`에. **v0.7.3 현재 구현 범위**: 이 케이스는 `addons/`·`assets/fonts/`만 본다 — P2 CC0 효과음 `assets/audio/**`는 ID 없는 `tests/unit/presentation/procedural/test_core_sfx_keys.gd::test_every_third_party_audio_file_is_in_the_ledger`가 본다(P2-A N-A12. PS-T08 자체를 `assets/**`로 넓힐지는 Queen — `PHASE2_DOCSYNC.md` (나)) | PROC-903, D-013 |
+| PS-T08 | `test_third_party_ledger_complete` | **v0.7.7(Queen D-056 C-13 — Q-2)**: `addons/**`와 `assets/**`의 모든 파일(`.import`·`.uid`·`.gitkeep` 제외)이 `assets/THIRD_PARTY.md` 표 행 **또는** 같은 파일의 "자체 제작" 목록(경로 접두어 허용 — 예: 블록 아이콘 `assets/ui/icons/blocks/`)에 있다. 기존 오디오 대장 시험(ID 없는 `tests/unit/presentation/procedural/test_core_sfx_keys.gd::test_every_third_party_audio_file_is_in_the_ledger`)은 그대로 둔다. (v0.7.3 구현 범위 기록: 그때는 `addons/`·`assets/fonts/`만 봤다 — P2-A N-A12) | PROC-903, D-013 |
 | PS-T09 | `test_custom_user_dir` | `application/config/use_custom_user_dir = true`, 이름 `BoKo` | ARCHITECTURE §11.1 |
 | PS-T10 | `test_import_etc2_astc_enabled` | `rendering/textures/vram_compression/import_etc2_astc = true` | ADR-0001 |
 | PS-T11 | `test_test_directories_exist` | `tests/unit`·`integration`·`module`·`performance` 있음, 각 폴더에 suite ≥ 1(해당 Phase부터) | TEST-025 |
@@ -574,10 +574,10 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | PB-T04 | `test_shadow_policy` | 그림자 켠 광원 ≤ 1(Directional만), Omni·Spot 그림자 0, 씬 기본값은 `low` 정책 | PERF-003 | P2 |
 | PB-T05 | `test_board_uses_multimesh` | 16×16 보드를 BoardView로 만들면 타일 `MeshInstance3D` 0, `MultiMeshInstance3D` 수 ≤ (타일 모양 × 재질) 조합 수 | PERF-006, MM-2 | P3 |
 | PB-T06 | `test_quality_presets_apply` | `low`·`medium`·`high` 적용 시 빛·뷰포트·Environment·MultiMesh 값이 PERFORMANCE_PLAN §6 표와 같음 | PERF-003·007 | P2 |
-| PB-T07 | `test_vm_step_cost_recorded` | BENCH-07을 headless로 돌려 `vm_us_per_step` 기록. **판정 아님** — 같은 기기의 직전 값보다 50 % 넘게 느려지면 경고 | EXEC-020 | P3 |
+| PB-T07 | `test_vm_step_cost_recorded` | BENCH-07 프로그램 묶음을 headless로 돌려 `vm_us_per_step` 기록. **판정 아님**. v0.7.7(Queen D-056 C-14): **C6 안에서는 프로그램마다 100회**(기록 전용), 1,000회는 측정 실행(PERFORMANCE_PLAN BENCH-07). 직전 값은 `build/perf/`에 두고 같은 기기의 직전 값보다 50 % 넘게 느려지면 경고 | EXEC-020 | P3 |
 | PB-T08 | `test_perf_result_has_cpu_gpu_fields` | PerfSampler를 고정 모니터 값(테스트 대역 `FakePerfSource` — `Performance`·`RenderingServer` 읽기를 감싼 presentation 내부 인터페이스의 대역)으로 3 s 돌려 쓴 `boko.perf_result` JSON에 PERFORMANCE_PLAN §1.3·§7.2의 CPU/GPU 필드(`cpu_process_ms`·`cpu_physics_ms`·`cpu_script_ms`·`cpu_render_ms`·`gpu_render_ms`, 머리 `gpu_timer_supported`)가 **모두 있고**, GPU 값이 전 프레임 0이면 `gpu_timer_supported = false`·요약 칸 "미지원"(0으로 적지 않음) | PERF-009 | P2 |
 | PB-T09 | `test_perf_overlay_lists_cpu_gpu` | 디버그 빌드 성능 오버레이(`presentation/app/debug/`)를 headless로 만들어 행 목록 확인: FPS·프레임 ms·**CPU(프로세스·물리·스크립트·렌더 ms)**·**GPU(렌더 ms 또는 "GPU 타이머 미지원")**·draw call·메모리·노드 수·VM 단계/프레임. 릴리스 프로필(`AppConfig.profile = release`)에서는 오버레이가 만들어지지 않음 | PERF-009 | P2 |
-| PB-T10 | `test_puzzle_subviewport_pixel_cap_and_update_policy` | 퍼즐 화면을 headless로 만들어(렌더 없이 크기·모드만) 창 3840×2160·UI 배율 1.5·품질 `low`/`medium`/`high` → SubViewport `size`의 `w × h` ≤ PERFORMANCE_PLAN §5.10 SV-1 상한(1.0·2.1·3.7 MP)이고 가로세로 비율 = BoardView 사각형 비율(±1 px), 1280×720에서는 상한에 안 걸림(`render_scale` 그대로). 상태별 `render_target_update_mode`: 실행 중 ALWAYS / IDLE 편집 중 30 Hz(두 프레임에 한 번 ONCE) / 보상 모달 아래·트리 일시정지 중 DISABLED(SV-2) | PERF-001·007, UI-906 (수정 라운드 2 — R3 AR3-017) | P3 |
+| PB-T10 | `test_puzzle_subviewport_pixel_cap_and_update_policy` | 퍼즐 화면을 headless로 만들어(렌더 없이 크기·모드만) 창 3840×2160·UI 배율 1.5·품질 `low`/`medium`/`high` → SubViewport `size`의 `w × h` ≤ PERFORMANCE_PLAN §5.10 SV-1 상한(1.0·2.1·3.7 MP)이고 가로세로 비율 = BoardFrame 사각형(UI_UX_SPEC 표의 "BoardView" — C-8) 비율(±1 px), 1280×720에서는 상한에 안 걸림(`render_scale` 그대로). 상태별 `render_target_update_mode`: 실행 중 ALWAYS / IDLE 편집 중 `low`·`medium` 30 Hz(두 프레임에 한 번 ONCE)·**`high` 매 프레임(ALWAYS)**(v0.7.7 Queen D-056 C-9 — PERFORMANCE_PLAN §6 표·SV-2) / 보상 모달 아래·트리 일시정지 중 DISABLED(SV-2) | PERF-001·007, UI-906 (수정 라운드 2 — R3 AR3-017) | P3 |
 
 ### 3.14 SCN — 시나리오(E2E) (`tests/scenario/`, `ScenarioDriver`)
 
@@ -587,7 +587,7 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 |---|---|---|---|---|
 | SCN-01 | `test_explore_movement_script` (창 모드) | 창 | 입력 흉내로 걷기 3 s·달리기 3 s·제자리 회전·점프·NPC 상호작용 → 위치 변화·리그 상태(`walk`/`run`/`jump`/`interact`)·상호작용 신호 | REQ-PROC-121 |
 | SCN-02 | `test_collision_and_fall_recovery` (창 모드) | 창(물리) | 벽에 5 s 밀기 → 통과 0 / 섬 가장자리에서 떨어짐 → 정해진 복귀 지점, 끼임 감시(1 s 동안 입력 중 이동 0이면 실패) | REQ-PROC-122 |
-| SCN-03 | `test_block_editor_drag_and_tap` (P3) | 창 | 팔레트 → 프로그램 끌어 놓기, 탭 추가(삽입 커서), 삭제, 허용 안 된 자리 놓기 → 원위치(UI_UX §5.3) | REQ-PROC-131 |
+| SCN-03 | `test_block_editor_drag_and_tap` (P3) (창 모드) | 창 | 팔레트 → 프로그램 끌어 놓기, 탭 추가(삽입 커서), 삭제, 허용 안 된 자리 놓기 → 원위치(UI_UX §5.3) | REQ-PROC-131 |
 | SCN-04 | `test_w1_full_autoplay` (P4) | headless + 창 1회 | 새 저장 → W1 12개 스테이지를 3별 기준 해답으로 순서대로 → 월드 완료·W2 열림, 막힘·BokoLog ERROR 0 | REQ-PROC-141 |
 | SCN-05 | `test_learning_objectives_coverage` (P4) | headless | W1 학습 주제 5개마다 학습 목표 스테이지 ≥ 1, 완료 기록으로 달성 계산(P5부터 원문 월드 주제 19개 전부 — PRD §7.1) | REQ-PROC-143 |
 | SCN-06 | `test_full_game_autoplay` (P6) | headless | 새 게임 → 4개 월드 44스테이지 → 보상·업적·꾸미기 구매·장착 → 저장 → 다시 조립 → 상태 동일 | REQ-PROC-161 |
@@ -685,7 +685,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | **C1** 깨끗한 import | `.godot/` 삭제 후 전역 클래스 캐시·리소스 가져오기 — **매번** | `rm -rf .godot && godot --headless --path . --import` | 300 s | V1·V2 | **중단** |
 | **C2** 스크립트 전수 로드 | 모든 `.gd`(애드온·gdignore 폴더 제외)를 Logger와 함께 로드. 실행 중인 `check_scripts.gd` 자신은 다시 로드하지 않고 `files=N`에만 센다(4.7.2에서 자기 재로드 = `Internal script error! Opcode: 31` 뒤 멈춤 — P1-A 실측, v0.7) | `godot --headless --path . --script res://tools/ci/check_scripts.gd` | 120 s | `CHECK files=N errors=0`(V3·V10) | 계속(증거 수집) |
 | **C3** 계층 검사 | R-1~R-19(ARCHITECTURE v0.5 §2.4) | `tools/ci/check_layers.sh` (내부: `--script res://tools/development/layer_check.gd -- --rules res://tools/development/layer_rules.json`) | 120 s | `LAYER_CHECK RESULT: PASS violations=0 files=<m>`(L1) | 계속 |
-| **C4** 정적 도구 | 하드코딩 문장(L10N-003), 후처리·그림자·노드 종류, 자산 폴리곤·텍스처, 스타일, **계획 테스트 ID 추출** | `--script res://tools/development/i18n_check.gd`, `…/scene_perf_check.gd`, `…/asset_check.gd` 각각 표식 줄 `<TOOL> RESULT: PASS|FAIL …`, `tools/ci/check_brand.sh`(가칭 폐기 — PS-T12, 표식 `BRAND_CHECK RESULT:`), `gdlint`·`gdformat --check`(gdtoolkit **4.5.0** 고정, venv — Phase 1에 `gdlintrc` 합의 뒤 게이트로), `python3 -I tools/ci/extract_planned_tests.py` | 도구당 120 s | T1, R(정적 부분) | 계속 |
+| **C4** 정적 도구 | 하드코딩 문장(L10N-003), 후처리·그림자·노드 종류, 자산 폴리곤·텍스처, 스타일, **계획 테스트 ID 추출** | `--script res://tools/development/i18n_check.gd`, `…/scene_perf_check.gd`, `…/asset_check.gd` 각각 표식 줄 `<TOOL> RESULT: PASS|FAIL …`, `tools/ci/check_brand.sh`(가칭 폐기 — PS-T12, 표식 `BRAND_CHECK RESULT:`), `gdlint`·`gdformat --check`(gdtoolkit **4.5.0** 고정, venv — Phase 1에 `gdlintrc` 합의 뒤 게이트로. **v0.7.7 D-047 재결정(Queen D-056)**: 켜지 않음 유지 — gdtoolkit 4.5.0이 이미 쓰는 문법(`@abstract`·형 붙은 반복 변수)을 못 읽어 거짓 실패가 날 수 있고, 정확성은 정적 타입 경고 = 오류·계층 검사·반박 검토가 맡는다. P7에 경고 전용으로 다시 본다), `python3 -I tools/ci/extract_planned_tests.py` | 도구당 120 s | T1, R(정적 부분) | 계속 |
 | **C5** 모듈 검증 CLI | 출시 모듈 전체 FULL(기준 해답 실행 포함) | `tools/ci/check_modules.sh --all --profile full --out build/ci/<run_id>/module_report.json` | 300 s(MODULE_SYSTEM M1) | M1~M7 | 계속 |
 | **C6** GdUnit4 (headless) | 단위·통합·모듈·시나리오 | `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode **-c** -a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance <-i 창 모드 전용 suite…> -rd res://build/ci/<run_id>/gdunit`(v0.7.3 — `tests/performance` 추가: Queen Q-FX2-3, 벤치 실행기 연기 시험 `test_bench_runner_smoke.gd`가 매 CI에. v0.7.6 — 자동 대리 점검 분석기의 파이썬 시험 `tests/unit/tools/test_auto_playcheck*.py`(지금 20개)를 `tests/unit/tools/test_auto_playcheck_python_suite.gd`가 하위 프로세스로 돌린다 — 실패하거나 18개 아래로 줄면 실패, Queen D-053·수정 라운드 2 F-8) | 2100 s(v0.7.6 — Phase 2 수정 라운드 2 뒤 실측 409 s × 5 규칙, Queen. 이전 1500 s = v0.7.4 실측 약 250 s) | V2(종료 0)·V4~V9·V11 | 계속 |
 | **C7** 풀이 가능성 대조 | 스테이지 수 = CLI가 푼 수 = 테스트 케이스 수 | `python3 -I tools/ci/check_solvability.py <run_dir>` | 60 s | S1 | 계속 |
@@ -699,6 +699,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 - **순서**: ARCHITECTURE §2.4·MODULE_SYSTEM §9.5가 정한 순서(**가져오기 전 텍스트 검사(C0b) → `--import`** → 계층 검사 → **모듈 CLI → GdUnit4**)를 따른다. C0b만은 실패하면 **중단**한다(가져오기 자체가 코드를 실행할 수 있으므로 "끝까지 돌고 C9에서 판정"의 예외 — 수정 라운드 2). Queen 지시문의 나열("GdUnit4 → 모듈 검증 CLI")과 순서가 다르지만, C2 이후 단계는 앞 단계가 실패해도 **끝까지 모두 돌고** 판정은 C9에서 한 번에 하므로 결과는 같다. 모듈 CLI를 먼저 두면 콘텐츠 오류를 몇 초 만에 본다.
 - **"스테이지 풀이 가능성"** 은 실행 단계가 둘(C5 CLI의 F3, C6의 `test_reference_solutions.gd`)이고 C7이 둘을 대조한다.
 - 전체 상한 45분. 단계 소요 시간이 3회 연속 타임아웃의 50 %를 넘으면 타임아웃을 늘리기 전에 원인부터 본다(타임아웃을 늘리는 것은 `docs/quality/TEST_PLAN.md` 변경 이력에 남기는 변경).
+- **v0.7.7(Queen D-056 C-15)**: P3의 C6·W1 타임아웃은 P3 단계 6에서 P3-H 실측 × 5로 다시 정한다 — 문서·`tools/ci/ci_pipeline.py`·`run_tests.sh`를 같은 커밋에서(아래 규칙 그대로).
 - 타임아웃 값은 **추정 상한**이다(현재 테스트 코드 0줄). Phase 1에 첫 실측 소요 시간을 기록하고 "실측 × 5, 최소 표의 값"으로 다시 정한다. **v0.7.3 실측 기록(C6)**: Phase 1 끝 약 132 s → Phase 2 Q-FX2-3 뒤 **약 250 s**(FX2-1 허브 물리 시험 + `tests/performance`, `PHASE2_PLAN.md` 진행 기록) — 규칙대로면 250 × 5 = 1,250 s > 표의 900 s. 표·도구(`tools/ci/ci_pipeline.py` `TIMEOUTS["C6"]`·`run_tests.sh` 기본값)는 **아직 900 s**(소요 28 % — "50 % 넘으면 원인부터" 경고선 아래). 값을 바꿀지는 도구 변경과 함께 Queen 결정(`docs/phase-reports/PHASE2_DOCSYNC.md` (나)) — 표만 바꾸면 문서 ≠ 도구가 된다.
 - **아직 없는 도구(v0.6, Queen D-041)**: 도구마다 도입 Phase를 둔다 — 모듈 검증 CLI(C5·M1~M7·S1) **P4**, `i18n_check`(C4) **P1**, `scene_perf_check`·`asset_check`(C4) **P2**(`judge_ci.py` `DUE_PHASE`). 도입 Phase **전**에 도구가 없으면 그 판정은 `not_applicable`로 따로 표시한다(PASS로 세지 않고 `verdict.json`·`summary.md`·Phase 보고서에 이름을 적는다). M1~M7·S1은 여기에 `modules/` 아래 모듈 0개를 더 요구한다(모듈이 하나라도 있으면 CLI 없음 = FAIL). 도입 Phase **이상**에서 같은 상황은 FAIL. 근거: 원문 §13 P1 게이트는 「자동 테스트 통과」이고 모듈 CLI는 ARCHITECTURE §13 P4~P5 산출물이다 — P1 게이트(REQ-PROC-115)의 `CI_VERDICT RESULT: PASS`는 이 규칙 아래의 PASS다.
 
@@ -719,7 +720,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | V11 | GdUnit4 로그의 `Overall Summary` 줄이 정확히 1개, 그 `test cases` 수 = XML `<testcase>` 수, **`orphans` = 0**(ANSI 색 코드 제거 후 파싱, B5-T3) | 고아 노드 누수, 로그와 XML 불일치 | 신규 |
 | PI | C0b 표식 `PRE_IMPORT_CHECK RESULT: PASS violations=0` 정확히 1개 + C1이 C0b **뒤에** 시작(`run.json` 단계 시각) | 가져오기 때 도는 코드(`import_script`·`@tool`)·실행 가능한 씬 데이터가 검사보다 먼저 실행됨(AR3-010) | MODULE_SYSTEM §9 · 수정 라운드 2 |
 | L1 | `LAYER_CHECK RESULT: PASS violations=0` 표식 줄이 정확히 1개(마지막 줄) | 계층 위반, 검사기 미실행 | ARCHITECTURE §2.4 |
-| T1 | C4 도구 표식 줄 PASS(`I18N_CHECK`·`SCENE_PERF_CHECK`·`ASSET_CHECK`·`BRAND_CHECK`), gdlint·gdformat 종료 0(게이트로 켠 뒤) | 하드코딩 문장·금지 후처리·예산 초과(예산은 P7 전까지 경고 — PERFORMANCE_PLAN §5.8) | 신규 |
+| T1 | C4 도구 표식 줄 PASS(`I18N_CHECK`·`SCENE_PERF_CHECK`·`ASSET_CHECK`·`BRAND_CHECK`), gdlint·gdformat 종료 0(게이트로 켠 뒤 — v0.7.7 D-047 재결정: 켜지 않음 유지, P7에 경고 전용 재검토) | 하드코딩 문장·금지 후처리·예산 초과(예산은 P7 전까지 경고 — PERFORMANCE_PLAN §5.8) | 신규 |
 | M1~M7 | MODULE_SYSTEM §9.5 그대로 | 모듈 검증 거짓 통과 | MODULE_SYSTEM |
 | S1 | 등록 모듈 `stage_list` 길이 합 = CLI 표식 `stages_solved` = `test_reference_solutions` suite의 통과 testcase 수 | 새 스테이지가 테스트에서 빠짐(REQ-TEST-902) | 신규 |
 | R1~R5 | §5 "있어야 할 테스트" | 녹색인데 계획한 테스트가 없음 | 신규(ADR-0021) |
@@ -1173,6 +1174,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-05 | 0.7.4 | Queen(P2-H Q-3): C6 타임아웃 900 s → **1500 s** — Phase 2 수정 라운드 뒤 실측 약 250 s, 이 문서의 "실측 × 5" 규칙(`tools/ci/ci_pipeline.py`·`run_tests.sh` 같은 커밋) | Queen |
 | 2026-12-05 | 0.7.5 | Queen D-053: §7.2에 자동 대리 점검 기록 종류(AUTO-P2-02·03·AUTO-SND) 한 줄 — 사람 점검을 대신하지 않음을 명시(D-052) |
 | 2026-12-06 | 0.7.6 | Queen(수정 라운드 2 FX3 병합): §4 C6 — 분석기 파이썬 시험 감싸기(`test_auto_playcheck_python_suite.gd`, F-8)가 C6에서 돎 · C6 타임아웃 1500 → **2100 s**(실측 409 s × 5 — `tools/ci/ci_pipeline.py`·`run_tests.sh` 같은 커밋) | Queen |
+| 2026-12-07 | 0.7.7 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-1** §3.14 SCN-03 이름 칸 `(창 모드)`(SCN-01·02와 같게 — 추출 모드 windowed) · **C-2** §2.2 X10 위치 headless `tests/integration/ui/`·창 UX-A03·A09 `tests/ui/`, 이름 = UI_UX_SPEC §11.2 "이름" 열 · **C-5** §3.1 SC 입력 `AttemptFacts`·SC-T11 기대 = `null` · **C-9** §3.13 PB-T10 편집 중 `high` = 매 프레임 · **C-11** X10 UX-A03 P3·P4 조합 = P4 부분집합 · **C-13** §3.10 PS-T08 = `addons/**`+`assets/**` 전체, THIRD_PARTY 표 행 또는 "자체 제작" 목록(경로 접두어) · **C-14** PB-T07 C6 100회·측정 1,000회·직전 값 `build/perf/` · **C-15** §4.1 P3 C6·W1 타임아웃 = 단계 6 실측 × 5 · **D-047 재결정** §4.1 C4·§4.2 T1 gdlint·gdformat 켜지 않음 유지(P7 경고 전용 재검토). 계획 ID·케이스 수 불변(추출 656 — R4) | P3-S(Queen 배정) |
 
 ---
 

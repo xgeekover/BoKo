@@ -1,7 +1,7 @@
 class_name UIManager
 extends CanvasLayer
 ## Main/UIRoot(CanvasLayer 10)의 스크립트(ARCHITECTURE §5.15, P1) — 화면 스택·모달·토스트·UI 배율(D-036)·레이아웃 모드.
-## 화면 ID → 씬 경로 = UI_UX_SPEC §2.1(아래 SCREENS·MODALS — Phase 1에 있는 화면만. 없는 ID = null + WARN).
+## 화면 ID → 씬 경로 = UI_UX_SPEC §2.1(아래 SCREENS·MODALS — 지금 있는 화면만(P3: + coding_editor). 없는 ID = null + WARN).
 ## 스택 규칙(UI_UX_SPEC §2.3): replace = 주 흐름(SceneManager만), push = 되돌아올 화면(설정), 모달은 OverlayRoot(CanvasLayer 50) —
 ##   모달이 떠 있을 때 push한 화면은 모달 위(OverlayRoot)에 쌓는다(일시정지 → 설정). 아래 항목은 숨긴다(가려진 화면은 그리지 않음).
 ## 겹침 상태(§5.14.2 GM-7·T15): GameManager.overlay_changed를 직접 구독(중계되지 않는 신호 — EV-1) — PAUSED → 일시정지 메뉴 열기·닫기,
@@ -22,6 +22,7 @@ const SCREENS: Dictionary = {
 	&"main_menu": "res://presentation/menus/main_menu/main_menu_screen.tscn",
 	&"settings": "res://presentation/menus/settings/settings_screen.tscn",
 	&"boot_error": "res://presentation/menus/boot/boot_error_screen.tscn",
+	&"coding_editor": "res://presentation/editor/coding_editor_screen.tscn",   # P3 — UI_UX_SPEC §2.1 #4(퍼즐 화면, args {session})
 }
 const MODALS: Dictionary = {
 	&"pause": "res://presentation/menus/pause/pause_menu.tscn",

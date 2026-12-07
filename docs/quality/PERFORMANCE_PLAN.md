@@ -1,10 +1,10 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5, Phase 2 정본 동기화)
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.1, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §10 저사양 최적화 목표를 **측정 가능한 지표·예산·절차**로 바꾸고, "목표 달성" 주장을 할 수 있는 조건(측정 기록 형식·기준 기기·판정 규칙)을 정한다. 원문: 「성능 목표를 달성했다고 주장하려면 반드시 측정 결과를 남긴다」 |
 | 범위 | 성능 지표 정의, 측정 도구·방법론, 기준 기기 정의안, 씬별 성능 예산, 품질 설정 값, 벤치마크 씬, 성능 테스트 5종(원문 §14), 해상도 매트릭스(Phase 7), Phase별 측정 시점·보고 형식, 최적화 기법 백로그. 테스트 파이프라인·게이트 판정 전체는 `TEST_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-017·D-028·D-031·D-033·D-036·D-037), `docs/_shared/ORIGINAL_SPEC.md` §10·§13 P2·P7·§14, `docs/PRD.md` §4.15 PERF·§5.1·§6 I-21~I-25·§8.2, `docs/architecture/TECH_SPIKE_REPORT.md` §4·§12, `docs/architecture/ARCHITECTURE.md` §6.1·§7·§13, `docs/architecture/DATA_MODEL.md` §1.5·§12.4, `docs/coding-system/CODING_ENGINE.md` §5.12·§6.7·§7.1, `docs/module-system/MODULE_SYSTEM.md` §11, `docs/game-design/GAME_DESIGN.md` §4.2.1, `docs/game-design/UI_UX_SPEC.md` §4.5·§4.6, ADR-0001, ADR-0020, **ADR-0022**(이 문서의 방법론 결정), `docs/quality/TEST_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-PERF 전부(원문 §10 · §13 P7 — 특히 REQ-PERF-009 「CPU/GPU 사용량 모니터링」·REQ-PERF-017 「CPU/GPU 프로파일링」 — §1.3, 개별 ID는 부록 A), REQ-PLAT-007·008, REQ-PROC-011·124·172·173·174 / 공동: REQ-TEST-019~023·026·027, REQ-PLAT-006·902, REQ-WORLD-017, REQ-UI-906(PT-AB), REQ-ARCH-013·023, REQ-EXEC-020, REQ-UI-020. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -190,7 +190,7 @@
 run_bench.sh <build_dir> <bench_id> <rep> <out_dir>      # macOS·Linux
 run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
-1) 측정 조건 확인·기록(v0.5 — P2 수정 라운드 E-7·B-10·N-D13): 1분 load(Windows: 10 s 평균 CPU 사용률), 다른 Godot·BoKo **실행 파일** 수
+1) 측정 조건 확인·기록(v0.5 — P2 수정 라운드 E-7·B-10·N-D13): 시스템 부하(v0.5.1 — macOS·Windows: 10 s 평균 CPU 사용률, Linux: 1분 load — MC-2), 다른 Godot·BoKo **실행 파일** 수
    (실행 파일 이름 — 명령줄 아님: 저장소 경로 …/Boko/…가 든 셸을 세지 않게), 전원(AC/배터리), 화면 해상도·주사율, OS 버전
    → MC-1·MC-2가 맞을 때까지 10 s마다 다시 보며 최대 5분 기다림 → conditions.json(`mc1_ok`·`load_control_failed`·`mc_waited_s`·`logical_cpus`)
    MC-1이 끝까지 안 맞으면 측정 시작 안 함(skipped.json `result: SKIPPED`), MC-2만 안 맞으면 측정하되 `load_control_failed: true`(§3.1)
@@ -220,7 +220,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | # | 조건 | 기준 | 어기면 |
 |---|---|---|---|
 | MC-1 | 다른 Godot·BoKo 프로세스 | 0개 — v0.5: **실행 파일 이름**으로 센다(macOS·Linux `ps -A -o comm=`의 마지막 조각이 `godot*`·`boko*`, Windows `Get-Process` 이름 — 명령줄을 보는 `pgrep -f`는 저장소 경로가 든 작업 셸까지 셌다, P2-D N-D13) | 5분까지 10 s마다 다시 본 뒤에도 있으면 측정 시작 안 함(결과 `SKIPPED`) |
-| MC-2 | 시스템 부하 | 1분 load average ≤ 1.0 (Windows: 측정 전 10 s 평균 CPU 사용률 ≤ 15 %) | 기다렸다 재확인(최대 5분, 10 s마다 — Windows는 매번 10 s 평균을 다시 잰다), 그래도 높으면 결과에 "부하 통제 실패" 표시 → 판정 무효(`conditions.json` `load_control_failed: true` — 요약 도구가 설정별로 센다). load average를 못 읽으면 −1로 적고 통과로 치지 않는다 |
+| MC-2 | 시스템 부하 | **macOS·Windows: 측정 전 10 s 평균 시스템 CPU 사용률 ≤ 15 %**(v0.5.1 Queen Q-M1 — macOS 1분 load average는 CPU가 대부분 놀 때도 1을 넘어 P2 측정 146회 중 한 번도 맞지 않았다, `docs/release/perf/P2_M4_2026-12-05.md`) · Linux: 1분 load average ≤ 1.0 | 기다렸다 재확인(최대 5분, 10 s마다 — CPU 사용률은 매번 10 s 평균을 다시 잰다), 그래도 높으면 결과에 "부하 통제 실패" 표시 → 판정 무효(`conditions.json` `load_control_failed: true` — 요약 도구가 설정별로 센다). 값을 못 읽으면 −1로 적고 통과로 치지 않는다 |
 | MC-3 | 전원 | 노트북은 AC 전원 연결, OS 전원 모드 "균형/기본"(최고 성능 모드로 바꾸지 않는다 — 아이 집의 기본 상태를 잰다) | 기록만 하고 진행, 보고서에 표시 |
 | MC-4 | 열 | 측정 사이 10 s 쉼, 같은 설정을 연달아 돌리지 않고 **설정을 번갈아**(스파이크 `bench_reps.sh` 방식) | — |
 | MC-5 | 화면 | 기기 기본 해상도·주사율, 다른 창 최소화, 화면 보호기·알림 끔 | 기록 |
@@ -436,7 +436,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | # | 정책 | 값(제안) | 확인 |
 |---|---|---|---|
 | SV-1 | **SubViewport 물리 픽셀 상한**(품질 프리셋별, §6 표): 계산한 크기 `w × h`가 상한 `P_max`를 넘으면 `render_scale_eff = render_scale × √(P_max ÷ (w × h))`로 **가로·세로를 같은 비율로** 줄인다(TextureRect가 늘려 보여 줌 — 4K에서 3D만 조금 부드러워지고 UI 글자는 물리 해상도 그대로). 상한은 창 크기·UI 배율·화면 배율이 바뀔 때마다(ADR-0020 100 ms 디바운스) 다시 계산 | `low` **1.0 MP** · `medium` **2.1 MP**(1920×1080 전체와 같은 양) · `high` **3.7 MP**(2560×1440) | PB-T10, PT-AB(4K·배율 1.5 행) |
-| SV-2 | **갱신 빈도**: ① 실행 중(RUNNING·STEPPING·WAITING·ENDING)·카메라 이동·보드 애니메이션 중 = 매 프레임(`UPDATE_ALWAYS`) ② 편집만 하는 동안(IDLE·끝 상태 — 보코 숨쉬기·구름 박자 표시만) = **30 Hz**(두 프레임에 한 번 `UPDATE_ONCE`), `reduce_motion`이면 상태가 바뀔 때만 ③ 화면을 덮는 모달(보상·설정·보호자 공간) 아래이거나 **트리 일시정지 중** = **갱신 멈춤**(`UPDATE_DISABLED` — 마지막 그림 유지. 일시정지 중엔 트윈도 멈춰 같은 그림이다, QD-11) | 위 | PB-T10, BENCH-01 편집 구간 `cpu_render_ms`·`gpu_util_pct` 비교 |
+| SV-2 | **갱신 빈도**: ① 실행 중(RUNNING·STEPPING·WAITING·ENDING)·카메라 이동·보드 애니메이션 중 = 매 프레임(`UPDATE_ALWAYS`) ② 편집만 하는 동안(IDLE·끝 상태 — 보코 숨쉬기·구름 박자 표시만) = **30 Hz**(두 프레임에 한 번 `UPDATE_ONCE`. 품질 `high`는 편집 중에도 매 프레임 — §6 표, v0.5.1 Queen D-056 C-9: 이 줄이 정본이고 UI_UX_SPEC §4.6의 갱신 모드도 이것을 따른다), `reduce_motion`이면 상태가 바뀔 때만 ③ 화면을 덮는 모달(보상·설정·보호자 공간) 아래이거나 **트리 일시정지 중** = **갱신 멈춤**(`UPDATE_DISABLED` — 마지막 그림 유지. 일시정지 중엔 트윈도 멈춰 같은 그림이다, QD-11) | 위 | PB-T10, BENCH-01 편집 구간 `cpu_render_ms`·`gpu_util_pct` 비교 |
 | FN-1 | **한글 글리프 사전 워밍**: 부팅 직후(메인 메뉴 뒤, 입력 가능 표식 뒤라 초기 로딩 시간에 넣지 않음) Core 카탈로그 현재 로케일 문장의 글자 집합 + 자주 쓰는 한글 음절(목록 = Phase 1에 카탈로그에서 뽑음)을 UI 글꼴 크기 단계별로 한 번 그려 글리프 캐시를 채운다. 모듈 문장은 월드 진입 로딩 화면에서 같은 방식 | 첫 글리프 지연 `first_glyph_ms` ≤ 16.7 ms(TX-6 기준 그대로) — 넘으면 OPT-6c(미리 굽기) | BENCH-10 |
 | FN-2 | **UI 배율 변경은 설정 화면에서만**(실행·전환 중에는 바꾸지 않음) + 바꾼 직후 FN-1 워밍을 다시 한다 — 재래스터 끊김이 아이가 보는 장면(퍼즐 실행·허브 이동)에서 나지 않게 | 배율 변경 직후 프레임 시간 스파이크 ≤ 2프레임 | BENCH-10 |
 | FN-3 | **MSDF(다채널 거리장) 검토**: `FontFile` MSDF는 크기와 무관하게 한 번 굽기라 배율 변경 재래스터가 없다 — 대신 작은 글자 선명도·한글 복잡 글자 모양·첫 생성 비용이 문제일 수 있다. FN-1·2로 기준을 못 맞추면 MSDF를 BENCH-10에서 비트맵과 비교해 채택 여부를 정한다(사용자 승인 대상 아님 — 성능 기법) | 비교 지표: `first_glyph_ms`, 글꼴 메모리, 48 px 이하 글자 스크린샷 사람 확인 | BENCH-10, U-PP-16 |
@@ -483,7 +483,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | BENCH-04 | `menu` | 메인 메뉴(3D 배경 섬) | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MENU |
 | BENCH-05 | `transition_cycle` | 대본 한 바퀴: 메인 메뉴 → 월드맵 → 월드 k 허브 → 미션 수락 → 스테이지(기준 해답을 3배속으로 실제 표현과 함께 실행) → 보상 → 허브 → 월드맵 → 다음 월드 … 4개 월드. 전환마다 표식·검사점(월드맵 idle 상태) | 창 모드(벤치 빌드) | 1바퀴 약 3~5분(추정) · 바퀴당 600 s | PT-01·02·03 |
 | BENCH-06 | `soak` | BENCH-05를 정해진 시간 동안 반복 + 퍼즐에서 Run/Stop/Reset 50회 묶음, 언어 전환, 일시정지 메뉴 열고 닫기, 저장(전용 프로필) | 창 모드(벤치 빌드) | 2 h(§8 PT-05) · 2 h + 10 min | PT-05 |
-| BENCH-07 | `vm_microbench` | CODING_ENGINE §5.12 시험 프로그램 묶음(미로·감지 최악·명령 없는 반복·12겹 중첩)을 HeadlessRunner로 각 1,000회 | **headless**(CPU만 — 결과 유효) | 60 s · 180 s | §5.7 |
+| BENCH-07 | `vm_microbench` | CODING_ENGINE §5.12 시험 프로그램 묶음(미로·감지 최악·명령 없는 반복·12겹 중첩)을 HeadlessRunner로 각 1,000회(측정 실행. CI C6 안의 TEST_PLAN PB-T07은 같은 묶음 각 100회 기록 전용 — v0.5.1 Queen D-056 C-14) | **headless**(CPU만 — 결과 유효) | 60 s · 180 s | §5.7 |
 | BENCH-08 | `boot` | 실행 → 메인 메뉴 입력 가능(표식) → 종료. 냉시작 5회 + 온시작 5회 | 런처(바깥 시계) | 회당 60 s 타임아웃 | PERF-013·019 |
 | BENCH-09 | `puzzle_view_ab` (**Phase 3**) | 퍼즐 3D 배치 방식 비교(ADR-0020·BRIEF D-037): **방식 A** = BoardView 사각형의 SubViewport(`own_world_3d`, TextureRect, 물리 해상도 직접 계산) / **방식 B** = 전체 화면 3D + 카메라 투영 오프셋, 코딩 패널이 위를 덮음. 같은 BENCH-01 보드·프로그램·카메라, 품질 `low`·`medium` 각각 | 창 모드 | A·B 각 5회 × 3 s + 30 s · 회당 120 s | §8 PT-AB, ADR-0020 재검토 조건 |
 | BENCH-10 | `font_warmup` (**Phase 1 첫 측정 · Phase 2 확정**, 수정 라운드 2 — AR3-017) | 한글 동적 폰트 비용: ① 냉시작·온시작 각각 메인 메뉴 → 처음 보는 문장 화면 10종(보호자 공간·도움말 등 긴 문장) 순회, 화면마다 첫 프레임 `frame_ms`·`first_glyph_ms` ② 설정에서 UI 배율 1.0 → 1.25 → 1.5 바꾼 직후 120프레임 `frame_ms` ③ FN-1 워밍 켬/끔 ④ (FN-3 필요 시) 비트맵 vs MSDF | 창 모드 | 화면당 3 s · 전체 180 s | §5.10 FN-1~3, TX-6 |
@@ -783,6 +783,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-11-29 | 0.3 | **수정 라운드 2 — AR3-017**(수정자 G2, Queen `docs/_shared/review/FIX_ROUND_2.md` — R3 독립 아키텍처 검토 `ARCH_REVIEW.md`): 새 §5.10 퍼즐 SubViewport·한글 동적 폰트 비용 상한·정책 — SV-1 물리 픽셀 상한(`low` 1.0 · `medium` 2.1 · `high` 3.7 MP, 넘으면 같은 비율 축소), SV-2 갱신 빈도(실행 중 매 프레임 · 편집 중 30 Hz · 모달 아래·트리 일시정지 중 멈춤), FN-1 한글 글리프 사전 워밍, FN-2 UI 배율 변경은 설정 화면에서만 + 다시 워밍, FN-3 MSDF 검토. §6 품질 표 2행, OFF-4 보충(트리 일시정지 소유 = GameManager — QD-11), 새 BENCH-10 `font_warmup`, PT-AB에 4K·UI 배율 1.5 행·편집/실행 구간 분리·`subviewport_px`·`subviewport_update_hz` 지표, 백로그 OPT-11d·11e, U-PP-15·16. 확인 테스트 TEST_PLAN PB-T10 | G2 |
 | 2026-11-29 | 0.4 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-205 표기만): BoKo 로거 이름 `Logger` → **`BokoLog`**(Godot 4.5+ 네이티브 `Logger`와 겹쳐 `class_name Logger`는 파싱 오류 — ARCHITECTURE v0.7 §5.10). `perf` 범주·표식 줄·ERROR 줄 수를 말하는 7곳을 고침. 지표·예산·절차 변경 없음 | G4 |
 | 2026-12-05 | 0.5 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조 — 지표 정의·예산 값·반복 수·판정 규칙 불변, 구현 세부·실측·Queen 결정 기록, 항목별 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §1.2 `player_ms` 연결(N-D11)·`gpu_util_pct` 샘플러 0 = 미측정(B-02) · §1.3 오버레이 = 디버그·벤치 프로필, 측정 중엔 없음(Q-C1) · §2.1 T-1 위치 `presentation/app/perf/`(N-C01)·T-4 `tests/performance/launcher/`(Q-C4)·T-5 = P2 요약 도구·T-10 위치 · §2.2 벤치 빌드 시작 씬 = `override.cfg`(Q-C2) · §2.3 조건 기다림·실행 파일 이름 셈·런처 인수·`--plan full` 23회·측정 행렬 `run_matrix.sh` 146회·허브 여유 배율 1.0 명시(E-7·B-09·B-10·N-D13·N-FX2-05) · §3.1 MC-1·MC-2 어기면 칸 · §3.2 M4 vsync 상한 약 40 FPS·창 크기 실측(N-D12·Q-D2) · §5.2 검사 상한 ↔ GAME_DESIGN 디자인 목표·P2 실측·asset_check 사본(N-A02·N-C09) · §5.3 TX-2 SVG 위반(Q-C3) · §5.4 적용 그룹·PB-T04 판정·Compatibility sRGB 패스 합성과 햇빛 색 맞추기·필터·바이어스·분할(N-C06·N-C08·V-1) · §5.5 검사 범위·바이너리 씬(B-07·Q-FX2-2) · §6 U-PP-07 결과·low 배율(Q-D3)·적용 범위(N-C07) · §7.1 BENCH-02 실제 장면·대리 장면·실행기 인수(N-C11·P2-D) · §7.2 더한 칸·빌드 출처(Q-C4·B-08) · §12.1 U-PP-07 부분 해소 | P2-H(Queen 배정) |
+| 2026-12-07 | 0.5.1 | **Phase 3 착수 계약**(반영 P3-S(Queen 배정) — `docs/phase-reports/PHASE3_PLAN.md`): **Q-M1** §3.1 MC-2 — macOS도 Windows처럼 측정 전 10 s 평균 시스템 CPU 사용률 ≤ 15 %(Linux는 1분 load 그대로)·§2 절차 1) 문구 · **Queen D-056 C-9** §5.10 SV-2 ② 품질 `high`는 편집 중 매 프레임(§6 표와 일치 — SV-2가 정본) · **C-14** §7 BENCH-07 = 측정 실행 1,000회, C6의 PB-T07 = 100회 기록 전용. 지표·예산·반복 수·판정 규칙 불변. 런처 구현은 P3-D | P3-S(Queen 배정) |
 
 ---
 
