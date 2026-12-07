@@ -5,7 +5,8 @@ extends Node3D
 ##   Q/R·오른쪽 드래그 수동 회전 · 이동 중 1.5 s 뒤 자동 정렬 · 휠 줌 5~10 m · 회전 속도 상한·감쇠(급회전 없음) · 떨어지는 동안 위치 고정.
 ##   대화 투샷(frame_two_shot)·컷신 이동(move_to)은 기본 구현(혼합 = 보간, 움직임 줄이기면 컷 — UI_UX_SPEC §7.7).
 ##   **퍼즐 보드(BOARD — P3-C 단계 2, UI_UX_SPEC §4.7)**: 프리셋(yaw·pitch·fov — CameraTuning.BOARD_PRESETS)으로 보드 남쪽에서 북쪽을 보고,
-##   맞춤 상자(보드 + 여백 1칸 + 보코 키)의 8꼭짓점이 화면(뷰포트 = 퍼즐 SubViewport) 안 여백 6 %에 들 때까지 거리를 이분 탐색한다(UX-A10).
+##   맞춤 상자(보드 + 여백 1칸 + 보코 키)의 8꼭짓점이 화면(뷰포트 = 퍼즐 SubViewport) 안 여백 6 %에 들 때까지 거리를 이분 탐색한다(UX-A10) —
+##   거리마다 카메라를 자기 평면으로 옮겨 **투영한 상자를 화면 가운데에**(P3-G 단계 3 — 원근으로 아래로 치우쳐 높이 79 %만 채우던 것을 88 %로).
 ##   뷰포트 크기가 바뀌면 다시 맞춘다. 실행 중에는 스스로 움직이지 않는다(UX-R20). 소개(play_board_intro) = 보코 가까이 → 보드 전체 1.2 s,
 ##   누르면 건너뜀(skip_intro), 움직임 줄이기면 생략. 90° 돌려 보기(rotate_board)는 설정이 켜졌을 때 화면이 부른다.
 ## 입력은 InputManager만 읽는다(EXPLORE 문맥일 때만 값이 나온다). 갱신은 물리 프레임(대상 PlayerController 뒤 — 우선순위 10).
@@ -693,7 +694,11 @@ static func _shift_into(lo: float, hi: float) -> float:
 	return 0.0
 
 
-## 보드 시점 다시 맞추기: 프리셋 방향으로 바라보는 점 = 맞춤 상자 가운데, 거리 = 8꼭짓점이 여백 안에 드는 가장 가까운 거리(이분 탐색)
+## 보드 시점 다시 맞추기(프리셋 yaw·pitch·fov 그대로, 북쪽 = 화면 위): 거리 = 8꼭짓점이 여백 안에 드는 가장 가까운 거리(이분 탐색),
+## 그리고 그 거리마다 카메라를 **자기 평면(오른쪽·위)으로 옮겨 투영한 상자 범위의 가운데를 화면 가운데로**(_centred_board_xform).
+## P3-G 단계 3(Queen — P3-V 실측): 예전에는 바라보는 점 = 상자 가운데(3D)라 원근 때문에 투영 범위가 아래로 치우쳐(아래 꼭짓점만 6 % 여백에
+## 닿고 위 13~16 %가 비어) 상자가 BoardFrame 높이의 약 79 %만 채웠다. 맞춤은 frame_board·보드 상자·90° 돌리기·뷰포트 크기 바뀜에서만 —
+## 실행 중에는 카메라가 움직이지 않는다(UI_UX_SPEC §4.7).
 func _refit_board() -> void:
 	var preset: Array = CameraTuning.BOARD_PRESETS[_board_preset]
 	_camera.fov = float(preset[2])
@@ -705,15 +710,46 @@ func _refit_board() -> void:
 		center += c
 	center /= float(corners.size())
 	var arm := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var view_basis: Basis = _board_view_xform(center, arm, 1.0).basis     # 방향(맞춤 동안 바뀌지 않음)
 	var lo: float = CameraTuning.BOARD_DIST_MIN
 	var hi: float = CameraTuning.BOARD_DIST_MAX
+	var best: Transform3D = _centred_board_xform(center, arm, view_basis, hi, corners)
 	for _i: int in range(CameraTuning.BOARD_FIT_STEPS):
 		var mid: float = (lo + hi) * 0.5
-		if _board_fits(_board_view_xform(center, arm, mid), corners):
+		var xf: Transform3D = _centred_board_xform(center, arm, view_basis, mid, corners)
+		if _board_fits(xf, corners):
 			hi = mid
+			best = xf
 		else:
 			lo = mid
-	_board_xform = _board_view_xform(center, arm, hi)
+	_board_xform = best
+
+
+## 상자 가운데에서 팔 방향으로 dist 떨어진 자리에서 시작해, 방향은 그대로 두고 카메라를 자기 오른쪽·위로 옮겨 8꼭짓점 투영 범위
+## (정규 좌표 x·y의 최소~최대)의 가운데를 0으로. 원근이라 점마다 깊이가 달라 한 번에 맞지 않으므로 평균 깊이로 몇 번 되풀이한다
+## (BOARD_CENTRE_STEPS번 또는 어긋남 < BOARD_CENTRE_EPS). 꼭짓점이 카메라 뒤면 그 자리 그대로 — _board_fits가 거른다.
+func _centred_board_xform(center: Vector3, arm: Vector3, view_basis: Basis, dist: float, corners: PackedVector3Array) -> Transform3D:
+	var eye: Vector3 = center + arm * dist
+	var t: float = tan(deg_to_rad(_board_fov()) * 0.5)
+	var aspect: float = _aspect()
+	for _k: int in range(CameraTuning.BOARD_CENTRE_STEPS):
+		var xf := Transform3D(view_basis, eye)
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var depth: float = 0.0
+		for c: Vector3 in corners:
+			var p: Vector3 = board_ndc(c, xf)
+			if p.z <= CameraTuning.NEAR:
+				return xf
+			lo = lo.min(Vector2(p.x, p.y))
+			hi = hi.max(Vector2(p.x, p.y))
+			depth += p.z
+		depth /= float(corners.size())
+		var mid: Vector2 = (lo + hi) * 0.5
+		if absf(mid.x) < CameraTuning.BOARD_CENTRE_EPS and absf(mid.y) < CameraTuning.BOARD_CENTRE_EPS:
+			return xf
+		eye += view_basis.x * (mid.x * depth * t * aspect) + view_basis.y * (mid.y * depth * t)
+	return Transform3D(view_basis, eye)
 
 
 ## 정북(−Z)이 화면 위가 되도록 바라보는 변환(top_down 80°에서도 위 방향 = 북쪽 쪽)

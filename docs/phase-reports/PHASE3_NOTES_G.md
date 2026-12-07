@@ -6,7 +6,7 @@
 > §13(내 ID 표) · TEST_PLAN v0.7.8 §3.4·§3.9·§3.13·§5.7 · ARCHITECTURE v0.9.7 §5.14.2(T7·T13·T14·T18)·§5.14.3·§5.14.5·§7.4 · PERFORMANCE_PLAN
 > §5.7·§7 BENCH-07 · UI_UX_SPEC WF-10. 기준 커밋 `bb3435e`(worktree = main 끝 확인). 브랜치 `worktree-agent-a70737c86189571cc`.
 > Queen 알림(작업 중): 일시정지 「다시 실행」「처음 자리로」 키 = P3-V `puzzle.json`의 `core.ui.restart`·`core.ui.reset`(ui.json에 두지 않음) ·
-> 마지막 CI 전에 main(1156d28) 병합.
+> 마지막 CI 전에 main(1156d28) 병합 · **덧붙임**: `presentation/camera` 소유 — 보드 카메라 맞춤을 투영한 상자 가운데로(P3-V 실측 79 %) + ID 없는 시험(§3 N-G23).
 
 ## 1. 진행
 
@@ -19,7 +19,8 @@
 | D. 견본 모듈 `tests/fixtures/modules/p3_engine/engine_lab`(8 스테이지) | 완료 | 메커닉 18종·구름·3별 기준 해답 |
 | E. 계획 ID 42개 | 완료(전부 통과 — §6) | IT-CE 15 · 엔진 보드 25 · LK-T06 · PB-T07 |
 | F. 결함 수정(N-G08 실험 블록) | 완료 | `415127b` |
-| G. 변이 · main 병합 · run_ci `--phase 3` | 진행 | §7·§8 |
+| G. 변이 · main 병합 · run_ci `--phase 3` | 완료 | §7·§8 — 1회째 매개변수 시험 3개가 추출되지 않아 고침(N-G22) |
+| H. (Queen 덧붙임) 보드 카메라 투영 가운데 맞춤 + 시험 | 완료 | N-G23 |
 
 ## 2. 만든 것
 
@@ -72,6 +73,27 @@
 - **N-G18 견본 모듈 스테이지 잠금**: P3에는 완료 기록(평가 사슬 P4)이 없어 "앞 스테이지 완료" 잠금이 풀리지 않는다 → 견본 8개 모두 `unlock {mode: all, requires: []}`(언제나 열림).
 - **N-G19 IT-CE-10**: "컨트롤러 정상 종료(CLOSED)" = 씬 해제 뒤 `controller.close()`(리그 세션은 StageManager 밖에서 조립 — GM-4 close_stage가 부르는 것과 같은 호출) → stop 보고서 1개·CLOSED·ERROR 0·고아 0.
 - **N-G20 LK-T06 "해제된 노드의 트윈"** = 해제 전에 트리가 처리 중이던 트윈 전부(이 시험 트리에는 퍼즐 씬 것만 — 명령 Tween·소개 반짝임·카메라 소개). 보드에 목표 깃발·보석을 둬 반짝임 트윈도 생기게 했다.
+- **N-G22 매개변수 시험 → 함수 안 반복**: GdUnit `test_parameters` 꼴(IT-CE-13 phase 4 · IT-CE-14 이벤트 15 · INST-T01 L1 7)은 계획 ID 추출기·V6 정적
+  개수가 한 시험으로 보지 않는다(1회째 CI: `missing_in_source` INST-T01·IT-CE-13·IT-CE-14 · R2 placement 3 · V6 `xml 32/15`·`31/25`) → 같은 입력을
+  함수 안 반복으로(경우마다 실패 메시지에 이름). 판별력 변이 결과는 그대로(CE-m2 = IT-CE-14).
+- **N-G23 보드 카메라 = 투영한 상자 가운데**(Queen 덧붙임 — P3-V 실측): `CameraController._refit_board`가 바라보는 점 = 맞춤 상자 가운데(3D)라
+  원근으로 투영 범위가 아래로 치우쳐 아래 꼭짓점만 6 % 여백에 닿고 위가 13~16 % 비었다. → 거리 이분 탐색은 그대로, **거리마다 방향(yaw·pitch·fov·북쪽 위)을
+  바꾸지 않고 카메라를 자기 오른쪽·위로 옮겨 8꼭짓점 투영 범위(정규 좌표 최소~최대)의 가운데를 0으로**(`_centred_board_xform` — 점마다 깊이가 달라 평균 깊이로
+  최대 12번, 어긋남 < 0.0005). 맞춤 시점은 그대로(frame_board·상자·돌리기·크기) — 실행 중 움직임 없음. 측정(`build/scratch/p3g/cam_probe.gd`, iso_default,
+  실제 BoardView N×N 상자, 프레임 = BoardFrame 사각형):
+
+  | 프레임(창) | 보드 | 전: 위·아래 여백 · 높이 채움 · 가운데 어긋남 · **가운데 칸** | 후: 같은 값 |
+  |---|---|---|---|
+  | 608×536(1280×720 Compact) | 5×5 | 13.2 %·6.0 % · 80.8 % · −3.6 % · **47.8×39.8 px** | 6.0 %·6.0 % · 88.0 % · 0.0 % · **52.5×42.8 px** |
+  | 〃 | 8×8 | 14.7 %·6.0 % · 79.3 % · −4.3 % · **35.3×29.6 px** | 6.0 %·6.0 % · 88.0 % · 0.0 % · **39.8×32.6 px** |
+  | 〃 | 12×12 | 15.7 %·6.0 % · 78.3 % · −4.9 % · **25.7×21.5 px** | 6.7 %·6.7 % · 86.6 % · 0.0 % · **29.1×23.5 px**(가로가 묶음) |
+  | 1008×848(1920×1080 Regular) | 5×5 | 같은 비율 · **75.6×62.9 px** | 88.0 % · **83.0×67.7 px** |
+  | 〃 | 8×8 | · **55.9×46.9 px** | 88.0 % · **63.0×51.6 px** |
+  | 〃 | 12×12 | · **40.7×34.0 px** | 88.0 % · **46.7×37.8 px** |
+
+  가운데 칸이 약 10~13 % 커졌다(거리 8×8 23.3 → 20.8 m). 시험 `tests/unit/presentation/puzzle/test_board_camera_fit.gd`(ID 없음 2): 보드 5·8·12 ×
+  프레임 608×536·1008×848(+ 창 비율 1280×720·1920×1080) × 프리셋 4 — 세로(가로) 가운데 어긋남 ≤ 프레임 2 %, 8꼭짓점 모두 안·여백 ≥ 6 %, 빡빡함,
+  방향·fov 그대로·북쪽 위 / 프레임이 흘러도 보드 시점 불변. P3-C의 `test_board_presenter.gd` 맞춤 시험(여백·빡빡함)도 그대로 통과. P3-V의 UX-A10 파일은 건드리지 않았다.
 - **N-G21 행 밖 최소 변경 1건**(따로 커밋 `449da3e` — 되돌릴 수 있게): P1 `tests/unit/application/stage/test_stage_manager.gd`가 `request_hint()`의 스텁 반환(`not_implemented`, 주석 "# P3")을 기대 → 구현 결과 `no_hint`로 한 줄.
 
 ## 4. 계약/도구 변경 요청 · Queen 결정 요청
@@ -130,6 +152,7 @@
 | 〃 | CE-m3 구름이 gone이 될 때 몸통 숨기기 빠뜨림(`tween_state`) | IT-CE-12 |
 | 〃 | CE-m4 컨트롤러가 디스패치 직후 표현을 기다리지 않고 완료 처리 | IT-CE-01·02·07·10·12 |
 | 〃 | CE-m5 `cause: tick` 상태 변화를 EntityView에 넘기지 않음 | IT-CE-12(4 실패) |
+| test_board_camera_fit(ID 없음) | CAM-m1 가운데 맞추기 끔(되풀이 0) · CAM-m2 여백 6 % → 4.5 %로 맞춤 · CAM-m3 세로 이동 빠뜨림 | 각각 `iso_default 5x5 frame 608x536 vertical centre off -0.0359` · `… outside margin` · 세로 어긋남 |
 | 〃 | (처음 CE-m3 — **살아남음**) `EntityView.apply_state`의 구름 분기 끔 | 통과 — apply_state는 sync_to(처음·멈춤·처음으로) 길이고 IT-CE-12는 명령마다 트윈 길을 본다 → 트윈 길 변이 CE-m3·m5로 바꿨다(시험 보강 아님 — 변이가 잘못된 길을 겨눔) |
 | test_engine_on_board | EB-m1 goals_not_met `node_id` 안 채움 | EC-T04 `test_run_goals_not_met` |
 | 〃 | EB-m2 `allow_experimental`을 검증 문맥에 안 넣음(N-G08 이전) | REG-T10 `test_extension_block_data_only` |
@@ -155,3 +178,7 @@
 | `… --add …/test_visual_asset_keys.gd --add res://tests/unit/presentation/procedural` | `14 test cases \| 0 failures`(P2 생성기·자산 키 시험 포함) |
 | `… --add …/test_stage_session_engine.gd` · `…/test_puzzle_flow.gd` | 7 · 6 `\| 0 failures` |
 | 넓게(`tests/unit/application`·`coding`·`presentation/puzzle`·`procedural`·`integration/scene`·`app`·`unit/localization`) — 중간 | `365 test cases \| 2 failures` = P1 `test_stage_manager`의 스텁 기대(→ N-G21로 고침) · **L10N-T03**(Q-G1 — Queen 지시로 남김) |
+| `python3 docs/_shared/review/r1/run_all.py`(메모 표기 고친 뒤) | 종료 0, `checks=192 passed=192 findings=0` · `R1 ALL PASS` |
+| **`tools/ci/run_ci.sh --phase 3`(1회째 — 커밋 `c2091f5`, main 병합 뒤, 깨끗한 트리)** | run `20261207T105848Z-c2091f5-p3hw` — `CI_VERDICT RESULT: FAIL failed_checks=6`: V2·V5(C6 실패 1 = **L10N-T03** — Q-G1) · **V6** `xml=976 static=953`(매개변수 시험 — N-G22) · R1 `missing=20`(남의 17 + **내 3: INST-T01·IT-CE-13·IT-CE-14** — 매개변수 꼴) · **R2 `placement=3`**(같은 원인) · R3 `not_executed=5`(창 모드 P1·P2)·`failed=1`(L10N-T03). V1·V3·V4·V7~V11·PI·L1(`violations=0 files=418`)·T1·R4·G1 pass. C6 436,342 ms(시작 load average 16.05 — 다른 작업자 동시 실행) → N-G22로 고쳐 다시 |
+| 고친 뒤 `run_tests.sh --add …/test_engine_rig_sync.gd --add …/test_engine_on_board.gd` | `40 test cases \| 0 failures`(= 15 + 25 — 매개변수 없음) |
+| `… --add res://tests/unit/presentation/puzzle --add …/test_engine_rig_sync.gd --add …/test_puzzle_leaks.gd`(카메라 고친 뒤) | `31 test cases \| 0 failures`(P3-C 맞춤 시험 포함) |

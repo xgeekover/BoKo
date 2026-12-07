@@ -104,5 +104,7 @@ const BOARD_ACTOR_HEIGHT: float = 1.2     # 보코 키(m) — 맞춤 상자 높�
 const BOARD_DIST_MIN: float = 1.0
 const BOARD_DIST_MAX: float = 200.0
 const BOARD_FIT_STEPS: int = 40           # 거리 이분 탐색 횟수
+const BOARD_CENTRE_STEPS: int = 12        # 거리마다 투영 상자 가운데 맞추기 되풀이 상한(P3-G — 원근 보정)
+const BOARD_CENTRE_EPS: float = 0.0005    # 투영 범위 가운데 어긋남 허용(정규 좌표 — 화면 높이의 0.025 %)
 const BOARD_INTRO_SEC: float = 1.2        # 스테이지 시작 소개: 보코 가까이 → 보드 전체(GAME_DESIGN §4.2.2)
 const BOARD_INTRO_NEAR: float = 3.0       # m — 소개 시작 거리(보코 가슴에서)
