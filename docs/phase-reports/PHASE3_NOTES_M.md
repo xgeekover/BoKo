@@ -247,3 +247,13 @@
 | M-b | `run_bench.sh` 퍼즐 실행 이름 조각 줄 지움(허브처럼 `hub`) | `test_bench_launcher.gd` | `test_puzzle_runs_are_named_and_planned FAILED — Expecting: '-BENCH-09puzzleB_edit-r1-headroom-1920-low'` (2 failures) |
 | M-c | `DRAWN_MIN_RATIO` 0.9 → 0.0(창 그리기 점검이 아무것도 안 잡음) | `test_summarize_bench.gd` | `test_runs_that_did_not_draw_are_flagged FAILED — Expecting: do contains '창 그리기 부족 1/5'` (2 failures) |
 | — | 되돌린 뒤 | 세 suite | `test_summarize_bench` 6/6 · `test_bench_launcher` 8/8 · `test_bench_runner_smoke` 4/4 통과(§5.1 — 15:00Z 전 실행, 그 뒤 고친 코드는 아래 검증 실행에서 다시) |
+
+## 11. 검증 (측정 아님)
+
+- 15:58:10~16:06Z, 커밋한 깨끗한 트리 `11bd64d`: `tools/ci/run_ci.sh --phase 3`(headless) → run **`20261207T155810Z-11bd64d-mg9w`** ·
+  `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3만**(`not_executed=9 failed=0` — 모두 창 모드 ID: ES-T05·IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·SCN-03·UX-A03·UX-A09) ·
+  **R1 `required=428 missing=0`** · V1~V11(testcase **1017** — 측정 기준 1013 + 이 작업의 시험 4, orphans 0) · PI · L1(`violations=0 files=453`) · T1 · R2 · R4 · R5 ·
+  **G1 `commit=11bd64d dirty=False`** pass · `required_tests.json`: required 428 · found_in_source 428 · executed_passed **419** · missing_in_source [] · failed [] ·
+  not_executed = 위 창 모드 9.
+- 이 실행의 C6 473,029 ms는 **측정 표에 넣지 않는다**(검증용 — Queen 지시). 새 시험 몫 참고: 퍼즐 장면 연기 시험 `test_puzzle_scene_runs_layout_a_and_b` 6.1 s.
+- 이 메모의 이 절만 그 뒤 커밋에 더했다(문서).
