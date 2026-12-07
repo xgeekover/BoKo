@@ -1,0 +1,99 @@
+{
+  "format": "boko.text_limits",
+  "schema_version": 1,
+  "note": "글자 수 상한 범주 표(UI_UX_SPEC §9.3 L-3 — Queen D-065 Q10 (a), 도구 몫 P3-K 단계 6b). 정본 = UI_UX_SPEC §1.3 표(요소 → ko·en 상한·줄 수) — 이 파일은 그것을 키 접두(정규식)로 옮긴 기계용 사본이다. 판정: 키마다 위에서부터 처음 맞는 규칙 하나, 맞는 규칙이 없으면 실패(§1.3 범주 밖). ko·en = 글자 수 상한(공백 포함 유니코드 문자 수, 자리표시자 {x} = placeholder_chars자), null = 길이 검사 없음(제품명·슬로건 원문 — TEST_PLAN PS-T13). sentence_rule = 아이에게 하는 말(UX-R13 한 문장 ≤ 30자·말풍선 ≤ 2문장). 읽는 곳: UX-A07(지금은 tests/integration/ui/test_puzzle_translation_keys.gd RULES가 같은 내용 — tests/unit/tools/test_text_limits.gd가 대조) · P4 모듈 카탈로그 검사(MODULE_SYSTEM §12.3 MT-130~137). 게임 데이터가 아니다(DATA_MODEL 변경 불필요).",
+  "placeholder_chars": 2,
+  "rules": [
+    {
+      "key_regex": "^core\\.brand\\.",
+      "category": "brand(PS-T13 원문)",
+      "ko": null,
+      "en": null,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.ui\\.toast\\.",
+      "category": "toast",
+      "ko": 24,
+      "en": 52,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.(ui\\.notice|parent|module)\\.|^core\\.settings\\..*\\.desc$",
+      "category": "guardian",
+      "ko": 80,
+      "en": 170,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.block\\.[a-z_]+\\.name$|^core\\.(func|var)\\.|^core\\.mechanic\\.[a-z_]+\\.name$",
+      "category": "block_name",
+      "ko": 8,
+      "en": 18,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.block\\.[a-z_]+\\.input\\.",
+      "category": "chip",
+      "ko": 5,
+      "en": 12,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.block\\.[a-z_]+\\.desc$",
+      "category": "block_desc",
+      "ko": 30,
+      "en": 64,
+      "sentence_rule": true
+    },
+    {
+      "key_regex": "^core\\.block\\.[a-z_]+\\.help$|^core\\.learn\\.",
+      "category": "long",
+      "ko": 120,
+      "en": 260,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.(fail|validate|warn|debug|editor)\\.|^core\\.ui\\.fail\\.",
+      "category": "explain",
+      "ko": 30,
+      "en": 64,
+      "sentence_rule": true
+    },
+    {
+      "key_regex": "^core\\.(goal|mechanic)\\.",
+      "category": "summary",
+      "ko": 30,
+      "en": 64,
+      "sentence_rule": true
+    },
+    {
+      "key_regex": "^core\\.(dialog|ui)\\.([a-z_]+\\.)*title$|^core\\.settings\\.",
+      "category": "title",
+      "ko": 10,
+      "en": 24,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.dialog\\.[a-z_]+\\.body$",
+      "category": "dialog",
+      "ko": 40,
+      "en": 90,
+      "sentence_rule": true
+    },
+    {
+      "key_regex": "^core\\.ui\\.(status|step|event|rhythm|banner|test_scene|loading|slot|cursor)\\.|^core\\.ui\\.(block_count|palette\\.limit_reached)$",
+      "category": "line",
+      "ko": 30,
+      "en": 64,
+      "sentence_rule": true
+    },
+    {
+      "key_regex": "^core\\.(ui|dialog)\\.",
+      "category": "button",
+      "ko": 6,
+      "en": 14,
+      "sentence_rule": false
+    }
+  ]
+}
