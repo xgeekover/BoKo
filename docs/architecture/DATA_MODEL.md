@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.4, Phase 3 착수 계약)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.5, Phase 3 단계 6 정본 맞춤)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) · v0.7.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 메모리 객체·Core 상수·문구 규칙만 — 파일 형식·`schema_version` 불변, §17) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -143,6 +143,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
   "keys": [
     { "key": "core.rig.boko", "kind": "rig", "source": "procedural:boko" },
     { "key": "core.visual.timed_platform", "kind": "visual", "source": "procedural:cloud_platform" },
+    { "key": "core.visual.npc", "kind": "visual", "source": "res://presentation/puzzle/entity_view.gd" },
     { "key": "core.mat.grass_top", "kind": "mat", "source": "res://assets/materials/grass_top.tres",
       "module_scene_dependency": true }
   ] }
@@ -152,7 +153,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 |---|---|---|---|---|
 | `key` | string | Y | — | 위 정규식. 파일 안 유일 |
 | `kind` | Enum{`mesh`,`rig`,`visual`,`mat`,`fx`,`sfx`,`music`,`tex`} | Y | — | 키의 둘째 마디와 같아야 함(`core.<kind>.*`). `visual` = 메시+애니메이션 묶음(타일·오브젝트 표현), `mat` = 머티리얼, `tex` = 텍스처 |
-| `source` | string | Y | — | `procedural:<생성기 키>`(D-014) 또는 `res://` 경로(Core 자산) |
+| `source` | string | Y | — | `procedural:<생성기 키>`(D-014) 또는 `res://` 경로(Core 자산). **`visual` 종류에서 메시 생성기가 없는 모습**(v0.7.5 — Queen D-065 Q14 (b), P3-G N-G07·CR-G1)은 그 모습을 만드는 **Core 스크립트의 `res://` 경로**를 적는다: 리그로 그리는 `core.visual.npc` = `res://presentation/puzzle/entity_view.gd`(`EntityView.SCRIPT_PATH` — 리그 `core.rig.npc_basic`), 그리지 않는 `core.visual.tile_void` = `res://presentation/puzzle/board_view.gd`. 그 밖 `visual`의 `procedural:` 키 = 그 종류의 대표 메시 생성기(`EntityView.primary_generator`·`BoardView` 타일 조각 — 시험이 표와 코드를 대조) |
 | `module_scene_dependency` | bool | N | false | true면 **모듈 씬이 `ext_resource`로 직접 참조해도 되는** Core 공개 리소스(`source`가 `res://`일 때만). 모듈 씬의 그 밖 Core 경로 의존은 오류(`SECURITY_SCENE_EXTERNAL_DEPENDENCY`, MODULE_SYSTEM §2.1). Godot 씬은 의존을 `res://` 절대 경로로 쓰므로 이 표가 허용 목록이다(REQ-MOD-002, MODULE_SYSTEM DMP-4) |
 
 초기 키 목록(값)은 GAME_DESIGN(NPC 리그 5종·`core.rig.tangly`·NPC 액세서리·꾸미기 메시·`core.visual.timed_platform` 등, DM-GD-11)과 UI_UX_SPEC이 채운다. 자산 키 첫 두 마디(`core.mesh`·`core.rig`·`core.visual`·`core.mat`·`core.fx`·`core.sfx`·`core.music`·`core.tex`)는 **번역 키가 아니다** — §3.2에서 예약 제외한다.
@@ -222,6 +223,8 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `core.fail.<code>` / `core.fail.<code>.hint` | 종료 실패 설명·다음에 해 볼 것(§10.6) | `core.fail.fell_void` |
 | `core.fail.<code>.<variant>` | 실패 메시지 변형(§10.6 표): `core.fail.goals_not_met.<goal_type>`, `core.fail.fell_void.conveyor`, `core.fail.fell_void.vanish`, `core.fail.value_out_of_range.input` | `core.fail.goals_not_met.reach` |
 | `core.fail.forever_limit` | `repeat_forever` 안에서 한도에 닿았을 때의 메시지(코드는 원래 한도 코드 그대로 — §7.5) | |
+| `core.fail.<code>.<variant>.hint` · `core.fail.forever_limit.hint` | 변형 메시지의 "해 볼 것"(v0.7.5 — Queen D-058 CR-E2, CODING_ENGINE §10.2 `tip_key`): **변형 키 + `.hint`**. 변형이 아니면 `core.fail.<code>.hint` | `core.fail.fell_void.vanish.hint` |
+| `core.fail.cheer.<name>` · `core.validate.cheer` | 설명 머리말(위로 한마디 — CODING_ENGINE §10.2 `cheer_key`): 종료 실패 = `core.fail.cheer.so_close`·`.almost`·`.its_ok`를 돌아가며, 검증 안내 = `core.validate.cheer`, 비종료 경고는 머리말 없음. **예약 이름(v0.7.5 — CR-E2)** — `cheer`는 실패 코드(§10.6)·검증 코드(§10.7)가 아니다(코드 목록 대조에서 뺀다) | `core.fail.cheer.so_close` |
 | `core.warn.<code>` / `core.warn.<code>.<reason>` | 비종료 경고(§10.6) — `reason`은 `actor_blocked.reason`·`interacted_nothing.reason`·문 `needs` 값 | `core.warn.blocked.wall`, `core.warn.door_locked.needs_key` |
 | `core.validate.<code>` | 프로그램 검증 메시지(§5.5, CODING_ENGINE §4.2·§4.3) | `core.validate.empty_slot` |
 | `core.debug.*` | 디버거 조건 설명·한 단계 정보(CODING_ENGINE §9.3) | `core.debug.sense.blocked.void` |
@@ -728,7 +731,7 @@ AST(JSON):
 | `states` | Array[string] | entity: N | `[]` | 상태 목록(예: `closed`/`open`) | 비었으면 상태 없음 |
 | `default_state` | string | 조건 | — | `states`가 있으면 필수 | `states` 안 |
 | `properties_by_state` | object(state→MechanicProps) | 조건 | — | 상태별 속성. 빠진 키는 `properties` → 타일 속성 순으로 물려받음 | 키 ⊆ `states` |
-| `params` | Array[InputParam 형식] | N | `[]` | 스테이지 배치 때 줄 수 있는 파라미터(§4.4 InputParam과 같은 형식, `accepts_expression` 없음) | |
+| `params` | Array[InputParam 형식] | N | `[]` | 스테이지 배치 때 줄 수 있는 파라미터(§4.4 InputParam과 같은 형식, `accepts_expression` 없음). **파라미터 타입**(v0.7.5 — Queen D-058 CR-B4, P3-B N-B02): InputParam의 `int`·`bool`·`enum`·`text`에 더해 메커닉 전용 넷 — `entity_list`(엔티티 id 배열 — 스위치 `links`) · `item_list`(아이템 값 배열 — NPC `accepts`, **`values` 필수** = 고를 수 있는 아이템) · `ns_id`(NsId — NPC `npc_id`) · `loc_key`(LocKey — NPC `line_key`) | 배치 값 검사 = MODULE_SYSTEM(모르는 파라미터 = `STAGE_BAD_ENTITY_PARAM`) |
 | `interaction` | Interaction\|null | N | null | `interact` 명령에 대한 반응 | |
 | `on_enter` | OnEnter\|null | N | null | 액터가 칸에 들어왔을 때 효과 | |
 | `collect` | Collect\|null | N | null | 수집형(보석·열쇠·소포·연료) | |
@@ -775,7 +778,7 @@ AST(JSON):
 | 점프(`jump`) | 언제나 앞 **1칸**, 높이 차 −1·0·+1만(틈 건너기 없음). \|Δh\| ≥ 2 → `actor_blocked(reason=height)` + 경고 `too_high`. 그 밖 판정은 이동과 같은 순서 **[CE 확정 §8.4, K-3]** |
 | `sense_blocked` | 앞 칸이 (보드 밖 ∨ `passable=false` ∨ `hazard≠none` ∨ `sense_blocked=true` ∨ 높이 차 ≠ 0)이면 참 — "`move_forward` 하면 제대로 한 칸 가지 못하는가"(`void`·`water`·접힌 다리·**다음 틱에 없을** 구름 발판도 참 — TP-5). `reason` 순서표는 CODING_ENGINE §8.3 **[U-DM-01 해소]** |
 | `sense_item` | 선 칸에 `sense_item=true`이고 아직 수집되지 않은 오브젝트가 있으면 참(코인은 자동 수집이라 제외) |
-| `sense_goal` | 선 칸이 목표 칸(`goal` 타일 ∪ `reach` 목표의 `cell`)이면 참(`on_goal`), 아니면 스테이지 목표를 **모두** 이뤘으면 참(`goals_met`) **[CE 확정 §8.3]** |
+| `sense_goal` | 선 칸이 목표 칸(`goal` 타일 ∪ `reach` 목표의 `cell`)이면 참(`on_goal`), 아니면 스테이지 목표가 **1개 이상이고 모두** 이뤄졌으면 참(`goals_met` — v0.7.5 Queen D-058 Q-E3: 빈 목록은 참이 아니다) **[CE 확정 §8.3]** |
 | `interact` 대상 고르기 | 후보 = 선 칸(`reach=here`·`collect.mode=interact`) → 앞 칸(`reach=front`). **조건이 맞는 규칙이 있는 첫 후보**에 적용. 어디에도 맞는 규칙이 없으면 첫 후보 기준 경고(`interacted_nothing` 또는 `door_locked`), 후보가 없으면 `interacted_nothing{reason: nothing_here}` **[CE 확정 §8.5]** |
 | 막힘·높이 초과·빈손·잠긴 문 | **비종료 경고**(보코 제자리, 프로그램 계속, 같은 블록의 남은 단위 명령은 건너뜀) **[D-032, U-DM-02 해소]** |
 | 낙하·물·연료 소진·컨베이어 고리 | **종료 실패**(그 명령의 나머지 처리 중단) **[D-032]** |
@@ -794,7 +797,7 @@ AST(JSON):
 | TP-4 | 프로그램이 끝나면(또는 `goals_met`으로 끝나면) 틱이 더 넘어가지 않으므로 그 뒤에 발판이 사라져도 떨어지지 않는다. 목표 판정은 끝난 순간의 상태로 한다 |
 | TP-5 | **감지 시점(D-031, U-DM-17 해소)**: `sense_blocked`는 "지금 앞으로 가면 괜찮나?"를 답하므로 **다음 이동이 판정될 틱(`tick + 1`) 기준**으로 앞 칸의 `cycle` 엔티티 상태를 본다(그 틱에 `gone`인 발판 = `reason: void`, `entity_id` = 그 발판) → 감지 결과와 바로 다음 `move_forward`의 결과가 **늘 일치**한다. 감지 자체는 틱을 올리지 않는다. `sense_item`·`sense_goal`은 **현재 상태** 기준(발밑·목표는 지금 이미 정해져 있다). 화면의 "곧 사라짐" 예고(UI_UX_SPEC §6.15)와 같은 정보다 |
 | TP-6 | 배치: `allowed_tiles = [void]`, 칸당 1개(그 칸에 다른 엔티티 없음), `state`를 주면 오류(`STAGE_BAD_ENTITY_STATE` — 파생 상태). 액터 시작 칸에 둘 수 있는 것은 **틱 0에 `solid`인** 발판뿐(`STAGE_ACTOR_START_INVALID`). 시간에 따른 실제 통과 여부는 기준 해답 실행(D-021)이 확인한다 |
-| TP-7 | **무한 반복 감지 열쇠**(CODING_ENGINE §5.9 `endless_loop`): 보드 부분 = `BoardSnapshot`에서 `tick`을 빼고 **`tick mod L`**을 넣은 것. `L` = 그 스테이지 모든 `cycle` 엔티티 `period`의 최소공배수(없으면 1, 최대 lcm(2..8) = 840). 다음 동작이 (VM 상태, 보드 상태, `tick mod L`)로만 정해지므로 같은 열쇠의 재등장 = 끝나지 않음의 증명이 그대로 성립한다. 열쇠는 `ProgramWorldPort.state_key()`가 만든다(L은 보드만 안다 — ARCHITECTURE §5.2). **정의(v0.5, AR3-020)**: `state_key()` = `BoardSnapshot.to_dict()`에서 `tick` 값만 `tick mod L`로 바꾼 정규 직렬화(키 정렬) — 스냅숏과 **따로 만든 직렬화를 쓰지 않는다**. 그래서 증명의 전제("열쇠가 다음 동작을 정하는 상태를 빠짐없이 담는다")가 §10.5의 스냅숏 완전성 하나로 모인다 |
+| TP-7 | **무한 반복 감지 열쇠**(CODING_ENGINE §5.9 `endless_loop`): 보드 부분 = `BoardSnapshot`에서 `tick`을 빼고 **`tick mod L`**을 넣은 것. `L` = 그 스테이지 모든 `cycle` 엔티티 `period`의 최소공배수(없으면 1, 최대 lcm(2..8) = 840). 다음 동작이 (VM 상태, 보드 상태, `tick mod L`)로만 정해지므로 같은 열쇠의 재등장 = 끝나지 않음의 증명이 그대로 성립한다. 열쇠는 `ProgramWorldPort.state_key()`가 만든다(L은 보드만 안다 — ARCHITECTURE §5.2). **정의(v0.5, AR3-020)**: `state_key()` = `BoardSnapshot.to_dict()`에서 `tick` 값만 `tick mod L`로 바꾼 정규 직렬화(키 정렬) — 스냅숏과 **따로 만든 직렬화를 쓰지 않는다**. 그래서 증명의 전제("열쇠가 다음 동작을 정하는 상태를 빠짐없이 담는다")가 §10.5의 스냅숏 완전성 하나로 모인다. **캐시(v0.7.5 — Queen D-065 C6-5·Q1 (a), 정의 불변)**: BoardSimulation은 상태를 바꾸는 모든 경로에서 오르는 **상태 세대**를 두고, 같은 세대·같은 `L`이면 지난 열쇠 문자열을 재사용한다 — 같은 직렬화의 재사용일 뿐 별도 직렬화가 아니다(CODING_ENGINE §5.9 VM-E2e) |
 | TP-8 | 판정 식은 domain 순수 함수 하나(`TimedPlatformRule.is_solid(params: Dictionary, tick: int) -> bool`, `core/domain/board/rules/`)에만 있다. BoardSimulation과 화면의 박자 구슬(UI_UX_SPEC §6.15)이 같은 함수를 부른다(규칙 중복 금지) |
 
 ### 6.4 기준 메커닉 표 (BRIEF §5 전부 — `mechanics.json`의 초기 값, 타일 5 + 오브젝트 13 = 18종)
@@ -821,7 +824,7 @@ AST(JSON):
 | `door` | closed / open | closed F/T · open T/F | false | front: 열쇠 소비 → open (`requires_item=none`이면 스위치로만) | — | accepts (on=open) | `requires_item` | ground, goal |
 | `bridge` | retracted / extended | retracted: 아래 타일(void/water) 속성 그대로 · extended: T/F, hazard none | false | — | — | accepts (on=extended) | `orientation`: Enum{NS,EW} (표현용) | void, water |
 | `npc` | idle / served | F / T | false | front: 인벤토리에 `accepts` 아이템이 있으면 `deliver` → served, 없으면 말하기 | — | — | `npc_id`: NsId, `accepts`: Array[item], `line_key`: LocKey | ground |
-| `obstacle` | — | F / T | false | — (v1 밀기 없음) | — | — | `variant`: Enum{rock,crate} (표현용) | ground |
+| `obstacle` | — | F / T | false | `{reach: front, rules: []}`(v0.7.5 — Queen D-058 CR-B5: 앞 칸 후보는 되지만 맞는 규칙이 없다 → 앞 장애물에 손 쓰기 = 경고 `interacted_nothing{reason: not_usable}`, CODING_ENGINE §8.5. v1 밀기 없음) | — | — | `variant`: Enum{rock,crate} (표현용) | ground |
 | `conveyor` | on / off | true / false | false | — | on_enter(on): convey `dir` | accepts (on=on) | `dir`: Dir | ground |
 | `device` | off / on | true / false | false | here: off→on (끄기 없음) | — | — | — | ground |
 | `fuel_cell` | present | true / false | true | — | collect: interact, to resource `fuel`, `amount` | — | `amount`: int(기본 3, 1~9) | ground |
@@ -1071,7 +1074,9 @@ v1은 액터 1명(`actor_id` = `boko`)이다.
 | `max_run_ms` | int | **240000** | 1000 ~ 600000 | **1배속 환산** 실행 시간 = Σ(프레임 사이 실제 시간, 최대 250 ms로 자름) × 현재 속도. RUNNING·STEPPING·WAITING_PRESENTATION에서만 누적(일시정지·연출·끝 상태 제외). 느린 속도로 보는 아이가 손해 보지 않는다(CODING_ENGINE §7.3 LIM-T4). `RunReport.duration_ms`는 실제 시간 |
 | `frame_step_budget` | int | 200 | **10** ~ 2000 | 한 프레임에 처리할 VM 단계 수(화면 멈춤 방지 — M4 실측 1.1~1.2 ms/프레임, 저사양 값은 PERFORMANCE_PLAN이 조정) |
 
-덮어쓸 수 **없는** Core 상수(CODING_ENGINE LIM-2): 무한 반복 감지 항상 켬(`endless_loop`), 표현 감시 `max(8000, 8000/속도)` ms, 실행 기록 2,000개(§10.8), 프로그램 노드 300·깊이 12·함수 8·변수 8(§1.5), 정수 범위 ±9999.
+덮어쓸 수 **없는** Core 상수(CODING_ENGINE LIM-2): 무한 반복 감지 항상 켬(`endless_loop`), 표현 감시 `max(8000, 8000/속도)` ms(명령 표현 EC-W1·결과 연출 EC-W3 같은 값), 실행 기록 2,000개(§10.8), 프로그램 노드 300·깊이 12·함수 8·변수 8(§1.5), 정수 범위 ±9999. 코드 상수 이름(v0.7.5 기록 — Queen D-057 Q-6): `ExecutionLimits.MAX_NODES`·`MAX_DEPTH`·`MAX_FUNCTIONS`·`MAX_VARIABLES`·`TRACE_MAX`·`INT_MIN`·`INT_MAX`·`WATCHDOG_MIN_MS`, 스테이지 범위 표 = `ExecutionLimits.FIELDS`(필드 → [Core 기본, 하한, 상한]).
+
+**Core 전용 필드 `frame_time_cap_ms`**(v0.7.5 — Queen D-065 C6-4, CODING_ENGINE §6.7·§7.1): `float`, **제품 기본 2.0**(ms), 0 = 끔 — 한 `tick()` 안 VM 실행 시간 상한. **스테이지 `execution_limits`의 필드가 아니다**(위 표·`FIELDS`에 없다 — 스테이지 JSON에 쓰면 모르는 키 = `STAGE_LIMITS_INVALID`). `ExecutionLimits.merge(core, stage)`는 이 값을 `core`에서 그대로 옮긴다. HeadlessRunner(`VirtualClock`) 경로는 한도 사본에 0을 넣는다. 저장 형식이 아니므로(메모리 객체) `schema_version` 불변.
 
 **ResourceRules**: `fuel`: `{ "cost_per_move": int(기본 1), "cost_per_jump": int(기본 1), "max": int\|null }`. 있으면 액터 `resources.fuel` 필수.
 
@@ -1457,7 +1462,7 @@ modules/<module_id>/
 
 보드 상태 전체(초기화·표현 동기화·테스트 비교용): `actor`(`cell`, `h`, `facing`, `inventory`, `resources`), `entities`(Array: `id`, `type`, `cell`, `state`, `collected`: bool, `received`: Array[item] — NPC가 전달받은 아이템), `tick`(int — §6.3 TP-1, 실행 시작 0). 타일은 바뀌지 않으므로 스냅숏에 넣지 않는다(StageDefinition에서 다시 읽음).
 - `cycle` 메커닉(`timed_platform`)의 `state`는 **그 스냅숏 `tick`에서 계산한 값**이다(저장된 상태가 아님). `restore()`는 `tick`을 되돌리고 이 상태를 다시 계산한다 → 화면의 박자 표시(UI_UX_SPEC §6.15)는 `tick`과 엔티티 `params`만으로 그린다.
-- 무한 반복 감지 열쇠는 `ProgramWorldPort.state_key()`(§6.3 TP-7)로 만든다 — **스냅숏의 `to_dict()`에서 `tick`만 `tick mod L`로 바꾼 정규 직렬화**(v0.5 정의, 따로 만들지 않는다).
+- 무한 반복 감지 열쇠는 `ProgramWorldPort.state_key()`(§6.3 TP-7)로 만든다 — **스냅숏의 `to_dict()`에서 `tick`만 `tick mod L`로 바꾼 정규 직렬화**(v0.5 정의, 따로 만들지 않는다). **계산 자리(v0.7.5 기록 — Queen D-057 Q-6, P3 척추)**: `BoardSnapshot.canonical_string() -> String`(이 스냅숏의 정규 직렬화) · `BoardSnapshot.state_key(cycle_lcm: int) -> String`(TP-7 정의 그대로 — `BoardSimulation.state_key()`는 자기 스냅숏의 이것을 돌려주므로 "별도 직렬화 금지"가 코드로 지켜진다) · 정규 직렬화 자체 = `MsgCodec.canonical(v)`(§14 — 키 정렬·정수 그대로). BoardSimulation의 상태 세대 캐시(TP-7)는 이 결과를 재사용할 뿐이다.
 - **완전성 계약**(v0.5, AR3-020): `BoardSnapshot`은 **다음 동작을 정하는 보드 상태를 빠짐없이** 담는다 — `restore(snapshot())` 뒤 이어 실행한 결과 == 끊지 않고 실행한 결과. BoardSimulation에 동작에 영향을 주는 필드를 더하면 이 표에도 더한다(빠뜨리면 무한 반복 감지가 거짓 양성을 낼 수 있다). 속성 테스트는 CODING_ENGINE §13.
 
 ### 10.6 FailureInfo — 실패·경고 설명 ("어디서·왜", 원문 §2.3 방식 B·§5.3)
@@ -1487,7 +1492,7 @@ modules/<module_id>/
 | `fell_water` | ✔ | 물로 이동(컨베이어 포함) | BoardSimulation |
 | `out_of_fuel` | ✔ | 연료 부족 | BoardSimulation |
 | `conveyor_loop` | ✔ | 한 명령 안에서 같은 컨베이어 칸을 다시 지남 | BoardSimulation |
-| `goals_not_met` | ✔ | 프로그램이 끝났는데 목표 미달(`message_args.goal_index`·`goal_type`) | StageEvaluator(`goals_not_met_failure()`) |
+| `goals_not_met` | ✔ | 프로그램이 끝났는데 목표 미달 — 첫 미달 목표 기준 `message_args` = `goal_index`·`goal_type`·`current`·`required`·`left`(+ `resource_at_least`는 `need`·`have`, v0.7.5: `reach`는 **`n`** = 끝 스냅숏의 보코 칸 ↔ 목표 칸 맨해튼 거리(`cell` null이면 가장 가까운 `goal` 타일 — Queen D-065 Q6 (a)), `collect_all`·`collect_count`는 **`item`** = 대상 `entity_type`(R-β ⑤ — 문장 `{item}`)). `node_id` = 마지막 보이는 단계의 문장, `command_seq` = 마지막 명령(없으면 null — 코드 값 −1) — 컨트롤러가 채운다(CODING_ENGINE EC-G2·§10.3) | StageEvaluator(`goals_not_met_failure()`) |
 | `step_limit` / `command_limit` / `call_depth_limit` / `time_limit` | ✔ | 실행 한도 초과(§7.11) | ProgramInterpreter / ExecutionController(`time_limit`) |
 | `endless_loop` | ✔ | 반복 머리에서 같은 전체 상태(VM + 보드 `state_key()`)가 다시 나타남 — 끝나지 않음이 증명된 프로그램을 한도 전에 멈춤(CODING_ENGINE §5.9, §6.3 TP-7) | ProgramInterpreter |
 | `value_out_of_range` | ✔ | 계산 결과가 입력 범위·정수 범위(±9999) 밖 | ProgramInterpreter |
@@ -1498,7 +1503,7 @@ modules/<module_id>/
 | `door_locked` | ✘ | 열쇠 없이 문 / 스위치 전용 문(`message_args.needs = key\|switch`) | BoardSimulation |
 
 - 종료 12개 + 경고 4개 = **16개**(`FailureCodes.ALL`, D-032). 표시 규칙·문구·보드/블록 표시는 CODING_ENGINE §10.3·§10.4, 최종 문장은 UI_UX_SPEC(톤 D-035).
-- **메시지 키 규칙**: 기본 `message_key = core.fail.<code>`(종료) / `core.warn.<code>`(경고), `hint_key = core.fail.<code>.hint`. 변형 키(코드는 그대로, 키만 바뀜): `core.fail.goals_not_met.<goal_type>`, `core.fail.fell_void.conveyor`, `core.fail.fell_void.vanish`, `core.fail.value_out_of_range.input`, `core.fail.forever_limit`(한도 코드가 `repeat_forever` 안에서 났을 때, §7.5), `core.warn.<code>.<reason>`(`blocked`·`interacted_nothing`의 reason, `door_locked`의 `needs`). 테스트(CODING_ENGINE DBG-T06)가 모든 코드·변형 키가 `ko`·`en` Core 카탈로그에 있는지 검사한다.
+- **메시지 키 규칙**: 기본 `message_key = core.fail.<code>`(종료) / `core.warn.<code>`(경고), `hint_key = core.fail.<code>.hint` — **변형 키면 화면의 "해 볼 것" = 변형 키 + `.hint`**(v0.7.5 — CR-E2, CODING_ENGINE §10.2 `tip_key`). 머리말 키 `core.fail.cheer.*`·`core.validate.cheer`는 예약 이름(§3.2 — 코드가 아니다). 변형 키(코드는 그대로, 키만 바뀜): `core.fail.goals_not_met.<goal_type>`, `core.fail.fell_void.conveyor`, `core.fail.fell_void.vanish`, `core.fail.value_out_of_range.input`, `core.fail.forever_limit`(한도 코드가 `repeat_forever` 안에서 났을 때, §7.5), `core.warn.<code>.<reason>`(`blocked`·`interacted_nothing`의 reason, `door_locked`의 `needs`). 테스트(CODING_ENGINE DBG-T06)가 모든 코드·변형 키가 `ko`·`en` Core 카탈로그에 있는지 검사한다.
 
 사용자의 **중지(Stop)**는 실패가 아니다(`RunReport.ended_by = stopped`, FailureInfo 없음).
 
@@ -1917,16 +1922,19 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | §7 Stage | `StageDefinition`, `BoardLayout`, `EntityPlacement`, `GoalDefinition`, `PaletteSpec`, `ExecutionLimits`, `HintDefinition`(§7.8 — `StageSession.request_hint()`의 값, ARCHITECTURE §5.14.5) | `core/domain/stage/*.gd` (`ExecutionLimits`는 `core/domain/coding/`) |
 | §8 World | `WorldDefinition`, `NpcDefinition`, `MissionDefinition`, `LearningObjective`, `UnlockSpec` | `core/domain/module/*.gd` (`UnlockSpec`은 `core/domain/progression/`) |
 | §9 Manifest | `ModuleManifest`, `ModuleDependency`, `ModuleScriptDecl`, `SemVer` | `core/domain/module/`, `core/domain/common/semver.gd` |
-| §7.5 목표 상태 | `GoalStatus` | `core/domain/stage/goal_status.gd` |
+| §7.5 목표 상태 | `GoalStatus`(`goal_index`·`type`·`satisfied`·`current`·`required` — `ProgramWorldPort.evaluate_goals()`의 원소, 화면 목표 칩 = 표현 기준 질의 `ExecutionDebugger.get_goal_status()` — v0.7.5 C6-1, CODING_ENGINE §9.6) | `core/domain/stage/goal_status.gd` |
 | §10.1 | `Command` | `core/domain/coding/command.gd` |
 | §10.2 | `SenseResult` | `core/domain/coding/sense_result.gd` |
 | §10.3–10.5 | `SimulationEvent`, `CommandOutcome`, `BoardSnapshot` | `core/domain/board/*.gd` |
 | §10.6–10.7 | `FailureInfo`, `ValidationIssue`, 코드 상수 `FailureCodes`·`ValidationCodes`·`SimulationEventTypes` | `core/domain/coding/*.gd`(이벤트 종류 상수는 `core/domain/board/`) |
+| §10 공용 변환 (v0.7.5 기록 — Queen D-057 Q-6) | `MsgCodec`(정적 — Cell `[x, z]` ↔ `Vector2i`·정수·null인 선택 필드 빼기·**정규 직렬화 `canonical(v)`** = 키 정렬·정수 그대로의 결정적 문자열. domain은 `JSON` 클래스를 쓸 수 없어 직접 만든다) | `core/domain/coding/msg_codec.gd` |
 | §10.8–10.9 | `RunReport`, `TraceEntry`, `StageResult`(+ v0.7.4 평가 입력 `AttemptFacts` — ARCHITECTURE v0.9.5 §5.14.5, 메모리 값 객체) | `core/domain/coding/run_report.gd`, `trace_entry.gd`, `core/domain/stage/stage_result.gd`, `attempt_facts.gd` |
 | §11 | `RewardGrant`, `CosmeticDefinition`, `AchievementDefinition`, `XpTable` | `core/domain/progression/*.gd` |
 | §12 | `SaveData`, `SettingsData`, `SaveMigrator`, `SettingsMigrator` | `core/domain/save/*.gd` |
 | §13 | `ModuleLoadReport`, `ModuleIssue` | `core/application/module/*.gd` |
 | §1.6 · §7.12 · §9.5 Core 데이터 | `AssetKeyTable`, `PresentationPresets`, `ModuleScriptRules` | `core/domain/common/`(값 객체) — 읽기는 `CoreDataLoader`(infrastructure) |
+
+**Phase 3 구현 보조(v0.7.5 기록 — Queen D-057 Q-6, P3 척추 — 계약 불변, 더하기만)**: 값 객체 생성 보조 `FailureInfo.make(code, node_id = "")`·`ValidationIssue.make(code, node_id = "", args = {})`·`VariableDecl.make(variable_id, label_key = "", initial = 0)` · `BlockDefinition.handler_key()`(CODING_ENGINE §2.4 처리기 키) · `PaletteSpec.has_block(block_id)` · `BoardSnapshot.canonical_string()`·`state_key(cycle_lcm)`(§10.5) · `ExecutionLimits` LIM-2 상수·`FIELDS`(§7.11) · `ExecutionLimits.frame_time_cap_ms`(Core 전용 — §7.11, v0.7.5 C6-4). 조회·편집 보조는 CODING_ENGINE §2.2·§3.9(`ProgramModel.get_main()`·`get_functions()`·`get_variables()` 등).
 
 실행 결과(`RunReport`)를 화면 없이 만드는 `HeadlessRunner`는 **application** 계층(`core/application/coding/headless_runner.gd`)이다 — ExecutionController·InstantPresenter·VirtualClock을 조립하므로 domain에 둘 수 없다(ARCHITECTURE §3.2). `InstantPresenter`·`VirtualClock`은 **제품 코드**(제품 대체 구현)이고 Mock(`Fake*`·`InMemory*` …)과 다르다(ARCHITECTURE §4.5, Queen QD-1).
 
@@ -1985,6 +1993,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-11-29 | 0.7.2 | **Phase 1 정본 동기화**(병합 코드 대조 — 문구 보충만, 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md`): §1.3 SemVer 숫자 마디 최대 18자리(N-04) · §3.1 디버그 꺾쇠 `【key】` 표기 정정(N-C05) · §12.3 불러올 때의 관대한 읽기(초안 `draft_too_large`·`draft_trimmed` 등, N-B17) · §12.4 설정 읽기 세부(PRIMARY → 없을 때만 TEMP → 기본값, `settings.corrupt-<mtime>.json`, 필드별 기본값, N-B15) · §14 `parse(d, issues)` + `from_dict` 감싸개·조회 보조(N-D26·N-D28) | P1-F(Queen 배정) |
 | 2026-11-29 | 0.7.3 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 필드·`schema_version` 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §12.1 트리 `owner.json`(tmp가 소유 기록일 수 있음, C-3)·`corrupt` 이름 3가지(F-01) · §12.4 설정 파일 열 수 없음 = 기본값 메모리 전용·쓰기 0(C-2) · §12.5 손상 복구 순서 — 읽어 봤지만 못 쓴 사본 전부 보관(되살렸든 새로 시작했든, F-01)·열 수 없는 사본 ≠ 손상 → 저장 안 하는 실행(C-2) · §9.2 `world_file` = 모듈 루트 파일 이름만(A-11 — MODULE_SYSTEM §2.1과 같게) | P1-H(Queen 배정) |
 | 2026-12-07 | 0.7.4 | **Phase 3 착수 계약**(Queen D-056 C-3 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C): 즉시 실행 채택(D-055 OD-15)에 따라 §10.8 RunReport `started_by`에 `instant`, 필드 `exploration: bool` · §15 U-DM-20 해소 · §14 `AttemptFacts`(StageEvaluator 입력 — C-5) 줄. 메모리 객체만 — 저장·콘텐츠 `schema_version` 불변 | P3-S(Queen 배정) |
+| 2026-12-08 | 0.7.5 | **Queen D-065 — Phase 3 단계 6 정본 맞춤**(반영 P3-L, 근거 `docs/phase-reports/PHASE3_STEP6_BRIEF.md` §2·§3 · `PHASE3_STEP6_INVENTORY.md` W4 — 파일 형식·`schema_version` 불변: 메모리 객체·Core 상수·문구 규칙만). **C6-4** §7.11 Core 전용 필드 `frame_time_cap_ms`(2.0, 0 = 끔 — 스테이지 필드 아님, merge가 core 값을 옮김, headless 0) · **C6-5** §6.3 TP-7 상태 세대 캐시(열쇠 정의 불변) · **C6-1** §14 GoalStatus 행(표현 기준 질의). **Q-6** §10.5 `BoardSnapshot.canonical_string()`·`state_key(cycle_lcm)` · §14 `MsgCodec`·값 객체 생성 보조·`PaletteSpec.has_block`·`BlockDefinition.handler_key` · §7.11 LIM-2 상수 이름·`FIELDS`. **CR-B4** §6.2 메커닉 파라미터 타입(`entity_list`·`item_list`(`values` 필수)·`ns_id`·`loc_key`) · **CR-B5** §6.4 obstacle `interaction` = `{reach: front, rules: []}` · **CR-E2(DM 몫)** §3.2 `core.fail.cheer.*`·`core.validate.cheer` 예약·변형 힌트 키 = 변형 키 + `.hint`, §10.6 같은 규칙 · **Q-E3** §6.3 `sense_goal` `goals_met`은 목표 ≥ 1 · **§10.6 goals_not_met** 인수(`reach` `n` = 맨해튼 거리 — Q6 (a) · `collect_*` `item` — R-β ⑤ · `node_id`·`command_seq` 출처 — CR-G4) · **Q14 (b)** §1.6 `visual` 종류에서 메시 생성기가 없는 모습의 source = Core 스크립트 `res://`(npc·void) + 예 한 줄 | P3-L |
 
 ---
 

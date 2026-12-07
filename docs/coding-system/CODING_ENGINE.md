@@ -1,10 +1,10 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.4, Phase 3 착수 계약)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.5, Phase 3 단계 6 정본 맞춤)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 핵심 차별화 기능인 **코딩 엔진**(원문 §4.1-B: BlockRegistry · BlockDefinition · BlockEditor · ProgramModel · ProgramValidator · ProgramInterpreter · ExecutionController · ExecutionDebugger · CommandDispatcher)과 그 결과를 정하는 **BoardSimulation 의미 규칙**을 Phase 3 구현자가 그대로 코딩할 수 있는 수준으로 확정한다 |
 | 범위 | 블록 30종의 속성 값(원문 §5.2 10종), 레지스트리·팔레트 규칙, 편집 연산 모델(논리 — 시각 디자인은 `UI_UX_SPEC.md`), 검증 규칙, 스택 VM, 실행 제어 상태 기계, 안전 한도, 명령·감지·메커닉 의미, 디버거, 실패 설명 카탈로그, 즉시 실행(v0.4 — D-055 채택), 평가 입력값 산출, 단위 테스트 목록. **스키마(필드·타입)는 다시 정의하지 않고 `DATA_MODEL.md` 절 번호로 인용**한다. 별점 기준 수치·스테이지 내용은 `GAME_DESIGN.md`, 블록 색·모양 그림은 `UI_UX_SPEC.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 전체 테스트 계획은 `TEST_PLAN.md` 소관 |
-| 작성 | B1 코딩 엔진 설계자 · 2026-11-28 · 상태 **Proposed** (Phase 0 승인 시 Accepted) · v0.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C: 즉시 실행 채택 반영·ScriptedWorld 목표·HeadlessRunner 생성자) |
+| 작성 | B1 코딩 엔진 설계자 · 2026-11-28 · 상태 **Proposed** (Phase 0 승인 시 Accepted) · v0.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C: 즉시 실행 채택 반영·ScriptedWorld 목표·HeadlessRunner 생성자) · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 계약 C6-1~C6-7 · R-α 정본 어긋남 · 단계 2~4 작업자 요청 — §14.6) |
 | 산출물 | 이 문서 · `docs/coding-system/blocks.catalog.json`(= Phase 3 `core/data/blocks/blocks.json` 초안, §1.6) · `docs/coding-system/prototype/`(Phase 0 시제품 VM, §5.12) · ADR-0012·0013·0014 |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038, 용어집, §4 블록 목록, §5 메커닉 목록), `docs/_shared/ORIGINAL_SPEC.md` §2.3·§4.1-B·§5.1·§5.2·§5.3·§8·§14, `docs/architecture/DATA_MODEL.md` v0.3(§1·§4·§5·§6 — 특히 §6.2 CycleSpec·§6.3 TP-1~TP-8·§6.4, §7.5~7.11·§10 — **스키마 정본**), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§4.5·§5.2·§5.3·§5.6·§5.11·§6.3·§6.4·§6.6 — **API 정본**), `docs/_shared/INTEGRATION_LOG_DM_AR.md`(이 문서 제안의 처리 결과 §1.1), ADR-0004(시뮬레이션 우선), ADR-0005(AST·VM), ADR-0002(GdUnit4), `docs/PRD.md` |
 | 관련 REQ ID (PRD §0.2) | BLOCK-001~041·901~904(블록·레지스트리·편집·`repeat_forever`), EXEC-001~022·901~906(모델·검증·실행·디버깅·한도·안전·전역 틱·경고/실패 구분·구름 발판), PLAY-002·011·012(블록 실행으로만 클리어·조립·실행), CHAR-002·004·005·006·008(명령 ↔ 애니메이션 상태 대응), PROG-012~020(평가 입력·목표 판정·힌트 연결), UI-004(코딩 편집기 논리 모델)·UI-904(문구 톤), ARCH-025·026·902(3계층 분리·블록 UI 독립·좌표), BRAND-017(참고 서비스와 다른 점), TEST-001~004(단위 테스트), TEST-008(연동), PROC-008(이 산출물)·PROC-131~136(P3 게이트) — 절마다 머리에 다시 적고, 전부는 **부록 A REQ 추적표** |
@@ -29,14 +29,14 @@
 | K-9 | 무한 반복 조기 감지 | 결정적이므로 반복 머리에서 (VM 상태 + 보드 상태 + **`tick mod L`**)가 **똑같이 되풀이되면** 끝나지 않는 것이 증명된다 → `endless_loop`로 바로 멈춤(한도까지 기다리지 않음). 보드 부분은 `ProgramWorldPort.state_key()`(L = 구름 발판 주기의 최소공배수, 없으면 1 — DM §6.3 TP-7) | §5.9 |
 | K-10 | 정수 | 범위 −9999~9999, 연산마다 범위 검사(`value_out_of_range`), 나눗셈 블록 없음(0 나누기 없음), 64비트 안에서 넘침 불가 | §5.8 |
 | K-11 | 재귀 | **검증 오류**(`recursive_call`, 직접·간접). 인터프리터는 검증을 믿지 않고 `max_call_depth`로 한 번 더 막는다 | §4.3, §5.7 |
-| K-12 | 실행 한도 기본값 | `max_steps` 10000 · `max_commands` 300 · `max_call_depth` 16 · `max_run_ms` 240000(**1배속 환산** 시간) · `frame_step_budget` 200 | §7 |
+| K-12 | 실행 한도 기본값 | `max_steps` 10000 · `max_commands` 300 · `max_call_depth` 16 · `max_run_ms` 240000(**1배속 환산** 시간) · `frame_step_budget` 200 · **`frame_time_cap_ms` 2.0**(v0.4.5 — Queen D-065 C6-4: 한 `tick()` 안 VM 실행 시간 상한, 0 = 끔, Core 기본만 — 스테이지가 덮어쓰지 않는다. headless 경로는 0) | §7, §6.7 |
 | K-13 | 상태 기계 | IDLE · RUNNING · STEPPING · WAITING_PRESENTATION · PAUSED · ENDING · SUCCEEDED · FAILED · STOPPED · CLOSED (AMP-4 — ARCHITECTURE v0.3 §5.11에 반영됨) | §6 |
 | K-14 | 편집 연산 | 명령 패턴(Insert·Move·Remove·SetParam·Wrap·Unwrap·Duplicate·변수/함수 선언) + 되돌리기(undo) 100단계. 드래그·탭이 **같은 연산**을 만든다. 떠 있는 블록 없음 | §3 |
 | K-15 | 블록 수 집계 | `value_number`(숫자 칸)만 **세지 않음** — 리터럴 파라미터와 같은 취급(DM §5.6) | §1.4, §12 |
 | K-16 | **전역 틱 · 구름 발판** (D-031, REQ-EXEC-904·906) | 단위 명령 1개(`wait` 포함) = 1틱, 명령 처리 **맨 처음 `tick += 1`**. 구름 발판(`timed_platform`)은 `((tick + phase) mod period) < solid_ticks`일 때만 밟을 수 있고 아니면 `void`와 같다. 틱이 넘어갈 때 상태가 바뀐 발판마다 `entity_state_changed{cause: tick}`가 그 명령 이벤트 열 **맨 앞**, 보코가 선 발판이 사라지면 그 명령은 실행하지 않고 `fell_void`(`cause = vanish`). 들어가는 칸은 **새 틱** 기준. **`sense_blocked`는 `tick + 1` 기준**(다음 이동이 판정될 틱 — 감지 결과와 바로 다음 이동의 앞 칸 판정이 늘 일치), `sense_item`·`sense_goal`은 현재 상태 | §8.2, §8.3, §8.4, §8.6 |
 | K-17 | 문구 톤 (D-035, REQ-UI-904) | 아이가 보는 실행 피드백(실패·경고·검증·감지 설명·힌트 연결 문장) = **친근한 반말**("아깝다! 보코가 구멍에 빠졌어."), 표시 색(Queen 확정): **종료 실패 = 주황**(`oops.orange`, 빨강 금지), **실행이 계속되는 비종료 경고(D-032) = 노랑**(`warn.yellow`). 실행 전 검증 오류·블록 수 초과도 주황(QD-9). 문장 최종본은 UI_UX_SPEC(§6.8·§6.9·§1.4) | §10.1, §3.8 |
 | K-18 | **결과 확정과 결과 연출 분리** (수정 라운드 2 — AR3-004, Queen QD-12) | 끝(성공·실패)이 정해지면 **ENDING에 들어가는 순간** 보고서를 쓰고 **`run_concluded(report)`**를 1회 낸다 → StageManager가 평가·보상(시도 ID 멱등)·`save_now`를 먼저 끝낸다 → 그다음 결과 연출. `run_finished`는 화면용 끝 알림(연출 뒤·건너뛰기 뒤)으로 남는다(ARCHITECTURE §5.11 v0.5). ENDING 중 stop·reset·restart·close·앱 종료·크래시에도 결과는 남는다 | §6.2, §6.11 |
-| K-19 | **일시정지와 시간** (수정 라운드 2 — AR3-003·009, Queen QD-11) | 트리 일시정지(`get_tree().paused`)는 GameManager 소유 — 실행 엔진·퍼즐 화면은 켜고 끄지 않는다. 시간원은 `ClockPort` **하나**, 시간 한도와 표현 감시(EC-W1)는 같은 "잘린 dt 누적"이고 `pause(reason)` 동안 세지 않는다(감시는 `resume`이 다시 건다). headless는 명령마다 **명목 1배속 표현 시간**(LIM-T6)만큼 시계를 앞당겨 "기준 해답 풀이 가능 ⇒ 화면에서도 `time_limit` 없음"을 보증 | §6.8, §6.9, §7.3, §6.12 |
+| K-19 | **일시정지와 시간** (수정 라운드 2 — AR3-003·009, Queen QD-11) | 트리 일시정지(`get_tree().paused`)는 GameManager 소유 — 실행 엔진·퍼즐 화면은 켜고 끄지 않는다. 시간원은 `ClockPort` **하나**, 시간 한도와 표현 감시(EC-W1)·결과 연출 감시(EC-W3 — v0.4.5)는 같은 "잘린 dt 누적"이고 `pause(reason)` 동안 세지 않는다(감시는 `resume`이 다시 건다). 프레임 시간 상한(`frame_time_cap_ms`, v0.4.5)도 같은 `ClockPort`로 한 `tick()` 안 경과를 잰다(DET-4 — 결과·단계 순서 불변). headless는 명령마다 **명목 1배속 표현 시간**(LIM-T6)만큼 시계를 앞당겨 "기준 해답 풀이 가능 ⇒ 화면에서도 `time_limit` 없음"을 보증 | §6.8, §6.9, §7.3, §6.12 |
 
 ---
 
@@ -220,6 +220,11 @@ func can_place_in_input(block_id: StringName, parent_block_id: StringName, input
 
 ## 스테이지 팔레트 → 화면에 보일 항목(§2.6)
 func build_palette(palette: PaletteSpec, program: ProgramModel, flags: PaletteFlags) -> Array[PaletteItem]: ...
+
+## v0.4.5(Queen D-058 CR-A2 — P3-A N-A-13, 더하기만): 등록 검사·정의 조회 보조(정적 — 검증기·편집 모델이 같은 판정을 쓴다)
+static func check_definition(def: BlockDefinition, core_version: SemVer) -> Result: ...   # REG-01~REG-14 한 정의(register가 부른다)
+static func find_slot(def: BlockDefinition, slot: StringName) -> BlockDefinition.BlockSlotDef: ...          # 없으면 null
+static func find_input(def: BlockDefinition, input_name: StringName) -> BlockDefinition.BlockInputParam: ... # 없으면 null
 ```
 
 ```gdscript
@@ -302,6 +307,8 @@ Core 데이터 오류는 **개발 버그**다(DM §2.3: Core 부팅 실패). 실
 
 예: `sense_goal` → `repeat_until.condition` ✔ / `value_number` → `if.condition` ✘ `type_mismatch` / `function_define` → `repeat_times.body` ✘ `wrong_context` / `op_add` → `move_forward` 입력 `steps` ✔.
 
+**판정 순서**(v0.4.5 — Queen D-065 Q12 승인, P3-A N-A-01): CP-1 → CP-2 → (식 자리·입력이면) **CP-4 → CP-3** / (문장 슬롯이면) CP-3. 식 자리에서 출력 타입을 먼저 본다 — 위 예 `value_number` → `if.condition`이 `type_mismatch`("여기에는 예·아니요 블록(◇)이 들어가")가 되는 순서이고 REG-T11 기대와 같다(CP-3 먼저면 `wrong_context`로 덜 구체적인 문구).
+
 ### 2.6 팔레트 필터 (스테이지별 "사용 가능 여부", REQ-BLOCK-036·041)
 
 **블록이 그 스테이지 팔레트에 나올 조건** = `availability.enabled` ∧ (`experimental` = false ∨ 디버그 빌드) ∧ `block_id` ∈ `palette.blocks`(DM §7.6). 레벨·진행에 따른 허용은 스테이지 데이터가 정한다(스테이지가 자기 레벨까지의 블록만 넣는다 — 모듈 검증 §2.8). `starter_program`의 `locked` 노드는 팔레트 밖 블록이어도 **화면에 보이지만 팔레트에서 새로 꺼낼 수는 없다**.
@@ -312,21 +319,21 @@ Core 데이터 오류는 **개발 버그**다(DM §2.3: Core 부팅 실패). 실
 3. 동적 항목:
    - `function_call` → 프로그램에 정의된 함수마다 1개(`function_id` 오름차순, `preset_params={"function_id": "fN"}`). 정의가 하나도 없으면 비활성 항목 1개(이유 `need_function` "먼저 함수를 만들어 봐").
    - `variable_set`·`variable_change`·`value_variable` → 항목 1개씩, `preset_params.variable_id` = 첫 번째 선언 변수(블록 위 드롭다운으로 바꿈 = `SetParam`). 변수가 없으면 비활성(`need_variable`).
-   - `function_define` → 항목 대신 편집기 버튼 "함수 만들기"(§3.2 `DefineFunction`). 정의 수 = `max_functions`이면 비활성(`function_limit`).
+   - `function_define` → **항목 1개**(v0.4.5 — Queen D-065 Q12 승인, P3-A N-A-02: v0.4.4까지는 "항목 대신 편집기 버튼"). 편집기의 "함수 만들기" 버튼은 이 항목의 `enabled`를 그대로 쓴다 — 정의 수 = `max_functions`이면 비활성(`function_limit`). 버튼 상태를 편집기가 따로 계산하지 않게 한 곳(레지스트리)에서 정한다. 누르면 §3.2 `define_function`.
    - 변수 선언은 편집기 버튼 "변수 만들기"(`DeclareVariable`). 개수 = `max_variables`이면 비활성(`variable_limit`).
 4. 개수 상태: `block_limits[id]`가 있으면 `remaining = 한도 − 프로그램 안 개수`, 0이면 비활성(`block_limit`). `max_blocks`가 있고 `blocks_used = max_blocks`이면 **세는 블록 전부** 비활성(`max_blocks`) — `value_number`처럼 안 세는 블록은 계속 가능.
 5. 결과는 **매 편집 뒤 다시 계산**한다(값 객체 배열, 30개 이하라 비용 무시 가능).
 
 | `disabled_reason_key` (`core.editor.palette.*`) | ko 예시 |
 |---|---|
-| `block_limit` | 이 블록은 {max}개까지 쓸 수 있어 |
-| `max_blocks` | 블록은 {max}개까지 놓을 수 있어. 줄여 볼까? |
+| `block_limit` | 이 블록은 다 썼어 |
+| `max_blocks` | 블록을 더 놓을 수 없어. 줄여 볼까? |
 | `need_function` | 먼저 '함수 만들기'를 해 봐 |
 | `need_variable` | 먼저 '변수 만들기'를 해 봐 |
-| `function_limit` / `variable_limit` | 함수(변수)는 {max}개까지 만들 수 있어 |
-| `locked_tutorial` | 지금은 이 블록만 쓸 수 있어(튜토리얼) |
+| `function_limit` / `variable_limit` | 함수(변수)를 더 만들 수 없어 |
+| `locked_tutorial` | 지금은 이 블록만 쓸 수 있어 |
 
-(ko 예시는 D-035 톤 — 아이에게 하는 말은 반말. 최종 문장은 UI_UX_SPEC.)
+(ko 예시는 D-035 톤 — 아이에게 하는 말은 반말. 최종 문장은 UI_UX_SPEC. **v0.4.5**(Queen D-065 Q13 승인, P3-E N-E08): 팔레트 이유·드롭 거절 문장에는 **자리표시자가 없다** — `PaletteItem`·`DropTarget`에 한도 값 인수가 없으므로 v0.4.4의 `{max}` 예를 UI_UX_SPEC §5.4 꼴로 바꿨다. 남은 개수는 팔레트 타일 배지 "×2"(`remaining`)가 보인다. `{max}`·`{min}`은 검증 문장(§4.2 — `ValidationIssue.message_args`가 싣는다)에만 쓴다.)
 
 레벨 조회: 학습 가이드의 "배운 블록"은 레지스트리가 아니라 **완료한 스테이지들의 팔레트 합집합**으로 계산한다(GAME_DESIGN·UI_UX_SPEC). `get_up_to_level()`은 디버그 샌드박스·학습 가이드 미리 보기용.
 
@@ -380,7 +387,7 @@ Core 데이터 오류는 **개발 버그**다(DM §2.3: Core 부팅 실패). 실
 
 | BlockEditor(화면)가 쓰는 것 | 쓰지 않는 것 |
 |---|---|
-| `ProgramModel` 편집 API(§3.9) · `BlockRegistry` 질의(§2.2) · `ExecutionController` API·신호(§6.10) · `ExecutionDebugger` 읽기 API(§9.6) | `ProgramInterpreter` · `CommandDispatcher` · `BoardSimulation` · `ProgramWorldPort` (계층 검사 규칙 AMP-9 — ARCHITECTURE v0.3 §2.4 **R-14**로 반영됨: `presentation/editor/**`에서 이 네 이름이 나오면 위반, TEST_PLAN LC-T16) |
+| `ProgramModel` 편집 API(§3.9) · `BlockRegistry` 질의(§2.2) · `ExecutionController` API·신호(§6.10) · `ExecutionDebugger` 읽기 API(§9.6) | `ProgramInterpreter` · `CommandDispatcher` · `BoardSimulation` · `ProgramWorldPort` (계층 검사 규칙 AMP-9 — ARCHITECTURE v0.3 §2.4 **R-14**로 반영됨: `presentation/editor/**`에서 이 네 이름이 나오면 위반, TEST_PLAN LC-T16) · **세션을 거친 월드 포트**(v0.4.5 — R-α ③·Queen D-065 C6-7: 편집기·HUD는 `StageSession.get_world()`를 부르지 않는다 — 이름 없이 우회해도 같은 위반. 목표 진행·박자는 §9.6 `get_goal_status()`·`StepInfo`·세션 `cloud_params()`) |
 
 - AST에는 **화면 좌표가 없다**. 블록 배치는 편집기가 AST 구조에서 매번 계산한다(세로 쌓기·들여쓰기 등). 그래서 블록 모양·배치·애니메이션을 바꿔도 AST·검증·VM·저장 형식은 바뀌지 않는다.
 - 편집기만 쓰는 정보는 `node.ui`(예: `collapsed`)와 `program.meta`에만 둔다. 엔진은 무시한다(DM §5.2·§5.3).
@@ -401,17 +408,18 @@ Core 데이터 오류는 **개발 버그**다(DM §2.3: Core 부팅 실패). 실
 | ED-SET | `SetParam` | `node_id`, `name`, `value`(리터럴·ref·enum) | 입력값 변경. 같은 상호작용 안의 연속 변경은 `merge_key`로 한 항목에 합침(슬라이더) | `SetParam(옛 값)` | 0 |
 | ED-WRAP | `Wrap` | 한 목록 안 **연속** 문장들 `node_ids`, `wrapper_block_id` | 첫 문장 자리에 감싸는 블록(`repeat_*`·`if`·`if_else`)을 만들고 문장들을 그 첫 문장 슬롯(`body`/`then`)으로 옮김 | `Unwrap(새 감싸개)` | +1 |
 | ED-UNWRAP | `Unwrap` | 감싸는 블록 `node_id` | 감싸개를 없애고 안쪽 문장을 그 자리에 펼침(`if_else`는 then 다음 else 순). 조건·횟수 식은 지움 | 원래대로 감싸기(같은 ID) | −(감싸개 + 지운 식) |
-| ED-DUP | `Duplicate` | 문장 `node_id` | 부분 트리를 **새 ID**로 복사해 바로 뒤에 넣음 | `RemoveNode(복사본)` | +복사본 |
+| ED-DUP | `Duplicate`(생성자 `EditOp.duplicate_node` — v0.4.5, 종류 값 `&"duplicate"` 그대로) | 문장 `node_id` | 부분 트리를 **새 ID**로 복사해 바로 뒤에 넣음 | `RemoveNode(복사본)` | +복사본 |
 | ED-FN | `DefineFunction` / 함수 삭제 | `label_key` / `node_id` | `functions`에 `function_define` 추가, `function_id` = 쓰지 않은 가장 작은 `fN`(N ≤ 8). 삭제는 그 함수를 부르는 블록이 없을 때만(있으면 `function_in_use` + 그 블록들 강조) | 반대 | ±1 |
 | ED-VAR | `DeclareVariable` / `RemoveVariable` / `SetVariableLabel` / `SetVariableInitial` | 이름 프리셋·초기값 / `variable_id` | `variables`에 추가(`vN` = 쓰지 않은 가장 작은 번호). 삭제는 참조가 없을 때만(`variable_in_use`). 스테이지 프리셋 변수(DM §7.6 `preset_variables`)는 삭제·이름 변경 불가(`locked`) | 반대 | 0 (변수 선언은 블록이 아님) |
-| ED-BATCH | `Composite` | 연산 목록 | 전부 적용하거나 하나도 안 함. 되돌리기 1칸 | 역순 역연산 | 합 |
+| ED-BATCH | `Composite` | 연산 목록 | 전부 적용하거나 하나도 안 함. 되돌리기 1칸. 하위 연산은 앞에서부터 차례로(앞 연산의 결과 위에서) 판정·적용하고, 하나라도 실패하면 이미 적용한 것을 되돌리고 그 실패를 돌려준다. 바뀐 것이 없으면(빈 목록) 되돌리기 기록 없음 | 역순 역연산 | 합 |
 
 규칙:
 - **ED-R1 node_id는 다시 쓰지 않는다**: `next_node_seq`는 줄지 않는다(되돌리기로 삽입을 취소해도). 삭제를 되돌리면 **같은 ID**가 돌아온다 → 실행 강조·실패 표시·힌트가 편집 뒤에도 같은 블록을 가리킨다(REQ-EXEC-902, DM §5.2).
 - **ED-R2 떠 있는 블록 없음**: AST에는 `main`·`functions` 밖의 블록이 존재하지 않는다(DM §5.2). 놓을 수 없는 곳에 놓으면 연산이 만들어지지 않고 블록이 제자리로 돌아간다(삭제는 휴지통·팔레트 영역에 놓거나 삭제 버튼으로만). 아이가 "왜 이 블록은 실행 안 돼?"를 겪지 않는다.
-- **ED-R3 잠긴 노드**(`locked`, 튜토리얼 시작 프로그램): 그 노드 자체는 옮기기·지우기·입력 변경·풀기 불가. **그 노드의 슬롯 안은 편집 가능**(예: 잠긴 `repeat_until(목표에 도착했나?)`의 몸체를 아이가 채움 — BD-10).
+- **ED-R3 잠긴 노드**(`locked`, 튜토리얼 시작 프로그램): 그 노드 자체는 옮기기·지우기·입력 변경·풀기 불가. **그 노드의 슬롯 안은 편집 가능**(예: 잠긴 `될 때까지 반복(목표에 왔나?)`(`repeat_until(sense_goal)`)의 몸체를 아이가 채움 — BD-10).
+- **ED-R4 「모두 지우기」**(v0.4.5 — Queen D-065 C6-2, REQ-UI-811 Should P3 — 화면 = UI_UX_SPEC §5.7 머리줄 ⋯ → 확인 대화 상자): **새 연산 종류를 만들지 않는다**(EditOp 14종 그대로). 화면이 고정 블록(시작·끝 — 화면 머리·꼬리 표시, AST 노드 아님) 밖의 **최상위 노드**를 지우는 연산을 모아 `EditOp.composite(ops)` **하나**로 `apply`한다: ① `main`의 문장마다 `remove_node`(목록 순) ② 그다음 `functions`의 정의마다 `remove_function` — 부르는 쪽이 먼저 지워지게 호출 그래프 순(재귀는 검증·편집이 막으므로 순서가 언제나 있다. 초안에 재귀가 남아 순서가 없으면 묶음이 `function_in_use`로 거절되고 아무것도 바뀌지 않는다). **잠긴 노드(ED-R3)는 묶음에 넣지 않는다**(넣으면 묶음 전체가 `locked`로 거절 — 최상위만 지우므로 잠긴 노드 슬롯 안의 블록도 남는다). 변수 선언은 블록이 아니므로 그대로 둔다. 결과: 전부 아니면 전무, **되돌리기 1칸**으로 전부 복원(같은 node_id — ED-R1). 지울 것이 없으면(이미 빔) 연산을 만들지 않는다 — 되돌리기 기록 없음. 실행 중 잠금(§3.5 — `edit_locked`)은 다른 연산과 같다. 엔진 변경 없음 — 묶음이 실제로 되돌리기 1칸인지는 화면 시험(P3-J)이 본다
 
-**EditOp 모양**(v0.4.1 — Queen D-057 CR-1, 위 표 전부가 계약이다 — 줄이지 않는다): 한 클래스 + 종류 값 14가지 + 종류마다 정적 생성자. ED-FN의 함수 삭제 = `remove_function`, ED-VAR 네 연산 = `declare_variable`·`remove_variable`·`set_variable_label`·`set_variable_initial`.
+**EditOp 모양**(v0.4.1 — Queen D-057 CR-1, 위 표 전부가 계약이다 — 줄이지 않는다): 한 클래스 + 종류 값 14가지 + 종류마다 정적 생성자. ED-FN의 함수 삭제 = `remove_function`, ED-VAR 네 연산 = `declare_variable`·`remove_variable`·`set_variable_label`·`set_variable_initial`. **복사 생성자 이름 = `duplicate_node`**(v0.4.5 — Queen D-058 CR-A1: 클래스 이름으로 부른 `EditOp.duplicate(…)`는 `GDScript`(Resource)의 `duplicate(bool)`에 잡혀 파싱 오류 — P3-A 실측. 종류 값은 `&"duplicate"` 그대로).
 
 ```gdscript
 # core/domain/coding/edit/edit_op.gd
@@ -440,7 +448,8 @@ static func remove_node(node_id: String) -> EditOp: ...
 static func set_param(node_id: String, name: StringName, value: Variant, merge_key: String = "") -> EditOp: ...
 static func wrap(node_ids: PackedStringArray, wrapper_block_id: StringName) -> EditOp: ...
 static func unwrap(node_id: String) -> EditOp: ...
-static func duplicate(node_id: String) -> EditOp: ...
+static func duplicate_node(node_id: String) -> EditOp: ...     # 종류 &"duplicate"(ED-DUP) — v0.4.5 CR-A1
+static func duplicate(node_id: String) -> EditOp: ...          # 옛 이름(v0.4.4까지) — duplicate_node를 부르는 남은 별칭. 클래스 이름으로는 GDScript.duplicate(bool)에 잡혀 부를 수 없다 — 새 코드는 쓰지 않는다
 static func define_function(label_key: String) -> EditOp: ...
 static func remove_function(node_id: String) -> EditOp: ...
 static func declare_variable(label_key: String, initial: int = 0) -> EditOp: ...
@@ -508,6 +517,8 @@ var reason_code: StringName       # DT-1~DT-8 코드, ok면 &""
 
 편집기가 미리 막는 것(DT-6 재귀, DT-4 한도)은 검증기(§4)도 다시 검사한다 — 초안 불러오기·스테이지 데이터처럼 편집기를 거치지 않은 프로그램이 있기 때문.
 
+**위 표 밖의 연산 실패 코드**(v0.4.5 — Queen D-065 Q12 승인, P3-A N-A-09 — `apply`·`can_apply`의 `Result.error.code`, 드롭 미리 보기에는 나오지 않음): `not_found`(없는 node_id·variable_id) · `not_contiguous`(ED-WRAP — 한 목록 안 연속이 아님) · `not_wrapper`(ED-UNWRAP 대상이 감싸는 블록이 아님) · `bad_op`(빈 연산·모르는 종류) · `function_limit`·`variable_limit`(ED-FN·ED-VAR 상한) · `bad_param`·`param_out_of_range`(ED-SET 타입·범위) · `function_in_use`·`variable_in_use`(삭제 — `args.node_ids` = 부르는·쓰는 블록, 문서 순). 끌기 중 팔레트의 `function_define`이 상한이면 `DropTarget.reason_code = function_limit`(키 `core.editor.drop.function_limit`).
+
 ### 3.5 실행 중 편집 잠금
 
 - `ExecutionController.is_editing_locked()`가 참(RUNNING·STEPPING·WAITING_PRESENTATION·PAUSED·ENDING)인 동안 `ProgramModel.set_read_only(true)` — `apply()`·`undo()`·`redo()`가 `Result.failure(&"edit_locked")`. 화면은 블록을 살짝 흐리게 하고, 끌려고 하면 "멈추고 고쳐 볼까?" 말풍선 + [멈추기] 버튼(= `stop()`).
@@ -573,6 +584,19 @@ func max_depth() -> int: ...
 func node_count() -> int: ...
 func get_cursor() -> SlotAddress: ...                     # ED-CUR
 func set_cursor(at: SlotAddress) -> void: ...
+
+## v0.4.5(Queen D-058 CR-A2 — P3-A N-A-03·04·13, P3 척추 §9.2 — 더하기만, 위 계약 불변)
+## 편집 문맥: apply()에는 레지스트리·팔레트가 없어 DT-1·DT-4·ED-SET 타입/범위·§3.6 기본값·ED-CUR 필수 칸·프리셋 변수 잠금을 판정할 재료를
+## 여기서 받는다(세션 StageSession.attach_engine이 넣는다). 문맥이 없으면 그 판정만 건너뛴다(구조 규칙은 언제나)
+func set_edit_context(registry: BlockRegistry, palette: PaletteSpec = null, limits: ExecutionLimits = null) -> void: ...
+static func from_raw(d: Dictionary) -> ProgramModel: ...  # 검사·복구 없이 원본을 쥔다(검증기 bad_format·bad_node_seq·모듈 검증기용)
+func is_read_only() -> bool: ...
+func clear_history() -> void: ...                          # ED-U4 — 되돌리기·다시하기 기록 비움
+func depth_of(node_id: String) -> int: ...                 # 그 노드의 중첩 깊이(DT-2)
+func tap_target(block_id: StringName, selected_node_id: String = "") -> SlotAddress: ...   # ED-CUR3 탭 자리, 거절 = null
+func get_main() -> Array[ProgramNode]: ...
+func get_functions() -> Array[ProgramNode]: ...
+func get_variables() -> Array[VariableDecl]: ...
 ```
 
 ```gdscript
@@ -600,6 +624,8 @@ func _init(registry: BlockRegistry) -> void: ...
 ## 문제 목록(심각도·코드·node_id·slot·block_id·message_key·message_args). 순서는 결정적(§4.4).
 func validate(program: ProgramModel, context: ValidationContext) -> Array[ValidationIssue]: ...
 static func has_errors(issues: Array[ValidationIssue]) -> bool: ...
+## v0.4.5(Queen D-058 CR-A2 — P3-A N-A-13): 입력의 허용 범위 = 블록 min~max ∩ palette.input_limits(§3.8) → [min, max]. 검증기·편집 모델(ED-SET)·편집기 숫자 칩이 같은 함수
+static func input_range(block_id: StringName, ip: BlockDefinition.BlockInputParam, palette: PaletteSpec) -> Array[int]: ...
 
 class_name ValidationContext
 extends RefCounted
@@ -669,6 +695,8 @@ static func for_stage(stage: StageDefinition, limits: ExecutionLimits) -> Valida
 
 결과는 P2~P5 순서 그대로(같은 단계 안은 노드 순회 순서). 같은 프로그램 → 같은 목록(테스트 비교 가능).
 
+**세부 순서**(v0.4.5 — Queen D-065 Q12 승인, P3-A N-A-10): 변수 `initial` 범위(`param_out_of_range`, `node_id` = null)는 P2 **맨 앞** · P3은 `unknown_function`·`unknown_variable`을 순회 순으로 섞어서 → `duplicate_function_id` → `duplicate_variable_id` → `recursive_call` · P5 = 노드별 경고(순회 순) → `unused_function` → `unused_variable` → `empty_program` · `empty_branch`(if_else 두 분기 모두 빔)의 `slot` = `then` · `too_many_functions`는 넘친 정의마다 1개 · `bad_slot`은 슬롯 값의 JSON 꼴이 틀려도(목록이 아님 등) · 함수 정의가 아닌 노드가 `functions`에 있으면 `wrong_context` · `function_define` 몸체 안 자기 호출도 "부름"으로 세어 `unused_function`이 아니다(그 자리는 `recursive_call`).
+
 ### 4.5 아이에게 보여 주는 방식
 
 - 한 번에 **말풍선은 1개**: 목록의 첫 번째 오류. 나머지 오류 블록은 **주황** 테두리만(D-035). 오류를 고치면 다음 오류의 말풍선.
@@ -725,6 +753,12 @@ var args: Dictionary             # UNITS: {"direction": "forward"} …
 var unit_index: int = 0          # UNITS: 이미 낸 단위 수
 var unit_count: int = 1          # UNITS: 전체 단위 수(steps)
 var function_id: String          # CALL: 돌아갈 때 깊이를 줄일 표식
+## v0.4.5(Queen D-058 CR-E4 — P3-E N-E14, 더하기만): VM-E2c 분류 표와 생성·열쇠 보조
+const KEY_FIELDS: Dictionary = { … }    # 열쇠에 넣는 변수 → 넣는 방법(예 "total": TIMES 남은 횟수로)
+const KEY_EXCLUDED: Dictionary = { … }  # 열쇠에서 빼는 변수 → 사유(예 "command"·"args": 노드의 블록 정의에서 다시 계산되는 파생 값)
+static func list(p_nodes: Array[ProgramNode]) -> VmFrame: ...
+static func of(p_kind: Kind, p_node: ProgramNode) -> VmFrame: ...
+func signature() -> String: ...       # 무한 반복 열쇠의 이 프레임 몫(KEY_FIELDS만 — 같은 동작 ⇔ 같은 문자열, §5.9)
 ```
 
 | 프레임 | 생기는 때 | 방문하면 | 사라지는 때 |
@@ -835,10 +869,10 @@ step():
 | VM-V1 | 변수는 **프로그램 전역**(함수 안·밖이 같은 변수). 지역 변수 없음(매개변수가 없으므로) |
 | VM-V2 | 실행마다 `initial`로 새로 시작. 실행 사이에 값이 남지 않는다 |
 | VM-V3 | 모든 값은 **정수**(GDScript `int`, 64비트). 실수 없음 — JSON의 float는 로더가 정수로 바꿔 넘긴다(DM §1.3) |
-| VM-V4 | **정수 범위 −9999 ~ 9999**(U-DM-07 확정). `op_*` 결과, `variable_change` 결과, `variable_set` 값이 범위를 벗어나면 `FAULTED(value_out_of_range)`, `node_id` = 그 노드, `message_args = {value, min, max}` |
-| VM-V5 | **넘침 없음 증명**: 피연산자가 ±9999 안이면 곱의 절댓값 ≤ 99,980,001 < 2^63 → 연산 후 범위 검사만으로 충분(시제품 T9: 99×99×2 → `value_out_of_range`) |
+| VM-V4 | **정수 범위 −9999 ~ 9999**(U-DM-07 확정). `op_*` 결과, `variable_change` 결과, `variable_set` 값이 범위를 벗어나면 `FAULTED(value_out_of_range)`, `node_id` = 그 노드, `message_args = {value, min, max}`. **수 리터럴(`value_number`)도 VM이 이 정수 범위로 확인한다**(블록 입력 범위 −99~99는 검증기 `param_out_of_range` 몫 — v0.4.5, R-α A12: VM은 검증을 믿지 않으므로(§5.2) 검증 없이 들어온 초안의 큰 리터럴이 아래 증명의 전제를 깨지 않게. 제품 경로는 늘 검증을 거쳐 닿지 않는다) |
+| VM-V5 | **넘침 없음 증명**: 피연산자가 ±9999 안이면(리터럴·변수·연산 결과 모두 VM-V4가 보장) 곱의 절댓값 ≤ 99,980,001 < 2^63 → 연산 후 범위 검사만으로 충분(시제품 T9: 99×99×2 → `value_out_of_range`) |
 | VM-V6 | **0으로 나누기 없음**: 나눗셈·나머지 블록이 없다(BRIEF §4). 새로 추가하려면 처리기 변경(§2.7-B)과 함께 0 나누기 실패 코드를 정해야 한다 |
-| VM-V7 | 입력 범위: 명령 `steps` 1~9, `repeat_times.count` 0~20 — 식 결과가 벗어나면 `value_out_of_range`(`message_args.input` = 입력 이름) |
+| VM-V7 | 입력 범위: 명령 `steps` 1~9, `repeat_times.count` 0~20(스테이지 `palette.input_limits`가 있으면 그 범위로 좁힘 — §3.8 ③) — **식 결과·리터럴**이 벗어나면 `value_out_of_range`(`message_args.input` = 입력 이름). v0.4.5(R-α A12·P3-E N-E17): v0.4.4는 "식 결과"만 적었으나 VM은 검증을 믿지 않으므로 리터럴 입력도 같은 범위로 확인한다 |
 | VM-V8 | 비교는 정수 비교, 논리는 bool. 유형이 섞이는 일은 검증(`type_mismatch`)과 VM-S3가 막는다. 그래도 섞이면 `internal_error` |
 
 ### 5.9 무한 반복 조기 감지 (`endless_loop`) — VM-E1
@@ -863,6 +897,7 @@ step():
 | VM-E2b | `BoardSimulation`의 인스턴스 변수는 넷 중 하나로 **분류해 이름을 적는다**: ① 스냅숏 필드(DM §10.5 `actor`·`entities`·`tick` — 동작을 정하는 상태는 모두 여기) ② 불변(스테이지 데이터·메커닉 정의·구름 파라미터·`L`) ③ 파생 캐시(①+②에서 다시 계산 — 예: 구름 `state`, 목표 상태 캐시) ④ 앞으로의 동작에 영향이 없는 단조 계수(예: 이벤트 순번). ②~④는 `BoardSimulation`의 상수 목록(이름 → 분류·사유)에 적고, ①은 `to_dict()` 키로 드러난다. **어디에도 없는 변수가 생기면 SIM-T53이 실패**한다 — 새 메커닉이 상태를 더할 때 스냅숏(따라서 열쇠)에 넣을지 결정을 강제한다 |
 | VM-E2c | VM 쪽 열쇠(프레임 서명)도 같은 방식: `VmFrame`의 필드는 "열쇠에 넣음" 또는 "제외(사유 — 예: `UNTIL`·`FOREVER`의 `iteration`)" 목록에 있어야 하고, 둘 다 아니면 VM-T45가 실패 |
 | VM-E2d | 분류가 틀렸는지(③·④로 적었는데 사실은 동작에 영향)는 성질 테스트가 잡는다: 실행 중간 스냅숏으로 새 보드를 `restore()`해 남은 명령을 이어 돌린 결과 == 끊지 않은 결과(SIM-T54). 스냅숏이 완전하면 열쇠도 완전하다(VM-E2a) |
+| VM-E2e | **열쇠 캐시 — 상태 세대**(v0.4.5 — Queen D-065 C6-5·Q1 (a), R-α M1): `BoardSimulation`은 **상태 세대**(정수)를 두고 **상태를 바꾸는 모든 경로**(`apply_command`·`restore`·그 밖 스냅숏 필드를 바꾸는 곳 — 틱 넘김 포함)에서 +1 한다. `state_key()`는 **같은 세대·같은 `L`**이면 지난번 문자열을 그대로 돌려주고, 다르면 VM-E2a 정의대로 새로 만들어 기억한다. **열쇠 정의·SIM-T52 기대·AR3-020 "별도 직렬화 금지"는 그대로** — 캐시는 같은 정규 직렬화의 재사용일 뿐이다. 세대 변수는 VM-E2b 분류 ④(앞으로의 동작에 영향 없는 단조 계수), 캐시 문자열은 ③(파생 캐시). 효과: 명령을 내지 않고 도는 반복(예: 변수만 바꾸며 도는 `repeat_forever` — VM 상태가 달라 `endless_loop`로 잡히지 않고 반복 머리 사이에 보드는 그대로)은 열쇠 비용 ≈ 0(최악 보드 반복 머리 1,562 µs — P3-M 실측, D-064). "열쇠 = 바뀌는 상태만"(Q1 (b))은 전·후 측정(P3-K)이 요구할 때만 다시 연다 |
 
 - 저장: 실행마다 비우는 `Dictionary[String, bool]`. 항목 수 ≤ 반복 머리 방문 수 ≤ `max_steps`. 열쇠 하나는 보통 수백 바이트(추정) → 최악 수 MB, 실행이 끝나면 버린다.
 - `repeat_times` 머리에서는 기록하지 않는다(스스로 끝나는 반복). 그 안에서 도는 무한 반복은 바깥 `until`/`forever` 머리에서 잡힌다.
@@ -909,6 +944,7 @@ step():
 | T12 `and`·`or`·`not` 진리표 10가지 | 모두 맞음 |
 | T13 높이 `0123`에서 jump·jump·move | +1 점프 2번 성공, 높이 차 move는 막힘 |
 | 성능 | 단계당 3.1 µs(감지 없음) / 4.1 µs(감지 최악) / 5.5~6.1 µs(미로, 시뮬레이션 포함) → `frame_step_budget` 200 ≈ **1.1~1.2 ms/프레임**(M4). 저사양 기기는 3~5배 느리다고 가정하면 3.5~6 ms(**추정** — PERFORMANCE_PLAN이 실기기 측정) |
+| 성능 (Phase 3 실측 — v0.4.5 기록) | 제품 VM(디버거·시뮬레이션 포함)은 시제품보다 무겁다: 단계당 12~18 µs(Queen D-061 Q-G2) · 작은 보드 약 20 µs · **최악 보드(16×16·엔티티 128)에서 명령 없는 끝나지 않는 반복이 예산 200을 다 쓰는 프레임 = 109.6 ms**(단계당 548 µs — 반복 머리마다 보드 정규 JSON 열쇠 1,562 µs, P3-M `PHASE3_NOTES_M.md` §4, D-064 결함 M1). 그래서 위 시제품 값은 **프레임 시간 근거로 쓰지 않는다** — 프레임은 `frame_time_cap_ms`(§6.7, C6-4)가 묶고 열쇠 비용은 VM-E2e(C6-5)가 줄인다. 고친 뒤 값과 BENCH-07 측정 방법(tick 루프만 — VM-P5)은 **P3-K 전·후 측정 뒤** 이 표에 적는다(대기) |
 
 > **어린이 관점 확인**: 보코가 같은 자리를 빙글빙글 도는 프로그램을 만들어도 몇 바퀴 안에 "보코가 같은 일을 끝없이 되풀이하고 있어"가 나온다 — 2분 동안 지켜보다 지루해지지 않는다. 구름이 오기를 기다리는 반복은 박자가 바뀌므로 잘못 끊기지 않는다(§5.9 개정). 함수가 자기 자신을 부르는 실수는 실행 전에 "함수 안에서 자기 자신을 부르면 끝나지 않아"로 막힌다.
 
@@ -948,8 +984,8 @@ stateDiagram-v2
     STEPPING --> PAUSED: 보이는 단계 도달
     RUNNING --> PAUSED: pause()
     RUNNING --> STEPPING: step()
-    PAUSED --> RUNNING: run() / resume()
-    PAUSED --> STEPPING: step()
+    PAUSED --> RUNNING: run() · resume()(이유가 모두 지워지고 멈추기 전 모드 = 자동)
+    PAUSED --> STEPPING: step() · resume()(이유가 모두 지워지고 멈추기 전 모드 = 한 단계)
     RUNNING --> ENDING: 끝남·실패·목표 달성·한도 (진입 = 결과 확정, run_concluded)
     STEPPING --> ENDING: 끝남·실패·한도 (진입 = 결과 확정, run_concluded)
     WAITING_PRESENTATION --> ENDING: 낙하·목표 달성 (진입 = 결과 확정, run_concluded)
@@ -969,7 +1005,7 @@ stateDiagram-v2
     EXPLORED --> RUNNING: instant_run() (이어서)
     EXPLORED --> IDLE: prepare() / reset()
 ```
-(모든 상태에서 `reset()` → IDLE, `close()` → CLOSED. 그림에서는 일부만 그렸다. **ENDING 진입 = 결과 확정**: `run_concluded`는 연출 *전에* 나가고, ENDING을 떠나는 어떤 길(연출 완료·stop·reset·restart·close·앱 종료)도 `run_concluded`를 다시 내거나 결과를 바꾸지 않는다 — 수정 라운드 2, AR3-004·QD-12.)
+(모든 상태에서 `reset()` → IDLE, `close()` → CLOSED. 그림에서는 일부만 그렸다. **그림과 §6.2 표가 다르면 표가 정본**(Queen D-058 Q-E1 — REQ-EXEC-004 시험 기준). v0.4.5(R-α ①): `resume()`은 "멈추기 전 모드"로 돌아간다 — 한 단계 경계에서 멈춘 PAUSED{user}의 `resume(&"user")`는 STEPPING(한 단계 더 가고 다시 멈춤)이다. **ENDING 진입 = 결과 확정**: `run_concluded`는 연출 *전에* 나가고, ENDING을 떠나는 어떤 길(연출 완료·stop·reset·restart·close·앱 종료)도 `run_concluded`를 다시 내거나 결과를 바꾸지 않는다 — 수정 라운드 2, AR3-004·QD-12.)
 
 ### 6.2 전이 표 (REQ-EXEC-004: 모든 전이에 테스트, 허용 안 된 전이는 **무시 + 로그**)
 
@@ -977,14 +1013,14 @@ stateDiagram-v2
 
 | 현재 \ 호출 | `prepare(p,…)` | `run()` | `step()` | `pause(r)` | `resume(r)` | `stop()` | `reset()` | `restart()` | `close()` | `instant_run(p)` (v0.4 — 즉시 실행 §11) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **IDLE** | 보드 restore + sync, 검증 → IDLE | 오류 없음이면 g++, VM start → RUNNING (아니면 무시) | g++, start → STEPPING | 무시 | 무시 | 무시 | g++, restore → IDLE | = reset+run | → CLOSED | 검증(IX-2 — 스테이지 팔레트·한도, `max_blocks`는 적용 안 함) — 오류면 그 문제 목록을 돌려주고 그대로. 없으면 g++, **보드·틱을 되돌리지 않고** 지금 자리에서 VM start(IX-3, `started_by = instant`) → RUNNING |
+| **IDLE** | 보드 restore + sync, **디버거 지움**(v0.4.5 — IDLE 불변식, R-α A2), 검증 → IDLE | 오류 없음이면 g++, VM start → RUNNING (아니면 무시) | g++, start → STEPPING | 무시 | 무시 | 무시 | g++, restore → IDLE | = reset+run | → CLOSED | 검증(IX-2 — 스테이지 팔레트·한도, `max_blocks`는 적용 안 함) — 오류면 그 문제 목록을 돌려주고 그대로. 없으면 g++, **보드·틱을 되돌리지 않고** 지금 자리에서 VM start(IX-3, `started_by = instant`) → RUNNING |
 | **RUNNING** | 무시(`run_in_progress`) | 무시 | → STEPPING(mode=mixed) | → PAUSED{r} | 무시 | **정지**(§6.3) → STOPPED | 정지 → reset → IDLE | 정지 → reset → run | 정지 → CLOSED | 무시(`run_in_progress` — IX-R1) |
 | **STEPPING** | 무시 | → RUNNING(mixed) | 무시 | → PAUSED{r} | 무시 | 정지 → STOPPED | 정지·reset → IDLE | 〃 | 정지 → CLOSED | 무시 |
-| **WAITING_PRESENTATION** | 무시 | 완료 뒤 RUNNING으로 표시 | 완료 뒤 PAUSED로 표시 | 완료 뒤 PAUSED{r}로 표시 + **표현 감시 멈춤**(EC-W2) | 표시된 이유에서 r 제거 — 비면 완료 뒤 원래 모드로, 감시 **다시 걸기**(EC-W2). (v0.2 "무시"는 표현 중 메뉴를 열고 닫으면 완료 뒤 PAUSED{menu}에 갇히는 결함 — 수정 라운드 2) | 정지 → STOPPED | 정지·reset → IDLE | 〃 | 정지 → CLOSED | 무시 |
-| **PAUSED** | 무시 | {user} 제거 → 이유 없으면 RUNNING | {user} 제거 → STEPPING | 이유 추가 | 이유 제거, 비면 멈추기 전 모드로(시간 기준 다시 잡기 — LIM-T3) | 정지 → STOPPED | 정지·reset → IDLE | 〃 | 정지 → CLOSED | 무시 |
+| **WAITING_PRESENTATION** | 무시 | 완료 뒤 RUNNING으로 표시 | 완료 뒤 PAUSED{user}로 표시(자동 실행 중이었으면 `mode = mixed`) | 완료 뒤 PAUSED{r}로 표시 + **표현 감시 멈춤**(EC-W2) | 표시된 이유에서 r 제거 — 비면 완료 뒤 원래 모드로, 감시 **다시 걸기**(EC-W2). (v0.2 "무시"는 표현 중 메뉴를 열고 닫으면 완료 뒤 PAUSED{menu}에 갇히는 결함 — 수정 라운드 2) | 정지 → STOPPED | 정지·reset → IDLE | 〃 | 정지 → CLOSED | 무시 |
+| **PAUSED** | 무시 | {user} 제거 → 이유 없으면 RUNNING(다른 이유가 남으면 PAUSED 그대로 + `ignored_call` 로그 — v0.4.5 R-α A8) | {user} 제거 → 이유 없으면 STEPPING(남으면 PAUSED 그대로 + `ignored_call`) | 이유 추가 | 이유 제거, 비면 **멈추기 전 모드**로(RUNNING 또는 STEPPING — 시간 기준 다시 잡기, LIM-T3). 없는 이유면 무시 + `ignored_call`(A8) | 정지 → STOPPED | 정지·reset → IDLE | 〃 | 정지 → CLOSED | 무시 |
 | **ENDING** | 무시 | 무시 | 무시 | 무시 | 무시 | **연출 건너뛰기** → SUCCEEDED/FAILED + `run_finished`(결과 유지, `run_concluded` 다시 없음 — EC-END2) | 건너뛰기 → `run_finished` → reset → IDLE | 건너뛰기 → `run_finished` → reset → run | 건너뛰기 → `run_finished` → CLOSED(결과는 ENDING 진입 때 이미 확정·저장 요청됨 — EC-END1·2) | 무시 |
-| **SUCCEEDED / FAILED / STOPPED** | → IDLE(보드 처음으로, 검증) | 무시(`run_without_prepare` — 화면은 항상 prepare 뒤 run) | 〃 | 무시 | 무시 | 무시 | → IDLE | reset → run | → CLOSED | STOPPED = IDLE 칸과 같음(멈춘 자리에서) / SUCCEEDED·FAILED = 자동 reset(g++, restore → IDLE — 떨어진 보코에서 이어 가지 않게, IX-R1) 뒤 IDLE 칸과 같음 |
-| **EXPLORED** (v0.4 — 즉시 실행 뒤, Queen D-056 C-3) | → IDLE(보드·틱을 처음으로 restore + sync, 검증 — IX-R4: 프로그램 실행은 언제나 처음 상태에서) | 무시(`run_without_prepare` — 화면은 prepare 뒤 run) | 〃 | 무시 | 무시 | 무시 | → IDLE | reset → run | → CLOSED | IDLE 칸과 같음 — 지금 자리·틱에서 이어서(IX-3) |
+| **SUCCEEDED / FAILED / STOPPED** | → IDLE(보드 처음으로, 디버거 지움, 검증) | 무시(`run_without_prepare` — 화면은 항상 prepare 뒤 run) | 〃 | 무시 | 무시 | 무시 | → IDLE | reset → run | → CLOSED | STOPPED = IDLE 칸과 같음(멈춘 자리에서) / SUCCEEDED·FAILED = 자동 reset(g++, restore → IDLE — 떨어진 보코에서 이어 가지 않게, IX-R1) 뒤 IDLE 칸과 같음 |
+| **EXPLORED** (v0.4 — 즉시 실행 뒤, Queen D-056 C-3) | → IDLE(보드·틱을 처음으로 restore + sync, 디버거 지움, 검증 — IX-R4: 프로그램 실행은 언제나 처음 상태에서) | 무시(`run_without_prepare` — 화면은 prepare 뒤 run) | 〃 | 무시 | 무시 | 무시 | → IDLE | reset → run | → CLOSED | IDLE 칸과 같음 — 지금 자리·틱에서 이어서(IX-3) |
 | **CLOSED** | 무시 | 무시 | 무시 | 무시 | 무시 | 무시 | 무시 | 무시 | 무시 | 무시 |
 
 내부 사건:
@@ -992,15 +1028,18 @@ stateDiagram-v2
 | 사건 | 처리 |
 |---|---|
 | VM `advanced`(보이는 단계) | `node_entered(statement_id, g)`. STEPPING이면 → PAUSED{user}. FOREVER 머리면 목표 확인(EC-G1) |
-| VM `command` | `command.generation = g` → 상태 WAITING_PRESENTATION으로 **먼저** 바꾸고 → `dispatcher.dispatch()`(§8.1) |
+| VM `command` | `node_entered(statement_id, g)`(명령 단위도 보이는 단계 — §6.5, EC-T11: `move_forward(2)`는 n1, n1) → `command.generation = g` → 상태 WAITING_PRESENTATION으로 **먼저** 바꾸고 → `dispatcher.dispatch()`(§8.1). (v0.4.5 — R-α ⑦·Queen D-058 CR-E1: v0.4.4 표는 `node_entered`를 `advanced`에만 적었다) |
 | `command_completed(g', seq', outcome)` | `g' ≠ g` · WAITING이 아님 · **`seq' ≠ 대기 seq`**(EC-SEQ1) 중 하나면 **버림**. 받으면 대기 seq를 비우고(−1) 시간 누적·판정(LIM-T7) → `vm.resume(outcome)` → `failed`면 끝(실패) / 목표 확인(EC-G1) / 표시된 모드로(RUNNING·PAUSED) |
 | VM `finished` | `world.evaluate_goals()` → 모두 충족 = 성공(`ended_by=finished`) / 아니면 `goals_not_met` 실패(§6.6) |
 | VM `faulted` | 실패(`failure` = VM이 준 것: 한도·범위·무한 반복·내부 오류) |
-| 즉시 실행의 끝(v0.4 — `started_by = instant`, Queen D-056 C-3 · 실패 길 v0.4.1 Queen D-057 Q-1 = IX-R6) | VM `finished` 또는 EC-G1 목표 확인에서 모두 충족: 보고서(`exploration = true`, `failure = null`, `ended_by` = `finished`/`goals_met`) → 상태 EXPLORED → 목표를 모두 이뤘으면 `exploration_goals_reached(g)` 1회(배너 — IX-R2) → `run_finished(report)`. 목표 미달도 실패가 아니다(`goals_not_met`을 만들지 않는다). **`run_concluded`·`present_outcome` 없음**(성공이 아니고 평가하지 않는다 — IX-4, ARCHITECTURE ST-2). 종료 실패·한도·시간(VM `faulted`·낙하 등)은 보통 실패와 같은 길(ENDING → FAILED, 실패 설명 — IX-R3)이고 그 보고서도 `exploration = true`라 StageManager가 평가하지 않는다(ST-2). `stop()`은 보통과 같다(STOPPED, `exploration = true`) |
+| 즉시 실행의 끝(v0.4 — `started_by = instant`, Queen D-056 C-3 · 실패 길 v0.4.1 Queen D-057 Q-1 = IX-R6) | VM `finished` 또는 EC-G1 목표 확인에서 모두 충족: 보고서(`exploration = true`, `failure = null`, `ended_by` = `finished`/`goals_met`) → 상태 EXPLORED → 목표가 1개 이상이고 모두 이뤘으면 `exploration_goals_reached(g)` 1회(배너 — IX-R2, Q-E3) → `run_finished(report)`. 목표 미달도 실패가 아니다(`goals_not_met`을 만들지 않는다). **`run_concluded`·`present_outcome` 없음**(성공이 아니고 평가하지 않는다 — IX-4, ARCHITECTURE ST-2). 종료 실패·한도·시간(VM `faulted`·낙하 등)은 보통 실패와 같은 길(ENDING → FAILED, 실패 설명 — IX-R3)이고 그 보고서도 `exploration = true`라 StageManager가 평가하지 않는다(ST-2). `stop()`은 보통과 같다(STOPPED, `exploration = true`) |
 | 시간 한도 | 실패(`time_limit`, §7) |
 | 표현 감시 시간 초과(EC-W1) | 로그 경고 → `sync_to(world.snapshot())` → 완료로 간주 |
+| 결과 연출 감시 시간 초과(EC-W3 — v0.4.5) | ENDING에서 `outcome_presented(g)`가 오지 않은 채 감시 시간을 넘음 → 경고 로그 `outcome_presentation_timeout` → `outcome_presented(g)`와 같은 처리(SUCCEEDED/FAILED + `run_finished` 1회 — EC-END2). §6.8 |
 | 끝(성공·실패) | **결과 확정 먼저**(EC-END1): 보고서 작성 → 상태 ENDING → **`run_concluded(report)` 1회**(StageManager가 이 호출 안에서 평가·보상·`save_now`) → 그다음 `dispatcher.present_outcome(success, failure, g)`. (v0.2는 연출 완료 뒤의 `run_finished`에서만 평가가 시작돼 ENDING 중 close·종료 때 성공이 저장되지 않았다 — AR3-004) |
 | `outcome_presented(g')` | `g' ≠ g` 또는 ENDING이 아니면 버림. 받으면 SUCCEEDED/FAILED + `run_finished(report)`(화면 알림 — 평가 없음, `run_concluded` 다시 없음) |
+
+**WAITING 완료 때의 이유 집합 — 한 단계 모드**(v0.4.5 — R-α A1·②, Queen D-064): 명령의 표현 완료를 받을 때 **한 단계 모드**(STEPPING에서 명령을 냈거나 WAITING 중 `step()`이 표시됨)이면 이유 집합에 **언제나 `user`를 더한다** — 다른 이유 r(`focus`·`menu`)이 이미 있어도 결과는 PAUSED{r, user}. 그래서 r만 지우는 `resume(r)`(창 포커스 복귀·메뉴 닫기)는 PAUSED{user}에 머물고, 아이가 누르지 않은 한 단계가 저절로 더 가지 않는다(v0.4.4 구현은 r이 있으면 `user`를 넣지 않아 포커스가 돌아오면 한 단계를 더 갔다 — 재현: step → WAITING → `pause(&"focus")` → 표현 완료 → `resume(&"focus")` → tick 5번 → PAUSED·명령 기록 1개). 자동 모드(RUNNING)의 완료는 이유가 있으면 PAUSED{그 이유들}, 없으면 RUNNING.
 
 **결과 확정 규칙 (수정 라운드 2 — AR3-004, Queen QD-12)**
 
@@ -1025,11 +1064,13 @@ stateDiagram-v2
 
 "블록은 절대 지워지지 않는다": 위 어떤 동작도 ProgramModel을 바꾸지 않는다(REQ-EXEC-012·018). 실행은 항상 복사본이다.
 
+**IDLE 불변식**(v0.4.5 — R-α A2, Queen D-064): IDLE이면 보드 = 처음 상태**이고** 디버거 기록(trace·블록별 실행 번호·발자국·조건 설명·한 단계 정보·마지막 경고)이 비어 있다 — `reset()`뿐 아니라 **`prepare()`도 디버거를 지운다**(`ExecutionDebugger.clear()`). v0.4.4 구현은 prepare가 보드만 되돌려, 화면이 IDLE에서 표시를 지운 다음 프레임에 지난 실행의 발자국·실행 번호를 디버거에서 다시 그렸다(길: FAILED 뒤 오류 있는 프로그램으로 실행 · 일시정지 메뉴 「다시 실행」(오류) · 둘러보기 뒤 실행(오류)). 화면은 IDLE을 보면 실행 표시(강조·번호·발자국·꼬리표·변수 값·실패 패널·「살펴볼 것 n」)를 모두 지운다(화면 몫 — 조립 시험이 위 세 길을 본다). IDLE의 목표 진행 질의는 그 보드의 처음 상태 값이다(§9.6 `get_goal_status()`).
+
 ### 6.4 실행 세대(generation)로 늦은 콜백 버리기
 
 | ID | 규칙 |
 |---|---|
-| EC-GEN1 | `g`는 세션 동안 단조 증가하는 정수. **올리는 때**: 실행 시작(run·step 시작), stop, reset, close (restart = 2번) |
+| EC-GEN1 | `g`는 세션 동안 단조 증가하는 정수. **올리는 때**: 실행 시작(run·step 시작·`instant_run`), stop, reset, close (restart = 2번). **호출의 몫**(v0.4.5 — R-α ⑤·Queen D-058 Q-E2): 어느 상태에서 불러도 그 호출의 몫만큼만 오른다 — 실행 중 `reset` = 정지(+1) 뒤 처음으로(추가 없음), 실행 중 `close` = 정지(+1) 뒤 CLOSED, `restart` = 정지 또는 reset(+1) + run(+1) = **+2**. **ENDING의 `stop`은 세대 그대로**(EC-END2 — `cancel(g)` + `sync_to(final_snapshot)`만, 연출 건너뛰기), ENDING의 reset·restart·close는 건너뛰기 → `run_finished` → 각자 몫(+1 / +2 / +1). 무시되는 호출(§6.2 "무시")은 올리지 않는다 |
 | EC-GEN2 | 올릴 때마다 `dispatcher.set_generation(g)` 후 `dispatcher.cancel(g−1)` — 표현 계층은 그 세대 이하의 트윈을 죽이고 **완료 신호를 보내지 않는다**(AR §5.3 계약) |
 | EC-GEN3 | 모든 `Command`·`present()`·`present_outcome()`·`node_entered`에 `g`가 붙는다. 완료 통지의 `g`가 현재와 다르면 디스패처가 먼저 버리고, 컨트롤러도 한 번 더 확인한다(이중 방어) |
 | EC-GEN4 | 버린 통지는 디버그 로그 1줄(`late_callback_dropped g=7 seq=12`) — 오류가 아니다 |
@@ -1052,8 +1093,8 @@ stateDiagram-v2
 
 | ID | 규칙 |
 |---|---|
-| EC-G1 | **중간 목표 확인**: (VM이 `repeat_forever` 안 ∨ 스테이지 `goals.evaluate = on_goals_met`)이면 ① 명령 결과(`ok`·`blocked`) 직후 ② FOREVER 머리 단계 직후에 `world.evaluate_goals()` — 모두 충족이면 성공으로 끝(`ended_by = goals_met`). 그 밖에는 중간 확인을 하지 않는다 |
-| EC-G2 | **프로그램 끝**(VM `finished`): 목표 모두 충족 → 성공(`ended_by=finished`) / 하나라도 미달 → `FailureInfo(goals_not_met)`(만드는 곳: `StageEvaluator.goals_not_met_failure(goal_status, snapshot)` 정적 함수 — DM §10.6의 "StageEvaluator"), `ended_by=finished` + `failure` 있음 |
+| EC-G1 | **중간 목표 확인**: (VM이 `repeat_forever` 안 ∨ 스테이지 `goals.evaluate = on_goals_met`)이면 ① 명령 결과(`ok`·`blocked`) 직후 ② FOREVER 머리 단계 직후에 `world.evaluate_goals()` — **목표가 1개 이상이고** 모두 충족이면 성공으로 끝(`ended_by = goals_met`). 그 밖에는 중간 확인을 하지 않는다. (v0.4.5 — Queen D-058 Q-E3, P3-E N-E11: 빈 목록의 "모두 충족"을 참으로 두면 목표 없는 대본에서 `repeat_forever`가 첫 명령에 끝난다. 실제 스테이지는 목표 ≥ 1 — DM §7.5. 같은 규칙: 즉시 실행 배너 IX-R2, `sense_goal` `goals_met` §8.3) |
+| EC-G2 | **프로그램 끝**(VM `finished`): 목표 모두 충족 → 성공(`ended_by=finished`) / 하나라도 미달 → `FailureInfo(goals_not_met)`(만드는 곳: `StageEvaluator.goals_not_met_failure(goal_status, snapshot)` 정적 함수 — DM §10.6의 "StageEvaluator"), `ended_by=finished` + `failure` 있음. 그 함수가 비워 둔 "어느 블록·몇 번째 명령"은 컨트롤러가 채운다: `node_id` = 마지막 보이는 단계의 문장, `command_seq` = 마지막으로 디스패치한 명령(없으면 −1)(v0.4.5 — Queen D-061 CR-G4, §10.3). 목표가 0개면(ScriptedWorld 기본 — §13.0) 끝 = 성공 |
 | EC-G3 | 종료 실패(낙하·연료·컨베이어 고리·한도·범위·무한 반복)는 목표보다 먼저: 실패한 명령에서 목표 확인을 하지 않는다 |
 | EC-G4 | `goals.evaluate` 기본값 **`on_program_end` 유지**(U-DM-12 확정) — "목적지에서 멈추는 것까지가 프로그램"을 가르친다. 앞쪽 튜토리얼처럼 너그럽게 할 스테이지는 GAME_DESIGN이 `on_goals_met`를 고른다 |
 | EC-G5 | `prepare()`는 `options.goal_evaluate`(스테이지의 `goals.evaluate`)를 받는다 — 선택 인수 `options: RunOptions = null`(AMP-5 — AR v0.3 §5.11에 반영됨) |
@@ -1064,11 +1105,14 @@ stateDiagram-v2
 
 ```text
 tick(delta):                                    # PuzzleStage._process 가 매 프레임 호출 (delta는 시간 판정에 안 씀 — LIM-T0)
-  상태 ∉ {RUNNING, STEPPING, WAITING_PRESENTATION} → return
+  상태 ∉ {RUNNING, STEPPING, WAITING_PRESENTATION, ENDING} → return
+  ENDING → 결과 연출 감시 누적·확인(EC-W3 — v0.4.5)만, return    # 시간 한도 누적은 없다(LIM-T3)
   시간 누적(§7.3: ClockPort 경과, 한 번에 최대 250 ms, 1배속 환산) → max_run_ms 넘으면 실패(time_limit), return
   WAITING_PRESENTATION → 감시 누적·확인(EC-W1·W2 — 일시정지 이유가 있으면 세지 않음)만, return
   budget = limits.frame_step_budget
+  cap = limits.frame_time_cap_ms; t0 = clock.now_msec()   # v0.4.5 C6-4 — cap 0 = 시간 상한 없음
   while budget > 0 and 상태 ∈ {RUNNING, STEPPING}:
+      if cap > 0 and clock.now_msec() − t0 ≥ cap: break   # 이 tick을 끝냄 — 상태·VM 그대로, 다음 프레임에 이어 감
       budget -= 1
       r = vm.step(); debugger.on_step(r, vm)
       advanced  → 보이면 node_entered; FOREVER 머리면 EC-G1; STEPPING이고 보이면 PAUSED, break
@@ -1079,17 +1123,18 @@ tick(delta):                                    # PuzzleStage._process 가 매 �
       faulted   → 실패, break
 ```
 
-- 프레임마다 최대 `frame_step_budget` 단계(기본 200 ≈ 1.1~1.2 ms, §5.12 실측) — 명령 없는 긴 계산·무한 반복에서도 화면이 멈추지 않는다(REQ-EXEC-020).
+- 프레임마다 최대 `frame_step_budget` 단계(기본 200 — 시제품 실측 1.1~1.2 ms는 작은 보드 기준이고, 제품 VM은 최악 보드에서 이 예산으로 109.6 ms가 될 수 있다 — §5.12 Phase 3 실측) **그리고** 최대 `frame_time_cap_ms`(아래) — 둘 중 먼저 닿는 쪽에서 그 프레임의 VM 진행을 끝낸다. 명령 없는 긴 계산·무한 반복에서도 화면이 멈추지 않는다(REQ-EXEC-020).
 - 보드의 `tick`(D-031)과 이 `tick(delta)`는 **다른 것**이다: 보드 틱은 단위 명령 수로만 오르고(§8.2 SIM-G1) 프레임·실제 시간·속도와 무관하다 — 그래서 HeadlessRunner·Step·Run이 같은 구름 박자를 본다(DET-4).
 - 화면 없는 실행: **HeadlessRunner**(application, §6.12)는 제품 코드 `InstantPresenter` + `VirtualClock`(application — AR v0.3 §3.2, QD-1)으로 이 `tick()`을 루프에서 부른다. 단위 테스트는 같은 `InstantPresenter`에 `tests/support/`의 `FakeClock` 또는 `RecordingPresenter`를 끼운다(AR §4.5) — 어느 쪽이든 같은 코드 경로.
-- 시간 상한 병행(PERFORMANCE_PLAN AP-PP-3, 한 `tick()` 안에서 2.0 ms 넘으면 그 프레임 멈춤)은 **보류** — §14.4 표 끝 줄.
+- **시간 상한 병행 — 채택**(v0.4.5 — Queen D-065 C6-4·Q2 (a), D-064 결함 M1 필수, PERFORMANCE_PLAN AP-PP-3): `ExecutionLimits.frame_time_cap_ms: float`(**제품 기본 2.0**, 0 = 끔). 한 `tick()`의 VM 루프가 루프 시작부터 `ClockPort`로 잰 경과가 상한 이상이면 그 tick을 끝낸다 — 상태(RUNNING·STEPPING)와 VM 스택은 그대로라 다음 프레임에 이어 간다. VM 진행은 `step()` 호출 순서로만 정해지므로 결과·명령열·단계 순서는 바뀌지 않는다(DET-4). 시간원은 LIM-T0의 **같은 `ClockPort`**(따로 실시간 시계를 두지 않는다 — Q2 (a)). `now_msec()`는 1 ms 해상도라 실제로 끊기는 경과는 상한 이상·상한 + 1 ms 미만이다. **headless 경로는 0(끔)**: HeadlessRunner(§6.12)는 받은 한도의 사본에 `frame_time_cap_ms = 0`을 넣어 실행한다 — `VirtualClock`은 `InstantPresenter`가 명령마다 명목 표현 시간(600 ms~ — LIM-T6)만큼 tick 안에서 앞당기므로, 켜 두면 명령마다 tick이 끊겨 루프 수·LIM-T8 누적·EC-T38·IT-CE 기대가 바뀐다. 시험이 시계를 앞당기는 `InstantPresenter`로 컨트롤러를 직접 조립할 때도 0을 넣는다. `FakeClock` 시험은 tick 안에서 시계가 가지 않아 영향이 없다. 값은 **Core 기본만** — 스테이지 `execution_limits`의 필드가 아니다(DM §7.11 — 모듈 JSON으로 덮어쓰지 않음, `ExecutionLimits.merge`가 다루지 않는다). 측정 기준(전·후)은 P3-K가 같은 벤치로 잰다(§5.12 — 대기)
 
-### 6.8 표현 대기 감시 (EC-W1 · EC-W2)
+### 6.8 표현 대기 감시 (EC-W1 · EC-W2 · EC-W3)
 
 | ID | 규칙 |
 |---|---|
 | EC-W1 | WAITING_PRESENTATION에서 쌓은 **감시 시간**이 `max(8000, 8000 / speed)` ms를 넘으면(애니메이션 하나는 1배속 0.3~0.8 s — UI_UX_SPEC, 명목 상한 LIM-T6) 표현 계층 고장으로 보고: 로그 경고 `presentation_timeout` → `sync_to(world.snapshot())` → 저장해 둔 결과로 완료 처리. 화면이 영원히 멈추는 일을 막는다. `presenter.is_alive() == false`이면 디스패처가 기다리지 않고 즉시 완료시킨다(§8.1 CD-3) |
 | EC-W2 | **감시 시간 = 시간 한도와 같은 "잘린 dt 누적"**(수정 라운드 2 — AR3-003, Queen QD-11): `tick()`마다 `ClockPort` 경과(LIM-T0)를 **250 ms로 잘라**(LIM-T2) 더한다 — 속도를 곱하지 않은 실제 시간(문턱값 쪽이 `8000 / speed`로 속도를 반영). **일시정지 이유가 하나라도 있으면 세지 않는다**: `pause(r)`가 감시를 멈추고(WAITING 중 `pause`도 — §6.2 표), 이유가 모두 지워지는 `resume`이 감시를 **0부터 다시 건다**(기준 시각도 다시 잡음). 트리가 멈추면 `tick()`이 불리지 않으므로 그 동안도 쌓이지 않는다. 그래서 일시정지 메뉴를 오래 열어 두어도 닫은 뒤 거짓 `presentation_timeout`·순간 이동(`sync_to`)이 나지 않는다(v0.2는 "실시간"이라 메뉴 8 s 뒤 재개 즉시 시간 초과 — AR3-003). 감시 타이머는 시작할 때의 `g`를 기억한다(EC-GEN5) |
+| EC-W3 | **결과 연출 감시**(v0.4.5 — Queen D-065 C6-3, R-β B12): ENDING에 들어갈 때(EC-END1 ④ `present_outcome` 직후) EC-W1과 **같은 감시**를 건다 — 문턱 `max(8000, 8000 / speed)` ms, `tick()`마다 `ClockPort` 경과를 250 ms로 잘라 더하고(EC-W2와 같은 "잘린 dt 누적"), 일시정지 이유가 있으면 세지 않는다(트리 일시정지 중에는 `tick()`이 불리지 않아 쌓이지 않는다). 넘으면 표현 계층 고장으로 보고: 경고 로그 `outcome_presentation_timeout` → `outcome_presented(g)`와 **같은 처리**(SUCCEEDED/FAILED + `run_finished` 정확히 1회 — EC-END2·3, 결과는 ENDING 진입 때 이미 확정). 그 뒤 늦게 온 진짜 `outcome_presented(g)`는 ENDING이 아니므로 버린다(§6.2 내부 사건). 감시는 시작할 때의 `g`를 기억한다(EC-GEN5). v0.4.4까지는 결과 연출 완료 신호가 오지 않으면(살아 있지만 완료를 보내지 않는 표현기) ENDING에 머물렀다 — CD-3은 `is_alive() == false`만 즉시 완료하고 EC-W1은 명령 완료만 지켰다 |
 
 ### 6.9 실행 중 게임 상태 변화 처리 (원문 §5.3 "안전하게 처리", REQ-EXEC-022)
 
@@ -1145,6 +1190,10 @@ func get_state() -> State: ...
 func get_last_report() -> RunReport: ...                                   # AMP-7
 func is_editing_locked() -> bool: ...                                      # §3.5, AMP-7
 func set_speed(multiplier: float) -> void: ...
+## v0.4.5(Queen D-058 CR-E4 · D-061 CR-G2 — P3-E N-E14·P3-G N-G08, 더하기만 — 생성자 계약 불변. AR v0.9.9 §5.11과 같음)
+var logger: BokoLog                    # 선택 — ignored_call·late_callback_dropped(debug), completion_seq_mismatch·presentation_timeout·outcome_presentation_timeout(warn)
+var allow_experimental: bool = false   # 실험 블록 검증 허용 = 디버그 빌드(ValidationContext.allow_experimental) — 세션(StageSession)이 컨트롤러를 만들 때 넣는다
+func get_normalized_run_ms() -> float: ...   # 지금 실행의 1배속 환산 누적(LIM-T4 — max_run_ms와 비교하는 값). 진단·시험
 
 # core/application/coding/run_options.gd (AMP-5)
 class_name RunOptions
@@ -1182,7 +1231,9 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 | 시그니처 | `_init(blocks: BlockRegistry, mechanics: MechanicRegistry)`(v0.4 — Queen D-056 C-7, AR v0.9.5 §5.11. 상속할 수 있다 — 테스트 대역은 상속, MODULE_SYSTEM MT-119) · `run(stage: StageDefinition, program: ProgramModel, limits: ExecutionLimits) -> RunReport`(AR §3.2 정본, MODULE_SYSTEM §3.7이 호출) |
 | 조립 | 실제 화면과 **같은** `BlockRegistry` · `ProgramValidator` · `ProgramInterpreter` · `CommandDispatcher` · `BoardSimulation` · `ExecutionController` 경로. 표현 = `InstantPresenter`(`CommandPresenterPort` 구현, `present()` 안에서 바로 완료 — v0.4.1 Queen D-057 CR-6: 생성자 `_init(clock: VirtualClock = null)`(null = 시계를 앞당기지 않음 — 단위 시험), 명목 시간 `static present_nominal_ms(events) -> int`, 시그니처 AR §5.11), 시계 = `VirtualClock`(`ClockPort` 구현, OS 시간 없음 → 시간 한도까지 결정적). **시계 진행(수정 라운드 2 — AR3-009, LIM-T6·T7)**: ① `tick()` 루프마다 `advance(100)`(30 FPS 한 프레임 33 ms × 최고 속도 3.0 — 명령 없는 계산 프레임의 화면 쪽 상한) ② `InstantPresenter`가 `present(events, g, seq)`마다 완료 신호 **직전**에 `advance(PRESENT_NOMINAL_MS(events))`(LIM-T6 명목 1배속 표현 시간). v0.2의 "루프마다 `advance(16)`"은 한 `tick()`에 명령 수십 개가 지나가도 16 ms만 올라 화면보다 시간이 느리게 흘렀다 |
 | 성격 | **`InstantPresenter`·`VirtualClock`은 제품 코드**(`core/application/coding/instant_presenter.gd`·`virtual_clock.gd`)다 — 테스트 대역(Mock)이 아니다(QD-1, R2-003). CLI 모듈 검증기·`StageSolutionChecker`·CI 기준 해답 검사(D-021, REQ-TEST-902)가 쓰고, 이들은 테스트 폴더 코드를 쓸 수 없다. 단위 테스트도 이 둘을 그대로 쓸 수 있다 |
-| 진행 | `prepare()` → `run()` → 상태가 끝(SUCCEEDED·FAILED·STOPPED)이 될 때까지 `tick(0.016)` 반복(각 반복 전 `VirtualClock.advance(100)`, 명령마다 위 ②) → `get_last_report()`. 구름 박자(보드 `tick`)는 명령 수로만 정해지므로 화면 실행과 같은 이벤트열·틱 열을 낸다(DET-4, REQ-EXEC-904) |
+| 진행 | `prepare()` → `run()` → 상태가 끝(SUCCEEDED·FAILED·STOPPED)이 될 때까지 `tick(0.016)` 반복(각 반복 전 `VirtualClock.advance(100)`, 명령마다 위 ②) → `get_last_report()`. 구름 박자(보드 `tick`)는 명령 수로만 정해지므로 화면 실행과 같은 이벤트열·틱 열을 낸다(DET-4, REQ-EXEC-904). 한도는 받은 값의 사본에 **`frame_time_cap_ms = 0`**(v0.4.5 — C6-4, §6.7: `VirtualClock`이 tick 안에서 앞당겨지므로 끈다 — 결과·루프 수·EC-T38 기대 불변) |
+| 실행할 수 없을 때 (v0.4.5 — Queen D-058 CR-E6, P3-E N-E07) | 시그니처가 `RunReport`라 null 대신 보고서를 돌려준다: `ended_by = failed`, `failure.code = internal_error`, `failure.details` = `program_missing`(프로그램 없음) \| `world_unavailable: <이유>`(월드를 못 만듦) \| `program_invalid: <첫 오류 코드>`(검증 오류) \| `not_started`(run 뒤에도 IDLE). 모듈 검증기는 기준 해답을 먼저 `ProgramValidator`로 검사하므로(MODULE_SYSTEM §3.7 ②) 정상 흐름에서 `program_invalid`는 나오지 않는다 |
+| 상속 지점 (v0.4.5 — CR-E4) | `_make_world(stage: StageDefinition) -> Result`(ok → value = `ProgramWorldPort`, 기본 = `BoardSimulation.from_stage(stage, mechanics)`) — 테스트 대역(MODULE_SYSTEM MT-119)이 덮어쓴다. AR §5.11 |
 | 시간 한도 보증 (LIM-T8) | headless의 1배속 환산 누적은 같은 프로그램의 **화면 누적 이상**이다(LIM-T8 조건: 표현이 LIM-T6 표 안에서 완료 신호를 보내고, 화면 ≥ 30 FPS, 속도 ≤ 3.0). 그래서 기준 해답이 headless에서 `time_limit` 없이 성공하면 게임에서도 `time_limit`으로 실패하지 않는다 — 스테이지가 `max_run_ms`를 너무 낮게 덮어쓰면 CI가 `STAGE_SOLUTION_FAILED`(`failure_code = time_limit`, MODULE_SYSTEM §3.7)로 잡는다(새 검증 코드 불필요). 보증의 화면 쪽 전제(LIM-T6 표)는 TEST_PLAN IT-CE-14가, 두 누적의 대소는 IT-CE-15가 확인 |
 | 보고 표기 | 통과 기록에 경로를 적는다: "headless 경로(`InstantPresenter`·`VirtualClock`) 통과"와 "창 모드 실제 표현(`BoardPresenterAdapter`) 통과"를 구분(R2-003 제안, TEST_PLAN §1.4) |
 
@@ -1200,10 +1251,11 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 | `max_commands` | **300** | 1000 | 1 ~ 상한 | 큰 보드(16×16)의 긴 해답도 100~200명령(추정). 300명령 × 1배속 0.45 s ≈ 2분 15초 |
 | `max_call_depth` | **16** | 32 | 1 ~ 상한 | 재귀가 검증에서 막히므로 정상 깊이 ≤ 함수 수(8). 16은 방어용(시제품 T5) |
 | `max_run_ms` | **240000** (1배속 환산, §7.3) | 600000 | 1000 ~ 상한 | 300명령 × 0.6 s(가장 긴 애니메이션 가정) = 180 s + 여유. 실제로는 `max_commands`가 먼저 걸리므로 **마지막 방어선** |
-| `frame_step_budget` | **200** | 2000 | 10 ~ 상한 | M4 실측 1.1~1.2 ms/프레임. 저사양 3~5배 가정 시 3.5~6 ms(추정) — PERFORMANCE_PLAN이 실기기로 낮출 수 있다 |
+| `frame_step_budget` | **200** | 2000 | 10 ~ 상한 | M4 실측 1.1~1.2 ms/프레임(시제품·작은 보드). 저사양 3~5배 가정 시 3.5~6 ms(추정) — PERFORMANCE_PLAN이 실기기로 낮출 수 있다. 제품 VM 최악 보드에서는 이 예산으로 프레임을 묶지 못한다(§5.12 Phase 3 실측) → 아래 시간 상한이 함께 묶는다 |
+| `frame_time_cap_ms` (v0.4.5 — Queen D-065 C6-4) | **2.0** ms(float, 0 = 끔) | — | **없음** — Core 기본만(스테이지 `execution_limits`의 필드가 아니다, DM §7.11) | 한 `tick()` 안 VM 실행 시간 상한(§6.7). HeadlessRunner 경로는 0(§6.12 — `VirtualClock`). D-064 결함 M1(최악 보드 109.6 ms/프레임)의 필수 고침 |
 
 - 병합: `ExecutionLimits.merge(core_defaults, stage.execution_limits) -> Result` — 상한 초과·범위 밖이면 오류(모듈 검증이 먼저 잡음, MODULE_SYSTEM). 빠진 필드는 Core 기본.
-- 덮어쓸 수 **없는** Core 상수(LIM-2): 무한 반복 감지 항상 켬(§5.9), 표현 감시 `max(8000, 8000/speed)` ms(§6.8), **명목 1배속 표현 시간 표 600·1500·+500·+100 ms와 headless 프레임 100 ms**(§7.3 LIM-T6·T8, 수정 라운드 2), 실행 기록 2,000개(DM §10.8), 프로그램 노드 300·깊이 12·함수 8·변수 8(DM §1.5), 정수 범위 ±9999.
+- 덮어쓸 수 **없는** Core 상수(LIM-2 — 코드 상수 `ExecutionLimits.MAX_NODES`·`MAX_DEPTH`·`MAX_FUNCTIONS`·`MAX_VARIABLES`·`TRACE_MAX`·`INT_MIN`·`INT_MAX`·`WATCHDOG_MIN_MS`, DM §7.11): 무한 반복 감지 항상 켬(§5.9), 표현 감시 `max(8000, 8000/speed)` ms(§6.8), **명목 1배속 표현 시간 표 600·1500·+500·+100 ms와 headless 프레임 100 ms**(§7.3 LIM-T6·T8, 수정 라운드 2), 실행 기록 2,000개(DM §10.8), 프로그램 노드 300·깊이 12·함수 8·변수 8(DM §1.5), 정수 범위 ±9999.
 - **GAME_DESIGN 권고**: 긴 무한 반복(순환이 아니라 감지되지 않는 것 — 예: 변수를 계속 키우며 벽에 부딪히기)을 오래 지켜보지 않게, 스테이지 `max_commands`를 `max(50, 3 × par.commands)` 정도로 줄이는 것을 권한다(기준 해답이 한도 안인지는 D-021 자동 검증이 확인).
 
 ### 7.2 한도에 닿았을 때
@@ -1219,6 +1271,7 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 - 한도에 닿은 실행이 `repeat_forever` 안이었다면 메시지 키를 `core.fail.forever_limit`로 바꾼다(DM §7.5 — 문장 예 "'계속 반복'이 멈추지 않았어. 목표에 닿으면 저절로 끝나."). `code`는 그대로(테스트·기록용).
 - `FailureInfo.details`에는 정확한 노드·단계 수를 남긴다(개발 로그).
 - 모두 **종료 실패**이지만 D-026대로 차감 없음·재시도 무제한. 설명 문구는 §10.
+- **"가장 안쪽 반복"의 뜻 = 실행 스택**(v0.4.5 — Queen D-065 Q3 (a), R-α ④): 한도에 닿은 순간 **실제로 돌고 있는** 반복 중 가장 안쪽 — VM 프레임 스택에서 맨 위에 가까운 `LOOP` 프레임이고, **함수 호출 너머**까지 본다(함수 몸체 안 문장에서 닿았는데 그 함수 안에 반복이 없으면 그 함수를 부른 쪽의 반복). 블록 구조(문법상 그 노드를 품은 반복)가 아니다 — 아이에게 실제로 맴도는 곳을 가리킨다. 스택에 반복이 없으면 그 노드. 구현 = `ProgramInterpreter.get_innermost_loop_id()`(AR §5.11)
 
 ### 7.3 시간 제어 — 1배속 환산 실행 시간 (LIM-T)
 
@@ -1230,7 +1283,7 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 | LIM-T3 | 누적은 RUNNING·STEPPING·WAITING_PRESENTATION에서만. **PAUSED·ENDING·IDLE·끝 상태는 세지 않는다**(일시정지 시간 제외 — AR §6.4). 일시정지 이유가 있는 WAITING(완료 뒤 PAUSED로 갈 예정)도 세지 않는다(EC-W2와 같음). 멈췄다 이어 갈 때 기준 시각을 다시 잡는다. 트리가 멈추면 `tick()`이 불리지 않으므로 그 시간도 들어가지 않는다 |
 | LIM-T4 | 한도 판정 값 = `Σ 경과 × 현재 속도`(**1배속 환산**). 0.5배속으로 보는 아이도 같은 양의 프로그램을 실행할 수 있다 — 느리게 보는 것이 불이익이 되지 않는다. `RunReport.duration_ms`는 실제 시간(일시정지 제외) |
 | LIM-T5 | 속도 `set_speed(m)`: 0.5~3.0으로 자르고 즉시 표현에 전달(다음 트윈부터) |
-| LIM-T6 | **명목 1배속 표현 시간 `PRESENT_NOMINAL_MS(events)`**(Core 상수 — LIM-2, 수정 라운드 2. v0.4.1 Queen D-057 CR-6: 계산 함수 = `InstantPresenter.present_nominal_ms(events)` 하나 — BoardPresenterAdapter·IT-CE-14도 이것을 읽는다): 단위 명령 1개의 결과 이벤트를 **완료 신호까지** 보여 주는 1배속 길이의 상한. ① 기본 **600 ms**(이동·점프·회전·기다리기·상호작용·막힘 — GAME_DESIGN §3.3 walk 0.45·turn 0.30·jump 0.50·interact 0.50 s) ② 종료 실패 명령(`actor_fell`·`out_of_fuel`이 있음)이면 기본 대신 **1500 ms**(fail 0.9~1.4 s) ③ `actor_conveyed` 1개마다 **+500 ms** ④ 프레임 여유 **+100 ms**(완료 뒤 다음 명령까지 화면 1프레임: 30 FPS 33 ms × 최고 속도 3.0). **표현 계약**: `BoardPresenterAdapter`는 1배속에서 ①~③ 안에 완료 신호를 보낸다(별·먼지 같은 장식은 완료 뒤에도 남아도 됨 — 완료를 붙잡지 않음). GAME_DESIGN §3.3·UI_UX_SPEC의 애니메이션 길이는 이 표 안에서 정한다 |
+| LIM-T6 | **명목 1배속 표현 시간 `PRESENT_NOMINAL_MS(events)`**(Core 상수 — LIM-2, 수정 라운드 2. v0.4.1 Queen D-057 CR-6: 계산 함수 = `InstantPresenter.present_nominal_ms(events)` 하나 — BoardPresenterAdapter·IT-CE-14도 이것을 읽는다): 단위 명령 1개의 결과 이벤트를 **완료 신호까지** 보여 주는 1배속 길이의 상한. ① 기본 **600 ms**(이동·점프·회전·기다리기·상호작용·막힘 — GAME_DESIGN §3.3 walk 0.45·turn 0.30·jump 0.50·interact 0.50 s) ② 종료 실패 명령(`actor_fell`·`out_of_fuel`이 있음)이면 기본 대신 **1500 ms**(fail 0.9~1.4 s) ③ `actor_conveyed` 1개마다 **+500 ms** ④ 프레임 여유 **+100 ms**(완료 뒤 다음 명령까지 화면 1프레임: 30 FPS 33 ms × 최고 속도 3.0). **표현 계약**: `BoardPresenterAdapter`는 1배속에서 ①~③ 안에 완료 신호를 보낸다(별·먼지 같은 장식은 완료 뒤에도 남아도 됨 — 완료를 붙잡지 않음). **이행 방식**(v0.4.5 — Queen D-058 Q-C2b, P3-C N-C06): 표현기는 이벤트마다 박자를 차례로 놓아 계획을 세우고(오브젝트 변화는 박자에 겹침 — 시간을 더하지 않음), 계획 합이 ①~③(= `present_nominal_ms(events)` − 100 ms)을 넘으면 **전체를 같은 비율로 줄인다** — 그래서 1배속 완료 ≤ ①~③이 언제나 성립한다(넘는 예: 컨베이어 2칸 + 낙하). GAME_DESIGN §3.3·UI_UX_SPEC의 애니메이션 길이는 이 표 안에서 정한다 |
 | LIM-T7 | **누적·판정 지점**: ① `tick()` 시작(LIM-T2로 자른 경과) ② `command_completed` 처리(EC-SEQ1을 통과한 완료 — 자르지 않은 경과). 두 지점 모두 누적 뒤 `max_run_ms`를 넘었으면 `time_limit` 실패(그 명령의 결과는 이미 보드에 적용됐으므로 보고서 `final_snapshot`은 그 뒤 상태) |
 | LIM-T8 | **headless ≥ 화면 보증**(AR3-009): headless(§6.12)는 명령마다 LIM-T6 값, `tick()`마다 100 ms를 더한다. 화면의 1배속 환산 누적은 명령마다 "표현 길이(1배속, ≤ LIM-T6 ①~③) + 1프레임 × 속도(≤ 100 ms)", 계산만 하는 프레임마다 ≤ 100 ms다 — 화면 ≥ 30 FPS·속도 ≤ 3.0이면 **화면 누적 ≤ headless 누적**. 기본 한도에서 일관: 명령 300 × 700 ms(①+④) = 210 s + 계산 프레임(10000단계 ÷ 200 = 50 × 100 ms = 5 s) < `max_run_ms` 240 s → 기본값에서는 `max_commands`가 시간 한도보다 먼저 닿는다. 30 FPS 밑으로 떨어진 기기에서는 화면이 더 셀 수 있다(보증 밖 — 그때도 `time_limit`은 마지막 방어선일 뿐 결과를 망치지 않는다) |
 
@@ -1260,6 +1313,11 @@ func present_outcome(success: bool, failure: FailureInfo, generation: int) -> vo
 func cancel(generation: int) -> void: ...                                    # AMP-8 (presenter 전달)
 func sync_to(snapshot: BoardSnapshot) -> void: ...                           # AMP-8
 func set_speed(multiplier: float) -> void: ...                               # AMP-8
+## v0.4.5(Queen D-057 Q-6 — P3 척추 §9.2, 더하기만. AR v0.9.9 §5.11과 같음)
+var logger: BokoLog          # 선택 — 버린 완료 통지 로그(CD-2·CD-5 completion_seq_mismatch warn, EC-GEN4 late_callback_dropped debug)
+var discarded: int           # 버린 완료 통지 수(시험·진단)
+func get_generation() -> int: ...
+func get_pending_kind() -> StringName: ...   # 대기 중인 것 &"" | &"command" | &"outcome"(시험·진단)
 ```
 
 | ID | 규칙 |
@@ -1268,7 +1326,7 @@ func set_speed(multiplier: float) -> void: ...                               # A
 | CD-2 | `presentation_completed(g', seq')`: `g' ≠ 현재 g` → 버림(EC-GEN3). **대기 정보가 없거나**(이미 완료를 냄) `seq' ≠ 대기 seq` → 버림 + 경고 로그(`completion_seq_mismatch`). 맞으면 대기 정보를 **먼저 비우고** `command_completed(g, seq, outcome)` 1회 — 같은 `(g, seq)` 완료가 두 번 와도(예: 보코 트윈과 구름 트윈이 각각 완료를 보내는 구현 실수) 두 번째는 버려진다. 컨트롤러도 EC-SEQ1로 한 번 더 확인(이중 방어, 수정 라운드 2 — AR3-008) |
 | CD-3 | `presenter.is_alive() == false`(씬이 사라짐) → present를 부르지 않고 **같은 호출 안에서** `command_completed` — 기다리다 멈추는 일 없음 |
 | CD-4 | 디스패처는 결과를 해석하지 않는다(목표·실패 판단 = 컨트롤러·시뮬레이션). 명령 종류별 차이는 없다 — 모든 명령이 같은 경로(REQ-EXEC-006 "명령 종류별 전달" 테스트는 5종 모두 같은 경로로 가는지를 본다) |
-| CD-5 | `present_outcome` 완료(`command_seq = −1`)는 `outcome_presented(g)`로 알린다(세대 필터 동일). 결과 연출 대기 중일 때만 받고 한 번 받으면 비운다 — 명령 대기 중에 온 `−1`, 두 번째 `−1`은 버림 + 경고 로그 |
+| CD-5 | `present_outcome` 완료(`command_seq = −1`)는 `outcome_presented(g)`로 알린다(세대 필터 동일). 결과 연출 대기 중일 때만 받고 한 번 받으면 비운다 — 명령 대기 중에 온 `−1`, 두 번째 `−1`은 버림 + 경고 로그 **`completion_seq_mismatch`**(v0.4.5 — Queen D-058 Q-C2a: CD-2와 같은 이름 하나, CD-T11 기대). 결과 연출 완료가 아예 오지 않는 경우는 컨트롤러의 EC-W3가 끝낸다 |
 
 ### 8.2 BoardSimulation — 상태와 공통 규칙
 
@@ -1332,7 +1390,7 @@ func get_default_legend() -> Dictionary: ...                  # DATA_MODEL §6.1
 
 **`sense_item`**(판정 틱 = 현재 `tick`, 발밑은 지금 이미 정해져 있다 — TP-5): 선 칸에 *수집되지 않은* 엔티티 중 `sense_item=true`(보석·열쇠·소포·연료 전지)가 있으면 true(`item_here`, entity_id), 아니면 false(`no_item`). 코인은 들어가는 순간 자동 수집이라 대상이 아니다(BP-DM-5). 스위치·장치는 "주울 것"이 아니라 대상이 아니다.
 
-**`sense_goal`** (REQ-BLOCK-017 "목표 칸에 있거나 목표 조건이 충족됐을 때", 판정 틱 = 현재 `tick`): ① 선 칸이 **목표 칸**(= `goal` 타일 ∪ `reach` 목표의 `cell`)이면 true(`on_goal`) ② 아니면 스테이지 목표가 **모두** 충족됐으면 true(`goals_met` — SenseResult.reason에 새 값, DMP-2) ③ 아니면 false(`not_goal`). ②는 도착 목표가 없는 스테이지(모으기·켜기만)에서 `~할 때까지 반복(목표에 도착했나?)`가 뜻을 갖게 한다.
+**`sense_goal`** (REQ-BLOCK-017 "목표 칸에 있거나 목표 조건이 충족됐을 때", 판정 틱 = 현재 `tick`): ① 선 칸이 **목표 칸**(= `goal` 타일 ∪ `reach` 목표의 `cell`)이면 true(`on_goal`) ② 아니면 스테이지 목표가 **1개 이상이고 모두** 충족됐으면 true(`goals_met` — SenseResult.reason에 새 값, DMP-2. v0.4.5 — Queen D-058 Q-E3·P3-B N-B13: 빈 목표 목록의 "모두 충족"으로 참이 되지 않는다) ③ 아니면 false(`not_goal`). ②는 도착 목표가 없는 스테이지(모으기·켜기만)에서 `될 때까지 반복(목표에 왔나?)`가 뜻을 갖게 한다.
 
 ### 8.4 이동 명령 — `move` · `jump` · `turn` · `wait`
 
@@ -1475,7 +1533,7 @@ func get_default_legend() -> Dictionary: ...                  # DATA_MODEL §6.1
 
 ### 9.1 책임
 
-컨트롤러가 VM 단계·명령 결과를 넘겨주면(`on_step`·`on_outcome`) 디버거가 ① 실행 기록(trace) ② 블록별 실행 번호·횟수 ③ 조건 설명 트리 ④ 현재 단계 정보 ⑤ 지나간 길 ⑥ 실패·경고·검증 문제의 설명 모델(FailureExplanation, §10.2)을 만든다. 화면(BlockEditor·HUD·보드)은 이것을 **읽기만** 한다. 실행 세대가 바뀌면(새 실행·Reset) 기록을 비운다.
+컨트롤러가 VM 단계·명령 결과를 넘겨주면(`on_step`·`on_outcome`) 디버거가 ① 실행 기록(trace) ② 블록별 실행 번호·횟수 ③ 조건 설명 트리 ④ 현재 단계 정보 ⑤ 지나간 길 ⑥ 실패·경고·검증 문제의 설명 모델(FailureExplanation, §10.2)을 만든다. 화면(BlockEditor·HUD·보드)은 이것을 **읽기만** 한다. 실행 세대가 바뀌면(새 실행·Reset) 기록을 비우고, **`prepare()`도 비운다**(v0.4.5 — §6.3 IDLE 불변식, R-α A2).
 
 **현재 실행 블록 강조**: 컨트롤러 신호 `node_entered(node_id, generation)`의 `node_id` = StepResult `statement_id`(§6.5). 편집기는 세대가 현재와 같을 때만 그 블록을 강조하고(늦은 신호 무시), 명령 블록이면 단위 진행 "k/n"을, 반복이면 "i/N번째"를 붙인다. 실패하면 `FailureInfo.node_id` 블록을 흔들고(§10.2) 보드의 `FailureInfo.cell`을 표시한다.
 
@@ -1523,7 +1581,7 @@ DM §10.8 `TraceEntry = {seq, node_id, kind: enter|command|sense, sense_value}`�
 | `logic_and` | `logic.and` | 둘 다 '예'여야 '예' — 왼쪽 {l}, 오른쪽 {r} | Both must be yes — left {l}, right {r} |
 | `logic_or` · `logic_not` | `logic.or` · `logic.not` | 하나라도 '예'면 '예' / 반대로 바꿔서 {v} | |
 | `value_variable` | `value.variable` | {name}은(는) 지금 {value} | {name} is {value} now |
-| 반복 머리 | `loop.times` / `loop.until.continue` / `loop.until.exit` / `loop.forever` | 3번 중 2번째 / '목표에 도착했나?'가 '아니요'라서 한 번 더 / '예'가 되어서 반복 끝 / 계속 반복 {n}번째 | |
+| 반복 머리 | `loop.times` / `loop.until.continue` / `loop.until.exit` / `loop.forever` | 3번 중 2번째 / '목표에 왔나?'가 '아니요'라서 한 번 더 / '예'가 되어서 반복 끝 / 계속 반복 {n}번째 | |
 
 ```gdscript
 # core/application/coding/condition_explanation.gd — v0.4.1(Queen D-057 CR-4)
@@ -1542,11 +1600,11 @@ var nodes: Array[Dictionary]      # {node_id, block_id, value, reason_key, args}
 | 항목 | 내용 | 원천 |
 |---|---|---|
 | 지금 블록 | `statement_id` + 블록 이름 + 단계 번호 | 마지막 보이는 StepResult |
-| 박자 | 지금 `tick`과 다음 틱 예고(구름 발판이 있는 스테이지만 — "다음: 구름 생김") | `world.snapshot().tick` + `TimedPlatformRule.is_solid(params, tick + 1)` |
+| 박자 | 지금 `tick`과 다음 틱 예고(구름 발판이 있는 스테이지만 — "다음: 구름 생김") | **표현까지 끝난 상태**의 `tick`(아래 C6-1) + `TimedPlatformRule.is_solid(params, tick + 1)`(params = `set_cloud_params`로 받은 값) |
 | 진행 표시 | 명령 "2/3", 반복 "3번 중 2번째" | `unit_*`, `iteration*` |
 | 판단 | 분기·반복 결정과 조건 설명 트리(§9.3) | 직전 식 평가 |
 | 함수 위치 | "함수 ★ 안" (호출 스택을 함수 프리셋 이름으로) | `call_stack` |
-| 변수 | 이름 = 값 목록(바뀐 것은 반짝) — REQ-BLOCK-020 "실행 중 현재 값" | `vm.get_variables()` |
+| 변수 | 이름 = 값 목록(바뀐 것은 반짝) — REQ-BLOCK-020 "실행 중 현재 값". **한 단계 모드만이 아니라 자동 실행 중에도** 화면이 프레임마다 `BlockEditor.show_variable_values(info.variables)`로 변수 띠에 반영하고 끝난 뒤에도 남기며 IDLE에서 비운다(v0.4.5 — Queen D-065 C6-6, AR §7.2) | `vm.get_variables()` |
 | 보코 | 칸·방향 화살표·높이·인벤토리(보석·열쇠·소포 수)·연료 | `world.snapshot()` |
 | 방금 일어난 일 | 마지막 명령의 이벤트 요약("보석을 주웠어", "콩! 벽이야", "구름이 생겼어") | `CommandOutcome.events`·`warning` |
 
@@ -1557,8 +1615,8 @@ extends RefCounted
 var statement_id: String          # 지금 블록
 var block_id: StringName
 var visible_index: int            # 단계 번호(1부터)
-var tick: int                     # 박자 — world.snapshot().tick
-var next_tick_cloud: Dictionary   # 구름 발판이 있는 스테이지만: entity_id → 다음 틱에 solid인가(TimedPlatformRule.is_solid(params, tick + 1))
+var tick: int                     # 박자 — 표현까지 끝난 상태의 틱(v0.4.5 C6-1 — 시뮬레이션이 한 명령 앞선 값이 아님)
+var next_tick_cloud: Dictionary   # 구름 발판이 있는 스테이지만: entity_id → 다음 틱에 solid인가(TimedPlatformRule.is_solid(params, tick + 1)) — tick과 같은 기준
 var unit_index: int               # 명령 단위 k/n
 var unit_count: int
 var iteration: int                # 반복 몇 번째 / 전체(모르면 -1)
@@ -1571,6 +1629,9 @@ var actor: Dictionary             # world.snapshot().actor — 칸·높이·방�
 var last_events: Array[SimulationEvent]   # 방금 일어난 일
 var last_warning: FailureInfo     # 마지막 명령의 비종료 경고, 없으면 null
 ```
+
+- **화면은 프레임마다 당겨 쓴다**(v0.4.5 — Queen D-063 CR-H3, P3-H N-H05): 화면은 `step_info_changed`를 **구독하지 않고** 프레임마다 한 번(`CodingEditorScreen.refresh_run_view()`) `get_step_info()`·`get_block_run_counts()`·`get_path_cells()`·`get_goal_status()`를 읽는다. 구독하면 디버거가 VM 단계마다 StepInfo(월드 스냅숏 복사 포함)를 만들어 프레임당 최대 `frame_step_budget`번이 된다(구독 시 단계당 +4.5~6 µs — P3-M `PHASE3_NOTES_M.md` §4.1). `step_info_changed`·`trace_appended`는 "바뀜" 알림으로 남는다(시험·도구용).
+- **박자 파라미터의 출처**(v0.4.5 — Queen D-058 CR-E3, P3-E N-E21): `BoardSnapshot`에는 구름 파라미터가 없다 — 스테이지를 아는 쪽이 `set_cloud_params(entity_id → {period, solid_ticks, phase})`로 1회 넣는다(화면 실행 = `StageSession`이 컨트롤러를 만들 때 `cloud_params()`로, AR §5.14.5). 넣지 않으면 `next_tick_cloud`는 빈 사전이다.
 
 ### 9.5 실행 순서 표시 (REQ-EXEC-015)
 
@@ -1594,11 +1655,25 @@ func get_step_info() -> StepInfo: ...
 func get_condition_explanation(statement_id: String) -> ConditionExplanation: ...   # 그 문장의 마지막 판단
 func get_block_run_counts() -> Dictionary: ...         # node_id → {count, last_visible_index}
 func get_path_cells() -> Array[Vector2i]: ...
-func get_goal_status() -> Array[GoalStatus]: ...   # Queen D-065 C6-1 — 표현까지 끝난 상태의 목표 진행(해 보기는 갱신 안 함). 본문은 P3-L
+func get_goal_status() -> Array[GoalStatus]: ...   # v0.4.5 Queen D-065 C6-1 — 표현까지 끝난 상태의 목표 진행(아래 규칙)
 func explain(failure: FailureInfo) -> FailureExplanation: ...          # §10
 func explain_validation(issue: ValidationIssue) -> FailureExplanation: ...
 func clear() -> void: ...
+## v0.4.5(Queen D-058 CR-E3·CR-E4 — P3-E N-E14·N-E21, 더하기만)
+var next_hint_level: int = 0       # 아직 열지 않은 다음 힌트 단계(0 = 제안 없음) — 세션이 넣고 explain()이 suggest.hint_level로 쓴다(§10.2)
+func bind_world(world: ProgramWorldPort) -> void: ...                 # 감지 설명·한 단계 정보·목표 진행이 보는 월드 — 컨트롤러가 prepare·실행 시작 때 넣는다
+func set_cloud_params(params_by_entity: Dictionary) -> void: ...      # entity_id → {period, solid_ticks, phase}(§9.4) — 세션이 1회
 ```
+
+**`get_goal_status()` — 표현 기준 목표 진행**(v0.4.5 — Queen D-065 C6-1, R-α A3):
+
+| ID | 규칙 |
+|---|---|
+| DBG-G1 | 값 = **표현까지 끝난 상태**의 `world.evaluate_goals()` — 마지막으로 **표현이 끝난**(완료 통지를 받은 — EC-SEQ1, EC-W1 감시 완료 포함) 명령까지 반영된 보드에서, 그 명령의 결과 처리(`on_outcome`) 때 평가해 둔 목록(`StageDefinition.goals` 순서, DM §7.5). 시뮬레이션은 명령을 즉시 적용하므로(CD-1) 지금 월드를 바로 평가하면 보코가 닿기 **전에** 목표가 1/1로 보인다 — 그 값을 내지 않는다 |
+| DBG-G2 | `prepare()`·`reset()`(IDLE) 뒤 = **그 보드의 처음 상태 값**(디버거를 지운 뒤 처음 상태에서 평가 — §6.3 IDLE 불변식). 실행이 끝나면(ENDING 진입·STOPPED) 끝 스냅숏 기준 = `RunReport.goal_status`와 같은 값 — 끝날 때 3D는 시뮬레이션 자리와 같거나(마지막 명령의 표현 완료 뒤) `sync_to`로 맞춰지므로(stop·EC-W1·시간 한도) 그 값이 곧 표현 기준이다. 다음 prepare까지 그대로 둔다 |
+| DBG-G3 | **해 보기(즉시 실행 — 둘러보기) 실행은 갱신하지 않는다** — 목표 칩은 해 보기 전 값 그대로(IX-R2 "성공 아님·시도로 세지 않음"과 같은 뜻 — 해 보기로 깃발에 닿아도 칩이 1/1이 되지 않는다, Queen D-063 R-β ①). EXPLORED에서 Run·Step이 prepare하면 DBG-G2대로 처음 상태 값 |
+| DBG-G4 | `StepInfo.tick`·`next_tick_cloud`도 같은 **표현 기준**이다(시뮬레이션이 한 명령 앞선 틱을 보이지 않게) |
+| DBG-G5 | 화면(목표 칩·박자 구슬·박자 칩)은 목표 진행·박자를 **이 질의 + `StageSession.cloud_params()` + `StepInfo`로만** 읽는다 — 세션의 월드 포트를 받아 `snapshot()`·`evaluate_goals()`를 직접 부르지 않는다(AR §2.4 R-14 ② — Queen D-065 C6-7) |
 
 > **어린이 관점 확인**: 한 단계씩 누르면 "앞 칸에 벽이 있어서 '예' → 오른쪽으로 돌아"처럼 보코의 생각이 말풍선으로 나온다. 구름 앞에서는 "앞으로 가면 구름이 없어서 '예'"처럼 **지금이 아니라 다음 걸음**을 말해 준다. 변수 값이 바뀌면 숫자가 반짝여 "연료가 3에서 2가 됐네"를 바로 본다.
 
@@ -1634,9 +1709,9 @@ func clear() -> void: ...
 | `fell_water` | 물로 | `core.fail.fell_water` | 첨벙! 보코가 물에 빠졌어. | Splash! Boko fell into the water. | 물 튀김 + 칸 테두리 | 흔들기 | 다리를 펼 방법이 있을까? |
 | `out_of_fuel` | 연료 부족 | `core.fail.out_of_fuel` | 연료가 다 떨어졌어. | Out of fuel — Boko can't move. | 연료 게이지 깜빡 + 보코 제자리 | 그 이동 블록 | 연료 전지를 먼저 주워 볼까? |
 | `conveyor_loop` | 컨베이어가 빙빙 돎 | `core.fail.conveyor_loop` | 컨베이어가 보코를 계속 돌리고 있어. | The conveyors keep spinning Boko around. | 고리 칸들 표시 | 그 이동 블록 | 스위치로 컨베이어를 꺼 볼까? |
-| `goals_not_met` | 프로그램이 끝났는데 목표 미달(`args.goal_index`, `args.goal_type`) | `core.fail.goals_not_met.<goal_type>` | (아래 줄) | | 못 이룬 목표 대상 표시 | 마지막 블록 옆 "여기서 끝났어" | 목표 패널을 다시 볼까? |
-| 〃 `reach` | | `.reach` | 거의 다 왔어! 깃발까지 {n}칸 남았어. | Almost! {n} more tiles to the flag. | 목표 칸 반짝 + 보코에서 거리 | 〃 | 몇 칸 더 가야 할까? |
-| 〃 `collect_all` / `collect_count` | | `.collect_all` / `.collect_count` | 보석이 {left}개 남았어. | {left} gems are still waiting. | 남은 보석 반짝 | 〃 | 보석 위에서 '상호작용'을 해 봤어? |
+| `goals_not_met` | 프로그램이 끝났는데 목표 미달(첫 미달 목표 — `args.goal_index`, `args.goal_type`, `current`, `required`, `left`) | `core.fail.goals_not_met.<goal_type>` | (아래 줄) | | 못 이룬 목표 대상 표시 | 마지막 블록 옆 "여기서 끝났어" — `FailureInfo.node_id` = **마지막 보이는 단계의 문장**(마지막 `node_entered` — 반복으로 끝나면 그 반복 블록), `command_seq` = **마지막으로 디스패치한 명령의 seq**(없으면 −1). 채우는 곳 = 컨트롤러(EC-G2 — v0.4.5, Queen D-061 CR-G4) | 목표 패널을 다시 볼까? |
+| 〃 `reach` | `args.n`(v0.4.5 — Queen D-065 Q6 (a), P3-B N-B14) = 끝 스냅숏의 보코 칸에서 그 목표 칸까지 **맨해튼 거리**(가로 + 세로 칸 수 — 높이·막힘은 보지 않는다. 목표 `cell`이 null이면 가장 가까운 `goal` 타일). 만드는 곳 = `StageEvaluator.goals_not_met_failure`(목표 칸은 시뮬레이션·스테이지가 안다 — 넘기는 방법은 구현, DM §10.6) | `.reach` | 거의 다 왔어! 깃발까지 {n}칸 남았어. | Almost! {n} more tiles to the flag. | 목표 칸 반짝 + 보코에서 거리 | 〃 | 몇 칸 더 가야 할까? |
+| 〃 `collect_all` / `collect_count` | `args.item`(v0.4.5 — R-β ⑤, Queen D-065) = 그 목표의 대상 종류(`entity_type` — `gem`·`coin`·`key`·`package`·`fuel_cell`). 문장은 종류를 박지 않고 `{item}`으로 쓴다(v0.4.4 "보석이 …"는 목표가 열쇠·소포여도 보석이라고 했다). 화면에 보이는 이름 = 메커닉 이름 키 `core.mechanic.<item>.name`(DM §6.2)의 번역 — 이름으로 바꾸는 자리는 문장을 그리는 화면(인수 값 번역 — UI_UX_SPEC) | `.collect_all` / `.collect_count` | {item} {left}개가 남았어. | {item}: {left} still to find. | 남은 대상 반짝 | 〃 | 그 위에서 손을 써 볼까? |
 | 〃 `deliver` | | `.deliver` | {npc}에게 아직 {item}을(를) 안 건넸어. | {npc} hasn't got the {item} yet. | NPC 머리 위 "?" | 〃 | 친구 앞에서 손을 써 볼까? |
 | 〃 `activate_all` / `entity_state` | | `.activate_all` / `.entity_state` | 아직 꺼진 장치가 {left}개 있어. / 문이 아직 닫혀 있어. | {left} devices are still off. / The door is still closed. | 그 오브젝트 반짝 | 〃 | 장치 위에 서서 손을 써 볼까? |
 | 〃 `resource_at_least` | | `.resource_at_least` | 연료가 {need}만큼 있어야 해. 지금은 {have}. | Need {need} fuel, have {have}. | 연료 게이지 | 〃 | 연료를 얼마나 쓰는지 세어 볼까? |
@@ -1645,7 +1720,7 @@ func clear() -> void: ...
 | (forever 안의 한도) | 위 둘·`time_limit`이 `repeat_forever` 안에서 | `core.fail.forever_limit` (DM §7.5) | '계속 반복'이 멈추지 않았어. 목표에 닿으면 저절로 끝나. | "Repeat forever" didn't stop. It ends by itself at the goal. | 〃 | 그 계속 반복 블록 | 목표로 가는 길이 맞는지 볼까? |
 | `call_depth_limit` | 호출 깊이 | `core.fail.call_depth_limit` | 함수가 너무 깊이 이어져서 멈췄어. | Functions went too deep, so we stopped. | — | 그 호출 블록 | 함수가 다른 함수를 몇 번 부르는지 볼까? |
 | `time_limit` | 실행 시간 | `core.fail.time_limit` | 시간이 너무 오래 걸려서 멈췄어. | It took too long, so we stopped. | 시계 아이콘 | 가장 안쪽 반복 | 반복을 줄여 볼까? |
-| `endless_loop` | 같은 상태 되풀이(§5.9) | `core.fail.endless_loop` | 보코가 같은 일을 끝없이 되풀이하고 있어. 멈추는 방법이 필요해! | Boko keeps doing the same thing forever. It needs a way to stop. | 되풀이 구간 발자국 강조 | 그 반복 블록 반짝 | '~할 때까지 반복'의 조건을 바꿔 볼까? |
+| `endless_loop` | 같은 상태 되풀이(§5.9) | `core.fail.endless_loop` | 보코가 같은 일을 끝없이 되풀이하고 있어. 멈추는 방법이 필요해! | Boko keeps doing the same thing forever. It needs a way to stop. | 되풀이 구간 발자국 강조 | 그 반복 블록 반짝 | '될 때까지 반복'의 조건을 바꿔 볼까? |
 | `value_out_of_range` | 계산·입력 범위 밖 | `core.fail.value_out_of_range` / `.input` | 숫자가 너무 커졌어({value}). {min}~{max} 사이여야 해. / 칸 수는 {min}~{max}야. 지금은 {value}. | The number got too big ({value}). | — | 그 계산·블록 + 값 표시 | 변수 값을 단계별로 살펴볼까? |
 | `internal_error` | 엔진 내부 문제(정상 흐름에서는 없음) | `core.fail.internal_error` | 앗, 잠깐 문제가 생겼어. 처음 자리에서 다시 해 볼까? | Oops, something went wrong. Shall we try again? | — | — | (로그에 상세) |
 
@@ -1692,7 +1767,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | ID | 규칙 |
 |---|---|
 | IX-R1 | 상태: IDLE·STOPPED와 새 상태 **`EXPLORED`**(즉시 실행으로 보드가 처음과 달라진 상태, 편집 가능)에서만. 실행 중·일시정지 중에는 ▶ 비활성. SUCCEEDED·FAILED에서는 먼저 자동 Reset(떨어진 보코에서 이어 가지 않게) |
-| IX-R2 | 즉시 실행으로 목표를 모두 이뤄도 **성공이 아니다**. "길을 찾았어! 이제 블록으로 프로그램을 만들어 볼까?" 배너(별·코인 없음) |
+| IX-R2 | 즉시 실행으로 목표를 모두 이뤄도 **성공이 아니다**. "길을 찾았어! 이제 블록으로 프로그램을 만들어 볼까?" 배너(별·코인 없음 — 목표가 1개 이상일 때만, v0.4.5 Q-E3). 목표 진행 칩도 해 보기로 갱신하지 않는다(§9.6 DBG-G3) |
 | IX-R3 | 즉시 실행에서 떨어지면 보통 실패 설명(§10)을 보이고 다음 즉시 실행 전에 자동 Reset |
 | IX-R4 | EXPLORED에서 Run·Step·Restart를 누르면 prepare가 보드를 처음으로(틱 0 포함) 되돌린 뒤 보통 실행 — **프로그램 실행은 언제나 처음 상태에서** |
 | IX-R5 | 실행 세대·편집 잠금·취소·한도는 보통 실행과 같다(같은 코드) |
@@ -1700,7 +1775,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 
 ### 11.4 선택 확장 "기록하기"(v0.4 — D-055 채택)
 
-즉시 실행한 블록을 차례로 프로그램 커서 위치에 넣어 주는 토글 — 리모컨으로 길을 찾은 뒤 그대로 프로그램이 된다(방식 B → 방식 A 다리). 편집 연산은 보통 `InsertNode`(§3.2)라 되돌리기(undo)로 취소할 수 있다.
+즉시 실행한 블록을 차례로 프로그램 커서 위치에 넣어 주는 토글 — 리모컨으로 길을 찾은 뒤 그대로 프로그램이 된다(방식 B → 방식 A 다리). 편집 연산은 보통 `InsertNode`(§3.2)라 되돌리기(undo)로 취소할 수 있다. 기록 중 ▶는 먼저 넣고 **넣은 노드**(새 node_id)로 IX-1 프로그램을 만들어 실행한다 — 넣은 블록이 강조된다(v0.4.5 — R-α A6: 별도 임시 블록으로 실행하면 넣은 블록이 강조되지 않았다).
 
 ### 11.5 위험과 완화
 
@@ -1926,7 +2001,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | VM-T42 | `test_tick_counts_unit_commands_only` | 보드(구름 없음): `[move_forward(3)]` / `[wait]` / `[if(sense_blocked){turn_left}, repeat_until(sense_goal){move_forward}]`(목표 1칸 앞) / `move_forward(3)`, 2칸 앞 벽 | 끝 `tick` = 3 / 1 / 명령 수와 같음(감지·if·반복 머리는 0틱) / 2(이동 1 + 막힘 1, 건너뛴 3번째 단위 0) | EXEC-904, SIM-G1 |
 | VM-T43 | `test_endless_loop_cloud_wait_no_false_positive` | 보드: 보코 앞에 s10 구름, 틱 0. `[repeat_until(logic_not(sense_blocked)){wait}, move_forward]` (R1-001 재현 사례) | `endless_loop` **아님**: 머리 3번째(틱 2, 감지 기준 틱 3 = 구름 있음)에 반복 끝 → `move_forward` ok(구름 위), 명령 3(wait 2 + move 1). 대조: 열쇠에서 `tick mod L`을 빼면 같은 입력이 머리 3에서 `endless_loop`가 됨(회귀 방지 단언 — 테스트 안에서 옛 열쇠 함수로 확인) | EXEC-904·019, §5.9 |
 | VM-T44 | `test_endless_loop_detected_with_cloud_cycle` | 보드: 보코는 땅, 옆에 s10 구름(L = 4), 목표 없음 도달 불가. `forever{wait}` / 구름 둘(period 4·6, L = 12) | 명령 4개 뒤 `endless_loop`(머리 5 = 틱 4 ≡ 0) / 명령 12개 뒤 `endless_loop` — 무한 반복은 `L` 안에 잡힌다 | EXEC-904·019, §5.9 |
-| VM-T45 | `test_loop_key_fields_classified` | `VmFrame`의 스크립트 변수 목록(`get_script().get_script_property_list()`) vs 열쇠 "넣음"·"제외(사유)" 목록(VM-E2c) | 분류 안 된 변수 0(실패 메시지에 변수 이름). 대조: 분류 안 된 필드를 하나 더한 픽스처 스크립트(`tests/support/`)로 같은 검사 함수를 돌리면 실패를 보고(검사 자체 검증) | EXEC-019, §5.9 VM-E2c (수정 라운드 2 — AR3-020) |
+| VM-T45 | `test_loop_key_fields_classified` | `VmFrame`의 스크립트 변수 목록(`get_script().get_script_property_list()`) vs 열쇠 "넣음"·"제외(사유)" 목록(VM-E2c) | 분류 안 된 변수 0(실패 메시지에 변수 이름). 대조: 분류 안 된 필드를 하나 더한 픽스처 스크립트(`tests/support/` **또는 시험 파일 안 내부 클래스** — v0.4.5 Queen D-065 Q7 (a), P3-E N-E05)로 같은 검사 함수를 돌리면 실패를 보고(검사 자체 검증) | EXEC-019, §5.9 VM-E2c (수정 라운드 2 — AR3-020) |
 
 ### 13.5 CommandDispatcher — CD (11) — 원문 §14 "Command Dispatcher"
 
@@ -2085,7 +2160,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | **UI_UX_SPEC (B4)** | **카테고리 ID 8개**(`motion`·`action`·`loop`·`condition`·`function`·`variable`·`math`·`logic`)와 순서, `ui.shape` 6종의 의미(§1.2) — 색·그림은 UI_UX_SPEC · 하단 버튼 상태표(§6.1) · 보이는 단계 정의(§6.5) · 삽입 커서 규칙(ED-CUR) · 드롭 거절 문구 키 `core.editor.drop.*`, 팔레트 비활성 이유 키 `core.editor.palette.*` · 설명 키 `core.debug.*`(§9.3) · 실패/경고 키 `core.fail.*`·`core.warn.*`와 보드·블록 표시(§10) · **이벤트 이름**(DM §10.3 + DMP-3: `out_of_fuel`, `item_used`) → 애니메이션 대응(§8.10) · 표현 감시 8 s(애니메이션 하나는 이보다 훨씬 짧게) · 함수·변수 프리셋 이름 8개씩(`core.func.preset_a~h`, `core.var.preset_*`) · **구름 발판**: 이벤트 `entity_state_changed{entity_type: timed_platform, from_state, to_state, cause: tick}`(상태 값 `solid`·`gone`, 명령 이벤트 맨 앞), `BoardSnapshot.tick`, `SenseResult.tick`(기준 틱), 순수 함수 `TimedPlatformRule.is_solid(params, tick)`(DM §6.3 TP-8), 감지 설명 키 `core.debug.sense.blocked.void.cloud`·`.clear.cloud`(`{tick}` — §9.3), 실패 변형 키 `core.fail.fell_void.vanish` · 문구 톤: 이 문서 ko 예시는 반말 초안(D-035), 실패·오류·초과 표시 주황 |
 | **MODULE_SYSTEM (B2)** | 스테이지 검증은 `BlockRegistry`·`ProgramValidator.validate(…, ValidationContext.for_stage())`·`HeadlessRunner`(application, `run(stage, program, limits) -> RunReport` — §6.12, AR v0.3 §3.2)를 **그대로 호출**(§2.8) · 블록 관련 검사 목록(§2.8) · 제안 오류: 시작 상태에서 목표 충족(`STAGE_GOALS_PRESATISFIED`), 시작 칸의 코인, 연료 규칙 없는 `fuel_cell` · `execution_limits` 상한(§7.1) · 검증 코드 전체 목록(§4.2·4.3) |
 | **TEST_PLAN (B5)** | 단위 테스트 **241개**(§13 — 수정 라운드 1에서 15개 추가: VM-T42~T44·SIM-T43~T51·EC-T33~T34·DBG-T10, 수정 라운드 2에서 10개 추가: VM-T45·CD-T11·SIM-T52~T54·EC-T35~T39)와 제품 대체 구현·대역 구분(§13.0, QD-1 — `InstantPresenter`·`VirtualClock`은 제품 코드) · 시제품 시험 T1~T13(§5.12)을 Phase 3 회귀로 승격 · FailureInfo 코드 전체(`FailureCodes.ALL`)·검증 코드 전체(`ValidationCodes.ALL`) 매핑 검사(DBG-T06) · 결정성 100회(VM-T38·SIM-T40) |
-| **PERFORMANCE_PLAN (B5)** | `frame_step_budget` 200 = M4 1.1~1.2 ms/프레임(**Phase 0 시제품 실측**) — 저사양 실기기로 재측정해 조정(U-CE-06) · 무한 반복 감지 비용 +32 %(최악) · 시간 한도 보증(LIM-T8)의 전제 "화면 ≥ 30 FPS" = 저사양 목표 하한과 같음 |
+| **PERFORMANCE_PLAN (B5)** | `frame_step_budget` 200 = M4 1.1~1.2 ms/프레임(**Phase 0 시제품 실측** — 작은 보드. 제품 VM 최악 보드는 109.6 ms/프레임, §5.12 Phase 3 실측) — 저사양 실기기로 재측정해 조정(U-CE-06) · **`frame_time_cap_ms` 2.0(v0.4.5 — AP-PP-3 채택, Queen D-065 C6-4 — §6.7)** · 무한 반복 열쇠 캐시(VM-E2e — C6-5) · 무한 반복 감지 비용 +32 %(최악, 시제품) · 시간 한도 보증(LIM-T8)의 전제 "화면 ≥ 30 FPS" = 저사양 목표 하한과 같음 · 화면은 `step_info_changed`를 구독하지 않고 프레임마다 당겨 쓴다(§9.4 — CR-H3) |
 | **GAME_DESIGN (B3) · UI_UX_SPEC (B4)** (수정 라운드 2) | 실행 애니메이션의 1배속 **완료 신호까지** 길이는 LIM-T6 표 안: 단위 명령 600 ms · 떨어짐·연료 소진 1500 ms · 컨베이어 칸마다 +500 ms(GAME_DESIGN §3.3의 현재 값 walk 0.45·turn 0.30·jump 0.50·interact 0.50 s는 이미 안에 있음). 장식(별·먼지)은 완료 뒤에도 남아도 된다. 강조 최소 표시 시간(UI_UX_SPEC §6.2, 250 ms)은 VM을 기다리게 하지 않는다 — 기다리게 바꾸면 LIM-T6에 넣어야 한다 |
 | **ARCHITECTURE (A2 · 수정 라운드 2 G1)** | 엔진 쪽 결정의 정본 반영 대상(§14.4 AMP-10~12): `run_concluded` = ENDING **진입** 때·`run_finished` = 화면 알림(EC-END1·2 — AR v0.5 §5.11·ST-1·ST-5에 반영됨), `state_key()` = 스냅숏 정규 직렬화(VM-E2a), HeadlessRunner 시계 = 루프마다 `advance(100)` + 명령마다 명목 시간(§6.12 — AR §3.2 표의 `advance(16)` 문구), 트리 일시정지 소유 = GameManager(QD-11 — 이 문서는 GM-7·§7.1을 정본으로 인용만) |
 | **MODULE_SYSTEM (B2 · 수정 라운드 2 G1)** | 스테이지 풀이 가능성(§3.7)은 HeadlessRunner 결과를 그대로 대조 — `max_run_ms`를 너무 낮게 덮어쓴 스테이지는 `STAGE_SOLUTION_FAILED`(`failure_code = time_limit`)로 걸린다(LIM-T8, 새 코드 불필요) |
@@ -2099,7 +2174,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | U-CE-03 | L2 스테이지에서 `repeat_until` 조건을 주는 방법 | 잠긴 시작 조건 또는 `repeat_forever` 사용(BD-10) | GAME_DESIGN |
 | U-CE-04 | `interact` 표시 이름("상호작용"이 8세에게 어려움) | BRIEF 그대로, "손 쓰기" 등 문구 검토 | UI_UX_SPEC·Queen(BP-CE-4) |
 | U-CE-05 | 틈(구멍 1칸) 건너뛰는 점프 | v1 없음 | GAME_DESIGN |
-| U-CE-06 | `frame_step_budget`의 저사양 값 | 200(M4 실측 기준) | PERFORMANCE_PLAN 실기기 측정 |
+| U-CE-06 | `frame_step_budget`의 저사양 값 | 200(M4 실측 기준). v0.4.5부터 프레임 시간은 `frame_time_cap_ms` 2.0이 함께 묶는다(§6.7) — 예산 값은 저사양에서 단계 수가 아니라 시간 상한이 먼저 닿는지로 다시 본다 | PERFORMANCE_PLAN 실기기 측정 |
 | U-CE-07 | 스테이지 코인이 지갑 코인이 되는가 | **해소**: 엔티티당 1회 지갑 코인(GAME_DESIGN §7.4, DM v0.3 §11.1 — DM-GD-02). 엔진은 인벤토리 `coin`·`StageResult.coins_collected` 입력만 넘긴다 | GAME_DESIGN(결정됨) |
 | U-CE-08 | 시도 횟수(`attempts`)에 Stop을 넣는가 | 넣지 않음(권장) | GAME_DESIGN |
 | U-CE-09 | 재귀 금지(검증 오류) | 금지. 매개변수가 생기면 다시 검토 | 사용자·GAME_DESIGN |
@@ -2139,7 +2214,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | AMP-7 | `close()`, `get_last_report()`, `is_editing_locked()`, 신호 `run_started(generation, started_by)` | 장면 전환 정리·편집 잠금·`runs_total` 통계(§6.10, §12.3) | 반영됨(ARCHITECTURE v0.3 §5.11·§6.4·§6.6) |
 | AMP-8 | CommandDispatcher: `present_outcome()`·`cancel()`·`sync_to()`·`set_speed()` 전달 + 신호 `outcome_presented(generation)` | 컨트롤러가 표현 포트를 직접 들지 않고 디스패처 하나로(§8.1) | 반영됨(ARCHITECTURE v0.3 §5.11·§6.3·§6.4) |
 | AMP-9 | `layer_rules.json`에 "`presentation/editor/**`는 `ProgramInterpreter`·`CommandDispatcher`·`BoardSimulation`·`ProgramWorldPort`를 참조하지 않는다" 규칙 | REQ-BLOCK-040 의존성 검사 자동화 | 반영됨(ARCHITECTURE v0.3 §2.4 R-14, TEST_PLAN LC-T16) |
-| (받음) AP-PP-3 | PERFORMANCE_PLAN §12.3 → 이 문서 §6.7: `tick()` 단계 예산에 시간 상한(기본 2.0 ms, `ClockPort`) 병행 | 저사양에서 프레임 예산 보장 | **보류** — PERFORMANCE_PLAN OPT-11a(BENCH-07, P3)에서 단계 예산만으로 저사양 프레임 예산을 못 지킬 때 채택. 채택 시 `ClockPort.now_msec()`의 1 ms 해상도·DATA_MODEL §7.11 LIM-2 상수 목록을 함께 고친다. 결정성 영향 없음(DET-4 — HeadlessRunner의 `VirtualClock`은 한 `tick()` 안에서 멈춰 있다) |
+| (받음) AP-PP-3 | PERFORMANCE_PLAN §12.3 → 이 문서 §6.7: `tick()` 단계 예산에 시간 상한(기본 2.0 ms, `ClockPort`) 병행 | 저사양에서 프레임 예산 보장 | **채택**(v0.4.5 — Queen D-064 M1 필수 · D-065 C6-4·Q2 (a)): P3-M 측정에서 단계 예산만으로 최악 보드 프레임이 109.6 ms(§5.12) → `ExecutionLimits.frame_time_cap_ms`(제품 2.0, 0 = 끔 — §6.7·§7.1·DATA_MODEL §7.11). 1 ms 해상도는 §6.7에 적었다(실제 끊김 = 상한 이상·상한 + 1 ms 미만). v0.4.4의 "`VirtualClock`은 한 `tick()` 안에서 멈춰 있다"는 틀렸다 — `InstantPresenter`가 명령마다 tick 안에서 앞당기므로 HeadlessRunner 경로는 0(끔)이다. 결정성 영향 없음(DET-4) |
 | AMP-10 (수정 라운드 2) | AR §5.11·§5.14.5: 결과 확정 신호를 ENDING **진입** 때(연출 완료 뒤가 아님). ST-1은 이 신호에서 평가·보상(시도 ID 멱등)·`save_now` | AR3-004 · QD-12 — ENDING 중 close·종료·크래시에도 성공 유지(EC-END1~4) | **반영됨**(변형 — 수정자 G1이 새 신호 `run_concluded(report)`를 만들고 `run_finished`는 화면 알림으로 남김, ARCHITECTURE v0.5 §5.11·ST-1·ST-2·ST-5. 이 문서는 그 이름을 따랐다) |
 | AMP-11 (수정 라운드 2) | AR §5.2 `state_key()` 주석에 "= `snapshot().to_dict()`에서 `tick`만 `tick mod L`로 바꾼 정규 직렬화, 별도 직렬화 금지" | AR3-020 — 열쇠 완전성을 구현에서 강제(VM-E2a·b, SIM-T52~T54) | 수정자 G1(`state_key` 계약 몫)에 전달 |
 | AMP-12 (수정 라운드 2) | AR §3.2 InstantPresenter·VirtualClock 행: "`tick()` 루프마다 `advance(16)`" → "루프마다 `advance(100)` + `InstantPresenter`가 명령마다 명목 1배속 표현 시간(CE LIM-T6)만큼 앞당김" | AR3-009 — headless 시간 누적 ≥ 화면 누적(LIM-T8) | 수정자 G1·Queen 확인 대기(문구 한 줄) |
@@ -2168,6 +2243,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-12-07 | 0.4.3 | **Queen D-058 CR-E2**(Phase 3 단계 2 결정, P3-E N-E03·N-E04): §10.2 `cheer_key` 값 = `core.fail.cheer.{so_close, almost, its_ok}`(돌아가며)·`core.validate.cheer`(예약 이름 — 실패·검증 코드 아님), 변형 `tip_key` = 변형 키 + `.hint`. 테스트 ID·합계 불변 | Queen |
 | 2026-12-07 | 0.4.4 | **Queen D-058**(P3-V UX-A07 발견): §9.3 `sense.blocked.height` ko "…— 점프로 갈 수 있을지도!"(31자) → "…— 점프해 볼까?"(24자, UX-R13 한 문장 ≤ 30자), §8 해당 설명 줄 같게. en 그대로. 테스트 ID·합계 불변 | Queen |
 | 2026-12-07 | 0.4.1 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): **CR-1** §3.2 EditOp 모양(한 클래스·종류 14·정적 생성자 — "8종"은 셈 오류, 표 전부가 계약) · **CR-2** §3.9 ProgramChange · **CR-3** §3.4 DragSource·DropTarget · **CR-4** §9.3 ConditionExplanation · **CR-5** §9.4 StepInfo · **CR-6** §6.12·§7.3 InstantPresenter 생성자·`present_nominal_ms` · **CR-17** §8.2 MechanicRegistry · **CR-12~16** §13.0 대역 API(`call` → `call_fn`) · **Q-1** §11.3 IX-R6·§6.2(즉시 실행 실패 = 보통 실패 길, `run_concluded(exploration = true)`, EC-END1 예외 없음). 테스트 ID·합계 불변 | P3-S(Queen 배정) |
+| 2026-12-08 | 0.4.5 | **Queen D-065 — Phase 3 단계 6 정본 맞춤**(반영 P3-L, 근거 `docs/phase-reports/PHASE3_STEP6_BRIEF.md` §2·§3 · `PHASE3_STEP6_INVENTORY.md` W4 · `PHASE3_REVIEW.md`). **계약 C6-1~C6-7**: §9.6 `get_goal_status()` 본문 DBG-G1~G5(표현 기준 목표 진행 · prepare/reset = 처음 상태 값 · 해 보기는 갱신 안 함 · StepInfo `tick`·`next_tick_cloud`도 표현 기준 · 화면은 이 질의 + 세션 `cloud_params()`만) · §3.2 ED-R4 「모두 지우기」 = 기존 ED-BATCH 하나(새 연산 종류 없음 — EditOp 14종 그대로) · §6.8 **EC-W3** 결과 연출 감시(`outcome_presentation_timeout`)·§6.7 tick이 ENDING 감시 · §6.7·§7.1·K-12 **`frame_time_cap_ms`** 2.0(0 = 끔, Core 기본만, headless 0 — AP-PP-3 채택 §14.4) · §5.9 **VM-E2e** 열쇠 캐시(상태 세대 — 열쇠 정의·SIM-T52 불변) · §9.4 변수 띠 = 자동 실행 중에도(C6-6) · §3.1 R-14(세션 월드 포트 받기 금지 — C6-7). **R-α 정본 어긋남**: ① §6.1 그림 resume = 멈추기 전 모드(표가 정본) ② §6.2 WAITING 완료 때 한 단계 모드면 언제나 `user`(A1) ④ §7.2 "가장 안쪽 반복" = 실행 스택(Q3 (a)) ⑤ EC-GEN1 호출의 몫(Q-E2) ⑦ §6.2 VM `command` 행 `node_entered`(CR-E1) · A2 prepare = 디버거 지움(§6.2·§6.3 IDLE 불변식) · A8 `ignored_call`(§6.2 PAUSED 행) · A12 VM-V4·V7 리터럴도 범위 확인 · A6 §11.4 기록하기 = 넣은 노드로 실행. **R-β ⑤** §10.3 `collect_*` 문장 `{item}`. **Q6** §10.3 reach `{n}` = 맨해튼 거리. **CR**: A1 `EditOp.duplicate_node` · A2 §2.2·§3.9·§4.1 보조 이름 · A3 옛 블록 이름(§3.2 ED-R3·§8.3·§9.3·§10.3 + `prototype/gen_catalog.py`) · E3·E4(§5.3 VmFrame 보조·§6.10 `logger`·`allow_experimental`·`get_normalized_run_ms()`·§9.6 `next_hint_level`·`bind_world`·`set_cloud_params`·§6.12 `_make_world`) · E6 §6.12 실행할 수 없을 때의 보고서 · E7·Q7 VM-T45 픽스처 위치 · G4 goals_not_met `node_id`·`command_seq` · H3 §9.4 화면은 프레임마다 당겨 씀 · Q-C2a CD-5 `completion_seq_mismatch` · Q-C2b LIM-T6 비례 축소 · Q-E3 목표 ≥ 1(EC-G1·IX-R2·`sense_goal`) · Q-6 §8.1 디스패처 보조 · Q12 N-A(§2.5 CP-4 먼저·§2.6 `function_define` 항목·§3.4 표 밖 실패 코드·§4.4 세부 순서) · Q13 §2.6 팔레트 문장 자리표시자 없음. §5.12·§6.7·§7.1 Phase 3 실측 기록(최악 보드 109.6 ms — 고친 뒤 값·BENCH-07 방법은 P3-K 측정 대기). 테스트 ID·이름·합계 241 불변 | P3-L |
 
 ## 부록 A. REQ 추적표 (QD-5)
 
