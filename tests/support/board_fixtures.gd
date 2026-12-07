@@ -5,13 +5,18 @@ extends RefCounted
 ## `c(period,solid_ticks,phase)` 구름 발판(타일 `_` + 엔티티 timed_platform — DATA_MODEL §6.3 TP-6) ·
 ## `N↑`·`E→`·`S↓`·`W←`(또는 `N`·`E`·`S`·`W` 뒤에 `@`) 보코 시작 칸(땅)과 방향.
 ## extra(모두 선택): heights(Array[String] — 숫자 행) · entities(Array — 원본 EntityPlacement를 덧붙임) · evaluate(goals.evaluate) ·
-##   palette(사전) · par(사전) · execution_limits · resource_rules · inventory · resources · stage_id(기본 "fixture.board").
+##   palette(사전) · par(사전) · execution_limits · resource_rules · inventory · resources · stage_id(기본 "fixture.board") ·
+##   start({cell: [x, z], facing} — 보코 시작 칸을 따로 준다. 이때 행에 보코 표기가 없어도 된다 — 구름 위 시작 등, P3-B).
 ## 만든 스테이지가 StageDefinition 규칙(머리·필수 필드)을 어기면 null. 모듈 내용 규칙(G7)은 보지 않는다(시험 전용 견본).
+## simulation(): mechanics를 주지 않으면 실제 Core 표(`core/data/mechanics/mechanics.json` — core_mechanics(), P3-B 이후 실제).
 
 const DEFAULT_STAGE_ID: String = "fixture.board"
 const TILE_CHARS: Array[String] = [".", "#", "_", "~", "G"]
 const ACTOR_TOKENS: Dictionary = {"N↑": "N", "E→": "E", "S↓": "S", "W←": "W", "N@": "N", "E@": "E", "S@": "S", "W@": "W"}
 const DEFAULT_PALETTE: Array[String] = ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "wait", "interact"]
+const CORE_MECHANICS: String = "res://core/data/mechanics/mechanics.json"
+
+static var _core_mechanics: MechanicRegistry = null
 
 
 static func stage(rows: PackedStringArray, goals: Array = [], extra: Dictionary = {}) -> StageDefinition:
@@ -22,14 +27,32 @@ static func stage(rows: PackedStringArray, goals: Array = [], extra: Dictionary 
 	return r.value if r.ok else null
 
 
-## BoardSimulation.from_stage 감싸개(보드 의미 = P3-B). 실패하면 null
+## BoardSimulation.from_stage 감싸개(보드 의미 = P3-B). 실패하면 null(이유는 simulation_result)
 static func simulation(rows: PackedStringArray, goals: Array = [], extra: Dictionary = {},
 		mechanics: MechanicRegistry = null) -> BoardSimulation:
+	var r: Result = simulation_result(rows, goals, extra, mechanics)
+	return r.value if r.ok else null
+
+
+## simulation()과 같고 Result 그대로(실패 코드를 보는 시험용)
+static func simulation_result(rows: PackedStringArray, goals: Array = [], extra: Dictionary = {},
+		mechanics: MechanicRegistry = null) -> Result:
 	var st: StageDefinition = stage(rows, goals, extra)
 	if st == null:
-		return null
-	var r: Result = BoardSimulation.from_stage(st, mechanics if mechanics != null else MechanicRegistry.new())
-	return r.value if r.ok else null
+		return Result.failure_code(&"fixture_invalid", "BoardFixtures could not build the stage")
+	return BoardSimulation.from_stage(st, mechanics if mechanics != null else core_mechanics())
+
+
+## 실제 Core 메커닉 표(res://core/data/mechanics/mechanics.json)를 등록·freeze한 레지스트리 — 처음 한 번 읽고 재사용(읽기 전용)
+static func core_mechanics() -> MechanicRegistry:
+	if _core_mechanics == null:
+		var reg := MechanicRegistry.new()
+		var j := JSON.new()
+		if j.parse(FileAccess.get_file_as_string(CORE_MECHANICS)) == OK and typeof(j.data) == TYPE_DICTIONARY:
+			reg.register_catalog(j.data)
+		reg.freeze()
+		_core_mechanics = reg
+	return _core_mechanics
 
 
 ## 같은 입력의 boko.stage 사전(표기가 틀리면 {})
@@ -66,6 +89,10 @@ static func stage_dict(rows: PackedStringArray, goals: Array = [], extra: Dictio
 			else:
 				return {}
 		tiles.append(line)
+	var sv: Variant = extra.get("start", null)
+	if typeof(sv) == TYPE_DICTIONARY:
+		start = (sv as Dictionary).get("cell", start)
+		facing = String((sv as Dictionary).get("facing", facing))
 	if width <= 0 or start == null:
 		return {}
 	var sid: String = String(extra.get("stage_id", DEFAULT_STAGE_ID))

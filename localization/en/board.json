@@ -1,0 +1,28 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Puzzle board strings (P3-B — awaiting Queen approval, CR-B1): mechanic names core.mechanic.<id>.name (DATA_MODEL §3.2·§6.4 — name_key in core/data/mechanics/mechanics.json) and the NPC thank-you line core.dialog.npc_thanks (CODING_ENGINE §8.5 — BoardSimulation). Final wording belongs to UI_UX_SPEC.",
+  "messages": {
+    "core.mechanic.ground.name": "Ground",
+    "core.mechanic.void.name": "Gap",
+    "core.mechanic.water.name": "Water",
+    "core.mechanic.wall.name": "Wall",
+    "core.mechanic.goal.name": "Goal",
+    "core.mechanic.gem.name": "Gem",
+    "core.mechanic.coin.name": "Coin",
+    "core.mechanic.key.name": "Key",
+    "core.mechanic.package.name": "Package",
+    "core.mechanic.switch.name": "Switch",
+    "core.mechanic.door.name": "Door",
+    "core.mechanic.bridge.name": "Bridge",
+    "core.mechanic.npc.name": "Friend",
+    "core.mechanic.obstacle.name": "Obstacle",
+    "core.mechanic.conveyor.name": "Conveyor",
+    "core.mechanic.device.name": "Device",
+    "core.mechanic.fuel_cell.name": "Fuel cell",
+    "core.mechanic.timed_platform.name": "Cloud platform",
+    "core.dialog.npc_thanks": "Thank you!"
+  }
+}
