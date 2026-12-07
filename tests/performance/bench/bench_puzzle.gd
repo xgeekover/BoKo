@@ -205,6 +205,11 @@ func bench_stats() -> Dictionary:
 	var sorted: Array[int] = _steps_per_frame.duplicate()
 	sorted.sort()
 	var at_budget: int = 0
+	var steps_total: int = 0
+	var frames_with_steps: int = 0
+	for s0: int in sorted:
+		steps_total += s0
+		frames_with_steps += 1 if s0 > 0 else 0
 	var lim: ExecutionLimits = stage.get_controller().get(&"_limits") as ExecutionLimits if stage != null else null
 	var budget: int = lim.frame_step_budget if lim != null else 200
 	var cap_ms: float = lim.frame_time_cap_ms if lim != null else -1.0
@@ -218,7 +223,7 @@ func bench_stats() -> Dictionary:
 			"product_process": _product_process,
 			"display_clock_ms": snappedf(float(screen.get(&"_display_ms")), 0.1) if screen != null else 0.0,
 			"vm_steps_per_frame": {"p50": _pct(sorted, 0.5), "p95": _pct(sorted, 0.95), "max": sorted.back() if not sorted.is_empty() else 0,
-				"frames_at_budget": at_budget},
+				"frames_at_budget": at_budget, "total": steps_total, "frames_with_steps": frames_with_steps},
 			"failed": _failed}
 	if stage != null and stage.get_controller() != null:
 		var c: ExecutionController = stage.get_controller()
