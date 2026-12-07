@@ -179,3 +179,53 @@ func test_glyph_coverage_and_cli() -> void:
 	assert_array(Array(SubprocessRunner.lines_with_prefix(out, "UI_CHECK RESULT: PASS missing=0"))).has_size(1)
 	assert_array(Array(SubprocessRunner.lines_with_prefix(out, "UI_CHECK_FONT "))).has_size(3)
 	assert_str(out).not_contains("UI_CHECK_MISSING")
+
+
+# ------------------------------------------------------------------------------------------------ P3-K 단계 6b — D3 · CR-F4
+## (Queen D-066 D3 — P3-J CR-J5) 넘기는 글 영역(ScrollContainer)은 키보드 초점을 받아도(넘친 실패 패널 몸통 — R18) 누를 것이 아니다:
+## 세지 않고 그 안을 본다(안의 단추는 센다). 넘기는 영역 밖의 초점 컨트롤(타일)은 그대로 누를 것
+func test_scroll_text_area_is_not_a_pressable_control() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "Body"
+	scroll.focus_mode = Control.FOCUS_ALL
+	_root.add_child(scroll)
+	scroll.position = Vector2(0, 0)
+	scroll.size = Vector2(400, 40)                          # 64보다 낮은 넘기는 영역(패널 상한 — WF-08)
+	var col := VBoxContainer.new()
+	scroll.add_child(col)
+	var text := Label.new()
+	text.text = "보코가 구멍에 빠졌어."
+	col.add_child(text)
+	var inside := Button.new()
+	inside.name = "Inside"
+	inside.custom_minimum_size = Vector2(64, 64)
+	col.add_child(inside)
+	await get_tree().process_frame
+	var found: Array[Control] = UiCheck.hit_controls(_root)
+	assert_bool(UiCheck.is_pressable(scroll)).is_false()
+	assert_bool(found.has(scroll)).override_failure_message("scroll area counted as pressable").is_false()
+	assert_bool(found.has(inside)).override_failure_message("button inside the scroll area not checked").is_true()
+	assert_array(Array(UiCheck.min_size_problems([scroll] as Array[Control], _root, "w"))).is_not_empty()   # 셌다면 40 < 64로 실패했을 것
+
+
+## (CR-F4 — UI_UX_SPEC §11.2 UX-A01·A03 "보이는 사각형") 자르는 조상(clip_contents)으로 다 가려진 컨트롤은 판정 밖, 일부 보이면 보이는 부분으로 잰다.
+## 가려진 두 단추가 서로 겹쳐도 겹침이 아니다(보이지 않으니 누를 수 없다)
+func test_hit_rects_are_clipped_by_clipping_ancestors() -> void:
+	var clip := Control.new()
+	clip.name = "Clip"
+	clip.clip_contents = true
+	_root.add_child(clip)
+	clip.position = Vector2(0, 0)
+	clip.size = Vector2(200, 100)
+	var shown := _button("Shown", Rect2(0, 0, 64, 64), &"SecondaryButton", clip)
+	var half := _button("Half", Rect2(170, 10, 64, 64), &"SecondaryButton", clip)        # 보이는 폭 30
+	var gone_a := _button("GoneA", Rect2(0, 120, 64, 64), &"SecondaryButton", clip)      # 다 가려짐
+	var gone_b := _button("GoneB", Rect2(10, 130, 64, 64), &"SecondaryButton", clip)     # 다 가려짐 + GoneA와 겹침
+	await get_tree().process_frame
+	var found: Array[Control] = UiCheck.hit_controls(_root)
+	assert_array(found).contains_exactly_in_any_order([shown, half])
+	assert_bool(UiCheck.visible_rect(gone_a, _root).has_area()).is_false()
+	assert_vector(UiCheck.visible_rect(half, _root).size).is_equal(Vector2(30, 64))
+	assert_array(Array(UiCheck.min_size_problems(found, _root, "w"))).contains_exactly(["w: Clip/Half hit area 30.0x64.0 < 64x64"])
+	var both: Array[Control] = [gone_a, gone_b]
+	assert_array(Array(UiCheck.spacing_problems(both, _root, "w"))).override_failure_message("hidden overlap counted").is_empty()

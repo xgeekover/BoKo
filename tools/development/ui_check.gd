@@ -5,6 +5,8 @@ extends SceneTree
 ## 자립 스크립트(G-5): class_name을 쓰지도 참조하지도 않는다. 계층 규칙(R-1·R-2 — tools는 presentation을 모른다): 화면 노드·Theme·글꼴·색은
 ##   **부르는 쪽이 넘긴다**. 화면 열거(UIManager 화면 표)·상태 열기는 계획 시험 `tests/integration/ui/`가 하고, 이 파일은 넘겨받은 나무·값만 잰다.
 ## 사각형은 컨트롤의 `get_global_rect()` = 그 뷰포트의 논리 px(D-036 — content_scale_factor는 화면 확대일 뿐 논리 크기를 바꾸지 않는다).
+## 판정 사각형 = **보이는 사각형**(UI_UX_SPEC §11.2 UX-A01·A03 — CR-F4, P3-K 단계 6b): 자르는 조상(`clip_contents` — ScrollContainer 등, 화면 루트까지)의
+## 사각형과 겹친 부분. 스크롤로 다 가려진 컨트롤은 판정 밖, 일부 보이면 보이는 부분으로 잰다(창 시험 UX-A03 `visible_rect`와 같은 규칙).
 ##
 ## CLI(글자 범위만 — 화면이 필요 없는 검사): `godot --headless --path . -s tools/development/ui_check.gd [-- --fonts <폴더> --no-pseudo]`
 ##   Core 카탈로그(모든 로케일 + 의사 로케일 xx) 전체 글자가 동봉 글꼴(기본 res://assets/fonts/의 .ttf·.otf) **합집합**에 있는지.
@@ -88,20 +90,24 @@ func _init() -> void:
 ## 누를 수 있는 컨트롤(트리에 보이는 것): BaseButton · Slider · SpinBox · LineEdit · TextEdit · ItemList · Tree · TabBar · 포커스를 받는
 ## 컨트롤(키보드로 누를 수 있음 — 블록·팔레트 타일 같은 사용자 컨트롤) · AUX_GROUP. 엔진 내부 자식(get_children(true)에만 있는 스크롤바 등)은
 ## 그 컨트롤의 일부라 따로 세지 않는다. 그 아래는 더 보지 않는다(버튼 안 그림·글자는 버튼의 일부).
+## (CR-F4) 자르는 조상으로 **다 가려진** 컨트롤은 넣지 않는다(보이는 사각형이 빔 — `visible_rect`).
+## (Queen D-066 D3 — P3-J CR-J5) **넘기는 글 영역(ScrollContainer)은 누를 것이 아니다**: 키보드 초점을 받아도(넘친 실패 패널 몸통 — R-β R18) 그 초점은
+## 넘기기용이라 세지 않고, 그 안의 컨트롤(단추 등)을 본다.
 static func hit_controls(root: Node) -> Array[Control]:
 	var out: Array[Control] = []
-	_collect_hit(root, out)
+	_collect_hit(root, out, root)
 	return out
 
 
-static func _collect_hit(n: Node, out: Array[Control]) -> void:
+static func _collect_hit(n: Node, out: Array[Control], root: Node) -> void:
 	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
 		return
 	if n is Control and is_pressable(n as Control):
-		out.append(n as Control)
+		if visible_rect(n as Control, root).has_area():
+			out.append(n as Control)
 		return
 	for c: Node in n.get_children():
-		_collect_hit(c, out)
+		_collect_hit(c, out, root)
 
 
 static func is_pressable(c: Control) -> bool:
@@ -109,7 +115,24 @@ static func is_pressable(c: Control) -> bool:
 		return true
 	if c.is_in_group(AUX_GROUP):
 		return true
+	if c is ScrollContainer:
+		return false                     # D3 — 넘기는 글 영역(초점 = 넘기기용) — 안을 본다
 	return c.focus_mode != Control.FOCUS_NONE and c.mouse_filter != Control.MOUSE_FILTER_IGNORE
+
+
+## (CR-F4) 보이는 사각형 = 컨트롤 사각형 ∩ 자르는 조상(clip_contents)의 사각형 — 화면 루트(root)까지(root가 null이면 나무 끝까지).
+## 다 가려지면 빈 사각형(has_area() = false). 자르는 조상 자신은 따로 판정된다(목록에 있으면)
+static func visible_rect(c: Control, root: Node = null) -> Rect2:
+	var r: Rect2 = c.get_global_rect()
+	var stop: Node = root.get_parent() if root != null else null
+	var n: Node = c.get_parent()
+	while n != null and n != stop:
+		if n is Control and (n as Control).clip_contents:
+			r = r.intersection((n as Control).get_global_rect())
+			if not r.has_area():
+				return Rect2()
+		n = n.get_parent()
+	return r
 
 
 static func is_primary(c: Control) -> bool:
@@ -134,7 +157,7 @@ static func min_size_problems(controls: Array[Control], root: Node, where: Strin
 		var name: String = label_of(c, root)
 		if exempt.has(name):
 			continue
-		var s: Vector2 = c.get_global_rect().size
+		var s: Vector2 = visible_rect(c, root).size        # CR-F4 — 보이는 부분
 		var need: float = AUX_HIT_MIN if c.is_in_group(AUX_GROUP) else HIT_MIN
 		if s.x + EPS < need or s.y + EPS < need:
 			out.append("%s: %s hit area %.1fx%.1f < %dx%d" % [where, name, s.x, s.y, int(need), int(need)])
@@ -167,7 +190,11 @@ static func spacing_problems(controls: Array[Control], root: Node, where: String
 			var nb: String = label_of(b, root)
 			if exempt.has(na + " | " + nb) or exempt.has(nb + " | " + na):
 				continue
-			var gap: float = rect_gap(a.get_global_rect(), b.get_global_rect())
+			var ra: Rect2 = visible_rect(a, root)                 # CR-F4 — 보이는 사각형끼리(다 가려진 쪽이 있으면 누를 수 없으니 보지 않는다)
+			var rb: Rect2 = visible_rect(b, root)
+			if not ra.has_area() or not rb.has_area():
+				continue
+			var gap: float = rect_gap(ra, rb)
 			var need: float = BAR_GAP_MIN if is_bar(a) and is_bar(b) else GAP_MIN
 			if gap < 0.0:
 				out.append("%s: %s overlaps %s" % [where, na, nb])
