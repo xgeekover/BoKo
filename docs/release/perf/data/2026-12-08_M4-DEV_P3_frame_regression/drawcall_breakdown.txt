@@ -1,0 +1,205 @@
+# 화면 부분 나무별 2D draw call 몫 — 진단 도구(커밋하지 않음): 같은 BENCH-09 방식 A 실행 중 low 창(1920×1080 요청) 700번째 프레임부터
+# 부분 나무를 하나씩 숨겨, 숨기기 전·후 draw call(RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME — 3D SubViewport 포함) 4프레임 평균의 차 = 그 부분 몫.
+# 주의: BlockEditor를 숨겼다 다시 보인 뒤에는 전체 값이 ≈ +500 달라진다(관찰 — 메모 참고) — 몫은 같은 줄의 shown − hidden으로만 읽는다.
+
+## 6a 전 코드 565e9fe(= P3-M 측정 코드)
+DIAG visible canvas items in screen = 2445
+DIAG screen/Background                                shown=  838.2 hidden=  835.0 delta=    3.2
+DIAG screen/BoardFrame                                shown=  838.0 hidden=  762.5 delta=   75.5
+DIAG screen/BlockEditor                               shown=  841.5 hidden=  336.0 delta=  505.5
+DIAG screen/TopBar                                    shown= 1369.2 hidden= 1356.2 delta=   13.0
+DIAG screen/ControlBar                                shown= 1368.0 hidden= 1374.0 delta=   -6.0
+DIAG editor/Columns/ProgramAreaView                   shown= 1377.0 hidden=  388.0 delta=  989.0
+DIAG editor/Columns/PaletteView                       shown= 1377.2 hidden= 1329.8 delta=   47.5
+DIAG editor/Layer                                     shown= 1652.0 hidden= 1661.5 delta=   -9.5
+DIAG editor/Columns/ProgramAreaView/Column/Header     shown= 1653.8 hidden= 1647.8 delta=    6.0
+DIAG editor/Columns/ProgramAreaView/Column/VariablesBand shown= 1660.2 hidden= 1652.0 delta=    8.2
+DIAG editor/Columns/ProgramAreaView/Column/Scroll     shown= 1659.2 hidden= 1221.0 delta=  438.2
+DIAG content: all rail Dots(150)                      shown= 1660.5 hidden= 1312.0 delta=  348.5
+DIAG content: visible Labels(454)                     shown= 1667.8 hidden= 1648.2 delta=   19.5
+DIAG content: visible TextureRects(306)               shown= 1666.8 hidden= 1654.5 delta=   12.2
+DIAG content: BranchResult(0)                         shown= 1672.5 hidden= 1670.5 delta=    2.0
+DIAG content: RunProgress(0)                          shown= 1673.5 hidden= 1671.8 delta=    1.8
+DIAG content: icon stones(305)                        shown= 1671.2 hidden= 1649.2 delta=   22.0
+DIAG board/BoardTexture                               shown= 1675.8 hidden= 1675.8 delta=    0.0
+DIAG board/BoardOverlay                               shown= 1677.2 hidden= 1573.2 delta=  104.0
+DIAG board/BoardOverlay/Marks                         shown= 1704.5 hidden= 1590.5 delta=  114.0
+DIAG board/BoardOverlay/ActorChip                     shown= 1705.2 hidden= 1704.5 delta=    0.8
+DIAG board/BoardOverlay/RhythmChip                    shown= 1706.8 hidden= 1702.0 delta=    4.8
+DIAG board/BoardOverlay/WarningBubble                 shown= 1705.0 hidden= 1705.0 delta=    0.0
+DIAG board/BoardOverlay/Banner                        shown= 1707.0 hidden= 1707.0 delta=    0.0
+DIAG board/BoardOverlay/Confetti                      shown= 1709.0 hidden= 1709.0 delta=    0.0
+DIAG board/BoardOverlay/FailurePanel                  shown= 1709.0 hidden= 1709.0 delta=    0.0
+DIAG board/BoardOverlay/FailureChip                   shown= 1721.0 hidden= 1721.0 delta=    0.0
+DIAG board/BoardOverlay/HintCard                      shown= 1723.0 hidden= 1723.0 delta=    0.0
+DIAG board/BoardOverlay/CameraTop                     shown= 1731.0 hidden= 1729.0 delta=    2.0
+DIAG board/BoardOverlay/CameraLeft                    shown= 1731.0 hidden= 1731.0 delta=    0.0
+DIAG board/BoardOverlay/CameraRight                   shown= 1733.0 hidden= 1733.0 delta=    0.0
+DIAG top/Pause                                        shown= 1735.0 hidden= 1733.0 delta=    2.0
+DIAG top/TitleBlock                                   shown= 1735.0 hidden= 1733.0 delta=    2.0
+DIAG top/GoalChips                                    shown= 1735.0 hidden= 1735.5 delta=   -0.5
+DIAG top/RewardPreview                                shown= 1738.8 hidden= 1743.8 delta=   -5.0
+DIAG top/Mission                                      shown= 1740.2 hidden= 1737.2 delta=    3.0
+DIAG top/Guide                                        shown= 1739.0 hidden= 1742.8 delta=   -3.8
+DIAG bar/Run                                          shown= 1739.0 hidden= 1742.2 delta=   -3.2
+DIAG bar/Step                                         shown= 1745.8 hidden= 1741.8 delta=    4.0
+DIAG bar/Stop                                         shown= 1751.5 hidden= 1742.5 delta=    9.0
+DIAG bar/Reset                                        shown= 1751.8 hidden= 1748.2 delta=    3.5
+DIAG bar/Speed                                        shown= 1750.5 hidden= 1750.0 delta=    0.5
+DIAG bar/Hint                                         shown= 1756.2 hidden= 1749.0 delta=    7.2
+DIAG bar/StatusChip                                   shown= 1757.5 hidden= 1754.2 delta=    3.2
+DIAG bar/Warnings                                     shown= 1756.5 hidden= 1764.8 delta=   -8.2
+DIAG done
+
+## 6a 뒤 · 고치기 전 e4b4d57(= P3-K 측정 코드)
+DIAG visible canvas items in screen = 2464
+DIAG screen/Background                                shown= 1294.8 hidden= 1297.0 delta=   -2.2
+DIAG screen/BoardFrame                                shown= 1297.0 hidden=  773.5 delta=  523.5
+DIAG screen/BlockEditor                               shown= 1292.5 hidden=  779.0 delta=  513.5
+DIAG screen/TopBar                                    shown= 1873.0 hidden= 1860.2 delta=   12.8
+DIAG screen/ControlBar                                shown= 1871.0 hidden= 1846.8 delta=   24.2
+DIAG editor/Columns/ProgramAreaView                   shown= 1864.8 hidden=  880.8 delta=  984.0
+DIAG editor/Columns/PaletteView                       shown= 1881.8 hidden= 1832.8 delta=   49.0
+DIAG editor/Layer                                     shown= 2148.2 hidden= 2154.5 delta=   -6.2
+DIAG editor/Columns/ProgramAreaView/Column/Header     shown= 2160.8 hidden= 2145.5 delta=   15.2
+DIAG editor/Columns/ProgramAreaView/Column/VariablesBand shown= 2159.0 hidden= 2150.8 delta=    8.2
+DIAG editor/Columns/ProgramAreaView/Column/Scroll     shown= 2160.5 hidden= 1712.0 delta=  448.5
+DIAG content: all rail Dots(150)                      shown= 2159.0 hidden= 1804.0 delta=  355.0
+DIAG content: visible Labels(455)                     shown= 2159.0 hidden= 2140.0 delta=   19.0
+DIAG content: visible TextureRects(320)               shown= 2159.0 hidden= 2147.0 delta=   12.0
+DIAG content: BranchResult(13)                        shown= 2159.0 hidden= 2159.0 delta=    0.0
+DIAG content: RunProgress(1)                          shown= 2159.0 hidden= 2159.0 delta=    0.0
+DIAG content: icon stones(306)                        shown= 2159.0 hidden= 2133.0 delta=   26.0
+DIAG board/BoardTexture                               shown= 2159.0 hidden= 2158.0 delta=    1.0
+DIAG board/BoardOverlay                               shown= 2159.0 hidden= 1582.0 delta=  577.0
+DIAG board/BoardOverlay/Marks                         shown= 2163.8 hidden= 1596.0 delta=  567.8
+DIAG board/BoardOverlay/ActorChip                     shown= 2162.0 hidden= 2151.2 delta=   10.8
+DIAG board/BoardOverlay/RhythmChip                    shown= 2185.8 hidden= 2211.5 delta=  -25.8
+DIAG board/BoardOverlay/WarningBubble                 shown= 2213.5 hidden= 2209.2 delta=    4.2
+DIAG board/BoardOverlay/Banner                        shown= 2205.2 hidden= 2203.5 delta=    1.8
+DIAG board/BoardOverlay/Confetti                      shown= 2202.8 hidden= 2202.5 delta=    0.2
+DIAG board/BoardOverlay/FailurePanel                  shown= 2212.8 hidden= 2227.8 delta=  -15.0
+DIAG board/BoardOverlay/FailureChip                   shown= 2241.0 hidden= 2240.2 delta=    0.8
+DIAG board/BoardOverlay/HintCard                      shown= 2230.2 hidden= 2211.2 delta=   19.0
+DIAG board/BoardOverlay/CameraTop                     shown= 2216.8 hidden= 2213.2 delta=    3.5
+DIAG board/BoardOverlay/CameraLeft                    shown= 2212.5 hidden= 2205.2 delta=    7.2
+DIAG board/BoardOverlay/CameraRight                   shown= 2207.0 hidden= 2203.8 delta=    3.2
+DIAG top/Pause                                        shown= 2198.5 hidden= 2211.8 delta=  -13.2
+DIAG top/TitleBlock                                   shown= 2213.8 hidden= 2207.8 delta=    6.0
+DIAG top/BriefingButton                               shown= 2201.8 hidden= 2252.2 delta=  -50.5
+DIAG top/BriefingPopover                              shown= 2253.0 hidden= 2250.5 delta=    2.5
+DIAG top/GoalChips                                    shown= 2258.5 hidden= 2258.8 delta=   -0.2
+DIAG top/RewardPreview                                shown= 2258.0 hidden= 2254.2 delta=    3.8
+DIAG top/Mission                                      shown= 2313.2 hidden= 2309.2 delta=    4.0
+DIAG top/Guide                                        shown= 2310.8 hidden= 2300.0 delta=   10.8
+DIAG bar/Run                                          shown= 2297.8 hidden= 2295.0 delta=    2.8
+DIAG bar/Step                                         shown= 2297.5 hidden= 2285.8 delta=   11.8
+DIAG bar/Stop                                         shown= 2260.5 hidden= 2257.0 delta=    3.5
+DIAG bar/Reset                                        shown= 2259.0 hidden= 2247.8 delta=   11.2
+DIAG bar/Speed                                        shown= 2222.2 hidden= 2220.2 delta=    2.0
+DIAG bar/Hint                                         shown= 2218.2 hidden= 2205.8 delta=   12.5
+DIAG bar/StatusChip                                   shown= 2270.2 hidden= 2265.2 delta=    5.0
+DIAG bar/Warnings                                     shown= 2266.2 hidden= 2262.5 delta=    3.8
+DIAG done
+
+## 고침 1(바뀐 것만 다시 그림 + 칸 표시 묶음 — 레일 점은 그대로)
+DIAG visible canvas items in screen = 2463
+DIAG screen/Background                                shown=  787.5 hidden=  786.0 delta=    1.5
+DIAG screen/BoardFrame                                shown=  781.0 hidden=  766.2 delta=   14.8
+DIAG screen/BlockEditor                               shown=  789.8 hidden=  276.0 delta=  513.8
+DIAG screen/TopBar                                    shown= 1320.2 hidden= 1304.5 delta=   15.8
+DIAG screen/ControlBar                                shown= 1320.2 hidden= 1288.5 delta=   31.8
+DIAG editor/Columns/ProgramAreaView                   shown= 1322.8 hidden=  324.0 delta=  998.8
+DIAG editor/Columns/PaletteView                       shown= 1316.2 hidden= 1270.2 delta=   46.0
+DIAG editor/Layer                                     shown= 1594.0 hidden= 1598.0 delta=   -4.0
+DIAG editor/Columns/ProgramAreaView/Column/Header     shown= 1597.5 hidden= 1580.8 delta=   16.8
+DIAG editor/Columns/ProgramAreaView/Column/VariablesBand shown= 1594.8 hidden= 1587.5 delta=    7.2
+DIAG editor/Columns/ProgramAreaView/Column/Scroll     shown= 1592.0 hidden= 1151.0 delta=  441.0
+DIAG content: all rail Dots(150)                      shown= 1597.2 hidden= 1243.8 delta=  353.5
+DIAG content: visible Labels(455)                     shown= 1595.5 hidden= 1574.5 delta=   21.0
+DIAG content: visible TextureRects(319)               shown= 1599.8 hidden= 1587.5 delta=   12.2
+DIAG content: BranchResult(12)                        shown= 1599.5 hidden= 1595.2 delta=    4.2
+DIAG content: RunProgress(1)                          shown= 1597.2 hidden= 1597.5 delta=   -0.2
+DIAG content: icon stones(306)                        shown= 1598.5 hidden= 1572.0 delta=   26.5
+DIAG board/BoardTexture                               shown= 1597.0 hidden= 1596.0 delta=    1.0
+DIAG board/BoardOverlay                               shown= 1597.0 hidden= 1581.0 delta=   16.0
+DIAG board/BoardOverlay/Marks                         shown= 1597.0 hidden= 1594.0 delta=    3.0
+DIAG board/BoardOverlay/ActorChip                     shown= 1597.0 hidden= 1594.0 delta=    3.0
+DIAG board/BoardOverlay/RhythmChip                    shown= 1597.0 hidden= 1594.0 delta=    3.0
+DIAG board/BoardOverlay/WarningBubble                 shown= 1597.0 hidden= 1597.0 delta=    0.0
+DIAG board/BoardOverlay/Banner                        shown= 1599.0 hidden= 1599.0 delta=    0.0
+DIAG board/BoardOverlay/Confetti                      shown= 1601.0 hidden= 1601.0 delta=    0.0
+DIAG board/BoardOverlay/FailurePanel                  shown= 1601.0 hidden= 1601.0 delta=    0.0
+DIAG board/BoardOverlay/FailureChip                   shown= 1615.0 hidden= 1615.0 delta=    0.0
+DIAG board/BoardOverlay/HintCard                      shown= 1617.8 hidden= 1619.2 delta=   -1.5
+DIAG board/BoardOverlay/CameraTop                     shown= 1631.0 hidden= 1623.0 delta=    8.0
+DIAG board/BoardOverlay/CameraLeft                    shown= 1616.5 hidden= 1626.5 delta=  -10.0
+DIAG board/BoardOverlay/CameraRight                   shown= 1631.8 hidden= 1630.5 delta=    1.2
+DIAG top/Pause                                        shown= 1629.5 hidden= 1628.8 delta=    0.8
+DIAG top/TitleBlock                                   shown= 1624.5 hidden= 1630.0 delta=   -5.5
+DIAG top/BriefingButton                               shown= 1634.5 hidden= 1633.2 delta=    1.2
+DIAG top/BriefingPopover                              shown= 1631.5 hidden= 1630.8 delta=    0.8
+DIAG top/GoalChips                                    shown= 1624.0 hidden= 1629.8 delta=   -5.8
+DIAG top/RewardPreview                                shown= 1634.8 hidden= 1633.8 delta=    1.0
+DIAG top/Mission                                      shown= 1630.8 hidden= 1629.0 delta=    1.8
+DIAG top/Guide                                        shown= 1623.5 hidden= 1633.2 delta=   -9.8
+DIAG bar/Run                                          shown= 1638.8 hidden= 1635.0 delta=    3.8
+DIAG bar/Step                                         shown= 1634.5 hidden= 1631.0 delta=    3.5
+DIAG bar/Stop                                         shown= 1626.8 hidden= 1635.8 delta=   -9.0
+DIAG bar/Reset                                        shown= 1640.2 hidden= 1637.5 delta=    2.8
+DIAG bar/Speed                                        shown= 1637.5 hidden= 1633.2 delta=    4.2
+DIAG bar/Hint                                         shown= 1630.8 hidden= 1633.5 delta=   -2.8
+DIAG bar/StatusChip                                   shown= 1640.8 hidden= 1638.0 delta=    2.8
+DIAG bar/Warnings                                     shown= 1637.8 hidden= 1636.5 delta=    1.2
+DIAG done
+
+## 최종 화면 코드(고침 1 + 레일 점 묶음 = 49da70d와 presentation 같음)
+DIAG visible canvas items in screen = 2460
+DIAG screen/Background                                shown=  450.0 hidden=  452.0 delta=   -2.0
+DIAG screen/BoardFrame                                shown=  451.8 hidden=  432.0 delta=   19.8
+DIAG screen/BlockEditor                               shown=  452.2 hidden=  275.0 delta=  177.2
+DIAG screen/TopBar                                    shown=  971.0 hidden=  961.0 delta=   10.0
+DIAG screen/ControlBar                                shown=  978.5 hidden=  956.5 delta=   22.0
+DIAG editor/Columns/ProgramAreaView                   shown=  982.5 hidden=  322.0 delta=  660.5
+DIAG editor/Columns/PaletteView                       shown=  978.5 hidden=  930.8 delta=   47.8
+DIAG editor/Layer                                     shown= 1248.8 hidden= 1256.2 delta=   -7.5
+DIAG editor/Columns/ProgramAreaView/Column/Header     shown= 1259.0 hidden= 1242.0 delta=   17.0
+DIAG editor/Columns/ProgramAreaView/Column/VariablesBand shown= 1258.0 hidden= 1247.0 delta=   11.0
+DIAG editor/Columns/ProgramAreaView/Column/Scroll     shown= 1254.0 hidden= 1150.0 delta=  104.0
+DIAG content: all rail Dots(150)                      shown= 1258.8 hidden= 1245.0 delta=   13.8
+DIAG content: visible Labels(455)                     shown= 1258.5 hidden= 1237.0 delta=   21.5
+DIAG content: visible TextureRects(316)               shown= 1255.5 hidden= 1248.5 delta=    7.0
+DIAG content: BranchResult(9)                         shown= 1260.2 hidden= 1253.2 delta=    7.0
+DIAG content: RunProgress(1)                          shown= 1255.5 hidden= 1253.0 delta=    2.5
+DIAG content: icon stones(306)                        shown= 1256.5 hidden= 1232.0 delta=   24.5
+DIAG board/BoardTexture                               shown= 1258.2 hidden= 1252.8 delta=    5.5
+DIAG board/BoardOverlay                               shown= 1253.0 hidden= 1228.8 delta=   24.2
+DIAG board/BoardOverlay/Marks                         shown= 1257.0 hidden= 1252.2 delta=    4.8
+DIAG board/BoardOverlay/ActorChip                     shown= 1256.2 hidden= 1254.2 delta=    2.0
+DIAG board/BoardOverlay/RhythmChip                    shown= 1254.2 hidden= 1250.0 delta=    4.2
+DIAG board/BoardOverlay/WarningBubble                 shown= 1244.5 hidden= 1256.0 delta=  -11.5
+DIAG board/BoardOverlay/Banner                        shown= 1261.0 hidden= 1259.8 delta=    1.2
+DIAG board/BoardOverlay/Confetti                      shown= 1258.5 hidden= 1259.0 delta=   -0.5
+DIAG board/BoardOverlay/FailurePanel                  shown= 1251.2 hidden= 1259.8 delta=   -8.5
+DIAG board/BoardOverlay/FailureChip                   shown= 1274.5 hidden= 1274.2 delta=    0.2
+DIAG board/BoardOverlay/HintCard                      shown= 1274.0 hidden= 1274.0 delta=    0.0
+DIAG board/BoardOverlay/CameraTop                     shown= 1282.0 hidden= 1280.0 delta=    2.0
+DIAG board/BoardOverlay/CameraLeft                    shown= 1282.0 hidden= 1282.0 delta=    0.0
+DIAG board/BoardOverlay/CameraRight                   shown= 1284.0 hidden= 1284.0 delta=    0.0
+DIAG top/Pause                                        shown= 1286.0 hidden= 1284.0 delta=    2.0
+DIAG top/TitleBlock                                   shown= 1286.0 hidden= 1284.0 delta=    2.0
+DIAG top/BriefingButton                               shown= 1286.0 hidden= 1286.0 delta=    0.0
+DIAG top/BriefingPopover                              shown= 1286.0 hidden= 1286.0 delta=    0.0
+DIAG top/GoalChips                                    shown= 1287.0 hidden= 1284.0 delta=    3.0
+DIAG top/RewardPreview                                shown= 1287.0 hidden= 1287.0 delta=    0.0
+DIAG top/Mission                                      shown= 1287.0 hidden= 1285.5 delta=    1.5
+DIAG top/Guide                                        shown= 1288.2 hidden= 1290.0 delta=   -1.8
+DIAG bar/Run                                          shown= 1290.0 hidden= 1283.5 delta=    6.5
+DIAG bar/Step                                         shown= 1278.0 hidden= 1284.8 delta=   -6.8
+DIAG bar/Stop                                         shown= 1289.0 hidden= 1286.2 delta=    2.8
+DIAG bar/Reset                                        shown= 1290.8 hidden= 1283.8 delta=    7.0
+DIAG bar/Speed                                        shown= 1286.0 hidden= 1275.8 delta=   10.2
+DIAG bar/Hint                                         shown= 1288.2 hidden= 1283.8 delta=    4.5
+DIAG bar/StatusChip                                   shown= 1289.0 hidden= 1284.5 delta=    4.5
+DIAG bar/Warnings                                     shown= 1286.5 hidden= 1281.0 delta=    5.5
+DIAG done
