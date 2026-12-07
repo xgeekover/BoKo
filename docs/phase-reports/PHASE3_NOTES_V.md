@@ -4,7 +4,7 @@
 > 부록 C C-2·C-8·C-9·C-11) · `PHASE3_NOTES_{C,E,D,S}.md` · 정본 UI_UX_SPEC §1.2~§1.5·§4·§5.13·§6·§7·§8·§9·§11.2, WF-06·WF-08·WF-10, CODING_ENGINE §6.5·§9·§10,
 > ARCHITECTURE §7.2, ADR-0026, TEST_PLAN §2.2 X10·§5.7, PERFORMANCE_PLAN §9.
 > 기준 커밋 `bb3435e` → 작업 중 main 빨리 감기 2번: `1156d28`(단축키 액션 program_* — Queen) · `ee88a57`(coding.json 한 줄 — Queen, UX-A07이 찾음) →
-> 끝 무렵 main(`5e555a8` — P3-F 병합)을 합침(`426c6f2`, 겹치는 파일 없음 — 실제 BlockEditor 위에서 다시 잼).
+> 끝 무렵 main(`5e555a8` — P3-F 병합)을 합침(`426c6f2`, 겹치는 파일 없음 — 실제 BlockEditor 위에서 다시 잼) → P3-F 머리줄 수정 main(`868dfdd`)을 다시 합침(`0abc3ae`).
 
 ## 1. 진행
 
@@ -18,7 +18,7 @@
 | E. 시험 4 ID + ID 없는 확인 | 완료 | UX-A07·A08·A10(headless) · UX-A03(창). UX-A10은 이 가지에서 Compact 가운데 칸 깊이 3줄만 실패(Queen D-060 — §4 N-V09) |
 | F. Queen 결정 반영 | 완료 | 키 소유(puzzle.json) · 단축키 액션 · coding.json 한 줄 · D-059(xx Compact 제어 바 보고 줄 + 실패 패널 넘김) · D-060(UX-A10) |
 | G. 변이 · CI · 커밋 | 완료 | 변이 11개 모두 잡힘(§6) · CI는 §7-1 |
-| H. main(P3-F) 합치고 다시 잼 | 완료 | 편집기 실제 API로 잇기(N-V23) · UX-A07 편집기 안내 줄 범주(N-V05) · UX-A03은 P3-F 머리줄 제목 잘림만 실패(N-V24, Queen 확인 — P3-F에 수정 요청) |
+| H. main(P3-F) 합치고 다시 잼 | 완료 | 편집기 실제 API로 잇기(N-V23) · UX-A07 편집기 안내 줄 범주(N-V05) · UX-A03은 P3-F 머리줄 제목 잘림만 실패(N-V24) → P3-F 수정 `868dfdd` 합친 뒤(`0abc3ae`) UX-A03 창 통과 · 증거 그림을 실제 편집기 칸이 보이는 것으로 다시 찍음 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -36,7 +36,7 @@
 | `assets/ui/icons/ui/*.svg` (새 52) | 제어 바·상단 바·오버레이·목표·보드 표시(`marker_<board_marker>`) — 48 격자·둥근 굵은 선·단색 + 포인트 1색, 참고 서비스 아이콘을 따라 그리지 않음. 생성 대본은 저장소 밖(`build/scratch/p3v/gen_icons.py`, git 무시). 대장 접두어 `assets/ui/icons/ui/`는 Queen이 미리 등록 |
 | `localization/{ko,en}/puzzle.json` (새) | 65키: `core.ui.{run,continue,restart,step,stop,skip,reset,hint,speed.*,status.*,step.*,rhythm.*,event.*,pause,mission,guide(.short),goal.*,camera.*,fail.*,hint.*,success.header,banner.explore}` · `core.goal.<7종>.summary`. 일시정지 메뉴(P3-G)도 `core.ui.restart`·`core.ui.reset`을 이 파일에서 쓴다(Queen) |
 | 시험 | `tests/integration/ui/test_puzzle_translation_keys.gd`(UX-A07 + 1) · `test_puzzle_layout.gd`(UX-A08 + 6, 공유 도우미) · `test_puzzle_board_fit.gd`(UX-A10) · `tests/ui/test_puzzle_layout_windowed.gd`(UX-A03) |
-| 증거 | `docs/phase-reports/evidence/P3/p3v_puzzle_screen/` — 퍼즐 화면 Regular·Compact × 준비·실패 PNG 4장(각 ≤ 164 KB) |
+| 증거 | `docs/phase-reports/evidence/P3/p3v_puzzle_screen/` — 퍼즐 화면 Regular(논리 1920×1080, 물리 1656×932 축소 창 — N-V07)·Compact 1280×720 × 준비·실패 PNG 4장(각 ≤ 179 KB, UX-A03 창 시험이 `BOKO_UI_SHOTS_DIR`로 남김 — `0abc3ae` 트리, 실제 P3-F 편집기 칸 · 세션 팔레트는 P3-G 전이라 빈 편집기) |
 
 ### 실제 / 스텁 / 대역
 
@@ -126,6 +126,7 @@
 | `run_tests.sh --add …/test_puzzle_board_fit.gd` | `1 failures` — `3 problems`: 위 N-V09의 Compact 깊이 3줄만(Queen 허용) |
 | `run_tests.sh --add …/test_screen_hit_areas.gd --add …/test_theme_tokens_fonts.gd --add res://tests/unit/localization --add …/board_frame --add …/test_scene_transition_leaks.gd` | 처음 2 실패(UX-A01 Compact 실행 176×64 < 200×80 · L10N-T04 `top_bar.gd text = "compact"`) → 고친 뒤 모두 통과 |
 | 창: `run_tests.sh --windowed --add res://tests/ui/test_puzzle_layout_windowed.gd`(caffeinate, 화면 잠김 Yes) | `test_no_clipping_or_overlap_matrix PASSED 46s` · `UX_A03_WINDOWS {1280x720: real, 1366x768: real, 1920x1080: scaled, 1280x800: real, 1920x1200: scaled, 2560x1080: scaled, 3440x1440: scaled}` · `UX_A03_COMBOS 126 visited=17` · `UX_A03_REPORT …(D-059): 611 lines`(모두 `ControlBar…` 경로) |
+| `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?` | 종료 1 — `checks=192 passed=191 findings=1` = **REF-D** 이 메모의 `D-059`·`D-060`(Queen 결정 번호 — 아직 BRIEF에 없음, BRIEF 반영 뒤 사라짐). 그 밖 문서 검사 통과(처음 돌렸을 때의 API-USE 한 줄은 메모 글을 고쳐 없앰) |
 | CI | §7-1 |
 
 ### 7-1. run_ci (커밋 `68c3c2f` — main(P3-F) 합친 뒤, 깨끗한 트리)
@@ -133,11 +134,16 @@
 | 명령 | 결과(출력에서 옮김) |
 |---|---|
 | `tools/ci/run_ci.sh --phase 3 > <log> 2>&1` | run **`20261207T113028Z-68c3c2f-zeeg`** — `CI_VERDICT RESULT: FAIL failed_checks=4` = **R1** `required=428 missing=54`(남의 ID — P3-G 42 + P3-H 12, 내 ID 0) · **R3** `not_executed=7 failed=1` — not_executed = 창 모드 ID만(`IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·SCN-03·UX-A03` 모두 `(windowed)`), failed = **UX-A10**(Queen D-060 허용 — XML 실패 글 = 위 N-V09의 Compact 깊이 3줄 그대로) · **V2**(`C6:100`)·**V5**(`<failure>` 1) = 그 UX-A10 하나. 그 밖 V1·V3(`CHECK files=409 errors=0`)·V4·V6(`xml=936 static=936`)·V7~V11·PI·L1(`violations=0 files=432`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4(`planned_total=656`)·R5·G1(`commit=68c3c2f22965 dirty=False phase=3`) **pass**. testcase 936, `Overall Summary: 936 test cases \| 0 errors \| 1 failures`. `required_tests.json`: 내 ID — UX-A07·UX-A08 `executed_passed`, UX-A10 `failed`, UX-A03 `not_executed`(창 모드 — 아래), `missing_in_source` 0. C6 `436590 ms` · `UX_A08_REPORT …(D-059): 179 lines` |
-| `tools/ci/run_ci.sh --phase 3 --windowed > <log> 2>&1`(caffeinate, 화면 잠김 Yes) | run **`20261207T113833Z-68c3c2f-3jq9`** — (아래 줄에 채운다) |
+| `tools/ci/run_ci.sh --phase 3 --windowed > <log> 2>&1`(caffeinate, 화면 잠김 Yes) | run **`20261207T113833Z-68c3c2f-3jq9`** — `CI_VERDICT RESULT: FAIL failed_checks=5` = R1(위와 같음) · V2·V5(C6의 UX-A10 하나 — 위와 같음) · **W1** `testcases=12 V2:exit=100,V5:failures=10` · **R3** `not_executed=0 failed=2`(**UX-A03**·UX-A10). W1 실패 10 = **UX-A03 1**(`792 problems` — 모두 P3-F 편집기 머리줄 제목 잘림, N-V24 — 이 실행은 P3-F 수정 전 main 위) + **그리기를 재는 P2 suite 4**(`test_perf_windowed` 2 `the W1 window did not draw` · `test_explore_visuals` 2 `window never drew a frame (can_draw=false)` — 잠긴 화면, P3-F 메모 `f042201` 실행과 같은 현상, 내 시험·코드와 무관) + 나머지는 V5 셈의 중복(assert 단위). SCN-03·IT-LO-06·08·IT-SL-04 등 다른 창 모드 ID 통과. UX-A03 자체는 `UX_A03_COMBOS 126` · `UX_A03_REPORT …(D-059): 611 lines` · 44.8 s. C6 `441629 ms` · W1 `140927 ms` · G1 `dirty=False` |
+| main(`868dfdd` — P3-F 머리줄 수정) 합친 뒤(`0abc3ae`) 창: `run_tests.sh --windowed --add res://tests/ui/test_puzzle_layout_windowed.gd`(화면 잠김 Yes) | **`test_no_clipping_or_overlap_matrix PASSED 46s`** · `Statistics: 1 test cases \| 0 errors \| 0 failures` · `UX_A03_REPORT 사람 확인 요청 — xx 길이 스트레스(D-059): 611 lines`(보고 줄만, 실패 0) · 창 표·조합은 위와 같음 |
+| 같은 트리 headless `run_tests.sh --add res://tests/integration/ui --add res://tests/unit/localization` | `26 test cases \| 0 errors \| 1 failures` — 실패 = UX-A10(Compact 깊이 3줄, D-060 허용)뿐 · UX-A01·A02·A06(P3-D)·A04·A05·A11·A07·A08 통과 |
 
 ## 8. 창 모드 ID 판정
 
-- **UX-A03**: 창 실행 통과(위 §7 — 화면 잠김 표시가 Yes였지만 `DisplayServer.window_can_draw() = true`, 그림 4장이 실제로 그려졌다). run_ci `--windowed` run_id는 §7-1.
+- **UX-A03 = 창 실행으로 판정함(창이 그렸다)**: 화면 잠김 표시는 작업 내내 Yes였지만 UX-A03 창 시험은 매번 실제로 돌고 그림을 남겼다(증거 그림 4장).
+  · run_ci 창 실행 **`20261207T113833Z-68c3c2f-3jq9`**(main 합친 `68c3c2f` — P3-F 수정 전): UX-A03 **실패** — 실패 줄 792개가 모두 P3-F 편집기 머리줄 제목 잘림(N-V24), 내 화면 요소 실패 0.
+  · P3-F 수정(`868dfdd`)을 합친 뒤(`0abc3ae`) 같은 창 시험: **통과**(실패 0, D-059 보고 줄 611). 최종 판정 = Queen의 병합 main 창 실행.
+  · 같은 run_ci 창 실행의 P2 그리기 재기 suite 4개 실패(창이 화면에 안 그려짐 — 잠김)는 내 ID 아님(P3-F 메모와 같은 현상).
 
 ## 9. C6 소요(전 → 후)
 
