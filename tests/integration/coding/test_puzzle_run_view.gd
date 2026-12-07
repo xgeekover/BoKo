@@ -19,6 +19,22 @@ const FRAME_MS: int = 33
 var _h: H = null
 
 
+## 성능 표본기 대역(CR-M1 — 계측 호출만 센다): 구간 이름 → 부른 수, 프레임마다 실행 기록 수
+class RecSampler:
+	extends PerfSampler
+	var segs: Dictionary = {}
+	var steps: Array[int] = []
+
+	func _init() -> void:
+		super(FakePerfSource.new())
+
+	func add_script_usec(segment: StringName, _usec: int) -> void:
+		segs[segment] = int(segs.get(segment, 0)) + 1
+
+	func set_vm_steps_this_frame(n: int) -> void:
+		steps.append(n)
+
+
 func after_test() -> void:
 	if _h != null:
 		var errs: Array[Dictionary] = _h.log_sink.unconsumed_errors()
@@ -27,9 +43,11 @@ func after_test() -> void:
 		assert_array(errs).override_failure_message(str(errs)).is_empty()
 
 
-func _mount(rows: PackedStringArray, program: Dictionary, goals: Array = [{"type": "reach"}]) -> CodingEditorScreen:
+func _mount(rows: PackedStringArray, program: Dictionary, goals: Array = [{"type": "reach"}], extra: Dictionary = {}) -> CodingEditorScreen:
 	_h = H.new(self)
-	var st: StageDefinition = BoardFixtures.stage(rows, goals, {"palette": PALETTE})
+	var ex: Dictionary = extra.duplicate(true)
+	ex["palette"] = PALETTE
+	var st: StageDefinition = BoardFixtures.stage(rows, goals, ex)
 	assert_object(st).is_not_null()
 	assert_object(_h.session_for(st, program)).is_not_null()
 	return _h.mount_screen()
@@ -362,3 +380,107 @@ func test_board_frame_is_live_during_intro() -> void:
 	assert_bool(stage.is_intro_playing()).is_false()
 	screen.step_run_view(0.016)
 	assert_bool(screen.board_frame.is_live()).is_false()
+
+
+# ⑩ Queen Q-L1: 설명 문장의 이름 인수는 아이가 읽는 이름 — 실패 패널의 {item}(엔티티 id·종류 → "보석"/"Gem")·{npc}(→ "친구"/"Friend"),
+#    한 단계 꼬리표의 변수 {name}(variable_id → 그 변수 그림 이름 core.var.preset_*) — ko·en 둘 다, 내부 값("gem_1"·"gem"·"v1")은 보이지 않는다
+func test_failure_and_step_texts_show_names_not_ids() -> void:
+	var prog: Dictionary = P.main([P.if_(P.less(P.var_("v1"), 3), [P.move(1)])], [],
+			[{"variable_id": "v1", "label_key": "core.var.preset_b", "initial": 0}])
+	var screen: CodingEditorScreen = _mount(PackedStringArray(["E→ . . G"]), prog, [{"type": "reach"}],
+			{"entities": [{"id": "gem_1", "type": "gem", "cell": [1, 0]}]})
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	for loc: String in ["ko", "en"]:
+		_h.services.localization.set_locale(loc)
+		var f := FailureInfo.new()
+		f.code = FailureCodes.GOALS_NOT_MET
+		f.terminal = true
+		f.message_key = "core.fail.goals_not_met.deliver"
+		f.message_args = {"item": "gem_1", "npc": "npc_x"}
+		overlay.show_failure(screen.explain_failure(f))
+		var msg: String = (overlay.failure_panel.find_child("Message", true, false) as Label).text
+		assert_str(msg).override_failure_message("%s: %s" % [loc, msg]).contains(tr("core.mechanic.gem.name"))
+		assert_str(msg).contains(tr("core.mechanic.npc.name"))
+		assert_bool(msg.contains("gem_1") or msg.contains("npc_x")).override_failure_message("%s: raw id shown: %s" % [loc, msg]).is_false()
+		var g := FailureInfo.new()
+		g.code = FailureCodes.GOALS_NOT_MET
+		g.terminal = true
+		g.message_key = "core.fail.goals_not_met.deliver"
+		g.message_args = {"item": "gem", "npc": "npc_x"}                         # 종류 값 그대로 와도
+		overlay.show_failure(screen.explain_failure(g))
+		msg = (overlay.failure_panel.find_child("Message", true, false) as Label).text
+		assert_str(msg).contains(tr("core.mechanic.gem.name"))
+		if loc == "ko":
+			assert_bool(msg.contains("gem")).override_failure_message(msg).is_false()
+		# 한 단계 꼬리표 — 변수 값 설명의 {name} = 그림 이름
+		var info := StepInfo.new()
+		info.statement_id = "n1"
+		var ce := ConditionExplanation.new()
+		ce.statement_id = "n1"
+		ce.value = true
+		ce.nodes = [{"node_id": "n3", "block_id": &"value_variable", "value": 0, "reason_key": "core.debug.value.variable",
+				"args": {"name": "v1", "value": 0}}]
+		info.condition = ce
+		screen.editor.show_step_info(info)
+		var badge: String = (screen.editor.step_badge().find_child("StepText", true, false) as Label).text
+		assert_str(badge).override_failure_message("%s: %s" % [loc, badge]).contains(tr("core.var.preset_b"))
+		assert_bool(badge.contains("v1")).override_failure_message("%s: raw variable id: %s" % [loc, badge]).is_false()
+	_h.services.localization.set_locale("ko")
+
+
+# ⑪ R-β B7(§6.15): 구름 발판 박자 구슬·4상태 예고 — 구슬 period개(있음 = solid_ticks개), 지금 틱 구슬·다음 틱(▶) 구슬, 상태 = 다음 틱 기준
+#    (있음 → 곧 사라짐 → 없음 → 곧 나타남). 규칙은 TimedPlatformRule.is_solid와 같다(다시 만들지 않음). 처음 자리(IDLE) = 틱 0
+func test_cloud_rhythm_beads_and_four_state_preview() -> void:
+	var screen: CodingEditorScreen = _mount(PackedStringArray(["E→ c(4,2,0) . G"]), P.main([P.wait(), P.wait(), P.wait()]))
+	var marks: OverlayMarks = screen.board_frame.get_overlay().marks
+	var params: Dictionary = _h.session.cloud_params()["cloud_1"]
+	var cm: Array[Dictionary] = marks.cloud_marks()
+	assert_int(cm.size()).is_equal(1)
+	assert_that(cm[0]["cell"]).is_equal(Vector2i(1, 0))
+	var expect: Array[StringName] = [&"solid", &"vanishing", &"gone", &"appearing"]
+	for t: int in range(6):
+		marks.set_tick(t)
+		var m: Dictionary = marks.cloud_marks()[0]
+		var beads: Array = m["beads"]
+		assert_int(beads.size()).is_equal(4)
+		for j: int in range(4):
+			var b: Dictionary = beads[j]
+			assert_bool(bool(b["solid"])).is_equal(TimedPlatformRule.is_solid(params, j))
+			assert_bool(bool(b["current"])).override_failure_message("t=%d bead %d current" % [t, j]).is_equal(j == t % 4)
+			assert_bool(bool(b["next"])).override_failure_message("t=%d bead %d next" % [t, j]).is_equal(j == (t + 1) % 4)
+		assert_str(String(m["state"])).override_failure_message("t=%d" % t).is_equal(String(expect[t % 4]))
+	# 실행하면 박자가 오르고, 처음 자리로 = 0
+	_run(screen, 3.0)
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	_h.frame(FRAME_MS)
+	assert_int(marks.get_tick()).is_equal(3)
+	screen.control_bar.reset_pressed.emit()
+	_h.frame(FRAME_MS)
+	assert_int(marks.get_tick()).is_equal(0)
+
+
+
+# ⑫ CR-M1(NOTES_M N-M-02): 퍼즐도 args.perf_sampler가 있으면 controller.tick = 스크립트 구간 vm_sim, 화면 반영 = editor, 그 프레임의 실행 기록 수 =
+#    set_vm_steps_this_frame — 벤치가 _process를 끄지 않아도 된다(SceneManager가 화면·PuzzleStage 둘 다에 넘긴다 — 셸 경로는 P3-K 벤치)
+func test_perf_sampler_segments_for_puzzle() -> void:
+	_h = H.new(self)
+	var st: StageDefinition = BoardFixtures.stage(PackedStringArray(["E→ . . G"]), [{"type": "reach"}], {"palette": PALETTE})
+	assert_object(_h.session_for(st, P.main([P.move(3)]))).is_not_null()
+	var rec := RecSampler.new()
+	var screen: CodingEditorScreen = (load(H.SCREEN_SCENE) as PackedScene).instantiate() as CodingEditorScreen
+	screen.setup(_h.services, {"session": _h.session, "perf_sampler": rec})
+	add_child(screen)
+	var stage: PuzzleStage = (load(H.PUZZLE_SCENE) as PackedScene).instantiate() as PuzzleStage
+	stage.setup(_h.services, {"session": _h.session, "rig": RecordingRig.new(), "perf_sampler": rec})
+	screen.get_3d_host().add_child(stage)
+	_h.screen = screen
+	_h.stage_node = stage
+	screen.control_bar.run_button.pressed.emit()
+	for f: int in range(5):
+		_h.clock.advance(FRAME_MS)
+		stage._process(float(FRAME_MS) / 1000.0)
+		screen._process(float(FRAME_MS) / 1000.0)
+	assert_int(int(rec.segs.get(&"vm_sim", 0))).is_greater_equal(5)
+	assert_int(int(rec.segs.get(&"editor", 0))).is_greater(0)
+	assert_int(rec.steps.size()).is_greater_equal(5)
+	assert_int(rec.steps.max()).is_greater(0)                                       # 첫 프레임에 실행 기록(문장 진입)이 있었다

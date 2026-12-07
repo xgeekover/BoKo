@@ -50,6 +50,7 @@ class Content:
 	var start_tile: Control = null
 	var end_tile: Control = null
 	var title_row: Control = null       # 보이는 폭 전체를 쓴다(제목 1줄 맞춤 — 나머지는 내용 폭)
+	var visible_w: float = 0.0          # 프로그램 영역의 보이는 안쪽 폭(머리줄이 넘쳐 열이 넓어져도 — 제목 줄·⋯가 영역 밖으로 밀리지 않게)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,7 +76,10 @@ class Content:
 				if not c.visible:
 					continue
 				var s: Vector2 = c.get_combined_minimum_size()
-				var w: float = maxf(s.x, size.x - 12.0) if c == title_row else s.x
+				var w: float = s.x
+				if c == title_row:                  # 제목 줄(⋯ 포함) = 보이는 폭(내용이 더 넓어도 스크롤 밖으로 밀리지 않게)
+					var seen: float = visible_w if visible_w > 0.0 else size.x
+					w = maxf(s.x, minf(size.x, seen) - 12.0)
 				fit_child_in_rect(c, Rect2(_x_of(c), y, w, s.y))
 				y += s.y + sep
 			queue_redraw()
@@ -387,6 +391,10 @@ func show_trash(on: bool) -> void:
 
 
 func _place_overlays() -> void:
+	var inner: float = size.x - _col.offset_left + _col.offset_right
+	if absf(inner - _content.visible_w) > 0.5:
+		_content.visible_w = inner
+		_content.queue_sort()
 	var sr: Rect2 = scroll_rect_local()
 	_veil.position = sr.position
 	_veil.size = sr.size

@@ -473,7 +473,7 @@ func show_issues(issues: Array[ValidationIssue]) -> void:
 			first_issue = it
 	if first != null:
 		program_area.ensure_visible(first, _reduce_motion)
-		_show_bubble(first_issue.message_key, _rect_of(first), &"", BUBBLE_SEC * 2.0, first_issue.message_args)
+		_show_bubble(first_issue.message_key, _rect_of(first), &"", BUBBLE_SEC * 2.0, NameArgs.localize(first_issue.message_args, _program))
 
 
 ## 블록 수(칩과 같은 수 — count_blocks)
@@ -1981,7 +1981,7 @@ func _place_step_badge() -> void:
 		_badge_mode = &""
 		_set_badge_gap(null, 0.0)
 		return
-	_step_badge_text.set_key(key, content[1] as Dictionary)
+	_step_badge_text.set_key(key, NameArgs.localize(content[1] as Dictionary, _program))    # 변수 이름 인수 = 그림 이름(Q-L1)
 	_step_badge_icon.texture = BlockView.texture(String(content[2]))
 	var near: Rect2 = _rect_of(view.head)
 	var area: Rect2 = _program_rect()

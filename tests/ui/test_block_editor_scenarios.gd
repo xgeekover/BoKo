@@ -19,6 +19,10 @@ func before_test() -> void:
 	await _d.open(self, PALETTE, {}, "ko")
 
 
+## 유령이 사라지기를 기다리는 상한(애니메이션 최장 0.25 s의 여러 배 — 부하가 높을 때만 닿는다)
+const GHOST_WAIT_MAX_S: float = 5.0
+
+
 func after_test() -> void:
 	await _d.close()
 	_d = null
@@ -26,6 +30,14 @@ func after_test() -> void:
 
 func _ghosts() -> int:
 	return _d.editor.find_children("*Ghost", "", true, false).size()
+
+
+## (P3-J — Q-H2, Queen D-063) 고정 벽시계 기다림 대신 "유령이 0이 될 때까지"(상한 GHOST_WAIT_MAX_S — 부하가 높아 프레임이 늦어도
+## 흔들리지 않게). 기대는 그대로(유령 0) — 상한을 넘으면 그때의 유령 수로 아래 단언이 실패한다
+func _until_no_ghosts() -> void:
+	var t0: int = Time.get_ticks_msec()
+	while _ghosts() > 0 and Time.get_ticks_msec() - t0 < int(GHOST_WAIT_MAX_S * 1000.0):
+		await get_tree().process_frame
 
 
 func _rect(c: Control) -> Rect2:
@@ -72,7 +84,7 @@ func test_block_editor_drag_and_tap() -> void:
 	await _d.click(ed.program_area.start_tile)                # "시작" → 커서 맨 앞
 	await _d.click(_d.tile(&"jump"))
 	assert_array(_d.main_ids()).is_equal(["jump", "move_forward", "repeat_times"])
-	await _d.seconds(BlockEditor.FLY_SEC + 0.15)              # 날아가는 궤적(250 ms)이 끝나면 유령 없음
+	await _until_no_ghosts()              # 날아가는 궤적(250 ms)이 끝나면 유령 없음
 	assert_int(_ghosts()).is_equal(0)
 	assert_int(ed.program_area.counter.used).is_equal(4)
 	# ---------------------------------------------------------------- ③ 허용 안 된 자리 — 팔레트 블록: 감지(◇) 블록을 문장 틈에
@@ -81,7 +93,7 @@ func test_block_editor_drag_and_tap() -> void:
 	assert_bool(ed.is_dragging()).is_true()
 	assert_str(ed.last_notice_key()).is_equal("core.editor.drop.wrong_context")   # 놓기 전에 이유 꼬리표
 	_d.release(_d.main_gap_point(1))
-	await _d.seconds(BlockEditor.RETURN_SEC + 0.15)
+	await _until_no_ghosts()
 	assert_dict(ed.get_program().to_dict()).is_equal(before)
 	assert_int(_ghosts()).is_equal(0)                         # 팔레트로 돌아가 사라짐 — 떠 있는 블록 없음(ED-R2)
 	# ---------------------------------------------------------------- ④ 허용 안 된 자리 — 프로그램 블록: 반복을 자기 몸통 안으로 → 원위치
@@ -91,7 +103,7 @@ func test_block_editor_drag_and_tap() -> void:
 	await _d.drag_hold(_d.point_in(rep_head, Vector2(60.0, 30.0)), into)
 	assert_float(ed.block_view(rep).modulate.a).is_less(1.0)  # 끄는 동안 제자리는 흐리게 남는다
 	_d.release(into)
-	await _d.seconds(BlockEditor.RETURN_SEC + 0.15)
+	await _until_no_ghosts()
 	assert_dict(ed.get_program().to_dict()).is_equal(before)
 	assert_str(ed.last_notice_key()).is_equal("core.editor.drop.into_itself")
 	assert_int(_ghosts()).is_equal(0)
@@ -99,7 +111,7 @@ func test_block_editor_drag_and_tap() -> void:
 	assert_vector(_rect(_d.head(rep)).position).is_equal_approx(home.position, Vector2(0.5, 0.5))
 	# 놓을 곳이 없는 데(편집기 위쪽 바깥)에 놓아도 원위치 — 지워지지 않는다
 	await _d.drag(_d.point_in(_d.head(mf), Vector2(60.0, 30.0)), Vector2(area.get_center().x, area.position.y - 80.0))
-	await _d.seconds(BlockEditor.RETURN_SEC + 0.15)
+	await _until_no_ghosts()
 	assert_dict(ed.get_program().to_dict()).is_equal(before)
 	assert_int(_ghosts()).is_equal(0)
 	# ---------------------------------------------------------------- ⑤ 삭제 — 휴지통에 끌어 놓기 · 도구 띠 [빼기] · 되돌리기
@@ -121,5 +133,5 @@ func test_block_editor_drag_and_tap() -> void:
 	await _d.click(ed.program_area.undo_button)               # ↶ — 같은 ID로 돌아온다(ED-R1)
 	assert_array(_d.main_ids()).is_equal(["move_forward", "repeat_times"])
 	assert_str(ed.get_program().get_main()[1].node_id).is_equal(rep)
-	await _d.seconds(BlockEditor.SHRINK_SEC + 0.1)
+	await _until_no_ghosts()
 	assert_int(_ghosts()).is_equal(0)

@@ -10,8 +10,12 @@ extends GdUnitTestSuite
 ##   ② 퍼즐 리그(puzzle_rig_harness.gd + mount_screen — 실제 coding_editor 화면 + 호스트 안 PuzzleStage, SceneManager 자리 대역으로 흐름 PUZZLE,
 ##      프레임 = FakeClock + Tween.custom_step + tick 결정적 진행) — 고정 시드 연타·속도·끝나지 않는 반복·편집 잠금·포커스(ES-T02·T06~T09)
 ## **실물**: 셸·화면(CodingEditorScreen·ControlBar·BlockEditor·BoardOverlay)·PuzzleStage·BoardPresenter·StageSession·ExecutionController·
-##   ExecutionDebugger·CommandDispatcher·BoardSimulation·HeadlessRunner(기준) · **대역**: TestServices(FakeClock·FakePlatform·InMemorySaveStorage·
-##   MemoryLogSink — ES-T04는 FileSaveStorage) · 견본 모듈 tests/fixtures/modules/p3_engine/engine_lab(W1 대신 — P4) · BoardFixtures(ES-T09 보드).
+##   ExecutionDebugger·CommandDispatcher·BoardSimulation·HeadlessRunner(기준) · **대역(VR-2 — P3-J R-α A10)**: TestServices(FakeClock·FakePlatform·
+##   InMemorySaveStorage·MemoryLogSink — ES-T04는 FileSaveStorage) · 견본 모듈 tests/fixtures/modules/p3_engine/engine_lab(W1 대신 — P4) ·
+##   BoardFixtures(ES-T09 보드) · ②의 SceneManager 자리 대역(route_requested → on_route_finished — 실제 화면 전환 없이 흐름만 PUZZLE) ·
+##   ②의 트리 일시정지 흉내(일시정지 메뉴 동안 리그 frame()이 시계만 흘림 — Main이 트리에 거는 것과 같은 결과) · ②의 custom_step 프레임
+##   (트리 프레임 대신 FakeClock + Tween.custom_step + tick + 화면 step_run_view를 같은 ms로).
+## ES-T10 변형 표(PHASE3_REPORT): 「섬으로」 행 = 메인 메뉴 행과 입력이 같다 — **추가로 넓힌 범위 없음**(P3에 허브 화면이 없어 같은 길, 원형은 P4).
 
 const S := preload("res://tests/integration/coding/puzzle_screen_support.gd")
 const H := preload("res://tests/integration/coding/puzzle_rig_harness.gd")

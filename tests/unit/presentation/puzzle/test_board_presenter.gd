@@ -325,6 +325,17 @@ func test_puzzle_stage_assembles_tree_adapter_and_board_camera() -> void:
 	assert_float(stage.get_sun().directional_shadow_max_distance).is_greater_equal(50.0)
 	stage.apply_quality(&"low")
 	assert_int(QualityPresets.shadow_casters(stage).size()).is_equal(0)
+	# (P3-J — R-β B23) 카메라 맞춤이 바뀌면(보드 상자·위에서 보기·창 크기·돌리기) 그림자 거리를 다시 잰다 — _ready 한 번이 아니라
+	stage.apply_quality(&"medium")
+	var d0: float = stage.get_sun().directional_shadow_max_distance
+	stage.get_camera_rig().set_board_bounds(AABB(Vector3(-30.0, 0.0, -30.0), Vector3(64.0, 4.0, 64.0)))
+	var eye2: Vector3 = stage.get_camera_rig().get_board_xform().origin
+	var far2: float = 0.0
+	for c: Vector3 in stage.get_camera_rig().board_fit_corners():
+		far2 = maxf(far2, eye2.distance_to(c))
+	assert_float(far2).override_failure_message("the bigger box must push the camera back (%.1f vs %.1f)" % [far2, d0]).is_greater(d0)
+	assert_float(stage.get_sun().directional_shadow_max_distance).override_failure_message(
+			"shadow distance %.1f not refitted to %.1f" % [stage.get_sun().directional_shadow_max_distance, far2]).is_greater_equal(far2)
 
 
 func test_board_camera_fits_every_corner_with_margin_and_north_up() -> void:
@@ -363,3 +374,47 @@ func test_board_camera_fits_every_corner_with_margin_and_north_up() -> void:
 	cam.reduce_motion_override = 1
 	cam.play_board_intro(Vector3(1.0, 0.0, 1.0))
 	assert_bool(cam.is_intro_playing()).is_false()
+
+
+## (P3-J — R-β B6·⑥ · UI_UX_SPEC §6.15·§7.7) 움직임 줄이기: 구름 발판은 박자 시작에 즉시 바뀌고(부풂·1.15배 튐 없음), 상태 튐·반응 튐 없음,
+## 수집은 떠오르지 않고 사라짐. 소개 반짝임은 크기 튐 대신 같은 박자 동안 고정 테두리(발밑 고리) — 깃발·물건 크기는 그대로
+func test_reduce_motion_board_has_no_bounces_and_intro_uses_fixed_outline() -> void:
+	var p: BoardPresenter = _presenter()
+	p.set_reduce_motion(true)
+	var a := BoardPresenterAdapter.new(p)
+	var cloud: EntityView = p.get_entity_view("cloud_1")
+	var body: Node3D = cloud.get_child(0) as Node3D
+	a.present(_evs([_ev(SimulationEventTypes.ENTITY_STATE_CHANGED, {"entity_id": "cloud_1", "from_state": "solid", "to_state": "gone", "cause": "tick"}),
+			_moved(Vector2i(0, 0), Vector2i(1, 0))]), 1, 1)
+	p.advance(0.01)
+	assert_bool(body.visible).override_failure_message("cloud must vanish at once with reduce motion").is_false()
+	a.present(_evs([_ev(SimulationEventTypes.ENTITY_STATE_CHANGED, {"entity_id": "cloud_1", "from_state": "gone", "to_state": "solid", "cause": "tick"})]), 1, 2)
+	for i: int in range(10):
+		p.advance(0.03)
+		assert_float(body.scale.x).override_failure_message("cloud scale %.2f at %d" % [body.scale.x, i]).is_less_equal(1.0 + 1e-4)
+	assert_bool(body.visible).is_true()
+	# 소개 반짝임: 물건 크기 그대로 + 깃발·물건 발밑 고리가 켜졌다 꺼진다(headless 렌더 서버는 MultiMesh 변환을 보관하지 않아 깃발은 고리로 본다)
+	var gem: EntityView = p.get_entity_view("coin_1")
+	assert_int(p.play_intro_sparkle(CameraTuning.BOARD_INTRO_SEC)).is_equal(7)
+	var lit: Dictionary = {}
+	for i: int in range(80):
+		p.advance_sparkle(0.02)
+		assert_float((gem.get_child(0) as Node3D).scale.x).is_equal_approx(1.0, 1e-4)
+		for r: MeshInstance3D in p.get_flag_rings():
+			if r.visible:
+				lit["flag"] = true
+		if gem.highlight_ring().visible:
+			lit["gem"] = true
+	assert_dict(lit).override_failure_message("no fixed outline during the intro: %s" % str(lit)).is_equal({"flag": true, "gem": true})
+	assert_bool(p.is_sparkle_playing()).is_false()
+	assert_bool(gem.highlight_ring().visible).is_false()
+	# 끄면 예전처럼 튄다(물건이 커졌다 돌아옴) — 고리는 켜지지 않는다
+	p.set_reduce_motion(false)
+	p.play_intro_sparkle(CameraTuning.BOARD_INTRO_SEC)
+	var peak: float = 1.0
+	for i: int in range(80):
+		p.advance_sparkle(0.02)
+		peak = maxf(peak, (gem.get_child(0) as Node3D).scale.x)
+		for r: MeshInstance3D in p.get_flag_rings():
+			assert_bool(r.visible).is_false()
+	assert_float(peak).override_failure_message("no bounce without reduce motion (peak %.2f)" % peak).is_greater(1.05)

@@ -7,8 +7,8 @@ extends Control
 ##   한 단계 정보) · 오른쪽 아래 = 박자 칩(§6.15 — 구름 발판 스테이지만) · 보코 머리 위 = 경고 말풍선(§6.9 — 버튼 없음, 배속에 맞춰 1.2 s 뒤
 ##   사라짐) · 가운데 = 성공·둘러보기 배너(§6.11·§5.9) · 맨 아래층 = 칸 표시(발자국 번호·실패 고리·힌트 별빛 — OverlayMarks).
 ## 힌트 카드가 열리면 펼친 실패 패널은 칩으로 접힌다(둘이 왼쪽 위에서 겹치지 않게). 움직임 줄이기면 튀어 오름·맥박·색종이 대신 페이드·정지.
-## (P3-J 단계 6) 실패 패널 높이 = min(필요, 상한, 줄 수 있는 높이) — 상한 WF-08 Regular 200 · Compact 176(U-UX-19 — R-β B5), 머리말·단추가
-##   상한보다 크면(큰 글자·xx) 그만큼만 넘긴다(단추는 늘 보임 — D-059 ②) · 해 보기(둘러보기) 실패는 같은 실패 횟수에 넣지 않는다(R-α A5) ·
+## (P3-J 단계 6) 실패 패널 높이 = min(필요, 상한, 줄 수 있는 높이) — 상한 WF-08 Regular 200 · Compact 176(U-UX-19 — R-β B5), 머리말·단추 줄 +
+##   문장 첫 줄이 상한보다 크면(Compact·큰 글자·xx) 그만큼(단추·첫 줄은 늘 보임 — D-059 ②) · 해 보기(둘러보기) 실패는 같은 실패 횟수에 넣지 않는다(R-α A5) ·
 ##   구름 박자 구슬·4상태 예고는 OverlayMarks(set_cloud_beads·set_tick — B7) · 키보드 정지점 순서 focus_order()(화면 루트 Tab 사슬 — B1).
 
 signal hint_requested()
@@ -384,6 +384,11 @@ func get_failure_repeat() -> int:
 	return _fail_repeat
 
 
+## 성공 색종이가 나오는 중인가(움직임 줄이기면 없음 — 시험·진단)
+func is_confetti_playing() -> bool:
+	return _confetti.emitting
+
+
 ## 박자 칩(§6.15 — 구름 발판이 있는 스테이지만): 지금 틱
 func set_rhythm(enabled: bool, tick: int = 0) -> void:
 	_rhythm_enabled = enabled
@@ -438,6 +443,12 @@ func unfold_failure() -> void:
 	failure_panel.visible = true
 	_layout()
 	UiMotion.panel_in(failure_panel, _reduce_motion)
+
+
+## 실패 패널 높이 상한(WF-08 Regular 200 · Compact 176 — U-UX-19). 머리말·단추 줄 + 문장 첫 줄이 그보다 크면(Compact·큰 글자·xx) 그 높이
+## (첫 줄은 넘기지 않고 보인다 — 나머지 몸통만 넘김, D-059 ②)
+func failure_height_cap() -> float:
+	return maxf(float(FAILURE_MAX_H[_mode]), failure_panel.fixed_height() + failure_panel.min_body_height())
 
 
 ## 실패 패널이 실제로 붙은 가장자리(&"top" | &"bottom" — 위에 안 들어가면 아래)
@@ -513,7 +524,7 @@ func _layout() -> void:
 		var edge: StringName = _failure_edge
 		if edge == &"top" and top_y + need > h - m:
 			edge = &"bottom"                                        # 위에 안 들어가면 아래(가장자리 높이가 더 크다)
-		var cap: float = maxf(float(FAILURE_MAX_H[_mode]), failure_panel.fixed_height())   # 상한(머리말·단추는 늘 보이게 그보다 작지 않게)
+		var cap: float = failure_height_cap()                     # 상한(머리말·단추 + 문장 한 줄은 늘 보이게 그보다 작지 않게)
 		var ph: float = minf(minf(need, cap), h - m - top_y)       # 어느 가장자리든 카메라 단추 줄을 덮지 않는다
 		failure_panel.set_body_fits(ph >= need - 0.5)               # 모자라면 몸통만 넘긴다(머리말·버튼은 늘 보임 — D-059 ②)
 		failure_panel.size = Vector2(pw, ph)

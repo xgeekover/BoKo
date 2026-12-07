@@ -76,6 +76,7 @@ var _hl_shown_at: float = -1.0           # 지금 강조를 보이기 시작한 
 var _display_ms: float = 0.0             # 화면 표시 시계(프레임 delta 누적 — 표시 전용, step_run_view)
 var _perf: PerfSampler = null
 var _stage_node: PuzzleStage = null      # 호스트 안 PuzzleStage(들어오고 나갈 때 — 소개 중 매 프레임 그리기)
+var _stage_dict: Dictionary = {}         # 스테이지 원본(설명 문장 이름 인수 — 엔티티 id → 종류, Q-L1)
 var _live: bool = false
 
 
@@ -253,7 +254,7 @@ func _note_warning(info: StepInfo) -> void:
 	if info.last_warning == _shown_warning or _debugger == null:
 		return
 	_shown_warning = info.last_warning
-	var e: FailureExplanation = _debugger.explain(info.last_warning)
+	var e: FailureExplanation = explain_failure(info.last_warning)
 	_warnings.append(e)
 	board_frame.get_overlay().show_warning(e)
 
@@ -336,6 +337,7 @@ func _load_stage() -> void:
 		return
 	var st: StageDefinition = _session.stage
 	var d: Dictionary = st.to_dict()
+	_stage_dict = d
 	var goals: Array[Dictionary] = []
 	var goal_list: Variant = (st.goals as Dictionary).get("list", [])
 	if goal_list is Array:
@@ -799,7 +801,7 @@ func _on_run_concluded(report: RunReport) -> void:
 	_ending_success = not report.exploration and (report.ended_by == &"goals_met" or (report.ended_by == &"finished" and report.failure == null))
 	var overlay: BoardOverlay = board_frame.get_overlay()
 	if report.failure != null and report.failure.terminal and _debugger != null:
-		overlay.show_failure(_debugger.explain(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
+		overlay.show_failure(explain_failure(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
 		var offer: int = 2
 		if _services != null and _services.settings != null:
 			offer = int(_services.settings.get_settings().get_value("gameplay", "offer_hints_after_failures"))
@@ -818,6 +820,13 @@ func _on_run_finished(report: RunReport) -> void:
 func _on_exploration_goals(generation: int) -> void:
 	if _controller != null and generation == _controller.get_generation():
 		board_frame.get_overlay().show_banner("core.ui.banner.explore")
+
+
+## 실패·경고 설명(디버거 explain) — 이름 인수(item·npc·name)를 아이가 읽는 이름으로(Q-L1 — NameArgs, 화면이 그리기 전 한 곳)
+func explain_failure(failure: FailureInfo) -> FailureExplanation:
+	var e: FailureExplanation = _debugger.explain(failure)
+	e.message_args = NameArgs.localize(e.message_args, _session.get_program() if _session != null else null, _stage_dict)
+	return e
 
 
 ## 검증 실패(§6.7): 실행 버튼 흔들림 + 상태 칩 "아직 준비가 덜 됐어"(core.validate.cheer) + 편집기의 오류 테두리·첫 오류 말풍선(BlockEditor.show_issues — P3-F)
