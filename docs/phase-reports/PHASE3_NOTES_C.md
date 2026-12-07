@@ -12,11 +12,11 @@
 | 0. 시작 확인 | 완료 | worktree = `ff8976c`, 작업 트리 깨끗 |
 | 첫날 스파이크(own_world_3d 조명·그림자·안개) | 완료 — 실제 창 | `CGSSessionScreenIsLocked = Yes`였지만 창이 그려졌다(`window_can_draw() = true`) — 아래 §2. 발견 2건을 고침(퍼즐 그림자 거리·glow) |
 | A. 디스패처(CD-1~5 로그 칸) + CD-T01~T11 | 완료 | `test_command_dispatcher.gd` 11/11 |
-| B. 퍼즐 3D(BoardView·EntityView 13종·ActorView·BoardPresenter·어댑터·PuzzleStage) | 완료 | PB-T05 + ID 없는 확인 10개 |
+| B. 퍼즐 3D(BoardView·EntityView 13종·ActorView·BoardPresenter·어댑터·PuzzleStage) | 완료 | PB-T05 + ID 없는 확인 9개 |
 | C. 보드 카메라(frame_board·소개 1.2 s·rotate_board) · 방향 화살표 | 완료 | 같은 시험 파일 |
 | D. BoardFrame(SV-1·SV-2·디바운스) + PB-T10 | 완료 | `test_board_frame.gd` 3/3 |
 | E. C-16 주석 | 완료 | `quality_presets.gd` 주석만 |
-| F. 변이 · run_ci `--phase 3` · 커밋 | 진행 | §6·§7 |
+| F. 변이 · run_ci `--phase 3` · 커밋 | 완료 | 변이 10건(§6) · 마지막 CI `20261207T095730Z-7391007-jzup`(§7) |
 
 ## 2. 첫날 스파이크 — own_world_3d SubViewport의 조명·그림자·안개 (UI_UX_SPEC §4.6 "실측 필요", U-UX-02)
 
@@ -115,7 +115,9 @@
 | 같은 방식 `-a res://tests/unit/presentation/puzzle -a …/board_frame -a res://tests/unit/coding` | `25 test cases \| 0 errors \| 0 failures` |
 | 같은 방식 `-a res://tests/unit/presentation -a res://tests/unit/application -a res://tests/unit/tools -a res://tests/unit/coding`(새 생성기가 PB-T01·자산 키 시험·asset_check 시험을 깨지 않는지) | `Overall Summary: 392 test cases \| 0 errors \| 0 failures` · `Executed test suites: (56/56)` |
 | `tools/ci/run_ci.sh --phase 3 > <log> 2>&1`(커밋 `d1aedcb`, 깨끗한 트리 — 첫 실행) | run **`20261207T093624Z-d1aedcb-lomt`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = **R1**(`required=428 missing=288`) + **R3**(`not_executed=5 failed=0`). R3의 5개 = `IT-LO-06(windowed)`·`IT-LO-08(windowed)`·`IT-SL-04(windowed)`·`SCN-01(windowed)`·`SCN-02(windowed)` — P1·P2 창 모드 ID라 `--windowed` 없이 돌린 headless 실행에서는 늘 "실행 안 됨"(내 ID 아님, 화면 잠김이라 `--windowed`도 그리지 못함 — §8 Q-C3). 그 밖 V1~V11·PI·L1(`violations=0 files=391`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4(`planned_total=656`)·G1(`dirty=False phase=3`) 모두 pass. C6 `exit=0 407334 ms`, testcase **646**(V6 `xml=646 static=646` — 척추 621 + 내 25). `required_tests.json`: `missing_in_source` 288 · `not_executed` 5 · `failed` 0 — **내 ID 13개는 셋 모두에 0개**(`found_in_source` 140 · `executed_passed` 135) |
-| C6 소요(전 → 후) | **후 = 407.3 s**(위 첫 CI `C6 exit=0 407334 ms`, testcase 646). 내 시험 4개 파일의 GdUnit 시간 합 = **0.38 s**(XML `time` — dispatcher 0.022·board_view 0.016·board_presenter 0.086·board_frame 0.257, 마지막은 디바운스 0.25 s 기다림) → **전 ≈ 406.9 s**(TEST_PLAN v0.7.6 "실측 약 409 s"와 같은 수준). 전 값을 따로 재려고 `ff8976c`를 `git archive`로 `build/scratch/` 아래에 풀어 `run_tests.sh`를 돌렸으나 그 임시 사본에서는 instance lock 등 107개가 실패(환경 차이 — 사본이 저장소 안)해 시간(464.8 s)을 쓰지 않았다 |
+| **`tools/ci/run_ci.sh --phase 3 > <log> 2>&1`(커밋 `7391007`, 깨끗한 트리 — 스파이크 고침 뒤 마지막)** | run **`20261207T095730Z-7391007-jzup`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = **R1**(`required=428 missing=288`) + **R3**(`not_executed=5 failed=0` — 위와 같은 P1·P2 창 모드 ID 5개뿐). V1~V11·PI·L1(`violations=0 files=391`)·T1·R2(`dup=0 orphan=0 placement=0`)·R4(`planned_total=656`)·G1(`commit=73910073b594 dirty=False phase=3`) pass. C6 `exit=0 409785 ms`, testcase **646**(V6 `xml=646 static=646`), V3 `CHECK files=368 errors=0`. `required_tests.json`: `found_in_source` 140 · `executed_passed` 135 · `missing_in_source` 288 · `not_executed` 5 · `failed` 0 — **내 ID 13개(CD-T01~T11·PB-T05·PB-T10)는 세 목록 모두 0개**, XML에서 13/13 통과 |
+| `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?`(커밋 `7391007`) | 종료 0, `checks=192 passed=192 findings=0` · `R1 ALL PASS` |
+| C6 소요(전 → 후) | **후 = 407.3 s / 409.8 s**(첫 CI `407334 ms` · 마지막 CI `409785 ms`, testcase 646). 내 시험 4개 파일의 GdUnit 시간 합 = **0.38 s**(XML `time` — dispatcher 0.022·board_view 0.016·board_presenter 0.086·board_frame 0.257, 마지막은 디바운스 0.25 s 기다림) → **전 ≈ 406.9 s**(TEST_PLAN v0.7.6 "실측 약 409 s"와 같은 수준). 전 값을 따로 재려고 `ff8976c`를 `git archive`로 `build/scratch/` 아래에 풀어 `run_tests.sh`를 돌렸으나 그 임시 사본에서는 instance lock 등 107개가 실패(환경 차이 — 사본이 저장소 안)해 시간(464.8 s)을 쓰지 않았다 |
 | `godot --windowed --resolution 1920x1080 -s res://build/scratch/P3-C/spike/own_world_probe.gd`(격리 HOME, 3회 — 3회째가 최종) | `display=macOS renderer=gl_compatibility adapter=Apple M4 can_draw=true` · §2 표 값 |
 
 ## 8. 계약 변경 요청 · Queen 결정 요청
