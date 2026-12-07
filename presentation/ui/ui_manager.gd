@@ -7,11 +7,14 @@ extends CanvasLayer
 ## 겹침 상태(§5.14.2 GM-7·T15): GameManager.overlay_changed를 직접 구독(중계되지 않는 신호 — EV-1) — PAUSED → 일시정지 메뉴 열기·닫기,
 ##   SETTINGS → 설정 push·제거. 트리 일시정지 적용은 Main만 한다(R-18).
 ## 알림: EventManager.toast_requested·save_failed → 토스트 큐(동시 1개, 2.5 s — 저장 실패는 10 s). 구독은 메서드 Callable만(D44-6).
+## 글자 크기(P3-V): settings accessibility.text_size(normal·large ×1.2 — UI_UX_SPEC §7.4·§8) → ThemeFactory.build(ThemeOptions)로 새 테마를
+##   만들어 세 호스트에 바꿔 건다(§7.8 "접근성 설정이 바뀌면 새 Theme으로 교체"). theme_changed 신호로 화면이 다시 배치한다.
 ## 화면 계약: 루트 Control에 `setup(services, args)`(트리에 붙이기 **전** — §4.3), 선택 `bind_ui(ui)`·`handle_back() -> bool`·`teardown()`.
 enum LayoutMode { REGULAR, COMPACT }
 signal screen_changed(top_screen_id: StringName)
 signal layout_mode_changed(mode: LayoutMode)
 signal ui_scale_changed(scale: float)
+signal theme_changed(theme: Theme)
 signal back_unhandled()   # 뒤로 규칙 끝까지 처리할 것이 없음 — SceneManager가 콘텐츠(시험 씬 등)의 handle_back()으로 넘긴다
 ## 음량 미리 듣기(WF-11 §1 "즉시 반영" — 수정 라운드 B-03): 설정 화면이 손잡이를 움직이는 즉시 보낸다(저장은 화면이 500 ms 디바운스).
 ## App이 AudioManager.preview_volume에 잇는다(화면은 AudioManager를 모른다).
@@ -40,6 +43,7 @@ var _services: AppServices = null
 var _input: InputManager = null
 var _overlay_root: CanvasLayer = null
 var _theme: Theme = null
+var _text_size: String = "normal"
 var _screen_host: Control = null
 var _overlay_host: Control = null
 var _toast_host: Control = null
@@ -59,7 +63,8 @@ func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer
 	_services = services
 	_input = input
 	_overlay_root = overlay_root
-	_theme = ThemeFactory.build()
+	_text_size = _read_text_size()
+	_theme = ThemeFactory.build(ThemeOptions.for_text_size(_text_size))
 	_screen_host = _make_host("ScreenHost", self)
 	_overlay_host = _make_host("ModalHost", overlay_root)
 	_toast_host = _make_host("ToastHost", overlay_root)
@@ -85,9 +90,28 @@ func get_theme() -> Theme:
 	return _theme
 
 
+## 지금 글자 크기("normal" | "large")
+func get_text_size() -> String:
+	return _text_size
+
+
+## 글자 크기 테마 교체(설정 accessibility.text_size가 바뀌었을 때 — 시험은 직접 부를 수 있다). 같은 값이면 아무것도 하지 않는다
+func apply_text_size(text_size: String) -> void:
+	var v: String = "large" if text_size == "large" else "normal"
+	if v == _text_size and _theme != null:
+		return
+	_text_size = v
+	_theme = ThemeFactory.build(ThemeOptions.for_text_size(v))
+	for host: Control in [_screen_host, _overlay_host, _toast_host]:
+		if host != null:
+			host.theme = _theme
+	theme_changed.emit(_theme)
+
+
 ## 스택을 비우고 하나 — 주 흐름(SceneManager만 부른다)
 func replace(screen_id: StringName, args: Dictionary = {}) -> Control:
 	_remove_from(0)
+	apply_text_size(_read_text_size())   # 설정 불러오기(부팅) 뒤 첫 주 화면에서 저장된 글자 크기를 따라간다(같으면 아무것도 안 함)
 	var node: Control = _instance(screen_id, SCREENS, args)
 	if node == null:
 		return null
@@ -401,6 +425,14 @@ func _on_save_failed(error: BokoError) -> void:
 func _on_settings_changed(section: StringName) -> void:
 	if section == &"display":
 		recompute_scale()
+	elif section == &"accessibility":
+		apply_text_size(_read_text_size())
+
+
+func _read_text_size() -> String:
+	if _services == null or _services.settings == null:
+		return "normal"
+	return String(_services.settings.get_settings().get_value("accessibility", "text_size"))
 
 
 func _on_window_resized() -> void:

@@ -1,29 +1,620 @@
 class_name BoardOverlay
 extends Control
-## [P3 단계 0 스텁 — 구현 P3-V] 퍼즐 3D 위 UI(ARCHITECTURE §7.2 — BoardFrame 전체를 덮는 Control): 실패 패널(UI_UX_SPEC §6.8)·
-## 경고 말풍선(§6.9)·한 단계 정보(§6.4)·성공·둘러보기 배너(§6.11·§5.9)·힌트 카드·카메라 버튼·발자국·박자 칩.
-## 시그니처 = ARCHITECTURE v0.9.6 §7.2(Queen D-057 CR-11).
+## 퍼즐 3D 위 UI(ARCHITECTURE §7.2 — BoardFrame 전체를 덮는 Control, P3-V). **모든 표시는 BoardFrame 사각형 안에만**(WF-08 공통 규칙 ·
+## REQ-UI-021 — 코딩 영역을 가리지 않는다, UX-A08이 확인). 시그니처 = AR §7.2(Queen D-057 CR-11) + 보조(메모 N-V).
+## 자리(겹치지 않게): 왼쪽 위 = 힌트 카드(§6.10) · 오른쪽 위 = 카메라 단추 세로 줄(🔍 위에서 보기, 설정이 켜면 ⟲ ⟳ — §4.7) ·
+##   위/아래 가장자리 = 실패 패널(§6.8 — 실패 칸·보코의 반대쪽, 위면 카메라 줄 아래) · 아래 가운데 = 접힌 실패 칩 · 왼쪽 아래 = 보코 상태 칩(§6.4,
+##   한 단계 정보) · 오른쪽 아래 = 박자 칩(§6.15 — 구름 발판 스테이지만) · 보코 머리 위 = 경고 말풍선(§6.9 — 버튼 없음, 배속에 맞춰 1.2 s 뒤
+##   사라짐) · 가운데 = 성공·둘러보기 배너(§6.11·§5.9) · 맨 아래층 = 칸 표시(발자국 번호·실패 고리·힌트 별빛 — OverlayMarks).
+## 힌트 카드가 열리면 펼친 실패 패널은 칩으로 접힌다(둘이 왼쪽 위에서 겹치지 않게). 움직임 줄이기면 튀어 오름·맥박·색종이 대신 페이드·정지.
+
+signal hint_requested()
+signal try_step_requested()
+signal hint_more_requested()
+signal hint_closed()
+signal camera_top_toggled(on: bool)
+signal camera_rotate_requested(quarter_turns: int)
+
+const MARGIN: Dictionary = {"regular": 16, "compact": 12}
+const BUTTON_PX: int = 64
+const ICON_DIR: String = "res://assets/ui/icons/ui/"
+const WARNING_W: Dictionary = {"regular": 280, "compact": 260}
+const ACTOR_ITEMS: Array[String] = ["gem", "key", "package", "coin", "fuel_cell"]
+const ACTOR_ICONS: Dictionary = {"gem": "gem", "key": "key", "package": "package", "coin": "star_outline", "fuel_cell": "fuel", "fuel": "fuel"}
+
+var marks: OverlayMarks = null
+var failure_panel: FailurePanel = null
+var failure_chip: Button = null
+var hint_card: HintCard = null
+var warning_bubble: PanelContainer = null
+var banner: PanelContainer = null
+var actor_chip: PanelContainer = null
+var rhythm_chip: PanelContainer = null
+var camera_top_button: Button = null
+var camera_left_button: Button = null
+var camera_right_button: Button = null
+
+var _mode: String = "regular"
+var _reduce_motion: bool = false
+var _speed: float = 1.0
+var _warning_text: LocText = null
+var _warning_icon: TextureRect = null
+var _banner_icon: TextureRect = null
+var _banner_text: LocText = null
+var _confetti: CPUParticles2D = null
+var _actor_row: HBoxContainer = null
+var _rhythm_number: Label = null
+var _rhythm_enabled: bool = false
+var _rotate_allowed: bool = false
+var _failure_edge: StringName = &"bottom"
+var _failure_edge_used: StringName = &"bottom"
+var _fail_signature: String = ""
+var _fail_repeat: int = 0
+var _hint_preview_key: String = ""
+var _warning_anchor: Variant = null
+var _warning_tween: Tween = null
+var _actor_cell: Variant = null
+var _layout_queued: bool = false
 
 
-## 종료 실패 — 실패 패널(UI_UX_SPEC §6.8)
-func show_failure(_explanation: FailureExplanation) -> void:
-	pass
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	clip_contents = true
+	marks = OverlayMarks.new()
+	marks.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(marks)
+	actor_chip = _chip_panel("ActorChip")
+	_actor_row = HBoxContainer.new()
+	_actor_row.add_theme_constant_override("separation", UiTokens.GAP_S)
+	_actor_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actor_chip.add_child(_actor_row)
+	actor_chip.visible = false
+	actor_chip.minimum_size_changed.connect(_queue_layout)
+	add_child(actor_chip)
+	rhythm_chip = _chip_panel("RhythmChip")
+	var rr := HBoxContainer.new()
+	rr.add_theme_constant_override("separation", UiTokens.GAP_S)
+	rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rhythm_chip.add_child(rr)
+	rr.add_child(_icon_rect("tick", 36))
+	_rhythm_number = Label.new()
+	_rhythm_number.theme_type_variation = &"NumberLabel"
+	_rhythm_number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_rhythm_number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rr.add_child(_rhythm_number)
+	rhythm_chip.visible = false
+	rhythm_chip.minimum_size_changed.connect(_queue_layout)
+	add_child(rhythm_chip)
+	warning_bubble = PanelContainer.new()
+	warning_bubble.name = "WarningBubble"
+	warning_bubble.theme_type_variation = &"WarningPanel"
+	warning_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wr := HBoxContainer.new()
+	wr.add_theme_constant_override("separation", UiTokens.GAP_S)
+	wr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	warning_bubble.add_child(wr)
+	_warning_icon = _icon_rect("warn", 40)
+	wr.add_child(_warning_icon)
+	_warning_text = UiBuild.loc_text("", {}, &"BodyLabel")
+	_warning_text.name = "Text"
+	_warning_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warning_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_warning_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wr.add_child(_warning_text)
+	warning_bubble.visible = false
+	warning_bubble.minimum_size_changed.connect(_queue_layout)
+	add_child(warning_bubble)
+	banner = PanelContainer.new()
+	banner.name = "Banner"
+	banner.theme_type_variation = &"BannerPanel"
+	banner.mouse_filter = Control.MOUSE_FILTER_STOP
+	banner.gui_input.connect(_on_banner_input)
+	var br := HBoxContainer.new()
+	br.add_theme_constant_override("separation", UiTokens.GAP_M)
+	br.alignment = BoxContainer.ALIGNMENT_CENTER
+	br.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(br)
+	_banner_icon = _icon_rect("banner_star", 64)
+	br.add_child(_banner_icon)
+	_banner_text = UiBuild.loc_text("", {}, &"DisplayLabel")
+	_banner_text.name = "Text"
+	_banner_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	br.add_child(_banner_text)
+	banner.visible = false
+	banner.minimum_size_changed.connect(_queue_layout)
+	add_child(banner)
+	_confetti = CPUParticles2D.new()
+	_confetti.name = "Confetti"
+	_confetti.emitting = false
+	_confetti.one_shot = true
+	_confetti.amount = 48
+	_confetti.lifetime = UiTokens.CONFETTI_SEC - 0.5
+	_confetti.explosiveness = 0.9
+	_confetti.direction = Vector2(0.0, -1.0)
+	_confetti.spread = 70.0
+	_confetti.initial_velocity_min = 260.0
+	_confetti.initial_velocity_max = 420.0
+	_confetti.gravity = Vector2(0.0, 520.0)
+	_confetti.scale_amount_min = 6.0
+	_confetti.scale_amount_max = 10.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, UiTokens.BRAND_YELLOW)
+	ramp.set_color(1, UiTokens.GO_GREEN)
+	_confetti.color_initial_ramp = ramp
+	add_child(_confetti)
+	failure_panel = FailurePanel.new()
+	failure_panel.visible = false
+	failure_panel.hint_requested.connect(hint_requested.emit)
+	failure_panel.try_step_requested.connect(try_step_requested.emit)
+	failure_panel.folded.connect(fold_failure)
+	failure_panel.minimum_size_changed.connect(_queue_layout)
+	failure_panel.content_resized.connect(_queue_layout)
+	add_child(failure_panel)
+	failure_chip = UiBuild.button("", &"SecondaryButton")
+	failure_chip.name = "FailureChip"
+	failure_chip.icon = load(ICON_DIR + "status_oops.svg") as Texture2D
+	failure_chip.add_theme_constant_override("icon_max_width", 40)
+	failure_chip.visible = false
+	failure_chip.pressed.connect(unfold_failure)
+	add_child(failure_chip)
+	hint_card = HintCard.new()
+	hint_card.visible = false
+	hint_card.more_requested.connect(hint_more_requested.emit)
+	hint_card.closed.connect(_on_hint_closed)
+	hint_card.minimum_size_changed.connect(_queue_layout)
+	add_child(hint_card)
+	camera_top_button = _icon_button("CameraTop", "camera_top", "core.ui.camera.top")
+	camera_top_button.toggle_mode = true
+	camera_top_button.toggled.connect(camera_top_toggled.emit)
+	camera_left_button = _icon_button("CameraLeft", "rotate_left", "core.ui.camera.rotate_left")
+	camera_left_button.pressed.connect(camera_rotate_requested.emit.bind(-1))
+	camera_right_button = _icon_button("CameraRight", "rotate_right", "core.ui.camera.rotate_right")
+	camera_right_button.pressed.connect(camera_rotate_requested.emit.bind(1))
+	set_camera_rotate_allowed(false)
 
 
-## 비종료 경고 — 보드 위 짧은 말풍선(UI_UX_SPEC §6.9, D-032)
-func show_warning(_explanation: FailureExplanation) -> void:
-	pass
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED:
+		_queue_layout()
+		queue_redraw()
 
 
-## 한 단계 실행 정보(UI_UX_SPEC §6.4, CODING_ENGINE §9.4)
-func show_step_info(_info: StepInfo) -> void:
-	pass
+## 둥근 액자(§4.6 "3D가 둥근 액자 안 게임 창" — 모서리 r.l 24, 테두리 4 px): 3D 그림 위 네 모서리를 화면 바탕색으로 덮고 테두리를 그린다
+func _draw() -> void:
+	var r: float = float(UiTokens.RADIUS_L)
+	var w: float = size.x
+	var h: float = size.y
+	if w < 2.0 * r or h < 2.0 * r:
+		return
+	for corner: Array in [[Vector2(0, 0), Vector2(r, r), PI], [Vector2(w, 0), Vector2(w - r, r), PI * 1.5],
+			[Vector2(w, h), Vector2(w - r, h - r), 0.0], [Vector2(0, h), Vector2(r, h - r), PI * 0.5]]:
+		var pts := PackedVector2Array([corner[0] as Vector2])
+		var center: Vector2 = corner[1]
+		var a0: float = corner[2]
+		for i: int in range(9):
+			var a: float = a0 + PI * 0.5 * float(i) / 8.0
+			pts.append(center + Vector2(cos(a), sin(a)) * r)
+		draw_colored_polygon(pts, UiTokens.SKY_BOTTOM)
+	var rim := StyleBoxFlat.new()
+	rim.draw_center = false
+	rim.set_corner_radius_all(UiTokens.RADIUS_L)
+	rim.set_border_width_all(4)
+	rim.border_color = UiTokens.BORDER_SOFT
+	draw_style_box(rim, Rect2(Vector2.ZERO, size))
 
 
-## 배너(성공 "해냈어!"·즉시 실행 "길을 찾았어!")
-func show_banner(_message_key: String) -> void:
-	pass
+# ------------------------------------------------------------------ 정본 API(AR §7.2 — CR-11)
+
+## 종료 실패 — 실패 패널(§6.8) + 칸 고리. 같은 code·같은 칸이 연속이면 몇 번째인지 센다(2회 = 짧은 한 줄, 3회 = 힌트 1단계 미리 보기)
+func show_failure(explanation: FailureExplanation) -> void:
+	if explanation == null:
+		return
+	var sig: String = "%s|%s" % [String(explanation.code), str(explanation.mark_cells[0]) if not explanation.mark_cells.is_empty() else ""]
+	_fail_repeat = _fail_repeat + 1 if sig == _fail_signature else 1
+	_fail_signature = sig
+	_hide_warning()
+	banner.visible = false
+	marks.set_failure_rings(explanation.mark_cells, explanation.board_marker)
+	failure_panel.set_layout_mode(_mode)
+	failure_panel.show_explanation(explanation, _fail_repeat, _hint_preview_key)
+	failure_chip.text = explanation.cheer_key if not explanation.cheer_key.is_empty() else "core.ui.status.failed"
+	_failure_edge = _edge_away_from(explanation.mark_cells)
+	if hint_card.visible:
+		_failure_edge = &"bottom"
+	failure_chip.visible = false
+	failure_panel.visible = true
+	_layout()
+	UiMotion.panel_in(failure_panel, _reduce_motion)
 
 
+## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다
+func show_warning(explanation: FailureExplanation) -> void:
+	if explanation == null:
+		return
+	_warning_text.set_key(explanation.message_key, explanation.message_args)
+	var marker: String = ICON_DIR + "marker_" + String(explanation.board_marker) + ".svg"
+	_warning_icon.texture = load(marker) as Texture2D if ResourceLoader.exists(marker) else load(ICON_DIR + "warn.svg") as Texture2D
+	_warning_anchor = explanation.mark_cells[0] if not explanation.mark_cells.is_empty() else _actor_cell
+	warning_bubble.modulate.a = 1.0
+	warning_bubble.visible = true
+	_layout()
+	if _warning_tween != null and _warning_tween.is_valid():
+		_warning_tween.kill()
+	_warning_tween = UiMotion.fade_out_after(warning_bubble, UiTokens.WARNING_SEC / maxf(0.5, _speed))
+
+
+## 한 단계 정보(§6.4) 중 보드 몫: 보코 상태 칩(그 스테이지에 있는 것만 — 💎 n · 🔑 n · ⛽ n)·박자 칩(§6.15)
+func show_step_info(info: StepInfo) -> void:
+	if info == null:
+		return
+	var actor: Dictionary = info.actor
+	if actor.has("cell"):
+		_actor_cell = actor["cell"]
+	for c: Node in _actor_row.get_children():
+		_actor_row.remove_child(c)
+		c.queue_free()
+	var counts: Dictionary = {}
+	var inv: Variant = actor.get("inventory", {})
+	if inv is Dictionary:
+		for k: Variant in (inv as Dictionary).keys():
+			counts[String(k)] = int((inv as Dictionary)[k])
+	var res: Variant = actor.get("resources", {})
+	if res is Dictionary:
+		for k: Variant in (res as Dictionary).keys():
+			counts[String(k)] = int((res as Dictionary)[k])
+	var keys: Array = counts.keys()
+	keys.sort()
+	for k: Variant in keys:
+		_actor_row.add_child(_icon_rect(String(ACTOR_ICONS.get(String(k), "package")), 32))
+		var n := Label.new()
+		n.theme_type_variation = &"NumberLabel"
+		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		n.text = str(int(counts[k]))
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_actor_row.add_child(n)
+	actor_chip.visible = not keys.is_empty()
+	if _rhythm_enabled:
+		_rhythm_number.text = str(info.tick)
+	_layout()
+
+
+## 배너(성공 "해냈어!" — core.ui.success.header · 즉시 실행 "길을 찾았어!" — core.ui.banner.explore). 누르면 닫힌다
+func show_banner(message_key: String) -> void:
+	_hide_warning()
+	var success: bool = message_key == "core.ui.success.header"
+	_banner_text.theme_type_variation = &"DisplayLabel" if success else &"HeadingLabel"
+	_banner_text.set_key(message_key, {})
+	_banner_icon.texture = load(ICON_DIR + ("banner_star.svg" if success else "status_explore.svg")) as Texture2D
+	banner.visible = true
+	_layout()
+	UiMotion.pop_in(banner, _reduce_motion)
+	if success and not _reduce_motion:
+		_confetti.position = banner.position + Vector2(banner.size.x * 0.5, banner.size.y * 0.3)
+		_confetti.restart()
+		_confetti.emitting = true
+
+
+## 새 실행·처음 자리로: 실패 패널·칩·경고·배너·칸 표시·보코 칩을 지운다(힌트 카드·카메라·박자 칩은 둔다)
 func clear() -> void:
-	pass
+	failure_panel.visible = false
+	failure_chip.visible = false
+	banner.visible = false
+	_confetti.emitting = false
+	_hide_warning()
+	actor_chip.visible = false
+	marks.clear_marks()
+	_layout()
+
+
+# ------------------------------------------------------------------ 보조(P3-V — 정본에 없는 이름, 메모 N-V)
+
+func set_layout_mode(mode: String) -> void:
+	_mode = "compact" if mode == "compact" else "regular"
+	hint_card.set_layout_mode(_mode)
+	failure_panel.set_layout_mode(_mode)
+	_queue_layout()
+
+
+func get_layout_mode() -> String:
+	return _mode
+
+
+func set_reduce_motion(on: bool) -> void:
+	_reduce_motion = on
+
+
+func set_speed(multiplier: float) -> void:
+	_speed = multiplier
+
+
+## 칸 → 오버레이 로컬 좌표(화면이 보드 카메라로 만든다)
+func set_projector(projector: Callable) -> void:
+	marks.set_projector(projector)
+
+
+## 발자국 번호(§6.3 — ExecutionDebugger.get_path_cells())
+func show_path(cells: Array[Vector2i]) -> void:
+	marks.set_path(cells)
+
+
+## 지금 보코 칸(경고 말풍선 자리 — 스냅숏 actor.cell)
+func set_actor_cell(cell: Vector2i) -> void:
+	_actor_cell = cell
+
+
+## 힌트 카드(§6.10): level 단계 문장 + 보드 별빛 칸. 펼친 실패 패널은 접는다
+func show_hint(level: int, max_level: int, text_key: String, highlight_cells: Array[Vector2i] = []) -> void:
+	hint_card.show_hint(level, max_level, text_key)
+	marks.set_hint_cells(highlight_cells)
+	if failure_panel.visible:
+		fold_failure()
+	hint_card.visible = true
+	_layout()
+	UiMotion.panel_in(hint_card, _reduce_motion)
+
+
+func hide_hint() -> void:
+	hint_card.visible = false
+	marks.set_hint_cells([])
+	_layout()
+
+
+## 같은 실패 3회째 패널에 미리 보일 힌트 1단계 문장 키(스테이지 hints[0].text_key — 없으면 빈 문자열)
+func set_hint_preview_key(key: String) -> void:
+	_hint_preview_key = key
+
+
+## 스테이지가 열릴 때: 같은 실패 횟수를 0부터
+func reset_failure_streak() -> void:
+	_fail_signature = ""
+	_fail_repeat = 0
+
+
+func get_failure_repeat() -> int:
+	return _fail_repeat
+
+
+## 박자 칩(§6.15 — 구름 발판이 있는 스테이지만): 지금 틱
+func set_rhythm(enabled: bool, tick: int = 0) -> void:
+	_rhythm_enabled = enabled
+	rhythm_chip.visible = enabled
+	_rhythm_number.text = str(tick)
+	_layout()
+
+
+## 보드 90° 돌려 보기 단추(설정 gameplay.allow_camera_rotate — §4.7, 기본 숨김)
+func set_camera_rotate_allowed(allowed: bool) -> void:
+	_rotate_allowed = allowed
+	camera_left_button.visible = allowed
+	camera_right_button.visible = allowed
+	_queue_layout()
+
+
+## 접기(✓ 고쳐 볼게 · 편집 시작 · 힌트 카드 열림) — 같은 가장자리 가운데의 작은 칩 "아깝다! ▾"
+func fold_failure() -> void:
+	if not failure_panel.visible:
+		return
+	failure_panel.visible = false
+	failure_chip.visible = true
+	_layout()
+
+
+func unfold_failure() -> void:
+	if failure_panel.get_explanation() == null:
+		return
+	failure_chip.visible = false
+	if hint_card.visible:
+		_failure_edge = &"bottom"
+	failure_panel.visible = true
+	_layout()
+	UiMotion.panel_in(failure_panel, _reduce_motion)
+
+
+## 실패 패널이 실제로 붙은 가장자리(&"top" | &"bottom" — 위에 안 들어가면 아래)
+func get_failure_edge() -> StringName:
+	return _failure_edge_used
+
+
+## 보이는 표시가 모두 이 사각형 안에 있고 서로 겹치지 않는가(UX-A03·A08 — 시험). 문제 줄 목록(빈 = 통과)
+func layout_problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	var me := Rect2(Vector2.ZERO, size).grow(0.5)
+	var shown: Array[Control] = []
+	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, banner, actor_chip, rhythm_chip,
+			camera_top_button, camera_left_button, camera_right_button]:
+		if c.visible:
+			shown.append(c)
+			var r := Rect2(c.position, c.size)
+			if not me.encloses(r):
+				out.append("%s %s leaves the board frame %s" % [c.name, r, me])
+			if c.get_combined_minimum_size().y > c.size.y + 0.5:
+				out.append("%s content needs %.0f px height, has %.0f" % [c.name, c.get_combined_minimum_size().y, c.size.y])
+	for i: int in range(shown.size()):
+		for j: int in range(i + 1, shown.size()):
+			var a: Control = shown[i]
+			var b: Control = shown[j]
+			if a == banner or b == banner or a == warning_bubble or b == warning_bubble:
+				continue   # 잠깐 떠서 사라지는 배너·말풍선은 위에 겹쳐도 된다(누를 것을 가리지 않게 배너는 눌러 닫힘)
+			if Rect2(a.position, a.size).grow(-0.5).intersects(Rect2(b.position, b.size).grow(-0.5)):
+				out.append("%s overlaps %s" % [a.name, b.name])
+	return out
+
+
+# ------------------------------------------------------------------ 배치
+
+func _queue_layout() -> void:
+	if is_inside_tree() and not _layout_queued:
+		_layout_queued = true
+		_run_queued_layout.call_deferred()
+
+
+func _run_queued_layout() -> void:
+	_layout_queued = false
+	_layout()
+
+
+func _layout() -> void:
+	var m: float = float(MARGIN[_mode])
+	var b: float = float(BUTTON_PX)
+	var w: float = size.x
+	var h: float = size.y
+	# 카메라 단추: 오른쪽 위 세로 줄
+	var cy: float = m
+	for cb: Button in [camera_top_button, camera_left_button, camera_right_button]:
+		if cb.visible:
+			cb.position = Vector2(w - m - b, cy)
+			cb.size = Vector2(b, b)
+			cy += b + float(UiTokens.GAP_S + 4)
+	var cam_w: float = b + float(UiTokens.GAP_S + 4)
+	# 힌트 카드: 왼쪽 위
+	if hint_card.visible:
+		var hw: float = minf(hint_card.card_width(), w - 2.0 * m - cam_w)
+		hint_card.position = Vector2(m, m)
+		hint_card.size = Vector2(hw, 0.0)
+		hint_card.size = Vector2(hw, minf(hint_card.get_combined_minimum_size().y, h - 2.0 * m))
+	# 실패 패널: 위(카메라 줄 아래) 또는 아래 가장자리, 너비 = 사각형 − 2m
+	var bottom_used: float = h - m
+	var chips_hidden: bool = false
+	if failure_panel.visible:
+		var pw: float = w - 2.0 * m
+		failure_panel.size = Vector2(pw, failure_panel.size.y)
+		var need: float = failure_panel.content_height()
+		var top_y: float = m + b + float(UiTokens.GAP_S + 4)        # 위 가장자리 = 카메라 단추 줄 아래
+		var edge: StringName = _failure_edge
+		if edge == &"top" and top_y + need > h - m:
+			edge = &"bottom"                                        # 위에 안 들어가면 아래(가장자리 높이가 더 크다)
+		var ph: float = minf(need, h - m - top_y)                   # 어느 가장자리든 카메라 단추 줄을 덮지 않는다
+		failure_panel.set_body_fits(ph >= need - 0.5)               # 모자라면 몸통만 넘긴다(머리말·버튼은 늘 보임 — D-059 ②)
+		failure_panel.size = Vector2(pw, ph)
+		if edge == &"top":
+			failure_panel.position = Vector2(m, top_y)
+			chips_hidden = failure_panel.position.y + ph + float(UiTokens.GAP_S + 4) > h - m - b
+		else:
+			failure_panel.position = Vector2(m, h - m - ph)
+			bottom_used = failure_panel.position.y - float(UiTokens.GAP_S + 4)
+			chips_hidden = bottom_used - b < m + b                  # 패널이 거의 다 덮으면 아래 칩을 잠깐 숨김
+		_failure_edge_used = edge
+	if failure_chip.visible:
+		var fw: float = maxf(b * 2.0, failure_chip.get_combined_minimum_size().x)
+		failure_chip.size = Vector2(minf(fw, w - 2.0 * m), b)
+		failure_chip.position = Vector2((w - failure_chip.size.x) * 0.5, h - m - b)
+	# 아래 칩: 왼쪽 = 보코 상태, 오른쪽 = 박자(실패 패널이 아래면 그 위로)
+	for chip: PanelContainer in [actor_chip, rhythm_chip]:
+		chip.set_meta(&"hidden_by_panel", chips_hidden and (chip.visible or bool(chip.get_meta(&"hidden_by_panel", false))))
+		if chip == rhythm_chip:
+			chip.visible = _rhythm_enabled and not chips_hidden
+		elif chips_hidden:
+			chip.visible = false
+		if not chip.visible:
+			continue
+		chip.size = chip.get_combined_minimum_size()
+		var x: float = m if chip == actor_chip else w - m - chip.size.x
+		chip.position = Vector2(x, bottom_used - chip.size.y)
+	# 경고 말풍선: 그 칸(또는 보코) 위, 사각형 안으로 당김
+	if warning_bubble.visible:
+		var ww: float = clampf(float(WARNING_W[_mode]), 0.0, w - 2.0 * m)
+		_set_wrap_width(_warning_text, ww - _panel_chrome(warning_bubble) - _warning_icon.custom_minimum_size.x - float(UiTokens.GAP_S))
+		warning_bubble.size = Vector2(ww, 0.0)
+		var need: Vector2 = warning_bubble.get_combined_minimum_size()
+		if need.x > ww:
+			ww = minf(need.x, w - 2.0 * m)
+		warning_bubble.size = Vector2(ww, need.y)
+		warning_bubble.size = Vector2(ww, warning_bubble.get_combined_minimum_size().y)
+		var at := Vector2(w * 0.5, h * 0.35)
+		if _warning_anchor is Vector2i:
+			var p: Variant = marks.cell_point(_warning_anchor as Vector2i)
+			if p != null:
+				at = (p as Vector2) - Vector2(0.0, maxf(48.0, marks.cell_px(_warning_anchor as Vector2i) * 1.4))
+		var pos := Vector2(at.x - warning_bubble.size.x * 0.5, at.y - warning_bubble.size.y)
+		pos.x = clampf(pos.x, m, w - m - warning_bubble.size.x)
+		pos.y = clampf(pos.y, m, h - m - warning_bubble.size.y)
+		warning_bubble.position = pos
+	# 배너: 가운데
+	if banner.visible:
+		var bw: float = minf(w - 2.0 * m, maxf(w * 0.7, 320.0))
+		_set_wrap_width(_banner_text, bw - _panel_chrome(banner) - _banner_icon.custom_minimum_size.x - float(UiTokens.GAP_M))
+		banner.size = Vector2(bw, 0.0)
+		banner.size = Vector2(bw, minf(banner.get_combined_minimum_size().y, h - 2.0 * m))
+		banner.position = Vector2((w - bw) * 0.5, (h - banner.size.y) * 0.5)
+		banner.pivot_offset = banner.size * 0.5        # 튀어 오름 중심 = 지금 크기의 가운데(크기가 정해진 뒤 다시)
+
+
+## 줄바꿈 라벨의 너비를 미리 정한다(최소 높이가 컨테이너 정렬 전의 옛 너비로 계산돼 상자가 잠깐 커지지 않게)
+func _set_wrap_width(l: Label, width: float) -> void:
+	var tw: float = floorf(maxf(32.0, width))
+	if absf(l.custom_minimum_size.x - tw) < 0.5:
+		return                                   # 같으면 건드리지 않는다(최소 크기 알림 → 다시 배치 고리가 생기지 않게)
+	l.custom_minimum_size = Vector2(tw, 0.0)
+	l.size = Vector2(tw, l.size.y)
+
+
+## 패널 스타일 좌우 안쪽 여백 합
+func _panel_chrome(p: PanelContainer) -> float:
+	var box: StyleBox = p.get_theme_stylebox(&"panel")
+	return (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT)) if box != null else 0.0
+
+
+func _edge_away_from(cells: Array[Vector2i]) -> StringName:
+	var ys: Array[float] = []
+	for c: Vector2i in cells:
+		var p: Variant = marks.cell_point(c)
+		if p != null:
+			ys.append((p as Vector2).y)
+	if _actor_cell is Vector2i:
+		var pa: Variant = marks.cell_point(_actor_cell as Vector2i)
+		if pa != null:
+			ys.append((pa as Vector2).y)
+	if ys.is_empty():
+		return &"bottom"
+	var sum: float = 0.0
+	for y: float in ys:
+		sum += y
+	return &"top" if sum / float(ys.size()) > size.y * 0.5 else &"bottom"
+
+
+func _hide_warning() -> void:
+	if _warning_tween != null and _warning_tween.is_valid():
+		_warning_tween.kill()
+	_warning_tween = null
+	warning_bubble.visible = false
+
+
+func _on_hint_closed() -> void:
+	hide_hint()
+	hint_closed.emit()
+
+
+func _on_banner_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		banner.visible = false
+		_confetti.emitting = false
+
+
+func _chip_panel(node_name: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = node_name
+	p.theme_type_variation = &"ChipPanel"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _icon_rect(icon_name: String, px: int) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(ICON_DIR + icon_name + ".svg") as Texture2D
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(px, px)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+func _icon_button(node_name: String, icon_name: String, key: String) -> Button:
+	var b: Button = UiBuild.button("", &"IconButton")
+	b.name = node_name
+	b.icon = load(ICON_DIR + icon_name + ".svg") as Texture2D
+	b.tooltip_text = key
+	b.add_theme_constant_override("icon_max_width", 40)
+	add_child(b)
+	return b
