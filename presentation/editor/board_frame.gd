@@ -12,6 +12,8 @@ extends Panel
 ##   (마지막 그림 유지). 일시정지는 트리에서 읽기만 한다(쓰기는 Main 하나 — R-18).
 ## 갱신 시점: resized·루트 size_changed → 100 ms 디바운스(연속 창 끌기), 품질 변경(set_quality) = 바로.
 ## (P3-V 단계 3) 움직임 줄이기 편집 중 한 번 그리기는 크기가 바뀔 때·퍼즐 씬이 들어올 때·화면이 부를 때(request_redraw)도 다시 건다.
+## (P3-J 단계 6 — SV-2 ① · R-β B22) 퍼즐 시작 소개(카메라 이동·목표 반짝임) 동안은 편집 중이어도 매 프레임(set_live — 화면이 PuzzleStage에
+##   is_intro_playing()을 물어 켜고 끈다). 30 Hz·움직임 줄이기 ONCE 때문에 소개 반짝임이 빠지지 않게. 모달 아래·트리 일시정지는 그대로 멈춤.
 
 const RENDER_STATES: Array[StringName] = [&"running", &"editing", &"suspended"]
 const MIN_PX: int = 64
@@ -32,6 +34,7 @@ var _cap_px: float = 0.0
 var _edit_every: int = 2                   # 편집 중 몇 프레임에 한 번(0 = 매 프레임)
 var _render_state: StringName = &"editing"
 var _reduce_motion: bool = false
+var _live: bool = false                    # 소개 중 — 편집 상태여도 매 프레임
 var _tree_paused: bool = false
 var _frame: int = 0
 var _render_size: Vector2i = Vector2i.ZERO
@@ -146,10 +149,22 @@ func set_reduce_motion(enabled: bool) -> void:
 	_apply_update_mode()
 
 
+## (보조 — B22) 퍼즐 시작 소개 동안 매 프레임 그리기(편집 상태 30 Hz·움직임 줄이기 ONCE를 잠시 덮는다)
+func set_live(on: bool) -> void:
+	if on == _live:
+		return
+	_live = on
+	_apply_update_mode()
+
+
+func is_live() -> bool:
+	return _live
+
+
 ## 한 번 더 그리기(P3-V): 움직임 줄이기 + 편집 중은 "상태가 바뀔 때 한 번(ONCE)"이라 크기·3D 내용(퍼즐 씬이 들어옴)·카메라가 바뀌어도
 ## 다시 그리지 않으면 옛 그림(또는 빈 회색)이 남는다 → 그때 ONCE를 다시 건다. 다른 경우는 이미 계속 그리므로 아무것도 하지 않는다
 func request_redraw() -> void:
-	if _render_state == &"editing" and _reduce_motion and not _tree_paused:
+	if _render_state == &"editing" and _reduce_motion and not _tree_paused and not _live:
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -165,7 +180,7 @@ func step_frame() -> void:
 		if paused_now != _tree_paused:
 			_tree_paused = paused_now
 			_apply_update_mode()
-	if _render_state != &"editing" or _tree_paused or _reduce_motion or _edit_every <= 1:
+	if _render_state != &"editing" or _tree_paused or _reduce_motion or _edit_every <= 1 or _live:
 		return
 	_frame += 1
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if _frame % _edit_every == 0 else SubViewport.UPDATE_DISABLED
@@ -223,7 +238,9 @@ func _apply_update_mode() -> void:
 	if _tree_paused or _render_state == &"suspended":
 		mode = SubViewport.UPDATE_DISABLED
 	elif _render_state == &"editing":
-		if _reduce_motion:
+		if _live:
+			mode = SubViewport.UPDATE_ALWAYS         # 소개 중(카메라 이동·반짝임 — SV-2 ①)
+		elif _reduce_motion:
 			mode = SubViewport.UPDATE_ONCE          # 상태가 바뀐 이번 한 번만
 		elif _edit_every > 1:
 			mode = SubViewport.UPDATE_ONCE          # 30 Hz: 이번 프레임 그리고 step_frame이 교대

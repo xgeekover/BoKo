@@ -74,6 +74,11 @@ func _init() -> void:
 	foot.add_child(more_button)
 
 
+## 키보드 정지점(화면 루트 Tab 사슬 — B1): 더 큰 힌트 → 닫기
+func focus_order() -> Array[Control]:
+	return [more_button, close_button]
+
+
 ## 힌트 단계 level(1~max)의 문장 키를 보인다
 func show_hint(level: int, max_level: int, text_key: String) -> void:
 	_level = level

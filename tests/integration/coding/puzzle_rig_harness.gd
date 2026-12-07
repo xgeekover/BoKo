@@ -15,6 +15,7 @@ extends RefCounted
 ##   on_route_finished, flow_support와 같은 방식)으로 GameManager를 PUZZLE에 둔다(일시정지 메뉴 T14가 PUZZLE에서만 열린다).
 ##   frame()은 GameManager PAUSED(일시정지 메뉴)이면 트리 일시정지처럼 시계만 흐른다(PAUSABLE 퍼즐 노드·트윈·tick 멈춤 — Main이 트리에
 ##   적용하는 것과 같은 결과, ARCHITECTURE §7.1).
+## (P3-J 단계 6) 화면 프레임 = screen.step_run_view(ms) — 화면 표시 시계(강조 최소 표시 250 ms ÷ 배속 — UI_UX_SPEC §6.2)도 같은 ms만큼 흐른다.
 
 const PUZZLE_SCENE: String = "res://presentation/puzzle/puzzle_stage.tscn"
 const SCREEN_SCENE: String = "res://presentation/editor/coding_editor_screen.tscn"
@@ -151,7 +152,7 @@ func frame(ms: int = 33) -> void:
 	if c != null:
 		c.tick(float(ms) / 1000.0)
 	if screen != null and is_instance_valid(screen):
-		screen.refresh_run_view()                           # 화면의 프레임 반영(_process 몫 — 트리 프레임을 기다리지 않으므로)
+		screen.step_run_view(float(ms) / 1000.0)           # 화면의 프레임 반영(_process 몫 — 트리 프레임을 기다리지 않으므로). 표시 시계도 ms만큼(P3-J)
 
 
 ## 끝 상태(SUCCEEDED·FAILED·STOPPED·EXPLORED·CLOSED)까지 프레임 진행. 돌려주는 값 = 쓴 프레임 수(guard 넘으면 −1)

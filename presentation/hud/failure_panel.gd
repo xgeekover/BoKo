@@ -147,6 +147,16 @@ func fixed_height() -> float:
 	return get_combined_minimum_size().y
 
 
+## 키보드 정지점(화면 루트 Tab 사슬 — B1): 넘친 몸통(넘칠 때만 초점을 받음 — R-β R18) → 힌트 → 한 단계씩 → 고쳐 볼게
+func focus_order() -> Array[Control]:
+	return [_scroll, hint_button, step_button, fold_button]
+
+
+## 넘기는 몸통(시험·진단)
+func body_scroll() -> ScrollContainer:
+	return _scroll
+
+
 ## 몸통이 다 보이는가(아니면 세로로 넘긴다 — 그때만 키보드 포커스를 받는다)
 func set_body_fits(fits: bool) -> void:
 	_scroll.focus_mode = Control.FOCUS_NONE if fits else Control.FOCUS_ALL

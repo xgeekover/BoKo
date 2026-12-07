@@ -14,6 +14,8 @@ extends Node3D
 ##     계획 합이 그보다 길면 전체를 같은 비율로 줄인다(scale) — 1배속에서 언제나 ①~③ 안에 완료.
 ## 완료(presentation_finished)는 Tween 마지막 콜백 1회. cancel_upto(g) = g 이하 Tween을 죽이고 완료를 보내지 않는다(포트 계약).
 ## 속도 = Tween.set_speed_scale + rig.set_playback_speed(다음 명령부터 — LIM-T5). 트리 일시정지 = Tween도 멈춘다(바운드 노드 PAUSABLE).
+## (P3-J) 움직임 줄이기(set_reduce_motion — PuzzleStage가 설정을 읽어 넣는다): EntityView들이 튐·부풂 없이 즉시 바꾸고, 소개 반짝임은 크기 튐 대신
+##   같은 박자 동안 고정 테두리 강조(발밑 고리 — UI_UX_SPEC §7.7, R-β ⑥). 소개 반짝임 진행 중 = is_sparkle_playing().
 
 signal presentation_finished(generation: int, command_seq: int)
 ## (P3-G 단계 3) 명령 하나의 표현을 시작했다 — 받은 이벤트열 그대로(관찰용: IT-CE의 "이벤트 순서대로 표현"·화면 오버레이가 쓸 수 있다)
@@ -49,6 +51,9 @@ var _h: int = 0
 var _facing: String = "N"
 ## (P3-H — 시험·진단) 즉시 배치(sync_to)를 받은 횟수: 처음 자리·멈춤·처음 자리로·표현 시간 초과(EC-W1)가 부른다. ES-T11 "순간 이동 0"
 var sync_calls: int = 0
+var _reduce_motion: bool = false
+var _sparkle: Tween = null
+var _flag_rings: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
@@ -78,6 +83,7 @@ func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, librar
 		if not (p is Dictionary):
 			continue
 		var ev := EntityView.new()
+		ev.reduce_motion = _reduce_motion
 		ev.setup(p as Dictionary, _library, rig_factory)
 		_entities_root.add_child(ev)
 		ev.position = _board_view.cell_top(ev.cell)
@@ -154,16 +160,61 @@ func play_intro_sparkle(total_sec: float) -> int:
 	var pulse: float = minf(slot * 2.0, 0.4)
 	var tw: Tween = create_tween()
 	tw.set_parallel(true)
+	_sparkle = tw
 	var layer: MultiMeshInstance3D = _board_view.get_layers().get(BoardView.GOAL_FLAG_PIECE, null)
 	var k: int = 0
 	for i: int in range(flags.size()):
-		if layer != null:
+		if _reduce_motion:                                    # 크기 튐 없이 같은 시간 동안 고정 테두리(§7.7 — R-β ⑥)
+			var ring: MeshInstance3D = _flag_ring(i, (flags[i] as Transform3D).origin)
+			tw.tween_callback(EntityView._set_visible.bind(ring, true)).set_delay(slot * float(k))
+			tw.tween_callback(EntityView._set_visible.bind(ring, false)).set_delay(slot * float(k) + pulse)
+		elif layer != null:
 			tw.tween_method(_pulse_flag.bind(layer.multimesh, i, flags[i] as Transform3D), 0.0, 1.0, pulse).set_delay(slot * float(k))
 		k += 1
 	for ev: EntityView in targets:
-		ev.tween_react(tw, slot * float(k), pulse)
+		if _reduce_motion:
+			ev.tween_highlight(tw, slot * float(k), pulse)
+		else:
+			ev.tween_react(tw, slot * float(k), pulse)
 		k += 1
 	return count
+
+
+## 소개 반짝임이 아직 진행 중인가(화면이 그동안 매 프레임 그린다 — SV-2 ①)
+func is_sparkle_playing() -> bool:
+	return _sparkle != null and _sparkle.is_valid() and _sparkle.is_running()
+
+
+## 소개 반짝임 Tween을 seconds만큼 앞당긴다(시험 보조 — advance와 같은 꼴)
+func advance_sparkle(seconds: float) -> void:
+	if _sparkle != null and _sparkle.is_valid():
+		_sparkle.custom_step(seconds)
+
+
+## 움직임 줄이기(UX-R20): 엔티티 상태 변화·소개 반짝임(다음 Tween부터)
+func set_reduce_motion(on: bool) -> void:
+	_reduce_motion = on
+	for ev: EntityView in _entities.values():
+		ev.reduce_motion = on
+
+
+func get_reduce_motion() -> bool:
+	return _reduce_motion
+
+
+## 깃발 i의 강조 고리(처음 부를 때 만든다)
+func _flag_ring(i: int, at: Vector3) -> MeshInstance3D:
+	while _flag_rings.size() <= i:
+		var r: MeshInstance3D = EntityView.make_ring()
+		add_child(r)
+		_flag_rings.append(r)
+	_flag_rings[i].position = at + Vector3(0.0, 0.04, 0.0)
+	return _flag_rings[i]
+
+
+## 깃발 강조 고리들(시험·진단)
+func get_flag_rings() -> Array[MeshInstance3D]:
+	return _flag_rings.duplicate()
 
 
 static func _pulse_flag(t: float, mm: MultiMesh, index: int, base: Transform3D) -> void:

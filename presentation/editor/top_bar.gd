@@ -5,6 +5,8 @@ extends Control
 ## 보상 미리보기(R 192 — 별·코인 값은 P4 보상 연결 때 — 지금은 자리를 잡지 않음) · 📜 미션 · 📖 배움 노트(C는 core.ui.guide.short).
 ## 미션 패널(WF-07)·배움 노트(WF-13)는 아직 화면 표에 없다 → 그 화면이 UIManager에 생기기 전까지 버튼은 비활성(눌러도 아무 일 없는 버튼을 두지 않는다).
 ## 배치: 오른쪽 묶음(배움·미션·보상 자리)은 오른쪽 끝에서, 왼쪽은 ≡ → 제목 → 목표 칩. 버튼 글자가 85 %로도 안 들어가면 칸을 넓히고 제목이 줄어든다.
+## (P3-J — Queen D-065 R-β B18) Compact에서 미션 줄이 말줄임(…)될 때만 제목 블록 전체가 누를 수 있는 단추(BriefingButton)가 되고, 한 번 누르면
+##   제목 블록 아래에 미션 전문 팝오버(BriefingPopover — 줄바꿈, 다시 누르거나 팝오버를 누르거나 Esc = 닫힘)가 열린다. 말줄임은 이때만 허용(§9.1·§4.4 예외).
 
 signal pause_pressed()
 signal mission_pressed()
@@ -39,6 +41,8 @@ const GOAL_SUMMARY: Dictionary = {
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 
 var pause_button: Button = null
+var briefing_button: Button = null         # 미션 줄이 말줄임일 때만 보임 — 누르면 전문 팝오버(B18)
+var briefing_popover: PanelContainer = null
 var mission_button: Button = null
 var guide_button: Button = null
 var title_block: Control = null
@@ -51,6 +55,7 @@ var _chips_box: Control = null
 var _chips: Array[Button] = []
 var _goals: Array[Dictionary] = []         # {type, current, required}
 var _layout_ok: bool = true
+var _popover_text: Label = null
 
 
 func _init() -> void:
@@ -76,6 +81,25 @@ func _init() -> void:
 	_briefing.name = "Briefing"
 	_briefing.clip_text = true
 	title_block.add_child(_briefing)
+	briefing_button = UiBuild.button("", &"")
+	briefing_button.name = "BriefingButton"
+	briefing_button.flat = true
+	briefing_button.tooltip_text = "core.ui.mission"
+	briefing_button.visible = false
+	briefing_button.pressed.connect(toggle_briefing)
+	add_child(briefing_button)
+	briefing_popover = PanelContainer.new()
+	briefing_popover.name = "BriefingPopover"
+	briefing_popover.theme_type_variation = &"BubblePanel"
+	briefing_popover.mouse_filter = Control.MOUSE_FILTER_STOP
+	briefing_popover.visible = false
+	briefing_popover.gui_input.connect(_on_popover_input)
+	_popover_text = UiBuild.label("", &"BodyLabel")
+	_popover_text.name = "Text"
+	_popover_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_popover_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	briefing_popover.add_child(_popover_text)
+	add_child(briefing_popover)
 	_chips_box = Control.new()
 	_chips_box.name = "GoalChips"
 	_chips_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -132,6 +156,52 @@ func set_goal_progress(index: int, current: int, required: int) -> void:
 
 func get_goal_chips() -> Array[Button]:
 	return _chips.duplicate()
+
+
+## 키보드 정지점 순서(화면 루트 Tab 사슬 — §5.11): ≡ → (말줄임이면) 미션 줄 → 목표 칩 → 미션 → 배움 노트
+func focus_order() -> Array[Control]:
+	var out: Array[Control] = [pause_button, briefing_button]
+	for c: Button in _chips:
+		out.append(c)
+	out.append(mission_button)
+	out.append(guide_button)
+	return out
+
+
+## 미션 줄이 말줄임(…)인가(Compact에서 다 안 들어갈 때만 — 그때 BriefingButton이 보인다)
+func is_briefing_ellipsized() -> bool:
+	return _briefing.visible and bool(_briefing.get_meta(&"ellipsis_by_design", false))
+
+
+## 미션 전문 팝오버 열기/닫기(말줄임일 때만 열린다 — B18)
+func toggle_briefing() -> void:
+	if briefing_popover.visible:
+		close_briefing()
+		return
+	if not is_briefing_ellipsized():
+		return
+	_popover_text.text = _briefing.text
+	var w: float = maxf(title_block.size.x, 360.0)
+	_popover_text.custom_minimum_size = Vector2(w - 32.0, 0.0)
+	briefing_popover.visible = true
+	briefing_popover.size = Vector2.ZERO
+	briefing_popover.size = briefing_popover.get_combined_minimum_size()
+	briefing_popover.position = Vector2(clampf(title_block.position.x, 0.0, maxf(0.0, size.x - briefing_popover.size.x)),
+			title_block.position.y + title_block.size.y + 4.0)
+
+
+## 열려 있으면 닫고 true(Esc — 화면 handle_back)
+func close_briefing() -> bool:
+	if not briefing_popover.visible:
+		return false
+	briefing_popover.visible = false
+	return true
+
+
+func _on_popover_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		briefing_popover.accept_event()
+		close_briefing()
 
 
 ## 미션 패널·배움 노트 화면이 있을 때만 누를 수 있다(P4·P6 — UIManager.has_screen)
@@ -226,6 +296,11 @@ func relayout() -> void:
 			_layout_ok = false
 	if not _fit_title_block(title_w, bar_h):
 		_layout_ok = false
+	briefing_button.visible = is_briefing_ellipsized()          # 말줄임일 때만 누를 수 있는 미션 줄(B18)
+	briefing_button.position = title_block.position + Vector2(0.0, y)
+	briefing_button.size = Vector2(title_w, h)
+	if not briefing_button.visible:
+		close_briefing()
 
 
 # ------------------------------------------------------------------ 내부
@@ -233,6 +308,7 @@ func relayout() -> void:
 ## 제목 블록(§4.3·§4.4 — 1줄 스테이지 제목 + 2줄 미션 한 줄): ① 제목·미션 모두 1줄(100 % → 85 %) ② 안 되면 미션을 두 줄로 줄바꿈(블록 높이 안,
 ## 제목도 85 %까지) ③ 그래도 안 되면 Compact는 미션 줄을 말줄임(…) — WF-06 §3 Compact 그림이 그렇다, 전문은 📜 미션 패널(P4) — Regular는 넘침(false).
 func _fit_title_block(w: float, h: float) -> bool:
+	_briefing.set_meta(&"ellipsis_by_design", false)
 	_briefing.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_briefing.max_lines_visible = -1
 	_briefing.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING

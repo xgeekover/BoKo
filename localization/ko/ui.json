@@ -40,6 +40,10 @@
     "core.dialog.quit.title": "끝낼까?",
     "core.dialog.quit.body": "기록은 저장돼 있어.",
     "core.dialog.quit.confirm": "끝내기",
-    "core.dialog.quit.cancel": "더 놀기"
+    "core.dialog.quit.cancel": "더 놀기",
+    "core.dialog.clear_all.title": "블록을 모두 뺄까?",
+    "core.dialog.clear_all.body": "되돌리기로 다시 가져올 수 있어.",
+    "core.dialog.clear_all.confirm": "모두 빼기",
+    "core.dialog.clear_all.cancel": "그대로 두기"
   }
 }

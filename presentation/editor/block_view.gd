@@ -5,26 +5,14 @@ extends Container
 ## (레일과 점은 블록을 담은 목록 RailList가 그린다). 시작은 모자 블록이 아니라 레일 위 "시작" 깃발 발판(ProgramAreaView).
 ## 모양: stack = 발판 타일 · c_block = 머리 + 왼쪽 팔 + 꼬리 캡 · e_block = 두 칸 + "그렇지 않으면" 띠 · hat = 위가 둥근 이름표 발판 ·
 ##   hexagon = 양끝이 뾰족한 알약(예·아니요 값) · reporter = 양끝이 둥근 알약(숫자 값).
-## 배치는 AST에서 매번 계산한다(AST에 화면 좌표 없음 — CODING_ENGINE §3.1). 색은 Theme이 아니라 이 파일의 표에서 읽어 직접 그린다(§7.8 —
-## 모양이 StyleBox로 표현되지 않음). 표 = §7.2(BlockStyles 자리 — presentation/ui/theme/는 이 단계 P3-V 소유라 여기에 둔다, 메모 N-F-03).
+## 배치는 AST에서 매번 계산한다(AST에 화면 좌표 없음 — CODING_ENGINE §3.1). 색은 Theme이 아니라 BlockStyles 표(§7.2·§7.8 — presentation/ui/theme/
+## block_styles.gd, Queen D-061 CR-F2)에서 읽어 직접 그린다(모양이 StyleBox로 표현되지 않음).
 ## 누를 수 있는 부분(머리·칩·칸·빈 자리)은 Part 하나로 만들고 입력을 handler(Callable)로 넘긴다 — 해석은 BlockEditor.
 ## 보조 대상(숫자·이름 칩·식 칸·빈 몸통 ≥ 48 px)은 그룹 `ui_aux_target`(P3-D N-D-02 — 아니면 64로 잰다).
 
 const AUX_GROUP: StringName = &"ui_aux_target"
 const ICON_DIR: String = "res://assets/ui/icons/editor/"
 
-# --- §7.2 카테고리 색(바탕 · 옆면 × 0.75) · 글자색(대비 ≥ 4.5 쪽 고정)
-const CATEGORY_FILL: Dictionary = {
-	&"motion": Color("#4FA8FF"), &"action": Color("#FFD43B"), &"loop": Color("#7448E0"), &"condition": Color("#FF6FA8"),
-	&"function": Color("#2FBF71"), &"variable": Color("#FF8A3D"), &"math": Color("#9FE8FF"), &"logic": Color("#4F5D75"),
-}
-const CATEGORY_SIDE: Dictionary = {
-	&"motion": Color("#3B7EBF"), &"action": Color("#BF9F2C"), &"loop": Color("#5736A8"), &"condition": Color("#BF537E"),
-	&"function": Color("#238F55"), &"variable": Color("#BF682E"), &"math": Color("#77AEBF"), &"logic": Color("#3B4658"),
-}
-const SENSOR_FILL := Color("#FFB3D0")       # 4' 감지 = condition의 옅은 변형
-const SENSOR_SIDE := Color("#BF869C")
-const WHITE_TEXT: Array[StringName] = [&"loop", &"logic"]
 const PROGRAM_BG := Color("#EEF5FF")        # §7.1 program.bg
 const PROGRAM_GRID := Color("#D6E4F5")      # §7.1 program.grid
 const WARN_YELLOW := Color("#FFD43B")       # §7.1 warn.yellow — 삽입 커서
@@ -38,6 +26,8 @@ const TYPE_SHAPE: Dictionary = {
 	&"value": &"reporter", &"operator": &"reporter",
 }
 const EXPRESSION_TYPES: Array[StringName] = [&"sensor", &"compare", &"logic", &"value", &"operator"]
+## 실행 중 꼬리에 진행을 보이는 반복(§6.3 반복 횟수 행)
+const WRAPPED_LOOPS: Array[StringName] = [&"repeat_times", &"repeat_until", &"repeat_forever"]
 ## 변수 그림 이름 프리셋(GAME_DESIGN §8.5 — 함수는 ProgramModel.FUNC_LABELS). 아이콘 = editor/func_<a~h>.svg · var_<a~h>.svg
 const VAR_LABELS: Array[String] = ["core.var.preset_a", "core.var.preset_b", "core.var.preset_c", "core.var.preset_d",
 		"core.var.preset_e", "core.var.preset_f", "core.var.preset_g", "core.var.preset_h"]
@@ -482,36 +472,56 @@ class RailList:
 		if bottom > top:
 			draw_line(Vector2(rail_x(), top), Vector2(rail_x(), bottom), BlockView.RAIL, 4.0)
 
-	func _draw_dots() -> void:
-		var d: Control = _dots
+	## 레일 점 하나하나의 모습(§6.2 ③④·§6.3 — _draw_dots가 그대로 그린다, 시험이 같은 값을 읽는다):
+	## {node_id, center, kind: &"current"(노란 별 + ▶) | &"done"(채운 점) | &"idle"(빈 점), number: 실행 번호 글("" = 숫자 없음 — 강조 중이거나
+	## 설정 show_step_numbers가 끔), badge: "×n"(두 번 이상 실행) 또는 ""}
+	func dot_marks() -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
 		var x: float = rail_x()
-		var font: Font = get_theme_font(&"font", &"Label")
 		for c: Control in items:
 			if not (c is BlockView):
 				continue
 			var bv: BlockView = c as BlockView
-			var center := Vector2(x, c.position.y + _dot_y(c))
-			var r: float = dot * 0.5
 			var info: Variant = run_counts.get(bv.node_id, null)
-			if bv.node_id == highlight_id and not highlight_id.is_empty():
-				BlockView.draw_star(d, center, r + 3.0, BlockView.GLOW_STAR, UiTokens.INK)
-				d.draw_colored_polygon(PackedVector2Array([center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0),
-						center + Vector2(-r - 18.0, 9.0)]), UiTokens.INK)
-			elif info != null:
-				d.draw_circle(center, r, BlockView.GLOW_STAR)
-				d.draw_arc(center, r, 0.0, TAU, 32, UiTokens.INK, 2.0, true)
-			else:
-				d.draw_circle(center, r, UiTokens.PAPER)
-				d.draw_arc(center, r, 0.0, TAU, 32, BlockView.RAIL, 2.0, true)
-			if info == null or font == null:
+			var current: bool = bv.node_id == highlight_id and not highlight_id.is_empty()
+			var m: Dictionary = {"node_id": bv.node_id, "center": Vector2(x, c.position.y + _dot_y(c)),
+					"kind": &"current" if current else (&"done" if info != null else &"idle"), "number": "", "badge": ""}
+			if info != null:
+				var di: Dictionary = info
+				if show_numbers and not current:
+					m["number"] = str(int(di.get("last_visible_index", 0)))
+				if int(di.get("count", 0)) > 1:
+					m["badge"] = "×%d" % int(di.get("count", 0))
+			out.append(m)
+		return out
+
+	func _draw_dots() -> void:
+		var d: Control = _dots
+		var font: Font = get_theme_font(&"font", &"Label")
+		var r: float = dot * 0.5
+		for m: Dictionary in dot_marks():
+			var center: Vector2 = m["center"]
+			match StringName(m["kind"]):
+				&"current":
+					BlockView.draw_star(d, center, r + 3.0, BlockView.GLOW_STAR, UiTokens.INK)
+					d.draw_colored_polygon(PackedVector2Array([center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0),
+							center + Vector2(-r - 18.0, 9.0)]), UiTokens.INK)
+				&"done":
+					d.draw_circle(center, r, BlockView.GLOW_STAR)
+					d.draw_arc(center, r, 0.0, TAU, 32, UiTokens.INK, 2.0, true)
+				_:
+					d.draw_circle(center, r, UiTokens.PAPER)
+					d.draw_arc(center, r, 0.0, TAU, 32, BlockView.RAIL, 2.0, true)
+			if font == null:
 				continue
-			var di: Dictionary = info
-			if show_numbers and bv.node_id != highlight_id:
-				var num: String = str(int(di.get("last_visible_index", 0)))
+			var num: String = String(m["number"])
+			if not num.is_empty():
 				var tw: float = font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x
 				d.draw_string(font, center + Vector2(-tw * 0.5, 7.0), num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, UiTokens.INK)
-			if int(di.get("count", 0)) > 1:
-				var badge: String = "×%d" % int(di.get("count", 0))
+			elif StringName(m["kind"]) == &"done":
+				d.draw_circle(center, r * 0.45, UiTokens.INK)            # 번호를 끈 설정(show_step_numbers) — 채운 점
+			var badge: String = String(m["badge"])
+			if not badge.is_empty():
 				var bw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 10.0
 				var br := Rect2(center + Vector2(r - 8.0, r - 10.0), Vector2(bw, 20.0))
 				d.draw_style_box(BlockView.box(UiTokens.INK, UiTokens.INK, 10.0, 0.0), br)
@@ -543,6 +553,13 @@ var band: Part = null
 var tail: Part = null
 var m: Metrics = null
 var _palette: PaletteSpec = null
+var badge_gap: float = 0.0                 # 한 단계 꼬리표 자리 — 머리 아래 틈(BlockEditor — R-β B3)
+var _unit_label: Label = null              # 첫 숫자 칩의 글(실행 중 단위 진행 "2/3" — §6.3)
+var _unit_text: String = ""                #   그 칩의 원래 글
+var _tail_count: Label = null              # 꼬리 "×3"
+var _tail_run: LocText = null              # 꼬리 실행 진행("2/3" · "2번째" · "∞ 5번째")
+var _branch_icon: TextureRect = null       # 고른 분기 배지 ✔/✘(판단 머리 끝)
+var _branch_value: Variant = null
 
 
 func _init() -> void:
@@ -565,11 +582,8 @@ static func shape_of(d: BlockDefinition) -> StringName:
 static func colors_of(d: BlockDefinition) -> Array[Color]:
 	if d == null:
 		return [UiTokens.DISABLED_BG, UiTokens.DISABLED_BG.darkened(0.2), UiTokens.INK]
-	if d.block_type == &"sensor":
-		return [SENSOR_FILL, SENSOR_SIDE, UiTokens.INK]
-	var f: Color = CATEGORY_FILL.get(d.category, UiTokens.DISABLED_BG)
-	var s: Color = CATEGORY_SIDE.get(d.category, f.darkened(0.25))
-	return [f, s, UiTokens.PAPER if WHITE_TEXT.has(d.category) else UiTokens.INK]
+	var n: StringName = BlockStyles.style_name(d.category, d.block_type)
+	return [BlockStyles.fill_of(n), BlockStyles.side_of(n), BlockStyles.text_of(n)]
 
 
 static func box(bg: Color, lip_color: Color, radius: float, lip: float, border: float = 0.0) -> StyleBoxFlat:
@@ -931,7 +945,11 @@ func _chip(node: ProgramNode, input_name: StringName, ctx: Ctx) -> Part:
 	c.payload = {"min": r.x, "max": r.y, "value": value}
 	c.min_size = Vector2(m.chip_w, m.chip_h)
 	c.set_pad(10.0, 0.0, 10.0, 0.0)
-	c.add_child(plain_label(str(value), UiTokens.INK, 28))
+	var vl: Label = plain_label(str(value), UiTokens.INK, 28)
+	c.add_child(vl)
+	if _unit_label == null and block_id != &"value_number":
+		_unit_label = vl                                     # 단위 진행 "2/3"을 보일 칩(블록의 첫 숫자 칩 — §6.3)
+		_unit_text = vl.text
 	if ctx.interactive:
 		c.add_to_group(AUX_GROUP)
 	ctx.parts.append(c)
@@ -1010,11 +1028,98 @@ func _fill_tail(node: ProgramNode) -> void:
 			tail.add_child(icon_stone(ICON_DIR + "loop_cap.svg", 24.0))
 			var c: Variant = node.params.get("count", null)
 			if typeof(c) == TYPE_INT or typeof(c) == TYPE_FLOAT:
-				tail.add_child(plain_label("×%d" % int(c), text_color, 24))
+				_tail_count = plain_label("×%d" % int(c), text_color, 24)
+				tail.add_child(_tail_count)
 		&"repeat_forever":
 			tail.add_child(icon_stone(ICON_DIR + "forever_cap.svg", 24.0))
 		&"repeat_until":
 			tail.add_child(icon_stone(ICON_DIR + "loop_cap.svg", 24.0))
+	if WRAPPED_LOOPS.has(block_id):
+		_tail_run = LocText.new()
+		_tail_run.name = "RunProgress"
+		_tail_run.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_tail_run.add_theme_font_size_override(&"font_size", 24)
+		_tail_run.add_theme_color_override(&"font_color", text_color)
+		_tail_run.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tail_run.visible = false
+		tail.add_child(_tail_run)
+
+
+# =====================================================================================================================
+# 실행 표시(UI_UX_SPEC §6.3 — BlockEditor.flush_run_progress가 부른다, 다시 만들지 않고 글·배지만 바꾼다)
+# =====================================================================================================================
+
+## 단위 진행: k/n(n ≥ 2)이면 첫 숫자 칩에 "k/n", 0이면 원래 값
+func set_unit_progress(k: int, n: int) -> void:
+	if _unit_label == null or not is_instance_valid(_unit_label):
+		return
+	_unit_label.text = "%d/%d" % [k, n] if k > 0 and n > 1 else _unit_text
+
+
+## 반복 꼬리: repeat_times "i/전체" · repeat_until "i번째" · repeat_forever "∞ i번째"(i = 0이면 숨김)
+func set_loop_progress(i: int, total: int) -> void:
+	if _tail_run == null:
+		return
+	if i <= 0:
+		_tail_run.visible = false
+		if _tail_count != null:
+			_tail_count.visible = true
+		return
+	match block_id:
+		&"repeat_times":
+			_tail_run.set_key("core.editor.loop.of", {"i": mini(i, maxi(total, i)), "n": total})
+		_:
+			_tail_run.set_key("core.editor.loop.nth", {"n": i})     # repeat_forever = 꼬리의 ∞ 그림(forever_cap) + "i번째"
+	_tail_run.visible = true
+	if _tail_count != null:
+		_tail_count.visible = false
+
+
+## 고른 분기 배지(판단 머리 끝 — ✔ 예 / ✘ 아니요). null = 숨김
+func set_branch_result(value: Variant) -> void:
+	_branch_value = value if typeof(value) == TYPE_BOOL else null
+	if _branch_value == null:
+		if _branch_icon != null:
+			_branch_icon.visible = false
+		return
+	if _branch_icon == null:
+		_branch_icon = TextureRect.new()
+		_branch_icon.name = "BranchResult"
+		_branch_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_branch_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_branch_icon.custom_minimum_size = Vector2(32.0, 32.0)
+		_branch_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(_branch_icon)
+	_branch_icon.texture = BlockView.texture("res://assets/ui/icons/ui/%s.svg" % ("tick" if bool(_branch_value) else "close"))
+	_branch_icon.visible = true
+
+
+func clear_run_marks() -> void:
+	set_unit_progress(0, 0)
+	set_loop_progress(0, 0)
+	set_branch_result(null)
+
+
+## 지금 실행 표시(시험·진단): {unit: "k/n" | "", loop: 꼬리 진행 글 키·인수 | "", branch: true | false | null}
+func run_marks() -> Dictionary:
+	var unit: String = ""
+	if _unit_label != null and is_instance_valid(_unit_label) and _unit_label.text != _unit_text:
+		unit = _unit_label.text
+	var loop: String = ""
+	if _tail_run != null and _tail_run.visible:
+		loop = _tail_run.text
+	return {"unit": unit, "loop": loop, "branch": _branch_value}
+
+
+## 머리 아래 틈(꼬리표 자리). 바뀌었으면 true(다시 배치가 필요)
+func set_badge_gap(px: float) -> bool:
+	var v: float = maxf(0.0, roundf(px))
+	if absf(v - badge_gap) < 0.5:
+		return false
+	badge_gap = v
+	update_minimum_size()
+	queue_sort()
+	return true
 
 
 ## 함수 번호 → 그 함수 이름 키(프로그램의 function_define.label_key). 없으면 ""
@@ -1045,7 +1150,7 @@ func _get_minimum_size() -> Vector2:
 		return Vector2.ZERO
 	var hs: Vector2 = head.get_combined_minimum_size()
 	var w: float = hs.x
-	var h: float = hs.y
+	var h: float = hs.y + badge_gap
 	for i: int in range(lists.size()):
 		var ls: Vector2 = lists[i].get_combined_minimum_size()
 		w = maxf(w, m.arm + ls.x)
@@ -1062,7 +1167,7 @@ func _notification(what: int) -> void:
 		return
 	var hs: Vector2 = head.get_combined_minimum_size()
 	fit_child_in_rect(head, Rect2(Vector2.ZERO, hs))
-	var y: float = hs.y
+	var y: float = hs.y + badge_gap
 	for i: int in range(lists.size()):
 		if i > 0 and band != null:
 			var bs: Vector2 = band.get_combined_minimum_size()

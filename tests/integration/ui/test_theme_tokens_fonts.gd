@@ -2,8 +2,9 @@ extends GdUnitTestSuite
 ## UX 자동 검사(A) headless — UI_UX_SPEC §11.2 UX-A04(테마 최소 글자) · UX-A05(토큰 대비 · 블록 9색 색각 모사 ΔE 보고) · UX-A11(글꼴 글자 범위),
 ## TEST_PLAN §2.1 X10. 판정 몸통 = tools/development/ui_check.gd(S-4 방법: WCAG 2.x 상대 휘도 · CIEDE2000 · Machado 2009 심각도 1.0 — 선형 RGB).
 ## **값의 출처**: 색 = 코드 정본 `UiTokens`(presentation/ui/theme/ui_tokens.gd — 상수 이름 = 토큰 이름 대문자·`.`→`_`)에 있으면 그 값, 아직 코드에
-##   없는 토큰(warn.yellow·danger·program.bg·고대비·블록 9색 — P3-F/V·P4가 더한다)은 UI_UX_SPEC §7.1·§7.2 표의 값(이 파일 사본) — 코드에 생기면
-##   저절로 코드 값을 잰다. 글자 크기·글꼴 = 실제 테마(ThemeFactory.build/fonts — UIManager가 거는 것과 같은 함수). 카탈로그 = CoreDataPort가 아는
+##   없는 토큰(danger·고대비 — P4가 더한다)은 UI_UX_SPEC §7.1 표의 값(이 파일 사본) — 코드에 생기면 저절로 코드 값을 잰다.
+##   블록 9색 = **코드 값** `BlockStyles`(presentation/ui/theme/block_styles.gd — P3-J CR-F2, Queen D-061): 글자 대비·ΔE를 코드 값으로 재고,
+##   정본 §7.2 표(SPEC_BLOCKS 사본)와 다르면 실패(정본 ↔ 코드 어긋남을 잡는다). 글자 크기·글꼴 = 실제 테마(ThemeFactory.build/fonts — UIManager가 거는 것과 같은 함수). 카탈로그 = CoreDataPort가 아는
 ##   모든 로케일·파일 + 의사 로케일 xx(P3 새 카탈로그 coding·editor·puzzle도 생기면 자동 포함).
 ## **실물**: ThemeFactory·UiTokens·동봉 글꼴·Core 카탈로그·셸(UX-A04 화면 순회 — ShellFixture, 대역 TestServices). **대역** 없음(UX-A05·A11).
 
@@ -124,15 +125,21 @@ func test_token_contrast_ratios() -> void:
 			if r < 4.5:
 				problems.append("theme %s text on panel %s: %.2f < 4.5" % [t, bgc.to_html(false), r])
 	assert_int(labels).override_failure_message("no label type found in the theme").is_greater_equal(3)
-	# ③ 블록 9색 글자 · ④ 색각 모사 ΔE(보고 + 옮긴 계산 확인)
+	# ③ 블록 9색 글자(코드 BlockStyles 값) · ④ 색각 모사 ΔE(보고 + 옮긴 계산 확인)
 	var fills: Dictionary = {}
+	assert_int(BlockStyles.names().size()).is_equal(SPEC_BLOCKS.size())
 	for cat: String in SPEC_BLOCKS.keys():
 		var row: Array = SPEC_BLOCKS[cat]
-		var fill := Color(String(row[0]))
+		var fill: Color = BlockStyles.fill_of(StringName(cat))
 		fills[cat] = fill
-		var r: float = UiCheck.contrast_ratio(_token(String(row[1]), consts)[0] as Color, fill)
+		if fill.to_html(false) != Color(String(row[0])).to_html(false):
+			problems.append("block %s fill in BlockStyles %s != spec §7.2 %s" % [cat, fill.to_html(false), String(row[0])])
+		var text: Color = BlockStyles.text_of(StringName(cat))
+		if text.to_html(false) != (_token(String(row[1]), consts)[0] as Color).to_html(false):
+			problems.append("block %s text colour in BlockStyles %s != spec %s" % [cat, text.to_html(false), String(row[1])])
+		var r: float = UiCheck.contrast_ratio(text, fill)
 		if r < 4.5:
-			problems.append("block %s label on %s: %.2f < 4.5" % [cat, String(row[0]), r])
+			problems.append("block %s label on %s: %.2f < 4.5" % [cat, fill.to_html(false), r])
 		var spec_r: float = UiCheck.contrast_ratio(Color(String(SPEC_TOKENS[row[1]])), fill)
 		if absf(spec_r - float(row[2])) > 0.01:
 			problems.append("S-4 parity: block %s computes %.3f, spec says %.2f" % [cat, spec_r, float(row[2])])

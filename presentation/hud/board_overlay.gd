@@ -7,6 +7,9 @@ extends Control
 ##   한 단계 정보) · 오른쪽 아래 = 박자 칩(§6.15 — 구름 발판 스테이지만) · 보코 머리 위 = 경고 말풍선(§6.9 — 버튼 없음, 배속에 맞춰 1.2 s 뒤
 ##   사라짐) · 가운데 = 성공·둘러보기 배너(§6.11·§5.9) · 맨 아래층 = 칸 표시(발자국 번호·실패 고리·힌트 별빛 — OverlayMarks).
 ## 힌트 카드가 열리면 펼친 실패 패널은 칩으로 접힌다(둘이 왼쪽 위에서 겹치지 않게). 움직임 줄이기면 튀어 오름·맥박·색종이 대신 페이드·정지.
+## (P3-J 단계 6) 실패 패널 높이 = min(필요, 상한, 줄 수 있는 높이) — 상한 WF-08 Regular 200 · Compact 176(U-UX-19 — R-β B5), 머리말·단추가
+##   상한보다 크면(큰 글자·xx) 그만큼만 넘긴다(단추는 늘 보임 — D-059 ②) · 해 보기(둘러보기) 실패는 같은 실패 횟수에 넣지 않는다(R-α A5) ·
+##   구름 박자 구슬·4상태 예고는 OverlayMarks(set_cloud_beads·set_tick — B7) · 키보드 정지점 순서 focus_order()(화면 루트 Tab 사슬 — B1).
 
 signal hint_requested()
 signal try_step_requested()
@@ -21,6 +24,8 @@ const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const WARNING_W: Dictionary = {"regular": 280, "compact": 260}
 const ACTOR_ITEMS: Array[String] = ["gem", "key", "package", "coin", "fuel_cell"]
 const ACTOR_ICONS: Dictionary = {"gem": "gem", "key": "key", "package": "package", "coin": "star_outline", "fuel_cell": "fuel", "fuel": "fuel"}
+## 실패 패널 높이 상한(WF-08 §2 · U-UX-19)
+const FAILURE_MAX_H: Dictionary = {"regular": 200, "compact": 176}
 
 var marks: OverlayMarks = null
 var failure_panel: FailurePanel = null
@@ -207,18 +212,22 @@ func _draw() -> void:
 
 # ------------------------------------------------------------------ 정본 API(AR §7.2 — CR-11)
 
-## 종료 실패 — 실패 패널(§6.8) + 칸 고리. 같은 code·같은 칸이 연속이면 몇 번째인지 센다(2회 = 짧은 한 줄, 3회 = 힌트 1단계 미리 보기)
-func show_failure(explanation: FailureExplanation) -> void:
+## 종료 실패 — 실패 패널(§6.8) + 칸 고리. 같은 code·같은 칸이 연속이면 몇 번째인지 센다(2회 = 짧은 한 줄, 3회 = 힌트 1단계 미리 보기).
+## counts = false(해 보기 — 둘러보기 실패)면 연속 실패 횟수를 바꾸지 않고 처음 실패 모습으로 보인다(IX-4·IX-R2 — R-α A5)
+func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 	if explanation == null:
 		return
-	var sig: String = "%s|%s" % [String(explanation.code), str(explanation.mark_cells[0]) if not explanation.mark_cells.is_empty() else ""]
-	_fail_repeat = _fail_repeat + 1 if sig == _fail_signature else 1
-	_fail_signature = sig
+	var repeat: int = 1
+	if counts:
+		var sig: String = "%s|%s" % [String(explanation.code), str(explanation.mark_cells[0]) if not explanation.mark_cells.is_empty() else ""]
+		_fail_repeat = _fail_repeat + 1 if sig == _fail_signature else 1
+		_fail_signature = sig
+		repeat = _fail_repeat
 	_hide_warning()
 	banner.visible = false
 	marks.set_failure_rings(explanation.mark_cells, explanation.board_marker)
 	failure_panel.set_layout_mode(_mode)
-	failure_panel.show_explanation(explanation, _fail_repeat, _hint_preview_key)
+	failure_panel.show_explanation(explanation, repeat, _hint_preview_key)
 	failure_chip.text = explanation.cheer_key if not explanation.cheer_key.is_empty() else "core.ui.status.failed"
 	_failure_edge = _edge_away_from(explanation.mark_cells)
 	if hint_card.visible:
@@ -275,8 +284,7 @@ func show_step_info(info: StepInfo) -> void:
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_actor_row.add_child(n)
 	actor_chip.visible = not keys.is_empty()
-	if _rhythm_enabled:
-		_rhythm_number.text = str(info.tick)
+	set_tick(info.tick)
 	_layout()
 
 
@@ -380,8 +388,28 @@ func get_failure_repeat() -> int:
 func set_rhythm(enabled: bool, tick: int = 0) -> void:
 	_rhythm_enabled = enabled
 	rhythm_chip.visible = enabled
-	_rhythm_number.text = str(tick)
+	set_tick(tick)
 	_layout()
+
+
+## 지금 박자(표현 기준 StepInfo.tick — IDLE = 0): 박자 칩 숫자 + 구름 구슬
+func set_tick(tick: int) -> void:
+	_rhythm_number.text = str(tick)
+	marks.set_tick(tick)
+
+
+## 구름 발판 박자 구슬·4상태 예고(§6.15 — R-β B7): [{id, cell, params}] (화면이 스테이지 정의 + StageSession.cloud_params()로 만든다)
+func set_cloud_beads(clouds: Array[Dictionary]) -> void:
+	marks.set_cloud_beads(clouds)
+
+
+## 키보드 정지점(화면 루트 Tab 사슬 — 보이는 것 거르기는 화면 몫): 카메라 단추 → 실패 패널(단추·넘친 몸통) → 접힌 칩 → 힌트 카드
+func focus_order() -> Array[Control]:
+	var out: Array[Control] = [camera_top_button, camera_left_button, camera_right_button]
+	out.append_array(failure_panel.focus_order())
+	out.append(failure_chip)
+	out.append_array(hint_card.focus_order())
+	return out
 
 
 ## 보드 90° 돌려 보기 단추(설정 gameplay.allow_camera_rotate — §4.7, 기본 숨김)
@@ -485,7 +513,8 @@ func _layout() -> void:
 		var edge: StringName = _failure_edge
 		if edge == &"top" and top_y + need > h - m:
 			edge = &"bottom"                                        # 위에 안 들어가면 아래(가장자리 높이가 더 크다)
-		var ph: float = minf(need, h - m - top_y)                   # 어느 가장자리든 카메라 단추 줄을 덮지 않는다
+		var cap: float = maxf(float(FAILURE_MAX_H[_mode]), failure_panel.fixed_height())   # 상한(머리말·단추는 늘 보이게 그보다 작지 않게)
+		var ph: float = minf(minf(need, cap), h - m - top_y)       # 어느 가장자리든 카메라 단추 줄을 덮지 않는다
 		failure_panel.set_body_fits(ph >= need - 0.5)               # 모자라면 몸통만 넘긴다(머리말·버튼은 늘 보임 — D-059 ②)
 		failure_panel.size = Vector2(pw, ph)
 		if edge == &"top":

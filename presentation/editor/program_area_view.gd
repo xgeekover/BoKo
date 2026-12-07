@@ -7,7 +7,7 @@ extends Control
 ## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
 ## "멈추고 고쳐 볼까?"로 받는다), 끄는 동안만 오른쪽 아래 휴지통(96×96).
 
-signal header_action(action: StringName)            # undo · redo · record · make_variable
+signal header_action(action: StringName)            # undo · redo · record · make_variable · more(⋯ 메뉴)
 signal variable_pressed(variable_id: String, chip: Control)
 
 const TRASH: float = 96.0
@@ -25,6 +25,7 @@ var trash: BlockView.Part = null
 var undo_button: BlockView.Part = null
 var redo_button: BlockView.Part = null
 var record_button: BlockView.Part = null
+var more_button: BlockView.Part = null     # ⋯(제목 줄 — 「모두 지우기」 메뉴)
 var lock_chip: Control = null
 var variables_band: HBoxContainer = null
 var _m: BlockView.Metrics = BlockView.Metrics.of(false)
@@ -253,7 +254,14 @@ func rebuild(program: ProgramModel, ctx: BlockView.Ctx, show_functions: bool) ->
 	_title_row.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "program.svg", 28.0))
 	_title = BlockView.fit_label("core.ui.program.title")
 	_title.name = "Title"
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_row.add_child(_title)
+	# ⋯ 메뉴(§5.7 「모두 지우기」 — REQ-UI-811): 머리줄(Compact 424)에는 블록 수·기록하기·↶·↷로 자리가 없어 제목 줄 오른쪽 끝(N-J)
+	more_button = _tool("More", "more.svg", &"more", "core.editor.menu.more")
+	more_button.min_size = Vector2(48.0, 48.0)
+	more_button.set_pad(8.0, 2.0, 8.0, 8.0)
+	more_button.add_to_group(BlockView.AUX_GROUP)
+	_title_row.add_child(more_button)
 	_content.title_row = _title_row
 	_content.start_tile = start_tile
 	_content.end_tile = end_tile
@@ -291,7 +299,7 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 	for v: VariableDecl in vars:
 		var chip := BlockView.Part.new(&"var_chip" if interactive else &"deco", &"chip")
 		chip.name = "Var_" + v.variable_id
-		chip.side = BlockView.CATEGORY_SIDE[&"variable"]
+		chip.side = BlockStyles.side_of(&"variable")
 		chip.node_id = v.variable_id
 		chip.payload = v.label_key
 		chip.min_size = Vector2(56.0, 48.0)

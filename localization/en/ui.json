@@ -40,6 +40,10 @@
     "core.dialog.quit.title": "Quit now?",
     "core.dialog.quit.body": "Your progress is saved.",
     "core.dialog.quit.confirm": "Quit",
-    "core.dialog.quit.cancel": "Keep playing"
+    "core.dialog.quit.cancel": "Keep playing",
+    "core.dialog.clear_all.title": "Remove all blocks?",
+    "core.dialog.clear_all.body": "You can bring them back with Undo.",
+    "core.dialog.clear_all.confirm": "Remove all",
+    "core.dialog.clear_all.cancel": "Keep them"
   }
 }
