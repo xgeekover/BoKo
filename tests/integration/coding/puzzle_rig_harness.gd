@@ -1,0 +1,180 @@
+extends RefCounted
+## [테스트 도우미 — class_name 없음, preload] P3-G 퍼즐 엔진 리그(IT-CE·LK-T06 공용). 제품 코드 그대로 조립한다:
+##   서비스 = TestServices(제품 CompositionRoot — real_catalogs: 실제 core/data(blocks·mechanics·asset_keys)·카탈로그, real_assets: 제품
+##   ResourceManager → RigFactory가 실제 ProceduralBokoRig를 만든다) + FakeClock(시간원 — LIM-T0) + MemoryLogSink(ERROR 세기).
+##   세션 = ① 견본 모듈 경로(StageManager.open_stage — 공개 API, IT-CE-01·15 변형) 또는 ② 시험 보드(BoardFixtures 스테이지 →
+##   StageManager가 하는 것과 같은 조립: BoardSimulation.from_stage + StageSession + attach_engine).
+##   퍼즐 = 실제 puzzle_stage.tscn을 SubViewport(own_world_3d — 화면의 BoardViewport와 같은 꼴) 안에 setup(services, {session, rig?}) → add_child.
+##   PuzzleStage가 session.bind_presenter(BoardPresenterAdapter)로 컨트롤러를 만든다(제품 경로).
+## 프레임 = 결정적 진행(트리 프레임을 기다리지 않는다): frame(ms)마다 FakeClock.advance(ms) → BoardPresenter.advance(ms 초 — Tween.custom_step,
+##   속도 배율은 Tween이 적용) → controller.tick. (TEST_PLAN §3.4의 "씬 러너 simulate_frames" 대신 — 실시간 프레임 대기 없이 같은 Tween·tick 경로,
+##   메모 N-G10.) 그동안 PuzzleStage._process는 불리지 않는다(트리 프레임을 기다리지 않으므로 — tick은 여기 한 곳).
+
+const PUZZLE_SCENE: String = "res://presentation/puzzle/puzzle_stage.tscn"
+const FIXTURE_ROOT: String = "res://tests/fixtures/modules/p3_engine"
+const END_STATES: Array[ExecutionController.State] = [ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED,
+		ExecutionController.State.STOPPED, ExecutionController.State.EXPLORED, ExecutionController.State.CLOSED]
+
+var services: AppServices = null
+var clock: FakeClock = null
+var log_sink: MemoryLogSink = null
+var session: StageSession = null
+var stage_node: PuzzleStage = null
+var viewport: SubViewport = null
+var _parent: Node = null
+
+
+## parent = 시험 suite(Node) — SubViewport를 붙일 곳. fixture_modules = true면 견본 모듈(engine_lab)을 등록해 부팅한다
+func _init(parent: Node, fixture_modules: bool = false) -> void:
+	_parent = parent
+	clock = FakeClock.new()
+	log_sink = MemoryLogSink.new()
+	var o: Dictionary = {"real_catalogs": true, "real_assets": true, "clock": clock, "log": log_sink}
+	if fixture_modules:
+		o["module_sources"] = [ResModuleSource.new(FIXTURE_ROOT)]
+	services = TestServices.build(o)
+	services.localization.load_core_catalogs()
+	services.settings.load_or_default()
+	if fixture_modules:
+		services.modules.discover_all()
+	services.save.load_or_create()
+
+
+## 견본 모듈 스테이지를 StageManager로 연다(공개 API — open_stage가 BoardSimulation.from_stage·attach_engine을 한다)
+func open_fixture_stage(stage_id: StringName, program: Dictionary = {}) -> StageSession:
+	var r: Result = services.stage_manager.open_stage(stage_id)
+	if not r.ok:
+		return null
+	session = r.value
+	if not program.is_empty():
+		_set_program(program)
+	return session
+
+
+## 시험 보드 스테이지(BoardFixtures) → StageManager.open_stage와 같은 조립(월드 = BoardSimulation.from_stage, attach_engine)
+func session_for(stage: StageDefinition, program: Dictionary) -> StageSession:
+	var wr: Result = BoardSimulation.from_stage(stage, services.mechanics)
+	if not wr.ok:
+		return null
+	var pr: Result = ProgramModel.from_dict(program)
+	if not pr.ok:
+		return null
+	session = StageSession.new(stage, StringName(String(stage.stage_id).get_slice(".", 0)), pr.value, wr.value, AttemptInfo.new(), 1)
+	session.attach_engine(services.blocks, services.mechanics, services.clock, services.logger)
+	return session
+
+
+## 실제 PuzzleStage를 SubViewport(own_world_3d) 안에 세운다. rig를 주면 args.rig(시험 리그), 아니면 RigFactory(core.rig.boko — 실제 절차 리그)
+func mount(rig: CharacterRig = null) -> PuzzleStage:
+	viewport = SubViewport.new()
+	viewport.own_world_3d = true
+	viewport.size = Vector2i(320, 240)
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_parent.add_child(viewport)
+	var packed: PackedScene = load(PUZZLE_SCENE) as PackedScene
+	stage_node = packed.instantiate() as PuzzleStage
+	var args: Dictionary = {"session": session}
+	if rig != null:
+		args["rig"] = rig
+	stage_node.setup(services, args)
+	viewport.add_child(stage_node)
+	return stage_node
+
+
+func controller() -> ExecutionController:
+	return session.get_controller() if session != null else null
+
+
+func presenter() -> BoardPresenter:
+	return stage_node.get_presenter() if is_instance_valid(stage_node) else null
+
+
+## 프레임 1개: 시계 → 트윈 → tick(같은 경과)
+func frame(ms: int = 33) -> void:
+	clock.advance(ms)
+	var p: BoardPresenter = presenter()
+	if p != null:
+		p.advance(float(ms) / 1000.0)
+	var c: ExecutionController = controller()
+	if c != null:
+		c.tick(float(ms) / 1000.0)
+
+
+## 끝 상태(SUCCEEDED·FAILED·STOPPED·EXPLORED·CLOSED)까지 프레임 진행. 돌려주는 값 = 쓴 프레임 수(guard 넘으면 −1)
+func run_to_end(ms: int = 33, guard: int = 20000) -> int:
+	for i: int in range(guard):
+		if END_STATES.has(controller().get_state()):
+			return i
+		frame(ms)
+	return -1
+
+
+## prepare(세션 값) → run. 검증 오류면 false
+func start(speed: float = 3.0) -> bool:
+	var c: ExecutionController = controller()
+	c.set_speed(speed)
+	var issues: Array[ValidationIssue] = session.prepare()
+	if ProgramValidator.has_errors(issues):
+		return false
+	c.run()
+	return c.get_state() != ExecutionController.State.IDLE
+
+
+## ActorView의 칸(위치 ÷ CELL_SIZE 반올림)과 방향(yaw → N/E/S/W)
+func actor_cell() -> Vector2i:
+	var pos: Vector3 = presenter().get_actor_view().position
+	return Vector2i(roundi(pos.x / BoardView.CELL_SIZE), roundi(pos.z / BoardView.CELL_SIZE))
+
+
+func actor_facing() -> String:
+	var yaw: float = presenter().get_actor_view().get_yaw()
+	for f: String in ["N", "E", "S", "W"]:
+		if absf(wrapf(yaw - ActorView.facing_yaw(f), -PI, PI)) < 0.01:
+			return f
+	return "?"
+
+
+## 퍼즐 노드·뷰포트만 내린다(세션은 그대로 — 다음 스테이지를 같은 서비스로)
+func unmount() -> void:
+	if is_instance_valid(viewport):
+		viewport.get_parent().remove_child(viewport)
+		viewport.free()
+	stage_node = null
+	viewport = null
+
+
+## 해제: (세션이 열려 있으면 StageManager가 닫는다 · 직접 만든 세션이면 컨트롤러 close) → 퍼즐 노드·뷰포트 → 서비스
+func dispose() -> void:
+	if services != null and services.stage_manager.get_session() != null:
+		services.stage_manager.close_stage(&"leave")
+	elif session != null and session.get_controller() != null:
+		session.get_controller().close()
+	unmount()
+	session = null                                         # 시험 람다가 이 도우미를 붙잡아도 엔진 객체와 순환이 남지 않게
+	if services != null:
+		services.dispose()
+		if services.translation is GodotTranslationAdapter:
+			(services.translation as GodotTranslationAdapter).clear()
+		TranslationServer.set_locale("ko")
+	services = null
+
+
+func _set_program(program: Dictionary) -> void:
+	var pm: ProgramModel = session.get_program()
+	var pr: Result = ProgramModel.from_dict(program)
+	if not pr.ok:
+		return
+	# 편집 원본을 바꾸는 공개 길은 편집 연산뿐이다 — 기준 해답은 main 문장들을 InsertNode로 넣는다(되돌리기 기록 포함)
+	var src: ProgramModel = pr.value
+	if JSON.stringify(pm.to_dict().get("main", [])) == JSON.stringify(src.to_dict().get("main", [])):
+		return                                             # 같은 스테이지를 다시 열어 초안(= 이 해답)이 복원됨
+	for old: ProgramNode in pm.get_main():                 # 다른 초안이 복원됐으면 비운다
+		pm.apply(EditOp.remove_node(old.node_id))
+	var i: int = 0
+	for n: ProgramNode in src.get_main():
+		var at := SlotAddress.new()
+		at.parent_id = ""
+		at.slot = &"main"
+		at.index = i
+		pm.apply(EditOp.insert_node(n.to_dict(), at))
+		i += 1

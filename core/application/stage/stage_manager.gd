@@ -3,6 +3,10 @@ extends RefCounted
 ## 스테이지 세션 열기·평가·닫기(ARCHITECTURE §5.14.5). v1 열린 세션은 동시에 최대 1개. 화면을 부르지 않는다(GM-3) — 신호로만.
 ## **P1 골격**(§5.14.5 P 행): list_stage_cards·get_stage_card·check_open·open_stage(정의 조립·초안 복원)·close_stage(초안 저장).
 ## P3 = bind_presenter·실행 연결(세션 쪽), P4 = 평가·보상·미션(ST-1 — stage_evaluated는 P4 전까지 보내지 않는다).
+## **P3-G 단계 3**: open_stage의 월드 = BoardSimulation.from_stage(stage, mechanics)(실패 = WARN `stage_board_invalid` + 빈 보드 —
+## 세션은 열린다, 실행하면 internal_error. P1 견본 스테이지는 옛 꼴이라 — 메모 N-G04), 세션에 실행 엔진 부품(attach_engine).
+## 초안 디바운스: 세션 program_changed → DRAFT_DEBOUNCE_MS 뒤(ClockPort — Main이 매 프레임 poll()) 편집 원본 to_dict() →
+## SaveManager.put_draft(메모리 + 30 s 저장 디바운스, SM-4). close_stage는 기다리던 초안을 먼저 넣고 바뀌었으면 save_now.
 ## 잠금(P1): 이미 완료했으면 열림 / stage.unlock이 없으면 stage_list 바로 앞 스테이지 완료(첫 스테이지는 열림, §7.2 기본) /
 ## unlock이 "언제나 열림" 꼴이면 열림 / 그 밖 조건의 평가는 P4(UnlockEvaluator — N-D11)라 잠금으로 둔다.
 ## world_unavailable(P1) = 스테이지의 월드가 레지스트리에 없음 — 런타임 unavailable은 StageManager 의존에 ModuleService가 없어
@@ -23,6 +27,10 @@ var _logger: BokoLog
 var _session: StageSession = null
 var _session_serial: int = 0
 var _opened_program_json: String = ""   # 열 때의 편집 원본(바뀌었을 때만 초안을 쓴다)
+var _drafted_json: String = ""          # 마지막으로 put_draft한 편집 원본("" = 이 세션에서 아직 없음)
+var _draft_due_msec: int = -1           # 초안 디바운스 만기(-1 = 기다리는 것 없음)
+
+const DRAFT_DEBOUNCE_MS: int = 1500
 
 
 func _init(registry: WorldRegistry, blocks: BlockRegistry, mechanics: MechanicRegistry, save: SaveManager,
@@ -89,9 +97,13 @@ func open_stage(stage_id: StringName) -> Result:
 	var attempt := AttemptInfo.new()
 	attempt.attempt_index = _progress().get_stage_attempts(stage_id) + 1
 	_session_serial += 1
-	var session := StageSession.new(stage, world_id, program, BoardSimulation.new(), attempt, _session_serial)
+	var session := StageSession.new(stage, world_id, program, _make_world(stage), attempt, _session_serial)
+	session.attach_engine(_blocks, _mechanics, _clock, _logger)
+	session.program_changed.connect(_on_program_changed)
 	_session = session
 	_opened_program_json = _program_json(program)
+	_drafted_json = ""
+	_draft_due_msec = -1
 	_log_info("stage opened", {"stage_id": String(stage_id), "serial": _session_serial})
 	stage_opened.emit(session)
 	return Result.success(session)
@@ -109,6 +121,9 @@ func close_stage(reason: StringName = &"leave") -> void:
 		return
 	var session: StageSession = _session
 	_session = null
+	_draft_due_msec = -1
+	if session.program_changed.is_connected(_on_program_changed):
+		session.program_changed.disconnect(_on_program_changed)
 	var controller: ExecutionController = session.get_controller()
 	if controller != null:
 		controller.close()
@@ -116,16 +131,65 @@ func close_stage(reason: StringName = &"leave") -> void:
 	var sid: StringName = session.stage.stage_id
 	if program != null and _save != null:
 		var now_json: String = _program_json(program)
-		if now_json != "" and now_json != _opened_program_json:
+		# 바뀌었으면(또는 이 세션에서 디바운스 초안을 이미 넣었는데 지금 값과 다르면) 지금 원본을 초안으로 + 즉시 저장
+		if now_json != "" and (now_json != _opened_program_json or (_drafted_json != "" and _drafted_json != now_json)):
 			_save.put_draft(sid, program.to_dict())
 			_save.save_now(&"stage_leave")
 	session.mark_closed()
 	_opened_program_json = ""
+	_drafted_json = ""
 	_log_info("stage closed", {"stage_id": String(sid), "reason": String(reason)})
 	stage_closed.emit(sid, reason)
 
 
+## 초안 디바운스 만기 확인 — Main이 매 프레임(SaveManager.poll과 같은 자리, ARCHITECTURE §7.1 Main 행). 만기면 put_draft 1회
+func poll() -> void:
+	if _draft_due_msec < 0 or _session == null or _clock == null:
+		return
+	if _clock.now_msec() >= _draft_due_msec:
+		_flush_draft()
+
+
+## (보조 — 시험·진단) 초안 디바운스가 기다리는 중인가
+func is_draft_pending() -> bool:
+	return _draft_due_msec >= 0
+
+
 # ------------------------------------------------------------------------------------------------
+func _on_program_changed() -> void:
+	if _session == null:
+		return
+	if _clock == null:
+		_flush_draft()                      # 시계 없는 조립(P1 단위 시험) — 디바운스 없이 바로
+		return
+	_draft_due_msec = _clock.now_msec() + DRAFT_DEBOUNCE_MS
+
+
+## 지금 편집 원본을 초안으로(SaveManager.put_draft = 메모리 + 30 s 저장 디바운스). 열 때와 같거나 마지막 초안과 같으면 쓰지 않는다
+func _flush_draft() -> void:
+	_draft_due_msec = -1
+	if _session == null or _save == null or _session.get_program() == null:
+		return
+	var now_json: String = _program_json(_session.get_program())
+	if now_json == "" or now_json == _drafted_json or (_drafted_json == "" and now_json == _opened_program_json):
+		return
+	_save.put_draft(_session.stage.stage_id, _session.get_program().to_dict())
+	_drafted_json = now_json
+
+
+## 세션 월드 = BoardSimulation.from_stage(실제 보드 — P3-B). 만들 수 없으면 빈 보드 + WARN(세션은 연다 — 메모 N-G04)
+func _make_world(stage: StageDefinition) -> ProgramWorldPort:
+	if _mechanics != null:
+		var r: Result = BoardSimulation.from_stage(stage, _mechanics)
+		if r.ok and r.value != null:
+			return r.value
+		if _logger != null:
+			_logger.warn(&"exec", "stage board could not be built; the session opens without a board",
+					{"code": "stage_board_invalid", "stage_id": String(stage.stage_id),
+					"reason": String(r.error.code) if r.error != null else ""})
+	return BoardSimulation.new()
+
+
 ## 진행 읽기는 SaveManager.get_progress_view() 한 곳(§5.14.7 — F-06). 저장이 없으면 빈 진행.
 func _progress() -> ProgressView:
 	return _save.get_progress_view() if _save != null else ProgressView.new()

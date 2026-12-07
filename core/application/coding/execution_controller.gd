@@ -62,6 +62,8 @@ var _pending_command: Command = null
 var _pending_outcome: CommandOutcome = null
 var _noted_seq: int = -1
 var _warnings: Array[FailureInfo] = []
+var _last_statement_id: String = ""      # 마지막 보이는 단계(node_entered)의 문장 — goals_not_met의 "여기서 끝났어"(CE §10.3·EC-G2)
+var _last_command_seq: int = -1          # 마지막으로 디스패치한 명령 seq(없으면 −1)
 var _blocks_used: int = 0
 var _last_report: RunReport = null
 var _ending_success: bool = false
@@ -300,6 +302,7 @@ func tick(_delta: float) -> void:
 		match r.kind:
 			&"advanced":
 				if r.visible:
+					_last_statement_id = r.statement_id
 					node_entered.emit(r.statement_id, _generation)
 				if r.phase == &"loop_head" and _is_forever(r.node_id) and _check_goals():
 					break
@@ -309,6 +312,7 @@ func tick(_delta: float) -> void:
 					_set_state(State.PAUSED)
 					break
 			&"command":
+				_last_statement_id = r.statement_id
 				node_entered.emit(r.statement_id, _generation)
 				_dispatch(r.command)
 			&"finished":
@@ -395,6 +399,8 @@ func _start_run(started_by: StringName, mode: State, program: ProgramModel, expl
 	_pending_command = null
 	_pending_outcome = null
 	_noted_seq = -1
+	_last_statement_id = ""
+	_last_command_seq = -1
 	_real_ms = 0
 	_norm_ms = 0.0
 	_watch_ms = 0
@@ -480,6 +486,7 @@ func _accumulate(dt: int) -> void:
 ## VM 명령 → 상태 WAITING 먼저 → 디스패치(InstantPresenter면 같은 호출 안에서 완료되어 상태가 이미 돌아와 있다 — 재귀 아님)
 func _dispatch(command: Command) -> void:
 	command.generation = _generation
+	_last_command_seq = command.seq
 	_pending_seq = command.seq
 	_pending_command = command
 	_pending_outcome = null
@@ -577,7 +584,10 @@ static func _all_met(goals: Array[GoalStatus], allow_empty: bool) -> bool:
 	return true
 
 
-## EC-G2: 프로그램 끝 — 목표 모두 충족(목표 없음 포함 — C-12) = 성공, 아니면 goals_not_met
+## EC-G2: 프로그램 끝 — 목표 모두 충족(목표 없음 포함 — C-12) = 성공, 아니면 goals_not_met.
+## FailureInfo는 StageEvaluator.goals_not_met_failure(P3-B — 첫 미달 목표의 변형 키·인수·끝 칸)가 만들고, 그 함수가 비워 둔
+## "어느 블록·몇 번째 명령"을 여기서 채운다: node_id = 마지막 보이는 단계의 문장(CE §10.3 "마지막 블록 옆 '여기서 끝났어'"),
+## command_seq = 마지막 명령(없으면 −1). (P3-E의 임시 대체 경로는 P3-G 단계 3에서 걷어 냈다.)
 func _on_vm_finished() -> void:
 	var goals: Array[GoalStatus] = _world.evaluate_goals()
 	if _exploration:
@@ -587,20 +597,11 @@ func _on_vm_finished() -> void:
 		_conclude(&"finished", null, true)
 		return
 	var f: FailureInfo = StageEvaluator.goals_not_met_failure(goals, _world.snapshot())
-	if f == null:
-		f = _goals_not_met_fallback(goals)
+	if f == null:                                                # 미달인데 null = 목표 목록에 null 칸(방어) — 코드만
+		f = FailureInfo.make(FailureCodes.GOALS_NOT_MET)
+	f.node_id = _last_statement_id
+	f.command_seq = _last_command_seq
 	_conclude(&"finished", f, false)
-
-
-## StageEvaluator.goals_not_met_failure가 아직 값을 주지 않을 때(구현 P3-B)의 최소 FailureInfo — 첫 미달 목표의 변형 키
-static func _goals_not_met_fallback(goals: Array[GoalStatus]) -> FailureInfo:
-	var f: FailureInfo = FailureInfo.make(FailureCodes.GOALS_NOT_MET)
-	for g: GoalStatus in goals:
-		if g != null and not g.satisfied:
-			f.message_key = "core.fail.goals_not_met." + String(g.type)
-			f.message_args = {"goal_index": g.goal_index, "goal_type": String(g.type)}
-			break
-	return f
 
 
 ## 결과 확정(EC-END1): 보고서 → ENDING → run_concluded 1회 → present_outcome

@@ -12,6 +12,12 @@ extends Node3D
 ## glow는 퍼즐 SubViewport에서 끈다(스파이크: high glow를 켜면 own_world_3d SubViewport 화소 81 %가 순백 — 하늘이 하얗게 날아가고 보드가 번짐.
 ##   세기 0.3·부드러운 빛으로 바꿔도 같음). §6 표 "high glow 켬(약하게)"와 다름 — 메모 N-C16, 정본 반영 요청.
 ## 시작 소개(UI_UX_SPEC §4.7): 처음 트리에 들어오면 카메라가 보코 가까이에서 보드 전체로 1.2 s + 목표·아이템이 차례로 반짝(누르면 건너뜀 — 화면이 skip_intro).
+## **엔진 연결(P3-G 단계 3 — N-C14)**: setup에서 어댑터를 만든 뒤 session.bind_presenter(어댑터) 1회(세션이 디스패처·디버거·컨트롤러를 만들고
+## prepare — 보드가 처음 자리로 sync_to). _process가 매 프레임 controller.tick(delta)(CE §6.7 — 여기 한 곳에서만). 이 노드는 PAUSABLE이라
+## 트리 일시정지 동안 tick·트윈이 함께 멈춘다. 실행 중 게임 상태 변화(CE §6.9): GameManager.overlay_changed(PAUSED) → pause/resume(&"menu")
+## (트리는 만지지 않는다 — R-18) · 창 포커스 잃음 → 설정 gameplay.auto_pause_on_focus_loss면 pause/resume(&"focus") · 속도 = 설정
+## gameplay.execution_speed(바뀌면 다시 — 다음 트윈부터, LIM-T5). 세션 닫기(close_stage)는 GameManager 몫(GM-4·R-19) — 이 노드는 부르지 않는다.
+## teardown()(SceneManager S2 ①): 진행 중 트윈을 죽이고 구독을 끊는다.
 
 const BOKO_RIG_KEY: String = "core.rig.boko"
 ## 조명(허브와 같은 값 — P2-A N-A15 실측: Compatibility에서 팔레트 색이 맞게)
@@ -34,6 +40,9 @@ var _camera: CameraController = null
 var _environment: WorldEnvironment = null
 var _sun: DirectionalLight3D = null
 var _quality: StringName = QualityPresets.DEFAULT_QUALITY
+var _controller: ExecutionController = null
+var _menu_paused: bool = false
+var _focus_paused: bool = false
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -47,6 +56,10 @@ func _ready() -> void:
 	_build()
 	if _services != null and _services.events != null and not _services.events.settings_changed.is_connected(_on_settings_changed):
 		_services.events.settings_changed.connect(_on_settings_changed)
+	if _services != null and _services.game != null and not _services.game.overlay_changed.is_connected(_on_overlay_changed):
+		_services.game.overlay_changed.connect(_on_overlay_changed)
+		if _services.game.has_overlay(GameState.Overlay.PAUSED):
+			_on_overlay_changed(GameState.Overlay.PAUSED, true)
 	_camera.frame_board(_preset(), _presenter.get_board_view().get_board_size())   # 트리 안 = 실제 뷰포트 비율로 다시 맞춤
 	_apply_settings_quality()                                                      # 그림자 거리가 카메라 맞춤을 쓴다 — 맞춘 뒤에
 	if not _intro_done:
@@ -56,8 +69,38 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _services != null and _services.events != null and _services.events.settings_changed.is_connected(_on_settings_changed):
-		_services.events.settings_changed.disconnect(_on_settings_changed)
+	_disconnect_services()
+
+
+## 매 프레임 실행 엔진 한 박자(CE §6.7 — delta는 시간 판정에 쓰지 않는다, LIM-T0). 트리 일시정지 중에는 불리지 않는다(PAUSABLE)
+func _process(delta: float) -> void:
+	if _controller != null:
+		_controller.tick(delta)
+
+
+## 창 포커스(CE §6.9): 설정 auto_pause_on_focus_loss(기본 true)면 잃을 때 pause(&"focus"), 돌아오면 resume(&"focus")
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if _controller != null and _auto_pause_on_focus_loss() and not _focus_paused:
+				_focus_paused = true
+				_controller.pause(&"focus")
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			if _controller != null and _focus_paused:
+				_focus_paused = false
+				_controller.resume(&"focus")
+
+
+## SceneManager S2 ① — 떠나기 전에: 진행 중 트윈을 모두 죽이고(완료 신호 없음) 구독을 끊는다. 세션·컨트롤러 닫기는 GameManager(GM-4)
+func teardown() -> void:
+	if is_instance_valid(_presenter):
+		_presenter.sync_to(null)
+	_disconnect_services()
+
+
+## 이 보드의 실행 컨트롤러(session.bind_presenter의 값 — 세션이 없으면 null)
+func get_controller() -> ExecutionController:
+	return _controller
 
 
 ## 이 보드의 CommandPresenterPort 실구현(StageSession.bind_presenter에 넘긴다 — ARCHITECTURE §5.3·§5.14.5)
@@ -134,6 +177,9 @@ func _build() -> void:
 	add_child(_presenter)
 	_presenter.build(stage, snapshot, rig, _library, factory)
 	_adapter = BoardPresenterAdapter.new(_presenter)
+	if _session != null:
+		_controller = _session.bind_presenter(_adapter)
+		_apply_settings_speed()
 	_build_environment()
 	_camera = CameraController.new()
 	_camera.name = "CameraRig"
@@ -188,3 +234,42 @@ func _apply_settings_quality() -> void:
 func _on_settings_changed(section: StringName) -> void:
 	if section == &"display":
 		_apply_settings_quality()
+	elif section == &"gameplay":
+		_apply_settings_speed()
+
+
+## 설정 gameplay.execution_speed → controller.set_speed(0.5~3.0으로 잘림 — LIM-T5, 다음 트윈부터)
+func _apply_settings_speed() -> void:
+	if _controller == null or _services == null or _services.settings == null or not _services.settings.is_loaded():
+		return
+	var v: Variant = _services.settings.get_settings().get_value("gameplay", "execution_speed")
+	if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
+		_controller.set_speed(float(v))
+
+
+func _auto_pause_on_focus_loss() -> bool:
+	if _services == null or _services.settings == null or not _services.settings.is_loaded():
+		return true
+	var v: Variant = _services.settings.get_settings().get_value("gameplay", "auto_pause_on_focus_loss")
+	return bool(v) if typeof(v) == TYPE_BOOL else true
+
+
+## 일시정지 메뉴(T14) — 퍼즐 화면은 실행만 멈추고 이어 간다(GM-7). 트리 정지·해제는 Main
+func _on_overlay_changed(overlay: GameState.Overlay, active: bool) -> void:
+	if overlay != GameState.Overlay.PAUSED or _controller == null:
+		return
+	if active and not _menu_paused:
+		_menu_paused = true
+		_controller.pause(&"menu")
+	elif not active and _menu_paused:
+		_menu_paused = false
+		_controller.resume(&"menu")
+
+
+func _disconnect_services() -> void:
+	if _services == null:
+		return
+	if _services.events != null and _services.events.settings_changed.is_connected(_on_settings_changed):
+		_services.events.settings_changed.disconnect(_on_settings_changed)
+	if _services.game != null and _services.game.overlay_changed.is_connected(_on_overlay_changed):
+		_services.game.overlay_changed.disconnect(_on_overlay_changed)

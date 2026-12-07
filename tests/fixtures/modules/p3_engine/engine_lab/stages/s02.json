@@ -1,0 +1,141 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "engine_lab.s02",
+  "mission_id": "engine_lab.m01",
+  "kind": "normal",
+  "title_key": "engine_lab.stage.s02.title",
+  "briefing_key": "engine_lab.stage.s02.briefing",
+  "learning": {
+    "objectives": [
+      "engine_lab.obj_engine"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      5,
+      2
+    ],
+    "tiles": [
+      ".....",
+      "_~_~_"
+    ]
+  },
+  "entities": [
+    {
+      "id": "gem_1",
+      "type": "gem",
+      "cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+        3,
+        0
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "collect_all",
+        "entity_type": "gem"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          4,
+          0
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "wait",
+      "interact"
+    ]
+  },
+  "par": {
+    "blocks": 3,
+    "commands": 5
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "engine_lab.stage.s02.hint.1"
+    },
+    {
+      "level": 2,
+      "text_key": "engine_lab.stage.s02.hint.2"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            },
+            "node_id": "n1"
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            },
+            "node_id": "n3"
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 5
+      },
+      "note": "P3 견본(IT-CE-01·15 변형) — 3별 기준 해답"
+    }
+  ]
+}

@@ -16,6 +16,8 @@ extends Node3D
 ## 속도 = Tween.set_speed_scale + rig.set_playback_speed(다음 명령부터 — LIM-T5). 트리 일시정지 = Tween도 멈춘다(바운드 노드 PAUSABLE).
 
 signal presentation_finished(generation: int, command_seq: int)
+## (P3-G 단계 3) 명령 하나의 표현을 시작했다 — 받은 이벤트열 그대로(관찰용: IT-CE의 "이벤트 순서대로 표현"·화면 오버레이가 쓸 수 있다)
+signal command_started(events: Array[SimulationEvent], generation: int, command_seq: int)
 
 ## 1배속 길이(초) — GAME_DESIGN §3.3
 const WALK_SEC: float = 0.45
@@ -177,6 +179,7 @@ func play_command(events: Array[SimulationEvent], generation: int, command_seq: 
 	tw.tween_interval(float(p["total"]))
 	tw.chain().tween_callback(_finish.bind(generation, command_seq, tw))
 	_active.append({"tween": tw, "g": generation, "seq": command_seq})
+	command_started.emit(events, generation, command_seq)
 
 
 ## 성공·실패 연출(command_seq = −1로 완료) — LIM-T6 밖(ENDING은 시간 한도를 세지 않음 — LIM-T3)

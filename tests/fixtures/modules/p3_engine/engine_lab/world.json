@@ -1,0 +1,80 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "engine_lab",
+  "tagline_key": "engine_lab.world.tagline",
+  "map": {
+    "order": 1,
+    "map_anchor": "island_1"
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#8fd3ff",
+      "sky_bottom": "#e9f8ff",
+      "tile_top": "#7bd36a",
+      "tile_side": "#b07d4f",
+      "accent": "#ffcf4a",
+      "fog": "#dff3ff"
+    },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": null
+  },
+  "npcs": [
+    {
+      "npc_id": "engine_lab.npc_pip",
+      "name_key": "engine_lab.npc.npc_pip.name",
+      "rig": "core.rig.npc_basic",
+      "hub_anchor": "NpcPip",
+      "idle_line_keys": [
+        "engine_lab.npc.npc_pip.idle.1"
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "engine_lab.m01",
+      "npc_id": "engine_lab.npc_pip",
+      "title_key": "engine_lab.mission.m01.title",
+      "intro_keys": [
+        "engine_lab.mission.m01.intro.1"
+      ],
+      "outro_keys": [],
+      "stage_ids": [
+        "engine_lab.s01",
+        "engine_lab.s02",
+        "engine_lab.s03",
+        "engine_lab.s04",
+        "engine_lab.s05",
+        "engine_lab.s06",
+        "engine_lab.s07",
+        "engine_lab.s08"
+      ],
+      "unlock": null,
+      "rewards": null
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "engine_lab.obj_engine",
+      "category": "sequencing",
+      "level": 1,
+      "title_key": "engine_lab.obj.obj_engine.title",
+      "description_key": "engine_lab.obj.obj_engine.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": []
+}
