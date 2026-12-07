@@ -1,0 +1,300 @@
+class_name PaletteView
+extends Control
+## 팔레트(P3-F — UI_UX_SPEC §5.9·§4.3: 프로그램 영역 오른쪽 끝 열). 내용 = 스테이지 `palette.blocks`만 — 항목은 domain
+## `BlockRegistry.build_palette`(CE §2.6)가 만든 그대로(순서·켜짐·남은 개수·이유). 배우지 않은 블록은 보이지 않는다.
+## 묶음: 카테고리가 2개 이상이면 묶음마다 얇은 머리(32, 누를 수 없음). 함수를 만들면 "내 함수" 묶음이 맨 위(§5.10 — 부르기 타일).
+## 타일 = [아이콘][이름] 248×64(Compact 176×64) 발판 — 블록과 같은 카테고리 색. 남은 개수 배지 "×2", 0 또는 꺼짐 = 흐림 + 자물쇠 +
+## 툴팁(이유 키). 길면 ▲▼(64×64) + 휠(자동 스크롤 없음 — 아이가 잃어버리지 않게).
+## 누르기·끌기·"해 보기"는 handler(BlockEditor)가 해석한다(같은 편집 연산 — §5.2).
+
+const CATEGORY_KEY_PREFIX: String = "core.editor.category."
+const SCROLL_STEP: float = 76.0
+
+var handler: Callable = Callable()
+var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → BlockEditor. 처리했으면 true
+var tiles: Array[BlockView.Part] = []
+var keyboard_index: int = -1
+var _m: BlockView.Metrics = null
+var _header: HBoxContainer = null
+var _scroll: ScrollContainer = null
+var _list: VBoxContainer = null
+var _up: BlockView.Part = null
+var _down: BlockView.Part = null
+var _dimmed: bool = false
+
+
+func _init() -> void:
+	name = "PaletteView"
+	focus_mode = Control.FOCUS_ALL                 # Tab 정지점 하나(§5.11)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE     # 누름은 타일이 받는다(UX 검사기가 타일을 재게)
+	clip_contents = true
+	var col := VBoxContainer.new()
+	col.name = "Column"
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 12.0
+	col.offset_top = 8.0
+	col.offset_right = -12.0
+	col.offset_bottom = -8.0
+	col.add_theme_constant_override(&"separation", 12)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	_header = HBoxContainer.new()
+	_header.name = "Header"
+	_header.custom_minimum_size = Vector2(0.0, 64.0)
+	_header.add_theme_constant_override(&"separation", 12)
+	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_header)
+	_header.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "blocks.svg", 32.0))
+	var title := Label.new()
+	title.text = "core.ui.palette.title"
+	title.theme_type_variation = &"MessageLabel"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.clip_text = true
+	_header.add_child(title)
+	_up = _scroll_button("up.svg", -1, "core.editor.tool.up")
+	_header.add_child(_up)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Scroll"
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.focus_mode = Control.FOCUS_NONE
+	col.add_child(_scroll)
+	_list = VBoxContainer.new()
+	_list.name = "Tiles"
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override(&"separation", 12)
+	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scroll.add_child(_list)
+	var foot := HBoxContainer.new()
+	foot.name = "Footer"
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(foot)
+	_down = _scroll_button("down.svg", 1, "core.editor.tool.down")
+	foot.add_child(_down)
+
+
+func _scroll_button(icon: String, dir: int, tip: String) -> BlockView.Part:
+	var b := BlockView.Part.new(&"tool", &"tool")
+	b.name = "ScrollUp" if dir < 0 else "ScrollDown"
+	b.fill = UiTokens.PAPER
+	b.side = UiTokens.DISABLED_BG
+	b.min_size = Vector2(64.0, 64.0)
+	b.set_pad(12.0, 6.0, 12.0, 12.0)
+	b.tooltip_text = tip
+	b.payload = dir
+	b.handler = _on_scroll_button
+	b.add_child(BlockView.icon_stone(BlockView.ICON_DIR + icon, 28.0))
+	return b
+
+
+func _on_scroll_button(part: Control, event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		part.accept_event()
+		scroll_by(SCROLL_STEP * float(int((part as BlockView.Part).payload)))
+
+
+func scroll_by(px: float) -> void:
+	_scroll.scroll_vertical = int(_scroll.scroll_vertical + px)
+
+
+## 항목으로 타일을 다시 만든다. registry = 블록 모양·색·이름, program = 함수 그림 이름(부르기 타일)
+func build(items: Array[PaletteItem], registry: BlockRegistry, program: ProgramModel, m: BlockView.Metrics) -> void:
+	_m = m
+	for c: Node in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	tiles.clear()
+	var mine: Array[PaletteItem] = []
+	var rest: Array[PaletteItem] = []
+	for it: PaletteItem in items:
+		if it.block_id == &"function_call" and it.is_dynamic:
+			mine.append(it)
+		else:
+			rest.append(it)
+	var cats: Array[StringName] = []
+	for it: PaletteItem in rest:
+		if not cats.has(it.category):
+			cats.append(it.category)
+	var show_heads: bool = cats.size() + (1 if not mine.is_empty() else 0) >= 2
+	if not mine.is_empty():
+		if show_heads:
+			_list.add_child(_group_head("core.editor.functions.title", BlockView.ICON_DIR + "functions.svg"))
+		for it: PaletteItem in mine:
+			_list.add_child(_tile(it, registry, program))
+	var last_cat: StringName = &""
+	for it: PaletteItem in rest:
+		if show_heads and it.category != last_cat:
+			_list.add_child(_group_head(CATEGORY_KEY_PREFIX + String(it.category), ""))
+			last_cat = it.category
+		_list.add_child(_tile(it, registry, program))
+	set_dimmed(_dimmed)
+	if keyboard_index >= tiles.size():
+		keyboard_index = tiles.size() - 1
+	_refresh_keyboard()
+
+
+func _group_head(key: String, icon: String) -> Control:
+	var h := HBoxContainer.new()
+	h.name = "Group_" + key.get_slice(".", key.get_slice_count(".") - 1)
+	h.custom_minimum_size = Vector2(0.0, 32.0)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override(&"separation", 6)
+	if not icon.is_empty():
+		h.add_child(BlockView.icon_stone(icon, 20.0))
+	var l := Label.new()
+	l.text = key
+	l.theme_type_variation = &"CaptionLabel"
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	return h
+
+
+func _tile(it: PaletteItem, registry: BlockRegistry, program: ProgramModel) -> BlockView.Part:
+	var def: BlockDefinition = registry.get_block(it.block_id) if registry != null else null
+	var cs: Array[Color] = BlockView.colors_of(def)
+	var t := BlockView.Part.new(&"palette", &"tile")
+	t.name = "Tile_" + String(it.block_id) + ("_" + str(it.preset_params.get("function_id", "")) if it.is_dynamic else "")
+	t.block_id = it.block_id
+	t.payload = it
+	t.fill = cs[0]
+	t.side = cs[1]
+	t.handler = handler
+	t.min_size = Vector2(176.0 if _m.compact else 248.0, 64.0)
+	t.set_pad(8.0 if _m.compact else 10.0, 5.0, 8.0 if _m.compact else 10.0, 11.0)
+	t.gap = 6.0 if _m.compact else 8.0
+	t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var label_key: String = def.name_key if def != null else String(it.block_id)
+	var icon: String = def.icon if def != null else ""
+	if it.block_id == &"function_call" and it.is_dynamic:
+		label_key = BlockView.function_label(program, str(it.preset_params.get("function_id", "")))
+		icon = BlockView.preset_icon(label_key)
+	t.add_child(BlockView.icon_stone(icon, 24.0 if _m.compact else _m.icon * 0.8))
+	if _m.compact:
+		var two := TwoLineName.new()                               # Compact 2줄 허용(§5.9) — 띄어쓰기에서만 나눈다
+		two.theme_type_variation = &"MessageLabel"
+		two.add_theme_font_size_override(&"font_size", _m.font - 2)
+		two.add_theme_color_override(&"font_color", cs[2])
+		two.custom_minimum_size = Vector2(118.0, 0.0)
+		two.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		two.set_key(label_key)
+		t.add_child(two)
+	else:
+		var name_l: Label = BlockView.name_label(label_key, cs[2], _m.font)
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.add_child(name_l)
+	if it.remaining >= 0:
+		t.add_child(BlockView.plain_label("×%d" % it.remaining, cs[2], UiTokens.FONT_CAPTION))
+	if not it.enabled:
+		t.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 20.0))
+		t.tooltip_text = it.disabled_reason_key if not it.disabled_reason_key.is_empty() else "core.ui.palette.limit_reached"
+	elif def != null:
+		t.tooltip_text = def.description_key
+	tiles.append(t)
+	return t
+
+
+## 실행 중 60 % 흐림(§6.6) · 한도 도달 70 % 흐림(§5.8)
+func set_dimmed(on: bool) -> void:
+	_dimmed = on
+	for t: BlockView.Part in tiles:
+		var it: PaletteItem = t.payload as PaletteItem
+		t.dim = on or (it != null and not it.enabled)
+		t.queue_redraw()
+
+
+func find_tile(block_id: StringName, function_id: String = "") -> BlockView.Part:
+	for t: BlockView.Part in tiles:
+		var it: PaletteItem = t.payload as PaletteItem
+		if it != null and it.block_id == block_id and (function_id.is_empty() or str(it.preset_params.get("function_id", "")) == function_id):
+			return t
+	return null
+
+
+## 키보드(§5.11): ↑↓ = 고르기(켜진 타일만), 보이게 스크롤
+func move_keyboard(dir: int) -> void:
+	if tiles.is_empty():
+		return
+	var i: int = keyboard_index
+	for _n: int in range(tiles.size()):
+		i = clampi(i + dir, 0, tiles.size() - 1) if i >= 0 else 0
+		var it: PaletteItem = tiles[i].payload as PaletteItem
+		if it != null and it.enabled:
+			break
+	keyboard_index = i
+	_refresh_keyboard()
+	_scroll.ensure_control_visible(tiles[i])
+
+
+func keyboard_tile() -> BlockView.Part:
+	return tiles[keyboard_index] if keyboard_index >= 0 and keyboard_index < tiles.size() else null
+
+
+func _refresh_keyboard() -> void:
+	for i: int in range(tiles.size()):
+		tiles[i].selected = i == keyboard_index and has_focus()
+		tiles[i].queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_FOCUS_ENTER:
+		if keyboard_index < 0 and not tiles.is_empty():
+			keyboard_index = 0
+		_refresh_keyboard()
+		queue_redraw()
+	elif what == NOTIFICATION_FOCUS_EXIT:
+		_refresh_keyboard()
+		queue_redraw()
+
+
+func scroll_rect() -> Rect2:
+	return Rect2(_scroll.position + _scroll.get_parent_control().position, _scroll.size)
+
+
+func _draw() -> void:
+	draw_style_box(BlockView.box(UiTokens.PAPER, UiTokens.BORDER_SOFT, 24.0, 0.0, 2.0), Rect2(Vector2.ZERO, size))
+	if has_focus():
+		BlockView.outline(self, Rect2(Vector2.ZERO, size).grow(-2.0), UiTokens.INK, 3.0)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey and key_handler.is_valid() and bool(key_handler.call(event)):
+		accept_event()
+
+
+## 이름이 한 줄에 안 들어가면 **띄어쓰기에서** 두 줄로(한글 음절 사이에서 끊지 않게 — 엔진 줄바꿈은 음절 사이도 끊는다).
+## 키를 쥐고 언어가 바뀌면 다시 그린다(LocText와 같은 방식 — 화면 코드는 번역된 문장을 저장하지 않는다).
+class TwoLineName:
+	extends Label
+	var _key: String = ""
+
+	func _init() -> void:
+		auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	func set_key(key: String) -> void:
+		_key = key
+		_render()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE:
+			_render()
+
+	func _render() -> void:
+		var t: String = tr(_key) if not _key.is_empty() else ""
+		var font: Font = get_theme_font(&"font")
+		var fs: int = get_theme_font_size(&"font_size")
+		var limit: float = custom_minimum_size.x
+		if font != null and limit > 0.0 and t.contains(" ") and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x > limit:
+			var best: int = -1
+			var mid: float = float(t.length()) * 0.5
+			for i: int in range(t.length()):
+				if t[i] == " " and (best < 0 or absf(float(i) - mid) < absf(float(best) - mid)):
+					best = i
+			if best >= 0:
+				t = t.substr(0, best) + "\n" + t.substr(best + 1)
+		text = t

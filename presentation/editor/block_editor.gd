@@ -1,10 +1,15 @@
 class_name BlockEditor
 extends Control
-## [P3 단계 0 스텁 — 구현 P3-F] 블록 편집기(ARCHITECTURE §3.2, UI_UX_SPEC §5). 편집 연산은 ProgramModel에 맡기고(§5.13 첫 두 줄 —
-## 신호가 아니라 ProgramModel·BlockRegistry 호출), 실행은 직접 부르지 않고 의도 신호만 낸다 — 화면 루트(CodingEditorScreen)가
-## ExecutionController로 중계한다(REQ-BLOCK-040, UI_UX_SPEC §5.13).
-## 신호 이름 = UI_UX_SPEC §5.13 + PHASE3_PLAN(instant_requested·record_toggled — CODING_ENGINE §11 "▶ 해 보기"·§11.4 "● 기록하기").
-## 시그니처 = ARCHITECTURE v0.9.6 §7.2(Queen D-057 CR-10).
+## 블록 편집기(P3-F — ARCHITECTURE §7.2 표현 경계 · UI_UX_SPEC §5 · CODING_ENGINE §3). 프로그램 영역(가운데 열)과 팔레트(오른쪽 끝 열)를
+## **나란히** 둔다(D-055 OD-13 · §4.1). 편집은 모두 ProgramModel 편집 API(EditOp — CE §3.2)로만 하고 규칙을 다시 만들지 않는다:
+##   어디에 놓을 수 있나 = ProgramModel.drop_targets(끌기 시작 때 한 번) · 가장 가까운 자리 = DropResolver(§5.3 수치) ·
+##   탭 자리 = ProgramModel.tap_target(ED-CUR3) · 커서 = get_cursor/set_cursor(ED-CUR) · 블록 수 = count_blocks(registry) ·
+##   팔레트 = BlockRegistry.build_palette(CE §2.6) · 되돌리기 = undo/redo(ED-U).
+## 끌어다 놓기와 눌러서 넣기는 **같은 연산**(insert_node — §5.2, REQ-BLOCK-002). 놓을 수 없는 곳에 놓으면 연산을 만들지 않고 블록이
+## 제자리로 돌아간다(ED-R2 — 떠 있는 블록 없음). 실행은 직접 부르지 않고 의도 신호만 낸다 — 화면 루트(CodingEditorScreen)가
+## ExecutionController로 중계한다(REQ-BLOCK-040, §5.13). 시그니처 = ARCHITECTURE §7.2(Queen D-057 CR-10).
+## 만들기: `BlockEditor.new()`(씬 없이 코드로 조립 — 화면이 사각형을 준다). 크기에 따라 Regular/Compact(§4.2 — 논리 너비 ≥ 1760 그리고
+## 높이 ≥ 900이면 Regular)를 스스로 고르고 팔레트 너비 L(§4.2 표)을 정한다.
 
 ## 편집 → 초안 저장 디바운스(StageManager — UI_UX_SPEC §5.13)
 signal program_changed()
@@ -18,21 +23,1756 @@ signal instant_requested(program: ProgramModel)
 ## "● 기록하기" 토글(CODING_ENGINE §11.4)
 signal record_toggled(enabled: bool)
 
+const REGULAR_MIN := Vector2(1760.0, 900.0)
+const FLY_SEC: float = 0.25          # 탭 추가 — 팔레트에서 커서 자리까지 날아감(§5.2)
+const RETURN_SEC: float = 0.2        # 놓을 곳이 없으면 제자리로(§5.3)
+const SHRINK_SEC: float = 0.2        # 지우기 "뿅"(§5.7)
+const SNAP_SEC: float = 0.08         # 끼워지는 움직임(§5.2)
+const FLASH_SEC: float = 0.2         # 움직임 줄이기 = 자리만 반짝(§7.7)
+const BUBBLE_SEC: float = 2.5
+const LIMIT_CODES: Array[StringName] = [&"block_limit", &"max_blocks", &"function_limit"]
+const WRAPPERS: Array[StringName] = [&"repeat_times", &"repeat_until", &"repeat_forever", &"if", &"if_else"]
 
-func bind(_program: ProgramModel, _registry: BlockRegistry, _palette: PaletteSpec, _limits: ExecutionLimits) -> void:
-	pass
+var program_area: ProgramAreaView = null
+var palette_view: PaletteView = null
+var popover: ParamPopover = null
+var picker: NamePicker = null
+var _program: ProgramModel = null
+var _registry: BlockRegistry = null
+var _palette: PaletteSpec = null
+var _limits: ExecutionLimits = null
+var _services: AppServices = null
+var _m: BlockView.Metrics = BlockView.Metrics.of(false)
+var _ctx: BlockView.Ctx = null
+var _items: Array[PaletteItem] = []
+var _locked: bool = false
+var _reduce_motion: bool = false
+var _record: bool = false
+var _selected_id: String = ""
+var _highlight_id: String = ""
+var _run_counts: Dictionary = {}
+var _columns: HBoxContainer = null
+var _layer: Control = null           # 끄는 유령·미리 보기·말풍선·도구 띠(맨 위)
+var _toolbar: GridContainer = null
+var _tools: Dictionary = {}          # action → Button
+var _try: BlockView.Part = null
+var _try_target: Variant = null      # PaletteItem 또는 node_id(String)
+var _wrap_menu: PanelContainer = null
+var _bubble: PanelContainer = null
+var _bubble_text: LocText = null
+var _bubble_button: Button = null
+var _bubble_action: StringName = &""
+var _bubble_t: float = 0.0
+var _last_notice: String = ""
+var _marker: DropMarker = null
+var _press: Dictionary = {}
+var _drag: Dictionary = {}
+var _drag_geometry: Dictionary = {}   # 후보 key → {kind, rect, rail_x}(끌기 시작 때 배치, 이 노드 좌표)
+var _cursor_dirty: int = 0
+var _popover_session: int = 0
 
 
-## 실행 중 편집 잠금(CODING_ENGINE §3.5 — UI_UX_SPEC §6.6)
-func set_locked(_locked: bool) -> void:
-	pass
+## 끄는 동안 자리 미리 보기(§5.2 "카테고리 색 50 % 점선 윤곽 + 레일 점") · 놓을 수 없는 자리(주황 + 이유 꼬리표)
+class DropMarker:
+	extends Control
+	var kind: StringName = &""        # gap · socket · ""
+	var ok: bool = true
+	var color: Color = Color.WHITE
+	var rect: Rect2 = Rect2()
+	var rail_x: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if kind == &"":
+			return
+		var edge: Color = Color(color, 0.9) if ok else UiTokens.OOPS_ORANGE
+		var face: Color = Color(color, 0.25) if ok else Color(UiTokens.OOPS_ORANGE, 0.2)
+		BlockView.draw_dashed_rect(self, rect, face, edge, 12.0, 3.0)
+		if kind == &"gap":
+			var c := Vector2(rail_x, rect.get_center().y)
+			draw_circle(c, 12.0, face)
+			draw_arc(c, 12.0, 0.0, TAU, 24, edge, 3.0, true)
 
 
-## 현재 실행 중인 블록 강조(UI_UX_SPEC §6.2 — 컨트롤러 node_entered의 node_id = statement_id)
-func highlight(_node_id: String) -> void:
-	pass
+func _init() -> void:
+	name = "BlockEditor"
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	_columns = HBoxContainer.new()
+	_columns.name = "Columns"
+	_columns.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_columns.add_theme_constant_override(&"separation", 16)
+	_columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_columns)
+	program_area = ProgramAreaView.new()
+	program_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	program_area.handler = _on_part_input
+	program_area.key_handler = _on_area_key
+	program_area.header_action.connect(_on_header_action)
+	program_area.variable_pressed.connect(_on_variable_pressed)
+	program_area.get_scroll().get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	_columns.add_child(program_area)
+	palette_view = PaletteView.new()
+	palette_view.handler = _on_part_input
+	palette_view.key_handler = _on_area_key
+	_columns.add_child(palette_view)
+	_layer = Control.new()
+	_layer.name = "Layer"
+	_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_layer)
+	_marker = DropMarker.new()
+	_marker.name = "DropMarker"
+	_marker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(_marker)
+	_toolbar = _make_toolbar()
+	_layer.add_child(_toolbar)
+	_try = BlockView.Part.new(&"try", &"try")
+	_try.name = "TryButton"
+	_try.min_size = Vector2(48.0, 48.0)
+	_try.set_pad(10.0, 8.0, 6.0, 8.0)
+	_try.tooltip_text = "core.ui.instant.try"
+	_try.handler = _on_part_input
+	_try.add_to_group(BlockView.AUX_GROUP)
+	var play := TextureRect.new()
+	play.texture = BlockView.texture(BlockView.ICON_DIR + "try.svg")
+	play.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	play.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	play.custom_minimum_size = Vector2(28.0, 28.0)
+	play.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_try.add_child(play)
+	_try.visible = false
+	_layer.add_child(_try)
+	_wrap_menu = _make_wrap_menu()
+	_layer.add_child(_wrap_menu)
+	_bubble = _make_bubble()
+	_layer.add_child(_bubble)
+	popover = ParamPopover.new()
+	popover.value_changed.connect(_on_popover_value)
+	popover.closed.connect(_on_popover_closed)
+	add_child(popover)
+	picker = NamePicker.new()
+	picker.picked.connect(_on_picked)
+	add_child(picker)
+	resized.connect(_on_resized)
 
 
-## 블록 배지: 마지막 실행 번호·횟수(UI_UX_SPEC §6.3 — ExecutionDebugger.get_block_run_counts()의 값)
-func show_run_counts(_counts: Dictionary) -> void:
-	pass
+func _ready() -> void:
+	palette_view.focus_next = palette_view.get_path_to(program_area)
+	program_area.focus_previous = program_area.get_path_to(palette_view)
+	_on_resized()
+
+
+# =====================================================================================================================
+# 정본 API(ARCHITECTURE §7.2)
+# =====================================================================================================================
+
+func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, limits: ExecutionLimits) -> void:
+	if _program != null and _program.changed.is_connected(_on_program_changed):
+		_program.changed.disconnect(_on_program_changed)
+	_cancel_drag(false)
+	_program = program
+	_registry = registry
+	_palette = palette
+	_limits = limits
+	_selected_id = ""
+	_highlight_id = ""
+	_run_counts = {}
+	if _program != null:
+		_program.set_edit_context(registry, palette, limits)
+		_program.set_read_only(_locked)
+		_program.changed.connect(_on_program_changed)
+	_rebuild()
+
+
+## 실행 중 편집 잠금(CODING_ENGINE §3.5 — UI_UX_SPEC §6.6): 흰 베일 · 팔레트 흐림 · 🔒 칩. 끌기·칩·되돌리기를 누르면 "멈추고 고쳐 볼까?"
+## + [멈추기](= stop_requested)
+func set_locked(locked: bool) -> void:
+	_locked = locked
+	if _program != null:
+		_program.set_read_only(locked)
+	if locked:
+		_cancel_drag(true)
+		popover.close()
+		picker.close()
+		_wrap_menu.visible = false
+		_try.visible = false
+	program_area.set_locked(locked)
+	palette_view.set_dimmed(locked)
+	_update_toolbar()
+	_refresh_history()
+
+
+## 현재 실행 중인 블록 강조(UI_UX_SPEC §6.2 — 컨트롤러 node_entered의 node_id = statement_id, 세대 대조는 화면 루트). "" = 지움
+func highlight(node_id: String) -> void:
+	_highlight_id = node_id
+	_apply_marks()
+	if not node_id.is_empty() and _ctx != null and _ctx.views.has(node_id):
+		program_area.ensure_visible((_ctx.views[node_id] as BlockView).head, _reduce_motion)
+
+
+## 블록 배지: 마지막 실행 번호·횟수(UI_UX_SPEC §6.3 — ExecutionDebugger.get_block_run_counts(): node_id → {count, last_visible_index})
+func show_run_counts(counts: Dictionary) -> void:
+	_run_counts = counts.duplicate(true)
+	_apply_marks()
+
+
+# =====================================================================================================================
+# 보조(정본에 없는 이름 — 메모 N-F-01): 설정 묶기 · 시험·코치 마크용 조회
+# =====================================================================================================================
+
+## 설정을 따라가게 묶는다(accessibility.reduce_motion — settings_changed에 다시). BoardFrame.bind_services와 같은 꼴
+func bind_services(services: AppServices) -> void:
+	_services = services
+	if services != null and services.events != null and not services.events.settings_changed.is_connected(_on_settings_changed):
+		services.events.settings_changed.connect(_on_settings_changed)
+	_read_settings()
+
+
+func set_reduce_motion(on: bool) -> void:
+	_reduce_motion = on
+	program_area.cursor.reduce_motion = on
+	program_area.counter.reduce_motion = on
+	popover.reduce_motion = on
+
+
+func get_program() -> ProgramModel:
+	return _program
+
+
+func is_compact() -> bool:
+	return _m.compact
+
+
+func is_locked() -> bool:
+	return _locked
+
+
+func is_recording() -> bool:
+	return _record
+
+
+func is_dragging() -> bool:
+	return not _drag.is_empty()
+
+
+func selected_node_id() -> String:
+	return _selected_id
+
+
+## 마지막으로 보인 안내 말풍선의 키(거절 이유 등) — 시험용
+func last_notice_key() -> String:
+	return _last_notice
+
+
+func palette_tile(block_id: StringName, function_id: String = "") -> Control:
+	return palette_view.find_tile(block_id, function_id)
+
+
+func block_head(node_id: String) -> Control:
+	if _ctx == null or not _ctx.views.has(node_id):
+		return null
+	return (_ctx.views[node_id] as BlockView).head
+
+
+func block_view(node_id: String) -> BlockView:
+	return _ctx.views.get(node_id, null) as BlockView if _ctx != null else null
+
+
+## 선택 도구 띠의 단추(remove · copy · wrap · unwrap)
+func selection_tool(action: StringName) -> Control:
+	return _tools.get(action, null) as Control
+
+
+func try_button() -> Control:
+	return _try
+
+
+func trash_area() -> Control:
+	return program_area.trash
+
+
+## 실행 전 검증 문제 표시(UI_UX_SPEC §6.7 — 화면 루트가 prepare()/instant_run()의 목록을 넘긴다): 오류 블록(또는 빈 ◇ 칸)마다 주황
+## 테두리, 말풍선은 **첫 오류 하나**에만(머리 "아직 준비가 덜 됐어"는 V의 실행 버튼 쪽 — 여기는 core.validate.<code> 한 문장).
+## 경고(severity = warning)는 실행을 막지 않으므로 표시하지 않는다. 다음 편집(다시 만들기)에서 지워진다. 빈 목록 = 지우기
+func show_issues(issues: Array[ValidationIssue]) -> void:
+	if _ctx == null:
+		return
+	for p: Variant in _ctx.parts:
+		if is_instance_valid(p):
+			(p as BlockView.Part).flagged = false
+			(p as BlockView.Part).queue_redraw()
+	for v: Variant in _ctx.views.values():
+		if is_instance_valid(v):
+			(v as BlockView).head.flagged = false
+			(v as BlockView).head.queue_redraw()
+	var first: Control = null
+	var first_issue: ValidationIssue = null
+	for it: ValidationIssue in issues:
+		if it.severity != &"error":
+			continue
+		var target: Control = null
+		if not it.slot.is_empty() and not it.node_id.is_empty():
+			target = _find_socket(it.node_id, StringName(it.slot))
+		if target == null and not it.node_id.is_empty() and _ctx.views.has(it.node_id):
+			target = (_ctx.views[it.node_id] as BlockView).head
+		if target == null:
+			continue
+		(target as BlockView.Part).flagged = true
+		target.queue_redraw()
+		if first == null:
+			first = target
+			first_issue = it
+	if first != null:
+		program_area.ensure_visible(first, _reduce_motion)
+		_show_bubble(first_issue.message_key, _rect_of(first), &"", BUBBLE_SEC * 2.0, first_issue.message_args)
+
+
+## 블록 수(칩과 같은 수 — count_blocks)
+func block_count() -> int:
+	return _program.count_blocks(_registry) if _program != null else 0
+
+
+# =====================================================================================================================
+# 다시 만들기
+# =====================================================================================================================
+
+func _on_resized() -> void:
+	var vp: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(1920.0, 1080.0)
+	var compact: bool = vp.x < REGULAR_MIN.x or vp.y < REGULAR_MIN.y
+	var w: float = vp.x
+	var pal_w: float = clampf(roundf(0.156 * w), 200.0, 272.0) if compact else clampf(roundf(0.1417 * w), 272.0, 320.0)
+	palette_view.custom_minimum_size = Vector2(pal_w, 0.0)
+	_columns.add_theme_constant_override(&"separation", 12 if compact else 16)
+	if compact != _m.compact:
+		_m = BlockView.Metrics.of(compact)
+		program_area.set_metrics(_m)
+		_rebuild()
+	_cursor_dirty = 2
+
+
+func _rebuild() -> void:
+	_cancel_drag(false)
+	_try.visible = false
+	if _program == null or _registry == null:
+		return
+	var flags := PaletteFlags.new()
+	flags.debug_build = OS.is_debug_build()
+	_items = _registry.build_palette(_palette, _program, flags) if _palette != null else []
+	palette_view.build(_items, _registry, _program, _m)
+	palette_view.set_dimmed(_locked)
+	_ctx = BlockView.Ctx.new()
+	_ctx.registry = _registry
+	_ctx.program = _program
+	_ctx.palette = _palette
+	_ctx.m = _m
+	_ctx.handler = _on_part_input
+	var show_fn: bool = _palette != null and _palette.has_block(&"function_define")
+	program_area.rebuild(_program, _ctx, show_fn)
+	program_area.cursor.reduce_motion = _reduce_motion
+	program_area.set_counts(block_count(), _palette.max_blocks if _palette != null else null)
+	program_area.set_variables(_program, _palette.max_variables if _palette != null else 0, true)
+	program_area.set_record_available(true)
+	program_area.set_record(_record)
+	if not _selected_id.is_empty() and _program.find_node(_selected_id) == null:
+		_selected_id = ""
+	_refresh_history()
+	_apply_marks()
+	_update_toolbar()
+	_cursor_dirty = 3
+
+
+func _refresh_history() -> void:
+	if _program == null:
+		return
+	program_area.set_history(_program.can_undo() and not _locked, _program.can_redo() and not _locked)
+
+
+## 선택·강조·실행 번호를 모습에 반영(다시 만들지 않고)
+func _apply_marks() -> void:
+	if _ctx == null:
+		return
+	for id: Variant in _ctx.views.keys():
+		var v: BlockView = _ctx.views[id] as BlockView
+		if not is_instance_valid(v):
+			continue
+		v.head.selected = String(id) == _selected_id
+		v.head.highlight = String(id) == _highlight_id
+		v.head.queue_redraw()
+	for rl: Variant in _ctx.lists:
+		var l: BlockView.RailList = rl as BlockView.RailList
+		if not is_instance_valid(l):
+			continue
+		l.run_counts = _run_counts
+		l.highlight_id = _highlight_id
+		l.refresh()
+
+
+func _on_program_changed(_change: ProgramChange) -> void:
+	_rebuild()
+	program_changed.emit()
+
+
+func _on_scrolled(_v: float) -> void:
+	_cursor_dirty = 1
+	_try.visible = false
+	_update_toolbar()
+
+
+func _process(delta: float) -> void:
+	if _cursor_dirty > 0:
+		_cursor_dirty -= 1
+		_place_cursor()
+		_update_toolbar()
+	if not _drag.is_empty():
+		var speed: float = DropResolver.auto_scroll(_drag["pointer"], _program_rect())
+		if speed != 0.0:
+			program_area.scroll_by(speed * delta)
+			_update_drag(_drag["pointer"])
+	if _bubble.visible and _bubble_t > 0.0:
+		_bubble_t -= delta
+		if _bubble_t <= 0.0:
+			_bubble.visible = false
+
+
+# =====================================================================================================================
+# 좌표 보조
+# =====================================================================================================================
+
+func _to_local(c: CanvasItem, p: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * (c.get_global_transform_with_canvas() * p)
+
+
+func _rect_of(c: Control) -> Rect2:
+	return Rect2(_to_local(c, Vector2.ZERO), c.size)
+
+
+## 프로그램 영역의 보이는 스크롤 사각형(이 노드 좌표) — DropResolver의 area
+func _program_rect() -> Rect2:
+	var sr: Rect2 = program_area.scroll_rect_local()
+	return Rect2(_to_local(program_area, sr.position), sr.size)
+
+
+# =====================================================================================================================
+# 삽입 커서(ED-CUR — 모델이 정한 자리를 그린다)
+# =====================================================================================================================
+
+func _place_cursor() -> void:
+	if _ctx == null or _program == null:
+		return
+	for p: Variant in _ctx.parts:
+		var part: BlockView.Part = p as BlockView.Part
+		if is_instance_valid(part) and part.cursor_on:
+			part.cursor_on = false
+			part.queue_redraw()
+	var cur: InsertCursor = program_area.cursor
+	if _locked:
+		cur.hide_cursor()
+		return
+	var at: SlotAddress = _program.get_cursor()
+	var content: Control = program_area.content()
+	var kind: String = "list" if ["main", "functions", "body", "then", "else"].has(String(at.slot)) else "expr"
+	if kind == "list":
+		var rl: BlockView.RailList = _find_list(at.parent_id, at.slot)
+		if rl == null:
+			cur.hide_cursor()
+			return
+		var y: float = rl.gap_y(clampi(at.index, 0, rl.block_count()))
+		var p0: Vector2 = content.get_global_transform_with_canvas().affine_inverse() * (rl.get_global_transform_with_canvas()
+				* Vector2(rl.rail_x(), y))
+		cur.show_bar(p0, _m.min_w + 40.0)
+	else:
+		var part: BlockView.Part = _find_socket(at.parent_id, at.slot)
+		if part == null:
+			cur.hide_cursor()
+			return
+		part.cursor_on = true
+		part.queue_redraw()
+		var r := Rect2(content.get_global_transform_with_canvas().affine_inverse() * part.get_global_transform_with_canvas()
+				* Vector2.ZERO, part.size)
+		cur.show_tag_at(r)
+
+
+func _find_list(parent_id: String, slot: StringName) -> BlockView.RailList:
+	if _ctx == null:
+		return null
+	for rl: Variant in _ctx.lists:
+		var l: BlockView.RailList = rl as BlockView.RailList
+		if is_instance_valid(l) and l.parent_id == parent_id and l.slot == slot:
+			return l
+	return null
+
+
+func _find_socket(parent_id: String, slot: StringName) -> BlockView.Part:
+	for p: Variant in _ctx.parts:
+		var part: BlockView.Part = p as BlockView.Part
+		if is_instance_valid(part) and part.node_id == parent_id and part.slot == slot and part.slot != &"":
+			return part
+	return null
+
+
+# =====================================================================================================================
+# 입력 — 모든 Part(머리·칩·칸·빈 자리·시작/끝·팔레트 타일·해 보기)
+# =====================================================================================================================
+
+func _on_part_input(part: Control, event: InputEvent) -> void:
+	var p: BlockView.Part = part as BlockView.Part
+	if p == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		var at: Vector2 = _to_local(part, mb.position)
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			part.accept_event()
+			if mb.pressed:
+				_on_press(p, at)
+			else:
+				_on_release(p, at)
+		elif mb.pressed and p.role == &"chip" and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+			part.accept_event()
+			_wheel_chip(p, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _press.is_empty() or (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			return
+		part.accept_event()
+		var at: Vector2 = _to_local(part, mm.position)
+		if _drag.is_empty():
+			if bool(_press.get("draggable", false)) and DropResolver.is_drag(_press["pos"], at):
+				_start_drag(at)
+		else:
+			_update_drag(at)
+	elif event.is_action_pressed(&"ui_accept") and (p.role == &"chip" or p.role == &"name_chip"):
+		part.accept_event()
+		_open_for_part(p)
+
+
+func _on_press(p: BlockView.Part, at: Vector2) -> void:
+	_press = {"part": p, "pos": at, "role": p.role, "draggable": p.role == &"palette" or p.role == &"head"}
+	if p.role == &"palette":
+		palette_view.grab_focus()
+	elif p.role != &"try":
+		program_area.grab_focus()
+
+
+func _on_release(p: BlockView.Part, at: Vector2) -> void:
+	if not _drag.is_empty():
+		_finish_drag(at)
+		_press = {}
+		return
+	if _press.is_empty() or _press["part"] != p:
+		_press = {}
+		return
+	_press = {}
+	if not Rect2(Vector2.ZERO, p.size).has_point(_to_part(p, at)):
+		return
+	match p.role:
+		&"palette":
+			_tap_add(p.payload as PaletteItem, p)
+		&"head":
+			_select(p.node_id)
+		&"chip", &"name_chip":
+			_open_for_part(p)
+		&"socket":
+			if p.get_child_count() > 0 and p.get_child(p.get_child_count() - 1) is BlockView:
+				return
+			_set_cursor(p.node_id, p.slot, -1)
+		&"empty":
+			_set_cursor(p.node_id, p.slot, 0)
+		&"start":
+			_select("")
+			_set_cursor("", &"main", 0)
+		&"end":
+			_select("")
+			_set_cursor("", &"main", _program.get_main().size() if _program != null else 0)
+		&"try":
+			_try_now()
+
+
+func _to_part(p: Control, editor_point: Vector2) -> Vector2:
+	return p.get_global_transform_with_canvas().affine_inverse() * (get_global_transform_with_canvas() * editor_point)
+
+
+func _set_cursor(parent_id: String, slot: StringName, index: int) -> void:
+	if _program == null:
+		return
+	var a := SlotAddress.new()
+	a.parent_id = parent_id
+	a.slot = slot
+	a.index = index
+	_program.set_cursor(a)
+	_cursor_dirty = 1
+
+
+## 블록 선택(§5.7) — 문장이면 커서는 그 블록 **바로 뒤**(§5.2 삽입 커서)
+func _select(node_id: String) -> void:
+	_selected_id = node_id
+	_wrap_menu.visible = false
+	if not node_id.is_empty() and _program != null:
+		var a: SlotAddress = _program.address_of(node_id)
+		if a != null and a.index >= 0:
+			_set_cursor(a.parent_id, a.slot, a.index + 1)
+	_apply_marks()
+	_update_toolbar()
+
+
+# =====================================================================================================================
+# (b) 눌러서 넣기 — 삽입 커서 자리(ED-CUR3) · 같은 insert_node 연산
+# =====================================================================================================================
+
+func _tap_add(item: PaletteItem, from: Control) -> void:
+	if item == null or _program == null:
+		return
+	if _locked:
+		_notice_locked(_rect_of(from))
+		return
+	if not item.enabled:
+		_refuse(item.disabled_reason_key, _rect_of(from), StringName(item.disabled_reason_key.get_slice(".", 3)))
+		return
+	if item.block_id == &"function_define":
+		var r: Result = _program.apply(EditOp.define_function(""))
+		if not r.ok:
+			_refuse_code(r.error.code, _rect_of(from))
+		return
+	var at: SlotAddress = _program.tap_target(item.block_id, _selected_id)
+	if at == null:
+		_refuse("core.editor.tap.need_slot", _rect_of(from), &"")
+		return
+	var from_rect: Rect2 = _rect_of(from)
+	var r2: Result = _program.apply(EditOp.insert_node(_template(item), at))
+	if not r2.ok:
+		_refuse_code(r2.error.code, from_rect)
+		return
+	_selected_id = ""
+	_apply_marks()
+	_update_toolbar()
+	_fly_in(String(r2.value), from_rect)
+
+
+func _template(item: PaletteItem) -> Dictionary:
+	return {"block_id": String(item.block_id), "params": item.preset_params.duplicate(true)}
+
+
+## 팔레트 항목 → 끄는 유령에 쓸 노드(칩에 기본값 — 실제 자동 채움은 모델이 한다)
+func _template_node(item: PaletteItem) -> ProgramNode:
+	var n := ProgramNode.new()
+	n.block_id = item.block_id
+	n.params = item.preset_params.duplicate(true)
+	var d: BlockDefinition = _registry.get_block(item.block_id)
+	if d != null:
+		for ip: BlockDefinition.BlockInputParam in d.inputs:
+			if ip.type == &"int" and not n.params.has(String(ip.name)):
+				var rg: Vector2i = BlockView.input_range(d, ip.name, _palette)
+				var dv: int = int(ip.default_value) if ip.default_value != null else rg.x
+				n.params[String(ip.name)] = dv if dv >= rg.x and dv <= rg.y else rg.x
+	return n
+
+
+# =====================================================================================================================
+# (a) 끌어다 놓기 — drop_targets 한 번 + DropResolver
+# =====================================================================================================================
+
+func _start_drag(at: Vector2) -> void:
+	var p: BlockView.Part = _press["part"]
+	var source: DragSource = null
+	var ghost_node: ProgramNode = null
+	var from_palette: bool = p.role == &"palette"
+	var item: PaletteItem = null
+	if _locked:
+		_press = {}
+		_notice_locked(_rect_of(p))
+		return
+	if from_palette:
+		item = p.payload as PaletteItem
+		if item == null:
+			return
+		if not item.enabled:
+			_press = {}
+			_refuse(item.disabled_reason_key, _rect_of(p), StringName(item.disabled_reason_key.get_slice(".", 3)))
+			return
+		source = DragSource.from_palette(item)
+		ghost_node = _template_node(item)
+	else:
+		var node: ProgramNode = _program.find_node(p.node_id)
+		if node == null:
+			return
+		if node.locked:
+			_press = {}
+			_refuse("core.editor.drop.locked", _rect_of(p), &"")
+			return
+		source = DragSource.from_node(p.node_id)
+		ghost_node = node
+	_hide_transients()
+	var targets: Array[DropTarget] = _program.drop_targets(source, _registry, _palette, _limits)
+	var gctx := BlockView.Ctx.new()
+	gctx.registry = _registry
+	gctx.program = _program
+	gctx.palette = _palette
+	gctx.m = _m
+	gctx.interactive = false
+	var ghost: BlockView = BlockView.create(ghost_node, gctx)
+	ghost.name = "Ghost"
+	ghost.modulate = Color(1, 1, 1, 0.92)
+	_layer.add_child(ghost)
+	var origin: Rect2 = _rect_of(p) if from_palette else _rect_of(_ctx.views[p.node_id] as BlockView)
+	var grab: Vector2 = (_press["pos"] as Vector2) - origin.position
+	if from_palette:
+		grab = Vector2(DropResolver.REF_OFFSET.x, 32.0)
+	else:
+		(_ctx.views[p.node_id] as BlockView).modulate = Color(1, 1, 1, 0.35)
+		program_area.show_trash(true)
+	var d: BlockDefinition = _registry.get_block(ghost_node.block_id)
+	_drag = {
+		"source": source, "item": item, "node_id": source.node_id, "from_palette": from_palette, "ghost": ghost,
+		"grab": grab, "origin": origin, "targets": targets, "cands": _collect_candidates(targets),
+		"expr": d != null and BlockView.is_expression_type(d.block_type), "key": -1, "pointer": at,
+		"scroll0": float(program_area.get_scroll().scroll_vertical), "color": BlockView.colors_of(d)[0],
+	}
+	_update_drag(at)
+
+
+## 끌기 시작 때의 배치에서 잰 자리 후보(이 노드 좌표) — targets 색인이 key
+func _collect_candidates(targets: Array[DropTarget]) -> Array[DropResolver.Candidate]:
+	var out: Array[DropResolver.Candidate] = []
+	var by_key: Dictionary = {}
+	for i: int in range(targets.size()):
+		var a: SlotAddress = targets[i].address
+		by_key["%s|%s|%d" % [a.parent_id, String(a.slot), a.index]] = i
+	_drag_geometry = {}
+	for rl: Variant in _ctx.lists:
+		var l: BlockView.RailList = rl as BlockView.RailList
+		if not is_instance_valid(l) or not l.is_visible_in_tree():
+			continue
+		var n: int = l.block_count()
+		var indent: float = _to_local(l, Vector2(l.pad_left, 0.0)).x
+		for i: int in range(n + 1):
+			var k: String = "%s|%s|%d" % [l.parent_id, String(l.slot), i]
+			if not by_key.has(k):
+				continue
+			var y: float = _to_local(l, Vector2(0.0, l.gap_y(i))).y
+			var c: DropResolver.Candidate = DropResolver.Candidate.gap(y, indent, int(by_key[k]), targets[by_key[k]].ok)
+			out.append(c)
+			var mw: float = clampf(_program_rect().end.x - indent - 12.0, 48.0, _m.min_w + 40.0)
+			_drag_geometry[c.key] = {"kind": &"gap", "rect": Rect2(indent, y - 8.0, mw, 16.0), "rail_x": indent - 12.0}
+	for pp: Variant in _ctx.parts:
+		var part: BlockView.Part = pp as BlockView.Part
+		if not is_instance_valid(part) or part.slot == &"" or not part.is_visible_in_tree():
+			continue
+		var k2: String = "%s|%s|-1" % [part.node_id, String(part.slot)]
+		if not by_key.has(k2):
+			continue
+		var r: Rect2 = _rect_of(part)
+		var c2: DropResolver.Candidate = DropResolver.Candidate.socket(r.get_center(), int(by_key[k2]), targets[by_key[k2]].ok)
+		out.append(c2)
+		_drag_geometry[c2.key] = {"kind": &"socket", "rect": r, "rail_x": 0.0}
+	return out
+
+
+func _update_drag(at: Vector2) -> void:
+	_drag["pointer"] = at
+	var ghost: BlockView = _drag["ghost"]
+	ghost.position = at - (_drag["grab"] as Vector2)
+	ghost.size = ghost.get_combined_minimum_size()
+	var dy: float = float(program_area.get_scroll().scroll_vertical) - float(_drag["scroll0"])
+	var shift := Vector2(0.0, dy)
+	var ref: Vector2 = DropResolver.reference_point(ghost.position)
+	var center: Vector2 = ghost.position + ghost.size * 0.5
+	var area: Rect2 = _program_rect()
+	area.position += shift
+	var key: int = DropResolver.resolve(_drag["cands"], ref + shift, center + shift, area, _m.compact, bool(_drag["expr"]),
+			int(_drag["key"]))
+	var over_palette: bool = _rect_of(palette_view).has_point(at)
+	var over_trash: bool = program_area.trash.visible and _rect_of(program_area.trash).has_point(at)
+	if over_palette or over_trash:
+		key = -1
+	_drag["key"] = key
+	program_area.trash.hover = over_trash
+	program_area.trash.queue_redraw()
+	_drag["over_delete"] = not bool(_drag["from_palette"]) and (over_palette or over_trash)
+	ghost.head.flagged = false
+	_marker.kind = &""
+	if key >= 0:
+		var t: DropTarget = (_drag["targets"] as Array)[key]
+		var g: Dictionary = _drag_geometry[key]
+		_marker.kind = g["kind"]
+		_marker.ok = t.ok
+		_marker.color = _drag["color"]
+		_marker.rect = Rect2((g["rect"] as Rect2).position - shift, (g["rect"] as Rect2).size)
+		_marker.rail_x = float(g["rail_x"])
+		ghost.head.flagged = not t.ok
+		if not t.ok:
+			_show_bubble("core.editor.drop." + String(t.reason_code), Rect2(ghost.position, ghost.size), &"", 0.0)
+		elif _bubble.visible and _bubble_action == &"":
+			_bubble.visible = false
+	elif _bubble.visible and _bubble_action == &"" and _bubble_t <= 0.0:
+		_bubble.visible = false
+	ghost.head.queue_redraw()
+	_marker.queue_redraw()
+
+
+func _finish_drag(at: Vector2) -> void:
+	_update_drag(at)
+	var d: Dictionary = _drag
+	var ghost: BlockView = d["ghost"]
+	_end_drag()                       # 연산 전에 끌기 상태를 비운다(연산 → changed → 다시 만들기가 유령을 지우지 않게)
+	var key: int = int(d["key"])
+	var from_palette: bool = bool(d["from_palette"])
+	var node_id: String = String(d["node_id"])
+	var done: bool = false
+	var refusal: StringName = &""
+	if bool(d.get("over_delete", false)) and not from_palette:
+		var before: int = block_count()
+		var r: Result = _remove(node_id)
+		done = r.ok
+		if done:
+			_shrink_ghost(ghost)
+			_after_remove(before, Rect2(ghost.position, ghost.size))
+		else:
+			refusal = r.error.code
+	elif key >= 0:
+		var t: DropTarget = (d["targets"] as Array)[key]
+		if t.ok:
+			var r2: Result
+			if from_palette:
+				r2 = _program.apply(EditOp.insert_node(_template(d["item"] as PaletteItem), t.address))
+			else:
+				r2 = _program.apply(EditOp.move_node(node_id, t.address))
+			done = r2.ok
+			if done:
+				var placed: String = String(r2.value) if from_palette else node_id
+				if not from_palette:
+					var a: SlotAddress = _program.address_of(node_id)
+					if a != null and a.index >= 0:
+						_set_cursor(a.parent_id, a.slot, a.index + 1)
+				ghost.queue_free()
+				_snap(placed)
+			else:
+				refusal = r2.error.code
+		else:
+			refusal = t.reason_code
+	if not done:
+		_return_ghost(ghost, d["origin"])
+		if refusal != &"":
+			_refuse_code(refusal, Rect2(at - Vector2(40.0, 40.0), Vector2(80.0, 80.0)))
+
+
+func _end_drag() -> void:
+	if _drag.is_empty():
+		return
+	var node_id: String = String(_drag["node_id"])
+	if not node_id.is_empty() and _ctx != null and _ctx.views.has(node_id) and is_instance_valid(_ctx.views[node_id]):
+		(_ctx.views[node_id] as BlockView).modulate = Color.WHITE
+	program_area.show_trash(false)
+	_marker.kind = &""
+	_marker.queue_redraw()
+	_drag = {}
+	_drag_geometry = {}
+
+
+## 끌기 취소(잠금·다시 만들기): 유령은 제자리로(animate) 또는 바로 지움
+func _cancel_drag(animate: bool) -> void:
+	if _drag.is_empty():
+		_press = {}
+		return
+	var ghost: BlockView = _drag["ghost"]
+	if animate:
+		_return_ghost(ghost, _drag["origin"])
+	elif is_instance_valid(ghost):
+		ghost.queue_free()
+	_end_drag()
+	_press = {}
+
+
+func _remove(node_id: String) -> Result:
+	var n: ProgramNode = _program.find_node(node_id)
+	if n != null and n.block_id == &"function_define":
+		return _program.apply(EditOp.remove_function(node_id))
+	return _program.apply(EditOp.remove_node(node_id))
+
+
+## 2개 이상 빠지면 안내 "블록 n개를 뺐어 · ↶ 되돌리기"(§5.7)
+func _after_remove(before: int, where: Rect2) -> void:
+	if _selected_id != "" and _program.find_node(_selected_id) == null:
+		_selected_id = ""
+	var removed: int = before - block_count()
+	if removed >= 2:
+		_show_bubble("core.ui.toast.removed", where, &"undo", BUBBLE_SEC * 1.6, {"count": removed})
+
+
+# =====================================================================================================================
+# 움직임(§7.7 — 움직임 줄이기면 자리만 반짝)
+# =====================================================================================================================
+
+func _fly_in(node_id: String, from: Rect2) -> void:
+	var v: BlockView = block_view(node_id)
+	if v == null:
+		return
+	if _reduce_motion:
+		_flash(v)
+		return
+	v.modulate = Color(1, 1, 1, 0.0)
+	var gctx := BlockView.Ctx.new()
+	gctx.registry = _registry
+	gctx.program = _program
+	gctx.palette = _palette
+	gctx.m = _m
+	gctx.interactive = false
+	var node: ProgramNode = _program.find_node(node_id)
+	if node == null:
+		v.modulate = Color.WHITE
+		return
+	var ghost: BlockView = BlockView.create(node, gctx)
+	ghost.name = "FlyGhost"
+	_layer.add_child(ghost)
+	ghost.position = from.position
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(ghost):
+		return
+	if not is_instance_valid(v):
+		ghost.queue_free()
+		return
+	var to: Vector2 = _rect_of(v).position
+	var t: Tween = ghost.create_tween()
+	t.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(ghost, "position", to, FLY_SEC)
+	await t.finished
+	if is_instance_valid(ghost):
+		ghost.queue_free()
+	if is_instance_valid(v):
+		v.modulate = Color.WHITE
+		_flash(v)
+
+
+func _flash(v: BlockView) -> void:
+	if not is_instance_valid(v):
+		return
+	var t: Tween = v.create_tween()
+	t.tween_property(v, "modulate", Color(1.25, 1.25, 1.25, 1.0), FLASH_SEC * 0.5)
+	t.tween_property(v, "modulate", Color.WHITE, FLASH_SEC * 0.5)
+
+
+func _snap(node_id: String) -> void:
+	var v: BlockView = block_view(node_id)
+	if v == null:
+		return
+	if _reduce_motion:
+		_flash(v)
+		return
+	v.pivot_offset = Vector2(24.0, 32.0)
+	v.scale = Vector2(1.06, 1.06)
+	var t: Tween = v.create_tween()
+	t.tween_property(v, "scale", Vector2.ONE, SNAP_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _return_ghost(ghost: BlockView, to: Rect2) -> void:
+	if not is_instance_valid(ghost):
+		return
+	if _reduce_motion:
+		ghost.queue_free()
+		return
+	var t: Tween = ghost.create_tween()
+	t.tween_property(ghost, "position", to.position, RETURN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_callback(ghost.queue_free)
+
+
+func _shrink_ghost(ghost: BlockView) -> void:
+	if not is_instance_valid(ghost):
+		return
+	if _reduce_motion:
+		ghost.queue_free()
+		return
+	ghost.pivot_offset = ghost.size * 0.5
+	var t: Tween = ghost.create_tween()
+	t.tween_property(ghost, "scale", Vector2(0.05, 0.05), SHRINK_SEC).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	t.tween_callback(ghost.queue_free)
+
+
+# =====================================================================================================================
+# 선택 도구 띠 [빼기][복사][감싸기][풀기](§5.7) · 감싸기 고르기
+# =====================================================================================================================
+
+func _make_toolbar() -> GridContainer:
+	var bar := GridContainer.new()
+	bar.name = "SelectionTools"
+	bar.columns = 2                              # 2×2 — 프로그램 영역(576 / Compact 424) 폭 안에(메모 N-F)
+	bar.add_theme_constant_override(&"h_separation", 12)
+	bar.add_theme_constant_override(&"v_separation", 12)
+	bar.visible = false
+	for spec: Array in [[&"remove", "trash.svg", "core.editor.tool.remove"], [&"copy", "copy.svg", "core.editor.tool.copy"],
+			[&"wrap", "wrap.svg", "core.editor.tool.wrap"], [&"unwrap", "unwrap.svg", "core.editor.tool.unwrap"]]:
+		var b := Button.new()
+		b.name = "Tool_" + String(spec[0])
+		b.text = String(spec[2])
+		b.icon = BlockView.texture(BlockView.ICON_DIR + String(spec[1]))
+		b.expand_icon = false
+		b.theme_type_variation = &"SecondaryButton"
+		b.custom_minimum_size = Vector2(64.0, 64.0)
+		b.add_theme_constant_override(&"icon_max_width", 32)
+		b.focus_mode = Control.FOCUS_NONE          # 누른 뒤에도 키 초점은 프로그램 영역에(Delete·Ctrl+D가 계속 된다)
+		b.pressed.connect(_on_tool.bind(StringName(spec[0])))
+		bar.add_child(b)
+		_tools[spec[0]] = b
+	return bar
+
+
+func _update_toolbar() -> void:
+	if _toolbar == null:
+		return
+	var show: bool = not _selected_id.is_empty() and not _locked and _drag.is_empty() and _ctx != null and _ctx.views.has(_selected_id)
+	if not show:
+		_toolbar.visible = false
+		return
+	var v: BlockView = _ctx.views[_selected_id] as BlockView
+	if not is_instance_valid(v) or not v.is_inside_tree():
+		_toolbar.visible = false
+		return
+	var node: ProgramNode = _program.find_node(_selected_id)
+	var statement: bool = v.is_statement()
+	(_tools[&"copy"] as Control).visible = statement
+	(_tools[&"wrap"] as Control).visible = statement and not _wrappers().is_empty()
+	(_tools[&"unwrap"] as Control).visible = node != null and WRAPPERS.has(node.block_id)
+	_toolbar.visible = true
+	_toolbar.size = _toolbar.get_combined_minimum_size()
+	var head: Rect2 = _rect_of(v.head)
+	var area: Rect2 = _program_rect()
+	var y: float = head.position.y - _toolbar.size.y - 8.0
+	if y < area.position.y:
+		y = head.end.y + 8.0
+	var x: float = clampf(head.position.x, area.position.x, maxf(area.position.x, area.end.x - _toolbar.size.x))
+	_toolbar.position = Vector2(x, y)
+	_toolbar.visible = head.end.y > area.position.y and head.position.y < area.end.y
+
+
+func _wrappers() -> Array[PaletteItem]:
+	var out: Array[PaletteItem] = []
+	for it: PaletteItem in _items:
+		if WRAPPERS.has(it.block_id) and it.enabled:
+			out.append(it)
+	return out
+
+
+func _on_tool(action: StringName) -> void:
+	if _selected_id.is_empty() or _program == null:
+		return
+	if _locked:
+		_notice_locked(_rect_of(_toolbar))
+		return
+	var where: Rect2 = _rect_of(_toolbar)
+	match action:
+		&"remove":
+			_delete_selected()
+		&"copy":
+			var r: Result = _program.apply(EditOp.duplicate_node(_selected_id))
+			if not r.ok:
+				_refuse_code(r.error.code, where)
+			else:
+				_snap(String(r.value))
+		&"wrap":
+			var ws: Array[PaletteItem] = _wrappers()
+			if ws.size() == 1:
+				_wrap_with(ws[0].block_id)
+			elif ws.size() > 1:
+				_open_wrap_menu(ws)
+		&"unwrap":
+			var r2: Result = _program.apply(EditOp.unwrap(_selected_id))
+			if not r2.ok:
+				_refuse_code(r2.error.code, where)
+			else:
+				_selected_id = ""
+				_apply_marks()
+				_update_toolbar()
+
+
+func _delete_selected() -> void:
+	if _selected_id.is_empty():
+		return
+	var v: BlockView = block_view(_selected_id)
+	var where: Rect2 = _rect_of(v) if v != null else _rect_of(program_area)
+	var ghost: BlockView = null
+	if v != null and not _reduce_motion:
+		var gctx := BlockView.Ctx.new()
+		gctx.registry = _registry
+		gctx.program = _program
+		gctx.palette = _palette
+		gctx.m = _m
+		gctx.interactive = false
+		ghost = BlockView.create(_program.find_node(_selected_id), gctx)
+		ghost.name = "RemoveGhost"
+	var before: int = block_count()
+	var r: Result = _remove(_selected_id)
+	if not r.ok:
+		if ghost != null:
+			ghost.free()
+		_refuse_code(r.error.code, where)
+		return
+	_selected_id = ""
+	if ghost != null:
+		_layer.add_child(ghost)
+		ghost.position = where.position
+		ghost.size = ghost.get_combined_minimum_size()
+		_shrink_ghost(ghost)
+	_after_remove(before, where)
+	_apply_marks()
+	_update_toolbar()
+
+
+func _wrap_with(wrapper: StringName) -> void:
+	_wrap_menu.visible = false
+	var ids := PackedStringArray([_selected_id])
+	var r: Result = _program.apply(EditOp.wrap(ids, wrapper))
+	if not r.ok:
+		_refuse_code(r.error.code, _rect_of(_toolbar))
+		return
+	_select(String(r.value))
+	_snap(String(r.value))
+
+
+func _make_wrap_menu() -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.name = "WrapMenu"
+	pc.theme_type_variation = &"ModalPanel"
+	pc.visible = false
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override(&"separation", 12)
+	pc.add_child(v)
+	var t := Label.new()
+	t.text = "core.editor.wrap.title"
+	t.theme_type_variation = &"BodyLabel"
+	v.add_child(t)
+	var row := HBoxContainer.new()
+	row.name = "Choices"
+	row.add_theme_constant_override(&"separation", 12)
+	v.add_child(row)
+	return pc
+
+
+func _open_wrap_menu(ws: Array[PaletteItem]) -> void:
+	var row: HBoxContainer = _wrap_menu.get_child(0).get_node("Choices") as HBoxContainer
+	for c: Node in row.get_children():
+		row.remove_child(c)
+		c.queue_free()
+	for it: PaletteItem in ws:
+		var d: BlockDefinition = _registry.get_block(it.block_id)
+		var cs: Array[Color] = BlockView.colors_of(d)
+		var b := BlockView.Part.new(&"tool", &"tile")
+		b.name = "Wrap_" + String(it.block_id)
+		b.fill = cs[0]
+		b.side = cs[1]
+		b.min_size = Vector2(64.0, 64.0)
+		b.set_pad(10.0, 5.0, 12.0, 11.0)
+		b.payload = it.block_id
+		b.handler = _on_wrap_choice
+		b.add_child(BlockView.icon_stone(d.icon if d != null else "", 32.0))
+		b.add_child(BlockView.name_label(d.name_key if d != null else "", cs[2], UiTokens.FONT_CAPTION + 2))
+		row.add_child(b)
+	_wrap_menu.visible = true
+	_wrap_menu.size = _wrap_menu.get_combined_minimum_size()
+	var tb: Rect2 = _rect_of(_toolbar)
+	_wrap_menu.position = Vector2(clampf(tb.position.x, 0.0, maxf(0.0, size.x - _wrap_menu.size.x)),
+			clampf(tb.end.y + 8.0, 0.0, maxf(0.0, size.y - _wrap_menu.size.y)))
+
+
+func _on_wrap_choice(part: Control, event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and not (event as InputEventMouseButton).pressed:
+		part.accept_event()
+		_wrap_with(StringName((part as BlockView.Part).payload))
+
+
+# =====================================================================================================================
+# 숫자 칩 말풍선 · 이름 고르기
+# =====================================================================================================================
+
+func _open_for_part(p: BlockView.Part) -> void:
+	if _locked:
+		_notice_locked(_rect_of(p))
+		return
+	var owner_node: ProgramNode = _program.find_node(p.node_id) if _program != null else null
+	if owner_node != null and owner_node.locked:
+		_refuse("core.editor.drop.locked", _rect_of(p), &"locked")   # 잠긴 블록은 입력도 못 바꾼다(ED-R3)
+		return
+	if p.role == &"chip":
+		var info: Dictionary = p.payload
+		_popover_session += 1
+		popover.open(_rect_of(p), Rect2(Vector2.ZERO, size), p.node_id, p.param, int(info["value"]), int(info["min"]),
+				int(info["max"]))
+	elif p.role == &"name_chip":
+		_open_picker(p)
+
+
+func _wheel_chip(p: BlockView.Part, delta: int) -> void:
+	if _locked or _program == null:
+		return
+	var info: Dictionary = p.payload
+	var nv: int = clampi(int(info["value"]) + delta, int(info["min"]), int(info["max"]))
+	if nv != int(info["value"]):
+		_program.apply(EditOp.set_param(p.node_id, p.param, nv, "wheel:%s:%s" % [p.node_id, String(p.param)]))
+
+
+func _on_popover_value(value: int) -> void:
+	if _program == null:
+		return
+	var r: Result = _program.apply(EditOp.set_param(popover.node_id, popover.param, value,
+			"popover:%d:%s:%s" % [_popover_session, popover.node_id, String(popover.param)]))
+	if not r.ok:
+		_refuse_code(r.error.code, popover.panel_rect())
+
+
+func _on_popover_closed() -> void:
+	program_area.grab_focus()
+
+
+func _open_picker(p: BlockView.Part) -> void:
+	var options: Array[Dictionary] = []
+	var title: String = ""
+	var kind: StringName = &""
+	match p.param:
+		&"label_key":
+			kind = &"function"
+			title = "core.editor.picker.function"
+			for k: String in ProgramModel.FUNC_LABELS:
+				options.append({"value": k, "label_key": k})
+		&"function_id":
+			kind = &"call"
+			title = "core.editor.picker.call"
+			for f: ProgramNode in _program.get_functions():
+				var fid: String = str(f.params.get("function_id", ""))
+				options.append({"value": fid, "label_key": str(f.params.get("label_key", ""))})
+		&"variable_id":
+			kind = &"var_ref"
+			title = "core.editor.picker.var_ref"
+			for v: VariableDecl in _program.get_variables():
+				options.append({"value": v.variable_id, "label_key": v.label_key})
+	if options.is_empty():
+		return
+	picker.set_meta(&"target", {"kind": kind, "node_id": p.node_id, "param": p.param})
+	picker.open(_rect_of(p), Rect2(Vector2.ZERO, size), kind, title, options, String(p.payload))
+
+
+func _on_variable_pressed(variable_id: String, chip: Control) -> void:
+	if _locked:
+		_notice_locked(_rect_of(chip))
+		return
+	var options: Array[Dictionary] = []
+	for k: String in BlockView.VAR_LABELS:
+		options.append({"value": k, "label_key": k})
+	var current: String = BlockView.variable_label(_program, variable_id)
+	picker.set_meta(&"target", {"kind": &"variable", "node_id": variable_id, "param": &""})
+	picker.open(_rect_of(chip), Rect2(Vector2.ZERO, size), &"variable", "core.editor.picker.variable", options, current)
+
+
+func _on_picked(value: String) -> void:
+	if _program == null or not picker.has_meta(&"target"):
+		return
+	var t: Dictionary = picker.get_meta(&"target")
+	var r: Result
+	if StringName(t["kind"]) == &"variable":
+		r = _program.apply(EditOp.set_variable_label(String(t["node_id"]), value))
+	else:
+		r = _program.apply(EditOp.set_param(String(t["node_id"]), StringName(t["param"]), value))
+	if not r.ok:
+		_refuse_code(r.error.code, _rect_of(program_area))
+	program_area.grab_focus()
+
+
+# =====================================================================================================================
+# 머리줄 — 되돌리기 · 다시하기 · 기록하기 · 변수 만들기
+# =====================================================================================================================
+
+func _on_header_action(action: StringName) -> void:
+	if _program == null:
+		return
+	match action:
+		&"undo", &"redo":
+			if _locked:
+				_notice_locked(_rect_of(program_area.undo_button))
+				return
+			var ok: bool = _program.undo() if action == &"undo" else _program.redo()
+			if ok:
+				_flash_changed()
+		&"record":
+			_record = not _record
+			program_area.set_record(_record)
+			record_toggled.emit(_record)
+		&"make_variable":
+			if _locked:
+				_notice_locked(_rect_of(program_area.variables_band))
+				return
+			var used: Dictionary = {}
+			for v: VariableDecl in _program.get_variables():
+				used[v.label_key] = true
+			var label: String = ""
+			for k: String in BlockView.VAR_LABELS:
+				if not used.has(k):
+					label = k
+					break
+			var r: Result = _program.apply(EditOp.declare_variable(label, 0))
+			if not r.ok:
+				_refuse_code(r.error.code, _rect_of(program_area.variables_band))
+
+
+func _flash_changed() -> void:
+	if _ctx == null:
+		return
+	for v: Variant in _ctx.views.values():
+		if is_instance_valid(v):
+			_flash(v as BlockView)
+			break
+
+
+# =====================================================================================================================
+# ▶ 해 보기(즉시 실행 — CE §11 IX-1) · ● 기록하기(§11.4)
+# =====================================================================================================================
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseMotion) or _locked or not _drag.is_empty() or _program == null or not is_visible_in_tree():
+		return
+	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * (event as InputEventMouseMotion).global_position
+	_hover_try(at)
+
+
+## 마우스를 올린 팔레트 타일·프로그램 문장 블록 끝에 "▶ 해 보기"(48×48). 실행 중 숨김(IX-R1)
+func _hover_try(at: Vector2) -> void:
+	if _try.visible and _rect_of(_try).grow(4.0).has_point(at):
+		return
+	var target: Variant = null
+	var anchor := Rect2()
+	for t: BlockView.Part in palette_view.tiles:
+		if not is_instance_valid(t) or not t.is_visible_in_tree():
+			continue
+		var r: Rect2 = _rect_of(t)
+		var it: PaletteItem = t.payload as PaletteItem
+		if r.has_point(at) and it != null and it.enabled and _runnable(it.block_id) and _rect_of(palette_view).has_point(at):
+			target = it
+			anchor = Rect2(r.end.x - 56.0, r.position.y + (r.size.y - 6.0 - 48.0) * 0.5, 48.0, 48.0)
+			break
+	if target == null and _ctx != null and _program_rect().has_point(at):
+		for id: Variant in _ctx.views.keys():
+			var v: BlockView = _ctx.views[id] as BlockView
+			if not is_instance_valid(v) or not v.is_statement() or not _runnable(v.block_id):
+				continue
+			var hr: Rect2 = _rect_of(v.head)
+			if hr.has_point(at):
+				target = String(id)
+				anchor = Rect2(hr.end.x + 6.0, hr.position.y + (hr.size.y - 6.0 - 48.0) * 0.5, 48.0, 48.0)
+	if target == null:
+		_try.visible = false
+		_try_target = null
+		return
+	_try_target = target
+	_try.position = anchor.position
+	_try.size = anchor.size
+	_try.visible = true
+
+
+func _runnable(block_id: StringName) -> bool:
+	var d: BlockDefinition = _registry.get_block(block_id) if _registry != null else null
+	return d != null and BlockRegistry.STATEMENT_TYPES.has(d.block_type)
+
+
+## 해 보기를 누름 — 팔레트 블록이면 임시 ID(기록 중이면 커서 자리에 넣기도), 프로그램 블록이면 같은 node_id(강조되게)
+func _try_now() -> void:
+	if _locked or _try_target == null or _program == null:
+		return
+	var program: ProgramModel = null
+	if _try_target is PaletteItem:
+		var it: PaletteItem = _try_target as PaletteItem
+		if _record:
+			var tile: Control = palette_view.find_tile(it.block_id, str(it.preset_params.get("function_id", "")))
+			_tap_add(it, tile if tile != null else _try)
+		program = instant_program_for_item(it)
+	else:
+		program = instant_program_for_node(String(_try_target))
+	_try.visible = false
+	if program != null:
+		instant_requested.emit(program)
+
+
+## IX-1: 블록 하나로 만든 프로그램 — 프로그램 안 블록(같은 node_id, 깊은 복사). 부르는 함수(와 그 함수가 부르는 함수)만 함께
+func instant_program_for_node(node_id: String) -> ProgramModel:
+	var d: Dictionary = _program.to_dict()
+	var raw: Dictionary = _find_raw(d.get("main", []), node_id)
+	if raw.is_empty():
+		raw = _find_raw(d.get("functions", []), node_id)
+	if raw.is_empty():
+		return null
+	d["main"] = [raw.duplicate(true)]
+	d["functions"] = _reachable_functions(d, raw)
+	var r: Result = ProgramModel.from_dict(d)
+	return r.value as ProgramModel if r.ok else null
+
+
+## IX-1: 팔레트 블록 — 임시 ID(이 프로그램의 next_node_seq부터 — 실제 블록과 겹치지 않음), 자동 채움은 모델(§3.6). max_blocks는 적용 안 함(IX-2)
+func instant_program_for_item(item: PaletteItem) -> ProgramModel:
+	var d: Dictionary = _program.to_dict()
+	d["main"] = []
+	var r: Result = ProgramModel.from_dict(d)
+	if not r.ok:
+		return null
+	var m: ProgramModel = r.value
+	m.set_edit_context(_registry, null, _limits)
+	var at := SlotAddress.new()
+	at.parent_id = ""
+	at.slot = &"main"
+	at.index = 0
+	var ins: Result = m.apply(EditOp.insert_node(_template(item), at))
+	if not ins.ok:
+		return null
+	var out: Dictionary = m.to_dict()
+	out["functions"] = _reachable_functions(out, (out["main"] as Array)[0] as Dictionary)
+	var r2: Result = ProgramModel.from_dict(out)
+	return r2.value as ProgramModel if r2.ok else null
+
+
+static func _find_raw(list: Variant, node_id: String) -> Dictionary:
+	if typeof(list) != TYPE_ARRAY:
+		return {}
+	for n: Variant in (list as Array):
+		if typeof(n) != TYPE_DICTIONARY:
+			continue
+		var nd: Dictionary = n
+		if String(nd.get("node_id", "")) == node_id:
+			return nd
+		for k: String in ["body", "then", "else"]:
+			var f: Dictionary = _find_raw(nd.get(k, null), node_id)
+			if not f.is_empty():
+				return f
+		for k2: String in ["condition", "value", "left", "right", "operand"]:
+			if typeof(nd.get(k2, null)) == TYPE_DICTIONARY:
+				var f2: Dictionary = _find_raw([nd[k2]], node_id)
+				if not f2.is_empty():
+					return f2
+		var params: Variant = nd.get("params", {})
+		if typeof(params) == TYPE_DICTIONARY:
+			for pv: Variant in (params as Dictionary).values():
+				if typeof(pv) == TYPE_DICTIONARY:
+					var f3: Dictionary = _find_raw([pv], node_id)
+					if not f3.is_empty():
+						return f3
+	return {}
+
+
+static func _calls_in(n: Variant, out: PackedStringArray) -> void:
+	if typeof(n) == TYPE_ARRAY:
+		for c: Variant in (n as Array):
+			_calls_in(c, out)
+		return
+	if typeof(n) != TYPE_DICTIONARY:
+		return
+	var nd: Dictionary = n
+	if String(nd.get("block_id", "")) == "function_call":
+		var params: Variant = nd.get("params", {})
+		if typeof(params) == TYPE_DICTIONARY:
+			var fid: String = str((params as Dictionary).get("function_id", ""))
+			if not fid.is_empty() and not out.has(fid):
+				out.append(fid)
+	for k: String in ["body", "then", "else", "condition", "value", "left", "right", "operand"]:
+		_calls_in(nd.get(k, null), out)
+
+
+static func _reachable_functions(d: Dictionary, root: Dictionary) -> Array:
+	var want := PackedStringArray()
+	_calls_in(root, want)
+	var defs: Dictionary = {}
+	for f: Variant in (d.get("functions", []) as Array):
+		if typeof(f) == TYPE_DICTIONARY:
+			var params: Variant = (f as Dictionary).get("params", {})
+			if typeof(params) == TYPE_DICTIONARY:
+				defs[str((params as Dictionary).get("function_id", ""))] = f
+	var i: int = 0
+	while i < want.size():
+		if defs.has(want[i]):
+			_calls_in(defs[want[i]], want)
+		i += 1
+	var out: Array = []
+	for f: Variant in (d.get("functions", []) as Array):
+		if typeof(f) == TYPE_DICTIONARY:
+			var params2: Variant = (f as Dictionary).get("params", {})
+			if typeof(params2) == TYPE_DICTIONARY and want.has(str((params2 as Dictionary).get("function_id", ""))):
+				out.append((f as Dictionary).duplicate(true))
+	return out
+
+
+# =====================================================================================================================
+# 키보드만으로 편집(§5.11) — 포커스 = 팔레트 또는 프로그램 영역(Tab으로 오감). 키는 거기서 여기로 올라온다
+# =====================================================================================================================
+
+## Godot 4의 키 입력은 초점 컨트롤에만 간다(부모로 올라가지 않음) — 팔레트·프로그램 영역이 key_handler로 넘긴다
+func _on_area_key(event: InputEvent) -> bool:
+	if not (event is InputEventKey) or not (event as InputEventKey).pressed or _program == null:
+		return false
+	return _handle_key(event as InputEventKey)
+
+
+func _handle_key(k: InputEventKey) -> bool:
+	if k.is_action_pressed(&"edit_undo", false, true) and not k.shift_pressed:
+		_on_header_action(&"undo")
+		return true
+	if k.is_action_pressed(&"edit_redo", false, true):
+		_on_header_action(&"redo")
+		return true
+	var in_palette: bool = palette_view.has_focus()
+	var in_program: bool = program_area.has_focus()
+	if in_palette:
+		match k.keycode:
+			KEY_UP:
+				palette_view.move_keyboard(-1)
+				return true
+			KEY_DOWN:
+				palette_view.move_keyboard(1)
+				return true
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				var t: BlockView.Part = palette_view.keyboard_tile()
+				if t != null:
+					_tap_add(t.payload as PaletteItem, t)
+				return true
+		return false
+	if not in_program:
+		return false
+	if k.is_action_pressed(&"edit_move_up", false, true):
+		_move_selected(-1)
+		return true
+	if k.is_action_pressed(&"edit_move_down", false, true):
+		_move_selected(1)
+		return true
+	if k.is_action_pressed(&"edit_duplicate", false, true):
+		_on_tool(&"copy")
+		return true
+	if k.keycode == KEY_DELETE or k.keycode == KEY_BACKSPACE:
+		if _locked:
+			_notice_locked(_rect_of(program_area))
+		else:
+			_delete_selected()
+		return true
+	match k.keycode:
+		KEY_UP:
+			_select_step(-1)
+			return true
+		KEY_DOWN:
+			_select_step(1)
+			return true
+		KEY_RIGHT:
+			_step_into()
+			return true
+		KEY_LEFT:
+			_step_out()
+			return true
+		KEY_ENTER, KEY_KP_ENTER:
+			_open_first_chip()
+			return true
+		KEY_ESCAPE:
+			if not _selected_id.is_empty():
+				_select("")
+				return true
+	return false
+
+
+## 문서 순서의 문장 블록(main → functions, 앞순서)
+func _statement_order() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _program == null:
+		return out
+	for n: ProgramNode in _program.get_main():
+		_collect_statements(n, out)
+	for n: ProgramNode in _program.get_functions():
+		_collect_statements(n, out)
+	return out
+
+
+func _collect_statements(n: ProgramNode, out: PackedStringArray) -> void:
+	out.append(n.node_id)
+	for s: String in ProgramNode.LIST_SLOTS:
+		for c: ProgramNode in n.get_list(s):
+			_collect_statements(c, out)
+
+
+func _select_step(dir: int) -> void:
+	var order: PackedStringArray = _statement_order()
+	if order.is_empty():
+		return
+	var i: int = order.find(_selected_id)
+	i = (0 if dir > 0 else order.size() - 1) if i < 0 else clampi(i + dir, 0, order.size() - 1)
+	_select(order[i])
+	if _ctx != null and _ctx.views.has(order[i]):
+		program_area.ensure_visible((_ctx.views[order[i]] as BlockView).head, _reduce_motion)
+
+
+## → = ㄷ자 몸통 안으로(커서 = 첫 몸통 처음, 안에 블록이 있으면 그 첫 블록 선택)
+func _step_into() -> void:
+	var n: ProgramNode = _program.find_node(_selected_id) if not _selected_id.is_empty() else null
+	var d: BlockDefinition = _registry.get_block(n.block_id) if n != null else null
+	if d == null:
+		return
+	for sd: BlockDefinition.BlockSlotDef in d.slots:
+		if sd.kind == &"statements":
+			var inner: Array[ProgramNode] = n.get_list(String(sd.name))
+			if inner.is_empty():
+				_selected_id = ""
+				_apply_marks()
+				_update_toolbar()
+				_set_cursor(n.node_id, sd.name, 0)
+			else:
+				_select(inner[0].node_id)
+			return
+
+
+## ← = 밖으로(감싼 블록 선택 — 커서는 그 뒤)
+func _step_out() -> void:
+	if _selected_id.is_empty():
+		var cur: SlotAddress = _program.get_cursor()
+		if not cur.parent_id.is_empty():
+			_select(cur.parent_id)
+		return
+	var a: SlotAddress = _program.address_of(_selected_id)
+	if a != null and not a.parent_id.is_empty():
+		_select(a.parent_id)
+
+
+## Alt+↑/↓ — 같은 목록에서 한 칸(move_node — 같은 목록 안 index 보정은 모델)
+func _move_selected(dir: int) -> void:
+	if _selected_id.is_empty():
+		return
+	if _locked:
+		_notice_locked(_rect_of(program_area))
+		return
+	var a: SlotAddress = _program.address_of(_selected_id)
+	if a == null or a.index < 0:
+		return
+	var to := SlotAddress.new()
+	to.parent_id = a.parent_id
+	to.slot = a.slot
+	to.index = a.index - 1 if dir < 0 else a.index + 2
+	if to.index < 0:
+		return
+	var r: Result = _program.apply(EditOp.move_node(_selected_id, to))
+	if not r.ok:
+		_refuse_code(r.error.code, _rect_of(program_area))
+	else:
+		_select(_selected_id)
+
+
+func _open_first_chip() -> void:
+	if _selected_id.is_empty() or _ctx == null:
+		return
+	for p: Variant in _ctx.parts:
+		var part: BlockView.Part = p as BlockView.Part
+		if is_instance_valid(part) and part.node_id == _selected_id and (part.role == &"chip" or part.role == &"name_chip"):
+			_open_for_part(part)
+			return
+	var v: BlockView = block_view(_selected_id)
+	if v == null:
+		return
+	for c: Node in v.head.get_children():
+		if c is BlockView.Part and ((c as BlockView.Part).role == &"chip" or (c as BlockView.Part).role == &"name_chip"):
+			_open_for_part(c as BlockView.Part)
+			return
+
+
+# =====================================================================================================================
+# 안내 말풍선 — 거절 이유(core.editor.drop.<code> · 탭 거절) · 잠금("멈추고 고쳐 볼까?" + [멈추기]) · 여러 개 뺌(+ [되돌리기])
+# =====================================================================================================================
+
+func _make_bubble() -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.name = "Bubble"
+	pc.theme_type_variation = &"ModalPanel"
+	pc.visible = false
+	pc.mouse_filter = Control.MOUSE_FILTER_STOP
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override(&"separation", 12)
+	pc.add_child(h)
+	_bubble_text = LocText.new()
+	_bubble_text.theme_type_variation = &"BodyLabel"
+	_bubble_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bubble_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_text.custom_minimum_size = Vector2(200.0, 0.0)
+	h.add_child(_bubble_text)
+	_bubble_button = Button.new()
+	_bubble_button.name = "BubbleAction"
+	_bubble_button.theme_type_variation = &"SecondaryButton"
+	_bubble_button.custom_minimum_size = Vector2(160.0, 64.0)
+	_bubble_button.focus_mode = Control.FOCUS_NONE
+	_bubble_button.pressed.connect(_on_bubble_button)
+	h.add_child(_bubble_button)
+	return pc
+
+
+func _show_bubble(key: String, near: Rect2, action: StringName, seconds: float, args: Dictionary = {}) -> void:
+	_last_notice = key
+	_bubble_text.set_key(key, args)
+	_bubble_action = action
+	_bubble_button.visible = action != &""
+	match action:
+		&"stop":
+			_bubble_button.text = "core.editor.lock.stop"
+			_bubble_button.icon = BlockView.texture(BlockView.ICON_DIR + "stop.svg")
+		&"undo":
+			_bubble_button.text = "core.ui.undo"
+			_bubble_button.icon = BlockView.texture(BlockView.ICON_DIR + "undo.svg")
+	_bubble.visible = true
+	_bubble.size = _bubble.get_combined_minimum_size()
+	var x: float = clampf(near.get_center().x - _bubble.size.x * 0.5, 0.0, maxf(0.0, size.x - _bubble.size.x))
+	var y: float = near.position.y - _bubble.size.y - 8.0
+	if y < 0.0:
+		y = near.end.y + 8.0
+	_bubble.position = Vector2(x, clampf(y, 0.0, maxf(0.0, size.y - _bubble.size.y)))
+	_bubble_t = seconds
+
+
+func _on_bubble_button() -> void:
+	var a: StringName = _bubble_action
+	_bubble.visible = false
+	_bubble_action = &""
+	if a == &"stop":
+		stop_requested.emit()
+	elif a == &"undo" and _program != null:
+		_program.undo()
+
+
+func _notice_locked(near: Rect2) -> void:
+	_show_bubble("core.editor.drop.edit_locked", near, &"stop", BUBBLE_SEC * 1.6)
+
+
+func _refuse(key: String, near: Rect2, code: StringName) -> void:
+	if key.is_empty():
+		key = "core.ui.palette.limit_reached"
+	_show_bubble(key, near, &"", BUBBLE_SEC)
+	if LIMIT_CODES.has(code):
+		program_area.counter.shake()
+
+
+func _refuse_code(code: StringName, near: Rect2) -> void:
+	if code == &"edit_locked":
+		_notice_locked(near)
+		return
+	_refuse("core.editor.drop." + String(code), near, code)
+
+
+func _hide_transients() -> void:
+	_try.visible = false
+	_wrap_menu.visible = false
+	_toolbar.visible = false
+	if _bubble_action == &"":
+		_bubble.visible = false
+
+
+# =====================================================================================================================
+# 설정
+# =====================================================================================================================
+
+func _read_settings() -> void:
+	if _services == null or _services.settings == null or not _services.settings.is_loaded():
+		return
+	set_reduce_motion(bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion")))
+
+
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"accessibility":
+		_read_settings()
+
+
+func _exit_tree() -> void:
+	if _services != null and _services.events != null and _services.events.settings_changed.is_connected(_on_settings_changed):
+		_services.events.settings_changed.disconnect(_on_settings_changed)
