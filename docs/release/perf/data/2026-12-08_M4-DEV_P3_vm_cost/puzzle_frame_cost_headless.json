@@ -1,0 +1,451 @@
+{
+ "r1_k_busy_1": {
+  "run_id": "k_busy_1",
+  "round": "r1",
+  "result": "COMPLETED",
+  "build_commit": "98c4720",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 60257,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "busy",
+   "program_nodes": 5,
+   "reruns": 11,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 11078.3,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "max": 91,
+    "p50": 0,
+    "p95": 0
+   },
+   "controller_state": "ENDING",
+   "last_run_ended_by": "failed",
+   "last_run_failure": "step_limit"
+  },
+  "vm_sim_ms": {
+   "sum": 2511.129,
+   "max": 3.164,
+   "frames_over_2ms": 11,
+   "frames_over_3ms": 3,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 1735,
+   "median": 1.415,
+   "min": 1.106,
+   "p95": 1.456,
+   "max": 3.164
+  },
+  "us_per_step": null,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.1
+  }
+ },
+ "r1_k_busy_2": {
+  "run_id": "k_busy_2",
+  "round": "r1",
+  "result": "COMPLETED",
+  "build_commit": "98c4720",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 60167,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "busy",
+   "program_nodes": 5,
+   "reruns": 11,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 11056.5,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "max": 90,
+    "p50": 0,
+    "p95": 0
+   },
+   "controller_state": "ENDING",
+   "last_run_ended_by": "failed",
+   "last_run_failure": "step_limit"
+  },
+  "vm_sim_ms": {
+   "sum": 2520.099,
+   "max": 3.29,
+   "frames_over_2ms": 11,
+   "frames_over_3ms": 3,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 1749,
+   "median": 1.414,
+   "min": 1.012,
+   "p95": 1.461,
+   "max": 3.29
+  },
+  "us_per_step": null,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.217
+  }
+ },
+ "r1_k_busy_3": {
+  "run_id": "k_busy_3",
+  "round": "r1",
+  "result": "COMPLETED",
+  "build_commit": "98c4720",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 60340,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "busy",
+   "program_nodes": 5,
+   "reruns": 11,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 11057.1,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "max": 92,
+    "p50": 0,
+    "p95": 0
+   },
+   "controller_state": "ENDING",
+   "last_run_ended_by": "failed",
+   "last_run_failure": "step_limit"
+  },
+  "vm_sim_ms": {
+   "sum": 2492.164,
+   "max": 3.506,
+   "frames_over_2ms": 11,
+   "frames_over_3ms": 4,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 1719,
+   "median": 1.416,
+   "min": 1.162,
+   "p95": 1.461,
+   "max": 3.506
+  },
+  "us_per_step": null,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.131
+  }
+ },
+ "r1_k_worst": {
+  "run_id": "k_worst",
+  "round": "r1",
+  "result": "COMPLETED",
+  "build_commit": "98c4720",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 150104,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "worst",
+   "program_nodes": 300,
+   "reruns": 0,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 21156.0,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "max": 7,
+    "p50": 0,
+    "p95": 0
+   },
+   "controller_state": "RUNNING",
+   "last_run_ended_by": "",
+   "last_run_failure": ""
+  },
+  "vm_sim_ms": {
+   "sum": 308.378,
+   "max": 4.801,
+   "frames_over_2ms": 75,
+   "frames_over_3ms": 1,
+   "frames_over_4ms": 1
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 76,
+   "median": 2.303,
+   "min": 1.698,
+   "p95": 2.419,
+   "max": 4.801
+  },
+  "us_per_step": null,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 1.693
+  }
+ },
+ "r2_k_busy_1": {
+  "run_id": "k_busy_1",
+  "round": "r2",
+  "result": "COMPLETED",
+  "build_commit": "8a89e86",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 62751,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "busy",
+   "program_nodes": 5,
+   "reruns": 11,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 11060.0,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 1673,
+    "max": 93,
+    "p50": 0,
+    "p95": 0,
+    "total": 108172
+   },
+   "controller_state": "ENDING",
+   "last_run_ended_by": "failed",
+   "last_run_failure": "step_limit"
+  },
+  "vm_sim_ms": {
+   "sum": 2434.363,
+   "max": 3.267,
+   "frames_over_2ms": 10,
+   "frames_over_3ms": 4,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 1672,
+   "median": 1.422,
+   "min": 1.059,
+   "p95": 1.467,
+   "max": 3.267
+  },
+  "us_per_step": 22.5,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.249
+  }
+ },
+ "r2_k_busy_2": {
+  "run_id": "k_busy_2",
+  "round": "r2",
+  "result": "COMPLETED",
+  "build_commit": "8a89e86",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 61902,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "busy",
+   "program_nodes": 5,
+   "reruns": 11,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 11083.4,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 1687,
+    "max": 82,
+    "p50": 0,
+    "p95": 0,
+    "total": 108038
+   },
+   "controller_state": "ENDING",
+   "last_run_ended_by": "failed",
+   "last_run_failure": "step_limit"
+  },
+  "vm_sim_ms": {
+   "sum": 2447.994,
+   "max": 3.149,
+   "frames_over_2ms": 11,
+   "frames_over_3ms": 2,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 1686,
+   "median": 1.42,
+   "min": 1.046,
+   "p95": 1.466,
+   "max": 3.149
+  },
+  "us_per_step": 22.66,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.273
+  }
+ },
+ "r2_k_busy_3": {
+  "run_id": "k_busy_3",
+  "round": "r2",
+  "result": "COMPLETED",
+  "build_commit": "8a89e86",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 61684,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "busy",
+   "program_nodes": 5,
+   "reruns": 11,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 11072.6,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 1702,
+    "max": 90,
+    "p50": 0,
+    "p95": 0,
+    "total": 108314
+   },
+   "controller_state": "ENDING",
+   "last_run_ended_by": "failed",
+   "last_run_failure": "step_limit"
+  },
+  "vm_sim_ms": {
+   "sum": 2468.828,
+   "max": 3.473,
+   "frames_over_2ms": 11,
+   "frames_over_3ms": 7,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 1701,
+   "median": 1.417,
+   "min": 1.074,
+   "p95": 1.46,
+   "max": 3.473
+  },
+  "us_per_step": 22.79,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.101
+  }
+ },
+ "r2_k_worst": {
+  "run_id": "k_worst",
+  "round": "r2",
+  "result": "COMPLETED",
+  "build_commit": "8a89e86",
+  "build_source": "args",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 150314,
+  "frames_drawn": 0,
+  "content_stats": {
+   "puzzle_program": "worst",
+   "program_nodes": 300,
+   "reruns": 0,
+   "frame_step_budget": 200,
+   "frame_time_cap_ms": 2.0,
+   "product_process": true,
+   "display_clock_ms": 21157.8,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 76,
+    "max": 7,
+    "p50": 0,
+    "p95": 0,
+    "total": 230
+   },
+   "controller_state": "WAITING_PRESENTATION",
+   "last_run_ended_by": "",
+   "last_run_failure": ""
+  },
+  "vm_sim_ms": {
+   "sum": 306.337,
+   "max": 2.379,
+   "frames_over_2ms": 76,
+   "frames_over_3ms": 0,
+   "frames_over_4ms": 0
+  },
+  "vm_sim_ms_vm_frames": {
+   "rule": "frames with vm_sim_ms >= 0.05 (VM stepped — idle/ENDING frames are ~0.001 ms)",
+   "n": 77,
+   "median": 2.264,
+   "min": 1.7,
+   "p95": 2.339,
+   "max": 2.379
+  },
+  "us_per_step": 1331.9,
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 1.238
+  }
+ },
+ "_note": "headless editor binary (tools/ci/g), real puzzle scene bench_puzzle.tscn (product shell + PUZZLE route + PuzzleStage), CPU segments only (no rendering). r1 = commit 98c4720 (steps total not recorded yet), r2 = commit 8a89e86 (+ steps total). busy = forever{v1 += 1} on perf_worst 16x16/128 entities (no commands), worst = BENCH-01 300-node program at 3x. Before values: P3-M docs/release/perf/data/2026-12-07_M4-DEV_P3/qg2/puzzle_frame_cost_headless.json"
+}

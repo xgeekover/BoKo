@@ -159,8 +159,11 @@ func test_exception_without_approver_is_invalid() -> void:
 
 
 ## @test-id LC-T16
+## ① 편집기 → 실행 엔진 이름·경로(lc_t16) ② (Phase 3 단계 6b — Queen D-065 C6-7, ARCHITECTURE v0.9.9 §2.4 R-14 ②) 편집기·HUD가 세션의
+## 월드 포트를 받는 호출 `get_world`(호출·저장한 참조·이름 문자열 — 이름 기준, lc_t16_world) — 같은 ID 안의 견본 한 쌍(계획 ID 불변)
 func test_r14_editor_must_not_reference_engine() -> void:
 	_check_case("lc_t16", "LC-T16")
+	_check_case("lc_t16_world", "LC-T16 ②")
 
 
 ## @test-id LC-T17

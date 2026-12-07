@@ -1,5 +1,5 @@
 extends RefCounted
-## 계층 검사기 본체 (ARCHITECTURE v0.7 §2.4 — R-1~R-19, 알고리즘 1~11). `class_name` 없음(자립 — G-5).
+## 계층 검사기 본체 (ARCHITECTURE v0.7 §2.4 — R-1~R-19, 알고리즘 1~11 · v0.9.10 R-14 ② `forbidden_calls_from` 규칙 칸). `class_name` 없음(자립 — G-5).
 ## 진입점: tools/development/layer_check.gd(CLI, extends SceneTree) · tests/unit/tools/test_layer_rules.gd(LC-T, 같은 프로세스).
 ## run(root, rules_path) → {violations: Array[Dictionary], lines: PackedStringArray, errors: PackedStringArray,
 ##                         files: int, result: "PASS"|"FAIL", marker: String}
@@ -694,9 +694,10 @@ func _check_gd(vp: String) -> void:
 						_add(vp, ln, "", "R-3", "\"" + v + "\"")
 			if (is_core or is_pres) and _module_ids.has(v) and (String(t["pre"]) == "" or String(t["pre"]) == "&"):
 				_add(vp, ln, "", "R-8", "\"" + v + "\"")
-			# --- R-19 금지 메서드 이름을 문자열·&"…"로(call·callv·Callable(…, "…") 등 — C-4: 받는 쪽 식과 무관, 이름 기준) ---
-			if _r19_applies(vp, v):
-				_add(vp, ln, "", R19_RULE, v)
+			# --- R-19(·R-14 ②) 금지 메서드 이름을 문자열·&"…"로(call·callv·Callable(…, "…") 등 — C-4: 받는 쪽 식과 무관, 이름 기준) ---
+			var call_rule_s: String = _forbidden_call_rule(vp, v)
+			if call_rule_s != "":
+				_add(vp, ln, "", call_rule_s, v)
 			# --- R-18 이름(문자열)으로 쓰는 트리 일시정지(C-4) ---
 			if check_pause:
 				var r18s: String = _r18_string_hit(toks, i, pause_spec)
@@ -758,9 +759,11 @@ func _check_gd(vp: String) -> void:
 				_add(vp, ln, "", "R-12", dotted if r12.has(dotted) else v)
 			elif dotted != "" and _r16_hit(dotted) and not _r16_allowed(vp, layer, dotted, scene_tree_entry):
 				_add(vp, ln, "", "R-16", dotted)
-		# --- R-19 presentation 흐름·저장 쓰기 — 호출 `.m(`과 저장한 참조 `.m`(괄호 없음) 모두(C-4) ---
-		if after_dot and _r19_applies(vp, v):
-			_add(vp, ln, "", R19_RULE, v)
+		# --- R-19 presentation 흐름·저장 쓰기 · R-14 ② 편집기·HUD의 월드 포트 받기(C6-7) — 호출 `.m(`과 저장한 참조 `.m`(괄호 없음) 모두(C-4) ---
+		if after_dot:
+			var call_rule: String = _forbidden_call_rule(vp, v)
+			if call_rule != "":
+				_add(vp, ln, "", call_rule, v)
 		# --- R-18 트리 일시정지 쓰기(C-4 — main.gd 밖): `<아무 식>.paused =` · set_pause(호출·참조·맨 이름) ---
 		if check_pause:
 			if after_dot and (pause_spec.get("property_writes", []) as Array).has(v) and _tv(toks, i + 1) == "=" and _tt(toks, i + 1) == "op":
@@ -882,7 +885,10 @@ func _r16_allowed(vp: String, layer: String, dotted: String, scene_tree_entry: b
 	return false
 
 
-func _r19_applies(vp: String, method: String) -> bool:
+## forbidden_calls_from(경로 접두 → {methods, except?, rule?}): vp에서 method 이름을 부르면(호출·저장한 참조·이름 문자열) 그 항목의 규칙 번호,
+## 아니면 "". `rule` 칸이 없으면 R-19(v0.9.3 C-4). v0.9.10(P3-K 6b — Queen D-065 C6-7): R-14 ② 편집기·HUD의 `get_world` 항목이 `rule: "R-14"`.
+## 여러 항목이 맞으면 규칙 파일 순서의 첫 항목
+func _forbidden_call_rule(vp: String, method: String) -> String:
 	var fc: Dictionary = _rules.get("forbidden_calls_from", {})
 	for prefix: String in fc.keys():
 		if not vp.begins_with(prefix):
@@ -901,8 +907,8 @@ func _r19_applies(vp: String, method: String) -> bool:
 				if vp.begins_with(s.substr(0, colon)) and s.substr(colon + 1) == method:
 					excepted = true
 		if not excepted:
-			return true
-	return false
+			return String(spec.get("rule", R19_RULE))
+	return ""
 
 
 ## R-18 문자열 판정(C-4): 문자열 토큰 i가 일시정지 쓰기를 이름으로 하는가 → 위반 기호("" = 아님).

@@ -5,7 +5,9 @@ extends SceneTree
 ##   L1 +dbg = L0 + ExecutionDebugger.on_step / on_outcome(실행 기록·블록별 횟수·조건 설명)
 ##   L1s     = L1 + step_info_changed 구독자 1개(옛 화면 — CR-H3: 디버거가 단계마다 StepInfo를 만든다)
 ##   L2 full = 제품 HeadlessRunner.run과 같은 조립(ExecutionController + CommandDispatcher + InstantPresenter + VirtualClock + 디버거) —
-##             조립 비용을 빼고 tick 루프만 잰다(HeadlessRunner.run 본문을 그대로 옮김 — 제품 코드를 바꾸지 않고 루프만 재려고)
+##             조립 비용을 빼고 tick 루프만 잰다(HeadlessRunner.run 본문을 그대로 옮김 — 제품 코드를 바꾸지 않고 루프만 재려고).
+##             한도는 HeadlessRunner처럼 사본에 `frame_time_cap_ms = 0`(C6-4 — headless 경로는 상한 끔, P3-K 6b). P3-K 6b부터 이 층 = BENCH-07 방법 v2
+##             (vm_microbench.gd `tick_loop_run` 한 함수 — VM-P5)이고 묶음도 BENCH-07 v2(최악 보드 forever `forever_worst_board` 포함) + forever_change 2×1
 ## 그리고 단계 안에서 자주 부르는 연산의 단가(마이크로 — N회 평균)와, 긴 실행에서 실행 기록(TRACE_MAX 2000)이 찬 뒤의 단계 비용(500단계 묶음별).
 ## 이 파일은 측정 도구다 — 제품 코드를 부르기만 하고 바꾸지 않는다. 결과는 판정에 쓰지 않는다(고침 제안의 근거).
 ## 실행(외부 시간 제한):
@@ -15,10 +17,8 @@ extends SceneTree
 const MB := preload("res://tests/performance/bench/vm_microbench.gd")
 const FORMAT: String = "boko.vm_profile"
 const DEFAULT_OUT: String = "res://build/perf/"
-const WORST_STAGE: String = "res://tests/performance/fixtures/modules/perf_worst/stages/s01.json"
 const MICRO_N: int = 20000
 const CHUNK: int = 500
-const WORST_REPS_CAP: int = 3
 
 
 class StepInfoSink:
@@ -44,20 +44,12 @@ func _initialize() -> void:
 			out_dir = a.substr(6)
 	var blocks: BlockRegistry = MB._blocks()
 	var mechanics: MechanicRegistry = MB._mechanics()
+	# BENCH-07 묶음 v2(VM-P5 — 최악 보드 forever `forever_worst_board` 포함, P3-K 6b) + 작은 보드 forever_change(시제품과 같은 프로그램)
 	var progs: Array[Dictionary] = MB.bundle()
 	progs.append(_forever_change())
-	if FileAccess.file_exists(WORST_STAGE):
-		# 같은 forever{v1 += 1}을 BENCH-01 최악 보드(16×16 · 엔티티 128)에서 — 반복 머리의 무한 반복 열쇠(보드 스냅숏)·목표 확인 비용이 보드 크기를 따른다
-		var worst: Dictionary = _forever_change()
-		worst["id"] = "forever_change_worst_board"
-		worst["stage_json"] = WORST_STAGE
-		worst["reps_cap"] = WORST_REPS_CAP                       # 한 실행 약 5 s(10000단계 × 약 0.5 ms) — 반복을 줄인다(결과 runs 칸)
-		progs.append(worst)
 	var layers: Dictionary = {}
 	for b: Dictionary in progs:
-		var stage: StageDefinition = MB._stage(b)
-		if b.has("stage_json"):
-			stage = StageDefinition.from_dict(JSON.parse_string(FileAccess.get_file_as_string(String(b["stage_json"])))).value
+		var stage: StageDefinition = MB._stage(b)                  # stage_json이 있으면 그 스테이지(MB._stage)
 		var pm: ProgramModel = ProgramModel.from_dict(b["program"]).value
 		var lim: ExecutionLimits = ExecutionLimits.core_defaults()
 		var n: int = mini(reps, int(b.get("reps_cap", reps)))
@@ -139,7 +131,7 @@ func _layer(blocks: BlockRegistry, mechanics: MechanicRegistry, stage: StageDefi
 			"debugger_us_per_step": float(dbg_us) / s, "apply_command_us_per_step": float(apply_us) / s, "ended": ended}
 
 
-## L2 — HeadlessRunner.run 본문(조립 → prepare → run → [clock.advance(100) → tick]까지)과 같은 조립, tick 루프만 잰다
+## L2 — HeadlessRunner.run 본문과 같은 조립, tick 루프만 잰다 = BENCH-07 v2 한 실행(MB.tick_loop_run — 한도 사본 frame_time_cap_ms = 0, C6-4)
 func _full(blocks: BlockRegistry, mechanics: MechanicRegistry, stage: StageDefinition, pm: ProgramModel, lim: ExecutionLimits,
 		reps: int) -> Dictionary:
 	var usec: int = 0
@@ -147,30 +139,11 @@ func _full(blocks: BlockRegistry, mechanics: MechanicRegistry, stage: StageDefin
 	var ticks: int = 0
 	var ended: String = ""
 	for i: int in range(reps):
-		var world: BoardSimulation = BoardSimulation.from_stage(stage, mechanics).value
-		var clock := VirtualClock.new()
-		var presenter := InstantPresenter.new(clock)
-		var dispatcher := CommandDispatcher.new(presenter)
-		var debugger := ExecutionDebugger.new()
-		var ctrl := ExecutionController.new(blocks, dispatcher, debugger, clock)
-		var palette: PaletteSpec = PaletteSpec.from_dict(stage.palette).value
-		var options := RunOptions.new()
-		var ev: Variant = stage.goals.get("evaluate", null)
-		if typeof(ev) == TYPE_STRING and not (ev as String).is_empty():
-			options.goal_evaluate = StringName(ev)
-		ctrl.prepare(pm.duplicate_deep(), world, lim, palette, options)
-		ctrl.run()
-		var t0: int = Time.get_ticks_usec()
-		var loops: int = 0
-		while not HeadlessRunner._is_end(ctrl.get_state()) and loops < HeadlessRunner.LOOP_GUARD:
-			loops += 1
-			clock.advance(HeadlessRunner.FRAME_ADVANCE_MS)
-			ctrl.tick(HeadlessRunner.TICK_DELTA)
-		usec += Time.get_ticks_usec() - t0
-		ticks += loops
-		var rep: RunReport = ctrl.get_last_report()
-		steps += rep.steps_executed
-		ended = "%s:%s" % [rep.ended_by, rep.failure.code if rep.failure != null else ""]
+		var r: Dictionary = MB.tick_loop_run(blocks, mechanics, stage, pm, lim)
+		usec += int(r["usec"])
+		steps += int(r["steps"])
+		ticks += int(r["ticks"])
+		ended = String(r["ended"])
 	return {"runs": reps, "steps_total": steps, "ticks_total": ticks, "us_per_step": float(usec) / float(maxi(steps, 1)), "ended": ended}
 
 
@@ -264,8 +237,8 @@ func _micro(blocks: BlockRegistry, mechanics: MechanicRegistry) -> Dictionary:
 		small.append(te)
 		small.pop_back())
 	# 최악 보드(BENCH-01 견본 — 16×16, 엔티티 128): 무한 반복 열쇠·스냅숏·목표 확인 단가
-	if FileAccess.file_exists(WORST_STAGE):
-		var sd: StageDefinition = StageDefinition.from_dict(JSON.parse_string(FileAccess.get_file_as_string(WORST_STAGE))).value
+	if FileAccess.file_exists(MB.WORST_STAGE):
+		var sd: StageDefinition = StageDefinition.from_dict(JSON.parse_string(FileAccess.get_file_as_string(MB.WORST_STAGE))).value
 		var ww: BoardSimulation = BoardSimulation.from_stage(sd, mechanics).value
 		out["world.state_key (worst 16x16, 128 entities)"] = _time(func() -> void: ww.state_key(), 2000)
 		out["world.snapshot (worst)"] = _time(func() -> void: ww.snapshot(), 2000)

@@ -1,7 +1,9 @@
 # 서드파티 자산·라이브러리 대장 (D-013, ADR-0002, REQ-PROC-903)
 
 > 저장소에 들어온 **모든** 서드파티 파일을 여기 적는다. 검사: `tests/unit/tools/test_project_settings.gd` PS-T08 —
-> `addons/` 아래 폴더마다, `assets/fonts/` 아래 파일마다 이 표에 줄이 있어야 한다. `assets/audio/` 아래 서드파티 파일도 파일마다 한 줄(검사: `tests/unit/presentation/procedural/test_core_sfx_keys.gd` — PS-T08 확장은 요청 중, PHASE2_NOTES_A).
+> `addons/**`·`assets/**`의 모든 파일(`.import`·`.uid`·`.gitkeep` 제외)이 아래 서드파티 표 행(첫 칸 경로 — `/`로 끝나면 그 폴더 아래 전부) **또는**
+> "자체 제작" 목록의 경로 접두어에 있어야 한다(TEST_PLAN v0.7.7 C-13 — Queen D-056). 오디오는 ID 없는 대장 시험
+> (`tests/unit/presentation/procedural/test_core_sfx_keys.gd`)도 그대로 본다.
 > 새 외부 의존(애드온·라이브러리·SDK)은 ADR로만 들인다(ARCHITECTURE §12.1 "외부 서비스" 행). 네트워크·텔레메트리·광고·결제 SDK 0.
 
 | 경로 | 이름 · 버전 | 출처(공식) | 무결성 | 라이선스 | 저작권 | 용도 · 배포 | 들인 날 · 근거 |
@@ -52,3 +54,4 @@
 | 2026-11-30 | 효과음 등록(P2-A, D-050 CC0 팩): Kenney 공식 사이트(kenney.nl)의 Impact Sounds·Interface Sounds·Music Jingles·Digital Audio 팩에서 발소리 5·착지·버튼·상호작용·성공 3·실패·점프 = 소리 13개 + 팩 License.txt 4개(모두 CC0 확인). 소리 합계 127,285 B. 폴더 = `assets/audio/sfx/kenney_<팩>/`(원본 파일 이름 유지, Music Jingles 하위 폴더는 평평하게). 받은 zip은 저장소에 넣지 않음(`build/scratch/`) |
 | 2026-12-07 | "자체 제작" 목록(경로 접두어) 신설 — PS-T08을 `assets/**` 전체로 넓힌 규칙(TEST_PLAN v0.7.7, Queen D-056 C-13). 블록 아이콘 30개(P3 척추)·발소리 묶음 리소스·이 대장 |
 | 2026-12-07 | 자체 제작 접두어 `assets/ui/icons/editor/`·`assets/ui/icons/ui/` 미리 등록(Queen D-058 — 단계 3 P3-F·V가 아이콘을 들일 곳, 같은 파일을 두 작업자가 고치지 않게) |
+| 2026-12-08 | 머리 범위 문장을 PS-T08 지금 규칙(`addons/**`·`assets/**` 모든 파일 = 표 행 또는 자체 제작 접두어 — TEST_PLAN v0.7.7 C-13)으로 정정(D-058 D-REQ1, P3-K) — 표 내용 변화 없음 |

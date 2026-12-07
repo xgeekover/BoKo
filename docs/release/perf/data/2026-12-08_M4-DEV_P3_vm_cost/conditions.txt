@@ -1,0 +1,115 @@
+== 2026-12-07T18:11:43Z probe
+load averages: 1.67 2.11 2.12
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:11:46Z before_bench07_1000
+load averages: 1.70 2.11 2.12
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+bench07 exit=0
+== 2026-12-07T18:12:54Z after_bench07_1000
+load averages: 1.89 2.10 2.11
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:12:54Z before_profile
+load averages: 1.89 2.10 2.11
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+profile exit=0
+== 2026-12-07T18:14:09Z after_profile
+load averages: 1.93 2.05 2.09
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:14:09Z before_puzzle_busy_1
+load averages: 1.93 2.05 2.09
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+busy_1 exit=0
+== 2026-12-07T18:14:22Z after_puzzle_busy_1
+load averages: 2.02 2.06 2.09
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:14:22Z before_puzzle_busy_2
+load averages: 2.02 2.06 2.09
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+busy_2 exit=0
+== 2026-12-07T18:14:34Z after_puzzle_busy_2
+load averages: 1.94 2.04 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:14:34Z before_puzzle_busy_3
+load averages: 1.94 2.04 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+busy_3 exit=0
+== 2026-12-07T18:14:46Z after_puzzle_busy_3
+load averages: 2.02 2.05 2.09
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:14:46Z before_puzzle_worst
+load averages: 2.02 2.05 2.09
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+worst exit=0
+== 2026-12-07T18:15:09Z after_puzzle_worst
+load averages: 2.33 2.13 2.11
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+DONE
+== 2026-12-07T18:16:08Z r2_before_puzzle_busy_1
+load averages: 1.95 2.06 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r2 busy_1 exit=0
+== 2026-12-07T18:16:20Z r2_after_puzzle_busy_1
+load averages: 1.96 2.05 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:16:20Z r2_before_puzzle_busy_2
+load averages: 1.96 2.05 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r2 busy_2 exit=0
+== 2026-12-07T18:16:32Z r2_after_puzzle_busy_2
+load averages: 1.89 2.04 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:16:32Z r2_before_puzzle_busy_3
+load averages: 1.89 2.04 2.08
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r2 busy_3 exit=0
+== 2026-12-07T18:16:45Z r2_after_puzzle_busy_3
+load averages: 1.83 2.02 2.07
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:16:45Z r2_before_puzzle_worst
+load averages: 1.83 2.02 2.07
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r2 worst exit=0
+== 2026-12-07T18:17:08Z r2_after_puzzle_worst
+load averages: 1.88 2.01 2.07
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+DONE2
+== 2026-12-07T18:25:42Z r3_before_bench07v2_1000
+load averages: 1.59 1.58 1.80
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r3 bench07v2 exit=0
+== 2026-12-07T18:26:52Z r3_after_bench07v2_1000
+load averages: 1.83 1.65 1.81
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:26:52Z r3_before_profile
+load averages: 1.83 1.65 1.81
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r3 profile exit=0
+== 2026-12-07T18:28:11Z r3_after_profile
+load averages: 1.83 1.70 1.81
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+DONE3

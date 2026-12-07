@@ -8,8 +8,9 @@ PERFORMANCE_PLAN T-5 판정 스크립트(judge_perf.py)가 아니다 — 달성/
 점검해 표와 summary.json `checks`에 적는다(Phase 2 수정 라운드 B-01·B-02·B-03·B-08·B-10 — 보고서가 손으로 "없음"이라 쓰지 않게):
   · 반복 수(§3.2 실사용 설정당 5 · §1.2 냉/온 각 5 · PT-06 여유 측정 3·배율 스윕 각 3)에 못 미치는 설정 = "반복 수 미달".
   · 편차 한도(§3.2) `(최대−최소)/중앙값` fps_avg 15 % · rss_peak_mib 10 % — **모든 설정**(여유 측정 포함). n < 2면 "판단 불가"(0으로 적지 않음).
-  · 조건(§3.1): MC-1(다른 Godot·BoKo **실행 파일** 0 — 옛 런처의 명령줄 셈(N-D13)은 믿지 않음 → "기록 믿을 수 없음"), MC-2(macOS·Linux
-    `load_avg_1m_before` ≤ 1.0 · Windows `cpu_load_pct_10s_before` ≤ 15 % · 런처 `load_control_failed`). 런처가 MC-1로 건너뛴 실행 = SKIPPED.
+  · 조건(§3.1): MC-1(다른 Godot·BoKo **실행 파일** 0 — 옛 런처의 명령줄 셈(N-D13)은 믿지 않음 → "기록 믿을 수 없음"), MC-2(macOS·Windows
+    `cpu_load_pct_10s_before`(10 s 평균 시스템 CPU) ≤ 15 % · Linux `load_avg_1m_before` ≤ 1.0 · 런처 `load_control_failed` — PERFORMANCE_PLAN v0.5.1 Q-M1,
+    macOS의 1분 load는 `load_avg_1m_record`로 기록만). 런처가 MC-1로 건너뛴 실행 = SKIPPED.
   · `proc_cpu_pct_norm` = ÷ **측정한 기기의** 논리 코어 수(결과 `device.threads`, 없으면 세션 `device.json` `threads`) — 없으면 "기록 없음"
     (요약하는 컴퓨터의 코어 수로 나누지 않는다 — B-03).
   · `gpu_util_pct`(GPU 사용률 대체 지표): 측정 창 표본의 0이 25 % 넘거나 3번 넘게 연달아 0이면 샘플러 불량 → "미측정"(0을 값으로 쓰지 않음 —
@@ -36,7 +37,7 @@ import sys
 # --- 계약 값(PERFORMANCE_PLAN — 바꾸면 이 도구와 MEASUREMENT_FORM.md를 함께)
 CONTRACT_REPS = {("real_use", ""): 5, ("real_use", "cold"): 5, ("real_use", "warm1"): 5, ("headroom", ""): 3}   # §3.2 · §1.2 · PT-06 ①②
 SPREAD_LIMITS = (("fps_avg", 0.15), ("rss_peak_mib", 0.10))                                               # §3.2
-MC2_KEYS = (("load_avg_1m_before", 1.0), ("cpu_load_pct_10s_before", 15.0))                               # §3.1 MC-2 (mac·Linux / Windows)
+MC2_KEYS = (("load_avg_1m_before", 1.0), ("cpu_load_pct_10s_before", 15.0))                               # §3.1 MC-2 (Linux / macOS·Windows — 기록에 있는 칸)
 GPU_ZERO_SHARE_MAX = 0.25        # 측정 창 표본 중 0의 비율이 이보다 크면 샘플러 불량(추정 문턱 — M4: 정상 실행 0 ~ 14 %, 불량 48 ~ 97 %)
 GPU_ZERO_RUN_MAX = 2             # 0이 이보다 길게(3번 이상) 연달아 나오면 샘플러 불량(M4: 정상 실행 최대 2)
 OUTER_FROM_S = 4.0               # 바깥 표본은 시작 4 s 뒤부터(엔진 시작 + 워밍업 3 s)
@@ -719,7 +720,7 @@ def tables(d):
                                                     ",".join(m1["methods"]) or "—"))
     m2 = ck["mc2"]
     rng = m2["value_min_med_max"]
-    _p("- MC-2 부하(%s; 기준 load_avg_1m_before ≤ 1.0 · cpu_load_pct_10s_before ≤ 15): 실행 %d개 중 통과 %d · **부하 통제 실패 %d** · 기록 없음 %d"
+    _p("- MC-2 부하(%s; 기준 macOS·Windows cpu_load_pct_10s_before ≤ 15 %% · Linux load_avg_1m_before ≤ 1.0): 실행 %d개 중 통과 %d · **부하 통제 실패 %d** · 기록 없음 %d"
        " · 기다린 실행 %d%s" % (",".join(m2["metrics"]) or "기록 없음", m2["runs"], m2["ok"], m2["failed"], m2["unknown"], m2["waited_runs"],
                              (" · 값 최소 %.2f · 중앙값 %.2f · 최대 %.2f" % tuple(rng)) if rng else ""))
     g = ck["gpu_util"]
