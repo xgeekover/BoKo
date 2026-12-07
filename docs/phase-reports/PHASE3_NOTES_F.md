@@ -133,6 +133,8 @@
   "창이 그린 상태의 통과"는 아직 없다. 잠금이 풀린 때 Queen 재실행(`tools/ci/run_ci.sh --phase 3 --windowed`)으로 판정.
 - 참고: 잠긴 동안에도 뷰포트 렌더 결과(`get_texture()`)는 그려졌다(§8 그림 — 스크래치 도구가 뷰포트 텍스처를 저장). 화면에 나타나는지(`window_can_draw`)와는 다르다.
 
+| (후속 수정) `tools/ci/run_ci.sh --phase 3` — **`36e63a4`**(깨끗한 트리) | run **`20261207T114017Z-36e63a4-cjj7`** — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1** `required=428 missing=58`(남의 ID — 같음) · **R3** `not_executed=6 failed=0`(창 모드 ID 6개 — SCN-03 포함, 같음). V1~V11(testcase **928** — 926 + 맞춤 시험 2, orphans 0)·PI·L1(`files=421`)·T1·R2·R4·R5·G1(`commit=36e63a407a78 dirty=False`) pass. C6 431,207 ms. SCN-03 창 판정은 §7.2 그대로(창 실행 대기) |
+
 **C6 소요 시간(전 → 후)**: 내 기준선 실행은 따로 하지 않았다 — 기준 = 메인 합친 실행(`5b38f26`)의 PHASE3_PLAN 기록 **406~577 s**(작업자 동시 실행 부하로 흔들림), 후 =
 **425,961 ms**(`160997c`). 내 두 스위트는 C6 로그 Statistics로 **약 1.3 s**(test_drop_resolver 44 ms · test_block_editor 1,275 ms). SCN-03(창)은 C6가 아니라 W1.
 
