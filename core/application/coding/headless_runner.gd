@@ -22,6 +22,8 @@ func _init(blocks: BlockRegistry, mechanics: MechanicRegistry) -> void:
 
 
 func run(stage: StageDefinition, program: ProgramModel, limits: ExecutionLimits) -> RunReport:
+	if program == null:
+		return _error_report("program_missing")
 	var wr: Result = _make_world(stage)
 	if not wr.ok or wr.value == null:
 		return _error_report("world_unavailable: %s" % (wr.error.message if wr.error != null else "null world"))
@@ -44,6 +46,8 @@ func run(stage: StageDefinition, program: ProgramModel, limits: ExecutionLimits)
 		if i.severity == &"error":
 			return _error_report("program_invalid: %s" % i.code)
 	ctrl.run()
+	if ctrl.get_state() == ExecutionController.State.IDLE:
+		return _error_report("not_started")
 	var loops: int = 0
 	while not _is_end(ctrl.get_state()) and loops < LOOP_GUARD:
 		loops += 1

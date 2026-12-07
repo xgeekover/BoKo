@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## CODING_ENGINE §13.4 ProgramInterpreter — VM(P3-E 몫 35개: VM-T01~T29·T33~T37·T39~T41·T45).
+## CODING_ENGINE §13.4 ProgramInterpreter — VM(P3-E 몫 38개: VM-T01~T29·T33~T37·T39~T41·T45).
 ## 대역: ScriptedWorld(tests/support — 감지 값·명령 결과 대본, 스냅숏 = 명령 수, state_key = 명령 수). 블록 = 실제 core/data/blocks/blocks.json.
 ## 실제 보드가 필요한 VM-T30~T32·T38·T42~T44는 P3-G(PHASE3_PLAN 부록 A).
 

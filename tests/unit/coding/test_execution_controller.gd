@@ -1004,6 +1004,8 @@ func test_headless_runner_drives_controller_with_virtual_clock() -> void:
 	assert_str(String(r4.ended_by)).is_equal("failed")
 	assert_str(String(r4.failure.code)).is_equal("internal_error")
 	assert_str(r4.failure.details).contains("world_unavailable")
+	var r5: RunReport = ScriptedRunner.new(_registry(), MechanicRegistry.new()).run(null, null, null)
+	assert_str(r5.failure.details).is_equal("program_missing")
 
 
 func test_instant_run_explores_from_current_board() -> void:
