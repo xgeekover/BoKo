@@ -19,8 +19,12 @@
 #         [--out <세션 폴더>(기본 build/perf/<UTC>_<device_id>)] [--resume <세션 폴더>(이미 결과가 있는 실행은 건너뜀 — 중간에 멈춘 세션 이어 쓰기)]
 #         [--device-id M4-DEV] [--device-class ref_dev] [--windows "1920x1080 1280x720"] [--qualities "low medium high"]
 #         [--reps-real 5] [--reps-headroom 3] [--reps-sweep 3] [--reps-coldwarm 5] [--sweep-scales "0.75 0.5"]
-#         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--load-max 1.0] [--timeout 120] [--warmup-s 3] [--window-s 30]
-#         [--dry-run](실행 목록만 출력) · 시험 전용: [--process-list-file F] [--load-override X](run_bench.sh로 넘김)
+#         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--timeout 120]
+#         [--warmup-s 3] [--window-s 30] [--dry-run](실행 목록만 출력)
+#         · 시험 전용(run_bench.sh로 넘김): [--process-list-file F] [--cpu-override X] [--load-override X] [--mc2-metric cpu|load]
+# MC-2(Q-M1): macOS = 측정 전 10 s 평균 CPU 사용률 ≤ --cpu-max-pct, Linux = 1분 load ≤ --load-max — 판정은 run_bench.sh(머리 주석).
+# 경로(P2-M N-M-02): --out·--resume은 절대 경로로 바꿔 쓴다(상대 경로면 실행마다 넘기는 HOME·XDG_*_HOME이 상대가 되어 냉시작 격리가
+#   작업 폴더에 기댄다). --resume 폴더가 없으면 새로 만들지 않고 멈춘다(오타로 빈 세션이 생기지 않게).
 # bash 3.2(macOS 기본)에서 돈다 — 연관 배열·빈 배열 "${a[@]}"(set -u)를 쓰지 않는다.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -29,6 +33,7 @@ HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
 REPS_REAL=5; REPS_HEAD=3; REPS_SWEEP=3; REPS_CW=5; SWEEP_SCALES="0.75 0.5"; PAUSE_S=10; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"
 TIMEOUT=120; WARMUP_S=""; WINDOW_S=""; DRY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""
+CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --exe) EXE="$2"; shift 2 ;;
@@ -48,12 +53,16 @@ while [ $# -gt 0 ]; do
     --mc-wait) MC_WAIT="$2"; shift 2 ;;
     --mc-poll) MC_POLL="$2"; shift 2 ;;
     --load-max) LOAD_MAX="$2"; shift 2 ;;
+    --cpu-max-pct) CPU_MAX_PCT="$2"; shift 2 ;;
+    --cpu-sample-s) CPU_SAMPLE_S="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --warmup-s) WARMUP_S="$2"; shift 2 ;;
     --window-s) WINDOW_S="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --process-list-file) PS_LIST_FILE="$2"; shift 2 ;;
     --load-override) LOAD_OVERRIDE="$2"; shift 2 ;;
+    --cpu-override) CPU_OVERRIDE="$2"; shift 2 ;;
+    --mc2-metric) MC2_METRIC="$2"; shift 2 ;;
     *) echo "usage: run_matrix.sh --exe BIN [--project DIR] [--out DIR | --resume DIR] [--reps-real 5 ...] [--dry-run]" >&2; exit 2 ;;
   esac
 done
@@ -99,13 +108,20 @@ done
 N=${#PLAN[@]}
 
 json_list() { local out="" x; for x in $1; do out="$out${out:+, }\"$x\""; done; echo "[$out]"; }
+mc2_metric_name() {  # run_bench.sh와 같은 규칙(macOS = CPU 사용률, 그 밖 = load) — plan.json 기록용
+  local m="$MC2_METRIC"
+  if [ -z "$m" ]; then if [ "$(uname -s)" = "Darwin" ]; then m="cpu"; else m="load"; fi; fi
+  if [ "$m" = "cpu" ]; then echo "cpu_pct_10s"; else echo "load_1m"; fi
+}
 plan_json() {
   printf '{\n "format": "boko.bench_plan",\n "schema_version": 1,\n "launcher": "tests/performance/launcher/run_matrix.sh",\n'
   printf ' "reps": {"real_use": %s, "headroom": %s, "sweep": %s, "cold": %s, "warm1": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_SWEEP" "$REPS_CW" "$REPS_CW"
   printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},\n'
   printf ' "windows": %s,\n "qualities": %s,\n "sweep_scales": %s,\n "runs_planned": %s,\n' "$(json_list "$WINDOWS")" "$(json_list "$QUALITIES")" \
     "$(json_list "$SWEEP_SCALES")" "$N"
-  printf ' "mc": {"wait_s": %s, "poll_s": %s, "load_max": %s},\n "pause_s": %s,\n "timeout_s": %s,\n' "$MC_WAIT" "$MC_POLL" "$LOAD_MAX" "$PAUSE_S" "$TIMEOUT"
+  printf ' "mc": {"wait_s": %s, "poll_s": %s, "mc2_metric": "%s", "cpu_max_pct": %s, "cpu_sample_s": %s, "load_max": %s},\n' "$MC_WAIT" "$MC_POLL" \
+    "$(mc2_metric_name)" "$CPU_MAX_PCT" "$CPU_SAMPLE_S" "$LOAD_MAX"
+  printf ' "pause_s": %s,\n "timeout_s": %s,\n' "$PAUSE_S" "$TIMEOUT"
   printf ' "exe_name": "%s",\n "device_id": "%s",\n "device_class": "%s",\n "started_at_utc": "%s"\n}\n' "$(basename "${EXE:-none}")" "$DEVICE_ID" \
     "$DEVICE_CLASS" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
@@ -125,21 +141,30 @@ fi
 
 [ -n "$EXE" ] && [ -x "$EXE" ] || { echo "[run_matrix] --exe is required (executable)" >&2; exit 2; }
 if [ -n "$RESUME" ]; then
-  SESSION="$RESUME"
+  [ -d "$RESUME" ] || { echo "[run_matrix] --resume folder does not exist: $RESUME" >&2; exit 2; }
+  SESSION="$(cd "$RESUME" && pwd)"
 else
   SESSION="${OUT:-$PWD/build/perf/$(date -u +%Y%m%dT%H%M%SZ)_$DEVICE_ID}"
+  mkdir -p "$SESSION" || { echo "[run_matrix] cannot create --out folder: $SESSION" >&2; exit 2; }
+  SESSION="$(cd "$SESSION" && pwd)"
 fi
 mkdir -p "$SESSION/runs"
 [ -f "$SESSION/plan.json" ] || plan_json > "$SESSION/plan.json"
 pass_test=()
 [ -n "$PS_LIST_FILE" ] && pass_test+=(--process-list-file "$PS_LIST_FILE")
 [ -n "$LOAD_OVERRIDE" ] && pass_test+=(--load-override "$LOAD_OVERRIDE")
-session_conditions() {  # $1 = 표제 — 공개 저장소: 프로세스 이름은 적지 않는다(부하·Godot 수만)
+[ -n "$CPU_OVERRIDE" ] && pass_test+=(--cpu-override "$CPU_OVERRIDE")
+[ -n "$MC2_METRIC" ] && pass_test+=(--mc2-metric "$MC2_METRIC")
+mc2_args=(--load-max "$LOAD_MAX" --cpu-max-pct "$CPU_MAX_PCT" --cpu-sample-s "$CPU_SAMPLE_S")
+session_conditions() {  # $1 = 표제 — 공개 저장소: 프로세스 이름은 적지 않는다(부하·Godot 수만). macOS는 CPU 표본 시간만큼 걸린다
   local c
-  c="$("$RUN_BENCH" --check-conditions --load-max "$LOAD_MAX" ${pass_test[@]+"${pass_test[@]}"})"
+  c="$("$RUN_BENCH" --check-conditions "${mc2_args[@]}" ${pass_test[@]+"${pass_test[@]}"})"
   {
     echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) $1"
-    echo "load_avg_1m=$(printf '%s\n' "$c" | sed -n 's/.*"load_avg_1m_before": \([^,]*\),.*/\1/p')"
+    echo "load_metric=$(printf '%s\n' "$c" | sed -n 's/.*"mc2_metric": "\([^"]*\)".*/\1/p')"
+    printf '%s\n' "$c" | sed -n 's/.*"cpu_load_pct_10s_before": \([^,]*\),.*/load_cpu_pct_10s=\1/p'
+    printf '%s\n' "$c" | sed -n 's/.*"load_avg_1m_before": \([^,]*\),.*/load_avg_1m=\1/p'
+    printf '%s\n' "$c" | sed -n 's/.*"load_avg_1m_record": \([^,]*\),.*/load_avg_1m_record=\1/p'
     echo "godot_processes=$(printf '%s\n' "$c" | sed -n 's/.*"other_godot_processes": \([^,]*\),.*/\1/p')"
   } >> "$SESSION/conditions_session.txt"
 }
@@ -167,7 +192,7 @@ EOF
   echo "[run_matrix] $i/$N $b$kind r$rp $m $t scale=${s:-quality}"
   args=(--exe "$EXE" --bench "$b" --rep "$rp" --measurement "$m" --quality "$q" --window-args "--windowed --resolution $w"
         --out "$SESSION/runs" --home "$SESSION/$h" --device-id "$DEVICE_ID" --device-class "$DEVICE_CLASS" --tag "$t"
-        --mc-wait "$MC_WAIT" --mc-poll "$MC_POLL" --load-max "$LOAD_MAX" --timeout "$TIMEOUT")
+        --mc-wait "$MC_WAIT" --mc-poll "$MC_POLL" "${mc2_args[@]}" --timeout "$TIMEOUT")
   [ -n "$PROJECT" ] && args+=(--project "$PROJECT")
   [ "$scene" != "-" ] && args+=(--scene "$scene")
   [ -n "$s" ] && args+=(--render-scale "$s")

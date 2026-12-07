@@ -23,6 +23,8 @@
 #   결과 `build`(source "build_info.json", pck_sha256)에 싣는다 — 측정자가 커밋·dirty를 손으로 넘기지 않는다(MC-6).
 #   build-info(시험·점검용) = --out-dir <폴더>의 BoKo_bench* · override.cfg · run_bench.* · run_matrix.sh를 적은 build_info.json만 쓴다
 #   [--preset <이름>](기본 bench_macos). 템플릿·내려받기 필요 없음.
+#   check-log(시험·점검용) = --log <내보내기 로그> 하나를 export·macos-local과 같은 규칙(check_export_log)으로 본다 — 오류 줄이면 FAIL,
+#   아니면 PASS + 알려진 무해 줄 수(`export_log_ok benign=<n>`). P2-M N-M-03: 전에는 macos-local이 오류 줄을 보지 않고 무해 줄 수를 0으로 적었다.
 #   기본 --step all. 게임은 오프라인 그대로다 — 내려받기는 이 빌드 도구만 한다(D-050). 네트워크는 1)에서만 쓴다.
 #   macOS·Linux용(bash·curl·unzip·shasum 또는 sha*sum). Windows 기기에서 실행하는 방법 = docs/release/perf/WINDOWS_BENCH_HOWTO.md
 set -u
@@ -30,14 +32,15 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 STEP="all"
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
-INFO_DIR=""; INFO_PRESET="bench_macos"
+INFO_DIR=""; INFO_PRESET="bench_macos"; CHECK_LOG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --step) STEP="$2"; shift 2 ;;
     --godot) GODOT_BIN="$2"; shift 2 ;;
     --out-dir) INFO_DIR="$2"; shift 2 ;;
     --preset) INFO_PRESET="$2"; shift 2 ;;
-    *) echo "usage: build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info] [--godot BIN] [--out-dir DIR --preset P]" >&2; exit 2 ;;
+    --log) CHECK_LOG="$2"; shift 2 ;;
+    *) echo "usage: build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info|check-log] [--godot BIN] [--out-dir DIR --preset P] [--log FILE]" >&2; exit 2 ;;
   esac
 done
 
@@ -101,6 +104,24 @@ write_build_info() {
     echo " ]"
     echo "}"
   } > "$dir/build_info.json"
+}
+
+# 내보내기 로그 검사(export·macos-local·check-log 공용 — N-M-03). 오류 줄(ERROR: · SCRIPT ERROR · Parse Error)이 있으면 FAIL로 끝낸다.
+# 알려진 무해 줄 하나만 따로 센다: 옵션이 비어 있는 **릴리스** 프리셋(preset.0~2 — 이 스크립트 소유 밖, P8)의
+# `Cannot get keys from nonexistent section "preset.N.options"`(빈 섹션은 ConfigFile에서 사라진다 — 내보내기 결과와 무관).
+# $1 = 로그 파일, $2 = 표시용 이름(build/… 상대). 통과하면 BENIGN = 무해 줄 수.
+BENIGN_RE='Cannot get keys from nonexistent section "preset\.[012]\.options"'
+check_export_log() {
+  local log="$1" label="$2"
+  [ -f "$log" ] || finish FAIL "export_log_missing:$label"
+  BENIGN="$(grep -cE "$BENIGN_RE" "$log")"
+  if grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$log" | grep -vE "$BENIGN_RE" | grep -q .; then
+    say "export: log has error lines — see $label"
+    grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$log" | grep -vE "$BENIGN_RE" | head -n 20
+    finish FAIL "export_log_errors"
+  fi
+  [ "$BENIGN" -gt 0 ] && say "export: $BENIGN known harmless line(s) about empty release-preset options (preset.0-2, owner P8) — $label"
+  return 0
 }
 
 template_home_dir() {  # 엔진이 내보내기 템플릿을 찾는 자리(격리 HOME 기준)
@@ -197,17 +218,9 @@ step_export() {
   [ -s "$OUT_EXE" ] || finish FAIL "exe_missing"
   # PE 머리('MZ') 확인 — 다른 플랫폼 템플릿이 잘못 들어가지 않았는지
   [ "$(head -c 2 "$OUT_EXE")" = "MZ" ] || finish FAIL "not_a_windows_executable"
-  # 오류 줄 검사. 알려진 무해 줄 하나만 따로 센다: 옵션이 비어 있는 **릴리스** 프리셋(preset.0~2 — 이 스크립트 소유 밖, P8)의
-  # `Cannot get keys from nonexistent section "preset.N.options"`(빈 섹션은 ConfigFile에서 사라진다 — 내보내기 결과와 무관).
-  local benign_re='Cannot get keys from nonexistent section "preset\.[012]\.options"'
-  local benign
-  benign="$(grep -cE "$benign_re" "$OUT_DIR/export.log")"
-  if grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$OUT_DIR/export.log" | grep -vE "$benign_re" | grep -q .; then
-    say "export: log has error lines — see build/windows_bench/export.log"
-    grep -E "ERROR:|SCRIPT ERROR|Parse Error" "$OUT_DIR/export.log" | grep -vE "$benign_re" | head -n 20
-    finish FAIL "export_log_errors"
-  fi
-  [ "$benign" -gt 0 ] && say "export: $benign known harmless line(s) about empty release-preset options (preset.0-2, owner P8)"
+  # 오류 줄 검사 + 알려진 무해 줄 셈(check_export_log — macos-local과 같은 규칙)
+  check_export_log "$OUT_DIR/export.log" "build/windows_bench/export.log"
+  local benign="$BENIGN"
   # 사용자 실행 도구(tests/performance/launcher/)를 실행 파일 옆에 — Windows 줄 끝(CRLF)으로 바꿔 둔다. .ps1의 UTF-8 BOM은 그대로
   local launcher="$REPO/tests/performance/launcher"
   for f in run_bench.ps1 run_bench.cmd; do
@@ -270,6 +283,9 @@ step_macos_local() {
   "${env_iso[@]}" "$TO" 600 "$GODOT_BIN" --headless --path "$REPO" --export-pack bench_macos "$MAC_DIR/BoKo_bench.pck" < /dev/null \
     > "$MAC_DIR/export.log" 2>&1 || finish FAIL "export_pack_failed"
   [ -s "$MAC_DIR/BoKo_bench.pck" ] || finish FAIL "pck_missing"
+  # 오류 줄 검사 + 알려진 무해 줄 셈(export와 같은 규칙 — N-M-03)
+  check_export_log "$MAC_DIR/export.log" "build/macos_bench_local/export.log"
+  local benign="$BENIGN"
   write_override "$MAC_DIR"
   for f in run_bench.sh run_matrix.sh; do
     cp "$REPO/tests/performance/launcher/$f" "$MAC_DIR/$f"
@@ -277,7 +293,7 @@ step_macos_local() {
   done
   local v
   v="$(HOME="$ISO_HOME" "$TO" 30 "$GODOT_BIN" --version < /dev/null 2>/dev/null | tail -n 1 | tr -d '[:space:]')"
-  write_build_info "$MAC_DIR" "bench_macos" "$v" 0 "$MAC_DIR/BoKo_bench" "$MAC_DIR/BoKo_bench.pck" "$MAC_DIR/override.cfg" \
+  write_build_info "$MAC_DIR" "bench_macos" "$v" "$benign" "$MAC_DIR/BoKo_bench" "$MAC_DIR/BoKo_bench.pck" "$MAC_DIR/override.cfg" \
     "$MAC_DIR/run_bench.sh" "$MAC_DIR/run_matrix.sh"
   say "macos-local: build/macos_bench_local/BoKo_bench ($(size_of "$MAC_DIR/BoKo_bench") bytes) + BoKo_bench.pck ($(size_of "$MAC_DIR/BoKo_bench.pck") bytes)"
   say "macos-local: build_info.json commit=$(sed -n 's/.*"git_commit": "\([^"]*\)".*/\1/p' "$MAC_DIR/build_info.json") dirty=$(sed -n 's/.*"git_dirty": \([a-z]*\),.*/\1/p' "$MAC_DIR/build_info.json")"
@@ -298,7 +314,14 @@ step_build_info() {
   say "build-info: ${#files[@]} file(s) → $(basename "$INFO_DIR")/build_info.json"
 }
 
+# 시험·점검용: 내보내기 로그 하나를 export·macos-local과 같은 규칙으로(템플릿 필요 없음)
+step_check_log() {
+  [ -n "$CHECK_LOG" ] || finish FAIL "check_log_needs_log"
+  check_export_log "$CHECK_LOG" "$(basename "$CHECK_LOG")"
+}
+
 case "$STEP" in
+  check-log) step_check_log; finish PASS "export_log_ok benign=$BENIGN" ;;
   fetch) step_fetch; finish PASS "fetched" ;;
   verify) step_verify; finish PASS "verified" ;;
   install) step_install; finish PASS "installed" ;;

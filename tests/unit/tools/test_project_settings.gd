@@ -116,15 +116,69 @@ func test_export_filters() -> void:
 
 
 ## @test-id PS-T08
+## TEST_PLAN v0.7.7(Queen D-056 C-13 — Q-2): `addons/**`·`assets/**`의 모든 파일(`.import`·`.uid`·`.gitkeep`·숨김 파일 제외)이 대장
+## `assets/THIRD_PARTY.md`의 **서드파티 표 행**(첫 칸 경로 — `/`로 끝나면 그 폴더 아래 전부) 또는 **"자체 제작" 목록**(첫 칸 = 경로 접두어)에 있다.
+## 대장의 두 표를 머리 글로 나눠 읽는다("## 자체 제작" 앞 = 서드파티, 그 절 = 자체 제작, 다음 "## " 절(변경 이력)은 보지 않는다).
 func test_third_party_ledger_complete() -> void:
-	var ledger := FileAccess.get_file_as_string("res://assets/THIRD_PARTY.md")
-	for d: String in DirAccess.get_directories_at("res://addons"):
-		assert_str(ledger).override_failure_message("addons/%s not in THIRD_PARTY.md" % d).contains("`addons/%s/`" % d)
-	if DirAccess.dir_exists_absolute("res://assets/fonts"):
-		for f: String in DirAccess.get_files_at("res://assets/fonts"):
-			if f.begins_with(".") or f.ends_with(".import") or f.ends_with(".uid"):
-				continue
-			assert_str(ledger).override_failure_message("assets/fonts/%s not in THIRD_PARTY.md" % f).contains(f)
+	var ledger := _ledger_paths(FileAccess.get_file_as_string("res://assets/THIRD_PARTY.md"))
+	var third: PackedStringArray = ledger["third_party"]
+	var own: PackedStringArray = ledger["self_made"]
+	assert_int(third.size()).override_failure_message("no third-party rows parsed").is_greater(0)
+	assert_int(own.size()).override_failure_message("no self-made rows parsed").is_greater(0)
+	var files := PackedStringArray()
+	for top: String in ["addons", "assets"]:
+		_ledger_files("res://" + top, top, files)
+	assert_int(files.size()).override_failure_message("no files under addons/·assets/").is_greater(20)
+	var missing := PackedStringArray()
+	for f: String in files:
+		if not _ledger_covers(f, third, own):
+			missing.append(f)
+	assert_array(Array(missing)).override_failure_message("not in assets/THIRD_PARTY.md (third-party row or self-made prefix):\n" +
+			"\n".join(missing)).is_empty()
+	# 서드파티 행은 실제 파일·폴더를 가리킨다(지운 파일의 줄이 남아 있지 않게)
+	for p: String in third:
+		var exists: bool = DirAccess.dir_exists_absolute("res://" + p) if p.ends_with("/") else FileAccess.file_exists("res://" + p)
+		assert_bool(exists).override_failure_message("THIRD_PARTY.md row points at nothing: " + p).is_true()
+
+
+## 대장 → {"third_party": 첫 칸 경로들, "self_made": 첫 칸 접두어들}. 표 줄 = "| `경로` | …".
+static func _ledger_paths(text: String) -> Dictionary:
+	var third := PackedStringArray()
+	var own := PackedStringArray()
+	var section := "third_party"
+	for raw: String in text.split("\n"):
+		var l := raw.strip_edges()
+		if l.begins_with("## "):
+			section = "self_made" if l.begins_with("## 자체 제작") else "other"
+			continue
+		if not l.begins_with("| `"):
+			continue
+		var cell := l.substr(3, l.find("`", 3) - 3)
+		if section == "third_party":
+			third.append(cell)
+		elif section == "self_made":
+			own.append(cell)
+	return {"third_party": third, "self_made": own}
+
+
+static func _ledger_files(dir: String, rel: String, out: PackedStringArray) -> void:
+	for f: String in DirAccess.get_files_at(dir):
+		if f.begins_with(".") or f.ends_with(".import") or f.ends_with(".uid") or f == ".gitkeep":
+			continue
+		out.append(rel.path_join(f))
+	for d: String in DirAccess.get_directories_at(dir):
+		if not d.begins_with("."):
+			_ledger_files(dir.path_join(d), rel.path_join(d), out)
+
+
+static func _ledger_covers(file: String, third: PackedStringArray, own: PackedStringArray) -> bool:
+	for p: String in third:
+		if file == p or (p.ends_with("/") and file.begins_with(p)):
+			return true
+	for p: String in own:
+		if file.begins_with(p):
+			return true
+	return false
 
 
 ## @test-id PS-T09

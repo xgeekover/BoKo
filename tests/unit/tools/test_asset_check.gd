@@ -75,6 +75,55 @@ func test_texture_sizes_within_budget() -> void:
 	assert_str(String(cli_ok["output"])).not_contains("ERROR:")   # 예상 밖 엔진 ERROR 줄(DT-12)
 
 
+## asset_check 분류 이름 → tests/performance/budgets.json `triangles` 키(두 곳이 PERFORMANCE_PLAN §5.2 같은 표를 다른 이름으로 옮겼다 —
+## 예: prop_tree ↔ hub_tree). 분류가 더해지면 여기에도 한 줄(없으면 아래 시험이 실패한다).
+const BUDGET_KEY_OF: Dictionary = {
+	"cosmetic": "cosmetic_item", "boko": "boko", "npc": "npc", "world_map_island": "world_map_island", "hub_terrain": "hub_island_terrain",
+	"board_tile": "board_tile", "entity_large": "puzzle_entity_large", "entity": "puzzle_entity", "prop_tree": "hub_tree",
+	"prop_rock": "hub_rock", "prop_grass": "hub_grass_flower", "prop_fence": "hub_fence_segment", "prop_building": "hub_building",
+}
+## budgets.json에만 있는 키(파일 하나의 분류가 아님) — 이유
+const BUDGET_ONLY: Dictionary = {"cosmetic_loadout_extra": "꾸미기 장착 합계(§5.2 '장착 합계') — 파일 하나가 아니라 보코 + 장착 묶음의 상한"}
+
+
+# Q-1(PHASE3_PLAN 착수 묶음 — PHASE2_REPORT §8): 가져온 메시 상한(asset_check MESH_BUDGETS · 분류 없음 기본값)과 절차 생성 메시 상한
+# (tests/performance/budgets.json — PB-T01)이 같은 §5.2 표의 같은 값인가. 이름이 다른 분류는 BUDGET_KEY_OF로 맞춘다(계획 표 밖, ID 없음).
+func test_mesh_budgets_match_perf_budgets_json() -> void:
+	var parser := JSON.new()
+	assert_int(parser.parse(FileAccess.get_file_as_string("res://tests/performance/budgets.json"))).is_equal(OK)
+	var tri: Dictionary = (parser.data as Dictionary)["triangles"]
+	var problems: Array = []
+	var classes: Dictionary = {}
+	for row: Variant in AssetCheck.MESH_BUDGETS:
+		var r: Array = row
+		var cls := String(r[2])
+		var limit: int = int(r[1])
+		if classes.has(cls) and int(classes[cls]) != limit:
+			problems.append("asset_check class %s has two limits %d / %d" % [cls, int(classes[cls]), limit])
+		classes[cls] = limit
+		if not BUDGET_KEY_OF.has(cls):
+			problems.append("asset_check class %s has no budgets.json key in BUDGET_KEY_OF" % cls)
+			continue
+		var key := String(BUDGET_KEY_OF[cls])
+		if not tri.has(key):
+			problems.append("budgets.json triangles has no %s (asset_check %s)" % [key, cls])
+		elif int(tri[key]) != limit:
+			problems.append("%s: asset_check %d != budgets.json %s %d" % [cls, limit, key, int(tri[key])])
+	# 분류 없음 기본값 = 허브 건물 상한(소품 최대 — asset_check 머리 주석)
+	if int(tri.get("hub_building", -1)) != AssetCheck.MESH_DEFAULT_BUDGET:
+		problems.append("MESH_DEFAULT_BUDGET %d != budgets.json hub_building %d" % [AssetCheck.MESH_DEFAULT_BUDGET, int(tri.get("hub_building", -1))])
+	# budgets.json의 모든 키가 어느 분류에 대응하거나 이유가 있는 예외
+	var mapped: Array = BUDGET_KEY_OF.values()
+	for key: Variant in tri.keys():
+		if not mapped.has(key) and not BUDGET_ONLY.has(key):
+			problems.append("budgets.json triangles.%s has no asset_check class (add it to BUDGET_KEY_OF or BUDGET_ONLY)" % String(key))
+	for cls: Variant in BUDGET_KEY_OF.keys():
+		if not classes.has(cls):
+			problems.append("BUDGET_KEY_OF has %s but asset_check has no such class" % String(cls))
+	assert_int(classes.size()).is_equal(BUDGET_KEY_OF.size())
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+
+
 # 메시 분류·삼각형 세기(계획 표 밖 — §5.2 표 옮김 확인, ID 없음)
 func test_imported_mesh_triangle_budgets() -> void:
 	assert_array(AssetCheck.mesh_budget("assets/characters/boko/boko_body.glb")).is_equal(["boko", 3000])

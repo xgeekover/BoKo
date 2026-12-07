@@ -6,13 +6,19 @@
 #   rss = `ps -o rss=`(KiB) · cpu = `ps -o time=` 누적 CPU 시간 차분(F4-E4) · gpu = macOS `ioreg … IOAccelerator` "Device Utilization %"(시스템 전체 —
 #   F4-E5), Linux /sys/class/drm/card*/device/gpu_busy_percent(장치 전체 = scope system, 없으면 빈 칸 = 미측정). 컴퓨터 이름·사용자 이름은 적지 않는다.
 #
-# 측정 조건(§3.1 — Phase 2 수정 라운드 E-7·B-10·N-D13): 실행마다 시작 전에
+# 측정 조건(§3.1 — Phase 2 수정 라운드 E-7·B-10·N-D13 · PERFORMANCE_PLAN v0.5.1 Queen Q-M1): 실행마다 시작 전에
 #   MC-1 다른 Godot·BoKo **실행 파일** 수 = `ps -A -o comm=`의 실행 파일 이름(경로 마지막 조각)이 godot*·boko*(대소문자 무시)인 프로세스
 #        (명령줄은 보지 않는다 — 옛 `pgrep -fil 'godot|boko'`는 저장소 경로 …/Boko/…가 든 작업 셸까지 셌다, N-D13).
-#   MC-2 1분 load average ≤ --load-max(기본 1.0).
-#   둘 다 맞을 때까지 --mc-poll(10 s)마다 다시 보며 최대 --mc-wait(기본 300 s = 5분) 기다린다. 그래도
-#   MC-1이 안 맞으면 **측정을 시작하지 않는다**(skipped.json `result: SKIPPED`, 요약 줄 SKIPPED — §3.1 "측정 시작 안 함"),
+#   MC-2 시스템 부하 — **macOS: 측정 전 10 s 평균 시스템 CPU 사용률 ≤ --cpu-max-pct(기본 15 %)**(Q-M1 — Windows run_bench.ps1과 같은 기준.
+#        `iostat -n 0 -C -w 10 -c 2`의 둘째 줄 = 그 10 s 동안의 us·sy·id → 사용률 = 100 − id. 1분 load average는 공유 Mac에서 CPU가 거의 놀 때도
+#        1을 넘었다 — P2-M N-M-01) · Linux: 1분 load average ≤ --load-max(기본 1.0). 값을 못 읽으면 −1(통과로 치지 않음).
+#   둘 다 맞을 때까지 --mc-poll(10 s)마다 다시 보며 최대 --mc-wait(기본 300 s = 5분) 기다린다(CPU 사용률은 매번 10 s를 새로 잰다 — 잰 시간도
+#   그 10 s에 든다). 그래도 MC-1이 안 맞으면 **측정을 시작하지 않는다**(skipped.json `result: SKIPPED`, 요약 줄 SKIPPED — §3.1 "측정 시작 안 함"),
 #   MC-2만 안 맞으면 측정하되 conditions.json `load_control_failed: true`("부하 통제 실패" — 판정 무효, summarize_bench.py가 센다).
+#   conditions.json MC-2 칸: `mc2_metric`(cpu_pct_10s | load_1m) · macOS `cpu_load_pct_10s_before`·`load_max_pct`·`cpu_sample_s`(+ 기록만
+#   `load_avg_1m_record` — 판정 안 함) · Linux `load_avg_1m_before`·`load_max`. 요약 도구는 `cpu_load_pct_10s_before` ≤ 15를 읽는다.
+# 경로(P2-M N-M-02): --out·--home은 절대 경로로 바꿔 쓴다 — 상대 HOME·XDG_*_HOME이면 Godot macOS가 상대 XDG를 무시하고 상대 HOME 아래로
+#   떨어져 냉시작 격리가 프로세스 작업 폴더에 기대게 된다.
 #
 # 빌드 출처(MC-6 — B-08): 벤치 빌드는 실행 파일 옆 build_info.json(build_windows_bench.sh가 쓴다 — 커밋·dirty·파일별 SHA-256)을 벤치
 #   실행기가 직접 읽어 결과 `build`에 싣는다(이 스크립트는 그 파일을 세션 폴더에 복사만). 에디터 바이너리(--project)면 이 스크립트가
@@ -24,9 +30,10 @@
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
-#       [--mc-wait 300] [--mc-poll 10] [--load-max 1.0] [--pause-s 10](--plan 실행 사이 쉼 — MC-4, 시험은 0)
-#   tests/performance/launcher/run_bench.sh --check-conditions     # 지금 조건 한 번(JSON) — 기다리지 않음, --exe 필요 없음
-#   · 시험 전용 주입: --process-list-file <파일>(ps 대신 이 파일의 실행 파일 이름 줄) · --load-override <값>(load average 대신)
+#       [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--pause-s 10](--plan 실행 사이 쉼 — MC-4, 시험은 0)
+#   tests/performance/launcher/run_bench.sh --check-conditions     # 지금 조건 한 번(JSON) — 기다리지 않음(macOS는 CPU 10 s 표본), --exe 필요 없음
+#   · 시험 전용 주입: --process-list-file <파일>(ps 대신 이 파일의 실행 파일 이름 줄) · --cpu-override <%>(CPU 사용률 대신) ·
+#     --load-override <값>(load average 대신) · --mc2-metric cpu|load(MC-2 지표를 OS 대신 이것으로 — Linux 경로를 macOS에서 시험)
 #   · 에디터 바이너리 + --project = 참고값(판정에 쓰지 않음 — §2.2). 판정용 = 벤치 빌드(실행 파일 + 같은 이름 .pck + override.cfg —
 #     build_windows_bench.sh가 만든다. 공식 릴리스 템플릿은 --main-pack·--path·명령줄 씬 경로를 거부한다).
 #   · --plan full = (BENCH-00 · BENCH-02 허브(실제 장면) · BENCH-01 · BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회(§3.2·PT-06 ①),
@@ -39,6 +46,7 @@ set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
 DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --resolution 1920x1080"; TIMEOUT=120; COMMIT=""; DIRTY=""
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
+CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
 HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -65,18 +73,29 @@ while [ $# -gt 0 ]; do
     --mc-wait) MC_WAIT="$2"; shift 2 ;;
     --mc-poll) MC_POLL="$2"; shift 2 ;;
     --load-max) LOAD_MAX="$2"; shift 2 ;;
+    --cpu-max-pct) CPU_MAX_PCT="$2"; shift 2 ;;
+    --cpu-sample-s) CPU_SAMPLE_S="$2"; shift 2 ;;
     --pause-s) PAUSE_S="$2"; shift 2 ;;
     --check-conditions) CHECK_ONLY=1; shift ;;
     --process-list-file) PS_LIST_FILE="$2"; shift 2 ;;
     --load-override) LOAD_OVERRIDE="$2"; shift 2 ;;
+    --cpu-override) CPU_OVERRIDE="$2"; shift 2 ;;
+    --mc2-metric) MC2_METRIC="$2"; shift 2 ;;
     *) echo "usage: run_bench.sh --exe BIN [--project DIR] [--plan quick|full] [--bench ID --rep N --measurement M] ... | --check-conditions" >&2
        exit 2 ;;
   esac
 done
 OS_NAME="$(uname -s)"
+# MC-2 지표(Q-M1): macOS = 10 s 평균 CPU 사용률, 그 밖(Linux) = 1분 load average. --mc2-metric은 시험 전용 덮어쓰기
+if [ -z "$MC2_METRIC" ]; then
+  if [ "$OS_NAME" = "Darwin" ]; then MC2_METRIC="cpu"; else MC2_METRIC="load"; fi
+fi
+case "$MC2_METRIC" in cpu|load) ;; *) echo "[run_bench] --mc2-metric must be cpu or load" >&2; exit 2 ;; esac
+case "$CPU_SAMPLE_S" in ''|*[!0-9]*|0) echo "[run_bench] --cpu-sample-s must be a whole number of seconds >= 1" >&2; exit 2 ;; esac
 
 json_str() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+abs_dir() { mkdir -p "$1" && (cd "$1" && pwd); }   # N-M-02: 폴더를 만들고 절대 경로로
 
 # --- 측정 조건 ------------------------------------------------------------------------------------------------
 # MC-1: 다른 Godot·BoKo 실행 파일 수(실행 파일 이름 = 경로 마지막 조각이 godot*·boko* — 대소문자 무시, N-D13)
@@ -86,7 +105,7 @@ count_godot() {
   printf '%s\n' "$list" | awk '{ sub(/^[ \t]+/, ""); n = split($0, a, "/"); b = tolower(a[n]); if (b ~ /^(godot|boko)/) c++ } END { print c + 0 }'
 }
 
-# MC-2: 1분 load average(Linux /proc/loadavg 첫 값). 못 읽으면 -1(= 조건 모름 → 통과로 치지 않음)
+# MC-2(Linux·기록): 1분 load average(macOS sysctl vm.loadavg · Linux /proc/loadavg 첫 값). 못 읽으면 -1(= 조건 모름 → 통과로 치지 않음)
 current_load() {
   local v
   if [ -n "$LOAD_OVERRIDE" ]; then v="$LOAD_OVERRIDE"
@@ -95,32 +114,55 @@ current_load() {
   echo "${v:--1}"
 }
 
-load_ok() { awk -v l="$1" -v m="$LOAD_MAX" 'BEGIN { exit !(l + 0 >= 0 && l + 0 <= m + 0) }'; }
+# MC-2(macOS — Q-M1): 지금부터 CPU_SAMPLE_S초 동안의 평균 시스템 CPU 사용률(%) = 100 − iostat 둘째 줄 id(첫 줄은 부팅 뒤 평균이라 버린다).
+# 못 읽으면 -1. 이 함수는 CPU_SAMPLE_S초 걸린다(주입 값이면 바로).
+current_cpu_pct() {
+  local v=""
+  if [ -n "$CPU_OVERRIDE" ]; then v="$CPU_OVERRIDE"
+  elif [ "$OS_NAME" = "Darwin" ]; then
+    v="$(iostat -n 0 -C -w "$CPU_SAMPLE_S" -c 2 2>/dev/null | tail -n 1 | awk '$3 ~ /^[0-9]+$/ { print 100 - $3 }')"
+  fi
+  case "$v" in ''|*[!0-9.]*) v="-1" ;; esac
+  echo "$v"
+}
+
+# 지금 MC-2 값(지표에 따라 CPU % 또는 load)과 기준
+mc2_value() { if [ "$MC2_METRIC" = "cpu" ]; then current_cpu_pct; else current_load; fi; }
+mc2_limit() { if [ "$MC2_METRIC" = "cpu" ]; then echo "$CPU_MAX_PCT"; else echo "$LOAD_MAX"; fi; }
+load_ok() { awk -v l="$1" -v m="$(mc2_limit)" 'BEGIN { exit !(l + 0 >= 0 && l + 0 <= m + 0) }'; }
 
 power_state() {
   if [ "$OS_NAME" = "Darwin" ]; then pmset -g batt 2>/dev/null | head -n 1 | sed "s/.*'\(.*\)'.*/\1/"; else echo "unknown"; fi
 }
 
-# 조건이 맞을 때까지(최대 MC_WAIT 초) 기다린다 → MC_OTHERS · MC_LOAD · MC_WAITED (E-7)
+# 조건이 맞을 때까지(최대 MC_WAIT 초) 기다린다 → MC_OTHERS · MC_LOAD(MC-2 값) · MC_WAITED (E-7). 한 번 보는 데 걸린 시간
+# (CPU 표본 10 s)은 다음 확인까지의 쉼에서 뺀다 — "10 s마다 다시 보며"(§3.1)가 CPU 지표에서도 10 s 주기가 되게.
 wait_for_conditions() {
-  local start now
+  local start now t0 rest
   start=$(date +%s)
   while :; do
-    MC_OTHERS="$(count_godot)"; MC_LOAD="$(current_load)"
+    t0=$(date +%s)
+    MC_OTHERS="$(count_godot)"; MC_LOAD="$(mc2_value)"
     if [ "$MC_OTHERS" -eq 0 ] && load_ok "$MC_LOAD"; then break; fi
     now=$(date +%s)
     [ $((now - start)) -ge "$MC_WAIT" ] && break
-    sleep "$MC_POLL"
+    rest=$(( MC_POLL - (now - t0) ))
+    [ "$rest" -gt 0 ] && sleep "$rest"
   done
   MC_WAITED=$(( $(date +%s) - start ))
 }
 
-conditions_json() {  # MC_OTHERS · MC_LOAD · MC_WAITED를 쓴다
+conditions_json() {  # MC_OTHERS · MC_LOAD(MC-2 값) · MC_WAITED를 쓴다
   local mc1 lok
   mc1=false; [ "$MC_OTHERS" -eq 0 ] && mc1=true
   lok=false; load_ok "$MC_LOAD" && lok=true
-  printf '{\n "load_avg_1m_before": %s,\n "load_max": %s,\n "load_ok": %s,\n "load_control_failed": %s,\n' \
-    "$MC_LOAD" "$LOAD_MAX" "$lok" "$([ "$lok" = true ] && echo false || echo true)"
+  if [ "$MC2_METRIC" = "cpu" ]; then
+    printf '{\n "mc2_metric": "cpu_pct_10s",\n "cpu_load_pct_10s_before": %s,\n "load_max_pct": %s,\n "cpu_sample_s": %s,\n "load_avg_1m_record": %s,\n' \
+      "$MC_LOAD" "$CPU_MAX_PCT" "$CPU_SAMPLE_S" "$(current_load)"
+  else
+    printf '{\n "mc2_metric": "load_1m",\n "load_avg_1m_before": %s,\n "load_max": %s,\n' "$MC_LOAD" "$LOAD_MAX"
+  fi
+  printf ' "load_ok": %s,\n "load_control_failed": %s,\n' "$lok" "$([ "$lok" = true ] && echo false || echo true)"
   printf ' "other_godot_processes": %s,\n "process_count_method": "executable_name",\n "mc1_ok": %s,\n' "$MC_OTHERS" "$mc1"
   printf ' "mc_waited_s": %s,\n "mc_wait_limit_s": %s,\n "power": "%s",\n "logical_cpus": %s,\n "recorded_at_utc": "%s"\n}\n' \
     "$MC_WAITED" "$MC_WAIT" "$(json_str "$(power_state)")" "$(logical_cpus)" "$(utc_now)"
@@ -129,14 +171,15 @@ conditions_json() {  # MC_OTHERS · MC_LOAD · MC_WAITED를 쓴다
 logical_cpus() { if [ "$OS_NAME" = "Darwin" ]; then sysctl -n hw.ncpu; else nproc 2>/dev/null || echo 0; fi; }
 
 if [ "$CHECK_ONLY" = "1" ]; then
-  MC_OTHERS="$(count_godot)"; MC_LOAD="$(current_load)"; MC_WAITED=0
+  MC_OTHERS="$(count_godot)"; MC_LOAD="$(mc2_value)"; MC_WAITED=0
   conditions_json
   exit 0
 fi
 
 [ -n "$EXE" ] && [ -x "$EXE" ] || { echo "[run_bench] --exe is required (executable)" >&2; exit 2; }
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-OUT="${OUT:-$PWD/bench_results}"
+OUT="$(abs_dir "${OUT:-$PWD/bench_results}")" || { echo "[run_bench] cannot create --out" >&2; exit 2; }
+[ -n "$ISO_HOME" ] && { ISO_HOME="$(abs_dir "$ISO_HOME")" || { echo "[run_bench] cannot create --home" >&2; exit 2; }; }
 SESSION="$OUT/$STAMP"
 mkdir -p "$SESSION"
 EXE_DIR="$(cd "$(dirname "$EXE")" && pwd)"
@@ -198,7 +241,11 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
     return
   fi
   local mc2="ok"
-  load_ok "$MC_LOAD" || mc2="LOAD_CONTROL_FAILED(load=$MC_LOAD waited=${MC_WAITED}s)"
+  if [ "$MC2_METRIC" = "cpu" ]; then
+    load_ok "$MC_LOAD" || mc2="LOAD_CONTROL_FAILED(cpu=${MC_LOAD}% waited=${MC_WAITED}s)"
+  else
+    load_ok "$MC_LOAD" || mc2="LOAD_CONTROL_FAILED(load=$MC_LOAD waited=${MC_WAITED}s)"
+  fi
   local args=()
   [ -n "$PROJECT" ] && args+=(--path "$PROJECT")
   # shellcheck disable=SC2206
