@@ -1,4 +1,4 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.3, Phase 3 착수 계약)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.4, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -286,7 +286,7 @@ UIManager 규칙:
 | WF-05 | `wireframes/WF-05_stage_select.md` | `stage_select` | 미션별 묶음, 200×200 타일, 도전 스테이지 금테+👑 |
 | WF-06 | `wireframes/WF-06_coding_editor.md` | `coding_editor` | §4·§5·§6 요약 — 상태별 모습 표, Compact 배치, 입력·출력 |
 | WF-07 | `wireframes/WF-07_mission_panel.md` | `mission_panel` | 할 일(아이콘 칩)·보상·배우는 것, offer / 다시 보기 두 모드 |
-| WF-08 | `wireframes/WF-08_puzzle_overlays.md` | `hint_card`, `failure_panel`(+ 경고 말풍선), `coach`, `new_block_card`, `param_popover` | 실패 = BoardView 가장자리에 붙는 패널(실패 칸 반대쪽), 경고 = 보드 위 짧은 말풍선, 팝오버 −/＋ 72 px |
+| WF-08 | `wireframes/WF-08_puzzle_overlays.md` | `hint_card`, `failure_panel`(+ 경고 말풍선), `coach`, `new_block_card`, `param_popover` | 실패 = BoardFrame 가장자리에 붙는 패널(실패 칸 반대쪽), 경고 = 보드 위 짧은 말풍선, 팝오버 −/＋ 72 px |
 | WF-09 | `wireframes/WF-09_reward.md` | `reward` | 별 + 기준 문장, 블록·걸음 vs 기준, 과정 격려, 받은 값만 표시 |
 | WF-10 | `wireframes/WF-10_pause_menu.md` | `pause` | 무엇을 눌러도 블록이 사라지지 않음, 어른과 함께 상자 |
 | WF-11 | `wireframes/WF-11_settings_parent.md` | `settings`, `parent_corner` | 설정 7탭, 언어 즉시 전환 + 5초 되돌리기, 보호자 공간(2초 꾹 입장, 위험 구역 3초 꾹) |
@@ -329,7 +329,7 @@ UIManager 규칙:
 
 관련 REQ: REQ-UI-004·018·019·020·021, REQ-UI-902·905·906, REQ-MODE-902, REQ-CHAR-014, REQ-PLAY-010·011·012, REQ-BRAND-016·017 · ADR-0020 · BRIEF D-036·D-037 · U-AR-02 해소됨(ARCHITECTURE v0.3 §15)
 
-> **이름(v0.4.3 — Queen D-056 C-8)**: 이 문서의 배치 표·글에서 "BoardView"(사각형·너비·"BoardView 안")는 **화면의 보드 사각형**이다 = `presentation/editor/board_frame.gd` **BoardFrame**(ARCHITECTURE v0.9.5 §7.2 트리 이름 — SubViewport 물리 크기 계산·갱신 빈도). 3D 타일 노드 **BoardView**(`presentation/puzzle/board_view.gd` — MultiMesh, TEST_PLAN PB-T05)와 다른 것이다. 표의 열 이름은 와이어프레임과 맞추려고 그대로 둔다.
+> **이름(v0.4.3 Queen D-056 C-8 · v0.4.4 Queen D-057 Q-4)**: 화면의 보드 사각형(배치 표의 칸·너비·"… 안"·SubViewport 크기 계산)은 `presentation/editor/board_frame.gd` **BoardFrame**(ARCHITECTURE §7.2 트리 이름)이다 — v0.4.4에서 이 문서와 WF-06·WF-08의 그 뜻 "BoardView"를 모두 BoardFrame으로 바꿨다. **BoardView**는 3D 타일 노드(`presentation/puzzle/board_view.gd` — MultiMesh, TEST_PLAN PB-T05)만 가리킨다.
 
 ### 4.1 구조 — 원문 §9.2와의 대응
 
@@ -339,7 +339,7 @@ UIManager 규칙:
 │ World Name           Mission / Reward│    │ ≡ │ 🏝 모험섬 · 3 다리를 건너자  │💎0/3│🏁│🔑0/1│ ☆☆☆ 🪙+10 │📜미션│📖배움 노트│  TopBar 88
 ├───────────────────┬──────────────────┤    ├──────────────────────────────┬──────────────────┬────────────┤
 │                   │  Coding Blocks   │    │                              │ 📜 내 코드  블록 7/12 ↶ ↷│ 🧩 블록     │
-│   3D GAME VIEW    │                  │    │      BoardView (3D)          │ ● 시작                   │ ➡ 앞으로 가기│
+│   3D GAME VIEW    │                  │    │      BoardFrame (3D)         │ ● 시작                   │ ➡ 앞으로 가기│
 │                   │  Program Area    │    │      보코 · 격자 보드          │ ①┃➡ 앞으로 가기 [2]       │ ⬅ 뒤로 가기 │
 │   Character       │                  │    │                              │ ②┃↪ 오른쪽으로 돌기       │ ↩ 왼쪽으로…  │
 │                   │                  │    │                     🔍       │  ┃ …                    │ ⤴ 점프      │
@@ -352,7 +352,7 @@ UIManager 규칙:
 |---|---|---|
 | 상단 World Name | TopBar 왼쪽: 월드 아이콘·이름 · 스테이지 번호·제목 + 미션 한 줄 | 같음 |
 | 상단 Mission / Reward | TopBar 가운데~오른쪽: 목표 칩(아이콘+진행), 보상 미리보기(최고 별·첫 클리어 코인), 📜 미션 다시 보기 | 같음 — 문장 대신 아이콘 칩(UX-R12) |
-| 왼쪽 3D GAME VIEW · Character | BoardView: 3D 보드와 보코 | 같음. 3D는 **자기 사각형 안에서만** 그린다(§4.6) |
+| 왼쪽 3D GAME VIEW · Character | BoardFrame: 3D 보드와 보코 | 같음. 3D는 **자기 사각형 안에서만** 그린다(§4.6) |
 | 오른쪽 Coding Blocks · Program Area | 오른쪽 두 열: **Program Area(가운데 열) + Palette(오른쪽 끝 열)** | **다른 점**: 원문 그림은 오른쪽 칸 안에 Coding Blocks를 위, Program Area를 아래로 적었다. BoKo는 같은 오른쪽 영역 안에서 **나란히** 둔다. 사유 ① 프로그램은 아래로 길어지는데 위아래로 나누면 1920×1080에서 보이는 블록 줄이 7줄, 나란히 두면 10줄(§4.3 계산) ② 실행 중 아이는 3D와 프로그램(강조된 블록)을 번갈아 보므로 프로그램을 3D 바로 옆에 둔다 — 팔레트는 실행 중 쓰지 않는다 ③ 팔레트 → 프로그램 끌기 거리가 짧다. REQ-UI-018은 Should이며 "다르면 사유를 적는다"를 이 표로 충족한다 |
 | 하단 Run Step Stop Reset Hint | ControlBar: 실행(Run) · 한 단계(Step) · 멈춤(Stop) · 처음 자리로(Reset) · 속도 · 힌트(Hint). **재시작(Restart, 원문 §5.3)** = 화면 문구 **"다시 실행"**(`core.ui.restart`): 멈춤·끝 상태에서 실행 버튼이 "⟳ 다시 실행"으로 바뀌어 맡고(§6.1), **일시정지 메뉴에도 「⟳ 다시 실행」 버튼**이 있다(WF-10, QD-8) | 같음 + 속도 토글 추가(원문 §5.3 실행 순서를 아이 속도로 보기 위해). 5개 버튼은 퍼즐 화면에 **항상 보인다**(REQ-UI-019) |
 
@@ -373,7 +373,7 @@ D-017(`canvas_items` + `expand`, 기준 1920×1080)만으로는 1280×720 창에
 | 제어 버튼 높이 | 88 | 64 |
 | Program 너비 P | `clamp(round(0.30·W), 576, 720)` | `clamp(round(0.33·W), 424, 576)` |
 | Palette 너비 L | `clamp(round(0.1417·W), 272, 320)` | `clamp(round(0.156·W), 200, 272)` |
-| BoardView 너비 V | `W − 2m − 2g − P − L` | 같음 |
+| BoardFrame 너비 V | `W − 2m − 2g − P − L` | 같음 |
 | 세 영역 높이 h | `H − T − B − 2m` | 같음 |
 | 블록 줄 높이 / 중첩 들여쓰기 / 블록 아이콘 | 64 / 40 / 40 | 64 / 32 / 32 |
 | 블록 글자 · 본문 글자 | 26 · 24 | 24 · 24(캡션 22) |
@@ -383,7 +383,7 @@ D-017(`canvas_items` + `expand`, 기준 1920×1080)만으로는 1280×720 창에
 | 영역 | x | y | 너비 | 높이 | 화면 비율 |
 |---|---|---|---|---|---|
 | TopBar | 0 | 0 | 1920 | 88 | 높이 8.1% |
-| BoardView(3D) | 16 | 104 | **1008** | **848** | 너비 52.5% |
+| BoardFrame(3D) | 16 | 104 | **1008** | **848** | 너비 52.5% |
 | ProgramArea | 1040 | 104 | **576** | 848 | 너비 30.0% |
 | Palette | 1632 | 104 | **272** | 848 | 너비 14.2% |
 | ControlBar | 0 | 968 | 1920 | 112 | 높이 10.4% |
@@ -398,7 +398,7 @@ Palette 내부: 머리줄 64(🧩 블록 · 스크롤 ▲) · 타일 248×64, �
 
 ### 4.4 1280×720
 
-| 경우 | 논리 화면 | 모드 | TopBar | BoardView | ProgramArea | Palette | ControlBar | 64 논리 px의 물리 크기 · 24 px 글자 |
+| 경우 | 논리 화면 | 모드 | TopBar | BoardFrame | ProgramArea | Palette | ControlBar | 64 논리 px의 물리 크기 · 24 px 글자 |
 |---|---|---|---|---|---|---|---|---|
 | **UI 배율 자동(=1.5, 기본)** | 1280×720 | Compact | `(0,0) 1280×72` | `(12,84) 608×536` (47.5%) | `(632,84) 424×536` | `(1068,84) 200×536` | `(0,632) 1280×88` | 64 px · 24 px |
 
@@ -413,7 +413,7 @@ Compact 내부(UI 배율 자동, 논리 = 물리):
 
 ### 4.5 다른 해상도·비율 (UI 배율 자동, 스크립트 계산 — `<scratchpad>/B4/layout_calc.py`)
 
-| 창 | 비율 | UI 배율 | 논리 | 모드 | BoardView(w×h) | Program w | Palette w | 3D 너비 비율 |
+| 창 | 비율 | UI 배율 | 논리 | 모드 | BoardFrame(w×h) | Program w | Palette w | 3D 너비 비율 |
 |---|---|---|---|---|---|---|---|---|
 | 1366×768 | 16:9 | 1.406 | 1366×768 | C | 654×584 | 451 | 213 | 47.9% |
 | 1600×900 | 16:9 | 1.2 | 1600×900 | C | 774×716 | 528 | 250 | 48.4% |
@@ -432,32 +432,32 @@ Compact 내부(UI 배율 자동, 논리 = 물리):
 
 - **16:10·4:3·5:4**(세로가 긴 화면): `expand`가 논리 높이를 늘린다 → 늘어난 높이는 세 영역이 모두 나눠 갖는다(프로그램 줄이 늘고, 3D는 세로로 길어져 카메라가 보드를 더 크게 맞춘다).
 - **21:9 이상**(가로가 긴 화면): 늘어난 너비는 Program(최대 720)·Palette(최대 320)를 채운 뒤 **나머지를 모두 3D**에 준다. 32:9(3840×1080)에서도 같은 식(3D 약 2,700 px) — 카메라가 보드를 가운데 맞추고 양옆은 배경(하늘·구름)이다.
-- 모든 경우 BoardView ≥ 600×530, ProgramArea ≥ 424 너비가 유지된다(위 표의 최소값). 이 표는 자동 검사 UX-A03의 해상도 목록 초안이다(§11.2, TEST-026).
+- 모든 경우 BoardFrame ≥ 600×530, ProgramArea ≥ 424 너비가 유지된다(위 표의 최소값). 이 표는 자동 검사 UX-A03의 해상도 목록 초안이다(§11.2, TEST-026).
 
 ### 4.6 3D 뷰 배치 방식 — 비교와 결정 (U-AR-02 해소 → ADR-0020 · BRIEF D-037 · REQ-UI-906)
 
 원문 §9.2 「3D 플레이 영역과 코딩 영역이 서로 가려지지 않도록 한다」(REQ-UI-021). Godot 4에는 Unity의 "카메라 뷰포트 사각형" 같은 속성이 없으므로 현실적인 방식은 둘이다.
 
-| 기준 | **A. 별도 SubViewport에 3D를 그려 BoardView 사각형에 붙임 (권고)** | B. 전체 화면 3D(루트 뷰포트) + 카메라 오프셋, 코딩 패널을 위에 덮음 |
+| 기준 | **A. 별도 SubViewport에 3D를 그려 BoardFrame 사각형에 붙임 (권고)** | B. 전체 화면 3D(루트 뷰포트) + 카메라 오프셋, 코딩 패널을 위에 덮음 |
 |---|---|---|
-| 비가림 보장 | **구조로 보장**: 3D는 BoardView 사각형 밖에 그려질 수 없다. 검사 = Control 사각형 두 개의 교집합이 비었는지(UX-A08) | 카메라 수학으로 "보드가 왼쪽 사각형 안에 투영되는지"를 보장해야 함. 3D 자체는 패널 밑에도 그려진다 → 검사 = 보드 8꼭짓점 투영 검사 + 패널 불투명 검사 |
+| 비가림 보장 | **구조로 보장**: 3D는 BoardFrame 사각형 밖에 그려질 수 없다. 검사 = Control 사각형 두 개의 교집합이 비었는지(UX-A08) | 카메라 수학으로 "보드가 왼쪽 사각형 안에 투영되는지"를 보장해야 함. 3D 자체는 패널 밑에도 그려진다 → 검사 = 보드 8꼭짓점 투영 검사 + 패널 불투명 검사 |
 | 저사양 비용(원문 §10) | 1920×1080에서 3D가 그리는 픽셀 **1008×848 = 0.85 MP** | 전체 **1920×1080 = 2.07 MP**를 그리고 45%를 패널로 덮음 → 3D 픽셀 비용 약 **2.4배**(계산). 내장 GPU는 채움률(fill rate)에 민감하다고 본다(추정, Phase 7 측정) |
 | 추가 비용 | 렌더 타깃 1개(색+깊이 약 7 MB VRAM, 추정) + 화면에 붙이는 사각형 1번 그리기 | 없음 |
 | 카메라 | 사각형 비율이 곧 카메라 비율 → 보드 맞춤이 단순 | 비대칭 투영(`Camera3D.projection = FRUSTUM` + `frustum_offset`) 또는 `h_offset`으로 보드를 왼쪽으로 밀어야 함. 21:9·UI 배율 변화마다 다시 계산 |
 | 해상도 대응 | ⚠ `SubViewportContainer(stretch)`는 논리 크기로 그린다(S-2) → **컨테이너를 쓰지 않고** `TextureRect` + `SubViewport.size = 사각형 논리 크기 × 캔버스 배율 × render_scale`을 직접 계산(창 크기·UI 배율 변경 시 갱신). 이렇게 하면 어느 화면에서도 물리 해상도로 선명하게 그린다 | 루트 뷰포트라 자연히 물리 해상도 |
 | 품질 조절 | `render_scale`(예: 저품질 0.75)로 **3D만** 낮은 해상도로 그리고 UI 글자는 선명하게 유지 | `scaling_3d_scale`로 가능(Compatibility는 bilinear만) — 비슷 |
 | 씬 구조 영향 | 퍼즐 중 `ContentRoot`는 비고, PuzzleStage는 `CodingEditorScreen`의 BoardViewport(`own_world_3d=true`) 안에 인스턴스된다 — **ARCHITECTURE v0.3 §6.2·§7.1·§7.2에 반영됨**(D-037, `screen.get_3d_host()`). BoardPresenter·CameraController 코드는 영향 없음(ARCHITECTURE §7.2 "BoardPresenter는 어느 방식인지 몰라도 된다") | 변경 없음 |
-| 화면 위 말풍선 위치 | 3D 좌표 → `camera.unproject_position()`(SubViewport 픽셀) → BoardView 사각형 좌표로 비율 변환 | `unproject_position()` 그대로 |
+| 화면 위 말풍선 위치 | 3D 좌표 → `camera.unproject_position()`(SubViewport 픽셀) → BoardFrame 사각형 좌표로 비율 변환 | `unproject_position()` 그대로 |
 | 아이가 겪는 것 | 3D가 **둥근 액자 안 "게임 창"**처럼 보이고 코딩 영역과 경계가 분명 — 어디를 봐야 할지 헷갈리지 않는다 | 하늘이 패널 뒤로 이어져 몰입감은 조금 더 있음 |
 
-**결정: A**(BRIEF D-037, ADR-0020 — 3D 렌더 사각형 ⊆ BoardView, 물리 해상도 직접 계산, `SubViewportContainer(stretch)` 금지 — REQ-UI-906). 근거 — ① 원문 §9.2 비가림을 구조로 보장하고 검사가 단순하다 ② 원문 §10 저사양 목표에 유리(3D 픽셀 약 2.4배 절감 — 계산값, 실제 FPS 차이는 PERFORMANCE_PLAN이 Phase 3에 A/B 비교 측정) ③ 3D만 해상도를 낮추는 품질 손잡이가 생긴다. 메뉴 배경·월드맵·허브(탐험 모드)는 옆 패널이 없으므로 **루트 뷰포트 전체 화면(B 방식)** 그대로 쓴다.
+**결정: A**(BRIEF D-037, ADR-0020 — 3D 렌더 사각형 ⊆ BoardFrame, 물리 해상도 직접 계산, `SubViewportContainer(stretch)` 금지 — REQ-UI-906). 근거 — ① 원문 §9.2 비가림을 구조로 보장하고 검사가 단순하다 ② 원문 §10 저사양 목표에 유리(3D 픽셀 약 2.4배 절감 — 계산값, 실제 FPS 차이는 PERFORMANCE_PLAN이 Phase 3에 A/B 비교 측정) ③ 3D만 해상도를 낮추는 품질 손잡이가 생긴다. 메뉴 배경·월드맵·허브(탐험 모드)는 옆 패널이 없으므로 **루트 뷰포트 전체 화면(B 방식)** 그대로 쓴다.
 
 A 구현 규칙(Phase 3 구현 계약):
 
 ```text
 CodingEditorScreen (Control, 전체)
 ├── TopBar
-├── BoardFrame (Panel, presentation/editor/board_frame.gd — 모서리 24, 테두리 4 px, 사각형 = 표의 "BoardView" 칸)
+├── BoardFrame (Panel, presentation/editor/board_frame.gd — 모서리 24, 테두리 4 px, 사각형 = 배치 표의 BoardFrame 칸)
 │   ├── BoardTexture (TextureRect: expand_mode=IGNORE_SIZE, stretch_mode=SCALE, texture=ViewportTexture → BoardViewport)
 │   ├── BoardViewport (SubViewport: own_world_3d=true, transparent_bg=false, msaa_3d=품질값, render_target_update_mode = PERFORMANCE_PLAN §5.10 SV-2: 실행 중 ALWAYS · 편집 중 low·medium 30 Hz / high 매 프레임 · 모달 아래·트리 일시정지 중 DISABLED — v0.4.3 C-9)
 │   │   └── PuzzleStage (SceneManager가 screen.get_3d_host()로 받은 자리에 인스턴스 — ARCHITECTURE §7.2 구조 그대로)
@@ -488,8 +488,8 @@ GAME_DESIGN §4.2.2의 학습 근거(**보드 남쪽에서 북쪽을 보는 고�
 | `wide` | 15° | 60° | 원근 FOV 35° | 10×10 이상 |
 | `top_down` | 0° | 80° | 원근 FOV 30°(직교 투영으로 바꿀지는 Phase 3 시안 비교) | 미로·W3 안개 스테이지, 아이가 켜는 "위에서 보기" |
 
-- **맞춤**: 보드 AABB(칸 1 m, `heights`, 엔티티 높이, 보코 키 1.2 m) + **여백 1칸**(GAME_DESIGN)의 8꼭짓점이 BoardView 안에 투영될 때까지 거리를 이분 탐색(사각형 비율 반영, 최소 여백 6%). 자동 검사 UX-A10이 모든 스테이지 × 해상도 목록에서 확인(REQ-CHAR-014, PROC-123).
-- **칸 크기 하한**: 가장 작은 화면(Compact 1280×720, BoardView 608×536)에서 투영된 칸 한 변 **≥ 40 px**(보석·화살표를 알아볼 크기, 추정). 어림 계산(추정): 12×12 보드 + 여백 1칸 → 약 43 px로 통과, 16×16 → 약 34 px로 미달 → GAME_DESIGN §4.2.1의 "콘텐츠 ≤ 12×12(W1 ≤ 8×8)"와 맞는다(GAME_DESIGN이 물은 "12×12가 1080p 3D 영역에서 괜찮은가"의 답: Regular 1008×848에서 약 70 px로 충분, Compact에서도 하한 통과). 16×16은 스키마 한도로만 두고, 실제 스테이지는 UX-A10이 40 px 미만이면 경고한다.
+- **맞춤**: 보드 AABB(칸 1 m, `heights`, 엔티티 높이, 보코 키 1.2 m) + **여백 1칸**(GAME_DESIGN)의 8꼭짓점이 BoardFrame 안에 투영될 때까지 거리를 이분 탐색(사각형 비율 반영, 최소 여백 6%). 자동 검사 UX-A10이 모든 스테이지 × 해상도 목록에서 확인(REQ-CHAR-014, PROC-123).
+- **칸 크기 하한**: 가장 작은 화면(Compact 1280×720, BoardFrame 608×536)에서 투영된 칸 한 변 **≥ 40 px**(보석·화살표를 알아볼 크기, 추정). 어림 계산(추정): 12×12 보드 + 여백 1칸 → 약 43 px로 통과, 16×16 → 약 34 px로 미달 → GAME_DESIGN §4.2.1의 "콘텐츠 ≤ 12×12(W1 ≤ 8×8)"와 맞는다(GAME_DESIGN이 물은 "12×12가 1080p 3D 영역에서 괜찮은가"의 답: Regular 1008×848에서 약 70 px로 충분, Compact에서도 하한 통과). 16×16은 스키마 한도로만 두고, 실제 스테이지는 UX-A10이 40 px 미만이면 경고한다.
 - **아이 조작**: BoardOverlay 오른쪽 위 🔍 "위에서 보기"(`top_down` 켜기/끄기 — N이 위로 유지되므로 학습 혼동 없음). **90° 돌려 보기 ⟲ ⟳는 기본 숨김**(GAME_DESIGN 결정), 설정 `gameplay.allow_camera_rotate`(DM-UX-07)를 켜면 나타난다. 실행 중 카메라는 스스로 움직이지 않는다(멀미 방지, UX-R20). 스테이지를 다시 열면 프리셋으로 돌아간다.
 - **스테이지 시작 소개**(GAME_DESIGN §4.2.2): 보코 가까이에서 보드 전체로 1.2 s 물러나며 목표 칸·아이템이 차례로 반짝 — 클릭하면 건너뜀, 움직임 줄이기면 생략(바로 전체 시점 + 반짝임만).
 - **보코 방향 표시**(GAME_DESIGN §3.2 D4·D5): 발밑 V자 화살표(월드 `accent` 색, α 0.7)는 **가려져도 보이게** 깊이 검사 없이 맨 위에 그린다(머티리얼 `no_depth_test` + 높은 `render_priority` — Compatibility에서 동작 확인은 Phase 3, GAME_DESIGN이 물은 "그리기 순서를 위로"의 답). 회전 순간 원호 화살표 0.3 s. `top_down`에서도 보인다.
@@ -499,7 +499,7 @@ GAME_DESIGN §4.2.2의 학습 근거(**보드 남쪽에서 북쪽을 보는 고�
 | 요소 | ID(코치 마크용 `ui` 값) | 크기(R / C) | 아이콘 · 레이블 키 | 누르면 | 비활성·숨김 조건 |
 |---|---|---|---|---|---|
 | 일시정지 | `pause_button` | 64 / 64 | ≡ · `core.ui.pause` | `pause` 모달 + `ExecutionController.pause()` | 없음 |
-| 위에서 보기 · 돌려 보기 | `camera_buttons` | 64 / 64 (BoardView 안 오른쪽 위) | 🔍 `core.ui.camera.top` · ⟲ ⟳ `core.ui.camera.rotate_left/right` | §4.7 | ⟲ ⟳는 설정이 켜졌을 때만 |
+| 위에서 보기 · 돌려 보기 | `camera_buttons` | 64 / 64 (BoardFrame 안 오른쪽 위) | 🔍 `core.ui.camera.top` · ⟲ ⟳ `core.ui.camera.rotate_left/right` | §4.7 | ⟲ ⟳는 설정이 켜졌을 때만 |
 | 제목 블록 | — | 760×72 / 520×64 | 월드 아이콘 · `<module>.world.name`, `<module>.stage.<id>.title`, `…briefing` | (누를 수 없음) | — |
 | 목표 칩 | `goal_chips` | 112×64 / 96×64 | 목표 종류 아이콘 + `{current}/{required}` · 툴팁 `core.goal.<type>.summary` | 툴팁·해당 칸 반짝임(보드) | — |
 | 보상 미리보기 | — | 192×64 / 숨김 | ☆☆☆(최고 별) · 🪙 +n(첫 클리어 코인 — B3 값) | 미션 패널 열기 | Compact 숨김 |
@@ -694,6 +694,7 @@ GAME_DESIGN §4.2.2의 학습 근거(**보드 남쪽에서 북쪽을 보는 고�
 | `drop_targets(source, registry, palette, limits)` 질의(끌기 시작 때 1회) · `can_place(block_id, slot)` | ProgramModel · BlockRegistry(domain) | 유효한 자리·거절 이유(CE §3.4). 모든 변경은 `ProgramModel.apply(EditOp) -> Result`(CE §3.2) |
 | `program_changed` → 초안 저장 디바운스 | StageManager | 저장 시점은 ARCHITECTURE §6.5 |
 | `run_requested` / `step_requested` / `stop_requested` / `reset_requested` / `restart_requested` | CodingEditorScreen → ExecutionController | §6.1. BlockEditor는 ExecutionController를 직접 부르지 않고 화면 루트가 중계(REQ-BLOCK-040) |
+| `instant_requested(program: ProgramModel)`(▶ 해 보기 — 편집기가 CODING_ENGINE IX-1 프로그램을 만들어 넘김) / `record_toggled(enabled: bool)`(● 기록하기 §11.4) | CodingEditorScreen → `ExecutionController.instant_run(program)` | v0.4.4 Queen D-057 CR-10(D-055 즉시 실행 채택). 화면 루트 → BlockEditor 방향: `bind(program, registry, palette, limits)` · `set_locked(locked)` · `highlight(node_id)`(세대 대조는 화면 루트 — CE §9.1) · `show_run_counts(counts)`(= `ExecutionDebugger.get_block_run_counts()`) — 시그니처 정본 ARCHITECTURE §7.2 |
 
 **어린이 관점 확인**: 드래그가 서툴러도 "누르면 들어가고, 날아가는 걸 보며 어디 들어갔는지 안다". 잘못 놓아도 블록이 사라지지 않고 제자리로 돌아온다. 실수로 지워도 ↶ 한 번이면 돌아온다.
 
@@ -787,7 +788,7 @@ Run/Step을 누르면 `prepare()`가 `ValidationIssue` 목록을 돌려준다(�
 
 1. **보드**: `mark_cells`에 주황 고리(지름 0.9칸, 천천히 맥박 — 움직임 줄이기면 정지) + `board_marker` 아이콘. 보코는 `fail` 애니메이션(GAME_DESIGN §3.4 — 구름 위로 통통 튀어 돌아오기, 울거나 다치는 모습 금지).
 2. **블록**: `node_id` 블록에 `block_marker`(흔들기 3회 × 6 px / 빛 / 테두리) + 주황 "!" 배지, 자동 스크롤로 보이게.
-3. **실패 패널**(`failure_panel`): BoardView 안 **위 또는 아래 가장자리에 붙는 카드** — `mark_cells`·보코가 있는 쪽의 **반대쪽 가장자리**에 붙여 실패 칸을 가리지 않는다. Regular: 너비 = BoardView − 32, 높이 ≤ 200 / Compact: 너비 = BoardView − 24, 높이 ≤ 176.
+3. **실패 패널**(`failure_panel`): BoardFrame 안 **위 또는 아래 가장자리에 붙는 카드** — `mark_cells`·보코가 있는 쪽의 **반대쪽 가장자리**에 붙여 실패 칸을 가리지 않는다. Regular: 너비 = BoardFrame − 32, 높이 ≤ 200 / Compact: 너비 = BoardFrame − 24, 높이 ≤ 176.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -830,11 +831,11 @@ Run/Step을 누르면 `prepare()`가 `ValidationIssue` 목록을 돌려준다(�
 | `door_locked` (`.needs_key` / `.needs_switch`) | 🔒 흔들림 + "열쇠가 필요해!" / "이 문은 스위치로 열려" | 〃 | 〃 |
 
 - **"살펴볼 것" 칩**: 실행이 끝나면(성공·실패·멈춤 모두) 경고가 있었을 때 제어 바 상태 칩에 "⚠ 살펴볼 것 2"가 생기고, 누르면 작은 목록 말풍선(경고별 한 줄 + 누르면 그 블록·칸 반짝)이 뜬다. 같은 경고는 묶어서 "벽에 2번 부딪혔어"(CE §10.4).
-- 경고 말풍선은 보드 위 보코 머리 위에만(BoardView 안). 실패 패널과 모양이 다르다(작고, 버튼 없고, 저절로 사라짐) — 아이가 "멈췄다(실패)"와 "부딪혔지만 계속 간다(경고)"를 구분한다.
+- 경고 말풍선은 보드 위 보코 머리 위에만(BoardFrame 안). 실패 패널과 모양이 다르다(작고, 버튼 없고, 저절로 사라짐) — 아이가 "멈췄다(실패)"와 "부딪혔지만 계속 간다(경고)"를 구분한다.
 
 ### 6.10 힌트 (REQ-PROG-019·903, Hint Level 1~3)
 
-- 💡 힌트 → BoardView **왼쪽 위**에 힌트 카드(`hint_card`, R 520×최대 240 / C 400×최대 200 — 코딩 영역을 가리지 않음): 안내 캐릭터 얼굴 + 문장(≤ 50자, `hint.<n>`) + 단계 점 ●●○ + [더 큰 힌트 ▶](다음 단계, 앞 단계를 본 뒤에만 — REQ-PROG-903) + [닫기].
+- 💡 힌트 → BoardFrame **왼쪽 위**에 힌트 카드(`hint_card`, R 520×최대 240 / C 400×최대 200 — 코딩 영역을 가리지 않음): 안내 캐릭터 얼굴 + 문장(≤ 50자, `hint.<n>`) + 단계 점 ●●○ + [더 큰 힌트 ▶](다음 단계, 앞 단계를 본 뒤에만 — REQ-PROG-903) + [닫기].
 - 단계별 보조 표시(DATA_MODEL §7.8): `highlight_cells` → 보드 칸에 별빛 고리 · `highlight_blocks` → 팔레트 타일이 빛남 · `reveal_solution_prefix`(3단계만) → 프로그램 영역 맨 앞에 **흐린 유령 블록** n개(40% 투명, 점선) — 유령 블록을 누르면 그 자리에 실제 블록이 놓인다(탭 추가와 같은 연산). 유령은 정답 전체가 아니라 앞부분만이다(원문 §8).
 - 힌트 단계는 기록만 한다(`hints_used_max_level`) — 별·보상에 영향 없음(DATA_MODEL §7.7, U-DM-08 기본안) → 화면에 "힌트를 쓰면 별이 줄어요" 같은 문구를 쓰지 않는다.
 - 보호자가 옆에 있을 때: 힌트 카드 문장은 보호자가 읽어 주기 좋은 길이(≤ 50자) — 페르소나 C "정답 대신 힌트 함께 보기".
@@ -842,7 +843,7 @@ Run/Step을 누르면 `prepare()`가 `ValidationIssue` 목록을 돌려준다(�
 ### 6.11 성공 연출 → 보상 화면
 
 1. 마지막 목표가 채워지는 순간 목표 칩이 하나씩 ✔로 뒤집힘(150 ms 간격) + "딩".
-2. 보코 성공 애니메이션(`success`) + BoardView 안 "해냈어!"(`core.ui.success.header`) 배너가 튀어 오름(300 ms) + 색종이(BoardOverlay의 2D 입자 — 3D 비용 없음). 움직임 줄이기면 배너만 페이드 + 정지 반짝이.
+2. 보코 성공 애니메이션(`success`) + BoardFrame 안 "해냈어!"(`core.ui.success.header`) 배너가 튀어 오름(300 ms) + 색종이(BoardOverlay의 2D 입자 — 3D 비용 없음). 움직임 줄이기면 배너만 페이드 + 정지 반짝이.
 3. 1.2 s 뒤(또는 아무 곳 클릭) 보상 화면 모달(§6.12). 스테이지에 `success_key` 말풍선이 있으면 배너 대신 보코/NPC 말풍선으로.
 
 ### 6.12 보상 화면 — 별점·보상 (REQ-UI-007, REQ-PROG-005~007·011~015, REQ-PLAY-013·018)
@@ -881,7 +882,7 @@ Run/Step을 누르면 `prepare()`가 `ValidationIssue` 목록을 돌려준다(�
 |---|---|
 | 일시정지 메뉴 열기(Esc/≡) | 즉시 멈춤(트리 일시정지) → 메뉴 닫으면 그 자리에서 계속 |
 | 일시정지 메뉴 「⟳ 다시 실행」 / 「↺ 처음 자리로」 | 메뉴를 닫고 `prepare()` 후 `restart()`(처음부터 곧바로 실행) / `reset()`(처음 자리, 실행 안 함) — CODING_ENGINE §6.9의 메뉴 행과 같은 호출, WF-10 |
-| 창 포커스 잃음(`auto_pause_on_focus_loss`) | 돌아오면 BoardView 가운데 "잠깐 멈췄어 · ▶ 계속" 큰 버튼(제어 바 실행 버튼과 같은 동작) |
+| 창 포커스 잃음(`auto_pause_on_focus_loss`) | 돌아오면 BoardFrame 가운데 "잠깐 멈췄어 · ▶ 계속" 큰 버튼(제어 바 실행 버튼과 같은 동작) |
 | 배움 노트·미션 다시 보기 열기 | 실행 일시정지 → 닫으면 "▶ 계속" 상태(자동 재개하지 않음 — 아이가 놓친 동작이 없게) |
 | 언어 바꾸기 | 열린 화면 글이 바로 바뀜(§9). 실행은 영향 없음 |
 | 스테이지 나가기·월드맵·메인 메뉴 | 확인 없이 나감(초안이 저장되므로 잃는 것 없음) → 전환 오버레이 |
@@ -1271,7 +1272,7 @@ presentation/ui/theme/
 | UX-A07 | `test_translation_keys_complete_and_short` | 번역 키: ko·en 완전성, 글자 수 상한(§1.3), 모든 `core.fail.*`·`core.validate.*` 코드에 문구 있음 | i18n 도구 + `text_limits.json` | L10N-001·002, UI-014, EXEC-016 |
 | UX-A08 | `test_puzzle_board_not_covered` | **퍼즐 비가림**: BoardFrame 사각형 ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 그리고 모두 화면 안 | UX-A03과 같은 조합에서 사각형 계산 | **UI-021** |
 | UX-A09 | `test_input_latency_press_and_run` | 입력 반응 지연: 버튼 누름 → 눌림 그림까지 ≤ 100 ms, Run → 첫 이동 시작 ≤ 300 ms(검증 통과 프로그램) | 입력 흉내 + 프레임 시각 기록(창 모드) | UI-015, UX-R14 |
-| UX-A10 | `test_board_fits_board_view` | 보드 맞춤: 모든 스테이지 × 해상도 목록에서 보드 8꼭짓점이 BoardFrame 사각형(표의 "BoardView") 안, 칸 한 변 ≥ 40 px | 스테이지를 열어 카메라 투영 계산(렌더 없이 가능 — 추정) | CHAR-014, PROC-123 |
+| UX-A10 | `test_board_fits_board_view` | 보드 맞춤: 모든 스테이지 × 해상도 목록에서 보드 8꼭짓점이 BoardFrame 사각형 안, 칸 한 변 ≥ 40 px | 스테이지를 열어 카메라 투영 계산(렌더 없이 가능 — 추정) | CHAR-014, PROC-123 |
 | UX-A11 | `test_fonts_cover_catalog_glyphs` | 폰트 글자 범위 ⊇ 카탈로그 전체 글자 | 폰트 cmap ↔ 카탈로그 글자 집합 | UI-903, L10N |
 
 - **위치(v0.4.3 — Queen D-056 C-2)**: headless 검사(UX-A01·02·04~08·10·11)는 `tests/integration/ui/`(C6가 돌린다 — C6는 `tests/ui`를 돌리지 않는다), 창 모드 UX-A03·A09만 `tests/ui/`(W1). 화면은 UIManager 화면 표에서 열거한다(뒤에 생기는 화면도 자동 포함).
@@ -1420,6 +1421,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-11-29 | 0.4.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §1.3 토스트 줄 수 1 → **≤ 2**(en 52자 유지 — Queen D-046 Q-6·F-14) · §1.4·§10.3 저장 실패 문장 = 카탈로그 24자 "어른께"(F-05) · §10.3 저장 파일을 열 수 없음 안내(C-2)·메인 메뉴 원인별(F-20)·설정 저장 실패 토스트(B-03) · §7.4 시스템 대체 끔을 정하는 곳 = 글꼴 `.import`(F-09) · **WF-14** §2 토스트 ≤ 2줄·문장 24자 · §4 `core.ui.notice.save_unavailable` 행 · **WF-02** 저장 상태 알림 줄 원인별(F-20) | P1-H(Queen 배정) |
 | 2026-12-05 | 0.4.2 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조, 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): **WF-04** §1 상호작용 말풍선 거리 ≤ 2.5 m → **≤ 1.6 m·정면 ±60°**(Queen Q-B5 — 게임 규칙 GAME_DESIGN §4.1.2 값으로 맞춤, 말풍선 표시 거리를 따로 두지 않음) · **WF-02** 디버그 빌드 전용 단추 「시험 장소」(P1)·「탐험 시험」(P2-D, `core.ui.menu.explore_test`) 행 | P2-H(Queen 배정) |
 | 2026-12-07 | 0.4.3 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-2** §11.2 표에 "이름" 열(UX-A01~A11 테스트 함수 이름 11개 — ID·개수 불변) + 위치 headless `tests/integration/ui/`·창 UX-A03·A09 `tests/ui/` · **C-8** §4 머리 이름 주석(배치 표의 "BoardView" = 화면 사각형 BoardFrame `presentation/editor/board_frame.gd`, 3D 노드 BoardView와 구별)·§4.6 트리·코드 블록 파일 이름·UX-A10 문구 · **C-9** §4.6 `render_target_update_mode` = PERFORMANCE_PLAN SV-2("ALWAYS" 고정 줄 정정) · **C-11** UX-A03 P3·P4 게이트 범위 = P4 부분집합, 전체 행렬 P7 | P3-S(Queen 배정) |
+| 2026-12-07 | 0.4.4 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): **Q-4** 화면의 보드 사각형을 뜻하는 "BoardView"를 **BoardFrame**으로 — 이 문서 22곳(§3.2 와이어프레임 목록 1 · §4 14 · §6 7) + WF-06 1곳 + WF-08 7곳, §4 머리 이름 주석·§4.6 트리·UX-A10 문구 정리. 3D 타일 노드 뜻과 이력 기록(§12.3 BP-UX-4·변경 이력)은 그대로 · **CR-10** §5.13 의도 표에 `instant_requested`·`record_toggled`와 화면 루트 → BlockEditor 메서드 | P3-S(Queen 배정) |
 
 ---
 

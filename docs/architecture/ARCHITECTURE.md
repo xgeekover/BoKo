@@ -1,4 +1,4 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.5, Phase 3 착수 계약)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.6, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -616,7 +616,7 @@ extends RefCounted
 @abstract
 class_name CommandPresenterPort
 extends RefCounted
-## 실구현: presentation/puzzle/board_presenter_adapter.gd (BoardPresenter(Node3D)를 감쌈)
+## 실구현: presentation/puzzle/board_presenter_adapter.gd (BoardPresenter(Node3D)를 감쌈 — v0.9.6 생성자 _init(presenter: BoardPresenter), §7.2)
 ## 계약: present()/present_outcome() 한 번에 presentation_completed를 정확히 1회 보낸다
 ##       — 단, cancel(g)로 취소된 세대 g 이하의 요청은 완료 신호를 보내지 않는다.
 
@@ -1032,6 +1032,19 @@ extends RefCounted
 ## v0.9.5(Queen D-056 C-7): 생성자 확정. 상속할 수 있다(테스트 대역은 상속 — MODULE_SYSTEM MT-119)
 func _init(blocks: BlockRegistry, mechanics: MechanicRegistry) -> void: ...
 func run(stage: StageDefinition, program: ProgramModel, limits: ExecutionLimits) -> RunReport: ...
+
+# core/application/coding/instant_presenter.gd — 제품 대체 구현(§3.2). v0.9.6(Queen D-057 CR-6)
+class_name InstantPresenter
+extends CommandPresenterPort
+## clock이 있으면 present()마다 완료 신호 직전에 present_nominal_ms(events)만큼 advance(CODING_ENGINE §6.12·LIM-T6). null = 앞당기지 않음(단위 시험)
+func _init(clock: VirtualClock = null) -> void: ...
+## LIM-T6 명목 1배속 표현 시간(① 기본 600 ② 종료 실패 명령이면 대신 1500 ③ actor_conveyed마다 +500 ④ +100) — BoardPresenterAdapter·IT-CE-14도 이 함수를 읽는다
+static func present_nominal_ms(events: Array[SimulationEvent]) -> int: ...
+
+# core/application/coding/virtual_clock.gd — 제품 대체 구현(§3.2). OS 시간 없이 advance(ms)로만 흐른다
+class_name VirtualClock
+extends ClockPort
+func advance(ms: int) -> void: ...
 ```
 
 - **즉시 실행**(v0.9.5 — D-055 OD-15 채택, Queen D-056 C-3): `instant_run(program)`은 IDLE·STOPPED·EXPLORED에서(SUCCEEDED·FAILED는 먼저 자동 Reset) 받는다. 실행 중 상태는 보통 실행과 같고(세대·편집 잠금·취소·한도 — IX-R5), 끝나면 EXPLORED + `run_finished`(목표를 모두 이뤘으면 그 앞에 `exploration_goals_reached`), `run_concluded`·결과 연출은 없다. 종료 실패면 보통 실패 길(ENDING → FAILED, 실패 설명)이고 그 보고서도 `exploration = true`라 평가하지 않는다(§5.14.5 ST-2). EXPLORED에서 Run·Step·Restart는 prepare가 보드를 처음 상태(틱 0)로 되돌린 뒤 보통 실행(IX-R4). 전이 표 정본 CODING_ENGINE §6.2
@@ -1496,7 +1509,7 @@ func content_args(route: Route) -> Dictionary: ...        # S5에서 콘텐츠 �
 | MAIN_MENU | 메뉴 배경 3D(경로 제안 `presentation/menus/main_menu/menu_backdrop.tscn`) | `replace(&"main_menu")`, `args.first_run`이면 `push(&"first_run")` | `core` | `route.args` |
 | WORLD_MAP | 월드맵 3D(경로 제안 `presentation/menus/world_map/world_map_3d.tscn`) | `replace(&"world_map")` | `core`(+ 섬 썸네일은 `core`) | `{}` |
 | HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `hub` | `world:<id>` | `{world_id, anchor}` + `route.args` + `{input, audio, perf_sampler}`(v0.9.4 — TEST_SCENE 행과 같은 셸 키, P4에 HUB 화면이 생길 때 같은 `content_args`로) |
-| PUZZLE | **비움**(D-037) | `replace(&"coding_editor")` → `get_3d_host()` 안에 `presentation/puzzle/puzzle_stage.tscn` | `stage`(+ `world:<id>` 유지) | `{session}` |
+| PUZZLE | **비움**(D-037) | `replace(&"coding_editor")` → `get_3d_host()` 안에 `presentation/puzzle/puzzle_stage.tscn` | `stage`(+ `world:<id>` 유지) | `{session}`(+ 선택 `rig`: CharacterRig — 시험이 RecordingRig를 넣는다. v0.9.6 Queen D-057 CR-7 — 4인수 꼴 없음) |
 | BOOT_ERROR | 비움 | `replace(&"boot_error")` | — | `{error}` |
 | TEST_SCENE | `route.scene_path` 인스턴스 | `clear()` | `stage` | `route.args` + `{input: 셸 InputManager, audio: 셸 AudioManager, perf_sampler: 오버레이 표본기(디버그·벤치 프로필만)}`(v0.9.4 — P2-D N-D01·Queen Q-B1: 시험 허브가 셸 문맥 스택(모달 UI_MODAL·전환 잠금)과 따로 놀지 않게 자기 InputManager를 만들지 않는다. 키가 없을 때만(F6·시험·벤치) 허브가 자기 것을 만든다. 모르는 키는 씬이 무시한다) |
 
@@ -1635,6 +1648,11 @@ extends RefCounted
 static func evaluate(stage: StageDefinition, report: RunReport, attempt: AttemptFacts) -> StageResult: ...
 ## 프로그램 끝 목표 미달의 FailureInfo(goals_not_met — CODING_ENGINE EC-G2, DATA_MODEL §10.6)
 static func goals_not_met_failure(goal_status: Array[GoalStatus], snapshot: BoardSnapshot) -> FailureInfo: ...
+
+# core/domain/stage/star_rater.gd — v0.9.6(Queen D-057 CR-18): 시그니처만, 구현 P4(ST-T). 공식 = DATA_MODEL §7.7
+class_name StarRater
+extends RefCounted
+static func rate(stage: StageDefinition, result: StageResult) -> int: ...
 ```
 
 | 규칙 | 내용 |
@@ -2431,6 +2449,65 @@ CodingEditorScreen (UIRoot 화면, Control) presentation/editor/coding_editor_sc
 ```
 
 **퍼즐 화면 배치(원문 §9.2 "3D와 코딩 영역이 가려지지 않게", REQ-UI-021) — D-037·ADR-0020으로 확정(U-AR-02 해소)**:
+- **표현 경계 시그니처**(v0.9.6 — Queen D-057 CR-7~CR-11, 구현 P3-C·P3-F·P3-V):
+
+```gdscript
+# presentation/puzzle/puzzle_stage.gd — 씬 루트(§7.4 S5). args = {session}(+ 선택 rig: CharacterRig)
+class_name PuzzleStage
+extends Node3D
+func setup(services: AppServices, args: Dictionary) -> void: ...
+func get_adapter() -> BoardPresenterAdapter: ...
+func get_camera_rig() -> CameraController: ...
+
+# presentation/puzzle/board_presenter.gd — 보드 3D(BoardView·Entities·ActorView를 품는다)
+class_name BoardPresenter
+extends Node3D
+
+# presentation/puzzle/board_presenter_adapter.gd — CommandPresenterPort 실구현(§5.3)
+class_name BoardPresenterAdapter
+extends CommandPresenterPort
+func _init(presenter: BoardPresenter) -> void: ...
+
+# presentation/editor/coding_editor_screen.gd — UIManager 화면 coding_editor. args = {session}
+class_name CodingEditorScreen
+extends Control
+func setup(services: AppServices, args: Dictionary) -> void: ...
+func get_3d_host() -> SubViewport: ...
+
+# presentation/editor/board_frame.gd — 화면의 보드 사각형
+class_name BoardFrame
+extends Panel
+func get_board_viewport() -> SubViewport: ...
+func get_overlay() -> BoardOverlay: ...
+## SV-2 세 경우(PERFORMANCE_PLAN §5.10): &"running"(매 프레임) | &"editing"(low·medium 30 Hz / high 매 프레임) | &"suspended"(모달 아래·트리 일시정지 — 멈춤)
+func set_render_state(state: StringName) -> void: ...
+func get_render_size() -> Vector2i: ...         # 지금 SubViewport 물리 크기(SV-1 상한 적용 뒤 — TEST_PLAN PB-T10)
+
+# presentation/editor/block_editor.gd — 의도 신호(UI_UX_SPEC §5.13). 실행 엔진을 직접 부르지 않는다
+class_name BlockEditor
+extends Control
+signal program_changed()
+signal run_requested()
+signal step_requested()
+signal stop_requested()
+signal reset_requested()
+signal restart_requested()
+signal instant_requested(program: ProgramModel)
+signal record_toggled(enabled: bool)
+func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, limits: ExecutionLimits) -> void: ...
+func set_locked(locked: bool) -> void: ...
+func highlight(node_id: String) -> void: ...
+func show_run_counts(counts: Dictionary) -> void: ...
+
+# presentation/hud/board_overlay.gd — BoardFrame을 덮는 Control
+class_name BoardOverlay
+extends Control
+func show_failure(explanation: FailureExplanation) -> void: ...
+func show_warning(explanation: FailureExplanation) -> void: ...
+func show_step_info(info: StepInfo) -> void: ...
+func show_banner(message_key: String) -> void: ...
+func clear() -> void: ...
+```
 - **이름(v0.9.5 — Queen D-056 C-8·C-10)**: 3D 타일 노드 = `presentation/puzzle/board_view.gd` **BoardView**(MultiMesh, TEST_PLAN PB-T05), 화면의 보드 사각형 = `presentation/editor/board_frame.gd` **BoardFrame**(SubViewport 물리 크기 계산·PERFORMANCE_PLAN §5.10 SV-1 상한·SV-2 갱신 빈도·100 ms 디바운스 — UI_UX_SPEC §4.3의 "BoardView" 칸이 이것). 보드 → 3D 규약 = BoardView 상수 `CELL_SIZE = 1.0`(칸 한 변, m)·`HEIGHT_STEP = 0.5`(높이 한 단, m) — 높이 `h` 칸 위의 y = `h × HEIGHT_STEP`(TEST_PLAN IT-CE-05가 가리키는 규약).
 - 퍼즐 3D는 **CodingEditorScreen의 BoardFrame 사각형 안 SubViewport**(`own_world_3d=true`)에 그린다. 퍼즐 중 `Main/ContentRoot`는 비어 있고, SceneManager는 PuzzleStage를 `screen.get_3d_host()`(= BoardViewport) 안에 인스턴스한다(§6.2). 비가림은 구조로 보장된다(검사 = Control 사각형 교집합 ∅, UI_UX_SPEC UX-A08).
 - **`SubViewportContainer(stretch=true)`를 쓰지 않는다** — 논리 크기로 렌더해 큰 화면·UI 배율에서 흐려진다(BRIEF §8 B4 실측). 대신 `TextureRect` + `BoardViewport.size = 사각형 논리 크기 × 캔버스 최종 배율 × render_scale`을 직접 계산해 물리 해상도로 그린다(창 크기·UI 배율·품질 변경 때 100 ms 디바운스로 갱신). `render_scale`(품질 설정, PERFORMANCE_PLAN §6)로 3D만 낮은 해상도로 그리고 UI 글자는 선명하게 둔다.
@@ -2965,6 +3042,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-11-29 | 0.9.3 | **Phase 1 수정 라운드 정본 반영**(FX-1·FX-2·FX-3·F-20 병합 코드 대조 — Queen D-046·D-048 C-1~C-6 사전 승인 계약 변경과 계약 더하기·표기 정정, 항목별 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §5.8 LK-2·3·4·7 소유 기록 = `owner.json` 또는 tmp·하트비트 재시도·해제/회수 = 잠금 폴더 안 파일 전부(C-3) · §5.4 `ERR_FILE_ALREADY_IN_USE` 두 뜻·읽기 열기 재시도·보관본 개수 규칙 = 포트 구현(Q-2) · §5.14.7 SM-7 ③ 열 수 없음 ≠ 충돌·④ 지문 재기억 = 쓰려던 바이트일 때만(C-1·C-2) · SM-8 충돌 사본 실패 = 그 호출에서 SM-5(F-02) · **새 SM-11 저장 안 하는 실행**(C-2·Q-FX1-1, 메인 메뉴 원인별 F-20) · `is_save_unavailable()`·`SaveLoadResult` `unavailable`·보관 이름·`ProgressView` 질의 2개(F-06) · §5.14.8 설정 파일 열 수 없음(C-2) · §5.14.2 T10 원인 그대로(F-03)·T7/`check_open` 분담(F-16) · §5.14.4 ProgressSnapshot 삭제(F-06) · §5.5 `get_root()` 끝 "/" 없음·포트 메서드(C-6) · §2.3·§2.4 R-18·R-19 토큰·이름 기준 판정(C-4) · §4.1·§4.2·§4.3-3·§6.1 P1-E 계약 더하기(`build` 선택 인수·overrides·`AppServices.dispose`·`App.boot`/`shutdown`·디버그 인수·`DevSceneFallback`·asset_keys 없음, F-19·B-04) · §4.4 EV-1 LK-T03 실제 검사(B-05) · §5.10 스레드 한계·FileLogSink Mutex(F-13·B-06) · §5.14.3 P1 Route `screen_unavailable` · §5.15 UIManager·AudioManager 미리 듣기·`flush_pending`·실제 시그니처(B-03) · §8 토스트 예 문장(F-05)·알려진 한계 · §2.4 CI 판정에 G1(C-5) · §15 U-AR-23·24·25(F-16·F-17·F-13) | P1-H(Queen 배정) |
 | 2026-12-05 | 0.9.4 | **Phase 2 정본 동기화**(병합된 P2 코드 `56f8472`와 계약 대조 — 계약 더하기·해석·Queen 결정 기록, 항목별 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §4.1 `App.boot` 셋째 인수 `profile`(셸 프로필)·셸 프로필이 성능 오버레이와 InputManager `debug_reactions`를 정함(B-04·E-6)·F3 = 셸 InputManager 한 곳(N-D15)·`profile = CompositionRoot.build_profile()`(N-D03) · §4.2 `asset_keys.json` 없음·실패 = `boot_errors`(N-D02)·`build_profile` · §5.14.3 `set_audio`·`set_perf_sampler`·`content_args`, TEST_SCENE·HUB args = route.args + 셸 `input`·`audio`·`perf_sampler`(Q-B1·N-D01) · §5.15 InputManager·AudioManager·CameraController·PlayerController 보조(N-B01·N-B05·N-B06·N-D05·N-D07·N-D11), 카메라 추적 규칙(벽 안 금지·높이각 올리기·머리 점·정렬 ±60° — A-01~A-03·E-1), 낙하 복귀 = 가장 가까운 정해진 복귀 지점(N-B02)·46° 가파른 면(A-06) · §6.1 P1 범위 ② asset_keys 문구 · §7.2 허브 마커 규약·args·셰이더 미리 데우기·NPC 충돌(N-B08·N-FX1-10·A-04) · §9.1 한 번 재생 뒤 반복 상태로·끊긴 한 번 재생 알림(Q-B3·N-A06)·turn은 방향을 바꾸지 않음·jump `height_delta`·fail 1.2 s·꾸미기 해석·발밑 그림자 그룹·경계(N-A03~08·16·17) · §9.2 RigFactory API(N-A09) · §12.1 3D 물리 층 이름(Q-B2) · §15 새 U-AR-26 절차 메시 캐시(Q-D7) | P2-H(Queen 배정) |
 | 2026-12-07 | 0.9.5 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S): §5.11 즉시 실행(D-055 OD-15 채택) — `instant_run(program) -> Array[ValidationIssue]`·`State.EXPLORED`(맨 뒤, 기존 순번 불변)·`signal exploration_goals_reached(generation)`·요약 줄(C-3) · §3.2·§5.11 HeadlessRunner `_init(blocks, mechanics)`·상속 가능(C-7) · §5.14.2 T7 출발에 시험 씬(debug·test·dev_scene 프로필만, T13과 같은 규칙)·P4 전 허브·월드맵 목적지는 T18(변형 — C-4) · §3.2·§5.14.5 StageEvaluator `static func evaluate(stage, report, attempt: AttemptFacts) -> StageResult`·`goals_not_met_failure`, 새 domain 값 객체 `AttemptFacts`, `AttemptInfo.to_facts()`, stopped → null(C-5) · §13 P3 행 StarRater 시그니처만(C-6) · §7.2 BoardView(3D, `presentation/puzzle/board_view.gd`)·BoardFrame(화면 사각형, `presentation/editor/board_frame.gd`) 이름(C-8)·BoardView 상수 `CELL_SIZE = 1.0`·`HEIGHT_STEP = 0.5`(C-10) · §10.1·§13.1 | P3-S(Queen 배정) |
+| 2026-12-07 | 0.9.6 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): §5.11 InstantPresenter `_init(clock: VirtualClock = null)`·`present_nominal_ms(events)`·VirtualClock `advance(ms)`(CR-6) · §5.3·§7.2 BoardPresenterAdapter `_init(presenter: BoardPresenter)`·BoardPresenter(CR-8) · §5.14.3 PUZZLE 행 args `{session}` + 선택 `rig`, 4인수 꼴 없음(CR-7) · §5.14.5 StarRater `static rate(stage, result) -> int` 시그니처만(구현 P4 — CR-18) · §7.2 표현 경계 시그니처(PuzzleStage·BoardPresenter·BoardPresenterAdapter·CodingEditorScreen·BoardFrame(CR-9)·BlockEditor(CR-10)·BoardOverlay(CR-11)) · T7 시험 씬 `not_allowed` 확정(Q-2) | P3-S(Queen 배정) |
 
 ---
 

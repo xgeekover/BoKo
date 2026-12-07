@@ -8,12 +8,12 @@
 | `new_block_card` | `presentation/editor/new_block_card.tscn` | REQ-BLOCK-029, REQ-UI-010 | §5.9 |
 | `param_popover` | `presentation/editor/param_popover.tscn` | REQ-PLAY-011, REQ-BLOCK-032 | §5.5 |
 
-**공통 규칙**: 실패 패널·경고 말풍선·힌트 카드·성공 배너는 **BoardView 사각형 안에만** 뜬다(코딩 영역을 가리지 않음 — REQ-UI-021). 파라미터 팝오버·새 블록 카드·코치 마크는 코딩 영역 위에 잠깐 뜨지만 3D 영역은 가리지 않거나(팝오버) 모달(카드·코치)이다.
+**공통 규칙**: 실패 패널·경고 말풍선·힌트 카드·성공 배너는 **BoardFrame 사각형 안에만** 뜬다(코딩 영역을 가리지 않음 — REQ-UI-021). 파라미터 팝오버·새 블록 카드·코치 마크는 코딩 영역 위에 잠깐 뜨지만 3D 영역은 가리지 않거나(팝오버) 모달(카드·코치)이다.
 
 ## 1. 힌트 카드
 
 ```text
-BoardView 안 왼쪽 위 (BoardView.x+16, BoardView.y+16), 520×(최대 240)
+BoardFrame 안 왼쪽 위 (BoardFrame.x+16, BoardFrame.y+16), 520×(최대 240)
 ┌──────────────────────────────────────────────────┐
 │ 🙂 (월드 안내 NPC 얼굴 72 — W1 루미)   힌트 1 / 3   ● ○ ○         ✕ │
 │ "보코는 지금 어느 쪽을 보고 있을까?"  (≤ 50자, 26 px)      │
@@ -25,7 +25,7 @@ BoardView 안 왼쪽 위 (BoardView.x+16, BoardView.y+16), 520×(최대 240)
 
 ## 2. 실패 패널(종료 실패) · 경고 말풍선(비종료) — D-032 구분
 
-**실패 패널** `failure_panel` — BoardView 안 위·아래 가장자리 중 **실패 칸·보코의 반대쪽**에 붙는 카드(Regular 너비 = BoardView − 32, 높이 ≤ 200 / Compact 너비 = BoardView − 24, 높이 ≤ 176). 자료 = CODING_ENGINE §10.2 `FailureExplanation` 그대로.
+**실패 패널** `failure_panel` — BoardFrame 안 위·아래 가장자리 중 **실패 칸·보코의 반대쪽**에 붙는 카드(Regular 너비 = BoardFrame − 32, 높이 ≤ 200 / Compact 너비 = BoardFrame − 24, 높이 ≤ 176). 자료 = CODING_ENGINE §10.2 `FailureExplanation` 그대로.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -93,3 +93,4 @@ BoardView 안 왼쪽 위 (BoardView.x+16, BoardView.y+16), 520×(최대 240)
 |---|---|
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(R2-014): 같은 실패 2회 한 줄을 반복을 짚지 않는 보코 말로(UI_UX_SPEC §1.4·§6.8과 같은 문구·키). 경고 배지 색 표기 |
+| 2026-12-07 | Queen D-057 Q-4(UI_UX_SPEC v0.4.4): 화면의 보드 사각형 이름 BoardView → **BoardFrame**(공통 규칙·힌트 카드 위치·실패 패널 7곳) — BoardView는 3D 타일 노드만 |

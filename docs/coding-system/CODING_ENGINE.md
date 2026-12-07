@@ -1,4 +1,4 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4, Phase 3 착수 계약)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.1, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -400,6 +400,46 @@ Core 데이터 오류는 **개발 버그**다(DM §2.3: Core 부팅 실패). 실
 - **ED-R2 떠 있는 블록 없음**: AST에는 `main`·`functions` 밖의 블록이 존재하지 않는다(DM §5.2). 놓을 수 없는 곳에 놓으면 연산이 만들어지지 않고 블록이 제자리로 돌아간다(삭제는 휴지통·팔레트 영역에 놓거나 삭제 버튼으로만). 아이가 "왜 이 블록은 실행 안 돼?"를 겪지 않는다.
 - **ED-R3 잠긴 노드**(`locked`, 튜토리얼 시작 프로그램): 그 노드 자체는 옮기기·지우기·입력 변경·풀기 불가. **그 노드의 슬롯 안은 편집 가능**(예: 잠긴 `repeat_until(목표에 도착했나?)`의 몸체를 아이가 채움 — BD-10).
 
+**EditOp 모양**(v0.4.1 — Queen D-057 CR-1, 위 표 전부가 계약이다 — 줄이지 않는다): 한 클래스 + 종류 값 14가지 + 종류마다 정적 생성자. ED-FN의 함수 삭제 = `remove_function`, ED-VAR 네 연산 = `declare_variable`·`remove_variable`·`set_variable_label`·`set_variable_initial`.
+
+```gdscript
+# core/domain/coding/edit/edit_op.gd
+class_name EditOp
+extends RefCounted
+const KINDS: Array[StringName] = [&"insert_node", &"move_node", &"remove_node", &"set_param", &"wrap", &"unwrap",
+		&"duplicate", &"define_function", &"remove_function", &"declare_variable", &"remove_variable",
+		&"set_variable_label", &"set_variable_initial", &"composite"]
+var kind: StringName
+var template: Dictionary          # insert_node — block_id + params + 자동 채움 자식(§3.6)
+var at: SlotAddress               # insert_node
+var node_id: String               # move_node·remove_node·set_param·unwrap·duplicate·remove_function
+var to: SlotAddress               # move_node
+var name: StringName              # set_param 입력 이름
+var value: Variant                # set_param 값(리터럴·ref·enum)
+var merge_key: String             # set_param — 한 상호작용 안 연속 변경을 합치는 열쇠(ED-U2)
+var node_ids: PackedStringArray   # wrap — 한 목록 안 연속 문장
+var wrapper_block_id: StringName  # wrap
+var label_key: String             # define_function·declare_variable·set_variable_label
+var variable_id: String           # remove_variable·set_variable_label·set_variable_initial
+var initial: int                  # declare_variable·set_variable_initial
+var ops: Array[EditOp]            # composite(ED-BATCH)
+static func insert_node(template: Dictionary, at: SlotAddress) -> EditOp: ...
+static func move_node(node_id: String, to: SlotAddress) -> EditOp: ...
+static func remove_node(node_id: String) -> EditOp: ...
+static func set_param(node_id: String, name: StringName, value: Variant, merge_key: String = "") -> EditOp: ...
+static func wrap(node_ids: PackedStringArray, wrapper_block_id: StringName) -> EditOp: ...
+static func unwrap(node_id: String) -> EditOp: ...
+static func duplicate(node_id: String) -> EditOp: ...
+static func define_function(label_key: String) -> EditOp: ...
+static func remove_function(node_id: String) -> EditOp: ...
+static func declare_variable(label_key: String, initial: int = 0) -> EditOp: ...
+static func remove_variable(variable_id: String) -> EditOp: ...
+static func set_variable_label(variable_id: String, label_key: String) -> EditOp: ...
+static func set_variable_initial(variable_id: String, initial: int) -> EditOp: ...
+static func composite(ops: Array[EditOp]) -> EditOp: ...
+```
+
+
 ### 3.3 드래그 앤 드롭과 탭으로 추가(방식 A) — 같은 연산 (REQ-BLOCK-002)
 
 | 입력 | 만들어지는 연산 | 자리(SlotAddress) 고르는 법 |
@@ -435,6 +475,25 @@ Core 데이터 오류는 **개발 버그**다(DM §2.3: Core 부팅 실패). 실
 | DT-6 | `function_call(fX)`가 fX 몸체 안에 들어가거나 간접 고리를 만듦(호출 그래프) | `recursive_call` | "함수 안에서 자기 자신을 부르면 끝나지 않아" |
 | DT-7 | 잠긴 노드를 옮김·잠긴 식을 바꿔 끼움 | `locked` | "이 블록은 지금 움직일 수 없어(튜토리얼)" |
 | DT-8 | 실행 중(§3.5) | `edit_locked` | "멈추고 고쳐 볼까?" |
+
+```gdscript
+# core/domain/coding/edit/drag_source.gd — v0.4.1(Queen D-057 CR-3): 팔레트 블록 또는 프로그램 안 노드
+class_name DragSource
+extends RefCounted
+var block_id: StringName          # 팔레트에서: 넣을 블록
+var preset_params: Dictionary     # 팔레트에서: PaletteItem.preset_params
+var node_id: String               # 프로그램 안 노드를 끌 때(비면 팔레트에서)
+static func from_palette(item: PaletteItem) -> DragSource: ...
+static func from_node(node_id: String) -> DragSource: ...
+
+# core/domain/coding/edit/drop_target.gd
+class_name DropTarget
+extends RefCounted
+var address: SlotAddress
+var mode: StringName              # &"insert" | &"replace"
+var ok: bool
+var reason_code: StringName       # DT-1~DT-8 코드, ok면 &""
+```
 
 편집기가 미리 막는 것(DT-6 재귀, DT-4 한도)은 검증기(§4)도 다시 검사한다 — 초안 불러오기·스테이지 데이터처럼 편집기를 거치지 않은 프로그램이 있기 때문.
 
@@ -503,6 +562,14 @@ func max_depth() -> int: ...
 func node_count() -> int: ...
 func get_cursor() -> SlotAddress: ...                     # ED-CUR
 func set_cursor(at: SlotAddress) -> void: ...
+```
+
+```gdscript
+# core/domain/coding/program_change.gd — v0.4.1(Queen D-057 CR-2): changed 신호의 값
+class_name ProgramChange
+extends RefCounted
+var op: StringName                # EditOp.kind, 되돌리기·다시하기면 &"undo" / &"redo"
+var node_ids: PackedStringArray   # 영향받은 node_id들
 ```
 
 **초안 불러오기 복구(ED-L1)**: `next_node_seq ≤ 가장 큰 node 번호`이면 `max+1`로 고치고 로그(아이 데이터를 버리지 않는다). 알 수 없는 블록(나중 Core에서 빠진 블록 등)은 노드를 남겨 두고 검증 오류 `unknown_block`으로 표시 — "이 블록은 지금 쓸 수 없어. 빼 볼까?"
@@ -918,7 +985,7 @@ stateDiagram-v2
 | `command_completed(g', seq', outcome)` | `g' ≠ g` · WAITING이 아님 · **`seq' ≠ 대기 seq`**(EC-SEQ1) 중 하나면 **버림**. 받으면 대기 seq를 비우고(−1) 시간 누적·판정(LIM-T7) → `vm.resume(outcome)` → `failed`면 끝(실패) / 목표 확인(EC-G1) / 표시된 모드로(RUNNING·PAUSED) |
 | VM `finished` | `world.evaluate_goals()` → 모두 충족 = 성공(`ended_by=finished`) / 아니면 `goals_not_met` 실패(§6.6) |
 | VM `faulted` | 실패(`failure` = VM이 준 것: 한도·범위·무한 반복·내부 오류) |
-| 즉시 실행의 끝(v0.4 — `started_by = instant`, Queen D-056 C-3) | VM `finished` 또는 EC-G1 목표 확인에서 모두 충족: 보고서(`exploration = true`, `failure = null`, `ended_by` = `finished`/`goals_met`) → 상태 EXPLORED → 목표를 모두 이뤘으면 `exploration_goals_reached(g)` 1회(배너 — IX-R2) → `run_finished(report)`. 목표 미달도 실패가 아니다(`goals_not_met`을 만들지 않는다). **`run_concluded`·`present_outcome` 없음**(성공이 아니고 평가하지 않는다 — IX-4, ARCHITECTURE ST-2). 종료 실패·한도·시간(VM `faulted`·낙하 등)은 보통 실패와 같은 길(ENDING → FAILED, 실패 설명 — IX-R3)이고 그 보고서도 `exploration = true`라 StageManager가 평가하지 않는다(ST-2). `stop()`은 보통과 같다(STOPPED, `exploration = true`) |
+| 즉시 실행의 끝(v0.4 — `started_by = instant`, Queen D-056 C-3 · 실패 길 v0.4.1 Queen D-057 Q-1 = IX-R6) | VM `finished` 또는 EC-G1 목표 확인에서 모두 충족: 보고서(`exploration = true`, `failure = null`, `ended_by` = `finished`/`goals_met`) → 상태 EXPLORED → 목표를 모두 이뤘으면 `exploration_goals_reached(g)` 1회(배너 — IX-R2) → `run_finished(report)`. 목표 미달도 실패가 아니다(`goals_not_met`을 만들지 않는다). **`run_concluded`·`present_outcome` 없음**(성공이 아니고 평가하지 않는다 — IX-4, ARCHITECTURE ST-2). 종료 실패·한도·시간(VM `faulted`·낙하 등)은 보통 실패와 같은 길(ENDING → FAILED, 실패 설명 — IX-R3)이고 그 보고서도 `exploration = true`라 StageManager가 평가하지 않는다(ST-2). `stop()`은 보통과 같다(STOPPED, `exploration = true`) |
 | 시간 한도 | 실패(`time_limit`, §7) |
 | 표현 감시 시간 초과(EC-W1) | 로그 경고 → `sync_to(world.snapshot())` → 완료로 간주 |
 | 끝(성공·실패) | **결과 확정 먼저**(EC-END1): 보고서 작성 → 상태 ENDING → **`run_concluded(report)` 1회**(StageManager가 이 호출 안에서 평가·보상·`save_now`) → 그다음 `dispatcher.present_outcome(success, failure, g)`. (v0.2는 연출 완료 뒤의 `run_finished`에서만 평가가 시작돼 ENDING 중 close·종료 때 성공이 저장되지 않았다 — AR3-004) |
@@ -1102,7 +1169,7 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 |---|---|
 | 위치 | **`core/application/coding/headless_runner.gd`(application)** — ExecutionController(application)를 조립하므로 domain에 둘 수 없다(AR v0.3 §3.2, INTEGRATION_LOG INT-1, ADR-0004 개정) |
 | 시그니처 | `_init(blocks: BlockRegistry, mechanics: MechanicRegistry)`(v0.4 — Queen D-056 C-7, AR v0.9.5 §5.11. 상속할 수 있다 — 테스트 대역은 상속, MODULE_SYSTEM MT-119) · `run(stage: StageDefinition, program: ProgramModel, limits: ExecutionLimits) -> RunReport`(AR §3.2 정본, MODULE_SYSTEM §3.7이 호출) |
-| 조립 | 실제 화면과 **같은** `BlockRegistry` · `ProgramValidator` · `ProgramInterpreter` · `CommandDispatcher` · `BoardSimulation` · `ExecutionController` 경로. 표현 = `InstantPresenter`(`CommandPresenterPort` 구현, `present()` 안에서 바로 완료), 시계 = `VirtualClock`(`ClockPort` 구현, OS 시간 없음 → 시간 한도까지 결정적). **시계 진행(수정 라운드 2 — AR3-009, LIM-T6·T7)**: ① `tick()` 루프마다 `advance(100)`(30 FPS 한 프레임 33 ms × 최고 속도 3.0 — 명령 없는 계산 프레임의 화면 쪽 상한) ② `InstantPresenter`가 `present(events, g, seq)`마다 완료 신호 **직전**에 `advance(PRESENT_NOMINAL_MS(events))`(LIM-T6 명목 1배속 표현 시간). v0.2의 "루프마다 `advance(16)`"은 한 `tick()`에 명령 수십 개가 지나가도 16 ms만 올라 화면보다 시간이 느리게 흘렀다 |
+| 조립 | 실제 화면과 **같은** `BlockRegistry` · `ProgramValidator` · `ProgramInterpreter` · `CommandDispatcher` · `BoardSimulation` · `ExecutionController` 경로. 표현 = `InstantPresenter`(`CommandPresenterPort` 구현, `present()` 안에서 바로 완료 — v0.4.1 Queen D-057 CR-6: 생성자 `_init(clock: VirtualClock = null)`(null = 시계를 앞당기지 않음 — 단위 시험), 명목 시간 `static present_nominal_ms(events) -> int`, 시그니처 AR §5.11), 시계 = `VirtualClock`(`ClockPort` 구현, OS 시간 없음 → 시간 한도까지 결정적). **시계 진행(수정 라운드 2 — AR3-009, LIM-T6·T7)**: ① `tick()` 루프마다 `advance(100)`(30 FPS 한 프레임 33 ms × 최고 속도 3.0 — 명령 없는 계산 프레임의 화면 쪽 상한) ② `InstantPresenter`가 `present(events, g, seq)`마다 완료 신호 **직전**에 `advance(PRESENT_NOMINAL_MS(events))`(LIM-T6 명목 1배속 표현 시간). v0.2의 "루프마다 `advance(16)`"은 한 `tick()`에 명령 수십 개가 지나가도 16 ms만 올라 화면보다 시간이 느리게 흘렀다 |
 | 성격 | **`InstantPresenter`·`VirtualClock`은 제품 코드**(`core/application/coding/instant_presenter.gd`·`virtual_clock.gd`)다 — 테스트 대역(Mock)이 아니다(QD-1, R2-003). CLI 모듈 검증기·`StageSolutionChecker`·CI 기준 해답 검사(D-021, REQ-TEST-902)가 쓰고, 이들은 테스트 폴더 코드를 쓸 수 없다. 단위 테스트도 이 둘을 그대로 쓸 수 있다 |
 | 진행 | `prepare()` → `run()` → 상태가 끝(SUCCEEDED·FAILED·STOPPED)이 될 때까지 `tick(0.016)` 반복(각 반복 전 `VirtualClock.advance(100)`, 명령마다 위 ②) → `get_last_report()`. 구름 박자(보드 `tick`)는 명령 수로만 정해지므로 화면 실행과 같은 이벤트열·틱 열을 낸다(DET-4, REQ-EXEC-904) |
 | 시간 한도 보증 (LIM-T8) | headless의 1배속 환산 누적은 같은 프로그램의 **화면 누적 이상**이다(LIM-T8 조건: 표현이 LIM-T6 표 안에서 완료 신호를 보내고, 화면 ≥ 30 FPS, 속도 ≤ 3.0). 그래서 기준 해답이 headless에서 `time_limit` 없이 성공하면 게임에서도 `time_limit`으로 실패하지 않는다 — 스테이지가 `max_run_ms`를 너무 낮게 덮어쓰면 CI가 `STAGE_SOLUTION_FAILED`(`failure_code = time_limit`, MODULE_SYSTEM §3.7)로 잡는다(새 검증 코드 불필요). 보증의 화면 쪽 전제(LIM-T6 표)는 TEST_PLAN IT-CE-14가, 두 누적의 대소는 IT-CE-15가 확인 |
@@ -1152,7 +1219,7 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 | LIM-T3 | 누적은 RUNNING·STEPPING·WAITING_PRESENTATION에서만. **PAUSED·ENDING·IDLE·끝 상태는 세지 않는다**(일시정지 시간 제외 — AR §6.4). 일시정지 이유가 있는 WAITING(완료 뒤 PAUSED로 갈 예정)도 세지 않는다(EC-W2와 같음). 멈췄다 이어 갈 때 기준 시각을 다시 잡는다. 트리가 멈추면 `tick()`이 불리지 않으므로 그 시간도 들어가지 않는다 |
 | LIM-T4 | 한도 판정 값 = `Σ 경과 × 현재 속도`(**1배속 환산**). 0.5배속으로 보는 아이도 같은 양의 프로그램을 실행할 수 있다 — 느리게 보는 것이 불이익이 되지 않는다. `RunReport.duration_ms`는 실제 시간(일시정지 제외) |
 | LIM-T5 | 속도 `set_speed(m)`: 0.5~3.0으로 자르고 즉시 표현에 전달(다음 트윈부터) |
-| LIM-T6 | **명목 1배속 표현 시간 `PRESENT_NOMINAL_MS(events)`**(Core 상수 — LIM-2, 수정 라운드 2): 단위 명령 1개의 결과 이벤트를 **완료 신호까지** 보여 주는 1배속 길이의 상한. ① 기본 **600 ms**(이동·점프·회전·기다리기·상호작용·막힘 — GAME_DESIGN §3.3 walk 0.45·turn 0.30·jump 0.50·interact 0.50 s) ② 종료 실패 명령(`actor_fell`·`out_of_fuel`이 있음)이면 기본 대신 **1500 ms**(fail 0.9~1.4 s) ③ `actor_conveyed` 1개마다 **+500 ms** ④ 프레임 여유 **+100 ms**(완료 뒤 다음 명령까지 화면 1프레임: 30 FPS 33 ms × 최고 속도 3.0). **표현 계약**: `BoardPresenterAdapter`는 1배속에서 ①~③ 안에 완료 신호를 보낸다(별·먼지 같은 장식은 완료 뒤에도 남아도 됨 — 완료를 붙잡지 않음). GAME_DESIGN §3.3·UI_UX_SPEC의 애니메이션 길이는 이 표 안에서 정한다 |
+| LIM-T6 | **명목 1배속 표현 시간 `PRESENT_NOMINAL_MS(events)`**(Core 상수 — LIM-2, 수정 라운드 2. v0.4.1 Queen D-057 CR-6: 계산 함수 = `InstantPresenter.present_nominal_ms(events)` 하나 — BoardPresenterAdapter·IT-CE-14도 이것을 읽는다): 단위 명령 1개의 결과 이벤트를 **완료 신호까지** 보여 주는 1배속 길이의 상한. ① 기본 **600 ms**(이동·점프·회전·기다리기·상호작용·막힘 — GAME_DESIGN §3.3 walk 0.45·turn 0.30·jump 0.50·interact 0.50 s) ② 종료 실패 명령(`actor_fell`·`out_of_fuel`이 있음)이면 기본 대신 **1500 ms**(fail 0.9~1.4 s) ③ `actor_conveyed` 1개마다 **+500 ms** ④ 프레임 여유 **+100 ms**(완료 뒤 다음 명령까지 화면 1프레임: 30 FPS 33 ms × 최고 속도 3.0). **표현 계약**: `BoardPresenterAdapter`는 1배속에서 ①~③ 안에 완료 신호를 보낸다(별·먼지 같은 장식은 완료 뒤에도 남아도 됨 — 완료를 붙잡지 않음). GAME_DESIGN §3.3·UI_UX_SPEC의 애니메이션 길이는 이 표 안에서 정한다 |
 | LIM-T7 | **누적·판정 지점**: ① `tick()` 시작(LIM-T2로 자른 경과) ② `command_completed` 처리(EC-SEQ1을 통과한 완료 — 자르지 않은 경과). 두 지점 모두 누적 뒤 `max_run_ms`를 넘었으면 `time_limit` 실패(그 명령의 결과는 이미 보드에 적용됐으므로 보고서 `final_snapshot`은 그 뒤 상태) |
 | LIM-T8 | **headless ≥ 화면 보증**(AR3-009): headless(§6.12)는 명령마다 LIM-T6 값, `tick()`마다 100 ms를 더한다. 화면의 1배속 환산 누적은 명령마다 "표현 길이(1배속, ≤ LIM-T6 ①~③) + 1프레임 × 속도(≤ 100 ms)", 계산만 하는 프레임마다 ≤ 100 ms다 — 화면 ≥ 30 FPS·속도 ≤ 3.0이면 **화면 누적 ≤ headless 누적**. 기본 한도에서 일관: 명령 300 × 700 ms(①+④) = 210 s + 계산 프레임(10000단계 ÷ 200 = 50 × 100 ms = 5 s) < `max_run_ms` 240 s → 기본값에서는 `max_commands`가 시간 한도보다 먼저 닿는다. 30 FPS 밑으로 떨어진 기기에서는 화면이 더 셀 수 있다(보증 밖 — 그때도 `time_limit`은 마지막 방어선일 뿐 결과를 망치지 않는다) |
 
@@ -1195,6 +1262,21 @@ func set_speed(multiplier: float) -> void: ...                               # A
 ### 8.2 BoardSimulation — 상태와 공통 규칙
 
 `core/domain/board/board_simulation.gd`(domain, `ProgramWorldPort` 실구현). `BoardSimulation.from_stage(stage: StageDefinition, mechanics: MechanicRegistry) -> Result`.
+
+```gdscript
+# core/domain/board/mechanic_registry.gd — v0.4.1(Queen D-057 CR-17): BlockRegistry(§2.2)와 같은 꼴. 부팅 때 mechanics.json을 등록하고 freeze
+class_name MechanicRegistry
+extends RefCounted
+func register_catalog(catalog: Dictionary) -> Result: ...      # boko.mechanics 전체 — 전부 아니면 전무
+func register(def: MechanicDefinition) -> Result: ...
+func freeze() -> void: ...
+func is_frozen() -> bool: ...
+func has_mechanic(mechanic_id: StringName) -> bool: ...
+func get_mechanic(mechanic_id: StringName) -> MechanicDefinition: ...   # 없으면 null
+func get_tiles() -> Array[MechanicDefinition]: ...
+func get_entities() -> Array[MechanicDefinition]: ...
+func get_default_legend() -> Dictionary: ...                  # DATA_MODEL §6.1 default_legend(글자 → tile id)
+```
 
 - **변하지 않는 것**: 타일·높이(`board.tiles`/`heights`), 메커닉 정의, 구름 발판 파라미터(`period`·`solid_ticks`·`phase`). **변하는 것**: 액터(`cell`·`h`·`facing`·`inventory`·`resources`), 엔티티(`state`·`collected`·전달받은 아이템), **전역 `tick`**(D-031 — 실행 시작·Reset 직후 0), 이벤트 순번, 목표 상태 캐시(`goal_progress` 변화 감지용). `snapshot()`/`restore()`는 변하는 것 전부(DM §10.5). 구름 발판의 `state`는 저장하지 않고 **스냅숏 `tick`에서 계산한 값**이며 `restore()`는 `tick`을 되돌린 뒤 다시 계산한다(DM §6.3 TP-2, §10.5).
 - **칸의 유효 속성**(SIM-P1): 그 칸에 *수집되지 않은* 엔티티가 있으면 엔티티의 현재 상태 속성(`properties_by_state[state]` → `properties`)이 타일 속성을 덮어쓴다. 빠진 키는 타일 값을 물려받는다(DM §6.2). 예: 접힌 다리 = 아래 `void`의 `hazard=fall` 그대로, 펼친 다리 = `hazard=none`.
@@ -1432,6 +1514,16 @@ DM §10.8 `TraceEntry = {seq, node_id, kind: enter|command|sense, sense_value}`�
 | `value_variable` | `value.variable` | {name}은(는) 지금 {value} | {name} is {value} now |
 | 반복 머리 | `loop.times` / `loop.until.continue` / `loop.until.exit` / `loop.forever` | 3번 중 2번째 / '목표에 도착했나?'가 '아니요'라서 한 번 더 / '예'가 되어서 반복 끝 / 계속 반복 {n}번째 | |
 
+```gdscript
+# core/application/coding/condition_explanation.gd — v0.4.1(Queen D-057 CR-4)
+class_name ConditionExplanation
+extends RefCounted
+var statement_id: String          # 판단한 문장(if·if_else·repeat_until 머리)
+var value: bool                   # 조건 값
+var branch: StringName            # &"then" | &"else" | &"enter" | &"exit" …(StepResult.branch와 같은 값)
+var nodes: Array[Dictionary]      # {node_id, block_id, value, reason_key, args} — 화면에 보일 순서(위에서 아래)
+```
+
 감지 결과의 `checked_cell`은 보드에 잠깐 표시(앞 칸 테두리), `entity_id`가 있으면 그 오브젝트를 반짝인다.
 
 ### 9.4 한 단계 실행 때 보여 줄 정보 (`get_step_info() -> StepInfo`)
@@ -1446,6 +1538,28 @@ DM §10.8 `TraceEntry = {seq, node_id, kind: enter|command|sense, sense_value}`�
 | 변수 | 이름 = 값 목록(바뀐 것은 반짝) — REQ-BLOCK-020 "실행 중 현재 값" | `vm.get_variables()` |
 | 보코 | 칸·방향 화살표·높이·인벤토리(보석·열쇠·소포 수)·연료 | `world.snapshot()` |
 | 방금 일어난 일 | 마지막 명령의 이벤트 요약("보석을 주웠어", "콩! 벽이야", "구름이 생겼어") | `CommandOutcome.events`·`warning` |
+
+```gdscript
+# core/application/coding/step_info.gd — v0.4.1(Queen D-057 CR-5): 위 표의 항목을 필드로
+class_name StepInfo
+extends RefCounted
+var statement_id: String          # 지금 블록
+var block_id: StringName
+var visible_index: int            # 단계 번호(1부터)
+var tick: int                     # 박자 — world.snapshot().tick
+var next_tick_cloud: Dictionary   # 구름 발판이 있는 스테이지만: entity_id → 다음 틱에 solid인가(TimedPlatformRule.is_solid(params, tick + 1))
+var unit_index: int               # 명령 단위 k/n
+var unit_count: int
+var iteration: int                # 반복 몇 번째 / 전체(모르면 -1)
+var iteration_total: int
+var branch: StringName
+var condition: ConditionExplanation   # 직전 판단(§9.3), 없으면 null
+var call_stack: PackedStringArray
+var variables: Dictionary         # variable_id → int(vm.get_variables())
+var actor: Dictionary             # world.snapshot().actor — 칸·높이·방향·인벤토리·자원
+var last_events: Array[SimulationEvent]   # 방금 일어난 일
+var last_warning: FailureInfo     # 마지막 명령의 비종료 경고, 없으면 null
+```
 
 ### 9.5 실행 순서 표시 (REQ-EXEC-015)
 
@@ -1569,6 +1683,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | IX-R3 | 즉시 실행에서 떨어지면 보통 실패 설명(§10)을 보이고 다음 즉시 실행 전에 자동 Reset |
 | IX-R4 | EXPLORED에서 Run·Step·Restart를 누르면 prepare가 보드를 처음으로(틱 0 포함) 되돌린 뒤 보통 실행 — **프로그램 실행은 언제나 처음 상태에서** |
 | IX-R5 | 실행 세대·편집 잠금·취소·한도는 보통 실행과 같다(같은 코드) |
+| IX-R6 | (v0.4.1 — Queen D-057 Q-1) 즉시 실행이 **종료 실패**(낙하·한도·시간 등)로 끝나면 보통 실패와 같은 길: ENDING → FAILED, ENDING 진입 때 EC-END1대로 `run_concluded(report)`가 나가고(`report.exploration = true`) StageManager가 ARCHITECTURE ST-2로 평가하지 않는다. EC-END1에 예외를 두지 않는다. 실패 없이 끝나면 EXPLORED(§6.2 내부 사건 "즉시 실행의 끝" — `run_concluded` 없음) |
 
 ### 11.4 선택 확장 "기록하기"(v0.4 — D-055 채택)
 
@@ -1643,6 +1758,12 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 - 파일: `tests/unit/coding/test_block_registry.gd`(REG) · `test_program_model.gd`(PM) · `test_program_validator.gd`(PV) · `test_program_interpreter.gd`(VM) · `test_command_dispatcher.gd`(CD) · `tests/unit/board/test_board_simulation.gd`(SIM — 원문 §14 "Command Dispatcher"가 명령을 적용하는 대상) · `tests/unit/coding/test_execution_controller.gd`(EC) · `test_execution_debugger.gd`(DBG) · `test_instant_run.gd`(INST, 즉시 실행 채택 시). 각 스위트 `extends GdUnitTestSuite`, 함수 이름 = 아래 "이름".
 - **제품 대체 구현**(제품 코드, application — AR v0.3 §3.2, QD-1): `InstantPresenter`(`CommandPresenterPort` 구현, 같은 호출 안 완료)·`VirtualClock`(`ClockPort` 구현, OS 시간 없음). HeadlessRunner(§6.12)의 부품이며 테스트도 그대로 쓴다 — Mock이 아니다.
 - 테스트 대역(`tests/support/`, AR §4.5 — 이름 접두 `Fake*`·`Recording*`·`Scripted*`·`InMemory*`·빌더): `FakeClock`(`advance(ms)`), `RecordingPresenter`(호출 기록·수동 완료·`alive` 토글), `ScriptedWorld`(ProgramWorldPort 대역: 감지 값 순서·명령 결과를 미리 정함, 호출 기록, 스냅숏 = 호출 수, `state_key()` = 호출 수 문자열, **`evaluate_goals()` 기본 = `[]`**(목표 없음 → 프로그램 끝 = 성공) + 선택적 목표 대본 — v0.4 Queen D-056 C-12. 실제 보드 의미가 필요한 ID는 실제 `BoardSimulation`으로 돈다), `ProgramBuilder`(AST 빌더 — `P.main([P.move(2), P.repeat(3, [P.move(1)])])`), `BoardFixtures`(텍스트 보드 → StageDefinition, 구름 발판 표기 `c(period, solid_ticks, phase)`), `MemoryLogSink`.
+- **대역 API**(v0.4.1 — Queen D-057 CR-12~CR-16, 구현 P3 단계 1):
+  - `ProgramBuilder`(정적, 쓰는 쪽 `const P := ProgramBuilder`) — 노드·프로그램 = `Dictionary`(DATA_MODEL §5). `main(statements, functions = [], variables = [])`가 `boko.program`을 만들며 node_id `n1…`를 **앞순서**(main 문장 → functions, 노드마다 자신 → params 식(키 순) → 슬롯 condition·value·left·right·operand·body·then·else 순)로 주고 `next_node_seq`를 채운다. 블록 함수: `move(n)`·`back(n)`·`left()`·`right()`·`jump()`·`wait()`·`interact()`·`repeat(n, body)`·`until(cond, body)`·`forever(body)`·`if_(cond, then)`·`if_else(cond, then, else_)`·`blocked()`·`item()`·`goal()`·`define(fid, body)`·`call_fn(fid)`(GDScript `Object.call`과 겹쳐 `call` 대신)·`set_var(vid, v)`·`change_var(vid, v)`·`num(n)`·`var_(vid)`·`add`·`sub`·`mul`·`less`·`equal`·`greater`·`and_`·`or_`(l, r)·`not_(x)` + `program(d) -> ProgramModel`(from_dict 감싸개). 숫자 칸에 int를 주면 리터럴, Dictionary면 식 노드.
+  - `BoardFixtures` — `stage(rows: PackedStringArray, goals: Array = [], extra: Dictionary = {}) -> StageDefinition`(행 = 위 "보드" 표기, 칸은 공백으로 나눔, 높이는 `extra.heights`) · `simulation(rows, goals = [], extra = {}) -> BoardSimulation`(`BoardSimulation.from_stage` 감싸개).
+  - `RecordingPresenter` — `calls` · `alive: bool = true` · `auto_complete: bool = false` · `pending: Array[Dictionary]`({generation, command_seq} — present_outcome은 seq −1) · `complete_next() -> bool` · `complete_all()`. `cancel(g)`는 g 이하 대기를 완료 신호 없이 버린다.
+  - `ScriptedWorld` — `calls` · `sense_script: Array[bool]`(순서대로, 비면 false) · `outcome_script: Array[CommandOutcome]`(비면 ok) · `goal_script: Array`(호출마다 한 칸씩 — 각 칸 Array[GoalStatus], 다 쓰면 마지막 칸 반복, **비면 `[]`** — C-12).
+  - `RecordingRig extends FakeRig`(P2 기록 리그를 이어받음 — 이름은 TEST_PLAN §1.4대로).
 - 결과 기록에는 어떤 경로로 통과했는지 적는다: 제품 대체 구현(headless 경로) 통과 / 대역 통과 / 창 모드 실제 표현 통과(TEST_PLAN §1.4).
 - 실행·판정: `--import` 먼저 → GdUnit4 headless → 엔진 밖 판정 V1~V7(ADR-0002), 모든 Godot 호출에 외부 시간 제한(BRIEF §8). 테스트 데이터는 실제 `core/data/blocks/blocks.json`을 쓴다(REG-T01이 이 파일을 검증).
 - 표의 "보드" 표기: `E→`=동쪽을 봄, `#` 벽, `_` 구멍, `~` 물, `G` 목표, `c` 구름 발판(파라미터는 괄호), 숫자 행 = 높이. "s10 구름" = W1 s10과 같은 `period 4 · solid_ticks 2 · phase 1`(틱 0·3·4·7… 있음, 1·2·5·6… 없음).
@@ -2030,6 +2151,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-11-29 | 0.2 | **수정 라운드 1**(수정자 F1, Queen 배정 `docs/_shared/review/FIX_ROUND_1.md`). KNOWN_ISSUES #2: D-031 반영 — §8.2 SIM-G1 개정(틱이 판정에 쓰임)·새 SIM-TK(틱 넘김: 구름 상태 이벤트 맨 앞 → 선 구름이 사라지면 `fell_void{vanish}`)·SIM-P3(판정 틱), §8.3 `sense_blocked` = `tick + 1`·SIM-S1, §8.4 `wait`·이동의 새 틱 판정, §8.6 구름 발판 행, §8.8 `[TK…]` 머리·vanish 행, §8.10, §9.3 감지 설명 `{tick}`·`.cloud` 변형 키, §10.3 `core.fail.fell_void.vanish`, BD-12·U-CE-11 해소, K-16. **R1-001**: §5.9 무한 반복 열쇠 = 프레임 + 변수 + `state_key()`(`tick mod L`) — 증명 갱신·재현 사례 기록. D-035: 실행 피드백 ko 예시(검증·드롭·팔레트·실패·경고·감지·즉시 실행)를 반말로, 빨강 → 주황(R2-020 §3.8 카운터 포함, QD-9), K-17·§10.1. 역방향 정합(INTEGRATION_LOG §5): §14.3·§14.4·§14.5 처리 표시, §6.10 API = AR v0.3(`run_started` 추가, `started_by_override` 삭제), §6.12 HeadlessRunner(application)·QD-1(`InstantPresenter`·`VirtualClock` 제품 코드 — §6.7·§13.0), `palette.input_limits`(§3.6·§3.8), §2.8 HeadlessRunner 시그니처. 새 절 §1.7(참고 서비스와 다른 점, REQ-BRAND-017), EC-G6(REQ-PLAY-002)·EC-G7(TP-4), U-CE-07 해소, U-CE-15·16, AP-PP-3 보류 기록. 단위 테스트 15개 새 ID(VM-T42~T44·SIM-T43~T51·EC-T33~T34·DBG-T10) → 합계 231. QD-5 부록 A REQ 추적표(Must 86건) | F1 |
 | 2026-11-29 | 0.3 | **수정 라운드 2 — AR3-003·004·008·009·020**(수정자 G2, Queen `docs/_shared/review/FIX_ROUND_2.md` QD-11·QD-12 — R3 독립 아키텍처 검토 `ARCH_REVIEW.md`). **AR3-003**(MAJOR, QD-11 실행 제어 몫): 트리 일시정지 = GameManager 소유(퍼즐 화면·엔진은 켜고 끄지 않음 — §6.9), 일시정지 메뉴에서 나가기 순서 고정(오버레이 닫기 → `stop()`·`close()` → 트리 해제 → `SceneManager.request()`), 새 EC-W2(표현 감시 = 잘린 dt 누적, `pause`가 멈추고 `resume`이 0부터 다시 검), WAITING 중 `resume`이 이유를 지우게 §6.2 표 정정(v0.2 "무시" → PAUSED{menu}에 갇히던 결함), LIM-T3 보충. **AR3-004**(MAJOR, QD-12): 결과 확정과 연출 분리 — ENDING **진입** 때 보고서 + `run_concluded`(ARCHITECTURE v0.5의 새 신호 — §6.10 API에 추가) → StageManager 평가·보상·`save_now` → 그다음 연출, `run_finished`는 화면 알림(세대마다 1회)(EC-END1~4, §6.1 표·그림·§6.2 표·내부 사건·§6.11), ENDING 중 stop·reset·restart·close·앱 종료에도 결과 유지·`run_concluded` 1회, 보상 멱등은 시도 ID(StageManager ST-5). **AR3-008**: EC-SEQ1·CD-2·CD-5 — 완료 통지 `(g, seq)` 완전 일치, 받은 뒤 대기 정보 비움. **AR3-009**: LIM-T0(시간원 = `ClockPort` 하나, `tick(delta)` 인수 무시)·LIM-T2(자르기는 프레임 경계만)·LIM-T6(명목 1배속 표현 시간 표 + 표현 계약)·LIM-T7(누적·판정 지점 = `tick()` 시작 + 명령 완료)·LIM-T8(headless ≥ 화면 보증, 기본 한도 일관성), §6.12 HeadlessRunner 시계 = 루프마다 100 ms + 명령마다 명목 시간, LIM-2 상수. **AR3-020**: §5.9 VM-E2a~d(`state_key()` = 스냅숏 정규 직렬화, 보드·VM 필드 분류 강제, restore 성질 테스트). 요약 K-18·K-19. §14.1 계약 행(GAME_DESIGN·UI_UX_SPEC·ARCHITECTURE·MODULE_SYSTEM), §14.4 AMP-10~12. 단위 테스트 10개 새 ID(VM-T45·CD-T11·SIM-T52~T54·EC-T35~T39) → 합계 **241** | G2 |
 | 2026-12-07 | 0.4 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-3 즉시 실행 채택**(D-055 OD-15) — §6.1 상태 `EXPLORED`(enum 맨 뒤, 기존 순번 불변)·상태도, §6.2 전이 표에 `instant_run(p)` 열과 EXPLORED 행(IX-R1·IX-R4) + 내부 사건 "즉시 실행의 끝"(EXPLORED·`exploration_goals_reached`·`run_finished`, 실패는 보통 실패 길 — IX-2~4·IX-R2·R3를 옮김), §6.10 API(`instant_run`·`exploration_goals_reached` — ARCHITECTURE v0.9.5 §5.11과 같음), §6.11 `started_by = instant`·`exploration`, §11 머리·IX-3·§11.4 "채택" 표기, §12.3 · **C-7** §6.12 HeadlessRunner `_init(blocks, mechanics)`·상속 가능 · **C-12** §13.0 ScriptedWorld `evaluate_goals()` 기본 `[]`(목표 없음 → 끝 = 성공) + 선택적 목표 대본 · §14.2 U-CE-02·§14.3 DMP-8·§14.5 BP-CE-3 해소. 테스트 ID·이름·합계 241 불변 | P3-S(Queen 배정) |
+| 2026-12-07 | 0.4.1 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): **CR-1** §3.2 EditOp 모양(한 클래스·종류 14·정적 생성자 — "8종"은 셈 오류, 표 전부가 계약) · **CR-2** §3.9 ProgramChange · **CR-3** §3.4 DragSource·DropTarget · **CR-4** §9.3 ConditionExplanation · **CR-5** §9.4 StepInfo · **CR-6** §6.12·§7.3 InstantPresenter 생성자·`present_nominal_ms` · **CR-17** §8.2 MechanicRegistry · **CR-12~16** §13.0 대역 API(`call` → `call_fn`) · **Q-1** §11.3 IX-R6·§6.2(즉시 실행 실패 = 보통 실패 길, `run_concluded(exploration = true)`, EC-END1 예외 없음). 테스트 ID·합계 불변 | P3-S(Queen 배정) |
 
 ## 부록 A. REQ 추적표 (QD-5)
 

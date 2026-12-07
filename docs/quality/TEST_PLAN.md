@@ -1,4 +1,4 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.7, Phase 3 착수 계약)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.8, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -106,7 +106,7 @@
 |---|---|---|---|---|
 | **(가) 제품 대체 구현** | `InstantPresenter`(`CommandPresenterPort` — `present()` 안에서 바로 완료 신호) · `VirtualClock`(`ClockPort` — OS 시간 없이 `advance(16)`) | `core/application/coding/instant_presenter.gd`·`virtual_clock.gd` (application) | HeadlessRunner(제품) → 모듈 검증 CLI·StageSolutionChecker·기준 해답 검증(D-021), 그리고 테스트 | **아니다** — 제품의 headless 실행 경로다. 테스트가 그대로 써도 "대역 통과"가 아니라 "headless 제품 경로 통과" |
 | (가) 제품 도구 | `RawDirModuleSource`(원본 모듈 트리 나열) | `tools/module_validator/` (tools) | 모듈 검증 CLI(제품 도구) — 테스트는 CLI를 하위 프로세스로 돌리거나(MT-160~164) 직접 참조한다(`tests` 계층은 모든 계층 참조 허용) | 아니다 |
-| **(나) 테스트 대역** | `FakeClock`, `InMemorySaveStorage`, `InMemoryModuleSource`, `ModuleFixturePatcher`, `FakeModuleProbe`, `FakeTranslation`, `FakePlatform`, `FakeAssetLoader`, `RecordingPresenter`, `ScriptedWorld`, `ProgramBuilder`, `BoardFixtures`, `MemoryLogSink`, `TestServices` + 이 문서가 더하는 **`RecordingRig`**(CharacterRig 대역 — `play_state` 호출 기록, IT-CE), **`ScenarioDriver`**(GUI 대본·자동 플레이, L4), **`FakePerfSource`**(성능 모니터 값 고정 — PB-T08, 제안) | **`tests/support/`에만** (ARCHITECTURE §4.5·CODING_ENGINE §13.0·MODULE_SYSTEM §12.2) | 테스트만 | **그렇다** — 보고서에 대역 이름을 함께 쓴다 |
+| **(나) 테스트 대역** | `FakeClock`, `InMemorySaveStorage`, `InMemoryModuleSource`, `ModuleFixturePatcher`, `FakeModuleProbe`, `FakeTranslation`, `FakePlatform`, `FakeAssetLoader`, `RecordingPresenter`, `ScriptedWorld`, `ProgramBuilder`, `BoardFixtures`, `MemoryLogSink`, `TestServices` + 이 문서가 더하는 **`RecordingRig`**(CharacterRig 대역 — `play_state` 호출 기록, IT-CE. v0.7.8 Queen D-057 CR-16: `RecordingRig extends FakeRig`. P3 대역 API 정본 = CODING_ENGINE v0.4.1 §13.0), **`ScenarioDriver`**(GUI 대본·자동 플레이, L4), **`FakePerfSource`**(성능 모니터 값 고정 — PB-T08, 제안) | **`tests/support/`에만** (ARCHITECTURE §4.5·CODING_ENGINE §13.0·MODULE_SYSTEM §12.2) | 테스트만 | **그렇다** — 보고서에 대역 이름을 함께 쓴다 |
 
 - **같은 `class_name`을 두 번 정의하지 않는다**: (가)의 클래스를 테스트 폴더에 사본·같은 이름으로 다시 만들지 않는다(예: 테스트 폴더의 `instant_presenter.gd`에 `class_name InstantPresenter` 금지). 테스트에 "즉시 완료 + 기록"이 필요하면 다른 이름의 테스트 전용 구현(`RecordingPresenter` 또는 새 `Fake*`)을 쓴다. 중복은 계층 검사 **R-10**(`class_name` 중복)이 실패로 잡고, 그 견본이 LC-T10이다(§3.11).
 - **대역 이름 규칙**(ARCHITECTURE v0.4 §4.5 한 줄 규칙): (나)의 대역은 `Fake*`·`InMemory*`·`Recording*`·`Scripted*` 접두어 — 이 접두의 `class_name`이 `tests/support/` 밖에 있으면 계층 검사 **R-17** 위반(LC-T19). 조립 도우미 `TestServices`·`ProgramBuilder`·`BoardFixtures`·`ModuleFixturePatcher`·`ScenarioDriver`도 `tests/support/`에만 둔다(R-17 대상은 아니지만 R-2로 제품 코드가 참조할 수 없다). `Instant*`·`Virtual*`·`Raw*`는 제품 이름이므로 **대역 접두어로 쓰지 않는다**. 게임 코드(`core/`·`presentation/`)가 (나)를 참조하면 계층 검사 위반 — 판정은 이름이 아니라 **정의 위치**로 한다(R-2: `tests` 계층 클래스는 어떤 계층의 `allow`에도 없음, ARCHITECTURE §2.4). 반대로 application의 HeadlessRunner가 (가)를 참조하는 것은 같은 계층이라 정상이다.
@@ -1175,6 +1175,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-05 | 0.7.5 | Queen D-053: §7.2에 자동 대리 점검 기록 종류(AUTO-P2-02·03·AUTO-SND) 한 줄 — 사람 점검을 대신하지 않음을 명시(D-052) |
 | 2026-12-06 | 0.7.6 | Queen(수정 라운드 2 FX3 병합): §4 C6 — 분석기 파이썬 시험 감싸기(`test_auto_playcheck_python_suite.gd`, F-8)가 C6에서 돎 · C6 타임아웃 1500 → **2100 s**(실측 409 s × 5 — `tools/ci/ci_pipeline.py`·`run_tests.sh` 같은 커밋) | Queen |
 | 2026-12-07 | 0.7.7 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-1** §3.14 SCN-03 이름 칸 `(창 모드)`(SCN-01·02와 같게 — 추출 모드 windowed) · **C-2** §2.2 X10 위치 headless `tests/integration/ui/`·창 UX-A03·A09 `tests/ui/`, 이름 = UI_UX_SPEC §11.2 "이름" 열 · **C-5** §3.1 SC 입력 `AttemptFacts`·SC-T11 기대 = `null` · **C-9** §3.13 PB-T10 편집 중 `high` = 매 프레임 · **C-11** X10 UX-A03 P3·P4 조합 = P4 부분집합 · **C-13** §3.10 PS-T08 = `addons/**`+`assets/**` 전체, THIRD_PARTY 표 행 또는 "자체 제작" 목록(경로 접두어) · **C-14** PB-T07 C6 100회·측정 1,000회·직전 값 `build/perf/` · **C-15** §4.1 P3 C6·W1 타임아웃 = 단계 6 실측 × 5 · **D-047 재결정** §4.1 C4·§4.2 T1 gdlint·gdformat 켜지 않음 유지(P7 경고 전용 재검토). 계획 ID·케이스 수 불변(추출 656 — R4) | P3-S(Queen 배정) |
+| 2026-12-07 | 0.7.8 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): §1.4 `RecordingRig extends FakeRig`(CR-16), P3 대역(ProgramBuilder·BoardFixtures·RecordingPresenter·ScriptedWorld) API 정본 = CODING_ENGINE v0.4.1 §13.0(CR-12~15). 계획 ID·케이스 수 불변 | P3-S(Queen 배정) |
 
 ---
 

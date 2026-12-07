@@ -1,5 +1,21 @@
 class_name StepInfo
 extends RefCounted
-## [P3 단계 0 스텁 — 구현 P3-E] 한 단계 실행 때 보여 줄 정보(CODING_ENGINE §9.4 — 지금 블록·박자·진행·판단·함수 위치·변수·보코·
-## 방금 일어난 일) — ExecutionDebugger.get_step_info()·step_info_changed의 값, 화면 BoardOverlay.show_step_info의 입력.
-## §9.4는 항목과 원천만 정하고 필드 이름이 없다 → PHASE3_NOTES_S "계약 변경 요청" CR-5. Queen 결정 전에는 필드를 두지 않는다.
+## 한 단계 실행 때 보여 줄 정보(CODING_ENGINE v0.4.1 §9.4, Queen D-057 CR-5) — ExecutionDebugger.get_step_info()·step_info_changed의 값,
+## 화면 BoardOverlay.show_step_info의 입력. 채우는 곳 = ExecutionDebugger(P3-E).
+
+var statement_id: String = ""               # 지금 블록
+var block_id: StringName = &""
+var visible_index: int = 0                  # 단계 번호(1부터)
+var tick: int = 0                           # 박자 — world.snapshot().tick
+var next_tick_cloud: Dictionary = {}        # 구름 발판이 있는 스테이지만: entity_id → 다음 틱에 solid인가
+var unit_index: int = 0                     # 명령 단위 k/n
+var unit_count: int = 0
+var iteration: int = 0                      # 반복 몇 번째 / 전체(모르면 -1)
+var iteration_total: int = -1
+var branch: StringName = &""
+var condition: ConditionExplanation = null  # 직전 판단(§9.3), 없으면 null
+var call_stack: PackedStringArray = PackedStringArray()
+var variables: Dictionary = {}              # variable_id → int
+var actor: Dictionary = {}                  # world.snapshot().actor — 칸·높이·방향·인벤토리·자원
+var last_events: Array[SimulationEvent] = []   # 방금 일어난 일
+var last_warning: FailureInfo = null        # 마지막 명령의 비종료 경고, 없으면 null

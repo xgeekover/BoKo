@@ -4,7 +4,7 @@ extends Control
 ## 신호가 아니라 ProgramModel·BlockRegistry 호출), 실행은 직접 부르지 않고 의도 신호만 낸다 — 화면 루트(CodingEditorScreen)가
 ## ExecutionController로 중계한다(REQ-BLOCK-040, UI_UX_SPEC §5.13).
 ## 신호 이름 = UI_UX_SPEC §5.13 + PHASE3_PLAN(instant_requested·record_toggled — CODING_ENGINE §11 "▶ 해 보기"·§11.4 "● 기록하기").
-## 인수 타입 중 정본에 없는 것(instant_requested·record_toggled·highlight·show_run_counts)은 PHASE3_NOTES_S "계약 변경 요청" CR-10.
+## 시그니처 = ARCHITECTURE v0.9.6 §7.2(Queen D-057 CR-10).
 
 ## 편집 → 초안 저장 디바운스(StageManager — UI_UX_SPEC §5.13)
 signal program_changed()

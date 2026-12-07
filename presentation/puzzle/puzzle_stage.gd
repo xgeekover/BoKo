@@ -1,9 +1,8 @@
 class_name PuzzleStage
 extends Node3D
 ## [P3 단계 0 스텁 — 구현 P3-C·P3-G] 퍼즐 3D 씬 루트(ARCHITECTURE §7.2 — CodingEditorScreen의 BoardViewport 안, PAUSABLE §7.1).
-## 씬 루트 계약(§4.3·§7.4 S5·§5.14.3 PUZZLE 행): SceneManager가 add_child 전에 setup(services, {session})을 부른다.
-## PHASE3_PLAN "단계 0 계약 목록" 2의 `setup(stage, snapshot, rig, args)`는 이 정본 계약과 다르다 →
-## PHASE3_NOTES_S "계약 변경 요청" CR-7(Queen 결정 전에는 정본 시그니처).
+## 씬 루트 계약(§4.3·§7.4 S5·§5.14.3 PUZZLE 행): SceneManager가 add_child 전에 setup(services, args)를 부른다.
+## args = {session} + 선택 rig(CharacterRig — 시험이 RecordingRig를 넣는다). 4인수 꼴은 없다(Queen D-057 CR-7).
 
 var _services: AppServices = null
 

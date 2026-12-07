@@ -130,7 +130,7 @@
 - **N-S03** 위치: `EditOp`·`DragSource`·`DropTarget` = `core/domain/coding/edit/`(P3-A `edit/**`), `ProgramChange`·`SlotAddress` = `core/domain/coding/`(P3-A 목록), `StepInfo`·`ConditionExplanation`·`FailureExplanation` = `core/application/coding/`(디버거의 화면용 모델 — P3-E `application/coding/**`). 정본은 셋의 파일 위치를 적지 않았다(Q-3).
 - **N-S04** `BlockHandlers.KNOWN` 값 = DM §4.4 ExecutionSpec Enum(CE §2.4 표와 같음) — kind → 값 목록 Dictionary. 처리기 키(`control.if`처럼 둘이 하나로 모이는 것)는 handler_of 구현이 §2.4 표대로.
 - **N-S05** `StageEvaluator.KNOWN_GOAL_TYPES` = DM §7.5 목표 7종(SC-T17이 이름으로 가리킴).
-- **N-S06** `cycle_lcm` 스텁 반환 = 1(정본 "없으면 1"), `InstantPresenter.is_alive()` 스텁 = true(제품 대체 구현은 늘 살아 있음), `BoardPresenterAdapter.is_alive()` 스텁 = false.
+- **N-S06** `cycle_lcm` 스텁 반환 = 1(정본 "없으면 1"), InstantPresenter의 `is_alive()` = true(제품 대체 구현은 늘 살아 있음), BoardPresenterAdapter의 `is_alive()` 스텁 = false.
 - **N-S07** AR T7 실패 코드 칸에 "시험 씬에서 그 밖 프로필 = `not_allowed`"를 T13과 같게 적었다(Q-2).
 
 ## 6. 실제로 돌린 명령과 결과
@@ -157,3 +157,29 @@
 - **Q-3** 안쪽 클래스(N-S01)·새 값 객체 위치(N-S03) 그대로 둘지.
 - **Q-4** C-8 UI_UX_SPEC: 배치 표의 "BoardView" 열 이름 27곳·WF-06·WF-08을 BoardFrame으로 모두 바꿀지(지금은 §4 머리 이름 주석으로 "= BoardFrame"을 밝히고 트리·코드 블록·UX-A10만 고침 — 표 열 이름을 바꾸면 와이어프레임·ADR-0020과도 맞춰야 해 범위가 커진다).
 - **Q-5** 계약 변경 요청 CR-1~CR-18 — 특히 CR-7(PuzzleStage.setup 계획 ↔ 정본)과 CR-1(EditOp 모양·"8종").
+
+## 8. Queen 단계 0 검토 결정 반영 (Queen D-057 — 2026-12-07)
+
+Queen이 단계 0 diff를 받아들이고 CR·질문에 답했다. 변경 이력 줄에는 "Queen D-057"로 적었다(BRIEF·PHASE3_PLAN은 Queen이 병합 뒤 main에서 고친다 — 이 브랜치에서 건드리지 않는다).
+
+| 결정 | 반영한 곳 |
+|---|---|
+| CR-1 EditOp 모양 채택(종류 14, 함수 삭제 = `remove_function`, "8종"은 셈 오류 — CE §3.2 전부가 계약) | CE v0.4.1 §3.2 코드 블록 · `edit_op.gd` 필드 + 정적 생성자 14개(필드만 채움 — 적용은 P3-A) |
+| CR-2·3 ProgramChange·DragSource | CE §3.9·§3.4 코드 블록 · 두 파일 필드(+ `from_palette`·`from_node`) |
+| CR-4·5 ConditionExplanation·StepInfo | CE §9.3·§9.4 코드 블록 · 두 파일 필드 |
+| CR-6 InstantPresenter 생성자·`present_nominal_ms` | AR v0.9.6 §5.11 코드 블록(VirtualClock `advance` 포함) · CE §6.12·LIM-T6 · 스텁 시그니처(구현은 단계 1) |
+| CR-7 PuzzleStage 정본 `setup(services, args)`, args = `{session}` + 선택 `rig` | AR §5.14.3 PUZZLE 행 · §7.2 표현 경계 블록 · `puzzle_stage.gd` 주석 |
+| CR-8 `BoardPresenterAdapter._init(presenter: BoardPresenter)` + BoardPresenter 스텁 | AR §5.3 주석·§7.2 · `board_presenter_adapter.gd` · 새 `presentation/puzzle/board_presenter.gd` |
+| CR-9 BoardFrame API | AR §7.2 · `board_frame.gd` 4메서드 스텁 |
+| CR-10·11 BlockEditor·BoardOverlay 스텁 시그니처 그대로 | AR §7.2 표현 경계 블록 · UI_UX_SPEC v0.4.4 §5.13 의도 표 |
+| CR-12~15 대역 API | CE §13.0 "대역 API" 줄(구현은 단계 1 — `call`은 GDScript `Object.call`과 겹쳐 **`call_fn`**으로) |
+| CR-16 `RecordingRig extends FakeRig` | TEST_PLAN v0.7.8 §1.4 · CE §13.0 · `recording_rig.gd` |
+| CR-17 MechanicRegistry API | CE §8.2 코드 블록 · `mechanic_registry.gd` 스텁(구현 P3-B) |
+| CR-18 StarRater `static rate(stage, result) -> int` | AR §5.14.5 · 새 `core/domain/stage/star_rater.gd`(머리 "구현 P4(ST-T)") |
+| Q-1 즉시 실행 실패 = 보통 실패 길, `run_concluded(exploration = true)`, ST-2로 거름, EC-END1 예외 없음 | CE §11.3 **IX-R6** · §6.2 내부 사건 행 표기 |
+| Q-2 T7 `not_allowed` 유지 | AR 변경 이력에 확정 기록 |
+| Q-3 위치 그대로 | — |
+| Q-4 화면 사각형 뜻의 "BoardView" → BoardFrame | UI_UX_SPEC 22곳(§3.2 1 · §4 14 · §6 7) + WF-06 1 + WF-08 7 = **30곳**. 그대로 둔 것: §4 머리 이름 주석의 3D 노드 뜻 1, 이력 기록(§12.3 BP-UX-4 1 · 변경 이력 2). §4.6 트리 "표의 BoardFrame 칸"·UX-A10 "BoardFrame 사각형 안"으로 정리 |
+
+- 판 올림: ARCHITECTURE 0.9.6 · CODING_ENGINE 0.4.1 · UI_UX_SPEC 0.4.4 · TEST_PLAN 0.7.8(DATA_MODEL·PERFORMANCE_PLAN은 이번 결정에 해당 없음). WF-06·WF-08 변경 이력 줄.
+- **R1 REF-D 주의**: R1의 REF-D("D-0xx ⊆ BRIEF")는 BRIEF 표에 없는 D 번호를 모든 문서에서 찾는다. 지시대로 BRIEF를 건드리지 않았으므로 이 브랜치에서는 "D-057" 인용이 BRIEF에 D-057 행이 생길 때까지 REF-D 발견으로 잡힌다 — §6.2에 실행 결과와, BRIEF에 D-057 행만 더한 사본에서 R1이 통과하는지 확인한 결과를 적는다.
