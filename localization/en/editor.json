@@ -45,6 +45,11 @@
     "core.editor.category.math": "Math",
     "core.editor.category.logic": "And & or",
     "core.editor.refuse.function_in_use": "Some blocks still call this function. Remove them first?",
-    "core.editor.refuse.variable_in_use": "Some blocks still use this variable. Remove them first?"
+    "core.editor.refuse.variable_in_use": "Some blocks still use this variable. Remove them first?",
+    "core.editor.menu.more": "More",
+    "core.editor.menu.clear_all": "Clear all",
+    "core.editor.loop.of": "{i}/{n}",
+    "core.editor.loop.nth": "#{n}",
+    "core.editor.counter.plain": "Blocks {used}"
   }
 }

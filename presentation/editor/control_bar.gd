@@ -248,6 +248,16 @@ func set_counter(n: int) -> void:
 	_render_status()
 
 
+## 상태 칩 "n번째"의 지금 n(시험·진단)
+func get_counter() -> int:
+	return _counter
+
+
+## 상태 칩 첫 줄의 지금 키(시험·진단)
+func get_status_key() -> String:
+	return _status_line1.get_key()
+
+
 ## 상태 칩 둘째 줄(한 단계 정보 §6.4 "방금 일어난 일" · 다음 박자 예고 §6.15). 빈 키 = 숨김
 func set_detail(key: String, args: Dictionary = {}) -> void:
 	_status_line2.set_key(key, args)
@@ -340,6 +350,16 @@ func set_shortcuts_active(active: bool) -> void:
 			b.shortcut = sc
 		else:
 			b.shortcut = null
+
+
+## 키보드 정지점 순서(화면 루트 Tab 사슬 — §5.11 · R-β B1): 실행 → 한 단계 → 멈춤 → 처음 자리로 → 속도 → 힌트 → 살펴볼 것
+func focus_order() -> Array[Control]:
+	return [run_button, step_button, stop_button, reset_button, speed_button, hint_button, warnings_button]
+
+
+## 힌트 단추가 빛나는가(§6.8 같은 실패 n회 — 시험·진단)
+func is_hint_glowing() -> bool:
+	return bool(hint_button.get_meta(&"glow", false))
 
 
 func are_shortcuts_active() -> bool:

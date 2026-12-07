@@ -2,13 +2,14 @@ extends GdUnitTestSuite
 ## P3 변형 — 원형은 P4·P6
 ## UX 자동 검사(A) headless — UI_UX_SPEC §11.2 UX-A01(히트 영역 크기) · UX-A02(간격·겹침) · UX-A06(화면마다 주 행동 1개), TEST_PLAN §2.1 X10.
 ## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 화면 19종(UI_UX_SPEC §2.1), 변형 입력 = **지금 UIManager 화면 표에 있는 화면·상태**
-##   (부팅·메인·설정 소리/언어·시작 오류 2·퍼즐 화면(P3 단계 0 스텁 — 단계 3 P3-V가 채운다)·일시정지·안내·확인·토스트). 화면 표를 열거하므로
+##   (부팅·메인·설정 소리/언어·시작 오류 2·퍼즐 화면(coding_editor — 실제 화면, P3-V·P3-H·P3-J)·일시정지·안내·확인·토스트). 화면 표를 열거하므로
 ##   화면이 생길 때마다 그대로 원형 쪽으로 넓어진다 — 원형 재실행 P4(월드맵·스테이지 선택·미션·보상…)·P6(보코 상태·배움 노트·보호자 공간).
 ##   퍼즐 화면은 세션 없는 한 상태 + 실제 세션(견본 보드·실제 컨트롤러·PuzzleStage)의 준비·실행·실패·둘러보기 4상태(screen_tour.gd — P3-H).
-##   퍼즐 화면은 누를 것(제어 바)이 있어 판정 대상이다 — 단계 0 스텁 때의 NOTHING_TO_PRESS 줄은 P3-H가 지웠다(D-061).
+##   퍼즐 화면은 누를 것(제어 바)이 있어 판정 대상이다 — 단계 0 자리 화면 때의 NOTHING_TO_PRESS 줄은 P3-H가 지웠다(D-061).
 ## 창 크기 = UIManager.window_size_override(Regular 1920×1080 · Compact 1280×720) × 언어 ko·en. 판정 몸통 = tools/development/ui_check.gd.
-## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그). **대역**: TestServices(FakeClock·FakePlatform·
-##   InMemorySaveStorage·MemoryLogSink — ShellFixture 기본).
+## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그). **대역(VR-2 — P3-J R-α A10)**: TestServices
+##   (FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink — ShellFixture 기본) · 퍼즐 4상태의 RecordingRig(리그)·BoardFixtures 1×5 견본 보드
+##   (screen_tour.gd — 실제 세션·컨트롤러·PuzzleStage는 실물).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
@@ -22,8 +23,10 @@ const NOTHING_TO_PRESS: Dictionary = {
 	&"boot": "WF-01 §1 — 부팅 스플래시(아무 곳 클릭 = 건너뛰기, 버튼 없음)",
 	&"toast": "WF-14 §2 — 알림(누를 것 없음 — 되돌리기 버튼 토스트는 P4)",
 }
-## UX-A01 예외(UI_UX_SPEC §11.2 "예외 목록") — 지금 없음. 키 = 화면 루트 기준 컨트롤 경로, 값 = 근거
-const SIZE_EXEMPT: Dictionary = {}
+## UX-A01 예외(UI_UX_SPEC §11.2 "예외 목록"). 키 = 화면 루트 기준 컨트롤 경로, 값 = 근거
+const SIZE_EXEMPT: Dictionary = {
+	"BoardFrame/BoardOverlay/FailurePanel/Row/Column/Body": "P3-J(R-β B5·R18) — 넘친 실패 패널 몸통: 누르는 단추가 아니라 넘기는 글 영역(키보드 초점은 R18이 요구). 높이는 패널 상한(WF-08 U-UX-19)이 정한다 — 단추 3개는 64 그대로",
+}
 ## UX-A02 예외 — 지금 없음. 키 = "<경로> | <경로>"
 const GAP_EXEMPT: Dictionary = {}
 

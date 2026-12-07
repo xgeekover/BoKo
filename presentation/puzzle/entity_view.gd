@@ -7,6 +7,8 @@ extends Node3D
 ## conveyor on/off·device off/on(등 밝기) · npc idle/served(리그 동작) · timed_platform solid/gone(구름 부풂/흩어짐 0.25 s — UI_UX_SPEC §6.15) ·
 ## 수집형 present → 집으면(collected) 위로 떠오르며 작아져 사라짐.
 ## 시간: 상태 바꾸기 트윈은 BoardPresenter가 준 Tween 안에 넣는다(한 명령 = Tween 하나, LIM-T6 안 — BoardPresenter 계획표).
+## (P3-J — 움직임 줄이기 reduce_motion, UX-R20·UI_UX_SPEC §6.15·§7.7 · R-β B6) 구름 부풂·흩어짐 = 박자 시작에 즉시 바뀜, 상태 튐(1.15배)·
+##   등 맥박(1.4배)·반응 튐(1.12배) 없음, 수집 = 떠오르지 않고 박자 끝에 사라짐. 소개 반짝임 = 크기 튐 대신 고정 테두리 강조(tween_highlight).
 
 const COLLECTIBLES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"fuel_cell"]
 const LEVER_OFF_DEG: float = -30.0
@@ -21,6 +23,8 @@ const KNOWN_TYPES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"s
 ## P3-G 단계 3 CR-B3(메모 N-G07)
 const SCRIPT_PATH: String = "res://presentation/puzzle/entity_view.gd"
 
+## 움직임 줄이기(BoardPresenter.set_reduce_motion이 넣는다)
+var reduce_motion: bool = false
 var entity_id: String = ""
 var entity_type: StringName = &""
 var cell: Vector2i = Vector2i.ZERO
@@ -33,6 +37,7 @@ var _lamp: MeshInstance3D = null     # device·conveyor 등
 var _rig: CharacterRig = null        # npc
 var _lamp_on: StandardMaterial3D = null
 var _lamp_off: StandardMaterial3D = null
+var _ring: MeshInstance3D = null     # 고정 테두리 강조(움직임 줄이기 소개 반짝임 — tween_highlight)
 
 
 ## entity = 스냅숏 엔티티 사전 또는 스테이지 배치(id·type·cell·state·params) — cell은 Vector2i 또는 [x, z]
@@ -147,6 +152,9 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName) -> void:
 	var old: StringName = state
 	state = new_state
+	if reduce_motion and entity_type == &"timed_platform":
+		tw.tween_callback(apply_state.bind(new_state, collected)).set_delay(delay)   # 즉시 바뀜(§6.15 — 깜빡임·부풂 없음)
+		return
 	match entity_type:
 		&"switch":
 			tw.tween_property(_moving, "rotation:z", deg_to_rad(LEVER_ON_DEG if new_state == &"on" else LEVER_OFF_DEG), duration) \
@@ -164,7 +172,8 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 		&"conveyor", &"device":
 			var on: bool = new_state == &"on"
 			tw.tween_callback(_set_material.bind(_lamp, _lamp_on if on else _lamp_off)).set_delay(delay)
-			tw.tween_property(_lamp, "scale", _lamp.scale, duration).from(_lamp.scale * 1.4).set_delay(delay)
+			if not reduce_motion:
+				tw.tween_property(_lamp, "scale", _lamp.scale, duration).from(_lamp.scale * 1.4).set_delay(delay)
 		&"npc":
 			if _rig != null and new_state == &"served":
 				tw.tween_callback(_rig.play_state.bind(&"success", {})).set_delay(delay)
@@ -176,13 +185,16 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 			if not solid:
 				tw.tween_callback(_set_visible.bind(_body, false)).set_delay(delay + duration)
 		_:
-			if old != new_state:
+			if old != new_state and not reduce_motion:
 				tw.tween_property(_body, "scale", Vector3.ONE, duration).from(Vector3.ONE * 1.15).set_delay(delay)
 
 
 ## 수집(item_collected): 위로 떠오르며 작아져 사라진다
 func tween_collect(tw: Tween, delay: float, duration: float) -> void:
 	collected = true
+	if reduce_motion:
+		tw.tween_callback(_set_visible.bind(self, false)).set_delay(delay + duration)
+		return
 	tw.tween_property(_body, "position", Vector3(0.0, 0.5, 0.0), duration).from(Vector3.ZERO).set_delay(delay)
 	tw.tween_property(_body, "scale", Vector3.ONE * GONE_SCALE, duration).from(Vector3.ONE).set_delay(delay)
 	tw.tween_callback(_set_visible.bind(self, false)).set_delay(delay + duration)
@@ -193,7 +205,45 @@ func tween_react(tw: Tween, delay: float, duration: float) -> void:
 	if _rig != null:
 		tw.tween_callback(_rig.play_state.bind(&"interact", {})).set_delay(delay)
 		return
+	if reduce_motion:
+		return
 	tw.tween_property(_body, "scale", Vector3.ONE, duration).from(Vector3.ONE * 1.12).set_delay(delay)
+
+
+## 고정 테두리 강조(움직임 줄이기의 소개 반짝임 — §7.7 "크기 튐 없이 같은 시간 동안"): delay부터 duration 동안 발밑 고리를 켠다
+func tween_highlight(tw: Tween, delay: float, duration: float) -> void:
+	var ring: MeshInstance3D = highlight_ring()
+	tw.tween_callback(_set_visible.bind(ring, true)).set_delay(delay)
+	tw.tween_callback(_set_visible.bind(ring, false)).set_delay(delay + duration)
+
+
+## 발밑 강조 고리(처음 부를 때 만든다 — 꺼진 채)
+func highlight_ring() -> MeshInstance3D:
+	if _ring == null:
+		_ring = make_ring()
+		add_child(_ring)
+	return _ring
+
+
+## 칸 둘레 고리 메시(빛나는 노랑, 그림자·조명 없음) — 깃발 강조도 같은 모양(BoardPresenter)
+static func make_ring() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "HighlightRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.40
+	torus.outer_radius = 0.48
+	torus.rings = 24
+	torus.ring_segments = 6
+	mi.mesh = torus
+	mi.scale = Vector3(1.0, 0.25, 1.0)
+	mi.position = Vector3(0.0, 0.04, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("#FFE066")
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	return mi
 
 
 func get_rig() -> CharacterRig:

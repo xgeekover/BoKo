@@ -11,6 +11,12 @@ extends Control
 ## 만들기: `BlockEditor.new()`(씬 없이 코드로 조립 — 화면이 사각형을 준다). 크기에 따라 Regular/Compact(§4.2 — 논리 너비 ≥ 1760 그리고
 ## 높이 ≥ 900이면 Regular)를 스스로 고르고 팔레트 너비 L(§4.2 표)을 정한다.
 
+## (P3-J 단계 6) 실행 표시: 변수 띠 = show_variable_values(C6-6 — 실행 중·끝난 뒤에도 지금 값, IDLE에서 처음 값) · 한 단계 꼬리표는 한 단계 전용
+##   (오른쪽 자리가 모자라면 그 블록 머리 **아래에 틈을 열어** 놓는다 — 다른 블록 머리·시작·제목을 가리지 않음, R-β B3) · 단위 진행 "2/3"·반복 꼬리
+##   "2/3"·"2번째"·"∞ 5번째"·고른 분기 ✔/✘(note_run_step → flush_run_progress, UI_UX_SPEC §6.3) · 레일 번호는 설정 gameplay.show_step_numbers가
+##   끄면 채운 점(B20). ⋯ → 「모두 지우기」(clear_requested → 화면이 확인 → clear_program: EditOp.composite 하나 — 되돌리기 1칸, C6-2).
+##   기록하기 중 ▶ 해 보기 = 넣은 블록 그대로 실행(넣은 블록이 강조 — R-α A6).
+
 ## 편집 → 초안 저장 디바운스(StageManager — UI_UX_SPEC §5.13)
 signal program_changed()
 signal run_requested()
@@ -22,6 +28,8 @@ signal restart_requested()
 signal instant_requested(program: ProgramModel)
 ## "● 기록하기" 토글(CODING_ENGINE §11.4)
 signal record_toggled(enabled: bool)
+## ⋯ → 「모두 지우기」를 고름(확인 대화 상자는 화면 루트 — UIManager. 확인되면 clear_program)
+signal clear_requested()
 
 const REGULAR_MIN := Vector2(1760.0, 900.0)
 const FLY_SEC: float = 0.25          # 탭 추가 — 팔레트에서 커서 자리까지 날아감(§5.2)
@@ -77,6 +85,16 @@ var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리
 var _step_badge: PanelContainer = null
 var _step_badge_icon: TextureRect = null
 var _step_badge_text: LocText = null
+var _badge_gap_view: BlockView = null    # 꼬리표 자리로 머리 아래 틈을 연 블록(R-β B3)
+var _badge_mode: StringName = &""        # &"right"(머리 오른쪽) | &"gap"(머리 아래 틈) — 배치가 바뀌면 프레임마다 머리를 따라간다
+var _more_menu: PanelContainer = null     # ⋯ 메뉴(「모두 지우기」)
+var _show_numbers: bool = true            # 설정 gameplay.show_step_numbers(§6.3 — 끄면 채운 점)
+# 실행 표시(§6.3 — note_run_step이 적고 flush_run_progress가 그린다)
+var _run_unit: Array = []                 # [node_id, k, n] — 지금 단위 명령 진행(없으면 [])
+var _run_unit_shown: String = ""
+var _run_loops: Dictionary = {}           # 반복 node_id → [보인 번째, 전체(−1 = 모름)]
+var _run_branches: Dictionary = {}        # 판단 node_id → bool(마지막 판정)
+var _run_dirty: bool = false
 
 
 ## 끄는 동안 자리 미리 보기(§5.2 "카테고리 색 50 % 점선 윤곽 + 레일 점") · 놓을 수 없는 자리(주황 + 이유 꼬리표)
@@ -157,6 +175,8 @@ func _init() -> void:
 	_layer.add_child(_bubble)
 	_step_badge = _make_step_badge()
 	_layer.add_child(_step_badge)
+	_more_menu = _make_more_menu()
+	_layer.add_child(_more_menu)
 	popover = ParamPopover.new()
 	popover.value_changed.connect(_on_popover_value)
 	popover.closed.connect(_on_popover_closed)
@@ -206,6 +226,7 @@ func set_locked(locked: bool) -> void:
 		popover.close()
 		picker.close()
 		_wrap_menu.visible = false
+		_more_menu.visible = false
 		_try.visible = false
 	program_area.set_locked(locked)
 	palette_view.set_dimmed(locked)
@@ -230,17 +251,114 @@ func show_run_counts(counts: Dictionary) -> void:
 ## (ARCHITECTURE v0.9.8 §7.2 — Queen D-061 Q-F2, P3-H 연결) 한 단계 실행 중 블록 안 표시(UI_UX_SPEC §5.6·§6.3·§6.4):
 ## ① 지금 블록(info.statement_id) 옆 꼬리표 하나 — 판단이면 조건 설명(ExecutionDebugger 조건 설명 트리의 감지 근거 문장 — 감지 블록이
 ##   없으면 판단 전체(비교·논리) — + 그 문장의 예/아니요 ✔/✘ 그림, CE §9.3), 반복 머리면 "n번 중 i번째"·"계속 반복 i번째"(core.debug.loop.*), 함수 안이면 "함수 안이야"
-## ② 변수 띠의 "= 값"을 지금 값으로(StepInfo.variables). null = 지움(실행 시작·처음 자리로 — 변수 띠는 처음 값으로)
+## null = 지움(실행 시작·처음 자리로). 변수 띠 값은 show_variable_values(C6-6 — 모드와 상관없이 화면이 부른다).
 ## 꼬리표는 누를 수 없다(MOUSE_FILTER_IGNORE — 히트 영역 아님). 편집 연산 없음(실행 표시만).
 func show_step_info(info: StepInfo) -> void:
 	_step_info = info
-	program_area.show_variable_values(info.variables if info != null else {})
 	_place_step_badge()
 
 
-## 지금 꼬리표 문장 키(시험·진단 — "" = 숨김)
+## (Queen D-065 C6-6) 변수 띠의 "= 값"을 지금 값으로(variable_id → int). 화면이 실행·한 단계 표시를 반영할 때마다 부르고 끝난 뒤에도 남긴다.
+## 빈 사전 = 처음 값(IDLE — prepare·처음 자리로)
+func show_variable_values(values: Dictionary) -> void:
+	program_area.show_variable_values(values)
+
+
+## (보조 — 실행 표시 §6.3) 실행 기록 한 줄을 적어 둔다(VM 단계마다 불릴 수 있어 값만 — 그리기는 flush_run_progress):
+## 단위 명령 k/n(그 문장이 진행 중인 동안) · 반복 머리 번째(들어감 = i, 나감 = i − 1) · 판단(if·if_else·repeat_until 머리) 예/아니요
+func note_run_step(e: TraceEntry) -> void:
+	if e == null or e.kind == &"sense" or e.phase == &"expr":
+		return
+	var id: String = e.statement_id if not e.statement_id.is_empty() else e.node_id
+	if e.kind == &"command":
+		_run_unit = [id, e.unit_index, e.unit_count] if e.unit_count > 1 else []
+	else:
+		_run_unit = []
+		if e.phase == &"loop_head":
+			var shown: int = e.iteration - (1 if e.branch == &"exit" else 0)
+			_run_loops[id] = [maxi(0, shown), e.iteration_total]
+		if typeof(e.value) == TYPE_BOOL:
+			_run_branches[id] = bool(e.value)
+	_run_dirty = true
+
+
+## (보조) 적어 둔 실행 표시를 블록 모습에 반영(프레임마다 한 번 — 화면 refresh_run_view)
+func flush_run_progress() -> void:
+	if not _run_dirty:
+		return
+	_run_dirty = false
+	_apply_run_progress()
+
+
+## (보조) 실행 표시 지우기(새 실행·처음 자리로) — 칩·꼬리·분기 배지를 처음 모습으로
+func clear_run_progress() -> void:
+	_run_unit = []
+	_run_loops = {}
+	_run_branches = {}
+	_run_dirty = false
+	_run_unit_shown = ""
+	if _ctx == null:
+		return
+	for v: Variant in _ctx.views.values():
+		if is_instance_valid(v):
+			(v as BlockView).clear_run_marks()
+
+
+## (보조 — 시험·진단) 블록의 지금 실행 표시: {unit: "2/3" | "", loop: "2/3" | "", branch: true | false | null}
+func run_marks_of(node_id: String) -> Dictionary:
+	var v: BlockView = block_view(node_id)
+	return v.run_marks() if v != null else {}
+
+
+func _apply_run_progress() -> void:
+	if _ctx == null:
+		return
+	var unit_id: String = String(_run_unit[0]) if not _run_unit.is_empty() else ""
+	if not _run_unit_shown.is_empty() and _run_unit_shown != unit_id and _ctx.views.has(_run_unit_shown):
+		(_ctx.views[_run_unit_shown] as BlockView).set_unit_progress(0, 0)
+	_run_unit_shown = unit_id
+	if not unit_id.is_empty() and _ctx.views.has(unit_id):
+		(_ctx.views[unit_id] as BlockView).set_unit_progress(int(_run_unit[1]), int(_run_unit[2]))
+	for id: Variant in _run_loops.keys():
+		if _ctx.views.has(id):
+			var lp: Array = _run_loops[id]
+			(_ctx.views[id] as BlockView).set_loop_progress(int(lp[0]), int(lp[1]))
+	for id: Variant in _run_branches.keys():
+		if _ctx.views.has(id):
+			(_ctx.views[id] as BlockView).set_branch_result(bool(_run_branches[id]))
+
+
+## (보조 — C6-2) 「모두 지우기」: 고정 블록(시작·끝) 밖 최상위 노드를 main 문장 → 함수 정의 순으로 지우는 연산 묶음 **하나**(EditOp.composite —
+## 새 연산 종류 없음). 전부 아니면 전무, 되돌리기 1칸. 잠긴 노드(starter 고정)는 남긴다. 이미 비었으면 아무것도 하지 않는다(기록 없음).
+## 실행 중이면 다른 편집처럼 "멈추고 고쳐 볼까?". 돌려주는 값 = 지웠는가
+func clear_program() -> bool:
+	if _program == null:
+		return false
+	if _locked:
+		_notice_locked(_rect_of(program_area))
+		return false
+	var ops: Array[EditOp] = []
+	for n: ProgramNode in _program.get_main():
+		if not n.locked:
+			ops.append(EditOp.remove_node(n.node_id))
+	for f: ProgramNode in _program.get_functions():
+		if not f.locked:
+			ops.append(EditOp.remove_function(f.node_id))
+	if ops.is_empty():
+		return false
+	var before: int = block_count()
+	var r: Result = _program.apply(EditOp.composite(ops))
+	if not r.ok:
+		_refuse_code(r.error.code, _rect_of(program_area))
+		return false
+	_selected_id = ""
+	_after_remove(before, _rect_of(program_area))
+	return true
+
+
+## 지금 꼬리표 문장 키(시험·진단 — "" = 꼬리표 없음. 머리가 스크롤로 보이는 곳 밖이면 그리지 않지만 키는 남는다)
 func step_badge_key() -> String:
-	return _step_badge_text.get_key() if _step_badge.visible else ""
+	return _step_badge_text.get_key() if _badge_mode != &"" else ""
 
 
 func step_badge() -> Control:
@@ -355,7 +473,7 @@ func show_issues(issues: Array[ValidationIssue]) -> void:
 			first_issue = it
 	if first != null:
 		program_area.ensure_visible(first, _reduce_motion)
-		_show_bubble(first_issue.message_key, _rect_of(first), &"", BUBBLE_SEC * 2.0, first_issue.message_args)
+		_show_bubble(first_issue.message_key, _rect_of(first), &"", BUBBLE_SEC * 2.0, NameArgs.localize(first_issue.message_args, _program))
 
 
 ## 블록 수(칩과 같은 수 — count_blocks)
@@ -408,8 +526,11 @@ func _rebuild() -> void:
 		_selected_id = ""
 	_refresh_history()
 	_apply_marks()
+	_run_unit_shown = ""
+	_apply_run_progress()
 	_update_toolbar()
 	_cursor_dirty = 3
+	_badge_gap_view = null
 	_place_step_badge.call_deferred()                 # 다시 만든 머리 자리에(배치가 끝난 뒤)
 
 
@@ -436,6 +557,7 @@ func _apply_marks() -> void:
 			continue
 		l.run_counts = _run_counts
 		l.highlight_id = _highlight_id
+		l.show_numbers = _show_numbers
 		l.refresh()
 
 
@@ -448,11 +570,13 @@ func _on_scrolled(_v: float) -> void:
 	_cursor_dirty = 1
 	_try.visible = false
 	_update_toolbar()
-	if _step_badge != null and _step_badge.visible:
-		_place_step_badge()
+	if _step_badge != null and _badge_mode != &"":
+		_follow_step_badge()
 
 
 func _process(delta: float) -> void:
+	if _badge_mode != &"":
+		_follow_step_badge()
 	if _cursor_dirty > 0:
 		_cursor_dirty -= 1
 		_place_cursor()
@@ -581,6 +705,7 @@ func _on_part_input(part: Control, event: InputEvent) -> void:
 
 
 func _on_press(p: BlockView.Part, at: Vector2) -> void:
+	_more_menu.visible = false
 	_press = {"part": p, "pos": at, "role": p.role, "draggable": p.role == &"palette" or p.role == &"head"}
 	if p.role == &"palette":
 		palette_view.grab_focus()
@@ -653,33 +778,35 @@ func _select(node_id: String) -> void:
 # (b) 눌러서 넣기 — 삽입 커서 자리(ED-CUR3) · 같은 insert_node 연산
 # =====================================================================================================================
 
-func _tap_add(item: PaletteItem, from: Control) -> void:
+## 돌려주는 값 = 넣은 문장 블록의 node_id(못 넣었거나 함수 정의면 "")
+func _tap_add(item: PaletteItem, from: Control) -> String:
 	if item == null or _program == null:
-		return
+		return ""
 	if _locked:
 		_notice_locked(_rect_of(from))
-		return
+		return ""
 	if not item.enabled:
 		_refuse(item.disabled_reason_key, _rect_of(from), StringName(item.disabled_reason_key.get_slice(".", 3)))
-		return
+		return ""
 	if item.block_id == &"function_define":
 		var r: Result = _program.apply(EditOp.define_function(""))
 		if not r.ok:
 			_refuse_code(r.error.code, _rect_of(from))
-		return
+		return ""
 	var at: SlotAddress = _program.tap_target(item.block_id, _selected_id)
 	if at == null:
 		_refuse("core.editor.tap.need_slot", _rect_of(from), &"")
-		return
+		return ""
 	var from_rect: Rect2 = _rect_of(from)
 	var r2: Result = _program.apply(EditOp.insert_node(_template(item), at))
 	if not r2.ok:
 		_refuse_code(r2.error.code, from_rect)
-		return
+		return ""
 	_selected_id = ""
 	_apply_marks()
 	_update_toolbar()
 	_fly_in(String(r2.value), from_rect)
+	return String(r2.value)
 
 
 func _template(item: PaletteItem) -> Dictionary:
@@ -1206,6 +1333,54 @@ func _open_wrap_menu(ws: Array[PaletteItem]) -> void:
 			clampf(tb.end.y + 8.0, 0.0, maxf(0.0, size.y - _wrap_menu.size.y)))
 
 
+## ⋯ 메뉴(§5.7 — 항목 「모두 지우기」 하나): 누르면 clear_requested(확인 대화 상자는 화면 루트)
+func _make_more_menu() -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.name = "MoreMenu"
+	pc.theme_type_variation = &"ModalPanel"
+	pc.visible = false
+	var b := BlockView.Part.new(&"tool", &"tool")
+	b.name = "ClearAll"
+	b.fill = UiTokens.PAPER
+	b.side = UiTokens.DISABLED_BG
+	b.min_size = Vector2(64.0, 64.0)
+	b.set_pad(12.0, 4.0, 16.0, 10.0)
+	b.payload = &"clear_all"
+	b.handler = _on_more_choice
+	b.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "trash.svg", 32.0))
+	b.add_child(BlockView.name_label("core.editor.menu.clear_all", UiTokens.INK, UiTokens.FONT_CAPTION + 2))
+	pc.add_child(b)
+	return pc
+
+
+func _open_more_menu() -> void:
+	if _more_menu.visible:
+		_more_menu.visible = false
+		return
+	_more_menu.visible = true
+	_more_menu.size = _more_menu.get_combined_minimum_size()
+	var at: Rect2 = _rect_of(program_area.more_button) if program_area.more_button != null else _rect_of(program_area)
+	_more_menu.position = Vector2(clampf(at.end.x - _more_menu.size.x, 0.0, maxf(0.0, size.x - _more_menu.size.x)),
+			clampf(at.end.y + 8.0, 0.0, maxf(0.0, size.y - _more_menu.size.y)))
+
+
+## ⋯ 메뉴(시험·진단) — 항목 「모두 지우기」 = 이름 ClearAll
+func more_menu() -> Control:
+	return _more_menu
+
+
+func _on_more_choice(part: Control, event: InputEvent) -> void:
+	var go: bool = event.is_action_pressed(&"ui_accept")
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and not (event as InputEventMouseButton).pressed:
+		go = true
+	if not go:
+		return
+	part.accept_event()
+	_more_menu.visible = false
+	clear_requested.emit()
+
+
 func _on_wrap_choice(part: Control, event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
 			and not (event as InputEventMouseButton).pressed:
@@ -1328,6 +1503,11 @@ func _on_header_action(action: StringName) -> void:
 			_record = not _record
 			program_area.set_record(_record)
 			record_toggled.emit(_record)
+		&"more":
+			if _locked:
+				_notice_locked(_rect_of(program_area))
+				return
+			_open_more_menu()
 		&"make_variable":
 			if _locked:
 				_notice_locked(_rect_of(program_area.variables_band))
@@ -1411,10 +1591,12 @@ func _try_now() -> void:
 	var program: ProgramModel = null
 	if _try_target is PaletteItem:
 		var it: PaletteItem = _try_target as PaletteItem
+		var added: String = ""
 		if _record:
 			var tile: Control = palette_view.find_tile(it.block_id, str(it.preset_params.get("function_id", "")))
-			_tap_add(it, tile if tile != null else _try)
-		program = instant_program_for_item(it)
+			added = _tap_add(it, tile if tile != null else _try)
+		# 기록 중이면 넣은 블록 그대로(같은 node_id — 넣은 블록이 강조된다, R-α A6 · CE §11.4), 아니면 임시 ID
+		program = instant_program_for_node(added) if not added.is_empty() else instant_program_for_item(it)
 	else:
 		program = instant_program_for_node(String(_try_target))
 	_try.visible = false
@@ -1779,41 +1961,100 @@ static func step_badge_content(info: StepInfo) -> Array:
 		if info.iteration_total < 0:
 			return ["core.debug.loop.forever", {"n": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]
 		return ["core.debug.loop.times", {"n": info.iteration_total, "i": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]
-	if not info.call_stack.is_empty():
+	if info.call_stack.size() > 1:                       # call_stack = ["main", 함수…](VM get_call_stack) — main만이면 함수 안이 아니다
 		return ["core.ui.step.in_function", {}, BlockView.ICON_DIR + "functions.svg"]
 	return ["", {}, ""]
 
 
+## 꼬리표 자리(R-β B3 — 다른 블록 머리·「시작」·"내 코드"를 가리지 않는다): ① 그 머리 오른쪽(프로그램 영역 안, 남는 폭에 맞춰 줄바꿈 — 머리 줄 높이
+## 안에 들어갈 때) ② 아니면 그 블록 머리 **아래에 틈을 열고**(BlockView.set_badge_gap — 아래 블록·몸통이 그만큼 내려간다) 그 틈에 놓는다
 func _place_step_badge() -> void:
 	if _step_badge == null:
 		return
 	var content: Array = step_badge_content(_step_info)
 	var key: String = content[0]
-	if key.is_empty() or _ctx == null or not _ctx.views.has(_step_info.statement_id):
+	var view: BlockView = null
+	if not key.is_empty() and _ctx != null and _ctx.views.has(_step_info.statement_id):
+		view = _ctx.views[_step_info.statement_id] as BlockView
+	if view == null or not is_instance_valid(view.head) or not view.head.is_visible_in_tree():
 		_step_badge.visible = false
+		_badge_mode = &""
+		_set_badge_gap(null, 0.0)
 		return
-	var head: Control = (_ctx.views[_step_info.statement_id] as BlockView).head
-	if not is_instance_valid(head) or not head.is_visible_in_tree():
-		_step_badge.visible = false
-		return
-	_step_badge_text.set_key(key, content[1] as Dictionary)
+	_step_badge_text.set_key(key, NameArgs.localize(content[1] as Dictionary, _program))    # 변수 이름 인수 = 그림 이름(Q-L1)
 	_step_badge_icon.texture = BlockView.texture(String(content[2]))
-	_step_badge_text.custom_minimum_size = Vector2(0.0, 0.0)
-	_step_badge.visible = true
-	var near: Rect2 = _rect_of(head)
-	var room: float = maxf(160.0, size.x - near.end.x - 16.0)
-	var max_w: float = minf(room, maxf(200.0, size.x * 0.6))
-	_step_badge_text.custom_minimum_size = Vector2(minf(max_w - 44.0, AutoFit.text_width(_step_badge_text, _step_badge_text.text,
-			_step_badge_text.get_theme_font_size(&"font_size")) + 4.0), 0.0)
-	_step_badge.size = _step_badge.get_combined_minimum_size()
-	var x: float = near.end.x + 8.0
-	var y: float = near.position.y + (near.size.y - _step_badge.size.y) * 0.5
-	if x + _step_badge.size.x > size.x:                                         # 오른쪽 자리가 없으면 블록 위(가리지 않게)
-		x = clampf(near.position.x, 0.0, maxf(0.0, size.x - _step_badge.size.x))
-		y = near.position.y - _step_badge.size.y - 6.0
-		if y < 0.0:
-			y = near.end.y + 6.0
-	_step_badge.position = Vector2(x, clampf(y, 0.0, maxf(0.0, size.y - _step_badge.size.y)))
+	var near: Rect2 = _rect_of(view.head)
+	var area: Rect2 = _program_rect()
+	# ① 오른쪽: 남는 폭(최소 160)에 맞춰 줄바꿈, 높이가 머리 줄 + 틈 안이면
+	var room: float = area.end.x - near.end.x - 8.0 - 8.0
+	if room >= 160.0:
+		_size_step_badge(room)
+		if _step_badge.size.y <= near.size.y + 8.0:
+			_set_badge_gap(null, 0.0)
+			_badge_mode = &"right"
+			_follow_step_badge()
+			return
+	# ② 머리 아래 틈: 폭 = 프로그램 영역 안(머리 왼쪽부터)
+	_size_step_badge(maxf(160.0, area.end.x - near.position.x - 8.0))
+	_badge_mode = &"gap"
+	_set_badge_gap(view, _step_badge.size.y + 8.0)     # 틈이 열린 뒤(컨테이너 정렬 — 다음 프레임) 머리 자리가 바뀌면 _process가 따라간다
+	var below: float = near.end.y + 4.0 + _step_badge.size.y + 8.0 - area.end.y
+	if below > 0.0:                                    # 틈이 보이는 곳 아래로 나가면 그만큼 올려 보인다(머리는 보이는 곳에 남게) — 한 단계에 한 번
+		program_area.scroll_by(minf(below, maxf(0.0, near.position.y - area.position.y - 8.0)))
+	_follow_step_badge()
+
+
+## 꼬리표 크기를 최대 폭 max_w 안에서 정한다: 글 한 줄 폭이 들어가면 한 줄, 아니면 그 폭에서 줄바꿈한 높이(글꼴로 바로 계산 —
+## 자동 줄바꿈 라벨의 최소 높이가 컨테이너 정렬 전 옛 폭으로 계산되어 한 글자씩 꺾이지 않게)
+func _size_step_badge(max_w: float) -> void:
+	var box: StyleBox = _step_badge.get_theme_stylebox(&"panel")
+	var ch: float = (box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT)) if box != null else 0.0
+	var cv: float = (box.get_margin(SIDE_TOP) + box.get_margin(SIDE_BOTTOM)) if box != null else 0.0
+	var icon_w: float = _step_badge_icon.custom_minimum_size.x + 8.0
+	var font: Font = _step_badge_text.get_theme_font(&"font")
+	var fs: int = _step_badge_text.get_theme_font_size(&"font_size")
+	var text: String = _step_badge_text.text
+	var tw: float = maxf(32.0, max_w - ch - icon_w)
+	var th: float = 28.0
+	if font != null:
+		var one: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs)
+		_step_badge_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+		if one.x + 4.0 <= tw:
+			tw = ceilf(one.x + 4.0)
+			th = font.get_height(fs)
+		else:
+			_step_badge_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			th = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, -1,
+					TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y
+	_step_badge_text.custom_minimum_size = Vector2(tw, ceilf(th))
+	_step_badge_text.size = Vector2(tw, ceilf(th))
+	_step_badge.size = Vector2(tw + icon_w + ch, maxf(th, _step_badge_icon.custom_minimum_size.y) + cv)
+
+
+## 꼬리표를 지금 머리 자리에 다시 놓는다(크기는 그대로). 머리가 프로그램 영역 보이는 곳 밖이면 그리지 않는다(꼬리표는 스크롤에 잘리지 않는
+## 맨 위 층 — 보이는 곳 밖의 머리를 가리키며 팔레트·제어 바 위에 뜨지 않게). 문장 키는 그대로(step_badge_key)
+func _follow_step_badge() -> void:
+	if _badge_mode == &"" or _step_info == null or _ctx == null or not _ctx.views.has(_step_info.statement_id):
+		return
+	var view: BlockView = _ctx.views[_step_info.statement_id] as BlockView
+	if not is_instance_valid(view) or not is_instance_valid(view.head):
+		return
+	var near: Rect2 = _rect_of(view.head)
+	var at := Vector2(near.end.x + 8.0, near.position.y + (near.size.y - _step_badge.size.y) * 0.5) if _badge_mode == &"right" \
+			else Vector2(near.position.x + 4.0, near.end.y + 4.0)
+	_step_badge.position = at
+	_step_badge.visible = _program_rect().grow(1.0).encloses(Rect2(at, _step_badge.size))
+
+
+## 꼬리표 틈을 그 블록에(다른 블록의 틈은 닫는다). 바뀌어서 다시 배치가 필요하면 true
+func _set_badge_gap(view: BlockView, px: float) -> bool:
+	var changed: bool = false
+	if is_instance_valid(_badge_gap_view) and _badge_gap_view != view:
+		changed = _badge_gap_view.set_badge_gap(0.0) or changed
+	_badge_gap_view = view
+	if view != null:
+		changed = view.set_badge_gap(px) or changed
+	return changed
 
 
 func _show_bubble(key: String, near: Rect2, action: StringName, seconds: float, args: Dictionary = {}) -> void:
@@ -1884,6 +2125,7 @@ static func _refusal_key(code: StringName) -> String:
 func _hide_transients() -> void:
 	_try.visible = false
 	_wrap_menu.visible = false
+	_more_menu.visible = false
 	_toolbar.visible = false
 	if _bubble_action == &"":
 		_bubble.visible = false
@@ -1896,11 +2138,20 @@ func _hide_transients() -> void:
 func _read_settings() -> void:
 	if _services == null or _services.settings == null or not _services.settings.is_loaded():
 		return
-	set_reduce_motion(bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion")))
+	var s: SettingsData = _services.settings.get_settings()
+	set_reduce_motion(bool(s.get_value("accessibility", "reduce_motion")))
+	var numbers: Variant = s.get_value("gameplay", "show_step_numbers")
+	set_show_step_numbers(bool(numbers) if typeof(numbers) == TYPE_BOOL else true)
+
+
+## (보조 — §6.3 B20) 레일 실행 번호 보이기(gameplay.show_step_numbers — 끄면 숫자 대신 채운 점)
+func set_show_step_numbers(on: bool) -> void:
+	_show_numbers = on
+	_apply_marks()
 
 
 func _on_settings_changed(section: StringName) -> void:
-	if section == &"accessibility":
+	if section == &"accessibility" or section == &"gameplay":
 		_read_settings()
 
 

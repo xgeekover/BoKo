@@ -2,7 +2,7 @@ class_name BlockCounter
 extends Container
 ## 블록 수 칩(P3-F — UI_UX_SPEC §5.8, REQ-BLOCK-041). 숫자는 ProgramModel.count_blocks(registry) 하나에서만 온다(별점·검증과 같은 함수 —
 ## CODING_ENGINE §3.8). 표시: `블록 {used}/{max}`(core.ui.block_count) + 칩 아래 칸 막대(max 칸, 많으면 20칸까지).
-## max_blocks가 없으면 숫자만. 상태(D-026 · D-035 — 빨강 없음):
+## max_blocks가 없으면 🧩 아이콘 + "블록 {used}"(core.editor.counter.plain — 아이콘·글자 병기 REQ-UI-810, R-β B19). 상태(D-026 · D-035 — 빨강 없음):
 ##   normal  = 흰 칩 · near(≥ 80 %) = 색 변화 없이 막대만 채움 · reached(= max) = 주황 테두리 + 자물쇠 ·
 ##   over(> max — 초안 복원 등) = 주황 채움 + "!"
 ## 누를 수 없다(정보 칩) — 툴팁은 "숫자는 블록으로 안 세"(K-15).
@@ -28,7 +28,7 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
 	tooltip_text = "core.editor.counter.tip"
 	_icon = BlockView.icon_stone(BlockView.ICON_DIR + "blocks.svg", 24.0)
-	_icon.visible = false             # 머리줄 폭(Compact 424)을 아끼려고 글자("블록 n/m")만 — 메모 N-F
+	_icon.visible = false             # 한도가 있으면 머리줄 폭(Compact 424)을 아끼려고 글자("블록 n/m") + 칸 막대만 — 메모 N-F. 한도 없음 = 🧩 + 글자
 	add_child(_icon)
 	_count = LocText.new()
 	_count.theme_type_variation = &"MessageLabel"
@@ -49,12 +49,13 @@ func set_counts(p_used: int, p_max: Variant) -> void:
 	used = p_used
 	max_blocks = p_max
 	var has_max: bool = p_max != null
-	_count.visible = has_max
-	_plain.visible = not has_max
+	_count.visible = true
+	_plain.visible = false
+	_icon.visible = not has_max
 	if has_max:
 		_count.set_key("core.ui.block_count", {"used": used, "max": int(p_max)})
 	else:
-		_plain.text = str(used)
+		_count.set_key("core.editor.counter.plain", {"used": used})
 	var st: StringName = state()
 	_lock.visible = st == &"reached"
 	_bang.visible = st == &"over"

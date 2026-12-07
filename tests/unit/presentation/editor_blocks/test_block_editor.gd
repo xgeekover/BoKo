@@ -241,6 +241,11 @@ func test_keyboard_only_editing() -> void:
 	assert_array(_d.main_ids()).is_equal(["turn_right", "turn_right", "move_forward"])
 	await _d.key(KEY_Z, true)
 	assert_array(_d.main_ids()).is_equal(["turn_right", "move_forward"])
+	# (P3-J — R-β R23) Ctrl/Cmd+Shift+Z = 다시하기(되돌리기가 아니다) — 진짜 키 이벤트
+	await _d.key(KEY_Z, true, true)
+	assert_array(_d.main_ids()).is_equal(["turn_right", "turn_right", "move_forward"])
+	await _d.key(KEY_Z, true)
+	assert_array(_d.main_ids()).is_equal(["turn_right", "move_forward"])
 
 
 ## ▶ 해 보기(CE IX-1): 팔레트 블록 = main [그 블록](임시 ID), 프로그램 블록 = 같은 node_id. ● 기록하기 켜면 커서 자리에도 넣는다(§11.4)
@@ -266,6 +271,13 @@ func test_instant_try_and_record() -> void:
 	await _d.click(_d.editor.try_button())
 	assert_int(_d.instant_programs.size()).is_equal(2)
 	assert_int(_d.editor.get_program().count_block(&"jump")).is_equal(1)
+	# (P3-J — R-α A6) 기록 중 해 보기 = **넣은 블록 그대로**(같은 node_id — 화면이 그 블록을 강조), 따로 만든 임시 블록이 아니다
+	var jump_id: String = ""
+	for n: ProgramNode in _d.editor.get_program().get_main():
+		if n.block_id == &"jump":
+			jump_id = n.node_id
+	assert_str(jump_id).is_not_empty()
+	assert_str(_d.instant_programs[1].get_main()[0].node_id).is_equal(jump_id)
 	# 실행 중(잠금)에는 단추가 없다(IX-R1)
 	_d.editor.set_locked(true)
 	_d.move(await _d.tile_center(&"jump"), false)
@@ -349,3 +361,21 @@ func test_refused_operation_shows_reason_key() -> void:
 	await _d.key(KEY_DELETE)
 	assert_dict(_d.editor.get_program().to_dict()).is_equal(before)
 	assert_str(_d.editor.last_notice_key()).is_equal("core.editor.refuse.function_in_use")
+
+
+## (P3-J — R-β B11·R20) 움직임 줄이기: 눌러서 넣기가 날아가는 유령 없이 자리만 반짝(§7.7) — 끄면 유령이 날아간다
+func test_reduce_motion_tap_add_has_no_flying_ghost() -> void:
+	await _d.open(self, PALETTE)
+	_d.editor.set_reduce_motion(true)
+	await _d.click(_d.tile(&"move_forward"))
+	assert_object(_d.editor.find_child("FlyGhost", true, false)).is_null()
+	assert_array(_d.main_ids()).is_equal(["move_forward"])
+	_d.editor.set_reduce_motion(false)
+	var ghosts: Array[int] = [0]
+	_d.press(_d.center_of(_d.tile(&"turn_right")))
+	_d.release(_d.center_of(_d.tile(&"turn_right")))
+	for i: int in range(4):
+		await _d.frames(1)
+		if _d.editor.find_child("FlyGhost", true, false) != null:
+			ghosts[0] += 1
+	assert_int(ghosts[0]).override_failure_message("no flying ghost without reduce motion").is_greater(0)

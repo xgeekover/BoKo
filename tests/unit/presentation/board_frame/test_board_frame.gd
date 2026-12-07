@@ -98,6 +98,27 @@ func test_puzzle_subviewport_pixel_cap_and_update_policy() -> void:
 		assert_int(f.get_update_mode()).is_equal(SubViewport.UPDATE_DISABLED)
 		f.notification(Node.NOTIFICATION_UNPAUSED)
 		assert_int(f.get_update_mode()).is_equal(SubViewport.UPDATE_ALWAYS)
+		# (P3-J — R-β B11·R14) SV-2 ② 움직임 줄이기: 편집 중 = 상태가 바뀔 때 한 번(ONCE)만 — 프레임이 흘러도 30 Hz 교대·매 프레임으로 가지 않고,
+		# 크기·3D 내용이 바뀌면(request_redraw) 다시 한 번. 실행 중은 그대로 매 프레임. 소개 중(set_live — SV-2 ①, B22)은 편집이어도 매 프레임
+		f.set_reduce_motion(true)
+		f.set_render_state(&"editing")
+		assert_int(f.get_update_mode()).override_failure_message("%s reduce-motion editing" % q).is_equal(SubViewport.UPDATE_ONCE)
+		for _i: int in range(4):
+			f.step_frame()
+			assert_int(f.get_update_mode()).override_failure_message("%s reduce-motion editing must not tick" % q).is_equal(SubViewport.UPDATE_ONCE)
+		f.get_board_viewport().render_target_update_mode = SubViewport.UPDATE_DISABLED     # 한 번 그린 뒤(엔진이 DISABLED로 돌림)
+		f.step_frame()
+		assert_int(f.get_update_mode()).is_equal(SubViewport.UPDATE_DISABLED)
+		f.request_redraw()
+		assert_int(f.get_update_mode()).is_equal(SubViewport.UPDATE_ONCE)
+		f.set_live(true)
+		f.step_frame()
+		assert_int(f.get_update_mode()).override_failure_message("%s intro must draw every frame" % q).is_equal(SubViewport.UPDATE_ALWAYS)
+		f.set_live(false)
+		assert_int(f.get_update_mode()).is_equal(SubViewport.UPDATE_ONCE)
+		f.set_render_state(&"running")
+		assert_int(f.get_update_mode()).is_equal(SubViewport.UPDATE_ALWAYS)
+		f.set_reduce_motion(false)
 
 
 func test_frame_structure_own_world_and_no_stretch_container() -> void:

@@ -18,6 +18,11 @@ extends Node3D
 ## (트리는 만지지 않는다 — R-18) · 창 포커스 잃음 → 설정 gameplay.auto_pause_on_focus_loss면 pause/resume(&"focus") · 속도 = 설정
 ## gameplay.execution_speed(바뀌면 다시 — 다음 트윈부터, LIM-T5). 세션 닫기(close_stage)는 GameManager 몫(GM-4·R-19) — 이 노드는 부르지 않는다.
 ## teardown()(SceneManager S2 ①): 진행 중 트윈을 죽이고 구독을 끊는다.
+## (P3-J 단계 6) 움직임 줄이기(accessibility.reduce_motion — UX-R20 · UI_UX_SPEC §6.15·§7.7 · R-β B6): BoardPresenter가 구름 부풂·흩어짐·상태 튐·
+##   반응 튐·수집 떠오름을 즉시 바꿈으로, 소개 반짝임은 크기 튐 없이 같은 시간 동안 고정 테두리 강조(§7.7 — 정본 어긋남 R-β ⑥).
+##   그림자 거리는 카메라 맞춤이 바뀔 때마다 다시(board_fit_changed — 위에서 보기·창 크기·90° 돌리기, B23). 소개 중인가 = is_intro_playing()
+##   (화면이 BoardFrame을 매 프레임 그리게 — B22). 성능 계측(CR-M1): args.perf_sampler가 있으면 controller.tick 시간 = 스크립트 구간 vm_sim,
+##   그 프레임의 실행 기록 수 = set_vm_steps_this_frame(보이는 단계·감지 수 — 보이지 않는 식 단계는 세지 않는 하한, 메모 N-J).
 
 const BOKO_RIG_KEY: String = "core.rig.boko"
 ## 조명(허브와 같은 값 — P2-A N-A15 실측: Compatibility에서 팔레트 색이 맞게)
@@ -43,12 +48,15 @@ var _quality: StringName = QualityPresets.DEFAULT_QUALITY
 var _controller: ExecutionController = null
 var _menu_paused: bool = false
 var _focus_paused: bool = false
+var _perf: PerfSampler = null
+var _frame_trace: int = 0                  # 이번 프레임 실행 기록 수(CR-M1 — set_vm_steps_this_frame)
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
 	_session = args.get("session", null) as StageSession
 	_rig_arg = args.get("rig", null) as CharacterRig
+	_perf = args.get("perf_sampler", null) as PerfSampler
 	_build()
 
 
@@ -62,10 +70,13 @@ func _ready() -> void:
 			_on_overlay_changed(GameState.Overlay.PAUSED, true)
 	_camera.frame_board(_preset(), _presenter.get_board_view().get_board_size())   # 트리 안 = 실제 뷰포트 비율로 다시 맞춤
 	_apply_settings_quality()                                                      # 그림자 거리가 카메라 맞춤을 쓴다 — 맞춘 뒤에
+	if not _camera.board_fit_changed.is_connected(_on_board_fit_changed):
+		_camera.board_fit_changed.connect(_on_board_fit_changed)
+	_apply_settings_motion()
 	if not _intro_done:
 		_intro_done = true
 		_camera.play_board_intro(_presenter.get_actor_view().position)
-		_presenter.play_intro_sparkle(CameraTuning.BOARD_INTRO_SEC)       # 움직임 줄이기여도 반짝임은 한다(§4.7)
+		_presenter.play_intro_sparkle(CameraTuning.BOARD_INTRO_SEC)       # 움직임 줄이기면 크기 튐 없이 고정 테두리 강조(§7.7)
 
 
 func _exit_tree() -> void:
@@ -74,8 +85,21 @@ func _exit_tree() -> void:
 
 ## 매 프레임 실행 엔진 한 박자(CE §6.7 — delta는 시간 판정에 쓰지 않는다, LIM-T0). 트리 일시정지 중에는 불리지 않는다(PAUSABLE)
 func _process(delta: float) -> void:
-	if _controller != null:
+	if _controller == null:
+		return
+	if _perf == null:
 		_controller.tick(delta)
+		return
+	_frame_trace = 0
+	var t0: int = _perf.now_usec()
+	_controller.tick(delta)
+	_perf.add_script_usec(&"vm_sim", _perf.now_usec() - t0)
+	_perf.set_vm_steps_this_frame(_frame_trace)
+
+
+## 시작 소개(카메라 1.2 s 물러남 또는 목표 반짝임)가 아직 진행 중인가 — 화면이 그동안 BoardFrame을 매 프레임 그린다(SV-2 ① — B22)
+func is_intro_playing() -> bool:
+	return (_camera != null and _camera.is_intro_playing()) or (_presenter != null and _presenter.is_sparkle_playing())
 
 
 ## 창 포커스(CE §6.9): 설정 auto_pause_on_focus_loss(기본 true)면 잃을 때 pause(&"focus"), 돌아오면 resume(&"focus")
@@ -180,6 +204,8 @@ func _build() -> void:
 	if _session != null:
 		_controller = _session.bind_presenter(_adapter)
 		_apply_settings_speed()
+		if _perf != null and _session.get_debugger() != null:
+			_session.get_debugger().trace_appended.connect(_count_trace)
 	_build_environment()
 	_camera = CameraController.new()
 	_camera.name = "CameraRig"
@@ -236,6 +262,27 @@ func _on_settings_changed(section: StringName) -> void:
 		_apply_settings_quality()
 	elif section == &"gameplay":
 		_apply_settings_speed()
+	elif section == &"accessibility":
+		_apply_settings_motion()
+
+
+## 설정 accessibility.reduce_motion → BoardPresenter(B6)
+func _apply_settings_motion() -> void:
+	if _presenter == null:
+		return
+	var on: bool = false
+	if _services != null and _services.settings != null and _services.settings.is_loaded():
+		on = bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+	_presenter.set_reduce_motion(on)
+
+
+## 카메라 맞춤이 바뀜(위에서 보기·창 크기·돌리기) → 퍼즐 그림자 거리 다시(맞춤 상자 먼 꼭짓점 + 2 m — R-β B23)
+func _on_board_fit_changed() -> void:
+	apply_quality(_quality)
+
+
+func _count_trace(_e: TraceEntry) -> void:
+	_frame_trace += 1
 
 
 ## 설정 gameplay.execution_speed → controller.set_speed(0.5~3.0으로 잘림 — LIM-T5, 다음 트윈부터)
@@ -267,6 +314,8 @@ func _on_overlay_changed(overlay: GameState.Overlay, active: bool) -> void:
 
 
 func _disconnect_services() -> void:
+	if _session != null and _session.get_debugger() != null and _session.get_debugger().trace_appended.is_connected(_count_trace):
+		_session.get_debugger().trace_appended.disconnect(_count_trace)
 	if _services == null:
 		return
 	if _services.events != null and _services.events.settings_changed.is_connected(_on_settings_changed):

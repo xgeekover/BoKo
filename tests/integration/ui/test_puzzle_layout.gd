@@ -224,6 +224,12 @@ static func cover_problems(screen: CodingEditorScreen, where: String) -> PackedS
 		out.append("%s: 3D texture %s is not inside BoardFrame %s" % [where, rect_in(screen, tex), board])
 	for p: String in screen.board_frame.get_overlay().layout_problems():
 		out.append("%s: overlay %s" % [where, p])
+	# (P3-J — R-β B5) 실패 패널 높이 상한(WF-08 Regular 200 · Compact 176, U-UX-19) — 머리말·단추가 그보다 크면(큰 글자·xx) 그만큼만
+	var fp: FailurePanel = screen.board_frame.get_overlay().failure_panel
+	if fp.visible:
+		var cap: float = maxf(float(BoardOverlay.FAILURE_MAX_H[screen.get_layout_mode()]), fp.fixed_height() + fp.min_body_height())
+		if fp.size.y > cap + EPS:
+			out.append("%s: failure panel %.0f px tall > cap %.0f" % [where, fp.size.y, cap])
 	for bar: Control in [screen.top_bar, screen.control_bar]:
 		var br: Rect2 = rect_in(screen, bar).grow(EPS)
 		for c: Control in visible_descendants(bar):

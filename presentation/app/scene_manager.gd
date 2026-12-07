@@ -276,7 +276,10 @@ func _build(gen: int) -> void:
 
 ## S5 PUZZLE — 화면 먼저(replace) → 그 화면의 3D 호스트 안에 PuzzleStage(setup 먼저 → add_child). 실패면 만든 것을 거두고 S6
 func _build_puzzle(gen: int, route: Route) -> bool:
-	var screen: Control = _ui.replace(PUZZLE_SCREEN, {"session": route.session})
+	var screen_args: Dictionary = {"session": route.session}
+	if _perf_sampler != null:
+		screen_args["perf_sampler"] = _perf_sampler           # 화면 반영 시간 = 스크립트 구간 editor(CR-M1)
+	var screen: Control = _ui.replace(PUZZLE_SCREEN, screen_args)
 	if screen == null:
 		_fail(gen, BokoError.make(&"screen_missing", "puzzle screen missing", "", {"screen": String(PUZZLE_SCREEN)}))
 		return false

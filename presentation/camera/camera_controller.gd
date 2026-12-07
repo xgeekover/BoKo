@@ -14,6 +14,8 @@ extends Node3D
 enum Mode { EXPLORE_FOLLOW, BOARD, DIALOGUE, CUTSCENE }
 signal mode_changed(mode: Mode)
 signal board_intro_finished()
+## 보드 맞춤 결과(get_board_xform)가 바뀜 — frame_board·보드 상자·90° 돌리기·뷰포트 크기(P3-J — 퍼즐 그림자 거리 다시 계산, R-β B23)
+signal board_fit_changed()
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -722,7 +724,10 @@ func _refit_board() -> void:
 			best = xf
 		else:
 			lo = mid
+	var changed: bool = not _board_xform.is_equal_approx(best)
 	_board_xform = best
+	if changed:
+		board_fit_changed.emit()
 
 
 ## 상자 가운데에서 팔 방향으로 dist 떨어진 자리에서 시작해, 방향은 그대로 두고 카메라를 자기 오른쪽·위로 옮겨 8꼭짓점 투영 범위

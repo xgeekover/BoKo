@@ -41,6 +41,7 @@ func _init() -> void:
 	theme_type_variation = &"FailurePanel"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var row := HBoxContainer.new()
+	row.name = "Row"
 	row.add_theme_constant_override("separation", UiTokens.GAP_M)
 	add_child(row)
 	_face = TextureRect.new()
@@ -145,6 +146,22 @@ func content_height() -> float:
 ## 머리말 + 버튼 줄(넘기지 않는 부분)이 들어가는 최소 높이 — 이보다 작으면 넘침(오버레이 layout_problems)
 func fixed_height() -> float:
 	return get_combined_minimum_size().y
+
+
+## 몸통을 넘길 때도 남기는 높이 = 문장 한 줄(아이가 "무엇이 일어났나" 첫 줄은 넘기지 않고 본다 — P3-J N-J)
+func min_body_height() -> float:
+	var l: Label = _message if _message.visible else _repeat
+	return float(l.get_line_height()) + 4.0
+
+
+## 키보드 정지점(화면 루트 Tab 사슬 — B1): 넘친 몸통(넘칠 때만 초점을 받음 — R-β R18) → 힌트 → 한 단계씩 → 고쳐 볼게
+func focus_order() -> Array[Control]:
+	return [_scroll, hint_button, step_button, fold_button]
+
+
+## 넘기는 몸통(시험·진단)
+func body_scroll() -> ScrollContainer:
+	return _scroll
 
 
 ## 몸통이 다 보이는가(아니면 세로로 넘긴다 — 그때만 키보드 포커스를 받는다)

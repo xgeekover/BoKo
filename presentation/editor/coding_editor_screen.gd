@@ -17,6 +17,15 @@ extends Control
 ##   실행 일시정지 중계(메뉴·포커스)는 여기 없다 — PuzzleStage 한 곳(D-061).
 ## 단축키 F1·F5~F8(ControlBar — InputMap program_*)는 이 화면이 UI 맨 위일 때만. Esc = 일시정지(handle_back). 움직임 줄이기 = settings
 ##   accessibility.reduce_motion → 제어 바·오버레이·BoardFrame(SV-2)·카메라 소개(P3-C)가 따른다.
+## (P3-J 단계 6) **월드 포트를 받지 않는다**(R-14 강화 — Queen D-065 C6-7): 목표 칩 = ExecutionDebugger.get_goal_status()(표현 기준 — C6-1),
+##   박자·보코 칩 = 디버거 StepInfo, 구름 박자 파라미터 = StageSession.cloud_params(), 처음 보코 칸 = 스테이지 정의(actor.start).
+##   IDLE(prepare·처음 자리로)이면 실행 표시를 모두 지우고(「살펴볼 것 n」·명령 수 포함 — R-α A2) 그동안은 디버거를 당겨 그리지 않는다.
+##   해 보기 시작에도 같은 초기화(A4). 실행 시각화(D-065 이번 범위 — UI_UX_SPEC §6.2~§6.4): 강조는 보이는 단계마다 **최소 250 ms ÷ 배속**
+##   (표시 전용 — VM은 기다리지 않는다: 강조 대기열은 [아직 못 보인 첫 단계, 마지막 단계] 둘까지) · 변수 띠는 실행 중·끝난 뒤에도 지금 값(C6-6) ·
+##   단위 진행 "2/3"·반복 꼬리 "2/3"·"2번째"·"∞ 5번째"·고른 분기 ✔/✘(실행 기록 trace_appended → 편집기 표시 — 프레임마다 한 번 반영).
+## 키보드(§5.11 Tab 순서 — R-β B1): 화면 루트가 Tab·Shift+Tab 사슬을 정한다(상단 바 → 팔레트 → 프로그램 → 제어 바 → 보드 위 단추·실패 패널 → 처음으로).
+## 「모두 지우기」(REQ-UI-811 — C6-2): 편집기 ⋯ → 확인 대화 상자(UIManager confirm) → 편집기가 EditOp.composite 하나로 지운다(되돌리기 1칸).
+## 성능 계측(CR-M1): args.perf_sampler가 있으면 프레임 반영 시간 = 스크립트 구간 editor(PERFORMANCE_PLAN §1.2).
 
 ## §4.2 표(논리 px) — m 바깥 여백 · g 영역 사이 · T TopBar · B ControlBar · P Program 너비 식 · L Palette 너비 식
 const LAYOUT: Dictionary = {
@@ -25,6 +34,12 @@ const LAYOUT: Dictionary = {
 }
 const BLOCK_EDITOR_SCENE: String = "res://presentation/editor/block_editor.tscn"
 const HINT_KEY_FIELD: String = "text_key"
+## 강조 최소 표시(§6.2 — 1배속 250 ms, 0.5배속 500 ms, 2배속 125 ms). 표시 전용(CE "VM을 기다리게 하지 않는다")
+const HIGHLIGHT_MIN_MS: float = 250.0
+const CLOUD_TYPE: String = "timed_platform"
+## 「모두 지우기」 확인 대화 상자 문장(WF-14 confirm — core.dialog.<id>.*)
+const CLEAR_DIALOG: Dictionary = {"title_key": "core.dialog.clear_all.title", "body_key": "core.dialog.clear_all.body",
+		"confirm_key": "core.dialog.clear_all.confirm", "cancel_key": "core.dialog.clear_all.cancel"}
 
 var top_bar: TopBar = null
 var board_frame: BoardFrame = null
@@ -51,13 +66,24 @@ var _ending_success: bool = false
 var _program_empty: bool = true
 var _shown_warning: FailureInfo = null   # 마지막으로 말풍선을 띄운 경고(StepInfo.last_warning — 같은 경고를 두 번 띄우지 않게)
 var _run_view_dirty: bool = false        # 디버거·컨트롤러가 바뀜 → 다음 프레임에 한 번 반영(refresh_run_view)
-var _pending_highlight: String = ""
 var _highlight_pending: bool = false
+var _hl_queue: PackedStringArray = PackedStringArray()   # 아직 보이지 않은 강조 — [첫 단계, 마지막 단계] 둘까지(§6.2 최소 표시)
+var _hl_queue_cmd: Array[bool] = []      # 그 단계가 명령 단위인가(명령은 표현 동안 보이므로 최소 시간을 걸지 않는다)
+var _hl_shown: String = ""
+var _hl_shown_cmd: bool = false
+var _last_step_cmd: bool = false         # 마지막 실행 기록(보이는 단계)이 명령 단위였나 — node_entered 직전에 trace_appended가 온다
+var _hl_shown_at: float = -1.0           # 지금 강조를 보이기 시작한 표시 시각(_display_ms)
+var _display_ms: float = 0.0             # 화면 표시 시계(프레임 delta 누적 — 표시 전용, step_run_view)
+var _perf: PerfSampler = null
+var _stage_node: PuzzleStage = null      # 호스트 안 PuzzleStage(들어오고 나갈 때 — 소개 중 매 프레임 그리기)
+var _stage_dict: Dictionary = {}         # 스테이지 원본(설명 문장 이름 인수 — 엔티티 id → 종류, Q-L1)
+var _live: bool = false
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
 	_session = args.get("session", null) as StageSession
+	_perf = args.get("perf_sampler", null) as PerfSampler
 	_build()
 	if board_frame != null and services != null:
 		board_frame.bind_services(services)
@@ -212,11 +238,11 @@ func show_step_info(info: StepInfo) -> void:
 	if detail.is_empty() and info.iteration_total > 0:
 		detail = "core.ui.step.iteration"
 		args = {"n": info.iteration, "total": info.iteration_total}
-	elif detail.is_empty() and not info.call_stack.is_empty():
+	elif detail.is_empty() and info.call_stack.size() > 1:      # call_stack = ["main", 함수…] — main만이면 함수 안이 아니다
 		detail = "core.ui.step.in_function"
 	if _in_step_mode():
 		control_bar.set_detail(detail, args)
-		editor.show_step_info(info)             # 블록 옆 꼬리표·변수 값(AR v0.9.8 — 한 단계일 때만, 실행 중에는 강조·번호만)
+		editor.show_step_info(info)             # 블록 옆 꼬리표(AR v0.9.8 — 한 단계일 때만). 변수 띠는 모드와 상관없이(C6-6 — refresh_run_view)
 
 
 ## 비종료 경고 "앗!"(§6.9): 명령 결과의 경고는 디버거 on_outcome → step_info_changed(StepInfo.last_warning)로 온다 — trace_appended는
@@ -228,7 +254,7 @@ func _note_warning(info: StepInfo) -> void:
 	if info.last_warning == _shown_warning or _debugger == null:
 		return
 	_shown_warning = info.last_warning
-	var e: FailureExplanation = _debugger.explain(info.last_warning)
+	var e: FailureExplanation = explain_failure(info.last_warning)
 	_warnings.append(e)
 	board_frame.get_overlay().show_warning(e)
 
@@ -285,6 +311,7 @@ func _build() -> void:
 	editor.restart_requested.connect(_on_run_intent.bind(&"restart"))
 	editor.instant_requested.connect(_on_instant)
 	editor.program_changed.connect(_on_program_changed)
+	editor.clear_requested.connect(_on_clear_requested)
 	top_bar.set_targets_available(false, false)
 	var host: SubViewport = board_frame.get_board_viewport()
 	host.child_entered_tree.connect(_on_host_child_entered)
@@ -310,6 +337,7 @@ func _load_stage() -> void:
 		return
 	var st: StageDefinition = _session.stage
 	var d: Dictionary = st.to_dict()
+	_stage_dict = d
 	var goals: Array[Dictionary] = []
 	var goal_list: Variant = (st.goals as Dictionary).get("list", [])
 	if goal_list is Array:
@@ -328,25 +356,37 @@ func _load_stage() -> void:
 	_hint_level = _session.get_hint_level()
 	control_bar.set_hint_dots(_hint_level, _hints.size())
 	overlay.set_hint_preview_key(String(_hints[0].get(HINT_KEY_FIELD, "")) if not _hints.is_empty() else "")
-	var has_cloud: bool = false
-	var ents: Variant = d.get("entities", [])
-	if ents is Array:
-		for e: Variant in ents:
-			if e is Dictionary and String((e as Dictionary).get("type", "")) == "timed_platform":
-				has_cloud = true
-	var tick: int = 0
-	if _session.get_world() != null:
-		var snap: BoardSnapshot = _session.get_world().snapshot()
-		if snap != null:
-			tick = snap.tick
-			if snap.actor.has("cell"):
-				overlay.set_actor_cell(snap.actor["cell"] as Vector2i)
-	overlay.set_rhythm(has_cloud, tick)
+	# 구름 발판 박자(§6.15): 칸 = 스테이지 정의, 파라미터 = 세션 cloud_params()(메커닉 기본값 + 배치 params — 시뮬레이션과 같은 대응).
+	# 처음 보코 칸 = 스테이지 actor.start(월드 포트를 받지 않는다 — C6-7). 박자 = 0(처음 자리)
+	var clouds: Array[Dictionary] = _cloud_beads(d, _session.cloud_params())
+	var start: Variant = d.get("actor", {})
+	if start is Dictionary and (start as Dictionary).get("start", null) is Dictionary:
+		var cell: Variant = MsgCodec.cell_from_json(((start as Dictionary)["start"] as Dictionary).get("cell", null))
+		if cell is Vector2i:
+			overlay.set_actor_cell(cell as Vector2i)
+	overlay.set_rhythm(not clouds.is_empty(), 0)
+	overlay.set_cloud_beads(clouds)
 	var palette: PaletteSpec = _session.get_palette()
 	var limits: ExecutionLimits = _session.get_limits()
 	if palette != null and limits != null and _services != null:
 		editor.bind(_session.get_program(), _services.blocks, palette, limits)
 	_update_program_empty()
+
+
+## 구름 발판마다 {id, cell, params}(박자 구슬·4상태 예고 — §6.15). params = StageSession.cloud_params()의 그 엔티티 값
+static func _cloud_beads(stage: Dictionary, params_by_id: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ents: Variant = stage.get("entities", [])
+	if not (ents is Array):
+		return out
+	for e: Variant in ents:
+		if not (e is Dictionary) or String((e as Dictionary).get("type", "")) != CLOUD_TYPE:
+			continue
+		var id: String = String((e as Dictionary).get("id", ""))
+		var cell: Variant = MsgCodec.cell_from_json((e as Dictionary).get("cell", null))
+		if cell is Vector2i and params_by_id.has(id):
+			out.append({"id": id, "cell": cell, "params": params_by_id[id]})
+	return out
 
 
 ## 목표 칩의 "필요한 수"(DATA_MODEL §7.5): 개수 목표는 파라미터·보드 오브젝트 수, 나머지는 1
@@ -410,6 +450,8 @@ func teardown() -> void:
 ## Esc(UI_UX_SPEC §2.3): 힌트 카드가 열려 있으면 닫고, 아니면 일시정지 메뉴
 func handle_back() -> bool:
 	var overlay: BoardOverlay = board_frame.get_overlay()
+	if top_bar.close_briefing():                       # 미션 전문 팝오버(B18)
+		return true
 	if overlay.hint_card.visible:
 		overlay.hide_hint()
 		return true
@@ -440,19 +482,12 @@ func _unbind_controller() -> void:
 
 # ------------------------------------------------------------------ 내부: 의도 → 컨트롤러
 
-## prepare(검증·보드 처음으로). 오류가 있으면 검증 표시(§6.7)하고 false. 세션 컨트롤러면 session.prepare() 한 길 —
-## 표시는 세션 prepared 신호(_on_prepared)가 한다(일시정지 메뉴 「다시 실행」과 같은 길)
+## prepare(검증·보드 처음으로). 오류가 있으면 검증 표시(§6.7)하고 false. 언제나 session.prepare() 한 길 — 표시는 세션 prepared 신호
+## (_on_prepared)가 한다(일시정지 메뉴 「다시 실행」과 같은 길). 세션 것이 아닌 컨트롤러는 준비하지 않는다(화면은 월드 포트를 받지 않는다 — C6-7)
 func _prepare() -> bool:
-	if _controller == null or _session == null:
+	if _controller == null or _session == null or _session.get_controller() != _controller:
 		return false
-	var issues: Array[ValidationIssue]
-	if _session.get_controller() == _controller:
-		issues = _session.prepare()
-	else:
-		issues = _controller.prepare(_session.get_program(), _session.get_world(), _session.get_limits(),
-				_session.get_palette(), _session.get_run_options())
-		_on_prepared(issues)
-	return not ProgramValidator.has_errors(issues)
+	return not ProgramValidator.has_errors(_session.prepare())
 
 
 ## 세션 prepare의 검증 결과(§6.7): 오류면 실행 버튼 흔들림·상태 칩·편집기 오류 표시, 아니면 지난 표시 지우기
@@ -500,17 +535,38 @@ func _on_reset() -> void:
 	_clear_run_marks()
 
 
-## 지난 실행 표시 지우기(편집기 강조·실행 번호·한 단계 꼬리표·변수 값) — 새 실행 시작·처음 자리로
+## 지난 실행 표시 지우기(편집기 강조·실행 번호·한 단계 꼬리표·변수 값·단위/반복/분기 표시) — 새 실행 시작·처음 자리로
 func _clear_run_marks() -> void:
 	_highlight_pending = false
+	_hl_queue.clear()
+	_hl_queue_cmd.clear()
+	_hl_shown = ""
+	_hl_shown_cmd = false
+	_hl_shown_at = -1.0
 	editor.highlight("")
 	editor.show_run_counts({})
 	editor.show_step_info(null)
+	editor.show_variable_values({})
+	editor.clear_run_progress()
 
 
+## 실행 표시를 처음으로(명령 수·경고 묶음·「살펴볼 것 n」·결과·보드 표시·편집기 표시) — 새 실행 시작·해 보기 시작(A4)·IDLE(A2)
+func _reset_run_display() -> void:
+	_counter = 0
+	_warnings.clear()
+	_shown_warning = null
+	_ending_success = false
+	control_bar.set_counter(0)
+	control_bar.set_warning_count(0)
+	board_frame.get_overlay().clear()
+	_clear_run_marks()
+
+
+## ▶ 해 보기(CE §11 IX-1): 해 보기는 실행 시작 신호를 내지 않으므로(N-E10) 여기서 먼저 지난 표시를 지운다(R-α A4 — "실행 중 · 2번째"·배너가 남지 않게)
 func _on_instant(program: ProgramModel) -> void:
 	if _controller == null or program == null:
 		return
+	_reset_run_display()
 	var issues: Array[ValidationIssue] = _controller.instant_run(program)
 	if ProgramValidator.has_errors(issues):
 		_show_validation(issues)
@@ -611,8 +667,8 @@ func _update_program_empty() -> void:
 func _on_state_changed(state: ExecutionController.State) -> void:
 	_run_view_dirty = true
 	if state == ExecutionController.State.IDLE:        # 보드가 처음 자리로(prepare·처음 자리로 — 일시정지 메뉴 포함): 지난 실행 표시를 지운다
-		board_frame.get_overlay().clear()
-		_clear_run_marks()
+		_reset_run_display()                           # 「살펴볼 것 n」·명령 수도(R-α A2)
+		board_frame.get_overlay().set_tick(0)
 		_update_goals()
 	if state == ExecutionController.State.STEPPING:
 		_stepping_busy = true
@@ -633,58 +689,106 @@ func _refresh_bar() -> void:
 	board_frame.set_render_state(&"suspended" if not _is_top else (&"running" if running else &"editing"))
 
 
-## 현재 실행 중인 블록 강조(§6.2): 지금 세대가 아니면 버린다(CE §9.1 — 세대 대조는 화면 루트)
+## 현재 실행 중인 블록 강조(§6.2): 지금 세대가 아니면 버린다(CE §9.1 — 세대 대조는 화면 루트). 강조 대기열 = [아직 못 보인 첫 단계, 마지막 단계]
+## — 한 프레임에 보이는 단계가 여럿이어도(명령 없는 판단 → 명령) 판단 블록이 최소 시간 동안 보이고, VM은 기다리지 않는다(뒤처진 중간 단계는 버림)
 func _on_node_entered(node_id: String, generation: int) -> void:
 	if _controller == null or generation != _controller.get_generation():
 		return
-	_pending_highlight = node_id                         # 한 프레임에 단계가 여럿(예산 200)이어도 강조는 프레임마다 마지막 하나(refresh_run_view)
+	if _hl_queue.size() >= 2:
+		_hl_queue[_hl_queue.size() - 1] = node_id
+		_hl_queue_cmd[_hl_queue_cmd.size() - 1] = _last_step_cmd
+	elif _hl_queue.is_empty() or _hl_queue[_hl_queue.size() - 1] != node_id:
+		_hl_queue.append(node_id)
+		_hl_queue_cmd.append(_last_step_cmd)
 	_highlight_pending = true
 	_run_view_dirty = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	step_run_view(delta)
+
+
+## 표시 한 프레임(_process 몫 — 결정적 시험은 트리 프레임 없이 이것을 부른다): 표시 시계를 delta초 흘리고 필요하면 반영(refresh_run_view).
+## 퍼즐 시작 소개(카메라·반짝임) 동안은 BoardFrame이 매 프레임 그린다(SV-2 ① — R-β B22)
+func step_run_view(delta: float) -> void:
+	_display_ms += maxf(0.0, delta) * 1000.0
+	var live: bool = is_instance_valid(_stage_node) and _stage_node.is_intro_playing()
+	if live != _live:
+		_live = live
+		board_frame.set_live(live)
 	if _run_view_dirty or _highlight_pending:
-		refresh_run_view()
+		if _perf != null:
+			var t0: int = _perf.now_usec()
+			refresh_run_view()
+			_perf.add_script_usec(&"editor", _perf.now_usec() - t0)
+		else:
+			refresh_run_view()
 
 
-## (P3-H) 실행 표시 반영 — 프레임마다 한 번(_process): 블록 강조(마지막 node_entered) + 한 단계 정보(디버거 get_step_info — 보코 칩·박자·
-## 경고 "앗!"·한 단계 줄·편집기 꼬리표). 시험(결정적 프레임 — 트리 프레임 없음)은 직접 부른다
+## (P3-H) 실행 표시 반영 — 프레임마다 한 번(step_run_view): 블록 강조(대기열 — 최소 표시 시간) + 실행 표시(발자국·실행 번호·단위/반복/분기)
+## + 한 단계 정보(디버거 get_step_info — 보코 칩·박자·경고 "앗!"·한 단계 줄·편집기 꼬리표) + 변수 띠(C6-6) + 목표 칩.
+## IDLE(처음 자리)에서는 디버거를 당겨 그리지 않는다 — 처음 자리 = 지난 실행 표시 없음(R-α A2 불변식)
 func refresh_run_view() -> void:
 	if _highlight_pending:
-		_highlight_pending = false
-		editor.highlight(_pending_highlight)
+		_advance_highlight()
 	if _run_view_dirty:
 		_run_view_dirty = false
-		if _debugger != null:
+		if _debugger != null and _state != ExecutionController.State.IDLE:
+			var info: StepInfo = _debugger.get_step_info()
 			board_frame.get_overlay().show_path(_debugger.get_path_cells())
 			editor.show_run_counts(_debugger.get_block_run_counts())
-			show_step_info(_debugger.get_step_info())
+			editor.show_variable_values(info.variables)
+			editor.flush_run_progress()
+			show_step_info(info)
 		_update_goals()
 
 
-## 상단 바 목표 칩 = 세션 월드의 지금 목표 상태(evaluate_goals — 읽기 전용 질의, §4.3 목표 칩 current/required)
-func _update_goals() -> void:
-	if _session == null or _session.get_world() == null:
+## 강조 대기열 한 칸 앞으로: 지금 강조가 **명령 없는 단계**이고 최소 시간(250 ms ÷ 배속)을 아직 못 채웠으면 기다리고, 아니면 다음 것을 보인다
+## (명령 단계는 표현 동안 이미 보였다 — VM이 다음으로 갔으면 바로 넘긴다. 그래서 강조는 VM보다 최대 한 번의 최소 시간만 늦다).
+## 한 단계 모드(누를 때마다 보이는 단계 하나)에서는 기다리지 않는다
+func _advance_highlight() -> void:
+	if _hl_queue.is_empty():
+		_highlight_pending = false
 		return
-	for g: GoalStatus in _session.get_world().evaluate_goals():
+	var hold: float = HIGHLIGHT_MIN_MS / maxf(0.1, control_bar.get_speed())
+	if not _hl_shown.is_empty() and not _hl_shown_cmd and not _in_step_mode() and _hl_shown_at >= 0.0 \
+			and _display_ms - _hl_shown_at < hold:
+		return                                              # 한 단계 모드는 누를 때마다 하나 — 기다리지 않는다
+	_hl_shown = _hl_queue[0]
+	_hl_shown_cmd = _hl_queue_cmd[0]
+	_hl_queue.remove_at(0)
+	_hl_queue_cmd.remove_at(0)
+	_hl_shown_at = _display_ms
+	editor.highlight(_hl_shown)
+	_highlight_pending = not _hl_queue.is_empty()
+
+
+## 지금 강조된 블록(시험·진단 — "" = 없음)
+func get_highlighted_node() -> String:
+	return _hl_shown
+
+
+## 상단 바 목표 칩 = 표현까지 끝난 상태의 목표 진행(ExecutionDebugger.get_goal_status() — C6-1. IDLE = 처음 보드 값,
+## 해 보기는 갱신하지 않는다 — 칩은 실행 전 값). 화면은 월드 포트를 받지 않는다(C6-7)
+func _update_goals() -> void:
+	if _debugger == null:
+		return
+	for g: GoalStatus in _debugger.get_goal_status():
 		if g != null:
 			top_bar.set_goal_progress(g.goal_index, g.current, g.required)
 
 
 func _on_run_started(_generation: int, _started_by: StringName) -> void:
-	_counter = 0
-	_warnings.clear()
-	_shown_warning = null
-	_ending_success = false
-	control_bar.set_warning_count(0)
-	board_frame.get_overlay().clear()
-	_clear_run_marks()
+	_reset_run_display()
 
 
 func _on_trace_appended(entry: TraceEntry) -> void:
 	if entry == null:
 		return
 	_run_view_dirty = true                               # 발자국·블록 실행 번호·한 단계 정보는 프레임마다 한 번(refresh_run_view)
+	if entry.kind != &"sense" and entry.phase != &"expr":
+		_last_step_cmd = entry.kind == &"command"          # 곧 올 node_entered의 종류(강조 최소 시간은 명령 없는 단계만)
+	editor.note_run_step(entry)                          # 단위 진행·반복 꼬리·고른 분기(값만 적어 둠 — 그리기는 프레임마다 한 번)
 	if entry.kind == &"command":
 		_counter += 1
 		control_bar.set_counter(_counter)                 # 경고 말풍선은 결과가 온 뒤 _note_warning(이 신호 때는 결과 전)
@@ -698,7 +802,7 @@ func _on_run_concluded(report: RunReport) -> void:
 	_ending_success = not report.exploration and (report.ended_by == &"goals_met" or (report.ended_by == &"finished" and report.failure == null))
 	var overlay: BoardOverlay = board_frame.get_overlay()
 	if report.failure != null and report.failure.terminal and _debugger != null:
-		overlay.show_failure(_debugger.explain(report.failure))
+		overlay.show_failure(explain_failure(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
 		var offer: int = 2
 		if _services != null and _services.settings != null:
 			offer = int(_services.settings.get_settings().get_value("gameplay", "offer_hints_after_failures"))
@@ -717,6 +821,13 @@ func _on_run_finished(report: RunReport) -> void:
 func _on_exploration_goals(generation: int) -> void:
 	if _controller != null and generation == _controller.get_generation():
 		board_frame.get_overlay().show_banner("core.ui.banner.explore")
+
+
+## 실패·경고 설명(디버거 explain) — 이름 인수(item·npc·name)를 아이가 읽는 이름으로(Q-L1 — NameArgs, 화면이 그리기 전 한 곳)
+func explain_failure(failure: FailureInfo) -> FailureExplanation:
+	var e: FailureExplanation = _debugger.explain(failure)
+	e.message_args = NameArgs.localize(e.message_args, _session.get_program() if _session != null else null, _stage_dict)
+	return e
 
 
 ## 검증 실패(§6.7): 실행 버튼 흔들림 + 상태 칩 "아직 준비가 덜 됐어"(core.validate.cheer) + 편집기의 오류 테두리·첫 오류 말풍선(BlockEditor.show_issues — P3-F)
@@ -754,7 +865,10 @@ func _on_theme_changed(_theme: Theme) -> void:
 
 ## 3D 호스트에 PuzzleStage가 들어옴(SceneManager S5 — setup에서 세션 컨트롤러가 이미 만들어졌다) → 그 컨트롤러로 연결
 func _on_host_child_entered(node: Node) -> void:
-	if not (node is PuzzleStage) or _session == null:
+	if not (node is PuzzleStage):
+		return
+	_stage_node = node as PuzzleStage
+	if _session == null:
 		return
 	var c: ExecutionController = (node as PuzzleStage).get_controller()
 	if c != null and c != _controller:
@@ -763,8 +877,74 @@ func _on_host_child_entered(node: Node) -> void:
 
 ## PuzzleStage가 나감(S2 — 떠나기) → 그 컨트롤러 구독을 푼다(세션·컨트롤러 닫기는 GameManager — GM-4)
 func _on_host_child_exiting(node: Node) -> void:
+	if node == _stage_node:
+		_stage_node = null
 	if node is PuzzleStage and (node as PuzzleStage).get_controller() == _controller and _controller != null:
 		_unbind_controller()
+
+
+# ------------------------------------------------------------------ 「모두 지우기」(REQ-UI-811 — C6-2)
+
+## 편집기 ⋯ → 「모두 지우기」: 확인 대화 상자(기본 = 그대로 두기). 확인하면 편집기가 EditOp.composite 하나로 지운다(되돌리기 1칸)
+func _on_clear_requested() -> void:
+	if _ui == null or not _ui.has_screen(&"confirm"):
+		return
+	var dialog: Control = _ui.open_modal(&"confirm", CLEAR_DIALOG)
+	if dialog != null:
+		dialog.connect(&"confirmed", _on_clear_confirmed)
+
+
+func _on_clear_confirmed() -> void:
+	editor.clear_program()
+
+
+# ------------------------------------------------------------------ 키보드 Tab 사슬(§5.11 — R-β B1)
+
+## Tab·Shift+Tab 정지점 순서: 상단 바 → 팔레트 → 프로그램 → 제어 바 → 보드 위(카메라·실패 패널·칩·힌트 카드) → 처음으로.
+## 보이고·누를 수 있는(비활성 아님) 것만
+func focus_chain() -> Array[Control]:
+	var out: Array[Control] = []
+	var all: Array[Control] = []
+	all.append_array(top_bar.focus_order())
+	all.append(editor.palette_view)
+	all.append(editor.program_area)
+	all.append_array(control_bar.focus_order())
+	all.append_array(board_frame.get_overlay().focus_order())
+	for c: Control in all:
+		if c != null and c.is_visible_in_tree() and c.focus_mode != Control.FOCUS_NONE \
+				and not (c is BaseButton and (c as BaseButton).disabled):
+			out.append(c)
+	return out
+
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not (event as InputEventKey).pressed or not _is_top or not is_visible_in_tree():
+		return
+	var forward: bool = event.is_action_pressed(&"ui_focus_next", false, true)
+	var backward: bool = event.is_action_pressed(&"ui_focus_prev", false, true)
+	if not forward and not backward:
+		return
+	if editor.popover.visible or editor.picker.visible:
+		return                                              # 팝오버·이름 고르기 안에서는 그쪽 규칙
+	var chain: Array[Control] = focus_chain()
+	if chain.is_empty():
+		return
+	var owner_c: Control = get_viewport().gui_get_focus_owner()
+	var at: int = -1
+	if owner_c != null:
+		for i: int in range(chain.size()):
+			if chain[i] == owner_c or chain[i].is_ancestor_of(owner_c):
+				at = i
+				break
+		if at < 0 and not is_ancestor_of(owner_c):
+			return                                          # 이 화면 밖(모달 등)의 초점
+	var next: int = 0
+	if at < 0:
+		next = 0 if forward else chain.size() - 1
+	else:
+		next = (at + (1 if forward else -1) + chain.size()) % chain.size()
+	chain[next].grab_focus()
+	get_viewport().set_input_as_handled()
 
 
 func _puzzle_stage() -> PuzzleStage:
