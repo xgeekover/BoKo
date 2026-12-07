@@ -10,9 +10,10 @@ extends Node
 ##   ① 들어가는 길: GameManager T7(시험 씬 출발)은 debug·test 프로필 한정이라(C-4) 벤치는 StageManager.open_stage 뒤 SceneManager.request(Route.puzzle)를
 ##      직접 부른다(GameManager 흐름은 MAIN_MENU로 남는다 — 퍼즐 화면·PuzzleStage는 흐름을 보지 않는다, 일시정지 메뉴는 쓰지 않음).
 ##   ② 전환 연출 길이 0(SceneManager.transition_time_scale = 0 — 측정 창 밖), 시작 소개 건너뜀(skip_intro).
-##   ③ 계측: 제품에 퍼즐 프레임 계측 지점이 없다(허브의 player_ms와 달리 — 변경 요청 CR-M1). 그래서 벤치가 PuzzleStage·화면의 _process를 끄고
-##      **같은 일을 프레임마다 한 번** 직접 부른다: 화면 refresh_run_view()(→ editor_ms) 뒤 controller.tick(delta)(→ vm_sim_ms) — 제품 트리 순서
-##      (화면이 PuzzleStage의 조상 — 부모 먼저)와 같은 순서.
+##   ③ 계측(P3-K 6b — CR-M1·CR-J1 반영): 제품 퍼즐이 스스로 잰다 — SceneManager에 실행기 표본기를 넣은 뒤 PUZZLE 길을 열면(args.perf_sampler)
+##      PuzzleStage._process가 controller.tick 시간을 vm_sim, 화면 _process(step_run_view — 표시 시계 + 반영)가 refresh_run_view 시간을 editor로
+##      더한다. 벤치는 두 _process를 **끄지 않는다**(P3-M 때는 끄고 직접 불렀다 — 그러면 강조 최소 표시 시간의 표시 시계가 흐르지 않는다, CR-J1).
+##      벤치가 따로 세는 것은 프레임당 VM 단계 수(get_steps_executed 차이 — 실행기 _process가 트리에서 먼저 돌아 지난 프레임 tick 몫)뿐.
 ##   ④ 실행이 끝나면(명령 한도 300·실패) 다시 실행(「다시 실행」 단추 — 실행 중 상태를 측정 창 내내 유지). 다시 실행 수는 content_stats.reruns.
 ## **방식 B(비교용 Mock — PT-AB, 원문 §16-5·6 Mock 구분)**: `--layout=B` = 전체 화면 3D + 카메라 투영 오프셋, 코딩 패널이 위를 덮음.
 ##   같은 PuzzleStage(같은 BoardPresenter·보드·프로그램·조명)를 그대로 두고 ① 루트 뷰포트가 퍼즐 World3D(SubViewport의 own_world_3d)를 그리게 하고
@@ -58,6 +59,7 @@ var _steps_per_frame: Array[int] = []
 var _sv_updates: int = 0
 var _frames: int = 0
 var _last_steps: int = 0
+var _product_process: bool = false
 var _b_check: Dictionary = {}
 var _old_root_world: World3D = null
 
@@ -147,6 +149,10 @@ func _setup() -> void:
 	if not put.ok:
 		_fail("program: %s" % put.error.message)
 		return
+	# ③ 실행기 표본기를 제품 길로(CR-M1): PUZZLE 콘텐츠·화면 args.perf_sampler → 제품 _process가 vm_sim·editor 구간을 잰다
+	_sampler = get_parent().get(&"_sampler") as PerfSampler if get_parent() != null else null
+	if _sampler != null:
+		scenes.set_perf_sampler(_sampler)
 	scenes.request(Route.puzzle(session))
 	if not await _idle():
 		_fail("puzzle route did not finish")
@@ -158,8 +164,7 @@ func _setup() -> void:
 		return
 	stage.get_camera_rig().skip_intro()
 	_restore_display()
-	stage.set_process(false)                               # ③ 같은 일을 bench_animate가 프레임마다 한 번(계측)
-	screen.set_process(false)
+	_product_process = stage.is_processing() and screen.is_processing()    # ③ 제품 _process 그대로(끄지 않음 — CR-J1)
 	if layout == "B":
 		_make_layout_b()
 	for i: int in range(3):
@@ -169,38 +174,31 @@ func _setup() -> void:
 	_ready_ok = true
 
 
-## 실행기가 프레임마다(PerfSampler.frame() 뒤) 부른다
+## 실행기가 프레임마다(PerfSampler.frame() 뒤) 부른다. 실행기 _process가 트리에서 화면·PuzzleStage보다 먼저 돌므로, 여기서 본 VM 단계 수의 차이는
+## 지난 프레임 제품 tick의 몫이다(PerfSampler.frame()이 닫은 지난 프레임의 vm_sim 구간과 같은 프레임)
 func bench_animate(_t: float) -> void:
 	if not _ready_ok:
 		return
-	if _sampler == null:
-		_sampler = get_parent().get(&"_sampler") as PerfSampler if get_parent() != null else null
 	if _sampler != null and not _registered and layout == "A":
 		_registered = true
 		_sampler.register_viewport("puzzle_board", screen.board_frame.get_board_viewport().get_viewport_rid())
 	var c: ExecutionController = stage.get_controller()
 	var vm: ProgramInterpreter = c.get(&"_vm") as ProgramInterpreter     # 읽기 전용 — 프레임당 VM 단계 수(기록)
-	var before: int = vm.get_steps_executed() if vm != null else 0
-	var t0: int = Time.get_ticks_usec()
-	screen.refresh_run_view()
-	var t1: int = Time.get_ticks_usec()
-	c.tick(get_process_delta_time())
-	var t2: int = Time.get_ticks_usec()
-	if _sampler != null:
-		_sampler.add_script_usec(&"editor", t1 - t0)
-		_sampler.add_script_usec(&"vm_sim", t2 - t1)
-		if _sampler.is_measuring():
-			_frames += 1
-			var after: int = vm.get_steps_executed() if vm != null else 0
-			_steps_per_frame.append(maxi(0, after - before) if after >= before else after)
-			var um: SubViewport.UpdateMode = screen.board_frame.get_update_mode()
-			if um == SubViewport.UPDATE_ALWAYS or um == SubViewport.UPDATE_ONCE:
-				_sv_updates += 1
+	var now_steps: int = vm.get_steps_executed() if vm != null else 0
+	var in_frame: int = now_steps - _last_steps if now_steps >= _last_steps else now_steps    # 다시 실행이면 새 VM(0부터)
+	_last_steps = now_steps
+	if _sampler != null and _sampler.is_measuring():
+		_frames += 1
+		_steps_per_frame.append(in_frame)
+		var um: SubViewport.UpdateMode = screen.board_frame.get_update_mode()
+		if um == SubViewport.UPDATE_ALWAYS or um == SubViewport.UPDATE_ONCE:
+			_sv_updates += 1
 	if layout == "B":
 		_sync_b_camera()
 	if puzzle_mode == "run" and _ended(c.get_state()):
 		reruns += 1
 		_press_run()
+		_last_steps = 0
 
 
 func bench_stats() -> Dictionary:
@@ -209,13 +207,16 @@ func bench_stats() -> Dictionary:
 	var at_budget: int = 0
 	var lim: ExecutionLimits = stage.get_controller().get(&"_limits") as ExecutionLimits if stage != null else null
 	var budget: int = lim.frame_step_budget if lim != null else 200
+	var cap_ms: float = lim.frame_time_cap_ms if lim != null else -1.0
 	for s: int in sorted:
 		if s >= budget:
 			at_budget += 1
 	var out: Dictionary = {"layout": layout, "layout_kind": "subviewport (product)" if layout == "A" else "fullscreen_3d (Mock — comparison only)",
 			"puzzle_mode": puzzle_mode, "puzzle_program": puzzle_program, "stage_id": String(STAGE_ID),
 			"program_nodes": Programs.node_count(Programs.busy_program() if puzzle_program == "busy" else Programs.worst_program()),
-			"reruns": reruns, "frames_seen": _frames, "frame_step_budget": budget,
+			"reruns": reruns, "frames_seen": _frames, "frame_step_budget": budget, "frame_time_cap_ms": cap_ms,
+			"product_process": _product_process,
+			"display_clock_ms": snappedf(float(screen.get(&"_display_ms")), 0.1) if screen != null else 0.0,
 			"vm_steps_per_frame": {"p50": _pct(sorted, 0.5), "p95": _pct(sorted, 0.95), "max": sorted.back() if not sorted.is_empty() else 0,
 				"frames_at_budget": at_budget},
 			"failed": _failed}

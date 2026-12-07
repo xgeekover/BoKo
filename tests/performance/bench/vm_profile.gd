@@ -5,7 +5,8 @@ extends SceneTree
 ##   L1 +dbg = L0 + ExecutionDebugger.on_step / on_outcome(실행 기록·블록별 횟수·조건 설명)
 ##   L1s     = L1 + step_info_changed 구독자 1개(옛 화면 — CR-H3: 디버거가 단계마다 StepInfo를 만든다)
 ##   L2 full = 제품 HeadlessRunner.run과 같은 조립(ExecutionController + CommandDispatcher + InstantPresenter + VirtualClock + 디버거) —
-##             조립 비용을 빼고 tick 루프만 잰다(HeadlessRunner.run 본문을 그대로 옮김 — 제품 코드를 바꾸지 않고 루프만 재려고)
+##             조립 비용을 빼고 tick 루프만 잰다(HeadlessRunner.run 본문을 그대로 옮김 — 제품 코드를 바꾸지 않고 루프만 재려고).
+##             한도는 HeadlessRunner처럼 사본에 `frame_time_cap_ms = 0`(C6-4 — headless 경로는 상한 끔, P3-K 6b)
 ## 그리고 단계 안에서 자주 부르는 연산의 단가(마이크로 — N회 평균)와, 긴 실행에서 실행 기록(TRACE_MAX 2000)이 찬 뒤의 단계 비용(500단계 묶음별).
 ## 이 파일은 측정 도구다 — 제품 코드를 부르기만 하고 바꾸지 않는다. 결과는 판정에 쓰지 않는다(고침 제안의 근거).
 ## 실행(외부 시간 제한):
@@ -146,6 +147,10 @@ func _full(blocks: BlockRegistry, mechanics: MechanicRegistry, stage: StageDefin
 	var steps: int = 0
 	var ticks: int = 0
 	var ended: String = ""
+	# HeadlessRunner.run과 같게 한도 사본의 tick 시간 상한을 끈다(C6-4 — VirtualClock 경로는 0, P3-I 메모 N-I-07·변경 요청 ④).
+	# 끄지 않으면 명령이 있는 프로그램은 VirtualClock이 tick 안에서 흘러 명령마다 tick이 끊긴다(루프 수·tick 고정 비용이 늘어 L2 값이 제품 headless와 달라짐).
+	var run_lim: ExecutionLimits = ExecutionLimits.merge(lim, {}).value
+	run_lim.frame_time_cap_ms = 0.0
 	for i: int in range(reps):
 		var world: BoardSimulation = BoardSimulation.from_stage(stage, mechanics).value
 		var clock := VirtualClock.new()
@@ -158,7 +163,7 @@ func _full(blocks: BlockRegistry, mechanics: MechanicRegistry, stage: StageDefin
 		var ev: Variant = stage.goals.get("evaluate", null)
 		if typeof(ev) == TYPE_STRING and not (ev as String).is_empty():
 			options.goal_evaluate = StringName(ev)
-		ctrl.prepare(pm.duplicate_deep(), world, lim, palette, options)
+		ctrl.prepare(pm.duplicate_deep(), world, run_lim, palette, options)
 		ctrl.run()
 		var t0: int = Time.get_ticks_usec()
 		var loops: int = 0

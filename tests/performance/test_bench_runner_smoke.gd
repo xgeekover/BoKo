@@ -116,10 +116,15 @@ func test_puzzle_scene_runs_layout_a_and_b() -> void:
 		var fc: Dictionary = res["frame_cpu_gpu"]
 		if String(c[1]) == "A":
 			assert_array(fc["measured_viewports"] as Array).is_equal(["root", "puzzle_board"])
-			assert_float(float((fc["vm_sim_ms"] as Array).max())).is_greater(0.0)          # 실행 중 — tick 계측 구간
+			assert_float(float((fc["vm_sim_ms"] as Array).max())).is_greater(0.0)          # 실행 중 — tick 계측 구간(제품 PuzzleStage가 잼 — CR-M1)
 			assert_int(int((cs["vm_steps_per_frame"] as Dictionary)["max"])).is_greater(0)
+			assert_float(float((fc["editor_ms"] as Array).max())).is_greater(0.0)          # 화면 반영 계측 구간(제품 화면이 잼 — CR-M1)
 		else:
 			assert_array(fc["measured_viewports"] as Array).is_equal(["root"])              # B: 3D는 루트 뷰포트(SubViewport 3D 끔)
 			assert_int(int((cs["vm_steps_per_frame"] as Dictionary)["max"])).is_equal(0)  # 편집만 — VM 단계 없음
 			assert_str(String(cs["layout_kind"])).contains("Mock")
+		# P3-K 6b(CR-J1): 벤치가 제품 _process를 끄지 않는다 — 화면 표시 시계(강조 최소 표시 시간)가 흐른다
+		assert_bool(bool(cs["product_process"])).is_true()
+		assert_float(float(cs["display_clock_ms"])).is_greater(0.0)
+		assert_float(float(cs["frame_time_cap_ms"])).is_equal(ExecutionLimits.FRAME_TIME_CAP_DEFAULT_MS)   # 제품 한도(C6-4 2.0 — 퍼즐은 끄지 않음)
 	SubprocessRunner.remove_tree(out_dir)
