@@ -20,7 +20,7 @@
 | 6. Q-AUTO-2 | 완료 | `auto_playcheck/pc_contract.gd` + `test_playcheck_contract.gd`(2) — `edf055f` |
 | 7. Q-FX3-2 | 완료(창 실행 확인 대기) | `analyze_playcheck.py` cam_close + 고장 시험 M14 + 파이썬 시험 4개(20 → 24), 감싸기 하한 18 → 24 — `edf055f`. 실제 창 자동 점검으로 M14 확인은 화면 잠김으로 못 함(아래) |
 | 8. 변이 | 완료 | 아래 변이 표 1~21 |
-| 9. 게이트 CI | 아래 "실행 기록" | |
+| 9. 게이트 CI | 완료 | `b2d1dc1` 깨끗한 트리 — R1·R3만 실패(R3 = 기준선과 같은 창 모드 5개), 내 ID 6개 소스·실행·통과. C6 406 → 476 s |
 
 ## 만든 것 · 바꾼 것
 
@@ -138,3 +138,4 @@
 | — | `python3 -I -m unittest discover -s tests/unit/tools -p 'test_auto_playcheck*.py'` | `Ran 24 tests` · `OK` |
 | — | `run_bench.sh --check-conditions --cpu-sample-s 1`(실제) | `"mc2_metric": "cpu_pct_10s"`, `"cpu_load_pct_10s_before": 75`, `"load_avg_1m_record": 26.14` — 다른 작업자 CI로 바쁨(측정 아님, 표본 동작 확인) |
 | — | `playcheck_main.gd --mode=mutation` **headless**(정식 아님, 확인용) | `AUTO_PLAYCHECK RESULT: FAILED … ticks=3705 wall_ms=82` — `hub_not_entered`(N-D-12) |
+| 09:44 | **`tools/ci/run_ci.sh --phase 3`(커밋 `b2d1dc1` 깨끗한 트리 — 게이트)** | run **`20261207T094429Z-b2d1dc1-b2yp`** — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1**(required 428 · missing **295** = 기준선 301 − 내 6) · **R3**(`not_executed` 5 = IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 창 모드 — 기준선과 같음, `failed` 0). V1~V11·PI·L1(`violations=0 files=391`)·T1·R2·R4·R5·G1(`dirty=False`) pass. GdUnit testcase **638**(기준선 621 + 17: UX-A 6 · ui_check 6 · Q-1 1 · 런처 2 · 이름 목록 2), XML `<failure` 0. `required_tests.json`: 내 ID 6개(UX-A01·A02·A04·A05·A06·A11) `missing_in_source`·`not_executed`·`failed` 어디에도 없음, `executed_passed` 122 → 128 · `found_in_source` 127 → 133. **C6 476 s**(475,951 ms — 기준선 406 s, +70 s: 셸 순회 UX-A 4개 · 시험 허브 열기 1 · 런처 시험 · 다른 작업자 CI와 같은 Mac에서 동시 실행) |
