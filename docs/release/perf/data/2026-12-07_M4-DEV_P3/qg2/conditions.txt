@@ -1,0 +1,40 @@
+== 2026-12-07T14:46:34Z before_bench07_1000
+load averages: 3.49 8.78 9.42
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:47:47Z after_bench07_1000
+load averages: 2.27 7.25 8.79
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:47:47Z before_proto
+load averages: 2.27 7.25 8.79
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:47:47Z after_proto
+load averages: 2.27 7.25 8.79
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:47:47Z before_profile
+load averages: 2.27 7.25 8.79
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:50:44Z after_profile
+load averages: 1.95 4.89 7.51
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:50:44Z before_puzzle_busy
+load averages: 1.95 4.89 7.51
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:50:56Z after_puzzle_busy
+load averages: 1.88 4.73 7.40
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:50:56Z before_puzzle_worst
+load averages: 1.88 4.73 7.40
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T14:51:19Z after_puzzle_worst
+load averages: 1.91 4.55 7.28
+  godot_exe_count=0
+"CGSSessionScreenIsLocked"=Yes

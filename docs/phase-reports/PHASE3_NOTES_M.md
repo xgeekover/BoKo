@@ -21,12 +21,12 @@
 
 | # | 항목 | 상태 | 비고 |
 |---|---|---|---|
-| 1 | C6·W1 실측 3회 → 타임아웃 제안 | 진행 중(C6) | W1 = 창 항목 — 아래 §3 |
-| 2 | Q-G2 VM 단계 비용(BENCH-07 1,000회 + 원인 + 실제 퍼즐 프레임 비용) | 대기 | 측정 도구 초안 준비(스크래치) |
-| 3 | BENCH-01 실제 퍼즐 + BENCH-09 A/B → PT-AB 보고서 | 대기 | 장면·견본 모듈·실행기 변경 초안 준비 |
-| 4 | Windows 측정 zip 갱신 + HOWTO | 대기 | |
-| 5 | 자동 점검 도구 창 실행(Q-D3) | 대기 | |
-| — | 검증 run_ci --phase 3(headless) | 대기 | |
+| 1 | C6·W1 실측 3회 → 타임아웃 제안 | **C6 완료**(476.2 / 498.2 부하 중 / 468.0 s → 제안 2,400 s, 잠정) · **W1 창 실행 대기**(P2 그리기 suite 실패 — 참고 157.1·158.0 s) | §3 |
+| 2 | Q-G2 VM 단계 비용(BENCH-07 1,000회 + 원인 + 실제 퍼즐 프레임 비용) | **완료** | §4 — 원인 = 무한 반복 열쇠(보드 JSON) + 단계마다 할당 + 디버거, 실제 퍼즐 예산 200 프레임 110 ms, 고침 제안 VM-P1~P5 |
+| 3 | BENCH-01 실제 퍼즐 + BENCH-09 A/B → PT-AB 보고서 | **완료(M4 참고 — 판정 불가 + 해소 계획)** | §5 · `docs/release/perf/2026-12-07_M4-DEV_P3_puzzle_view_ab.md` |
+| 4 | Windows 측정 zip 갱신 + HOWTO | **완료**(zip은 커밋 안 함) | §6 · `BoKo_bench_windows_faeb934.zip` |
+| 5 | 자동 점검 도구 창 실행(Q-D3) | **완료** — M14 → cam_close 통과, 03-1 통과 | §7 |
+| — | 검증 run_ci --phase 3(headless) | 아래 §10 | |
 
 ## 2. 실행 기록
 
@@ -66,6 +66,9 @@
   `test_puzzle_layout_windowed`·`test_block_editor_scenarios`·`test_explore_scenarios`·`test_shell_windowed`)는 통과.
 - 판단: 같은 실행 안에서도 창이 그리지 못한 구간이 있다 → 실패한 suite는 빨리 끝나 **W1 시간이 "모두 그린 W1"의 시간이 아니다**. 그래서 W1 값은 **참고**
   (157.1 s — P3-H의 잠긴 화면 W1 193~197 s와 같은 조건)로만 두고 **3회 측정·타임아웃 제안은 "창 실행 대기"**. 지금 W1 타임아웃 1,200 s는 참고 값의 7.6배.
+- **W1 측정 2**(15:54:19~15:56:57Z, 앞 load 2.41 · 뒤 1.33, 잠김 Yes — 같은 때 벤치 창·자동 점검 창은 그렸다): **157,950 ms** · 같은 9개 실패(같은 P2 그리기 suite 4개) — 1회와 0.5 % 차이.
+  벤치·자동 점검 창은 같은 때 그렸으니 **W1의 그리기 suite 실패는 잠김만이 원인이 아닐 수 있다**(GdUnit 창 1920×1080이 이 화면 1920×1080보다 큰 창 — 다른 창은
+  1280×720·1920×940로 줄어 열림 — 등) → Queen 확인 요청 **Q-M4**. 3회째는 돌리지 않았다(같은 실패가 되풀이 — 값으로 못 씀).
 - **잠금이 풀린 때 다시 돌릴 명령**(3회, 회마다 load ≤ 4.0 기다림 · 앞뒤 `uptime`·CPU 상위 5·Godot 0 기록, 다른 Godot 없음):
   `tools/ci/run_tests.sh --windowed --report-dir res://build/scratch/w1_r<n> --timeout 1195`(소요 = 바깥 벽시계; 또는 `tools/ci/run_ci.sh --phase 3 --windowed`의
   `run.json` W1 단계 ms) → 4개 P2 그리기 suite까지 통과한 실행만 값으로 → 제안 = 최대 × 5(100 s 단위 올림, 최소 표 값).
@@ -136,6 +139,54 @@
   직전 값 비교도 그 값으로. (이 도구는 P3-G 정의 그대로 두었다 — 바꾸면 PB-T07 기록 값이 달라진다.)
 - 기대 효과 합(추정): VM-P1·P3·P4로 작은 보드 단계당 약 20 → 8~10 µs, 최악 보드 548 → 10~15 µs. 저사양(3~5배 느림 가정)에서도 VM-P2가 프레임을 2 ms로 묶는다.
 
+## 5. 항목 3 — BENCH-01 실제 퍼즐 장면 + BENCH-09 A/B → PT-AB
+
+### 5.1 만든 것(`b6efd0e`·`388b06b`·`f358a94`·`faeb934`)
+
+- **실제 퍼즐 장면** `tests/performance/bench/bench_puzzle.{gd,tscn}` + 견본 모듈 `tests/performance/fixtures/modules/perf_worst`(생성기 `tests/performance/fixtures/gen_perf_worst.py`
+  — 16×16, 높이 0~9, 벽·빈 칸·물, 엔티티 128 = 메커닉 13종 엔티티 + 타일 5종, 컨베이어 연쇄·구름 포함, 기준 해답 3블록 3별) + 300노드 프로그램
+  (`bench_puzzle_programs.gd` — 둘레를 시계 방향으로 도는 무한 반복, 변수로 무한 반복 감지를 피함). 결과 `settings.content = "scene:…/bench_puzzle.tscn"`.
+- 실행기: BENCH-09, `--scene`(BENCH-01), `--layout`·`--puzzle-mode`·`--puzzle-program`·`--screenshot`, 장면 준비 뒤 워밍업(`bench_is_ready`), `content_stats`,
+  `bench_cleanup`(단일 인스턴스 잠금 풀기), **`frames_drawn`**(창이 실제로 그린 프레임 — 잠긴 화면 확인).
+- 런처: `run_bench.sh --layout/--puzzle-mode` · `run_matrix.sh --plan p3 [--reps-ab --ab-modes --ab-measurements]` · `run_bench.ps1 -Plan all|p2|p3`.
+- 요약: `summarize_bench.py` — 퍼즐 장면 이름, `editor_ms`·`vm_sim_ms`, 프레임당 VM 단계, SubViewport px, **PT-AB Δ 표**, BENCH-09 계약 반복 5, **"창 그리기 부족"** 점검.
+- 시험(ID 없음): `test_bench_runner_smoke.gd`(퍼즐 장면 A 실행 중 · B 편집만) · `test_summarize_bench.gd`(PT-AB Δ · 창 그리기 부족) · `test_bench_launcher.gd`(퍼즐 이름 · p3 계획).
+
+### 5.2 정본과 다르게 한 곳 · 내가 정한 것 (N-M)
+
+- **N-M-01 들어가는 길**: GameManager T7(시험 씬 출발)은 debug·test 프로필 한정(C-4)이라 벤치(프로필 bench)는 `StageManager.open_stage` → `SceneManager.request(Route.puzzle)`
+  직접. GameManager 흐름은 MAIN_MENU로 남는다(퍼즐 화면·PuzzleStage는 흐름을 보지 않음 — 일시정지는 쓰지 않음). 전환 연출 0·시작 소개 건너뜀(측정 창 밖).
+- **N-M-02 계측 지점**: 제품 퍼즐에는 `vm_sim`·`editor` 계측 구간이 없다(허브 `player_ms`와 달리) → 벤치가 PuzzleStage·화면의 `_process`를 끄고 같은 일을 프레임마다
+  1번(화면 `refresh_run_view` → `controller.tick`, 트리 순서와 같게) 직접 불러 잰다. 제품 변경 요청 **CR-M1**.
+- **N-M-03 방식 B(비교용 Mock)**: 루트 뷰포트가 퍼즐 World3D를 그리고(SubViewport `own_world_3d`를 끄는 길은 엔진 오류 줄 "Parameter scenario is null" — 4.7.2 실측, 그래서
+  반대로 옮김, 옛 루트 World3D 참조를 쥐어야 같은 오류가 안 남) SubViewport는 `disable_3d`(크기는 그대로 — 줄이면 보드 카메라가 정사각형에 다시 맞춰 물러나
+  B의 보드가 작아졌다: 보코 투영 오차 11 px → 크기 유지 0.1 px). 비교용 카메라 = 퍼즐 카메라 자리·방향 + FRUSTUM(크기 × 화면 높이/사각형 높이, 오프셋 = 사각형 가운데).
+- **N-M-04 연달아 돌 때 초안**: 같은 저장 루트로 다음 실행을 띄우면 StageManager가 지난 실행의 초안(변수 포함)을 되살린다 → 3번째 실행에서 "no more variables" ABORTED
+  (첫 M4 행렬 `20261207T145603Z_M4-DEV_P3M` — 멈추고 버림, 결과 4개는 다른 빌드라 쓰지 않음) → 벤치가 변수를 비우고 다시 선언(`faeb934`).
+- **N-M-05 frames_drawn**: 잠긴 화면에서 W1의 P2 그리기 suite는 못 그리는데 벤치 창은 그릴 때가 있다 → 실행마다 `Engine.get_frames_drawn()` 차이를 결과에 남기고,
+  요약이 90 % 아래를 "창 그리기 부족"(판정 무효)으로 센다.
+- **N-M-06 M4 PT-AB 축소(설정 축소 — 계약 반복 수는 그대로 5)**: 창 1920×1080 하나(이 Mac 화면 = 1920×1080 → 창 1920×940), 여유 측정만(이 Mac의 실사용 vsync
+  상한 — P2 N-D12 — 때문에 실사용 A/B Δ는 장면 비용이 아니다), 품질 low·medium, 구간 실행 중·편집만, + BENCH-01 실제 실사용 low·medium × 5 = 50회.
+  **미측정**: 1366×768 창(시간 — Windows 계획에도 없음, 기기 화면이 그 해상도면 그 기기에서), **3840×2160·UI 배율 1.5 행**(이 Mac 화면 1920×1080 — 화면보다 큰 창은
+  줄어든다, AP-5는 4K 화면이 있는 기기에서), 실사용 A/B.
+
+### 5.3 M4 측정(참고 — 판정 불가) · PT-AB 보고서
+
+| 시각(UTC) | 명령 | 결과 |
+|---|---|---|
+| 14:56~15:00 | 첫 행렬(빌드 `75dabdd`) | 3번째 실행 ABORTED(N-M-04) → 멈추고 버림(`build/perf/20261207T145603Z_M4-DEV_P3M` — 기록에 섞지 않음) |
+| 15:01:16~15:49 | `tests/performance/launcher/run_matrix.sh --exe build/macos_bench_local/BoKo_bench --device-id M4-DEV --device-class ref_dev --plan p3 --windows 1920x1080 --ab-measurements headroom --reps-headroom 0 --mc-wait 60 --out build/perf/20261207T150116Z_M4-DEV_P3M`(빌드 `faeb934` — Windows zip과 같은 PCK) | **50/50 COMPLETED** · MC-1 50/50 · **MC-2(10 s CPU ≤ 15 %) 50/50 통과**(4~15 %) · 반복 수 미달 0 · 편차 초과 0 · 판정 무효 설정 0 · **창 그림 확인 50/50**(frames_drawn = frames — 잠김 Yes) · stdout ERROR 0 |
+| 15:49~15:50 | 스크래치 탐침 `build/scratch/drawsplit.gd`(벤치 장면을 띄우고 루트·SubViewport render info를 종류별로) | low 실행 중: 전체 849 = **2D 캔버스 630** + 3D 219 · medium: 1,057 = 630 + 427 → `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`는 2D UI 포함(U-PP-05) |
+| 15:50 | 같은 커밋 macOS 벤치 빌드로 A·B medium 그림(`--screenshot`) | `docs/phase-reports/evidence/P3/m_ab_A_medium.jpg`(65 KB)·`m_ab_B_medium.jpg`(67 KB) — 보드·그림자·하늘 같음, B 보드 자리 = A(투영 오차 0.1 px) |
+| 15:51 | `build/scratch/make_data.sh`(summarize → `docs/release/perf/data/2026-12-07_M4-DEV_P3/` + Q-G2 원자료 사본) · 보고서 생성기(스크래치 — 숫자는 summary.json·tables.md에서) | **`docs/release/perf/2026-12-07_M4-DEV_P3_puzzle_view_ab.md`** · 데이터 2.5 MB(로컬 경로 0 — grep) |
+
+**PT-AB(M4 참고, 여유 측정, 1920 창, 5회 중앙값끼리)**: 실행 중 low **Δ +1.4 %**(A 4.25 ms vs B 4.19 ms) · medium +6.6 % · 편집만 low +8.8 % · medium +6.3 % — 모두 +10 % 아래지만
+**M4는 기준 기기가 아니라 판정 불가**(GPU가 빨라 3D 픽셀 수 차이(A 0.40 MP vs B 약 1.0 MP)가 프레임 시간을 정하지 않고, A가 더하는 렌더 타깃·복사·뷰포트 고정 비용이 보인다).
+→ **판정: 판정 불가 — A 유지(기본안), 기준 저사양 기기 측정에서 재판정** + 해소 계획(보고서 "PT-AB 판정" 행). 1366×768·4K·실사용 A/B는 미측정(N-M-06).
+- BENCH-01 실제(실사용 vsync, 1920 low): 29.5 FPS(27.1–30.1) — 장면 비용이 아니라 이 Mac의 vsync 동작(같은 장면 여유 측정 p50 4.25 ms). RSS 399 MiB · 비디오 48.8 MiB(low).
+- 실제 퍼즐 창 측정의 `vm_sim_ms`: p95 2.36 ms · 실행 최대 4.57 ms(low) — 반복 머리 프레임(열쇠). `editor_ms`(refresh_run_view) p95 1.90 · 최대 3.42 ms.
+- 예산 대조(경고): draw call 전체 1,125 / 1,329(2D UI 포함 — 3D 몫 low 약 220 · medium 약 430) · node_count 3,209(> 3,000) · primitives 80.6 k(low ≤ 80 k를 조금) · vm_sim 최대 > 2 ms.
+
 ## 6. 항목 4 — Windows 측정 zip 갱신 + HOWTO
 
 | 시각(UTC) | 명령 | 결과 |
@@ -143,15 +194,26 @@
 | 14:42 | 이전 작업자(P2-M) worktree의 템플릿 tpz를 `cp -c`(APFS 복제)로 이 worktree `build/godot_templates/4.7.2-stable/download/`에 — 체크섬 파일은 복사하지 않음 | 1,281,349,702 B |
 | 14:42 | `tools/development/build_windows_bench.sh --step fetch` | tpz "already present — not downloading again", `SHA512-SUMS.txt`(5,682 B)만 공식 릴리스에서 새로 받음 |
 | 14:43 | `… --step verify` → `… --step install` | `sha512 match=true`(공식 `ca4d71c4…` = 계산 값), SHA-256 `f298490b…248011` · 격리 HOME에 windows 템플릿 2개 + version.txt |
-| 14:55 | (깨끗한 커밋 `75dabdd`) `… --step macos-local` → `… --step export` | PASS · **`build/windows_bench/BoKo_bench_windows_75dabdd.zip` 43,058,017 B, SHA-256 `5df2895e50a56bb231e9ddce4d6b184b86ab7c405d49955293b1f4f59af81b9b`** · build_info 커밋 `75dabdd` · `git_dirty: false` · `git_untracked: []` · 알려진 무해 줄 6 · zip 안 7파일(`unzip -t` 이상 없음) · `BoKo_bench.exe` `d34d36f3…`(옛 zip과 같은 공식 템플릿) · **PCK `a663dbfe…8b84` = 같은 커밋 macOS 벤치 빌드 PCK와 같은 해시** · zip 안 `run_bench.ps1` = 저장소 파일(CRLF만 다름 — `cmp`) |
+| 15:03 | (깨끗한 커밋 `faeb934` — 14:55 `75dabdd` 빌드는 퍼즐 벤치 변수 결함으로 다시 만듦) `… --step macos-local` → `… --step export` | PASS · **`build/windows_bench/BoKo_bench_windows_faeb934.zip` 43,058,628 B, SHA-256 `0edb9f9df637f924b741d57a66e4a18df4f3b17e7de950240abb465c8275dcf4`** · build_info 커밋 `faeb934` · `git_dirty: false` · `git_untracked: []` · 알려진 무해 줄 6 · zip 안 7파일(`unzip -t` 이상 없음) · `BoKo_bench.exe` `d34d36f3…`(옛 zip과 같은 공식 템플릿) · **PCK `bd511c99…bcdf` = 같은 커밋 macOS 벤치 빌드 PCK와 같은 해시** · zip 안 `run_bench.ps1` = 저장소 파일(CRLF만 다름 — `cmp`) |
 
-- 앞서 만든 zip(`2f1700d`·`388b06b`)은 같은 날 코드를 고치기 전 것이라 지웠다(사용자에게 건넨 적 없음). zip은 `build/`(git 제외 — `.gitignore` `build/**/*`)에만 있다 —
+- 앞서 만든 zip(`2f1700d`·`388b06b`·`75dabdd`)은 같은 날 코드를 고치기 전 것이라 지웠다(사용자에게 건넨 적 없음). zip은 `build/`(git 제외 — `.gitignore` `build/**/*`)에만 있다 —
   **커밋하지 않았다**. 사용자에게 건넬 파일 = 위 zip 하나(D-054 — 사용자가 나중에 Windows에서 돌린다).
 - zip 안 계획(`run_bench.ps1 -Plan all` 기본): P2 23번 + P3 45번 = 68번 약 75분(`-Plan p2`/`-Plan p3`로 나눠 돌릴 수 있음, `-Quick` 약 15분 연습용).
   읽어주세요.txt "약 75분". **ps1 자체는 이번에도 Windows에서 돌려 보지 못했다**(PowerShell 없음 — 같은 논리의 `run_bench.sh`·`run_matrix.sh`는 시험으로 확인).
 - 퍼즐 장면이 **내보낸 빌드에서** 도는지: 같은 커밋의 macOS 벤치 빌드(공식 macOS 릴리스 템플릿 + 같은 PCK)로 BENCH-01(A)·BENCH-09(B)를 창으로 돌려 COMPLETED ·
   모듈 perf_worst가 PCK 안에서 발견·검증됨(`modules discovered loaded=1`) — §5 M4 측정이 바로 이 빌드다.
 - `WINDOWS_BENCH_HOWTO.md` 고침: 받을 파일(이름·크기·SHA-256) · 시간(약 75분) · 퍼즐 화면 설명(비교용 B 모양 포함) · 나눠 돌리기 · 개발자 P3-M 절.
+
+## 7. 항목 5 — 자동 점검 도구 창 실행(Q-D3) — **완료**
+
+- 15:50:34~15:54:16Z(앞 load 2.72 · 뒤 2.53, 잠김 Yes, 다른 Godot 0): `tools/development/auto_playcheck/run_playcheck.sh --modes "mutation scripts bot" --seeds 11`
+  (Q-D3·N-D-12의 명령 그대로, 창 1280×720) → mutation 9 s · scripts 124 s · bot_s11 64 s, 모두 `AUTO_PLAYCHECK RESULT: DONE` · 분석
+  `AUTO_PLAYCHECK_ANALYSIS rows=21 problems=0 trusted=…cam_close…` · 산출 `build/evidence/P2/auto/20261207T155034Z-faeb934/`(git 제외) — 요약 사본
+  `docs/phase-reports/evidence/P3/m_playcheck_summary.md`.
+- **M14_camera_on_chest → 기대 `cam_close`, 울린 검출기 `cam_close,cam_snap,offscreen` = 통과** · `cam_close`는 "믿을 수 있는 검출기" · **03-1 통과** · 기준선 오탐 {} ·
+  다른 고장 시험 M0~M13 모두 통과 · 행 21개 중 통과 19 + 대리 지표만(사람 확인 대기) 2(03-6·03-7 — 원래 사람 몫).
+- 창이 실제로 그렸다: 찍은 그림(`mutation/shots/0019_mut_m14_camera_on_chest.jpg`·`bot_s11/shots/0001_hub_spawn.jpg` 등)이 허브·보코·집이 보이는 정상 그림(회색·검정 아님).
+- 요약의 `dirty=True`는 이 메모·보고서(문서)가 아직 커밋 전이었기 때문 — 코드는 `faeb934` 그대로.
 
 ## 8. 실제 / Mock·비교용 구분
 
@@ -162,3 +224,26 @@
 | **BENCH-09 방식 B** | 같은 PuzzleStage·보드·프로그램 | **비교용 Mock**: 루트 뷰포트가 퍼즐 World3D를 그림 + 비교용 카메라(FRUSTUM 투영 오프셋) + SubViewport 3D 끔 — `bench_puzzle.gd` `_make_layout_b`(제품에 들어가지 않음, 벤치 빌드에만) |
 | Q-G2 분해 | ProgramInterpreter·ExecutionDebugger·ExecutionController·BoardSimulation·HeadlessRunner 조립 | `vm_profile.gd`(측정 도구 — 제품을 부르기만, L2는 HeadlessRunner.run 본문을 옮겨 tick 루프만 잼) · `bench_puzzle_programs.gd` busy 프로그램 |
 | 비교 기준 | — | Phase 0 시제품 `docs/coding-system/prototype/vm_proto.gd`(Mock — CE §5.12) |
+
+## 9. 변경 요청 · 정본 요청 · Queen 결정 요청
+
+| # | 대상(소유 밖) | 무엇·왜 | 제안 |
+|---|---|---|---|
+| CR-M1 | `presentation/puzzle/puzzle_stage.gd`·`presentation/editor/coding_editor_screen.gd`(AR §7.2) | 퍼즐에는 PERFORMANCE_PLAN §1.2 `vm_sim_ms`·`editor_ms` 계측 지점이 없다 — 벤치가 `_process`를 끄고 대신 불러야 했다(N-M-02). 성능 오버레이 "VM 단계/프레임" 행도 P3에 값이 없다 | 허브 `player_ms`와 같은 꼴: SceneManager가 이미 넘기는 `args.perf_sampler`를 PuzzleStage·화면이 받아 tick·refresh_run_view를 `add_script_usec(&"vm_sim"/&"editor")`, 단계 수를 `set_vm_steps_this_frame` — 단계 6 |
+| CR-M2 | `core/domain/coding/program_interpreter.gd`·`core/domain/board/board_simulation.gd`·`board_snapshot.gd`·`core/application/coding/execution_debugger.gd`·`execution_controller.gd` | Q-G2 원인(§4.1) | VM-P1(열쇠 — 바뀌는 것만 + 세대 캐시) · VM-P2(tick 2.0 ms 상한) · VM-P3(단계 할당) · VM-P4(디버거 게으르게·고리 버퍼) — 단계 6, VM-T·SIM-T·DBG-T 판별 유지 확인 |
+| CR-M3 | PERFORMANCE_PLAN §5.7·§7.1 BENCH-07·CE §5.12 | 단계 비용이 보드 크기로 30배 넘게 달라진다(11.7 ~ 548 µs) — 단계 예산만으로 프레임을 묶지 못함 · BENCH-07 묶음에 큰 보드가 없고 짧은 프로그램 값이 조립 비용에 끌림 | §5.7 대안 AP-PP-3(시간 상한)을 기본으로 · BENCH-07 = tick 루프만 + "최악 보드 forever" 묶음 추가(VM-P5) |
+| CR-M4 | PERFORMANCE_PLAN §5.1 SC-PUZZLE | 퍼즐 실제 장면 draw call이 예산(≤ 250 / ≤ 400)의 몇 배(§5 — M4) — 2D UI가 `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 드는지(U-PP-05 미확인)부터 | §5 표의 뷰포트·종류별 나눔 값으로 예산 뜻을 정하고(3D만 / UI 포함), 3D 몫이 넘으면 엔티티 그리기 묶기(MM-3) |
+| CR-M5 | TEST_PLAN §4.1 C6·W1 · `tools/ci/ci_pipeline.py` `TIMEOUTS` · `tools/ci/run_tests.sh` | C-15 단계 6 | C6 **2,400 s**(잠정 — §3), W1 = 창 실행 대기(잠금 풀린 때 3회 → 최대 × 5) |
+| Q-M1 | Queen | M4 창 값(퍼즐 A/B·BENCH-01)은 **잠긴 화면에서 실행마다 창이 그렸음을 확인**(`frames_drawn` = `frames`)한 값이다 — W1의 P2 그리기 suite는 같은 때 못 그렸다. 이 값을 M4 참고로 받을지 | 받되 "잠김 Yes(그림 확인)" 표시 — 판정은 어차피 판정 불가 |
+| Q-M2 | Queen | C6 제안 2,400 s(조용하게 시작한 실행 최대 476.2 s × 5) vs 부하까지 덮는 2,500 s | 2,400 s |
+| Q-M3 | Queen → 사용자(D-054) | PT-AB 해소: 기준 저사양 Windows PC에서 새 zip(`BoKo_bench_windows_faeb934.zip`) 실행 일정 | `-Plan p3`만이라도(약 50분) Phase 3 게이트 전, 늦어도 P7 RD-LOW 측정 |
+| Q-M4 | Queen | W1의 P2 그리기 suite 4개(`test_perf_windowed`·`test_explore_visuals`)가 잠긴 화면에서 늘 실패하는데 **같은 때 벤치 창(50회)·자동 점검 창은 그렸다** — 원인이 잠김만인지 | 잠금이 풀린 때 W1을 돌려 보고, 그래도 실패하면 그 suite의 창 크기·앞으로 가져오기(P2 소유) 확인 |
+
+## 10. 판별력(이 작업이 고친 시험 — 일부러 고장 낸 변이, 코드는 되돌림)
+
+| # | 변이 | 시험 | 실패 출력(한 줄) |
+|---|---|---|---|
+| M-a | `summarize_bench.py` PT-AB Δ 부호 뒤집기(`(bp - ap)/bp`) | `test_summarize_bench.gd` | `test_puzzle_runs_and_pt_ab_delta_are_summarized FAILED — Expecting: 24.990000 <> 25.010000` (3 failures) |
+| M-b | `run_bench.sh` 퍼즐 실행 이름 조각 줄 지움(허브처럼 `hub`) | `test_bench_launcher.gd` | `test_puzzle_runs_are_named_and_planned FAILED — Expecting: '-BENCH-09puzzleB_edit-r1-headroom-1920-low'` (2 failures) |
+| M-c | `DRAWN_MIN_RATIO` 0.9 → 0.0(창 그리기 점검이 아무것도 안 잡음) | `test_summarize_bench.gd` | `test_runs_that_did_not_draw_are_flagged FAILED — Expecting: do contains '창 그리기 부족 1/5'` (2 failures) |
+| — | 되돌린 뒤 | 세 suite | `test_summarize_bench` 6/6 · `test_bench_launcher` 8/8 · `test_bench_runner_smoke` 4/4 통과(§5.1 — 15:00Z 전 실행, 그 뒤 고친 코드는 아래 검증 실행에서 다시) |

@@ -1,0 +1,6 @@
+BENCH
+     forever{change v by 1} detect=false -> step_limit steps=20000 time=60.76 ms  (3.04 us/step)
+     forever{change v by 1} detect=true -> step_limit steps=20000 time=79.34 ms  (3.97 us/step)
+     maze program x200: total steps=10400 time=56.14 ms (5.40 us/step incl. sim+detect)
+     => frame_step_budget=200 costs ~1.080 ms/frame on this machine (M4)
+PROTO RESULT: PASS passed=16 failed=0

@@ -1,0 +1,128 @@
+{
+ "qg2b_busy": {
+  "run_id": "qg2b_busy",
+  "result": "COMPLETED",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 4774,
+  "content_stats": {
+   "board_rect": [
+    608.0,
+    536.0
+   ],
+   "controller_state": "RUNNING",
+   "failed": "",
+   "frame_step_budget": 200,
+   "frames_seen": 4774,
+   "last_run_ended_by": "",
+   "last_run_failure": "",
+   "layout": "A",
+   "layout_kind": "subviewport (product)",
+   "program_nodes": 5,
+   "puzzle_mode": "run",
+   "puzzle_program": "busy",
+   "reruns": 1,
+   "stage_id": "perf_worst.s01",
+   "subviewport_px": [
+    456,
+    402
+   ],
+   "subviewport_update_frames": 4774,
+   "validation_issues": [],
+   "vm_steps_per_frame": {
+    "frames_at_budget": 87,
+    "max": 200,
+    "p50": 0,
+    "p95": 0
+   },
+   "vm_steps_this_run": 9400
+  },
+  "vm_sim_ms": {
+   "p50": 0.0,
+   "p95": 0.001,
+   "p99": 109.456,
+   "max": 111.226,
+   "frames_over_2ms": 88
+  },
+  "vm_sim_ms_budget_frames": {
+   "n": 87,
+   "median": 109.62,
+   "min": 107.712,
+   "max": 111.226
+  },
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 0.176
+  },
+  "note": "headless 에디터 바이너리, 트리 2f1700d(14:50Z, load 1.9) — CPU 계측 구간만 유효(렌더 없음). busy = 명령 없는 무한 반복(프레임마다 예산 200), worst = BENCH-01 300노드 3배속"
+ },
+ "qg2b_worst": {
+  "run_id": "qg2b_worst",
+  "result": "COMPLETED",
+  "settings": {
+   "quality": "low",
+   "measurement": "real_use",
+   "display_server": "headless",
+   "content": "scene:res://tests/performance/bench/bench_puzzle.tscn",
+   "puzzle_layout": "A",
+   "puzzle_mode": "run"
+  },
+  "frames": 171411,
+  "content_stats": {
+   "board_rect": [
+    608.0,
+    536.0
+   ],
+   "controller_state": "WAITING_PRESENTATION",
+   "failed": "",
+   "frame_step_budget": 200,
+   "frames_seen": 171411,
+   "last_run_ended_by": "",
+   "last_run_failure": "",
+   "layout": "A",
+   "layout_kind": "subviewport (product)",
+   "program_nodes": 300,
+   "puzzle_mode": "run",
+   "puzzle_program": "worst",
+   "reruns": 0,
+   "stage_id": "perf_worst.s01",
+   "subviewport_px": [
+    456,
+    402
+   ],
+   "subviewport_update_frames": 171411,
+   "validation_issues": [],
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "max": 8,
+    "p50": 0,
+    "p95": 0
+   },
+   "vm_steps_this_run": 252
+  },
+  "vm_sim_ms": {
+   "p50": 0.001,
+   "p95": 0.001,
+   "p99": 0.002,
+   "max": 4.128,
+   "frames_over_2ms": 76
+  },
+  "vm_sim_ms_budget_frames": {
+   "n": 0,
+   "median": null,
+   "min": null,
+   "max": null
+  },
+  "editor_ms": {
+   "p95": 0.001,
+   "max": 1.683
+  },
+  "note": "headless 에디터 바이너리, 트리 2f1700d(14:50Z, load 1.9) — CPU 계측 구간만 유효(렌더 없음). busy = 명령 없는 무한 반복(프레임마다 예산 200), worst = BENCH-01 300노드 3배속"
+ }
+}
