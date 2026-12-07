@@ -135,7 +135,20 @@
 
 ## 6. 실제로 돌린 명령과 결과
 
-(아래 §6.1에 단계 0 끝의 실행을 적는다)
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `python3 -I tools/ci/extract_planned_tests.py --out build/scratch/p3s/planned_before.json`(고치기 전, `6daa835`) | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` · SCN-03 `headless` · UX-A01~A11 이름 빈칸 |
+| `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?`(고친 뒤 첫 실행) | 종료 1 — `API-LAYER-USE` 1건(§2 끝 줄) → 문장 고침 |
+| 같은 명령(커밋 `7291565` 위, 마지막) | 종료 **0**, 마지막 줄 **`R1 ALL PASS`**(`checks=192 passed=192 findings=0 … known-excluded=1`) |
+| `python3 -I tools/ci/extract_planned_tests.py --out build/scratch/p3s/planned_final.json`(`7291565`) | `R4 CE 241 · MS 163 · UX 11 · TP 241 · ALL declared=656 extracted=656 ok` · **`PLANNED_TESTS RESULT: PASS total=656 r4=pass`** · 전후 비교에서 바뀐 것 = SCN-03 `headless → windowed` 하나 + UX-A 이름 11개. P3 창 모드 = ES-T05·SCN-03·UX-A03·UX-A09 |
+| `tools/ci/to 300 tools/ci/g --headless --path . --import` → `… --script res://tools/ci/check_scripts.gd`(격리 HOME, 스텁 직후) | `CHECK files=351 errors=0` |
+| `tools/ci/run_ci.sh`(커밋 전, 작업 트리 dirty) | run `20261207T080409Z-6daa835-5b9r` — `CI_VERDICT RESULT: PASS failed_checks=0`, testcase 587, G1 warn(dirty — phase 0이라 경고만) |
+| **`tools/ci/run_ci.sh`(커밋 `7291565`, 깨끗한 트리)** | run **`20261207T081143Z-7291565-ovpy`** — **`CI_VERDICT RESULT: PASS failed_checks=0`**, GdUnit4 testcase **587**(V6 xml=587 static=587), V3 `CHECK files=351 errors=0`, L1 `LAYER_CHECK RESULT: PASS violations=0 files=374`, G1 pass(`dirty=False`). C5 = not_applicable(모듈 CLI P4 — 전과 같음) |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0` |
+| `git grep -nE "/Users/\|/Volumes/" HEAD` → 이 커밋이 바꾼 97개 파일로 거름 + `git diff 6daa835 HEAD`의 더한 줄 검사 | 바뀐 파일 안 일치 2줄은 둘 다 **원래 있던** 경로 모양 설명(ARCHITECTURE §5.10 개인정보 치환 규칙·TEST_PLAN LG-T01), 이 커밋이 **더한 줄의 일치 0** |
+
+- 계획 ID 테스트는 쓰지 않았고 `@test-id` 태그도 달지 않았다(단계 2 작업자 몫). testcase 587은 기존 시험 수 그대로다(새 시험 0).
+- 관찰(도구 — 고치지 않음): 추출기는 이름 칸의 첫 `` `test_…` `` 칸 전체를 이름으로 옮겨 SCN-01·SCN-03의 `name`에 `` ` (P3) (창 모드)`` 꼬리가 붙는다(R 게이트는 이름을 대조하지 않아 판정 영향 없음 — `tools/**`는 Queen 몫).
 
 ## 7. Queen 결정 요청 · 질문
 
