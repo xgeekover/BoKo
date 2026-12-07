@@ -7,9 +7,14 @@ extends ProgramWorldPort
 
 var calls: Array[Dictionary] = []          # {"method": StringName, "args": Array} — FakeRig 관례
 var sense_script: Array[bool] = []         # 감지마다 앞에서 하나씩(비면 false)
+## (P3-E 단계 2 — 더하기만) 감지 근거 대본: sense_script와 같은 차례로 앞에서 하나씩. 비면 reason = &"scripted"·checked_cell = null
+var reason_script: Array[StringName] = []
+var checked_cell_script: Array = []        # Vector2i 또는 null
 var outcome_script: Array[CommandOutcome] = []   # 명령마다 앞에서 하나씩(비면 ok + actor_waited 이벤트 1개)
 var goal_script: Array = []                # 칸 = Array[GoalStatus]
 var commands: int = 0                      # 적용한 명령 수(= 스냅숏 tick)
+## (P3-E 단계 2 — 더하기만) 스냅숏 actor(DATA_MODEL §10.5 꼴 — 한 단계 정보 "보코" 칸 시험용). 비면 {}
+var actor: Dictionary = {}
 var _goal_calls: int = 0
 
 
@@ -18,7 +23,8 @@ func sense(sensor: StringName) -> SenseResult:
 	var r := SenseResult.new()
 	r.sensor = sensor
 	r.value = sense_script.pop_front() if not sense_script.is_empty() else false
-	r.reason = &"scripted"
+	r.reason = reason_script.pop_front() if not reason_script.is_empty() else &"scripted"
+	r.checked_cell = checked_cell_script.pop_front() if not checked_cell_script.is_empty() else null
 	r.tick = commands
 	return r
 
@@ -56,6 +62,7 @@ func snapshot() -> BoardSnapshot:
 	calls.append({"method": &"snapshot", "args": []})
 	var s := BoardSnapshot.new()
 	s.tick = commands
+	s.actor = actor.duplicate(true)
 	return s
 
 
