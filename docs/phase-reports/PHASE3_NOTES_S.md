@@ -183,3 +183,45 @@ Queen이 단계 0 diff를 받아들이고 CR·질문에 답했다. 변경 이력
 
 - 판 올림: ARCHITECTURE 0.9.6 · CODING_ENGINE 0.4.1 · UI_UX_SPEC 0.4.4 · TEST_PLAN 0.7.8(DATA_MODEL·PERFORMANCE_PLAN은 이번 결정에 해당 없음). WF-06·WF-08 변경 이력 줄.
 - **R1 REF-D 주의**: R1의 REF-D("D-0xx ⊆ BRIEF")는 BRIEF 표에 없는 D 번호를 모든 문서에서 찾는다. 지시대로 BRIEF를 건드리지 않았으므로 이 브랜치에서는 "D-057" 인용이 BRIEF에 D-057 행이 생길 때까지 REF-D 발견으로 잡힌다 — §6.2에 실행 결과와, BRIEF에 D-057 행만 더한 사본에서 R1이 통과하는지 확인한 결과를 적는다.
+
+## 9. 단계 1 — 척추 (PHASE3_PLAN 단계 1 행)
+
+### 9.1 실제 / 아직 스텁
+
+| 대상 | 실제(척추) | 아직 스텁(소유) |
+|---|---|---|
+| `core/data/blocks/blocks.json` | blocks.catalog.json 30종 그대로(`x_source` 설명만) | — |
+| 블록 아이콘 `assets/ui/icons/blocks/*.svg` | 30개 자체 제작 + `.import`(기본 `svg/scale=1.0` — UI_UX_SPEC §7.6의 2.0안은 화면 확인 뒤 P3-F) | — |
+| `localization/{ko,en}/blocks.json` | `core.block.*` 99키(이름 30·한 줄 설명 30·학습 설명 30·입력칸 라벨 9) | 문구 최종(UI_UX_SPEC 담당 — 단계 2부터 A 소유) |
+| `assets/THIRD_PARTY.md` | "자체 제작" 목록(경로 접두어 3) | PS-T08 시험 구현(P3-D) |
+| BlockDefinition | `from_dict`(꼴 검사)·`to_dict`(정규형)·`handler_key` | 값 규칙 REG-01~16(P3-A) |
+| BlockRegistry | `register`·`register_catalog`(전부 아니면 전무)·`freeze`·조회 7개 | REG 규칙·`can_place`·`can_place_in_input`·`build_palette`(P3-A) |
+| ProgramNode·ProgramModel | 읽기: `from_dict`(너그러움)·`to_dict`(원본)·`empty`·`duplicate_deep`·`find_node`·`address_of`·`count_blocks`·`count_block`·`node_count`·`max_depth` (+ 보조 `get_main`·`get_functions`·`get_variables`) | `apply`·`can_apply`·`drop_targets`·undo/redo·`set_read_only`·커서·ED-L1(P3-A) |
+| VariableDecl·PaletteSpec·ExecutionLimits·ValidationContext | `from_dict`/`to_dict`·`core_defaults`·`merge`(범위 밖 = `STAGE_LIMITS_INVALID`)·LIM-2 상수·`for_stage` | — |
+| DATA_MODEL §10 값 객체 | Command·SenseResult·SimulationEvent·CommandOutcome·BoardSnapshot(정규 직렬화·`state_key(L)`)·FailureInfo·ValidationIssue·GoalStatus·TraceEntry·RunReport·StageResult — 전부 `to_dict`/`from_dict` | 채우는 쪽(VM·보드·컨트롤러·평가 — E·B) |
+| FailureCodes·ValidationCodes·SimulationEventTypes | 16·34(구조 22 + 의미 12, 경고 8)·16 | — |
+| TimedPlatformRule | `is_solid`·`state_at`·`cycle_lcm`(TP-8) | — |
+| CommandDispatcher | CD-1~5 전부 | — |
+| InstantPresenter·VirtualClock(제품 코드) | 전부(LIM-T6 표) | — |
+| CompositionRoot | blocks.json 등록·freeze·실패 = boot_errors | mechanics.json(P3-B) |
+| 대역 5종 | ProgramBuilder·BoardFixtures(`simulation`은 `BoardSimulation.from_stage` 감싸개 — P3-B 뒤 실제)·RecordingPresenter·ScriptedWorld·RecordingRig | — |
+| 그 밖 단계 0 스텁 | — | ProgramValidator·ProgramInterpreter·ExecutionController·ExecutionDebugger·HeadlessRunner·BoardSimulation·MechanicRegistry·StageEvaluator·StarRater(P4)·AttemptInfo.to_facts·표현 경계 전부 |
+
+시험(계획 ID 없음 — `@test-id` 0): `tests/unit/domain/coding/test_spine_messages.gd`(11 — 값 객체 왕복·정규 직렬화·코드 표) ·
+`test_spine_blocks.gd`(7 — 실제 blocks.json·아이콘·카탈로그 키·조립 루트) · `test_spine_program.gd`(8 — 프로그램 읽기·팔레트·한도·구름 규칙·보드 견본) ·
+`tests/unit/application/coding/test_spine_dispatch.gd`(8 — CD-1~5·InstantPresenter·VirtualClock·대역). 남의 시험 1개 고침:
+`tests/unit/application/ports/test_port_contracts.gd` — P1 "스텁은 not_implemented" 기대(빈 한도·빈 카탈로그)를 척추의 형식 오류 코드로(이름도 `test_p1_stub_types_reject_empty_input`).
+
+### 9.2 척추가 더한 공개 보조(정본에 없는 이름 — 기록 요청)
+
+시그니처 계약(단계 0)은 그대로 두고 **더하기만** 했다. 정본에 올릴지 Queen 판단을 구한다(Q-6).
+`MsgCodec`(새 domain 클래스 — §10 비교 규칙: Cell `[x, z]`·정수·null 빼기·정규 직렬화) · `BoardSnapshot.canonical_string()`·**`state_key(cycle_lcm)`**(TP-7 정의를 그대로 구현 — BoardSimulation.state_key()가 이것을 돌려주면 "별도 직렬화 금지"가 코드로 지켜진다) · `FailureInfo.make(code, node_id)`·`ValidationIssue.make(code, node_id, args)`·`VariableDecl.make(...)` · `BlockDefinition.handler_key()` · `PaletteSpec.has_block()` · `ProgramModel.get_main/get_functions/get_variables()` · `ExecutionLimits` LIM-2 상수(`MAX_NODES` 300 …) · `CommandDispatcher.logger`(선택)·`discarded`·`get_generation()`·`get_pending_kind()` · `InstantPresenter` LIM-T6 상수·`get_speed()` · 대역 보조(`count()`·`BoardFixtures.stage_dict()`·`simulation(…, mechanics = null)`).
+
+### 9.3 새 계약 변경 요청 · 질문
+
+| # | 무엇 | 사실 | 제안 |
+|---|---|---|---|
+| CR-19 | 블록 이름·한 줄 설명 길이(CODING_ENGINE §1.3 ↔ UI_UX_SPEC §1.3 UX-R12) | ko 이름 상한 8자를 넘는 정본 이름 2개: `repeat_until` "~할 때까지 반복"(9) · `sense_goal` "목표에 도착했나?"(9) — 정본 그대로 넣었다(UX-A07이 P3에서 잡는다). ko 한 줄 설명(상한 30) 10개가 넘어 §1.3 원문은 `help`에 두고 `desc`는 첫 문장(6)·척추 축약(interact·sense_item·sense_goal·function_call 4) | 이름: "될 때까지 반복"(8)·"목표에 왔나?"(7) 같은 줄임을 CE §1.3에 정하거나 UX 상한 예외를 둔다. 설명: CE §1.5에 "desc ≤ 30자(넘으면 첫 문장), 전문 = help" 한 줄 |
+| CR-20 | CE §13.0 쓰는 법 `const P := ProgramBuilder` | 파싱 오류("isn't a constant expression") — 실측 | 이번 커밋에서 CE §13.0 문구를 `const P := preload("res://tests/support/program_builder.gd")`로 고쳤다(뜻 불변 — 확인만) |
+| Q-6 | §9.2 보조 이름들 | 정본에 없음 | 특히 `BoardSnapshot.state_key(cycle_lcm)`·`MsgCodec`를 DATA_MODEL §10.5·§14(또는 AR §5.2)에 올릴지 |
+| Q-7 | 함수 프리셋 이름 `core.func.preset_a~h`(blocks.json `function_define.label_key` enum 값 8개) | 어느 Core 카탈로그에도 아직 없다(CE §1.5: 프리셋 이름 문장은 UI_UX_SPEC·GAME_DESIGN이 채움). 척추 범위는 `core.block.*`라 넣지 않았다 | 어느 작업자·파일이 넣을지(A의 blocks.json 또는 F의 editor.json) |
