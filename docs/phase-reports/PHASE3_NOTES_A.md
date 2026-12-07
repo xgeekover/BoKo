@@ -110,8 +110,10 @@
 | `git archive b9f5d16 docs …`로 뽑은 사본에서 R1 | 종료 0, `R1 ALL PASS`(192/192) — CE v0.4.2 편집이 R1을 깨지 않음 |
 | `tools/ci/run_ci.sh --phase 3` — **기준** `ff8976c`(깨끗한 트리) | run `20261207T093805Z-ff8976c-wo9e` — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1** `required=428 missing=301` · **R3** `not_executed=5`(IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 — 모두 `(windowed)`, `--windowed` 없이 돌면 늘 남는 P1·P2 창 모드 ID). 그 밖 V1~V11·PI·L1·T1·R2·R4·R5·G1 pass. **C6 = 409,263 ms**, GdUnit testcase 621 |
 | `python3 build/scratch/p3a/mutate.py` | 변이 9개 모두 해당 시험 실패(§6), 끝에 `core dirty after: ''` |
+| R1(문서) 메모 커밋 `27cc635` 뒤 | 종료 1 — **API-USE 1건**(이 메모가 정본에 없는 메서드를 `클래스.메서드(` 꼴로 적음) → `a2cd4f6`에서 풀어 써 종료 0, `R1 ALL PASS`(192/192) |
+| **`tools/ci/run_ci.sh --phase 3` — P3-A `a2cd4f6`(깨끗한 트리)** | run **`20261207T094738Z-a2cd4f6-h5kp`** — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1** `required=428 missing=223`(= 301 − 78, 내 ID 0) · **R3** `not_executed=5 failed=0`(기준과 같은 창 모드 P1·P2 5개, 내 ID 0). 그 밖 V1~V11·PI·L1(`violations=0 files=387`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2(`dup=0 orphan=0 placement=0`)·R4·R5·G1(`commit=a2cd4f63f2da dirty=False`) pass. V3 `CHECK files=364 errors=0`, GdUnit testcase **700**(V6 xml=700 static=700 — 621 + 79). `required_tests.json`: `missing_in_source`·`not_executed`·`failed`에 REG·PM·PV 0개, `failed = []` |
 
-**P3-A 커밋의 run_ci**: (이 메모 커밋을 깨끗한 트리로 돌린 결과를 다음 메모 커밋에 적는다)
+**C6 소요 시간(전 → 후)**: **409,263 ms(`ff8976c`) → 560,542 ms(`a2cd4f6`)**. 늘어난 151 s 중 내 세 스위트는 **1,272 ms**(REG 224 · PM 398 · PV 650 — C6 로그의 스위트별 Statistics). 나머지는 서브프로세스를 띄우는 도구 시험에서 났다(`test_layer_rules` 18.0 s → 93.0 s, `test_bench_launcher` 11.9 → 19.6 s, `test_ci_selftest`·`test_scene_perf_check`·`test_asset_check` 각 +5~7 s) — 같은 기계에서 다른 작업자 worktree가 동시에 돌던 때라 부하 흔들림으로 본다(같은 스위트 두 번 측정이 아니라 판정은 하지 않음). TEST_PLAN "실측 × 5"(단계 6 H 실측)에는 내 몫 ≈ 1.3 s만 더하면 된다.
 
 ## 8. 다음 작업자에게
 
