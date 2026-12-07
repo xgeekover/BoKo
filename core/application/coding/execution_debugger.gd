@@ -6,7 +6,8 @@ extends RefCounted
 ## 키 규칙: 조건 설명 reason_key = `core.debug.<CE §9.3 표의 키>`(전체 키 — 화면이 그대로 번역), 실패·경고 = FailureInfo 키,
 ## 검증 = core.validate.<code>. 머리말(cheer_key)·변형 힌트(tip_key) 규칙은 explain() 주석(메모 N-E03·N-E04).
 ## C6-1(P3-I 단계 6): 목표 진행(get_goal_status)·한 단계 정보의 박자·보코·다음 박자 구름은 **표현까지 끝난 상태** 기준 — 컨트롤러가
-## 명령 표현이 끝났을 때만 on_outcome을 부르고, 그때(와 IDLE의 clear) 월드에서 읽어 둔다. 화면은 월드 포트를 받지 않는다(R-α A3).
+## 명령 표현이 끝났을 때 on_outcome(presented = true)을 부르고, 그때(와 IDLE의 clear)만 월드에서 읽어 둔다(디스패치 때의
+## on_outcome(presented = false)은 결과·경고만). 화면은 월드 포트를 받지 않는다(R-α A3).
 
 signal trace_appended(entry: TraceEntry)
 signal step_info_changed(info: StepInfo)
@@ -65,8 +66,9 @@ var _call_stack: PackedStringArray = PackedStringArray()
 var _last_events: Array[SimulationEvent] = []
 var _last_warning: FailureInfo = null
 var _command_entries: Dictionary = {}       # command seq → TraceEntry(결과는 on_outcome이 채운다)
+var _recorded_seq: int = -1                 # 결과를 기록한 마지막 명령 seq(디스패치 때·표현 완료 때 두 번 와도 한 번만)
 var _cheer_index: int = 0
-# --- 표현 기준 상태(C6-1) — 컨트롤러는 명령 표현이 끝났을 때만 on_outcome을 부른다. IDLE(clear)·on_outcome 때 월드에서 읽어 둔다 ---
+# --- 표현 기준 상태(C6-1) — IDLE(clear)·표현 완료 on_outcome(presented = true) 때만 월드에서 읽어 둔다 ---
 var _exploring: bool = false                # 해 보기(즉시 실행) 중 — 목표 진행을 갱신하지 않는다(칩은 실행 전 값, IX-R2)
 var _shown_goals: Array[GoalStatus] = []
 var _shown_tick: int = 0
@@ -160,24 +162,28 @@ func on_step(result: StepResult, vm: ProgramInterpreter) -> void:
 	_notify_step_info()
 
 
-## 명령 하나의 표현이 끝났다(컨트롤러 — C6-1): 실행 기록의 결과·지나간 길·방금 일어난 일 + 표현 기준 상태(박자·보코, 해 보기가
-## 아니면 목표 진행)를 지금 월드에서 읽어 둔다
-func on_outcome(command: Command, outcome: CommandOutcome, world: ProgramWorldPort) -> void:
+## 명령 하나의 결과(CE §9.6). presented = true(기본 — 정본 시그니처의 뜻): **표현이 끝났다**(C6-1) — 결과를 아직 안 받았으면 기록하고,
+## 표현 기준 상태(박자·보코, 해 보기가 아니면 목표 진행)를 지금 월드에서 읽어 둔다(DBG-G1·G4).
+## presented = false(P3-I 단계 6 — 변경 요청): 컨트롤러가 **디스패치 때** 결과만 먼저 넘긴다 — 실행 기록의 결과·지나간 길·방금 일어난 일·
+## 경고는 표현이 시작될 때 화면이 같이 보이게(경고 "콩!" 말풍선은 부딪히는 연출과 함께 — UI_UX_SPEC §6.9), 표현 기준 상태는 그대로.
+## 같은 명령(seq)의 결과는 한 번만 기록한다(InstantPresenter는 완료가 디스패치 안에서 먼저 온다)
+func on_outcome(command: Command, outcome: CommandOutcome, world: ProgramWorldPort, presented: bool = true) -> void:
 	if world != null:
 		bind_world(world)
-	if outcome == null:
+	var seq: int = command.seq if command != null else -1
+	if outcome != null and (command == null or seq != _recorded_seq):
+		_recorded_seq = seq
+		if command != null and _command_entries.has(seq):
+			var e: TraceEntry = _command_entries[seq]
+			e.outcome = outcome.status
+			_command_entries.erase(seq)
+		for ev: SimulationEvent in outcome.events:
+			if ev != null and PATH_EVENTS.has(ev.type) and typeof(ev.data.get("to", null)) == TYPE_VECTOR2I:
+				_path.append(ev.data["to"])
+		_last_events = outcome.events.duplicate()
+		_last_warning = outcome.warning
+	if presented:
 		_capture_shown(not _exploring)
-		return
-	if command != null and _command_entries.has(command.seq):
-		var e: TraceEntry = _command_entries[command.seq]
-		e.outcome = outcome.status
-		_command_entries.erase(command.seq)
-	for ev: SimulationEvent in outcome.events:
-		if ev != null and PATH_EVENTS.has(ev.type) and typeof(ev.data.get("to", null)) == TYPE_VECTOR2I:
-			_path.append(ev.data["to"])
-	_last_events = outcome.events.duplicate()
-	_last_warning = outcome.warning
-	_capture_shown(not _exploring)
 	_notify_step_info()
 
 
@@ -329,6 +335,7 @@ func _clear_run() -> void:
 	_last_events.clear()
 	_last_warning = null
 	_command_entries = {}
+	_recorded_seq = -1
 
 
 # =====================================================================================

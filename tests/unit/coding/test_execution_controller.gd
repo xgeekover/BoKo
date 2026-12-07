@@ -1278,6 +1278,8 @@ func test_goal_status_and_step_info_follow_presentation() -> void:
 	assert_bool(dbg.get_goal_status()[0].satisfied).is_false()        # 표현 전 — 칩은 아직
 	assert_int(dbg.get_step_info().tick).is_equal(0)
 	assert_that(dbg.get_step_info().actor.get("cell")).is_equal(Vector2i(0, 0))
+	assert_int(dbg.get_step_info().last_events.size()).is_greater(0)  # 결과(방금 일어난 일·경고)는 연출과 함께 — 디스패치 때(presented = false)
+	assert_str(String(dbg.get_trace()[0].outcome)).is_equal("ok")
 	h.rp.complete_next()
 	assert_bool(dbg.get_goal_status()[0].satisfied).is_true()
 	assert_int(dbg.get_step_info().tick).is_equal(1)

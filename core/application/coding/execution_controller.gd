@@ -9,7 +9,8 @@ extends RefCounted
 ## 모든 길은 run_finished를 정확히 1회(EC-END2·3). 시간(LIM-T): tick() 시작의 경과는 250 ms로 자르고 완료 지점은 자르지 않으며,
 ## 누적 = Σ 경과 × 속도(1배속 환산). 일시정지 이유가 있으면(PAUSED·이유 있는 WAITING) 세지 않는다. 표현 감시(EC-W1·W2)도 같은 누적.
 ## P3-I 단계 6(Queen D-065): tick 안 시간 상한 frame_time_cap_ms(C6-4 — 단계 예산과 함께, 0 = 끔) · ENDING 감시(C6-3 — 결과 연출 완료가
-## 안 오면 outcome_presentation_timeout) · 디버거는 표현이 끝났을 때만 명령 결과를 받는다(C6-1) · prepare가 디버거를 지운다(A2).
+## 안 오면 outcome_presentation_timeout) · 디버거의 표현 기준 상태는 표현이 끝났을 때만 갱신(C6-1 — 결과·경고는 디스패치 때) ·
+## prepare가 디버거를 지운다(A2).
 
 enum State { IDLE, RUNNING, STEPPING, PAUSED, WAITING_PRESENTATION, ENDING, SUCCEEDED, FAILED, STOPPED, CLOSED, EXPLORED }
 signal state_changed(state: State)
@@ -528,15 +529,17 @@ func _dispatch(command: Command) -> void:
 	_note_outcome(command, outcome)
 
 
-## 명령 결과의 경고 기록 — 디스패치가 돌려준 때와 완료 통지 중 먼저 오는 쪽에서 한 번(표현 중 stop해도 보고서에 남는다).
-## 디버거(on_outcome)는 **표현이 끝났을 때**만 받는다(C6-1 — 목표 진행·한 단계 정보·발자국 = 표현 기준): 완료 통지 · 감시 시간 초과(EC-W1) ·
-## 정지(_halt) · 표현 대기 중 시간 한도(A7) — 뒤의 셋은 sync_to로 보드를 시뮬레이션 자리로 맞춘 뒤
+## 명령 결과 기록(경고·디버거의 결과 몫) — 디스패치가 돌려준 때와 완료 통지 중 먼저 오는 쪽에서 한 번(표현 중 stop해도 보고서에 남는다).
+## 디버거에는 결과만 먼저 넘긴다(presented = false — 경고 말풍선·방금 일어난 일이 연출과 함께). **표현 기준 상태**(목표 진행·박자·보코 —
+## C6-1)는 표현이 끝났을 때의 on_outcome(presented = true)만 바꾼다: 완료 통지 · 감시 시간 초과(EC-W1) · 정지(_halt) · 표현 대기 중
+## 시간 한도(A7) — 뒤의 셋은 sync_to로 보드를 시뮬레이션 자리로 맞춘 뒤
 func _note_outcome(command: Command, outcome: CommandOutcome) -> void:
 	if command == null or _noted_seq == command.seq:
 		return
 	_noted_seq = command.seq
 	if outcome != null and outcome.warning != null:
 		_warnings.append(outcome.warning)
+	_debugger.on_outcome(command, outcome, _world, false)
 
 
 func _on_command_completed(generation: int, command_seq: int, outcome: CommandOutcome) -> void:

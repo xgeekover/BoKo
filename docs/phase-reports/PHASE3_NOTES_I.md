@@ -41,7 +41,7 @@
 
 | 계약 | 구현 | 상태 |
 |---|---|---|
-| **C6-1** | 디버거 `get_goal_status` = **표현까지 끝난 상태**(CE DBG-G1~G4). 고친 원인: 컨트롤러가 디버거 `on_outcome`을 **디스패치가 돌려준 때**(표현 전 — 시뮬레이션은 이미 한 명령 앞)에 불렀다(P3-L N-L-5와 같은 진단). 이제 `on_outcome`은 ① 완료 통지(EC-SEQ1 — EC-W1 감시 완료 포함) ② 정지(`_halt` — `sync_to`로 맞춘 뒤) ③ 표현 대기 중 시간 한도(A7 — `sync_to` 뒤)에서만. 경고 기록(`_warnings`)은 예전처럼 먼저 오는 쪽(표현 중 stop해도 보고서에 남음). 디버거는 `on_outcome`·IDLE `clear()` 때 월드에서 박자·보코·(해 보기가 아니면) 목표 진행을 읽어 둔다 — `StepInfo.tick`·`actor`·`next_tick_cloud`도 그 값(DBG-G4). 해 보기 실행은 목표 진행을 갱신하지 않는다(DBG-G3 — 디버거 `begin_run`의 네 번째 선택 인수 `exploration`, 변경 요청 §8 ①). 값은 사본 | 완료 |
+| **C6-1** | 디버거 `get_goal_status` = **표현까지 끝난 상태**(CE DBG-G1~G4). 고친 원인: 컨트롤러가 디버거 `on_outcome`을 **디스패치가 돌려준 때**(표현 전 — 시뮬레이션은 이미 한 명령 앞)에 불렀고 디버거가 박자·보코를 질의 때 지금 월드에서 읽었다(P3-L N-L-5와 같은 진단). 이제 **표현 기준 상태**(목표 진행·`StepInfo.tick`·`actor`·`next_tick_cloud` — DBG-G4)는 `on_outcome`(presented = true — 정본 시그니처의 기본 뜻)에서만 월드에서 읽는다: ① 완료 통지(EC-SEQ1 — EC-W1 감시 완료 포함) ② 정지(`_halt` — `sync_to`로 맞춘 뒤) ③ 표현 대기 중 시간 한도(A7 — `sync_to` 뒤) + IDLE `clear()`. 디스패치 때는 `on_outcome`(presented = false)으로 **결과만**(실행 기록 결과·발자국·방금 일어난 일·경고) 넘긴다 — 경고 "콩!" 말풍선이 부딪히는 연출과 함께 뜨게(N-I-08). 해 보기 실행은 목표 진행을 갱신하지 않는다(DBG-G3 — 디버거 `begin_run`의 네 번째 선택 인수 `exploration`). 값은 사본. 새 선택 인수 둘 = 변경 요청 §8 ① | 완료 |
 | **C6-3** | `tick()`이 ENDING에서도 돈다 → 결과 연출 감시만(EC-W3): 잘린 dt(250 ms) 누적, 문턱 `max(8000, 8000/속도)` "넘으면", 일시정지 이유가 있으면 안 셈, 시간 한도는 안 셈(LIM-T3). 넘으면 warn `outcome_presentation_timeout` → `outcome_presented(g)`와 같은 처리(SUCCEEDED/FAILED + `run_finished` 1회). ENDING 진입(`_conclude`)에서 감시를 0부터 걸고 기준 시각을 다시 잡으며, 끝난 실행의 일시정지 이유를 비운다(N-I-02) | 완료 |
 | **C6-4** | `ExecutionLimits.frame_time_cap_ms: float`(제품 2.0, 0 = 끔, Core 기본만 — `FIELDS` 밖이라 스테이지 JSON이 쓰면 `STAGE_LIMITS_INVALID`, `merge`는 바탕 한도의 값을 옮긴다 — P3-L N-L-7 확인 거리 해소). `tick()` 루프: 루프 앞 `t0 = now_msec()`, 단계마다 `now − t0 ≥ cap`이면 그 tick을 끝냄(CE §6.7 의사 코드 그대로 — 1 ms 해상도, Queen 알림 ④ 수용). HeadlessRunner는 받은 한도의 **사본**에 0(호출자 객체 불변) | 완료 |
 | **C6-5** | BoardSimulation **상태 세대** `_state_gen`(④ 단조 — `apply_command`·`restore`·불러오기에서 +1, 줄지 않음) + 캐시 `_key_cache`·`_key_cache_gen`·`_key_cache_lcm`(③ 파생 캐시). `state_key()` = 같은 세대·같은 L이면 지난 문자열, 아니면 `snapshot().state_key(L)` 새로(VM-E2e). SIM-T53 분류 표에 새 필드 4개를 넣었다 | 완료 |
@@ -66,6 +66,12 @@
 - **N-I-04 A12 리터럴 범위 = VM-V4 정수 범위(±9999)**: 블록 정의의 리터럴 범위(`value_number.value` −99~99)는 검증기 몫(`param_out_of_range`)으로 두고, VM은 넘침 없음(VM-V5)의 전제인 ±9999만 본다(`message_args` = {value, min −9999, max 9999}, `input` 없음). 명령·반복 입력의 리터럴은 이미 `_resolve_input`이 입력 범위로 보고 있었다(CE VM-V7 v0.4.5 "식 결과·리터럴"과 같음).
 - **N-I-05 목표 문장 인수 값 = 메커닉 id**: CE §10.3 v0.4.5 — `item` = 대상 종류(`entity_type`). deliver도 같은 꼴: `item` = 건넬 물건 종류(`package` …), `npc` = 받는 엔티티의 메커닉 id(`npc`). 화면은 `core.mechanic.<id>.name`으로 번역해 넣는다(§8 ③). NPC 고유 이름(월드 NPC `name_key`)은 보드가 모른다 — 지금은 "친구".
 - **N-I-06 C6-4 첫 단계**: CE §6.7 의사 코드대로 첫 단계 앞에서도 상한을 본다(실제 시계는 첫 확인이 0 ms라 첫 단계는 돈다). 상한은 Core 상수 2.0뿐이라 1 ms 아래 값으로 진행이 멈추는 일은 없다.
+- **N-I-08 디버거 `on_outcome` 두 번(결과 = 디스패치 때, 표현 기준 상태 = 표현 완료 때)**: 처음에는 `on_outcome`을 표현 완료 때만 불렀더니
+  CI(run `20261207T171419Z-5287675-ntpx`)에서 **IT-LO-03 실패** — 부딪힌 명령이 프로그램 마지막이면 경고가 표현 완료 뒤에야 오고 곧바로
+  결과 확정 → 실패 패널이 말풍선을 접어, 실행 중 경고 말풍선이 한 번도 안 보였다(UI_UX_SPEC §6.9 "실행 중 표시"와도 어긋남). 그래서
+  네 번째 선택 인수 `presented`(기본 true = 정본 뜻)를 두고 컨트롤러가 디스패치 때 false로 결과만 먼저 넘긴다(같은 seq는 한 번만 기록 —
+  InstantPresenter는 완료가 먼저 온다). 목표 진행·박자·보코는 그대로 표현 완료 기준(DBG-G1·G4). 발자국(`get_path_cells`)은 예전처럼 디스패치
+  기준이다(정본 DBG-G에 없음 — 화면이 연출에 맞추고 싶으면 P3-J·P3-N 결정). 변이 M14·M25.
 - **N-I-07 vm_profile L2와 C6-4**: 측정 도구 `vm_profile.gd`의 L2는 HeadlessRunner 본문을 옮겼지만 한도를 `core_defaults()`(이제 상한 2.0)로 만든다 — VirtualClock이 tick 안에서 흐르는 **명령 있는** 프로그램(maze·nested_12)은 명령마다 tick이 끊겨 루프 수가 는다(단계당 값에 tick 고정 비용이 조금 더 얹힘). 명령 없는 프로그램(no_command_loop·sense_worst·forever_change*)은 영향 없음. 도구는 P3-K 소유라 고치지 않았다(§8 ④).
 
 ## 4. M1 — 전·후 마이크로 벤치(`vm_profile.gd` reps 100 · `vm_microbench.gd` reps 1000, headless, M4, 다른 Godot 0)
@@ -77,28 +83,33 @@
 |---|---|---|
 | **전** | 16:39:45~16:43:55 · 1.56 → 2.16 → 2.08 | `565e9fe`(고치기 전) |
 | 중간(참고) | 16:46:06~16:47:29 · 1.37 → 2.00 | C6-5 + C6-4만 |
-| **후** | (§4.1 끝 — 최종 커밋에서 다시) | 최종 |
+| **후** | 17:05:01~17:07:25 · 2.10 → 2.34 → 2.04 · 다른 Godot 0 | C6-5·C6-4·C6-1·VM-P3 전부(정본 맞춤 전 트리 — 뒤의 정본 맞춤은 상한 비교 `≥`·목표 인수 값·디버거 결과 시점뿐이라 벤치 경로 영향 없음) |
+| 후(참고 — 커밋 `0263217`) | 17:11:26~17:14:03 · 1.98 → 3.20 → 3.46 · **다른 작업자 Godot 1개 동시 실행**(조용한 값 아님) | 같은 코드 + 정본 맞춤 — §4.1 |
 
 µs/단계(L2 = 제품 조립 tick 루프만 — P3-M §4 표와 같은 열):
 
 | 프로그램 | 전 L0 / L1 / L1s / **L2** | 중간 L2 | 후 L0 / L1 / L1s / **L2** |
 |---|---|---|---|
-| maze (57) | 19.83 / 28.21 / 33.16 / **30.64** | 31.07 | (후) |
-| sense_worst (1,641) | 9.28 / 16.52 / 18.95 / **17.43** | 17.10 | (후) |
-| no_command_loop (3,241) | 7.30 / 11.34 / 15.96 / **11.79** | 12.01 | (후) |
-| nested_12 (23) | 8.92 / 13.84 / 20.15 / **15.52** | 15.89 | (후) |
-| forever_change 2×1 (10,000) | 14.14 / 18.86 / 23.88 / **20.00** | 13.19 | (후) |
-| **forever_change 최악 보드 16×16·엔티티 128** (10,000) | 537.27 / 546.85 / 589.20 / **549.67** | **20.87** | (후) |
+| maze (57) | 19.83 / 28.21 / 33.16 / **30.64** | 31.07 | 19.06 / 28.94 / 33.51 / **32.38**(N-I-07) |
+| sense_worst (1,641) | 9.28 / 16.52 / 18.95 / **17.43** | 17.10 | 8.59 / 15.72 / 17.13 / **16.42** |
+| no_command_loop (3,241) | 7.30 / 11.34 / 15.96 / **11.79** | 12.01 | 6.54 / 10.47 / 13.70 / **11.41** |
+| nested_12 (23) | 8.92 / 13.84 / 20.15 / **15.52** | 15.89 | 7.97 / 13.01 / 17.31 / **14.83** |
+| forever_change 2×1 (10,000) | 14.14 / 18.86 / 23.88 / **20.00** | 13.19 | 7.42 / 11.74 / 14.54 / **12.54** |
+| **forever_change 최악 보드 16×16·엔티티 128** (10,000) | 537.27 / 546.85 / 589.20 / **549.67** | **20.87** | 14.88 / 18.62 / 21.45 / **20.82** |
 
 연산 단가(µs): `world.state_key()` 최악 보드 **1,563.17 → 0.95**(같은 세대 재사용) · 6×6 16.85 → 0.14 · `vm._state_key()`(6×6) 21.30 → 4.15 · `vm.get_call_stack` 0.415 → 0.107(VM-P3) · `dbg.get_step_info`(maze) 4.39 → 2.70(스냅숏 없음 — C6-1) · `world.evaluate_goals` 1.77 → 2.42(목표 문장 인수 사전 — Q6).
-BENCH-07(`vm_us_per_step`, 1000회): 전 maze 34.01 · nested_12 34.11 · no_command_loop 12.09 · sense_worst 17.25 → worst 34.11 · `frame_step_budget_low` 58. 후 — §4.1.
+BENCH-07(`vm_us_per_step`, 1000회): 전 maze 34.01 · nested_12 34.11 · no_command_loop 12.09 · sense_worst 17.25 → worst 34.11 · `frame_step_budget_low` 58 /
+후 maze 34.74 · nested_12 31.44 · no_command_loop 11.30 · sense_worst 16.45 → worst 34.74 · `frame_step_budget_low` 57(실행마다 준비 비용 maze 142 → 177 µs —
+prepare가 디버거를 지우고 처음 목표 진행을 읽음(A2·C6-1) + HeadlessRunner 한도 사본(C6-4)).
 
 해석: 최악 보드 명령 없는 반복의 단계 비용 **549.7 → 약 21 µs**(×26 — 열쇠의 보드 몫이 세대 캐시로 0). 예산 200단계 프레임 = 약 4.2 ms(M4)이고, 이제 C6-4 상한 2.0 ms가 프레임을 묶는다(실제 퍼즐 `--puzzle-program=busy` 프레임 측정은 P3-K의 M1 전·후 측정 몫 — 이 메모는 마이크로 벤치만). 남은 최악 보드 몫(작은 보드 L0 7~8 µs 대비 +7 µs)은 VM 열쇠 문자열 연결(보드 몫 문자열이 길다)·사전 해시다 — VM-P1 (b)(바뀌는 상태만)는 측정이 요구할 때만(Q1).
 BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값이라(P3-M §4 ⑤) 열쇠 캐시가 거의 안 보인다 — VM-P5(P3-K) 뒤에 비교.
 
-### 4.1 후(최종 커밋)
+### 4.1 후(참고 — 커밋 `0263217`, 조용하지 않음)
 
-(아래 §7에서 채움)
+17:11~17:14Z, 다른 작업자의 GdUnit Godot이 함께 돌았다(load 1.98 → 3.46) — 표 근거로 쓰지 않는다: L2 maze 33.84 · sense_worst 16.61 · no_command_loop 11.35 ·
+nested_12 16.74 · forever_change 13.82 · **최악 보드 22.63**(L0 16.57 · L1s 23.53) · BENCH-07 worst 38.55(maze) · `frame_step_budget_low` 51. 방향은 같다
+(최악 보드 549.7 → 20~23 µs/단계). 실제 퍼즐 프레임 전·후(`--puzzle-program=busy`)는 P3-K(조용한 때).
 
 ## 5. 재현 시험(PLAUSIBLE — 먼저 쓰고 고치기 전 코드에서 실패 확인)
 
@@ -114,7 +125,7 @@ BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값�
 ## 6. 변이 표(고친 결함을 다시 넣음 → 새 시험 실패 확인, 코드는 되돌림)
 
 도구: 스크래치 변이 실행기(파일 한 곳을 바꿈 → 그 suite만 headless 실행 → 대상 시험 FAILED 확인 → 원본으로 되돌림, 한 번에 변이 하나).
-17:08~17:11Z(커밋 `c0b0382` 트리, 시작 load 1.62) · **25개 모두 잡힘** · 끝난 뒤 `git status` 깨끗(코드 되돌림 확인).
+17:08~17:11Z(커밋 `c0b0382` 트리, 시작 load 1.62) · **25개 모두 잡힘** · 끝난 뒤 `git status` 깨끗(코드 되돌림 확인). N-I-08 고친 뒤 C6-1 쪽 5개(M06·M14·M15·M16 + 새 M25)를 다시 돌려 모두 잡힘(17:3x Z).
 
 | # | 결함·고침 | 변이 | 잡은 시험 | 실패 출력(한 줄) |
 |---|---|---|---|---|
@@ -132,7 +143,8 @@ BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값�
 | M11 | A12 | 리터럴 범위 확인 끔 | `test_unvalidated_literal_out_of_range_faults` | `Expecting: 'faulted' but was 'finished'` |
 | M12 | Q6·R-β ⑤ | `goals_not_met_failure`가 목표 문장 인수를 안 합침 | `test_goals_not_met_message_placeholders_are_filled` | `ko core.fail.goals_not_met.reach → 깃발까지 {n}칸 남았어!` |
 | M13 | Q6 | reach 거리 `n` 계산 빠짐 | 같은 시험 | `Invalid access to property or key 'n'` |
-| M14 | C6-1 | 디버거 `on_outcome`을 디스패치 때(옛 시점) | `test_goal_status_and_step_info_follow_presentation`(+ `test_goal_checks_with_scripted_goals`) | `Expecting: 'false' but is 'true'`(표현 전에 목표 1/1) |
+| M14 | C6-1 | 디스패치 때 표현 기준 상태까지 갱신(presented = true — 옛 시점, N-I-08 뒤 다시 돌림) | `test_goal_status_and_step_info_follow_presentation`(+ `test_goal_checks_with_scripted_goals`) | `Expecting: 'false' but is 'true'`(표현 전에 목표 1/1) |
+| M25 | N-I-08 | 디스패치 때 결과(경고·사건)를 안 넘김 | 같은 시험 | `Expecting to be greater than: 0 but was 0`(표현 중 방금 일어난 일 없음 — IT-LO-03 실패와 같은 원인) |
 | M15 | C6-1 DBG-G3 | 해 보기도 목표 진행 갱신 | 같은 시험 | `Expecting: 'false' but is 'true'`(해 보기 뒤 칩 1/1) |
 | M16 | C6-1 DBG-G4 | `StepInfo.tick`을 지금 월드(시뮬레이션)에서 | 같은 시험 | `Expecting: 0 but was 1` |
 | M17 | C6-3 | ENDING tick에서 감시 안 함 | `test_ending_watchdog_finishes_without_outcome_signal` | `Out of bounds get index '0' (on base: 'Array[RunReport]')`(ENDING에 머묾) |
@@ -156,13 +168,16 @@ BENCH-07은 짧은 실행의 고정 비용(prepare·보고서)에 끌리는 값�
 | 17:00 | 다른 작업자 suite 영향 확인(`tests/integration/{coding,app,ui}` · `tests/unit/presentation` · `tests/scenario` · `tests/module`) | 258 testcase, 실패 0 |
 | 17:05~17:07 | 후 벤치 1(VM-P3·C6-1 포함, 정본 맞춤 전) | 종료 0 — 최종 값은 §4.1 |
 | 17:08~17:11 | 변이 25(§6) | 모두 잡힘 |
+| 17:14~17:22 | CI 1 `tools/ci/run_ci.sh --phase 3`(커밋 `5287675`, 깨끗한 트리) | run `20261207T171419Z-5287675-ntpx` · FAIL 3 = R3(창 모드 9 + **IT-LO-03 실패 1**) · V2(C6 종료 100) · V5(실패 3) — 원인 N-I-08 → 고침 |
+| 17:2x | IT-LO-03 단독 재현 + 진단(컨트롤러 상태 출력 — 임시, 되돌림) | 실행은 정상 종료, 경고 말풍선만 안 뜸(결과가 표현 완료 뒤에 와서) |
+| 17:3x | 고친 뒤 소유 suite + `tests/integration/{localization,coding}` | 468 testcase, 실패 0 |
 | 17:11 | 문서 R1 `python3 docs/_shared/review/r1/run_all.py > log; echo $?`(메모 커밋 전) | `exit=0` · `checks=192 passed=192 findings=0` · **R1 ALL PASS** |
 
 ## 8. 변경 요청(소유 밖 — 무엇·왜·제안)
 
 | # | 대상 | 무엇·왜 | 제안 |
 |---|---|---|---|
-| ① | P3-L(CE §9.6) | 디버거 `begin_run`에 네 번째 선택 인수 `exploration: bool = false`(N-I-01) — 해 보기 실행이 목표 진행을 갱신하지 않게(DBG-G3) 컨트롤러가 넘긴다 | §9.6 선언 한 줄 고침(기본값 있어 기존 호출 그대로) |
+| ① | P3-L(CE §9.6 · AR §5.11) | 디버거 선택 인수 둘: `begin_run`의 네 번째 `exploration: bool = false`(N-I-01 — 해 보기 실행이 목표 진행을 갱신하지 않게, DBG-G3) · `on_outcome`의 네 번째 `presented: bool = true`(N-I-08 — 디스패치 때 false로 결과·경고만, 표현 기준 상태는 true일 때만) | §9.6 선언 두 줄 고침(기본값 있어 기존 호출 그대로) + DBG-G1에 "presented = true인 on_outcome" 한 마디 |
 | ② | P3-L(DM §6.2·§7.5·§14) | 새 이름 두 개: CycleSpec 보조 `rule_params`(엔티티 params → {period, solid_ticks, phase} — TP-8 대응, A11) · GoalStatus 선택 필드 `message_args`(목표 문장 인수 — 메모리 전용, `to_dict` 꼴 불변 — N-L-4의 "넘기는 방법" = 이것) | DM §6.2 CycleSpec 줄·§7.5/§14 GoalStatus 행에 한 줄씩(Queen 확인 — N-L-4) |
 | ③ | P3-J(화면 문장 그리기)·P3-N(UI_UX_SPEC §9.2) | **인수 값 이름 번역**: `goals_not_met`의 `item`·`npc`는 메커닉 id(N-I-05) — 화면이 `core.mechanic.<id>.name`으로 번역해 넣어야 "보석 2개가 남았어."가 된다. 지금 `LocText`는 `tr(key).format(args)`라 그대로면 "gem 2개가 남았어."(P3-L 변경 요청 1과 같은 일) | 실패 패널(`failure_panel.gd`)이 `message_key`가 `core.fail.goals_not_met.*`일 때 `item`·`npc`를 이름 키로 바꿔 넘기거나 LocText 공용 규칙 |
 | ④ | P3-K(`tests/performance/bench/vm_profile.gd`) | L2가 `core_defaults()` 한도라 C6-4 뒤 명령 있는 프로그램은 tick이 명령마다 끊긴다(N-I-07) — HeadlessRunner와 같게 사본에 `frame_time_cap_ms = 0` | VM-P5(BENCH-07 방법)와 함께 |
