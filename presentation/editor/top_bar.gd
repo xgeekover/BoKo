@@ -1,0 +1,382 @@
+class_name TopBar
+extends Control
+## 퍼즐 화면 상단 바(UI_UX_SPEC §4.3·§4.4·§4.8 — P3-V): ≡ 일시정지(아이콘만 허용 §1.5) · 제목 블록(스테이지 제목 + 미션 한 줄) ·
+## 목표 칩(아이콘 + 진행 "{current}/{required}", 툴팁 core.goal.<type>.summary — R 112×64 최대 4 / C 96×64 최대 3, 넘치면 마지막 칩 "+n") ·
+## 보상 미리보기(R 192 — 별·코인 값은 P4 보상 연결 때 — 지금은 자리를 잡지 않음) · 📜 미션 · 📖 배움 노트(C는 core.ui.guide.short).
+## 미션 패널(WF-07)·배움 노트(WF-13)는 아직 화면 표에 없다 → 그 화면이 UIManager에 생기기 전까지 버튼은 비활성(눌러도 아무 일 없는 버튼을 두지 않는다).
+## 배치: 오른쪽 묶음(배움·미션·보상 자리)은 오른쪽 끝에서, 왼쪽은 ≡ → 제목 → 목표 칩. 버튼 글자가 85 %로도 안 들어가면 칸을 넓히고 제목이 줄어든다.
+
+signal pause_pressed()
+signal mission_pressed()
+signal guide_pressed()
+signal goal_chip_pressed(index: int)
+
+const BAR_H: Dictionary = {"regular": 88, "compact": 72}
+const ITEM_H: int = 64
+const MARGIN: Dictionary = {"regular": 16, "compact": 12}
+const GAP: Dictionary = {"regular": 16, "compact": 12}
+const TITLE_MAX_W: Dictionary = {"regular": 760, "compact": 516}
+const TITLE_MIN_W: int = 240
+const CHIP_W: Dictionary = {"regular": 112, "compact": 96}
+const CHIP_MAX: Dictionary = {"regular": 4, "compact": 3}
+## 보상 미리보기(R 192 — 최고 별·첫 클리어 코인)는 보상 값이 연결되는 P4에 넣는다. 그때까지 빈 자리를 잡아 두지 않는다(제목·칩이 쓴다 — N-V06).
+## Compact = 원래 숨김(미션 패널에서 봄 — §4.4)
+const REWARD_W: Dictionary = {"regular": 0, "compact": 0}
+const MISSION_W: Dictionary = {"regular": 128, "compact": 104}
+const GUIDE_W: Dictionary = {"regular": 168, "compact": 120}
+const ICON_PX: int = 40
+const GUIDE_KEYS: Dictionary = {"regular": "core.ui.guide", "compact": "core.ui.guide.short"}
+const GOAL_ICONS: Dictionary = {
+	&"reach": "flag", &"collect_all": "gem", &"collect_count": "gem", &"deliver": "package", &"activate_all": "power",
+	&"entity_state": "toggle", &"resource_at_least": "fuel",
+}
+const GOAL_SUMMARY: Dictionary = {
+	&"reach": "core.goal.reach.summary", &"collect_all": "core.goal.collect_all.summary",
+	&"collect_count": "core.goal.collect_count.summary", &"deliver": "core.goal.deliver.summary",
+	&"activate_all": "core.goal.activate_all.summary", &"entity_state": "core.goal.entity_state.summary",
+	&"resource_at_least": "core.goal.resource_at_least.summary",
+}
+const ICON_DIR: String = "res://assets/ui/icons/ui/"
+
+var pause_button: Button = null
+var mission_button: Button = null
+var guide_button: Button = null
+var title_block: Control = null
+var reward_slot: Control = null
+
+var _mode: String = "regular"
+var _title: Label = null
+var _briefing: Label = null
+var _chips_box: Control = null
+var _chips: Array[Button] = []
+var _goals: Array[Dictionary] = []         # {type, current, required}
+var _layout_ok: bool = true
+
+
+func _init() -> void:
+	name = "TopBar"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_button = UiBuild.button("", &"IconButton")
+	pause_button.name = "Pause"
+	pause_button.icon = _icon("pause")
+	pause_button.tooltip_text = "core.ui.pause"
+	pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_button.expand_icon = false
+	pause_button.pressed.connect(pause_pressed.emit)
+	add_child(pause_button)
+	title_block = Control.new()                 # 두 줄을 직접 놓는다(줄 높이 계산이 컨테이너 정렬 시점에 기대지 않게)
+	title_block.name = "TitleBlock"
+	title_block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(title_block)
+	_title = UiBuild.label("", &"MessageLabel")
+	_title.name = "Title"
+	_title.clip_text = true
+	title_block.add_child(_title)
+	_briefing = UiBuild.label("", &"BodyLabel")
+	_briefing.name = "Briefing"
+	_briefing.clip_text = true
+	title_block.add_child(_briefing)
+	_chips_box = Control.new()
+	_chips_box.name = "GoalChips"
+	_chips_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_chips_box)
+	reward_slot = Control.new()
+	reward_slot.name = "RewardPreview"
+	reward_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(reward_slot)
+	mission_button = UiBuild.button("core.ui.mission", &"SecondaryButton")
+	mission_button.name = "Mission"
+	mission_button.icon = _icon("mission")
+	mission_button.clip_text = true
+	mission_button.pressed.connect(mission_pressed.emit)
+	add_child(mission_button)
+	guide_button = UiBuild.button("core.ui.guide", &"SecondaryButton")
+	guide_button.name = "Guide"
+	guide_button.icon = _icon("guide")
+	guide_button.clip_text = true
+	guide_button.pressed.connect(guide_pressed.emit)
+	add_child(guide_button)
+	for b: Button in [mission_button, guide_button]:
+		b.add_theme_constant_override("icon_max_width", ICON_PX)
+		b.add_theme_constant_override("h_separation", UiTokens.GAP_S)
+	pause_button.add_theme_constant_override("icon_max_width", ICON_PX)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		for i: int in range(_chips.size()):
+			_render_chip(i)
+	if (what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED) and is_inside_tree():
+		relayout.call_deferred()
+
+
+## 스테이지 정보(제목·미션 한 줄 키 + 목표 목록 — StageDefinition.goals.list 원본, DATA_MODEL §7.5)
+func set_stage(title_key: String, briefing_key: String, goals: Array[Dictionary]) -> void:
+	_title.text = title_key
+	_briefing.text = briefing_key
+	_briefing.visible = not briefing_key.is_empty()
+	_goals = goals.duplicate(true)
+	_rebuild_chips()
+	if is_inside_tree():
+		relayout()
+
+
+## 목표 진행 갱신(goal_progress — P4 목표 칩 연결 · P3-H)
+func set_goal_progress(index: int, current: int, required: int) -> void:
+	if index < 0 or index >= _goals.size():
+		return
+	_goals[index]["current"] = current
+	_goals[index]["required"] = required
+	_render_chip(index)
+
+
+func get_goal_chips() -> Array[Button]:
+	return _chips.duplicate()
+
+
+## 미션 패널·배움 노트 화면이 있을 때만 누를 수 있다(P4·P6 — UIManager.has_screen)
+func set_targets_available(mission: bool, guide: bool) -> void:
+	mission_button.disabled = not mission
+	guide_button.disabled = not guide
+
+
+func apply_layout(mode: String, width: float) -> void:
+	var m: String = "compact" if mode == "compact" else "regular"
+	var changed: bool = m != _mode
+	_mode = m
+	if changed:
+		_rebuild_chips()
+	size = Vector2(width, float(BAR_H[_mode]))
+	relayout()
+
+
+func get_bar_height() -> int:
+	return int(BAR_H[_mode])
+
+
+func is_layout_ok() -> bool:
+	return _layout_ok
+
+
+func relayout() -> void:
+	_layout_ok = true
+	var m: float = float(MARGIN[_mode])
+	var g: float = float(GAP[_mode])
+	var y: float = (float(BAR_H[_mode]) - float(ITEM_H)) * 0.5
+	var h: float = float(ITEM_H)
+	guide_button.text = GUIDE_KEYS[_mode]
+	_title.theme_type_variation = &"ChipLabel" if _mode == "compact" else &"MessageLabel"
+	_briefing.theme_type_variation = &"CaptionLabel" if _mode == "compact" else &"BodyLabel"
+	# 오른쪽 묶음
+	var guide_w: float = maxf(float(GUIDE_W[_mode]), ceilf(AutoFit.min_width(guide_button)))
+	var mission_w: float = maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button)))
+	var x_right: float = size.x - m - guide_w
+	_place(guide_button, x_right, y, guide_w, h)
+	x_right -= g + mission_w
+	_place(mission_button, x_right, y, mission_w, h)
+	var reward_w: float = float(REWARD_W[_mode])
+	reward_slot.visible = reward_w > 0.0
+	if reward_w > 0.0:
+		x_right -= g + reward_w
+		reward_slot.position = Vector2(x_right, y)
+		reward_slot.size = Vector2(reward_w, h)
+	# 왼쪽: ≡ · 제목 · 목표 칩. 칩이 다 안 들어가면(en·xx·큰 글자) 칩 수를 줄이고 마지막 칩이 "+n"(§4.3 — 정본 규칙과 같은 꼴)
+	_place(pause_button, m, y, h, h)
+	var title_x: float = m + h + g
+	var avail: float = x_right - g - title_x
+	# 제목 블록이 바라는 너비 = 제목(85 %) — Regular는 미션 한 줄(85 %)도(Compact는 미션 줄 말줄임이 정본 그림 — WF-06 §3).
+	#   정본 칸(R 760)보다 넓어야 하면(en·xx 긴 미션) 목표 칩을 줄여 그만큼 준다
+	var title_need: float = ceilf(AutoFit.text_width(_title, AutoFit.shown_text(_title), AutoFit.min_size(AutoFit.base_size(_title))))
+	if _mode == "regular" and _briefing.visible:
+		title_need = maxf(title_need, ceilf(AutoFit.text_width(_briefing, AutoFit.shown_text(_briefing), AutoFit.min_size(AutoFit.base_size(_briefing)))))
+	var title_cap: float = maxf(float(TITLE_MAX_W[_mode]), title_need)
+	title_need = clampf(title_need, float(TITLE_MIN_W), title_cap)
+	var want: int = mini(_goals.size(), int(CHIP_MAX[_mode]))
+	var n: int = want
+	var cw: float = float(CHIP_W[_mode])
+	while true:
+		_set_chip_count(n)
+		cw = float(CHIP_W[_mode])
+		for c: Button in _chips:
+			cw = maxf(cw, ceilf(AutoFit.min_width(c)))
+		var need: float = (cw * float(n) + g * float(n - 1) + g) if n > 0 else 0.0
+		if n <= 1 or title_need + need <= avail + 0.5:
+			break
+		n -= 1
+	var chips_w: float = (cw * float(n) + g * float(n - 1)) if n > 0 else 0.0
+	var title_w: float = minf(avail - (chips_w + g if n > 0 else 0.0), title_cap)
+	if title_w < float(TITLE_MIN_W):
+		_layout_ok = false
+	title_w = maxf(title_w, float(TITLE_MIN_W))
+	var bar_h: float = float(BAR_H[_mode])
+	title_block.position = Vector2(title_x, 0.0)                # 제목 블록은 바 높이 전부(누를 수 없음 — 두 줄 미션이 들어갈 자리)
+	title_block.size = Vector2(title_w, bar_h)
+	var cx: float = title_x + title_w + g
+	_chips_box.position = Vector2(cx, y)
+	_chips_box.size = Vector2(chips_w, h)
+	for i: int in range(n):
+		_place(_chips[i], float(i) * (cw + g), 0.0, cw, h)
+	if n > 0 and cx + chips_w > x_right - g + 0.5:
+		_layout_ok = false
+	for b: Button in [mission_button, guide_button]:
+		if not AutoFit.fit_button(b):
+			_layout_ok = false
+	for c: Button in _chips:
+		if not AutoFit.fit_button(c):
+			_layout_ok = false
+	if not _fit_title_block(title_w, bar_h):
+		_layout_ok = false
+
+
+# ------------------------------------------------------------------ 내부
+
+## 제목 블록(§4.3·§4.4 — 1줄 스테이지 제목 + 2줄 미션 한 줄): ① 제목·미션 모두 1줄(100 % → 85 %) ② 안 되면 미션을 두 줄로 줄바꿈(블록 높이 안,
+## 제목도 85 %까지) ③ 그래도 안 되면 Compact는 미션 줄을 말줄임(…) — WF-06 §3 Compact 그림이 그렇다, 전문은 📜 미션 패널(P4) — Regular는 넘침(false).
+func _fit_title_block(w: float, h: float) -> bool:
+	_briefing.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_briefing.max_lines_visible = -1
+	_briefing.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_briefing.clip_text = true
+	var ok_title: bool = AutoFit.fit_label(_title, w)
+	if not _briefing.visible:
+		return _stack_title(w, h, 0) and ok_title
+	var ok_brief: bool = AutoFit.fit_label(_briefing, w)
+	if ok_brief and _shrink_to_height(h):
+		return _stack_title(w, h, 1) and ok_title
+	# ② 두 줄
+	var text: String = AutoFit.shown_text(_briefing)
+	var font: Font = _briefing.get_theme_font(&"font")
+	var tb: int = AutoFit.base_size(_title)
+	var t_lo: int = AutoFit.min_size(tb)
+	var b_base: int = AutoFit.base_size(_briefing)
+	var b_lo: int = AutoFit.min_size(b_base)
+	var ts: int = _title.get_theme_font_size(&"font_size")
+	while ts >= t_lo:
+		_set_font_px(_title, tb, ts)
+		var bs: int = b_base
+		while bs >= b_lo and font != null:
+			var wrapped: Vector2 = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, bs, 3,
+					TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+			var lines: int = roundi(wrapped.y / maxf(1.0, font.get_height(bs)))
+			_set_font_px(_briefing, b_base, bs)
+			if lines <= 2 and _line_h(_title, 1) + _line_h(_briefing, 2) <= h + 0.5:
+				_briefing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_briefing.clip_text = false
+				_briefing.max_lines_visible = 2
+				_briefing.set_meta(AutoFit.META_OK, true)
+				return _stack_title(w, h, 2) and ok_title
+			if bs == b_lo:
+				break
+			bs = maxi(b_lo, bs - AutoFit.STEP_PX)
+		if ts == t_lo:
+			break
+		ts = maxi(t_lo, ts - AutoFit.STEP_PX)
+	# ③ Compact = 말줄임(정본 그림), Regular = 넘침
+	AutoFit.fit_label(_title, w)
+	AutoFit.fit_label(_briefing, w)
+	var fits_h: bool = _shrink_to_height(h)
+	if _mode == "compact" and not ok_brief:
+		_briefing.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_briefing.set_meta(AutoFit.META_OK, true)
+		_briefing.set_meta(&"ellipsis_by_design", true)
+	_stack_title(w, h, 1)
+	return false if _mode != "compact" else (fits_h and ok_title)
+
+
+## 한 줄씩일 때 두 줄(제목·미션) 높이가 h 안에 들어갈 때까지 둘을 함께 85 %까지 2 px씩 줄인다
+func _shrink_to_height(h: float) -> bool:
+	var labels: Array[Label] = [_title, _briefing]
+	for _i: int in range(12):
+		if _line_h(_title, 1) + _line_h(_briefing, 1) <= h + 0.5:
+			return true
+		var shrunk: bool = false
+		for l: Label in labels:
+			var base: int = AutoFit.base_size(l)
+			var cur: int = l.get_theme_font_size(&"font_size")
+			var lo: int = AutoFit.min_size(base)
+			if cur > lo:
+				_set_font_px(l, base, maxi(lo, cur - AutoFit.STEP_PX))
+				shrunk = true
+		if not shrunk:
+			return false
+	return false
+
+
+## 제목·미션 줄을 블록 안에 위에서부터(가운데 정렬) 놓는다. 블록 높이를 넘으면 false
+func _stack_title(w: float, h: float, brief_lines: int) -> bool:
+	var th: float = _line_h(_title, 1)
+	var bh: float = _line_h(_briefing, brief_lines) if brief_lines > 0 else 0.0
+	var top: float = maxf(0.0, (h - th - bh) * 0.5)
+	_title.position = Vector2(0.0, top)
+	_title.size = Vector2(w, th)
+	if brief_lines > 0:
+		_briefing.position = Vector2(0.0, top + th)
+		_briefing.size = Vector2(w, bh)
+	return th + bh <= h + 0.5
+
+
+## 라벨 n줄 높이(Godot Label: n × 글꼴 높이 + (n − 1) × line_spacing)
+func _line_h(l: Label, n: int) -> float:
+	var font: Font = l.get_theme_font(&"font")
+	if font == null or n <= 0:
+		return 0.0
+	var fs: int = l.get_theme_font_size(&"font_size")
+	return float(n) * font.get_height(fs) + float(n - 1) * float(l.get_theme_constant(&"line_spacing"))
+
+
+func _set_font_px(l: Label, base: int, s: int) -> void:
+	if s == base:
+		l.remove_theme_font_size_override(&"font_size")
+	else:
+		l.add_theme_font_size_override(&"font_size", s)
+
+
+func _place(c: Control, x: float, y: float, w: float, h: float) -> void:
+	c.position = Vector2(x, y)
+	c.size = Vector2(w, h)
+
+
+func _icon(icon_name: String) -> Texture2D:
+	return load(ICON_DIR + icon_name + ".svg") as Texture2D
+
+
+func _rebuild_chips() -> void:
+	_set_chip_count(mini(_goals.size(), int(CHIP_MAX[_mode])), true)
+
+
+## 보이는 칩 수(같으면 아무것도 안 함 — force면 다시 만든다)
+func _set_chip_count(shown: int, force: bool = false) -> void:
+	if shown == _chips.size() and not force:
+		return
+	for c: Button in _chips:
+		_chips_box.remove_child(c)
+		c.queue_free()
+	_chips.clear()
+	for i: int in range(shown):
+		var c: Button = UiBuild.button("", &"ChipButton")
+		c.name = "Goal%d" % i
+		c.clip_text = true
+		c.add_theme_constant_override("icon_max_width", ICON_PX - 8)
+		c.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		c.pressed.connect(goal_chip_pressed.emit.bind(i))
+		_chips_box.add_child(c)
+		_chips.append(c)
+	for i: int in range(_chips.size()):          # 다 만든 뒤에("+n" 칩 판정이 칩 수를 본다)
+		_render_chip(i)
+
+
+func _render_chip(i: int) -> void:
+	if i < 0 or i >= _chips.size():
+		return
+	var c: Button = _chips[i]
+	var last_more: bool = i == _chips.size() - 1 and _goals.size() > _chips.size()
+	if last_more:
+		c.icon = null
+		c.text = tr("core.ui.goal.more").format({"n": _goals.size() - _chips.size() + 1})
+		c.tooltip_text = ""
+		return
+	var goal: Dictionary = _goals[i]
+	var type: StringName = StringName(String(goal.get("type", "")))
+	c.icon = _icon(String(GOAL_ICONS.get(type, "flag")))
+	c.text = tr("core.ui.goal.progress").format({"current": int(goal.get("current", 0)), "required": int(goal.get("required", 1))})
+	c.tooltip_text = String(GOAL_SUMMARY.get(type, ""))

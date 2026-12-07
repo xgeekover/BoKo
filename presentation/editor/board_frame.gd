@@ -11,6 +11,7 @@ extends Panel
 ##   UPDATE_ONCE, 그 사이 DISABLED) / high 매 프레임 / 움직임 줄이기면 상태가 바뀔 때 한 번(ONCE) · &"suspended"(모달 아래)·트리 일시정지 = DISABLED
 ##   (마지막 그림 유지). 일시정지는 트리에서 읽기만 한다(쓰기는 Main 하나 — R-18).
 ## 갱신 시점: resized·루트 size_changed → 100 ms 디바운스(연속 창 끌기), 품질 변경(set_quality) = 바로.
+## (P3-V 단계 3) 움직임 줄이기 편집 중 한 번 그리기는 크기가 바뀔 때·퍼즐 씬이 들어올 때·화면이 부를 때(request_redraw)도 다시 건다.
 
 const RENDER_STATES: Array[StringName] = [&"running", &"editing", &"suspended"]
 const MIN_PX: int = 64
@@ -55,6 +56,7 @@ func _init() -> void:
 	_viewport.handle_input_locally = false
 	_viewport.size = Vector2i(MIN_PX, MIN_PX)
 	add_child(_viewport)
+	_viewport.child_entered_tree.connect(_on_3d_child_entered)
 	_overlay = BoardOverlay.new()
 	_overlay.name = "BoardOverlay"
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -144,6 +146,13 @@ func set_reduce_motion(enabled: bool) -> void:
 	_apply_update_mode()
 
 
+## 한 번 더 그리기(P3-V): 움직임 줄이기 + 편집 중은 "상태가 바뀔 때 한 번(ONCE)"이라 크기·3D 내용(퍼즐 씬이 들어옴)·카메라가 바뀌어도
+## 다시 그리지 않으면 옛 그림(또는 빈 회색)이 남는다 → 그때 ONCE를 다시 건다. 다른 경우는 이미 계속 그리므로 아무것도 하지 않는다
+func request_redraw() -> void:
+	if _render_state == &"editing" and _reduce_motion and not _tree_paused:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 ## 지금 SubViewport 갱신 모드(시험·진단)
 func get_update_mode() -> SubViewport.UpdateMode:
 	return _viewport.render_target_update_mode
@@ -170,6 +179,7 @@ func update_render_size() -> void:
 	_render_size = capped_size(size * cs * _render_scale, _cap_px)
 	_viewport.size = _render_size
 	resize_count += 1
+	request_redraw()
 
 
 ## SV-1: 물리 픽셀 크기 px(w, h)가 cap_px(0 = 상한 없음)를 넘으면 같은 비율로 줄여 내림, 아니면 반올림. 한 변 ≥ MIN_PX
@@ -195,6 +205,10 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_UNPAUSED:
 		_tree_paused = false
 		_apply_update_mode()
+
+
+func _on_3d_child_entered(_node: Node) -> void:
+	request_redraw()
 
 
 func _queue_resize() -> void:
