@@ -29,6 +29,13 @@ var _sh: ShellFixture = null
 var _report_lines: Array = []
 
 
+## (Queen D-069) GdUnit 명령줄 도구는 시작할 때와 suite마다 창을 **최소화**한다(GdUnitCmdTool · GdUnitTestSuiteAfterStage) — 최소화된 창은 그리지 않는다
+## (`window_can_draw()` = false). P2 그리기 suite처럼 시험마다 창을 되살리고 앞으로 가져온다. 전에는 잠긴 화면(최소화가 먹지 않음)에서만 돌아 통과했다
+func before_test() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_move_to_foreground()
+
+
 func after_test() -> void:
 	if _sh != null:
 		_sh.services.settings.set_value(&"display", &"ui_scale_auto", true)
@@ -38,6 +45,7 @@ func after_test() -> void:
 		await _sh.close()
 		assert_array(_sh.mem_log.unconsumed_errors()).override_failure_message(str(_sh.mem_log.unconsumed_errors())).is_empty()
 	get_window().size = Vector2i(1920, 1080)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)   # 도구가 둔 상태로 되돌림(P2 suite와 같음)
 
 
 ## 목표 창 크기를 실제 창으로(화면에 안 들어가면 같은 비율로 줄이고 window_size_override) — 돌려주는 값 = "real" | "scaled"

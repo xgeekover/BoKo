@@ -17,6 +17,13 @@ const TRIALS: int = 3
 var _s: S = null
 
 
+## (Queen D-069) GdUnit 명령줄 도구는 시작할 때와 suite마다 창을 **최소화**한다(GdUnitCmdTool · GdUnitTestSuiteAfterStage) — 최소화된 창은 그리지 않는다
+## (`window_can_draw()` = false). P2 그리기 suite처럼 시험마다 창을 되살리고 앞으로 가져온다. 전에는 잠긴 화면(최소화가 먹지 않음)에서만 돌아 통과했다
+func before_test() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_move_to_foreground()
+
+
 func after_test() -> void:
 	if _s != null:
 		var errs: Array[Dictionary] = _s.sh.mem_log.unconsumed_errors()
@@ -24,6 +31,7 @@ func after_test() -> void:
 		_s = null
 		assert_array(errs).override_failure_message("unexpected BokoLog ERROR: %s" % str(errs)).is_empty()
 	get_window().size = Vector2i(1920, 1080)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)   # 도구가 둔 상태로 되돌림(P2 suite와 같음)
 
 
 func _open() -> S:
