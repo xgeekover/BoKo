@@ -115,7 +115,14 @@
 | 실행 | 결과 |
 |---|---|
 | `tools/ci/run_ci.sh --phase 3` — `160997c`(첫 커밋, 깨끗한 트리) | run **`20261207T110605Z-160997c-83ra`** — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1** `required=428 missing=58`(= 메인 합친 실행 59 − SCN-03 — 남은 것은 G 42·V 4·H 12의 ID) · **R3** `not_executed=6 failed=0` = IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·**SCN-03** — 모두 `(windowed)`(`--windowed` 없이 돌면 남는 창 모드 ID). V1~V11·PI·L1(`violations=0 files=420`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4·R5·G1(`commit=160997c0e289 dirty=False`) pass, M1~M7·S1 해당 없음(모듈 검증기 P4). GdUnit testcase **925**(V6 xml=925 static=925 — 메인 896 + 29), orphans 0. `required_tests.json`: `failed` 0, SCN-03은 `missing_in_source`에 없음(소스 있음)·`not_executed`에만(창 모드 ID) |
-| (최종 커밋 headless · `--windowed`) | §7.2 |
+| `tools/ci/run_ci.sh --phase 3 --windowed` — **`f042201`**(최종 코드 커밋, 깨끗한 트리, 화면 잠김 Yes) | run **`20261207T111503Z-f042201-gnyx`** — `CI_VERDICT RESULT: FAIL failed_checks=2`: **R1** `required=428 missing=58`(남의 ID — 위와 같음) · **W1** `testcases=11 V2:exit=100,V5:failures=9` · **R3 pass** `not_executed=0 failed=0`(창 모드 ID SCN-01·02·**03**·IT-LO-06·08·IT-SL-04 실행·통과 — `found_in_source` 370 = `executed_passed` 370). 그 밖 V1~V11(testcase 926 = 925 + 거절 키 시험 1, orphans 0)·PI·L1·T1·R2·R4·R5·G1(`commit=f0422019a3ac dirty=False`) pass. C6 433,440 ms · W1 99,023 ms. **W1 실패 9개는 모두 그리기를 재는 P2 suite**: `test_perf_windowed.gd` 2(`the W1 window did not draw` · `render CPU time stayed 0`) · `test_explore_visuals.gd` 2(`window never drew a frame (can_draw=false)`) — 잠긴 화면에서 창이 화면에 그려지지 않음. SCN-03 `test_block_editor_drag_and_tap PASSED 2s 484ms`(픽셀을 재지 않는 시험 — 입력·편집·배치만) |
+
+### 7.2 창 모드 ID 판정 — SCN-03
+
+- **창 실행 대기**(브리프 §2 — 꾸미지 않는다): 위 창 실행 run에서 SCN-03은 실제 창으로 실행·통과했지만, 같은 run의 창이 화면에 그리지 못했다
+  (`can_draw=false` — `CGSSessionScreenIsLocked=Yes`, 그리기를 재는 P2 suite 4개 실패로 W1 FAIL). SCN-03은 픽셀을 보지 않아 잠김에서도 통과한다 —
+  "창이 그린 상태의 통과"는 아직 없다. 잠금이 풀린 때 Queen 재실행(`tools/ci/run_ci.sh --phase 3 --windowed`)으로 판정.
+- 참고: 잠긴 동안에도 뷰포트 렌더 결과(`get_texture()`)는 그려졌다(§8 그림 — 스크래치 도구가 뷰포트 텍스처를 저장). 화면에 나타나는지(`window_can_draw`)와는 다르다.
 
 **C6 소요 시간(전 → 후)**: 내 기준선 실행은 따로 하지 않았다 — 기준 = 메인 합친 실행(`5b38f26`)의 PHASE3_PLAN 기록 **406~577 s**(작업자 동시 실행 부하로 흔들림), 후 =
 **425,961 ms**(`160997c`). 내 두 스위트는 C6 로그 Statistics로 **약 1.3 s**(test_drop_resolver 44 ms · test_block_editor 1,275 ms). SCN-03(창)은 C6가 아니라 W1.
@@ -149,4 +156,5 @@
 | **CR-F4** | 도구 `tools/development/ui_check.gd`(P3-D) `hit_controls` | 스크롤로 가려진(클립 조상 사각형 밖) 컨트롤도 세어, 팔레트가 길면 아래로 가려진 타일이 ▼ 단추와 "겹침"으로 잡힌다(실측 — 내 자기 확인 시험은 스크롤 없는 팔레트로 피했다). 클립 조상 사각형과 겹치지 않는 컨트롤은 빼는 규칙 제안(UX-A01·A02가 퍼즐 화면을 돌 때 P3-H 전에) |
 | Q-F1 | 조립(P3-V 화면·P3-H 연결) | 화면이 BlockEditor를 `new()`로 만들어 Program + Palette 사각형에 두고 `bind_services`. 연결: `program_changed` → 초안 디바운스 · `instant_requested(p)` → `instant_run(p)`(돌려준 issues는 `show_issues`로) · `record_toggled` · `stop_requested`(잠금 말풍선) · `set_locked(is_editing_locked())` · `highlight(node_entered의 id)`·`highlight("")` · `show_run_counts(get_block_run_counts())` · Run/Step 검증 실패 → `show_issues(issues)`. Tab 순서: 팔레트 → 프로그램은 편집기 안에서 걸었다(상단 바 → 팔레트, 프로그램 → 제어 바는 화면이 `focus_next`/`focus_previous`로) |
 | Q-F2 | §5.6·§6.3·§6.4의 편집기 안 실행 표시 | 변수 현재 값 · 고른 분기 흐림·✔/✘ · 조건 설명 말풍선 · "⤵ 함수 실행 중" · 한 단계 "다음" 표시는 StepInfo·ConditionExplanation을 받는 편집기 메서드가 있어야 한다(AR §7.2에 없음). P3-H 조립 때 `show_step_info(info: StepInfo)` 같은 이름을 정할지 |
+| Q-F3 | 창 모드 판정의 "그려짐" | SCN-03은 SCN-01·02처럼 픽셀을 보지 않아 잠긴 화면(`can_draw=false`)에서도 통과한다(§7.2). W1 판정에 "창이 그렸음"을 요구하려면 suite마다가 아니라 W1 공통 사전 조건(창이 그린 뒤 시작, 못 그리면 W1 = 실행 대기)으로 둘지 — 도구 소유자 결정 |
 | (V에게) | 문장 키 | editor.json 키는 §2 표. `core.ui.block_count`는 "블록 {used}/{max}"(자리표시자 포함 14자) — UX-A07 범주(칩 5자?)를 어떻게 셀지 V 판단 |
