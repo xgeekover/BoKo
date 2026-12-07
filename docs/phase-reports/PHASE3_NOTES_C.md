@@ -72,3 +72,35 @@
 | PB-T05 | 실물 BoardView + ProceduralAssetLibrary(대역 없음) |
 | PB-T10 | 실물 BoardFrame(headless — 렌더 없이 크기·모드). 화면 사각형은 UI_UX_SPEC §4.2 배치 식을 시험이 계산(CodingEditorScreen 배치 = P3-V 단계 3), 캔버스 배율 = `canvas_scale_override` |
 | ID 없는 표현 시험 | 실물 BoardPresenter·어댑터·PuzzleStage·CameraController + 대역 RecordingRig(auto_finish 끔)·ScriptedWorld, 손으로 만든 SimulationEvent(실제 보드 의미 = P3-B·G) |
+
+## 6. 변이(판별력 — STEP2 BRIEF §3) — 제품 코드를 일부러 고장 낸 뒤 그 시험 파일을 돌림, 끝나면 `git checkout`으로 되돌림
+
+| 변이 | 고친 곳 | 실패한 계획 시험 | 실패 출력 한 줄(옮김) |
+|---|---|---|---|
+| CD-M1 세대 필터 끔 | `command_dispatcher.gd` `if generation != _generation` → `if false and …` | CD-T04 `test_old_generation_completion_dropped` | `11 test cases \| 1 errors \| 2 failures` · `Out of bounds get index '0'`(디버그 줄 없음) |
+| CD-M2 seq 대조 끔 | CD-2 조건에서 `_pending_seq != command_seq` 뺌 | CD-T05 `test_mismatched_seq_dropped` · CD-T11 `test_duplicate_and_stale_completion_dropped` | `Expecting: 0 but was 1` |
+| CD-M3 죽은 표현 확인 끔 | CD-3 `not _presenter.is_alive()` 뺌 | CD-T06 `test_dead_presenter_completes_synchronously` | `11 test cases \| 1 errors \| 2 failures` |
+| PB5-M1 칸마다 MeshInstance3D도 | `board_view.gd` MultiMesh 옆에 칸마다 MeshInstance3D | PB-T05 `test_board_uses_multimesh` | `tile MeshInstance3D nodes found` |
+| PB5-M2 조각을 두 MultiMesh로 | 같은 조각 MultiMesh를 하나 더 | PB-T05 | `12 MultiMeshInstance3D > 6 combinations` |
+| PB5-M3 높이 기둥 빠뜨림 | `for k in range(h)` → `range(0)` | PB-T05 | `Expecting: 445 but was 0` |
+| PB10-M1 픽셀 상한 끔 | `board_frame.gd` `capped_size` 상한 조건 끔 | PB-T10 `test_puzzle_subviewport_pixel_cap_and_update_policy` | `low: (1368, 1206) = 1649808 px > cap 1000000` |
+| PB10-M2 편집 중도 매 프레임 | `_edit_every = 0 if hz >= 0 …`(30 Hz 없앰) | PB-T10 | `low editing [4, 4, 4, 4, 4, 4]`(4 = ALWAYS) |
+| PB10-M3 모달 아래 멈추지 않음 | `_apply_update_mode` suspended 조건 뺌 | PB-T10 | `Expecting: 0 but was 4` |
+| PB10-M4 상한 넘을 때 올림 | `floori` → `ceili` | PB-T10 | `low: (1066, 939) = 1000974 px > cap 1000000` |
+
+- 대본: `build/scratch/P3-C/mutate.py`(git 무시). 변이마다 그 시험 파일만 headless로(`build/scratch/P3-C/t.sh`), 마지막에 작업 트리 깨끗함 확인(`git status --short` 빈 줄).
+
+## 7. 실제로 돌린 명령과 결과
+
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `tools/ci/to 600 tools/ci/g --headless --path . --import`(격리 HOME) → `… --script res://tools/ci/check_scripts.gd` | `CHECK files=365 errors=0` |
+| `godot --headless … GdUnitCmdTool.gd -c -a res://tests/unit/coding/test_command_dispatcher.gd`(격리 HOME) | `11 test cases \| 0 errors \| 0 failures` |
+| 같은 방식 `-a res://tests/unit/presentation/puzzle -a …/board_frame -a res://tests/unit/coding` | `25 test cases \| 0 errors \| 0 failures` |
+| 같은 방식 `-a res://tests/unit/presentation -a res://tests/unit/application -a res://tests/unit/tools -a res://tests/unit/coding`(새 생성기가 PB-T01·자산 키 시험·asset_check 시험을 깨지 않는지) | `Overall Summary: 392 test cases \| 0 errors \| 0 failures` · `Executed test suites: (56/56)` |
+
+## 8. 계약 변경 요청 · Queen 결정 요청
+
+- **Q-C1(스파이크)**: 화면이 잠겨 own_world_3d 조명·그림자·안개를 실제 창으로 재지 못했다(§2). 대본은 준비됨 — 화면이 풀린 때 내가(또는 P3-H가 BENCH-09 준비 때) 한 번 돌려 `docs/phase-reports/evidence/P3/`에 그림을 남길지 정해 달라. PT-AB 해석에는 "own_world_3d 창 실측 없음"으로 적어야 한다.
+- **Q-C2(정본 반영 후보 — 단계 6)**: ① CE §13.5 CD-T11의 `completion_seq_mismatch`를 CD-5(명령 대기 중 −1·두 번째 −1)에도 쓴다는 것(N-C01)을 §8.1 CD-5 줄에 ② LIM-T6 표현 계약을 "계획 합이 넘으면 비례 축소"로 지킨다는 구현 방식(N-C06) ③ BoardFrame 보조 API(N-C03)·SV-2 30 Hz = ONCE/DISABLED 교대(N-C04)·1 MP = 10⁶(N-C05)를 AR §7.2·PERFORMANCE_PLAN §5.10에 ④ 보드 카메라 yaw 방향·여백 6 % 해석(N-C10)을 UI_UX_SPEC §4.7에.
+- 계약 변경 요청(시그니처): 없음 — 단계 0 스텁 시그니처를 그대로 채우고 보조는 더하기만 했다.
