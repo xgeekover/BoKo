@@ -1,0 +1,171 @@
+extends GdUnitTestSuite
+## 퍼즐 화면 조립 확인(P3-H 단계 4 — 계획 ID 없음): 화면 ↔ 세션 ↔ 컨트롤러 ↔ 편집기 ↔ 오버레이 연결과 일시정지 메뉴 목적지 규칙(Queen D-061).
+## ① 일시정지 메뉴는 목적지 화면이 있는 항목만(SceneManager.SCREEN_ROUTES — 표와 실제 전환이 같은지도) ② 화면이 호스트에 들어온 PuzzleStage의
+## 컨트롤러로 연결되고 실행 표시(강조·실행 번호·발자국·경고 "앗!"·실패 패널·둘러보기·검증 말풍선)가 실제 실행에서 나온다
+## ③ BlockEditor.show_step_info(AR v0.9.8): 한 단계 중 블록 옆 꼬리표(반복·조건 설명)·변수 띠 지금 값, 처음 자리로 = 지움.
+## **실물**: 화면·편집기·오버레이·PuzzleStage·StageSession·컨트롤러·디버거·BoardSimulation·일시정지 메뉴·실제 셸(①의 전환). **대역**: TestServices·
+##   견본 모듈 engine_lab·BoardFixtures(③) — 프레임은 퍼즐 리그(puzzle_rig_harness.gd)의 결정적 진행.
+
+const S := preload("res://tests/integration/coding/puzzle_screen_support.gd")
+const H := preload("res://tests/integration/coding/puzzle_rig_harness.gd")
+const P := preload("res://tests/support/program_builder.gd")
+const ShellFixture := preload("res://tests/integration/app/shell_fixture.gd")
+const PAUSE_MENU: String = "res://presentation/menus/pause/pause_menu.tscn"
+const PauseMenuScript := preload("res://presentation/menus/pause/pause_menu.gd")
+
+var _h: H = null
+var _sh: ShellFixture = null
+
+
+func after_test() -> void:
+	if _h != null:
+		var errs: Array[Dictionary] = _h.log_sink.unconsumed_errors()
+		_h.dispose()
+		_h = null
+		assert_array(errs).override_failure_message(str(errs)).is_empty()
+	if _sh != null:
+		await _sh.close()
+		_sh = null
+
+
+# ① D-061 — 목적지 규칙: P3에는 허브·월드맵 화면이 없다 → 퍼즐 일시정지 메뉴에 「섬으로」·「월드맵」 없음(메인 메뉴·다시 실행·처음 자리로는 있음).
+#   표(SCREEN_ROUTES)가 실제 SceneManager 동작과 같다: 표 밖 Route는 S6 screen_unavailable, 표 안은 처리된다
+func test_pause_menu_shows_only_reachable_destinations() -> void:
+	assert_bool(SceneManager.has_destination(Route.Kind.HUB)).is_false()
+	assert_bool(SceneManager.has_destination(Route.Kind.WORLD_MAP)).is_false()
+	for k: Route.Kind in [Route.Kind.MAIN_MENU, Route.Kind.PUZZLE, Route.Kind.TEST_SCENE, Route.Kind.BOOT_ERROR]:
+		assert_bool(SceneManager.has_destination(k)).is_true()
+	_h = H.new(self, true)
+	assert_object(_h.enter_flow(&"engine_lab.s01", S.S01_SOLUTION)).is_not_null()
+	_h.mount_screen()
+	assert_array(PauseMenuScript.leave_items(_h.services)).is_empty()
+	assert_bool(_h.services.game.set_overlay(GameState.Overlay.PAUSED, true).ok).is_true()
+	var menu: Control = (load(PAUSE_MENU) as PackedScene).instantiate() as Control
+	menu.call(&"setup", _h.services, {})
+	add_child(menu)
+	assert_object(menu.find_child("ToHub", true, false)).is_null()
+	assert_object(menu.find_child("WorldMap", true, false)).is_null()
+	for n: String in ["Resume", "Restart", "Reset", "Settings", "ToMain"]:
+		assert_object(menu.find_child(n, true, false)).override_failure_message("pause menu lacks %s" % n).is_not_null()
+	menu.queue_free()
+	_h.services.game.set_overlay(GameState.Overlay.PAUSED, false)
+	# 표 = 실제 전환: 표 밖(WORLD_MAP·HUB)은 SceneManager가 화면 없음으로 실패한다(그래서 메뉴가 그 항목을 숨긴다)
+	_sh = ShellFixture.new()
+	await _sh.open(self)
+	var failed: Array[String] = []
+	_sh.scenes().transition_failed.connect(func(r: Route, _g: int, e: BokoError) -> void: failed.append("%s:%s" % [Route.kind_name(r.kind), e.code]))
+	for route: Route in [Route.world_map(), Route.hub(&"engine_lab")]:
+		_sh.scenes().request(route)
+		await _sh.frames(3)
+	assert_array(failed).is_equal(["world_map:screen_unavailable", "hub:screen_unavailable"])
+	_sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+
+
+
+# ② 조립: 화면 = PuzzleStage 컨트롤러 · 실행 강조·실행 번호·발자국 · 비종료 경고 "앗!" 말풍선 · 종료 실패 패널(칸 고리) · 처음 자리로 = 지움
+func test_screen_runs_the_stage_controller() -> void:
+	_h = H.new(self, true)
+	assert_object(_h.enter_flow(&"engine_lab.s01", S.S01_BLOCKED)).is_not_null()
+	var screen: CodingEditorScreen = _h.mount_screen()
+	var c: ExecutionController = _h.controller()
+	assert_object(screen.get_controller()).is_same(c)
+	assert_object(c).is_same(_h.stage_node.get_controller())
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	var warned: Array[String] = []
+	overlay.warning_bubble.visibility_changed.connect(func() -> void:
+		if overlay.warning_bubble.visible:
+			warned.append(S.first_key(overlay.warning_bubble)))
+	screen.control_bar.run_button.pressed.emit()
+	assert_bool(screen.editor.is_locked()).is_true()
+	var node_id: String = String((_h.session.get_program().to_dict()["main"] as Array)[0]["node_id"])
+	_h.frame()
+	assert_bool(screen.editor.block_view(node_id).head.highlight).is_true()          # 지금 블록 강조(세대 대조 뒤)
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	assert_int(c.get_state()).is_equal(ExecutionController.State.FAILED)
+	assert_array(warned).override_failure_message("no 앗! bubble for the blocked steps").is_not_empty()
+	assert_str(warned[0]).starts_with("core.warn.blocked")
+	assert_bool(overlay.failure_panel.visible).is_true()                              # 종료 실패(목표 미달) — 실패 패널
+	assert_bool(screen.editor.is_locked()).is_false()
+	assert_int(screen.control_bar.get_ui_state()).is_equal(ControlBar.UiState.FAILED)
+	assert_int(screen.control_bar.get_warning_count()).is_equal(c.get_last_report().warnings.size())
+	assert_bool(c.get_last_report().warnings.size() > 0).is_true()
+	# 처음 자리로: 보드·표시 지움
+	screen.control_bar.reset_pressed.emit()
+	_h.frame()
+	assert_int(c.get_state()).is_equal(ExecutionController.State.IDLE)
+	assert_bool(overlay.failure_panel.visible).is_false()
+	assert_bool(screen.editor.block_view(node_id).head.highlight).is_false()
+
+
+# ② 즉시 실행(▶ 해 보기)의 낙하 = 보통 실패 설명(CODING_ENGINE IX-R3·R6 — 실패 패널), 목표 없이 끝나면 둘러보기(EXPLORED, 성공 배너 없음 — IX-R2)
+func test_instant_run_failure_and_explore() -> void:
+	_h = H.new(self, true)
+	assert_object(_h.enter_flow(&"engine_lab.s02", {})).is_not_null()                 # s02 = 아래 줄이 구멍·물
+	var screen: CodingEditorScreen = _h.mount_screen()
+	var c: ExecutionController = _h.controller()
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	screen.editor.instant_requested.emit(P.program(P.main([P.move(1)])))               # 한 칸 — 실패 없이 끝
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	assert_int(c.get_state()).is_equal(ExecutionController.State.EXPLORED)
+	assert_bool(overlay.failure_panel.visible).is_false()
+	assert_bool(overlay.banner.visible).is_false()                                     # 목표에 안 닿음 — 배너 없음(성공 아님)
+	screen.editor.instant_requested.emit(P.program(P.main([P.right(), P.move(1)])))   # 남쪽 구멍으로 — 종료 실패
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	assert_int(c.get_state()).is_equal(ExecutionController.State.FAILED)
+	assert_bool(c.get_last_report().exploration).is_true()
+	assert_bool(overlay.failure_panel.visible).override_failure_message("instant-run fall must show the failure panel (IX-R3)").is_true()
+
+
+# ② 검증 한 길: 일시정지 메뉴 「다시 실행」처럼 화면 밖 prepare도 세션 prepared → 화면 검증 표시(실행 버튼 흔들림·상태 칩·편집기 오류 테두리)
+func test_validation_from_session_prepare_is_shown() -> void:
+	_h = H.new(self, true)
+	var bad: Dictionary = P.main([{"block_id": "repeat_until", "body": [P.wait()]}])     # ◇ 조건 칸이 빈 반복 — 검증 오류 empty_slot
+	assert_object(_h.enter_flow(&"engine_lab.s08", {})).is_not_null()                 # s08 팔레트 = repeat_until·sense_blocked 포함
+	var screen: CodingEditorScreen = _h.mount_screen()
+	var at := SlotAddress.new()
+	at.slot = &"main"
+	at.index = 0
+	assert_bool(_h.session.get_program().apply(EditOp.insert_node((bad["main"] as Array)[0], at)).ok).is_true()
+	var issues: Array[ValidationIssue] = _h.session.prepare()                          # 화면 밖(일시정지 메뉴 「다시 실행」과 같은 길)
+	assert_bool(ProgramValidator.has_errors(issues)).is_true()
+	assert_str(screen.editor.last_notice_key()).starts_with("core.validate.")
+	# 화면의 실행 버튼도 같은 길(session.prepare) — 오류면 실행하지 않는다
+	screen.control_bar.run_button.pressed.emit()
+	assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.IDLE)
+
+
+# ③ BlockEditor.show_step_info(AR v0.9.8): 한 단계마다 지금 블록 옆 꼬리표(반복 "n번 중 i번째"·조건 설명)·변수 띠 "= 값", 처음 자리로 = 지움
+func test_step_info_badge_and_variable_values() -> void:
+	_h = H.new(self)
+	var palette: Dictionary = {"blocks": ["move_forward", "turn_left", "turn_right", "repeat_times", "if", "sense_blocked",
+			"variable_change", "value_number"], "max_variables": 2}
+	var st: StageDefinition = BoardFixtures.stage(PackedStringArray(["E→ . #"]), [{"type": "reach"}], {"palette": palette})
+	var prog: Dictionary = P.main([P.repeat(2, [P.change_var("v1", 1), P.if_(P.blocked(), [P.right()]), P.move(1)])], [],
+			[{"variable_id": "v1", "label": "칸", "initial": 0}])
+	assert_object(_h.session_for(st, prog)).is_not_null()
+	var screen: CodingEditorScreen = _h.mount_screen()
+	var ed: BlockEditor = screen.editor
+	assert_dict(ed.program_area.variable_value_texts()).is_equal({"v1": "= 0"})
+	var keys: Array[String] = []
+	var values: Array[String] = []
+	var bar: ControlBar = screen.control_bar
+	for i: int in range(14):
+		bar.step_pressed.emit()
+		for f: int in range(40):
+			_h.frame()
+			if _h.controller().get_state() != ExecutionController.State.WAITING_PRESENTATION \
+					and _h.controller().get_state() != ExecutionController.State.STEPPING:
+				break
+		keys.append(ed.step_badge_key())
+		values.append(String(ed.program_area.variable_value_texts().get("v1", "")))
+		if [ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED].has(_h.controller().get_state()):
+			break
+	assert_array(keys).contains(["core.debug.loop.times"])
+	var cond: Array = keys.filter(func(k: String) -> bool: return k.begins_with("core.debug.sense.blocked"))
+	assert_array(cond).override_failure_message("no condition explanation badge in %s" % str(keys)).is_not_empty()
+	assert_array(values).contains(["= 1", "= 2"])
+	assert_bool(ed.step_badge().get_global_rect().intersects(ed.get_global_rect())).is_true()
+	# 처음 자리로 = 꼬리표·값 지움
+	bar.reset_pressed.emit()
+	assert_str(ed.step_badge_key()).is_equal("")
+	assert_dict(ed.program_area.variable_value_texts()).is_equal({"v1": "= 0"})

@@ -168,6 +168,14 @@ func board_matches_simulation() -> Array:
 	return out
 
 
+## 그 아래 첫 문장 라벨(LocText)의 키("" = 없음) — 말풍선·패널이 어떤 문장을 보이는지
+static func first_key(root: Node) -> String:
+	for c: Node in root.find_children("*", "Label", true, false):
+		if c is LocText and not (c as LocText).get_key().is_empty():
+			return (c as LocText).get_key()
+	return ""
+
+
 func close() -> void:
 	if sh != null:
 		await sh.close()
