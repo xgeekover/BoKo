@@ -38,7 +38,7 @@ func test_block_editor_drag_and_tap() -> void:
 	var ed: BlockEditor = _d.editor
 	var area: Rect2 = _rect(ed.program_area)
 	# ---------------------------------------------------------------- ① 팔레트 → 프로그램 끌어 놓기
-	var from: Vector2 = _d.center_of(_d.tile(&"move_forward"))
+	var from: Vector2 = await _d.tile_center(&"move_forward")
 	_d.press(from)
 	await _d.frames(2)
 	_d.move(from + Vector2(-5.0, 0.0))                      # 8 px 안 — 아직 끌기 아님(탭 후보)
@@ -77,7 +77,7 @@ func test_block_editor_drag_and_tap() -> void:
 	assert_int(ed.program_area.counter.used).is_equal(4)
 	# ---------------------------------------------------------------- ③ 허용 안 된 자리 — 팔레트 블록: 감지(◇) 블록을 문장 틈에
 	var before: Dictionary = ed.get_program().to_dict()
-	await _d.drag_hold(_d.center_of(_d.tile(&"sense_blocked")), _d.main_gap_point(1))
+	await _d.drag_hold(await _d.tile_center(&"sense_blocked"), _d.main_gap_point(1))
 	assert_bool(ed.is_dragging()).is_true()
 	assert_str(ed.last_notice_key()).is_equal("core.editor.drop.wrong_context")   # 놓기 전에 이유 꼬리표
 	_d.release(_d.main_gap_point(1))

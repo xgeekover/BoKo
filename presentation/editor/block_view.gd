@@ -167,10 +167,19 @@ class Part:
 		if what == NOTIFICATION_SORT_CHILDREN:
 			var x: float = pad_l
 			var inner_h: float = size.y - pad_t - pad_b
-			for c: Control in _row_children():
+			var kids: Array[Control] = _row_children()
+			var used: float = 0.0
+			var expanders: int = 0
+			for i: int in range(kids.size()):
+				used += kids[i].get_combined_minimum_size().x + (gap if i > 0 else 0.0)
+				if kids[i].size_flags_horizontal & Control.SIZE_EXPAND:
+					expanders += 1
+			var extra: float = maxf(0.0, size.x - pad_l - pad_r - used) / float(maxi(1, expanders))   # 남는 폭 = 넓어지는 자식(맞춤 라벨)
+			for c: Control in kids:
 				var s: Vector2 = c.get_combined_minimum_size()
-				fit_child_in_rect(c, Rect2(x, pad_t + (inner_h - s.y) * 0.5, s.x, s.y))
-				x += s.x + gap
+				var w: float = s.x + (extra if c.size_flags_horizontal & Control.SIZE_EXPAND else 0.0)
+				fit_child_in_rect(c, Rect2(x, pad_t + (inner_h - s.y) * 0.5, w, s.y))
+				x += w + gap
 		elif what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
 			queue_redraw()
 
@@ -230,6 +239,154 @@ class Part:
 			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), WARN_YELLOW.darkened(0.15), 12.0, 3.0)
 		if has_focus() and role != &"head" and role != &"palette":
 			BlockView.outline(self, r.grow(3.0), UiTokens.INK, 3.0)
+
+
+# =====================================================================================================================
+# FitLabel — 좁은 칸의 1줄 글(영역 제목 "블록"·"내 코드", 팔레트 타일 이름, 팔레트 묶음 머리) 맞춤(UI_UX_SPEC §9.1 — 말줄임 금지):
+#   ① 1줄: 글자 크기를 100 %에서 85 %(UX-R09 최소 22)까지 2 px씩 줄여 지금 너비에 넣는다
+#   ② (max_lines ≥ 2 — 팔레트 Compact 이름 §9.1 "2줄 허용") 띄어쓰기에서 두 줄로(한글 음절 사이에서 끊지 않게 — 엔진 줄바꿈은 끊는다, 실측)
+#   ③ 그래도 넘치면(의사 로케일 xx 같은 길이 스트레스) 잘라 그리지 않고 단어 단위 줄바꿈으로 전부 보인다(줄 수만큼 높이가 늘어남)
+# 키를 쥐고 지금 언어 문장을 text에 넣는다(LocText와 같은 방식 — 언어가 바뀌면 다시 그리고 다시 맞춘다). 시작 크기 = 테마 값(글자 크게 large를
+# 그대로 따른다) 또는 base_px(블록 이름처럼 정해진 크기).
+# =====================================================================================================================
+class FitLabel:
+	extends Label
+	const STEP_PX: int = 2
+	const MIN_RATIO: float = 0.85
+	var max_lines: int = 1
+	var base_px: int = 0
+	var lines_used: int = 1             # 마지막 맞춤: 1 · 2(띄어쓰기) · 0(줄바꿈 — 마지막 수단)
+	var _key: String = ""
+	var _busy: bool = false
+
+	func _init() -> void:
+		auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		clip_text = true
+		text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func set_key(key: String) -> void:
+		_key = key
+		text = tr(key) if not key.is_empty() else ""
+		if is_inside_tree():
+			fit.call_deferred()
+
+	func get_key() -> String:
+		return _key
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSLATION_CHANGED:
+			text = tr(_key) if not _key.is_empty() else ""
+		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED \
+				or what == NOTIFICATION_ENTER_TREE:
+			if not _busy:
+				fit.call_deferred()
+
+	## 시작 글자 크기(맞추려고 건 덮어쓰기를 뺀 테마 값, 또는 base_px)
+	func base_size() -> int:
+		if base_px > 0:
+			return base_px
+		var had: bool = has_theme_font_size_override(&"font_size")
+		var keep: int = get_theme_font_size(&"font_size") if had else 0
+		if had:
+			remove_theme_font_size_override(&"font_size")
+		var base: int = get_theme_font_size(&"font_size")
+		if had:
+			add_theme_font_size_override(&"font_size", keep)
+		return base
+
+	func min_size(base: int) -> int:
+		return mini(base, maxi(UiTokens.FONT_CAPTION, floori(float(base) * MIN_RATIO)))
+
+	func width_of(t: String, px: int) -> float:
+		var font: Font = get_theme_font(&"font")
+		return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x if font != null and not t.is_empty() else 0.0
+
+	## 지금 보이는 글의 가장 긴 줄 폭(지금 글자 크기)
+	func shown_width() -> float:
+		var w: float = 0.0
+		for line: String in text.split("\n"):
+			w = maxf(w, width_of(line, get_theme_font_size(&"font_size")))
+		return w
+
+	## 맞춘다 — 1·2 = 그 줄 수로 들어감, 0 = 줄바꿈(마지막 수단)
+	func fit() -> int:
+		if not is_inside_tree() or size.x <= 1.0:
+			return lines_used
+		_busy = true
+		var full: String = tr(_key) if not _key.is_empty() else text.replace("\n", " ")
+		var base: int = base_size()
+		var lo: int = min_size(base)
+		var w: float = size.x + 0.5
+		var result: int = 0
+		for px: int in _sizes(base, lo):
+			if width_of(full, px) <= w:
+				_apply(full, px, 1)
+				result = 1
+				break
+		if result == 0 and max_lines >= 2 and full.contains(" "):
+			for px2: int in _sizes(base, lo):
+				var two: PackedStringArray = _split(full, px2)
+				if width_of(two[0], px2) <= w and width_of(two[1], px2) <= w:
+					_apply(two[0] + "\n" + two[1], px2, 2)
+					result = 2
+					break
+		if result == 0:
+			_apply(full, lo, 0)
+		lines_used = result
+		_busy = false
+		return result
+
+	static func _sizes(base: int, lo: int) -> Array[int]:
+		var out: Array[int] = []
+		var px: int = base
+		while px > lo:
+			out.append(px)
+			px -= STEP_PX
+		out.append(lo)
+		return out
+
+	## 띄어쓰기 중 두 줄의 긴 쪽이 가장 짧아지는 곳
+	func _split(t: String, px: int) -> PackedStringArray:
+		var best: int = -1
+		var best_w: float = INF
+		for i: int in range(t.length()):
+			if t[i] != " ":
+				continue
+			var mw: float = maxf(width_of(t.substr(0, i), px), width_of(t.substr(i + 1), px))
+			if mw < best_w:
+				best_w = mw
+				best = i
+		return PackedStringArray([t.substr(0, best), t.substr(best + 1)]) if best >= 0 else PackedStringArray([t, ""])
+
+	func _apply(t: String, px: int, lines: int) -> void:
+		if text != t:
+			text = t
+		var mode: TextServer.AutowrapMode = TextServer.AUTOWRAP_WORD_SMART if lines == 0 else TextServer.AUTOWRAP_OFF
+		if autowrap_mode != mode:
+			autowrap_mode = mode
+		var clip: bool = lines == 1
+		if clip_text != clip:
+			clip_text = clip
+		if base_px <= 0 and px == base_size():
+			if has_theme_font_size_override(&"font_size"):
+				remove_theme_font_size_override(&"font_size")
+		elif not has_theme_font_size_override(&"font_size") or get_theme_font_size(&"font_size") != px:
+			add_theme_font_size_override(&"font_size", px)
+
+
+## 맞춤 라벨(키 — 지금 언어 문장으로 맞춘다). base_px = 0이면 테마 크기에서 시작
+static func fit_label(key: String, variation: StringName = &"MessageLabel", base_px: int = 0, max_lines: int = 1) -> FitLabel:
+	var l := FitLabel.new()
+	l.theme_type_variation = variation
+	l.base_px = base_px
+	l.max_lines = max_lines
+	if base_px > 0:
+		l.add_theme_font_size_override(&"font_size", base_px)
+	l.set_key(key)
+	return l
 
 
 # =====================================================================================================================

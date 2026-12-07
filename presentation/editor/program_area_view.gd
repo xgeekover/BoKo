@@ -33,7 +33,8 @@ var _scroll: ScrollContainer = null
 var _content: Content = null
 var _veil: ColorRect = null
 var _record_label: Label = null
-var _title_label: Label = null
+var _title_row: HBoxContainer = null
+var _title: BlockView.FitLabel = null
 var _locked: bool = false
 var _record_available: bool = true
 
@@ -46,7 +47,7 @@ class Content:
 	var rail_x: float = 16.0
 	var start_tile: Control = null
 	var end_tile: Control = null
-	var extras: Array[Control] = []     # 줄에 넣지 않는 것(커서)
+	var title_row: Control = null       # 보이는 폭 전체를 쓴다(제목 1줄 맞춤 — 나머지는 내용 폭)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -72,7 +73,8 @@ class Content:
 				if not c.visible:
 					continue
 				var s: Vector2 = c.get_combined_minimum_size()
-				fit_child_in_rect(c, Rect2(_x_of(c), y, s.x, s.y))
+				var w: float = maxf(s.x, size.x - 12.0) if c == title_row else s.x
+				fit_child_in_rect(c, Rect2(_x_of(c), y, w, s.y))
 				y += s.y + sep
 			queue_redraw()
 
@@ -117,6 +119,7 @@ func _init() -> void:
 	_col.add_child(_scroll)
 	_content = Content.new()
 	_content.name = "Content"
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 적어도 보이는 폭(제목 줄이 그 폭을 쓴다)
 	_scroll.add_child(_content)
 	cursor = InsertCursor.new()
 	_content.add_child(cursor)
@@ -134,7 +137,6 @@ func _init() -> void:
 	trash.visible = false
 	add_child(trash)
 	resized.connect(_place_overlays)
-	_title_label.resized.connect(_fit_title)
 
 
 func _make_header() -> Control:
@@ -143,18 +145,15 @@ func _make_header() -> Control:
 	h.custom_minimum_size = Vector2(0.0, 64.0)
 	h.add_theme_constant_override(&"separation", 12)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_label = Label.new()
-	_title_label.text = "core.ui.program.title"
-	_title_label.theme_type_variation = &"MessageLabel"
-	_title_label.add_theme_font_size_override(&"font_size", UiTokens.FONT_BODY)
-	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_label.clip_text = true
-	_title_label.custom_minimum_size = Vector2(0.0, 0.0)
-	h.add_child(_title_label)
+	# 제목 "내 코드"는 머리줄이 아니라 스크롤 내용 맨 위(TitleRow)에 — 머리줄(Compact 424)에는 블록 수·기록하기·↶·↷만으로도 자리가 없다(N-F-20)
 	counter = BlockCounter.new()
 	counter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(counter)
+	var spacer := Control.new()
+	spacer.name = "Spacer"
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(spacer)
 	record_button = _tool("Record", "record.svg", &"record", "core.ui.instant.record")
 	_record_label = BlockView.name_label("core.ui.instant.record", UiTokens.INK, UiTokens.FONT_CAPTION)
 	record_button.add_child(_record_label)
@@ -245,9 +244,19 @@ func rebuild(program: ProgramModel, ctx: BlockView.Ctx, show_functions: bool) ->
 	var has_fn: bool = show_functions or not program.get_functions().is_empty()
 	fn_head.visible = has_fn
 	functions_list.visible = has_fn
+	_title_row = HBoxContainer.new()
+	_title_row.name = "TitleRow"
+	_title_row.custom_minimum_size = Vector2(0.0, 48.0)
+	_title_row.add_theme_constant_override(&"separation", 8)
+	_title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_row.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "program.svg", 28.0))
+	_title = BlockView.fit_label("core.ui.program.title")
+	_title.name = "Title"
+	_title_row.add_child(_title)
+	_content.title_row = _title_row
 	_content.start_tile = start_tile
 	_content.end_tile = end_tile
-	for c: Control in [start_tile, main_list, end_tile, fn_head, functions_list]:
+	for c: Control in [_title_row, start_tile, main_list, end_tile, fn_head, functions_list]:
 		_content.sections.append(c)
 		_content.add_child(c)
 	_content.add_child(cursor)
@@ -343,18 +352,7 @@ func show_trash(on: bool) -> void:
 	_place_overlays()
 
 
-## 머리줄 제목 "내 코드"가 다 들어가지 않으면(Compact·긴 언어) 잘린 글자 대신 비워 둔다(자리는 남김 — 메모 N-F)
-func _fit_title() -> void:
-	var font: Font = _title_label.get_theme_font(&"font")
-	if font == null:
-		return
-	var need: float = font.get_string_size(tr(_title_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1.0,
-			_title_label.get_theme_font_size(&"font_size")).x
-	_title_label.self_modulate.a = 1.0 if _title_label.size.x + 0.5 >= need else 0.0
-
-
 func _place_overlays() -> void:
-	_fit_title.call_deferred()
 	var sr: Rect2 = scroll_rect_local()
 	_veil.position = sr.position
 	_veil.size = sr.size
@@ -365,6 +363,11 @@ func _place_overlays() -> void:
 ## 보이는 스크롤 사각형(이 노드 좌표)
 func scroll_rect_local() -> Rect2:
 	return Rect2(_col.position + _scroll.position, _scroll.size)
+
+
+## 제목 "내 코드"(내용 맨 위) — 시험·코치 마크
+func title_label() -> BlockView.FitLabel:
+	return _title
 
 
 func scroll_by(px: float) -> void:
@@ -418,8 +421,7 @@ func _draw() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
 		queue_redraw()
-	elif what == NOTIFICATION_TRANSLATION_CHANGED:
-		_fit_title.call_deferred()
+
 
 
 func _gui_input(event: InputEvent) -> void:
