@@ -19,7 +19,7 @@
 | D. 견본 모듈 `tests/fixtures/modules/p3_engine/engine_lab`(8 스테이지) | 완료 | 메커닉 18종·구름·3별 기준 해답 |
 | E. 계획 ID 42개 | 완료(전부 통과 — §6) | IT-CE 15 · 엔진 보드 25 · LK-T06 · PB-T07 |
 | F. 결함 수정(N-G08 실험 블록) | 완료 | `415127b` |
-| G. 변이 · main 병합 · run_ci `--phase 3` | 완료 | §7·§8 — 1회째 매개변수 시험 3개가 추출되지 않아 고침(N-G22) |
+| G. 변이 · main 병합 · run_ci `--phase 3` | 완료 | §7·§8 — 1회째 매개변수 시험 3개가 추출되지 않아 고침(N-G22), 마지막 run `20261207T110934Z-3b2b93a-f6h4`: 내 ID 42 실행·통과, 실패 검사 = R1(남의 ID)·R3(창 모드 + L10N-T03)·V2·V5(L10N-T03 — Q-G1) |
 | H. (Queen 덧붙임) 보드 카메라 투영 가운데 맞춤 + 시험 | 완료 | N-G23 |
 
 ## 2. 만든 것
@@ -182,3 +182,15 @@
 | **`tools/ci/run_ci.sh --phase 3`(1회째 — 커밋 `c2091f5`, main 병합 뒤, 깨끗한 트리)** | run `20261207T105848Z-c2091f5-p3hw` — `CI_VERDICT RESULT: FAIL failed_checks=6`: V2·V5(C6 실패 1 = **L10N-T03** — Q-G1) · **V6** `xml=976 static=953`(매개변수 시험 — N-G22) · R1 `missing=20`(남의 17 + **내 3: INST-T01·IT-CE-13·IT-CE-14** — 매개변수 꼴) · **R2 `placement=3`**(같은 원인) · R3 `not_executed=5`(창 모드 P1·P2)·`failed=1`(L10N-T03). V1·V3·V4·V7~V11·PI·L1(`violations=0 files=418`)·T1·R4·G1 pass. C6 436,342 ms(시작 load average 16.05 — 다른 작업자 동시 실행) → N-G22로 고쳐 다시 |
 | 고친 뒤 `run_tests.sh --add …/test_engine_rig_sync.gd --add …/test_engine_on_board.gd` | `40 test cases \| 0 failures`(= 15 + 25 — 매개변수 없음) |
 | `… --add res://tests/unit/presentation/puzzle --add …/test_engine_rig_sync.gd --add …/test_puzzle_leaks.gd`(카메라 고친 뒤) | `31 test cases \| 0 failures`(P3-C 맞춤 시험 포함) |
+| **`tools/ci/run_ci.sh --phase 3`(마지막 — 커밋 `3b2b93a`, main `ee88a57` 포함, 깨끗한 트리)** | run **`20261207T110934Z-3b2b93a-f6h4`** — `CI_VERDICT RESULT: FAIL failed_checks=4` = **R1** `required=428 missing=17`(남의 ID: ES-T01~T11·SCN-03·UX-A03·A07~A10 — 내 ID 0) · **R3** `not_executed=5`(IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 — 창 모드만)·`failed=1`(**L10N-T03** — Q-G1) · **V2·V5** = 같은 C6 실패 1(`test_core_catalogs.gd > test_referenced_keys_exist`). 그 밖 V1·V3(`CHECK files=395 errors=0`)·V4·V6(`xml=955 static=955`)·V7~V11(`summary=955 xml=955 orphans=0`)·PI·L1(`violations=0 files=419`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2(`dup=0 orphan=0 placement=0`)·R4(656)·G1(`commit=3b2b93ad4e3f dirty=False phase=3`) **pass**. C6 `exit=100 435550 ms`, 시작 load average 3.66 |
+| 같은 run, 내 ID(`build/scratch/p3g/final_check.py`) | **42개 모두 소스에 태그·C6에서 PASSED** — `missing_in_source` 0 · `not_executed` 0 · `failed` 0(`mine PASSED in C6 log: 42 of 42`) · required_tests `found_in_source 411 · executed_passed 405` |
+
+## 9. C6 소요 시간
+
+| | 값 | 조건 |
+|---|---|---|
+| 후(마지막) | **435.6 s**(`C6 … 435550 ms`, testcase 955) | run `20261207T110934Z-3b2b93a-f6h4`, 시작 load average 3.66(끝 3.83) |
+| 후(1회째) | 436.3 s(testcase 976 — 매개변수 펼침) | run `20261207T105848Z-c2091f5-p3hw`, 시작 load average 16.05(다른 작업자 동시) |
+| 전(추정) | **≈ 425.9 s** | 마지막 run의 XML에서 내 시험 파일 시간 합 9.62 s를 뺀 값(PB-T07 7.71 · IT-CE 1.02 · 엔진 보드 0.35 · 세션 0.22 · 흐름 0.21 · 카메라 0.06 · LK 0.03 · 시각 키 0.02 — `build/scratch/p3g/xml_times.py`). 따로 기준 실행은 하지 않았다(main 병합분 차이 포함) |
+
+- 더한 시간의 대부분은 PB-T07(BENCH-07 묶음 100회 — C-14 "C6 안 100회 기록 전용"). 나머지 41개 + ID 없는 시험은 합 약 2 s(프레임을 기다리지 않는 결정적 진행 — N-G10).
