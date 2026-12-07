@@ -1,0 +1,958 @@
+extends GdUnitTestSuite
+## CODING_ENGINE §13.7 ExecutionController — EC(P3-E 몫 28개: EC-T01·T05~T11·T13~T15·T20~T32·T35~T37·T39).
+## 대역: ScriptedWorld(감지·명령 결과 대본) · RecordingPresenter(수동 완료) · FakeClock · MemoryLogSink(tests/support).
+## 제품 대체 구현: InstantPresenter(EC-T32·EC-T23 일부). 실제 보드가 필요한 EC-T02~T04·T12·T16~T19·T33·T34·T38은 P3-G(부록 A).
+
+const P := preload("res://tests/support/program_builder.gd")
+const BLOCKS_PATH := "res://core/data/blocks/blocks.json"
+
+
+## 신호 기록
+class Recorder:
+	extends RefCounted
+	var ctrl: ExecutionController = null
+	var presenter: RecordingPresenter = null
+	var states: Array[String] = []
+	var entered: Array = []                   # [node_id, generation]
+	var started: Array = []                   # [generation, started_by]
+	var concluded: Array[RunReport] = []
+	var concluded_at: Array = []              # 확정 순간의 [상태 이름, present_outcome 호출 수]
+	var finished: Array[RunReport] = []
+	var banners: Array[int] = []
+
+	func on_state(s: ExecutionController.State) -> void:
+		states.append(ExecutionController.State.keys()[s])
+
+	func on_entered(node_id: String, generation: int) -> void:
+		entered.append([node_id, generation])
+
+	func on_started(generation: int, started_by: StringName) -> void:
+		started.append([generation, String(started_by)])
+
+	func on_concluded(report: RunReport) -> void:
+		concluded.append(report)
+		concluded_at.append([ExecutionController.State.keys()[ctrl.get_state()],
+				presenter.count(&"present_outcome") if presenter != null else -1])
+
+	func on_finished(report: RunReport) -> void:
+		finished.append(report)
+
+	func on_banner(generation: int) -> void:
+		banners.append(generation)
+
+
+## VM 단계 수를 센다(EC-T06·T14·T21·T35 — 디버거 on_step = vm.step() 1회)
+class CountingDebugger:
+	extends ExecutionDebugger
+	var steps: int = 0
+
+	func on_step(result: StepResult, vm: ProgramInterpreter) -> void:
+		steps += 1
+		super.on_step(result, vm)
+
+
+## 디스패치 중첩 깊이(EC-T32) — 완료 처리 안에서 다시 디스패치하면 2가 된다
+class NestPresenter:
+	extends InstantPresenter
+	var depth: int = 0
+	var max_depth: int = 0
+
+	func present(events: Array[SimulationEvent], generation: int, command_seq: int) -> void:
+		depth += 1
+		max_depth = maxi(max_depth, depth)
+		super.present(events, generation, command_seq)
+		depth -= 1
+
+
+class H:
+	extends RefCounted
+	var world: ScriptedWorld = ScriptedWorld.new()
+	var clock: FakeClock = FakeClock.new()
+	var rp: RecordingPresenter = null
+	var presenter: CommandPresenterPort = null
+	var dispatcher: CommandDispatcher = null
+	var debugger: ExecutionDebugger = null
+	var ctrl: ExecutionController = null
+	var sink: MemoryLogSink = MemoryLogSink.new()
+	var rec: Recorder = Recorder.new()
+
+
+var _reg: BlockRegistry = null
+
+
+func _registry() -> BlockRegistry:
+	if _reg == null:
+		var j := JSON.new()
+		assert_int(j.parse(FileAccess.get_file_as_string(BLOCKS_PATH))).is_equal(OK)
+		_reg = BlockRegistry.new(CoreInfo.core_version())
+		assert_bool(_reg.register_catalog(j.data).ok).is_true()
+	return _reg
+
+
+func _harness(presenter: CommandPresenterPort = null, debugger: ExecutionDebugger = null) -> H:
+	var h := H.new()
+	if presenter == null:
+		h.rp = RecordingPresenter.new()
+		h.presenter = h.rp
+	else:
+		h.presenter = presenter
+		if presenter is RecordingPresenter:
+			h.rp = presenter
+	h.dispatcher = CommandDispatcher.new(h.presenter)
+	h.debugger = debugger if debugger != null else ExecutionDebugger.new()
+	h.ctrl = ExecutionController.new(_registry(), h.dispatcher, h.debugger, h.clock)
+	var sinks: Array[LogSinkPort] = [h.sink]
+	h.ctrl.logger = BokoLog.new(sinks, BokoLog.Level.DEBUG)
+	h.rec.ctrl = h.ctrl
+	h.rec.presenter = h.rp
+	h.ctrl.state_changed.connect(h.rec.on_state)
+	h.ctrl.node_entered.connect(h.rec.on_entered)
+	h.ctrl.run_started.connect(h.rec.on_started)
+	h.ctrl.run_concluded.connect(h.rec.on_concluded)
+	h.ctrl.run_finished.connect(h.rec.on_finished)
+	h.ctrl.exploration_goals_reached.connect(h.rec.on_banner)
+	return h
+
+
+func _pm(main: Array, functions: Array = [], variables: Array = []) -> ProgramModel:
+	return P.program(P.main(main, functions, variables))
+
+
+func _prepare(h: H, main: Array, variables: Array = [], limits: ExecutionLimits = null,
+		options: RunOptions = null) -> Array[ValidationIssue]:
+	return h.ctrl.prepare(_pm(main, [], variables), h.world, limits, null, options)
+
+
+func _st(h: H) -> String:
+	return ExecutionController.State.keys()[h.ctrl.get_state()]
+
+
+func _var(vid: String, initial: int = 0) -> Dictionary:
+	return {"variable_id": vid, "initial": initial}
+
+
+func _outcome(status: StringName, code: StringName = &"") -> CommandOutcome:
+	var o := CommandOutcome.new()
+	o.status = status
+	if status == &"failed":
+		o.failure = FailureInfo.make(code if code != &"" else FailureCodes.FELL_VOID, "n1")
+	elif status == &"blocked":
+		o.warning = FailureInfo.make(FailureCodes.BLOCKED, "n1")
+		o.warning.message_key = "core.warn.blocked.wall"
+	var e := SimulationEvent.new()
+	e.type = SimulationEventTypes.ACTOR_WAITED
+	o.events.append(e)
+	return o
+
+
+func _tick(h: H, n: int = 1, advance_ms: int = 16) -> void:
+	for i: int in range(n):
+		h.clock.advance(advance_ms)
+		h.ctrl.tick(0.016)
+
+
+## 끝 상태까지: tick + (RecordingPresenter면) 대기 완료
+func _to_end(h: H, guard: int = 5000) -> void:
+	var ends: Array[String] = ["SUCCEEDED", "FAILED", "STOPPED", "EXPLORED", "CLOSED"]
+	var n: int = 0
+	while not ends.has(_st(h)) and n < guard:
+		n += 1
+		_tick(h)
+		if h.rp != null:
+			h.rp.complete_all()
+
+
+func _logs(h: H, code: String) -> int:
+	var n: int = 0
+	for e: Dictionary in h.sink.entries:
+		if StringName((e["data"] as Dictionary).get("code", &"")) == StringName(code):
+			n += 1
+	return n
+
+
+func _cmd_names(world: ScriptedWorld) -> Array:
+	var out: Array = []
+	for c: Dictionary in world.calls:
+		if c["method"] == &"apply_command":
+			var cmd: Command = c["args"][0]
+			out.append("%s%s@%s" % [cmd.command, str(cmd.args), cmd.node_id])
+	return out
+
+
+func _calls(rp: RecordingPresenter, method: StringName) -> Array:
+	var out: Array = []
+	for c: Dictionary in rp.calls:
+		if c["method"] == method:
+			out.append(c["args"])
+	return out
+
+
+# ---------------------------------------------------------------------------------------------
+## @test-id EC-T01
+func test_prepare_idle_board_initial() -> void:
+	var h := _harness()
+	var issues: Array[ValidationIssue] = _prepare(h, [P.left(), P.right()])
+	assert_array(issues).is_empty()
+	assert_str(_st(h)).is_equal("IDLE")
+	assert_int(h.rp.count(&"sync_to")).is_equal(1)
+	assert_int(h.rp.last_snapshot.tick).is_equal(0)
+	assert_int(h.world.count(&"restore")).is_equal(1)
+	# 실행으로 보드가 바뀐 뒤 다시 prepare → 처음 상태(이 world로 처음 prepare할 때의 스냅숏)로
+	h.ctrl.run()
+	_to_end(h)
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_int(h.world.commands).is_equal(2)
+	_prepare(h, [P.left(), P.right()])
+	assert_str(_st(h)).is_equal("IDLE")
+	assert_int(h.world.commands).is_equal(0)
+	assert_int(h.rp.count(&"sync_to")).is_equal(2)
+	assert_int(h.rp.last_snapshot.tick).is_equal(0)
+
+
+## @test-id EC-T05
+func test_run_fall_failed() -> void:
+	var h := _harness()
+	h.world.outcome_script = [_outcome(&"failed", FailureCodes.FELL_VOID)]
+	_prepare(h, [P.move(2), P.left()])
+	h.ctrl.run()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	assert_bool(h.rp.complete_next()).is_true()
+	assert_str(_st(h)).is_equal("ENDING")
+	var po: Array = _calls(h.rp, &"present_outcome")
+	assert_int(po.size()).is_equal(1)
+	assert_bool(po[0][0]).is_false()
+	assert_str(String((po[0][1] as FailureInfo).code)).is_equal("fell_void")
+	assert_bool(h.rp.complete_next()).is_true()
+	assert_str(_st(h)).is_equal("FAILED")
+	var rep: RunReport = h.ctrl.get_last_report()
+	assert_str(String(rep.ended_by)).is_equal("failed")
+	assert_str(String(rep.failure.code)).is_equal("fell_void")
+	assert_int(h.world.count(&"apply_command")).is_equal(1)
+	assert_int(h.rec.concluded.size()).is_equal(1)
+	assert_int(h.rec.finished.size()).is_equal(1)
+
+
+## @test-id EC-T06
+func test_waiting_presentation_halts_vm() -> void:
+	var dbg := CountingDebugger.new()
+	var h := _harness(null, dbg)
+	_prepare(h, [P.move(1), P.left()])
+	h.ctrl.run()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	var s0: int = dbg.steps
+	_tick(h, 10)
+	assert_int(dbg.steps).is_equal(s0)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	assert_int(h.world.count(&"apply_command")).is_equal(1)
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("RUNNING")
+	_tick(h)
+	assert_int(dbg.steps).is_greater(s0)
+	assert_int(h.world.count(&"apply_command")).is_equal(2)
+
+
+## @test-id EC-T07
+func test_stop_during_presentation() -> void:
+	var h := _harness()
+	_prepare(h, [P.move(3)])
+	h.ctrl.run()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	var g0: int = h.ctrl.get_generation()
+	var seq: int = int(h.rp.pending[0]["command_seq"])
+	var syncs: int = h.rp.count(&"sync_to")
+	h.ctrl.stop()
+	assert_str(_st(h)).is_equal("STOPPED")
+	assert_int(h.ctrl.get_generation()).is_equal(g0 + 1)
+	assert_array(_calls(h.rp, &"cancel")).contains([[g0]])
+	assert_int(h.rp.count(&"sync_to")).is_equal(syncs + 1)
+	assert_int(h.rp.last_snapshot.tick).is_equal(h.world.commands)   # 지금(시뮬레이션) 자리
+	assert_int(h.rec.finished.size()).is_equal(1)
+	assert_str(String(h.rec.finished[0].ended_by)).is_equal("stopped")
+	assert_object(h.rec.finished[0].failure).is_null()
+	assert_int(h.rec.finished[0].generation).is_equal(g0)
+	assert_int(h.rec.concluded.size()).is_equal(0)
+	# 늦은 완료는 무시, 이후 tick 100번에 디스패치 0
+	h.rp.presentation_completed.emit(g0, seq)
+	assert_bool(h.rp.complete_next()).is_false()                     # cancel이 대기를 버렸다
+	_tick(h, 100)
+	assert_str(_st(h)).is_equal("STOPPED")
+	assert_int(h.world.count(&"apply_command")).is_equal(1)
+	assert_int(h.rp.count(&"present")).is_equal(1)
+
+
+## @test-id EC-T08
+func test_reset_restores_initial() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	_to_end(h)
+	assert_int(h.world.commands).is_equal(2)
+	assert_array(h.debugger.get_trace()).is_not_empty()
+	var finished: int = h.rec.finished.size()
+	h.ctrl.reset()
+	assert_str(_st(h)).is_equal("IDLE")
+	assert_int(h.world.commands).is_equal(0)
+	assert_int(h.rp.last_snapshot.tick).is_equal(0)
+	assert_array(h.debugger.get_trace()).is_empty()
+	assert_dict(h.debugger.get_block_run_counts()).is_empty()
+	assert_int(h.rec.finished.size()).is_equal(finished)
+	assert_int(h.rec.concluded.size()).is_equal(1)
+
+
+## @test-id EC-T09
+func test_restart_equals_reset_run() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.move(P.var_("v1"))], [_var("v1", 0)])   # turn 뒤 칸 수 0 → value_out_of_range
+	h.ctrl.run()
+	_to_end(h)
+	assert_str(_st(h)).is_equal("FAILED")
+	var first: Array = _cmd_names(h.world)
+	assert_int(first.size()).is_equal(1)
+	var g1: int = h.ctrl.get_generation()
+	h.world.calls.clear()
+	h.ctrl.restart()
+	assert_int(h.ctrl.get_generation()).is_equal(g1 + 2)
+	assert_array(h.rec.started.back()).is_equal([g1 + 2, "restart"])
+	_to_end(h)
+	assert_str(_st(h)).is_equal("FAILED")
+	assert_str(String(h.ctrl.get_last_report().started_by)).is_equal("restart")
+	assert_array(_cmd_names(h.world)).is_equal(first)
+	assert_str(String(h.ctrl.get_last_report().failure.code)).is_equal("value_out_of_range")
+
+
+## @test-id EC-T10
+func test_program_unchanged_by_controls() -> void:
+	var h := _harness()
+	var pm: ProgramModel = _pm([P.move(2), P.repeat(2, [P.left()])], [], [])
+	var before: String = JSON.stringify(pm.to_dict(), "", true)
+	h.ctrl.prepare(pm, h.world, null, null)
+	h.ctrl.run()
+	_tick(h)
+	h.ctrl.stop()
+	h.ctrl.reset()
+	h.ctrl.restart()
+	_to_end(h)
+	h.ctrl.reset()
+	assert_str(JSON.stringify(pm.to_dict(), "", true)).is_equal(before)
+
+
+## @test-id EC-T11
+func test_step_visible_boundaries() -> void:
+	# 앞순서 ID: move=n1, if=n2, sense_blocked=n3, turn=n4
+	var h := _harness()
+	h.world.sense_script = [false]
+	_prepare(h, [P.move(2), P.if_(P.blocked(), [P.left()])])
+	var g: int
+	# 1번째 Step: move 단위 1 — 표현이 끝나야 PAUSED
+	h.ctrl.step()
+	g = h.ctrl.get_generation()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("PAUSED")
+	assert_array(h.rec.entered).is_equal([["n1", g]])
+	# 2번째 Step: move 단위 2
+	h.ctrl.step()
+	_tick(h)
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("PAUSED")
+	# 3번째 Step: if(감지 포함 — 식은 따로 멈추지 않는다)
+	h.ctrl.step()
+	_tick(h)
+	assert_str(_st(h)).is_equal("PAUSED")
+	assert_array(h.rec.entered).is_equal([["n1", g], ["n1", g], ["n2", g]])
+	assert_int(h.world.count(&"apply_command")).is_equal(2)
+	assert_int(h.world.count(&"sense")).is_equal(1)
+
+
+## @test-id EC-T13
+func test_mode_switch_mixed() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right(), P.jump(), P.wait()])
+	h.ctrl.run()
+	assert_str(_st(h)).is_equal("RUNNING")
+	_tick(h)
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("RUNNING")
+	h.ctrl.step()
+	assert_str(_st(h)).is_equal("STEPPING")
+	_tick(h)
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("PAUSED")
+	h.ctrl.run()
+	assert_str(_st(h)).is_equal("RUNNING")
+	_to_end(h)
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_str(String(h.ctrl.get_last_report().mode)).is_equal("mixed")
+	assert_str(String(h.ctrl.get_last_report().started_by)).is_equal("run")
+
+
+## @test-id EC-T14
+func test_pause_waits_for_presentation() -> void:
+	var dbg := CountingDebugger.new()
+	var h := _harness(null, dbg)
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	_tick(h)
+	h.ctrl.pause()
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	var s0: int = dbg.steps
+	_tick(h, 5)
+	assert_int(dbg.steps).is_equal(s0)
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("PAUSED")
+	_tick(h, 5)
+	assert_str(_st(h)).is_equal("PAUSED")
+	assert_int(dbg.steps).is_equal(s0)
+	assert_int(h.world.count(&"apply_command")).is_equal(1)
+
+
+## @test-id EC-T15
+func test_pause_reasons() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	h.ctrl.pause(&"menu")
+	h.ctrl.pause(&"focus")
+	assert_str(_st(h)).is_equal("PAUSED")
+	h.ctrl.resume(&"menu")
+	assert_str(_st(h)).is_equal("PAUSED")
+	h.ctrl.resume(&"focus")
+	assert_str(_st(h)).is_equal("RUNNING")
+	assert_array(h.rec.states).is_equal(["RUNNING", "PAUSED", "RUNNING"])
+
+
+## @test-id EC-T20
+func test_time_limit_normalized() -> void:
+	var lim := ExecutionLimits.new()
+	lim.max_run_ms = 10000
+	lim.frame_step_budget = 10
+	lim.max_steps = 20000
+	# ① 0.5배속, 프레임당 100 ms → 실시간 20 s(1배속 환산 10000)를 "넘으면" time_limit
+	var h := _harness()
+	_prepare(h, [P.forever([P.change_var("v1", 1)])], [_var("v1")], lim)
+	h.ctrl.set_speed(0.5)
+	h.ctrl.run()
+	_tick(h, 200, 100)
+	assert_str(_st(h)).is_equal("RUNNING")
+	assert_float(h.ctrl.get_normalized_run_ms()).is_equal(10000.0)
+	_tick(h, 1, 100)
+	assert_str(_st(h)).is_equal("ENDING")
+	var f: FailureInfo = h.ctrl.get_last_report().failure
+	assert_str(String(f.code)).is_equal("time_limit")
+	assert_str(f.node_id).is_equal("n1")
+	assert_int(h.ctrl.get_last_report().duration_ms).is_equal(20100)
+	# ② 일시정지 5 s는 세지 않는다
+	var h2 := _harness()
+	_prepare(h2, [P.forever([P.change_var("v1", 1)])], [_var("v1")], lim)
+	h2.ctrl.set_speed(0.5)
+	h2.ctrl.run()
+	_tick(h2, 50, 100)
+	var n0: float = h2.ctrl.get_normalized_run_ms()
+	assert_float(n0).is_equal(2500.0)
+	h2.ctrl.pause()
+	_tick(h2, 50, 100)
+	h2.ctrl.resume()
+	assert_float(h2.ctrl.get_normalized_run_ms()).is_equal(n0)
+	_tick(h2, 1, 100)
+	assert_float(h2.ctrl.get_normalized_run_ms()).is_equal(n0 + 50.0)
+	# ③ 한 번에 2 s 점프 → 250 ms만(× 0.5)
+	h2.clock.advance(2000)
+	h2.ctrl.tick(0.016)
+	assert_float(h2.ctrl.get_normalized_run_ms()).is_equal(n0 + 50.0 + 125.0)
+
+
+## @test-id EC-T21
+func test_frame_step_budget() -> void:
+	var dbg := CountingDebugger.new()
+	var h := _harness(null, dbg)
+	_prepare(h, [P.forever([P.change_var("v1", 1)])], [_var("v1")])
+	h.ctrl.run()
+	for i: int in range(5):
+		var s0: int = dbg.steps
+		_tick(h)
+		assert_int(dbg.steps - s0).override_failure_message("tick %d" % i).is_equal(200)
+	assert_str(_st(h)).is_equal("RUNNING")
+
+
+## @test-id EC-T22
+func test_limit_failure_points_to_loop() -> void:
+	var lim := ExecutionLimits.new()
+	lim.max_steps = 100
+	var h := _harness()
+	_prepare(h, [P.left(), P.until(P.blocked(), [P.change_var("v1", 1)])], [_var("v1")], lim)
+	h.ctrl.run()
+	_to_end(h)
+	var f: FailureInfo = h.ctrl.get_last_report().failure
+	assert_str(String(f.code)).is_equal("step_limit")
+	assert_str(f.node_id).is_equal("n2")                     # left = n1, repeat_until = n2
+	assert_str(f.message_key).is_equal("core.fail.step_limit")
+
+
+## @test-id EC-T23
+func test_forever_limit_message_key() -> void:
+	var rp := RecordingPresenter.new()
+	rp.auto_complete = true
+	var h := _harness(rp)
+	_prepare(h, [P.forever([P.move(1)])])
+	h.ctrl.run()
+	_to_end(h)
+	assert_str(_st(h)).is_equal("FAILED")
+	var f: FailureInfo = h.ctrl.get_last_report().failure
+	assert_str(String(f.code)).is_equal("command_limit")
+	assert_str(f.message_key).is_equal("core.fail.forever_limit")
+	assert_int(h.ctrl.get_last_report().commands_executed).is_equal(300)
+
+
+## 상태 S로 만든다(EC-T24·T25 표 구동)
+func _enter(h: H, state: String) -> void:
+	var prog: Array = [P.left(), P.right()]
+	match state:
+		"IDLE":
+			_prepare(h, prog)
+		"RUNNING":
+			_prepare(h, prog)
+			h.ctrl.run()
+		"STEPPING":
+			_prepare(h, prog)
+			h.ctrl.step()
+		"WAITING_PRESENTATION":
+			_prepare(h, prog)
+			h.ctrl.run()
+			_tick(h)
+		"PAUSED":
+			_prepare(h, prog)
+			h.ctrl.run()
+			h.ctrl.pause()
+		"ENDING", "SUCCEEDED":
+			_prepare(h, [P.left()])
+			h.ctrl.run()
+			_tick(h)
+			h.rp.complete_next()
+			_tick(h)
+			if state == "SUCCEEDED":
+				h.rp.complete_next()
+		"ENDING_FAILED", "FAILED":
+			h.world.outcome_script = [_outcome(&"failed")]
+			_prepare(h, [P.left()])
+			h.ctrl.run()
+			_tick(h)
+			h.rp.complete_next()
+			if state == "FAILED":
+				h.rp.complete_next()
+		"STOPPED":
+			_prepare(h, prog)
+			h.ctrl.run()
+			h.ctrl.stop()
+		"EXPLORED":
+			_prepare(h, prog)
+			h.ctrl.instant_run(_pm([P.left()]))
+			_tick(h)
+			h.rp.complete_next()
+			_tick(h)
+		"CLOSED":
+			_prepare(h, prog)
+			h.ctrl.close()
+	var want: String = "ENDING" if state == "ENDING_FAILED" else state
+	assert_str(_st(h)).override_failure_message("setup %s" % state).is_equal(want)
+
+
+func _invoke(h: H, call_name: String) -> void:
+	match call_name:
+		"prepare":
+			_prepare(h, [P.wait()])
+		"run":
+			h.ctrl.run()
+		"step":
+			h.ctrl.step()
+		"pause":
+			h.ctrl.pause(&"menu")
+		"resume":
+			h.ctrl.resume(&"menu")
+		"stop":
+			h.ctrl.stop()
+		"reset":
+			h.ctrl.reset()
+		"restart":
+			h.ctrl.restart()
+		"close":
+			h.ctrl.close()
+		"instant_run":
+			h.ctrl.instant_run(_pm([P.wait()]))
+
+
+## @test-id EC-T24
+func test_invalid_transitions_ignored() -> void:
+	var all_calls: Array[String] = ["prepare", "run", "step", "pause", "resume", "stop", "reset", "restart", "close", "instant_run"]
+	var table: Dictionary = {
+		"IDLE": ["pause", "resume", "stop"],
+		"RUNNING": ["prepare", "run", "resume", "instant_run"],
+		"STEPPING": ["prepare", "step", "resume", "instant_run"],
+		"WAITING_PRESENTATION": ["prepare", "instant_run"],
+		"PAUSED": ["prepare", "instant_run"],
+		"ENDING": ["prepare", "run", "step", "pause", "resume", "instant_run"],
+		"SUCCEEDED": ["run", "step", "pause", "resume", "stop"],
+		"FAILED": ["run", "step", "pause", "resume", "stop"],
+		"STOPPED": ["run", "step", "pause", "resume", "stop"],
+		"EXPLORED": ["run", "step", "pause", "resume", "stop"],
+		"CLOSED": all_calls,
+	}
+	var checked: int = 0
+	for state: String in table.keys():
+		for call_name: String in table[state]:
+			var h := _harness()
+			_enter(h, state)
+			var g0: int = h.ctrl.get_generation()
+			var logs0: int = _logs(h, "ignored_call")
+			var applied0: int = h.world.count(&"apply_command")
+			_invoke(h, call_name)
+			var label: String = "%s.%s" % [state, call_name]
+			assert_str(_st(h)).override_failure_message(label + " state").is_equal(state)
+			assert_int(h.ctrl.get_generation()).override_failure_message(label + " generation").is_equal(g0)
+			assert_int(_logs(h, "ignored_call") - logs0).override_failure_message(label + " log").is_equal(1)
+			assert_int(h.world.count(&"apply_command")).override_failure_message(label + " apply").is_equal(applied0)
+			checked += 1
+	assert_int(checked).is_equal(51)
+
+
+## @test-id EC-T25
+func test_all_valid_transitions() -> void:
+	# [시작 상태, 호출, 기대 상태, 세대 변화, (WAITING 표시면) 완료 뒤 상태]
+	var rows: Array = [
+		["IDLE", "prepare", "IDLE", 0], ["IDLE", "run", "RUNNING", 1], ["IDLE", "step", "STEPPING", 1],
+		["IDLE", "reset", "IDLE", 1], ["IDLE", "restart", "RUNNING", 2], ["IDLE", "close", "CLOSED", 1],
+		["IDLE", "instant_run", "RUNNING", 1],
+		["RUNNING", "step", "STEPPING", 0], ["RUNNING", "pause", "PAUSED", 0], ["RUNNING", "stop", "STOPPED", 1],
+		["RUNNING", "reset", "IDLE", 1], ["RUNNING", "restart", "RUNNING", 2], ["RUNNING", "close", "CLOSED", 1],
+		["STEPPING", "run", "RUNNING", 0], ["STEPPING", "pause", "PAUSED", 0], ["STEPPING", "stop", "STOPPED", 1],
+		["STEPPING", "reset", "IDLE", 1], ["STEPPING", "restart", "RUNNING", 2], ["STEPPING", "close", "CLOSED", 1],
+		["WAITING_PRESENTATION", "run", "WAITING_PRESENTATION", 0, "RUNNING"],
+		["WAITING_PRESENTATION", "step", "WAITING_PRESENTATION", 0, "PAUSED"],
+		["WAITING_PRESENTATION", "pause", "WAITING_PRESENTATION", 0, "PAUSED"],
+		["WAITING_PRESENTATION", "stop", "STOPPED", 1], ["WAITING_PRESENTATION", "reset", "IDLE", 1],
+		["WAITING_PRESENTATION", "restart", "RUNNING", 2], ["WAITING_PRESENTATION", "close", "CLOSED", 1],
+		["PAUSED", "run", "RUNNING", 0], ["PAUSED", "step", "STEPPING", 0], ["PAUSED", "pause", "PAUSED", 0],
+		["PAUSED", "stop", "STOPPED", 1], ["PAUSED", "reset", "IDLE", 1], ["PAUSED", "restart", "RUNNING", 2],
+		["PAUSED", "close", "CLOSED", 1],
+		["ENDING", "stop", "SUCCEEDED", 0], ["ENDING_FAILED", "stop", "FAILED", 0], ["ENDING", "reset", "IDLE", 1],
+		["ENDING", "restart", "RUNNING", 2], ["ENDING", "close", "CLOSED", 1],
+		["SUCCEEDED", "prepare", "IDLE", 0], ["SUCCEEDED", "reset", "IDLE", 1], ["SUCCEEDED", "restart", "RUNNING", 2],
+		["SUCCEEDED", "close", "CLOSED", 1], ["SUCCEEDED", "instant_run", "RUNNING", 2],
+		["FAILED", "prepare", "IDLE", 0], ["FAILED", "reset", "IDLE", 1], ["FAILED", "restart", "RUNNING", 2],
+		["FAILED", "close", "CLOSED", 1], ["FAILED", "instant_run", "RUNNING", 2],
+		["STOPPED", "prepare", "IDLE", 0], ["STOPPED", "reset", "IDLE", 1], ["STOPPED", "restart", "RUNNING", 2],
+		["STOPPED", "close", "CLOSED", 1], ["STOPPED", "instant_run", "RUNNING", 1],
+		["EXPLORED", "prepare", "IDLE", 0], ["EXPLORED", "reset", "IDLE", 1], ["EXPLORED", "restart", "RUNNING", 2],
+		["EXPLORED", "close", "CLOSED", 1], ["EXPLORED", "instant_run", "RUNNING", 1],
+	]
+	for row: Array in rows:
+		var h := _harness()
+		_enter(h, row[0])
+		var g0: int = h.ctrl.get_generation()
+		var label: String = "%s.%s" % [row[0], row[1]]
+		_invoke(h, row[1])
+		assert_str(_st(h)).override_failure_message(label).is_equal(row[2])
+		assert_int(h.ctrl.get_generation() - g0).override_failure_message(label + " generation").is_equal(row[3])
+		assert_int(_logs(h, "ignored_call")).override_failure_message(label + " not ignored").is_equal(0)
+		if row.size() > 4:
+			h.rp.complete_next()
+			assert_str(_st(h)).override_failure_message(label + " after completion").is_equal(row[4])
+	# PAUSED.resume(이유가 모두 지워짐) → 멈추기 전 모드 · WAITING.resume(표시된 이유 제거) → 완료 뒤 원래 모드
+	var hp := _harness()
+	_enter(hp, "PAUSED")
+	hp.ctrl.resume(&"user")
+	assert_str(_st(hp)).is_equal("RUNNING")
+	var hw := _harness()
+	_enter(hw, "WAITING_PRESENTATION")
+	hw.ctrl.pause(&"menu")
+	hw.ctrl.resume(&"menu")
+	assert_str(_st(hw)).is_equal("WAITING_PRESENTATION")
+	hw.rp.complete_next()
+	assert_str(_st(hw)).is_equal("RUNNING")
+
+
+## @test-id EC-T26
+func test_close_during_run() -> void:
+	var h := _harness()
+	_prepare(h, [P.move(3)])
+	h.ctrl.run()
+	_tick(h)
+	var g0: int = h.ctrl.get_generation()
+	var seq: int = int(h.rp.pending[0]["command_seq"])
+	h.ctrl.close()
+	assert_str(_st(h)).is_equal("CLOSED")
+	assert_int(h.rec.finished.size()).is_equal(1)
+	assert_str(String(h.rec.finished[0].ended_by)).is_equal("stopped")
+	assert_int(h.rec.concluded.size()).is_equal(0)
+	var logs0: int = _logs(h, "ignored_call")
+	for call_name: String in ["prepare", "run", "step", "pause", "resume", "stop", "reset", "restart", "close", "instant_run"]:
+		_invoke(h, call_name)
+		assert_str(_st(h)).override_failure_message(call_name).is_equal("CLOSED")
+	assert_int(_logs(h, "ignored_call") - logs0).is_equal(10)
+	h.rp.presentation_completed.emit(g0, seq)
+	_tick(h, 10)
+	assert_str(_st(h)).is_equal("CLOSED")
+	assert_int(h.world.count(&"apply_command")).is_equal(1)
+	assert_int(h.rec.finished.size()).is_equal(1)
+
+
+## @test-id EC-T27
+func test_presentation_watchdog() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	var syncs: int = h.rp.count(&"sync_to")
+	_tick(h, 80, 100)                                         # 감시 8000 ms — "넘으면"이라 아직
+	assert_int(_logs(h, "presentation_timeout")).is_equal(0)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	_tick(h, 1, 100)                                          # 8100 ms
+	assert_int(_logs(h, "presentation_timeout")).is_equal(1)
+	assert_int(h.sink.count(BokoLog.Level.WARN, &"exec")).is_equal(1)
+	assert_int(h.rp.count(&"sync_to")).is_equal(syncs + 1)
+	assert_int(h.rp.last_snapshot.tick).is_equal(h.world.commands)
+	assert_str(_st(h)).is_equal("RUNNING")
+	_tick(h)                                                  # 실행 계속 — 다음 명령
+	assert_int(h.world.count(&"apply_command")).is_equal(2)
+
+
+## @test-id EC-T28
+func test_stop_during_ending_keeps_result() -> void:
+	var h := _harness()
+	_enter(h, "ENDING")
+	var g: int = h.ctrl.get_generation()
+	h.ctrl.stop()
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_int(h.rec.concluded.size()).is_equal(1)
+	assert_int(h.rec.finished.size()).is_equal(1)
+	assert_object(h.rec.finished[0]).is_same(h.rec.concluded[0])
+	assert_str(String(h.rec.finished[0].ended_by)).is_equal("finished")
+	assert_object(h.rec.finished[0].failure).is_null()
+	assert_array(_calls(h.rp, &"cancel")).contains([[g]])
+	assert_bool(h.rp.complete_next()).is_false()
+	h.rp.presentation_completed.emit(g, -1)                   # 늦은 연출 완료
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_int(h.rec.finished.size()).is_equal(1)
+
+
+## @test-id EC-T29
+func test_run_report_fields() -> void:
+	var h := _harness()
+	h.world.outcome_script = [_outcome(&"ok"), _outcome(&"blocked")]
+	_prepare(h, [P.move(3)])
+	h.ctrl.run()
+	_tick(h, 1, 100)                       # 실제 100 — 단위 1 발행
+	h.clock.advance(100)
+	h.rp.complete_next()                   # 완료 지점 100(자르지 않음) → 200
+	h.ctrl.pause()
+	_tick(h, 1, 5000)                      # 일시정지 — 세지 않음
+	h.ctrl.resume()
+	_tick(h, 1, 100)                       # 300 — 단위 2(막힘)
+	h.clock.advance(50)
+	h.rp.complete_next()                   # 350 — 남은 단위 3 버림
+	_tick(h, 1, 100)                       # 450 — 끝
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	var rep: RunReport = h.ctrl.get_last_report()
+	assert_int(rep.blocks_used).is_equal(1)
+	assert_int(rep.commands_executed).is_equal(2)
+	assert_int(rep.steps_executed).is_equal(2)
+	assert_int(rep.warnings.size()).is_equal(1)
+	assert_str(String(rep.warnings[0].code)).is_equal("blocked")
+	assert_int(rep.duration_ms).is_equal(450)
+	assert_str(String(rep.mode)).is_equal("run")
+	assert_str(String(rep.started_by)).is_equal("run")
+	assert_str(String(rep.ended_by)).is_equal("finished")
+	assert_int(rep.generation).is_equal(h.ctrl.get_generation())
+	assert_bool(rep.exploration).is_false()
+	assert_int(rep.final_snapshot.tick).is_equal(2)
+	assert_int(rep.trace.size()).is_equal(2)
+
+
+## @test-id EC-T30
+func test_generation_rules() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right()])
+	var deltas: Array = []
+	var g: int = h.ctrl.get_generation()
+	for call_name: String in ["run", "stop", "reset", "restart", "close"]:
+		_invoke(h, call_name)
+		deltas.append(h.ctrl.get_generation() - g)
+		g = h.ctrl.get_generation()
+		assert_int(h.dispatcher.get_generation()).override_failure_message(call_name).is_equal(g)
+		assert_array(_calls(h.rp, &"cancel")).override_failure_message(call_name).contains([[g - 1]])
+	assert_array(deltas).is_equal([1, 1, 1, 2, 1])
+
+
+## @test-id EC-T31
+func test_set_speed_clamped() -> void:
+	var h := _harness()
+	h.ctrl.set_speed(0.1)
+	assert_float(h.rp.speed).is_equal(0.5)
+	h.ctrl.set_speed(5.0)
+	assert_float(h.rp.speed).is_equal(3.0)
+	h.ctrl.set_speed(1.5)
+	assert_float(h.rp.speed).is_equal(1.5)
+
+
+## @test-id EC-T32
+func test_instant_presenter_no_recursion() -> void:
+	var np := NestPresenter.new()
+	var h := _harness(np)
+	_prepare(h, [P.repeat(15, [P.repeat(20, [P.wait()])])])          # 명령 300개
+	h.ctrl.run()
+	var ticks: int = 0
+	while _st(h) != "SUCCEEDED" and ticks < 100:
+		ticks += 1
+		_tick(h)
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_int(h.world.count(&"apply_command")).is_equal(300)
+	assert_int(np.max_depth).is_equal(1)
+	assert_int(ticks).is_greater(1)                                 # 한 tick이 아니라 프레임 예산 루프로
+
+
+## @test-id EC-T35
+func test_controller_checks_pending_seq() -> void:
+	var dbg := CountingDebugger.new()
+	var h := _harness(null, dbg)
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	_tick(h)
+	var g: int = h.ctrl.get_generation()
+	var seq: int = int(h.rp.pending[0]["command_seq"])
+	var s0: int = dbg.steps
+	# ① 다른 seq — 디스패처 거름을 건너뛰고 컨트롤러에 직접
+	h.dispatcher.command_completed.emit(g, seq + 7, _outcome(&"ok"))
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	assert_int(_logs(h, "completion_seq_mismatch")).is_equal(1)
+	_tick(h)
+	assert_int(dbg.steps).is_equal(s0)
+	# ② 맞는 seq → 진행
+	h.dispatcher.command_completed.emit(g, seq, _outcome(&"ok"))
+	assert_str(_st(h)).is_equal("RUNNING")
+	# ③ 같은 seq 한 번 더 → 버림
+	h.dispatcher.command_completed.emit(g, seq, _outcome(&"ok"))
+	assert_int(_logs(h, "completion_seq_mismatch")).is_equal(2)
+	assert_str(_st(h)).is_equal("RUNNING")
+	_tick(h)
+	assert_int(h.world.count(&"apply_command")).is_equal(2)
+
+
+## @test-id EC-T36
+func test_watchdog_and_time_paused_with_reasons() -> void:
+	# A: 표현 중 pause(menu) → 20 s(tick은 계속) → resume(menu) → 7 s → 완료
+	var h := _harness()
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	_tick(h)
+	var n0: float = h.ctrl.get_normalized_run_ms()
+	var syncs: int = h.rp.count(&"sync_to")
+	h.ctrl.pause(&"menu")
+	_tick(h, 200, 100)
+	assert_float(h.ctrl.get_normalized_run_ms()).is_equal(n0)
+	h.ctrl.resume(&"menu")
+	_tick(h, 70, 100)
+	h.rp.complete_next()
+	assert_int(_logs(h, "presentation_timeout")).is_equal(0)
+	assert_int(h.rp.count(&"sync_to")).is_equal(syncs)
+	assert_str(_st(h)).is_equal("RUNNING")
+	# B: 같은 흐름에서 resume 뒤 완료 없이 9 s → 8 s(넘은 첫 tick)에 시간 초과 1회
+	var h2 := _harness()
+	_prepare(h2, [P.left(), P.right()])
+	h2.ctrl.run()
+	_tick(h2)
+	h2.ctrl.pause(&"menu")
+	_tick(h2, 200, 100)
+	h2.ctrl.resume(&"menu")
+	_tick(h2, 80, 100)
+	assert_int(_logs(h2, "presentation_timeout")).is_equal(0)
+	_tick(h2, 10, 100)
+	assert_int(_logs(h2, "presentation_timeout")).is_equal(1)
+
+
+## @test-id EC-T37
+func test_result_confirmed_at_ending_entry() -> void:
+	for outcome_kind: String in ["success", "failure"]:
+		for path: String in ["stop", "reset", "restart", "close", "presented"]:
+			var h := _harness()
+			_enter(h, "ENDING" if outcome_kind == "success" else "ENDING_FAILED")
+			var g: int = h.ctrl.get_generation()
+			var label: String = "%s/%s" % [outcome_kind, path]
+			# 확정이 연출보다 먼저: run_concluded 순간 상태 = ENDING, present_outcome 0회
+			assert_array(h.rec.concluded_at).override_failure_message(label).is_equal([["ENDING", 0]])
+			assert_int(h.rp.count(&"present_outcome")).is_equal(1)
+			var concluded: RunReport = h.rec.concluded[0]
+			var ended_by: String = str(concluded.ended_by)
+			var code: String = str(concluded.failure.code) if concluded.failure != null else ""
+			match path:
+				"stop":
+					h.ctrl.stop()
+				"reset":
+					h.ctrl.reset()
+				"restart":
+					h.ctrl.restart()
+				"close":
+					h.ctrl.close()
+				"presented":
+					h.rp.complete_next()
+			var n_conc: int = 0
+			var n_fin: int = 0
+			for r: RunReport in h.rec.concluded:
+				n_conc += 1 if r.generation == g else 0
+			for r: RunReport in h.rec.finished:
+				if r.generation == g:
+					n_fin += 1
+					assert_object(r).override_failure_message(label).is_same(concluded)
+			assert_int(n_conc).override_failure_message(label + " concluded").is_equal(1)
+			assert_int(n_fin).override_failure_message(label + " finished").is_equal(1)
+			assert_str(str(concluded.ended_by)).is_equal(ended_by)
+			assert_str(str(concluded.failure.code) if concluded.failure != null else "").is_equal(code)
+			assert_str(code).is_equal("" if outcome_kind == "success" else "fell_void")
+			var want: String = {"stop": "SUCCEEDED" if outcome_kind == "success" else "FAILED", "reset": "IDLE",
+					"restart": "RUNNING", "close": "CLOSED",
+					"presented": "SUCCEEDED" if outcome_kind == "success" else "FAILED"}[path]
+			assert_str(_st(h)).override_failure_message(label + " state").is_equal(want)
+	# 대조: Stop으로 끝난 실행은 run_concluded 0회 · run_finished 1회
+	var hs := _harness()
+	_enter(hs, "STOPPED")
+	assert_int(hs.rec.concluded.size()).is_equal(0)
+	assert_int(hs.rec.finished.size()).is_equal(1)
+
+
+## @test-id EC-T39
+func test_single_time_source() -> void:
+	# ① 시계 16 ms씩, tick(5.0) — 인수는 무시하고 시계 경과 × 속도(2.0)
+	var h := _harness()
+	_prepare(h, [P.forever([P.change_var("v1", 1)])], [_var("v1")])
+	h.ctrl.set_speed(2.0)
+	h.ctrl.run()
+	for i: int in range(5):
+		h.clock.advance(16)
+		h.ctrl.tick(5.0)
+	assert_float(h.ctrl.get_normalized_run_ms()).is_equal(160.0)
+	# ② tick(0.0)에 시계 300 ms 점프 → 250 ms만
+	h.clock.advance(300)
+	h.ctrl.tick(0.0)
+	assert_float(h.ctrl.get_normalized_run_ms()).is_equal(160.0 + 500.0)
+	# ③ 완료 지점: 표현이 시계를 600 ms 앞당긴 뒤 완료 → 600 그대로 누적·판정(LIM-T7 ②)
+	var lim := ExecutionLimits.new()
+	lim.max_run_ms = 1000
+	var h3 := _harness()
+	_prepare(h3, [P.left(), P.right(), P.jump()], [], lim)
+	h3.ctrl.run()
+	h3.ctrl.tick(0.0)
+	assert_float(h3.ctrl.get_normalized_run_ms()).is_equal(0.0)
+	h3.clock.advance(600)
+	h3.rp.complete_next()
+	assert_float(h3.ctrl.get_normalized_run_ms()).is_equal(600.0)
+	assert_str(_st(h3)).is_equal("RUNNING")
+	h3.ctrl.tick(0.0)
+	h3.clock.advance(600)
+	h3.rp.complete_next()                                          # 1200 > 1000 → 완료 지점에서 판정
+	assert_str(_st(h3)).is_equal("ENDING")
+	assert_str(String(h3.ctrl.get_last_report().failure.code)).is_equal("time_limit")
+	assert_int(h3.world.count(&"apply_command")).is_equal(2)
