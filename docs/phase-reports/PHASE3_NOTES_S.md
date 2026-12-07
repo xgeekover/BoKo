@@ -191,7 +191,7 @@ Queen이 단계 0 diff를 받아들이고 CR·질문에 답했다. 변경 이력
 | 대상 | 실제(척추) | 아직 스텁(소유) |
 |---|---|---|
 | `core/data/blocks/blocks.json` | blocks.catalog.json 30종 그대로(`x_source` 설명만) | — |
-| 블록 아이콘 `assets/ui/icons/blocks/*.svg` | 30개 자체 제작 + `.import`(기본 `svg/scale=1.0` — UI_UX_SPEC §7.6의 2.0안은 화면 확인 뒤 P3-F) | — |
+| 블록 아이콘 `assets/ui/icons/blocks/*.svg` | 30개 자체 제작 + `.import`(`svg/scale=2.0`·무손실 — PERFORMANCE_PLAN TX-2, C4 asset_check가 요구. 첫 run_ci에서 기본 1.0이 30건 위반으로 잡혀 고침) | — |
 | `localization/{ko,en}/blocks.json` | `core.block.*` 99키(이름 30·한 줄 설명 30·학습 설명 30·입력칸 라벨 9) | 문구 최종(UI_UX_SPEC 담당 — 단계 2부터 A 소유) |
 | `assets/THIRD_PARTY.md` | "자체 제작" 목록(경로 접두어 3) | PS-T08 시험 구현(P3-D) |
 | BlockDefinition | `from_dict`(꼴 검사)·`to_dict`(정규형)·`handler_key` | 값 규칙 REG-01~16(P3-A) |
