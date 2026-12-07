@@ -80,7 +80,7 @@ func test_open_restores_draft_and_close_saves_changes() -> void:
 	assert_str(String(session.get_run_options().goal_evaluate)).is_equal("on_program_end")
 	assert_int(session.get_attempt_info().attempt_index).is_equal(1)
 	assert_object(session.get_controller()).is_null()            # P3
-	assert_bool(session.request_hint().has_error_code(&"not_implemented")).is_true()   # P3
+	assert_bool(session.request_hint().has_error_code(&"no_hint")).is_true()   # P3 구현(P3-G): 힌트 없는 스테이지 = no_hint
 	# 바뀌지 않았으면 초안을 다시 쓰지 않는다
 	_sm.close_stage(&"leave")
 	assert_bool(session.is_closed()).is_true()
