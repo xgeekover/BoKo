@@ -97,6 +97,22 @@ func test_screen_runs_the_stage_controller() -> void:
 	assert_bool(screen.editor.block_view(node_id).head.highlight).is_false()
 
 
+# ② 상단 바 목표 칩 = 보드의 지금 목표 상태(성공하면 1/1, 처음 자리로 = 0/1)
+func test_goal_chips_follow_the_board() -> void:
+	_h = H.new(self, true)
+	assert_object(_h.enter_flow(&"engine_lab.s01", S.S01_SOLUTION)).is_not_null()
+	var screen: CodingEditorScreen = _h.mount_screen()
+	var chip: Button = screen.top_bar.get_goal_chips()[0]
+	var shown := func() -> String: return tr("core.ui.goal.progress").format({"current": 1, "required": 1})
+	assert_str(chip.text).is_not_equal(shown.call())
+	screen.control_bar.run_button.pressed.emit()
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.SUCCEEDED)
+	assert_str(chip.text).is_equal(shown.call())
+	screen.control_bar.reset_pressed.emit()
+	assert_str(chip.text).is_equal(tr("core.ui.goal.progress").format({"current": 0, "required": 1}))
+
+
 # ② 즉시 실행(▶ 해 보기)의 낙하 = 보통 실패 설명(CODING_ENGINE IX-R3·R6 — 실패 패널), 목표 없이 끝나면 둘러보기(EXPLORED, 성공 배너 없음 — IX-R2)
 func test_instant_run_failure_and_explore() -> void:
 	_h = H.new(self, true)
@@ -169,3 +185,19 @@ func test_step_info_badge_and_variable_values() -> void:
 	bar.reset_pressed.emit()
 	assert_str(ed.step_badge_key()).is_equal("")
 	assert_dict(ed.program_area.variable_value_texts()).is_equal({"v1": "= 0"})
+	# 꼬리표 그림 = 보이는 근거 문장의 예/아니요(판단 전체가 아니라 — "아니다(앞이 막혔나?)"에서 감지가 '예'면 ✔). 감지가 없으면 판단 전체
+	var info := StepInfo.new()
+	info.statement_id = "n1"
+	var ce := ConditionExplanation.new()
+	ce.statement_id = "n1"
+	ce.value = false
+	ce.nodes = [{"node_id": "n2", "block_id": &"logic_not", "value": false, "reason_key": "core.debug.logic.not", "args": {"v": false}},
+			{"node_id": "n3", "block_id": &"sense_blocked", "value": true, "reason_key": "core.debug.sense.blocked.wall", "args": {}}]
+	info.condition = ce
+	var content: Array = BlockEditor.step_badge_content(info)
+	assert_str(String(content[0])).is_equal("core.debug.sense.blocked.wall")
+	assert_str(String(content[2])).ends_with("tick.svg")
+	ce.nodes = [ce.nodes[0]]
+	content = BlockEditor.step_badge_content(info)
+	assert_str(String(content[0])).is_equal("core.debug.logic.not")
+	assert_str(String(content[2])).ends_with("close.svg")

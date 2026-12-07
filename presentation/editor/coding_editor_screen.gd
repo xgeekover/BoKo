@@ -613,6 +613,7 @@ func _on_state_changed(state: ExecutionController.State) -> void:
 	if state == ExecutionController.State.IDLE:        # 보드가 처음 자리로(prepare·처음 자리로 — 일시정지 메뉴 포함): 지난 실행 표시를 지운다
 		board_frame.get_overlay().clear()
 		_clear_run_marks()
+		_update_goals()
 	if state == ExecutionController.State.STEPPING:
 		_stepping_busy = true
 	elif state == ExecutionController.State.RUNNING or state == ExecutionController.State.PAUSED:
@@ -658,6 +659,16 @@ func refresh_run_view() -> void:
 			board_frame.get_overlay().show_path(_debugger.get_path_cells())
 			editor.show_run_counts(_debugger.get_block_run_counts())
 			show_step_info(_debugger.get_step_info())
+		_update_goals()
+
+
+## 상단 바 목표 칩 = 세션 월드의 지금 목표 상태(evaluate_goals — 읽기 전용 질의, §4.3 목표 칩 current/required)
+func _update_goals() -> void:
+	if _session == null or _session.get_world() == null:
+		return
+	for g: GoalStatus in _session.get_world().evaluate_goals():
+		if g != null:
+			top_bar.set_goal_progress(g.goal_index, g.current, g.required)
 
 
 func _on_run_started(_generation: int, _started_by: StringName) -> void:

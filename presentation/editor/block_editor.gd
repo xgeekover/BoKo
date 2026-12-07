@@ -228,8 +228,8 @@ func show_run_counts(counts: Dictionary) -> void:
 
 
 ## (ARCHITECTURE v0.9.8 §7.2 — Queen D-061 Q-F2, P3-H 연결) 한 단계 실행 중 블록 안 표시(UI_UX_SPEC §5.6·§6.3·§6.4):
-## ① 지금 블록(info.statement_id) 옆 꼬리표 하나 — 판단이면 조건 설명(ExecutionDebugger 조건 설명 트리의 맨 아래 근거 문장 +
-##   ✔/✘ 그림, CE §9.3), 반복 머리면 "n번 중 i번째"·"계속 반복 i번째"(core.debug.loop.*), 함수 안이면 "함수 안이야"
+## ① 지금 블록(info.statement_id) 옆 꼬리표 하나 — 판단이면 조건 설명(ExecutionDebugger 조건 설명 트리의 감지 근거 문장 — 감지 블록이
+##   없으면 판단 전체(비교·논리) — + 그 문장의 예/아니요 ✔/✘ 그림, CE §9.3), 반복 머리면 "n번 중 i번째"·"계속 반복 i번째"(core.debug.loop.*), 함수 안이면 "함수 안이야"
 ## ② 변수 띠의 "= 값"을 지금 값으로(StepInfo.variables). null = 지움(실행 시작·처음 자리로 — 변수 띠는 처음 값으로)
 ## 꼬리표는 누를 수 없다(MOUSE_FILTER_IGNORE — 히트 영역 아님). 편집 연산 없음(실행 표시만).
 func show_step_info(info: StepInfo) -> void:
@@ -1764,15 +1764,17 @@ static func step_badge_content(info: StepInfo) -> Array:
 		return ["", {}, ""]
 	var c: ConditionExplanation = info.condition
 	if c != null and c.statement_id == info.statement_id and not c.nodes.is_empty():
-		var leaf: Dictionary = c.nodes[c.nodes.size() - 1]
-		for i: int in range(c.nodes.size() - 1, -1, -1):                       # 맨 아래(감지 근거)부터 — 키가 있는 첫 줄
-			if not String((c.nodes[i] as Dictionary).get("reason_key", "")).is_empty():
-				leaf = c.nodes[i]
+		var leaf: Dictionary = c.nodes[0]                                        # 감지 블록이 없으면 판단 전체(맨 위 — 비교·논리)
+		for i: int in range(c.nodes.size() - 1, -1, -1):                       # 감지 근거(가장 깊은 sense_*)가 있으면 그것 — "왜"
+			var nd: Dictionary = c.nodes[i]
+			if String(nd.get("block_id", "")).begins_with("sense_") and not String(nd.get("reason_key", "")).is_empty():
+				leaf = nd
 				break
 		var key: String = String(leaf.get("reason_key", ""))
 		if not key.is_empty():
 			var args: Variant = leaf.get("args", {})
-			return [key, args if args is Dictionary else {}, "res://assets/ui/icons/ui/%s.svg" % ("tick" if c.value else "close")]
+			var yes: bool = bool(leaf.get("value", c.value))                       # 그림 = 그 근거 문장의 예/아니요(문장과 같게)
+			return [key, args if args is Dictionary else {}, "res://assets/ui/icons/ui/%s.svg" % ("tick" if yes else "close")]
 	if info.iteration > 0 and info.iteration_total != 0:
 		if info.iteration_total < 0:
 			return ["core.debug.loop.forever", {"n": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]

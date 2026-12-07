@@ -57,11 +57,14 @@ func test_window_resize_during_run() -> void:
 		assert_bool(c.is_editing_locked()).override_failure_message("run ended before the resize to %s" % size).is_true()
 		var before_px: Vector2i = frame.get_render_size()
 		var before_n: int = frame.resize_count
+		var t0: int = Time.get_ticks_msec()
 		get_window().size = size
-		await s.sh.frames(1)
-		var immediate_n: int = frame.resize_count
+		# 디바운스: 첫 다시 계산은 크기를 바꾼 뒤 100 ms가 지나서(프레임마다 아님 — 느린 프레임에서도 시각으로 잰다)
+		assert_bool(await s.wait_until(func() -> bool: return frame.resize_count > before_n, 2000)).is_true()
+		var first_ms: int = Time.get_ticks_msec() - t0
+		assert_int(first_ms).override_failure_message("SubViewport resized %d ms after the window change (debounce 100 ms)" % first_ms).is_greater_equal(90)
 		var updated := func() -> bool:
-			return frame.get_render_size() == expected_render_size(frame) and frame.resize_count > before_n
+			return frame.get_render_size() == expected_render_size(frame)
 		assert_bool(await s.wait_until(updated, 2000)).override_failure_message("SubViewport size not updated for %s: %s vs %s" % [
 				size, frame.get_render_size(), expected_render_size(frame)]).is_true()
 		await s.sh.frames(10)                                                         # 디바운스가 끝난 뒤 — 더 바뀌지 않음
@@ -69,8 +72,7 @@ func test_window_resize_during_run() -> void:
 		assert_vector(Vector2(frame.get_board_viewport().size)).is_equal(Vector2(frame.get_render_size()))
 		var recomputed: int = frame.resize_count - before_n
 		assert_int(recomputed).override_failure_message("recomputed %d times for one resize (debounce 100 ms)" % recomputed).is_less_equal(3)
-		lines.append("%s: %s → %s (recomputed %d, %d at the first frame)" % [size, before_px, frame.get_render_size(), recomputed,
-				immediate_n - before_n])
+		lines.append("%s: %s → %s (recomputed %d, first after %d ms)" % [size, before_px, frame.get_render_size(), recomputed, first_ms])
 	print("ES_T05 %s" % str(lines))
 	assert_bool(await s.wait_end()).override_failure_message("run did not end (%s)" % s.state_name()).is_true()
 	assert_int(c.get_state()).is_equal(ExecutionController.State.SUCCEEDED)
