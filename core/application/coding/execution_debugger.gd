@@ -5,6 +5,8 @@ extends RefCounted
 ## 화면(BlockEditor·HUD·보드)은 **읽기만** 한다. 문장을 만들지 않고 키 + 인수만 만든다(AR §5.7). 새 실행·Reset이면 비운다.
 ## 키 규칙: 조건 설명 reason_key = `core.debug.<CE §9.3 표의 키>`(전체 키 — 화면이 그대로 번역), 실패·경고 = FailureInfo 키,
 ## 검증 = core.validate.<code>. 머리말(cheer_key)·변형 힌트(tip_key) 규칙은 explain() 주석(메모 N-E03·N-E04).
+## C6-1(P3-I 단계 6): 목표 진행(get_goal_status)·한 단계 정보의 박자·보코·다음 박자 구름은 **표현까지 끝난 상태** 기준 — 컨트롤러가
+## 명령 표현이 끝났을 때만 on_outcome을 부르고, 그때(와 IDLE의 clear) 월드에서 읽어 둔다. 화면은 월드 포트를 받지 않는다(R-α A3).
 
 signal trace_appended(entry: TraceEntry)
 signal step_info_changed(info: StepInfo)
@@ -64,14 +66,22 @@ var _last_events: Array[SimulationEvent] = []
 var _last_warning: FailureInfo = null
 var _command_entries: Dictionary = {}       # command seq → TraceEntry(결과는 on_outcome이 채운다)
 var _cheer_index: int = 0
+# --- 표현 기준 상태(C6-1) — 컨트롤러는 명령 표현이 끝났을 때만 on_outcome을 부른다. IDLE(clear)·on_outcome 때 월드에서 읽어 둔다 ---
+var _exploring: bool = false                # 해 보기(즉시 실행) 중 — 목표 진행을 갱신하지 않는다(칩은 실행 전 값, IX-R2)
+var _shown_goals: Array[GoalStatus] = []
+var _shown_tick: int = 0
+var _shown_actor: Dictionary = {}
 
 
-func begin_run(generation: int, program: ProgramModel, registry: BlockRegistry) -> void:
-	clear()
+## 새 실행 — 기록을 비운다. 표현 기준 상태(목표 진행·박자·보코)는 그대로 둔다: 실행은 IDLE(clear가 읽어 둔 처음 보드) 또는
+## 해 보기라면 지금 자리에서 시작한다. exploration = 해 보기 실행(목표 진행을 갱신하지 않음 — C6-1)
+func begin_run(generation: int, program: ProgramModel, registry: BlockRegistry, exploration: bool = false) -> void:
+	_clear_run()
 	_generation = generation
 	_program = program
 	_registry = registry
 	_cloud_cells_ready = false
+	_exploring = exploration
 
 
 ## (보조 — P3-E) 감지·한 단계 정보가 보는 월드(컨트롤러가 prepare·실행 시작 때 넣는다)
@@ -150,10 +160,13 @@ func on_step(result: StepResult, vm: ProgramInterpreter) -> void:
 	_notify_step_info()
 
 
+## 명령 하나의 표현이 끝났다(컨트롤러 — C6-1): 실행 기록의 결과·지나간 길·방금 일어난 일 + 표현 기준 상태(박자·보코, 해 보기가
+## 아니면 목표 진행)를 지금 월드에서 읽어 둔다
 func on_outcome(command: Command, outcome: CommandOutcome, world: ProgramWorldPort) -> void:
 	if world != null:
 		bind_world(world)
 	if outcome == null:
+		_capture_shown(not _exploring)
 		return
 	if command != null and _command_entries.has(command.seq):
 		var e: TraceEntry = _command_entries[command.seq]
@@ -164,6 +177,7 @@ func on_outcome(command: Command, outcome: CommandOutcome, world: ProgramWorldPo
 			_path.append(ev.data["to"])
 	_last_events = outcome.events.duplicate()
 	_last_warning = outcome.warning
+	_capture_shown(not _exploring)
 	_notify_step_info()
 
 
@@ -195,16 +209,32 @@ func get_step_info() -> StepInfo:
 	info.condition = _last_condition
 	info.call_stack = _call_stack
 	info.variables = _variables.duplicate()
-	if _world != null:
-		var snap: BoardSnapshot = _world.snapshot()
-		if snap != null:
-			info.tick = snap.tick
-			info.actor = snap.actor.duplicate(true)
-			for id: Variant in _cloud_params.keys():
-				info.next_tick_cloud[id] = TimedPlatformRule.is_solid(_cloud_params[id], snap.tick + 1)
+	# 박자·보코·다음 박자 구름 = 표현 기준(C6-1): 명령을 적용했지만 아직 표현 중이면 그 앞 값(시뮬레이션이 한 명령 앞선 값을 보이지 않게)
+	info.tick = _shown_tick
+	info.actor = _shown_actor.duplicate(true)
+	for id: Variant in _cloud_params.keys():
+		info.next_tick_cloud[id] = TimedPlatformRule.is_solid(_cloud_params[id], _shown_tick + 1)
 	info.last_events = _last_events.duplicate()
 	info.last_warning = _last_warning
 	return info
+
+
+## C6-1: 표현까지 끝난 상태 기준의 목표 진행(마지막 on_outcome 때 평가 — 사본). prepare·처음 자리로(IDLE) 뒤 = 그 보드의 처음 상태 값.
+## 해 보기(둘러보기) 실행은 갱신하지 않는다(칩은 실행 전 값 — IX-R2 "시도로 세지 않음"과 같은 뜻). 화면의 목표 칩은 이것만 쓴다(R-α A3)
+func get_goal_status() -> Array[GoalStatus]:
+	var out: Array[GoalStatus] = []
+	for g: GoalStatus in _shown_goals:
+		if g == null:
+			continue
+		var c := GoalStatus.new()
+		c.goal_index = g.goal_index
+		c.type = g.type
+		c.satisfied = g.satisfied
+		c.current = g.current
+		c.required = g.required
+		c.message_args = g.message_args.duplicate(true)
+		out.append(c)
+	return out
 
 
 ## 그 문장의 마지막 판단(§9.3 조건 설명 트리). 없으면 null
@@ -273,7 +303,15 @@ func explain_validation(issue: ValidationIssue) -> FailureExplanation:
 	return e
 
 
+## IDLE 불변식(prepare·reset — R-α A2): 실행 기록을 모두 비우고, 표현 기준 상태(목표 진행·박자·보코)를 지금 월드(= 처음 보드)에서
+## 다시 읽는다. 해 보기 표시도 끈다
 func clear() -> void:
+	_clear_run()
+	_exploring = false
+	_capture_shown(true)
+
+
+func _clear_run() -> void:
 	_trace.clear()
 	_truncated = false
 	_seq = 0
@@ -304,6 +342,17 @@ func _append(e: TraceEntry) -> void:
 		_trace.pop_front()
 		_truncated = true
 	trace_appended.emit(e)
+
+
+## 표현 기준 상태를 지금 월드에서 읽는다(컨트롤러가 표현이 끝났거나 보드를 맞춘 뒤에만 부르는 자리 — C6-1). goals = 목표 진행도
+func _capture_shown(goals: bool) -> void:
+	var snap: BoardSnapshot = _world.snapshot() if _world != null else null
+	_shown_tick = snap.tick if snap != null else 0
+	_shown_actor = snap.actor.duplicate(true) if snap != null else {}
+	if goals:
+		_shown_goals.clear()
+		if _world != null:
+			_shown_goals = _world.evaluate_goals()
 
 
 func _notify_step_info() -> void:

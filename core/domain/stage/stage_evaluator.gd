@@ -54,7 +54,8 @@ static func evaluate(stage: StageDefinition, report: RunReport, attempt: Attempt
 
 ## 프로그램 끝 목표 미달의 FailureInfo(goals_not_met — CODING_ENGINE EC-G2·§10.3, DATA_MODEL §10.6). 모두 충족이면 null.
 ## 첫 미충족 목표 기준: message_key = core.fail.goals_not_met.<goal_type>, message_args = {goal_index, goal_type, current, required, left}
-## (+ resource_at_least는 need·have). 어디서 = 끝 스냅숏의 보코 칸·높이·방향. node_id·command_seq는 컨트롤러가 채운다(마지막 블록).
+## (+ resource_at_least는 need·have, + 그 GoalStatus의 문장 인수 — reach n · collect_* item · deliver item·npc, P3-I 단계 6 Q6·R-β ⑤).
+## 어디서 = 끝 스냅숏의 보코 칸·높이·방향. node_id·command_seq는 컨트롤러가 채운다(마지막 블록).
 static func goals_not_met_failure(goal_status: Array[GoalStatus], snapshot: BoardSnapshot) -> FailureInfo:
 	var miss: GoalStatus = null
 	for g: GoalStatus in goal_status:
@@ -67,6 +68,8 @@ static func goals_not_met_failure(goal_status: Array[GoalStatus], snapshot: Boar
 	f.message_key = FailureCodes.message_key(FailureCodes.GOALS_NOT_MET) + "." + String(miss.type)
 	f.message_args = {"goal_index": miss.goal_index, "goal_type": String(miss.type), "current": miss.current,
 			"required": miss.required, "left": maxi(0, miss.required - miss.current)}
+	for k: Variant in miss.message_args.keys():                      # 목표 종류별 문장 인수(reach n · collect item · deliver item·npc — Q6·R-β ⑤)
+		f.message_args[k] = miss.message_args[k]
 	if miss.type == &"resource_at_least":
 		f.message_args["need"] = miss.required
 		f.message_args["have"] = miss.current

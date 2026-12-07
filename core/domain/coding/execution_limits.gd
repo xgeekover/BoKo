@@ -21,12 +21,18 @@ const TRACE_MAX: int = 2000
 const INT_MIN: int = -9999
 const INT_MAX: int = 9999
 const WATCHDOG_MIN_MS: int = 8000          # 표현 감시 max(8000, 8000/속도) ms
+## C6-4 제품 기본 tick 시간 상한(ms) — PERFORMANCE_PLAN §5.7 AP-PP-3
+const FRAME_TIME_CAP_DEFAULT_MS: float = 2.0
 
 var max_steps: int = 10000
 var max_commands: int = 300
 var max_call_depth: int = 16
 var max_run_ms: int = 240000
 var frame_step_budget: int = 200
+## C6-4: 한 tick() 안의 VM 실행 시간 상한(ms, 루프 시작부터 ClockPort로 잰 경과가 이 값 이상이면 그 tick을 끝내고 다음 프레임에 이어
+## 간다 — 결과·단계 순서 불변, DET-4, 1 ms 해상도 — CE §6.7). 0 = 끔(HeadlessRunner — VirtualClock이 tick 안에서 흐르므로). **Core 기본값만** — 스테이지 JSON의
+## execution_limits로 덮어쓰지 않는다(FIELDS 밖 — merge는 바탕 한도의 값을 그대로 옮긴다)
+var frame_time_cap_ms: float = FRAME_TIME_CAP_DEFAULT_MS
 
 
 static func core_defaults() -> ExecutionLimits:
@@ -61,6 +67,7 @@ static func merge(core: ExecutionLimits, stage_partial: Dictionary) -> Result:
 	var out := ExecutionLimits.new()
 	for key: String in FIELDS.keys():
 		out._set_field(key, base._get_field(key))
+	out.frame_time_cap_ms = base.frame_time_cap_ms                   # C6-4 — 스테이지가 바꾸지 않는다
 	for k: Variant in stage_partial.keys():
 		var key: String = String(k)
 		if not FIELDS.has(key):

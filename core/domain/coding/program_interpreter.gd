@@ -32,6 +32,11 @@ var _last: StepResult = null              # FINISHED·FAULTED 결과(멱등 — 
 var _current_node_id: String = ""
 var _current_statement_id: String = ""
 var _input_limits: Dictionary = {}        # "<block_id>.<input>" → {min, max}(스테이지 palette.input_limits — CE §3.8 ③)
+# --- VM-P3(P3-I 단계 6 — 단계마다의 할당·조회 줄이기, 결과·열쇠 불변) ---
+## 호출 스택 ["main", f…] — CALL 프레임을 넣고 뺄 때만 **새 배열로 바꾼다**(제자리 수정 없음 → 이미 내준 StepResult·Command의 값이 안 바뀐다)
+var _call_stack: PackedStringArray = PackedStringArray(["main"])
+## block_id → [kind, op, repeat_input, command, sensor](블록 정의 execution — 레지스트리는 부팅 때 얼어 있어 실행 중 바뀌지 않는다)
+var _exec_cache: Dictionary = {}
 
 
 func _init(registry: BlockRegistry) -> void:
@@ -146,6 +151,7 @@ func step() -> StepResult:
 			VmFrame.Kind.CALL:
 				_frames.pop_back()
 				_call_depth -= 1
+				_call_stack = _call_stack.slice(0, _call_stack.size() - 1)   # 새 배열(VM-P3)
 			VmFrame.Kind.STMT:
 				if top.phase == 0:
 					top.phase = 1
@@ -227,13 +233,9 @@ func get_variables() -> Dictionary:
 	return _vars.duplicate()
 
 
-## ["main", "f1"]
+## ["main", "f1"] — 스택의 CALL 프레임 순서(VM-P3: 넣고 뺄 때 새로 만든 배열을 그대로 — 받은 쪽은 고치지 않는다)
 func get_call_stack() -> PackedStringArray:
-	var out := PackedStringArray(["main"])
-	for f: VmFrame in _frames:
-		if f.kind == VmFrame.Kind.CALL:
-			out.append(f.function_id)
-	return out
+	return _call_stack
 
 
 func get_steps_executed() -> int:
@@ -278,6 +280,7 @@ func _reset_runtime() -> void:
 	_last = null
 	_current_node_id = ""
 	_current_statement_id = ""
+	_call_stack = PackedStringArray(["main"])
 
 
 func _bad_program(rule: String, message: String) -> Result:
@@ -289,17 +292,29 @@ func _def_of(node: ProgramNode) -> BlockDefinition:
 	return _registry.get_block(node.block_id) if node != null else null
 
 
+## (VM-P3) 블록 정의 execution을 한 번 풀어 둔 값 [kind, op, repeat_input, command, sensor] — 같은 블록의 다음 단계는 사전 조회 1번
+func _exec_of(def: BlockDefinition) -> Array:
+	var e: Variant = _exec_cache.get(def.block_id, null)
+	if e == null:
+		var x: Dictionary = def.execution
+		e = [MsgCodec.get_str(x, "kind"), MsgCodec.get_str(x, "op"), MsgCodec.get_str(x, "repeat_input"),
+				MsgCodec.get_str(x, "command"), MsgCodec.get_str(x, "sensor")]
+		_exec_cache[def.block_id] = e
+	return e
+
+
 ## 문장 phase 0: 이 문장의 식 자식을 쌓는다(문장마다 많아야 1개)
 func _push_statement_exprs(node: ProgramNode) -> void:
 	var def: BlockDefinition = _def_of(node)
 	if def == null:
 		return
-	var kind: String = MsgCodec.get_str(def.execution, "kind")
-	var op: String = MsgCodec.get_str(def.execution, "op")
+	var ex: Array = _exec_of(def)
+	var kind: String = ex[0]
+	var op: String = ex[1]
 	var expr: ProgramNode = null
 	match kind:
 		"command":
-			var input_name: String = MsgCodec.get_str(def.execution, "repeat_input")
+			var input_name: String = ex[2]
 			if not input_name.is_empty() and node.params.get(input_name, null) is ProgramNode:
 				expr = node.params[input_name]
 		"control":
@@ -439,15 +454,16 @@ func _exec_statement(frame: VmFrame) -> StepResult:
 	var def: BlockDefinition = _def_of(node)
 	if def == null:
 		return _internal(node, "unknown block at run time")
-	var kind: String = MsgCodec.get_str(def.execution, "kind")
-	var op: String = MsgCodec.get_str(def.execution, "op")
+	var ex: Array = _exec_of(def)
+	var kind: String = ex[0]
+	var op: String = ex[1]
 	match kind:
 		"command":
 			var g: StepResult = _counted_guard(node, false)
 			if g != null:
 				return g
 			var count: int = 1
-			var input_name: String = MsgCodec.get_str(def.execution, "repeat_input")
+			var input_name: String = ex[2]
 			if not input_name.is_empty():
 				var res: Array = _resolve_input(node, def, input_name)
 				if not res[0]:
@@ -457,7 +473,7 @@ func _exec_statement(frame: VmFrame) -> StepResult:
 			if cg != null:
 				return cg
 			frame.kind = VmFrame.Kind.UNITS
-			frame.command = StringName(MsgCodec.get_str(def.execution, "command"))
+			frame.command = StringName(String(ex[3]))
 			var a: Variant = def.execution.get("args", {})
 			frame.args = (a as Dictionary).duplicate(true) if typeof(a) == TYPE_DICTIONARY else {}
 			frame.unit_count = count
@@ -567,6 +583,9 @@ func _exec_call(frame: VmFrame) -> StepResult:
 	call.kind = VmFrame.Kind.CALL
 	call.function_id = fid
 	_frames.append(call)
+	var cs: PackedStringArray = _call_stack.duplicate()                # 새 배열(VM-P3)
+	cs.append(String(fid))
+	_call_stack = cs
 	var def_node: ProgramNode = _functions[fid]
 	_frames.append(VmFrame.list(def_node.body))
 	var r: StepResult = _result(&"advanced", node, &"stmt", node.node_id)
@@ -646,12 +665,13 @@ func _eval_expr(frame: VmFrame) -> StepResult:
 	var def: BlockDefinition = _def_of(node)
 	if def == null:
 		return _internal(node, "unknown expression block")
-	var kind: String = MsgCodec.get_str(def.execution, "kind")
-	var op: String = MsgCodec.get_str(def.execution, "op")
+	var ex: Array = _exec_of(def)
+	var kind: String = ex[0]
+	var op: String = ex[1]
 	var value: Variant = null
 	var sense: SenseResult = null
 	if kind == "sensor":
-		sense = _world.sense(StringName(MsgCodec.get_str(def.execution, "sensor")))
+		sense = _world.sense(StringName(String(ex[4])))
 		if sense == null:
 			return _internal(node, "sense returned null")
 		value = sense.value
@@ -661,6 +681,8 @@ func _eval_expr(frame: VmFrame) -> StepResult:
 				value = node.params.get("value", 0)
 				if typeof(value) != TYPE_INT:
 					return _internal(node, "literal is not an integer")
+				if int(value) < ExecutionLimits.INT_MIN or int(value) > ExecutionLimits.INT_MAX:   # R-α A12 — 검증 안 거친 초안도
+					return _value_fault(node, value, ExecutionLimits.INT_MIN, ExecutionLimits.INT_MAX, "")  # (VM-V5 넘침 없음의 전제)
 			"variable":
 				var vid: Variant = node.params.get("variable_id", null)
 				if typeof(vid) != TYPE_STRING or not _vars.has(vid):

@@ -163,3 +163,31 @@ func test_broken_stage_board_opens_without_board_and_warns() -> void:
 	assert_bool(r.ok).is_false()
 	assert_object(_s.stage_manager._make_world(st)).is_instanceof(BoardSimulation)
 	assert_int(_log.consume(BokoLog.Level.WARN, &"exec", &"stage_board_invalid")).is_equal(1)
+
+
+## (P3-I 단계 6 — R-α A11) 구름 파라미터 = 시뮬레이션과 같은 대응(그 메커닉 CycleSpec의 *_param 이름 → TimedPlatformRule 입력, TP-8).
+## 파라미터 이름이 다른 순환 메커닉에서도 맞다 — 고치기 전에는 종류 이름(timed_platform)·키 이름(period·solid_ticks·phase)을 고정해
+## 다시 조립해서 이 메커닉을 빠뜨렸다("다음 박자" 예고가 어긋남)
+func test_cloud_params_follow_cycle_spec_mapping() -> void:
+	var def := MechanicDefinition.new()
+	def.mechanic_id = &"blinker"
+	def.kind = &"entity"
+	def.params = [{"name": "beat", "type": "int", "default": 5}, {"name": "on", "type": "int", "default": 1},
+			{"name": "offset", "type": "int", "default": 0}]
+	def.cycle = MechanicDefinition.CycleSpec.new()
+	def.cycle.period_param = "beat"
+	def.cycle.on_param = "on"
+	def.cycle.phase_param = "offset"
+	def.cycle.state_on = &"solid"
+	def.cycle.state_off = &"gone"
+	var reg := MechanicRegistry.new()
+	assert_bool(reg.register(def).ok).is_true()
+	var sd: Dictionary = BoardFixtures.stage_dict(PackedStringArray(["E→ . G"]), [{"type": "reach"}])
+	sd["entities"] = [{"id": "b1", "type": "blinker", "cell": [1, 0], "params": {"beat": 3, "offset": 2}}]
+	var st: StageDefinition = StageDefinition.from_dict(sd).value
+	var s := StageSession.new(st, &"fixture", null, null, AttemptInfo.new(), 1)
+	s.attach_engine(null, reg, FakeClock.new(), null)
+	assert_dict(s.cloud_params()).is_equal({"b1": {"period": 3, "solid_ticks": 1, "phase": 2}})
+	assert_dict(def.cycle.rule_params({"beat": 3, "on": 1, "offset": 2})).is_equal(s.cloud_params()["b1"])
+	assert_bool(TimedPlatformRule.is_solid(s.cloud_params()["b1"], 1)).is_true()          # (1 + 2) mod 3 = 0 < 1
+	assert_bool(TimedPlatformRule.is_solid(s.cloud_params()["b1"], 2)).is_false()

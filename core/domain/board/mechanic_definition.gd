@@ -26,6 +26,11 @@ class CycleSpec:
 		return {"period_param": period_param, "on_param": on_param, "phase_param": phase_param,
 				"state_on": String(state_on), "state_off": String(state_off)}
 
+	## (보조 — P3-I 단계 6, R-α A11) 엔티티 params(메커닉 기본값 위에 배치 값) → TimedPlatformRule 입력 {period, solid_ticks, phase}
+	## (TP-8 대응 — 이 정의의 *_param 이름으로 읽는다). BoardSimulation과 StageSession(한 단계 "다음 박자" 예고)이 같이 쓴다
+	func rule_params(params: Dictionary) -> Dictionary:
+		return {"period": params.get(period_param, 0), "solid_ticks": params.get(on_param, 0), "phase": params.get(phase_param, 0)}
+
 
 const KINDS: Array[StringName] = [&"tile", &"entity"]
 ## MechanicProps 키와 기본값(DATA_MODEL §6.2 — 빠진 키는 이 값)

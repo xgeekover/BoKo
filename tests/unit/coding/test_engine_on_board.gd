@@ -57,9 +57,9 @@ class CountingDebugger:
 	var runs: int = 0
 	var steps: int = 0
 
-	func begin_run(generation: int, program: ProgramModel, registry: BlockRegistry) -> void:
+	func begin_run(generation: int, program: ProgramModel, registry: BlockRegistry, exploration: bool = false) -> void:
 		runs += 1
-		super.begin_run(generation, program, registry)
+		super.begin_run(generation, program, registry, exploration)
 
 	func on_step(result: StepResult, vm: ProgramInterpreter) -> void:
 		steps += 1

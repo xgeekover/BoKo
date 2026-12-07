@@ -388,6 +388,19 @@ func test_mode_switch_mixed() -> void:
 	assert_str(_st(h)).is_equal("SUCCEEDED")
 	assert_str(String(h.ctrl.get_last_report().mode)).is_equal("mixed")
 	assert_str(String(h.ctrl.get_last_report().started_by)).is_equal("run")
+	# (P3-I 단계 6 — R-β B13) 표현을 기다리는 중(WAITING)의 Step도 한 단계 사용으로 센다 → mixed
+	var h2 := _harness()
+	_prepare(h2, [P.left(), P.right(), P.jump()])
+	h2.ctrl.run()
+	_tick(h2)
+	assert_str(_st(h2)).is_equal("WAITING_PRESENTATION")
+	h2.ctrl.step()
+	h2.rp.complete_next()
+	assert_str(_st(h2)).is_equal("PAUSED")
+	h2.ctrl.run()
+	_to_end(h2)
+	assert_str(_st(h2)).is_equal("SUCCEEDED")
+	assert_str(String(h2.ctrl.get_last_report().mode)).is_equal("mixed")
 
 
 ## @test-id EC-T14
@@ -1055,7 +1068,13 @@ func test_goal_checks_with_scripted_goals() -> void:
 	var rp := RecordingPresenter.new()
 	rp.auto_complete = true
 	var h := _harness(rp)
-	h.world.goal_script = [[_goal(false)], [_goal(false)], [_goal(true)]]
+	# 대본은 evaluate_goals 호출마다 한 칸: prepare(디버거 목표 진행 — C6-1) 1 + 명령마다 [디버거(표현 완료) 1 + 컨트롤러 확인 1]
+	# → 3번째 명령의 확인 = 7번째 호출(P3-I 단계 6 — 디버거가 표현 기준 목표 진행을 읽게 되어 호출 수가 늘었다)
+	var script: Array = []
+	for i: int in range(6):
+		script.append([_goal(false)])
+	script.append([_goal(true)])
+	h.world.goal_script = script
 	var opt := RunOptions.new()
 	opt.goal_evaluate = &"on_goals_met"
 	_prepare(h, [P.move(5)], [], null, opt)
@@ -1090,3 +1109,294 @@ func test_goal_checks_with_scripted_goals() -> void:
 	h4.ctrl.run()
 	_to_end(h4)
 	assert_str(String(h4.ctrl.get_last_report().failure.code)).is_equal("command_limit")
+
+
+# ---------------------------------------------------------------------------------------------
+# 계획 ID 없는 보조(P3-I 단계 6) — C6-4 · R-α A1·A2·A7·A8 · C6-1 · C6-3 · R-β B12
+
+## tick 안에서도 흐르는 시계(C6-4): now_msec()를 부를 때마다 step_ms씩 앞으로(VM 단계가 시간을 쓰는 것을 흉내)
+class TickingClock:
+	extends FakeClock
+	var step_ms: int = 0
+
+	func now_msec() -> int:
+		var t: int = super()
+		advance(step_ms)
+		return t
+
+
+## [H, ExecutionLimits] — 시계만 TickingClock(step_ms), 한도의 frame_time_cap_ms = cap_ms
+func _ticking_harness(step_ms: int, cap_ms: float) -> Array:
+	var h := _harness(null, CountingDebugger.new())
+	var clock := TickingClock.new()
+	clock.step_ms = step_ms
+	h.clock = clock
+	h.ctrl = ExecutionController.new(_registry(), h.dispatcher, h.debugger, clock)
+	var lim := ExecutionLimits.new()
+	lim.frame_time_cap_ms = cap_ms
+	return [h, lim]
+
+
+func _run_ticks(h: H, guard: int = 5000) -> int:
+	var n: int = 0
+	while not ["SUCCEEDED", "FAILED", "STOPPED"].has(_st(h)) and n < guard:
+		n += 1
+		h.ctrl.tick(0.016)
+		h.rp.complete_all()
+	return n
+
+
+## C6-4 frame_time_cap_ms: 루프 시작부터 ClockPort로 잰 경과가 상한 **이상**이면 그 tick을 끝낸다(CE §6.7 — 1 ms 해상도) · 0 = 끔 ·
+## 결과·단계 순서는 상한과 상관없이 같다(DET-4) · 기본 2.0은 Core 값만(스테이지가 못 바꿈) · HeadlessRunner는 끈다
+func test_frame_time_cap_ends_tick_without_changing_result() -> void:
+	assert_float(ExecutionLimits.core_defaults().frame_time_cap_ms).is_equal(2.0)
+	var prog: Array = [P.repeat(20, [P.change_var("v1", 1)]), P.left(), P.repeat(10, [P.change_var("v1", -1)])]
+	# ① 시계가 읽을 때마다 1 ms(FakeClock 상속), 상한 5.0: 루프 앞 t0 읽기 뒤 단계 앞 읽기가 1·2·3·4 ms면 진행, 5 ms(= 상한)에서 끊긴다
+	#    → 한 tick = 4단계(경계: "넘으면"(>)이었다면 5단계)
+	var on: Array = _ticking_harness(1, 5.0)
+	var h: H = on[0]
+	_prepare(h, prog, [_var("v1")], on[1])
+	h.ctrl.run()
+	var dbg: CountingDebugger = h.debugger
+	h.ctrl.tick(0.016)
+	assert_int(dbg.steps).is_equal(4)
+	h.ctrl.tick(0.016)
+	assert_int(dbg.steps).is_equal(8)
+	var ticks_on: int = 2 + _run_ticks(h)
+	# ② 상한 0 = 끔 — 같은 시계에서도 예산(200)까지
+	var off: Array = _ticking_harness(1, 0.0)
+	var h2: H = off[0]
+	_prepare(h2, prog, [_var("v1")], off[1])
+	h2.ctrl.run()
+	h2.ctrl.tick(0.016)
+	assert_int((h2.debugger as CountingDebugger).steps).is_greater(4)
+	var ticks_off: int = 1 + _run_ticks(h2)
+	assert_int(ticks_on).is_greater(ticks_off * 5)
+	# 결과·단계 순서 불변(DET-4)
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_str(_st(h2)).is_equal("SUCCEEDED")
+	var a: RunReport = h.ctrl.get_last_report()
+	var b: RunReport = h2.ctrl.get_last_report()
+	assert_int(a.steps_executed).is_equal(b.steps_executed)
+	assert_int(a.commands_executed).is_equal(b.commands_executed)
+	var seq_a: Array = []
+	var seq_b: Array = []
+	for e: TraceEntry in a.trace:
+		seq_a.append([e.node_id, e.phase, e.iteration])
+	for e: TraceEntry in b.trace:
+		seq_b.append([e.node_id, e.phase, e.iteration])
+	assert_array(seq_a).is_equal(seq_b)
+	assert_array(_cmd_names(h.world)).is_equal(_cmd_names(h2.world))
+	# ③ FakeClock(tick 안에서 안 흐름)이면 기본 상한이 있어도 예산까지 — EC-T21 그대로
+	var h3 := _harness(null, CountingDebugger.new())
+	_prepare(h3, [P.forever([P.change_var("v1", 1)])], [_var("v1")])
+	h3.ctrl.run()
+	_tick(h3)
+	assert_int((h3.debugger as CountingDebugger).steps).is_equal(200)
+	# ④ 스테이지 한도는 상한을 못 바꾼다(FIELDS 밖) · merge는 바탕 값을 옮긴다
+	assert_bool(ExecutionLimits.merge(ExecutionLimits.core_defaults(), {"frame_time_cap_ms": 0}).ok).is_false()
+	var base := ExecutionLimits.new()
+	base.frame_time_cap_ms = 0.0
+	var merged: ExecutionLimits = ExecutionLimits.merge(base, {"max_steps": 50}).value
+	assert_float(merged.frame_time_cap_ms).is_equal(0.0)
+	assert_int(merged.max_steps).is_equal(50)
+	var merged2: ExecutionLimits = ExecutionLimits.merge(ExecutionLimits.core_defaults(), {}).value
+	assert_float(merged2.frame_time_cap_ms).is_equal(2.0)
+	# ⑤ HeadlessRunner(VirtualClock이 tick 안에서 흐름)는 상한을 끄고, 넘긴 한도 객체는 건드리지 않는다
+	var lim := ExecutionLimits.core_defaults()
+	var runner := ScriptedRunner.new(_registry(), MechanicRegistry.new())
+	var rep: RunReport = runner.run(null, _pm([P.move(2), P.left()]), lim)
+	assert_int(rep.duration_ms).is_equal(2200)                          # 루프 1번 + 명령 3 × 700 — 상한이 켜졌다면 루프가 늘어 더 길다
+	assert_float(lim.frame_time_cap_ms).is_equal(2.0)
+
+
+## R-α A1: 한 단계(STEPPING) 표현 중 창 포커스를 잃어(pause focus) 표현이 끝나면 — 다른 이유가 있어도 user를 넣는다.
+## 포커스가 돌아와도(resume focus) 누르지 않은 한 단계를 더 가지 않는다(고치기 전: STEPPING으로 돌아가 명령 하나를 더 실행)
+func test_step_completion_adds_user_reason_with_other_reasons() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right(), P.jump()])
+	h.ctrl.step()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	h.ctrl.pause(&"focus")
+	h.rp.complete_next()
+	assert_str(_st(h)).is_equal("PAUSED")
+	h.ctrl.resume(&"focus")
+	assert_str(_st(h)).is_equal("PAUSED")                              # user가 남아 있다
+	_tick(h, 5)
+	h.rp.complete_all()
+	assert_str(_st(h)).is_equal("PAUSED")
+	assert_int(h.world.count(&"apply_command")).is_equal(1)
+	h.ctrl.step()                                                      # 다음 한 단계는 누를 때만
+	_tick(h)
+	h.rp.complete_next()
+	assert_int(h.world.count(&"apply_command")).is_equal(2)
+	assert_str(_st(h)).is_equal("PAUSED")
+
+
+## R-α A2: prepare가 디버거도 지운다(IDLE 불변식 — reset과 같다). FAILED 뒤 검증 오류가 있는 프로그램으로 prepare해도 지난 실행의
+## 실행 기록·블록별 번호·발자국·한 단계 정보가 남지 않고, 목표 진행은 처음 보드 값(C6-1)
+func test_prepare_clears_debugger() -> void:
+	var h := _harness()
+	var moved := _outcome(&"ok")
+	moved.events[0].type = SimulationEventTypes.ACTOR_MOVED
+	moved.events[0].data = {"from": Vector2i(0, 0), "to": Vector2i(1, 0)}
+	h.world.outcome_script = [moved, _outcome(&"failed")]
+	_prepare(h, [P.move(1), P.left()])
+	h.ctrl.run()
+	_to_end(h)
+	assert_str(_st(h)).is_equal("FAILED")
+	assert_array(h.debugger.get_trace()).is_not_empty()
+	assert_array(h.debugger.get_path_cells()).is_not_empty()
+	var issues: Array[ValidationIssue] = _prepare(h, [P.change_var("nope", 1)])     # 선언 안 한 변수 — 검증 오류
+	assert_bool(ExecutionController._has_errors(issues)).is_true()
+	assert_str(_st(h)).is_equal("IDLE")
+	assert_array(h.debugger.get_trace()).is_empty()
+	assert_dict(h.debugger.get_block_run_counts()).is_empty()
+	assert_array(h.debugger.get_path_cells()).is_empty()
+	var info: StepInfo = h.debugger.get_step_info()
+	assert_array([info.statement_id, info.visible_index, info.tick]).is_equal(["", 0, 0])
+	h.ctrl.run()                                                       # 오류 — 실행하지 않는다(그래도 지난 기록이 다시 나오지 않음)
+	_tick(h, 3)
+	assert_array(h.debugger.get_trace()).is_empty()
+
+
+## C6-1: 목표 진행·한 단계 박자·보코 = **표현까지 끝난 상태**(실제 보드). 명령을 적용했지만 표현 중이면 그 앞 값 · prepare = 처음 값 ·
+## 해 보기는 목표 진행을 갱신하지 않는다(박자·보코는 보이는 대로) · 표현 중 stop = sync_to로 맞춘 지금 보드
+func test_goal_status_and_step_info_follow_presentation() -> void:
+	var sim: BoardSimulation = BoardFixtures.simulation(PackedStringArray(["E→ G ."]), [{"type": "reach"}])
+	var h := _harness()
+	var dbg: ExecutionDebugger = h.debugger
+	h.ctrl.prepare(_pm([P.move(1), P.left()]), sim, null, null)
+	var g0: Array[GoalStatus] = dbg.get_goal_status()
+	assert_int(g0.size()).is_equal(1)
+	assert_bool(g0[0].satisfied).is_false()
+	h.ctrl.run()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	assert_bool(sim.evaluate_goals()[0].satisfied).is_true()          # 시뮬레이션은 이미 목표 위
+	assert_bool(dbg.get_goal_status()[0].satisfied).is_false()        # 표현 전 — 칩은 아직
+	assert_int(dbg.get_step_info().tick).is_equal(0)
+	assert_that(dbg.get_step_info().actor.get("cell")).is_equal(Vector2i(0, 0))
+	h.rp.complete_next()
+	assert_bool(dbg.get_goal_status()[0].satisfied).is_true()
+	assert_int(dbg.get_step_info().tick).is_equal(1)
+	assert_that(dbg.get_step_info().actor.get("cell")).is_equal(Vector2i(1, 0))
+	dbg.get_goal_status()[0].satisfied = false                         # 사본 — 고쳐도 디버거 값은 그대로
+	assert_bool(dbg.get_goal_status()[0].satisfied).is_true()
+	_to_end(h)
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	# prepare = 처음 보드 값 · 해 보기는 목표 진행을 갱신하지 않는다
+	h.ctrl.prepare(_pm([P.move(1), P.left()]), sim, null, null)
+	assert_bool(dbg.get_goal_status()[0].satisfied).is_false()
+	assert_int(dbg.get_step_info().tick).is_equal(0)
+	h.ctrl.instant_run(_pm([P.move(1)]))
+	_tick(h)
+	h.rp.complete_next()
+	_tick(h)
+	assert_str(_st(h)).is_equal("EXPLORED")
+	assert_array(h.rec.banners).is_not_empty()                         # 해 보기로 목표에 닿았지만
+	assert_bool(dbg.get_goal_status()[0].satisfied).is_false()         # 칩은 실행 전 값
+	assert_int(dbg.get_step_info().tick).is_equal(1)                   # 박자·보코는 보이는 자리
+	# 표현 중 stop = 보드를 지금 자리로 맞춘다 → 그 자리 값
+	h.ctrl.prepare(_pm([P.move(1), P.left()]), sim, null, null)
+	h.ctrl.run()
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	h.ctrl.stop()
+	assert_str(_st(h)).is_equal("STOPPED")
+	assert_bool(dbg.get_goal_status()[0].satisfied).is_true()
+	assert_int(dbg.get_step_info().tick).is_equal(1)
+	assert_str(String(h.debugger.get_trace()[0].outcome)).is_equal("ok")   # 표현 중이던 명령의 결과도 기록
+	# 구름 "다음 박자"도 표현 기준 박자 + 1 — period 4·solid 2·phase 0: 박자 1 = 있음, 박자 2 = 없음
+	var cloud: BoardSimulation = BoardFixtures.simulation(PackedStringArray(["E→ c(4,2,0) ."]))
+	var hc := _harness()
+	hc.debugger.set_cloud_params({"c1": {"period": 4, "solid_ticks": 2, "phase": 0}})
+	hc.ctrl.prepare(_pm([P.wait(), P.wait()]), cloud, null, null)
+	hc.ctrl.run()
+	_tick(hc)
+	assert_int(cloud.get_tick()).is_equal(1)                           # 시뮬레이션은 박자 1
+	assert_bool(bool(hc.debugger.get_step_info().next_tick_cloud["c1"])).is_true()     # 표현 전: 박자 0의 다음(1) = 있음
+	hc.rp.complete_next()
+	assert_bool(bool(hc.debugger.get_step_info().next_tick_cloud["c1"])).is_false()    # 표현 뒤: 박자 1의 다음(2) = 없음
+
+
+## R-α A7(PLAUSIBLE → 재현 시험 먼저): 명령 표현을 기다리는 중 시간 한도 — 결과 연출(present_outcome) **전에** 진행 중 표현을
+## 멈추고 보드를 시뮬레이션 자리로 맞춘다(sync_to). 재현: 한도 1 s · 완료를 보내지 않는 표현기 · 시계 +250/tick
+func test_time_limit_while_waiting_settles_presentation_first() -> void:
+	var lim := ExecutionLimits.new()
+	lim.max_run_ms = 1000
+	var h := _harness()
+	_prepare(h, [P.move(3)], [], lim)
+	h.ctrl.run()
+	_tick(h, 1, 250)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	var calls0: int = h.rp.calls.size()
+	_tick(h, 3, 250)                                                   # 1000 — "넘으면"이라 아직
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	_tick(h, 1, 250)                                                   # 1250 > 1000
+	assert_str(_st(h)).is_equal("ENDING")
+	assert_str(String(h.ctrl.get_last_report().failure.code)).is_equal("time_limit")
+	var order: Array = []
+	for i: int in range(calls0, h.rp.calls.size()):
+		order.append(String(h.rp.calls[i]["method"]))
+	assert_array(order).contains(["sync_to", "present_outcome"])
+	assert_int(order.find("sync_to")).is_less(order.find("present_outcome"))
+	assert_int(h.rp.last_snapshot.tick).is_equal(h.world.commands)     # 시뮬레이션 자리(명령 1개 적용)
+	assert_str(String(h.debugger.get_trace()[0].outcome)).is_equal("ok")
+	assert_int(h.debugger.get_step_info().tick).is_equal(1)
+
+
+## R-α A8: 없는 이유로 resume · 다른 이유가 남은 PAUSED의 run·step = 무시 + 로그(REQ-EXEC-004 — debug ignored_call 1줄씩)
+func test_ignored_resume_run_step_are_logged() -> void:
+	var h := _harness()
+	_prepare(h, [P.left(), P.right()])
+	h.ctrl.run()
+	h.ctrl.pause(&"menu")
+	var l0: int = _logs(h, "ignored_call")
+	h.ctrl.resume(&"focus")
+	assert_int(_logs(h, "ignored_call")).is_equal(l0 + 1)
+	h.ctrl.run()
+	assert_int(_logs(h, "ignored_call")).is_equal(l0 + 2)
+	h.ctrl.step()
+	assert_int(_logs(h, "ignored_call")).is_equal(l0 + 3)
+	assert_str(_st(h)).is_equal("PAUSED")
+	h.ctrl.resume(&"menu")                                             # 있는 이유 — 로그 없음, 마지막 요청 모드(STEPPING)로
+	assert_int(_logs(h, "ignored_call")).is_equal(l0 + 3)
+	assert_str(_st(h)).is_equal("STEPPING")
+	# WAITING 중 없는 이유 resume도 같다
+	_tick(h)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+	h.ctrl.resume(&"menu")
+	assert_int(_logs(h, "ignored_call")).is_equal(l0 + 4)
+	assert_str(_st(h)).is_equal("WAITING_PRESENTATION")
+
+
+## R-β B12(PLAUSIBLE "멈춤" → 재현 시험 먼저) · C6-3: 결과 연출 완료 신호가 오지 않으면(죽은 표현기) ENDING에 머물지 않는다 —
+## EC-W1과 같은 감시 시간(잘린 dt 누적, max(8000, 8000/속도))을 넘으면 경고 outcome_presentation_timeout → outcome_presented와 같은 처리
+func test_ending_watchdog_finishes_without_outcome_signal() -> void:
+	for speed: float in [1.0, 0.5]:
+		var h := _harness()
+		h.ctrl.set_speed(speed)
+		_enter(h, "ENDING")
+		var threshold_ticks: int = roundi(max(8000.0, 8000.0 / speed) / 100.0)
+		var n0: float = h.ctrl.get_normalized_run_ms()
+		_tick(h, threshold_ticks, 100)                                 # 감시 = 문턱 — "넘으면"이라 아직
+		assert_str(_st(h)).override_failure_message("speed %s" % speed).is_equal("ENDING")
+		assert_int(_logs(h, "outcome_presentation_timeout")).is_equal(0)
+		assert_float(h.ctrl.get_normalized_run_ms()).is_equal(n0)      # ENDING은 시간 한도를 세지 않는다(LIM-T3)
+		_tick(h, 1, 100)
+		assert_int(_logs(h, "outcome_presentation_timeout")).is_equal(1)
+		assert_str(_st(h)).is_equal("SUCCEEDED")
+		assert_int(h.rec.finished.size()).is_equal(1)
+		assert_object(h.rec.finished[0]).is_same(h.rec.concluded[0])
+		h.rp.complete_all()                                            # 늦게 온 연출 완료 — 버림
+		assert_int(h.rec.finished.size()).is_equal(1)
+		assert_str(_st(h)).is_equal("SUCCEEDED")
+	# 한 번에 2 s 점프는 250 ms로 자른다(EC-W2와 같은 누적)
+	var h2 := _harness()
+	_enter(h2, "ENDING")
+	_tick(h2, 32, 2000)                                                # 32 × 250 = 8000
+	assert_str(_st(h2)).is_equal("ENDING")
+	_tick(h2, 1, 2000)
+	assert_str(_st(h2)).is_equal("SUCCEEDED")

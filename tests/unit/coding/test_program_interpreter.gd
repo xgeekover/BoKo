@@ -653,3 +653,27 @@ func test_loop_key_fields_classified() -> void:
 	# 같은 검사 함수가 분류 안 된 필드를 하나 더한 픽스처에서는 실패를 보고한다(검사 자체 검증)
 	var bad: PackedStringArray = _unclassified_fields(UnclassifiedFrame.new().get_script())
 	assert_array(Array(bad)).contains(["sneaky_counter"])
+
+
+# ---------------------------------------------------------------------------------------------
+# 계획 ID 없는 보조(P3-I 단계 6)
+
+## R-α A12(PLAUSIBLE → 재현 시험 먼저): 검증을 거치지 않은 초안이면 VM이 수 리터럴의 범위도 본다(VM-V7 "식 결과·리터럴").
+## 2^62 × 4는 int64에서 0으로 넘쳐 곱셈 결과 검사(VM-V4)를 그대로 통과한다 — 리터럴을 보지 않으면 v1 = 0으로 끝난다
+func test_unvalidated_literal_out_of_range_faults() -> void:
+	var w := ScriptedWorld.new()
+	var big: int = 1 << 62
+	var vm := _vm(_program([P.set_var("v1", P.mul(P.num(big), 4)), P.left()], [], [_var("v1", 7)]), w)
+	var d: Dictionary = _drive(vm, w)
+	var last: StepResult = d["last"]
+	assert_str(String(last.kind)).is_equal("faulted")
+	assert_str(String(last.failure.code)).is_equal("value_out_of_range")
+	assert_str(last.failure.node_id).is_equal("n3")                     # set n1 · mul n2 · 리터럴 2^62 n3 · 리터럴 4 n4
+	assert_dict(last.failure.message_args).is_equal({"value": big, "min": -9999, "max": 9999})
+	assert_int(int(vm.get_variables()["v1"])).is_equal(7)
+	assert_int((d["commands"] as Array).size()).is_equal(0)
+	# 범위 안 리터럴(경계)은 그대로
+	var w2 := ScriptedWorld.new()
+	var vm2 := _vm(_program([P.set_var("v1", P.add(P.num(-9999), P.num(9999)))], [], [_var("v1", 7)]), w2)
+	assert_str(String((_drive(vm2, w2)["last"] as StepResult).kind)).is_equal("finished")
+	assert_int(int(vm2.get_variables()["v1"])).is_equal(0)

@@ -41,7 +41,11 @@ func run(stage: StageDefinition, program: ProgramModel, limits: ExecutionLimits)
 		var ev: Variant = stage.goals.get("evaluate", null)
 		if typeof(ev) == TYPE_STRING and not (ev as String).is_empty():
 			options.goal_evaluate = StringName(ev)
-	var issues: Array[ValidationIssue] = ctrl.prepare(program, world, limits, palette, options)
+	# C6-4: tick 시간 상한은 끈다 — VirtualClock은 InstantPresenter가 tick 안에서 명목 표현 시간만큼 앞당기므로, 켜 두면 명령마다
+	# tick이 끊겨 루프 수·시간 누적(LIM-T8)·EC-T38 기대가 바뀐다. 한도 객체는 복사해서 바꾼다(호출자 것을 건드리지 않음)
+	var run_limits: ExecutionLimits = ExecutionLimits.merge(limits if limits != null else ExecutionLimits.core_defaults(), {}).value
+	run_limits.frame_time_cap_ms = 0.0
+	var issues: Array[ValidationIssue] = ctrl.prepare(program, world, run_limits, palette, options)
 	for i: ValidationIssue in issues:
 		if i.severity == &"error":
 			return _error_report("program_invalid: %s" % i.code)

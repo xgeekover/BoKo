@@ -410,20 +410,23 @@ func test_coin_auto_collect_on_enter() -> void:
 
 ## @test-id SIM-T20
 func test_switch_toggle_and_links() -> void:
-	var sim := _sim(["E→ . _"], [], {"entities": [_ent("sw", "switch", [0, 0], {"links": ["d1", "b1"]}),
-			_ent("d1", "door", [1, 0]), _ent("b1", "bridge", [2, 0])]})
+	# d2 = 처음부터 열린 문(P3-I 단계 6 — R-β B14 "이미 그 상태면 이벤트 없음"의 판별)
+	var sim := _sim(["E→ . _ ."], [], {"entities": [_ent("sw", "switch", [0, 0], {"links": ["d1", "b1", "d2"]}),
+			_ent("d1", "door", [1, 0]), _ent("b1", "bridge", [2, 0]), _ent("d2", "door", [3, 0], {}, "open")]})
 	var o1: CommandOutcome = _do(sim, "interact")
 	var ev1: Array[Dictionary] = _events_of(o1, "entity_state_changed")
-	assert_int(o1.events.size()).is_equal(3)
+	assert_int(o1.events.size()).is_equal(3)                                   # d2는 이미 open — 이벤트 없음
 	assert_array([ev1[0]["entity_id"], ev1[0]["from_state"], ev1[0]["to_state"], ev1[0]["cause"]]).is_equal(["sw", "off", "on", "interact"])
 	assert_array([ev1[1]["entity_id"], ev1[1]["from_state"], ev1[1]["to_state"], ev1[1]["cause"]]).is_equal(["d1", "closed", "open", "link"])
 	assert_array([ev1[2]["entity_id"], ev1[2]["from_state"], ev1[2]["to_state"], ev1[2]["cause"]]).is_equal(["b1", "retracted", "extended", "link"])
+	assert_str(String(_entity(sim, "d2")["state"])).is_equal("open")
 	var o2: CommandOutcome = _do(sim, "interact")
 	var ev2: Array[Dictionary] = _events_of(o2, "entity_state_changed")
-	assert_int(o2.events.size()).is_equal(3)
+	assert_int(o2.events.size()).is_equal(4)
 	assert_array([ev2[0]["entity_id"], ev2[0]["to_state"]]).is_equal(["sw", "off"])
 	assert_array([ev2[1]["entity_id"], ev2[1]["to_state"]]).is_equal(["d1", "closed"])
 	assert_array([ev2[2]["entity_id"], ev2[2]["to_state"]]).is_equal(["b1", "retracted"])
+	assert_array([ev2[3]["entity_id"], ev2[3]["from_state"], ev2[3]["to_state"]]).is_equal(["d2", "open", "closed"])
 
 
 ## @test-id SIM-T21
@@ -1250,3 +1253,48 @@ func test_restore_mid_run_equals_uninterrupted() -> void:
 				compared += 1
 			assert_str(_canon(b.snapshot().to_dict())).is_equal(_canon(a.snapshot().to_dict()))
 	assert_int(compared).is_greater(1000)
+
+
+# --- 계획 ID 없는 보조(P3-I 단계 6 — REVIEW M1 · C6-5) ------------------------------------------------------------------
+
+## snapshot() 호출 수를 센다(열쇠 직렬화 = snapshot().state_key(L) — 캐시가 다시 쓰이면 늘지 않는다)
+class CountingSim:
+	extends BoardSimulation
+	var snapshots: int = 0
+
+	func snapshot() -> BoardSnapshot:
+		snapshots += 1
+		return super()
+
+
+## C6-5 상태 세대 캐시: 같은 세대·같은 L이면 지난 직렬화를 다시 쓰고(스냅숏 0번), 상태를 바꾸는 길(명령·restore)마다 새로 만든다.
+## 캐시 값 = 새 직렬화와 같은 문자열(열쇠 정의 그대로 — SIM-T52가 정의를 본다)
+func test_state_key_reuses_serialization_within_state_generation() -> void:
+	var stage: StageDefinition = BoardFixtures.stage(PackedStringArray(["E→ . c(4,2,1) ."]))
+	var sim := CountingSim.new()
+	assert_bool(sim._load(stage.to_dict(), BoardFixtures.core_mechanics(), TimedPlatformRule.cycle_lcm(stage)).ok).is_true()
+	var k0: String = sim.state_key()
+	assert_int(sim.snapshots).is_equal(1)
+	for i: int in range(5):
+		assert_str(sim.state_key()).is_equal(k0)
+	sim.sense(&"blocked")
+	sim.sense(&"goal")
+	sim.evaluate_goals()
+	assert_str(sim.state_key()).is_equal(k0)
+	assert_int(sim.snapshots).override_failure_message("읽기만 한 동안 다시 직렬화했다").is_equal(1)
+	var snap0: BoardSnapshot = sim.snapshot()                          # 2
+	_do(sim, "wait")                                                   # 명령 = 새 세대
+	var k1: String = sim.state_key()                                   # 3
+	assert_str(k1).is_not_equal(k0)                                    # L = 4 — 틱 1
+	assert_str(sim.state_key()).is_equal(k1)
+	assert_int(sim.snapshots).is_equal(3)
+	var lcm: int = sim.get_cycle_lcm()
+	assert_str(k1).is_equal(sim.snapshot().state_key(lcm))             # 4 — 캐시 = 같은 직렬화
+	sim.restore(snap0)                                                 # restore = 새 세대
+	assert_str(sim.state_key()).is_equal(k0)                           # 5
+	assert_int(sim.snapshots).is_equal(5)
+	# 명령 4번이면 L = 4 주기로 같은 열쇠(값은 같아도 새 세대마다 다시 만든다)
+	for i: int in range(4):
+		_do(sim, "wait")
+	assert_str(sim.state_key()).is_equal(k0)
+	assert_int(sim.snapshots).is_equal(6)

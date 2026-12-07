@@ -155,6 +155,24 @@ func test_undo_insert_keeps_seq() -> void:
 	assert_str(String(_ok(m, _ins("move_forward", _at("", "main", 0))))).is_equal("n2")
 	assert_int(int(m.to_dict()["next_node_seq"])).is_equal(3)
 	assert_bool(m.can_redo()).is_false()                                        # 새 연산이 다시하기를 비움(ED-U1)
+	# (P3-I 단계 6 — R-β B16) 다시하기 뒤에도 되돌리기가 된다(redo가 되돌리기 스택에 다시 올린다)
+	assert_bool(m.undo()).is_true()
+	assert_int(m.node_count()).is_equal(0)
+	assert_bool(m.redo()).is_true()
+	assert_int(m.node_count()).is_equal(1)
+	assert_bool(m.can_undo()).is_true()
+	assert_bool(m.undo()).is_true()
+	assert_int(m.node_count()).is_equal(0)
+	assert_bool(m.redo()).is_true()
+	# 깊이 100(ED-U1): 연산 105개 뒤 되돌리기는 100번까지만 — 가장 오래된 5개(와 앞의 n2)는 남는다
+	for i: int in range(105):
+		_ok(m, _ins("turn_left", _at("", "main", 0)))
+	var undone: int = 0
+	while m.undo():
+		undone += 1
+	assert_int(undone).is_equal(ProgramModel.UNDO_LIMIT)
+	assert_int(ProgramModel.UNDO_LIMIT).is_equal(100)
+	assert_int(m.node_count()).is_equal(6)
 
 
 ## @test-id PM-T06
