@@ -144,3 +144,32 @@ func test_every_self_id_has_a_fixture() -> void:
 	for k: int in range(1, 15):
 		want.append("SELF-%02d" % k)
 	assert_array(ids).contains_exactly(want)
+
+
+## (ID 없음 — S-OBS, Queen D-065 Q17 (a), P3-K 6b) C4 계획 ID 추출기의 `name` = 이름 칸 첫 백틱 쌍 안 `test_…`만.
+## 꼬리 표기 `(P3)`·`(창 모드)`·`(**조건부** …)`는 이름이 아니다(옛 꼴: "test_block_editor_drag_and_tap` (P3) (창 모드)").
+## ID·합계·Phase·모드는 그대로여야 한다(R4 — 계획 합계 656).
+func test_planned_test_names_are_the_first_backtick_pair() -> void:
+	var out_dir := SubprocessRunner.fresh_dir("ci_selftest_planned_names")
+	var out_file := out_dir.path_join("planned_tests.json")
+	var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/ci/extract_planned_tests.py",
+		"--out", ProjectSettings.globalize_path(out_file)]), 60)
+	var text := String(res["output"])
+	assert_int(int(res["exit"])).override_failure_message(text).is_equal(0)
+	assert_str(text).contains("PLANNED_TESTS RESULT: PASS total=656 r4=pass")
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_file))
+	var by_id: Dictionary = {}
+	var tails := PackedStringArray()
+	for p: Variant in (doc["ids"] as Array):
+		var d: Dictionary = p
+		by_id[String(d["id"])] = d
+		var name := String(d["name"])
+		if name.contains("`") or name.contains(" ") or name.contains("("):
+			tails.append("%s=%s" % [d["id"], name])
+	assert_array(Array(tails)).override_failure_message("name tails:\n" + "\n".join(tails)).is_empty()
+	assert_str(String((by_id["SCN-03"] as Dictionary)["name"])).is_equal("test_block_editor_drag_and_tap")
+	assert_str(String((by_id["SCN-03"] as Dictionary)["mode"])).is_equal("windowed")      # 꼬리의 (창 모드) 표기는 모드로 남는다
+	assert_int(int((by_id["SCN-03"] as Dictionary)["phase"])).is_equal(3)                  # 꼬리의 (P3) 표기는 Phase로 남는다
+	assert_str(String((by_id["RW-T08"] as Dictionary)["name"])).is_equal("test_persistence_bonus_once")
+	assert_str(String((by_id["LC-T16"] as Dictionary)["name"])).is_equal("")               # 이름 칸이 백틱 test_로 시작하지 않으면 빈 값(옛 꼴 그대로)
+	SubprocessRunner.remove_tree(out_dir)

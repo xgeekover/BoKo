@@ -255,6 +255,8 @@ func test_conditions_and_build_provenance_are_reported() -> void:
 	assert_str(t).contains("판정 무효")
 	assert_str(t).contains("SKIPPED")
 	assert_str(t).contains("빌드")
+	# D-REQ3(P3-K 6b): MC-2 기준 문장 = PERFORMANCE_PLAN v0.5.1 §3.1(macOS·Windows = 10 s CPU ≤ 15 %, Linux = 1분 load ≤ 1.0)
+	assert_str(t).contains("기준 macOS·Windows cpu_load_pct_10s_before ≤ 15 % · Linux load_avg_1m_before ≤ 1.0")
 
 
 # ------------------------------------------------------------------------------------------------ P3-M 퍼즐 실제 장면 · PT-AB

@@ -137,11 +137,18 @@ def extract(repo):
                     "id": id_, "source": rel, "section": section, "line": i, "phase": phase,
                     "conditional": CONDITIONAL.get(id_, ""),
                     "mode": mode,
-                    "name": next((c.strip("`") for c in cells[1:2] if c.startswith("`test_")), ""),
+                    "name": test_name(name_cell),
                 })
                 n += 1
         counts[key] = n
     return planned, counts
+
+
+def test_name(name_cell):
+    """이름 칸의 첫 백틱 쌍 안 `test_…` 이름만(S-OBS — Queen D-065 Q17 (a)): 뒤에 붙은 `(P3)`·`(창 모드)`·`(**조건부** …)` 표기는 이름이 아니다.
+    v0.7.8까지는 앞뒤 백틱만 떼어 꼬리가 이름에 붙었다(예: SCN-03 "test_block_editor_drag_and_tap` (P3) (창 모드)"). 백틱으로 시작하지 않는 칸 = ""."""
+    m = re.match(r"^`(test_[^`]*)`", name_cell)
+    return m.group(1) if m else ""
 
 
 def declared_totals(repo):
