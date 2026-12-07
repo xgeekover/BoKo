@@ -1,6 +1,9 @@
 extends GdUnitTestSuite
-## IT-SL-01·02·03(TEST_PLAN §3.7) — **P1 변형 — 원형은 P4**(D-045: W1 콘텐츠·진행 기록을 만드는 ProgressionService·MissionService·
-## 허브/월드맵 화면 = P4, 코딩 엔진 = P3). 변형은 공개 API만 쓴다(저장 파일·SaveData를 직접 꾸미지 않는다):
+## IT-SL-01·02·03(TEST_PLAN §3.7). IT-SL-01·02는 **P1 변형 — 원형은 P4**(D-045: W1 콘텐츠·진행 기록을 만드는 ProgressionService·MissionService·
+## 허브/월드맵 화면 = P4). **IT-SL-03 = 원형**(P3 — TEST_PLAN §5.7 VR-4, P3-H 단계 4가 P1 변형을 바꿈): 실제 셸의 퍼즐 화면에서 블록을 넣고 떠나면
+##   close_stage가 초안을 저장 → 같은 저장 루트로 다시 조립 → 초안이 있는 스테이지에 들어가면 세션 프로그램 = 초안이고 **퍼즐 화면 편집기에 그 블록들이
+##   보인다**(BlockEditor 블록·블록 수). 들어가는 길 = 시험 씬 T7(C-4 — P3에 허브·월드맵 화면이 없음), 모듈 = 견본 engine_lab(W1은 P4 콘텐츠).
+## IT-SL-01·02의 변형은 공개 API만 쓴다(저장 파일·SaveData를 직접 꾸미지 않는다):
 ##   GameManager 흐름 요청(T3·T5·T6·T7·T11·T16) · SaveManager.put_draft·save_now(§5.14.7 — P1에서 초안을 만드는 공개 경로; 제품의
 ##   StageManager.close_stage가 같은 메서드를 부른다) · SettingsService.set_locale·set_value. SceneManager 자리는 flow_support가
 ##   on_route_finished로 대신한다(HUB·PUZZLE 화면 없음). 모듈 = 고정 견본 alpha_world(W1 대신).
@@ -10,6 +13,7 @@ extends GdUnitTestSuite
 
 const Flow = preload("res://tests/integration/save/flow_support.gd")
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
 const ROOT: String = "user://test/it_sl_flow/"
 
 var _clock: FakeClock
@@ -124,23 +128,45 @@ func test_screen_state_restored_on_continue() -> void:
 
 ## @test-id IT-SL-03
 func test_draft_restored_on_stage_enter() -> void:
-	var s1: AppServices = _build()
-	Flow.boot(s1)
-	s1.save.put_draft(&"alpha_world.s01", Flow.DRAFT)
-	assert_int(s1.save.save_now(&"test")).is_equal(OK)
-	Flow.dispose(s1)
-	# 다시 조립 → 메인 메뉴 → 월드맵 → 섬 → 초안이 있는 스테이지 진입
-	var s: AppServices = _build()
-	Flow.boot(s)
-	var flow := Flow.new()
-	flow.attach(s.game)
-	s.game.start()
-	s.game.open_world_map()
-	s.game.enter_world(&"alpha_world")
-	assert_bool(s.stage_manager.get_stage_card(&"alpha_world.s01").has_draft).is_true()
-	var r: Result = s.game.enter_stage(&"alpha_world.s01")
-	assert_bool(r.ok).override_failure_message(str(r.to_dict())).is_true()
-	var route: Route = flow.routes[flow.routes.size() - 1]
-	assert_int(route.kind).is_equal(Route.Kind.PUZZLE)
-	assert_dict(route.session.get_program().to_dict()).is_equal(Flow.DRAFT)
-	assert_dict(s.stage_manager.get_session().get_program().to_dict()).is_equal(Flow.DRAFT)
+	var sid: StringName = &"engine_lab.s01"
+	# ① 첫 실행: 퍼즐 화면에서 블록을 넣는다(편집 연산 — 편집기와 같은 길) → 떠나기(T11) = close_stage가 초안 저장(put_draft + save_now)
+	var first := Puzzle.new()
+	await first.open(self, _shell_overrides())
+	assert_bool(await first.enter(sid, Puzzle.S01_SOLUTION)).override_failure_message("puzzle screen did not open").is_true()
+	var draft: Dictionary = first.session().get_program().to_dict()
+	assert_int(first.screen.editor.block_count()).is_equal(4)
+	assert_bool(first.services().game.leave_stage(Route.Kind.MAIN_MENU).ok).is_true()
+	await first.sh.idle()
+	assert_dict(first.services().save.get_draft(sid)).is_equal(draft)
+	var errs1: Array[Dictionary] = first.sh.mem_log.unconsumed_errors()
+	await first.close()
+	assert_array(errs1).is_empty()
+	# ② 다시 조립(같은 저장 루트) → 초안이 있는 스테이지 진입(시험 씬 T7 — C-4)
+	var again := Puzzle.new()
+	await again.open(self, _shell_overrides())
+	assert_bool(again.services().stage_manager.get_stage_card(sid).has_draft).is_true()
+	assert_bool(await again.enter(sid)).override_failure_message("puzzle screen did not open (second run)").is_true()
+	assert_dict(again.session().get_program().to_dict()).is_equal(draft)               # 세션 프로그램 = 저장된 초안
+	# 퍼즐 화면에 블록으로 보인다(편집기 BlockView — 노드마다 · 블록 수 칩)
+	var ed: BlockEditor = again.screen.editor
+	assert_int(ed.block_count()).is_equal(4)
+	assert_object(ed.get_program()).is_same(again.session().get_program())
+	for n: Dictionary in draft["main"] as Array:
+		var v: BlockView = ed.block_view(String(n["node_id"]))
+		assert_object(v).override_failure_message("no block view for %s" % n["node_id"]).is_not_null()
+		assert_bool(v.is_visible_in_tree()).override_failure_message("block %s is not visible" % n["node_id"]).is_true()
+		assert_str(String(v.block_id)).is_equal(String(n["block_id"]))
+		assert_bool(ed.get_global_rect().intersects(v.head.get_global_rect())).is_true()    # 편집기 칸 안에 그려짐
+	var errs2: Array[Dictionary] = again.sh.mem_log.unconsumed_errors()
+	await again.close()
+	assert_array(errs2).is_empty()
+
+
+## 실제 셸(퍼즐 화면) — 이 suite의 저장 루트(FileSaveStorage)·FakeClock을 같이 쓴다
+func _shell_overrides() -> Dictionary:
+	var p := FakePlatform.new()
+	p.preferred_locale = "ko"
+	return {"config": TestServices.default_config(ROOT), "clock": _clock, "save_storage": FileSaveStorage.new(ROOT, _clock.sleep_ms),
+			"platform": p}
+
+

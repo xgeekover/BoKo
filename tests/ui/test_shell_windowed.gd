@@ -5,9 +5,14 @@ extends GdUnitTestSuite
 ## 이 함수로 옮겼고, 대체 배치는 test_localization_flow.gd의 ID 없는 보조 검사로 남았다) · 메인 메뉴 배경 섬 ↔ 글자 겹침(F-08, ID 없음).
 ## **실물**: 실제 창·셸 전부(App.boot·SceneManager·UIManager·화면·테마·글꼴)·GodotTranslationAdapter·CoreDataLoader·FileSaveStorage(IT-SL-04)·
 ##   GodotPlatformAdapter·InstanceLock(IT-SL-04 — 종료 처리기만 기록용). **대역**: TestServices의 FakeClock·MemoryLogSink(+ IT-LO-06·08은
-##   FakePlatform·InMemorySaveStorage). IT-LO-06은 **P1 변형 — 원형은 P3·P4·P6**(D-045: 19종 중 Phase 1에 있는 화면만).
+##   FakePlatform·InMemorySaveStorage). **IT-LO-06 — P3 몫 원형 재실행(TEST_PLAN §5.7 VR-4, P3-H 단계 4)**: P1 화면·상태 13 + **퍼즐 화면 5상태**
+##   (실제 셸 PUZZLE 경로 — 시험 씬 「견본 퍼즐」 engine_lab.s01: 준비·실행(걷는 중)·실패(실패 패널)·둘러보기(즉시 실행)·퍼즐 일시정지 메뉴) × ko·en.
+##   화면 19종 중 남은 화면(월드맵·허브·보상·미션 …)은 그 화면이 생기는 P4·P6에 같은 순회에 더한다(PHASE1_REPORT §3 "P3·P4·P6").
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
+const P = preload("res://tests/support/program_builder.gd")
+const PUZZLE_STATES: int = 5
 const Overlap = preload("res://tests/integration/app/backdrop_overlap.gd")
 const KEY_RE: String = "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
 const ROOT_SL04: String = "user://test/it_sl_04/"
@@ -86,8 +91,9 @@ func _raw_key_hits(texts: Array[Dictionary], where: String) -> Array:
 	return hits
 
 
-## P1 화면을 차례로 열며 visit(이름)을 부른다 — 열고 닫는 길은 UIManager·GameManager 공개 API
-func _tour(sh: ShellFixture, visit: Callable) -> void:
+## P1 화면을 차례로 열며 visit(이름)을 부른다 — 열고 닫는 길은 UIManager·GameManager 공개 API.
+## with_puzzle = 시험 씬에서 「견본 퍼즐」로 퍼즐 화면 5상태도(셸에 견본 모듈 engine_lab이 있어야 — IT-LO-06)
+func _tour(sh: ShellFixture, visit: Callable, with_puzzle: bool = false) -> void:
 	var ui: UIManager = sh.ui()
 	var err_boot := BokoError.make(&"core_catalog_invalid", "x", "core.ui.notice.boot_failed")
 	var err_run := BokoError.make(&"already_running", "x", "core.ui.notice.already_running")
@@ -124,15 +130,59 @@ func _tour(sh: ShellFixture, visit: Callable) -> void:
 	assert_bool(sh.services.game.open_test_scene(ShellFixture.TEST_SCENE).ok).is_true()
 	await sh.idle(3)
 	await visit.call("test_scene")
+	if with_puzzle:
+		await _puzzle_tour(sh, visit)
+		return
 	sh.services.game.back_to_main_menu()
 	await sh.idle(2)
+
+
+## 퍼즐 화면 5상태(시험 씬 「견본 퍼즐」 → SceneManager PUZZLE): 준비 → 실행(걷는 중) → 실패(높은 칸에 막혀 목표 미달 — 실패 패널) →
+## 둘러보기(▶ 해 보기 즉시 실행 — EXPLORED) → 퍼즐 일시정지 메뉴(다시 실행·처음 자리로) → 메인 메뉴
+func _puzzle_tour(sh: ShellFixture, visit: Callable) -> void:
+	var scene: Node = sh.scenes().get_current_content()
+	assert_bool((scene.call(&"open_sample") as Result).ok).is_true()
+	await sh.idle(3)
+	var screen: CodingEditorScreen = sh.ui().get_top_screen() as CodingEditorScreen
+	assert_object(screen).override_failure_message("puzzle screen did not open").is_not_null()
+	var session: StageSession = sh.services.stage_manager.get_session()
+	Puzzle.set_program(session, Puzzle.S01_BLOCKED)
+	sh.services.settings.set_value(&"gameplay", &"execution_speed", 1.0)
+	var c: ExecutionController = screen.get_controller()
+	await visit.call("puzzle_ready")
+	screen.control_bar.run_button.pressed.emit()
+	assert_bool(await _wait(func() -> bool: return c.get_state() == ExecutionController.State.WAITING_PRESENTATION)).is_true()
+	await visit.call("puzzle_running")
+	assert_bool(await _wait(func() -> bool: return c.get_state() == ExecutionController.State.FAILED)).is_true()
+	assert_bool(screen.board_frame.get_overlay().failure_panel.visible).is_true()
+	await visit.call("puzzle_failed")
+	screen.editor.instant_requested.emit(P.program(P.main([P.move(1)])))
+	assert_bool(await _wait(func() -> bool: return c.get_state() == ExecutionController.State.EXPLORED)).is_true()
+	await visit.call("puzzle_explore")
+	assert_bool(sh.input().trigger(&"ui_back")).is_true()
+	await sh.frames(2)
+	assert_str(String(sh.ui().top_screen_id())).is_equal("pause")
+	await visit.call("puzzle_pause")
+	sh.services.game.set_overlay(GameState.Overlay.PAUSED, false)
+	await sh.frames(2)
+	assert_bool(sh.services.game.leave_stage(Route.Kind.MAIN_MENU).ok).is_true()
+	await sh.idle(2)
+
+
+func _wait(cond: Callable, max_ms: int = 15000) -> bool:
+	var t0: int = Time.get_ticks_msec()
+	while not bool(cond.call()):
+		if Time.get_ticks_msec() - t0 > max_ms:
+			return false
+		await get_tree().process_frame
+	return true
 
 
 ## @test-id IT-LO-06
 func test_ui_tour_no_raw_keys() -> void:
 	var p := FakePlatform.new()
 	p.preferred_locale = "ko"
-	var sh: ShellFixture = await _open({"platform": p})
+	var sh: ShellFixture = await _open({"platform": p, "module_sources": [ResModuleSource.new(Puzzle.FIXTURE_ROOT)]})
 	var seen: Dictionary = {}
 	var hits: Array = []
 	for loc: String in ["ko", "en"]:
@@ -143,9 +193,9 @@ func test_ui_tour_no_raw_keys() -> void:
 			assert_int(texts.size()).override_failure_message("%s/%s has no visible text" % [loc, screen]).is_greater(0)
 			hits.append_array(_raw_key_hits(texts, "%s/%s" % [loc, screen]))
 			seen["%s/%s" % [loc, screen]] = texts.size()
-		await _tour(sh, visit)
+		await _tour(sh, visit, true)
 	assert_array(hits).override_failure_message(str(hits)).is_empty()
-	assert_int(seen.size()).is_equal(2 * 13)   # P1 화면·상태 13가지 × ko·en
+	assert_int(seen.size()).is_equal(2 * (13 + PUZZLE_STATES))   # P1 화면·상태 13가지 + 퍼즐 5상태 × ko·en
 
 
 ## @test-id IT-LO-08

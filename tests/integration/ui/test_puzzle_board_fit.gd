@@ -10,6 +10,11 @@ extends GdUnitTestSuite
 ##   하한은 낮추지 않는다(Queen: 카메라 다시 맞춤(P3-G)이 고칠 것 — 판정은 병합 뒤 main 실행). 이 가지에서는 8×8 iso_default의 Compact 가운데 칸
 ##   깊이(1280×720 — 31.0 · 높이 섞임 29.9 px)만 실패할 수 있다(메모 N-V09).
 ##   카메라 프리셋 = 스테이지 presentation.camera_preset(§4.7 — 작은 보드 iso_default·top_down·iso_low, 10×10 이상 wide).
+## **D-062(Queen — P3-H 단계 4)**: 카메라 가운데 맞춤(P3-G N-G23) 뒤 남은 한 줄 = `hills_8x8`(높이 0~3 · iso_default)의 Compact 1280×720 가운데 칸
+##   깊이 31.9 < 32. 카메라는 이미 여백 6 % 한도까지 채운다(88 %) → 카메라 결함이 아니라 **콘텐츠 한계**. 기준 32 px·다른 판정은 그대로 두고 이 보드를
+##   "Compact 읽기 한계 탐침"(PROBE)으로 둔다: **판정기가 이 보드의 Compact 칸 크기 미달을 잡아내야 한다**(음성 시험 — 못 잡으면 실패) · 탐침의
+##   꼭짓점·Regular 판정은 그대로 실패 · 콘텐츠로 쓰는 견본(w1_8x8·maze_8x8)은 계속 통과해야 한다. 정본 요청(단계 6): GAME_DESIGN §4.2.1 W1 설계 규칙
+##   "8×8 + 높이 차 ≥ 3인 iso_default 보드는 Compact 칸 깊이 기준 미달 → top_down·더 작은 보드·높이 차 줄이기"(P4에서 실제 W1 스테이지로 다시 잰다).
 ## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 모든 스테이지(P4 W1 · P5 전 월드) × 해상도 목록, 변형 입력 = 견본 스테이지
 ##   (BoardFixtures — 8×8 iso_default(W1 견본) · 8×8 높이 0~3 iso_low · 8×8 top_down · 10×10 wide · 12×12 wide(높이 0~3) · 16×16 wide(BENCH-01 최악))
 ##   × 해상도 17(UI_UX_SPEC §4.5 표 14 + 1280×720·1920×1080 + PERFORMANCE_PLAN §9 32:9 3840×1080 — UI 배율 자동). 원형 재실행 = P4(W1)·P5(전 월드).
@@ -26,6 +31,9 @@ const JUDGED_MAX_SIDE: int = 8
 const REPORT_LABEL: String = "칸 크기 보고 — 12×12 콘텐츠는 P5 스테이지 설계 때 재검토"
 const ISO_LOW_LABEL: String = "iso_low 깊이 — P4 W1 스테이지 설계 때 재검토"
 const REPORT_ONLY_PRESETS: Array[StringName] = [&"iso_low"]
+## D-062 Compact 읽기 한계 탐침(콘텐츠 견본이 아님) — 판정기가 Compact 칸 크기 미달을 잡아내야 한다
+const PROBES: Array[String] = ["hills_8x8"]
+const PROBE_LABEL: String = "Compact 읽기 한계 탐침(D-062)"
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1760, 990), Vector2i(1920, 1080), Vector2i(2560, 1440),
 	Vector2i(3840, 2160), Vector2i(1280, 800), Vector2i(1440, 900), Vector2i(1680, 1050), Vector2i(1920, 1200), Vector2i(2560, 1600),
@@ -161,6 +169,7 @@ func test_board_fits_board_view() -> void:
 	await _sh.open(self)
 	var problems: Array = []
 	var reports: Array = []
+	var probe_caught: Array = []                                   # 탐침의 Compact 칸 크기 미달 줄(D-062 — 기대하는 것)
 	var judged: int = 0
 	var measured: int = 0
 	var modes: Dictionary = {}
@@ -184,7 +193,14 @@ func test_board_fits_board_view() -> void:
 			modes[mode] = true
 			var where: String = "%s@%dx%d(%s %dx%d)" % [c[0], res.x, res.y, mode, int(frame.size.x), int(frame.size.y)]
 			var m: Dictionary = measure(stage, frame, mode, where)
-			problems.append_array(m["problems"] as Array)
+			if PROBES.has(String(c[0])):
+				for line: Variant in m["problems"] as Array:
+					if is_compact_cell_line(String(line)):
+						probe_caught.append(line)                          # 탐침 — 잡혀야 하는 줄
+					else:
+						problems.append(line)                              # 탐침이라도 꼭짓점·Regular 미달은 실패
+			else:
+				problems.append_array(m["problems"] as Array)
 			reports.append_array(m["reports"] as Array)
 			if (c[1] as PackedStringArray).size() <= JUDGED_MAX_SIDE and not REPORT_ONLY_PRESETS.has(StringName(String(c[3]))):
 				judged += 1
@@ -196,5 +212,14 @@ func test_board_fits_board_view() -> void:
 	assert_bool(modes.has("regular") and modes.has("compact")).is_true()
 	for r: String in reports:
 		print("UX_A10_REPORT %s" % r)
+	for r2: Variant in probe_caught:
+		print("UX_A10_PROBE %s: %s" % [PROBE_LABEL, String(r2)])
 	Layout.report_problems(problems)
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
+	assert_array(probe_caught).override_failure_message("%s: the judge did not catch the Compact cell-size limit of %s" % [PROBE_LABEL,
+			str(PROBES)]).is_not_empty()
+
+
+## 가운데 칸 크기 판정 줄 중 Compact 미달인가(D-062 탐침 갈래 — measure()가 쓰는 꼴 "… < 32 (compact — D-060)")
+static func is_compact_cell_line(line: String) -> bool:
+	return line.contains(": centre cell ") and line.contains("(compact — D-060)")

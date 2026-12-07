@@ -45,6 +45,7 @@ func after_test() -> void:
 func _assert_tour_complete(measured: int) -> void:
 	assert_array(Array(_tour.open_failures)).override_failure_message("screens that did not open: %s" % str(_tour.open_failures)).is_empty()
 	assert_array(Array(_tour.not_visited())).override_failure_message("screen table ids not visited: %s" % str(_tour.not_visited())).is_empty()
+	assert_array(Array(_tour.puzzle_state_problems())).is_empty()                     # 퍼즐 4상태를 실제로 만들었다(P3-H)
 	assert_int(measured).override_failure_message("nothing was measured").is_greater(0)
 
 
@@ -83,6 +84,7 @@ func test_hit_area_spacing_no_overlap() -> void:
 func test_one_primary_action_per_screen() -> void:
 	var problems: Array = []
 	var judged: Array[int] = [0]
+	var judged_puzzle: Array[int] = [0]
 	var visit := func(where: String, root: Node, id: StringName) -> void:
 		var n: int = UiCheck.primary_count(root)
 		if UiCheck.hit_controls(root).is_empty():
@@ -90,9 +92,13 @@ func test_one_primary_action_per_screen() -> void:
 				problems.append("%s: no pressable control at all — add it to NOTHING_TO_PRESS with a reason, or give it a primary action" % where)
 			return
 		judged[0] += 1
+		if id == &"coding_editor":
+			judged_puzzle[0] += 1
 		var want: int = 0 if NO_PRIMARY.has(id) else 1
 		if n != want:
 			problems.append("%s: %d primary actions (want %d%s)" % [where, n, want, "" if want == 1 else " — " + String(NO_PRIMARY[id])])
 	await _tour.run(_sh, visit)
 	_assert_tour_complete(judged[0])
+	assert_int(judged_puzzle[0]).override_failure_message("the puzzle screen was not judged").is_equal(
+			ScreenTour.states_of(&"coding_editor").size() * ScreenTour.SIZES.size() * ScreenTour.LOCALES.size())   # 퍼즐 화면 = 판정 대상(D-061)
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()

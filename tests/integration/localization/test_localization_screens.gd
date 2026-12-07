@@ -3,11 +3,15 @@ extends GdUnitTestSuite
 ## **실물**: 셸 전부(App.boot·SceneManager·UIManager·메인 메뉴·설정·시험 씬) + SettingsService·LocalizationManager·GodotTranslationAdapter
 ##   (TranslationServer 자동 번역)·CoreDataLoader(실제 Core 카탈로그) · IT-LO-04는 FileSaveStorage(user://test/it_lo/ — DT-5).
 ## **대역**: TestServices(FakeClock·FakePlatform·MemoryLogSink, IT-LO-01·03은 InMemorySaveStorage). DT-6: 끝에 로케일 ko·번역 등록 해제.
-## IT-LO-03은 **P1 변형 — 원형은 P3**(D-045: 실행 엔진·말풍선 = P3): "실행 중" = 시험 씬이 프레임마다 도는 중 + 열린 StageSession
-##   (견본 모듈 alpha_world.s01, StageManager.open_stage 공개 API). 기대 = 실행·저장 상태 불변(§6.6·LC-4), 열린 화면 문장만 갱신.
+## IT-LO-03 = **원형**(P3 — TEST_PLAN §5.7 VR-4, P3-H 단계 4가 P1 변형을 원형 입력으로 바꿈): "실행 중" = 실제 퍼즐 화면(셸 SceneManager PUZZLE
+##   경로 — 견본 모듈 engine_lab.s01, 시험 씬 T7 C-4)에서 코딩 엔진이 프로그램을 실행하는 중(보코가 걷고 "앗!" 경고 말풍선이 떠 있는 동안).
+##   기대(§3.8 표) = 명령열·결과가 전환 없는 기준(HeadlessRunner)과 같음(ARCHITECTURE §6.6 — 엔진은 키만), 세션·편집 원본·저장·흐름·씬 그대로,
+##   말풍선(LocText) 문장만 새 언어로. 퍼즐 화면 = tests/integration/coding/puzzle_screen_support.gd.
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const Flow = preload("res://tests/integration/save/flow_support.gd")
+const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
+const HANGUL_RE: String = "[\\x{AC00}-\\x{D7A3}]"
 const KEY_RE: String = "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
 ## 두 로케일에서 같은 글자가 정상인 키(UI_UX_SPEC §9.3 L-5 허용 목록: 제품명·핵심 메시지·숫자)
 const SAME_IN_ALL_LOCALES: Array[String] = ["core.brand.product_name", "core.brand.message", "core.ui.menu.version"]
@@ -95,35 +99,72 @@ func test_switch_updates_open_screen() -> void:
 
 ## @test-id IT-LO-03
 func test_switch_during_run_no_effect() -> void:
-	var sh: ShellFixture = await _open({"module_sources": [ResModuleSource.new(Flow.FIXTURE_MODULES)]})
-	var s: AppServices = sh.services
-	assert_bool(s.game.open_test_scene(ShellFixture.TEST_SCENE).ok).is_true()
-	await sh.idle(2)
-	var scene: Node = sh.scenes().get_current_content()
-	var opened: Result = s.stage_manager.open_stage(&"alpha_world.s01")
-	assert_bool(opened.ok).override_failure_message(str(opened.to_dict())).is_true()
-	var session: StageSession = opened.value
+	var p := FakePlatform.new()
+	p.preferred_locale = "ko"
+	var pz := Puzzle.new()
+	await pz.open(self, {"platform": p})
+	_shells.append(pz.sh)
+	assert_bool(await pz.enter(&"engine_lab.s01", Puzzle.S01_BLOCKED)).override_failure_message("puzzle screen did not open").is_true()
+	var s: AppServices = pz.services()
+	pz.set_speed(0.5)                                                                # 경고 말풍선이 1.2 s ÷ 0.5 = 2.4 s 떠 있게
+	var ref: RunReport = pz.reference_run()                                         # 전환 없는 기준(같은 엔진, 화면 없음)
+	var session: StageSession = pz.session()
+	var stage: PuzzleStage = pz.stage()
+	var screen: CodingEditorScreen = pz.screen
 	var program_before: Dictionary = session.get_program().to_dict()
+	var gen_before: int = pz.sh.scenes().get_load_generation()
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	pz.press_run()
+	assert_bool(await pz.wait_until(func() -> bool: return overlay.warning_bubble.visible)).override_failure_message(
+			"no warning bubble during the run (%s)" % pz.state_name()).is_true()
+	var bubble: LocText = _first_loc_text(overlay.warning_bubble)
+	var key: String = bubble.get_key()
+	var ko_text: String = bubble.text
+	assert_bool(_has_hangul(ko_text)).override_failure_message(ko_text).is_true()
 	var save_before: Dictionary = s.save.get_data().to_dict()
-	var gen_before: int = sh.scenes().get_load_generation()
-	var title: Label = scene.find_child("Title", true, false) as Label
-	var title_ko: String = title.atr(title.text)
-	var frames_before: int = int(scene.get(&"processed_frames"))
+	var state_before: ExecutionController.State = pz.controller().get_state()
+	assert_bool(pz.controller().is_editing_locked()).is_true()                      # 실행 중
 	# 실행 중 전환
 	assert_bool(s.settings.set_locale("en").ok).is_true()
-	await sh.frames(3)
-	# 실행·저장·흐름은 그대로(§6.6 · LC-4)
-	assert_bool(is_instance_valid(scene) and sh.scenes().get_current_content() == scene).is_true()   # 다시 불러오지 않음
-	assert_int(sh.scenes().get_load_generation()).is_equal(gen_before)
-	assert_int(s.game.get_state()).is_equal(GameState.Flow.MAIN_MENU)                               # 시험 씬 = MAIN_MENU 유지(T13)
+	await pz.sh.frames(2)
+	# 말풍선 문장만 새 언어로(같은 키 — LocText가 TRANSLATION_CHANGED에서 다시 그림)
+	assert_bool(overlay.warning_bubble.visible).is_true()
+	assert_str(bubble.get_key()).is_equal(key)
+	assert_str(bubble.text).is_not_equal(ko_text)
+	assert_bool(_has_hangul(bubble.text)).override_failure_message(bubble.text).is_false()
+	# 실행·저장·흐름·씬은 그대로(§6.6 · LC-4)
+	assert_bool(is_instance_valid(stage) and pz.stage() == stage and pz.screen == screen).is_true()   # 다시 불러오지 않음
+	assert_int(pz.sh.scenes().get_load_generation()).is_equal(gen_before)
+	assert_int(s.game.get_state()).is_equal(GameState.Flow.PUZZLE)
 	assert_object(s.stage_manager.get_session()).is_same(session)
 	assert_dict(session.get_program().to_dict()).is_equal(program_before)
 	assert_dict(s.save.get_data().to_dict()).is_equal(save_before)
-	assert_int(int(scene.get(&"processed_frames"))).is_greater(frames_before)                       # 계속 돈다
-	# 열린 화면 문장만 갱신
-	assert_str(title.atr(title.text)).is_not_equal(title_ko)
-	assert_str(title.atr(title.text)).is_equal(TranslationServer.translate("core.ui.test_scene.title"))
-	s.stage_manager.close_stage(&"leave")
+	assert_bool(pz.controller().get_state() == state_before or pz.controller().is_editing_locked()).is_true()   # 실행은 계속
+	# 명령열·결과 = 기준(전환 없음)과 같음
+	assert_bool(await pz.wait_end()).is_true()
+	assert_int(pz.controller().get_state()).is_equal(ExecutionController.State.FAILED)
+	assert_dict(Puzzle.signature(pz.controller().get_last_report())).is_equal(Puzzle.signature(ref))
+	assert_int(ref.warnings.size()).is_greater(0)
+	# 끝난 뒤 실패 패널도 새 언어(키 그대로)
+	assert_bool(overlay.failure_panel.visible).is_true()
+	for t: Dictionary in ShellFixture.visible_texts(overlay.failure_panel):
+		assert_bool(_has_hangul(String(t["shown"]))).override_failure_message("%s: %s" % [t["path"], t["shown"]]).is_false()
+	s.settings.set_locale("ko")
+	s.game.leave_stage(Route.Kind.MAIN_MENU)
+	await pz.sh.idle()
+
+
+static func _first_loc_text(root: Node) -> LocText:
+	for c: Node in root.find_children("*", "Label", true, false):
+		if c is LocText and not (c as LocText).get_key().is_empty():
+			return c as LocText
+	return null
+
+
+static func _has_hangul(t: String) -> bool:
+	var re := RegEx.new()
+	re.compile(HANGUL_RE)
+	return re.search(t) != null
 
 
 ## @test-id IT-LO-04
