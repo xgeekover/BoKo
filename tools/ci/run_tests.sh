@@ -1,7 +1,7 @@
 #!/bin/bash
 # C6 GdUnit4 실행 감싸기 (ADR-0002 §2 개정·ADR-0021 결정 2, TEST_PLAN §4.1 C6).
 # 언제나 `-c`(continue) — 기본 fail-fast는 실패한 suite의 나머지 테스트를 조용히 건너뛰고 XML은 skipped="0"으로 남는다(B5-T1).
-# 외부 시간 제한(기본 2100 s — TEST_PLAN v0.7.6, 실측 약 409 s × 5 규칙) 안에서 돌고, 표준 출력·오류를 그대로 내보낸다(판정은 엔진 밖 judge_ci.py V2·V4~V9·V11).
+# 외부 시간 제한(기본 2400 s — TEST_PLAN v0.7.9, Phase 3 실측 476.2 s × 5 규칙 — Queen D-064 Q-M2) 안에서 돌고, 표준 출력·오류를 그대로 내보낸다(판정은 엔진 밖 judge_ci.py V2·V4~V9·V11).
 # 사용: tools/ci/run_tests.sh --report-dir res://build/ci/<run_id>/gdunit [--timeout <s>] [--add <res://dir>]… [--ignore <suite>]…
 #   --add를 주지 않으면 TEST_PLAN §4.1의 네 폴더(unit·integration·module·scenario). 창 모드 전용 suite는 --ignore로 뺀다.
 #   --windowed: 창 모드 작업 W1(TEST_PLAN §4.1 W1 행) — `--headless`·`--ignoreHeadlessMode`를 빼고 `--windowed --resolution 1920x1080`로
@@ -10,7 +10,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-TIMEOUT=2100
+TIMEOUT=2400
 REPORT=""
 ADDS=()
 IGNORES=()
