@@ -94,7 +94,7 @@
 2. **정본 변경 요청 — UI_UX_SPEC §4.7 칸 크기 하한(40 px 추정 → 실측 기준 D-060)·§11.2 UX-A10, GAME_DESIGN §4.2.1 12×12 콘텐츠 Compact 위험 — P4 실제 W1 스테이지로 다시 재고 사람 눈 확인(보석·화살표 알아보기).** + GAME_DESIGN §4.2.2·UI_UX_SPEC §4.7: iso_low(피치 40°)는 깊이가 너비의 약 0.7배 — 작은 보드 또는 ≥ 1600 px 창, 또는 더 완만한 피치가 필요(Queen D-060).
 3. UI_UX_SPEC §4.4: Compact 제어 바 간격 16(N-V01) · Compact 실행 200×80(N-V04) · 상태 칩 = 남는 너비(N-V02) · 보상 미리보기 P4(N-V06).
 4. UI_UX_SPEC §4.3·§4.4 제목 블록: Regular 미션 줄 두 줄 허용·칩 수 줄이기, Compact 미션 줄 말줄임(N-V08). §6.8 실패 패널 높이 상한 = 줄 수 있는 높이 + 몸통 넘김(N-V10).
-5. UI_UX_SPEC §9.3 L-3·§1.3: 범주 표의 정본 위치(N-V05 — `text_limits.json`을 만들지, 시험 RULES를 정본으로 볼지) + §1.3 표에 없는 범주 행 추가 — 상태 칩·한 단계·사건·박자·배너 줄, 편집기 안 안내 줄(`core.ui.slot.*`·`cursor.*`·`block_count`·`palette.limit_reached`) = 한 줄 안내 30/64(Queen 수용).
+5. UI_UX_SPEC §9.3 L-3·§1.3: 범주 표의 정본 위치(N-V05 — `text_limits.json`을 만들지, 시험 RULES를 정본으로 볼지) + §1.3 표에 없는 범주 행 추가 — 상태 칩·한 단계·사건·박자·배너 줄, 편집기 안 안내 줄(`core.ui.slot.*`·`core.ui.cursor.*`·`core.ui.block_count`·`core.ui.palette.limit_reached`) = 한 줄 안내 30/64(Queen 수용).
 6. UI_UX_SPEC §6.4·§12: `core.ui.event.*`·`core.ui.rhythm.*`(N-V13) · §6.9 "살펴볼 것" = ⚠ + 개수(N-V03).
 7. PERFORMANCE_PLAN §5.10 SV-2 ②: 움직임 줄이기 ONCE는 크기·3D 씬·카메라 변화 때도(N-V16).
 8. ARCHITECTURE §7.2 BoardOverlay·CodingEditorScreen 보조 이름(§4 N-V — `bind_controller`·`show_step_info`·`compute_layout`·`layout_problems`, 오버레이 `set_projector`·`show_path`·`show_hint`·`set_rhythm`·`fold_failure`…)과 BlockEditor 덕 타이핑 두 이름(N-V14 — P3-F·P3-H와 맞출 것).

@@ -1,4 +1,4 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.7, Phase 3 착수 계약)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.8, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -2501,6 +2501,11 @@ func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, 
 func set_locked(locked: bool) -> void: ...
 func highlight(node_id: String) -> void: ...
 func show_run_counts(counts: Dictionary) -> void: ...
+## v0.9.8(Queen D-061 — P3-F CR-F1·Q-F2): 조립·접근성·검증 표시·실행 중 블록 안 표시
+func bind_services(services: AppServices) -> void: ...        # 문장 카탈로그·테마·설정
+func set_reduce_motion(on: bool) -> void: ...                   # UI_UX_SPEC §7.7
+func show_issues(issues: Array[ValidationIssue]) -> void: ...   # 실행 전 검증 표시(UI_UX_SPEC §6.7)
+func show_step_info(info: StepInfo) -> void: ...                # 한 단계 실행 중 블록 안 값·고른 분기(P3-H 연결)
 
 # presentation/hud/board_overlay.gd — BoardFrame을 덮는 Control
 class_name BoardOverlay
@@ -3047,6 +3052,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-07 | 0.9.5 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S): §5.11 즉시 실행(D-055 OD-15 채택) — `instant_run(program) -> Array[ValidationIssue]`·`State.EXPLORED`(맨 뒤, 기존 순번 불변)·`signal exploration_goals_reached(generation)`·요약 줄(C-3) · §3.2·§5.11 HeadlessRunner `_init(blocks, mechanics)`·상속 가능(C-7) · §5.14.2 T7 출발에 시험 씬(debug·test·dev_scene 프로필만, T13과 같은 규칙)·P4 전 허브·월드맵 목적지는 T18(변형 — C-4) · §3.2·§5.14.5 StageEvaluator `static func evaluate(stage, report, attempt: AttemptFacts) -> StageResult`·`goals_not_met_failure`, 새 domain 값 객체 `AttemptFacts`, `AttemptInfo.to_facts()`, stopped → null(C-5) · §13 P3 행 StarRater 시그니처만(C-6) · §7.2 BoardView(3D, `presentation/puzzle/board_view.gd`)·BoardFrame(화면 사각형, `presentation/editor/board_frame.gd`) 이름(C-8)·BoardView 상수 `CELL_SIZE = 1.0`·`HEIGHT_STEP = 0.5`(C-10) · §10.1·§13.1 | P3-S(Queen 배정) |
 | 2026-12-07 | 0.9.6 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): §5.11 InstantPresenter `_init(clock: VirtualClock = null)`·`present_nominal_ms(events)`·VirtualClock `advance(ms)`(CR-6) · §5.3·§7.2 BoardPresenterAdapter `_init(presenter: BoardPresenter)`·BoardPresenter(CR-8) · §5.14.3 PUZZLE 행 args `{session}` + 선택 `rig`, 4인수 꼴 없음(CR-7) · §5.14.5 StarRater `static rate(stage, result) -> int` 시그니처만(구현 P4 — CR-18) · §7.2 표현 경계 시그니처(PuzzleStage·BoardPresenter·BoardPresenterAdapter·CodingEditorScreen·BoardFrame(CR-9)·BlockEditor(CR-10)·BoardOverlay(CR-11)) · T7 시험 씬 `not_allowed` 확정(Q-2) | P3-S(Queen 배정) |
 | 2026-12-07 | 0.9.7 | **Queen D-058 CR-E4**(Phase 3 단계 2 결정): §5.11 ProgramInterpreter에 `set_input_limits(input_limits)`(CE §3.8 ③ 팔레트 입력 한도 — P3-E가 더한 공개 보조)·`get_innermost_loop_id()`. 나머지 공개 보조 이름(CR-E4 목록·CR-A2·Q-C2)은 단계 6 정본 반영 | Queen |
+| 2026-12-07 | 0.9.8 | **Queen D-061**(Phase 3 단계 3 결정): §7.2 BlockEditor에 `bind_services`·`set_reduce_motion`·`show_issues`(P3-F 구현, CR-F1)·`show_step_info(info: StepInfo)`(Q-F2 — P3-H 연결). 나머지 공개 보조 이름은 단계 6 | Queen |
 
 ---
 
