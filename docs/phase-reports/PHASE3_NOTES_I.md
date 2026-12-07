@@ -171,6 +171,8 @@ nested_12 16.74 · forever_change 13.82 · **최악 보드 22.63**(L0 16.57 · L
 | 17:14~17:22 | CI 1 `tools/ci/run_ci.sh --phase 3`(커밋 `5287675`, 깨끗한 트리) | run `20261207T171419Z-5287675-ntpx` · FAIL 3 = R3(창 모드 9 + **IT-LO-03 실패 1**) · V2(C6 종료 100) · V5(실패 3) — 원인 N-I-08 → 고침 |
 | 17:2x | IT-LO-03 단독 재현 + 진단(컨트롤러 상태 출력 — 임시, 되돌림) | 실행은 정상 종료, 경고 말풍선만 안 뜸(결과가 표현 완료 뒤에 와서) |
 | 17:3x | 고친 뒤 소유 suite + `tests/integration/{localization,coding}` | 468 testcase, 실패 0 |
+| 17:28~17:37 | **CI 2** `tools/ci/run_ci.sh --phase 3`(커밋 `9881a7d`, 깨끗한 트리 — headless) | run **`20261207T172848Z-9881a7d-0aei`** · `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3만**(`not_executed=9 failed=0` — 창 모드 ID: ES-T05·IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·SCN-03·UX-A03·UX-A09) · **R1 `required=428 missing=0`** · V1~V11(testcase **1028**, orphans 0) · PI · L1(`violations=0 files=453`) · T1 · R2 · **R4 `planned_total=656`(불변)** · R5 · **G1 `commit=9881a7d dirty=False`** pass · `required_tests.json`: required 428 · found_in_source 428 · executed_passed 419 · missing_in_source [] · failed [] · C6 477,485 ms |
+| 17:37 | 문서 R1(CI 2 뒤, 같은 트리) | `r1_exit=0` · `checks=192 passed=192 findings=0` · R1 ALL PASS |
 | 17:11 | 문서 R1 `python3 docs/_shared/review/r1/run_all.py > log; echo $?`(메모 커밋 전) | `exit=0` · `checks=192 passed=192 findings=0` · **R1 ALL PASS** |
 
 ## 8. 변경 요청(소유 밖 — 무엇·왜·제안)
