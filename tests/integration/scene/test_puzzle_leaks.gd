@@ -18,8 +18,9 @@ func after_test() -> void:
 ## @test-id LK-T06
 func test_tweens_die_with_nodes() -> void:
 	_h = H.new(self)
-	var st: StageDefinition = BoardFixtures.stage(PackedStringArray(["E→ . . . . . ."]), [], {"entities": [
-		{"id": "belt_1", "type": "conveyor", "cell": [3, 0], "params": {"dir": "E"}}]})
+	var st: StageDefinition = BoardFixtures.stage(PackedStringArray(["E→ . . . . . G"]), [{"type": "reach"}], {"entities": [
+		{"id": "belt_1", "type": "conveyor", "cell": [3, 0], "params": {"dir": "E"}},
+		{"id": "gem_1", "type": "gem", "cell": [2, 0]}]})                              # 목표 깃발·보석 = 소개 반짝임 트윈도 생긴다
 	assert_object(_h.session_for(st, P.main([P.move(5)]))).is_not_null()
 	var stage: PuzzleStage = _h.mount()
 	assert_bool(_h.start(1.0)).is_true()
