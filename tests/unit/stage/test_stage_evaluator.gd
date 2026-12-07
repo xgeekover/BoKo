@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## 아래 _report()가 컨트롤러 규칙대로 보고서를 만든다 — EC-G1(on_goals_met = 명령 결과 직후 확인) · EC-G2(프로그램 끝 목표 미달 →
 ## StageEvaluator.goals_not_met_failure, ended_by finished) · EC-G3(종료 실패 → ended_by failed, 목표 확인 없음). 실제 ExecutionController가
 ## 아니라 이 파일 안의 작은 대역이다(P3-E 컨트롤러와 무관하게 평가 규칙만 본다). 한도·무한 반복 실패(SC-T14)는 VM·컨트롤러가 만드는
-## 코드라 보고서를 직접 적는다.
+## 코드라 보고서를 직접 적는다. **SC-T18만** 실제 ExecutionController(HeadlessRunner — D-065 Q4 (a), P3-I 단계 6)의 보고서를 쓴다.
 
 ## 목표 종류별 성공·실패 행(SC-T01~T08이 돌리고 SC-T17이 종류마다 둘 다 있는지 본다) —
 ## {id, type, rows, goals, extra, cmds, success, (current, required)}
@@ -62,10 +62,24 @@ const GOAL_CASES: Array[Dictionary] = [
 			"cmds": ["wait"], "success": true, "current": 3, "required": 3},
 ]
 
+const P := preload("res://tests/support/program_builder.gd")
+const BLOCKS_PATH := "res://core/data/blocks/blocks.json"
+
 var _seq: int = 0
+var _reg: BlockRegistry = null
 
 
 # --- 도우미 ----------------------------------------------------------------------------------------------------------
+
+## 실제 Core 블록 표(SC-T18 — HeadlessRunner)
+func _blocks() -> BlockRegistry:
+	if _reg == null:
+		var j := JSON.new()
+		assert_int(j.parse(FileAccess.get_file_as_string(BLOCKS_PATH))).is_equal(OK)
+		_reg = BlockRegistry.new(CoreInfo.core_version())
+		assert_bool(_reg.register_catalog(j.data).ok).is_true()
+	return _reg
+
 
 func _stage(rows: Array, goals: Array, extra: Dictionary = {}) -> StageDefinition:
 	var st: StageDefinition = BoardFixtures.stage(PackedStringArray(rows), goals, extra)
@@ -405,17 +419,87 @@ func test_every_goal_type_has_success_and_fail_row() -> void:
 
 
 ## @test-id SC-T18
+## D-065 Q4 (a): 보고서 = **실제** ExecutionController + BoardSimulation(HeadlessRunner — EC-T18·T19와 같은 조립·같은 move(5)).
+## 이 파일의 작은 대역(_report)을 쓰지 않는다 — EC-G1·G2 규칙을 두 번 구현하지 않게
 func test_overshoot_program_end_vs_goals_met() -> void:
-	var moves: Array = ["move", "move", "move", "move", "move"]          # move_forward(5)의 단위 명령 5개
+	var prog: ProgramModel = P.program(P.main([P.move(5)]))
+	var runner := HeadlessRunner.new(_blocks(), BoardFixtures.core_mechanics())
 	var end_st: StageDefinition = _stage(["E→ G . . . ."], [{"type": "reach"}], {"evaluate": "on_program_end"})
-	var end_rep: RunReport = _report(end_st, moves)
+	var end_rep: RunReport = runner.run(end_st, prog, null)
 	var end_res: StageResult = StageEvaluator.evaluate(end_st, end_rep, _facts())
 	assert_str(String(end_rep.ended_by)).is_equal("finished")
+	assert_int(end_rep.commands_executed).is_equal(5)
 	assert_bool(end_res.success).is_false()
 	assert_str(String(end_res.failure_code)).is_equal("goals_not_met")
+	assert_str(end_rep.failure.node_id).is_equal("n1")                    # 컨트롤러가 채운 "여기서 끝났어"(EC-G2)
 	var met_st: StageDefinition = _stage(["E→ G . . . ."], [{"type": "reach"}], {"evaluate": "on_goals_met"})
-	var met_rep: RunReport = _report(met_st, moves)
+	var met_rep: RunReport = runner.run(met_st, prog, null)
 	var met_res: StageResult = StageEvaluator.evaluate(met_st, met_rep, _facts())
 	assert_str(String(met_rep.ended_by)).is_equal("goals_met")
 	assert_bool(met_res.success).is_true()
 	assert_int(met_res.commands_executed).is_equal(1)
+
+
+# --- 계획 ID 없는 보조(P3-I 단계 6) ------------------------------------------------------------------------------------
+
+## 실제 Core 카탈로그(localization/<loc>/*.json 병합 — 부팅과 같은 로더)
+func _catalogs() -> Dictionary:
+	var out: Dictionary = {}
+	var loader := CoreDataLoader.new()
+	for loc: String in ["ko", "en"]:
+		var merged: Dictionary = {}
+		for path: String in loader.list_catalog_files(loc):
+			var read := loader.read_catalog(path)
+			var r := JsonCatalogLoader.parse(read.text, path, loc, "core")
+			assert_bool(r.ok).override_failure_message(path).is_true()
+			merged.merge((r.value as Dictionary)["messages"])
+		out[loc] = merged
+	return out
+
+
+## Q6 N-B14 재현 + R-β ⑤: 목표 미달 문장(·힌트)에 message_args를 넣으면 자리표시자가 하나도 남지 않는다(ko·en — 화면 LocText와 같은
+## tr(key).format(args)). 종류 인수(item·npc)는 메커닉 id — 화면이 core.mechanic.<id>.name으로 번역해 넣는다(CE §10.3), 그 키가 카탈로그에
+## 있어야 한다. 고치기 전: reach "깃발까지 {n}칸" · deliver "{item}·{npc}"가 그대로 남았다
+func test_goals_not_met_message_placeholders_are_filled() -> void:
+	var msgs: Dictionary = _catalogs()
+	var checked: int = 0
+	var types: Dictionary = {}
+	for row: Dictionary in GOAL_CASES:
+		if bool(row["success"]):
+			continue
+		var rep: RunReport = _report(_stage(row["rows"], row["goals"], row["extra"]), row["cmds"])
+		var f: FailureInfo = rep.failure
+		assert_str(String(f.code)).is_equal("goals_not_met")
+		for loc: String in ["ko", "en"]:
+			var cat: Dictionary = msgs[loc]
+			var args: Dictionary = {}
+			for k: Variant in f.message_args.keys():
+				var v: Variant = f.message_args[k]
+				if String(k) == "item" or String(k) == "npc":
+					var name_key: String = "core.mechanic.%s.name" % String(v)
+					assert_bool(cat.has(name_key)).override_failure_message("%s name key %s" % [loc, name_key]).is_true()
+					v = cat.get(name_key, v)
+				args[k] = v
+			for key: String in [f.message_key, f.message_key + ".hint"]:
+				assert_bool(cat.has(key)).override_failure_message("%s %s" % [loc, key]).is_true()
+				var text: String = String(cat.get(key, "")).format(args)
+				var label: String = "%s %s → %s" % [loc, key, text]
+				assert_str(text).override_failure_message(label).not_contains("{")
+				assert_str(text).override_failure_message(label).not_contains("core.")
+				checked += 1
+		types[String(row["type"])] = true
+	assert_int(types.size()).is_equal(StageEvaluator.KNOWN_GOAL_TYPES.size())
+	assert_int(checked).is_greater(30)
+	# 값: reach n = 보코 칸 → 목표 칸 맨해튼 거리(목표 타일 · 지정 칸) · 이름 인수 = 메커닉 이름 키
+	var reach1: FailureInfo = _report(_stage(["E→ . G"], [{"type": "reach"}]), ["move"]).failure
+	assert_int(int(reach1.message_args["n"])).is_equal(1)
+	var reach2: FailureInfo = _report(_stage(["E→ . . . G", ". . . . .", ". . . . ."], [{"type": "reach", "cell": [3, 2]}]),
+			["move", "move", "move", "move"]).failure
+	assert_int(int(reach2.message_args["n"])).is_equal(3)                    # (4,0) → (3,2)
+	var keys: FailureInfo = _report(_stage(["E→ . ."], [{"type": "collect_count", "entity_type": "key", "count": 2}],
+			{"entities": [{"id": "k1", "type": "key", "cell": [1, 0]}, {"id": "k2", "type": "key", "cell": [2, 0]}]}), ["move"]).failure
+	assert_str(String(keys.message_args["item"])).is_equal("key")       # 보석이 아니면 "보석"이라 하지 않는다(R-β ⑤)
+	var deliver: FailureInfo = _report(_stage(["E→ ."], [{"type": "deliver", "item": "package", "to_entity_id": "npc_pip"}],
+			{"inventory": {"package": 1}, "entities": [{"id": "npc_pip", "type": "npc", "cell": [1, 0],
+			"params": {"accepts": ["package"]}}]}), ["wait"]).failure
+	assert_array([deliver.message_args["item"], deliver.message_args["npc"]]).is_equal(["package", "npc"])

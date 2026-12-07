@@ -1,6 +1,6 @@
 class_name StepResult
 extends RefCounted
-## [P3 단계 0 스텁 — 값 객체, 채우는 곳 = P3-E VM] ProgramInterpreter.step()의 결과(ARCHITECTURE §5.11, CODING_ENGINE §5.4 AMP-2).
+## 값 객체 — ProgramInterpreter.step()의 결과(ARCHITECTURE §5.11, CODING_ENGINE §5.4 AMP-2). 채우는 곳 = ProgramInterpreter(P3-E 구현).
 
 var kind: StringName = &""             # &"advanced" | &"command" | &"waiting" | &"finished" | &"faulted"
 var node_id: String = ""               # 이번 단계에서 평가한 노드

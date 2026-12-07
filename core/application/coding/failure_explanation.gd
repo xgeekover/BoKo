@@ -1,6 +1,6 @@
 class_name FailureExplanation
 extends RefCounted
-## [P3 단계 0 스텁 — 값 객체, 채우는 곳 = P3-E ExecutionDebugger.explain·explain_validation] 화면용 실패·경고·검증 설명 모델
+## 값 객체(채우는 곳 = ExecutionDebugger.explain·explain_validation — P3-E 구현) — 화면용 실패·경고·검증 설명 모델
 ## (CODING_ENGINE §10.2). 실패 패널·경고 말풍선·검증 표시가 그대로 쓴다(UI_UX_SPEC §6.7~§6.9).
 
 var code: StringName = &""
