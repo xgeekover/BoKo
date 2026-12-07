@@ -53,6 +53,7 @@ var _run_id: String = ""
 var _done: bool = false
 var _measure_marked: bool = false
 var _waiting_ready: bool = false
+var _drawn0: int = -1                    # 측정 창 시작 때 Engine.get_frames_drawn() — 창이 실제로 그렸는가(잠긴 화면 — P3-M)
 var _ready_deadline_usec: int = 0
 
 
@@ -149,6 +150,7 @@ func _process(_delta: float) -> void:
 		return
 	if _sampler.is_measuring() and not _measure_marked:
 		_measure_marked = true
+		_drawn0 = Engine.get_frames_drawn()
 		_sampler.mark("bench_measure_start", {"bench": String(_args.get("bench", ""))})
 		print("BOKO_MARK bench_measure_start t=%d bench=%s" % [Time.get_ticks_msec(), String(_args.get("bench", ""))])
 	var t := float(Time.get_ticks_usec() - _start_usec) / 1000000.0 - float(_args.get("warmup_s", DEFAULT_WARMUP_S))
@@ -235,6 +237,10 @@ func _build_content(bench_id: String) -> Dictionary:
 func _on_finished() -> void:
 	_done = true
 	var result := _sampler.build_result(_meta())
+	# 창이 실제로 그린 프레임 수(측정 창) — 잠긴 화면·가려진 창은 _process는 돌아도 그리지 않는다(TEST_PLAN W1 "창 실행 대기"와 같은 현상).
+	# 상위 집합 칸 — summarize_bench.py가 frames보다 적게 그린 실행을 "창 그리기 부족"으로 센다
+	result["frames_drawn"] = Engine.get_frames_drawn() - _drawn0 if _drawn0 >= 0 else 0
+	result["window_can_draw_at_end"] = DisplayServer.window_can_draw()
 	var root: Node = _content.get("root") as Node
 	if root != null and root.has_method(&"bench_stats"):
 		result["content_stats"] = root.call(&"bench_stats")     # 상위 집합 칸(머리 주석)

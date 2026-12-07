@@ -57,6 +57,8 @@ func _run(base: String, o: Dictionary) -> String:
 		"gpu_timer_supported": false, "result": "COMPLETED"}
 	if o.has("content_stats"):
 		result["content_stats"] = o["content_stats"]
+	if o.has("frames_drawn"):
+		result["frames_drawn"] = int(o["frames_drawn"])
 	_write(dir.path_join(run_id + ".json"), JSON.stringify(result))
 	_write(dir.path_join("conditions.json"), JSON.stringify(o.get("conditions", {"load_avg_1m_before": 0.5, "load_ok": true,
 			"other_godot_processes": 0, "process_count_method": "executable_name", "power": "AC Power"})))
@@ -299,3 +301,18 @@ func test_puzzle_runs_and_pt_ab_delta_are_summarized() -> void:
 	assert_str(tables).contains("퍼즐 B(Mock 비교용) 실행 중")
 	assert_str(tables).contains("반복 수 미달 3/5")
 	assert_str(tables).contains("| BENCH-09 | 퍼즐 3D 배치 A/B(PT-AB) | 측정(비교용 Mock(방식 B), 실제 장면)")
+
+
+# 창이 실제로 그린 프레임(frames_drawn)이 측정 프레임의 90 % 아래인 실행 = "창 그리기 부족"(잠긴 화면 — 판정 무효), 칸이 없는 옛 결과는 점검하지 않는다
+func test_runs_that_did_not_draw_are_flagged() -> void:
+	var s := _root.path_join("drawn/runs/" + STAMP)
+	for rep: int in [1, 2, 3, 4, 5]:
+		_run(s, {"bench": "BENCH-02", "hub": true, "rep": rep, "meas": "real_use", "tag": "1920-low", "frames_drawn": 0 if rep == 2 else 120})
+		_run(s, {"bench": "BENCH-00", "rep": rep, "meas": "real_use", "tag": "1920-low"})
+	var got := _summarize(_root.path_join("drawn"))
+	assert_int(int(got["exit"])).override_failure_message(String(got["output"])).is_equal(0)
+	var hub := _config(got["summary"], "BENCH-02", "real_use", "hub")
+	assert_str("; ".join(PackedStringArray(hub["problems"] as Array))).contains("창 그리기 부족 1/5")
+	assert_bool(bool(hub["valid"])).is_false()
+	var empty := _config(got["summary"], "BENCH-00", "real_use", "empty")
+	assert_str("; ".join(PackedStringArray(empty["problems"] as Array))).not_contains("창 그리기")

@@ -16,6 +16,8 @@ PERFORMANCE_PLAN T-5 판정 스크립트(judge_perf.py)가 아니다 — 달성/
     `gpu_render_ms` "0이면 미지원"과 같은 원리, 문턱은 M4 첫 측정 실측으로 정한 추정값), 시스템 전체 값(scope system — macOS)은 MC-1·MC-2를
     통과한 실행만 값으로(§1.2). 설정 안 실행 하나라도 무효면 그 설정 = "미측정"(부분 값으로 정상 범위를 만들지 않는다).
   · 빌드(MC-6): 실행마다 결과 `build`(커밋·dirty·출처 — 실행기가 build_info.json에서 읽음, B-08)를 모아 섞임·모름을 센다.
+  · 창 그리기(P3-M): 결과 `frames_drawn`(측정 창에서 엔진이 실제로 그린 프레임)이 `frames`의 90 % 아래면 "창 그리기 부족" — 잠긴 화면·가려진 창에서는
+    _process는 돌아도 그리지 않아 프레임 시간이 장면 비용이 아니다(판정 무효). 칸이 없는 옛 결과는 점검하지 않는다.
 P3-M(퍼즐 실제 장면·PT-AB): 실행 이름 `<벤치>puzzle<A|B>_<run|edit>` = 퍼즐 실제 장면(bench_puzzle.tscn — A = 제품 SubViewport, B = 전체 화면 3D
 비교용 Mock)과 그 구간(실행 중 / 편집만). 결과 `content_stats`(프레임당 VM 단계·다시 실행 수·SubViewport 물리 크기)와 `editor_ms`·`vm_sim_ms`를
 요약하고, BENCH-09 A/B 짝마다 PT-AB Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B(설정별 실행 중앙값끼리 — 여유 측정이 판정 값, PERFORMANCE_PLAN
@@ -109,7 +111,8 @@ def num(v):
 
 
 TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
-PT_AB_CONTRACT = 5               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
+PT_AB_CONTRACT = 5
+DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
 SCENE_NAMES = {"hub": "허브(실제)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
                "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만"}
 
@@ -261,6 +264,9 @@ def run_metrics(run_dir, session_device):
     fm = [float(x) for x in d.get("frame_ms", [])]
     win = float(d.get("window_s", 30.0))
     out["frames"] = d.get("frames")
+    out["frames_drawn"] = d.get("frames_drawn")         # P3-M: 창이 실제로 그린 프레임(없으면 None — 옛 결과)
+    out["draw_short"] = (out["frames_drawn"] is not None and (d.get("frames") or 0) > 0
+                         and out["frames_drawn"] < DRAWN_MIN_RATIO * d.get("frames"))
     summ = d.get("summary", {})
     out["fps_avg"] = summ.get("fps_avg")
     out["frame_ms_p50"] = pct(fm, 0.50)
@@ -415,6 +421,9 @@ def check_config(e, rs):
         p.append("MC-2 부하 통제 실패 %d/%d" % (c["mc2_failed"], n))
     if c["mc2_unknown"]:
         p.append("MC-2 기록 없음 %d/%d" % (c["mc2_unknown"], n))
+    short = sum(1 for x in rs if x.get("draw_short"))
+    if short:
+        p.append("창 그리기 부족 %d/%d(frames_drawn < %d %% — 잠긴 화면·가려진 창)" % (short, n, round(DRAWN_MIN_RATIO * 100)))
     e["problems"] = p
     e["valid"] = not p
 
