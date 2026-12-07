@@ -9,14 +9,14 @@
 
 | 단계 | 상태 | 비고 |
 |---|---|---|
-| 0. 시작 확인 | 완료 | `git log --oneline -1` = `5dbd49a` |
+| 0. 시작 확인 | 완료 | HEAD = `5dbd49a`. 화면 잠김 `CGSSessionScreenIsLocked=Yes`(작업 내내) — 그래도 창이 그렸다(UX-A09는 시작에 `window_can_draw()` 단언 통과). 다만 같은 실행의 P2 그리기 suite는 `can_draw=false`를 봤다 → 창 판정은 잠금이 풀린 때 Queen 재실행 권장(Q-H1) |
 | A. 조립(화면 ↔ 세션 ↔ 컨트롤러 ↔ 편집기 ↔ 오버레이) | 완료 | `faea06e` — 조립 중 결함 3개를 찾아 고침(N-H02~04) |
 | B. 일시정지 메뉴 목적지(D-061) | 완료 | `faea06e` — SceneManager.SCREEN_ROUTES·has_destination + 메뉴 항목 규칙 |
 | C. 계획 ID 12 | 완료 | headless 10(`test_execution_safety.gd`) + 창 2(`tests/ui/test_puzzle_windowed.gd`) |
 | D. VR-4 P1 변형 원형 재실행 3 | 완료 | IT-LO-03·IT-SL-03(headless) · IT-LO-06(창) |
 | E. D-062 · ShellFixture 벽시계 · NOTHING_TO_PRESS · 화면 순회 퍼즐 상태 | 완료 | `0418194` |
 | F. 시연 그림 | 완료 | 실제 창(잠김 Yes인데 `window_can_draw=true`) 9장 — §9 |
-| G. 변이 · run_ci | 완료 | 변이 31개 모두 잡힘(§6 — 처음 살아남은 2·1개는 시험 보강 뒤) · run_ci §8 |
+| G. 변이 · run_ci | 완료 | 변이 33개 — 32개 잡힘(§6: ES-m2·m3·A-m6은 처음 살아남아 시험 보강 뒤 잡힘), W-m6은 결함을 만들지 못한 변이(바깥 PaletteView가 또 자름 — W-m7로 대신) · run_ci §8 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -99,7 +99,7 @@
 |---|---|---|---|---|
 | IT-LO-03 | 시험 씬이 도는 중 + 열린 StageSession, 명령 실행 없음 | 실제 퍼즐 화면에서 **코딩 엔진이 실행 중**(보코 걷기 + 높은 칸 "앗!" 말풍선이 떠 있는 동안) ko → en: 말풍선 같은 키·새 언어 문장, 세션·편집 원본·저장·흐름·씬·로드 세대 그대로, 명령 결과·끝 스냅숏 = 전환 없는 기준(HeadlessRunner), 끝난 뒤 실패 패널도 en | — | 통과 — `20261207T125126Z-dfba032-3dmj`(headless) |
 | IT-SL-03 | put_draft로 초안 → 다시 조립 → T7 → 세션 프로그램 = 초안 | 퍼즐 화면에서 블록을 넣고(편집 연산) 떠나면 close_stage가 초안 저장(FileSaveStorage) → 같은 루트로 다시 조립 → 초안이 있는 스테이지 진입 → 세션 프로그램 = 초안 + **퍼즐 화면 편집기에 블록으로 보임**(노드마다 BlockView·블록 수 4·편집기 칸 안) | 들어가는 길 = 시험 씬 T7(C-4) — 허브·월드맵 진입·W1 스테이지는 P4 | 통과 — `20261207T125126Z-dfba032-3dmj`(headless) |
-| IT-LO-06 | 실제 창 P1 화면·상태 13 × ko·en | + **퍼즐 화면 5상태**(준비·실행·실패·둘러보기·퍼즐 일시정지 메뉴) × ko·en = 36, 키 모양 글자 0 | 월드맵·허브·보상·미션 등 화면 19종의 나머지 = P4·P6(그 화면이 생길 때) | 통과 — `20261207T125946Z-dfba032-o36n`(창) |
+| IT-LO-06 | 실제 창 P1 화면·상태 13 × ko·en | + **퍼즐 화면 5상태**(준비·실행·실패·둘러보기·퍼즐 일시정지 메뉴) × ko·en = 36, 키 모양 글자 0 | 월드맵·허브·보상·미션 등 화면 19종의 나머지 = P4·P6(그 화면이 생길 때) | 통과 — `20261207T131732Z-06b4929-4zgm`(창) |
 
 ## 6. 변이 표 (판별력 — 저장소 사본에서 한 곳을 고장 → 그 시험 파일만 → 되돌림)
 
@@ -159,7 +159,7 @@
 | **`tools/ci/run_ci.sh --phase 3`(headless — `dfba032`, 깨끗한 트리)** | run **`20261207T125126Z-dfba032-3dmj`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3만** `not_executed=9 failed=0`(모두 창 모드: ES-T05·IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·SCN-03·UX-A03·UX-A09) · **R1 `required=428 missing=0`** · V1~V11(testcase **1013**, `xml=1013 static=1013`, orphans 0)·PI·L1(`violations=0 files=448`)·T1·R2·R4·R5·G1(`commit=dfba0327389e dirty=False`) pass · `required_tests.json`: found_in_source 428 · executed_passed 419 · failed [] · C6 **466,493 ms**(시작 load 7.75) |
 | `tools/ci/run_ci.sh --phase 3 --windowed`(`dfba032`, 잠김 Yes) | run `20261207T125946Z-dfba032-o36n` — R1 missing 0 · R3 `not_executed=0 failed=2` = **UX-A03**(N-H14 — 판정 규칙, 고침) · **SCN-03**(P3-F 시험 — `_ghosts() 0 but was 1` 하나, 단독 재실행 통과: 돌아가는 유령 0.2 s + 여유 0.15 s 벽시계 기다림이 부하에서 모자람 — 내 코드와 무관, Queen 확인 요청 Q-H2) · W1 실패 = 그 둘 + 그리기 재는 P2 suite 2개(`the W1 window did not draw`·`can_draw=false` — 잠긴 화면, 예전과 같음). **ES-T05·UX-A09·IT-LO-06 창 통과**. C6 469,141 ms · W1 193,463 ms |
 | 창 `run_tests.sh --windowed --add …/test_puzzle_layout_windowed.gd --add …/test_block_editor_scenarios.gd`(N-H14 고친 뒤) | `test_no_clipping_or_overlap_matrix PASSED 54s`(`UX_A03_COMBOS 126 visited=17`, D-059 보고 611줄) · SCN-03 `PASSED 2s` |
-| 마지막 창 run_ci | §8-1 |
+| **`tools/ci/run_ci.sh --phase 3 --windowed`(마지막 — `06b4929`, 깨끗한 트리, 잠김 Yes)** | run **`20261207T131732Z-06b4929-4zgm`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **W1만** `testcases=14 V2:exit=100,V5:failures=9` = 그리기를 재는 P2 suite 4개(`test_perf_windowed` 2 `the W1 window did not draw` · `test_explore_visuals` 2 `window never drew a frame (can_draw=false)` — 잠긴 화면, 예전 F·V 실행과 같음). **R1 `missing=0` · R2 pass · R3 `not_executed=0 failed=0`**(`required_tests.json` executed_passed **428**/428) · V2·V5 pass · G1 `commit=06b492949456 dirty=False`. 창 ID 모두 통과: ES-T05(`first after 105~140 ms`) · UX-A09(`press_ms=[1.6, 1.8, 1.7] move_ms=[8.5, 7.7, 7.1]`) · UX-A03(1 min 13 s) · SCN-03 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01·02. C6 468,334 ms · W1 196,782 ms |
 
 ### C6 소요(전 → 후)
 
