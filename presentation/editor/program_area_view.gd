@@ -189,7 +189,7 @@ func _tool(node_name: String, icon: String, action: StringName, tip: String) -> 
 
 
 ## 🔒 칩(§6.6 잠금 구간 "머리줄 오른쪽에 작은 🔒 칩(누를 수 없음)" · §4.4 Compact "실행 중에는 기록하기 대신 🔒 칩"): 실행 중에 기록하기 **자리**에
-## 보인다. Compact = 기록하기처럼 아이콘만 + 툴팁 "실행 중"(칩 폭 ≤ 기록하기 64 — 머리줄 폭이 실행 전과 같아 ↶·↷가 영역 밖으로 밀리지 않는다,
+## 보인다. Compact = 기록하기처럼 아이콘만 + 툴팁 "실행 중"(칩 폭 = 기록하기 64 — 머리줄 폭이 실행 전과 같아 ↶·↷가 영역 밖으로 밀리지 않는다,
 ## 결함 K-D1 · Queen D-067 CR-K2). Regular = 아이콘 + 글. 누를 것이 아니다(초점 없음 — 툴팁만 받으려고 마우스는 통과)
 func _make_lock_chip() -> Control:
 	var c := BlockView.Part.new(&"deco", &"chip")
@@ -230,7 +230,7 @@ func set_metrics(m: BlockView.Metrics) -> void:
 	_lock_label.visible = not m.compact                       # Compact 🔒 칩 = 아이콘만(K-D1)
 	var chip: BlockView.Part = lock_chip as BlockView.Part
 	if m.compact:
-		chip.set_pad(20.0, 0.0, 20.0, 0.0)                    # 20 + 🔒 24 + 20 = 64 = 기록하기 아이콘 자리(실행 전후 머리줄이 같은 폭)
+		chip.set_pad(16.0, 0.0, 16.0, 0.0)                    # 16 + 🔒 돌 32 + 16 = 64 = 기록하기 아이콘 자리(실행 전후 머리줄이 같은 폭)
 	else:
 		chip.set_pad(8.0, 0.0, 12.0, 0.0)
 	chip.update_minimum_size()
