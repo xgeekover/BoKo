@@ -472,9 +472,7 @@ func _on_pause() -> void:
 func _open_target(screen_id: StringName) -> void:
 	if _ui == null or not _ui.has_screen(screen_id):
 		return
-	if _controller != null:
-		_controller.pause(&"menu")
-	_ui.open_modal(screen_id, {"session": _session})
+	_ui.open_modal(screen_id, {"session": _session})     # 실행 일시정지 중계는 PuzzleStage가 맡는다(P3-G — 두 곳에서 하지 않음)
 
 
 ## 💡 힌트(§6.10): 다음 단계 열기(세션이 단계를 기록 — hints_used_max_level). 더 없으면 지금 단계를 다시 보인다
