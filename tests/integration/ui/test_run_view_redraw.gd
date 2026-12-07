@@ -166,6 +166,28 @@ func test_program_grid_follows_the_scroll_rect() -> void:
 	assert_int(pav.grid_dot_count()).is_equal(_dots_in(sr2))
 
 
+## ⑥ 제어 바가 같은 "실행 중"을 거듭 받으면 다시 배치하지 않지만, 명령 수 "n번째"가 바뀌어 상태 칩 글 폭이 달라지면 맞춤을 다시 한다 —
+## 첫 창 CI(UX-A03)가 잡은 회귀: 맞춤 판정(AutoFit)은 "맞음"으로 남았는데 글이 길어져 칩 밖으로 잘림(192 > 188 px, en Compact)
+func test_control_bar_refits_status_text_when_the_counter_grows() -> void:
+	await _d.open(self, PALETTE, {}, "en", false, true)
+	var bar := ControlBar.new()
+	_d.root.add_child(bar)
+	bar.apply_layout("compact", 1280.0)
+	bar.show_state(ControlBar.UiState.RUNNING)
+	bar.set_counter(1)
+	await _d.frames(2)
+	var status: Label = bar.find_child("StatusText", true, false) as Label
+	assert_object(status).is_not_null()
+	for n: int in [1, 88, 8888, 888888]:
+		bar.show_state(ControlBar.UiState.RUNNING)               # 실행 중에는 명령마다 같은 상태를 거듭 받는다
+		bar.set_counter(n)
+		await _d.frames(2)
+		var w: float = AutoFit.text_width(status, AutoFit.shown_text(status), status.get_theme_font_size(&"font_size"))
+		assert_bool(not AutoFit.is_fit(status) or w <= status.size.x + 0.5) \
+			.override_failure_message("n=%d: fitted text %s is %.0f px in a %.0f px label (stale fit)" % [n, status.text, w, status.size.x]).is_true()
+	bar.queue_free()
+
+
 static func _dots_in(sr: Rect2) -> int:
 	var n: int = 0
 	var y: float = sr.position.y + ProgramAreaView.GRID_STEP * 0.5

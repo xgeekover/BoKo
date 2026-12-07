@@ -62,6 +62,7 @@ var _ui_state: UiState = UiState.READY
 var _model: Dictionary = {}
 var _model_stale: bool = true           # (P3-J2 — K-Q3) 다음 show_state가 같은 상태여도 _apply_model을 해야 하나(처음 · show_status_key 뒤)
 var _detail_args: Dictionary = {}        # 지금 둘째 줄 인수(같은 글이면 다시 배치하지 않음)
+var _relayout_pending: bool = false      # _relayout_soon이 걸어 둔 미룬 배치가 있나
 var _speed_index: int = 1
 var _counter: int = 0
 var _warnings: int = 0
@@ -252,7 +253,24 @@ func get_model() -> Dictionary:
 ## 상태 칩 "n번째"(= commands_executed — §6.3 명령 수)
 func set_counter(n: int) -> void:
 	_counter = maxi(0, n)
+	var before: String = _status_line1.text
 	_render_status()
+	if _status_line1.text != before:
+		_relayout_soon()                       # 글 폭이 바뀌었다 — 칩 글 맞춤을 다시(같은 상태 show_state가 배치를 건너뛰므로 — P3-J2)
+
+
+## 다음 프레임 전에 한 번 다시 배치(여러 번 불러도 한 번 — 실행 중 명령마다 "n번째"가 바뀐다. tick 안에서 부르므로 미룬다)
+func _relayout_soon() -> void:
+	if _relayout_pending or not is_inside_tree():
+		return
+	_relayout_pending = true
+	_relayout_now.call_deferred()
+
+
+func _relayout_now() -> void:
+	_relayout_pending = false
+	if is_inside_tree():
+		relayout()
 
 
 ## 상태 칩 "n번째"의 지금 n(시험·진단)
