@@ -64,3 +64,60 @@
 **개발 실행(부하 중 load 15~24, reps 5 — 값은 방향만, 표 근거 아님 — `build/scratch/vmprof_dev.log`)**에서 이미 보인 것:
 무한 반복 열쇠(`world.state_key()` — 보드 스냅숏 깊은 복사 + 정규 JSON)가 보드 크기를 따라 커진다: 6×6·엔티티 0 = 18.7 µs → **16×16·엔티티 128(BENCH-01 견본)
 = 1,635 µs**. 그래서 같은 `forever{v1 += 1}`이 2×1 보드 20 µs/단계 → 최악 보드 **554 µs/단계**(반복 머리 3단계마다 열쇠 1번). 조용한 값은 아래.
+
+### 4.1 조용한 측정 묶음(14:46:34~14:51:19Z, 앞 load 3.49 → 측정 중 2.27·1.95·1.88 · Godot 0 · 스크래치 `build/scratch/qg2b/`)
+
+| 무엇 | 명령 | 결과 |
+|---|---|---|
+| **BENCH-07** 1,000회(C-14 측정 실행) | `tools/ci/to 600 tools/ci/g --headless --path . --script res://tests/performance/bench/vm_microbench.gd -- --reps=1000 --out=res://build/scratch/qg2b/` | `vm_us_per_step` = **no_command_loop 12.08 · sense_worst 17.42 · maze 33.99 · nested_12 33.12 µs** · worst 33.99 → `frame_step_budget_low` 58 (72 s) |
+| Phase 0 시제품(같은 때) | `tools/ci/to 180 tools/ci/g --headless --path docs/coding-system/prototype --script res://vm_proto.gd` | `forever{change v}` 감지 끔 **3.04** · 감지 켬 **3.97** · 미로 **5.40 µs/단계**(2026-11-28 기록 3.1 / 4.1 / 5.5와 같음 — 기계는 그대로다) |
+| 층별 분해 reps 100 | `… --script res://tests/performance/bench/vm_profile.gd -- --reps=100 --out=res://build/scratch/qg2b/` | 아래 표 |
+| 실제 퍼즐 — 예산을 다 쓰는 프레임 | `bench_runner.tscn -- --bench=BENCH-01 --scene=…/bench_puzzle.tscn --puzzle-program=busy --warmup=1 --window=10`(headless 에디터 바이너리) | 200단계 프레임 87개: `vm_sim_ms`(= controller.tick 한 번) **중앙값 109.6 ms (107.7–111.2)** · `editor_ms`(refresh_run_view) 최대 0.18 ms |
+| 실제 퍼즐 — BENCH-01 300노드 프로그램 3배속 | 같은 장면 `--puzzle-program=worst --window=20` | 프레임 대부분 `vm_sim_ms` ≤ 0.002 ms(표현 대기), **반복 머리가 든 프레임 76개 2~4.1 ms**(최대 4.13), 프레임당 VM 단계 최대 8 · `editor_ms` 최대 1.68 ms |
+
+층별 µs/단계(같은 프로그램·같은 단계 수 — L0·L1 값에는 안쪽 계측 `Time.get_ticks_usec` 3번 ≈ 0.14 µs 포함):
+
+| 프로그램(단계/실행) | L0 VM만(step / 명령 적용) | L1 + 디버거(on_step 몫) | L1s + step_info 구독(CR-H3) | **L2 제품 조립(tick 루프만)** | 시제품 |
+|---|---|---|---|---|---|
+| no_command_loop (3,241) | 7.22 (7.03 / 0) | 11.15 (+3.74) | 15.82 | **11.72** | — |
+| sense_worst (1,641) | 9.21 (9.03 / 0) | 16.36 (+6.33) | 18.51 | **16.70** | 4.1(감지 최악) |
+| maze (57) | 19.42 (16.45 / 2.54) | 28.73 (+7.61) | 34.31 | **31.05** | 5.4~5.5 |
+| nested_12 (23) | 8.76 (8.24 / 0.26) | 13.51 (+4.55) | 19.84 | **15.08** | — |
+| forever_change 2×1 보드 (10,000) | 14.11 (13.92 / 0) | 18.72 (+4.09) | 23.55 | **19.80** | **3.97**(같은 프로그램, 감지 켬) |
+| forever_change **최악 보드 16×16·엔티티 128** (10,000, 3회) | 537.50 | 546.49 | 585.05 | **547.80** | — |
+
+연산 단가(µs, 2만 회 평균): `world.state_key()` 6×6·엔티티 0 **16.7** / 최악 보드 **1,562** · `vm._state_key()`(6×6) **21.1** · `world.snapshot()` 1.2 / 최악 51.2 ·
+`dbg.get_step_info()` 4.5 · `world.sense(blocked)` 3.4 · `StepResult.new` 0.74 · `TraceEntry.new` 0.83 · `vm.get_call_stack` 0.41 · `vm.get_innermost_loop_id` 0.47 ·
+`vm.get_variables`(복사) 0.15 · `world.evaluate_goals` 1.8 · 실행 기록 2,000개가 찬 뒤 `append+pop_front` 0.62(안 찼을 때 0.17) · `program.find_node` 0.27.
+긴 실행 500단계 묶음(forever_change L1): 1~6번째 17.7~18.1 → 7번째부터 18.8~19.2(실행 기록 2,000개가 차서 앞에서 버리기 시작 — +1.2 µs/단계, +6 %).
+
+**원인(시제품 3~6 µs vs 지금 12~18 µs — Q-G2)** — 같은 프로그램(forever_change)에서 3.97 → 19.80 µs(×5)를 나누면:
+1. **무한 반복 열쇠(VM-E1, `_state_key` → `BoardSimulation.state_key()` = 스냅숏 깊은 복사 + `to_dict` + 정규 JSON)**: 반복 머리(UNTIL·FOREVER)마다 1번.
+   6×6 빈 보드에서도 21 µs(시제품 열쇠 약 2.8 µs의 7배 — 보드 전체를 JSON으로 만든다) → forever_change(머리 3단계마다)에서 **약 7 µs/단계 = L0의 절반**.
+   보드가 크면 지배적이다: 최악 보드 1,562 µs/열쇠 → **548 µs/단계 → 실제 퍼즐에서 예산 200단계 프레임 = 110 ms**(M4 — 2.0 ms 예산의 55배, 화면이 9 FPS로
+   멈춘 듯 보인다). 명령이 있는 BENCH-01 프로그램도 반복 머리 프레임마다 2~4 ms(예산 2.0 ms 초과).
+2. **VM 단계마다의 할당·순회**(L0 나머지 약 7 µs): 세는 단계마다 `StepResult.new`(0.74) · `get_call_stack()`(PackedStringArray 새로 — 0.41, 머리·식마다) ·
+   `_enclosing_statement()` 순회 · `MsgCodec.get_str` 사전 조회(블록 정의 execution — 식마다 2번). 시제품에는 없던 결과 객체·호출 스택 복사다.
+3. **디버거 on_step**(L1 − L0 = +3.7~7.6 µs/단계): 단계마다 `vm.get_variables()` 복사 · `get_innermost_loop_id()` 순회 · `TraceEntry.new` · `_block_id_of`(find_node) ·
+   블록별 횟수 사전 · `trace_appended.emit` · 2,000개 뒤 `pop_front`(Array 앞에서 버리기 — O(n), +1.2 µs).
+4. 컨트롤러·디스패처·표현(L2 − L1 = +0.6~2.3 µs/단계) — 작다. **step_info 구독(CR-H3)**은 +4.5~6 µs/단계(`get_step_info` 1번 = 4.5 µs) — P3-H N-H05(화면이
+   구독하지 않고 프레임마다 1번 당겨 씀)가 이미 피했다 — 맞는 선택이었다는 근거.
+5. (측정 방법) BENCH-07의 maze·nested_12 33~34 µs는 **실행마다의 고정 비용**(검증·prepare·보고서 — 빈 프로그램 조립 비용으로 다 빠지지 않음)이 짧은
+   프로그램(57·23단계)에 얹힌 값이다 — tick 루프만 재면 31.05·15.08. 그래서 BENCH-07 `worst`(→ `frame_step_budget_low` 58)는 단계 비용이 아니라 짧은 실행의
+   조립 비용에 끌려간다 → 제안 VM-P5.
+
+**고침 제안(단계 6 — 고치지 않았다)**:
+- **VM-P1(가장 큼) 무한 반복 열쇠를 싸게**: 보드 몫 = 실행 중 바뀌는 것만(배우 칸·방향·높이·가방·자원 + 엔티티 상태·있음 + tick mod L)을 짧은 문자열/정수 배열로,
+  그리고 **보드가 바뀔 때만 다시 만든다**(BoardSimulation에 상태 세대 번호 — apply_command·tick이 올림, 같은 세대면 저장한 열쇠). 명령 없는 반복은 보드가
+  안 바뀌므로 열쇠 보드 몫 = 0. 기대: 최악 보드 busy 548 → 15 µs/단계 안팎(110 ms → 3 ms/프레임), 작은 보드도 −7 µs/단계. 판별 유지: VM-T42~T44(tick mod L)·
+  SIM-T43~T51·EC-T33·T34·DBG-T10 — 같은 상태 = 같은 열쇠(정적 데이터는 한 실행 안에서 그대로라 빼도 동치).
+- **VM-P2 tick 시간 상한(PERFORMANCE_PLAN §5.7 대안 AP-PP-3 채택)**: 단계 예산 200에 더해 한 tick 안에서 `ClockPort`로 2.0 ms를 넘으면 그 프레임은 멈춤(DET-4 —
+  결정성은 step() 순서로만 정해져 그대로). 단계 비용이 보드에 따라 30배 넘게 달라서(11.7 ~ 548 µs) **단계 수만으로는 프레임 시간을 묶을 수 없다**:
+  저사양 조정식 `clamp(floor(2000 / µs), 50, 200)`은 최악 보드에서 50단계 × 548 µs = 27 ms.
+- **VM-P3 단계마다 할당 줄이기**: 호출 스택은 CALL 프레임을 넣고 뺄 때만 고쳐 공유(PackedStringArray 복사 없음), 둘러싼 문장 id는 STMT·LOOP 프레임을 넣을 때 기억,
+  블록 정의의 kind·op는 레지스트리에서 한 번 풀어 둔 값.
+- **VM-P4 디버거 게으르게**: 변수 복사·가장 안쪽 반복은 `get_step_info()`가 불릴 때 계산(디버거가 VM을 쥐고 있음), 실행 기록은 고리 버퍼(앞에서 버리기 O(1)),
+  문장 → 블록 id는 실행 시작 때 한 번 표로.
+- **VM-P5 BENCH-07 방법**: tick 루프만 재기(vm_profile L2 방식) + 묶음에 "최악 보드 forever" 추가(열쇠 비용이 보드를 따른다 — CE §5.12 묶음에 없음). PB-T07의
+  직전 값 비교도 그 값으로. (이 도구는 P3-G 정의 그대로 두었다 — 바꾸면 PB-T07 기록 값이 달라진다.)
+- 기대 효과 합(추정): VM-P1·P3·P4로 작은 보드 단계당 약 20 → 8~10 µs, 최악 보드 548 → 10~15 µs. 저사양(3~5배 느림 가정)에서도 VM-P2가 프레임을 2 ms로 묶는다.

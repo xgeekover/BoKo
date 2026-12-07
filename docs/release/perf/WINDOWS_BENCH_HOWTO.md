@@ -6,12 +6,12 @@
 > 화면 측정을 더함**: 측정 68번, 약 75분).
 > Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: **`BoKo_bench_windows_56f8472.zip`** — 크기 **42,309,039 바이트**(약 40 MB),
-SHA-256 **`43beedd83c68e053af3d917dde02757b0644af3dc3a3130caff7c9808499e254`**
-(수정 라운드 뒤 2026-12-05 P2-M이 새로 만든 zip. 안의 `build_info.json`: 커밋 `56f8472` · `git_dirty: false` · `git_untracked: []` ·
-프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-512 공식 대조 일치(SHA-256 `f298490b…248011`).
-예전 `BoKo_bench_windows_1a44d25.zip`은 옛 측정 도구가 들어 있어 쓰지 않는다 — 아래 "개발자에게")
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_56f8472.zip` →
+**이번에 받을 파일**: **`BoKo_bench_windows_388b06b.zip`** — 크기 **43,057,698 바이트**(약 41 MB),
+SHA-256 **`6bab00d9230ec87df03498041bb2ebfd69498b0ae5a3a6f25e47c9cc4427e207`**
+(Phase 3 P3-M이 2026-12-07에 새로 만든 zip — 블록 코딩 퍼즐 화면 측정이 들어 있다. 안의 `build_info.json`: 커밋 `388b06b` · `git_dirty: false` ·
+`git_untracked: []` · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-512 공식 대조 일치(SHA-256 `f298490b…248011`).
+예전 `BoKo_bench_windows_56f8472.zip`(Phase 2)은 퍼즐 화면 측정이 없다 — 아래 "개발자에게")
+— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_388b06b.zip` →
 위 SHA-256과 같으면 맞음(대소문자는 상관없음).
 
 ## 이 프로그램은 무엇인가요?
@@ -28,7 +28,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 | 무엇 | 설명 |
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_56f8472.zip` | 개발자에게 받은 파일(약 40 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
+| 파일 `BoKo_bench_windows_388b06b.zip` | 개발자에게 받은 파일(약 41 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
 | 시간 약 1시간 30분 | 측정은 약 75분(컴퓨터가 바쁘면 더 — 아래 4단계) — 그동안 컴퓨터를 쓰지 않습니다. 시간이 모자라면 두 번에 나눠도 됩니다(아래 "잘 안 될 때") |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 
@@ -107,7 +107,9 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 
 ## 개발자에게 — Phase 3 P3-M 고침(2026-12-07): 퍼즐 화면 측정(BENCH-01 실제 장면 · BENCH-09 PT-AB)
 
-- **새 zip**: 위 "이번에 받을 파일"(P3-M이 `<ZIP_COMMIT>`에서 만듦 — 아래 기록). 예전 `BoKo_bench_windows_56f8472.zip`에는 퍼즐 장면이 없다(P2 측정용 —
+- **새 zip**: 위 "이번에 받을 파일"(P3-M이 깨끗한 커밋 `388b06b`에서 `--step fetch`(템플릿 tpz는 이전 작업자 사본을 APFS 복제로 재사용 — `SHA512-SUMS.txt`만 공식
+  릴리스에서 새로 받음) → `verify`(SHA-512 일치) → `install` → `export`로 만듦, zip 안 7파일 `unzip -t` 이상 없음, `BoKo_bench.exe`는 옛 zip과 같은 바이트(공식
+  템플릿 그대로), `BoKo_bench.pck` SHA-256 `0ee07f43…ac77` = 같은 커밋 macOS 벤치 빌드(`--step macos-local`) PCK와 같은 해시 — M4 참고 측정이 잰 게임 내용과 같다). 예전 `BoKo_bench_windows_56f8472.zip`에는 퍼즐 장면이 없다(P2 측정용 —
   `-Plan p2`와 같은 내용이므로 이미 받은 P2 결과는 그대로 쓴다).
 - **기본 계획 `-Plan all`** = P2 계획(23번, 아래 "기본 계획") 다음 **P3 계획(45번)**: 반복 r = 1~5마다 BENCH-01 **실제 퍼즐 장면**(실사용 low, 방식 A·실행 중) ·
   BENCH-09 방식 A/B 번갈아 — 실행 중 low·medium 여유 측정(PT-AB Δ 판정 값) · 실행 중 low 실사용 · 편집만 low 여유 측정. 실행마다 새 프로세스·10 s 쉼·조건
