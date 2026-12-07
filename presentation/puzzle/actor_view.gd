@@ -51,6 +51,10 @@ func get_body() -> Node3D:
 
 ## 방향 화살표·회전 궤적을 만든다(색 = 월드 accent)
 func build_markers(library: ProceduralAssetLibrary, accent: Color) -> void:
+	for old: MeshInstance3D in [_arrow, _arc]:
+		if old != null and is_instance_valid(old):
+			old.get_parent().remove_child(old)
+			old.free()
 	_arrow_material = StandardMaterial3D.new()
 	_arrow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_arrow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

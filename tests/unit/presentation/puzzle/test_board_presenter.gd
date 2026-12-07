@@ -82,6 +82,10 @@ func test_builds_board_entities_and_actor_from_stage_start() -> void:
 	assert_object(arrow.get_parent()).is_same(p.get_actor_view().get_body())
 	# 시작 소개 반짝임: 목표 깃발 1 + 수집형 5 + NPC 1 차례로
 	assert_int(p.play_intro_sparkle(CameraTuning.BOARD_INTRO_SEC)).is_equal(7)
+	# 다시 만들면 처음부터(화살표·엔티티가 겹쳐 쌓이지 않음)
+	p.build(_stage(), null, p.get_actor_view().get_rig(), ProceduralAssetLibrary.new())
+	assert_int(p.get_actor_view().get_body().find_children("FacingArrow", "", false, false).size()).is_equal(1)
+	assert_int(p.get_node(^"Entities").get_child_count()).is_equal(13)
 
 
 func test_command_completes_once_within_nominal_time_and_moves_actor() -> void:
@@ -309,7 +313,16 @@ func test_puzzle_stage_assembles_tree_adapter_and_board_camera() -> void:
 	# 품질: medium = 주 방향광 그림자 1개, 퍼즐 거리 20 m / low = 0
 	stage.apply_quality(&"medium")
 	assert_int(QualityPresets.shadow_casters(stage).size()).is_equal(1)
-	assert_float(stage.get_sun().directional_shadow_max_distance).is_equal(PuzzleStage.PUZZLE_SHADOW_DISTANCE)
+	# 그림자 거리 ≥ 퍼즐 20 m, 그리고 카메라에서 보드 맞춤 상자의 가장 먼 꼭짓점까지 닿는다(스파이크 — 20 m면 보드가 밖)
+	var eye: Vector3 = stage.get_camera_rig().get_board_xform().origin
+	var far: float = 0.0
+	for c: Vector3 in stage.get_camera_rig().board_fit_corners():
+		far = maxf(far, eye.distance_to(c))
+	assert_float(stage.get_sun().directional_shadow_max_distance).is_greater_equal(PuzzleStage.PUZZLE_SHADOW_DISTANCE)
+	assert_float(stage.get_sun().directional_shadow_max_distance).is_greater_equal(far)
+	stage.apply_quality(&"high")
+	assert_bool(stage.get_world_environment().environment.glow_enabled).is_false()   # 퍼즐 SubViewport glow 끔(N-C16)
+	assert_float(stage.get_sun().directional_shadow_max_distance).is_greater_equal(50.0)
 	stage.apply_quality(&"low")
 	assert_int(QualityPresets.shadow_casters(stage).size()).is_equal(0)
 

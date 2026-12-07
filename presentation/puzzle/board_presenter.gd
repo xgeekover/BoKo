@@ -60,7 +60,7 @@ func _init() -> void:
 
 
 ## stage = StageDefinition 원본(board·entities·actor), snapshot = 지금 보드(없으면 스테이지 시작 상태), rig = 보코 리그(주입).
-## rig_factory = NPC 리그용(없으면 NPC 자리 비움). accent = 방향 화살표 색(월드 accent).
+## rig_factory = NPC 리그용(없으면 NPC 자리 비움). 방향 화살표 색 = 팔레트 accent. 다시 부르면 처음부터 다시 만든다.
 func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, library: ProceduralAssetLibrary,
 		rig_factory: RigFactory = null) -> void:
 	_library = library if library != null else ProceduralAssetLibrary.new()

@@ -7,7 +7,10 @@ extends Node3D
 ## Environment(WorldEnvironment + 주 방향광 — own_world_3d라 메뉴·허브와 섞이지 않음). Backdrop(모듈 배경 씬)은 P4(모듈 자산과 함께).
 ## 리그 = args.rig → RigFactory.from_assets(services.assets).create("core.rig.boko")(§9.2 — 구현 클래스 이름을 모른다).
 ## 품질 = settings display.quality → QualityPresets.apply(그림자·glow·발밑 그림자 — PERFORMANCE_PLAN §6), display 설정이 바뀌면 다시.
-## 퍼즐 그림자 최대 거리 = 20 m(PERFORMANCE_PLAN §5.4 SH-3 "퍼즐 20 m" — medium. high는 표 값 그대로).
+## 퍼즐 그림자 최대 거리 = max(표 값 — medium은 "퍼즐 20 m"(PERFORMANCE_PLAN §5.4 SH-3)·high 50 m, 카메라 → 맞춤 상자의 가장 먼 꼭짓점 + 2 m).
+##   첫날 스파이크 실측(메모 §2): 8×8 보드에서 보드 카메라가 보드 가운데에서 23.9 m라 20 m면 보드 전체가 그림자 거리 밖 → medium 그림자 0.
+## glow는 퍼즐 SubViewport에서 끈다(스파이크: high glow를 켜면 own_world_3d SubViewport 화소 81 %가 순백 — 하늘이 하얗게 날아가고 보드가 번짐.
+##   세기 0.3·부드러운 빛으로 바꿔도 같음). §6 표 "high glow 켬(약하게)"와 다름 — 메모 N-C16, 정본 반영 요청.
 ## 시작 소개(UI_UX_SPEC §4.7): 처음 트리에 들어오면 카메라가 보코 가까이에서 보드 전체로 1.2 s + 목표·아이템이 차례로 반짝(누르면 건너뜀 — 화면이 skip_intro).
 
 const BOKO_RIG_KEY: String = "core.rig.boko"
@@ -17,6 +20,7 @@ const SUN_ENERGY: float = 0.9
 const SUN_COLOR: Color = Color("#FFF6E8")
 const SUN_DIRECTION: Vector3 = Vector3(0.45, -0.75, 0.55)
 const PUZZLE_SHADOW_DISTANCE: float = 20.0
+const SHADOW_DISTANCE_MARGIN: float = 2.0
 
 var _services: AppServices = null
 var _session: StageSession = null
@@ -43,8 +47,8 @@ func _ready() -> void:
 	_build()
 	if _services != null and _services.events != null and not _services.events.settings_changed.is_connected(_on_settings_changed):
 		_services.events.settings_changed.connect(_on_settings_changed)
-	_apply_settings_quality()
 	_camera.frame_board(_preset(), _presenter.get_board_view().get_board_size())   # 트리 안 = 실제 뷰포트 비율로 다시 맞춤
+	_apply_settings_quality()                                                      # 그림자 거리가 카메라 맞춤을 쓴다 — 맞춘 뒤에
 	if not _intro_done:
 		_intro_done = true
 		_camera.play_board_intro(_presenter.get_actor_view().position)
@@ -82,9 +86,26 @@ func get_sun() -> DirectionalLight3D:
 func apply_quality(quality: StringName) -> Dictionary:
 	_quality = QualityPresets.normalize(quality)
 	var report: Dictionary = QualityPresets.apply(_quality, self, null)
-	if _sun != null and _sun.shadow_enabled and _sun.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL:
-		_sun.directional_shadow_max_distance = PUZZLE_SHADOW_DISTANCE
+	if _environment != null and _environment.environment != null:
+		_environment.environment.glow_enabled = false                            # 퍼즐 SubViewport glow 끔(위 머리 주석 — N-C16)
+		report["puzzle_glow"] = false
+	if _sun != null and _sun.shadow_enabled:
+		var base: float = PUZZLE_SHADOW_DISTANCE if _sun.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL \
+				else _sun.directional_shadow_max_distance
+		_sun.directional_shadow_max_distance = maxf(base, ceilf(_board_far_distance() + SHADOW_DISTANCE_MARGIN))
+		report["puzzle_shadow_max_distance"] = _sun.directional_shadow_max_distance
 	return report
+
+
+## 보드 카메라 → 맞춤 상자(보드 + 여백 1칸 + 보코 키)의 가장 먼 꼭짓점 거리(m)
+func _board_far_distance() -> float:
+	if _camera == null:
+		return 0.0
+	var eye: Vector3 = _camera.get_board_xform().origin
+	var far: float = 0.0
+	for c: Vector3 in _camera.board_fit_corners():
+		far = maxf(far, eye.distance_to(c))
+	return far
 
 
 func get_quality() -> StringName:

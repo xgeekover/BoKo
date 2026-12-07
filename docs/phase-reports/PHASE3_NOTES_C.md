@@ -10,7 +10,7 @@
 | 단계 | 상태 | 비고 |
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree = `ff8976c`, 작업 트리 깨끗 |
-| 첫날 스파이크(own_world_3d 조명·그림자·안개) | 대기 — 화면 잠김 | 확인할 때마다 `CGSSessionScreenIsLocked = Yes`(아래 §2) → headless로 할 수 있는 것을 먼저 하고 스파이크 대본은 준비만 |
+| 첫날 스파이크(own_world_3d 조명·그림자·안개) | 완료 — 실제 창 | `CGSSessionScreenIsLocked = Yes`였지만 창이 그려졌다(`window_can_draw() = true`) — 아래 §2. 발견 2건을 고침(퍼즐 그림자 거리·glow) |
 | A. 디스패처(CD-1~5 로그 칸) + CD-T01~T11 | 완료 | `test_command_dispatcher.gd` 11/11 |
 | B. 퍼즐 3D(BoardView·EntityView 13종·ActorView·BoardPresenter·어댑터·PuzzleStage) | 완료 | PB-T05 + ID 없는 확인 10개 |
 | C. 보드 카메라(frame_board·소개 1.2 s·rotate_board) · 방향 화살표 | 완료 | 같은 시험 파일 |
@@ -20,14 +20,28 @@
 
 ## 2. 첫날 스파이크 — own_world_3d SubViewport의 조명·그림자·안개 (UI_UX_SPEC §4.6 "실측 필요", U-UX-02)
 
-- **화면 잠김 확인**: `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` → 작업 시작·중간 모두 `"CGSSessionScreenIsLocked"=Yes`. P2 Q-FX3-4대로 잠긴 화면에서는 창이 그려지지 않으므로 창 실측은 하지 않았다(스크린숏 없음 — 꾸미지 않음).
-- **준비한 것**: 대본 `build/scratch/P3-C/spike/own_world_probe.gd`(git 무시 폴더 — 저장소에 넣지 않음). 실행 `godot --windowed --resolution 1920x1080 -s res://build/scratch/P3-C/spike/own_world_probe.gd`.
-  제품 코드 그대로(BoardFrame 1008×848 칸 + PuzzleStage + QualityPresets) — 루트 세계에 일부러 빨간 배경·센 빨간 빛을 두고(섞이면 보임)
-  low·medium·high·medium+깊이 안개를 차례로 그려 SubViewport 그림·창 그림을 저장하고, low↔medium 어두워진 화소 비율(그림자)·안개 전후 위쪽 1/4 평균 색·
-  `suspended` 동안 그림 불변·`running`으로 돌아오면 바뀜을 `summary.json`에 적는다.
-- **headless에서 확인한 것(그림 없음)**: SubViewport `own_world_3d = true`이면 `find_world_3d()`가 루트와 다른 세계 · 퍼즐 세계의 빛·환경은 PuzzleStage 안에만 있음 ·
-  QualityPresets.apply가 SubViewport 안 PuzzleStage의 주 방향광 하나만 켬(medium·high), low = 0(시험 `test_puzzle_stage_assembles_tree_adapter_and_board_camera`).
-- **남은 것**: 실제 창 실측(그림자가 실제로 드리우는지, Compatibility 그림자 패스 sRGB 합성 보정 `_match_sun_color`가 SubViewport에서도 맞는지, 깊이 안개 색) — 화면이 풀리면 위 대본 한 번. → **Queen 결정 요청 Q-C1**.
+- **화면**: `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` → 작업 내내 `"CGSSessionScreenIsLocked"=Yes`. 그래서 처음에는 headless 일부터 했다. 대본에
+  "그릴 수 없으면 `RenderingServer.force_draw(false)`" 길을 넣어 돌렸더니 이번에는 **창이 그려졌다**(`DisplayServer.window_can_draw() = true`, 강제 그리기 0회 —
+  P2 Q-FX3-4 때와 달리). 아래 값은 모두 실제 창(macOS · `gl_compatibility` · Apple M4, 1920×1080)에서 읽은 것이다.
+- **대본**: `build/scratch/P3-C/spike/own_world_probe.gd`(git 무시 — 사본 `evidence/P3/spike_own_world_2026-12-07/own_world_probe.gd.txt`).
+  `godot --windowed --resolution 1920x1080 -s res://build/scratch/P3-C/spike/own_world_probe.gd`. **제품 코드 그대로**: BoardFrame(1920×1080 Regular 칸 (16,104) 1008×848) +
+  PuzzleStage(8×8 견본 — 벽·물·구멍·높이 0~1·상자·문·보석·장치 + 실제 절차 보코 리그 `core.rig.boko`) + QualityPresets. 루트 세계에는 일부러 **빨간 배경 + 센 빨간 빛**(섞이면 보인다).
+  같은 크기 그림끼리만 비교(low는 render_scale 0.75라 756×636 — 다른 품질과 화소 비교하지 않음).
+- **결과**(`summary.json` 옮김, 근거 그림 `docs/phase-reports/evidence/P3/spike_own_world_2026-12-07/` — 5장, 각 ≤ 160 KB):
+
+| 항목 | 실측 | 판정 |
+|---|---|---|
+| 세계 분리 | `find_world_3d()` 루트와 다름 · 모든 그림 `red_frac = 0`(루트의 빨간 배경·빛이 퍼즐에 안 섞임) · 창 그림 BoardFrame 밖 (255,247,234) = UI 바탕 | 정상 |
+| 조명(Compatibility 그림자 패스 sRGB 합성 보정 `_match_sun_color`) | 평균 색 low (154,218,225) · medium (153,217,224) · medium 그림자 끔 (154,218,225) · high (153,217,224) — 바램 없음 | 정상(SubViewport에서도 보정이 맞음) |
+| 그림자 — medium, 정본 "퍼즐 20 m" | 보드 카메라 ↔ 보드 가운데 **23.9 m**(8×8, iso_default, fov 35°) → 그림자 거리 밖. 그림자 끔과 비교해 어두워진 화소 **0.19 %** | **문제** → 고침(아래 N-C15) |
+| 그림자 — medium, 거리 = 카메라 → 맞춤 상자 가장 먼 꼭짓점 + 2 m(**31 m**) | 어두워진 화소 **1.80 %**(벽·상자·보석 그림자 보임 — `sv_medium.png` vs `sv_medium_20m.png`) | 정상 |
+| 그림자 — high(PSSM 2분할 50 m·4096) | 어두워진 화소 **1.87 %** | 정상 |
+| glow — high, §6 표대로 켬 | 화소 **80.6 %가 순백**(255,255,255) — 하늘이 하얗게 날아가고 보드 가장자리가 번짐(`sv_high_glow.png`). 같은 장면 glow 끔 = 순백 0 % | **문제** → 퍼즐에서 끔(N-C16) |
+| 깊이 안개(§5.5 허용 — `fog_enabled`, 지수 0.03, 색 #E8F7FF) | 위쪽 1/4 평균 (159,223,255) → (232,247,255) = 안개 색 그대로, 표본 화소 100 % 바뀜(카메라가 24 m라 0.03도 보드 전체가 뿌옇다 — `sv_medium_fog.png`) | 동작함(쓰려면 훨씬 옅게 — 지금 퍼즐은 안개 안 씀) |
+| SV-2 멈춤 | `suspended`에서 보코를 2 m 옮겨도 SubViewport 그림 **같음**(마지막 그림 유지) → `running`으로 돌아오면 표본 53,424개 바뀜 | 정상 |
+
+- **headless에서도 확인한 것**: QualityPresets.apply가 SubViewport 안 PuzzleStage의 주 방향광 하나만 켬(medium·high), low = 0, 그림자 거리 ≥ 카메라 → 가장 먼 꼭짓점, high glow 끔(시험 `test_puzzle_stage_assembles_tree_adapter_and_board_camera`).
+- **PT-AB 해석에 옮길 것**: own_world_3d SubViewport에서 조명·그림자·안개는 정상 동작(M4). 다만 퍼즐 카메라가 멀어(≈ 24 m, 큰 보드일수록 더) 그림자 거리 = 카메라 맞춤이 필요하고, medium 그림자 지도 2048이 31 m를 덮어 그림자가 부드럽다(보기에는 충분 — 사람 확인 대기 후보).
 
 ## 3. 만든 것
 
@@ -39,7 +53,7 @@
 | `presentation/puzzle/actor_view.gd`(새) | 보코 자리·방향(Body yaw) · 리그 주입 · 발밑 V자 화살표(no_depth_test·render_priority 100·accent α 0.7) · 회전 궤적 0.3 s |
 | `presentation/puzzle/board_presenter.gd` | 계획표 `plan(events)`(LIM-T6 ①~③ 안으로 비례 축소) → 명령마다 Tween 하나 · `play_outcome` · `cancel_upto` · `sync_to` · `set_speed` · 시작 반짝임 · 시험 보조 `advance(s)` |
 | `presentation/puzzle/board_presenter_adapter.gd` | CommandPresenterPort 실구현 — 취소 세대 거름(이중 방어) · `is_alive` = 유효·해제 예약 아님·트리 안 |
-| `presentation/puzzle/puzzle_stage.gd` | `setup(services, {session, rig?})` → BoardPresenter·CameraRig·Environment 조립 · 품질(퍼즐 그림자 20 m) · 처음 트리에 들어오면 소개 |
+| `presentation/puzzle/puzzle_stage.gd` | `setup(services, {session, rig?})` → BoardPresenter·CameraRig·Environment 조립 · 품질(그림자 거리 = max(20 m, 카메라 맞춤) — N-C15 · glow 끔 — N-C16) · 처음 트리에 들어오면 소개 + 반짝임 |
 | `presentation/camera/camera_controller.gd`·`camera_tuning.gd` | BOARD: 프리셋 4종(yaw·pitch·fov) · 맞춤 상자(보드 + 여백 1칸 + 보코 키) 8꼭짓점이 여백 6 % 안에 드는 거리 이분 탐색 · 뷰포트 크기 바뀌면 다시 · 소개 1.2 s·건너뛰기·움직임 줄이기 생략 · `rotate_board` |
 | `presentation/editor/board_frame.gd` | BoardTexture + BoardViewport(own_world_3d) + BoardOverlay · SV-1 상한·SV-2 갱신·100 ms 디바운스 |
 | `presentation/procedural/lowpoly_puzzle.gd`(새) · `procedural_asset_library.gd` | 퍼즐 조각 생성기 21개(타일 5 + 오브젝트·표시 16) |
@@ -63,6 +77,8 @@
 - **N-C12** 월드 팔레트: PuzzleStage는 지금 W1 기본 팔레트(`LowPolyPalette.new()`). 세션의 월드 theme.palette 연결은 월드 데이터가 오는 P4(또는 P3-G 조립 때 args로).
 - **N-C13** `presentation.fog_radius`(DATA_MODEL §7.12 — 맨해튼 반경 밖 흐리게, W3)는 구현하지 않았다(W3 = P5 콘텐츠). 환경 깊이 안개는 스파이크 대상만.
 - **N-C14** PuzzleStage가 `ExecutionController.tick(delta)`를 부르는 연결(CE §6.7 "PuzzleStage._process가 매 프레임 호출")은 넣지 않았다 — 엔진 연결은 P3-G(단계 3) 몫(두 곳에서 tick하지 않게).
+- **N-C15** 퍼즐 그림자 최대 거리 = max(표 값 — medium "퍼즐 20 m"·high 50 m, 카메라 → 맞춤 상자 가장 먼 꼭짓점 + 2 m). 정본 SH-3 "퍼즐 20 m"만으로는 8×8 보드에서도 그림자가 하나도 안 보였다(§2 실측). 거리는 카메라를 맞춘 뒤 계산(`_ready`에서 frame_board 다음에 품질 적용).
+- **N-C16** 퍼즐 SubViewport의 glow는 품질과 상관없이 끈다(§6 표 "high glow 켬(약하게)"와 다름 — §2 실측: 순백 80.6 %). 허브(루트 뷰포트)는 그대로(P2 실측에서는 glow 차이 없음). 원인은 더 파지 않았다(Compatibility SubViewport의 glow 합성으로 추정).
 
 ## 5. 실제 / 스텁 / 대역 사용
 
@@ -98,9 +114,13 @@
 | `godot --headless … GdUnitCmdTool.gd -c -a res://tests/unit/coding/test_command_dispatcher.gd`(격리 HOME) | `11 test cases \| 0 errors \| 0 failures` |
 | 같은 방식 `-a res://tests/unit/presentation/puzzle -a …/board_frame -a res://tests/unit/coding` | `25 test cases \| 0 errors \| 0 failures` |
 | 같은 방식 `-a res://tests/unit/presentation -a res://tests/unit/application -a res://tests/unit/tools -a res://tests/unit/coding`(새 생성기가 PB-T01·자산 키 시험·asset_check 시험을 깨지 않는지) | `Overall Summary: 392 test cases \| 0 errors \| 0 failures` · `Executed test suites: (56/56)` |
+| `tools/ci/run_ci.sh --phase 3 > <log> 2>&1`(커밋 `d1aedcb`, 깨끗한 트리 — 첫 실행) | run **`20261207T093624Z-d1aedcb-lomt`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = **R1**(`required=428 missing=288`) + **R3**(`not_executed=5 failed=0`). R3의 5개 = `IT-LO-06(windowed)`·`IT-LO-08(windowed)`·`IT-SL-04(windowed)`·`SCN-01(windowed)`·`SCN-02(windowed)` — P1·P2 창 모드 ID라 `--windowed` 없이 돌린 headless 실행에서는 늘 "실행 안 됨"(내 ID 아님, 화면 잠김이라 `--windowed`도 그리지 못함 — §8 Q-C3). 그 밖 V1~V11·PI·L1(`violations=0 files=391`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4(`planned_total=656`)·G1(`dirty=False phase=3`) 모두 pass. C6 `exit=0 407334 ms`, testcase **646**(V6 `xml=646 static=646` — 척추 621 + 내 25). `required_tests.json`: `missing_in_source` 288 · `not_executed` 5 · `failed` 0 — **내 ID 13개는 셋 모두에 0개**(`found_in_source` 140 · `executed_passed` 135) |
+| C6 소요(전 → 후) | **후 = 407.3 s**(위 첫 CI `C6 exit=0 407334 ms`, testcase 646). 내 시험 4개 파일의 GdUnit 시간 합 = **0.38 s**(XML `time` — dispatcher 0.022·board_view 0.016·board_presenter 0.086·board_frame 0.257, 마지막은 디바운스 0.25 s 기다림) → **전 ≈ 406.9 s**(TEST_PLAN v0.7.6 "실측 약 409 s"와 같은 수준). 전 값을 따로 재려고 `ff8976c`를 `git archive`로 `build/scratch/` 아래에 풀어 `run_tests.sh`를 돌렸으나 그 임시 사본에서는 instance lock 등 107개가 실패(환경 차이 — 사본이 저장소 안)해 시간(464.8 s)을 쓰지 않았다 |
+| `godot --windowed --resolution 1920x1080 -s res://build/scratch/P3-C/spike/own_world_probe.gd`(격리 HOME, 3회 — 3회째가 최종) | `display=macOS renderer=gl_compatibility adapter=Apple M4 can_draw=true` · §2 표 값 |
 
 ## 8. 계약 변경 요청 · Queen 결정 요청
 
-- **Q-C1(스파이크)**: 화면이 잠겨 own_world_3d 조명·그림자·안개를 실제 창으로 재지 못했다(§2). 대본은 준비됨 — 화면이 풀린 때 내가(또는 P3-H가 BENCH-09 준비 때) 한 번 돌려 `docs/phase-reports/evidence/P3/`에 그림을 남길지 정해 달라. PT-AB 해석에는 "own_world_3d 창 실측 없음"으로 적어야 한다.
+- **Q-C1(스파이크 → 정본)**: §2 발견 두 건을 정본에 — ① PERFORMANCE_PLAN §5.4 SH-3 "퍼즐 20 m" → "카메라 맞춤 거리 이상"(N-C15) ② §6 표 glow high "켬(약하게)" 칸에 "퍼즐 SubViewport 제외"(N-C16), UI_UX_SPEC §4.6 "실측 필요" 줄을 실측 결과로. 단계 6 정본 반영 때 같이 할지.
 - **Q-C2(정본 반영 후보 — 단계 6)**: ① CE §13.5 CD-T11의 `completion_seq_mismatch`를 CD-5(명령 대기 중 −1·두 번째 −1)에도 쓴다는 것(N-C01)을 §8.1 CD-5 줄에 ② LIM-T6 표현 계약을 "계획 합이 넘으면 비례 축소"로 지킨다는 구현 방식(N-C06) ③ BoardFrame 보조 API(N-C03)·SV-2 30 Hz = ONCE/DISABLED 교대(N-C04)·1 MP = 10⁶(N-C05)를 AR §7.2·PERFORMANCE_PLAN §5.10에 ④ 보드 카메라 yaw 방향·여백 6 % 해석(N-C10)을 UI_UX_SPEC §4.7에.
+- **Q-C3(검증 규칙)**: STEP2 BRIEF §3 기대는 "실패 검사 = R1뿐"인데, headless `--phase 3`에서는 **R3도** 실패한다 — P1·P2 창 모드 ID 5개(`IT-LO-06`·`IT-LO-08`·`IT-SL-04`·`SCN-01`·`SCN-02`, 모두 `(windowed)`)가 `--windowed` 없이는 실행되지 않기 때문(내 ID·코드와 무관, 화면 잠김이라 `--windowed`로 돌려도 그리지 못함 — P2 Q-FX3-4). 단계 2 작업자 모두 같을 것이므로 기대를 "R1 + R3(창 모드 ID만)"으로 읽어도 되는지.
 - 계약 변경 요청(시그니처): 없음 — 단계 0 스텁 시그니처를 그대로 채우고 보조는 더하기만 했다.
