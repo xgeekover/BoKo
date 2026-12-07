@@ -28,7 +28,7 @@ func is_empty() -> bool:
 
 
 ## 모은 삼각형을 ci의 그리기 명령 하나로(ci._draw() 안에서 부른다) 내고 비운다. 비었으면 아무것도 하지 않는다
-func flush(ci: CanvasItem) -> void:
+func draw_into(ci: CanvasItem) -> void:
 	if points.is_empty():
 		return
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), points, colors)

@@ -534,7 +534,7 @@ class RailList:
 			if not badge.is_empty():
 				var bw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 10.0
 				badges.append([Rect2(center + Vector2(r - 8.0, r - 10.0), Vector2(bw, 20.0)), badge])
-		b.flush(d)
+		b.draw_into(d)
 		for t: Array in texts:
 			d.draw_string(font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, UiTokens.INK)
 		if badges.is_empty():
@@ -682,7 +682,7 @@ static func star_points(c: Vector2, r: float) -> PackedVector2Array:
 	return pts
 
 
-## 레일 점 그리기가 함께 쓰는 묶음 하나(P3-J2 — 그리기는 주 스레드에서 차례로 — flush가 비운다)
+## 레일 점 그리기가 함께 쓰는 묶음 하나(P3-J2 — 그리기는 주 스레드에서 차례로 — draw_into가 비운다)
 static func shared_batch() -> CanvasBatch:
 	if _shared_batch == null:
 		_shared_batch = CanvasBatch.new()

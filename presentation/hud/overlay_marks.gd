@@ -164,7 +164,7 @@ func _draw() -> void:
 	b.clear()
 	var icons: Array = []                          # [텍스처, 사각형] — 구름 ⏳(구름 그림 위)
 	_draw_clouds(b, icons)
-	b.flush(self)
+	b.draw_into(self)
 	for ic: Array in icons:
 		draw_texture_rect(ic[0] as Texture2D, ic[1] as Rect2, false)
 	for cell: Vector2i in _hint_cells:
@@ -187,7 +187,7 @@ func _draw() -> void:
 			var txt: String = str(int(item["n"]))
 			var w: float = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			texts.append([at + Vector2(-w * 0.5, fs * 0.35), txt])
-	b.flush(self)
+	b.draw_into(self)
 	for t: Array in texts:
 		draw_string(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTokens.INK)
 	var ring_icons: Array = []
@@ -202,7 +202,7 @@ func _draw() -> void:
 		if _ring_icon != null:
 			var s: float = 40.0
 			ring_icons.append(Rect2(c + Vector2(rr * 0.6, -rr * 0.6 - s), Vector2(s, s)))
-	b.flush(self)
+	b.draw_into(self)
 	for rect: Rect2 in ring_icons:
 		draw_texture_rect(_ring_icon, rect, false)
 
