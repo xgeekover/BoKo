@@ -14,10 +14,10 @@
 | 3. StageEvaluator · 실제 StageResult | 완료 | `evaluate`·`goals_not_met_failure`. StarRater = 스텁 그대로(P4) |
 | 4. composition_root mechanics 등록 · BoardFixtures | 완료 | 실패 = boot_errors, 늘 freeze |
 | 5. 시험 SIM-T01~T54 · SC-T01~T18 | 완료 | 72개 태그·통과 + ID 없는 확인 시험 5개 |
-| 6. 변이 · run_ci --phase 3 | 완료 | §5·§6 |
+| 6. 변이 · run_ci --phase 3 | 완료 | §5·§6 — 최종 run `20261207T095839Z-6d9bbf7-ziec`: 내 ID 72개 전부 통과, 실패 검사 R1·R3(창 모드 P1·P2 ID만) |
 
 커밋: `bd4a660`(구현 + 시험 72) · `933d07a`(자기 행 밖 최소안 CR-B1·CR-B2 — **Queen 승인 대기, 따로 되돌릴 수 있게 분리**) ·
-`3f951ac`(변이 생존 2개를 잡는 SC 보강 + ID 없는 확인 시험) · 이 메모 커밋.
+`3f951ac`(변이 생존 2개를 잡는 SC 보강 + ID 없는 확인 시험) · `6d9bbf7`(메모) · CI 기록 메모 커밋(문서만).
 
 ## 2. 만든 것 · 실제/스텁/대역
 
@@ -130,3 +130,10 @@
 | `run_tests.sh --add res://tests/unit/localization`(CR-B1·B2 전) | `test_referenced_keys_exist FAILED` — `core.dialog.npc_thanks`·`core.mechanic.*.name`·`core.visual.*`(ko·en) |
 | 같은 명령(CR-B1·B2 뒤) | `5 test cases \| 0 errors \| 0 failures` × 2 suite |
 | `python3 -I build/scratch/p3b/mutate.py <repo>` | §5 표(17변이, 보강 뒤 모두 잡힘, `RESTORED_CLEAN`) |
+| **`tools/ci/run_ci.sh`(기준 `ff8976c`, detached·깨끗한 트리 — C6 "전" 측정용, `--phase` 없음)** | run `20261207T094025Z-ff8976c-q99s` — `CI_VERDICT RESULT: PASS failed_checks=0`, testcase **621**, **C6 418,323 ms** |
+| **`tools/ci/run_ci.sh --phase 3`(커밋 `6d9bbf7`, 깨끗한 트리) — 1회째** | run `20261207T094748Z-6d9bbf7-q98a` — `FAIL failed_checks=4`: R1(`required=428 missing=229`) · R3(`not_executed=5 failed=0`) · **V2·V5** = 시험 1개 실패 `test_strict_json_scanner.gd › test_many_issues_in_a_large_file_scan_in_linear_time` — `980 KB scan took 3627 ms (budget 3000)`(P1 시간 예산 시험, 내 코드와 무관). 그때 기계 부하 평균 15.6(10코어 — 다른 작업자 Godot 시험 2개가 동시에 돎), C1 가져오기 19,373 ms(기준 4,062). C6 577,524 ms(부하) |
+| **같은 명령·같은 커밋 — 2회째(부하가 내려간 뒤, 최종)** | run **`20261207T095839Z-6d9bbf7-ziec`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = **R1**(`required=428 missing=229`) · **R3**(`not_executed=5 failed=0`). 그 밖 V1~V11·L1(`violations=0 files=387`)·T1·R2(`dup=0 orphan=0 placement=0`)·R4(656)·R5·G1(`dirty=False phase=3`) 모두 pass. testcase **698**(= 621 + 계획 ID 72 + ID 없는 확인 5), **C6 414,699 ms** |
+| 같은 run의 `required_tests.json` | **내 ID 72개: `missing_in_source` 0 · `not_executed` 0 · `failed` 0**(전부 소스에 있고 실행·통과). `not_executed` 5개는 모두 창 모드 P1·P2 ID — `IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 (windowed)` — headless `--phase 3`만 돌리면 R3가 "창 모드 미실행"으로 잡는 구조(check_required_tests R3 정의). 브리프 기대("실패 검사는 R1뿐")와 다른 점 — Queen 확인 요청 Q-B2 |
+
+- **C6 전 → 후**: 418,323 ms(`ff8976c`, 621개) → 414,699 ms(`6d9bbf7`, 698개). 차이는 측정 잡음 안 — 내 시험 자체는 SIM 약 4.4 s(그중 SIM-T54 약 4.1 s)·SC 약 0.05 s·확인 5개 약 0.03 s(suite 단독 실행). 부하가 걸린 1회째는 577,524 ms였다(실측 × 5 규칙을 정할 때 부하 조건을 같이 적어야 한다는 참고).
+- **Q-B2**(Queen): headless `--phase 3`에서 R3는 창 모드 ID 5개 때문에 늘 실패한다. 작업자 확인 기준을 "R1·R3(창 모드 미실행만)"으로 볼지, 단계 7처럼 `--windowed`까지 돌릴지.
