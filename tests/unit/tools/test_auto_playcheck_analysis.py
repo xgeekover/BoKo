@@ -425,5 +425,83 @@ class FixRound2Tests(unittest.TestCase):
         self.assertIn("bot jumped over the fence 1 times", rows["02-13"]["reason"])
 
 
+class CamCloseTests(unittest.TestCase):
+    """P3 착수 묶음 Q-FX3-2: 카메라 ↔ 보코 가슴(발밑 + 0.6 m) < 1.0 m 검출기 cam_close(GAME_DESIGN §4.1.3 v0.4.1 ②) · 고장 시험 M14 · 03-1 행"""
+
+    @staticmethod
+    def _at(i, chest_dist, seg="bot:rub", **kw):
+        """보코 발 (3, 0, -2), 카메라 = 가슴 뒤(+z) chest_dist m"""
+        return frame(i, p=(3.0, 0.0, -2.0), seg=seg, c=[3.0, 0.6, -2.0 + chest_dist], **kw)
+
+    def test_cam_close_boundary_and_exclusions(self):
+        fr = [self._at(i, 2.5) for i in range(1, 40)]
+        fr[5] = self._at(6, 0.5)                                         # 0.5 m → 검출
+        fr[6] = self._at(7, 0.999)                                       # 경계 바로 안
+        fr[7] = self._at(8, 1.0)                                         # 정확히 1.0 m = 정본 "1.0 m 이상" → 검출 아님
+        fr[10] = self._at(11, 0.3, rc=1)                                 # 낙하 복귀 중 — 제외
+        fr[12] = self._at(13, 0.3, ch=1)                                 # 카메라 멈춤(hold) — 제외
+        fr[20] = self._at(21, 0.4)                                       # 복귀 스냅 틱(아래 recovered i=21) — 제외
+        fr[25] = frame(26, p=(0.0, 0.0, 0.0), c=[0.0, 1.4, 0.0])          # 카메라가 머리 위 0.8 m(가슴에서 수직으로) → 검출
+        ev = [{"type": "signal", "name": "recovered", "i": 21}]
+        hits = ap.frame_hits(fr, ev)["cam_close"]
+        self.assertEqual([h["i"] for h in hits], [6, 7, 26])
+        self.assertEqual([h["value"] for h in hits], [0.5, 0.999, 0.8])
+
+    def test_m14_mutation_window_judges_cam_close(self):
+        fr = [self._at(i, 2.5, seg="mut:x") for i in range(1, 80)]
+        for k in range(20, 27):
+            fr[k] = self._at(k + 1, 0.5, seg="mut:M14_camera_on_chest", mut="M14_camera_on_chest", os=-0.2)   # 화면 밖도 함께 울림 — 허용
+        for k in range(27, 35):
+            fr[k] = self._at(k + 1, 0.7, seg="mut:restore", mut="restore:M14_camera_on_chest")              # 되돌리는 구간 — 판정 안 함
+        ev = [{"type": "mut", "phase": "start", "name": "M14_camera_on_chest", "i": 21, "expect": ["cam_close"]},
+              {"type": "mut", "phase": "end", "name": "M14_camera_on_chest", "i": 27}]
+        jm = ap.judge_mutations(fr, ev)
+        self.assertTrue(jm["windows"][0]["pass"])
+        self.assertIn("cam_close", jm["windows"][0]["fired"])
+        self.assertNotIn("cam_close", jm["baseline_false_positives"])
+        # 고장 시험이 울리지 않으면(검출기 고장) 창 실패 → analyze가 cam_close를 믿지 않는다
+        broken = [dict(f, c=[3.0, 0.6, 0.5]) for f in fr]                # 카메라를 늘 가슴 2.5 m에 — M14 구간에서도
+        self.assertFalse(ap.judge_mutations(broken, ev)["windows"][0]["pass"])
+        # 고장 밖에서 울리면 기준선 오탐
+        fr2 = [dict(f) for f in fr]
+        fr2[60] = self._at(61, 0.6, seg="mut:between")
+        self.assertEqual(ap.judge_mutations(fr2, ev)["baseline_false_positives"].get("cam_close"), 1)
+
+    def test_row_03_1_uses_cam_close_only_when_trusted(self):
+        bot = [self._at(i, 2.5) for i in range(1, 60)]
+        for k in range(30, 33):
+            bot[k] = self._at(k + 1, 0.6)
+        modes = {"bot_s11": {"name": "bot_s11", "frames": bot, "events": [], "meta": {}}}
+        trusted = set(ap.FRAME_DETECTORS) | {"stuck"}
+        rows = ap.judge_rows(modes, trusted)
+        self.assertEqual(rows["03-1"]["detector_hits"]["cam_close"]["count"], 3)
+        self.assertEqual(rows["03-1"]["status"], "문제")
+        self.assertIn("cam_close 3", rows["03-1"]["reason"])
+        self.assertEqual(rows["03-1"]["severity_hint"], "중")
+        rows = ap.judge_rows(modes, trusted - {"cam_close"})
+        self.assertEqual(rows["03-1"]["untrusted"], ["cam_close"])
+        self.assertIn("detector not trusted (mutation failed): cam_close", rows["03-1"]["reason"])
+        clean = {"bot_s11": {"name": "bot_s11", "frames": [self._at(i, 1.08) for i in range(1, 60)], "events": [], "meta": {}}}
+        self.assertEqual(ap.judge_rows(clean, trusted)["03-1"]["status"], "통과")
+
+    def test_analyze_trusts_cam_close_after_m14(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "run.json"), "w") as f:
+                json.dump({"run_id": "t", "commit": "abc1234"}, f)
+            mut = [self._at(i, 2.5, seg="mut:x") for i in range(1, 40)]
+            for k in range(10, 16):
+                mut[k] = self._at(k + 1, 0.5, seg="mut:M14", mut="M14_camera_on_chest")
+            mev = [{"type": "mut", "phase": "start", "name": "M14_camera_on_chest", "i": 11, "expect": ["cam_close"]},
+                   {"type": "mut", "phase": "end", "name": "M14_camera_on_chest", "i": 16}]
+            write_mode(os.path.join(d, "mutation"), mut, mev)
+            bot = [self._at(i, 2.5) for i in range(1, 50)]
+            bot[20] = self._at(21, 0.9)
+            write_mode(os.path.join(d, "bot_s11"), bot, [])
+            s = ap.analyze(d)
+            self.assertIn("cam_close", s["trusted_detectors"])
+            self.assertEqual(s["rows"]["03-1"]["detector_hits"]["cam_close"]["count"], 1)
+            self.assertEqual(s["rows"]["03-1"]["status"], "문제")
+
+
 if __name__ == "__main__":
     unittest.main()

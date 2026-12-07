@@ -9,7 +9,8 @@ extends RefCounted
 ##   M5_boko_behind_camera → offscreen · M6_tree_mesh / M6b_rock_mesh(나무 줄기·바위 가장자리에 옮김) → vm · M6c_npc_mesh → nm ·
 ##   M7_teleport → teleport · M8_speed_spike(속도 25 m/s) → spike · M9_occlusion(카메라를 집 너머에 고정) → occlusion ·
 ##   M10_camera_snap(카메라 60° 한 틱) → cam_snap · M11_nan(기록 단계 NaN — 물리에 넣으면 엔진이 깨진다) → nan · M12_beyond_fence → fx ·
-##   M13_boko_mesh_in_wall(보코를 집 벽면에 반쯤 박음 — 몸 가운데가 벽면 위) → bvis(F-9 기록 전용 측정 "보이는 메시 침투 깊이"의 판별력)
+##   M13_boko_mesh_in_wall(보코를 집 벽면에 반쯤 박음 — 몸 가운데가 벽면 위) → bvis(F-9 기록 전용 측정 "보이는 메시 침투 깊이"의 판별력) ·
+##   M14_camera_on_chest(카메라 컨트롤러를 멈추고 카메라를 보코 가슴 0.5 m 뒤에 — GAME_DESIGN §4.1.3 ②) → cam_close(P3 착수 묶음 Q-FX3-2)
 ## 공개 메서드 place_at(PlayerController)·노드 속성(set_physics_process·CollisionShape3D.disabled·Camera3D 변환)만 쓴다.
 
 const PcCore = preload("res://tools/development/auto_playcheck/pc_core.gd")
@@ -19,8 +20,9 @@ const EXPECT: Dictionary = {
 	"M3_block_movement": ["stuck"], "M4_camera_in_wall": ["ci", "cn"], "M5_boko_behind_camera": ["offscreen"],
 	"M6_tree_mesh": ["vm"], "M6b_rock_mesh": ["vm"], "M6c_npc_mesh": ["nm"], "M7_teleport": ["teleport"], "M8_speed_spike": ["spike"],
 	"M9_occlusion": ["occlusion", "occlusion_vis"], "M10_camera_snap": ["cam_snap"], "M11_nan": ["nan"], "M12_beyond_fence": ["fx"],
-	"M13_boko_mesh_in_wall": ["bvis"],
+	"M13_boko_mesh_in_wall": ["bvis"], "M14_camera_on_chest": ["cam_close"],
 }
+const M14_CHEST_DISTANCE: float = 0.5   # 가슴(발밑 + 0.6 m)에서 카메라까지 — 정본 ② 1.0 m의 절반
 
 var c: PcCore = null
 
@@ -159,6 +161,21 @@ func run(core: PcCore) -> void:
 	await c.ticks(3)
 	await _end()
 	c.cc.set_physics_process(true)
+	await _clear()
+	# --- M14 카메라를 가슴 0.5 m 뒤에(카메라 컨트롤러 멈춤 — 넓은 곳이라 충돌체와는 닿지 않는다: cam_close만의 판별력)
+	await c.go_to(Vector3(0.0, 0.0, 2.0), false, 30.0, 0.4)
+	await c.settle(0.5)
+	c.cc.set_physics_process(false)
+	await c.ticks(2)
+	await _begin("M14_camera_on_chest")
+	var chest: Vector3 = c.pos() + Vector3.UP * 0.6
+	var behind14: Vector3 = PcCore.flat(c.camera.global_transform.basis.z).normalized()
+	var eye14: Vector3 = chest + behind14 * M14_CHEST_DISTANCE
+	c.camera.global_transform = Transform3D(Basis.looking_at(chest - eye14, Vector3.UP), eye14)
+	await c.ticks(6)
+	await _end()
+	c.cc.set_physics_process(true)
+	await c.settle(1.0)        # 되돌리는 구간(restore:) 안에서 카메라가 제자리로 돌아올 때까지 — 고장 밖 기준선에 섞이지 않게
 	await _clear()
 	# --- M11 NaN(기록 단계)
 	await _begin("M11_nan")

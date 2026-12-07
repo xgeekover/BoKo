@@ -32,8 +32,7 @@ var _tour: ScreenTour = null
 
 
 func before_test() -> void:
-	_sh = ShellFixture.new()
-	await _sh.open(self)
+	_sh = await ScreenTour.open_shell(self)
 	_tour = ScreenTour.new()
 
 

@@ -9,6 +9,8 @@
     nm(NPC 메시) · ci/cn(카메라가 충돌체 안 / 근평면 구 겹침) · offscreen(보코 점이 화면 밖·카메라 뒤) · margin(화면 가장자리 여백 MARGIN 안) ·
     occlusion(카메라→보코 세 점 시선이 모두 막힌 연속 시간 > OCCLUSION_MAX_S) · teleport(한 틱 이동 > TELEPORT_M, 낙하 복귀 제외) ·
     spike(속도 상한 넘음) · nan · cam_snap(한 틱 카메라 방향 변화 > CAM_SNAP_DEG, 복귀 스냅 제외) ·
+    cam_close(카메라 ↔ 보코 가슴(발밑 + 0.6 m) 거리 < 1.0 m — GAME_DESIGN §4.1.3 v0.4.1 ②, 낙하 복귀 중·카메라 멈춤(hold)·복귀 스냅 틱 제외 —
+    P3 착수 묶음 Q-FX3-2, 고장 시험 M14_camera_on_chest) ·
     bvis(**기록 전용** — 보코 보이는 메시가 정적 충돌체에 들어간 깊이 bd > 0. 행 판정·기준선 오탐에 쓰지 않는다 — Phase 2 수정 라운드 2 F-9)
   * 끼임 = events의 stuck_probe 결과 escaped=false(이동 키 2 s 동안 0.05 m 미만 + 반대 키 2 s로도 못 빠짐)
   * 대본 check 사건(그 자리에서 잰 값과 기대) · 고장 시험(mutation 구간 안에서 기대 검출기가 울렸는가 — 못 울리면 그 검출기 결과를 쓰지 않음)
@@ -31,6 +33,7 @@ CANON = {
     "fall_recover_s": 1.0, "cloud_pop_s": 1.0, "cam_max_yaw_speed_rad": 2.5, "cam_align_delay_s": 1.5,  # 4.1.2·4.1.3
     "sfx_peak_target_dbfs": -6.0,  # GAME_DESIGN §10 "효과음 피크 −6 dBFS"(추정)
     "foot_walk_interval_s": 0.9 / 3.0, "foot_run_interval_s": 1.4 / 5.5,  # GAME_DESIGN §10.2 v0.4 보폭 0.9 m · 1.4 m
+    "cam_chest_min_m": 1.0, "chest_height_m": 0.6,  # GAME_DESIGN §4.1.3 v0.4.1 ② "카메라 ↔ 보코 가슴(발밑 + 0.6 m) 거리는 어떤 경우에도 1.0 m 이상"
 }
 TEMP = {  # 정본 수치 없음 → 임시 기준(메모 PHASE2_NOTES_AUTO에 적는다)
     "teleport_m": 0.5, "spike_h_extra": 0.25, "spike_up_extra": 0.5, "spike_down_extra": 0.5, "margin": 0.02,
@@ -44,11 +47,12 @@ FX_JUMP_Y = 0.5             # 울타리 너머로 처음 나간 틱의 발 높�
 OVERLAP_FRAMES = 9          # 효과음 요청 앞 0.15 s 안에 다른 요청이 있으면 '겹침'(앞 소리 꼬리가 시작을 가린다 — 지연 판정에서 뺀다)
 JUMP_V = math.sqrt(2.0 * CANON["gravity"] * CANON["jump_height"])
 FRAME_DETECTORS = ["pen", "hv", "fx", "fx_jump", "vm", "vm_house", "nm", "ci", "cn", "offscreen", "margin", "occlusion", "occlusion_vis",
-                   "teleport", "spike", "nan", "cam_snap", "bvis"]
+                   "teleport", "spike", "nan", "cam_snap", "cam_close", "bvis"]
 RECORD_ONLY = {"bvis"}      # 재서 기록만 — 행 판정·기준선 오탐에 넣지 않는다(정본 GAME_DESIGN §4.1.2 v0.4.1: 보코 팔이 벽에 묻혀 보이는 것은 관례로 수용)
 BVIS_BANDS = [0.05, 0.10, 0.163]   # 기록 표의 깊이 구간(m) — 0.163 = 팔 끝 0.463 − 캡슐 반지름 0.30
 SEVERITY_HINT = {"stuck": "상", "pen": "중", "hv": "상", "fx": "중", "fx_jump": "중", "vm": "하", "vm_house": "하", "nm": "하", "ci": "중", "cn": "하", "offscreen": "중",
-                 "margin": "하", "occlusion": "중", "occlusion_vis": "하", "teleport": "중", "spike": "중", "nan": "상", "cam_snap": "하", "bvis": ""}
+                 "margin": "하", "occlusion": "중", "occlusion_vis": "하", "teleport": "중", "spike": "중", "nan": "상", "cam_snap": "하",
+                 "cam_close": "중", "bvis": ""}
 
 
 # ---------------------------------------------------------------------------------------------- 읽기
@@ -180,6 +184,11 @@ def frame_hits(frames, events, judge_restore=False):
                 or v[1] < -(CANON["max_fall_speed"] + TEMP["spike_down_extra"]):
             add("spike", f, [round(hs, 3), v[1]])
         i = int(f.get("i", 0))
+        if not f.get("rc") and not f.get("ch") and i not in skip_ticks:   # ② 측정 제외 = 낙하 복귀 중·카메라 멈춤·복귀 스냅(D-053)
+            c, p = f["c"], f["p"]
+            chest_d = math.sqrt((c[0] - p[0]) ** 2 + (c[1] - p[1] - CANON["chest_height_m"]) ** 2 + (c[2] - p[2]) ** 2)
+            if chest_d < CANON["cam_chest_min_m"]:
+                add("cam_close", f, round(chest_d, 3))
         if prev is not None and not is_bad(prev) and int(prev.get("i", -9)) == i - 1 and i not in skip_ticks:
             p0, p1 = prev["p"], f["p"]
             dist = math.sqrt(sum((a - b) ** 2 for a, b in zip(p0, p1)))
@@ -813,9 +822,9 @@ def judge_rows(modes, trusted):
                                        "recoveries": (m["meta"].get("counters") or {}).get("recoveries"),
                                        "key_reasserts": m["meta"].get("key_reasserts")}
     rows["02-12"] = free
-    # 03-1 화면 이탈(모든 대본·봇 매 프레임) · 카메라 안
+    # 03-1 화면 이탈(모든 대본·봇 매 프레임) · 카메라 안 · 카메라 ↔ 가슴 1.0 m(cam_close — GAME_DESIGN §4.1.3 ②, Q-FX3-2)
     scr = {"row": "03-1", "checks": [], "detector_hits": {}, "untrusted": []}
-    for det in ("offscreen", "margin", "ci", "cn"):
+    for det in ("offscreen", "margin", "ci", "cn", "cam_close"):
         if det not in trusted and det != "margin":
             scr["untrusted"].append(det)
             continue

@@ -12,8 +12,25 @@ const SIZES: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720)]
 const LOCALES: Array[String] = ["ko", "en"]
 const SETTLE_FRAMES: int = 3
 
+const SETTLE_MAX_MS: int = 30000
+
 var visited: PackedStringArray = PackedStringArray()        # "<화면>:<상태>" (크기·언어 첫 바퀴에서 한 번씩)
 var open_failures: PackedStringArray = PackedStringArray()  # 열지 못한 화면
+
+
+## 셸을 띄우고 메인 메뉴까지 기다린다 — 벽시계 상한(SETTLE_MAX_MS). ShellFixture.idle()의 600프레임 상한은 headless 프레임이 아주 빨라
+## 다른 작업으로 CPU가 바쁠 때 부팅 로딩(스레드)보다 먼저 닳는다(실측). 끝나지 않으면 null이 아니라 실패를 시험이 단언한다.
+static func open_shell(suite: Node) -> ShellFixture:
+	var sh := ShellFixture.new()
+	await sh.open(suite, {}, false)
+	var t0: int = Time.get_ticks_msec()
+	while sh.services.game.is_transitioning() or sh.scenes().is_transitioning():
+		if Time.get_ticks_msec() - t0 > SETTLE_MAX_MS:
+			push_warning("screen_tour: shell did not reach the main menu in %d ms" % SETTLE_MAX_MS)
+			break
+		await suite.get_tree().process_frame
+	await sh.frames(2)
+	return sh
 
 
 ## 화면 ID → 상태들. "args" = UIManager에 넘길 인수, "call" = [메서드, 인수…](연 뒤 화면 노드에 — 공개 메서드만).

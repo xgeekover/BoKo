@@ -1,0 +1,84 @@
+extends RefCounted
+## [자동 대리 점검 — class_name 없음, preload로 쓴다] **이 도구가 기대는 게임 쪽 이름 목록**(Phase 2 Q-AUTO-2 → Queen D-053 · P3 착수 묶음).
+## 계층 규칙(R-1·R-2 — tools는 presentation 클래스·경로를 쓸 수 없다, N-AUTO-01) 때문에 도구는 게임 노드를 이름·공개 메서드·신호·스크립트 상수로만
+## (덕 타이핑) 읽는다. 그 이름은 도구 쪽에 이 목록으로 둔다(게임 쪽 "점검용 계약"을 따로 만들지 않는다 — D-053).
+## 지키는 시험 = `tests/unit/tools/test_playcheck_contract.gd`(headless, 매 CI):
+##   ① 완전성 — pc_*.gd·playcheck_*.gd의 `call(&"…")`·`has_method`·`connect(&"…")`·`has_signal`·`get_node_or_null(^"…")`·`find_child("…")`·
+##      `consts.get("…")`·`const_v3/v2/f("…")`·이름 앞 `begins_with("…")`가 모두 이 목록에 있다(도구에 새 이름을 쓰면 여기에도 적어야 한다)
+##   ② 존재 — 실제 셸(디버그 빌드 메인 메뉴 → 「탐험 시험」과 같은 T13 길)로 연 시험 허브에 이 이름들이 실제로 있다(게임 쪽 이름이 바뀌면
+##      자동 점검을 돌리기 전에 CI가 먼저 깨진다 — 자동 점검은 창 모드·약 8분이라 매번 돌리지 않는다).
+
+## 메인 메뉴(디버그 빌드)에서 마우스로 누르는 「탐험 시험」 단추 이름(find_child)
+const MAIN_MENU_BUTTON: String = "ExploreTest"
+## 시험 허브 콘텐츠 아래 노드 경로(get_node_or_null) — 값 = 기대하는 노드 종류
+const CONTENT_PATHS: Dictionary = {
+	"Terrain/House": "CollisionObject3D", "Terrain/Decor": "Node3D",
+}
+## Terrain/Decor 아래 노드 경로 — 값 = 기대하는 노드 종류
+const DECOR_PATHS: Dictionary = {
+	"TreesAndRocks": "Node3D", "HouseTrim": "MeshInstance3D",
+}
+## 플레이어(PlayerController) 아래 노드 경로 — 값 = 기대하는 노드 종류
+const PLAYER_PATHS: Dictionary = {
+	"Body": "CollisionShape3D", "CloudPuff": "Node3D",
+}
+## 콘텐츠 아래 find_child 이름
+const CONTENT_FIND: Array[String] = ["RecoveryPoints"]
+## Terrain/Decor 아래 지나갈 수 없는 소품 몸 이름 앞(StaticBody3D — Tree<n> 원기둥 · Rock<n> 볼록 껍질)
+const DECOR_BODY_PREFIXES: Array[String] = ["Tree", "Rock"]
+## TreesAndRocks 아래 MultiMesh 이름 = "MM_<생성기>_v<변형>"(pc_probe.gen_of) — 생성기 이름 앞이 이 둘 중 하나. pc_probe는 "tree"로 시작하지
+## 않으면 바위로 보므로 "rock"은 도구 글에 나오지 않는다(IMPLIED_NAMES) — 그래서 존재 시험은 모든 MultiMesh가 둘 중 하나로 시작하는지 본다
+const SOLID_GENERATOR_PREFIXES: Array[String] = ["tree", "rock"]
+## 도구가 글로 쓰지 않고 "그 밖"으로 기대는 이름(완전성 시험의 "쓰지 않는 줄" 검사에서 뺀다)
+const IMPLIED_NAMES: Array[String] = ["rock"]
+## 시험 허브 콘텐츠 스크립트 상수(get_script_constant_map — 지형 수치)
+const CONTENT_CONSTANTS: Array[String] = [
+	"HOUSE_MIN", "HOUSE_MAX", "ISLAND_HALF", "TREES", "BIG_ROCKS", "BOARD_POS", "DECK_MIN", "DECK_MAX", "LEDGE_MIN", "LEDGE_MAX",
+	"GAP_X", "GAP_Z", "RAMP_X", "RAMP_Z", "STAIR_Z", "STAIR_STEPS", "STAIR_DEPTH", "FENCE_SEGMENT", "FENCE_THICKNESS",
+]
+## 공개 메서드(대상 → 이름들). main = 셸 Main 노드 · hub = 콘텐츠 루트(WorldHubController) · player · camera(카메라 컨트롤러) ·
+## input(셸 InputManager) · npc(NpcView) · rig(CharacterRig — 플레이어·NPC 리그) · driver = 이 도구 자신(playcheck_driver.gd)
+const METHODS: Dictionary = {
+	"main": ["input_manager", "audio_manager", "content_root"],
+	"hub": ["get_player", "get_camera_controller", "get_content", "get_npc", "get_npc_ids"],
+	"player": ["place_at", "is_recovering", "is_cloud_popping", "get_rig", "get_focus_target_id", "get_fall_limit"],
+	"camera": ["get_camera", "get_view_yaw", "get_pitch", "get_distance", "get_zoom", "is_holding", "is_turning_by_hand"],
+	"input": ["is_explore_active", "is_locked"],
+	"npc": ["get_rig", "get_body_radius"],
+	"rig": ["get_current_state"],
+	"driver": ["configure"],
+}
+## 신호(대상 → 이름들) · audio = 셸 AudioManager
+const SIGNALS: Dictionary = {
+	"player": ["jumped", "landed", "interacted", "fell_and_recovered", "unstuck", "cloud_popped", "focus_target_changed"],
+	"hub": ["npc_interacted", "object_interacted"],
+	"audio": ["sfx_played"],
+}
+
+
+## 목록의 모든 메서드 이름(완전성 시험용)
+static func all_methods() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k: Variant in METHODS.keys():
+		for m: Variant in (METHODS[k] as Array):
+			if not out.has(String(m)):
+				out.append(String(m))
+	return out
+
+
+static func all_signals() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k: Variant in SIGNALS.keys():
+		for s: Variant in (SIGNALS[k] as Array):
+			if not out.has(String(s)):
+				out.append(String(s))
+	return out
+
+
+## 목록의 모든 노드 경로(get_node_or_null에 쓰는 글 — CONTENT·DECOR·PLAYER 경로)
+static func all_paths() -> PackedStringArray:
+	var out := PackedStringArray()
+	for d: Dictionary in [CONTENT_PATHS, DECOR_PATHS, PLAYER_PATHS]:
+		for p: Variant in d.keys():
+			out.append(String(p))
+	return out

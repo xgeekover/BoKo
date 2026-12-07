@@ -50,8 +50,7 @@ func _token(name: String, consts: Dictionary) -> Array:
 ## 테마 최소 글자 ≥ 22 px, 본문 ≥ 24(UX-R09 — 버튼 ≥ 26 · 제목 40~56도 함께) — 실제 테마의 모든 글자 크기 항목 + 화면 순회(UIManager 화면 표 ×
 ## Regular·Compact × ko·en)에서 보이는 글자 컨트롤마다 실제로 쓰는 크기(테마 + 덮어쓰기) ≥ 22.
 func test_theme_min_font_sizes() -> void:
-	var sh := ShellFixture.new()
-	await sh.open(self)
+	var sh: ShellFixture = await ScreenTour.open_shell(self)
 	var theme: Theme = sh.ui().get_theme()
 	var checked: Array[String] = []
 	var problems: Array = Array(UiCheck.theme_font_problems(theme, checked))
