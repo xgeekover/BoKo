@@ -60,6 +60,8 @@ var _status_line2: LocText = null
 var _hint_dots: HintDots = null
 var _ui_state: UiState = UiState.READY
 var _model: Dictionary = {}
+var _model_stale: bool = true           # (P3-J2 — K-Q3) 다음 show_state가 같은 상태여도 _apply_model을 해야 하나(처음 · show_status_key 뒤)
+var _detail_args: Dictionary = {}        # 지금 둘째 줄 인수(같은 글이면 다시 배치하지 않음)
 var _speed_index: int = 1
 var _counter: int = 0
 var _warnings: int = 0
@@ -224,12 +226,17 @@ static func model_for(ui_state: UiState, program_empty: bool = false, ending_suc
 
 # ------------------------------------------------------------------ 공개 API
 
+## (P3-J2 — K-Q3) 같은 상태·같은 인수면 버튼·글·배치를 다시 하지 않는다 — 실행 중에는 명령마다 RUNNING ↔ 표현 대기가 바뀌어 화면이 같은
+## "실행 중" 상태로 거듭 부른다(전에는 부를 때마다 제어 바 전체 다시 배치 ≈ 0.6 ms, M4)
 func show_state(ui_state: UiState, program_empty: bool = false, ending_success: bool = false) -> void:
+	var same: bool = not _model_stale and ui_state == _ui_state and program_empty == _program_empty and ending_success == _ending_success
 	_ui_state = ui_state
 	_program_empty = program_empty
 	_ending_success = ending_success
 	if ui_state == UiState.READY or ui_state == UiState.RUNNING:
 		set_detail("")
+	if same:
+		return
 	_apply_model()
 
 
@@ -260,6 +267,9 @@ func get_status_key() -> String:
 
 ## 상태 칩 둘째 줄(한 단계 정보 §6.4 "방금 일어난 일" · 다음 박자 예고 §6.15). 빈 키 = 숨김
 func set_detail(key: String, args: Dictionary = {}) -> void:
+	if key == _status_line2.get_key() and args == _detail_args and _status_line2.visible == (not key.is_empty()):
+		return                                   # 같은 글 — 다시 배치하지 않음(P3-J2 — 반영 때마다 불린다)
+	_detail_args = args.duplicate(true)
 	_status_line2.set_key(key, args)
 	_status_line2.visible = not key.is_empty()
 	if is_inside_tree():
@@ -268,6 +278,7 @@ func set_detail(key: String, args: Dictionary = {}) -> void:
 
 ## 상태 칩 글을 잠깐 바꾼다(검증 실패 "아직 준비가 덜 됐어" — §6.1 검증 실패 행). 다음 show_state가 원래대로
 func show_status_key(key: String, icon_name: String = "warn") -> void:
+	_model_stale = true                          # 다음 show_state는 같은 상태여도 원래 글로 되돌린다
 	_status_line1.set_key(key, {})
 	_status_icon.texture = _icon(icon_name)
 
@@ -545,6 +556,7 @@ func _icon(icon_name: String) -> Texture2D:
 
 
 func _apply_model() -> void:
+	_model_stale = false
 	_model = model_for(_ui_state, _program_empty, _ending_success)
 	visible = bool(_model["visible"])
 	var intent: StringName = _model["run_intent"]

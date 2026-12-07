@@ -62,6 +62,12 @@ var _record: bool = false
 var _selected_id: String = ""
 var _highlight_id: String = ""
 var _run_counts: Dictionary = {}
+# (P3-J2 — Queen D-067 K-Q3) 지난 _apply_marks가 그림에 반영한 값 — 다음 반영은 바뀐 머리·레일 목록만 다시 그린다
+var _marks_ctx: BlockView.Ctx = null       # 반영한 블록 나무(다시 만들면 전체 반영)
+var _marks_sel: String = ""
+var _marks_hl: String = ""
+var _marks_counts: Dictionary = {}
+var _marks_numbers: bool = true
 var _columns: HBoxContainer = null
 var _layer: Control = null           # 끄는 유령·미리 보기·말풍선·도구 띠(맨 위)
 var _toolbar: GridContainer = null
@@ -541,9 +547,50 @@ func _refresh_history() -> void:
 
 
 ## 선택·강조·실행 번호를 모습에 반영(다시 만들지 않고)
+## 블록 머리 선택·강조와 레일 점(실행 번호·횟수·지금 블록)을 그림에 반영한다. 모든 레일 목록이 같은 값(run_counts·highlight_id·show_numbers)을
+## 읽게 하되, **다시 그리기는 바뀐 것만**(P3-J2 — Queen D-067 K-Q3): 선택·강조가 바뀐 머리, 실행 번호가 바뀌었거나 강조가 들어오고 나간 블록을 담은
+## 레일 목록. 전에는 반영 때마다(실행 중 명령마다 2~3번) 머리 300개·레일 목록 150개를 모두 다시 그려 그 프레임이 10 ms를 넘었다
+## (측정 기록 2026-12-08_M4-DEV_P3_frame_regression). 블록 나무를 다시 만들었거나 번호 설정이 바뀌면 전부.
 func _apply_marks() -> void:
 	if _ctx == null:
 		return
+	if _marks_ctx != _ctx or _marks_numbers != _show_numbers:
+		_apply_marks_all()
+		return
+	var dirty: Dictionary = {}                    # RailList → true
+	for id: String in [_marks_sel, _selected_id, _marks_hl, _highlight_id]:
+		var v: BlockView = _ctx.views.get(id, null) as BlockView if not id.is_empty() else null
+		if v == null or not is_instance_valid(v):
+			continue
+		var sel: bool = id == _selected_id
+		var hl: bool = id == _highlight_id
+		if v.head.selected != sel or v.head.highlight != hl:
+			v.head.selected = sel
+			v.head.highlight = hl
+			v.head.queue_redraw()
+	if _marks_hl != _highlight_id:
+		_mark_list_of(_marks_hl, dirty)
+		_mark_list_of(_highlight_id, dirty)
+	if _marks_counts != _run_counts:
+		for id: Variant in _run_counts.keys():
+			if _marks_counts.get(id, null) != _run_counts[id]:
+				_mark_list_of(String(id), dirty)
+		for id: Variant in _marks_counts.keys():
+			if not _run_counts.has(id):
+				_mark_list_of(String(id), dirty)
+	for rl: Variant in _ctx.lists:
+		var l: BlockView.RailList = rl as BlockView.RailList
+		if is_instance_valid(l):
+			l.run_counts = _run_counts
+			l.highlight_id = _highlight_id
+			l.show_numbers = _show_numbers
+	for l2: Variant in dirty.keys():
+		if is_instance_valid(l2):
+			(l2 as BlockView.RailList).refresh()
+	_remember_marks()
+
+
+func _apply_marks_all() -> void:
 	for id: Variant in _ctx.views.keys():
 		var v: BlockView = _ctx.views[id] as BlockView
 		if not is_instance_valid(v):
@@ -559,6 +606,27 @@ func _apply_marks() -> void:
 		l.highlight_id = _highlight_id
 		l.show_numbers = _show_numbers
 		l.refresh()
+	_remember_marks()
+
+
+func _remember_marks() -> void:
+	_marks_ctx = _ctx
+	_marks_sel = _selected_id
+	_marks_hl = _highlight_id
+	_marks_counts = _run_counts                  # show_run_counts가 사본으로 바꿔 넣는다(제자리 고침 없음 — 비교 기준으로 그대로 둔다)
+	_marks_numbers = _show_numbers
+
+
+## 블록 node_id를 담은 레일 목록을 dirty에(점·번호를 그 목록이 그린다)
+func _mark_list_of(id: String, dirty: Dictionary) -> void:
+	if id.is_empty() or _ctx == null:
+		return
+	var v: BlockView = _ctx.views.get(id, null) as BlockView
+	if v == null or not is_instance_valid(v):
+		return
+	var l: BlockView.RailList = v.get_parent() as BlockView.RailList
+	if l != null:
+		dirty[l] = true
 
 
 func _on_program_changed(_change: ProgramChange) -> void:
