@@ -25,7 +25,7 @@ BoardFrame 안 왼쪽 위 (BoardFrame.x+16, BoardFrame.y+16), 520×(최대 240)
 
 ## 2. 실패 패널(종료 실패) · 경고 말풍선(비종료) — D-032 구분
 
-**실패 패널** `failure_panel` — BoardFrame 안 위·아래 가장자리 중 **실패 칸·보코의 반대쪽**에 붙는 카드(Regular 너비 = BoardFrame − 32, 높이 ≤ 200 / Compact 너비 = BoardFrame − 24, 높이 ≤ 176). 자료 = CODING_ENGINE §10.2 `FailureExplanation` 그대로.
+**실패 패널** `failure_panel` — BoardFrame 안 위·아래 가장자리 중 **실패 칸·보코의 반대쪽**에 붙는 카드(Regular 너비 = BoardFrame − 32, 높이 ≤ 200 / Compact 너비 = BoardFrame − 24, 높이 ≤ 176). 자료 = CODING_ENGINE §10.2 `FailureExplanation` 그대로. **높이·넘침(v0.4.5 — UI_UX_SPEC §6.8, Queen D-059 ② · D-065 R-β B5)**: 높이 = min(필요, 위 상한, 줄 수 있는 높이 — 카메라 단추 줄 아래). 넘치면 가운데 문장 몸통만 세로 스크롤, 머리말·버튼 줄은 늘 보인다(예외 없음).
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -45,7 +45,7 @@ BoardFrame 안 왼쪽 위 (BoardFrame.x+16, BoardFrame.y+16), 520×(최대 240)
 | 같은 실패 2회 | GAME_DESIGN F6 | 보코 생각 말풍선 한 줄 "여기가 어려운 곳이구나! 한 단계씩 같이 볼까?"(`core.ui.fail.repeat` — 반복을 짚지 않음, UI_UX_SPEC §1.4·§6.8) + 💡 크게 반짝 + ▶\| 강조 |
 | 같은 실패 3회 | 〃 | 💭 아래 힌트 1단계 문장 한 줄 |
 
-**경고 말풍선**(`blocked`·`too_high`·`interacted_nothing`·`door_locked`): 보코 머리 위 280×72, 버튼 없음, 배속에 맞춰 1.2 s 뒤 사라짐("콩! 벽이야"). 블록에 노란 "!" 배지(`warn.yellow` — 실행이 계속되는 비종료 경고만, 빨강 금지 UX-R22)가 남고, 실행이 끝나면 상태 칩 "⚠ 살펴볼 것 n"에 모인다. 패널과 모양이 달라 아이가 "멈춤(실패)"과 "계속 감(경고)"을 구분한다.
+**경고 말풍선**(`blocked`·`too_high`·`interacted_nothing`·`door_locked`): 보코 머리 위 280×72, 버튼 없음, 배속에 맞춰 1.2 s 뒤 사라짐("콩! 벽이야"). 블록에 노란 "!" 배지(`warn.yellow` — 실행이 계속되는 비종료 경고만, 빨강 금지 UX-R22)가 남고, 실행이 끝나면 상태 칩 옆 "⚠ n" 칩에 모인다(전체 문장 "살펴볼 것 n"은 툴팁, 누르면 보드 위 말풍선으로 하나씩 — UI_UX_SPEC §6.9 v0.4.5). 패널과 모양이 달라 아이가 "멈춤(실패)"과 "계속 감(경고)"을 구분한다.
 
 ## 3. 코치 마크
 
@@ -94,3 +94,4 @@ BoardFrame 안 왼쪽 위 (BoardFrame.x+16, BoardFrame.y+16), 520×(최대 240)
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(R2-014): 같은 실패 2회 한 줄을 반복을 짚지 않는 보코 말로(UI_UX_SPEC §1.4·§6.8과 같은 문구·키). 경고 배지 색 표기 |
 | 2026-12-07 | Queen D-057 Q-4(UI_UX_SPEC v0.4.4): 화면의 보드 사각형 이름 BoardView → **BoardFrame**(공통 규칙·힌트 카드 위치·실패 패널 7곳) — BoardView는 3D 타일 노드만 |
+| 2026-12-08 | Queen D-065(UI_UX_SPEC v0.4.5, P3-N): 실패 패널 높이 = min(필요, 상한, 가능) + 몸통 스크롤(D-059 ② · R-β B5) · 경고 모음 칩 "⚠ n"(N-V03) |

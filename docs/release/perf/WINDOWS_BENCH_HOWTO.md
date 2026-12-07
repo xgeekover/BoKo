@@ -163,7 +163,10 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
   사용률 ≤ `-LoadMaxPct` 15 %)를 보고, 맞을 때까지 `-McPollS` 10 s마다 다시 보며 최대 `-McWaitS` 300 s 기다린다(MC-2 한 번 확인 ≈ 10 s).
   그래도 MC-1이 안 맞으면 그 실행을 **시작하지 않고** `skipped.json`(`result: SKIPPED`)만, MC-2만 안 맞으면 측정하되 `conditions.json`
   `load_control_failed: true`(요약 줄 `mc2=LOAD_CONTROL_FAILED(…)`). `conditions.json` 칸: `other_godot_processes`·`process_count_method`·`mc1_ok`·
-  `cpu_load_pct_10s_before`·`load_ok`·`load_control_failed`·`mc_waited_s`·`power`·`logical_cpus`.
+  `cpu_load_pct_10s_before`·`load_max_pct`·`load_ok`·`load_control_failed`·`mc_waited_s`·`mc_wait_limit_s`·`power`·`logical_cpus`·`recorded_at_utc`
+  (v0.5.2 PERFORMANCE_PLAN §2.3 정리 — Windows는 `mc2_metric` 칸 없이 늘 CPU 10 s. macOS·Linux `run_bench.sh`의 칸·인수 `--cpu-max-pct`·`--cpu-sample-s`·`--load-max`는
+  PERFORMANCE_PLAN §2.3). **주기**: 한 번 보는 데 표본 10 s + 쉼 `-McPollS` 10 s = 20 s(§3.1 "10 s마다"와 다름 — Queen D-065 Q18 (b): 이미 만든 zip을 다시
+  만들지 않게 그대로 두고 P7 RD-LOW 측정 전에 함께 고친다).
 - **장면 내용**: BENCH-01(퍼즐 — BoardView는 P3)은 **대리 장면**(`settings.content = "standin"`), BENCH-02는 두 가지 —
   **허브 실제 장면**(`settings.content = "scene:res://tests/performance/bench/bench_hub.tscn"` — 시험 허브 지형·P2-A 소품·보코·NPC 2 절차 리그,
   보코가 섬을 달리며 점프하는 대본, 효과음 없음)과 대리 장면(`standin` — 소품 25 % 더·NPC 8). 보고서에서 둘을 섞지 않는다.

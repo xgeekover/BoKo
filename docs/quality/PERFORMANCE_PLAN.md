@@ -1,10 +1,10 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.1, Phase 3 착수 계약)
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.2, Phase 3 단계 6 정본 맞춤)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §10 저사양 최적화 목표를 **측정 가능한 지표·예산·절차**로 바꾸고, "목표 달성" 주장을 할 수 있는 조건(측정 기록 형식·기준 기기·판정 규칙)을 정한다. 원문: 「성능 목표를 달성했다고 주장하려면 반드시 측정 결과를 남긴다」 |
 | 범위 | 성능 지표 정의, 측정 도구·방법론, 기준 기기 정의안, 씬별 성능 예산, 품질 설정 값, 벤치마크 씬, 성능 테스트 5종(원문 §14), 해상도 매트릭스(Phase 7), Phase별 측정 시점·보고 형식, 최적화 기법 백로그. 테스트 파이프라인·게이트 판정 전체는 `TEST_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) · v0.5.2 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058·D-061·D-063~D-065: AP-PP-3 채택, SC-PUZZLE draw call 뜻, 퍼즐 그림자·glow 실측 반영, `docs/phase-reports/PHASE3_NOTES_N.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-017·D-028·D-031·D-033·D-036·D-037), `docs/_shared/ORIGINAL_SPEC.md` §10·§13 P2·P7·§14, `docs/PRD.md` §4.15 PERF·§5.1·§6 I-21~I-25·§8.2, `docs/architecture/TECH_SPIKE_REPORT.md` §4·§12, `docs/architecture/ARCHITECTURE.md` §6.1·§7·§13, `docs/architecture/DATA_MODEL.md` §1.5·§12.4, `docs/coding-system/CODING_ENGINE.md` §5.12·§6.7·§7.1, `docs/module-system/MODULE_SYSTEM.md` §11, `docs/game-design/GAME_DESIGN.md` §4.2.1, `docs/game-design/UI_UX_SPEC.md` §4.5·§4.6, ADR-0001, ADR-0020, **ADR-0022**(이 문서의 방법론 결정), `docs/quality/TEST_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-PERF 전부(원문 §10 · §13 P7 — 특히 REQ-PERF-009 「CPU/GPU 사용량 모니터링」·REQ-PERF-017 「CPU/GPU 프로파일링」 — §1.3, 개별 ID는 부록 A), REQ-PLAT-007·008, REQ-PROC-011·124·172·173·174 / 공동: REQ-TEST-019~023·026·027, REQ-PLAT-006·902, REQ-WORLD-017, REQ-UI-906(PT-AB), REQ-ARCH-013·023, REQ-EXEC-020, REQ-UI-020. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -49,7 +49,7 @@
 | F-1 | 로우폴리 테스트 씬(타일 576 + MultiMesh 나무 1,500 + 그림자 + UI), 1280×720, vsync 끔, 설정당 3회 중앙값: opengl3 그림자 끔 219 FPS / 켬 167 FPS / 켬+타일 MultiMesh 287 FPS, ANGLE 182 / 151 / 265 FPS. draw call 노드 타일 597(그림자 켜면 1,176) → MultiMesh **32**. 정적 메모리 약 90 MB, 비디오 메모리 약 14 MB, RSS 188~278 MB **(실측 M4, 기준 기기 아님)** | TECH_SPIKE_REPORT §4.3 |
 | F-2 | 그림자 1개(DirectionalLight)가 draw call·프리미티브를 약 2배로(그림자 패스) | TECH_SPIKE_REPORT §4.4-3 |
 | F-3 | 실행 간 편차 최대 ±30 %(다른 작업자의 동시 부하, load average 2.7~4.9). 같은 스크립트의 첫 1회 측정(310/201 FPS)이 반복 중앙값과 크게 달랐다 → "한 번 잰 값은 믿지 않는다" | TECH_SPIKE_REPORT §1·§4.3 |
-| F-4 | VM 단계당 3.1 µs(감지 없음) / 4.1 µs(감지 최악) / 5.5~6.1 µs(미로, 시뮬레이션 포함) → `frame_step_budget` 200 ≈ **1.1~1.2 ms/프레임 (실측 M4, 기준 기기 아님)**. 저사양 3~5배 가정 시 3.5~6 ms (추정) | CODING_ENGINE §5.12·§7.1 |
+| F-4 | VM 단계당 3.1 µs(감지 없음) / 4.1 µs(감지 최악) / 5.5~6.1 µs(미로, 시뮬레이션 포함) → `frame_step_budget` 200 ≈ **1.1~1.2 ms/프레임 (실측 M4, 기준 기기 아님)**. 저사양 3~5배 가정 시 3.5~6 ms (추정). **v0.5.2 — 이 값은 Phase 0 시제품(`vm_proto.gd`)이다.** 제품 VM 실측(P3-M, M4 headless, 고치기 전 코드 `65518e5`, `docs/phase-reports/PHASE3_NOTES_M.md` §4): BENCH-07 1,000회 단계당 12.08(명령 없는 반복)·17.42(감지 최악)·33.99(미로)·33.12(12겹) µs(미로·12겹은 짧은 실행의 조립 비용 포함 — tick 루프만이면 31.05·15.08) · 최악 보드(16×16·엔티티 128) 명령 없는 끝나지 않는 반복 **548 µs/단계 → 예산 200단계 프레임 109.6 ms**(107.7–111.2) — 원인 = 반복 머리마다 보드 전체 정규 직렬화 열쇠(1,562 µs). 고친 뒤 값(C6-4·C6-5 — §5.7)은 P3-K 전·후 측정이 채운다 | CODING_ENGINE §5.12·§7.1 · PHASE3_NOTES_M |
 | F-5 | 모듈 부팅 단가: `JSON.parse` 약 7.7 µs/KB, `ResourceLoader.exists` 4.7 µs, `get_dependencies` 51 µs, 디렉터리 나열 230 µs **(실측 M4)**. 4개 월드 부팅 검증 추정 M4 ≤ 50 ms, 저사양 ≤ 250 ms(추정). 예산 제안 "모듈 발견~등록 ≤ 300 ms(기준 저사양 PC)" — PERFORMANCE_PLAN이 확정 | MODULE_SYSTEM §11.1 |
 | F-6 | 퍼즐 화면 3D = BoardView 사각형의 SubViewport(TextureRect + 물리 해상도 직접 계산). 1920×1080에서 3D가 그리는 픽셀 0.85 MP(전체 화면 방식은 2.07 MP) — 계산값. Phase 3 저사양 측정에서 10 % 이상 불리하면 재검토 | UI_UX_SPEC §4.6, ADR-0020, BRIEF D-037 |
 | F-7 | 보드 한도: 스키마 1×1~16×16, 높이 0~9, 엔티티 128개 / 콘텐츠: W1 ≤ 8×8(높이 0~2), W2~W4 ≤ 12×12(높이 0~4). "성능 시험은 16×16 최악 경우로" | DATA_MODEL §1.5, GAME_DESIGN §4.2.1 |
@@ -206,6 +206,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 ```
 
 - **v0.5 실제 런처(P2)**: `tests/performance/launcher/run_bench.sh`(macOS·Linux)·`run_bench.ps1`(Windows — 같은 논리, 이 Mac에 PowerShell이 없어 **첫 Windows 실행이 첫 시험**)·`run_bench.cmd`. 더한 인수: `--scene res://…`(BENCH-02 실제 장면 — 예 `res://tests/performance/bench/bench_hub.tscn`) · `--render-scale` · `--tag`(sh) · `--home`(측정 전용 사용자 폴더 — MC-7, 냉시작 = 새 폴더) · `--mc-wait`·`--mc-poll`·`--load-max` · `--pause-s` · `--commit`·`--dirty`(빌드 출처 덮어쓰기) · `--check-conditions`. `--plan full` = (BENCH-00 · BENCH-02 허브 실제 장면 · BENCH-01 · BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회 = 23회, `quick` = 각 1회(반복 수 미달 — 요약이 표시). **계약 반복 수를 다 도는 측정 행렬** = `run_matrix.sh`(냉/온시작 각 5 · 실사용 5 · 여유 3 · 배율 스윕 3 — 기본 146회, 설정을 번갈아(MC-4), `plan.json`·`--resume`·`--dry-run`. 허브 여유 측정은 `--render-scale 1.0`을 **명시**한다 — low 품질 기본 배율이 0.75라 명시하지 않으면 PT-06 ② 스윕의 1.0 기준점이 0.75가 된다, N-FX2-05). 요약 `python3 -I tools/development/summarize_bench.py <세션> <출력>`(T-5 행).
+- **v0.5.2 런처 인수·조건 칸 정리(Queen D-058 — P3-D 요청 4, P3-M이 더한 것 포함)**: MC-2 = `run_bench.sh`·`run_matrix.sh` `--cpu-max-pct`(기본 15)·`--cpu-sample-s`(기본 10 — macOS `iostat` 10 s 평균), Linux는 `--load-max`(1.0). 시험 전용 덮어쓰기 `--cpu-override`·`--load-override`·`--mc2-metric`·`--process-list-file`(측정에 쓰지 않음). Windows `run_bench.ps1 -LoadMaxPct 15 -McWaitS 300 -McPollS 10`. **conditions.json MC-2 칸**: macOS·Linux(`run_bench.sh`) `mc2_metric`(`cpu_pct_10s` | `load_1m`) — macOS `cpu_load_pct_10s_before`·`load_max_pct`·`cpu_sample_s`(+ 기록만 `load_avg_1m_record` — 판정 안 함) · Linux `load_avg_1m_before`·`load_max` / Windows(`run_bench.ps1` — `mc2_metric` 칸 없이 늘 CPU 10 s) `cpu_load_pct_10s_before`·`load_max_pct`·`load_ok`. 요약 도구는 `cpu_load_pct_10s_before` ≤ 15를 읽는다. **P3 퍼즐 측정(P3-M)**: `run_bench.sh --layout A|B --puzzle-mode run|edit` · `run_matrix.sh --plan p2|p3 [--reps-ab --ab-modes --ab-measurements --windows --qualities]` · `run_bench.ps1 -Plan all|p2|p3` · 실행기 인수 `--layout=`·`--puzzle-mode=`·`--puzzle-program=worst|busy`(busy = 명령 없는 끝나지 않는 반복 — VM 프레임 비용 측정용)·`--screenshot=` · 결과 `frames_drawn`(측정 창 동안 창이 실제로 그린 프레임 — 요약이 90 % 아래를 "창 그리기 부족"(판정 무효)으로 센다, 잠긴 화면 확인). **Windows 기다림 주기**: `run_bench.ps1`은 표본 10 s + 쉼 `McPollS` 10 s = 주기 20 s로 §3.1 "10 s마다"와 다르다 — Queen D-065 Q18 (b): 이미 만든 Windows zip을 다시 만들지 않게 그대로, P7 RD-LOW 측정 전에 함께 고친다(macOS `run_bench.sh`는 잰 10 s를 쉼에서 빼 주기 10 s).
 - macOS에는 `timeout` 명령이 없다(TECH_SPIKE §1) → 스파이크의 perl 래퍼(`spike/tools/to`)를 `tools/performance/`·`tools/ci/`에 옮겨 쓴다(TEST_PLAN §4).
 - Windows의 `WorkingSet64`는 RSS와 정의가 조금 다르다(공유 페이지 포함 방식 — 추정). 플랫폼 사이 메모리 비교는 하지 않고, **같은 플랫폼 안의 추세·한도 판정**에만 쓴다.
 
@@ -311,11 +312,13 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | SC-MENU 메인 메뉴(3D 배경 + UI) | ≤ 80 / ≤ 150 | ≤ 60 k / ≤ 120 k | ≤ 600 | ≤ 64 MiB | ≤ 128 MiB | ≤ 600 MiB |
 | SC-MAP 월드맵(섬 4~8개 3D 전경 — UI_UX U-UX-09) | ≤ 120 / ≤ 220 | ≤ 100 k / ≤ 200 k | ≤ 800 | ≤ 96 MiB(썸네일 포함) | ≤ 160 MiB | ≤ 600 MiB |
 | SC-HUB 허브(탐험 모드) | ≤ 150 / ≤ 300 | ≤ 150 k / ≤ 300 k | ≤ 1,200 | ≤ 128 MiB | ≤ 192 MiB | ≤ 600 MiB |
-| SC-PUZZLE 퍼즐(SubViewport 3D + 편집기, 프로그램 300노드·보드 16×16·엔티티 128 최악) | ≤ 250 / ≤ 400 | ≤ 80 k / ≤ 160 k | ≤ 3,000(편집기 블록 위젯 포함) | ≤ 96 MiB | ≤ 192 MiB(렌더 타깃 1개 추가 포함 — ADR-0020 "색+깊이 약 7 MB" 추정) | ≤ 600 MiB |
+| SC-PUZZLE 퍼즐(SubViewport 3D + 편집기, 프로그램 300노드·보드 16×16·엔티티 128 최악) — **draw call 칸 = 3D 몫(퍼즐 SubViewport)만**(v0.5.2 Queen D-065 Q5 (a)) | ≤ 250 / ≤ 400 | ≤ 80 k / ≤ 160 k | ≤ 3,000(편집기 블록 위젯 포함) | ≤ 96 MiB | ≤ 192 MiB(렌더 타깃 1개 추가 포함 — ADR-0020 "색+깊이 약 7 MB" 추정) | ≤ 600 MiB |
+| SC-PUZZLE 2D UI(루트 캔버스 — 편집기 블록·경로 숫자·오버레이·패널, v0.5.2 Q5 (a)) | **기록만(예산 미정)** — 실측 M4 low 실행 중 630 · 편집만 512(같은 장면 300블록, 아래 근거) | — | (SC-PUZZLE 행에 포함) | — | — | — |
 | SC-REWARD 보상 화면(퍼즐 위 겹침) | SC-PUZZLE + 50 | SC-PUZZLE + 20 k | SC-PUZZLE + 300 | 〃 | 〃 | 〃 |
 
 - 근거(참고): 스파이크 테스트 씬(타일 576 + 나무 1,500 + 그림자)이 MultiMesh로 draw call 32·프리미티브 227 k였다(F-1, 실측 M4) — 위 예산은 그 씬보다 draw call은 넉넉하고(엔티티·UI 몫) 프리미티브는 비슷하거나 적다.
 - `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 2D(UI) 그리기가 들어가는지는 확인하지 못했다(미확인) → Phase 2 첫 측정에서 UI를 숨긴 값과 보인 값을 둘 다 재서 이 표의 뜻을 확정한다(U-PP-05).
+- **v0.5.2 답(U-PP-05 해소 — Compatibility, M4 실측, P3-M 스크래치 탐침: 벤치 퍼즐 장면의 루트·SubViewport render info를 종류별로, `docs/release/perf/2026-12-07_M4-DEV_P3_puzzle_view_ab.md` 예산 대조 행)**: **포함한다**. low 실행 중 전체 849 = 2D 캔버스 630 + 3D 219 · low 편집만 = 2D 512 + 3D 221 · medium 실행 중 1,057 = 630 + 427. 그래서 SC-PUZZLE draw call 예산은 **3D 몫(SubViewport)**으로 읽고(Queen D-065 Q5 (a)), 2D UI는 위 따로 한 행에 기록한다. 3D 몫 대조(M4 참고): low 약 220 ≤ 250(안) · **medium 약 430 > 400**(조금 넘음) → 엔티티 그리기 묶기(§5.6 MM-3) 검토 — 기준 저사양 기기 측정 뒤(P3 필수 아님). 실측 장면 = BENCH-01 실제 퍼즐(16×16·엔티티 128·300노드, 1920 창). 벤치 결과 JSON의 `draw_calls_med`는 지금 전체 값이라 예산 대조 때 3D 몫을 따로 적는다(나눈 값을 도구가 내게 하는 것은 변경 요청 — `PHASE3_NOTES_N.md`).
 - 프레임 CPU 예산(RD-LOW 30 FPS = 33.3 ms): 스크립트(`cpu_script_ms`) ≤ 8 ms, VM+시뮬레이션(`vm_sim_ms`) ≤ 2 ms(§5.7), 렌더 CPU(`cpu_render_ms`) ≤ 12 ms, 나머지는 드라이버·OS 몫(추정 배분 — 지표 정의 §1.2, 예산 대조 §1.3).
 
 ### 5.2 자산 폴리곤 예산 (REQ-PLAT-008 「Low Poly」 — 자산 검사 스크립트 대상)
@@ -352,12 +355,13 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 |---|---|---|---|
 | SH-1 그림자를 만드는 광원 수(장면당) | **0** | 1 (DirectionalLight3D) | 1 |
 | SH-2 Omni·Spot 그림자 | 0 | 0 | 0 |
-| SH-3 Directional 그림자 | 끔 | ORTHOGONAL, 최대 거리 30 m(퍼즐 20 m), 그림자 지도 2048 | PSSM 2분할, 최대 거리 50 m, 4096 |
+| SH-3 Directional 그림자 | 끔 | ORTHOGONAL, 최대 거리 30 m(퍼즐 = **max(20 m, 카메라 → 맞춤 상자 가장 먼 꼭짓점 + 2 m)** — v0.5.2), 그림자 지도 2048 | PSSM 2분할, 최대 거리 50 m(퍼즐 = max(50 m, 같은 맞춤 거리)), 4096 |
 | SH-4 가짜 그림자 | **보코·NPC 발밑 원형 그림자**(반투명 원 1장, 그림자 대신 — 점프 높이·서 있는 칸을 읽게 해 줌) | 끔(실제 그림자) | 끔 |
 | SH-5 그림자 없는 Omni·Spot | 화면 안 ≤ 2 | ≤ 4 | ≤ 4 |
 | SH-6 환경광 | 색 또는 ProceduralSky 환경광, 반사광 갱신 없음(정적 하늘) | 〃 | 〃 |
 
 - 근거: 그림자 1개 = draw call·프리미티브 약 2배(F-2). 기본 품질 `low`(F-9)에서 그림자를 끄면 그 비용이 없다.
+- **퍼즐 그림자 거리 = 카메라 맞춤(v0.5.2 — Queen D-058 Q-C1, P3-C 스파이크 실측 2026-12-07 M4 창 모드 `PHASE3_NOTES_C.md` §2·N-C15)**: 퍼즐 카메라는 보드를 3D 영역에 맞추느라 멀리 선다(8×8 `iso_default` 카메라 ↔ 보드 가운데 23.9 m, 큰 보드일수록 더) → 표 값 20 m로는 그림자가 거의 안 보였다(그림자 끔과 비교해 어두워진 화소 0.19 %). 거리 = max(표 값, 카메라 → 맞춤 상자 가장 먼 꼭짓점 + 2 m)(그 보드 31 m에서 1.80 %, high 1.87 %). 거리는 카메라를 맞춘 뒤 계산하고, **카메라 맞춤이 바뀔 때(위에서 보기·창 크기) 다시 계산한다**(R-β B23). 지도 2048이 31 m를 덮어 그림자가 부드럽다(사람 확인 대기 후보).
 - 검사: 씬·리소스 정적 검사(TEST_PLAN PB-T04) + 품질 적용 테스트(PB-T06).
 - **적용 대상을 고르는 그룹(v0.5 — P2-C N-C06, P2 구현 `presentation/app/perf/quality_presets.gd`)**: `boko_sun` = 그림자를 맡는 주 방향광(없으면 트리 순서 첫 DirectionalLight3D — SH-1 "최대 1개"는 이것만 켠다) · `boko_prop` = 허브 소품 MultiMeshInstance3D·GeometryInstance3D(§6 밀도·보이는 거리 — **보드 타일·지형·충돌이 있는 나무·바위는 넣지 않는다**: 밀도로 숨기면 보이지 않는 충돌이 남는다) · `boko_blob_shadow` = SH-4 발밑 원형 그림자 노드(리그가 넣는다 — ARCHITECTURE §9.1, low에서만 보임).
 - **PB-T04 "씬 기본값은 low 정책"의 판정(v0.5 — P2-C N-C08 ①)**: 저장된 `.tscn`의 Directional(또는 타입을 모르는 인스턴스 덮어쓰기) `shadow_enabled = true` = 위반(`SHADOW_SAVED_ON`), `.gd`의 **리터럴 true** 대입·세터(`shadow_enabled = true`·`set_shadow(true)`)도 위반. medium·high 그림자는 `QualityPresets.apply`가 **실행 중에만** 켠다(식 대입 `d.shadow_enabled = on`은 통과). 빛·환경은 그림자·glow 끔으로 저장·생성한다.
@@ -394,12 +398,13 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 | 항목 | 값 |
 |---|---|
-| 현재 기본 | `frame_step_budget` = 200단계/프레임 ≈ **1.1~1.2 ms (실측 M4, 기준 기기 아님 — F-4)** |
+| 현재 기본 | `frame_step_budget` = 200단계/프레임 **+ 시간 상한 `frame_time_cap_ms` = 2.0**(v0.5.2 — 아래 AP-PP-3 채택, 둘 중 먼저 닿는 쪽에서 그 tick을 끝냄). v0.5.1의 "200단계 ≈ 1.1~1.2 ms"는 시제품 값이다(F-4). 제품 VM 실측(P3-M, M4 headless, 고치기 전): 작은 보드 단계당 약 12~20 µs → 200단계 ≈ 2.4~4 ms(계산 — 실측 단가 × 200), 최악 보드 명령 없는 반복 **109.6 ms/프레임**(F-4) — 단계 비용이 보드에 따라 30배 넘게 달라(11.7~548 µs) **단계 수만으로는 프레임 시간을 묶을 수 없다**(Queen D-064 M1 결함 승격). 고친 뒤 값 = P3-K 전·후 측정(같은 벤치 명령, 조용한 때) |
 | 예산 | 실행 중 VM + BoardSimulation CPU ≤ **2.0 ms/프레임**(RD-LOW 30 FPS 프레임의 6 %) |
 | 저사양 조정식 | RD-LOW에서 `vm_us_per_step`(최악 묶음 — 감지·시뮬레이션 포함)을 재고 `frame_step_budget_low = clamp(floor(2000 / vm_us_per_step), 50, 200)`. 이 값이 200보다 작으면 Core 기본값 변경을 B1에 제안(U-CE-06 해소) |
-| 대안(제안 AP-PP-3, B1 검토) | 단계 수 대신 **시간 상한**도 함께: 한 `tick` 안에서 `ClockPort`로 2.0 ms를 넘으면 그 프레임은 멈춤. VM 진행은 `step()` 호출 순서로만 정해지므로(CODING_ENGINE DET-4) 결정성은 깨지지 않는다 |
-| 무한 반복 감지 비용 | 최악 +32 %(CODING_ENGINE §14.1) — 위 측정 묶음에 포함 |
-| 측정 | T-6 마이크로 벤치(headless, CPU만이라 headless 결과도 유효) + BENCH-01 실행 중 프레임 시간 |
+| **시간 상한(AP-PP-3 — v0.5.2 채택, Queen D-064 M1 · D-065 Q2 (a) · 계약 C6-4)** | `ExecutionLimits.frame_time_cap_ms: float` = 한 `tick()` 안의 VM 실행 시간 상한. **제품 기본 2.0**, 0 = 끔. `ClockPort`로 tick 안 경과를 재고 넘으면 그 tick을 끝낸다 — 다음 프레임에 이어 간다(결과·단계 순서 불변 — CODING_ENGINE DET-4). HeadlessRunner·InstantPresenter 경로는 0(끔 — headless 결과·EC-T38·IT-CE 기대 불변: InstantPresenter가 VirtualClock을 명목 표현 시간만큼 앞당기므로 켜면 명령마다 tick이 끊긴다). core 기본값만(모듈 스테이지 JSON으로 덮어쓰지 않음). 계약 본문·한도 표 행은 CODING_ENGINE(P3-L) |
+| 무한 반복 감지 비용 | 최악 +32 %(CODING_ENGINE §14.1 — 시제품) — 위 측정 묶음에 포함. **v0.5.2 제품 실측**: 열쇠 = 반복 머리마다 보드 정규 직렬화(6×6 빈 보드 21 µs · 최악 보드 1,562 µs — P3-M) → **상태 세대 캐시**(Queen D-065 Q1 (a) · 계약 C6-5: 같은 세대·같은 `L`이면 지난 열쇠 문자열 재사용 — 열쇠 정의·SIM-T52 기대 불변). 명령 없는 반복은 보드가 안 바뀌어 열쇠 비용 ≈ 0(기대 — 전·후 측정으로 확인) |
+| 화면 몫(v0.5.2 — Queen D-063 CR-H3) | 화면은 디버거 `step_info_changed`를 구독하지 않고 **프레임마다 `get_step_info()`를 한 번** 당겨 쓴다 — 구독하면 디버거가 VM 단계마다 StepInfo(스냅숏 복사)를 만들어 **+4.5~6 µs/단계**(P3-M 측정 `PHASE3_NOTES_M.md` §4.1 ④; `get_step_info` 1번 = 4.5 µs). 실행 번호·발자국도 신호마다가 아니라 프레임마다 한 번 다시 그린다(P3-H N-H05) |
+| 측정 | T-6 마이크로 벤치(headless, CPU만이라 headless 결과도 유효) + BENCH-01 실행 중 프레임 시간. **v0.5.2 대기(VM-P5 — Queen D-064)**: BENCH-07 방법을 "tick 루프만(조립 비용 제외) + 최악 보드 forever 묶음"으로 바꾸는 일은 **P3-K의 전·후 측정이 끝난 뒤** 한다(지금 BENCH-07 `worst`는 짧은 실행의 조립 비용에 끌려 `frame_step_budget_low` 58이 나온다) — 그때 이 행·§7.1 BENCH-07·TEST_PLAN PB-T07 비교 기준을 함께 고친다(이력 새로 시작 표시) |
 
 ### 5.8 부팅·전환·메모리 예산
 
@@ -435,8 +440,8 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 | # | 정책 | 값(제안) | 확인 |
 |---|---|---|---|
-| SV-1 | **SubViewport 물리 픽셀 상한**(품질 프리셋별, §6 표): 계산한 크기 `w × h`가 상한 `P_max`를 넘으면 `render_scale_eff = render_scale × √(P_max ÷ (w × h))`로 **가로·세로를 같은 비율로** 줄인다(TextureRect가 늘려 보여 줌 — 4K에서 3D만 조금 부드러워지고 UI 글자는 물리 해상도 그대로). 상한은 창 크기·UI 배율·화면 배율이 바뀔 때마다(ADR-0020 100 ms 디바운스) 다시 계산 | `low` **1.0 MP** · `medium` **2.1 MP**(1920×1080 전체와 같은 양) · `high` **3.7 MP**(2560×1440) | PB-T10, PT-AB(4K·배율 1.5 행) |
-| SV-2 | **갱신 빈도**: ① 실행 중(RUNNING·STEPPING·WAITING·ENDING)·카메라 이동·보드 애니메이션 중 = 매 프레임(`UPDATE_ALWAYS`) ② 편집만 하는 동안(IDLE·끝 상태 — 보코 숨쉬기·구름 박자 표시만) = **30 Hz**(두 프레임에 한 번 `UPDATE_ONCE`. 품질 `high`는 편집 중에도 매 프레임 — §6 표, v0.5.1 Queen D-056 C-9: 이 줄이 정본이고 UI_UX_SPEC §4.6의 갱신 모드도 이것을 따른다), `reduce_motion`이면 상태가 바뀔 때만 ③ 화면을 덮는 모달(보상·설정·보호자 공간) 아래이거나 **트리 일시정지 중** = **갱신 멈춤**(`UPDATE_DISABLED` — 마지막 그림 유지. 일시정지 중엔 트윈도 멈춰 같은 그림이다, QD-11) | 위 | PB-T10, BENCH-01 편집 구간 `cpu_render_ms`·`gpu_util_pct` 비교 |
+| SV-1 | **SubViewport 물리 픽셀 상한**(품질 프리셋별, §6 표): 계산한 크기 `w × h`가 상한 `P_max`를 넘으면 `render_scale_eff = render_scale × √(P_max ÷ (w × h))`로 **가로·세로를 같은 비율로** 줄인다(TextureRect가 늘려 보여 줌 — 4K에서 3D만 조금 부드러워지고 UI 글자는 물리 해상도 그대로). 상한은 창 크기·UI 배율·화면 배율이 바뀔 때마다(ADR-0020 100 ms 디바운스) 다시 계산 | `low` **1.0 MP** · `medium` **2.1 MP**(1920×1080 전체와 같은 양) · `high` **3.7 MP**(2560×1440). **셈(v0.5.2 — Queen D-058 Q-C2c, P3-C N-C05)**: 1 MP = 10⁶ px(10진 — 2.1 MP ≈ 1920×1080 = 2,073,600). 상한을 넘으면 같은 비율로 줄인 뒤 **내림**(상한을 넘지 않게), 넘지 않으면 반올림, 한 변 ≥ 64 | PB-T10, PT-AB(4K·배율 1.5 행) |
+| SV-2 | **갱신 빈도**: ① 실행 중(RUNNING·STEPPING·WAITING·ENDING)·카메라 이동·보드 애니메이션 중 = 매 프레임(`UPDATE_ALWAYS`) ② 편집만 하는 동안(IDLE·끝 상태 — 보코 숨쉬기·구름 박자 표시만) = **30 Hz**(두 프레임에 한 번 `UPDATE_ONCE`. 품질 `high`는 편집 중에도 매 프레임 — §6 표, v0.5.1 Queen D-056 C-9: 이 줄이 정본이고 UI_UX_SPEC §4.6의 갱신 모드도 이것을 따른다), `reduce_motion`이면 상태가 바뀔 때만 — **그리고 크기 변경·퍼즐 3D 씬이 들어올 때·카메라가 바뀔 때(위에서 보기)도 한 번**(v0.5.2 — Queen D-061, P3-V N-V16: 상태 변화만이면 빈 회색이 남았다) ③ 화면을 덮는 모달(보상·설정·보호자 공간) 아래이거나 **트리 일시정지 중** = **갱신 멈춤**(`UPDATE_DISABLED` — 마지막 그림 유지. 일시정지 중엔 트윈도 멈춰 같은 그림이다, QD-11). **구현 해석(v0.5.2 — Queen D-058 Q-C2c, P3-C N-C04)**: "30 Hz" = 60 FPS의 두 프레임에 한 번 `UPDATE_ONCE`, 사이 프레임은 `UPDATE_DISABLED`로 **명시**(ONCE가 한 번 그린 뒤 스스로 꺼지는 엔진 동작에 기대지 않음 — headless에서 시험 가능). 트리 일시정지 = `NOTIFICATION_PAUSED`와 프레임마다 `get_tree().paused` 읽기 둘 다. ①의 "카메라 이동"에는 스테이지 시작 소개(1.2 s)도 든다(R-β B22) | 위 | PB-T10, BENCH-01 편집 구간 `cpu_render_ms`·`gpu_util_pct` 비교 |
 | FN-1 | **한글 글리프 사전 워밍**: 부팅 직후(메인 메뉴 뒤, 입력 가능 표식 뒤라 초기 로딩 시간에 넣지 않음) Core 카탈로그 현재 로케일 문장의 글자 집합 + 자주 쓰는 한글 음절(목록 = Phase 1에 카탈로그에서 뽑음)을 UI 글꼴 크기 단계별로 한 번 그려 글리프 캐시를 채운다. 모듈 문장은 월드 진입 로딩 화면에서 같은 방식 | 첫 글리프 지연 `first_glyph_ms` ≤ 16.7 ms(TX-6 기준 그대로) — 넘으면 OPT-6c(미리 굽기) | BENCH-10 |
 | FN-2 | **UI 배율 변경은 설정 화면에서만**(실행·전환 중에는 바꾸지 않음) + 바꾼 직후 FN-1 워밍을 다시 한다 — 재래스터 끊김이 아이가 보는 장면(퍼즐 실행·허브 이동)에서 나지 않게 | 배율 변경 직후 프레임 시간 스파이크 ≤ 2프레임 | BENCH-10 |
 | FN-3 | **MSDF(다채널 거리장) 검토**: `FontFile` MSDF는 크기와 무관하게 한 번 굽기라 배율 변경 재래스터가 없다 — 대신 작은 글자 선명도·한글 복잡 글자 모양·첫 생성 비용이 문제일 수 있다. FN-1·2로 기준을 못 맞추면 MSDF를 BENCH-10에서 비트맵과 비교해 채택 여부를 정한다(사용자 승인 대상 아님 — 성능 기법) | 비교 지표: `first_glyph_ms`, 글꼴 메모리, 48 px 이하 글자 스크린샷 사람 확인 | BENCH-10, U-PP-16 |
@@ -450,7 +455,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 | 항목 | `low` (첫 실행 기본, F-9) | `medium` (RD-NORMAL 권장) | `high` |
 |---|---|---|---|
-| 실시간 그림자 | 끔 + 발밑 원형 그림자(SH-4) | Directional 1개, 30 m, 2048 | PSSM 2분할, 50 m, 4096 |
+| 실시간 그림자 | 끔 + 발밑 원형 그림자(SH-4) | Directional 1개, 30 m(퍼즐 = 카메라 맞춤 거리 — §5.4 SH-3), 2048 | PSSM 2분할, 50 m(퍼즐 = 같은 규칙), 4096 |
 | 3D MSAA | 끔 | 2× | 4× |
 | 퍼즐 SubViewport `render_scale`(ADR-0020) | 0.75 | 1.0 | 1.0 |
 | 퍼즐 SubViewport **물리 픽셀 상한**(§5.10 SV-1 — 넘으면 같은 비율로 축소, 수정 라운드 2) | 1.0 MP | 2.1 MP | 3.7 MP |
@@ -458,7 +463,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 허브·메뉴 3D 해상도 배율(`Viewport.scaling_3d_scale`) | 0.75 | 1.0 | 1.0 |
 | 허브 소품 밀도(MultiMesh `visible_instance_count` 비율) | 60 % | 100 % | 100 % |
 | 소품 보이는 거리(`visibility_range_end`) | 40 m | 60 m | 80 m |
-| glow | 끔 | 끔 | 켬(약하게) |
+| glow | 끔 | 끔 | 켬(약하게) — **퍼즐 SubViewport는 품질과 상관없이 끔**(v0.5.2 — Queen D-058 Q-C1: P3-C 실측 high에서 퍼즐 화소 80.6 %가 순백, 같은 장면 glow 끔 = 0 %. 원인은 Compatibility SubViewport의 glow 합성으로 추정 — 더 파지 않음. 허브·메뉴(루트 뷰포트)는 그대로) |
 | 입자 양 | 50 % | 100 % | 100 % |
 | 프레임 제한 | vsync 켬 + `max_fps` 60 | 〃 | 〃 |
 | UI | 품질과 무관(글자 선명도 유지 — UI는 언제나 물리 해상도) | 〃 | 〃 |
@@ -489,6 +494,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | BENCH-10 | `font_warmup` (**Phase 1 첫 측정 · Phase 2 확정**, 수정 라운드 2 — AR3-017) | 한글 동적 폰트 비용: ① 냉시작·온시작 각각 메인 메뉴 → 처음 보는 문장 화면 10종(보호자 공간·도움말 등 긴 문장) 순회, 화면마다 첫 프레임 `frame_ms`·`first_glyph_ms` ② 설정에서 UI 배율 1.0 → 1.25 → 1.5 바꾼 직후 120프레임 `frame_ms` ③ FN-1 워밍 켬/끔 ④ (FN-3 필요 시) 비트맵 vs MSDF | 창 모드 | 화면당 3 s · 전체 180 s | §5.10 FN-1~3, TX-6 |
 
 - **대리 장면(v0.5 — P2-C N-C11)**: 퍼즐(BoardView = P3)·허브 견본 모듈(P4)이 없는 동안 BENCH-01·BENCH-02는 예산 표 최악 조건을 흉내 낸 절차 장면(`tests/performance/bench/bench_scenes.gd`, 결과 `settings.content = "standin"`)으로도 돈다 — **실제 장면 결과와 한 표에 섞지 않는다**(보고 양식에 칸). BENCH-00 빈 장면은 `content = "empty"`. 실행기 `tests/performance/bench/bench_runner.{gd,tscn}` 인수: `--bench=`·`--rep=`·`--quality=`·`--measurement=real_use|headroom`·`--warmup=`·`--window=`·`--bench-out=`·`--run-id=`·`--scene=`·`--render-scale=`·`--device-*`·`--build-*`. 장면 루트에 `bench_prepare(args)`·`bench_animate(t)`가 있으면 부른다.
+- **v0.5.2 퍼즐 실제 장면(P3-M — `PHASE3_NOTES_M.md` §5)**: BENCH-01 `--scene=res://tests/performance/bench/bench_puzzle.tscn` = 제품 셸(main.tscn + App.boot, 프로필 bench) + 견본 모듈 `perf_worst`(16×16·높이 0~9·엔티티 128, 메커닉 18종) + 퍼즐 화면(CodingEditorScreen·BlockEditor·BoardFrame SubViewport·PuzzleStage·절차 보코 리그) + 300노드 무한 반복 3배속(결과 `settings.content = "scene:…/bench_puzzle.tscn"`). BENCH-09 = 같은 장면의 방식 A(제품) / **방식 B(비교용 Mock** — 루트 뷰포트가 퍼즐 세계를 그리고 SubViewport 3D를 끔, 제품에 들어가지 않음). 제품 퍼즐에는 `vm_sim`·`editor` 계측 지점이 아직 없어 벤치가 `_process`를 끄고 같은 일을 대신 부른다(변경 요청 CR-M1 — 제품 계측 지점은 P3-J 몫).
 - 최악 견본 데이터는 `tests/performance/fixtures/modules/perf_worst/`(모듈 형식 그대로, **모듈 검증 FULL을 통과**해야 한다 — 비현실적인 데이터로 재지 않게). 벤치 빌드에만 들어간다(§2.2).
 - 대본 결정성: 카메라·보코 경로는 "측정 창 시작 뒤 경과 시간"의 함수로 정하고, 난수는 고정 시드(`AppConfig` 시드 — TEST_PLAN §1.3). `--fixed-fps`는 **쓰지 않는다**(실시간 동기화를 꺼서 FPS 측정을 망친다 — B5-E7 도움말 문구).
 
@@ -625,7 +631,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 지표 | `frame_ms_p50`·`frame_ms_p95`·`fps_avg`·`low1_fps`(실사용 측정) + 여유 측정 `frame_ms_p50`(vsync 끔), `video_mem_peak_mib`, `draw_calls_med`, `subviewport_px`(실제 렌더 타깃 물리 크기 — SV-1 상한 적용 확인)·`subviewport_update_hz`(SV-2), `own_world_3d`에서 조명·그림자·안개가 기대대로인지 스크린샷 비교(ADR-0020 위험 항목) |
 | 판정 | `Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B의 frame_ms_p50`(여유 측정, 5회 중앙값끼리). **RD-LOW에서 Δ ≥ +10 %이면 ADR-0020을 다시 연다**(재검토 조건 그대로). Δ < +10 %이면 A 유지. p95도 같은 방향인지 함께 보고 |
 | 기기 | **판정은 RD-LOW**(또는 사용자가 합의한 대체 환경 — PRD Q-01). M4에서도 같은 절차를 돌려 절차를 검증하고 값은 "(실측 M4, 기준 기기 아님)"으로 남긴다. RD-LOW가 없으면 Phase 3 보고서의 이 항목은 **"판정 불가 — A 유지(기본안), P7 RD-LOW 측정에서 재판정"** 으로 적고 해소 계획(어느 기기로 언제)을 함께 적는다. 이 항목은 **P3 보고서 필수 항목**(보고형 — TEST_PLAN §6.2 P3 행·§6.4, PRD CHG-16): 행이 4값 판정과 함께 있으면 보고 의무는 다한 것이고 그 안의 판정 불가는 REQ-UI-906 저사양 조건을 "미확인"으로 남겨 매 Phase 보고서의 미해결 목록에 다시 나온다. 행이 없으면 미실행 — 조용히 건너뛰지 않는다(R2-022) |
-| 기록 | `docs/release/perf/<날짜>_<device_id>_P3_puzzle_view_ab.md` (§10.2 형식 + A/B 표) |
+| 기록 | `docs/release/perf/<날짜>_<device_id>_P3_puzzle_view_ab.md` (§10.2 형식 + A/B 표). **v0.5.2 지금 기록**: M4 참고 `2026-12-07_M4-DEV_P3_puzzle_view_ab.md` — **판정 불가, A 유지(기본안), 기준 저사양 기기에서 재판정**(Queen D-064 Q-M3 — Windows zip 실행은 사람 몫). M4 Δ p50(여유 측정, 1920 창) = 실행 중 low +1.4 % · medium +6.6 % · 편집만 low +8.8 % · medium +6.3 %. 1366×768·3840×2160 UI 배율 1.5·실사용 A/B는 **미측정**(보고서 A/B 표에 행으로 남김) |
 
 ---
 
@@ -719,14 +725,14 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 1 | Compatibility Renderer 사용 | OPT-1a 모든 플랫폼 `gl_compatibility`, 플랫폼별 덮어쓰기 금지(ADR-0001) · OPT-1b macOS 드라이버 opengl3 유지, RD-MAC-LOW 측정 뒤 ANGLE 재평가 | P1 / P7 | TEST_PLAN PS-T02 / P7 측정 |
 | 2 | Low Poly 모델 사용 | OPT-2a 자산 삼각형 상한(§5.2) · OPT-2b 플랫 셰이딩(정점 법선 분리 대신 면 법선 — 정점 수와 균형) · OPT-2c 먼 소품 `visibility_range_end`(MM-7) · OPT-2d 월드맵 섬은 축소 전용 메시 | P2 | PB-T01, asset_check |
 | 3 | 가벼운 텍스처 사용 | OPT-3a 3D는 텍스처 없이 팔레트 색(TX-1) · OPT-3b VRAM 압축·밉맵 · OPT-3c UI 아틀라스·SVG 굽기 배율 2.0 · OPT-3d 썸네일 512×288 비동기 로드 | P2 / P4 | PB-T02 |
-| 4 | 복잡한 실시간 그림자 최소화 | OPT-4a 품질별 그림자(§5.4), `low` 기본 끔 · OPT-4b 발밑 원형 가짜 그림자 · OPT-4c 그림자 거리 최소, 퍼즐 20 m | P2 | PB-T04·T06, BENCH-01·02 low/medium 비교 |
-| 5 | 무거운 후처리 효과 사용 금지 | OPT-5a 금지 목록(§5.5) 정적 검사 · OPT-5b glow는 high만 | P2 | PB-T03 |
+| 4 | 복잡한 실시간 그림자 최소화 | OPT-4a 품질별 그림자(§5.4), `low` 기본 끔 · OPT-4b 발밑 원형 가짜 그림자 · OPT-4c 그림자 거리 최소, 퍼즐 = 카메라 맞춤 거리(v0.5.2 — §5.4 SH-3) | P2 | PB-T04·T06, BENCH-01·02 low/medium 비교 |
+| 5 | 무거운 후처리 효과 사용 금지 | OPT-5a 금지 목록(§5.5) 정적 검사 · OPT-5b glow는 high만(퍼즐 SubViewport는 끔 — v0.5.2 §6) | P2 | PB-T03 |
 | 6 | 리소스 캐싱 | OPT-6a ResourceManager 범위 캐시(`core`/`world`/`stage`, ARCHITECTURE §7.3) — 같은 경로 두 번 요청 = 같은 인스턴스 · OPT-6b 월드 진입은 스레드 로딩(`load_threaded_request`) + 전환 연출로 가림 · OPT-6c 자주 쓰는 한글 글리프 미리 굽기(첫 글리프 지연이 클 때) · OPT-6d **셰이더 미리 데우기**: 부팅 직후 메뉴 뒤에서 주요 재질을 한 번씩 그려 셰이더 캐시를 채움(냉시작 첫 진입 끊김이 클 때 — B5-E5 냉/온 5배 차이 참고) · OPT-6e Core 공용 자산은 메인 메뉴 표시 **뒤** 배경으로 로드(초기 로딩 단축) | P1 / P4 / P7 | LK-T08·T09, PT-01, BENCH-08 냉/온 |
 | 7 | 불필요한 노드 생성 최소화 | OPT-7a 보드 타일·반복 엔티티·허브 소품 MultiMesh(MM-1~5) · OPT-7b 블록 위젯 재사용 풀(NODE-2, 필요 시) · OPT-7c 칸마다 충돌체 만들지 않음(퍼즐은 시뮬레이션이 판정 — D-005, 물리 없음) | P3 / P7 | PB-T05, `node_count` 예산 |
 | 8 | 필요 없는 오브젝트 비활성화 | OPT-8a 가려진 UI 화면 처리 중지(OFF-1) · OPT-8b 화면 밖 NPC·장식 처리 중지(OFF-2) · OPT-8c 퍼즐 진입 시 허브 해제(OFF-3) · OPT-8d 포커스 잃으면 프레임 낮춤(OFF-5) · OPT-8e 정적 메뉴 저전력 모드 검토(OFF-6) | P2 / P6 / P7 | LK-T07, 수동 확인 |
 | 9 | 월드 전환 시 리소스 정리 | OPT-9a `release_scope("world:<이전>")` + `queue_free` · OPT-9b 트윈은 노드에 묶음(ARCHITECTURE §6.4) · OPT-9c 이벤트 구독은 메서드 Callable만(ARCHITECTURE §4.4) · OPT-9d `has_cached` 기반 잔존 검사(B5-E6) | P1(구조) / P7(측정) | LK-T01~T06, PT-01·05 |
 | 10 | CPU/GPU 사용량 모니터링 | OPT-10a 개발용 성능 오버레이(T-10) — **CPU 시간(프로세스·물리·스크립트·렌더)·GPU 시간** 행 · OPT-10b BokoLog `perf` 범주 + 표식 줄(T-2) · OPT-10c 벤치 JSON(§7.2) **CPU/GPU 필드** + OS 샘플러 `proc_cpu_pct`·`gpu_util_pct` + 판정 스크립트 · OPT-10d PT-06 프로파일·병목 목록(에디터 프로파일러 T-7, `gpu_bound_sweep` — Compatibility에서 `--gpu-profile`은 값 없음, F4-E6)(PERF-017) | P2 / P7 | PB-T08·T09, PT-06, §1.3 게이트 연결(REQ-PERF-009·017) |
-| + | (원문 외 — 실행 엔진) | OPT-11a `frame_step_budget` 기기 측정 조정(§5.7) · OPT-11b 시간 상한 병행(AP-PP-3) · OPT-11c 퍼즐 SubViewport `render_scale` 품질 손잡이(ADR-0020) · **OPT-11d SubViewport 물리 픽셀 상한·편집 중 30 Hz·모달 아래 멈춤(§5.10 SV-1·2)** · **OPT-11e 한글 글리프 워밍·배율 변경 위치 제한·MSDF 검토(§5.10 FN-1~3)** | P1(FN) · P3 / P7 | BENCH-07, BENCH-01, BENCH-09, BENCH-10, PB-T10 |
+| + | (원문 외 — 실행 엔진) | OPT-11a `frame_step_budget` 기기 측정 조정(§5.7) · OPT-11b 시간 상한 병행(AP-PP-3 — **v0.5.2 채택**: `frame_time_cap_ms` 2.0, P3) + 무한 반복 열쇠 상태 세대 캐시(C6-5, P3) · OPT-11c 퍼즐 SubViewport `render_scale` 품질 손잡이(ADR-0020) · **OPT-11d SubViewport 물리 픽셀 상한·편집 중 30 Hz·모달 아래 멈춤(§5.10 SV-1·2)** · **OPT-11e 한글 글리프 워밍·배율 변경 위치 제한·MSDF 검토(§5.10 FN-1~3)** | P1(FN) · P3 / P7 | BENCH-07, BENCH-01, BENCH-09, BENCH-10, PB-T10 |
 
 ---
 
@@ -740,17 +746,17 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | U-PP-02 | 일반 PC 기준 사양(PRD Q-21) | §4.1 RD-NORMAL 초안 | **사용자** |
 | U-PP-03 | FPS 판정에 `low1_fps ≥ 0.8 × 목표`를 더하는가(원문은 평균 FPS만 — 더 엄격한 해석) | 더한다(끊김이 아이 경험을 해침). 사용자가 원하면 `fps_avg`만으로 판정하고 `low1_fps`는 보고만 | 사용자 |
 | U-PP-04 | 초기 로딩·월드 전환 수치 목표(PRD I-23) | 잠정 추정값(§1.1·§5.8) → P1·P4 첫 측정 뒤 확정 제안 | B5(측정 후) · 사용자 |
-| U-PP-05 | `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 UI(2D) 그리기가 포함되는가 | Phase 2에 UI 숨김/보임 둘 다 재서 확정 | Phase 2 실측 |
+| U-PP-05 | `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 UI(2D) 그리기가 포함되는가 | Phase 2에 UI 숨김/보임 둘 다 재서 확정 — **v0.5.2 해소: 포함한다**(P3-M 실측 M4 Compatibility — 퍼즐 low 실행 중 849 = 2D 630 + 3D 219). SC-PUZZLE draw call 예산 = 3D 몫(Queen D-065 Q5 (a)), 2D UI는 따로 한 행(§5.1) | P3 실측(완료) |
 | U-PP-06 | 첫 실행 자동 품질 감지 | v1 범위 밖(기본 `low`, 보호자가 올림) | 사용자 |
 | U-PP-07 | Compatibility에서 `scaling_3d_scale`·MSAA 동작 | §6 표 그대로, 안 되면 칸 제거 — **v0.5 부분 해소**: 둘 다 적용됨(P2 M4 실측) → 칸 유지. low 배율 0.75가 M4에서 1.0보다 느림 → low 값은 Windows 기준 기기 측정 뒤(Queen Q-D3, §6 표 아래) | Phase 2 실측(완료) · 기준 기기 측정 |
 | U-PP-08 | 장시간 실행 시간(2 h)과 누수 기울기 기준 | §8 PT-05 값, 첫 측정 잡음 보고 조정 | B5 |
 | U-PP-09 | 외부 CI 러너(AP-4) 사용 | 쓰지 않음(외부 서비스) — 사용자가 원하면 선택 | 사용자 |
 | U-PP-10 | 보호자 공간에 "호환 그래픽 모드(ANGLE)" 노출(UI_UX U-UX-17) | P7 측정 전까지 노출 안 함 | P7 측정 → B4·사용자 |
-| U-PP-11 | `frame_step_budget` 저사양 값(CODING_ENGINE U-CE-06) | §5.7 조정식 | P3·P7 실측 → B1 |
+| U-PP-11 | `frame_step_budget` 저사양 값(CODING_ENGINE U-CE-06) | §5.7 조정식. v0.5.2: 시간 상한 2.0 ms(AP-PP-3 채택)가 저사양에서도 프레임을 묶으므로 이 값은 "한 프레임에 보이는 단계 수" 조정으로만 남는다 | P3·P7 실측 → B1 |
 | U-PP-12 | 벤치 빌드에 `tests/performance/` 포함·`bench` 기능 태그 방식(§2.2) | 채택 — **해소**(ARCHITECTURE v0.3 §10.2에 반영됨) | A2(ARCHITECTURE 내보내기 규칙) |
 | U-PP-13 | **GPU 시간을 잴 수 없는 기기·렌더러의 GPU 모니터링 방법**(원문 §10 「CPU/GPU 사용량 모니터링」) — F4-E1: Compatibility(macOS M4, opengl3·ANGLE)에서 `viewport_get_measured_render_time_gpu` = 0 | GPU 칸 "미지원" + 대체 지표 OS GPU 사용률(`gpu_util_pct`)·해상도 스윕(`gpu_bound_sweep`)으로 GPU 사용을 본다. 지표를 바꾸는 것이므로 Phase 2 실측 보고와 함께 **원문 대비 변경으로 사용자 확인**(PRD REQ-PERF-009 — PRD §6.2 변경 표 등록은 PRD 작성자·Queen). 답이 없으면 대체 지표를 **추가로** 적되 GPU 행을 빼지 않는다(축소 기본값 금지) | **사용자** (Phase 2 보고 시) |
 | U-PP-14 | Windows·Linux 네이티브 opengl3에서 GPU 타이머·`--gpu-profile`·OS GPU 사용률 카운터가 실제로 값을 주는가 | 엔진 소스상 데스크톱 GL은 타임스탬프 질의를 낸다(F4-E1) → 값이 나올 것으로 추정 | Phase 2(그 OS 기기가 있으면) / P8 실측 |
-| U-PP-15 | 퍼즐 SubViewport 물리 픽셀 상한 값(§5.10 SV-1 — `low` 1.0 · `medium` 2.1 · `high` 3.7 MP)과 편집 중 갱신 30 Hz | 제안값으로 시작 → PT-AB(P3)·RD-LOW(P7)로 확정 | P3·P7 실측 → B5 |
+| U-PP-15 | 퍼즐 SubViewport 물리 픽셀 상한 값(§5.10 SV-1 — `low` 1.0 · `medium` 2.1 · `high` 3.7 MP)과 편집 중 갱신 30 Hz | 제안값으로 시작 → PT-AB(P3)·RD-LOW(P7)로 확정. v0.5.2: M4 1920 창에서 A의 SubViewport = low 0.40 MP · medium 0.71 MP — 상한이 걸리지 않음(4K 행 미측정), 편집만 갱신 프레임 비율 0.50(여유 측정 — 실사용 60 FPS 상한에서 30 Hz) | P3·P7 실측 → B5 |
 | U-PP-16 | 한글 폰트 MSDF 채택(§5.10 FN-3) | 비트맵 + 워밍(FN-1·2)으로 시작, 기준(`first_glyph_ms` ≤ 16.7 ms·배율 변경 스파이크 ≤ 2프레임)을 못 맞추면 BENCH-10 비교로 결정 | P1·P2 실측 → B5·B4(글자 선명도 확인) |
 
 ### 12.2 브리프 변경 제안 (Queen 검토)
@@ -767,7 +773,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 |---|---|---|---|---|
 | AP-PP-1 | ARCHITECTURE §10.1 | `presentation/app/debug/` 폴더(PerfSampler·성능 표시 오버레이 — `DebugRoot` 자식)를 디렉터리 표에 추가 | 계측 코드의 자리. presentation이라 `Performance`·`Time` 사용 허용 | **반영됨**(ARCHITECTURE v0.3 §7.1 `DebugRoot`·§10.1 `presentation/app/debug/`) |
 | AP-PP-2 | ARCHITECTURE §8 BokoLog · MODULE_SYSTEM §8.1 | 사용자 인수 `--perf-marks`(표식 줄을 표준 출력에도 씀)는 **릴리스 빌드에서도 허용**(동작 변화 없음). `--bench=<id>`·`--bench-out=<path>`는 `bench` 기능 태그 빌드에서만 | 릴리스 빌드 부팅 시간 측정(§2.2) | **반영됨**(ARCHITECTURE v0.3 §8 성능 표식·벤치 인수) |
-| AP-PP-3 | CODING_ENGINE §6.7 (B1) | `tick()` 단계 예산에 **시간 상한**(기본 2.0 ms, `ClockPort`) 병행 — 결정성 영향 없음(DET-4) | 저사양에서 프레임 예산 보장 | **보류**(CODING_ENGINE §6.7·§14.4 — BENCH-07(P3)에서 단계 예산만으로 부족하면 다시 연다) |
+| AP-PP-3 | CODING_ENGINE §6.7 (B1) | `tick()` 단계 예산에 **시간 상한**(기본 2.0 ms, `ClockPort`) 병행 — 결정성 영향 없음(DET-4) | 저사양에서 프레임 예산 보장 | ~~보류~~ → **채택**(v0.5.2 — Queen D-064 M1: P3-M 측정에서 단계 예산만으로 부족(최악 109.6 ms/프레임) · D-065 Q2 (a)·계약 C6-4 `ExecutionLimits.frame_time_cap_ms` 제품 2.0, headless 0. CODING_ENGINE §6.7·K-19·§14.4 본문은 P3-L) |
 | AP-PP-4 | ARCHITECTURE §7.3 · ResourceManager | 범위별 로드 횟수 카운터·`list_scope(scope)` 조회(테스트·PT-01 계측용, 디버그·벤치 빌드) | "Core 리소스 재로드 0", "이전 월드 참조 0" 판정 | **반영됨**(ARCHITECTURE v0.3 §5.9 `list_scope()`·`get_load_counts()`, §7.3) |
 | AP-PP-5 | ARCHITECTURE §10.2 내보내기 | 프리셋 `bench_windows`·`bench_linux`·`bench_macos`(릴리스 템플릿 + `custom_features="bench"` + `tests/performance/*` 포함) | §2.2 | **반영됨**(ARCHITECTURE v0.3 §10.2 — 이름 같음 확인) |
 | AP-PP-6 | DATA_MODEL §12.4 Settings | `display.quality` 값의 뜻 = 이 문서 §6 표로 링크 | 정본 위치 | **반영됨**(DATA_MODEL v0.3 §12.4) |
@@ -784,6 +790,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-11-29 | 0.4 | **좁은 재검증 V1 대응 — AR3-201~205(V1)**(수정자 G4 — 이 문서 몫 = AR3-205 표기만): BoKo 로거 이름 `Logger` → **`BokoLog`**(Godot 4.5+ 네이티브 `Logger`와 겹쳐 `class_name Logger`는 파싱 오류 — ARCHITECTURE v0.7 §5.10). `perf` 범주·표식 줄·ERROR 줄 수를 말하는 7곳을 고침. 지표·예산·절차 변경 없음 | G4 |
 | 2026-12-05 | 0.5 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조 — 지표 정의·예산 값·반복 수·판정 규칙 불변, 구현 세부·실측·Queen 결정 기록, 항목별 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §1.2 `player_ms` 연결(N-D11)·`gpu_util_pct` 샘플러 0 = 미측정(B-02) · §1.3 오버레이 = 디버그·벤치 프로필, 측정 중엔 없음(Q-C1) · §2.1 T-1 위치 `presentation/app/perf/`(N-C01)·T-4 `tests/performance/launcher/`(Q-C4)·T-5 = P2 요약 도구·T-10 위치 · §2.2 벤치 빌드 시작 씬 = `override.cfg`(Q-C2) · §2.3 조건 기다림·실행 파일 이름 셈·런처 인수·`--plan full` 23회·측정 행렬 `run_matrix.sh` 146회·허브 여유 배율 1.0 명시(E-7·B-09·B-10·N-D13·N-FX2-05) · §3.1 MC-1·MC-2 어기면 칸 · §3.2 M4 vsync 상한 약 40 FPS·창 크기 실측(N-D12·Q-D2) · §5.2 검사 상한 ↔ GAME_DESIGN 디자인 목표·P2 실측·asset_check 사본(N-A02·N-C09) · §5.3 TX-2 SVG 위반(Q-C3) · §5.4 적용 그룹·PB-T04 판정·Compatibility sRGB 패스 합성과 햇빛 색 맞추기·필터·바이어스·분할(N-C06·N-C08·V-1) · §5.5 검사 범위·바이너리 씬(B-07·Q-FX2-2) · §6 U-PP-07 결과·low 배율(Q-D3)·적용 범위(N-C07) · §7.1 BENCH-02 실제 장면·대리 장면·실행기 인수(N-C11·P2-D) · §7.2 더한 칸·빌드 출처(Q-C4·B-08) · §12.1 U-PP-07 부분 해소 | P2-H(Queen 배정) |
 | 2026-12-07 | 0.5.1 | **Phase 3 착수 계약**(반영 P3-S(Queen 배정) — `docs/phase-reports/PHASE3_PLAN.md`): **Q-M1** §3.1 MC-2 — macOS도 Windows처럼 측정 전 10 s 평균 시스템 CPU 사용률 ≤ 15 %(Linux는 1분 load 그대로)·§2 절차 1) 문구 · **Queen D-056 C-9** §5.10 SV-2 ② 품질 `high`는 편집 중 매 프레임(§6 표와 일치 — SV-2가 정본) · **C-14** §7 BENCH-07 = 측정 실행 1,000회, C6의 PB-T07 = 100회 기록 전용. 지표·예산·반복 수·판정 규칙 불변. 런처 구현은 P3-D | P3-S(Queen 배정) |
+| 2026-12-08 | 0.5.2 | **Queen D-065**(Phase 3 단계 6 정본 맞춤 — 결정 D-058·D-061·D-063·D-064·D-065, 반영 P3-N(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`): **§5.7 AP-PP-3 채택**(계약 C6-4 `ExecutionLimits.frame_time_cap_ms` 제품 2.0·headless 0 — D-064 M1 결함 승격의 근거 P3-M 실측 109.6 ms/프레임)·현재 기본 행을 제품 실측으로·무한 반복 열쇠 세대 캐시(C6-5)·화면 몫 = 프레임마다 `get_step_info()` 1번(CR-H3)·VM-P5 BENCH-07 방법 변경 = P3-K 전·후 측정 뒤(대기) · §0.2 F-4 = 시제품 값 표시 + 제품 실측 · **§5.1 SC-PUZZLE draw call = 3D 몫 + 2D UI 따로 한 행**(Q5 (a))·U-PP-05 해소(2D 포함 — M4 실측 630 + 219) · §5.4 SH-3·§6·§11 OPT-4c 퍼즐 그림자 거리 = 카메라 맞춤·재계산(Q-C1·R-β B23)·§6 glow 퍼즐 SubViewport 끔·OPT-5b · §5.10 SV-1 셈(10⁶·내림·한 변 ≥ 64)·SV-2 30 Hz 구현 해석·움직임 줄이기 ONCE 조건(크기·씬·카메라 — N-V16)·소개 카메라 = ①(Q-C2c·D-061·R-β B22) · §2.3 런처 인수·conditions.json MC-2 칸·P3 퍼즐 인수·`frames_drawn`·Windows 주기 20 s(Q18 b)(D-058 P3-D 요청 4) · §7.1 퍼즐 실제 장면·방식 B Mock · §8 PT-AB 지금 기록(판정 불가 — A 유지) · §12.1 U-PP-11·15 · §12.3 AP-PP-3 상태. 예산 값·반복 수·판정 규칙 불변(SC-PUZZLE은 뜻만 정함) | P3-N(Queen 배정) |
 
 ---
 

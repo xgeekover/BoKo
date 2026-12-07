@@ -30,6 +30,12 @@
    PCK SHA-256)를 옮긴다. `source`가 `args`·`none`이거나 도구가 "빌드 섞임"·"빌드 모름"을 적었으면 그대로 적고 판정 칸은 판정 불가(MC-6).
 8. **CPU 사용률 정규화**: `proc_cpu_pct_norm`은 측정한 기기의 논리 코어 수로 나눈 값이다(도구의 "CPU 정규화" 줄 — 결과 `device.threads`).
    그 줄이 "코어 수 기록 없음"이면 norm 칸은 "—(코어 수 기록 없음)".
+9. **조건 칸 이름·런처 인수**(v0.5.2 PERFORMANCE_PLAN §2.3 — Queen D-058, P3-D 요청 4): MC-2 줄은 `conditions.json`의 칸을 그대로 옮긴다 —
+   macOS·Linux(`run_bench.sh`) `mc2_metric`(`cpu_pct_10s` | `load_1m`) + macOS `cpu_load_pct_10s_before`·`load_max_pct`·`cpu_sample_s`(기록만 `load_avg_1m_record`)
+   · Linux `load_avg_1m_before`·`load_max` / Windows(`run_bench.ps1`) `cpu_load_pct_10s_before`·`load_max_pct`·`load_ok`. 명령 칸의 런처 인수 이름:
+   `--cpu-max-pct`·`--cpu-sample-s`(macOS)·`--load-max`(Linux)·`-LoadMaxPct`·`-McWaitS`·`-McPollS`(Windows). 시험 전용 `--cpu-override`·`--load-override`·
+   `--mc2-metric`·`--process-list-file`이 명령에 있으면 **측정 기록이 아니다**(시험 실행). P3 퍼즐 측정은 `--layout`·`--puzzle-mode`(+ 실행기 `--puzzle-program`)·
+   `run_matrix.sh --plan p3`·`run_bench.ps1 -Plan p3`를 그대로 적고, 창 모드 값은 도구의 "창 그리기 부족"(결과 `frames_drawn` < 측정 프레임 90 %) 줄을 확인한다.
 
 | 항목 | 값 |
 |---|---|
