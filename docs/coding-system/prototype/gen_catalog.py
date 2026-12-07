@@ -89,7 +89,7 @@ blk("repeat_times", "control", "loop", "none", 2, ["loops"],
 blk("repeat_until", "control", "loop", "none", 2, ["loops", "conditionals"],
     {"kind": "control", "op": "repeat_until"}, "c_block",
     slots=[expr("condition", "boolean"), body()],
-    names=("~할 때까지 반복", "Repeat until",
+    names=("될 때까지 반복", "Repeat until",
            "조건이 '예'가 될 때까지 안의 블록을 되풀이해요. 처음부터 '예'면 한 번도 하지 않아요.",
            "Repeats the blocks inside until the condition is yes. If it is yes at the start, it does nothing."))
 blk("repeat_forever", "control", "loop", "none", 2, ["loops"],
@@ -119,7 +119,7 @@ blk("sense_item", "sensor", "condition", "boolean", 3, ["conditionals"],
            "Yes if there is something to pick up underfoot (gem, key, package, fuel)."))
 blk("sense_goal", "sensor", "condition", "boolean", 3, ["conditionals"],
     {"kind": "sensor", "sensor": "goal"}, "hexagon",
-    names=("목표에 도착했나?", "At the goal?", "목표 칸 위에 있거나, 미션 목표를 모두 이뤘으면 '예'예요.",
+    names=("목표에 왔나?", "At the goal?", "목표 칸 위에 있거나, 미션 목표를 모두 이뤘으면 '예'예요.",
            "Yes if Boko is on a goal tile or every mission goal is done."))
 # ---------- L4 ----------
 blk("function_define", "function_define", "function", "none", 4, ["functions"],
