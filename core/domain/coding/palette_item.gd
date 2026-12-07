@@ -1,6 +1,6 @@
 class_name PaletteItem
 extends RefCounted
-## [P3 단계 0 스텁 — 값 객체, 구현 P3-A] 화면에 보일 팔레트 항목 하나(CODING_ENGINE §2.2·§2.6, BlockRegistry.build_palette).
+## 값 객체 — 화면에 보일 팔레트 항목 하나(CODING_ENGINE §2.2·§2.6, 채우는 곳 BlockRegistry.build_palette — P3-A 단계 2).
 
 var block_id: StringName = &""
 var category: StringName = &""

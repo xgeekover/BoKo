@@ -3,7 +3,7 @@
   "schema_version": 1,
   "locale": "ko",
   "namespace": "core",
-  "note": "블록 이름·한 줄 설명·학습 가이드 설명·입력칸 라벨(DATA_MODEL §3.2 core.block.*). 이름·설명 원문 = CODING_ENGINE §1.3 — 한 줄 설명은 UI_UX_SPEC §1.3 상한 30자를 넘으면 첫 문장(또는 P3 척추 축약), 전문은 help. 입력칸 라벨 = P3 척추 초안. 문구 최종은 UI_UX_SPEC 톤(D-035)·글자 수 검사(UX-A07).",
+  "note": "블록 이름·한 줄 설명·학습 가이드 설명·입력칸 라벨(DATA_MODEL §3.2 core.block.*) + 함수 프리셋 이름(core.func.preset_a~h — GAME_DESIGN §8.5, Queen D-057 Q-7). 이름·설명 원문 = CODING_ENGINE §1.3(v0.4.2 CR-19 — 이름 ≤ 8자), 한 줄 설명 = §1.5 규칙(30자 넘으면 첫 문장, 첫 문장도 넘으면 §1.5 표의 줄인 문장), 전문은 help. 입력칸 라벨 = P3 척추 초안. 문구 최종은 UI_UX_SPEC 톤(D-035)·글자 수 검사(UX-A07).",
   "messages": {
     "core.block.compare_equal.desc": "두 숫자가 같으면 '예'예요.",
     "core.block.compare_equal.help": "두 숫자가 같으면 '예'예요.",
@@ -69,13 +69,13 @@
     "core.block.repeat_times.name": "N번 반복",
     "core.block.repeat_until.desc": "조건이 '예'가 될 때까지 안의 블록을 되풀이해요.",
     "core.block.repeat_until.help": "조건이 '예'가 될 때까지 안의 블록을 되풀이해요. 처음부터 '예'면 한 번도 하지 않아요.",
-    "core.block.repeat_until.name": "~할 때까지 반복",
+    "core.block.repeat_until.name": "될 때까지 반복",
     "core.block.sense_blocked.desc": "바로 앞 칸으로 걸어갈 수 없으면 '예'예요.",
     "core.block.sense_blocked.help": "바로 앞 칸으로 걸어갈 수 없으면 '예'예요. 벽·바위·닫힌 문·구멍·물·높이가 다른 칸이 그래요.",
     "core.block.sense_blocked.name": "앞이 막혔나?",
     "core.block.sense_goal.desc": "목표 칸 위거나 목표를 다 이뤘으면 '예'예요.",
     "core.block.sense_goal.help": "목표 칸 위에 있거나, 미션 목표를 모두 이뤘으면 '예'예요.",
-    "core.block.sense_goal.name": "목표에 도착했나?",
+    "core.block.sense_goal.name": "목표에 왔나?",
     "core.block.sense_item.desc": "발밑에 주울 것이 있으면 '예'예요.",
     "core.block.sense_item.help": "발밑에 주울 수 있는 것(보석·열쇠·소포·연료)이 있으면 '예'예요.",
     "core.block.sense_item.name": "아이템 위인가?",
@@ -103,6 +103,14 @@
     "core.block.variable_set.name": "변수 정하기",
     "core.block.wait.desc": "그 자리에서 한 박자 쉬어요.",
     "core.block.wait.help": "그 자리에서 한 박자 쉬어요.",
-    "core.block.wait.name": "기다리기"
+    "core.block.wait.name": "기다리기",
+    "core.func.preset_a": "별",
+    "core.func.preset_b": "달",
+    "core.func.preset_c": "구름",
+    "core.func.preset_d": "무지개",
+    "core.func.preset_e": "잎",
+    "core.func.preset_f": "방울",
+    "core.func.preset_g": "로켓",
+    "core.func.preset_h": "물고기"
   }
 }

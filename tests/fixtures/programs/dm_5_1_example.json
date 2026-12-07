@@ -1,0 +1,40 @@
+{
+  "format": "boko.program",
+  "schema_version": 1,
+  "next_node_seq": 6,
+  "variables": [],
+  "functions": [],
+  "main": [
+    {
+      "node_id": "n1",
+      "block_id": "move_forward",
+      "params": {
+        "steps": 2
+      }
+    },
+    {
+      "node_id": "n2",
+      "block_id": "turn_right"
+    },
+    {
+      "node_id": "n3",
+      "block_id": "jump"
+    },
+    {
+      "node_id": "n4",
+      "block_id": "repeat_times",
+      "params": {
+        "count": 3
+      },
+      "body": [
+        {
+          "node_id": "n5",
+          "block_id": "move_forward",
+          "params": {
+            "steps": 1
+          }
+        }
+      ]
+    }
+  ]
+}
