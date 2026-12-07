@@ -8,13 +8,13 @@
 
 | # | 일 | 상태 | 커밋 |
 |---|---|---|---|
-| 1 | 목록 W3 행 항목 | 진행 중(§2.1) | |
+| 1 | 목록 W3 행 항목 | **완료**(§2.1 — 보류 1 · 해당 없음 3) | 여러 |
 | 2 | C6-7 R-14 강화(규칙·견본·LC-T16) | **완료** | `04870f6` |
 | 3 | CR-M5 C6 2,400 s(한 커밋) | **완료** | `257b027` |
 | 4 | M1 고친 뒤 측정 | headless **완료**(§3) · 창 BENCH-01 여유 측정 = 대기(벤치 빌드와 함께) | `98c4720` · `8a89e86` |
-| 5 | VM-P5 BENCH-07 방법 · PB-T07 · 정본 수치 | 대기 | |
-| 6 | R-β 변이 18 다시 돌리기 | 대기 | |
-| 7 | D3 검사 도구 규칙(CR-J5) | 대기 | |
+| 5 | VM-P5 BENCH-07 방법 · PB-T07 · 정본 수치 | 도구·PB-T07·TP·PP **완료** · CE 수치 = 항목 8 | `9459ef8` · `0c895f2` · `d7baa07` |
+| 6 | R-β 변이 18 다시 돌리기 | **완료 — 18/18 잡힘**(§5.2) | — |
+| 7 | D3 검사 도구 규칙(CR-J5) | **완료**(+ CR-F4 — 결함 K-D1 드러남, §2.4) | `62e3d54` |
 | 8 | 정본 마무리(D-066) | 대기 | |
 | 9 | S-OBS | **완료** | `7d4138f` |
 | 10 | Windows 측정 zip | 대기 | |
@@ -27,16 +27,16 @@
 |---|---|---|---|
 | 3 | R-A3(R-14 규칙·견본) | 아래 2.2 | 완료 |
 | 18 | R-D6(문서 갈래) | Q4 = (a)(시험 갈래 — P3-I가 SC-T18을 실제 컨트롤러 보고서로) → TEST_PLAN SC-T18 문구 "EC-T18·T19의 보고서" 그대로가 맞다 | 해당 없음(문구 불변) |
-| 24 | VM-P5 · CR-M3 | (진행) | 대기 |
+| 24 | VM-P5 · CR-M3 | 아래 2.5 | 완료 `9459ef8` · `0c895f2` |
 | 25 | M1-측정 | §3 | headless 완료 |
 | 28 | CR-M5 · C-15 | TEST_PLAN §4.1 C6 행 2400 s(+ 변경 이력 0.7.9) · `ci_pipeline.py` `TIMEOUTS["C6"]` · `run_tests.sh` 기본값·머리 주석 — 한 커밋 | 완료 `257b027` |
 | 29 | W1-TO | 지시대로 바꾸지 않음(잠금 풀린 화면 실측 뒤 — Queen 게이트) | 보류 |
-| 69 | V-REQ5(json 갈래) | (진행) | 대기 |
-| 79 | CR-F4 | (진행) | 대기 |
+| 69 | V-REQ5(json 갈래) | `tools/development/text_limits.json`(UI_UX §1.3을 키 접두로 — 13범주, 위에서부터 처음 맞는 규칙) + ID 없는 시험 `test_text_limits.gd`(표 꼴 + 지금 UX-A07 `RULES`와 같은 내용·순서). UX-A07이 json을 직접 읽게 바꾸는 것은 소유 밖 → 변경 요청 CR-K1 | 완료(도구) `f9c7760` |
+| 79 | CR-F4 | 아래 2.4 | 완료 `62e3d54` |
 | 80 | D-REQ1 | `assets/THIRD_PARTY.md` 머리 = PS-T08 지금 규칙(`addons/**`·`assets/**` 모든 파일 = 표 행 또는 자체 제작 접두어, TEST_PLAN v0.7.7 C-13) + 변경 이력 한 행 | 완료 `7d4138f` |
 | 81 | D-REQ3 | `summarize_bench.py` 머리 주석·`MC2_KEYS` 주석·요약 문장 = macOS·Windows 10 s CPU ≤ 15 % · Linux 1분 load ≤ 1.0(판정 코드 그대로) + 문장 단언(`test_conditions_and_build_provenance_are_reported` 함수 안) | 완료 `7d4138f` |
 | 82 | D-REQ5 | TEST_PLAN C6 행 "지금 24개, `MIN_TESTS` 24 — 24 아래면 실패" | 완료 `257b027` |
-| 83 | CR-G3 | (진행) | 대기 |
+| 83 | CR-G3 | TEST_PLAN §3.4 머리: IT-CE 프레임 = `simulate_frames` 또는 같은 Tween·tick을 FakeClock + `custom_step`으로(결정적) | 완료 `d7baa07` |
 | 84 | Q-F3 | Q16 = (b) 도구 변경 없음(D-063 Q-H1 운영으로 닫음) | 해당 없음 |
 | 85 | S-OBS | 아래 2.3 | 완료 `7d4138f` |
 | 86 | N-D-09 | Q18 = (b) 그대로 | 해당 없음 |
@@ -51,6 +51,31 @@
   `presentation/puzzle/`의 `get_world()`(대상 밖 — AR §2.4).
 - 지금 main(`610c574` 뒤): 실제 프로젝트 검사(`test_real_project_has_no_layer_violations`) 위반 0 — P3-J CR-J2와 같음.
 - TEST_PLAN LC-T16 행에 ② 문구(P3-L 변경 요청 2). 정본 AR §2.4 JSON 요지·"켠다" 문구는 정본 마무리(항목 8)에서.
+
+### 2.4 D3(Queen D-066 — P3-J CR-J5) · CR-F4(#79) — `tools/development/ui_check.gd`
+
+- **D3**: `is_pressable` — `ScrollContainer`는 키보드 초점(넘기기용 — R-β R18)을 받아도 누를 것이 아니다 → 세지 않고 안을 본다(안의 단추는 센다).
+  P3-J가 둔 UX-A01 예외 줄(`test_screen_hit_areas.gd` `SIZE_EXEMPT` "…/FailurePanel/Row/Column/Body" — 메모 J N-J06)을 지웠다. UX-A01·A02 통과, 규칙을 끄면(K10)
+  **같은 UX-A01이** 실패(`…/FailurePanel/Row/Column/Body hit area 832.0x35.0 < 64x64` — Regular·Compact 모두).
+- **CR-F4**: 판정 사각형 = **보이는 사각형** `visible_rect`(자르는 조상 `clip_contents`까지 — 창 시험 UX-A03 `visible_rect`와 같은 규칙, UI_UX_SPEC §11.2 UX-A01·A03 v0.4.5):
+  다 가려진 컨트롤은 판정 밖, 일부 보이면 보이는 부분으로 크기(A01)·간격(A02)을 잰다, 가려진 쌍은 간격을 보지 않는다.
+- **CR-F4가 드러낸 제품 결함 K-D1**: Compact 1280×720 **실행 중**(퍼즐 4상태의 running)에 프로그램 영역 머리줄의 「편집 잠김」 칩(`LockChip`)이 ↶·↷ 앞에 끼어
+  ↷(`BlockEditor/Columns/ProgramAreaView/Column/Header/Redo`)가 프로그램 영역(`clip_contents`) 밖으로 밀린다 — **보이는 폭 ko 54 px · en 11 px**(64×64 단추).
+  옛 규칙(전체 사각형)은 64×64로 보아 지나갔고, 창 시험 UX-A03은 "보이는 부분이 화면 안"이라 지나갔다. 실행 중에는 편집이 잠겨 ↷를 눌러도 잠금 안내뿐이지만
+  아이에게 잘린 단추가 보인다. **제품 코드는 고치지 않았다**(소유 밖 — `presentation/editor/program_area_view.gd` 머리줄) — `test_screen_hit_areas.gd` `SIZE_EXEMPT`에
+  그 경로 한 줄을 "결함 K-D1 — 고칠 때 지움"으로 두었다(다른 상태·크기에서는 64×64로 보여 이 줄이 가리는 것은 이 결함뿐). → 결정 요청 K-Q2.
+- ID 없는 시험(`test_ui_check.gd`): `test_scroll_text_area_is_not_a_pressable_control` · `test_hit_rects_are_clipped_by_clipping_ancestors`. 변이 K10~K13.
+
+### 2.5 VM-P5(#24) — BENCH-07 방법 v2
+
+- `vm_microbench.gd`: 한 실행 = `tick_loop_run`(HeadlessRunner.run과 같은 조립·순서, 한도 사본 `frame_time_cap_ms` 0) — **tick 루프만** 잰다(`usec`), 조립·prepare·검증은
+  `setup_usec`(결과 `setup_usec_per_run`). v1은 전체 µs에서 빈 프로그램 조립 평균을 빼는 방식이라 짧은 실행(maze 57단계)이 조립 비용에 끌렸다.
+  묶음 ⑤ `forever_worst_board`(forever{v1 += 1} × perf_worst s01 16×16·엔티티 128, 반복 상한 `WORST_REPS_CAP` 10). 결과 `method: "tick_loop"`·`schema_version` 2.
+- `vm_profile.gd` L2 = 같은 함수(중복 제거, 묶음도 v2 + forever_change 2×1). 측정 3차 L2 값이 1차와 같은 범위(최악 보드 20.16 vs 20.30) — 같은 측정임 확인.
+- PB-T07(ID 그대로): 묶음 5 · `method` · 상한 0 · maze 실행마다 tick 1번 · 조립 포함 raw > 루프만 · 최악 보드 step_limit · 이력은 같은 방법끼리(바뀌면 "history restarted" 줄).
+- **첫 값**(18:25:42~18:26:52Z, load 1.59 → 1.83, 다른 Godot 0, 커밋 `9459ef8`): 미로 **31.37** · 감지 최악 **15.93** · 명령 없는 반복 **10.89** · 12겹 **14.64** ·
+  최악 보드 forever **20.32** µs/단계 → worst 31.37 → `frame_step_budget_low` **63**(v1 마지막 34.76 → 57). 원자료 `data/2026-12-08_M4-DEV_P3_vm_cost/vm_microbench_1000_v2.json`.
+- 정본: TEST_PLAN PB-T07 · PERFORMANCE_PLAN §5.7 측정 행·§7.1 BENCH-07 · CODING_ENGINE §5.12(항목 8).
 
 ### 2.3 S-OBS(Q17 (a))
 
@@ -111,9 +136,46 @@
 | K08 | `tools/ci/extract_planned_tests.py:140` | 옛 이름 꼴(앞뒤 백틱만) | `test_planned_test_names_are_the_first_backtick_pair` | `name tails: RW-T08=test_persistence_bonus_once\` (**조건부** …` |
 | K09 | `tools/ci/extract_planned_tests.py:151` | 백틱까지 이름에 | 같은 시험 | ``name tails: REG-T01=`test_core_catalog_loads_and_freezes` …`` |
 
+| K10 | `tools/development/ui_check.gd:118` | D3 규칙 끔(넘기는 글 영역도 누를 것) | UX-A01 `test_hit_areas_min_size`(**같은 시험** — 지시 7) · `test_scroll_text_area_is_not_a_pressable_control` | `1920x1080/ko/coding_editor:failed: BoardFrame/BoardOverlay/FailurePanel/Row/Column/Body hit area 832.0x35.0 < 64x64` |
+| K11 | `tools/development/ui_check.gd:130` | 자르는 조상 무시(옛 전체 사각형) | `test_hit_rects_are_clipped_by_clipping_ancestors` | `Expecting contains exactly … [Shown, Half, GoneA, GoneB] … '[Shown, Half]'` |
+| K12 | `tools/development/ui_check.gd:106` | 다 가려진 컨트롤도 셈 | 같은 시험 | 같은 꼴(GoneA·GoneB가 목록에) |
+| K13 | `tools/development/ui_check.gd:195` | 간격 판정이 가려진 쌍도 봄 | 같은 시험 | `hidden overlap counted` |
+| K14 | `tests/performance/bench/vm_microbench.gd:117` | BENCH-07 v2 한 실행이 상한을 안 끔 | PB-T07 `test_vm_step_cost_recorded` | `maze cap … sense_worst cap …`(상한 2.0 — 0이어야) |
+| K15 | `tests/performance/bench/vm_microbench.gd:70` | 묶음에서 최악 보드 forever 빠짐(v1 묶음) | 같은 시험 | `Invalid access to property or key 'forever_worst_board'` · `Expecting contains exactly` |
+| K16 | `tests/performance/bench/vm_microbench.gd:130` | 루프 시계를 조립 앞에서(조립 비용이 섞임 — v1 꼴) | 같은 시험 | `maze raw must include setup` · `Expecting to be greater than: 0.000000 but was 0.000000` |
+| K17 | `tools/development/text_limits.json:16` | json 상한 한 칸이 UX-A07 사본과 다름 | `test_text_limits_match_the_ux_a07_rules` | `rule 1 field 2: json 25.0 vs UX-A07 24` |
+| K18 | `tools/development/text_limits.json:8` | 범주 정규식이 사본과 다름 | `test_text_limits_table_shape` · 위 시험 | `Expecting: '^core\.brand\.' but was '^core\.brands\.'` |
+
+모두 실패 출력을 직접 확인했다(18:2x~18:37Z). 각 변이 로그에 스크립트 적재 오류(`Parse Error`·`Failed to load script`)가 없음을 확인 — K15의 `SCRIPT ERROR` 한 줄은 시험 안 실행 오류(없는 키 — 변이가 낸 결과)다.
+
 ### 5.2 R-β 변이 18 다시 돌리기
 
-(진행)
+`PHASE3_REVIEW.md` §3의 살아남았던 18개를 **지금 코드에 같은 뜻으로** 다시 만들어(Queen 스크래치 원본은 이 worktree에 없다 — 뜻과 P3-I·P3-J 메모의 변이 자리 참고) 그 영역 시험 파일만 돌렸다.
+18:36~18:38Z(커밋 `0c895f2` 트리 — 6a 병합 뒤 제품 코드 그대로), 끝난 뒤 `git status`에 제품·시험 파일 변화 없음(문서만). **18/18 잡힘**.
+R21은 첫 꼴(`glow_hint(false)`)이 지역 변수 `offer`를 안 쓰게 만들어 "안 쓰는 변수" 경고 = 스크립트 적재 실패로 화면 시험 16개가 모두 무너졌다(무효 — P3-J 메모 §5와 같은 함정) → 변수를 그대로 쓰는 꼴(`… >= offer and false`)로 다시 돌려 그 시험 하나만 실패함을 확인했다.
+
+| 변이 | 뜻(다시 넣은 결함) | `파일:줄` | 돌린 시험 | 잡혔나(실패 출력 한 줄) |
+|---|---|---|---|---|
+| R03 | PV-T23 변수 `initial` 하한 검사 없음 | `core/domain/coding/program_validator.gd:43` | `tests/unit/coding/test_program_validator.gd` | 잡힘 — PV-T23 `Invalid access to property or key 'message_args' on a base object of type 'Nil'`(−10000에 오류 없음) |
+| R04 | EC-T13 WAITING 중 한 단계를 모드에 안 셈 | `core/application/coding/execution_controller.gd:175` | `tests/unit/coding/test_execution_controller.gd` | 잡힘 — EC-T13 `test_mode_switch_mixed` `Expecting: 'mixed' but was 'run'` |
+| R05 | 되돌리기 깊이 101 | `core/domain/coding/program_model.gd:1171` | `tests/unit/coding/test_program_model.gd` | 잡힘 — PM-T05 `test_undo_insert_keeps_seq` `Expecting: 100 but was 101` |
+| R17 | 다시하기가 되돌리기 기록에 안 올림 | `core/domain/coding/program_model.gd:225` | 같은 파일 | 잡힘 — 같은 시험 `Expecting: 'true' but is 'false'` |
+| R06 | 결과 연출 완료 신호가 없으면 ENDING에 머묾 | `core/application/coding/execution_controller.gd:297` | `tests/unit/coding/test_execution_controller.gd` | 잡힘 — `test_ending_watchdog_finishes_without_outcome_signal` `Out of bounds get index '0' (on base: 'Array[RunReport]')` |
+| R07 | SIM-T20 링크 대상이 이미 그 상태여도 이벤트 | `core/domain/board/board_simulation.gd:969` | `tests/unit/board/test_board_simulation.gd` | 잡힘 — SIM-T20 `test_switch_toggle_and_links` `Expecting: 3 but was 4` |
+| R08 | 실행 강조가 첫 블록에서 안 움직임 | `presentation/editor/coding_editor_screen.gd:757` | `tests/integration/coding/test_puzzle_run_view.gd` | 잡힘 — `test_highlight_follows_vm_statement_and_holds_decisions` `frame 22: highlight n1 but VM is presenting n5` |
+| R09 | 레일 번호 = 실행 횟수(마지막 실행 번호 아님) | `presentation/editor/block_view.gd:492` | 같은 파일 | 잡힘 — `test_rail_numbers_and_show_step_numbers_setting` `n1 { … "number": "1" … }`(기대 마지막 번호) |
+| R10 | 힌트 열린 채 실패 패널이 위 가장자리(보이기·다시 펼치기 두 곳) | `presentation/hud/board_overlay.gd:233`·`:441` | `tests/integration/ui/test_puzzle_screen_controls.gd` | 잡힘 — `test_failure_while_hint_open_does_not_overlap` `(1280.0, 720.0): ["FailurePanel overlaps HintCard"]` · 가장자리 기대 'bottom' |
+| R11 | F6↔F7 뒤바꿈(한 단계 ↔ 멈춤) | `presentation/editor/control_bar.gd:44` | 같은 파일 | 잡힘 — `test_function_keys_drive_their_own_buttons` `key F6 → []` |
+| R12 | F1 힌트 단축키 끊김 | `presentation/editor/control_bar.gd:45` | 같은 파일 | 잡힘 — 같은 시험 `key F1 → []` |
+| R13 | 움직임 줄이기에도 성공 배너 색종이 | `presentation/hud/board_overlay.gd:301` | 같은 파일 | 잡힘 — `test_reduce_motion_success_banner_has_no_confetti_or_pop` `Expecting: 'false' but is 'true'` |
+| R14 | BoardFrame 움직임 줄이기 분기 끔(SV-2 ②) | `presentation/editor/board_frame.gd:243` | `tests/unit/presentation/board_frame/test_board_frame.gd` | 잡힘 — PB-T10 `high reduce-motion editing` · `… must not tick` |
+| R20 | 움직임 줄이기에도 편집기 날아가기 | `presentation/editor/block_editor.gd:1070` | `tests/unit/presentation/editor_blocks/test_block_editor.gd` | 잡힘 — `test_reduce_motion_tap_add_has_no_flying_ghost` `Expecting: '<null>' but was <Container>` |
+| R15b | 해 보기 검증 실패 표시(말풍선·흔들림) 없음 | `presentation/editor/coding_editor_screen.gd:571` | `tests/integration/coding/test_puzzle_run_view.gd` | 잡힘 — `test_instant_run_start_resets_run_display` `Expecting: '<empty>' to start with 'core.validate.'` |
+| R18 | 넘친 실패 패널 몸통이 키보드 초점을 안 받음 | `presentation/hud/failure_panel.gd:169` | `tests/integration/ui/test_puzzle_screen_controls.gd` | 잡힘 — `test_tab_chain_reaches_every_area_and_wraps` `Compact failure body should overflow (cap 176)` · `Body mi…`(Tab 사슬에 몸통 없음) |
+| R21 | 같은 실패 2회 = 힌트 빛남 끔(유효한 꼴) | `presentation/editor/coding_editor_screen.gd:809` | `tests/integration/coding/test_puzzle_run_view.gd` | 잡힘 — `test_exploration_failures_do_not_count_toward_hint_glow` `2 same failures must glow the hint button (§6.8)` |
+| R23 | Ctrl/Cmd+Shift+Z가 되돌리기로(다시하기 아님) | `presentation/editor/block_editor.gd:1724` | `tests/unit/presentation/editor_blocks/test_block_editor.gd` | 잡힘 — `test_keyboard_only_editing` `Expecting: '[ turn_right, turn_right, move_forward]' but was '[move_forward, turn_right]'` |
+
+(GdUnit 원문은 기대·실제를 차이 꼴로 붙여 찍는다 — R04 `'mixedrun'` = 기대 mixed · 실제 run, R10 `'bottomp'` = 기대 bottom · 실제 top. 위 표는 나눠 적었다.) 살아남은 것 0 — 시험 보강 필요 없음. 제품 코드 결함으로 드러난 것 없음(변이는 모두 되돌림).
 
 ## 6. 변경 요청
 

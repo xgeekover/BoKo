@@ -94,3 +94,22 @@ load averages: 1.88 2.01 2.07
   godot_count=0
 "CGSSessionScreenIsLocked"=Yes
 DONE2
+== 2026-12-07T18:25:42Z r3_before_bench07v2_1000
+load averages: 1.59 1.58 1.80
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r3 bench07v2 exit=0
+== 2026-12-07T18:26:52Z r3_after_bench07v2_1000
+load averages: 1.83 1.65 1.81
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+== 2026-12-07T18:26:52Z r3_before_profile
+load averages: 1.83 1.65 1.81
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+r3 profile exit=0
+== 2026-12-07T18:28:11Z r3_after_profile
+load averages: 1.83 1.70 1.81
+  godot_count=0
+"CGSSessionScreenIsLocked"=Yes
+DONE3

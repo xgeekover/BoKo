@@ -46,7 +46,21 @@ P3-I "후" 값의 maze L2 32.38은 상한 2.0이 VirtualClock 경로에 걸린 �
 | sense_worst | 17.42 | 16.49 |
 | worst → `frame_step_budget_low` | 33.99 → 58 | 34.76 → 57 |
 
-옛 방법은 짧은 실행의 조립 비용(maze 실행마다 준비 177 µs)에 끌리고 최악 보드가 묶음에 없어 M1을 보지 못한다(P3-M §4 ⑤) — 그래서 VM-P5로 방법을 바꿨다(PERFORMANCE_PLAN §7.1 BENCH-07, TEST_PLAN PB-T07 — 새 방법의 첫 값은 P3-K 메모).
+옛 방법은 짧은 실행의 조립 비용(maze 실행마다 준비 177 µs)에 끌리고 최악 보드가 묶음에 없어 M1을 보지 못한다(P3-M 메모 §4 ⑤) — 그래서 VM-P5로 방법을 바꿨다(PERFORMANCE_PLAN §7.1 BENCH-07, TEST_PLAN PB-T07).
+
+**BENCH-07 방법 v2 첫 값**(tick 루프만 + 최악 보드 forever — 커밋 `9459ef8`, 18:25:42~18:26:52Z, load 1.59 → 1.83, 다른 Godot 0 · 원자료 `vm_microbench_1000_v2.json`): 같은 명령
+`tools/ci/to 900 tools/ci/g --headless --path . --script res://tests/performance/bench/vm_microbench.gd -- --reps=1000 --out=res://build/scratch/k_m3/`.
+
+| `vm_us_per_step`(v2) | 값 | 조립 µs/실행 |
+|---|---|---|
+| maze | 31.37 | 393 |
+| sense_worst | 15.93 | 580 |
+| no_command_loop | 10.89 | 362 |
+| nested_12 | 14.64 | 606 |
+| forever_worst_board(10회) | 20.32 | 1,833 |
+| worst → `frame_step_budget_low` | 31.37 → **63** | — |
+
+v1과는 비교하지 않는다(방법이 다르다 — PB-T07 이력도 새로 시작).
 
 ## 3. 실제 퍼즐 장면 — 한 프레임 VM 비용(`vm_sim_ms` = 그 프레임 `ExecutionController.tick` 시간)
 
