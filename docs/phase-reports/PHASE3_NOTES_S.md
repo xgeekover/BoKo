@@ -225,3 +225,16 @@ Queen이 단계 0 diff를 받아들이고 CR·질문에 답했다. 변경 이력
 | CR-20 | CE §13.0 쓰는 법 `const P := ProgramBuilder` | 파싱 오류("isn't a constant expression") — 실측 | 이번 커밋에서 CE §13.0 문구를 `const P := preload("res://tests/support/program_builder.gd")`로 고쳤다(뜻 불변 — 확인만) |
 | Q-6 | §9.2 보조 이름들 | 정본에 없음 | 특히 `BoardSnapshot.state_key(cycle_lcm)`·`MsgCodec`를 DATA_MODEL §10.5·§14(또는 AR §5.2)에 올릴지 |
 | Q-7 | 함수 프리셋 이름 `core.func.preset_a~h`(blocks.json `function_define.label_key` enum 값 8개) | 어느 Core 카탈로그에도 아직 없다(CE §1.5: 프리셋 이름 문장은 UI_UX_SPEC·GAME_DESIGN이 채움). 척추 범위는 `core.block.*`라 넣지 않았다 | 어느 작업자·파일이 넣을지(A의 blocks.json 또는 F의 editor.json) |
+
+### 9.4 실제로 돌린 명령과 결과 (단계 0 결정 반영 + 척추)
+
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?`(커밋 `a640166` 위) | 종료 **1** — 발견 1건 = **REF-D 하나뿐**(`D-057` 인용 — 표시된 줄 12개 모두 D-057). 지시대로 BRIEF를 고치지 않았기 때문이다 |
+| 같은 문서를 `git archive HEAD docs`로 뽑은 사본에 BRIEF `D-057` 행 한 줄만 더해 R1(사본, 커밋 안 함) | 종료 **0**, `R1 ALL PASS`(192/192) — Queen이 main에서 BRIEF에 D-057을 더하면 통과 |
+| `python3 -I tools/ci/extract_planned_tests.py --out …` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
+| `tools/ci/run_ci.sh`(커밋 `5e2a6f6`) | run `20261207T084814Z-5e2a6f6-rzw1` — **FAIL**(failed_checks=4: V2·V5·T1·R3) — 원인 하나: 블록 아이콘 `.import` 기본 `svg/scale=1.0`이 TX-2(2.0) 위반 30건(C4 asset_check + 시험 test_texture_sizes_within_budget) → `a640166`에서 2.0으로 고침 |
+| **`tools/ci/run_ci.sh`(커밋 `a640166`, 깨끗한 트리)** | run **`20261207T085639Z-a640166-ohw1`** — **`CI_VERDICT RESULT: PASS failed_checks=0`**, GdUnit4 testcase **621**(V6 xml=621 static=621 — 단계 0의 587 + 척추 34), V3 `CHECK files=361 errors=0`, L1 `LAYER_CHECK RESULT: PASS violations=0 files=384`, R3 `failed=0`, G1 pass(`dirty=False`) |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=37 mismatches=0` |
+| `git diff 6daa835 HEAD`의 더한 줄에서 `/Users/`·`/Volumes/` | 일치 1줄 = 이 메모 §6의 검사 명령 문자열 자체(경로 아님) — 실제 개인 경로 0 |
+| `grep -rn "@test-id"` 척추 시험·대역 | 0 |
