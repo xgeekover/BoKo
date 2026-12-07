@@ -15,7 +15,7 @@
 | D. HeadlessRunner | 완료 | `a2f77a1`(상속 지점 `_make_world`) |
 | E. `localization/{ko,en}/coding.json` | 완료 | 152키(ko·en 같은 키·같은 자리표시자) |
 | F. 시험 73개 + 계획 ID 없는 확인 4개 + 변이 | 완료 | `dbe73e1` · 변이 20개 모두 잡힘(§6) |
-| G. `run_ci.sh --phase 3` | 아래 §5 | |
+| G. `run_ci.sh --phase 3` | 완료 | 마지막 run `20261207T100211Z-cd189f9-sfe3` — R1·R3만 FAIL(기대), 내 ID 73개 실행·통과 |
 
 ## 2. 만든 것
 
@@ -98,6 +98,8 @@
 | **`tools/ci/run_ci.sh --phase 3`(커밋 `52d5131`, 깨끗한 트리)** | run **`20261207T094843Z-52d5131-y1p1`** — `CI_VERDICT RESULT: FAIL failed_checks=4`: **R1** `required=428 missing=228`(남의 ID — 기대) · **R3** `not_executed=5 failed=0`(IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 창 모드 — Queen이 기대라고 알림) · **V2 `C6:100`·V5 `1`** = 내 것이 아닌 P1 시간 예산 시험 하나(`test_strict_json_scanner.gd` `test_many_issues_in_a_large_file_scan_in_linear_time` — "980 KB scan took 3362 ms (budget 3000)"). 그때 `uptime` load average 8.9/14.1/15.3(다른 작업자 CI가 함께 돎) — 부하로 인한 벽시계 초과. 그 밖 V1·V3·V4·V6~V11·PI·L1(`violations=0 files=388`)·T1·R2·R4·R5·G1(`dirty=False`) pass. testcase 698(V11 `summary=698 xml=698`) |
 | 같은 run의 `required_tests.json` + GdUnit XML에서 내 ID 73개(`build/scratch/p3e/my_ids_in_xml.py`) | `MY_IDS planned=73 executed_passed=73 failed=0 missing_in_source=0 not_executed=0 req_failed=0` |
 | Queen 알림(P3-A 병합 `73124fe`, CR-A4) 반영 뒤 교차 확인 — `git archive main` 사본에 내 파일 16개를 덮어쓰고(병합하지 않음) `check_scripts` + `run_tests.sh --add res://tests/unit/coding --add …/application/localization --add …/application/coding` | `CHECK files=375 errors=0` · `Overall Summary: 188 test cases | 0 errors | 0 failures`(P3-A 실제 ProgramValidator 위에서 내 VM 38·EC 31·DBG 8 그대로 통과, P3-A 시험·지역화 시험도 통과) |
+| **`tools/ci/run_ci.sh --phase 3`(커밋 `cd189f9`, 깨끗한 트리 — 마지막)** | run **`20261207T100211Z-cd189f9-sfe3`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = **R1** `required=428 missing=228`(남의 ID) · **R3** `not_executed=5 failed=0`(IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02 창 모드 — 기대). 나머지 V1~V11·PI·L1(`violations=0 files=388`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4·G1(`commit=cd189f9d2749 dirty=False`) **pass**, testcase 698(`xml=698 static=698`), C6 exit 0 |
+| 같은 run, 내 ID(`my_ids_in_xml.py`) | `MY_IDS planned=73 executed_passed=73 failed=0 missing_in_source=0 not_executed=0 req_failed=0` |
 
 ## 6. 변이 표 (판별력 — 코드는 되돌렸다)
 
@@ -129,9 +131,10 @@
 | | 값 | 조건 |
 |---|---|---|
 | 전 | **432 s**(621 testcase) | `ff8976c` 사본, `run_tests.sh`만, 같은 기계(M4) — 다른 작업자 부하 있음(정확한 load 미기록) |
-| 후 | **549 s**(`C6 … 548697 ms`, 698 testcase) | run `20261207T094843Z-52d5131-y1p1`, load average 약 14~15 |
+| 후(부하 큼) | 549 s(`C6 … 548697 ms`, 698 testcase) | run `20261207T094843Z-52d5131-y1p1`, load average 약 14~15 — 이때 P1 벽시계 예산 시험 하나가 넘쳤다(§5) |
+| **후(마지막)** | **410 s**(`C6 exit=0 410391 ms`, 698 testcase) | run `20261207T100211Z-cd189f9-sfe3`, 끝난 직후 load average 1.93 / 4.81 / 9.72 |
 
-- 내 시험 77개가 C6에 더하는 시간은 1 s 미만이다(GdUnit 출력: VM 38개 171 ms · EC 31개 207 ms · DBG 8개 158 ms). 전후 차이(+117 s)는 대부분 기계 부하(병렬 작업자 CI)로 보이며 이 수치로 C6 타임아웃을 정하면 안 된다(단계 6 실측 × 5 — 깨끗한 기계에서).
+- 내 시험 77개가 C6에 더하는 시간은 1 s 미만이다(GdUnit 출력: VM 38개 171 ms · EC 31개 213 ms · DBG 8개 158 ms). 전 432 s → 후 410 s의 차이·549 s는 기계 부하(병렬 작업자 CI) 흔들림이라 C6 타임아웃 근거로 쓰지 않는다(단계 6 실측 × 5 — 조용한 기계에서).
 
 ## 7-1. Queen 알림 처리 (P3-A 병합 `73124fe`)
 
