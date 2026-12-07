@@ -1,7 +1,7 @@
 class_name StageResult
 extends RefCounted
-## [P1 스텁 — 실제 구현 P3(Queen D-056 C-6 — StageEvaluator와 함께, 구현 P3-B. 별 계산 StarRater = P4), ARCHITECTURE §13.0]
-## 평가 결과(DATA_MODEL §10.9 — StageEvaluator·StarRater).
+## 평가 결과(DATA_MODEL §10.9 — StageEvaluator·StarRater). P3 = 실제(Queen D-056 C-6, P3-B — 값은 StageEvaluator.evaluate가 채운다).
+## stars만 P4(StarRater.rate — 평가 사슬 ST-1이 채운다). 그 전에는 0.
 
 var stage_id: StringName = &""
 var attempt_id: String = ""

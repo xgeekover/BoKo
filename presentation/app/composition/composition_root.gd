@@ -11,7 +11,7 @@ extends RefCounted
 ## Core 데이터(§6.1 build 안 읽기): 지금 있는 파일만 읽는다 — core/data/assets/asset_keys.json(P2 산출물 — CoreDataLoader → AssetKeyTable →
 ##   ResourceManager·ModuleValidator·RigFactory). **P2부터 없거나 깨졌으면 boot_errors**(Core 버그 — P1-E N-E05 제안, P2-D N-D02).
 ##   P3(척추): core/data/blocks/blocks.json → BlockRegistry.register_catalog → freeze(없음·깨짐·등록 실패 = boot_errors — 자산 키 표와 같은 규칙).
-##   mechanics.json(P3-B)·progression/*.json(P4)은 아직 읽지 않는다(N-E05).
+##   P3(P3-B): core/data/mechanics/mechanics.json → MechanicRegistry.register_catalog → freeze(같은 규칙). progression/*.json(P4)은 아직 읽지 않는다.
 ## 빌드 프로필(build_profile — App._make_config가 부른다): 기능 태그 bench = &"bench"(벤치 빌드는 릴리스 템플릿 + bench 태그 —
 ##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
 ##
@@ -24,6 +24,7 @@ extends RefCounted
 
 const CORE_ASSET_KEYS: String = "assets/asset_keys.json"
 const CORE_BLOCKS: String = "blocks/blocks.json"
+const CORE_MECHANICS: String = "mechanics/mechanics.json"
 const INSTRUMENT_PROFILES: Array[StringName] = [&"debug", &"test", &"bench"]
 ## 로그 최소 수준 INFO인 프로필(그 밖 = DEBUG). 벤치 빌드는 릴리스 템플릿이라 릴리스와 같게(측정 중 디버그 줄 비용 없음)
 const INFO_LOG_PROFILES: Array[StringName] = [&"release", &"bench"]
@@ -102,6 +103,7 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.blocks = BlockRegistry.new(CoreInfo.core_version())
 	_register_blocks(s)
 	s.mechanics = MechanicRegistry.new()
+	_register_mechanics(s)
 	s.localization = LocalizationManager.new(s.translation, s.core_data, s.platform, s.events, s.logger)
 	s.settings = SettingsService.new(s.save_storage, s.localization, s.platform, s.events, s.logger)
 	s.save = SaveManager.new(s.save_storage, s.clock, s.events, s.logger)
@@ -188,6 +190,29 @@ static func _register_blocks(s: AppServices) -> void:
 		s.boot_errors.append(BokoError.make(&"core_data_invalid", reg.error.message, "core.ui.notice.boot_failed",
 				{"file": CORE_BLOCKS, "code": String(reg.error.code)}))
 	s.blocks.freeze()
+
+
+## Core 메커닉 표(§6.1, DATA_MODEL §6 — P3-B): 블록 카탈로그와 같은 규칙 — 읽기·해석·등록 실패 = Core 버그 → boot_errors,
+## 성공이든 실패든 freeze(실행 중 메커닉 표는 바뀌지 않는다).
+static func _register_mechanics(s: AppServices) -> void:
+	var rr: TextReadResult = s.core_data.read_core_data(CORE_MECHANICS)
+	if rr.status != &"ok":
+		var code: StringName = &"core_data_missing" if rr.status == &"not_found" else &"core_data_unreadable"
+		s.boot_errors.append(BokoError.make(code, "core mechanic catalog could not be read", "core.ui.notice.boot_failed",
+				{"file": CORE_MECHANICS, "status": String(rr.status)}))
+		s.mechanics.freeze()
+		return
+	var j := JSON.new()
+	if j.parse(rr.text) != OK or typeof(j.data) != TYPE_DICTIONARY:
+		s.boot_errors.append(BokoError.make(&"core_data_invalid", "core mechanic catalog is not a JSON object",
+				"core.ui.notice.boot_failed", {"file": CORE_MECHANICS}))
+		s.mechanics.freeze()
+		return
+	var reg: Result = s.mechanics.register_catalog(j.data)
+	if not reg.ok:
+		s.boot_errors.append(BokoError.make(&"core_data_invalid", reg.error.message, "core.ui.notice.boot_failed",
+				{"file": CORE_MECHANICS, "code": String(reg.error.code)}))
+	s.mechanics.freeze()
 
 
 ## Core 자산 키 표(§6.1). P2부터 Core와 함께 배포되는 파일이라 **없음·읽기 실패·해석 실패 = Core 버그 → boot_errors**(빈 표를 돌려준다 —
