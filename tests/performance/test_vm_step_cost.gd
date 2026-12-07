@@ -31,6 +31,12 @@ func test_vm_step_cost_recorded() -> void:
 	# 짧은 maze(57단계 < 예산 200) = 실행마다 tick 1번 — 상한이 VirtualClock 경로에 켜지면 명령마다 tick이 끊겨 수십 번(P3-I N-I-07)
 	var maze: Dictionary = programs["maze"]
 	assert_int(int(maze["ticks_total"])).override_failure_message("maze ticks/run").is_equal(int(maze["runs"]))
+	# 방법 v2 = tick 루프만: 조립·prepare(setup)는 vm_us_per_step에 들지 않는다 — 짧은 실행은 조립 포함 raw가 확실히 크다
+	for short: String in ["maze", "nested_12"]:
+		var ps: Dictionary = programs[short]
+		assert_float(float(ps["vm_us_per_step_raw"])).override_failure_message("%s raw must include setup" % short) \
+			.is_greater(float(ps["vm_us_per_step"]))
+		assert_float(float(ps["setup_usec_per_run"])).is_greater(0.0)
 	# 최악 보드 forever = 단계 한도(10,000)까지 — 무한 반복 열쇠가 매번 다름(변수)
 	assert_str(String((programs["forever_worst_board"] as Dictionary)["ended_by"])).contains("step_limit")
 	var path: String = MB.write_result(result, OUT_DIR)
