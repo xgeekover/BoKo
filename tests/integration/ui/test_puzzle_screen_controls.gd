@@ -207,6 +207,9 @@ func test_compact_briefing_ellipsis_opens_full_text_popover() -> void:
 	await _click(tb.briefing_button)
 	assert_bool(screen.handle_back()).is_true()
 	assert_bool(tb.briefing_popover.visible).is_false()
+	await _click(tb.briefing_button)
+	await _click(screen.control_bar.status_chip)                              # 바깥 누르기 = 닫힘
+	assert_bool(tb.briefing_popover.visible).is_false()
 	# Regular(1920×1080 논리) — 두 줄이 들어가 말줄임 없음 → 단추 없음
 	screen.size = Vector2(1920.0, 1080.0)
 	await _sh.frames(2)

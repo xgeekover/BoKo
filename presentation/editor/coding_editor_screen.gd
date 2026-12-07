@@ -238,7 +238,7 @@ func show_step_info(info: StepInfo) -> void:
 	if detail.is_empty() and info.iteration_total > 0:
 		detail = "core.ui.step.iteration"
 		args = {"n": info.iteration, "total": info.iteration_total}
-	elif detail.is_empty() and not info.call_stack.is_empty():
+	elif detail.is_empty() and info.call_stack.size() > 1:      # call_stack = ["main", 함수…] — main만이면 함수 안이 아니다
 		detail = "core.ui.step.in_function"
 	if _in_step_mode():
 		control_bar.set_detail(detail, args)

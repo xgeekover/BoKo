@@ -6,7 +6,7 @@ extends Control
 ## 미션 패널(WF-07)·배움 노트(WF-13)는 아직 화면 표에 없다 → 그 화면이 UIManager에 생기기 전까지 버튼은 비활성(눌러도 아무 일 없는 버튼을 두지 않는다).
 ## 배치: 오른쪽 묶음(배움·미션·보상 자리)은 오른쪽 끝에서, 왼쪽은 ≡ → 제목 → 목표 칩. 버튼 글자가 85 %로도 안 들어가면 칸을 넓히고 제목이 줄어든다.
 ## (P3-J — Queen D-065 R-β B18) Compact에서 미션 줄이 말줄임(…)될 때만 제목 블록 전체가 누를 수 있는 단추(BriefingButton)가 되고, 한 번 누르면
-##   제목 블록 아래에 미션 전문 팝오버(BriefingPopover — 줄바꿈, 다시 누르거나 팝오버를 누르거나 Esc = 닫힘)가 열린다. 말줄임은 이때만 허용(§9.1·§4.4 예외).
+##   제목 블록 아래에 미션 전문 팝오버(BriefingPopover — 줄바꿈, 다시 누르기·팝오버 누르기·바깥 누르기·Esc = 닫힘)가 열린다. 말줄임은 이때만 허용(§9.1·§4.4 예외).
 
 signal pause_pressed()
 signal mission_pressed()
@@ -201,6 +201,15 @@ func close_briefing() -> bool:
 func _on_popover_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		briefing_popover.accept_event()
+		close_briefing()
+
+
+## 팝오버 바깥을 누르면 닫힌다(§4.4 "바깥 누르기·Esc로 닫힘" — 미션 줄 단추는 토글이 맡는다)
+func _input(event: InputEvent) -> void:
+	if not briefing_popover.visible or not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed:
+		return
+	var at: Vector2 = (event as InputEventMouseButton).global_position
+	if not briefing_popover.get_global_rect().has_point(at) and not briefing_button.get_global_rect().has_point(at):
 		close_briefing()
 
 

@@ -1961,7 +1961,7 @@ static func step_badge_content(info: StepInfo) -> Array:
 		if info.iteration_total < 0:
 			return ["core.debug.loop.forever", {"n": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]
 		return ["core.debug.loop.times", {"n": info.iteration_total, "i": info.iteration}, "res://assets/ui/icons/ui/marker_repeat.svg"]
-	if not info.call_stack.is_empty():
+	if info.call_stack.size() > 1:                       # call_stack = ["main", 함수…](VM get_call_stack) — main만이면 함수 안이 아니다
 		return ["core.ui.step.in_function", {}, BlockView.ICON_DIR + "functions.svg"]
 	return ["", {}, ""]
 
@@ -2018,10 +2018,12 @@ func _size_step_badge(max_w: float) -> void:
 	var th: float = 28.0
 	if font != null:
 		var one: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs)
+		_step_badge_text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		if one.x + 4.0 <= tw:
 			tw = ceilf(one.x + 4.0)
 			th = font.get_height(fs)
 		else:
+			_step_badge_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			th = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, -1,
 					TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y
 	_step_badge_text.custom_minimum_size = Vector2(tw, ceilf(th))

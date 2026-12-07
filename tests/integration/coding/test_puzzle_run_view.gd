@@ -12,7 +12,8 @@ const H := preload("res://tests/integration/coding/puzzle_rig_harness.gd")
 const S := preload("res://tests/integration/coding/puzzle_screen_support.gd")
 const P := preload("res://tests/support/program_builder.gd")
 const PALETTE: Dictionary = {"blocks": ["move_forward", "turn_left", "turn_right", "jump", "wait", "repeat_times", "repeat_until",
-		"repeat_forever", "if", "if_else", "sense_blocked", "sense_goal", "variable_set", "variable_change", "value_number", "value_variable"],
+		"repeat_forever", "if", "if_else", "sense_blocked", "sense_goal", "variable_set", "variable_change", "value_number", "value_variable",
+		"function_define", "function_call"],
 		"max_variables": 2}
 const FRAME_MS: int = 33
 
@@ -484,3 +485,26 @@ func test_perf_sampler_segments_for_puzzle() -> void:
 	assert_int(int(rec.segs.get(&"editor", 0))).is_greater(0)
 	assert_int(rec.steps.size()).is_greater_equal(5)
 	assert_int(rec.steps.max()).is_greater(0)                                       # 첫 프레임에 실행 기록(문장 진입)이 있었다
+
+
+# ⑬ (P3-J가 시연 그림에서 찾은 결함) "함수 안이야" 꼬리표·상태 줄은 함수 안일 때만 — VM call_stack은 언제나 "main"으로 시작한다(main만 = 함수 밖)
+func test_in_function_line_only_inside_functions() -> void:
+	var screen: CodingEditorScreen = _mount(PackedStringArray(["E→ . . . G"]), P.main([P.wait(), P.call_fn("f1")], [P.define("f1", [P.wait()])]))
+	var issues: Array[ValidationIssue] = _h.session.prepare()
+	assert_bool(ProgramValidator.has_errors(issues)).override_failure_message(str(issues.map(func(x: ValidationIssue) -> String: return String(x.code)))).is_false()
+	var keys: Array[String] = []
+	var stacks: Array[int] = []
+	for i: int in range(4):
+		screen.control_bar.step_pressed.emit()
+		for f: int in range(60):
+			_h.frame(FRAME_MS)
+			if _h.controller().get_state() == ExecutionController.State.PAUSED or _ended():
+				break
+		if _ended():
+			break
+		keys.append(screen.editor.step_badge_key())
+		stacks.append(_h.session.get_debugger().get_step_info().call_stack.size())
+	assert_int(stacks[0]).is_equal(1)                                                # main의 기다리기 — ["main"]
+	assert_str(keys[0]).override_failure_message(str(keys)).is_not_equal("core.ui.step.in_function")
+	assert_bool(stacks.has(2)).override_failure_message(str(stacks)).is_true()        # 함수 안 단계가 있었다
+	assert_str(keys[stacks.find(2)]).override_failure_message(str(keys)).is_equal("core.ui.step.in_function")

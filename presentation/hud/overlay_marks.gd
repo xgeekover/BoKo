@@ -205,21 +205,21 @@ func _draw_clouds() -> void:
 				draw_arc(at, half, 0.0, TAU, 32, UiTokens.INK, 4.0, true)
 		var beads: Array = cm["beads"]
 		var n: int = beads.size()
-		var ring: float = half + 14.0
+		var ring: float = half + 4.0                                        # 칸 안쪽 둘레(이웃 구름 구슬과 겹치지 않게)
 		for j: int in range(n):
 			var b: Dictionary = beads[j]
 			var ang: float = -PI * 0.5 + TAU * float(j) / float(n)          # 위에서 시계 방향(화면 y 아래 = 각 증가)
 			var bp: Vector2 = at + Vector2(cos(ang), sin(ang)) * ring
 			if bool(b["solid"]):
-				draw_circle(bp, 8.0, UiTokens.PAPER)
-				draw_arc(bp, 8.0, 0.0, TAU, 16, UiTokens.INK, 2.0, true)
+				draw_circle(bp, 7.0, UiTokens.PAPER)
+				draw_arc(bp, 7.0, 0.0, TAU, 16, UiTokens.INK, 2.0, true)
 			else:
-				_dashed_circle_thin(bp, 8.0, UiTokens.INK)
+				_dashed_circle_thin(bp, 7.0, UiTokens.INK)
 			if bool(b["current"]):
-				draw_arc(bp, 11.0, 0.0, TAU, 20, UiTokens.WARN_YELLOW, 4.0, true)
+				draw_arc(bp, 10.0, 0.0, TAU, 20, UiTokens.WARN_YELLOW, 4.0, true)
 			if bool(b["next"]):
 				var dir: Vector2 = Vector2(cos(ang), sin(ang))
-				var tip: Vector2 = bp + dir * 20.0
+				var tip: Vector2 = bp + dir * 18.0
 				var side: Vector2 = Vector2(-dir.y, dir.x) * 6.0
 				draw_colored_polygon(PackedVector2Array([tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side]), UiTokens.INK)
 
