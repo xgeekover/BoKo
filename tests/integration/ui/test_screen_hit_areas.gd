@@ -63,9 +63,28 @@ func test_hit_areas_min_size() -> void:
 		var controls: Array[Control] = UiCheck.hit_controls(root)
 		counted[0] += controls.size()
 		problems.append_array(Array(UiCheck.min_size_problems(controls, root, where, SIZE_EXEMPT)))
+		problems.append_array(header_outside_area(root, where))
 	await _tour.run(_sh, visit)
 	_assert_tour_complete(counted[0])
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+
+
+## (P3-J2 — 결함 K-D1 꼴, Queen D-067) 프로그램 영역 머리줄의 누를 것(기록하기·↶·↷)은 영역 안에 **다** 들어온다. 영역(clip_contents)은 넘겨서
+## 보는 스크롤이 아니라서 밀려 나간 단추는 다시 볼 길이 없다 — 그리고 다 밀려 나가면 보이는 사각형 규칙(CR-F4)으로는 판정 목록에서 빠져
+## 크기 검사가 보지 못한다(K-D1 en은 11 px만 보였고, 칩이 조금만 더 넓었으면 0 px — 목록 밖). 그래서 머리줄은 따로 본다
+static func header_outside_area(root: Node, where: String) -> Array:
+	var out: Array = []
+	var area: Control = root.get_node_or_null(^"BlockEditor/Columns/ProgramAreaView") as Control
+	var header: Node = root.get_node_or_null(^"BlockEditor/Columns/ProgramAreaView/Column/Header")
+	if area == null or header == null or not area.is_visible_in_tree():
+		return out
+	var inside: Rect2 = area.get_global_rect().grow(UiCheck.EPS)
+	for c: Node in header.get_children():
+		if c is Control and (c as Control).is_visible_in_tree() and UiCheck.is_pressable(c as Control) \
+				and not inside.encloses((c as Control).get_global_rect()):
+			out.append("%s: %s is pushed outside the program area %s (rect %s)" % [where, String(root.get_path_to(c)), str(area.get_global_rect()),
+					str((c as Control).get_global_rect())])
+	return out
 
 
 ## @test-id UX-A02
