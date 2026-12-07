@@ -32,7 +32,7 @@
 | `ui_back` | 전부 | Esc · Backspace(텍스트 입력 밖) | ← 버튼 | 뒤로 규칙(UI_UX_SPEC §2.3-3) — 처리할 것이 없으면 허브·퍼즐에서 `pause` |
 | `ui_accept` · `ui_focus_next` · `ui_focus_prev` · `ui_up/down/left/right` | 메뉴 · UI_MODAL · PUZZLE(편집기 포커스) | Enter·Space / Tab / Shift+Tab / 화살표 | 클릭 | Godot 기본 `ui_*`(게임패드 이벤트는 지움 — 결정 6) |
 | `edit_undo` · `edit_redo` · `edit_duplicate` · `edit_delete` · `edit_move_up` · `edit_move_down` | PUZZLE | Ctrl/Cmd+Z · Ctrl/Cmd+Shift+Z(또는 Ctrl+Y) · Ctrl/Cmd+D · Delete/Backspace · Alt+↑ · Alt+↓ | ↶ ↷ 버튼, 끌어 놓기 | UI_UX_SPEC §5.11 |
-| `program_run` · `program_step` · `program_stop` · `program_reset` · `program_hint` | PUZZLE | F5 · F6 · F7 · F8 · F1 (REQ-UI-808 Could — 채택 시만 배정, OD-17) | 제어 바 버튼(64 px) | 제어 바와 같은 호출. Restart는 버튼만 |
+| `program_run` · `program_step` · `program_stop` · `program_reset` · `program_hint` | PUZZLE | F5 · F6 · F7 · F8 · F1 (REQ-UI-808 — OD-17 **채택**(2026-12-07, BRIEF D-055), `project.godot`에 배정 — Queen D-058) | 제어 바 버튼(64 px) | 제어 바와 같은 호출. Restart는 버튼만 |
 | `debug_overlay` | 전부(디버그·벤치 빌드만) | F3 | — | 성능 오버레이(PERFORMANCE_PLAN) — 릴리스 빌드는 배정 없음 |
 
    Ctrl/Cmd 조합은 InputEventKey `command_or_control_autoremap = true`로 적어 OS 분기 없이 macOS에서 Cmd가 된다(ADR-0025).
@@ -74,3 +74,4 @@
 - (없음 — 2026-11-29 최초)
 - 개정(2026-11-29, 수정 라운드 2 — 결정 유지, Queen QD-11·ARCH_REVIEW AR3-003): `pause` 액션의 결과는 `GameManager.set_overlay(PAUSED, true)` 요청뿐이다 — 트리 일시정지(`get_tree().paused`)의 소유자는 GameManager, 적용은 `Main` 하나(계층 검사 R-18). 결정 3의 `InputManager process_mode = ALWAYS`는 ARCHITECTURE §7.1의 노드별 `process_mode` 표(App·Main·SceneManager·UIRoot·OverlayRoot·InputManager·AudioManager·DebugRoot = ALWAYS, ContentRoot·PuzzleStage = PAUSABLE)의 한 행이 됐다. 일시정지는 RESULT(결과 연출·보상 모달)에서도 허용(T14, QD-12).
 - 정정(2026-11-29, Phase 1 수정 라운드 정본 반영 P1-H(Queen 배정) — 결정 유지·표기만, Queen D-046 Q-1 · 수정 목록 F-11): 결정 4 표 `debug_overlay` 행의 "릴리스 빌드는 배정 없음"은 "**배정은 모든 빌드**(F3 — `project.godot` `[input]`은 빌드마다 따로 두지 않는 한 파일), **반응은 InputManager(P2)가 디버그·벤치 빌드에서만** — 릴리스에서 F3은 아무 일도 하지 않는다"로 읽는다. 아이가 겪는 결과(릴리스에서 성능 오버레이가 열리지 않음)는 같고, 설정 파일을 하나로 유지한다(P1-A N-08).
+- 개정(2026-12-07, Queen D-058 — 결정 유지, 배정만): 사용자 결정 D-055(OD-17 단축키 채택)에 따라 결정 4 표의 `program_run`·`program_step`·`program_stop`·`program_reset`·`program_hint`를 F5·F6·F7·F8·F1로 `project.godot`에 배정했다. PS-T14 기대 목록(`tests/unit/tools/expected_input_actions.json`)의 `pending_od17`은 비었다.

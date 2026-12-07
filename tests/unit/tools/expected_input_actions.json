@@ -1,11 +1,39 @@
 {
-  "note": "ADR-0026 결정 4 표를 옮긴 것(PS-T14). 표가 바뀌면 함께 고친다. Godot 기본 ui_* 액션은 엔진 기본 목록 그대로 포함한다(게임패드 이벤트만 지움 — 결정 7). program_run·program_step·program_stop·program_reset·program_hint(F5·F6·F7·F8·F1)는 'REQ-UI-808 Could — 채택 시만 배정(OD-17 미결정)'이라 아직 배정하지 않는다(PHASE1_NOTES N-08).",
+  "note": "ADR-0026 결정 4 표를 옮긴 것(PS-T14). 표가 바뀌면 함께 고친다. Godot 기본 ui_* 액션은 엔진 기본 목록 그대로 포함한다(게임패드 이벤트만 지움 — 결정 7). program_run·program_step·program_stop·program_reset·program_hint(F5·F6·F7·F8·F1)는 OD-17 채택(2026-12-07, BRIEF D-055 — 단축키 포함)으로 배정했다(Queen D-058). pending_od17은 비었다.",
   "actions": [
-    "walk_forward", "walk_back", "walk_left", "walk_right", "run", "jump", "interact",
-    "camera_orbit_left", "camera_orbit_right", "pause", "ui_back",
-    "edit_undo", "edit_redo", "edit_duplicate", "edit_delete", "edit_move_up", "edit_move_down",
-    "debug_overlay"
+    "walk_forward",
+    "walk_back",
+    "walk_left",
+    "walk_right",
+    "run",
+    "jump",
+    "interact",
+    "camera_orbit_left",
+    "camera_orbit_right",
+    "pause",
+    "ui_back",
+    "edit_undo",
+    "edit_redo",
+    "edit_duplicate",
+    "edit_delete",
+    "edit_move_up",
+    "edit_move_down",
+    "debug_overlay",
+    "program_run",
+    "program_step",
+    "program_stop",
+    "program_reset",
+    "program_hint"
   ],
-  "required_ui_defaults": ["ui_accept", "ui_focus_next", "ui_focus_prev", "ui_up", "ui_down", "ui_left", "ui_right", "ui_cancel"],
-  "pending_od17": ["program_run", "program_step", "program_stop", "program_reset", "program_hint"]
+  "required_ui_defaults": [
+    "ui_accept",
+    "ui_focus_next",
+    "ui_focus_prev",
+    "ui_up",
+    "ui_down",
+    "ui_left",
+    "ui_right",
+    "ui_cancel"
+  ],
+  "pending_od17": []
 }
