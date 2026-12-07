@@ -632,6 +632,7 @@ func _on_camera_top(on: bool) -> void:
 	var preset: StringName = &"top_down" if on else _stage_preset()
 	cam.frame_board(preset, stage.get_presenter().get_board_view().get_board_size())
 	board_frame.request_redraw()
+	board_frame.get_overlay().marks.queue_redraw()        # 칸 표시 자리 = 새 시점(같은 길이면 set_path가 다시 그리지 않는다 — P3-J2)
 
 
 func _on_camera_rotate(quarter_turns: int) -> void:
@@ -639,6 +640,7 @@ func _on_camera_rotate(quarter_turns: int) -> void:
 	if stage != null:
 		stage.get_camera_rig().rotate_board(quarter_turns)
 		board_frame.request_redraw()
+	board_frame.get_overlay().marks.queue_redraw()
 
 
 func _stage_preset() -> StringName:

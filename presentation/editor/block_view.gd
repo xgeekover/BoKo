@@ -495,37 +495,55 @@ class RailList:
 			out.append(m)
 		return out
 
+	## 점·번호·횟수 그리기. (P3-J2 — Queen D-067 K-Q3) 점 모양(원·테두리·별·▶·채운 점)은 CanvasBatch 묶음 하나로(점마다 draw call 2~3개였다 —
+	## 실행 중 화면의 레일 점 draw call ≈ 350), 그 위에 번호 글 → 횟수 배지 상자 → 배지 글(점 하나 안의 겹침 순서는 그대로)
 	func _draw_dots() -> void:
 		var d: Control = _dots
 		var font: Font = get_theme_font(&"font", &"Label")
 		var r: float = dot * 0.5
+		var b: CanvasBatch = BlockView.shared_batch()
+		b.clear()
+		var face: Array = CanvasBatch.disc(r)
+		var edge: Array = CanvasBatch.band(r, 0.0, TAU, 32, 2.0, true)
+		var inner: Array = CanvasBatch.disc(r * 0.45)
+		var texts: Array = []                  # [자리, 번호]
+		var badges: Array = []                 # [사각형, "×n"]
 		for m: Dictionary in dot_marks():
 			var center: Vector2 = m["center"]
 			match StringName(m["kind"]):
 				&"current":
-					BlockView.draw_star(d, center, r + 3.0, BlockView.GLOW_STAR, UiTokens.INK)
-					d.draw_colored_polygon(PackedVector2Array([center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0),
-							center + Vector2(-r - 18.0, 9.0)]), UiTokens.INK)
+					var star: PackedVector2Array = BlockView.star_points(center, r + 3.0)
+					b.fan(center, star, BlockView.GLOW_STAR)
+					b.closed_outline(star, UiTokens.INK, 2.0)
+					b.triangle(center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0), center + Vector2(-r - 18.0, 9.0), UiTokens.INK)
 				&"done":
-					d.draw_circle(center, r, BlockView.GLOW_STAR)
-					d.draw_arc(center, r, 0.0, TAU, 32, UiTokens.INK, 2.0, true)
+					b.put(face, center, BlockView.GLOW_STAR)
+					b.put(edge, center, UiTokens.INK)
 				_:
-					d.draw_circle(center, r, UiTokens.PAPER)
-					d.draw_arc(center, r, 0.0, TAU, 32, BlockView.RAIL, 2.0, true)
+					b.put(face, center, UiTokens.PAPER)
+					b.put(edge, center, BlockView.RAIL)
 			if font == null:
 				continue
 			var num: String = String(m["number"])
 			if not num.is_empty():
 				var tw: float = font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x
-				d.draw_string(font, center + Vector2(-tw * 0.5, 7.0), num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, UiTokens.INK)
+				texts.append([center + Vector2(-tw * 0.5, 7.0), num])
 			elif StringName(m["kind"]) == &"done":
-				d.draw_circle(center, r * 0.45, UiTokens.INK)            # 번호를 끈 설정(show_step_numbers) — 채운 점
+				b.put(inner, center, UiTokens.INK)                     # 번호를 끈 설정(show_step_numbers) — 채운 점
 			var badge: String = String(m["badge"])
 			if not badge.is_empty():
 				var bw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 10.0
-				var br := Rect2(center + Vector2(r - 8.0, r - 10.0), Vector2(bw, 20.0))
-				d.draw_style_box(BlockView.box(UiTokens.INK, UiTokens.INK, 10.0, 0.0), br)
-				d.draw_string(font, br.position + Vector2(5.0, 15.0), badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, UiTokens.PAPER)
+				badges.append([Rect2(center + Vector2(r - 8.0, r - 10.0), Vector2(bw, 20.0)), badge])
+		b.draw_into(d)
+		for t: Array in texts:
+			d.draw_string(font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, UiTokens.INK)
+		if badges.is_empty():
+			return
+		var box: StyleBoxFlat = BlockView.box(UiTokens.INK, UiTokens.INK, 10.0, 0.0)
+		for bg: Array in badges:
+			d.draw_style_box(box, bg[0] as Rect2)
+		for bg2: Array in badges:
+			d.draw_string(font, (bg2[0] as Rect2).position + Vector2(5.0, 15.0), String(bg2[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, UiTokens.PAPER)
 
 	func _dot_y(c: Control) -> float:
 		if c is BlockView:
@@ -560,6 +578,7 @@ var _tail_count: Label = null              # 꼬리 "×3"
 var _tail_run: LocText = null              # 꼬리 실행 진행("2/3" · "2번째" · "∞ 5번째")
 var _branch_icon: TextureRect = null       # 고른 분기 배지 ✔/✘(판단 머리 끝)
 var _branch_value: Variant = null
+static var _shared_batch: CanvasBatch = null    # 레일 점 묶음(shared_batch)
 
 
 func _init() -> void:
@@ -653,12 +672,25 @@ static func draw_dashed_rect(ci: CanvasItem, r: Rect2, face: Color, edge: Color,
 		ci.draw_arc(Vector2(p.x + rr, e.y - rr), rr, PI * 0.5, PI, 8, edge, width, true)
 
 
-static func draw_star(ci: CanvasItem, c: Vector2, r: float, face: Color, edge: Color) -> void:
+## 다섯 꼭짓점 별의 꼭짓점 10개(바깥 r · 안 r/2 — 위에서 시작). draw_star·레일 점 묶음이 같은 모양을 쓴다
+static func star_points(c: Vector2, r: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i: int in range(10):
 		var a: float = -PI * 0.5 + float(i) * PI / 5.0
 		var rr: float = r if i % 2 == 0 else r * 0.5
 		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	return pts
+
+
+## 레일 점 그리기가 함께 쓰는 묶음 하나(P3-J2 — 그리기는 주 스레드에서 차례로 — draw_into가 비운다)
+static func shared_batch() -> CanvasBatch:
+	if _shared_batch == null:
+		_shared_batch = CanvasBatch.new()
+	return _shared_batch
+
+
+static func draw_star(ci: CanvasItem, c: Vector2, r: float, face: Color, edge: Color) -> void:
+	var pts: PackedVector2Array = star_points(c, r)
 	ci.draw_colored_polygon(pts, face)
 	pts.append(pts[0])
 	ci.draw_polyline(pts, edge, 2.0, true)

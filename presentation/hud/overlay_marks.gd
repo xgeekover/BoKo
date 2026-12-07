@@ -10,6 +10,9 @@ extends Control
 ##     있음 · 곧 사라짐(점선 네모 + ⏳) · 없음(점선 구름 윤곽) · 곧 나타남(진한 윤곽). 규칙은 다시 만들지 않는다 — TimedPlatformRule.is_solid만
 ##     (지금 틱·다음 틱·구슬마다). 틱 = 디버거 StepInfo.tick(화면이 넣는다 — IDLE = 0).
 ## 투영이 없으면(3D 없는 시험·준비 전) 아무것도 그리지 않는다.
+## (P3-J2 — Queen D-067 K-Q3) 그리기 = **CanvasBatch 삼각형 묶음**(층마다 명령 하나): 발자국·구슬·고리를 하나씩 draw_circle·draw_arc로 그리면
+##   모양마다 draw call 하나라 실행 중 화면 draw call이 수백 개 늘었다(측정 기록 2026-12-08_M4-DEV_P3_frame_regression). 모양·색·층 순서는 그대로 —
+##   구름 그림 → ⏳ 아이콘 → 힌트 별빛·발자국 원 → 발자국 번호 → 실패 고리 → 고리 아이콘. 같은 길을 다시 받으면 다시 그리지 않는다(set_path).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const NUMBER_R: float = 14.0
@@ -18,6 +21,8 @@ const MIN_RING_R: float = 16.0
 
 var _projector: Callable = Callable()     # func(cell: Vector2i) -> Vector2(오버레이 로컬). 못 구하면 Vector2(-1, -1) 같은 밖 좌표
 var _path: Array[Dictionary] = []         # {cell, n}
+var _path_cells: Array[Vector2i] = []     # 지난 set_path 입력(같으면 다시 그리지 않음)
+var _batch: CanvasBatch = CanvasBatch.new()
 var _rings: Array[Vector2i] = []
 var _ring_icon: Texture2D = null
 var _hint_cells: Array[Vector2i] = []
@@ -48,6 +53,9 @@ func has_projector() -> bool:
 
 ## 지나간 길(ExecutionDebugger.get_path_cells() 순서) → 칸마다 가장 최근 순번
 func set_path(cells: Array[Vector2i]) -> void:
+	if cells == _path_cells:                  # 화면은 반영 때마다 부른다 — 길이 같으면 그대로(다시 그리기 없음)
+		return
+	_path_cells = cells.duplicate()
 	_path.clear()
 	var last: Dictionary = {}
 	for i: int in range(cells.size()):
@@ -124,6 +132,7 @@ func cloud_marks() -> Array[Dictionary]:
 
 func clear_marks() -> void:
 	_path.clear()
+	_path_cells.clear()
 	_rings.clear()
 	_ring_icon = null
 	_hint_cells.clear()
@@ -151,39 +160,61 @@ func cell_px(cell: Vector2i) -> float:
 func _draw() -> void:
 	if not _projector.is_valid():
 		return
-	_draw_clouds()
+	var b: CanvasBatch = _batch
+	b.clear()
+	var icons: Array = []                          # [텍스처, 사각형] — 구름 ⏳(구름 그림 위)
+	_draw_clouds(b, icons)
+	b.draw_into(self)
+	for ic: Array in icons:
+		draw_texture_rect(ic[0] as Texture2D, ic[1] as Rect2, false)
 	for cell: Vector2i in _hint_cells:
 		var p: Variant = cell_point(cell)
 		if p != null:
 			var r: float = maxf(MIN_RING_R, cell_px(cell) * RING_RATIO)
-			_dashed_circle(p as Vector2, r, UiTokens.GLOW_STAR)
+			b.put(CanvasBatch.dashed(r, 16, 6, 5.0), p as Vector2, UiTokens.GLOW_STAR)
+	var texts: Array = []                          # [자리, 글] — 발자국 번호(원 위)
+	var fs: int = UiTokens.FONT_CAPTION
+	var face: Array = CanvasBatch.disc(NUMBER_R)
+	var edge: Array = CanvasBatch.band(NUMBER_R, 0.0, TAU, 24, 2.0, true)
 	for item: Dictionary in _path:
 		var p2: Variant = cell_point(item["cell"] as Vector2i)
 		if p2 == null:
 			continue
 		var at: Vector2 = p2 as Vector2
-		draw_circle(at, NUMBER_R, UiTokens.PAPER)
-		draw_arc(at, NUMBER_R, 0.0, TAU, 24, UiTokens.INK, 2.0, true)
+		b.put(face, at, UiTokens.PAPER)
+		b.put(edge, at, UiTokens.INK)
 		if _font != null:
 			var txt: String = str(int(item["n"]))
-			var fs: int = UiTokens.FONT_CAPTION
 			var w: float = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			draw_string(_font, at + Vector2(-w * 0.5, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTokens.INK)
+			texts.append([at + Vector2(-w * 0.5, fs * 0.35), txt])
+	b.draw_into(self)
+	for t: Array in texts:
+		draw_string(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTokens.INK)
+	var ring_icons: Array = []
 	for cell2: Vector2i in _rings:
 		var p3: Variant = cell_point(cell2)
 		if p3 == null:
 			continue
 		var c: Vector2 = p3 as Vector2
 		var rr: float = maxf(MIN_RING_R, cell_px(cell2) * RING_RATIO)
-		draw_arc(c, rr + 2.0, 0.0, TAU, 40, UiTokens.PAPER, 8.0, true)
-		draw_arc(c, rr, 0.0, TAU, 40, UiTokens.OOPS_ORANGE, 5.0, true)
+		b.put(CanvasBatch.band(rr + 2.0, 0.0, TAU, 40, 8.0, true), c, UiTokens.PAPER)
+		b.put(CanvasBatch.band(rr, 0.0, TAU, 40, 5.0, true), c, UiTokens.OOPS_ORANGE)
 		if _ring_icon != null:
 			var s: float = 40.0
-			draw_texture_rect(_ring_icon, Rect2(c + Vector2(rr * 0.6, -rr * 0.6 - s), Vector2(s, s)), false)
+			ring_icons.append(Rect2(c + Vector2(rr * 0.6, -rr * 0.6 - s), Vector2(s, s)))
+	b.draw_into(self)
+	for rect: Rect2 in ring_icons:
+		draw_texture_rect(_ring_icon, rect, false)
 
 
-## 박자 구슬·4상태 예고(§6.15)
-func _draw_clouds() -> void:
+## 박자 구슬·4상태 예고(§6.15) — 모양은 묶음 b에, ⏳ 아이콘은 icons에(묶음 뒤에 그린다)
+func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
+	if _clouds.is_empty():
+		return
+	var bead_face: Array = CanvasBatch.disc(7.0)
+	var bead_edge: Array = CanvasBatch.band(7.0, 0.0, TAU, 16, 2.0, true)
+	var bead_none: Array = CanvasBatch.dashed(7.0, 8, 4, 2.0)
+	var bead_now: Array = CanvasBatch.band(10.0, 0.0, TAU, 20, 4.0, true)
 	for cm: Dictionary in cloud_marks():
 		var cell: Vector2i = cm["cell"]
 		var p: Variant = cell_point(cell)
@@ -194,56 +225,42 @@ func _draw_clouds() -> void:
 		var half: float = px * 0.42
 		match StringName(cm["state"]):
 			&"vanishing":
-				_dashed_rect(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), UiTokens.INK)
+				_dashed_rect(b, Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), UiTokens.INK)
 				if _hourglass == null:
 					_hourglass = load(ICON_DIR + "marker_hourglass.svg") as Texture2D
 				if _hourglass != null:
-					draw_texture_rect(_hourglass, Rect2(at + Vector2(half * 0.3, -half - 26.0), Vector2(28.0, 28.0)), false)
+					icons.append([_hourglass, Rect2(at + Vector2(half * 0.3, -half - 26.0), Vector2(28.0, 28.0))])
 			&"gone":
-				_dashed_circle(at, half, Color(UiTokens.INK, 0.6))
+				b.put(CanvasBatch.dashed(snappedf(half, 0.5), 16, 6, 5.0), at, Color(UiTokens.INK, 0.6))
 			&"appearing":
-				draw_arc(at, half, 0.0, TAU, 32, UiTokens.INK, 4.0, true)
+				b.put(CanvasBatch.band(snappedf(half, 0.5), 0.0, TAU, 32, 4.0, true), at, UiTokens.INK)
 		var beads: Array = cm["beads"]
 		var n: int = beads.size()
 		var ring: float = half + 4.0                                        # 칸 안쪽 둘레(이웃 구름 구슬과 겹치지 않게)
 		for j: int in range(n):
-			var b: Dictionary = beads[j]
+			var bd: Dictionary = beads[j]
 			var ang: float = -PI * 0.5 + TAU * float(j) / float(n)          # 위에서 시계 방향(화면 y 아래 = 각 증가)
 			var bp: Vector2 = at + Vector2(cos(ang), sin(ang)) * ring
-			if bool(b["solid"]):
-				draw_circle(bp, 7.0, UiTokens.PAPER)
-				draw_arc(bp, 7.0, 0.0, TAU, 16, UiTokens.INK, 2.0, true)
+			if bool(bd["solid"]):
+				b.put(bead_face, bp, UiTokens.PAPER)
+				b.put(bead_edge, bp, UiTokens.INK)
 			else:
-				_dashed_circle_thin(bp, 7.0, UiTokens.INK)
-			if bool(b["current"]):
-				draw_arc(bp, 10.0, 0.0, TAU, 20, UiTokens.WARN_YELLOW, 4.0, true)
-			if bool(b["next"]):
+				b.put(bead_none, bp, UiTokens.INK)
+			if bool(bd["current"]):
+				b.put(bead_now, bp, UiTokens.WARN_YELLOW)
+			if bool(bd["next"]):
 				var dir: Vector2 = Vector2(cos(ang), sin(ang))
 				var tip: Vector2 = bp + dir * 18.0
 				var side: Vector2 = Vector2(-dir.y, dir.x) * 6.0
-				draw_colored_polygon(PackedVector2Array([tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side]), UiTokens.INK)
+				b.triangle(tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side, UiTokens.INK)
 
 
-func _dashed_rect(r: Rect2, color: Color) -> void:
+func _dashed_rect(b: CanvasBatch, r: Rect2, color: Color) -> void:
 	var pts: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
 	for i: int in range(4):
 		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
+		var e: Vector2 = pts[i + 1]
 		var n: int = 6
 		for k: int in range(n):
 			if k % 2 == 0:
-				draw_line(a.lerp(b, float(k) / float(n)), a.lerp(b, float(k + 1) / float(n)), color, 3.0, true)
-
-
-func _dashed_circle_thin(c: Vector2, r: float, color: Color) -> void:
-	var n: int = 8
-	for i: int in range(n):
-		if i % 2 == 0:
-			draw_arc(c, r, TAU * float(i) / float(n), TAU * float(i + 1) / float(n), 4, color, 2.0, true)
-
-
-func _dashed_circle(c: Vector2, r: float, color: Color) -> void:
-	var n: int = 16
-	for i: int in range(n):
-		if i % 2 == 0:
-			draw_arc(c, r, TAU * float(i) / float(n), TAU * float(i + 1) / float(n), 6, color, 5.0, true)
+				b.line(a.lerp(e, float(k) / float(n)), a.lerp(e, float(k + 1) / float(n)), color, 3.0, true)

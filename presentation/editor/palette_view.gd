@@ -201,8 +201,10 @@ func set_dimmed(on: bool) -> void:
 	_dimmed = on
 	for t: BlockView.Part in tiles:
 		var it: PaletteItem = t.payload as PaletteItem
-		t.dim = on or (it != null and not it.enabled)
-		t.queue_redraw()
+		var dim: bool = on or (it != null and not it.enabled)
+		if dim != t.dim:                         # 바뀐 타일만 다시 그린다(P3-J2 — 실행 중 상태가 바뀔 때마다 불린다)
+			t.dim = dim
+			t.queue_redraw()
 
 
 func find_tile(block_id: StringName, function_id: String = "") -> BlockView.Part:

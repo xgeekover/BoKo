@@ -1,0 +1,309 @@
+# 실행마다 앞뒤 uptime(1분·5분·15분 load) · 다른 Godot 수(pgrep -fl -i godot) · 화면 잠김 Yes(모든 회차)
+### A 6a 전 코드(565e9fe) × 옛 벤치
+== 19:22:59Z rep=1 q=low
+ 4:22  up 37 days,  9:39, 10 users, load averages: 2.39 1.87 1.81
+other godot: 0
+   after 19:23:46Z
+ 4:23  up 37 days,  9:40, 10 users, load averages: 2.58 2.00 1.85
+   other godot after: 0
+== 20:00:49Z rep=1 q=medium
+ 5:00  up 37 days, 10:17, 10 users, load averages: 1.82 1.98 1.85
+other godot: 0
+   after 20:01:35Z
+ 5:01  up 37 days, 10:17, 10 users, load averages: 2.14 2.03 1.87
+   other godot after: 0
+== 20:03:53Z rep=2 q=low
+ 5:03  up 37 days, 10:20, 10 users, load averages: 2.12 2.04 1.90
+other godot: 0
+   after 20:04:39Z
+ 5:04  up 37 days, 10:21, 10 users, load averages: 2.13 2.05 1.91
+   other godot after: 0
+### B 6a 전 코드 × 새 벤치
+== 19:23:46Z rep=1 q=low
+ 4:23  up 37 days,  9:40, 10 users, load averages: 2.58 2.00 1.85
+other godot: 0
+   after 19:24:33Z
+ 4:24  up 37 days,  9:40, 10 users, load averages: 2.73 2.12 1.91
+   other godot after: 0
+== 20:01:35Z rep=1 q=medium
+ 5:01  up 37 days, 10:17, 10 users, load averages: 2.14 2.03 1.87
+other godot: 0
+   after 20:02:21Z
+ 5:02  up 37 days, 10:18, 10 users, load averages: 2.18 2.04 1.88
+   other godot after: 0
+== 20:04:39Z rep=2 q=low
+ 5:04  up 37 days, 10:21, 10 users, load averages: 2.13 2.05 1.91
+other godot: 0
+   after 20:05:25Z
+ 5:05  up 37 days, 10:21, 10 users, load averages: 2.06 2.04 1.91
+   other godot after: 0
+### C 6a 뒤 코드(e4b4d57) × 옛 벤치
+== 19:24:33Z rep=1 q=low
+ 4:24  up 37 days,  9:40, 10 users, load averages: 2.73 2.12 1.91
+other godot: 0
+   after 19:25:20Z
+ 4:25  up 37 days,  9:41, 10 users, load averages: 2.43 2.12 1.92
+   other godot after: 0
+== 20:02:21Z rep=1 q=medium
+ 5:02  up 37 days, 10:18, 10 users, load averages: 2.18 2.04 1.88
+other godot: 0
+   after 20:03:07Z
+ 5:03  up 37 days, 10:19, 10 users, load averages: 2.17 2.04 1.89
+   other godot after: 0
+== 20:05:25Z rep=2 q=low
+ 5:05  up 37 days, 10:21, 10 users, load averages: 2.06 2.04 1.91
+other godot: 0
+   after 20:06:11Z
+ 5:06  up 37 days, 10:22, 10 users, load averages: 1.94 2.01 1.90
+   other godot after: 0
+### D 6a 뒤 코드 × 새 벤치(= P3-K)
+== 19:25:20Z rep=1 q=low
+ 4:25  up 37 days,  9:41, 10 users, load averages: 2.43 2.12 1.92
+other godot: 0
+   after 19:26:08Z
+ 4:26  up 37 days,  9:42, 10 users, load averages: 2.15 2.08 1.91
+   other godot after: 0
+== 20:03:07Z rep=1 q=medium
+ 5:03  up 37 days, 10:19, 10 users, load averages: 2.17 2.04 1.89
+other godot: 0
+   after 20:03:53Z
+ 5:03  up 37 days, 10:20, 10 users, load averages: 2.12 2.04 1.90
+   other godot after: 0
+== 20:06:11Z rep=2 q=low
+ 5:06  up 37 days, 10:22, 10 users, load averages: 1.94 2.01 1.90
+other godot: 0
+   after 20:06:56Z
+ 5:06  up 37 days, 10:23, 10 users, load averages: 1.82 1.97 1.90
+   other godot after: 0
+### 중간 49da70d(점 격자 고침 전) × 새 벤치
+== 19:55:44Z rep=1 q=low
+ 4:55  up 37 days, 10:12, 10 users, load averages: 1.82 1.74 1.74
+other godot: 0
+   exit=0 19:56:30Z
+ 4:56  up 37 days, 10:12, 10 users, load averages: 2.16 1.83 1.77
+   other godot after: 0
+== 19:56:30Z rep=1 q=medium
+ 4:56  up 37 days, 10:12, 10 users, load averages: 2.16 1.83 1.77
+other godot: 0
+   exit=0 19:57:15Z
+ 4:57  up 37 days, 10:13, 10 users, load averages: 2.01 1.82 1.77
+   other godot after: 0
+== 19:57:15Z rep=2 q=low
+ 4:57  up 37 days, 10:13, 10 users, load averages: 2.01 1.82 1.77
+other godot: 0
+   exit=0 19:58:00Z
+ 4:58  up 37 days, 10:14, 10 users, load averages: 2.33 1.92 1.80
+   other godot after: 0
+== 19:58:00Z rep=2 q=medium
+ 4:58  up 37 days, 10:14, 10 users, load averages: 2.33 1.92 1.80
+other godot: 0
+   exit=0 19:58:45Z
+ 4:58  up 37 days, 10:15, 10 users, load averages: 2.46 2.00 1.84
+   other godot after: 0
+== 19:58:45Z rep=3 q=low
+ 4:58  up 37 days, 10:15, 10 users, load averages: 2.46 2.00 1.84
+other godot: 0
+   exit=0 19:59:30Z
+ 4:59  up 37 days, 10:15, 10 users, load averages: 2.46 2.06 1.86
+   other godot after: 0
+== 19:59:30Z rep=3 q=medium
+ 4:59  up 37 days, 10:15, 10 users, load averages: 2.46 2.06 1.86
+other godot: 0
+   exit=0 20:00:15Z
+ 5:00  up 37 days, 10:16, 10 users, load averages: 2.17 2.05 1.87
+   other godot after: 0
+FINAL_RUNS_DONE
+### 중간 abeae4b(점 격자 고침 전) × 새 벤치
+== 20:09:43Z rep=1 q=low
+ 5:09  up 37 days, 10:26, 10 users, load averages: 1.82 1.89 1.87
+other godot: 0
+   exit=0 20:10:30Z
+ 5:10  up 37 days, 10:26, 10 users, load averages: 1.97 1.92 1.88
+   other godot after: 0
+== 20:10:30Z rep=1 q=medium
+ 5:10  up 37 days, 10:26, 10 users, load averages: 1.97 1.92 1.88
+other godot: 0
+   exit=0 20:11:15Z
+ 5:11  up 37 days, 10:27, 10 users, load averages: 2.14 1.96 1.90
+   other godot after: 0
+== 20:11:15Z rep=2 q=low
+ 5:11  up 37 days, 10:27, 10 users, load averages: 2.14 1.96 1.90
+other godot: 0
+   exit=0 20:12:00Z
+ 5:12  up 37 days, 10:28, 10 users, load averages: 1.76 1.87 1.87
+   other godot after: 0
+== 20:12:00Z rep=2 q=medium
+ 5:12  up 37 days, 10:28, 10 users, load averages: 1.76 1.87 1.87
+other godot: 0
+   exit=0 20:12:45Z
+ 5:12  up 37 days, 10:29, 10 users, load averages: 1.92 1.89 1.87
+   other godot after: 0
+== 20:12:45Z rep=3 q=low
+ 5:12  up 37 days, 10:29, 10 users, load averages: 1.92 1.89 1.87
+other godot: 0
+   exit=0 20:13:30Z
+ 5:13  up 37 days, 10:29, 10 users, load averages: 2.38 1.99 1.91
+   other godot after: 0
+== 20:13:30Z rep=3 q=medium
+ 5:13  up 37 days, 10:29, 10 users, load averages: 2.38 1.99 1.91
+other godot: 0
+   exit=0 20:14:15Z
+ 5:14  up 37 days, 10:30, 10 users, load averages: 2.01 1.94 1.89
+   other godot after: 0
+FINAL_RUNS_DONE
+### 중간 f1cb69e(이름 바꾸기 전 — 같은 동작) 1회차 × 새 벤치
+== 20:17:19Z rep=1 q=low
+ 5:17  up 37 days, 10:33, 10 users, load averages: 1.93 2.04 1.95
+other godot: 0
+   exit=0 20:18:07Z
+ 5:18  up 37 days, 10:34, 10 users, load averages: 2.56 2.19 2.01
+   other godot after: 0
+== 20:18:07Z rep=1 q=medium
+ 5:18  up 37 days, 10:34, 10 users, load averages: 2.56 2.19 2.01
+other godot: 0
+   exit=0 20:18:52Z
+ 5:18  up 37 days, 10:35, 10 users, load averages: 2.37 2.18 2.01
+   other godot after: 0
+== 20:18:52Z rep=2 q=low
+ 5:18  up 37 days, 10:35, 10 users, load averages: 2.37 2.18 2.01
+other godot: 0
+   exit=0 20:19:31Z
+ 5:19  up 37 days, 10:35, 10 users, load averages: 3.06 2.36 2.08
+   other godot after: 0
+== 20:19:31Z rep=2 q=medium
+ 5:19  up 37 days, 10:35, 10 users, load averages: 3.06 2.36 2.08
+other godot: 0
+   exit=0 20:20:16Z
+ 5:20  up 37 days, 10:36, 10 users, load averages: 2.36 2.27 2.06
+   other godot after: 0
+== 20:20:16Z rep=3 q=low
+ 5:20  up 37 days, 10:36, 10 users, load averages: 2.36 2.27 2.06
+other godot: 0
+   exit=0 20:21:01Z
+ 5:21  up 37 days, 10:37, 10 users, load averages: 2.05 2.19 2.04
+   other godot after: 1
+== 20:21:01Z rep=3 q=medium
+ 5:21  up 37 days, 10:37, 10 users, load averages: 2.05 2.19 2.04
+other godot: 1
+   exit=0 20:21:46Z
+ 5:21  up 37 days, 10:38, 10 users, load averages: 2.35 2.23 2.06
+   other godot after: 1
+FINAL_RUNS_DONE
+### 중간 f1cb69e 2회차 × 새 벤치
+== 20:22:16Z rep=1 q=low
+ 5:22  up 37 days, 10:38, 10 users, load averages: 2.18 2.21 2.06
+other godot: 0
+   exit=0 20:23:02Z
+ 5:23  up 37 days, 10:39, 10 users, load averages: 2.08 2.16 2.05
+   other godot after: 0
+== 20:23:02Z rep=1 q=medium
+ 5:23  up 37 days, 10:39, 10 users, load averages: 2.08 2.16 2.05
+other godot: 0
+   exit=0 20:23:47Z
+ 5:23  up 37 days, 10:40, 10 users, load averages: 2.22 2.19 2.06
+   other godot after: 1
+== 20:23:47Z rep=2 q=low
+ 5:23  up 37 days, 10:40, 10 users, load averages: 2.22 2.19 2.06
+other godot: 1
+   exit=0 20:24:32Z
+ 5:24  up 37 days, 10:40, 10 users, load averages: 2.17 2.18 2.07
+   other godot after: 1
+== 20:24:32Z rep=2 q=medium
+ 5:24  up 37 days, 10:40, 10 users, load averages: 2.17 2.18 2.07
+other godot: 1
+   exit=0 20:25:17Z
+ 5:25  up 37 days, 10:41, 10 users, load averages: 2.58 2.28 2.11
+   other godot after: 1
+== 20:25:17Z rep=3 q=low
+ 5:25  up 37 days, 10:41, 10 users, load averages: 2.58 2.28 2.11
+other godot: 1
+   exit=0 20:26:02Z
+ 5:26  up 37 days, 10:42, 10 users, load averages: 2.39 2.27 2.11
+   other godot after: 1
+== 20:26:02Z rep=3 q=medium
+ 5:26  up 37 days, 10:42, 10 users, load averages: 2.39 2.27 2.11
+other godot: 1
+   exit=0 20:26:47Z
+ 5:26  up 37 days, 10:43, 10 users, load averages: 2.78 2.37 2.15
+   other godot after: 1
+FINAL_RUNS_DONE
+### 중간 3c2839e(상태 칩 맞춤 고침 전) × 새 벤치
+== 20:38:31Z rep=1 q=low
+ 5:38  up 37 days, 10:54, 10 users, load averages: 1.96 1.99 2.03
+other godot: 0
+   exit=0 20:39:18Z
+ 5:39  up 37 days, 10:55, 10 users, load averages: 2.38 2.11 2.07
+   other godot after: 0
+== 20:39:18Z rep=1 q=medium
+ 5:39  up 37 days, 10:55, 10 users, load averages: 2.38 2.11 2.07
+other godot: 0
+   exit=0 20:40:03Z
+ 5:40  up 37 days, 10:56, 10 users, load averages: 2.49 2.16 2.09
+   other godot after: 0
+== 20:40:03Z rep=2 q=low
+ 5:40  up 37 days, 10:56, 10 users, load averages: 2.49 2.16 2.09
+other godot: 0
+   exit=0 20:40:48Z
+ 5:40  up 37 days, 10:57, 10 users, load averages: 2.40 2.17 2.09
+   other godot after: 0
+== 20:40:48Z rep=2 q=medium
+ 5:40  up 37 days, 10:57, 10 users, load averages: 2.40 2.17 2.09
+other godot: 0
+   exit=0 20:41:33Z
+ 5:41  up 37 days, 10:57, 10 users, load averages: 2.70 2.26 2.13
+   other godot after: 0
+== 20:41:33Z rep=3 q=low
+ 5:41  up 37 days, 10:57, 10 users, load averages: 2.70 2.26 2.13
+other godot: 0
+   exit=0 20:42:18Z
+ 5:42  up 37 days, 10:58, 10 users, load averages: 2.28 2.20 2.11
+   other godot after: 0
+== 20:42:18Z rep=3 q=medium
+ 5:42  up 37 days, 10:58, 10 users, load averages: 2.28 2.20 2.11
+other godot: 0
+   exit=0 20:43:03Z
+ 5:43  up 37 days, 10:59, 10 users, load averages: 2.29 2.21 2.11
+   other godot after: 0
+FINAL_RUNS_DONE
+### 고친 뒤(0e175d9) × 새 벤치 — 기록 회차
+== 21:04:52Z rep=1 q=low
+ 6:04  up 37 days, 11:21, 10 users, load averages: 1.68 1.92 1.98
+other godot: 0
+   exit=0 21:05:39Z
+ 6:05  up 37 days, 11:22, 10 users, load averages: 2.13 1.98 1.99
+   other godot after: 0
+== 21:05:39Z rep=1 q=medium
+ 6:05  up 37 days, 11:22, 10 users, load averages: 2.13 1.98 1.99
+other godot: 0
+   exit=0 21:06:24Z
+ 6:06  up 37 days, 11:22, 10 users, load averages: 1.96 1.95 1.98
+   other godot after: 0
+== 21:06:24Z rep=2 q=low
+ 6:06  up 37 days, 11:22, 10 users, load averages: 1.96 1.95 1.98
+other godot: 0
+   exit=0 21:07:09Z
+ 6:07  up 37 days, 11:23, 10 users, load averages: 2.11 1.99 1.99
+   other godot after: 0
+== 21:07:09Z rep=2 q=medium
+ 6:07  up 37 days, 11:23, 10 users, load averages: 2.11 1.99 1.99
+other godot: 0
+   exit=0 21:07:54Z
+ 6:07  up 37 days, 11:24, 10 users, load averages: 2.28 2.05 2.01
+   other godot after: 0
+== 21:07:54Z rep=3 q=low
+ 6:07  up 37 days, 11:24, 10 users, load averages: 2.28 2.05 2.01
+other godot: 0
+   exit=0 21:08:39Z
+ 6:08  up 37 days, 11:25, 10 users, load averages: 2.09 2.02 2.00
+   other godot after: 0
+== 21:08:39Z rep=3 q=medium
+ 6:08  up 37 days, 11:25, 10 users, load averages: 2.09 2.02 2.00
+other godot: 0
+   exit=0 21:09:24Z
+ 6:09  up 37 days, 11:25, 10 users, load averages: 2.23 2.05 2.01
+   other godot after: 0
+FINAL_RUNS_DONE
+
+# 기록 회차(고친 뒤 0e175d9): 실행마다 앞뒤 pgrep -fl -i godot = 0 — 실행 직전 줄(시각 HHMMSS: 내용): 210452: (없음) | 210539: (없음) | 210624: (없음) | 210709: (없음) | 210754: (없음) | 210839: (없음)
+# 중간 f1cb69e 회차의 "other godot: 1"(rep 2~3) = 결과를 기다리던 작업 셸(zsh) 하나 — 그 명령줄에 낱말 godot가 있었다(그때 PID·명령 앞부분을 적어 확인).
+# Godot·BoKo 실행 파일 수(MC-1 — 실행 파일 이름 셈)는 모든 회차 0(summarize_bench MC-1).

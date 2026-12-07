@@ -2,7 +2,7 @@ class_name ProgramAreaView
 extends Control
 ## 프로그램 영역 "내 코드"(P3-F — UI_UX_SPEC §4.3 ProgramArea · §5.1 레일·시작/끝 · §5.6 변수 띠 · §5.7 되돌리기 · §5.8 블록 수 칩 ·
 ## §6.6 잠금 표시 · §5.9 "● 기록하기"). 바탕 = program.bg + 점 격자(§7.1).
-## 머리줄: [내 코드][블록 수 칩][기록하기][🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
+## 머리줄: [블록 수 칩][기록하기 | 🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
 ##   "시작" 깃발 발판 → main 레일 → "끝" 구름 발판 → (함수가 있거나 만들 수 있으면) "내 함수" 구역 + functions 레일.
 ## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
 ## "멈추고 고쳐 볼까?"로 받는다), 끄는 동안만 오른쪽 아래 휴지통(96×96).
@@ -34,11 +34,16 @@ var _scroll: ScrollContainer = null
 var _content: Content = null
 var _veil: ColorRect = null
 var _record_label: Label = null
+var _lock_label: Label = null             # 🔒 칩 글 "실행 중"(Compact = 숨김 — 아이콘만 + 툴팁, K-D1)
 var _title_row: HBoxContainer = null
 var _title: BlockView.FitLabel = null
 var _locked: bool = false
 var _record_available: bool = true
 var _var_values: Dictionary = {}        # variable_id → [Label "= n", 처음 값] — show_variable_values(P3-H)
+# (P3-J2 — Queen D-067 K-Q3) 점 격자 = 삼각형 목록 하나(점마다 draw_circle이면 보이는 점 수 ≈ 700만큼 draw call). 스크롤 사각형이 바뀔 때만 다시 만든다
+var _grid_rect: Rect2 = Rect2()
+var _grid_points: PackedVector2Array = PackedVector2Array()
+var _grid_colors: PackedColorArray = PackedColorArray()
 
 
 ## 스크롤 내용 — 시작 발판 · main · 끝 발판 · 내 함수 머리 · functions를 위에서 아래로. 맨 바깥 레일(시작 점 → 끝 점)을 그린다.
@@ -143,6 +148,9 @@ func _init() -> void:
 	trash.visible = false
 	add_child(trash)
 	resized.connect(_place_overlays)
+	# 점 격자·베일은 스크롤 사각형을 따른다 — 그 사각형은 열(Column)이 정렬한 뒤(이 노드의 resized보다 늦게) 정해지므로 그때 다시(P3-J2: 전에는
+	# 첫 그리기가 정렬 전 사각형으로 끝나 점 격자가 안 보이다가, 화면을 숨겼다 다시 보이면 그제야 그려졌다 — 그때 draw call ≈ +530)
+	_scroll.item_rect_changed.connect(_on_scroll_rect_changed)
 
 
 func _make_header() -> Control:
@@ -187,17 +195,22 @@ func _tool(node_name: String, icon: String, action: StringName, tip: String) -> 
 	return b
 
 
+## 🔒 칩(§6.6 잠금 구간 "머리줄 오른쪽에 작은 🔒 칩(누를 수 없음)" · §4.4 Compact "실행 중에는 기록하기 대신 🔒 칩"): 실행 중에 기록하기 **자리**에
+## 보인다. Compact = 기록하기처럼 아이콘만 + 툴팁 "실행 중"(칩 폭 = 기록하기 64 — 머리줄 폭이 실행 전과 같아 ↶·↷가 영역 밖으로 밀리지 않는다,
+## 결함 K-D1 · Queen D-067 CR-K2). Regular = 아이콘 + 글. 누를 것이 아니다(초점 없음 — 툴팁만 받으려고 마우스는 통과)
 func _make_lock_chip() -> Control:
 	var c := BlockView.Part.new(&"deco", &"chip")
 	c.name = "LockChip"
 	c.side = UiTokens.INK_SOFT
 	c.min_size = Vector2(0.0, 48.0)
 	c.set_pad(8.0, 0.0, 12.0, 0.0)
+	c.tooltip_text = "core.ui.edit_locked"
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	c.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 24.0))
-	var l: Label = BlockView.name_label("core.ui.edit_locked", UiTokens.INK, UiTokens.FONT_CAPTION)
-	l.theme_type_variation = &"CaptionLabel"
-	l.add_theme_color_override(&"font_color", UiTokens.INK)
-	c.add_child(l)
+	_lock_label = BlockView.name_label("core.ui.edit_locked", UiTokens.INK, UiTokens.FONT_CAPTION)
+	_lock_label.theme_type_variation = &"CaptionLabel"
+	_lock_label.add_theme_color_override(&"font_color", UiTokens.INK)
+	c.add_child(_lock_label)
 	c.visible = false
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return c
@@ -221,6 +234,14 @@ func _on_tool_input(part: Control, event: InputEvent) -> void:
 func set_metrics(m: BlockView.Metrics) -> void:
 	_m = m
 	_record_label.visible = not m.compact
+	_lock_label.visible = not m.compact                       # Compact 🔒 칩 = 아이콘만(K-D1)
+	var chip: BlockView.Part = lock_chip as BlockView.Part
+	if m.compact:
+		chip.set_pad(16.0, 0.0, 16.0, 0.0)                    # 16 + 🔒 돌 32 + 16 = 64 = 기록하기 아이콘 자리(실행 전후 머리줄이 같은 폭)
+	else:
+		chip.set_pad(8.0, 0.0, 12.0, 0.0)
+	chip.update_minimum_size()
+	chip.queue_sort()
 
 
 ## 프로그램 → 내용 다시 만들기(편집마다 — 노드 ≤ 300). ctx.views·parts·lists가 채워진다
@@ -402,6 +423,11 @@ func _place_overlays() -> void:
 	trash.position = sr.end - Vector2(TRASH + 12.0, TRASH + 12.0)
 
 
+func _on_scroll_rect_changed() -> void:
+	_place_overlays()
+	queue_redraw()
+
+
 ## 보이는 스크롤 사각형(이 노드 좌표)
 func scroll_rect_local() -> Rect2:
 	return Rect2(_col.position + _scroll.position, _scroll.size)
@@ -449,15 +475,39 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_style_box(BlockView.box(BlockView.PROGRAM_BG, UiTokens.BORDER_SOFT, 24.0, 0.0, 2.0), r)
 	var sr: Rect2 = scroll_rect_local()
+	if sr != _grid_rect:
+		_build_grid(sr)
+	if not _grid_points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array(), _grid_points, _grid_colors)
+	if has_focus():
+		BlockView.outline(self, r.grow(-2.0), UiTokens.INK, 3.0)
+
+
+## 점 격자(§7.1 program.grid — 24 px 간격 · 반지름 1.5) 삼각형 목록: 점 틀(CanvasBatch 원)을 칸마다 옮겨 붙인다
+func _build_grid(sr: Rect2) -> void:
+	_grid_rect = sr
+	var b := CanvasBatch.new()
+	var dot: Array = CanvasBatch.disc(1.5, 8)
 	var y: float = sr.position.y + GRID_STEP * 0.5
 	while y < sr.end.y:
 		var x: float = sr.position.x + GRID_STEP * 0.5
 		while x < sr.end.x:
-			draw_circle(Vector2(x, y), 1.5, BlockView.PROGRAM_GRID)
+			b.put(dot, Vector2(x, y), BlockView.PROGRAM_GRID)
 			x += GRID_STEP
 		y += GRID_STEP
-	if has_focus():
-		BlockView.outline(self, r.grow(-2.0), UiTokens.INK, 3.0)
+	_grid_points = b.points
+	_grid_colors = b.colors
+
+
+## 지금 점 격자의 점 수(시험·진단 — 그린 사각형 기준)
+func grid_dot_count() -> int:
+	var per: int = (CanvasBatch.disc(1.5, 8)[0] as PackedVector2Array).size()
+	return roundi(float(_grid_points.size()) / float(maxi(1, per)))
+
+
+## 지금 점 격자를 만든 스크롤 사각형(시험·진단)
+func grid_rect() -> Rect2:
+	return _grid_rect
 
 
 func _notification(what: int) -> void:

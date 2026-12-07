@@ -1,0 +1,14 @@
+# 화면을 숨겼다 다시 보이기 — 진단(커밋하지 않음): 같은 벤치 실행 중 600번째 프레임부터 40프레임씩 draw call 평균. 사이에 화면 루트를 5프레임 숨김(두 번),
+# 마지막에 편집기(BlockEditor)만 5프레임 숨김. UIManager가 위에 화면을 쌓을 때 아래 화면을 숨기고 내릴 때 다시 보이는 것과 같은 일.
+
+## 고치기 전 화면 코드(49da70d — 점 격자 고침 전)
+RESHOW before                       draw_calls_avg=449.8 (n=40)
+RESHOW after screen re-show 1       draw_calls_avg=977.0 (n=40)
+RESHOW after screen re-show 2       draw_calls_avg=979.6 (n=40)
+RESHOW after editor re-show         draw_calls_avg=980.1 (n=40)
+
+## 고친 뒤(f1cb69e — 3c2839e와 그리기 동작 같음, 이름만 다름)
+RESHOW before                       draw_calls_avg=449.9 (n=40)
+RESHOW after screen re-show 1       draw_calls_avg=449.9 (n=40)
+RESHOW after screen re-show 2       draw_calls_avg=451.9 (n=40)
+RESHOW after editor re-show         draw_calls_avg=451.8 (n=40)
