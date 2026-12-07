@@ -95,9 +95,10 @@
 
 | 명령 | 결과 |
 |---|---|
-| `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?` | (커밋 뒤 채움) |
-| `python3 docs/_shared/review/r2/run_all.py > <log> 2>&1; echo $?` | (커밋 뒤 채움) |
-| `python3 docs/game-design/worlds/sim/verify.py > <log> 2>&1; echo $?` | (커밋 뒤 채움) |
+| `python3 docs/_shared/review/r1/run_all.py > <log> 2>&1; echo $?`(깨끗한 트리 `a2ad0bc`) | `0` · `checks=192 passed=192 findings=0 (CRITICAL 0 / MAJOR 0 / MINOR 0) known-excluded=1` · `R1 ALL PASS` |
+| `python3 docs/_shared/review/r2/run_all.py > <log> 2>&1; echo $?`(같은 트리) | `0` |
+| `PYTHONDONTWRITEBYTECODE=1 python3 docs/game-design/worlds/sim/verify.py > <log> 2>&1; echo $?`(같은 트리) | `0` · `solutions: 30 mismatch: 0` · `checks: 237 failed: 0` · `ALL OK`(실행이 루트에 남긴 `out/verify.json`은 지움 — 커밋 안 함) |
+| `git diff --name-only HEAD~1 HEAD` | 바뀐 파일 12개 모두 P3-N 소유 경로(`docs/game-design/**` · `docs/quality/PERFORMANCE_PLAN.md` · `docs/release/perf/**` · 이 메모). 더한 줄에 개인 경로 0(grep) |
 
 Godot·CI는 돌리지 않았다(정본만 — 지시문 §5).
 
