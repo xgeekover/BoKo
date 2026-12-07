@@ -17,7 +17,7 @@ const ALLOWED_FLOWS: Dictionary = {
 	"finish_first_run": [GameState.Flow.MAIN_MENU],                                  # T4
 	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB],                # T5
 	"enter_world": [GameState.Flow.WORLD_MAP],                                       # T6
-	"enter_stage": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],                   # T7
+	"enter_stage": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],                   # T7 (+ 시험 씬 — C-4, _gate)
 	"dismiss_result": [GameState.Flow.RESULT],                                       # T9
 	"next_stage": [GameState.Flow.RESULT],                                           # T10
 	"leave_stage": [GameState.Flow.PUZZLE, GameState.Flow.RESULT],                   # T11
@@ -209,7 +209,13 @@ func enter_world(world_id: StringName, anchor: StringName = &"") -> Result:
 
 
 ## T7 — code: StageManager.check_open의 값(stage_unknown · stage_locked · world_unavailable). 전환 = tile_flip
+## v0.9.5(Queen D-056 C-4 — P3-G 단계 3): 출발에 시험 씬(Flow = MAIN_MENU + 마지막 전환 TEST_SCENE)도 — profile ∈ TEST_SCENE_PROFILES만
+## (T13과 같은 규칙), 그 밖 프로필의 시험 씬 = failure(&"not_allowed"). P3에는 월드맵·허브 화면이 없어 디버그 시험 씬의 「견본 퍼즐 열기」가
+## 퍼즐로 가는 길이다.
 func enter_stage(stage_id: StringName) -> Result:
+	if _in_test_scene() and _pending == null and not _quitting and not TEST_SCENE_PROFILES.has(_config.profile):
+		_warn("enter_stage from the test scene is not allowed in this profile", {"profile": String(_config.profile)})
+		return Result.failure_code(&"not_allowed", "entering a stage from the test scene is only allowed in debug/test profiles")
 	var g: Result = _gate("enter_stage")
 	if g != null:
 		return g
@@ -448,6 +454,8 @@ func _gate(op: String) -> Result:
 	var ok: bool = allowed.has(_flow)
 	if op == "back_to_main_menu" and _in_test_scene():
 		ok = true
+	if op == "enter_stage" and _in_test_scene() and TEST_SCENE_PROFILES.has(_config.profile):
+		ok = true                                                # T7 시험 씬 출발(C-4)
 	if not ok:
 		return _reject(op, &"bad_transition")
 	if has_overlay(GameState.Overlay.PAUSED) and not ALLOWED_WHILE_PAUSED.has(op):

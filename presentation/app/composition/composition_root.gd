@@ -124,6 +124,7 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.missions = MissionService.new()          # P4 스텁
 	s.world_manager = WorldManager.new(s.worlds, s.modules, s.save, s.assets, s.logger)
 	s.stage_manager = StageManager.new(s.worlds, s.blocks, s.mechanics, s.save, s.progression, s.missions, s.events, s.clock, s.logger)
+	s.stage_manager.allow_experimental = s.platform.is_debug_build()          # P3-G N-G08 — 실험 블록 검증 = 디버그 빌드(팔레트와 같게)
 	s.game = GameManager.new(s.save, s.world_manager, s.stage_manager, s.missions, s.platform, s.logger, cfg)
 	s.logger.info(&"boot", "services assembled", {"profile": String(cfg.profile), "lock": String(s.instance_lock.status),
 			"file_log": file_sink != null, "boot_errors": s.boot_errors.size()})

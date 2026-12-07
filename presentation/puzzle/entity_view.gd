@@ -14,6 +14,12 @@ const LEVER_ON_DEG: float = 30.0
 const DOOR_OPEN_DEG: float = -100.0
 const GONE_SCALE: float = 0.05
 const NPC_RIG_KEY: String = "core.rig.npc_basic"
+## 오브젝트 13종 — 이 노드가 모습을 만드는 메커닉(DATA_MODEL §6.4). 그 밖 = 자리만 보이는 대체 모습(모듈 메커닉은 v1 없음)
+const KNOWN_TYPES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"switch", &"door", &"bridge", &"npc", &"obstacle",
+		&"conveyor", &"device", &"fuel_cell", &"timed_platform"]
+## 자산 키 표(core/data/assets/asset_keys.json)의 `core.visual.*` 원천이 이 스크립트인 오브젝트(메시 생성기가 아니라 리그로 그림 — npc) —
+## P3-G 단계 3 CR-B3(메모 N-G07)
+const SCRIPT_PATH: String = "res://presentation/puzzle/entity_view.gd"
 
 var entity_id: String = ""
 var entity_type: StringName = &""
@@ -41,17 +47,18 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 	add_child(_body)
 	_lamp_on = _flat_material(LowPolyPuzzle.DEVICE_LAMP, true)
 	_lamp_off = _flat_material(LowPolyPuzzle.DEVICE_LAMP.darkened(0.6), false)
+	var primary: StringName = primary_generator(entity_type, params)
 	match entity_type:
 		&"gem", &"coin", &"key", &"package", &"fuel_cell":
-			_mesh(_body, library, StringName("piece_" + String(entity_type)))
+			_mesh(_body, library, primary)
 		&"switch":
-			_mesh(_body, library, &"piece_switch")
+			_mesh(_body, library, primary)
 			_moving = Node3D.new()
 			_moving.position = Vector3(0.0, 0.09, 0.0)
 			_body.add_child(_moving)
 			_mesh(_moving, library, &"piece_lever")
 		&"door":
-			_mesh(_body, library, &"piece_door_frame")
+			_mesh(_body, library, primary)
 			_moving = Node3D.new()
 			_moving.position = Vector3(-0.35, 0.0, 0.0)
 			_body.add_child(_moving)
@@ -59,7 +66,7 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 		&"bridge":
 			_moving = Node3D.new()
 			_body.add_child(_moving)
-			_mesh(_moving, library, &"bridge")
+			_mesh(_moving, library, primary)
 			if String(params.get("orientation", "NS")) == "EW":
 				_moving.rotation.y = PI * 0.5
 		&"npc":
@@ -71,25 +78,42 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 			if String(params.get("variant", "rock")) == "crate":
 				_mesh(_body, library, &"piece_crate")
 			else:
-				var rock: MeshInstance3D = _mesh(_body, library, &"rock_large")
+				var rock: MeshInstance3D = _mesh(_body, library, primary)
 				rock.scale = Vector3(0.42, 0.42, 0.42)
 		&"conveyor":
-			var belt: MeshInstance3D = _mesh(_body, library, &"piece_conveyor")
+			var belt: MeshInstance3D = _mesh(_body, library, primary)
 			belt.rotation.y = ActorView.facing_yaw(String(params.get("dir", "N")))
 			_lamp = _mesh(_body, library, &"piece_device_lamp")
 			_lamp.position = Vector3(0.38, 0.06, 0.38)
 			_lamp.scale = Vector3(0.5, 0.5, 0.5)
 		&"device":
-			_mesh(_body, library, &"piece_device")
+			_mesh(_body, library, primary)
 			_lamp = _mesh(_body, library, &"piece_device_lamp")
 			_lamp.position = Vector3(0.0, 0.56, 0.0)
 		&"timed_platform":
-			var cloud: MeshInstance3D = _mesh(_body, library, &"cloud")
+			var cloud: MeshInstance3D = _mesh(_body, library, primary)
 			cloud.scale = Vector3(0.42, 0.28, 0.42)
 			cloud.position = Vector3(0.0, -0.34, 0.0)
 		_:
 			_mesh(_body, library, &"piece_package")    # 모르는 종류(모듈 메커닉은 v1 없음) — 자리만 보이게
 	apply_state(StringName(String(entity.get("state", _default_state()))), bool(entity.get("collected", false)))
+
+
+## 그 종류의 대표 메시 생성기(ProceduralAssetLibrary — 모습의 몸통). 리그로 그리는 npc·모르는 종류 = &"".
+## 자산 키 `core.visual.<type>`의 source = "procedural:" + 이것(CR-B3 — 시험이 두 표를 대조한다). params는 obstacle variant만 본다(기본 rock)
+static func primary_generator(type: StringName, params: Dictionary = {}) -> StringName:
+	match type:
+		&"gem", &"coin", &"key", &"package", &"fuel_cell", &"switch", &"device", &"conveyor":
+			return StringName("piece_" + String(type))
+		&"door":
+			return &"piece_door_frame"
+		&"bridge":
+			return &"bridge"
+		&"obstacle":
+			return &"piece_crate" if String(params.get("variant", "rock")) == "crate" else &"rock_large"
+		&"timed_platform":
+			return &"cloud"
+	return &""
 
 
 ## 즉시 배치(sync_to·처음) — 애니메이션 없음

@@ -23,6 +23,7 @@
     "core.ui.pause.to_main": "Main Menu",
     "core.ui.menu.explore_test": "Explore Test",
     "core.ui.test_scene.title": "Test Room",
+    "core.ui.test_scene.open_sample": "Sample puzzle",
     "core.ui.test_scene.hint": "This is where developers test screen changes.",
     "core.ui.notice.boot_failed": "Oops, the game couldn't start. Please tell a grown-up.",
     "core.ui.notice.boot_failed.retry": "Try again",

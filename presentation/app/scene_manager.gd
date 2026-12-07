@@ -8,8 +8,12 @@ extends Node
 ##   S5: 인스턴스 → root.setup(services, args) **먼저** → add_child · UIManager replace/clear.
 ##   S6(실패): 만들던 것 정리 → transition_failed → GameManager.on_route_failed(T18). 빈 화면으로 남지 않는다.
 ##   S7: 덮개 걷기 → 입력 풀기 → transition_finished → GameManager.on_route_finished(Flow 확정 — GM-1).
-## **Phase 1에 있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE. WORLD_MAP(P4)·HUB(P4 world_hub)·PUZZLE(P3 coding_editor)은 화면이 없어
-##   S6 `screen_unavailable`로 실패 → T18 대체 경로(N-E09). 콘텐츠 인스턴스(Node)는 캐시하지 않는다(SC-2).
+## **있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE + **PUZZLE(P3-G 단계 3 — §5.14.3 PUZZLE 행·§7.4 S3·S5)**. WORLD_MAP(P4)·HUB(P4
+##   world_hub)은 화면이 없어 S6 `screen_unavailable`로 실패 → T18 대체 경로(N-E09). 콘텐츠 인스턴스(Node)는 캐시하지 않는다(SC-2).
+## PUZZLE: ContentRoot는 비움(D-037). S3 = core 씬 puzzle_stage.tscn을 stage 범위로 request_async(모듈 backdrop_scene은 P4). S5 =
+##   UIManager.replace(&"coding_editor", {session}) → 화면 get_3d_host()(BoardFrame의 BoardViewport, own_world_3d) 안에 PuzzleStage —
+##   setup(services, {session} + route.args + 셸 input·audio) **먼저** → add_child. 호스트가 없으면 S6 `puzzle_host_missing`. 현재 콘텐츠
+##   (get_current_content) = 그 PuzzleStage — S2에서 teardown()·queue_free(화면은 다음 전환의 replace/clear가 해제).
 ## 구독은 메서드 Callable만(D44-6). get_tree().change_scene_*는 쓰지 않는다(SC-1·R-16).
 ## S5 args(P2-D — Queen Q-B1): TEST_SCENE(·앞으로 HUB) 콘텐츠 루트의 setup(services, args)에 **셸의 InputManager**(`args["input"]` — 허브가
 ##   자기 것을 따로 만들지 않게: 모달 UI_MODAL·전환 잠금이 탐험 입력을 막는다)와 **AudioManager**(`args["audio"]` — 탐험 효과음, set_audio로
@@ -19,6 +23,8 @@ signal transition_finished(route: Route, generation: int)
 signal transition_failed(route: Route, generation: int, error: BokoError)
 
 const MENU_BACKDROP: String = "res://presentation/menus/main_menu/menu_backdrop.tscn"
+const PUZZLE_STAGE: String = "res://presentation/puzzle/puzzle_stage.tscn"
+const PUZZLE_SCREEN: StringName = &"coding_editor"
 const SLOW_LOAD_WARN_MSEC: int = 10000
 const LOADING_OVERLAY_SCRIPT: String = "res://presentation/ui/overlays/loading_overlay.gd"
 
@@ -195,6 +201,14 @@ func _request_assets(gen: int) -> void:
 			_wait_started_msec = _services.clock.now_msec()
 			var id: int = _services.assets.request_async(route.scene_path, AssetLoaderPort.SCOPE_STAGE)
 			_waiting[id] = route.scene_path
+		Route.Kind.PUZZLE:
+			if route.session == null or route.session.is_closed():
+				_fail(gen, BokoError.make(&"session_missing", "puzzle route has no open stage session", "",
+						{"stage_id": String(route.stage_id)}))
+				return
+			_wait_started_msec = _services.clock.now_msec()
+			var pid: int = _services.assets.request_async(PUZZLE_STAGE, AssetLoaderPort.SCOPE_STAGE)
+			_waiting[pid] = PUZZLE_STAGE
 		_:
 			_fail(gen, BokoError.make(&"screen_unavailable", "this route has no screen in Phase 1", "",
 					{"route": Route.kind_name(route.kind)}))
@@ -240,10 +254,39 @@ func _build(gen: int) -> void:
 				_fail(gen, BokoError.make(&"scene_load_failed", "test scene could not be instantiated", "", {"path": route.scene_path}))
 				return
 			_ui.clear()
+		Route.Kind.PUZZLE:
+			if not _build_puzzle(gen, route):
+				return
+			_finish(gen)
+			return
 	if content != null:
 		_content_root.add_child(content)
 		_current_content = content
 	_finish(gen)
+
+
+## S5 PUZZLE — 화면 먼저(replace) → 그 화면의 3D 호스트 안에 PuzzleStage(setup 먼저 → add_child). 실패면 만든 것을 거두고 S6
+func _build_puzzle(gen: int, route: Route) -> bool:
+	var screen: Control = _ui.replace(PUZZLE_SCREEN, {"session": route.session})
+	if screen == null:
+		_fail(gen, BokoError.make(&"screen_missing", "puzzle screen missing", "", {"screen": String(PUZZLE_SCREEN)}))
+		return false
+	var editor: CodingEditorScreen = screen as CodingEditorScreen
+	var host: SubViewport = editor.get_3d_host() if editor != null else null
+	if host == null:
+		_ui.clear()
+		_fail(gen, BokoError.make(&"puzzle_host_missing", "puzzle screen has no 3D host", "", {"screen": String(PUZZLE_SCREEN)}))
+		return false
+	var args: Dictionary = content_args(route)
+	args["session"] = route.session
+	var stage: Node = _instance(_services.assets.get_loaded(PUZZLE_STAGE), args)
+	if stage == null:
+		_ui.clear()
+		_fail(gen, BokoError.make(&"scene_load_failed", "puzzle stage could not be instantiated", "", {"path": PUZZLE_STAGE}))
+		return false
+	host.add_child(stage)
+	_current_content = stage
+	return true
 
 
 func _instance(res: Resource, args: Dictionary) -> Node:

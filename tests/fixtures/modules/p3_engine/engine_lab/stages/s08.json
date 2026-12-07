@@ -1,0 +1,139 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "engine_lab.s08",
+  "mission_id": "engine_lab.m01",
+  "kind": "normal",
+  "title_key": "engine_lab.stage.s08.title",
+  "briefing_key": "engine_lab.stage.s08.briefing",
+  "learning": {
+    "objectives": [
+      "engine_lab.obj_engine"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      4,
+      1
+    ],
+    "tiles": [
+      ".._G"
+    ]
+  },
+  "entities": [
+    {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+        2,
+        0
+      ],
+      "params": {
+        "period": 4,
+        "solid_ticks": 2,
+        "phase": 1
+      }
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        1,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "wait",
+      "interact",
+      "repeat_until",
+      "sense_blocked",
+      "logic_not"
+    ]
+  },
+  "par": {
+    "blocks": 3,
+    "commands": 4
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "engine_lab.stage.s08.hint.1"
+    },
+    {
+      "level": 2,
+      "text_key": "engine_lab.stage.s08.hint.2"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 6,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "block_id": "repeat_until",
+            "condition": {
+              "block_id": "logic_not",
+              "operand": {
+                "block_id": "sense_blocked",
+                "node_id": "n3"
+              },
+              "node_id": "n2"
+            },
+            "body": [
+              {
+                "block_id": "wait",
+                "node_id": "n4"
+              }
+            ],
+            "node_id": "n1"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            },
+            "node_id": "n5"
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 4
+      },
+      "note": "P3 견본(IT-CE-01·15 변형) — 3별 기준 해답"
+    }
+  ]
+}

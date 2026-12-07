@@ -1,7 +1,7 @@
 extends Node
 ## Main 셸(main.tscn — 메인 씬, 앱 수명 동안 교체되지 않음, ARCHITECTURE §7.1). process_mode = ALWAYS(일시정지 중에도 돈다).
 ## - _ready → App.boot(self)(§6.1). 테스트는 auto_boot = false로 두고 App.boot(main, TestServices…)를 직접 부른다.
-## - 프레임 구동(§5.14.0): 매 프레임 services.assets.poll()·services.save.poll(), 5 s마다 platform.refresh_instance_lock() —
+## - 프레임 구동(§5.14.0): 매 프레임 services.assets.poll()·services.stage_manager.poll()(초안 디바운스 — P3-G)·services.save.poll(), 5 s마다 platform.refresh_instance_lock() —
 ##   **잠금 결과가 acquired·acquired_stale일 때만**(held·unavailable이면 쥔 적이 없다 — N-B08). false면 WARN 1회 + 갱신 중지, 게임 계속(LK-7).
 ## - **트리 일시정지를 적용하는 유일한 코드**(GM-7·R-18): GameManager.overlay_changed(PAUSED, x)를 받아 같은 호출 안에서
 ##   get_tree().paused = x. 적용 기록(get_pause_log)은 ES-T12가 "켜고 끈 주체 = 한 곳"을 확인하는 데 쓴다.
@@ -85,6 +85,7 @@ func _process(_delta: float) -> void:
 	if _services == null:
 		return
 	_services.assets.poll()
+	_services.stage_manager.poll()   # 초안 디바운스(P3-G — save.poll 앞: 만기 초안이 같은 프레임의 저장 디바운스에 실린다)
 	_services.save.poll()
 	if _lock_active and _services.clock.now_msec() >= _next_refresh_msec:
 		_next_refresh_msec = _services.clock.now_msec() + LOCK_REFRESH_MSEC

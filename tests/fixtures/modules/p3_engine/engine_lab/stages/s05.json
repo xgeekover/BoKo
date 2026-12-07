@@ -1,0 +1,145 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "engine_lab.s05",
+  "mission_id": "engine_lab.m01",
+  "kind": "normal",
+  "title_key": "engine_lab.stage.s05.title",
+  "briefing_key": "engine_lab.stage.s05.briefing",
+  "learning": {
+    "objectives": [
+      "engine_lab.obj_engine"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      4,
+      1
+    ],
+    "tiles": [
+      "...."
+    ]
+  },
+  "entities": [
+    {
+      "id": "pkg_1",
+      "type": "package",
+      "cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "npc_1",
+      "type": "npc",
+      "cell": [
+        3,
+        0
+      ],
+      "params": {
+        "npc_id": "engine_lab.npc_pip",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "engine_lab.npc.npc_pip.thanks"
+      }
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "deliver",
+        "item": "package",
+        "to_entity_id": "npc_1"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "wait",
+      "interact"
+    ]
+  },
+  "par": {
+    "blocks": 4,
+    "commands": 4
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "engine_lab.stage.s05.hint.1"
+    },
+    {
+      "level": 2,
+      "text_key": "engine_lab.stage.s05.hint.2"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 5,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n1"
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n3"
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n4"
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 4,
+        "commands_executed": 4
+      },
+      "note": "P3 견본(IT-CE-01·15 변형) — 3별 기준 해답"
+    }
+  ]
+}

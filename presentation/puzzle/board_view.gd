@@ -18,6 +18,8 @@ const TILE_PIECES: Dictionary = {&"ground": &"tile_ground", &"goal": &"tile_goal
 const PILLAR_PIECE: StringName = &"tile_pillar"
 const GOAL_FLAG_PIECE: StringName = &"piece_goal_flag"
 const VOID_TILE: StringName = &"void"
+## 자산 키 `core.visual.tile_void`의 source — void는 조각이 없어(그리지 않음) 이 스크립트를 원천으로 적는다(CR-B3, 메모 N-G07)
+const SCRIPT_PATH: String = "res://presentation/puzzle/board_view.gd"
 
 var _size: Vector2i = Vector2i.ZERO
 var _tiles: Dictionary = {}          # Vector2i → StringName(타일 메커닉 id)
