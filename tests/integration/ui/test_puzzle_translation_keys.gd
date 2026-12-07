@@ -4,11 +4,15 @@ extends GdUnitTestSuite
 ##   ① ko·en 키 집합이 같고 값이 비지 않음(L-2) ② 키 접두 → 범주 → §1.3 상한(ko/en 글자 수 — 자리표시자 {name}은 2자로 셈 = 숫자 두 자리)
 ##   ③ 아이에게 하는 말 범주(실패·검증·경고·디버거 설명·블록 한 줄 설명·상태 칩 줄·대사·목표 요약): 한 말풍선 ≤ 2문장, ko 한 문장 ≤ 30자(UX-R13)
 ##   ④ 모든 core.fail.<종료 코드>(+ .hint)·core.warn.<경고 코드>·core.validate.<코드> 문구가 ko·en에 있음(REQ-EXEC-016 — CE DBG-T06과 같은 목록)
-##   ⑤ 범주 표에 없는 접두의 키 = 실패(새 접두가 조용히 검사 밖으로 빠지지 않게 — 그 접두를 RULES에 근거와 함께 더한다).
-## 범주 표 = 정본 §1.3을 키 접두로 옮긴 것(L-3 "도구 설정 파일 text_limits.json"은 아직 없다 — 이 시험의 RULES가 그 표. 메모 N-V05).
-## **실물만**: CoreDataLoader(실제 res://localization)·JsonCatalogLoader·FailureCodes·ValidationCodes. 대역 없음.
+##   ⑤ 범주 표에 없는 접두의 키 = 실패(새 접두가 조용히 검사 밖으로 빠지지 않게 — 그 접두를 text_limits.json에 근거와 함께 더한다).
+## 범주 표 = **`tools/development/text_limits.json`을 직접 읽는다**(UI_UX_SPEC §9.3 L-3 "UX-A07과 P4 모듈 검사가 같은 표를 읽는다" — Queen D-067
+##   CR-K1, P3-J2). 그 파일 = 정본 §1.3을 키 접두로 옮긴 기계용 사본(rules — 위에서부터 처음 맞는 규칙, placeholder_chars).
+## **실물만**: CoreDataLoader(실제 res://localization)·JsonCatalogLoader·FailureCodes·ValidationCodes·text_limits.json. 대역 없음.
 
-## [키 정규식, 범주, ko 상한, en 상한, 아이에게 하는 말(문장 규칙)] — 위에서부터 처음 맞는 것. 상한 null = 길이 검사 없음(제품명·슬로건 원문 — PS-T13)
+const LIMITS_PATH: String = "res://tools/development/text_limits.json"
+## (판정에 쓰지 않는 대조용 사본) 옛 RULES·PLACEHOLDER_CHARS — 도구 시험 tests/unit/tools/test_text_limits.gd가 이 두 이름을 preload로 읽어 json과
+## 대조한다(소유 밖 — 그 대조 부분을 지우면 이 사본도 지운다, P3-J2 메모 변경 요청). 지우면 그 시험 파일이 적재되지 않는다.
+## [키 정규식, 범주, ko 상한, en 상한, 아이에게 하는 말(문장 규칙)]
 const RULES: Array = [
 	["^core\\.brand\\.", "brand(PS-T13 원문)", null, null, false],
 	["^core\\.ui\\.toast\\.", "toast", 24, 52, false],
@@ -29,16 +33,30 @@ const PLACEHOLDER_CHARS: String = "00"
 const LOCALES: Array[String] = ["ko", "en"]
 
 var _ph := RegEx.new()
-var _rules: Array = []
+var _rules: Array = []                   # [RegEx, 범주, ko 상한(int | null), en 상한(int | null), 문장 규칙] — text_limits.json rules 차례 그대로
+var _ph_chars: String = ""               # 자리표시자 {x} 하나를 셀 글(json placeholder_chars자)
 
 
 func before_test() -> void:
 	_ph.compile("\\{[a-z_]+\\}")
 	_rules.clear()
-	for r: Array in RULES:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(LIMITS_PATH))
+	assert_int(typeof(parsed)).override_failure_message("%s is not a JSON object" % LIMITS_PATH).is_equal(TYPE_DICTIONARY)
+	var doc: Dictionary = parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	assert_str(String(doc.get("format", ""))).is_equal("boko.text_limits")
+	assert_int(int(doc.get("schema_version", 0))).is_equal(1)
+	_ph_chars = "0".repeat(maxi(0, int(doc.get("placeholder_chars", 0))))
+	for r: Variant in (doc.get("rules", []) as Array):
+		var d: Dictionary = r
 		var re := RegEx.new()
-		assert_int(re.compile(String(r[0]))).is_equal(OK)
-		_rules.append([re, r[1], r[2], r[3], r[4]])
+		assert_int(re.compile(String(d["key_regex"]))).override_failure_message(String(d["key_regex"])).is_equal(OK)
+		_rules.append([re, String(d["category"]), _limit(d["ko"]), _limit(d["en"]), bool(d["sentence_rule"])])
+	assert_int(_rules.size()).override_failure_message("text_limits.json has no rules").is_greater(0)
+
+
+## json 상한(숫자 = 글자 수 · null = 길이 검사 없음)
+static func _limit(v: Variant) -> Variant:
+	return null if v == null else int(v)
 
 
 ## locale → {key → text}(파일 병합 — 같은 키가 두 파일에 있으면 실패 목록에)
@@ -67,7 +85,7 @@ func _load(problems: Array) -> Dictionary:
 
 ## 화면에서 셀 글자 수(자리표시자 = 두 자리 숫자 정도로)
 func _measure(text: String) -> int:
-	return _ph.sub(text, PLACEHOLDER_CHARS, true).length()
+	return _ph.sub(text, _ph_chars, true).length()
 
 
 ## 문장 나누기: 마침표·물음표·느낌표(와 그 뒤 공백)에서
@@ -121,7 +139,7 @@ func test_translation_keys_complete_and_short() -> void:
 				continue
 			var c: Array = category_of(key)
 			if c.is_empty():
-				problems.append("%s: no text-limit category for this key prefix (add it to RULES)" % key)
+				problems.append("%s: no text-limit category for this key prefix (add it to text_limits.json)" % key)
 				continue
 			counted[c[0]] = int(counted.get(c[0], 0)) + 1
 			# ② 글자 수 상한
