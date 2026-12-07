@@ -235,6 +235,11 @@ func test_multiple_goals_all_and_order() -> void:
 			.is_equal([1, "collect_all", false])
 	assert_int(int(rep.failure.message_args["goal_index"])).is_equal(1)       # 첫 미충족 목표
 	assert_str(String(rep.failure.message_args["goal_type"])).is_equal("collect_all")
+	# 둘 다 못 이루면 FailureInfo는 **첫** 미충족 목표(정의 순서 0)
+	var none: RunReport = _report(st, ["wait"])
+	assert_int(int(none.failure.message_args["goal_index"])).is_equal(0)
+	assert_str(none.failure.message_key).is_equal("core.fail.goals_not_met.reach")
+	assert_array([none.goal_status[0]["satisfied"], none.goal_status[1]["satisfied"]]).is_equal([false, false])
 	# 둘 다 이루면 성공
 	var both: RunReport = _report(st, ["move", "interact", "move"])
 	assert_bool(StageEvaluator.evaluate(st, both, _facts()).success).is_true()
@@ -251,6 +256,18 @@ func test_terminal_failure_overrides_goals() -> void:
 	assert_bool(res.success).is_false()
 	assert_str(String(res.failure_code)).is_equal("fell_void")
 	assert_int(res.stars).is_equal(0)
+	# §12.1 성공 = 세 조건 모두 — 목표가 충족된 같은 견본에서 조건 하나씩만 어긋나게(ended_by만 믿지 않는다)
+	var met: Array = [{"goal_index": 0, "type": "collect_all", "satisfied": true, "current": 1, "required": 1}]
+	for row: Array in [[&"finished", true, false], [&"goals_met", true, false], [&"failed", false, false], [&"finished", false, true],
+			[&"goals_met", false, true]]:
+		var r := RunReport.new()
+		r.ended_by = row[0]
+		r.failure = FailureInfo.make(FailureCodes.FELL_VOID, "n2") if bool(row[1]) else null
+		r.goal_status = met.duplicate(true)
+		var out: StageResult = StageEvaluator.evaluate(st, r, _facts())
+		assert_bool(out.success).override_failure_message(str(row)).is_equal(bool(row[2]))
+		if bool(row[1]):
+			assert_str(String(out.failure_code)).override_failure_message(str(row)).is_equal("fell_void")
 
 
 ## @test-id SC-T11
