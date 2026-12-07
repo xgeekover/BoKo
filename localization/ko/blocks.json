@@ -3,7 +3,7 @@
   "schema_version": 1,
   "locale": "ko",
   "namespace": "core",
-  "note": "블록 이름·한 줄 설명·학습 가이드 설명·입력칸 라벨(DATA_MODEL §3.2 core.block.*) + 함수 프리셋 이름(core.func.preset_a~h — GAME_DESIGN §8.5, Queen D-057 Q-7). 이름·설명 원문 = CODING_ENGINE §1.3(v0.4.2 CR-19 — 이름 ≤ 8자), 한 줄 설명 = §1.5 규칙(30자 넘으면 첫 문장, 첫 문장도 넘으면 §1.5 표의 줄인 문장), 전문은 help. 입력칸 라벨 = P3 척추 초안. 문구 최종은 UI_UX_SPEC 톤(D-035)·글자 수 검사(UX-A07).",
+  "note": "블록 이름·한 줄 설명·학습 가이드 설명·입력칸 라벨(DATA_MODEL §3.2 core.block.*) + 함수 프리셋 이름(core.func.preset_a~h — GAME_DESIGN §8.5, Queen D-057 Q-7) + 변수 프리셋 이름(core.var.preset_a~h — GAME_DESIGN §8.5, Q-A1 → P3-F 단계 3). 이름·설명 원문 = CODING_ENGINE §1.3(v0.4.2 CR-19 — 이름 ≤ 8자), 한 줄 설명 = §1.5 규칙(30자 넘으면 첫 문장, 첫 문장도 넘으면 §1.5 표의 줄인 문장), 전문은 help. 입력칸 라벨 = P3 척추 초안. 문구 최종은 UI_UX_SPEC 톤(D-035)·글자 수 검사(UX-A07).",
   "messages": {
     "core.block.compare_equal.desc": "두 숫자가 같으면 '예'예요.",
     "core.block.compare_equal.help": "두 숫자가 같으면 '예'예요.",
@@ -111,6 +111,14 @@
     "core.func.preset_e": "잎",
     "core.func.preset_f": "방울",
     "core.func.preset_g": "로켓",
-    "core.func.preset_h": "물고기"
+    "core.func.preset_h": "물고기",
+    "core.var.preset_a": "칸 수",
+    "core.var.preset_b": "개수",
+    "core.var.preset_c": "크기",
+    "core.var.preset_d": "풍선",
+    "core.var.preset_e": "사과",
+    "core.var.preset_f": "상자",
+    "core.var.preset_g": "꽃",
+    "core.var.preset_h": "돌"
   }
 }

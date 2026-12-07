@@ -1,0 +1,427 @@
+class_name ProgramAreaView
+extends Control
+## 프로그램 영역 "내 코드"(P3-F — UI_UX_SPEC §4.3 ProgramArea · §5.1 레일·시작/끝 · §5.6 변수 띠 · §5.7 되돌리기 · §5.8 블록 수 칩 ·
+## §6.6 잠금 표시 · §5.9 "● 기록하기"). 바탕 = program.bg + 점 격자(§7.1).
+## 머리줄: [내 코드][블록 수 칩][기록하기][🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
+##   "시작" 깃발 발판 → main 레일 → "끝" 구름 발판 → (함수가 있거나 만들 수 있으면) "내 함수" 구역 + functions 레일.
+## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
+## "멈추고 고쳐 볼까?"로 받는다), 끄는 동안만 오른쪽 아래 휴지통(96×96).
+
+signal header_action(action: StringName)            # undo · redo · record · make_variable
+signal variable_pressed(variable_id: String, chip: Control)
+
+const TRASH: float = 96.0
+const GRID_STEP: float = 24.0
+
+var handler: Callable = Callable()
+var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → BlockEditor. 처리했으면 true
+var main_list: BlockView.RailList = null
+var functions_list: BlockView.RailList = null
+var start_tile: BlockView.Part = null
+var end_tile: BlockView.Part = null
+var cursor: InsertCursor = null
+var counter: BlockCounter = null
+var trash: BlockView.Part = null
+var undo_button: BlockView.Part = null
+var redo_button: BlockView.Part = null
+var record_button: BlockView.Part = null
+var lock_chip: Control = null
+var variables_band: HBoxContainer = null
+var _m: BlockView.Metrics = BlockView.Metrics.of(false)
+var _col: VBoxContainer = null
+var _scroll: ScrollContainer = null
+var _content: Content = null
+var _veil: ColorRect = null
+var _record_label: Label = null
+var _title_label: Label = null
+var _locked: bool = false
+var _record_available: bool = true
+
+
+## 스크롤 내용 — 시작 발판 · main · 끝 발판 · 내 함수 머리 · functions를 위에서 아래로. 맨 바깥 레일(시작 점 → 끝 점)을 그린다.
+class Content:
+	extends Container
+	var sections: Array[Control] = []
+	var sep: float = 12.0
+	var rail_x: float = 16.0
+	var start_tile: Control = null
+	var end_tile: Control = null
+	var extras: Array[Control] = []     # 줄에 넣지 않는 것(커서)
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		var w: float = 0.0
+		var h: float = 16.0
+		for c: Control in sections:
+			if not c.visible:
+				continue
+			var s: Vector2 = c.get_combined_minimum_size()
+			w = maxf(w, s.x + _x_of(c))
+			h += s.y + sep
+		return Vector2(w + 24.0, h + 48.0)
+
+	func _x_of(c: Control) -> float:
+		return 28.0 if c == start_tile or c == end_tile else 0.0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			var y: float = 16.0
+			for c: Control in sections:
+				if not c.visible:
+					continue
+				var s: Vector2 = c.get_combined_minimum_size()
+				fit_child_in_rect(c, Rect2(_x_of(c), y, s.x, s.y))
+				y += s.y + sep
+			queue_redraw()
+
+	func _draw() -> void:
+		if start_tile == null or end_tile == null:
+			return
+		var a := Vector2(rail_x, start_tile.position.y + start_tile.size.y * 0.5)
+		var b := Vector2(rail_x, end_tile.position.y + end_tile.size.y * 0.5)
+		draw_line(a, b, BlockView.RAIL, 4.0)
+		for p: Vector2 in [a, b]:
+			draw_circle(p, 14.0, UiTokens.PAPER)
+			draw_arc(p, 14.0, 0.0, TAU, 32, BlockView.RAIL, 2.0, true)
+
+
+func _init() -> void:
+	name = "ProgramAreaView"
+	focus_mode = Control.FOCUS_ALL                 # Tab 정지점 하나(§5.11) — 키는 여기서 BlockEditor로 올라간다
+	mouse_filter = Control.MOUSE_FILTER_IGNORE     # 누름은 안쪽 조각이 받는다(UX-A01·A02 검사기가 안쪽 히트 영역을 재게 — 메모 N-F)
+	clip_contents = true
+	_col = VBoxContainer.new()
+	_col.name = "Column"
+	_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_col.offset_left = 12.0
+	_col.offset_top = 8.0
+	_col.offset_right = -12.0
+	_col.offset_bottom = -8.0
+	_col.add_theme_constant_override(&"separation", 12)
+	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_col)
+	_col.add_child(_make_header())
+	variables_band = HBoxContainer.new()
+	variables_band.name = "VariablesBand"
+	variables_band.add_theme_constant_override(&"separation", 12)
+	variables_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	variables_band.visible = false
+	_col.add_child(variables_band)
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Scroll"
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	_scroll.focus_mode = Control.FOCUS_NONE
+	_col.add_child(_scroll)
+	_content = Content.new()
+	_content.name = "Content"
+	_scroll.add_child(_content)
+	cursor = InsertCursor.new()
+	_content.add_child(cursor)
+	_veil = ColorRect.new()
+	_veil.name = "Veil"
+	_veil.color = Color(1, 1, 1, 0.3)
+	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veil.visible = false
+	add_child(_veil)
+	trash = BlockView.Part.new(&"deco", &"trash")
+	trash.name = "Trash"
+	trash.min_size = Vector2(TRASH, TRASH)
+	trash.set_pad(24.0, 24.0, 24.0, 24.0)
+	trash.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "trash.svg", 40.0))
+	trash.visible = false
+	add_child(trash)
+	resized.connect(_place_overlays)
+	_title_label.resized.connect(_fit_title)
+
+
+func _make_header() -> Control:
+	var h := HBoxContainer.new()
+	h.name = "Header"
+	h.custom_minimum_size = Vector2(0.0, 64.0)
+	h.add_theme_constant_override(&"separation", 12)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_label = Label.new()
+	_title_label.text = "core.ui.program.title"
+	_title_label.theme_type_variation = &"MessageLabel"
+	_title_label.add_theme_font_size_override(&"font_size", UiTokens.FONT_BODY)
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_label.clip_text = true
+	_title_label.custom_minimum_size = Vector2(0.0, 0.0)
+	h.add_child(_title_label)
+	counter = BlockCounter.new()
+	counter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(counter)
+	record_button = _tool("Record", "record.svg", &"record", "core.ui.instant.record")
+	_record_label = BlockView.name_label("core.ui.instant.record", UiTokens.INK, UiTokens.FONT_CAPTION)
+	record_button.add_child(_record_label)
+	h.add_child(record_button)
+	lock_chip = _make_lock_chip()
+	h.add_child(lock_chip)
+	undo_button = _tool("Undo", "undo.svg", &"undo", "core.ui.undo")
+	h.add_child(undo_button)
+	redo_button = _tool("Redo", "redo.svg", &"redo", "core.editor.tool.redo")
+	h.add_child(redo_button)
+	return h
+
+
+func _tool(node_name: String, icon: String, action: StringName, tip: String) -> BlockView.Part:
+	var b := BlockView.Part.new(&"tool", &"tool")
+	b.name = node_name
+	b.fill = UiTokens.PAPER
+	b.side = UiTokens.DISABLED_BG
+	b.min_size = Vector2(64.0, 64.0)
+	b.set_pad(12.0, 4.0, 12.0, 10.0)
+	b.tooltip_text = tip
+	b.payload = action
+	b.handler = _on_tool_input
+	b.add_child(BlockView.icon_stone(BlockView.ICON_DIR + icon, 32.0))
+	return b
+
+
+func _make_lock_chip() -> Control:
+	var c := BlockView.Part.new(&"deco", &"chip")
+	c.name = "LockChip"
+	c.side = UiTokens.INK_SOFT
+	c.min_size = Vector2(0.0, 48.0)
+	c.set_pad(8.0, 0.0, 12.0, 0.0)
+	c.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 24.0))
+	var l: Label = BlockView.name_label("core.ui.edit_locked", UiTokens.INK, UiTokens.FONT_CAPTION)
+	l.theme_type_variation = &"CaptionLabel"
+	l.add_theme_color_override(&"font_color", UiTokens.INK)
+	c.add_child(l)
+	c.visible = false
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return c
+
+
+func _on_tool_input(part: Control, event: InputEvent) -> void:
+	var activate: bool = false
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := event as InputEventMouseButton
+		(part as BlockView.Part).pressed_look = mb.pressed
+		part.queue_redraw()
+		activate = not mb.pressed and Rect2(Vector2.ZERO, part.size).has_point(mb.position)
+		part.accept_event()
+	elif event.is_action_pressed(&"ui_accept"):
+		activate = true
+		part.accept_event()
+	if activate:
+		header_action.emit(StringName((part as BlockView.Part).payload))
+
+
+func set_metrics(m: BlockView.Metrics) -> void:
+	_m = m
+	_record_label.visible = not m.compact
+
+
+## 프로그램 → 내용 다시 만들기(편집마다 — 노드 ≤ 300). ctx.views·parts·lists가 채워진다
+func rebuild(program: ProgramModel, ctx: BlockView.Ctx, show_functions: bool) -> void:
+	_m = ctx.m
+	if cursor.get_parent() == _content:
+		_content.remove_child(cursor)            # 커서는 하나를 계속 쓴다(깜빡임 이어짐)
+	for c: Node in _content.get_children():
+		_content.remove_child(c)
+		c.queue_free()
+	_content.sections.clear()
+	start_tile = _end_tile(&"start", "flag.svg", "core.ui.program.start", UiTokens.BRAND_YELLOW)
+	end_tile = _end_tile(&"end", "cloud.svg", "core.ui.program.end", UiTokens.PAPER)
+	main_list = BlockView._make_list("", &"main", program.get_main(), ctx, 1)
+	main_list.draw_rail = false
+	var fn_head := HBoxContainer.new()
+	fn_head.name = "FunctionsHead"
+	fn_head.custom_minimum_size = Vector2(0.0, 40.0)
+	fn_head.add_theme_constant_override(&"separation", 8)
+	fn_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fn_head.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "functions.svg", 24.0))
+	var fl := Label.new()
+	fl.text = "core.editor.functions.title"
+	fl.theme_type_variation = &"CaptionLabel"
+	fn_head.add_child(fl)
+	functions_list = BlockView._make_list("", &"functions", program.get_functions(), ctx, 1)
+	var has_fn: bool = show_functions or not program.get_functions().is_empty()
+	fn_head.visible = has_fn
+	functions_list.visible = has_fn
+	_content.start_tile = start_tile
+	_content.end_tile = end_tile
+	for c: Control in [start_tile, main_list, end_tile, fn_head, functions_list]:
+		_content.sections.append(c)
+		_content.add_child(c)
+	_content.add_child(cursor)
+	_content.update_minimum_size()
+	_content.queue_sort()
+
+
+func _end_tile(role: StringName, icon: String, key: String, color: Color) -> BlockView.Part:
+	var t := BlockView.Part.new(role, role)
+	t.name = "StartTile" if role == &"start" else "EndTile"
+	t.fill = color
+	t.side = color.darkened(0.25) if color != UiTokens.PAPER else UiTokens.DISABLED_BG
+	t.handler = handler
+	t.min_size = Vector2(160.0, 64.0)
+	t.set_pad(14.0, 5.0, 18.0, 11.0)
+	t.add_child(BlockView.icon_stone(BlockView.ICON_DIR + icon, 32.0))
+	t.add_child(BlockView.name_label(key, UiTokens.INK, _m.font))
+	return t
+
+
+## 변수 띠(§5.6·§5.10): 변수마다 그림 이름 칩 + "변수 만들기"(남은 자리가 있으면)
+func set_variables(program: ProgramModel, max_variables: int, interactive: bool) -> void:
+	for c: Node in variables_band.get_children():
+		variables_band.remove_child(c)
+		c.queue_free()
+	var vars: Array[VariableDecl] = program.get_variables() if program != null else []
+	variables_band.visible = not vars.is_empty() or max_variables > 0
+	if not variables_band.visible:
+		return
+	for v: VariableDecl in vars:
+		var chip := BlockView.Part.new(&"var_chip" if interactive else &"deco", &"chip")
+		chip.name = "Var_" + v.variable_id
+		chip.side = BlockView.CATEGORY_SIDE[&"variable"]
+		chip.node_id = v.variable_id
+		chip.payload = v.label_key
+		chip.min_size = Vector2(56.0, 48.0)
+		chip.set_pad(6.0, 0.0, 12.0, 0.0)
+		chip.gap = 4.0
+		chip.add_child(BlockView.icon_stone(BlockView.preset_icon(v.label_key), 28.0))
+		var key: String = v.label_key if not v.label_key.is_empty() else "core.editor.variables.title"
+		chip.add_child(BlockView.name_label(key, UiTokens.INK, UiTokens.FONT_CAPTION))
+		chip.add_child(BlockView.plain_label("= %d" % v.initial, UiTokens.INK_SOFT, UiTokens.FONT_CAPTION))
+		chip.add_to_group(BlockView.AUX_GROUP)
+		chip.gui_input.connect(_on_variable_input.bind(chip))
+		variables_band.add_child(chip)
+	if interactive and vars.size() < max_variables:
+		var mk := _tool("MakeVariable", "plus.svg", &"make_variable", "core.editor.variables.make")
+		mk.min_size = Vector2(64.0, 48.0)
+		mk.add_child(BlockView.name_label("core.editor.variables.make", UiTokens.INK, UiTokens.FONT_CAPTION))
+		variables_band.add_child(mk)
+
+
+func _on_variable_input(event: InputEvent, chip: Control) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and not (event as InputEventMouseButton).pressed:
+		chip.accept_event()
+		variable_pressed.emit((chip as BlockView.Part).node_id, chip)
+
+
+func set_counts(used: int, max_blocks: Variant) -> void:
+	counter.set_counts(used, max_blocks)
+
+
+func set_history(can_undo: bool, can_redo: bool) -> void:
+	undo_button.dim = not can_undo
+	redo_button.dim = not can_redo
+	undo_button.queue_redraw()
+	redo_button.queue_redraw()
+
+
+func set_record(on: bool) -> void:
+	record_button.style = &"toggle_on" if on else &"tool"
+	record_button.queue_redraw()
+
+
+func set_record_available(on: bool) -> void:
+	_record_available = on
+	record_button.visible = on and not _locked
+
+
+## 잠금 표시(§6.6): 흰 30 % 베일 · 머리줄 🔒 칩
+func set_locked(on: bool) -> void:
+	_locked = on
+	_veil.visible = on
+	lock_chip.visible = on
+	record_button.visible = _record_available and not on    # 실행 중에는 해 보기가 꺼져 있다(IX-R1) — 그 자리에 🔒 칩
+	_place_overlays()
+
+
+func show_trash(on: bool) -> void:
+	trash.visible = on
+	trash.hover = false
+	_place_overlays()
+
+
+## 머리줄 제목 "내 코드"가 다 들어가지 않으면(Compact·긴 언어) 잘린 글자 대신 비워 둔다(자리는 남김 — 메모 N-F)
+func _fit_title() -> void:
+	var font: Font = _title_label.get_theme_font(&"font")
+	if font == null:
+		return
+	var need: float = font.get_string_size(tr(_title_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			_title_label.get_theme_font_size(&"font_size")).x
+	_title_label.self_modulate.a = 1.0 if _title_label.size.x + 0.5 >= need else 0.0
+
+
+func _place_overlays() -> void:
+	_fit_title.call_deferred()
+	var sr: Rect2 = scroll_rect_local()
+	_veil.position = sr.position
+	_veil.size = sr.size
+	trash.size = Vector2(TRASH, TRASH)
+	trash.position = sr.end - Vector2(TRASH + 12.0, TRASH + 12.0)
+
+
+## 보이는 스크롤 사각형(이 노드 좌표)
+func scroll_rect_local() -> Rect2:
+	return Rect2(_col.position + _scroll.position, _scroll.size)
+
+
+func scroll_by(px: float) -> void:
+	_scroll.scroll_vertical = int(float(_scroll.scroll_vertical) + px)
+
+
+func get_scroll() -> ScrollContainer:
+	return _scroll
+
+
+func content() -> Control:
+	return _content
+
+
+## 블록이 보이는 영역 위아래 20 % 밖이면 200 ms 스크롤(§6.2). 움직임 줄이기 = 바로
+func ensure_visible(c: Control, reduce_motion: bool) -> void:
+	if c == null or not is_instance_valid(c):
+		return
+	var top: float = c.get_global_rect().position.y - _scroll.get_global_rect().position.y
+	var h: float = _scroll.size.y
+	var target: float = float(_scroll.scroll_vertical)
+	if top < h * 0.2:
+		target += top - h * 0.2
+	elif top + c.size.y > h * 0.8:
+		target += top + c.size.y - h * 0.8
+	else:
+		return
+	target = maxf(0.0, target)
+	if reduce_motion:
+		_scroll.scroll_vertical = int(target)
+		return
+	var t: Tween = create_tween()
+	t.tween_property(_scroll, "scroll_vertical", int(target), 0.2)
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	draw_style_box(BlockView.box(BlockView.PROGRAM_BG, UiTokens.BORDER_SOFT, 24.0, 0.0, 2.0), r)
+	var sr: Rect2 = scroll_rect_local()
+	var y: float = sr.position.y + GRID_STEP * 0.5
+	while y < sr.end.y:
+		var x: float = sr.position.x + GRID_STEP * 0.5
+		while x < sr.end.x:
+			draw_circle(Vector2(x, y), 1.5, BlockView.PROGRAM_GRID)
+			x += GRID_STEP
+		y += GRID_STEP
+	if has_focus():
+		BlockView.outline(self, r.grow(-2.0), UiTokens.INK, 3.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
+		queue_redraw()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED:
+		_fit_title.call_deferred()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventKey and key_handler.is_valid() and bool(key_handler.call(event)):
+		accept_event()

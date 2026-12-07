@@ -111,6 +111,14 @@
     "core.func.preset_e": "Leaf",
     "core.func.preset_f": "Bell",
     "core.func.preset_g": "Rocket",
-    "core.func.preset_h": "Fish"
+    "core.func.preset_h": "Fish",
+    "core.var.preset_a": "Steps",
+    "core.var.preset_b": "Count",
+    "core.var.preset_c": "Size",
+    "core.var.preset_d": "Balloon",
+    "core.var.preset_e": "Apple",
+    "core.var.preset_f": "Box",
+    "core.var.preset_g": "Flower",
+    "core.var.preset_h": "Pebble"
   }
 }
