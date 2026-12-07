@@ -49,10 +49,10 @@
 | 일반 PC | 60 FPS | fps_avg / low1_fps — BENCH-01 · BENCH-02 · BENCH-03 · BENCH-04 각각 | **BENCH-01 퍼즐(실제)** 실사용(vsync 켬) 1920 low 29.5 (27.1–30.1, 5) / low1 16.1 · medium 29.6 (29.5–30.1, 5) / low1 16.4 — 이 Mac 실사용은 vsync 상한(§3.2 실측 주의) 아래라 장면 비용은 여유 측정(BENCH-09 A 실행 중) 행에서 본다 · BENCH-02 허브 — 이 기록 범위 밖(`P2_M4_2026-12-05.md`) · BENCH-03 월드맵 **미측정** — P5 · BENCH-04 메뉴 **미측정** — 메뉴 벤치 장면 없음 | 판정 불가(기준 기기 없음 · M4 vsync 상한) | 아래 표 · `summary.json` |
 | 저사양 PC | 30 FPS 이상 | 〃 | 기준 저사양 기기(Windows) 측정 없음 — **미측정**(BENCH-01~04 모두) | 미측정 | `WINDOWS_BENCH_HOWTO.md`(새 zip) |
 | 메모리 | ≤ 1 GB 목표 측정 | rss_peak_mib | BENCH-01 퍼즐(실제) 1920 low 399.2 (396.9–399.8, 5) · medium 397.5 (395.1–403.0, 5) MiB | 측정 완료 · 판정 불가(M4) | 아래 표 |
-| 초기 로딩 | 최소화 | boot_to_menu_ms 냉/온 | BENCH-08 — 이 기록 범위 밖 **미측정**(P3 계획 §10.1 P3 행에 없음) | (목표 확정 전: "기록") | — |
+| 초기 로딩 | 최소화 | boot_to_menu_ms 냉/온 | BENCH-08 — 이 기록 범위 밖 **미측정**(PERFORMANCE_PLAN §10.1 P3 행에 없음) | (목표 확정 전: "기록") | — |
 | 월드 전환 | 재사용·정리 | world_enter_ms | P4~ — **미측정** | 미측정 | — |
 
-## CPU/GPU 사용량 (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」 — §1.3, PT-06)
+## CPU/GPU 사용량 (원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」 — PERFORMANCE_PLAN §1.3, PT-06)
 
 | 장면 | cpu_process_ms_1s | cpu_physics_ms_1s | cpu_script_ms (vm_sim / editor) | cpu_render_ms | gpu_render_ms | proc_cpu_pct (norm ÷ 측정 기기 논리 코어 10) | gpu_util_pct (scope) | gpu_bound_sweep | 병목 판단 | 점검(도구) |
 |---|---|---|---|---|---|---|---|---|---|---|

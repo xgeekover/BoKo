@@ -144,7 +144,7 @@
 ### 5.1 만든 것(`b6efd0e`·`388b06b`·`f358a94`·`faeb934`)
 
 - **실제 퍼즐 장면** `tests/performance/bench/bench_puzzle.{gd,tscn}` + 견본 모듈 `tests/performance/fixtures/modules/perf_worst`(생성기 `tests/performance/fixtures/gen_perf_worst.py`
-  — 16×16, 높이 0~9, 벽·빈 칸·물, 엔티티 128 = 메커닉 13종 엔티티 + 타일 5종, 컨베이어 연쇄·구름 포함, 기준 해답 3블록 3별) + 300노드 프로그램
+  — 16×16, 높이 0~9, 벽·빈 칸·물, 엔티티 128 = 메커닉 18종(엔티티 13종 + 타일 5종), 컨베이어 연쇄·구름 포함, 기준 해답 3블록 3별) + 300노드 프로그램
   (`bench_puzzle_programs.gd` — 둘레를 시계 방향으로 도는 무한 반복, 변수로 무한 반복 감지를 피함). 결과 `settings.content = "scene:…/bench_puzzle.tscn"`.
 - 실행기: BENCH-09, `--scene`(BENCH-01), `--layout`·`--puzzle-mode`·`--puzzle-program`·`--screenshot`, 장면 준비 뒤 워밍업(`bench_is_ready`), `content_stats`,
   `bench_cleanup`(단일 인스턴스 잠금 풀기), **`frames_drawn`**(창이 실제로 그린 프레임 — 잠긴 화면 확인).
