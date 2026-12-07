@@ -1,0 +1,936 @@
+class_name BlockView
+extends Container
+## 블록 하나의 모습(P3-F — UI_UX_SPEC §5.1 생김새 · §5.4 ㄷ자 중첩 · §5.5 숫자 칩 · §5.6 값 칸 · §4.9 BoKo 고유 모양 · §7.2 색).
+## **발판 타일**: 윗면 = 카테고리 색, 아래 6 px 옆면 = 같은 색 × 0.75, 홈·돌기로 맞물리지 않고 왼쪽 **레일(길)** 위에 순서대로 놓인다
+## (레일과 점은 블록을 담은 목록 RailList가 그린다). 시작은 모자 블록이 아니라 레일 위 "시작" 깃발 발판(ProgramAreaView).
+## 모양: stack = 발판 타일 · c_block = 머리 + 왼쪽 팔 + 꼬리 캡 · e_block = 두 칸 + "그렇지 않으면" 띠 · hat = 위가 둥근 이름표 발판 ·
+##   hexagon = 양끝이 뾰족한 알약(예·아니요 값) · reporter = 양끝이 둥근 알약(숫자 값).
+## 배치는 AST에서 매번 계산한다(AST에 화면 좌표 없음 — CODING_ENGINE §3.1). 색은 Theme이 아니라 이 파일의 표에서 읽어 직접 그린다(§7.8 —
+## 모양이 StyleBox로 표현되지 않음). 표 = §7.2(BlockStyles 자리 — presentation/ui/theme/는 이 단계 P3-V 소유라 여기에 둔다, 메모 N-F-03).
+## 누를 수 있는 부분(머리·칩·칸·빈 자리)은 Part 하나로 만들고 입력을 handler(Callable)로 넘긴다 — 해석은 BlockEditor.
+## 보조 대상(숫자·이름 칩·식 칸·빈 몸통 ≥ 48 px)은 그룹 `ui_aux_target`(P3-D N-D-02 — 아니면 64로 잰다).
+
+const AUX_GROUP: StringName = &"ui_aux_target"
+const ICON_DIR: String = "res://assets/ui/icons/editor/"
+
+# --- §7.2 카테고리 색(바탕 · 옆면 × 0.75) · 글자색(대비 ≥ 4.5 쪽 고정)
+const CATEGORY_FILL: Dictionary = {
+	&"motion": Color("#4FA8FF"), &"action": Color("#FFD43B"), &"loop": Color("#7448E0"), &"condition": Color("#FF6FA8"),
+	&"function": Color("#2FBF71"), &"variable": Color("#FF8A3D"), &"math": Color("#9FE8FF"), &"logic": Color("#4F5D75"),
+}
+const CATEGORY_SIDE: Dictionary = {
+	&"motion": Color("#3B7EBF"), &"action": Color("#BF9F2C"), &"loop": Color("#5736A8"), &"condition": Color("#BF537E"),
+	&"function": Color("#238F55"), &"variable": Color("#BF682E"), &"math": Color("#77AEBF"), &"logic": Color("#3B4658"),
+}
+const SENSOR_FILL := Color("#FFB3D0")       # 4' 감지 = condition의 옅은 변형
+const SENSOR_SIDE := Color("#BF869C")
+const WHITE_TEXT: Array[StringName] = [&"loop", &"logic"]
+const PROGRAM_BG := Color("#EEF5FF")        # §7.1 program.bg
+const PROGRAM_GRID := Color("#D6E4F5")      # §7.1 program.grid
+const WARN_YELLOW := Color("#FFD43B")       # §7.1 warn.yellow — 삽입 커서
+const GLOW_STAR := Color("#FFE066")         # §7.1 glow.star — 현재 블록 레일 점
+const RAIL := Color(0.1176, 0.1647, 0.2314, 0.35)     # 레일(ink 35%)
+
+# --- 모양별 기본(§5.1 표). 값 블록 유형 → 모양
+const TYPE_SHAPE: Dictionary = {
+	&"command": &"stack", &"variable": &"stack", &"function_call": &"stack", &"control": &"c_block",
+	&"function_define": &"hat", &"sensor": &"hexagon", &"compare": &"hexagon", &"logic": &"hexagon",
+	&"value": &"reporter", &"operator": &"reporter",
+}
+const EXPRESSION_TYPES: Array[StringName] = [&"sensor", &"compare", &"logic", &"value", &"operator"]
+## 변수 그림 이름 프리셋(GAME_DESIGN §8.5 — 함수는 ProgramModel.FUNC_LABELS). 아이콘 = editor/func_<a~h>.svg · var_<a~h>.svg
+const VAR_LABELS: Array[String] = ["core.var.preset_a", "core.var.preset_b", "core.var.preset_c", "core.var.preset_d",
+		"core.var.preset_e", "core.var.preset_f", "core.var.preset_g", "core.var.preset_h"]
+const PRESET_LETTERS: String = "abcdefgh"
+
+
+## 크기(논리 px — UI_UX_SPEC §4.2 표·§5.1·§5.4·§5.5. Regular / Compact)
+class Metrics:
+	extends RefCounted
+	var compact: bool = false
+	var row_h: float = 64.0          # 문장 블록 머리(옆면 포함)
+	var expr_h: float = 48.0         # 값 블록(알약)
+	var indent: float = 40.0         # 중첩 들여쓰기 = 팔 24 + 여백 16
+	var arm: float = 24.0
+	var tail_h: float = 40.0
+	var band_h: float = 48.0
+	var empty_h: float = 56.0
+	var sep: float = 12.0            # 블록 줄 사이(UX-R06 히트 영역 간격 ≥ 12 — 메모 N-F-04)
+	var root_pad: float = 28.0       # 맨 바깥 목록: 레일 칸(레일 = 블록 왼쪽 끝 − 12)
+	var dot: float = 28.0            # 레일 점 지름
+	var icon: float = 40.0
+	var font: int = 26               # 블록 이름(§7.4 block)
+	var chip_w: float = 56.0
+	var chip_h: float = 48.0
+	var socket_hex_w: float = 120.0
+	var socket_round_w: float = 96.0
+	var min_w: float = 200.0
+	var lip: float = 6.0
+	var radius: float = 14.0
+
+	static func of(p_compact: bool) -> Metrics:
+		var m := Metrics.new()
+		m.compact = p_compact
+		if p_compact:
+			m.indent = 32.0
+			m.icon = 32.0
+			m.font = 24
+		return m
+
+	func nested_pad() -> float:
+		return indent - arm
+
+
+## 만들 때 쓰는 문맥
+class Ctx:
+	extends RefCounted
+	var registry: BlockRegistry = null
+	var program: ProgramModel = null     # 함수 이름 찾기(부르기 블록) — 없으면 함수 번호만
+	var palette: PaletteSpec = null      # input_limits(숫자 칩 범위·고정 표시 — CE §3.8)
+	var m: Metrics = null
+	var handler: Callable = Callable()   # Part 입력 → BlockEditor
+	var interactive: bool = true         # false = 끄는 유령·팔레트 미리 보기(입력 없음)
+	var views: Dictionary = {}           # node_id → BlockView(만들면서 채움)
+	var parts: Array = []                # 만든 Part 전부(칸·칩 — 드롭 후보 측정)
+	var lists: Array = []                # 만든 RailList 전부
+
+
+# =====================================================================================================================
+# Part — 누를 수 있거나 모양을 그리는 한 조각(머리·칩·칸·빈 몸통·꼬리·띠·시작/끝 발판·팔레트 타일·작은 단추)
+# 자식은 가로 한 줄로 놓는다(가운데 맞춤). overlay = true인 자식은 줄에 넣지 않는다(겹쳐 그리는 단추).
+# =====================================================================================================================
+class Part:
+	extends Container
+	var role: StringName = &""          # head · chip · name_chip · socket · empty · start · end · palette · tool · try · deco
+	var style: StringName = &"plain"    # tile · hat · pill · hex · chip · socket_hex · socket_round · empty · stone · band · tail · start · end · tool · try · plain
+	var node_id: String = ""            # head: 자기 · chip/name_chip: 블록 · socket/empty: 부모 노드(""= 루트)
+	var slot: StringName = &""          # socket: 식 슬롯 · input:<이름> / empty: 문장 슬롯 / chip: input:<이름>
+	var param: StringName = &""         # chip·name_chip: 입력 이름
+	var block_id: StringName = &""
+	var block: BlockView = null         # 이 조각이 속한 블록(head·chip·socket)
+	var fill: Color = Color.WHITE
+	var side: Color = Color.WHITE
+	var pad_l: float = 12.0
+	var pad_t: float = 4.0
+	var pad_r: float = 12.0
+	var pad_b: float = 4.0
+	var gap: float = 8.0
+	var min_size: Vector2 = Vector2.ZERO
+	var handler: Callable = Callable()
+	var payload: Variant = null         # 팔레트: PaletteItem · 칩: {min,max,value} · 이름 칩: 현재 값
+	# 상태(그리기)
+	var selected: bool = false
+	var highlight: bool = false
+	var flagged: bool = false           # 놓을 수 없는 자리·검증 표시(주황)
+	var cursor_on: bool = false         # 삽입 커서가 이 칸에(노란 점선)
+	var hover: bool = false
+	var dim: bool = false
+	var pressed_look: bool = false
+
+	func _init(p_role: StringName = &"deco", p_style: StringName = &"plain") -> void:
+		role = p_role
+		style = p_style
+		mouse_filter = Control.MOUSE_FILTER_IGNORE if p_role == &"deco" else Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_NONE if p_role == &"deco" else Control.FOCUS_CLICK
+		if p_role != &"deco":
+			mouse_entered.connect(_on_hover.bind(true))
+			mouse_exited.connect(_on_hover.bind(false))
+
+	func set_pad(l: float, t: float, r: float, b: float) -> void:
+		pad_l = l
+		pad_t = t
+		pad_r = r
+		pad_b = b
+
+	func _on_hover(on: bool) -> void:
+		hover = on
+		queue_redraw()
+
+	func _row_children() -> Array[Control]:
+		var out: Array[Control] = []
+		for c: Node in get_children():
+			if c is Control and (c as Control).visible and not (c as Control).has_meta(&"overlay"):
+				out.append(c as Control)
+		return out
+
+	func _get_minimum_size() -> Vector2:
+		var w: float = 0.0
+		var h: float = 0.0
+		var kids: Array[Control] = _row_children()
+		for i: int in range(kids.size()):
+			var s: Vector2 = kids[i].get_combined_minimum_size()
+			w += s.x + (gap if i > 0 else 0.0)
+			h = maxf(h, s.y)
+		return Vector2(maxf(min_size.x, w + pad_l + pad_r), maxf(min_size.y, h + pad_t + pad_b))
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			var x: float = pad_l
+			var inner_h: float = size.y - pad_t - pad_b
+			for c: Control in _row_children():
+				var s: Vector2 = c.get_combined_minimum_size()
+				fit_child_in_rect(c, Rect2(x, pad_t + (inner_h - s.y) * 0.5, s.x, s.y))
+				x += s.x + gap
+		elif what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
+			queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if handler.is_valid():
+			handler.call(self, event)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var face: Color = fill
+		if dim:
+			face = face.lerp(UiTokens.DISABLED_BG, 0.6)
+		match style:
+			&"tile", &"tail", &"start", &"end", &"tool", &"palette":
+				var lip: float = 6.0 if not pressed_look else 2.0
+				draw_style_box(BlockView.box(face.lightened(0.06) if hover and role != &"head" else face, side, 14.0, lip), r)
+			&"hat":
+				var b: StyleBoxFlat = BlockView.box(face, side, 14.0, 6.0)
+				b.corner_radius_top_left = 30
+				b.corner_radius_top_right = 30
+				draw_style_box(b, r)
+			&"pill":
+				draw_style_box(BlockView.box(face, side, r.size.y * 0.5, 0.0, 2.0), r)
+			&"hex":
+				BlockView.draw_hex(self, r, face, side)
+			&"chip":
+				var cb: StyleBoxFlat = BlockView.box(UiTokens.PAPER, UiTokens.INK_SOFT if hover else BlockView.soft(side), 12.0, 0.0, 2.0)
+				draw_style_box(cb, r)
+			&"socket_hex":
+				BlockView.draw_hex(self, r, Color(1, 1, 1, 0.55), UiTokens.INK_SOFT, true)
+			&"socket_round":
+				BlockView.draw_dashed_rect(self, r, Color(1, 1, 1, 0.55), UiTokens.INK_SOFT, r.size.y * 0.5)
+			&"empty":
+				BlockView.draw_dashed_rect(self, r.grow(-2.0), Color(fill, 0.10), UiTokens.INK_SOFT, 12.0)
+			&"stone":
+				draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.5, Color(1, 1, 1, 0.92))
+			&"tag":
+				draw_style_box(BlockView.box(WARN_YELLOW, WARN_YELLOW.darkened(0.25), 10.0, 0.0, 2.0), r)
+			&"trash":
+				draw_style_box(BlockView.box(UiTokens.OOPS_ORANGE.lightened(0.2) if hover else UiTokens.PAPER,
+						UiTokens.OOPS_ORANGE, 24.0, 0.0, 3.0), r)
+			&"toggle_on":
+				draw_style_box(BlockView.box(UiTokens.BRAND_YELLOW, UiTokens.BRAND_YELLOW.darkened(0.25), 14.0, 2.0), r)
+			&"band":
+				draw_rect(r, face)
+			&"try":
+				draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - 1.0, UiTokens.GO_GREEN.lightened(0.1) if hover else UiTokens.GO_GREEN)
+				draw_arc(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - 1.0, 0.0, TAU, 32, UiTokens.INK, 2.0, true)
+		if flagged:
+			BlockView.outline(self, r, UiTokens.OOPS_ORANGE, 4.0)
+		if selected:
+			BlockView.outline(self, r, UiTokens.PAPER, 4.0)
+		if highlight:
+			BlockView.outline(self, r.grow(3.0), UiTokens.INK, 2.0)
+			BlockView.outline(self, r, UiTokens.PAPER, 4.0)
+		if cursor_on:
+			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), WARN_YELLOW.darkened(0.15), 12.0, 3.0)
+		if has_focus() and role != &"head" and role != &"palette":
+			BlockView.outline(self, r.grow(3.0), UiTokens.INK, 3.0)
+
+
+# =====================================================================================================================
+# RailList — 문장 목록(main · functions · body · then · else). 레일(4 px 길)과 블록마다 점(지름 28)을 그리고,
+# 실행 순번·횟수(§6.3)와 현재 블록 별 점(§6.2)을 점 위에 찍는다.
+# =====================================================================================================================
+class RailList:
+	extends Container
+	var parent_id: String = ""
+	var slot: StringName = &"main"
+	var pad_left: float = 28.0
+	var pad_top: float = 0.0
+	var pad_bottom: float = 0.0
+	var sep: float = 12.0
+	var dot: float = 28.0
+	var depth: int = 1
+	var draw_rail: bool = true
+	var run_counts: Dictionary = {}     # node_id → {count, last_visible_index}
+	var show_numbers: bool = true
+	var highlight_id: String = ""
+	var items: Array[Control] = []      # 블록(BlockView) 또는 빈 자리(Part empty)
+
+	var _dots: Control = null           # 점·번호·횟수는 블록 위에 그린다(블록 왼쪽 끝이 레일 점에 얹힌 모습 — §5.1)
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dots = Control.new()
+		_dots.name = "Dots"
+		_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dots.draw.connect(_draw_dots)
+		add_child(_dots)
+
+	func add_item(c: Control) -> void:
+		items.append(c)
+		add_child(c)
+		move_child(_dots, get_child_count() - 1)
+
+	func _get_minimum_size() -> Vector2:
+		var w: float = 0.0
+		var h: float = pad_top + pad_bottom
+		for i: int in range(items.size()):
+			var s: Vector2 = items[i].get_combined_minimum_size()
+			w = maxf(w, s.x)
+			h += s.y + (sep if i > 0 else 0.0)
+		return Vector2(pad_left + w, h)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			var y: float = pad_top
+			for c: Control in items:
+				var s: Vector2 = c.get_combined_minimum_size()
+				fit_child_in_rect(c, Rect2(pad_left, y, s.x, s.y))
+				y += s.y + sep
+			fit_child_in_rect(_dots, Rect2(Vector2.ZERO, size))
+			queue_redraw()
+			_dots.queue_redraw()
+
+	## 다시 그리기(실행 번호·강조가 바뀔 때)
+	func refresh() -> void:
+		queue_redraw()
+		_dots.queue_redraw()
+
+	## 목록 안 블록 수(빈 자리 제외)
+	func block_count() -> int:
+		var n: int = 0
+		for c: Control in items:
+			if c is BlockView:
+				n += 1
+		return n
+
+	## 틈 i의 가로선 y(이 목록 좌표). 빈 목록 = 빈 자리 가운데
+	func gap_y(i: int) -> float:
+		var blocks: Array[Control] = []
+		for c: Control in items:
+			if c is BlockView:
+				blocks.append(c)
+		if blocks.is_empty():
+			return (items[0].position.y + items[0].size.y * 0.5) if not items.is_empty() else pad_top
+		if i < blocks.size():
+			return blocks[i].position.y - sep * 0.5
+		var last: Control = blocks[blocks.size() - 1]
+		return last.position.y + last.size.y + sep * 0.5
+
+	func rail_x() -> float:
+		return pad_left - 12.0
+
+	func _draw() -> void:
+		if items.is_empty() or not draw_rail:
+			return
+		var top: float = items[0].position.y + _dot_y(items[0])
+		var last: Control = items[items.size() - 1]
+		var bottom: float = last.position.y + _dot_y(last)
+		if bottom > top:
+			draw_line(Vector2(rail_x(), top), Vector2(rail_x(), bottom), BlockView.RAIL, 4.0)
+
+	func _draw_dots() -> void:
+		var d: Control = _dots
+		var x: float = rail_x()
+		var font: Font = get_theme_font(&"font", &"Label")
+		for c: Control in items:
+			if not (c is BlockView):
+				continue
+			var bv: BlockView = c as BlockView
+			var center := Vector2(x, c.position.y + _dot_y(c))
+			var r: float = dot * 0.5
+			var info: Variant = run_counts.get(bv.node_id, null)
+			if bv.node_id == highlight_id and not highlight_id.is_empty():
+				BlockView.draw_star(d, center, r + 3.0, BlockView.GLOW_STAR, UiTokens.INK)
+				d.draw_colored_polygon(PackedVector2Array([center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0),
+						center + Vector2(-r - 18.0, 9.0)]), UiTokens.INK)
+			elif info != null:
+				d.draw_circle(center, r, BlockView.GLOW_STAR)
+				d.draw_arc(center, r, 0.0, TAU, 32, UiTokens.INK, 2.0, true)
+			else:
+				d.draw_circle(center, r, UiTokens.PAPER)
+				d.draw_arc(center, r, 0.0, TAU, 32, BlockView.RAIL, 2.0, true)
+			if info == null or font == null:
+				continue
+			var di: Dictionary = info
+			if show_numbers and bv.node_id != highlight_id:
+				var num: String = str(int(di.get("last_visible_index", 0)))
+				var tw: float = font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x
+				d.draw_string(font, center + Vector2(-tw * 0.5, 7.0), num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, UiTokens.INK)
+			if int(di.get("count", 0)) > 1:
+				var badge: String = "×%d" % int(di.get("count", 0))
+				var bw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 10.0
+				var br := Rect2(center + Vector2(r - 8.0, r - 10.0), Vector2(bw, 20.0))
+				d.draw_style_box(BlockView.box(UiTokens.INK, UiTokens.INK, 10.0, 0.0), br)
+				d.draw_string(font, br.position + Vector2(5.0, 15.0), badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, UiTokens.PAPER)
+
+	func _dot_y(c: Control) -> float:
+		if c is BlockView:
+			return (c as BlockView).head_center_y()
+		return c.size.y * 0.5
+
+
+# =====================================================================================================================
+# BlockView 본체
+# =====================================================================================================================
+
+var node_id: String = ""
+var block_id: StringName = &""
+var def: BlockDefinition = null
+var shape: StringName = &"stack"
+var category: StringName = &""
+var fill: Color = Color.WHITE
+var side: Color = Color.WHITE
+var text_color: Color = Color.BLACK
+var depth: int = 1
+var locked_node: bool = false
+var head: Part = null
+var lists: Array[RailList] = []
+var band: Part = null
+var tail: Part = null
+var m: Metrics = null
+var _palette: PaletteSpec = null
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## 식 블록(감지·비교·논리·숫자·계산)인가
+static func is_expression_type(block_type: StringName) -> bool:
+	return EXPRESSION_TYPES.has(block_type)
+
+
+static func shape_of(d: BlockDefinition) -> StringName:
+	if d == null:
+		return &"stack"
+	if d.ui_shape != &"":
+		return d.ui_shape
+	return TYPE_SHAPE.get(d.block_type, &"stack")
+
+
+static func colors_of(d: BlockDefinition) -> Array[Color]:
+	if d == null:
+		return [UiTokens.DISABLED_BG, UiTokens.DISABLED_BG.darkened(0.2), UiTokens.INK]
+	if d.block_type == &"sensor":
+		return [SENSOR_FILL, SENSOR_SIDE, UiTokens.INK]
+	var f: Color = CATEGORY_FILL.get(d.category, UiTokens.DISABLED_BG)
+	var s: Color = CATEGORY_SIDE.get(d.category, f.darkened(0.25))
+	return [f, s, UiTokens.PAPER if WHITE_TEXT.has(d.category) else UiTokens.INK]
+
+
+static func box(bg: Color, lip_color: Color, radius: float, lip: float, border: float = 0.0) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = bg
+	b.set_corner_radius_all(int(radius))
+	b.border_color = lip_color
+	if border > 0.0:
+		b.set_border_width_all(int(border))
+	if lip > 0.0:
+		b.border_width_bottom = int(lip)
+	b.anti_aliasing = true
+	return b
+
+
+static func soft(c: Color) -> Color:
+	return Color(c, 0.6)
+
+
+static func outline(ci: CanvasItem, r: Rect2, color: Color, width: float) -> void:
+	var b := StyleBoxFlat.new()
+	b.draw_center = false
+	b.set_border_width_all(int(width))
+	b.border_color = color
+	b.set_corner_radius_all(14)
+	b.anti_aliasing = true
+	ci.draw_style_box(b, r)
+
+
+static func hex_points(r: Rect2) -> PackedVector2Array:
+	var h: float = r.size.y * 0.5
+	var p: Vector2 = r.position
+	var w: float = r.size.x
+	return PackedVector2Array([p + Vector2(h * 0.6, 0.0), p + Vector2(w - h * 0.6, 0.0), p + Vector2(w, h),
+			p + Vector2(w - h * 0.6, r.size.y), p + Vector2(h * 0.6, r.size.y), p + Vector2(0.0, h)])
+
+
+static func draw_hex(ci: CanvasItem, r: Rect2, face: Color, edge: Color, dashed: bool = false) -> void:
+	var pts: PackedVector2Array = hex_points(r.grow(-1.0))
+	ci.draw_colored_polygon(pts, face)
+	for i: int in range(pts.size()):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % pts.size()]
+		if dashed:
+			ci.draw_dashed_line(a, b, edge, 2.0, 6.0)
+		else:
+			ci.draw_line(a, b, edge, 2.0, true)
+
+
+static func draw_dashed_rect(ci: CanvasItem, r: Rect2, face: Color, edge: Color, radius: float, width: float = 2.0) -> void:
+	if face.a > 0.0:
+		var b := StyleBoxFlat.new()
+		b.bg_color = face
+		b.set_corner_radius_all(int(radius))
+		ci.draw_style_box(b, r)
+	var rr: float = minf(radius, minf(r.size.x, r.size.y) * 0.5)
+	var p: Vector2 = r.position
+	var e: Vector2 = r.end
+	ci.draw_dashed_line(Vector2(p.x + rr, p.y), Vector2(e.x - rr, p.y), edge, width, 8.0)
+	ci.draw_dashed_line(Vector2(p.x + rr, e.y), Vector2(e.x - rr, e.y), edge, width, 8.0)
+	ci.draw_dashed_line(Vector2(p.x, p.y + rr), Vector2(p.x, e.y - rr), edge, width, 8.0)
+	ci.draw_dashed_line(Vector2(e.x, p.y + rr), Vector2(e.x, e.y - rr), edge, width, 8.0)
+	if rr > 1.0:
+		ci.draw_arc(Vector2(p.x + rr, p.y + rr), rr, PI, PI * 1.5, 8, edge, width, true)
+		ci.draw_arc(Vector2(e.x - rr, p.y + rr), rr, PI * 1.5, TAU, 8, edge, width, true)
+		ci.draw_arc(Vector2(e.x - rr, e.y - rr), rr, 0.0, PI * 0.5, 8, edge, width, true)
+		ci.draw_arc(Vector2(p.x + rr, e.y - rr), rr, PI * 0.5, PI, 8, edge, width, true)
+
+
+static func draw_star(ci: CanvasItem, c: Vector2, r: float, face: Color, edge: Color) -> void:
+	var pts := PackedVector2Array()
+	for i: int in range(10):
+		var a: float = -PI * 0.5 + float(i) * PI / 5.0
+		var rr: float = r if i % 2 == 0 else r * 0.5
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	ci.draw_colored_polygon(pts, face)
+	pts.append(pts[0])
+	ci.draw_polyline(pts, edge, 2.0, true)
+
+
+## 아이콘 텍스처(없으면 null — 아이콘 존재는 부팅 검사 REG-04가 블록 아이콘을 보증, 편집기 아이콘은 PS-T08 대장)
+static func texture(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
+## 함수·변수 이름 키 → 그림(프리셋이면 그 그림, 아니면 무리 아이콘)
+static func preset_icon(label_key: String) -> String:
+	var i: int = ProgramModel.FUNC_LABELS.find(label_key)
+	if i >= 0:
+		return ICON_DIR + "func_" + PRESET_LETTERS[i] + ".svg"
+	i = VAR_LABELS.find(label_key)
+	if i >= 0:
+		return ICON_DIR + "var_" + PRESET_LETTERS[i] + ".svg"
+	return ICON_DIR + "var_generic.svg"
+
+
+## 아이콘을 흰 둥근 돌 위에 얹은 조각(카테고리 색이 진해도 아이콘이 보이게 — 보라·남색 블록)
+static func icon_stone(path: String, size_px: float) -> Part:
+	var stone := Part.new(&"deco", &"stone")
+	stone.set_pad(4.0, 4.0, 4.0, 4.0)
+	stone.min_size = Vector2(size_px + 8.0, size_px + 8.0)
+	var tr := TextureRect.new()
+	tr.texture = texture(path)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(size_px, size_px)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stone.add_child(tr)
+	return stone
+
+
+## 번역 키를 text에 둔 라벨(자동 번역 — UI_UX_SPEC §9.2)
+static func name_label(key: String, color: Color, font_px: int) -> Label:
+	var l := Label.new()
+	l.text = key
+	l.theme_type_variation = &"MessageLabel"
+	l.add_theme_font_size_override(&"font_size", font_px)
+	l.add_theme_color_override(&"font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+## 글자가 아닌 짧은 표시(숫자·기호 — 번역 대상 아님)
+static func plain_label(t: String, color: Color, font_px: int) -> Label:
+	var l := Label.new()
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.text = t
+	l.theme_type_variation = &"MessageLabel"
+	l.add_theme_font_size_override(&"font_size", font_px)
+	l.add_theme_color_override(&"font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+# =====================================================================================================================
+# 만들기 — ProgramNode → BlockView(자식 블록·칸 포함)
+# =====================================================================================================================
+
+static func create(node: ProgramNode, ctx: Ctx, p_depth: int = 1) -> BlockView:
+	var v := BlockView.new()
+	v.m = ctx.m
+	v._palette = ctx.palette
+	v.depth = p_depth
+	v.node_id = node.node_id
+	v.block_id = node.block_id
+	v.locked_node = node.locked
+	v.def = ctx.registry.get_block(node.block_id) if ctx.registry != null else null
+	v.shape = shape_of(v.def)
+	var cs: Array[Color] = colors_of(v.def)
+	v.fill = cs[0]
+	v.side = cs[1]
+	v.text_color = cs[2]
+	v.category = v.def.category if v.def != null else &""
+	v.name = "Block_" + (node.node_id if not node.node_id.is_empty() else String(node.block_id))
+	if not node.node_id.is_empty():
+		ctx.views[node.node_id] = v
+	v._build(node, ctx)
+	return v
+
+
+func is_expression() -> bool:
+	return shape == &"hexagon" or shape == &"reporter"
+
+
+func is_statement() -> bool:
+	return not is_expression() and shape != &"hat"
+
+
+func head_center_y() -> float:
+	return head.position.y + (head.size.y - (m.lip if not is_expression() else 0.0)) * 0.5 if head != null else 0.0
+
+
+func _build(node: ProgramNode, ctx: Ctx) -> void:
+	var head_style: StringName = &"tile"
+	match shape:
+		&"hat":
+			head_style = &"hat"
+		&"hexagon":
+			head_style = &"hex"
+		&"reporter":
+			head_style = &"pill"
+	head = Part.new(&"head" if ctx.interactive else &"deco", head_style)
+	head.name = "Head"
+	head.block = self
+	head.node_id = node_id
+	head.block_id = block_id
+	head.fill = fill
+	head.side = side
+	head.handler = ctx.handler
+	if is_expression():
+		head.set_pad(m.expr_h * 0.35, 4.0, m.expr_h * 0.35, 4.0)
+		head.min_size = Vector2(m.socket_round_w if shape == &"reporter" else m.socket_hex_w, m.expr_h)
+	else:
+		head.set_pad(22.0, 5.0, 14.0, 5.0 + m.lip)
+		head.min_size = Vector2(m.min_w, m.row_h + (8.0 if shape == &"hat" else 0.0))
+	if def != null:
+		head.tooltip_text = def.description_key
+	add_child(head)
+	_fill_head(node, ctx)
+	if locked_node:
+		head.add_child(icon_stone(ICON_DIR + "lock.svg", 24.0))
+	# 문장 슬롯(ㄷ자·이름표)
+	if def != null and not is_expression():
+		var list_slots: Array[StringName] = []
+		for sd: BlockDefinition.BlockSlotDef in def.slots:
+			if sd.kind == &"statements":
+				list_slots.append(sd.name)
+		for i: int in range(list_slots.size()):
+			var s: StringName = list_slots[i]
+			if i > 0:
+				band = Part.new(&"deco", &"band")
+				band.name = "Band"
+				band.fill = fill
+				band.min_size = Vector2(m.min_w, m.band_h)
+				band.set_pad(12.0, 0.0, 12.0, 0.0)
+				band.add_child(name_label("core.editor.branch.else", text_color, m.font - 2))
+				add_child(band)
+			var rl: RailList = _make_list(node_id, s, node.get_list(String(s)), ctx, depth + 1)
+			lists.append(rl)
+			add_child(rl)
+		if not list_slots.is_empty():
+			tail = Part.new(&"deco", &"tail")
+			tail.name = "Tail"
+			tail.fill = fill
+			tail.side = side
+			tail.min_size = Vector2(m.min_w * 0.6, m.tail_h)
+			tail.set_pad(16.0, 2.0, 12.0, 2.0 + m.lip)
+			_fill_tail(node)
+			add_child(tail)
+
+
+## 문장 목록 하나(빈 목록 = "여기에 넣어요" 빈 자리 — 누르면 커서가 그리로, ED-CUR1)
+static func _make_list(parent: String, s: StringName, nodes: Array[ProgramNode], ctx: Ctx, p_depth: int) -> RailList:
+	var rl := RailList.new()
+	rl.name = "List_" + String(s)
+	rl.parent_id = parent
+	rl.slot = s
+	rl.depth = p_depth
+	rl.sep = ctx.m.sep
+	rl.dot = ctx.m.dot
+	if parent.is_empty():
+		rl.pad_left = ctx.m.root_pad
+	else:
+		rl.pad_left = ctx.m.nested_pad() + 12.0
+		rl.pad_top = ctx.m.sep
+		rl.pad_bottom = ctx.m.sep
+	for n: ProgramNode in nodes:
+		rl.add_item(create(n, ctx, p_depth))
+	if nodes.is_empty():
+		var e := Part.new(&"empty" if ctx.interactive else &"deco", &"empty")
+		e.name = "Empty"
+		e.node_id = parent
+		e.slot = s
+		e.handler = ctx.handler
+		e.fill = UiTokens.INK_SOFT
+		e.min_size = Vector2(ctx.m.min_w, ctx.m.empty_h)
+		e.set_pad(16.0, 0.0, 16.0, 0.0)
+		var lbl: Label = name_label("core.ui.slot.empty_body", UiTokens.INK_SOFT, UiTokens.FONT_CAPTION)
+		lbl.theme_type_variation = &"CaptionLabel"
+		e.add_child(lbl)
+		if ctx.interactive:
+			e.add_to_group(AUX_GROUP)
+		rl.add_item(e)
+	ctx.lists.append(rl)
+	return rl
+
+
+## 머리 줄: [아이콘][이름][칩·칸] — 유형마다 순서(§5.1·§5.6)
+func _fill_head(node: ProgramNode, ctx: Ctx) -> void:
+	var icon_path: String = def.icon if def != null else ""
+	var bt: StringName = def.block_type if def != null else &""
+	var name_key: String = def.name_key if def != null else ""
+	match bt:
+		&"value":
+			if block_id == &"value_number":
+				head.add_child(_chip(node, &"value", ctx))
+			else:
+				head.add_child(icon_stone(icon_path, m.icon * 0.7))
+				head.add_child(_name_chip(node, &"variable_id", ctx))
+		&"operator", &"compare":
+			head.add_child(_socket(node, &"left", ctx))
+			head.add_child(icon_stone(icon_path, m.icon * 0.7))
+			head.add_child(_socket(node, &"right", ctx))
+		&"logic":
+			if block_id == &"logic_not":
+				head.add_child(name_label(name_key, text_color, m.font - 2))
+				head.add_child(_socket(node, &"operand", ctx))
+			else:
+				head.add_child(_socket(node, &"left", ctx))
+				head.add_child(name_label(name_key, text_color, m.font - 2))
+				head.add_child(_socket(node, &"right", ctx))
+		&"sensor":
+			head.add_child(icon_stone(icon_path, m.icon * 0.7))
+			head.add_child(name_label(name_key, text_color, m.font - 2))
+		&"function_define":
+			head.add_child(icon_stone(icon_path, m.icon))
+			head.add_child(_name_chip(node, &"label_key", ctx))
+		&"function_call":
+			head.add_child(icon_stone(icon_path, m.icon))
+			head.add_child(_name_chip(node, &"function_id", ctx))
+		&"variable":
+			head.add_child(icon_stone(icon_path, m.icon))
+			head.add_child(name_label(name_key, text_color, m.font))
+			head.add_child(_name_chip(node, &"variable_id", ctx))
+			head.add_child(_socket(node, &"value", ctx))
+		_:
+			head.add_child(icon_stone(icon_path, m.icon))
+			head.add_child(name_label(name_key, text_color, m.font))
+			if def != null:
+				for ip: BlockDefinition.BlockInputParam in def.inputs:
+					if ip.type == &"int":
+						var fixed: Variant = _fixed_value(ip)
+						var pv: Variant = node.params.get(String(ip.name), null)
+						if pv is ProgramNode:
+							head.add_child(_socket(node, StringName("input:" + String(ip.name)), ctx))
+						elif fixed != null:
+							head.add_child(plain_label(str(fixed), text_color, 28))
+						else:
+							head.add_child(_chip(node, ip.name, ctx))
+				for sd: BlockDefinition.BlockSlotDef in def.slots:
+					if sd.kind == &"expression":
+						head.add_child(_socket(node, sd.name, ctx))
+
+
+## input_limits(CE §3.8)로 min == max이면 칩을 숨기고 그 값을 고정 표시
+func _fixed_value(ip: BlockDefinition.BlockInputParam) -> Variant:
+	var r: Vector2i = BlockView.input_range(def, ip.name, _palette)
+	return r.x if r.x == r.y else null
+
+
+## 숫자 칩의 범위 = 블록 min~max ∩ palette.input_limits ∩ ±9999(편집 모델 SetParam·검증기와 같은 함수 — ProgramValidator.input_range)
+static func input_range(d: BlockDefinition, input_name: StringName, palette: PaletteSpec) -> Vector2i:
+	var ip: BlockDefinition.BlockInputParam = BlockRegistry.find_input(d, input_name)
+	if ip == null:
+		return Vector2i(ExecutionLimits.INT_MIN, ExecutionLimits.INT_MAX)
+	var r: Array[int] = ProgramValidator.input_range(d.block_id, ip, palette)
+	return Vector2i(r[0], r[1])
+
+
+func _chip(node: ProgramNode, input_name: StringName, ctx: Ctx) -> Part:
+	var ip: BlockDefinition.BlockInputParam = BlockRegistry.find_input(def, input_name)
+	var r: Vector2i = BlockView.input_range(def, input_name, ctx.palette)
+	var raw: Variant = node.params.get(String(input_name), null)
+	var value: int = int(raw) if (typeof(raw) == TYPE_INT or typeof(raw) == TYPE_FLOAT) else (
+			int(ip.default_value) if ip != null and ip.default_value != null else r.x)
+	var c := Part.new(&"chip" if ctx.interactive else &"deco", &"chip")
+	c.name = "Chip_" + String(input_name)
+	c.block = self
+	c.node_id = node_id
+	c.param = input_name
+	c.slot = StringName("input:" + String(input_name)) if block_id != &"value_number" else &""
+	c.side = side
+	c.handler = ctx.handler
+	c.payload = {"min": r.x, "max": r.y, "value": value}
+	c.min_size = Vector2(m.chip_w, m.chip_h)
+	c.set_pad(10.0, 0.0, 10.0, 0.0)
+	c.add_child(plain_label(str(value), UiTokens.INK, 28))
+	if ctx.interactive:
+		c.add_to_group(AUX_GROUP)
+	ctx.parts.append(c)
+	return c
+
+
+## 함수·변수 이름 칩(그림 + 이름 — 타이핑 없음, UI_UX_SPEC §5.10)
+func _name_chip(node: ProgramNode, input_name: StringName, ctx: Ctx) -> Part:
+	var raw: Variant = node.params.get(String(input_name), "")
+	var value: String = str(raw) if raw != null else ""
+	var label_key: String = ""
+	match input_name:
+		&"label_key":
+			label_key = value
+		&"function_id":
+			label_key = BlockView.function_label(ctx.program, value)
+		&"variable_id":
+			label_key = BlockView.variable_label(ctx.program, value)
+	var c := Part.new(&"name_chip" if ctx.interactive else &"deco", &"chip")
+	c.name = "Name_" + String(input_name)
+	c.block = self
+	c.node_id = node_id
+	c.param = input_name
+	c.side = side
+	c.handler = ctx.handler
+	c.payload = value
+	c.min_size = Vector2(m.chip_w, m.chip_h)
+	c.set_pad(6.0, 0.0, 10.0, 0.0)
+	c.gap = 4.0
+	c.add_child(icon_stone(preset_icon(label_key), 28.0))
+	if not label_key.is_empty():
+		c.add_child(name_label(label_key, UiTokens.INK, m.font - 2))
+	else:
+		c.add_child(plain_label("?", UiTokens.INK, 28))
+	if ctx.interactive:
+		c.add_to_group(AUX_GROUP)
+	return c
+
+
+## 식 칸(빈 칸 = 점선 육각·둥근 자리, 찬 칸 = 그 식 블록)
+func _socket(node: ProgramNode, s: StringName, ctx: Ctx) -> Part:
+	var expects: StringName = &"number"
+	var child: ProgramNode = null
+	if String(s).begins_with("input:"):
+		var ip: BlockDefinition.BlockInputParam = BlockRegistry.find_input(def, StringName(String(s).substr(6)))
+		expects = ip.expression_type if ip != null else &"number"
+		var pv: Variant = node.params.get(String(s).substr(6), null)
+		child = pv as ProgramNode if pv is ProgramNode else null
+	else:
+		var sd: BlockDefinition.BlockSlotDef = BlockRegistry.find_slot(def, s)
+		expects = sd.expects if sd != null else &"boolean"
+		child = node.get_expr(String(s))
+	var p := Part.new(&"socket" if ctx.interactive else &"deco", &"plain")
+	p.name = "Socket_" + String(s).replace(":", "_")
+	p.block = self
+	p.node_id = node_id
+	p.slot = s
+	p.handler = ctx.handler
+	p.set_pad(0.0, 0.0, 0.0, 0.0)
+	if child != null:
+		p.add_child(create(child, ctx, depth + 1))
+	else:
+		p.style = &"socket_hex" if expects == &"boolean" else &"socket_round"
+		p.min_size = Vector2(m.socket_hex_w if expects == &"boolean" else m.socket_round_w, m.expr_h)
+		p.add_child(plain_label("?", UiTokens.INK_SOFT, 26))
+		if ctx.interactive:
+			p.add_to_group(AUX_GROUP)
+	ctx.parts.append(p)
+	return p
+
+
+## 꼬리 캡: 반복 = ↻ + 횟수 배지 "×3", 계속 반복 = "∞", 될 때까지 = ⟲ 그림(§5.4)
+func _fill_tail(node: ProgramNode) -> void:
+	match block_id:
+		&"repeat_times":
+			tail.add_child(icon_stone(ICON_DIR + "loop_cap.svg", 24.0))
+			var c: Variant = node.params.get("count", null)
+			if typeof(c) == TYPE_INT or typeof(c) == TYPE_FLOAT:
+				tail.add_child(plain_label("×%d" % int(c), text_color, 24))
+		&"repeat_forever":
+			tail.add_child(icon_stone(ICON_DIR + "forever_cap.svg", 24.0))
+		&"repeat_until":
+			tail.add_child(icon_stone(ICON_DIR + "loop_cap.svg", 24.0))
+
+
+## 함수 번호 → 그 함수 이름 키(프로그램의 function_define.label_key). 없으면 ""
+static func function_label(program: ProgramModel, function_id: String) -> String:
+	if program == null or function_id.is_empty():
+		return ""
+	for f: ProgramNode in program.get_functions():
+		if str(f.params.get("function_id", "")) == function_id:
+			return str(f.params.get("label_key", ""))
+	return ""
+
+
+static func variable_label(program: ProgramModel, variable_id: String) -> String:
+	if program == null or variable_id.is_empty():
+		return ""
+	for v: VariableDecl in program.get_variables():
+		if v.variable_id == variable_id:
+			return v.label_key
+	return ""
+
+
+# =====================================================================================================================
+# 배치·그리기
+# =====================================================================================================================
+
+func _get_minimum_size() -> Vector2:
+	if head == null:
+		return Vector2.ZERO
+	var hs: Vector2 = head.get_combined_minimum_size()
+	var w: float = hs.x
+	var h: float = hs.y
+	for i: int in range(lists.size()):
+		var ls: Vector2 = lists[i].get_combined_minimum_size()
+		w = maxf(w, m.arm + ls.x)
+		h += ls.y
+		if i > 0 and band != null:
+			h += band.get_combined_minimum_size().y
+	if tail != null:
+		h += tail.get_combined_minimum_size().y
+	return Vector2(w, h)
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_SORT_CHILDREN or head == null:
+		return
+	var hs: Vector2 = head.get_combined_minimum_size()
+	fit_child_in_rect(head, Rect2(Vector2.ZERO, hs))
+	var y: float = hs.y
+	for i: int in range(lists.size()):
+		if i > 0 and band != null:
+			var bs: Vector2 = band.get_combined_minimum_size()
+			fit_child_in_rect(band, Rect2(0.0, y, maxf(bs.x, hs.x), bs.y))
+			y += bs.y
+		var ls: Vector2 = lists[i].get_combined_minimum_size()
+		fit_child_in_rect(lists[i], Rect2(m.arm, y, ls.x, ls.y))
+		y += ls.y
+	if tail != null:
+		var ts: Vector2 = tail.get_combined_minimum_size()
+		fit_child_in_rect(tail, Rect2(0.0, y, maxf(ts.x, hs.x * 0.6), ts.y))
+	queue_redraw()
+
+
+func _draw() -> void:
+	if lists.is_empty() or head == null:
+		return
+	# 몸통 바탕(카테고리 색 — 깊이 짝·홀 6%·12%로 번갈아, §5.4) + 왼쪽 팔(폭 24)
+	var top: float = head.position.y + head.size.y - m.lip - m.radius
+	var bottom: float = tail.position.y + m.radius if tail != null else size.y
+	var body_w: float = size.x
+	var tint: float = 0.06 if depth % 2 == 0 else 0.12
+	draw_rect(Rect2(m.arm, head.position.y + head.size.y, body_w - m.arm, maxf(0.0, (tail.position.y if tail != null else size.y)
+			- head.position.y - head.size.y)), Color(fill, tint))
+	draw_style_box(BlockView.box(fill, side, 6.0, 0.0), Rect2(0.0, top, m.arm, bottom - top))
+	if depth >= 4:
+		for i: int in range(mini(depth, 6)):
+			draw_circle(Vector2(m.arm * 0.5, top + m.radius + 10.0 + float(i) * 10.0), 3.0, text_color)
