@@ -12,12 +12,12 @@
 | 2 | C6-7 R-14 강화(규칙·견본·LC-T16) | **완료** | `04870f6` |
 | 3 | CR-M5 C6 2,400 s(한 커밋) | **완료** | `257b027` |
 | 4 | M1 고친 뒤 측정 | headless **완료**(§3) · 창 BENCH-01 여유 측정 = 대기(벤치 빌드와 함께) | `98c4720` · `8a89e86` |
-| 5 | VM-P5 BENCH-07 방법 · PB-T07 · 정본 수치 | 도구·PB-T07·TP·PP **완료** · CE 수치 = 항목 8 | `9459ef8` · `0c895f2` · `d7baa07` |
+| 5 | VM-P5 BENCH-07 방법 · PB-T07 · 정본 수치 | **완료**(도구·PB-T07 · TP·PP·CE 수치) | `9459ef8` · `0c895f2` · `d7baa07` · `4844d64` |
 | 6 | R-β 변이 18 다시 돌리기 | **완료 — 18/18 잡힘**(§5.2) | — |
 | 7 | D3 검사 도구 규칙(CR-J5) | **완료**(+ CR-F4 — 결함 K-D1 드러남, §2.4) | `62e3d54` |
-| 8 | 정본 마무리(D-066) | 대기 | |
+| 8 | 정본 마무리(D-066) | **완료**(§2.6 — CE 0.4.6 · AR 0.9.10 · DM 0.7.6 · UI_UX 0.4.6 · PP 0.5.3 · TP 0.7.9 · WF-06·08) | `d7baa07` · `4844d64` |
 | 9 | S-OBS | **완료** | `7d4138f` |
-| 10 | Windows 측정 zip | 대기 | |
+| 10 | Windows 측정 zip | **완료**(§2.7 — 커밋 안 함, HOWTO만) | (HOWTO) |
 
 ## 2. 항목별 처리
 
@@ -76,6 +76,31 @@
 - **첫 값**(18:25:42~18:26:52Z, load 1.59 → 1.83, 다른 Godot 0, 커밋 `9459ef8`): 미로 **31.37** · 감지 최악 **15.93** · 명령 없는 반복 **10.89** · 12겹 **14.64** ·
   최악 보드 forever **20.32** µs/단계 → worst 31.37 → `frame_step_budget_low` **63**(v1 마지막 34.76 → 57). 원자료 `data/2026-12-08_M4-DEV_P3_vm_cost/vm_microbench_1000_v2.json`.
 - 정본: TEST_PLAN PB-T07 · PERFORMANCE_PLAN §5.7 측정 행·§7.1 BENCH-07 · CODING_ENGINE §5.12(항목 8).
+
+### 2.6 정본 마무리(D-066 — 6b는 작업자 하나라 겹침 없음)
+
+| 문서 · 판 | 무엇 | 근거 |
+|---|---|---|
+| CODING_ENGINE 0.4.6 | §9.6 디버거 선택 인수 `begin_run(…, exploration: bool = false)` · `on_outcome(…, presented: bool = true)` + DBG-G1 "presented = true인 on_outcome" · §5.12 "성능 (Phase 3 고친 뒤)" 행(M1 전·후 · BENCH-07 v2 첫 값 · 남은 것 = 명령 있는 반복) · §6.7 측정 줄 | 메모 I N-I-01·N-I-08·변경 요청 ① · #24·#25 |
+| ARCHITECTURE 0.9.10 | §2.4 R-14 ② **켬**(JSON 요지 `forbidden_calls_from` R-14 항목 · 구현 보충 키 `rule`·`note` · "켰다" 문구 · R-14 ①·R-15 = `forbidden_by_path`, ② = `forbidden_calls_from`) · §5.11 디버거 선택 인수 | C6-7 · 메모 L 변경 요청 2 · 메모 J CR-J2 |
+| DATA_MODEL 0.7.6 | §6.2 CycleSpec 보조 `rule_params` · §14 GoalStatus 선택 필드 `message_args`(메모리 전용, `to_dict` 불변) · §1.5 보드 크기 행 칸 기준 = 실측 기준(CR-N1) | 메모 I 변경 요청 ② · 메모 N CR-N1 |
+| UI_UX_SPEC 0.4.6 | §9.2 이름 인수 번역(Q-L1) · §4.3·§5.7 ⋯ = "내 코드" 제목 줄 끝(D1) · §6.8·U-UX-19 Compact 실패 패널 상한 = max(176, 첫 줄까지)(D2) · §6.15 구름 툴팁·⏳ 통통·3D 엷어짐 = P6(D4) · §6.3 "∞ n번째" = ∞ 그림 + "n번째"(N-J04) · Q-N1(§6.2 직접 스크롤 쉼·§6.3 조건 블록 누르면 설명 = P6, §6.4 첫 코치 말풍선 = P4) · §5.7 잠긴 블록 제외(Q-N2) · §11.2 UX-A01 D3·CR-F4 · §9.3 L-3·UX-A07 `text_limits.json` | D-066 · 메모 J CR-J4 · 메모 N Q-N1·Q-N2 |
+| WF-06 · WF-08 | ⋯ 자리(D1) · 실패 패널 상한(D2) | 같음 |
+| PERFORMANCE_PLAN 0.5.3 | §0.2 F-4·§5.7 고친 뒤 실측 · AP-PP-3 문구(1 ms 해상도 — 실제 끊김 1~3 ms · 스테이지가 덮어쓰지 않음) · §5.7 측정 행·§7.1 BENCH-07 방법 v2 | D-066 · 메모 L N-L-6·N-L-7 · #24·#25 |
+| TEST_PLAN 0.7.9 | C6 2400 s · C6 행 24개 · LC-T16 ② · §3.4 CR-G3 · PB-T07 VM-P5 · PB-T10 CR-N3 · REQ-PROC-123 CR-N2 | #28·#82·#83 · C6-7 · CR-N2·N3 |
+| (손대지 않음) CR-N5 | AR §7.2 `show_step_info`(꼬리표 = 한 단계 전용)·`show_variable_values`(모드 무관)의 나눔은 v0.9.9 BE-1·BE-2에 이미 있다(P3-L) | — |
+| (하지 않음) CR-N4 | `summarize_bench.py` 3D 몫 draw call 따로(선택) — 시간 부족, 다음 측정 라운드 | 메모 N CR-N4 |
+
+모든 문서 변경 이력에 "Queen D-066" 행. 문서 R1 ALL PASS · R2 종료 0(§4).
+
+### 2.7 Windows 측정 zip(지시 10)
+
+- 템플릿 tpz = P3-M 작업 폴더의 사본을 APFS 복제(`cp -c`) — `SHA512-SUMS.txt`는 `--step fetch`가 공식 릴리스에서 새로 받음 → `verify` **sha512 match=true**(SHA-256 `f298490b…248011`) → `install` →
+  `macos-local`(PASS — 같은 커밋 macOS 벤치 빌드, 아래 §3.1 창 측정에 씀) → `export`(PASS, 알려진 무해 줄 6).
+- **`build/windows_bench/BoKo_bench_windows_4844d64.zip` — 43,089,410 B, SHA-256 `5410154f92680c6a4476bfb651f7ef8aba4bdeb5d2a7450c82dac211f81457fa`** ·
+  `build_info.json` 커밋 `4844d64` · `git_dirty: false` · `git_untracked: []` · zip 안 7파일 `unzip -t` 이상 없음 · `BoKo_bench.exe` `d34d36f3…`(옛 zip과 같은 공식 템플릿) ·
+  **PCK `fd303eed…8b40` = 같은 커밋 macOS 벤치 빌드 PCK** · zip 안 `run_bench.ps1` = 저장소 파일(CRLF만 다름 — `cmp`). **커밋하지 않았다**(`build/` git 제외).
+- `docs/release/perf/WINDOWS_BENCH_HOWTO.md`: 파일 이름·크기·SHA-256·커밋만(개발자 절의 옛 zip 줄은 "그때의 zip"으로).
 
 ### 2.3 S-OBS(Q17 (a))
 
@@ -177,12 +202,17 @@ R21은 첫 꼴(`glow_hint(false)`)이 지역 변수 `offer`를 안 쓰게 만들
 
 (GdUnit 원문은 기대·실제를 차이 꼴로 붙여 찍는다 — R04 `'mixedrun'` = 기대 mixed · 실제 run, R10 `'bottomp'` = 기대 bottom · 실제 top. 위 표는 나눠 적었다.) 살아남은 것 0 — 시험 보강 필요 없음. 제품 코드 결함으로 드러난 것 없음(변이는 모두 되돌림).
 
-## 6. 변경 요청
+## 6. 변경 요청(소유 밖 — 고치지 않았다)
 
-(진행)
+| # | 대상(소유) | 무엇 | 왜 |
+|---|---|---|---|
+| CR-K1 | `tests/integration/ui/test_puzzle_translation_keys.gd`(UX-A07 — 화면 시험 소유자) | `RULES` 상수 대신 `tools/development/text_limits.json`을 읽게(`rules` 배열 — key_regex·category·ko·en·sentence_rule, `placeholder_chars`) | UI_UX §9.3 L-3(Q10 a) "UX-A07과 P4 모듈 검사가 같은 표를 읽는다". 지금은 두 사본 + 대조 시험(`test_text_limits.gd`)으로 묶어 두었다 — 바꾸면 대조 시험의 RULES 비교 부분은 지운다 |
+| CR-K2 | `presentation/editor/program_area_view.gd` 머리줄(화면 코드 소유자) | 결함 K-D1: Compact 실행 중 「편집 잠김」 칩이 ↶·↷ 앞에 끼어 ↷가 프로그램 영역 밖으로 밀림(보이는 폭 ko 54·en 11) — 예: 실행 중에는 기록하기 자리에 잠금 칩(UI_UX §4.4 Compact 줄 그대로) 또는 칩을 아이콘만 | UI_UX §4.4 Compact "머리줄의 ● 기록하기는 아이콘만 + 툴팁, 실행 중에는 기록하기 대신 🔒 '실행 중' 칩" — 지금 코드는 기록하기를 두고 칩을 더한다. 고치면 `test_screen_hit_areas.gd` `SIZE_EXEMPT`의 K-D1 줄을 지운다 |
+| CR-K3 | (Queen — Phase 3 보고서) | 미구현 표에 D4 셋(구름 툴팁·발밑 ⏳ 통통·3D 엷어짐 — P6) · Q-N1 셋(조건 블록 누르면 설명·직접 스크롤 3초 쉼 — P6, 첫 코치 말풍선 — P4) 행 | UI_UX v0.4.6 표시 — "숨기지 않고 적는다"(D-065) |
 
 ## 7. 결정 요청
 
 | # | 무엇 | 선택지 · 권장 |
 |---|---|---|
+| K-Q2 | **결함 K-D1**(CR-F4가 드러냄 — §2.4): Compact 실행 중 ↷가 영역 밖으로 밀려 잘림. 지금은 UX-A01 `SIZE_EXEMPT`에 경로 한 줄(결함 대기 표시)로 CI를 통과시켰다 | (a) 단계 7(또는 P3 게이트 전) 화면 고침 + 그 줄 지움(CR-K2) — **권장**: 아이에게 잘린 단추가 보이는 것은 UX-A03 "잘림 0"의 뜻과도 어긋난다, 고침 범위 작음 / (b) P6 Compact 다듬기로 미루고 보고서 미구현 표 / (c) 예외 줄 없이 UX-A01을 실패로 두고 게이트에서 판정 |
 | K-Q1 | **VM-P1 (b)**(열쇠 = 실행 중 바뀌는 상태만) — D-066 "P3-K 측정 뒤 재검토" | 측정(§3): 명령 없는 반복은 C6-5·C6-4로 1.4 ms 프레임(해결). **명령 있는 반복은 그대로** — 최악 보드에서 반복 머리 한 단계 ≈ 1.6~2.3 ms(명령마다 세대가 올라 보드 전체를 다시 직렬화), 상한(C6-4)은 단계를 나누지 못해 그런 프레임이 2.26 ms(BENCH-01 300노드 3배속, 20 s 창에 76개 > 2 ms). (a) P3 그대로 — 최악 보드(16×16·엔티티 128)는 측정용 견본이고 W1 실제 보드는 ≤ 8×8(작은 보드 열쇠 ≈ 17 µs), 기준 기기 측정(PT-AB·BENCH-01) 뒤 P6 성능 다듬기에서 (b) / (b) 지금 — AR §5.2·DM TP-7·CE VM-E2a·SIM-T52 개정 + 완전성 논증. **권장 (a)** — 실제 콘텐츠 보드에서 2 ms를 넘는지 기준 기기로 먼저 보고, 정의를 바꾸는 큰 변경은 그 근거로 |
