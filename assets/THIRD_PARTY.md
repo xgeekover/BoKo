@@ -30,6 +30,17 @@
 | `assets/audio/sfx/kenney_digital_audio/phaseJump1.ogg` | Kenney **Digital Audio**(팩 License.txt: "Digital Audio", 판 번호 없음) | 공식 페이지 <https://kenney.nl/assets/digital-audio> 의 내려받기 단추(사이트 자체 요청 `https://kenney.nl/download-link/<팩 id>` → 서명·만료 링크 `https://kenney.nl/download/<팩 id>/…`, 2026-11-30 받음 — 링크는 만료되므로 페이지를 기준으로 한다)의 zip `digital-audio.zip` 안 `Audio/…/phaseJump1.ogg` | zip 990,367 B, SHA-256 `24e6ce28b76a6d8c89cff4d331e0965ff5c3de8a73c612028e9d363cc64e4f06` · 파일 6,733 B, SHA-256 `c60069ed7108678dd6a1306404d168a93cc2575cda37b06add9dd6c4d46352a3` | CC0 1.0 퍼블릭 도메인 헌정 — 같은 폴더 `assets/audio/sfx/kenney_digital_audio/License.txt`("License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/") | Kenney Vleugels (www.kenney.nl) — CC0(표시 의무 없음, 크레딧 권장 — 설정 ℹ 정보 탭에 넣기를 제안) | 점프 "뿅" 오르는 소리 — `core.sfx.jump`. 원본 파일 이름 그대로, 수정 없음(가져오기만 — `.import` 기본값 `loop=false`, 함께 커밋). 게임 빌드에 포함 | 2026-11-30 · D-050, P2-A |
 | `assets/audio/sfx/kenney_digital_audio/License.txt` | Kenney **Digital Audio**(팩 License.txt: "Digital Audio", 판 번호 없음) | 공식 페이지 <https://kenney.nl/assets/digital-audio> 의 내려받기 단추(사이트 자체 요청 `https://kenney.nl/download-link/<팩 id>` → 서명·만료 링크 `https://kenney.nl/download/<팩 id>/…`, 2026-11-30 받음 — 링크는 만료되므로 페이지를 기준으로 한다)의 zip `digital-audio.zip` 안 `License.txt` | zip 990,367 B, SHA-256 `24e6ce28b76a6d8c89cff4d331e0965ff5c3de8a73c612028e9d363cc64e4f06` · zip 안 원본 482 B, SHA-256 `654d24e000d1c3b2a1d2264151f49e273e8a26d24e26e9bffc2aeb48cea93815`(CRLF 줄바꿈 — 한 줄은 CR CR LF) → 저장소 사본 462 B, SHA-256 `48ac15b3c34deb0a7cddc80a43302654dc9e4cb23dad38fc620a6f70be2d55cd`(줄바꿈만 LF로 — 저장소 규칙 `.gitattributes` `* text=auto eol=lf`, 글자 내용 같음) | CC0 1.0 퍼블릭 도메인 헌정 — 같은 폴더 `assets/audio/sfx/kenney_digital_audio/License.txt`("License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/") | Kenney Vleugels (www.kenney.nl) — CC0(표시 의무 없음, 크레딧 권장 — 설정 ℹ 정보 탭에 넣기를 제안) | 팩 라이선스 원문(CC0 확인 근거) — 소리 파일과 함께 둔다. 원본 파일 이름 그대로, 수정 없음(가져오기만 — `.import` 기본값 `loop=false`, 함께 커밋). 게임 빌드에 포함 | 2026-11-30 · D-050, P2-A |
 
+## 자체 제작 (TEST_PLAN v0.7.7 PS-T08 — Queen D-056 C-13)
+
+> `addons/**`·`assets/**`의 모든 파일(`.import`·`.uid`·`.gitkeep` 제외)은 위 표의 행 **또는** 아래 목록에 있어야 한다. 아래 목록은 **경로 접두어**다 —
+> 그 접두어로 시작하는 파일은 모두 BoKo가 직접 만든 것(서드파티 아님)이다. 새 자체 제작 파일을 들이면 이 표에 접두어를 더한다.
+
+| 경로 접두어 | 무엇 | 만든 이 · 날 | 라이선스 · 배포 |
+|---|---|---|---|
+| `assets/THIRD_PARTY.md` | 이 대장 | BoKo · 2026-11-29(P1-A) | 저장소 문서 — 게임 빌드에 넣지 않아도 됨 |
+| `assets/audio/sfx/foot_grass.tres` | 발소리 묶음 리소스(AudioStreamRandomizer — 위 Kenney 발소리 5개를 무작위·음높이 ±로 고름) | BoKo · 2026-11-30(P2-A) | 저장소와 같음 · 게임 빌드에 포함(소리 자체는 위 표의 CC0 파일) |
+| `assets/ui/icons/blocks/` | 블록 아이콘 SVG 30개(`<block_id>.svg` — CODING_ENGINE §1.1, UI_UX_SPEC §7.6: 48 격자·둥근 굵은 선·한 색, 참고 서비스 아이콘을 따라 그리지 않음) | BoKo · 2026-12-07(P3 척추, 생성 스크립트로 그린 단순 기하 도형) | 저장소와 같음 · 게임 빌드에 포함 |
+
 ## 변경 이력
 
 | 날짜 | 내용 |
@@ -37,3 +48,4 @@
 | 2026-11-29 | 대장 생성, GdUnit4 6.2.3 등록(P1-A) |
 | 2026-11-29 | 글꼴 등록(P1-C, OD-03): Jua Regular(Google Fonts 저장소 고정 커밋) · Pretendard 1.3.9 Regular·Bold(공식 릴리스 zip) + 라이선스 원문 2개. 합계 글꼴 5,270,364 B(약 5.03 MiB — UI_UX_SPEC §7.4 추정 5.3 MB 안). 굵기 = UI_UX_SPEC §7.4 권고(Jua 1 + Pretendard Regular·Bold)만 |
 | 2026-11-30 | 효과음 등록(P2-A, D-050 CC0 팩): Kenney 공식 사이트(kenney.nl)의 Impact Sounds·Interface Sounds·Music Jingles·Digital Audio 팩에서 발소리 5·착지·버튼·상호작용·성공 3·실패·점프 = 소리 13개 + 팩 License.txt 4개(모두 CC0 확인). 소리 합계 127,285 B. 폴더 = `assets/audio/sfx/kenney_<팩>/`(원본 파일 이름 유지, Music Jingles 하위 폴더는 평평하게). 받은 zip은 저장소에 넣지 않음(`build/scratch/`) |
+| 2026-12-07 | "자체 제작" 목록(경로 접두어) 신설 — PS-T08을 `assets/**` 전체로 넓힌 규칙(TEST_PLAN v0.7.7, Queen D-056 C-13). 블록 아이콘 30개(P3 척추)·발소리 묶음 리소스·이 대장 |
