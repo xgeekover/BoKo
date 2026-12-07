@@ -18,8 +18,8 @@
 
 | 장면 | 창 | 품질 | render_scale | fps_avg | frame_ms p50 / p95 / p99 | cpu_process_ms_1s | cpu_render_ms | cpu_script_ms (player) | proc_cpu_pct 중앙값 (norm) | gpu_util_pct 중앙값 / 최대 (scope) | draw call | RSS 최대 MiB | 점검 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| BENCH-09 퍼즐(실제) A 실행 중 | 1920 | low | 0.75 | 278.2 (269.6–282.1, 3) | 3.34 / 4.86 / 7.73 | 9.63 / 12.29 / 12.56 | 1.44 / 2.21 / 4.64 | 0.00 / 0.01 / 2.05 (0.000 / 0.000 / 0.000) | 63.2 (6.3) | 52.0 / 56.0 (system) | 452 | 407.2 (407.1–408.0, 3) | 반복 수 미달 3/5 |
-| BENCH-09 퍼즐(실제) A 실행 중 | 1920 | medium | 1.0 | 278.8 (274.3–286.2, 3) | 3.39 / 4.83 / 7.06 | 8.13 / 10.91 / 12.73 | 1.70 / 2.38 / 4.68 | 0.00 / 0.01 / 2.16 (0.000 / 0.000 / 0.000) | 68.8 (6.9) | 66.0 / 70.0 (system) | 659 | 410.3 (408.6–410.5, 3) | 반복 수 미달 3/5 |
+| BENCH-09 퍼즐(실제) A 실행 중 | 1920 | low | 0.75 | 284.6 (279.1–289.1, 3) | 3.27 / 4.84 / 7.71 | 8.91 / 11.77 / 12.38 | 1.39 / 2.13 / 5.01 | 0.00 / 0.01 / 2.11 (0.000 / 0.000 / 0.000) | 62.3 (6.2) | 52.0 / 56.0 (system) | 452 | 408.8 (405.3–410.0, 3) | 반복 수 미달 3/5 |
+| BENCH-09 퍼즐(실제) A 실행 중 | 1920 | medium | 1.0 | 282.6 (280.4–285.1, 3) | 3.35 / 4.70 / 7.33 | 8.15 / 10.15 / 10.97 | 1.67 / 2.28 / 3.29 | 0.00 / 0.01 / 2.21 (0.000 / 0.000 / 0.000) | 68.6 (6.9) | 67.0 / 72.0 (system) | 659 | 410.5 (410.4–411.4, 3) | 반복 수 미달 3/5 |
 
 gpu_bound_sweep: {}
 
@@ -27,8 +27,8 @@ gpu_bound_sweep: {}
 
 | 장면 | 측정 | 창 | 품질 | vm_sim_ms (tick) | editor_ms (refresh_run_view) | cpu_script_ms | cpu_render_ms | VM 단계/프레임 p95 / 최대 | 예산(200) 찬 프레임 | 다시 실행 | SubViewport px | 점검 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| BENCH-09 퍼즐(실제) A 실행 중 | headroom | 1920 | low | 0.002 / 0.003 / 1.581 | 0.001 / 0.004 / 1.441 | 0.00 / 0.01 / 2.05 | 1.44 / 2.21 / 4.64 | 0 / 7 | 0 | 0 | 401436 | 반복 수 미달 3/5 |
-| BENCH-09 퍼즐(실제) A 실행 중 | headroom | 1920 | medium | 0.002 / 0.003 / 1.671 | 0.001 / 0.004 / 1.092 | 0.00 / 0.01 / 2.16 | 1.70 / 2.38 / 4.68 | 0 / 7 | 0 | 0 | 713664 | 반복 수 미달 3/5 |
+| BENCH-09 퍼즐(실제) A 실행 중 | headroom | 1920 | low | 0.002 / 0.003 / 1.606 | 0.001 / 0.004 / 1.417 | 0.00 / 0.01 / 2.11 | 1.39 / 2.13 / 5.01 | 0 / 7 | 0 | 0 | 401436 | 반복 수 미달 3/5 |
+| BENCH-09 퍼즐(실제) A 실행 중 | headroom | 1920 | medium | 0.002 / 0.003 / 1.744 | 0.001 / 0.004 / 1.164 | 0.00 / 0.01 / 2.21 | 1.67 / 2.28 / 3.29 | 0 / 7 | 0 | 0 | 713664 | 반복 수 미달 3/5 |
 
 ### §10.2 장면 행 (미측정 행을 지우지 않는다 — 보고서 CPU/GPU 표·목표 대비 표에 그대로)
 
@@ -51,13 +51,13 @@ gpu_bound_sweep: {}
 - MC-2 부하(cpu_load_pct_10s_before; 기준 macOS·Windows cpu_load_pct_10s_before ≤ 15 % · Linux load_avg_1m_before ≤ 1.0): 실행 6개 중 통과 6 · **부하 통제 실패 0** · 기록 없음 0 · 기다린 실행 6 · 값 최소 4.00 · 중앙값 5.00 · 최대 6.00
 - GPU 사용률 대체 지표(gpu_util_pct): **측정** — 유효 설정 2/2 (규칙: 측정 창 표본 중 0이 25 % 넘거나 3번 이상 연속이면 샘플러 불량, 시스템 전체 값은 MC-1·MC-2 통과 실행만(§1.2))
 - CPU 정규화: proc_cpu_pct_norm = proc_cpu_pct ÷ 측정 기기 논리 코어 10(결과 device.threads)
-- 빌드(MC-6): f1cb69e dirty=false source=build_info.json pck=cc48ed67ee55
-  - 세션 20261207T202216Z build_info.json: 커밋 f1cb69e · dirty False · PCK SHA-256 cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89
-  - 세션 20261207T202302Z build_info.json: 커밋 f1cb69e · dirty False · PCK SHA-256 cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89
-  - 세션 20261207T202347Z build_info.json: 커밋 f1cb69e · dirty False · PCK SHA-256 cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89
-  - 세션 20261207T202432Z build_info.json: 커밋 f1cb69e · dirty False · PCK SHA-256 cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89
-  - 세션 20261207T202517Z build_info.json: 커밋 f1cb69e · dirty False · PCK SHA-256 cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89
-  - 세션 20261207T202602Z build_info.json: 커밋 f1cb69e · dirty False · PCK SHA-256 cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89
+- 빌드(MC-6): 0e175d9 dirty=false source=build_info.json pck=a5023a211a8e
+  - 세션 20261207T210452Z build_info.json: 커밋 0e175d9 · dirty False · PCK SHA-256 a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0
+  - 세션 20261207T210539Z build_info.json: 커밋 0e175d9 · dirty False · PCK SHA-256 a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0
+  - 세션 20261207T210624Z build_info.json: 커밋 0e175d9 · dirty False · PCK SHA-256 a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0
+  - 세션 20261207T210709Z build_info.json: 커밋 0e175d9 · dirty False · PCK SHA-256 a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0
+  - 세션 20261207T210754Z build_info.json: 커밋 0e175d9 · dirty False · PCK SHA-256 a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0
+  - 세션 20261207T210839Z build_info.json: 커밋 0e175d9 · dirty False · PCK SHA-256 a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0
 - 판정 무효 설정(위 점검 하나라도 걸림 — 유효 측정처럼 쓰지 않는다): 2개
   - BENCH-09 퍼즐(실제) A 실행 중 headroom 1920 low 배율 0.75 — 반복 수 미달 3/5
   - BENCH-09 퍼즐(실제) A 실행 중 headroom 1920 medium — 반복 수 미달 3/5
@@ -65,4 +65,4 @@ gpu_bound_sweep: {}
 - stdout·stderr ERROR 줄 합: 0
 
 device: {"os": "macOS 27.2.0", "cpu": "Apple M4", "threads": 10, "ram_mib": 16384, "gpu": "Apple M4", "gpu_driver": "", "video_api_line": "OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4", "rendering_driver": "opengl3", "display": "1920x1080@60", "os_scale_percent": 100}
-build: {"build_kind": "bench", "core_version": "0.1.0", "export_preset": "bench_macos", "git_commit": "f1cb69e", "git_dirty": false, "godot_version": "4.7.2.stable.official.ed1daf0bf", "pck_sha256": "cc48ed67ee55aef10a487c23e33aac4eb9dffd92fc9477404855d2a96ecb4f89", "source": "build_info.json"}
+build: {"build_kind": "bench", "core_version": "0.1.0", "export_preset": "bench_macos", "git_commit": "0e175d9", "git_dirty": false, "godot_version": "4.7.2.stable.official.ed1daf0bf", "pck_sha256": "a5023a211a8eabe3392b512be8536d96d96ac3cf8bc167dadb93b5200db05db0", "source": "build_info.json"}

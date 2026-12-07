@@ -151,7 +151,7 @@ other godot: 0
  5:14  up 37 days, 10:30, 10 users, load averages: 2.01 1.94 1.89
    other godot after: 0
 FINAL_RUNS_DONE
-### 고친 뒤(f1cb69e) × 새 벤치 — 앞 회차
+### 중간 f1cb69e(이름 바꾸기 전 — 같은 동작) 1회차 × 새 벤치
 == 20:17:19Z rep=1 q=low
  5:17  up 37 days, 10:33, 10 users, load averages: 1.93 2.04 1.95
 other godot: 0
@@ -189,7 +189,7 @@ other godot: 1
  5:21  up 37 days, 10:38, 10 users, load averages: 2.35 2.23 2.06
    other godot after: 1
 FINAL_RUNS_DONE
-### 고친 뒤(f1cb69e) × 새 벤치 — 기록 회차
+### 중간 f1cb69e 2회차 × 새 벤치
 == 20:22:16Z rep=1 q=low
  5:22  up 37 days, 10:38, 10 users, load averages: 2.18 2.21 2.06
 other godot: 0
@@ -227,7 +227,83 @@ other godot: 1
  5:26  up 37 days, 10:43, 10 users, load averages: 2.78 2.37 2.15
    other godot after: 1
 FINAL_RUNS_DONE
+### 중간 3c2839e(상태 칩 맞춤 고침 전) × 새 벤치
+== 20:38:31Z rep=1 q=low
+ 5:38  up 37 days, 10:54, 10 users, load averages: 1.96 1.99 2.03
+other godot: 0
+   exit=0 20:39:18Z
+ 5:39  up 37 days, 10:55, 10 users, load averages: 2.38 2.11 2.07
+   other godot after: 0
+== 20:39:18Z rep=1 q=medium
+ 5:39  up 37 days, 10:55, 10 users, load averages: 2.38 2.11 2.07
+other godot: 0
+   exit=0 20:40:03Z
+ 5:40  up 37 days, 10:56, 10 users, load averages: 2.49 2.16 2.09
+   other godot after: 0
+== 20:40:03Z rep=2 q=low
+ 5:40  up 37 days, 10:56, 10 users, load averages: 2.49 2.16 2.09
+other godot: 0
+   exit=0 20:40:48Z
+ 5:40  up 37 days, 10:57, 10 users, load averages: 2.40 2.17 2.09
+   other godot after: 0
+== 20:40:48Z rep=2 q=medium
+ 5:40  up 37 days, 10:57, 10 users, load averages: 2.40 2.17 2.09
+other godot: 0
+   exit=0 20:41:33Z
+ 5:41  up 37 days, 10:57, 10 users, load averages: 2.70 2.26 2.13
+   other godot after: 0
+== 20:41:33Z rep=3 q=low
+ 5:41  up 37 days, 10:57, 10 users, load averages: 2.70 2.26 2.13
+other godot: 0
+   exit=0 20:42:18Z
+ 5:42  up 37 days, 10:58, 10 users, load averages: 2.28 2.20 2.11
+   other godot after: 0
+== 20:42:18Z rep=3 q=medium
+ 5:42  up 37 days, 10:58, 10 users, load averages: 2.28 2.20 2.11
+other godot: 0
+   exit=0 20:43:03Z
+ 5:43  up 37 days, 10:59, 10 users, load averages: 2.29 2.21 2.11
+   other godot after: 0
+FINAL_RUNS_DONE
+### 고친 뒤(0e175d9) × 새 벤치 — 기록 회차
+== 21:04:52Z rep=1 q=low
+ 6:04  up 37 days, 11:21, 10 users, load averages: 1.68 1.92 1.98
+other godot: 0
+   exit=0 21:05:39Z
+ 6:05  up 37 days, 11:22, 10 users, load averages: 2.13 1.98 1.99
+   other godot after: 0
+== 21:05:39Z rep=1 q=medium
+ 6:05  up 37 days, 11:22, 10 users, load averages: 2.13 1.98 1.99
+other godot: 0
+   exit=0 21:06:24Z
+ 6:06  up 37 days, 11:22, 10 users, load averages: 1.96 1.95 1.98
+   other godot after: 0
+== 21:06:24Z rep=2 q=low
+ 6:06  up 37 days, 11:22, 10 users, load averages: 1.96 1.95 1.98
+other godot: 0
+   exit=0 21:07:09Z
+ 6:07  up 37 days, 11:23, 10 users, load averages: 2.11 1.99 1.99
+   other godot after: 0
+== 21:07:09Z rep=2 q=medium
+ 6:07  up 37 days, 11:23, 10 users, load averages: 2.11 1.99 1.99
+other godot: 0
+   exit=0 21:07:54Z
+ 6:07  up 37 days, 11:24, 10 users, load averages: 2.28 2.05 2.01
+   other godot after: 0
+== 21:07:54Z rep=3 q=low
+ 6:07  up 37 days, 11:24, 10 users, load averages: 2.28 2.05 2.01
+other godot: 0
+   exit=0 21:08:39Z
+ 6:08  up 37 days, 11:25, 10 users, load averages: 2.09 2.02 2.00
+   other godot after: 0
+== 21:08:39Z rep=3 q=medium
+ 6:08  up 37 days, 11:25, 10 users, load averages: 2.09 2.02 2.00
+other godot: 0
+   exit=0 21:09:24Z
+ 6:09  up 37 days, 11:25, 10 users, load averages: 2.23 2.05 2.01
+   other godot after: 0
+FINAL_RUNS_DONE
 
-# 기록 회차(고친 뒤 f1cb69e — 기록 회차)의 "other godot: 1" = 기다리던 작업 셸(zsh) 하나 — 그 명령줄에 낱말 godot가 들어 있었다(측정 결과를 거르는 grep).
-# 실행 직전 pgrep -fl -i godot 줄(시각 HHMMSS: PID 명령 앞부분): 202216: (없음) | 202302: (없음) | 202347: 86739 zsh -c source snapshot-zsh-1795828433204-k5arfu.sh 2>n | 202432: 86739 zsh -c source snapshot-zsh-1795828433204-k5arfu.sh 2>n | 202517: 86739 zsh -c source snapshot-zsh-1795828433204-k5arfu.sh 2>n | 202602: 86739 zsh -c source snapshot-zsh-1795828433204-k5arfu.sh 2>n
-# Godot·BoKo 실행 파일 수(MC-1 — 실행 파일 이름 셈)는 모든 회차 0(summarize_bench MC-1 6/6). 앞 회차 rep 3의 1도 같은 셸(그때 기다리던 명령에 godot 낱말).
+# 기록 회차(고친 뒤 0e175d9): 실행마다 앞뒤 pgrep -fl -i godot = 0 — 실행 직전 줄(시각 HHMMSS: 내용): 210452: (없음) | 210539: (없음) | 210624: (없음) | 210709: (없음) | 210754: (없음) | 210839: (없음)
+# 중간 f1cb69e 회차의 "other godot: 1"(rep 2~3) = 결과를 기다리던 작업 셸(zsh) 하나 — 그 명령줄에 낱말 godot가 있었다(그때 PID·명령 앞부분을 적어 확인).
+# Godot·BoKo 실행 파일 수(MC-1 — 실행 파일 이름 셈)는 모든 회차 0(summarize_bench MC-1).

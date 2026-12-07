@@ -8,9 +8,9 @@
 | 항목 | 값 |
 |---|---|
 | 기기 | 개발 머신 M4-DEV(등급 ref_dev — 기준 기기 아님): Apple M4(10스레드) · RAM 16 GiB · macOS 27.2 · OpenGL 4.1 Metal(Compatibility) · 화면 1920×1080@60 |
-| 빌드 | **고친 뒤** = 같은 커밋 macOS 벤치 빌드(`tools/development/build_windows_bench.sh --step macos-local`) 커밋 **`f1cb69e`** · `git_dirty: false` · `git_untracked: []` · `build.source = build_info.json` · PCK SHA-256 `cc48ed67…4f89` = 같은 커밋 Windows zip(`BoKo_bench_windows_f1cb69e.zip`)의 PCK. 비교 = P3-M(`faeb934` 빌드 — 코드 `11bd64d`) · P3-K(`4844d64` 빌드) — 셋 다 같은 공식 템플릿 실행 파일 |
-| 제품 코드 | P3-J2 커밋 `81e1167`(K-D1) · `ebcbf8b`(K-Q3 화면 고침) · `abeae4b`(🔒 칩 폭) · `f1cb69e`(점 격자) — `presentation/**`만 바뀜(`core/**` 0). 그 밖 `ba06a80`·`49da70d`는 시험만 |
-| 조건 | `data/2026-12-08_M4-DEV_P3_frame_regression/conditions.txt`: 실행마다 앞뒤 `uptime`·`pgrep -fl -i godot` — 고친 뒤 기록 회차 6회 20:22:16 ~ 20:26:47Z — **1분 load 2.08 ~ 2.78**(모두 ≤ 4) · **다른 Godot 실행 파일 0**(MC-1 6/6 — `pgrep -fl -i godot`가 rep 1 medium 뒤부터 1을 센 것은 결과를 기다리던 작업 셸(zsh) 하나 — 그 명령줄에 낱말 godot가 있었다, PID·명령 앞부분을 기록함) · 화면 잠김 Yes(창은 그렸다 — `frames_drawn` = 측정 프레임, 6/6) · MC-2 6/6(10 s CPU 4 ~ 6 %). 프로젝트와 무관한 바깥 프로세스는 끌 수 없었다 |
+| 빌드 | **고친 뒤** = 같은 커밋 macOS 벤치 빌드(`tools/development/build_windows_bench.sh --step macos-local`) 커밋 **`0e175d9`** · `git_dirty: false` · `git_untracked: []` · `build.source = build_info.json` · PCK SHA-256 `a5023a21…5db0` = 같은 커밋 Windows zip(`BoKo_bench_windows_0e175d9.zip`)의 PCK. 비교 = P3-M(`faeb934` 빌드 — 코드 `11bd64d`) · P3-K(`4844d64` 빌드) — 셋 다 같은 공식 템플릿 실행 파일 |
+| 제품 코드 | P3-J2 커밋 `81e1167`(K-D1) · `ebcbf8b`(K-Q3 화면 고침) · `abeae4b`(🔒 칩 폭) · `f1cb69e`(점 격자) · `3c2839e`(묶음 함수 이름만 — 계층 규칙 R-19, 동작 같음) · `0e175d9`(제어 바 상태 칩 글 맞춤) — `presentation/**`만 바뀜(`core/**` 0). 그 밖 `ba06a80`·`49da70d`는 시험만 |
+| 조건 | `data/2026-12-08_M4-DEV_P3_frame_regression/conditions.txt`: 실행마다 앞뒤 `uptime`·`pgrep -fl -i godot` — 고친 뒤 기록 회차 6회 21:04:52 ~ 21:09:24Z — **1분 load 1.68 ~ 2.28**(모두 ≤ 4) · **다른 Godot 0**(실행마다 앞뒤 `pgrep` 0 · MC-1 6/6) · 화면 잠김 Yes(창은 그렸다 — `frames_drawn` = 측정 프레임, 6/6) · MC-2 6/6(10 s CPU 4 ~ 6 %). (중간 `f1cb69e` 회차의 `pgrep` 1 = 결과를 기다리던 내 작업 셸 — 명령줄에 낱말 godot, PID·명령으로 확인.) 프로젝트와 무관한 바깥 프로세스는 끌 수 없었다 |
 | 명령 | P3-K 기록(`2026-12-08_M4-DEV_P3_vm_cost.md` 4절) 그대로 — 아래 3절 |
 | 원자료 | `docs/release/perf/data/2026-12-08_M4-DEV_P3_frame_regression/` — `runs_reduced.json`·`summary.json`·`tables.md`(고친 뒤 6회 — `summarize_bench.py` 출력) · `run_rows.json`(원인 가르기·중간·고친 뒤 실행별 줄 — 10 ms 넘는 프레임 수 포함) · `cause_split.md` · `drawcall_breakdown.txt` · `slow_frame_contents.txt` · `reshow_probe.txt` · `conditions.txt` |
 | 기준 기기 측정 여부 | **없음 — M4만**(기준 저사양 Windows 측정은 사람 몫 — 새 zip, D-064 Q-M3) |
@@ -66,7 +66,7 @@
   레일 점 `_draw_dots` 149번 ≈ 1.9~2.5 ms · 칸 표시 다시 그림 0.7~0.9 ms · 제어 바 다시 배치 0.6~0.7 ms(GDScript 몫만) + 엔진이 다시 기록한 그리기 명령
   (다각형 버퍼) 몫 = 12~16 ms 프레임. 6a 전에도 반영마다 전부 다시 그렸으나(P3-M 3.6 %) 6a의 강조 최소 표시가 명령마다 반영을 한 번 더 만들어(판단 블록을
   보인 뒤 다음 강조) 그런 프레임이 두 배(7.2 ~ 7.8 %)가 됐다. **원인 = 화면 코드**(1절 B).
-- 고친 뒤 남은 느린 프레임(0.1 ~ 0.2 %)의 안: 강조·실행 번호가 바뀐 블록을 담은 **큰 레일 목록**(main) 하나를 다시 그리는 몫(그 목록의 점 전부 — 계측값 ≈ 2.5 ms)
+- 고친 뒤 남은 느린 프레임(0.0 ~ 0.2 % — 회차마다)의 안: 강조·실행 번호가 바뀐 블록을 담은 **큰 레일 목록**(main) 하나를 다시 그리는 몫(그 목록의 점 전부 — 계측값 ≈ 2.5 ms)
   + 칸 표시 다시 그림(≈ 1.2 ms) — 주기가 없다(명령마다가 아니라 main 목록 블록이 바뀔 때만).
 
 **화면을 숨겼다 다시 보이기**(`reshow_probe.txt` — 진단: 측정 중 화면 루트를 5프레임 숨겼다 다시 보임 = UIManager가 위에 화면을 쌓고 내릴 때와 같은 일):
@@ -85,6 +85,8 @@
 | ⑤ | `ebcbf8b` | 제어 바 = 같은 상태·인수면 다시 배치하지 않음 · 팔레트 흐림 = 바뀐 타일만 |
 | ⑥ | `abeae4b` | (K-D1 마무리) Compact 🔒 칩 폭 = 기록하기 칸 64 — 이 벤치(Regular 1920)와 무관 |
 | ⑦ | `f1cb69e` | 프로그램 영역 점 격자 = 묶음 하나 · 스크롤 사각형이 정해진 뒤 다시 그림(격자가 처음부터 보인다 — 정본 §7.1 모습) |
+| ⑧ | `3c2839e` | 묶음 내보내기 함수 이름 `flush` → `draw_into`(headless CI 계층 검사 R-19가 presentation의 `flush` 이름을 막음 — 동작 같음) |
+| ⑨ | `0e175d9` | 제어 바: 명령 수 "n번째"가 바뀌면 상태 칩 글 맞춤을 다음 프레임 전에 한 번 다시(⑤가 같은 상태 배치를 건너뛰게 한 뒤 글이 길어져도 맞춤이 그대로였다 — 창 CI UX-A03이 잡음) |
 
 **뺀 표시 없음**(D-065·D-066 표시 전부 그대로).
 
@@ -92,25 +94,25 @@
 `tests/performance/launcher/run_bench.sh --exe build/macos_bench_local/BoKo_bench --bench BENCH-09 --rep <r> --measurement headroom --quality <low|medium> --window-args "--windowed --resolution 1920x1080" --out <세션>/runs --home <세션>/home --device-id M4-DEV --device-class ref_dev --tag 1920-<품질> --mc-wait 60 --mc-poll 10 --timeout 120 --scene res://tests/performance/bench/bench_puzzle.tscn --layout A --puzzle-mode run`
 → `python3 -I tools/development/summarize_bench.py <세션>/runs <출력>`
 
-**전후 표**(실행 중 여유 측정 1920 — 고친 뒤 = `f1cb69e` 기록 회차 20:22 ~ 20:27Z, n 3. 원자료 `tables.md`·`run_rows.json`):
+**전후 표**(실행 중 여유 측정 1920 — 고친 뒤 = `0e175d9` 기록 회차 21:05 ~ 21:09Z, n 3. 원자료 `tables.md`·`run_rows.json`):
 
-| 품질 | 무엇 | P3-M(`faeb934`, n 5) | P3-K(`4844d64`, n 3) | **고친 뒤(`f1cb69e`, n 3)** | P3-M 대비 |
+| 품질 | 무엇 | P3-M(`faeb934`, n 5) | P3-K(`4844d64`, n 3) | **고친 뒤(`0e175d9`, n 3)** | P3-M 대비 |
 |---|---|---|---|---|---|
-| low | `frame_ms` p50 | 4.246 (4.211–4.276) | 5.200 (5.166–5.204) | **3.343 (3.328–3.423)** | **−21.3 %**(기준 ≤ 4.67 ms — 맞음) |
-| low | p95 · p99 | 5.98 · — | 14.85 · 18.85 | **4.86 · 7.73** | p95 −19 % |
-| low | 10 ms 넘는 프레임 | 3.6 % | 7.1 % | **0.2 %**(주기 없음) | — |
+| low | `frame_ms` p50 | 4.246 (4.211–4.276) | 5.200 (5.166–5.204) | **3.270 (3.201–3.364)** | **−23.0 %**(기준 ≤ 4.67 ms — 맞음) |
+| low | p95 · p99 | 5.98 · — | 14.85 · 18.85 | **4.84 · 7.71** | p95 −19 % |
+| low | 10 ms 넘는 프레임 | 3.6 % | 7.1 % | **0.1 %**(실행마다 8 ~ 10개, 주기 없음) | — |
 | low | draw call(프레임 전체) | 1,126 | 1,601 | **452** | −60 % |
-| low | `cpu_render_ms` 중앙값 | 2.39 | 3.25 | **1.44** | — |
-| low | `editor_ms` p95 · `vm_sim_ms` 최대 | 0.001 · — | 0.37 · 2.33 | **0.004 · 2.05** | — |
-| medium | `frame_ms` p50 | 4.474 (4.359–4.591) | 5.686 (5.676–5.687) | **3.386 (3.341–3.439)** | **−24.3 %**(기준 ≤ 4.92 ms — 맞음) |
-| medium | p95 · p99 | 6.64 · — | 16.10 · 19.80 | **4.83 · 7.06** | p95 −27 % |
-| medium | 10 ms 넘는 프레임 | 3.9 % | 7.8 % | **0.1 %**(주기 없음) | — |
+| low | `cpu_render_ms` 중앙값 | 2.39 | 3.25 | **1.39** | — |
+| low | `editor_ms` p95 · `vm_sim_ms` 최대 | 0.001 · — | 0.37 · 2.33 | **0.004 · 1.61** | — |
+| medium | `frame_ms` p50 | 4.474 (4.359–4.591) | 5.686 (5.676–5.687) | **3.353 (3.327–3.388)** | **−25.1 %**(기준 ≤ 4.92 ms — 맞음) |
+| medium | p95 · p99 | 6.64 · — | 16.10 · 19.80 | **4.70 · 7.33** | p95 −29 % |
+| medium | 10 ms 넘는 프레임 | 3.9 % | 7.8 % | **0.0 %**(실행마다 2 ~ 5개) | — |
 | medium | draw call | 1,330 | 1,805 | **659** | −50 % |
-| medium | `cpu_render_ms` 중앙값 | 2.72 | 3.69 | **1.70** | — |
-| medium | `editor_ms` p95 · `vm_sim_ms` 최대 | 0.001 · — | 0.57 · 2.37 | **0.004 · 2.16** | — |
+| medium | `cpu_render_ms` 중앙값 | 2.72 | 3.69 | **1.67** | — |
+| medium | `editor_ms` p95 · `vm_sim_ms` 최대 | 0.001 · — | 0.57 · 2.37 | **0.004 · 1.74** | — |
 
-- **판정(M4 참고 — 기준 기기 아님)**: 실행 중 p50 = P3-M 대비 low **−21.3 %** · medium **−24.3 %**(기준 +10 % 이내 — 맞음, 6a 전보다도 빠름). 주기적 10 ms 넘는
-  프레임은 없어졌다(남은 0.1 ~ 0.2 %는 주기 없이 큰 레일 목록을 다시 그리는 프레임 — 2절). 실행 사이 흩어짐 ≤ 3 %, 요약 도구 "편차 초과 없음".
-- 같은 커밋 앞 회차(20:17 ~ 20:21Z, n 3): low 3.341 · medium 3.363 — 기록 회차와 같은 범위. 중간 커밋(점 격자 고침 전 `49da70d`·`abeae4b`) low 3.207 · 3.265 ·
+- **판정(M4 참고 — 기준 기기 아님)**: 실행 중 p50 = P3-M 대비 low **−23.0 %** · medium **−25.1 %**(기준 +10 % 이내 — 맞음, 6a 전보다도 빠름). 주기적 10 ms 넘는
+  프레임은 없어졌다(남은 0.0 ~ 0.1 %는 주기 없이 큰 레일 목록을 다시 그리는 프레임 — 2절). 실행 사이 흩어짐 ≤ 5 %, 요약 도구 "편차 초과 없음".
+- 중간 커밋(같은 명령): `3c2839e`(상태 칩 맞춤 고침 전) low 3.277 · medium 3.384 / `f1cb69e` 두 회차 low 3.341 · 3.343 · medium 3.363 · 3.386 / 점 격자 고침 전 `49da70d`·`abeae4b` low 3.207 · 3.265 ·
   medium 3.317 · 3.364 — 점 격자를 그리게 된 몫은 draw call +1, p50 차이는 회차 사이 흩어짐 안(`cause_split.md`).
-- **이 기록이 다루지 않은 것**: 기준 저사양 Windows 값(새 zip `BoKo_bench_windows_f1cb69e.zip` — 사람 몫) · 편집만·실사용·방식 B(PT-AB 판정 값은 BENCH-09 계약 5회 — 여기 n 3은 회귀 점검용).
+- **이 기록이 다루지 않은 것**: 기준 저사양 Windows 값(새 zip `BoKo_bench_windows_0e175d9.zip` — 사람 몫) · 편집만·실사용·방식 B(PT-AB 판정 값은 BENCH-09 계약 5회 — 여기 n 3은 회귀 점검용).
