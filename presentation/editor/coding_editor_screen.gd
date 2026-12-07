@@ -768,11 +768,12 @@ func get_highlighted_node() -> String:
 	return _hl_shown
 
 
-## 상단 바 목표 칩 — P3-I 대기(C6-1 get_goal_status 병합 뒤 표현 기준으로 바꾼다)
+## 상단 바 목표 칩 = 표현까지 끝난 상태의 목표 진행(ExecutionDebugger.get_goal_status() — C6-1. IDLE = 처음 보드 값,
+## 해 보기는 갱신하지 않는다 — 칩은 실행 전 값). 화면은 월드 포트를 받지 않는다(C6-7)
 func _update_goals() -> void:
-	if _session == null or _session.get_world() == null:
+	if _debugger == null:
 		return
-	for g: GoalStatus in _session.get_world().evaluate_goals():
+	for g: GoalStatus in _debugger.get_goal_status():
 		if g != null:
 			top_bar.set_goal_progress(g.goal_index, g.current, g.required)
 

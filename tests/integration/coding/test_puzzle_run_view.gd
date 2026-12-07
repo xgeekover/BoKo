@@ -508,3 +508,70 @@ func test_in_function_line_only_inside_functions() -> void:
 	assert_str(keys[0]).override_failure_message(str(keys)).is_not_equal("core.ui.step.in_function")
 	assert_bool(stacks.has(2)).override_failure_message(str(stacks)).is_true()        # 함수 안 단계가 있었다
 	assert_str(keys[stacks.find(2)]).override_failure_message(str(keys)).is_equal("core.ui.step.in_function")
+
+
+# ⑭ R-α A3 · C6-1(P3-I 병합 뒤): 목표 칩 = 표현까지 끝난 상태(ExecutionDebugger.get_goal_status()) — 시뮬레이션은 이미 깃발이어도 보코가
+#    닿는 걸음이 끝나기 전에는 0/1, 끝나면 1/1, 처음 자리로 = 0/1. 해 보기(둘러보기)는 칩을 바꾸지 않는다(h_08 — "해 보기 뒤 1/1" 원인 제거)
+func test_goal_chip_follows_presentation_and_ignores_try() -> void:
+	var screen: CodingEditorScreen = _mount(PackedStringArray(["E→ . G"]), P.main([P.move(2)]))
+	var chip: Button = screen.top_bar.get_goal_chips()[0]
+	var shown := func(cur: int) -> String: return tr("core.ui.goal.progress").format({"current": cur, "required": 1})
+	assert_str(chip.text).is_equal(shown.call(0))
+	_run(screen, 1.0)
+	_h.frame(FRAME_MS)
+	assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.WAITING_PRESENTATION)
+	assert_str(chip.text).override_failure_message("goal chip ahead of the presentation").is_equal(shown.call(0))
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	_h.frame(FRAME_MS)
+	assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.SUCCEEDED)
+	assert_str(chip.text).is_equal(shown.call(1))
+	screen.control_bar.reset_pressed.emit()
+	_h.frame(FRAME_MS)
+	assert_str(chip.text).is_equal(shown.call(0))
+	# 해 보기로 깃발까지 — 둘러보기 배너는 나와도 칩은 실행 전 값
+	screen.editor.instant_requested.emit(P.program(P.main([P.move(2)])))
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	_h.frame(FRAME_MS)
+	assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.EXPLORED)
+	assert_str(chip.text).override_failure_message("try-run must not move the goal chip").is_equal(shown.call(0))
+
+
+# ⑮ R-β B7 · C6-1: 박자 칩·구슬의 박자 = 표현 기준(StepInfo.tick) — 기다리기를 표현하는 동안은 앞 박자, 끝나면 다음 박자
+func test_rhythm_tick_follows_presentation() -> void:
+	var screen: CodingEditorScreen = _mount(PackedStringArray(["E→ c(4,2,0) . G"]), P.main([P.wait(), P.wait()]))
+	var marks: OverlayMarks = screen.board_frame.get_overlay().marks
+	_run(screen, 1.0)
+	_h.frame(FRAME_MS)
+	assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.WAITING_PRESENTATION)
+	assert_int(marks.get_tick()).override_failure_message("rhythm ahead of the presentation").is_equal(0)
+	for f: int in range(200):
+		_h.frame(FRAME_MS)
+		if marks.get_tick() == 1:
+			break
+	assert_int(marks.get_tick()).is_equal(1)
+	assert_int(_h.run_to_end()).is_greater_equal(0)
+	_h.frame(FRAME_MS)
+	assert_int(marks.get_tick()).is_equal(2)
+	assert_str(String(marks.cloud_marks()[0]["state"])).is_equal(String(OverlayMarks.cloud_state(_h.session.cloud_params()["cloud_1"], 2)))
+
+
+# ⑯ Q-L1(실제 실행): 엔진이 채운 목표 문장 인수(item = 메커닉 id "gem")가 화면에서 ko "보석"·en 이름으로 — "gem"이 보이지 않는다
+func test_goal_failure_text_names_the_item_in_each_language() -> void:
+	var screen: CodingEditorScreen = _mount(PackedStringArray(["E→ . . G"]), P.main([P.move(3)]), [{"type": "reach"},
+			{"type": "collect_all", "entity_type": "gem"}], {"entities": [{"id": "gem_1", "type": "gem", "cell": [1, 0]}]})
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	for loc: String in ["ko", "en"]:
+		_h.services.localization.set_locale(loc)
+		_run(screen, 3.0)
+		assert_int(_h.run_to_end()).is_greater_equal(0)
+		_h.frame(FRAME_MS)
+		assert_int(_h.controller().get_state()).is_equal(ExecutionController.State.FAILED)
+		var r: RunReport = _h.controller().get_last_report()
+		assert_str(String(r.failure.message_args.get("item", ""))).is_equal("gem")              # 엔진 = 메커닉 id(정본)
+		var msg: String = (overlay.failure_panel.find_child("Message", true, false) as Label).text
+		assert_str(msg).override_failure_message("%s: %s" % [loc, msg]).contains(tr("core.mechanic.gem.name"))
+		if loc == "ko":
+			assert_bool(msg.contains("gem")).override_failure_message(msg).is_false()
+		screen.control_bar.reset_pressed.emit()
+		_h.frame(FRAME_MS)
+	_h.services.localization.set_locale("ko")
