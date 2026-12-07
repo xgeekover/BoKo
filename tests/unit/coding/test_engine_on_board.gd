@@ -606,9 +606,12 @@ func test_cloud_sense_explanation() -> void:
 
 # ================================================================================================ INST
 ## @test-id INST-T01
-@warning_ignore("unused_parameter")
-func test_instant_equals_single_block_run(block: Dictionary, test_parameters := [
-		[P.move(1)], [P.back(1)], [P.left()], [P.right()], [P.jump()], [P.wait()], [P.interact()]]) -> void:
+func test_instant_equals_single_block_run() -> void:
+	for block: Dictionary in [P.move(1), P.back(1), P.left(), P.right(), P.jump(), P.wait(), P.interact()]:   # L1 7종
+		_instant_vs_run(block)
+
+
+func _instant_vs_run(block: Dictionary) -> void:
 	var rows: Array = [". . .", ". E@ .", ". . ."]
 	var extra: Dictionary = {"heights": ["000", "001", "000"], "entities": [{"id": "gem_1", "type": "gem", "cell": [1, 1]}]}
 	# 즉시 실행(처음 상태에서 블록 X)

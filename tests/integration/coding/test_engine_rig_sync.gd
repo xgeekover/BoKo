@@ -433,24 +433,24 @@ func test_timed_platform_visual_matches_tick() -> void:
 
 
 ## @test-id IT-CE-13
-@warning_ignore("unused_parameter")
-func test_cloud_sense_next_tick_matches_move(phase: int, test_parameters := [[0], [1], [2], [3]]) -> void:
-	# ① 구름 앞에서 "막혔나? 아니요"까지 기다렸다가 한 걸음 — 감지(tick + 1)와 다음 이동이 언제나 일치
-	var prog: Dictionary = P.main([P.until(P.not_(P.blocked()), [P.wait()]), P.move(1)])
-	var h: H = _board(["E→ c(4,2,%d) G" % phase], prog, [], {"palette": SENSE_PALETTE})
-	var tap: EventTap = _tap(h)
-	assert_bool(h.start(3.0)).is_true()
-	assert_int(h.run_to_end()).is_greater_equal(0)
-	var last: Array = tap.types[-1]
-	var moved_at: int = last.find(SimulationEventTypes.ACTOR_MOVED)
-	assert_int(moved_at).override_failure_message("phase %d last command %s" % [phase, str(last)]).is_greater_equal(0)
-	assert_bool(last.has(SimulationEventTypes.ACTOR_FELL)).is_false()
-	for i: int in range(moved_at):
-		assert_str(String(last[i])).is_equal(String(SimulationEventTypes.ENTITY_STATE_CHANGED))   # ③ 틱 변화가 먼저, 그다음 이동
-	assert_int(h.controller().get_state()).is_equal(ExecutionController.State.SUCCEEDED)
-	assert_vector(h.actor_cell()).is_equal(Vector2i(1, 0))
-	h.dispose()
-	_h = null
+func test_cloud_sense_next_tick_matches_move() -> void:
+	# ① 구름 앞에서 "막혔나? 아니요"까지 기다렸다가 한 걸음 — 감지(tick + 1)와 다음 이동이 언제나 일치. 발판 phase 0~period−1 전부
+	for phase: int in range(4):
+		var prog: Dictionary = P.main([P.until(P.not_(P.blocked()), [P.wait()]), P.move(1)])
+		var h: H = _board(["E→ c(4,2,%d) G" % phase], prog, [], {"palette": SENSE_PALETTE})
+		var tap: EventTap = _tap(h)
+		assert_bool(h.start(3.0)).is_true()
+		assert_int(h.run_to_end()).is_greater_equal(0)
+		var last: Array = tap.types[-1]
+		var moved_at: int = last.find(SimulationEventTypes.ACTOR_MOVED)
+		assert_int(moved_at).override_failure_message("phase %d last command %s" % [phase, str(last)]).is_greater_equal(0)
+		assert_bool(last.has(SimulationEventTypes.ACTOR_FELL)).override_failure_message("phase %d" % phase).is_false()
+		for i: int in range(moved_at):
+			assert_str(String(last[i])).is_equal(String(SimulationEventTypes.ENTITY_STATE_CHANGED))   # ③ 틱 변화가 먼저, 그다음 이동
+		assert_int(h.controller().get_state()).override_failure_message("phase %d" % phase).is_equal(ExecutionController.State.SUCCEEDED)
+		assert_vector(h.actor_cell()).is_equal(Vector2i(1, 0))
+		h.dispose()
+		_h = null
 	# ② 선 채로 발판이 gone → actor_fell{vanish} → 리그 fail · fell_void 종료
 	var rig: RecordingRig = _quiet_rig()
 	var h2: H = _board(["G c(4,2,1) ."], P.main([P.wait()]), [], {"start": {"cell": [1, 0], "facing": "E"}}, rig)
@@ -464,36 +464,46 @@ func test_cloud_sense_next_tick_matches_move(phase: int, test_parameters := [[0]
 	assert_array(_rig_states(rig)).is_equal([[&"fail", {"kind": &"vanish"}], [&"fail", {"kind": &"vanish"}]])
 
 
+## IT-CE-14 경우(이벤트 종류마다 명령 1개): [이름, 보드, 프로그램, 보드 덧붙임]
+func _nominal_cases() -> Array:
+	return [
+		["move", ["E→ . ."], P.main([P.move(1)]), {}],
+		["jump", ["E→ . ."], P.main([P.jump()]), {"heights": ["010"]}],
+		["turn", ["E→ ."], P.main([P.right()]), {}],
+		["wait", ["E→ ."], P.main([P.wait()]), {}],
+		["collect", ["E→ ."], P.main([P.interact()]), {"entities": [{"id": "gem_1", "type": "gem", "cell": [0, 0]}]}],
+		["switch", ["E→ . _"], P.main([P.interact()]), {"entities": [
+			{"id": "sw_1", "type": "switch", "cell": [0, 0], "params": {"links": ["br_1"]}},
+			{"id": "br_1", "type": "bridge", "cell": [2, 0], "params": {"orientation": "EW"}}]}],
+		["npc", ["E→ ."], P.main([P.interact()]), {"inventory": {"package": 1}, "entities": [
+			{"id": "npc_1", "type": "npc", "cell": [1, 0], "params": {"npc_id": "fixture.npc", "accepts": ["package"]}}]}],
+		["nothing", ["E→ ."], P.main([P.interact()]), {}],
+		["bump", ["E→ #"], P.main([P.move(1)]), {}],
+		["height_bump", ["E→ ."], P.main([P.move(1)]), {"heights": ["02"]}],
+		["conveyor_1", ["E→ . . . . ."], P.main([P.move(1)]), {"entities": [
+			{"id": "b1", "type": "conveyor", "cell": [1, 0], "params": {"dir": "E"}}]}],
+		["conveyor_2", ["E→ . . . . ."], P.main([P.move(1)]), {"entities": [
+			{"id": "b1", "type": "conveyor", "cell": [1, 0], "params": {"dir": "E"}},
+			{"id": "b2", "type": "conveyor", "cell": [2, 0], "params": {"dir": "E"}}]}],
+		["conveyor_3", ["E→ . . . . ."], P.main([P.move(1)]), {"entities": [
+			{"id": "b1", "type": "conveyor", "cell": [1, 0], "params": {"dir": "E"}},
+			{"id": "b2", "type": "conveyor", "cell": [2, 0], "params": {"dir": "E"}},
+			{"id": "b3", "type": "conveyor", "cell": [3, 0], "params": {"dir": "E"}}]}],
+		["fall", ["E→ _"], P.main([P.move(1)]), {}],
+		["out_of_fuel", ["E→ ."], P.main([P.move(1)]), {"resources": {"fuel": 0},
+			"resource_rules": {"fuel": {"cost_per_move": 1, "cost_per_jump": 1}}}],
+	]
+
+
 ## @test-id IT-CE-14
-@warning_ignore("unused_parameter")
-func test_presentation_completes_within_nominal(case_name: String, rows: Array, program: Dictionary, extra: Dictionary,
-		test_parameters := [
-			["move", ["E→ . ."], P.main([P.move(1)]), {}],
-			["jump", ["E→ . ."], P.main([P.jump()]), {"heights": ["010"]}],
-			["turn", ["E→ ."], P.main([P.right()]), {}],
-			["wait", ["E→ ."], P.main([P.wait()]), {}],
-			["collect", ["E→ ."], P.main([P.interact()]), {"entities": [{"id": "gem_1", "type": "gem", "cell": [0, 0]}]}],
-			["switch", ["E→ . _"], P.main([P.interact()]), {"entities": [
-				{"id": "sw_1", "type": "switch", "cell": [0, 0], "params": {"links": ["br_1"]}},
-				{"id": "br_1", "type": "bridge", "cell": [2, 0], "params": {"orientation": "EW"}}]}],
-			["npc", ["E→ ."], P.main([P.interact()]), {"inventory": {"package": 1}, "entities": [
-				{"id": "npc_1", "type": "npc", "cell": [1, 0], "params": {"npc_id": "fixture.npc", "accepts": ["package"]}}]}],
-			["nothing", ["E→ ."], P.main([P.interact()]), {}],
-			["bump", ["E→ #"], P.main([P.move(1)]), {}],
-			["height_bump", ["E→ ."], P.main([P.move(1)]), {"heights": ["02"]}],
-			["conveyor_1", ["E→ . . . . ."], P.main([P.move(1)]), {"entities": [
-				{"id": "b1", "type": "conveyor", "cell": [1, 0], "params": {"dir": "E"}}]}],
-			["conveyor_2", ["E→ . . . . ."], P.main([P.move(1)]), {"entities": [
-				{"id": "b1", "type": "conveyor", "cell": [1, 0], "params": {"dir": "E"}},
-				{"id": "b2", "type": "conveyor", "cell": [2, 0], "params": {"dir": "E"}}]}],
-			["conveyor_3", ["E→ . . . . ."], P.main([P.move(1)]), {"entities": [
-				{"id": "b1", "type": "conveyor", "cell": [1, 0], "params": {"dir": "E"}},
-				{"id": "b2", "type": "conveyor", "cell": [2, 0], "params": {"dir": "E"}},
-				{"id": "b3", "type": "conveyor", "cell": [3, 0], "params": {"dir": "E"}}]}],
-			["fall", ["E→ _"], P.main([P.move(1)]), {}],
-			["out_of_fuel", ["E→ ."], P.main([P.move(1)]), {"resources": {"fuel": 0},
-				"resource_rules": {"fuel": {"cost_per_move": 1, "cost_per_jump": 1}}}],
-		]) -> void:
+func test_presentation_completes_within_nominal() -> void:
+	for case: Array in _nominal_cases():
+		_one_nominal_case(String(case[0]), case[1] as Array, case[2] as Dictionary, case[3] as Dictionary)
+		_h.dispose()
+		_h = null
+
+
+func _one_nominal_case(case_name: String, rows: Array, program: Dictionary, extra: Dictionary) -> void:
 	var h: H = _board(rows, program, [], extra)
 	var tap: EventTap = _tap(h)
 	assert_bool(h.start(1.0)).override_failure_message(case_name).is_true()
