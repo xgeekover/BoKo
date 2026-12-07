@@ -18,7 +18,7 @@ extends Node
 ##   같은 PuzzleStage(같은 BoardPresenter·보드·프로그램·조명)를 그대로 두고 ① 루트 뷰포트가 퍼즐 World3D(SubViewport의 own_world_3d)를 그리게 하고
 ##   SubViewport는 3D를 그리지 않게(disable_3d) ② 루트 뷰포트에 비교용 카메라 1개 — 매 프레임 퍼즐 카메라의 자리·방향을 따라가고 투영은 FRUSTUM(크기 = 퍼즐 카메라 시야 ×
 ##   화면 높이 ÷ 보드 사각형 높이, frustum_offset = 보드 사각형 가운데로) → 보드가 같은 사각형 자리에 같은 크기로 보인다 ③ 화면 배경·보드 사각형의
-##   그림(TextureRect)을 숨겨 3D가 비쳐 보이게. 남는 차이: SubViewport는 64×64(최소)로 남지만 3D를 그리지 않는다(빈 화면 지우기만), 보드 위 표시
+##   그림(TextureRect)을 숨겨 3D가 비쳐 보이게. 남는 차이: SubViewport는 크기 그대로 남지만 3D를 그리지 않는다(빈 화면 지우기만), 보드 위 표시
 ##   (BoardOverlay 경로·말풍선)는 퍼즐 카메라 투영으로 그려 B에서 어긋날 수 있다(성능 비교용 — 보이는 모양은 판정하지 않음).
 ##   B는 **임시 비교 코드**다 — 제품 코드가 아니고 제품에 들어가지 않는다(tests/performance/ 안, 벤치 빌드에만).
 ## 인수(실행기가 bench_prepare(args)로 넘김): layout = A(기본)|B · puzzle_mode = run(기본)|edit(실행 없이 편집만 — SV-2 30 Hz 구간) ·
@@ -238,6 +238,7 @@ func bench_stats() -> Dictionary:
 		out["subviewport_update_frames"] = _sv_updates
 	if layout == "B":
 		out["b_projection_check"] = _b_check
+		out["subviewport_3d_disabled"] = true                  # B: SubViewport는 3D를 그리지 않는다(위 px는 빈 렌더 타깃 크기)
 	return out
 
 
@@ -331,9 +332,7 @@ func _make_layout_b() -> void:
 	# (scenario_remove_viewport_visibility_mask — 4.7.2 실측)이 난다
 	_old_root_world = get_viewport().find_world_3d()
 	get_viewport().world_3d = sub.find_world_3d()
-	sub.disable_3d = true
-	frame.canvas_scale_override = 0.0001                   # SubViewport = 최소 64×64(3D 없음)
-	frame.update_render_size()
+	sub.disable_3d = true                                  # 크기는 그대로(줄이면 보드 카메라가 정사각형에 맞춰 다시 물러나 B의 보드가 작아진다 — 실측)
 	var tex: CanvasItem = frame.get_node_or_null(^"BoardTexture") as CanvasItem
 	if tex != null:
 		tex.visible = false

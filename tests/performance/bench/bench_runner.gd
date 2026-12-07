@@ -11,6 +11,7 @@ extends Node
 ##       [--measurement=real_use|headroom] [--warmup=3] [--window=30] [--bench-out=<폴더>] [--run-id=<id>] [--scene=res://…(BENCH-01·02)]
 ##       [--render-scale=<0.5~1.0>] [--device-id=RD-LOW-01] [--device-class=low] [--build-commit=<hash>] [--build-dirty=true|false]
 ##       [--layout=A|B] [--puzzle-mode=run|edit] [--puzzle-program=worst|busy](퍼즐 장면 — BENCH-01 실제 장면·BENCH-09, busy = Q-G2 측정용)
+##       [--screenshot=<파일.png|.jpg>](측정 창이 끝난 뒤 루트 화면을 절반 크기로 한 장 — PT-AB 조명·그림자 확인용, 측정 값에 들지 않음. 창 모드만)
 ##   장면(P3-M): BENCH-01 `--scene=res://tests/performance/bench/bench_puzzle.tscn` = **실제 퍼즐 장면**(제품 셸·퍼즐 화면·PuzzleStage·견본 모듈
 ##     perf_worst — bench_puzzle.gd 머리 주석), 없으면 대리 장면(standin). BENCH-09 = 같은 퍼즐 장면(PUZZLE_SCENE)의 배치 방식 --layout=A(제품
 ##     SubViewport)·B(전체 화면 3D — 비교용 Mock, PT-AB). 장면 루트에 bench_is_ready()가 있으면 true가 될 때까지 워밍업을 시작하지 않고(셸 부팅·
@@ -159,11 +160,11 @@ func _process(_delta: float) -> void:
 
 
 ## 사용자 인수(`--` 뒤) → 사전. 키: bench, rep, quality, measurement, warmup, window, bench_out, run_id, scene, render_scale, device_id,
-## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program. 모르는 인수는 무시한다.
+## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program, screenshot. 모르는 인수는 무시한다.
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	var keys: Array[String] = ["bench", "rep", "quality", "measurement", "warmup", "window", "bench-out", "run-id", "scene",
-			"render-scale", "device-id", "device-class", "build-commit", "build-dirty", "layout", "puzzle-mode", "puzzle-program"]
+			"render-scale", "device-id", "device-class", "build-commit", "build-dirty", "layout", "puzzle-mode", "puzzle-program", "screenshot"]
 	for a: String in args:
 		for k: String in keys:
 			var prefix := "--%s=" % k
@@ -247,6 +248,7 @@ func _on_finished() -> void:
 	if written:
 		f.store_string(PerfSampler.to_json_text(result))
 		f.close()
+	_save_screenshot(String(_args.get("screenshot", "")))
 	if root != null and root.has_method(&"bench_cleanup"):
 		root.call(&"bench_cleanup")                             # 장면 정리(퍼즐 장면 = 단일 인스턴스 잠금 풀기·셸 서비스 정리)
 	var summ: Dictionary = result["summary"]
@@ -255,6 +257,18 @@ func _on_finished() -> void:
 			String(result["bench_id"]), int(result["rep"]), file_name, str(written), int(result["frames"]), str(summ["fps_avg"]),
 			"supported" if bool(result["gpu_timer_supported"]) else "unsupported"])
 	get_tree().quit(0 if status == "COMPLETED" and written else EXIT_ABORTED)
+
+
+## --screenshot(머리 주석): 측정 창이 끝난 뒤 루트 화면 한 장(절반 크기). headless·빈 경로면 하지 않는다
+func _save_screenshot(path: String) -> void:
+	if path.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null:
+		return
+	img.resize(maxi(1, img.get_width() / 2), maxi(1, img.get_height() / 2), Image.INTERPOLATE_BILINEAR)
+	var err: Error = img.save_jpg(path, 0.8) if path.ends_with(".jpg") else img.save_png(path)
+	print("BOKO_MARK bench_screenshot saved=%s size=%dx%d" % [str(err == OK), img.get_width(), img.get_height()])
 
 
 func _refuse(bench_id: String, reason: String, code: int) -> void:
