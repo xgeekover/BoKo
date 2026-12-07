@@ -3,7 +3,8 @@
 > 지시: Queen → P3-V(2026-12-07). 읽은 것: `PHASE3_STEP3_BRIEF.md` 전부 · `PHASE3_STEP2_BRIEF.md` §1~§4 · `PHASE3_PLAN.md`(작업 분해 단계 3 P3-V 행 · 부록 A P3-V ·
 > 부록 C C-2·C-8·C-9·C-11) · `PHASE3_NOTES_{C,E,D,S}.md` · 정본 UI_UX_SPEC §1.2~§1.5·§4·§5.13·§6·§7·§8·§9·§11.2, WF-06·WF-08·WF-10, CODING_ENGINE §6.5·§9·§10,
 > ARCHITECTURE §7.2, ADR-0026, TEST_PLAN §2.2 X10·§5.7, PERFORMANCE_PLAN §9.
-> 기준 커밋 `bb3435e` → 작업 중 main 빨리 감기 2번: `1156d28`(단축키 액션 program_* — Queen) · `ee88a57`(coding.json 한 줄 — Queen, UX-A07이 찾음).
+> 기준 커밋 `bb3435e` → 작업 중 main 빨리 감기 2번: `1156d28`(단축키 액션 program_* — Queen) · `ee88a57`(coding.json 한 줄 — Queen, UX-A07이 찾음) →
+> 끝 무렵 main(`5e555a8` — P3-F 병합)을 합침(`426c6f2`, 겹치는 파일 없음 — 실제 BlockEditor 위에서 다시 잼).
 
 ## 1. 진행
 
@@ -16,7 +17,8 @@
 | D. 아이콘·문장 | 완료 | 자체 제작 SVG 52개(`assets/ui/icons/ui/`, svg/scale 2.0) · `localization/{ko,en}/puzzle.json` 65키 |
 | E. 시험 4 ID + ID 없는 확인 | 완료 | UX-A07·A08·A10(headless) · UX-A03(창). UX-A10은 이 가지에서 Compact 가운데 칸 깊이 3줄만 실패(Queen D-060 — §4 N-V09) |
 | F. Queen 결정 반영 | 완료 | 키 소유(puzzle.json) · 단축키 액션 · coding.json 한 줄 · D-059(xx Compact 제어 바 보고 줄 + 실패 패널 넘김) · D-060(UX-A10) |
-| G. 변이 · CI · 커밋 | 완료 | 변이 11개 모두 잡힘(§6) · CI는 §7 |
+| G. 변이 · CI · 커밋 | 완료 | 변이 11개 모두 잡힘(§6) · CI는 §7-1 |
+| H. main(P3-F) 합치고 다시 잼 | 완료 | 편집기 실제 API로 잇기(N-V23) · UX-A07 편집기 안내 줄 범주(N-V05) · UX-A03은 P3-F 머리줄 제목 잘림만 실패(N-V24, Queen 확인 — P3-F에 수정 요청) |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -65,6 +67,7 @@
 - **N-V03 "살펴볼 것" 칩 = ⚠ + 개수**, 전체 문장 "살펴볼 것 n"은 툴팁(좁은 Compact·en에서 상태 칩이 남게). 누르면 묶인 경고를 보드 위 말풍선으로 하나씩 다시(§6.9의 "작은 목록 말풍선" 대신 — 간단화, 사람 확인 대기 후보).
 - **N-V04 Compact 실행 버튼 176×64 → 200×80**: UX-R08(주 행동 높이 ≥ 80·너비 ≥ 200)을 P3-D UX-A01이 재는데 §4.4 Compact 실행은 176×64. 규칙을 따랐다(바 88 안 위아래 4, 다른 버튼은 64 가운데). 상태 칩도 실행 높이(한 단계 모드 두 줄이 들어가게).
 - **N-V05 UX-A07 범주 표 = 시험 안 `RULES`**: §9.3 L-3의 `tools/development/text_limits.json`은 없다(도구 소유 밖) — §1.3을 키 접두로 옮긴 표를 시험에 두었다. 자리표시자 `{x}`는 2자로 센다. §1.3에 없는 범주의 해석: 디버거·편집기 거절·경고 = "실패 설명" 30/64 + 문장 규칙, 상태 칩·한 단계·사건·박자·배너 줄 = 30/64 + 문장 규칙, 목표 요약·메커닉 = 30/64, `core.dialog.*.body` = 40/90, 제품명·슬로건 = 길이 검사 없음(PS-T13). 범주 없는 새 접두 = 실패.
+  P3-F 합친 뒤: 편집기 안 안내 줄 키(`core.ui.slot.*`·`core.ui.cursor.*`·`core.ui.block_count`·`core.ui.palette.limit_reached` — WF-06 §5의 글 그대로, 예 "블록 {used}/{max}")는 버튼 6/14가 아니라 한 줄 안내 30/64(Queen 수용 — §1.3 표 정본 반영 요청 §5-5).
 - **N-V06 보상 미리보기 자리 = P4**: R 192 자리(별·코인)는 보상 값이 연결되는 P4에 넣는다 — 빈 자리를 잡아 두지 않는다(xx·en 긴 미션 줄이 그 자리를 쓴다). 📜 미션·📖 배움 노트 버튼은 그 화면(`mission_panel`·`learning_guide`)이 UIManager 화면 표에 생길 때까지 비활성(누르면 아무 일 없는 버튼을 두지 않음 — `bind_ui`가 `has_screen`으로 켠다).
 - **N-V07 UX-A03 창 크기**: 모니터보다 큰 목표 창(이번: 1920×1080·1920×1200·2560×1080·3440×1440)은 같은 비율로 줄인 실제 창 + `UIManager.window_size_override = 목표`(배율·모드·논리 화면은 목표와 같다 — 잰 값은 논리 px). 어느 쪽이었는지 시험이 `UX_A03_WINDOWS` 줄로 남긴다. 증거 그림의 Regular 1920×1080도 그래서 물리 1656×932다.
 - **N-V08 제목 블록**: 두 줄을 컨테이너 없이 직접 놓고(줄 높이 = 글꼴 높이 식), 블록 높이 = 상단 바 높이 전부. ① 제목·미션 각 1줄(85 %) ② 안 되면 미션 두 줄 ③ Compact는 미션 줄 말줄임(…) — WF-06 §3 Compact 그림이 그렇다(전문은 미션 패널, P4) — Regular는 실패. Regular에서 미션 줄이 정본 칸(760)보다 넓어야 하면 목표 칩 수를 줄여 그 너비를 준다(마지막 칩 "+n").
@@ -81,6 +84,8 @@
 - **N-V19 발자국 번호** = `ExecutionDebugger.get_path_cells()` 순서의 번호(칸마다 가장 최근) — 정본 "그 칸에 처음 들어간 명령의 Command.seq"와 다를 수 있다(디버거가 seq를 칸과 함께 주지 않음).
 - **N-V20 UX-A08 headless 크기**: headless 창은 1280×720 고정이라 논리 화면을 §4.2 식(창 ÷ (기준 배율 × UI 배율))으로 계산해 화면 노드 크기로 준다(사각형 계산). 실제 창 경로는 UX-A03이 같은 조합을 돈다.
 - **N-V21 실행 일시정지 중계 없음**: 메뉴·포커스 일시정지(`pause(&"menu"|&"focus")`)는 PuzzleStage(P3-G)가 맡는다 — 화면·오버레이는 하지 않는다(Queen 알림). 미션·배움 노트를 열 때의 일시정지도 그쪽(P4).
+- **N-V23 편집기(P3-F 실제) 잇기**: main 합친 뒤 N-V14의 덕 타이핑 대신 실제 API — `BlockEditor.show_issues(issues)`(검증 실패 테두리·첫 말풍선, prepare 통과 시 빈 목록으로 지움)·`bind_services(services)`(움직임 줄이기). 두 열(P·L)은 편집기가 같은 §4.2 식으로 스스로 나눈다(편집기는 화면이 준 사각형 하나만 받음 — `apply_layout` 제안은 필요 없어짐).
+- **N-V24 UX-A03과 P3-F 머리줄(Queen 확인)**: main 합친 뒤 UX-A03(창)이 P3-F 편집기 머리줄 제목 라벨(`clip_text` + 말줄임)만으로 실패 — `BlockEditor/Columns/PaletteView/Column/Header/<제목>`(`core.ui.palette.title`, Compact 팔레트 200 − 여백 24 − 아이콘 32·간격 12 − ▲ 64·간격 12 = 48 px: en 75 > 48 · en large 91 > 48 · ko large 54 > 48 · xx 전부)와 `…/ProgramAreaView/Column/Header/<제목>`(xx만). 실패 792줄(ko 72 · en 192 · 나머지 xx). §9.1은 UI 라벨 말줄임을 실패로 본다 → P3-F 쪽 수정(Queen이 P3-F에 보냄). 최종 UX-A03 판정 = 병합 main 창 실행.
 - **N-V22 xx 길이 스트레스(Queen D-059 ①)**: UX-A03·A08에서 xx × Compact(논리 너비 < 1760)의 **제어 바(상태·경고 칩 포함) 넘침 줄만** "사람 확인 요청 — xx 길이 스트레스(D-059)" 보고 줄(개수 출력, 실패 아님). 판정은 줄의 화면 기준 경로(`ControlBar/…`)·언어·모드로 가른다(`is_xx_compact_bar_line`). 예외가 좁은지 `test_xx_exemption_is_narrow`가 확인(ko·en·Regular·다른 요소 줄은 실패로 남음 + 실제로 넘치게 만든 ko 제어 바도 실패).
 
 ## 5. 정본 변경 요청 · 계약 제안 (고치지 않았다 — 단계 6)
@@ -89,7 +94,7 @@
 2. **정본 변경 요청 — UI_UX_SPEC §4.7 칸 크기 하한(40 px 추정 → 실측 기준 D-060)·§11.2 UX-A10, GAME_DESIGN §4.2.1 12×12 콘텐츠 Compact 위험 — P4 실제 W1 스테이지로 다시 재고 사람 눈 확인(보석·화살표 알아보기).** + GAME_DESIGN §4.2.2·UI_UX_SPEC §4.7: iso_low(피치 40°)는 깊이가 너비의 약 0.7배 — 작은 보드 또는 ≥ 1600 px 창, 또는 더 완만한 피치가 필요(Queen D-060).
 3. UI_UX_SPEC §4.4: Compact 제어 바 간격 16(N-V01) · Compact 실행 200×80(N-V04) · 상태 칩 = 남는 너비(N-V02) · 보상 미리보기 P4(N-V06).
 4. UI_UX_SPEC §4.3·§4.4 제목 블록: Regular 미션 줄 두 줄 허용·칩 수 줄이기, Compact 미션 줄 말줄임(N-V08). §6.8 실패 패널 높이 상한 = 줄 수 있는 높이 + 몸통 넘김(N-V10).
-5. UI_UX_SPEC §9.3 L-3: 범주 표의 정본 위치(N-V05 — `text_limits.json`을 만들지, 시험 RULES를 정본으로 볼지).
+5. UI_UX_SPEC §9.3 L-3·§1.3: 범주 표의 정본 위치(N-V05 — `text_limits.json`을 만들지, 시험 RULES를 정본으로 볼지) + §1.3 표에 없는 범주 행 추가 — 상태 칩·한 단계·사건·박자·배너 줄, 편집기 안 안내 줄(`core.ui.slot.*`·`cursor.*`·`block_count`·`palette.limit_reached`) = 한 줄 안내 30/64(Queen 수용).
 6. UI_UX_SPEC §6.4·§12: `core.ui.event.*`·`core.ui.rhythm.*`(N-V13) · §6.9 "살펴볼 것" = ⚠ + 개수(N-V03).
 7. PERFORMANCE_PLAN §5.10 SV-2 ②: 움직임 줄이기 ONCE는 크기·3D 씬·카메라 변화 때도(N-V16).
 8. ARCHITECTURE §7.2 BoardOverlay·CodingEditorScreen 보조 이름(§4 N-V — `bind_controller`·`show_step_info`·`compute_layout`·`layout_problems`, 오버레이 `set_projector`·`show_path`·`show_hint`·`set_rhythm`·`fold_failure`…)과 BlockEditor 덕 타이핑 두 이름(N-V14 — P3-F·P3-H와 맞출 것).
@@ -123,9 +128,12 @@
 | 창: `run_tests.sh --windowed --add res://tests/ui/test_puzzle_layout_windowed.gd`(caffeinate, 화면 잠김 Yes) | `test_no_clipping_or_overlap_matrix PASSED 46s` · `UX_A03_WINDOWS {1280x720: real, 1366x768: real, 1920x1080: scaled, 1280x800: real, 1920x1200: scaled, 2560x1080: scaled, 3440x1440: scaled}` · `UX_A03_COMBOS 126 visited=17` · `UX_A03_REPORT …(D-059): 611 lines`(모두 `ControlBar…` 경로) |
 | CI | §7-1 |
 
-### 7-1. run_ci
+### 7-1. run_ci (커밋 `68c3c2f` — main(P3-F) 합친 뒤, 깨끗한 트리)
 
-(아래 줄에 채운다)
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `tools/ci/run_ci.sh --phase 3 > <log> 2>&1` | run **`20261207T113028Z-68c3c2f-zeeg`** — `CI_VERDICT RESULT: FAIL failed_checks=4` = **R1** `required=428 missing=54`(남의 ID — P3-G 42 + P3-H 12, 내 ID 0) · **R3** `not_executed=7 failed=1` — not_executed = 창 모드 ID만(`IT-LO-06·IT-LO-08·IT-SL-04·SCN-01·SCN-02·SCN-03·UX-A03` 모두 `(windowed)`), failed = **UX-A10**(Queen D-060 허용 — XML 실패 글 = 위 N-V09의 Compact 깊이 3줄 그대로) · **V2**(`C6:100`)·**V5**(`<failure>` 1) = 그 UX-A10 하나. 그 밖 V1·V3(`CHECK files=409 errors=0`)·V4·V6(`xml=936 static=936`)·V7~V11·PI·L1(`violations=0 files=432`)·T1(BRAND·I18N·SCENE_PERF·ASSET PASS)·R2·R4(`planned_total=656`)·R5·G1(`commit=68c3c2f22965 dirty=False phase=3`) **pass**. testcase 936, `Overall Summary: 936 test cases \| 0 errors \| 1 failures`. `required_tests.json`: 내 ID — UX-A07·UX-A08 `executed_passed`, UX-A10 `failed`, UX-A03 `not_executed`(창 모드 — 아래), `missing_in_source` 0. C6 `436590 ms` · `UX_A08_REPORT …(D-059): 179 lines` |
+| `tools/ci/run_ci.sh --phase 3 --windowed > <log> 2>&1`(caffeinate, 화면 잠김 Yes) | run **`20261207T113833Z-68c3c2f-3jq9`** — (아래 줄에 채운다) |
 
 ## 8. 창 모드 ID 판정
 
@@ -133,7 +141,9 @@
 
 ## 9. C6 소요(전 → 후)
 
-(§7-1에 채운다)
+- 전 = P3-F 메모의 기준(`160997c` — **425,961 ms**, 내 suite 없음) · PHASE3_PLAN 기록 406~577 s(동시 실행 부하로 흔들림).
+- 후 = **436,590 ms**(`68c3c2f`, testcase 936). 내 suite의 GdUnit 시간 합 ≈ **9.9 s**(UX-A08 8.79 s — 1,008 조합 × 2프레임 · 화면 확인 6개 ≈ 0.6 s · UX-A10 0.47 s · UX-A07 0.02 s) + 셸 여는 시간.
+- 창 모드 UX-A03(W1): 단독 실행 **약 46 s**(126 조합 × 화면 표 9상태 + 퍼즐 8상태, 2프레임씩) — W1 1,200 s 예산 안(P3 위험 표 "W1이 1,200 s 규칙에 닿을 수 있음" — 실측 근거로 단계 6 개정에 쓸 것).
 
 ## 10. Queen 결정·알림 기록(이 작업 중)
 
