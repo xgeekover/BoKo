@@ -291,6 +291,11 @@ func test_variable_initial_out_of_range() -> void:
 	assert_str(String(it.message_args["variable_id"])).is_equal("v1")
 	d["variables"][0]["initial"] = 9999
 	assert_array(_codes(_v(d))).is_empty()
+	# (P3-I 단계 6 — R-β B15) 하한도: −10000 = 오류, −9999 = 통과
+	d["variables"][0]["initial"] = -10000
+	assert_str(String(_one(_v(d), "param_out_of_range", "").message_args["variable_id"])).is_equal("v1")
+	d["variables"][0]["initial"] = -9999
+	assert_array(_codes(_v(d))).is_empty()
 
 
 ## @test-id PV-T24

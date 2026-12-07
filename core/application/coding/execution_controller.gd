@@ -8,6 +8,9 @@ extends RefCounted
 ## 결과 확정(EC-END1): ENDING 진입 = 보고서 → 상태 ENDING → run_concluded(report) 1회 → present_outcome. ENDING을 떠나는
 ## 모든 길은 run_finished를 정확히 1회(EC-END2·3). 시간(LIM-T): tick() 시작의 경과는 250 ms로 자르고 완료 지점은 자르지 않으며,
 ## 누적 = Σ 경과 × 속도(1배속 환산). 일시정지 이유가 있으면(PAUSED·이유 있는 WAITING) 세지 않는다. 표현 감시(EC-W1·W2)도 같은 누적.
+## P3-I 단계 6(Queen D-065): tick 안 시간 상한 frame_time_cap_ms(C6-4 — 단계 예산과 함께, 0 = 끔) · ENDING 감시(C6-3 — 결과 연출 완료가
+## 안 오면 outcome_presentation_timeout) · 디버거의 표현 기준 상태는 표현이 끝났을 때만 갱신(C6-1 — 결과·경고는 디스패치 때) ·
+## prepare가 디버거를 지운다(A2).
 
 enum State { IDLE, RUNNING, STEPPING, PAUSED, WAITING_PRESENTATION, ENDING, SUCCEEDED, FAILED, STOPPED, CLOSED, EXPLORED }
 signal state_changed(state: State)
@@ -90,7 +93,8 @@ func _init(registry: BlockRegistry, dispatcher: CommandDispatcher, debugger: Exe
 		_dispatcher.outcome_presented.connect(_on_outcome_presented)
 
 
-## 세션 준비: 보드를 처음 상태로(restore + sync_to) + 검증. 오류가 있으면 run·step이 실행하지 않는다.
+## 세션 준비: 보드를 처음 상태로(restore + sync_to) + **디버거 지움**(IDLE 불변식 — R-α A2: 지난 실행의 발자국·실행 번호·목표 진행이
+## 남지 않는다, 목표 진행 = 처음 보드 값 — C6-1) + 검증. 오류가 있으면 run·step이 실행하지 않는다.
 ## 처음 상태 = 이 world로 처음 prepare할 때의 스냅숏(다른 world가 오면 새로 잡는다).
 func prepare(program: ProgramModel, world: ProgramWorldPort, limits: ExecutionLimits, palette: PaletteSpec,
 		options: RunOptions = null) -> Array[ValidationIssue]:
@@ -110,6 +114,7 @@ func prepare(program: ProgramModel, world: ProgramWorldPort, limits: ExecutionLi
 	_world.restore(_initial)
 	_dispatcher.sync_to(_initial)
 	_debugger.bind_world(_world)
+	_debugger.clear()                                            # A2 — reset(_restore_initial)과 같은 IDLE 불변식
 	_issues = _validate(_program, false)
 	_prepared = true
 	_set_state(State.IDLE)
@@ -134,6 +139,8 @@ func run() -> void:
 			if _pause_reasons.is_empty():
 				_anchor()
 				_set_state(State.RUNNING)
+			else:                                                # A8 — 다른 이유(menu·focus)가 남아 멈춘 채(REQ-EXEC-004 무시 + 로그)
+				_ignored("run", "other_pause_reasons")
 		State.WAITING_PRESENTATION:
 			_used_run = true                                     # 완료 뒤 RUNNING으로 표시
 			_mode = State.RUNNING
@@ -162,6 +169,8 @@ func step() -> void:
 			if _pause_reasons.is_empty():
 				_anchor()
 				_set_state(State.STEPPING)
+			else:                                                # A8
+				_ignored("step", "other_pause_reasons")
 		State.WAITING_PRESENTATION:
 			_used_step = true                                    # 완료 뒤 PAUSED로 표시
 			_mode = State.STEPPING
@@ -187,12 +196,17 @@ func pause(reason: StringName = &"user") -> void:
 func resume(reason: StringName = &"user") -> void:
 	match _state:
 		State.PAUSED:
-			_pause_reasons.erase(reason)
+			if not _pause_reasons.erase(reason):                 # A8 — 없는 이유
+				_ignored("resume", "reason_not_set")
+				return
 			if _pause_reasons.is_empty():
 				_anchor()                                        # 시간 기준 다시 잡기(LIM-T3)
 				_set_state(_mode)
 		State.WAITING_PRESENTATION:
-			if _pause_reasons.erase(reason) and _pause_reasons.is_empty():
+			if not _pause_reasons.erase(reason):                 # A8
+				_ignored("resume", "reason_not_set")
+				return
+			if _pause_reasons.is_empty():
 				_watch_ms = 0                                    # 감시를 0부터 다시 건다(EC-W2)
 				_anchor()
 		_:
@@ -280,6 +294,9 @@ func close() -> void:
 
 ## 퍼즐 씬 _process가 매 프레임 부른다. delta는 시간 판정에 쓰지 않는다(LIM-T0 — 시간원 = ClockPort 하나)
 func tick(_delta: float) -> void:
+	if _state == State.ENDING:
+		_tick_ending()
+		return
 	if _state != State.RUNNING and _state != State.STEPPING and _state != State.WAITING_PRESENTATION:
 		return
 	var now: int = _clock.now_msec()
@@ -289,6 +306,8 @@ func tick(_delta: float) -> void:
 	if counting:
 		_accumulate(dt)
 	if _norm_ms > float(_limits.max_run_ms):
+		if _state == State.WAITING_PRESENTATION:
+			_settle_pending_presentation()                       # A7 — 결과 연출 전에 진행 중 명령 표현을 멈추고 보드를 맞춘다
 		_fail_time_limit()
 		return
 	if _state == State.WAITING_PRESENTATION:
@@ -299,7 +318,11 @@ func tick(_delta: float) -> void:
 				_on_watchdog()
 		return
 	var budget: int = _limits.frame_step_budget
+	var cap_ms: float = _limits.frame_time_cap_ms                    # C6-4 — 0 = 끔(CE §6.7)
+	var t0: int = _clock.now_msec() if cap_ms > 0.0 else 0
 	while budget > 0 and (_state == State.RUNNING or _state == State.STEPPING):
+		if cap_ms > 0.0 and float(_clock.now_msec() - t0) >= cap_ms:
+			break                                                    # tick 안 시간 상한(이상 — 1 ms 해상도) — 다음 프레임에 이어 간다(DET-4)
 		budget -= 1
 		var r: StepResult = _vm.step()
 		_debugger.on_step(r, _vm)
@@ -412,7 +435,7 @@ func _start_run(started_by: StringName, mode: State, program: ProgramModel, expl
 	_last_report = null
 	_run_program = program
 	_blocks_used = program.count_blocks(_registry)
-	_debugger.begin_run(_generation, program, _registry)
+	_debugger.begin_run(_generation, program, _registry, exploration)   # 해 보기면 목표 진행을 갱신하지 않는다(C6-1)
 	_debugger.bind_world(_world)
 	_vm = ProgramInterpreter.new(_registry)
 	if _palette != null:
@@ -428,8 +451,11 @@ func _start_run(started_by: StringName, mode: State, program: ProgramModel, expl
 		_conclude(&"failed", f, false)
 
 
-## 정지(§6.3): 보고서(stopped) → 세대 +1·cancel(이전) → sync_to(지금 스냅숏) → VM 버림 → STOPPED → run_finished
+## 정지(§6.3): 보고서(stopped) → 세대 +1·cancel(이전) → sync_to(지금 스냅숏) → VM 버림 → STOPPED → run_finished.
+## 표현 중이던 명령은 sync_to로 그 결과 자리가 보이므로 디버거에는 "표현됨"으로 넘긴다(C6-1 — 표현 기준 = 지금 보드)
 func _halt() -> void:
+	if _pending_command != null:
+		_debugger.on_outcome(_pending_command, _pending_outcome, _world)
 	var report: RunReport = _build_report(&"stopped", null)
 	_last_report = report
 	_bump_generation()
@@ -503,14 +529,17 @@ func _dispatch(command: Command) -> void:
 	_note_outcome(command, outcome)
 
 
-## 명령 결과 기록(경고·디버거) — 디스패치가 돌려준 때와 완료 통지 중 먼저 오는 쪽에서 한 번
+## 명령 결과 기록(경고·디버거의 결과 몫) — 디스패치가 돌려준 때와 완료 통지 중 먼저 오는 쪽에서 한 번(표현 중 stop해도 보고서에 남는다).
+## 디버거에는 결과만 먼저 넘긴다(presented = false — 경고 말풍선·방금 일어난 일이 연출과 함께). **표현 기준 상태**(목표 진행·박자·보코 —
+## C6-1)는 표현이 끝났을 때의 on_outcome(presented = true)만 바꾼다: 완료 통지 · 감시 시간 초과(EC-W1) · 정지(_halt) · 표현 대기 중
+## 시간 한도(A7) — 뒤의 셋은 sync_to로 보드를 시뮬레이션 자리로 맞춘 뒤
 func _note_outcome(command: Command, outcome: CommandOutcome) -> void:
 	if command == null or _noted_seq == command.seq:
 		return
 	_noted_seq = command.seq
 	if outcome != null and outcome.warning != null:
 		_warnings.append(outcome.warning)
-	_debugger.on_outcome(command, outcome, _world)
+	_debugger.on_outcome(command, outcome, _world, false)
 
 
 func _on_command_completed(generation: int, command_seq: int, outcome: CommandOutcome) -> void:
@@ -530,6 +559,7 @@ func _on_command_completed(generation: int, command_seq: int, outcome: CommandOu
 	if _pause_reasons.is_empty():
 		_accumulate(dt)
 	_note_outcome(command, outcome)
+	_debugger.on_outcome(command, outcome, _world)               # 표현 완료(C6-1)
 	if _norm_ms > float(_limits.max_run_ms):
 		_fail_time_limit()
 		return
@@ -539,10 +569,9 @@ func _on_command_completed(generation: int, command_seq: int, outcome: CommandOu
 		return
 	if (_vm.is_inside_forever() or _options.goal_evaluate == &"on_goals_met") and _check_goals():
 		return
-	if not _pause_reasons.is_empty():
-		_set_state(State.PAUSED)
-	elif _mode == State.STEPPING:                                # 명령 단계 = 보이는 단계 — 표현이 끝난 뒤 PAUSED
-		_pause_reasons[&"user"] = true
+	if _mode == State.STEPPING:                                  # 명령 단계 = 보이는 단계 — 표현이 끝난 뒤 PAUSED.
+		_pause_reasons[&"user"] = true                           # 다른 이유(focus·menu)가 있어도 user를 넣는다(R-α A1 — 이유가 풀려도
+	if not _pause_reasons.is_empty():                            # 누르지 않은 한 단계를 더 가지 않게)
 		_set_state(State.PAUSED)
 	else:
 		_set_state(State.RUNNING)
@@ -555,12 +584,44 @@ func _on_watchdog() -> void:
 	_on_command_completed(_generation, _pending_seq, _pending_outcome)
 
 
+## R-α A7: 명령 표현을 기다리는 중에 시간 한도로 끝낼 때 — 결과 연출 전에 진행 중 표현을 멈추고 보드를 시뮬레이션 자리로(sync_to —
+## 완료 신호 없이 멈추고 즉시 배치, EC-W1과 같은 길) · 대기를 비우고 디버거에 "표현됨"으로 넘긴다. 같은 세대 cancel(g)는 쓰지 않는다 —
+## 어댑터가 g 이하의 뒤이은 present_outcome(g)까지 버려 ENDING에 머물게 된다(메모 N-I)
+func _settle_pending_presentation() -> void:
+	if _pending_command == null:
+		return
+	var command: Command = _pending_command
+	var outcome: CommandOutcome = _pending_outcome
+	_pending_seq = -1
+	_pending_command = null
+	_pending_outcome = null
+	if _world != null:
+		_dispatcher.sync_to(_world.snapshot())
+	_note_outcome(command, outcome)
+	_debugger.on_outcome(command, outcome, _world)
+
+
 func _on_outcome_presented(generation: int) -> void:
 	if generation != _generation or _state != State.ENDING:
 		_log(BokoLog.Level.DEBUG, "late_callback_dropped", {"g": generation, "seq": -1})
 		return
 	_set_state(State.SUCCEEDED if _ending_success else State.FAILED)
 	run_finished.emit(_last_report)
+
+
+## C6-3 ENDING 감시(R-β B12): 결과 연출 완료 신호를 EC-W1과 같은 감시 시간(잘린 dt 누적, 일시정지 이유가 있으면 세지 않음 — 시간 한도는
+## 세지 않는다, LIM-T3) 동안 기다리고, 넘으면 경고 로그 outcome_presentation_timeout → outcome_presented(g)와 같은 처리
+func _tick_ending() -> void:
+	var now: int = _clock.now_msec()
+	var dt: int = clampi(now - _anchor_ms, 0, FRAME_CLIP_MS)
+	_anchor_ms = now
+	if not _pause_reasons.is_empty():
+		return
+	_watch_ms += dt
+	var threshold: float = max(float(ExecutionLimits.WATCHDOG_MIN_MS), ExecutionLimits.WATCHDOG_MIN_MS / _speed)
+	if float(_watch_ms) > threshold:
+		_log(BokoLog.Level.WARN, "outcome_presentation_timeout", {"g": _generation, "seq": -1})
+		_on_outcome_presented(_generation)
 
 
 func _is_forever(node_id: String) -> bool:
@@ -617,6 +678,9 @@ func _conclude(ended_by: StringName, failure: FailureInfo, success: bool) -> voi
 	_pending_seq = -1
 	_pending_command = null
 	_pending_outcome = null
+	_pause_reasons.clear()                                       # 끝난 실행의 이유 — ENDING에서는 pause·resume이 무시라 남으면 감시가 못 센다
+	_watch_ms = 0                                                # C6-3 ENDING 감시를 0부터
+	_anchor()
 	var g: int = _generation
 	_set_state(State.ENDING)
 	run_concluded.emit(report)

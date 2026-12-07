@@ -206,27 +206,29 @@ func mark_closed() -> void:
 
 
 ## (보조 — P3-G, CR-E3) 스테이지 구름 발판 파라미터: entity_id → {period, solid_ticks, phase}(메커닉 기본값 위에 배치 params).
-## ExecutionDebugger.set_cloud_params의 입력(StepInfo.next_tick_cloud — CE §9.4)
+## ExecutionDebugger.set_cloud_params의 입력(StepInfo.next_tick_cloud — CE §9.4). 화면의 박자 구슬도 이것만 쓴다(C6-1).
+## R-α A11: 시뮬레이션과 **같은 대응**(그 메커닉 CycleSpec의 *_param 이름 → TimedPlatformRule 입력 — TP-8)으로 만든다 — 순환(cycle)이 있는
+## 엔티티 메커닉이면 모두, 키 이름을 고정해 다시 조립하지 않는다. 메커닉 표가 없으면(attach_engine 전) {}
 func cloud_params() -> Dictionary:
 	var out: Dictionary = {}
-	if stage == null:
+	if stage == null or _mechanics == null:
 		return out
-	var defaults: Dictionary = {}
-	if _mechanics != null and _mechanics.get_mechanic(&"timed_platform") != null:
-		defaults = _mechanics.get_mechanic(&"timed_platform").param_defaults()
 	var entities: Variant = stage.to_dict().get("entities", [])
 	if typeof(entities) != TYPE_ARRAY:
 		return out
 	for e: Variant in (entities as Array):
-		if typeof(e) != TYPE_DICTIONARY or String((e as Dictionary).get("type", "")) != CLOUD_TYPE:
+		if typeof(e) != TYPE_DICTIONARY:
 			continue
 		var ed: Dictionary = e
-		var p: Dictionary = defaults.duplicate(true)
+		var def: MechanicDefinition = _mechanics.get_mechanic(StringName(String(ed.get("type", ""))))
+		if def == null or def.cycle == null:
+			continue
+		var p: Dictionary = def.param_defaults()
 		var given: Variant = ed.get("params", {})
 		if typeof(given) == TYPE_DICTIONARY:
 			for k: Variant in (given as Dictionary).keys():
 				p[String(k)] = MsgCodec.from_json_value(given[k])
-		out[String(ed.get("id", ""))] = p
+		out[String(ed.get("id", ""))] = def.cycle.rule_params(p)
 	return out
 
 

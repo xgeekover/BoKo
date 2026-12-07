@@ -5,7 +5,8 @@ extends ProgramWorldPort
 ## 동기·결정적(시간·난수·I/O 없음). 엔티티 순회 = 스테이지 entities 배열 순서, 스위치 신호 = links 순서, goal_progress = 목표 순서(§8.9).
 ##
 ## 상태 = BoardSnapshot(DATA_MODEL §10.5)과 **같은 모양**으로 들고 있다: `_actor`·`_entities`·`_tick` ↔ to_dict 키 actor·entities·tick.
-## snapshot()은 그 사본, state_key() = snapshot().state_key(L)(VM-E2a — 따로 만든 직렬화 없음). 구름 발판의 state는 틱에서 계산해
+## snapshot()은 그 사본, state_key() = snapshot().state_key(L)(VM-E2a — 따로 만든 직렬화 없음, 같은 상태 세대면 그 문자열을 다시 씀 —
+## C6-5). 구름 발판의 state는 틱에서 계산해
 ## 넣고(TP-2), restore()는 틱을 되돌린 뒤 다시 계산한다.
 ## VM-E2b — 인스턴스 변수 분류: ① 스냅숏 필드 = 이름에서 `_`를 뗀 것이 BoardSnapshot.to_dict() 키 ② IMMUTABLE_FIELDS
 ## ③ DERIVED_CACHE_FIELDS ④ MONOTONIC_FIELDS. 어디에도 없는 변수가 생기면 SIM-T53이 실패한다(새 상태를 열쇠에 넣을지 결정을 강제).
@@ -32,16 +33,22 @@ const IMMUTABLE_FIELDS: Dictionary = {
 	"_entity_index": "엔티티 id → 순번",
 	"_goals": "goals.list 원본",
 	"_goal_cells": "reach 목표 칸(sense_goal on_goal)",
+	"_goal_tile_cells": "sense_goal 타일 칸(칸 없는 reach의 목표 — 거리 n, Q6 N-B14)",
+	"_goal_name_args": "목표 순번 → goals_not_met 문장의 종류 인수(item·npc = 메커닉 id — R-β ⑤)",
 	"_fuel_rule": "resource_rules.fuel(없으면 {})",
 	"_cycle_lcm": "L = 구름 발판 period의 최소공배수(TP-7)",
 }
 ## ③ 파생 캐시(①+②에서 다시 계산 — restore가 다시 만든다)
 const DERIVED_CACHE_FIELDS: Dictionary = {
 	"_goal_cache": "evaluate_goals() 결과 — goal_progress 변화 감지용(SIM-G3), 명령마다·restore 때 다시 계산",
+	"_key_cache": "state_key() 마지막 결과 문자열(C6-5 — 같은 상태 세대·같은 L이면 같은 직렬화를 다시 쓴다)",
+	"_key_cache_gen": "_key_cache를 만든 상태 세대(−1 = 없음)",
+	"_key_cache_lcm": "_key_cache를 만든 L",
 }
 ## ④ 앞으로의 동작에 영향이 없는 단조 계수
 const MONOTONIC_FIELDS: Dictionary = {
 	"_event_seq": "SimulationEvent.seq — 동작에 영향 없음, restore가 0으로(실행 시작 지점)",
+	"_state_gen": "상태 세대(C6-5) — ① 스냅숏 필드를 바꿀 수 있는 모든 길(apply_command·restore·불러오기)에서 +1, 줄지 않는다(동작에 영향 없음)",
 }
 
 
@@ -76,12 +83,18 @@ var _cell_entity: Dictionary = {}
 var _entity_index: Dictionary = {}
 var _goals: Array[Dictionary] = []
 var _goal_cells: Array[Vector2i] = []
+var _goal_tile_cells: Array[Vector2i] = []
+var _goal_name_args: Array[Dictionary] = []
 var _fuel_rule: Dictionary = {}
 var _cycle_lcm: int = 1
 # ③ 파생 캐시
 var _goal_cache: Array[GoalStatus] = []
+var _key_cache: String = ""
+var _key_cache_gen: int = -1
+var _key_cache_lcm: int = 0
 # ④ 단조 계수
 var _event_seq: int = 0
+var _state_gen: int = 0
 
 
 ## 스테이지 정의(board·entities·actor·goals·resource_rules) + 메커닉 표 → 시뮬레이션(틱 0). ok → value = BoardSimulation.
@@ -129,6 +142,7 @@ func apply_command(command: Command) -> CommandOutcome:
 		bad.failure.details = "BoardSimulation has no stage" if not _loaded else "command is null"
 		return bad
 	var w := CommandWork.new(command)
+	_state_gen += 1                                                  # C6-5 — 명령은 언제나 상태를 바꾼다(틱부터)
 	_tick += 1                                                       # SIM-G1 틱 넘김 먼저
 	_tick_cycles(w)                                                  # SIM-TK ①
 	if not _vanish_check(w):                                         # SIM-TK ②
@@ -176,6 +190,7 @@ func snapshot() -> BoardSnapshot:
 func restore(p_snapshot: BoardSnapshot) -> void:
 	if p_snapshot == null or not _loaded:
 		return
+	_state_gen += 1                                                  # C6-5
 	_actor = p_snapshot.actor.duplicate(true)
 	var c: Variant = MsgCodec.cell_from_json(_actor.get("cell", null))
 	if c != null:
@@ -193,11 +208,18 @@ func restore(p_snapshot: BoardSnapshot) -> void:
 	_goal_cache = evaluate_goals()
 
 
-## 무한 반복 열쇠의 보드 부분(TP-7, VM-E2a) = snapshot().to_dict()에서 tick만 tick mod L로 바꾼 정규 직렬화
+## 무한 반복 열쇠의 보드 부분(TP-7, VM-E2a) = snapshot().to_dict()에서 tick만 tick mod L로 바꾼 정규 직렬화.
+## C6-5: 같은 상태 세대·같은 L이면 지난번 직렬화 문자열을 그대로 돌려준다(새 직렬화가 아니라 같은 직렬화의 재사용 — AR3-020).
+## 명령 없는 반복(보드가 안 바뀜)에서는 반복 머리마다의 스냅숏 깊은 복사 + 정규 JSON이 0번이 된다(REVIEW M1).
 func state_key() -> String:
 	if not _loaded:
 		return ""
-	return snapshot().state_key(_cycle_lcm)
+	if _key_cache_gen == _state_gen and _key_cache_lcm == _cycle_lcm:
+		return _key_cache
+	_key_cache = snapshot().state_key(_cycle_lcm)
+	_key_cache_gen = _state_gen
+	_key_cache_lcm = _cycle_lcm
+	return _key_cache
 
 
 # --- 조회 보조(정본에 없는 더하기 — 화면·시험용) ---------------------------------------------------------------------
@@ -233,6 +255,7 @@ func _load(d: Dictionary, mechanics: MechanicRegistry, cycle_lcm: int) -> Result
 		return r
 	_tick = 0
 	_event_seq = 0
+	_state_gen += 1                                                  # C6-5
 	_loaded = true
 	_goal_cache = evaluate_goals()
 	return Result.success(self)
@@ -329,8 +352,7 @@ func _load_entities(ev: Variant) -> Result:
 		if def.cycle != null:
 			if e.has("state"):
 				return _bad(&"STAGE_BAD_ENTITY_STATE", "a cycle entity state is computed from the tick (TP-6)", at + ".state")
-			cyc = {"period": params.get(def.cycle.period_param, 0), "solid_ticks": params.get(def.cycle.on_param, 0),
-					"phase": params.get(def.cycle.phase_param, 0)}
+			cyc = def.cycle.rule_params(params)
 		elif e.has("state"):
 			state = String(e["state"])
 			if not def.states.has(StringName(state)):
@@ -403,6 +425,12 @@ func _load_rules(d: Dictionary) -> Result:
 			goal["cell"] = gc
 			_goal_cells.append(gc)
 		_goals.append(goal)
+		_goal_name_args.append(_name_args_of(goal))
+	for z: int in range(_size.y):                                    # 칸 없는 reach의 목표 = sense_goal 타일(§8.7)
+		for x: int in range(_size.x):
+			var c := Vector2i(x, z)
+			if bool((_tile_props[_tile(c)] as Dictionary)["sense_goal"]):
+				_goal_tile_cells.append(c)
 	var rr: Variant = d.get("resource_rules", null)
 	if typeof(rr) == TYPE_DICTIONARY and typeof((rr as Dictionary).get("fuel", null)) == TYPE_DICTIONARY:
 		var f: Dictionary = (rr as Dictionary)["fuel"]
@@ -410,6 +438,27 @@ func _load_rules(d: Dictionary) -> Result:
 				"cost_per_jump": Ids.to_json_int(f.get("cost_per_jump", 1), 1),
 				"max": Ids.to_json_int(f.get("max", -1), -1) if f.get("max", null) != null else -1}
 	return Result.success()
+
+
+## goals_not_met 문장의 종류 인수(CODING_ENGINE §10.3 — R-β ⑤): collect_* → item = 목표의 대상 종류(entity_type), deliver → item = 건넬
+## 물건 종류 · npc = 받는 엔티티의 메커닉 id. 값은 **메커닉 id**(gem·key·package·npc …) — 화면에 보이는 이름은 그리는 쪽이
+## core.mechanic.<id>.name으로 번역한다(CE §10.3 "인수 값 번역"). 메커닉 표에 없는 종류면 그 인수를 넣지 않는다
+func _name_args_of(goal: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	match String(goal.get("type", "")):
+		"collect_all", "collect_count":
+			_put_kind(out, "item", String(goal.get("entity_type", "")))
+		"deliver":
+			_put_kind(out, "item", String(goal.get("item", "")))
+			var ti: int = int(_entity_index.get(String(goal.get("to_entity_id", "")), -1))
+			if ti >= 0:
+				_put_kind(out, "npc", String(_ent_defs[ti].mechanic_id))
+	return out
+
+
+func _put_kind(out: Dictionary, arg: String, mechanic_id: String) -> void:
+	if not mechanic_id.is_empty() and _mechanics.get_mechanic(StringName(mechanic_id)) != null:
+		out[arg] = mechanic_id
 
 
 # --- 칸·속성 ---------------------------------------------------------------------------------------------------------
@@ -963,6 +1012,7 @@ func _goal_status(gi: int) -> GoalStatus:
 	var s := GoalStatus.new()
 	s.goal_index = gi
 	s.type = StringName(String(g.get("type", "")))
+	s.message_args = _goal_name_args[gi].duplicate() if gi < _goal_name_args.size() else {}
 	match s.type:
 		&"reach":
 			var cell: Vector2i = _actor_cell()
@@ -971,6 +1021,15 @@ func _goal_status(gi: int) -> GoalStatus:
 			s.current = 1 if on else 0
 			s.required = 1
 			s.satisfied = on
+			var targets: Array[Vector2i] = _goal_tile_cells
+			if g.get("cell", null) != null:
+				targets = [g["cell"] as Vector2i]
+			if not targets.is_empty():                                # n = 목표 칸까지 맨해튼 거리(Q6 N-B14 — "깃발까지 {n}칸")
+				var best: int = -1
+				for t: Vector2i in targets:
+					var dd: int = absi(t.x - cell.x) + absi(t.y - cell.y)
+					best = dd if best < 0 or dd < best else best
+				s.message_args["n"] = best
 		&"collect_all", &"collect_count":
 			var et: String = String(g.get("entity_type", ""))
 			var total: int = 0
