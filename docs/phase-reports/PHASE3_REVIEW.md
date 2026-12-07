@@ -31,3 +31,39 @@
 | # | 위치 | 심각도 | 결함 | 고침 |
 |---|---|---|---|---|
 | M1 | 무한 반복 열쇠(보드 스냅숏 정규 JSON — 반복 머리마다) · VM 단계 할당 · 디버거 단계 기록 | important(측정 확정) | 최악 보드(16×16·엔티티 128)에서 명령 없는 끝나지 않는 반복이 단계 예산 200을 다 쓰는 프레임 = **109.6 ms**(107.7–111.2, M4 headless, `PHASE3_NOTES_M.md` §4) — 단계당 548 µs(반복 머리 1,562 µs). 작은 보드는 단계당 약 20 µs. 단계 예산만으로는 프레임 시간을 묶지 못한다 | VM-P1(열쇠 = 실행 중 바뀌는 상태만 + 보드 상태 세대 캐시) + VM-P2(tick 시간 상한 2.0 ms — PERFORMANCE_PLAN §5.7 AP-PP-3) 필수, VM-P3·P4 권장. 같은 벤치 명령으로 전·후 측정 |
+
+## 3. R-β — UI·3D·시험 판별력·성능·접근성·독자 IP (worktree `aff7abe`, 2026-12-08)
+
+총평: 엔진 핵심 변이(VM 논리·변수·반복 조건)는 계획 시험이 잡지만 **화면 쪽 시험은 판별력이 약하다 — 변이 23개 중 18개 살아남음**. 화면 잠김으로 창 시험은 돌리지 않았다(headless 확인만). Queen이 important 1·2·4·5·6을 코드로 다시 확인(초점 사슬 = 팔레트↔프로그램 둘만 · 변수 띠 = 한 단계에서만 · 「모두 지우기」 코드 0 · 실패 패널 높이 = min(필요, 남은 높이)뿐 · `presentation/puzzle`의 움직임 줄이기 사용 0).
+
+변이 표(살아남음 18): PV-T23 하한(R03) · EC-T13 WAITING 중 한 단계(R04) · 되돌리기 깊이(R05) · 다시하기 뒤 되돌리기(R17) · 결과 연출 완료 신호 없음(R06) · SIM-T20 이미 그 상태(R07) · 실행 강조 이동(R08) · 레일 실행 번호(R09) · 힌트 열린 채 실패 겹침(R10) · F6↔F7(R11) · F1 연결(R12) · 움직임 줄이기 배너(R13) · BoardFrame 움직임 줄이기(R14) · 편집기 날아가기(R20) · 해 보기 검증 말풍선(R15b) · 넘친 본문 키보드 초점(R18) · 2회 실패 힌트 빛남(R21) · Ctrl+Shift+Z(R23). 잡힘 5: R01·R02·R16·R19·R22. 도구·결과: Queen 스크래치(단계 6 뒤 같은 변이 다시 돌림).
+
+| # | 위치 | 심각도·판정 | 결함 | 고침 방향 |
+|---|---|---|---|---|
+| B1 | `presentation/editor/block_editor.gd` 초점 사슬 | important · CONFIRMED | **키보드 덫**: Tab·Shift+Tab이 편집기에 들어가면 팔레트↔프로그램만 오감 — 제어 바·실패 패널에 키보드로 못 감(§5.11 Tab 순서, §8, OD-17) | 화면 루트에서 사슬 명시(상단 바 → 팔레트 → 프로그램 → 제어 바) + Tab 순회 시나리오 시험 |
+| B2 | `presentation/editor/coding_editor_screen.gd` 한 단계 정보 반영 | important · CONFIRMED | Run 중·끝난 뒤 변수 값이 안 보임(REQ-BLOCK-020 Must P3 "실행 중 현재 값", UI §5.6) — 한 단계에서만 갱신 | 변수 띠를 모드와 상관없이 갱신·끝난 뒤 유지(D-065 Q9) |
+| B3 | `block_editor.gd` 꼬리표 배치 | important · CONFIRMED | 한 단계 꼬리표가 오른쪽 자리가 없으면 블록 위에 놓여 「시작」·"내 코드"·다음 블록 머리를 덮음(h_04, 14단계 겹침 25건) | 오른쪽 줄바꿈 또는 블록 아래 틈 + "다른 블록 머리와 겹침 0" 단언 |
+| B4 | 코드 전체 | important · CONFIRMED | **「모두 지우기」 + 확인 없음** — REQ-UI-811(Should, P3, OD-17 Should 전부 채택) "프로그램 전체 지우기 전 확인", UI §5.7. P3-F가 범위 밖으로 적었으나 정본상 P3 | 머리줄 ⋯ → 확인 모달 → 되돌리기 1칸 + 시험 |
+| B5 | `presentation/hud/board_overlay.gd` 실패 패널 크기 | important · CONFIRMED | 높이 상한(WF-08 Regular ≤ 200 · Compact ≤ 176, U-UX-19) 미적용 — 230 px, 1280×720에서 보드 약 43 % 가림, h_05에서 보코 안 보임 | 높이 = min(필요, 상한, 가능) + 본문 스크롤(D-059 ②) |
+| B6 | `presentation/puzzle/entity_view.gd` · `board_presenter.gd` | important · CONFIRMED | 3D 퍼즐에 움직임 줄이기 없음(구름 부풂·흩어짐 0.25 s, 1.15배 튐, 소개 반짝임 1.35배 튐) — UI §6.15·§7.7·UX-R20·OD-17 | 설정을 읽어 길이 0 또는 페이드, 넘침 없앰 |
+| B7 | overlay·3D | important · CONFIRMED | UI §6.15 **박자 구슬·4상태 예고(곧 사라짐·곧 나타남)** 없음 — 아이가 실행 전에 구름 박자를 볼 수 없어 `wait` 계획 불가. 어느 메모에도 "안 한 것"으로 없음 | `TimedPlatformRule.is_solid(params, tick)`·`tick + 1`로 구슬·예고 상태 |
+| B8 | 편집기·오버레이 | important · CONFIRMED | UI §6.2~§6.4 실행 시각화 일부 없음: 명령 없는 단계 강조 최소 표시 250 ms(표시 전용 — CE "VM을 기다리게 하지 않는다") · 단위 진행 "2/3" · 반복 꼬리 "2/3"·"2번째"·"∞ 5번째" · 고른 분기 ✔/✘ · 흐림 · "⤵ 함수 실행 중" · "다음" 점선 | D-065: 앞의 넷 단계 6, 나머지 P6(보고서 미구현 표) |
+| B9 | `tests/integration/ui/test_puzzle_layout.gd` | important(시험) · CONFIRMED | 단축키는 진짜 키 이벤트로 F5만 시험 — F6·F7·F8·F1 뒤바꿈·끊김이 살아남음(R11·R12). 실제 동작은 다섯 키 모두 됨 | 다섯 키 모두 진짜 키 이벤트로 |
+| B10 | `block_editor.gd` 강조 · `block_view.gd` 레일 번호 | important(시험) · CONFIRMED | REQ-EXEC-014 수용 기준 "강조된 node_id == 인터프리터 현재 node_id(통합 테스트)"의 화면 몫 시험 없음(R08·R09) | 실행 중 강조 == VM 현재 문장 단언 + 번호 그리기 확인 |
+| B11 | 편집기 시험 도구·PB-T10 | important(시험) · CONFIRMED | 움직임 줄이기 시험 없음(편집기 시험 도구가 늘 끔, PB-T10에 SV-2 ② 분기 없음 — R13·R14·R20) | 켠 경우 시험 추가 |
+| B12 | `core/application/coding/command_dispatcher.gd` · `execution_controller.gd` ENDING | important(시험) · PLAUSIBLE(멈춤) | 결과 연출 완료 신호가 안 오면 ENDING에 머묾 — 감시 타이머 없음(CE CD-3·EC-W1은 명령 완료만) | ENDING 감시(경고 로그 + 완료 처리) + 정본 + 시험. 재현: 죽은 표현기로 결과 연출 → 완료 신호 0 |
+| B13~B17 | 시험 | nit · CONFIRMED | EC-T13 WAITING 중 한 단계(R04) · SIM-T20 "이미 그 상태면 이벤트 없음"(R07) · PV-T23 하한(R03) · ED-U1 깊이 100·다시하기 뒤 되돌리기(R05·R17) · UX-A08 "힌트 열린 채 실패"(R10) · 해 보기 검증 말풍선(R15b) · 2회 실패 힌트 빛남(R21) · Ctrl+Shift+Z(R23) · 넘친 본문 키보드 초점(R18) | 각 경우 시험 추가(계획 ID 합계 그대로 — ID 없는 보조 시험 또는 기존 ID 함수 안) |
+| B18 | `presentation/hud/top_bar.gd` 브리핑 줄 | nit(정본 충돌) · CONFIRMED | Compact에서 브리핑이 "…"로 잘리는데 P3에는 전문을 볼 곳이 없음(§9.1 말줄임 규칙 vs §4.4·WF-06) | D-065: 한 번 누르면 전문 팝오버 — 그때만 말줄임 허용(정본 §9.1·§4.4) |
+| B19 | `presentation/editor/block_counter.gd` | nit · CONFIRMED | 한도 없을 때 맨 숫자만(아이콘·글자 없음 — §5.8, REQ-UI-810) | 🧩 아이콘 + 글자 |
+| B20 | `presentation/editor/block_view.gd` | nit · CONFIRMED | `gameplay.show_step_numbers` 설정 무시(§6.3) | 끄면 채운 점 |
+| B21 | `localization/ko/coding.json` 일부 | nit · CONFIRMED | "{name}은(는)" 조사 병기(§9.1 금지) · "{min}~{max}여야 해"(조사 틀림·압박형), en "It must be" | 조사 없는 권유형 문장 |
+| B22 | `presentation/puzzle/board_frame.gd` · `puzzle_stage.gd` | nit · PLAUSIBLE | SV-2 ①: 편집 상태 소개 카메라 이동이 30 Hz · 움직임 줄이기면 ONCE라 소개 반짝임이 안 보일 수 있음 | 창 모드로 확인 후 카메라 이동 중 매 프레임 |
+| B23 | `puzzle_stage.gd` 그림자 거리 | nit · PLAUSIBLE | `_ready`에서 한 번만 계산 — 위에서 보기·창 크기 변경 뒤 그림자 잘릴 수 있음 | 카메라 맞춤이 바뀔 때 다시 계산 |
+| B24 | PT-AB 보고서 | nit · CONFIRMED | A/B 표에 미측정 행(1366×768·4K 배율 1.5·실사용)이 없음(§10.2 "미측정 행을 지우지 않는다") · 편집만 p95 Δ +43 % 언급 없음 | 미측정 행 추가 + p95 한 줄 |
+| B25 | `docs/phase-reports/evidence/P3/p3v_puzzle_screen/` | nit · CONFIRMED | 빈 팔레트·블록 0인데 실행 켜짐 — 낡은 그림 | 단계 6 뒤 새 그림(보고서는 새 그림을 씀) |
+
+정본끼리 어긋남(단계 6): ① 브리핑 말줄임(UI §9.1 · §1.3 vs §4.4 · WF-06) ② 변수 값 표시 범위(AR §7.2 `show_step_info` "한 단계일 때만"(D-061) vs UI §5.6·REQ-BLOCK-020) ③ CE CD-3·EC-W1이 결과 연출 완료를 다루지 않음(B12) ④ PERFORMANCE_PLAN §5.1 SC-PUZZLE draw call 뜻(CR-M4 — D-065 Q5) ⑤ CE §10 `collect_count` 문장 "보석이 {left}개 남았어" — 목표 종류가 보석이 아니면 틀림 ⑥ 움직임 줄이기 중 소개 반짝임(UI_UX_SPEC §4.7 "그래도 반짝임" vs UI_UX_SPEC §7.7 "반짝이 = 정지").
+
+버틴 영역: 엔진 변이 판별력(VM 논리·변수·반복 조건) · 단축키 실제 동작(F5~F8·F1 진짜 키, 모달 아래 꺼짐, Delete, 키보드로 팔레트 넣기) · SubViewport 정책 SV-1·30 Hz·모달 아래 멈춤 · 퍼즐 glow 끔·그림자 거리 공식 · PT-AB 형식(판정 4값·해소 계획·Mock 표시·기기·원자료) · 2D 움직임 줄이기 적용(코드상) · 독자 IP(발판 타일 + 레일 점, 깃발 발판 = 모자 아님, 직소 없음) · P3-F가 안 한 기능 중 새 블록 카드(seen_blocks)·여러 개 고르기·접기(Could)·소리(P4·P6)는 P3 결함 아님.
+
+독자 IP 메모(PLAUSIBLE — 기억에 기댄 비교): 블록 범주 색 중 움직이기 하늘 파랑 `#4FA8FF`·변수 귤 주황 `#FF8A3D`가 참고 서비스의 같은 뜻 범주 색과 가깝다. 이 색표는 색맹 모사 구분도(S-4)를 실측해 맞춘 것이라 하나만 바꾸면 다른 범주와의 구분이 다시 흔들린다 → D-065: P3는 유지, **사람 확인 UX-H12**(실제 화면 대조)와 Phase 3 승인 때 사용자에게 알림.

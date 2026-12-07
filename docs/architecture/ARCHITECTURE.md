@@ -1600,6 +1600,7 @@ func get_run_options() -> RunOptions: ...        # goal_evaluate = stage.goals.e
 func bind_presenter(presenter: CommandPresenterPort) -> ExecutionController: ...
 func get_controller() -> ExecutionController: ...   # bind 전 null
 func get_debugger() -> ExecutionDebugger: ...
+func cloud_params() -> Dictionary: ...           # Queen D-065 — 구름 발판 entity_id → 파라미터(P3-G 코드에 있음, 화면 박자 구슬용). 본문은 P3-L
 ## 다음 힌트 단계(1 → 2 → 3, 3 뒤는 3 유지). ok → value = HintDefinition(DATA_MODEL §7.8). 힌트가 없으면 failure(&"no_hint")
 func request_hint() -> Result: ...
 func get_hint_level() -> int: ...                # 이 세션 최고 단계(0 = 안 씀) → StageResult 입력
@@ -2506,6 +2507,7 @@ func bind_services(services: AppServices) -> void: ...        # 문장 카탈로
 func set_reduce_motion(on: bool) -> void: ...                   # UI_UX_SPEC §7.7
 func show_issues(issues: Array[ValidationIssue]) -> void: ...   # 실행 전 검증 표시(UI_UX_SPEC §6.7)
 func show_step_info(info: StepInfo) -> void: ...                # 한 단계 실행 중 블록 안 값·고른 분기(P3-H 연결)
+func show_variable_values(values: Dictionary) -> void: ...      # Queen D-065 C6-6 — 실행·한 단계 중 변수 값(variable_id → int), 끝난 뒤 유지, IDLE에서 비움. 본문은 P3-L
 
 # presentation/hud/board_overlay.gd — BoardFrame을 덮는 Control
 class_name BoardOverlay
