@@ -18,6 +18,7 @@ var _m: BlockView.Metrics = null
 var _header: HBoxContainer = null
 var _scroll: ScrollContainer = null
 var _list: VBoxContainer = null
+var _title: BlockView.FitLabel = null
 var _up: BlockView.Part = null
 var _down: BlockView.Part = null
 var _dimmed: bool = false
@@ -45,16 +46,9 @@ func _init() -> void:
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_header)
 	_header.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "blocks.svg", 32.0))
-	var title := Label.new()
-	title.text = "core.ui.palette.title"
-	title.theme_type_variation = &"MessageLabel"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.clip_text = true
-	_header.add_child(title)
-	_up = _scroll_button("up.svg", -1, "core.editor.tool.up")
-	_header.add_child(_up)
+	_title = BlockView.fit_label("core.ui.palette.title")       # 말줄임 없이 85 %까지 줄임 → 그래도 넘치면 줄바꿈(§9.1)
+	_title.name = "Title"
+	_header.add_child(_title)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Scroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -72,6 +66,10 @@ func _init() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(foot)
+	# ▲는 머리줄이 아니라 ▼ 옆(아래 띠)에 — Compact 팔레트 200에서 머리줄에 ▲(64)까지 두면 제목 칸이 48 px만 남는다(메모 N-F-20)
+	foot.add_theme_constant_override(&"separation", 12)
+	_up = _scroll_button("up.svg", -1, "core.editor.tool.up")
+	foot.add_child(_up)
 	_down = _scroll_button("down.svg", 1, "core.editor.tool.down")
 	foot.add_child(_down)
 
@@ -95,6 +93,17 @@ func _on_scroll_button(part: Control, event: InputEvent) -> void:
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		part.accept_event()
 		scroll_by(SCROLL_STEP * float(int((part as BlockView.Part).payload)))
+
+
+## 머리줄 제목(시험·코치 마크)
+func title_label() -> BlockView.FitLabel:
+	return _title
+
+
+## 타일이 보이게 스크롤(코치 마크 palette_block:<id> · 시험)
+func reveal_tile(t: Control) -> void:
+	if t != null and _scroll.is_ancestor_of(t):
+		_scroll.ensure_control_visible(t)
 
 
 func scroll_by(px: float) -> void:
@@ -145,10 +154,8 @@ func _group_head(key: String, icon: String) -> Control:
 	h.add_theme_constant_override(&"separation", 6)
 	if not icon.is_empty():
 		h.add_child(BlockView.icon_stone(icon, 20.0))
-	var l := Label.new()
-	l.text = key
-	l.theme_type_variation = &"CaptionLabel"
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var l: BlockView.FitLabel = BlockView.fit_label(key, &"CaptionLabel", 0, 2)
+	l.name = "Name"
 	h.add_child(l)
 	return h
 
@@ -173,19 +180,11 @@ func _tile(it: PaletteItem, registry: BlockRegistry, program: ProgramModel) -> B
 		label_key = BlockView.function_label(program, str(it.preset_params.get("function_id", "")))
 		icon = BlockView.preset_icon(label_key)
 	t.add_child(BlockView.icon_stone(icon, 24.0 if _m.compact else _m.icon * 0.8))
-	if _m.compact:
-		var two := TwoLineName.new()                               # Compact 2줄 허용(§5.9) — 띄어쓰기에서만 나눈다
-		two.theme_type_variation = &"MessageLabel"
-		two.add_theme_font_size_override(&"font_size", _m.font - 2)
-		two.add_theme_color_override(&"font_color", cs[2])
-		two.custom_minimum_size = Vector2(118.0, 0.0)
-		two.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		two.set_key(label_key)
-		t.add_child(two)
-	else:
-		var name_l: Label = BlockView.name_label(label_key, cs[2], _m.font)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		t.add_child(name_l)
+	# 이름 = 맞춤 라벨(§9.1 — 1줄 85 %까지, Compact는 띄어쓰기 2줄까지, 말줄임 없음 — 타일이 팔레트보다 넓어지지 않게)
+	var name_l: BlockView.FitLabel = BlockView.fit_label(label_key, &"MessageLabel", _m.font - (2 if _m.compact else 0), 2 if _m.compact else 1)
+	name_l.name = "Name"
+	name_l.add_theme_color_override(&"font_color", cs[2])
+	t.add_child(name_l)
 	if it.remaining >= 0:
 		t.add_child(BlockView.plain_label("×%d" % it.remaining, cs[2], UiTokens.FONT_CAPTION))
 	if not it.enabled:
@@ -264,37 +263,3 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventKey and key_handler.is_valid() and bool(key_handler.call(event)):
 		accept_event()
 
-
-## 이름이 한 줄에 안 들어가면 **띄어쓰기에서** 두 줄로(한글 음절 사이에서 끊지 않게 — 엔진 줄바꿈은 음절 사이도 끊는다).
-## 키를 쥐고 언어가 바뀌면 다시 그린다(LocText와 같은 방식 — 화면 코드는 번역된 문장을 저장하지 않는다).
-class TwoLineName:
-	extends Label
-	var _key: String = ""
-
-	func _init() -> void:
-		auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-	func set_key(key: String) -> void:
-		_key = key
-		_render()
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE:
-			_render()
-
-	func _render() -> void:
-		var t: String = tr(_key) if not _key.is_empty() else ""
-		var font: Font = get_theme_font(&"font")
-		var fs: int = get_theme_font_size(&"font_size")
-		var limit: float = custom_minimum_size.x
-		if font != null and limit > 0.0 and t.contains(" ") and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x > limit:
-			var best: int = -1
-			var mid: float = float(t.length()) * 0.5
-			for i: int in range(t.length()):
-				if t[i] == " " and (best < 0 or absf(float(i) - mid) < absf(float(best) - mid)):
-					best = i
-			if best >= 0:
-				t = t.substr(0, best) + "\n" + t.substr(best + 1)
-		text = t
