@@ -956,3 +956,135 @@ func test_single_time_source() -> void:
 	assert_str(_st(h3)).is_equal("ENDING")
 	assert_str(String(h3.ctrl.get_last_report().failure.code)).is_equal("time_limit")
 	assert_int(h3.world.count(&"apply_command")).is_equal(2)
+
+
+# ---------------------------------------------------------------------------------------------
+# 계획 ID 없는 확인(P3-E) — 실제 보드 대신 ScriptedWorld. 보드 의미가 필요한 같은 성질은 P3-G의 계획 ID가 실제 BoardSimulation으로 본다.
+
+## HeadlessRunner 상속 대역(MT-119 방식) — 월드만 ScriptedWorld로 바꾼다
+class ScriptedRunner:
+	extends HeadlessRunner
+	var world: ScriptedWorld = ScriptedWorld.new()
+
+	func _init(blocks: BlockRegistry, mechanics: MechanicRegistry) -> void:
+		super(blocks, mechanics)
+
+	func _make_world(_stage: StageDefinition) -> Result:
+		return Result.success(world)
+
+
+func _goal(satisfied: bool) -> GoalStatus:
+	var g := GoalStatus.new()
+	g.type = &"reach"
+	g.satisfied = satisfied
+	g.required = 1
+	g.current = 1 if satisfied else 0
+	return g
+
+
+func test_headless_runner_drives_controller_with_virtual_clock() -> void:
+	var runner := ScriptedRunner.new(_registry(), MechanicRegistry.new())
+	var rep: RunReport = runner.run(null, _pm([P.move(2), P.left()]), null)
+	assert_str(String(rep.ended_by)).is_equal("finished")
+	assert_object(rep.failure).is_null()
+	assert_int(rep.commands_executed).is_equal(3)
+	assert_str(String(rep.started_by)).is_equal("run")
+	# 시간: 루프 1번(advance 100) + 명령마다 명목 표현 시간 600 + 100(LIM-T6 ①·④) = 2200
+	assert_int(rep.duration_ms).is_equal(2200)
+	# 경계 "넘으면"(LIM-T7): 한도 2199 → time_limit, 2200 → 성공
+	var lim := ExecutionLimits.new()
+	lim.max_run_ms = 2199
+	var r2: RunReport = ScriptedRunner.new(_registry(), MechanicRegistry.new()).run(null, _pm([P.move(2), P.left()]), lim)
+	assert_str(String(r2.failure.code if r2.failure != null else &"")).is_equal("time_limit")
+	lim.max_run_ms = 2200
+	var r3: RunReport = ScriptedRunner.new(_registry(), MechanicRegistry.new()).run(null, _pm([P.move(2), P.left()]), lim)
+	assert_object(r3.failure).is_null()
+	# 기본 월드 만들기(BoardSimulation.from_stage)는 스테이지가 없으면 실행하지 않고 internal_error 보고서
+	var r4: RunReport = HeadlessRunner.new(_registry(), MechanicRegistry.new()).run(null, _pm([P.left()]), null)
+	assert_str(String(r4.ended_by)).is_equal("failed")
+	assert_str(String(r4.failure.code)).is_equal("internal_error")
+	assert_str(r4.failure.details).contains("world_unavailable")
+
+
+func test_instant_run_explores_from_current_board() -> void:
+	var rp := RecordingPresenter.new()
+	rp.auto_complete = true
+	var h := _harness(rp)
+	h.world.goal_script = [[_goal(true)]]
+	_prepare(h, [P.left()])
+	h.ctrl.instant_run(_pm([P.move(1)]))
+	assert_str(_st(h)).is_equal("RUNNING")
+	_tick(h)
+	assert_str(_st(h)).is_equal("EXPLORED")
+	assert_int(h.rec.concluded.size()).is_equal(0)                  # 결과 확정·연출 없음(IX-4)
+	assert_int(h.rp.count(&"present_outcome")).is_equal(0)
+	assert_int(h.rec.finished.size()).is_equal(1)
+	assert_array(h.rec.banners).is_equal([h.ctrl.get_generation()])
+	assert_array(h.rec.started).is_empty()                           # runs_total에 세지 않는다
+	var rep: RunReport = h.rec.finished[0]
+	assert_bool(rep.exploration).is_true()
+	assert_str(String(rep.started_by)).is_equal("instant")
+	assert_object(rep.failure).is_null()
+	# 이어서 한 번 더 — 보드·틱을 되돌리지 않는다(IX-3)
+	h.ctrl.instant_run(_pm([P.right()]))
+	_tick(h)
+	assert_int(h.world.commands).is_equal(2)
+	# Run 준비(prepare)는 처음 상태(틱 0)로(IX-R4)
+	_prepare(h, [P.left()])
+	assert_int(h.world.commands).is_equal(0)
+	assert_str(_st(h)).is_equal("IDLE")
+	# 종료 실패는 보통 실패 길 — run_concluded(exploration = true) 뒤 FAILED(IX-R6)
+	h.world.outcome_script = [_outcome(&"failed")]
+	h.ctrl.instant_run(_pm([P.move(1)]))
+	_tick(h)
+	assert_str(_st(h)).is_equal("FAILED")
+	assert_int(h.rec.concluded.size()).is_equal(1)
+	assert_bool(h.rec.concluded[0].exploration).is_true()
+	# FAILED에서 즉시 실행 = 자동 reset 뒤(떨어진 보코에서 이어 가지 않는다 — IX-R1)
+	var g: int = h.ctrl.get_generation()
+	h.ctrl.instant_run(_pm([P.wait()]))
+	assert_int(h.ctrl.get_generation()).is_equal(g + 2)
+	_tick(h)
+	assert_int(h.world.commands).is_equal(1)
+
+
+func test_goal_checks_with_scripted_goals() -> void:
+	# on_goals_met: 명령 결과마다 목표 확인 — 3번째에서 충족 → goals_met(4번째 단위 없음)
+	var rp := RecordingPresenter.new()
+	rp.auto_complete = true
+	var h := _harness(rp)
+	h.world.goal_script = [[_goal(false)], [_goal(false)], [_goal(true)]]
+	var opt := RunOptions.new()
+	opt.goal_evaluate = &"on_goals_met"
+	_prepare(h, [P.move(5)], [], null, opt)
+	h.ctrl.run()
+	_to_end(h)
+	assert_str(_st(h)).is_equal("SUCCEEDED")
+	assert_str(String(h.ctrl.get_last_report().ended_by)).is_equal("goals_met")
+	assert_int(h.world.count(&"apply_command")).is_equal(3)
+	# 기본(on_program_end): 중간 확인 없음 — 끝에서 미달이면 goals_not_met(ended_by = finished)
+	var h2 := _harness()
+	h2.world.goal_script = [[_goal(false)]]
+	_prepare(h2, [P.move(2)])
+	h2.ctrl.run()
+	_to_end(h2)
+	assert_str(_st(h2)).is_equal("FAILED")
+	var rep: RunReport = h2.ctrl.get_last_report()
+	assert_str(String(rep.ended_by)).is_equal("finished")
+	assert_str(String(rep.failure.code)).is_equal("goals_not_met")
+	assert_str(rep.failure.message_key).starts_with("core.fail.goals_not_met")
+	assert_int(h2.world.count(&"apply_command")).is_equal(2)
+	# repeat_forever 머리에서도 확인 — 들어가자마자 충족이면 명령 0개
+	var h3 := _harness()
+	h3.world.goal_script = [[_goal(true)]]
+	_prepare(h3, [P.forever([P.wait()])])
+	h3.ctrl.run()
+	_to_end(h3)
+	assert_str(String(h3.ctrl.get_last_report().ended_by)).is_equal("goals_met")
+	assert_int(h3.world.count(&"apply_command")).is_equal(0)
+	# 목표가 없는 대본(C-12)은 중간 확인으로 끝나지 않는다 — forever{wait}는 한도까지
+	var h4 := _harness()
+	_prepare(h4, [P.forever([P.wait()])])
+	h4.ctrl.run()
+	_to_end(h4)
+	assert_str(String(h4.ctrl.get_last_report().failure.code)).is_equal("command_limit")
