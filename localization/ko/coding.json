@@ -22,7 +22,7 @@
     "core.debug.sense.blocked.clear.cloud": "앞으로 가면 구름이 있어서 '아니요' (박자 {tick})",
     "core.debug.sense.blocked.door_closed": "앞에 닫힌 문이 있어서 '예'",
     "core.debug.sense.blocked.edge": "앞이 섬 끝이라서 '예'",
-    "core.debug.sense.blocked.height": "앞 칸 높이가 달라서 '예' — 점프로 갈 수 있을지도!",
+    "core.debug.sense.blocked.height": "앞 칸 높이가 달라서 '예' — 점프해 볼까?",
     "core.debug.sense.blocked.npc": "앞에 친구가 있어서 '예'",
     "core.debug.sense.blocked.obstacle": "앞에 바위가 있어서 '예'",
     "core.debug.sense.blocked.other": "앞으로 걸어갈 수 없어서 '예'",

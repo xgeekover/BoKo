@@ -1,4 +1,4 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.3, Phase 3 착수 계약)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.4, Phase 3 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -1326,7 +1326,7 @@ func get_default_legend() -> Dictionary: ...                  # DATA_MODEL §6.1
 | 6 | 그 밖(땅·목표·열린 문·펼친 다리·`tick + 1`에 `solid`인 구름 발판·보석·스위치·장치·컨베이어 …) | false | `clear` | — |
 
 - 이유: 반복 + 조건으로 길을 찾는 프로그램(`앞이 막혔으면 돌고 아니면 가기`)이 구멍·물로 걸어 들어가 떨어지지 않게 한다. 이름 "앞이 막혔나?"의 뜻을 설명 문구로 넓혀 둔다(§1.3: "걸어갈 수 없으면 '예'").
-- 높이 차는 `move`로는 못 가지만 `jump`로는 갈 수 있다 — 디버거가 `height`이면 "점프로 갈 수 있을지도 몰라!"를 덧붙인다(§9.3).
+- 높이 차는 `move`로는 못 가지만 `jump`로는 갈 수 있다 — 디버거가 `height`이면 "점프해 볼까?"를 덧붙인다(§9.3).
 - **감지와 다음 이동의 일치(SIM-S1)**: 감지 바로 뒤의 단위 명령이 `move_forward`이면(그 사이 `if`·반복 머리·계산은 틱을 쓰지 않는다) 그 이동의 앞 칸 판정(M1·M2·M5)은 감지와 **같은 틱의 같은 칸**을 본다 → `sense_blocked` = 아니요이면 그 이동은 앞 칸 때문에 막히거나 떨어지지 않고, 예이면 한 칸 제대로 가지 못한다(v1 메커닉 18종 기준 — 막힘 또는 떨어짐, 연료가 모자라면 그보다 먼저 `out_of_fuel`)(REQ-EXEC-904 수용 기준, 단위 테스트 SIM-T48). 단 **발밑**은 감지 대상이 아니다: 보코가 선 구름이 그 틱에 사라지면 이동 전에 `fell_void{vanish}`(SIM-TK ②) — 감지가 답하는 질문(앞 칸)과 다르다. 감지와 이동 사이에 다른 명령(예: `wait`)이 끼면 기준 틱이 달라지므로 다시 감지해야 한다.
 - 구름 발판 앞에서 "구름이 올 때까지 기다리기"는 `repeat_until(logic_not(sense_blocked)){wait}` 뒤 `move_forward` 꼴이 된다 — 감지가 `tick + 1`을 보므로 반복이 끝난 바로 다음 걸음에 구름이 있다. 이 반복은 박자가 바뀌어 `endless_loop`로 잘못 끊기지 않는다(§5.9 `tick mod L`).
 
@@ -1514,7 +1514,7 @@ DM §10.8 `TraceEntry = {seq, node_id, kind: enter|command|sense, sense_value}`�
 | 〃 (`void`·`water`·`edge`) | `sense.blocked.void` / `.water` / `.edge` | 앞이 구멍(물·섬 끝)이라서 '예' | A hole (water, the edge) is ahead, so: yes |
 | 〃 (`void`, `entity_id` = 구름 발판 — 다음 틱에 `gone`) | `sense.blocked.void.cloud` (`{tick}`) | 앞으로 가면 구름이 없어서 '예' (박자 {tick}) | If Boko steps now, the cloud will be gone, so: yes (beat {tick}) |
 | 〃 (`obstacle`·`npc`·`door_closed`) | `sense.blocked.obstacle` … | 앞에 바위(친구·닫힌 문)가 있어서 '예' | A rock (a friend, a closed door) is ahead, so: yes |
-| 〃 (`height`) | `sense.blocked.height` | 앞 칸 높이가 달라서 '예' — 점프로 갈 수 있을지도! | The next tile is higher or lower, so: yes — maybe jump? |
+| 〃 (`height`) | `sense.blocked.height` | 앞 칸 높이가 달라서 '예' — 점프해 볼까? | The next tile is higher or lower, so: yes — maybe jump? |
 | `sense_blocked` = 아니요 | `sense.blocked.clear` | 앞 칸으로 갈 수 있어서 '아니요' | The way is clear, so: no |
 | 〃 (`clear`, 앞 칸 = 다음 틱에 `solid`인 구름 발판) | `sense.blocked.clear.cloud` (`{tick}`) | 앞으로 가면 구름이 있어서 '아니요' (박자 {tick}) | If Boko steps now, the cloud will be there, so: no (beat {tick}) |
 | `sense_item` 예 / 아니요 | `sense.item.item_here` / `.no_item` | 발밑에 보석이 있어서 '예' / 발밑에 주울 것이 없어서 '아니요' | |
@@ -2165,6 +2165,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-12-07 | 0.4 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-3 즉시 실행 채택**(D-055 OD-15) — §6.1 상태 `EXPLORED`(enum 맨 뒤, 기존 순번 불변)·상태도, §6.2 전이 표에 `instant_run(p)` 열과 EXPLORED 행(IX-R1·IX-R4) + 내부 사건 "즉시 실행의 끝"(EXPLORED·`exploration_goals_reached`·`run_finished`, 실패는 보통 실패 길 — IX-2~4·IX-R2·R3를 옮김), §6.10 API(`instant_run`·`exploration_goals_reached` — ARCHITECTURE v0.9.5 §5.11과 같음), §6.11 `started_by = instant`·`exploration`, §11 머리·IX-3·§11.4 "채택" 표기, §12.3 · **C-7** §6.12 HeadlessRunner `_init(blocks, mechanics)`·상속 가능 · **C-12** §13.0 ScriptedWorld `evaluate_goals()` 기본 `[]`(목표 없음 → 끝 = 성공) + 선택적 목표 대본 · §14.2 U-CE-02·§14.3 DMP-8·§14.5 BP-CE-3 해소. 테스트 ID·이름·합계 241 불변 | P3-S(Queen 배정) |
 | 2026-12-07 | 0.4.2 | **Queen D-057 CR-19**(반영 P3-A(Queen 배정), Phase 3 단계 2): §1.3 ko 이름 `repeat_until` "~할 때까지 반복" → **"될 때까지 반복"**, `sense_goal` "목표에 도착했나?" → **"목표에 왔나?"**(UX-R12 이름 ≤ 8자) · "설명" 열 = 전문(`help`) · §1.5 글자 수 규칙(`desc` ≤ 30자 = 전문·첫 문장·줄인 문장 표 4개) · **Q-7** 함수 프리셋 이름 키 `core.func.preset_a~h`(ko·en `blocks.json`). 다른 절의 옛 이름 인용(§3.2 ED-R3·§9.3 표)과 BRIEF §4·UI_UX_SPEC §6.8·GAME_DESIGN W3 문서는 단계 6 정본 반영 몫(PHASE3_NOTES_A 요청). 블록 ID·`blocks.catalog.json` 값·테스트 ID·합계 불변 | P3-A(Queen 배정) |
 | 2026-12-07 | 0.4.3 | **Queen D-058 CR-E2**(Phase 3 단계 2 결정, P3-E N-E03·N-E04): §10.2 `cheer_key` 값 = `core.fail.cheer.{so_close, almost, its_ok}`(돌아가며)·`core.validate.cheer`(예약 이름 — 실패·검증 코드 아님), 변형 `tip_key` = 변형 키 + `.hint`. 테스트 ID·합계 불변 | Queen |
+| 2026-12-07 | 0.4.4 | **Queen D-058**(P3-V UX-A07 발견): §9.3 `sense.blocked.height` ko "…— 점프로 갈 수 있을지도!"(31자) → "…— 점프해 볼까?"(24자, UX-R13 한 문장 ≤ 30자), §8 해당 설명 줄 같게. en 그대로. 테스트 ID·합계 불변 | Queen |
 | 2026-12-07 | 0.4.1 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): **CR-1** §3.2 EditOp 모양(한 클래스·종류 14·정적 생성자 — "8종"은 셈 오류, 표 전부가 계약) · **CR-2** §3.9 ProgramChange · **CR-3** §3.4 DragSource·DropTarget · **CR-4** §9.3 ConditionExplanation · **CR-5** §9.4 StepInfo · **CR-6** §6.12·§7.3 InstantPresenter 생성자·`present_nominal_ms` · **CR-17** §8.2 MechanicRegistry · **CR-12~16** §13.0 대역 API(`call` → `call_fn`) · **Q-1** §11.3 IX-R6·§6.2(즉시 실행 실패 = 보통 실패 길, `run_concluded(exploration = true)`, EC-END1 예외 없음). 테스트 ID·합계 불변 | P3-S(Queen 배정) |
 
 ## 부록 A. REQ 추적표 (QD-5)
