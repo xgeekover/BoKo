@@ -147,6 +147,37 @@ func test_board_marks_redraw_only_when_the_path_changes() -> void:
 	await get_tree().process_frame
 
 
+## ⑤ 프로그램 영역 점 격자(§7.1)는 열 정렬이 끝난 **지금 스크롤 사각형**으로 그려진다 — 전에는 첫 그리기가 정렬 전 사각형으로 끝나 격자가 안 보이다가,
+## 화면을 숨겼다 다시 보이면 그제야 그려져 draw call이 ≈ +530 늘었다(측정 기록 2절 관찰). 사각형이 바뀌면(변수 띠가 나타남) 다시 만든다
+func test_program_grid_follows_the_scroll_rect() -> void:
+	await _d.open(self, PALETTE, P.main([P.move(1), P.jump()]))
+	await _d.frames(3)
+	var pav: ProgramAreaView = _d.editor.program_area
+	var sr: Rect2 = pav.scroll_rect_local()
+	assert_bool(sr.has_area()).is_true()
+	assert_object(pav.grid_rect()).is_equal(sr)
+	assert_int(pav.grid_dot_count()).is_equal(_dots_in(sr))
+	pav.variables_band.visible = true                          # 머리줄 아래 띠가 생기면 스크롤 사각형이 줄어든다
+	pav.variables_band.custom_minimum_size = Vector2(0.0, 48.0)
+	await _d.frames(3)
+	var sr2: Rect2 = pav.scroll_rect_local()
+	assert_bool(sr2.size.y < sr.size.y).is_true()
+	assert_object(pav.grid_rect()).is_equal(sr2)
+	assert_int(pav.grid_dot_count()).is_equal(_dots_in(sr2))
+
+
+static func _dots_in(sr: Rect2) -> int:
+	var n: int = 0
+	var y: float = sr.position.y + ProgramAreaView.GRID_STEP * 0.5
+	while y < sr.end.y:
+		var x: float = sr.position.x + ProgramAreaView.GRID_STEP * 0.5
+		while x < sr.end.x:
+			n += 1
+			x += ProgramAreaView.GRID_STEP
+		y += ProgramAreaView.GRID_STEP
+	return n
+
+
 ## ④ 제어 바: 같은 상태를 거듭 받으면 다시 배치하지 않지만(P3-J2) — 잠깐 바꾼 상태 칩 글(검증 실패 "아직 준비가 덜 됐어")은 다음 show_state가
 ## 같은 상태여도 되돌리고, 실행 중 둘째 줄(한 단계 정보)은 같은 "실행 중"을 다시 받아도 지운다
 func test_control_bar_same_state_still_restores_status_and_clears_detail() -> void:

@@ -40,6 +40,10 @@ var _title: BlockView.FitLabel = null
 var _locked: bool = false
 var _record_available: bool = true
 var _var_values: Dictionary = {}        # variable_id → [Label "= n", 처음 값] — show_variable_values(P3-H)
+# (P3-J2 — Queen D-067 K-Q3) 점 격자 = 삼각형 목록 하나(점마다 draw_circle이면 보이는 점 수 ≈ 700만큼 draw call). 스크롤 사각형이 바뀔 때만 다시 만든다
+var _grid_rect: Rect2 = Rect2()
+var _grid_points: PackedVector2Array = PackedVector2Array()
+var _grid_colors: PackedColorArray = PackedColorArray()
 
 
 ## 스크롤 내용 — 시작 발판 · main · 끝 발판 · 내 함수 머리 · functions를 위에서 아래로. 맨 바깥 레일(시작 점 → 끝 점)을 그린다.
@@ -144,6 +148,9 @@ func _init() -> void:
 	trash.visible = false
 	add_child(trash)
 	resized.connect(_place_overlays)
+	# 점 격자·베일은 스크롤 사각형을 따른다 — 그 사각형은 열(Column)이 정렬한 뒤(이 노드의 resized보다 늦게) 정해지므로 그때 다시(P3-J2: 전에는
+	# 첫 그리기가 정렬 전 사각형으로 끝나 점 격자가 안 보이다가, 화면을 숨겼다 다시 보이면 그제야 그려졌다 — 그때 draw call ≈ +530)
+	_scroll.item_rect_changed.connect(_on_scroll_rect_changed)
 
 
 func _make_header() -> Control:
@@ -416,6 +423,11 @@ func _place_overlays() -> void:
 	trash.position = sr.end - Vector2(TRASH + 12.0, TRASH + 12.0)
 
 
+func _on_scroll_rect_changed() -> void:
+	_place_overlays()
+	queue_redraw()
+
+
 ## 보이는 스크롤 사각형(이 노드 좌표)
 func scroll_rect_local() -> Rect2:
 	return Rect2(_col.position + _scroll.position, _scroll.size)
@@ -463,15 +475,39 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_style_box(BlockView.box(BlockView.PROGRAM_BG, UiTokens.BORDER_SOFT, 24.0, 0.0, 2.0), r)
 	var sr: Rect2 = scroll_rect_local()
+	if sr != _grid_rect:
+		_build_grid(sr)
+	if not _grid_points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array(), _grid_points, _grid_colors)
+	if has_focus():
+		BlockView.outline(self, r.grow(-2.0), UiTokens.INK, 3.0)
+
+
+## 점 격자(§7.1 program.grid — 24 px 간격 · 반지름 1.5) 삼각형 목록: 점 틀(CanvasBatch 원)을 칸마다 옮겨 붙인다
+func _build_grid(sr: Rect2) -> void:
+	_grid_rect = sr
+	var b := CanvasBatch.new()
+	var dot: Array = CanvasBatch.disc(1.5, 8)
 	var y: float = sr.position.y + GRID_STEP * 0.5
 	while y < sr.end.y:
 		var x: float = sr.position.x + GRID_STEP * 0.5
 		while x < sr.end.x:
-			draw_circle(Vector2(x, y), 1.5, BlockView.PROGRAM_GRID)
+			b.put(dot, Vector2(x, y), BlockView.PROGRAM_GRID)
 			x += GRID_STEP
 		y += GRID_STEP
-	if has_focus():
-		BlockView.outline(self, r.grow(-2.0), UiTokens.INK, 3.0)
+	_grid_points = b.points
+	_grid_colors = b.colors
+
+
+## 지금 점 격자의 점 수(시험·진단 — 그린 사각형 기준)
+func grid_dot_count() -> int:
+	var per: int = (CanvasBatch.disc(1.5, 8)[0] as PackedVector2Array).size()
+	return roundi(float(_grid_points.size()) / float(maxi(1, per)))
+
+
+## 지금 점 격자를 만든 스크롤 사각형(시험·진단)
+func grid_rect() -> Rect2:
+	return _grid_rect
 
 
 func _notification(what: int) -> void:
