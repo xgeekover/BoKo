@@ -51,6 +51,7 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	_build()
 	if board_frame != null and services != null:
 		board_frame.bind_services(services)
+		editor.bind_services(services)
 	_read_settings()
 	_load_stage()
 
@@ -130,13 +131,8 @@ func apply_layout() -> void:
 	board_frame.position = board.position
 	board_frame.size = board.size
 	var ed: Rect2 = _layout["editor"]
-	editor.position = ed.position
+	editor.position = ed.position                   # 편집기 안 두 열(P·L)은 편집기(P3-F)가 같은 §4.2 식으로 스스로 나눈다
 	editor.size = ed.size
-	if editor.has_method(&"apply_layout"):
-		# 편집기 안 두 열(§4.2 P·L) — 편집기 좌표로(P3-F가 이 이름을 구현하면 그대로 쓴다 — 메모 N-V 계약 제안)
-		var prog: Rect2 = _layout["program"]
-		var pal: Rect2 = _layout["palette"]
-		editor.call(&"apply_layout", mode, Rect2(prog.position - ed.position, prog.size), Rect2(pal.position - ed.position, pal.size))
 	board_frame.get_overlay().set_layout_mode(mode)
 
 
@@ -409,6 +405,7 @@ func _prepare() -> bool:
 	if ProgramValidator.has_errors(issues):
 		_show_validation(issues)
 		return false
+	editor.show_issues([] as Array[ValidationIssue])      # 지난 검증 표시 지우기
 	return true
 
 
@@ -630,12 +627,11 @@ func _on_exploration_goals(generation: int) -> void:
 		board_frame.get_overlay().show_banner("core.ui.banner.explore")
 
 
-## 검증 실패(§6.7): 실행 버튼 흔들림 + 상태 칩 "아직 준비가 덜 됐어"(core.validate.cheer) + 편집기의 첫 오류 말풍선(P3-F가 show_validation을 구현하면)
+## 검증 실패(§6.7): 실행 버튼 흔들림 + 상태 칩 "아직 준비가 덜 됐어"(core.validate.cheer) + 편집기의 오류 테두리·첫 오류 말풍선(BlockEditor.show_issues — P3-F)
 func _show_validation(issues: Array[ValidationIssue]) -> void:
 	control_bar.shake_run()
 	control_bar.show_status_key("core.validate.cheer")
-	if editor.has_method(&"show_validation"):
-		editor.call(&"show_validation", issues)
+	editor.show_issues(issues)
 
 
 func _headline_event(events: Array[SimulationEvent]) -> SimulationEvent:

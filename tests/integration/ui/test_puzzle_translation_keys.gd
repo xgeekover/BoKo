@@ -21,7 +21,8 @@ const RULES: Array = [
 	["^core\\.(goal|mechanic)\\.", "summary", 30, 64, true],
 	["^core\\.(dialog|ui)\\.([a-z_]+\\.)*title$|^core\\.settings\\.", "title", 10, 24, false],
 	["^core\\.dialog\\.[a-z_]+\\.body$", "dialog", 40, 90, true],
-	["^core\\.ui\\.(status|step|event|rhythm|banner|test_scene|loading)\\.", "line", 30, 64, true],
+	# 한 줄 안내(상태 칩·한 단계·사건·박자·배너·시험 씬·로딩 + 편집기 안 안내 줄: 빈 칸 안내·커서·블록 수 칩·다 쓴 블록 — WF-06 §5 글 그대로)
+	["^core\\.ui\\.(status|step|event|rhythm|banner|test_scene|loading|slot|cursor)\\.|^core\\.ui\\.(block_count|palette\\.limit_reached)$", "line", 30, 64, true],
 	["^core\\.(ui|dialog)\\.", "button", 6, 14, false],
 ]
 const PLACEHOLDER_CHARS: String = "00"
@@ -168,4 +169,7 @@ func test_limits_counting_rules() -> void:
 	assert_str(String(category_of("core.fail.fell_void.hint")[0])).is_equal("explain")
 	assert_str(String(category_of("core.ui.hint.title")[0])).is_equal("title")
 	assert_str(String(category_of("core.ui.status.running")[0])).is_equal("line")
+	assert_str(String(category_of("core.ui.block_count")[0])).is_equal("line")
+	assert_str(String(category_of("core.ui.program.title")[0])).is_equal("title")
+	assert_str(String(category_of("core.ui.instant.try")[0])).is_equal("button")
 	assert_array(category_of("unknown.ns.key")).is_empty()
