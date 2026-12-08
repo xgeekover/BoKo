@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## W1 오프닝 컷신 연결(P4-H — 계획 ID 없음): world.json hub.intro_cutscene "opening" + manifest scripts + scripts/opening_cutscene.gd(CutsceneHook,
 ## schedule 사슬)가 실제 허브에서 끝까지 돈다 · 건너뛰기 · 첫 진입 1회 · 다시 보기 · 훅을 쓸 수 없을 때 Core 기본 그림 카드 + 자막 키 차례(Q-P4-9) ·
 ## 컷신 배우 core.rig.tangly(Q-P4-18 — 컷신 동안만) · 움직임 줄이기 때 한 번 터지는 효과 건너뜀(UX-R20 · N-W08).
-## **실물**: WorldHubController + W1 허브 씬 + 제품 HookHost·ModuleScriptLoader(기본 스캐너 = P4-K 스텁)·CutsceneOverlay(허브가 직접 그린 것 —
+## **실물**: WorldHubController + W1 허브 씬 + 제품 HookHost·ModuleScriptLoader(기본 스캐너 = P4-K 실제 S-4 검사)·CutsceneOverlay(허브가 직접 그린 것 —
 ##   UIManager 등록은 P4-U)·실제 W1 모듈 등록(ResModuleSource)·ProgressionService.mark_world_entered·실제 카탈로그(ko).
 ## **대역**: TestServices(FakeClock — advance + HookHost.tick로 시간을 흘린다, InMemory 저장·MemoryLogSink).
 

@@ -142,6 +142,7 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	_args = args.duplicate()
 	_setup_called = true
 	_input = args.get("input", null) as InputManager
+	_adopt_given_hook_host()   # setup 안에서 한 번만 붙인다 — SceneManager는 부모가 있으면 다시 붙이지 않는다(P4-G CR-G2 ①)
 	if is_inside_tree() and not _entered:
 		_enter()
 
@@ -309,6 +310,7 @@ func _warm_hidden_meshes() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_npc_culling()
 	if _guide != null and _guide_left > 0.0:
 		_guide_left -= delta
 		if _guide_left <= 0.0:
@@ -893,8 +895,9 @@ func _object_at(marker_name: String, target: StringName, box: Vector3, radius: f
 func _place_player_at_arrival() -> void:
 	var anchor: String = String(_args.get("anchor", ""))
 	var marker: Node3D = _find(anchor) if anchor != "" and SchemaReader.is_marker_name(anchor) else null
-	if marker == null:
-		_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)
+	var spawn_name: String = _world.hub_player_spawn if _world != null and _world.hub_player_spawn != "" else SPAWN_MARKER
+	if marker == null or anchor == spawn_name:
+		_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)   # 비었거나 생성 지점이면 그 자리 그대로
 		return
 	var fwd: Vector3 = -marker.global_basis.z
 	fwd.y = 0.0
@@ -972,6 +975,36 @@ func _make_indicator() -> Label3D:
 	if f != null:
 		l.font = f
 	return l
+
+
+## args hook_host(SceneManager가 허브마다 만든 것)를 setup 안에서 이 허브 자식 `HookHost`로 — 이미 부모가 있으면 그대로(두 번 붙이지 않음)
+func _adopt_given_hook_host() -> void:
+	var given: HookHost = _args.get("hook_host", null) as HookHost
+	if given == null:
+		return
+	_hook_host = given
+	if given.get_parent() == null:
+		given.name = "HookHost"
+		add_child(given)
+
+
+## 화면 밖 NPC는 처리를 멈춘다(PERFORMANCE_PLAN OFF-2 · LK-T07): 카메라 시야(절두체) 밖 발 위치 = process_mode DISABLED, 안 = INHERIT.
+## 충돌·상호작용 영역은 NpcView가 DISABLE_MODE_KEEP_ACTIVE로 남긴다(보코가 등 뒤 NPC를 지나가지 않게). 컷신 동안은 모두 돈다(배우 이동 트윈)
+func _update_npc_culling() -> void:
+	if _npcs.is_empty() or _camera == null:
+		return
+	var cam: Camera3D = _camera.get_camera()
+	if cam == null or not cam.is_inside_tree():
+		return
+	var keep_all: bool = _busy == &"cutscene"
+	for k: Variant in _npcs.keys():
+		var npc: NpcView = _npcs[k] as NpcView
+		if npc == null or not npc.is_inside_tree():
+			continue
+		var on: bool = keep_all or cam.is_position_in_frustum(npc.global_position)
+		var mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		if npc.process_mode != mode:
+			npc.process_mode = mode
 
 
 func _attach_hook_host() -> void:

@@ -216,3 +216,43 @@ func test_first_entry_without_cutscene_shows_guide_for_five_seconds() -> void:
 	assert_bool(hub.is_guide_visible()).is_true()
 	hub.toggle_guide()
 	assert_bool(hub.is_guide_visible()).is_false()
+
+
+
+## PERFORMANCE_PLAN OFF-2(LK-T07 — P4-G CR-G2 ④): 카메라 시야 밖 NPC는 처리하지 않는다(can_process false), 안은 돈다. 충돌은 남는다. 컷신 동안은 모두 돈다
+func test_offscreen_npcs_stop_processing_but_keep_collision() -> void:
+	_services.progression.mark_world_entered(W1)
+	var hub: WorldHubController = _hub()
+	for i: int in range(3):
+		await get_tree().process_frame
+	var cam: Camera3D = hub.get_camera_controller().get_camera()
+	var off: Array[NpcView] = []
+	var on: Array[NpcView] = []
+	for id: StringName in hub.get_npc_ids():
+		var npc: NpcView = hub.get_npc(id)
+		if cam.is_position_in_frustum(npc.global_position):
+			on.append(npc)
+		else:
+			off.append(npc)
+	assert_int(off.size()).override_failure_message("생성 지점(북쪽을 봄)에서 솔 할머니는 등 뒤 — 시야 밖 NPC가 있어야 한다").is_greater(0)
+	assert_int(on.size()).is_greater(0)
+	for npc: NpcView in off:
+		assert_bool(npc.can_process()).override_failure_message("off-screen %s" % String(npc.npc_id)).is_false()
+		var body: StaticBody3D = npc.get_node(^"Body") as StaticBody3D
+		assert_int(body.disable_mode).is_equal(CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE)
+	for npc2: NpcView in on:
+		assert_bool(npc2.can_process()).is_true()
+	# 컷신 동안은 모두 돈다(배우 이동 트윈이 멈추지 않게)
+	assert_bool(hub.play_cutscene(&"opening", &"world_intro")).is_true()
+	await get_tree().process_frame
+	for id2: StringName in hub.get_npc_ids():
+		assert_bool(hub.get_npc(id2).can_process()).is_true()
+	hub.get_hook_host().skip_cutscene()
+
+
+## args anchor = 생성 지점 이름이면 그 자리 그대로(이어하기 기본 — last_location.anchor = PlayerSpawn)
+func test_arrival_anchor_equal_to_spawn_stays_on_spawn() -> void:
+	_services.progression.mark_world_entered(W1)
+	var hub: WorldHubController = _hub({"anchor": &"PlayerSpawn"})
+	await get_tree().process_frame
+	assert_float(hub.get_player().global_position.distance_to(hub.get_spawn_transform().origin)).is_less(0.6)

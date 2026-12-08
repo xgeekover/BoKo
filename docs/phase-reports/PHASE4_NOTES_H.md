@@ -12,7 +12,9 @@
 | 3 | 허브 컨트롤러 P4 · 탐험 HUD · 대화 상자 · 컷신 오버레이 · 모험섬 허브 마커·props·BakerySmoke | 끝 | 커밋 `3f73548` |
 | 4 | 오프닝 컷신 연결 한 커밋(스크립트 + world.json `intro_cutscene` + manifest `scripts`) | 끝 | 커밋 `f82ffc0` |
 | 5 | 시험(계획 ID 4 + ID 없는 시험 6 suite) · emote 이름 일치 · 문구 범주 맞춤 | 끝 | 커밋 `3e8de86` |
-| 6 | CI `--phase 4` · 창 화면 그림 · 보고 | 7절·9절 | |
+| 6 | CI `--phase 4` · 창 화면 그림 · 보고 | 7절·9절 | 커밋 `e3992cc` |
+| 7 | main 병합(P4-M CLI · P4-K 스캐너 본문) → 실제 스캐너·FULL로 모험섬 확인 · 오프닝 자막 키를 글자 그대로(LOC_UNUSED_KEY 경고 0) | 끝 | 병합 `4048b0e` |
+| 8 | **P4-G CR-G2**(Queen이 넘김): HookHost 한 번만 붙이기 · release_all 두 번 안전 · 도착 앵커 · 화면 밖 NPC 처리 중지(OFF-2) · 허브마다 새 HookHost여도 끈 훅이 이어짐 | 끝 | 10절 |
 | — | OD-11 섬 탐험 마우스 클릭 이동(여유 몫) | 못 함 → P6 | 게이트 항목 아님(D-073) |
 
 ## 2. 만든 것 · 바꾼 것
@@ -60,7 +62,7 @@
 | N-H16 | 제안 JSON의 GrassPatchesSmall 자식 `g1`~`g5` → `Gs1`~`Gs5`(허브 씬도) | 마커 이름 규칙 `^[A-Z]…`. 제안 파일은 단계 3에 내 소유 |
 | N-H17 | 첫 진입 판정은 허브가 한다(진입 흐름에서 `mark_world_entered` — 참일 때만 오프닝) | 이 함수는 두 번째부터 false — 흐름 쪽(G)이 먼저 부르면 오프닝이 안 나온다. 변경 요청 CR-H2 |
 | N-H18 | 진입 흐름 = 한 프레임 뒤 | SceneManager가 같은 프레임에 탐험 HUD를 붙이면 모달을 UIManager로 연다 |
-| N-H19 | 진행 스냅샷(다음 진입 때 `on_progress_changed`)은 HookHost 인스턴스에 둔다 | 조립 루트가 HookHost 하나를 오래 쥐면 동작. 허브마다 새로 만들면 진행 변화 훅이 불리지 않는다(CR-H2) |
+| N-H19 | 진행 스냅샷(다음 진입 때 `on_progress_changed`)·끈 훅 기록 = 실행 범위 상태(AppServices 메타 `boko_hook_run_state`) | G가 허브마다 HookHost를 새로 만든다(CR-G2) — 그래도 이어지게. 정본에 없는 저장 자리(메모리만) |
 | N-H20 | 허브 훅 `show_bubble` = 대상 머리 위 Label3D(3 s, 대기열 8) | 실사용 P6(W1 허브 연출 훅 없음) |
 
 ## 4. 실제로 돌린 명령과 결과
@@ -80,13 +82,13 @@
 | 시험 | 대역 | 실물 |
 |---|---|---|
 | MT-095·096·098·099 | FakeClock(훅이 앞으로 돌려 600 ms·60 ms 호출을 흉내) · 엔진 오류 수 = suite의 셈(훅이 늘려 런타임 오류를 흉내 — 진짜 스크립트 오류는 GdUnit이 시험 실패로 잡음) · 훅 = suite 안 내부 클래스(가짜 로더가 script_id로 돌려줌) · 레지스트리의 manifest scripts·허브 훅 칸을 메모리에서 바꿈 | HookHost·파사드 구현·허브 컨트롤러·모험섬 허브 씬·모듈 등록·카탈로그 |
-| 로더 순서·거부 | 스캐너 결과 = 시험이 넣은 Callable(**P4-K 본문 전이라 실제 스캐너는 스텁 — 빈 목록**) · 견본 훅 4개(`.gdignore` 폴더) | 로더·규칙 파일·기반 클래스·실제 오프닝 스크립트(기본 스캐너 경로 = 스텁) |
+| 로더 순서·거부 | 스캐너 결과 = 시험이 넣은 Callable(거부 경로를 정적 초기화 표지 견본으로 보려고) · 견본 훅 4개(`.gdignore` 폴더). 기본 스캐너 경로 시험은 main 병합(`4048b0e`) 뒤 **P4-K 실제 S-4 검사**로 돈다(그 전 실행 `e3992cc`까지는 스텁 — 빈 목록) | 로더·규칙 파일·기반 클래스·실제 오프닝 스크립트(기본 스캐너 경로 = 스텁) |
 | 오프닝·허브·화면 | FakeClock(advance + tick) · InMemory 저장 · MemoryLogSink · 진행은 SaveData 칸을 직접 채움 · 대체 카드 시험은 manifest scripts를 비움 · 효과 시험은 가짜 로더 | 실제 오프닝 스크립트·허브·HUD·대화 상자·컷신 띠·MissionService·ProgressionService |
 
 ## 6. 변경 요청
 
 - **CR-H1(P4-U — UIManager 화면 표)**: `explore_hud` = 화면(SCREENS), `dialogue`·`cutscene` = 모달(MODALS) 권장(허브가 HUD의 `open_overlay`로 연다 — SCREENS에 있으면 push, 아니면 open_modal). 경로·args는 단계 0 표 그대로. 화면 순회(ui_tour)에서 `cutscene`·`dialogue`를 args 없이 열면 빈 자막·대사로 그려진다(오류 없음).
-- **CR-H2(P4-G — HUB 경로·조립 루트)**: ① HUB args에 `world`·`world_id`·`anchor` + 모듈 entry_scene을 `content_scene`(PackedScene — S5 확인 뒤) 또는 `HubContent` 자식으로 미리 ② `hook_host` = 조립 루트가 만든 **하나를 계속**(허브가 부모가 없으면 자식으로 붙임 — 진행 스냅샷·끈 훅 기록이 이어진다) ③ 탐험 HUD(`explore_hud {world_id}`)는 콘텐츠와 같은 프레임에 ④ **`mark_world_entered`는 부르지 말 것**(허브 진입 흐름이 부른다 — N-H17) ⑤ S2에서 콘텐츠 `teardown()`(HookHost 정리) ⑥ 다시 보기(월드맵 「이야기 다시 보기」) = HUB route args `{"play_cutscene": <script_id>}`(진행 불변) ⑦ 미션 끝 `outro_mission`은 이미 Route.args — 그대로 받는다.
+- **CR-H2(P4-G — HUB 경로·조립 루트)**: ① HUB args에 `world`·`world_id`·`anchor` + 모듈 entry_scene을 `content_scene`(PackedScene — S5 확인 뒤) 또는 `HubContent` 자식으로 미리 ② `hook_host` = 허브마다 새로 만들어도 된다(CR-G2 반영 — 실행 범위 상태는 services 메타, 10절). 허브가 setup 안에서 자식으로 붙인다 ③ 탐험 HUD(`explore_hud {world_id}`)는 콘텐츠와 같은 프레임에 ④ **`mark_world_entered`는 부르지 말 것**(허브 진입 흐름이 부른다 — N-H17) ⑤ S2에서 콘텐츠 `teardown()`(HookHost 정리) ⑥ 다시 보기(월드맵 「이야기 다시 보기」) = HUB route args `{"play_cutscene": <script_id>}`(진행 불변) ⑦ 미션 끝 `outro_mission`은 이미 Route.args — 그대로 받는다.
 - **CR-H3(P4-R — 미션 패널)**: 허브가 대화 끝에 `mission_panel {offer: MissionOffer, mode: &"offer", stage_id: offer.next_stage_id}`를 HUD(UIManager)로 연다. 「시작!」 = 패널 몫(수락·스테이지 진입).
 - **CR-H4(P4-D/Queen — text_limits.json)**: `^core\.ui\.hub\.` 행(범주 line — HUD 카드·말풍선, WF-04)을 더하면 N-H14의 `core.ui.status.hub_*` 5키를 `core.ui.hub.*`로 되돌릴 수 있다(UI_UX_SPEC WF-04 키 이름과 맞춤). 그때까지 지금 이름.
 - **CR-H5(Queen — 정본 문구)**: 데이터 문서 8.2.2 고정 마커에 WindRoadGate(정거장 — 없으면 없음) · 구조 문서 5.12.4 HookHost "보조" 줄(N-H01·N-H02) · 게임 문서 4.1.4절 NPC 표시 기호를 WF-04와 하나로(N-H10).
@@ -95,7 +97,24 @@
 
 ## 7. CI
 
-(실행 뒤 채움)
+- run `20261208T113950Z-3e8de86-d21y`(1회차): V10만 내 몫 실패 — CI가 도는 중에 캡처 도구 파일을 만들어 걷기 수(526)가 C2(525)와 어긋남(커밋 뒤 재실행으로 해소).
+- run `20261208T115705Z-e3992cc-3c00`(커밋 `e3992cc`, 깨끗한 트리 — main 병합 전): `CI_VERDICT RESULT: FAIL failed_checks=10` = M1~M7·S1(그 가지엔 모듈 CLI 없음) · R1(missing 105 = 다른 작업자 몫, **내 4 ID 없음**) · R3(창 모드 9 미실행). testcase 1,221 · V6 xml = static · failed 0 · L1·T1·PI·V3·V10·R4·G1 pass. **MT-095·096·098·099 실행·통과.**
+- main 병합(`4048b0e`) 뒤 `tools/ci/check_modules.sh --all --profile full`: `MODULE_VALIDATOR RESULT: PASS modules=1 … errors=0 warnings=0 stages_solved=12`(실제 S-4 스캐너 + 훅 probe — 오프닝 스크립트 통과). 병합 직후 첫 FULL은 경고 6(LOC_UNUSED_KEY — 자막 키를 `상수 + "n"`으로 이어 붙여 검사기가 못 봄) → 스크립트에 키를 글자 그대로 적어 0.
+- 마지막 실행(CR-G2 반영 커밋): 11절.
+
+## 10. P4-G CR-G2 반영(Queen이 단계 3 중 넘김)
+
+| # | 요청 | 한 것 | 시험 |
+|---|---|---|---|
+| ① | HookHost는 허브에 한 번만 붙는다 | 허브 setup 안에서 args `hook_host`를 부모가 없을 때만 자식 `HookHost`로(트리에 붙기 전). 진입 때 다시 붙이지 않음 | `tests/integration/hooks/test_hook_host_lifecycle.gd` 1 |
+| ② | `release_all` 두 번 안전 | 정리한 뒤 표시를 두고, 다음 허브 진입 전까지 다시 불리면 아무것도 하지 않음(허브 teardown · SceneManager S2 · 허브 `_exit_tree`가 모두 불러도 on_hub_exiting 1번) | 같은 파일 2 |
+| ③ | 도착 앵커 | args `anchor` = 그 마커 앞 1.6 m에서 마커 쪽을 봄(NPC·게시판). **생성 지점 이름이면 그 자리 그대로**(last_location 기본 PlayerSpawn), 비면 생성 지점 | `test_w1_hub.gd` 도착 2 |
+| ④ | 화면 밖 NPC 처리 중지(OFF-2 · LK-T07) | 허브가 매 프레임 카메라 절두체로 NPC 발 위치를 보고 밖 = `process_mode` DISABLED(`can_process` false), 안 = INHERIT. 충돌·상호작용 영역은 DISABLE_MODE_KEEP_ACTIVE(등 뒤 NPC를 지나가지 않게). 컷신 동안은 모두 돈다(배우 이동 트윈) | `test_w1_hub.gd` 화면 밖 NPC(생성 지점에서 솔 할머니 = 밖) |
+| ⑤ | 모험섬 NPC = world.json `hub_anchor` | 이미(2절) | `test_w1_hub.gd` 1 |
+| 더함 | 허브마다 새 HookHost | "이번 실행 동안 다시 시도하지 않음"(끈 훅)·진행 스냅샷(on_progress_changed)을 AppServices 메타(`boko_hook_run_state`)에 둔다 — 실행(services) 하나에 하나, 시험마다 새 services면 새로 | lifecycle 3 |
+
+- N-H19 정정: 진행 스냅샷·끈 훅은 HookHost 인스턴스가 아니라 실행 범위(위) — CR-H2 ②("하나를 계속")는 철회, G 방식(허브마다 새로) 그대로 동작.
+- 창 모드 `tests/ui/test_explore_scenarios.gd`(시험 허브 NPC 상호작용 — 처리 중지가 닿을 수 있는 곳)를 `run_tests.sh --windowed`로 돌렸으나 "창 실행 대기"(GdUnit 창이 그리지 못함 — 30 프레임 0) — 판정 못 함. 같은 장면의 headless 회귀(`tests/unit/presentation/explore` 전부)는 통과. 상호작용 대상은 보코 앞(화면 안)이라 처리 중지 대상이 아니다.
 
 ## 8. Queen 결정 요청
 

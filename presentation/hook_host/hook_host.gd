@@ -41,6 +41,9 @@ const CODE_LOAD_FAILED: StringName = &"HOOK_LOAD_FAILED"
 const CODE_RUNTIME_ERROR: StringName = &"HOOK_RUNTIME_ERROR"
 const CODE_TIMEOUT: StringName = &"HOOK_TIMEOUT"
 const CODE_REJECTED: StringName = &"HOOK_FACADE_REJECTED"
+## 실행 범위 상태(끈 훅 · 진행 스냅샷)를 AppServices 메타에 둔다 — SceneManager가 허브마다 HookHost를 새로 만들어도(P4-G CR-G2)
+## "이번 실행 동안 다시 시도하지 않음"(MODULE_SYSTEM §6.2)·on_progress_changed 판단이 이어진다. services가 없으면 이 노드 안에만
+const RUN_STATE_META: StringName = &"boko_hook_run_state"
 
 var _services: AppServices = null
 var _loader: ModuleScriptLoader = null
@@ -52,12 +55,13 @@ var _dialogue: HookSession = null
 var _cutscene_view: CutsceneOverlay = null
 var _dialogue_view: DialogueBox = null
 var _hooks: Dictionary = {}               # "<module_id>/<script_id>" → ModuleScriptHook(월드에 있는 동안 재사용)
-var _disabled: Dictionary = {}            # "<module_id>/<script_id>" → code(이번 실행 동안 다시 부르지 않음)
+var _disabled: Dictionary = {}            # "<module_id>/<script_id>" → code(이번 실행 동안 다시 부르지 않음 — 실행 범위 상태, 아래)
 var _timers: Array[Dictionary] = []       # {session, due, callable, core: bool, seq}
 var _seq: int = 0
 var _pause_offset: int = 0
 var _paused_at: int = -1
-var _last_progress: Dictionary = {}       # world_id → HubProgressView 사전(다음 진입 때 on_progress_changed 판단)
+var _last_progress: Dictionary = {}       # world_id → HubProgressView 사전(다음 진입 때 on_progress_changed 판단 — 실행 범위 상태)
+var _released: bool = false
 var _bubble_queue: Array[Dictionary] = []
 var _bubble_node: Label3D = null
 var _call_log: Array[Dictionary] = []     # {script_id, method, ms} — 시험·진단
@@ -70,6 +74,7 @@ func _init() -> void:
 
 func setup(services: AppServices, loader: ModuleScriptLoader) -> void:
 	_services = services
+	_bind_run_state()
 	_loader = loader
 	if _loader == null:
 		_loader = ModuleScriptLoader.new()
@@ -98,6 +103,7 @@ func _notification(what: int) -> void:
 # ------------------------------------------------------------------------------------------------ 허브
 ## 허브 씬이 트리에 붙고 마커 배치가 끝난 직후 1회(world.json hub.presentation_hook). hub_root = WorldHubController(또는 마커만 있는 허브 씬)
 func run_hub_entered(world: WorldDefinition, hub_root: Node3D) -> void:
+	_released = false
 	_bind_hub(hub_root)
 	if world == null:
 		return
@@ -216,6 +222,9 @@ func set_dialogue_view(view: DialogueBox) -> void:
 # ------------------------------------------------------------------------------------------------ 정리·시간
 ## 씬을 떠날 때: 허브 훅 on_hub_exiting → 모든 파사드 무효화 · 예약 취소 · 훅 참조 해제 · 스크립트 캐시 비움(world 범위)
 func release_all() -> void:
+	if _released and _cutscene == null and _dialogue == null and _hub_session == null:
+		return   # 두 번째부터는 아무것도 하지 않는다(허브 teardown과 SceneManager S2가 둘 다 부른다 — CR-G2)
+	_released = true
 	if _cutscene != null:
 		_finish_cutscene(_cutscene, true)
 	if _dialogue != null:
@@ -479,6 +488,20 @@ func facade_focus_camera(session: HookSession, actor: StringName) -> bool:
 
 
 # ------------------------------------------------------------------------------------------------ 내부: 세션·훅
+func _bind_run_state() -> void:
+	if _services == null:
+		return
+	if not _services.has_meta(RUN_STATE_META):
+		_services.set_meta(RUN_STATE_META, {"disabled": {}, "progress": {}})
+	var state: Dictionary = _services.get_meta(RUN_STATE_META) as Dictionary
+	_disabled = state["disabled"] as Dictionary
+	_last_progress = state["progress"] as Dictionary
+
+
+func is_released() -> bool:
+	return _released
+
+
 func _bind_hub(hub_root: Node3D) -> void:
 	_hub = hub_root as WorldHubController
 	if _hub != null:

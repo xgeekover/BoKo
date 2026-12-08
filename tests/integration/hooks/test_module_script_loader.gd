@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 ## ModuleScriptLoader 순서·거부 경로(P4-H — 계획 ID 없음, ARCHITECTURE §5.12.4 · MODULE_SYSTEM §6.3 · BRIEF §8 B2).
 ## 핵심: **텍스트 검사(ScriptSourceScanner) 통과 뒤에만 load()** — 거부된 스크립트는 로드되지 않는다(정적 초기화 표지 0).
 ## **실물**: 제품 ModuleScriptLoader · 실제 규칙 파일(core/data/modules/module_script_rules.json) · 훅 기반 클래스 · 실제 W1 오프닝 스크립트.
-## **대역**: 스캐너 결과 = 시험이 넣는 Callable(가짜 — P4-K 본문이 병합되기 전이라 ScriptSourceScanner.scan은 스텁(빈 목록). K 병합 뒤 Queen이
-##   실제 스캐너로 다시 돌린다 — 마지막 시험이 기본 스캐너 경로를 쓴다). 견본 훅 = tests/integration/hooks/fixtures/hook_mod/scripts/*.gd
+## **대역**: 스캐너 결과 = 시험이 넣는 Callable(가짜 — "거부되면 로드 안 함"을 표지 있는 견본으로 보려고. 마지막 시험은 기본 스캐너 경로 =
+##   P4-K 실제 S-4 검사(main 병합 4048b0e 뒤)). 견본 훅 = tests/integration/hooks/fixtures/hook_mod/scripts/*.gd
 ##   (.gdignore 폴더 — GdUnit 찾기·가져오기가 로드하지 않고 이 로더만 로드한다).
 
 const FIXTURE_ROOT: String = "res://tests/integration/hooks/fixtures/hook_mod"
@@ -136,7 +136,7 @@ func test_checked_script_is_cached_and_each_call_gets_a_new_instance() -> void:
 	assert_str(String(a.get_hook_kind())).is_equal("cutscene")
 
 
-## 실제 W1 오프닝 스크립트 — 기본 스캐너 경로(지금 P4-K 스텁 = 빈 목록. K 병합 뒤 실제 S-4 검사로 같은 시험이 다시 돈다)
+## 실제 W1 오프닝 스크립트 — 기본 스캐너 경로(P4-K 실제 S-4 검사 — 위반 0이어야 로드된다)
 func test_real_w1_opening_script_loads_through_the_default_scanner() -> void:
 	var j := JSON.new()
 	j.parse(FileAccess.get_file_as_string(W1_ROOT + "/manifest.json"))
@@ -149,7 +149,7 @@ func test_real_w1_opening_script_loads_through_the_default_scanner() -> void:
 	assert_object(hook).override_failure_message(str(loader.last_failure())).is_not_null()
 	assert_bool(hook is CutsceneHook).is_true()
 	assert_array(loader.get_scanned_paths()).is_equal(PackedStringArray([W1_ROOT + "/scripts/opening_cutscene.gd"]))
-	# 기본 스캐너가 직접 본 결과(스텁이면 빈 목록 — 메모에 "스텁" 표시)
+	# 기본 스캐너(P4-K 본문)가 직접 본 결과 = 위반 0
 	var direct: Array[SchemaIssue] = ScriptSourceScanner.scan(FileAccess.get_file_as_string(W1_ROOT + "/scripts/opening_cutscene.gd"),
 			_rules)
 	assert_array(direct).is_empty()
