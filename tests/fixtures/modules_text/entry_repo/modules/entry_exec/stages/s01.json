@@ -1,0 +1,101 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "entry_exec.s01",
+  "mission_id": "entry_exec.m01",
+  "kind": "tutorial",
+  "title_key": "entry_exec.stage.s01.title",
+  "briefing_key": "entry_exec.stage.s01.briefing",
+  "learning": {
+    "objectives": [
+      "entry_exec.obj_repeat"
+    ],
+    "concepts": [
+      "loops"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      3,
+      1
+    ],
+    "tiles": [
+      "..."
+    ]
+  },
+  "entities": [],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          2,
+          0
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward"
+    ]
+  },
+  "par": {
+    "blocks": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "entry_exec.stage.s01.hint.1"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 3,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n1"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n2"
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 2,
+        "commands_executed": 2
+      }
+    }
+  ],
+  "success_key": "entry_exec.stage.s01.success"
+}

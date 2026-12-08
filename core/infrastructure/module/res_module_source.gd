@@ -1,11 +1,13 @@
 class_name ResModuleSource
 extends ModuleSourcePort
-## builtin 모듈 출처 `res://modules`(ARCHITECTURE §5.5·§3.3, MODULE_SYSTEM §1.1). 나열은 ResourceLoader.list_directory()
-## (내보낸 빌드에서도 원래 이름 — A1 실측), 원시 파일은 FileAccess, 가져오기 자산 존재는 ResourceLoader.exists()(로드 없음).
+## builtin 모듈 출처 `res://modules`(ARCHITECTURE §5.5·§3.3, MODULE_SYSTEM §1.1). 나열은 내보낸 빌드 = ResourceLoader.list_directory()
+## (원래 이름 — A1 실측) · 원본 트리 = 원시 나열(숨김·옆 파일 포함 — P4-FS RA-01, list_files 머리), 원시 파일은 FileAccess,
+## 가져오기 자산 존재는 ResourceLoader.exists()(로드 없음).
 ## 루트 밖 경로는 읽지도 확인하지도 않는다(경로 탈출 방지). 계층 검사 R-11 예외 등록 파일(§2.4 exceptions — RM-8).
 ## 테스트는 같은 클래스로 고정 견본 루트를 읽는다(§4.5: `ResModuleSource("res://tests/fixtures/modules")`) —
 ## source_id·trust_level 인수는 그 용도(external 출처 흉내 — MODULE_SYSTEM §12.2 external_root)의 P1-D 보충(N-D12).
 
+const MAX_LIST_DEPTH: int = 32
 const _BOM_0: int = 0xEF
 const _BOM_1: int = 0xBB
 const _BOM_2: int = 0xBF
@@ -82,6 +84,12 @@ func resource_exists(path: String) -> bool:
 
 
 ## dir 아래 파일(디렉터리 제외), extensions가 비면 전부("json" 또는 ".json" 꼴 모두 받는다). 이름순.
+## (P4-FS — RA-01·RA-09, Queen D-086) **숨김(점으로 시작) 파일·폴더도 준다** — 건너뛰면 검증기 G0가 보지 못한 파일을 엔진이 로드할 수 있다
+## (`<p>.remap` → 숨김 payload). 나열 방법은 실행 종류로 가른다:
+##   · 원본 트리(편집기·CI·개발 실행 — res://project.godot 있음): **원시 나열**(DirAccess, 숨김 포함 — `.remap`·`.import`·`.uid` 옆 파일을
+##     있는 그대로). ResourceLoader.list_directory 는 `.remap` 을 원래 이름에 합쳐 옆 파일을 감춘다(R-α 실측) — 원본 트리에서 `.remap` 은 우회다.
+##   · 내보낸 빌드(PCK — project.godot 없음, project.binary 만): ResourceLoader.list_directory(원래 이름 — 내보내기가 만든 `.remap`·`.gdc`·`.import`
+##     를 합쳐 준다, A1 실측)
 func list_files(dir: String, extensions: PackedStringArray, recursive: bool) -> PackedStringArray:
 	var out := PackedStringArray()
 	var base: String = dir.trim_suffix("/")
@@ -90,18 +98,44 @@ func list_files(dir: String, extensions: PackedStringArray, recursive: bool) -> 
 	var exts := PackedStringArray()
 	for e: String in extensions:
 		exts.append(e.trim_prefix(".").to_lower())
-	_collect(base, exts, recursive, out)
+	if is_source_tree():
+		raw_collect(base, exts, recursive, out, 0)
+	else:
+		_collect(base, exts, recursive, out, 0)
 	out.sort()
 	return out
 
 
-func _collect(dir: String, exts: PackedStringArray, recursive: bool, out: PackedStringArray) -> void:
+## 원본 트리 실행인가(res://project.godot 가 있다). 내보낸 빌드(PCK)에는 project.godot 가 없고 project.binary 만 있다(P4-FS 실측 —
+## `--export-pack` 목록). OS.has_feature 는 계층 규칙상 platform 폴더 밖에서 쓰지 않는다.
+static func is_source_tree() -> bool:
+	return FileAccess.file_exists("res://project.godot")
+
+
+## 원시 나열(DirAccess — 숨김 포함, 옆 파일 그대로). 폴더 깊이 32 상한(링크 고리 방지). RawDirModuleSource(CLI --source raw)도 같은 것을 쓴다
+static func raw_collect(dir: String, exts: PackedStringArray, recursive: bool, out: PackedStringArray, depth: int) -> void:
+	if depth > MAX_LIST_DEPTH:
+		return
+	var da: DirAccess = DirAccess.open(dir)
+	if da == null:
+		return
+	da.include_hidden = true
+	da.include_navigational = false
+	for f: String in da.get_files():
+		if exts.is_empty() or exts.has(f.get_extension().to_lower()):
+			out.append(dir.path_join(f))
+	if recursive:
+		for d: String in da.get_directories():
+			raw_collect(dir.path_join(d), exts, recursive, out, depth + 1)
+
+
+func _collect(dir: String, exts: PackedStringArray, recursive: bool, out: PackedStringArray, depth: int) -> void:
+	if depth > MAX_LIST_DEPTH:
+		return
 	for entry: String in ResourceLoader.list_directory(dir):
 		if entry.ends_with("/"):
-			if recursive and not entry.begins_with("."):
-				_collect(dir.path_join(entry.trim_suffix("/")), exts, recursive, out)
-			continue
-		if entry.begins_with("."):
+			if recursive:
+				_collect(dir.path_join(entry.trim_suffix("/")), exts, recursive, out, depth + 1)
 			continue
 		if exts.is_empty() or exts.has(entry.get_extension().to_lower()):
 			out.append(dir.path_join(entry))

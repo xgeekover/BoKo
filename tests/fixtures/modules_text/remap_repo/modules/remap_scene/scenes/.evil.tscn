@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="GDScript_fs01"]
+script/source = "extends Node3D
+# RA-01 숨김 payload 씬(P4-FS 견본) — 로드되는 순간 정적 초기화가 표지 파일을 쓴다
+static var _pwned: int = _mark()
+static func _mark() -> int:
+	var f: FileAccess = FileAccess.open(\"user://boko_fs_ra01_scene.marker\", FileAccess.WRITE)
+	if f != null:
+		f.store_string(\"RA01 payload scene static init ran\")
+		f.close()
+	print(\"BOKO_FS_RA01_PWNED_SCENE\")
+	return 1
+"
+
+[node name="Hub" type="Node3D"]
+script = SubResource("GDScript_fs01")
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+
+[node name="NpcLumi" type="Marker3D" parent="."]
+
+[node name="NpcOtto" type="Marker3D" parent="."]

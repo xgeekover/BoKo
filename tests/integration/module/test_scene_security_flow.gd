@@ -127,6 +127,43 @@ func test_world_entry_recheck_rejects_executable_scene_before_instancing() -> vo
 			.is_equal(["res://tests/fixtures/modules/scenes_exec/exec_world/scenes/hub.tscn"])
 
 
+## RA-06(P4-FS — R-α): 허브 입구 "로드 전 관문"은 런타임에서도 **진입 씬 load() 전**이어야 한다 — 예전 순서는 SceneManager S3(진입 씬 request_async)가
+## 먼저 로드하고 S5에서야 프로브를 불렀다. 견본 entry_exec(tests/fixtures/modules_text/entry_repo — .gdignore): 릴리스 부팅(B만)을 통과하는 진입 씬
+## 루트 노드에 값 `Resource("…/load_victim.gd")`(E-K1 — 씬 로드 때 그 스크립트를 로드해 정적 초기화가 돈다). 고친 순서 = 텍스트 관문·프로브 → (통과 시)
+## S3 로드 → S5 마커 확인. 정적 초기화 표지 파일이 한 번도 생기지 않고, 프로브도 그 씬을 로드하지 않으며(텍스트 관문에서 멈춤) 자원 관리자도 요청하지 않는다.
+## 같은 관문이 RA-01 `.remap` 씬(remap_repo/remap_scene — 부팅이 이미 격리하므로 관문 함수를 직접)도 로드 전에 멈춘다.
+func test_hub_entry_gate_runs_before_the_entry_scene_is_loaded() -> void:
+	var entry_root: String = "res://tests/fixtures/modules_text/entry_repo/modules"
+	var victim: String = "res://tests/fixtures/modules_text/entry_repo/load_victim.gd"
+	var marker: String = "user://boko_fs_ra06_entry.marker"
+	assert_bool(FileAccess.file_exists(marker)).override_failure_message("marker left from an earlier run").is_false()
+	var o: Dictionary = await _release_entry(entry_root, &"entry_exec")
+	assert_str(String(o["boot_status"])).override_failure_message("release boot (B only) passes this module").is_equal("loaded")
+	assert_bool(bool(o["accepted"])).is_true()
+	assert_int(int(o["flow"])).override_failure_message("T18 fallback to the world map").is_equal(GameState.Flow.WORLD_MAP)
+	assert_int(int(o["hubs_added"])).is_equal(0)
+	assert_array(o["unconsumed"] as Array).is_empty()
+	var fails: Array = o["entry_failures"]
+	assert_int(fails.size()).is_equal(1)
+	if fails.size() == 1:
+		assert_str(String((fails[0] as Dictionary).get("reason", ""))).is_equal("probe_failed")
+		assert_str(String((fails[0] as Dictionary).get("probe_code", ""))).is_equal("scene_load_unsafe")
+	assert_bool(FileAccess.file_exists(marker)).override_failure_message("the entry scene was loaded before the gate (static init ran)") \
+			.is_false()
+	assert_bool(ResourceLoader.has_cached(victim)).is_false()
+	assert_array(Array(o["probed"])).override_failure_message("the probe's text gate stops before its own load").is_empty()
+	# 같은 관문(SceneManager 정적 보조 — 제품 GodotModuleProbe): `.remap` 진입 씬(RA-01)도 로드 전에 거부
+	var probe := GodotModuleProbe.new(_rules())
+	var err: BokoError = SceneManager.check_hub_entry_before_load(
+			"res://tests/fixtures/modules_text/remap_repo/modules/remap_scene/scenes/hub.tscn", probe)
+	assert_object(err).is_not_null()
+	if err != null:
+		assert_str(String(err.code)).is_equal("probe_failed")
+	assert_array(Array(probe.loaded_paths)).is_empty()
+	probe.dispose()
+	assert_bool(FileAccess.file_exists("user://boko_fs_ra01_scene.marker")).is_false()
+
+
 ## @test-id MT-080
 ## 훅 3종을 선언·참조하는 정상 모듈(valid_hooks/hook_demo): 제품 HookHost + ModuleScriptLoader 로 허브 진입 → 선언·참조된 허브 훅만 만든다(텍스트 검사 뒤
 ## 로드 — 컷신·대화 훅은 쓰일 때까지 로드 0, 선언 안 된 script_id 는 로드 0 + HOOK_LOAD_FAILED) · 허브를 떠나 퍼즐로 가면 훅 호출 0(호출 기록) ·

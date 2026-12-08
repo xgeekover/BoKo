@@ -13,6 +13,12 @@ extends ModuleProbePort
 ## 인스턴스된 하위 씬 재귀(방문 집합 · 깊이 8 넘으면 SECURITY_SCENE_FORBIDDEN_PROPERTY what = instance depth — 멈추지 않음, I-8).
 ## 훅 스크립트 = get_base_script() 사슬에 hook_bases 경로 · is_abstract · can_instantiate · 로드 중 엔진 오류 수(S-5·S-6).
 ## 모듈 루트 = 그 파일에서 위로 올라가며 처음 만나는 manifest.json 이 있는 폴더(없으면 파일의 폴더).
+## (P4-FS — R-α RA-01·RA-03·RA-09, Queen D-086) 로드 전 관문이 보는 파일 = 엔진이 로드할 파일이어야 한다:
+##   · 모듈 안 숨김 이름(점으로 시작) = FILE_BAD_NAME, `<p>.remap` = SECURITY_FORBIDDEN_FILE_TYPE(원본 트리 = 언제나 · 내보낸 빌드 = 내보내기 꼴이
+##     아니면 — ModuleRemapRules) → 로드하지 않는다
+##   · 원문(.gd·.tscn·.tres)을 읽을 수 없으면: 원본 트리 = 로드하지 않는다(빈 글을 "통과"로 세지 않는다 — 로더와 같은 방향) ·
+##     내보낸 빌드 = 내보내기 remap 이 있을 때만 텍스트 관문을 건너뛰고 CI 보증에 기댄다(MODULE_SYSTEM §3.6.1 — 로드 뒤 SceneState 규칙·S-5·S-6은 그대로)
+##   내보낸 빌드 판별 = res://project.godot 없음(PCK에는 project.binary 만 — 실측).
 
 const MAX_INSTANCE_DEPTH: int = 8
 const RULES_PATH: String = "res://core/data/modules/module_script_rules.json"
@@ -27,6 +33,7 @@ const TRANSFORM_TRACKS: Array[String] = ["position_3d", "rotation_3d", "scale_3d
 var _rules: ModuleScriptRules
 var _logger: BokoLog
 var _text_gate: bool = true
+var _exported: bool = not FileAccess.file_exists("res://project.godot")
 var _public_scene_deps: PackedStringArray = PackedStringArray()
 var _sr: Dictionary = {}
 ## 시험용 기록: 이 프로브가 실제로 load()한 경로(차례대로) — "텍스트 검사가 로드보다 먼저"를 시험이 본다
@@ -74,10 +81,15 @@ func probe_hook_script(path: String, base_path: String) -> HookScriptProbe:
 		r.error = BokoError.make(&"SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER", "only text .gd scripts can be checked before loading", "",
 				{"path": path})
 		return r
-	if not FileAccess.file_exists(path):
+	var gate: ModuleIssue = _file_gate(path, module_root_of(path))
+	if gate != null:
+		r.error = BokoError.make(gate.code, gate.message + " — not loaded", "", {"path": path})
+		return r
+	var has_source: bool = FileAccess.file_exists(path)
+	if not has_source and not (_exported and FileAccess.file_exists(path + ".remap")):
 		r.error = BokoError.make(&"REF_FILE_NOT_FOUND", "script not found", "", {"path": path})
 		return r
-	if _text_gate:
+	if _text_gate and has_source:   # 내보낸 빌드 + 원문 없음(.gdc) = CI 보증 — 런타임 S-4 생략(§3.6.1), S-5·S-6 아래 그대로
 		var issues: Array[SchemaIssue] = ScriptSourceScanner.scan(FileAccess.get_file_as_string(path), _rules)
 		if not issues.is_empty():
 			var first: SchemaIssue = issues[0]
@@ -188,16 +200,26 @@ func _gate_closure(path: String, module_root: String, out: Array[ModuleIssue], s
 	seen[path] = true
 	var ext: String = path.get_extension().to_lower()
 	var rel: String = _rel(path, module_root)
+	var gate: ModuleIssue = _file_gate(path, module_root)
+	if gate != null:
+		out.append(gate)
+		return
 	if SCRIPT_EXTS.has(ext):
 		out.append(ModuleIssue.error(&"SECURITY_SCENE_HAS_SCRIPT", rel, "$", "%s is a script" % rel,
 				{"what": "dependency", "name": path, "stage": "F"}))
 		return
 	if TEXT_EXTS.has(ext):
-		for si: SchemaIssue in SceneTextScanner.scan(rel, FileAccess.get_file_as_string(path), _rules):
-			if _load_unsafe(si):
-				var mi := ModuleIssue.error(si.code, rel, "$", si.message, si.details)
-				mi.line = si.line
-				out.append(mi)
+		if FileAccess.file_exists(path):
+			for si: SchemaIssue in SceneTextScanner.scan(rel, FileAccess.get_file_as_string(path), _rules):
+				if _load_unsafe(si):
+					var mi := ModuleIssue.error(si.code, rel, "$", si.message, si.details)
+					mi.line = si.line
+					out.append(mi)
+		elif not (_exported and FileAccess.file_exists(path + ".remap")):
+			# 원본 트리에서 원문을 읽을 수 없다 — 빈 글을 "통과"로 세지 않는다(RA-03 방향 일치). 내보낸 빌드 + 내보내기 remap = CI 보증(생략)
+			out.append(ModuleIssue.error(&"REF_SCENE_LOAD_FAILED", rel, "$", "scene text of %s cannot be read before loading" % rel,
+					{"what": "unreadable", "stage": "F"}))
+			return
 	elif BINARY_EXTS.has(ext):
 		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
 		if bytes.size() >= 4 and bytes.slice(0, 4).get_string_from_ascii() == "RSCC":
@@ -218,6 +240,23 @@ func _gate_closure(path: String, module_root: String, out: Array[ModuleIssue], s
 			continue
 		if SCRIPT_EXTS.has(t_ext) or TEXT_EXTS.has(t_ext) or BINARY_EXTS.has(t_ext):
 			_gate_closure(target, module_root, out, seen, depth + 1)
+
+
+## 파일 하나의 관문(RA-01·RA-09): 모듈 안 숨김 마디 = FILE_BAD_NAME · 옆 `.remap`(원본 트리 = 언제나, 내보낸 빌드 = 내보내기 꼴이 아니면)
+## = SECURITY_FORBIDDEN_FILE_TYPE. 통과 = null
+func _file_gate(path: String, module_root: String) -> ModuleIssue:
+	var rel: String = _rel(path, module_root)
+	if path.begins_with(module_root + "/"):
+		for seg: String in rel.split("/"):
+			if seg.begins_with("."):
+				return ModuleIssue.error(&"FILE_BAD_NAME", rel, "$", "hidden file %s" % rel, {"what": "hidden", "name": seg, "stage": "F"})
+	var remap_path: String = path + ".remap"
+	if FileAccess.file_exists(remap_path):
+		var why: String = ModuleRemapRules.problem(path, FileAccess.get_file_as_string(remap_path), _exported)
+		if not why.is_empty():
+			return ModuleIssue.error(&"SECURITY_FORBIDDEN_FILE_TYPE", rel, "$", why, {"what": "remap", "name": rel + ".remap",
+					"stage": "F"})
+	return null
 
 
 ## 로드 때 코드가 돌 수 있는 텍스트 위반인가: 스크립트 참조 · 값 생성자(Resource()·Object()·모르는 것) · 읽을 수 없는 구조.

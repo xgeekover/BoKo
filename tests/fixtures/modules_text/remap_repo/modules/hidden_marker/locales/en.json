@@ -1,0 +1,23 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "hidden_marker",
+  "messages": {
+    "hidden_marker.world.name": "Robo Factory",
+    "hidden_marker.world.description": "Repeat the same job to the beat!",
+    "hidden_marker.world.tagline": "One-two, again!",
+    "hidden_marker.npc.npc_otto.name": "Otto",
+    "hidden_marker.npc.npc_otto.idle.1": "One-two! A factory needs a beat.",
+    "hidden_marker.mission.m01.title": "Wake the Factory",
+    "hidden_marker.mission.m01.intro.1": "One-two! Wake the machines to the beat!",
+    "hidden_marker.mission.m01.outro.1": "The factory is awake! One-two!",
+    "hidden_marker.obj.obj_repeat.title": "Repeat N times",
+    "hidden_marker.obj.obj_repeat.desc": "Repeat the same blocks a set number of times.",
+    "hidden_marker.stage.s01.title": "Wake the Line",
+    "hidden_marker.stage.s01.briefing": "Do the same job four times!",
+    "hidden_marker.stage.s01.success": "Every machine is awake!",
+    "hidden_marker.stage.s01.hint.1": "→",
+    "hidden_marker.npc.lumi.hello": "Hi! {count}"
+  }
+}

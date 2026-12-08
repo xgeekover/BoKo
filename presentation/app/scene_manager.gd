@@ -18,9 +18,11 @@ extends Node
 ## WORLD_MAP(P4): ContentRoot = 월드맵 3D(`WORLD_MAP_3D` — 화면 소유자 P4-U가 만들면 그것, 없으면 메뉴 배경 자산 재사용 — Q-P4-8), core 범위.
 ##   UIRoot = replace(&"world_map", route.args)(T18 대체 경로의 {notice_key, world_id}가 여기로). 화면 표에 `world_map`이 아직 없으면(화면 등록 =
 ##   P4-U, 같은 날 병합) clear() + WARN `screen_unregistered` — 전환은 끝난다(T18 대체 경로 끝이 BOOT_ERROR로 번지지 않게. 메모 N-G03).
-## HUB(P4): S3 = 모듈 `entry_scene`(WorldManager.get_entry_scene_path — world:<id> 범위) + `world_hub.tscn`(core) 함께 request_async. S5 =
-##   **입구 검사**(MODULE_SYSTEM §11.2 ③ · §3.6.2 ⑤ — 인스턴스 전에, check_hub_entry): AppServices.module_probe가 있으면 probe_scene(path) →
-##   ok·rule_issues, 그리고 로드된 PackedScene의 SceneState로 **마커 확인**(hub.player_spawn·stage_board_anchor·npcs[].hub_anchor — 있음·하나뿐).
+## HUB(P4): S3 **앞** = 입구 관문(P4-FS — R-α RA-06, check_hub_entry_before_load): AppServices.module_probe가 있으면 probe_scene(path) — 프로브의
+##   로드 전 관문(숨김·`.remap`·의존 닫힘 텍스트)을 지난 뒤에만 로드 → ok·rule_issues(§3.6.2 ④⑤). 걸리면 S6(진입 씬은 요청조차 하지 않는다).
+##   S3 = 모듈 `entry_scene`(WorldManager.get_entry_scene_path — world:<id> 범위) + `world_hub.tscn`(core) 함께 request_async. S5 =
+##   **입구 검사**(MODULE_SYSTEM §11.2 ③ — 인스턴스 전에, check_hub_entry — 프로브는 이미 돌았으므로 마커만): 로드된 PackedScene의 SceneState로
+##   **마커 확인**(hub.player_spawn·stage_board_anchor·npcs[].hub_anchor — 있음·하나뿐).
 ##   실패 = S6(BokoError code = 원인 — GameManager T18이 REF_ENTRY_SCENE_FAILED details.reason으로 보고) → world_hub 인스턴스 + **HookHost**
 ##   (이 허브 전용 Node — 조립 루트가 준 ModuleScriptLoader로 setup, 이름 "HookHost") → root.setup(services, content_args + {world_id, anchor,
 ##   world: WorldDefinition, hook_host, content_scene: entry PackedScene}) 먼저 → (setup이 HookHost를 붙이지 않았으면 여기서 허브 루트 자식으로 —
@@ -284,6 +286,12 @@ func _request_hub(gen: int, route: Route) -> void:
 		_fail(gen, BokoError.make(&"entry_scene_missing", "world has no entry scene path", "", {"world_id": String(route.world_id)}))
 		return
 	_hub_entry = entry
+	# 입구 관문(텍스트 관문 + 프로브)은 진입 씬 load()보다 **먼저**(P4-FS — R-α RA-06): 프로브는 자기 텍스트 관문을 지난 뒤에만 로드하고,
+	# 걸리면 자원 관리자는 그 씬을 요청조차 하지 않는다(로드 때 도는 코드 — E-K1 — 가 런타임 입구에서도 막힌다). 마커 확인은 S5
+	var gate: BokoError = check_hub_entry_before_load(entry, _services.module_probe)
+	if gate != null:
+		_fail(gen, gate)
+		return
 	_requested_scope = AssetLoaderPort.world_scope(route.world_id)
 	_wait_started_msec = _services.clock.now_msec()
 	var eid: int = _services.assets.request_async(entry, _requested_scope)
@@ -398,7 +406,7 @@ func _build_hub(gen: int, route: Route) -> bool:
 		_fail(gen, BokoError.make(&"scene_load_failed", "hub scenes are not loaded", "",
 				{"path": _hub_entry if entry == null else WORLD_HUB}))
 		return false
-	var problem: BokoError = check_hub_entry(w.world, _hub_entry, entry, _services.module_probe)
+	var problem: BokoError = check_hub_entry(w.world, _hub_entry, entry, null)   # 프로브는 S3 앞에서 이미 돌았다(RA-06) — 여기선 마커만
 	if problem != null:
 		_fail(gen, problem)
 		return false
@@ -434,23 +442,9 @@ func _build_hub(gen: int, route: Route) -> bool:
 ## 마커(DATA_MODEL §8.2.2): 로드된 PackedScene의 SceneState에서 hub.player_spawn(비면 "PlayerSpawn")·stage_board_anchor·npcs[].hub_anchor 이름이
 ## 있고(marker_missing) 하나뿐(marker_not_unique — E-5: 부모가 다르면 같은 이름 허용) — 인스턴스하지 않는다. 시험도 부른다(정적).
 static func check_hub_entry(world: WorldDefinition, path: String, packed: PackedScene, probe: ModuleProbePort) -> BokoError:
-	if probe != null:
-		var insp: SceneInspection = probe.probe_scene(path)
-		if insp == null or not insp.ok:
-			var why: String = String(insp.error.code) if insp != null and insp.error != null else ""
-			return BokoError.make(&"probe_failed", "module probe rejected the hub scene", "", {"path": path, "probe_code": why})
-		if not insp.rule_issues.is_empty():
-			var codes: Array[String] = []
-			var args: Dictionary = {"path": path, "codes": codes}
-			for i: ModuleIssue in insp.rule_issues:
-				codes.append(String(i.code))
-				# (P4-I1 — P4-K CR-K8) 인스턴스된 하위 씬 안의 위반이면 그 자리(프로브 details — MT-192 ①): 첫 그런 위반의 instance_path·instance_of를
-				# 함께 옮긴다 → GameManager T18이 args를 그대로 REF_ENTRY_SCENE_FAILED details로
-				var ip: String = String(i.details.get("instance_path", "")) if i.details != null else ""
-				if not ip.is_empty() and not args.has("instance_path"):
-					args["instance_path"] = ip
-					args["instance_of"] = String(i.details.get("instance_of", ""))
-			return BokoError.make(&"scene_rules", "hub scene breaks the scene rules", "", args)
+	var gate: BokoError = check_hub_entry_before_load(path, probe)
+	if gate != null:
+		return gate
 	var counts: Dictionary = {}
 	var state: SceneState = packed.get_state() if packed != null else null
 	if state != null:
@@ -476,6 +470,32 @@ static func check_hub_entry(world: WorldDefinition, path: String, packed: Packed
 		return BokoError.make(&"marker_missing", "hub scene lacks markers", "", {"path": path, "missing": missing})
 	if not repeated.is_empty():
 		return BokoError.make(&"marker_not_unique", "hub scene repeats markers", "", {"path": path, "repeated": repeated})
+	return null
+
+
+## 허브 입구 관문 — **진입 씬을 자원 관리자가 로드하기 전**(S3 앞, P4-FS RA-06). probe(제품 = GodotModuleProbe)가 자기 로드 전 관문(모듈 안
+## 숨김·`.remap` · 의존 닫힘 텍스트의 로드 위험 — MODULE_SYSTEM §3.6.2 ④)을 지난 뒤에만 로드해 SceneState 규칙(⑤)까지 본다. 통과 = null.
+## ok == false → probe_failed(args.probe_code) · rule_issues → scene_rules(args.codes = 위반 코드 차례, 인스턴스된 하위 씬의 위반이 있으면 첫 그
+## 위반의 args.instance_path·instance_of — P4-K CR-K8). probe == null(시험 셸 기본)이면 통과(마커는 S5에서 늘 본다)
+static func check_hub_entry_before_load(path: String, probe: ModuleProbePort) -> BokoError:
+	if probe == null:
+		return null
+	var insp: SceneInspection = probe.probe_scene(path)
+	if insp == null or not insp.ok:
+		var why: String = String(insp.error.code) if insp != null and insp.error != null else ""
+		return BokoError.make(&"probe_failed", "module probe rejected the hub scene", "", {"path": path, "probe_code": why})
+	if not insp.rule_issues.is_empty():
+		var codes: Array[String] = []
+		var args: Dictionary = {"path": path, "codes": codes}
+		for i: ModuleIssue in insp.rule_issues:
+			codes.append(String(i.code))
+			# (P4-I1 — P4-K CR-K8) 인스턴스된 하위 씬 안의 위반이면 그 자리(프로브 details — MT-192 ①): 첫 그런 위반의 instance_path·instance_of를
+			# 함께 옮긴다 → GameManager T18이 args를 그대로 REF_ENTRY_SCENE_FAILED details로
+			var ip: String = String(i.details.get("instance_path", "")) if i.details != null else ""
+			if not ip.is_empty() and not args.has("instance_path"):
+				args["instance_path"] = ip
+				args["instance_of"] = String(i.details.get("instance_of", ""))
+		return BokoError.make(&"scene_rules", "hub scene breaks the scene rules", "", args)
 	return null
 
 

@@ -1,0 +1,23 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "remap_script",
+  "messages": {
+    "remap_script.world.name": "Robo Factory",
+    "remap_script.world.description": "Repeat the same job to the beat!",
+    "remap_script.world.tagline": "One-two, again!",
+    "remap_script.npc.npc_otto.name": "Otto",
+    "remap_script.npc.npc_otto.idle.1": "One-two! A factory needs a beat.",
+    "remap_script.mission.m01.title": "Wake the Factory",
+    "remap_script.mission.m01.intro.1": "One-two! Wake the machines to the beat!",
+    "remap_script.mission.m01.outro.1": "The factory is awake! One-two!",
+    "remap_script.obj.obj_repeat.title": "Repeat N times",
+    "remap_script.obj.obj_repeat.desc": "Repeat the same blocks a set number of times.",
+    "remap_script.stage.s01.title": "Wake the Line",
+    "remap_script.stage.s01.briefing": "Do the same job four times!",
+    "remap_script.stage.s01.success": "Every machine is awake!",
+    "remap_script.stage.s01.hint.1": "→",
+    "remap_script.npc.lumi.hello": "Hi! {count}"
+  }
+}

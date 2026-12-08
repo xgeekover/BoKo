@@ -16,6 +16,11 @@ Godot와 어긋날 수 있는 꼴은 모두 위반으로 거부한다(fail-close
      SCENE_PATH_ESCAPE. 값 안 `Resource("…")`(로드할 때 그 경로를 바로 로드 — E-K1)·`Object(…)`·모르는 생성자도 거부.
   ④ 바이너리 `.scn`·`.res`(U-MS-20 — builtin = 경고, 텍스트 검사 불가): 경고 줄 `PRE_IMPORT_WARNING`. 압축 안 된 바이트에 스크립트
      흔적(`GDScript`·`CSharpScript`·`.gd`/`.gdc`/`.cs` 경로)이 있으면 위반 BINARY_SCRIPT.
+  ⑤ (P4-FS — RA-01·RA-09, Queen D-086) 이 검사가 읽는 글과 엔진이 로드하는 글이 달라질 수 있는 파일 — 원본 트리에서는 언제나 위반:
+     `*.remap`(대소문자 무관 — 엔진은 `load(p)` 때 `p.remap`의 path로 **다른 파일**을 로드한다) → REMAP_FILE ·
+     숨김 이름(`.`으로 시작하는 파일·폴더 — 엔진 표지 `.gdignore` 포함, 예전엔 조용히 건너뜀) → HIDDEN_FILE ·
+     심볼릭 링크(파일·폴더 — 이 검사의 os.walk는 링크 폴더를 따라가지 않는데 엔진·C2는 따라간다) → SYMLINK.
+     예외는 `modules/.gitkeep`(모듈 루트 자리 표시 — 모듈 안이 아님) 하나.
 규칙 데이터: core/data/modules/module_script_rules.json 의 `scene_rules`(MODULE_SYSTEM §3.6.2a — 부팅·FULL·이 검사가 같은 파일).
   파일이 없거나 `scene_rules`가 없으면 아래 DEFAULT_SCENE_RULES(같은 값 — 두 값이 같은지는 MT-189 시험이 본다, D-075 N-S11).
 출력: 위반마다 `PRE_IMPORT_VIOLATION <path>:<line> <code> <detail>`, 경고마다 `PRE_IMPORT_WARNING <path>:<line> <code> <detail>`,
@@ -667,12 +672,32 @@ def main(argv):
     modules_dir = os.path.join(root, "modules")
     if os.path.isdir(modules_dir):
         for dirpath, dirnames, filenames in os.walk(modules_dir):
-            dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+            # ⑤ 폴더: 링크·숨김은 위반으로 적고 들어가지 않는다(엔진이 따라가는 곳을 조용히 건너뛰지 않는다 — RA-09)
+            keep = []
+            for d in sorted(dirnames):
+                full_d = os.path.join(dirpath, d)
+                rel_d = os.path.relpath(full_d, root).replace(os.sep, "/")
+                if os.path.islink(full_d):
+                    add(rel_d, 1, "SYMLINK", "symbolic link folder (the engine follows it, this check would not)")
+                elif d.startswith("."):
+                    add(rel_d, 1, "HIDDEN_FILE", "hidden folder (names starting with '.' are not allowed in modules)")
+                else:
+                    keep.append(d)
+            dirnames[:] = keep
             for name in sorted(filenames):
-                if name.startswith("."):
-                    continue
                 full = os.path.join(dirpath, name)
                 rel = os.path.relpath(full, root).replace(os.sep, "/")
+                if rel == "modules/.gitkeep":
+                    continue
+                if os.path.islink(full):
+                    add(rel, 1, "SYMLINK", "symbolic link (modules hold plain files only)")
+                    continue
+                if name.startswith("."):
+                    add(rel, 1, "HIDDEN_FILE", "hidden file (names starting with '.' are not allowed in modules)")
+                    continue
+                if name.lower().endswith(".remap"):
+                    add(rel, 1, "REMAP_FILE", "path remap (the engine would load another file than the one checked here)")
+                    continue
                 ext = os.path.splitext(name)[1].lower()
                 parts = rel.split("/")
                 mod_dir = parts[1] if len(parts) > 2 else ""

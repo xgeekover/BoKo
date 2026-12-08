@@ -1,0 +1,93 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "remap_scene",
+  "tagline_key": "remap_scene.world.tagline",
+  "map": {
+    "order": 2,
+    "map_anchor": "island_2"
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#7FB8E6",
+      "sky_bottom": "#FBE3C4",
+      "tile_top": "#9FB2C4",
+      "tile_side": "#5B6C80",
+      "accent": "#FF8C42",
+      "fog": "#F3E6D8"
+    },
+    "tile_style": "metal",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": null,
+    "presentation_hook": "hub_fx",
+    "intro_cutscene": "intro"
+  },
+  "npcs": [
+    {
+      "npc_id": "remap_scene.npc_otto",
+      "name_key": "remap_scene.npc.npc_otto.name",
+      "rig": "core.rig.npc_box",
+      "appearance": {
+        "body_color": "#D9A441",
+        "accessory": null
+      },
+      "hub_anchor": "NpcOtto",
+      "idle_line_keys": [
+        "remap_scene.npc.npc_otto.idle.1"
+      ],
+      "dialogue_hook": "lumi_talk"
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "remap_scene.m01",
+      "npc_id": "remap_scene.npc_otto",
+      "title_key": "remap_scene.mission.m01.title",
+      "intro_keys": [
+        "remap_scene.mission.m01.intro.1"
+      ],
+      "outro_keys": [
+        "remap_scene.mission.m01.outro.1"
+      ],
+      "stage_ids": [
+        "remap_scene.s01"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "remap_scene.obj_repeat",
+      "category": "loops",
+      "level": 2,
+      "title_key": "remap_scene.obj.obj_repeat.title",
+      "description_key": "remap_scene.obj.obj_repeat.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": [],
+  "rewards": {
+    "world_complete": {
+      "coins": 100,
+      "xp": 150,
+      "items": []
+    }
+  }
+}

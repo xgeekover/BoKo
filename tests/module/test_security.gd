@@ -890,3 +890,151 @@ func test_ext_resource_text_variants_use_engine_output() -> void:
 				["SECURITY_SCENE_UID_MISMATCH", "SECURITY_SCENE_EXTERNAL_DEPENDENCY"])
 		var ok_rec := _validate("scenes_uid", "text_variants_ok", &"builtin", prof)
 		assert_array(ok_rec.issues).override_failure_message("text_variants_ok %s %s" % [prof, _record_codes(ok_rec)]).is_empty()
+
+
+# ================================================================================================ P4-FS(단계 6 — R-α RA-01 · RA-09)
+const REMAP_ROOT: String = TXT + "/remap_repo/modules"
+## RA-01 숨김 payload의 정적 초기화가 쓰는 표지 파일 — 어느 검사 경로에서도 한 번도 생기면 안 된다
+const RA01_MARKERS: Array[String] = ["user://boko_fs_ra01_script.marker", "user://boko_fs_ra01_scene.marker"]
+const RA01_PAYLOADS: Array[String] = [REMAP_ROOT + "/remap_script/scripts/.payload.gd", REMAP_ROOT + "/remap_scene/scenes/.evil.tscn"]
+
+
+func _assert_ra01_never_ran(where: String) -> void:
+	for m: String in RA01_MARKERS:
+		assert_bool(FileAccess.file_exists(m)).override_failure_message("%s: payload static init ran (%s)" % [where, m]).is_false()
+	for p: String in RA01_PAYLOADS:
+		assert_bool(ResourceLoader.has_cached(p)).override_failure_message("%s: payload %s was loaded" % [where, p]).is_false()
+
+
+## 제품 검증기로 REMAP_ROOT 의 모듈 하나(profile = "release"·"debug" 부팅 · "full" — FULL은 제품 GodotModuleProbe를 단다)
+func _validate_remap(mid: String, profile: String) -> ModuleRecord:
+	var src := ResModuleSource.new(REMAP_ROOT, &"builtin", &"builtin")
+	src.set_script_rules(_rules)
+	var o := ValidationOptions.new()
+	o.profile = ValidationOptions.Profile.FULL if profile == "full" else ValidationOptions.Profile.BOOT
+	o.is_debug_build = profile != "release"
+	o.solve = false
+	var probe: GodotModuleProbe = GodotModuleProbe.new(_rules) if profile == "full" else null
+	var rec: ModuleRecord = Kit.validator(probe, false).validate_module(REMAP_ROOT.path_join(mid), src, o)
+	if probe != null:
+		probe.dispose()
+	return rec
+
+
+## RA-01 · RA-09(P4-FS — Queen D-086): 텍스트 검사가 읽는 파일(무해한 intro.gd · 깨끗한 hub.tscn)과 엔진이 로드하는 파일(`<path>.remap`의
+## path → 숨김 .payload.gd · .evil.tscn)이 달라지는 우회 — R-α 재현 그대로의 통과·거부 견본 쌍(tests/fixtures/modules_text/remap_repo).
+## 검증기 G0(부팅 B — 릴리스·디버그 · FULL) · 런타임 훅 로더 · 프로브(F2 스크립트 · F1/입구 씬) · 실제 앱 부팅이 모두 막고, 정적 초기화 표지가 한 번도
+## 생기지 않는다. C0b = tests/unit/tools/test_pre_import_check.gd · SceneManager 입구(로드 전) = test_scene_security_flow.gd(RA-06).
+func test_remap_side_files_and_hidden_payloads_never_load() -> void:
+	_assert_ra01_never_ran("before")
+	# ① 대조(통과 견본 remap_ok — hook_demo 사본): 부팅·FULL 모두 오류 0
+	for prof: String in ["release", "debug", "full"]:
+		var ok_rec: ModuleRecord = _validate_remap("remap_ok", prof)
+		assert_array(_record_codes(ok_rec)).override_failure_message("remap_ok %s %s" % [prof, Kit.listing(ok_rec)]).is_empty()
+		assert_int(ok_rec.state).is_not_equal(ModuleRecord.State.QUARANTINED)
+	# ② 거부 견본: G0 인벤토리 — `.remap` = SECURITY_FORBIDDEN_FILE_TYPE · 숨김 이름 = FILE_BAD_NAME(B — 릴리스 부팅에서도)
+	var want: Dictionary = {
+		"remap_script": {"SECURITY_FORBIDDEN_FILE_TYPE": "scripts/intro.gd.remap", "FILE_BAD_NAME": "scripts/.payload.gd"},
+		"remap_scene": {"SECURITY_FORBIDDEN_FILE_TYPE": "scenes/hub.tscn.remap", "FILE_BAD_NAME": "scenes/.evil.tscn"},
+		# RA-09: 엔진 표지(.gdignore)도 모듈 안에서는 숨김 파일 — 예전 G0는 경고도 없이 건너뛰었다
+		"hidden_marker": {"FILE_BAD_NAME": "scenes/.gdignore"},
+	}
+	for mid: String in want.keys():
+		for prof2: String in ["release", "debug", "full"]:
+			var rec: ModuleRecord = _validate_remap(mid, prof2)
+			_assert_quarantined_with(rec, (want[mid] as Dictionary).keys())
+			for code: String in (want[mid] as Dictionary).keys():
+				var file: String = (want[mid] as Dictionary)[code]
+				assert_bool(Kit.has_issue(rec.issues, code, file)).override_failure_message("%s %s: %s on %s — %s" % [mid, prof2, code,
+						file, Kit.listing(rec)]).is_true()
+	_assert_ra01_never_ran("validator")
+	# ③ 런타임 훅 로더(HookHost가 쓰는 제품 ModuleScriptLoader): 검사한 글 ≠ 로드할 글 → load() 전에 거부
+	var loader := ModuleScriptLoader.new(_rules)
+	var decl: ModuleScriptDecl = ModuleScriptDecl.from_dict({"script_id": "intro", "hook": "cutscene", "path": "scripts/intro.gd"}).value
+	assert_object(loader.instantiate(REMAP_ROOT + "/remap_script", &"builtin", decl, &"cutscene")).is_null()
+	assert_str(String(loader.last_failure().get("code", ""))).is_equal("remapped")
+	assert_array(Array(loader.get_loaded_paths())).is_empty()
+	# 숨김 경로를 직접 선언해도 거부(경로 규칙 — 로드 0)
+	var hidden_decl: ModuleScriptDecl = ModuleScriptDecl.from_dict({"script_id": "intro", "hook": "cutscene",
+			"path": "scripts/.payload.gd"}).value
+	assert_object(loader.instantiate(REMAP_ROOT + "/remap_script", &"builtin", hidden_decl, &"cutscene")).is_null()
+	assert_str(String(loader.last_failure().get("code", ""))).is_equal("bad_path")
+	assert_array(Array(loader.get_loaded_paths())).is_empty()
+	# ④ 프로브(FULL F2 훅 스크립트 · F1/허브 입구 씬): 로드 전 관문이 옆 `.remap` 을 보고 멈춘다 — load 0
+	var probe := GodotModuleProbe.new(_rules)
+	var hp: HookScriptProbe = probe.probe_hook_script(REMAP_ROOT + "/remap_script/scripts/intro.gd", _rules.hook_base_path(&"cutscene"))
+	assert_bool(hp.loaded).is_false()
+	assert_str(String(hp.error.code) if hp.error != null else "").is_equal("SECURITY_FORBIDDEN_FILE_TYPE")
+	var sc: SceneInspection = probe.probe_scene(REMAP_ROOT + "/remap_scene/scenes/hub.tscn")
+	assert_bool(sc.ok).is_false()
+	assert_bool(_issue_codes(sc).has("SECURITY_FORBIDDEN_FILE_TYPE")).override_failure_message("probe %s" % [_issue_codes(sc)]).is_true()
+	assert_array(Array(probe.loaded_paths)).is_empty()
+	probe.dispose()
+	_assert_ra01_never_ran("loader/probe")
+	# ⑤ 실제 앱 부팅(릴리스 — B만 · 디버그 — B+B*) + 제품 프로브: remap_* 격리 · remap_ok 등록, 격리된 월드는 진입 요청이 거부된다
+	for debug: bool in [false, true]:
+		var plat := FakePlatform.new()
+		plat.debug_build = debug
+		var boot_probe := GodotModuleProbe.new()
+		var p := P4Shell.new()
+		await p.open(self, {"platform": plat, "module_probe": boot_probe}, [REMAP_ROOT])
+		var s: AppServices = p.services()
+		assert_str(String(s.modules.get_record(&"remap_ok").report_status())).override_failure_message("debug=%s" % debug).is_equal("loaded")
+		for mid2: StringName in [&"remap_script", &"remap_scene", &"hidden_marker"]:
+			assert_str(String(s.modules.get_record(mid2).report_status())).override_failure_message("%s debug=%s" % [mid2, debug]) \
+					.is_equal("quarantined")
+			assert_bool(s.modules.is_available(mid2)).is_false()
+			assert_bool(s.game.enter_world(mid2).ok).is_false()
+		await p.idle()
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"module")
+		p.sh.mem_log.consume(BokoLog.Level.ERROR, &"module")
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"game")
+		p.sh.mem_log.consume(BokoLog.Level.ERROR, &"game")
+		await p.close()
+		boot_probe.dispose()
+	_assert_ra01_never_ran("boot")
+
+
+## RA-03(P4-FS — Queen D-086 · MODULE_SYSTEM §3.6.1 그대로): 내보낸(템플릿) 빌드 판정 표. 내보낸 빌드에는 모듈 스크립트 원문이 없다(`.gdc` +
+## 내보내기 `.remap` — 실측) → 원문이 없으면 런타임 S-4를 건너뛰고 CI 보증에 기댄다(원문이 있으면 검사 · S-5·S-6 그대로). `.remap` 은 원본 트리에서
+## 언제나 거부, 내보낸 빌드에서는 내보내기 도구가 쓴 꼴만. 실제 내보낸 릴리스 빌드에서 오프닝 훅이 도는 실측 = tools/module_validator/
+## check_export_hooks.sh(PHASE4_NOTES_FS — 고치기 전 FAIL fallback_card · 고친 뒤 PASS hook_played).
+func test_exported_build_remap_and_source_policy() -> void:
+	var gd: String = "res://modules/w/scripts/opening.gd"
+	var gdc_remap: String = "[remap]\n\npath=\"res://modules/w/scripts/opening.gdc\"\n"
+	var tscn: String = "res://modules/w/scenes/hub.tscn"
+	var scn_remap: String = "[remap]\n\npath=\"res://.godot/exported/133200997/export-2e6015bc535a6deb8155b4540a3e8736-hub.scn\"\n"
+	# 원본 트리: 꼴과 무관하게 언제나 문제(검사한 글 ≠ 로드할 글)
+	assert_str(ModuleRemapRules.problem(gd, gdc_remap, false)).is_not_empty()
+	assert_str(ModuleRemapRules.problem(tscn, scn_remap, false)).is_not_empty()
+	# 내보낸 빌드: 내보내기 꼴만 통과
+	assert_str(ModuleRemapRules.problem(gd, gdc_remap, true)).is_empty()
+	assert_str(ModuleRemapRules.problem(tscn, scn_remap, true)).is_empty()
+	assert_str(ModuleRemapRules.problem("res://modules/w/assets/m.tres",
+			"[remap]\n\npath=\"res://.godot/exported/1/export-0123456789abcdef0123456789abcdef-m.res\"\n", true)).is_empty()
+	var bad: Dictionary = {
+		"hidden payload": [gd, "[remap]\n\npath=\"res://modules/w/scripts/.payload.gd\"\n"],
+		"other gdc": [gd, "[remap]\n\npath=\"res://modules/w/scripts/other.gdc\"\n"],
+		"two paths (engine uses the first)": [gd, "[remap]\n\npath=\"res://evil.gd\"\npath=\"res://modules/w/scripts/opening.gdc\"\n"],
+		"extra key": [gd, "[remap]\n\nimporter=\"x\"\npath=\"res://modules/w/scripts/opening.gdc\"\n"],
+		"scene other name": [tscn, "[remap]\n\npath=\"res://.godot/exported/1/export-2e6015bc535a6deb8155b4540a3e8736-evil.scn\"\n"],
+		"scene outside exported": [tscn, "[remap]\n\npath=\"res://modules/w/scenes/.evil.tscn\"\n"],
+		"scene short digest": [tscn, "[remap]\n\npath=\"res://.godot/exported/1/export-2e6015-hub.scn\"\n"],
+		"scene as res": [tscn, "[remap]\n\npath=\"res://.godot/exported/1/export-2e6015bc535a6deb8155b4540a3e8736-hub.res\"\n"],
+		"non-numeric folder": [tscn, "[remap]\n\npath=\"res://.godot/exported/x/export-2e6015bc535a6deb8155b4540a3e8736-hub.scn\"\n"],
+		"png remap": ["res://modules/w/assets/t.png", "[remap]\n\npath=\"res://modules/w/assets/.e.tres\"\n"],
+	}
+	for k: String in bad.keys():
+		var pair: Array = bad[k]
+		assert_str(ModuleRemapRules.problem(String(pair[0]), String(pair[1]), true)).override_failure_message("exported must reject: %s" % k) \
+				.is_not_empty()
+	# 원문 정책: 있으면 검사 · 내보낸 빌드 + 원문 없음 + 내보내기 remap = CI 보증 · 그 밖 거부(원본 트리에서 원문 없음 = 언제나 거부)
+	assert_str(String(ModuleScriptLoader.source_policy(true, false, false))).is_equal("scan")
+	assert_str(String(ModuleScriptLoader.source_policy(true, true, true))).is_equal("scan")
+	assert_str(String(ModuleScriptLoader.source_policy(false, true, true))).is_equal("ci_trusted")
+	assert_str(String(ModuleScriptLoader.source_policy(false, false, true))).is_equal("reject")
+	assert_str(String(ModuleScriptLoader.source_policy(false, true, false))).is_equal("reject")
+	# 이 시험 실행 = 원본 트리(편집기 실행 파일 + 프로젝트 폴더)
+	assert_bool(ModuleScriptLoader.is_exported_build()).is_false()
+	assert_bool(ResModuleSource.is_source_tree()).is_true()

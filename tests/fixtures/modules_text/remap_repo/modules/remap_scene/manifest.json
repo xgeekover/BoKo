@@ -1,0 +1,46 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "remap_scene",
+  "module_version": "0.1.0",
+  "minimum_core_version": "0.1.0",
+  "display_name": "remap_scene.world.name",
+  "description": "remap_scene.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "remap_scene.s01"
+  ],
+  "dependencies": [],
+  "learning_categories": [
+    "loops"
+  ],
+  "supported_locales": [
+    "ko",
+    "en"
+  ],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "authors": [
+    "BoKo Team"
+  ],
+  "x_note": "P4-FS RA-01 견본(hook_demo 사본 — module_id만 바꿈). P4-K 보안 견본 — manifest·world·stages·locales = P4-G p4_exec(견본 W2 이름만 바꾼 깨끗한 모듈) 사본(부팅 깨끗), 씬·스크립트만 이 견본의 목적",
+  "scripts": [
+    {
+      "script_id": "hub_fx",
+      "hook": "hub_presentation",
+      "path": "scripts/hub_fx.gd"
+    },
+    {
+      "script_id": "intro",
+      "hook": "cutscene",
+      "path": "scripts/intro.gd"
+    },
+    {
+      "script_id": "lumi_talk",
+      "hook": "npc_dialogue",
+      "path": "scripts/lumi_talk.gd"
+    }
+  ]
+}
