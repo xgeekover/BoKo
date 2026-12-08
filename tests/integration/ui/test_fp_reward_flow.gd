@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## (P4-FP 단계 6 — 화면 기능 시험, 계획 ID 없음) **보상 화면 실제 흐름**(UI_UX_SPEC §6.11·§6.12 · WF-09): 실제 셸 + 실제 W1 s01 ★3 실행(평가 사슬 →
 ## GameManager RESULT → 퍼즐 화면이 보상 모달을 연다) 뒤 **실제 입력**(Viewport.push_input 키·마우스)으로 단추·키를 누르고 **실제 목적지·보드 상태**를 본다:
 ##   R08 Esc = 모달만 닫고 퍼즐로(dismiss_result) — 실행이 끝난 자리 그대로(컨트롤러 SUCCEEDED · 그려진 보코 칸 = 끝 칸). 대조: 「다시 하기」 = 처음 자리(IDLE · 시작 칸).
-##   R09 「다음 단계 ▶」 = 같은 미션 다음 스테이지 퍼즐(s02 PUZZLE) · 「🏝 섬으로」 = 허브(HUB W1).
+##   R09 「다음으로 ▶」(core.ui.reward.next) = 같은 미션 다음 스테이지 퍼즐(s02 PUZZLE) · 「🏝 섬으로」 = 허브(HUB W1).
 ##   RB-10 Enter·Space 0.5 s 지킴이: 열리자마자의 Enter·Space는 아무것도 안 함 · 0.5 s 뒤 연출 중 Enter = 연출 끝내기(마우스 규칙과 같음) · 그다음 Enter = 주 행동.
 ## **실물**: 셸 전부(App.boot·SceneManager PUZZLE·HUB·UIManager·InputManager)·W1 모듈·StageManager·평가 사슬·GameManager·CodingEditorScreen·
 ##   PuzzleStage(절차 리그)·ExecutionController·RewardScreen. **대역**: TestServices(InMemory 저장·FakeClock 등).
@@ -143,7 +143,7 @@ func test_retry_resets_to_the_start_and_keeps_the_program() -> void:
 
 # ------------------------------------------------------------------ R09 목적지
 
-## 「다음 단계 ▶」(주 행동 · 실제 클릭) = 같은 미션(m01)의 다음 스테이지 s02 퍼즐 — 섬(허브)이 아니다
+## 「다음으로 ▶」(주 행동 · 실제 클릭) = 같은 미션(m01)의 다음 스테이지 s02 퍼즐 — 섬(허브)이 아니다
 func test_r09_next_opens_the_next_stage_of_the_mission() -> void:
 	var reward: RewardScreen = await _to_reward(S01)
 	assert_object(reward).is_not_null()

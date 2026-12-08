@@ -177,7 +177,7 @@ func test_r14_start_enters_the_stage_the_panel_shows() -> void:
 	assert_str(String(_sh.services.stage_manager.get_session().stage.stage_id)).override_failure_message("start entered another stage").is_equal(String(S03))
 
 
-## RB-08 「시작!」이 비활성(잠긴 오퍼)이면 초점 = 「나중에」 · Tab(실제 키)으로 ✕·「나중에」에 닿고 Enter = 닫기
+## RB-08(= CR-FH-7 · D-088) 「시작!」이 비활성(잠긴 오퍼)이면 초점 = 「나중에」 · Tab(실제 키)으로 ✕·「나중에」에 닿고 Enter(실제 키) = 닫기
 func test_rb08_locked_offer_focuses_later_and_tab_moves() -> void:
 	var offer := MissionOffer.new()
 	offer.npc_id = BAU
@@ -195,6 +195,14 @@ func test_rb08_locked_offer_focuses_later_and_tab_moves() -> void:
 		var f: Control = get_viewport().gui_get_focus_owner()
 		seen[f] = String(f.name) if f != null else "<none>"
 	assert_bool(seen.has(close) and seen.has(later)).override_failure_message("Tab stops: %s" % str(seen.values())).is_true()
+	for i2: int in range(4):                                                         # 「나중에」로 돌아와 Enter(실제 키) = 닫기
+		if get_viewport().gui_get_focus_owner() == later:
+			break
+		await _key(KEY_TAB)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(later)
+	await _key(KEY_ENTER)
+	await _sh.frames(2)
+	assert_bool(is_instance_valid(panel) and panel.is_inside_tree()).override_failure_message("Enter on [later] did not close the panel").is_false()
 
 
 func _key(code: Key) -> void:

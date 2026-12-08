@@ -185,7 +185,7 @@ func test_events_drive_rig_states_and_entity_states() -> void:
 	assert_float(rad_to_deg(p.get_entity_view("sw_1").get_child(0).get_child(1).rotation.z)).is_equal_approx(EntityView.LEVER_ON_DEG, 0.01)
 	assert_bool(p.get_entity_view("br_1").get_child(0).get_child(0).visible).is_true()
 	assert_float(rad_to_deg(p.get_entity_view("door_1").get_child(0).get_child(1).rotation.y)).is_equal_approx(EntityView.DOOR_OPEN_DEG, 0.01)
-	assert_bool(p.get_entity_view("gem_1").visible).is_false()
+	_assert_gem_collected(p.get_entity_view("gem_1"))
 	# 낙하 → 결과 연출(실패)
 	a.present(_evs([_ev(SimulationEventTypes.ACTOR_FELL, {"into": Vector2i(1, -1), "hazard": "fall", "by_command": "move"})]), 1, 6)
 	p.advance(2.0)
@@ -235,7 +235,7 @@ func test_cancel_sync_speed_and_alive_follow_the_port_contract() -> void:
 	assert_array(sink.done).is_equal([[3, 1]])
 	assert_vector(p.get_actor_view().position).is_equal(Vector3(4.0, 0.5, 3.0))
 	assert_float(p.get_actor_view().get_yaw()).is_equal_approx(ActorView.facing_yaw("W"), 1e-5)
-	assert_bool(p.get_entity_view("gem_1").visible).is_false()
+	_assert_gem_collected(p.get_entity_view("gem_1"))
 	assert_bool(p.get_entity_view("br_1").get_child(0).get_child(0).visible).is_true()
 	# 속도 2배 = 같은 명령이 절반 시간에(리그 재생 속도도)
 	a.set_speed(2.0)
@@ -418,3 +418,12 @@ func test_reduce_motion_board_has_no_bounces_and_intro_uses_fixed_outline() -> v
 		for r: MeshInstance3D in p.get_flag_rings():
 			assert_bool(r.visible).is_false()
 	assert_float(peak).override_failure_message("no bounce without reduce motion (peak %.2f)" % peak).is_greater(1.05)
+
+
+## (P4-FP CR-FH-1 — Queen D-088) 주운 보석: 결정·손 말풍선(GemLift)은 안 보이고 둥지(덤불·받침대)는 칸에 남는다
+func _assert_gem_collected(ev: EntityView) -> void:
+	assert_bool(ev.collected).is_true()
+	assert_bool(ev.visible).override_failure_message("the nest vanished with the gem").is_true()
+	var lift: Node3D = ev.find_child("GemLift", true, false) as Node3D
+	assert_object(lift).is_not_null()
+	assert_bool(lift.visible).override_failure_message("the crystal is still shown").is_false()

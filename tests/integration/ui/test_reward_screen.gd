@@ -108,7 +108,7 @@ func test_zero_values_hide_their_cards() -> void:
 	assert_str(String(screen.get_shown()["try"])).is_empty()         # ★3 — 도전 제안 없음
 
 
-## 별 기준 문장 = StarRater와 같은 값: ★★ "블록 8개 이하"(par 6 + 여유 2 — StarRater로 잼) · ★★★ "블록 6개·걸음 6번 이하" · 블록/걸음 vs 기준 ·
+## 별 기준 문장 = StarRater와 같은 값: ★★ "블록 8개까지"(par 6 + 여유 2 — StarRater로 잼) · ★★★ "블록 6개·걸음 6번까지" · 블록/걸음 vs 기준 ·
 ## 과정 격려(다시 시도) · 도전 제안(블록 2개 줄이면)
 func test_star_criteria_stats_praise_and_try_line() -> void:
 	var st: StageDefinition = _sh.services.worlds.get_stage(S03)
@@ -173,7 +173,7 @@ func test_level_new_world_and_primary_action() -> void:
 	assert_bool((shown["actions"] as Array).has("retry")).is_true()
 
 
-## 미션 가운데 스테이지(s03 → s04가 같은 미션)의 주 행동 = 다음 단계
+## 미션 가운데 스테이지(s03 → s04가 같은 미션)의 주 행동 = 다음으로(다음 스테이지)
 func test_next_stage_is_primary_inside_a_mission() -> void:
 	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(25, 35, 0)})
 	assert_str(String(screen.get_shown()["primary"])).is_equal("next")

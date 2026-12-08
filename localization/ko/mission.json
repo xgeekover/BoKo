@@ -13,7 +13,7 @@
     "core.ui.mission.best": "최고 기록",
     "core.ui.mission.done": "다 했어",
     "core.ui.banner.mission_progress": "스테이지 {n} / {total}",
-    "core.ui.banner.mission_challenge": "도전: 블록 {n}개 이하로 별 셋!",
+    "core.ui.banner.mission_challenge": "도전: 블록 {n}개까지 써서 별 셋!",
     "core.ui.banner.mission_locked": "아직 열리지 않았어."
   }
 }
