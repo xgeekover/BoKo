@@ -504,6 +504,7 @@ func _skip_cutscene() -> void:
 
 ## 잠긴 W1 스테이지를 screen_tour와 같은 길로(실제 StageDefinition · 실제 엔진 · 실제 화면 — 잠금 판정만 건너뜀)
 func _open_session(stage_id: StringName, program: Dictionary) -> CodingEditorScreen:
+	_p.mark_stage_guides_seen(stage_id)          # (P4-FT — D-088 CR-FP2) 안내 = 본 기록만(Q-R1 되돌림): 이 행들은 안내 없는 퍼즐을 잰다
 	var sv: AppServices = _p.services()
 	var st: StageDefinition = sv.worlds.get_stage(stage_id)
 	if st == null:
