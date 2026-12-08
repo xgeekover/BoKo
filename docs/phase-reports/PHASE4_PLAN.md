@@ -242,3 +242,4 @@
 - 2026-12-08 P4-K 3차 b17cdff · P4-I1 73ecd8f(D-085) — **main 녹색**: 실패 0 · PENDING 0 · missing 3(P4-I2). 다음 = P4-I2 조립·시연·측정 + 단계 5 반박 검토 R-α·R-β(동시, 고정 커밋 기준).
 - 2026-12-09 P4-I2 병합 276e1e0(D-086) — **필수 645 전부 실행·통과**(headless). 단계 5 반박 검토 `PHASE4_REVIEW.md` → 단계 6 수정 라운드 `PHASE4_STEP6_BRIEF.md`(FS · FP · FH · FT · FD). 창 모드(W1·W2)는 풀린 화면에서 Queen이 `tools/development/run_windowed_gate.sh`.
 - 2026-12-09 단계 6 병합: P4-FD ba352fc · P4-FT cd01907 · P4-FH 0fab4d2 · P4-FS cafd2fe · P4-FP 7436e32 · P4-FS Q-FS1 1b99227(D-087·D-088). 남은 것 = FT 후속(시험 2 준비 줄·LK-T02 예열) · FD 후속(정본 문구) → 단계 7 게이트(풀린 화면 — W1 실측 · 창 게이트 · W2 기준 그림 후보 · Windows zip 깨끗한 트리 재생성).
+- 2026-12-09 단계 6 끝(D-089): FD 마지막 문구 fa7b52a · FT 후속 cb556f3. main 게이트 직전 run `20261208T175322Z-cb556f3-jis7` — 실패 0 · 필수 missing 0 · R3 창 모드 9만. 다음 = 단계 7(화면 잠금 풀린 때 — W1 실측 → 타임아웃 → 창 게이트).
