@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## 격리·보고(MODULE_SYSTEM §12.3 L군 MT-151~154·157~158 · §4.1·§4.2 — REQ-MOD-046·905). P4-M.
-## 기준 = `manifest_cases/sky_garden_min`(P4-T 견본) 메모리 사본. MT-152(저장 왕복·resting 카드 — WorldManager P4 카드)·MT-153(UnlockEvaluator
-## 간주 규칙)은 P4-A 구현에 기대어 그 병합 뒤에 더한다(메모 §5). 코드 표 일치(ID 없음)도 여기.
+## 기준 = `manifest_cases/sky_garden_min`(P4-T 견본) 메모리 사본. MT-152(저장 왕복·resting 카드 — 제품 WorldManager P4 카드·SaveData·ProgressView)·
+## MT-153(간주 규칙 — 제품 UnlockEvaluator + 검증기 REF_UNLOCK_TARGET_MISSING)은 P4-A 병합 뒤 제품 코드로. 코드 표 일치(ID 없음)도 여기.
 ## Mock: InMemoryModuleSource·FakeTranslation(번역 등록 확인)·카운터 로거(MT-158). 실물: ModuleService·ModuleValidator·LocalizationManager·
 ##   WorldRegistry·Core 데이터.
 
@@ -77,6 +77,87 @@ func test_report_is_versioned_sorted_and_deterministic() -> void:
 		d.erase("generated_at")
 		texts.append(JSON.stringify(d, "", false))
 	assert_str(texts[1]).is_equal(texts[0])
+
+
+## 미설치 모듈(ghost_world)의 진행·초안·꾸미기·업적 → 부팅(그 모듈 없음) → 저장 왕복 뒤 바이트 보존(SV-1) · 월드맵 resting 카드(SV-2) ·
+## 별 총계에 주인 없는 기록 포함(SV-3). 저장 왕복 = 제품 SaveData.from_dict/to_dict(SaveManager가 쓰는 길), 진행 보기 = StubSave(진행 사전 → ProgressView).
+## @test-id MT-152
+func test_orphan_progress_is_kept_and_shown_resting() -> void:
+	var s := SaveData.new()
+	s.worlds["ghost_world"] = {"unlocked": true, "completed": false}
+	s.stages["ghost_world.s01"] = {"completed": true, "best_stars": 3}
+	s.stages["ghost_world.s02"] = {"completed": true, "best_stars": 2}
+	s.stages["sky_garden_min.s01"] = {"completed": true, "best_stars": 1}
+	s.drafts["ghost_world.s03"] = {"saved_at": 5, "program": {"format": "boko.program", "schema_version": 1, "next_node_seq": 1,
+			"variables": [], "functions": [], "main": []}}
+	s.cosmetics_owned.append("ghost_world.cos_cap")
+	s.achievements["ghost_world.ach_done"] = {"unlocked_at": 7}
+	# 저장 파일 꼴 = 한 번 읽어 정규화한 문서(빠진 칸을 기본값으로 채운다) — 그 바이트가 부팅·왕복 뒤에도 같아야 한다
+	var before: String = JSON.stringify((SaveData.from_dict(s.to_dict()).value as SaveData).to_dict(), "", true)
+	var src: InMemoryModuleSource = _base()
+	var worlds := WorldRegistry.new()
+	var sources: Array[ModuleSourcePort] = [src]
+	var svc := ModuleService.new(sources, Kit.validator(null, false), worlds, null, null, null, null, ModuleServiceOptions.new())
+	svc.discover_all()
+	assert_bool(worlds.has_world(&"ghost_world")).is_false()
+	var back: Result = SaveData.from_dict(JSON.parse_string(before))
+	assert_bool(back.ok).is_true()
+	assert_str(JSON.stringify((back.value as SaveData).to_dict(), "", true)).is_equal(before)   # SV-1 지우지 않음
+	var save := Support.StubSave.new()
+	save.data = {"progress": {"worlds": s.worlds, "stages": s.stages}}
+	var wm := WorldManager.new(worlds, svc, save, null, Support.tracked_logger())
+	var cards: Array[WorldCard] = wm.list_world_cards()
+	var states := PackedStringArray()
+	for c: WorldCard in cards:
+		states.append("%s=%s" % [c.world_id, c.state])
+	assert_array(Array(states)).is_equal(["sky_garden_min=open", "ghost_world=resting"])
+	var ghost: WorldCard = cards[1]
+	assert_int(ghost.stars_earned).is_equal(5)
+	assert_int(ghost.stars_total).is_equal(6)
+	assert_int(ProgressView.new(back.value).total_stars()).is_equal(6)                   # SV-3 — 주인 없는 기록 포함
+
+
+## W2(robo_test)가 world_completed adventure_island인데 W1 없음 → 열림 · assumed에 조건 · REF_UNLOCK_TARGET_MISSING 경고 /
+## 저장에 W1 기록이 있으면 간주하지 않고 기록으로 판정(완료 아님 → 잠김)
+## @test-id MT-153
+func test_unlock_target_missing_is_assumed_unless_recorded() -> void:
+	var src: InMemoryModuleSource = _base()
+	var r: Result = ModuleFixturePatcher.apply(src, BASE_ID, [{"op": "replace", "file": "world.json", "path": "/unlock",
+			"value": {"mode": "all", "requires": [{"type": "world_completed", "world_id": "adventure_island"}]}}])
+	assert_bool(r.ok).is_true()
+	var worlds := WorldRegistry.new()
+	var sources: Array[ModuleSourcePort] = [src]
+	var svc := ModuleService.new(sources, Kit.validator(null, false), worlds, null, null, null, null, ModuleServiceOptions.new())
+	svc.discover_all()
+	var rec: ModuleRecord = svc.get_record(&"sky_garden_min")
+	assert_str(String(rec.report_status())).is_equal("loaded")
+	var warn: bool = false
+	for i: ModuleIssue in rec.issues:
+		if i.code == &"REF_UNLOCK_TARGET_MISSING" and not i.is_error() and i.json_path == "$.unlock.requires[0].world_id":
+			warn = true
+	assert_bool(warn).override_failure_message(str(Kit.listing(rec))).is_true()
+	var fresh: UnlockStatus = UnlockEvaluator.world_status(&"sky_garden_min", UnlockEvaluator.make_context(ProgressView.new(), worlds))
+	assert_bool(fresh.unlocked).is_true()
+	assert_int(fresh.assumed.size()).is_equal(1)
+	var s := SaveData.new()
+	s.worlds["adventure_island"] = {"unlocked": true, "completed": false}
+	var recorded: UnlockStatus = UnlockEvaluator.world_status(&"sky_garden_min",
+			UnlockEvaluator.make_context(ProgressView.new(s), worlds))
+	assert_bool(recorded.unlocked).is_false()
+	assert_int(recorded.assumed.size()).is_equal(0)
+	# CLI --all 세트 검사(builtin)에서는 같은 조건이 오류(출시 세트 안 오타 방지)
+	var so := ModuleServiceOptions.new()
+	so.validation = Kit.opts(false)
+	so.validation.set_mode = true
+	var src2: InMemoryModuleSource = _base()
+	ModuleFixturePatcher.apply(src2, BASE_ID, [{"op": "replace", "file": "world.json", "path": "/unlock",
+			"value": {"mode": "all", "requires": [{"type": "world_completed", "world_id": "adventure_island"}]}}])
+	var sources2: Array[ModuleSourcePort] = [src2]
+	var svc2 := ModuleService.new(sources2, Kit.validator(null, false), WorldRegistry.new(), null, null, null, null, so)
+	svc2.discover_all()
+	var rec2: ModuleRecord = svc2.get_record(&"sky_garden_min")
+	assert_str(String(rec2.report_status())).is_equal("quarantined")
+	assert_bool(Kit.has_issue(rec2.issues, "REF_UNLOCK_TARGET_MISSING", "world.json", "$.unlock.requires[0].world_id")).is_true()
 
 
 ## 스테이지 잠금 순환 → WORLD_UNREACHABLE_CONTENT(F)

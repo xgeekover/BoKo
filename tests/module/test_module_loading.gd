@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ##   + `p3_engine/engine_lab` + 기준 견본을 더한 구성, 같은 공개 경로). MT-003 = `valid/`(alpha·beta·gamma). MT-009 = `p3_engine/engine_lab`
 ##   (메커닉 18종을 모두 쓰는 견본 — 정본 §12.2의 `mechanic_zoo/zoo`와 같은 뜻, 메모 N-M12).
 ## Mock: InMemoryModuleSource·FakeModuleProbe(F1 — GodotModuleProbe는 P4-K). 실물: ModuleService·ModuleValidator·WorldRegistry·Core 데이터·
-##   StageSolutionChecker(F3 — 별은 StarRater, P4-A 병합 전에는 pending 줄).
+##   StageSolutionChecker(F3 — HeadlessRunner·StarRater). MT-002의 실제 모듈 = res://modules(W1 adventure_island — P4-C).
 
 const Kit := preload("res://tests/module/module_test_kit.gd")
 const Runner := preload("res://tests/module/module_case_runner.gd")
@@ -29,17 +29,10 @@ func test_base_module_loads_boot_and_full() -> void:
 	var src: InMemoryModuleSource = _base_source()
 	var boot: ModuleRecord = Kit.validator(null, false).validate_module(src.path_of(BASE_ID, ""), src, Kit.opts(false))
 	assert_array(Array(Kit.listing(boot))).is_empty()
-	# FULL(F1 = FakeModuleProbe 허브 노드 · F3 = 제품 검사기) — 별 대조는 StarRater(P4-A) 병합 뒤 통과(표 pending)
+	# FULL(F1 = FakeModuleProbe 허브 노드 · F3 = 제품 검사기·StarRater) — 문제·경고 0
 	var full: Dictionary = Runner.run_case({"case_id": "MT-001", "expect": {"status": "loaded", "issues": [], "errors": 0,
 			"warnings": 0}})
-	var full_rec: ModuleRecord = full["record"]
-	var others := PackedStringArray()
-	for issue: ModuleIssue in full_rec.issues:
-		if issue.code != &"STAGE_SOLUTION_STARS_MISMATCH":
-			others.append("%s %s %s" % [issue.code, issue.file, issue.json_path])
-	assert_array(Array(others)).override_failure_message(str(others)).is_empty()   # 별 대조 말고는 FULL 문제·경고 0
-	if not Array(full["problems"]).is_empty():
-		print("MT_TABLE loading case=MT-001[FULL stars] PENDING(StarRater P4-A) %s" % str(full["actual"]))
+	assert_array(Array(full["problems"])).override_failure_message(str(full["actual"])).is_empty()
 	var worlds := WorldRegistry.new()
 	var sources: Array[ModuleSourcePort] = [src]
 	var svc: ModuleService = _boot(sources, worlds)
@@ -75,30 +68,22 @@ func test_shipped_and_fixture_modules_all_load_full() -> void:
 		stages += rec.manifest.stage_list.size() if rec.manifest != null else 0
 	assert_array(Array(bad)).override_failure_message("\n".join(bad)).is_empty()
 	assert_int(worlds.world_count()).is_equal(svc.list_records().size())
-	# 기준 해답(F3 — 같은 검사기를 스테이지마다): 별 대조는 StarRater(P4-A) 병합 전 pending 줄
+	# 기준 해답(F3 — 같은 검사기를 스테이지마다, 별 = 제품 StarRater)
 	var checker: StageSolutionChecker = Kit.checker(b, m)
-	var failed := PackedStringArray()      # 별 대조 말고 다른 오류가 난 스테이지 — 실패
-	var star_only := PackedStringArray()   # 별 대조만 어긋난 스테이지 — StarRater(P4-A) 병합 전 pending 줄
+	var failed := PackedStringArray()
 	var solved: int = 0
 	for w: RegisteredWorld in worlds.list_worlds():
 		for st: StageDefinition in worlds.list_stages(w.module_id):
 			var errs := PackedStringArray()
-			var other: bool = false
 			for issue: ModuleIssue in checker.check(st):
 				if issue.is_error():
 					errs.append(String(issue.code))
-					other = other or issue.code != &"STAGE_SOLUTION_STARS_MISMATCH"
 			if errs.is_empty():
 				solved += 1
-			elif other:
-				failed.append("%s %s" % [st.stage_id, str(errs)])
 			else:
-				star_only.append(String(st.stage_id))
+				failed.append("%s %s" % [st.stage_id, str(errs)])
 	assert_array(Array(failed)).override_failure_message("\n".join(failed)).is_empty()
-	if star_only.is_empty():
-		assert_int(solved).is_equal(stages)
-	else:
-		print("MT_TABLE loading case=MT-002[F3 stars] PENDING(StarRater P4-A) %s" % ", ".join(star_only))
+	assert_int(solved).is_equal(stages)
 
 ## valid/의 alpha(order 2)·beta(order 1) + gamma(= beta 사본, order 1) — gamma는 메모리에서 만든다(valid/에 디렉터리를 더하면 그 루트를
 ## 세는 기존 시험이 바뀐다 — 메모 N-M12)
@@ -216,8 +201,6 @@ func test_all_eighteen_mechanics_are_used_and_solved() -> void:
 	var errs := PackedStringArray()
 	for sid2: StringName in rec.manifest.stage_list:
 		for issue: ModuleIssue in checker.check(rec.stages[sid2]):
-			if issue.is_error() and issue.code != &"STAGE_SOLUTION_STARS_MISMATCH":
-				errs.append("%s %s" % [sid2, issue.code])
-			elif issue.is_error():
-				print("MT_TABLE loading case=MT-009[%s] PENDING(StarRater P4-A) %s" % [sid2, issue.message])
+			if issue.is_error():
+				errs.append("%s %s %s" % [sid2, issue.code, issue.message])
 	assert_array(Array(errs)).override_failure_message(str(errs)).is_empty()

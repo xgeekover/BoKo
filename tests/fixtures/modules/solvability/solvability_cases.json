@@ -10,8 +10,7 @@
     "status": "loaded",
     "issues": [],
     "warnings": 0
-   },
-   "pending": "StarRater P4-A — core/domain/stage/star_rater.gd returns 0 until merged"
+   }
   },
   {
    "case_id": "MT-111",
@@ -120,8 +119,7 @@
       }
      }
     ]
-   },
-   "pending": "StarRater P4-A — core/domain/stage/star_rater.gd returns 0 until merged"
+   }
   },
   {
    "case_id": "MT-113",
@@ -188,8 +186,7 @@
       "severity": "warning"
      }
     ]
-   },
-   "pending": "StarRater P4-A — status loaded needs real stars (core/domain/stage/star_rater.gd returns 0 until merged)"
+   }
   },
   {
    "case_id": "MT-115",
