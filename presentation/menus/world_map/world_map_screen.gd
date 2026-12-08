@@ -1,13 +1,638 @@
 class_name WorldMapScreen
 extends Control
-## [P4 단계 0 스텁 — 구현 P4-U(단계 3)] 월드 선택(월드맵) `world_map`(UI_UX_SPEC §2.1 #2 · WF-03).
-## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3).
-## args = {}(ARCHITECTURE §5.14.3 WORLD_MAP 행). 3D 절차 섬(메뉴 배경 자산 재사용)·**등록된 월드만** 그린다(미등록 자리 표시 없음 — Queen D-074 Q-P4-8).
-## 데이터 = WorldManager.list_world_cards()
-## **UIManager 화면 표·SceneManager 경로에 아직 등록하지 않는다**(등록 = 그 화면 소유자가 시험과 같은 커밋 — PHASE4_PLAN 단계 1·3).
+## 월드 선택(월드맵) `world_map`(UI_UX_SPEC §2.1 #2 · WF-03 · Queen D-074 Q-P4-8) — P4-U 단계 3.
+## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {}(§5.14.3 WORLD_MAP 행).
+## 데이터 = WorldMapModel.build(services)(WorldManager.list_world_cards + 레지스트리 + 진행 읽기). **등록된 월드만** 섬 이름표가 된다.
+## 구성(WF-03): 위 막대(← 뒤로 · 제목 · ⭐ 별 합 · 🪙 코인 · ⚙ 설정 — 👕 보코·📖 배움 노트는 P6 화면이라 없음) · 가운데 섬 이름표 줄(섬마다 버튼 —
+##   이름·⭐ n/m·상태 표식, 한 쪽 최대 6개 — 넘으면 ◀▶) · 아래 선택한 섬 카드(이름·태그라인·별·진행 · 상태 줄 · [🎬 이야기 보기] [📋 스테이지]
+##   [들어가기 ▶](주 행동)).
+## 카드 상태: 열림 · 잠김(남은 조건 최대 2줄 — WorldMapModel.unlock_line, 들어가기 비활성) · 완료(✓) · 쉬는 중(core.module.resting.* — SV-2,
+##   들어가기 비활성) · 간주(열림과 같게 — 아이에게 차이 없음). "새 섬이 열렸어!" = 그 섬이 is_new일 때만(등록된 다음 월드가 있을 때만 생긴다).
+## 흐름(R-19 — GameManager 흐름 요청·읽기 질의만): 들어가기 = enter_world(T6) · 스테이지 = UIManager.push(stage_select, {world_id}) ·
+##   이야기 다시 보기 = GameManager의 다시 보기 흐름 요청(**`replay_world_intro(world_id)` — P4-G 변경 요청 CR-U1**: 없으면 버튼을 만들지 않는다,
+##   목적지 없음 = 숨김) — 그 섬에 한 번 들어갔고(first_entered_at) 그 월드에 hub.intro_cutscene이 있을 때만 · ⚙ = T15 · ← / Esc = 월드맵 흐름이면
+##   T12 back_to_main_menu, 아니면(다른 화면 위 push) UIManager가 pop.
+## 3D(WorldMap3D — ContentRoot, 같은 폴더)와는 그룹으로 만난다: 쪽(page)이 바뀌면 show_islands, 선택이 바뀌면 select, 섬 클릭(island_pressed) = 선택.
+##   3D가 없어도(시험·다른 화면 위 push) 화면은 그대로 쓸 수 있다.
+
+const TAG_BAND: float = 0.8                         # = WorldMap3D.BAND(섬 줄과 이름표 줄이 같은 칸 나누기)
+const TAG_Y: float = 0.52                           # 이름표 줄 위쪽 자리(화면 높이 비율 — 섬 줄 WorldMap3D.SCREEN_Y 바로 아래)
+const TAG_SIZE_REGULAR := Vector2(220.0, 136.0)
+const TAG_SIZE_COMPACT := Vector2(156.0, 128.0)
+const CARD_WIDTH_REGULAR: float = 1040.0
+const CARD_WIDTH_COMPACT: float = 880.0
+const ENTER_SIZE := Vector2(280.0, 88.0)            # WF-03 주 행동 280×88
+const REPLAY_SIZE := Vector2(240.0, 64.0)
+const STAGES_SIZE := Vector2(200.0, 64.0)
+const TOP_BUTTON_SIZE := Vector2(160.0, 64.0)
+const ICON_SIZE := Vector2(40.0, 40.0)
+const ICON_DIR: String = "res://assets/ui/icons/ui/"
+const REPLAY_METHOD: StringName = &"replay_world_intro"   # CR-U1(P4-G) — GameManager에 생기면 버튼이 나타난다
 
 var _services: AppServices = null
+var _ui: UIManager = null
+var _entries: Array[WorldMapModel.Entry] = []
+var _page: int = 0
+var _selected: StringName = &""
+var _tags: Dictionary = {}                 # world_id → Button
+var _tag_row: HBoxContainer = null
+var _middle: Control = null
+var _prev: Button = null
+var _next: Button = null
+var _back: Button = null
+var _settings: Button = null
+var _stars_label: Label = null
+var _coins_label: Label = null
+var _card: PanelContainer = null
+var _card_name: Label = null
+var _card_tagline: Label = null
+var _card_stars: Label = null
+var _card_progress: LocText = null
+var _status_box: VBoxContainer = null
+var _replay: Button = null
+var _stages: Button = null
+var _enter: Button = null
+var _map: WorldMap3D = null
+var _compact: bool = false
 
 
-func setup(services: AppServices, _args: Dictionary) -> void:
+## args(SceneManager WORLD_MAP 행 = route.args): 보통 {}. T18 대체 경로(섬에 들어가다 실패 — MODULE_SYSTEM 아이 표 ③)는
+## {notice_key, world_id} — 그 섬을 골라 두고 안내 문장을 토스트로 한 번(꾸중·오류 코드 없음)
+func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
+	UiBuild.full_rect(self)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE   # 빈 곳 클릭은 3D 섬으로(WorldMap3D._unhandled_input)
+	_entries = WorldMapModel.build(services)
+	_build_top_bar()
+	_build_tag_band()
+	_build_card()
+	_selected = _default_selection()
+	var want: StringName = StringName(String(args.get("world_id", "")))
+	if want != &"" and _index_of(want) >= 0:
+		_selected = want
+	var notice: String = String(args.get("notice_key", ""))
+	if not notice.is_empty() and services.events != null:
+		services.events.toast_requested.emit(notice, {})
+	_page = _page_of(_selected)
+	_rebuild_tags()
+	_refresh_card()
+
+
+func bind_ui(ui: UIManager) -> void:
+	_ui = ui
+	ui.layout_mode_changed.connect(_on_layout_mode_changed)
+	_on_layout_mode_changed(ui.get_layout_mode())
+
+
+func _ready() -> void:
+	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3)
+		return
+	_attach_map.call_deferred()
+	var first: Button = _tags.get(_selected, null) as Button
+	if first != null:
+		first.grab_focus()
+	elif _back != null:
+		_back.grab_focus()
+
+
+func teardown() -> void:
+	if _map != null and is_instance_valid(_map) and _map.island_pressed.is_connected(_on_island_pressed):
+		_map.island_pressed.disconnect(_on_island_pressed)
+	_map = null
+
+
+## ← · Esc(UI_UX_SPEC §2.3-3 "월드맵에서는 메인 메뉴로"): 월드맵 흐름이면 T12, 아니면(다른 화면 위에 push됨) false → UIManager가 pop
+func handle_back() -> bool:
+	if _services != null and _services.game.get_state() == GameState.Flow.WORLD_MAP:
+		_services.game.back_to_main_menu()
+		return true
+	return false
+
+
+# ------------------------------------------------------------------------------------------------ 시험·진단(공개 읽기)
+func get_entries() -> Array[WorldMapModel.Entry]:
+	return _entries.duplicate()
+
+
+func get_selected() -> StringName:
+	return _selected
+
+
+func get_tag(world_id: StringName) -> Button:
+	return _tags.get(world_id, null) as Button
+
+
+## (CR-G1 — P4-G IT-MR-01) 지금 화면에 보이는 섬 카드(이름표)의 world_id — 왼쪽부터(지금 쪽만, 등록 월드만 + resting)
+func get_card_world_ids() -> Array[StringName]:
+	return _page_ids()
+
+
+func get_tag_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for k: Variant in _tags.keys():
+		out.append(StringName(k))
+	return out
+
+
+func get_enter_button() -> Button:
+	return _enter
+
+
+func get_stages_button() -> Button:
+	return _stages
+
+
+func get_replay_button() -> Button:
+	return _replay
+
+
+## 카드 상태 줄의 문장 키들(위에서부터 — 잠김 조건·쉬는 중·완료·새 섬)
+func get_status_keys() -> PackedStringArray:
+	var out := PackedStringArray()
+	for n: Node in _status_box.find_children("*", "Label", true, false):
+		var lt := n as LocText
+		out.append(lt.get_key() if lt != null else (n as Label).text)
+	return out
+
+
+func get_page() -> int:
+	return _page
+
+
+## 섬 선택(이름표 누름·섬 클릭·←→와 같다). 같은 섬을 다시 고르면 아무것도 바꾸지 않는다
+func select_world(world_id: StringName) -> void:
+	if _index_of(world_id) < 0:
+		return
+	_selected = world_id
+	var p: int = _page_of(world_id)
+	if p != _page:
+		_page = p
+		_rebuild_tags()
+	else:
+		_paint_tags()
+	_refresh_card()
+	if _map != null and is_instance_valid(_map):
+		_map.select(world_id)
+
+
+func press_enter() -> void:
+	_on_enter()
+
+
+# ------------------------------------------------------------------------------------------------ 만들기
+func _build_top_bar() -> void:
+	var bar: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	bar.name = "TopBar"
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = UiTokens.GAP_XL
+	bar.offset_right = -UiTokens.GAP_XL
+	bar.offset_top = UiTokens.GAP_XL   # ← 자리 = 설정·스테이지 선택과 같은 (48, 48)(UX-R02·UX-H02)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	_back = _icon_button("core.ui.back", "back", TOP_BUTTON_SIZE)
+	_back.name = "Back"
+	_back.pressed.connect(_on_back)
+	bar.add_child(_back)
+	var title: Label = UiBuild.label("core.ui.map.title", &"TitleLabel")
+	title.name = "Title"
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(title)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(spacer)
+	var summary: Dictionary = _services.progression.get_profile_summary() if _services.progression != null else {}
+	_stars_label = _counter(bar, "star", int(summary.get("stars_total", 0)), "Stars")
+	_coins_label = _counter(bar, "coin", int(summary.get("coins", 0)), "Coins")
+	_settings = _icon_button("core.ui.menu.settings", "gear", TOP_BUTTON_SIZE)
+	_settings.name = "Settings"
+	_settings.pressed.connect(_on_settings)
+	bar.add_child(_settings)
+
+
+## 아이콘 + 숫자 칩(누를 수 없음 — 정보용)
+func _counter(parent: Control, icon: String, value: int, node_name: String) -> Label:
+	var chip: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	chip.name = node_name
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(_icon(icon))
+	var l := Label.new()
+	l.theme_type_variation = &"HeadingLabel"
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.text = str(value)
+	chip.add_child(l)
+	parent.add_child(chip)
+	return l
+
+
+func _build_tag_band() -> void:
+	var band := HBoxContainer.new()
+	band.name = "TagBand"
+	band.add_theme_constant_override("separation", UiTokens.GAP_M)
+	band.anchor_left = 0.0
+	band.anchor_right = 1.0
+	band.anchor_top = TAG_Y
+	band.anchor_bottom = TAG_Y
+	band.offset_left = UiTokens.GAP_M
+	band.offset_right = -UiTokens.GAP_M
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(band)
+	_prev = _arrow("prev", "core.ui.map.prev")
+	_prev.name = "Prev"
+	_prev.pressed.connect(_on_page.bind(-1))
+	band.add_child(_prev)
+	_middle = Control.new()
+	_middle.name = "Middle"
+	_middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(_middle)
+	_tag_row = HBoxContainer.new()
+	_tag_row.name = "Tags"
+	_tag_row.add_theme_constant_override("separation", 0)
+	_tag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_middle.add_child(_tag_row)
+	_middle.resized.connect(_place_tag_row)
+	resized.connect(_place_tag_row)
+	_next = _arrow("next", "core.ui.map.next")
+	_next.name = "Next"
+	_next.pressed.connect(_on_page.bind(1))
+	band.add_child(_next)
+
+
+## 이름표 줄 = 화면 너비의 TAG_BAND 가운데(3D 섬 줄과 같은 칸) — 가운데 칸(_middle) 안에서 다시 맞춘다
+func _place_tag_row() -> void:
+	if _middle == null or _tag_row == null:
+		return
+	var w: float = size.x * TAG_BAND
+	var left: float = global_position.x + (size.x - w) * 0.5 - _middle.global_position.x
+	var x: float = clampf(left, 0.0, maxf(0.0, _middle.size.x - minf(w, _middle.size.x)))
+	_tag_row.position = Vector2(x, 0.0)
+	_tag_row.size = Vector2(minf(w, _middle.size.x), _tag_size().y)
+
+
+func _arrow(icon: String, tooltip_key: String) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = &"IconButton"
+	b.custom_minimum_size = Vector2(UiTokens.TARGET_MIN, UiTokens.TARGET_MIN)
+	b.focus_mode = Control.FOCUS_ALL
+	b.tooltip_text = tooltip_key
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if UiBuild.set_icon(b, icon, 40):
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return b
+
+
+func _build_card() -> void:
+	_card = PanelContainer.new()
+	_card.name = "Card"
+	_card.theme_type_variation = &"CardPanel"
+	_card.anchor_left = 0.5
+	_card.anchor_right = 0.5
+	_card.anchor_top = 1.0
+	_card.anchor_bottom = 1.0
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_bottom = -UiTokens.GAP_L
+	add_child(_card)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	_card.add_child(col)
+	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	head.name = "Head"
+	col.add_child(head)
+	head.add_child(_icon("island"))
+	_card_name = UiBuild.label("", &"HeadingLabel")
+	_card_name.name = "Name"
+	_card_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_card_name)
+	_card_tagline = UiBuild.wrap_label("", &"BodyLabel")
+	_card_tagline.name = "Tagline"
+	_card_tagline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_card_tagline.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_card_tagline)
+	head.add_child(_icon("star"))
+	_card_stars = Label.new()
+	_card_stars.name = "CardStars"
+	_card_stars.theme_type_variation = &"HeadingLabel"
+	_card_stars.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_card_stars.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_card_stars)
+	_card_progress = UiBuild.loc_text("core.ui.status.map_progress", {"done": 0, "total": 0}, &"BodyLabel")
+	_card_progress.name = "Progress"
+	_card_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_card_progress)
+	_status_box = UiBuild.vbox(UiTokens.GAP_S)
+	_status_box.name = "Status"
+	col.add_child(_status_box)
+	var buttons: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	buttons.name = "Buttons"
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	col.add_child(buttons)
+	_replay = _icon_button("core.ui.map.replay_story", "story", REPLAY_SIZE)
+	_replay.name = "Replay"
+	_replay.pressed.connect(_on_replay)
+	buttons.add_child(_replay)
+	_stages = _icon_button("core.ui.map.stages", "list", STAGES_SIZE)
+	_stages.name = "Stages"
+	_stages.pressed.connect(_on_stages)
+	buttons.add_child(_stages)
+	_enter = _icon_button("core.ui.map.enter", "play", ENTER_SIZE, &"PrimaryButton")
+	_enter.name = "Enter"
+	_enter.pressed.connect(_on_enter)
+	buttons.add_child(_enter)
+
+
+func _rebuild_tags() -> void:
+	for c: Node in _tag_row.get_children():
+		_tag_row.remove_child(c)
+		c.queue_free()
+	_tags.clear()
+	var ids: Array[StringName] = _page_ids()
+	for id: StringName in ids:
+		var e: WorldMapModel.Entry = _entries[_index_of(id)]
+		var column := CenterContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tag: Button = _make_tag(e)
+		column.add_child(tag)
+		_tag_row.add_child(column)
+		_tags[id] = tag
+	var many: bool = _entries.size() > WorldMapModel.PAGE_SIZE
+	_prev.visible = many
+	_next.visible = many
+	_prev.disabled = _page <= 0
+	_next.disabled = (_page + 1) * WorldMapModel.PAGE_SIZE >= _entries.size()
+	_paint_tags()
+	_middle.custom_minimum_size.y = _tag_size().y
+	_place_tag_row.call_deferred()
+	if _map != null and is_instance_valid(_map):
+		_map.show_islands(ids)
+
+
+## 섬 이름표(버튼): 이름 · ⭐ n/m · 상태 표식(🔒 잠김 · ✓ 완료 · ☁ 쉬는 중) — 아이콘 + 글(색만으로 구분하지 않음)
+func _make_tag(e: WorldMapModel.Entry) -> Button:
+	var b := Button.new()
+	b.name = "Tag_" + String(e.world_id)
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = _tag_size()
+	b.pressed.connect(_on_tag_pressed.bind(e.world_id))
+	b.focus_entered.connect(_on_tag_focused.bind(e.world_id))
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	UiBuild.full_rect(col)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	var name_label: Label = UiBuild.wrap_label(e.name_key if not e.name_key.is_empty() else "core.module.resting.title", &"BodyLabel")
+	name_label.name = "Name"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.max_lines_visible = 2
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(name_label)
+	var line: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mark: String = ""
+	match e.state:
+		&"locked":
+			mark = "lock"
+		&"completed":
+			mark = "check"
+		&"resting":
+			mark = "cloud"
+	if not mark.is_empty():
+		var mi: TextureRect = _icon(mark)
+		mi.name = "Mark"
+		line.add_child(mi)
+	line.add_child(_icon("star"))
+	var stars := Label.new()
+	stars.name = "Stars"
+	stars.theme_type_variation = &"BodyLabel"
+	stars.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	stars.text = "%d/%d" % [e.stars_earned, e.stars_total]
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(stars)
+	col.add_child(line)
+	return b
+
+
+func _paint_tags() -> void:
+	for k: Variant in _tags.keys():
+		(_tags[k] as Button).theme_type_variation = &"SelectedButton" if StringName(k) == _selected else &"SecondaryButton"
+
+
+func _refresh_card() -> void:
+	for c: Node in _status_box.get_children():
+		_status_box.remove_child(c)
+		c.queue_free()
+	var i: int = _index_of(_selected)
+	if i < 0:
+		_card_name.text = "core.ui.map.title"
+		_card_tagline.text = ""
+		_card_stars.text = "0/0"
+		_card_progress.visible = false
+		_status_box.add_child(UiBuild.wrap_label("core.ui.notice.no_world", &"BodyLabel"))
+		_replay.visible = false
+		_stages.visible = false
+		_enter.disabled = true
+		return
+	var e: WorldMapModel.Entry = _entries[i]
+	_card_name.text = e.name_key if not e.name_key.is_empty() else "core.module.resting.title"
+	_card_tagline.text = e.tagline_key
+	_card_stars.text = "%d/%d" % [e.stars_earned, e.stars_total]
+	_card_progress.visible = e.state != &"resting"
+	_card_progress.set_key("core.ui.status.map_progress", {"done": e.stages_done, "total": e.stages_total})
+	if e.is_new:
+		_status_box.add_child(_status_line("star", "core.ui.banner.new_island", {}))
+	match e.state:
+		&"locked":
+			var shown: int = 0
+			for cond: UnlockCondition in e.unmet:
+				if shown >= WorldMapModel.MAX_UNLOCK_LINES:
+					break
+				var ul: Dictionary = WorldMapModel.unlock_line(cond, _services.worlds)
+				_status_box.add_child(_status_line("lock", String(ul["key"]), ul["args"] as Dictionary, ul["key_args"] as PackedStringArray))
+				shown += 1
+			if shown == 0:
+				_status_box.add_child(_status_line("lock", "core.ui.map.state.locked", {}))
+		&"completed":
+			_status_box.add_child(_status_line("check", "core.ui.map.state.completed", {}))
+		&"resting":
+			_status_box.add_child(_status_line("cloud", "core.module.resting.title", {}))
+			_status_box.add_child(_status_line("", "core.module.resting.body", {"stars": e.stars_earned}))
+	_replay.visible = e.entered and e.has_intro and _services.game.has_method(REPLAY_METHOD)
+	_stages.visible = e.enterable()
+	_enter.disabled = not e.enterable()
+
+
+func _status_line(icon: String, key: String, args: Dictionary, key_args: PackedStringArray = PackedStringArray()) -> HBoxContainer:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not icon.is_empty():
+		row.add_child(_icon(icon))
+	var t := LocText.new()
+	t.theme_type_variation = &"BodyLabel"
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.set_key(key, args, key_args)
+	row.add_child(t)
+	return row
+
+
+# ------------------------------------------------------------------------------------------------ 선택·쪽
+## 기본 선택: 새 섬 → 들어갈 수 있고 아직 완료하지 않은 첫 섬 → 들어갈 수 있는 첫 섬 → 첫 섬
+func _default_selection() -> StringName:
+	for e: WorldMapModel.Entry in _entries:
+		if e.is_new:
+			return e.world_id
+	for e: WorldMapModel.Entry in _entries:
+		if e.state == &"open":
+			return e.world_id
+	for e: WorldMapModel.Entry in _entries:
+		if e.enterable():
+			return e.world_id
+	return _entries[0].world_id if not _entries.is_empty() else &""
+
+
+func _index_of(world_id: StringName) -> int:
+	for i: int in range(_entries.size()):
+		if _entries[i].world_id == world_id:
+			return i
+	return -1
+
+
+func _page_of(world_id: StringName) -> int:
+	var i: int = _index_of(world_id)
+	return 0 if i < 0 else i / WorldMapModel.PAGE_SIZE
+
+
+func _page_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var start: int = _page * WorldMapModel.PAGE_SIZE
+	for i: int in range(start, mini(start + WorldMapModel.PAGE_SIZE, _entries.size())):
+		out.append(_entries[i].world_id)
+	return out
+
+
+func _tag_size() -> Vector2:
+	return TAG_SIZE_COMPACT if _compact else TAG_SIZE_REGULAR
+
+
+# ------------------------------------------------------------------------------------------------ 3D
+## WorldMap3D(ContentRoot — SceneManager가 이 화면 다음에 붙인다)를 찾아 잇는다. 없으면 3D 없이 쓴다
+func _attach_map() -> void:
+	if not is_inside_tree():
+		return
+	var n: Node = get_tree().get_first_node_in_group(WorldMap3D.GROUP)
+	if n == null:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		n = get_tree().get_first_node_in_group(WorldMap3D.GROUP)
+	_map = n as WorldMap3D
+	if _map == null:
+		return
+	if not _map.island_pressed.is_connected(_on_island_pressed):
+		_map.island_pressed.connect(_on_island_pressed)
+	_map.show_islands(_page_ids())
+	_map.select(_selected)
+
+
+func get_map() -> WorldMap3D:
+	return _map
+
+
+# ------------------------------------------------------------------------------------------------ 입력
+func _on_tag_pressed(world_id: StringName) -> void:
+	if world_id == _selected:
+		var i: int = _index_of(world_id)
+		if i >= 0 and _entries[i].enterable():
+			_on_enter()
+		return
+	select_world(world_id)
+
+
+func _on_tag_focused(world_id: StringName) -> void:
+	if world_id != _selected:
+		select_world(world_id)
+
+
+func _on_island_pressed(world_id: StringName) -> void:
+	select_world(world_id)
+	var tag: Button = _tags.get(world_id, null) as Button
+	if tag != null:
+		tag.grab_focus()
+
+
+func _on_page(delta: int) -> void:
+	var last: int = maxi(0, (_entries.size() - 1) / WorldMapModel.PAGE_SIZE)
+	var p: int = clampi(_page + delta, 0, last)
+	if p == _page:
+		return
+	_page = p
+	var ids: Array[StringName] = _page_ids()
+	if not ids.is_empty():
+		_selected = ids[0]
+	_rebuild_tags()
+	_refresh_card()
+	if _map != null and is_instance_valid(_map):
+		_map.select(_selected)
+
+
+func _on_enter() -> void:
+	var i: int = _index_of(_selected)
+	if i < 0 or not _entries[i].enterable():
+		return
+	var r: Result = _services.game.enter_world(_selected)
+	if not r.ok and r.has_error_code(&"world_unavailable"):
+		_services.events.toast_requested.emit("core.module.resting.title", {})
+
+
+func _on_stages() -> void:
+	if _ui != null and _index_of(_selected) >= 0:
+		_ui.push(&"stage_select", {"world_id": _selected})
+
+
+func _on_replay() -> void:
+	if _services.game.has_method(REPLAY_METHOD):
+		_services.game.call(REPLAY_METHOD, _selected)
+
+
+func _on_settings() -> void:
+	_services.game.set_overlay(GameState.Overlay.SETTINGS, true)
+
+
+func _on_back() -> void:
+	if not handle_back() and _ui != null:
+		_ui.pop()
+
+
+func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
+	_compact = mode == UIManager.LayoutMode.COMPACT
+	_card.custom_minimum_size = Vector2(CARD_WIDTH_COMPACT if _compact else CARD_WIDTH_REGULAR, 0.0)
+	for k: Variant in _tags.keys():
+		(_tags[k] as Button).custom_minimum_size = _tag_size()
+	_middle.custom_minimum_size.y = _tag_size().y
+	_place_tag_row.call_deferred()
+
+
+# ------------------------------------------------------------------------------------------------ 작은 도우미
+func _icon_button(key: String, icon: String, min_size: Vector2, variation: StringName = &"SecondaryButton") -> Button:
+	var b: Button = UiBuild.button(key, variation, min_size)
+	UiBuild.set_icon(b, icon, 48 if min_size.y >= 88.0 else 40)
+	return b
+
+
+func _icon(icon: String) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = _tex(icon)
+	r.custom_minimum_size = ICON_SIZE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func _tex(icon: String) -> Texture2D:
+	var path: String = ICON_DIR + icon + ".svg"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null

@@ -20,18 +20,35 @@ signal back_unhandled()   # 뒤로 규칙 끝까지 처리할 것이 없음 — 
 ## App이 AudioManager.preview_volume에 잇는다(화면은 AudioManager를 모른다).
 signal audio_preview_requested(key: StringName, value: float)
 
+## **P4(P4-U 단계 3 — PHASE4_STEP3_BRIEF §3.2)**: 새 화면 10종을 단계 0 스텁 경로 그대로 올렸다(PHASE4_NOTES_S §3 표 — 화면 ID·args 불변).
+##   레이어(UI_UX_SPEC §2.1): S(화면) = world_map · stage_select · first_run · **explore_hud**(H — 허브 HUD. HUB 진입 = `replace(&"explore_hud",
+##   {world_id})`: 스택을 비우고 HUD 하나 — ARCHITECTURE §5.14.3 HUB 행 "clear() + HUD"와 같은 결과. 그 위에 일시정지 모달·설정 push가 쌓인다),
+##   O(모달 — OverlayRoot) = mission_panel · reward · dialogue · cutscene · coach · new_block_card. 내용은 각 소유자(H·R) — 이 표는 경로만.
 const SCREENS: Dictionary = {
 	&"boot": "res://presentation/menus/boot/boot_splash.tscn",
 	&"main_menu": "res://presentation/menus/main_menu/main_menu_screen.tscn",
 	&"settings": "res://presentation/menus/settings/settings_screen.tscn",
 	&"boot_error": "res://presentation/menus/boot/boot_error_screen.tscn",
 	&"coding_editor": "res://presentation/editor/coding_editor_screen.tscn",   # P3 — UI_UX_SPEC §2.1 #4(퍼즐 화면, args {session})
+	&"world_map": "res://presentation/menus/world_map/world_map_screen.tscn",          # P4 #2 WF-03 · args {}
+	&"stage_select": "res://presentation/menus/stage_select/stage_select_screen.tscn", # P4 #3 WF-05 · args {world_id} — push
+	&"first_run": "res://presentation/menus/first_run/first_run_screen.tscn",          # P4 #12 WF-01 · args {} — 메인 메뉴 위 push(SceneManager)
+	&"explore_hud": "res://presentation/hud/explore_hud.tscn",                         # P4 #14 WF-04(H) · args {world_id} — P4-H
 }
 const MODALS: Dictionary = {
 	&"pause": "res://presentation/menus/pause/pause_menu.tscn",
 	&"notice": "res://presentation/ui/overlays/notice_dialog.tscn",
 	&"confirm": "res://presentation/ui/overlays/confirm_dialog.tscn",
+	&"mission_panel": "res://presentation/hud/mission_panel.tscn",            # P4 #5 WF-07 · args {offer, mode, stage_id} — P4-R
+	&"reward": "res://presentation/menus/reward/reward_screen.tscn",           # P4 #7 WF-09 · args {stage_id} — P4-R
+	&"dialogue": "res://presentation/hud/dialogue_box.tscn",                   # P4 #15 WF-04 · args {npc_id, line_keys, mission_id} — P4-H
+	&"cutscene": "res://presentation/hud/cutscene_overlay.tscn",               # P4 #20 WF-01 §3 · args {world_id, script_id, context} — P4-H
+	# 코치 마크·새 블록 카드는 퍼즐 화면이 자식 오버레이로 띄운다(P4-R N-R05) — 여기 등록은 열거(UX-A 순회·누수 시험)용(Queen CR-R4)
+	&"coach": "res://presentation/ui/overlays/coach_overlay.tscn",             # P4 #16 WF-08 · args {stage_id} — P4-R
+	&"new_block_card": "res://presentation/editor/new_block_card.tscn",        # P4 #16 WF-08 · args {block_id, stage_id} — P4-R
 }
+## 되돌리기 토스트(WF-11 §1 — 언어를 바꾸면 5초 동안 「↶ 되돌리기」, UI_UX_SPEC §9.2-5)
+const UNDO_TOAST_SEC: float = 5.0
 const TOAST_SCENE: String = "res://presentation/ui/overlays/toast.tscn"
 const BASE_SIZE := Vector2(1920.0, 1080.0)       # D-017 기준 해상도
 const REGULAR_MIN := Vector2(1760.0, 900.0)      # UI_UX_SPEC §4.2-5
@@ -48,7 +65,8 @@ var _screen_host: Control = null
 var _overlay_host: Control = null
 var _toast_host: Control = null
 var _stack: Array[Dictionary] = []        # {id: StringName, node: Control, modal: bool, ctx: int}
-var _toasts: Array[Dictionary] = []       # {key, args, seconds}
+var _toasts: Array[Dictionary] = []       # {key, args, seconds, action_key, action}
+var _content_provider: Callable = Callable()   # SceneManager가 건다(set_content_provider) — 지금 콘텐츠 루트(허브 등)
 var _toast_node: Control = null
 var _scale: float = 1.0
 var _mode: LayoutMode = LayoutMode.REGULAR
@@ -168,9 +186,40 @@ func close_modal(screen_id: StringName = &"") -> void:
 func show_toast(key: String, args: Dictionary = {}, seconds: float = UiTokens.TOAST_SEC) -> void:
 	if key.is_empty():
 		return
-	_toasts.append({"key": key, "args": args.duplicate(true), "seconds": seconds})
+	_toasts.append({"key": key, "args": args.duplicate(true), "seconds": seconds, "action_key": "", "action": Callable()})
 	if _toast_node == null:
 		_show_next_toast()
+
+
+## (P4 — WF-11 §1·UI_UX_SPEC §9.2-5) 누를 것이 하나 있는 토스트: 글 + 「action_key」 버튼(≥ 64). 누르면 action을 한 번 부르고 토스트를 닫는다.
+## 같은 큐(동시 1개). 기다리던 다른 토스트보다 **먼저** 띄운다 — 되돌리기는 바로 그때 보여야 뜻이 있다(지금 떠 있는 토스트는 닫는다).
+func show_action_toast(key: String, args: Dictionary, action_key: String, action: Callable, seconds: float = UNDO_TOAST_SEC) -> void:
+	if key.is_empty():
+		return
+	_toasts.push_front({"key": key, "args": args.duplicate(true), "seconds": seconds, "action_key": action_key, "action": action})
+	if _toast_node != null and is_instance_valid(_toast_node):
+		_toast_node.queue_free()   # tree_exited → _on_toast_gone → 다음(= 이 토스트)
+	else:
+		_show_next_toast()
+
+
+## 지금 보이는 토스트 노드(시험·진단 — 없으면 null)
+func get_toast_node() -> Control:
+	return _toast_node if _toast_node != null and is_instance_valid(_toast_node) else null
+
+
+## (P4) 지금 콘텐츠 루트를 알려 줄 함수 — SceneManager가 setup에서 한 번 건다(`func() -> Node` — SceneManager.get_current_content).
+## 일시정지 메뉴 「🏠 시작 지점으로」(WF-10 허브)가 콘텐츠의 respawn()을 부를 때 쓴다. 걸리지 않았으면 get_current_content() = null →
+## 그 항목은 보이지 않는다(목적지 없음 = 숨김, D-061 규칙과 같은 생각).
+func set_content_provider(provider: Callable) -> void:
+	_content_provider = provider
+
+
+func get_current_content() -> Node:
+	if not _content_provider.is_valid():
+		return null
+	var v: Variant = _content_provider.call()
+	return v as Node if v is Node and is_instance_valid(v) else null
 
 
 ## 뒤로 규칙(UI_UX_SPEC §2.3-3): 맨 위 모달 → push 화면 → 바탕 화면의 handle_back(). 처리했으면 true.
@@ -340,17 +389,33 @@ func _remove_from(index: int) -> void:
 				node.get_parent().remove_child(node)
 			node.queue_free()
 	if not _stack.is_empty():
-		var top: Control = _stack[_stack.size() - 1]["node"]
-		if is_instance_valid(top):
-			top.visible = true
+		_reveal(_stack[_stack.size() - 1])
 
 
+## (P4-U — CR-G1 · PERFORMANCE_PLAN OFF-1 · TEST_PLAN LK-T07) 위에 push로 덮인 화면은 숨기고 **처리도 멈춘다**(process_mode = DISABLED →
+## can_process() == false — 애니메이션·_process·타이머 정지). 원래 process_mode는 스택 항목에 두었다가 다시 드러날 때 되돌린다.
+## 모달이 위에 뜬 화면은 덮인 것이 아니다(어둡게 보이고 — 보상 모달 아래 퍼즐 3D처럼 — 계속 돈다).
 func _hide_top() -> void:
 	if _stack.is_empty():
 		return
-	var top: Control = _stack[_stack.size() - 1]["node"]
+	var e: Dictionary = _stack[_stack.size() - 1]
+	var top: Control = e["node"]
 	if is_instance_valid(top):
 		top.visible = false
+		if not e.has("pm"):
+			e["pm"] = top.process_mode
+		top.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## 덮였던 화면을 다시 드러낸다(보이기 + 처리 재개 — 원래 process_mode)
+func _reveal(e: Dictionary) -> void:
+	var node: Control = e["node"]
+	if not is_instance_valid(node):
+		return
+	node.visible = true
+	if e.has("pm"):
+		node.process_mode = int(e["pm"]) as Node.ProcessMode
+		e.erase("pm")
 
 
 func _has_modal() -> bool:
@@ -379,6 +444,8 @@ func _show_next_toast() -> void:
 	var packed: PackedScene = load(TOAST_SCENE) as PackedScene
 	var node: Control = packed.instantiate() as Control
 	node.call("setup", String(item["key"]), item["args"], float(item["seconds"]))
+	if not String(item.get("action_key", "")).is_empty():
+		node.call("set_action", String(item["action_key"]), item["action"] as Callable)
 	node.set_meta(&"toast_key", String(item["key"]))
 	node.tree_exited.connect(_on_toast_gone)
 	_toast_node = node

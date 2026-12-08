@@ -8,6 +8,9 @@ extends GdUnitTestSuite
 ##   FakePlatform·InMemorySaveStorage). **IT-LO-06 — P3 몫 원형 재실행(TEST_PLAN §5.7 VR-4, P3-H 단계 4)**: P1 화면·상태 13 + **퍼즐 화면 5상태**
 ##   (실제 셸 PUZZLE 경로 — 시험 씬 「견본 퍼즐」 engine_lab.s01: 준비·실행(걷는 중)·실패(실패 패널)·둘러보기(즉시 실행)·퍼즐 일시정지 메뉴) × ko·en.
 ##   화면 19종 중 남은 화면(월드맵·허브·보상·미션 …)은 그 화면이 생기는 P4·P6에 같은 순회에 더한다(PHASE1_REPORT §3 "P3·P4·P6").
+## **(P4-U 단계 3)** 첫 실행 화면(first_run)이 화면 표에 올라 저장 없는 셸은 메인 메뉴 위에 first_run을 띄운다 — _open이 그것을 닫아 메인 메뉴부터
+##   시작하고(시험들의 뜻 그대로), 순회(_tour)에 first_run 두 단계(언어·별명)를 더했다(P1 화면·상태 13 → 15). 월드맵·스테이지 선택 등 나머지 P4
+##   화면의 창 순회는 단계 4 원형 재실행(P4-I)에서 W1 흐름으로.
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
@@ -49,6 +52,9 @@ func _open(overrides: Dictionary = {}) -> ShellFixture:
 	var sh := ShellFixture.new()
 	_shells.append(sh)
 	await sh.open(self, overrides)
+	if sh.ui().top_screen_id() == &"first_run":   # (P4-U) 저장 없음 → 첫 실행 화면 — 메인 메뉴부터(순회가 first_run을 따로 연다)
+		sh.ui().pop()
+		await sh.frames(1)
 	return sh
 
 
@@ -105,6 +111,11 @@ func _tour(sh: ShellFixture, visit: Callable, with_puzzle: bool = false) -> void
 	var err_run := BokoError.make(&"already_running", "x", "core.ui.notice.already_running")
 	await sh.frames(2)
 	await visit.call("main_menu")
+	var first_run: Control = ui.push(&"first_run", {})
+	await visit.call("first_run_language")
+	first_run.call(&"press_next")
+	await visit.call("first_run_nickname")
+	ui.pop()
 	ui.push(&"boot", {})
 	await visit.call("boot")
 	ui.pop()
@@ -203,7 +214,7 @@ func test_ui_tour_no_raw_keys() -> void:
 			seen["%s/%s" % [loc, screen]] = texts.size()
 		await _tour(sh, visit, true)
 	assert_array(hits).override_failure_message(str(hits)).is_empty()
-	assert_int(seen.size()).is_equal(2 * (13 + PUZZLE_STATES))   # P1 화면·상태 13가지 + 퍼즐 5상태 × ko·en
+	assert_int(seen.size()).is_equal(2 * (15 + PUZZLE_STATES))   # P1 화면·상태 13가지 + 첫 실행 2단계(P4) + 퍼즐 5상태 × ko·en
 
 
 ## @test-id IT-LO-08

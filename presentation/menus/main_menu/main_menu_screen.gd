@@ -1,10 +1,14 @@
 extends Control
-## 메인 메뉴 `main_menu`(WF-02 — **P1 최소: 시작·설정·끝내기**). 배경 3D는 ContentRoot의 menu_backdrop(SceneManager가 붙인다).
+## 메인 메뉴 `main_menu`(WF-02 — **P1 최소: 시작·설정·끝내기** · **P4(P4-U 단계 3): 🗺 월드맵 · 이어하기 = 실제 허브/퍼즐**). 배경 3D는 ContentRoot의
+## menu_backdrop(SceneManager가 붙인다).
 ## - 「✦ 시작하기」(저장 없음 → T4 finish_first_run) / 「▶ 이어하기」(저장 있음 → T3 continue_game). 열린 섬이 없으면(no_world) 안내 토스트.
 ## - 「⚙ 설정」 → T15 set_overlay(SETTINGS) → UIManager가 설정을 push. 「✕ 끝내기」 → 확인 대화 상자 → T16 request_quit.
 ## - 디버그 빌드만: 「시험 장소」 → T13 open_test_scene(P1 게이트 「기본 씬 전환」 — LK-T01) · 「탐험 시험」 → 같은 T13으로 시험 허브
 ##   (P2-D — 보코·NPC 리그·소품·효과음이 조립된 explore test_hub, 사용자 수동 점검 MAN-P2-02·03이 쓴다). 릴리스·벤치 빌드에는 없다.
-## - 월드맵(P4 화면)·보호자 공간(P6 화면)은 그 화면이 생길 때 보인다(N-E11). 읽기 전용 저장이면 아래에 안내 줄(WF-02).
+## - (P4) 「🗺 월드맵」 = T5 open_world_map — 저장이 있고(WF-02 "저장이 없으면 숨김") **월드맵 목적지가 있을 때만**(SceneManager.has_destination
+##   (WORLD_MAP) — 경로는 P4-G. 목적지 없음 = 숨김, D-061 규칙). 이어하기(T3 continue_game)는 GameManager가 last_location으로 허브·퍼즐·월드맵을 고른다.
+## - 보호자 공간(P6 화면 — Queen D-074 Q-P4-4)은 그 화면이 생길 때 보인다(N-E11). 읽기 전용 저장이면 아래에 안내 줄(WF-02).
+## - 버튼 = 아이콘 + 글(UI_UX_SPEC §1.5 — assets/ui/icons/ui).
 ## - 영어 슬로건은 미정(OD-20) — en에서 숨긴다(N-C16). 화면 코드는 흐름·저장을 직접 부르지 않는다(R-19) — GameManager 흐름 요청만.
 
 const TEST_SCENE_PATH: String = "res://presentation/app/debug/test_scene.tscn"
@@ -81,10 +85,18 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_primary = UiBuild.button("core.ui.menu.continue" if has_save else "core.ui.menu.start", &"PrimaryButton",
 			Vector2(UiTokens.MENU_BUTTON_W, UiTokens.MENU_PRIMARY_H))
 	_primary.name = "Continue" if has_save else "Start"
+	_set_icon(_primary, "continue" if has_save else "play")
 	_primary.pressed.connect(_on_primary)
 	right.add_child(_primary)
 	_buttons.append(_primary)
 	var item_size := Vector2(UiTokens.MENU_BUTTON_W, UiTokens.MENU_BUTTON_H)
+	if has_save and SceneManager.has_destination(Route.Kind.WORLD_MAP):
+		var map_btn: Button = UiBuild.button("core.ui.menu.world_map", &"SecondaryButton", item_size)
+		map_btn.name = "WorldMap"
+		_set_icon(map_btn, "map")
+		map_btn.pressed.connect(_on_world_map)
+		right.add_child(map_btn)
+		_buttons.append(map_btn)
 	if services.platform != null and services.platform.is_debug_build():
 		var test_btn: Button = UiBuild.button("core.ui.test_scene.title", &"SecondaryButton", item_size)
 		test_btn.name = "TestScene"
@@ -98,11 +110,13 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 		_buttons.append(hub_btn)
 	var settings: Button = UiBuild.button("core.ui.menu.settings", &"SecondaryButton", item_size)
 	settings.name = "Settings"
+	_set_icon(settings, "gear")
 	settings.pressed.connect(_on_settings)
 	right.add_child(settings)
 	_buttons.append(settings)
 	var quit: Button = UiBuild.button("core.ui.menu.quit", &"SecondaryButton", item_size)
 	quit.name = "Quit"
+	_set_icon(quit, "power")
 	quit.pressed.connect(_on_quit)
 	right.add_child(quit)
 	_buttons.append(quit)
@@ -143,6 +157,15 @@ func _on_explore_test() -> void:
 
 func _on_settings() -> void:
 	_services.game.set_overlay(GameState.Overlay.SETTINGS, true)
+
+
+## 🗺 월드맵(T5 — WF-02 `route_requested(WORLD_MAP)`)
+func _on_world_map() -> void:
+	_services.game.open_world_map()
+
+
+static func _set_icon(b: Button, icon: String) -> void:
+	UiBuild.set_icon(b, icon, 48)
 
 
 func _on_quit() -> void:
