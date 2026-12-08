@@ -15,7 +15,7 @@
 | 4 | 코치 마크 `coach` + TutorialDirector(`advance_on` 5종 · Q-P4-16) · 새 블록 카드(Q-P4-17) · 한 단계 첫 코치 말풍선 | 끝 | `49f1b7a` |
 | 5 | 퍼즐 화면 연결(📜 다시 보기 · 실행 끝 → 보상 요청 · 테마 팔레트 · 배경 씬 · CR-W1 NPC 겉모습) | 끝(배경 씬 = W1 데이터에 없음 — 코드만, §5) | `49f1b7a` |
 | 6 | 편집기 소리 7키(Kenney Interface Sounds CC0 — 대장) · AudioManager 음량 표 | 끝 | `49f1b7a` |
-| 7 | presets 이름 일치 `tutorial_targets`(Q-S10) · 화면 기능 시험 · 새 화면 headless 배치 판정 | 끝 | `49f1b7a` · 이 커밋 |
+| 7 | presets 이름 일치 `tutorial_targets`(Q-S10) · 화면 기능 시험 · 새 화면 headless 배치 판정 | 끝 | `49f1b7a` · `874a405` · `8ca85fc` |
 
 ## 2. 정본과 다르게 한 곳 · 내가 정한 것 (N-R)
 
@@ -69,6 +69,9 @@
 | 회귀 | `run_tests.sh --add tests/integration/ui --add tests/unit/presentation --add tests/integration/coding --add tests/integration/app`(안내 문 전) | `316 test cases \| 52 failures` — 안내가 P3 시험을 가림(N-R06) + 새 소리 파일 가져오기 전 → 안내 문·음량 표 뒤 `tests/integration/ui` + ES 시험 + 편집기 = `82 \| 0 failures` · 소리·절차 `30 \| 0 failures` |
 | 소리 | `test_sfx_levels.gd`(0 dB로 잰 피크) | block_pick −3.45 · snap −4.93 · reject −4.77 · delete −4.80 · param −5.08 · rewind −4.84 · star −4.92 dBFS → 음량 표(출력 ≤ −7.08) · delete 앞 무음 → start 0.03 s |
 | 1·7 | `check_scripts.gd` · `check_layers.sh` | `CHECK files=… errors=0` · `LAYER_CHECK RESULT: PASS violations=0` |
+| 문서 | R1 · R2 · `extract_planned_tests.py` | R1 `ALL PASS`(192) · R2 종료 0(`r2/out/text_length.json`을 다시 썼다 — 커밋하지 않고 되돌림) · `total=656 r4=pass` |
+| CI 1 | `tools/ci/run_ci.sh --phase 4`(깨끗한 트리 `874a405`) | run `20261208T114744Z-874a405-x81x` — **내 회귀 1**: T1 ASSET_CHECK 11 위반 = 새 편집기 아이콘 SVG 가져오기 배율 1.0(TX-2는 2.0) → R3 failed 1 = PB-T02(`test_texture_sizes_within_budget`) → `8ca85fc`에서 `.import` 배율 2.0 |
+| **CI 2** | `tools/ci/run_ci.sh --phase 4`(깨끗한 트리 `8ca85fc`) | run **`20261208T115821Z-8ca85fc-cmcm`** · `CI_VERDICT RESULT: FAIL failed_checks=10` = 예정 실패만(M1~M7·S1 모듈 CLI 없음 · R1 `required=645 missing=109` = 남의 ID, main과 같은 수 · R3 `not_executed=9` 창 모드) · **R3 `failed=0`** · C6 `1209 test cases \| 0 failures`(main 1,187 + 내 22) · V3 `files=521 errors=0` · L1 `violations=0 files=560` · T1 PASS · PI PASS · R4 656 · G1 깨끗. 이 뒤 커밋은 이 메모뿐 |
 
 ## 4. 변경 요청 · 결정 요청
 
