@@ -992,3 +992,47 @@ func test_remap_side_files_and_hidden_payloads_never_load() -> void:
 		await p.close()
 		boot_probe.dispose()
 	_assert_ra01_never_ran("boot")
+
+
+## RA-03(P4-FS — Queen D-086 · MODULE_SYSTEM §3.6.1 그대로): 내보낸(템플릿) 빌드 판정 표. 내보낸 빌드에는 모듈 스크립트 원문이 없다(`.gdc` +
+## 내보내기 `.remap` — 실측) → 원문이 없으면 런타임 S-4를 건너뛰고 CI 보증에 기댄다(원문이 있으면 검사 · S-5·S-6 그대로). `.remap` 은 원본 트리에서
+## 언제나 거부, 내보낸 빌드에서는 내보내기 도구가 쓴 꼴만. 실제 내보낸 릴리스 빌드에서 오프닝 훅이 도는 실측 = tools/module_validator/
+## check_export_hooks.sh(PHASE4_NOTES_FS — 고치기 전 FAIL fallback_card · 고친 뒤 PASS hook_played).
+func test_exported_build_remap_and_source_policy() -> void:
+	var gd: String = "res://modules/w/scripts/opening.gd"
+	var gdc_remap: String = "[remap]\n\npath=\"res://modules/w/scripts/opening.gdc\"\n"
+	var tscn: String = "res://modules/w/scenes/hub.tscn"
+	var scn_remap: String = "[remap]\n\npath=\"res://.godot/exported/133200997/export-2e6015bc535a6deb8155b4540a3e8736-hub.scn\"\n"
+	# 원본 트리: 꼴과 무관하게 언제나 문제(검사한 글 ≠ 로드할 글)
+	assert_str(ModuleRemapRules.problem(gd, gdc_remap, false)).is_not_empty()
+	assert_str(ModuleRemapRules.problem(tscn, scn_remap, false)).is_not_empty()
+	# 내보낸 빌드: 내보내기 꼴만 통과
+	assert_str(ModuleRemapRules.problem(gd, gdc_remap, true)).is_empty()
+	assert_str(ModuleRemapRules.problem(tscn, scn_remap, true)).is_empty()
+	assert_str(ModuleRemapRules.problem("res://modules/w/assets/m.tres",
+			"[remap]\n\npath=\"res://.godot/exported/1/export-0123456789abcdef0123456789abcdef-m.res\"\n", true)).is_empty()
+	var bad: Dictionary = {
+		"hidden payload": [gd, "[remap]\n\npath=\"res://modules/w/scripts/.payload.gd\"\n"],
+		"other gdc": [gd, "[remap]\n\npath=\"res://modules/w/scripts/other.gdc\"\n"],
+		"two paths (engine uses the first)": [gd, "[remap]\n\npath=\"res://evil.gd\"\npath=\"res://modules/w/scripts/opening.gdc\"\n"],
+		"extra key": [gd, "[remap]\n\nimporter=\"x\"\npath=\"res://modules/w/scripts/opening.gdc\"\n"],
+		"scene other name": [tscn, "[remap]\n\npath=\"res://.godot/exported/1/export-2e6015bc535a6deb8155b4540a3e8736-evil.scn\"\n"],
+		"scene outside exported": [tscn, "[remap]\n\npath=\"res://modules/w/scenes/.evil.tscn\"\n"],
+		"scene short digest": [tscn, "[remap]\n\npath=\"res://.godot/exported/1/export-2e6015-hub.scn\"\n"],
+		"scene as res": [tscn, "[remap]\n\npath=\"res://.godot/exported/1/export-2e6015bc535a6deb8155b4540a3e8736-hub.res\"\n"],
+		"non-numeric folder": [tscn, "[remap]\n\npath=\"res://.godot/exported/x/export-2e6015bc535a6deb8155b4540a3e8736-hub.scn\"\n"],
+		"png remap": ["res://modules/w/assets/t.png", "[remap]\n\npath=\"res://modules/w/assets/.e.tres\"\n"],
+	}
+	for k: String in bad.keys():
+		var pair: Array = bad[k]
+		assert_str(ModuleRemapRules.problem(String(pair[0]), String(pair[1]), true)).override_failure_message("exported must reject: %s" % k) \
+				.is_not_empty()
+	# 원문 정책: 있으면 검사 · 내보낸 빌드 + 원문 없음 + 내보내기 remap = CI 보증 · 그 밖 거부(원본 트리에서 원문 없음 = 언제나 거부)
+	assert_str(String(ModuleScriptLoader.source_policy(true, false, false))).is_equal("scan")
+	assert_str(String(ModuleScriptLoader.source_policy(true, true, true))).is_equal("scan")
+	assert_str(String(ModuleScriptLoader.source_policy(false, true, true))).is_equal("ci_trusted")
+	assert_str(String(ModuleScriptLoader.source_policy(false, false, true))).is_equal("reject")
+	assert_str(String(ModuleScriptLoader.source_policy(false, true, false))).is_equal("reject")
+	# 이 시험 실행 = 원본 트리(편집기 실행 파일 + 프로젝트 폴더)
+	assert_bool(ModuleScriptLoader.is_exported_build()).is_false()
+	assert_bool(ResModuleSource.is_source_tree()).is_true()
