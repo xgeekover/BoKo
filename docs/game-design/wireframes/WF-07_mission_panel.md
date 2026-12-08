@@ -35,9 +35,15 @@
 | 목표 칩 | 아이콘(목표 종류) + `core.goal.<type>.summary` 또는 목표의 `label_key`(DATA_MODEL §7.5) |
 | 배우는 것 | `<module>.obj.<id>.title` |
 | 절 머리 | `core.ui.mission.todo` 할 일 · `core.ui.mission.reward` 보상 · `core.ui.mission.learn` 배우는 것 |
-| 버튼 | `core.ui.mission.start` 시작! · `core.ui.later` 나중에 · `core.ui.continue` 계속하기 |
+| 버튼 | `core.ui.mission.start` 시작! · `core.ui.mission.later` 나중에(v0.4.11 — Queen D-084 CR-R1: 코드 이름, 옛 `core.ui.later`) · `core.ui.continue` 계속하기. 「시작!」이 비활성이면(잠김·다음 스테이지 없음) 첫 포커스 = 「나중에」 — Tab이 아무 일도 안 하는 화면이 없게(Queen D-086 RB-08 — 구현 P4-FP) |
 
 - 퍼즐 중 언제든 다시 열린다(REQ-PLAY-010). 퍼즐 상단의 미션 한 줄·목표 칩과 같은 내용이므로 아이가 읽지 않고 닫아도 목표를 놓치지 않는다.
 - 읽어 주기(Could)가 켜져 있으면 설명 줄 옆에 🔊(64×64).
 
 **어린이 관점**: "무엇을 하면 되는지"가 아이콘 3개로 보이고, 버튼은 크게 하나 — 시작!
+
+## 변경 이력
+
+| 날짜 | 내용 |
+|---|---|
+| 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 버튼 키 `core.ui.mission.later`(CR-R1) · 한 줄 문장 `core.ui.banner.mission_*`(UI_UX_SPEC §6.12) · 「시작!」 비활성이면 첫 포커스 = 「나중에」(RB-08) · 보상 미리보기 = 첫 성공 기본 보상 한 행(P4-R N-R04 — 계산은 RewardCalculator만) |
