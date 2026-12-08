@@ -12,9 +12,15 @@ const D := preload("res://tests/unit/presentation/editor_blocks/editor_driver.gd
 const PALETTE: Dictionary = {"blocks": ["move_forward", "turn_right", "jump", "repeat_times", "if", "sense_blocked"]}
 
 var _d: D = null
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""
 
 
 func before_test() -> void:
+	_draw = await WindowDrawGuard.restore(get_tree())
+	if not _draw.is_empty():
+		return
 	_d = D.new()
 	await _d.open(self, PALETTE, {}, "ko")
 
@@ -24,7 +30,8 @@ const GHOST_WAIT_MAX_S: float = 5.0
 
 
 func after_test() -> void:
-	await _d.close()
+	if _d != null:
+		await _d.close()
 	_d = null
 
 
@@ -46,6 +53,8 @@ func _rect(c: Control) -> Rect2:
 
 ## @test-id SCN-03
 func test_block_editor_drag_and_tap() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("SCN-03 must run with a real window (W1)").is_true()
 	var ed: BlockEditor = _d.editor
 	var area: Rect2 = _rect(ed.program_area)

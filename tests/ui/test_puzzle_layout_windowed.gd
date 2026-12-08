@@ -22,18 +22,33 @@ extends GdUnitTestSuite
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
 const Layout = preload("res://tests/integration/ui/test_puzzle_layout.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
+## (P4-D — CR-J2-2) 쪽 넘김 영역 예외 표(화면 루트 기준 조상 경로 → 근거). 지금 없음 — 팔레트 타일 목록은 ScrollContainer(규칙이 통과시킴)
+const PAGED_EXEMPT: Dictionary = {}
+## (P4-D — CR-J2-2 첫 실행이 드러낸 것, 결정 요청 D-Q1 — P3 K-D1·K-Q2와 같은 "결함 대기" 방식) **의사 로케일 xx에서만** 프로그램 영역 머리줄의
+## ↷가 영역 밖으로 **다** 밀린다(블록 수 칩 글이 길어짐 — Compact 3창 + 배율 1.25·1.5의 1920 창, 8상태 전부: 208줄). ko·en은 다 들어간다(UX-A01 머리줄
+## 단언·새 규칙 모두 통과). 고치는 곳은 제품 화면(presentation/editor — P4-D 소유 밖)이고, D-059 ①(xx × Compact 제어 바)을 머리줄로 넓힐지는 Queen 몫이라
+## 그때까지 **이 경로 + xx + "넘겨 볼 수 없음" 줄만** 실패 대신 "결함 대기" 보고 줄로 센다(개수 출력 — 통과로 세지 않는다). ko·en의 같은 줄은 그대로 실패.
+## 결정이 나면(제품 고침 또는 D-059 확장) 이 표를 지운다. 키 = 화면 루트 기준 경로 접두, 값 = 근거
+const XX_PENDING: Dictionary = {
+	"BlockEditor/Columns/ProgramAreaView/Column/Header/": "결함 대기 D-Q1 — xx 블록 수 칩이 머리줄을 넓혀 ↷가 프로그램 영역 밖으로 다 밀림(P4-D CR-J2-2 첫 실행)",
+}
 const SETTLE_FRAMES: int = 2
 const EPS: float = 1.0
 
 var _sh: ShellFixture = null
 var _report_lines: Array = []
+var _pending_lines: Array = []
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""          # XX_PENDING에 걸린 줄(실패 아님 — "결함 대기" 보고, 개수 출력)
 
 
 ## (Queen D-069) GdUnit 명령줄 도구는 시작할 때와 suite마다 창을 **최소화**한다(GdUnitCmdTool · GdUnitTestSuiteAfterStage) — 최소화된 창은 그리지 않는다
 ## (`window_can_draw()` = false). P2 그리기 suite처럼 시험마다 창을 되살리고 앞으로 가져온다. 전에는 잠긴 화면(최소화가 먹지 않음)에서만 돌아 통과했다
+## (P4-D) 되살리기·앞으로 = 창 그리기 지킴이(아래 _draw)
 func before_test() -> void:
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_move_to_foreground()
+	_draw = await WindowDrawGuard.restore(get_tree())
 
 
 func after_test() -> void:
@@ -66,9 +81,12 @@ func _set_window(target: Vector2i) -> String:
 	return "real" if fit and get_window().size == target else "scaled"
 
 
-## 화면 하나(맨 위 노드)의 잘림·겹침 문제 줄
+## 화면 하나(맨 위 노드)의 잘림·겹침 문제 줄.
+## (P4-D — CR-J2-2) 스크롤로 가려진 내용은 판정 밖이지만, **넘겨 볼 수 없는** 영역에 다 가려진 누를 것은 실패(ui_check.gd `clipped_away_problems` —
+## 변이 J01처럼 단추가 영역 밖으로 다 밀리면 "보이는 사각형이 빔"이라 아래 걸음에서 빠지던 사각지대). 쪽 넘김 영역 예외 표 = PAGED_EXEMPT
 static func clip_problems(root: Node, view: Rect2, where: String) -> PackedStringArray:
 	var out := PackedStringArray()
+	out.append_array(UiCheck.clipped_away_problems(root, where, PAGED_EXEMPT))
 	var buttons: Array[Control] = []
 	for c: Control in Layout.visible_descendants(root):
 		if not (c is Label or c is Button):
@@ -140,7 +158,24 @@ func _puzzle_problems(screen: CodingEditorScreen, view: Rect2, where: String, la
 	lines.append_array(Layout.cover_problems(screen, where))
 	var parts: Dictionary = Layout.split_problems(lines, lang, screen.get_layout_mode())
 	_report_lines.append_array(parts["report"] as Array)
-	return parts["fail"] as Array
+	var fail: Array = []
+	for l: Variant in (parts["fail"] as Array):
+		if is_xx_pending_line(String(l), lang):
+			_pending_lines.append(l)
+		else:
+			fail.append(l)
+	return fail
+
+
+## XX_PENDING 줄인가: 언어 xx · "넘겨 볼 수 없음" 줄(ui_check clipped_away_problems) · 표의 경로 접두. 그 밖은 모두 아니다(ko·en은 그대로 실패)
+static func is_xx_pending_line(line: String, lang: String) -> bool:
+	if lang != "xx" or not line.contains(" which does not scroll "):
+		return false
+	var body: String = line.substr(line.find(": ") + 2)
+	for prefix: Variant in XX_PENDING.keys():
+		if body.begins_with(String(prefix)):
+			return true
+	return false
 
 
 func _shot(where: String) -> void:
@@ -148,7 +183,7 @@ func _shot(where: String) -> void:
 	if dir.is_empty():
 		return
 	await get_tree().create_timer(0.5).timeout          # 패널 열림(200 ms)·SubViewport 갱신이 끝난 뒤
-	await RenderingServer.frame_post_draw
+	await WindowDrawGuard.post_draw(get_tree())                          # (P4-D) 그리기 기다림에 시간 상한
 	var img: Image = get_viewport().get_texture().get_image()
 	if img != null:
 		DirAccess.make_dir_recursive_absolute(dir)
@@ -158,6 +193,8 @@ func _shot(where: String) -> void:
 ## @test-id UX-A03
 ## 잘림·겹침 0: 화면 표의 모든 화면·상태 + 퍼즐 화면 8상태 × 창 7 × UI 배율 3 × 언어 3 × 글자 크기 2(C-11)
 func test_no_clipping_or_overlap_matrix() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	_sh = ShellFixture.new()
 	await _sh.open(self)
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("W1 must run with a real window").is_true()
@@ -229,6 +266,12 @@ func test_no_clipping_or_overlap_matrix() -> void:
 	print("UX_A03_WINDOWS %s" % str(windows_mode))
 	print("UX_A03_COMBOS %d visited=%d" % [combos, visited.size()])
 	Layout.print_reports("UX_A03", _report_lines)
+	print("UX_A03_PENDING %s: %d lines" % [String(XX_PENDING.values()[0]) if not XX_PENDING.is_empty() else "-", _pending_lines.size()])
+	for l: Variant in _pending_lines.slice(0, 6):
+		print("UX_A03_PENDING_LINE %s" % String(l))
+	# 결함 대기 표가 좁은지 스스로 확인: 같은 줄이 ko·en이면 실패 줄로 간다
+	assert_bool(is_xx_pending_line("1280x720@auto/ko/normal/coding_editor:ready: BlockEditor/Columns/ProgramAreaView/Column/Header/Redo is hidden by "
+			+ "BlockEditor/Columns/ProgramAreaView which does not scroll (x)", "ko")).is_false()
 	Layout.report_problems(problems)
 	assert_int(combos).is_equal(Layout.WINDOWS.size() * Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size())
 	for st3: String in Layout.STATES:
