@@ -55,7 +55,7 @@
 | 단계 | 요소 · 키 | 입력 | 출력 · 저장 |
 |---|---|---|---|
 | ① 언어 | 카드 2개 `core.settings.language.ko`/`.en`(값은 각 언어 자기 이름 — 두 로케일에서 같은 글자) · `core.ui.next` | 클릭하면 **즉시** 화면 언어가 바뀜(REQ-L10N-005) | `SettingsService.set_locale()` → `settings.json`. 기본 선택 = OS 언어가 ko면 한국어, 아니면 English(DATA_MODEL §12.4) |
-| ② 별명 | `LineEdit` 640×80(30 px), 최대 12자 · 추천 칩 4개(`core.ui.first_run.nick_suggest.*`) · 안내 `core.ui.first_run.nick_hint` | 타이핑(한글 IME) 또는 추천 칩 클릭 · 「건너뛰기」가 기본 강조(Q-14 — 별명 없이 시작 가능) | `profile.nickname`(0~12자, D-011). 실명 유도 문구 금지 → `GameManager.enter_world(adventure_island)` → W1 허브 로드 → §3 |
+| ② 별명 | `LineEdit` 640×80(30 px), 최대 12자 · 추천 칩 4개(`core.ui.first_run.nick_suggest.*`) · 안내 `core.ui.first_run.nick_hint`(v0.4.11 기록 — P4-U N-U02: 별명 카드 제목·안내는 대화 상자 본문 범주 키 `core.dialog.nickname.title`·`.body` — 버튼 범주 키는 글자 수 상한에 걸린다. 빈 칸으로 「이걸로 할래」 = 건너뛰기, Esc = ②→①, ①에서는 닫힘 — N-U09) | 타이핑(한글 IME) 또는 추천 칩 클릭 · 「건너뛰기」가 기본 강조(Q-14 — 별명 없이 시작 가능) | `profile.nickname`(0~12자, D-011). 실명 유도 문구 금지 → `GameManager.enter_world(adventure_island)` → W1 허브 로드 → §3 |
 
 상태: 기본 / 오류(저장 실패 → 토스트 후 진행 계속, 메모리 상태 유지 — ARCHITECTURE §6.5).
 
@@ -101,3 +101,4 @@
 |---|---|
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(R2-008·R2-015): 첫 실행 ③ "보코 인사"(3문장 말풍선)를 없애고 **오프닝 이야기**(§3, W1 `hub.intro_cutscene`)로 바꿈 — 흐름 "언어 → 별명 → 오프닝 이야기 → 허브"를 UI_UX_SPEC §2.4·GAME_DESIGN §8.4와 하나로. 건너뛰기(언제든)·다시 보기(섬 카드·배움 노트)·훅 없을 때 규칙 |
+| 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 별명 카드 키 = `core.dialog.nickname.title`·`.body`(P4-U N-U02) · 빈 칸·Esc 규칙(N-U09) |
