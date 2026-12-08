@@ -1,0 +1,175 @@
+extends GdUnitTestSuite
+## SCN-04 `test_w1_full_autoplay`(TEST_PLAN §3.14 · REQ-PROC-141 · PHASE4_PLAN 부록 C E-11) — P4-I2 단계 4. headless(C6).
+## **새 저장** → 첫 실행(언어 ko · 별명 건너뛰기 — OD-21) → 첫 월드 허브(오프닝 컷신을 끝까지) → NPC 대화 → 미션 패널 「시작!」 → 퍼즐 →
+## **W1 12 스테이지를 ★3 기준 해답으로 차례대로**(미션 m01~m05 — 보상 「다음 단계」 · 미션 끝 = 허브(완료 대사) · s10 = 「새 섬으로」 → 월드맵 →
+## W1 「들어가기」) → 월드 완료 · 다음 월드 열림 · 막힘 0 · BokoLog ERROR 0.
+## **지나가는 길(E-11)**: 모든 진행은 GameManager 흐름 요청(화면 단추가 부르는 그대로 — T4 · T7 · T9/T10 · T11 · T5 · T6)과 SceneManager 실제 화면
+##   전이(HUB · PUZZLE · WORLD_MAP — 모듈 entry_scene 로드·입구 검사·HookHost)로. 입력 = 공개 신호(단추 pressed · InputManager.trigger interact ·
+##   제품 편집 연산) — tests/support/scenario_driver.gd 머리 주석(걷기 대신 앵커 앞에 세우기 · 블록 끌기 대신 편집 연산 — 실제 GUI 입력 짝은
+##   tests/ui/test_w1_playthrough_windowed.gd, E-4).
+## **단언**: 스테이지마다 성공 ★3 · stage_evaluated 1회 · 보상 화면 · 미션 m01~m05 완료 · 월드 완료 기록 · 지갑 코인·XP = 받은 RewardGrant 합(0보다 큼) ·
+##   월드 완료 보상(cos_hat_leaf 지급 · ach_world_complete 달성 — s12 grant) · 허브 변화(state_props — 미션마다 그 소품만 새로 켜짐, 정본 world.json
+##   hub.state_props) · 월드맵 W1 카드 completed · 막힘(기다림 상한 초과) 0 · BokoLog ERROR 0.
+## **SCN-04◐ — "W2 열림"만 P4 변형 — 원형은 P5**(TEST_PLAN §5.7 Phase 4 표 · PHASE4_PLAN 부록 B-2): 다음 월드 = 견본
+##   tests/fixtures/modules/p4_w2/robo_factory(world.json 해금 = GAME_DESIGN §7.1 `stage_completed adventure_island.s10` 그대로)의 **월드맵 카드
+##   상태**(s10 전 locked → s10 보상 「새 섬으로」 · 카드 open · 「새 섬이 열렸어!」 · 끝에도 open). W1 12 스테이지는 원형(실제 res://modules).
+## **실물**: 셸 전부(main.tscn · App.boot · CompositionRoot · SceneManager · UIManager · InputManager · 첫 실행·월드맵·허브·HUD·대화·컷신·미션 패널·
+##   퍼즐·보상 화면) · 실제 W1 모듈(ResModuleSource) · HookHost·오프닝 스크립트 · 평가 사슬(StageManager → StageOutcomeService → ProgressionService ·
+##   MissionService) · 실제 Core 카탈로그·GodotTranslationAdapter. **대역**: TestServices 기본(FakeClock · FakePlatform · InMemorySaveStorage(빈 저장 —
+##   "first_run": true) · MemoryLogSink).
+
+const P4Shell := preload("res://tests/support/p4_shell.gd")
+
+const W1: StringName = &"adventure_island"
+const W2: StringName = &"robo_factory"
+const LUMI: StringName = &"adventure_island.npc_lumi"
+const BAU: StringName = &"adventure_island.npc_bau"
+const SOL: StringName = &"adventure_island.npc_sol"
+## W1 미션 표(정본 world.json — adventure_island.md §2.2): 미션 · NPC · 스테이지 · 끝나면 새로 켜지는 허브 소품(hub.state_props)
+const PLAN: Array[Dictionary] = [
+	{"mission": &"adventure_island.m01", "npc": LUMI, "stages": [&"adventure_island.s01", &"adventure_island.s02"], "props": ["FlagWaving"]},
+	{"mission": &"adventure_island.m02", "npc": LUMI, "stages": [&"adventure_island.s03", &"adventure_island.s04", &"adventure_island.s05"],
+		"props": ["LumiMapOnTower"]},
+	{"mission": &"adventure_island.m03", "npc": BAU, "stages": [&"adventure_island.s06", &"adventure_island.s07", &"adventure_island.s08"],
+		"props": ["BridgeFixed"]},
+	{"mission": &"adventure_island.m04", "npc": SOL, "stages": [&"adventure_island.s09", &"adventure_island.s10"],
+		"props": ["WindRoadRibbon", "BakerySmoke"]},
+	{"mission": &"adventure_island.m05", "npc": LUMI, "stages": [&"adventure_island.s11", &"adventure_island.s12"], "props": ["BokoStatue"]},
+]
+const W2_UNLOCK_STAGE: StringName = &"adventure_island.s10"
+const COS_HAT: StringName = &"adventure_island.cos_hat_leaf"
+const ACH_DONE: StringName = &"adventure_island.ach_world_complete"
+
+var _p: P4Shell = null
+var _d: ScenarioDriver = null
+
+
+func after_test() -> void:
+	if _p != null:
+		await _p.close()
+		_p = null
+	_d = null
+	assert_bool(get_tree().paused).is_false()
+
+
+## @test-id SCN-04
+func test_w1_full_autoplay(timeout: int = 600000) -> void:
+	var t0: int = Time.get_ticks_msec()
+	_p = P4Shell.new()
+	await _p.open(self, {"first_run": true, "clock": SystemClock.new()}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	_d = ScenarioDriver.new(_p)
+	var s: AppServices = _p.services()
+	var ids: Array[String] = []
+	for c: WorldCard in s.world_manager.list_world_cards():
+		ids.append("%s:%s" % [c.world_id, c.state])
+	_d.note("start: new save (timeout %d ms) — world cards %s" % [timeout, str(ids)])
+	assert_bool(s.save.get_progress_view().has_progress()).is_false()
+	assert_bool(s.game.is_first_run()).is_true()
+	# ① 첫 실행 → 첫 월드 허브(첫 진입 = 오프닝 컷신을 끝까지 → 길 안내·조작 카드)
+	assert_bool(await _d.finish_first_run("ko")).override_failure_message(_why()).is_true()
+	assert_str(String(_p.sh.scenes().get_current_route().world_id)).is_equal(String(W1))
+	assert_bool(_p.hub().is_first_entry()).override_failure_message("the first hub visit is not a first entry").is_true()
+	assert_bool(await _d.settle_hub(false)).override_failure_message(_why()).is_true()
+	assert_bool(s.save.get_progress_view().get_world_record(W1).get("first_entered_at", null) != null).is_true()
+	var props_seen: Dictionary = _p.hub().get_state_props()
+	_d.note("hub props at first entry: %s" % str(props_seen))
+	for k: Variant in props_seen.keys():
+		assert_bool(bool(props_seen[k])).override_failure_message("hub prop %s already on at first entry" % k).is_false()
+	var w2_before: WorldCard = s.world_manager.get_world_card(W2)
+	assert_object(w2_before).override_failure_message("W2 sample not registered").is_not_null()
+	assert_str(String(w2_before.state)).override_failure_message("W2 sample open before s10").is_equal("locked")
+	# ② 미션 m01~m05 · 스테이지 s01~s12
+	var expect_on: Array[String] = []
+	for m: Dictionary in PLAN:
+		var mission: StringName = m["mission"]
+		var stages: Array = m["stages"]
+		var offer: MissionOffer = await _d.talk_to(m["npc"])
+		assert_object(offer).override_failure_message(_why()).is_not_null()
+		assert_str(String(offer.mission.mission_id)).is_equal(String(mission))
+		assert_str(String(offer.state)).is_equal("available")
+		assert_bool(await _d.start_mission_stage(mission, stages[0])).override_failure_message(_why()).is_true()
+		assert_str(String(s.save.get_progress_view().get_mission_state(mission))).is_equal("accepted")
+		for i: int in range(stages.size()):
+			var sid: StringName = stages[i]
+			var res: StageResult = await _d.solve_current_stage(3)
+			assert_object(res).override_failure_message(_why()).is_not_null()
+			assert_bool(res.success).is_true()
+			assert_int(res.stars).override_failure_message("%s stars" % sid).is_equal(3)
+			assert_int(s.save.get_progress_view().get_stage_best_stars(sid)).is_equal(3)
+			if i + 1 < stages.size():
+				assert_bool(await _d.next_stage_arrive(stages[i + 1])).override_failure_message(_why()).is_true()
+				continue
+			# 미션 마지막 스테이지: 주 행동(아이가 누를 가장 큰 단추)
+			assert_bool(s.save.get_progress_view().is_mission_completed(mission)).override_failure_message("%s not completed" % mission).is_true()
+			var act: StringName = await _d.finish_reward()
+			if sid == W2_UNLOCK_STAGE:
+				# s10 = 다음 섬 해금(GAME_DESIGN §7.1) → 「새 섬으로」 → 월드맵 · W2 카드 open + 「새 섬이 열렸어!」 (P4 변형 — 견본 W2)
+				assert_str(String(act)).override_failure_message(_why()).is_equal("new_world")
+				assert_bool(await _d.wait_top(&"world_map", "world map after new_world")).override_failure_message(_why()).is_true()
+				var w2c: WorldMapModel.Entry = _d.world_card(W2)
+				assert_object(w2c).override_failure_message("no W2 card on the world map").is_not_null()
+				assert_str(String(w2c.state)).is_equal("open")
+				assert_bool(w2c.is_new).override_failure_message("W2 card not marked new").is_true()
+				_d.note("world map after s10: W2 card state=%s new=%s · W1 state=%s" % [w2c.state, w2c.is_new, _d.world_card(W1).state])
+				assert_bool(await _d.enter_world_from_map(W1)).override_failure_message(_why()).is_true()
+			else:
+				assert_str(String(act)).override_failure_message(_why()).is_equal("mission_end")
+				assert_bool(await _d.wait_route(Route.Kind.HUB, "mission end → hub")).override_failure_message(_why()).is_true()
+				var hub_route: Route = _p.sh.scenes().get_current_route()
+				assert_str(String(hub_route.args.get("outro_mission", ""))).is_equal(String(mission))    # T10 미션 끝 = 허브 + 완료 대사
+				assert_str(String(hub_route.anchor)).is_equal(String(s.worlds.get_world(W1).world.find_npc(m["npc"]).hub_anchor))
+				_d.note("mission end %s → hub anchor=%s outro=%s" % [mission, hub_route.anchor, hub_route.args.get("outro_mission", "")])
+			assert_bool(await _d.settle_hub(false)).override_failure_message(_why()).is_true()
+		# 허브 변화: 이 미션이 켠 소품만 새로 켜짐(그 앞 미션 것은 그대로)
+		var props_now: Dictionary = _p.hub().get_state_props()
+		for k: Variant in m["props"]:
+			expect_on.append(String(k))
+		_d.note("hub props after %s: %s" % [mission, str(props_now)])
+		for k: Variant in props_now.keys():
+			assert_bool(bool(props_now[k])).override_failure_message("hub prop %s after %s" % [k, mission]).is_equal(expect_on.has(String(k)))
+	# ③ 끝: 월드 완료 · 진행 기록 · 보상 합 · 꾸미기·업적 · 월드맵 카드
+	var view: ProgressView = s.save.get_progress_view()
+	assert_int(_d.evaluated.size()).is_equal(12)
+	var coins: int = 0
+	var xp: int = 0
+	for e: Array in _d.evaluated:
+		var g: RewardGrant = e[2]
+		assert_object(g).is_not_null()
+		assert_bool(g.first_clear).override_failure_message("%s not a first clear" % e[0]).is_true()
+		coins += g.coins
+		xp += g.xp
+	assert_int(coins).is_greater(0)
+	assert_int(xp).is_greater(0)
+	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ grants %d" % [view.get_coins(), coins]).is_equal(coins)
+	assert_int(view.get_xp_total()).override_failure_message("xp %d ≠ grants %d" % [view.get_xp_total(), xp]).is_equal(xp)
+	var last: RewardGrant = _d.evaluated[11][2]
+	assert_bool(last.items.has(String(COS_HAT))).override_failure_message("world complete item: %s" % str(last.items)).is_true()
+	assert_bool(last.achievements.has(String(ACH_DONE))).override_failure_message("world achievement: %s" % str(last.achievements)).is_true()
+	assert_bool(view.is_world_completed(W1)).is_true()
+	assert_int(view.stages_completed_in_world(W1)).is_equal(12)
+	assert_int(view.stars_in_world(W1)).is_equal(36)
+	for m2: Dictionary in PLAN:
+		assert_bool(view.is_mission_completed(m2["mission"])).is_true()
+	assert_bool(view.owns_cosmetic(COS_HAT)).is_true()
+	assert_bool(view.has_achievement(ACH_DONE)).is_true()
+	assert_bool(await _d.open_world_map_from_hub()).override_failure_message(_why()).is_true()
+	var w1c: WorldMapModel.Entry = _d.world_card(W1)
+	var w2e: WorldMapModel.Entry = _d.world_card(W2)
+	assert_str(String(w1c.state)).is_equal("completed")
+	assert_int(w1c.stars_earned).is_equal(36)
+	assert_str(String(w2e.state)).is_equal("open")                       # P4 변형 — 원형은 P5(실제 W2)
+	_d.note("end: W1 card=%s stars=%d/%d · W2 card=%s · coins=%d xp=%d · cosmetics=%s · achievements=%s · %d ms" % [w1c.state,
+			w1c.stars_earned, w1c.stars_total, w2e.state, view.get_coins(), view.get_xp_total(), str(view.get_cosmetics_owned()),
+			str(view.get_achievement_ids()), Time.get_ticks_msec() - t0])
+	# ④ 막힘 0 · BokoLog ERROR 0
+	for line: String in _d.trace:
+		print("SCN_04 ", line)
+	assert_array(Array(_d.stuck)).override_failure_message("stuck: %s" % str(_d.stuck)).is_empty()
+	var errs: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
+	assert_array(errs).override_failure_message("BokoLog ERROR: %s" % str(errs)).is_empty()
+	print("SCN_04 RESULT: stages=%d stuck=%d errors=%d ms=%d" % [_d.evaluated.size(), _d.stuck.size(), errs.size(), Time.get_ticks_msec() - t0])
+
+
+func _why() -> String:
+	var tail: PackedStringArray = _d.trace.slice(maxi(0, _d.trace.size() - 4)) if _d != null else PackedStringArray()
+	return "stuck=%s | last=%s | %s" % [str(_d.stuck) if _d != null else "-", str(tail), _d.where() if _d != null else "-"]
