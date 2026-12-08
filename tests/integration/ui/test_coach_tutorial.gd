@@ -7,7 +7,8 @@ extends GdUnitTestSuite
 ##   ② s02(다음 단계 T10): 새 블록 카드 = 돌기 둘(한 카드) → 코치 t1이 실행 끝을 기다리는 동안 일부러 못 가는 실행이 실패로 끝나도
 ##     **실패 패널을 띄우지 않는다**(Q-P4-16) → t2로 넘어감. 건너뛰기 → 끝 기록 → 같은 실패 실행이 이제는 실패 패널을 띄운다(대조).
 ##   ③ 한 단계 첫 코치 말풍선: 처음 한 단계 → 말풍선(대상 = 한 단계 단추) → [다음] 닫기 → 두 번째에는 없음(seen_tips step_mode).
-##   ④ 안내 문(gate): 그 섬에 들어온 기록이 없으면(개발용 시험 씬으로 바로 연 퍼즐) 카드·코치 없음(guides_allowed — 메모 N-R).
+##   ④ 안내 = 본 기록만(Q-R1 되돌림 — Queen D-086 · P4-FP RB-03): 본 기록(seen_blocks·seen_tips)이 있으면 섬 첫 진입 기록이 없어도 카드·코치 없음
+##     (없을 때 뜨는 쪽은 test_fp_coach_keyboard.gd RB-03).
 ##   ⑤ presets 이름 일치(Queen D-076 Q-S10): CoachOverlay.TARGETS == presets.json tutorial_targets · 화면 해석기가 모든 이름을 푼다.
 ## **실물**: 셸 전부(App.boot·SceneManager PUZZLE·UIManager·InputManager)·W1 모듈(ResModuleSource)·StageManager·평가 사슬·GameManager·
 ##   CodingEditorScreen·PuzzleStage(절차 리그)·ExecutionController·ProgressionService·SaveManager. **대역**: TestServices(InMemory 저장·FakeClock 등).
@@ -40,7 +41,7 @@ func after_test() -> void:
 
 # ------------------------------------------------------------------ 도우미
 
-## 시험 씬 → T7 → 퍼즐 화면(실제 SceneManager PUZZLE). entered = 그 섬에 들어온 기록(허브 첫 진입이 하는 것)을 먼저 남길지
+## 시험 씬 → T7 → 퍼즐 화면(실제 SceneManager PUZZLE). entered = 그 섬에 들어온 기록(허브 첫 진입이 하는 것)을 먼저 남길지 — 안내와는 무관(RB-03)
 func _enter(stage_id: StringName, entered: bool = true) -> bool:
 	if entered:
 		_sh.services.progression.mark_world_entered(WORLD)
@@ -217,13 +218,24 @@ func test_first_step_mode_coach_bubble_once() -> void:
 	assert_bool(_screen.coach.is_showing()).is_false()
 
 
-## ④ 그 섬에 들어온 기록이 없으면(개발용 시험 씬으로 바로) 안내 없음 — P3 시험들의 "돌아온 아이" 전제
-func test_no_guides_without_world_entry() -> void:
+## ④ 안내 = 본 기록만(Q-R1 되돌림): 섬 첫 진입 기록이 없어도 안내를 띄울 수 있고(guides_allowed), 무엇을 띄울지는 본 기록이 정한다 —
+## 블록·튜토리얼을 본 아이면 카드·코치 없음(시험이 안내를 보지 않으려면 이 기록을 준비한다 — 시험 셸 기본 저장은 그대로)
+func test_guides_follow_seen_records_only() -> void:
+	_mark_seen(S01)
 	assert_bool(await _enter(S01, false)).override_failure_message("puzzle did not open").is_true()
-	assert_bool(_screen.guides_allowed()).is_false()
+	assert_bool(_screen.guides_allowed()).is_true()
 	assert_object(_screen.new_block_card).is_null()
 	assert_bool(_screen.tutorial.is_active()).is_false()
 	assert_bool(_screen.coach.is_showing()).is_false()
+
+
+## 안내를 이미 본 아이(제품이 카드를 닫고 튜토리얼을 끝낼 때 남기는 같은 기록 — ProgressionService.mark_seen)
+func _mark_seen(stage_id: StringName) -> void:
+	var prog: ProgressionService = _sh.services.progression
+	for b: String in ["move_forward", "turn_left", "turn_right", "interact"]:
+		prog.mark_seen(&"block", StringName(b))
+	prog.mark_seen(&"tip", TutorialDirector.seen_id(stage_id))
+	prog.mark_seen(&"tip", CodingEditorScreen.STEP_TIP_ID)
 
 
 ## ⑤ presets 이름 일치(Q-S10) + 해석기: tutorial_targets 이름 집합 == CoachOverlay.TARGETS · 화면 해석기가 모든 이름을 컨트롤로 푼다
@@ -237,7 +249,8 @@ func test_tutorial_targets_match_presets_and_resolve() -> void:
 	assert_array(b).is_equal(a)
 	var data: SaveData = _sh.services.save.get_data()
 	data.stages[String(S01)] = {"completed": true, "best_stars": 3, "attempts": 1}
-	assert_bool(await _enter(S02, false)).is_true()                                                 # 시작 프로그램이 있는 스테이지(program_node 대상)
+	_mark_seen(S02)
+	assert_bool(await _enter(S02, false)).is_true()                                                 # 시작 프로그램이 있는 스테이지(program_node 대상) · 안내는 본 아이
 	var node_id: String = _screen.editor.get_program().get_main()[0].node_id
 	var unresolved: Array = []
 	for pattern: String in CoachOverlay.TARGETS:
