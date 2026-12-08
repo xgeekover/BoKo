@@ -13,6 +13,7 @@ const RESIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vect
 const PRESS_MAX_MS: float = 100.0
 const MOVE_MAX_MS: float = 300.0
 const TRIALS: int = 3
+const DEBOUNCE_SPEC_MS: float = 100.0    # ADR-0020 · UI_UX_SPEC — 제품 상수(BoardFrame.DEBOUNCE_SEC)를 읽지 않는다(그 값을 바꾼 결함도 잡게, Queen D-070)
 
 var _s: S = null
 
@@ -67,10 +68,25 @@ func test_window_resize_during_run() -> void:
 		var before_n: int = frame.resize_count
 		var t0: int = Time.get_ticks_msec()
 		get_window().size = size
-		# 디바운스: 첫 다시 계산은 크기를 바꾼 뒤 100 ms가 지나서(프레임마다 아님 — 느린 프레임에서도 시각으로 잰다)
-		assert_bool(await s.wait_until(func() -> bool: return frame.resize_count > before_n, 2000)).is_true()
+		# 디바운스: 첫 다시 계산은 크기를 바꾼 뒤 100 ms가 지나서(프레임마다 아님 — 느린 프레임에서도 시각으로 잰다).
+		# (Queen D-070) Godot Timer는 프레임 delta를 빼 가며 세므로 시작한 프레임이 통째로 들어가 벽시계로는 **한 프레임까지 일찍** 울린다 —
+		# 하한 = 100 ms − 기다리는 동안 본 가장 긴 프레임 − 2 ms, 그리고 바로 다음 프레임에 다시 계산하면 실패(디바운스 없음). 전 하한 90 ms는 풀린 화면의
+		# 실제 창 크기 바꾸기(느린 프레임)에서 88 ms로 한 번 걸렸다
+		var waited_frames: int = 0
+		var longest_frame_ms: float = 0.0
+		var last_us: int = Time.get_ticks_usec()
+		while frame.resize_count <= before_n and Time.get_ticks_msec() - t0 <= 2000:
+			await get_tree().process_frame
+			var now_us: int = Time.get_ticks_usec()
+			longest_frame_ms = maxf(longest_frame_ms, float(now_us - last_us) / 1000.0)
+			last_us = now_us
+			waited_frames += 1
+		assert_bool(frame.resize_count > before_n).override_failure_message("SubViewport never resized for %s" % size).is_true()
 		var first_ms: int = Time.get_ticks_msec() - t0
-		assert_int(first_ms).override_failure_message("SubViewport resized %d ms after the window change (debounce 100 ms)" % first_ms).is_greater_equal(90)
+		var floor_ms: float = DEBOUNCE_SPEC_MS - longest_frame_ms - 2.0
+		assert_int(waited_frames).override_failure_message("SubViewport resized on the next frame (%d) — no debounce" % waited_frames).is_greater(1)
+		assert_float(float(first_ms)).override_failure_message("SubViewport resized %d ms after the window change (debounce 100 ms, floor %.1f ms = 100 − longest frame %.1f − 2)" % [
+				first_ms, floor_ms, longest_frame_ms]).is_greater_equal(floor_ms)
 		var updated := func() -> bool:
 			return frame.get_render_size() == expected_render_size(frame)
 		assert_bool(await s.wait_until(updated, 2000)).override_failure_message("SubViewport size not updated for %s: %s vs %s" % [
@@ -80,7 +96,7 @@ func test_window_resize_during_run() -> void:
 		assert_vector(Vector2(frame.get_board_viewport().size)).is_equal(Vector2(frame.get_render_size()))
 		var recomputed: int = frame.resize_count - before_n
 		assert_int(recomputed).override_failure_message("recomputed %d times for one resize (debounce 100 ms)" % recomputed).is_less_equal(3)
-		lines.append("%s: %s → %s (recomputed %d, first after %d ms)" % [size, before_px, frame.get_render_size(), recomputed, first_ms])
+		lines.append("%s: %s → %s (recomputed %d, first after %d ms · %d frames · longest frame %.1f ms)" % [size, before_px, frame.get_render_size(), recomputed, first_ms, waited_frames, longest_frame_ms])
 	print("ES_T05 %s" % str(lines))
 	assert_bool(await s.wait_end()).override_failure_message("run did not end (%s)" % s.state_name()).is_true()
 	assert_int(c.get_state()).is_equal(ExecutionController.State.SUCCEEDED)

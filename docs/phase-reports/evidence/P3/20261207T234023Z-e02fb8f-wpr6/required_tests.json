@@ -1,0 +1,30 @@
+{
+ "phase": 3,
+ "planned_total": 656,
+ "required": 428,
+ "conditional_pending": [
+  "RW-T08"
+ ],
+ "found_in_source": 428,
+ "executed_passed": 428,
+ "tagged_total": 428,
+ "missing_in_source": [],
+ "not_executed": [],
+ "failed": [],
+ "orphan_or_typo_ids": [],
+ "duplicate_ids": [],
+ "tag_placement_problems": [],
+ "waived": [],
+ "removed_since_last_gate": [],
+ "last_gate_evidence": "docs/phase-reports/evidence/P2/20261206T061719Z-dd9728e-v974/planned_tests.json",
+ "r1": true,
+ "r2": true,
+ "r3": true,
+ "r4": true,
+ "r5": true,
+ "r5_detail": {
+  "tp_solve": "not_applicable",
+  "bugs": []
+ },
+ "result": "PASS"
+}
