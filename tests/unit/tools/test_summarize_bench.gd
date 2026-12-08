@@ -28,7 +28,7 @@ func _write(path: String, text: String) -> void:
 
 ## 실행 폴더 하나(런처 모양). o 키: bench, hub(bool), kind(실행 이름의 종류 조각 — 예 puzzleA_run, hub보다 먼저), rep, meas, tag, fps, rss_mib,
 ## cpu_pct, gpu(Array), scope, device(Dictionary), build(Dictionary), conditions(Dictionary), quality, scale, threads(-1 = 결과 파일에 없음),
-## content_stats(Dictionary — 퍼즐 실제 장면)
+## content_stats(Dictionary — 퍼즐 실제 장면), frame_ms(Array — 없으면 fps로 120개 같은 값)
 func _run(base: String, o: Dictionary) -> String:
 	var bench := String(o.get("bench", "BENCH-02"))
 	var meas := String(o.get("meas", "real_use"))
@@ -41,6 +41,8 @@ func _run(base: String, o: Dictionary) -> String:
 	var frame_ms: Array = []
 	for i: int in range(120):
 		frame_ms.append(1000.0 / fps)
+	if o.has("frame_ms"):                                # P4-D CR-J2-4 — 프레임 시간을 손으로 정한 견본
+		frame_ms = (o["frame_ms"] as Array).duplicate()
 	var device: Dictionary = (o.get("device", {"os": "macOS 27.2", "cpu": "Apple M4", "threads": 10}) as Dictionary).duplicate()
 	if int(o.get("threads", 0)) == -1:
 		device.erase("threads")
@@ -318,3 +320,46 @@ func test_runs_that_did_not_draw_are_flagged() -> void:
 	assert_bool(bool(hub["valid"])).is_false()
 	var empty := _config(got["summary"], "BENCH-00", "real_use", "empty")
 	assert_str("; ".join(PackedStringArray(empty["problems"] as Array))).not_contains("창 그리기")
+
+
+# ------------------------------------------------------------------------------------------------ P4-D — CR-J2-4(10 ms 넘는 프레임)
+## 실행마다 10 ms **넘는**(> 10.0) 프레임 수·%·몰림 간격을 적는다. 견본: 실행 1 = 5 ms 100개 중 25개마다 하나 12 ms(주기적 끊김 — 수 4 · 4 % ·
+## 간격 25), 실행 2 = 정확히 10.0 ms(문턱 — 세지 않음) 50개 + 10.01 ms 한 개(경계 바로 위 — 센다, 간격 없음). 설정 대표값·표 줄도 본다.
+## p50·p95는 두 실행 모두 문턱 아래라 이 칸이 없으면 끊김이 보이지 않는다(회귀 모습 그대로)
+func test_frames_over_10ms_count_percent_and_gap_per_run() -> void:
+	var sess := _root.path_join("over10")
+	var base := sess.path_join("runs").path_join(STAMP)
+	var periodic: Array = []
+	for i: int in range(100):
+		periodic.append(12.0 if i % 25 == 24 else 5.0)
+	var edge: Array = []
+	for i: int in range(50):
+		edge.append(10.0)
+	edge.append(10.01)
+	var r1 := _run(base, {"bench": "BENCH-00", "rep": 1, "frame_ms": periodic})
+	var r2 := _run(base, {"bench": "BENCH-00", "rep": 2, "frame_ms": edge})
+	var got := _summarize(sess)
+	assert_int(int(got["exit"])).override_failure_message(String(got["output"])).is_equal(0)
+	var by_id: Dictionary = {}
+	for r: Dictionary in ((got["summary"] as Dictionary).get("runs", []) as Array):
+		by_id[String(r["run_id"])] = r
+	var a: Dictionary = by_id[r1]
+	assert_int(int(a["frames_over_10ms"])).is_equal(4)
+	assert_float(float(a["frames_over_10ms_pct"])).is_equal_approx(4.0, 0.001)
+	assert_float(float(a["over_10ms_gap_frames_med"])).is_equal(25.0)
+	assert_float(float(a["over_10ms_gap_frames_min"])).is_equal(25.0)
+	assert_float(float(a["frame_ms_p95"])).is_less(10.0)                 # p95로는 보이지 않는 끊김(CR-J2-4의 이유)
+	var b: Dictionary = by_id[r2]
+	assert_int(int(b["frames_over_10ms"])).override_failure_message("10.0 ms itself must not count, 10.01 must").is_equal(1)
+	assert_float(float(b["frames_over_10ms_pct"])).is_equal_approx(100.0 / 51.0, 0.01)
+	assert_that(b["over_10ms_gap_frames_med"]).is_null()                  # 초과 1개 — 간격 없음
+	var cfg := _config(got["summary"] as Dictionary, "BENCH-00", "real_use", "empty")
+	assert_bool(cfg.is_empty()).override_failure_message(str((got["summary"] as Dictionary).get("configs"))).is_false()
+	var cnt: Dictionary = cfg["frames_over_10ms"]
+	assert_int(int(cnt["n"])).is_equal(2)
+	assert_float(float(cnt["min"])).is_equal(1.0)
+	assert_float(float(cnt["max"])).is_equal(4.0)
+	var tables := String(got["tables"])
+	assert_str(tables).contains("### 실행별 10 ms 넘는 프레임")
+	assert_str(tables).contains("| %s | real_use | 기본 | low | 100 | 4 | 4.00 | 25 / 25 |" % r1)
+	assert_str(tables).contains("| %s | real_use | 기본 | low | 51 | 1 | 1.96 | — |" % r2)

@@ -24,6 +24,10 @@ P3-M(퍼즐 실제 장면·PT-AB): 실행 이름 `<벤치>puzzle<A|B>_<run|edit>
 요약하고, BENCH-09 A/B 짝마다 PT-AB Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B(설정별 실행 중앙값끼리 — 여유 측정이 판정 값, PERFORMANCE_PLAN
 §8 PT-AB)와 p95 방향을 표로 낸다. BENCH-09 설정의 계약 반복 수는 실사용·여유 모두 5(PT-AB "A·B를 번갈아 5회씩"). 창 크기 칸이 숫자가 아니면
 (Windows 전체 화면 태그 `fs-<품질>`) "기본"으로 적는다.
+P4-D(CR-J2-4 — P3 회귀의 주기적 끊김은 p50·p95로는 늦게 보였다): 실행마다 **10 ms 넘는 프레임 수·%**(`frames_over_10ms` · `frames_over_10ms_pct` —
+"넘는" = frame_ms > 10.0)와 **몰림 간격**(`over_10ms_gap_frames_med` — 이웃한 두 10 ms 초과 프레임 사이 프레임 수의 중앙값, 2개 미만이면 없음 ·
+`over_10ms_gap_frames_min`)을 summary.json `runs`에 적고, 설정별 대표값(중앙값·최소–최대·n)과 tables.md "실행별 10 ms 넘는 프레임" 표로 낸다.
+판정이 아니다(달성/미달 없음 — 측정 기록용 칸).
 """
 import csv
 import hashlib
@@ -60,6 +64,18 @@ def low1(values):
     v = sorted(values, reverse=True)
     n = max(1, len(v) // 100)
     return 1000.0 / (sum(v[:n]) / n)
+
+
+def over_ms(values, limit=None):
+    """frame_ms 목록 → 문턱을 넘는 프레임 수·%·몰림 간격(이웃한 두 초과 프레임 사이 프레임 수 — 중앙값·최솟값, 초과가 2개 미만이면 None).
+    주기적 끊김은 간격이 고르게 나온다(예: 0.5 s마다 = 60 FPS에서 간격 30). 프레임이 없으면 모두 None."""
+    limit = OVER_MS if limit is None else limit
+    if not values:
+        return {"count": None, "pct": None, "gap_med": None, "gap_min": None}
+    idx = [i for i, x in enumerate(values) if float(x) > limit]
+    gaps = [b - a for a, b in zip(idx, idx[1:])]
+    return {"count": len(idx), "pct": round(100.0 * len(idx) / len(values), 2),
+            "gap_med": statistics.median(gaps) if gaps else None, "gap_min": min(gaps) if gaps else None}
 
 
 def stats(values):
@@ -113,6 +129,7 @@ def num(v):
 
 TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
 PT_AB_CONTRACT = 5
+OVER_MS = 10.0                   # P4-D CR-J2-4: "10 ms 넘는 프레임" 문턱(넘는 = 초과 — 10.0 ms 자체는 세지 않음)
 DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
 SCENE_NAMES = {"hub": "허브(실제)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
                "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만"}
@@ -277,6 +294,11 @@ def run_metrics(run_dir, session_device):
     l1 = low1(fm)
     out["low1_fps"] = round(l1, 2) if l1 else None
     out["hitches_50ms"] = sum(1 for x in fm if x > 50.0)
+    ov = over_ms(fm)                                    # P4-D CR-J2-4
+    out["frames_over_10ms"] = ov["count"]
+    out["frames_over_10ms_pct"] = ov["pct"]
+    out["over_10ms_gap_frames_med"] = ov["gap_med"]
+    out["over_10ms_gap_frames_min"] = ov["gap_min"]
     out["first_entry_hitch_ms"] = d.get("first_entry_hitch_ms")
     for k in ("draw_calls_med", "primitives_med", "objects_med", "static_mem_peak_mib", "video_mem_peak_mib", "texture_mem_mib",
               "buffer_mem_mib"):
@@ -512,7 +534,8 @@ def main():
         for f in ("fps_avg", "frame_ms_p50", "frame_ms_p95", "frame_ms_p99", "frame_ms_max", "low1_fps", "hitches_50ms",
                   "first_entry_hitch_ms", "draw_calls_med", "primitives_med", "objects_med", "static_mem_peak_mib", "video_mem_peak_mib",
                   "rss_peak_mib", "rss_med_mib", "proc_cpu_pct_norm_med", "load_avg_1m_before", "bench_start_ms", "nodes_med",
-                  "vm_steps_p95", "vm_steps_max", "frames_at_budget", "reruns", "subviewport_px"):
+                  "vm_steps_p95", "vm_steps_max", "frames_at_budget", "reruns", "subviewport_px",
+                  "frames_over_10ms", "frames_over_10ms_pct", "over_10ms_gap_frames_med"):
             e[f] = med_range([x.get(f) for x in rs])
         for f in ("cpu_process_ms_1s", "cpu_physics_ms_1s", "cpu_script_ms", "player_ms", "vm_sim_ms", "editor_ms", "cpu_render_ms"):
             e[f] = {s: med_range([(x.get(f) or {}).get(s) for x in rs]) for s in ("med", "p95", "max")}
@@ -687,6 +710,20 @@ def tables(d):
                 x["a_p50"], x["n_a"], x["b_p50"], x["n_b"], ("%+.1f %%" % x["delta_pct"]) if x["delta_pct"] is not None else "—",
                 x["a_p95"], x["b_p95"], ("%+.1f %%" % x["delta_p95_pct"]) if x["delta_p95_pct"] is not None else "—",
                 "예" if x["same_direction"] else "아니오", "; ".join(x["problems"]) if x["problems"] else "—"))
+
+    # --- P4-D CR-J2-4: 실행별 10 ms 넘는 프레임(주기적 끊김은 p50·p95로 늦게 보인다 — 기록용 칸, 판정 아님)
+    done = [r for r in d["runs"] if r.get("result") == "COMPLETED"]
+    if done:
+        _p("\n### 실행별 10 ms 넘는 프레임 (frame_ms > %.0f ms — 수 · %% · 몰림 간격 = 이웃한 두 초과 프레임 사이 프레임 수 중앙값 / 최솟값; 기록용, 판정 아님)\n" % OVER_MS)
+        _p("| 실행 | 측정 | 창 | 품질 | 프레임 | 10 ms 넘는 프레임 수 | % | 몰림 간격 중앙값 / 최소 (프레임) |")
+        _p("|---|---|---|---|---|---|---|---|")
+        for r in sorted(done, key=lambda x: str(x.get("run_id"))):
+            gm, gn = r.get("over_10ms_gap_frames_med"), r.get("over_10ms_gap_frames_min")
+            _p("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
+                r.get("run_id"), r.get("measurement"), r.get("resolution_req") or "기본", r.get("quality"), r.get("frames"),
+                "—" if r.get("frames_over_10ms") is None else r["frames_over_10ms"],
+                "—" if r.get("frames_over_10ms_pct") is None else "%.2f" % r["frames_over_10ms_pct"],
+                "—" if gm is None else ("%g / %g" % (gm, gn))))
 
     # --- §10.2 장면 행: 미측정 행을 지우지 않는다(B-09) — 이 세션에 없는 벤치는 "미측정"으로 남긴다
     _p("\n### §10.2 장면 행 (미측정 행을 지우지 않는다 — 보고서 CPU/GPU 표·목표 대비 표에 그대로)\n")
