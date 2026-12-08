@@ -16,7 +16,6 @@ const EXPLORE_TEST_HUB_PATH: String = "res://presentation/explore/test_hub/test_
 const MARGIN_REGULAR: int = 96
 const MARGIN_COMPACT: int = 48
 const MENU_BUTTON_W_COMPACT: int = 448
-const ICON_DIR: String = "res://assets/ui/icons/ui/"
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -166,9 +165,7 @@ func _on_world_map() -> void:
 
 
 static func _set_icon(b: Button, icon: String) -> void:
-	var path: String = ICON_DIR + icon + ".svg"
-	if ResourceLoader.exists(path):
-		b.icon = load(path) as Texture2D
+	UiBuild.set_icon(b, icon, 48)
 
 
 func _on_quit() -> void:

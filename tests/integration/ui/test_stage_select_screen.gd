@@ -1,0 +1,104 @@
+extends GdUnitTestSuite
+## 스테이지 선택 `stage_select`(WF-05) **화면 기능 시험(계획 ID 없음 — PHASE4_PLAN 부록 C E-8)**: 잠김(StageManager 잠금 = UnlockEvaluator) ·
+## 별(최고 기록) · 표식(🎓 튜토리얼 · 👑 도전 · 🔒 · 새로) · 진입 = StageManager 잠금 **그리고** WorldManager.check_enter(Q-P4-2 — 이번 실행
+## unavailable이면 막힘) · 열린 타일 = 미션 패널 모달(mission_panel) · 잠긴 타일 = 모달 없음 + 남은 조건 안내 · 미션 묶음·상태 배지.
+## **실물**: 실제 W1 모듈(stage_list 12 · 미션 5) + 제품 화면·UIManager·StageManager·MissionService·WorldManager·ModuleService.
+## **대역**: TestServices 기본(test_menu_p4.gd Rig). 진행은 저장 SaveData를 시험이 직접 채운다.
+
+const Rig = preload("res://tests/integration/ui/test_menu_p4.gd")
+const W1: StringName = &"adventure_island"
+
+var _rig: Dictionary = {}
+
+
+func after_test() -> void:
+	Rig.close_rig(_rig)
+	_rig = {}
+
+
+func _open(args: Dictionary = {"world_id": W1}) -> StageSelectScreen:
+	var ui: UIManager = _rig["ui"]
+	if ui.get_stack_ids().is_empty():
+		ui.replace(&"world_map", {})                                         # 월드맵 📋에서 push한 것처럼
+	return ui.push(&"stage_select", args) as StageSelectScreen
+
+
+func _sid(n: int) -> StringName:
+	return StringName("adventure_island.s%02d" % n)
+
+
+func test_locks_stars_and_marks_follow_progress() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	var s: AppServices = _rig["services"]
+	Rig.to_world_map(s)
+	Rig.put_stage(s, "adventure_island.s01", 3)
+	Rig.put_stage(s, "adventure_island.s02", 1)
+	var screen: StageSelectScreen = _open()
+	assert_int(screen.get_tile_ids().size()).is_equal(12)                     # manifest.stage_list 순서
+	assert_int(screen.get_tile_stars(_sid(1))).is_equal(3)
+	assert_int(screen.get_tile_stars(_sid(2))).is_equal(1)
+	assert_array(Array(screen.get_tile_marks(_sid(1)))).contains(["cap"])     # s01 = 튜토리얼
+	assert_bool(screen.is_enterable(_sid(3))).is_true()                       # 바로 앞(s02) 완료 → 열림
+	assert_array(Array(screen.get_tile_marks(_sid(3)))).contains(["new"])     # 처음 하는 열린 타일
+	assert_bool(screen.is_enterable(_sid(4))).is_false()                      # s03 미완료 → 잠김
+	assert_array(Array(screen.get_tile_marks(_sid(4)))).contains(["lock"])
+	assert_array(Array(screen.get_tile_marks(_sid(12)))).contains(["lock"])   # 도전도 잠겨 있으면 🔒 먼저
+	# 미션 묶음 5개(미션 제목 + 상태 배지)
+	var groups: Array[Node] = screen.find_children("Mission_*", "PanelContainer", true, false)
+	assert_int(groups.size()).is_equal(5)
+	assert_object(groups[0].find_child("MissionState", true, false)).is_not_null()
+
+
+func test_challenge_tile_has_crown_when_open() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	var s: AppServices = _rig["services"]
+	Rig.to_world_map(s)
+	for i: int in range(1, 12):
+		Rig.put_stage(s, "adventure_island.s%02d" % i, 2)
+	var screen: StageSelectScreen = _open()
+	assert_bool(screen.is_enterable(_sid(12))).is_true()
+	assert_array(Array(screen.get_tile_marks(_sid(12)))).contains(["crown"])
+	assert_object(screen.get_tile(_sid(12)).find_child("Challenge", true, false)).is_not_null()   # 「도전」 글(색만으로 구분하지 않음)
+
+
+func test_open_tile_opens_mission_panel_and_locked_tile_explains() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	var s: AppServices = _rig["services"]
+	var ui: UIManager = _rig["ui"]
+	Rig.to_world_map(s)
+	var screen: StageSelectScreen = _open()
+	# 잠긴 타일: 모달 없음 + 남은 조건(바로 앞 스테이지) 안내
+	screen.press_tile(_sid(2))
+	assert_str(String(ui.top_screen_id())).is_equal("stage_select")
+	assert_str(screen.get_hint_key()).is_equal("core.ui.status.unlock.stage_completed")
+	# 열린 타일: 미션 패널 모달(「시작!」 = 미션 패널 → GameManager.enter_stage — P4-R)
+	screen.press_tile(_sid(1))
+	assert_str(String(ui.top_screen_id())).is_equal("mission_panel")
+	assert_object(s.game.get_pending_route()).is_null()                       # 화면은 흐름을 직접 바꾸지 않는다
+	ui.close_modal(&"mission_panel")
+	# ← = pop(push 화면)
+	assert_bool(screen.handle_back()).is_false()
+	assert_bool(ui.back()).is_true()
+	assert_str(String(ui.top_screen_id())).is_equal("world_map")
+
+
+func test_runtime_unavailable_world_blocks_every_tile() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	var s: AppServices = _rig["services"]
+	var ui: UIManager = _rig["ui"]
+	Rig.to_world_map(s)
+	s.modules.mark_unavailable(W1, ModuleIssue.error(&"REF_ENTRY_SCENE_FAILED", "", "$", "test: entry failed", {"reason": "test"}))
+	var screen: StageSelectScreen = _open()
+	assert_bool(s.stage_manager.check_open(_sid(1)).ok).is_true()             # StageManager만 보면 열림(Q-P4-2 — 레지스트리에 있음)
+	assert_bool(screen.is_enterable(_sid(1))).is_false()                      # 화면은 WorldManager.check_enter도 본다
+	assert_str(screen.get_hint_key()).is_equal("core.module.resting.title")
+	screen.press_tile(_sid(1))
+	assert_str(String(ui.top_screen_id())).is_equal("stage_select")
+
+
+func test_without_world_id_falls_back_to_the_first_world() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	Rig.to_main_menu(_rig["services"])
+	var screen: StageSelectScreen = _open({})
+	assert_str(String(screen.get_world_id())).is_equal(String(W1))
+	assert_int(screen.get_tile_ids().size()).is_equal(12)

@@ -527,7 +527,8 @@ func _on_locale_pressed(locale: String) -> void:
 		return
 	var r: Result = _services.settings.set_locale(locale)
 	if r.ok:
-		var from_name: String = tr("core.settings.language." + old)   # 언어 자기 이름 — 두 카탈로그에서 같은 글(WF-01·WF-11)
+		var name_key: String = "core.settings.language." + old
+		var from_name: String = tr(name_key)   # 언어 자기 이름 — 두 카탈로그에서 같은 글(WF-01·WF-11)
 		if _ui != null:
 			_ui.show_action_toast("core.ui.toast.language_undo", {"from": from_name}, "core.ui.undo",
 					Callable(_services.settings, &"set_locale").bind(old))
@@ -607,9 +608,7 @@ func _icon(icon: String) -> TextureRect:
 
 
 static func _set_icon(b: Button, icon: String) -> void:
-	var t: Texture2D = _tex(icon)
-	if t != null:
-		b.icon = t
+	UiBuild.set_icon(b, icon, 40)
 
 
 static func _tex(icon: String) -> Texture2D:

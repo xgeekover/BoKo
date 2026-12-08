@@ -1,5 +1,8 @@
 extends GdUnitTestSuite
 ## P3 변형 — 원형은 P4·P6
+## (P4-U 단계 3) 새 화면 10종이 UIManager 화면 표에 올라 이 순회에 자동으로 들어온다(월드맵·스테이지 선택·첫 실행·탐험 HUD + 모달 6). 스테이지 선택은
+##   주 행동이 없는 화면(NO_PRIMARY — WF-05). 남의 화면(H·R — 내용은 그 소유자)이 아직 단계 0 스텁(누를 것 0)이면 UX-A06이 그 화면을 실패로 알린다 —
+##   PHASE4_NOTES_U에 목록, 그 화면 소유자가 내용을 채우면 풀린다(이 표에 NOTHING_TO_PRESS로 숨기지 않는다).
 ## UX 자동 검사(A) headless — UI_UX_SPEC §11.2 UX-A01(히트 영역 크기) · UX-A02(간격·겹침) · UX-A06(화면마다 주 행동 1개), TEST_PLAN §2.1 X10.
 ## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 화면 19종(UI_UX_SPEC §2.1), 변형 입력 = **지금 UIManager 화면 표에 있는 화면·상태**
 ##   (부팅·메인·설정 소리/언어·시작 오류 2·퍼즐 화면(coding_editor — 실제 화면, P3-V·P3-H·P3-J)·일시정지·안내·확인·토스트). 화면 표를 열거하므로
@@ -17,6 +20,7 @@ const UiCheck = preload("res://tools/development/ui_check.gd")
 ## 주 행동이 없는 화면(UX-R01 "주 행동 1개"의 예외 — 정본 와이어프레임에 주 행동이 없다). 키 = 화면 ID, 값 = 근거. 이 화면도 2개 이상이면 실패
 const NO_PRIMARY: Dictionary = {
 	&"settings": "WF-11 §1 — 탭·슬라이더·카드 화면, 주 행동 표시 없음(← 뒤로 · 탭 · 「기본값으로」는 보조)",
+	&"stage_select": "WF-05 — 미션별 스테이지 타일 목록(타일마다 같은 무게 — 주 행동 표시 없음, P4-U 단계 3)",
 }
 ## 누를 컨트롤이 하나도 없는 화면(판정 대상 없음 — UX-R01은 "누를 것이 있는 화면의 주 행동"). 새 빈 화면은 여기에 근거와 함께 적어야 통과한다
 const NOTHING_TO_PRESS: Dictionary = {

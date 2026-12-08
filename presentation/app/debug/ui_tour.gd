@@ -51,7 +51,14 @@ func _run() -> void:
 		return
 	var ui: UIManager = _main.call(&"ui")
 	ui.close_modal(&"notice")   # 불러오기 안내(D44-1)가 떠 있으면 닫고 찍는다
-	if _services.platform != null and _services.platform.get_user_args().has("--w2"):
+	# (P4-U) 첫 실행(저장 없음)이면 메인 메뉴 위에 first_run이 떠 있다 — 한 장 찍고 닫는다(W2 대표 화면은 메인 메뉴부터 — 목록 불변)
+	var w2: bool = _services.platform != null and _services.platform.get_user_args().has("--w2")
+	if ui.top_screen_id() == &"first_run":
+		if not w2:
+			await _settle()
+			await _shot("first_run_ko")
+		ui.pop()
+	if w2:
 		await _run_w2(game, ui)
 		_finish()
 		return
@@ -121,8 +128,17 @@ func _run_w2(game: GameManager, ui: UIManager) -> void:
 	_services.settings.set_locale("ko")
 
 
-## 화면 표에 있으면 직접 열어 찍고(인수 없이 — 보상은 마지막 결과가 없으면 빈 상태) 닫는다. 없으면 기다림 줄
+## 화면 표에 있으면 직접 열어 찍고(인수 없이 — 보상은 마지막 결과가 없으면 빈 상태) 닫는다. 없으면 기다림 줄.
+## (P4-U) 월드맵은 월드맵 경로(SceneManager WORLD_MAP — P4-G)가 있으면 실제 흐름(T5 open_world_map → 3D 섬 + 화면)으로 찍고 T12로 돌아온다
 func _registered_screen(ui: UIManager, id: StringName, loc: String) -> void:
+	if id == &"world_map" and SceneManager.has_destination(Route.Kind.WORLD_MAP) and _services.game.open_world_map().ok:
+		if await _wait_idle():
+			await _settle_w2()
+			await _shot("%s_%s" % [id, loc])
+		_services.game.back_to_main_menu()
+		await _wait_idle()
+		await _settle_w2()
+		return
 	if not ui.has_screen(id):
 		if loc == W2_LOCALES[0]:
 			_waiting.append(String(id))

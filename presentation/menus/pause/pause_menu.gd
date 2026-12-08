@@ -25,7 +25,6 @@ extends Control
 
 const CARD_WIDTH: float = 720.0
 const PARENT_BOX_WIDTH: float = 400.0
-const ICON_DIR: String = "res://assets/ui/icons/ui/"
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -121,9 +120,7 @@ func bind_ui(ui: UIManager) -> void:
 	if can_respawn(_services, ui) and _respawn == null:
 		_respawn = UiBuild.button("core.ui.pause.respawn", &"SecondaryButton", Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H))
 		_respawn.name = "Respawn"
-		var tex_path: String = ICON_DIR + "home.svg"
-		if ResourceLoader.exists(tex_path):
-			_respawn.icon = load(tex_path) as Texture2D
+		UiBuild.set_icon(_respawn, "home", 40)
 		_respawn.pressed.connect(_on_respawn)
 		_box.add_child(_respawn)
 		_box.move_child(_respawn, _resume.get_index() + 1)

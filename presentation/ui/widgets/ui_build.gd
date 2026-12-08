@@ -88,3 +88,19 @@ static func centered(child: Control) -> CenterContainer:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(child)
 	return c
+
+
+## (P4-U) 버튼 아이콘(UI_UX_SPEC §1.5 아이콘 + 글 · UX-R07: 64 px 버튼 → 40, 88 px 버튼 → 48). 아이콘 SVG는 svg/scale 2.0(96 px)이라
+## icon_max_width로 크기를 묶는다(묶지 않으면 버튼이 96 px 아이콘 높이로 커진다). 없는 아이콘이면 아무것도 하지 않는다. 붙였으면 true
+const UI_ICON_DIR: String = "res://assets/ui/icons/ui/"
+
+
+static func set_icon(b: Button, icon_name: String, max_width: int = 40) -> bool:
+	if b == null or icon_name.is_empty():
+		return false
+	var path: String = UI_ICON_DIR + icon_name + ".svg"
+	if not ResourceLoader.exists(path):
+		return false
+	b.icon = load(path) as Texture2D
+	b.add_theme_constant_override("icon_max_width", max_width)
+	return true

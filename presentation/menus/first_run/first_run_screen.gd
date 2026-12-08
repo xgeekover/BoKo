@@ -132,9 +132,7 @@ func _build_language() -> PanelContainer:
 		_locale_buttons[loc] = b
 	_next = UiBuild.button("core.ui.next", &"PrimaryButton", NEXT_SIZE)
 	_next.name = "Next"
-	var nt: Texture2D = _tex("next")
-	if nt != null:
-		_next.icon = nt
+	if UiBuild.set_icon(_next, "next", 48):
 		_next.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_next.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_next.pressed.connect(_on_next)
@@ -180,9 +178,7 @@ func _build_nickname() -> PanelContainer:
 	buttons.add_child(_skip)
 	_use = UiBuild.button("core.ui.first_run.use_nick", &"SecondaryButton", NEXT_SIZE)
 	_use.name = "Use"
-	var ct: Texture2D = _tex("check")
-	if ct != null:
-		_use.icon = ct
+	UiBuild.set_icon(_use, "check", 48)
 	_use.pressed.connect(_on_use)
 	buttons.add_child(_use)
 	return card

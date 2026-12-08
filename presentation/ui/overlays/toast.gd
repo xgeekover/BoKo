@@ -8,7 +8,6 @@ const WIDTH: float = 640.0
 const HEIGHT: float = 80.0
 const TOP: float = 104.0
 const ACTION_SIZE := Vector2(200.0, 64.0)
-const UNDO_ICON: String = "res://assets/ui/icons/ui/undo.svg"
 
 var _key: String = ""
 var _args: Dictionary = {}
@@ -54,10 +53,7 @@ func set_action(action_key: String, action: Callable) -> void:
 	_action_button = UiBuild.button(action_key, &"SecondaryButton", ACTION_SIZE)
 	_action_button.name = "Action"
 	_action_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var icon: Texture2D = load(UNDO_ICON) as Texture2D if ResourceLoader.exists(UNDO_ICON) else null
-	if icon != null:
-		_action_button.icon = icon
-		_action_button.expand_icon = false
+	UiBuild.set_icon(_action_button, "undo", 40)
 	_action_button.pressed.connect(_on_action)
 	_row.add_child(_action_button)
 

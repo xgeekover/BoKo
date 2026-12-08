@@ -51,7 +51,7 @@
     "core.settings.auto_pause": "Auto pause",
     "core.settings.auto_pause.desc": "Pauses the run when you switch to another window.",
     "core.settings.info.made.desc": "A coding adventure game for children and grown-ups to enjoy together.",
-    "core.settings.info.promise.desc": "No ads, no payments, and no internet. No personal information is collected.",
+    "core.settings.info.promise.desc": "Works without the internet and collects no personal information.",
     "core.settings.info.fonts.desc": "Fonts: Jua · Pretendard (SIL Open Font License 1.1)"
   }
 }

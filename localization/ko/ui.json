@@ -80,7 +80,7 @@
     "core.ui.first_run.use_nick": "이걸로 할래",
     "core.dialog.nickname.title": "뭐라고 부를까?",
     "core.dialog.nickname.body": "진짜 이름 말고 별명을 써 줘.",
-    "core.dialog.defaults.title": "처음 값으로 돌릴까?",
+    "core.dialog.defaults.title": "기본값으로 돌릴까?",
     "core.dialog.defaults.body": "이 탭의 설정만 처음 값으로 돌아가요.",
     "core.dialog.defaults.confirm": "돌리기",
     "core.dialog.defaults.cancel": "그대로",

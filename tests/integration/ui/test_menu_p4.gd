@@ -169,3 +169,28 @@ func test_main_menu_buttons_have_icons() -> void:
 		var b: Button = menu.find_child(n, true, false) as Button
 		assert_object(b).is_not_null()
 		assert_object(b.icon).override_failure_message("%s has no icon (UI_UX_SPEC §1.5)" % n).is_not_null()
+
+
+## LK-T05(test_scene_transition_leaks — 화면 표 열거)와 같은 잣대를 P4-U 화면에 미리: 20번 열고 닫아도 노드·이벤트 연결이 남지 않는다
+func test_new_menu_screens_push_pop_without_leaks() -> void:
+	_rig = open_rig(self)
+	var s: AppServices = _rig["services"]
+	var ui: UIManager = _rig["ui"]
+	to_main_menu(s)
+	ui.replace(&"main_menu", {})
+	await frames(self, 3)
+	var base_nodes: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var base_conn: int = s.events.connection_count()
+	for id: StringName in [&"world_map", &"stage_select", &"first_run", &"settings"]:
+		for i: int in range(20):
+			assert_object(ui.push(id, {})).is_not_null()
+			ui.pop()
+		await frames(self, 2)
+		assert_array(Array(ui.get_stack_ids())).is_equal(["main_menu"])
+		assert_int(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))).override_failure_message("%s leaks nodes" % id).is_equal(base_nodes)
+		assert_int(s.events.connection_count()).override_failure_message("%s leaks connections" % id).is_equal(base_conn)
+	for i: int in range(20):
+		assert_object(ui.open_modal(&"pause", {})).is_not_null()
+		ui.close_modal()
+	await frames(self, 2)
+	assert_int(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))).is_equal(base_nodes)

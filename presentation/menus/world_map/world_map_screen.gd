@@ -173,7 +173,7 @@ func _build_top_bar() -> void:
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_left = UiTokens.GAP_XL
 	bar.offset_right = -UiTokens.GAP_XL
-	bar.offset_top = UiTokens.GAP_M
+	bar.offset_top = UiTokens.GAP_XL   # ← 자리 = 설정·스테이지 선택과 같은 (48, 48)(UX-R02·UX-H02)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 	_back = _icon_button("core.ui.back", "back", TOP_BUTTON_SIZE)
@@ -265,11 +265,8 @@ func _arrow(icon: String, tooltip_key: String) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.tooltip_text = tooltip_key
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var tex: Texture2D = _tex(icon)
-	if tex != null:
-		b.icon = tex
+	if UiBuild.set_icon(b, icon, 40):
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.expand_icon = true
 	return b
 
 
@@ -609,9 +606,7 @@ func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 # ------------------------------------------------------------------------------------------------ 작은 도우미
 func _icon_button(key: String, icon: String, min_size: Vector2, variation: StringName = &"SecondaryButton") -> Button:
 	var b: Button = UiBuild.button(key, variation, min_size)
-	var tex: Texture2D = _tex(icon)
-	if tex != null:
-		b.icon = tex
+	UiBuild.set_icon(b, icon, 48 if min_size.y >= 88.0 else 40)
 	return b
 
 

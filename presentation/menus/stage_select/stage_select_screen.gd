@@ -158,9 +158,7 @@ func _build_top_bar() -> HBoxContainer:
 	bar.name = "TopBar"
 	_back = UiBuild.button("core.ui.back", &"SecondaryButton", TOP_BUTTON_SIZE)
 	_back.name = "Back"
-	var bt: Texture2D = _tex("back")
-	if bt != null:
-		_back.icon = bt
+	UiBuild.set_icon(_back, "back")
 	_back.pressed.connect(_on_back)
 	bar.add_child(_back)
 	var w: RegisteredWorld = _services.worlds.get_world(_world_id) if _services.worlds != null else null
