@@ -163,6 +163,9 @@ func test_asset_keys_file_is_valid_and_every_procedural_source_has_a_generator()
 		var gen: StringName = ProceduralAssetLibrary.generator_of(source)
 		if kind == "rig":
 			assert_bool(ProceduralAssetLibrary.RIG_SOURCES.has(gen)).override_failure_message(key).is_true()
+		elif kind == "fx":
+			# (P4-W) 효과 키 = 입자 효과 생성기(ProceduralFx — 메시 아님)
+			assert_bool(ProceduralFx.has_effect(gen)).override_failure_message(key).is_true()
 		else:
 			assert_bool(lib.has_mesh(gen)).override_failure_message(key).is_true()
 			mesh_gens[gen] = true

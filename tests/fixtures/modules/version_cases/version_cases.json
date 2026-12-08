@@ -1,0 +1,41 @@
+{
+  "table": "version_cases",
+  "x_note": "MODULE_SYSTEM 12.3 E (MT-060..066; MT-067 is the P1 SemVer unit test). Base = manifest_cases/sky_garden_min (minimum_core_version 0.1.0). options.core_version = CLI --core-version. P4-T.",
+  "cases": [
+    { "case_id": "MT-060", "label": "minimum 0.2.0 on Core 0.1.0", "file": "manifest.json", "options": { "core_version": "0.1.0" },
+      "patch": [ { "op": "replace", "path": "/minimum_core_version", "value": "0.2.0" } ],
+      "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_CORE_TOO_OLD", "file": "manifest.json", "json_path": "$.minimum_core_version" } ] } },
+    { "case_id": "MT-061", "label": "minimum 0.1.0 on Core 0.1.0 (equal bound)", "options": { "core_version": "0.1.0" },
+      "expect": { "status": "loaded", "errors": 0, "warnings": 0 } },
+    { "case_id": "MT-061", "label": "minimum 0.1.0 on Core 0.1.1", "options": { "core_version": "0.1.1" },
+      "expect": { "status": "loaded", "errors": 0, "warnings": 0 } },
+    { "case_id": "MT-061", "label": "minimum 0.1.0 on Core 0.9.0", "options": { "core_version": "0.9.0" },
+      "expect": { "status": "loaded", "errors": 0, "warnings": 0 } },
+    { "case_id": "MT-062", "label": "minimum 2.0.0 on Core 1.2.0", "file": "manifest.json", "options": { "core_version": "1.2.0" },
+      "patch": [ { "op": "replace", "path": "/minimum_core_version", "value": "2.0.0" } ],
+      "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_CORE_TOO_OLD", "file": "manifest.json", "json_path": "$.minimum_core_version" } ] } },
+    { "case_id": "MT-062", "label": "minimum 1.4.0 on Core 2.0.0", "file": "manifest.json", "options": { "core_version": "2.0.0" },
+      "patch": [ { "op": "replace", "path": "/minimum_core_version", "value": "1.4.0" } ],
+      "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_CORE_MAJOR_MISMATCH", "file": "manifest.json", "json_path": "$.minimum_core_version" } ] } },
+    { "case_id": "MT-063", "label": "stage schema_version 2", "file": "stages/s01.json",
+      "patch": [ { "op": "replace", "path": "/schema_version", "value": 2 } ],
+      "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_SCHEMA_UNSUPPORTED", "file": "stages/s01.json", "json_path": "$.schema_version" } ] } },
+    { "case_id": "MT-064", "label": "entity mechanic since_core 0.2.0 with minimum 0.1.0 (test MechanicRegistry)", "file": "stages/s01.json",
+      "pending": "P4-M: G7 mechanic/block since_core vs minimum_core_version (VERSION_FEATURE_TOO_NEW)",
+      "options": { "core_version": "0.2.0", "future_mechanic": true },
+      "patch": [ { "op": "add", "path": "/entities/-", "value": { "id": "future_1", "type": "fixture_future_gem", "cell": [3, 1] } } ],
+      "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_FEATURE_TOO_NEW", "file": "stages/s01.json", "message_contains": "fixture_future_gem" } ] } },
+    { "case_id": "MT-065", "label": "module_version 1.0.0-beta", "file": "manifest.json",
+      "patch": [ { "op": "replace", "path": "/module_version", "value": "1.0.0-beta" } ],
+      "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_BAD_SEMVER", "file": "manifest.json", "json_path": "$.module_version" } ] } },
+    { "case_id": "MT-066", "label": "dependency target version outside the range (see MT-072)", "runner": "boot",
+      "modules": [
+        { "id": "mod_a", "file": "manifest.json", "patch": [ { "op": "replace", "path": "/dependencies",
+          "value": [ { "module_id": "mod_b", "min_version": "1.0.0", "max_version_exclusive": "2.0.0" } ] } ] },
+        { "id": "mod_b", "file": "manifest.json", "patch": [ { "op": "replace", "path": "/module_version", "value": "0.9.0" } ] } ],
+      "expect": { "modules": {
+        "mod_a": { "status": "quarantined", "issues": [ { "code": "DEP_VERSION_MISMATCH", "file": "manifest.json", "json_path": "$.dependencies[0]" } ] },
+        "mod_b": { "status": "loaded", "errors": 0 } },
+        "order": ["mod_b"] } }
+  ]
+}

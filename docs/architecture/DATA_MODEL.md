@@ -1,4 +1,4 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.8, Phase 4 착수 계약)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.9, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -1202,7 +1202,7 @@ v1은 **모듈 하나 = 월드 하나**(BRIEF 용어집)이므로 `world_id` = `
 
 **StateProp**: `node`(string — 허브 씬 안 노드 이름, 마커 이름 규칙과 같음, 씬에 존재), `visible_when`(UnlockSpec, §8.4 — 충족이면 보임, 아니면 숨김). WorldHubController가 허브 진입·복귀 때 평가해 `visible`만 바꾼다(충돌·물리 노드는 함께 켜고 끈다). 진행 변화 연출(파티클·소리)은 `hub_presentation` 훅이 맡을 수 있다.
 
-**HubProp**(v0.7.7 — Q-P4-3): `marker`(string — 허브 씬 안 마커(`Marker3D`) 이름, 마커 이름 규칙, 씬에 존재), `asset`(Core 자산 키 — `core.mesh.*`·`core.visual.*` 등 §1.6 asset_keys에 있는 절차 메시 키), `variant`(string\|null — 그 자산의 변형·크기 인수, 뜻은 그 키의 생성기가 정한다), `collide`(bool, 기본 false — Core가 충돌 모양을 함께 붙인다). Core 배치기(presentation)가 마커마다 절차 메시·MultiMesh·충돌·품질 그룹을 붙인다. 섬 바닥처럼 유일한 지형도 우선 Core 자산 키(크기 인수 = `variant`)로, 안 되면 개발 도구로 구운 `.tres` 메시를 모듈 `assets/`에 둔다(Queen D-074 Q-P4-3). 원소 규칙 검사는 모듈 검증(G5·G7 — P4)이다.
+**HubProp**(v0.7.7 — Q-P4-3): `marker`(string — 허브 씬 안 마커(`Marker3D`) 이름, 마커 이름 규칙, 씬에 존재), `asset`(Core 자산 키 — `core.mesh.*`·`core.visual.*` 등 §1.6 asset_keys에 있는 절차 메시 키, 그리고 늘 도는 효과 `core.fx.*`(충돌 없음 — v0.7.9)), `variant`(string\|null — 그 자산의 변형·크기 인수. 꼴 = `null` \| `"<모양>"` \| `"<모양>/<크기>"`(모양 = 0~999 정수, 크기 = 양수 m — 길이·높이·반지름), 크기를 받는 키와 뜻·범위는 Core 생성기 표가 정한다 — v0.7.9, Queen D-077 CR-W2), `collide`(bool, 기본 false — Core가 충돌 모양을 함께 붙인다). Core 배치기(presentation)가 마커마다 절차 메시·MultiMesh·충돌·품질 그룹을 붙인다. 섬 바닥처럼 유일한 지형도 우선 Core 자산 키(크기 인수 = `variant`)로, 안 되면 개발 도구로 구운 `.tres` 메시를 모듈 `assets/`에 둔다(Queen D-074 Q-P4-3). 원소 규칙 검사는 모듈 검증(G5·G7 — P4)이다.
 
 **고정 마커 이름**(v0.7.7 — Q-P4-3, 필드 없음): 낙하 복귀 지점 = 마커 `RecoveryPoints` 아래의 `Marker3D`들(없으면 생성 지점 `player_spawn`), 섬 밖 높이 = 마커 `FallLimit`의 높이(없으면 생성 지점보다 4 m 아래 — ARCHITECTURE §5.15 낙하 복귀). **NPC 자리**: 모듈 허브의 NPC는 world.json `npcs[].hub_anchor`가 **우선**한다 — 마커에 단 메타(시험 허브의 `NpcAnchors/*` 리그·겉모습 메타, ARCHITECTURE §7.2)는 world.json NPC가 없는 시험 허브의 대체로만 쓴다.
 
@@ -2004,6 +2004,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-12-08 | 0.7.6 | **Queen D-066 — Phase 3 단계 6b 정본 마무리**(반영 P3-K(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_I.md` 변경 요청 ② · `PHASE3_NOTES_N.md` CR-N1 · `PHASE3_NOTES_K.md` — 파일 형식·`schema_version` 불변: 메모리 보조만): §6.2 CycleSpec 보조 `rule_params(params)`(엔티티 params → {period, solid_ticks, phase} — BoardSimulation·StageSession이 같이, R-α A11) · §14 GoalStatus 선택 필드 `message_args`(goals_not_met 문장 인수 — 메모리 전용, `to_dict` 불변, Q6·R-β ⑤ — CE §10.3) · §1.5 보드 크기 행 칸 크기 기준 = UI_UX_SPEC 실측 기준("40 px" 추정 대신 — D-060·D-062, CR-N1) | P3-K(Queen 배정) |
 | 2026-12-08 | 0.7.7 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록" 6·8, 반영 P4-S(Queen 배정) — 선택 필드·문구만, 모든 `schema_version` 불변 M-1): §8.2.2 HubSpec 선택 필드 **`props`**(HubProp `marker`·`asset`·`variant`·`collide` — Q-P4-3) · 고정 마커 이름 `RecoveryPoints`·`FallLimit`(없으면 생성 지점·생성 지점 − 4 m) · 모듈 허브 NPC = world.json `npcs[].hub_anchor` 우선(마커 메타는 시험 허브 대체로만) · §3.2 새 블록 카드 선택 키 `<module_id>.stage.<local>.new_block`(Q-P4-17) · §7.12 `presets.json` = 이름 목록, 수치는 코드 상수(Q-P4-12) · §11.1 입력 = `RewardInput`(ARCHITECTURE §6.5) · §14 진행 클래스 위치(§8.4 행 분리 — `UnlockSpec`·`UnlockCondition`·평가 3종 = `core/domain/progression/`, §11 행 `RewardTable`·`RewardCalculator`·`RewardInput`, Core 데이터 행 `CoreCatalogIndex`) | P4-S(Queen 배정) |
 | 2026-12-08 | 0.7.8 | Queen D-076(P4-S Q-S9): §11 `xp_levels.json` 칭호 키 예시 `core.ui.title.lv2` → 꼴 `core.ui.rank.<name>.title`(실제 데이터와 같게 — 8자 칭호가 UX-A07 버튼 범주(≤ 6자)에 잡히지 않게). 스키마 불변 | Queen |
+| 2026-12-08 | 0.7.9 | Queen D-077(P4-W CR-W2): §8.2.2 HubProp `variant` 꼴(`null`·`"<모양>"`·`"<모양>/<크기>"`)과 `asset` 허용에 늘 도는 효과 `core.fx.*` — 모듈 검증 G7이 같은 꼴로 검사. 스키마 불변 | Queen |
 
 ---
 

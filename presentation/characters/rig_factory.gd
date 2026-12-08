@@ -9,11 +9,14 @@ extends RefCounted
 
 ## 모르는 키·모르는 source일 때 쓰는 대체 구현(게임은 계속 — BokoLog 경고 1줄, ADR-0028)
 const FALLBACK_SOURCE: String = "procedural:npc_basic"
+## (P4-W) 겉모습 표에 없는 NPC의 리그 키(create_npc)
+const NPC_RIG_KEY: StringName = &"core.rig.npc_basic"
 
 var _resolve: Callable          # (key: String) -> String(source)
 var _library: ProceduralAssetLibrary
 var _builders: Dictionary = {}  # source(String) → Callable() -> CharacterRig
 var _logger: BokoLog = null     # 경고(범주 &"scene") — 없으면 last_warning에만
+var _npc_looks: Dictionary = {}  # (P4-W) npc_id(String) → {"rig": String, "appearance": Dictionary}
 var last_warning: String = ""
 
 
@@ -74,6 +77,40 @@ func create(rig_id: StringName, cosmetics: Dictionary = {}) -> CharacterRig:
 		(rig as ProceduralRig).configure(_library, _resolve, _logger)
 	rig.apply_cosmetics(cosmetics)
 	return rig
+
+
+## (P4-W) 월드 NPC 겉모습 표(world.json `npcs[]` — DATA_MODEL §8.3 rig·appearance)를 건다 — 퍼즐 보드 NPC(EntityView)·허브 NPC가
+## npc_id 하나로 같은 겉모습을 만든다(create_npc). 표를 거는 쪽 = 그 월드를 아는 화면(PuzzleStage·WorldHubController — npc_looks_from)
+func set_npc_looks(looks: Dictionary) -> void:
+	_npc_looks = looks.duplicate(true)
+
+
+## npc_id의 겉모습({"rig", "appearance"}) — 표에 없으면 빈 사전
+func npc_look(npc_id: StringName) -> Dictionary:
+	return (_npc_looks.get(String(npc_id), {}) as Dictionary).duplicate(true)
+
+
+## world.json NPC 정의(NpcDefinition 배열 — WorldDefinition.npcs) → 겉모습 표. 정의가 아닌 원소는 건너뛴다
+static func npc_looks_from(npcs: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for n: Variant in npcs:
+		if not (n is NpcDefinition):
+			continue
+		var npc: NpcDefinition = n
+		if npc.npc_id == &"":
+			continue
+		var appearance: Variant = npc.to_dict().get("appearance", {})
+		out[String(npc.npc_id)] = {"rig": npc.rig if npc.rig != "" else String(NPC_RIG_KEY),
+				"appearance": (appearance as Dictionary).duplicate(true) if appearance is Dictionary else {}}
+	return out
+
+
+## npc_id의 리그: 겉모습 표에 있으면 그 리그 키 + appearance(몸 색·액세서리 → loadout_from_appearance), 없으면 NPC_RIG_KEY 기본 모습
+func create_npc(npc_id: StringName) -> CharacterRig:
+	var look: Dictionary = npc_look(npc_id)
+	var key := StringName(String(look.get("rig", NPC_RIG_KEY)))
+	var appearance: Dictionary = look.get("appearance", {}) if look.get("appearance", null) is Dictionary else {}
+	return create(key, loadout_from_appearance(appearance))
 
 
 ## NPC appearance(DATA_MODEL §8.3 — `body_color`: Color, `accessory`: Core 자산 키|null) → CharacterRig.apply_cosmetics 꼴
