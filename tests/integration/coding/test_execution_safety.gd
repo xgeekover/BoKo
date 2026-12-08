@@ -1,10 +1,12 @@
 extends GdUnitTestSuite
 ## ES — 실행 안전 처리(TEST_PLAN §3.9 ES 표 — REQ-EXEC-022 상황 목록, ARCHITECTURE §6.6, CODING_ENGINE §6.9, UI_UX_SPEC §6.13). P3-H 단계 4.
-## headless 10개: ES-T01·T02·T03ⓥ·T04·T06~T09·T10◐·T11(ES-T05는 창 — tests/ui/test_puzzle_windowed.gd, ES-T12는 P1 test_shell_pause.gd).
-## **P3 변형 — 원형은 P4**(ES-T03·ES-T10의 "섬으로"·"월드맵" 행만 — Queen D-061·PHASE3_PLAN 부록 C C-4): P3에는 허브·월드맵 화면이 없어
-##   일시정지 메뉴가 그 항목을 보이지 않는다(목적지 규칙 — SceneManager.has_destination). 같은 leave_stage 떠나기 길을 목적지 = 메인 메뉴로
-##   돈다(ES-T03 원형 입력 "월드로 돌아가기 → 허브" → 변형 "메인 메뉴", ES-T10 섬·월드맵 행 → 메인 메뉴 · 메인 메뉴 행 = 원형 · 허브 일시정지 행 = P4).
-## 두 가지 조립(둘 다 제품 코드):
+## headless 12개: ES-T01·T02·T03·T04·T06~T11·T13·T14(ES-T05는 창 — tests/ui/test_puzzle_windowed.gd, ES-T12는 P1 test_shell_pause.gd).
+## **ES-T03·ES-T10 = 원형(P4-G 단계 3 재실행 — PHASE4_PLAN 부록 B-1)**: SceneManager에 HUB·WORLD_MAP 경로가 생겨 일시정지 메뉴에 「섬으로」(퍼즐)·
+##   「월드맵」(허브)이 저절로 나타난다(목적지 규칙 D-061 — 그대로). 실제 W1(adventure_island)로: 월드맵 → 허브 → s01 퍼즐(T7) → 떠나기 →
+##   실제 허브·월드맵·메인 메뉴. (P3 변형 기록 = PHASE3_REPORT "변형 실행" 표 — 목적지 = 메인 메뉴였다.)
+## **ES-T13·T14(P4 — R3 AR3-004)**: 실제 W1 s01 기준 해답 → ENDING(결과 연출) 동안 저장·떠나기·연타. ①의 P4 흐름 셸(tests/support/p4_shell.gd).
+## 세 가지 조립(모두 제품 코드):
+##   ⓪ P4 흐름 셸(p4_shell.gd — ShellFixture + 실제 res://modules W1, GameManager 흐름 요청으로 월드맵·허브·퍼즐) — ES-T03·T10·T13·T14
 ##   ① 실제 셸(puzzle_screen_support.gd — main.tscn·SceneManager PUZZLE·UIManager·InputManager·Main의 트리 일시정지·실제 일시정지 메뉴·
 ##      실제 절차 보코 리그) — 흐름·일시정지 메뉴·떠나기·종료(ES-T01·T03·T04·T10·T11)
 ##   ② 퍼즐 리그(puzzle_rig_harness.gd + mount_screen — 실제 coding_editor 화면 + 호스트 안 PuzzleStage, SceneManager 자리 대역으로 흐름 PUZZLE,
@@ -15,18 +17,28 @@ extends GdUnitTestSuite
 ##   BoardFixtures(ES-T09 보드) · ②의 SceneManager 자리 대역(route_requested → on_route_finished — 실제 화면 전환 없이 흐름만 PUZZLE) ·
 ##   ②의 트리 일시정지 흉내(일시정지 메뉴 동안 리그 frame()이 시계만 흘림 — Main이 트리에 거는 것과 같은 결과) · ②의 custom_step 프레임
 ##   (트리 프레임 대신 FakeClock + Tween.custom_step + tick + 화면 step_run_view를 같은 ms로).
-## ES-T10 변형 표(PHASE3_REPORT): 「섬으로」 행 = 메인 메뉴 행과 입력이 같다 — **추가로 넓힌 범위 없음**(P3에 허브 화면이 없어 같은 길, 원형은 P4).
+## ⓪의 대역: TestServices(FakeClock·FakePlatform·InMemorySaveStorage — ES-T14는 FileSaveStorage user://test/es_t14/·MemoryLogSink) · module_probe
+##   = null(허브 입구 검사 = SceneState 마커). 실제: W1 모듈·허브(WorldHubController)·퍼즐 화면·평가 사슬(StageOutcomeService)·SaveManager.
 
 const S := preload("res://tests/integration/coding/puzzle_screen_support.gd")
 const H := preload("res://tests/integration/coding/puzzle_rig_harness.gd")
 const P := preload("res://tests/support/program_builder.gd")
+const P4Shell := preload("res://tests/support/p4_shell.gd")
 const ES_T04_ROOT: String = "user://test/es_t04/"
+const ES_T14_ROOT: String = "user://test/es_t14/"
 
 var _s: S = null
 var _h: H = null
+var _p: P4Shell = null
 
 
 func after_test() -> void:
+	if _p != null:
+		var errs0: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
+		await _p.close()
+		_p = null
+		assert_array(errs0).override_failure_message("unexpected BokoLog ERROR: %s" % str(errs0)).is_empty()
+	SubprocessRunner.remove_tree(ProjectSettings.globalize_path(ES_T14_ROOT))
 	if _s != null:
 		var errs: Array[Dictionary] = _s.sh.mem_log.unconsumed_errors()
 		await _s.close()
@@ -131,37 +143,51 @@ func test_focus_loss_auto_pause() -> void:
 		assert_array(errs).is_empty()
 
 
+## P4 흐름 셸: 실제 W1 — 월드맵 → 허브(NpcLumi 앞) → s01 퍼즐(T7)에 기준 해답. 돌아갈 허브가 이 섬이다
+func _w1_puzzle(overrides: Dictionary = {}, anchor: StringName = &"NpcLumi") -> P4Shell:
+	_p = P4Shell.new()
+	await _p.open(self, overrides)
+	assert_bool(await _p.enter_world(P4Shell.W1, anchor)).override_failure_message("hub: %s" % str(_p.transitions)).is_true()
+	assert_bool(await _p.enter_stage(P4Shell.W1_S01, _p.reference_program(P4Shell.W1_S01))).override_failure_message(
+			"puzzle screen did not open").is_true()
+	return _p
+
+
 ## @test-id ES-T03
-## P3 변형 — 원형은 P4(목적지 "허브" → 메인 메뉴, D-061). 실행 중(걷기 도중) 떠나기 → stop(보고서 1) → close → 초안 저장 → 씬 해제, ERROR 0.
-## 일시정지 메뉴에는 목적지 화면이 없는 「섬으로」·「월드맵」이 없다(T18 연쇄로 BOOT_ERROR가 되던 길을 막음)
+## 원형(P4-G 단계 3 — PHASE4_PLAN 부록 B-1, P3 변형은 목적지 = 메인 메뉴였다): 실제 W1 허브 → s01 퍼즐, 실행 중(걷기 도중) Esc → 일시정지 메뉴
+## 「섬으로」(T11 leave_stage(HUB)) → stop(보고서 1) → close → 초안 저장 → 퍼즐 씬 해제 → **실제 허브**(같은 섬, 떠나온 마커), BokoLog ERROR 0
 func test_exit_to_hub_during_run() -> void:
-	var s: S = await _shell()
-	s.set_speed(1.0)
-	var sid: StringName = s.session().stage.stage_id
-	var draft: Dictionary = s.session().get_program().to_dict()
-	assert_dict(s.services().save.get_draft(sid)).is_not_equal(draft)                 # 아직 초안 없음(편집 디바운스 1.5 s — FakeClock 정지)
+	var p: P4Shell = await _w1_puzzle()
+	p.set_speed(1.0)
+	var sid: StringName = p.session().stage.stage_id
+	var draft: Dictionary = p.session().get_program().to_dict()
+	assert_dict(p.services().save.get_draft(sid)).is_not_equal(draft)                 # 아직 초안 없음(편집 디바운스 1.5 s — FakeClock 정지)
 	var reports: Array[String] = []
-	s.session().run_finished.connect(func(r: RunReport) -> void: reports.append(String(r.ended_by)))
-	var c: ExecutionController = s.controller()
-	var stage: PuzzleStage = s.stage()
-	var screen: CodingEditorScreen = s.screen
-	s.press_run()
-	assert_bool(await s.wait_walking()).is_true()
-	assert_bool(s.sh.input().trigger(&"ui_back")).is_true()
-	await s.sh.frames(2)
-	var menu: Control = _pause_menu()
+	p.session().run_finished.connect(func(r: RunReport) -> void: reports.append(String(r.ended_by)))
+	var c: ExecutionController = p.controller()
+	var stage: PuzzleStage = p.stage()
+	var screen: CodingEditorScreen = p.screen
+	p.press_run()
+	assert_bool(await p.wait_walking()).is_true()
+	var menu: Control = await p.open_pause()
 	assert_object(menu).is_not_null()
-	assert_object(menu.find_child("ToHub", true, false)).override_failure_message("no hub screen in P3 — 섬으로 must be hidden (D-061)").is_null()
-	assert_object(menu.find_child("WorldMap", true, false)).is_null()
-	(menu.find_child("ToMain", true, false) as Button).pressed.emit()               # 변형 목적지 = 메인 메뉴(같은 leave_stage 길)
-	await s.sh.idle(3)
+	var to_hub: Button = menu.find_child("ToHub", true, false) as Button
+	assert_object(to_hub).override_failure_message("섬으로 must appear once HUB·WORLD_MAP have screens (D-061)").is_not_null()
+	to_hub.pressed.emit()
+	await p.idle(3)
 	assert_array(reports).is_equal(["stopped"])                                      # stop 보고서 1개
 	assert_int(c.get_state()).is_equal(ExecutionController.State.CLOSED)
-	assert_dict(s.services().save.get_draft(sid)).is_equal(draft)                    # 초안 저장(close_stage — 편집 원본)
+	assert_dict(p.services().save.get_draft(sid)).is_equal(draft)                    # 초안 저장(close_stage — 편집 원본)
 	assert_bool(is_instance_valid(stage)).is_false()                                 # 씬 해제
 	assert_bool(is_instance_valid(screen)).is_false()
-	assert_str(String(s.sh.ui().top_screen_id())).is_equal("main_menu")
-	assert_int(s.services().game.get_state()).is_equal(GameState.Flow.MAIN_MENU)
+	assert_int(p.flow()).is_equal(GameState.Flow.HUB)                                # 목적지 = 실제 허브
+	var hub: WorldHubController = p.hub()
+	assert_object(hub).is_not_null()
+	assert_str(hub.get_content().scene_file_path).is_equal("res://modules/adventure_island/scenes/hub.tscn")
+	assert_str(String(p.sh.scenes().get_current_route().anchor)).is_equal("NpcLumi")   # 떠나온 마커로(GM-5 · T11)
+	assert_str(String(p.sh.scenes().get_current_route().transition)).is_equal("tile_flip")
+	assert_bool(get_tree().paused).is_false()
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
 
 
 ## @test-id ES-T04
@@ -387,68 +413,230 @@ func test_endless_program_keeps_ui_responsive() -> void:
 
 
 ## @test-id ES-T10
-## R3 AR3-003 재현: 퍼즐 실행 중(걷기 표현 도중 포함) Esc → 일시정지 메뉴 → 떠나기(행 3 — P3: 「섬으로」·「월드맵」 행은 목적지 화면이 없어
-## 메뉴에 없음 → 변형 목적지 = 메인 메뉴(D-061), 「메인 메뉴」 행 = 원형. 허브 일시정지 행 = P4) → ① transition_finished 도착(벽시계 상한 안)
-## ② paused == false ③ 순서 = 오버레이 닫힘 → stop → close → 트리 일시정지 해제 → SceneManager.request ④ CLOSED·stop 보고서 1개
-## ⑤ 퍼즐 화면 노드 잔존 0·고아 0·ERROR 0
+## R3 AR3-003 재현 — **원형**(P4-G 단계 3, PHASE4_PLAN 부록 B-1): 실제 W1. 퍼즐 실행 중(걷기 표현 도중 · 한 단계 멈춤) Esc → 일시정지 메뉴 →
+## 「섬으로」(→ 실제 허브) / 「메인 메뉴」 + **허브 일시정지** → 「월드맵」(→ 실제 월드맵) / 「메인 메뉴」(WF-10: 퍼즐 일시정지의 떠나는 항목 =
+## 섬으로, 허브 일시정지 = 월드맵 — 메모 N-G06) → ① transition_finished 도착(벽시계 상한 안 — 로딩 화면 영구 정지 0) ② paused == false
+## ③ 호출 순서 = 오버레이 닫힘 → (퍼즐) stop → close → 트리 일시정지 해제 → SceneManager.request(T14 순서, QD-11) ④ (퍼즐) CLOSED·stop 보고서 1개
+## ⑤ 떠난 화면(퍼즐 화면·PuzzleStage / 허브) 노드 잔존 0·고아 0·BokoLog ERROR 0
 func test_pause_menu_leave_completes_transition() -> void:
-	var rows: Array = [["to_hub(→ main menu)", "walking"], ["world_map(→ main menu)", "step_paused"], ["to_main", "walking"]]
+	# [이름, 어디서, 퍼즐 실행 상태, 누를 단추, 도착 Route]
+	var rows: Array = [["puzzle to_hub", "puzzle", "walking", "ToHub", Route.Kind.HUB],
+			["puzzle to_hub (step paused)", "puzzle", "step_paused", "ToHub", Route.Kind.HUB],
+			["puzzle to_main", "puzzle", "walking", "ToMain", Route.Kind.MAIN_MENU],
+			["hub world_map", "hub", "", "WorldMap", Route.Kind.WORLD_MAP],
+			["hub to_main", "hub", "", "ToMain", Route.Kind.MAIN_MENU]]
 	for row: Array in rows:
-		var s: S = await _shell()
-		s.set_speed(1.0)
+		var p: P4Shell = null
+		var c: ExecutionController = null
+		var leaving: Array[Node] = []
+		var reports: Array[String] = []
+		if String(row[1]) == "puzzle":
+			p = await _w1_puzzle()
+			p.set_speed(1.0)
+			c = p.controller()
+			p.session().run_finished.connect(func(r: RunReport) -> void: reports.append(String(r.ended_by)))
+			if String(row[2]) == "walking":
+				p.press_run()
+				assert_bool(await p.wait_walking()).is_true()
+			else:
+				p.press_step()                                                        # 한 단계 → 표현 뒤 PAUSED{user}
+				assert_bool(await p.wait_until(func() -> bool: return c.get_state() == ExecutionController.State.PAUSED)).is_true()
+			leaving.append(p.stage())
+			leaving.append(p.screen)
+		else:
+			_p = P4Shell.new()
+			p = _p
+			await p.open(self)
+			assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
+			leaving.append(p.hub())
 		var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 		var order: Array[String] = []
 		var probe := PauseProbe.new()
 		probe.order = order
 		add_child(probe)
-		var c: ExecutionController = s.controller()
-		var reports: Array[String] = []
-		s.session().run_finished.connect(func(r: RunReport) -> void: reports.append(String(r.ended_by)))
-		if String(row[1]) == "walking":
-			s.press_run()
-			assert_bool(await s.wait_walking()).is_true()
-		else:
-			s.press_step()                                                            # 한 단계 → 표현 뒤 PAUSED{user}
-			assert_bool(await s.wait_until(func() -> bool: return c.get_state() == ExecutionController.State.PAUSED)).is_true()
-		var stage: PuzzleStage = s.stage()
-		var screen: CodingEditorScreen = s.screen
-		assert_bool(s.sh.input().trigger(&"ui_back")).is_true()
-		await s.sh.frames(2)
+		var menu: Control = await p.open_pause()
+		assert_object(menu).override_failure_message("%s: no pause menu" % row[0]).is_not_null()
 		assert_bool(get_tree().paused).is_true()
-		var menu: Control = _pause_menu()
-		assert_object(menu.find_child("ToHub", true, false)).is_null()                # D-061 — 목적지 화면 없음
-		assert_object(menu.find_child("WorldMap", true, false)).is_null()
+		var button: Button = menu.find_child(String(row[3]), true, false) as Button
+		assert_object(button).override_failure_message("%s: pause menu lacks %s" % [row[0], row[3]]).is_not_null()
 		var finished: Array[Route] = []
-		s.sh.scenes().transition_finished.connect(func(r: Route, _g: int) -> void: finished.append(r))
-		s.sh.scenes().transition_started.connect(func(_r: Route, _g: int) -> void: order.append("request"))
-		s.sh.ui().screen_changed.connect(func(top: StringName) -> void:
+		p.sh.scenes().transition_finished.connect(func(r: Route, _g: int) -> void: finished.append(r))
+		p.sh.scenes().transition_started.connect(func(_r: Route, _g: int) -> void: order.append("request"))
+		p.sh.ui().screen_changed.connect(func(top: StringName) -> void:
 			if top != &"pause" and not order.has("overlay_closed"):
 				order.append("overlay_closed"))
-		c.state_changed.connect(func(st: ExecutionController.State) -> void:
-			if st == ExecutionController.State.STOPPED:
-				order.append("stop")
-			elif st == ExecutionController.State.CLOSED:
-				order.append("close"))
-		(menu.find_child("ToMain", true, false) as Button).pressed.emit()
-		assert_bool(await s.wait_until(func() -> bool: return not finished.is_empty(), 10000)).override_failure_message(
+		if c != null:
+			c.state_changed.connect(func(st: ExecutionController.State) -> void:
+				if st == ExecutionController.State.STOPPED:
+					order.append("stop")
+				elif st == ExecutionController.State.CLOSED:
+					order.append("close"))
+		button.pressed.emit()
+		assert_bool(await p.wait_until(func() -> bool: return not finished.is_empty(), 10000)).override_failure_message(
 				"%s: transition never finished (loading screen stuck)" % row[0]).is_true()          # ①
-		await s.sh.idle(3)
-		assert_int(finished[0].kind).is_equal(Route.Kind.MAIN_MENU)
+		await p.idle(3)
+		assert_int(finished[0].kind).override_failure_message(str(row[0])).is_equal(int(row[4]))
 		assert_bool(get_tree().paused).is_false()                                     # ②
-		assert_array(order).override_failure_message("%s: %s" % [row[0], str(order)]).is_equal(
-				["overlay_closed", "stop", "close", "tree_unpaused", "request"])     # ③ T14 순서(QD-11)
-		assert_int(c.get_state()).is_equal(ExecutionController.State.CLOSED)         # ④
-		assert_array(reports).is_equal(["stopped"])
-		assert_bool(is_instance_valid(stage)).is_false()                              # ⑤
-		assert_bool(is_instance_valid(screen)).is_false()
+		var want: Array = ["overlay_closed", "stop", "close", "tree_unpaused", "request"] if c != null \
+				else ["overlay_closed", "tree_unpaused", "request"]
+		assert_array(order).override_failure_message("%s: %s" % [row[0], str(order)]).is_equal(want)   # ③ T14 순서(QD-11)
+		if c != null:
+			assert_int(c.get_state()).is_equal(ExecutionController.State.CLOSED)     # ④
+			assert_array(reports).is_equal(["stopped"])
+		for n: Node in leaving:                                                       # ⑤
+			assert_bool(is_instance_valid(n)).override_failure_message("%s: %s still alive" % [row[0], n]).is_false()
 		probe.free()
-		await s.sh.frames(2)
+		await p.sh.frames(2)
 		assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).override_failure_message(
 				"%s: orphan nodes" % row[0]).is_less_equal(orphans_before)
-		var errs: Array[Dictionary] = s.sh.mem_log.unconsumed_errors()
-		await s.close()
-		_s = null
-		assert_array(errs).is_empty()
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+		var errs: Array[Dictionary] = p.sh.mem_log.unconsumed_errors()
+		await p.close()
+		_p = null
+		assert_array(errs).override_failure_message("%s: %s" % [row[0], errs]).is_empty()
+
+
+## @test-id ES-T13
+## 목표 도달 → ENDING 진입 직후(결과 연출 첫 프레임 — 연출 완료 전): save_now(&"stage_success") 쓰기 1회가 이미 끝나 있고, 저장 문서(저장소에
+## 쓴 텍스트)에 별·코인·XP·미션 진행이 반영, stage_evaluated 1회 — CE EC-END1(run_concluded → 평가·저장 → 연출). 실제 W1 s01 · InMemorySaveStorage
+func test_success_saved_before_outcome_presentation() -> void:
+	var clock := FakeClock.new()
+	var storage := InMemorySaveStorage.new(clock)
+	var p: P4Shell = await _w1_puzzle({"clock": clock, "save_storage": storage})
+	var written: Array[StringName] = []
+	p.services().save.written.connect(func(reason: StringName) -> void: written.append(reason))
+	var evaluated: Array[StageResult] = []
+	var grants: Array[RewardGrant] = []
+	p.services().stage_manager.stage_evaluated.connect(func(r: StageResult, g: RewardGrant) -> void:
+		evaluated.append(r)
+		grants.append(g))
+	var finished: Array[int] = [0]
+	p.session().run_finished.connect(func(_r: RunReport) -> void: finished[0] += 1)
+	var ended: Array[bool] = [false]
+	p.on_ending(func() -> void: ended[0] = true)
+	p.press_run()
+	assert_bool(await p.wait_until(func() -> bool: return ended[0])).override_failure_message("no ENDING (%s)" % p.state_name()).is_true()
+	# 결과 연출 첫 프레임: 아직 ENDING, 연출 완료(run_finished) 전
+	assert_int(p.controller().get_state()).is_equal(ExecutionController.State.ENDING)
+	assert_int(finished[0]).is_equal(0)
+	assert_int(written.count(&"stage_success")).is_equal(1)
+	assert_int(evaluated.size()).is_equal(1)
+	assert_bool(evaluated[0].success).is_true()
+	assert_int(p.game().get_state()).is_equal(GameState.Flow.RESULT)               # T8 — 평가 즉시
+	var doc: Variant = JSON.parse_string(storage.get_text(SaveManager.DOC))
+	assert_bool(typeof(doc) == TYPE_DICTIONARY).is_true()
+	var st: Dictionary = (doc as Dictionary)["progress"]["stages"].get(String(P4Shell.W1_S01), {})
+	assert_bool(bool(st.get("completed", false))).is_true()
+	assert_int(int(st.get("best_stars", 0))).is_equal(3)
+	assert_int(int((doc as Dictionary)["wallet"]["coins"])).is_equal(grants[0].coins)
+	assert_int(int((doc as Dictionary)["xp_total"])).is_equal(grants[0].xp)
+	var mission: String = String(p.services().worlds.get_stage(P4Shell.W1_S01).mission_id)
+	var m: Dictionary = (doc as Dictionary)["progress"]["missions"].get(mission, {})
+	assert_str(String(m.get("state", ""))).override_failure_message(str(doc["progress"]["missions"])).is_not_empty()
+	# 연출이 끝나도 쓰기·평가는 그대로 한 번
+	assert_bool(await p.wait_end()).is_true()
+	assert_int(p.controller().get_state()).is_equal(ExecutionController.State.SUCCEEDED)
+	assert_int(finished[0]).is_equal(1)
+	assert_int(written.count(&"stage_success")).is_equal(1)
+	assert_int(evaluated.size()).is_equal(1)
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+
+
+## @test-id ES-T14
+## 성공 연출(ENDING) 중 ① Esc → 일시정지 메뉴 → 「섬으로」 ② 상단 ☰(일시정지) 단추 → 「메인 메뉴」 ③ Stop·Reset·Restart 연타(고정 시드 20회) →
+## 같은 저장 루트로 다시 조립한 서비스에서 그 스테이지 성공 기록·별·보상 **1회**(평가 사슬이 준 RewardGrant 그대로), 초안 보존, 결과 화면 상태 일관
+## (떠난 화면에 보상 모달 없음 · run_finished 1회 · 갇힘 없음 — EC-END2). R3 AR3-004 재현. FileSaveStorage(user://test/es_t14/<사례>/)
+func test_leave_during_ending_keeps_success() -> void:
+	for case_name: String in ["esc_to_hub", "pause_button_to_main", "mash"]:
+		var root: String = ES_T14_ROOT + case_name + "/"
+		SubprocessRunner.fresh_dir("test/es_t14/" + case_name)
+		var clock := FakeClock.new()
+		var platform := FakePlatform.new()
+		var p: P4Shell = await _w1_puzzle({"config": TestServices.default_config(root), "clock": clock, "platform": platform,
+				"save_storage": FileSaveStorage.new(root, clock.sleep_ms)})
+		var sid: StringName = P4Shell.W1_S01
+		var grants: Array[RewardGrant] = []
+		p.services().stage_manager.stage_evaluated.connect(func(r: StageResult, g: RewardGrant) -> void:
+			if r != null and r.success:
+				grants.append(g))
+		var finished: Array[int] = [0]
+		p.session().run_finished.connect(func(_r: RunReport) -> void: finished[0] += 1)
+		var ended: Array[bool] = [false]
+		p.on_ending(func() -> void: ended[0] = true)
+		var draft: Dictionary = p.session().get_program().to_dict()
+		p.press_run()
+		assert_bool(await p.wait_until(func() -> bool: return ended[0])).override_failure_message("%s: no ENDING" % case_name).is_true()
+		assert_int(p.controller().get_state()).is_equal(ExecutionController.State.ENDING)
+		assert_int(grants.size()).is_equal(1)
+		var c: ExecutionController = p.controller()
+		match case_name:
+			"esc_to_hub":
+				var menu: Control = await p.open_pause()
+				assert_object(menu).is_not_null()
+				(menu.find_child("ToHub", true, false) as Button).pressed.emit()
+				await p.idle(3)
+				assert_int(p.flow()).is_equal(GameState.Flow.HUB)
+			"pause_button_to_main":
+				p.screen.top_bar.pause_button.pressed.emit()
+				await p.sh.frames(2)
+				var menu2: Control = p.pause_menu()
+				assert_object(menu2).is_not_null()
+				(menu2.find_child("ToMain", true, false) as Button).pressed.emit()
+				await p.idle(3)
+				assert_int(p.flow()).is_equal(GameState.Flow.MAIN_MENU)
+			"mash":
+				var rng := RandomNumberGenerator.new()
+				rng.seed = 20261208
+				var bar: ControlBar = p.screen.control_bar
+				for i: int in range(20):
+					match rng.randi_range(0, 2):
+						0:
+							bar.stop_pressed.emit(&"stop")
+						1:
+							bar.reset_pressed.emit()
+						_:
+							bar.run_pressed.emit(&"restart")
+					for f: int in range(rng.randi_range(0, 2)):
+						await get_tree().process_frame
+				bar.stop_pressed.emit(&"stop")
+				await p.sh.frames(3)
+				var settled: Array[ExecutionController.State] = [ExecutionController.State.IDLE, ExecutionController.State.STOPPED,
+						ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED]
+				assert_bool(settled.has(c.get_state())).override_failure_message("stuck in %s" % ExecutionController.State.keys()[c.get_state()]).is_true()
+				assert_array([GameState.Flow.RESULT, GameState.Flow.PUZZLE]).contains([p.flow()])
+				p.game().request_quit()                                                # T16 — 초안·진행 flush
+				assert_array(platform.quit_calls).is_equal([0])
+		assert_int(grants.size()).override_failure_message("%s: evaluated again" % case_name).is_equal(1)
+		assert_bool(p.sh.ui().get_stack_ids().has("reward")).override_failure_message("%s: reward modal on a leaving screen" % case_name).is_false()
+		if case_name != "mash":
+			assert_int(finished[0]).override_failure_message("%s: run_finished" % case_name).is_equal(1)
+			assert_bool(is_instance_valid(c)).is_true()
+			assert_int(c.get_state()).is_equal(ExecutionController.State.CLOSED)
+		var grant: RewardGrant = grants[0]
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+		p.sh.mem_log.consume(BokoLog.Level.DEBUG, &"exec")
+		var errs: Array[Dictionary] = p.sh.mem_log.unconsumed_errors()
+		await p.close()
+		_p = null
+		assert_array(errs).override_failure_message("%s: %s" % [case_name, errs]).is_empty()
+		# 같은 루트로 다시 조립 → 성공·별·보상 1회·초안
+		var s: AppServices = TestServices.build({"config": TestServices.default_config(root), "clock": FakeClock.new(),
+				"save_storage": FileSaveStorage.new(root, clock.sleep_ms), "module_sources": [ResModuleSource.new(P4Shell.W1_ROOT)],
+				"real_catalogs": true})
+		s.localization.load_core_catalogs()
+		s.modules.discover_all()
+		var loaded: SaveLoadResult = s.save.load_or_create()
+		assert_str(String(loaded.status)).is_equal("loaded")
+		var view: ProgressView = s.save.get_progress_view()
+		assert_bool(view.is_stage_completed(sid)).override_failure_message(case_name).is_true()
+		assert_int(view.get_stage_best_stars(sid)).is_equal(3)
+		assert_int(view.get_coins()).override_failure_message("%s: coins" % case_name).is_equal(grant.coins)
+		assert_int(view.get_xp_total()).override_failure_message("%s: xp" % case_name).is_equal(grant.xp)
+		assert_dict(s.save.get_draft(sid)).override_failure_message("%s: draft" % case_name).is_equal(draft)
+		s.dispose()
+		if s.translation is GodotTranslationAdapter:
+			(s.translation as GodotTranslationAdapter).clear()
+		TranslationServer.set_locale("ko")
 
 
 ## @test-id ES-T11
