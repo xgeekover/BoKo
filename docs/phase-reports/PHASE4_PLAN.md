@@ -71,11 +71,12 @@
 | `core/application/game/game_manager.gd` | — | A | G | I |
 | `core/application/stage/stage_manager.gd` | — | A | G | I |
 | `presentation/ui/ui_manager.gd` | — | — | U | I |
-| `core/data/assets/asset_keys.json` · `presentation/{procedural,characters}/**`(계약 `character_rig.gd` 제외) | — | W | H | I |
+| `core/data/assets/asset_keys.json` | — | W | R(효과음·편집기 키 — H는 요청) | I |
+| `presentation/{procedural,characters}/**`(계약 `character_rig.gd` 제외) | — | W | H | I |
 | `modules/adventure_island/scenes/**` | — | C(마커만 있는 자리 씬) | H | I |
 | `modules/adventure_island/scripts/**` | — | — | H | I |
 | `modules/adventure_island/world.json` | — | C | H(허브 `props`·NPC 앵커 — C는 요청) | I |
-| `modules/adventure_island/{manifest.json,stages,locales,assets/ui}` | — | C | C | C(I가 요청) |
+| `modules/adventure_island/{manifest.json,stages,locales,assets/ui}` | — | C | H(P4-C 끝 — 단계 3은 모듈 전체 H) | I |
 | `core/data/modules/module_script_rules.json` · `tools/ci/pre_import_check.py` | S | K | K | I |
 | `core/application/module/**` · `core/domain/module/**`(보안 스캐너 파일 제외) · `tools/module_validator/**` · `tools/ci/{check_modules.sh,check_solvability.py}` | S(스텁) | M | M | I |
 | `core/domain/module/schema/{script_source_scanner,scene_text_scanner}.gd` · `core/infrastructure/module/**` | S(스텁) | K | K | I |
@@ -84,6 +85,7 @@
 | `tests/support/**`(기존 대역) | S | A | G | I |
 | `tests/integration/coding/test_execution_safety.gd` · `tests/integration/save/test_save_load_flow.gd` | — | — | G | I |
 | `presentation/app/debug/ui_tour.gd` | — | D | U | I |
+| `tests/integration/coding/test_execution_safety.gd`의 ES-T03·ES-T10 원형 재실행 | — | — | G(같은 파일 소유) | — |
 
 - `adventure_island` 문자열은 `core/**`·`presentation/**`에 쓰지 않는다(R-8 — LC-T08). W1 전용 배치·연출은 모듈 데이터·모듈 스크립트·tools·tests에만.
 
@@ -204,7 +206,7 @@
 | Q-P4-12 | `presets.json` 정본(DATA_MODEL §7.12) ↔ 코드 상수(`camera_tuning.gd`) | 파일 = 이름 목록(board_camera·hub_camera·tile_style·map_anchor·tutorial_targets·emote), 수치는 코드 유지 + 이름 집합 일치 시험 |
 | Q-P4-13 | U-MS-19(어휘 문제 기록 상한) · U-MS-20(모듈 바이너리 씬) | U-MS-19 = 파일당 200개 + "나머지 n개 생략" 경고 1줄. U-MS-20 = builtin 경고 · external 거부, W1은 텍스트 씬만 |
 | Q-P4-14 | 검증기 쪽 작업 크기(MT 155 + CLI + FULL) | 셋으로 나눈다 — M(제품 검증기·CLI·풀이 가능성) · T(A~F군 오류 표 시험·견본) · K(보안). 파일 경계 = 스캐너 시그니처 · 견본 하위 디렉터리 |
-| Q-P4-15 | W1 모듈을 main에 넣는 시점 | **P4-M CLI 병합 뒤**(같은 날 연속). 그 전 C는 작업 가지에서 검증 |
+| Q-P4-15 | W1 모듈을 main에 넣는 시점 | ~~P4-M CLI 병합 뒤~~ → **D-081로 수정: CLI보다 먼저**(`--phase 4` 판정에서는 어차피 M1~M7·S1이 CLI 전까지 fail — 늦추면 단계 3이 막힌다) |
 | Q-P4-16 | s02 튜토리얼 t1의 일부러 못 가는 실행(Q-W1-06) | **코치 마크** — 튜토리얼 단계가 실행 끝을 기다리는 동안은 실패 패널을 띄우지 않는다(GAME_DESIGN §8.4). UI_UX_SPEC에 규칙 한 줄 |
 | Q-P4-17 | 새 블록 카드 문장 출처(GAME_DESIGN §8.3 "블록 설명 키" ↔ 스테이지 맥락 문장) | 기본 = Core 블록 `description_key`. 스테이지 맥락 문장은 **선택 키 규약** `<module>.stage.<local>.new_block`(있으면 우선 — 필드 추가 없음, DATA_MODEL §3.2에 한 줄) |
 | Q-P4-18 | 탱글이(컷신 배우, world.json `npcs`에 없음 — `hub_anchor` 필수라 넣으면 허브에 상시 선다) | CutsceneFacade의 actor 해석을 넓힌다: `&"boko"` · npc_id · Core 리그 키 `core.rig.*`(컷신 동안만 Core가 만들고 끝나면 지움). ARCHITECTURE §5.12.2 주석 한 줄 |
@@ -233,3 +235,4 @@
 - 2026-12-08 2b P4-W 병합 9823822(D-077) · 2a P4-T 병합 4faf540(D-078 — **게이트 전 확인 목록에 "MT 표 PENDING 0"**). 진행 중: D · A · M · K. P4-C 가지 대기(M CLI 뒤).
 - 2026-12-08 2b P4-D 병합 63452e0(D-079). **게이트 전 확인 목록**: MT 표 PENDING 0(D-078) · 창 시험 xx 결함 대기 표 0(D-079 — P4-R 고침) · W2 기준 그림 사람 승인(D-079). 진행 중: A · M · K. P4-C 가지 대기(M CLI 뒤).
 - 2026-12-08 2a P4-A 병합 653ac30(D-080). 진행 중: M · K. P4-C 가지 대기(M CLI 뒤). 다음 = 단계 3 브리프(H · U · R · G).
+- 2026-12-08 P4-C 병합 88ad4c2(D-081 — CLI보다 먼저). main 확인 run `20261208T105410Z-88ad4c2-bmip` failed 0 · missing 109. 단계 3 착수 — 브리프 `PHASE4_STEP3_BRIEF.md`(H · U · R · G), M · K 계속.
