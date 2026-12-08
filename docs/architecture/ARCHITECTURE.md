@@ -1,10 +1,10 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.12, Phase 4 척추)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.13, Phase 4 단계 6 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 계층·컴포넌트·포트(인터페이스)·런타임 흐름·씬 구조·디렉터리를 확정해, 병렬 작업자(B1 코딩 엔진, B2 모듈 시스템, B3 게임 디자인, B4 UI/UX, B5 품질)와 Phase 1 이후 구현의 **계약**으로 삼는다 |
 | 범위 | 구조와 계약(시그니처·다이어그램·규칙). 구현 코드는 Phase 1부터. 데이터 형식은 `DATA_MODEL.md`(정본), 블록 의미·VM 내부·실행 상태 기계는 `CODING_ENGINE.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 화면 배치는 `UI_UX_SPEC.md`·ADR-0020, 테스트·CI 판정은 ADR-0002·ADR-0021·`TEST_PLAN.md`, 성능 측정은 `PERFORMANCE_PLAN.md` |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.9 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065, §17) · v0.9.10 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: R-14 ② 규칙 켬 · 디버거 선택 인수) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) · **v0.9.5 Phase 3 착수 계약**(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C 반영: 즉시 실행·T7 시험 씬·AttemptFacts·HeadlessRunner 생성자·BoardFrame/BoardView) · **v0.9.11 Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074 `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록": §5.14.10 P4 서비스 공개 API · §6.5 `RewardInput` · §5.12 표현 경계 · §13 P4~P6 행) · **v0.9.12 Phase 4 척추**(P4-S, 2026-12-08 — Queen D-075: ProgressionService `reward_input`·생성자 `rewards` · AppServices `presets`·`script_rules` · U-AR-27 해소) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.9 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065, §17) · v0.9.10 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: R-14 ② 규칙 켬 · 디버거 선택 인수) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) · **v0.9.5 Phase 3 착수 계약**(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C 반영: 즉시 실행·T7 시험 씬·AttemptFacts·HeadlessRunner 생성자·BoardFrame/BoardView) · **v0.9.11 Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074 `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록": §5.14.10 P4 서비스 공개 API · §6.5 `RewardInput` · §5.12 표현 경계 · §13 P4~P6 행) · **v0.9.12 Phase 4 척추**(P4-S, 2026-12-08 — Queen D-075: ProgressionService `reward_input`·생성자 `rewards` · AppServices `presets`·`script_rules` · U-AR-27 해소) · **v0.9.13 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-076~D-086: P4 단계 2~4가 더한 공개 보조 이름 기록 · 단계 6 결정 RA-01·02·03·06·08·CR-I1-1 반영, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/DATA_MODEL.md`, `docs/architecture/TECH_SPIKE_REPORT.md`(A1), `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/UI_UX_SPEC.md`, `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`, ADR-0003~ADR-0011, ADR-0020(퍼즐 화면), **ADR-0024(씬·리소스 수명)·ADR-0025(플랫폼 격리)·ADR-0026(입력 체계)·ADR-0027(배포 패키지)·ADR-0028(오류 처리·로깅)** |
 | 관련 요구(원문 절) | §1(목표 3·4·5·6), §3.1, §3.2(설계 원칙 8개), §4(전체 아키텍처 A~D), §5.1, §5.3, §7(Plug & Play·보안), §10(저사양), §11, §12(디렉터리), §13(Phase), §14(테스트), §16-15(OS 종속 격리) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약: REQ-ARCH-001~028·901·903 (주 담당), REQ-EXEC-007·010·022·901, REQ-MOD-012·043~046, REQ-MODE-901~904, REQ-CHAR-010·012, REQ-PLAT-010·011, REQ-PERF-005~008, REQ-SAVE-902, REQ-L10N-003·004 — 컴포넌트별 대응은 §3 표의 REQ 열 |
@@ -397,7 +397,7 @@ UI_UX_SPEC은 위 10개를 화면 19종(부팅·첫 실행, 보호자 공간, �
 |---|---|---|---|
 | `App` | `res://presentation/app/app.gd` (`extends Node`, `PROCESS_MODE_ALWAYS` — §7.1) | (1) Composition Root를 불러 `AppServices`를 만들고 쥔다 — presentation → composition 참조의 **유일한 명시적 예외**(§2.3·§2.4 `exceptions`, AR3-007) (2) `boot(main)` — 부팅 순서 실행(§6.1, 단일 인스턴스 잠금 결과 확인 §5.8 LK-5) (3) 디버그 빌드에서 씬 단독 실행(F6)용 `dev_services()` — v0.9.3(수정 라운드 B-04): F6 서비스의 잠금 하트비트(5 s, Main이 없으므로 App의 `_process`)와 해제(`dispose_dev_services()` — 창 닫기에서도), 잠금이 `held`면 설정·저장 I/O 0(LK-5와 같게), 저장 위치 `App.dev_save_root`(기본 `user://dev/` — 시험은 `user://test/…`로 바꿔 부른다) (4) 창 닫기 요청(`NOTIFICATION_WM_CLOSE_REQUEST`, `auto_accept_quit = false`) → `game.request_quit()`(T16 — flush 후 종료, v0.5). v0.9.3: 그 앞에 `UIManager.flush_pending()`(열린 화면이 디바운스로 기다리던 저장 — §5.15) | `_ready()`에서 **I/O를 하지 않는다**(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음 |
 
-**App 공개 보조(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3·Q-E4)**: `boot(main: Node, services: AppServices = null, profile: StringName = &"")` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다(v0.9.4 — P2 수정 라운드 B-04·Queen E-6: 이때 **셸 프로필** = `profile`, 기본 `test` — 시험이 release·debug·bench 셸 조립을 볼 때만 준다. 제품 경로(services 없음)는 이 실행 파일의 빌드 프로필 = `CompositionRoot.build_profile()`이고 `profile` 인수를 무시한다), 두 번째 호출은 무시 + WARN · `shutdown()` — 테스트 조립 해제(셸 구독 끊기 → 트리 일시정지 해제 → `AppServices.dispose()`. 제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다) · `get_services()` · `get_boot_outcome()`(`&""`·`&"started"`·`&"held"`·`&"failed"`) · `dev_services()`·`dispose_dev_services()`. **디버그 빌드 전용 개발 인수**(App 몫 — `PlatformPort.get_user_args()`, 릴리스 = 무시 + WARN `dev_args_ignored`): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12) · `--ui-tour --out=<폴더>`(P1 화면 순회 스크린샷 뒤 T16 — TEST_PLAN W2 `ui_tour`의 P1 최소판) · `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 `save_now` 1번씩 + INFO 표식, presentation/app이라 R-19 예외 안). 조립 인수(`--only-module=`·`--no-deps`·`--start=`·`--dev-save`·`--unlock-all`·`--module-root=` — MODULE_SYSTEM §8.1)는 CompositionRoot가 잠금보다 먼저 읽는다(§4.2).
+**App 공개 보조(v0.9.3 — P1-E 구현 계약 더하기, 수정 목록 F-19 · Queen Q-E3·Q-E4)**: `boot(main: Node, services: AppServices = null, profile: StringName = &"")` — `services`를 주면(테스트 `TestServices`) 조립을 건너뛴다(v0.9.4 — P2 수정 라운드 B-04·Queen E-6: 이때 **셸 프로필** = `profile`, 기본 `test` — 시험이 release·debug·bench 셸 조립을 볼 때만 준다. 제품 경로(services 없음)는 이 실행 파일의 빌드 프로필 = `CompositionRoot.build_profile()`이고 `profile` 인수를 무시한다), 두 번째 호출은 무시 + WARN · `shutdown()` — 테스트 조립 해제(셸 구독 끊기 → 트리 일시정지 해제 → `AppServices.dispose()`. 제품 경로는 부르지 않는다 — 앱 종료가 객체를 버린다) · `get_services()` · `get_boot_outcome()`(`&""`·`&"started"`·`&"held"`·`&"failed"`) · `dev_services()`·`dispose_dev_services()`. **디버그 빌드 전용 개발 인수**(App 몫 — `PlatformPort.get_user_args()`, 릴리스 = 무시 + WARN `dev_args_ignored`): `--auto-quit=<초>`(그 시간 뒤 T16 — 다중 인스턴스 하네스 IT-SL-11·12) · `--ui-tour --out=<폴더>`(P1 화면 순회 스크린샷 뒤 T16 — TEST_PLAN W2 `ui_tour`의 P1 최소판) · `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 `save_now` 1번씩 + INFO 표식, presentation/app이라 R-19 예외 안) · **v0.9.13(Queen D-084 CR-G4 — P4-G N-G13)** `--dev-solve[=quit]`(퍼즐 화면이 열리면 그 스테이지의 첫 ★3 기준 해답을 편집 연산으로 넣고 화면의 실행 단추를 누른다 — 제품 길 그대로, `=quit`이면 결과 연출이 끝난 뒤 T16. INFO 표식 `dev solve` — 개발용 월드 런처·kill 하네스 IT-SL-10). 조립 인수(`--only-module=`·`--no-deps`·`--start=`·`--dev-save`·`--unlock-all`·`--module-root=` — MODULE_SYSTEM §8.1)는 CompositionRoot가 잠금보다 먼저 읽는다(§4.2). v0.9.13(P4-I2 N-I2-07): `--module-root=`를 여러 번 주면 그 루트들을 차례대로 읽는다(디버그 빌드만 — 자동 대리 점검이 모험섬 + 견본 둘째 섬으로 돈다). `--unlock-all`(디버그 빌드 ∧ 개발 저장에서만 — P4-G N-G11)은 GameManager가 `world_locked`만, StageManager가 `stage_locked`만 통과시킨다(카드·화면 표시는 그대로 — §5.14.2 `dev_unlock_active`·§5.14.5 `allow_locked`).
 
 **셸 프로필과 디버그 도구(v0.9.4 — P2-D N-D03·N-D04·N-D15, 수정 라운드 B-04·Queen E-6·Q-C1)**: 제품 조립 설정의 `profile` = `CompositionRoot.build_profile()`(기능 태그 `bench` = `bench` · 디버그 빌드 = `debug` · 그 밖 = `release` — OS 질의는 PlatformPort `has_build_feature`·`is_debug_build`로만, presentation이 `OS.has_feature`를 직접 부르지 않는다 — §2.4 `forbidden_outside`). 셸 프로필이 `debug`·`dev_scene`·`bench`일 때만 App이 성능 오버레이(`PerfOverlay.create_if_allowed(profile)` — `presentation/app/debug/perf_overlay.gd`, PERFORMANCE_PLAN T-10)를 `DebugRoot`에 붙이고 그 표본기를 `SceneManager.set_perf_sampler()`로 넘긴다(허브 플레이어 물리 시간 `player_ms` — §5.15). **F3 처리는 한 곳 = 셸 InputManager**: 오버레이는 키를 읽지 않고(`handle_toggle_input = false`) App이 `InputManager.action_triggered(&"debug_overlay")`에 `toggle()`을 잇는다(오버레이가 직접 읽으면 트리 순서상 먼저 받는 InputManager가 처리됨으로 표시해 F3가 닿지 않는다 — P2-D 실측). 셸 InputManager의 `debug_reactions`(F3를 `action_triggered`로 낼지)도 App이 **셸 프로필로** 정한다 — 오버레이가 붙은 프로필 = 켬(릴리스 템플릿인 벤치 빌드 포함 — ADR-0026 정정 줄 "디버그·벤치 빌드"), `release`·`test` = 끔(InputManager 기본값 `OS.is_debug_build()`에 맡기지 않는다 — 시험 실행·디버그 템플릿에서도 프로필이 정한다, PB-T09가 App 조립 경로로 확인). 벤치 실행기는 측정 중에는 오버레이를 만들지 않는다(결과 파일만 — PERFORMANCE_PLAN §1.3).
 
@@ -406,7 +406,7 @@ UI_UX_SPEC은 위 10개를 화면 19종(부팅·첫 실행, 보호자 공간, �
 
 ### 4.2 Composition Root와 `AppServices`
 
-- `presentation/app/composition/composition_root.gd` (`class_name CompositionRoot`, RefCounted): `static func build(config: AppConfig) -> AppServices`. **구체 클래스(`FileSaveStorage`, `GodotTranslationAdapter` …)를 `new()` 하는 곳은 여기 하나**다. **v0.9.3(P1-E 구현 — 계약 더하기, F-19)**: 실제 시그니처 `static func build(config: AppConfig, quit_handler: Callable = Callable(), overrides: Dictionary = {}) -> AppServices` — `quit_handler` = `func(code: int)`(App이 트리 종료를 넘긴다 → `GodotPlatformAdapter`에 주입, §5.8 구현 메모), `overrides` = 테스트 조립 전용(키 = AppServices 포트 이름: `clock`·`platform`·`save_storage`·`translation`·`core_data`·`assets`·`module_sources`(Array)·`module_probe`, + `log_sinks`(Array — 주면 콘솔 싱크 대신)·`report_sink`(키가 있으면 그 값, null 포함)·`install_engine_capture`(bool)). 제품 경로(App)는 `overrides` 없이 부른다. 개발 런처 인수(MODULE_SYSTEM §8.1 — 디버그 빌드만, 릴리스 = 무시 + WARN)는 `save_root`가 잠금보다 먼저 정해져야 하므로 build 안에서 잠금 **전에** 읽는다(test 프로필은 읽지 않는다). **v0.9.4(P2-D N-D02)**: `core/data/assets/asset_keys.json`(CoreDataPort 상대 경로 `assets/asset_keys.json`)이 **없거나** 읽기·해석에 실패하면 Core 버그 → `boot_errors`(`core_data_missing`·`core_data_unreadable`·`core_data_invalid` — BOOT_ERROR). 읽은 표 하나를 ResourceManager(RM-5 — RigFactory·AudioManager가 `core.rig.*`·`core.sfx.*`·`core.mesh.*`를 푼다)와 ModuleValidator에 함께 넣는다. (v0.9.3까지의 "없으면 검증기에 null + INFO"는 파일이 P2 산출물이던 P1 동안의 규칙 — P2부터 파일이 있으므로 지움.) 보조 `static func build_profile(platform: PlatformPort = null) -> StringName`(§4.1 "셸 프로필" — 인수가 없으면 GodotPlatformAdapter로 묻는다).
+- `presentation/app/composition/composition_root.gd` (`class_name CompositionRoot`, RefCounted): `static func build(config: AppConfig) -> AppServices`. v0.9.13 보조(P4-G N-G04): `static func make_hook_loader() -> ModuleScriptLoader` — 허브 훅 로더(presentation 타입이라 AppServices에 담지 못한다 → App이 받아 `SceneManager.set_hook_loader`로 넘긴다). **구체 클래스(`FileSaveStorage`, `GodotTranslationAdapter` …)를 `new()` 하는 곳은 여기 하나**다. **v0.9.3(P1-E 구현 — 계약 더하기, F-19)**: 실제 시그니처 `static func build(config: AppConfig, quit_handler: Callable = Callable(), overrides: Dictionary = {}) -> AppServices` — `quit_handler` = `func(code: int)`(App이 트리 종료를 넘긴다 → `GodotPlatformAdapter`에 주입, §5.8 구현 메모), `overrides` = 테스트 조립 전용(키 = AppServices 포트 이름: `clock`·`platform`·`save_storage`·`translation`·`core_data`·`assets`·`module_sources`(Array)·`module_probe`, + `log_sinks`(Array — 주면 콘솔 싱크 대신)·`report_sink`(키가 있으면 그 값, null 포함)·`install_engine_capture`(bool)). 제품 경로(App)는 `overrides` 없이 부른다. 개발 런처 인수(MODULE_SYSTEM §8.1 — 디버그 빌드만, 릴리스 = 무시 + WARN)는 `save_root`가 잠금보다 먼저 정해져야 하므로 build 안에서 잠금 **전에** 읽는다(test 프로필은 읽지 않는다). **v0.9.4(P2-D N-D02)**: `core/data/assets/asset_keys.json`(CoreDataPort 상대 경로 `assets/asset_keys.json`)이 **없거나** 읽기·해석에 실패하면 Core 버그 → `boot_errors`(`core_data_missing`·`core_data_unreadable`·`core_data_invalid` — BOOT_ERROR). 읽은 표 하나를 ResourceManager(RM-5 — RigFactory·AudioManager가 `core.rig.*`·`core.sfx.*`·`core.mesh.*`를 푼다)와 ModuleValidator에 함께 넣는다. (v0.9.3까지의 "없으면 검증기에 null + INFO"는 파일이 P2 산출물이던 P1 동안의 규칙 — P2부터 파일이 있으므로 지움.) 보조 `static func build_profile(platform: PlatformPort = null) -> StringName`(§4.1 "셸 프로필" — 인수가 없으면 GodotPlatformAdapter로 묻는다).
 - `core/application/common/app_services.gd` (`class_name AppServices`, RefCounted): 포트·서비스를 **포트 타입으로** 담는 상자. application 계층에 있으므로 infrastructure 타입을 모른다.
 
 ```gdscript
@@ -757,6 +757,9 @@ var error: BokoError
 - `inspect_scene()`은 **로드하지 않는다**(의존 목록 + 텍스트 검사). **v0.6(AR3-101)**: 의존 항목 `"<uid>::<type>::<path>"`의 uid를 `ResourceUID`(`text_to_id`·`has_id`·`get_id_path` — 로드 없음, G-14)로 풀어 `dependency_refs`·`dependencies`(실제 대상)를 채운다 — 이 일은 엔진 API가 필요하므로 infrastructure(`ResModuleSource`)가 하고, 판정(`SECURITY_SCENE_UID_MISMATCH` 등)은 ModuleValidator가 한다. `node_paths`·`node_types`는 원본이 텍스트(`.tscn`)일 때 텍스트에서 얻고, 바이너리이거나 내보낸 빌드라 못 읽으면 비운 채 `ok`를 돌려준다 — 그때 마커 검사는 `ModuleProbePort`(§5.13, FULL·월드 진입)가 한다. 씬·스크립트는 `load()`만 해도 코드가 돌 수 있기 때문이다(BRIEF §8 B2).
 
 - **구현 메모(v0.9, Phase 1 P1-D — 포트 시그니처 불변)**: `ResModuleSource.new(root: String = "res://modules", source_id: StringName = &"builtin", trust_level: StringName = &"builtin")`(기본값은 위 정본 그대로, 선택 인수는 테스트가 고정 견본 루트를 external 출처로 읽게, MODULE_SYSTEM §12.2). `get_root()`는 v0.9.3부터 포트 메서드다(수정 라운드 F-04 — 끝 "/"를 지운 루트, ModuleService가 보고 `sources[].root`에 그대로 쓴다. v0.9의 "첫 모듈 디렉터리의 부모" 추정은 지움). `read_text`는 UTF-8 BOM 바이트를 글자 U+FEFF로 남긴다(Godot 4.7.2 UTF-8 해석은 BOM을 조용히 지우므로 — 검증기가 `JSON_BOM`을 낼 수 있게, MODULE_SYSTEM §3.4.2). **`inspect_scene()`은 P1에 `ok = false` + `not_implemented`**(씬 보안 G10은 P4) — P1 부팅 검증은 이 메서드와 ModuleProbePort를 부르지 않으며, `GodotModuleProbe`는 P4 산출물이라 `AppServices.module_probe`는 P1에 null이어도 된다.
+- **v0.9.13 — 씬 의존 판정 자리 하나로**(Queen D-082 "단계 6에서 하나로" — P4-K CR-K3·N-K07·N-K13 ↔ P4-M CR-M2·N-M05, 지금 코드 그대로 정본화): 제품 출처 `ResModuleSource`의 `inspect_scene()`(P4 구현 — 여전히 로드 없음)은 사실(`dependencies`·`dependency_refs`)과 함께 **B 판정**을 `rule_issues`에 `details.stage = "B"`로 담는다 — uid 위장 `SECURITY_SCENE_UID_MISMATCH` · 스크립트 의존 `SECURITY_SCENE_HAS_SCRIPT` · 모듈 밖 의존 `SECURITY_SCENE_EXTERNAL_DEPENDENCY` · 없는 의존 `REF_SCENE_DEPENDENCY_MISSING` · external 바이너리 `SECURITY_EXTERNAL_BINARY_RESOURCE`. 씬 텍스트 규칙(MODULE_SYSTEM §3.6.2a — `SceneTextScanner`) 위반은 `details.stage = "B*"`. ModuleValidator(G10)는 출처가 B를 냈으면 **그것을 쓰고**(파일 이름만 붙여 옮김), 사실만 주는 출처(시험 대역 `InMemoryModuleSource.scene_inspections`)면 **같은 규칙으로 직접 판정**한다. `B*`는 텍스트 검사가 켜졌을 때만 넣고, 같은 문제(코드·파일·`json_path`·메시지가 같음)는 한 번만 넣는다. 그래서 위 v0.6 문장의 "판정은 ModuleValidator"는 "판정 규칙은 하나 — 제품 출처는 B를 스스로 내고 검증기는 옮긴다"로 읽는다. 릴리스 builtin 부팅은 `B*`를 버린다(MODULE_SYSTEM U-MS-04). 출처 설정 보조(포트 밖, `ResModuleSource`만): `set_script_rules(rules: ModuleScriptRules)` · `set_public_scene_dependencies(paths: PackedStringArray)`(조립 루트·모듈 검증 CLI가 같은 규칙·공개 Core 경로를 넣는다 — P4-M §8 · P4-G N-G14).
+- **v0.9.13 — 모듈 원본 트리의 `.remap`·숨김 파일**(Queen D-086 RA-01·RA-09 — 구현 P4-FS 단계 6, 새 보안 코드는 MODULE_SYSTEM §3.4.9): 모듈 **원본 트리**(개발·CI·검증기·HookHost 로더·입구 probe·C0b)에서 `.remap` 파일과 이름이 `.`으로 시작하는 파일·폴더(`.gdignore` 같은 엔진 표지 포함)는 **거부**한다 — 옆 `.remap` 파일이 `load()`를 다른 원본으로 돌려 모든 텍스트 검사를 우회할 수 있다(R-α 재현). 로더·probe는 `load()` 전에 `<path>.remap`이 없는지 확인한다. 내보낸 빌드의 엔진 `.remap`(`.gd` → `.gdc`, `.tscn` → 바이너리)은 모듈 원본이 아니라 내보내기 결과이므로 이 규칙의 대상이 아니다(아래 §5.12.4 RA-03 규칙).
+- **v0.9.13 — 자산 크기 출처**(Queen D-082 Q-M1 — 단계 6, 지금 코드 그대로 정본화): 이 포트에는 파일 크기·그림 크기 질의를 **두지 않는다**(바이너리를 `read_text`로 읽으면 UTF-8 해석 오류). FULL F4 자산 예산(MODULE_SYSTEM §3.4.9 크기 코드)의 크기 출처는 `ValidationOptions.asset_stats: ModuleAssetStats`(application 기반 클래스 — `file_size(path) -> int`·`image_size(path) -> Vector2i`, 기본 = "모름" −1·`Vector2i.ZERO` = 그 파일 예산 검사 생략)이고, 모듈 검증 CLI가 `FileAssetStats`(tools — PNG IHDR 머리)를 넣는다. 부팅·대부분의 시험은 null(생략). 포트로 옮기는 것은 계약 변경(§13.1)이라 하지 않았다(P4-M N-M04).
 
 ### 5.6 `ClockPort` — 시계·시간
 
@@ -1242,7 +1245,7 @@ extends RefCounted
 ```text
 script     := "extends" HookBase { member }                      # HookBase ∈ {HubPresentationHook, CutsceneHook, NpcDialogueHook}
 member     := "const" NAME [":" Type] "=" literal
-            | "var" NAME ":" Type ["=" expr]                       # 타입 표기 필수 — 정적 타입이 멤버 접근 판정의 근거
+            | "var" NAME ":" Type ["=" const_expr]                 # 타입 표기 필수 — 정적 타입이 멤버 접근 판정의 근거. v0.9.13: 초기화식 = 상수 식만(S4-G6)
             | "func" NAME "(" [NAME ":" Type {"," NAME ":" Type}] ")" ["->" Type] ":" block
 stmt       := "var" NAME ":" Type ["=" expr] | lvalue ("="|"+="|"-="|"*=") expr | call
             | "if" expr ":" block {"elif" expr ":" block} ["else" ":" block]
@@ -1254,6 +1257,7 @@ expr       := literal | NAME | expr BINOP expr | UNOP expr | expr "[" expr "]" |
 call       := NAME "(" args ")"                                    # 자기 메서드 또는 허용 전역 함수(sin·clamp·str·range …)
             | RECV "." METHOD "(" args ")"                          # 아래 멤버 접근 규칙
 Type       := 값 타입 | 파사드·뷰 타입 | "Array[" Type "]" | "Dictionary"
+const_expr := literal | CONST_NAME | 값타입 "(" [const_expr {"," const_expr}] ")" | "[" … "]" | "{" … "}"   # v0.9.13 — 함수·메서드 호출 없음(원소도 const_expr)
 ```
 
 | 규칙 | 내용 |
@@ -1263,6 +1267,7 @@ Type       := 값 타입 | 파사드·뷰 타입 | "Array[" Type "]" | "Dictiona
 | S4-G3 람다·Callable | 식 자리의 `func(…)`(람다)·`Array.map(func…)`·`.bind(` 금지. 예약 콜백은 **자기 메서드 이름 하나**를 `schedule(seconds, _on_tick)`의 둘째 인수로만 넘긴다(파사드가 다시 확인 — §5.12.2) |
 | S4-G4 노드 문법 | `$`·`%`(노드 경로 축약), `@onready`·`@export`·그 밖 모든 주석(annotation), `signal`, `class`(내부 클래스), `static`, `await`, `while`, `break` 없는 무한 반복 구성 금지 |
 | S4-G5 견본 | 통과·거부 견본 쌍을 MODULE_SYSTEM MT-190(`modules_text/scripts/grammar_ok_*`·`grammar_bad_*`)이 고정한다. 문법을 넓히는 것은 이 표 + `module_script_rules.json` + 견본 쌍을 함께 고치는 Core 변경 |
+| S4-G6 멤버 초기화식(v0.9.13 — Queen D-086 RA-02) | 멤버 변수(`var`) 초기화식은 **상수 식만** — 리터럴 · `const` 참조 · 값 타입 생성자(인수도 상수 식) · 상수 식만 담은 배열·사전. 함수·메서드 호출(자기 메서드·허용 전역 함수 포함)·파사드·뷰 접근은 금지. 까닭: 멤버 초기화식은 Core의 `new()` 안에서 돌아 훅 메서드 계측(시간·오류 수 — MODULE_SYSTEM S-9) **밖**에서 실행된다(R-α 재현). 같은 결정의 둘째 몫 = `ModuleScriptLoader.instantiate`의 `new()`도 HookHost 계측 안에서(§5.12.4). 스캐너·견본 = P4-FS 단계 6(MODULE_SYSTEM §6.4 S-4와 같은 커밋) |
 
 MODULE_SYSTEM §6.4 H-3이 더한 규칙(같은 규칙 파일): ① 재귀 금지(자기 메서드 호출 그래프에 고리 없음 — 직접·간접) ② `for` 중첩 ≤ 2, `range()` 인수는 상수 ≤ 1,000 → 한 호출당 반복 상한 10⁶ ③ `str_to_var`·`bytes_to_var*`·`Object`·`ClassDB`·`Engine`·`JavaScriptBridge` 금지 ④ **`_static_init`·`static` 금지 — 로드 부작용 0**(BRIEF §8 B2: `load()`만 해도 정적 초기화가 돈다) ⑤ 문자열 리터럴에 `res://`·`user://` 금지. 검사기는 `ScriptSourceScanner`(domain, 텍스트만).
 
@@ -1310,6 +1315,18 @@ func run_dialogue_line(world: WorldDefinition, npc: NpcDefinition, line_index: i
 func release_all() -> void: ...      # 씬을 떠날 때: 훅 정리·파사드 무효화·예약 취소
 signal cutscene_finished(script_id: StringName, skipped: bool)
 ```
+
+**v0.9.13 — P4 구현 기록·단계 6 결정**(위 여섯 시그니처 불변, 더하기만 — Queen D-084 CR-H5 · D-086):
+
+| # | 내용 |
+|---|---|
+| HH-1 보조 이름(P4-H N-H01·N-H02) | `HookHost`: 컷신 `skip_cutscene()`·`is_cutscene_playing()`·`is_cutscene_fallback()` · 화면 연결 `set_cutscene_view(view: CutsceneOverlay)`·`set_dialogue_view(view: DialogueBox)` · 대화 끝 훅 `run_dialogue_finished(world, npc)` · 시간 진행 `tick()`·`get_hook_now_msec()` · 끈 훅 질의 `is_script_disabled(world_id, script_id)` · 시험·진단 `get_call_log()`·`get_line_log()`·`fallback_keys(module_id, script_id)`·`get_loader()`·`is_released()` · 파사드 구현이 부르는 `facade_*` 묶음(파사드 메서드마다 하나 — 모듈 스크립트는 이 이름을 모른다). `ModuleScriptLoader`: 생성자 `_init(rules: ModuleScriptRules = null, logger: BokoLog = null, scanner: Callable = Callable())`(조립 루트는 인수 없이 만들고 HookHost `setup`이 services의 규칙·로거를 넣는다) · `set_rules`·`get_rules`·`set_logger` · `last_failure()`·`get_loaded_paths()`·`get_scanned_paths()`·`clear_cache()` · 정적 `resolve_path(module_root, rel)` |
+| HH-2 수명(P4-G CR-G2 · N-G04·N-G05 · P4-H N-H19) | HookHost는 **허브 전환마다 SceneManager가 새로 만든다**(이름 `HookHost`, 조립 루트 `CompositionRoot.make_hook_loader` → App → `SceneManager.set_hook_loader`로 받은 로더로 `setup`) — 허브 루트가 `setup` 안에서 부모가 없을 때만 자식으로 붙이고, 아니면 SceneManager가 붙인다(§7.2). `release_all()`은 **두 번 불려도 안전**(허브 teardown · §7.4 S2 ① · 허브 `_exit_tree`가 모두 불러도 `on_hub_exiting` 1번). "이번 실행 동안 다시 시도하지 않음"(끈 훅)·진행 스냅샷(`on_progress_changed`)은 HookHost가 아니라 **실행 범위**(AppServices 메타 `boko_hook_run_state` — 메모리만, 저장 안 함)에 둔다 |
+| HH-3 시간 상한(Queen D-084 Q-H1·Q-H2) | 훅 호출 하나가 50 ms를 넘으면 코드 없는 WARN, **500 ms를 넘으면 그 훅을 끄고 코드 = `HOOK_TIMEOUT`**(MODULE_SYSTEM S-9 — 느린 호출 전용 코드는 두지 않는다). 컷신 60 s 상한을 넘으면 **강제 종료하고 흐름을 잇는다** — 대체 카드(Core 그림 카드 + 자막 키 차례)를 처음부터 다시 틀지 않는다(이미 60 s 이야기를 보여 줬다). 대체 카드 = 실행 오류·500 ms 초과·로드 실패(`HOOK_LOAD_FAILED`)일 때만(위 상자 Q-P4-9). 예약 `schedule` 최소 간격 0.05 s = 그보다 짧은 예약 거부(N-H05) |
+| HH-4 파사드 문장 키(P4-H N-H06) | 파사드가 받는 문장 키 = 그 모듈 이름 영역(`<module_id>.`)만 — Core·다른 모듈 키는 거부(훅이 다른 출처 문장을 빌려 쓰지 않게) |
+| HH-5 생성도 계측 안(Queen D-086 RA-02 — 구현 P4-FS 단계 6) | `ModuleScriptLoader.instantiate`의 `new()`(멤버 초기화식이 도는 곳)를 HookHost의 시간·오류 계측(`_guard`와 같은 S-9 비교) **안에서** 부른다 — 오류가 늘거나 500 ms를 넘으면 그 훅을 끈다. 같은 결정의 첫 몫 = 멤버 초기화식 상수만(§5.12.3 S4-G6) |
+| HH-6 내보낸 빌드(Queen D-086 RA-03 — MODULE_SYSTEM §3.6.1 그대로, 구현 P4-FS) | 내보낸(템플릿) 빌드의 builtin 모듈은 `.gd` 원문이 없고 `.gdc` + 엔진 `.remap`만 있다(export-pack 실측). 로더는 **원문을 읽을 수 있으면** 런타임 S-4를 검사하고, **읽을 수 없으면 런타임 S-4를 건너뛰고 CI 보증**(출시 전 FULL PASS)에 기댄다 — 그래도 **S-5·S-6(기반 상속·추상·생성 가능)은 그대로** 본다. 입구 probe의 텍스트 관문도 같은 규칙: 빈 글을 "통과"로 세지 않는다(못 읽음 = 검사 생략으로 따로 표시 — 두 경로의 실패 방향을 맞춘다). 실제 내보낸 빌드에서 오프닝 훅이 도는 실측을 남긴다(U-MS-18과 함께) |
+| HH-7 `.remap` 확인(Queen D-086 RA-01) | 로더는 `load()` 전에 모듈 원본에 `<path>.remap`이 없는지 확인한다(있으면 `HOOK_LOAD_FAILED` — §5.5 v0.9.13 `.remap`·숨김 파일 규칙) |
 
 ### 5.13 `ModuleProbePort` — 로드가 필요한 모듈 검사 (MODULE_SYSTEM AP-4)
 
@@ -1464,6 +1481,12 @@ func request_quit() -> void: ...                             # T16 — 세션 cl
 # --- SceneManager가 부른다 ---
 func on_route_finished(route: Route) -> void: ...            # Flow 확정 + state_changed. 대기 중인 Route가 아니면 무시
 func on_route_failed(route: Route, error: BokoError) -> void: ...   # T18 대체 경로
+
+# --- v0.9.13 보조(P4 — 더하기만, 기존 시그니처 불변) ---
+## 월드맵 「이야기 보기」(Queen D-084 CR-U1 — P4-I1 N-I1-06, UI_UX_SPEC §2.4 다시 보기·WF-03) — 전이표 T6r
+func replay_world_intro(world_id: StringName) -> Result: ...
+## --unlock-all(AppConfig.dev_unlock_all)이 지금 효과가 있는가 = 디버그 빌드에서만 참(P4-G N-G11 — T6이 world_locked만 통과)
+func dev_unlock_active() -> bool: ...
 ```
 
 **전이표(정본)** — UI_UX_SPEC §2.2 흐름도·§2.3 상태 표와 같은 상태 이름을 쓴다.
@@ -1471,12 +1494,13 @@ func on_route_failed(route: Route, error: BokoError) -> void: ...   # T18 대체
 | # | 현재 Flow | 호출 | 다음 Flow | Route / 하는 일 | 실패 코드 |
 |---|---|---|---|---|---|
 | T1 | BOOT | `start()` | MAIN_MENU | `main_menu({first_run: is_first_run()})` — 첫 실행이면 메인 메뉴 위에 `first_run` 화면 | — |
-| T1d | BOOT | `start()` + `AppConfig.start_route`(디버그 빌드만) | HUB / PUZZLE | `&"hub"` → 첫 등록 월드 `hub(…)`, `&"stage:<id>"` → `open_stage` 뒤 `puzzle(…)`. 릴리스 빌드는 무시 + WARN → T1 | 시작 경로 실패 → T1 |
+| T1d | BOOT | `start()` + `AppConfig.start_route`(디버그 빌드만) | HUB / PUZZLE / WORLD_MAP | `&"hub"` → 첫 등록 월드 `hub(…)`, `&"stage:<id>"` → `open_stage` 뒤 `puzzle(…)`, `&"world_map"` → `world_map()`(v0.9.13 — P4-G N-G12, MODULE_SYSTEM §8.1 시작 경로 문법에 이미 있음). 릴리스 빌드는 무시 + WARN → T1 | 시작 경로 실패 → T1 |
 | T2 | BOOT | `report_boot_failure(e)` | BOOT | `boot_error(e)` | — |
 | T3 | MAIN_MENU | `continue_game()` | PUZZLE 또는 HUB | `last_location.stage_id`에 초안이 있고 열 수 있으면 `open_stage` → `puzzle`, 아니면 `hub(world_id, anchor)`. 월드가 미등록·잠김이면 `world_map()`(MODULE_SYSTEM SV-7) | `no_save` |
 | T4 | MAIN_MENU | `finish_first_run()` | HUB | `hub(WorldManager.get_first_world_id())` | `no_world`(열린 월드 0 — 메인 메뉴 유지 + 안내) |
 | T5 | MAIN_MENU · HUB | `open_world_map()` | WORLD_MAP | `world_map()` | — |
 | T6 | WORLD_MAP | `enter_world(id, anchor)` | HUB | `hub(id, anchor)` | `world_unknown` · `world_locked` · `world_unavailable` |
+| T6r | WORLD_MAP | `replay_world_intro(id)`(v0.9.13 보조) | HUB | T6과 같은 입구 검사 → `hub(id)` + `args = {play_cutscene: <world.json hub.intro_cutscene>}` · reason `replay_world_intro`. 허브는 이 인수면 **진행을 바꾸지 않고**(첫 진입 기록·오프닝 판단 없음) 그 컷신을 튼다. 거절이면 Route 없음 | T6 코드 · `no_intro`(그 섬에 오프닝 컷신이 없음) · `not_entered`(첫 진입 기록 없음 — 처음 보는 오프닝은 첫 진입 흐름 몫) |
 | T7 | WORLD_MAP · HUB · 시험 씬(v0.9.5 — Flow = MAIN_MENU이고 마지막 전환이 TEST_SCENE일 때, `AppConfig.profile ∈ {debug, test, dev_scene}`만 — T13과 같은 규칙. Queen D-056 C-4: P3에는 월드맵·허브 화면이 없어 디버그 시험 씬의 "견본 퍼즐 열기"가 퍼즐로 가는 길이다) | `enter_stage(id)` | PUZZLE | `StageManager.open_stage(id)` → `puzzle(session)`(`transition = tile_flip`). v0.9.5: P4 전까지 그 퍼즐에서 `leave_stage(HUB·WORLD_MAP)`은 그 화면이 없어 T18 대체 경로로 간다 — TEST_PLAN ES-T03·ES-T10의 그 목적지 행은 변형(원형 P4). 허브 경로를 P3로 당기지 않는다 | `stage_unknown` · `stage_locked` · `world_unavailable` · 시험 씬에서 그 밖 프로필 = `not_allowed` |
 | T8 | PUZZLE | (`StageManager.stage_evaluated`, `result.success == true`) | RESULT | Route 없음 — 퍼즐 화면이 `state_changed`를 보고 보상 모달을 띄운다(GM-3). 실패한 평가는 PUZZLE 그대로. **v0.5(QD-12)**: `stage_evaluated`는 ENDING 진입 즉시(연출 전) 오므로 Flow는 연출 중에 이미 RESULT다 — 퍼즐 화면은 **연출이 끝난 뒤**(`session.run_finished`) 모달을 연다. 연출 중 일시정지·나가기는 RESULT에서 허용(T14·T11). **세션이 닫히는 중의 `run_finished`로는 보상 모달을 열지 않는다**: ENDING을 떠나는 모든 길(연출 완료·`stop()`·`reset()`·`restart()`·`close()`)이 `run_finished`를 정확히 1회 내므로(CODING_ENGINE EC-END2), `StageManager.close_stage()` 안(T10·T11·T14 ②·T16·T18 — `StageSession.is_closed()` 또는 `stage_closed` 직전)에서 온 것은 화면이 무시한다 — 결과는 이미 ENDING 진입 때 저장됐고(ST-1), 떠나는 화면에 모달을 띄울 이유가 없다. `reset()`·`restart()`(일시정지 메뉴 "다시 실행" 포함)로 연출을 건너뛴 경우도 모달 대신 다시 하기 흐름(T9와 같은 결과)으로 간다 | — |
 | T9 | RESULT | `dismiss_result()` | PUZZLE | Route 없음(같은 세션 — 보드는 Reset 상태로) | — |
@@ -1527,21 +1551,30 @@ func set_audio(audio: AudioManager) -> void: ...          # App이 setup 뒤 1�
 func set_perf_sampler(sampler: PerfSampler) -> void: ...  # App이 성능 오버레이를 붙였을 때만(디버그·벤치 프로필 — §4.1) — 콘텐츠 args["perf_sampler"]
 func content_args(route: Route) -> Dictionary: ...        # S5에서 콘텐츠 루트 setup에 넘길 args = route.args 복사본 + input·audio(+ perf_sampler) — 아래 표 끝 열
 # --- v0.9.9 보조(Queen D-061 Q-G3 · D-063 CR-H1 — P3-H, 더하기만) ---
-const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE]   # 화면이 있는 Route 종류(P3) — P4가 HUB·WORLD_MAP을 더한다
+const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE,
+		Route.Kind.WORLD_MAP, Route.Kind.HUB]   # 화면이 있는 Route 종류 — v0.9.13: P4-G 단계 3이 WORLD_MAP·HUB를 더했다(그래서 일시정지 메뉴에 「섬으로」·「월드맵」이 저절로 나온다)
 static func has_destination(kind: Route.Kind) -> bool: ...   # = SCREEN_ROUTES.has(kind) — 일시정지 메뉴는 목적지 화면이 있는 떠나는 항목만 보인다(D-061)
+# --- v0.9.13 보조(P4-G N-G02·N-G04 · Queen D-084 CR-G4 · D-085 CR-K8 — 더하기만) ---
+func set_hook_loader(loader: ModuleScriptLoader) -> void: ...   # App이 setup 뒤 1회 — 조립 루트 보조 make_hook_loader가 만든 것(AppServices는 presentation 타입을 담지 못한다 — §2.3)
+func get_hook_loader() -> ModuleScriptLoader: ...
+## HUB 입구 검사(§7.4 S5 — 인스턴스 전). 통과 = null. 실패 BokoError code = 원인: &"marker_missing" | &"marker_not_unique" | &"scene_rules" | &"probe_failed"
+##   | &"scene_load_failed" | &"entry_scene_missing" | &"world_unknown"(args path·missing·repeated·codes·probe_code, 하위 씬 위반이 있으면 첫 위반의 instance_path·instance_of)
+##   → GameManager T18이 args를 REF_ENTRY_SCENE_FAILED details로 옮긴다(details.reason = code)
+static func check_hub_entry(world: WorldDefinition, path: String, packed: PackedScene, probe: ModuleProbePort) -> BokoError: ...
 ```
 
 | Route.Kind | ContentRoot | UIRoot 주 화면(UIManager) | 자원 범위(§7.3) | 씬 루트 `setup(services, args)`의 args |
 |---|---|---|---|---|
 | MAIN_MENU | 메뉴 배경 3D(경로 제안 `presentation/menus/main_menu/menu_backdrop.tscn`) | `replace(&"main_menu")`, `args.first_run`이면 `push(&"first_run")` | `core` | `route.args` |
-| WORLD_MAP | 월드맵 3D(경로 제안 `presentation/menus/world_map/world_map_3d.tscn`) | `replace(&"world_map")` | `core`(+ 섬 썸네일은 `core`) | `{}` |
-| HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `explore_hud`(v0.9.11 — 화면 ID, Route `HUB`와 이름이 겹치지 않게. UI_UX_SPEC §2.1 #14) | `world:<id>` | `{world_id, anchor}` + `route.args` + `{input, audio, perf_sampler}`(v0.9.4 — TEST_SCENE 행과 같은 셸 키, P4에 HUB 화면이 생길 때 같은 `content_args`로) + **v0.9.11(Queen D-074 단계 0 목록 4)** `hook_host`(HookHost — §5.12.4) · `world`(WorldDefinition — 레지스트리의 정의) |
+| WORLD_MAP | 월드맵 3D(`presentation/menus/world_map/world_map_3d.tscn` — v0.9.13: P4-U가 만든 그대로, `setup(services, {})`, 화면 ↔ 3D = 그룹 `world_map_3d`) | `replace(&"world_map", route.args)`(v0.9.13 — T18 대체 경로의 `{notice_key, world_id}`가 여기로: 월드맵이 그 섬을 골라 두고 안내 토스트 1회) | `core`(+ 섬 썸네일은 `core`) | `{}` |
+| HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `explore_hud`(v0.9.11 — 화면 ID, Route `HUB`와 이름이 겹치지 않게. UI_UX_SPEC §2.1 #14) | `world:<id>` | `{world_id, anchor}` + `route.args` + `{input, audio, perf_sampler}`(v0.9.4 — TEST_SCENE 행과 같은 셸 키, P4에 HUB 화면이 생길 때 같은 `content_args`로) + **v0.9.11(Queen D-074 단계 0 목록 4)** `hook_host`(HookHost — §5.12.4) · `world`(WorldDefinition — 레지스트리의 정의) · v0.9.13 `content_scene`(입구 검사를 통과한 모듈 `entry_scene` PackedScene — 허브가 `HubContent`로 인스턴스) · 선택 `play_cutscene`(T6r 다시 보기) · `outro_mission`(T10) |
 | PUZZLE | **비움**(D-037) | `replace(&"coding_editor")` → `get_3d_host()` 안에 `presentation/puzzle/puzzle_stage.tscn` | `stage`(+ `world:<id>` 유지) | `{session}`(+ 선택 `rig`: CharacterRig — 시험이 RecordingRig를 넣는다. v0.9.6 Queen D-057 CR-7 — 4인수 꼴 없음) + `content_args`의 셸 키 `input`·`audio`·`perf_sampler`(디버그·벤치 프로필만). **v0.9.9(Queen D-064 CR-M1)**: 화면(`coding_editor` args)도 같은 `perf_sampler`를 받는다 — PuzzleStage는 `controller.tick()`을 `add_script_usec(&"vm_sim", …)`, 화면은 `refresh_run_view()`를 `add_script_usec(&"editor", …)`로 재고 그 프레임의 VM 단계 수를 `set_vm_steps_this_frame`(PERFORMANCE_PLAN §1.2 `vm_sim_ms`·`editor_ms` — 허브 `player_ms`와 같은 꼴). 없으면(릴리스) 재지 않는다 — 벤치가 `_process`를 끄고 대신 부르지 않아도 된다 |
 | BOOT_ERROR | 비움 | `replace(&"boot_error")` | — | `{error}` |
 | TEST_SCENE | `route.scene_path` 인스턴스 | `clear()` | `stage` | `route.args` + `{input: 셸 InputManager, audio: 셸 AudioManager, perf_sampler: 오버레이 표본기(디버그·벤치 프로필만)}`(v0.9.4 — P2-D N-D01·Queen Q-B1: 시험 허브가 셸 문맥 스택(모달 UI_MODAL·전환 잠금)과 따로 놀지 않게 자기 InputManager를 만들지 않는다. 키가 없을 때만(F6·시험·벤치) 허브가 자기 것을 만든다. 모르는 키는 씬이 무시한다) |
 
 화면 ID → 씬 경로 표의 정본은 UI_UX_SPEC §2.1이다(UIManager 상수 표가 그것을 옮긴다).
 
+- **v0.9.13 — P4 구현 기록**(P4-G·P4-U, Queen D-084 Q-G2 · CR-U2 — 지금 코드 그대로): ① 여섯 Route 모두 화면이 있다(아래 P1 문단의 `screen_unavailable` 갈래는 SCREEN_ROUTES 밖 종류에만 남는다) ② **화면 표에 그 ID가 아직 없으면**(`world_map`·`explore_hud` — 화면 등록 = UIManager 표) 전환은 끝내고 UIRoot `clear()` + WARN `screen_unregistered` 한 번(T18 대체 경로 끝이 BOOT_ERROR로 번지지 않게 — P4-G N-G03). P4-U 등록 뒤로는 쓰이지 않는 방어 갈래이고, 남긴다(Q-G2 — 지우려면 SceneManager 소유자 변경) ③ `setup`이 `ui.set_content_provider(get_current_content)`를 건다 — 허브 일시정지 「🏠 출발점으로」가 콘텐츠의 `respawn()`을 부른다(CR-U2) ④ 덮개(`loading_overlay`)에 `set_transition(route.transition)` — 그림(cloud_wipe·tile_flip·움직임 줄이기면 페이드)은 덮개 몫(P4-U CR-G1 ②).
 - **P1 구현(v0.9.3, F-19 — P1-E N-E09)**: 위 표 중 MAIN_MENU·BOOT_ERROR·TEST_SCENE만 화면이 있다. WORLD_MAP·HUB·PUZZLE Route는 S6에서 `BokoError{code: &"screen_unavailable"}`로 실패하고 GameManager가 T18 대체 경로를 탄다(그 화면이 생기는 P3·P4에서 이 분기를 지운다). TEST_SCENE은 `route.scene_path`가 없으면 `scene_missing`.
 
 #### 5.14.4 `WorldManager` — 월드 쪽 읽기 질의
@@ -1600,6 +1633,7 @@ func get_session() -> StageSession: ...       # 없으면 null
 func close_stage(reason: StringName = &"leave") -> void: ...
 # --- v0.9.9 보조(Queen D-061 CR-G2 — P3-G N-G03·N-G08, 더하기만) ---
 var allow_experimental: bool = false   # 디버그 빌드 = 실험 블록 검증 허용 → 세션 → 컨트롤러(조립 루트가 platform.is_debug_build()로 넣는다)
+var allow_locked: bool = false         # v0.9.13 보조(P4-G N-G11) — --unlock-all(디버그 빌드 ∧ 개발 저장): check_open·open_stage가 stage_locked만 통과(unknown·unavailable은 그대로, 카드 표시 불변)
 func poll() -> void: ...               # Main이 매 프레임(§5.14.0) — 초안 디바운스(1.5 s) 만기면 put_draft 1회
 func is_draft_pending() -> bool: ...   # 시험·진단 — 초안 디바운스가 기다리는 중인가
 ```
@@ -1996,21 +2030,25 @@ func mark_seen(kind: StringName, id: StringName) -> void: ...
 func learning_progress(world_id: StringName) -> Dictionary: ...
 ## 보코 상태·보호자 공간 요약(§3.4 Character Status · WF-11·WF-12): {nickname, xp_total, level, title_key, coins, stars_total, worlds_completed}
 func get_profile_summary() -> Dictionary: ...
+## v0.9.13 보조(Queen D-080 CR-A2 — P4-A): 실행 시작 통계 — runs_total(Stop 포함, 즉시 실행 제외)·step_mode_runs_total(started_by = step만). StageManager가 세션 run_started마다
+func record_run_started(stage_id: StringName, started_by: StringName) -> void: ...
 
 # core/application/stage/mission_service.gd
 class_name MissionService
 extends RefCounted
 ## 미션 상태 기계(DATA_MODEL §8.3 locked → available → accepted → completed)와 NPC·스테이지·허브 앵커 질의. 미션 상태를 바꾸는 유일한 길
-func _init(registry: WorldRegistry, save: SaveManager, events: EventManager, logger: BokoLog) -> void: ...
+## v0.9.13(Queen D-080 CR-A1): 마지막 **선택 인수** clock — accepted_at·completed_at 시각(application은 Time 금지). null이면 시각 칸 null(4인수 호출 그대로 유효). 조립 루트는 넣는다
+func _init(registry: WorldRegistry, save: SaveManager, events: EventManager, logger: BokoLog, clock: ClockPort = null) -> void: ...
 func get_offer(npc_id: StringName) -> MissionOffer: ...                  # 허브 대화·미션 패널(WF-04·WF-07)
 func npc_indicator(npc_id: StringName) -> StringName: ...                # &"new" | &"in_progress" | &"done" | &""(GAME_DESIGN §4 NPC 표식 — 기호는 화면)
-## available → accepted + save_now(§6.5 저장 시점 "미션 수락"). 이미 accepted·completed = ok. 실패 code: &"mission_unknown" | &"mission_locked"
+## available → accepted + save_now(§6.5 저장 시점 "미션 수락"). 이미 accepted·completed = ok. 실패 code: &"mission_unknown" | &"mission_locked" | &"save_unavailable"(v0.9.13 — 불러오기 전, P4-A N-A09)
 func accept(mission_id: StringName) -> Result: ...
 func mark_intro_seen(mission_id: StringName) -> void: ...                # progress.missions.<id>.intro_seen
-func on_stage_completed(stage_id: StringName) -> void: ...               # 평가 사슬(ST-1)이 성공 뒤 1회 — current_stage_id·completed
+func on_stage_completed(stage_id: StringName) -> void: ...               # 평가 사슬(ST-1)이 성공 뒤 1회 — current_stage_id·completed. v0.9.13(Queen D-086 RA-08): **locked 미션은 진행하지 않는다**(DATA_MODEL §8.3 — 스테이지 완료가 미션 잠금을 넘지 않음, 구현 P4-FH 단계 6). 수락 없이 스테이지 선택으로 깬 available 미션은 accepted(accepted_at = 그때)로 올린다(P4-A N-A13)
 func mission_for_stage(stage_id: StringName) -> MissionDefinition: ...   # 없으면 null
 func next_stage_in_mission(stage_id: StringName) -> StringName: ...      # T10 「다음」 — 미션의 마지막이면 &""
 func hub_anchor_for_stage(stage_id: StringName) -> StringName: ...       # 미션 NPC의 world.json hub_anchor(T10 허브 복귀·GM-5 last_location). 없으면 &""
+func mission_state(mission_id: StringName) -> StringName: ...            # v0.9.13 보조(CR-A2) — 저장 기록 또는 질의마다 계산한 상태(locked·available·accepted·completed)
 
 # core/application/stage/mission_offer.gd — get_offer의 읽기 모델(값 객체, 만든 뒤 고치지 않는다)
 class_name MissionOffer
@@ -2028,6 +2066,7 @@ func _init(registry: WorldRegistry, save: SaveManager, progression: ProgressionS
 ## run_concluded 한 번의 결과 확정(§6.5). 반환 {"result": StageResult | null, "grant": RewardGrant | null} — 실패면 grant = null,
 ## stop·즉시 실행(ST-2)이면 둘 다 null. stage_evaluated는 StageManager가 이 값으로 낸다(신호·생성자 불변)
 func conclude(session: StageSession, report: RunReport) -> Dictionary: ...
+static func attempt_id_for(session: StageSession, report: RunReport) -> String: ...   # v0.9.13 보조(CR-A2) — 시도 ID "<session_serial>:<generation>"(ST-5 멱등 키)
 ```
 
 | 규칙 | 내용 |
@@ -2071,6 +2110,14 @@ func recompute_scale() -> void: ... # 창 크기·display.ui_scale_auto/ui_scale
 func preview_audio(key: StringName, value: float) -> void: ...   # 설정 화면이 손잡이를 움직이는 즉시(key = "master"·"music"·"sfx"·"voice", 0~1) → audio_preview_requested
 func flush_pending() -> void: ...    # T16 직전(App이 request_quit 전에 — 창 닫기·--auto-quit): 스택 화면마다 선택 메서드 flush_pending()(디바운스로 기다리는 설정 저장 등)
 func get_toast_keys() -> PackedStringArray: ...   # 보이는 토스트 + 기다리는 토스트의 키(시험·진단용 — 순서대로)
+# --- v0.9.13 보조(P4-U — Queen D-084, 위 계약 불변) ---
+func show_action_toast(key: String, args: Dictionary, action_key: String, action: Callable, seconds: float = 5.0) -> void: ...   # 누를 것 하나가 있는 토스트(설정 언어 5초 되돌리기 — WF-11). 기다리던 토스트보다 먼저
+func get_toast_node() -> Control: ...                            # 시험·진단
+func set_content_provider(provider: Callable) -> void: ...       # SceneManager.setup이 get_current_content를 건다(허브 일시정지 「출발점으로」 — CR-U2)
+func get_current_content() -> Node: ...                          # provider가 돌려준 지금 콘텐츠(없으면 null)
+## 화면 표(v0.9.13 — UI_UX_SPEC §2.1): SCREENS += world_map·stage_select·first_run·explore_hud / MODALS += mission_panel·reward·dialogue·cutscene·coach·new_block_card.
+##   push로 덮인 화면 = 숨김 + process_mode DISABLED(가려진 화면 처리 중지 — LK-T07 OFF-1), 다시 드러나면 원래 값. 모달 아래 화면은 덮인 것으로 보지 않는다(보상 모달 아래 퍼즐 3D는 계속 돈다).
+##   coach·new_block_card는 퍼즐 화면이 자식 오버레이로 띄운다(UI_UX_SPEC §5.9·§5.12) — 표 등록은 열거·시험용
 static func auto_scale_for(window_size: Vector2) -> float: ...   # D-036 자동 배율 식(창 크기만으로)
 var window_size_override: Vector2i = Vector2i.ZERO   # 시험 보조: 0이 아니면 배율·레이아웃을 이 창 크기로 계산(headless 창은 엔진이 1280×720으로 되돌린다 — IT-SL-02)
 ```
@@ -2513,6 +2560,15 @@ func reward_for(level: int) -> Dictionary: ...   # 그 레벨에 처음 닿을 �
 func title_key_for(level: int) -> String: ...    # 칭호 키. 없으면 ""
 ```
 
+**v0.9.13 — 평가 사슬 보조 이름**(Queen D-080 CR-A2 — P4-A 구현, 정본 시그니처 `calculate`·`evaluate`·`rate` 불변, 더하기만 — 같은 규칙을 StageManager·MissionService·WorldManager·RewardCalculator가 나눠 쓰게):
+
+| 클래스(domain) | 보조 |
+|---|---|
+| `UnlockEvaluator`(정적) | `condition_state(c: UnlockCondition, view: ProgressView, registry: WorldRegistry) -> StringName`(met·unmet·assumed — U-DM-09 간주) · `evaluate_dict(spec_dict, context) -> UnlockStatus` · 대상별 잠금 `stage_status(stage_id, context)`·`mission_status(mission_id, context)`·`world_status(world_id, context)` → UnlockStatus · `make_context(view, registry) -> UnlockContext`. 간주의 "대상의 기록" = 스테이지 `progress.stages[id]` · 미션 `progress.missions[id]` · 월드 조건 `progress.worlds[id]` 또는 그 네임스페이스의 스테이지 기록, registry가 null이면 간주하지 않는다(P4-A N-A02) |
+| `RewardCalculator`(정적) | `success_stat_deltas(view, result) -> Dictionary`(성공 통계 한 곳 — N-A07) · `achievement_met(cond, before, after, deltas) -> bool` · `world_completion_met(world, view) -> bool` · `merge_reward(base, override, with_items) -> Dictionary`(칸별 덮어쓰기 — DATA_MODEL §7.10 v0.7.10) · `clone_progress(view) -> SaveData`(반영 전·뒤 가상 진행 비교 — `RewardGrant.unlocked`) |
+| `RewardGrant` | 정적 `empty() -> RewardGrant`(모두 0 — 계산 실패가 아닌 "보상 없음") · `to_dict()` |
+| `StarRater` | 정본 `rate`만. **별 기준 읽기 모델은 두지 않는다**(Queen D-084 CR-R2 — 지금 코드 그대로 정본화): 보상 화면의 ★★ 기준 블록 수 = `rate`로 par부터 위로 잰 "★★를 받는 가장 큰 블록 수"(화면 정적 보조 `RewardScreen.star_criteria`·`two_star_blocks` — UI가 공식을 다시 쓰지 않는다, UI_UX_SPEC §6.12) |
+
 저장 시점: 스테이지 성공 직후(즉시 — **ENDING 진입 때, 결과 연출보다 먼저**, v0.5 QD-12), 미션 수락, 꾸미기 구매·장착, 설정 변경(설정 파일), 스테이지에서 나갈 때(초안), 앱 종료 요청(`NOTIFICATION_WM_CLOSE_REQUEST`) — 그 밖의 변경(실행 횟수 등)은 30 s 디바운스.
 
 ### 6.6 프로그램 실행 중 게임 상태 변경 처리 (원문 §5.3 마지막 줄)
@@ -2831,11 +2887,11 @@ static func cell_to_local(cell: Vector2i, h: int) -> Vector3: ...
 | 단계 | 하는 일 | 실패하면 |
 |---|---|---|
 | S1 | `gen = ++load_generation` · `InputManager.set_locked(true, &"transition")` · 전환 연출 시작(`loading` 오버레이, `route.transition`) · `transition_started(route, gen)` — **여기까지만 `request()` 호출 안에서 동기**. 이어서 `_continue.call_deferred(gen)`로 S2 이후를 예약하고 반환한다(SC-8) | — |
-| S2 | **떠나는 쪽 정리 — 새 자원을 요청하기 전에**(최대 메모리를 낮춘다): ① 현재 씬 루트에 `teardown()`이 있으면 호출(HookHost `release_all()`·EventManager 구독 해제·트윈 kill) ② `queue_free()` ③ UIManager `replace`/`clear`로 이전 화면 해제 ④ 범위 해제 — 스테이지를 떠나면 `release_scope(SCOPE_STAGE)`, 다른 월드·월드맵·메인 메뉴로 가면 `release_scope(world_scope(이전))`. 퍼즐 세션 정리(`StageManager.close_stage()`)는 이미 GameManager가 끝냈다(GM-4) | 해제는 실패하지 않는다(참조를 놓을 뿐) |
-| S3 | 새 자원 요청 — HUB: `request_async(entry_scene, world:<id>)` + `world_hub.tscn`(core) / PUZZLE: `puzzle_stage.tscn`(core) + 선택 `backdrop_scene`(stage) / 메뉴류: core 씬 `load_now`(이미 캐시) / TEST_SCENE: `request_async(scene_path, stage)` | 경로 해석 실패 → S6 |
+| S2 | **떠나는 쪽 정리 — 새 자원을 요청하기 전에**(최대 메모리를 낮춘다): ① 현재 씬 루트에 `teardown()`이 있으면 호출(HookHost `release_all()`·EventManager 구독 해제·트윈 kill) — v0.9.13: 허브면 SceneManager도 그 허브의 `HookHost.release_all()`을 한 번 더 부른다(허브가 빠뜨려도 무효화 — 두 번 불려도 안전, §5.12.4 HH-2) ② `queue_free()` ③ UIManager `replace`/`clear`로 이전 화면 해제 ④ 범위 해제 — 스테이지를 떠나면 `release_scope(SCOPE_STAGE)`, 다른 월드·월드맵·메인 메뉴로 가면 `release_scope(world_scope(이전))`. 퍼즐 세션 정리(`StageManager.close_stage()`)는 이미 GameManager가 끝냈다(GM-4) | 해제는 실패하지 않는다(참조를 놓을 뿐) |
+| S3 | 새 자원 요청 — HUB: **v0.9.13(Queen D-086 RA-06 — 구현 P4-FS 단계 6)**: 모듈 `entry_scene`의 **텍스트 관문·probe 입구 검사가 이 `load()`(`request_async`)보다 먼저**다 — 로드만 해도 씬 값 생성자·정적 초기화가 돌 수 있으므로(MODULE_SYSTEM E-K1) 검사를 S5(인스턴스 전)까지 미루지 않는다. 그다음 `request_async(entry_scene, world:<id>)` + `world_hub.tscn`(core) / PUZZLE: `puzzle_stage.tscn`(core) + 선택 `backdrop_scene`(stage) / 메뉴류: core 씬 `load_now`(이미 캐시) / TEST_SCENE: `request_async(scene_path, stage)` | 경로 해석 실패 → S6 |
 | S4 | `load_finished(id, path, ok)` 수신 — **`gen`이 현재 세대가 아니면 버린다**(더 새 전환이 시작됨, §6.4). 요청한 것이 모두 올 때까지 기다린다(연출이 가림). 시간 제한으로 끊지 않고(로딩은 끝나거나 실패한다) 10 s가 지나면 WARN + 진행 표시(UI_UX_SPEC UX-R15) | `ok == false` → S6 |
-| S5 | 검사 → 인스턴스화 → **`root.setup(services, args)` 먼저 → `add_child`**(§4.3). **퍼즐 화면 ↔ 컨트롤러 연결 시점**(v0.9.9 기록 — Queen D-063 CR-H1, P3-H N-H01): 화면(`replace(&"coding_editor")`)이 먼저 생기고 그 호스트에 PuzzleStage가 들어가므로, 컨트롤러를 만드는 `session.bind_presenter`(PuzzleStage.setup 안)는 화면 `_ready` 뒤다 → 화면이 호스트의 `child_entered_tree`로 PuzzleStage를 보고 `bind_controller(stage.get_controller(), session.get_debugger())`(나가면 연결 해제). SceneManager는 이 연결을 모른다(퍼즐 연결은 화면 한 곳). 모듈 씬(HUB `entry_scene`·PUZZLE `backdrop_scene`)은 **인스턴스화 전에** `module_probe.probe_scene(path)`로 마커와 씬 규칙(`rule_issues` — 실행 가능한 데이터 금지, MODULE_SYSTEM §3.6.2 ⑤)을 확인한다(v0.5). v0.6: 이 확인은 인스턴스된 하위 씬·가져온 `.glb`까지 재귀이고, 트리에 나온 파일마다 uid를 푼 실제 대상으로 의존을 다시 본다(AR3-101). HUB는 확인 뒤 `HubContent`로 붙이고 Core 노드(Player·NpcView·게시판)를 마커에 둔다. PUZZLE은 `UIManager.replace(&"coding_editor")` → `get_3d_host()` 안에 PuzzleStage | 마커 없음·씬 규칙 위반(`REF_ENTRY_SCENE_FAILED`, `reason = scene_rules`)·`setup` 실패 → S6 |
-| S6 (실패) | 만들던 것을 S2와 같은 순서로 정리 → `transition_failed(route, gen, error)` → `GameManager.on_route_failed()`가 대체 Route를 요청(T18). **빈 화면으로 남지 않는다** | — |
+| S5 | 검사 → 인스턴스화 → **`root.setup(services, args)` 먼저 → `add_child`**(§4.3). **퍼즐 화면 ↔ 컨트롤러 연결 시점**(v0.9.9 기록 — Queen D-063 CR-H1, P3-H N-H01): 화면(`replace(&"coding_editor")`)이 먼저 생기고 그 호스트에 PuzzleStage가 들어가므로, 컨트롤러를 만드는 `session.bind_presenter`(PuzzleStage.setup 안)는 화면 `_ready` 뒤다 → 화면이 호스트의 `child_entered_tree`로 PuzzleStage를 보고 `bind_controller(stage.get_controller(), session.get_debugger())`(나가면 연결 해제). SceneManager는 이 연결을 모른다(퍼즐 연결은 화면 한 곳). 모듈 씬(HUB `entry_scene`·PUZZLE `backdrop_scene`)은 **인스턴스화 전에** `module_probe.probe_scene(path)`로 마커와 씬 규칙(`rule_issues` — 실행 가능한 데이터 금지, MODULE_SYSTEM §3.6.2 ⑤)을 확인한다(v0.5). v0.6: 이 확인은 인스턴스된 하위 씬·가져온 `.glb`까지 재귀이고, 트리에 나온 파일마다 uid를 푼 실제 대상으로 의존을 다시 본다(AR3-101). HUB는 확인 뒤 `HubContent`로 붙이고 Core 노드(Player·NpcView·게시판)를 마커에 둔다. PUZZLE은 `UIManager.replace(&"coding_editor")` → `get_3d_host()` 안에 PuzzleStage | 마커 없음·씬 규칙 위반(`REF_ENTRY_SCENE_FAILED`, `reason = scene_rules`)·`setup` 실패 → S6. v0.9.13: 실패 원인 code = `SceneManager.check_hub_entry`의 값(§5.14.3 — `details.reason`), 하위 씬 위반이면 첫 위반의 `instance_path`·`instance_of`가 details에(Queen D-085 CR-K8). 마커 확인은 로드된 PackedScene의 SceneState로(인스턴스 없음), probe가 있으면 그 결과를 먼저 본다(P4-G N-G02) |
+| S6 (실패) | 만들던 것을 S2와 같은 순서로 정리(v0.9.13 — P4-G N-G07: **이번 전환이 새로 쥔 범위도 놓는다** — 지금(마지막으로 끝난) 화면이 쓰는 범위면 남긴다: 같은 월드 허브↔퍼즐 · 퍼즐·시험 씬의 stage. 실패한 입구 씬은 `has_cached` false, MT-156) → `transition_failed(route, gen, error)` → `GameManager.on_route_failed()`가 대체 Route를 요청(T18). **빈 화면으로 남지 않는다** | — |
 | S7 | 연출 끝 → `set_locked(false)` → `transition_finished(route, gen)` → `GameManager.on_route_finished(route)`(Flow 확정, GM-5 위치 기록) | — |
 
 | 규칙 | 내용 |
@@ -2844,7 +2900,7 @@ static func cell_to_local(cell: Vector2i, h: int) -> Vector3: ...
 | SC-2 | 같은 경로의 `PackedScene`은 범위 캐시에서 다시 쓰고(디스크 재로드 0), **인스턴스(Node)는 캐시하지 않는다**(§7.3, REQ-ARCH-013 "이전 씬 노드 잔존 0") |
 | SC-3 | HUB → PUZZLE: 허브 인스턴스 해제, `world:<id>` 유지. PUZZLE → HUB: `stage` 해제, 허브를 world 범위의 PackedScene으로 다시 인스턴스 |
 | SC-4 | 월드 A → B: `world:A` 해제 **후** `world:B` 요청 → 전환 뒤 A 전용 경로 `ResourceLoader.has_cached` = false(LK-T04, IT-MR-02) |
-| SC-5 | 트윈은 노드에 묶고(`node.create_tween()`, §6.4), 구독은 메서드 Callable(§4.4) → 씬 해제와 함께 사라진다. 화면 밖·비활성 오브젝트는 `visible=false` + `process_mode=DISABLED` |
+| SC-5 | 트윈은 노드에 묶고(`node.create_tween()`, §6.4), 구독은 메서드 Callable(§4.4) → 씬 해제와 함께 사라진다. 화면 밖·비활성 오브젝트는 `visible=false` + `process_mode=DISABLED`. **v0.9.13(Queen D-085 CR-I1-1)**: 화면이 거는 **지연(타이머)도 그 화면에 묶는다** — 자식 `Timer` 또는 `create_tween().tween_interval(…)`. 트리 타이머(`get_tree().create_timer`)는 화면이 해제돼도 남아 울린다(P4-I1 실측: 퍼즐 성공 배너 → 보상 1.2 s 지연이 화면 해제 뒤 울려 LK-T02 `object_count` −1 — 지금 코드는 아직 트리 타이머, 고침 = 퍼즐 화면 소유자) |
 | SC-6 | 전환 중에는 입력을 잠그고(S1·S7), GameManager는 새 흐름 요청을 거부한다(T17). 그래도 겹치면 세대 번호가 늦은 결과를 버린다 |
 | SC-7 | 검증: LK-T01~T10·IT-MR-02·03(노드 수·고아 노드·연결 수·범위 목록·로드 횟수), PERFORMANCE_PLAN PT-01(월드 전환 메모리·시간) |
 | SC-8 | **떠나는 화면은 그 화면의 호출 사슬 밖에서 정리한다**(v0.5, AR3-013): `request()`는 S1만 동기로 하고 S2(teardown·`queue_free`·범위 해제)부터는 `call_deferred`로 다음 유휴 시점에 한다. 그래서 "허브 게시판 버튼 처리기 → `GameManager.enter_stage()` → `route_requested` → `request()`"가 반환한 뒤 처리기의 남은 코드가 이미 해제된 파사드·구독 위에서 도는 일이 없다. 예약된 S2는 시작할 때 `gen == load_generation`을 확인하고 아니면 아무것도 하지 않는다(그 사이 더 새 전환 — 그 전환이 같은 정리를 한다). 입력은 S1에서 이미 잠겼으므로 그 한 프레임 동안 떠나는 화면이 새 요청을 만들지 못한다(SC-6·T17) |
@@ -3345,6 +3401,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-08 | 0.9.10 | **Queen D-066 — Phase 3 단계 6b 정본 마무리**(반영 P3-K(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_K.md` · `PHASE3_NOTES_I.md` 변경 요청 ① · `PHASE3_NOTES_J.md` CR-J2): §2.4 **R-14 ② 켬**(C6-7 — `forbidden_calls_from` 편집기·HUD `get_world` 항목 `rule: "R-14"`, JSON 요지·구현 보충 키(`rule`·`note`)·견본 `lc_t16_world` · 켠 때 실제 위반 0) · §5.11 디버거 선택 인수 `begin_run(…, exploration)`·`on_outcome(…, presented)`(CODING_ENGINE §9.6 v0.4.6). §7.2 BlockEditor `show_step_info`(꼬리표 = 한 단계 전용)·`show_variable_values`(변수 값 = 모드 무관)의 나눔(P3-N CR-N5)은 v0.9.9 BE-1·BE-2에 이미 있다 — 바꾸지 않음. 기존 시그니처 불변(더하기만) | P3-K(Queen 배정) |
 | 2026-12-08 | 0.9.11 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록", 반영 P4-S(Queen 배정)): **§5.14.10 새 절** ProgressionService·MissionService 생성자·공개 API · `MissionOffer` · `StageOutcomeService`(Q-P4-1 — 평가 사슬을 StageManager에서 뗌, 생성자·`stage_evaluated` 불변) · 규칙 PS-1~4 · §5.14.1 아래 줄 · §5.14.5 ST-1·P 행·U-AR-23 줄(Q-P4-2) · **§6.5** 시퀀스(StageOutcomeService·`apply_success`·`record_attempt`) + `RewardInput`·`RewardCalculator.calculate(input)`·`RewardTable`·`XpTable`(`level_for`·`reward_for`·`title_key_for`) 코드 블록, 보상 모달 args `{stage_id}`(단계 0 목록 4) · §5.12.2 CutsceneFacade actor에 `core.rig.*`(Q-P4-18) · §5.12.4 컷신 대체 = 실패 경로 전용(Q-P4-9) · §5.14.3 HUB 행 HUD 화면 ID `explore_hud`·args `hook_host`·`world` · §7.2 HUB args·모듈 허브 규약(`npcs[].hub_anchor` 우선·`RecoveryPoints`·`FallLimit`·`props` — Q-P4-3) · §10.1 트리 · **§13** P4 행(Script Hook 3종 기반 + 오프닝 컷신 실사용 Q-P4-6 · 튜토리얼 진행 Q-P4-5 · 모듈 CLI·FULL·보안 Q-P4-7 · 꾸미기·업적 범위 Q-P4-10)·P5 행·P6 행 · §13.1 P4 확정 기록(ModuleValidator 생성자 = MODULE_SYSTEM §5.2 — 계약 변경 AD-4) · §15 U-AR-18·U-AR-23 해소, 새 U-AR-27(평가 사슬의 표 경로 — 결정 대기) | P4-S(Queen 배정) |
 | 2026-12-08 | 0.9.12 | **Phase 4 척추**(Queen D-075 — 반영 P4-S): §5.14.10 ProgressionService 생성자에 `rewards: RewardTable`(xp 앞) · 질의 `reward_input(stage, result) -> RewardInput`(CR-S1 (a) — 본문 P4-A) · PS-4·P 행 · §15 U-AR-27 해소 · §4.2 AppServices `presets: PresentationPresets`·`script_rules: ModuleScriptRules`(조립 루트가 Core 데이터를 읽어 채움 — 못 읽으면 boot_errors). 그 밖 시그니처 불변 | P4-S(Queen 배정) |
+| 2026-12-09 | 0.9.13 | **Phase 4 단계 6 정본 동기화**(Queen D-076~D-086, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`, 기존 시그니처·의미 불변, 더하기·기록·결정 반영만): **보조 이름 기록** — §5.14.10 MissionService 선택 인수 `clock`(CR-A1)·`mission_state`·accept `save_unavailable` · ProgressionService `record_run_started` · StageOutcomeService `attempt_id_for` · §6.5 UnlockEvaluator·RewardCalculator·RewardGrant 보조 표(CR-A2) · StarRater 별 기준 읽기 모델 없음 = 화면이 `rate`로 잰다(CR-R2) · §5.14.2 GameManager `replay_world_intro`(전이표 T6r — CR-U1·N-I1-06)·`dev_unlock_active` · T1d `world_map`(N-G12) · §5.14.3 SCREEN_ROUTES에 WORLD_MAP·HUB · `set_hook_loader`·`get_hook_loader`·`check_hub_entry`(원인 code·CR-K8 args) · 미등록 화면 = clear + WARN(Q-G2 — 남김) · `set_content_provider`(CR-U2) · HUB args `content_scene`·`play_cutscene` · §5.14.5 StageManager `allow_locked` · §4.2 CompositionRoot `make_hook_loader` · §4.1 `--dev-solve[=quit]`·`--module-root=` 여러 번(N-G13·N-I2-07) · §5.15 UIManager `show_action_toast`·`get_toast_node`·`set_content_provider`·`get_current_content`·화면 표·가려진 화면 처리 중지 · §5.12.4 HH-1~HH-4(HookHost·로더 보조 · 허브마다 새 HookHost·`release_all` 두 번 안전 · 500 ms = `HOOK_TIMEOUT`(Q-H1) · 컷신 60 s 뒤 흐름 계속(Q-H2) · 파사드 키 = 자기 모듈만) · §5.5 **씬 의존 판정 자리 하나로**(CR-K3 ↔ CR-M2 — 제품 출처가 B 판정, 검증기는 옮기고 대역이면 직접 판정, 중복 하나) · 자산 크기 출처 `ValidationOptions.asset_stats`(Q-M1 — 포트에 넣지 않음). **단계 6 결정 반영**(구현은 같은 라운드 P4-FS·FH·FP): §5.5·HH-7 모듈 원본의 `.remap`·숨김 파일 거부(RA-01·RA-09) · §5.12.3 S4-G6 멤버 초기화식 = 상수 식만 + HH-5 `instantiate`도 계측 안(RA-02) · HH-6 내보낸 빌드 = 원문 없으면 런타임 S-4 생략·CI 보증, S-5·S-6 유지(RA-03) · §7.4 S3 입구 텍스트 관문·probe가 `load()`보다 먼저(RA-06) · §5.14.10 locked 미션 진행 금지(RA-08) · §7.4 SC-5 지연 타이머도 화면에 묶기(CR-I1-1) · S2 ① HookHost 두 번 해제 · S6 새로 쥔 범위 놓기(N-G07) | P4-FD(Queen 배정) |
 
 ---
 
