@@ -87,7 +87,7 @@ X-RA08 `mission_service.gd:130` 잠김 검사 지움 → 잡힘(`test_stage_comp
 | 변이 19개(§3) `build/scratch/FH/runmut.sh …` | 19/19 잡힘 · 끝에 작업 트리 = 메모뿐 |
 | 옛 키 이름 grep(`ui\.status\.unlock` · `ui\.status\.hub_` — core·presentation·localization·tests·tools·modules) | 0 |
 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | 둘 다 종료 0(R1 `checks=192 findings=0`) · R2 산출물 바뀐 것 없음 |
-| `tools/ci/run_ci.sh --phase 4` | (아래 §7) |
+| `tools/ci/run_ci.sh --phase 4`(커밋 `7d98abf`, 깨끗한 트리) | **`20261208T163124Z-7d98abf-cmdb`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 `not_executed=9 failed=0`(창 모드 9뿐 — 화면 잠김)** · C6 `1422 test cases \| 0 errors \| 0 failures \| 0 orphans`(996.5 s) · R1 `required=645 missing=0 failed=0` · C6 로그 `PENDING` 0 · V1~V11·PI·L1·T1·M1~M7·S1·R1·R2·R4·R5·G1 PASS |
 
 ## 5. 정본과 다르게 한 곳 · 내가 정한 것 (N-FH)
 
@@ -115,4 +115,8 @@ X-RA08 `mission_service.gd:130` 잠김 검사 지움 → 잡힘(`test_stage_comp
 | CR-FH-7 | 미션 패널 `presentation/hud/mission_panel.gd`(P4-FP) | RB-08(단계 6 브리프 §3.3 제목에 FH 몫으로 적혔지만 파일은 FP 소유 — FP 목록 §3.2에는 없음): 「시작!」이 비활성(잠긴 오퍼·다음 스테이지 없음)이면 초점이 없어 Tab이 아무 일도 안 함 | 시작 비활성이면 `_ready`에서 「나중에」에 초점 + 실제 Tab 키 시험 — FP 또는 Queen 배정 |
 | CR-FH-5 | 코인 겉모습(GAME_DESIGN §4.2.3 "길 바닥에 붙어 빙글 도는 납작한 원판") | 지금 `piece_coin`은 0.32 m 높이에 세워 떠 있다(R2-013 짝의 동전 쪽) — RB-14 범위 밖이라 고치지 않음 | 다음 라운드 결정(보드 수집 연출과 함께 — FP) |
 
-## 7. 보고(끝에 채움)
+## 7. 끝 조건(브리프 §4)
+
+- 깨끗한 트리 `--phase 4` 실패 0(C6) · PENDING 0 · 필수 645 실행·통과 · M1~M7·S1 PASS · 남은 FAIL = R3 창 모드 9(P4-I2와 같은 꼴 — 창 실행 대기) → **충족**.
+- 내 몫 변이 14/14 잡힘(§3) · 지적마다 재현 → 고침 → 통과(§1 — R33·R34 제품 문제는 재현 안 됨, RB-06은 결정대로 코드 없음).
+- 병합 가능 지점 = **`7d98abf`**(이 뒤 커밋은 이 메모뿐). main `d0d1b3b`(P4-FD 병합 + D-087) 병합해 둠.
