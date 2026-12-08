@@ -126,3 +126,45 @@ CODING_ENGINE·`worlds/adventure_island.md`는 요청이 없어 손대지 않았
 | 계획 ID 추출(마지막) | `PLANNED_TESTS RESULT: PASS total=656 r4=pass`(ID·이름 불변 — 표 칸 안 문장만 더함) |
 | 더한 줄 개인 경로(`/Users/`·`/Volumes/`·`/private/`) | 커밋마다 0 |
 | `tools/ci/run_ci.sh` | 돌리지 않음 — 문서만 바꿈(코드·시험·데이터 0) |
+
+## 7. 마지막 정본 문구 라운드 (Queen D-088 — 2026-12-09)
+
+> `git merge main`(e987980 — FS·FP·FH·FT 병합 뒤) = fast-forward. 이번 라운드 MODULE_SYSTEM도 FD 소유. 출처 = `PHASE4_NOTES_{FS,FP,FH,FT}.md` 변경 요청 절 · BRIEF D-087·D-088. 코드는 읽기만(e987980).
+
+판 올림: ARCHITECTURE **0.9.14** · TEST_PLAN **0.7.14** · UI_UX_SPEC **0.4.12** · GAME_DESIGN **0.4.5** · MODULE_SYSTEM **0.7.9** · WF-03·04·08·09 이력 줄.
+
+| 요청 ID | 출처 | 바꾼 곳 | 처리 · 사유 |
+|---|---|---|---|
+| CR-FS1 ① | FS | AR 5.5 `list_files` 주석 | 반영 — 원본 트리 = 원시 나열(숨김·옆 파일 포함) / 내보낸 빌드 = `list_directory` |
+| CR-FS1 ② | FS | AR 5.14.3 `check_hub_entry_before_load` · 7.4 S3 | 반영 — 관문 이름·원인 `probe_failed`(N-FS06), S5엔 마커만 |
+| CR-FS1 ③ | FS | AR 5.5(`ModuleRemapRules` 5 이름 · `ResModuleSource.is_source_tree`·`raw_collect` · 내보내기 꼴 remap) · HH-5 `get_create_log` · HH-6 `source_policy`·`is_exported_build`·`get_ci_trusted_paths` · HH-7 `remapped` | 반영 — 코드 이름 대조. 새 검증 코드 없음(N-FS01)으로 v0.9.13 문장 고침 |
+| CR-FS1 ④ | FS | AR 5.12.3 S4-G6 · `const_expr` | 반영 — MS `member_init` 꼴로 맞춤(v0.9.13의 "배열·사전" 문구는 코드 근거 없어 지움) |
+| CR-FS1 ⑤ | FS | — | **하지 않음** — 포트 파일 `core/application/ports/module_source_port.gd` 16행 주석 "DirAccess 금지"(코드 — 소유자 없음, Queen) |
+| CR-FS3 · Q-FS1 | FS | TPL 4.1 C0b 행 · MS 9.5 C0b 예외 | 반영 — `REMAP_FILE`·`HIDDEN_FILE`·`SYMLINK` + 예외 `modules/.gitkeep`·`.DS_Store` 파일 하나 |
+| CR-FT-2 | FT | TPL 4.2 **V12** 행 · `PENDING` 문단 | 반영 — C6·W1 로그, 모든 Phase FAIL, 견본 3 |
+| CR-FT-3 | FT | — | 이미 반영(v0.7.13 C6 5000 s · 코드 `6cb568b`) — 확인만 |
+| CR-FT-4 · RB-05/H13(보류였음) | FT | UX 11.1 UX-H13 | 반영 — 고대비 = 미구현(P6) — 판정 불가(`NOT_JUDGED`) |
+| CR-FT-6 · RB-13 | FT | TPL 7.2 **AUTO-P4-01** 행 | 반영 — 검출기 ①~⑥, ⑥ mismatch(그려진 별·코인·XP·목적지) |
+| CR-FH-3 | FH | WF-03(Tab 정지점 하나 · Compact 배치 값) · WF-04(클릭 말하기 거리만·`core.ui.toast.hub_go_closer` · `core.ui.status.find_board`) · UX 9.4(스테이지 · XP) | 반영 |
+| CR-FH-4 · RB-14 | FH | GD 4.2.3 보석 행 | 반영 — 덤불(짝)·받침대(홀) · 엇갈린 두 장 손 말풍선 · 결정만 날아감 |
+| CR-FH-5 | FH · D-088 | GD 4.2.3 코인 행 | 반영 — "바닥에 붙은 납작한 원판" = P6 기록 |
+| CR-FP1 | FP | UX 5.12 · WF-08 | 반영 — 작은 구멍(N-FP01) · Tab 사슬·말풍선만 단계 초점(N-FP02) · 대상 없는 말풍선 = 편집기 열 오른쪽 아래(RB-09) |
+| CR-FP5 · RB-10 | FP | UX 6.12 입력 줄 · WF-09 | 반영 — 0.5 s 지킴이 · 바탕 누름 = 연출 끝내기(N-FP03) |
+| CR-FP7 · Q-FP1 | FP · D-088 | UX 6.12 버튼·별 기준 · 9.4 표 · WF-09 | 반영 — 「다음으로」 · "n개까지" |
+| C 8.5(보류였음) | C · D-087 | UX 9.4 `interact` 행 | 반영 — P4 「상호작용」 유지, 「손 쓰기」 = 사람 확인 대기 → P6 |
+| N-M16 · RA-05(보류였음) | M · R-α | — | 확인만 — MS v0.7.7(P4-FS)에 들어감 |
+| N-D05(보류였음) | D | — | **보류 그대로** — UX-H02 구역·H07 ΔL* 15는 제안값, Queen 결정·FT 요청 없음 |
+| Q-S8 · CR-FS2 | S · FS · FT | TPL 1.4 (가) 행 | 반영 — 시험 도우미 = 도구 래퍼(몸통 0줄)로 합쳐짐 · 원시 나열 유지 |
+| CR-I1-1 | I1 · D-087 | TPL LK-T02 행 | 반영 — 제품 고침 들어감(화면 자식 Timer), 예열 지우기 = FT 후속(CR-FP4) |
+| CR-FH-6 · CR-FP6 · CR-FT-1·5 | FH · FP · FT | — | 정본 변경 없음 — 선택 사항이거나 코드·시험 몫(결정 없음) |
+
+**셈**(이번 22행): 반영 17 · 확인만 2 · 하지 않음(코드 주석) 1 · 보류 1(N-D05) · 변경 없음 1. 앞 반영표의 보류 5 → 남은 보류 **1**(N-D05).
+
+**코드 쪽 어긋남**: 앞 5절의 셋은 모두 풀렸다(e987980 대조) — ① `coding_editor_screen.gd`에 `create_timer` 0(P4-FP) ② 옛 키 `core.ui.status.unlock.*`·`core.ui.status.hub_*` 0(P4-FH) ③ `tests/support/raw_dir_module_source.gd` = `RawDirModuleSource` 래퍼(P4-FT). **새로 남은 것 1** = 포트 파일 주석(`core/application/ports/module_source_port.gd:16` "DirAccess 금지" — 정본 v0.9.14와 다름, 동작 무관, 소유자 없음). LK-T02 예열은 FT 후속 배정 그대로(어긋남 아님).
+
+| 명령(이번 라운드) | 결과 |
+|---|---|
+| `git merge main` | Fast-forward → e987980 |
+| R1(중간 1회) | 종료 1 — API-USE: 로더 정적 보조 `source_policy`·`is_exported_build`를 "클래스.메서드 + 여는 괄호" 꼴로 씀(정본 코드 블록 미선언) → 괄호 없이 고침 |
+| R1 · R2(마지막) | 0 · 0 |
+| `extract_planned_tests.py` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |

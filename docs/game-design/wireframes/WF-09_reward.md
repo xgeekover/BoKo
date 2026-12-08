@@ -25,25 +25,25 @@
 │                                                                                               │
 │           블록을 2개 줄이면 ★★★! 도전해 볼래?   (★3 미만일 때만, 22 px, `core.ui.reward.try_par`)    │
 │                                                                                               │
-│   [ ↺ 다시 하기 ] 240×88          [ 🏝 섬으로 ] 240×88              [ 다음 단계 ▶ ] 320×88 (주 행동)   │
+│   [ ↺ 다시 하기 ] 240×88          [ 🏝 섬으로 ] 240×88              [ 다음으로 ▶ ] 320×88 (주 행동)     │
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | 요소 | 자료 | 상태·규칙 |
 |---|---|---|
 | 별 | `StageResult.stars`(1~3), 이전 `best_stars` | 이번 별을 채움. 이번 별 < 최고 기록이면 아래에 "최고 기록 ★★★ 그대로!"(`core.ui.reward.best_kept`) — 기록은 내려가지 않는다(DATA_MODEL §7.7) |
-| 기준 문장 | 별 기준 읽기 모델 | `par.commands`가 있으면 "· 명령 {m}번 이하" 덧붙임 |
+| 기준 문장 | 별 기준(StarRater `rate`로 잼 — UI_UX_SPEC §6.12) | ko "블록 {n}개까지"·`par.commands`가 있으면 "블록 {n}개·걸음 {m}번까지"(v0.4.12 — CR-FP7: "이하" 대신 "까지", 그림의 "이하"도 같은 뜻) |
 | 코인·XP | `RewardGrant.coins/xp` | 0 → 값 카운트업 600 ms. 값이 0이면 카드 숨김 |
 | 새로 열림 | `RewardGrant.unlocked{stages,missions,worlds,cosmetics}` | 항목당 카드. 월드가 열리면 주 행동 = [새 섬 보러 가기 🗺] |
 | 꾸미기·업적 | `RewardGrant.items`, `.achievements` | 아이콘 카드. 이 화면에서 보였으면 업적 토스트 생략 |
 | 레벨 | `level_before/after` | 배너 + `core.sfx.level_up` |
-| 버튼 | — | 미션 마지막 스테이지면 「다음 단계」 대신 「🏝 섬으로」가 주 행동 |
+| 버튼 | — | 주 행동 = 「다음으로」(v0.4.12 — Queen D-088 Q-FP1: ko 버튼 ≤ 6자, "단계"는 Step 말). 미션 마지막 스테이지면 「다음으로」 대신 「🏝 섬으로」가 주 행동 |
 | 🎬 다시 보여 주기(Could) | — | 왼쪽 아래 200×72. 같은 프로그램을 평가 없이 다시 재생(U-UX-16, CE `RunOptions.replay` 필요) |
 | 레벨 칭호 | `level_after` + GAME_DESIGN §7.3 칭호 | 레벨 업 배너에 칭호(예: "꼬마 탐험가") |
 
-출력: 「다음 단계」 → `GameManager.enter_stage(next)` · 「섬으로」 → `route_requested(HUB)` · 「다시 하기」(`core.ui.reward.retry`) → 모달 닫고 `ExecutionController.reset()`(프로그램은 그대로, 실행하지 않음 — 재시작 Restart "다시 실행"과 다른 동작, UI_UX_SPEC §6.1·§9.4).
+출력: 「다음으로」 → `GameManager.enter_stage(next)` · 「섬으로」 → `route_requested(HUB)` · 「다시 하기」(`core.ui.reward.retry`) → 모달 닫고 `ExecutionController.reset()`(프로그램은 그대로, 실행하지 않음 — 재시작 Restart "다시 실행"과 다른 동작, UI_UX_SPEC §6.1·§9.4).
 
-입력: 연출 중 클릭 = 남은 연출 즉시 완료(0.5 s 뒤부터). Enter = 주 행동 — **v0.4.11(Queen D-086 RB-10)**: Enter·Space도 마우스와 같은 0.5 s 지킴이(화면이 뜬 직후 실행 단추의 Enter가 그대로 「다음 단계」가 되지 않게), 연출 중 첫 Enter·Space = 연출 끝내기(구현 P4-FP). 키 이름(v0.4.11 — CR-R1): 이 그림의 `core.ui.reward.star1/2/3`·`stats`·`praise.*`·`try_par`·`best_kept` = UI_UX_SPEC §6.12의 `core.ui.banner.reward_*` 이름. 움직임 줄이기 = 카운트업·튀어 오름 없이 값 바로 표시.
+입력: 연출 중 클릭 = 남은 연출 즉시 완료(0.5 s 뒤부터 — v0.4.12 N-FP03: 카드 밖 바탕을 눌러도). Enter = 주 행동 — **v0.4.11(Queen D-086 RB-10)**: Enter·Space도 마우스와 같은 0.5 s 지킴이(화면이 뜬 직후 실행 단추의 Enter가 그대로 「다음 단계」가 되지 않게), 연출 중 첫 Enter·Space = 연출 끝내기(구현 P4-FP). 키 이름(v0.4.11 — CR-R1): 이 그림의 `core.ui.reward.star1/2/3`·`stats`·`praise.*`·`try_par`·`best_kept` = UI_UX_SPEC §6.12의 `core.ui.banner.reward_*` 이름. 움직임 줄이기 = 카운트업·튀어 오름 없이 값 바로 표시.
 
 **어린이 관점**: 별이 왜 2개인지 그림 아래 한 줄로 알고, "더 줄이면 3개"가 꾸중이 아니라 도전 제안으로 들린다.
 
@@ -54,3 +54,4 @@
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(QD-8): 「다시 하기」 키와 Restart("다시 실행")와의 구분을 적음 |
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): Enter·Space 0.5 s 지킴이(RB-10) · 문장 키 = `core.ui.banner.reward_*`(CR-R1 — 버튼·제목은 `core.ui.reward.*` 그대로) |
+| 2026-12-09 | UI_UX_SPEC v0.4.12(P4-FD — 마지막 정본 문구): 주 행동 「다음으로」(Q-FP1) · 기준 "n개까지"(CR-FP7) · 바탕 누름도 연출 끝내기(CR-FP5 · N-FP03) |
