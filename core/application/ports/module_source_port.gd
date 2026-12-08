@@ -13,7 +13,8 @@ extends RefCounted
 @abstract func raw_file_exists(path: String) -> bool
 ## 가져오기된 자산(png·glb·tscn·ogg) — 내보내기 빌드에서도 맞게 ResourceLoader.exists 기반
 @abstract func resource_exists(path: String) -> bool
-## 디렉터리 나열. 구현은 ResourceLoader.list_directory()(원래 이름을 줌 — A1 실측). DirAccess 금지(내보낸 빌드에서 .import/.remap 이름).
+## 디렉터리 나열. 내보낸 빌드 = ResourceLoader.list_directory()(원래 이름을 줌 — A1 실측). 원본 트리(개발·CI) = 숨김·`.remap` 파일까지
+## 원시 나열 — 모듈 원본의 `.remap`·숨김 파일을 거부하려면 보여야 한다(Queen D-086 RA-01·RA-09, ARCHITECTURE §5.5 v0.9.14).
 @abstract func list_files(dir: String, extensions: PackedStringArray, recursive: bool) -> PackedStringArray
 ## 씬의 노드 이름과 스크립트 참조 여부(마커 검사·보안 검사). external은 로드 전 텍스트 검사. 로드하지 않는다.
 @abstract func inspect_scene(path: String) -> SceneInspection
