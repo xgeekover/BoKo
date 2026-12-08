@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://dqd0xkwmg1e8c"]
+
+[ext_resource type="PackedScene" uid="uid://ceiwphqcnmy1i" path="res://tests/fixtures/modules/scenes_uid/nested_exec/scenes/chain/c2.tscn" id="1_c"]
+
+[node name="C1" type="Node3D"]
+
+[node name="Next" parent="." instance=ExtResource("1_c")]

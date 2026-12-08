@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="Hub" type="Node3D"]
+
+[node name="AP" type="AnimationPlayer" parent="."]
+
+[connection signal="animation_finished" from="AP" to="." method="queue_free"]

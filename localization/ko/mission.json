@@ -1,0 +1,19 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "미션 패널 문구(P4-R — WF-07 · UI_UX_SPEC §5.8 U-UX-13). 절 머리·버튼 = core.ui.mission.*(버튼 범주), 진행·도전 한 줄 = core.ui.banner.mission_*(한 줄 안내 범주 — 메모 N-R). WF-07의 core.ui.later는 다른 화면과 겹치지 않게 core.ui.mission.later로. 미션 제목·설명·NPC 이름은 모듈 키. 톤 D-035.",
+  "messages": {
+    "core.ui.mission.todo": "할 일",
+    "core.ui.mission.reward": "보상",
+    "core.ui.mission.learn": "배우는 것",
+    "core.ui.mission.start": "시작!",
+    "core.ui.mission.later": "나중에",
+    "core.ui.mission.best": "최고 기록",
+    "core.ui.mission.done": "다 했어",
+    "core.ui.banner.mission_progress": "스테이지 {n} / {total}",
+    "core.ui.banner.mission_challenge": "도전: 블록 {n}개 이하로 별 셋!",
+    "core.ui.banner.mission_locked": "아직 열리지 않았어."
+  }
+}

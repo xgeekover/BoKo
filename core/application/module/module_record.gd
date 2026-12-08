@@ -15,6 +15,8 @@ var stages: Dictionary = {}           # StringName stage_id → StageDefinition
 var catalogs: Dictionary = {}         # String locale → Dictionary(messages)
 var issues: Array[ModuleIssue] = []
 var load_order: int = -1
+## (P4-M) FULL F3에서 기준 해답 대조가 문제 없이 끝난 스테이지(stage_list 순서) — CLI 표식 줄 stages_solved(MODULE_SYSTEM §9.3·§9.5 M6)
+var solved_stages: Array[StringName] = []
 
 
 func has_errors() -> bool:

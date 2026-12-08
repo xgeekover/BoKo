@@ -18,6 +18,8 @@ var _stage_mission: Dictionary = {}     # stage_id → mission_id
 var _npcs: Dictionary = {}              # npc_id → NpcDefinition
 var _objectives: Dictionary = {}        # objective_id → LearningObjective
 var _ns_owner: Dictionary = {}          # 모든 NsId → module_id (종류 무관 유일 — DATA_MODEL §2.3)
+var _cosmetics: Dictionary = {}         # cosmetic_id → CosmeticDefinition(P4-M — 정의 해석이 되는 것만)
+var _achievements: Dictionary = {}      # achievement_id → AchievementDefinition
 
 
 # --- 등록 (ModuleService 전용) ---
@@ -76,6 +78,7 @@ func register(entry: RegisteredWorld) -> Result:
 		_npcs[n2.npc_id] = n2
 	for o2: LearningObjective in entry.world.learning_objectives:
 		_objectives[o2.objective_id] = o2
+	_index_definitions(entry.world)
 	_resort()
 	return Result.success(entry)
 
@@ -170,14 +173,29 @@ func list_objectives(world_id: StringName) -> Array[LearningObjective]:
 	return out
 
 
-## 모듈 꾸미기(world.json cosmetics). Core 꾸미기(cosmetics.json)는 P6 ProgressionService 몫. [P4 단계 0 스텁 — 구현 P4-M] 없으면 null
-func get_cosmetic(_cosmetic_id: StringName) -> CosmeticDefinition:
-	return null
+## 모듈 꾸미기(world.json cosmetics). Core 꾸미기(cosmetics.json)는 P6 ProgressionService 몫. 없으면 null(P4-M — 색인은 register 때)
+func get_cosmetic(cosmetic_id: StringName) -> CosmeticDefinition:
+	return _cosmetics.get(cosmetic_id, null)
 
 
-## 모듈 업적(world.json achievements). [P4 단계 0 스텁 — 구현 P4-M] 없으면 null
-func get_achievement(_achievement_id: StringName) -> AchievementDefinition:
-	return null
+## 모듈 업적(world.json achievements — Q-P4-10). 없으면 null
+func get_achievement(achievement_id: StringName) -> AchievementDefinition:
+	return _achievements.get(achievement_id, null)
+
+
+## (P4-M) world.json cosmetics·achievements 원본 → 정의 값 객체(from_dict — DATA_MODEL §11.2·§11.3, 구현 = 그 값 객체 소유자).
+## 해석이 실패한 항목은 색인하지 않는다(검증 G2·G5가 이미 본 뒤라 정상 모듈에서는 모두 된다 — from_dict가 아직 스텁이면 비어 있다).
+func _index_definitions(world: WorldDefinition) -> void:
+	for d: Dictionary in world.definitions_of("cosmetics"):
+		var r: Result = CosmeticDefinition.from_dict(d)
+		if r.ok and r.value != null:
+			var c: CosmeticDefinition = r.value
+			_cosmetics[c.cosmetic_id] = c
+	for d2: Dictionary in world.definitions_of("achievements"):
+		var r2: Result = AchievementDefinition.from_dict(d2)
+		if r2.ok and r2.value != null:
+			var a: AchievementDefinition = r2.value
+			_achievements[a.achievement_id] = a
 
 
 # --- NsId 소유 ---

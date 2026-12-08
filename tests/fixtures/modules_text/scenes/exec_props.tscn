@@ -1,0 +1,45 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Animation" id="Animation_props"]
+resource_name = "swap"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mesh:script")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mesh:process_mode")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_props"]
+_data = {
+&"swap": SubResource("Animation_props")
+}
+
+[node name="Root" type="Node3D" groups=["boko"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+
+[node name="Lazy" parent="." instance_placeholder="res://modules/sky_garden_min/scenes/prop.tscn"]
+
+[node name="AP" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_props")
+}

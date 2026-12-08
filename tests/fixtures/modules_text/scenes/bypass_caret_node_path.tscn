@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Hub" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+skeleton = ^"/root/App"

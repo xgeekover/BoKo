@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/blocks/function_define.svg" id="1_c"]
+
+[node name="Hub" type="Node3D"]
+
+[node name="Sprite" type="Sprite3D" parent="."]
+texture = ExtResource("1_c")

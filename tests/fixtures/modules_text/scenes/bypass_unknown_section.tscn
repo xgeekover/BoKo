@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[node name="Hub" type="Node3D"]
+
+[resource_loader path="res://x.gd"]
