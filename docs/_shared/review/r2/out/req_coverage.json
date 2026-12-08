@@ -9375,6 +9375,7 @@
    "GD": "exact"
   },
   "anywhere": {
+   "ARC": "exact",
    "GD": "exact",
    "TP": "exact",
    "ADR/SPIKE": "wide"
