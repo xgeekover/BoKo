@@ -1,0 +1,196 @@
+class_name ProceduralFx
+extends RefCounted
+## Core 효과 키 `core.fx.*`의 생성기(P4-W — ARCHITECTURE §5.12.2: HubFacade.spawn_effect(effect_key, at_marker)는 Core 효과 키만 받는다 ·
+## 컷신·허브 연출 · 허브 props의 늘 도는 효과). 자산 키 source = "procedural:<효과>"(core/data/assets/asset_keys.json, kind = fx).
+## 최소 4종: 반짝임(fx_sparkle) · 연기(fx_smoke) · 바람(fx_wind) · 흩어지는 블록(fx_block_scatter — 오프닝 "블록이 흩어지고").
+## 모양: GPUParticles3D(Compatibility 지원 · 품질 입자 비율 amount_ratio = QualityPresets particle_ratio가 맞춘다) + 작은 로우폴리 조각 메시
+##   (정점 색 흰색 — 입자 색 ParticleProcessMaterial.color가 곱해진다: 공유 정점 색 재질은 vertex_color_use_as_albedo = true).
+##   크기 변화 = CurveTexture(32×1 수치 곡선 — 그림 텍스처 아님, PERFORMANCE_PLAN TX-1 대상 밖). 충돌·끌개 없음(§5.5).
+## 입자 수: 효과 하나 ≤ MAX_PARTICLES_PER_EFFECT — 한 화면 입자 합계 ≤ 200(PERFORMANCE_PLAN §5.5)을 효과 4개가 함께 나와도 넘지 않게.
+## loop = false(기본 — 한 번 터짐): 루트 아래 Timer가 duration_sec 뒤 루트를 지운다(부르는 쪽이 지우지 않아도 된다).
+## loop = true(허브 props의 굴뚝 연기·정거장 반짝임처럼 늘 도는 효과): 계속 내보낸다(지우는 것은 부모 몫).
+## 결정적: use_fixed_seed(같은 효과 = 같은 입자 — 화면 순회 기준 그림). 움직임 줄이기(reduce_motion)는 부르는 쪽이 효과를 건너뛴다(메모 N-W).
+
+const EFFECTS: Array[StringName] = [&"fx_sparkle", &"fx_smoke", &"fx_wind", &"fx_block_scatter"]
+const MAX_PARTICLES_PER_EFFECT: int = 48
+const PIECE_TRIANGLE_LIMIT: int = 24
+const FIXED_FPS: int = 30
+const SEED: int = 20261208
+const ROOT_PREFIX: String = "Fx_"
+const META_EFFECT: StringName = &"boko_fx"
+## 흩어지는 블록 색 = 코딩 블록 범주 색(BlockStyles — 퍼즐 편집기의 블록과 같은 색: 이동 · 행동 · 반복 · 조건)
+const BLOCK_CATEGORIES: Array[StringName] = [&"motion", &"action", &"loop", &"condition"]
+
+## 효과마다 수치: amount(한 번 / 늘) · lifetime(한 번 / 늘) · explosiveness(한 번 / 늘) · 조각 크기
+const SPEC: Dictionary = {
+	&"fx_sparkle": {"amount": [16, 8], "lifetime": [0.9, 1.4], "explosive": [0.9, 0.0], "piece": 0.07},
+	&"fx_smoke": {"amount": [8, 6], "lifetime": [2.2, 2.4], "explosive": [0.3, 0.0], "piece": 0.22},
+	&"fx_wind": {"amount": [10, 8], "lifetime": [1.2, 1.6], "explosive": [0.5, 0.0], "piece": 0.5},
+	&"fx_block_scatter": {"amount": [5, 3], "lifetime": [1.5, 2.0], "explosive": [1.0, 0.0], "piece": 0.16},
+}
+
+
+static func has_effect(gen: StringName) -> bool:
+	return SPEC.has(gen)
+
+
+static func effects() -> Array[StringName]:
+	return EFFECTS.duplicate()
+
+
+## 한 번 터지는 효과가 스스로 지워질 때까지(초) — 가장 긴 입자 수명 + 여유 0.2 s. 모르는 효과 = 0
+static func duration_sec(gen: StringName) -> float:
+	if not SPEC.has(gen):
+		return 0.0
+	return float((SPEC[gen] as Dictionary)["lifetime"][0]) + 0.2
+
+
+## 효과 노드(Node3D "Fx_<효과>" — 자식 GPUParticles3D 1개 이상, 메타 boko_fx = 효과 이름). 모르는 효과 = null.
+## amount_ratio = 품질 입자 비율(0~1 — 트리에 붙은 뒤 QualityPresets.apply가 다시 맞출 수도 있다)
+static func build(gen: StringName, palette: LowPolyPalette = null, loop: bool = false, amount_ratio: float = 1.0) -> Node3D:
+	if not SPEC.has(gen):
+		return null
+	var p: LowPolyPalette = palette if palette != null else LowPolyPalette.new()
+	var root := Node3D.new()
+	root.name = ROOT_PREFIX + String(gen).trim_prefix("fx_")
+	root.set_meta(META_EFFECT, gen)
+	var mode: int = 1 if loop else 0
+	var spec: Dictionary = SPEC[gen]
+	if gen == &"fx_block_scatter":
+		for k: int in range(BLOCK_CATEGORIES.size()):
+			var c: Color = BlockStyles.CATEGORY_FILL[BLOCK_CATEGORIES[k]]
+			root.add_child(_emitter(gen, p, spec, mode, c, amount_ratio, k))
+	else:
+		root.add_child(_emitter(gen, p, spec, mode, _color_of(gen, p), amount_ratio, 0))
+	if not loop:
+		var timer := Timer.new()
+		timer.name = "Expire"
+		timer.one_shot = true
+		timer.autostart = true
+		timer.wait_time = duration_sec(gen)
+		timer.timeout.connect(root.queue_free)
+		root.add_child(timer)
+	return root
+
+
+## 효과 노드 아래 입자 수 합(amount — 비율 적용 전 상한). 성능 시험·한 화면 합계 확인용
+static func particle_total(node: Node) -> int:
+	var total: int = 0
+	if node is GPUParticles3D:
+		total += (node as GPUParticles3D).amount
+	for c: Node in node.get_children():
+		total += particle_total(c)
+	return total
+
+
+## 조각 메시 빌더(흰 정점 색 — 입자 색이 곱해진다). 시험이 삼각형 수를 본다
+static func piece_builder(gen: StringName) -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = Color.WHITE
+	var s: float = float((SPEC.get(gen, {"piece": 0.1}) as Dictionary)["piece"])
+	match gen:
+		&"fx_sparkle":
+			b.add_sphere(Vector3(s, s * 1.4, s), 4, 2, Vector3.ZERO)          # 세로로 긴 팔면체(반짝 마름모)
+		&"fx_smoke":
+			b.add_sphere(Vector3(s, s * 0.85, s), 6, 3, Vector3.ZERO)         # 뭉게 덩어리 24
+		&"fx_wind":
+			# 바람 줄(세로 Y로 긴 얇은 마름모 — 입자 Y축을 속도에 맞춘다), 양면
+			var q: Array = [Vector3(0.0, -s * 0.5, 0.0), Vector3(0.035, 0.0, 0.0), Vector3(0.0, s * 0.5, 0.0), Vector3(-0.035, 0.0, 0.0)]
+			b.add_quad_facing(q, Vector3.BACK)
+			b.add_quad_facing(q, Vector3.FORWARD)
+		&"fx_block_scatter":
+			b.add_box(Vector3(s, s, s))
+		_:
+			b.add_box(Vector3(s, s, s))
+	return b
+
+
+static func _color_of(gen: StringName, p: LowPolyPalette) -> Color:
+	match gen:
+		&"fx_sparkle":
+			return p.accent.lerp(Color.WHITE, 0.25)
+		&"fx_smoke":
+			return p.cloud().darkened(0.1)
+		&"fx_wind":
+			return LowPolyPalette.WHITE_SOFT
+	return Color.WHITE
+
+
+static func _emitter(gen: StringName, p: LowPolyPalette, spec: Dictionary, mode: int, color: Color, amount_ratio: float,
+		index: int) -> GPUParticles3D:
+	var e := GPUParticles3D.new()
+	e.name = "Emitter%d" % index
+	e.amount = int((spec["amount"] as Array)[mode])
+	e.lifetime = float((spec["lifetime"] as Array)[mode])
+	e.explosiveness = float((spec["explosive"] as Array)[mode])
+	e.one_shot = mode == 0
+	e.emitting = true
+	e.fixed_fps = FIXED_FPS
+	e.use_fixed_seed = true
+	e.seed = SEED + index * 7919
+	e.amount_ratio = clampf(amount_ratio, 0.0, 1.0)
+	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	e.visibility_aabb = AABB(Vector3(-4.0, -2.0, -4.0), Vector3(8.0, 8.0, 8.0))
+	e.draw_pass_1 = piece_builder(gen).commit(p.vertex_material())
+	var m := ParticleProcessMaterial.new()
+	m.color = color
+	m.gravity = Vector3.ZERO
+	match gen:
+		&"fx_sparkle":
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			m.emission_sphere_radius = 0.4
+			m.direction = Vector3.UP
+			m.spread = 60.0
+			m.initial_velocity_min = 1.2
+			m.initial_velocity_max = 2.2
+			m.gravity = Vector3(0.0, -1.5, 0.0)
+			m.damping_min = 1.0
+			m.damping_max = 1.5
+			m.particle_flag_rotate_y = true
+			m.angular_velocity_min = 90.0
+			m.angular_velocity_max = 220.0
+			m.scale_curve = _curve([Vector2(0.0, 0.3), Vector2(0.2, 1.0), Vector2(1.0, 0.0)])
+		&"fx_smoke":
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			m.emission_sphere_radius = 0.25
+			m.direction = Vector3.UP
+			m.spread = 15.0
+			m.initial_velocity_min = 0.5
+			m.initial_velocity_max = 0.9
+			m.gravity = Vector3(0.0, 0.15, 0.0)
+			m.scale_min = 0.8
+			m.scale_max = 1.3
+			m.scale_curve = _curve([Vector2(0.0, 0.4), Vector2(0.3, 1.0), Vector2(1.0, 0.0)])
+		&"fx_wind":
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			m.emission_box_extents = Vector3(0.3, 0.6, 1.2)
+			m.direction = Vector3.RIGHT
+			m.spread = 10.0
+			m.initial_velocity_min = 3.0
+			m.initial_velocity_max = 4.5
+			m.particle_flag_align_y = true
+			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.2, 1.0), Vector2(1.0, 0.0)])
+		&"fx_block_scatter":
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			m.emission_sphere_radius = 0.3
+			m.direction = Vector3.UP
+			m.spread = 70.0
+			m.initial_velocity_min = 2.5
+			m.initial_velocity_max = 4.0
+			m.gravity = Vector3(0.0, -6.0, 0.0)
+			m.particle_flag_rotate_y = true
+			m.angular_velocity_min = 180.0
+			m.angular_velocity_max = 360.0
+			m.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(0.7, 1.0), Vector2(1.0, 0.0)])
+	e.process_material = m
+	return e
+
+
+static func _curve(points: Array[Vector2]) -> CurveTexture:
+	var c := Curve.new()
+	for q: Vector2 in points:
+		c.add_point(q)
+	var t := CurveTexture.new()
+	t.width = 32
+	t.curve = c
+	return t

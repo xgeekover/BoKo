@@ -3,7 +3,8 @@ extends RefCounted
 ## 반복 소품을 MultiMesh로 그리기(PERFORMANCE_PLAN §5.6 — Compatibility는 자동 배칭이 없다, 실측 draw call 1,176 → 32).
 ## MM-1 같은 메시+재질 반복 → MultiMesh · MM-4 공간 덩어리(기본 16 m × 16 m)마다 따로(덩어리 단위 절두체 컬링)
 ## MM-5 색만 다른 인스턴스는 재질 복제 없이 인스턴스 색 · MM-6 재질 하나 공유 · MM-7 먼 소품은 visibility_range_end.
-## placement = {"generator": StringName, "variant": int(선택, 0), "transform": Transform3D, "color": Color(선택 — 곱하는 색)}
+## placement = {"generator": StringName, "variant": int(선택, 0), "transform": Transform3D, "color": Color(선택 — 곱하는 색),
+##   "size": float(선택 — 크기 인수, ProceduralAssetLibrary.SIZED 생성기만. P4-W 허브 props)}
 
 const DEFAULT_CHUNK: float = 16.0
 
@@ -19,10 +20,11 @@ static func build(library: ProceduralAssetLibrary, placements: Array[Dictionary]
 		if not library.has_mesh(gen):
 			continue
 		var variant: int = int(pl.get("variant", 0))
+		var size: float = ProceduralAssetLibrary.clamp_size(gen, float(pl.get("size", 0.0)))
 		var xf: Transform3D = pl.get("transform", Transform3D.IDENTITY)
 		var cx: int = floori(xf.origin.x / chunk_size)
 		var cz: int = floori(xf.origin.z / chunk_size)
-		var gk: String = "%s|%d|%d|%d" % [gen, variant, cx, cz]
+		var gk: String = "%s|%d|%d|%d|%s" % [gen, variant, cx, cz, str(size)]
 		if not groups.has(gk):
 			groups[gk] = []
 		(groups[gk] as Array).append(pl)
@@ -39,7 +41,7 @@ static func build(library: ProceduralAssetLibrary, placements: Array[Dictionary]
 			if it.has("color"):
 				colored = true
 		mm.use_colors = colored
-		mm.mesh = library.build_mesh(gen2, int(parts[1]))
+		mm.mesh = library.build_mesh_sized(gen2, int(parts[1]), float(parts[4]))
 		mm.instance_count = items.size()
 		for i: int in range(items.size()):
 			var it2: Dictionary = items[i]
@@ -48,6 +50,8 @@ static func build(library: ProceduralAssetLibrary, placements: Array[Dictionary]
 				mm.set_instance_color(i, LowPolyPalette.to_color(it2.get("color", null), Color.WHITE))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "MM_%s_v%s_%s_%s" % [parts[0], parts[1], parts[2], parts[3]]
+		if float(parts[4]) > 0.0:
+			mmi.name = "%s_s%s" % [mmi.name, parts[4].replace(".", "p")]
 		mmi.multimesh = mm
 		if visibility_end > 0.0:
 			mmi.visibility_range_end = visibility_end
