@@ -15,7 +15,7 @@
 | ② E-6 SOLVE_CASE 셈 | 완료 | `test_reference_solutions.gd`(MT-120·TP-SOLVE) · `check_solvability.py`(C6 로그 셈 + `--selftest` 5사례 — 변이 확인) · 문구(TEST_PLAN §2.2 X2·§4.1 C7·§4.2 S1·ID-3, MODULE_SYSTEM §3.7) |
 | ③ G0·G7·G9·G10 연결·validate_set·WorldRegistry P4 질의·CoreCatalogIndex | 완료 | `get_cosmetic`·`get_achievement` 색인은 값 객체 `from_dict`(P4-A 소유 — 지금 스텁)를 부른다(CR-M3) |
 | CR-T1(P4-T 검증기 대기 7건) | 완료 | 7건 `PENDING_NOW_MATCHES` → 표 3개 `pending` 키 지움(c277003) |
-| ④ MT 시험 · MT-160~162 · U-MS-19 | 거의 | 배정 46 중 **43 태그·통과**. 남은 3 = MT-152·153(P4-A WorldManager 카드·UnlockEvaluator) · MT-194(P4-D `strip_module_uids.py`·P4-K `inspect_scene` uid). MT-160~162는 앞당김(P5 ID) |
+| ④ MT 시험 · MT-160~162 · U-MS-19 | 거의 | 배정 46 중 **45 통과**(MT-152·153은 P4-A 병합 뒤 §7). 남은 1 = MT-194(P4-D `strip_module_uids.py`·P4-K `inspect_scene` uid). MT-160~162는 앞당김(P5 ID) |
 
 ## 2. 만든 것 · 바꾼 것 (요약)
 
@@ -86,3 +86,12 @@
 - **Q-M1**: N-M04(자산 예산 크기 출처를 `ValidationOptions`에 둔 것)를 정본 포트(ModuleSourcePort `file_size` 등)로 옮길지.
 - **Q-M2**: N-M09 무소유 P1 시험 한 단언 수정 승인.
 - **Q-M3**: N-M15 ① P4-D 견본 perf_worst 정본 꼴 정정 승인.
+
+## 7. main 병합 뒤(P4-D·P4-A·P4-C — ae1325a) 이어서
+
+- main에 P4-A(StarRater·UnlockEvaluator·WorldManager P4 카드)와 P4-C(`modules/adventure_island`)가 들어와 병합했다(ae1325a, 충돌 0).
+- **W1 FULL**: `check_modules.sh --all --profile full` → `[adventure_island] … stages_solved=12`, 오류 = `REF_SCENE_LOAD_FAILED scenes/hub.tscn` **하나**(GodotModuleProbe 스텁 — P4-K), 경고 6 = `LOC_UNUSED_KEY adventure_island.cutscene.opening.1~6`(오프닝 컷신 스크립트가 단계 3 P4-H 몫이라 아직 참조 없음 — 스크립트가 들어오면 훅 소스 리터럴로 참조된다). 즉 **K의 probe가 병합되면 W1 FULL PASS**가 되는 상태.
+- `test_reference_solutions.gd`: `SOLVE_CASE adventure_island.s01~s12 PASS` 12줄.
+- StarRater 대기 표시 지움: MT-110·112·114b `PENDING_NOW_MATCHES` 확인 → 표에서 뺌, MT-001·002·009의 별 부분도 엄격하게(a51f691).
+- **MT-152·153 구현**(제품 WorldManager·UnlockEvaluator·SaveData): 배정 46 중 **45**. 남은 것 = MT-194(CR-M4 `strip_module_uids.py` + P4-K uid 풀기).
+- **CI(커밋 `a51f691`, 깨끗한 트리)** run **`20261208T110001Z-a51f691-sj9t`** — `CI_VERDICT RESULT: FAIL failed_checks=5` = **M2·M3·M5**(W1 FULL 오류 1 = `REF_SCENE_LOAD_FAILED` — GodotModuleProbe 스텁, P4-K) · R1(`missing=64` — 다른 작업자 ID + 내 MT-194) · R3(창 모드 9). **M1·M4·M6·M7 PASS(`stages_solved=12 checks=157`) · S1 PASS(12 = 12 = 12)** · V6 `xml=1215 static=1215` · L1 `violations=0 files=569` · G1 깨끗 · `failed` 0. 내 배정 46 중 45 통과(남은 MT-194).
