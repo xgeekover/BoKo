@@ -65,7 +65,22 @@
 
 ## 4. 등록 영향 (브리프 §2 — 같은 커밋에서 확인)
 
-(전체 실행 결과를 여기에 — 진행 중)
+전체 headless 실행(`run_tests.sh` 네 폴더 + performance, `--ignore test_auto_p4_01` — 그 suite만 따로: 고장 시험마다 60 s 기다림) 커밋 962e784 + 수정
+작업 트리 → `1211 test cases | 2 errors | 18 failures`. 내 몫 4건(i18n 리터럴 · 제목 11자 · UX-H10 낱말 · UX-H13 아이콘 크기)은 고쳐 218f8ce에서
+`tests/integration/ui` 전체 + 두 suite 다시 돌림 → **UX-A06만 실패(아래 ①)**. 남은 실패는 모두 **남의 소유 시험의 기대가 바뀐 것**(제품 결함 아님):
+
+| # | 원인 | 시험(소유) | 계획 ID | 무엇이 바뀌었나 · 제안 |
+|---|---|---|---|---|
+| ① | 화면 표 열거 — H·R 화면이 **단계 0 스텁**(누를 것 0) | `tests/integration/ui/test_screen_hit_areas.gd` UX-A06(내 파일) — 대상 화면 explore_hud·dialogue·cutscene(**P4-H**) · mission_panel·reward·coach·new_block_card(**P4-R**) | UX-A06 | 7화면 × 2크기 × 2언어 "no pressable control". **NOTHING_TO_PRESS로 숨기지 않았다** — 소유자가 내용을 채우면 풀린다(H·R 병합 순서를 Queen이 맞춤). UX-A01·A02는 통과 |
+| ② | 화면 표 열거 — 인수 표가 고정 | `tests/integration/scene/test_scene_transition_leaks.gd` `test_ui_stack_push_pop`(**P4-G**) | **LK-T05** | `screen_args[id]`·`modal_args[id]`에 새 ID가 없어 런타임 오류 → `.get(id, {})`로(새 화면은 인수 없이 열린다 — 내 시험 `test_new_menu_screens_push_pop_without_leaks`가 P4-U 화면 20회 열고 닫기 노드·연결 누수 0 확인) |
+| ③ | **첫 실행 push가 켜짐**(SceneManager MAIN_MENU 행 `args.first_run ∧ has_screen(first_run)`) — 저장 없는 셸은 메인 메뉴 위 first_run | `tests/integration/app/test_boot_shell.gd`(**P4-G**) SD-T26 · 불러오기 안내 1회 · `test_main_menu_layout.gd` 배경 섬 · `tests/integration/scene/test_scene_transition_leaks.gd` **LK-T01**(노드 수 첫 메뉴 80 ≠ 돌아온 메뉴 56 — first_run은 돌아올 때 안 뜸) · **LK-T03**(settings_changed 구독 3 ≠ 2 — first_run 화면 구독) · `tests/integration/save/test_save_load_flow.gd` **IT-SL-02** | SD-T26 · LK-T01 · LK-T03 · IT-SL-02 | 기대가 "메인 메뉴가 맨 위". 제안(**P4-G — ShellFixture 한 곳**): `ShellFixture.open`이 기본으로 첫 실행을 건너뛴 셸을 띄우게(예: 저장에 `ui_state.tutorial_done = true`를 미리 넣거나, 부팅 뒤 맨 위 first_run이면 닫기 — 불러오기 안내가 그 위에 뜨는 SD-T 경우엔 앞쪽) + first_run을 보는 시험만 선택 인수로 켠다 |
+| ④ | 같은 원인 ③ | `tests/integration/localization/test_localization_screens.gd`(**단계 3 소유 없음** — P1-C 파일) | **IT-LO-01 · IT-LO-04** | ③의 ShellFixture 제안이면 그대로 풀린다(IT-LO-04 둘째 부팅 = 저장 없음 → first_run) |
+| ⑤ | 같은 원인 ③ | `tests/unit/tools/test_playcheck_contract.gd` · `tests/unit/tools/test_auto_p4_01.gd` e2e 2(**단계 3 소유 없음** — P4-D 도구, AUTO-P4-01 W1 대본은 D-079 CR-D3로 단계 4 P4-I) | 없음 | 도구가 메인 메뉴 「시험 장소」·「탐험 시험」을 찾는데 first_run이 덮음(UIManager push가 아래 화면을 숨긴다). 제안: 대본 첫 단계 "맨 위가 first_run이면 ← 뒤로(Esc)" — first_run ①단계의 뒤로 = 닫기(N-U09). 고장 시험 8개는 각 60 s 기다린 뒤 실패라 C6가 약 8분 길어진다 |
+
+- 내 소유로 맞춘 것: `tests/ui/test_shell_windowed.gd`(_open이 first_run을 닫고 시작 + 순회에 first_run 두 단계 — IT-LO-06 기대 화면 수 13 → 15) ·
+  `presentation/app/debug/ui_tour.gd`(first_run 닫고 시작 — W2 대표 화면 목록 불변).
+- 창 시험: 이 기계 화면이 잠겨 있어 `tests/ui/test_shell_windowed.gd` 4개 모두 "창 실행 대기"(15 s 안에 실패 — D-069·창 지킴이). **새 화면 그림(월드맵 3D·
+  스테이지 선택·첫 실행·설정 6탭·일시정지 상자)은 직접 열어 보지 못했다 — 사람 확인 대기**(창이 풀린 기계에서 `--ui-tour --out=…` 또는 W2).
 
 ## 5. 실제로 돌린 명령과 결과
 
