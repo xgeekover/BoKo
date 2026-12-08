@@ -29,7 +29,7 @@
 | 🔊 소리 | `audio.master/music/sfx/voice`, `audio.mute_when_unfocused` | 슬라이더 4개(0~100 표시, 0.0~1.0 저장) — REQ-UI-806 "음량 슬라이더 2개 이상" 충족 |
 | 🖥 화면 | `display.window_mode`(창/전체 화면), `display.ui_scale` + **자동**(DM-UX-01), `display.quality`(낮음/보통/높음), `display.vsync`, `display.max_fps` | 버튼 묶음(각 ≥ 64), UI 크기: [자동] [보통] [크게] [아주 크게] = 자동 / 1.0 / 1.25 / 1.5(D-036 하한 1.0, DATA_MODEL §12.4) — 고르는 즉시 레이아웃 재배치(UI_UX_SPEC §4.2). 수동 값은 **자동 배율보다 작게 적용되지 않는다**(실제 = `max(자동, 수동)`): 작은 창에서 [보통]을 골라도 버튼은 실제 64 px 이상 그대로이고, 그때 버튼 아래 한 줄 "이 창에서는 이미 이 크기예요"(`core.settings.ui_scale.at_least_auto`, 해요체)를 보인다 |
 | 🌐 언어 | `locale` | 카드 2개("한국어" / "English", 자기 언어 표기). 바꾸면 **즉시** 모든 글이 바뀌고 새 언어로 토스트 "언어를 바꿨어요 · ↶ 되돌리기(5초)" — 실수로 눌렀을 때 돌아오기 쉽게 |
-| 👀 보기 편하게 | `accessibility.reduce_motion`, `accessibility.text_size`(보통/크게), `accessibility.high_contrast`, `accessibility.color_patterns`(DM-UX-02), `accessibility.read_aloud`(DM-UX-03, Could — 음성이 없으면 숨김), `accessibility.sticky_drag`(DM-UX-06, Could — "클릭으로 집고 클릭으로 놓기") | 스위치·버튼 묶음. 각 항목 아래 한 줄 설명(`core.settings.<item>.desc`, 22 px) |
+| 👀 보기 편하게 | `accessibility.reduce_motion`, `accessibility.text_size`(보통/크게), `accessibility.high_contrast`, `accessibility.color_patterns`(DM-UX-02), `accessibility.read_aloud`(DM-UX-03, Could — 음성이 없으면 숨김), `accessibility.sticky_drag`(DM-UX-06, Could — "클릭으로 집고 클릭으로 놓기") | 스위치·버튼 묶음. 각 항목 아래 한 줄 설명(`core.settings.<item>.desc`, 22 px). **v0.4.11 기록(P4-U N-U04 · Queen D-086 RB-06)**: 쓰는 곳이 아직 없는 설정은 **보이지 않는다** — 고대비(P6 — UI_UX_SPEC §7.1)·색 무늬·클릭으로 집기·읽어 주기(P6)·창을 떠나면 소리 끄기(P6)·지나온 길·카메라 돌려 보기·쉬어 가기(보호자 공간 P6). 쓰는 쪽이 생기면 그 줄만 더한다(보고서 미구현 표). 「기본값으로」 = 그 탭에 보이는 값만(N-U05) |
 | 🎮 게임 | `gameplay.execution_speed`(0.5~3.0 슬라이더 + 🐢🚶🐇 표시), `gameplay.show_step_numbers`, `gameplay.offer_hints_after_failures`(끔/1~5), `gameplay.auto_pause_on_focus_loss`, `gameplay.show_trail`(DM-UX-07) | |
 | 👪 보호자 | 보호자 공간으로 가는 버튼 1개 | → `parent_corner` (2초 꾹 누르기) |
 | ℹ 정보 | 버전, 만든 사람·폰트 라이선스(OFL 전문 보기), 서드파티 목록(`assets/THIRD_PARTY.md` 내용) | **링크 없음**(글만, D-023) |
@@ -82,3 +82,4 @@
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(R1-003): 🖥 화면 탭 UI 크기 선택지에서 1.0 미만(「작게」)과 "물리 48 px 미만 비활성" 문장을 삭제 — D-036 하한 1.0, DATA_MODEL v0.3 §12.4(1.0·1.25·1.5 + 자동, 실제 = max(자동, 수동)). 데이터 줄을 DATA_MODEL v0.3 반영 상태로 |
 | 2026-11-29 | Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정) — `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §1 음량 즉시 반영(미리 듣기)·설정 저장 실패 토스트 1회·종료 전 대기 값 저장(검토 B-03, FX-3 CR-12) |
+| 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 쓰는 곳 없는 설정 숨김 목록(P4-U N-U04) · 고대비 = P6(Queen D-086 RB-06) · 「기본값으로」 = 보이는 값만(N-U05) |
