@@ -1,4 +1,4 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.7, Phase 4 착수 계약)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.8, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -1590,7 +1590,7 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 | 파일 | 내용 |
 |---|---|
 | `core/data/progression/rewards.json` | Core 기본 보상(`first_clear`·`per_new_star`·`replay`·`mission_complete`·`world_complete` 기본값, 도전 스테이지용 `first_clear_challenge`·`per_new_star_challenge`) + `persistence_bonus: { "xp": int }`(끈기 보너스, GAME_DESIGN 값 5) + `stage_coin_value: int`(스테이지 `coin` 엔티티 1개의 지갑 코인, GAME_DESIGN 값 1) |
-| `core/data/progression/xp_levels.json` | `levels: [{ "level": 1, "xp_required": 0 }, { "level": 2, "xp_required": 16, "reward": { "coins": 10, "items": [] }, "title_key": "core.ui.title.lv2" }, …]`(값은 GAME_DESIGN §7.3 정본 `8·L·(L−1)` — 예시도 같은 값) — `xp_required` 엄격 증가. `reward`(Reward\|null, 선택 — 그 레벨에 처음 닿을 때 1회), `title_key`(LocKey\|null, 선택 — 칭호, GAME_DESIGN DM-GD-07) |
+| `core/data/progression/xp_levels.json` | `levels: [{ "level": 1, "xp_required": 0 }, { "level": 2, "xp_required": 16, "reward": { "coins": 10, "items": [] }, "title_key": "core.ui.rank.<name>.title" }, …]`(값은 GAME_DESIGN §7.3 정본 `8·L·(L−1)` — 예시도 같은 값) — `xp_required` 엄격 증가. `reward`(Reward\|null, 선택 — 그 레벨에 처음 닿을 때 1회), `title_key`(LocKey\|null, 선택 — 칭호, GAME_DESIGN DM-GD-07. 키 꼴 `core.ui.rank.<name>.title` — v0.7.8, Queen D-076: 칭호는 버튼 길이 범주가 아니라 제목 범주로 잰다) |
 | `core/data/progression/cosmetics.json` | Core 꾸미기 카탈로그(§11.2) |
 | `core/data/progression/achievements.json` | Core 업적(§11.3) |
 
@@ -2003,6 +2003,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-12-08 | 0.7.5 | **Queen D-065 — Phase 3 단계 6 정본 맞춤**(반영 P3-L, 근거 `docs/phase-reports/PHASE3_STEP6_BRIEF.md` §2·§3 · `PHASE3_STEP6_INVENTORY.md` W4 — 파일 형식·`schema_version` 불변: 메모리 객체·Core 상수·문구 규칙만). **C6-4** §7.11 Core 전용 필드 `frame_time_cap_ms`(2.0, 0 = 끔 — 스테이지 필드 아님, merge가 core 값을 옮김, headless 0) · **C6-5** §6.3 TP-7 상태 세대 캐시(열쇠 정의 불변) · **C6-1** §14 GoalStatus 행(표현 기준 질의). **Q-6** §10.5 `BoardSnapshot.canonical_string()`·`state_key(cycle_lcm)` · §14 `MsgCodec`·값 객체 생성 보조·`PaletteSpec.has_block`·`BlockDefinition.handler_key` · §7.11 LIM-2 상수 이름·`FIELDS`. **CR-B4** §6.2 메커닉 파라미터 타입(`entity_list`·`item_list`(`values` 필수)·`ns_id`·`loc_key`) · **CR-B5** §6.4 obstacle `interaction` = `{reach: front, rules: []}` · **CR-E2(DM 몫)** §3.2 `core.fail.cheer.*`·`core.validate.cheer` 예약·변형 힌트 키 = 변형 키 + `.hint`, §10.6 같은 규칙 · **Q-E3** §6.3 `sense_goal` `goals_met`은 목표 ≥ 1 · **§10.6 goals_not_met** 인수(`reach` `n` = 맨해튼 거리 — Q6 (a) · `collect_*` `item` — R-β ⑤ · `node_id`·`command_seq` 출처 — CR-G4) · **Q14 (b)** §1.6 `visual` 종류에서 메시 생성기가 없는 모습의 source = Core 스크립트 `res://`(npc·void) + 예 한 줄 | P3-L |
 | 2026-12-08 | 0.7.6 | **Queen D-066 — Phase 3 단계 6b 정본 마무리**(반영 P3-K(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_I.md` 변경 요청 ② · `PHASE3_NOTES_N.md` CR-N1 · `PHASE3_NOTES_K.md` — 파일 형식·`schema_version` 불변: 메모리 보조만): §6.2 CycleSpec 보조 `rule_params(params)`(엔티티 params → {period, solid_ticks, phase} — BoardSimulation·StageSession이 같이, R-α A11) · §14 GoalStatus 선택 필드 `message_args`(goals_not_met 문장 인수 — 메모리 전용, `to_dict` 불변, Q6·R-β ⑤ — CE §10.3) · §1.5 보드 크기 행 칸 크기 기준 = UI_UX_SPEC 실측 기준("40 px" 추정 대신 — D-060·D-062, CR-N1) | P3-K(Queen 배정) |
 | 2026-12-08 | 0.7.7 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록" 6·8, 반영 P4-S(Queen 배정) — 선택 필드·문구만, 모든 `schema_version` 불변 M-1): §8.2.2 HubSpec 선택 필드 **`props`**(HubProp `marker`·`asset`·`variant`·`collide` — Q-P4-3) · 고정 마커 이름 `RecoveryPoints`·`FallLimit`(없으면 생성 지점·생성 지점 − 4 m) · 모듈 허브 NPC = world.json `npcs[].hub_anchor` 우선(마커 메타는 시험 허브 대체로만) · §3.2 새 블록 카드 선택 키 `<module_id>.stage.<local>.new_block`(Q-P4-17) · §7.12 `presets.json` = 이름 목록, 수치는 코드 상수(Q-P4-12) · §11.1 입력 = `RewardInput`(ARCHITECTURE §6.5) · §14 진행 클래스 위치(§8.4 행 분리 — `UnlockSpec`·`UnlockCondition`·평가 3종 = `core/domain/progression/`, §11 행 `RewardTable`·`RewardCalculator`·`RewardInput`, Core 데이터 행 `CoreCatalogIndex`) | P4-S(Queen 배정) |
+| 2026-12-08 | 0.7.8 | Queen D-076(P4-S Q-S9): §11 `xp_levels.json` 칭호 키 예시 `core.ui.title.lv2` → 꼴 `core.ui.rank.<name>.title`(실제 데이터와 같게 — 8자 칭호가 UX-A07 버튼 범주(≤ 6자)에 잡히지 않게). 스키마 불변 | Queen |
 
 ---
 
