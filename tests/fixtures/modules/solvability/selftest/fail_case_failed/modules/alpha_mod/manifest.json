@@ -1,0 +1,7 @@
+{
+ "module_id": "alpha_mod",
+ "stage_list": [
+  "alpha_mod.s01",
+  "alpha_mod.s02"
+ ]
+}

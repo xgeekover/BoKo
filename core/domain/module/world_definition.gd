@@ -259,6 +259,19 @@ static func _add_ref(out: Array[Dictionary], sid: StringName, hook: String, path
 		out.append({"script_id": sid, "hook": hook, "json_path": path})
 
 
+## (P4-M) world.json `cosmetics`·`achievements` 원본 항목(깊은 사본, 객체만, 파일 순서) — 정의 해석은 CosmeticDefinition·
+## AchievementDefinition.from_dict(WorldRegistry 색인 — MODULE_SYSTEM §5.3), 내용 검증은 ModuleValidator(G5·G9). kind = "cosmetics" | "achievements"
+func definitions_of(kind: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var v: Variant = _source.get(kind, null)
+	if typeof(v) != TYPE_ARRAY:
+		return out
+	for item: Variant in (v as Array):
+		if typeof(item) == TYPE_DICTIONARY:
+			out.append((item as Dictionary).duplicate(true))
+	return out
+
+
 func find_mission(mission_id: StringName) -> MissionDefinition:
 	for m: MissionDefinition in missions:
 		if m.mission_id == mission_id:
