@@ -218,3 +218,42 @@ func test_entry_failure_fallback_args_select_island_and_toast() -> void:
 	var screen := ui.push(&"world_map", {"notice_key": "core.module.resting.title", "world_id": "robo_factory"}) as WorldMapScreen
 	assert_str(String(screen.get_selected())).is_equal(String(W2))
 	assert_array(Array(ui.get_toast_keys())).contains(["core.module.resting.title"])
+
+
+## (P4-I2 N-I2-08) **실제 마우스 누름**(Viewport.push_input — 누름이 포커스를 먼저 옮긴다): 안 골라진 이름표를 한 번 누르면 **고르기만**(WF-03 "클릭 =
+## 선택" — 카드·「스테이지 목록」을 볼 수 있다), 골라진 이름표를 다시 누르면 들어가기. 고치기 전에는 포커스가 먼저 골라 버려 한 번에 들어갔다
+## (AUTO-P4-01 w1_full이 찾음). pressed만 오는 길(키보드 Enter와 같은 꼴)은 그대로 들어가기.
+func test_mouse_click_on_an_unselected_tag_selects_without_entering() -> void:
+	var screen: WorldMapScreen = _open(["w1", "w2"], true)
+	var s: AppServices = _s()
+	for i: int in range(4):
+		await get_tree().process_frame
+	screen.select_world(W2)
+	assert_str(String(screen.get_selected())).is_equal(String(W2))
+	await _click(screen.get_tag(W1))
+	assert_str(String(screen.get_selected())).is_equal(String(W1))
+	assert_object(s.game.get_pending_route()).override_failure_message("one click on an unselected tag entered the island").is_null()
+	await _click(screen.get_tag(W1))
+	var r: Route = s.game.get_pending_route()
+	assert_object(r).is_not_null()
+	assert_int(r.kind).is_equal(Route.Kind.HUB)
+	assert_str(String(r.world_id)).is_equal(String(W1))
+
+
+func _click(c: Control) -> void:
+	var at: Vector2 = c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var mv := InputEventMouseMotion.new()
+	mv.position = at
+	mv.global_position = at
+	get_viewport().push_input(mv, true)
+	await get_tree().process_frame
+	for down: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = down
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		ev.position = at
+		ev.global_position = at
+		get_viewport().push_input(ev, true)
+		await get_tree().process_frame
+		await get_tree().process_frame

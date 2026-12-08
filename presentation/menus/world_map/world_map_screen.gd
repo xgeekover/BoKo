@@ -34,6 +34,8 @@ var _ui: UIManager = null
 var _entries: Array[WorldMapModel.Entry] = []
 var _page: int = 0
 var _selected: StringName = &""
+var _focus_pick: StringName = &""          # 이번 입력에서 포커스가 막 고른 섬(그 틀 끝에 지움 — N-I2-08)
+var _down_was_selected: bool = true        # 지금 누름이 시작될 때 그 섬이 이미 골라져 있었나(pressed만 오면 참)
 var _tags: Dictionary = {}                 # world_id → Button
 var _tag_row: HBoxContainer = null
 var _middle: Control = null
@@ -376,6 +378,7 @@ func _make_tag(e: WorldMapModel.Entry) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = _tag_size()
 	b.pressed.connect(_on_tag_pressed.bind(e.world_id))
+	b.button_down.connect(_on_tag_down.bind(e.world_id))
 	b.focus_entered.connect(_on_tag_focused.bind(e.world_id))
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -543,8 +546,15 @@ func get_map() -> WorldMap3D:
 
 
 # ------------------------------------------------------------------------------------------------ 입력
+## 이름표 누름: 골라져 있던 섬 = 들어가기, 아니면 고르기(WF-03 "클릭 = 선택"). **마우스 누름은 포커스를 먼저 옮기고**(focus_entered → 고르기)
+## 그다음 button_down·pressed가 온다 — 그 누름이 막 고른 섬이면 이번 누름은 "고르기"로만(P4-I2 N-I2-08: 전에는 안 골라진 이름표를 한 번
+## 눌러도 곧바로 그 섬에 들어가 카드·「스테이지 목록」을 볼 틈이 없었다). 키보드(←→로 포커스 → 다른 틀의 Enter)·pressed만 오는 길은 그대로
 func _on_tag_pressed(world_id: StringName) -> void:
+	var was_selected: bool = _down_was_selected
+	_down_was_selected = true
 	if world_id == _selected:
+		if not was_selected:
+			return
 		var i: int = _index_of(world_id)
 		if i >= 0 and _entries[i].enterable():
 			_on_enter()
@@ -552,9 +562,19 @@ func _on_tag_pressed(world_id: StringName) -> void:
 	select_world(world_id)
 
 
+func _on_tag_down(world_id: StringName) -> void:
+	_down_was_selected = world_id == _selected and _focus_pick != world_id
+
+
 func _on_tag_focused(world_id: StringName) -> void:
 	if world_id != _selected:
 		select_world(world_id)
+		_focus_pick = world_id
+		_clear_focus_pick.call_deferred()
+
+
+func _clear_focus_pick() -> void:
+	_focus_pick = &""
 
 
 func _on_island_pressed(world_id: StringName) -> void:

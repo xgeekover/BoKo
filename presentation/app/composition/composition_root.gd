@@ -186,6 +186,7 @@ static func _apply_user_args(cfg: AppConfig, platform: PlatformPort) -> Array[St
 	if not platform.is_debug_build():
 		notes.append("developer launch arguments are ignored in release builds")
 		return notes
+	var roots: PackedStringArray = PackedStringArray()   # --module-root= 여러 번 = 그 루트들(차례대로 — P4-I2 N-I2-07: W1 + 견본 W2 자동 점검)
 	for a: String in dev_args:
 		if a.begins_with("--only-module="):
 			cfg.module_filter = a.substr(len("--only-module=")).split(",", false)
@@ -199,7 +200,9 @@ static func _apply_user_args(cfg: AppConfig, platform: PlatformPort) -> Array[St
 		elif a == "--unlock-all":
 			cfg.dev_unlock_all = true
 		elif a.begins_with("--module-root="):
-			cfg.module_roots = PackedStringArray([a.substr(len("--module-root="))])
+			roots.append(a.substr(len("--module-root=")))
+	if not roots.is_empty():
+		cfg.module_roots = roots
 	if cfg.dev_save:
 		cfg.save_root = "user://dev/"
 	if cfg.dev_unlock_all and not cfg.dev_save:
