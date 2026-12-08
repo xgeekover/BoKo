@@ -72,9 +72,10 @@
 | `core/application/stage/stage_manager.gd` | — | A | G | I |
 | `presentation/ui/ui_manager.gd` | — | — | U | I |
 | `core/data/assets/asset_keys.json` · `presentation/{procedural,characters}/**`(계약 `character_rig.gd` 제외) | — | W | H | I |
-| `modules/adventure_island/scenes/**` | — | W | H | I |
+| `modules/adventure_island/scenes/**` | — | C(마커만 있는 자리 씬) | H | I |
 | `modules/adventure_island/scripts/**` | — | — | H | I |
-| `modules/adventure_island/{manifest.json,world.json,stages,locales,assets/ui}` | — | C | C | C(I가 요청) |
+| `modules/adventure_island/world.json` | — | C | H(허브 `props`·NPC 앵커 — C는 요청) | I |
+| `modules/adventure_island/{manifest.json,stages,locales,assets/ui}` | — | C | C | C(I가 요청) |
 | `core/data/modules/module_script_rules.json` · `tools/ci/pre_import_check.py` | S | K | K | I |
 | `core/application/module/**` · `core/domain/module/**`(보안 스캐너 파일 제외) · `tools/module_validator/**` · `tools/ci/{check_modules.sh,check_solvability.py}` | S(스텁) | M | M | I |
 | `core/domain/module/schema/{script_source_scanner,scene_text_scanner}.gd` · `core/infrastructure/module/**` | S(스텁) | K | K | I |
@@ -227,3 +228,4 @@
 
 - 2026-12-08 착수: 사용자 결정 D-072·D-073, Queen 결정 D-074(부록 C). 다음 = 단계 0·1 P4-S.
 - 2026-12-08 단계 0 병합 23855b8(P4-S 9942f70) — 스텁 · 검증기 생성자 AD-4 · 허브 `props` 자리 · 정본 정정. 계약 변경 요청 처리 D-075. 착수 조사 원본 보관(`PHASE4_SURVEY_*` — 결정은 이 문서 부록 C가 정본). 다음 = 단계 1 척추(P4-S 이어서).
+- 2026-12-08 단계 2 브리프 `PHASE4_STEP2_BRIEF.md` — 순서를 두 묶음으로: **2b(C·W·D)는 P4-S 단계 1과 동시에**, 2a(A·M·T·K)는 단계 1 병합 뒤. 허브 자리 씬·world.json은 단계 2 = C(W는 배치기·생성기·배치 제안만), 단계 3 = H. CT-T07·W2 견본 `tests/fixtures/modules/p4_w2/**` = C.
