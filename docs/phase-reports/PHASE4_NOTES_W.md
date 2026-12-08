@@ -13,7 +13,7 @@
 | 4 | 허브 배치기 `presentation/explore/hub_props.gd` | 끝 | 단계 3 P4-H가 WorldHubController에서 부른다(아래 §6.4) |
 | 5 | 보드 NPC 겉모습(`entity_view.gd` + RigFactory 겉모습 표) | 끝(이쪽 몫) | 표를 거는 한 줄은 PuzzleStage — 변경 요청 CR-W1 |
 | 6 | W1 허브 배치 제안(마커 표 + `props` JSON) | 끝 | §6 · 기계 확인 = `tests/unit/presentation/explore_props/w1_hub_proposal.json` |
-| 7 | 시험(ID 없음) · 미리보기 캡처 · CI · 보고 | 진행 중 | |
+| 7 | 시험(ID 없음) · 미리보기 캡처 · CI · 보고 | 끝 | CI §8 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -43,8 +43,9 @@
 | `godot --headless --path . --import` | 끝 0(worktree 첫 가져오기) |
 | GdUnit `-a tests/unit/presentation/procedural -a tests/unit/presentation/explore_props` | 37 testcase · 0 errors · 0 failures(새 suite 3 — test_hub_landmarks 10 · test_hub_props 12 · test_npc_looks 3, 기존 suite 4 — PB-T01 포함) |
 | `godot --path . --resolution 1280x720 -s res://tests/unit/presentation/explore_props/preview/hub_preview_capture.gd` | 창 26장(`build/evidence/P4/hub/` — gitignore). 화면 확인: 명소 15장 갤러리 · 허브 전경 전·후 · 보코 시점 · 탑 · 정거장 · 다리 전·후 · 빵집 · 게시판 |
-
-(CI 결과는 §8에 — 실행 뒤 갱신)
+| GdUnit `-a tests/unit/presentation -a tests/integration/explore -a tests/unit/tools/test_asset_check.gd`(회귀 — 보드·리그·허브·품질·Q-1) | 224 testcase · 0 failures |
+| `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | R1 ALL PASS(checks 192, findings 0) · R2 종료 0(추적 파일 변화 없음) |
+| `tools/ci/run_ci.sh --phase 4` | §8 |
 
 ## 5. 변경 요청
 
@@ -138,8 +139,14 @@
 
 ## 7. Queen 결정 요청
 
+- **Q-W2 PS-T11 `--phase 4` 실패(기존 상태)**: §8 — tests/module에 suite가 하나라도 들어오기 전까지 `--phase 4` CI의 failed가 1이다(내 몫 밖 · 내 소유 파일로 고칠 수 없음). 병합 순서상 C·M·T·K 병합 전에 W·D를 먼저 넣으면 그 run도 같은 1건이 남는다는 것만 확인해 주세요.
+
 - **Q-W1 땅 덮개 무더기의 예산 행**: PERFORMANCE_PLAN §5.2에 "허브 땅 덮개 무더기" 행이 없어 `hub_building`(2,500)에 넣었다(N-W03). 행을 따로 둘지(§5.2 + `budgets.json` + `asset_check` 분류 + Q-1 대응표를 같은 커밋에서) 정해 주세요. 기본안 = 지금대로(디자인 목표 2,000은 시험이 본다).
 
 ## 8. CI
 
-(실행 뒤 갱신)
+- run `20261208T100526Z-9b8ba46-b4p5`(커밋 9b8ba46, 깨끗한 트리) — 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=12`.
+- testcase **1,089**(단계 0 병합 1,064 + 이 작업 25 — test_hub_landmarks 10 · test_hub_props 12 · test_npc_looks 3) · V6 xml = static 1,089 · V11 orphans 0.
+- `required_tests.json`: required 645 · `missing_in_source` 217(= 다른 작업자의 P4 ID — 내 배정 ID 0) · `not_executed` 9(창 모드 ID) · **`failed` 1 = PS-T11** `test_test_directories_exist`("no suite in tests/module (phase 4)").
+  - **내 변경과 무관한 기존 상태**: 기준 커밋 f19263e의 `tests/module`에는 자리 파일 하나뿐(suite 0)이고 PS-T11은 `--phase 4`에서 "tests/module suite ≥ 1"(TEST_PLAN §2.1 — module 폴더 첫 Phase P4)을 요구한다. 2b의 P4-C(`tests/module/test_content_rules.gd`)·2a의 M·T·K가 suite를 넣으면 풀린다. 이 실패 하나 때문에 V2(C6 종료 100)·V5(failure 1)·R3(failed 1)이 함께 fail — Queen 확인 요청 Q-W2.
+- 그 밖: V1·V3·V4·V6~V11 · PI · L1(위반 0, 509 파일) · T1(브랜드·i18n·씬 성능·에셋 PASS) · R2 · R4(656) · R5 · G1(dirty=False) **PASS**. M1~M7·S1 = 모듈 CLI 없음(정상 — 브리프 §3).
