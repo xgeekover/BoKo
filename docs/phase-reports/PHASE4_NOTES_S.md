@@ -156,7 +156,7 @@
 | **`tools/ci/run_ci.sh --phase 3`** | run **`20261208T091646Z-caf2395-vpqf`** — **`CI_VERDICT RESULT: FAIL failed_checks=1`**: 실패 판정은 **R3 하나**(`not_executed=9 failed=0`) = 창 모드 ID만(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · SCN-02 · SCN-03 · UX-A03 · UX-A09 — `--windowed` 없이 예상된 것). R1 `required=428 missing=0` · R2 pass · R4 `planned_total=656` · V3 `CHECK files=465 errors=0` · V6 `xml=1064 static=1064`(GdUnit4 testcase **1064** — 새 시험 0) · V11 `orphans=0` · L1 `LAYER_CHECK RESULT: PASS violations=0 files=501` · T1 BRAND·I18N·SCENE_PERF·ASSET 모두 PASS · PI `violations=0` · G1 `dirty=False` · M1~M7·S1 not_applicable(모듈 0 — 지금과 같음) |
 | `python3 docs/_shared/review/r1/run_all.py > build/scratch/p4s/r1.log 2>&1; echo $?` | 종료 **0**, `R1 ALL PASS`(checks=192 passed=192 findings=0 known-excluded=1) |
 | `python3 docs/_shared/review/r2/run_all.py > build/scratch/p4s/r2.log 2>&1; echo $?` | 종료 **0** (R2는 `docs/_shared/review/r2/out/req_coverage.json`을 한 줄 다시 써서 — Queen 소유 출력이라 커밋하지 않고 되돌렸다) |
-| `git diff 42e8959 HEAD`의 더한 줄에서 `/Users/`·`/Volumes/`·`/private/`·컴퓨터 이름 | 일치 0(커밋마다 `git diff --cached`로 확인) |
+| `git diff 42e8959 HEAD`의 더한 줄에서 `/Users/`·`/Volumes/`·`/private/`·컴퓨터 이름 | 일치 1줄 = 이 줄의 검사 문자열 자체(경로 아님) — 실제 개인 경로·컴퓨터 이름 0(커밋마다 `git diff --cached`로 확인) |
 
 - 계획 ID 시험은 쓰지 않았고 `@test-id` 태그도 달지 않았다(단계 2 작업자 몫). Mock 사용 없음 — 새 대역 0(대역은 단계 1).
 
