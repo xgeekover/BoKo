@@ -114,6 +114,8 @@ func test_listed_names_exist_in_the_hub_opened_like_the_tool() -> void:
 	_expect_api(main, "main", "Main", problems)
 	_expect_api(main.call(&"input_manager") as Object, "input", "InputManager", problems)
 	_expect_api(main.call(&"audio_manager") as Object, "audio", "AudioManager", problems)
+	_expect_api(main.call(&"ui") as Object, "ui", "UIManager", problems)                   # (P4-D) AUTO-P4-01 화면 열쇠
+	_expect_api(main.call(&"scene_manager") as Object, "scenes", "SceneManager", problems)   # (P4-D) AUTO-P4-01 전환 막힘
 	# 메인 메뉴(디버그 빌드)의 「탐험 시험」 — 도구가 find_child로 찾아 누른다
 	var btn := main.find_child(PcContract.MAIN_MENU_BUTTON, true, false) as Button
 	assert_object(btn).override_failure_message("main menu has no %s button" % PcContract.MAIN_MENU_BUTTON).is_not_null()

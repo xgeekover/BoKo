@@ -37,9 +37,12 @@ const CONTENT_CONSTANTS: Array[String] = [
 	"GAP_X", "GAP_Z", "RAMP_X", "RAMP_Z", "STAIR_Z", "STAIR_STEPS", "STAIR_DEPTH", "FENCE_SEGMENT", "FENCE_THICKNESS",
 ]
 ## 공개 메서드(대상 → 이름들). main = 셸 Main 노드 · hub = 콘텐츠 루트(WorldHubController) · player · camera(카메라 컨트롤러) ·
-## input(셸 InputManager) · npc(NpcView) · rig(CharacterRig — 플레이어·NPC 리그) · driver = 이 도구 자신(playcheck_driver.gd)
+## input(셸 InputManager) · npc(NpcView) · rig(CharacterRig — 플레이어·NPC 리그) · driver = 이 도구 자신(playcheck_driver.gd) ·
+## (P4-D AUTO-P4-01 — p4_flow.gd) ui = 셸 UIManager · scenes = 셸 SceneManager
 const METHODS: Dictionary = {
-	"main": ["input_manager", "audio_manager", "content_root"],
+	"main": ["input_manager", "audio_manager", "content_root", "ui", "scene_manager"],
+	"ui": ["top_screen_id"],
+	"scenes": ["is_transitioning"],
 	"hub": ["get_player", "get_camera_controller", "get_content", "get_npc", "get_npc_ids"],
 	"player": ["place_at", "is_recovering", "is_cloud_popping", "get_rig", "get_focus_target_id", "get_fall_limit"],
 	"camera": ["get_camera", "get_view_yaw", "get_pitch", "get_distance", "get_zoom", "is_holding", "is_turning_by_hand"],
