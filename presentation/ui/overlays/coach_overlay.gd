@@ -25,6 +25,8 @@ const HOLE_RADIUS: float = 16.0
 const BUBBLE_MAX_W: float = 560.0
 const SKIP_SIZE := Vector2(220.0, 64.0)
 const SKIP_TOP: float = 104.0           # 상단 바(Regular 88) 아래 16 — 상단 바 단추를 가리지 않게
+## (P4-I2 결함 D1) 건너뛰기 ↔ 구멍(누를 대상)·말풍선 사이 ≥ 12(UX-R06 이웃한 히트 영역 간격)
+const SKIP_CLEAR: float = 12.0
 const ICON_UI: String = "res://assets/ui/icons/ui/"
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
 
@@ -43,6 +45,8 @@ var _glow: float = 1.0
 var _glow_tween: Tween = null
 var _reduce: bool = false
 var _showing: bool = false
+## (P4-I2 결함 D1) 건너뛰기 안전 구역 공급자 — func() -> Array[Rect2](이 노드 좌표, 선호 순). 없으면 전과 같은 오른쪽 위 한 자리
+var _skip_zones: Callable = Callable()
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -61,6 +65,14 @@ func _init() -> void:
 func _ready() -> void:
 	_build()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## (P4-I2 결함 D1) 「⏭ 건너뛰기」를 둘 안전 구역(다른 누를 것이 없는 곳)을 띄운 화면이 준다: provider = func() -> Array[Rect2]
+## (이 노드 좌표, 선호 순 — 프레임마다 다시 묻는다, 배치가 바뀌므로). 코치는 구역마다 오른쪽 위부터 구멍에서 ≥ SKIP_CLEAR 떨어진 첫 자리를
+## 고르고, 폭은 구역 폭까지 줄인다(SKIP_SIZE.x 한도 · 글이 들어가는 폭 이상 · 높이 64 그대로). 어느 구역에도 없으면 첫 구역 오른쪽 위.
+## 주지 않으면(단독 코치) 전과 같이 (w − 폭 − 24, SKIP_TOP)
+func set_skip_zones(provider: Callable) -> void:
+	_skip_zones = provider
 
 
 func set_reduce_motion(on: bool) -> void:
@@ -204,6 +216,7 @@ func _place() -> void:
 	_hand.visible = has_hole
 	if has_hole:
 		_hand.position = (_hole.get_center() + Vector2(8.0, 8.0)).clamp(Vector2.ZERO, size - _hand.size)
+	var skip_rect: Rect2 = _place_skip(has_hole)                # (D1) 건너뛰기 먼저 — 말풍선이 그 자리를 비켜 간다
 	var bs: Vector2 = _bubble.get_combined_minimum_size()
 	_bubble.size = bs
 	var pos: Vector2
@@ -217,13 +230,56 @@ func _place() -> void:
 				pos.x = _hole.end.x + UiTokens.GAP_M
 	else:
 		pos = Vector2((size.x - bs.x) * 0.5, size.y * 0.5 - bs.y)
-	pos.x = clampf(pos.x, UiTokens.GAP_M, maxf(UiTokens.GAP_M, size.x - bs.x - UiTokens.GAP_M))
-	pos.y = clampf(pos.y, UiTokens.GAP_M, maxf(UiTokens.GAP_M, size.y - bs.y - UiTokens.GAP_M))
+	pos = _clamp_bubble(pos, bs)
+	if Rect2(pos, bs).intersects(skip_rect.grow(SKIP_CLEAR)):    # (D1) 말풍선([다음])이 건너뛰기에 닿으면 그 왼쪽 → 아래로(구멍은 덮지 않게)
+		for p: Vector2 in [Vector2(skip_rect.position.x - SKIP_CLEAR - bs.x, pos.y), Vector2(pos.x, skip_rect.end.y + SKIP_CLEAR)]:
+			var q: Vector2 = _clamp_bubble(p, bs)
+			if not Rect2(q, bs).intersects(skip_rect.grow(SKIP_CLEAR)) and not (has_hole and Rect2(q, bs).intersects(_hole)):
+				pos = q
+				break
 	_bubble.position = pos
-	var ss: Vector2 = _skip.get_combined_minimum_size()
-	_skip.size = ss
-	_skip.position = Vector2(size.x - ss.x - UiTokens.GAP_L, SKIP_TOP)
 	queue_redraw()
+
+
+func _clamp_bubble(pos: Vector2, bs: Vector2) -> Vector2:
+	return Vector2(clampf(pos.x, UiTokens.GAP_M, maxf(UiTokens.GAP_M, size.x - bs.x - UiTokens.GAP_M)),
+			clampf(pos.y, UiTokens.GAP_M, maxf(UiTokens.GAP_M, size.y - bs.y - UiTokens.GAP_M)))
+
+
+## (P4-I2 결함 D1) 건너뛰기 자리(이 노드 좌표): 안전 구역마다(선호 순) 오른쪽 위 → 구멍 아래 → 구멍 위 → 구멍 왼쪽 중 구역 안이고
+## 구멍에서 ≥ SKIP_CLEAR 떨어진 첫 자리. 폭 = 구역 폭까지 줄인 SKIP_SIZE.x(글·아이콘이 들어가는 폭 이상). 구역을 받지 않았으면 전과 같은
+## 오른쪽 위 한 자리(w − 폭 − 24, SKIP_TOP). 고른 사각형을 돌려준다
+func _place_skip(has_hole: bool) -> Rect2:
+	var zones: Array[Rect2] = []
+	if _skip_zones.is_valid():
+		zones.assign(_skip_zones.call())
+	zones.append(Rect2(0.0, SKIP_TOP, maxf(0.0, size.x - UiTokens.GAP_L), maxf(0.0, size.y - SKIP_TOP)))   # 전과 같은 자리(마지막)
+	var content: Vector2 = _skip.get_minimum_size()               # 아이콘·글·테두리가 요구하는 크기(custom_minimum_size 빼고)
+	var keep: Rect2 = _hole.grow(SKIP_CLEAR)
+	var chosen := Rect2()
+	for zone: Rect2 in zones:
+		var ss := Vector2(maxf(content.x, minf(SKIP_SIZE.x, zone.size.x)), maxf(content.y, SKIP_SIZE.y))
+		if ss.x > zone.size.x + 0.5 or ss.y > zone.size.y + 0.5:
+			continue
+		var top_right := Vector2(zone.end.x - ss.x, zone.position.y)
+		if not chosen.has_area():
+			chosen = Rect2(top_right, ss)                          # 어느 구역에도 구멍을 비킬 자리가 없으면 첫 구역 오른쪽 위
+		var found: bool = false
+		for p: Vector2 in [top_right, Vector2(top_right.x, keep.end.y), Vector2(top_right.x, keep.position.y - ss.y),
+				Vector2(keep.position.x - ss.x, top_right.y)]:
+			var r := Rect2(p, ss)
+			if zone.grow(0.5).encloses(r) and not (has_hole and r.intersects(keep)):
+				chosen = r
+				found = true
+				break
+		if found:
+			break
+	if not chosen.has_area():
+		chosen = Rect2(Vector2(size.x - SKIP_SIZE.x - UiTokens.GAP_L, SKIP_TOP), SKIP_SIZE)
+	_skip.custom_minimum_size = Vector2(chosen.size.x, SKIP_SIZE.y)
+	_skip.size = chosen.size
+	_skip.position = chosen.position
+	return Rect2(_skip.position, _skip.size)
 
 
 func _draw() -> void:

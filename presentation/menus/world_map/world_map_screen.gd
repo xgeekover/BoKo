@@ -21,6 +21,7 @@ const TAG_SIZE_REGULAR := Vector2(220.0, 136.0)
 const TAG_SIZE_COMPACT := Vector2(156.0, 128.0)
 const CARD_WIDTH_REGULAR: float = 1040.0
 const CARD_WIDTH_COMPACT: float = 880.0
+const TAGLINE_MIN_W: float = 240.0                  # (P4-I2 결함 D5) 섬 카드 태그라인 줄바꿈 칸 최소 폭
 const ENTER_SIZE := Vector2(280.0, 88.0)            # WF-03 주 행동 280×88
 const REPLAY_SIZE := Vector2(240.0, 64.0)
 const STAGES_SIZE := Vector2(200.0, 64.0)
@@ -311,6 +312,9 @@ func _build_card() -> void:
 	_card_tagline.name = "Tagline"
 	_card_tagline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_card_tagline.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# (P4-I2 결함 D5) 줄바꿈 칸의 최소 폭 — 머리줄(이름·별·진행)이 길면(xx·큰 글자) 옆 칸이 16 px로 줄어 글자마다 줄이 바뀌고 카드가 화면 위로
+	# 넘쳤다. 이 폭을 지키면 카드가 옆으로 넓어진다(가운데 기준 — Compact 1280 안). 아래 줄로 옮기면 카드가 높아져 Compact에서 이름표를 덮는다(메모)
+	_card_tagline.custom_minimum_size.x = TAGLINE_MIN_W
 	head.add_child(_card_tagline)
 	head.add_child(_icon("star"))
 	_card_stars = Label.new()

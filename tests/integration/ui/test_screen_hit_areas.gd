@@ -1,18 +1,16 @@
 extends GdUnitTestSuite
-## P3 변형 — 원형은 P4·P6
-## (P4-U 단계 3) 새 화면 10종이 UIManager 화면 표에 올라 이 순회에 자동으로 들어온다(월드맵·스테이지 선택·첫 실행·탐험 HUD + 모달 6). 스테이지 선택은
-##   주 행동이 없는 화면(NO_PRIMARY — WF-05). 남의 화면(H·R — 내용은 그 소유자)이 아직 단계 0 스텁(누를 것 0)이면 UX-A06이 그 화면을 실패로 알린다 —
-##   PHASE4_NOTES_U에 목록, 그 화면 소유자가 내용을 채우면 풀린다(이 표에 NOTHING_TO_PRESS로 숨기지 않는다).
 ## UX 자동 검사(A) headless — UI_UX_SPEC §11.2 UX-A01(히트 영역 크기) · UX-A02(간격·겹침) · UX-A06(화면마다 주 행동 1개), TEST_PLAN §2.1 X10.
-## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 화면 19종(UI_UX_SPEC §2.1), 변형 입력 = **지금 UIManager 화면 표에 있는 화면·상태**
-##   (부팅·메인·설정 소리/언어·시작 오류 2·퍼즐 화면(coding_editor — 실제 화면, P3-V·P3-H·P3-J)·일시정지·안내·확인·토스트). 화면 표를 열거하므로
-##   화면이 생길 때마다 그대로 원형 쪽으로 넓어진다 — 원형 재실행 P4(월드맵·스테이지 선택·미션·보상…)·P6(보코 상태·배움 노트·보호자 공간).
-##   퍼즐 화면은 세션 없는 한 상태 + 실제 세션(견본 보드·실제 컨트롤러·PuzzleStage)의 준비·실행·실패·둘러보기 4상태(screen_tour.gd — P3-H).
-##   퍼즐 화면은 누를 것(제어 바)이 있어 판정 대상이다 — 단계 0 자리 화면 때의 NOTHING_TO_PRESS 줄은 P3-H가 지웠다(D-061).
+## **원형(P4-I2 — PHASE4_PLAN 부록 B-1 VR-4)**: 원형 입력 = 실제 W1 모듈(`res://modules` — adventure_island)과 견본 W2(월드맵 잠김 카드)로 공개 흐름 요청만
+##   써서 만든 실제 화면 상태(screen_tour.gd ① W1 흐름 — 월드맵 W1·W2 카드 · 오프닝 컷신 자막 · 탐험 HUD · NPC 대화 · 미션 패널 제안·진행 중·다시 보기 ·
+##   허브·퍼즐 일시정지 · 스테이지 선택 12 타일(열림·잠김·별) · 새 블록 카드 · 퍼즐(실제 W1 s01 — 튜토리얼·준비·한 단계·실행·실패·같은 실패 3회·힌트·
+##   둘러보기·성공) · 그 성공의 보상) + **UIManager 화면 표 자동 열거**(② — 화면이 생길 때마다 아무것도 고치지 않고 들어온다).
+##   P6 몫 — 보코 상태·배움 노트·보호자 공간(그 화면이 생기는 Phase — 화면 표에 오르면 ②로 자동 포함).
+## (P4-U 단계 3) 스테이지 선택은 주 행동이 없는 화면(NO_PRIMARY — WF-05). 남의 화면이 누를 것 0이면 UX-A06이 실패로 알린다(NOTHING_TO_PRESS로 숨기지 않는다).
+## 퍼즐 화면은 누를 것(제어 바)이 있어 판정 대상이다 — 단계 0 자리 화면 때의 NOTHING_TO_PRESS 줄은 P3-H가 지웠다(D-061).
 ## 창 크기 = UIManager.window_size_override(Regular 1920×1080 · Compact 1280×720) × 언어 ko·en. 판정 몸통 = tools/development/ui_check.gd.
-## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그). **대역(VR-2 — P3-J R-α A10)**: TestServices
-##   (FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink — ShellFixture 기본) · 퍼즐 4상태의 RecordingRig(리그)·BoardFixtures 1×5 견본 보드
-##   (screen_tour.gd — 실제 세션·컨트롤러·PuzzleStage는 실물).
+## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그)·실제 W1 모듈·허브·HookHost·오프닝 스크립트·
+##   StageManager·평가 사슬·ExecutionController·PuzzleStage·보상. **대역(VR-2)**: TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink —
+##   ShellFixture 기본, 기본 저장 = 첫 실행을 마친 저장) · 견본 W2(tests/fixtures/modules/p4_w2 — 잠김 카드 하나).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
@@ -59,9 +57,10 @@ func after_test() -> void:
 
 ## 순회가 표 전체를 돌았는가(자동 포함) · 잰 것이 있었는가
 func _assert_tour_complete(measured: int) -> void:
-	assert_array(Array(_tour.open_failures)).override_failure_message("screens that did not open: %s" % str(_tour.open_failures)).is_empty()
+	assert_array(Array(_tour.open_failures)).override_failure_message("screens/states that did not open: %s" % str(_tour.open_failures)).is_empty()
 	assert_array(Array(_tour.not_visited())).override_failure_message("screen table ids not visited: %s" % str(_tour.not_visited())).is_empty()
-	assert_array(Array(_tour.puzzle_state_problems())).is_empty()                     # 퍼즐 4상태를 실제로 만들었다(P3-H)
+	assert_array(Array(_tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(_tour.w1_missing())).is_empty()
+	assert_array(Array(_tour.puzzle_state_problems())).is_empty()                     # 퍼즐 상태를 실제 W1 스테이지에서 실제로 만들었다
 	assert_int(measured).override_failure_message("nothing was measured").is_greater(0)
 
 
@@ -123,7 +122,10 @@ func test_one_primary_action_per_screen() -> void:
 	var problems: Array = []
 	var judged: Array[int] = [0]
 	var judged_puzzle: Array[int] = [0]
+	var seen_puzzle: Array[int] = [0]
 	var visit := func(where: String, root: Node, id: StringName) -> void:
+		if id == &"coding_editor":
+			seen_puzzle[0] += 1
 		var n: int = UiCheck.primary_count(root)
 		if UiCheck.hit_controls(root).is_empty():
 			if not NOTHING_TO_PRESS.has(id):
@@ -137,6 +139,8 @@ func test_one_primary_action_per_screen() -> void:
 			problems.append("%s: %d primary actions (want %d%s)" % [where, n, want, "" if want == 1 else " — " + String(NO_PRIMARY[id])])
 	await _tour.run(_sh, visit)
 	_assert_tour_complete(judged[0])
-	assert_int(judged_puzzle[0]).override_failure_message("the puzzle screen was not judged").is_equal(
-			ScreenTour.states_of(&"coding_editor").size() * ScreenTour.SIZES.size() * ScreenTour.LOCALES.size())   # 퍼즐 화면 = 판정 대상(D-061)
+	assert_int(seen_puzzle[0]).override_failure_message("puzzle stops %d" % seen_puzzle[0]).is_equal(
+			int(_tour.stops_by_id.get(&"coding_editor", 0)) * ScreenTour.SIZES.size() * ScreenTour.LOCALES.size())
+	assert_int(judged_puzzle[0]).override_failure_message("the puzzle screen was not judged").is_equal(seen_puzzle[0])   # 퍼즐 화면 = 판정 대상(D-061)
+	assert_int(int(_tour.stops_by_id.get(&"coding_editor", 0))).is_greater(ScreenTour.PUZZLE_WANT.size())   # 표의 한 상태 + 실제 W1 퍼즐 상태
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()

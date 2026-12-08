@@ -349,6 +349,7 @@ func _build() -> void:
 	host.child_exiting_tree.connect(_on_host_child_exiting)
 	coach = _make_coach()
 	add_child(coach)
+	coach.set_skip_zones(_coach_skip_zones)              # (P4-I2 결함 D1) ⏭ 건너뛰기 안전 구역
 	coach.next_pressed.connect(_on_coach_next)
 	tutorial = TutorialDirector.new()
 	add_child(tutorial)
@@ -1077,6 +1078,22 @@ func _make_coach() -> CoachOverlay:
 	c.setup(_services, {"stage_id": _stage_id()})
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
+
+
+## (P4-I2 결함 D1) 코치 ⏭ 건너뛰기의 안전 구역(화면 좌표 = 코치 좌표 — 코치는 화면 전체를 덮는다), 선호 순:
+## ① 팔레트 머리 띠(타일 목록 위 — WF-08 "오른쪽 위", Compact에서도 프로그램 영역 머리줄 ↶↷와 떨어진다) ② 보드 위 띠(카메라 단추 열 왼쪽 —
+## 대상이 팔레트 쪽이라 ①이 구멍에 닿을 때). 구역 안에는 누를 것이 없다 — 코치가 그 안에서 구멍과 떨어진 자리를 고른다(coach_overlay.gd)
+func _coach_skip_zones() -> Array[Rect2]:
+	var gap: float = CoachOverlay.SKIP_CLEAR
+	var origin: Vector2 = get_global_rect().position
+	var pal: Rect2 = editor.palette_view.get_global_rect()
+	pal.position -= origin
+	var left: float = editor.program_area.get_global_rect().end.x - origin.x      # 프로그램 영역 오른쪽 끝(머리줄 ↷는 그 안쪽 12 — 간격 ≥ 12)
+	var board: Rect2 = _layout.get("board", Rect2())
+	var cam: Rect2 = board_frame.get_overlay().camera_top_button.get_global_rect()
+	cam.position -= origin
+	return [Rect2(left, pal.position.y, pal.end.x - left, editor.palette_view.scroll_rect().position.y - gap),
+			Rect2(board.position, Vector2(cam.position.x - gap - board.position.x, cam.end.y - board.position.y))]
 
 
 func _stage_id() -> StringName:

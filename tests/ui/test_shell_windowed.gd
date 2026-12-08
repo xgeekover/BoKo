@@ -4,18 +4,22 @@ extends GdUnitTestSuite
 ## **실제 화면**을 실제 테마·의사 로케일 xx로 1920×1080·1280×720 실제 창에서 잰 기하 검사. 계획 ID를 P1-C 대체 배치(와이어프레임 상자)에서
 ## 이 함수로 옮겼고, 대체 배치는 test_localization_flow.gd의 ID 없는 보조 검사로 남았다) · 메인 메뉴 배경 섬 ↔ 글자 겹침(F-08, ID 없음).
 ## **실물**: 실제 창·셸 전부(App.boot·SceneManager·UIManager·화면·테마·글꼴)·GodotTranslationAdapter·CoreDataLoader·FileSaveStorage(IT-SL-04)·
-##   GodotPlatformAdapter·InstanceLock(IT-SL-04 — 종료 처리기만 기록용). **대역**: TestServices의 FakeClock·MemoryLogSink(+ IT-LO-06·08은
-##   FakePlatform·InMemorySaveStorage). **IT-LO-06 — P3 몫 원형 재실행(TEST_PLAN §5.7 VR-4, P3-H 단계 4)**: P1 화면·상태 13 + **퍼즐 화면 5상태**
-##   (실제 셸 PUZZLE 경로 — 시험 씬 「견본 퍼즐」 engine_lab.s01: 준비·실행(걷는 중)·실패(실패 패널)·둘러보기(즉시 실행)·퍼즐 일시정지 메뉴) × ko·en.
-##   화면 19종 중 남은 화면(월드맵·허브·보상·미션 …)은 그 화면이 생기는 P4·P6에 같은 순회에 더한다(PHASE1_REPORT §3 "P3·P4·P6").
-## **(P4-U 단계 3)** 첫 실행 화면(first_run)이 화면 표에 올라 저장 없는 셸은 메인 메뉴 위에 first_run을 띄운다 — _open이 그것을 닫아 메인 메뉴부터
-##   시작하고(시험들의 뜻 그대로), 순회(_tour)에 first_run 두 단계(언어·별명)를 더했다(P1 화면·상태 13 → 15). 월드맵·스테이지 선택 등 나머지 P4
-##   화면의 창 순회는 단계 4 원형 재실행(P4-I)에서 W1 흐름으로.
+##   GodotPlatformAdapter·InstanceLock(IT-SL-04 — 종료 처리기만 기록용)·실제 W1 모듈(IT-LO-06·08 — 허브·HookHost·오프닝 스크립트·퍼즐·평가 사슬·보상).
+##   **대역**: TestServices의 FakeClock·MemoryLogSink(+ IT-LO-06·08은 FakePlatform·InMemorySaveStorage — 기본 저장 = 첫 실행을 마친 저장) · 견본 W2
+##   (tests/fixtures/modules/p4_w2 — 월드맵 잠김 카드 하나).
+## **원형(P4-I2 — PHASE4_PLAN 부록 B-1 VR-4)** — IT-LO-06·08 = P1 화면·상태 15(P1 13 + 첫 실행 언어·별명) **+ P4 새 화면 순회**(tests/integration/ui/
+##   screen_tour.gd ① W1 흐름 — 실제 W1 모듈 `res://modules`(adventure_island)로 공개 흐름 요청만: 월드맵(W1 카드 · W2 잠김 카드) · 오프닝 컷신 자막 ·
+##   탐험 HUD(첫 진입 · 진행 중 미션) · NPC 대화(루미 소개 · 바우) · 미션 패널(제안 · 진행 중 · 다시 보기) · 일시정지(허브 · 퍼즐) · 스테이지 선택
+##   (게시판 · 별 뒤) · 새 블록 카드 · 퍼즐(실제 W1 s01 — 튜토리얼·준비·한 단계·실행·실패·같은 실패 3회·힌트·둘러보기·성공) · 그 성공의 보상).
+##   P3 변형의 견본 모듈(engine_lab) 퍼즐 5상태는 실제 W1 퍼즐 멈춤으로 바꿨다. IT-LO-06 = ko·en 각 멈춤 · IT-LO-08 = xx × 두 창 각 멈춤.
+##   P6 몫 — 보코 상태·배움 노트·보호자 공간(그 화면이 생기는 Phase — 화면 19종의 나머지).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
-const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
-const P = preload("res://tests/support/program_builder.gd")
-const PUZZLE_STATES: int = 5
+const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
+const Windowed = preload("res://tests/ui/test_puzzle_layout_windowed.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
+## P1 순회(_tour)의 화면·상태 수 — P1 13 + 첫 실행 2단계(P4-U)
+const P1_STOPS: int = 15
 const Overlap = preload("res://tests/integration/app/backdrop_overlap.gd")
 const KEY_RE: String = "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
 const ROOT_SL04: String = "user://test/it_sl_04/"
@@ -103,9 +107,8 @@ func _raw_key_hits(texts: Array[Dictionary], where: String) -> Array:
 	return hits
 
 
-## P1 화면을 차례로 열며 visit(이름)을 부른다 — 열고 닫는 길은 UIManager·GameManager 공개 API.
-## with_puzzle = 시험 씬에서 「견본 퍼즐」로 퍼즐 화면 5상태도(셸에 견본 모듈 engine_lab이 있어야 — IT-LO-06)
-func _tour(sh: ShellFixture, visit: Callable, with_puzzle: bool = false) -> void:
+## P1 화면을 차례로 열며 visit(이름)을 부른다 — 열고 닫는 길은 UIManager·GameManager 공개 API(+ 첫 실행 두 단계 — P4-U)
+func _tour(sh: ShellFixture, visit: Callable) -> void:
 	var ui: UIManager = sh.ui()
 	var err_boot := BokoError.make(&"core_catalog_invalid", "x", "core.ui.notice.boot_failed")
 	var err_run := BokoError.make(&"already_running", "x", "core.ui.notice.already_running")
@@ -147,98 +150,108 @@ func _tour(sh: ShellFixture, visit: Callable, with_puzzle: bool = false) -> void
 	assert_bool(sh.services.game.open_test_scene(ShellFixture.TEST_SCENE).ok).is_true()
 	await sh.idle(3)
 	await visit.call("test_scene")
-	if with_puzzle:
-		await _puzzle_tour(sh, visit)
-		return
 	sh.services.game.back_to_main_menu()
 	await sh.idle(2)
 
 
-## 퍼즐 화면 5상태(시험 씬 「견본 퍼즐」 → SceneManager PUZZLE): 준비 → 실행(걷는 중) → 실패(높은 칸에 막혀 목표 미달 — 실패 패널) →
-## 둘러보기(▶ 해 보기 즉시 실행 — EXPLORED) → 퍼즐 일시정지 메뉴(다시 실행·처음 자리로) → 메인 메뉴
-func _puzzle_tour(sh: ShellFixture, visit: Callable) -> void:
-	var scene: Node = sh.scenes().get_current_content()
-	assert_bool((scene.call(&"open_sample") as Result).ok).is_true()
-	await sh.idle(3)
-	var screen: CodingEditorScreen = sh.ui().get_top_screen() as CodingEditorScreen
-	assert_object(screen).override_failure_message("puzzle screen did not open").is_not_null()
-	var session: StageSession = sh.services.stage_manager.get_session()
-	Puzzle.set_program(session, Puzzle.S01_BLOCKED)
-	sh.services.settings.set_value(&"gameplay", &"execution_speed", 1.0)
-	var c: ExecutionController = screen.get_controller()
-	await visit.call("puzzle_ready")
-	screen.control_bar.run_button.pressed.emit()
-	assert_bool(await _wait(func() -> bool: return c.get_state() == ExecutionController.State.WAITING_PRESENTATION)).is_true()
-	await visit.call("puzzle_running")
-	assert_bool(await _wait(func() -> bool: return c.get_state() == ExecutionController.State.FAILED)).is_true()
-	assert_bool(screen.board_frame.get_overlay().failure_panel.visible).is_true()
-	await visit.call("puzzle_failed")
-	screen.editor.instant_requested.emit(P.program(P.main([P.move(1)])))
-	assert_bool(await _wait(func() -> bool: return c.get_state() == ExecutionController.State.EXPLORED)).is_true()
-	await visit.call("puzzle_explore")
-	assert_bool(sh.input().trigger(&"ui_back")).is_true()
-	await sh.frames(2)
-	assert_str(String(sh.ui().top_screen_id())).is_equal("pause")
-	await visit.call("puzzle_pause")
-	sh.services.game.set_overlay(GameState.Overlay.PAUSED, false)
-	await sh.frames(2)
-	assert_bool(sh.services.game.leave_stage(Route.Kind.MAIN_MENU).ok).is_true()
-	await sh.idle(2)
-
-
-func _wait(cond: Callable, max_ms: int = 15000) -> bool:
-	var t0: int = Time.get_ticks_msec()
-	while not bool(cond.call()):
-		if Time.get_ticks_msec() - t0 > max_ms:
-			return false
-		await get_tree().process_frame
-	return true
-
-
 ## @test-id IT-LO-06
+## 화면 순회 ko·en — 보이는 글자(UIRoot·OverlayRoot·콘텐츠)에 키 모양 문자열 0: P1 화면·상태 15 + **P4 새 화면**(실제 W1 흐름 멈춤 전부 — 멈춤마다 ko·en)
 func test_ui_tour_no_raw_keys() -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
 	var p := FakePlatform.new()
 	p.preferred_locale = "ko"
-	var sh: ShellFixture = await _open({"platform": p, "module_sources": [ResModuleSource.new(Puzzle.FIXTURE_ROOT)]})
+	var sh: ShellFixture = await _open({"platform": p, "module_sources": ScreenTour.module_sources()})
 	var seen: Dictionary = {}
 	var hits: Array = []
+	var look := func(screen: String, loc: String) -> void:
+		await sh.frames(1)
+		var texts: Array[Dictionary] = _texts(sh)
+		assert_int(texts.size()).override_failure_message("%s/%s has no visible text" % [loc, screen]).is_greater(0)
+		hits.append_array(_raw_key_hits(texts, "%s/%s" % [loc, screen]))
+		seen["%s/%s" % [loc, screen]] = texts.size()
 	for loc: String in ["ko", "en"]:
 		assert_bool(sh.services.settings.set_locale(loc).ok).is_true()
-		var visit := func(screen: String) -> void:
-			await sh.frames(1)
-			var texts: Array[Dictionary] = _texts(sh)
-			assert_int(texts.size()).override_failure_message("%s/%s has no visible text" % [loc, screen]).is_greater(0)
-			hits.append_array(_raw_key_hits(texts, "%s/%s" % [loc, screen]))
-			seen["%s/%s" % [loc, screen]] = texts.size()
-		await _tour(sh, visit, true)
+		await _tour(sh, look.bind(loc))
+	# P4 새 화면(원형 — 실제 W1 흐름): 상태를 한 번 만들고 그 안에서 ko·en
+	var tour := ScreenTour.new()
+	var at_stop := func(stop: Dictionary) -> void:
+		for loc: String in ["ko", "en"]:
+			assert_bool(sh.services.settings.set_locale(loc).ok).is_true()
+			await sh.frames(2)
+			await ScreenTour.ensure(stop)
+			await look.call("%s:%s" % [String(stop["id"]), String(stop["state"])], loc)
+	await tour.walk(sh, at_stop, ["w1"] as Array[String])
+	sh.services.settings.set_locale("ko")
+	assert_array(Array(tour.open_failures)).override_failure_message("W1 states that did not open: %s" % str(tour.open_failures)).is_empty()
+	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
 	assert_array(hits).override_failure_message(str(hits)).is_empty()
-	assert_int(seen.size()).is_equal(2 * (15 + PUZZLE_STATES))   # P1 화면·상태 13가지 + 첫 실행 2단계(P4) + 퍼즐 5상태 × ko·en
+	assert_int(seen.size()).is_equal(2 * (P1_STOPS + tour.visited.size()))   # (P1 화면·상태 15 + W1 멈춤) × ko·en
 
 
 ## @test-id IT-LO-08
-## 의사 로케일 xx(1.4배·악센트, 실제 TranslationServer — register_pseudo_locale + set_locale("xx"))로 Phase 1 실제 화면 13 상태를
-## 1920×1080·1280×720 실제 창에서 연다(UX-A03 기하 검사의 P1 범위): ① 보이는 Label·Button이 화면 밖으로 넘치지 않음
-## ② 버튼끼리 겹치지 않음 ③ 버튼 크기 ≥ 64×64 논리 px(UX-R05). 넘침 = 글자가 길어져 컨트롤이 커지며 화면·이웃을 밀어내는 것.
-## 판정 기준이 UX-A03 전부는 아니다(글자 수 상한 UX-A07·줄 수·기준 그림·화면 19종은 P3·P4 — 그 화면이 생길 때 같은 순회에 더한다).
+## 의사 로케일 xx(1.4배·악센트, 실제 TranslationServer — register_pseudo_locale + set_locale("xx"))로 1920×1080·1280×720 실제 창에서 연다:
+## **P1 화면 15 상태**(P1 13 + 첫 실행 2 — P1 기준: ① 보이는 Label·Button이 화면 밖으로 넘치지 않음 ② 버튼끼리 겹치지 않음 ③ 버튼 크기 ≥ 64×64
+## 논리 px(UX-R05). 넘침 = 글자가 길어져 컨트롤이 커지며 화면·이웃을 밀어내는 것) + **P4 새 화면**(원형 P4-I2 — 실제 W1 흐름 멈춤 전부, TEST_PLAN §3.8
+## "화면이 생기는 Phase에 같은 순회로 더한다"): **UX-A03 기하 검사 몸통**(test_puzzle_layout_windowed.gd clip_problems — 보이는 사각형이 화면 안 ·
+## 버튼 겹침 0 · 글자 넘침 0 · 넘겨 볼 수 없는 영역에 다 가려진 누를 것 0, 퍼즐 화면은 배치 판정·비가림 + D-059 ① 보고 갈래) + 히트 영역 ≥ 64
+## (UX-A01 몸통 ui_check.min_size_problems — 편집기 보조 48). ①~③과 같은 뜻을 스크롤·편집기 보조 대상까지 바르게 잰다(P1 몸통은 자르는 조상을 모른다).
+## 판정 기준이 UX-A03 전부는 아니다(글자 수 상한 UX-A07·기준 그림 — 그 시험 몫, 화면 19종의 나머지는 P6).
 func test_pseudo_locale_xx_no_overflow() -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
-	var sh: ShellFixture = await _open()
+	var sh: ShellFixture = await _open({"module_sources": ScreenTour.module_sources()})
 	assert_bool(sh.services.localization.register_pseudo_locale().ok).is_true()
 	assert_bool(sh.services.localization.set_locale("xx").ok).is_true()
 	var problems: Array = []
-	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
-		get_window().size = size
-		await sh.frames(12)   # 창 크기 → UIManager 배율 재계산(100 ms 디바운스)
-		sh.ui().recompute_scale()
-		await sh.frames(2)
+	var reports: Array = []
+	var sizes: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720)]
+	for size: Vector2i in sizes:
+		await _resize(sh, size)
 		var visit := func(screen: String) -> void:
 			await sh.frames(2)
 			problems.append_array(_geometry_problems(sh, "%dx%d/%s" % [size.x, size.y, screen]))
 		await _tour(sh, visit)
-	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+	# P4 새 화면(원형 — 실제 W1 흐름): 상태를 한 번 만들고 그 안에서 두 창
+	var tour := ScreenTour.new()
+	var at_stop := func(stop: Dictionary) -> void:
+		for size: Vector2i in sizes:
+			await _resize(sh, size)
+			await ScreenTour.ensure(stop)
+			await sh.frames(2)
+			var where: String = "%dx%d/%s:%s" % [size.x, size.y, String(stop["id"]), String(stop["state"])]
+			problems.append_array(_p4_geometry_problems(sh, ScreenTour.root_of(stop), where, reports))
+	await tour.walk(sh, at_stop, ["w1"] as Array[String])
+	print("IT_LO_08_REPORT 사람 확인 요청 — xx 길이 스트레스(D-059): %d lines" % reports.size())
+	for l: Variant in reports.slice(0, 12):
+		print("IT_LO_08_REPORT_LINE %s" % String(l))
+	assert_array(Array(tour.open_failures)).override_failure_message("W1 states that did not open: %s" % str(tour.open_failures)).is_empty()
+	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
+	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 60)))]).is_empty()
+
+
+## 실제 창 크기 → UIManager 배율 재계산(100 ms 디바운스)
+func _resize(sh: ShellFixture, size: Vector2i) -> void:
+	get_window().size = size
+	await sh.frames(12)
+	sh.ui().recompute_scale()
+	await sh.frames(2)
+
+
+## P4 새 화면 멈춤의 기하 문제(UX-A03 몸통 + UX-A01 크기 몸통). 퍼즐 화면의 D-059 ① 줄은 reports로(실패 아님 — UX-A03과 같은 갈래)
+func _p4_geometry_problems(sh: ShellFixture, root: Node, where: String, reports: Array) -> Array:
+	if root == null:
+		return ["%s: the state has no screen node" % where]
+	var view: Rect2 = sh.ui().get_viewport().get_visible_rect()
+	var out: Array = []
+	if root is CodingEditorScreen:
+		var parts: Dictionary = Windowed.puzzle_problems(root as CodingEditorScreen, view, where, "xx")
+		out.append_array(parts["fail"] as Array)
+		reports.append_array(parts["report"] as Array)
+	else:
+		out.append_array(Array(Windowed.clip_problems(root, view, where)))
+	out.append_array(Array(UiCheck.min_size_problems(UiCheck.hit_controls(root), root, where, {})))
+	return out
 
 
 func _geometry_problems(sh: ShellFixture, where: String) -> Array:
