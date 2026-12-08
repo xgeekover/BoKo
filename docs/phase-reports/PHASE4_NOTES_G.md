@@ -100,6 +100,11 @@
 | `tools/ci/run_tests.sh --add …/test_module_registry_flow.gd --add …/test_save_load_flow.gd --add …/test_scene_transition_leaks.gd` | `22 test cases \| 0 errors \| 0 failures`(LK-T02 고친 뒤) · `IT_MR_03 nodes=[115 ×10] orphans=[0 ×10]` static_mem 증가 0.4 MiB · `LK_T02 nodes=[113 ×10] objects=[2872 ×10]` |
 | `tools/ci/run_tests.sh --add …/test_scene_transition_leaks.gd --add …/test_execution_safety.gd` | `19 test cases \| 0 errors \| 0 failures \| 0 orphans` |
 | 전체 headless(`run_tests.sh`, 이 가지 — 새 시험 전) | `1256 test cases \| 13 failures` = ES-T03·T10 옛 변형(이 커밋에서 원형으로) · `test_puzzle_assembly` 1(CR-G3) · main 기존(§8) |
+| `python3 docs/_shared/review/r1/run_all.py > …; echo $?` · r2 | r1 = 0(`R1 ALL PASS` — 처음 1회 REF-D: 메모의 아직 없는 결정 번호를 풀어 씀) · r2 = 0(`r2/out` 변경은 되돌림) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out …` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `e2ef9cd`, 깨끗한 트리)** | run **`20261208T114957Z-e2ef9cd-yhvq`** — `CI_VERDICT RESULT: FAIL failed_checks=4` = V2·V5(C6 실패 4 시험 — 아래) · R1 `required=645 missing=14`(남의 ID: H 4 · K MT-080·081·082·092·093·188 · M MT-194 · I 3) · R3 `not_executed=9`(창 모드) `failed=1`(MT-008 — main 기존). **M1~M7·S1 pass**(main의 CLI) · V3 `CHECK files=547 errors=0` · V6 `xml=1274 static=1274` · V11 orphans 0 · L1 `violations=0 files=629` · T1·PI·R2·R4·R5·G1(dirty False) pass. **내 15 ID = 모두 실행·통과**(missing·not_executed·failed 어디에도 없음) |
+
+- C6 `Overall Summary: 1274 test cases | 0 errors | 9 failures`의 실패 시험 4개 = main 기존 3(§8: K 몫 `test_module_boot_fixtures` 2 · M 몫 MT-008) + **`test_puzzle_assembly`의 목적지 규칙 1(CR-G3 — 경로 추가로 바뀐 남의 시험)**. 그 밖 P1~P3·P4 시험 깨짐 0.
 
 - PENDING 줄(이 가지 — N-G08): `IT_MR_SCREEN PENDING` 4(MT-155 · IT-MR-01 ×2 · IT-MR-05) · `LK_T07 PENDING OFF-1` 1 · `LK_T07 PENDING OFF-2` 1.
 - 진단(N-G10): 같은 허브↔퍼즐 회차를 SceneManager·StageManager로 직접 돌리면 object_count 불변, GameManager로 돌려도 회차 안 단언을 빼면 불변 — 늘어난 수 = 단언 객체.
