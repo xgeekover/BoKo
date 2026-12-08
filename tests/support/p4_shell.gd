@@ -3,7 +3,8 @@ extends RefCounted
 ## WORLD_MAP·HUB·PUZZLE 경로 · UIManager · InputManager · Main의 트리 일시정지 · 실제 일시정지 메뉴) + **실제 모듈 루트**(기본 res://modules = W1
 ## adventure_island — 브리프 §2 "새 시험은 가능하면 실제 모듈"). 들어가는 길 = GameManager 흐름 요청만(T5·T6·T7·T11 …) — 서비스 내부를 꾸미지 않는다.
 ## 저장 = 넘긴 save_storage(없으면 TestServices 기본 InMemorySaveStorage). save_text를 주면 부팅 전에 그 저장 문서를 PRIMARY로 둔다(입력 견본 —
-## tests/fixtures/saves/v1/*.json, 진행을 만드는 공개 경로를 대신하지 않는 "이미 있던 저장 파일").
+## tests/fixtures/saves/v1/*.json, 진행을 만드는 공개 경로를 대신하지 않는 "이미 있던 저장 파일"). save_text가 없으면 ShellFixture 기본 = "첫 실행을
+## 마친 저장"(P4-I1 — Queen D-084 묶음 A), 첫 실행 화면을 보는 시험만 overrides "first_run": true(빈 저장).
 ## 프레임 = 실제 트리 프레임(전환 연출 길이 0 — ShellFixture). 기다림 상한 = 벽시계(WAIT_MAX_MS).
 ## 쓰는 곳: tests/integration/{module,scene,save,coding}의 P4-G 시험(IT-MR · LK-T02·T04·T07 · IT-SL-09 · ES-T03·T10·T13·T14). P4-I가 다시 써도 된다.
 
@@ -104,6 +105,22 @@ func enter_stage(stage_id: StringName, program: Dictionary = {}) -> bool:
 		Puzzle.set_program(session(), program)
 	await sh.frames(2)
 	return true
+
+
+## (P4-I1 — Queen D-084 묶음 B) 이 스테이지의 안내(새 블록 카드 · 튜토리얼 · 한 단계 첫 말풍선 — 그 섬 첫 진입 기록이 있으면 퍼즐 화면이 띄운다,
+## Q-R1)를 **이미 본 아이**로: 제품이 안내를 닫거나 끝낼 때 남기는 같은 기록(ProgressionService.mark_seen — 저장 ui_state.seen_blocks · seen_tips)을
+## 퍼즐에 들어가기 전에 남긴다. Esc·단축키를 쓰는 흐름 시험(ES-T)이 맨 위 덮개(카드)에 가리지 않게 — 안내 자체를 보는 시험은 P4-R 시험이 맡는다
+## (tests/integration/ui/test_coach_tutorial.gd 등). 남긴 것: 팔레트 블록 전부 · "tutorial:<stage_id>" · 한 단계 첫 말풍선
+func mark_stage_guides_seen(stage_id: StringName) -> void:
+	var prog: ProgressionService = sh.services.progression
+	var st: StageDefinition = sh.services.worlds.get_stage(stage_id)
+	if st != null:
+		var pal: Result = PaletteSpec.from_dict(st.palette)
+		if pal.ok:
+			for b: StringName in (pal.value as PaletteSpec).blocks:
+				prog.mark_seen(&"block", b)
+	prog.mark_seen(&"tip", TutorialDirector.seen_id(stage_id))
+	prog.mark_seen(&"tip", CodingEditorScreen.STEP_TIP_ID)
 
 
 ## 스테이지의 기준 해답 프로그램(expect.success ∧ stars — 없으면 {})

@@ -144,9 +144,13 @@ func test_focus_loss_auto_pause() -> void:
 
 
 ## P4 흐름 셸: 실제 W1 — 월드맵 → 허브(NpcLumi 앞) → s01 퍼즐(T7)에 기준 해답. 돌아갈 허브가 이 섬이다
+## (P4-I1 — Queen D-084 묶음 B) 허브 첫 진입이 그 섬 첫 진입 기록을 남겨 퍼즐이 s01 안내(새 블록 카드 → 튜토리얼)를 띄운다(Q-R1 — 제품이 맞다:
+## Esc = 맨 위 덮개 닫기). 이 파일의 시험은 실행 안전성(Esc·일시정지·떠나기)을 보는 것이라 그 스테이지 안내를 이미 본 아이로 준비한다
+## (P4Shell.mark_stage_guides_seen — 제품이 안내를 닫을 때 남기는 같은 기록). 안내 자체 = P4-R 시험
 func _w1_puzzle(overrides: Dictionary = {}, anchor: StringName = &"NpcLumi") -> P4Shell:
 	_p = P4Shell.new()
 	await _p.open(self, overrides)
+	_p.mark_stage_guides_seen(P4Shell.W1_S01)
 	assert_bool(await _p.enter_world(P4Shell.W1, anchor)).override_failure_message("hub: %s" % str(_p.transitions)).is_true()
 	assert_bool(await _p.enter_stage(P4Shell.W1_S01, _p.reference_program(P4Shell.W1_S01))).override_failure_message(
 			"puzzle screen did not open").is_true()
@@ -447,6 +451,9 @@ func test_pause_menu_leave_completes_transition() -> void:
 			_p = P4Shell.new()
 			p = _p
 			await p.open(self)
+			# (P4-I1 — Queen D-084 묶음 B) 허브 첫 진입이면 오프닝 컷신이 맨 위 덮개로 뜨고 Esc = 건너뛰기(WF-01 §3 — 제품이 맞다). 이 행은 허브
+			# 일시정지의 떠나기를 보는 것이라 이 섬에 이미 들어와 오프닝을 본 아이로 준비한다(허브가 첫 진입 때 남기는 같은 기록 — mark_world_entered)
+			assert_bool(p.services().progression.mark_world_entered(P4Shell.W1)).is_true()
 			assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
 			leaving.append(p.hub())
 		var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))

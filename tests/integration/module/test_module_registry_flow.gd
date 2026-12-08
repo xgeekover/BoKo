@@ -367,14 +367,16 @@ func test_r3_scriptless_scene_never_executes_on_real_tree() -> void:
 
 # (계획 표 밖 — P4-G 흐름) 첫 실행: 저장 없음 → T1 메인 메뉴(args first_run = true — `first_run` 화면이 등록되면 그 위에 push, P4-U) →
 # 첫 실행 마침(T4 — 화면이 부르는 흐름 요청) → 첫 등록 월드(W1) 허브. 오프닝 재생 판단(첫 진입)은 허브 쪽(P4-H — 메모 N-G16)
+# (P4-I1 — Queen D-084 묶음 A) 셸 기본 저장이 "첫 실행을 마친 저장"이 되어 이 시험은 빈 저장을 명시한다("first_run": true). first_run 화면이
+# 화면 표에 올랐으니(P4-U) 맨 위 = first_run을 조건 없이 단언한다
 func test_first_run_goes_to_first_world_hub() -> void:
-	await _open([P4Shell.W1_ROOT])
+	await _open([P4Shell.W1_ROOT], {"first_run": true})
 	var s: AppServices = _p.services()
 	assert_bool(s.game.is_first_run()).is_true()
 	assert_int(_p.flow()).is_equal(GameState.Flow.MAIN_MENU)
 	assert_dict(_p.sh.scenes().get_current_route().args).is_equal({"first_run": true})
-	if _p.sh.ui().has_screen(&"first_run"):
-		assert_str(String(_p.sh.ui().top_screen_id())).is_equal("first_run")
+	assert_bool(_p.sh.ui().has_screen(&"first_run")).is_true()
+	assert_str(String(_p.sh.ui().top_screen_id())).is_equal("first_run")
 	var r: Result = s.game.finish_first_run()
 	assert_bool(r.ok).is_true()
 	assert_str(String((r.value as Route).world_id)).is_equal("adventure_island")
