@@ -240,3 +240,4 @@
 - 2026-12-08 P4-M 2차 cf3300a · P4-K 2차 6bfac76(D-083) — main 녹색(시험 실패 0, missing 24 = 단계 3·4 몫). M 끝(46/46). K 39/41(MT-080·188은 H·G 병합 뒤). 진행 중: H · U · R · G.
 - 2026-12-08 단계 3 병합: P4-R 7beb81a · P4-G 151d8f7 · P4-H c0d4981 · P4-U 37b2351(D-084). 화면이 처음 붙으며 생긴 시험 실패 → 단계 4를 둘로: **P4-I1 통합 수정**(main 녹색 · PENDING 0) → P4-I2 조립·시연·측정(`PHASE4_STEP4_BRIEF.md`). P4-K MT-080·188 이어서.
 - 2026-12-08 P4-K 3차 b17cdff · P4-I1 73ecd8f(D-085) — **main 녹색**: 실패 0 · PENDING 0 · missing 3(P4-I2). 다음 = P4-I2 조립·시연·측정 + 단계 5 반박 검토 R-α·R-β(동시, 고정 커밋 기준).
+- 2026-12-09 P4-I2 병합 276e1e0(D-086) — **필수 645 전부 실행·통과**(headless). 단계 5 반박 검토 `PHASE4_REVIEW.md` → 단계 6 수정 라운드 `PHASE4_STEP6_BRIEF.md`(FS · FP · FH · FT · FD). 창 모드(W1·W2)는 풀린 화면에서 Queen이 `tools/development/run_windowed_gate.sh`.
