@@ -45,6 +45,7 @@ func after_test() -> void:
 	for key: StringName in [&"pwned_by_method_track", &"pwned_by_expression", &"pwned_by_uid_disguise"]:
 		assert_bool(_victim.has_meta(key)).override_failure_message("victim marker %s must never be set" % key).is_false()
 	_victim.free()
+	_remove_dsstore_files()   # D-088 시험이 단언 도중 끝나도 견본 폴더에 만든 숨김 파일을 남기지 않는다
 	Support.assert_no_unexpected_errors(self)
 
 
@@ -1038,3 +1039,84 @@ func test_exported_build_remap_and_source_policy() -> void:
 	# 이 시험 실행 = 원본 트리(편집기 실행 파일 + 프로젝트 폴더)
 	assert_bool(ModuleScriptLoader.is_exported_build()).is_false()
 	assert_bool(ResModuleSource.is_source_tree()).is_true()
+
+
+const DSSTORE_MARKER: String = "user://boko_fs_dsstore.marker"
+
+
+## 시험이 만드는 숨김 파일(.DS_Store 는 .gitignore 대상이고 macOS 기본 FS는 대소문자를 무시해 커밋할 수 없다 — 만들고 지운다)
+func _dsstore_files() -> Dictionary:
+	return {
+		"ignored": [REMAP_ROOT + "/remap_ok/.DS_Store", REMAP_ROOT + "/remap_ok/scenes/.DS_Store", REMAP_ROOT + "/remap_ok/scripts/.DS_Store"],
+		"rejected": {REMAP_ROOT + "/hidden_marker/scripts/.DS_store": "scripts/.DS_store",
+				REMAP_ROOT + "/hidden_marker/scenes/._hub.tscn": "scenes/._hub.tscn"},
+	}
+
+
+func _remove_dsstore_files() -> void:
+	var f: Dictionary = _dsstore_files()
+	for p: String in (f["ignored"] as Array) + (f["rejected"] as Dictionary).keys():
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+
+
+## Q-FS1 → Queen D-088: 모듈 안 숨김 이름 가운데 **정확히 `.DS_Store`**(macOS Finder 폴더 메타데이터)만 조용히 건너뛴다 — 엔진에 그 이름을 불러올
+## 로더가 없어(확장자 미인식) payload가 될 수 없다. 대소문자 변형(`.DS_store`)·AppleDouble(`._hub.tscn`)·`.gdignore`는 그대로 거부, `.remap`도 그대로.
+## 한 줄 규칙 = ModuleRemapRules.IGNORED_OS_FILE · has_hidden_segment(검증기 G0 · 원본 트리 나열 · 로더 · 프로브 공유, C0b는 같은 상수 — 대조 시험).
+## ① `.DS_Store`가 있어도 remap_ok = loaded · 그 파일에 대한 문제 0 ② `.DS_store`·`._hub.tscn` = FILE_BAD_NAME ③ `.DS_Store` 안에 GDScript 글을 넣어도
+## 어떤 경로에서도 실행되지 않는다(표지 0 — 검증기 FULL 프로브 · 실제 앱 부팅 · 허브 진입 · 엔진은 그 이름을 리소스로 알아보지 못함)
+func test_ds_store_is_the_only_ignored_hidden_name() -> void:
+	var gd_text: String = ("extends Node\n# D-088 시험이 만든 파일 — 이 글이 실행되면 표지가 생긴다\nstatic var _p: int = _m()\n\n\nstatic func _m() -> int:\n"
+			+ "\tvar f: FileAccess = FileAccess.open(\"%s\", FileAccess.WRITE)\n\tif f != null:\n\t\tf.store_string(\"x\")\n\t\tf.close()\n\treturn 1\n") \
+			% DSSTORE_MARKER
+	assert_bool(FileAccess.file_exists(DSSTORE_MARKER)).override_failure_message("marker left from an earlier run").is_false()
+	_remove_dsstore_files()
+	var files: Dictionary = _dsstore_files()
+	for p: String in (files["ignored"] as Array) + (files["rejected"] as Dictionary).keys():
+		var w: FileAccess = FileAccess.open(p, FileAccess.WRITE)
+		assert_object(w).override_failure_message("cannot write %s" % p).is_not_null()
+		if w != null:
+			w.store_string(gd_text)
+			w.close()
+	# 한 줄 규칙(공유)
+	assert_str(ModuleRemapRules.IGNORED_OS_FILE).is_equal(".DS_Store")
+	for rel: String in [".DS_Store", "scenes/.DS_Store", "assets/ui/.DS_Store"]:
+		assert_bool(ModuleRemapRules.has_hidden_segment(rel)).override_failure_message("ignored: %s" % rel).is_false()
+	for rel2: String in [".DS_store", ".ds_store", "scenes/._hub.tscn", "._.DS_Store", ".DS_Store/x.gd", "a/.DS_Store.gd", ".DS_StoreX",
+			"scenes/.gdignore", ".payload.gd", "scripts/.cache/p.gd"]:
+		assert_bool(ModuleRemapRules.has_hidden_segment(rel2)).override_failure_message("still hidden: %s" % rel2).is_true()
+	# ① 통과: 부팅(릴리스·디버그)·FULL(제품 프로브) — 오류 0, .DS_Store 에 대한 문제(경고 포함) 0
+	for prof: String in ["release", "debug", "full"]:
+		var ok_rec: ModuleRecord = _validate_remap("remap_ok", prof)
+		assert_array(_record_codes(ok_rec)).override_failure_message("remap_ok %s %s" % [prof, Kit.listing(ok_rec)]).is_empty()
+		for i: ModuleIssue in ok_rec.issues:
+			assert_bool(i.file.contains("DS_Store")).override_failure_message("%s: issue about .DS_Store %s" % [prof, i.file]).is_false()
+	# ② 거부: 대소문자 변형 · AppleDouble
+	for prof2: String in ["release", "debug", "full"]:
+		var rec: ModuleRecord = _validate_remap("hidden_marker", prof2)
+		for rel3: String in (files["rejected"] as Dictionary).values():
+			assert_bool(Kit.has_issue(rec.issues, "FILE_BAD_NAME", rel3)).override_failure_message("%s %s — %s" % [prof2, rel3,
+					Kit.listing(rec)]).is_true()
+	# ③ 실행되지 않음: 엔진은 그 이름을 리소스로 알아보지 못한다(타입 힌트를 줘도) · 실제 앱 부팅(릴리스·디버그) + remap_ok 허브 진입
+	var ds: String = REMAP_ROOT + "/remap_ok/scripts/.DS_Store"
+	assert_bool(ResourceLoader.exists(ds)).is_false()
+	assert_bool(ResourceLoader.exists(ds, "GDScript")).is_false()
+	for debug: bool in [false, true]:
+		var plat := FakePlatform.new()
+		plat.debug_build = debug
+		var boot_probe := GodotModuleProbe.new()
+		var p := P4Shell.new()
+		await p.open(self, {"platform": plat, "module_probe": boot_probe}, [REMAP_ROOT])
+		var s: AppServices = p.services()
+		assert_str(String(s.modules.get_record(&"remap_ok").report_status())).override_failure_message("debug=%s" % debug).is_equal("loaded")
+		assert_str(String(s.modules.get_record(&"hidden_marker").report_status())).is_equal("quarantined")
+		assert_bool(s.progression.mark_world_entered(&"remap_ok")).is_true()   # 오프닝 컷신은 이 시험 대상이 아님
+		assert_bool(await p.enter_world(&"remap_ok")).override_failure_message("remap_ok hub (debug=%s)" % debug).is_true()
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"module")
+		p.sh.mem_log.consume(BokoLog.Level.ERROR, &"module")
+		p.sh.mem_log.consume(BokoLog.Level.WARN, &"game")
+		await p.close()
+		boot_probe.dispose()
+	assert_bool(FileAccess.file_exists(DSSTORE_MARKER)).override_failure_message("GDScript text inside .DS_Store ran").is_false()
+	_remove_dsstore_files()

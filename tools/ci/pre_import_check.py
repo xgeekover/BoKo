@@ -20,7 +20,9 @@ Godot와 어긋날 수 있는 꼴은 모두 위반으로 거부한다(fail-close
      `*.remap`(대소문자 무관 — 엔진은 `load(p)` 때 `p.remap`의 path로 **다른 파일**을 로드한다) → REMAP_FILE ·
      숨김 이름(`.`으로 시작하는 파일·폴더 — 엔진 표지 `.gdignore` 포함, 예전엔 조용히 건너뜀) → HIDDEN_FILE ·
      심볼릭 링크(파일·폴더 — 이 검사의 os.walk는 링크 폴더를 따라가지 않는데 엔진·C2는 따라간다) → SYMLINK.
-     예외는 `modules/.gitkeep`(모듈 루트 자리 표시 — 모듈 안이 아님) 하나.
+     예외는 `modules/.gitkeep`(모듈 루트 자리 표시 — 모듈 안이 아님)와, Queen D-088(Q-FS1)의 **정확히 `.DS_Store`인 파일**(macOS Finder
+     폴더 메타데이터 — 엔진에 그 이름을 불러올 로더가 없다. 조용히 건너뜀, 문제·경고 0. 대소문자 변형·`._*`·그 이름의 폴더는 그대로 위반).
+     상수 IGNORED_OS_FILE = core/domain/module/schema/module_remap_rules.gd IGNORED_OS_FILE(같은 값 — 대조 시험).
 규칙 데이터: core/data/modules/module_script_rules.json 의 `scene_rules`(MODULE_SYSTEM §3.6.2a — 부팅·FULL·이 검사가 같은 파일).
   파일이 없거나 `scene_rules`가 없으면 아래 DEFAULT_SCENE_RULES(같은 값 — 두 값이 같은지는 MT-189 시험이 본다, D-075 N-S11).
 출력: 위반마다 `PRE_IMPORT_VIOLATION <path>:<line> <code> <detail>`, 경고마다 `PRE_IMPORT_WARNING <path>:<line> <code> <detail>`,
@@ -31,6 +33,7 @@ import json
 import os
 import sys
 
+IGNORED_OS_FILE = ".DS_Store"   # Queen D-088 — ModuleRemapRules.IGNORED_OS_FILE 과 같은 값(시험이 대조)
 NATIVE_EXTS = {".cs", ".gdextension", ".dll", ".so", ".dylib", ".a", ".lib", ".framework", ".xcframework"}
 BINARY_EXTS = {".scn", ".res"}
 SCRIPT_EXTS = (".gd", ".gdc", ".cs")
@@ -692,6 +695,8 @@ def main(argv):
                 if os.path.islink(full):
                     add(rel, 1, "SYMLINK", "symbolic link (modules hold plain files only)")
                     continue
+                if name == IGNORED_OS_FILE:
+                    continue   # D-088 — 정확히 `.DS_Store`인 보통 파일만 조용히(로더 없는 이름). 링크는 위에서 위반
                 if name.startswith("."):
                     add(rel, 1, "HIDDEN_FILE", "hidden file (names starting with '.' are not allowed in modules)")
                     continue

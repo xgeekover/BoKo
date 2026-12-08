@@ -99,6 +99,18 @@
 - **CR-FS3(P4-FD — TEST_PLAN)**: §4.1 C0b 행에 새 위반 코드 `REMAP_FILE`·`HIDDEN_FILE`·`SYMLINK` 한 줄(정본 = MODULE_SYSTEM 9.5 v0.7.7).
 - C2(`tools/ci/check_scripts.gd`, 소유자 없음)는 `.remap`을 따라 로드하지만 C0b FAIL이면 파이프라인이 C1 전에 멈추므로(`ci_pipeline.py` — 실측 코드) 고치지 않았다.
 
+## 6.1 Queen Q-FS1 결정(2026-12-09 — BRIEF 번호는 Queen이 붙임) 반영 — 병합 `cafd2fe` 뒤(`git merge --ff-only main`)
+
+- 결정: 숨김 이름의 유일한 예외 = **정확히 `.DS_Store`인 파일** — 조용히 건너뜀(문제·경고 0). 대소문자 변형·`._*`·그 이름의 폴더·`.gdignore` 거부 유지, `.remap` 그대로.
+- 재현(바꾸기 전): `remap_ok`에 `.DS_Store` 둘 → 검증기 BOOT `quarantined`(`FILE_BAD_NAME` ×2) · C0b `HIDDEN_FILE` ×2(FAIL).
+- 고침: 한 줄 규칙 `ModuleRemapRules.IGNORED_OS_FILE`·`has_hidden_segment`·`is_ignored_os_file` — 검증기 G0(나열에서 조용히 뺌) · `ResModuleSource` 원시 나열·`list_directory` 나열 ·
+  훅 로더 경로 · 프로브 관문이 같은 함수. C0b는 같은 상수 `IGNORED_OS_FILE`(시험이 두 값 대조), 링크는 이름과 무관하게 `SYMLINK`.
+- 시험: `test_security.gd` `test_ds_store_is_the_only_ignored_hidden_name`(① `.DS_Store` 3개 = remap_ok 부팅 릴리스·디버그·FULL 오류 0·그 파일 문제 0 · 실제 앱 부팅 `loaded` + 허브 진입 ② `.DS_store`·`._hub.tscn` = `FILE_BAD_NAME` ③ 그 안의 GDScript 글 = 표지 0, 엔진 `ResourceLoader.exists`(타입 힌트 GDScript 포함) false) ·
+  `test_pre_import_check.gd` `test_ds_store_file_is_the_only_hidden_name_skipped`(C0b PASS 위반·경고 0 / 거부 3). `.DS_Store`는 `.gitignore` 대상·macOS FS 대소문자 무시라 견본을 커밋하지 않고 시험이 만들고 지운다(after_test에서도).
+  결과 `51 test cases | 0 failures` · 표지 0 · 남은 숨김 파일 0 · `check_layers` PASS · 저장소 C0b PASS.
+- MODULE_SYSTEM **v0.7.8**(2.1 이름 규칙 한 줄 · 변경 이력).
+- CI run **`20261208T171815Z-4fbc097-57fp`**(`--phase 4`, 깨끗한 트리): C6 `1435 test cases | 0 failures` · 필수 645 실행·통과(missing 0 · failed 0) · PENDING 0 · PI(`violations=0 warnings=0`)·L1·M1~M7·S1·G1 PASS · 남은 판정 = R3 창 모드 9뿐. R1·R2 0.
+
 ## 7. 검증
 
 - 1회차 run `20261208T163757Z-a278515-l3qi`: `FAIL failed_checks=4`(V2·V5·L1·R3) — 원인 하나 = 새 도구 `check_export_hooks.gd:75`의 `get_tree().root`(계층 규칙 R-3) → LC-T14 등 C6 실패 2. 고침 `aa904e6`(Autoload 부모에서 찾음 · `check_layers` PASS · 내보낸 빌드 실측 다시 PASS).

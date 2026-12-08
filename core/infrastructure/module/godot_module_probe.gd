@@ -246,10 +246,8 @@ func _gate_closure(path: String, module_root: String, out: Array[ModuleIssue], s
 ## = SECURITY_FORBIDDEN_FILE_TYPE. 통과 = null
 func _file_gate(path: String, module_root: String) -> ModuleIssue:
 	var rel: String = _rel(path, module_root)
-	if path.begins_with(module_root + "/"):
-		for seg: String in rel.split("/"):
-			if seg.begins_with("."):
-				return ModuleIssue.error(&"FILE_BAD_NAME", rel, "$", "hidden file %s" % rel, {"what": "hidden", "name": seg, "stage": "F"})
+	if path.begins_with(module_root + "/") and ModuleRemapRules.has_hidden_segment(rel):   # 공유 한 줄 규칙(`.DS_Store` 파일만 예외 — D-088)
+		return ModuleIssue.error(&"FILE_BAD_NAME", rel, "$", "hidden file %s" % rel, {"what": "hidden", "name": rel.get_file(), "stage": "F"})
 	var remap_path: String = path + ".remap"
 	if FileAccess.file_exists(remap_path):
 		var why: String = ModuleRemapRules.problem(path, FileAccess.get_file_as_string(remap_path), _exported)

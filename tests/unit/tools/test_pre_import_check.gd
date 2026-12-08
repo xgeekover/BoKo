@@ -204,3 +204,44 @@ func test_remap_hidden_and_linked_files_are_rejected_before_import() -> void:
 	DirAccess.remove_absolute(mod.path_join("scripts/.cache"))
 	SubprocessRunner.remove_tree(root)
 	assert_bool(DirAccess.dir_exists_absolute(root)).override_failure_message("temp root left behind").is_false()
+
+
+## Queen D-088(Q-FS1): 숨김 이름의 유일한 예외 = **정확히 `.DS_Store`인 파일**(macOS Finder 메타데이터 — 엔진에 불러올 로더가 없다) — 조용히 건너뜀
+## (위반·경고 0). 대소문자 변형 `.DS_store` · AppleDouble `._hub.tscn` · 그 이름의 폴더 `.DS_Store/` 는 그대로 HIDDEN_FILE. 상수는 제품 규칙과 같다.
+func test_ds_store_file_is_the_only_hidden_name_skipped() -> void:
+	var src: String = FileAccess.get_file_as_string("res://" + SCRIPT)
+	assert_bool(src.contains("IGNORED_OS_FILE = \"%s\"" % ModuleRemapRules.IGNORED_OS_FILE)) \
+			.override_failure_message("C0b constant must equal ModuleRemapRules.IGNORED_OS_FILE").is_true()
+	var gd_text: String = "extends Node\nstatic var _p: int = 1\n"   # 글 내용과 무관하게 건너뛴다(로드되지 않는 이름)
+	# ① 통과 루트: 모듈 루트·하위 폴더·modules/ 루트의 .DS_Store → PASS · 위반 0 · 경고 0
+	var ok_root: String = SubprocessRunner.fresh_dir("boko_fs_pre_import/ds_ok")
+	var ok_mod: String = ok_root.path_join("modules/ds_world")
+	_write(ok_mod.path_join("manifest.json"), "{\"scripts\": []}")
+	_write(ok_mod.path_join("scenes/hub.tscn"), "[gd_scene format=3]\n\n[node name=\"Hub\" type=\"Node3D\"]\n")
+	var ok_hidden: Array[String] = [ok_root.path_join("modules/.DS_Store"), ok_mod.path_join(".DS_Store"), ok_mod.path_join("scenes/.DS_Store")]
+	for p: String in ok_hidden:
+		_write(p, gd_text)
+	var ok_res: Dictionary = _run(ok_root)
+	assert_int(int(ok_res["exit"])).override_failure_message(String(ok_res["output"])).is_equal(0)
+	assert_str(String(ok_res["output"])).contains("PRE_IMPORT_CHECK RESULT: PASS violations=0")
+	assert_str(String(ok_res["output"])).contains("warnings=0")
+	# ② 거부 루트: 대소문자 변형 · AppleDouble · 그 이름의 폴더
+	var bad_root: String = SubprocessRunner.fresh_dir("boko_fs_pre_import/ds_bad")
+	var bad_mod: String = bad_root.path_join("modules/apple_world")
+	_write(bad_mod.path_join("manifest.json"), "{\"scripts\": []}")
+	var bad_hidden: Array[String] = [bad_mod.path_join("scripts/.DS_store"), bad_mod.path_join("scenes/._hub.tscn"),
+			bad_mod.path_join(".DS_Store/x.json")]
+	for p2: String in bad_hidden:
+		_write(p2, gd_text)
+	var out: String = String(_run(bad_root)["output"])
+	assert_dict(_violations(out)).override_failure_message(out).is_equal({
+		"modules/apple_world/scripts/.DS_store": ["HIDDEN_FILE"],
+		"modules/apple_world/scenes/._hub.tscn": ["HIDDEN_FILE"],
+		"modules/apple_world/.DS_Store": ["HIDDEN_FILE"],
+	})
+	for p3: String in ok_hidden + bad_hidden:
+		DirAccess.remove_absolute(p3)
+	DirAccess.remove_absolute(bad_mod.path_join(".DS_Store"))
+	SubprocessRunner.remove_tree(ok_root)
+	SubprocessRunner.remove_tree(bad_root)
+	assert_bool(DirAccess.dir_exists_absolute(ok_root) or DirAccess.dir_exists_absolute(bad_root)).is_false()
