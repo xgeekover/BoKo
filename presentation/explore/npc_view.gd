@@ -31,6 +31,7 @@ func _init() -> void:
 	body.name = "Body"
 	body.collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_NPC)
 	body.collision_mask = 0
+	body.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE   # 화면 밖 처리 중지(OFF-2) 때도 충돌은 남긴다(P4-H)
 	var shape := CollisionShape3D.new()
 	_body_shape = CylinderShape3D.new()     # 세로 원기둥 — 돌아볼 때 모서리로 보코를 밀지 않는다. 반지름은 리그 모양에 맞춘다(_fit_body)
 	_body_shape.radius = BODY_RADIUS
@@ -42,6 +43,7 @@ func _init() -> void:
 	_interactable = Interactable.new()
 	_interactable.name = "Talk"
 	_interactable.kind = &"npc"
+	_interactable.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	_interactable.position = Vector3(0.0, BODY_HEIGHT * 0.5, 0.0)
 	_interactable.interacted.connect(_on_interacted)
 	_interactable.focus_changed.connect(_on_focus_changed)

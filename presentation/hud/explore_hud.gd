@@ -1,12 +1,396 @@
 class_name ExploreHud
 extends Control
-## [P4 단계 0 스텁 — 구현 P4-H(단계 3)] 탐험 HUD `explore_hud`(UI_UX_SPEC §2.1 #14 · WF-04 — 화면 ID는 Route HUB와 겹치지 않게 Queen D-074 단계 0 목록 4로 `hub` → `explore_hud`).
-## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3).
-## args = {world_id}
-## **UIManager 화면 표·SceneManager 경로에 아직 등록하지 않는다**(등록 = 그 화면 소유자가 시험과 같은 커밋 — PHASE4_PLAN 단계 1·3).
+## 탐험 HUD `explore_hud`(UI_UX_SPEC §2.1 #14 · WF-04 §1 — P4-H 구현). 3D를 최대한 가리지 않게 화면 가장자리 띠만 쓴다.
+## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {world_id}.
+## - 위 띠: ≡ 일시정지(64) · 섬 이름 칩 · 🪙 코인 · [월드맵] 160×64(→ GameManager.open_world_map, T5). (보코 상태 👕는 P6 화면 — 숨김)
+## - 미션 추적 카드 440×88(왼쪽 위): 진행 중 미션 제목 + 스테이지 {n}/{m}, 없으면 "! NPC를 찾아봐" — 누르면 길 안내(바닥 반짝이 길) 켜기/끄기.
+## - 상호작용 말풍선: 가장 가까운 대상 위(보이는 조건 = 상호작용 조건 — PlayerController.focus_target_changed). NPC = 말하기, 물체 = 살펴보기.
+## - 조작 안내 카드 760×96(왼쪽 아래): 월드 첫 방문에만(허브가 show_controls_card) · ✕ 닫기.
+## - 허브(WorldHubController)와는 그룹으로 서로 찾는다(HUD_GROUP·WorldHubController.HUB_GROUP — 어느 쪽이 먼저 트리에 붙어도 된다).
+##   허브는 이 HUD를 통해 모달(대화·컷신·미션 패널)을 연다(open_overlay — UIManager). 컷신 동안 HUD 숨김, 끝나면 300 ms 페이드로 나타남.
+## R-14 ②: 이 폴더(presentation/hud)는 세션·레지스트리의 그 이름(월드 꺼내기)을 쓰지 않는다 — 섬 이름은 WorldManager 카드로.
+
+const HUD_GROUP: StringName = &"boko_explore_hud"
+const ICON_DIR: String = "res://assets/ui/icons/ui/"
+const BAND_HEIGHT: float = 88.0
+const EDGE: float = 16.0
+const TRACKER_SIZE := Vector2(440.0, 88.0)
+const CONTROLS_SIZE := Vector2(760.0, 96.0)
+const WORLD_MAP_SIZE := Vector2(160.0, 64.0)
+const PROMPT_SIZE := Vector2(260.0, 64.0)
+const SHOW_FADE_SEC: float = 0.3
+const KEY_FIND_NPC: String = "core.ui.status.hub_find_npc"
+const KEY_TALK: String = "core.ui.status.hub_talk"
+const KEY_USE: String = "core.ui.status.hub_use"
+const KEY_CONTROLS: String = "core.ui.status.hub_controls"
+const KEY_WORLD_MAP: String = "core.ui.hub.world_map"
+const KEY_COINS: String = "core.ui.hub.coins"
+const KEY_PROGRESS: String = "core.ui.status.hub_mission_progress"
+const KEY_STORY_REPLAY: String = "core.ui.toast.story_replay"
 
 var _services: AppServices = null
+var _ui: UIManager = null
+var _hub: WorldHubController = null
+var _world_id: StringName = &""
+var _pause: Button = null
+var _world_chip: Label = null
+var _coins: LocText = null
+var _world_map: Button = null
+var _tracker: Button = null
+var _tracker_title: Label = null
+var _tracker_progress: LocText = null
+var _controls: PanelContainer = null
+var _prompt: PanelContainer = null
+var _prompt_text: Label = null
+var _focus_id: StringName = &""
+var _show_tween: Tween = null
 
 
-func setup(services: AppServices, _args: Dictionary) -> void:
+func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
+	_world_id = StringName(String(args.get("world_id", "")))
+	_build()
+	refresh()
+
+
+func bind_ui(ui: UIManager) -> void:
+	_ui = ui
+
+
+func _enter_tree() -> void:
+	add_to_group(HUD_GROUP)
+	if _services != null and _services.events != null and not _services.events.progress_changed.is_connected(_on_progress_changed):
+		_services.events.progress_changed.connect(_on_progress_changed)
+
+
+func _exit_tree() -> void:
+	if _services != null and _services.events != null and _services.events.progress_changed.is_connected(_on_progress_changed):
+		_services.events.progress_changed.disconnect(_on_progress_changed)
+	if _hub != null and is_instance_valid(_hub):
+		_hub.unbind_ui_host(self)
+	_hub = null
+
+
+func _ready() -> void:
+	if _pause == null:
+		_build()
+	var hub: WorldHubController = get_tree().get_first_node_in_group(WorldHubController.HUB_GROUP) as WorldHubController
+	if hub != null and _hub == null:
+		hub.bind_ui_host(self)
+
+
+## 허브가 부른다(bind_ui_host) — 이 HUD가 보여 줄 허브
+func attach_hub(hub: WorldHubController) -> void:
+	if _hub == hub:
+		return
+	_hub = hub
+	if _world_id == &"" and hub != null:
+		_world_id = hub.get_world_id()
+	if hub != null:
+		var player: PlayerController = hub.get_player()
+		if player != null and not player.focus_target_changed.is_connected(_on_focus_changed):
+			player.focus_target_changed.connect(_on_focus_changed)
+	refresh()
+
+
+func detach_hub(hub: WorldHubController) -> void:
+	if _hub != hub:
+		return
+	if hub != null and is_instance_valid(hub):
+		var player: PlayerController = hub.get_player()
+		if player != null and player.focus_target_changed.is_connected(_on_focus_changed):
+			player.focus_target_changed.disconnect(_on_focus_changed)
+	_hub = null
+
+
+func get_hub() -> WorldHubController:
+	return _hub
+
+
+## 모달 열기(대화·컷신·미션 패널 — UIManager에 그 화면이 등록돼 있을 때만, 아니면 null → 허브가 대신 그린다)
+func open_overlay(screen_id: StringName, args: Dictionary) -> Control:
+	if _ui == null or not _ui.has_screen(screen_id):
+		return null
+	if UIManager.SCREENS.has(screen_id):
+		return _ui.push(screen_id, args)
+	return _ui.open_modal(screen_id, args)
+
+
+func close_overlay(screen_id: StringName) -> void:
+	if _ui == null:
+		return
+	_ui.close_modal(screen_id)
+
+
+func show_toast(key: String) -> void:
+	if _ui != null:
+		_ui.show_toast(key)
+	elif _services != null and _services.events != null:
+		_services.events.toast_requested.emit(key, {})
+
+
+## 컷신 동안 숨김 · 끝나면 300 ms 페이드(움직임 줄이기면 바로)
+func set_hud_visible(on: bool) -> void:
+	if _show_tween != null and _show_tween.is_valid():
+		_show_tween.kill()
+	if not on:
+		visible = false
+		return
+	visible = true
+	if _reduce_motion() or not is_inside_tree():
+		modulate.a = 1.0
+		return
+	modulate.a = 0.0
+	_show_tween = create_tween()
+	_show_tween.tween_property(self, ^"modulate:a", 1.0, SHOW_FADE_SEC)
+
+
+func show_controls_card() -> void:
+	if _controls != null:
+		_controls.visible = true
+
+
+func is_controls_card_visible() -> bool:
+	return _controls != null and _controls.visible
+
+
+## 섬 이름·코인·미션 추적 카드 다시 그리기
+func refresh() -> void:
+	if _pause == null:
+		return
+	var name_key: String = ""
+	if _services != null and _services.world_manager != null and _world_id != &"":
+		var card: WorldCard = _services.world_manager.get_world_card(_world_id)
+		if card != null:
+			name_key = card.display_name_key
+	_world_chip.text = name_key
+	var coins: int = 0
+	if _services != null and _services.save != null:
+		coins = _services.save.get_progress_view().get_coins()
+	_coins.set_key(KEY_COINS, {"coins": coins})
+	var track: Dictionary = tracked_mission()
+	if track.is_empty():
+		_tracker_title.text = KEY_FIND_NPC
+		_tracker_progress.visible = false
+	else:
+		_tracker_title.text = String(track["title_key"])
+		_tracker_progress.visible = true
+		_tracker_progress.set_key(KEY_PROGRESS, {"n": int(track["done"]), "m": int(track["total"])})
+
+
+## 진행 중(수락한) 미션 {mission_id, title_key, done, total} — 없으면 {}
+func tracked_mission() -> Dictionary:
+	if _services == null or _services.worlds == null or _services.missions == null or _world_id == &"":
+		return {}
+	var view: ProgressView = _services.save.get_progress_view() if _services.save != null else ProgressView.new()
+	for m: MissionDefinition in _services.worlds.list_missions(_world_id):
+		if _services.missions.mission_state(m.mission_id) != &"accepted":
+			continue
+		var done: int = 0
+		for sid: StringName in m.stage_ids:
+			if view.is_stage_completed(sid):
+				done += 1
+		return {"mission_id": m.mission_id, "title_key": m.title_key, "done": done, "total": m.stage_ids.size()}
+	return {}
+
+
+func get_tracker_button() -> Button:
+	return _tracker
+
+
+func get_world_map_button() -> Button:
+	return _world_map
+
+
+func get_pause_button() -> Button:
+	return _pause
+
+
+func get_prompt_target() -> StringName:
+	return _focus_id if _prompt != null and _prompt.visible else &""
+
+
+func _process(_delta: float) -> void:
+	_place_prompt()
+
+
+func _build() -> void:
+	if _pause != null:
+		return
+	UiBuild.full_rect(self)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 위 띠 왼쪽: ≡ · 섬 이름
+	var left: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	left.name = "TopLeft"
+	left.position = Vector2(EDGE, (BAND_HEIGHT - float(UiTokens.TARGET_MIN)) * 0.5)
+	_pause = UiBuild.button("", &"IconButton")
+	_pause.name = "Pause"
+	_pause.icon = load(ICON_DIR + "pause.svg") as Texture2D
+	_pause.tooltip_text = "core.ui.hub.pause"
+	_pause.expand_icon = false
+	_pause.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause.pressed.connect(_on_pause_pressed)
+	left.add_child(_pause)
+	var chip := PanelContainer.new()
+	chip.theme_type_variation = &"ChipPanel"
+	chip.custom_minimum_size = Vector2(0.0, float(UiTokens.TARGET_MIN))
+	_world_chip = UiBuild.label("", &"ChipLabel")
+	_world_chip.name = "WorldName"
+	_world_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	chip.add_child(_world_chip)
+	left.add_child(chip)
+	add_child(left)
+	# 위 띠 오른쪽: 코인 · 월드맵
+	var right: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	right.name = "TopRight"
+	right.anchor_left = 1.0
+	right.anchor_right = 1.0
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.offset_right = -EDGE
+	right.offset_left = -EDGE
+	right.offset_top = (BAND_HEIGHT - float(UiTokens.TARGET_MIN)) * 0.5
+	var coin_chip := PanelContainer.new()
+	coin_chip.theme_type_variation = &"ChipPanel"
+	coin_chip.custom_minimum_size = Vector2(0.0, float(UiTokens.TARGET_MIN))
+	_coins = UiBuild.loc_text(KEY_COINS, {"coins": 0}, &"ChipLabel")
+	_coins.name = "Coins"
+	_coins.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	coin_chip.add_child(_coins)
+	right.add_child(coin_chip)
+	_world_map = UiBuild.button(KEY_WORLD_MAP, &"SecondaryButton", WORLD_MAP_SIZE)
+	_world_map.name = "WorldMap"
+	_world_map.pressed.connect(_on_world_map_pressed)
+	right.add_child(_world_map)
+	add_child(right)
+	# 미션 추적 카드
+	_tracker = Button.new()
+	_tracker.name = "Tracker"
+	_tracker.theme_type_variation = &"SecondaryButton"
+	_tracker.position = Vector2(EDGE, BAND_HEIGHT + EDGE)
+	_tracker.custom_minimum_size = TRACKER_SIZE
+	_tracker.size = TRACKER_SIZE
+	_tracker.clip_contents = true
+	_tracker.pressed.connect(_on_tracker_pressed)
+	# 안쪽 = [아이콘 48][제목 / 진행] — 단추 글자·아이콘을 쓰지 않고 칸을 나눠 겹치지 않게
+	var inner: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner.offset_left = UiTokens.GAP_M
+	inner.offset_right = -UiTokens.GAP_M
+	inner.offset_top = UiTokens.GAP_S
+	inner.offset_bottom = -UiTokens.GAP_S
+	var icon := TextureRect.new()
+	icon.texture = load(ICON_DIR + "mission.svg") as Texture2D
+	icon.custom_minimum_size = Vector2(48.0, 48.0)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(icon)
+	var col: VBoxContainer = UiBuild.vbox(0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	inner.add_child(col)
+	_tracker_title = UiBuild.label(KEY_FIND_NPC, &"BodyLabel")
+	_tracker_title.name = "Title"
+	_tracker_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tracker_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(_tracker_title)
+	_tracker_progress = UiBuild.loc_text(KEY_PROGRESS, {"n": 0, "m": 0}, &"CaptionLabel")
+	_tracker_progress.name = "Progress"
+	_tracker_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_tracker_progress)
+	_tracker.add_child(inner)
+	add_child(_tracker)
+	# 조작 안내 카드(첫 방문)
+	_controls = PanelContainer.new()
+	_controls.name = "Controls"
+	_controls.theme_type_variation = &"CardPanel"
+	_controls.anchor_top = 1.0
+	_controls.anchor_bottom = 1.0
+	_controls.offset_left = EDGE
+	_controls.offset_right = EDGE + CONTROLS_SIZE.x
+	_controls.offset_top = -EDGE - CONTROLS_SIZE.y
+	_controls.offset_bottom = -EDGE
+	_controls.grow_vertical = Control.GROW_DIRECTION_BEGIN   # 내용이 커지면 위로(화면 밖으로 잘리지 않게)
+	var crow: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	var ctext: Label = UiBuild.wrap_label(KEY_CONTROLS, &"BodyLabel")
+	ctext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ctext.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crow.add_child(ctext)
+	var close: Button = UiBuild.button("", &"IconButton")
+	close.name = "Close"
+	close.icon = load(ICON_DIR + "close.svg") as Texture2D
+	close.tooltip_text = "core.ui.close"
+	close.expand_icon = false
+	close.pressed.connect(_on_controls_closed)
+	crow.add_child(close)
+	_controls.add_child(crow)
+	_controls.visible = false
+	add_child(_controls)
+	# 상호작용 말풍선(대상 위 — 화면 좌표로 따라감)
+	_prompt = PanelContainer.new()
+	_prompt.name = "Prompt"
+	_prompt.theme_type_variation = &"BubblePanel"
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.custom_minimum_size = PROMPT_SIZE
+	_prompt_text = UiBuild.label(KEY_TALK, &"BodyLabel")
+	_prompt_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt.add_child(_prompt_text)
+	_prompt.visible = false
+	add_child(_prompt)
+
+
+func _place_prompt() -> void:
+	if _prompt == null:
+		return
+	if _focus_id == &"" or _hub == null or not is_instance_valid(_hub) or not visible:
+		_prompt.visible = false
+		return
+	var p: Vector3 = _hub.get_target_bubble_position(_focus_id)
+	var cam: Camera3D = _hub.get_viewport().get_camera_3d() if _hub.is_inside_tree() else null
+	if cam == null or cam.is_position_behind(p):
+		_prompt.visible = false
+		return
+	var screen: Vector2 = cam.unproject_position(p)   # 뷰포트 2D 좌표 = 이 HUD(전체 화면, 캔버스 층 변환 없음)의 좌표
+	_prompt.visible = true
+	_prompt.position = screen - Vector2(_prompt.size.x * 0.5, _prompt.size.y + UiTokens.GAP_S)
+
+
+func _on_focus_changed(target_id: StringName) -> void:
+	_focus_id = target_id
+	if _prompt_text != null:
+		var is_npc: bool = _hub != null and _hub.get_npc(target_id) != null
+		_prompt_text.text = KEY_TALK if is_npc else KEY_USE
+	_place_prompt()
+
+
+func _on_progress_changed(_change: ProgressChange) -> void:
+	refresh()
+
+
+func _on_pause_pressed() -> void:
+	if _services != null and _services.game != null:
+		_services.game.set_overlay(GameState.Overlay.PAUSED, true)
+
+
+func _on_world_map_pressed() -> void:
+	if _services != null and _services.game != null:
+		_services.game.open_world_map()
+
+
+func _on_tracker_pressed() -> void:
+	if _hub != null and is_instance_valid(_hub):
+		_hub.toggle_guide()
+
+
+func _on_controls_closed() -> void:
+	_controls.visible = false
+
+
+func _reduce_motion() -> bool:
+	if _services == null or _services.settings == null:
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
