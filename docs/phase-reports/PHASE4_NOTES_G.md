@@ -34,7 +34,7 @@
 - `core/application/game/game_manager.gd` — T1d 시작 경로 `world_map` · 보조 `dev_unlock_active()`(월드 world_locked만 통과) · T18 HUB 실패의
   REF_ENTRY_SCENE_FAILED details = SceneManager 오류 args + reason.
 - `core/application/stage/stage_manager.gd` — 보조 필드 `allow_locked`(stage_locked만 통과 — 카드 표시는 그대로).
-- 시험: `tests/integration/module/test_module_registry_flow.gd`(새 — MT-150·155·156 · IT-MR-01~05 + ID 없는 probe 갈래 1) ·
+- 시험: `tests/integration/module/test_module_registry_flow.gd`(새 — MT-150·155·156 · IT-MR-01~05 + ID 없는 probe 갈래 1 · 첫 실행 → 첫 월드 허브 1) ·
   `tests/integration/save/test_save_load_flow.gd`(IT-SL-09·10 + ID 없는 "P3 모양" 저장 1) · `tests/integration/scene/test_scene_transition_leaks.gd`
   (LK-T02·04·07, LK-T05 화면 args 표에 P4 화면 10종 — 등록되면 같은 push/pop 20회) · `tests/integration/coding/test_execution_safety.gd`(ES-T03·T10 원형 ·
   ES-T13·T14).

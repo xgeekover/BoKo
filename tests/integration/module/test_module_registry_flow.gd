@@ -365,6 +365,26 @@ func test_r3_scriptless_scene_never_executes_on_real_tree() -> void:
 	victim.free()
 
 
+# (계획 표 밖 — P4-G 흐름) 첫 실행: 저장 없음 → T1 메인 메뉴(args first_run = true — `first_run` 화면이 등록되면 그 위에 push, P4-U) →
+# 첫 실행 마침(T4 — 화면이 부르는 흐름 요청) → 첫 등록 월드(W1) 허브. 오프닝 재생 판단(첫 진입)은 허브 쪽(P4-H — 메모 N-G16)
+func test_first_run_goes_to_first_world_hub() -> void:
+	await _open([P4Shell.W1_ROOT])
+	var s: AppServices = _p.services()
+	assert_bool(s.game.is_first_run()).is_true()
+	assert_int(_p.flow()).is_equal(GameState.Flow.MAIN_MENU)
+	assert_dict(_p.sh.scenes().get_current_route().args).is_equal({"first_run": true})
+	if _p.sh.ui().has_screen(&"first_run"):
+		assert_str(String(_p.sh.ui().top_screen_id())).is_equal("first_run")
+	var r: Result = s.game.finish_first_run()
+	assert_bool(r.ok).is_true()
+	assert_str(String((r.value as Route).world_id)).is_equal("adventure_island")
+	await _p.idle()
+	assert_int(_p.flow()).is_equal(GameState.Flow.HUB)
+	assert_str(_p.hub().get_content().scene_file_path).is_equal(W1_ENTRY)
+	assert_str(String(s.save.get_progress_view().get_last_location().get("world_id", ""))).is_equal("adventure_island")   # GM-5
+	_p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+
+
 func _gd_files(root: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var dir := DirAccess.open(root)
