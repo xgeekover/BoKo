@@ -240,16 +240,8 @@ func test_code_table_matches_the_document_and_the_implementation() -> void:
 				or src.contains("\"%s\"" % suffix)):
 			continue
 		missing.append(code)
-	# 씬 실행 데이터 6종·S-4는 P4-K의 스캐너·probe가 낸다 — 그 병합 전에는 여기서 빠진다(메모 §5). 나머지는 0이어야 한다.
-	var k_only: PackedStringArray = PackedStringArray(["SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER", "SECURITY_SCENE_METHOD_TRACK",
-			"SECURITY_SCENE_EXPRESSION", "SECURITY_SCENE_CONNECTION", "SECURITY_SCENE_PATH_ESCAPE", "SECURITY_SCENE_FORBIDDEN_TYPE",
-			"SECURITY_SCENE_FORBIDDEN_PROPERTY"])
-	var rest := PackedStringArray()
-	for c: String in missing:
-		if not k_only.has(c):
-			rest.append(c)
-		else:
-			print("MT_CODES pending(P4-K scanners) %s" % c)
+	# 씬 실행 데이터 6종·S-4 코드는 P4-K의 스캐너·probe 파일이 낸다(위 파일 목록에 들어 있다 — 66d8526 병합 뒤 대기 없음)
+	var rest: PackedStringArray = missing
 	assert_array(Array(rest)).override_failure_message("codes the implementation cannot emit: %s" % str(rest)).is_empty()
 
 

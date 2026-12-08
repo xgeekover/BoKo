@@ -1086,8 +1086,16 @@ func _check_scene_security(run: _Run) -> void:
 		var before: int = run.rec.issues.size()
 		var insp: SceneInspection = run.source.inspect_scene(path)
 		if insp != null and insp.error == null:
-			_judge_dependencies(run, rel, insp, public_core)
+			# 제품 출처(ResModuleSource — P4-K)는 의존 판정을 rule_issues(details.stage "B")로 이미 낸다 → 그대로 쓴다.
+			# 판정 없이 사실(dependency_refs)만 주는 출처(시험 대역 등)면 같은 규칙으로 여기서 판정한다(N-M05).
+			var source_judged: bool = false
+			for ri0: ModuleIssue in insp.rule_issues:
+				source_judged = source_judged or str(ri0.details.get("stage", "")) == "B"
+			if not source_judged:
+				_judge_dependencies(run, rel, insp, public_core)
 			for ri: ModuleIssue in insp.rule_issues:
+				if str(ri.details.get("stage", "")) == "B*" and not run.text_checks:
+					continue   # 텍스트 규칙(B*)은 external·디버그·FULL에서만(§3.5.4)
 				_add_unique(run, ri, rel)
 		if run.text_checks and TEXT_SCENE_EXTS.has(ext):
 			var rr: TextReadResult = run.source.read_text(path, MAX_LOCALE_BYTES)
