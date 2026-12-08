@@ -14,6 +14,7 @@
     "beta_world.mission.m01.title": "길 건너기",
     "beta_world.mission.m01.intro.1": "도와줄래?",
     "beta_world.obj.obj_sequence.title": "차례대로",
-    "beta_world.obj.obj_sequence.desc": "블록을 차례대로 놓아요."
+    "beta_world.obj.obj_sequence.desc": "블록을 차례대로 놓아요.",
+    "beta_world.stage.s01.hint.1": "앞으로 가 봐요."
   }
 }
