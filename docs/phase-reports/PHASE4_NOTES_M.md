@@ -1,6 +1,6 @@
 # Phase 4 메모 — P4-M 검증기 FULL · StageSolutionChecker · 모듈 검증 CLI (작업자 메모, 정본 아님)
 
-> **병합 가능 지점**: (작성 중 — CLI·FULL·SOLVE_CASE 묶음 커밋 해시를 여기에 적는다)
+> **병합 가능 지점**: `6f657c3`(가지 `worktree-agent-aef478e4ed8d45406` — CLI·FULL F1~F4·StageSolutionChecker·SOLVE_CASE·G0/G7/G9/G10·CR-T1 7건·MT 43개. 깨끗한 트리 CI run `20261208T104753Z-6f657c3-jgn8`: M1~M7·S1 PASS, failed 0). **W1 FULL PASS의 남은 전제 = P4-A StarRater · P4-K GodotModuleProbe·inspect_scene**(§5) — 병합 순서(A·K → M → C)대로면 M 병합 때 풀린다.
 >
 > 지시: Queen → P4-M(2026-12-08, 계획 ID 46 — PHASE4_PLAN 부록 A M 행). 읽은 것: `PHASE4_STEP2_BRIEF.md` §1~§3·§4.5, `PHASE4_PLAN.md`
 > (부록 A·B-2·C E-6·E-10·Q-P4-7·Q-P4-13), `BRIEF.md` D-071~D-076·§8, `PHASE4_SURVEY_TESTS.md` D-2·D-3, MODULE_SYSTEM §2.2·§3·§5·§9·§12,
@@ -11,11 +11,11 @@
 
 | 단계 | 상태 | 비고 |
 |---|---|---|
-| ① 검증기 FULL F1~F4 · StageSolutionChecker · CLI · 표식 줄 | 구현 | `check_modules.sh --all --profile full` → 지금 main(모듈 0) PASS `checks=157`. 견본 FULL 결과는 §4 |
-| ② E-6 SOLVE_CASE 셈 | 구현 | `test_reference_solutions.gd`(MT-120·TP-SOLVE) · `check_solvability.py`(C6 로그 셈 + `--selftest` 5사례) · 문구 3곳(TEST_PLAN §2.2 X2·§4.2 S1·§4.1 C7·ID-3, MODULE_SYSTEM §3.7) |
-| ③ G0·G7·G9·G10 연결·validate_set·CoreCatalogIndex | 구현 | WorldRegistry `get_cosmetic`·`get_achievement`은 정의 해석(P4-A 소유 `from_dict`)이 스텁이라 대기 — §6 |
-| CR-T1(P4-T 검증기 대기 7건) | 완료 | 7건 모두 `PENDING_NOW_MATCHES` 확인 → 표 3개의 `pending` 키 지움(c277003) |
-| ④ MT 시험 · MT-160~162 · U-MS-19 | 진행 중 | U-MS-19 구현(P1 시험 1개 맞춤 — N-M09) |
+| ① 검증기 FULL F1~F4 · StageSolutionChecker · CLI · 표식 줄 | 완료 | C5 `check_modules.sh --all --profile full` → main(모듈 0) M1~M7 PASS `checks=157` · S1 PASS. 견본 FULL 결과 §4 |
+| ② E-6 SOLVE_CASE 셈 | 완료 | `test_reference_solutions.gd`(MT-120·TP-SOLVE) · `check_solvability.py`(C6 로그 셈 + `--selftest` 5사례 — 변이 확인) · 문구(TEST_PLAN §2.2 X2·§4.1 C7·§4.2 S1·ID-3, MODULE_SYSTEM §3.7) |
+| ③ G0·G7·G9·G10 연결·validate_set·WorldRegistry P4 질의·CoreCatalogIndex | 완료 | `get_cosmetic`·`get_achievement` 색인은 값 객체 `from_dict`(P4-A 소유 — 지금 스텁)를 부른다(CR-M3) |
+| CR-T1(P4-T 검증기 대기 7건) | 완료 | 7건 `PENDING_NOW_MATCHES` → 표 3개 `pending` 키 지움(c277003) |
+| ④ MT 시험 · MT-160~162 · U-MS-19 | 거의 | 배정 46 중 **43 태그·통과**. 남은 3 = MT-152·153(P4-A WorldManager 카드·UnlockEvaluator) · MT-194(P4-D `strip_module_uids.py`·P4-K `inspect_scene` uid). MT-160~162는 앞당김(P5 ID) |
 
 ## 2. 만든 것 · 바꾼 것 (요약)
 
@@ -28,7 +28,13 @@
 - `tools/ci/check_solvability.py`(E-6) · 문서 MODULE_SYSTEM v0.7.5 · TEST_PLAN v0.7.12
 - 견본: `valid/alpha_world`·`beta_world` 스테이지를 G7 정본 꼴로(액터 `start` · `goals.list` · 힌트 1 · 3별 기준 해답 — 보드·par·팔레트 그대로) ·
   `p3_engine/engine_lab` s03 `expect.commands_executed` 7 → 6(제품 엔진 실측 — 해답이 명령 6개) · s08 `learning.level` 1 → 5(팔레트에 L2·L3·L5 블록) ·
-  `solvability/selftest/`(check_solvability 자기 시험 5사례)
+  `solvability/selftest/`(check_solvability 자기 시험 5사례) · 표 `structure_cases/stage_cases.json`(22사례)·`locale_cases/locale_cases.json`(12)·
+  `solvability/solvability_cases.json`(12)
+- 시험(계획 ID 43): `tests/module/test_module_loading.gd`(MT-001~004·007·009 — 002·007 = P4 변형, 원형 P5) · `test_solvability.gd`(MT-110..118 표 + MT-119
+  FlakyHeadlessRunner) · `test_reference_solutions.gd`(MT-120·TP-SOLVE) · `test_locale_completeness.gd`(MT-130..137) · `test_stage_structure.gd`
+  (MT-140..149 + presets tile_style 일치 — Q-S10) · `test_isolation_report.gd`(MT-151·154·157·158 + 코드 표 = 문서 = 구현) ·
+  `tests/integration/module/test_module_discovery.gd`(MT-005·006·008·046 — 006 = P4 변형) · `tests/unit/tools/test_module_cli.gd`(MT-160~162 앞당김 +
+  check_solvability 자기 시험 + `--list-codes`). 공용: `tests/module/module_test_kit.gd`(실물 Core 데이터 조립) · `module_case_runner.gd`(표 구동)
 
 ## 3. 정본과 다르게 한 곳 · 내가 정한 것 (N-M)
 
@@ -46,6 +52,9 @@
 - **N-M12 견본 자리**: 기준 견본 = P4-T의 `manifest_cases/sky_garden_min`을 그대로 읽어 쓴다(정본 §12.2 `base/sky_garden_min`을 따로 만들지 않음 — Q-T1을 따른다). MT-003의 `gamma_world`는 `valid/`에 디렉터리를 더하지 않고 메모리에서 beta 사본으로 만든다(`valid/`를 세는 기존 시험 `test_module_boot_fixtures`가 2개를 단언). MT-009의 `mechanic_zoo/zoo` 대신 같은 뜻의 P3 견본 `p3_engine/engine_lab`(메커닉 18종·구름 발판 wait 해답)을 쓴다. 표 시험 구동 = P4-T 구동기의 `build_sources`·`match_record`를 preload해 쓰고 검증기만 실물 Core 카탈로그·F3로 바꾼 `tests/module/module_case_runner.gd`.
 - **N-M13 외부 전제 대기 표시(pending)**: StarRater(P4-A) 병합 전 별 대조에 기대는 사례(MT-110·112, MT-001·002·009의 F3 별 부분)는 P4-T와 같은 `pending` 줄로 남긴다(대조 실패를 통과로 세지 않고 줄로 보인다 — 게이트 전 0).
 
+- **N-M14 G0의 res 출처 한계**: 제품 `ResModuleSource.list_files`(ResourceLoader.list_directory — 내보낸 빌드 호환, A1)는 **리소스로 인식되는 파일만** 준다(json·tscn·tres·png·gd 등 — `.import`·`.uid`·`.md`·`.sh`·`.py`는 안 나온다). 그래서 res 출처의 G0는 리소스 파일에 대해서만 이름·자리·금지 규칙을 본다. 리소스가 아닌 금지 파일(`.sh`·`.py`·`.dll` 등)은 `--source raw`(RawDirModuleSource — DirAccess) CLI와 CI C0b `pre_import_check.py`(P4-K)가 본다. 정본 §2.1 "list_files() 결과에 적용" 그대로.
+- **N-M15 소유 밖 수정 2건(Queen 확인 요청 Q-M3)**: ① `tests/performance/fixtures/modules/perf_worst/stages/s01.json`(P4-D 소유, D 끝남) — G7이 켜지자 실제 부팅에서 격리돼 `test_bench_runner_smoke`(P3 시험)가 깨졌다. 정본 꼴로 세 곳만: `learning.level` 1 → 5(팔레트 L2~L5 블록), 구름 `cloud_5` `solid_ticks` 2 → 1(period 2 — 늘 있는 퇴화 발판), 연료 규칙 `resource_rules.fuel` + 액터 `resources.fuel` 99(fuel_cell 8개). 보드·엔티티 수·프로그램 그대로(최악 부하 뜻 불변). ② N-M09의 P1 시험 한 단언.
+
 ## 4. 실제로 돌린 명령과 결과
 
 | 명령 | 결과 |
@@ -55,8 +64,15 @@
 | `check_modules.sh --root res://tests/fixtures/modules/valid --trust builtin`(FULL) | 같은 두 종류만(StarRater·probe 스텁) |
 | `python3 -I tools/ci/check_solvability.py --selftest tests/fixtures/modules/solvability/selftest` | `SOLVABILITY SELFTEST RESULT: PASS cases=5 failed=0` |
 | `tools/ci/run_tests.sh … --add res://tests/module`(main 병합 뒤 — P4-T 시험 포함) | 7 testcase 0 실패, CR-T1 7건 `PENDING_NOW_MATCHES` |
+| `tools/ci/run_ci.sh --phase 4`(b1a57ab+병합, 고치는 중) | run `20261208T102821Z-c277003-196k` — L1 위반 5(R-4 RegEx·var_to_str, R-16 OS.is_debug_build — 고침) · C6 실패 2: `test_bench_runner_smoke`(perf_worst 견본이 G7로 격리 — N-M15 ①) · `test_strict_json_scanner` 선형 시간(벽시계 — 따로 다시 돌려 통과, 부하) |
+| 표 시험 변이 확인: `stage_cases.json`의 MT-142 기대 코드를 바꿔 돌림 → 되돌림 | 그 사례만 `missing issue` 실패(failures=1) — 표 구동기가 실제로 대조한다(값 타입 PackedStringArray 복사 버그를 이때 잡아 고침) |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `6f657c3`, 깨끗한 트리)** | run **`20261208T104753Z-6f657c3-jgn8`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = R1(`missing=113` — 다른 작업자 ID + 내 MT-152·153·194) · R3(`not_executed=9 failed=0` — 창 모드 9개). **M1~M7 PASS(`checks=157`) · S1 PASS · R5 PASS** · V3 `files=511 errors=0` · V6 `xml=1135 static=1135` · V11 PASS · L1 `violations=0 files=548` · T1·PI PASS · G1 `dirty=False`. 내 배정 46 중 43 통과, `not_executed`·`failed`에 없음 |
+| `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` · `extract_planned_tests.py` | 0 · 0(`r2/out` 변경 없음) · `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
 
 ## 5. 외부 전제 (게이트 W1 FULL PASS에 필요한 남의 몫)
+
+- **아직 없는 내 ID 3개**: MT-152(저장 왕복·resting 카드 — WorldManager P4 카드, P4-A) · MT-153(간주 규칙 — UnlockEvaluator, P4-A. 검증기 쪽 `REF_UNLOCK_TARGET_MISSING` 경고는 구현됨) · MT-194(`strip_module_uids.py` — CR-M4, uid 풀기 — P4-K). 전제가 main에 들어오면 이어서 만든다.
+- **pending 줄(게이트 전 0)**: MT-110·112·114b(표) · MT-001·002·009의 F3 별 부분 — StarRater. MT-008은 정본 견본 `valid_hooks/hook_demo`(P4-K) 병합 뒤 그 견본으로 바꾼다(지금 = 기준 견본 + 훅 3종 선언 + FakeModuleProbe). 코드 표 시험의 `MT_CODES pending(P4-K scanners)` 7코드도 K 병합 뒤 0.
 
 - **StarRater**(P4-A — `core/domain/stage/star_rater.gd` 지금 0 반환): F3의 별 대조가 이것을 부른다(§3.7 ④). 병합 순서상 A가 먼저라 M 병합 때 풀린다.
 - **GodotModuleProbe · ResModuleSource.inspect_scene**(P4-K — 지금 not_implemented): F1 씬 로드·마커, F2 훅 스크립트, 씬 의존 판정. 스텁이면 F1이 `REF_SCENE_LOAD_FAILED`를 낸다(통과로 보이지 않게 — 정직).
@@ -69,3 +85,4 @@
 - **CR-M4 → P4-D**: MT-194(모듈 폴더 복사 uid)에 필요한 `tools/development/strip_module_uids.py`(MODULE_SYSTEM §10.1 1-b)가 없다.
 - **Q-M1**: N-M04(자산 예산 크기 출처를 `ValidationOptions`에 둔 것)를 정본 포트(ModuleSourcePort `file_size` 등)로 옮길지.
 - **Q-M2**: N-M09 무소유 P1 시험 한 단언 수정 승인.
+- **Q-M3**: N-M15 ① P4-D 견본 perf_worst 정본 꼴 정정 승인.
