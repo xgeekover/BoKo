@@ -1,11 +1,11 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.7, Phase 3 게이트 전 수정)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.8, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
 | 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
 | 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
-| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) · v0.4.2 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — WF-02·WF-04, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-2·C-8·C-9·C-11, `docs/phase-reports/PHASE3_PLAN.md` 부록 C) · v0.4.4 Queen D-057 · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058~D-065, 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 이름 인수 번역 · ⋯ 자리 · Compact 실패 패널 상한 · 구름 P6 셋 · "∞ n번째" · Q-N1·Q-N2 · D3·CR-F4·L-3 파일) · v0.4.7 Phase 3 게이트 전 수정(P3-J2(Queen 배정), 2026-12-08 — Queen D-067 CR-K2: Compact 실행 중 🔒 칩 = 기록하기 자리에 아이콘만) |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) · v0.4.2 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — WF-02·WF-04, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-2·C-8·C-9·C-11, `docs/phase-reports/PHASE3_PLAN.md` 부록 C) · v0.4.4 Queen D-057 · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058~D-065, 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 이름 인수 번역 · ⋯ 자리 · Compact 실패 패널 상한 · 구름 P6 셋 · "∞ n번째" · Q-N1·Q-N2 · D3·CR-F4·L-3 파일) · v0.4.7 Phase 3 게이트 전 수정(P3-J2(Queen 배정), 2026-12-08 — Queen D-067 CR-K2: Compact 실행 중 🔒 칩 = 기록하기 자리에 아이콘만) · v0.4.8 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: 탐험 HUD 화면 ID `explore_hud` · 컷신 대체 · 월드맵 · s02 코치 마크 · UX-H14 P4 해당 없음 · L-3 모듈 문장) |
 | 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
 | 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
 | 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
@@ -157,7 +157,7 @@ en 상한이 ko의 약 2.1~2.2배인 근거: 같은 뜻에서 영어 글자 수�
 | 11★ | `boot` | 부팅 스플래시 | — | S | `presentation/menus/boot/boot_splash.tscn` | 앱 시작 | BRAND-007·008, PERF-013 · P1 | WF-01 |
 | 12★ | `first_run` | 첫 실행(언어·별명) | — | S | `presentation/menus/first_run/first_run_screen.tscn` | 저장 없음 + 첫 실행 | SAFE-001·905, PROG-021 · P4 | WF-01 |
 | 13★ | `loading` | 로딩·전환 | — | O | `presentation/ui/overlays/loading_overlay.tscn` | 월드·스테이지 전환 | UX-R15, PERF-013·014 · P1 | WF-14 |
-| 14★ | `hub` | 탐험 HUD | — | H | `presentation/hud/explore_hud.tscn` | 월드 진입(허브) | MODE-901, PLAY-008 · P4 | WF-04 |
+| 14★ | `explore_hud` | 탐험 HUD(v0.4.8 — 화면 ID `hub` → `explore_hud`: Route `HUB`·world.json `hub`와 이름이 겹치지 않게, Queen D-074 단계 0 목록 4) | — | H | `presentation/hud/explore_hud.tscn` | 월드 진입(허브) | MODE-901, PLAY-008 · P4 | WF-04 |
 | 15★ | `dialogue` | NPC 대화 상자 | — | O | `presentation/hud/dialogue_box.tscn` | 허브 NPC 상호작용 | PLAY-009, MOD-007·008 · P4 | WF-04 |
 | 16★ | `hint_card` · `failure_panel` · `coach` · `new_block_card` · `param_popover` | 퍼즐 위 오버레이 5종 | — | O(퍼즐 안) | `presentation/hud/hint_card.tscn` 등 (§3 표) | 퍼즐 중 | PROG-018·019·021, EXEC-016·017 · P3~P6 | WF-08 |
 | 17★ | `parent_corner` | 보호자 공간 | — | S | `presentation/menus/parent/parent_corner_screen.tscn` | 메인 메뉴 👪 · 설정 | PLAY-006, PROG-022, SAFE-* · P6 | WF-11 |
@@ -229,7 +229,7 @@ flowchart TD
 | BOOT | 없음 | `boot` | — |
 | MAIN_MENU | 메뉴 배경 3D(떠 있는 섬 위 보코 idle) | `main_menu` (+ `first_run`, `settings`, `parent_corner` push) | — |
 | WORLD_MAP | 월드맵 3D(섬들) | `world_map` (+ `stage_select`, `character_status` push) | — |
-| HUB | 월드 허브 3D(탐험) | — | `hub`(explore_hud), `dialogue`·`mission_panel` 모달 |
+| HUB | 월드 허브 3D(탐험) | — | `explore_hud`, `dialogue`·`mission_panel` 모달 |
 | PUZZLE | **없음** — 퍼즐 3D는 `coding_editor`의 BoardViewport 안(§4.6, ADR-0020) | `coding_editor` | `hint_card`·`failure_panel`·`coach`·`mission_panel` |
 | RESULT | (퍼즐 유지) | `coding_editor` 위 `reward` 모달 | — |
 | PAUSED·SETTINGS(겹침) | 유지(트리 일시정지) | — | `pause` → `settings`/`learning_guide` push |
@@ -259,7 +259,7 @@ UIManager 규칙:
 | 화면 | 위아래 검은 띠 없이 3D 전체 화면(루트 뷰포트 — 허브와 같은 장면). HUD·미션 카드·조작 안내 카드는 숨기고, 끝나면 페이드 300 ms로 나타난다. 움직임 줄이기면 카메라 이동은 컷(UX-R20) |
 | 소리 없이 | 자막이 항상 나오므로 음소거로도 이야기를 안다(REQ-UI-806) |
 | 다시 보기 | 월드맵 섬 카드의 「🎬 이야기 다시 보기」(그 섬에 한 번 들어간 뒤에만 보임 — WF-03) → 그 섬 허브로 전환 후 같은 컷신을 trigger `world_intro`로 재생, 끝나면 그 허브에 머문다. 배움 노트 📒 탐험 일지에도 같은 목록(퍼즐 중에 연 배움 노트에서는 비활성 + 툴팁 "섬에서 볼 수 있어" — 퍼즐을 갑자기 떠나지 않게). 다시 보기는 진행·보상·`first_entered_at`을 바꾸지 않는다 |
-| 훅이 없거나 실패 | 컷신 훅이 없거나(W1 `hub.intro_cutscene: null`), 로드·실행 오류·시간 초과면 HookHost가 기본 처리 = **컷신 없이 바로 허브**(ARCHITECTURE §14 "기본 연출로 그냥 진행", 아이에게 오류 표시 없음). 따라서 OD-25가 "스크립트 0종"이 되면 오프닝·엔딩 이야기가 사라진다 → 그때의 대안(Core가 데이터만으로 보여 주는 "그림 카드 이야기": 정지 그림 + 자막 키 목록)은 아직 스키마가 없다 — 미결정 U-UX-20 |
+| 훅이 없거나 실패 | **v0.4.8(Queen D-074 Q-P4-9 — U-UX-20 해소)**: 데이터가 컷신을 선언했는데(`hub.intro_cutscene` 등에 `script_id`) 훅을 쓸 수 없으면(로드 실패·실행 오류(S-9)·시간 초과) HookHost가 **Core 기본 그림 카드 위에 자막 키 `<module_id>.cutscene.<script_id>.1`부터 키가 없을 때까지 차례로** 보여 준다(ARCHITECTURE §5.12.4 — 실패 경로 전용, 새 필드 없음, 아이에게 오류 표시 없음). 건너뛰기·넘기기·자막 규칙은 위와 같다. 컷신을 선언하지 않은 자리(`intro_cutscene: null`)는 컷신 없이 바로 허브 |
 
 **이어하기** — 메인 메뉴 「▶ 이어하기」 1클릭 → `progress.last_location`의 허브, 또는 퍼즐 초안(`drafts`)이 있는 스테이지에서 종료했으면 그 퍼즐로(초안 블록 그대로, 보드는 처음 자리).
 
@@ -285,7 +285,7 @@ UIManager 규칙:
 | WF-01 | `wireframes/WF-01_boot_first_run.md` | `boot`, `first_run`, `cutscene`(오프닝 이야기) | 브랜드(로고·CODE · PLAY · EXPLORE·슬로건) 노출 위치, 언어 카드 → 별명(선택, 건너뛰기 기본) → **오프닝 이야기**(W1 `hub.intro_cutscene`, 언제든 건너뛰기, 섬 카드에서 다시 보기) → W1 허브. 첫 Run까지 3분 목표 |
 | WF-02 | `wireframes/WF-02_main_menu.md` | `main_menu` | 주 행동 = 이어하기(1클릭으로 마지막 장소). "처음부터"는 메인 메뉴에 없음(보호자 공간에만) |
 | WF-03 | `wireframes/WF-03_world_map.md` | `world_map` | 3D 섬 전경형 월드맵, 잠긴 섬도 보이고 해금 조건 한 줄, 앵커 `island_1~8` |
-| WF-04 | `wireframes/WF-04_explore_hud_dialogue.md` | `hub`(탐험 HUD), `dialogue` | 가장자리 띠만 쓰는 HUD, NPC 표식 !/?/…(색+모양), 길 안내, 대화 표정 `emote` 8종 |
+| WF-04 | `wireframes/WF-04_explore_hud_dialogue.md` | `explore_hud`(탐험 HUD), `dialogue` | 가장자리 띠만 쓰는 HUD, NPC 표식 !/?/…(색+모양), 길 안내, 대화 표정 `emote` 8종 |
 | WF-05 | `wireframes/WF-05_stage_select.md` | `stage_select` | 미션별 묶음, 200×200 타일, 도전 스테이지 금테+👑 |
 | WF-06 | `wireframes/WF-06_coding_editor.md` | `coding_editor` | §4·§5·§6 요약 — 상태별 모습 표, Compact 배치, 입력·출력 |
 | WF-07 | `wireframes/WF-07_mission_panel.md` | `mission_panel` | 할 일(아이콘 칩)·보상·배우는 것, offer / 다시 보기 두 모드 |
@@ -659,7 +659,7 @@ GAME_DESIGN §4.2.2의 학습 근거(**보드 남쪽에서 북쪽을 보는 고�
 - **순서·묶음**: 카테고리 순서 motion → action → loop → condition → function → variable → math → logic(§7.2), 같은 카테고리 안은 `blocks.json` 순서. 카테고리가 2개 이상이면 묶음마다 얇은 머리(아이콘 + 이름 22 px, 높이 32 — 누를 수 없음).
 - **타일**: [아이콘][이름] 248×64(Compact 176×64, 이름 2줄 허용). 마우스를 400 ms 올리면 툴팁 = 한 줄 설명(`desc_key`) + 작은 그림(보코가 하는 동작 3프레임, 아이콘 세트에 포함).
 - **새 블록 등장**(그 블록을 처음 보는 스테이지 — 저장 `ui_state.seen_blocks`, DM-UX-04):
-  1. 스테이지가 열리면 가운데에 **새 블록 카드**(`new_block_card`, 720×480 모달): 큰 블록 그림 · 이름 · 한 줄 설명 · 보코가 그 동작을 하는 짧은 반복 그림 · [알았어! ✓](주 행동). 움직임 줄이기면 반복 그림 대신 정지 그림 3장.
+  1. 스테이지가 열리면 가운데에 **새 블록 카드**(`new_block_card`, 720×480 모달): 큰 블록 그림 · 이름 · 한 줄 설명 · 보코가 그 동작을 하는 짧은 반복 그림 · [알았어! ✓](주 행동). 움직임 줄이기면 반복 그림 대신 정지 그림 3장. 설명 문장(v0.4.8 — Queen D-074 Q-P4-17) = 스테이지 맥락 선택 키 `<module_id>.stage.<local_id>.new_block`이 있으면 그것, 없으면 블록 `description_key`(DATA_MODEL §3.2).
   2. 카드를 닫으면 블록이 팔레트 자리로 **날아 들어가고**(400 ms) 타일에 "NEW" 리본(첫 사용까지 유지).
   3. 배움 노트 블록 사전에 그 블록 카드가 생긴다(REQ-UI-010).
 - **팔레트가 길 때**: 위아래 ▲▼ 버튼(64×64) + 휠. 자동 스크롤은 하지 않는다(아이가 잃어버리지 않게).
@@ -700,7 +700,7 @@ GAME_DESIGN §4.2.2의 학습 근거(**보드 남쪽에서 북쪽을 보는 고�
 | `mission_button` · `guide_button` · `goal_chips` · `pause_button` | 상단 바 |
 | `board` · `board_actor` · `camera_buttons` | 3D 영역 · 보코 · 카메라 버튼 |
 
-코치 마크 표시: 대상 바깥을 `#1E2A3B` 60%로 어둡게, 대상은 모서리 16의 밝은 구멍 + 2 px 흰 테두리 + 숨쉬는 빛(1.2 s 주기 — 움직임 줄이기면 정지). 보코 말풍선(≤ 30자) + 손가락 그림이 끌기 경로를 1회 보여 줌. `advance_on`(DATA_MODEL)에 맞춰 넘어가고, 오른쪽 위 "건너뛰기"(64 px) 항상 있음.
+코치 마크 표시: 대상 바깥을 `#1E2A3B` 60%로 어둡게, 대상은 모서리 16의 밝은 구멍 + 2 px 흰 테두리 + 숨쉬는 빛(1.2 s 주기 — 움직임 줄이기면 정지). 보코 말풍선(≤ 30자) + 손가락 그림이 끌기 경로를 1회 보여 줌. `advance_on`(DATA_MODEL)에 맞춰 넘어가고, 오른쪽 위 "건너뛰기"(64 px) 항상 있음. **튜토리얼 단계가 실행 끝(`advance_on: run_finished`)을 기다리는 동안은 그 실행이 실패로 끝나도 실패 패널(§6.8)을 띄우지 않고 코치 마크가 다음 단계를 안내한다**(v0.4.8 — Queen D-074 Q-P4-16, GAME_DESIGN §8.4 s02의 일부러 깃발에 못 미치는 실행).
 
 ### 5.13 BlockEditor가 내는 의도(intent) — 다른 계층과의 계약 초안
 
@@ -1182,7 +1182,7 @@ presentation/ui/theme/
 |---|---|---|---|
 | L-1 | **정적 검사 — 범위는 ADR-0008 결정 6과 같다**(R2-019 정렬, 이 행이 검사 대상 목록의 정본): 아래 "표시 지점"에 넘기는 문자열 리터럴 중 **키 정규식(DATA_MODEL §3.1 `^[a-z0-9_]+(\.[a-z0-9_]+){2,}$`)에 맞지 않는 것 전부** — 언어·글자 종류·낱말 수와 무관하다(한글 문장뿐 아니라 영어 한 낱말 `"OK"`·`"Run"`·`"Back"`도 위반). 표시 지점: `.gd` — `text =`·`tooltip_text =`·`placeholder_text =`·`set_text(`·`add_item(`(ItemList·OptionButton·PopupMenu)·`set_item_text(`·`add_tab(`/`set_tab_title(`·`Label3D.text`·`RichTextLabel.text`/`append_text(`/`add_text(`·`AcceptDialog.dialog_text`/`ok_button_text`·`Window.title`·`tr(`/`tr_n(`의 인수(키가 아닌 문장을 번역 함수에 넣는 것), 그리고 `String.format()`의 틀 문자열이 리터럴 문장인 경우 / `.tscn`·`.tres` — `text`·`tooltip_text`·`placeholder_text`·`title`·`dialog_text`·`ok_button_text` 속성 값 | `tools/development/i18n_check.gd`(ARCHITECTURE §10.1) — CI C4 매 실행, 견본 검사 TEST_PLAN L10N-T04. 구현 해석(v0.4, 범위 불변): `&"…"`·`^"…"`(StringName·NodePath) 리터럴은 ID로 본다 · 속성 대입은 식의 **맨 바깥** 리터럴만(`text = tr("key").format({…})`의 사전 키·값은 표시 문자열이 아님) · 호출 규칙은 그 호출 괄호 바로 안 인수만 · `func set_text(` 같은 정의 줄은 호출이 아님 · 지역 변수 `var text = "…"`도 `text =`로 잡힌다(표시 지점 이름을 지역 변수로 쓰지 않는다) · 예외 설정 `tools/development/i18n_check_rules.json`(ADR-0008 결정 6 "검사 설정 파일") | 0건(허용 목록: 빈 문자열, 숫자·기호만(`"0"`, `"/"`, `"×"`), 개발 전용 디버그 씬·`presentation/app/debug/`. 제품명·핵심 메시지도 키 `core.brand.*`로만 넣는다) |
 | L-2 | **키 완전성**: ko·en 키 집합이 같고 값이 비지 않음 | 같은 도구 + 모듈 검증(DATA_MODEL §3.1) | 누락 0 (REQ-L10N-001·002) |
-| L-3 | **글자 수 상한**: 키 접두 → 범주 → §1.3 상한 | 도구 설정 파일 `tools/development/text_limits.json`(게임 데이터가 아님 — DATA_MODEL 변경 불필요). **v0.4.5(Queen D-065 Q10 (a))**: 이 파일을 만들고 UX-A07 시험과 P4 모듈 카탈로그 검사(MS §12.3 MT-130~137)가 **같은 표**를 읽는다(도구 몫 = P3-K). 그 전까지의 사본 = 시험 `tests/integration/ui/test_puzzle_translation_keys.gd`의 `RULES`(§1.3을 키 접두로 옮긴 것 — P3-V N-V05). 정본은 §1.3 표다. **v0.4.6(P3-K)**: 파일을 만들었다(13범주 — `format: boko.text_limits`, 위에서부터 처음 맞는 규칙, 자리표시자 2자, 상한 null = 제품명·슬로건). UX-A07은 아직 `RULES` 사본을 읽고, ID 없는 대조 시험(`tests/unit/tools/test_text_limits.gd`)이 두 사본의 내용·순서가 같은지 본다 — UX-A07이 파일을 직접 읽게 바꾸는 것은 그 시험 소유자 몫(P3-K 메모 변경 요청). **v0.4.7(Queen D-068 — CR-K1·CR-J2-3, P3-J2)**: UX-A07이 이 파일을 **직접 읽는다**. 시험 파일에 남은 `RULES` 사본은 대조 시험이 읽어서만 남아 있다(지우기 = P4 도구 작업, CR-J2-1) | 초과 0 (REQ-UI-014, UX-A07) |
+| L-3 | **글자 수 상한**: 키 접두 → 범주 → §1.3 상한 | 도구 설정 파일 `tools/development/text_limits.json`(게임 데이터가 아님 — DATA_MODEL 변경 불필요). **v0.4.5(Queen D-065 Q10 (a))**: 이 파일을 만들고 UX-A07 시험과 P4 모듈 카탈로그 검사(MS §12.3 MT-130~137)가 **같은 표**를 읽는다(도구 몫 = P3-K). 그 전까지의 사본 = 시험 `tests/integration/ui/test_puzzle_translation_keys.gd`의 `RULES`(§1.3을 키 접두로 옮긴 것 — P3-V N-V05). 정본은 §1.3 표다. **v0.4.6(P3-K)**: 파일을 만들었다(13범주 — `format: boko.text_limits`, 위에서부터 처음 맞는 규칙, 자리표시자 2자, 상한 null = 제품명·슬로건). UX-A07은 아직 `RULES` 사본을 읽고, ID 없는 대조 시험(`tests/unit/tools/test_text_limits.gd`)이 두 사본의 내용·순서가 같은지 본다 — UX-A07이 파일을 직접 읽게 바꾸는 것은 그 시험 소유자 몫(P3-K 메모 변경 요청). **v0.4.7(Queen D-068 — CR-K1·CR-J2-3, P3-J2)**: UX-A07이 이 파일을 **직접 읽는다**. 시험 파일에 남은 `RULES` 사본은 대조 시험이 읽어서만 남아 있다(지우기 = P4 도구 작업, CR-J2-1). **v0.4.8(Queen D-074 E-9)**: P4부터 UX-A07·UX-A11이 Core 카탈로그와 함께 **`res://modules/*/locales`(모듈 문장)도 열거**한다(같은 ID — 요구 확장, 모듈 키도 같은 표의 범주로) | 초과 0 (REQ-UI-014, UX-A07) |
 | L-4 | **의사 언어(pseudo-locale) `xx`**(디버그 빌드만): 모든 값을 "【Rûñ~~~】"처럼 꺾쇠로 감싸고 40% 늘린 가짜 언어(v0.4 표기 정정: 꺾쇠 `【】`·악센트는 동봉 글꼴 Pretendard가 가진 Latin-1만 — `⟦⟧`·`Ŕ`는 두 글꼴에 없음, P1-C 실측. 제품명·핵심 메시지 같은 고정 문자열은 늘리지 않은 원문 길이로 잰다 — L-5 허용 목록과 같은 생각) | 화면 순회 스크린샷(§11.2)을 `xx`로 한 번 더 | 꺾쇠 없는 글자가 보이면 하드코딩, 잘림이 보이면 길이 대응 실패 |
 | L-5 | **전환 검사**: 각 화면을 열고 ko→en 전환 후 모든 Label/Button 글자가 바뀌었는지 | GdUnit4 UI 테스트(TEST-012) | 안 바뀐 글자 0(허용 목록: 숫자, 제품명 "BoKo – Coding Adventure", "CODE · PLAY · EXPLORE") |
 | L-6 | **폰트 글자 범위**: 두 언어 카탈로그 전체 글자 ⊆ 폰트 글자 | UX-A11(§7.4) | 없는 글자 0 |
@@ -1284,7 +1284,7 @@ presentation/ui/theme/
 | UX-H11 | 실행 중 상태 변경(일시정지·포커스·언어·나가기)에서 화면이 꼬이지 않는다(§6.13, REQ-EXEC-022) | 표의 행마다 시연 |
 | UX-H12 | 참고 서비스와 같은 구도·형태가 없다(§4.9, REQ-BRAND-016·017). **v0.4.5(Queen D-065 — R-β 독자 IP 메모)**: 블록 범주 색 중 움직이기 하늘 파랑 `#4FA8FF`·변수 귤 주황 `#FF8A3D`가 참고 서비스의 같은 뜻 범주 색과 가깝다는 지적(기억에 기댄 비교 — PLAUSIBLE)도 이 대조에 넣는다. P3는 색표를 유지한다(§7.2 색각 모사 구분도 S-4 실측과 묶여 있어 하나만 바꾸면 다른 범주 구분이 흔들린다) — Phase 3 승인 때 사용자에게 알린다 | 리뷰어 2명이 참고 서비스 실제 화면과 나란히 비교 |
 | UX-H13 | 움직임 줄이기·고대비·큰 글자를 켜도 모든 화면이 쓸 수 있다 | 설정 조합 순회 |
-| UX-H14 | 보호자가 보호자 공간에서 "무엇을 배웠는지"를 1분 안에 찾는다(PLAY-006) | 어른 리뷰어 과제 |
+| UX-H14 | 보호자가 보호자 공간에서 "무엇을 배웠는지"를 1분 안에 찾는다(PLAY-006). **P4 게이트 = 해당 없음**(v0.4.8 — Queen D-074 Q-P4-4: 보호자 공간·배움 노트 화면은 일정대로 P6, P4는 일시정지 "👪 어른과 함께" 상자만) — P6 게이트에서 판정 | 어른 리뷰어 과제 |
 
 ### 11.2 자동 검사 (A) — headless `tests/integration/ui/`(C6) · 창 모드 UX-A03·A09만 `tests/ui/`(W1) + `tools/development/ui_check.gd`(제안)
 
@@ -1362,7 +1362,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | U-UX-06 | 제어 바 단축키(F1·F5~F8) 채택(REQ-UI-808 Could) | 채택 권장(비용 작음) | 사용자(Q-18) |
 | U-UX-07 | 화면 읽기 프로그램 지원 | v1 범위 밖, 레이블 키는 준비 | 사용자 |
 | U-UX-08 | Compact 레이아웃 수치(블록 6줄·팔레트 200 폭)의 실사용 적합성 | §4.4 | Phase 4 플레이테스트 |
-| U-UX-09 | 월드맵을 3D 섬 장면으로 할지 2D 일러스트 지도로 할지 | 3D(무드보드 섬 전경, 절차적 섬) — 성능 측정 후 | GAME_DESIGN · PERFORMANCE_PLAN |
+| U-UX-09 | ~~월드맵을 3D 섬 장면으로 할지 2D 일러스트 지도로 할지~~ → **해소(v0.4.8 — Queen D-074 Q-P4-8)**: **3D 절차 섬**(메뉴 배경 자산 재사용) + **등록된 월드만 그린다**(미등록 자리 표시 없음 — 섬 개수에 고정되지 않는 월드맵). "새 섬이 열렸어!"는 등록된 다음 월드가 있을 때만. 비용은 BENCH 기록 | — | Queen(완료) |
 | U-UX-10 | 영어 슬로건(Q-12) | 임시 영문안 + `TODO(Q-12)`, en 화면에서 슬로건 줄 숨김 | 사용자 |
 | U-UX-11 | 즉시 실행(Q-08, REQ-BLOCK-903) UI | 블록 "▶ 해 보기" + EXPLORED 상태 + "기록하기" 토글(CE §11, 채택 전 숨김) | 사용자 |
 | U-UX-12 | headless에서 창 크기를 지정해 Control 배치 검사를 돌릴 수 있는지 | 안 되면 UX-A03·A08도 창 모드 | Phase 1 실측 |
@@ -1373,7 +1373,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | U-UX-17 | 설정 화면에 "호환 그래픽 모드(ANGLE)" 노출(TECH_SPIKE §13) | 노출하지 않음(보호자 공간 "문제 해결" 항목으로만 — Phase 7 측정 후) | PERFORMANCE_PLAN |
 | U-UX-18 | 구름 발판(D-031) 박자 구슬 표시를 8~9세가 읽을 수 있나(§6.15) | 박자 구슬 + 상태 3가지 + 박자 칩. 안 읽히면 "다음 박자 미리 보기"(유령 구름)로 바꿈 | GAME_DESIGN · Phase 4 플레이테스트(W1 wait 스테이지) |
 | U-UX-19 | 실패 패널 위치(실패 칸 반대쪽 가장자리)가 작은 화면에서 보드를 너무 가리는가 | Compact 높이 ≤ 176, 편집 시작하면 칩으로 접힘. v0.4.5: 높이 = min(필요, 상한, 줄 수 있는 높이) + 몸통만 스크롤(§6.8 — D-059 ②·R-β B5). v0.4.6: 상한 = max(176, 머리말·단추 + 원인 문장 첫 줄 — 실측 Compact ≈ 198, Queen D-066 D2) | Phase 4 대리 점검 |
-| U-UX-20 | 컷신 훅이 없을 때(OD-25 "0종" 또는 모듈이 훅을 선언하지 않음)의 오프닝·엔딩 이야기 대체안 | 지금은 "컷신 없이 바로 허브"(§2.4). 대안 제안: Core가 데이터만으로 보여 주는 **그림 카드 이야기**(world.json에 정지 그림 `AssetRef` + 자막 키 목록, 스크립트 없음 — D-008과 무관) — 스키마는 DATA_MODEL, 내용은 GAME_DESIGN이 정해야 한다 | Queen · 사용자(OD-25) · A2 · B3 |
+| U-UX-20 | ~~컷신 훅이 없을 때(OD-25 "0종" 또는 모듈이 훅을 선언하지 않음)의 오프닝·엔딩 이야기 대체안~~ → **해소(v0.4.8 — Queen D-074 Q-P4-9)**: ARCHITECTURE §5.12.4 쪽 — 선언된 컷신 훅을 쓸 수 없을 때만 Core 기본 그림 카드 + 자막 키 차례(새 필드 없음, §2.4 표). 선언하지 않은 자리는 컷신 없이 진행 | — | Queen(완료) |
 | U-UX-21 | 끄는 동안 "틈이 벌어지는" 미리 보기(v0.4.4 §5.2)를 되살릴지(v0.4.5 — Queen D-065 Q8) | 겹쳐 그린 미리 보기(점선 윤곽 + 레일 점) — 틈을 벌리면 끌기 시작 때 잰 후보 자리가 움직여 판정이 흔들린다 | P6 사람 확인(끌기 시연) 뒤 B4 |
 | U-UX-22 | Compact 두 줄 제어 바(v0.4.5 — Queen D-059 ①) | 지금은 한 줄 + `xx` 넘침 보고 줄(§11.2 UX-A03) | 새 실제 언어를 들이기 전 P6·P7 |
 
@@ -1454,6 +1454,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-12-08 | 0.4.5 | **Queen D-065**(Phase 3 단계 6 정본 맞춤 — 결정 D-058~D-065, 반영 P3-N(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`): **실행 시각화 범위(D-065 Q9 + R-β B8)** §6.2~§6.4에 Phase 표시 — [P3] 변수 띠 실행 중 갱신(C6-6)·강조 최소 표시 250 ms(표시 전용 — VM을 기다리게 하지 않음)·단위 진행 "2/3"·반복 꼬리·고른 분기 ✔/✘ / [P6로 옮김] 몸통 흐림·"⤵ 함수 실행 중"·"다음" 점선·식 값 말풍선 "= 6"(지우지 않음 — 일정) · §5.6 변수 띠 = 모드 무관 갱신·끝난 뒤 유지·IDLE에서 비움(C6-6, R-β B2) · §5.7 「모두 지우기」 = ED-BATCH 묶음 하나·되돌리기 1칸(C6-2, R-β B4)·도구 띠 2×2·여러 개 뺌 = 편집기 말풍선(CR-F3) · §5.2 겹쳐 그린 미리 보기(Q8 a, U-UX-21) · §4.3·§4.4 제목 블록 채우기·보상 미리보기 P4·칸 너비 규칙·상태 칩 = 남는 너비·Compact 간격 16·실행 200×80(D-059·D-061)·블록 줄 간격 12·"내 코드" 제목 내용 맨 위·팔레트 ▲ 아래 띠(N-F-20)·Compact 미션 줄 말줄임 = 전문 팝오버가 있을 때만(R-β B18, §9.1 예외) · §1.5 Compact ● 기록하기 아이콘만 · §1.2 UX-R01 판정 대상 밖(Q-D1) · §1.3 범주 행(한 줄 안내·대화 상자 본문·실패 설명 접두)·자리표시자 2자·범주 없는 접두 = 실패(D-061) · §9.3 L-3 `text_limits.json`(Q10 a) · §4.6 own_world_3d 실측 결과(Q-C1)·§4.7 카메라 해석(요 방향·여백·투영 가운데 맞춤 — Q-C2d·D-060)·칸 크기 실측 기준(D-060·D-062)·`iso_low` 깊이 0.7배·소개 반짝임 = 움직임 줄이기면 고정 테두리(R-β ⑥, §7.7 행) · §6.3 발자국 번호 = 지나간 길 순서·칸마다 최근(Q11 a) · §6.4 문장 키 `core.ui.event.*`·`core.ui.rhythm.*`·꼬리표가 블록을 가리지 않음(Q15·R-β B3) · §6.8 "될 때까지 반복"(CR-A3)·실패 패널 높이 상한 + 몸통 스크롤(D-059 ②·R-β B5) · §6.9 "⚠ n" 칩·말풍선 하나씩(N-V03) · §6.15 P3 범위(R-β B7)·키 `core.debug.sense.blocked.clear.cloud`(CR-E5)·화면은 표현 기준 질의만(C6-1·C6-7) · §11.1 UX-H12 블록 범주 색 대조 · §11.2 UX-A01 `ui_aux_target`·UX-A02 변형·UX-A03 보이는 사각형(N-H14)·`xx` Compact 제어 바 보고 줄(D-059)·UX-A07·A08·A10 · §12.1 U-UX-02 부분 해소·U-UX-19·새 U-UX-21·22 · §12.4 12×12 어림 정정 · **와이어프레임** WF-06(내 코드 제목·▲ 위치·한 단계 모드 칸·Compact 미션 팝오버)·WF-08(실패 패널 높이·⚠ n)·WF-10(떠나는 항목 = 목적지 화면이 있을 때만·월드맵 키 `core.ui.menu.world_map` — D-061·D-063 CR-H2) | P3-N(Queen 배정) |
 | 2026-12-08 | 0.4.6 | **Queen D-066**(Phase 3 단계 6b 정본 마무리 — 결정 Q-L1·Q-N1·Q-N2·P3-J D1~D4, 반영 P3-K(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_J.md` CR-J4·N-J01·N-J02·N-J04·N-J08 · `PHASE3_NOTES_N.md` Q-N1·Q-N2 · `PHASE3_NOTES_K.md`): **§9.2 이름 인수 번역**(`item`·`npc` = 메커닉 id → `core.mechanic.<id>.name`, `name` = 변수·함수 id → 그림 이름 키 — 한 곳 `name_args.gd`) · **§5.7·§4.3 ⋯ 자리 = "📜 내 코드" 제목 줄 오른쪽 끝**(D1) · **§6.8·U-UX-19 Compact 실패 패널 상한 = max(176, 머리말·단추 + 원인 문장 첫 줄)**(D2 — WF-08도) · **§6.15 구름 툴팁·발밑 ⏳ 통통·3D 엷어짐 = [P6로 옮김]**(D4 — 박자 구슬·▶·4상태·박자 칩은 P3) · §6.3 "∞ n번째" = ∞ 그림 + "n번째" 글(N-J04) · §6.2~§6.4 Q-N1(조건 블록 누르면 설명·직접 스크롤 3초 쉼 = P6, 한 단계 첫 코치 말풍선 = P4) · §5.7 「모두 지우기」 잠긴 블록은 묶음에서 뺌(Q-N2) · §11.2 UX-A01 넘기는 글 영역은 누를 것 아님(D3 — 도구 규칙)·보이는 사각형(CR-F4) · §9.3 L-3 `text_limits.json` 만듦(UX-A07은 대조 시험으로 묶은 사본) | P3-K(Queen 배정) |
 | 2026-12-08 | 0.4.7 | **Queen D-067**(Phase 3 게이트 전 수정 — 결정 K-Q2·CR-K2, 반영 P3-J2(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_K.md` 결함 K-D1 · `docs/phase-reports/PHASE3_NOTES_J2.md`): **§4.4 Compact 실행 중 🔒 칩 = 기록하기 자리에 아이콘만 + 툴팁 "실행 중"(폭 64)** — 글이 붙은 칩이 기록하기보다 넓어 Compact 1280×720에서 ↷가 프로그램 영역 밖으로 밀려 잘렸다(보이는 폭 ko 54 · en 11). Regular는 아이콘 + 글 그대로 · **Queen D-068**: §9.3 L-3·§11.2 UX-A07 행 — UX-A07이 `text_limits.json`을 직접 읽는다(CR-K1, CR-J2-3) | P3-J2(Queen 배정) · Queen |
+| 2026-12-08 | 0.4.8 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록" 4·8, 반영 P4-S(Queen 배정)): §2.1 #14 탐험 HUD 화면 ID `hub` → **`explore_hud`**(Route `HUB`와 이름 충돌 해소 — §2.3 표·§3.2 WF-04 행·WF-04 제목 같이) · §2.4 "훅이 없거나 실패" = Core 기본 그림 카드 + 자막 키 차례, 실패 경로 전용(Q-P4-9) · §5.9 새 블록 카드 문장 = 선택 키 `<module_id>.stage.<local_id>.new_block` 우선(Q-P4-17) · §5.12 튜토리얼이 실행 끝을 기다리는 동안 실패 패널 없음(Q-P4-16) · §9.3 L-3 UX-A07·A11이 P4부터 모듈 문장도(E-9) · §11.1 UX-H14 = P4 해당 없음(Q-P4-4) · §12.1 U-UX-09(Q-P4-8)·U-UX-20(Q-P4-9) 해소 | P4-S(Queen 배정) |
 
 ---
 

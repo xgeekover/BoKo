@@ -1,10 +1,10 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.9, Phase 3 단계 6 도구·시험 마무리)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.10, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §14 테스트 23항목과 §13 Phase 0~8 품질 게이트를 **실행 가능한 테스트 스위트·명령·판정 규칙·증거 형식**으로 확정한다. 원문 「실행하지 않은 테스트를 통과했다고 보고하지 않는다」(§16-7)·「Phase별 품질 게이트를 통과하기 전 다음 Phase로 이동하지 않는다」(§16-10)의 **판정 기준 문서**다 |
 | 범위 | 테스트 피라미드·실행 모드·결정성 규칙, 원문 §14 전 항목 → 스위트 매핑, 다른 문서에 케이스가 없는 스위트의 케이스 목록, CI 파이프라인(로컬 스크립트), "있어야 할 테스트" 게이트, Phase 0~8 게이트 판정표, 수동 테스트·플레이테스트, 결함·회귀 관리. 성능 측정 방법론은 `PERFORMANCE_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.7.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — 계획 ID·케이스 수 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.2 Queen(Phase 2 단계 0) · v0.7.3 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 계획 ID·케이스 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.7.7 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-1·C-2·C-5·C-9·C-11·C-13·C-14·C-15, 계획 ID·케이스 수 불변) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.7.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — 계획 ID·케이스 수 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.2 Queen(Phase 2 단계 0) · v0.7.3 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 계획 ID·케이스 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.7.7 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-1·C-2·C-5·C-9·C-11·C-13·C-14·C-15, 계획 ID·케이스 수 불변) · v0.7.10 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074 E-1·E-5·E-13·부록 B-2, 계획 ID·케이스 수 불변) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-010·D-021·D-028·D-031·D-032·D-034·D-037, §8 함정), `docs/_shared/ORIGINAL_SPEC.md` §13·§14·§16, `docs/PRD.md` §4.16 TEST·§4.17 PROC·§7·§8.2, `docs/architecture/ARCHITECTURE.md` §2.4·§4.5·§6·§7·§10, `docs/architecture/DATA_MODEL.md` §7.5·§7.7·§11·§12, `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/coding-system/CODING_ENGINE.md` §13(단위 테스트 241), `docs/module-system/MODULE_SYSTEM.md` §9·§10.3·§12(모듈 테스트 162), `docs/_shared/review/ARCH_REVIEW.md`(R3 독립 검토 — 회귀 §3.17), `docs/_shared/review/FIX_ROUND_2.md`(QD-11~15), `docs/game-design/GAME_DESIGN.md` §7, `docs/game-design/UI_UX_SPEC.md` §11, ADR-0002, **ADR-0021**(CI·"있어야 할 테스트" 게이트), **ADR-0022**(성능 측정), **ADR-0023**(게이트 판정 값·판정 불가 처리), `docs/quality/PERFORMANCE_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-TEST 전부(원문 §14 23항목·자동화·디렉터리·해상도·저사양 + 901·902), REQ-PROC의 진행 규칙(원문 §13 머리·§15·§16·§18)·P0~P8 게이트 판정 방법·901~904, REQ-PLAT-902 — **개별 ID는 부록 A**(넓은 범위 표기는 인용으로 치지 않으므로 여기 다시 적지 않는다) / 공동: REQ-MOD-911(MS), REQ-PROC-124·172~174(PP), REQ-PERF-009·017(PP — CPU/GPU 모니터링 게이트 연결), REQ-UI-020·021·022, REQ-PLAY-016~020, REQ-SAFE-001·802. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -288,13 +288,13 @@
 | RW-T05 | `test_replay_with_new_stars` | 이전 best 1 → 이번 3 | per_new_star × 2 = coins 10 / xp 10, `first_clear false`, `new_stars 2` |
 | RW-T06 | `test_replay_without_new_stars` | 이전 3 → 이번 3 | replay: coins **0**, xp **2** |
 | RW-T07 | `test_replay_fewer_stars_keeps_best` | 이전 3 → 이번 1 | replay 보상, `new_stars 0`, 진행 적용 후 `best_stars` 3 유지 |
-| RW-T08 | `test_persistence_bonus_once` (**조건부** — GAME_DESIGN DM-GD-04 채택 시) | 첫 성공 전 실패 ≥ 1 / 두 번째 성공 | xp +5 한 번 / 없음 |
+| RW-T08 | `test_persistence_bonus_once` (조건부 → **채택** — 끈기 보너스 D-073, `tests/plan_decisions.json` adopted) | 첫 성공 전 실패 ≥ 1 / 두 번째 성공 | xp +5 한 번 / 없음 |
 | RW-T09 | `test_mission_complete_bonus_once` | 미션 마지막 스테이지 첫 성공 / 다시 성공 | +20 코인 +30 XP / 없음 |
 | RW-T10 | `test_world_complete_bonus_once` | 도전 포함 모든 스테이지 첫 충족 / 그 뒤 | +100 +150 + 월드 꾸미기 1 / 없음 |
 | RW-T11 | `test_achievement_reward_added` | 업적 새로 충족(보상 있는 것) | `achievements`에 ID, 보상 합산 |
 | RW-T12 | `test_owned_cosmetic_not_regranted` | 이미 가진 꾸미기가 보상 | `items`에 없음, 코인 환산 없음 |
 | RW-T13 | `test_level_boundaries` | XP 0→35 / 정확히 16 / 3040 / 3100 | Lv 1→2 / Lv 2 / Lv 20 / Lv 20(최대 유지) |
-| RW-T14 | `test_stage_coins_once_per_entity` (**조건부** — DM-GD-02 채택 시) | 성공 실행에서 코인 2개 지나감 / 같은 스테이지 재성공 / 실패 실행 | +2 / +0 / +0 |
+| RW-T14 | `test_stage_coins_once_per_entity` | 성공 실행에서 코인 2개 지나감 / 같은 스테이지 재성공 / 실패 실행 | +2 / +0 / +0 |
 | RW-T15 | `test_stage_rewards_override_core_defaults` | 스테이지 `rewards.first_clear {coins:15}` | 15 사용 |
 | RW-T16 | `test_unlocked_lists` | `robo_factory`의 `world.json` 해금 조건을 처음 충족시키는 W1 스테이지 성공(조건은 데이터에서 읽음 — GAME_DESIGN §7.1, QD-7로 s11 하나에 묶지 않음) / 그 성공 스테이지의 다음 스테이지 | `unlocked.worlds`에 `robo_factory`, `unlocked.stages`에 다음 스테이지 |
 | RW-T17 | `test_calculate_is_pure` | 같은 입력 2회 | 동일 결과, 입력 불변 |
@@ -391,7 +391,7 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | ID | 이름 | 입력 | 기대 |
 |---|---|---|---|
 | IT-SL-01 | `test_progress_round_trip_through_rebuild` | W1 s01~s03를 기준 해답으로 진행(실제 `FileSaveStorage`, 테스트 루트) → 서비스 폐기 → 같은 루트로 다시 조립 | 별·코인·XP·미션·초안·업적·통계 동일 |
-| IT-SL-02 | `test_screen_state_restored_on_continue` | `last_location {adventure_island, NpcPip}`, 설정 `locale en`·`ui_scale 1.25` | "이어 하기" → 그 허브·그 마커, 언어·배율 적용 |
+| IT-SL-02 | `test_screen_state_restored_on_continue` | `last_location {adventure_island, NpcLumi}`(W1 NPC 마커 — `adventure_island.md` §2.2·§3, v0.7.10 정정), 설정 `locale en`·`ui_scale 1.25` | "이어 하기" → 그 허브·그 마커, 언어·배율 적용 |
 | IT-SL-03 | `test_draft_restored_on_stage_enter` | 초안이 있는 스테이지 진입 | 프로그램 `to_dict()` = 저장된 초안 |
 | IT-SL-04 | `test_quit_request_saves_synchronously` (창 모드) | `NOTIFICATION_WM_CLOSE_REQUEST` | 종료 전 저장 파일 갱신(수정 시각) |
 | IT-SL-05 | `test_corrupt_primary_recovered_end_to_end` | 디스크의 `slot_1.json` 깨뜨림 | 부팅 → bak 사용, 보호자용 토스트 이벤트, 손상본 보관 |
@@ -601,11 +601,11 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 |---|---|---|---|---|
 | CT-T01 | `test_board_size_per_world` | 보드 가로·세로: `adventure_island` 3×3 ~ **8×8**, 그 밖 월드 5×5 ~ **12×12**(GAME_DESIGN §4.2.1, BRIEF D-038) | 모든 스테이지가 범위 안, 위반마다 `stage_id`·크기를 실패 메시지에 | REQ-WORLD-905 |
 | CT-T02 | `test_height_range_per_world` | 칸 높이 `h`: W1 0~2, W2~W4 0~4(GAME_DESIGN §4.2.1) | 범위 밖 칸 0 | REQ-WORLD-905 |
-| CT-T03 | `test_stage_count_per_world` | `stage_list` 길이: W1 12 · W2 10 · W3 10 · W4 12(D-038 기본안 — OD-18 결정 전까지 기본안 값, 결정되면 표 갱신) | 표와 같음, 합 = C7 S1 스테이지 수 | REQ-WORLD-902·904 |
-| CT-T04 | `test_intro_stage_has_block_slack` | 개념 도입·연습 스테이지는 `palette.max_blocks ≥ par.blocks + 2`(Queen QD-7 — ★★ 여유와 같게, 개념 강제는 `block_limits`로). 도입·연습 스테이지 목록은 표의 `intro_stages`(월드 파일 스테이지 표 "역할" 열에서 옮김 — 스테이지 JSON에 역할 필드가 생기면 그것을 읽음) | 위반 0, `max_blocks` 없음은 통과 | REQ-WORLD-016, REQ-PROG-905 |
+| CT-T03 | `test_stage_count_per_world` | `stage_list` 길이: W1 12 · W2 10 · W3 10 · W4 12(OD-18 결정 D-072 — 44개) | 표와 같음, 합 = C7 S1 스테이지 수 | REQ-WORLD-902·904 |
+| CT-T04 | `test_intro_stage_has_block_slack` | 개념 도입·연습 스테이지는 `palette.max_blocks ≥ par.blocks + 2`(Queen QD-7 — ★★ 여유와 같게, 개념 강제는 `block_limits`로). 도입·연습 스테이지 목록은 표의 `intro_stages`(v0.7.10 — Queen D-074 E-5: 월드 파일 스테이지 요약 표의 "종류"·"개념 · 새 블록" 열로 정한다 — W1 목록은 콘텐츠 작업자가 정하고 근거 한 줄을 GAME_DESIGN에 둔다. 스테이지 JSON에 역할 필드가 생기면 그것을 읽음) | 위반 0, `max_blocks` 없음은 통과 | REQ-WORLD-016, REQ-PROG-905 |
 | CT-T05 | `test_new_blocks_per_stage` | 한 스테이지에 처음 나오는 팔레트 블록(그 월드·앞 월드의 앞 스테이지 팔레트에 없던 것)은 **1개**, 불가피하면 2개 + 표 `two_new_blocks_reason[stage_id]`에 사유(QD-7, GAME_DESIGN §5.1 원칙 1) | 3개 이상 0, 2개인데 사유 없음 0 | REQ-WORLD-016 |
 | CT-T06 | `test_first_stages_end_on_goals_met` | W1 s01·s02는 `goals.evaluate = on_goals_met`(목표 달성 즉시 성공 — QD-7, R2-012) | 둘 다 `on_goals_met` | REQ-PROG-904 |
-| CT-T07 | `test_next_world_unlock_not_single_gate` | 다음 월드 해금 조건이 앞 월드의 **특정 스테이지 하나의 완료에만** 묶이지 않는다(QD-7 — 문지기 급경사 완화, 형식은 GAME_DESIGN §7.1이 정한 것을 표 `unlock_rule`로 옮겨 대조). 도전 스테이지(`kind: challenge`)는 해금 조건에 들지 않는다(D-019) | `world.json` `unlock` = 표, 도전 스테이지 참조 0 | REQ-PROG-002·003, REQ-WORLD-901 |
+| CT-T07 | `test_next_world_unlock_matches_table` | 다음 월드 해금 조건이 **표 `unlock_rule`과 같고**(GAME_DESIGN §7.1이 정한 것 — W2 = W1 s10 단일 해금, QD-7 문지기 급경사 완화는 s10 위치로) **도전 스테이지(`kind: challenge`)를 참조하지 않는다**(D-019). v0.7.10(Queen D-074 E-5): 이름·규칙 문구를 GAME_DESIGN §7.1과 맞춤(옛 이름 `…_not_single_gate` — "특정 스테이지 하나에 묶이지 않는다"는 s10 단일 해금과 어긋났다). P4 = 견본 `robo_factory` 해금 조건(§5.7 변형 — 공허 통과 금지) | `world.json` `unlock` = 표, 도전 스테이지 참조 0 | REQ-PROG-002·003, REQ-WORLD-901 |
 | CT-T08 | `test_content_rules_table_covers_modules` | `content_rules.json`의 module_id 집합 ⊆ 열거한 모듈, 출시 4개 월드는 모두 표에 있음 | 표와 모듈 목록 일치(새 모듈은 경고) | REQ-MOD-901 |
 
 
@@ -764,7 +764,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 
 ## 5. "있어야 할 테스트가 있는가" 게이트 (C8 — ADR-0021)
 
-녹색 결과는 "**있는** 테스트가 통과했다"일 뿐이다. 계획 문서가 약속한 테스트(CODING_ENGINE §13의 241개, MODULE_SYSTEM §12.3의 162개, 이 문서 §3의 케이스, UI_UX_SPEC §11.2 UX-A01~A11)가 **실제 소스에 있고, 이번 실행에서 돌았고, 통과했는지**를 기계적으로 대조한다.
+녹색 결과는 "**있는** 테스트가 통과했다"일 뿐이다. 계획 문서가 약속한 테스트(CODING_ENGINE §13의 241개, MODULE_SYSTEM §12.3의 163개, 이 문서 §3의 케이스, UI_UX_SPEC §11.2 UX-A01~A11)가 **실제 소스에 있고, 이번 실행에서 돌았고, 통과했는지**를 기계적으로 대조한다.
 
 ### 5.1 테스트 ID 표기 규칙 (테스트 코드 작성자가 지킨다)
 
@@ -842,10 +842,21 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | ID | 원형 입력 | 원형 재실행 Phase | 상태 |
 |---|---|---|---|
 | IT-SL-01 | W1 s01~s03 기준 해답으로 진행(코딩 엔진 + W1 콘텐츠) | P4 | P1 변형 실행(Q-E2) — 견본 모듈 흐름·초안·설정 → 다시 조립 → 저장·설정 문서 전체 동일. 별·코인·XP·미션·업적·통계를 **바꾸는** 공개 경로가 P1에 없어 기본값끼리만 같음 |
-| IT-SL-02 | `last_location {adventure_island, NpcPip}` + "이어 하기" → 그 허브·그 마커 | P4 | P1 변형 실행(Q-E2) — 견본 `last_location`·설정 en·`ui_scale` 1.25 → 실제 셸로 다시 조립 → en 적용·`last_location` 복원·**배율: 창 1920×1080(자동 1.0)으로 부팅해 배율 = 1.25(상수)**(v0.7.1 수정 라운드 B-12 — headless 창은 엔진이 1280×720으로 되돌리므로 `UIManager.window_size_override`로. 1280×720이면 자동이 이미 1.5라 저장 값이 적용되든 말든 같아 구별하지 못했다). 「이어하기」·T3 → 허브는 P4(P1에는 진행 기록을 만드는 공개 경로가 없다 — Queen Q-E7) |
+| IT-SL-02 | `last_location {adventure_island, NpcLumi}` + "이어 하기" → 그 허브·그 마커 | P4 | P1 변형 실행(Q-E2) — 견본 `last_location`·설정 en·`ui_scale` 1.25 → 실제 셸로 다시 조립 → en 적용·`last_location` 복원·**배율: 창 1920×1080(자동 1.0)으로 부팅해 배율 = 1.25(상수)**(v0.7.1 수정 라운드 B-12 — headless 창은 엔진이 1280×720으로 되돌리므로 `UIManager.window_size_override`로. 1280×720이면 자동이 이미 1.5라 저장 값이 적용되든 말든 같아 구별하지 못했다). 「이어하기」·T3 → 허브는 P4(P1에는 진행 기록을 만드는 공개 경로가 없다 — Queen Q-E7) |
 | IT-SL-03 | 초안이 있는 스테이지 진입(퍼즐 화면) | P3·P4 | P1 변형 실행(Q-E2) — 견본 스테이지 초안 → 다시 조립 → T7 → 세션 프로그램 `to_dict()` = 초안. 퍼즐 화면 표시는 원형에서 |
 | IT-LO-03 | 실행 중 언어 전환(코딩 엔진 실행) | P3 | P1 변형 실행(Q-E2) — "실행 중" = 시험 씬이 프레임마다 도는 중 + 열린 StageSession. 명령열·실행 결과는 원형에서 |
 | IT-LO-06 | 화면 19종 순회 ko·en(창 모드) | P3·P4·P6 | P1 변형 실행(Q-E2) — Phase 1에 있는 화면·상태 13가지 × ko·en, 실제 창. 나머지 화면은 그 화면이 생기는 Phase마다 |
+
+
+**변형 실행 기록(Phase 4 — 원형 P5, v0.7.10 Queen D-074 부록 B-2)** — 실제 모듈 4개·W2가 입력인 P4 ID는 `PHASE_EXCEPTIONS`로 P5에 옮기지 않고(그것은 P4 요구 축소) P4에 **변형**으로 실행한다. 요구 축소가 아니다. 견본은 `tests/fixtures/modules/p4_*/`, 공개 API만(VR-2), 파일 머리 주석 `P4 변형 — 원형은 P5`. P5에서 원형으로 다시 실행한다(VR-4). MT-120("케이스 수 = 전체 스테이지 수" 열거)은 P4에서 W1 12로 같은 단언이 성립하므로 변형 표시가 없다.
+
+| ID | 원형 입력 | P4 변형 입력 | 원형 재실행 Phase |
+|---|---|---|---|
+| MT-002 · MT-006 · MT-007 · MT-150 | 실제 모듈 4개(`module_filter` 4번 · 하나씩 뺀 4구성) | 실제 W1 + `tests/fixtures/modules/valid/*`를 더한 루트, 같은 공개 경로 | P5 |
+| RW-T16 · IT-SM-08 | `robo_factory` world.json 해금 조건 | 견본 `tests/fixtures/modules/p4_*/robo_factory`(world.json 해금 = GAME_DESIGN §7.1 그대로, 스테이지 1~2) | P5 |
+| IT-MR-02 · IT-MR-03 · LK-T04 | W1 ↔ W2 진입·왕복 | 실제 W1 ↔ 견본 robo_factory | P5 |
+| SCN-04 | 새 저장 → W1 12 → 월드 완료 · W2 열림 | W1 12 스테이지 = 원형, "W2 열림"만 견본 robo_factory 카드 상태로 | P5 |
+| CT-T07 · CT-T08 | W2~W4 world.json · 출시 4개 월드 모두 표에 | CT-T07 = 견본 robo_factory 해금 조건(공허 통과 금지), CT-T08 "4개 월드 모두 표에" 부분 = 변형(W1 행만) | P5 |
 
 ---
 
@@ -1133,7 +1144,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | U-TP-08 | headless에서 창 크기를 지정해 Control 사각형 검사(UX-A03·A08)를 돌릴 수 있는지(UI_UX U-UX-12) | 안 되면 창 모드 W1로 | Phase 1 |
 | U-TP-09 | 씬 러너 `simulate_frames`가 headless에서 트윈을 결정적으로 진행시키는지(IT-CE의 전제) | Phase 1 실측, 안 되면 IT-CE를 창 모드로 | Phase 1 |
 | U-TP-10 | GdUnit4 매개변수 테스트(스테이지별 케이스)의 XML testcase 이름 형식 | Phase 1 실측 후 R3·S1 파서 확정 | Phase 1 |
-| U-TP-11 | 조건부 케이스(INST-T01·T02, RW-T08·T14)의 채택 — D-018 즉시 실행, GAME_DESIGN DM-GD-02·04 | `pending`(요구하지 않음) | 사용자·B3 |
+| U-TP-11 | ~~조건부 케이스(INST-T01·T02, RW-T08·T14)의 채택 — D-018 즉시 실행, GAME_DESIGN DM-GD-02·04~~ → **해소**: INST-T01·T02 채택(D-055 OD-15) · RW-T08 채택(D-073 끈기 보너스 — `tests/plan_decisions.json` adopted) · RW-T14는 조건부가 아니다(DATA_MODEL §11.1 규칙 8 반영됨 — v0.7.10 Queen D-074 E-1, 이름 칸 "조건부" 삭제) | — | 사용자(완료) |
 | U-TP-12 | 게이트 검사 산출물 보관량(`docs/phase-reports/evidence/`에 XML 전체를 둘지) | 요약 4파일 + XML, 로그는 해시만 | Queen |
 
 ### 9.2 브리프 변경 제안 (Queen 검토)
@@ -1177,6 +1188,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-07 | 0.7.7 | **Phase 3 착수 계약**(Queen D-056 — `docs/phase-reports/PHASE3_PLAN.md` 부록 C, 반영 P3-S(Queen 배정)): **C-1** §3.14 SCN-03 이름 칸 `(창 모드)`(SCN-01·02와 같게 — 추출 모드 windowed) · **C-2** §2.2 X10 위치 headless `tests/integration/ui/`·창 UX-A03·A09 `tests/ui/`, 이름 = UI_UX_SPEC §11.2 "이름" 열 · **C-5** §3.1 SC 입력 `AttemptFacts`·SC-T11 기대 = `null` · **C-9** §3.13 PB-T10 편집 중 `high` = 매 프레임 · **C-11** X10 UX-A03 P3·P4 조합 = P4 부분집합 · **C-13** §3.10 PS-T08 = `addons/**`+`assets/**` 전체, THIRD_PARTY 표 행 또는 "자체 제작" 목록(경로 접두어) · **C-14** PB-T07 C6 100회·측정 1,000회·직전 값 `build/perf/` · **C-15** §4.1 P3 C6·W1 타임아웃 = 단계 6 실측 × 5 · **D-047 재결정** §4.1 C4·§4.2 T1 gdlint·gdformat 켜지 않음 유지(P7 경고 전용 재검토). 계획 ID·케이스 수 불변(추출 656 — R4) | P3-S(Queen 배정) |
 | 2026-12-07 | 0.7.8 | **Queen D-057**(단계 0 검토 결정, 반영 P3-S(Queen 배정)): §1.4 `RecordingRig extends FakeRig`(CR-16), P3 대역(ProgramBuilder·BoardFixtures·RecordingPresenter·ScriptedWorld) API 정본 = CODING_ENGINE v0.4.1 §13.0(CR-12~15). 계획 ID·케이스 수 불변 | P3-S(Queen 배정) |
 | 2026-12-08 | 0.7.9 | **Queen D-064·D-065·D-066 — Phase 3 단계 6b**(반영 P3-K(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_K.md`): §4.1 C6 타임아웃 2100 → **2400 s**(CR-M5·C-15 — `tools/ci/ci_pipeline.py` `TIMEOUTS["C6"]`·`tools/ci/run_tests.sh` 기본값과 같은 커밋, W1 1200 s는 잠금 풀린 화면 실측 뒤) · C6 행 분석기 파이썬 시험 수 24(D-REQ5) · §3.11 LC-T16에 R-14 ② 편집기·HUD의 `get_world` 금지 견본 한 쌍(같은 ID — C6-7, P3-L 변경 요청 2) · §3.4 IT-CE 프레임 진행 = `simulate_frames` 또는 같은 Tween·tick을 `FakeClock` + `custom_step`으로(CR-G3) · §3.13 PB-T07 = BENCH-07 방법 v2(tick 루프만 + 최악 보드 forever — VM-P5, 직전 값 비교는 같은 방법끼리) · PB-T10 움직임 줄이기 분기(SV-2 ② — P3-N CR-N3) · 부록 REQ-PROC-123 UX-A10 = BoardFrame·실측 칸 기준(P3-N CR-N2). 계획 ID·케이스 수 불변(추출 656 — 전·후 비교) | P3-K |
+| 2026-12-08 | 0.7.10 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 B-2·C E-1·E-5·E-13, 반영 P4-S(Queen 배정) — 계획 ID·케이스 수 불변(추출 656·R4 pass), 이름·문구·Phase 표기만): **E-1** §3.2 RW-T14 이름 칸 "조건부" 삭제(필수 유지 — 문서 정리, 축소 아님) · RW-T08 = 채택(D-073) · §9.1 U-TP-11 해소 · **E-5** §3.15 CT-T03 = OD-18 결정 44개(D-072) · CT-T04 도입 스테이지 목록 = 월드 표 "종류"·"개념 · 새 블록" 열 · **CT-T07 이름 `test_next_world_unlock_not_single_gate` → `test_next_world_unlock_matches_table`**, 규칙 = 표 `unlock_rule`과 같음 · 도전 스테이지 참조 0(GAME_DESIGN §7.1 s10 단일 해금과 맞춤) · **E-13** §5 머리 MODULE_SYSTEM §12.3 162 → 163개 · IT-SL-02(§3.7·§5.7) 입력 마커 `NpcPip` → W1 NPC 마커 `NpcLumi` · **부록 B-2** §5.7 P4 변형 실행 표(MT-002·006·007·150 · RW-T16 · IT-SM-08 · IT-MR-02·03 · LK-T04 · SCN-04 · CT-T07·T08 — 원형 P5) | P4-S(Queen 배정) |
 
 ---
 

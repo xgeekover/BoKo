@@ -1,4 +1,4 @@
-# WF-04 탐험 HUD(`hub`) · NPC 대화 상자(`dialogue`)
+# WF-04 탐험 HUD(`explore_hud` — v0.4.8 화면 ID 정정, Queen D-074) · NPC 대화 상자(`dialogue`)
 
 | 항목 | 내용 |
 |---|---|

@@ -1,10 +1,10 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.3, Phase 3 단계 6 정본 맞춤)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.4, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §7이 "가장 중요한 확장성 요구사항"이라고 한 **Plug & Play 월드 모듈**의 생명주기·검증·격리·등록·로드·다국어·단독 실행·검증 CLI·새 월드 추가 절차·모듈 테스트를 Phase 1~5 구현의 계약으로 확정한다 |
 | 범위 | 절차·규칙·오류 코드·API 시그니처. **스키마(필드·타입)는 `DATA_MODEL.md`가 정본**이며 여기서는 절 번호로 인용만 한다. 블록·메커닉의 실행 의미는 `CODING_ENGINE.md`(B1), 스테이지 수치·월드 내용은 `GAME_DESIGN.md`(B3), 화면 표시는 `UI_UX_SPEC.md`(B4), 테스트 실행 계획은 `TEST_PLAN.md`(B5)가 정한다 |
-| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) · **Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 코드 이름·개수·케이스 수 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`: v0.7.2) |
+| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) · **Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 코드 이름·개수·케이스 수 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`: v0.7.2) · **Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074, 코드 이름·개수 157·케이스 수 163 불변: v0.7.4) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-008 개정·D-009·D-012·D-022·D-029·D-030·D-031·D-033·D-034, §5, §8), `docs/_shared/ORIGINAL_SPEC.md`(§4.1-C, §6 끝, §7, §14 Module Test), `docs/architecture/DATA_MODEL.md` v0.3(§1·§2·§3·§6·§7·§8·§9·§13), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§3.3·§4.2·§4.5·§5.5·§5.7·§5.9·§5.12·**§5.13**·§6.1·§6.2·§7.3·§10·§11.2·§13), `docs/architecture/TECH_SPIKE_REPORT.md`(§6·§7·§8), `docs/coding-system/CODING_ENGINE.md`(§2.8 모듈 검증기와의 계약·§4 ProgramValidator·§6.7·§7.1·§8·§12) + `blocks.catalog.json`(30블록), ADR-0002·ADR-0006·ADR-0008·ADR-0011, 이 문서의 ADR-0015·ADR-0016·ADR-0017, 예제 `docs/module-system/examples/` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: 모듈 영역 REQ-MOD 전부(001~048, 901~911 — ID별 절은 부록 A), REQ-WORLD-018, REQ-TEST-010·013~018·902(모듈 부분), REQ-PROC-009·104 / **부 담당**: REQ-WORLD-001·004·007·010·013·903, REQ-L10N-001·002·901·902·903, REQ-ARCH-001·009·010·011, REQ-PROC-151~154, REQ-SAFE-801·901 / 절마다 머리에 다시 적는다. Must REQ별 다루는 절 = 부록 A(REQ 추적표) |
 | 반영한 BRIEF | D-008 개정(Optional Scripts 조건부 실행 → §6), D-009(발견·격리 → §1·§4), D-012(모듈 `locales/` → §7), D-021(기준 해답 → §3.7), D-022(semver → §5.4), D-023(외부 링크·네트워크 없음 → §3·§13), D-026(실패 압박 완화 → §4.4), D-029(Autoload `App` 하나 → §5·§8), D-030(씬 스크립트 금지·unlock은 world.json → §2·§3.6), **D-030 개정(v0.4 — 실행 가능한 데이터 금지 → §3.6.2·§3.6.2a·§6.1, Queen QD-14)**, §8 스파이크 함정 전부(R3 실측 포함 — E-12) / **v0.5**: R3 재검증 실측 R3-E4·E5(`ext_resource`는 uid가 path보다 우선 → §3.6.2 ①·②-2·④·⑤·⑥, E-14~E-16) |
@@ -200,9 +200,9 @@ modules/<module_id>/                 # 디렉터리 이름 = manifest.module_id 
 | 순서(`world.map.order`) | `module_id` = 디렉터리 | 월드(원문 §6) | 주 학습(`learning_categories`) | `dependencies` | 월드 잠금 해제(`world.json` `unlock`, D-030) | Optional Scripts | 만드는 Phase |
 |---|---|---|---|---|---|---|---|
 | 1 | `adventure_island` | Adventure Island | `sequencing` | `[]` | `requires: []`(처음부터 열림) | B3가 결정(예: 허브 연출 1개) | P4 |
-| 2 | `robo_factory` | Robo Factory | `loops` | `[]` | B3 결정(기본안 `world_completed: adventure_island`) | B3 결정 | P5 |
-| 3 | `mystery_forest` | Mystery Forest | `conditionals` | `[]` | B3 결정(기본안 `world_completed: robo_factory`) | B3 결정 | P5 |
-| 4 | `space_adventure` | Space Adventure | `functions`, `variables` (+ `problem_solving`, D-019) | `[]` | B3 결정(기본안 `world_completed: mystery_forest`) | B3 결정 | P5 |
+| 2 | `robo_factory` | Robo Factory | `loops` | `[]` | GAME_DESIGN §7.1 — `stage_completed: adventure_island.s10`(v0.7.4 정정 — Queen D-074 E-13. 도전 s12·선택 s11은 필요 없음) | B3 결정 | P5 |
+| 3 | `mystery_forest` | Mystery Forest | `conditionals` | `[]` | GAME_DESIGN §7.1 — `stage_completed: robo_factory.s09` | B3 결정 | P5 |
+| 4 | `space_adventure` | Space Adventure | `functions`, `variables` (+ `problem_solving`, D-019) | `[]` | GAME_DESIGN §7.1 — `stage_completed: mystery_forest.s09` | B3 결정 | P5 |
 
 - 네 모듈은 서로 `dependencies`가 **없다**(PRD I-20 기본안). 월드 순서는 진행 조건(`unlock`)으로만 표현한다 → 한 모듈이 빠져도 나머지는 등록된다(독립성, REQ-MOD-014). 앞 월드가 빠지면 뒤 월드의 잠금 조건은 "충족으로 간주"(§5.5)되어 영영 잠기지 않는다.
 - 4개 모두 `trust_level: builtin`(출처 `res://modules`). `.gd` 파일은 `scripts/`에 선언한 훅만 둘 수 있다(REQ-MOD-901의 "기본 4개 모듈 `.gd` 0개" 수용 기준은 D-008 개정과 충돌 — §14.5 PRD 정합 메모).
@@ -525,7 +525,7 @@ var json_path: String = "$"   # v0.7(P1-D) — P-7 "모든 문제에 json_path".
 ```
 
 - 바이트를 한 번 훑는다. 문자열은 `PackedByteArray.find(0x22)`로 닫는 따옴표까지 건너뛰고(앞 백슬래시 개수가 짝수인지로 이스케이프 판정), 객체 프레임마다 키 집합(`Dictionary`)을 둔다. 키에 백슬래시가 있을 때만 이스케이프를 풀어 비교한다(`"a"`와 `"\u0061"`도 중복으로 잡음 — 시제품은 풀지 않았으므로 Phase 1 구현에서 추가. v0.7.1: **서로게이트 쌍 `"\uD83D\uDE00"`은 Godot처럼 한 글자로 합쳐** 리터럴 `"😀"`과도 중복으로 잡는다 — 짝 없는 반쪽은 글자로 만들지 않는다, 검토 A-09). 문자열 안 날 제어 문자(§3.4.2 `JSON_PARSE_ERROR`)는 값별 "다음 위치" 커서로 본다(파일 앞에서 다시 훑지 않음).
-- 줄 번호·JSON 경로는 **문제가 있을 때만** 계산한다(v0.7.1: 줄 = 처음 문제가 날 때 만든 줄바꿈 위치 목록의 이분 탐색 — 값은 "그 위치까지의 `\n` 수 + 1" 그대로, 경로 = 쌓아 둔 객체·배열 프레임). 깨끗한 파일에는 추가 비용이 없다. **문제가 많아도 시간은 바이트 수 + 문제 수에 비례한다**(문제마다 앞부분을 다시 세지 않는다 — Phase 1 수정 라운드 검토 A-10, I-8). 파일당 기록 개수 상한은 두지 않았다 — 상한은 보고 형태를 바꾸므로 P4에서 정한다(§14.1 U-MS-19).
+- 줄 번호·JSON 경로는 **문제가 있을 때만** 계산한다(v0.7.1: 줄 = 처음 문제가 날 때 만든 줄바꿈 위치 목록의 이분 탐색 — 값은 "그 위치까지의 `\n` 수 + 1" 그대로, 경로 = 쌓아 둔 객체·배열 프레임). 깨끗한 파일에는 추가 비용이 없다. **문제가 많아도 시간은 바이트 수 + 문제 수에 비례한다**(문제마다 앞부분을 다시 세지 않는다 — Phase 1 수정 라운드 검토 A-10, I-8). 파일당 기록 개수 상한은 두지 않았다 — 상한은 보고 형태를 바꾸므로 P4에서 정한다(§14.1 U-MS-19). **v0.7.4(Queen D-074 Q-P4-13)**: 파일당 처음 200개 + "나머지 n개 생략" 경고 1줄로 정했다(구현 P4-M).
 - 시제품(`<scratchpad>/B2/godot/p/lex.gd`, 약 90줄)이 E-8의 함정을 모두 통과했다. 테스트 MT-100~106이 같은 사례를 고정한다.
 
 #### 3.5.4 결정 — 어휘 검사를 부팅에서도 하는가 (DATA_MODEL U-DM-10)
@@ -897,6 +897,21 @@ func validate_set(records: Array[ModuleRecord], options: ValidationOptions) -> v
 ```
 
 - **Phase 1 구현 범위(v0.7 — P1-D, ARCHITECTURE §13 "ModuleService/Validator(manifest·world 수준)")**: 생성자는 `_init(blocks, mechanics, asset_keys: AssetKeyTable, probe, logger)` — `CoreCatalogIndex`·`ModuleScriptRules`·`StageSolutionChecker`는 P4 타입이라 P4에 위 계약 시그니처로 맞춘다(`asset_keys` 타입 이름은 DATA_MODEL §14 `AssetKeyTable` — v0.6까지의 `AssetKeyCatalog` 표기 정정). P1 검사 = G1(크기·BOM·parse·B* 어휘·객체) · G2/G3 manifest 전부(필드·형식·신원·SemVer·`minimum_core_version`·`schema_version`·신뢰 상승·S-1·S-3 경로·훅 종류) · world·stage·locale 머리와 필드 형식 · G4 ID · G5 필수 파일·가져오기 자산 존재(로드 없음)·확장자·경로 탈출·Core 자산 키·모듈 안 참조·S-7 · G6 미션 ↔ 스테이지 · I-8 · X(DependencyResolver). **P4로 남김**: G0 인벤토리(`list_files`·`FILE_*`·금지 파일·S-2), G7, G9, G10·S-4, FULL F1~F4, `validate_set()`(P1은 빈 메서드).
+- **P4 단계 0(v0.7.4 — Queen D-074, 계약 변경 AD-4)**: 생성자를 위 계약 시그니처 8인수로 맞췄다(조립 루트·시험 6곳 같은 커밋 — 기존 시험 그대로 통과). `core_catalogs`·`script_rules`·`solutions`는 받아 두기만 하고(조립 루트는 단계 1까지 null) G9·G10·FULL F3 검사는 P4-M이 켠다. 타입 위치: `ModuleScriptRules`·`CoreCatalogIndex` = `core/domain/common/`(값 객체 — DATA_MODEL §14), `StageSolutionChecker` = `core/application/module/`(§3.7 시그니처 그대로). `CoreCatalogIndex`의 필드·질의는 정본에 없다 — P4-M이 G9 구현과 함께 정해 여기에 적는다. 텍스트 검사기 둘(domain — 로드보다 먼저, BRIEF §8 B2)의 시그니처:
+
+```gdscript
+# core/domain/module/schema/script_source_scanner.gd — S-4 허용 문법 부분집합(ARCHITECTURE §5.12.3)·H-3. 구현 P4-K
+class_name ScriptSourceScanner
+extends RefCounted
+## 위반마다 SchemaIssue 하나(code = §3.4.9 SECURITY_SCRIPT_*, line = 1부터) — ModuleValidator가 파일 이름을 붙여 ModuleIssue로 옮긴다. 비면 통과
+static func scan(text: String, rules: ModuleScriptRules) -> Array[SchemaIssue]: ...
+
+# core/domain/module/schema/scene_text_scanner.gd — §3.6.2 ②(허용 목록 §3.6.2a = rules.scene_rules). 구현 P4-K
+class_name SceneTextScanner
+extends RefCounted
+## path = 모듈 루트 기준 파일 경로. 결과를 SceneInspection.rule_issues(ModuleIssue)로 옮기는 것은 ModuleValidator — probe_scene과 같은 문제(패리티 MT-187)
+static func scan(path: String, text: String, rules: ModuleScriptRules) -> Array[SchemaIssue]: ...
+```
 
 ```gdscript
 class_name ValidationOptions   # core/application/module/validation_options.gd
@@ -1954,8 +1969,8 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | U-MS-17 (v0.4) | 모듈 씬 허용 목록(§3.6.2a)을 넓힐 요구(예: `AnimationTree` 상태 기계를 식 없이 쓰기, `Label3D`) | v1 목록 그대로. 넓히려면 Core 데이터 변경 + 통과·거부 견본 쌍(§3.6.2a 머리) | B3(허브 제작)·A2 |
 | U-MS-18 (v0.5) | 내보낸 빌드(PCK)에서 `ResourceUID`가 모듈 파일 uid를 모두 아는지 — 릴리스 부팅 §3.6.2 ①의 uid 풀기 전제(모르면 "풀 수 없음"이 오탐 → 모든 모듈 격리) | 엔진이 uid 표(`.godot/uid_cache.bin`)를 내보내기에 넣는다고 보고 오류 유지(**미실측**). Phase 4 첫 내보내기 빌드에서 MT-191 대조 견본(`uid_ok`)을 내보낸 빌드로 부팅해 확인, 틀리면 릴리스 builtin 부팅의 "풀 수 없음"만 W로 낮추고 CI(FULL)는 E 유지 | Phase 4 실측·A2 |
 | U-MS-15 | external 데이터 허브(`hub_layout`)를 manifest `schema_version` 2로 열지, v1처럼 SDK가 텍스트 허브 씬을 생성하는 방식으로 갈지(§13.2.1 XP-3) | v1 이후 결정. v1 형식으로 이미 표현 가능 | 사용자·A2(v1 이후) |
-| U-MS-20 (v0.7.2) | **모듈 안 바이너리 씬·리소스**(Phase 2 수정 라운드 B-07·Q-FX2-2): §3.1 표는 builtin 모듈 `scenes/`에 `.scn`·`.res`를 허용하고 §3.6.2 ④는 "가능하면 텍스트(권장)"인데, CI C4 `scene_perf_check`는 모듈 안 바이너리를 내용 확인 불가로 **위반**(`BINARY_SCENE_UNCHECKED`)으로 센다(PERFORMANCE_PLAN §5.5 "모듈 씬 모두" 후처리·그림자 검사를 증명할 수 없다). 지금 저장소의 바이너리 씬·리소스는 0개 | **Queen 결정(`PHASE2_PLAN.md` Q-FX2-2)**: 지금은 위반 유지. **P4 모듈 보안 규칙과 함께** builtin = 경고 / external = 거부로 다시 정한다(그때 §3.1·§3.6.2 ④·PERFORMANCE_PLAN §5.5를 같이) | Queen·B2(P4) |
-| U-MS-19 (v0.7.1) | **파일당 어휘 문제 기록 상한**(Phase 1 수정 라운드 N-FX2-01·R-3 — 검토 A-10): 어휘 검사는 이제 바이트 수 + 문제 수에 선형(§3.5.3)이지만 문제 하나당 상수 비용(스캐너 약 4 µs, 검증기 변환·정렬 약 17 µs — FX-2 실측)이 있어, 스테이지 64개 × 512 KiB를 모두 문제로 채운 최악 입력은 선형이라도 수십 초다. 상한(예: 처음 200개 + "나머지 n개 생략" 경고 한 줄)은 스캐너 반환 내용·FULL 보고 의미를 바꾼다 | P1은 상한 없음(모든 문제를 기록 — 보고 상한 200은 §4.1 그대로 모듈 단위). **Queen 결정: P4(모듈 FULL 검증·CLI)에서 정한다**(`PHASE1_FIX_LIST.md` Q-FX2-2) | Queen·B2(P4) |
+| U-MS-20 (v0.7.2) | ~~**모듈 안 바이너리 씬·리소스**(Phase 2 수정 라운드 B-07·Q-FX2-2) — §3.1은 builtin `.scn`·`.res`를 허용, C4 `scene_perf_check`는 내용 확인 불가로 위반(`BINARY_SCENE_UNCHECKED`)~~ → **해소(v0.7.4 — Queen D-074 Q-P4-13)**: **builtin = 경고 · external = 거부**, W1은 텍스트 씬만. 구현과 §3.1·§3.6.2 ④·PERFORMANCE_PLAN §5.5·C4 문구 맞춤은 P4-K(보안·로드 검사)가 그 구현과 같은 커밋에서 | — | Queen(완료) |
+| U-MS-19 (v0.7.1) | ~~**파일당 어휘 문제 기록 상한**(Phase 1 수정 라운드 N-FX2-01·R-3 — 검토 A-10) — 최악 입력(스테이지 64개 × 512 KiB 모두 문제)은 선형이라도 수십 초~~ → **해소(v0.7.4 — Queen D-074 Q-P4-13)**: 파일당 처음 **200개** + "나머지 n개 생략" 경고 **1줄**(§3.5.3). 모듈 단위 보고 상한 200(§4.1)은 그대로. 구현 P4-M | — | Queen(완료) |
 
 **이 문서가 결정한 것**: U-DM-10(어휘 검사 부팅 실행 → §3.5.4, BRIEF D-034로 승격), U-DM-16·U-AR-12(번역 도메인 → §7.3, D-034로 승격), U-DM-09의 모듈 시스템 쪽 세부(§5.5 — DATA_MODEL v0.3 §8.4·§15에서 해소, GAME_DESIGN 동의). 셋 다 DATA_MODEL·ARCHITECTURE v0.3의 미결정 표에서 "해소"로 바뀌었다.
 
@@ -2040,6 +2055,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-11-29 | 0.7.1 | **Phase 1 수정 라운드 정본 반영**(병합 코드 대조 — 코드 이름·개수 157·케이스 수 불변, 근거 `docs/phase-reports/PHASE1_DOCSYNC.md` §4): §3.4.2 `JSON_PARSE_ERROR` = 어휘 검사의 날 제어 문자도(단계 `B · B*`, A-13·Queen Q-FX2-1 — 새 코드 없음) · §3.5.3 `LexIssue.code`·이스케이프 예 표기 정정(`"\u0061"`)·서로게이트 쌍 합치기(A-09)·선형 시간 줄 번호(A-10) · §4.1 런타임 보고 = P1 즉시 쓰기, 1초 묶음은 P4(Queen D-046 Q-7) · §14.1 새 **U-MS-19** 파일당 어휘 문제 상한 = P4 결정(Q-FX2-2) | P1-H(Queen 배정) |
 | 2026-12-05 | 0.7.2 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조 — 코드 이름·개수 157·케이스 수 불변, 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §3.1 `scenes/` 행에 C4 성능 검사가 모듈 안 바이너리를 위반으로 센다는 주의 · §14.1 새 **U-MS-20** 모듈 안 바이너리 씬 = P4 재결정(Queen Q-FX2-2, Phase 2 수정 라운드 B-07) | P2-H(Queen 배정) |
 | 2026-12-08 | 0.7.3 | **Queen D-065 — Phase 3 단계 6 정본 맞춤**(반영 P3-L, 근거 `docs/phase-reports/PHASE3_STEP6_INVENTORY.md` #47 CR-E6): §3.7 ③ HeadlessRunner가 실행할 수 없을 때의 보고서(`internal_error` + `details` = `program_missing` · `world_unavailable: …` · `program_invalid: <code>` · `not_started` — CODING_ENGINE §6.12)와 headless 경로의 프레임 시간 상한 = 0(CODING_ENGINE §6.7, Queen D-065 C6-4). 검증 코드 이름·개수 157·케이스 수 불변 | P3-L |
+| 2026-12-08 | 0.7.4 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록", 반영 P4-S(Queen 배정) — 검증 코드 이름·개수 157·케이스 수 163 불변): §2.2 W2~W4 해금 = GAME_DESIGN §7.1(`stage_completed` s10·s09·s09 — 옛 기본안 `world_completed` 정정, E-13) · §5.2 생성자 8인수 = 계약 시그니처(계약 변경 AD-4 — P1 5인수 꼴 정정, 조립 루트·시험 같은 커밋)·타입 위치·`ScriptSourceScanner.scan(text, rules)`·`SceneTextScanner.scan(path, text, rules)` 시그니처(결과 `Array[SchemaIssue]`) · §3.5.3·§14.1 U-MS-19 해소(파일당 200 + 생략 1줄) · §14.1 U-MS-20 해소(builtin 경고·external 거부 — 구현·관련 문구 P4-K) | P4-S(Queen 배정) |
 
 ---
 

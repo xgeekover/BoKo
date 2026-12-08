@@ -1,10 +1,10 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.10, Phase 3 단계 6b 정본 마무리)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.11, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 계층·컴포넌트·포트(인터페이스)·런타임 흐름·씬 구조·디렉터리를 확정해, 병렬 작업자(B1 코딩 엔진, B2 모듈 시스템, B3 게임 디자인, B4 UI/UX, B5 품질)와 Phase 1 이후 구현의 **계약**으로 삼는다 |
 | 범위 | 구조와 계약(시그니처·다이어그램·규칙). 구현 코드는 Phase 1부터. 데이터 형식은 `DATA_MODEL.md`(정본), 블록 의미·VM 내부·실행 상태 기계는 `CODING_ENGINE.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 화면 배치는 `UI_UX_SPEC.md`·ADR-0020, 테스트·CI 판정은 ADR-0002·ADR-0021·`TEST_PLAN.md`, 성능 측정은 `PERFORMANCE_PLAN.md` |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.9 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065, §17) · v0.9.10 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: R-14 ② 규칙 켬 · 디버거 선택 인수) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) · **v0.9.5 Phase 3 착수 계약**(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C 반영: 즉시 실행·T7 시험 씬·AttemptFacts·HeadlessRunner 생성자·BoardFrame/BoardView) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.9 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065, §17) · v0.9.10 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: R-14 ② 규칙 켬 · 디버거 선택 인수) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) · **v0.9.5 Phase 3 착수 계약**(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C 반영: 즉시 실행·T7 시험 씬·AttemptFacts·HeadlessRunner 생성자·BoardFrame/BoardView) · **v0.9.11 Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074 `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록": §5.14.10 P4 서비스 공개 API · §6.5 `RewardInput` · §5.12 표현 경계 · §13 P4~P6 행) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/DATA_MODEL.md`, `docs/architecture/TECH_SPIKE_REPORT.md`(A1), `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/UI_UX_SPEC.md`, `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`, ADR-0003~ADR-0011, ADR-0020(퍼즐 화면), **ADR-0024(씬·리소스 수명)·ADR-0025(플랫폼 격리)·ADR-0026(입력 체계)·ADR-0027(배포 패키지)·ADR-0028(오류 처리·로깅)** |
 | 관련 요구(원문 절) | §1(목표 3·4·5·6), §3.1, §3.2(설계 원칙 8개), §4(전체 아키텍처 A~D), §5.1, §5.3, §7(Plug & Play·보안), §10(저사양), §11, §12(디렉터리), §13(Phase), §14(테스트), §16-15(OS 종속 격리) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약: REQ-ARCH-001~028·901·903 (주 담당), REQ-EXEC-007·010·022·901, REQ-MOD-012·043~046, REQ-MODE-901~904, REQ-CHAR-010·012, REQ-PLAT-010·011, REQ-PERF-005~008, REQ-SAVE-902, REQ-L10N-003·004 — 컴포넌트별 대응은 §3 표의 REQ 열 |
@@ -1194,7 +1194,7 @@ class_name CutsceneFacade
 extends RefCounted
 @abstract func is_valid() -> bool
 @abstract func move_camera_to(marker: StringName, duration_sec: float) -> bool
-## actor = &"boko" 또는 npc_id, state ∈ CharacterRig.STATES (§9)
+## actor = &"boko" · npc_id · Core 리그 키 core.rig.*(v0.9.11 Queen D-074 Q-P4-18 — world.json npcs에 없는 컷신 배우: 컷신 동안만 Core가 만들고 끝나면 지운다), state ∈ CharacterRig.STATES (§9)
 @abstract func play_actor_state(actor: StringName, state: StringName) -> bool
 @abstract func move_actor_to(actor: StringName, marker: StringName, duration_sec: float) -> bool
 @abstract func show_line(speaker: StringName, loc_key: String, args: Dictionary = {}) -> bool
@@ -1264,7 +1264,7 @@ MODULE_SYSTEM §6.4 H-3이 더한 규칙(같은 규칙 파일): ① 재귀 금�
 
 #### 5.12.4 로드·호출 순서
 
-> **컷신 대체(2026-11-29, Queen — DM-GD-14)**: `CutsceneHook`을 쓸 수 없을 때(OD-25 0종·`HOOK_LOAD_FAILED`·S-9 위반) HookHost는 훅 없이 `<module_id>.cutscene.<script_id>.1`부터 키가 없을 때까지 차례로 그림 카드 위 자막으로 보여 준다(DATA_MODEL §3.2). 오프닝·엔딩 이야기가 훅 유무와 관계없이 사라지지 않는다.
+> **컷신 대체(2026-11-29, Queen — DM-GD-14)**: `CutsceneHook`을 쓸 수 없을 때(OD-25 0종·`HOOK_LOAD_FAILED`·S-9 위반) HookHost는 훅 없이 `<module_id>.cutscene.<script_id>.1`부터 키가 없을 때까지 차례로 그림 카드 위 자막으로 보여 준다(DATA_MODEL §3.2). 오프닝·엔딩 이야기가 훅 유무와 관계없이 사라지지 않는다. **v0.9.11(Queen D-074 Q-P4-9)**: 이 대체는 **실패 경로 전용**이다 — 데이터가 컷신(`script_id`)을 선언했는데 훅을 쓸 수 없을 때(`HOOK_LOAD_FAILED`·S-9·시간 초과)만. 컷신을 선언하지 않은 자리(`intro_cutscene: null` 등)는 컷신 없이 진행한다(UI_UX_SPEC §2.4 같은 규칙 — U-UX-20 해소).
 
 ```mermaid
 sequenceDiagram
@@ -1372,7 +1372,7 @@ var error: BokoError
 | EventManager | application `core/application/event/event_manager.gd` | CompositionRoot(포트 다음, 서비스 전) | 없음 | — | P1 | LK-T03 |
 | SettingsService | application `core/application/save/settings_service.gd` | CompositionRoot | SaveStoragePort, LocalizationManager, PlatformPort, EventManager, BokoLog | SaveStoragePort, PlatformPort | P1 | SD-T03·T13, IT-SL-06, IT-LO-04 |
 
-MissionService·ProgressionService(application, P4)는 이 절 범위 밖이다 — P1 CompositionRoot는 두 서비스를 위 "Phase 열" 규칙(`not_implemented`)으로 만든다.
+MissionService·ProgressionService(application, P4)는 이 절 범위 밖이다 — P1 CompositionRoot는 두 서비스를 위 "Phase 열" 규칙(`not_implemented`)으로 만든다. **P4 생성자·공개 API = §5.14.10**(v0.9.11 — Queen D-074 단계 0, 평가 사슬 StageOutcomeService 포함).
 
 #### 5.14.2 `GameState` · `Route` · `GameManager` — 흐름 상태 기계와 전이표
 
@@ -1531,7 +1531,7 @@ static func has_destination(kind: Route.Kind) -> bool: ...   # = SCREEN_ROUTES.h
 |---|---|---|---|---|
 | MAIN_MENU | 메뉴 배경 3D(경로 제안 `presentation/menus/main_menu/menu_backdrop.tscn`) | `replace(&"main_menu")`, `args.first_run`이면 `push(&"first_run")` | `core` | `route.args` |
 | WORLD_MAP | 월드맵 3D(경로 제안 `presentation/menus/world_map/world_map_3d.tscn`) | `replace(&"world_map")` | `core`(+ 섬 썸네일은 `core`) | `{}` |
-| HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `hub` | `world:<id>` | `{world_id, anchor}` + `route.args` + `{input, audio, perf_sampler}`(v0.9.4 — TEST_SCENE 행과 같은 셸 키, P4에 HUB 화면이 생길 때 같은 `content_args`로) |
+| HUB | `presentation/explore/world_hub.tscn`(core) + 모듈 `entry_scene` 인스턴스를 `HubContent`로 | `clear()` + HUD `explore_hud`(v0.9.11 — 화면 ID, Route `HUB`와 이름이 겹치지 않게. UI_UX_SPEC §2.1 #14) | `world:<id>` | `{world_id, anchor}` + `route.args` + `{input, audio, perf_sampler}`(v0.9.4 — TEST_SCENE 행과 같은 셸 키, P4에 HUB 화면이 생길 때 같은 `content_args`로) + **v0.9.11(Queen D-074 단계 0 목록 4)** `hook_host`(HookHost — §5.12.4) · `world`(WorldDefinition — 레지스트리의 정의) |
 | PUZZLE | **비움**(D-037) | `replace(&"coding_editor")` → `get_3d_host()` 안에 `presentation/puzzle/puzzle_stage.tscn` | `stage`(+ `world:<id>` 유지) | `{session}`(+ 선택 `rig`: CharacterRig — 시험이 RecordingRig를 넣는다. v0.9.6 Queen D-057 CR-7 — 4인수 꼴 없음) + `content_args`의 셸 키 `input`·`audio`·`perf_sampler`(디버그·벤치 프로필만). **v0.9.9(Queen D-064 CR-M1)**: 화면(`coding_editor` args)도 같은 `perf_sampler`를 받는다 — PuzzleStage는 `controller.tick()`을 `add_script_usec(&"vm_sim", …)`, 화면은 `refresh_run_view()`를 `add_script_usec(&"editor", …)`로 재고 그 프레임의 VM 단계 수를 `set_vm_steps_this_frame`(PERFORMANCE_PLAN §1.2 `vm_sim_ms`·`editor_ms` — 허브 `player_ms`와 같은 꼴). 없으면(릴리스) 재지 않는다 — 벤치가 `_process`를 끄고 대신 부르지 않아도 된다 |
 | BOOT_ERROR | 비움 | `replace(&"boot_error")` | — | `{error}` |
 | TEST_SCENE | `route.scene_path` 인스턴스 | `clear()` | `stage` | `route.args` + `{input: 셸 InputManager, audio: 셸 AudioManager, perf_sampler: 오버레이 표본기(디버그·벤치 프로필만)}`(v0.9.4 — P2-D N-D01·Queen Q-B1: 시험 허브가 셸 문맥 스택(모달 UI_MODAL·전환 잠금)과 따로 놀지 않게 자기 InputManager를 만들지 않는다. 키가 없을 때만(F6·시험·벤치) 허브가 자기 것을 만든다. 모르는 키는 씬이 무시한다) |
@@ -1586,7 +1586,7 @@ func get_stage_card(stage_id: StringName) -> StageCard: ...            # 없으�
 ## ok → value = null. 실패 code: &"stage_unknown" | &"stage_locked" | &"world_unavailable"
 ## v0.9.3(Queen D-046 Q-8 — 수정 F-16): 여기의 world_unavailable = 그 스테이지의 월드가 레지스트리에 **없음**만(생성자에 WorldManager·ModuleService가 없다).
 ##   이번 실행 진입 실패(T18 WorldManager.report_entry_failure → ModuleService.mark_unavailable — 런타임 unavailable)는 GameManager가 WorldManager.check_enter로 확인한다(T7·T10).
-##   check_open만 부르는 쪽(P4 스테이지 선택 화면 등)은 WorldManager도 함께 본다. StageManager에 의존을 더하는 것은 P4 재검토(§15 U-AR-23)
+##   check_open만 부르는 쪽(P4 스테이지 선택 화면 등)은 WorldManager도 함께 본다. v0.9.11(Queen D-074 Q-P4-2): StageManager에 WorldManager 의존을 **더하지 않는다**(U-AR-23 해소)
 func check_open(stage_id: StringName) -> Result: ...
 ## 열린 세션이 있으면 먼저 close_stage(&"next"). ok → value = StageSession(초안이 있으면 ProgramModel에 복원)
 func open_stage(stage_id: StringName) -> Result: ...
@@ -1695,14 +1695,14 @@ static func rate(stage: StageDefinition, result: StageResult) -> int: ...
 
 | 규칙 | 내용 |
 |---|---|
-| ST-1 | **평가 경로 = `session.run_concluded(report)`**(v0.5, QD-12 — ENDING 진입 즉시, 연출 전) → `StageEvaluator`·`StarRater`(domain) → 성공이면 `RewardCalculator` → `ProgressionService.apply` → `MissionService.on_stage_completed` → `SaveManager.save_now(&"stage_success")` → `events.reward_granted`·`progress_changed` → `stage_evaluated`(§6.5). **이 사슬은 결과 연출이 시작되기 전에 같은 호출 안에서 끝난다** — 연출 중 나가기(T11)·창 닫기(T16)·크래시에도 성공·보상이 저장에 남는다. 실패면 `attempts`·통계만 갱신 + `mark_dirty`(차감 없음, D-026) → `stage_evaluated(result, null)`. `session.run_finished`(연출 뒤)는 평가하지 않는다 — 화면이 보상 모달·실패 설명을 띄우는 신호다 |
+| ST-1 | **평가 경로 = `session.run_concluded(report)`**(v0.5, QD-12 — ENDING 진입 즉시, 연출 전) → (v0.9.11 Queen D-074 Q-P4-1: 아래 사슬은 `StageOutcomeService.conclude(session, report)` 한 호출 — §5.14.10, StageManager는 시도 ID 확인·`stage_evaluated`만) `StageEvaluator`·`StarRater`(domain) → 성공이면 `RewardCalculator.calculate(RewardInput)`(§6.5) → `ProgressionService.apply_success` → `MissionService.on_stage_completed` → `SaveManager.save_now(&"stage_success")` → `events.reward_granted`·`progress_changed` → `stage_evaluated`(§6.5). **이 사슬은 결과 연출이 시작되기 전에 같은 호출 안에서 끝난다** — 연출 중 나가기(T11)·창 닫기(T16)·크래시에도 성공·보상이 저장에 남는다. 실패면 `attempts`·통계만 갱신(`ProgressionService.record_attempt`) + `mark_dirty`(차감 없음, D-026) → `stage_evaluated(result, null)`. `session.run_finished`(연출 뒤)는 평가하지 않는다 — 화면이 보상 모달·실패 설명을 띄우는 신호다 |
 | ST-2 | `ended_by = stopped`인 보고서는 평가하지 않는다(시도 횟수 그대로 — IT-SM-06, CODING_ENGINE U-CE-08) — `run_concluded`는 stop에서 나오지 않는다(ENDING에 들어가지 않으므로). 즉시 실행(채택 시)의 `exploration = true` 보고서도 평가하지 않는다 |
 | ST-5 | **보상은 시도 ID 기준 멱등**(v0.5, QD-12): 시도 ID = `"<session_serial>:<generation>"`(`session_serial` = `open_stage`마다 1 오르는 앱 실행 안 번호, `generation` = `RunReport.generation`) → `StageResult.attempt_id`(DATA_MODEL §10.9). StageManager는 세션마다 확정한 시도 ID 집합을 쥐고, 같은 ID의 `run_concluded`가 다시 오면(구현 실수·중계 중복) 평가하지 않고 WARN — 같은 성공을 두 번 주지 않는다. 앱을 다시 켠 뒤에는 같은 시도가 다시 올 수 없고(실행 상태는 저장하지 않음, ST-3), 처음 클리어 보상은 저장의 `completed`·`best_stars`로 이미 한 번만 준다(DATA_MODEL §11.1) |
 | ST-3 | 초안 = **편집 원본**(`get_program()`)만. 실행 상태는 저장하지 않는다(IT-SM-09, SD-T20) |
 | ST-4 | 팔레트가 바뀐 초안의 금지 블록은 지우지 않고 편집기가 검증 문제로 보여 준다(MODULE_SYSTEM SV-6) |
 | SS-1 | **세션이 실행 엔진을 조립한다**(v0.9.9 — Queen D-058 CR-E3 · D-061 CR-G2): `bind_presenter(presenter)` 1회에 CommandDispatcher(`logger`)·ExecutionDebugger(**`set_cloud_params(cloud_params())` 1회** — 한 단계 정보 "다음 박자", CODING_ENGINE §9.4 · `next_hint_level`)·ExecutionController(`logger`·`allow_experimental`)를 만들고 신호를 중계한 뒤 `prepare()` 1회. 화면은 이 세션의 질의(`get_controller`·`get_debugger`·`cloud_params`·`prepare`)만 쓰고 **월드 포트를 받지 않는다**(`get_world`는 PuzzleStage(3D 보드를 세션 월드에서 만든다)·세션 자신 같은 조립 쪽 몫 — §2.4 R-14 ②, C6-7) |
 | SS-2 | **`cloud_params()`**(v0.9.9 — Queen D-065, R-α A11): 스테이지 `entities` 중 `cycle` 메커닉(v1 = `timed_platform` 구름 발판)마다 `entity_id → {파라미터 이름 → 값}`(메커닉 `param_defaults()` 위에 엔티티 `params`를 얹은 값. 이름은 CycleSpec `period_param`·`on_param`·`phase_param`이 가리키는 것 — `timed_platform`은 `period`·`solid_ticks`·`phase`, DATA_MODEL §6.2). **시뮬레이션이 판정에 쓰는 것과 같은 파라미터 대응**(TP-8)을 그대로 쓴다 — 키 이름을 따로 고정해 다시 조립하지 않는다(이름이 바뀌면 "다음 박자" 예고가 어긋남). 값은 `TimedPlatformRule.is_solid(params, tick)`에 그대로 넘기는 꼴이고, 화면의 박자 구슬·4상태 예고(UI_UX_SPEC §6.15)는 이 값과 표현 기준 `StepInfo.tick`(CODING_ENGINE §9.6 DBG-G4)으로 그린다. 구름이 없으면 빈 사전. 세션 동안 바뀌지 않는다(구름 파라미터는 불변 — CODING_ENGINE §8.2) |
-| P | P1 골격 = `list_stage_cards`·`get_stage_card`·`check_open`·`open_stage`(정의 조립·초안 복원)·`close_stage`(초안 저장). P3 = `bind_presenter`·실행 연결 + domain `StageEvaluator.evaluate(stage, report, attempt.to_facts())`·실제 StageResult(v0.9.5 C-5·C-6 — StarRater 별 계산은 P4). P4 = 평가 사슬·보상·미션(ST-1) |
+| P | P1 골격 = `list_stage_cards`·`get_stage_card`·`check_open`·`open_stage`(정의 조립·초안 복원)·`close_stage`(초안 저장). P3 = `bind_presenter`·실행 연결 + domain `StageEvaluator.evaluate(stage, report, attempt.to_facts())`·실제 StageResult(v0.9.5 C-5·C-6 — StarRater 별 계산은 P4). P4 = 평가 사슬·보상·미션(ST-1 — v0.9.11: 사슬 본체 = StageOutcomeService, 생성자·`stage_evaluated` 불변, Q-P4-1) |
 
 #### 5.14.6 `ResourceManager` — `AssetLoaderPort` 구현 (범위 캐시 · 스레드 로딩)
 
@@ -1964,6 +1964,72 @@ var kind: StringName       # &"stage" | &"mission" | &"world" | &"wallet" | &"xp
 var id: StringName         # 바뀐 대상 NsId(wallet·xp는 &"")
 var world_id: StringName   # 화면 갱신 범위(없으면 &"")
 ```
+
+#### 5.14.10 `ProgressionService` · `MissionService` · `MissionOffer` · `StageOutcomeService` — Phase 4 진행·미션·평가 사슬 (v0.9.11 — Queen D-074 단계 0 계약)
+
+Phase 4 착수 계약(`docs/phase-reports/PHASE4_PLAN.md` "단계 0 — 계약 목록" 3 · 부록 C Q-P4-1·Q-P4-2). 이름을 구현 전에 여기서 선언하고(D-065 방식) 구현(P4 단계 2 P4-A)은 이 시그니처를 바꾸지 않는다 — 바꿔야 하면 §13.1 계약 변경. 생성 = CompositionRoot(ProgressionService·MissionService — §4.2 조립 순서 그대로, 단계 1까지 `xp = null`) · StageManager(StageOutcomeService — 생성자로 이미 받는 의존으로 자기가 만든다). 본문은 P4 단계 2 전까지 §5.14.0 "Phase 열" 규칙(스텁).
+
+```gdscript
+# core/application/progression/progression_service.gd
+class_name ProgressionService
+extends RefCounted
+## 진행·보상 반영 — 저장 진행을 바꾸는 application 길(SM-3). 쓰기 시점은 부르는 쪽: 평가 사슬은 apply_success 뒤 save_now(&"stage_success"), 그 밖은 mark_dirty
+func _init(save: SaveManager, registry: WorldRegistry, xp: XpTable, events: EventManager, clock: ClockPort, logger: BokoLog) -> void: ...
+## 성공 반영: 최고 기록(best_stars 유지)·attempts·지갑·XP·꾸미기·업적·스테이지 코인 엔티티(grant.new_coin_entities)·통계·도장·월드 완료·잠금 해제 기록(SV-4)
+func apply_success(stage: StageDefinition, result: StageResult, grant: RewardGrant) -> void: ...
+## 평가된 실패 — attempts·통계만, 차감 없음(D-026). stop·즉시 실행은 오지 않는다(ST-2)
+func record_attempt(stage: StageDefinition, result: StageResult) -> void: ...
+## OD-21 별명(선택, 건너뛰기 기본 — DATA_MODEL §12.3 ≤ 12자). ok → value = null. 실패 code: &"nickname_invalid" | &"save_unavailable"
+func set_nickname(nick: String) -> Result: ...
+## progress.worlds.<id>.first_entered_at — 컷신 재생을 시작할 때 기록(UI_UX_SPEC §2.4). true = 이번이 첫 진입(방금 기록)
+func mark_world_entered(world_id: StringName) -> bool: ...
+## ui_state 한 번만 보기(DATA_MODEL §12.3): kind = &"block"(seen_blocks — 새 블록 카드) | &"tip"(seen_tips — 코치 마크)
+func mark_seen(kind: StringName, id: StringName) -> void: ...
+## 학습 목표 달성(REQ-PROC-143 ① · SCN-05): objective_id → {completed: int, total: int}
+func learning_progress(world_id: StringName) -> Dictionary: ...
+## 보코 상태·보호자 공간 요약(§3.4 Character Status · WF-11·WF-12): {nickname, xp_total, level, title_key, coins, stars_total, worlds_completed}
+func get_profile_summary() -> Dictionary: ...
+
+# core/application/stage/mission_service.gd
+class_name MissionService
+extends RefCounted
+## 미션 상태 기계(DATA_MODEL §8.3 locked → available → accepted → completed)와 NPC·스테이지·허브 앵커 질의. 미션 상태를 바꾸는 유일한 길
+func _init(registry: WorldRegistry, save: SaveManager, events: EventManager, logger: BokoLog) -> void: ...
+func get_offer(npc_id: StringName) -> MissionOffer: ...                  # 허브 대화·미션 패널(WF-04·WF-07)
+func npc_indicator(npc_id: StringName) -> StringName: ...                # &"new" | &"in_progress" | &"done" | &""(GAME_DESIGN §4 NPC 표식 — 기호는 화면)
+## available → accepted + save_now(§6.5 저장 시점 "미션 수락"). 이미 accepted·completed = ok. 실패 code: &"mission_unknown" | &"mission_locked"
+func accept(mission_id: StringName) -> Result: ...
+func mark_intro_seen(mission_id: StringName) -> void: ...                # progress.missions.<id>.intro_seen
+func on_stage_completed(stage_id: StringName) -> void: ...               # 평가 사슬(ST-1)이 성공 뒤 1회 — current_stage_id·completed
+func mission_for_stage(stage_id: StringName) -> MissionDefinition: ...   # 없으면 null
+func next_stage_in_mission(stage_id: StringName) -> StringName: ...      # T10 「다음」 — 미션의 마지막이면 &""
+func hub_anchor_for_stage(stage_id: StringName) -> StringName: ...       # 미션 NPC의 world.json hub_anchor(T10 허브 복귀·GM-5 last_location). 없으면 &""
+
+# core/application/stage/mission_offer.gd — get_offer의 읽기 모델(값 객체, 만든 뒤 고치지 않는다)
+class_name MissionOffer
+extends RefCounted
+var npc_id: StringName
+var mission: MissionDefinition   # 줄 미션(없으면 null — 잡담만)
+var state: StringName            # &"none" | &"locked" | &"available" | &"accepted" | &"completed"
+var next_stage_id: StringName    # 「시작!」이 열 스테이지(없으면 &"")
+var unlock: UnlockStatus         # locked일 때 남은 조건, 그 밖 null
+
+# core/application/stage/stage_outcome_service.gd — Q-P4-1(U-AR-18 해소): ST-1·§6.5 사슬을 StageManager에서 뗐다
+class_name StageOutcomeService
+extends RefCounted
+func _init(registry: WorldRegistry, save: SaveManager, progression: ProgressionService, missions: MissionService, events: EventManager, logger: BokoLog) -> void: ...
+## run_concluded 한 번의 결과 확정(§6.5). 반환 {"result": StageResult | null, "grant": RewardGrant | null} — 실패면 grant = null,
+## stop·즉시 실행(ST-2)이면 둘 다 null. stage_evaluated는 StageManager가 이 값으로 낸다(신호·생성자 불변)
+func conclude(session: StageSession, report: RunReport) -> Dictionary: ...
+```
+
+| 규칙 | 내용 |
+|---|---|
+| PS-1 | 진행을 바꾸는 길은 ProgressionService·MissionService뿐(SM-3) — 화면·HookHost·GameManager는 저장(`SaveData`)을 직접 고치지 않는다(R-19). 별명 = `set_nickname`, 첫 진입 = `mark_world_entered`, 한 번만 보기 = `mark_seen`, 미션 = `accept`·`mark_intro_seen` |
+| PS-2 | 평가 사슬 = StageOutcomeService(Q-P4-1). StageManager가 `session.run_concluded`를 받아 시도 ID를 확인하고(ST-5) `conclude()` 결과로 `stage_evaluated(result, grant)`를 낸다 — StageManager 생성자·신호 불변, 사슬은 단독으로 시험한다 |
+| PS-3 | StageManager에 WorldManager 의존을 더하지 않는다(Q-P4-2 — U-AR-23 해소). 스테이지 선택 화면은 `check_open`과 `WorldManager.check_enter`를 함께 보고, T7은 GameManager가 이미 확인한다 |
+| PS-4 | 보상 계산 입력 = `RewardInput`(§6.5). 평가 사슬이 표(RewardTable·XpTable)·업적 정의를 얻는 길은 §15 U-AR-27 |
+| P | 단계 0(v0.9.11) = 시그니처 스텁 · 단계 1 = 조립 루트가 표를 읽어 넣음 · 단계 2 = 구현(P4-A — ST-T·RW-T·IT-SM) |
 
 ### 5.15 그 밖의 Core 컴포넌트 — 최소 공개 API (원문 §4.1-A, Phase 2+)
 
@@ -2360,6 +2426,7 @@ sequenceDiagram
     autonumber
     participant EC as ExecutionController
     participant Stg as StageManager
+    participant SO as StageOutcomeService (v0.9.11 — Q-P4-1)
     participant Ev as StageEvaluator + StarRater (domain)
     participant RC as RewardCalculator (domain)
     participant PS as ProgressionService
@@ -2371,24 +2438,72 @@ sequenceDiagram
     Note over EC: ENDING 진입 — 결과 확정(연출 전, v0.5 QD-12)
     EC-->>Stg: run_concluded(RunReport) (StageSession 중계)
     Stg->>Stg: attempt_id 확인(ST-5 — 이미 확정한 시도면 무시)
-    Stg->>Ev: evaluate(stage_def, report, attempt_info) → StageResult(success, stars, attempt_id, …)
+    Stg->>SO: conclude(session, report)
+    SO->>Ev: evaluate(stage_def, report, attempt_info.to_facts()) → StageResult · 성공이면 StarRater.rate → stars
     alt 실패
         Note over UI: 실패 설명(FailureExplanation)은 퍼즐 화면이 EC.run_finished + ExecutionDebugger.explain()으로 직접 만든다 — StageManager는 화면을 부르지 않는다(§5.14.2 GM-3)
-        Stg->>Save: stats·attempts 갱신 (mark_dirty — 디바운스) — 코인·별·XP 차감 없음, 재시도 무제한(D-026)
+        SO->>PS: record_attempt(stage, result) → Save mark_dirty(디바운스) — 코인·별·XP 차감 없음, 재시도 무제한(D-026)
+        SO-->>Stg: {result, grant: null}
         Stg-->>GM: stage_evaluated(result, null) (Flow = PUZZLE 그대로)
     else 성공
-        Stg->>RC: calculate(result, previous_best, rewards, core_defaults) → RewardGrant
-        Stg->>PS: apply(result, grant) (최고 기록 · 코인 · XP · 아이템 · 잠금 해제 · 업적 판정)
-        Stg->>MS: on_stage_completed(stage_id) (미션 진행 · 완료)
-        Stg->>Save: save_now() (원자적 쓰기 — 실패해도 메모리 진행은 유지)
+        SO->>RC: calculate(RewardInput) → RewardGrant (v0.9.11 — 아래 코드 블록)
+        SO->>PS: apply_success(stage, result, grant) (최고 기록 · 코인 · XP · 아이템 · 잠금 해제 · 업적 기록)
+        SO->>MS: on_stage_completed(stage_id) (미션 진행 · 완료)
+        SO->>Save: save_now(&"stage_success") (원자적 쓰기 — 실패해도 메모리 진행은 유지)
         alt 저장 실패
             Save-->>EM: save_failed(error) → 토스트(보호자용 안내) · 다음 기회에 재시도
         end
-        Stg-->>EM: reward_granted(grant) · progress_changed(…)
+        SO-->>EM: reward_granted(grant) · progress_changed(…)
+        SO-->>Stg: {result, grant}
         Stg-->>GM: stage_evaluated(result, grant) → Flow = RESULT (T8, route 없음)
     end
     Note over EC,UI: 이 시점에 저장까지 끝났다 → 그다음 EC가 present_outcome(연출) 시작. 연출 중 나가기·창 닫기·크래시에도 결과가 남는다
-    EC-->>UI: (연출 끝) run_finished(report) → 성공이면 퍼즐 화면이 UIManager.open_modal(&"reward", {result, grant}) / 실패면 실패 설명. 세션이 닫히는 중(close_stage 안)에 온 run_finished는 무시(T8, CODING_ENGINE EC-END2)
+    EC-->>UI: (연출 끝) run_finished(report) → 성공이면 퍼즐 화면이 UIManager.open_modal(&"reward", {stage_id})(v0.9.11 Queen D-074 단계 0 목록 4 — 보상 화면은 GameManager.get_last_result()·get_last_grant()를 읽는다) / 실패면 실패 설명. 세션이 닫히는 중(close_stage 안)에 온 run_finished는 무시(T8, CODING_ENGINE EC-END2)
+```
+
+**보상 계산 입력(v0.9.11 — Queen D-074 단계 0 목록 1)**: 옛 4인수 `calculate(result, previous_best, rewards, core_defaults)`로는 DATA_MODEL §11.1 규칙 5(미션·월드 완료)·6(업적)·8(스테이지 코인 엔티티 기록)·9(끈기 — 이전 attempts·completed)·10(레벨 업 — 이전 XP·레벨 표)의 입력이 모자라 한 값 객체로 묶는다. 모두 읽기 전용 — 계산은 입력을 바꾸지 않는다(RW-T17). 표 값 = GAME_DESIGN §7.4·§7.3(`rewards.json`·`xp_levels.json`, DATA_MODEL §11).
+
+```gdscript
+# core/domain/progression/reward_input.gd
+class_name RewardInput
+extends RefCounted
+var stage: StageDefinition       # kind(도전 기본값)·stage_rewards()(덮어쓰기)·stage_id·mission_id
+var result: StageResult          # success·stars·coins_collected·attempt_id
+var progress: ProgressView       # 이 결과를 반영하기 **전** 진행(best_stars·attempts·completed·coins_collected·XP·보유 꾸미기·업적)
+var table: RewardTable           # Core 기본 보상
+var xp_table: XpTable            # 레벨 표
+var mission: MissionDefinition   # 이 스테이지의 미션(없으면 null) — 규칙 5
+var world: RegisteredWorld       # 이 스테이지의 월드(stage_list·completion·rewards.world_complete) — 규칙 5
+var achievements: Array[AchievementDefinition]   # 새로 충족됐는지 볼 업적(P4 = 모듈 정의분 — Q-P4-10) — 규칙 6
+var registry: WorldRegistry      # RewardGrant.unlocked 계산(null이면 빈 목록)
+
+# core/domain/progression/reward_calculator.gd — 결정적·순수 정적 함수(DATA_MODEL §11.1 규칙 1~10)
+class_name RewardCalculator
+extends RefCounted
+static func calculate(input: RewardInput) -> RewardGrant: ...
+
+# core/domain/progression/reward_table.gd — rewards.json(Reward = {coins, xp, items} 원본 Dictionary)
+class_name RewardTable
+extends RefCounted
+var first_clear: Dictionary
+var per_new_star: Dictionary
+var replay: Dictionary
+var mission_complete: Dictionary
+var world_complete: Dictionary
+var first_clear_challenge: Dictionary
+var per_new_star_challenge: Dictionary
+var persistence_bonus_xp: int     # persistence_bonus.xp — 규칙 9
+var stage_coin_value: int         # 규칙 8
+static func from_dict(d: Dictionary) -> Result: ...
+
+# core/domain/progression/xp_table.gd — xp_levels.json
+class_name XpTable
+extends RefCounted
+var levels: Array[Dictionary]     # {level, xp_required, reward?, title_key?}
+static func from_dict(d: Dictionary) -> Result: ...
+func level_for(xp: int) -> int: ...              # 누적 XP → 레벨(최대 레벨 유지 — RW-T13)
+func reward_for(level: int) -> Dictionary: ...   # 그 레벨에 처음 닿을 때 1회(규칙 10). 없으면 {}
+func title_key_for(level: int) -> String: ...    # 칭호 키. 없으면 ""
 ```
 
 저장 시점: 스테이지 성공 직후(즉시 — **ENDING 진입 때, 결과 연출보다 먼저**, v0.5 QD-12), 미션 수락, 꾸미기 구매·장착, 설정 변경(설정 파일), 스테이지에서 나갈 때(초안), 앱 종료 요청(`NOTIFICATION_WM_CLOSE_REQUEST`) — 그 밖의 변경(실행 횟수 등)은 30 s 디바운스.
@@ -2462,7 +2577,9 @@ presentation/explore/world_hub.tscn
 (v0.9.4 — P2 구현, P2-B N-B08·P2-D N-D01·FX2-1 N-FX1-10) WorldHubController(world_hub.tscn 루트, PAUSABLE)가 읽는 HubContent 마커 이름 규약:
   PlayerSpawn(DATA_MODEL hub.player_spawn) · RecoveryPoints/*(낙하 복귀 지점) · FallLimit(섬 밖 높이) · NpcAnchors/*(NPC 자리 — 마커 메타
   rig = core.rig.* 키 · appearance = DATA_MODEL §8.3. P4 world.json npcs[].hub_anchor·rig가 오면 그쪽을 따른다). setup args(모두 선택):
-  input·audio·perf_sampler(§5.14.3 content_args) · rig_factory · player_rig · player_rig_key(기본 core.rig.boko) · npc_rigs · content_scene · world_id(P4).
+  input·audio·perf_sampler(§5.14.3 content_args) · rig_factory · player_rig · player_rig_key(기본 core.rig.boko) · npc_rigs · content_scene · world_id·anchor·hook_host·world(P4 — v0.9.11 Queen D-074 단계 0 목록 4).
+  **P4 모듈 허브(v0.9.11 — Q-P4-3)**: NPC 자리 = world.json `npcs[].hub_anchor`가 우선(NpcAnchors/* 마커 메타는 시험 허브 대체로만) · 복귀·낙하 마커 이름은
+  `RecoveryPoints`·`FallLimit`로 고정(없으면 생성 지점·생성 지점 − 4 m) · 절차 아트 = HubSpec `props`(DATA_MODEL §8.2.2)를 Core 배치기가 마커에 붙인다(모듈 씬은 스크립트·`groups=` 금지, R-8).
   리그 = args → RigFactory.from_assets(services.assets) 순(§9.2). 허브 진입·주 방향광 그림자 상태 변경 때 숨은 메시(초점 표시·리그 효과·
   구름 퐁·자리 표시 몸)를 카메라 앞 1 m에 0.001배로 2프레임 그려 셰이더를 미리 컴파일한다(Compatibility는 재질 변형을 처음 그릴 때
   컴파일 — 게시판 초점 표시가 처음 보인 프레임 75~146 ms 실측, 미리 데운 뒤 50 ms 넘는 프레임 0). 품질 = settings display.quality →
@@ -2833,14 +2950,14 @@ BoKo/
 ├── addons/                         # 서드파티 Godot 플러그인(테스트 프레임워크 — ADR-0002). 내보내기 제외
 ├── core/
 │   ├── domain/                     # 순수 규칙 (Node 없음)
-│   │   ├── common/                 #   Result, BokoError, SemVer, Ids, Dir, GridMath, CoreInfo
+│   │   ├── common/                 #   Result, BokoError, SemVer, Ids, Dir, GridMath, CoreInfo, AssetKeyTable · ModuleScriptRules·CoreCatalogIndex(v0.9.11)
 │   │   ├── coding/                 #   BlockDefinition, BlockRegistry, ProgramModel, ProgramNode, ProgramValidator,
 │   │   │   └── ports/              #   ProgramInterpreter, StepResult, Command, SenseResult, FailureInfo, ExecutionLimits …
 │   │   │                           #   ports/program_world_port.gd
 │   │   ├── board/                  #   BoardSimulation, BoardState, BoardSnapshot, MechanicRegistry, MechanicDefinition, CycleSpec,
 │   │   │                           #   SimulationEvent, CommandOutcome, rules/(TimedPlatformRule 등 판정 순수 함수)
 │   │   ├── stage/                  #   StageDefinition, GoalDefinition, GoalStatus, StageEvaluator, StarRater, StageResult, AttemptFacts(v0.9.5)
-│   │   ├── progression/            #   RewardCalculator, UnlockSpec(평가), AchievementEvaluator, XpTable, Cosmetic/AchievementDefinition
+│   │   ├── progression/            #   RewardCalculator·RewardInput·RewardTable·RewardGrant, UnlockSpec·UnlockCondition·UnlockContext·UnlockEvaluator·UnlockStatus, AchievementEvaluator, XpTable, Cosmetic/AchievementDefinition
 │   │   ├── module/                 #   ModuleManifest, WorldDefinition, Npc/Mission/LearningObjective, WorldRegistry, RegisteredWorld,
 │   │   │   └── schema/             #   DependencyResolver, ModuleCandidate·ResolutionPlan(v0.9 — domain), schema/(SchemaReader·SchemaIssue·LexIssue(v0.9), StrictJsonScanner, ScriptSourceScanner, SceneTextScanner — v0.5 씬 규칙)
 │   │   ├── save/                   #   SaveData, SettingsData, SaveMigrator, SettingsMigrator, migrations/ (+ v0.9: ProgressView, SchemaMigrator, DocFieldReader)
@@ -2850,7 +2967,7 @@ BoKo/
 │   │   ├── common/                 #   AppServices, AppConfig, BokoLog(boko_log.gd — v0.7, 네이티브 `Logger`와 이름이 겹치지 않게)
 │   │   ├── game/                   #   GameManager, GameState, Route
 │   │   ├── world/                  #   WorldManager, WorldCard
-│   │   ├── stage/                  #   StageManager, StageSession, StageCard, MissionService
+│   │   ├── stage/                  #   StageManager, StageSession, StageCard, MissionService · MissionOffer·StageOutcomeService(v0.9.11 — Q-P4-1)
 │   │   ├── coding/                 #   ExecutionController, ExecutionSession, RunOptions, ExecutionDebugger, CommandDispatcher,
 │   │   │                           #   HeadlessRunner, InstantPresenter, VirtualClock (§3.2 — 제품 코드)
 │   │   ├── module/                 #   ModuleService, ModuleValidator, ValidationOptions, StageSolutionChecker, ModuleLoadReport, ModuleRecord, ModuleIssue, ModuleServiceOptions, ModuleReportSink(v0.9)
@@ -3055,9 +3172,9 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | **1 Core Foundation** | **계약 = §5.14(매니저 7개 + EventManager·SettingsService·CoreDataPort 공개 API) — 병렬 구현 전 확정본(REQ-PROC-019, §13.1)**. domain/common(Result·SemVer·CoreInfo), domain/save(SaveData·Migrator), domain/module(Manifest·WorldDefinition·Registry 골격), application 포트 전부 + GameManager·WorldManager·StageManager(골격)·SaveManager·SettingsService·LocalizationManager·ModuleService/Validator(manifest·world 수준)·EventManager, infrastructure 전부(FileSaveStorage·ResModuleSource·GodotTranslationAdapter·ResourceManager·Platform·Clock·Log·CoreDataLoader), presentation/app(App·Main·SceneManager·CompositionRoot)·UIManager·Main Menu·Settings 최소, **계층 검사기·테스트 실행 감싸기**, 단일 인스턴스 잠금(§5.8 LK)·SaveManager 지문 대조(SM-7·8), **P1 타입 스텁**(아래 §13.0) | 원문 게이트(실행·씬 전환·저장/불러오기·다국어 전환·자동 테스트) + 계층 검사 PASS |
 | **2 3D Character Adventure** | presentation/characters(CharacterRig·ProceduralBokoRig·RigFactory), procedural, explore(PlayerController·WorldHubController·NpcView·InteractionArea), camera, input, audio(기본), 시험용 허브 씬, 성능 측정 오버레이 | 리그 교체 시험(가짜 리그로 바꿔도 PlayerController 무변경), 성능 측정 기록 |
 | **3 Coding Engine** | domain/coding 전부(BlockDefinition·Registry·ProgramModel·Validator·Interpreter), domain/board 전부(BoardSimulation·MechanicRegistry·TimedPlatformRule — **BRIEF §5 메커닉 18종 전부, 전역 `tick`·`timed_platform` 포함**), domain/stage(StageEvaluator·AttemptFacts·실제 StageResult — **StarRater는 시그니처만**, 별 계산·ST-T = P4: v0.9.5 Queen D-056 C-6, 요구 축소 아님 — ST-T의 Phase는 원래 P4), application/coding(ExecutionController(즉시 실행 포함 — C-3)·Debugger·Dispatcher·HeadlessRunner·InstantPresenter·VirtualClock), presentation/editor(BlockEditor·CodingEditorScreen의 SubViewport 3D 호스트 BoardFrame — D-037·C-8), presentation/puzzle(BoardPresenter·Adapter·ActorView), `blocks.json`(**BRIEF §4 블록 L1~L5 30종 전부**) | 원문 게이트 + 세대 취소 테스트 + 기준 해답 headless 실행 + 첫 주 SubViewport A/B 측정(ADR-0020) |
-| **4 First Playable World** | `modules/adventure_island` 전체, World Selection·Stage Selection·Mission Panel·Reward Screen, MissionService, domain/progression(RewardCalculator·Unlock), ProgressionService, 진행 저장, **Script Hook 기반**(`module_hooks`·`hook_host`·ModuleScriptLoader·정적 검사 — 허브 연출 훅부터) | 처음부터 끝까지 플레이 + 통합 테스트 |
-| **5 World Module Expansion** | `modules/robo_factory`, `mystery_forest`, `space_adventure` — **데이터만**. 모듈 검증 CLI 완성(FULL 프로필), 모듈 독립성 테스트(모듈 추가·삭제 시 다른 월드 영향 없음), 플러그 리허설(5번째 예제 모듈 `sky_garden`을 꽂고 빼기 — MODULE_SYSTEM §10) | **Core 디렉터리 diff = 0** 확인(원문 "Core 코드 변경 필요 없음 검증") — `tools/ci/check_core_untouched.sh`가 콘텐츠 PR마다 판정. 그래서 W2~W4 메커닉·블록은 Phase 3에서 이미 구현돼 있어야 한다. **경계**(v0.5, AR3-006 — §1.2 O 행): 이 판정은 기존 규칙 어휘 안의 월드에 대한 것이다. 새 메커닉·블록이 필요한 월드는 먼저 Core MINOR 릴리스(별도 PR — 이 검사의 대상이 아님) 뒤 데이터만의 모듈 PR로 나눈다(OD-33 확인 대기) |
-| **6 Progression & Polish** | 업적·꾸미기(Character Status)·사운드·애니메이션 다듬기·튜토리얼(stage `tutorial`)·힌트 UI·Learning Guide·UI 개선, 컷신·NPC 대화 연출 훅 활용 | 전체 흐름·저장·예외 상황 검증 |
+| **4 First Playable World** | `modules/adventure_island` 전체, World Selection·Stage Selection·Mission Panel·Reward Screen·첫 실행·탐험 HUD·대화·컷신 자막, MissionService·ProgressionService·StageOutcomeService(§5.14.10), domain/progression(RewardCalculator·RewardInput·Unlock·XpTable — 꾸미기·업적은 정의 파싱·모듈 정의분 지급 기록까지, Core 카탈로그·상점·장착은 P6 — Q-P4-10), 진행 저장, **Script Hook 기반 3종 전부**(`module_hooks` 추상·파사드·`hook_host`·ModuleScriptLoader·정적 검사·견본 모듈 시험) + W1 **cutscene 실사용**(오프닝) — `hub_presentation`은 견본 모듈로만, `npc_dialogue` 실사용은 P6(v0.9.11 Q-P4-6), **튜토리얼 진행**(`tutorial[]`·`advance_on`)·코치 마크·새 블록 카드·한 단계 첫 코치 말풍선(Q-P4-5), **모듈 검증 CLI·FULL 프로필·StageSolutionChecker·보안 G10**(`judge_ci.py`가 P4부터 필수 — Q-P4-7) | 처음부터 끝까지 플레이 + 통합 테스트 |
+| **5 World Module Expansion** | `modules/robo_factory`, `mystery_forest`, `space_adventure` — **데이터만**. 4모듈 세트 검증(`--all`·`validate_set`)·모듈 CLI 자체 시험(CLI·FULL 프로필 자체는 P4 — v0.9.11 Q-P4-7), 모듈 독립성 테스트(모듈 추가·삭제 시 다른 월드 영향 없음), 플러그 리허설(5번째 예제 모듈 `sky_garden`을 꽂고 빼기 — MODULE_SYSTEM §10) | **Core 디렉터리 diff = 0** 확인(원문 "Core 코드 변경 필요 없음 검증") — `tools/ci/check_core_untouched.sh`가 콘텐츠 PR마다 판정. 그래서 W2~W4 메커닉·블록은 Phase 3에서 이미 구현돼 있어야 한다. **경계**(v0.5, AR3-006 — §1.2 O 행): 이 판정은 기존 규칙 어휘 안의 월드에 대한 것이다. 새 메커닉·블록이 필요한 월드는 먼저 Core MINOR 릴리스(별도 PR — 이 검사의 대상이 아님) 뒤 데이터만의 모듈 PR로 나눈다(OD-33 확인 대기) |
+| **6 Progression & Polish** | 업적·꾸미기(Character Status — Core 카탈로그·상점·장착·업적 토스트, Q-P4-10)·사운드·애니메이션 다듬기·튜토리얼 다시 보기·연출 다듬기(진행·코치 마크는 P4 — v0.9.11 Q-P4-5)·힌트 UI·Learning Guide·보호자 공간(Q-P4-4)·UI 개선, NPC 대화 연출 훅 실사용·나머지 컷신(오프닝은 P4 — Q-P4-6) | 전체 흐름·저장·예외 상황 검증 |
 | **7 Optimization & QA** | ResourceManager 범위 조정, MultiMesh·LOD·그림자 설정, 장시간 실행 | 측정 결과 보고(원문 §10) |
 | **8 Build & Release** | 내보내기 프리셋 3종, 플랫폼 어댑터 실측 보정(저장 경로·rename·HiDPI — 고치는 곳은 `core/infrastructure/platform/`뿐, ADR-0025), 배포 패키지·체크섬·설치 가이드(ADR-0027), 릴리스 문서에 원문 §17 최종 목표 12개 판정·증거(REQ-BRAND-018, PRD 부록 D) | 세 OS 실행 테스트(기기가 없으면 판정 불가 — ADR-0023) |
 
@@ -3086,7 +3203,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 1 | 매니저 7개 + EventManager·SettingsService·CoreDataPort 공개 API, 포트 §5.1~§5.10, GameManager 전이표, 전환 절차, P1 타입 스텁(§13.0) | §5.14 · §5.1~§5.10 · §7.4 · §13.0 | 이 문서 v0.5 + Phase 0 승인 기록. Phase 1 착수 보고서에 "계약 = ARCHITECTURE v0.5 §5.14" 한 줄 |
 | 2 | PlayerController·CameraController·InputManager·AudioManager·CharacterRig | §5.15 · §9 · ADR-0026 | Phase 2 착수 보고서 |
 | 3 | 실행 엔진(§5.2·§5.3·§5.11), 블록 데이터(DATA_MODEL §4) | §5.11 · CODING_ENGINE | Phase 3 착수 보고서 · v0.9.5 Queen D-056(`docs/phase-reports/PHASE3_PLAN.md` 부록 C·"단계 0 계약 목록" — 즉시 실행 §5.11·T7 시험 씬 §5.14.2·AttemptFacts §5.14.5·HeadlessRunner 생성자·BoardFrame/BoardView §7.2 + 시그니처 스텁) |
-| 4~6 | Script Hook·파사드(§5.12), 모듈 API(MODULE_SYSTEM §5) | §5.12 · MODULE_SYSTEM | 각 Phase 착수 보고서 |
+| 4~6 | Script Hook·파사드(§5.12), 모듈 API(MODULE_SYSTEM §5) | §5.12 · MODULE_SYSTEM | 각 Phase 착수 보고서 · **P4 = v0.9.11 Queen D-074**(`docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록" — §5.14.10 P4 서비스 API·StageOutcomeService · §6.5 `RewardInput` · §5.12 HookHost·ModuleScriptLoader·화면 스텁 · ModuleValidator 생성자 = MODULE_SYSTEM §5.2(AD-4 — P1 5인수 꼴을 정본에 맞춤) + 시그니처 스텁) |
 
 - 병렬 구현 중 계약을 바꿔야 하면: 작업을 멈추고 → 이 문서(또는 정본 문서)와 관련 ADR 개정 줄을 먼저 고치고 → 영향받는 작업자에게 알린 뒤 이어 간다. 한 파일은 한 작업자만 고친다(원문 §15, REQ-PROC-018 — 담당 표는 Phase 보고서).
 
@@ -3173,16 +3290,17 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | U-AR-14 | 퍼즐 SubViewport의 VRAM·프레임 비용, `own_world_3d`에서 Compatibility 조명·그림자·안개, 발밑 화살표 `no_depth_test` 동작 | **부분 해소**(v0.9.9 — Queen D-058 Q-C1, P3-C 스파이크 M4 실측 `docs/phase-reports/evidence/P3/spike_own_world_2026-12-07/`): `own_world_3d` 세계 분리·조명(그림자 패스 색 보정 포함)·안개는 SubViewport에서 정상. **그림자 거리 = max(품질 표 값, 보드 카메라 → 맞춤 상자 가장 먼 꼭짓점 + 2 m)**(정본 "퍼즐 20 m"이면 8×8 보드에서 카메라가 23.9 m라 그림자 0.19 % — 31 m면 1.80 %) · **퍼즐 SubViewport glow는 품질과 상관없이 끔**(high에서 순백 80.6 %) — 둘 다 `PuzzleStage.apply_quality`(§7.2). 남은 것: VRAM·프레임 비용 = PERFORMANCE_PLAN PT-AB(M4는 참고 — 기준 기기 측정은 사람 몫, D-064 Q-M3) · `no_depth_test`(UI_UX_SPEC U-UX-02) | VRAM·프레임 비용 = 기준 기기 실측(P7 전) |
 | U-AR-16 | HiDPI(macOS Retina 등)에서 64 px 물리 버튼의 실제 크기(mm)가 작아지는 문제 — `PlatformPort.get_screen_scale()`을 UI 배율에 반영할지 | 반영하지 않음(D-036 공식 그대로), Phase 1 macOS M4 Retina 실측 뒤 UI_UX_SPEC이 결정(ADR-0025 결정 7) | Phase 1 실측·UI_UX_SPEC |
 | U-AR-17 | 탐험 카메라 수동 회전 키 — GAME_DESIGN §4.1.3 "Q/E"가 상호작용 E와 겹침 | Q/R(ADR-0026 결정 4) — GAME_DESIGN 정렬 필요 | B3(GAME_DESIGN)·Queen |
-| U-AR-18 (v0.5) | StageManager가 의존 9개에 세션 수명·평가 파이프라인(ST-1)·힌트를 함께 맡는다(AR3-014) | v1 유지. Phase 4 착수 전에 평가·보상·저장 사슬(ST-1·ST-5)을 `StageOutcomeService`(application)로 떼는 것을 검토 — 떼어도 공개 신호(`stage_evaluated`)는 그대로 | A2(Phase 4 착수 전) |
+| U-AR-18 (v0.5) | ~~StageManager가 의존 9개에 세션 수명·평가 파이프라인(ST-1)·힌트를 함께 맡는다(AR3-014)~~ → **해소(v0.9.11 — Queen D-074 Q-P4-1)**: 평가·보상·저장 사슬을 `StageOutcomeService`(application, §5.14.10)로 뗐다 — StageManager가 이미 받는 의존으로 만들고, 생성자·`stage_evaluated` 신호 불변 | — | Queen(완료) |
 | U-AR-19 (v0.5) | **스크립트가 붙은 Core 씬**(`world_hub.tscn`·`puzzle_stage.tscn`·`TEST_SCENE`)을 백그라운드 스레드로 처음 로드·컴파일하는 경로(RM-4 `load_threaded_request`)의 안정성 — 4.7.2 미실측(AR3-018) | Phase 1 첫 주 실측 항목. 문제가 있으면 Core 씬은 `load_now`·부팅 뒤 `core` 범위 사전 로드, 스레드 로딩은 모듈 자산(스크립트 없음)만 | Phase 1 실측 |
 | U-AR-20 (v0.5) | **값싼 확장 — v1.1 후보**(AR3-006 제안): 모듈이 기존 프리미티브(MechanicProps·InteractionRule·OnEnter·Collect·Link·Cycle)만 조합한 **파생 메커닉**(예: `lava` = `void` 성질 + 모듈 메시)과 같은 처리기·다른 기본값의 **블록 별칭**을 데이터로 선언, tile 메시를 모듈 자산으로 공급 — 검증기가 프리미티브 조합만 허용하면 결정성·보안을 지키며 5번째 월드 수요 일부가 Core 무수정이 된다 | **v1 범위 밖 — 별도 ADR로 검토**(결정 아님). v1 경계 = §1.2 O 행(OD-33) | 사용자(OD-33)·A2 |
 | U-AR-21 (v0.5) | `FileAccess.flush()`가 디스크까지 내리는지(fsync)·전원 차단 시 rename만 반영되는 경우(AR3-012, G-13) | 보장 문구를 "직전 정상 저장 이상"으로(§5.4·§14). 읽기 검증이 빈 PRIMARY를 거르고 TEMP → BACKUP으로 내려간다. **v0.9: Phase 1 구현은 `flush()` 뒤 `close()`만**(P1-B) — 전원 차단 실험은 기기·사람이 필요해 하지 않았다 | Phase 1 실측 → **미실시**(기기·사람 필요). 다음 확인 시점은 Queen이 정한다(후보: P8 실기기 보정 — ADR-0025) |
 | U-AR-22 (v0.6) | 창 모드(Compatibility 렌더러)에서 엔진이 스크립트 전에 `user://`에 쓰는 것 — 셰이더·파이프라인 캐시 등(headless 실측 G-16은 파일 0이었으나 렌더링이 없었다) — 과 두 인스턴스의 경합. 엔진 파일 로그를 끈 뒤 Windows에서 남는 공유 위반 | IT-SL-11은 BoKo 파일·`logs/`만 바이트 0으로 판정하고 그 밖 `user://` 변화는 목록으로 기록(판정 제외). 캐시가 진행 저장과 무관하면 그대로 둔다(AR3-104) | Phase 1 실측(macOS 창 모드)·Phase 8(Windows·Linux) |
 | U-AR-15 | 내보낸 빌드가 `.gd` 원문·`.tscn` 텍스트를 담는지 — 부팅 `B*` 텍스트 검사가 릴리스에서 가능한지(MODULE_SYSTEM U-MS-04) | 못 읽으면 CI 보증(builtin)에 기댄다 — 그래서 Phase 8 릴리스 게이트에 FULL PASS | Phase 8 실측 |
-| U-AR-23 (v0.9.3) | `StageManager.check_open`의 `world_unavailable`은 "월드가 레지스트리에 없음"만 본다 — 이번 실행 진입 실패(런타임 unavailable)는 StageManager 생성자에 WorldManager·ModuleService가 없어 GameManager가 `WorldManager.check_enter`로 확인한다(T7·T10, §5.14.5 주석 — P1-D N-D13·Queen D-046 Q-8 → 수정 F-16). `check_open`만 부르는 화면은 런타임 unavailable을 못 본다 | P1~P3 = 분담 그대로(스테이지 선택 화면은 WorldManager도 본다). **P4에서 재검토**: 스테이지 선택 화면(WF-05)이 생길 때 StageManager에 WorldManager 의존을 더할지(계약 변경 — 생성자 인수) | A2·Queen(P4) |
+| U-AR-23 (v0.9.3) | ~~`StageManager.check_open`의 `world_unavailable`은 "월드가 레지스트리에 없음"만 본다 — 이번 실행 진입 실패(런타임 unavailable)는 StageManager 생성자에 WorldManager·ModuleService가 없어 GameManager가 `WorldManager.check_enter`로 확인한다(T7·T10, §5.14.5 주석 — P1-D N-D13·Queen D-046 Q-8 → 수정 F-16). `check_open`만 부르는 화면은 런타임 unavailable을 못 본다~~ → **해소(v0.9.11 — Queen D-074 Q-P4-2)**: StageManager에 WorldManager 의존을 **더하지 않는다**(분담 유지 — 스테이지 선택 화면은 `WorldManager.check_enter`도 보고, T7은 GameManager가 이미 확인, §5.14.10 PS-3) | — | Queen(완료) |
 | U-AR-24 (v0.9.3) | **domain 하위 폴더 순환** `domain/stage`(`StageDefinition` → `domain/module/schema/SchemaReader`) ↔ `domain/module`(`WorldRegistry` → `StageDefinition`) — §2.2 "순환을 피한다"와 어긋남. 계층 규칙(R-1·R-2) 위반은 아니다(같은 domain 계층) — P1-D N-D29·Queen D-046 Q-11 → 수정 목록 F-17 | P1 그대로. **P3(스테이지 규칙 G7 구현 — 스테이지 코드가 크게 바뀔 때) 결정**: `SchemaReader` 계열을 `domain/common`으로 옮기거나 stage 정의 해석을 module 쪽으로 | Queen(P3) |
 | U-AR-26 (v0.9.4) | **절차 메시 캐시가 허브마다 새로 만들어진다**(P2-D N-D14): 허브에 들어갈 때마다 RigFactory(`from_assets`)·시험 허브 꾸미기가 새 `ProceduralAssetLibrary`로 메시를 다시 만든다 — ADR-0010 "절차 생성 비용은 캐시(core 범위)로 한 번만"과 다르고 첫 진입 끊김(`first_entry_hitch_ms` 약 240 ms, M4)에 들어 있다 | Queen Q-D7: 앱 수명 라이브러리 하나(조립 루트 또는 SceneManager가 쥐고 args `rig_factory`로)를 **P7**(성능)에 — 위치·시점은 그때. P4 `world_enter_ms` 측정에 영향이 보이면 앞당김 | Queen(P7) |
 | U-AR-25 (v0.9.3) | **EngineErrorCapture의 스레드 한계 두 가지**(§5.10·§8): ① `suppress_own(true)` 동안(ConsoleLogSink의 `push_error` 1회 길이) **다른 스레드**가 낸 엔진 오류도 세지 않는다 ② 포착기가 엔진 줄을 FileLogSink로 옮기는 동안(`_forwarding`) 다른 스레드가 낸 엔진 오류는 세지만 파일에 남지 않는다. 스레드를 가르려면 R-16 허용 목록 밖 `OS.get_thread_caller_id()`가 필요하다(P1-C N-C08·Queen D-046 Q-5 → F-13, 검토 B-06 나머지 — FileLogSink 자체는 Mutex로 고침) | P1 그대로(창이 매우 좁고 I-8·S-9 판정은 같은 스레드 호출 앞뒤 비교). **P3(스레드 실행이 늘어날 때) F-13과 함께 결정** — R-16 허용 목록(`core/infrastructure/logging/**`)에 `OS.get_thread_caller_id` 추가 + 스레드별 억제·옮기기 | Queen(P3) |
+| U-AR-27 (v0.9.11) | 평가 사슬(StageOutcomeService — StageManager가 만든다)이 `RewardInput`의 표(RewardTable·XpTable)·업적 정의를 얻는 길 — StageManager 생성자 불변(Q-P4-1)이라 이미 받는 의존(ProgressionService 등)을 거쳐야 한다(§5.14.10 PS-4) | 제안: ProgressionService에 `reward_input(stage, result) -> RewardInput`(생성자에 RewardTable 추가 — 진행 표를 쥔 쪽이 만든다). 계약 변경 요청 `docs/phase-reports/PHASE4_NOTES_S.md` CR-S1 | Queen(P4 단계 1 전) |
 
 ## 16. 브리프 변경 제안
 
@@ -3218,6 +3336,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-07 | 0.9.8 | **Queen D-061**(Phase 3 단계 3 결정): §7.2 BlockEditor에 `bind_services`·`set_reduce_motion`·`show_issues`(P3-F 구현, CR-F1)·`show_step_info(info: StepInfo)`(Q-F2 — P3-H 연결). 나머지 공개 보조 이름은 단계 6 | Queen |
 | 2026-12-08 | 0.9.9 | **Queen D-065 — Phase 3 단계 6 정본 맞춤**(반영 P3-L, 근거 `docs/phase-reports/PHASE3_STEP6_BRIEF.md` §2·§3 · `PHASE3_STEP6_INVENTORY.md` W4 · `PHASE3_REVIEW.md`). **계약 C6-1~C6-7**: §5.11 `ExecutionDebugger.get_goal_status()`(본문 CODING_ENGINE §9.6) · §5.14.5 StageSession `cloud_params()` 본문 SS-2(시뮬레이션과 같은 파라미터 대응 — R-α A11)·SS-1(세션이 엔진 조립 + `set_cloud_params` 1회 — CR-E3) · §7.2 BlockEditor `show_variable_values` 본문 BE-1(모드와 상관없이·끝난 뒤 유지·IDLE에서 비움)·BE-2(꼬리표 = 한 단계 전용)·BE-3(「모두 지우기」 = 편집 묶음 하나) · §5.11 ENDING 감시·`frame_time_cap_ms`·prepare = 디버거 지움·한 단계 완료 = `user` · §5.2 `state_key()` 세대 캐시(정의 불변) · **§2.4 R-14 문구**(R-α ③ — "ExecutionController만 쓴다", ② 편집기·HUD의 `get_world` 금지 = C6-7, 규칙·견본은 P3-K가 P3-J 병합 뒤). **CR-H1**: §7.2 CodingEditorScreen `bind_controller`·`refresh_run_view` 등 · §7.4 S5 화면 ↔ 컨트롤러 연결 시점(`child_entered_tree` → `bind_controller`) · §5.14.3 SceneManager `SCREEN_ROUTES`·`has_destination` · §7.2 일시정지 메뉴 `leave_items` · BoardPresenter `sync_calls` · BlockEditor `step_badge_key()`. **CR-G2**: StageSession `attach_engine`·`prepare()`·`prepared(issues)` · StageManager `poll()`·`is_draft_pending()`·`allow_experimental` · §5.14.0·§7.1 Main이 매 프레임 `stage_manager.poll()` · BoardPresenter `command_started` · PuzzleStage `get_controller()`·`teardown()` · EntityView `primary_generator`·`KNOWN_TYPES`·`SCRIPT_PATH` · BoardView `SCRIPT_PATH`. **V-REQ8**(P3-V·P3-F N-F-01): CodingEditorScreen `compute_layout`·`layout_problems` · BoardOverlay 보조·신호 · BlockEditor 조회 보조. **Q-C2c** BoardFrame 보조(SV-1 10⁶ px·내림·64 / SV-2 30 Hz = ONCE·DISABLED 교대). **CR-E4** ExecutionController `logger`·`allow_experimental`·`get_normalized_run_ms()` · HeadlessRunner `_make_world` · **Q-6** CommandDispatcher `logger`·`discarded`·`get_generation()`·`get_pending_kind()`(CODING_ENGINE §6.10·§8.1과 같음). **CR-B6** StageEvaluator 주석(exploration → null · 필드 출처). **CR-M1** §5.14.3 PUZZLE 행 — 화면·PuzzleStage가 `perf_sampler`로 `vm_sim`·`editor` 계측. **U-AR-14** 부분 해소(퍼즐 그림자 거리 = 카메라 맞춤 · glow 끔 — Q-C1). §9.2 그림의 `BoardPresenter.present` → 실제 이름 `play_command`. 생성자·기존 시그니처 불변(더하기만) | P3-L |
 | 2026-12-08 | 0.9.10 | **Queen D-066 — Phase 3 단계 6b 정본 마무리**(반영 P3-K(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_K.md` · `PHASE3_NOTES_I.md` 변경 요청 ① · `PHASE3_NOTES_J.md` CR-J2): §2.4 **R-14 ② 켬**(C6-7 — `forbidden_calls_from` 편집기·HUD `get_world` 항목 `rule: "R-14"`, JSON 요지·구현 보충 키(`rule`·`note`)·견본 `lc_t16_world` · 켠 때 실제 위반 0) · §5.11 디버거 선택 인수 `begin_run(…, exploration)`·`on_outcome(…, presented)`(CODING_ENGINE §9.6 v0.4.6). §7.2 BlockEditor `show_step_info`(꼬리표 = 한 단계 전용)·`show_variable_values`(변수 값 = 모드 무관)의 나눔(P3-N CR-N5)은 v0.9.9 BE-1·BE-2에 이미 있다 — 바꾸지 않음. 기존 시그니처 불변(더하기만) | P3-K(Queen 배정) |
+| 2026-12-08 | 0.9.11 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록", 반영 P4-S(Queen 배정)): **§5.14.10 새 절** ProgressionService·MissionService 생성자·공개 API · `MissionOffer` · `StageOutcomeService`(Q-P4-1 — 평가 사슬을 StageManager에서 뗌, 생성자·`stage_evaluated` 불변) · 규칙 PS-1~4 · §5.14.1 아래 줄 · §5.14.5 ST-1·P 행·U-AR-23 줄(Q-P4-2) · **§6.5** 시퀀스(StageOutcomeService·`apply_success`·`record_attempt`) + `RewardInput`·`RewardCalculator.calculate(input)`·`RewardTable`·`XpTable`(`level_for`·`reward_for`·`title_key_for`) 코드 블록, 보상 모달 args `{stage_id}`(단계 0 목록 4) · §5.12.2 CutsceneFacade actor에 `core.rig.*`(Q-P4-18) · §5.12.4 컷신 대체 = 실패 경로 전용(Q-P4-9) · §5.14.3 HUB 행 HUD 화면 ID `explore_hud`·args `hook_host`·`world` · §7.2 HUB args·모듈 허브 규약(`npcs[].hub_anchor` 우선·`RecoveryPoints`·`FallLimit`·`props` — Q-P4-3) · §10.1 트리 · **§13** P4 행(Script Hook 3종 기반 + 오프닝 컷신 실사용 Q-P4-6 · 튜토리얼 진행 Q-P4-5 · 모듈 CLI·FULL·보안 Q-P4-7 · 꾸미기·업적 범위 Q-P4-10)·P5 행·P6 행 · §13.1 P4 확정 기록(ModuleValidator 생성자 = MODULE_SYSTEM §5.2 — 계약 변경 AD-4) · §15 U-AR-18·U-AR-23 해소, 새 U-AR-27(평가 사슬의 표 경로 — 결정 대기) | P4-S(Queen 배정) |
 
 ---
 
