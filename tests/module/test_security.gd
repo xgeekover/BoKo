@@ -12,6 +12,10 @@ const Support := preload("res://tests/unit/application/game/flow_test_support.gd
 const Kit := preload("res://tests/module/module_test_kit.gd")
 const Runner := preload("res://tests/module/module_case_runner.gd")
 const Table := preload("res://tests/fixtures/modules/manifest_cases/module_case_table.gd")
+const P4Shell := preload("res://tests/support/p4_shell.gd")
+## MT-180 기대 코드 집합(MODULE_SYSTEM §12.3 — R3-E1 원본)
+const MT180_CODES: Array[String] = ["SECURITY_SCENE_EXPRESSION", "SECURITY_SCENE_FORBIDDEN_TYPE", "SECURITY_SCENE_METHOD_TRACK",
+		"SECURITY_SCENE_PATH_ESCAPE"]
 const RawDir := preload("res://tests/support/raw_dir_module_source.gd")
 const FX: String = "res://tests/fixtures/modules"
 const TXT: String = "res://tests/fixtures/modules_text"
@@ -130,6 +134,80 @@ func _find(issues: Array[ModuleIssue], code: String) -> ModuleIssue:
 
 
 # ================================================================================================
+
+# ---- 검증기 중계(P4-M G10 — Queen 결정 라운드 뒤) · 런타임 로더(P4-H) · 월드 진입 재확인(P4-G) 보조
+## 제품 검증기(실물 Core 데이터 — module_test_kit)로 견본 모듈 하나. profile = "release"·"debug"(BOOT) · "full"
+func _validate(sub: String, mid: String, trust: StringName, profile: String) -> ModuleRecord:
+	var src := ResModuleSource.new(FX.path_join(sub), &"builtin" if trust == &"builtin" else &"user", trust)
+	var o := ValidationOptions.new()
+	o.profile = ValidationOptions.Profile.FULL if profile == "full" else ValidationOptions.Profile.BOOT
+	o.is_debug_build = profile != "release"
+	o.solve = false
+	return Kit.validator(null, false).validate_module(FX.path_join(sub).path_join(mid), src, o)
+
+
+func _record_codes(rec: ModuleRecord) -> Array:
+	var out: Array = []
+	for i: ModuleIssue in rec.issues:
+		if i.is_error() and not out.has(String(i.code)):
+			out.append(String(i.code))
+	out.sort()
+	return out
+
+
+func _assert_quarantined_with(rec: ModuleRecord, codes: Array) -> void:
+	assert_int(rec.state).override_failure_message("%s %s" % [rec.module_id, _record_codes(rec)]).is_equal(ModuleRecord.State.QUARANTINED)
+	for c: Variant in codes:
+		assert_bool(_record_codes(rec).has(String(c))).override_failure_message("%s needs %s in %s" % [rec.module_id, c,
+				_record_codes(rec)]).is_true()
+
+
+## 릴리스 부팅 + 제품 GodotModuleProbe 로 앱 셸 → 월드 진입 시도 → REF_ENTRY_SCENE_FAILED details(없으면 {}) · 흐름 · 허브 수
+func _release_entry(root: String, world_id: StringName) -> Dictionary:
+	var plat := FakePlatform.new()
+	plat.debug_build = false
+	var probe := GodotModuleProbe.new()
+	var p := P4Shell.new()
+	await p.open(self, {"platform": plat, "module_probe": probe}, [root])
+	var s: AppServices = p.services()
+	var out: Dictionary = {"boot_status": String(s.modules.get_record(world_id).report_status()), "details": {}}
+	var hubs_before: int = p.sh.content_root().find_children("*", "WorldHubController", true, false).size()
+	await p.to_world_map()
+	s.game.enter_world(world_id)
+	await p.idle()
+	await p.sh.frames(3)
+	out["flow"] = p.flow()
+	out["hubs_added"] = p.sh.content_root().find_children("*", "WorldHubController", true, false).size() - hubs_before
+	for i: ModuleIssue in s.modules.get_record(world_id).issues:
+		if String(i.code) == "REF_ENTRY_SCENE_FAILED":
+			out["details"] = i.details.duplicate(true)
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"module")
+	p.sh.mem_log.consume(BokoLog.Level.ERROR, &"module")
+	out["unconsumed"] = p.sh.mem_log.unconsumed_errors()
+	await p.close()
+	probe.dispose()
+	return out
+
+
+## 런타임 훅 생성(제품 HookHost + ModuleScriptLoader — P4-H): hook_demo 를 등록한 서비스
+func _hook_services(clock: FakeClock, sink: MemoryLogSink) -> AppServices:
+	var services: AppServices = TestServices.build({"real_catalogs": true, "real_assets": true, "clock": clock, "log": sink,
+			"config": TestServices.default_config("user://test/k_hooks/"),
+			"module_sources": [ResModuleSource.new(FX + "/valid_hooks")]})
+	services.localization.load_core_catalogs()
+	services.settings.load_or_default()
+	services.modules.discover_all()
+	services.save.load_or_create()
+	return services
+
+
+func _loader_try(sub: String, hook: StringName) -> Dictionary:
+	var loader := ModuleScriptLoader.new(_rules)
+	var decl: ModuleScriptDecl = ModuleScriptDecl.from_dict({"script_id": "probe", "hook": String(hook), "path": "scripts/hook.gd"}).value
+	var made: ModuleScriptHook = loader.instantiate(FX + "/hooks_bad/" + sub, &"builtin", decl, hook)
+	return {"made": made != null, "failure": loader.last_failure(), "loaded": Array(loader.get_loaded_paths())}
+
 ## 제품 검증기(G0·G9 — P4-M) + 기준 견본 manifest_cases/sky_garden_min 메모리 사본(P4-T 표 꼴, Mock = InMemoryModuleSource)
 func _run_case(case_id: String, patch: Array, issues: Array) -> Dictionary:
 	var res: Dictionary = Runner.run_case({"case_id": case_id, "patch": patch, "options": {"solve": false},
@@ -347,6 +425,39 @@ func test_hook_must_extend_the_declared_core_base() -> void:
 	var r3: HookScriptProbe = probe.probe_hook_script(mismatch, _rules.hook_base_path(&"cutscene"))
 	assert_bool(r3.extends_base).is_true()
 	probe.dispose()
+	# 런타임(ModuleScriptLoader — P4-H): ① 은 텍스트 검사에서 멈춤(load 0) ② 는 로드 뒤 기반 사슬 불일치 — 둘 다 훅 없음
+	var rt1: Dictionary = _loader_try("not_a_hook", &"hub_presentation")
+	assert_bool(rt1["made"]).is_false()
+	assert_str(String((rt1["failure"] as Dictionary).get("code", ""))).is_equal("scan_rejected")
+	assert_array(rt1["loaded"] as Array).is_empty()
+	var rt2: Dictionary = _loader_try("mismatch", &"hub_presentation")
+	assert_bool(rt2["made"]).is_false()
+	assert_str(String((rt2["failure"] as Dictionary).get("code", ""))).is_equal("bad_base")
+	# HookHost: 허브 자리에 컷신 훅을 참조(종류 불일치) → HOOK_LOAD_FAILED · 로드 0 · 그 훅만 꺼짐 · 허브 기본 연출(예외 없이 진행)
+	var clock := FakeClock.new()
+	var sink := MemoryLogSink.new()
+	var services: AppServices = _hook_services(clock, sink)
+	var world: WorldDefinition = services.worlds.get_world(&"hook_demo").world
+	world.hub_presentation_hook = &"intro"
+	var root := Node3D.new()
+	add_child(root)
+	var host := HookHost.new()
+	host.setup(services, null)
+	add_child(host)
+	host.run_hub_entered(world, root)
+	assert_array(Array(host.get_loader().get_loaded_paths())).is_empty()
+	assert_bool(host.is_script_disabled(&"hook_demo", &"intro")).is_true()
+	assert_array(host.get_call_log()).is_empty()
+	assert_int(sink.consume(BokoLog.Level.ERROR, &"module", &"HOOK_LOAD_FAILED")).is_equal(1)
+	assert_bool(services.modules.get_record(&"hook_demo").issues.any(func(i: ModuleIssue) -> bool:
+			return String(i.code) == "HOOK_LOAD_FAILED" and i.phase == &"runtime")).is_true()
+	assert_bool(services.modules.is_available(&"hook_demo")).override_failure_message("runtime failure turns off the hook only").is_true()
+	sink.consume(BokoLog.Level.WARN, &"module")
+	assert_array(sink.unconsumed_errors()).is_empty()
+	host.free()
+	root.free()
+	(services.translation as GodotTranslationAdapter).clear()
+	services.dispose()
 
 
 ## @test-id MT-085
@@ -373,6 +484,11 @@ func test_abstract_hook_is_rejected() -> void:
 		assert_bool(ok.loaded and ok.extends_base and ok.can_instantiate and not ok.is_abstract) \
 				.override_failure_message("%s must pass S-5/S-6" % pair[0]).is_true()
 	probe.dispose()
+	# 런타임(ModuleScriptLoader): @abstract 는 텍스트 검사에서 멈춤(load 0 — 로드 뒤 is_abstract 판정까지 가지 않는다)
+	var rt: Dictionary = _loader_try("abstract_hook", &"hub_presentation")
+	assert_bool(rt["made"]).is_false()
+	assert_str(String((rt["failure"] as Dictionary).get("code", ""))).is_equal("scan_rejected")
+	assert_array(rt["loaded"] as Array).is_empty()
 
 
 ## @test-id MT-086
@@ -431,6 +547,15 @@ func test_external_module_scripts_are_never_loaded() -> void:
 	probe.dispose()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(copy_path))
 	assert_bool(Engine.has_meta(&"boko_fixture_side_effect")).override_failure_message("REQ-MOD-044: no side effect marker").is_false()
+	# 부팅(ModuleService) — external 출처: 격리 · 월드 등록 0(진입할 길이 없다) · 표지 0
+	var loc := LocalizationManager.new(GodotTranslationAdapter.new(false), null, null, null, null)
+	var ext_sources: Array[ModuleSourcePort] = [_source("external_root", &"external")]
+	var svc := ModuleService.new(ext_sources, Kit.validator(null, false), WorldRegistry.new(), loc, null, null, null, ModuleServiceOptions.new())
+	svc.discover_all()
+	assert_str(String(svc.get_record(&"side_effect_world").report_status())).is_equal("quarantined")
+	assert_bool(svc.get_record(&"side_effect_world").issues.any(func(i: ModuleIssue) -> bool:
+			return String(i.code) == "SECURITY_SCRIPT_IN_EXTERNAL")).is_true()
+	assert_bool(Engine.has_meta(&"boko_fixture_side_effect")).is_false()
 
 
 ## @test-id MT-088
@@ -461,6 +586,11 @@ func test_scenes_with_scripts_are_rejected_without_loading() -> void:
 	for name2: String in ["external_script.tscn", "embedded_script.tscn"]:
 		assert_bool(ResourceLoader.has_cached(base + name2)).is_false()
 	assert_bool(Engine.has_meta(&"boko_fixture_scene_script_loaded")).override_failure_message("side effect marker").is_false()
+	# 검증기 중계(G10 — FULL): 그 모듈 quarantined · 로드 0
+	_assert_quarantined_with(_validate("scenes_bad", "bad_scenes", &"builtin", "full"), ["SECURITY_SCENE_HAS_SCRIPT"])
+	for name3: String in ["external_script.tscn", "embedded_script.tscn"]:
+		assert_bool(ResourceLoader.has_cached(base + name3)).is_false()
+	assert_bool(Engine.has_meta(&"boko_fixture_scene_script_loaded")).is_false()
 
 
 ## @test-id MT-089
@@ -477,6 +607,11 @@ func test_external_root_scenes_script_and_binary() -> void:
 	for p: String in [base + "scripted.tscn", base + "bin.scn"]:
 		assert_bool(ResourceLoader.has_cached(p)).override_failure_message("%s must not be loaded" % p).is_false()
 	assert_bool(Engine.has_meta(&"boko_fixture_side_effect")).is_false()
+	# 검증기 중계(external FULL): 스크립트 씬·바이너리·.gd 모두 — quarantined, 로드 0
+	_assert_quarantined_with(_validate("external_root", "side_effect_world", &"external", "full"),
+			["SECURITY_SCENE_HAS_SCRIPT", "SECURITY_EXTERNAL_BINARY_RESOURCE", "SECURITY_SCRIPT_IN_EXTERNAL"])
+	assert_bool(ResourceLoader.has_cached(base + "bin.scn")).is_false()
+	assert_bool(Engine.has_meta(&"boko_fixture_side_effect")).is_false()
 
 
 ## @test-id MT-090
@@ -489,6 +624,8 @@ func test_scene_dependency_outside_module_is_rejected() -> void:
 	# 대조: asset_keys `module_scene_dependency: true`(공개 Core 경로)로 허용하면 통과
 	src.set_public_scene_dependencies(PackedStringArray(["res://assets/ui/icons/blocks/function_define.svg"]))
 	assert_array(_issue_codes(src.inspect_scene(base + "core_dependency.tscn"), "B")).is_empty()
+	# 검증기 중계(FULL, 공개 Core 경로 표 = asset_keys — 이 둘은 공개 경로가 아님)
+	_assert_quarantined_with(_validate("scenes_bad", "bad_scenes", &"builtin", "full"), ["SECURITY_SCENE_EXTERNAL_DEPENDENCY"])
 
 
 ## @test-id MT-091
@@ -571,6 +708,11 @@ func test_r3_e1_exec_scene_is_rejected_from_text_without_loading() -> void:
 	var s: SceneInspection = src.inspect_scene(TXT.path_join("scenes").path_join(name))
 	assert_array(_issue_codes(s, "B*")).is_equal(got)
 	assert_bool(ResourceLoader.has_cached(TXT.path_join("scenes").path_join(name))).is_false()
+	# 검증기 중계(디버그 부팅 — B*): 같은 내용을 진입 씬으로 가진 견본 모듈 scenes_exec/exec_world → quarantined, 코드 = MT-180 집합, 로드 0
+	var rec := _validate("scenes_exec", "exec_world", &"builtin", "debug")
+	_assert_quarantined_with(rec, MT180_CODES)
+	assert_array(_record_codes(rec)).is_equal(MT180_CODES)
+	assert_bool(ResourceLoader.has_cached(FX + "/scenes_exec/exec_world/scenes/hub.tscn")).is_false()
 
 
 ## @test-id MT-181
@@ -592,6 +734,9 @@ func test_same_exec_scene_from_external_root_is_rejected_the_same_way() -> void:
 	assert_array(Array(probe.loaded_paths)).is_empty()
 	probe.dispose()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(copy_path))
+	# 검증기 중계(external 출처 · FULL — 부팅은 먼저 신뢰 상승에서 멈춘다): 같은 모듈이 quarantined(코드 ⊇ MT-180 집합) · 로드 0
+	_assert_quarantined_with(_validate("scenes_exec", "exec_world", &"external", "full"), MT180_CODES)
+	assert_bool(ResourceLoader.has_cached(FX + "/scenes_exec/exec_world/scenes/hub.tscn")).is_false()
 
 
 ## @test-id MT-182
@@ -668,6 +813,13 @@ func test_uid_disguise_points_to_a_core_scene() -> void:
 	# 대조: uid = 자기 prop.tscn → 문제 0
 	assert_array(_issue_codes(src.inspect_scene(FX + "/scenes_uid/uid_ok/scenes/hub.tscn"))).is_empty()
 	assert_bool(ResourceLoader.has_cached(FX + "/scenes_uid/uid_disguise/scenes/hub.tscn")).is_false()
+	# 검증기 중계: release·debug 부팅 둘 다 quarantined(uid 판정은 B) / 대조 uid_ok 는 문제 0 · loaded
+	for prof: String in ["release", "debug"]:
+		_assert_quarantined_with(_validate("scenes_uid", "uid_disguise", &"builtin", prof),
+				["SECURITY_SCENE_UID_MISMATCH", "SECURITY_SCENE_EXTERNAL_DEPENDENCY"])
+		var ok_rec := _validate("scenes_uid", "uid_ok", &"builtin", prof)
+		assert_array(ok_rec.issues).override_failure_message("uid_ok %s %s" % [prof, _record_codes(ok_rec)]).is_empty()
+		assert_int(ok_rec.state).is_equal(ModuleRecord.State.VALIDATED)
 
 
 ## @test-id MT-193
@@ -695,6 +847,14 @@ func test_imported_models_are_checked_inside() -> void:
 	var src := _source("scenes_glb")
 	assert_array(ResourceLoader.get_dependencies(assets + "camera_light.glb")).is_empty()
 	assert_array(_issue_codes(src.inspect_scene(FX + "/scenes_glb/glb_world/scenes/hub.tscn"))).is_empty()
+	# R(월드 진입 재확인 — 릴리스 부팅 통과 뒤): 허브가 인스턴스한 camera_light.glb 속 Camera3D·DirectionalLight3D → 인스턴스 전 거부
+	var o: Dictionary = await _release_entry(FX + "/scenes_glb", &"glb_world")
+	assert_str(String(o["boot_status"])).is_equal("loaded")
+	assert_int(int(o["flow"])).is_equal(GameState.Flow.WORLD_MAP)
+	assert_int(int(o["hubs_added"])).is_equal(0)
+	assert_str(String((o["details"] as Dictionary).get("reason", ""))).is_equal("scene_rules")
+	assert_bool(((o["details"] as Dictionary).get("codes", []) as Array).has("SECURITY_SCENE_FORBIDDEN_TYPE")).is_true()
+	assert_array(o["unconsumed"] as Array).is_empty()
 
 
 ## @test-id MT-195
@@ -724,3 +884,9 @@ func test_ext_resource_text_variants_use_engine_output() -> void:
 	for f: String in DirAccess.get_files_at(okdir):
 		if f.begins_with("v") and f.ends_with(".tscn"):
 			assert_array(_issue_codes(src.inspect_scene(okdir + f))).override_failure_message("ok %s" % f).is_empty()
+	# 검증기 중계: release·debug 부팅 둘 다 quarantined / 대조 text_variants_ok = 문제 0 · loaded
+	for prof: String in ["release", "debug"]:
+		_assert_quarantined_with(_validate("scenes_uid", "text_variants", &"builtin", prof),
+				["SECURITY_SCENE_UID_MISMATCH", "SECURITY_SCENE_EXTERNAL_DEPENDENCY"])
+		var ok_rec := _validate("scenes_uid", "text_variants_ok", &"builtin", prof)
+		assert_array(ok_rec.issues).override_failure_message("text_variants_ok %s %s" % [prof, _record_codes(ok_rec)]).is_empty()

@@ -3,55 +3,178 @@
   "schema_version": 1,
   "stage_id": "side_effect_world.s01",
   "mission_id": "side_effect_world.m01",
-  "kind": "tutorial",
+  "kind": "normal",
   "title_key": "side_effect_world.stage.s01.title",
   "briefing_key": "side_effect_world.stage.s01.briefing",
+  "success_key": "side_effect_world.stage.s01.success",
   "learning": {
     "objectives": [
-      "side_effect_world.obj_sequence"
+      "side_effect_world.obj_repeat"
     ],
     "concepts": [
-      "sequencing"
+      "loops"
     ],
-    "level": 1
+    "level": 2
   },
   "board": {
     "size": [
-      3,
-      1
+      6,
+      3
     ],
     "tiles": [
-      "..."
+      "______",
+      "......",
+      "______"
     ]
   },
-  "entities": [],
+  "entities": [
+    {
+      "id": "device_1",
+      "type": "device",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "device_2",
+      "type": "device",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "device_3",
+      "type": "device",
+      "cell": [
+        3,
+        1
+      ]
+    },
+    {
+      "id": "device_4",
+      "type": "device",
+      "cell": [
+        4,
+        1
+      ]
+    }
+  ],
   "actor": {
-    "cell": [
-      0,
-      0
-    ],
-    "facing": "E"
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
   },
   "goals": {
+    "mode": "all",
     "evaluate": "on_program_end",
-    "all": [
+    "list": [
       {
-        "type": "reach",
-        "cell": [
-          2,
-          0
-        ]
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
       }
     ]
   },
   "palette": {
     "blocks": [
-      "move_forward"
-    ]
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times"
+    ],
+    "max_blocks": 6
   },
+  "starter_program": null,
   "par": {
-    "blocks": 2
+    "blocks": 3,
+    "commands": 8
   },
-  "hints": [],
-  "reference_solutions": []
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "side_effect_world.stage.s01.hint.1",
+      "highlight_cells": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "side_effect_world.stage.s01.hint.2",
+      "highlight_blocks": [
+        "repeat_times"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "side_effect_world.stage.s01.hint.3",
+      "reveal_solution_prefix": 1
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 8
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "P4 변형 견본 — worlds/side_effect_world.md s01 의도 해답"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 50
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  }
 }
