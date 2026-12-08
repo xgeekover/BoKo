@@ -60,7 +60,7 @@
     "core.ui.mission.state.locked": "Locked",
     "core.ui.mission.state.available": "New",
     "core.ui.mission.state.accepted": "Doing",
-    "core.ui.mission.state.completed": "Done",
+    "core.ui.mission.state.completed": "All done",
     "core.ui.status.map_progress": "Stages {done}/{total}",
     "core.ui.status.unlock.always": "Always open",
     "core.ui.status.unlock.stage_completed": "Finish {stage} to open it!",

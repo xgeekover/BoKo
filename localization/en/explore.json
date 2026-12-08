@@ -9,6 +9,7 @@
     "core.ui.hub.world_map": "World Map",
     "core.ui.hub.coins": "Coins {coins}",
     "core.ui.status.hub_find_npc": "Find a friend with !",
+    "core.ui.status.hub_find_board": "Pick a stage at the board",
     "core.ui.status.hub_mission_progress": "Stage {n} / {m}",
     "core.ui.status.hub_talk": "E · Click to talk",
     "core.ui.status.hub_use": "E · Click to look",
@@ -17,6 +18,7 @@
     "core.ui.dialogue.next": "Next",
     "core.ui.dialogue.skip": "Skip",
     "core.ui.cutscene.skip": "Skip",
-    "core.ui.toast.story_replay": "You can watch the story again from the island card"
+    "core.ui.toast.story_replay": "You can watch the story again from the island card",
+    "core.ui.toast.hub_go_closer": "Walk closer, then click"
   }
 }

@@ -5,6 +5,9 @@ extends Control
 ## - 위 띠: ≡ 일시정지(64) · 섬 이름 칩 · 🪙 코인 · [월드맵] 160×64(→ GameManager.open_world_map, T5). (보코 상태 👕는 P6 화면 — 숨김)
 ## - 미션 추적 카드 440×88(왼쪽 위): 진행 중 미션 제목 + 스테이지 {n}/{m}, 없으면 "! NPC를 찾아봐" — 누르면 길 안내(바닥 반짝이 길) 켜기/끄기.
 ## - 상호작용 말풍선: 가장 가까운 대상 위(보이는 조건 = 상호작용 조건 — PlayerController.focus_target_changed). NPC = 말하기, 물체 = 살펴보기.
+##   (P4-FH RB-04) 말풍선 "E · 클릭 말하기"를 누르면(왼쪽 클릭) 그 대상과 상호작용 — WorldHubController.use_target(E와 같은 길).
+## - (P4-FH RB-11) 진행 중 미션이 없을 때 추적 카드: 받을 새 미션(! — MissionService.npc_indicator new)이 있으면 "! 표시 친구를 찾아봐", 없으면
+##   "게시판에서 스테이지를 골라 봐"(길 안내 목표도 게시판 — WorldHubController.guide_target). 진행 글 = 「스테이지 n / m」(아이 말 사전 — 한 단계 ≠ 스테이지).
 ## - 조작 안내 카드 760×96(왼쪽 아래): 월드 첫 방문에만(허브가 show_controls_card) · ✕ 닫기.
 ## - 허브(WorldHubController)와는 그룹으로 서로 찾는다(HUD_GROUP·WorldHubController.HUB_GROUP — 어느 쪽이 먼저 트리에 붙어도 된다).
 ##   허브는 이 HUD를 통해 모달(대화·컷신·미션 패널)을 연다(open_overlay — UIManager). 컷신 동안 HUD 숨김, 끝나면 300 ms 페이드로 나타남.
@@ -23,6 +26,7 @@ const PROMPT_SIZE := Vector2(260.0, 64.0)
 const ICON_BUTTON_ICON_PX: int = 40
 const SHOW_FADE_SEC: float = 0.3
 const KEY_FIND_NPC: String = "core.ui.status.hub_find_npc"
+const KEY_FIND_BOARD: String = "core.ui.status.hub_find_board"   # (P4-FH RB-11) 받을 새 미션(!)이 없을 때 — 길 안내 목표 = 게시판
 const KEY_TALK: String = "core.ui.status.hub_talk"
 const KEY_USE: String = "core.ui.status.hub_use"
 const KEY_CONTROLS: String = "core.ui.status.hub_controls"
@@ -173,7 +177,7 @@ func refresh() -> void:
 	_coins.set_key(KEY_COINS, {"coins": coins})
 	var track: Dictionary = tracked_mission()
 	if track.is_empty():
-		_tracker_title.text = KEY_FIND_NPC
+		_tracker_title.text = KEY_FIND_NPC if _has_new_mission() else KEY_FIND_BOARD
 		_tracker_progress.visible = false
 	else:
 		_tracker_title.text = String(track["title_key"])
@@ -195,6 +199,16 @@ func tracked_mission() -> Dictionary:
 				done += 1
 		return {"mission_id": m.mission_id, "title_key": m.title_key, "done": done, "total": m.stage_ids.size()}
 	return {}
+
+
+## (RB-11) 이 섬에 받을 새 미션(머리 위 !)을 가진 NPC가 있는가 — MissionService.npc_indicator(허브와 같은 값)
+func _has_new_mission() -> bool:
+	if _services == null or _services.worlds == null or _services.missions == null or _world_id == &"":
+		return false
+	for m: MissionDefinition in _services.worlds.list_missions(_world_id):
+		if _services.missions.npc_indicator(m.npc_id) == &"new":
+			return true
+	return false
 
 
 func get_tracker_button() -> Button:
@@ -342,7 +356,9 @@ func _build() -> void:
 	_prompt = PanelContainer.new()
 	_prompt.name = "Prompt"
 	_prompt.theme_type_variation = &"BubblePanel"
-	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.mouse_filter = Control.MOUSE_FILTER_STOP                  # (RB-04) 말풍선 클릭 = 말 걸기
+	_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_prompt.gui_input.connect(_on_prompt_input)
 	_prompt.custom_minimum_size = PROMPT_SIZE
 	_prompt_text = UiBuild.label(KEY_TALK, &"BodyLabel")
 	_prompt_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -378,6 +394,16 @@ func _on_focus_changed(target_id: StringName) -> void:
 
 func _on_progress_changed(_change: ProgressChange) -> void:
 	refresh()
+
+
+## (RB-04) 말풍선 왼쪽 클릭 → 그 대상과 상호작용(허브가 거리·대화 중·모달을 판정)
+func _on_prompt_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+		return
+	_prompt.accept_event()
+	if _hub != null and is_instance_valid(_hub) and _focus_id != &"":
+		_hub.use_target(_focus_id)
 
 
 func _on_pause_pressed() -> void:

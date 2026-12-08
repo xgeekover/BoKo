@@ -36,6 +36,7 @@ var _entries: Dictionary = {}                # world_id → WorldMapModel.Entry
 var _visible: Array[StringName] = []
 var _selected: StringName = &""
 var _scale: float = 1.0
+var _screen_y: float = SCREEN_Y              # 섬 줄 자리(화면 높이 비율) — 화면이 Compact에서 올린다(set_screen_y — P4-FH CR-I2-6)
 var _tweens: Dictionary = {}
 
 
@@ -112,6 +113,16 @@ func show_islands(ids: Array[StringName]) -> void:
 	_relayout()
 
 
+## 섬 줄의 화면 높이 자리(위에서부터 비율, 0.1~0.9) — WorldMapScreen이 레이아웃 모드에 맞춰(Compact = 이름표 줄과 함께 위로) 부른다
+func set_screen_y(y: float) -> void:
+	_screen_y = clampf(y, 0.1, 0.9)
+	_relayout()
+
+
+func get_screen_y() -> float:
+	return _screen_y
+
+
 ## 선택한 섬이 떠오른다(움직임 줄이기면 즉시)
 func select(world_id: StringName) -> void:
 	_selected = world_id
@@ -175,7 +186,7 @@ func _relayout() -> void:
 	var depth: float = CAM_EYE.length()                        # 원점까지 시선 거리(섬 줄은 원점을 지나는 x 축 위)
 	var half_h: float = depth * tan(deg_to_rad(CAM_FOV) * 0.5)
 	var half_w: float = half_h * aspect
-	_camera.v_offset = -(0.5 - SCREEN_Y) * 2.0 * half_h         # 섬 줄을 화면 위쪽 SCREEN_Y 자리로(음수 = 물체가 위로)
+	_camera.v_offset = -(0.5 - _screen_y) * 2.0 * half_h        # 섬 줄을 화면 위쪽 _screen_y 자리로(음수 = 물체가 위로)
 	var n: int = maxi(1, _visible.size())
 	var col_w: float = 2.0 * half_w * BAND / float(n)
 	_scale = minf(MAX_ISLAND_SCALE, col_w * 0.8 / ISLAND_SPAN)
