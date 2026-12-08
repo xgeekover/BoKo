@@ -9,3 +9,5 @@
 [node name="NpcLumi" type="Marker3D" parent="."]
 
 [node name="PropA" parent="." instance=ExtResource("1_p")]
+
+[node name="NpcOtto" type="Marker3D" parent="."]

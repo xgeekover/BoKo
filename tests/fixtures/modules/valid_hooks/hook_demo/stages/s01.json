@@ -8,10 +8,10 @@
   "briefing_key": "hook_demo.stage.s01.briefing",
   "learning": {
     "objectives": [
-      "hook_demo.obj_sequence"
+      "hook_demo.obj_repeat"
     ],
     "concepts": [
-      "sequencing"
+      "loops"
     ],
     "level": 1
   },
@@ -26,15 +26,20 @@
   },
   "entities": [],
   "actor": {
-    "cell": [
-      0,
-      0
-    ],
-    "facing": "E"
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
   },
   "goals": {
+    "mode": "all",
     "evaluate": "on_program_end",
-    "all": [
+    "list": [
       {
         "type": "reach",
         "cell": [
@@ -52,6 +57,45 @@
   "par": {
     "blocks": 2
   },
-  "hints": [],
-  "reference_solutions": []
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "hook_demo.stage.s01.hint.1"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 3,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n1"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n2"
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 2,
+        "commands_executed": 2
+      }
+    }
+  ],
+  "success_key": "hook_demo.stage.s01.success"
 }

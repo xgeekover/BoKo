@@ -4,15 +4,20 @@
   "locale": "ko",
   "namespace": "hook_demo",
   "messages": {
-    "hook_demo.world.name": "Test Island",
-    "hook_demo.world.description": "A security fixture.",
-    "hook_demo.stage.s01.title": "One Step",
-    "hook_demo.stage.s01.briefing": "Go!",
-    "hook_demo.npc.npc_lumi.name": "Lumi",
-    "hook_demo.npc.npc_lumi.idle.1": "Hi!",
-    "hook_demo.mission.m01.title": "Walk",
-    "hook_demo.mission.m01.intro.1": "Help?",
-    "hook_demo.obj.obj_sequence.title": "In Order",
-    "hook_demo.obj.obj_sequence.desc": "Blocks in order."
+    "hook_demo.world.name": "로보 공장섬",
+    "hook_demo.world.description": "같은 일을 박자 맞춰 되풀이해 봐!",
+    "hook_demo.world.tagline": "하나-둘, 되풀이!",
+    "hook_demo.npc.npc_otto.name": "오토",
+    "hook_demo.npc.npc_otto.idle.1": "하나-둘! 공장은 박자가 중요해.",
+    "hook_demo.mission.m01.title": "공장을 깨워라",
+    "hook_demo.mission.m01.intro.1": "하나-둘! 멈춘 기계를 박자에 맞춰 깨워 줘!",
+    "hook_demo.mission.m01.outro.1": "공장이 깨어났어! 하나-둘!",
+    "hook_demo.obj.obj_repeat.title": "N번 반복하기",
+    "hook_demo.obj.obj_repeat.desc": "같은 블록을 정한 횟수만큼 되풀이해요.",
+    "hook_demo.stage.s01.title": "생산 라인 깨우기",
+    "hook_demo.stage.s01.briefing": "똑같은 일을 네 번!",
+    "hook_demo.stage.s01.success": "기계가 모두 깨어났어!",
+    "hook_demo.stage.s01.hint.1": "→",
+    "hook_demo.npc.lumi.hello": "안녕! {count}"
   }
 }

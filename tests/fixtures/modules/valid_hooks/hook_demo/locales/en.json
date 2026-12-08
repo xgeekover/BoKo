@@ -4,15 +4,20 @@
   "locale": "en",
   "namespace": "hook_demo",
   "messages": {
-    "hook_demo.world.name": "Test Island",
-    "hook_demo.world.description": "A security fixture.",
-    "hook_demo.stage.s01.title": "One Step",
-    "hook_demo.stage.s01.briefing": "Go!",
-    "hook_demo.npc.npc_lumi.name": "Lumi",
-    "hook_demo.npc.npc_lumi.idle.1": "Hi!",
-    "hook_demo.mission.m01.title": "Walk",
-    "hook_demo.mission.m01.intro.1": "Help?",
-    "hook_demo.obj.obj_sequence.title": "In Order",
-    "hook_demo.obj.obj_sequence.desc": "Blocks in order."
+    "hook_demo.world.name": "Robo Factory",
+    "hook_demo.world.description": "Repeat the same job to the beat!",
+    "hook_demo.world.tagline": "One-two, again!",
+    "hook_demo.npc.npc_otto.name": "Otto",
+    "hook_demo.npc.npc_otto.idle.1": "One-two! A factory needs a beat.",
+    "hook_demo.mission.m01.title": "Wake the Factory",
+    "hook_demo.mission.m01.intro.1": "One-two! Wake the machines to the beat!",
+    "hook_demo.mission.m01.outro.1": "The factory is awake! One-two!",
+    "hook_demo.obj.obj_repeat.title": "Repeat N times",
+    "hook_demo.obj.obj_repeat.desc": "Repeat the same blocks a set number of times.",
+    "hook_demo.stage.s01.title": "Wake the Line",
+    "hook_demo.stage.s01.briefing": "Do the same job four times!",
+    "hook_demo.stage.s01.success": "Every machine is awake!",
+    "hook_demo.stage.s01.hint.1": "→",
+    "hook_demo.npc.lumi.hello": "Hi! {count}"
   }
 }

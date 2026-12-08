@@ -13,3 +13,5 @@
 [node name="Rigged" parent="." instance=ExtResource("1_r")]
 
 [node name="CameraLight" parent="." instance=ExtResource("2_c")]
+
+[node name="NpcOtto" type="Marker3D" parent="."]

@@ -2,8 +2,10 @@
   "format": "boko.world",
   "schema_version": 1,
   "world_id": "nested_exec",
+  "tagline_key": "nested_exec.world.tagline",
   "map": {
-    "order": 1
+    "order": 2,
+    "map_anchor": "island_2"
   },
   "unlock": {
     "mode": "all",
@@ -14,14 +16,14 @@
   },
   "theme": {
     "palette": {
-      "sky_top": "#8fd3ff",
-      "sky_bottom": "#e9f8ff",
-      "tile_top": "#7bd36a",
-      "tile_side": "#b07d4f",
-      "accent": "#ffcf4a",
-      "fog": "#dff3ff"
+      "sky_top": "#7FB8E6",
+      "sky_bottom": "#FBE3C4",
+      "tile_top": "#9FB2C4",
+      "tile_side": "#5B6C80",
+      "accent": "#FF8C42",
+      "fog": "#F3E6D8"
     },
-    "tile_style": "grass",
+    "tile_style": "metal",
     "music": null,
     "ambience": null
   },
@@ -32,40 +34,58 @@
   },
   "npcs": [
     {
-      "npc_id": "nested_exec.npc_lumi",
-      "name_key": "nested_exec.npc.npc_lumi.name",
-      "rig": "core.rig.npc_basic",
-      "hub_anchor": "NpcLumi",
+      "npc_id": "nested_exec.npc_otto",
+      "name_key": "nested_exec.npc.npc_otto.name",
+      "rig": "core.rig.npc_box",
+      "appearance": {
+        "body_color": "#D9A441",
+        "accessory": null
+      },
+      "hub_anchor": "NpcOtto",
       "idle_line_keys": [
-        "nested_exec.npc.npc_lumi.idle.1"
+        "nested_exec.npc.npc_otto.idle.1"
       ]
     }
   ],
   "missions": [
     {
       "mission_id": "nested_exec.m01",
-      "npc_id": "nested_exec.npc_lumi",
+      "npc_id": "nested_exec.npc_otto",
       "title_key": "nested_exec.mission.m01.title",
       "intro_keys": [
         "nested_exec.mission.m01.intro.1"
       ],
-      "outro_keys": [],
+      "outro_keys": [
+        "nested_exec.mission.m01.outro.1"
+      ],
       "stage_ids": [
-        "nested_exec.s01"
+        "nested_exec.s01",
+        "nested_exec.s02"
       ],
       "unlock": null,
-      "rewards": null
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
     }
   ],
   "learning_objectives": [
     {
-      "objective_id": "nested_exec.obj_sequence",
-      "category": "sequencing",
-      "level": 1,
-      "title_key": "nested_exec.obj.obj_sequence.title",
-      "description_key": "nested_exec.obj.obj_sequence.desc"
+      "objective_id": "nested_exec.obj_repeat",
+      "category": "loops",
+      "level": 2,
+      "title_key": "nested_exec.obj.obj_repeat.title",
+      "description_key": "nested_exec.obj.obj_repeat.desc"
     }
   ],
   "achievements": [],
-  "cosmetics": []
+  "cosmetics": [],
+  "rewards": {
+    "world_complete": {
+      "coins": 100,
+      "xp": 150,
+      "items": []
+    }
+  }
 }
