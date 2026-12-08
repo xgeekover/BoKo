@@ -1,13 +1,401 @@
 class_name MissionPanel
 extends Control
-## [P4 단계 0 스텁 — 구현 P4-R(단계 3)] 미션 패널 `mission_panel`(UI_UX_SPEC §2.1 #5 · WF-07 — 탐험·퍼즐 공용 모달).
+## 미션 패널 `mission_panel`(UI_UX_SPEC §2.1 #5 · WF-07 — 탐험·퍼즐 공용 모달). 구현 P4-R(단계 3).
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3).
-## args = {offer: MissionOffer, mode: &"offer" | &"review", stage_id: StringName}(offer = 허브·스테이지 선택의 「시작!」, review = 퍼즐 📜 다시 보기).
-## 진행은 MissionService.accept·GameManager.enter_stage로만 바꾼다(R-19)
-## **UIManager 화면 표·SceneManager 경로에 아직 등록하지 않는다**(등록 = 그 화면 소유자가 시험과 같은 커밋 — PHASE4_PLAN 단계 1·3).
+## args = {offer: MissionOffer, mode: &"offer" | &"review", stage_id: StringName}(offer = 허브 대화 뒤·스테이지 선택의 「시작!」, review = 퍼즐 📜 다시 보기).
+##   stage_id가 비면 offer.next_stage_id. offer가 없으면(퍼즐 📜) 그 스테이지의 미션(WorldRegistry.get_mission_for_stage)으로 그린다.
+## 진행은 MissionService.accept·GameManager.enter_stage로만 바꾼다(R-19 — 저장·세션을 직접 만지지 않는다).
+## 내용(WF-07): NPC 얼굴(world.json appearance 몸 색 — 그림 토큰) · NPC 이름 · 미션 제목 · "스테이지 n / 전체"(mission.stage_ids 안 위치) ·
+##   스테이지 설명(briefing) · 할 일 = 목표 칩(아이콘 + 목표 label_key 또는 core.goal.<type>.summary — 누를 수 없음) · 보상 = 첫 성공 기본 보상 행
+##   (아직 못 깬 스테이지만 — 🪙·✨, 스테이지 rewards.first_clear가 있으면 그 칸, 없으면 Core rewards.json 행 그대로: 도전 스테이지는 challenge 행 —
+##   더하지 않는다, 메모 N-R) + 최고 기록 ★(칠한 별/테두리 별 — 모양으로) · "도전: 블록 n개 이하로 별 셋!"(n = par.blocks — U-UX-13, §5.8) ·
+##   배우는 것 = learning.objectives 제목(최대 2).
+## 단추: offer = [나중에](닫기) · [시작! ▶](주 행동 — 처음이면 MissionService.accept(mission) → GameManager.enter_stage(stage)). 잠긴 미션
+##   (state locked)은 시작 비활성 + "아직 열리지 않았어." · review = [계속하기 ▶] 하나(닫기 — 실행 일시정지는 퍼즐 화면이 열 때 걸고, 자동 재개하지
+##   않는다 §6.13). 오른쪽 위 ✕(아이콘만 허용 목록 — 닫기) · Esc = 닫기.
+
+const MODAL_W: float = 1040.0
+const FACE_PX: float = 160.0
+const GOAL_CHIP: Vector2 = Vector2(280.0, 80.0)
+const START_SIZE: Vector2 = Vector2(320.0, 88.0)
+const LATER_SIZE: Vector2 = Vector2(200.0, 80.0)
+const MAX_OBJECTIVES: int = 2
+const ICON_UI: String = "res://assets/ui/icons/ui/"
+const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
+const REWARDS_PATH: String = "progression/rewards.json"
 
 var _services: AppServices = null
+var _ui: UIManager = null
+var _offer: MissionOffer = null
+var _mode: StringName = &"offer"
+var _stage_id: StringName = &""
+var _stage: StageDefinition = null
+var _mission: MissionDefinition = null
+var _primary: Button = null
+var _shown: Dictionary = {}
 
 
-func setup(services: AppServices, _args: Dictionary) -> void:
+## NPC 얼굴 토큰(160×160 — 몸 색 원 + 눈·웃는 입, 그림 자산 없이 world.json appearance.body_color로)
+class NpcToken:
+	extends Control
+	var body: Color = UiTokens.SKY_TOP
+
+	func _init() -> void:
+		name = "NpcFace"
+		custom_minimum_size = Vector2(FACE_PX, FACE_PX)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.42
+		draw_circle(c, r, body)
+		draw_arc(c, r, 0.0, TAU, 48, UiTokens.INK, 4.0, true)
+		draw_circle(c + Vector2(-r * 0.35, -r * 0.1), r * 0.1, UiTokens.INK)
+		draw_circle(c + Vector2(r * 0.35, -r * 0.1), r * 0.1, UiTokens.INK)
+		draw_arc(c + Vector2(0.0, r * 0.15), r * 0.35, 0.3, PI - 0.3, 16, UiTokens.INK, 4.0, true)
+
+
+func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
+	_offer = args.get("offer", null) as MissionOffer
+	_mode = StringName(String(args.get("mode", "offer")))
+	if _mode != &"review":
+		_mode = &"offer"
+	_stage_id = StringName(String(args.get("stage_id", "")))
+	if _stage_id == &"" and _offer != null:
+		_stage_id = _offer.next_stage_id
+	var reg: WorldRegistry = services.worlds if services != null else null
+	if reg != null and _stage_id != &"":
+		_stage = reg.get_stage(_stage_id)
+	_mission = _offer.mission if _offer != null else null
+	if _mission == null and reg != null and _stage_id != &"":
+		_mission = reg.get_mission_for_stage(_stage_id)
+	_build()
+
+
+func bind_ui(ui: UIManager) -> void:
+	_ui = ui
+
+
+func _ready() -> void:
+	if _services == null and not DevSceneFallback.ensure(self):
+		return
+	if _primary != null and not _primary.disabled:
+		_primary.grab_focus()
+
+
+func handle_back() -> bool:
+	_close()
+	return true
+
+
+## 지금 보인 것(시험·진단): mode · state · mission_id · stage_id · progress [n, total] · goals(목표 종류) · preview {coins, xp}(없으면 {}) ·
+## best_stars · challenge(par 블록 수, 없으면 -1) · objectives(제목 키) · actions(단추 이름) · primary · start_enabled
+func get_shown() -> Dictionary:
+	return _shown.duplicate(true)
+
+
+# ------------------------------------------------------------------ 조립
+
+func _build() -> void:
+	name = "MissionPanel"
+	UiBuild.full_rect(self)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(UiBuild.dim())
+	var card := PanelContainer.new()
+	card.name = "Card"
+	card.theme_type_variation = &"ModalPanel"
+	card.custom_minimum_size = Vector2(MODAL_W, 0.0)
+	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	box.name = "Box"
+	card.add_child(box)
+	box.add_child(_header())
+	box.add_child(_section("core.ui.mission.todo", _goals_row(), "Todo"))
+	box.add_child(_section("core.ui.mission.reward", _reward_row(), "Reward"))
+	var learn: Control = _learn_row()
+	if learn != null:
+		box.add_child(_section("core.ui.mission.learn", learn, "Learn"))
+	box.add_child(_buttons_row())
+	add_child(UiBuild.centered(card))
+	_shown["mode"] = String(_mode)
+	_shown["state"] = String(_offer.state) if _offer != null else ""
+	_shown["mission_id"] = String(_mission.mission_id) if _mission != null else ""
+	_shown["stage_id"] = String(_stage_id)
+
+
+func _header() -> Control:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	row.name = "Header"
+	var face := NpcToken.new()
+	var npc: NpcDefinition = _npc()
+	face.body = _body_color(npc)
+	row.add_child(face)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if npc != null and not npc.name_key.is_empty():
+		var who: Label = UiBuild.label(npc.name_key, &"CaptionLabel")
+		who.name = "NpcName"
+		col.add_child(who)
+	var title: Label = UiBuild.label(_mission.title_key if _mission != null else (_stage.title_key if _stage != null else ""), &"TitleLabel")
+	title.name = "MissionTitle"
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(title)
+	var prog: Array = _progress()
+	_shown["progress"] = prog
+	if not prog.is_empty():
+		var p: LocText = UiBuild.loc_text("core.ui.banner.mission_progress", {"n": int(prog[0]), "total": int(prog[1])}, &"CaptionLabel")
+		p.name = "Progress"
+		col.add_child(p)
+	if _stage != null and not _stage.briefing_key.is_empty():
+		var brief: Label = UiBuild.wrap_label(_stage.briefing_key, &"BodyLabel")
+		brief.name = "Briefing"
+		col.add_child(brief)
+	row.add_child(col)
+	var close: Button = UiBuild.button("", &"IconButton", Vector2(64.0, 64.0))
+	close.name = "Close"
+	close.icon = load(ICON_UI + "close.svg") as Texture2D
+	close.expand_icon = true
+	close.tooltip_text = "core.ui.close"
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.pressed.connect(_close)
+	row.add_child(close)
+	return row
+
+
+func _section(head_key: String, body: Control, node_name: String) -> Control:
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.name = node_name
+	var head: Label = UiBuild.label(head_key, &"HeadingLabel")
+	head.name = "Head"
+	col.add_child(head)
+	col.add_child(body)
+	return col
+
+
+## 목표 칩(아이콘 48 + 글 — 누를 수 없음): 목표 label_key가 있으면 그것, 없으면 core.goal.<type>.summary
+func _goals_row() -> Control:
+	var row := HFlowContainer.new()
+	row.name = "Goals"
+	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
+	var types: Array = []
+	if _stage != null:
+		var goal_list: Variant = (_stage.goals as Dictionary).get("list", [])
+		if goal_list is Array:
+			for g: Variant in goal_list:
+				if not (g is Dictionary):
+					continue
+				var type: StringName = StringName(String((g as Dictionary).get("type", "")))
+				types.append(String(type))
+				var key: String = String((g as Dictionary).get("label_key", ""))
+				if key.is_empty():
+					key = String(TopBar.GOAL_SUMMARY.get(type, ""))
+				row.add_child(_chip("Goal%d" % (types.size() - 1), ICON_UI + String(TopBar.GOAL_ICONS.get(type, "flag")) + ".svg", key))
+	_shown["goals"] = types
+	return row
+
+
+func _chip(node_name: String, icon: String, key: String) -> Control:
+	var chip := PanelContainer.new()
+	chip.name = node_name
+	chip.theme_type_variation = &"ChipPanel"
+	chip.custom_minimum_size = GOAL_CHIP
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(_icon(icon, 48.0))
+	var l: Label = UiBuild.label(key, &"BodyLabel")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = GOAL_CHIP.x - 80.0
+	h.add_child(l)
+	chip.add_child(h)
+	return chip
+
+
+## 보상 줄: (아직 못 깬 스테이지면) 첫 성공 보상 🪙·✨ + 최고 기록 별 3 + "도전" 한 줄
+func _reward_row() -> Control:
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.name = "RewardBox"
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	row.name = "Row"
+	var best: int = 0
+	if _services != null and _services.save != null and _stage_id != &"":
+		best = _services.save.get_progress_view().get_stage_best_stars(_stage_id)
+	_shown["best_stars"] = best
+	var preview: Dictionary = {}
+	var completed: bool = _services != null and _services.save != null and _stage_id != &"" \
+			and _services.save.get_progress_view().is_stage_completed(_stage_id)
+	if not completed and _stage != null:
+		preview = first_clear_preview(_services, _stage)
+	_shown["preview"] = preview
+	if not preview.is_empty():
+		row.add_child(_amount("Coins", ICON_EDITOR + "coin.svg", "core.ui.reward.coins", int(preview.get("coins", 0))))
+		row.add_child(_amount("Xp", ICON_EDITOR + "sparkle.svg", "core.ui.reward.xp", int(preview.get("xp", 0))))
+	var stars: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	stars.name = "Best"
+	stars.add_child(UiBuild.label("core.ui.mission.best", &"CaptionLabel"))
+	for i: int in range(3):
+		stars.add_child(_icon(ICON_UI + ("banner_star.svg" if i < best else "star_outline.svg"), 40.0))
+	row.add_child(stars)
+	col.add_child(row)
+	var par_b: int = _stage.par_blocks() if _stage != null else -1
+	_shown["challenge"] = par_b
+	if par_b > 0:
+		var ch: LocText = UiBuild.loc_text("core.ui.banner.mission_challenge", {"n": par_b}, &"BodyLabel")
+		ch.name = "Challenge"
+		col.add_child(ch)
+	return col
+
+
+func _amount(node_name: String, icon: String, key: String, value: int) -> Control:
+	var h: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	h.name = node_name
+	h.add_child(_icon(icon, 40.0))
+	h.add_child(UiBuild.loc_text(key, {"n": value}, &"BodyLabel"))
+	return h
+
+
+## 첫 성공 기본 보상 행 {coins, xp}(보상 화면이 실제로 주는 값은 RewardCalculator — 이것은 미리보기 한 줄): 스테이지 rewards.first_clear의 칸이
+## 있으면 그 칸, 없으면 Core rewards.json의 first_clear(도전 스테이지 = first_clear_challenge). 별 보너스는 더하지 않는다. 못 읽으면 {}
+static func first_clear_preview(services: AppServices, stage: StageDefinition) -> Dictionary:
+	if stage == null:
+		return {}
+	var row: Dictionary = {}
+	if services != null and services.core_data != null:
+		var read: TextReadResult = services.core_data.read_core_data(REWARDS_PATH)
+		if read != null and read.status == &"ok":
+			var parsed: Variant = JSON.parse_string(read.text)
+			if parsed is Dictionary:
+				var r: Result = RewardTable.from_dict(parsed as Dictionary)
+				if r.ok:
+					var table: RewardTable = r.value
+					row = (table.first_clear_challenge if stage.kind == &"challenge" else table.first_clear).duplicate()
+	var over: Variant = stage.stage_rewards().get("first_clear", null)
+	if over is Dictionary:
+		for k: String in ["coins", "xp"]:
+			if (over as Dictionary).has(k):
+				row[k] = (over as Dictionary)[k]
+	if not row.has("coins") and not row.has("xp"):
+		return {}
+	return {"coins": int(row.get("coins", 0)), "xp": int(row.get("xp", 0))}
+
+
+## 배우는 것: learning.objectives 제목(최대 2)
+func _learn_row() -> Control:
+	var keys: Array = []
+	if _stage != null and _services != null and _services.worlds != null:
+		for id: StringName in _stage.learning_objectives:
+			var obj: LearningObjective = _services.worlds.get_objective(id)
+			if obj != null and not obj.title_key.is_empty():
+				keys.append(obj.title_key)
+			if keys.size() >= MAX_OBJECTIVES:
+				break
+	_shown["objectives"] = keys
+	if keys.is_empty():
+		return null
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	row.name = "Objectives"
+	for k: Variant in keys:
+		row.add_child(UiBuild.label(String(k), &"BodyLabel"))
+	return row
+
+
+func _buttons_row() -> Control:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_XL)
+	row.name = "Buttons"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var actions: Array = []
+	if _mode == &"review":
+		var cont: Button = _button("Continue", "core.ui.continue", "continue.svg", ICON_UI, true)
+		cont.pressed.connect(_close)
+		row.add_child(cont)
+		_primary = cont
+		actions.append("continue")
+	else:
+		var locked: bool = _offer != null and _offer.state == &"locked"
+		if locked:
+			var note: LocText = UiBuild.loc_text("core.ui.banner.mission_locked", {}, &"BodyLabel")
+			note.name = "Locked"
+			row.add_child(note)
+		var later: Button = _button("Later", "core.ui.mission.later", "", "", false)
+		later.pressed.connect(_close)
+		row.add_child(later)
+		var start: Button = _button("Start", "core.ui.mission.start", "next.svg", ICON_EDITOR, true)
+		start.disabled = locked or _stage_id == &""
+		start.pressed.connect(_on_start)
+		row.add_child(start)
+		_primary = start
+		actions.append_array(["later", "start"])
+	_shown["actions"] = actions
+	_shown["primary"] = String(_primary.name)
+	_shown["start_enabled"] = _mode == &"offer" and not _primary.disabled
+	return row
+
+
+func _button(node_name: String, key: String, icon: String, icon_dir: String, primary: bool) -> Button:
+	var b: Button = UiBuild.button(key, &"PrimaryButton" if primary else &"SecondaryButton", START_SIZE if primary else LATER_SIZE)
+	b.name = node_name
+	if not icon.is_empty():
+		b.icon = load(icon_dir + icon) as Texture2D
+		b.add_theme_constant_override(&"icon_max_width", 40)
+		b.add_theme_constant_override(&"h_separation", UiTokens.GAP_S)
+	return b
+
+
+# ------------------------------------------------------------------ 동작
+
+## 시작!: 처음(available)이면 MissionService.accept → GameManager.enter_stage(T7). 진입이 받아들여지면 닫는다(전환이 화면을 바꾼다)
+func _on_start() -> void:
+	if _services == null or _services.game == null or _stage_id == &"":
+		return
+	if _offer != null and _offer.state == &"available" and _mission != null and _services.missions != null:
+		var acc: Result = _services.missions.accept(_mission.mission_id)
+		if not acc.ok:
+			return
+	var r: Result = _services.game.enter_stage(_stage_id)
+	if r.ok:
+		_close()
+
+
+func _close() -> void:
+	if _ui != null:
+		_ui.close_modal(&"mission_panel")
+	elif get_parent() != null:
+		queue_free()
+
+
+# ------------------------------------------------------------------ 보조
+
+func _npc() -> NpcDefinition:
+	if _mission == null or _services == null or _services.worlds == null:
+		return null
+	return _services.worlds.get_npc(_mission.npc_id)
+
+
+static func _body_color(npc: NpcDefinition) -> Color:
+	if npc == null:
+		return UiTokens.SKY_TOP
+	var appearance: Variant = npc.to_dict().get("appearance", {})
+	if appearance is Dictionary:
+		var hex: String = String((appearance as Dictionary).get("body_color", ""))
+		if Color.html_is_valid(hex):
+			return Color.html(hex)
+	return UiTokens.SKY_TOP
+
+
+## [n, total] — 이 스테이지가 미션의 몇 번째인가(없으면 [])
+func _progress() -> Array:
+	if _mission == null or _stage_id == &"":
+		return []
+	var i: int = _mission.stage_ids.find(_stage_id)
+	return [] if i < 0 else [i + 1, _mission.stage_ids.size()]
+
+
+func _icon(path: String, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(path) as Texture2D
+	t.custom_minimum_size = Vector2(px, px)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t

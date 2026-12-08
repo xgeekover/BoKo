@@ -26,6 +26,18 @@ extends Control
 ## 키보드(§5.11 Tab 순서 — R-β B1): 화면 루트가 Tab·Shift+Tab 사슬을 정한다(상단 바 → 팔레트 → 프로그램 → 제어 바 → 보드 위 단추·실패 패널 → 처음으로).
 ## 「모두 지우기」(REQ-UI-811 — C6-2): 편집기 ⋯ → 확인 대화 상자(UIManager confirm) → 편집기가 EditOp.composite 하나로 지운다(되돌리기 1칸).
 ## 성능 계측(CR-M1): args.perf_sampler가 있으면 프레임 반영 시간 = 스크립트 구간 editor(PERFORMANCE_PLAN §1.2).
+## **(P4-R 단계 3) 퍼즐 위 P4**(PHASE4_STEP3_BRIEF §3.3):
+##   · 안내 셋(아래 새 블록 카드·튜토리얼·한 단계 첫 말풍선)은 guides_allowed()일 때만 — 그 섬에 들어온 기록(first_entered_at)이 있을 때(N-R).
+##   · 새 블록 카드(§5.9 · Q-P4-17): 화면이 트리에 들어온 뒤 팔레트 블록 중 저장 ui_state.seen_blocks에 없는 것 → NewBlockCard(이 화면 자식 — 모달) ·
+##     닫으면 mark_seen(&"block") → 튜토리얼.
+##   · 튜토리얼(§5.12 · Q-P4-5): 스테이지 tutorial[]이 있고 seen_tips에 "tutorial:<stage_id>"가 없으면 TutorialDirector + CoachOverlay(이 화면 자식 —
+##     구멍 안 대상을 아이가 직접 누른다). 사건 = 블록 수 증가(block_added) · 실행 시작 · 실행 끝 · 성공. **Q-P4-16**: 실행 끝을 기다리는 단계면
+##     그 실행이 실패로 끝나도 실패 패널을 띄우지 않는다. 대상 해석 = coach_target(§5.12 표 — CoachOverlay.TARGETS와 같은 이름).
+##   · 한 단계 첫 코치 말풍선(§6.4 [P4]): 처음 한 단계로 멈추면 한 번 "한 단계를 누를 때마다…"(seen_tips "step_mode").
+##   · 📜 미션 다시 보기: mission_panel {offer: null, mode: review, stage_id} — 실행 중이면 user 이유로 멈춘다(자동 재개 안 함 §6.13).
+##   · 실행 끝 → 보상(§6.11): 성공 실행의 연출이 끝나면(run_finished) BANNER_SEC 뒤 GameManager가 RESULT면 reward {stage_id, audio} 모달.
+##   · 두 모달 요청은 overlay_requested 신호로도 알린다(화면 표 등록은 P4-U — 등록 전에도 요청은 보인다, 시험).
+##   · 편집기 소리(GAME_DESIGN §10.2): 3D 호스트의 PuzzleStage가 받은 셸 AudioManager로 EditorSfx(블록 집기·끼움·거절·빼기·숫자·되돌리기).
 
 ## §4.2 표(논리 px) — m 바깥 여백 · g 영역 사이 · T TopBar · B ControlBar · P Program 너비 식 · L Palette 너비 식
 const LAYOUT: Dictionary = {
@@ -38,6 +50,12 @@ const HINT_KEY_FIELD: String = "text_key"
 const HIGHLIGHT_MIN_MS: float = 250.0
 const CLOUD_TYPE: String = "timed_platform"
 ## 「모두 지우기」 확인 대화 상자 문장(WF-14 confirm — core.dialog.<id>.*)
+## (P4-R) 화면이 띄워 달라고 한 모달(mission_panel · reward) — UIManager 표에 있으면 실제로 연다
+signal overlay_requested(screen_id: StringName, args: Dictionary)
+
+const COACH_SCENE: String = "res://presentation/ui/overlays/coach_overlay.tscn"
+const NEW_BLOCK_SCENE: String = "res://presentation/editor/new_block_card.tscn"
+const STEP_TIP_ID: StringName = &"step_mode"
 const CLEAR_DIALOG: Dictionary = {"title_key": "core.dialog.clear_all.title", "body_key": "core.dialog.clear_all.body",
 		"confirm_key": "core.dialog.clear_all.confirm", "cancel_key": "core.dialog.clear_all.cancel"}
 
@@ -78,6 +96,16 @@ var _perf: PerfSampler = null
 var _stage_node: PuzzleStage = null      # 호스트 안 PuzzleStage(들어오고 나갈 때 — 소개 중 매 프레임 그리기)
 var _stage_dict: Dictionary = {}         # 스테이지 원본(설명 문장 이름 인수 — 엔티티 id → 종류, Q-L1)
 var _live: bool = false
+# (P4-R) 퍼즐 위 P4
+var coach: CoachOverlay = null
+var tutorial: TutorialDirector = null
+var new_block_card: NewBlockCard = null
+var sfx: EditorSfx = null
+var _audio: AudioManager = null
+var _guides_started: bool = false
+var _last_block_count: int = 0
+var _step_tip_open: bool = false
+var _reward_generation: int = -1          # 보상을 이미 요청한 실행 세대(같은 실행에서 두 번 열지 않음)
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -102,6 +130,9 @@ func _ready() -> void:
 		bind_controller(_session.get_controller(), _session.get_debugger())
 	_refresh_bar()
 	_update_shortcuts()
+	if not _guides_started:
+		_guides_started = true
+		start_guides.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -316,6 +347,15 @@ func _build() -> void:
 	var host: SubViewport = board_frame.get_board_viewport()
 	host.child_entered_tree.connect(_on_host_child_entered)
 	host.child_exiting_tree.connect(_on_host_child_exiting)
+	coach = _make_coach()
+	add_child(coach)
+	coach.next_pressed.connect(_on_coach_next)
+	tutorial = TutorialDirector.new()
+	add_child(tutorial)
+	tutorial.finished.connect(_on_tutorial_finished)
+	sfx = EditorSfx.new()
+	add_child(sfx)
+	sfx.bind(editor)
 
 
 ## 블록 편집기(P3-F): 씬이 있으면 씬, 없으면 스크립트 노드
@@ -447,8 +487,11 @@ func teardown() -> void:
 		_services.events.settings_changed.disconnect(_on_settings_changed)
 
 
-## Esc(UI_UX_SPEC §2.3): 힌트 카드가 열려 있으면 닫고, 아니면 일시정지 메뉴
+## Esc(UI_UX_SPEC §2.3): 새 블록 카드 → 힌트 카드 닫기, 아니면 일시정지 메뉴
 func handle_back() -> bool:
+	if is_instance_valid(new_block_card):
+		new_block_card.close()
+		return true
 	var overlay: BoardOverlay = board_frame.get_overlay()
 	if top_bar.close_briefing():                       # 미션 전문 팝오버(B18)
 		return true
@@ -586,9 +629,23 @@ func _on_pause() -> void:
 
 
 func _open_target(screen_id: StringName) -> void:
+	if screen_id == &"mission_panel":
+		open_mission_review()
+		return
 	if _ui == null or not _ui.has_screen(screen_id):
 		return
 	_ui.open_modal(screen_id, {"session": _session})     # 실행 일시정지 중계는 PuzzleStage가 맡는다(P3-G — 두 곳에서 하지 않음)
+
+
+## 📜 미션 다시 보기(WF-07 review — §6.13): 실행 중이면 user 이유로 멈춘다(닫아도 자동 재개 안 함 — 아이가 「계속」을 누른다)
+func open_mission_review() -> void:
+	var args: Dictionary = {"offer": null, "mode": &"review", "stage_id": _stage_id()}
+	overlay_requested.emit(&"mission_panel", args)
+	if _ui == null or not _ui.has_screen(&"mission_panel"):
+		return
+	if _controller != null and (_state == ExecutionController.State.RUNNING or _state == ExecutionController.State.STEPPING):
+		_controller.pause(&"user")
+	_ui.open_modal(&"mission_panel", args)
 
 
 ## 💡 힌트(§6.10): 다음 단계 열기(세션이 단계를 기록 — hints_used_max_level). 더 없으면 지금 단계를 다시 보인다
@@ -652,6 +709,10 @@ func _stage_preset() -> StringName:
 
 
 func _on_program_changed() -> void:
+	var n: int = editor.block_count()
+	if n > _last_block_count:
+		tutorial.notify(&"block_added")
+	_last_block_count = n
 	_update_program_empty()
 	board_frame.get_overlay().fold_failure()         # 아이가 고치기 시작하면 실패 패널은 칩으로(§6.8)
 	_refresh_bar()
@@ -674,6 +735,7 @@ func _on_state_changed(state: ExecutionController.State) -> void:
 		_update_goals()
 	if state == ExecutionController.State.STEPPING:
 		_stepping_busy = true
+		_maybe_step_tip()
 	elif state == ExecutionController.State.RUNNING or state == ExecutionController.State.PAUSED:
 		_stepping_busy = false
 	_state = state
@@ -782,6 +844,7 @@ func _update_goals() -> void:
 
 func _on_run_started(_generation: int, _started_by: StringName) -> void:
 	_reset_run_display()
+	tutorial.notify(&"run_started")
 
 
 func _on_trace_appended(entry: TraceEntry) -> void:
@@ -803,7 +866,9 @@ func _on_run_concluded(report: RunReport) -> void:
 	# 즉시 실행(exploration)은 성공이 아니다(IX-R2 — 둘러보기 배너는 exploration_goals_reached). 종료 실패는 보통 실패와 같은 길(IX-R3·R6)
 	_ending_success = not report.exploration and (report.ended_by == &"goals_met" or (report.ended_by == &"finished" and report.failure == null))
 	var overlay: BoardOverlay = board_frame.get_overlay()
-	if report.failure != null and report.failure.terminal and _debugger != null:
+	if report.failure != null and report.failure.terminal and _debugger != null and not report.exploration and tutorial.suppresses_failure():
+		pass                                      # Q-P4-16: 튜토리얼이 이 실행의 끝을 기다린다 — 실패 패널 대신 코치 마크가 다음을 안내한다
+	elif report.failure != null and report.failure.terminal and _debugger != null:
 		overlay.show_failure(explain_failure(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
 		var offer: int = 2
 		if _services != null and _services.settings != null:
@@ -811,6 +876,7 @@ func _on_run_concluded(report: RunReport) -> void:
 		control_bar.glow_hint(not report.exploration and not _hints.is_empty() and offer > 0 and overlay.get_failure_repeat() >= offer)
 	elif _ending_success:
 		overlay.show_banner("core.ui.success.header")
+		tutorial.notify(&"stage_succeeded")
 	_refresh_bar()
 
 
@@ -818,6 +884,27 @@ func _on_run_finished(report: RunReport) -> void:
 	if report == null:
 		return
 	control_bar.set_warning_count(report.warnings.size() if not report.exploration else 0)
+	if not report.exploration:
+		tutorial.notify(&"run_finished")
+	var success: bool = not report.exploration and (report.ended_by == &"goals_met" or (report.ended_by == &"finished" and report.failure == null))
+	if success and is_inside_tree() and _controller != null:
+		var gen: int = _controller.get_generation()
+		get_tree().create_timer(UiTokens.BANNER_SEC).timeout.connect(request_reward.bind(gen))   # §6.11 — 배너 1.2 s 뒤 보상
+
+
+## 보상 화면(§6.11·§6.12): GameManager가 RESULT(성공 평가 — T8)일 때만, 실행 세대마다 한 번. args = {stage_id, audio}
+func request_reward(generation: int = -1) -> void:
+	if _services == null or _services.game == null or _services.game.get_state() != GameState.Flow.RESULT:
+		return
+	if generation >= 0 and generation == _reward_generation:
+		return
+	_reward_generation = generation
+	var args: Dictionary = {"stage_id": _stage_id()}
+	if _audio != null:
+		args["audio"] = _audio
+	overlay_requested.emit(&"reward", args)
+	if _ui != null and _ui.has_screen(&"reward"):
+		_ui.open_modal(&"reward", args)
 
 
 func _on_exploration_goals(generation: int) -> void:
@@ -857,7 +944,7 @@ func _on_ui_top_changed(_top_id: StringName) -> void:
 
 
 func _update_shortcuts() -> void:
-	control_bar.set_shortcuts_active(_is_top and is_visible_in_tree())
+	control_bar.set_shortcuts_active(_is_top and is_visible_in_tree() and not is_instance_valid(new_block_card))
 
 
 func _on_theme_changed(_theme: Theme) -> void:
@@ -870,6 +957,8 @@ func _on_host_child_entered(node: Node) -> void:
 	if not (node is PuzzleStage):
 		return
 	_stage_node = node as PuzzleStage
+	_audio = (node as PuzzleStage).get_audio()
+	sfx.set_audio(_audio)
 	if _session == null:
 		return
 	var c: ExecutionController = (node as PuzzleStage).get_controller()
@@ -974,3 +1063,180 @@ func _project_cell(cell: Vector2i) -> Variant:
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		return null
 	return px / vp * board_frame.get_overlay().size
+
+
+# ------------------------------------------------------------------ (P4-R 단계 3) 새 블록 카드 · 튜토리얼 · 한 단계 첫 말풍선
+
+func _make_coach() -> CoachOverlay:
+	var c: CoachOverlay = null
+	if ResourceLoader.exists(COACH_SCENE):
+		var packed: PackedScene = load(COACH_SCENE) as PackedScene
+		c = packed.instantiate() as CoachOverlay if packed != null else null
+	if c == null:
+		c = CoachOverlay.new()
+	c.setup(_services, {"stage_id": _stage_id()})
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return c
+
+
+func _stage_id() -> StringName:
+	return _session.stage.stage_id if _session != null and _session.stage != null else &""
+
+
+## 이 스테이지에서 처음 보는 블록(팔레트 순서 — 저장 ui_state.seen_blocks에 없는 것)
+func unseen_blocks() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _session == null or _services == null or _services.save == null:
+		return out
+	var palette: PaletteSpec = _session.get_palette()
+	if palette == null:
+		return out
+	var seen: Variant = _services.save.get_progress_view().get_ui_state().get("seen_blocks", [])
+	for block_id: StringName in palette.blocks:
+		var id: String = String(block_id)
+		if not out.has(id) and not (seen is Array and (seen as Array).has(id)):
+			out.append(id)
+	return out
+
+
+## 안내(새 블록 카드·튜토리얼·한 단계 첫 말풍선)를 띄우는가: 그 섬에 들어온 아이의 퍼즐에서만 — 저장의 월드 첫 진입 기록
+## (progress.worlds.<world>.first_entered_at — 허브 첫 진입·오프닝 때 ProgressionService.mark_world_entered)이 있을 때(메모 N-R — Queen 확인 요청).
+## 개발용 시험 씬·견본 세션으로 연 퍼즐(월드에 들어온 적 없음)은 띄우지 않는다 — P3 시험들의 "돌아온 아이" 전제를 지킨다
+func guides_allowed() -> bool:
+	if _session == null or _session.stage == null or _services == null or _services.save == null or _services.save.get_data() == null:
+		return false
+	return _services.save.get_progress_view().get_world_record(_session.world_id).get("first_entered_at", null) != null
+
+
+## 화면이 트리에 들어온 뒤 한 번(_ready → 다음 틀): 새 블록 카드 → (닫으면) 튜토리얼
+func start_guides() -> void:
+	if not guides_allowed():
+		return
+	_last_block_count = editor.block_count()
+	var fresh: PackedStringArray = unseen_blocks()
+	if not fresh.is_empty():
+		_open_new_block_card(fresh)
+		return
+	start_tutorial()
+
+
+func _open_new_block_card(block_ids: PackedStringArray) -> void:
+	var card: NewBlockCard = null
+	if ResourceLoader.exists(NEW_BLOCK_SCENE):
+		var packed: PackedScene = load(NEW_BLOCK_SCENE) as PackedScene
+		card = packed.instantiate() as NewBlockCard if packed != null else null
+	if card == null:
+		card = NewBlockCard.new()
+	card.setup(_services, {"block_id": block_ids[0], "block_ids": Array(block_ids), "stage_id": _stage_id()})
+	card.closed.connect(_on_new_block_closed)
+	new_block_card = card
+	add_child(card)
+	_update_shortcuts()
+
+
+func _on_new_block_closed(_ids: PackedStringArray) -> void:
+	new_block_card = null
+	_update_shortcuts()
+	start_tutorial()
+
+
+## 스테이지 tutorial[]이 있고 아직 안 봤으면 시작(한 번만 — GAME_DESIGN §8.3 ①). 시작했으면 true
+func start_tutorial() -> bool:
+	if not guides_allowed() or tutorial.is_active():
+		return false
+	var steps: Array[Dictionary] = _session.stage.tutorial_steps()
+	if steps.is_empty() or _tip_seen(TutorialDirector.seen_id(_stage_id())):
+		return false
+	coach.set_reduce_motion(_reduce_motion)
+	return tutorial.start(steps, coach, coach_target, _mark_tutorial_cells)
+
+
+func _on_tutorial_finished(_skipped: bool) -> void:
+	if _services != null and _services.progression != null:
+		_services.progression.mark_seen(&"tip", TutorialDirector.seen_id(_stage_id()))
+
+
+func _mark_tutorial_cells(cells: Array[Vector2i]) -> void:
+	board_frame.get_overlay().marks.set_hint_cells(cells)
+
+
+func _tip_seen(id: StringName) -> bool:
+	if _services == null or _services.save == null:
+		return false
+	var tips: Variant = _services.save.get_progress_view().get_ui_state().get("seen_tips", [])
+	return tips is Array and (tips as Array).has(String(id))
+
+
+## 한 단계 첫 코치 말풍선(§6.4 [P4] — 처음 한 번, 튜토리얼 중이 아닐 때): 제어 바 한 단계 단추 둘레 + [다음]
+func _maybe_step_tip() -> void:
+	if not guides_allowed() or tutorial.is_active() or _step_tip_open or _tip_seen(STEP_TIP_ID):
+		return
+	_step_tip_open = true
+	coach.set_reduce_motion(_reduce_motion)
+	coach.show_step("core.editor.coach.step_first", control_bar.step_button, true)
+	if _services != null and _services.progression != null:
+		_services.progression.mark_seen(&"tip", STEP_TIP_ID)
+
+
+func _on_coach_next() -> void:
+	if _step_tip_open and not tutorial.is_active():
+		_step_tip_open = false
+		coach.hide_coach()
+
+
+func is_step_tip_open() -> bool:
+	return _step_tip_open
+
+
+## 코치 마크 대상(UI_UX_SPEC §5.12 표 — CoachOverlay.TARGETS와 같은 이름). 모르는 값·화면에 없는 대상 = null(말풍선만)
+func coach_target(target: String) -> Control:
+	var parts: PackedStringArray = target.split(":")
+	var head: String = parts[0]
+	var arg: String = parts[1] if parts.size() > 1 else ""
+	var area: ProgramAreaView = editor.program_area
+	match head:
+		"palette":
+			return editor.palette_view
+		"palette_block":
+			return editor.palette_tile(StringName(arg))
+		"program_area":
+			return area
+		"program_start":
+			return area.start_tile
+		"program_end":
+			return area.end_tile
+		"insert_cursor":
+			return area.cursor
+		"program_node", "param_chip":
+			return editor.block_head(arg)
+		"block_counter":
+			return area.counter
+		"undo_button":
+			return area.undo_button
+		"trash":
+			return area.trash
+		"run_button":
+			return control_bar.run_button
+		"step_button":
+			return control_bar.step_button
+		"stop_button":
+			return control_bar.stop_button
+		"reset_button":
+			return control_bar.reset_button
+		"speed_toggle":
+			return control_bar.speed_button
+		"hint_button":
+			return control_bar.hint_button
+		"mission_button":
+			return top_bar.mission_button
+		"guide_button":
+			return top_bar.guide_button
+		"goal_chips":
+			return top_bar.get_node_or_null(^"GoalChips") as Control
+		"pause_button":
+			return top_bar.pause_button
+		"board", "board_actor":
+			return board_frame
+		"camera_buttons":
+			return board_frame.get_overlay().camera_top_button
+	return null

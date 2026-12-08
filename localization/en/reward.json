@@ -1,0 +1,33 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Reward screen text (P4-R — UI_UX_SPEC §6.11·§6.12 · WF-09). Buttons and card titles = core.ui.reward.* (button limit), star criteria, block/step comparison, praise and the try-again offer = one-line notice core.ui.banner.reward_*. Numbers only from the received values. Never show failure counts (GAME_DESIGN F10).",
+  "messages": {
+    "core.ui.reward.title": "You did it!",
+    "core.ui.reward.next": "Next stage",
+    "core.ui.reward.retry": "Play again",
+    "core.ui.reward.to_island": "To island",
+    "core.ui.reward.new_world": "New island",
+    "core.ui.reward.coins": "Coins +{n}",
+    "core.ui.reward.xp": "XP +{n}",
+    "core.ui.reward.persist": "Grit +{n}",
+    "core.ui.reward.unlocked": "Unlocked",
+    "core.ui.reward.level": "Level {n}!",
+    "core.ui.reward.item": "New outfit",
+    "core.ui.reward.badge": "New badge",
+    "core.ui.banner.reward_star1": "Goal reached!",
+    "core.ui.banner.reward_star_blocks": "{n} blocks or fewer",
+    "core.ui.banner.reward_star_both": "{n} blocks, {m} steps or fewer",
+    "core.ui.banner.reward_blocks": "Blocks {used} / goal {par}",
+    "core.ui.banner.reward_steps": "Steps {used} / goal {par}",
+    "core.ui.banner.reward_best_kept": "Your best record stays!",
+    "core.ui.banner.reward_praise_retry": "You didn't give up!",
+    "core.ui.banner.reward_praise_step": "You found it step by step!",
+    "core.ui.banner.reward_praise_hint": "A hint helped you find it!",
+    "core.ui.banner.reward_try_blocks": "Use {n} fewer blocks for three stars! Want to try?",
+    "core.ui.banner.reward_try_steps": "Take {n} fewer steps for three stars! Want to try?",
+    "core.ui.banner.reward_new_world": "A new island opened!"
+  }
+}
