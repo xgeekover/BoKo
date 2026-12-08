@@ -1,0 +1,13 @@
+{
+ "bypass_subresource_script.import": [
+  "SECURITY_IMPORT_SCRIPT"
+ ],
+ "import_script.import": [
+  "SECURITY_IMPORT_SCRIPT"
+ ],
+ "ok_scene.import": [],
+ "ok_texture.import": [],
+ "root_script.import": [
+  "SECURITY_IMPORT_SCRIPT"
+ ]
+}

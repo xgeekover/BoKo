@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Animation" id="Animation_esc"]
+resource_name = "esc"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("../../X:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_esc"]
+_data = {
+&"esc": SubResource("Animation_esc")
+}
+
+[node name="Root" type="AnimationPlayer"]
+root_node = NodePath(".")
+libraries = {
+&"": SubResource("AnimationLibrary_esc")
+}
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+skeleton = NodePath("/root/App")

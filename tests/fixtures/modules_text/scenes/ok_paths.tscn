@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Animation" id="Animation_ok"]
+resource_name = "open"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("%Door:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_ok"]
+_data = {
+&"open": SubResource("Animation_ok")
+}
+
+[node name="Root" type="Node3D"]
+
+[node name="Group" type="Node3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Group"]
+skeleton = NodePath("../Sibling")
+
+[node name="Sibling" type="Skeleton3D" parent="Group"]
+
+[node name="Door" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="AP" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_ok")
+}

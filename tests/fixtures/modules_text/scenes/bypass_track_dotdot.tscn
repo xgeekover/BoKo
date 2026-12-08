@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Animation" id="A"]
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("../Mesh:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [true]
+}
+
+[sub_resource type="AnimationLibrary" id="L"]
+_data = {
+&"a": SubResource("A")
+}
+
+[node name="Hub" type="Node3D"]
+
+[node name="AP" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("L")
+}
