@@ -101,4 +101,7 @@
 
 ## 7. 검증
 
-(끝 CI 뒤 적는다)
+- 1회차 run `20261208T163757Z-a278515-l3qi`: `FAIL failed_checks=4`(V2·V5·L1·R3) — 원인 하나 = 새 도구 `check_export_hooks.gd:75`의 `get_tree().root`(계층 규칙 R-3) → LC-T14 등 C6 실패 2. 고침 `aa904e6`(Autoload 부모에서 찾음 · `check_layers` PASS · 내보낸 빌드 실측 다시 PASS).
+- **끝 run `20261208T165542Z-aa904e6-71dd`**(`--phase 4`, 깨끗한 트리 — G1 `dirty=False`): `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 `not_executed=9 failed=0`(창 모드 9뿐)**. C6 `1406 test cases | 0 errors | 0 failures | 0 orphans` · `required_tests.json` failed = [] · **R1 `required=645 missing=0`** · C6 로그 `PENDING` 0 · M1~M7·S1 PASS(W1 FULL `stages_solved=12`) · V3·V6·V11·PI(`violations=0 files=27`)·L1·T1·R4(656)·G1 PASS. 기존 P1~P3 testcase 깨짐 0.
+- 문서: `python3 docs/_shared/review/r1/run_all.py` = 0(`R1 ALL PASS`) · r2 = 0(`r2/out` 변경 없음) · `extract_planned_tests.py` `total=656 r4=pass`.
+- 이 메모 갱신 커밋은 문서만(코드 불변 — 위 run이 마지막 코드 상태).
