@@ -14,7 +14,7 @@
     "ambience": null
   },
   "hub": { "player_spawn": "PlayerSpawn", "camera_preset": "follow_default", "stage_board_anchor": "MissionBoard",
-           "presentation_hook": null, "intro_cutscene": null,
+           "presentation_hook": null, "intro_cutscene": "opening",
            "state_props": [
              { "node": "FlagWaving", "visible_when": { "mode": "all", "requires": [ { "type": "mission_completed", "mission_id": "adventure_island.m01" } ] } },
              { "node": "LumiMapOnTower", "visible_when": { "mode": "all", "requires": [ { "type": "mission_completed", "mission_id": "adventure_island.m02" } ] } },
