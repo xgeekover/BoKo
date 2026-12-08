@@ -80,7 +80,7 @@ func _main() -> int:
 	var vopts := ValidationOptions.new()
 	vopts.profile = ValidationOptions.Profile.FULL if full else ValidationOptions.Profile.BOOT
 	vopts.strict_lexical = _strict_mode(String(_args["strict_lexical"]))
-	vopts.is_debug_build = OS.is_debug_build()
+	vopts.is_debug_build = true   # CLI는 언제나 편집기(디버그) 실행 파일로 돈다(§9.1 — --import 뒤) — 부팅 B* 해석을 디버그 빌드와 같게
 	vopts.solve = not bool(_args["no_solve"])
 	vopts.set_mode = not bool(_args["single"])
 	if not String(_args["core_version"]).is_empty():

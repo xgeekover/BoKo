@@ -1040,8 +1040,6 @@ func _check_scripts_security(run: _Run, manifest: ModuleManifest) -> void:
 	if run.rec.trust_level != &"builtin" or not run.text_checks:
 		return
 	var rules: ModuleScriptRules = _script_rules if _script_rules != null else ModuleScriptRules.new()
-	var lit := RegEx.new()
-	lit.compile("\"(%s\\.[a-z0-9_.]+)\"" % String(manifest.module_id))
 	for d: ModuleScriptDecl in manifest.scripts:
 		if d.path.is_empty() or not d.path.begins_with(ModuleScriptDecl.SCRIPTS_DIR):
 			continue
@@ -1054,8 +1052,24 @@ func _check_scripts_security(run: _Run, manifest: ModuleManifest) -> void:
 		for si: SchemaIssue in found:
 			run.add(si.severity, si.code, d.path, si.json_path, si.message, si.details, si.line)
 		if run.opts.is_full():
-			for m: RegExMatch in lit.search_all(rr.text):
-				run.hook_literals.append({"key": m.get_string(1), "file": d.path})
+			for key: String in _module_literals(rr.text, String(manifest.module_id)):
+				run.hook_literals.append({"key": key, "file": d.path})
+
+
+## 소스 텍스트의 큰따옴표 문자열 중 `<module_id>.`로 시작하고 키 글자([a-z0-9_.])만으로 된 것(G9 참조 키 — §3.8 (F))
+static func _module_literals(text: String, module_id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var head: String = "\"" + module_id + "."
+	var at: int = text.find(head)
+	while at >= 0:
+		var end: int = text.find("\"", at + 1)
+		if end < 0:
+			break
+		var body: String = text.substr(at + 1, end - at - 1)
+		if LocKey.is_valid(body) and not out.has(body):
+			out.append(body)
+		at = text.find(head, end + 1)
+	return out
 
 
 ## 씬·리소스(§3.6.2 ①② — 로드 없음): ① 의존 목록(ModuleSourcePort.inspect_scene — uid를 먼저 푼 실제 대상, P4-K 구현) →

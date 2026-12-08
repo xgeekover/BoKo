@@ -1,0 +1,471 @@
+{
+ "table": "solvability_cases",
+ "note": "MODULE_SYSTEM §12.3 I군 MT-110~118(MT-119 = 대역 러너, 시험 함수 안) — FULL F3(제품 StageSolutionChecker). pending = 외부 전제 대기",
+ "cases": [
+  {
+   "case_id": "MT-110",
+   "label": "base stage: 3-star solution and an expected failure",
+   "patch": [],
+   "expect": {
+    "status": "loaded",
+    "issues": [],
+    "warnings": 0
+   },
+   "pending": "StarRater P4-A — core/domain/stage/star_rater.gd returns 0 until merged"
+  },
+  {
+   "case_id": "MT-111",
+   "label": "expected success falls into water",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/0/program",
+     "value": {
+      "format": "boko.program",
+      "schema_version": 1,
+      "next_node_seq": 3,
+      "variables": [],
+      "functions": [],
+      "main": [
+       {
+        "block_id": "turn_left",
+        "node_id": "n1"
+       },
+       {
+        "block_id": "move_forward",
+        "node_id": "n2",
+        "params": {
+         "steps": 1
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_SOLUTION_FAILED",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[0]",
+      "details": {
+       "failure_code": "fell_water"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-112",
+   "label": "expects 3 stars, earns 2",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/0/program",
+     "value": {
+      "format": "boko.program",
+      "schema_version": 1,
+      "next_node_seq": 5,
+      "variables": [],
+      "functions": [],
+      "main": [
+       {
+        "block_id": "move_forward",
+        "node_id": "n1",
+        "params": {
+         "steps": 1
+        }
+       },
+       {
+        "block_id": "move_forward",
+        "node_id": "n2",
+        "params": {
+         "steps": 1
+        }
+       },
+       {
+        "block_id": "interact",
+        "node_id": "n3"
+       },
+       {
+        "block_id": "move_forward",
+        "node_id": "n4",
+        "params": {
+         "steps": 2
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/0/expect/blocks_used",
+     "value": 4
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_SOLUTION_STARS_MISMATCH",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[0]",
+      "details": {
+       "actual": 2,
+       "expected": 3
+      }
+     }
+    ]
+   },
+   "pending": "StarRater P4-A — core/domain/stage/star_rater.gd returns 0 until merged"
+  },
+  {
+   "case_id": "MT-113",
+   "label": "no solution expects 3 stars",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/0/expect/stars",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_NO_THREE_STAR_SOLUTION",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-114",
+   "label": "every success uses more blocks than par",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/par/blocks",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_PAR_MISMATCH",
+      "file": "stages/s01.json",
+      "json_path": "$.par"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-114",
+   "label": "best solution beats par (loose)",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/par/blocks",
+     "value": 4
+    }
+   ],
+   "expect": {
+    "status": "loaded",
+    "issues": [
+     {
+      "code": "STAGE_PAR_LOOSE",
+      "file": "stages/s01.json",
+      "json_path": "$.par.blocks",
+      "severity": "warning"
+     }
+    ]
+   },
+   "pending": "StarRater P4-A — status loaded needs real stars (core/domain/stage/star_rater.gd returns 0 until merged)"
+  },
+  {
+   "case_id": "MT-115",
+   "label": "expected failure with another code",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/expect/failure_code",
+     "value": "fell_water"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_SOLUTION_WRONG_FAILURE",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[1]",
+      "details": {
+       "actual": "goals_not_met",
+       "expected": "fell_water"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-115",
+   "label": "expected failure succeeds",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/program",
+     "value": {
+      "format": "boko.program",
+      "schema_version": 1,
+      "next_node_seq": 4,
+      "variables": [],
+      "functions": [],
+      "main": [
+       {
+        "block_id": "move_forward",
+        "node_id": "n1",
+        "params": {
+         "steps": 2
+        }
+       },
+       {
+        "block_id": "interact",
+        "node_id": "n2"
+       },
+       {
+        "block_id": "move_forward",
+        "node_id": "n3",
+        "params": {
+         "steps": 2
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_SOLUTION_UNEXPECTED_SUCCESS",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[1]"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-116",
+   "label": "solution uses a block outside the palette",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/program",
+     "value": {
+      "format": "boko.program",
+      "schema_version": 1,
+      "next_node_seq": 2,
+      "variables": [],
+      "functions": [],
+      "main": [
+       {
+        "block_id": "jump",
+        "node_id": "n1"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_PROGRAM_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[1].program",
+      "details": {
+       "issue_code": "block_not_in_palette"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-117",
+   "label": "start cell is the only reach goal",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/goals/list",
+     "value": [
+      {
+       "type": "reach",
+       "cell": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_GOALS_PRESATISFIED",
+      "file": "stages/s01.json",
+      "json_path": "$.goals"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-118",
+   "label": "repeat_forever reaches the command limit",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/learning/level",
+     "value": 5
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/palette/blocks/-",
+     "value": "repeat_forever"
+    },
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/execution_limits",
+     "value": {
+      "max_steps": 2000,
+      "max_commands": 3
+     }
+    },
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/expect",
+     "value": {
+      "success": true
+     }
+    },
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/program",
+     "value": {
+      "format": "boko.program",
+      "schema_version": 1,
+      "next_node_seq": 3,
+      "variables": [],
+      "functions": [],
+      "main": [
+       {
+        "block_id": "repeat_forever",
+        "node_id": "n1",
+        "body": [
+         {
+          "block_id": "turn_left",
+          "node_id": "n2"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_SOLUTION_FAILED",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[1]",
+      "details": {
+       "failure_code": "command_limit"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "MT-118",
+   "label": "repeat_forever turns in place (endless loop)",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/learning/level",
+     "value": 5
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/palette/blocks/-",
+     "value": "repeat_forever"
+    },
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/expect",
+     "value": {
+      "success": true
+     }
+    },
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/reference_solutions/1/program",
+     "value": {
+      "format": "boko.program",
+      "schema_version": 1,
+      "next_node_seq": 3,
+      "variables": [],
+      "functions": [],
+      "main": [
+       {
+        "block_id": "repeat_forever",
+        "node_id": "n1",
+        "body": [
+         {
+          "block_id": "turn_left",
+          "node_id": "n2"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_SOLUTION_FAILED",
+      "file": "stages/s01.json",
+      "json_path": "$.reference_solutions[1]",
+      "details": {
+       "failure_code": "endless_loop"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

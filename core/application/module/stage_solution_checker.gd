@@ -175,9 +175,9 @@ static func _check_par(stage: StageDefinition, file: String, best_ok: Array[Dict
 
 ## 두 실행이 같은가: 이벤트 열 + 보고서(실제 시간 duration_ms 제외)
 static func _same_run(a: Dictionary, b: Dictionary) -> bool:
-	if var_to_str(a["events"]) != var_to_str(b["events"]):
+	if JSON.stringify(a["events"], "", true, true) != JSON.stringify(b["events"], "", true, true):
 		return false
-	return var_to_str(_comparable(a["report"])) == var_to_str(_comparable(b["report"]))
+	return JSON.stringify(_comparable(a["report"]), "", true, true) == JSON.stringify(_comparable(b["report"]), "", true, true)
 
 
 static func _comparable(report: RunReport) -> Dictionary:
