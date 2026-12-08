@@ -21,7 +21,6 @@
       "patch": [ { "op": "replace", "path": "/schema_version", "value": 2 } ],
       "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_SCHEMA_UNSUPPORTED", "file": "stages/s01.json", "json_path": "$.schema_version" } ] } },
     { "case_id": "MT-064", "label": "entity mechanic since_core 0.2.0 with minimum 0.1.0 (test MechanicRegistry)", "file": "stages/s01.json",
-      "pending": "P4-M: G7 mechanic/block since_core vs minimum_core_version (VERSION_FEATURE_TOO_NEW)",
       "options": { "core_version": "0.2.0", "future_mechanic": true },
       "patch": [ { "op": "add", "path": "/entities/-", "value": { "id": "future_1", "type": "fixture_future_gem", "cell": [3, 1] } } ],
       "expect": { "status": "quarantined", "issues": [ { "code": "VERSION_FEATURE_TOO_NEW", "file": "stages/s01.json", "message_contains": "fixture_future_gem" } ] } },
