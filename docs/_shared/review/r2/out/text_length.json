@@ -81,7 +81,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s01 success L285",
+  "where": "W1 s01 success L286",
   "chars": 15,
   "sentences": 1,
   "text": "와, 네가 시킨 대로 갔어!",
@@ -89,7 +89,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s01 hint1 L306",
+  "where": "W1 s01 hint1 L307",
   "chars": 23,
   "sentences": 2,
   "text": "깃발까지 몇 칸일까? 손가락으로 세어 봐!",
@@ -97,7 +97,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s01 hint2 L307",
+  "where": "W1 s01 hint2 L308",
   "chars": 23,
   "sentences": 1,
   "text": "'앞으로 가기' 블록 하나 = 한 칸이야.",
@@ -105,7 +105,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s01 hint3 L308",
+  "where": "W1 s01 hint3 L309",
   "chars": 32,
   "sentences": 2,
   "text": "첫 블록은 이거야(흐린 블록 1개). 몇 개 더 필요할까?",
@@ -113,7 +113,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s02 success L457",
+  "where": "W1 s02 success L458",
   "chars": 19,
   "sentences": 2,
   "text": "빙글! 이제 어디든 갈 수 있겠다.",
@@ -121,7 +121,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s02 hint1 L478",
+  "where": "W1 s02 hint1 L479",
   "chars": 27,
   "sentences": 1,
   "text": "길 끝에서 보코는 어느 쪽을 봐야 깃발이 보일까?",
@@ -129,7 +129,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s02 hint2 L479",
+  "where": "W1 s02 hint2 L480",
   "chars": 35,
   "sentences": 2,
   "text": "'오른쪽으로 돌기'는 제자리에서 몸만 돌아. 발밑 화살표를 봐!",
@@ -137,7 +137,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s02 hint3 L480",
+  "where": "W1 s02 hint3 L481",
   "chars": 28,
   "sentences": 2,
   "text": "앞 두 블록은 그대로(흐린 블록 2개). 그다음은?",
@@ -145,7 +145,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s03 success L633",
+  "where": "W1 s03 success L634",
   "chars": 11,
   "sentences": 2,
   "text": "반짝! 첫 보물이야.",
@@ -153,7 +153,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s03 hint1 L655",
+  "where": "W1 s03 hint1 L656",
   "chars": 21,
   "sentences": 1,
   "text": "보석이 있는 칸에 서야 주울 수 있어.",
@@ -161,7 +161,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s03 hint2 L656",
+  "where": "W1 s03 hint2 L657",
   "chars": 20,
   "sentences": 1,
   "text": "보석 위에서 '손(상호작용)' 블록!",
@@ -169,7 +169,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s03 hint3 L657",
+  "where": "W1 s03 hint3 L658",
   "chars": 30,
   "sentences": 2,
   "text": "앞 세 블록(흐린 블록). 보석까지 남은 길과 줍기는?",
@@ -177,7 +177,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s04 success L769",
+  "where": "W1 s04 success L770",
   "chars": 22,
   "sentences": 2,
   "text": "블록 3개로 열 걸음! 똑똑한 길잡이네.",
@@ -185,7 +185,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s04 hint1 L793",
+  "where": "W1 s04 hint1 L794",
   "chars": 21,
   "sentences": 2,
   "text": "곧은 길이 두 개야. 각각 몇 칸일까?",
@@ -193,7 +193,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s04 hint2 L794",
+  "where": "W1 s04 hint2 L795",
   "chars": 22,
   "sentences": 1,
   "text": "'앞으로 가기'의 숫자를 눌러 바꿔 봐.",
@@ -201,7 +201,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s04 hint3 L795",
+  "where": "W1 s04 hint3 L796",
   "chars": 24,
   "sentences": 2,
   "text": "첫 블록(흐린 블록 1개). 숫자를 잘 봐!",
@@ -209,7 +209,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s05 success L916",
+  "where": "W1 s05 success L917",
   "chars": 16,
   "sentences": 2,
   "text": "뒷걸음 성공! 게처럼 나왔어.",
@@ -217,7 +217,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s05 hint1 L938",
+  "where": "W1 s05 hint1 L939",
   "chars": 22,
   "sentences": 1,
   "text": "보석을 주운 뒤, 꼭 몸을 돌려야 할까?",
@@ -225,7 +225,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s05 hint2 L939",
+  "where": "W1 s05 hint2 L940",
   "chars": 29,
   "sentences": 1,
   "text": "'뒤로 가기'는 보는 방향은 그대로 두고 뒤로 걸어.",
@@ -233,7 +233,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s05 hint3 L940",
+  "where": "W1 s05 hint3 L941",
   "chars": 27,
   "sentences": 2,
   "text": "보석을 줍기까지(흐린 블록 3개). 나오는 길은?",
@@ -241,7 +241,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s06 success L1054",
+  "where": "W1 s06 success L1055",
   "chars": 15,
   "sentences": 2,
   "text": "폴짝폴짝! 언덕도 문제없어.",
@@ -249,7 +249,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s06 hint1 L1076",
+  "where": "W1 s06 hint1 L1077",
   "chars": 35,
   "sentences": 2,
   "text": "높은 칸에는 걸어서 못 올라가. 보코가 '콩' 부딪힌 곳을 봐.",
@@ -257,7 +257,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s06 hint2 L1077",
+  "where": "W1 s06 hint2 L1078",
   "chars": 26,
   "sentences": 1,
   "text": "'점프'는 앞 칸으로 한 칸 위·아래로 이동해.",
@@ -265,7 +265,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s06 hint3 L1078",
+  "where": "W1 s06 hint3 L1079",
   "chars": 29,
   "sentences": 2,
   "text": "언덕을 오르기까지(흐린 블록 3개). 내려가는 길은?",
@@ -273,7 +273,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s07 success L1185",
+  "where": "W1 s07 success L1186",
   "chars": 18,
   "sentences": 2,
   "text": "다리가 이어졌다! 바우가 엄지척.",
@@ -281,7 +281,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s07 hint1 L1209",
+  "where": "W1 s07 hint1 L1210",
   "chars": 24,
   "sentences": 2,
   "text": "다리는 언제 펼쳐질까? 스위치는 어디 있지?",
@@ -289,7 +289,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s07 hint2 L1210",
+  "where": "W1 s07 hint2 L1211",
   "chars": 26,
   "sentences": 2,
   "text": "스위치 위에 서서 '손' 블록. 그다음 다리로!",
@@ -297,7 +297,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s07 hint3 L1211",
+  "where": "W1 s07 hint3 L1212",
   "chars": 25,
   "sentences": 2,
   "text": "스위치까지(흐린 블록 3개). 그다음 순서는?",
@@ -305,7 +305,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s08 success L1351",
+  "where": "W1 s08 success L1352",
   "chars": 15,
   "sentences": 1,
   "text": "바위도 연못도 척척 피했어!",
@@ -313,7 +313,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s08 hint1 L1380",
+  "where": "W1 s08 hint1 L1381",
   "chars": 26,
   "sentences": 1,
   "text": "깃발까지 가는 길을 손가락으로 먼저 따라가 봐.",
@@ -321,7 +321,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s08 hint2 L1381",
+  "where": "W1 s08 hint2 L1382",
   "chars": 25,
   "sentences": 1,
   "text": "길이 꺾이는 곳마다 돌기 블록이 하나 필요해.",
@@ -329,7 +329,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s08 hint3 L1382",
+  "where": "W1 s08 hint3 L1383",
   "chars": 26,
   "sentences": 2,
   "text": "처음 세 블록(흐린 블록). 다음에 꺾을 곳은?",
@@ -337,7 +337,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s09 success L1514",
+  "where": "W1 s09 success L1515",
   "chars": 20,
   "sentences": 2,
   "text": "고맙구나, 우리 보코! 따끈따끈하네.",
@@ -345,7 +345,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s09 hint1 L1538",
+  "where": "W1 s09 hint1 L1539",
   "chars": 27,
   "sentences": 1,
   "text": "할머니께 드리려면 먼저 무엇을 들고 있어야 할까?",
@@ -353,7 +353,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s09 hint2 L1539",
+  "where": "W1 s09 hint2 L1540",
   "chars": 18,
   "sentences": 1,
   "text": "할머니를 마주 보고 '손' 블록!",
@@ -361,7 +361,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s09 hint3 L1540",
+  "where": "W1 s09 hint3 L1541",
   "chars": 20,
   "sentences": 1,
   "text": "바구니를 줍기까지(흐린 블록 3개).",
@@ -369,7 +369,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s10 success L1662",
+  "where": "W1 s10 success L1663",
   "chars": 27,
   "sentences": 2,
   "text": "구름 타이밍 완벽해! 바람길이 반짝이기 시작했어.",
@@ -377,7 +377,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s10 hint1 L1684",
+  "where": "W1 s10 hint1 L1685",
   "chars": 31,
   "sentences": 2,
   "text": "구름 옆 박자 구슬을 봐. 구름은 몇 박자 동안 있을까?",
@@ -385,7 +385,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s10 hint2 L1685",
+  "where": "W1 s10 hint2 L1686",
   "chars": 38,
   "sentences": 2,
   "text": "'기다리기'는 한 박자 쉬는 블록이야. 구름 위에서 기다리면 안 돼!",
@@ -393,7 +393,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s10 hint3 L1686",
+  "where": "W1 s10 hint3 L1687",
   "chars": 29,
   "sentences": 2,
   "text": "처음 두 블록(흐린 블록). 두 번째 구름 앞에서는?",
@@ -401,7 +401,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s11 success L1812",
+  "where": "W1 s11 success L1813",
   "chars": 24,
   "sentences": 2,
   "text": "섬 한 바퀴 완주! 이제 어떤 길도 찾겠어.",
@@ -409,7 +409,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s11 hint1 L1842",
+  "where": "W1 s11 hint1 L1843",
   "chars": 35,
   "sentences": 2,
   "text": "할 일이 세 가지: 도시락, 보석, 다리. 어떤 순서가 좋을까?",
@@ -417,7 +417,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s11 hint2 L1843",
+  "where": "W1 s11 hint2 L1844",
   "chars": 21,
   "sentences": 1,
   "text": "다리 스위치는 언덕 반대편 끝에 있어.",
@@ -425,7 +425,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s11 hint3 L1844",
+  "where": "W1 s11 hint3 L1845",
   "chars": 19,
   "sentences": 1,
   "text": "언덕 꼭대기까지(흐린 블록 5개).",
@@ -433,7 +433,7 @@
  },
  {
   "kind": "npc",
-  "where": "W1 s12 success L2034",
+  "where": "W1 s12 success L2035",
   "chars": 30,
   "sentences": 2,
   "text": "보물섬 정복! 루미가 너를 '길잡이 대장'이라고 불러.",
@@ -441,7 +441,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s12 hint1 L2064",
+  "where": "W1 s12 hint1 L2065",
   "chars": 33,
   "sentences": 2,
   "text": "어느 보석부터 주우면 덜 돌아갈까? 가장 먼 것부터는 어때?",
@@ -449,7 +449,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s12 hint2 L2065",
+  "where": "W1 s12 hint2 L2066",
   "chars": 28,
   "sentences": 1,
   "text": "막다른 곳에서는 '뒤로 가기'가 돌아서기보다 짧아.",
@@ -457,7 +457,7 @@
  },
  {
   "kind": "hint",
-  "where": "W1 s12 hint3 L2066",
+  "where": "W1 s12 hint3 L2067",
   "chars": 15,
   "sentences": 1,
   "text": "처음 네 블록(흐린 블록).",

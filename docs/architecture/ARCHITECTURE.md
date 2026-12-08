@@ -2118,6 +2118,9 @@ func get_current_content() -> Node: ...                          # provider가 �
 ## 화면 표(v0.9.13 — UI_UX_SPEC §2.1): SCREENS += world_map·stage_select·first_run·explore_hud / MODALS += mission_panel·reward·dialogue·cutscene·coach·new_block_card.
 ##   push로 덮인 화면 = 숨김 + process_mode DISABLED(가려진 화면 처리 중지 — LK-T07 OFF-1), 다시 드러나면 원래 값. 모달 아래 화면은 덮인 것으로 보지 않는다(보상 모달 아래 퍼즐 3D는 계속 돈다).
 ##   coach·new_block_card는 퍼즐 화면이 자식 오버레이로 띄운다(UI_UX_SPEC §5.9·§5.12) — 표 등록은 열거·시험용
+## 화면 쪽 공개 보조(P4-U CR-G1 — 시험·SceneManager가 부른다): 월드맵 화면 get_card_world_ids() -> Array[StringName](지금 쪽에 그린 섬 카드의 world_id, 왼쪽부터 —
+##   WorldManager 카드 순서 그대로, IT-MR-01·MT-155) · 덮개 loading_overlay set_transition(kind: Variant, reduce_motion: Variant = null)(kind = &"tile_flip"·&"cloud_wipe"·그 밖 = 페이드
+##   또는 Route — 그 transition, 움직임 줄이기면 페이드)·get_transition()·get_progress() · 문장 LocText.set_key(key, args, key_arg_names)(값이 번역 키인 인수를 그릴 때마다 번역)
 static func auto_scale_for(window_size: Vector2) -> float: ...   # D-036 자동 배율 식(창 크기만으로)
 var window_size_override: Vector2i = Vector2i.ZERO   # 시험 보조: 0이 아니면 배율·레이아웃을 이 창 크기로 계산(headless 창은 엔진이 1280×720으로 되돌린다 — IT-SL-02)
 ```

@@ -1,10 +1,10 @@
-# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.3, Phase 3 단계 6 정본 맞춤)
+# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.4, Phase 4 단계 6 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 8~12세 아이가 **"코딩이 이렇게 재미있는 거였어?"**(원문 최종 지시)라고 느끼도록, BoKo의 세계관·캐릭터·두 모드·학습 곡선·4개 월드·진행/보상·힌트·아트·오디오를 정한다. 코딩은 목적이 아니라 **모험을 푸는 수단**이다(원문 §2.2) |
 | 범위 | "무엇을 만들고 무엇을 보여 줘야 하나"까지. 화면 배치·위젯은 `UI_UX_SPEC.md`(B4), 블록 속성·실행 의미는 `CODING_ENGINE.md`(B1), 데이터 형식은 `DATA_MODEL.md`(A2)가 정본이다. 이 문서는 그 형식에 들어갈 **값**(스테이지·보상 수치·카탈로그)을 채운다 |
-| 작성 | B3 게임 디자이너 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1 반영(F2, `docs/_shared/review/FIX_ROUND_1.md` QD-5·QD-7) · v0.4 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 탐험 조작·카메라·효과음의 P2 구현 값과 Queen 결정, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-060·D-062·D-065, `docs/phase-reports/PHASE3_NOTES_N.md`) |
+| 작성 | B3 게임 디자이너 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1 반영(F2, `docs/_shared/review/FIX_ROUND_1.md` QD-5·QD-7) · v0.4 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 탐험 조작·카메라·효과음의 P2 구현 값과 Queen 결정, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-060·D-062·D-065, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.4.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084 Q-H3·CR-R3 · D-086 Q-I2-3·RB-04·RB-14: NPC 머리 위 기호 · 모험섬 주제 표 · 소리 키, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038) · `docs/_shared/ORIGINAL_SPEC.md` · `docs/PRD.md` · `docs/architecture/DATA_MODEL.md`(§6 메커닉, §7 스테이지, §8 월드, §11 진행) · `docs/architecture/ARCHITECTURE.md`(§6.2 모드 흐름, §7 씬, §9 CharacterRig) · `docs/reference/moodboard/README.md` · 월드 상세 `docs/game-design/worlds/{adventure_island,robo_factory,mystery_forest,space_adventure}.md` · ADR-0018(별점·보상 경제), ADR-0019(학습 곡선·도전 스테이지) |
 | 관련 REQ ID | BRAND-006·009·011·013~016·018 / PLAY-001~021 / MODE-901~904 / CHAR-001~014·901·902 / WORLD-001~018·901~903 / PROG-001~022·901~904 / BLOCK-009·024~026·035·041 / EXEC-017·906 / MOD-008·009·010 / SAFE-001·002·802·803·904 / UI-010·807·904 / PLAT-008 / TEST-005·006·009 / PROC-007·143 (절마다 머리에 다시 적는다. 담당 Must REQ 전부와 다루는 절은 **부록 A REQ 추적표**) |
 
@@ -318,8 +318,8 @@ NPC 대사 규칙: 한 말풍선 ≤ 2문장·≤ 40자, **한 문장 ≤ 30자*
 
 | 단계 | 보이는 것 | 데이터 |
 |---|---|---|
-| 1. 표시 | NPC 머리 위: `!` 노랑 = 새 미션 / `…` = 진행 중 미션(다음 스테이지) / `✓` = 완료, 잡담만 | 미션 상태(§8.3 `locked→available→accepted→completed`) |
-| 2. 말 걸기 | 투샷 + 말풍선 `intro_keys` 순서대로(클릭으로 넘김, 건너뛰기 가능) | `missions[].intro_keys` |
+| 1. 표시 | NPC 머리 위: `!` 노랑 = 새 미션 / `?` = 진행 중 미션(다음 스테이지) / `…` = 완료, 잡담만 — **v0.4.4(Queen D-084 Q-H3)**: 화면 정본 WF-04 기호로 하나(옛 이 표 `!`·`…`·`✓`). 값은 `MissionService.npc_indicator`의 뜻 이름(`new`·`in_progress`·`done`·없음 — ARCHITECTURE §5.14.10), 기호·색은 화면 몫. 컷신 동안은 숨김 | 미션 상태(§8.3 `locked→available→accepted→completed`) |
+| 2. 말 걸기 | 투샷 + 말풍선 `intro_keys` 순서대로(클릭으로 넘김, 건너뛰기 가능). 말 걸기 = E·Enter 또는 **NPC 클릭**(상호작용 거리 안 — 멀면 "가까이 가서 눌러 봐" 안내, 걸어가는 클릭 이동은 P6 — Queen D-086 RB-04·D-073 OD-11). 진행 중 미션 NPC = 대사 없이 바로 미션 카드(P4-H N-H11) | `missions[].intro_keys` |
 | 3. 미션 카드 | 목표 아이콘(깃발·보석·소포·장치·문·연료), 이야기 한 줄, 보상 미리보기, [출발!] [나중에] | 스테이지 `briefing_key`, `goals`, `rewards` |
 | 4. 전환 | 퍼즐 모드로(§4.3) | ARCHITECTURE §6.2 |
 | 5. 돌아옴 | 같은 NPC 앞, `outro_keys` 또는 스테이지 `success_key` 말풍선, 허브 변화 연출 | `last_location.anchor` |
@@ -377,7 +377,7 @@ NPC 대사 규칙: 한 말풍선 ≤ 2문장·≤ 40자, **한 문장 ≤ 30자*
 | 물 | 한 칸 낮은 파란 반투명 판 + 가장자리 작은 폭포가 구름으로 떨어짐 | `water` |
 | 벽 | 월드별: W1 큰 바위 기둥·덤불, W2 금속 상자, W3 굵은 나무 밑동, W4 기계 기둥 | `wall` |
 | 목표 | 깃발(월드 색) + 바닥의 빛나는 고리(천천히 회전) | `goal` |
-| 보석 | **덤불·받침대 속에 박혀** 반짝이는 팔면체 + 위에 작은 **손 아이콘** 말풍선 — "손으로 꺼내야 하는 것"으로 보이게(R2-013). 주우면 포물선으로 주머니에 쏙 | `gem`(`interact`로 줍기) |
+| 보석 | **덤불·받침대 속에 박혀** 반짝이는 팔면체 + 위에 작은 **손 아이콘** 말풍선 — "손으로 꺼내야 하는 것"으로 보이게(R2-013). 주우면 포물선으로 주머니에 쏙. v0.4.4(Queen D-086 RB-14): P4까지 구현은 칸 위에 **떠 있는** 결정이었다 — 이 차별 요소(받침대·덤불 + 손 아이콘, 절차 아트)를 퍼즐 보드·허브에 만든다(구현 P4-FH 생성기·키 · P4-FP 보드 엔티티 겉모습), UX-H12 사람 대조는 사람 확인 대기 | `gem`(`interact`로 줍기) |
 | 코인 | **길 바닥에 붙어** 빙글 도는 납작한 금색 원판 — 손 아이콘 없음. 지나가면 자동으로 "팅" | `coin`(들어가면 자동) |
 | 스위치 | 둥근 발판 + 레버, 켜지면 accent 색 | `switch` |
 | 다리 | W1 나무 판자가 가장자리에서 펼쳐짐 / W2 금속판이 미끄러져 나옴 | `bridge` |
@@ -499,7 +499,7 @@ stateDiagram-v2
 
 | 월드 | 학습 주제(원문 §6) → 학습 목표 스테이지 | 예시 미션 → 스테이지 |
 |---|---|---|
-| W1 | (a)이동 s01·s04 (b)방향 전환 s02·s03 (c)점프 s06 (d)순차 실행 s01~s12 전부 (e)간단한 경로 찾기 s08·s12 | 보물을 찾아라 → **s03** · 다리를 건너라 → **s07** · 장애물을 피해 목적지에 도착하라 → **s08** · NPC에게 아이템을 전달하라 → **s09** |
+| W1 | (a)이동 s01·s04·s05 (b)방향 전환 s02·s03·s08 (c)점프 s06·s11 (d)순차 실행 s01~s11 (e)간단한 경로 찾기 s08·s11·s12 — v0.4.4(Queen D-086 Q-I2-3): 모험섬 월드 파일 2.1절·world.json `learning_objectives`와 같게(옛 이 행은 (d) s01~s12 · (a)(b)(c)(e) 일부 빠짐). s12(도전)는 (d) 대신 `obj_challenge`(problem_solving L5)가 맡는다 | 보물을 찾아라 → **s03** · 다리를 건너라 → **s07** · 장애물을 피해 목적지에 도착하라 → **s08** · NPC에게 아이템을 전달하라 → **s09** |
 | W2 | (a)반복 s01·s08 (b)반복 횟수 s03 (c)중첩 반복 s06·s07 (d)명령 최적화 s09·s10 | 로봇 생산 라인을 작동시켜라 → **s05** · 반복 명령으로 여러 장치를 활성화하라 → **s04** · 제한된 블록으로 공장을 정상화하라 → **s09** |
 | W3 | (a)If s02 (b)If/Else s04 (c)장애물 감지 s02 (d)아이템 감지 s03 (e)조건에 따른 행동 s06·s09 | 길을 막는 장애물을 확인하라 → **s02** · 특정 조건에서만 문을 열어라 → **s05** · 상황에 맞게 경로를 선택하라 → **s06** |
 | W4 | (a)함수 정의 s02(s01은 잠긴 정의를 부르기만) (b)함수 호출 s01·s02 (c)변수 s05·s06 (d)변수 변경 s05·s07 (e)복합 문제 해결 s09~s12 | 우주선을 조종하라 → **s01** · 반복되는 작업을 함수로 만들어라 → **s02** · 연료를 계산해 목적지에 도착하라 → **s06** |
@@ -932,6 +932,7 @@ stateDiagram-v2
 | `core.sfx.success_1~3` | 성공(별 수별) | 별 1/2/3개마다 다른 마무리 |
 | `core.sfx.fail` | 실패 판정 | "어—오" 두 음 |
 | `core.sfx.star` | 별 하나 켜짐 | "띵" × n (음 올라감) |
+| `core.sfx.rewind` | 편집기 되돌리기·다시 하기(v0.4.4 — P4 구현 키, UI_UX_SPEC §6.14와 같은 이름) | 짧은 되감기 "휘릭" |
 | `core.sfx.level_up` · `achievement` · `unlock_world` | 레벨 업 · 업적 · 월드 열림 | 화려하지만 2 s 이내 |
 | `core.sfx.equip` | 꾸미기 입기 | "샤랄라" |
 | `core.sfx.hint_open` | 힌트 열기 | 반짝 차임 |
@@ -1104,6 +1105,7 @@ stateDiagram-v2
 | 2026-12-05 | 0.4.1 | Queen D-053(사용자 결정 D-052의 자동 대리 점검 P2-AUTO 결과): §4.1.2 낙하 1.0 s 기준점 · 꾸밈 충돌 · 울타리 못 넘음 · 보코 팔 관례, §4.1.3 탐험 카메라 판정 수치 ①~④, §10.1 효과음 시작 지연·앞쪽 약한 구간·피크 기준 유지 |
 | 2026-12-06 | 0.4.2 | Queen(수정 라운드 2 FX3 정본 변경 요청 1~4, `docs/phase-reports/PHASE2_NOTES_FX3.md`): §4.1.3 둘째 줄 — 가슴 1.0 m보다 가까이 당기지 않고 높이각을 미리 올림·머리 위가 막히면 앞에서·0.3 s 자리 지키기, ② 가슴 점 정의(발밑 + 0.6 m), P2 구현 값(수평 감쇠 제거·미리 올림 2.0 m·8/s·한 틱 4°·최대 120°·0.3 s·5.5° 거름) · §10.1 효과음 표 `SFX_TABLE` 한 곳 · §10.2 점프 소리 시작 0.10 s | Queen |
 | 2026-12-08 | 0.4.3 | **Queen D-065**(Phase 3 단계 6 정본 맞춤 — 결정 D-058·D-060·D-062, 반영 P3-N(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_N.md`): §4.2.1 **W1 설계 규칙**(8×8 + 높이 차 ≥ 3 + `iso_default` → `top_down`·더 작은 보드·높이 차 줄이기 — D-062 탐침 `hills_8x8` Compact 깊이 31.9 px) · W2~W4 행 12×12 Compact 실측(29.1 × 23.5 px — D-060, P5 재검토) · §4.2.2 `iso_low` 깊이 ≈ 너비 0.7배(P4 재검토)·소개 연출의 움직임 줄이기(UI_UX_SPEC §4.7·§7.7) · 결정 표·§12.1 U-DM-04 "40 px과 일치" → 실측 기준 · §5.4 표 W3 s01 블록 이름 "될 때까지 반복"(CR-A3) · 월드 파일 `worlds/mystery_forest.md`(생성기 `worlds/sim/world_texts.py`에서 다시 생성) 블록 이름 "될 때까지 반복"·"목표에 왔나?" | P3-N(Queen 배정) |
+| 2026-12-09 | 0.4.4 | **Phase 4 단계 6 정본 동기화**(반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`): §4.1.4 NPC 머리 위 기호 = WF-04 `!`·`?`·`…`(Queen D-084 Q-H3 — P4-H N-H10) · NPC 클릭 = 말 걸기(멀면 안내 — RB-04), 진행 중 미션 NPC = 바로 미션 카드(N-H11) · §5.6 모험섬 주제 ↔ 스테이지 행 = 월드 파일 2.1절·데이터(Queen D-086 Q-I2-3 — P4-I2 N-I2-06) · §10.2 `core.sfx.rewind` 행(CR-R3 — 소리 키 이름 정본 = 이 표, UI_UX_SPEC §6.14가 맞춤) · §4.2.3 보석 차별 요소 구현 기록(RB-14) | P4-FD(Queen 배정) |
 
 ---
 
