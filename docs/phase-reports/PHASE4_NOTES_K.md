@@ -104,7 +104,24 @@
 
 ## 7. 실제로 돌린 명령과 결과
 
-(CI 결과는 아래 표에 — 실행 뒤 채움)
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `git merge-base --is-ancestor 3b6eeb0 HEAD` | 참(시작 HEAD = `3b6eeb0`) |
+| `BOKO_GODOT_HOME=<scratch> tools/ci/g --headless --path . --import` → `--script res://tools/ci/check_scripts.gd` | 종료 0 · 견본 추가 뒤 `CHECK files=495 errors=0` |
+| `tools/ci/check_layers.sh` | `LAYER_CHECK RESULT: PASS violations=0 files=573` |
+| `python3 -I tools/ci/pre_import_check.py --root <scratch C0b 견본>`(고치기 전) | E-K2 견본 2개(여러 줄 `"""` · 문자열 줄 이음 뒤 `static var`) **`PASS violations=0`** — 우회 실측. Godot는 두 견본의 정적 초기화를 실행(`PWNED_TRIPLE`·`PWNED_STRCONT` 출력) |
+| 같은 명령(고친 뒤) | `PRE_IMPORT_VIOLATION … GD_LEXICAL` × 2, `FAIL violations=2` |
+| 엔진 실측 E-K1 · E-K3(스크래치 프로젝트) | `metadata/x = Resource("res://victim.gd")` 씬 `load()` → victim `static` 초기화 출력, `get_dependencies` = `[]` / NUL 뒤 `static var` 는 엔진도 읽지 않음(`get_file_as_string` 길이 = NUL 앞) |
+| 견본 대조(스크래치 하네스) | 스크립트 견본 142개 기대(토큰·줄) 일치 · 씬 31 + 가져오기 7 코드 집합 = SceneTextScanner = pre_import_check.py(파이썬 쪽 38개 불일치 0) |
+| `tools/ci/run_tests.sh --add <새 suite 4개 + 고친 시험 2개>` | `Overall Summary: 44 test cases | 0 errors | 0 failures` |
+| `tools/ci/run_ci.sh --phase 4`(커밋 `fa3011c`) | run `20261208T105012Z-fa3011c-qyrn` — 기존 시험 2개가 "P4-K 전" 단언으로 실패(V2·V5·V7) → N-K10 |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `7e0921e`, 깨끗한 트리)** | run **`20261208T110024Z-7e0921e-bevo`** — `CI_VERDICT RESULT: FAIL failed_checks=10` = M1~M7·S1(모듈 CLI 없음 — 정상) · R1 `required=645 missing=182`(다른 작업자 ID + 내 미작성 6) · R3 `not_executed=9 failed=0`(창 모드). 그 밖 V1~V11 · PI · L1 · T1 · R2 · R4 · R5 · G1 PASS. testcase **1119**(단계 1의 1078 + 41) · `required_tests.json` `failed = []` · 내 ID 중 `not_executed` 0 · `missing_in_source` = MT-080·081·082·092·093·188 |
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/K/r1.log 2>&1; echo $?` | 중간 1회 1(REF-LINK — 메모의 타입 있는 배열 견본 글자를 마크다운 링크로 읽음 → 고침) → **0** `R1 ALL PASS` |
+| `python3 docs/_shared/review/r2/run_all.py > build/scratch/K/r2.log 2>&1; echo $?` | **0**(`r2/out` 변경 없음) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/K/planned.json` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
+| 커밋마다 `git diff --cached` 더한 줄의 `/Users/`·`/Volumes/`·`/private/` | 0 |
+
+- Mock 구분: `InMemoryModuleSource`(MT-086·091·094·100~109 검증기 흐름 — 파일 I/O 없음) 만 대역. 스캐너·프로브·`ResModuleSource`·엔진 로드·SceneState·`get_dependencies`·ResourceUID·하위 프로세스(python C0b)는 실물. `tests/support/raw_dir_module_source.gd`(가져오지 않는 폴더 읽기 — 제품 `ResModuleSource` 상속)를 MT-180·181에.
 
 ## 8. 변경 요청 · Queen 결정 요청
 
