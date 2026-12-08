@@ -1,6 +1,12 @@
 extends GdUnitTestSuite
-## P3 변형 — 원형은 P4
 ## UX 자동 검사 **UX-A10** `test_board_fits_board_view`(UI_UX_SPEC §11.2 · §4.7 맞춤 규칙 · REQ-CHAR-014 · PROC-123 — P3-V, headless C6).
+## **원형(P4-I2 — PHASE4_PLAN 부록 B-1, VR-4 · D-060 · D-062)**: 원형 입력 = **실제 W1 adventure_island 12 스테이지**(실제 모듈 루트 res://modules →
+##   셸 부팅의 모듈 등록 → WorldRegistry.list_stages — 공개 경로, 실제 BoardSimulation) × 해상도 17, 카메라 프리셋 = 각 스테이지
+##   presentation.camera_preset(W1 = iso_default 10 · iso_low 2(s06·s11 — 점프 언덕)). D-060 ④ "iso_low — P4 W1 스테이지 설계 때 재검토"의
+##   재측정 값 = 보고 줄 `UX_A10_ISO_LOW`(모드별 가운데 칸 최소 너비·깊이와 해상도 — 판정 아님, 하한은 그대로). 원형이 P5 전 월드로 넓어지는 몫은
+##   P5(그 월드 모듈이 생기는 Phase — 같은 함수가 W1 자리에 그 월드를 더한다).
+##   계획 ID 없는 보조 `test_board_fit_sample_boundaries` = 예전 변형 입력(견본 보드 7)을 그대로 남겨 W1 보드(최대 7×6)로는 볼 수 없는 경계(8×8 한도 ·
+##   D-062 탐침 hills_8x8 음성 시험 · iso_low 8×8 · 10×10~16×16 보고 줄)를 계속 본다(판정 축소 없음).
 ## 판정(Queen **D-060** — 정본 §4.7 "칸 ≥ 40 px"은 추정이었고 실측이 반박 → 실측 기준, 정본 반영은 단계 6):
 ##   ① 보드 8꼭짓점(BoardView 상자) + 맞춤 상자(여백 1칸 + 보코 키 — §4.7) 8꼭짓점이 모두 BoardFrame 사각형 안 — **모든 보드·모든 해상도**.
 ##   ② 보드 ≤ 8×8(W1 콘텐츠 한도): 가운데 칸(칸 (w/2, h/2) 윗면)의 투영 너비(x 변)와 깊이(z 변)가 **Regular ≥ 40 · Compact ≥ 32** 논리 px.
@@ -15,13 +21,12 @@ extends GdUnitTestSuite
 ##   "Compact 읽기 한계 탐침"(PROBE)으로 둔다: **판정기가 이 보드의 Compact 칸 크기 미달을 잡아내야 한다**(음성 시험 — 못 잡으면 실패) · 탐침의
 ##   꼭짓점·Regular 판정은 그대로 실패 · 콘텐츠로 쓰는 견본(w1_8x8·maze_8x8)은 계속 통과해야 한다. 정본 요청(단계 6): GAME_DESIGN §4.2.1 W1 설계 규칙
 ##   "8×8 + 높이 차 ≥ 3인 iso_default 보드는 Compact 칸 깊이 기준 미달 → top_down·더 작은 보드·높이 차 줄이기"(P4에서 실제 W1 스테이지로 다시 잰다).
-## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 모든 스테이지(P4 W1 · P5 전 월드) × 해상도 목록, 변형 입력 = 견본 스테이지
-##   (BoardFixtures — 8×8 iso_default(W1 견본) · 8×8 높이 0~3 iso_low · 8×8 top_down · 10×10 wide · 12×12 wide(높이 0~3) · 16×16 wide(BENCH-01 최악))
-##   × 해상도 17(UI_UX_SPEC §4.5 표 14 + 1280×720·1920×1080 + PERFORMANCE_PLAN §9 32:9 3840×1080 — UI 배율 자동). 원형 재실행 = P4(W1)·P5(전 월드).
+## 보조 시험의 견본 스테이지(BoardFixtures — 8×8 iso_default(W1 견본) · 8×8 높이 0~3 iso_low · 8×8 top_down · 10×10 wide · 12×12 wide(높이 0~3) ·
+##   16×16 wide(BENCH-01 최악)). 해상도 17 = UI_UX_SPEC §4.5 표 14 + 1280×720·1920×1080 + PERFORMANCE_PLAN §9 32:9 3840×1080 — UI 배율 자동.
 ## 렌더 없이(headless) 실제 카메라 투영: CodingEditorScreen의 BoardFrame(SubViewport 크기 = 논리 크기 × 캔버스 배율 × render_scale, SV-1 상한) 안
 ##   실제 PuzzleStage(BoardPresenter·BoardView·CameraController 보드 프리셋 맞춤)의 Camera3D.unproject_position → BoardFrame 비율.
-## **실물**: 셸·CodingEditorScreen·BoardFrame·PuzzleStage·BoardView·CameraController·BoardSimulation(Core mechanics.json). **대역**: TestServices·RecordingRig·
-##   BoardFixtures 견본(모듈 스테이지 대신).
+## **실물**: 셸·CodingEditorScreen·BoardFrame·PuzzleStage·BoardView·CameraController·BoardSimulation · (UX-A10) 실제 W1 모듈 스테이지(ResModuleSource).
+##   **대역**: TestServices·RecordingRig · 보조 시험의 BoardFixtures 견본.
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const Layout = preload("res://tests/integration/ui/test_puzzle_layout.gd")
@@ -40,6 +45,10 @@ const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(2560, 1080), Vector2i(3440, 1440), Vector2i(3840, 1080), Vector2i(1600, 1200), Vector2i(1280, 1024),
 ]
 const EPS: float = 0.5
+## (P4-I2 — 원형) 실제 W1 모듈 루트 · 월드 · 스테이지 수
+const W1_ROOT: String = "res://modules"
+const W1_ID: StringName = &"adventure_island"
+const W1_STAGE_COUNT: int = 12
 
 var _sh: ShellFixture = null
 
@@ -162,24 +171,27 @@ static func measure(stage: PuzzleStage, frame: BoardFrame, mode: String, where: 
 	return {"problems": problems, "reports": reports, "centre": Vector2(cw, cd), "min_edge": min_edge}
 
 
-## @test-id UX-A10
-## 보드 맞춤: 견본 7 × 해상도 17 — 꼭짓점은 모두 BoardFrame 안, ≤ 8×8은 가운데 칸 너비·깊이 ≥ 40(Regular)·32(Compact), 그 밖은 보고(D-060)
-func test_board_fits_board_view() -> void:
-	_sh = ShellFixture.new()
-	await _sh.open(self)
+## 한 줄 묶음 측정: entries = [[이름, StageSession, 기대 카메라 프리셋(String)], …] × RESOLUTIONS. 탐침(PROBES)의 Compact 칸 크기 미달 줄은
+## probe_caught로, 그 밖 문제는 problems로. iso_low(보고만 — D-060 ④)는 모드별 가운데 칸 최솟값을 iso_low에 모은다.
+## → {problems, reports, probe_caught, judged, measured, modes, iso_low: {이름: {모드: {w, w_at, d, d_at, board}}}}
+func measure_entries(entries: Array) -> Dictionary:
 	var problems: Array = []
 	var reports: Array = []
 	var probe_caught: Array = []                                   # 탐침의 Compact 칸 크기 미달 줄(D-062 — 기대하는 것)
 	var judged: int = 0
 	var measured: int = 0
 	var modes: Dictionary = {}
-	for c: Array in cases():
-		var session: StageSession = session_for(c[1] as PackedStringArray, c[2] as Array, String(c[3]))
-		var screen: CodingEditorScreen = Layout.open_screen(_sh, session)
+	var iso_low: Dictionary = {}
+	for c: Array in entries:
+		var name_: String = String(c[0])
+		var screen: CodingEditorScreen = Layout.open_screen(_sh, c[1] as StageSession)
 		await _sh.frames(2)
 		var stage: PuzzleStage = screen.get_3d_host().get_child(0) as PuzzleStage
 		stage.get_camera_rig().skip_intro()
-		assert_str(String(stage.get_camera_rig().get_board_preset())).is_equal(String(c[3]))
+		assert_str(String(stage.get_camera_rig().get_board_preset())).override_failure_message("%s camera preset" % name_).is_equal(String(c[2]))
+		var board: Vector2i = stage.get_presenter().get_board_view().get_board_size()
+		var small: bool = board.x <= JUDGED_MAX_SIDE and board.y <= JUDGED_MAX_SIDE
+		var report_only: bool = REPORT_ONLY_PRESETS.has(StringName(String(c[2])))
 		screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		for res: Vector2i in RESOLUTIONS:
 			var logical: Vector2 = Layout.logical_size(res, 0.0)
@@ -191,9 +203,9 @@ func test_board_fits_board_view() -> void:
 			await _sh.frames(1)
 			var mode: String = screen.get_layout_mode()
 			modes[mode] = true
-			var where: String = "%s@%dx%d(%s %dx%d)" % [c[0], res.x, res.y, mode, int(frame.size.x), int(frame.size.y)]
+			var where: String = "%s@%dx%d(%s %dx%d)" % [name_, res.x, res.y, mode, int(frame.size.x), int(frame.size.y)]
 			var m: Dictionary = measure(stage, frame, mode, where)
-			if PROBES.has(String(c[0])):
+			if PROBES.has(name_):
 				for line: Variant in m["problems"] as Array:
 					if is_compact_cell_line(String(line)):
 						probe_caught.append(line)                          # 탐침 — 잡혀야 하는 줄
@@ -202,21 +214,109 @@ func test_board_fits_board_view() -> void:
 			else:
 				problems.append_array(m["problems"] as Array)
 			reports.append_array(m["reports"] as Array)
-			if (c[1] as PackedStringArray).size() <= JUDGED_MAX_SIDE and not REPORT_ONLY_PRESETS.has(StringName(String(c[3]))):
+			if small and report_only:
+				var per: Dictionary = iso_low.get(name_, {})
+				var cur: Dictionary = per.get(mode, {"w": INF, "w_at": "", "d": INF, "d_at": "", "board": board})
+				var centre: Vector2 = m["centre"]
+				if centre.x < float(cur["w"]):
+					cur["w"] = centre.x
+					cur["w_at"] = "%dx%d" % [res.x, res.y]
+				if centre.y < float(cur["d"]):
+					cur["d"] = centre.y
+					cur["d_at"] = "%dx%d" % [res.x, res.y]
+				per[mode] = cur
+				iso_low[name_] = per
+			if small and not report_only:
 				judged += 1
 			measured += 1
 		_sh.ui().pop()
 		await _sh.frames(2)
-	assert_int(measured).is_equal(cases().size() * RESOLUTIONS.size())
-	assert_int(judged).is_equal(3 * RESOLUTIONS.size())
-	assert_bool(modes.has("regular") and modes.has("compact")).is_true()
-	for r: String in reports:
-		print("UX_A10_REPORT %s" % r)
-	for r2: Variant in probe_caught:
-		print("UX_A10_PROBE %s: %s" % [PROBE_LABEL, String(r2)])
+	return {"problems": problems, "reports": reports, "probe_caught": probe_caught, "judged": judged, "measured": measured, "modes": modes,
+			"iso_low": iso_low}
+
+
+## iso_low 보고 줄(D-060 ④ — P4 W1 점프 스테이지 재측정 값): 모드별 가운데 칸 최소 너비·깊이와 그 해상도, D-060 ② 하한과의 거리(판정 아님)
+static func iso_low_lines(iso_low: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var names: Array = iso_low.keys()
+	names.sort()
+	for n: Variant in names:
+		var per: Dictionary = iso_low[n]
+		for mode: String in ["regular", "compact"]:
+			if not per.has(mode):
+				continue
+			var v: Dictionary = per[mode]
+			var need: float = float(CELL_MIN[mode])
+			var b: Vector2i = v["board"]
+			out.append("%s: %s %dx%d %s — min centre width %.1f px @%s · min centre depth %.1f px @%s (D-060 ② %s ≥ %d: %s — 보고 줄, 판정 아님)" % [
+					ISO_LOW_LABEL, String(n), b.x, b.y, mode, float(v["w"]), String(v["w_at"]), float(v["d"]), String(v["d_at"]), mode,
+					int(need), "meets" if float(v["w"]) >= need and float(v["d"]) >= need else "below"])
+	return out
+
+
+## (P4-I2 — 원형) 실제 W1 스테이지 → [이름, StageSession, 카메라 프리셋] — 셸 부팅이 등록한 모듈(WorldRegistry — 공개 경로)의 StageDefinition ·
+## 실제 BoardSimulation(셸 MechanicRegistry) · 프리셋 = 스테이지 presentation.camera_preset(없으면 기본 iso_default — §4.7)
+func w1_entries() -> Array:
+	var out: Array = []
+	for st: StageDefinition in _sh.services.worlds.list_stages(W1_ID):
+		var sim: Result = BoardSimulation.from_stage(st, _sh.services.mechanics)
+		assert_bool(sim.ok).override_failure_message("%s board" % st.stage_id).is_true()
+		var session := StageSession.new(st, W1_ID, ProgramModel.empty(), sim.value if sim.ok else ScriptedWorld.new(), null, 1)
+		out.append([String(st.stage_id).get_slice(".", 1), session, String(st.presentation().get("camera_preset", "iso_default"))])
+	return out
+
+
+## @test-id UX-A10
+## 보드 맞춤: 실제 W1 12 스테이지 × 해상도 17 — 꼭짓점은 모두 BoardFrame 안, ≤ 8×8 iso_default·top_down은 가운데 칸 너비·깊이 ≥ 40(Regular)·
+## 32(Compact), iso_low는 보고(D-060 ④ 재측정 값 — UX_A10_ISO_LOW 줄)
+func test_board_fits_board_view() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
+	var entries: Array = w1_entries()
+	assert_int(entries.size()).override_failure_message("W1 %s has %d stages" % [W1_ID, entries.size()]).is_equal(W1_STAGE_COUNT)
+	var expect_judged: int = 0
+	var presets: Dictionary = {}
+	for e: Array in entries:
+		presets[String(e[2])] = int(presets.get(String(e[2]), 0)) + 1
+		if not REPORT_ONLY_PRESETS.has(StringName(String(e[2]))):
+			expect_judged += RESOLUTIONS.size()                     # W1 보드는 모두 ≤ 8×8(W1 한도 — 아래 judged가 실제 크기로 다시 센다)
+	var r: Dictionary = await measure_entries(entries)
+	assert_int(int(r["measured"])).is_equal(W1_STAGE_COUNT * RESOLUTIONS.size())
+	assert_int(int(r["judged"])).override_failure_message("judged %d, expected %d (a W1 board over 8×8?)" % [int(r["judged"]), expect_judged]) \
+			.is_equal(expect_judged)
+	assert_bool((r["modes"] as Dictionary).has("regular") and (r["modes"] as Dictionary).has("compact")).is_true()
+	print("UX_A10_W1 stages=%d resolutions=%d measured=%d judged=%d presets=%s" % [entries.size(), RESOLUTIONS.size(), int(r["measured"]),
+			int(r["judged"]), str(presets)])
+	for line: String in r["reports"]:
+		print("UX_A10_REPORT %s" % line)
+	for l2: String in iso_low_lines(r["iso_low"] as Dictionary):
+		print("UX_A10_ISO_LOW %s" % l2)
+	var problems: Array = r["problems"]
+	assert_array(r["probe_caught"] as Array).is_empty()                # W1에는 탐침이 없다(탐침은 아래 보조 시험의 견본)
 	Layout.report_problems(problems)
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
-	assert_array(probe_caught).override_failure_message("%s: the judge did not catch the Compact cell-size limit of %s" % [PROBE_LABEL,
+
+
+# (계획 ID 없음 — P4-I2 보조, 예전 UX-A10 변형 입력 그대로) 견본 보드 7 × 해상도 17: W1 보드(최대 7×6)로는 볼 수 없는 경계 — 8×8 한도 · 높이 0~3 탐침
+# hills_8x8(D-062 음성 시험 — 판정기가 Compact 칸 크기 미달을 잡아야 한다) · iso_low 8×8 · top_down 8×8 · 10×10~16×16 보고 줄(D-060 ③ — P5 재검토)
+func test_board_fit_sample_boundaries() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self)
+	var entries: Array = []
+	for c: Array in cases():
+		entries.append([String(c[0]), session_for(c[1] as PackedStringArray, c[2] as Array, String(c[3])), String(c[3])])
+	var r: Dictionary = await measure_entries(entries)
+	assert_int(int(r["measured"])).is_equal(cases().size() * RESOLUTIONS.size())
+	assert_int(int(r["judged"])).is_equal(3 * RESOLUTIONS.size())
+	assert_bool((r["modes"] as Dictionary).has("regular") and (r["modes"] as Dictionary).has("compact")).is_true()
+	for line: String in r["reports"]:
+		print("UX_A10_SAMPLE_REPORT %s" % line)
+	for r2: Variant in r["probe_caught"]:
+		print("UX_A10_PROBE %s: %s" % [PROBE_LABEL, String(r2)])
+	var problems: Array = r["problems"]
+	Layout.report_problems(problems)
+	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
+	assert_array(r["probe_caught"] as Array).override_failure_message("%s: the judge did not catch the Compact cell-size limit of %s" % [PROBE_LABEL,
 			str(PROBES)]).is_not_empty()
 
 
