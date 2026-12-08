@@ -1,0 +1,76 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s06",
+  "mission_id": "adventure_island.m03",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s06.title",
+  "briefing_key": "adventure_island.stage.s06.briefing",
+  "success_key": "adventure_island.stage.s06.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_jump", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {
+    "size": [7, 3],
+    "tiles": ["_______", "......G", "_______"],
+    "heights": ["0000000", "0012210", "0000000"]
+  },
+  "entities": [{"id": "gem_1", "type": "gem", "cell": [4, 1]}, {"id": "coin_1", "type": "coin", "cell": [1, 1]}],
+  "actor": {"start": {"cell": [0, 1], "facing": "E"}, "inventory": {}, "resources": {}},
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [{"type": "collect_all", "entity_type": "gem"}, {"type": "reach", "cell": [6, 1]}]
+  },
+  "palette": {"blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "interact"]},
+  "starter_program": null,
+  "par": {"blocks": 7, "commands": 7},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s06.hint.1", "highlight_cells": [[2, 1], [3, 1]]},
+    {"level": 2, "text_key": "adventure_island.stage.s06.hint.2", "highlight_blocks": ["jump"]},
+    {"level": 3, "text_key": "adventure_island.stage.s06.hint.3", "reveal_solution_prefix": 3}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 7, "commands_executed": 7},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "jump"},
+          {"node_id": "n3", "block_id": "jump"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n5", "block_id": "interact"},
+          {"node_id": "n6", "block_id": "jump"},
+          {"node_id": "n7", "block_id": "jump"}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "fail_walk_into_hill",
+      "expect": {"success": false, "failure_code": "goals_not_met"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 2,
+        "variables": [],
+        "functions": [],
+        "main": [{"node_id": "n1", "block_id": "move_forward", "params": {"steps": 6}}]
+      },
+      "note": "높이가 다른 칸으로 걸어가면 '콩'(경고) — 언덕 밑에서 멈춤"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_low", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

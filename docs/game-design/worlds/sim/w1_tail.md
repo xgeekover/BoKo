@@ -63,6 +63,10 @@ v0.1(DATA_MODEL §6.3 기본안) → v0.2(CODING_ENGINE §8 확정 규칙) → v
 
 ---
 
+### 5.4 Phase 4 제품 엔진 재대조 (v0.4, P4-C)
+
+기준 해답 30개를 **제품 코드**(`HeadlessRunner` — ProgramValidator·ExecutionController·BoardSimulation, `StageEvaluator`)로 다시 돌려 위 기준선(`sim/out/verify.json`)과 대조했다: 성공 여부·실패 코드·`blocks_used`·`commands_executed` **30개 모두 일치**(끝 칸·경고 수도 같음). 도구 `tools/development/content/run_reference_solutions.gd`(실행) · `compare_baseline.py`(대조표), 표 전체는 `docs/phase-reports/PHASE4_NOTES_C.md` §2. s12 도착 칸을 goal 타일로 바꾼 뒤에도 같은 결과. 별(`expect.stars`)은 StarRater 구현(P4-A) 뒤 Phase 4 시험이 대조한다.
+
 ## 6. 미결정 사항 · 변경 이력
 
 | ID | 내용 | 기본안 | 결정 |
@@ -79,3 +83,4 @@ v0.1(DATA_MODEL §6.3 기본안) → v0.2(CODING_ENGINE §8 확정 규칙) → v
 | 2026-11-28 | v0.1 최초 작성(B3): 12 스테이지 완전 명세, 기준 해답 29개 Phase 0 임시 검증 통과(DATA_MODEL §6.3 기본안, 128 검사 실패 0) |
 | 2026-11-28 | v0.2: CODING_ENGINE §8 확정 규칙·D-031·D-032로 시뮬레이터 개정 후 재검증 — 29개 해답 전부 일치, 174 검사 실패 0. s10을 `timed_platform`으로 재설계, 스테이지 `execution_limits.max_commands` 추가, 튜토리얼 `highlight.ui`를 UI_UX_SPEC §5.12 값(`run_button`)으로 |
 | 2026-11-28 | v0.3(수정 라운드 1, F2): `x_input_limits` → `palette.input_limits`(R1-002) · s01·s02·s11 `on_goals_met`(R2-012·R2-004), s01 해답 교체(`extra_block` 성공 ★★ · `fail_short`) · W2 해금 s11 → s10, s11을 m05(선택 종합)로 + 시작 프로그램(R2-004·QD-7) · 오프닝 컷신 `opening` 데이터(§2.4, R2-008) · m01 첫 대사 3개로 나눔(R2-015) · 보석은 "손" 모양·새 블록 카드(R2-013) · 키 영역 정리(R1-007) · `hub.state_props`(DM-GD-05) · 시뮬레이터: 감지 `tick + 1`(D-031)·LCM 열쇠·프로그램 검증·`input_limits` → 재검증 @@SOLUTIONS@@ 해답 일치, @@CHECKS@@ 검사 실패 @@FAILED@@ |
+| 2026-12-08 | v0.4(Phase 4 모듈 데이터, P4-C — Queen D-074·`PHASE4_STEP2_BRIEF.md` §4.1): 모듈 `modules/adventure_island/`(manifest · world.json · 스테이지 12 = §4 JSON 그대로 · 로캘 ko·en · 허브 자리 씬 · 2D 그림 4) · s12 도착 칸 [5,0] `.` → `G`(깃발이 그려지게 — 결과 불변) · §2.2 m03 완료 대사 3문장 → 2문장(UX-R13) · world.json `theme.music`·`ambience` = null(Q-P4-11) · §5.4 제품 엔진 재대조(30/30 일치). 모듈 문장 정리(이 문서 표는 그대로): 힌트 3단계 "(흐린 블록 n개)"는 보여 주는 것의 설명이라 문장에서 뺐다 · 스테이지 `briefing`은 "미션 이야기"의 따옴표 대사(≤ 30자)로 · 문서에 없던 ko(학습 목표 설명 8 · NPC 잡담 6 · 보드 NPC 대사 2 · 태그라인 · 월드 설명 · 업적 이름·설명 · 꾸미기 이름)와 en(스테이지·미션 제목 17개는 이 문서 그대로, 나머지 약 130개)을 새로 씀(이름 = OD-08 승인본, D-073) |

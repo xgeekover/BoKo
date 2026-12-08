@@ -1,0 +1,32 @@
+{
+  "format": "boko.content_rules",
+  "schema_version": 1,
+  "note": "모듈별 콘텐츠 규칙 표(TEST_PLAN §3.15 X15 — CT-T01~T08, tests/module/test_content_rules.gd가 읽는다). Core 검증기는 R-8(module_id 문자열 금지)이라 월드마다 다른 규칙을 볼 수 없어 tests 계층이 본다. 값 원천: GAME_DESIGN §4.2.1(보드·높이) · §5.1(새 블록·여유 규칙 QD-7) · §7.1(해금) · OD-18(D-072 스테이지 수) · 월드 파일 스테이지 요약 표. P4 = W1 행만(Queen D-074 E-5). 값이 바뀌면 GAME_DESIGN·월드 파일과 함께 고친다.",
+  "release_worlds": ["adventure_island"],
+  "release_worlds_note": "P4 변형(원형 P5 — PHASE4_PLAN 부록 B-2): 원형 = 출시 4개 월드(adventure_island · robo_factory · mystery_forest · space_adventure). P5가 W2~W4 행과 함께 4개로 늘린다.",
+  "worlds": {
+    "adventure_island": {
+      "board_min": [3, 3],
+      "board_max": [8, 8],
+      "height_min": 0,
+      "height_max": 2,
+      "stage_count": 12,
+      "intro_stages": [
+        "adventure_island.s01", "adventure_island.s02", "adventure_island.s03", "adventure_island.s04",
+        "adventure_island.s05", "adventure_island.s06", "adventure_island.s07", "adventure_island.s08",
+        "adventure_island.s09", "adventure_island.s10", "adventure_island.s11"
+      ],
+      "intro_stages_note": "월드 파일 §4.0 요약 표 '종류'·'개념 · 새 블록' 열: 튜토리얼 s01·s02 + 일반 s03~s11(새 블록·새 개념 도입 s03·s04·s05·s06·s08·s10, 연습 s07·s09, 선택 종합 연습 s11) = 도입·연습. 도전 s12(L5)는 아님. 근거 GAME_DESIGN §5.1 원칙 2",
+      "two_new_blocks_reason": {
+        "adventure_island.s02": "turn_left·turn_right는 한 쌍 — 하나만 있으면 '어느 쪽으로 돌까?'를 고르는 s02의 학습(발밑 화살표·회전 궤적)이 사라진다(QD-7, GAME_DESIGN §5.1 원칙 1·§5.2, 월드 파일 §4.2)"
+      },
+      "goals_met_stages": ["adventure_island.s01", "adventure_island.s02"],
+      "unlock_rule": { "mode": "all", "requires": [] },
+      "next_world": {
+        "world_id": "robo_factory",
+        "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "adventure_island.s10" } ] },
+        "note": "GAME_DESIGN §7.1 — W2 해금 = W1 s10 단일(QD-7 · R2-004). 도전 s12·선택 종합 s11은 해금에 필요 없음"
+      }
+    }
+  }
+}
