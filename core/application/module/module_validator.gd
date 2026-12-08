@@ -670,8 +670,8 @@ func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
 	var listed: PackedStringArray = PackedStringArray()
 	for abs_path: String in run.source.list_files(run.rec.root, PackedStringArray(), true):
 		var rel: String = _rel(run, abs_path)
-		if rel.is_empty():
-			continue
+		if rel.is_empty() or ModuleRemapRules.is_ignored_os_file(rel):
+			continue   # 정확히 `.DS_Store` 파일만 조용히 건너뜀(Queen D-088 — 엔진이 리소스로 알아보지 못하는 이름)
 		listed.append(rel)
 	listed.sort()
 	var files: PackedStringArray = PackedStringArray()
@@ -771,12 +771,9 @@ func _unexpected(run: _Run, rel: String, where: String) -> void:
 			{"path": rel, "dir": where})
 
 
-## 경로 마디 중 하나라도 점으로 시작(숨김 — `.gdignore`·`.payload.gd`·`.cache/…`)
+## 경로 마디 중 하나라도 점으로 시작(숨김 — `.gdignore`·`.payload.gd`·`.cache/…`) — 공유 한 줄 규칙(ModuleRemapRules, `.DS_Store` 파일만 예외 — D-088)
 static func _has_hidden_segment(rel: String) -> bool:
-	for seg: String in rel.split("/"):
-		if seg.begins_with("."):
-			return true
-	return false
+	return ModuleRemapRules.has_hidden_segment(rel)
 
 
 static func _is_file_name(name: String) -> bool:

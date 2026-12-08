@@ -12,6 +12,25 @@ extends RefCounted
 
 const SCRIPT_EXT: String = "gd"
 const EXPORTED_DIR: String = "res://.godot/exported/"
+## 숨김 이름 규칙의 유일한 예외(Queen D-088 — Q-FS1): macOS Finder 폴더 메타데이터. **정확히 이 글자**인 파일(경로의 마지막 마디)만 조용히
+## 건너뛴다(문제 0·경고 0) — 엔진에 이 이름을 불러올 로더가 없어(확장자 미인식) payload가 될 수 없다. 대소문자 변형·접두어(`._*` AppleDouble)·
+## 이 이름의 폴더·`.gdignore`는 그대로 숨김(거부). `.remap` 규칙과 무관(그대로 거부). C0b(tools/ci/pre_import_check.py)도 같은 상수 — 대조 시험.
+## 쓰는 곳 = 검증기 G0 · 원본 트리 나열(ResModuleSource) · 훅 로더 경로 · 프로브 로드 전 관문(모두 has_hidden_segment)
+const IGNORED_OS_FILE: String = ".DS_Store"
+
+
+## 모듈 루트 기준 경로에 숨김(점으로 시작) 마디가 있는가 — 마지막 마디가 정확히 IGNORED_OS_FILE 인 파일은 숨김으로 치지 않는다(D-088)
+static func has_hidden_segment(rel: String) -> bool:
+	var segs: PackedStringArray = rel.split("/")
+	for i: int in range(segs.size()):
+		if segs[i].begins_with(".") and not (i == segs.size() - 1 and segs[i] == IGNORED_OS_FILE):
+			return true
+	return false
+
+
+## 조용히 건너뛰는 파일인가(마지막 마디 = IGNORED_OS_FILE 이고 그 위에 숨김 마디가 없음)
+static func is_ignored_os_file(rel: String) -> bool:
+	return rel.get_file() == IGNORED_OS_FILE and not has_hidden_segment(rel)
 
 
 ## 문제 설명(없으면 ""). path = 로드하려는 원래 경로, remap_text = `path + ".remap"` 파일의 글(호출자가 읽음 — 있을 때만 부른다)

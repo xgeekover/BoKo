@@ -142,8 +142,10 @@ static func resolve_path(module_root: String, rel: String) -> String:
 	if rel.contains("\\") or rel.contains("://") or rel.begins_with("/") or rel.contains(":"):
 		return ""
 	for part: String in rel.split("/"):
-		if part == "" or part.begins_with("."):   # 빈 조각 · `.` · `..` · 숨김 이름(RA-09 — 모듈 안 숨김 파일 금지)
+		if part == "" or part == "." or part == "..":
 			return ""
+	if ModuleRemapRules.has_hidden_segment(rel):   # 숨김 이름(RA-09 — 공유 한 줄 규칙, `.DS_Store` 파일만 예외 D-088 — 어차피 `.gd`가 아니다)
+		return ""
 	var root: String = module_root.trim_suffix("/")
 	var full: String = (root + "/" + rel).simplify_path()
 	if not full.begins_with(root + "/"):

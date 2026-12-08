@@ -122,6 +122,8 @@ static func raw_collect(dir: String, exts: PackedStringArray, recursive: bool, o
 	da.include_hidden = true
 	da.include_navigational = false
 	for f: String in da.get_files():
+		if f == ModuleRemapRules.IGNORED_OS_FILE:
+			continue   # 정확히 `.DS_Store` 파일만 조용히 건너뜀(Queen D-088) — 그 밖 숨김 이름은 그대로 준다(검증기 G0가 거부)
 		if exts.is_empty() or exts.has(f.get_extension().to_lower()):
 			out.append(dir.path_join(f))
 	if recursive:
@@ -137,6 +139,8 @@ func _collect(dir: String, exts: PackedStringArray, recursive: bool, out: Packed
 			if recursive:
 				_collect(dir.path_join(entry.trim_suffix("/")), exts, recursive, out, depth + 1)
 			continue
+		if entry == ModuleRemapRules.IGNORED_OS_FILE:
+			continue   # D-088
 		if exts.is_empty() or exts.has(entry.get_extension().to_lower()):
 			out.append(dir.path_join(entry))
 
