@@ -6,6 +6,13 @@ extends Control
 ##   (WORLD_MAP). P3에는 둘 다 없다 → 보이지 않는다(없는 목적지로 leave_stage를 부르면 T18 연쇄로 BOOT_ERROR·월드 unavailable — P3-G Q-G3).
 ##   P4가 SceneManager.SCREEN_ROUTES에 HUB·WORLD_MAP을 더하면 그대로 나타난다.
 ## OverlayRoot(ALWAYS)에 뜨므로 트리가 멈춰도 돈다.
+## **P4 원형(P4-U 단계 3 — WF-10)**: ① (허브) 「🏠 출발점으로」(`core.ui.pause.respawn`) — 콘텐츠(허브 WorldHubController)의 respawn()을 부르고 닫는다.
+##   콘텐츠는 UIManager.get_current_content()(SceneManager가 set_content_provider로 건다 — P4-G 변경 요청 CR-U2)로 찾고, 흐름이 HUB이고 그
+##   콘텐츠에 respawn이 있을 때만 만든다(목적지 없음 = 숨김). ② (퍼즐) 「👪 어른과 함께」 상자(GAME_DESIGN §7.10 · OD-22 P4 몫): 이 스테이지에서
+##   배우는 것 = 스테이지 learning.objectives 첫 목표의 description_key(월드 learning_objectives) · 물어볼 질문 = 힌트 1단계 문장(새 필드 없음).
+##   보호자에게 하는 말이라 `core.parent.pause.*`(해요체 범주 — WF-10 키 `core.ui.pause.parent_box·learn·ask`는 버튼 글자 수 범주라 N-U02).
+##   상자는 버튼 열 오른쪽(Compact 높이 720에서도 넘치지 않게). ③ 🏝 섬으로·🗺 월드맵 = 위 목적지 규칙 그대로(P4-G가 HUB·WORLD_MAP 경로를 더하면
+##   나타난다). 📖 배움 노트 = P6 화면이라 없음.
 ## 퍼즐 두 버튼(Flow = PUZZLE·RESULT이고 열린 세션에 컨트롤러가 있을 때만 — WF-10 "(퍼즐)"): 키는 P3-V 카탈로그(puzzle.json)의
 ##   `core.ui.restart`·`core.ui.reset`(QD-8 — 한 뜻 한 키, Queen 지시: ui.json에 따로 두지 않는다).
 ##   · 다시 실행 = 메뉴를 닫고(트리 재개) session.prepare() → 검증 오류가 없으면 controller.restart()(CE §6.3·§6.9 메뉴 행, started_by = restart).
@@ -17,12 +24,17 @@ extends Control
 ##   ③ GameManager가 PAUSED를 지우고 Main이 트리를 푼다 → ④ route_requested.
 
 const CARD_WIDTH: float = 720.0
+const PARENT_BOX_WIDTH: float = 400.0
+const ICON_DIR: String = "res://assets/ui/icons/ui/"
 
 var _services: AppServices = null
 var _ui: UIManager = null
 var _resume: Button = null
 var _restart: Button = null
 var _reset: Button = null
+var _box: VBoxContainer = null
+var _respawn: Button = null
+var _parent_box: PanelContainer = null
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -32,8 +44,13 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"ModalPanel"
 	card.custom_minimum_size = Vector2(CARD_WIDTH, 0.0)
+	var columns: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	columns.name = "Columns"
+	card.add_child(columns)
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
-	card.add_child(box)
+	box.name = "Buttons"
+	columns.add_child(box)
+	_box = box
 	var title: Label = UiBuild.label("core.ui.pause.title", &"TitleLabel")
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -58,6 +75,11 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	to_main.name = "ToMain"
 	to_main.pressed.connect(_on_to_main)
 	box.add_child(to_main)
+	var session: StageSession = _puzzle_session()
+	if session != null:
+		_parent_box = _build_parent_box(session)
+		if _parent_box != null:
+			columns.add_child(_parent_box)
 	add_child(UiBuild.centered(card))
 
 
@@ -96,6 +118,99 @@ static func leave_items(services: AppServices) -> Array[Dictionary]:
 
 func bind_ui(ui: UIManager) -> void:
 	_ui = ui
+	if can_respawn(_services, ui) and _respawn == null:
+		_respawn = UiBuild.button("core.ui.pause.respawn", &"SecondaryButton", Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H))
+		_respawn.name = "Respawn"
+		var tex_path: String = ICON_DIR + "home.svg"
+		if ResourceLoader.exists(tex_path):
+			_respawn.icon = load(tex_path) as Texture2D
+		_respawn.pressed.connect(_on_respawn)
+		_box.add_child(_respawn)
+		_box.move_child(_respawn, _resume.get_index() + 1)
+
+
+## 「🏠 출발점으로」를 보일까(WF-10 허브): 흐름 = HUB ∧ 지금 콘텐츠에 respawn()이 있다(UIManager 콘텐츠 알림 — 없으면 숨김)
+static func can_respawn(services: AppServices, ui: UIManager) -> bool:
+	if services == null or services.game == null or ui == null or services.game.get_state() != GameState.Flow.HUB:
+		return false
+	var content: Node = ui.get_current_content()
+	return content != null and content.has_method(&"respawn")
+
+
+## 퍼즐에서만: 「👪 어른과 함께」 상자 — 배우는 것(첫 학습 목표 설명) · 물어볼 질문(힌트 1단계). 둘 다 없으면 상자를 만들지 않는다
+func _build_parent_box(session: StageSession) -> PanelContainer:
+	var learn_key: String = parent_learn_key(_services, session)
+	var ask_key: String = parent_ask_key(session)
+	if learn_key.is_empty() and ask_key.is_empty():
+		return null
+	var panel := PanelContainer.new()
+	panel.name = "ParentBox"
+	panel.theme_type_variation = &"CardPanel"
+	panel.custom_minimum_size = Vector2(PARENT_BOX_WIDTH, 0.0)
+	panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	panel.add_child(col)
+	var title: Label = UiBuild.label("core.parent.pause.title", &"HeadingLabel")
+	title.name = "ParentTitle"
+	col.add_child(title)
+	if not learn_key.is_empty():
+		col.add_child(_parent_line("Learn", "core.parent.pause.learn", "what", learn_key))
+	if not ask_key.is_empty():
+		col.add_child(_parent_line("Ask", "core.parent.pause.ask", "question", ask_key))
+	return panel
+
+
+func _parent_line(node_name: String, key: String, arg: String, value_key: String) -> LocText:
+	var t := LocText.new()
+	t.name = node_name
+	t.theme_type_variation = &"CaptionLabel"
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = PARENT_BOX_WIDTH - 2.0 * UiTokens.GAP_L
+	t.set_key(key, {arg: value_key}, PackedStringArray([arg]))
+	return t
+
+
+## 배우는 것 = 스테이지 learning.objectives 첫 목표 → 월드 learning_objectives의 description_key(없으면 title_key, 그것도 없으면 "")
+static func parent_learn_key(services: AppServices, session: StageSession) -> String:
+	if session == null or session.stage == null or session.stage.learning_objectives.is_empty() or services == null or services.worlds == null:
+		return ""
+	var w: RegisteredWorld = services.worlds.get_world(session.world_id)
+	if w == null or w.world == null:
+		return ""
+	var want: StringName = session.stage.learning_objectives[0]
+	for o: LearningObjective in w.world.learning_objectives:
+		if o.objective_id == want:
+			return o.description_key if not o.description_key.is_empty() else o.title_key
+	return ""
+
+
+## 물어볼 질문 = 가장 낮은 단계 힌트의 text_key(GAME_DESIGN §7.10 — 새 필드 없음). 없으면 ""
+static func parent_ask_key(session: StageSession) -> String:
+	if session == null or session.stage == null:
+		return ""
+	var raw: Variant = session.stage.to_dict().get("hints", [])
+	if typeof(raw) != TYPE_ARRAY:
+		return ""
+	var best: HintDefinition = null
+	for item: Variant in (raw as Array):
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var r: Result = HintDefinition.from_dict(item)
+		if r.ok and (best == null or (r.value as HintDefinition).level < best.level):
+			best = r.value
+	return best.text_key if best != null else ""
+
+
+func get_parent_box() -> PanelContainer:
+	return _parent_box
+
+
+## 허브 「🏠 출발점으로」: 콘텐츠 respawn() → 메뉴 닫기(트리 재개 — T14)
+func _on_respawn() -> void:
+	var content: Node = _ui.get_current_content() if _ui != null else null
+	if content != null and content.has_method(&"respawn"):
+		content.call(&"respawn")
+	_services.game.set_overlay(GameState.Overlay.PAUSED, false)
 
 
 func _ready() -> void:
