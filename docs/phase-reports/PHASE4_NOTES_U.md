@@ -1,5 +1,11 @@
 # Phase 4 메모 — P4-U 단계 3 (메뉴 흐름 화면 · 새 화면 10종 UIManager 등록) (작업자 메모, 정본 아님)
 
+> **병합 가능 지점: `efccd1b`**(가지 `worktree-agent-ac8acd6b1f51ba2f0` — main `c0d4981`(G·H·R·M·K)을 이미 병합, 충돌 0). 이 뒤 커밋은 이 메모뿐.
+> 마지막 CI run `20261208T123156Z-efccd1b-u0nz`(`--phase 4`): testcase 1,378 · V3·V6·V11·L1·T1·PI·M1~M7·S1·R2·R4·R5·G1 PASS · R1 missing 5(남의 ID) · R3 failed 13(모두 남의 시험 — §10).
+> 남은 실패는 모두 **남의 소유 시험·화면**(§4·§10): 첫 실행 push로 바뀐 기대(P4-G 시험 — ShellFixture 한 곳 제안) · 허브 HUD 등록으로 켜진 새 블록 카드가 ES-T03·T10·T14의
+> Esc를 받음(P4-G 시험) · H 화면 배치(UX-A01·A02). PENDING: `IT_MR_SCREEN` 0 ·
+> `LK_T07 OFF-1` 0(남은 `LK_T07 PENDING OFF-2`는 P4-H 몫).
+
 > 지시: Queen → P4-U(2026-12-08). 읽은 것: `PHASE4_STEP3_BRIEF.md` 전체(§2·§3.2), `PHASE4_STEP2_BRIEF.md` §2·§3, `docs/_shared/BRIEF.md` D-071~D-081,
 > `PHASE4_PLAN.md` 부록 C(Q-P4-2·4·8 · E-8), UI_UX_SPEC §1·§2·§3.3·§4.2·§4.9·§8·§9·§10 · WF-01·02·03·05·10·11, GAME_DESIGN §7.1·§7.10,
 > ARCHITECTURE §3.4·§5.14.3~§5.14.5·§5.14.10, `PHASE4_NOTES_A.md`, `PHASE4_NOTES_S.md` §3, 기존 `presentation/menus/**`·`presentation/ui/**`.
@@ -17,6 +23,7 @@
 | E. 등록 영향(UX-A01·A02·A06 · 첫 실행 push) 확인 · CI · 보고 | 완료 | §4 |
 | F. **CR-G1**(Queen이 P4-G 변경 요청을 넘김) — 카드 질의 · 덮개 set_transition · OFF-1 · 일시정지 단추 이름 | 완료 | §7 |
 | G. **CR-R4**(Queen) — `git merge main`(7beb81a — P4-R·M·K) + 코치 `NOTHING_TO_PRESS` | 완료(병합 aa23960 — 충돌 0) | §8 |
+| H. **CR-H1**(Queen) — `git merge main`(c0d4981 — P4-G·H) · 등록 종류 확인 · G 경로와 맞춤 | 완료(병합 c7d77b1 — 충돌 0, 맞춤 efccd1b) | §9 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -73,7 +80,7 @@
 
 | # | 원인 | 시험(소유) | 계획 ID | 무엇이 바뀌었나 · 제안 |
 |---|---|---|---|---|
-| ① | 화면 표 열거 — H·R 화면이 **단계 0 스텁**(누를 것 0) — **main 병합(§8) 뒤: R 넷은 내용이 들어와 풀림(코치 = NOTHING_TO_PRESS), 남은 것 = H 셋(explore_hud·dialogue·cutscene)** | `tests/integration/ui/test_screen_hit_areas.gd` UX-A06(내 파일) — 대상 화면 explore_hud·dialogue·cutscene(**P4-H**) · mission_panel·reward·coach·new_block_card(**P4-R**) | UX-A06 | 7화면 × 2크기 × 2언어 "no pressable control". **NOTHING_TO_PRESS로 숨기지 않았다** — 소유자가 내용을 채우면 풀린다(H·R 병합 순서를 Queen이 맞춤). UX-A01·A02는 통과 |
+| ① | 화면 표 열거 — H·R 화면이 **단계 0 스텁**(누를 것 0) — **main 병합(§8·§9) 뒤 해소**: R 넷 내용 + 코치 NOTHING_TO_PRESS, H 셋 내용 + explore_hud·cutscene NO_PRIMARY. 대신 H 화면 배치 2건(§9 CR-U6) | `tests/integration/ui/test_screen_hit_areas.gd` UX-A06(내 파일) — 대상 화면 explore_hud·dialogue·cutscene(**P4-H**) · mission_panel·reward·coach·new_block_card(**P4-R**) | UX-A06 | 7화면 × 2크기 × 2언어 "no pressable control". **NOTHING_TO_PRESS로 숨기지 않았다** — 소유자가 내용을 채우면 풀린다(H·R 병합 순서를 Queen이 맞춤). UX-A01·A02는 통과 |
 | ② | 화면 표 열거 — 인수 표가 고정 | `tests/integration/scene/test_scene_transition_leaks.gd` `test_ui_stack_push_pop`(**P4-G**) | **LK-T05** | `screen_args[id]`·`modal_args[id]`에 새 ID가 없어 런타임 오류 → `.get(id, {})`로(새 화면은 인수 없이 열린다 — 내 시험 `test_new_menu_screens_push_pop_without_leaks`가 P4-U 화면 20회 열고 닫기 노드·연결 누수 0 확인) |
 | ③ | **첫 실행 push가 켜짐**(SceneManager MAIN_MENU 행 `args.first_run ∧ has_screen(first_run)`) — 저장 없는 셸은 메인 메뉴 위 first_run | `tests/integration/app/test_boot_shell.gd`(**P4-G**) SD-T26 · 불러오기 안내 1회 · `test_main_menu_layout.gd` 배경 섬 · `tests/integration/scene/test_scene_transition_leaks.gd` **LK-T01**(노드 수 첫 메뉴 80 ≠ 돌아온 메뉴 56 — first_run은 돌아올 때 안 뜸) · **LK-T03**(settings_changed 구독 3 ≠ 2 — first_run 화면 구독) · `tests/integration/save/test_save_load_flow.gd` **IT-SL-02** | SD-T26 · LK-T01 · LK-T03 · IT-SL-02 | 기대가 "메인 메뉴가 맨 위". 제안(**P4-G — ShellFixture 한 곳**): `ShellFixture.open`이 기본으로 첫 실행을 건너뛴 셸을 띄우게(예: 저장에 `ui_state.tutorial_done = true`를 미리 넣거나, 부팅 뒤 맨 위 first_run이면 닫기 — 불러오기 안내가 그 위에 뜨는 SD-T 경우엔 앞쪽) + first_run을 보는 시험만 선택 인수로 켠다 |
 | ④ | 같은 원인 ③ | `tests/integration/localization/test_localization_screens.gd`(**단계 3 소유 없음** — P1-C 파일) | **IT-LO-01 · IT-LO-04** | ③의 ShellFixture 제안이면 그대로 풀린다(IT-LO-04 둘째 부팅 = 저장 없음 → first_run) |
@@ -108,6 +115,7 @@
 | CR-U2 | P4-G(`presentation/app/scene_manager.gd`) | 일시정지 「🏠 출발점으로」가 허브 콘텐츠(`WorldHubController.respawn`)를 부를 길 | `SceneManager.setup`에서 한 줄 `ui.set_content_provider(get_current_content)` — 없으면 항목 숨김(지금) |
 | CR-U3 | 도구(`tools/development/text_limits.json` — 단계 3 소유 없음, 단계 4 P4-I) · UI_UX_SPEC §1.3(Queen) | `core.unlock.` 접두 범주(N-U01) | "한 줄 안내" 행에 `^core\\.unlock\\.` 추가 → 키를 `core.unlock.<type>`으로 되돌린다(화면 상수 `WorldMapModel.UNLOCK_KEY_PREFIX` 한 줄 + 카탈로그 9키) |
 | CR-U4 | P4-G(SceneManager WORLD_MAP 행) | 월드맵 콘텐츠 경로 | `presentation/menus/world_map/world_map_3d.tscn`(ARCHITECTURE §5.14.3 제안 그대로 — `setup(services, {})`, 그룹 `world_map_3d`). HUB = `ui.replace(&"explore_hud", {world_id})` |
+| CR-U6 | P4-H(`presentation/hud/{dialogue_box,explore_hud}.*`) | UX-A01 dialogue 「다음」 190 < 200(UX-R08) · UX-A02 explore_hud ≡(Pause)·미션 추적 카드 겹침 | 주 행동 너비 ≥ 200 · 위 띠와 추적 카드 사이 ≥ 12 px |
 | CR-U5 | screen_tour.gd(UX-A 순회 — 단계 3 소유 없음) | 새 모달·화면이 인수 없이 열린다(`states_of`에 줄 없음) | H·R 화면이 인수 없이 열 때 비어 보이면 소유자가 `states_of`에 한 줄(예 `stage_select {world_id}`는 내 화면이 첫 월드로 대체해 필요 없음) |
 
 ## 7. CR-G1 (Queen → P4-U, P4-G 변경 요청) — 메시지 꼴로 만들었다(G 메모는 아직 main에 없음 — G 가지는 읽지 않았다)
@@ -129,3 +137,30 @@
   UIManager 표 주석: 코치·새 블록 카드는 퍼즐 화면 자식 오버레이 — 표 등록은 열거·시험용.
 - 다시 돌림: `run_tests.sh --add res://tests/integration/ui --add res://tests/unit/localization --add …/test_uxh_check.gd` → `101 test cases | 0 errors | 1 failures`
   = UX-A06 **explore_hud·dialogue·cutscene(P4-H 스텁)만**. R 화면(mission_panel·reward·new_block_card)은 UX-A01·A02·A06 통과.
+
+## 9. CR-H1 · G·H 병합 뒤 (Queen → P4-U)
+
+- `git merge --no-ff main`(c0d4981 — P4-G 경로·조립 · P4-H 허브·HUD·대화·컷신) → c7d77b1, **충돌 0**. G는 `scene_manager.gd`에서 `world_map`·`explore_hud`를 이 표로
+  열고(`replace(&"world_map", route.args)` · `replace(&"explore_hud", {world_id})`) 덮개에 `set_transition(route.transition)`을 부른다 — 내 꼴(§7)과 맞음.
+- **CR-H1 등록 종류**: `explore_hud` = SCREENS · `dialogue`·`cutscene` = MODALS — 처음 등록(962e784)부터 그대로(바꿀 것 없음). 인수 꼴 = 단계 0 표(H 메모 90줄).
+- **월드맵 카드 순서**(IT-MR-01 — TEST_PLAN "순서 = map.order → module_id"): 처음엔 앵커 자리 순서로 그렸다 → 실제 견본(valid: 겹치는 앵커)에서 IT-MR-01과
+  어긋남 → **WorldManager 카드 순서 그대로**로 고침(앵커는 Entry.anchor·slot 정보로만 — N-U07 갱신). `IT_MR_SCREEN PENDING` 4줄 사라짐, IT-MR-01 통과.
+- **T18 대체 경로 args**(G: 허브 진입 실패 → `world_map {notice_key, world_id}`): 월드맵이 그 섬을 골라 두고 안내 토스트 한 번(시험 `test_entry_failure_fallback_args_…`).
+- `test_screen_hit_areas.gd` NO_PRIMARY += `explore_hud`(WF-04 — HUD 띠뿐) · `cutscene`(WF-01 §3 — 건너뛰기는 보조) → UX-A06 통과.
+- **H 화면 배치 결함 2(변경 요청 CR-U6 → P4-H)**: UX-A01 `dialogue` 「다음」(주 행동) 190×118 < 200×80(UX-R08 너비) · UX-A02 `explore_hud` `TopLeft/Pause`가
+  `Tracker`(미션 추적 카드)와 겹침(1920×1080·1280×720 × ko·en). 화면 내용 = H 소유라 고치지 않았다.
+- 여전히 열린 요청: **CR-U1**(다시 보기 흐름 — H는 HUB args `play_cutscene: <script_id>`를 받게 해 두었다(H CR-H2 ⑥) → GameManager에 그 args로 HUB를 여는
+  요청만 있으면 월드맵 버튼이 켜진다, P4-G) · **CR-U2**(`ui.set_content_provider(get_current_content)` — G가 아직 안 걸었다, 일시정지 「출발점으로」 숨김 유지).
+
+## 10. 마지막 CI — run `20261208T123156Z-efccd1b-u0nz`(`--phase 4`, 커밋 efccd1b, 깨끗한 트리)
+
+`CI_VERDICT RESULT: FAIL failed_checks=5` — V2·V5·V7(C6 실패·SCRIPT ERROR 4 = 아래 ES 시험의 null) · R1 `required=645 missing=5`(IT-LO-02·MT-080·MT-188·SCN-04·SCN-05 —
+남의 ID) · R3 `not_executed=9`(창 모드 9) `failed=13`. 그 밖 PASS: V3 `CHECK files=577 errors=0` · V6 `xml=1378 static=1378` · V11 orphans 0 · L1 `violations=0 files=660` ·
+T1(BRAND·I18N·SCENE_PERF·ASSET) · PI · M1~M7·S1(CLI `stages_solved=12 checks=157`) · R2 · R4 656 · R5 · G1 `dirty=False`. testcase 1,378.
+**PENDING**: `IT_MR_SCREEN` 0 · `LK_T07 OFF-1` 0 — 남은 줄 `LK_T07 PENDING OFF-2`(P4-H) 1. **내 화면 기능 시험 7 suite 모두 통과.**
+
+| 실패 ID(13) | 원인 | 시험 소유 | 제안 |
+|---|---|---|---|
+| SD-T26 · IT-SL-02 · LK-T01 · LK-T03 · **LK-T07** · MT-150 · IT-LO-01 · IT-LO-04 (+ ID 없음: 불러오기 안내 1회 · 메인 메뉴 배경 섬 · playcheck 계약 · AUTO-P4-01 e2e 2) | 첫 실행 push(저장 없는 셸 = 메인 메뉴 위 first_run) — 시험이 "맨 위 = main_menu"를 기대 | P4-G(`tests/integration/{app,scene,save,module}` · ShellFixture · `tests/support/p4_shell.gd`) · localization(소유 없음) · 도구(P4-I) | §4 ③: ShellFixture(·P4Shell) 기본 = 첫 실행을 건너뛴 셸(예: 저장에 `ui_state.tutorial_done = true`), first_run을 보는 시험만 선택 인수. LK-T07의 OFF-1 판정 자체는 통과(PENDING 0 — 지금은 first_run 위에 설정을 쌓아 잰다) |
+| ES-T03 · ES-T10 · ES-T14 | **허브 HUD·컷신이 등록되자 H의 허브 진입 흐름이 끝까지 돈다**(오프닝 → `mark_world_entered`) → 퍼즐에서 R의 안내(`guides_allowed` = 첫 진입 기록)가 켜져 s01 **새 블록 카드**가 뜬다 → 시험의 Esc가 카드를 닫고(`CodingEditorScreen.handle_back`) 일시정지가 안 열림(`find_child` on null). 진단: 허브 뒤 스택 `[explore_hud, cutscene]` → 퍼즐 `[coding_editor]`, `new_block_card` 열림, `first_entered_at` 있음 | P4-G(`tests/integration/coding/test_execution_safety.gd`) | 시험이 퍼즐 진입 뒤 새 블록 카드를 닫거나(`new_block_card.close()`), 견본 저장에 `seen_blocks`를 넣고 시작. 제품 동작은 정본대로(첫 진입한 아이의 첫 퍼즐에 새 블록 카드) |
+| UX-A01 · UX-A02 (+ AUTO-UXH H13) | H 화면 배치: `dialogue` 「다음」 190×118 < 200 · 「건너뛰기」·「다음」이 Compact·큰 글자에서 화면 밖(H13 31건) · `explore_hud` ≡(Pause)·미션 추적 카드 겹침 | P4-H(`presentation/hud/{dialogue_box,explore_hud}.*`) | CR-U6 |
