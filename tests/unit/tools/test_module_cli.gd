@@ -1,11 +1,10 @@
 extends GdUnitTestSuite
 ## 모듈 검증 CLI(MODULE_SYSTEM §9 · §12.3 M군 MT-160~162 — 요구 Phase는 P5, **P4에 앞당겨 구현**: Queen D-074 E-10) +
 ## C7 `check_solvability.py` 자기 시험(E-6) + `--list-codes`. 하위 프로세스(외부 시간 제한 tools/ci/to — SubprocessRunner)로 실제 CLI를 돈다.
-## MT-194(모듈 폴더 복사 uid — §12.3 G′)는 `tools/development/strip_module_uids.py`(P4-D 소유, 아직 없음)와 제품 ResModuleSource.inspect_scene
-## (uid 풀기 — P4-K)에 기대어 그 병합 뒤 더한다(메모 §6 CR-M4).
+## MT-194(모듈 폴더 복사 uid — §12.3 G′ · E-15) = 임시 프로젝트(Core·로케일·CLI·계층 검사만 복사)에서 `--import`·CLI·layer_check·
+## `tools/development/strip_module_uids.py`(§10.1 1-b — P4-M, Queen CR-M4)를 하위 프로세스로.
 ## 견본 = P4-T 기준 `manifest_cases/sky_garden_min`(실제 파일) · 오류 사본은 user:// 임시 폴더(--source raw).
-## 실물: CLI·ModuleService·ModuleValidator·Core 데이터. FULL F1(GodotModuleProbe)·F3 별(StarRater)은 P4-K·P4-A 병합 전이라 여기서는 boot 프로필로
-## PASS를 보고, FULL은 표식 줄 꼴(마지막 줄·정확히 1회)만 본다.
+## 실물: CLI·ModuleService·ModuleValidator·Core 데이터·GodotModuleProbe·ResModuleSource.inspect_scene(uid 풀기 — P4-K).
 
 const Kit := preload("res://tests/module/module_test_kit.gd")
 const Table := preload("res://tests/fixtures/modules/manifest_cases/module_case_table.gd")
@@ -139,3 +138,112 @@ func test_list_codes() -> void:
 			n += 1
 	assert_int(n).is_equal(162)
 	assert_str(_last_line(out)).contains("checks=157")
+
+
+const HUB_UID: String = "uid://dmt2a4hubaaa"
+const PROP_UID: String = "uid://dmt2a4propaa"
+
+
+## 모듈 폴더 복사(E-15 재현): 머리 uid가 있는 씬 2개(허브 + 인스턴스 소품)를 가진 모듈을 cp -R + 경로·id만 바꿔 sky_copy를 만들고 --import →
+## UID duplicate 경고 · 정확히 한 모듈에만 SECURITY_SCENE_UID_MISMATCH · layer_check uid-duplicate = 겹친 파일 × 2(이 견본 = 씬 2 + 가져온 썸네일 1 →
+## 6 — 정본 견본은 씬 2만이라 4) /
+## strip_module_uids.py로 끊고 다시 --import → 경고 0 · 두 모듈 문제 0·loaded · 원본 uid가 원본 파일로 풀림
+## @test-id MT-194
+func test_copied_module_uids_are_caught_and_strip_fixes_them(timeout := 900000) -> void:
+	var proj: String = SubprocessRunner.fresh_dir(TMP + "_mt194")
+	for d: String in ["core", "localization", "tools/module_validator"]:
+		SubprocessRunner.copy_tree(ProjectSettings.globalize_path("res://" + d), proj.path_join(d))
+	DirAccess.make_dir_recursive_absolute(proj.path_join("tools/development"))
+	for f: String in ["layer_check.gd", "layer_check_core.gd", "layer_rules.json", "gdscript_globals_4_7.json"]:
+		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tools/development/" + f), proj.path_join("tools/development/" + f))
+	var pf := FileAccess.open(proj.path_join("project.godot"), FileAccess.WRITE)
+	pf.store_string("config_version=5\n\n[application]\n\nconfig/name=\"mt194\"\n")
+	pf.close()
+	var orig: String = proj.path_join("modules/sky_garden_min")
+	SubprocessRunner.copy_tree(ProjectSettings.globalize_path(BASE), orig)
+	_write(orig.path_join("scenes/prop.tscn"), "[gd_scene format=3 uid=\"%s\"]\n\n[node name=\"Prop\" type=\"Node3D\"]\n" % PROP_UID)
+	var hub_path: String = orig.path_join("scenes/hub.tscn")
+	var hub: String = FileAccess.get_file_as_string(hub_path)
+	hub = hub.replace("[gd_scene load_steps=3 format=3]", ("[gd_scene load_steps=4 format=3 uid=\"%s\"]\n\n[ext_resource type=\"PackedScene\" "
+			+ "uid=\"%s\" path=\"res://modules/sky_garden_min/scenes/prop.tscn\" id=\"1_prop\"]") % [HUB_UID, PROP_UID])
+	_write(hub_path, hub + "\n[node name=\"Prop\" parent=\".\" instance=ExtResource(\"1_prop\")]\n")
+	var copy: String = proj.path_join("modules/sky_copy")
+	SubprocessRunner.copy_tree(orig, copy)
+	_replace_in_tree(copy, "sky_garden_min", "sky_copy")   # 경로·id만 바꾼 복사(uid= 는 그대로 — E-15)
+	var imp: Dictionary = _godot(proj, PackedStringArray(["--import"]), 300)
+	assert_int(String(imp["output"]).count("UID duplicate detected")).override_failure_message(String(imp["output"]).right(1500)) \
+			.is_greater_equal(1)
+	var rep1: Dictionary = _check_modules(proj)
+	var mismatched := PackedStringArray()
+	for m: Dictionary in rep1["modules"]:
+		for i: Dictionary in m["issues"]:
+			if String(i["code"]) == "SECURITY_SCENE_UID_MISMATCH" and not mismatched.has(String(m["module_id"])):
+				mismatched.append(String(m["module_id"]))
+	assert_int(mismatched.size()).override_failure_message(JSON.stringify(rep1)).is_equal(1)
+	print("MT-194 uid mismatch in module %s (scan order decides which — recorded only)" % mismatched[0])
+	assert_int(_uid_duplicates(proj)).is_equal(6)
+	var strip: Dictionary = SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root()
+			+ "/tools/development/strip_module_uids.py", copy, "--rename-from", "sky_garden_min"]), 60)
+	assert_int(int(strip["exit"])).override_failure_message(String(strip["output"])).is_equal(0)
+	assert_str(String(strip["output"])).contains("STRIP_MODULE_UIDS RESULT: OK dir=sky_copy")
+	# 끊은 뒤 첫 --import는 이미 가져온 썸네일에 대해 편집기 파일 캐시의 옛 uid로 경고를 한 번 더 내고 다시 가져온다(실측 — 메모 N-M16) →
+	# 그다음 --import가 정본의 "경고 0" 확인
+	_godot(proj, PackedStringArray(["--import"]), 300)
+	var imp2: Dictionary = _godot(proj, PackedStringArray(["--import"]), 300)
+	assert_int(String(imp2["output"]).count("UID duplicate detected")).override_failure_message(String(imp2["output"]).right(1500)) \
+			.is_equal(0)
+	var rep2: Dictionary = _check_modules(proj)
+	for m2: Dictionary in rep2["modules"]:
+		assert_str(String(m2["status"])).override_failure_message(JSON.stringify(m2)).is_equal("loaded")
+		assert_int((m2["issues"] as Array).filter(func(x: Variant) -> bool: return String((x as Dictionary)["severity"]) == "error")
+				.size()).is_equal(0)
+	assert_int((rep2["modules"] as Array).size()).is_equal(2)
+	assert_int(_uid_duplicates(proj)).is_equal(0)
+	_write(proj.path_join("uid_probe.gd"), ("extends SceneTree\nfunc _initialize() -> void:\n\tprint(\"UID_PROBE \" + "
+			+ "ResourceUID.get_id_path(ResourceUID.text_to_id(\"%s\")))\n\tquit(0)\n") % HUB_UID)
+	var probe: Dictionary = _godot(proj, PackedStringArray(["--script", "res://uid_probe.gd"]), 60)
+	assert_str(String(probe["output"])).contains("UID_PROBE res://modules/sky_garden_min/scenes/hub.tscn")
+	SubprocessRunner.remove_tree(proj)
+
+
+func _godot(proj: String, args: PackedStringArray, timeout_s: int) -> Dictionary:
+	var argv := PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", proj])
+	argv.append_array(args)
+	return SubprocessRunner.run(argv, timeout_s)
+
+
+## CLI --all FULL(임시 프로젝트) → 보고서 사전
+func _check_modules(proj: String) -> Dictionary:
+	var out_path: String = proj.path_join("report.json")
+	var r: Dictionary = _godot(proj, PackedStringArray(["--script", CLI, "--", "--all", "--trust", "builtin", "--out", out_path]), TIMEOUT_S)
+	assert_array(Array(_markers(String(r["output"])))).override_failure_message(String(r["output"]).right(1500)).has_size(1)
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(out_path))
+	return doc if typeof(doc) == TYPE_DICTIONARY else {"modules": []}
+
+
+## 임시 프로젝트의 layer_check R-1 uid-duplicate 줄 수
+func _uid_duplicates(proj: String) -> int:
+	var r: Dictionary = _godot(proj, PackedStringArray(["--script", "res://tools/development/layer_check.gd", "--", "--rules",
+			"res://tools/development/layer_rules.json"]), 180)
+	var n: int = 0
+	for l: String in SubprocessRunner.lines_with_prefix(String(r["output"]), "LAYER_VIOLATION "):
+		if l.ends_with("uid-duplicate"):
+			n += 1
+	return n
+
+
+static func _write(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## 폴더 아래 텍스트 파일(.json·.tscn·.tres·.import)의 글자 바꾸기
+static func _replace_in_tree(dir: String, find: String, repl: String) -> void:
+	for f: String in DirAccess.get_files_at(dir):
+		if f.get_extension() in ["json", "tscn", "tres", "import"]:
+			var p: String = dir.path_join(f)
+			_write(p, FileAccess.get_file_as_string(p).replace(find, repl))
+	for d: String in DirAccess.get_directories_at(dir):
+		_replace_in_tree(dir.path_join(d), find, repl)
+

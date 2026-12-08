@@ -1,6 +1,6 @@
 # Phase 4 메모 — P4-M 검증기 FULL · StageSolutionChecker · 모듈 검증 CLI (작업자 메모, 정본 아님)
 
-> **병합 가능 지점**: `6f657c3`(가지 `worktree-agent-aef478e4ed8d45406` — CLI·FULL F1~F4·StageSolutionChecker·SOLVE_CASE·G0/G7/G9/G10·CR-T1 7건·MT 43개. 깨끗한 트리 CI run `20261208T104753Z-6f657c3-jgn8`: M1~M7·S1 PASS, failed 0). **W1 FULL PASS의 남은 전제 = P4-A StarRater · P4-K GodotModuleProbe·inspect_scene**(§5) — 병합 순서(A·K → M → C)대로면 M 병합 때 풀린다.
+> **병합 가능 지점**: `6936c25`(단계 3 — MT-008을 P4-K 견본으로 고침 · MT-194 + `strip_module_uids.py` · 배정 46개 모두 통과). 깨끗한 트리 CI run `20261208T112908Z-6936c25-tqnb`: **M1~M7·S1 PASS(W1 FULL `stages_solved=12`)**, 계획 ID `failed` 0, 내 ID `missing`·`not_executed` 0. 남은 C6 실패 = `test_module_boot_fixtures.gd`(P4-K 몫 — §8). (단계 2 병합 지점이었던 `6f657c3`은 Queen이 02d0bc2로 병합함.)
 >
 > 지시: Queen → P4-M(2026-12-08, 계획 ID 46 — PHASE4_PLAN 부록 A M 행). 읽은 것: `PHASE4_STEP2_BRIEF.md` §1~§3·§4.5, `PHASE4_PLAN.md`
 > (부록 A·B-2·C E-6·E-10·Q-P4-7·Q-P4-13), `BRIEF.md` D-071~D-076·§8, `PHASE4_SURVEY_TESTS.md` D-2·D-3, MODULE_SYSTEM §2.2·§3·§5·§9·§12,
@@ -15,7 +15,7 @@
 | ② E-6 SOLVE_CASE 셈 | 완료 | `test_reference_solutions.gd`(MT-120·TP-SOLVE) · `check_solvability.py`(C6 로그 셈 + `--selftest` 5사례 — 변이 확인) · 문구(TEST_PLAN §2.2 X2·§4.1 C7·§4.2 S1·ID-3, MODULE_SYSTEM §3.7) |
 | ③ G0·G7·G9·G10 연결·validate_set·WorldRegistry P4 질의·CoreCatalogIndex | 완료 | `get_cosmetic`·`get_achievement` 색인은 값 객체 `from_dict`(P4-A 소유 — 지금 스텁)를 부른다(CR-M3) |
 | CR-T1(P4-T 검증기 대기 7건) | 완료 | 7건 `PENDING_NOW_MATCHES` → 표 3개 `pending` 키 지움(c277003) |
-| ④ MT 시험 · MT-160~162 · U-MS-19 | 거의 | 배정 46 중 **45 통과**(MT-152·153은 P4-A 병합 뒤 §7). 남은 1 = MT-194(P4-D `strip_module_uids.py`·P4-K `inspect_scene` uid). MT-160~162는 앞당김(P5 ID) |
+| ④ MT 시험 · MT-160~162 · U-MS-19 | 완료 | 배정 46 **모두 통과**(MT-152·153 = §7, MT-194·MT-008 견본 = 단계 3 §8). MT-160~162는 앞당김(P5 ID) |
 
 ## 2. 만든 것 · 바꾼 것 (요약)
 
@@ -95,3 +95,29 @@
 - StarRater 대기 표시 지움: MT-110·112·114b `PENDING_NOW_MATCHES` 확인 → 표에서 뺌, MT-001·002·009의 별 부분도 엄격하게(a51f691).
 - **MT-152·153 구현**(제품 WorldManager·UnlockEvaluator·SaveData): 배정 46 중 **45**. 남은 것 = MT-194(CR-M4 `strip_module_uids.py` + P4-K uid 풀기).
 - **CI(커밋 `a51f691`, 깨끗한 트리)** run **`20261208T110001Z-a51f691-sj9t`** — `CI_VERDICT RESULT: FAIL failed_checks=5` = **M2·M3·M5**(W1 FULL 오류 1 = `REF_SCENE_LOAD_FAILED` — GodotModuleProbe 스텁, P4-K) · R1(`missing=64` — 다른 작업자 ID + 내 MT-194) · R3(창 모드 9). **M1·M4·M6·M7 PASS(`stages_solved=12 checks=157`) · S1 PASS(12 = 12 = 12)** · V6 `xml=1215 static=1215` · L1 `violations=0 files=569` · G1 깨끗 · `failed` 0. 내 배정 46 중 45 통과(남은 MT-194).
+
+## 8. 단계 3 (Queen 병합 02d0bc2 뒤 — main ff, 소유는 단계 2 그대로)
+
+- 시작: `git merge --ff-only main` → 02d0bc2(P4-K 66d8526 + P4-M). main CI `20261208T111100Z-02d0bc2-a4vy`(Queen): M1~M7·S1 PASS — **W1 FULL PASS**.
+- **MT-008**: 대역 스크립트(`extends RefCounted`)가 실제 S-4 스캐너(P4-K)에 거부돼 격리 → 정본 견본 `valid_hooks/hook_demo`(K)의 **실제 파일**로 바꿨다.
+  제품 GodotModuleProbe(rules·공개 Core 경로)가 S-4 텍스트 검사 뒤 세 스크립트를 실제로 로드해 S-5·S-6을 본다(`loaded_paths` 단언). 그 견본의 스테이지·
+  로케일은 P1 뼈대 꼴(G7·G9 대상 아님 — K의 보안 견본)이라 시험 안 출처(`_OverlaySource extends ResModuleSource`)가 읽기 때만 정본 꼴로 덧씌운다
+  (스크립트·씬·manifest·world는 파일 그대로 — 로드 검사는 실제 res:// 경로). 스캐너 거짓 양성 아님(내 대역 스크립트가 S-4 문법 밖이었다).
+  "허브 진입 시 on_hub_entered 1회"는 HookHost(P4-H) 병합 뒤.
+- **MT-194 + `tools/development/strip_module_uids.py`(CR-M4)**: 위치 = 정본 §10.1 1-b가 가리키는 `tools/development/`(Queen 지시 "정본이 가리키는 곳").
+  임시 프로젝트(core·localization·CLI·계층 검사만 복사)에서 기준 견본에 머리 uid 씬 2개(허브 + 인스턴스 소품)를 더해 cp -R + 경로·id만 바꾼 `sky_copy` →
+  `--import` UID 겹침 경고 · **정확히 한 모듈(sky_copy)**에 `SECURITY_SCENE_UID_MISMATCH` · layer_check `uid-duplicate` = 6 → strip → 다시 가져오기 →
+  경고 0 · 두 모듈 loaded·오류 0 · 원본 허브 uid가 원본 파일로 풀림. 실행 7 s 안팎.
+- **N-M16**: ① `uid-duplicate` = 겹친 파일 × 2 = **6**(정본 예 4 — 이 견본은 머리 uid 씬 2 + 가져온 썸네일 1이 겹친다). ② 이미 한 번 가져온 사본을 끊은 뒤 **첫** `--import`는
+  가져온 자산(썸네일)에 대해 편집기 파일 캐시의 옛 uid로 겹침 경고를 한 번 더 내고 다시 가져와 새 uid를 붙인다 — 그다음 `--import`부터 경고 0(시험은 두 번 가져온 뒤
+  0을 단언). MODULE_SYSTEM §0 E-15·§10.1 1-b·§12.3 MT-194 문구 보충 제안(이번 라운드는 K가 MODULE_SYSTEM을 고치므로 손대지 않음 — 단계 6 정본 반영 때).
+- **K 스캐너 코드 대기 지움**: 코드 표 시험의 `MT_CODES pending(P4-K scanners)` 7코드 — K 구현 파일에서 실제로 낼 수 있음을 확인하고 대기 목록을 없앴다(지금 0).
+- **CR-M3 확인**: P4-A의 `CosmeticDefinition`·`AchievementDefinition.from_dict`(D-080)로 WorldRegistry 색인이 켜졌다 — W1 `cos_hat_leaf`·`ach_world_complete`가 풀림,
+  MT-002에 "등록 월드의 꾸미기·업적 정의가 모두 풀린다" 단언.
+- **N-M05 갱신(씬 의존 판정 자리)**: K의 `ResModuleSource.inspect_scene`이 의존 판정을 `rule_issues`(details.stage "B")로 직접 낸다 → 검증기는 출처가 판정했으면
+  그것을 쓰고, 사실(dependency_refs)만 주는 출처(시험 대역)면 같은 규칙으로 직접 판정한다. `rule_issues`의 B*(텍스트 규칙)는 텍스트 검사가 켜졌을 때만 넣는다.
+  CLI는 출처에 `set_script_rules`·`set_public_scene_dependencies`, probe에 `GodotModuleProbe.new(rules, logger)` + 공개 Core 경로를 넣는다.
+  (부팅 조립 루트도 같은 설정이 필요 — CR-M1과 함께 P4-G에게.)
+- Q-M2·Q-M3 승인(Queen) · Q-M1(자산 크기 질의 포트) = 단계 6 · CR-M1 = P4-G.
+- 남은 실패(내 몫 아님): `test_module_boot_fixtures.gd` 3개 — K 씬 스캐너가 `valid/alpha_world`(ground.tres·hub.tscn의 속성)를 거부. K가 고친다(Queen 지시 — 손대지 않음).
+- **CI(커밋 `6936c25`, 깨끗한 트리)** run **`20261208T112908Z-6936c25-tqnb`** — `CI_VERDICT RESULT: FAIL failed_checks=4` = V2·V5(C6 실패 = `test_module_boot_fixtures.gd` — P4-K 몫) · R1(`missing=28` — 다른 작업자 ID) · R3(창 모드 9). **M1~M7 PASS**(`modules=1 loaded=1 errors=0 warnings=6 stages_solved=12 checks=157`) · **S1 PASS** · V3 `files=545 errors=0` · V6 `xml=1257 static=1257` · L1 `violations=0 files=626` · G1 깨끗 · 계획 ID `failed` 0 · 내 ID 46 모두 실행·통과.

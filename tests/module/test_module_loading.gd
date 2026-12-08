@@ -68,6 +68,12 @@ func test_shipped_and_fixture_modules_all_load_full() -> void:
 		stages += rec.manifest.stage_list.size() if rec.manifest != null else 0
 	assert_array(Array(bad)).override_failure_message("\n".join(bad)).is_empty()
 	assert_int(worlds.world_count()).is_equal(svc.list_records().size())
+	# WorldRegistry P4 질의(MODULE_SYSTEM §5.3): 등록 월드의 꾸미기·업적 정의가 모두 풀린다(값 객체 from_dict — P4-A)
+	for w0: RegisteredWorld in worlds.list_worlds():
+		for cid: StringName in w0.world.cosmetic_ids:
+			assert_object(worlds.get_cosmetic(cid)).override_failure_message("cosmetic %s" % cid).is_not_null()
+		for aid: StringName in w0.world.achievement_ids:
+			assert_object(worlds.get_achievement(aid)).override_failure_message("achievement %s" % aid).is_not_null()
 	# 기준 해답(F3 — 같은 검사기를 스테이지마다, 별 = 제품 StarRater)
 	var checker: StageSolutionChecker = Kit.checker(b, m)
 	var failed := PackedStringArray()
