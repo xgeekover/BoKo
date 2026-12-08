@@ -54,7 +54,7 @@ const GATE_TARGET: StringName = &"hub_gate"
 const ANCHOR_STAND_OFF: float = 1.6
 const BOARD_SIZE := Vector3(2.0, 1.6, 0.6)
 const GATE_SIZE := Vector3(2.4, 2.0, 2.4)
-const INDICATOR_RISE: float = 0.55
+const INDICATOR_RISE: float = 0.3
 const INDICATOR_FONT: int = 96
 const INDICATOR_PIXEL: float = 0.004
 ## MissionService.npc_indicator 값 → 머리 위 기호·색(WF-04: ! 새 미션 · ? 진행 중 · … 완료 — 모양이 모두 달라 색만으로 구분하지 않음)
@@ -709,6 +709,7 @@ func play_cutscene(script_id: StringName, trigger: StringName = &"world_intro", 
 	_set_busy(&"cutscene")
 	if _ui_host != null:
 		_ui_host.set_hud_visible(false)
+	_set_indicators_visible(false)   # 컷신 동안 머리 위 표시 숨김 — 끝나면 _refresh_indicators가 다시
 	cutscene_started.emit(script_id)
 	_hook_host.run_cutscene(_world, script_id, ctx)
 	return true
@@ -945,6 +946,13 @@ func _refresh_indicators() -> void:
 			label.modulate = INDICATOR_COLORS[value]
 
 
+func _set_indicators_visible(on: bool) -> void:
+	for k: Variant in _indicators.keys():
+		var l: Label3D = _indicators[k] as Label3D
+		if l != null:
+			l.visible = on and INDICATOR_GLYPHS.has(StringName(String(l.get_meta(&"boko_indicator", ""))))
+
+
 func _indicator_value(npc_id: StringName) -> StringName:
 	var l: Label3D = _indicators.get(npc_id, null) as Label3D
 	return StringName(String(l.get_meta(&"boko_indicator", ""))) if l != null else &""
@@ -1106,8 +1114,16 @@ func _open_local_overlay(screen_id: StringName, args: Dictionary) -> Control:
 		return null
 	if node.has_method("setup"):
 		node.call("setup", _services, args)
+	node.theme = ThemeFactory.build(ThemeOptions.for_text_size(_text_size()))   # UIManager 밖이라 테마를 직접(같은 Theme 공장)
 	_overlay_layer.add_child(node)
 	return node
+
+
+func _text_size() -> String:
+	if _services == null or _services.settings == null:
+		return "normal"
+	var v: Variant = _services.settings.get_settings().get_value("accessibility", "text_size")
+	return String(v) if v != null else "normal"
 
 
 func _ground_y(p: Vector3) -> float:

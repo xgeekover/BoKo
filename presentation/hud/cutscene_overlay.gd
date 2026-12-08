@@ -247,6 +247,7 @@ func _build() -> void:
 	_skip.offset_right = -EDGE
 	_skip.offset_top = EDGE
 	_skip.offset_bottom = EDGE + SKIP_SIZE.y
+	_skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # 글자가 길어지면 왼쪽으로(화면 밖으로 잘리지 않게)
 	_skip.pressed.connect(_on_skip_pressed)
 	add_child(_skip)
 

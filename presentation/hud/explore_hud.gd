@@ -269,14 +269,29 @@ func _build() -> void:
 	_tracker.position = Vector2(EDGE, BAND_HEIGHT + EDGE)
 	_tracker.custom_minimum_size = TRACKER_SIZE
 	_tracker.size = TRACKER_SIZE
-	_tracker.icon = load(ICON_DIR + "mission.svg") as Texture2D
-	_tracker.expand_icon = false
-	_tracker.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_tracker.clip_contents = true
 	_tracker.pressed.connect(_on_tracker_pressed)
+	# 안쪽 = [아이콘 48][제목 / 진행] — 단추 글자·아이콘을 쓰지 않고 칸을 나눠 겹치지 않게
+	var inner: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner.offset_left = UiTokens.GAP_M
+	inner.offset_right = -UiTokens.GAP_M
+	inner.offset_top = UiTokens.GAP_S
+	inner.offset_bottom = -UiTokens.GAP_S
+	var icon := TextureRect.new()
+	icon.texture = load(ICON_DIR + "mission.svg") as Texture2D
+	icon.custom_minimum_size = Vector2(48.0, 48.0)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(icon)
 	var col: VBoxContainer = UiBuild.vbox(0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.position = Vector2(UiTokens.GAP_M + float(UiTokens.TARGET_MIN), UiTokens.GAP_S)
-	col.size = Vector2(TRACKER_SIZE.x - float(UiTokens.TARGET_MIN) - 2.0 * UiTokens.GAP_M, TRACKER_SIZE.y - 2.0 * UiTokens.GAP_S)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	inner.add_child(col)
 	_tracker_title = UiBuild.label(KEY_FIND_NPC, &"BodyLabel")
 	_tracker_title.name = "Title"
 	_tracker_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -286,7 +301,7 @@ func _build() -> void:
 	_tracker_progress.name = "Progress"
 	_tracker_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_tracker_progress)
-	_tracker.add_child(col)
+	_tracker.add_child(inner)
 	add_child(_tracker)
 	# 조작 안내 카드(첫 방문)
 	_controls = PanelContainer.new()
@@ -298,6 +313,7 @@ func _build() -> void:
 	_controls.offset_right = EDGE + CONTROLS_SIZE.x
 	_controls.offset_top = -EDGE - CONTROLS_SIZE.y
 	_controls.offset_bottom = -EDGE
+	_controls.grow_vertical = Control.GROW_DIRECTION_BEGIN   # 내용이 커지면 위로(화면 밖으로 잘리지 않게)
 	var crow: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	var ctext: Label = UiBuild.wrap_label(KEY_CONTROLS, &"BodyLabel")
 	ctext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
