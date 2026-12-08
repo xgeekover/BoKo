@@ -29,6 +29,10 @@ const NOTHING_TO_PRESS: Dictionary = {
 ## (Queen D-067 CR-K2, P3-J2) 결함 K-D1(Compact 1280×720 실행 중 🔒 칩이 ↷를 프로그램 영역 밖으로 밈)을 고쳤다 — 🔒 칩이 기록하기 자리에
 ## 그 폭(Compact = 아이콘만 64)으로 들어간다(program_area_view.gd 머리줄). 그 결함 대기 줄을 같은 커밋에서 지웠다.
 const SIZE_EXEMPT: Dictionary = {}
+## (P4-D — CR-J2-2) 쪽 넘김 영역 예외 표: **넘겨 볼 수 없는** 자르는 조상(ScrollContainer가 아님)에 다 가려진 누를 것은 실패다
+## (ui_check.gd `clipped_away_problems` — 볼 길이가 없다). 단 ▲▼·쪽 단추로 넘기는데 ScrollContainer가 아닌 영역은 여기에 근거와 함께 적는다.
+## 키 = 화면 루트 기준 조상 경로. **지금 없음** — 팔레트 타일 목록은 ScrollContainer라 규칙이 이미 통과시킨다(palette_view.gd Scroll).
+const PAGED_EXEMPT: Dictionary = {}
 ## UX-A02 예외 — 지금 없음. 키 = "<경로> | <경로>"
 const GAP_EXEMPT: Dictionary = {}
 
@@ -56,6 +60,7 @@ func _assert_tour_complete(measured: int) -> void:
 
 ## @test-id UX-A01
 ## 누를 수 있는 모든 컨트롤 히트 영역 ≥ 64×64 논리 px(편집기 보조 대상 그룹 ≥ 48), 주 행동 높이 ≥ 80·너비 ≥ 200(UX-R05·R08).
+## (P4-D — CR-J2-2) 넘겨 볼 수 없는 영역에 다 가려진 누를 것도 실패(크기 검사 목록에서 빠지는 사각지대 — 변이 J01).
 func test_hit_areas_min_size() -> void:
 	var problems: Array = []
 	var counted: Array[int] = [0]
@@ -63,6 +68,7 @@ func test_hit_areas_min_size() -> void:
 		var controls: Array[Control] = UiCheck.hit_controls(root)
 		counted[0] += controls.size()
 		problems.append_array(Array(UiCheck.min_size_problems(controls, root, where, SIZE_EXEMPT)))
+		problems.append_array(Array(UiCheck.clipped_away_problems(root, where, PAGED_EXEMPT)))
 		problems.append_array(header_outside_area(root, where))
 	await _tour.run(_sh, visit)
 	_assert_tour_complete(counted[0])
@@ -71,7 +77,8 @@ func test_hit_areas_min_size() -> void:
 
 ## (P3-J2 — 결함 K-D1 꼴, Queen D-067) 프로그램 영역 머리줄의 누를 것(기록하기·↶·↷)은 영역 안에 **다** 들어온다. 영역(clip_contents)은 넘겨서
 ## 보는 스크롤이 아니라서 밀려 나간 단추는 다시 볼 길이 없다 — 그리고 다 밀려 나가면 보이는 사각형 규칙(CR-F4)으로는 판정 목록에서 빠져
-## 크기 검사가 보지 못한다(K-D1 en은 11 px만 보였고, 칩이 조금만 더 넓었으면 0 px — 목록 밖). 그래서 머리줄은 따로 본다
+## 크기 검사가 보지 못한다(K-D1 en은 11 px만 보였고, 칩이 조금만 더 넓었으면 0 px — 목록 밖). 그래서 머리줄은 따로 본다.
+## (P4-D) 다 밀린 경우는 이제 일반 규칙 `clipped_away_problems`도 잡는다 — 이 단언은 "일부라도 밀림"까지 보는 더 엄한 머리줄 몫으로 남긴다
 static func header_outside_area(root: Node, where: String) -> Array:
 	var out: Array = []
 	var area: Control = root.get_node_or_null(^"BlockEditor/Columns/ProgramAreaView") as Control

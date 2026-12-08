@@ -1,4 +1,4 @@
-# World 1 — 모험섬 Adventure Island (`adventure_island`) · 완전 명세 v0.3
+# World 1 — 모험섬 Adventure Island (`adventure_island`) · 완전 명세 v0.4
 
 | 항목 | 내용 |
 |---|---|
@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` (§2 세계관, §3 캐릭터, §5 학습 곡선, §7 진행·보상) |
 | 관련 문서 | `DATA_MODEL.md` §6(메커닉)·§7(스테이지)·§8(월드), `ARCHITECTURE.md` §6.2·§9, BRIEF §4·§5 |
 | 관련 REQ | REQ-WORLD-004·005(a~e)·006(a~d)·901·902·903, REQ-PLAY-004·009·014·015, REQ-PROG-019·020, REQ-BLOCK-004~009·902, REQ-MODE-901·904 |
-| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) |
+| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) · v0.4 Phase 4 모듈 데이터 반영(P4-C, 2026-12-08 — 모듈 `modules/adventure_island/`, §6 변경 이력) |
 
 > **검증 표기**: §4의 모든 "시뮬레이션 결과"와 §5는 **Phase 0 임시 검증**(저장소의 Python 시뮬레이터 `docs/game-design/worlds/sim/`)이다. 의미 규칙은 **CODING_ENGINE.md §8(B1 확정)**, BRIEF D-031(`tick`·`timed_platform`, 감지는 `tick + 1` 기준, 서 있는 동안 사라지면 낙하)·D-032(경고/종료 구분), DATA_MODEL v0.3 §6.3 TP-1~TP-8·§7.6(`input_limits`)에 맞췄다(v0.3). **정식 검증은 Phase 4 자동 테스트**(TEST_PLAN, GdUnit4 + BoardSimulation)다. v0.2의 미확정 해석(구름 발판 위에서 사라질 때, §5.3 R14)은 엄격 해석으로 **확정**됐다.
 
@@ -65,7 +65,7 @@
 |---|---|---|---|---|---|---|
 | `adventure_island.m01` | `adventure_island.npc_lumi` | 보코, 첫 모험! / Boko's First Adventure | s01, s02 | ① "보코! 바람길이 끊겼어!" ② "그 주머니에 블록이 들어왔구나?" ③ "블록을 놓으면 그대로 움직여. 깃발까지 와 볼래?" — 게임에서 처음 읽는 NPC 대사라 말풍선 3개로 나눔(R2-015: 말풍선 ≤ 40자·≤ 2문장·문장 ≤ 30자, UI_UX_SPEC §1.3) | "봤지? 네가 시킨 대로 갔어!" | 코인 20 · XP 30 |
 | `adventure_island.m02` | `npc_lumi` | 루미의 보물 지도 / Lumi's Treasure Map | s03, s04, s05 | ① "내 지도에 보물 표시가 세 개 있어." ② "같이 찾아 줄래?" | "지도가 완성됐어! 탑에 걸어 둘게." | 코인 20 · XP 30 |
-| `adventure_island.m03` | `adventure_island.npc_bau` | 바우의 다리 공사 / Bau's Bridge Work | s06, s07, s08 | ① "튼튼! 바람에 다리가 접혀 버렸지 뭐야." ② "언덕 위 보석도 좀 가져다주고. 튼튼!" | "다리 완성! 전망대 섬까지 걸어가 봐. 튼튼!" | 코인 20 · XP 30 |
+| `adventure_island.m03` | `adventure_island.npc_bau` | 바우의 다리 공사 / Bau's Bridge Work | s06, s07, s08 | ① "튼튼! 바람에 다리가 접혀 버렸지 뭐야." ② "언덕 위 보석도 좀 가져다주고. 튼튼!" | "다리 완성, 튼튼! 전망대 섬까지 걸어가 봐." (v0.4 — 한 말풍선 ≤ 2문장, UX-R13) | 코인 20 · XP 30 |
 | `adventure_island.m04` | `adventure_island.npc_sol` | 솔 할머니의 배달 / Grandma Sol's Delivery | s09, s10 | ① "아이고, 바람 때문에 우체부가 못 왔단다." ② "우리 보코가 빵을 좀 날라 주겠니?" | "고맙구나. 저기 봐, 바람길이 다시 이어졌구나!" — **m04 완료(= s10) = W2 해금**, 바람길 정거장이 빛난다 | 코인 20 · XP 30 |
 | `adventure_island.m05` | `npc_lumi` | 섬 한 바퀴와 보물섬 / Island Tour & Treasure Quest | s11, s12 (도전) — 둘 다 해금에 필요 없음 | ① "바람길이 열렸어! 떠나기 전에 섬 한 바퀴 어때?" ② "마지막 지도도 있어. 보석 세 개, 블록은 열다섯 개까지만!" | "대단해! 너는 이제 길잡이 대장이야!" | 코인 30 · XP 40 |
 
@@ -86,8 +86,8 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
     "palette": { "sky_top": "#5EC8FF", "sky_bottom": "#DFF6FF", "tile_top": "#7CCB5B",
                  "tile_side": "#B5835A", "accent": "#FFC93C", "fog": "#E8F7FF" },
     "tile_style": "grass",
-    "music": "assets/audio/music_adventure_island.ogg",
-    "ambience": "assets/audio/amb_breeze.ogg"
+    "music": null,
+    "ambience": null
   },
   "hub": { "player_spawn": "PlayerSpawn", "camera_preset": "follow_default", "stage_board_anchor": "MissionBoard",
            "presentation_hook": null, "intro_cutscene": "opening",
@@ -177,6 +177,7 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
 > - W2의 `unlock`은 `{ "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "adventure_island.s10" } ] }`(GAME_DESIGN §7.1 — v0.2의 s11에서 바꿈, R2-004·QD-7). s10은 W1의 마지막 **새 블록**(`wait`) 스테이지이고 s01~s10의 par는 모두 7블록 이하다.
 > - `hub.state_props`(DATA_MODEL §8.2.2, DM-GD-05 반영)는 GAME_DESIGN §4.1.6 허브 변화 표를 스크립트 없이 데이터로 옮긴 것이다. 노드 이름은 허브 씬의 마커 규칙(`^[A-Z][A-Za-z0-9]*$`)을 따른다.
 > - 업적·꾸미기 이름 키는 `adventure_island.ach.<name>.*`·`adventure_island.cos.<name>.name`(`<name>` = ID의 `ach_`·`cos_` 뒤 부분) — DATA_MODEL v0.3 §3.2 예약 영역(R1-007에서 추가됨)과 같다.
+> - `theme.music`·`ambience` = **null**(v0.4 — Queen D-074 Q-P4-11: 임시 곡을 넣지 않는다, 소리는 P6). 음악 분위기는 §1 표 그대로(P6 제작 기준).
 > - 바람방울 8개(허브 수집품)는 DM-GD-03이 **보류**(DATA_MODEL §15 U-DM-18, 사용자 Q-GD-09)라 world.json에 넣지 않았다. 채택되면 `hub.collectibles`에 넣는다.
 
 ### 2.4 오프닝 이야기 컷신 `opening` (R2-008 — W1 첫 진입 = 게임 첫 이야기)
@@ -2037,7 +2038,7 @@ par 최적성: 사전식 최소(블록, 명령) 탐색 결과 = **(12, 14)** (`s
 
 ```text
      012345
-z=0  ...o..
+z=0  ...o.G
 z=1  .#.*~.
 z=2  ....o*
 z=3  .~~c#c
@@ -2091,7 +2092,7 @@ par 최적성: 사전식 최소(블록, 명령) 탐색 결과 = **(13, 23)** (`s
     "concepts": ["sequencing", "problem_solving"],
     "level": 5
   },
-  "board": {"size": [6, 6], "tiles": ["......", ".#..~.", "......", ".~~.#.", "......", "......"]},
+  "board": {"size": [6, 6], "tiles": [".....G", ".#..~.", "......", ".~~.#.", "......", "......"]},
   "entities": [
     {"id": "gem_1", "type": "gem", "cell": [3, 1]},
     {"id": "gem_2", "type": "gem", "cell": [5, 2]},
@@ -2295,6 +2296,10 @@ v0.1(DATA_MODEL §6.3 기본안) → v0.2(CODING_ENGINE §8 확정 규칙) → v
 
 ---
 
+### 5.4 Phase 4 제품 엔진 재대조 (v0.4, P4-C)
+
+기준 해답 30개를 **제품 코드**(`HeadlessRunner` — ProgramValidator·ExecutionController·BoardSimulation, `StageEvaluator`)로 다시 돌려 위 기준선(`sim/out/verify.json`)과 대조했다: 성공 여부·실패 코드·`blocks_used`·`commands_executed` **30개 모두 일치**(끝 칸·경고 수도 같음). 도구 `tools/development/content/run_reference_solutions.gd`(실행) · `compare_baseline.py`(대조표), 표 전체는 `docs/phase-reports/PHASE4_NOTES_C.md` §2. s12 도착 칸을 goal 타일로 바꾼 뒤에도 같은 결과. 별(`expect.stars`)은 StarRater 구현(P4-A) 뒤 Phase 4 시험이 대조한다.
+
 ## 6. 미결정 사항 · 변경 이력
 
 | ID | 내용 | 기본안 | 결정 |
@@ -2311,3 +2316,4 @@ v0.1(DATA_MODEL §6.3 기본안) → v0.2(CODING_ENGINE §8 확정 규칙) → v
 | 2026-11-28 | v0.1 최초 작성(B3): 12 스테이지 완전 명세, 기준 해답 29개 Phase 0 임시 검증 통과(DATA_MODEL §6.3 기본안, 128 검사 실패 0) |
 | 2026-11-28 | v0.2: CODING_ENGINE §8 확정 규칙·D-031·D-032로 시뮬레이터 개정 후 재검증 — 29개 해답 전부 일치, 174 검사 실패 0. s10을 `timed_platform`으로 재설계, 스테이지 `execution_limits.max_commands` 추가, 튜토리얼 `highlight.ui`를 UI_UX_SPEC §5.12 값(`run_button`)으로 |
 | 2026-11-28 | v0.3(수정 라운드 1, F2): `x_input_limits` → `palette.input_limits`(R1-002) · s01·s02·s11 `on_goals_met`(R2-012·R2-004), s01 해답 교체(`extra_block` 성공 ★★ · `fail_short`) · W2 해금 s11 → s10, s11을 m05(선택 종합)로 + 시작 프로그램(R2-004·QD-7) · 오프닝 컷신 `opening` 데이터(§2.4, R2-008) · m01 첫 대사 3개로 나눔(R2-015) · 보석은 "손" 모양·새 블록 카드(R2-013) · 키 영역 정리(R1-007) · `hub.state_props`(DM-GD-05) · 시뮬레이터: 감지 `tick + 1`(D-031)·LCM 열쇠·프로그램 검증·`input_limits` → 재검증 30 해답 일치, 237 검사 실패 0 |
+| 2026-12-08 | v0.4(Phase 4 모듈 데이터, P4-C — Queen D-074·`PHASE4_STEP2_BRIEF.md` §4.1): 모듈 `modules/adventure_island/`(manifest · world.json · 스테이지 12 = §4 JSON 그대로 · 로캘 ko·en · 허브 자리 씬 · 2D 그림 4) · s12 도착 칸 [5,0] `.` → `G`(깃발이 그려지게 — 결과 불변) · §2.2 m03 완료 대사 3문장 → 2문장(UX-R13) · world.json `theme.music`·`ambience` = null(Q-P4-11) · §5.4 제품 엔진 재대조(30/30 일치). 모듈 문장 정리(이 문서 표는 그대로): 힌트 3단계 "(흐린 블록 n개)"는 보여 주는 것의 설명이라 문장에서 뺐다 · 스테이지 `briefing`은 "미션 이야기"의 따옴표 대사(≤ 30자)로 · 문서에 없던 ko(학습 목표 설명 8 · NPC 잡담 6 · 보드 NPC 대사 2 · 태그라인 · 월드 설명 · 업적 이름·설명 · 꾸미기 이름)와 en(스테이지·미션 제목 17개는 이 문서 그대로, 나머지 약 130개)을 새로 씀(이름 = OD-08 승인본, D-073) |

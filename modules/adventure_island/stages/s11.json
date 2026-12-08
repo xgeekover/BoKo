@@ -1,0 +1,156 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s11",
+  "mission_id": "adventure_island.m05",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s11.title",
+  "briefing_key": "adventure_island.stage.s11.briefing",
+  "success_key": "adventure_island.stage.s11.success",
+  "learning": {
+    "objectives": [
+      "adventure_island.obj_jump",
+      "adventure_island.obj_interact",
+      "adventure_island.obj_pathfinding",
+      "adventure_island.obj_sequence"
+    ],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {
+    "size": [7, 6],
+    "tiles": ["____.__", "____.__", "_______", ".....__", ".______", ".______"],
+    "heights": ["0000000", "0000000", "0000000", "0121000", "0000000", "0000000"]
+  },
+  "entities": [
+    {"id": "pkg_1", "type": "package", "cell": [0, 3]},
+    {"id": "gem_1", "type": "gem", "cell": [2, 3]},
+    {"id": "sw_1", "type": "switch", "cell": [4, 3], "params": {"links": ["br_1"]}},
+    {
+      "id": "br_1",
+      "type": "bridge",
+      "cell": [4, 2],
+      "state": "retracted",
+      "params": {"orientation": "NS"}
+    },
+    {
+      "id": "npc_lumi",
+      "type": "npc",
+      "cell": [4, 0],
+      "params": {
+        "npc_id": "adventure_island.npc_lumi",
+        "accepts": ["package"],
+        "line_key": "adventure_island.npc.npc_lumi.board_line"
+      }
+    },
+    {"id": "coin_1", "type": "coin", "cell": [0, 4]},
+    {"id": "coin_2", "type": "coin", "cell": [4, 1]}
+  ],
+  "actor": {"start": {"cell": [0, 5], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_goals_met",
+    "list": [
+      {"type": "deliver", "item": "package", "to_entity_id": "npc_lumi"},
+      {"type": "collect_all", "entity_type": "gem"}
+    ]
+  },
+  "palette": {"blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "wait", "interact"]},
+  "starter_program": {
+    "format": "boko.program",
+    "schema_version": 1,
+    "next_node_seq": 3,
+    "variables": [],
+    "functions": [],
+    "main": [
+      {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 2}},
+      {"node_id": "n2", "block_id": "interact"}
+    ]
+  },
+  "par": {"blocks": 12, "commands": 14},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s11.hint.1", "highlight_cells": [[4, 3]]},
+    {
+      "level": 2,
+      "text_key": "adventure_island.stage.s11.hint.2",
+      "highlight_blocks": ["jump", "interact"]
+    },
+    {"level": 3, "text_key": "adventure_island.stage.s11.hint.3", "reveal_solution_prefix": 5}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 12, "commands_executed": 14},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 13,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n2", "block_id": "interact"},
+          {"node_id": "n3", "block_id": "turn_right"},
+          {"node_id": "n4", "block_id": "jump"},
+          {"node_id": "n5", "block_id": "jump"},
+          {"node_id": "n6", "block_id": "interact"},
+          {"node_id": "n7", "block_id": "jump"},
+          {"node_id": "n8", "block_id": "jump"},
+          {"node_id": "n9", "block_id": "interact"},
+          {"node_id": "n10", "block_id": "turn_left"},
+          {"node_id": "n11", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n12", "block_id": "interact"}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "fail_no_switch",
+      "expect": {"success": false, "failure_code": "fell_void"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 12,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n2", "block_id": "interact"},
+          {"node_id": "n3", "block_id": "turn_right"},
+          {"node_id": "n4", "block_id": "jump"},
+          {"node_id": "n5", "block_id": "jump"},
+          {"node_id": "n6", "block_id": "interact"},
+          {"node_id": "n7", "block_id": "jump"},
+          {"node_id": "n8", "block_id": "jump"},
+          {"node_id": "n9", "block_id": "turn_left"},
+          {"node_id": "n10", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n11", "block_id": "interact"}
+        ]
+      },
+      "note": "스위치를 안 켜고 다리 자리로"
+    },
+    {
+      "solution_id": "fail_walk_hill",
+      "expect": {"success": false, "failure_code": "goals_not_met"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 5,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n2", "block_id": "interact"},
+          {"node_id": "n3", "block_id": "turn_right"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 4}}
+        ]
+      },
+      "note": "언덕을 걸어서 오르려 함 — 콩 경고 4번"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_low", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

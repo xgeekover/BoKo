@@ -13,10 +13,15 @@ const SEA_MAX_MIN_CHANNEL: int = 238      # 구름 바다 띠 중앙값의 가�
 
 var _d: Driver = null
 var _drawn: bool = false
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""
 
 
 func before_test() -> void:
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)   # GdUnit 명령줄 도구는 창을 최소화한다 — 최소화된 창은 그리지 않는다
+	_draw = await WindowDrawGuard.restore(get_tree())   # GdUnit 명령줄 도구는 창을 최소화한다 — 최소화된 창은 그리지 않는다(되살리고 앞으로)
+	if not _draw.is_empty():
+		return
 	_d = Driver.new()
 	await _d.open(self)
 	_d.player().place_at(Vector3(-17.0, 0.0, -16.0), Vector3.FORWARD)   # 표본 밖 구석
@@ -26,6 +31,8 @@ func before_test() -> void:
 
 func after_test() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
+	if _d == null:
+		return
 	if _d.camera() != null:
 		_d.camera().set_physics_process(true)
 	await _d.close()
@@ -86,6 +93,8 @@ static func _c8(c: Color) -> Vector3i:
 
 
 func test_shadowed_qualities_keep_the_low_quality_colours() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("needs a real window (W1)").is_true()
 	_look(Vector3(-8.0, 6.0, 16.5), Vector3(-8.0, 0.0, 13.5))           # 남서쪽 열린 땅(구조물·나무 그림자 없음)
 	var patch := Rect2(0.3, 0.3, 0.4, 0.4)
@@ -104,6 +113,8 @@ func test_shadowed_qualities_keep_the_low_quality_colours() -> void:
 
 
 func test_cloud_sea_beyond_the_edge_is_not_a_white_band() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("needs a real window (W1)").is_true()
 	for q: StringName in [&"low", &"medium"]:
 		_d.hub.apply_quality(q)

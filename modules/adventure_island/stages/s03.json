@@ -1,0 +1,80 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s03",
+  "mission_id": "adventure_island.m02",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s03.title",
+  "briefing_key": "adventure_island.stage.s03.briefing",
+  "success_key": "adventure_island.stage.s03.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_interact", "adventure_island.obj_turn", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [4, 3], "tiles": ["_...", "___.", "___."]},
+  "entities": [{"id": "gem_1", "type": "gem", "cell": [1, 0]}, {"id": "coin_1", "type": "coin", "cell": [3, 1]}],
+  "actor": {"start": {"cell": [3, 2], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [{"type": "collect_all", "entity_type": "gem"}]
+  },
+  "palette": {
+    "blocks": ["move_forward", "turn_left", "turn_right", "interact"],
+    "input_limits": {"move_forward.steps": {"min": 1, "max": 1}}
+  },
+  "starter_program": null,
+  "par": {"blocks": 6, "commands": 6},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s03.hint.1", "highlight_cells": [[1, 0]]},
+    {"level": 2, "text_key": "adventure_island.stage.s03.hint.2", "highlight_blocks": ["interact"]},
+    {"level": 3, "text_key": "adventure_island.stage.s03.hint.3", "reveal_solution_prefix": 3}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 6, "commands_executed": 6},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n3", "block_id": "turn_left"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n5", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n6", "block_id": "interact"}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "fail_forgot_pickup",
+      "expect": {"success": false, "failure_code": "goals_not_met"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 6,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n3", "block_id": "turn_left"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n5", "block_id": "move_forward", "params": {"steps": 1}}
+        ]
+      },
+      "note": "보석 위에 섰지만 줍지 않음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

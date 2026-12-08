@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "--w2 요청인데 W2 단계 기록 없음 → FAIL W2",
+ "result": "FAIL",
+ "must_fail": [
+  "W2"
+ ]
+}

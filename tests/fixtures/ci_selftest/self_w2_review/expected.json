@@ -1,0 +1,6 @@
+{
+ "self_id": null,
+ "note": "W2 그림 차이 2 · 기준 없음 1 → 사람 확인 요청 경고만(자동 실패 아님) → PASS",
+ "result": "PASS",
+ "must_fail": []
+}

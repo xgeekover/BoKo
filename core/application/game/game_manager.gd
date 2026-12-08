@@ -249,7 +249,10 @@ func dismiss_result() -> Result:
 ## T10 — 같은 미션에 다음 스테이지가 있으면 close_stage(&"next") → open_stage → puzzle, 미션이 끝났으면 close_stage → hub + outro.
 ## 다음을 열 수 없으면 세션을 닫고 HUB(그 월드에 못 들어가면 WORLD_MAP)로 가며 **원인 코드를 그대로** 돌려준다(전이표 "다음이 잠김 →
 ## HUB로", N-D14 · F-03): check_open의 코드(stage_unknown · stage_locked · world_unavailable), 그리고 T7처럼 이번 실행 unavailable
-## 월드는 WorldManager로 확인한 world_unavailable(F-16). NPC 마커(hub anchor)는 MissionService(P4) 몫 — P1은 마지막 허브 도착 마커.
+## 월드는 WorldManager로 확인한 world_unavailable(F-16).
+## **P4-A**: 다음 스테이지·미션 = MissionService.mission_for_stage·next_stage_in_mission(mission.stage_ids 순서), 미션 끝의 허브 도착 마커 =
+## MissionService.hub_anchor_for_stage(미션 NPC의 world.json hub_anchor — GM-5 last_location.anchor). MissionService가 모르는 스테이지
+## (미션 없음·레지스트리 없는 P1 조립)는 P1 규칙(같은 mission_id의 stage_list 다음 카드 · 마지막 허브 도착 마커) 그대로.
 func next_stage() -> Result:
 	var g: Result = _gate("next_stage")
 	if g != null:
@@ -258,7 +261,11 @@ func next_stage() -> Result:
 	var cur: StringName = session.stage.stage_id if session != null and session.stage != null else &""
 	var mission: StringName = &""
 	var next_id: StringName = &""
-	if cur != &"" and _stages != null:
+	var mission_def: MissionDefinition = _missions.mission_for_stage(cur) if _missions != null and cur != &"" else null
+	if mission_def != null:
+		mission = mission_def.mission_id
+		next_id = _missions.next_stage_in_mission(cur)
+	elif cur != &"" and _stages != null:
 		var cards: Array[StageCard] = _stages.list_stage_cards(_current_world)
 		var cur_index: int = -1
 		for i: int in range(cards.size()):
@@ -289,6 +296,10 @@ func next_stage() -> Result:
 		return chk
 	if _stages != null:
 		_stages.close_stage(&"leave")
+	if mission_def != null:
+		var npc_anchor: StringName = _missions.hub_anchor_for_stage(cur)
+		if npc_anchor != &"":
+			_current_anchor = npc_anchor              # 미션 NPC 앞으로(T10 "hub(world, npc 마커)") — GM-5가 이 값을 기록
 	var args: Dictionary = {"outro_mission": mission} if mission != &"" else {}
 	var route: Route = _hub_or_map(&"mission_end", args)
 	_request(route)

@@ -16,13 +16,16 @@ const TRIALS: int = 3
 const DEBOUNCE_SPEC_MS: float = 100.0    # ADR-0020 · UI_UX_SPEC — 제품 상수(BoardFrame.DEBOUNCE_SEC)를 읽지 않는다(그 값을 바꾼 결함도 잡게, Queen D-070)
 
 var _s: S = null
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""
 
 
 ## (Queen D-069) GdUnit 명령줄 도구는 시작할 때와 suite마다 창을 **최소화**한다(GdUnitCmdTool · GdUnitTestSuiteAfterStage) — 최소화된 창은 그리지 않는다
 ## (`window_can_draw()` = false). P2 그리기 suite처럼 시험마다 창을 되살리고 앞으로 가져온다. 전에는 잠긴 화면(최소화가 먹지 않음)에서만 돌아 통과했다
+## (P4-D) 되살리기·앞으로 = 창 그리기 지킴이(아래 _draw)
 func before_test() -> void:
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_move_to_foreground()
+	_draw = await WindowDrawGuard.restore(get_tree())
 
 
 func after_test() -> void:
@@ -54,6 +57,8 @@ static func expected_render_size(frame: BoardFrame) -> Vector2i:
 ## 실행 중 창 크기 3번 변경 → 바꿀 때마다 BoardFrame SubViewport 물리 크기가 새 사각형에 맞게 다시 계산(디바운스 — 끄는 동안 프레임마다가 아니라
 ## 멈춘 뒤 한 번 몇 번) · 실행은 끊기지 않고 결과(명령 결과·끝 스냅숏)가 기준(HeadlessRunner)과 같다
 func test_window_resize_during_run() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	var s: S = await _open()
 	s.set_speed(0.5)                                                                 # 세 번 바꾸는 동안 실행이 이어지게
 	var ref: RunReport = s.reference_run()
@@ -108,6 +113,8 @@ func test_window_resize_during_run() -> void:
 ## 입력 반응 지연(UX-R14): ① 실행 버튼을 누름(마우스 누름 — 실제 GUI 길) → 눌림 모습으로 그린 첫 프레임까지 ≤ 100 ms ② 뗌(= Run) → 보코가 움직이기
 ## 시작한 첫 그린 프레임까지 ≤ 300 ms(검증 통과 프로그램). 3번 재고(처음 자리로 뒤) 모두 상한 안
 func test_input_latency_press_and_run() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	var s: S = await _open()
 	assert_bool(DisplayServer.window_can_draw()).override_failure_message("the window cannot draw (screen locked?) — 창 실행 대기").is_true()
 	s.set_speed(1.0)
@@ -124,14 +131,14 @@ func test_input_latency_press_and_run() -> void:
 		var t0: int = Time.get_ticks_usec()
 		_mouse(at, true)
 		while bar.run_button.get_draw_mode() != BaseButton.DRAW_PRESSED and Time.get_ticks_usec() - t0 < 2000000:
-			await RenderingServer.frame_post_draw
-		await RenderingServer.frame_post_draw                                        # 눌림 모습을 그린 프레임이 끝날 때
+			await WindowDrawGuard.post_draw(get_tree())
+		await WindowDrawGuard.post_draw(get_tree())                                        # 눌림 모습을 그린 프레임이 끝날 때
 		press_ms.append(float(Time.get_ticks_usec() - t0) / 1000.0)
 		# ② 뗌(= Run) → 첫 이동을 그린 프레임
 		var t1: int = Time.get_ticks_usec()
 		_mouse(at, false)
 		while actor.position.distance_to(start) < 0.001 and Time.get_ticks_usec() - t1 < 3000000:
-			await RenderingServer.frame_post_draw
+			await WindowDrawGuard.post_draw(get_tree())
 		move_ms.append(float(Time.get_ticks_usec() - t1) / 1000.0)
 		assert_bool(actor.position.distance_to(start) >= 0.001).override_failure_message("Boko never moved after Run (trial %d)" % trial).is_true()
 		# 다음 회: 멈추고 처음 자리로

@@ -1,0 +1,2 @@
+[w2] 1280x720 UI_TOUR RESULT: PASS shots=8 missing=none waiting=world_map,reward
+W2_RESULT: PASS shots=8 expected=8 review=0 candidates=0 waiting=world_map,reward missing=none

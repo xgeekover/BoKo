@@ -1,0 +1,88 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s04",
+  "mission_id": "adventure_island.m02",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s04.title",
+  "briefing_key": "adventure_island.stage.s04.briefing",
+  "success_key": "adventure_island.stage.s04.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_move", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [6, 5], "tiles": [".....G", "._____", "._____", "._____", "._____"]},
+  "entities": [{"id": "coin_1", "type": "coin", "cell": [0, 2]}, {"id": "coin_2", "type": "coin", "cell": [3, 0]}],
+  "actor": {"start": {"cell": [0, 4], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {"mode": "all", "evaluate": "on_program_end", "list": [{"type": "reach", "cell": [5, 0]}]},
+  "palette": {"blocks": ["move_forward", "turn_left", "turn_right", "interact"]},
+  "starter_program": null,
+  "par": {"blocks": 3, "commands": 10},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s04.hint.1", "highlight_cells": [[0, 0]]},
+    {"level": 2, "text_key": "adventure_island.stage.s04.hint.2", "highlight_blocks": ["move_forward"]},
+    {"level": 3, "text_key": "adventure_island.stage.s04.hint.3", "reveal_solution_prefix": 1}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 3, "commands_executed": 10},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 4}},
+          {"node_id": "n2", "block_id": "turn_right"},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 5}}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "one_by_one",
+      "expect": {"success": true, "stars": 1, "blocks_used": 10, "commands_executed": 10},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 11,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n5", "block_id": "turn_right"},
+          {"node_id": "n6", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n7", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n8", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n9", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n10", "block_id": "move_forward", "params": {"steps": 1}}
+        ]
+      },
+      "note": "steps를 안 쓰면 1별 — 숫자 바꾸기 동기"
+    },
+    {
+      "solution_id": "fail_too_far",
+      "expect": {"success": false, "failure_code": "fell_void"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 2,
+        "variables": [],
+        "functions": [],
+        "main": [{"node_id": "n1", "block_id": "move_forward", "params": {"steps": 5}}]
+      },
+      "note": "칸 수 세기 실수"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

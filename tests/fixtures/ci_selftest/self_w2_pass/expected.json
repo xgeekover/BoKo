@@ -1,0 +1,6 @@
+{
+ "self_id": null,
+ "note": "W2 대조군(P4-D) — 화면 순회가 끝까지 돌고 그림을 다 찍음(차이 0 · 후보 0) → PASS",
+ "result": "PASS",
+ "must_fail": []
+}

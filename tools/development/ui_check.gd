@@ -7,6 +7,8 @@ extends SceneTree
 ## 사각형은 컨트롤의 `get_global_rect()` = 그 뷰포트의 논리 px(D-036 — content_scale_factor는 화면 확대일 뿐 논리 크기를 바꾸지 않는다).
 ## 판정 사각형 = **보이는 사각형**(UI_UX_SPEC §11.2 UX-A01·A03 — CR-F4, P3-K 단계 6b): 자르는 조상(`clip_contents` — ScrollContainer 등, 화면 루트까지)의
 ## 사각형과 겹친 부분. 스크롤로 다 가려진 컨트롤은 판정 밖, 일부 보이면 보이는 부분으로 잰다(창 시험 UX-A03 `visible_rect`와 같은 규칙).
+## (CR-J2-2 — P4-D) 단 **넘겨 볼 수 없는** 자르는 조상(ScrollContainer가 아닌 영역)에 다 가려진 누를 것은 빼지 않고 실패 줄로 따로 낸다
+## (`clipped_away_problems` — 쪽 넘김 영역은 부르는 쪽의 예외 표).
 ##
 ## CLI(글자 범위만 — 화면이 필요 없는 검사): `godot --headless --path . -s tools/development/ui_check.gd [-- --fonts <폴더> --no-pseudo]`
 ##   Core 카탈로그(모든 로케일 + 의사 로케일 xx) 전체 글자가 동봉 글꼴(기본 res://assets/fonts/의 .ttf·.otf) **합집합**에 있는지.
@@ -133,6 +135,77 @@ static func visible_rect(c: Control, root: Node = null) -> Rect2:
 				return Rect2()
 		n = n.get_parent()
 	return r
+
+
+## (CR-J2-2 — P4-D, PLAN 부록 C E-14 ②) **볼 길이 없이 다 가려진 누를 것** = 실패 줄. 보이는 사각형 규칙(CR-F4)은 다 가려진 컨트롤을 판정 목록에서
+## 빼는데(스크롤로 넘겨 다시 볼 수 있으니까), 자르는 조상이 **넘겨 보는 영역이 아니면** 밀려 나간 컨트롤은 아이가 다시 볼 길이 없다(변이 J01 —
+## Compact en ↷가 프로그램 영역 머리줄 밖으로 다 밀려 크기 검사가 보지 못했다, PHASE3_NOTES_J2). 판정:
+##   보이는(트리) 누를 것 c의 사각형을 자르는 조상과 차례로 겹쳐 가다 처음 비는 조상 = 가린 조상 H. c와 H 사이(H 포함)에 **넘길 수 있는**
+##   ScrollContainer(한 방향이라도 SCROLL_MODE_DISABLED가 아님)가 있고 그 스크롤 자신의 보이는 사각형이 있으면 = 넘겨서 볼 수 있음(통과).
+##   아니면 실패. **쪽 넘김 영역 예외 표** paged = {화면 루트 기준 조상 경로: 근거} — c 자신 또는 조상이 표에 있으면 보지 않는다(▲▼·쪽 단추로
+##   넘기는데 ScrollContainer가 아닌 영역 — UI_UX_SPEC §11.2 UX-A01·A03 "예외 목록").
+## 반환 = 문제 줄(빈 = 통과). 누를 것을 넣지 않는 hit_controls와 같은 걸음(보이지 않는 가지·누를 것 안쪽은 보지 않는다).
+static func clipped_away_problems(root: Node, where: String, paged: Dictionary = {}) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c: Control in clipped_away_controls(root, paged):
+		var hider: Control = hidden_by(c, root)
+		out.append("%s: %s is hidden by %s which does not scroll (no way to see it — rect %s, area %s)" % [where, label_of(c, root),
+				label_of(hider, root) if hider != null else "?", str(c.get_global_rect()), str(hider.get_global_rect()) if hider != null else "?"])
+	return out
+
+
+## 볼 길이 없이 다 가려진 누를 것 목록(clipped_away_problems의 몸통 — 시험·보고용)
+static func clipped_away_controls(root: Node, paged: Dictionary = {}) -> Array[Control]:
+	var out: Array[Control] = []
+	_collect_clipped(root, out, root, paged)
+	return out
+
+
+static func _collect_clipped(n: Node, out: Array[Control], root: Node, paged: Dictionary) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	if n != root and paged.has(label_of(n, root)):
+		return                                   # 쪽 넘김 영역(예외 표) — 그 아래는 보지 않는다
+	if n is Control and is_pressable(n as Control):
+		var c: Control = n
+		if not visible_rect(c, root).has_area() and not reachable_by_scrolling(c, root):
+			out.append(c)
+		return
+	for ch: Node in n.get_children():
+		_collect_clipped(ch, out, root, paged)
+
+
+## c를 처음으로 다 가린 자르는 조상(없으면 null — c가 보인다)
+static func hidden_by(c: Control, root: Node = null) -> Control:
+	var r: Rect2 = c.get_global_rect()
+	var stop: Node = root.get_parent() if root != null else null
+	var n: Node = c.get_parent()
+	while n != null and n != stop:
+		if n is Control and (n as Control).clip_contents:
+			r = r.intersection((n as Control).get_global_rect())
+			if not r.has_area():
+				return n as Control
+		n = n.get_parent()
+	return null
+
+
+## 다 가려진 c를 넘겨서 볼 수 있는가: c와 가린 조상 사이(가린 조상 포함)에 넘길 수 있는 ScrollContainer가 있고 그 스크롤이 (일부라도) 보인다
+static func reachable_by_scrolling(c: Control, root: Node = null) -> bool:
+	var hider: Control = hidden_by(c, root)
+	if hider == null:
+		return true
+	var n: Node = c.get_parent()
+	while n != null:
+		if n is ScrollContainer:
+			var s: ScrollContainer = n
+			var can_scroll: bool = s.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED \
+					or s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+			if can_scroll and visible_rect(s, root).has_area():
+				return true
+		if n == hider:
+			break
+		n = n.get_parent()
+	return false
 
 
 static func is_primary(c: Control) -> bool:

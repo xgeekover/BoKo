@@ -1,0 +1,265 @@
+{
+ "format": "boko.ci_verdict",
+ "run_id": "selftest-self_w2_review",
+ "phase": 0,
+ "result": "PASS",
+ "failed_checks": 0,
+ "failed": [],
+ "not_applicable": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5",
+  "M6",
+  "M7",
+  "S1"
+ ],
+ "warnings": [
+  "W2 사람 확인 요청 — 그림 차이 2 · 기준 없음(후보) 1 (w2/w2_report.md — 자동 실패 아님)"
+ ],
+ "checks": [
+  {
+   "id": "V1",
+   "status": "pass",
+   "value": "none",
+   "expected": "no timeout(124/137)",
+   "evidence": "run.json stages",
+   "reason": ""
+  },
+  {
+   "id": "V2",
+   "status": "pass",
+   "value": "all 0",
+   "expected": "C0~C4·C6 exit 0",
+   "evidence": "run.json stages",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "status": "pass",
+   "value": "CHECK files=83 errors=0 push_error=True",
+   "expected": "CHECK files=N≥1 errors=0 · [gdunit4] report/godot/push_error=true",
+   "evidence": "logs/C2_check_scripts.log",
+   "reason": ""
+  },
+  {
+   "id": "V4",
+   "status": "pass",
+   "value": "1",
+   "expected": "exactly 1 results.xml",
+   "evidence": "gdunit/",
+   "reason": ""
+  },
+  {
+   "id": "V5",
+   "status": "pass",
+   "value": "0",
+   "expected": "<failure>+<error> elements = 0",
+   "evidence": "results.xml",
+   "reason": ""
+  },
+  {
+   "id": "V6",
+   "status": "pass",
+   "value": "xml=93 static=93 ",
+   "expected": "per suite <testcase> = func test_",
+   "evidence": "results.xml · tests/**",
+   "reason": ""
+  },
+  {
+   "id": "V8",
+   "status": "pass",
+   "value": "skipped=0 elems=0 waivers=0",
+   "expected": "0 (waivers only)",
+   "evidence": "results.xml",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "status": "pass",
+   "value": "0 hits []",
+   "expected": "no Parse Error/Failed to load script/SCRIPT ERROR",
+   "evidence": "logs/C2~C6",
+   "reason": ""
+  },
+  {
+   "id": "V9",
+   "status": "pass",
+   "value": "fresh",
+   "expected": "new dir · mtimes ∈ [start,end] · XML UTC ∈ [start−2min,end]",
+   "evidence": "run.json",
+   "reason": ""
+  },
+  {
+   "id": "V10",
+   "status": "pass",
+   "value": "C2=83 outside=83",
+   "expected": "equal",
+   "evidence": "logs/C2 · repo walk",
+   "reason": ""
+  },
+  {
+   "id": "V11",
+   "status": "pass",
+   "value": "summary=93 xml=93 orphans=0",
+   "expected": "1 summary · count = XML · orphans 0",
+   "evidence": "logs/C6",
+   "reason": ""
+  },
+  {
+   "id": "W1",
+   "status": "pass",
+   "value": "testcases=3 all V rules pass",
+   "expected": "W1 windowed GdUnit4: V1·V2·V4~V8·V11 on gdunit_wnd/",
+   "evidence": "gdunit_wnd/ · logs/W1",
+   "reason": ""
+  },
+  {
+   "id": "W2",
+   "status": "pass",
+   "value": "W2_RESULT: PASS shots=8 expected=8 review=2 candidates=1 waiting=world_map,reward missing=none",
+   "expected": "W2 tour finished · every expected picture taken (diffs = human review, not fail)",
+   "evidence": "w2/w2_report.json · logs/W2",
+   "reason": ""
+  },
+  {
+   "id": "PI",
+   "status": "pass",
+   "value": "PRE_IMPORT_CHECK RESULT: PASS violations=0 files=0 order=True",
+   "expected": "PRE_IMPORT_CHECK RESULT: PASS violations=0 ×1 · C1 after C0b",
+   "evidence": "logs/C0b",
+   "reason": ""
+  },
+  {
+   "id": "L1",
+   "status": "pass",
+   "value": "LAYER_CHECK RESULT: PASS violations=0 files=84",
+   "expected": "LAYER_CHECK RESULT: PASS violations=0 (last line, ×1)",
+   "evidence": "logs/C3",
+   "reason": ""
+  },
+  {
+   "id": "T1",
+   "status": "pass",
+   "value": "BRAND_CHECK:PASS; I18N_CHECK:n/a(due P1); SCENE_PERF_CHECK:n/a(due P2); ASSET_CHECK:n/a(due P2); gdlint:not_enabled",
+   "expected": "C4 tool markers PASS",
+   "evidence": "logs/C4_*",
+   "reason": "n/a: I18N_CHECK,SCENE_PERF_CHECK,ASSET_CHECK"
+  },
+  {
+   "id": "M1",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "M2",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "M3",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "M4",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "M5",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "M6",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "M7",
+   "status": "not_applicable",
+   "value": "MODULE_VALIDATOR RESULT: ERROR reason=validator_not_implemented modules=0",
+   "expected": "module CLI (due P4)",
+   "evidence": "logs/C5",
+   "reason": "module validator CLI not implemented yet and 0 modules (phase 0 < 4)"
+  },
+  {
+   "id": "S1",
+   "status": "not_applicable",
+   "value": "{\"stage_list_total\": 0, \"modules\": 0, \"cli_marker\": \"ERROR\", \"cli_stages_solved\": null, \"reference_solution_cases_passed\": 0, \"status\": \"not_applicable\"}",
+   "expected": "stages = CLI = tests",
+   "evidence": "solvability.json",
+   "reason": "module CLI not implemented yet (due P4), stage_list total=0"
+  },
+  {
+   "id": "R1",
+   "status": "pass",
+   "value": "required=0 missing=0",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "status": "pass",
+   "value": "dup=0 orphan=0 placement=0",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "status": "pass",
+   "value": "not_executed=0 failed=0",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "status": "pass",
+   "value": "planned_total=656",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "status": "pass",
+   "value": "{\"tp_solve\": \"not_applicable\", \"bugs\": []}",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "G1",
+   "status": "pass",
+   "value": "commit=nogit dirty=False phase=0",
+   "expected": "phase ≥ 1: committed clean tree (commit ≠ nogit, dirty=false) · phase 0: warning only",
+   "evidence": "run.json",
+   "reason": ""
+  }
+ ],
+ "testcases": 93,
+ "replay": true
+}
