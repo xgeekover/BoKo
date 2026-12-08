@@ -160,7 +160,7 @@ func _build() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = BUBBLE_MAX_W - 72.0 - 3.0 * UiTokens.GAP_M
 	col.add_child(_text)
-	_next = UiBuild.button("core.editor.coach.next", &"PrimaryButton", Vector2(160.0, 64.0))
+	_next = UiBuild.button("core.editor.coach.next", &"PrimaryButton", Vector2(200.0, 80.0))   # 주 행동 ≥ 200×80(UX-R08)
 	_next.name = "Next"
 	_next.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_next.pressed.connect(next_pressed.emit)

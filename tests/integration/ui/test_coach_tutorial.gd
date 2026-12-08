@@ -135,6 +135,14 @@ func test_s01_new_block_card_then_tutorial_then_reward_request() -> void:
 	assert_int(_screen.tutorial.current_index()).is_equal(1)
 	await _click(_screen.editor.palette_tile(&"move_forward"))
 	assert_int(_screen.tutorial.current_index()).is_equal(2)
+	# 편집기 소리(GAME_DESIGN §10.2): 탭으로 넣기 = 끼움 소리 — 실제 셸 AudioManager가 키를 파일로 풀어 틀었다
+	assert_int(_screen.sfx.get_log().count(&"core.sfx.block_snap")).is_equal(2)
+	var audio: AudioManager = (_sh.scenes().get_current_content() as PuzzleStage).get_audio()
+	assert_object(audio).is_not_null()
+	assert_int(audio.played_count(&"core.sfx.block_snap")).is_equal(2)
+	# 월드 표현(P4-R): 보드 팔레트 = W1 world.json theme.palette
+	var w1: RegisteredWorld = _sh.services.worlds.get_world(WORLD)
+	assert_dict((_sh.scenes().get_current_content() as PuzzleStage).get_theme_palette()).is_equal(w1.world.theme.get("palette", {}))
 	assert_object(_screen.coach.current_target()).is_same(_screen.control_bar.run_button)
 	# t3 → 실행 단추(구멍 안) → run_started → t4: 대상 없음 = 어둡게 하지 않고 말풍선만
 	await _click(_screen.control_bar.run_button)

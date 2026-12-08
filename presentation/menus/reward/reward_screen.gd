@@ -23,13 +23,12 @@ const STAR_SEC: float = 0.4
 const COUNT_SEC: float = 0.6
 const SKIP_AFTER_SEC: float = 0.5
 const MODAL_W: Dictionary = {"regular": 1200.0, "compact": 1040.0}
-const STAR_PX: Dictionary = {"regular": 120.0, "compact": 96.0}
-const CARD_H: float = 120.0
-const CARD_W: float = 260.0
+const STAR_PX: Dictionary = {"regular": 120.0, "compact": 72.0}
+const CARD_SIZE: Dictionary = {"regular": Vector2(260.0, 120.0), "compact": Vector2(220.0, 96.0)}
+const UNLOCK_CARDS: Dictionary = {"regular": 3, "compact": 2}   # 넘치는 것은 마지막 카드에 "+n"(한 줄에 카드 4~5장 — Compact 높이 안에)
 const BUTTON_H: float = 88.0
 const BUTTON_W: float = 240.0
 const PRIMARY_W: float = 320.0
-const MAX_UNLOCK_CARDS: int = 3
 const ICON_UI: String = "res://assets/ui/icons/ui/"
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
 const STAR_SFX: StringName = &"core.sfx.star"
@@ -62,6 +61,8 @@ var _buttons: Dictionary = {}                   # action → Button
 var _shown: Dictionary = {}                     # 시험·진단: 보인 값
 var _undrawn: PackedStringArray = PackedStringArray()
 var _modal_card: PanelContainer = null
+var _body: ScrollContainer = null
+var _built: bool = false
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -83,7 +84,6 @@ func setup(services: AppServices, args: Dictionary) -> void:
 		_stage = services.stage_manager.get_session().stage
 	if services != null and services.settings != null and services.settings.is_loaded():
 		_reduce = bool(services.settings.get_settings().get_value("accessibility", "reduce_motion"))
-	_build()
 
 
 func bind_ui(ui: UIManager) -> void:
@@ -94,7 +94,10 @@ func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):
 		return
 	_opened_at = _now()
-	_fit_mode()
+	var view: Vector2 = get_viewport_rect().size
+	_compact = view.x < UiTokens.PUZZLE_REGULAR_MIN.x or view.y < UiTokens.PUZZLE_REGULAR_MIN.y
+	_build()
+	_clamp_body.call_deferred()
 	_play_in()
 	if _primary != null:
 		_primary.grab_focus()
@@ -132,15 +135,15 @@ func handle_back() -> bool:
 	return true
 
 
-## 논리 화면이 Regular(≥ 1760 × 900)가 아니면 Compact 모달 폭·별 크기(WF-09 1200×760 / 1040×640)
-func _fit_mode() -> void:
+## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴)
+func _clamp_body() -> void:
+	if _body == null or not is_inside_tree():
+		return
+	var content: Control = _body.get_child(0) as Control
 	var view: Vector2 = get_viewport_rect().size
-	_compact = view.x < UiTokens.PUZZLE_REGULAR_MIN.x or view.y < UiTokens.PUZZLE_REGULAR_MIN.y
-	var mode: String = "compact" if _compact else "regular"
-	if _modal_card != null:
-		_modal_card.custom_minimum_size.x = minf(float(MODAL_W[mode]), view.x - 2.0 * UiTokens.GAP_L)
-	for t: TextureRect in _stars:
-		t.custom_minimum_size = Vector2(float(STAR_PX[mode]), float(STAR_PX[mode]))
+	var buttons_h: float = BUTTON_H + 2.0 * UiTokens.GAP_M
+	var avail: float = view.y - 2.0 * UiTokens.GAP_L - buttons_h - 2.0 * float(UiTokens.GAP_L)
+	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -152,36 +155,52 @@ func _gui_input(event: InputEvent) -> void:
 
 # ------------------------------------------------------------------ 조립
 
+## 조립(트리에 들어온 뒤 한 번 — 논리 화면으로 Regular·Compact를 고른다: WF-09 모달 1200 / 1040, 별 120 / 72, 카드 260×120 / 220×96).
+## 카드 = [몸통(제목·별·비교·격려·카드·도전 — 넘치면 세로로 넘김)] + [단추 줄(늘 보임)]
 func _build() -> void:
+	if _built:
+		return
+	_built = true
 	name = "RewardScreen"
 	UiBuild.full_rect(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var mode: String = "regular"
+	var mode: String = _mode()
 	add_child(UiBuild.dim())
 	var card := PanelContainer.new()
 	_modal_card = card
 	card.name = "Card"
 	card.theme_type_variation = &"ModalPanel"
-	card.custom_minimum_size = Vector2(float(MODAL_W[mode]), 0.0)
+	var view: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(float(MODAL_W[mode]) + 64.0, 1080.0)
+	card.custom_minimum_size = Vector2(minf(float(MODAL_W[mode]), view.x - 2.0 * UiTokens.GAP_L), 0.0)
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	box.name = "Box"
 	card.add_child(box)
-	box.add_child(_title_row())
-	box.add_child(_stars_row(float(STAR_PX[mode])))
+	_body = ScrollContainer.new()
+	_body.name = "Body"
+	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.focus_mode = Control.FOCUS_NONE
+	box.add_child(_body)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S if _compact else UiTokens.GAP_M)
+	col.name = "Content"
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(col)
+	col.add_child(_title_row())
+	col.add_child(_stars_row(float(STAR_PX[mode])))
 	var stats: Control = _stats_line()
 	if stats != null:
-		box.add_child(stats)
+		col.add_child(stats)
 	for line: Control in _note_lines():
-		box.add_child(line)
-	box.add_child(_cards_row())
-	var extra: Control = _level_line()
-	if extra != null:
-		box.add_child(extra)
+		col.add_child(line)
+	col.add_child(_cards_row())
 	var tr_line: Control = _try_line()
 	if tr_line != null:
-		box.add_child(tr_line)
+		col.add_child(tr_line)
 	box.add_child(_buttons_row())
 	add_child(UiBuild.centered(card))
+
+
+func _mode() -> String:
+	return "compact" if _compact else "regular"
 
 
 func _title_row() -> Control:
@@ -195,6 +214,9 @@ func _title_row() -> Control:
 		var st: Label = UiBuild.label(_stage.title_key, &"HeadingLabel")
 		st.name = "StageTitle"
 		row.add_child(st)
+	var level: Control = _level_line()
+	if level != null:
+		row.add_child(level)
 	return row
 
 
@@ -355,8 +377,15 @@ func _cards_row() -> Control:
 		row.add_child(xc)
 	var unlocked: Array = _unlocked_names()
 	_shown["unlocked"] = unlocked
-	for i: int in range(mini(unlocked.size(), MAX_UNLOCK_CARDS)):
-		row.add_child(_name_card("Unlocked%d" % i, ICON_EDITOR + "unlock.svg", "core.ui.reward.unlocked", String(unlocked[i])))
+	var cap: int = int(UNLOCK_CARDS[_mode()])
+	for i: int in range(mini(unlocked.size(), cap)):
+		var uc: Control = _name_card("Unlocked%d" % i, ICON_EDITOR + "unlock.svg", "core.ui.reward.unlocked", String(unlocked[i]))
+		if i == cap - 1 and unlocked.size() > cap:
+			var more: LocText = UiBuild.loc_text("core.ui.goal.more", {"n": unlocked.size() - cap}, &"CaptionLabel")
+			more.name = "More"
+			more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			(uc.get_node(^"Box") as VBoxContainer).add_child(more)
+		row.add_child(uc)
 	var items: Array = []
 	var badges: Array = []
 	if _grant != null:
@@ -383,7 +412,7 @@ func _card(node_name: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = node_name
 	card.theme_type_variation = &"CardPanel"
-	card.custom_minimum_size = Vector2(CARD_W, CARD_H)
+	card.custom_minimum_size = CARD_SIZE[_mode()] as Vector2
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	box.name = "Box"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -418,7 +447,7 @@ func _name_card(node_name: String, icon: String, head_key: String, name_key: Str
 	n.name = "Name"
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.custom_minimum_size.x = CARD_W - 2.0 * UiTokens.GAP_M
+	n.custom_minimum_size.x = (CARD_SIZE[_mode()] as Vector2).x - 2.0 * UiTokens.GAP_M
 	box.add_child(n)
 	return card
 
@@ -452,7 +481,7 @@ func _new_world() -> bool:
 	return _grant != null and not (_grant.unlocked.get(&"worlds", []) as Array).is_empty()
 
 
-## 레벨이 올랐으면 한 줄(+ 새 칭호) — 연출·소리는 P6(§6.12 레벨 행)
+## 레벨이 올랐으면 제목 줄 끝에 "레벨 n!"(+ 새 칭호) — 연출·소리는 P6(§6.12 레벨 행). 따로 줄을 두지 않는다(Compact 높이)
 func _level_line() -> Control:
 	if _grant == null or _grant.level_after <= _grant.level_before:
 		_shown["level"] = 0
