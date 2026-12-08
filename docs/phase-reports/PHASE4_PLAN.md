@@ -238,3 +238,4 @@
 - 2026-12-08 P4-C 병합 88ad4c2(D-081 — CLI보다 먼저). main 확인 run `20261208T105410Z-88ad4c2-bmip` failed 0 · missing 109. 단계 3 착수 — 브리프 `PHASE4_STEP3_BRIEF.md`(H · U · R · G), M · K 계속.
 - 2026-12-08 P4-K 66d8526 · P4-M 02d0bc2 병합(D-082) — **W1 FULL PASS**(M1~M7·S1). main 시험 실패 4(통합 어긋남 — K 3 · M 1) 고치는 중. 진행 중: H · U · R · G(단계 3) · K · M(이어서).
 - 2026-12-08 P4-M 2차 cf3300a · P4-K 2차 6bfac76(D-083) — main 녹색(시험 실패 0, missing 24 = 단계 3·4 몫). M 끝(46/46). K 39/41(MT-080·188은 H·G 병합 뒤). 진행 중: H · U · R · G.
+- 2026-12-08 단계 3 병합: P4-R 7beb81a · P4-G 151d8f7 · P4-H c0d4981 · P4-U 37b2351(D-084). 화면이 처음 붙으며 생긴 시험 실패 → 단계 4를 둘로: **P4-I1 통합 수정**(main 녹색 · PENDING 0) → P4-I2 조립·시연·측정(`PHASE4_STEP4_BRIEF.md`). P4-K MT-080·188 이어서.
