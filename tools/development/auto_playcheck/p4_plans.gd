@@ -48,6 +48,8 @@ static func p3_shell() -> Array:
 			"fault_at": true},
 		{"id": "open_puzzle", "do": "click", "target": "OpenSample", "expect": {"screen": "coding_editor", "visible": "ControlBar/Run",
 			"count": {"under": "List_main", "name": "Head", "n": 0, "exact": true}}, "check": {"stage": SAMPLE_STAGE}, "timeout_s": 40.0},
+		# (P4-FT — D-088 CR-FP3) 첫 실행을 마친 저장엔 본 블록이 없다 → 견본 퍼즐 첫 진입에 새 블록 카드(안내 = 본 기록만, Q-R1 되돌림) — 「알았어!」
+		{"id": "new_block_ok", "do": "click", "target": "Box/Ok", "expect": {"not_visible": "NewBlockCard"}, "timeout_s": 15.0},
 	]
 	var blocks: Array[String] = ["move_forward", "jump", "jump", "move_forward"]
 	for i: int in range(blocks.size()):

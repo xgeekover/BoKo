@@ -119,6 +119,14 @@ P4-I2가 이미 `tests/integration/ui/screen_tour.gd`를 실제 W1 + 견본 W2 �
 | R2 `run_all.py` | 0(추적 파일 변화 없음) |
 | **`tools/ci/run_ci.sh --phase 4`**(`0139cb6`, 깨끗한 트리) | run **`20261208T162619Z-0139cb6-lsys`** — `FAIL failed_checks=1` = R3 `not_executed=9`(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09 — 전부 windowed) `failed=0` · C6 `1405 \| 0 errors \| 0 failures \| 0 orphans` 960.0 s · R1 `required=645 missing=0` · V12 `C6=0` · V3 `CHECK files=584 errors=0` · L1 `violations=0 files=668` · M3·M6 `stages_solved=12 checks=157` · S1 12 · G1 `dirty=False` |
 
+## 5b. D-088(P4-FP 병합 뒤 — `git merge main` 7436e32, 충돌 0)
+
+- **CR-FP2** `test_uxh_check.gd` `_open_session` 첫 줄 `_p.mark_stage_guides_seen(stage_id)`(H05 잠긴 스테이지 행 = 안내 없는 퍼즐 — Q-R1 되돌림 뒤 본 기록 준비).
+- **CR-FP3** `p4_plans.gd` `p3_shell`: `open_puzzle` 뒤 `new_block_ok`(Box/Ok → NewBlockCard 안 보임) — 걸음 10 → 11, `test_auto_p4_01` 기대 `steps=11/11`.
+  `w1_full`은 이미 처음 보는 블록마다 카드 걸음이 있다 — headless `run_p4_flow.sh --plan w1_full --save empty` = `PASS … mismatch=0`(바꿀 것 없음).
+- **CR-FP4** LK-T02 예열(`_warm_up`·`WARMUP_MARGIN_MS`) 지움 — 판정 그대로, 예열 없이 `LK_T02 nodes=[528 ×10] objects=[3869 ×10]` 통과.
+- 확인: `test_uxh_check` · `test_auto_p4_01` · `test_scene_transition_leaks` · `test_playcheck_contract` = `30 | 0 failures`. 끝 CI = 아래 머리 줄 갱신.
+
 ## 6. 변경 요청 · Queen 결정 요청
 
 | # | 대상(소유) | 무엇 | 왜 |

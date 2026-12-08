@@ -237,7 +237,7 @@ func test_e2e_clean_run_walks_menu_to_puzzle_and_back() -> void:
 	assert_int(int(got["exit"])).override_failure_message(String(got["stdout"]).right(3000)).is_equal(0)
 	assert_str(String(got["verdict"])).override_failure_message(String(got["stdout"]).right(3000)) \
 		.starts_with("AUTO_P4_01_VERDICT RESULT: PASS crash=0 log_error=0 stuck=0 not_found=0 blank=0")
-	assert_array(Array(SubprocessRunner.lines_with_prefix(String(got["stdout"]), "AUTO_P4_01 RESULT: DONE plan=p3_shell steps=10/10"))).has_size(1)
+	assert_array(Array(SubprocessRunner.lines_with_prefix(String(got["stdout"]), "AUTO_P4_01 RESULT: DONE plan=p3_shell steps=11/11"))).has_size(1)
 	var summary: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(got["dir"]).path_join("summary.json")))
 	assert_array((summary as Dictionary)["screens"] as Array).contains(["main_menu", "content:TestScene", "coding_editor", "pause"])
 
