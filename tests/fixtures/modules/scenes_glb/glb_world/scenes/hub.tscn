@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/modules/scenes_glb/glb_world/assets/rigged.glb" id="1_r"]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/modules/scenes_glb/glb_world/assets/camera_light.glb" id="2_c"]
+
+[node name="Hub" type="Node3D"]
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+
+[node name="NpcLumi" type="Marker3D" parent="."]
+
+[node name="Rigged" parent="." instance=ExtResource("1_r")]
+
+[node name="CameraLight" parent="." instance=ExtResource("2_c")]

@@ -296,7 +296,11 @@ class _Doc:
 			_syntax(out, lb.line, "section without a name")
 			return null
 		sec.kind = _next().text
-		while _peek().kind != T.RB:
+		while true:
+			while _peek().kind == T.NL:   # 여러 줄 절 머리(엔진은 공백으로 읽는다 — MT-195 ④)
+				_next()
+			if _peek().kind == T.RB:
+				break
 			var kt: _Tok = _peek()
 			if kt.kind != T.WORD or kt.text.is_empty():
 				_syntax(out, kt.line, "malformed section attribute")

@@ -1,0 +1,46 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "hook_demo",
+  "module_version": "1.0.0",
+  "minimum_core_version": "0.1.0",
+  "display_name": "hook_demo.world.name",
+  "description": "hook_demo.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "hook_demo.s01"
+  ],
+  "dependencies": [],
+  "learning_categories": [
+    "sequencing"
+  ],
+  "supported_locales": [
+    "ko",
+    "en"
+  ],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "authors": [
+    "BoKo Team"
+  ],
+  "x_note": "P4-K security fixture",
+  "scripts": [
+    {
+      "script_id": "hub_fx",
+      "hook": "hub_presentation",
+      "path": "scripts/hub_fx.gd"
+    },
+    {
+      "script_id": "intro",
+      "hook": "cutscene",
+      "path": "scripts/intro.gd"
+    },
+    {
+      "script_id": "lumi_talk",
+      "hook": "npc_dialogue",
+      "path": "scripts/lumi_talk.gd"
+    }
+  ]
+}

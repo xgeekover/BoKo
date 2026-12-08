@@ -296,7 +296,11 @@ class SceneDoc:
         if self.peek()[0] != "WORD":
             raise SceneSyntax(lb[2], "section without a name")
         sec = {"kind": self.next()[1], "line": lb[2], "attrs": {}, "props": [], "node_path": "", "depth": 0}
-        while self.peek()[0] != "RB":
+        while True:
+            while self.peek()[0] == "NL":   # 여러 줄 절 머리(엔진은 공백으로 읽는다 — MT-195 ④)
+                self.next()
+            if self.peek()[0] == "RB":
+                break
             kt = self.peek()
             if kt[0] != "WORD" or not kt[1]:
                 raise SceneSyntax(kt[2], "malformed section attribute")
