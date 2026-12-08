@@ -1,5 +1,175 @@
 {
   "format": "boko.progression",
   "schema_version": 1,
-  "levels": []
+  "levels": [
+    {
+      "level": 1,
+      "xp_required": 0,
+      "title_key": "core.ui.rank.sprout_guide.title"
+    },
+    {
+      "level": 2,
+      "xp_required": 16,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 3,
+      "xp_required": 48,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 4,
+      "xp_required": 96,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 5,
+      "xp_required": 160,
+      "reward": {
+        "coins": 10,
+        "items": [
+          "core.cos_acc_flag"
+        ]
+      },
+      "title_key": "core.ui.rank.little_explorer.title"
+    },
+    {
+      "level": 6,
+      "xp_required": 240,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 7,
+      "xp_required": 336,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 8,
+      "xp_required": 448,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 9,
+      "xp_required": 576,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 10,
+      "xp_required": 720,
+      "reward": {
+        "coins": 10,
+        "items": [
+          "core.cos_acc_lantern"
+        ]
+      },
+      "title_key": "core.ui.rank.island_mapper.title"
+    },
+    {
+      "level": 11,
+      "xp_required": 880,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 12,
+      "xp_required": 1056,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 13,
+      "xp_required": 1248,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 14,
+      "xp_required": 1456,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 15,
+      "xp_required": 1680,
+      "reward": {
+        "coins": 10,
+        "items": [
+          "core.cos_acc_kite"
+        ]
+      },
+      "title_key": "core.ui.rank.wind_guide.title"
+    },
+    {
+      "level": 16,
+      "xp_required": 1920,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 17,
+      "xp_required": 2176,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 18,
+      "xp_required": 2448,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 19,
+      "xp_required": 2736,
+      "reward": {
+        "coins": 10,
+        "items": []
+      }
+    },
+    {
+      "level": 20,
+      "xp_required": 3040,
+      "reward": {
+        "coins": 10,
+        "items": [
+          "core.cos_color_gold"
+        ]
+      },
+      "title_key": "core.ui.rank.blockwind_master.title"
+    }
+  ]
 }

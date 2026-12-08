@@ -1,10 +1,65 @@
 {
   "format": "boko.presets",
   "schema_version": 1,
-  "board_camera": [],
-  "hub_camera": [],
-  "tile_style": [],
-  "emote": [],
-  "map_anchor": [],
-  "tutorial_targets": []
+  "board_camera": [
+    "iso_default",
+    "iso_low",
+    "wide",
+    "top_down"
+  ],
+  "hub_camera": [
+    "follow_default"
+  ],
+  "tile_style": [
+    "grass",
+    "metal",
+    "forest",
+    "space"
+  ],
+  "emote": [
+    "neutral",
+    "happy",
+    "excited",
+    "surprised",
+    "thinking",
+    "proud",
+    "worried",
+    "sad"
+  ],
+  "map_anchor": [
+    "island_1",
+    "island_2",
+    "island_3",
+    "island_4",
+    "island_5",
+    "island_6",
+    "island_7",
+    "island_8"
+  ],
+  "tutorial_targets": [
+    "palette",
+    "palette_block:*",
+    "program_area",
+    "program_start",
+    "program_end",
+    "insert_cursor",
+    "program_node:*",
+    "param_chip:*:*",
+    "block_counter",
+    "undo_button",
+    "trash",
+    "run_button",
+    "step_button",
+    "stop_button",
+    "reset_button",
+    "speed_toggle",
+    "hint_button",
+    "mission_button",
+    "guide_button",
+    "goal_chips",
+    "pause_button",
+    "board",
+    "board_actor",
+    "camera_buttons"
+  ]
 }

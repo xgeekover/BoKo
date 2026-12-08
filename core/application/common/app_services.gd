@@ -20,6 +20,10 @@ var logger: BokoLog
 var blocks: BlockRegistry
 var mechanics: MechanicRegistry
 var worlds: WorldRegistry
+# Core 데이터 값 객체(P4 단계 1 — ARCHITECTURE §4.2): 표현 값 이름 목록(presets.json)·모듈 스크립트 규칙(module_script_rules.json).
+# 조립 루트만 채운다(못 읽으면 빈 값 객체 + boot_errors)
+var presets: PresentationPresets
+var script_rules: ModuleScriptRules
 
 # 애플리케이션 서비스
 var events: EventManager

@@ -1,8 +1,60 @@
 {
   "format": "boko.module_script_rules",
   "schema_version": 1,
-  "hook_bases": {},
-  "allowed_identifiers": [],
-  "forbidden_keywords": [],
-  "limits": {}
+  "hook_bases": {
+    "hub_presentation": "res://presentation/module_hooks/hooks/hub_presentation_hook.gd",
+    "cutscene": "res://presentation/module_hooks/hooks/cutscene_hook.gd",
+    "npc_dialogue": "res://presentation/module_hooks/hooks/npc_dialogue_hook.gd"
+  },
+  "allowed_identifiers": [
+    "HubPresentationHook",
+    "CutsceneHook",
+    "NpcDialogueHook",
+    "HubFacade",
+    "CutsceneFacade",
+    "DialogueFacade",
+    "HubProgressView",
+    "CutsceneContext",
+    "int",
+    "float",
+    "bool",
+    "String",
+    "StringName",
+    "Vector2",
+    "Vector3",
+    "Color",
+    "Array",
+    "Dictionary",
+    "PackedStringArray",
+    "sin",
+    "cos",
+    "lerp",
+    "clamp",
+    "min",
+    "max",
+    "abs",
+    "floor",
+    "ceil",
+    "round",
+    "str",
+    "len",
+    "range",
+    "randf_range",
+    "randi_range"
+  ],
+  "forbidden_keywords": [
+    "while",
+    "await",
+    "signal",
+    "static",
+    "class_name",
+    "@tool",
+    "preload",
+    "load"
+  ],
+  "limits": {
+    "max_for_nesting": 2,
+    "max_range_constant": 1000,
+    "allow_recursion": false
+  }
 }

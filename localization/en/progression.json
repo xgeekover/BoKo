@@ -1,0 +1,14 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Level titles (GAME_DESIGN §7.3 — core/data/progression/xp_levels.json title_key, P4 step 1 P4-S). Key form core.ui.rank.<name>.title = text_limits 'title' category.",
+  "messages": {
+    "core.ui.rank.sprout_guide.title": "Sprout Guide",
+    "core.ui.rank.little_explorer.title": "Little Explorer",
+    "core.ui.rank.island_mapper.title": "Island Mapper",
+    "core.ui.rank.wind_guide.title": "Wind Guide",
+    "core.ui.rank.blockwind_master.title": "Blockwind Master"
+  }
+}

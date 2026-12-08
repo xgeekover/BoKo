@@ -11,7 +11,11 @@ extends RefCounted
 ## Core 데이터(§6.1 build 안 읽기): 지금 있는 파일만 읽는다 — core/data/assets/asset_keys.json(P2 산출물 — CoreDataLoader → AssetKeyTable →
 ##   ResourceManager·ModuleValidator·RigFactory). **P2부터 없거나 깨졌으면 boot_errors**(Core 버그 — P1-E N-E05 제안, P2-D N-D02).
 ##   P3(척추): core/data/blocks/blocks.json → BlockRegistry.register_catalog → freeze(없음·깨짐·등록 실패 = boot_errors — 자산 키 표와 같은 규칙).
-##   P3(P3-B): core/data/mechanics/mechanics.json → MechanicRegistry.register_catalog → freeze(같은 규칙). progression/*.json(P4)은 아직 읽지 않는다.
+##   P3(P3-B): core/data/mechanics/mechanics.json → MechanicRegistry.register_catalog → freeze(같은 규칙).
+##   P4 단계 1(P4-S): progression/rewards.json → RewardTable · progression/xp_levels.json → XpTable(ProgressionService 생성자 — D-075 CR-S1) ·
+##   presentation/presets.json → AppServices.presets(PresentationPresets) · modules/module_script_rules.json → AppServices.script_rules
+##   (ModuleScriptRules — ModuleValidator에도). 같은 규칙: 없음·읽기 실패·해석 실패 = boot_errors(빈 값 객체를 넣는다).
+##   learning/categories.json은 아직 읽는 곳이 없다(모듈 검증 G7 — P4-M).
 ## 빌드 프로필(build_profile — App._make_config가 부른다): 기능 태그 bench = &"bench"(벤치 빌드는 릴리스 템플릿 + bench 태그 —
 ##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
 ##
@@ -25,6 +29,10 @@ extends RefCounted
 const CORE_ASSET_KEYS: String = "assets/asset_keys.json"
 const CORE_BLOCKS: String = "blocks/blocks.json"
 const CORE_MECHANICS: String = "mechanics/mechanics.json"
+const CORE_REWARDS: String = "progression/rewards.json"
+const CORE_XP_LEVELS: String = "progression/xp_levels.json"
+const CORE_PRESETS: String = "presentation/presets.json"
+const CORE_SCRIPT_RULES: String = "modules/module_script_rules.json"
 const INSTRUMENT_PROFILES: Array[StringName] = [&"debug", &"test", &"bench"]
 ## 로그 최소 수준 INFO인 프로필(그 밖 = DEBUG). 벤치 빌드는 릴리스 템플릿이라 릴리스와 같게(측정 중 디버그 줄 비용 없음)
 const INFO_LOG_PROFILES: Array[StringName] = [&"release", &"bench"]
@@ -108,6 +116,7 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.settings = SettingsService.new(s.save_storage, s.localization, s.platform, s.events, s.logger)
 	s.save = SaveManager.new(s.save_storage, s.clock, s.events, s.logger)
 	s.worlds = WorldRegistry.new()
+	_read_presentation_data(s)
 	var options := ModuleServiceOptions.new()
 	options.validation.is_debug_build = s.platform.is_debug_build()          # Q-D4 ①
 	options.module_filter = cfg.module_filter.duplicate()                    # Q-D4 ②
@@ -117,12 +126,13 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 		report_sink = overrides["report_sink"] as ModuleReportSink
 	elif not held:
 		report_sink = FileModuleReportSink.new(cfg.save_root + "logs/module_report.json")   # Q-D4 ③
-	# MODULE_SYSTEM §5.2 생성자(P4 단계 0 — AD-4). core_catalogs·script_rules·solutions = null: 읽기·생성은 단계 1(P4-S)·검사는 P4-M
-	var validator := ModuleValidator.new(s.blocks, s.mechanics, asset_keys, null, null, s.module_probe, null, s.logger)
+	# MODULE_SYSTEM §5.2 생성자(AD-4). script_rules = Core 규칙 파일(P4 단계 1). core_catalogs = null(필드·질의 = P4-M, D-075 CR-S3) ·
+	# solutions = null(StageSolutionChecker는 FULL 프로필 전용 — 부팅 검증은 F3를 돌리지 않는다. CLI·CI 조립은 P4-M)
+	var validator := ModuleValidator.new(s.blocks, s.mechanics, asset_keys, null, s.script_rules, s.module_probe, null, s.logger)
 	s.modules = ModuleService.new(s.module_sources, validator, s.worlds, s.localization, report_sink, s.logger, s.clock, options)
 	s.modules.report_updated.connect(s.events.module_report_ready.emit)      # Q-D4 ④ — 중계(EV-1: presentation은 이 버스만)
-	# P4 단계 0 스텁(§5.14.10 생성자 — 본문 = "Phase 열" 규칙). xp = null: xp_levels.json 읽기는 단계 1(P4-S)
-	s.progression = ProgressionService.new(s.save, s.worlds, null, s.events, s.clock, s.logger)
+	# §5.14.10 생성자(본문 = "Phase 열" 규칙 — 구현 P4-A). 보상 표·레벨 표 = Core 데이터(P4 단계 1)
+	s.progression = ProgressionService.new(s.save, s.worlds, _read_reward_table(s), _read_xp_table(s), s.events, s.clock, s.logger)
 	s.missions = MissionService.new(s.worlds, s.save, s.events, s.logger)
 	s.world_manager = WorldManager.new(s.worlds, s.modules, s.save, s.assets, s.logger)
 	s.stage_manager = StageManager.new(s.worlds, s.blocks, s.mechanics, s.save, s.progression, s.missions, s.events, s.clock, s.logger)
@@ -216,6 +226,71 @@ static func _register_mechanics(s: AppServices) -> void:
 		s.boot_errors.append(BokoError.make(&"core_data_invalid", reg.error.message, "core.ui.notice.boot_failed",
 				{"file": CORE_MECHANICS, "code": String(reg.error.code)}))
 	s.mechanics.freeze()
+
+
+## Core 데이터 JSON 객체 하나(P4 단계 1 공통 경로 — 자산 키·블록 표와 같은 규칙): 없음 = core_data_missing, 읽기 실패 = core_data_unreadable,
+## JSON 객체가 아님 = core_data_invalid → boot_errors에 넣고 null. 성공이면 Dictionary.
+static func _read_core_object(s: AppServices, rel: String) -> Variant:
+	var rr: TextReadResult = s.core_data.read_core_data(rel)
+	if rr.status != &"ok":
+		var code: StringName = &"core_data_missing" if rr.status == &"not_found" else &"core_data_unreadable"
+		s.boot_errors.append(BokoError.make(code, "core data could not be read", "core.ui.notice.boot_failed",
+				{"file": rel, "status": String(rr.status)}))
+		return null
+	var j := JSON.new()
+	if j.parse(rr.text) != OK or typeof(j.data) != TYPE_DICTIONARY:
+		s.boot_errors.append(BokoError.make(&"core_data_invalid", "core data is not a JSON object", "core.ui.notice.boot_failed",
+				{"file": rel}))
+		return null
+	return j.data
+
+
+## 값 객체 해석 실패 = core_data_invalid(args.code = 값 객체의 오류 코드)
+static func _parse_failed(s: AppServices, rel: String, r: Result) -> void:
+	s.boot_errors.append(BokoError.make(&"core_data_invalid", r.error.message, "core.ui.notice.boot_failed",
+			{"file": rel, "code": String(r.error.code)}))
+
+
+## presets.json → s.presets · module_script_rules.json → s.script_rules(실패하면 빈 값 객체 — 조회는 빈 목록)
+static func _read_presentation_data(s: AppServices) -> void:
+	s.presets = PresentationPresets.new()
+	var pd: Variant = _read_core_object(s, CORE_PRESETS)
+	if pd != null:
+		var pr: Result = PresentationPresets.from_dict(pd)
+		if pr.ok:
+			s.presets = pr.value
+		else:
+			_parse_failed(s, CORE_PRESETS, pr)
+	s.script_rules = ModuleScriptRules.new()
+	var rd: Variant = _read_core_object(s, CORE_SCRIPT_RULES)
+	if rd != null:
+		var rr: Result = ModuleScriptRules.from_dict(rd)
+		if rr.ok:
+			s.script_rules = rr.value
+		else:
+			_parse_failed(s, CORE_SCRIPT_RULES, rr)
+
+
+static func _read_reward_table(s: AppServices) -> RewardTable:
+	var d: Variant = _read_core_object(s, CORE_REWARDS)
+	if d == null:
+		return RewardTable.new()
+	var r: Result = RewardTable.from_dict(d)
+	if not r.ok:
+		_parse_failed(s, CORE_REWARDS, r)
+		return RewardTable.new()
+	return r.value
+
+
+static func _read_xp_table(s: AppServices) -> XpTable:
+	var d: Variant = _read_core_object(s, CORE_XP_LEVELS)
+	if d == null:
+		return XpTable.new()
+	var r: Result = XpTable.from_dict(d)
+	if not r.ok:
+		_parse_failed(s, CORE_XP_LEVELS, r)
+		return XpTable.new()
+	return r.value
 
 
 ## Core 자산 키 표(§6.1). P2부터 Core와 함께 배포되는 파일이라 **없음·읽기 실패·해석 실패 = Core 버그 → boot_errors**(빈 표를 돌려준다 —
