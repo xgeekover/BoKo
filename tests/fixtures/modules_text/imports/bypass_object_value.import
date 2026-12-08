@@ -1,0 +1,7 @@
+[remap]
+
+importer="scene"
+
+[params]
+
+meshes/extra=Object(Node,"name":"x")

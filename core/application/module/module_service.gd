@@ -56,6 +56,8 @@ func discover_all() -> ModuleLoadReport:
 			_validate_one(pair, vopts, validated)
 	if not _options.module_filter.is_empty() and _options.include_filter_dependencies:
 		_include_dependencies(listed, vopts, validated)
+	# (1b) 모듈 간 데이터 검사(MODULE_SYSTEM §5.2 validate_set — REF_UNLOCK_TARGET_MISSING: 부팅 = 경고, CLI --all 세트 = builtin 오류). P4-M
+	_validator.validate_set(_records, vopts)
 	# (2) 모듈 간 — module_id 중복(DATA_MODEL §2.3)
 	_apply_module_id_uniqueness()
 	# (3) 의존성 해석(§5.4)
@@ -346,7 +348,7 @@ func _build_report() -> ModuleLoadReport:
 	var vopts: ValidationOptions = _options.validation if _options.validation != null else ValidationOptions.new()
 	var now: int = _clock.unix_now() if _clock != null else 0
 	return ModuleLoadReport.from_records(_records, vopts.effective_core_version(), now, _source_info,
-			vopts.profile_name(), &"set", _options.max_report_issues_per_module)
+			vopts.profile_name(), _options.report_mode, _options.max_report_issues_per_module)
 
 
 ## 쓰기 실패는 로그만(게임 계속 — MODULE_SYSTEM §4.1). 정본의 "최대 1초에 1회로 묶음"은 P1에서 하지 않는다(N-D10).

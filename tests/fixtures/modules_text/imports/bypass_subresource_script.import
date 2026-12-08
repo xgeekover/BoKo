@@ -1,0 +1,14 @@
+[remap]
+
+importer="scene"
+
+[params]
+
+import_script/path=""
+_subresources={
+"nodes": {
+"PATH:Root": {
+"script": Resource("res://modules/m/scripts/r.gd")
+}
+}
+}

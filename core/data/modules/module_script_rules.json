@@ -56,5 +56,116 @@
     "max_for_nesting": 2,
     "max_range_constant": 1000,
     "allow_recursion": false
+  },
+  "scene_rules": {
+    "allowed_node_types": [
+      "Node3D",
+      "MeshInstance3D",
+      "MultiMeshInstance3D",
+      "Marker3D",
+      "StaticBody3D",
+      "CollisionShape3D",
+      "Path3D",
+      "PathFollow3D",
+      "Sprite3D",
+      "Decal",
+      "GPUParticles3D",
+      "CPUParticles3D",
+      "OmniLight3D",
+      "SpotLight3D",
+      "AudioStreamPlayer3D",
+      "AnimationPlayer",
+      "Skeleton3D",
+      "BoneAttachment3D"
+    ],
+    "allowed_resource_types": [
+      "ArrayMesh",
+      "BoxMesh",
+      "SphereMesh",
+      "CylinderMesh",
+      "PlaneMesh",
+      "PrismMesh",
+      "CapsuleMesh",
+      "TorusMesh",
+      "StandardMaterial3D",
+      "ORMMaterial3D",
+      "Texture2D",
+      "CompressedTexture2D",
+      "ImageTexture",
+      "Curve3D",
+      "Curve",
+      "Gradient",
+      "GradientTexture1D",
+      "BoxShape3D",
+      "SphereShape3D",
+      "CapsuleShape3D",
+      "CylinderShape3D",
+      "ConvexPolygonShape3D",
+      "ConcavePolygonShape3D",
+      "ParticleProcessMaterial",
+      "MultiMesh",
+      "Animation",
+      "AnimationLibrary",
+      "Skin",
+      "AudioStreamOggVorbis",
+      "AudioStreamWAV",
+      "AudioStreamMP3"
+    ],
+    "external_only_resource_types": [
+      "PackedScene"
+    ],
+    "allowed_track_types": [
+      "value",
+      "bezier",
+      "position_3d",
+      "rotation_3d",
+      "scale_3d",
+      "blend_shape",
+      "audio",
+      "animation"
+    ],
+    "allowed_track_properties": [
+      "visible",
+      "position",
+      "rotation",
+      "rotation_degrees",
+      "scale",
+      "transform",
+      "quaternion",
+      "transparency",
+      "modulate",
+      "light_energy",
+      "light_color",
+      "emitting",
+      "frame",
+      "albedo_color",
+      "emission_energy_multiplier"
+    ],
+    "forbidden_properties": [
+      "advance_expression",
+      "advance_expression_base_node",
+      "expression"
+    ],
+    "allowed_sections": [
+      "gd_scene",
+      "gd_resource",
+      "ext_resource",
+      "sub_resource",
+      "node",
+      "editable",
+      "resource"
+    ],
+    "allowed_node_header_keys": [
+      "name",
+      "type",
+      "parent",
+      "instance",
+      "index",
+      "unique_id"
+    ],
+    "animation_player": {
+      "allow_as_scene_root": false,
+      "allow_root_node_override": false
+    }
   }
 }

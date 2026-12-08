@@ -1,0 +1,112 @@
+{
+ "bypass_animation_tree_only.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "bypass_callable_ctor.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "bypass_caret_node_path.tscn": [
+  "SECURITY_SCENE_PATH_ESCAPE"
+ ],
+ "bypass_ext_script_by_path.tscn": [
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ],
+ "bypass_external_skeleton.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY",
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "bypass_gd_resource_script_class.tres": [
+  "SECURITY_SCENE_HAS_SCRIPT",
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "bypass_header_trailing.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "bypass_method_track_in_tres.tres": [
+  "SECURITY_SCENE_METHOD_TRACK"
+ ],
+ "bypass_nested_resource_ctor.tscn": [
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ],
+ "bypass_object_ctor.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "bypass_quoted_script_key.tscn": [
+  "SECURITY_SCENE_HAS_SCRIPT",
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ],
+ "bypass_resource_ctor_scene.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "bypass_resource_ctor_script.tscn": [
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ],
+ "bypass_root_node_override.tscn": [
+  "SECURITY_SCENE_PATH_ESCAPE"
+ ],
+ "bypass_same_line_tag.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "bypass_semicolon_comment.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "bypass_track_dotdot.tscn": [
+  "SECURITY_SCENE_PATH_ESCAPE"
+ ],
+ "bypass_track_mesh_swap.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "bypass_typed_array_script.tscn": [
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ],
+ "bypass_unknown_section.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "bypass_unterminated_string.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "embedded_script.tscn": [
+  "SECURITY_SCENE_HAS_SCRIPT",
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ],
+ "exec_connection.tscn": [
+  "SECURITY_SCENE_CONNECTION"
+ ],
+ "exec_method_track.tscn": [
+  "SECURITY_SCENE_METHOD_TRACK",
+  "SECURITY_SCENE_PATH_ESCAPE",
+  "SECURITY_SCENE_EXPRESSION",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "exec_paths.tscn": [
+  "SECURITY_SCENE_PATH_ESCAPE",
+  "SECURITY_SCENE_PATH_ESCAPE",
+  "SECURITY_SCENE_PATH_ESCAPE",
+  "SECURITY_SCENE_PATH_ESCAPE"
+ ],
+ "exec_props.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY",
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY",
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY",
+  "SECURITY_SCENE_FORBIDDEN_PROPERTY"
+ ],
+ "exec_types.tscn": [
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE",
+  "SECURITY_SCENE_FORBIDDEN_TYPE"
+ ],
+ "ok_full_allowlist.tscn": [],
+ "ok_paths.tscn": [],
+ "ok_string_with_tag.tscn": [],
+ "script_prop.tres": [
+  "SECURITY_SCENE_HAS_SCRIPT",
+  "SECURITY_SCENE_HAS_SCRIPT"
+ ]
+}

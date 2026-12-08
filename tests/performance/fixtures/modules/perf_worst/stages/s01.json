@@ -13,7 +13,7 @@
     "concepts": [
       "sequencing"
     ],
-    "level": 1
+    "level": 5
   },
   "board": {
     "size": [
@@ -343,7 +343,7 @@
       ],
       "params": {
         "period": 2,
-        "solid_ticks": 2,
+        "solid_ticks": 1,
         "phase": 0
       }
     },
@@ -1356,7 +1356,16 @@
       "facing": "E"
     },
     "inventory": {},
-    "resources": {}
+    "resources": {
+      "fuel": 99
+    }
+  },
+  "resource_rules": {
+    "fuel": {
+      "cost_per_move": 1,
+      "cost_per_jump": 1,
+      "max": null
+    }
   },
   "unlock": {
     "mode": "all",

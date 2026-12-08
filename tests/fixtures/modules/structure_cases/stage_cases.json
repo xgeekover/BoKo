@@ -1,0 +1,698 @@
+{
+ "table": "stage_cases",
+ "note": "MODULE_SYSTEM §12.3 K군 MT-140~149 — 기준 manifest_cases/sky_garden_min(P4-T) + 패치. 구동 tests/module/module_case_runner.gd(P4-M)",
+ "cases": [
+  {
+   "case_id": "MT-140",
+   "label": "legend char L not in legend",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/1",
+     "value": "...LG"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_UNKNOWN_LEGEND_CHAR",
+      "file": "stages/s01.json",
+      "json_path": "$.board.tiles[1]"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-140",
+   "label": "entity type lava",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "hot_1",
+      "type": "lava",
+      "cell": [
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_UNKNOWN_MECHANIC",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].type"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-141",
+   "label": "bridge on ground",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "br_1",
+      "type": "bridge",
+      "cell": [
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_ENTITY_TILE_NOT_ALLOWED",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].cell"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-142",
+   "label": "switch links to a gem",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "sw_1",
+      "type": "switch",
+      "cell": [
+       1,
+       1
+      ],
+      "params": {
+       "links": [
+        "gem_1"
+       ]
+      }
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_BAD_LINK",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].params.links[0]"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-143",
+   "label": "row length 4 (w=5)",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/1",
+     "value": "...G"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_BOARD_SHAPE",
+      "file": "stages/s01.json",
+      "json_path": "$.board.tiles[1]"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-143",
+   "label": "entity at [7,1] outside the board",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/entities/0/cell",
+     "value": [
+      7,
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_CELL_OUT_OF_BOARD",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[0].cell"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-143",
+   "label": "two entities on one cell",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "gem_2",
+      "type": "gem",
+      "cell": [
+       2,
+       1
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_CELL_OCCUPIED",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].cell"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-144",
+   "label": "collect_all gem with no gem",
+   "patch": [
+    {
+     "op": "remove",
+     "file": "stages/s01.json",
+     "path": "/entities/0"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_GOAL_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.goals.list[1].entity_type"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-144",
+   "label": "deliver to a door",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s02.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "door_1",
+      "type": "door",
+      "cell": [
+       3,
+       1
+      ]
+     }
+    },
+    {
+     "op": "replace",
+     "file": "stages/s02.json",
+     "path": "/goals/list/0/to_entity_id",
+     "value": "door_1"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_GOAL_INVALID",
+      "file": "stages/s02.json",
+      "json_path": "$.goals.list[0].to_entity_id"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-145",
+   "label": "palette teleport",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/palette/blocks/-",
+     "value": "teleport"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_PALETTE_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.palette.blocks[4]"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-145",
+   "label": "max_blocks < par.blocks",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/palette/max_blocks",
+     "value": 2
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_PALETTE_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.palette.max_blocks"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-145",
+   "label": "hint levels 1 and 3",
+   "patch": [
+    {
+     "op": "remove",
+     "file": "stages/s01.json",
+     "path": "/hints/1"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_HINTS_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.hints[1].level"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-146",
+   "label": "timed_platform solid_ticks 0",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/0",
+     "value": "_____"
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+       2,
+       0
+      ],
+      "params": {
+       "solid_ticks": 0
+      }
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_BAD_ENTITY_PARAM",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].params.solid_ticks"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-146",
+   "label": "timed_platform phase -1",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/0",
+     "value": "_____"
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+       2,
+       0
+      ],
+      "params": {
+       "phase": -1
+      }
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_BAD_ENTITY_PARAM",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].params.phase"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-146",
+   "label": "timed_platform always solid (period 4, solid_ticks 4)",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/0",
+     "value": "_____"
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+       2,
+       0
+      ],
+      "params": {
+       "period": 4,
+       "solid_ticks": 4
+      }
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_BAD_ENTITY_PARAM",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].params.solid_ticks"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-146",
+   "label": "timed_platform state given",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/0",
+     "value": "_____"
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+       2,
+       0
+      ],
+      "state": "solid"
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_BAD_ENTITY_STATE",
+      "file": "stages/s01.json",
+      "json_path": "$.entities[1].state"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-146",
+   "label": "actor starts on a platform gone at tick 0",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/board/tiles/1",
+     "value": "_...G"
+    },
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [
+       0,
+       1
+      ],
+      "params": {
+       "period": 4,
+       "solid_ticks": 2,
+       "phase": 2
+      }
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_ACTOR_START_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.actor.start.cell"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-147",
+   "label": "level 1 stage with repeat_times (L2)",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/palette/blocks/-",
+     "value": "repeat_times"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_PALETTE_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.palette.blocks[4]"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-147",
+   "label": "max_functions 1 without function blocks",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/palette/max_functions",
+     "value": 1
+    }
+   ],
+   "expect": {
+    "status": "loaded",
+    "issues": [
+     {
+      "code": "STAGE_PALETTE_INCONSISTENT",
+      "file": "stages/s01.json",
+      "json_path": "$.palette.max_functions",
+      "severity": "warning"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-148",
+   "label": "coin on the actor start cell",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_CELL_OCCUPIED",
+      "file": "stages/s01.json",
+      "json_path": "$.actor.start.cell"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-149",
+   "label": "fuel_cell without resource_rules",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/entities/-",
+     "value": {
+      "id": "fuel_1",
+      "type": "fuel_cell",
+      "cell": [
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_RESOURCE_RULES_INVALID",
+      "file": "stages/s01.json"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-149",
+   "label": "execution_limits.max_steps 30000",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "stages/s01.json",
+     "path": "/execution_limits/max_steps",
+     "value": 30000
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "STAGE_LIMITS_INVALID",
+      "file": "stages/s01.json",
+      "json_path": "$.execution_limits.max_steps"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  }
+ ]
+}

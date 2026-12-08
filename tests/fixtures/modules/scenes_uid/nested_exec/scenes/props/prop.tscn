@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3 uid="uid://c5ak87n8j8vqn"]
+
+[sub_resource type="Animation" id="Animation_pwn"]
+resource_name = "pwn"
+length = 0.1
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("/root/BokoFixtureVictim")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"pwned_by_method_track", true],
+"method": &"set_meta"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_pwn"]
+_data = {
+&"pwn": SubResource("Animation_pwn")
+}
+
+[node name="Prop" type="Node3D"]
+
+[node name="Player" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_pwn")
+}
+autoplay = &"pwn"

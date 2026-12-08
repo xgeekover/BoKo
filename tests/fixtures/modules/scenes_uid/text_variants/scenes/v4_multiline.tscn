@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene"
+uid="uid://b655mwovuraua"
+path="res://tests/fixtures/modules/scenes_uid/text_variants/scenes/prop.tscn"
+id="1_p"]
+
+[node name="Hub" type="Node3D"]
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+
+[node name="NpcLumi" type="Marker3D" parent="."]
+
+[node name="PropA" parent="." instance=ExtResource("1_p")]

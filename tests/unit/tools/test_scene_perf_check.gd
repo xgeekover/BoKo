@@ -36,15 +36,17 @@ func test_no_forbidden_post_processing() -> void:
 	# ① 위반 견본: 기대 목록과 정확히 같다 — Environment 6종·CameraAttributes 3종·금지 노드(VoxelGI·LightmapGI·ReflectionProbe·
 	#    BackBufferCopy·입자 충돌/끌개)·화면 읽기 셰이더(.gdshader·씬 안 Shader code·.gd 문자열)·입자 충돌·입자 합 > 200·그림자(PB-T04와 공유)·
 	#    .gd 리터럴 대입·세터(set_ssao_enabled(true)·set_shadow(true))·set("…", true)·ClassDB.instantiate("금지 노드")(수정 라운드 B-07) ·
-	#    모듈 안 바이너리 씬(.scn — 글로 읽을 수 없어 검사 불가 = 위반, B-07) / 대상 밖: 주석·비교(==)·여러 줄 문자열 안의 가짜 머리 줄·
-	#    tools/·.gdignore 폴더 / 경고만: 모듈 밖 바이너리 리소스(.res)
+	#    대상 밖: 주석·비교(==)·여러 줄 문자열 안의 가짜 머리 줄·tools/·.gdignore 폴더 /
+	#    경고만: 바이너리(.scn·.res) — 모듈 밖 · 모듈 안(builtin — U-MS-20 경고, Queen D-082 CR-K2. 보안 규칙은 FULL 프로브가 본다)
 	var bad := SceneCheck.run(FIX + "bad/")
 	assert_array(_lines(bad)).is_equal(_expected(FIX + "expected_bad.txt"))
 	assert_int(int(bad["files"])).is_equal(8)
 	var warns: Array = []
 	for w: Dictionary in bad["warnings"]:
 		warns.append(SceneCheck.format_violation(w, "SCENE_PERF_WARNING"))
-	assert_array(warns).is_equal(["SCENE_PERF_WARNING presentation/explore/sky_env.res:0 BINARY_SCENE_UNCHECKED binary .res is not "
+	assert_array(warns).is_equal(["SCENE_PERF_WARNING modules/demo_isle/scenes/hub_baked.scn:0 BINARY_SCENE_UNCHECKED builtin binary "
+			+ ".scn in a module is not checked by scene_perf_check — save it as text (.tscn/.tres)",
+			"SCENE_PERF_WARNING presentation/explore/sky_env.res:0 BINARY_SCENE_UNCHECKED binary .res is not "
 			+ "checked by scene_perf_check — save it as text (.tscn/.tres)"])
 	var codes := _codes(bad)
 	assert_int(int(codes.get("ENV_FORBIDDEN", 0))).is_equal(8)
@@ -55,7 +57,7 @@ func test_no_forbidden_post_processing() -> void:
 	assert_int(int(codes.get("PARTICLES_OVER_LIMIT", 0))).is_equal(1)
 	assert_int(int(codes.get("GD_FORBIDDEN_SETTING", 0))).is_equal(9)
 	assert_int(int(codes.get("GD_FORBIDDEN_NODE", 0))).is_equal(3)
-	assert_int(int(codes.get("BINARY_SCENE_UNCHECKED", 0))).is_equal(1)
+	assert_int(int(codes.get("BINARY_SCENE_UNCHECKED", 0))).is_equal(0)
 	# ② 통과 견본: 깊이 안개·톤매핑·노출 고정·false 저장·입자 합 ≤ 200(기본 amount 8 포함)·2D 빛 그림자·주석 안 금지 이름·식 대입
 	var ok := SceneCheck.run(FIX + "ok/")
 	assert_array(_lines(ok)).override_failure_message(str(_lines(ok))).is_empty()
@@ -70,7 +72,7 @@ func test_no_forbidden_post_processing() -> void:
 			"--script", "res://tools/development/scene_perf_check.gd", "--", "--root", FIX + "bad/"]), 120)
 	var out := String(cli["output"])
 	assert_int(int(cli["exit"])).override_failure_message(out).is_equal(1)
-	assert_str(out).contains("SCENE_PERF_CHECK RESULT: FAIL violations=40 files=8 warnings=1")
+	assert_str(out).contains("SCENE_PERF_CHECK RESULT: FAIL violations=39 files=8 warnings=2")
 	assert_str(out).contains("SCENE_PERF_WARNING presentation/explore/sky_env.res:0 BINARY_SCENE_UNCHECKED")
 	assert_int(out.count("SCENE_PERF_CHECK RESULT:")).is_equal(1)
 	assert_str(out).not_contains("ERROR:")   # 검사기는 글만 읽는다 — 엔진 ERROR 줄이 나오면 예상 밖(DT-12)

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Hub" type="Node3D"]
+metadata/x = {
+"a": [Resource("res://modules/m/scripts/a.gd")]
+}

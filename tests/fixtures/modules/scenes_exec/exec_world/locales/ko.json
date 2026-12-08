@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "exec_world",
+  "messages": {
+    "exec_world.world.name": "Test Island",
+    "exec_world.world.description": "A security fixture.",
+    "exec_world.stage.s01.title": "One Step",
+    "exec_world.stage.s01.briefing": "Go!",
+    "exec_world.npc.npc_lumi.name": "Lumi",
+    "exec_world.npc.npc_lumi.idle.1": "Hi!",
+    "exec_world.mission.m01.title": "Walk",
+    "exec_world.mission.m01.intro.1": "Help?",
+    "exec_world.obj.obj_sequence.title": "In Order",
+    "exec_world.obj.obj_sequence.desc": "Blocks in order."
+  }
+}

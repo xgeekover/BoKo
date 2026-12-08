@@ -1,0 +1,9 @@
+[remap]
+
+importer="scene"
+type="PackedScene"
+
+[params]
+
+nodes/root_script=Resource("res://modules/sky_garden_min/scripts/root.gd")
+import_script/path=""

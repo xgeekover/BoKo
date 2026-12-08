@@ -16,6 +16,8 @@
     "alpha_world.mission.m01.title": "길 건너기",
     "alpha_world.mission.m01.intro.1": "도와줄래?",
     "alpha_world.obj.obj_sequence.title": "차례대로",
-    "alpha_world.obj.obj_sequence.desc": "블록을 차례대로 놓아요."
+    "alpha_world.obj.obj_sequence.desc": "블록을 차례대로 놓아요.",
+    "alpha_world.stage.s01.hint.1": "앞으로 가 봐요.",
+    "alpha_world.stage.s02.hint.1": "앞으로 가 봐요."
   }
 }

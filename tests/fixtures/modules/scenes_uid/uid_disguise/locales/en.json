@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "uid_disguise",
+  "messages": {
+    "uid_disguise.world.name": "Test Island",
+    "uid_disguise.world.description": "A security fixture.",
+    "uid_disguise.stage.s01.title": "One Step",
+    "uid_disguise.stage.s01.briefing": "Go!",
+    "uid_disguise.npc.npc_lumi.name": "Lumi",
+    "uid_disguise.npc.npc_lumi.idle.1": "Hi!",
+    "uid_disguise.mission.m01.title": "Walk",
+    "uid_disguise.mission.m01.intro.1": "Help?",
+    "uid_disguise.obj.obj_sequence.title": "In Order",
+    "uid_disguise.obj.obj_sequence.desc": "Blocks in order."
+  }
+}

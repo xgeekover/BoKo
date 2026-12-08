@@ -316,11 +316,17 @@ func _time_dup_locale(n: int) -> int:
 	var t0: int = Time.get_ticks_msec()
 	var rec := _run()
 	var ms: int = Time.get_ticks_msec() - t0
+	# P4(U-MS-19 — Queen D-074 Q-P4-13): 파일당 처음 200개 + "나머지 n개 생략" 경고 1줄. 검사 자체는 끝까지 돈다(시간은 그대로 선형)
 	var dups: int = 0
+	var omitted: int = -1
 	for i: ModuleIssue in rec.issues:
 		if i.code == &"JSON_DUPLICATE_KEY":
-			dups += 1
-	assert_int(dups).is_equal(n - 1)
+			if i.is_error():
+				dups += 1
+			else:
+				omitted = int(i.details.get("omitted", -1))
+	assert_int(dups).is_equal(ModuleValidator.MAX_LEX_ISSUES_PER_FILE)
+	assert_int(omitted).is_equal(n - 1 - ModuleValidator.MAX_LEX_ISSUES_PER_FILE)
 	return ms
 
 

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Hub" type="Node3D"]
+metadata/note = "line one
+[connection signal=\"ready\" from=\".\" to=\".\" method=\"queue_free\"]
+script = 1"

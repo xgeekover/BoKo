@@ -107,13 +107,125 @@ func _collect(dir: String, exts: PackedStringArray, recursive: bool, out: Packed
 			out.append(dir.path_join(entry))
 
 
-## 씬 검사(의존 목록 + 텍스트 — 로드 없음)는 P4(G10 씬 보안·SceneInspector, MODULE_SYSTEM §3.6.2). P1 부팅 검증은 부르지 않는다.
+## 모듈 씬이 의존해도 되는 공개 Core 경로(asset_keys `module_scene_dependency: true` — DATA_MODEL §1.6). 조립·CLI가 넣는다(P4-K)
+func set_public_scene_dependencies(paths: PackedStringArray) -> void:
+	_public_scene_deps = paths
+
+
+var _public_scene_deps: PackedStringArray = PackedStringArray()
+## 씬 규칙(B* 텍스트 검사용). null 이면 텍스트 규칙 판정을 하지 않는다(rule_issues에 B 단계만)
+var _script_rules: ModuleScriptRules = null
+
+
+## inspect_scene의 B* 텍스트 검사에 쓸 규칙(module_script_rules.json — 조립·CLI가 넣는다, P4-K)
+func set_script_rules(rules: ModuleScriptRules) -> void:
+	_script_rules = rules
+
+
+## 씬 검사 — **로드 없음**(MODULE_SYSTEM §3.6.2 ①·②, P4-K). 부팅·CLI 공통.
+##   B  : ResourceLoader.get_dependencies()(로드 없음) — uid를 먼저 풀어 실제 대상으로 판정(E-14): uid가 path와 다르거나 풀 수 없음·
+##        path 칸 uid 한 조각 = SECURITY_SCENE_UID_MISMATCH · 대상이 스크립트 = SECURITY_SCENE_HAS_SCRIPT · 모듈 밖(공개 Core 경로 아님) =
+##        SECURITY_SCENE_EXTERNAL_DEPENDENCY · 대상 없음 = REF_SCENE_DEPENDENCY_MISSING · external 출처의 바이너리 =
+##        SECURITY_EXTERNAL_BINARY_RESOURCE(U-MS-20 — builtin 바이너리는 여기서 판정하지 않는다: FULL probe_scene이 유일한 규칙 검사)
+##   B* : 텍스트(.tscn·.tres)면 SceneTextScanner(set_script_rules가 있을 때) — details.stage = "B*"(릴리스 builtin 부팅은 검증기가 건너뛴다)
+## 결과 rule_issues(ModuleIssue, file = 모듈 루트 기준) · dependency_refs({uid, path, resolved}) · dependencies(실제 대상) ·
+## node_names·node_paths·node_types(텍스트에서) · has_script·script_paths. ok = 파일이 있고 읽혔다(문제가 있어도 true — 판정은 rule_issues)
 func inspect_scene(path: String) -> SceneInspection:
 	var s := SceneInspection.new()
-	s.ok = false
-	s.error = BokoError.make(&"not_implemented", "ResModuleSource.inspect_scene is implemented in Phase 4 (scene security)",
-			"", {"path": path})
+	if not _inside(path) or not (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
+		s.error = BokoError.make(&"REF_FILE_NOT_FOUND", "scene not found", "", {"path": path})
+		return s
+	var module_root: String = _module_root_of(path)
+	var rel: String = path.substr(module_root.length() + 1) if path.begins_with(module_root + "/") else path
+	var ext: String = path.get_extension().to_lower()
+	s.ok = true
+	if (ext == "scn" or ext == "res") and _trust_level != &"builtin":
+		s.rule_issues.append(ModuleIssue.error(&"SECURITY_EXTERNAL_BINARY_RESOURCE", rel, "$",
+				"binary resources are not allowed in external modules: %s" % rel, {"stage": "B"}))
+		return s   # 바이너리는 읽지도 의존을 풀지도 않는다
+	for dep: String in ResourceLoader.get_dependencies(path):
+		_judge_dependency(s, dep, path, module_root, rel)
+	if ext == "tscn" or ext == "tres":
+		var text: String = FileAccess.get_file_as_string(path)
+		var nodes: Dictionary = SceneTextScanner.read_nodes(text)
+		s.node_names = nodes["names"]
+		s.node_paths = nodes["paths"]
+		s.node_types = nodes["types"]
+		if _script_rules != null:
+			for si: SchemaIssue in SceneTextScanner.scan(rel, text, _script_rules):
+				var mi := ModuleIssue.error(si.code, rel, "$", si.message, si.details)
+				mi.line = si.line
+				if si.code == &"SECURITY_SCENE_HAS_SCRIPT":
+					s.has_script = true
+				s.rule_issues.append(mi)
 	return s
+
+
+func _judge_dependency(s: SceneInspection, dep: String, from_path: String, module_root: String, rel: String) -> void:
+	var parts: PackedStringArray = dep.split("::")
+	var uid_text: String = ""
+	var p: String = ""
+	var one_piece: bool = false
+	if parts.size() >= 3:
+		uid_text = parts[0]
+		p = parts[parts.size() - 1]
+	elif dep.begins_with("uid://"):
+		uid_text = dep
+		one_piece = true
+	else:
+		p = dep
+	if not p.is_empty() and not p.begins_with("res://") and not p.begins_with("user://"):
+		p = from_path.get_base_dir().path_join(p).simplify_path()
+	var resolved: String = ""
+	var uid_ok: bool = false
+	if not uid_text.is_empty() and uid_text.begins_with("uid://"):
+		var id: int = ResourceUID.text_to_id(uid_text)
+		if id != ResourceUID.INVALID_ID and ResourceUID.has_id(id):
+			resolved = ResourceUID.get_id_path(id)
+			uid_ok = true
+	# 사실 값(검증기 판정 입력 — D-082): path 칸에 uid를 적은 한 조각 꼴은 path = 그 글자, uid = ""(uid 칸이 없다)
+	s.dependency_refs.append({"uid": "" if one_piece else uid_text, "path": uid_text if one_piece else p, "resolved": resolved})
+	var target: String = resolved if uid_ok else p
+	if not uid_text.is_empty():
+		if one_piece:
+			s.rule_issues.append(ModuleIssue.error(&"SECURITY_SCENE_UID_MISMATCH", rel, "$",
+					"%s: ext_resource \"%s\" has uid %s that %s" % [rel, dep, uid_text,
+					"points to \"%s\"" % resolved if uid_ok else "cannot be resolved"],
+					{"uid": uid_text, "path": dep, "how": "points to \"%s\"" % resolved if uid_ok else "cannot be resolved",
+					"form": "path uid", "stage": "B"}))
+			if not uid_ok:
+				target = uid_text
+		elif not uid_ok:
+			s.rule_issues.append(ModuleIssue.error(&"SECURITY_SCENE_UID_MISMATCH", rel, "$",
+					"%s: ext_resource \"%s\" has uid %s that cannot be resolved" % [rel, p, uid_text],
+					{"uid": uid_text, "path": p, "how": "cannot be resolved", "stage": "B"}))
+		elif resolved != p or _trust_level != &"builtin":
+			# external 출처의 uid는 게임 uid 표에 있을 수 없다 — 풀리면 Core 파일을 가리키는 것(§3.6.2 ⑥)
+			s.rule_issues.append(ModuleIssue.error(&"SECURITY_SCENE_UID_MISMATCH", rel, "$",
+					"%s: ext_resource \"%s\" has uid %s that points to \"%s\"" % [rel, p, uid_text, resolved],
+					{"uid": uid_text, "path": p, "how": "points to \"%s\"" % resolved, "resolved": resolved, "stage": "B"}))
+	if target.is_empty():
+		return
+	s.dependencies.append(target)
+	var t_ext: String = target.get_extension().to_lower()
+	if t_ext == "gd" or t_ext == "gdc" or t_ext == "cs":
+		s.has_script = true
+		s.script_paths.append(target)
+		s.rule_issues.append(ModuleIssue.error(&"SECURITY_SCENE_HAS_SCRIPT", rel, "$", "%s references a script (%s)" % [rel, target],
+				{"how": "dependency", "dep": target, "stage": "B"}))
+	if not target.begins_with(module_root + "/") and not _public_scene_deps.has(target):
+		s.rule_issues.append(ModuleIssue.error(&"SECURITY_SCENE_EXTERNAL_DEPENDENCY", rel, "$",
+				"%s depends on \"%s\" outside the module" % [rel, target], {"dep": target, "stage": "B"}))
+	elif not ResourceLoader.exists(target) and not FileAccess.file_exists(target):
+		s.rule_issues.append(ModuleIssue.error(&"REF_SCENE_DEPENDENCY_MISSING", rel, "$",
+				"%s depends on missing \"%s\"" % [rel, target], {"dep": target, "stage": "B"}))
+
+
+## 모듈 루트 = 이 출처 루트 바로 아래 폴더(MODULE_SYSTEM §1.1)
+func _module_root_of(path: String) -> String:
+	var tail: String = path.substr(_root.length() + 1)
+	var first: String = tail.get_slice("/", 0)
+	return _root.path_join(first)
 
 
 ## 경로가 이 출처의 루트 안인가(`..` 마디 금지)
