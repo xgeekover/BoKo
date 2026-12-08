@@ -165,6 +165,7 @@ func test_remap_hidden_and_linked_files_are_rejected_before_import() -> void:
 		"modules/remap_script/scripts/.payload.gd": ["HIDDEN_FILE"],
 		"modules/remap_scene/scenes/hub.tscn.remap": ["REMAP_FILE"],
 		"modules/remap_scene/scenes/.evil.tscn": ["HIDDEN_FILE"],
+		"modules/hidden_marker/scenes/.gdignore": ["HIDDEN_FILE"],   # RA-09 — 엔진 표지도 모듈 안에선 금지
 	}
 	assert_dict(got).override_failure_message(out).is_equal(want)
 	# ② 변형 — 임시 루트(user://)

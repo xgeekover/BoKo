@@ -936,6 +936,8 @@ func test_remap_side_files_and_hidden_payloads_never_load() -> void:
 	var want: Dictionary = {
 		"remap_script": {"SECURITY_FORBIDDEN_FILE_TYPE": "scripts/intro.gd.remap", "FILE_BAD_NAME": "scripts/.payload.gd"},
 		"remap_scene": {"SECURITY_FORBIDDEN_FILE_TYPE": "scenes/hub.tscn.remap", "FILE_BAD_NAME": "scenes/.evil.tscn"},
+		# RA-09: 엔진 표지(.gdignore)도 모듈 안에서는 숨김 파일 — 예전 G0는 경고도 없이 건너뛰었다
+		"hidden_marker": {"FILE_BAD_NAME": "scenes/.gdignore"},
 	}
 	for mid: String in want.keys():
 		for prof2: String in ["release", "debug", "full"]:
@@ -978,7 +980,7 @@ func test_remap_side_files_and_hidden_payloads_never_load() -> void:
 		await p.open(self, {"platform": plat, "module_probe": boot_probe}, [REMAP_ROOT])
 		var s: AppServices = p.services()
 		assert_str(String(s.modules.get_record(&"remap_ok").report_status())).override_failure_message("debug=%s" % debug).is_equal("loaded")
-		for mid2: StringName in [&"remap_script", &"remap_scene"]:
+		for mid2: StringName in [&"remap_script", &"remap_scene", &"hidden_marker"]:
 			assert_str(String(s.modules.get_record(mid2).report_status())).override_failure_message("%s debug=%s" % [mid2, debug]) \
 					.is_equal("quarantined")
 			assert_bool(s.modules.is_available(mid2)).is_false()
