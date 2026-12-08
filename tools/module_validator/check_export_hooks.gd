@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 			if _phase == 1 and Time.get_ticks_msec() > _deadline_msec:
 				_finish("FAIL", "world_map_not_reached")
 		2:
-			var hosts: Array[Node] = get_tree().root.find_children("*", "HookHost", true, false)
+			var hosts: Array[Node] = get_parent().find_children("*", "HookHost", true, false)   # Autoload 부모 = 트리 뿌리(R-3)
 			if not hosts.is_empty() and bool(hosts[0].call(&"is_cutscene_playing")):
 				_host = hosts[0]
 				_report["fallback_at_start"] = bool(_host.call(&"is_cutscene_fallback"))
