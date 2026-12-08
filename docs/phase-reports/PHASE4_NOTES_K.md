@@ -122,6 +122,11 @@
 | `tools/ci/run_tests.sh --add <새 suite 4개 + 고친 시험 2개>` | `Overall Summary: 44 test cases | 0 errors | 0 failures` |
 | `tools/ci/run_ci.sh --phase 4`(커밋 `fa3011c`) | run `20261208T105012Z-fa3011c-qyrn` — 기존 시험 2개가 "P4-K 전" 단언으로 실패(V2·V5·V7) → N-K10 |
 | **`tools/ci/run_ci.sh --phase 4`(커밋 `7e0921e`, 깨끗한 트리)** | run **`20261208T110024Z-7e0921e-bevo`** — `CI_VERDICT RESULT: FAIL failed_checks=10` = M1~M7·S1(모듈 CLI 없음 — 정상) · R1 `required=645 missing=182`(다른 작업자 ID + 내 미작성 6) · R3 `not_executed=9 failed=0`(창 모드). 그 밖 V1~V11 · PI · L1 · T1 · R2 · R4 · R5 · G1 PASS. testcase **1119**(단계 1의 1078 + 41) · `required_tests.json` `failed = []` · 내 ID 중 `not_executed` 0 · `missing_in_source` = MT-080·081·082·092·093·188 |
+| `git merge --ff-only main`(Queen 결정 라운드 시작) | `02d0bc2`(P4-K·P4-M 병합)까지 빨리 감기 |
+| `tools/ci/run_tests.sh --add test_module_boot_fixtures.gd --add test_module_discovery.gd`(고치기 전 재현) | 4 실패 — alpha·beta `SECURITY_SCENE_FORBIDDEN_PROPERTY` 2개씩(빈 규칙) · 디버그 부팅 loaded 0 · MT-008 `L1 FORBIDDEN_IDENTIFIER` ×3 |
+| `tools/ci/run_ci.sh --phase 4`(커밋 `0178313` — 빈 규칙 거짓 양성 수정) | run `20261208T112437Z-0178313-kkk4` — M1~M7·S1 PASS(`stages_solved=12`, `checks=157`) · `failed = ['MT-008']`(P4-M 견본) · testcase 1258 · L1·T1·PI·V3·V6·V11 PASS → **병합 가능 지점** |
+| 계층 규칙 확인(CR-K4) | 제품 경로에 `GodotModuleProbe.without_text_gate()`를 일부러 넣음 → `LAYER_VIOLATION … R-15 without_text_gate` · `FAIL violations=1` → 지우고 `PASS violations=0 files=626` |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `f9f4d3b` — 결정 라운드 전부)** | run **`20261208T113950Z-f9f4d3b-bs92`** — M1~M7·S1 PASS · `failed = ['MT-008']`(P4-M 견본 — CR-K7) · testcase 1262 · 내 ID `missing_in_source` = MT-080·188만 · `not_executed` 0 · R4 656 · G1 깨끗 |
 | `python3 docs/_shared/review/r1/run_all.py > build/scratch/K/r1.log 2>&1; echo $?` | 중간 1회 1(REF-LINK — 메모의 타입 있는 배열 견본 글자를 마크다운 링크로 읽음 → 고침) → **0** `R1 ALL PASS` |
 | `python3 docs/_shared/review/r2/run_all.py > build/scratch/K/r2.log 2>&1; echo $?` | **0**(`r2/out` 변경 없음) |
 | `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/K/planned.json` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
