@@ -28,7 +28,8 @@ func resource_exists(path: String) -> bool:
 	return raw_file_exists(path)
 
 
-## dir 아래 파일(숨김 제외 — .import·.uid 옆 파일은 원본 트리에 있으면 준다), extensions가 비면 전부. 이름순
+## dir 아래 파일(**숨김 포함** — P4-FS RA-09: 건너뛰면 검증기 G0가 못 본 파일을 엔진이 로드할 수 있다 · .import·.uid·.remap 옆 파일은
+## 원본 트리에 있는 그대로), extensions가 비면 전부. 이름순 — 나열은 제품 ResModuleSource.raw_collect 와 같다
 func list_files(dir: String, extensions: PackedStringArray, recursive: bool) -> PackedStringArray:
 	var out := PackedStringArray()
 	var base: String = dir.trim_suffix("/")
@@ -37,18 +38,6 @@ func list_files(dir: String, extensions: PackedStringArray, recursive: bool) -> 
 	var exts := PackedStringArray()
 	for e: String in extensions:
 		exts.append(e.trim_prefix(".").to_lower())
-	_walk(base, exts, recursive, out)
+	ResModuleSource.raw_collect(base, exts, recursive, out, 0)
 	out.sort()
 	return out
-
-
-func _walk(dir: String, exts: PackedStringArray, recursive: bool, out: PackedStringArray) -> void:
-	for f: String in DirAccess.get_files_at(dir):
-		if f.begins_with("."):
-			continue
-		if exts.is_empty() or exts.has(f.get_extension().to_lower()):
-			out.append(dir.path_join(f))
-	if recursive:
-		for d: String in DirAccess.get_directories_at(dir):
-			if not d.begins_with("."):
-				_walk(dir.path_join(d), exts, recursive, out)

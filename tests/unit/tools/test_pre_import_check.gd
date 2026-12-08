@@ -148,3 +148,58 @@ func test_builtin_binary_is_a_warning_unless_it_carries_a_script() -> void:
 	assert_array(_violations(out).get("modules/bin_world/scenes/scripted.res", [])).is_equal(["BINARY_SCRIPT"])
 	assert_bool(_violations(out).has("modules/bin_world/scenes/plain.scn")).is_false()
 	SubprocessRunner.remove_tree(root)
+
+
+## RA-01 · RA-09(P4-FS — Queen D-086): 이 검사가 읽은 글과 엔진이 로드하는 글이 달라지는 파일 — `*.remap`(엔진은 load(p) 때 p.remap 의 path 를
+## 로드) · 숨김 이름(예전엔 조용히 건너뜀) · 심볼릭 링크(os.walk 는 링크 폴더를 따라가지 않는데 엔진·C2 는 따라간다)는 원본 트리에서 언제나 위반.
+## ① R-α 재현 그대로의 통과·거부 견본 쌍(tests/fixtures/modules_text/remap_repo — remap_ok 대조 · remap_script · remap_scene)
+## ② R-α가 안 해 본 변형: 대소문자 `.REMAP`(macOS 기본 파일 시스템은 대소문자 무시 — 엔진이 따른다) · 숨김 폴더 · 엔진 표지 `.gdignore` ·
+##    링크 폴더(그 안 `static` 을 예전 C0b가 못 봤다 — 실측) · 링크 파일 / 모듈 밖 자리 표시 `modules/.gitkeep` 은 위반 아님
+func test_remap_hidden_and_linked_files_are_rejected_before_import() -> void:
+	var res: Dictionary = _run(ProjectSettings.globalize_path("res://tests/fixtures/modules_text/remap_repo"))
+	var out: String = String(res["output"])
+	assert_int(int(res["exit"])).override_failure_message(out).is_equal(1)
+	var got: Dictionary = _violations(out)
+	var want: Dictionary = {
+		"modules/remap_script/scripts/intro.gd.remap": ["REMAP_FILE"],
+		"modules/remap_script/scripts/.payload.gd": ["HIDDEN_FILE"],
+		"modules/remap_scene/scenes/hub.tscn.remap": ["REMAP_FILE"],
+		"modules/remap_scene/scenes/.evil.tscn": ["HIDDEN_FILE"],
+	}
+	assert_dict(got).override_failure_message(out).is_equal(want)
+	# ② 변형 — 임시 루트(user://)
+	var root: String = SubprocessRunner.fresh_dir("boko_fs_pre_import/variants")
+	var mod: String = root.path_join("modules/var_world")
+	_write(root.path_join("modules/.gitkeep"), "")
+	_write(mod.path_join("manifest.json"), '{"scripts": [{"script_id": "a", "hook": "cutscene", "path": "scripts/a.gd"}]}')
+	_write(mod.path_join("scripts/a.gd"), "extends CutsceneHook\n")
+	_write(mod.path_join("scripts/a.gd.REMAP"), "[remap]\n\npath=\"res://elsewhere.gd\"\n")
+	_write(mod.path_join("scripts/.cache/p.gd"), "extends CutsceneHook\nstatic var y: int = 1\n")
+	_write(mod.path_join("scenes/.gdignore"), "")
+	var outside: String = root.path_join("outside")
+	_write(outside.path_join("a.gd"), "extends CutsceneHook\nstatic var y: int = 1\n")
+	_write(outside.path_join("world.json"), "{}")
+	var linked: String = root.path_join("modules/link_world")
+	_write(linked.path_join("manifest.json"), '{"scripts": [{"script_id": "a", "hook": "cutscene", "path": "scripts/a.gd"}]}')
+	var da: DirAccess = DirAccess.open(root)
+	assert_int(da.create_link(outside, linked.path_join("scripts"))).is_equal(OK)
+	assert_int(da.create_link(outside.path_join("world.json"), linked.path_join("world.json"))).is_equal(OK)
+	var out2: String = String(_run(root)["output"])
+	var got2: Dictionary = _violations(out2)
+	var want2: Dictionary = {
+		"modules/var_world/scripts/a.gd.REMAP": ["REMAP_FILE"],
+		"modules/var_world/scripts/.cache": ["HIDDEN_FILE"],
+		"modules/var_world/scenes/.gdignore": ["HIDDEN_FILE"],
+		"modules/link_world/scripts": ["SYMLINK"],
+		"modules/link_world/world.json": ["SYMLINK"],
+	}
+	assert_dict(got2).override_failure_message(out2).is_equal(want2)
+	# 정리: 링크를 먼저 지운다(링크 대상 폴더를 따라 지우지 않게) — 대상이 그대로인지 확인
+	assert_int(DirAccess.remove_absolute(linked.path_join("scripts"))).is_equal(OK)
+	assert_int(DirAccess.remove_absolute(linked.path_join("world.json"))).is_equal(OK)
+	assert_bool(FileAccess.file_exists(outside.path_join("a.gd"))).is_true()
+	for hidden: String in [mod.path_join("scripts/.cache/p.gd"), mod.path_join("scenes/.gdignore"), root.path_join("modules/.gitkeep")]:
+		DirAccess.remove_absolute(hidden)
+	DirAccess.remove_absolute(mod.path_join("scripts/.cache"))
+	SubprocessRunner.remove_tree(root)
+	assert_bool(DirAccess.dir_exists_absolute(root)).override_failure_message("temp root left behind").is_false()

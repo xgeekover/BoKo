@@ -4,10 +4,17 @@ extends RefCounted
 ## **순서를 바꾸지 않는다**(BRIEF §8 B2 — `load()`만 해도 정적 초기화가 돈다. 텍스트 검사가 먼저다):
 ##   ① trust_level == builtin(아니면 load()를 부르지 않는다 — S-1·H-1)
 ##   ② 선언 확인: decl 있음 · decl.hook == expected_hook(종류가 다르면 S-7 위반 — 로드 안 함)
-##   ③ 경로: `scripts/` 아래 `.gd`, `..`·절대·`res://`·`user://`·역슬래시 없음, 합친 경로가 module_root 안(S-3)
-##   ④ 원본 텍스트를 읽어 ScriptSourceScanner.scan(text, rules)(S-4 — 텍스트만). 위반이 하나라도 있으면 load 안 함
-##   ⑤ 그 뒤에만 load() → GDScript · is_abstract() == false · can_instantiate() · get_base_script() 사슬에 rules.hook_bases[종류] 경로(S-5·S-6)
+##   ③ 경로: `scripts/` 아래 `.gd`, `..`·절대·`res://`·`user://`·역슬래시·**숨김(점으로 시작) 마디** 없음, 합친 경로가 module_root 안(S-3)
+##   ③-1 (P4-FS — RA-01) `<path>.remap` 이 있으면: 원본 트리 = 거부(엔진은 그 path 의 **다른 파일**을 로드한다 — 검사한 글 ≠ 로드할 글) ·
+##        내보낸 빌드 = 내보내기 도구의 꼴(`x.gdc`)일 때만(ModuleRemapRules)
+##   ④ 원본 텍스트를 읽어 ScriptSourceScanner.scan(text, rules)(S-4 — 텍스트만). 위반이 하나라도 있으면 load 안 함.
+##      (P4-FS — RA-03, MODULE_SYSTEM §3.6.1 그대로) **내보낸 빌드**에서 원문이 없으면(`.gd` 대신 `.gdc` + 내보내기 `.remap`) 런타임 S-4를
+##      건너뛰고 CI 보증(C0b·C5 FULL)에 기댄다 — 원문이 있으면 검사한다. 원본 트리에서 원문이 없으면 거부(source_unreadable)
+##   ⑤ 그 뒤에만 load() → GDScript · is_abstract() == false · can_instantiate() · get_base_script() 사슬에 rules.hook_bases[종류] 경로(S-5·S-6 —
+##      내보낸 빌드도 그대로)
 ##   ⑥ new() → ModuleScriptHook이고 get_hook_kind() == expected_hook
+## 내보낸 빌드 판별 = res://project.godot 없음(PCK에는 project.binary 만 — 실측). ⑤·⑥(멤버 초기화식이 도는 new() 포함)은 HookHost가
+## 시간·오류 계측(_guard) 안에서 부른다(RA-02).
 ## 실패 사유는 last_failure()(code = 아래 FAIL_* — HookHost가 HOOK_LOAD_FAILED로 보고하고 그 script_id를 이번 실행 동안 다시 시도하지 않는다).
 ## 스캐너는 생성자에서 바꿀 수 있다(시험 — 가짜 스캐너 결과로 "거부되면 로드 안 함"을 본다. 기본 = ScriptSourceScanner.scan, P4-K 본문).
 ## 같은 경로의 스크립트 리소스는 한 번만 검사·로드해 캐시한다(world 범위 — HookHost.release_all이 clear_cache). 인스턴스는 부를 때마다 새로.
@@ -22,7 +29,9 @@ const FAIL_NOT_BUILTIN: StringName = &"not_builtin"
 const FAIL_NO_DECL: StringName = &"no_declaration"
 const FAIL_HOOK_MISMATCH: StringName = &"hook_mismatch"
 const FAIL_BAD_PATH: StringName = &"bad_path"
+const FAIL_REMAPPED: StringName = &"remapped"
 const FAIL_NO_SOURCE: StringName = &"source_unreadable"
+const PROJECT_FILE: String = "res://project.godot"
 const FAIL_SCAN: StringName = &"scan_rejected"
 const FAIL_NO_RULES: StringName = &"no_script_rules"
 const FAIL_LOAD: StringName = &"load_failed"
@@ -37,6 +46,7 @@ var _scanner: Callable = Callable()                # (text: String, rules: Modul
 var _cache: Dictionary = {}                         # res 경로 → GDScript(검사 통과)
 var _loaded_paths: PackedStringArray = PackedStringArray()   # load()를 실제로 부른 경로(시험·진단)
 var _scanned_paths: PackedStringArray = PackedStringArray()  # 텍스트 검사를 한 경로
+var _ci_trusted_paths: PackedStringArray = PackedStringArray()   # 내보낸 빌드에서 원문이 없어 런타임 S-4를 건너뛴 경로(RA-03)
 var _last_failure: Dictionary = {}
 
 
@@ -100,6 +110,26 @@ func get_scanned_paths() -> PackedStringArray:
 	return _scanned_paths.duplicate()
 
 
+## 내보낸 빌드에서 원문 없이(CI 보증) 로드한 경로 — 원본 트리에서는 늘 비어 있다
+func get_ci_trusted_paths() -> PackedStringArray:
+	return _ci_trusted_paths.duplicate()
+
+
+## 내보낸 빌드(PCK)인가 — res://project.godot 가 없다(원본 트리·편집기·CI는 있다). OS.has_feature 는 계층 규칙상 platform 밖에서 쓰지 않는다
+static func is_exported_build() -> bool:
+	return not FileAccess.file_exists(PROJECT_FILE)
+
+
+## 원문 정책(P4-FS — RA-03, MODULE_SYSTEM §3.6.1): &"scan" = 원문을 S-4로 검사 · &"ci_trusted" = 내보낸 빌드 + 원문 없음 + 내보내기
+## remap 있음(런타임 S-4 생략 — CI 보증) · &"reject" = 그 밖(원본 트리에서 원문이 없으면 언제나)
+static func source_policy(source_exists: bool, exported_build: bool, exporter_remap: bool) -> StringName:
+	if source_exists:
+		return &"scan"
+	if exported_build and exporter_remap:
+		return &"ci_trusted"
+	return &"reject"
+
+
 ## 월드를 떠날 때(world 범위 캐시 — MODULE_SYSTEM §6.2)
 func clear_cache() -> void:
 	_cache.clear()
@@ -112,7 +142,7 @@ static func resolve_path(module_root: String, rel: String) -> String:
 	if rel.contains("\\") or rel.contains("://") or rel.begins_with("/") or rel.contains(":"):
 		return ""
 	for part: String in rel.split("/"):
-		if part == "" or part == "." or part == "..":
+		if part == "" or part.begins_with("."):   # 빈 조각 · `.` · `..` · 숨김 이름(RA-09 — 모듈 안 숨김 파일 금지)
 			return ""
 	var root: String = module_root.trim_suffix("/")
 	var full: String = (root + "/" + rel).simplify_path()
@@ -130,20 +160,37 @@ func _checked_load(path: String, sid: String, expected_hook: StringName) -> GDSc
 	if base_path == "":
 		_fail(FAIL_NO_RULES, sid, path, "no hook base for %s" % String(expected_hook))
 		return null
-	if not FileAccess.file_exists(path):
-		_fail(FAIL_NO_SOURCE, sid, path, "script source not found")
-		return null
-	var text: String = FileAccess.get_file_as_string(path)
-	if text == "" or text.length() > MAX_SOURCE_BYTES:
-		_fail(FAIL_NO_SOURCE, sid, path, "script source empty or too large")
-		return null
-	_scanned_paths.append(path)
-	var issues: Array[SchemaIssue] = _scan(text)
-	if not issues.is_empty():
-		var first: SchemaIssue = issues[0]
-		_fail(FAIL_SCAN, sid, path, "static check rejected the script (%d issues, first %s line %d)" % [issues.size(),
-				String(first.code), first.line])
-		return null
+	# ③-1 옆 `.remap`(RA-01): 원본 트리 = 거부 · 내보낸 빌드 = 내보내기 꼴만
+	var exported: bool = is_exported_build()
+	var remap_path: String = path + ".remap"
+	var has_remap: bool = FileAccess.file_exists(remap_path)
+	if has_remap:
+		var why: String = ModuleRemapRules.problem(path, FileAccess.get_file_as_string(remap_path), exported)
+		if not why.is_empty():
+			_fail(FAIL_REMAPPED, sid, path, why)
+			return null
+	# ④ 원문 정책(RA-03 — MODULE_SYSTEM §3.6.1): 있으면 S-4 · 내보낸 빌드에서 없으면 CI 보증 · 그 밖 거부
+	match source_policy(FileAccess.file_exists(path), exported, has_remap):
+		&"scan":
+			var text: String = FileAccess.get_file_as_string(path)
+			if text == "" or text.length() > MAX_SOURCE_BYTES:
+				_fail(FAIL_NO_SOURCE, sid, path, "script source empty or too large")
+				return null
+			_scanned_paths.append(path)
+			var issues: Array[SchemaIssue] = _scan(text)
+			if not issues.is_empty():
+				var first: SchemaIssue = issues[0]
+				_fail(FAIL_SCAN, sid, path, "static check rejected the script (%d issues, first %s line %d)" % [issues.size(),
+						String(first.code), first.line])
+				return null
+		&"ci_trusted":
+			_ci_trusted_paths.append(path)
+			if _logger != null:
+				_logger.info(LOG_CATEGORY, "exported build: script source not shipped — runtime S-4 skipped (CI guarantee)",
+						{"script_id": sid, "path": path})
+		_:
+			_fail(FAIL_NO_SOURCE, sid, path, "script source not found")
+			return null
 	# ⑤ 여기서 처음으로 로드한다(위 ①~④를 모두 통과했다)
 	_loaded_paths.append(path)
 	var res: Resource = load(path)

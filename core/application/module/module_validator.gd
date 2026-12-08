@@ -28,8 +28,10 @@ const DIR_EXTS: Dictionary = {
 	"scripts": ["gd"],
 }
 const SIDECAR_EXTS: Array[String] = ["import", "uid"]
+## `remap`(P4-FS — RA-01, Queen D-086): 엔진은 load(p) 때 `p.remap` 의 path 로 **다른 파일**을 로드한다 — 원본 트리에서는 언제나 금지.
+## (내보낸 빌드의 `.remap` 은 내보내기 도구가 만든 것이고 ResourceLoader.list_directory 가 원래 이름에 합쳐 보여 주므로 여기 오지 않는다.)
 const FORBIDDEN_EXTS: Array[String] = ["cs", "gdextension", "gdnlib", "dll", "so", "dylib", "framework", "exe", "app", "bat", "cmd",
-		"sh", "ps1", "py", "js", "pck", "zip", "gdc", "gdshader", "gdshaderinc", "shader"]
+		"sh", "ps1", "py", "js", "pck", "zip", "gdc", "gdshader", "gdshaderinc", "shader", "remap"]
 const SCENE_FILE_EXTS: Array[String] = ["tscn", "scn", "tres", "res"]
 const TEXT_SCENE_EXTS: Array[String] = ["tscn", "tres"]
 const PROBE_SCENE_EXTS: Array[String] = ["tscn", "scn", "glb", "gltf"]
@@ -275,10 +277,12 @@ func _validate(run: _Run) -> void:
 	if run.should_stop() or not run.opts.is_full():
 		return
 	# ---- FULL: F1 씬 로드·마커 · F2 훅 스크립트 로드 · F3 기준 해답 · F4 ----
+	# F1·F2는 로드한다(= 코드가 돌 수 있다) — G0이 숨김·`.remap`·금지 파일을 찾은 모듈은 로드하지 않는다(검사한 글 ≠ 로드할 글, RA-01)
 	_check_imports(run)
-	if run.opts.inspect_scenes and _probe != null and rec.trust_level == &"builtin":
+	var may_load: bool = _probe != null and rec.trust_level == &"builtin" and not run.unsafe_inventory
+	if run.opts.inspect_scenes and may_load:
 		_probe_scenes(run, manifest, world, stages)
-	if run.opts.probe_scripts and _probe != null and rec.trust_level == &"builtin":
+	if run.opts.probe_scripts and may_load:
 		_probe_hook_scripts(run, manifest)
 	if run.opts.solve and _solutions != null:
 		_solve_stages(run, manifest, stages)
@@ -658,40 +662,44 @@ func _check_missions(run: _Run, manifest: ModuleManifest, world: WorldDefinition
 # ================================================================================================ P4-M
 # ---- G0 인벤토리(MODULE_SYSTEM §2.1·§3.4.2) ----
 ## 모듈 안 파일 목록(list_files — 로드 없음)에 이름 규칙·대소문자 충돌·금지 파일·자리 규칙·고아 스테이지·선언 안 한 로케일·S-1·S-2·
-## external 바이너리·파일 수 상한. 숨김(점으로 시작) 마디는 건너뛴다. Godot 옆 파일(.import·.uid)은 원본 파일의 자리 규칙을 따른다.
+## external 바이너리·파일 수 상한. Godot 옆 파일(.import·.uid)은 원본 파일의 자리 규칙을 따른다.
+## (P4-FS — RA-01·RA-09, Queen D-086) 숨김(점으로 시작 — 엔진 표지 `.gdignore` 포함) 마디는 더 이상 건너뛰지 않는다: 이름 규칙 위반
+## FILE_BAD_NAME(오류)으로 적고 그 파일은 모듈 파일 목록(run.files)에서 뺀다. `.remap` = SECURITY_FORBIDDEN_FILE_TYPE(FORBIDDEN_EXTS).
+## 둘 중 하나라도 있으면 FULL의 로드 검사(F1 씬·F2 훅 — 로드 = 코드 실행)를 하지 않는다(run.unsafe_inventory).
 func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
-	var files: PackedStringArray = PackedStringArray()
+	var listed: PackedStringArray = PackedStringArray()
 	for abs_path: String in run.source.list_files(run.rec.root, PackedStringArray(), true):
 		var rel: String = _rel(run, abs_path)
 		if rel.is_empty():
 			continue
-		files.append(rel)
-	files.sort()
+		listed.append(rel)
+	listed.sort()
+	var files: PackedStringArray = PackedStringArray()
+	for rel0: String in listed:
+		if not _has_hidden_segment(rel0):
+			files.append(rel0)
 	run.files = files
-	if files.size() > MAX_FILES:
-		run.add(&"error", &"SIZE_TOO_MANY_FILES", "", "$", "module has %d files (limit %d)" % [files.size(), MAX_FILES],
-				{"count": files.size(), "limit": MAX_FILES})
+	if listed.size() > MAX_FILES:
+		run.add(&"error", &"SIZE_TOO_MANY_FILES", "", "$", "module has %d files (limit %d)" % [listed.size(), MAX_FILES],
+				{"count": listed.size(), "limit": MAX_FILES})
 	var declared_scripts: Dictionary = {}
 	for d: ModuleScriptDecl in manifest.scripts:
 		declared_scripts[d.path] = true
 	var bad_names: Dictionary = {}
 	var lower_seen: Dictionary = {}   # "dir|lower" → 원래 이름
 	var builtin: bool = run.rec.trust_level == &"builtin"
-	for rel: String in files:
+	for rel: String in listed:
 		var segs: PackedStringArray = rel.split("/")
-		var hidden: bool = false
-		for seg: String in segs:
-			if seg.begins_with("."):
-				hidden = true
-		if hidden:
-			continue
+		var hidden: bool = _has_hidden_segment(rel)
 		var prefix: String = ""
 		for seg2: String in segs:
 			var here: String = prefix + seg2
 			if not _is_file_name(seg2) and not bad_names.has(here):
 				bad_names[here] = true
-				run.add(&"error", &"FILE_BAD_NAME", here, "$", "file name \"%s\" must match ^[a-z0-9_][a-z0-9_.-]*$" % seg2,
-						{"name": seg2})
+				var details: Dictionary = {"name": seg2}
+				if seg2.begins_with("."):
+					details["hidden"] = true   # 숨김 이름 — 모든 검사기가 건너뛰던 자리(RA-09)
+				run.add(&"error", &"FILE_BAD_NAME", here, "$", "file name \"%s\" must match ^[a-z0-9_][a-z0-9_.-]*$" % seg2, details)
 			var lk: String = prefix + "|" + seg2.to_lower()
 			if lower_seen.has(lk) and String(lower_seen[lk]) != seg2:
 				var other: String = lower_seen[lk]
@@ -702,6 +710,9 @@ func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
 			else:
 				lower_seen[lk] = seg2
 			prefix = here + "/"
+		if hidden:
+			run.unsafe_inventory = true
+			continue   # 이름 위반으로 적었다 — 자리·종류 규칙은 모듈 파일(run.files)에만
 		var ext: String = rel.get_extension().to_lower()
 		var base_rel: String = rel.get_basename() if SIDECAR_EXTS.has(ext) else rel
 		var base_ext: String = base_rel.get_extension().to_lower()
@@ -711,6 +722,7 @@ func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
 				forbidden = true
 		if forbidden:
 			run.add(&"error", &"SECURITY_FORBIDDEN_FILE_TYPE", rel, "$", "forbidden file type: %s" % rel, {"path": rel})
+			run.unsafe_inventory = true
 			continue
 		if base_ext == "gd":
 			if not base_rel.begins_with(ModuleScriptDecl.SCRIPTS_DIR):
@@ -757,6 +769,14 @@ func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
 func _unexpected(run: _Run, rel: String, where: String) -> void:
 	run.add(&"warning", &"FILE_UNEXPECTED", rel, "$", "\"%s\" is not allowed in %s and is ignored" % [rel, where],
 			{"path": rel, "dir": where})
+
+
+## 경로 마디 중 하나라도 점으로 시작(숨김 — `.gdignore`·`.payload.gd`·`.cache/…`)
+static func _has_hidden_segment(rel: String) -> bool:
+	for seg: String in rel.split("/"):
+		if seg.begins_with("."):
+			return true
+	return false
 
 
 static func _is_file_name(name: String) -> bool:
@@ -1485,6 +1505,7 @@ class _Run:
 	var bad_stages: Dictionary = {}                  # G7 오류가 있는 stage_id → true(F3 건너뜀)
 	var bad_scenes: Dictionary = {}                  # G10 오류가 있는 씬 rel → true(F1 로드 안 함 — P-9)
 	var bad_scripts: Dictionary = {}                 # S-4 오류가 있는 스크립트 rel → true(F2 로드 안 함)
+	var unsafe_inventory: bool = false               # G0에 숨김·`.remap`·금지 파일 — F1·F2 로드 검사를 하지 않는다(RA-01, P4-FS)
 	var hook_literals: Array[Dictionary] = []        # (F) 훅 소스의 <module_id>. 문자열 {key, file}
 	var expected_engine_errors: int = 0              # F1·F2 로드 중 엔진 오류(모듈 문제 — I-8 계수에서 뺀다)
 

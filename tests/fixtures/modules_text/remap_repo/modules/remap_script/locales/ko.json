@@ -1,0 +1,23 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "remap_script",
+  "messages": {
+    "remap_script.world.name": "로보 공장섬",
+    "remap_script.world.description": "같은 일을 박자 맞춰 되풀이해 봐!",
+    "remap_script.world.tagline": "하나-둘, 되풀이!",
+    "remap_script.npc.npc_otto.name": "오토",
+    "remap_script.npc.npc_otto.idle.1": "하나-둘! 공장은 박자가 중요해.",
+    "remap_script.mission.m01.title": "공장을 깨워라",
+    "remap_script.mission.m01.intro.1": "하나-둘! 멈춘 기계를 박자에 맞춰 깨워 줘!",
+    "remap_script.mission.m01.outro.1": "공장이 깨어났어! 하나-둘!",
+    "remap_script.obj.obj_repeat.title": "N번 반복하기",
+    "remap_script.obj.obj_repeat.desc": "같은 블록을 정한 횟수만큼 되풀이해요.",
+    "remap_script.stage.s01.title": "생산 라인 깨우기",
+    "remap_script.stage.s01.briefing": "똑같은 일을 네 번!",
+    "remap_script.stage.s01.success": "기계가 모두 깨어났어!",
+    "remap_script.stage.s01.hint.1": "→",
+    "remap_script.npc.lumi.hello": "안녕! {count}"
+  }
+}
