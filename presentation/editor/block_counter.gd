@@ -6,6 +6,10 @@ extends Container
 ##   normal  = 흰 칩 · near(≥ 80 %) = 색 변화 없이 막대만 채움 · reached(= max) = 주황 테두리 + 자물쇠 ·
 ##   over(> max — 초안 복원 등) = 주황 채움 + "!"
 ## 누를 수 없다(정보 칩) — 툴팁은 "숫자는 블록으로 안 세"(K-15).
+## (P4-R — Queen D-079 D-Q1) **폭 상한**: 머리줄이 칩에 줄 수 있는 폭(set_max_width — ProgramAreaView가 영역 안쪽 폭 − 기록하기·↶·↷·간격으로 잰다)보다
+##   글자 꼴("블록 7/12")이 넓으면 🧩 + 숫자 꼴("7/12" — 말 없음, 언어와 상관없는 폭 · 그래도 넘으면 🧩 없이 숫자만)로 바꾼다(UI_UX_SPEC §5.8
+##   칩 그림 `🧩 7 / 12`). 번역 문장이 길어져도
+##   (의사 로케일 xx 1.4배) 칩이 머리줄을 넓혀 ↶·↷를 영역 밖으로 밀지 않는다. 상한이 없거나(≤ 0) 글자 꼴이 들어가면 지금까지와 같다.
 
 const NEAR_RATIO: float = 0.8
 const MAX_CELLS: int = 20
@@ -14,6 +18,8 @@ const BAR_H: float = 6.0
 var used: int = 0
 var max_blocks: Variant = null
 var reduce_motion: bool = false
+var max_width: float = -1.0       # 머리줄이 줄 수 있는 폭(≤ 0 = 상한 없음) — 넘으면 숫자 꼴(D-Q1)
+var _numbers_only: bool = false   # 지금 🧩 + 숫자 꼴인가
 var _count: LocText = null
 var _plain: Label = null
 var _icon: Control = null
@@ -35,6 +41,7 @@ func _init() -> void:
 	_count.add_theme_font_size_override(&"font_size", UiTokens.FONT_BODY)
 	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_count.minimum_size_changed.connect(_refresh_form)    # 언어·글자 크기가 바뀌면 글자 꼴 폭이 바뀐다 → 꼴 다시 고르기
 	add_child(_count)
 	_plain = BlockView.plain_label("0", UiTokens.INK, UiTokens.FONT_BODY)
 	add_child(_plain)
@@ -49,19 +56,55 @@ func set_counts(p_used: int, p_max: Variant) -> void:
 	used = p_used
 	max_blocks = p_max
 	var has_max: bool = p_max != null
-	_count.visible = true
-	_plain.visible = false
-	_icon.visible = not has_max
 	if has_max:
 		_count.set_key("core.ui.block_count", {"used": used, "max": int(p_max)})
+		_plain.text = "%d/%d" % [used, int(p_max)]
 	else:
 		_count.set_key("core.editor.counter.plain", {"used": used})
+		_plain.text = "%d" % used
 	var st: StringName = state()
 	_lock.visible = st == &"reached"
 	_bang.visible = st == &"over"
+	_refresh_form()
+	queue_redraw()
+
+
+## (D-Q1) 머리줄이 이 칩에 줄 수 있는 폭. ≤ 0 = 상한 없음
+func set_max_width(width: float) -> void:
+	if is_equal_approx(width, max_width):
+		return
+	max_width = width
+	_refresh_form()
+
+
+## 지금 🧩 + 숫자 꼴인가(시험·진단)
+func is_numbers_only() -> bool:
+	return _numbers_only
+
+
+## 글자 꼴의 폭(시험·진단 — 상한과 비교하는 값): 여백 + (한도 없음이면 🧩) + 글 + 자물쇠·"!"
+func text_form_width() -> float:
+	var w: float = 24.0
+	if max_blocks == null:
+		w += _icon.get_combined_minimum_size().x + 6.0
+	w += _count.get_combined_minimum_size().x + 6.0
+	for c: Control in [_lock, _bang]:
+		if c.visible:
+			w += c.get_combined_minimum_size().x + 6.0
+	return w
+
+
+## 꼴 고르기: 상한 안이면 글자 꼴(한도 있음 = 글 + 칸 막대 · 없음 = 🧩 + 글), 넘으면 🧩 + 숫자, 그래도 넘으면 숫자만(자물쇠·"!"·칸 막대·
+## 툴팁은 그대로 — 상태는 색만이 아니라 모양으로 남는다)
+func _refresh_form() -> void:
+	_numbers_only = max_width > 0.0 and text_form_width() > max_width
+	_count.visible = not _numbers_only
+	_plain.visible = _numbers_only
+	_icon.visible = _numbers_only or max_blocks == null
+	if _numbers_only and _min_width() > max_width:
+		_icon.visible = false
 	update_minimum_size()
 	queue_sort()
-	queue_redraw()
 
 
 ## normal · near · reached · over
@@ -105,13 +148,18 @@ func _kids() -> Array[Control]:
 
 
 func _get_minimum_size() -> Vector2:
-	var w: float = 24.0
 	var h: float = 0.0
 	for c: Control in _kids():
-		var s: Vector2 = c.get_combined_minimum_size()
-		w += s.x + 6.0
-		h = maxf(h, s.y)
-	return Vector2(w, maxf(56.0, h + 8.0 + BAR_H + 4.0))
+		h = maxf(h, c.get_combined_minimum_size().y)
+	return Vector2(_min_width(), maxf(56.0, h + 8.0 + BAR_H + 4.0))
+
+
+## 지금 보이는 조각으로 잰 폭(_get_minimum_size와 같은 셈)
+func _min_width() -> float:
+	var w: float = 24.0
+	for c: Control in _kids():
+		w += c.get_combined_minimum_size().x + 6.0
+	return w
 
 
 func _notification(what: int) -> void:

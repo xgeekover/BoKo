@@ -105,6 +105,13 @@
     { "key": "core.sfx.success_1", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI10.ogg" },
     { "key": "core.sfx.success_2", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI02.ogg" },
     { "key": "core.sfx.success_3", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_STEEL02.ogg" },
-    { "key": "core.sfx.fail", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI05.ogg" }
+    { "key": "core.sfx.fail", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_music_jingles/jingles_PIZZI05.ogg" },
+    { "key": "core.sfx.block_pick", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/pluck_001.ogg" },
+    { "key": "core.sfx.block_snap", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/drop_002.ogg" },
+    { "key": "core.sfx.block_reject", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/bong_001.ogg" },
+    { "key": "core.sfx.block_delete", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/minimize_009.ogg" },
+    { "key": "core.sfx.param_change", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/tick_002.ogg" },
+    { "key": "core.sfx.rewind", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/back_002.ogg" },
+    { "key": "core.sfx.star", "kind": "sfx", "source": "res://assets/audio/sfx/kenney_interface_sounds/glass_002.ogg" }
   ]
 }

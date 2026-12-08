@@ -30,6 +30,9 @@ signal instant_requested(program: ProgramModel)
 signal record_toggled(enabled: bool)
 ## ⋯ → 「모두 지우기」를 고름(확인 대화 상자는 화면 루트 — UIManager. 확인되면 clear_program)
 signal clear_requested()
+## (P4-R) 편집기 소리 신호(GAME_DESIGN §10.2 — 화면의 EditorSfx가 소리 키로 바꾼다): pick 집기 · snap 끼움(탭 추가 포함) · reject 놓을 수 없음·한도 ·
+## delete 빼기 · param 숫자 바꾸기 · undo 되돌리기·다시하기. 시각 반응이 언제나 함께 있다(소리 없이도 안다 — REQ-UI-806)
+signal sfx_cue(kind: StringName)
 
 const REGULAR_MIN := Vector2(1760.0, 900.0)
 const FLY_SEC: float = 0.25          # 탭 추가 — 팔레트에서 커서 자리까지 날아감(§5.2)
@@ -942,6 +945,7 @@ func _start_drag(at: Vector2) -> void:
 	ghost.name = "Ghost"
 	ghost.modulate = Color(1, 1, 1, 0.92)
 	_layer.add_child(ghost)
+	sfx_cue.emit(&"pick")
 	var origin: Rect2 = _rect_of(p) if from_palette else _rect_of(_ctx.views[p.node_id] as BlockView)
 	var grab: Vector2 = (_press["pos"] as Vector2) - origin.position
 	if from_palette:
@@ -1123,6 +1127,8 @@ func _after_remove(before: int, where: Rect2) -> void:
 	if _selected_id != "" and _program.find_node(_selected_id) == null:
 		_selected_id = ""
 	var removed: int = before - block_count()
+	if removed >= 1:
+		sfx_cue.emit(&"delete")
 	if removed >= 2:
 		_show_bubble("core.ui.toast.removed", where, &"undo", BUBBLE_SEC * 1.6, {"count": removed})
 
@@ -1135,6 +1141,7 @@ func _fly_in(node_id: String, from: Rect2) -> void:
 	var v: BlockView = block_view(node_id)
 	if v == null:
 		return
+	sfx_cue.emit(&"snap")                                   # 탭으로 넣기도 끼움 소리(GAME_DESIGN §10.2 "탭 추가 포함")
 	if _reduce_motion:
 		_flash(v)
 		return
@@ -1184,6 +1191,7 @@ func _snap(node_id: String) -> void:
 	var v: BlockView = block_view(node_id)
 	if v == null:
 		return
+	sfx_cue.emit(&"snap")
 	if _reduce_motion:
 		_flash(v)
 		return
@@ -1493,6 +1501,8 @@ func _on_popover_value(value: int) -> void:
 			"popover:%d:%s:%s" % [_popover_session, popover.node_id, String(popover.param)]))
 	if not r.ok:
 		_refuse_code(r.error.code, popover.panel_rect())
+	else:
+		sfx_cue.emit(&"param")
 
 
 func _on_popover_closed() -> void:
@@ -1594,6 +1604,7 @@ func _on_header_action(action: StringName) -> void:
 
 
 func _flash_changed() -> void:
+	sfx_cue.emit(&"undo")
 	if _ctx == null:
 		return
 	for v: Variant in _ctx.views.values():
@@ -2154,7 +2165,8 @@ func _on_bubble_button() -> void:
 	if a == &"stop":
 		stop_requested.emit()
 	elif a == &"undo" and _program != null:
-		_program.undo()
+		if _program.undo():
+			sfx_cue.emit(&"undo")
 
 
 func _notice_locked(near: Rect2) -> void:
@@ -2162,6 +2174,7 @@ func _notice_locked(near: Rect2) -> void:
 
 
 func _refuse(key: String, near: Rect2, code: StringName) -> void:
+	sfx_cue.emit(&"reject")
 	if key.is_empty():
 		key = "core.ui.palette.limit_reached"
 	_show_bubble(key, near, &"", BUBBLE_SEC)

@@ -50,6 +50,10 @@
     "core.editor.menu.clear_all": "Clear all",
     "core.editor.loop.of": "{i}/{n}",
     "core.editor.loop.nth": "#{n}",
-    "core.editor.counter.plain": "Blocks {used}"
+    "core.editor.counter.plain": "Blocks {used}",
+    "core.editor.new_block.title": "New block!",
+    "core.editor.new_block.ok": "Got it!",
+    "core.editor.coach.next": "Next",
+    "core.editor.coach.step_first": "Each Step press moves Boko one step."
   }
 }

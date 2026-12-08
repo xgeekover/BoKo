@@ -34,6 +34,14 @@ const SFX_TABLE: Dictionary = {
 	&"core.sfx.success_2": {"volume_db": 0.0},       # −3.88 → −7.8
 	&"core.sfx.success_3": {"volume_db": -2.5, "start_sec": 0.005},   # −0.80 → −7.2 · 앞 약 20 ms가 출력 −40 dBFS 언저리 → 5 ms 건너뜀
 	&"core.sfx.fail": {"volume_db": 0.0},            # −5.58 → −9.5
+	# (P4-R 단계 3) 편집기·보상 소리 — Kenney Interface Sounds(CC0). 출력 피크 = test_sfx_levels가 0 dB에서 잰 값 + 이 값
+	&"core.sfx.block_pick": {"volume_db": -4.0},     # 0 dB에서 −3.45 → −7.45
+	&"core.sfx.block_snap": {"volume_db": -2.5},     # −4.93 → −7.43
+	&"core.sfx.block_reject": {"volume_db": -2.5},   # −4.77 → −7.27
+	&"core.sfx.block_delete": {"volume_db": -2.5, "start_sec": 0.03},   # −4.80 → −7.30 · 이 음량에서 앞 약 42 ms가 출력 −40 dBFS 아래 → 30 ms 건너뜀
+	&"core.sfx.param_change": {"volume_db": -2.0},   # −5.08 → −7.08
+	&"core.sfx.rewind": {"volume_db": -2.5},         # −4.84 → −7.34
+	&"core.sfx.star": {"volume_db": -2.5},           # −4.92 → −7.42
 }
 
 var _services: AppServices = null

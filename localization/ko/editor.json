@@ -50,6 +50,10 @@
     "core.editor.menu.clear_all": "모두 지우기",
     "core.editor.loop.of": "{i}/{n}",
     "core.editor.loop.nth": "{n}번째",
-    "core.editor.counter.plain": "블록 {used}"
+    "core.editor.counter.plain": "블록 {used}",
+    "core.editor.new_block.title": "새 블록!",
+    "core.editor.new_block.ok": "알았어!",
+    "core.editor.coach.next": "다음",
+    "core.editor.coach.step_first": "한 단계를 누를 때마다 보코가 한 걸음씩 움직여."
   }
 }

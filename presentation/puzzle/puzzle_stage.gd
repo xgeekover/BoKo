@@ -4,7 +4,14 @@ extends Node3D
 ## 씬 루트 계약(§4.3·§7.4 S5·§5.14.3 PUZZLE 행): SceneManager가 add_child 전에 setup(services, args)를 부른다.
 ## args = {session} + 선택 rig(CharacterRig — 시험이 RecordingRig를 넣는다). 4인수 꼴은 없다(Queen D-057 CR-7).
 ## 트리(§7.2, 코드로 만든다): BoardPresenter(BoardView·Entities·ActorView) · CameraRig(CameraController — 보드 프리셋) ·
-## Environment(WorldEnvironment + 주 방향광 — own_world_3d라 메뉴·허브와 섞이지 않음). Backdrop(모듈 배경 씬)은 P4(모듈 자산과 함께).
+## Environment(WorldEnvironment + 주 방향광 — own_world_3d라 메뉴·허브와 섞이지 않음) · Backdrop(모듈 배경 씬 — P4-R, 아래).
+## **(P4-R 단계 3)** 월드 표현을 퍼즐에 건다(PHASE4_STEP3_BRIEF §3.3 "모듈 backdrop·테마 팔레트" · P4-W CR-W1):
+##   · 테마 팔레트 = world.json theme.palette(DATA_MODEL §8.2.1 — sky·tile·accent·fog) 위에 스테이지 presentation.theme_override.palette(§7.12)를 칸별로
+##     덮은 것 → LowPolyPalette.from_theme → 절차 라이브러리(타일·소품 색)·하늘 배경. 월드를 모르면 Core 기본 팔레트(P3와 같다).
+##   · NPC 겉모습 = RigFactory.set_npc_looks(RigFactory.npc_looks_from(world.npcs))(CR-W1 — 보드 NPC가 허브와 같은 몸 색·액세서리).
+##   · 배경 = presentation.backdrop_scene(모듈의 스크립트 없는 장식 씬 — D-008·D-030, 부팅 검증을 지난 것)을 AssetLoaderPort.resolve(월드 루트)·
+##     load_now(&"stage")로 불러 Backdrop 노드 아래 하나. 못 불러오면 WARN 한 번 + 배경 없이(아이에게 오류 없음). W1 스테이지는 모두 null.
+##   · 셸 AudioManager(args.audio — SceneManager content_args) = get_audio() — 퍼즐 화면의 편집기 소리(EditorSfx)가 쓴다.
 ## 리그 = args.rig → RigFactory.from_assets(services.assets).create("core.rig.boko")(§9.2 — 구현 클래스 이름을 모른다).
 ## 품질 = settings display.quality → QualityPresets.apply(그림자·glow·발밑 그림자 — PERFORMANCE_PLAN §6), display 설정이 바뀌면 다시.
 ## 퍼즐 그림자 최대 거리 = max(표 값 — medium은 "퍼즐 20 m"(PERFORMANCE_PLAN §5.4 SH-3)·high 50 m, 카메라 → 맞춤 상자의 가장 먼 꼭짓점 + 2 m).
@@ -50,6 +57,9 @@ var _menu_paused: bool = false
 var _focus_paused: bool = false
 var _perf: PerfSampler = null
 var _frame_trace: int = 0                  # 이번 프레임 실행 기록 수(CR-M1 — set_vm_steps_this_frame)
+var _audio: AudioManager = null
+var _theme_palette: Dictionary = {}        # 이 보드에 건 팔레트 원본(시험·진단)
+var _backdrop: Node3D = null
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -57,6 +67,7 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	_session = args.get("session", null) as StageSession
 	_rig_arg = args.get("rig", null) as CharacterRig
 	_perf = args.get("perf_sampler", null) as PerfSampler
+	_audio = args.get("audio", null) as AudioManager
 	_build()
 
 
@@ -122,6 +133,21 @@ func teardown() -> void:
 	_disconnect_services()
 
 
+## 셸 AudioManager(args.audio — 없으면 null)
+func get_audio() -> AudioManager:
+	return _audio
+
+
+## 이 보드에 건 테마 팔레트 원본(world.json theme.palette + 스테이지 theme_override — 빈 사전 = Core 기본)
+func get_theme_palette() -> Dictionary:
+	return _theme_palette.duplicate()
+
+
+## 모듈 배경 씬 인스턴스(없으면 null)
+func get_backdrop() -> Node3D:
+	return _backdrop
+
+
 ## 이 보드의 실행 컨트롤러(session.bind_presenter의 값 — 세션이 없으면 null)
 func get_controller() -> ExecutionController:
 	return _controller
@@ -183,9 +209,13 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
-	_library = ProceduralAssetLibrary.new(LowPolyPalette.new())
+	var reg_world: RegisteredWorld = _registered_world()
+	_theme_palette = theme_palette_of(reg_world, _session.stage if _session != null else null)
+	_library = ProceduralAssetLibrary.new(LowPolyPalette.from_theme(_theme_palette))
 	var logger: BokoLog = _services.logger if _services != null else null
 	var factory: RigFactory = RigFactory.from_assets(_services.assets, _library, logger) if _services != null else null
+	if factory != null and reg_world != null and reg_world.world != null:
+		factory.set_npc_looks(RigFactory.npc_looks_from(reg_world.world.npcs))      # P4-W CR-W1 — 보드 NPC 겉모습 = world.json
 	var rig: CharacterRig = _rig_arg
 	if rig == null and factory != null:
 		rig = factory.create(BOKO_RIG_KEY)
@@ -207,12 +237,59 @@ func _build() -> void:
 		if _perf != null and _session.get_debugger() != null:
 			_session.get_debugger().trace_appended.connect(_count_trace)
 	_build_environment()
+	_build_backdrop(reg_world)
 	_camera = CameraController.new()
 	_camera.name = "CameraRig"
 	add_child(_camera)
 	_camera.setup(_services, null)
 	_camera.set_board_bounds(_presenter.get_board_view().get_board_aabb())
 	_camera.frame_board(_preset(), _presenter.get_board_view().get_board_size())
+
+
+## 이 세션의 월드(WorldRegistry — 없으면 null: 시험 견본·레지스트리 없는 조립)
+func _registered_world() -> RegisteredWorld:
+	if _services == null or _services.worlds == null or _session == null or _session.world_id == &"":
+		return null
+	return _services.worlds.get_world(_session.world_id)
+
+
+## 퍼즐 팔레트 원본(DATA_MODEL §8.2.1·§7.12): 월드 theme.palette → 스테이지 presentation.theme_override.palette가 칸별로 덮는다. 둘 다 없으면 {}
+static func theme_palette_of(world: RegisteredWorld, stage: StageDefinition) -> Dictionary:
+	var out: Dictionary = {}
+	if world != null and world.world != null:
+		var wp: Variant = world.world.theme.get("palette", {})
+		if wp is Dictionary:
+			out = (wp as Dictionary).duplicate()
+	if stage != null:
+		var over: Variant = stage.presentation().get("theme_override", null)
+		if over is Dictionary and (over as Dictionary).get("palette", null) is Dictionary:
+			var op: Dictionary = (over as Dictionary)["palette"]
+			for k: Variant in op.keys():
+				if LowPolyPalette.ROLES.has(StringName(String(k))):
+					out[String(k)] = op[k]
+	return out
+
+
+## 모듈 배경 씬(presentation.backdrop_scene — 스크립트 없는 장식 씬). 못 부르면 WARN 한 번, 배경 없이
+func _build_backdrop(world: RegisteredWorld) -> void:
+	if _session == null or _session.stage == null or _services == null or _services.assets == null:
+		return
+	var ref: Variant = _session.stage.presentation().get("backdrop_scene", null)
+	if not (ref is String) or String(ref).is_empty():
+		return
+	var root: String = world.root if world != null else ""
+	var path: String = _services.assets.resolve(String(ref), root)
+	var packed: PackedScene = _services.assets.load_now(path, &"stage") as PackedScene if not path.is_empty() else null
+	var node: Node = packed.instantiate() if packed != null else null
+	if not (node is Node3D):
+		if node != null:
+			node.free()
+		if _services.logger != null:
+			_services.logger.warn(&"puzzle", "backdrop scene could not be used", {"ref": String(ref), "path": path})
+		return
+	_backdrop = node as Node3D
+	_backdrop.name = "Backdrop"
+	add_child(_backdrop)
 
 
 func _preset() -> StringName:
@@ -232,7 +309,7 @@ func _build_environment() -> void:
 	_environment = WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = palette.sky_top.lerp(palette.sky_bottom, 0.5)
+	e.background_color = palette.sky_top.lerp(palette.sky_bottom, 0.5)      # 테마 팔레트 하늘(월드마다 — P4-R)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color.WHITE.lerp(palette.sky_bottom, 0.35)
 	e.ambient_light_energy = AMBIENT_ENERGY

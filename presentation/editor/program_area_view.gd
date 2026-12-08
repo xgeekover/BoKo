@@ -3,6 +3,7 @@ extends Control
 ## 프로그램 영역 "내 코드"(P3-F — UI_UX_SPEC §4.3 ProgramArea · §5.1 레일·시작/끝 · §5.6 변수 띠 · §5.7 되돌리기 · §5.8 블록 수 칩 ·
 ## §6.6 잠금 표시 · §5.9 "● 기록하기"). 바탕 = program.bg + 점 격자(§7.1).
 ## 머리줄: [블록 수 칩][기록하기 | 🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
+##   (P4-R — D-079 D-Q1) 머리줄은 영역 안쪽 폭을 넘지 않는다: 블록 수 칩에 폭 상한(fit_header)을 주고, 넘으면 칩이 🧩 + 숫자 꼴로 줄어든다.
 ##   "시작" 깃발 발판 → main 레일 → "끝" 구름 발판 → (함수가 있거나 만들 수 있으면) "내 함수" 구역 + functions 레일.
 ## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
 ## "멈추고 고쳐 볼까?"로 받는다), 끄는 동안만 오른쪽 아래 휴지통(96×96).
@@ -36,6 +37,8 @@ var _veil: ColorRect = null
 var _record_label: Label = null
 var _lock_label: Label = null             # 🔒 칩 글 "실행 중"(Compact = 숨김 — 아이콘만 + 툴팁, K-D1)
 var _title_row: HBoxContainer = null
+var _header: HBoxContainer = null
+var _fit_queued: bool = false
 var _title: BlockView.FitLabel = null
 var _locked: bool = false
 var _record_available: bool = true
@@ -155,6 +158,7 @@ func _init() -> void:
 
 func _make_header() -> Control:
 	var h := HBoxContainer.new()
+	_header = h
 	h.name = "Header"
 	h.custom_minimum_size = Vector2(0.0, 64.0)
 	h.add_theme_constant_override(&"separation", 12)
@@ -178,7 +182,39 @@ func _make_header() -> Control:
 	h.add_child(undo_button)
 	redo_button = _tool("Redo", "redo.svg", &"redo", "core.editor.tool.redo")
 	h.add_child(redo_button)
+	for c: Control in [record_button, lock_chip, undo_button, redo_button]:
+		c.minimum_size_changed.connect(_queue_fit_header)       # 글(Regular 기록하기·🔒 칩)·글꼴이 바뀌면 칩 상한을 다시
+		c.visibility_changed.connect(_queue_fit_header)         # 실행 중 기록하기 ↔ 🔒 칩
 	return h
+
+
+## (P4-R — Queen D-079 D-Q1) 머리줄 폭 상한: 블록 수 칩이 쓸 수 있는 폭 = 영역 안쪽 폭 − 나머지 보이는 머리줄 칸(기록하기/🔒 · ↶ · ↷ ·
+## 빈칸)의 최소 폭 − 칸 사이 간격. 칩은 이 폭을 넘지 않게 꼴을 고른다(BlockCounter.set_max_width) — 머리줄이 영역보다 넓어져 ↶·↷가
+## 밀려 나가지 않는다(K-D1·D-Q1 꼴: 의사 로케일 xx에서 칩 글이 1.4배 길어져 ↷가 다 밀렸다)
+func fit_header() -> void:
+	_fit_queued = false
+	if _header == null or counter == null:
+		return
+	var inner: float = size.x - _col.offset_left + _col.offset_right
+	if inner <= 0.0:
+		return
+	var sep: float = float(_header.get_theme_constant(&"separation"))
+	var others: float = 0.0
+	var gaps: int = 0
+	for c: Node in _header.get_children():
+		if c == counter or not (c is Control) or not (c as Control).visible:
+			continue
+		others += (c as Control).get_combined_minimum_size().x
+		gaps += 1
+	counter.set_max_width(maxf(1.0, inner - others - sep * float(gaps)))
+
+
+## 머리줄 상한 다시 재기 — 한 프레임에 한 번(크기·글·보이기가 한꺼번에 바뀌어도)
+func _queue_fit_header() -> void:
+	if _fit_queued:
+		return
+	_fit_queued = true
+	fit_header.call_deferred()
 
 
 func _tool(node_name: String, icon: String, action: StringName, tip: String) -> BlockView.Part:
@@ -242,6 +278,7 @@ func set_metrics(m: BlockView.Metrics) -> void:
 		chip.set_pad(8.0, 0.0, 12.0, 0.0)
 	chip.update_minimum_size()
 	chip.queue_sort()
+	fit_header()
 
 
 ## 프로그램 → 내용 다시 만들기(편집마다 — 노드 ≤ 300). ctx.views·parts·lists가 채워진다
@@ -412,6 +449,7 @@ func show_trash(on: bool) -> void:
 
 
 func _place_overlays() -> void:
+	fit_header()
 	var inner: float = size.x - _col.offset_left + _col.offset_right
 	if absf(inner - _content.visible_w) > 0.5:
 		_content.visible_w = inner
@@ -513,6 +551,8 @@ func grid_rect() -> Rect2:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT:
 		queue_redraw()
+	elif what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED:
+		_queue_fit_header()                                       # 글자 크기·언어 — 머리줄 칸 폭이 바뀐다(D-Q1)
 
 
 

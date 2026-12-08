@@ -1,12 +1,657 @@
 class_name RewardScreen
 extends Control
-## [P4 단계 0 스텁 — 구현 P4-R(단계 3)] 보상 화면 `reward`(UI_UX_SPEC §2.1 #7 · §6.12 · WF-09 — 모달).
-## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3).
-## args = {stage_id}. 값은 GameManager.get_last_result()·get_last_grant()(RESULT일 때 — ARCHITECTURE §5.14.2)를 그대로 보인다(다시 계산하지 않음)
-## **UIManager 화면 표·SceneManager 경로에 아직 등록하지 않는다**(등록 = 그 화면 소유자가 시험과 같은 커밋 — PHASE4_PLAN 단계 1·3).
+## 보상 화면 `reward`(UI_UX_SPEC §2.1 #7 · §6.11·§6.12 · WF-09 P4분 — 퍼즐 화면 위 모달). 구현 P4-R(단계 3).
+## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {stage_id}(+ 선택 audio: AudioManager — 별 소리,
+##   퍼즐 화면이 넘긴다 · 선택 result·grant: StageResult·RewardGrant — 시험·다시 보기용, 없으면 GameManager).
+## **값 = GameManager.get_last_result()·get_last_grant()(RESULT일 때 — ARCHITECTURE §5.14.2)를 그대로 보인다(다시 계산하지 않는다)**:
+##   별 = result.stars(0.4 s 간격으로 채움) · 코인 = grant.coins · XP = grant.xp(600 ms 카운트업, 0이면 카드 숨김) · 🌱 끈기 = grant.xp_breakdown.persistence
+##   (있을 때만, XP 카드 안) · 🔓 = grant.unlocked(stages·missions·worlds·cosmetics — 이름 키는 레지스트리 정의) · 레벨 = level_before/after(바뀔 때만 한 줄,
+##   **레벨 업 연출은 P6**) · 꾸미기·배지 = grant.items·achievements 중 **정의가 있는 것만** 카드(Queen D-076 Q-S7 — 정의가 아직 없는 레벨 보상 Core 꾸미기
+##   (P6 카탈로그)는 그리지 않고 undrawn_rewards()에 남긴다 → 보고서 미구현 표).
+## 기준 문장(§6.12 — 아이가 "왜 ★2인지" 안다): ★ "목표 달성!" · ★★ "블록 {n}개 이하"(n = StarRater가 ★★를 주는 가장 큰 블록 수 — 공식을 다시 쓰지
+##   않고 StarRater.rate로 잰다, 메모 N-R) · ★★★ = 스테이지 par("· 걸음 {m}번 이하"는 par.commands가 있을 때). 블록·걸음 vs 기준 한 줄(기준 이하 ✓) ·
+##   이번 별 < 최고 기록이면 "최고 기록은 그대로야!" · 과정 격려 하나(attempt_index > 1 → 포기하지 않았구나 · 한 단계 → 따라가서 · 힌트 → 실마리 —
+##   실패 횟수 숫자 없음, F10) · ★3 미만이면 도전 제안(블록 차이, 없으면 걸음 차이).
+## 버튼(§6.12 · WF-09 — 높이 88): [↺ 다시 하기] = 모달 닫고 GameManager.dismiss_result()(T9) + controller.reset()(프로그램 그대로, 실행 안 함 —
+##   Restart와 다름, QD-8) · [🏝 섬으로] = leave_stage(HUB)(T11) · [다음 단계 ▶] = next_stage()(T10 — 같은 미션의 다음, 미션 끝이면 허브 + 완료 대사) =
+##   **주 행동**. 미션의 마지막 스테이지면 주 행동 = [🏝 섬으로](next_stage — NPC 완료 대사로) · 새 월드가 열렸으면 주 행동 = [🗺 새 섬 보기](leave_stage(WORLD_MAP)).
+##   허브로 가는 단추는 그 목적지 화면이 있을 때만(일시정지 메뉴와 같은 규칙 — SceneManager.has_destination, D-061).
+## 입력: 연출 중 클릭(0.5 s 뒤부터) = 남은 연출 바로 끝 · Enter = 주 행동(초점) · Esc = 모달만 닫고 퍼즐로(dismiss_result — 잃는 것 없음).
+## 움직임 줄이기(accessibility.reduce_motion — UX-R20) = 별·카운트업 없이 값 바로.
+
+const STAR_SEC: float = 0.4
+const COUNT_SEC: float = 0.6
+const SKIP_AFTER_SEC: float = 0.5
+const MODAL_W: Dictionary = {"regular": 1200.0, "compact": 1040.0}
+const STAR_PX: Dictionary = {"regular": 120.0, "compact": 72.0}
+const CARD_SIZE: Dictionary = {"regular": Vector2(260.0, 120.0), "compact": Vector2(220.0, 96.0)}
+const UNLOCK_CARDS: Dictionary = {"regular": 3, "compact": 2}   # 넘치는 것은 마지막 카드에 "+n"(한 줄에 카드 4~5장 — Compact 높이 안에)
+const BUTTON_H: float = 88.0
+const BUTTON_W: float = 240.0
+const PRIMARY_W: float = 320.0
+const ICON_UI: String = "res://assets/ui/icons/ui/"
+const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
+const STAR_SFX: StringName = &"core.sfx.star"
+const TWO_STAR_PROBE: int = 40          # ★★ 기준 블록 수를 StarRater로 잴 때 par 위로 볼 칸 수
+## 단추: 동작 → [노드 이름, 글 키, 아이콘]
+const BUTTONS: Dictionary = {
+	&"retry": ["Retry", "core.ui.reward.retry", "retry.svg"],
+	&"to_island": ["ToIsland", "core.ui.reward.to_island", "island.svg"],
+	&"next": ["Next", "core.ui.reward.next", "next.svg"],
+	&"mission_end": ["MissionEnd", "core.ui.reward.to_island", "island.svg"],
+	&"new_world": ["NewWorld", "core.ui.reward.new_world", "map.svg"],
+}
 
 var _services: AppServices = null
+var _ui: UIManager = null
+var _audio: AudioManager = null
+var _stage_id: StringName = &""
+var _stage: StageDefinition = null
+var _result: StageResult = null
+var _grant: RewardGrant = null
+var _reduce: bool = false
+var _compact: bool = false
+var _stars: Array[TextureRect] = []
+var _counters: Array[Dictionary] = []          # {label: LocText, key, value}
+var _tween: Tween = null
+var _opened_at: float = 0.0
+var _animating: bool = false
+var _primary: Button = null
+var _buttons: Dictionary = {}                   # action → Button
+var _shown: Dictionary = {}                     # 시험·진단: 보인 값
+var _undrawn: PackedStringArray = PackedStringArray()
+var _modal_card: PanelContainer = null
+var _body: ScrollContainer = null
+var _built: bool = false
 
 
-func setup(services: AppServices, _args: Dictionary) -> void:
+func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
+	_stage_id = StringName(String(args.get("stage_id", "")))
+	_audio = args.get("audio", null) as AudioManager
+	_result = args.get("result", null) as StageResult
+	_grant = args.get("grant", null) as RewardGrant
+	if services != null and services.game != null:
+		if _result == null:
+			_result = services.game.get_last_result()
+		if _grant == null:
+			_grant = services.game.get_last_grant()
+	if _stage_id == &"" and _result != null:
+		_stage_id = _result.stage_id
+	if services != null and services.worlds != null and _stage_id != &"":
+		_stage = services.worlds.get_stage(_stage_id)
+	if _stage == null and services != null and services.stage_manager != null and services.stage_manager.get_session() != null:
+		_stage = services.stage_manager.get_session().stage
+	if services != null and services.settings != null and services.settings.is_loaded():
+		_reduce = bool(services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+
+
+func bind_ui(ui: UIManager) -> void:
+	_ui = ui
+
+
+func _ready() -> void:
+	if _services == null and not DevSceneFallback.ensure(self):
+		return
+	_opened_at = _now()
+	var view: Vector2 = get_viewport_rect().size
+	_compact = view.x < UiTokens.PUZZLE_REGULAR_MIN.x or view.y < UiTokens.PUZZLE_REGULAR_MIN.y
+	_build()
+	_clamp_body.call_deferred()
+	_play_in()
+	if _primary != null:
+		_primary.grab_focus()
+
+
+## 지금 보인 값(시험·진단): stars · coins · xp · persistence · unlocked(이름 키) · items·badges(그린 것) · star_keys · stats · praise · try ·
+## best_kept · level · title · primary(주 행동 이름) · actions(보이는 단추 이름)
+func get_shown() -> Dictionary:
+	return _shown.duplicate(true)
+
+
+## 정의가 아직 없어 그리지 않은 꾸미기·배지 id(Queen D-076 Q-S7 — 보고서 미구현 표)
+func undrawn_rewards() -> PackedStringArray:
+	return _undrawn
+
+
+func is_animating() -> bool:
+	return _animating
+
+
+## 남은 연출(별 채움·카운트업)을 바로 끝낸다
+func finish_animation() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = null
+	for i: int in range(_stars.size()):
+		_set_star(i, i < _star_count())
+	for c: Dictionary in _counters:
+		(c["label"] as LocText).set_key(String(c["key"]), {"n": int(c["value"])})
+	_animating = false
+
+
+func handle_back() -> bool:
+	_close_and_dismiss(false)
+	return true
+
+
+## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴)
+func _clamp_body() -> void:
+	if _body == null or not is_inside_tree():
+		return
+	var content: Control = _body.get_child(0) as Control
+	var view: Vector2 = get_viewport_rect().size
+	var buttons_h: float = BUTTON_H + 2.0 * UiTokens.GAP_M
+	var avail: float = view.y - 2.0 * UiTokens.GAP_L - buttons_h - 2.0 * float(UiTokens.GAP_L)
+	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _animating \
+			and _now() - _opened_at >= SKIP_AFTER_SEC:
+		finish_animation()
+		accept_event()
+
+
+# ------------------------------------------------------------------ 조립
+
+## 조립(트리에 들어온 뒤 한 번 — 논리 화면으로 Regular·Compact를 고른다: WF-09 모달 1200 / 1040, 별 120 / 72, 카드 260×120 / 220×96).
+## 카드 = [몸통(제목·별·비교·격려·카드·도전 — 넘치면 세로로 넘김)] + [단추 줄(늘 보임)]
+func _build() -> void:
+	if _built:
+		return
+	_built = true
+	name = "RewardScreen"
+	UiBuild.full_rect(self)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var mode: String = _mode()
+	add_child(UiBuild.dim())
+	var card := PanelContainer.new()
+	_modal_card = card
+	card.name = "Card"
+	card.theme_type_variation = &"ModalPanel"
+	var view: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(float(MODAL_W[mode]) + 64.0, 1080.0)
+	card.custom_minimum_size = Vector2(minf(float(MODAL_W[mode]), view.x - 2.0 * UiTokens.GAP_L), 0.0)
+	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	box.name = "Box"
+	card.add_child(box)
+	_body = ScrollContainer.new()
+	_body.name = "Body"
+	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.focus_mode = Control.FOCUS_NONE
+	box.add_child(_body)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S if _compact else UiTokens.GAP_M)
+	col.name = "Content"
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(col)
+	col.add_child(_title_row())
+	col.add_child(_stars_row(float(STAR_PX[mode])))
+	var stats: Control = _stats_line()
+	if stats != null:
+		col.add_child(stats)
+	for line: Control in _note_lines():
+		col.add_child(line)
+	col.add_child(_cards_row())
+	var tr_line: Control = _try_line()
+	if tr_line != null:
+		col.add_child(tr_line)
+	box.add_child(_buttons_row())
+	add_child(UiBuild.centered(card))
+
+
+func _mode() -> String:
+	return "compact" if _compact else "regular"
+
+
+func _title_row() -> Control:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.name = "TitleRow"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var t: Label = UiBuild.label("core.ui.reward.title", &"TitleLabel")
+	t.name = "Title"
+	row.add_child(t)
+	if _stage != null and not _stage.title_key.is_empty():
+		var st: Label = UiBuild.label(_stage.title_key, &"HeadingLabel")
+		st.name = "StageTitle"
+		row.add_child(st)
+	var level: Control = _level_line()
+	if level != null:
+		row.add_child(level)
+	return row
+
+
+## 별 3칸 + 칸마다 기준 문장(채워진 별 = 칠한 별 모양, 빈 별 = 테두리만 — 색만으로 가르지 않는다)
+func _stars_row(px: float) -> Control:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_XL)
+	row.name = "Stars"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var criteria: Array[Dictionary] = star_criteria(_stage)
+	var keys: Array = []
+	for i: int in range(3):
+		var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+		col.name = "Star%d" % (i + 1)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		var tex := TextureRect.new()
+		tex.name = "Icon"
+		tex.custom_minimum_size = Vector2(px, px)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(tex)
+		_stars.append(tex)
+		var c: Dictionary = criteria[i]
+		var lab: LocText = UiBuild.loc_text(String(c["key"]), c["args"] as Dictionary, &"CaptionLabel")
+		lab.name = "Criterion"
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(lab)
+		keys.append(String(c["key"]))
+		row.add_child(col)
+		_set_star(i, false)
+	_shown["stars"] = _star_count()
+	_shown["star_keys"] = keys
+	return row
+
+
+## 별 기준 문장(§6.12): [{key, args}] × 3. ★★ 블록 수는 StarRater.rate로 잰다(같은 공식 — UI가 다시 쓰지 않음)
+static func star_criteria(stage: StageDefinition) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"key": "core.ui.banner.reward_star1", "args": {}}]
+	if stage == null:
+		out.append({"key": "core.ui.banner.reward_star1", "args": {}})
+		out.append({"key": "core.ui.banner.reward_star1", "args": {}})
+		return out
+	var par_b: int = stage.par_blocks()
+	var par_c: int = stage.par_commands()
+	out.append({"key": "core.ui.banner.reward_star_blocks", "args": {"n": two_star_blocks(stage)}})
+	if par_c >= 0:
+		out.append({"key": "core.ui.banner.reward_star_both", "args": {"n": par_b, "m": par_c}})
+	else:
+		out.append({"key": "core.ui.banner.reward_star_blocks", "args": {"n": par_b}})
+	return out
+
+
+## ★★를 받는 가장 큰 블록 수(명령 수는 par 그대로 — ★★ 조건의 블록 몫). StarRater.rate로 par부터 위로 잰다
+static func two_star_blocks(stage: StageDefinition) -> int:
+	var probe := StageResult.new()
+	probe.success = true
+	probe.commands_executed = maxi(0, stage.par_commands())
+	var best: int = stage.par_blocks()
+	for n: int in range(stage.par_blocks(), stage.par_blocks() + TWO_STAR_PROBE + 1):
+		probe.blocks_used = n
+		if StarRater.rate(stage, probe) >= 2:
+			best = n
+		else:
+			break
+	return best
+
+
+func _stats_line() -> Control:
+	if _result == null or _stage == null:
+		return null
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	row.name = "Stats"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var stats: Dictionary = {"blocks": [_result.blocks_used, _stage.par_blocks()]}
+	row.add_child(_compare("Blocks", "core.ui.banner.reward_blocks", _result.blocks_used, _stage.par_blocks()))
+	if _stage.par_commands() >= 0:
+		row.add_child(_compare("Steps", "core.ui.banner.reward_steps", _result.commands_executed, _stage.par_commands()))
+		stats["steps"] = [_result.commands_executed, _stage.par_commands()]
+	_shown["stats"] = stats
+	return row
+
+
+## "블록 9 / 기준 7" + 기준 이하면 ✓(초록 원 + 체크 — 모양으로도 보인다)
+func _compare(node_name: String, key: String, used: int, par: int) -> Control:
+	var h: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	h.name = node_name
+	if used <= par:
+		var ok: TextureRect = _icon(ICON_EDITOR + "check.svg", 32.0)
+		ok.name = "Ok"
+		h.add_child(ok)
+	h.add_child(UiBuild.loc_text(key, {"used": used, "par": par}, &"BodyLabel"))
+	return h
+
+
+## 최고 기록 유지 · 과정 격려 · 새 섬(있을 때만, 각 한 줄)
+func _note_lines() -> Array[Control]:
+	var out: Array[Control] = []
+	var best: int = 0
+	if _services != null and _services.save != null and _stage_id != &"":
+		best = _services.save.get_progress_view().get_stage_best_stars(_stage_id)
+	var kept: bool = _result != null and best > _result.stars
+	_shown["best_kept"] = kept
+	if kept:
+		out.append(_line("BestKept", "core.ui.banner.reward_best_kept"))
+	var praise: String = praise_key(_result)
+	_shown["praise"] = praise
+	if not praise.is_empty():
+		out.append(_line("Praise", praise))
+	if _new_world():
+		out.append(_line("NewWorld", "core.ui.banner.reward_new_world"))
+	return out
+
+
+## 과정 격려 키(GAME_DESIGN §7.2 ③ — 하나만): 다시 시도 → 한 단계 → 힌트. 없으면 ""
+static func praise_key(result: StageResult) -> String:
+	if result == null:
+		return ""
+	if result.attempt_index > 1:
+		return "core.ui.banner.reward_praise_retry"
+	if result.step_mode_used:
+		return "core.ui.banner.reward_praise_step"
+	if result.hints_used_max_level > 0:
+		return "core.ui.banner.reward_praise_hint"
+	return ""
+
+
+func _line(node_name: String, key: String, args: Dictionary = {}) -> Control:
+	var l: LocText = UiBuild.loc_text(key, args, &"BodyLabel")
+	l.name = node_name
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+## 코인 · XP(+ 🌱 끈기) · 🔓 새로 열림 · 꾸미기 · 배지 카드(값이 0이면 그 카드 없음)
+func _cards_row() -> Control:
+	var row := HFlowContainer.new()
+	row.name = "Cards"
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_M)
+	var coins: int = _grant.coins if _grant != null else 0
+	var xp: int = _grant.xp if _grant != null else 0
+	var persist: int = int(_grant.xp_breakdown.get(&"persistence", 0)) if _grant != null else 0
+	_shown["coins"] = coins
+	_shown["xp"] = xp
+	_shown["persistence"] = persist
+	if coins > 0:
+		row.add_child(_count_card("Coins", ICON_EDITOR + "coin.svg", "core.ui.reward.coins", coins))
+	if xp > 0:
+		var xc: Control = _count_card("Xp", ICON_EDITOR + "sparkle.svg", "core.ui.reward.xp", xp)
+		if persist > 0:
+			var p: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+			p.name = "Persistence"
+			p.add_child(_icon(ICON_EDITOR + "sprout.svg", 32.0))
+			p.add_child(UiBuild.loc_text("core.ui.reward.persist", {"n": persist}, &"CaptionLabel"))
+			(xc.get_node(^"Box") as VBoxContainer).add_child(p)
+		row.add_child(xc)
+	var unlocked: Array = _unlocked_names()
+	_shown["unlocked"] = unlocked
+	var cap: int = int(UNLOCK_CARDS[_mode()])
+	for i: int in range(mini(unlocked.size(), cap)):
+		var uc: Control = _name_card("Unlocked%d" % i, ICON_EDITOR + "unlock.svg", "core.ui.reward.unlocked", String(unlocked[i]))
+		if i == cap - 1 and unlocked.size() > cap:
+			var more: LocText = UiBuild.loc_text("core.ui.goal.more", {"n": unlocked.size() - cap}, &"CaptionLabel")
+			more.name = "More"
+			more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			(uc.get_node(^"Box") as VBoxContainer).add_child(more)
+		row.add_child(uc)
+	var items: Array = []
+	var badges: Array = []
+	if _grant != null:
+		for id: String in _grant.items:
+			var cd: CosmeticDefinition = _services.worlds.get_cosmetic(StringName(id)) if _services != null and _services.worlds != null else null
+			if cd == null:
+				_undrawn.append(id)
+				continue
+			items.append(id)
+			row.add_child(_name_card("Item_" + id.replace(".", "_"), ICON_EDITOR + "sparkle.svg", "core.ui.reward.item", cd.name_key))
+		for id2: String in _grant.achievements:
+			var ad: AchievementDefinition = _services.worlds.get_achievement(StringName(id2)) if _services != null and _services.worlds != null else null
+			if ad == null:
+				_undrawn.append(id2)
+				continue
+			badges.append(id2)
+			row.add_child(_name_card("Badge_" + id2.replace(".", "_"), ICON_EDITOR + "badge.svg", "core.ui.reward.badge", ad.name_key))
+	_shown["items"] = items
+	_shown["badges"] = badges
+	return row
+
+
+func _card(node_name: String) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = node_name
+	card.theme_type_variation = &"CardPanel"
+	card.custom_minimum_size = CARD_SIZE[_mode()] as Vector2
+	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	box.name = "Box"
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_child(box)
+	return card
+
+
+## 숫자 카드: 아이콘 + "코인 +n"(0에서 n까지 600 ms — 움직임 줄이기면 바로)
+func _count_card(node_name: String, icon: String, key: String, value: int) -> Control:
+	var card: PanelContainer = _card(node_name)
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_icon(icon, 48.0))
+	var lab: LocText = UiBuild.loc_text(key, {"n": 0 if not _reduce else value}, &"HeadingLabel")
+	lab.name = "Value"
+	row.add_child(lab)
+	(card.get_node(^"Box") as VBoxContainer).add_child(row)
+	_counters.append({"label": lab, "key": key, "value": value})
+	return card
+
+
+## 이름 카드: 아이콘 + 머리(새로 열림 · 새 꾸미기 · 새 배지) + 이름(모듈·Core 키)
+func _name_card(node_name: String, icon: String, head_key: String, name_key: String) -> Control:
+	var card: PanelContainer = _card(node_name)
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_icon(icon, 40.0))
+	row.add_child(UiBuild.label(head_key, &"CaptionLabel"))
+	var box: VBoxContainer = card.get_node(^"Box") as VBoxContainer
+	box.add_child(row)
+	var n: Label = UiBuild.label(name_key, &"BodyLabel")
+	n.name = "Name"
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size.x = (CARD_SIZE[_mode()] as Vector2).x - 2.0 * UiTokens.GAP_M
+	box.add_child(n)
+	return card
+
+
+## 새로 열린 것의 이름 키(스테이지 제목 · 미션 제목 · 월드 이름 · 정의가 있는 꾸미기 이름)
+func _unlocked_names() -> Array:
+	var out: Array = []
+	if _grant == null or _services == null or _services.worlds == null:
+		return out
+	var reg: WorldRegistry = _services.worlds
+	for id: Variant in (_grant.unlocked.get(&"worlds", []) as Array):
+		var w: RegisteredWorld = reg.get_world(StringName(String(id)))
+		if w != null and w.manifest != null:
+			out.append(w.manifest.display_name)
+	for id2: Variant in (_grant.unlocked.get(&"missions", []) as Array):
+		var m: MissionDefinition = reg.get_mission(StringName(String(id2)))
+		if m != null:
+			out.append(m.title_key)
+	for id3: Variant in (_grant.unlocked.get(&"stages", []) as Array):
+		var s: StageDefinition = reg.get_stage(StringName(String(id3)))
+		if s != null:
+			out.append(s.title_key)
+	for id4: Variant in (_grant.unlocked.get(&"cosmetics", []) as Array):
+		var c: CosmeticDefinition = reg.get_cosmetic(StringName(String(id4)))
+		if c != null:
+			out.append(c.name_key)
+	return out
+
+
+func _new_world() -> bool:
+	return _grant != null and not (_grant.unlocked.get(&"worlds", []) as Array).is_empty()
+
+
+## 레벨이 올랐으면 제목 줄 끝에 "레벨 n!"(+ 새 칭호) — 연출·소리는 P6(§6.12 레벨 행). 따로 줄을 두지 않는다(Compact 높이)
+func _level_line() -> Control:
+	if _grant == null or _grant.level_after <= _grant.level_before:
+		_shown["level"] = 0
+		_shown["title"] = ""
+		return null
+	_shown["level"] = _grant.level_after
+	_shown["title"] = _grant.new_title_key
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.name = "Level"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(UiBuild.loc_text("core.ui.reward.level", {"n": _grant.level_after}, &"HeadingLabel"))
+	if not _grant.new_title_key.is_empty():
+		row.add_child(UiBuild.label(_grant.new_title_key, &"BodyLabel"))
+	return row
+
+
+## ★3 미만이면 도전 제안 한 줄(블록이 기준보다 많으면 블록 차이, 아니면 걸음 차이)
+func _try_line() -> Control:
+	_shown["try"] = ""
+	if _result == null or _stage == null or _result.stars >= 3:
+		return null
+	var over_b: int = _result.blocks_used - _stage.par_blocks()
+	if over_b > 0:
+		_shown["try"] = "core.ui.banner.reward_try_blocks"
+		return _line("TryPar", "core.ui.banner.reward_try_blocks", {"n": over_b})
+	var over_c: int = _result.commands_executed - _stage.par_commands()
+	if _stage.par_commands() >= 0 and over_c > 0:
+		_shown["try"] = "core.ui.banner.reward_try_steps"
+		return _line("TryPar", "core.ui.banner.reward_try_steps", {"n": over_c})
+	return null
+
+
+## 단추 줄: [다시 하기] [섬으로] [주 행동] — 주 행동은 오른쪽·가장 큼(§6.12)
+func _buttons_row() -> Control:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	row.name = "Buttons"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var to_hub_ok: bool = SceneManager.has_destination(Route.Kind.HUB) and SceneManager.has_destination(Route.Kind.WORLD_MAP)
+	var map_ok: bool = SceneManager.has_destination(Route.Kind.WORLD_MAP)
+	var last_in_mission: bool = _last_in_mission()
+	var primary: StringName = &"next"
+	if _new_world() and map_ok:
+		primary = &"new_world"
+	elif last_in_mission:
+		primary = &"mission_end" if to_hub_ok else &"retry"
+	var actions: Array[StringName] = [&"retry"]
+	if to_hub_ok and primary != &"mission_end":
+		actions.append(&"to_island")
+	if primary != &"retry":
+		actions.append(primary)
+	for a: StringName in actions:
+		var b: Button = _make_button(a, a == primary)
+		row.add_child(b)
+		_buttons[a] = b
+		if a == primary:
+			_primary = b
+	if primary == &"retry":
+		_primary = _buttons[&"retry"]
+		_primary.theme_type_variation = &"PrimaryButton"
+	_shown["primary"] = String(primary)
+	var names: Array = []
+	for a2: StringName in actions:
+		names.append(String(a2))
+	_shown["actions"] = names
+	return row
+
+
+func _make_button(action: StringName, primary: bool) -> Button:
+	var spec: Array = BUTTONS[action]
+	var b: Button = UiBuild.button(String(spec[1]), &"PrimaryButton" if primary else &"SecondaryButton",
+			Vector2(PRIMARY_W if primary else BUTTON_W, BUTTON_H))
+	b.name = String(spec[0])
+	b.icon = load(ICON_EDITOR + String(spec[2])) as Texture2D
+	b.expand_icon = false
+	b.add_theme_constant_override(&"icon_max_width", 40)
+	b.add_theme_constant_override(&"h_separation", UiTokens.GAP_S)
+	b.pressed.connect(_on_action.bind(action))
+	return b
+
+
+func _last_in_mission() -> bool:
+	if _services == null or _services.missions == null or _stage_id == &"":
+		return false
+	if _services.missions.mission_for_stage(_stage_id) == null:
+		return false
+	return _services.missions.next_stage_in_mission(_stage_id) == &""
+
+
+# ------------------------------------------------------------------ 연출
+
+func _star_count() -> int:
+	return clampi(_result.stars if _result != null else 0, 0, 3)
+
+
+func _set_star(i: int, filled: bool) -> void:
+	if i < 0 or i >= _stars.size():
+		return
+	_stars[i].texture = load(ICON_UI + ("banner_star.svg" if filled else "star_outline.svg")) as Texture2D
+	_stars[i].set_meta(&"filled", filled)
+
+
+## 별 0.4 s 간격 → 카운트업 600 ms(움직임 줄이기 = 바로 끝 모양)
+func _play_in() -> void:
+	if _reduce:
+		finish_animation()
+		return
+	_animating = true
+	_tween = create_tween()
+	for i: int in range(_star_count()):
+		_tween.tween_interval(STAR_SEC)
+		_tween.tween_callback(_fill_star.bind(i))
+	for c: Dictionary in _counters:
+		var lab: LocText = c["label"]
+		var key: String = String(c["key"])
+		_tween.tween_method(func(v: float) -> void: lab.set_key(key, {"n": int(roundf(v))}), 0.0, float(int(c["value"])), COUNT_SEC)
+	_tween.tween_callback(func() -> void: _animating = false)
+
+
+func _fill_star(i: int) -> void:
+	_set_star(i, true)
+	UiMotion.pop_in(_stars[i], _reduce)
+	if _audio != null:
+		_audio.play_sfx(STAR_SFX)
+
+
+# ------------------------------------------------------------------ 단추
+
+func _on_action(action: StringName) -> void:
+	if _services == null or _services.game == null:
+		return
+	var game: GameManager = _services.game
+	match action:
+		&"retry":
+			_close_and_dismiss(true)
+		&"to_island":
+			_after_request(game.leave_stage(Route.Kind.HUB))
+		&"new_world":
+			_after_request(game.leave_stage(Route.Kind.WORLD_MAP))
+		&"next", &"mission_end":
+			_after_request(game.next_stage())
+
+
+## 다시 하기(reset = true — 처음 자리로, 프로그램 그대로) · Esc(reset = false): 모달 닫기 → RESULT → PUZZLE(T9)
+func _close_and_dismiss(reset: bool) -> void:
+	var controller: ExecutionController = null
+	if _services != null and _services.stage_manager != null and _services.stage_manager.get_session() != null:
+		controller = _services.stage_manager.get_session().get_controller()
+	if _ui != null:
+		_ui.close_modal(&"reward")
+	if _services != null and _services.game != null:
+		_services.game.dismiss_result()
+	if reset and controller != null:
+		controller.reset()
+
+
+## 흐름 요청이 받아들여지면 모달을 닫는다(전환이 화면을 바꾼다). 거부되면 그대로(다시 누를 수 있다)
+func _after_request(r: Result) -> void:
+	if r.ok and _ui != null:
+		_ui.close_modal(&"reward")
+
+
+func _icon(path: String, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(path) as Texture2D
+	t.custom_minimum_size = Vector2(px, px)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+func _now() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0

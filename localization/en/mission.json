@@ -1,0 +1,19 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Mission panel text (P4-R — WF-07 · UI_UX_SPEC §5.8 U-UX-13). Section heads and buttons = core.ui.mission.* (button limit), progress and challenge lines = core.ui.banner.mission_*. Mission title, briefing and NPC name are module keys.",
+  "messages": {
+    "core.ui.mission.todo": "To do",
+    "core.ui.mission.reward": "Rewards",
+    "core.ui.mission.learn": "You learn",
+    "core.ui.mission.start": "Start!",
+    "core.ui.mission.later": "Later",
+    "core.ui.mission.best": "Best",
+    "core.ui.mission.done": "Done",
+    "core.ui.banner.mission_progress": "Stage {n} / {total}",
+    "core.ui.banner.mission_challenge": "Challenge: {n} blocks or fewer for three stars!",
+    "core.ui.banner.mission_locked": "Not open yet."
+  }
+}
