@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "W2 찍어야 할 그림을 못 찍음(MISSING) → FAIL W2",
+ "result": "FAIL",
+ "must_fail": [
+  "W2"
+ ]
+}

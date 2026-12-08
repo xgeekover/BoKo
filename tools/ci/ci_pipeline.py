@@ -9,7 +9,9 @@ C0·C0b·C1 실패만 중단, 나머지는 끝까지 돌고 C9에서 한 번에 
 
 옵션: --phase N(기본 0 — "있어야 할 테스트" 요구 집합·도구 도입 Phase 기준) · --run-id ID · --repo DIR ·
       --windowed(창 모드 작업 W1 — C6 뒤 tests/ui를 실제 창 GdUnit4로, XML = <run_dir>/gdunit_wnd/, 판정 = judge_ci.py W1 ·
-      R3의 창 모드 ID. W2 화면 순회 기준 그림·W3 성능 스모크는 아직 없다 — P1-E는 W1만, PHASE1_NOTES_E N-E17) ·
+      R3의 창 모드 ID. W3 성능 스모크는 아직 없다 — P1-E는 W1만, PHASE1_NOTES_E N-E17) ·
+      --w2(**선택** — W2 화면 순회·기준 그림, P4-D E-7: C6·W1 뒤 tools/development/ui_w2.sh를 <run_dir>/w2/에, 판정 = judge_ci.py W2 —
+      앱이 끝까지 돌고 찍어야 할 그림을 다 찍으면 통과, 그림 차이·기준 없음은 "사람 확인 요청" 경고(실패 아님). 주지 않으면 W2 단계·검사 없음) ·
       자기 검증 전용(selftest_live만 쓴다 — run.json에 기록됨): --skip-import · --c6-timeout S · --no-continue · --preseed-report XML
 """
 import datetime
@@ -25,7 +27,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TIMEOUTS = {"C0": 30, "C0b": 60, "C1": 300, "C2": 120, "C3": 120, "C4": 120, "C5": 300, "C6": 2400, "C7": 60, "C8": 60, "C9": 60,
-            "W1": 1200}
+            "W1": 1200, "W2": 1500}
 ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
 GDUNIT_VERSION = "6.2.3"
 
@@ -153,6 +155,11 @@ class Pipeline:
             os.makedirs(os.path.join(self.run_dir, "gdunit_wnd"), exist_ok=True)
             self.stage("W1", "gdunit_wnd", ["/bin/bash", os.path.join(HERE, "run_tests.sh"), "--windowed", "--report-dir",
                                             "res://build/ci/%s/gdunit_wnd" % self.run_id, "--timeout", str(TIMEOUTS["W1"] - 5)], TIMEOUTS["W1"])
+        # ---------------- W2 화면 순회·기준 그림(--w2 선택 — P4-D E-7. 해상도 4 × 실제 앱 창 실행 → <run_dir>/w2/, 판정 W2)
+        if self.opts.get("w2"):
+            os.makedirs(os.path.join(self.run_dir, "w2"), exist_ok=True)
+            self.stage("W2", "ui_w2", ["/bin/bash", os.path.join(self.repo, "tools", "development", "ui_w2.sh"), "--out",
+                                       os.path.join(self.run_dir, "w2"), "--timeout", "300"], TIMEOUTS["W2"])
         # ---------------- C7 · C8
         self.stage("C7", "solvability", [sys.executable, "-I", os.path.join(HERE, "check_solvability.py"), self.run_dir, "--repo", self.repo], TIMEOUTS["C7"])
         self.stage("C8", "required_tests", [sys.executable, "-I", os.path.join(HERE, "check_required_tests.py"), self.run_dir,
@@ -217,7 +224,7 @@ class Pipeline:
                "run_dir_preexisted": self.preexisted, "host": {"system": platform.system(), "release": platform.release(),
                                                                 "machine": platform.machine()},
                "commit": getattr(self, "commit", "nogit"), "dirty": getattr(self, "dirty", None), "versions": self.versions,
-               "aborted_after": self.aborted_after, "windowed": bool(self.opts.get("windowed")), "selftest_options": {k: v for k, v in self.opts.items() if k in
+               "aborted_after": self.aborted_after, "windowed": bool(self.opts.get("windowed")), "w2": bool(self.opts.get("w2")), "selftest_options": {k: v for k, v in self.opts.items() if k in
                                                                         ("skip_import", "c6_timeout", "no_continue", "preseed_report") and v},
                "stages": self.stages}
         with open(os.path.join(self.run_dir, "run.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -263,8 +270,10 @@ def parse_args(argv):
             a["preseed_report"] = os.path.abspath(argv[i + 1]); i += 2
         elif k == "--windowed":
             a["windowed"] = True; i += 1
+        elif k == "--w2":
+            a["w2"] = True; i += 1
         else:
-            print("usage: run_ci.sh [--phase N] [--windowed] [--run-id ID]", file=sys.stderr)
+            print("usage: run_ci.sh [--phase N] [--windowed] [--w2] [--run-id ID]", file=sys.stderr)
             sys.exit(2)
     return a
 

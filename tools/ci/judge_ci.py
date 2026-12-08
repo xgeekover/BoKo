@@ -326,6 +326,29 @@ class Judge:
         self.ok("W1", not bad, "testcases=%d %s" % (xr["testcases"], ",".join(bad) or "all V rules pass"),
                 "W1 windowed GdUnit4: V1·V2·V4~V8·V11 on gdunit_wnd/", "gdunit_wnd/ · logs/W1")
 
+    def check_w2(self):
+        """W2 화면 순회·기준 그림(--w2 선택 — P4-D E-7. 기록에 W2 단계도 w2 요청도 없는 실행은 이 검사를 만들지 않는다: 판정·SELF 결과 불변).
+        통과 = W2 단계가 시간 안·종료 0 · 로그 마지막 `W2_RESULT: PASS` 줄(앱이 끝까지 돌고 찍어야 할 그림을 다 찍음 · 창 크기 맞음).
+        그림 차이(review)·기준 없음(candidates)은 **사람 확인 요청 경고**(UI_UX_SPEC §11.2 — 자동 실패 아님)."""
+        if "W2" not in self.stages and not self.run.get("w2"):
+            return
+        bad = []
+        st = self.stages.get("W2")
+        if not self.ran("W2"):
+            bad.append("W2:not_run")
+        elif st.get("exit") in (124, 137):
+            bad.append("V1:timeout")
+        res = [l for l in nonempty_lines(self.log("W2")) if l.startswith("W2_RESULT:")]
+        m = re.match(r"^W2_RESULT: (PASS|FAIL) shots=(\d+) expected=(\d+) review=(\d+) candidates=(\d+)", res[-1]) if res else None
+        if not m:
+            bad.append("no W2_RESULT line")
+        elif m.group(1) != "PASS" or (st or {}).get("exit") != 0:
+            bad.append(res[-1][:160])
+        if m and m.group(1) == "PASS" and (int(m.group(4)) or int(m.group(5))):
+            self.warnings.append("W2 사람 확인 요청 — 그림 차이 %s · 기준 없음(후보) %s (w2/w2_report.md — 자동 실패 아님)" % (m.group(4), m.group(5)))
+        self.ok("W2", not bad, ",".join(bad) or res[-1][:160], "W2 tour finished · every expected picture taken (diffs = human review, not fail)",
+                "w2/w2_report.json · logs/W2")
+
     def check_pi(self):
         text = self.log("C0b")
         ls = nonempty_lines(text)
@@ -466,6 +489,7 @@ class Judge:
         self.check_v10(n)
         self.check_v11(xr)
         self.check_w1()
+        self.check_w2()
         self.check_pi()
         self.check_l1()
         self.check_t1()
