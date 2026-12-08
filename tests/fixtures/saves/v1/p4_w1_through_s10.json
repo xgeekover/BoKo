@@ -1,0 +1,148 @@
+{
+  "format": "boko.save",
+  "schema_version": 1,
+  "slot_id": "slot_1",
+  "core_version": "0.1.0",
+  "created_at": 1795833600,
+  "updated_at": 1795840000,
+  "profile": {
+    "nickname": ""
+  },
+  "character": {
+    "rig_id": "core.rig.boko",
+    "equipped": {
+      "hat": null,
+      "outfit": null,
+      "body_color": null,
+      "accessory": null
+    }
+  },
+  "wallet": {
+    "coins": 300
+  },
+  "xp_total": 400,
+  "inventory": {
+    "cosmetics_owned": []
+  },
+  "progress": {
+    "worlds": {
+      "adventure_island": {
+        "unlocked": true,
+        "completed": false,
+        "completed_at": null,
+        "first_entered_at": 1795833700
+      }
+    },
+    "stages": {
+      "adventure_island.s01": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834100,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s02": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834200,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s03": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834300,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s04": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834400,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s05": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834500,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s06": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834600,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s07": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834700,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s08": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834800,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s09": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795834900,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s10": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "attempts": 1,
+        "first_cleared_at": 1795835000,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      }
+    },
+    "missions": {},
+    "last_location": {
+      "world_id": "adventure_island",
+      "anchor": "NpcLumi"
+    }
+  },
+  "drafts": {},
+  "achievements": {},
+  "ui_state": {},
+  "stats": {}
+}

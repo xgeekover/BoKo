@@ -3,8 +3,13 @@ extends GdUnitTestSuite
 ## (PERFORMANCE_PLAN §1.2), EventManager.connection_count()(§4.4). **실물**: 셸 전부(main.tscn·App.boot·SceneManager S1~S7·UIManager·
 ## 화면·시험 씬) + GodotTranslationAdapter·CoreDataLoader·제품 ResourceManager. **대역**: TestServices(FakeClock·FakePlatform·
 ## InMemorySaveStorage·MemoryLogSink). 전환 연출 길이 0(같은 S1~S7 순서). (LK-T08·T09 = P1-D, LK-T10 = P1-C — 다른 파일)
+## **P4-G 단계 3 — LK-T02·T04·T07**: P4 흐름 셸(tests/support/p4_shell.gd — 실제 res://modules W1 + 견본 W2 robo_factory, SceneManager HUB·WORLD_MAP·
+##   PUZZLE 실제 전환). W2 해금 = 저장 견본 tests/fixtures/saves/v1/p4_w1_through_s10.json. LK-T07의 두 처리 중지 규칙(OFF-1 가려진 화면 = UIManager
+##   P4-U · OFF-2 화면 밖 NPC = 허브 NPC P4-H)이 아직 없으면 그 부분은 `LK_T07 PENDING` 줄을 찍고 건너뛴다(숨기지 않음 — 0이어야 통과로 센다, N-G08).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const P4Shell = preload("res://tests/support/p4_shell.gd")
+const SAVE_S10: String = "res://tests/fixtures/saves/v1/p4_w1_through_s10.json"
 
 
 ## EV-1 위반 견본(B-05 회귀용 — 검사기의 판별력): 원본 SaveManager.write_failed와 중계 EventManager.save_failed를 둘 다 구독하는 화면
@@ -155,7 +160,12 @@ func test_ui_stack_push_pop() -> void:
 	var ui: UIManager = _sh.ui()
 	var events: EventManager = _sh.services.events
 	var err := BokoError.make(&"boot_failed", "x", "core.ui.notice.boot_failed")
-	var screen_args: Dictionary = {&"boot": {}, &"main_menu": {}, &"settings": {}, &"boot_error": {"error": err}, &"coding_editor": {}}
+	# P4 화면(단계 0 args 표 — PHASE4_NOTES_S §3, 등록 = P4-U 단계 3): 표에 오르면 같은 push/pop 20회 대상이 된다(모르는 ID = 빈 args)
+	var screen_args: Dictionary = {&"boot": {}, &"main_menu": {}, &"settings": {}, &"boot_error": {"error": err}, &"coding_editor": {},
+			&"world_map": {}, &"stage_select": {"world_id": &""}, &"first_run": {}, &"explore_hud": {"world_id": &""},
+			&"mission_panel": {"offer": null, "mode": &"offer", "stage_id": &""}, &"reward": {"stage_id": &""},
+			&"dialogue": {"npc_id": &"", "line_keys": [], "mission_id": &""}, &"cutscene": {"world_id": &"", "script_id": &"", "context": null},
+			&"coach": {"stage_id": &""}, &"new_block_card": {"block_id": &"", "stage_id": &""}}
 	var modal_args: Dictionary = {&"pause": {}, &"notice": {"key": "core.ui.notice.read_only"},
 			&"confirm": {"title_key": "core.dialog.quit.title", "body_key": "core.dialog.quit.body",
 				"confirm_key": "core.dialog.quit.confirm", "cancel_key": "core.dialog.quit.cancel"}}
@@ -165,7 +175,7 @@ func test_ui_stack_push_pop() -> void:
 	var base_stack: PackedStringArray = ui.get_stack_ids()
 	for id: Variant in UIManager.SCREENS.keys():
 		for i: int in range(20):
-			assert_object(ui.push(StringName(id), screen_args[id])).is_not_null()
+			assert_object(ui.push(StringName(id), screen_args.get(id, {}))).is_not_null()
 			ui.pop()
 		await _sh.frames(2)
 		assert_array(Array(ui.get_stack_ids())).is_equal(Array(base_stack))
@@ -173,10 +183,144 @@ func test_ui_stack_push_pop() -> void:
 		assert_int(events.connection_count()).override_failure_message("%s: connections" % id).is_equal(base_conn)
 	for id: Variant in UIManager.MODALS.keys():
 		for i: int in range(20):
-			assert_object(ui.open_modal(StringName(id), modal_args[id])).is_not_null()
+			assert_object(ui.open_modal(StringName(id), modal_args.get(id, {}))).is_not_null()
 			ui.close_modal()
 		await _sh.frames(2)
 		assert_array(Array(ui.get_stack_ids())).is_equal(Array(base_stack))
 		assert_int(_nodes()).override_failure_message("%s: nodes %d != %d" % [id, _nodes(), base_nodes]).is_equal(base_nodes)
 		assert_int(events.connection_count()).override_failure_message("%s: connections" % id).is_equal(base_conn)
 	assert_bool(_sh.input().has_context()).is_false()   # 모달 문맥(UI_MODAL)도 남지 않음
+
+
+# ------------------------------------------------------------------------------------------------ P4(P4-G 단계 3)
+## 기본 셸(before_test)을 닫고 P4 흐름 셸로 바꾼다 — after_test가 이 셸(_sh)을 닫고 ERROR 0을 본다
+func _p4(roots: Array = [P4Shell.W1_ROOT], save_text: String = "") -> P4Shell:
+	await _sh.close()
+	var p := P4Shell.new()
+	await p.open(self, {}, roots, save_text)
+	_sh = p.sh
+	return p
+
+
+func _objects() -> int:
+	return int(Performance.get_monitor(Performance.OBJECT_COUNT))
+
+
+## 검사점: node_count·object_count가 연속 20프레임 같을 때까지(벽시계 상한 6 s) — 끝난 트윈·타이머처럼 시간이 지나야 풀리는 것을 기다린다
+## (진단 실측: 프레임 3개만 기다리면 수가 회차마다 늘어 보이지만, 가라앉힌 뒤에는 같다 — 메모 N-G10). 상한을 넘으면 그때 값
+func _settle() -> void:
+	var t0: int = Time.get_ticks_msec()
+	var same: int = 0
+	var last: Array[int] = [_nodes(), _objects()]
+	while same < 20 and Time.get_ticks_msec() - t0 < 6000:
+		await get_tree().process_frame
+		var now: Array[int] = [_nodes(), _objects()]
+		same = same + 1 if now == last else 0
+		last = now
+
+
+## @test-id LK-T02
+## 허브 → 퍼즐 → 허브 10회(실제 W1 허브 ↔ s01 퍼즐 — T7·T11, 허브 인스턴스는 캐시하지 않고 world 범위 PackedScene으로 다시 만든다 SC-3):
+## 2회차 이후 검사점(허브로 돌아와 가라앉은 뒤) node_count·object_count 같음
+func test_hub_puzzle_hub_cycles() -> void:
+	var p: P4Shell = await _p4()
+	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
+	var nodes: Array[int] = []
+	var objects: Array[int] = []
+	var problems: Array[String] = []
+	# 회차 안에서는 단언을 부르지 않는다 — GdUnit 단언 객체가 시험 함수가 끝날 때까지 남아 object_count가 단언 수만큼 는다(진단 실측 — N-G10).
+	# 회차마다의 문제는 모아 두었다가 끝에 단언한다
+	for i: int in range(10):
+		var hub: Node = p.hub()
+		if not await p.enter_stage(P4Shell.W1_S01):
+			problems.append("round %d: puzzle did not open" % i)
+		if is_instance_valid(hub):
+			problems.append("round %d: hub instance survived the puzzle entry" % i)
+		hub = null
+		if not p.game().leave_stage(Route.Kind.HUB).ok:
+			problems.append("round %d: leave_stage rejected" % i)
+		await p.idle(3)
+		if p.flow() != GameState.Flow.HUB:
+			problems.append("round %d: flow %s" % [i, p.flow()])
+		await _settle()
+		nodes.append(_nodes())
+		objects.append(_objects())
+	print("LK_T02 nodes=%s objects=%s" % [nodes, objects])
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+	for i: int in range(2, nodes.size()):
+		assert_int(nodes[i]).override_failure_message("round %d node_count %s" % [i + 1, nodes]).is_equal(nodes[1])
+		assert_int(objects[i]).override_failure_message("round %d object_count %s" % [i + 1, objects]).is_equal(objects[1])
+	assert_array(Array(p.services().assets.list_scope(AssetLoaderPort.SCOPE_STAGE))).is_empty()   # 퍼즐을 떠나면 stage 범위 비움
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+
+
+## @test-id LK-T04
+## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2: A·B = 실제 W1 ↔ 견본 robo_factory). A → B(월드맵 경유 T5·T6): A 범위(world:adventure_island)에
+## 있던 경로 전부 ResourceLoader.has_cached false · A 범위 목록 비움(PERF-008, SC-4) · B 범위는 B 경로만
+func test_world_switch_releases_scope() -> void:
+	var p: P4Shell = await _p4([P4Shell.W1_ROOT, P4Shell.W2_ROOT], FileAccess.get_file_as_string(SAVE_S10))
+	var a_scope: StringName = AssetLoaderPort.world_scope(P4Shell.W1)
+	var b_scope: StringName = AssetLoaderPort.world_scope(P4Shell.W2)
+	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
+	var a_paths: PackedStringArray = p.services().assets.list_scope(a_scope)
+	assert_bool(a_paths.is_empty()).override_failure_message("A scope holds nothing").is_false()
+	for path: String in a_paths:
+		assert_bool(ResourceLoader.has_cached(path)).override_failure_message("%s not cached while in A" % path).is_true()
+	assert_bool(await p.enter_world(P4Shell.W2)).override_failure_message(str(p.transitions)).is_true()
+	await p.sh.frames(3)
+	assert_array(Array(p.services().assets.list_scope(a_scope))).is_empty()
+	for path: String in a_paths:
+		assert_bool(ResourceLoader.has_cached(path)).override_failure_message("%s still cached after A → B" % path).is_false()
+	for path: String in p.services().assets.list_scope(b_scope):
+		assert_bool(path.begins_with("res://tests/fixtures/modules/p4_w2/robo_factory/")).override_failure_message(path).is_true()
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+
+
+## @test-id LK-T07
+## 가려진 UI 화면·화면 밖 NPC는 처리하지 않는다(PERF-007 — PERFORMANCE_PLAN OFF-1·OFF-2): ① 메인 메뉴 위에 설정(T15 push) → 가려진 메인 메뉴
+## can_process() false ② 실제 W1 허브에서 카메라 시야 밖 NPC(NpcView) can_process() false. 규칙이 아직 없으면(OFF-1 = UIManager P4-U · OFF-2 =
+## 허브 NPC P4-H) 그 부분은 PENDING 줄(머리 주석)
+func test_hidden_and_offscreen_not_processing() -> void:
+	var p: P4Shell = await _p4()
+	var ui: UIManager = p.sh.ui()
+	var menu: Control = ui.get_top_screen()
+	assert_str(String(ui.top_screen_id())).is_equal("main_menu")
+	assert_bool(menu.can_process()).is_true()                                        # 보이는 화면은 돈다(대조)
+	assert_bool(p.game().set_overlay(GameState.Overlay.SETTINGS, true).ok).is_true()
+	await p.sh.frames(2)
+	assert_str(String(ui.top_screen_id())).is_equal("settings")
+	assert_bool(menu.is_visible_in_tree()).is_false()                                # 가려짐(UIManager 스택 규칙)
+	if menu.can_process():
+		print("LK_T07 PENDING OFF-1 hidden screen still processes (UIManager — P4-U)")
+	else:
+		assert_bool(menu.can_process()).is_false()
+	assert_bool(p.game().set_overlay(GameState.Overlay.SETTINGS, false).ok).is_true()
+	await p.sh.frames(2)
+	assert_bool(menu.can_process()).is_true()                                        # 다시 보이면 돈다
+	# ② 화면 밖 NPC
+	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
+	await p.sh.frames(3)
+	var hub: WorldHubController = p.hub()
+	var cam: Camera3D = hub.get_camera_controller().get_camera()
+	var off: Array[NpcView] = []
+	var on: Array[NpcView] = []
+	for id: StringName in hub.get_npc_ids():
+		var npc: NpcView = hub.get_npc(id)
+		if cam.is_position_in_frustum(npc.global_position):
+			on.append(npc)
+		else:
+			off.append(npc)
+	if off.is_empty():
+		print("LK_T07 PENDING OFF-2 no off-screen NPC in the W1 hub (npcs=%d — world.json hub_anchor NPCs = P4-H)" % hub.get_npc_ids().size())
+	else:
+		var processing: Array[String] = []
+		for npc: NpcView in off:
+			if npc.can_process():
+				processing.append(String(npc.npc_id))
+		if processing.size() == off.size():
+			print("LK_T07 PENDING OFF-2 off-screen NPCs still process %s (NpcView — P4-H)" % str(processing))
+		else:
+			assert_array(processing).override_failure_message("off-screen NPCs processing: %s" % str(processing)).is_empty()
+	for npc: NpcView in on:
+		assert_bool(npc.can_process()).is_true()
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")

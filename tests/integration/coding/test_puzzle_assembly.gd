@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## 퍼즐 화면 조립 확인(P3-H 단계 4 — 계획 ID 없음): 화면 ↔ 세션 ↔ 컨트롤러 ↔ 편집기 ↔ 오버레이 연결과 일시정지 메뉴 목적지 규칙(Queen D-061).
-## ① 일시정지 메뉴는 목적지 화면이 있는 항목만(SceneManager.SCREEN_ROUTES — 표와 실제 전환이 같은지도) ② 화면이 호스트에 들어온 PuzzleStage의
+## ① 일시정지 메뉴는 목적지 화면이 있는 항목만(SceneManager.SCREEN_ROUTES — 표와 실제 전환이 같은지도. P4: 표에 HUB·WORLD_MAP — P4-G 단계 3) ② 화면이 호스트에 들어온 PuzzleStage의
 ## 컨트롤러로 연결되고 실행 표시(강조·실행 번호·발자국·경고 "앗!"·실패 패널·둘러보기·검증 말풍선)가 실제 실행에서 나온다
 ## ③ BlockEditor.show_step_info(AR v0.9.8): 한 단계 중 블록 옆 꼬리표(반복·조건 설명)·변수 띠 지금 값, 처음 자리로 = 지움.
 ## **실물**: 화면·편집기·오버레이·PuzzleStage·StageSession·컨트롤러·디버거·BoardSimulation·일시정지 메뉴·실제 셸(①의 전환). **대역**: TestServices·
@@ -28,37 +28,48 @@ func after_test() -> void:
 		_sh = null
 
 
-# ① D-061 — 목적지 규칙: P3에는 허브·월드맵 화면이 없다 → 퍼즐 일시정지 메뉴에 「섬으로」·「월드맵」 없음(메인 메뉴·다시 실행·처음 자리로는 있음).
-#   표(SCREEN_ROUTES)가 실제 SceneManager 동작과 같다: 표 밖 Route는 S6 screen_unavailable, 표 안은 처리된다
+# ① D-061 — 목적지 규칙(원칙 그대로: 떠나는 항목은 목적지 화면이 있을 때만). **P4(P4-G 단계 3 — 목적지 집합을 원형으로)**: SceneManager에
+#   HUB·WORLD_MAP 경로가 생겼다 → 퍼즐 일시정지 메뉴에 「섬으로」가 보인다(WF-10 — 퍼즐 = 섬으로, 월드맵은 허브 일시정지 항목). 보이는 떠나는 항목은
+#   모두 목적지가 표에 있다. 표(SCREEN_ROUTES)가 실제 SceneManager 동작과 같다: 표 안의 WORLD_MAP·HUB 요청은 처리된다(screen_unavailable 0).
+#   (P3 기대 = HUB·WORLD_MAP 표 밖 → 두 항목 없음 · 두 요청 screen_unavailable 이었다.)
 func test_pause_menu_shows_only_reachable_destinations() -> void:
-	assert_bool(SceneManager.has_destination(Route.Kind.HUB)).is_false()
-	assert_bool(SceneManager.has_destination(Route.Kind.WORLD_MAP)).is_false()
-	for k: Route.Kind in [Route.Kind.MAIN_MENU, Route.Kind.PUZZLE, Route.Kind.TEST_SCENE, Route.Kind.BOOT_ERROR]:
-		assert_bool(SceneManager.has_destination(k)).is_true()
+	for k: Route.Kind in [Route.Kind.MAIN_MENU, Route.Kind.PUZZLE, Route.Kind.TEST_SCENE, Route.Kind.BOOT_ERROR, Route.Kind.HUB,
+			Route.Kind.WORLD_MAP]:
+		assert_bool(SceneManager.has_destination(k)).override_failure_message(Route.kind_name(k)).is_true()
 	_h = H.new(self, true)
 	assert_object(_h.enter_flow(&"engine_lab.s01", S.S01_SOLUTION)).is_not_null()
 	_h.mount_screen()
-	assert_array(PauseMenuScript.leave_items(_h.services)).is_empty()
+	# 떠나는 항목 = 목적지가 있는 것만 — 항목마다 목적지 Route(섬으로 = HUB, 허브에 못 들어가면 WORLD_MAP · 월드맵 = WORLD_MAP)가 표에 있다
+	var needs: Dictionary = {&"to_hub": [Route.Kind.HUB, Route.Kind.WORLD_MAP], &"world_map": [Route.Kind.WORLD_MAP]}
+	var names: Array[String] = []
+	for item: Dictionary in PauseMenuScript.leave_items(_h.services):
+		names.append(String(item["name"]))
+		for k2: Route.Kind in needs.get(StringName(item["action"]), []):
+			assert_bool(SceneManager.has_destination(k2)).override_failure_message("%s needs %s" % [item["name"], Route.kind_name(k2)]).is_true()
+	assert_array(names).contains(["ToHub"])
 	assert_bool(_h.services.game.set_overlay(GameState.Overlay.PAUSED, true).ok).is_true()
 	var menu: Control = (load(PAUSE_MENU) as PackedScene).instantiate() as Control
 	menu.call(&"setup", _h.services, {})
 	add_child(menu)
-	assert_object(menu.find_child("ToHub", true, false)).is_null()
-	assert_object(menu.find_child("WorldMap", true, false)).is_null()
+	assert_object(menu.find_child("ToHub", true, false)).override_failure_message("섬으로 must appear once HUB·WORLD_MAP have screens").is_not_null()
 	for n: String in ["Resume", "Restart", "Reset", "Settings", "ToMain"]:
 		assert_object(menu.find_child(n, true, false)).override_failure_message("pause menu lacks %s" % n).is_not_null()
 	menu.queue_free()
 	_h.services.game.set_overlay(GameState.Overlay.PAUSED, false)
-	# 표 = 실제 전환: 표 밖(WORLD_MAP·HUB)은 SceneManager가 화면 없음으로 실패한다(그래서 메뉴가 그 항목을 숨긴다)
+	# 표 = 실제 전환: 표 안의 WORLD_MAP·HUB(견본 engine_lab 허브)는 SceneManager가 끝까지 처리한다(실패 0)
 	_sh = ShellFixture.new()
-	await _sh.open(self)
+	await _sh.open(self, {"module_sources": [ResModuleSource.new(S.FIXTURE_ROOT)]})
 	var failed: Array[String] = []
+	var finished: Array[String] = []
 	_sh.scenes().transition_failed.connect(func(r: Route, _g: int, e: BokoError) -> void: failed.append("%s:%s" % [Route.kind_name(r.kind), e.code]))
+	_sh.scenes().transition_finished.connect(func(r: Route, _g: int) -> void: finished.append(Route.kind_name(r.kind)))
 	for route: Route in [Route.world_map(), Route.hub(&"engine_lab")]:
 		_sh.scenes().request(route)
-		await _sh.frames(3)
-	assert_array(failed).is_equal(["world_map:screen_unavailable", "hub:screen_unavailable"])
+		await _sh.idle(3)                                                     # 스레드 로딩 끝까지(벽시계 상한 — ShellFixture)
+	assert_array(failed).is_empty()
+	assert_array(finished).is_equal(["world_map", "hub"])
 	_sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
+	_sh.mem_log.consume(BokoLog.Level.DEBUG, &"scene")
 
 
 

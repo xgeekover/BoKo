@@ -5,6 +5,9 @@ extends RefCounted
 ## 노드를 만지지 않는다(QD-11·R-18): 트리 일시정지 **상태의 소유자**는 여기지만 적용은 Main이 overlay_changed를 보고 한다(GM-7).
 ## 허용되지 않은 호출은 아무것도 바꾸지 않고 failure(&"bad_transition") + WARN, 전환 중이면 failure(&"transition_busy")(T17, §5.14.0).
 ## 생성자에서 stages.stage_evaluated를 구독한다(성공 → RESULT, T8).
+## **P4-G(단계 3)**: HUB·WORLD_MAP 경로가 SceneManager에 생겼다(T3·T4·T5·T6·T11 목적지가 실제 화면). 더한 것 — T1d 시작 경로 `world_map`
+## (MODULE_SYSTEM §8.1 문법) · 개발 잠금 무시 `dev_unlock_active()`(AppConfig.dev_unlock_all ∧ 디버그 빌드 — 월드 world_locked만, 스테이지는
+## StageManager.allow_locked) · T18 HUB 실패의 REF_ENTRY_SCENE_FAILED details에 SceneManager 입구 검사 값(reason·missing·codes …).
 signal route_requested(route: Route)
 signal state_changed(previous: GameState.Flow, current: GameState.Flow)
 signal overlay_changed(overlay: GameState.Overlay, active: bool)   # PAUSED는 Main이 같은 호출 안에서 트리에 적용(GM-7)
@@ -198,7 +201,7 @@ func enter_world(world_id: StringName, anchor: StringName = &"") -> Result:
 		return g
 	if _worlds == null:
 		return Result.failure_code(&"world_unknown", "no world manager")
-	var chk: Result = _worlds.check_enter(world_id)
+	var chk: Result = _world_check(world_id)
 	if not chk.ok:
 		_warn("enter_world rejected", {"world_id": String(world_id), "code": String(chk.error.code)})
 		return chk
@@ -433,8 +436,10 @@ func on_route_failed(route: Route, error: BokoError) -> void:
 	match route.kind:
 		Route.Kind.HUB:
 			if _worlds != null:
+				var details: Dictionary = e.args.duplicate(true) if e.args != null else {}
+				details["reason"] = String(e.code)          # SceneManager 입구 검사 원인(marker_missing·scene_rules·probe_failed …)
 				var issue := ModuleIssue.error(&"REF_ENTRY_SCENE_FAILED", "", "$",
-						"entering world failed: %s" % String(e.code), {"reason": String(e.code)})
+						"entering world failed: %s" % String(e.code), details)
 				_worlds.report_entry_failure(route.world_id, issue)
 			fallback = Route.world_map()
 			fallback.args = {"notice_key": "core.module.resting.title", "world_id": route.world_id}
@@ -536,7 +541,22 @@ func _runtime_world_check(stage_id: StringName) -> Result:
 
 
 func _world_enterable(world_id: StringName) -> bool:
-	return world_id != &"" and _worlds != null and _worlds.check_enter(world_id).ok
+	return world_id != &"" and _worlds != null and _world_check(world_id).ok
+
+
+## WorldManager.check_enter + 개발 잠금 무시(AppConfig.dev_unlock_all — 디버그 빌드의 개발 저장에서만, MODULE_SYSTEM §8.1 `--unlock-all`):
+## world_locked만 통과시킨다(world_unknown·world_unavailable은 그대로). ok면 value = RegisteredWorld(check_enter와 같음)
+func _world_check(world_id: StringName) -> Result:
+	var chk: Result = _worlds.check_enter(world_id)
+	if not chk.ok and chk.has_error_code(&"world_locked") and dev_unlock_active():
+		_debug("world lock ignored (--unlock-all)", {"world_id": String(world_id)})
+		return Result.success(null)
+	return chk
+
+
+## (보조 — P4-G) 개발 잠금 무시가 켜졌는가: AppConfig.dev_unlock_all ∧ 디버그 빌드(릴리스 = 늘 false — 조립 루트도 릴리스에서는 켜지 않는다)
+func dev_unlock_active() -> bool:
+	return _config.dev_unlock_all and _platform != null and _platform.is_debug_build()
 
 
 ## 퍼즐을 떠나 허브로: 지금 월드에 들어갈 수 없으면(미등록·단독 실행 등) 월드맵(T11). 허브↔퍼즐 = tile_flip
@@ -562,8 +582,10 @@ func _route_for_flow(flow: GameState.Flow) -> Route:
 	return Route.main_menu()
 
 
-## T1d 시작 경로 해석 — 실패면 null(→ T1)
+## T1d 시작 경로 해석 — 실패면 null(→ T1). MODULE_SYSTEM §8.1 문법 world_map | hub | stage:<stage_id>(P4-G: world_map 더함)
 func _start_route(spec: String) -> Route:
+	if spec == "world_map":
+		return Route.world_map()
 	if spec == "hub":
 		if _worlds != null:
 			for card: WorldCard in _worlds.list_world_cards():

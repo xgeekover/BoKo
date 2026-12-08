@@ -1,0 +1,113 @@
+{
+  "format": "boko.save",
+  "schema_version": 1,
+  "slot_id": "slot_1",
+  "core_version": "0.1.0",
+  "created_at": 1795833600,
+  "updated_at": 1795836000,
+  "profile": {
+    "nickname": ""
+  },
+  "character": {
+    "rig_id": "core.rig.boko",
+    "equipped": {
+      "hat": null,
+      "outfit": null,
+      "body_color": null,
+      "accessory": null
+    }
+  },
+  "wallet": {
+    "coins": 45
+  },
+  "xp_total": 70,
+  "inventory": {
+    "cosmetics_owned": []
+  },
+  "progress": {
+    "worlds": {
+      "engine_lab": {
+        "unlocked": true,
+        "completed": false,
+        "completed_at": null,
+        "first_entered_at": null
+      }
+    },
+    "stages": {
+      "engine_lab.s01": {
+        "completed": true,
+        "best_stars": 3,
+        "best_blocks": 4,
+        "best_commands": 4,
+        "attempts": 2,
+        "first_cleared_at": 1795834100,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "engine_lab.s02": {
+        "completed": true,
+        "best_stars": 2,
+        "best_blocks": 6,
+        "best_commands": 7,
+        "attempts": 1,
+        "first_cleared_at": 1795834200,
+        "gems_collected": [],
+        "hints_used_max_level": 1
+      },
+      "alpha_world.s01": {
+        "completed": false,
+        "best_stars": 0,
+        "best_blocks": null,
+        "best_commands": null,
+        "attempts": 3,
+        "first_cleared_at": null,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      }
+    },
+    "missions": {},
+    "last_location": {
+      "world_id": "engine_lab",
+      "anchor": "",
+      "stage_id": "engine_lab.s03"
+    }
+  },
+  "drafts": {
+    "engine_lab.s03": {
+      "saved_at": 1795835900,
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 3,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n2",
+            "block_id": "jump"
+          }
+        ]
+      }
+    }
+  },
+  "achievements": {},
+  "ui_state": {
+    "seen_blocks": [
+      "move_forward",
+      "jump"
+    ],
+    "seen_tips": [],
+    "tutorial_done": false
+  },
+  "stats": {
+    "runs_total": 9,
+    "step_mode_runs_total": 1
+  }
+}
