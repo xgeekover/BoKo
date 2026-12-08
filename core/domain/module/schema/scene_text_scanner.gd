@@ -93,12 +93,14 @@ static func _scan_import(text: String) -> Array[SchemaIssue]:
 	return out
 
 
+## .import 값(ConfigFile — 엔진이 읽을 때 Resource()·Object()를 그 자리에서 로드·생성한다)이 스크립트·리소스 로드·객체 생성을 담는가.
+## 공백·탭을 지우고 본다(`Resource ( "…" )` 꼴도 같은 토큰)
 static func _mentions_script(value: String) -> bool:
-	var v: String = value.to_lower()
+	var v: String = value.to_lower().replace(" ", "").replace("\t", "")
 	for ext: String in SCRIPT_EXTS:
 		if v.find(ext + "\"") >= 0:
 			return true
-	return v.find("resource(") >= 0
+	return v.find("resource(") >= 0 or v.find("object(") >= 0
 
 
 # ------------------------------------------------------------------------------------------------

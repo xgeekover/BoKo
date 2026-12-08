@@ -75,7 +75,11 @@ func test_list_files_filters_and_recurses() -> void:
 	assert_array(src.list_files("res://core", PackedStringArray(), true)).is_empty()
 
 
-func test_inspect_scene_is_phase4() -> void:
-	var s: SceneInspection = ResModuleSource.new(ROOT).inspect_scene(ROOT + "/alpha_world/scenes/hub.tscn")
-	assert_bool(s.ok).is_false()
-	assert_str(String(s.error.code)).is_equal("not_implemented")
+func test_inspect_scene_reads_text_without_loading() -> void:
+	# P4-K 구현(MODULE_SYSTEM §3.6.2 ①·②): 의존 목록 + 텍스트 노드 — 로드 없음
+	var path: String = ROOT + "/alpha_world/scenes/hub.tscn"
+	var s: SceneInspection = ResModuleSource.new(ROOT).inspect_scene(path)
+	assert_bool(s.ok).is_true()
+	assert_array(Array(s.node_paths)).contains(["PlayerSpawn", "NpcPip"])
+	assert_array(s.rule_issues).is_empty()
+	assert_bool(ResourceLoader.has_cached(path)).is_false()

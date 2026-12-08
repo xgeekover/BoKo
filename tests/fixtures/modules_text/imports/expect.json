@@ -1,4 +1,10 @@
 {
+ "bypass_object_value.import": [
+  "SECURITY_IMPORT_SCRIPT"
+ ],
+ "bypass_resource_spaced.import": [
+  "SECURITY_IMPORT_SCRIPT"
+ ],
  "bypass_subresource_script.import": [
   "SECURITY_IMPORT_SCRIPT"
  ],

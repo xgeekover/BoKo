@@ -586,13 +586,19 @@ def check_scene(rel, text, rules, add):
             props(sec, sec["depth"], ty)
 
 
+def mentions_script(value):
+    """SceneTextScanner._mentions_script 와 같다 — 공백을 지우고 스크립트 경로 · Resource( · Object( 를 찾는다"""
+    v = value.lower().replace(" ", "").replace("\t", "")
+    return any(ext + '"' in v for ext in SCRIPT_EXTS) or "resource(" in v or "object(" in v
+
+
 def check_import(rel, text, add):
     for idx, raw in enumerate(text.split("\n"), start=1):
         raw = raw.strip()
         eq = raw.find("=")
         if eq <= 0:
             # 여러 줄 값의 안쪽 줄(_subresources 사전 등)
-            if any(ext + '"' in raw.lower() for ext in SCRIPT_EXTS) or "resource(" in raw.lower():
+            if mentions_script(raw):
                 add(rel, idx, "IMPORT_SCRIPT", "script reference")
             continue
         key = raw[:eq].strip().strip('"')
@@ -602,7 +608,7 @@ def check_import(rel, text, add):
             add(rel, idx, "IMPORT_SCRIPT", "import_script/path")
         elif key.endswith("root_script") and not empty:
             add(rel, idx, "IMPORT_SCRIPT", "nodes/root_script")
-        elif any(ext + '"' in value.lower() for ext in SCRIPT_EXTS) or "resource(" in value.lower():
+        elif mentions_script(value):
             add(rel, idx, "IMPORT_SCRIPT", "script reference " + key)
 
 
