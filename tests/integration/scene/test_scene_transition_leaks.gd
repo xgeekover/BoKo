@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## InMemorySaveStorage·MemoryLogSink). 전환 연출 길이 0(같은 S1~S7 순서). (LK-T08·T09 = P1-D, LK-T10 = P1-C — 다른 파일)
 ## **P4-G 단계 3 — LK-T02·T04·T07**: P4 흐름 셸(tests/support/p4_shell.gd — 실제 res://modules W1 + 견본 W2 robo_factory, SceneManager HUB·WORLD_MAP·
 ##   PUZZLE 실제 전환). W2 해금 = 저장 견본 tests/fixtures/saves/v1/p4_w1_through_s10.json. LK-T07의 두 처리 중지 규칙(OFF-1 가려진 화면 = UIManager
-##   P4-U · OFF-2 화면 밖 NPC = 허브 NPC P4-H)이 아직 없으면 그 부분은 `LK_T07 PENDING` 줄을 찍고 건너뛴다(숨기지 않음 — 0이어야 통과로 센다, N-G08).
+##   P4-U · OFF-2 화면 밖 NPC = 허브 NPC P4-H)은 둘 다 생겨 늘 단언한다(P4-I1 — 단계 3의 `LK_T07 PENDING` 보고 갈래는 지웠다, Queen D-084 묶음 E).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const P4Shell = preload("res://tests/support/p4_shell.gd")
@@ -219,10 +219,24 @@ func _settle() -> void:
 		last = now
 
 
+## 측정 전 예열(P4-I1 — Queen D-084 묶음 D): 앞 시험이 남긴 SceneTree 타이머 — 퍼즐 성공 배너 → 보상 지연 `UiTokens.BANNER_SEC`(1.2 s,
+## CodingEditorScreen이 get_tree().create_timer로 건다 · 화면이 해제돼도 트리에 남는다) — 가 측정 회차 사이에 울려 풀리면 그 회차부터 object_count가
+## 정확히 1 준다(nodes 그대로 — 측정하는 허브↔퍼즐 순환의 누수가 아님, 실측 PHASE4_NOTES_I1 §4). 셸을 열기 전에 그 길이 + 여유만큼 기다려 측정 창 밖에서
+## 풀리게 한다. 판정 기준(2회차부터 1회차와 같음)·허용 오차 없음은 그대로. 화면이 그 지연을 화면에 묶으면(변경 요청 CR-I1-1) 이 예열은 필요 없다
+const WARMUP_MARGIN_MS: int = 300
+
+
+func _warm_up() -> void:
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(UiTokens.BANNER_SEC * 1000.0) + WARMUP_MARGIN_MS:
+		await get_tree().process_frame
+
+
 ## @test-id LK-T02
 ## 허브 → 퍼즐 → 허브 10회(실제 W1 허브 ↔ s01 퍼즐 — T7·T11, 허브 인스턴스는 캐시하지 않고 world 범위 PackedScene으로 다시 만든다 SC-3):
 ## 2회차 이후 검사점(허브로 돌아와 가라앉은 뒤) node_count·object_count 같음
 func test_hub_puzzle_hub_cycles() -> void:
+	await _warm_up()
 	var p: P4Shell = await _p4()
 	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
 	var nodes: Array[int] = []
@@ -278,8 +292,11 @@ func test_world_switch_releases_scope() -> void:
 
 ## @test-id LK-T07
 ## 가려진 UI 화면·화면 밖 NPC는 처리하지 않는다(PERF-007 — PERFORMANCE_PLAN OFF-1·OFF-2): ① 메인 메뉴 위에 설정(T15 push) → 가려진 메인 메뉴
-## can_process() false ② 실제 W1 허브에서 카메라 시야 밖 NPC(NpcView) can_process() false. 규칙이 아직 없으면(OFF-1 = UIManager P4-U · OFF-2 =
-## 허브 NPC P4-H) 그 부분은 PENDING 줄(머리 주석)
+## can_process() false ② 실제 W1 허브에서 카메라 시야 밖 NPC(NpcView) can_process() false, 시야 안 NPC는 돈다.
+## (P4-I1 — Queen D-084 묶음 E) 두 규칙이 모두 생겼다(OFF-1 = UIManager P4-U · OFF-2 = 허브 P4-H) → 예전 PENDING 갈래(규칙이 없을 때 보고 줄)를 지우고
+## 늘 단언한다. ② 상황은 시험이 만든다: 이 섬에 이미 들어와 오프닝을 본 아이(허브가 첫 진입 때 남기는 같은 기록 — mark_world_entered)로 들어가면
+## 오프닝 컷신(카메라가 하늘에서 섬 전체를 봄 · 컷신 동안은 모든 NPC가 돈다 — 배우 트윈)이 없고 보코는 생성 지점에서 북쪽을 본다 → 솔 할머니는 등 뒤
+## (시야 밖), 루미·바우는 앞(test_w1_hub.gd OFF-2와 같은 자리). 시야 밖·안 NPC가 둘 다 있어야 판정할 수 있다 — 없으면 실패(조용히 건너뛰지 않는다)
 func test_hidden_and_offscreen_not_processing() -> void:
 	var p: P4Shell = await _p4()
 	var ui: UIManager = p.sh.ui()
@@ -290,17 +307,16 @@ func test_hidden_and_offscreen_not_processing() -> void:
 	await p.sh.frames(2)
 	assert_str(String(ui.top_screen_id())).is_equal("settings")
 	assert_bool(menu.is_visible_in_tree()).is_false()                                # 가려짐(UIManager 스택 규칙)
-	if menu.can_process():
-		print("LK_T07 PENDING OFF-1 hidden screen still processes (UIManager — P4-U)")
-	else:
-		assert_bool(menu.can_process()).is_false()
+	assert_bool(menu.can_process()).override_failure_message("OFF-1: hidden main menu still processes").is_false()
 	assert_bool(p.game().set_overlay(GameState.Overlay.SETTINGS, false).ok).is_true()
 	await p.sh.frames(2)
 	assert_bool(menu.can_process()).is_true()                                        # 다시 보이면 돈다
-	# ② 화면 밖 NPC
+	# ② 화면 밖 NPC — 오프닝을 이미 본 아이로(머리 주석)
+	assert_bool(p.services().progression.mark_world_entered(P4Shell.W1)).is_true()
 	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
 	await p.sh.frames(3)
 	var hub: WorldHubController = p.hub()
+	assert_str(String(hub.get_busy())).override_failure_message("no opening for a kid who already entered").is_not_equal("cutscene")
 	var cam: Camera3D = hub.get_camera_controller().get_camera()
 	var off: Array[NpcView] = []
 	var on: Array[NpcView] = []
@@ -310,17 +326,13 @@ func test_hidden_and_offscreen_not_processing() -> void:
 			on.append(npc)
 		else:
 			off.append(npc)
-	if off.is_empty():
-		print("LK_T07 PENDING OFF-2 no off-screen NPC in the W1 hub (npcs=%d — world.json hub_anchor NPCs = P4-H)" % hub.get_npc_ids().size())
-	else:
-		var processing: Array[String] = []
-		for npc: NpcView in off:
-			if npc.can_process():
-				processing.append(String(npc.npc_id))
-		if processing.size() == off.size():
-			print("LK_T07 PENDING OFF-2 off-screen NPCs still process %s (NpcView — P4-H)" % str(processing))
-		else:
-			assert_array(processing).override_failure_message("off-screen NPCs processing: %s" % str(processing)).is_empty()
+	assert_int(off.size()).override_failure_message("OFF-2 situation: no off-screen NPC (npcs=%d)" % hub.get_npc_ids().size()).is_greater(0)
+	assert_int(on.size()).override_failure_message("OFF-2 situation: no on-screen NPC (contrast)").is_greater(0)
+	var processing: Array[String] = []
+	for npc: NpcView in off:
+		if npc.can_process():
+			processing.append(String(npc.npc_id))
+	assert_array(processing).override_failure_message("OFF-2: off-screen NPCs still process %s" % str(processing)).is_empty()
 	for npc: NpcView in on:
-		assert_bool(npc.can_process()).is_true()
+		assert_bool(npc.can_process()).override_failure_message("on-screen %s" % String(npc.npc_id)).is_true()
 	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")

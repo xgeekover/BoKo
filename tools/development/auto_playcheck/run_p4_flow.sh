@@ -3,15 +3,16 @@
 # 실제 셸을 **창 모드**로 띄우고(p4_main.gd) 대본(p4_plans.gd)을 사람과 같은 입력 길(Viewport.push_input)로 밟은 뒤 분석기로 판정한다.
 # 사용:
 #   tools/development/auto_playcheck/run_p4_flow.sh [--plan p3_shell] [--fault <고장>] [--size 1280x720] [--headless]
-#       [--module-root res://tests/fixtures/modules/p3_engine] [--out <폴더>]
+#       [--module-root res://tests/fixtures/modules/p3_engine] [--out <폴더>] [--save first_run_done|empty]
 #   고장(검출기 고장 시험): crash · log_error · stuck · not_found · covered · blank(빈 그림 — 창 실행에서만 판정)
 # 산출물: <out>/{events.jsonl, meta.json, shots/*.png, stdout.log, launch.json, summary.json, summary.md}
 #   기본 out = build/evidence/P4/auto_p4_01/<UTC시각>-<커밋>[-<고장>]/(git 무시). 마지막 줄 = 분석기 `AUTO_P4_01_VERDICT RESULT: …`.
-# 잠긴 화면에서는 창이 그리지 못해 그림 판정이 "판정 안 함"이 된다(창 실행 대기 — 결과는 참고). 격리 HOME(첫 실행 상태)을 쓴다.
+# 잠긴 화면에서는 창이 그리지 못해 그림 판정이 "판정 안 함"이 된다(창 실행 대기 — 결과는 참고). 격리 HOME을 쓴다 — 시작 저장 = 기본
+# "첫 실행을 마친 저장"(p4_main.gd --save=first_run_done, P4-I1 — Queen D-084 묶음 A), 첫 실행 화면부터 밟으려면 --save empty.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
-PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT="res://tests/fixtures/modules/p3_engine"; OUT=""
+PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT="res://tests/fixtures/modules/p3_engine"; OUT=""; SAVE="first_run_done"
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN="$2"; shift 2 ;;
@@ -20,8 +21,9 @@ while [ $# -gt 0 ]; do
     --headless) HEADLESS=1; shift ;;
     --module-root) MODROOT="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
+    --save) SAVE="$2"; shift 2 ;;
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
-    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R] [--out DIR]" >&2; exit 2 ;;
+    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R] [--out DIR] [--save first_run_done|empty]" >&2; exit 2 ;;
   esac
 done
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
@@ -33,7 +35,7 @@ if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolu
 T0=$(date +%s)
 ( export HOME="$OUT/home" XDG_DATA_HOME="$OUT/home/.local/share" XDG_CONFIG_HOME="$OUT/home/.config"
   cd "$REPO" && /usr/bin/perl "$REPO/tools/ci/to" 600 "$GODOT_BIN" --path "$REPO" "${DISP[@]}" \
-    --script res://tools/development/auto_playcheck/p4_main.gd -- --out="$OUT" --plan="$PLAN" --module-root="$MODROOT" \
+    --script res://tools/development/auto_playcheck/p4_main.gd -- --out="$OUT" --plan="$PLAN" --module-root="$MODROOT" --save="$SAVE" \
     ${FAULT:+--fault=$FAULT} > "$OUT/stdout.log" 2>&1 < /dev/null )
 CODE=$?
 printf '{ "plan": "%s", "fault": "%s", "headless": %s, "size": "%s", "commit": "%s", "exit": %s, "wall_s": %s }\n' \

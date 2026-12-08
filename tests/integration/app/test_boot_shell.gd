@@ -143,13 +143,16 @@ func test_load_notice_shown_once_after_main_menu() -> void:
 	await sh.open(self, {"clock": clock, "save_storage": storage, "config": TestServices.default_config(ROOT + "notice/")}, false)
 	sh.services.events.toast_requested.connect(func(k: String, _a: Dictionary) -> void: toasts.append(k))
 	await sh.idle()
-	assert_array(Array(sh.ui().get_stack_ids())).is_equal(["main_menu", "notice"])
+	# (P4-I1 — Queen D-084 묶음 A) 손상 저장만 있고 되살릴 사본이 없으면 새 저장 = 진행 없음 ∧ tutorial_done 없음 → 제품은 첫 실행 화면을
+	# 메인 메뉴 위에 띄운다(OD-21·WF-01 — 셸 기본 "첫 실행을 마친 저장"이 이 시험에는 없다: 넘긴 저장소에 손상 문서가 있으니 손대지 않음).
+	# 판정은 그대로 — 안내는 토스트가 아니라 notice 모달 하나로, 메인 메뉴가 처음 열린 뒤 맨 위에 한 번
+	assert_array(Array(sh.ui().get_stack_ids())).is_equal(["main_menu", "first_run", "notice"])
 	var notice: Control = sh.ui().get_top_screen()
 	assert_str(String(notice.call(&"get_key"))).is_equal("core.ui.notice.created_after_corrupt")
 	assert_array(toasts).is_empty()
 	sh.input().trigger(&"ui_back")   # 닫기(Esc)
 	await sh.frames(2)
-	assert_array(Array(sh.ui().get_stack_ids())).is_equal(["main_menu"])
+	assert_array(Array(sh.ui().get_stack_ids())).is_equal(["main_menu", "first_run"])
 	# 시험 씬에 갔다 와도 다시 뜨지 않는다(한 번)
 	assert_bool(sh.services.game.open_test_scene(ShellFixture.TEST_SCENE).ok).is_true()
 	await sh.idle()

@@ -18,6 +18,9 @@ const TRACKER_SIZE := Vector2(440.0, 88.0)
 const CONTROLS_SIZE := Vector2(760.0, 96.0)
 const WORLD_MAP_SIZE := Vector2(160.0, 64.0)
 const PROMPT_SIZE := Vector2(260.0, 64.0)
+## 64 px 아이콘 단추(≡ · ✕)의 아이콘 너비 상한(UX-R07: 64 px 단추 → 40). UI 아이콘 SVG는 96 px로 가져오므로(svg/scale 2.0) 묶지 않으면
+## 단추가 아이콘 높이로 커져 위 띠 밖(미션 추적 카드 자리)까지 내려온다(P4-I1 — UX-A02, CR-U6)
+const ICON_BUTTON_ICON_PX: int = 40
 const SHOW_FADE_SEC: float = 0.3
 const KEY_FIND_NPC: String = "core.ui.status.hub_find_npc"
 const KEY_TALK: String = "core.ui.status.hub_talk"
@@ -214,6 +217,16 @@ func _process(_delta: float) -> void:
 	_place_prompt()
 
 
+## 64×64 아이콘 단추(≡ · ✕) — 아이콘 너비 ICON_BUTTON_ICON_PX로 묶음(UX-R07)
+func _icon_button(icon_file: String) -> Button:
+	var b: Button = UiBuild.button("", &"IconButton", Vector2(float(UiTokens.TARGET_MIN), float(UiTokens.TARGET_MIN)))
+	b.icon = load(ICON_DIR + icon_file) as Texture2D
+	b.expand_icon = false
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override(&"icon_max_width", ICON_BUTTON_ICON_PX)
+	return b
+
+
 func _build() -> void:
 	if _pause != null:
 		return
@@ -223,11 +236,9 @@ func _build() -> void:
 	var left: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	left.name = "TopLeft"
 	left.position = Vector2(EDGE, (BAND_HEIGHT - float(UiTokens.TARGET_MIN)) * 0.5)
-	_pause = UiBuild.button("", &"IconButton")
+	_pause = _icon_button("pause.svg")
 	_pause.name = "Pause"
-	_pause.icon = load(ICON_DIR + "pause.svg") as Texture2D
 	_pause.tooltip_text = "core.ui.hub.pause"
-	_pause.expand_icon = false
 	_pause.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause.pressed.connect(_on_pause_pressed)
 	left.add_child(_pause)
@@ -319,11 +330,9 @@ func _build() -> void:
 	ctext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ctext.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	crow.add_child(ctext)
-	var close: Button = UiBuild.button("", &"IconButton")
+	var close: Button = _icon_button("close.svg")
 	close.name = "Close"
-	close.icon = load(ICON_DIR + "close.svg") as Texture2D
 	close.tooltip_text = "core.ui.close"
-	close.expand_icon = false
 	close.pressed.connect(_on_controls_closed)
 	crow.add_child(close)
 	_controls.add_child(crow)

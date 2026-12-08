@@ -3,8 +3,15 @@ extends RefCounted
 ## 제품 부팅 경로(App.boot → §6.1 순서 → SceneManager S1~S7 → 메인 메뉴)를 그대로 돌고, 포트만 대역/테스트 루트다.
 ## 전환 연출 길이는 0(SceneManager.transition_time_scale = 0 — 같은 S1~S7 순서, 덮개 즉시).
 ## 쓰는 쪽: tests/integration/{app,scene,save,localization,logging}/·tests/ui/. 끝에 반드시 close().
+## **기본 저장 = "첫 실행을 마친 저장"**(P4-I1 — Queen D-084 묶음 A): 화면 표에 `first_run`이 생겨(P4-U) 저장 없는 셸은 메인 메뉴 위에 첫 실행 화면을
+##   띄운다(OD-21·WF-01 — 제품이 맞다). 셸 시험의 뜻은 "첫 실행을 마친 아이의 메인 메뉴"라, 부팅 전에 저장 문서 하나(진행 없음 + `ui_state.tutorial_done
+##   = true` — GameManager.is_first_run()의 둘째 조건, DATA_MODEL §12.3)를 저장소에 둔다(진행이 없으니 「이어하기」 없음 — 메인 메뉴 모양은 예전 그대로).
+##   넘긴 save_storage도 그 저장 문서가 없으면(PRIMARY·BACKUP·TEMP 모두) 같은 문서를 둔다 — 이미 있으면(견본·손상 저장·다시 조립) 손대지 않는다.
+##   **첫 실행을 보는 시험만** overrides `"first_run": true`(빈 저장 — 제품 첫 실행 그대로). `"services"`를 넘기면 저장도 시험이 쥔다(건드리지 않음).
 
 const MAIN_SCENE: String = "res://presentation/app/main.tscn"
+## overrides 키 — true면 빈 저장(첫 실행 화면을 보는 시험)
+const FIRST_RUN_KEY: String = "first_run"
 const TEST_SCENE: String = "res://presentation/app/debug/test_scene.tscn"
 ## idle() 상한 = 벽시계(Q-D4 — P3-H): 프레임 수(옛 600)는 headless 프레임이 아주 빨라 다른 작업으로 CPU가 바쁠 때 부팅·씬 로딩(스레드)보다
 ## 먼저 닳았다(screen_tour.gd SETTLE_MAX_MS와 같은 실측). 기대는 그대로 — 넘으면 push_error(시험 실패)
@@ -35,6 +42,9 @@ func open(p_suite: Node, overrides: Dictionary = {}, wait_menu: bool = true) -> 
 		o["log"] = mem_log
 	services = o.get("services", null) as AppServices
 	if services == null:
+		if not bool(o.get(FIRST_RUN_KEY, false)):
+			seed_first_run_done(o)
+		o.erase(FIRST_RUN_KEY)
 		services = TestServices.build(o)
 	main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	main.set(&"auto_boot", false)
@@ -45,6 +55,40 @@ func open(p_suite: Node, overrides: Dictionary = {}, wait_menu: bool = true) -> 
 	app.call(&"boot", main, services)
 	if wait_menu:
 		await idle()
+
+
+## "첫 실행을 마친 저장" 문서(진행 없음 + ui_state.tutorial_done = true, 그 밖은 §12.3 기본값). extra_ui_state = ui_state에 더할 값
+## (예: 본 블록·본 안내 — 시험 준비)
+static func first_run_done_text(now_unix: int, extra_ui_state: Dictionary = {}) -> String:
+	var d: SaveData = SaveData.create_default(now_unix)
+	d.ui_state = {"tutorial_done": true}
+	d.ui_state.merge(extra_ui_state, true)
+	return JSON.stringify(d.to_dict(), "  ")
+
+
+## overrides(TestServices 키)의 저장소에 "첫 실행을 마친 저장"을 둔다 — 저장소가 없으면 기본과 같은 InMemorySaveStorage(같은 시계)를 만들어 넣고,
+## 그 저장소에 저장 문서(PRIMARY·BACKUP·TEMP)가 하나라도 있으면 아무것도 하지 않는다. 두었으면 true
+static func seed_first_run_done(o: Dictionary) -> bool:
+	var clock: ClockPort = o.get("clock", null) as ClockPort
+	if clock == null:
+		clock = FakeClock.new()
+		o["clock"] = clock
+	var storage: SaveStoragePort = o.get("save_storage", null) as SaveStoragePort
+	if storage == null:
+		storage = InMemorySaveStorage.new(clock)
+		o["save_storage"] = storage
+	var text: String = first_run_done_text(clock.unix_now())
+	if storage is InMemorySaveStorage:
+		var mem := storage as InMemorySaveStorage
+		for copy: int in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.BACKUP, SaveStoragePort.Copy.TEMP]:
+			if mem.has_file(SaveFileNames.copy_name(SaveManager.DOC, copy)):
+				return false
+		mem.put_text(SaveManager.DOC, SaveStoragePort.Copy.PRIMARY, text)   # "디스크"에 이미 있던 파일 — 저장소 기록(ops)에 남지 않음
+		return true
+	if storage.exists(SaveManager.DOC, SaveStoragePort.Copy.PRIMARY) or storage.exists(SaveManager.DOC, SaveStoragePort.Copy.BACKUP) \
+			or storage.exists(SaveManager.DOC, SaveStoragePort.Copy.TEMP):
+		return false
+	return storage.write_text_atomic(SaveManager.DOC, text, SaveStoragePort.FP_ABSENT) == OK
 
 
 ## 전환이 끝나고(GameManager·SceneManager 모두) 지연 해제가 끝날 때까지 프레임을 돌린다.

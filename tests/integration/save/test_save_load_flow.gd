@@ -65,6 +65,9 @@ func _first_run() -> Dictionary:
 	var entered: Result = s.game.enter_world(&"alpha_world", &"PlayerSpawn")
 	assert_bool(entered.ok).override_failure_message(str(entered.to_dict()) + " " + str(s.modules.get_report().to_dict())).is_true()
 	assert_int(s.game.get_state()).is_equal(GameState.Flow.HUB)
+	# 허브 자리(flow_support는 SceneManager 자리만 대신한다): P4의 허브는 들어올 때 첫 진입을 기록한다(WorldHubController 진입 흐름 →
+	# ProgressionService.mark_world_entered — P4-H). 그 공개 경로를 허브 대신 부른다 → 진행 기록이 있는 저장(첫 실행이 아님 — P4-I1, Queen D-084 묶음 A)
+	assert_bool(s.progression.mark_world_entered(&"alpha_world")).is_true()
 	assert_bool(s.game.enter_stage(&"alpha_world.s01").ok).is_true()
 	assert_int(s.game.get_state()).is_equal(GameState.Flow.PUZZLE)
 	s.save.put_draft(&"alpha_world.s01", Flow.DRAFT)

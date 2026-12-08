@@ -95,6 +95,9 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	services.assets.load_finished.connect(_on_load_finished)
 	if ui != null:
 		ui.back_unhandled.connect(_on_back_unhandled)
+		# (P4-I1 — P4-U CR-U2) UIManager 콘텐츠 알림: 화면이 지금 콘텐츠 루트를 물을 길(허브 일시정지 「🏠 출발점으로」 = 콘텐츠 respawn() — WF-10).
+		# 구독이 아니라 질의 함수 하나(메서드 Callable — 이 SceneManager가 살아 있는 동안만 유효, 셸이 함께 해제)
+		ui.set_content_provider(get_current_content)
 	var overlay_script: GDScript = load(LOADING_OVERLAY_SCRIPT) as GDScript
 	_cover = overlay_script.new() as Control
 	if ui != null:
@@ -426,7 +429,8 @@ func _build_hub(gen: int, route: Route) -> bool:
 
 
 ## 모듈 허브 입구 검사(MODULE_SYSTEM §11.2 ③ — 인스턴스 전, 싸다). 통과 = null. 실패 = BokoError(code = 원인, args.path·missing·…).
-## probe(있으면 — 제품 = GodotModuleProbe, 본문 P4-K): ok == false → probe_failed · rule_issues → scene_rules(씬의 실행 가능한 데이터 — §3.6.2 ⑤).
+## probe(있으면 — 제품 = GodotModuleProbe, 본문 P4-K): ok == false → probe_failed · rule_issues → scene_rules(씬의 실행 가능한 데이터 — §3.6.2 ⑤ ·
+## args.codes = 위반 코드 차례, 인스턴스된 하위 씬의 위반이 있으면 첫 그 위반의 args.instance_path·instance_of — P4-K CR-K8).
 ## 마커(DATA_MODEL §8.2.2): 로드된 PackedScene의 SceneState에서 hub.player_spawn(비면 "PlayerSpawn")·stage_board_anchor·npcs[].hub_anchor 이름이
 ## 있고(marker_missing) 하나뿐(marker_not_unique — E-5: 부모가 다르면 같은 이름 허용) — 인스턴스하지 않는다. 시험도 부른다(정적).
 static func check_hub_entry(world: WorldDefinition, path: String, packed: PackedScene, probe: ModuleProbePort) -> BokoError:
@@ -437,9 +441,16 @@ static func check_hub_entry(world: WorldDefinition, path: String, packed: Packed
 			return BokoError.make(&"probe_failed", "module probe rejected the hub scene", "", {"path": path, "probe_code": why})
 		if not insp.rule_issues.is_empty():
 			var codes: Array[String] = []
+			var args: Dictionary = {"path": path, "codes": codes}
 			for i: ModuleIssue in insp.rule_issues:
 				codes.append(String(i.code))
-			return BokoError.make(&"scene_rules", "hub scene breaks the scene rules", "", {"path": path, "codes": codes})
+				# (P4-I1 — P4-K CR-K8) 인스턴스된 하위 씬 안의 위반이면 그 자리(프로브 details — MT-192 ①): 첫 그런 위반의 instance_path·instance_of를
+				# 함께 옮긴다 → GameManager T18이 args를 그대로 REF_ENTRY_SCENE_FAILED details로
+				var ip: String = String(i.details.get("instance_path", "")) if i.details != null else ""
+				if not ip.is_empty() and not args.has("instance_path"):
+					args["instance_path"] = ip
+					args["instance_of"] = String(i.details.get("instance_of", ""))
+			return BokoError.make(&"scene_rules", "hub scene breaks the scene rules", "", args)
 	var counts: Dictionary = {}
 	var state: SceneState = packed.get_state() if packed != null else null
 	if state != null:

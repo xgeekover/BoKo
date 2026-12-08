@@ -19,9 +19,15 @@ const EMOTES: Array[StringName] = [&"neutral", &"happy", &"excited", &"surprised
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const PANEL_SIZE := Vector2(1440.0, 248.0)
 const PANEL_BOTTOM: float = 40.0
+## 띠 양옆 최소 여백 — 화면이 띠보다 좁으면(Compact 1280 논리 px) 띠를 화면 폭 − 2 × 이 값으로 줄인다(P4-I1 — 화면 밖 단추 0, UX-A01·UX-H13)
+const PANEL_SIDE_MIN: float = 16.0
 const FACE_SIZE: float = 200.0
-const NEXT_SIZE := Vector2(176.0, 72.0)
+## 「다음」= 주 행동: UX-R08 너비 ≥ 200 · 높이 ≥ 80(WF-04의 176×72는 UX-R08보다 작다 — 기준을 따른다, P4-I1 CR-U6)
+const NEXT_SIZE := Vector2(200.0, 80.0)
 const SKIP_SIZE := Vector2(176.0, 64.0)
+## 단추 아이콘 너비 상한(UX-R07: 64 px 단추 → 40, 88 px 이하 주 행동도 40). UI 아이콘 SVG는 96 px로 가져온다(svg/scale 2.0) — 묶지 않으면
+## 단추가 아이콘 높이(118)로 커진다
+const BUTTON_ICON_PX: int = 40
 const CHARS_PER_SEC: float = 40.0
 const LINE_FONT_SIZE: int = 30
 const NEXT_KEY: String = "core.ui.dialogue.next"
@@ -234,14 +240,13 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.theme_type_variation = &"BubblePanel"
-	_panel.anchor_left = 0.5
-	_panel.anchor_right = 0.5
+	# 가로 = 화면 폭에 붙이고 양옆 여백으로 폭을 정한다(_fit_panel — 넓으면 1440 가운데, 좁으면 화면 폭 − 2 × 16)
+	_panel.anchor_left = 0.0
+	_panel.anchor_right = 1.0
 	_panel.anchor_top = 1.0
 	_panel.anchor_bottom = 1.0
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = -PANEL_SIZE.x * 0.5
-	_panel.offset_right = PANEL_SIZE.x * 0.5
 	_panel.offset_top = -PANEL_BOTTOM - PANEL_SIZE.y
 	_panel.offset_bottom = -PANEL_BOTTOM
 	_panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -263,6 +268,7 @@ func _build() -> void:
 	_skip.name = "Skip"
 	_skip.icon = load(ICON_DIR + "skip.svg") as Texture2D
 	_skip.expand_icon = false
+	_skip.add_theme_constant_override(&"icon_max_width", BUTTON_ICON_PX)
 	_skip.pressed.connect(skip)
 	head.add_child(_skip)
 	col.add_child(head)
@@ -284,6 +290,7 @@ func _build() -> void:
 	_next.name = "Next"
 	_next.icon = load(ICON_DIR + "continue.svg") as Texture2D
 	_next.expand_icon = false
+	_next.add_theme_constant_override(&"icon_max_width", BUTTON_ICON_PX)
 	_next.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_next.pressed.connect(advance)
 	foot.add_child(_next)
@@ -291,6 +298,21 @@ func _build() -> void:
 	row.add_child(col)
 	_panel.add_child(row)
 	add_child(_panel)
+	_fit_panel()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_fit_panel()
+
+
+## 띠 폭 = min(1440, 화면 폭 − 2 × PANEL_SIDE_MIN), 가운데
+func _fit_panel() -> void:
+	if _panel == null:
+		return
+	var side: float = maxf(PANEL_SIDE_MIN, (size.x - PANEL_SIZE.x) * 0.5)
+	_panel.offset_left = side
+	_panel.offset_right = -side
 
 
 ## 얼굴(절차 그림): NPC 몸 색 원 + 표정별 눈·입. 모양이 표정마다 달라 색만으로 구분하지 않는다

@@ -20,6 +20,7 @@ const ALLOWED_FLOWS: Dictionary = {
 	"finish_first_run": [GameState.Flow.MAIN_MENU],                                  # T4
 	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB],                # T5
 	"enter_world": [GameState.Flow.WORLD_MAP],                                       # T6
+	"replay_world_intro": [GameState.Flow.WORLD_MAP],                                # T6 꼴 — 이야기 다시 보기(P4-I1 CR-U1)
 	"enter_stage": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],                   # T7 (+ 시험 씬 — C-4, _gate)
 	"dismiss_result": [GameState.Flow.RESULT],                                       # T9
 	"next_stage": [GameState.Flow.RESULT],                                           # T10
@@ -207,6 +208,33 @@ func enter_world(world_id: StringName, anchor: StringName = &"") -> Result:
 		return chk
 	var route: Route = Route.hub(world_id, anchor)
 	route.reason = &"enter_world"
+	_request(route)
+	return Result.success(route)
+
+
+## (보조 — P4-I1, P4-U CR-U1) 월드맵 「🎬 이야기 다시 보기」(UI_UX_SPEC §2.4 다시 보기 · WF-03): WORLD_MAP에서 T6과 같은 입구 검사 → 그 섬 허브 +
+## route.args {"play_cutscene": world.json hub.intro_cutscene}(허브가 진행을 바꾸지 않고 그 컷신을 튼다 — P4-H CR-H2 ⑥). 첫 진입 기록은 남기지 않는다.
+## code: T6의 값(world_unknown · world_locked · world_unavailable) · &"no_intro"(그 섬에 오프닝 컷신이 없음) · &"not_entered"(아직 들어간 적 없는 섬 —
+## 처음 보는 오프닝은 첫 진입 흐름 몫이다)
+func replay_world_intro(world_id: StringName) -> Result:
+	var g: Result = _gate("replay_world_intro")
+	if g != null:
+		return g
+	if _worlds == null:
+		return Result.failure_code(&"world_unknown", "no world manager")
+	var chk: Result = _world_check(world_id)
+	if not chk.ok:
+		_warn("replay_world_intro rejected", {"world_id": String(world_id), "code": String(chk.error.code)})
+		return chk
+	var w: RegisteredWorld = _worlds.check_enter(world_id).value as RegisteredWorld
+	var script_id: StringName = w.world.hub_intro_cutscene if w != null and w.world != null else &""
+	if script_id == &"":
+		return Result.failure_code(&"no_intro", "this world has no intro cutscene", "", {"world_id": String(world_id)})
+	if _save == null or _save.get_progress_view().get_world_record(world_id).get("first_entered_at", null) == null:
+		return Result.failure_code(&"not_entered", "the intro is replayed only after the first entry", "", {"world_id": String(world_id)})
+	var route: Route = Route.hub(world_id)
+	route.args = {"play_cutscene": script_id}
+	route.reason = &"replay_world_intro"
 	_request(route)
 	return Result.success(route)
 
