@@ -1,0 +1,4 @@
+Run tests windowed (fixture)
+LK_T07 PENDING OFF-2 no off-screen NPC in the W1 hub (npcs=3)
+[38;2;30;144;255mOverall Summary:[0m[38;2;255;255;255m 3 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |[0m
+Exit code: 0

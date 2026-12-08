@@ -6,8 +6,9 @@ extends GdUnitTestSuite
 ## **대역**: TestServices(FakeClock·FakePlatform(디버그 빌드)·InMemorySaveStorage·MemoryLogSink) · module_probe = null(입구 검사는 SceneState
 ##   마커 확인만 — 실제 GodotModuleProbe 입구 경로는 MT-188(P4-K)) · MT-150의 격리 모듈 하나 = InMemoryModuleSource(견본 sky_garden_min에서
 ##   썸네일만 뺀 사본 — MT-040 사례) · MT-156의 마커 없는 W1 = InMemoryModuleSource(실제 W1 파일 사본 + world.json NPC 앵커 한 칸 바꿈, 씬은 실제 파일).
-## **화면 대기(PENDING)**: 월드맵 화면(`world_map` — 화면 등록·카드 그리기 = P4-U)이 화면 표에 없거나 카드 질의(get_card_world_ids)가 없으면 그 부분만
-##   `IT_MR_SCREEN PENDING` 줄을 찍고 건너뛴다(숨기지 않음 — 그 줄이 0이어야 화면까지 통과로 센다, 메모 N-G08). 흐름·데이터(WorldManager 카드)는 늘 단언.
+## **화면 단언은 늘 한다**(P4-FT — Queen D-086 · 반박 검토 RA-04): 월드맵 화면(P4-U)이 생겼으니 예전 "화면 대기(PENDING) — 줄을 찍고 건너뜀" 갈래를
+##   지웠다. 맨 위 화면이 `world_map`이 아니거나 카드 질의가 없거나 **그려진 이름표**(보이는 `Tag_<world_id>` 단추 — 왼쪽부터)가 질의·데이터 카드와
+##   다르면 실패다(판정기 V12도 C6 로그의 PENDING 표식 줄을 FAIL로 센다). 흐름·데이터(WorldManager 카드)도 늘 단언.
 
 const P4Shell := preload("res://tests/support/p4_shell.gd")
 const VALID_ROOT: String = "res://tests/fixtures/modules/valid"
@@ -47,17 +48,30 @@ func _card_ids() -> Array[String]:
 	return out
 
 
-## 월드맵 화면이 그린 카드(화면 등록·카드 질의가 있을 때). 없으면 PENDING 줄 + null
-func _screen_card_ids(tag: String) -> Variant:
+## 월드맵 화면이 **그린** 섬 이름표(왼쪽부터 — 보이는 `Tag_<world_id>` 단추). 맨 위 = world_map · 카드 질의(get_card_world_ids)가 그린 이름표와
+## 같은지 함께 단언한다(P4-FT — RA-04: 화면이 없으면 건너뛰던 PENDING 갈래 대신 늘 단언)
+func _screen_card_ids(tag: String) -> Array[String]:
 	var ui: UIManager = _p.sh.ui()
 	var top: Control = ui.get_top_screen()
-	if ui.top_screen_id() != &"world_map" or top == null or not top.has_method(&"get_card_world_ids"):
-		print("IT_MR_SCREEN PENDING %s world_map screen not registered or no get_card_world_ids (P4-U) top=%s" % [tag, ui.top_screen_id()])
-		return null
-	var ids: Array[String] = []
+	var drawn: Array[String] = []
+	assert_str(String(ui.top_screen_id())).override_failure_message("%s: top screen is %s, not world_map" % [tag, ui.top_screen_id()]) \
+			.is_equal("world_map")
+	assert_bool(top != null and top.has_method(&"get_card_world_ids")).override_failure_message(
+			"%s: the world map screen has no get_card_world_ids" % tag).is_true()
+	if top == null or not top.has_method(&"get_card_world_ids"):
+		return drawn
+	var tags: Array[Control] = []
+	for n: Node in top.find_children("Tag_*", "Button", true, false):
+		if (n as Control).is_visible_in_tree():
+			tags.append(n as Control)
+	tags.sort_custom(func(a: Control, b: Control) -> bool: return a.get_global_rect().position.x < b.get_global_rect().position.x)
+	for c: Control in tags:
+		drawn.append(String(c.name).trim_prefix("Tag_"))
+	var queried: Array[String] = []
 	for v: Variant in top.call(&"get_card_world_ids"):
-		ids.append(String(v))
-	return ids
+		queried.append(String(v))
+	assert_array(drawn).override_failure_message("%s: drawn tags %s != card query %s" % [tag, str(drawn), str(queried)]).is_equal(queried)
+	return drawn
 
 
 func _record_codes(module_id: StringName) -> Array[String]:
@@ -121,9 +135,7 @@ func test_empty_modules_root_boots_to_an_empty_world_map() -> void:
 	assert_int(_p.flow()).is_equal(GameState.Flow.MAIN_MENU)
 	assert_bool(await _p.to_world_map()).override_failure_message(str(_p.transitions)).is_true()
 	assert_array(_card_ids()).is_empty()
-	var shown: Variant = _screen_card_ids("MT-155")
-	if shown != null:
-		assert_array(shown as Array).is_empty()
+	assert_array(_screen_card_ids("MT-155")).is_empty()
 	# 돌아가기(T12)
 	assert_bool(s.game.back_to_main_menu().ok).is_true()
 	await _p.idle()
@@ -233,9 +245,7 @@ func test_boot_to_world_map_cards() -> void:
 	assert_array(registered).is_equal(["adventure_island"])
 	assert_bool(await _p.to_world_map()).override_failure_message(str(_p.transitions)).is_true()
 	assert_array(_card_ids()).is_equal(registered)
-	var shown: Variant = _screen_card_ids("IT-MR-01")
-	if shown != null:
-		assert_array(shown as Array).is_equal(registered)
+	assert_array(_screen_card_ids("IT-MR-01")).is_equal(registered)
 	_p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
 	var errs: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
 	await _p.close()
@@ -250,9 +260,7 @@ func test_boot_to_world_map_cards() -> void:
 			["adventure_island", "beta_world", "alpha_world", "robo_factory"])
 	assert_bool(await _p.to_world_map()).is_true()
 	assert_array(_card_ids()).is_equal(ordered)
-	var shown2: Variant = _screen_card_ids("IT-MR-01 ordered")
-	if shown2 != null:
-		assert_array(shown2 as Array).is_equal(ordered)
+	assert_array(_screen_card_ids("IT-MR-01 ordered")).is_equal(ordered)
 	_p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
 
 
@@ -363,9 +371,7 @@ func test_r3_scriptless_scene_never_executes_on_real_tree() -> void:
 	assert_int(_p.flow()).is_equal(GameState.Flow.MAIN_MENU)
 	assert_bool(await _p.to_world_map()).is_true()
 	assert_array(_card_ids()).is_empty()
-	var shown: Variant = _screen_card_ids("IT-MR-05")
-	if shown != null:
-		assert_array(shown as Array).is_empty()
+	assert_array(_screen_card_ids("IT-MR-05")).is_empty()
 	await _p.sh.frames(5)
 	for key: StringName in [&"pwned_by_method_track", &"pwned_by_expression"]:
 		assert_bool(victim.has_meta(key)).override_failure_message("code ran outside the scene: %s" % key).is_false()

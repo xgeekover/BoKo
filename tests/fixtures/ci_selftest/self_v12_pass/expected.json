@@ -1,0 +1,6 @@
+{
+ "self_id": null,
+ "note": "V12 대조군(Queen D-086 — RA-04) — C6 로그에 소문자 pending(요약 줄 pending=0 · 엔진 문장)만 있고 대문자 PENDING 표식 줄 0 → PASS",
+ "result": "PASS",
+ "must_fail": []
+}
