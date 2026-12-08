@@ -219,10 +219,24 @@ func _settle() -> void:
 		last = now
 
 
+## 측정 전 예열(P4-I1 — Queen D-084 묶음 D): 앞 시험이 남긴 SceneTree 타이머 — 퍼즐 성공 배너 → 보상 지연 `UiTokens.BANNER_SEC`(1.2 s,
+## CodingEditorScreen이 get_tree().create_timer로 건다 · 화면이 해제돼도 트리에 남는다) — 가 측정 회차 사이에 울려 풀리면 그 회차부터 object_count가
+## 정확히 1 준다(nodes 그대로 — 측정하는 허브↔퍼즐 순환의 누수가 아님, 실측 PHASE4_NOTES_I1 §4). 셸을 열기 전에 그 길이 + 여유만큼 기다려 측정 창 밖에서
+## 풀리게 한다. 판정 기준(2회차부터 1회차와 같음)·허용 오차 없음은 그대로. 화면이 그 지연을 화면에 묶으면(변경 요청 CR-I1-1) 이 예열은 필요 없다
+const WARMUP_MARGIN_MS: int = 300
+
+
+func _warm_up() -> void:
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(UiTokens.BANNER_SEC * 1000.0) + WARMUP_MARGIN_MS:
+		await get_tree().process_frame
+
+
 ## @test-id LK-T02
 ## 허브 → 퍼즐 → 허브 10회(실제 W1 허브 ↔ s01 퍼즐 — T7·T11, 허브 인스턴스는 캐시하지 않고 world 범위 PackedScene으로 다시 만든다 SC-3):
 ## 2회차 이후 검사점(허브로 돌아와 가라앉은 뒤) node_count·object_count 같음
 func test_hub_puzzle_hub_cycles() -> void:
+	await _warm_up()
 	var p: P4Shell = await _p4()
 	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
 	var nodes: Array[int] = []
