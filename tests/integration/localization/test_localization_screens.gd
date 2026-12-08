@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## IT-LO-01·03·04(TEST_PLAN §3.8 — P1-E 몫; IT-LO-05·07·08은 P1-C test_localization_flow.gd). 열린 화면에서 언어 전환·저장·다시 조립.
+## IT-LO-01·02·03·04(TEST_PLAN §3.8 — 01·03·04 = P1-E 몫, 02 = P4-I2; IT-LO-05·07·08은 P1-C test_localization_flow.gd). 열린 화면에서 언어 전환·저장·다시 조립.
 ## **실물**: 셸 전부(App.boot·SceneManager·UIManager·메인 메뉴·설정·시험 씬) + SettingsService·LocalizationManager·GodotTranslationAdapter
 ##   (TranslationServer 자동 번역)·CoreDataLoader(실제 Core 카탈로그) · IT-LO-04는 FileSaveStorage(user://test/it_lo/ — DT-5).
 ## **대역**: TestServices(FakeClock·FakePlatform·MemoryLogSink, IT-LO-01·03은 InMemorySaveStorage). DT-6: 끝에 로케일 ko·번역 등록 해제.
@@ -7,10 +7,26 @@ extends GdUnitTestSuite
 ##   경로 — 견본 모듈 engine_lab.s01, 시험 씬 T7 C-4)에서 코딩 엔진이 프로그램을 실행하는 중(보코가 걷고 "앗!" 경고 말풍선이 떠 있는 동안).
 ##   기대(§3.8 표) = 명령열·결과가 전환 없는 기준(HeadlessRunner)과 같음(ARCHITECTURE §6.6 — 엔진은 키만), 세션·편집 원본·저장·흐름·씬 그대로,
 ##   말풍선(LocText) 문장만 새 언어로. 퍼즐 화면 = tests/integration/coding/puzzle_screen_support.gd.
+## IT-LO-02(P4 계획 ID — P4-I2): 입력 = 실제 셸(P4 흐름 셸 tests/support/p4_shell.gd — main.tscn·App.boot·SceneManager HUB) + 실제 W1(res://modules —
+##   모듈 카탈로그 ko·en은 제품 부팅 ModuleService → LocalizationManager.register_module_catalogs → GodotTranslationAdapter로 등록) · W1 허브에서 루미와 대화
+##   (첫 진입 오프닝은 아이의 Esc로 건너뜀 · 대사 말풍선이 열린 채 ko → en → ko) → 대화 끝 미션 패널이 열린 채 ko → en → ko(SettingsService.set_locale —
+##   설정 저장 경로 그대로).
+##   기대 = 보이는 모듈 문장(adventure_island.* — NPC 이름·대사·미션 제목·스테이지 설명·학습 목표·섬 이름)이 그 언어의 모듈 카탈로그 문장, 보이는 글자에
+##   키 모양 0, 같은 화면 인스턴스·흐름 HUB·세션 없음·씬 다시 불러오기 없음·저장 문서 그대로(IT-LO-01·03과 같은 방식). 대역: FakeClock·FakePlatform·
+##   InMemorySaveStorage(셸 기본 = 첫 실행을 마친 저장)·MemoryLogSink.
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const Flow = preload("res://tests/integration/save/flow_support.gd")
 const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
+const P4Shell = preload("res://tests/support/p4_shell.gd")
+## IT-LO-02: 실제 W1 모듈 카탈로그 파일(기대 문장의 출처 — 화면이 보인 문장과 대조) · 모듈 키 접두 · 루미
+const W1_LOCALES: String = "res://modules/adventure_island/locales/"
+const W1_PREFIX: String = "adventure_island."
+const LUMI: StringName = &"adventure_island.npc_lumi"
+const LUMI_NAME_KEY: String = "adventure_island.npc.npc_lumi.name"
+const M01_TITLE_KEY: String = "adventure_island.mission.m01.title"
+const M01_INTRO_1_KEY: String = "adventure_island.mission.m01.intro.1"
+const S01_BRIEFING_KEY: String = "adventure_island.stage.s01.briefing"
 const HANGUL_RE: String = "[\\x{AC00}-\\x{D7A3}]"
 const KEY_RE: String = "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
 ## 두 로케일에서 같은 글자가 정상인 키(UI_UX_SPEC §9.3 L-5 허용 목록: 제품명·핵심 메시지·숫자)
@@ -95,6 +111,104 @@ func test_switch_updates_open_screen() -> void:
 	await sh.frames(1)
 	assert_bool(slogan.is_visible_in_tree()).is_true()
 	assert_str(slogan.atr(slogan.text)).is_equal("코딩으로 만들고, 모험으로 배우는 세상!")
+
+
+## 실제 W1 모듈 카탈로그(locales/<locale>.json messages)
+static func _w1_catalog(locale: String) -> Dictionary:
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(W1_LOCALES + locale + ".json"))
+	return ((doc as Dictionary).get("messages", {}) as Dictionary) if doc is Dictionary else {}
+
+
+## 셸 전체(UIRoot 화면 + OverlayRoot 모달)의 보이는 글자: 키 모양 0을 단언하고, 모듈 키 문장은 모두 catalog 문장과 같다고 단언한다.
+## 돌려주는 값 = 보인 모듈 키(차례대로)
+func _assert_module_texts(p: P4Shell, catalog: Dictionary, locale: String) -> Array:
+	var texts: Array[Dictionary] = ShellFixture.visible_texts(p.sh.main)
+	assert_array(_raw_keys(texts)).override_failure_message("%s raw keys: %s" % [locale, str(_raw_keys(texts))]).is_empty()
+	var keys: Array = []
+	for d: Dictionary in texts:
+		var key: String = String(d["key"])
+		if not key.begins_with(W1_PREFIX):
+			continue
+		keys.append(key)
+		assert_bool(catalog.has(key)).override_failure_message("%s: %s is not in the %s module catalog" % [d["path"], key, locale]).is_true()
+		assert_str(String(d["shown"])).override_failure_message("%s (%s) in %s" % [d["path"], key, locale]).is_equal(String(catalog.get(key, "")))
+	return keys
+
+
+## @test-id IT-LO-02
+func test_switch_updates_module_texts() -> void:
+	var platform := FakePlatform.new()
+	platform.preferred_locale = "ko"
+	var p := P4Shell.new()
+	await p.open(self, {"platform": platform})
+	_shells.append(p.sh)
+	var s: AppServices = p.services()
+	assert_str(s.localization.get_locale()).is_equal("ko")
+	var catalogs: Dictionary = {"ko": _w1_catalog("ko"), "en": _w1_catalog("en")}
+	# 모듈 카탈로그가 제품 부팅 경로(ModuleService → register_module_catalogs)로 두 로케일 모두 등록됐다
+	for key: String in [LUMI_NAME_KEY, M01_TITLE_KEY, M01_INTRO_1_KEY, S01_BRIEFING_KEY]:
+		for loc: String in ["ko", "en"]:
+			assert_bool((catalogs[loc] as Dictionary).has(key)).override_failure_message("%s %s" % [loc, key]).is_true()
+			assert_bool(s.localization.has_key(key, loc)).override_failure_message("not registered: %s %s" % [loc, key]).is_true()
+	# W1 허브(루미 앞 — T5 → T6, 실제 SceneManager HUB). 첫 진입 오프닝은 아이의 Esc로 건너뛴다(WF-01 §3)
+	assert_bool(await p.enter_world(P4Shell.W1, &"NpcLumi")).override_failure_message(str(p.transitions)).is_true()
+	var hub: WorldHubController = p.hub()
+	await p.idle()
+	if hub.get_busy() == &"cutscene":
+		assert_bool(p.sh.input().trigger(&"ui_back")).is_true()
+		assert_bool(await p.wait_until(func() -> bool: return hub.get_busy() != &"cutscene")).is_true()
+		await p.idle()
+	var gen: int = p.sh.scenes().get_load_generation()
+	# ① 루미에게 말 걸기 → 대사 말풍선(새 미션 m01 intro)이 열린 채 ko → en → ko
+	hub.get_player().interacted.emit(LUMI)
+	await p.sh.frames(2)
+	assert_str(String(p.sh.ui().top_screen_id())).is_equal("dialogue")
+	var box: DialogueBox = p.sh.ui().get_top_screen() as DialogueBox
+	assert_object(box).is_not_null()
+	var line_keys: Array = _assert_module_texts(p, catalogs["ko"] as Dictionary, "ko")
+	assert_array(line_keys).contains([LUMI_NAME_KEY, M01_INTRO_1_KEY])               # NPC 이름 · 대사(모듈 문장)
+	for loc: String in ["en", "ko"]:
+		assert_bool(s.settings.set_locale(loc).ok).is_true()
+		await p.sh.frames(2)
+		assert_object(p.sh.ui().get_top_screen()).is_same(box)                         # 같은 대화 상자(다시 만들지 않음)
+		assert_int(box.get_line_index()).is_equal(0)                                   # 대화 진행 그대로
+		assert_array(_assert_module_texts(p, catalogs[loc] as Dictionary, loc)).is_equal(line_keys)
+	# ② 대화 끝(「다음」 단추 — 다 보이기 → 다음 줄 … 마지막 다음) → 허브가 미션 패널을 연다
+	for i: int in range(24):
+		if p.sh.ui().top_screen_id() != &"dialogue":
+			break
+		box.get_next_button().pressed.emit()
+		await p.sh.frames(1)
+	await p.sh.frames(2)
+	assert_str(String(p.sh.ui().top_screen_id())).is_equal("mission_panel")
+	var panel: MissionPanel = p.sh.ui().get_top_screen() as MissionPanel
+	assert_object(panel).is_not_null()
+	assert_str(String(panel.get_shown().get("mission_id", ""))).is_equal("adventure_island.m01")
+	var save_before: Dictionary = s.save.get_data().to_dict()
+	var panel_keys: Array = _assert_module_texts(p, catalogs["ko"] as Dictionary, "ko")
+	assert_array(panel_keys).contains([LUMI_NAME_KEY, M01_TITLE_KEY, S01_BRIEFING_KEY])   # NPC 이름 · 미션 제목 · 스테이지 설명
+	assert_bool(panel_keys.any(func(k: Variant) -> bool: return String(k).begins_with("adventure_island.obj."))).is_true()   # 배우는 것(학습 목표)
+	assert_bool(panel_keys.any(func(k: Variant) -> bool: return String(k).begins_with("adventure_island.world."))).is_true()   # HUD 섬 이름
+	# ③ 허브 + 미션 패널이 열린 채 ko → en → ko
+	for loc: String in ["en", "ko"]:
+		assert_bool(s.settings.set_locale(loc).ok).is_true()
+		await p.sh.frames(2)
+		assert_str(s.localization.get_locale()).is_equal(loc)
+		assert_str(TranslationServer.get_locale()).is_equal(loc)
+		assert_array(_assert_module_texts(p, catalogs[loc] as Dictionary, loc)).is_equal(panel_keys)   # 같은 모듈 문장 자리, 새 언어 문장
+		# 세션·흐름·저장·화면 그대로(전환은 문장만 바꾼다 — §9.2)
+		assert_bool(is_instance_valid(panel)).is_true()
+		assert_object(p.sh.ui().get_top_screen()).is_same(panel)
+		assert_object(p.hub()).is_same(hub)
+		assert_int(p.sh.scenes().get_load_generation()).is_equal(gen)
+		assert_int(p.flow()).is_equal(GameState.Flow.HUB)
+		assert_object(s.stage_manager.get_session()).is_null()
+		assert_dict(s.save.get_data().to_dict()).is_equal(save_before)
+	# 실제로 다른 문장으로 바뀌었다(두 카탈로그가 그 키에서 서로 다름 — 대조가 공허하지 않게)
+	for key: String in [LUMI_NAME_KEY, M01_TITLE_KEY, M01_INTRO_1_KEY, S01_BRIEFING_KEY]:
+		assert_str(String((catalogs["en"] as Dictionary)[key])).is_not_equal(String((catalogs["ko"] as Dictionary)[key]))
+	s.settings.set_locale("ko")                                                         # DT-6(셸 close가 번역 등록도 지운다)
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
 
 
 ## @test-id IT-LO-03

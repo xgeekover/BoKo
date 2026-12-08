@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
 ## 실제 보드가 필요한 엔진 교차 케이스 25개(PHASE3_PLAN 부록 A — P3-G): REG-T10 · PV-T40 · VM-T30~T32·T38·T42~T44 ·
 ## EC-T02~T04·T12·T16~T19·T33·T34·T38 · DBG-T07·T08·T10 · INST-T01·T02. 이름·기대 = CODING_ENGINE §13 표.
-## INST-T02는 일부 변형(◐ — P3 변형 — 원형은 P4): "StageResult 없음"은 평가 사슬(ST-1)이 P4라 P3에서는 StageEvaluator.evaluate가
-##   즉시 실행 보고서에 null을 돌려주는 것만 본다(PHASE3_PLAN 부록 A 변형 표). EXPLORED·배너·exploration = true는 원형.
+## INST-T02 = 원형(P4-I2 — PHASE4_PLAN 부록 B-1): 입력 = 실제 평가 사슬(TestServices = 제품 CompositionRoot — StageManager → StageOutcomeService →
+##   ProgressionService · MissionService · SaveManager, 실제 rewards.json·xp_levels.json) + 실제 W1 s01(res://modules)에서 ★3 기준 해답을 즉시 실행(둘러보기)으로
+##   돌려 목표에 닿음 → StageResult·보상(stage_evaluated·reward_granted·RewardGrant)·진행(저장 stages·지갑·XP·미션·통계)이 생기지 않음 + EXPLORED·배너.
+##   대조로 같은 세션에서 같은 해답을 Run하면 평가·보상·진행이 생긴다(사슬이 이어져 있음). 대역: InMemorySaveStorage·FakeClock·MemoryLogSink.
 ## 실물: BoardSimulation(BoardFixtures 텍스트 보드 → from_stage, 실제 Core 메커닉 표) · 실제 blocks.json(REG-T10은 픽스처
 ##   blocks_plus_turn_around.json) · ProgramInterpreter · ExecutionController · CommandDispatcher · ExecutionDebugger · StageSession(DBG-T07) ·
 ##   HeadlessRunner(EC-T38) · 제품 대체 구현 InstantPresenter·VirtualClock. 대역: FakeClock · RecordingPresenter(EC-T34 결과 연출 세기) ·
@@ -16,6 +18,10 @@ const ALL_PALETTE: Array[String] = ["move_forward", "move_backward", "turn_left"
 		"logic_not", "logic_and", "logic_or", "variable_set", "variable_change", "value_variable", "value_number"]
 const END_STATES: Array[ExecutionController.State] = [ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED,
 		ExecutionController.State.STOPPED, ExecutionController.State.EXPLORED]
+## INST-T02 원형 입력: 실제 W1 모듈 루트 · s01(3×3 — 시작 (1,2) 북쪽, 깃발 (1,0))
+const W1_ROOT: String = "res://modules"
+const W1_S01: StringName = &"adventure_island.s01"
+const W1_S01_GOAL: Vector2i = Vector2i(1, 0)
 
 
 ## 명령 결과 이벤트를 기록하는 보드(실제 BoardSimulation을 감쌈 — 동작은 그대로)
@@ -633,16 +639,104 @@ func _instant_vs_run(block: Dictionary) -> void:
 
 
 ## @test-id INST-T02
+## 즉시 실행으로 목표 충족 → StageResult 없음, 상태 EXPLORED, 배너 신호(CODING_ENGINE §13). 실제 평가 사슬에 연결된 세션(StageManager.open_stage —
+## run_concluded → StageManager → StageOutcomeService)에서 돌리고, 평가·보상·진행·저장 어느 것도 생기지 않음을 사슬 출구마다 본다(ST-2)
 func test_instant_never_succeeds() -> void:
-	var r: Rig = _rig(["E→ G"], [{"type": "reach"}])
-	r.prepare(P.main([]))
-	r.ctrl.instant_run(P.program(P.main([P.move(1)])))                               # 즉시 실행으로 목표 충족
-	r.run_to_end()
-	assert_int(r.ctrl.get_state()).is_equal(ExecutionController.State.EXPLORED)       # 상태 EXPLORED
-	assert_array(r.banners).has_size(1)                                               # 배너 신호
-	assert_array(r.concluded).is_empty()                                              # 평가 사슬 입력(run_concluded) 없음
-	var rep: RunReport = r.ctrl.get_last_report()
+	var clock := FakeClock.new()
+	var storage := InMemorySaveStorage.new(clock)
+	var log_sink := MemoryLogSink.new()
+	var s: AppServices = TestServices.build({"clock": clock, "save_storage": storage, "real_catalogs": true, "log": log_sink,
+			"module_sources": [ResModuleSource.new(W1_ROOT)]})
+	s.localization.load_core_catalogs()
+	s.settings.load_or_default()
+	s.modules.discover_all()
+	assert_str(String(s.save.load_or_create().status)).is_equal("created_new")
+	var opened: Result = s.stage_manager.open_stage(W1_S01)                           # 평가 사슬이 붙은 세션(공개 경로)
+	assert_bool(opened.ok).override_failure_message(str(s.modules.get_report().to_dict())).is_true()
+	var session: StageSession = opened.value
+	var mission: StringName = session.stage.mission_id
+	var concluded: Array[RunReport] = []
+	session.run_concluded.connect(func(rep: RunReport) -> void: concluded.append(rep))
+	var evaluated: Array[StageResult] = []
+	s.stage_manager.stage_evaluated.connect(func(res: StageResult, _g: RewardGrant) -> void: evaluated.append(res))
+	var grants: Array[RewardGrant] = []
+	s.events.reward_granted.connect(func(g: RewardGrant) -> void: grants.append(g))
+	var changes: Array[ProgressChange] = []
+	s.events.progress_changed.connect(func(ch: ProgressChange) -> void: changes.append(ch))
+	var ctrl: ExecutionController = session.bind_presenter(InstantPresenter.new())  # 제품 headless 표현(즉시 완료)
+	var banners: Array[int] = []
+	ctrl.exploration_goals_reached.connect(func(g: int) -> void: banners.append(g))
+	session.prepare()                                    # 보드·처음 상태를 잡는다(편집 원본 = 빈 프로그램 — Run은 막혀도 즉시 실행은 된다, INST-T01과 같음)
+	assert_int(ctrl.get_state()).is_equal(ExecutionController.State.IDLE)
+	var reference: Dictionary = {}
+	for sol: Dictionary in session.stage.reference_solutions():
+		var e: Dictionary = sol.get("expect", {}) as Dictionary
+		if bool(e.get("success", false)) and int(e.get("stars", 0)) == 3:
+			reference = sol.get("program", {}) as Dictionary
+			break
+	assert_bool(reference.is_empty()).is_false()
+	var doc_before: Dictionary = s.save.get_data().to_dict()
+	var writes_before: int = storage.write_ops_for(SaveManager.DOC)
+	# 즉시 실행으로 목표 충족(★3 기준 해답 — Run이었다면 성공·별 3)
+	assert_bool(ProgramValidator.has_errors(ctrl.instant_run(P.program(reference)))).is_false()
+	for i: int in range(1000):
+		if END_STATES.has(ctrl.get_state()):
+			break
+		clock.advance(16)
+		ctrl.tick(0.016)
+	assert_int(ctrl.get_state()).is_equal(ExecutionController.State.EXPLORED)        # 상태 EXPLORED
+	assert_array(banners).has_size(1)                                                 # 배너 신호
+	var rep: RunReport = ctrl.get_last_report()
 	assert_bool(rep.exploration).is_true()
 	assert_object(rep.failure).is_null()
-	# StageResult 없음 — P3 변형: 평가 사슬(ST-1)은 P4. 평가 함수가 즉시 실행 보고서를 null로 거른다(ST-2)
-	assert_object(StageEvaluator.evaluate(r.stage, rep, AttemptInfo.new().to_facts())).is_null()
+	assert_str(String(rep.started_by)).is_equal("instant")
+	assert_vector(Vector2i(rep.final_snapshot.actor["cell"])).is_equal(W1_S01_GOAL)  # 목표(깃발)에 닿았다
+	# StageResult 없음 — 사슬 입구(run_concluded)·출구(stage_evaluated)·보상(reward_granted)·진행 알림(progress_changed) 모두 0
+	assert_array(concluded).is_empty()
+	assert_array(evaluated).is_empty()
+	assert_array(grants).is_empty()
+	assert_array(changes).is_empty()
+	# 진행 그대로: 스테이지 기록·attempts·지갑·XP·미션·통계(runs_total) — 저장 문서 전체가 같고 저장 쓰기 0
+	var view: ProgressView = s.save.get_progress_view()
+	assert_bool(view.has_stage_record(W1_S01)).is_false()
+	assert_bool(view.is_stage_completed(W1_S01)).is_false()
+	assert_int(view.get_stage_attempts(W1_S01)).is_equal(0)
+	assert_int(view.get_coins()).is_equal(0)
+	assert_int(view.get_xp_total()).is_equal(0)
+	assert_dict(view.get_mission_record(mission)).is_equal((doc_before["progress"]["missions"] as Dictionary).get(String(mission), {}))
+	assert_int(view.get_stat(&"runs_total")).is_equal(0)
+	assert_dict(s.save.get_data().to_dict()).is_equal(doc_before)
+	assert_int(storage.write_ops_for(SaveManager.DOC)).is_equal(writes_before)
+	assert_bool(s.stage_manager.get_stage_card(&"adventure_island.s02").unlocked).is_false()   # 다음 스테이지도 열리지 않음
+	# 평가 함수 자체도 즉시 실행 보고서를 거른다(ST-2)
+	assert_object(StageEvaluator.evaluate(session.stage, rep, session.get_attempt_info().to_facts())).is_null()
+	# 대조(사슬이 실제로 이어져 있음 — "없음"이 사슬 부재로 자명하지 않게): 같은 세션에서 같은 해답을 Run → 평가 1 · 보상 1 · 진행 반영
+	var pm: ProgramModel = session.get_program()
+	var src: ProgramModel = P.program(reference)
+	var at := SlotAddress.new()
+	at.slot = &"main"
+	for k: int in range(src.get_main().size()):
+		at.index = k
+		assert_bool(pm.apply(EditOp.insert_node(src.get_main()[k].to_dict(), at)).ok).is_true()   # 편집 연산(편집기와 같은 길)
+	assert_bool(ProgramValidator.has_errors(session.prepare())).is_false()
+	ctrl.run()
+	for i: int in range(1000):
+		if END_STATES.has(ctrl.get_state()):
+			break
+		clock.advance(16)
+		ctrl.tick(0.016)
+	assert_int(ctrl.get_state()).is_equal(ExecutionController.State.SUCCEEDED)
+	assert_array(concluded).has_size(1)
+	assert_array(evaluated).has_size(1)
+	assert_bool(evaluated[0].success).is_true()
+	assert_int(evaluated[0].stars).is_equal(3)
+	assert_array(grants).has_size(1)
+	assert_int(grants[0].coins).is_greater(0)                                         # 실제 보상 표(rewards.json)
+	assert_bool(s.save.get_progress_view().is_stage_completed(W1_S01)).is_true()
+	assert_array(banners).has_size(1)                                                 # 배너는 즉시 실행 때 1번뿐
+	s.stage_manager.close_stage(&"leave")
+	s.dispose()
+	if s.translation is GodotTranslationAdapter:
+		(s.translation as GodotTranslationAdapter).clear()                           # DT-6
+	TranslationServer.set_locale("ko")
+	assert_array(log_sink.unconsumed_errors()).override_failure_message(str(log_sink.unconsumed_errors())).is_empty()

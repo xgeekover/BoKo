@@ -2,8 +2,10 @@ extends RefCounted
 ## [테스트 도우미 — class_name 없음, preload] P3-G 퍼즐 엔진 리그(IT-CE·LK-T06 공용). 제품 코드 그대로 조립한다:
 ##   서비스 = TestServices(제품 CompositionRoot — real_catalogs: 실제 core/data(blocks·mechanics·asset_keys)·카탈로그, real_assets: 제품
 ##   ResourceManager → RigFactory가 실제 ProceduralBokoRig를 만든다) + FakeClock(시간원 — LIM-T0) + MemoryLogSink(ERROR 세기).
-##   세션 = ① 견본 모듈 경로(StageManager.open_stage — 공개 API, IT-CE-01·15 변형) 또는 ② 시험 보드(BoardFixtures 스테이지 →
-##   StageManager가 하는 것과 같은 조립: BoardSimulation.from_stage + StageSession + attach_engine).
+##   세션 = ① 모듈 경로(StageManager.open_stage — 공개 API: 견본 모듈 engine_lab, 또는 (P4-I2) 실제 W1 res://modules — IT-CE-01·15 원형) 또는
+##   ② 시험 보드(BoardFixtures 스테이지 → StageManager가 하는 것과 같은 조립: BoardSimulation.from_stage + StageSession + attach_engine).
+##   모듈 경로의 세션에는 StageManager 평가 사슬(StageOutcomeService → ProgressionService · MissionService · 저장)이 그대로 붙는다 — 성공하면
+##   다음 스테이지가 열린다(stage_list 순서 해금).
 ##   퍼즐 = 실제 puzzle_stage.tscn을 SubViewport(own_world_3d — 화면의 BoardViewport와 같은 꼴) 안에 setup(services, {session, rig?}) → add_child.
 ##   PuzzleStage가 session.bind_presenter(BoardPresenterAdapter)로 컨트롤러를 만든다(제품 경로).
 ## 프레임 = 결정적 진행(트리 프레임을 기다리지 않는다): frame(ms)마다 FakeClock.advance(ms) → BoardPresenter.advance(ms 초 — Tween.custom_step,
@@ -21,6 +23,8 @@ const PUZZLE_SCENE: String = "res://presentation/puzzle/puzzle_stage.tscn"
 const SCREEN_SCENE: String = "res://presentation/editor/coding_editor_screen.tscn"
 const TEST_SCENE: String = "res://presentation/app/debug/test_scene.tscn"
 const FIXTURE_ROOT: String = "res://tests/fixtures/modules/p3_engine"
+## (P4-I2) 실제 W1 모듈 루트(adventure_island) — IT-CE-01·15 원형 입력
+const W1_ROOT: String = "res://modules"
 const END_STATES: Array[ExecutionController.State] = [ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED,
 		ExecutionController.State.STOPPED, ExecutionController.State.EXPLORED, ExecutionController.State.CLOSED]
 
@@ -35,14 +39,15 @@ var routes: Array[Route] = []               # enter_flow()의 Route 기록
 var _parent: Node = null
 
 
-## parent = 시험 suite(Node) — SubViewport를 붙일 곳. fixture_modules = true면 견본 모듈(engine_lab)을 등록해 부팅한다
-func _init(parent: Node, fixture_modules: bool = false) -> void:
+## parent = 시험 suite(Node) — SubViewport를 붙일 곳. fixture_modules = true면 module_root(기본 견본 모듈 engine_lab, W1_ROOT = 실제 W1)를
+## 등록해 부팅한다
+func _init(parent: Node, fixture_modules: bool = false, module_root: String = FIXTURE_ROOT) -> void:
 	_parent = parent
 	clock = FakeClock.new()
 	log_sink = MemoryLogSink.new()
 	var o: Dictionary = {"real_catalogs": true, "real_assets": true, "clock": clock, "log": log_sink}
 	if fixture_modules:
-		o["module_sources"] = [ResModuleSource.new(FIXTURE_ROOT)]
+		o["module_sources"] = [ResModuleSource.new(module_root)]
 	services = TestServices.build(o)
 	services.localization.load_core_catalogs()
 	services.settings.load_or_default()
@@ -51,7 +56,8 @@ func _init(parent: Node, fixture_modules: bool = false) -> void:
 	services.save.load_or_create()
 
 
-## 견본 모듈 스테이지를 StageManager로 연다(공개 API — open_stage가 BoardSimulation.from_stage·attach_engine을 한다)
+## 모듈 스테이지(견본 또는 실제 W1)를 StageManager로 연다(공개 API — open_stage가 잠금 확인·BoardSimulation.from_stage·attach_engine을 한다).
+## 잠겼으면(stage_locked) null
 func open_fixture_stage(stage_id: StringName, program: Dictionary = {}) -> StageSession:
 	var r: Result = services.stage_manager.open_stage(stage_id)
 	if not r.ok:

@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## IT-CE — Coding Engine ↔ Character Controller 연동(TEST_PLAN §3.4, REQ-TEST-008). P3-G 단계 3.
-## P3 변형 — 원형은 P4: IT-CE-01·IT-CE-15(입력 "W1 스테이지마다 3별 기준 해답" → 견본 모듈 tests/fixtures/modules/p3_engine/engine_lab의
-##   스테이지 8개·3별 기준 해답 — 메커닉 18종·구름, StageManager.open_stage 공개 경로). 나머지 IT-CE-02~14는 원형 그대로(시험 보드).
+## IT-CE-01·IT-CE-15 = 원형(P4-I2 — PHASE4_PLAN 부록 B-1): 입력 = 실제 W1(res://modules/adventure_island) 12 스테이지(manifest stage_list 순서) ×
+##   각 스테이지의 ★3 기준 해답(reference_solutions 중 expect.success ∧ stars 3), StageManager.open_stage 공개 경로 — 앞 스테이지 성공이 평가 사슬로
+##   다음 스테이지를 연다(잠금 우회 없음). 나머지 IT-CE-02~14는 원형 그대로(시험 보드).
 ## 실물: PuzzleStage(puzzle_stage.tscn — BoardPresenter·ActorView·EntityView·BoardPresenterAdapter) + StageSession.bind_presenter가 만든
 ##   ExecutionController·CommandDispatcher·ExecutionDebugger + BoardSimulation + 리그(기본 = RigFactory가 만든 실제 절차 리그 core.rig.boko,
 ##   IT-CE-03·11·13만 대역 RecordingRig — tests/support). 프레임은 리그 도우미(puzzle_rig_harness.gd)가 결정적으로 진행한다
@@ -9,7 +10,8 @@ extends GdUnitTestSuite
 
 const H := preload("res://tests/integration/coding/puzzle_rig_harness.gd")
 const P := preload("res://tests/support/program_builder.gd")
-const FIXTURE_WORLD: StringName = &"engine_lab"
+const W1: StringName = &"adventure_island"
+const W1_STAGE_COUNT: int = 12
 const SENSE_PALETTE: Dictionary = {"blocks": ["move_forward", "turn_left", "turn_right", "jump", "wait", "interact", "repeat_until",
 		"repeat_forever", "if", "sense_blocked", "sense_goal", "logic_not"]}
 
@@ -129,32 +131,39 @@ static func _rig_states(rig: RecordingRig) -> Array:
 	return out
 
 
-## 견본 모듈 스테이지 목록(매니페스트 stage_list 순서) — 공개 질의 StageManager.list_stage_cards
-func _fixture_stage_ids(h: H) -> Array[StringName]:
+## W1 스테이지 목록(매니페스트 stage_list 순서) — 공개 질의 StageManager.list_stage_cards
+func _w1_stage_ids(h: H) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for c: StageCard in h.services.stage_manager.list_stage_cards(FIXTURE_WORLD):
+	for c: StageCard in h.services.stage_manager.list_stage_cards(W1):
 		out.append(c.stage_id)
 	return out
 
 
+## 그 스테이지의 ★3 기준 해답(expect.success ∧ stars 3 — 없으면 {})
 static func _reference_program(session: StageSession) -> Dictionary:
-	var refs: Array = session.stage.to_dict().get("reference_solutions", [])
-	return (refs[0] as Dictionary)["program"] if not refs.is_empty() else {}
+	for sol: Dictionary in session.stage.reference_solutions():
+		var e: Dictionary = sol.get("expect", {}) as Dictionary
+		if bool(e.get("success", false)) and int(e.get("stars", 0)) == 3:
+			return (sol.get("program", {}) as Dictionary).duplicate(true)
+	return {}
 
 
 # ------------------------------------------------------------------------------------------------ IT-CE
 ## @test-id IT-CE-01
+## 원형 입력 = 실제 W1 12 스테이지 × ★3 기준 해답(stage_list 순서 — 앞 스테이지 성공이 다음을 연다)
 func test_final_transform_matches_simulation() -> void:
-	_h = H.new(self, true)
-	var ids: Array[StringName] = _fixture_stage_ids(_h)
-	assert_int(ids.size()).is_equal(8)
+	_h = H.new(self, true, H.W1_ROOT)
+	var ids: Array[StringName] = _w1_stage_ids(_h)
+	assert_int(ids.size()).is_equal(W1_STAGE_COUNT)
 	for sid: StringName in ids:
 		var opened: StageSession = _h.open_fixture_stage(sid)
 		assert_object(opened).override_failure_message("open %s" % sid).is_not_null()
 		var ref: Dictionary = _reference_program(opened)
+		assert_bool(ref.is_empty()).override_failure_message("%s has no 3-star reference solution" % sid).is_false()
 		var prog: Result = ProgramModel.from_dict(ref)
 		assert_bool(prog.ok).is_true()
-		_h.open_fixture_stage(sid, ref)   # 다시 열어(앞 세션은 close_stage(&"next")) 편집 원본에 기준 해답을 편집 연산으로 넣는다
+		assert_object(_h.open_fixture_stage(sid, ref)).override_failure_message("reopen %s" % sid).is_not_null()   # 다시 열어(앞 세션은
+		# close_stage(&"next")) 편집 원본에 기준 해답을 편집 연산으로 넣는다
 		assert_int(_h.session.get_program().node_count()).is_equal((prog.value as ProgramModel).node_count())
 		_h.mount()
 		assert_bool(_h.start(3.0)).override_failure_message("%s did not start" % sid).is_true()
@@ -531,15 +540,18 @@ func _one_nominal_case(case_name: String, rows: Array, program: Dictionary, extr
 
 
 ## @test-id IT-CE-15
+## 원형 입력 = 실제 W1 12 스테이지 × ★3 기준 해답 × 속도 1.0·3.0, 프레임 33 ms(30 FPS)
 func test_headless_time_bounds_screen_time() -> void:
-	_h = H.new(self, true)
-	var ids: Array[StringName] = _fixture_stage_ids(_h)
-	assert_int(ids.size()).is_equal(8)
+	_h = H.new(self, true, H.W1_ROOT)
+	var ids: Array[StringName] = _w1_stage_ids(_h)
+	assert_int(ids.size()).is_equal(W1_STAGE_COUNT)
 	for sid: StringName in ids:
 		var probe: StageSession = _h.open_fixture_stage(sid)
+		assert_object(probe).override_failure_message("open %s" % sid).is_not_null()
 		var ref: Dictionary = _reference_program(probe)
+		assert_bool(ref.is_empty()).override_failure_message("%s has no 3-star reference solution" % sid).is_false()
 		for speed: float in [1.0, 3.0]:
-			_h.open_fixture_stage(sid, ref)
+			assert_object(_h.open_fixture_stage(sid, ref)).override_failure_message("reopen %s" % sid).is_not_null()
 			_h.mount()
 			var tap: EventTap = _tap(_h)
 			assert_bool(_h.start(speed)).is_true()
