@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "V12(Queen D-086 — RA-04) — 나머지는 대조군 self_12와 같고 C6 로그에 `IT_MR_SCREEN PENDING …` 표식 줄 1개 → FAIL V12(시험 실패 0이어도)",
+ "result": "FAIL",
+ "must_fail": [
+  "V12"
+ ]
+}

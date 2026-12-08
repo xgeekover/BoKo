@@ -5,7 +5,7 @@
 #   tools/development/auto_playcheck/run_p4_flow.sh [--plan p3_shell] [--fault <고장>] [--size 1280x720] [--headless]
 #       [--module-root res://tests/fixtures/modules/p3_engine[,<루트2>…]] [--out <폴더>] [--save first_run_done|empty] [--timeout <초>]
 #   --module-root 쉼표 목록 = 개발 인수 --module-root= 여러 번(차례대로 — W1 전체 대본 w1_full = res://modules,res://tests/fixtures/modules/p4_w2)
-#   고장(검출기 고장 시험): crash · log_error · stuck · not_found · covered · blank(빈 그림 — 창 실행에서만 판정)
+#   고장(검출기 고장 시험): crash · log_error · stuck · not_found · covered · blank(빈 그림 — 창 실행에서만 판정) · wrong_value(⑥ 값·목적지 — P4-FT)
 # 산출물: <out>/{events.jsonl, meta.json, shots/*.png, stdout.log, launch.json, summary.json, summary.md}
 #   기본 out = build/evidence/P4/auto_p4_01/<UTC시각>-<커밋>[-<고장>]/(git 무시). 마지막 줄 = 분석기 `AUTO_P4_01_VERDICT RESULT: …`.
 # 잠긴 화면에서는 창이 그리지 못해 그림 판정이 "판정 안 함"이 된다(창 실행 대기 — 결과는 참고). 격리 HOME을 쓴다 — 시작 저장 = 기본

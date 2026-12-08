@@ -12,8 +12,14 @@ extends RefCounted
 ##      옮긴 뒤 `Viewport.gui_get_hovered_control()`이 그 컨트롤(또는 자손)이 아님)
 ##   ⑤ 화면별 그림(`shot`): 새 화면 열쇠마다 한 장 — 그림이 없거나(창이 그리지 못함) 거의 한 색이면 `blank`(창 실행에서만 판정 — headless는
 ##      "그림 판정 안 함" 표시)
-## **일부러 넣은 고장**(`--fault=`): crash · log_error · stuck · not_found · covered · blank — 그 검출기가 잡는지 보는 고장 시험
+##   ⑥ 값·목적지(`mismatch` — P4-FT, Queen D-086 · 반박 검토 RB-13): ①~⑤는 "구조"(멈춤·없음·빈 그림)만 봐서 화면은 열리는데 **값·목적지가 틀린**
+##      고장(다른 스테이지로 들어감 · 보상 숫자 틀림)을 못 잡았다. 걸음의 `check`(기대가 맞은 뒤 — 상한 안에 맞으면 통과) = {"stage": 지금 퍼즐 세션의
+##      stage_id(들어간 곳)} · {"reward": {"stars": n}}(보상 화면에 **그려진** 칠한 별 수 = n · 코인·XP·끈기 카드 글 = GameManager 마지막 보상
+##      `get_last_grant()` 값의 번역 문장, 0이면 카드 없음). 맞지 않으면 `mismatch` 결과
+## **일부러 넣은 고장**(`--fault=`): crash · log_error · stuck · not_found · covered · blank · wrong_value — 그 검출기가 잡는지 보는 고장 시험
 ##   (`tests/unit/tools/test_auto_p4_01.gd`). 고장 구간은 events.jsonl에 `fault` 사건으로 남는다(분석기가 기대 검출기와 대조).
+##   wrong_value = 그 걸음의 첫 값 관찰을 다른 값으로 바꾼다(blank가 찍은 그림을 바꾸는 것과 같은 꼴 — 판정 함수의 판별력). 실제 제품 고장(보상 카드에
+##   다른 값)으로도 잡히는지는 메모 PHASE4_NOTES_FT의 변이 실행.
 
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
@@ -25,7 +31,7 @@ const DRAG_STEPS: int = 12
 ## 빈 그림 판정: 격자 표본(GRID × GRID)의 휘도 최대 − 최소가 이보다 작으면 "거의 한 색"(배경만 — 화면이 그려지지 않음)
 const BLANK_RANGE_MAX: float = 0.03
 const GRID: int = 24
-const FAULTS: PackedStringArray = ["", "crash", "log_error", "stuck", "not_found", "covered", "blank"]
+const FAULTS: PackedStringArray = ["", "crash", "log_error", "stuck", "not_found", "covered", "blank", "wrong_value"]
 ## walk_to(P4-I2 — w1_full): 진척 확인 간격 · 그 사이 이만큼도 못 가면 옆걸음 · 옆걸음이 이만큼 쌓이면 막힘
 const WALK_CHECK_MS: int = 1200
 const WALK_MIN_PROGRESS: float = 0.25
@@ -33,7 +39,11 @@ const WALK_SIDESTEP_MS: int = 600
 const WALK_MAX_SIDESTEPS: int = 8
 ## 고장마다 그것을 잡아야 하는 검출기(분석기와 같은 표 — 고장 시험이 대조)
 const FAULT_DETECTOR: Dictionary = {"crash": "crash", "log_error": "log_error", "stuck": "stuck", "not_found": "not_found",
-		"covered": "not_found", "blank": "blank"}
+		"covered": "not_found", "blank": "blank", "wrong_value": "mismatch"}
+## ⑥ 값 확인 상한(보상 별 채움 0.4 s × 3 + 카운트업 0.6 s가 끝날 때까지 기다린다 — 그 뒤에도 다르면 mismatch)
+const CHECK_TIMEOUT_S: float = 8.0
+## 보상 화면 칠한 별 그림(그린 것 — 빈 별은 테두리 그림)
+const FILLED_STAR_FILE: String = "banner_star"
 
 var tree: SceneTree = null
 var main: Node = null
@@ -57,6 +67,8 @@ func run_plan(steps: Array) -> bool:
 		if fault != "" and _fault_here(step):
 			await _inject_before(step)
 		var ok: bool = await _do(step)
+		if ok and step.has("check"):
+			ok = await check_values(step.get("check", {}) as Dictionary, sid)
 		if ok:
 			await _visit_screen()
 		if not ok:
@@ -364,6 +376,106 @@ func expectation_met(want: Dictionary) -> bool:
 	return true
 
 
+# ================================================================================================ 값·목적지(⑥ mismatch — RB-13)
+## 걸음의 값 확인. 상한(CHECK_TIMEOUT_S) 안에 모두 맞으면 true, 아니면 맞지 않은 것마다 mismatch 결과 + false
+func check_values(want: Dictionary, step_id: String) -> bool:
+	var t0: int = Time.get_ticks_msec()
+	var bad: Array[Dictionary] = []
+	while true:
+		bad = value_problems(want, _wrong_armed)        # 고장 wrong_value: 이 걸음의 관찰을 다른 값으로(비교가 다름을 잡는가)
+		if bad.is_empty() or Time.get_ticks_msec() - t0 > int(CHECK_TIMEOUT_S * 1000.0):
+			break
+		await tree.process_frame
+	_wrong_armed = false
+	for b: Dictionary in bad:
+		_finding("mismatch", step_id, b)
+	if bad.is_empty():
+		rec.event({"type": "check", "step": step_id, "ok": true, "want": want})
+	return bad.is_empty()
+
+
+## 지금 관찰과 기대의 다른 점(빈 = 맞음) — {"check", "want", "got"}. tamper = 고장 wrong_value(관찰한 stage_id·별 수를 바꿔 넣는다)
+func value_problems(want: Dictionary, tamper: bool = false) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if want.has("stage"):
+		var got_stage: String = session_stage_id() + ("#wrong" if tamper else "")
+		if got_stage != String(want["stage"]):
+			out.append({"check": "stage", "want": String(want["stage"]), "got": got_stage})
+	if want.has("reward"):
+		var rw: Dictionary = want["reward"]
+		var drawn: Dictionary = reward_drawn()
+		if tamper:
+			drawn["stars"] = int(drawn["stars"]) - 1
+		var expected: Dictionary = reward_expected(rw)
+		for k: Variant in expected.keys():
+			if str(drawn.get(k, null)) != str(expected[k]):
+				out.append({"check": "reward." + String(k), "want": expected[k], "got": drawn.get(k, null)})
+	return out
+
+
+## 셸 서비스(App 자동 로드 — 공개 get_services, 부르는 쪽은 속성을 이름으로만 읽는다)
+func services() -> Object:
+	var app: Node = tree.root.get_node_or_null(^"App")
+	return app.call(&"get_services") as Object if app != null and app.has_method(&"get_services") else null
+
+
+## 지금 퍼즐 세션의 stage_id(들어간 곳 — 없으면 "")
+func session_stage_id() -> String:
+	var svc: Object = services()
+	var sm: Object = svc.get(&"stage_manager") as Object if svc != null else null
+	var session: Object = sm.call(&"get_session") as Object if sm != null else null
+	var st: Object = session.get(&"stage") as Object if session != null else null
+	return String(st.get(&"stage_id")) if st != null else ""
+
+
+## 보상 화면(맨 위 화면)에 **그려진** 값: stars = 칠한 별 그림 수 · coins·xp·persistence = 카드 글(없으면 "")
+func reward_drawn() -> Dictionary:
+	var out: Dictionary = {"stars": -1, "coins": "", "xp": "", "persistence": ""}
+	var ui: Node = main.call(&"ui") as Node
+	var top: Node = ui.call(&"get_top_screen") as Node if ui != null else null
+	if top == null:
+		return out
+	var filled: int = 0
+	for i: int in range(1, 4):
+		for col: Node in top.find_children("Star%d" % i, "", true, false):
+			for icon: Node in col.find_children("Icon", "TextureRect", true, false):
+				var tex: Texture2D = (icon as TextureRect).texture
+				if (icon as TextureRect).is_visible_in_tree() and tex != null and tex.resource_path.get_file().begins_with(FILLED_STAR_FILE):
+					filled += 1
+	out["stars"] = filled
+	for k: String in ["Coins", "Xp", "Persistence"]:
+		out[k.to_lower()] = card_text(top, k)
+	return out
+
+
+## 기대값: 별 = 대본 값 · 코인·XP·끈기 = GameManager 마지막 보상(get_last_grant)의 번역 문장(0이면 카드 없음 = "")
+func reward_expected(rw: Dictionary) -> Dictionary:
+	var out: Dictionary = {"stars": int(rw.get("stars", 3))}
+	var svc: Object = services()
+	var game: Object = svc.get(&"game") as Object if svc != null else null
+	var grant: Object = game.call(&"get_last_grant") as Object if game != null else null
+	var coins: int = int(grant.get(&"coins")) if grant != null else -1
+	var xp: int = int(grant.get(&"xp")) if grant != null else -1
+	var breakdown: Dictionary = grant.get(&"xp_breakdown") as Dictionary if grant != null else {}
+	var persist: int = int(breakdown.get(&"persistence", 0))
+	out["coins"] = tree.root.tr("core.ui.reward.coins").format({"n": coins}) if coins > 0 else ("" if coins == 0 else "no grant")
+	out["xp"] = tree.root.tr("core.ui.reward.xp").format({"n": xp}) if xp > 0 else ("" if xp == 0 else "no grant")
+	out["persistence"] = tree.root.tr("core.ui.reward.persist").format({"n": persist}) if persist > 0 else ""
+	return out
+
+
+## 카드(이름) 아래 보이는 글 중 숫자가 든 것(코인·XP = Value, 끈기 = 그 줄의 글) — 없으면 ""
+static func card_text(top: Node, card_name: String) -> String:
+	for card: Node in top.find_children(card_name, "", true, false):
+		if not card is CanvasItem or not (card as CanvasItem).is_visible_in_tree():
+			continue
+		for n: Node in card.find_children("*", "Label", true, false):
+			var s: String = String((n as Label).text).strip_edges()
+			if (n as Label).is_visible_in_tree() and s.contains("+"):
+				return s
+	return ""
+
+
 ## 그 아래 보이는 Label·RichTextLabel·Button 중 글이 want인 것이 있는가(번역된 글 — 화면이 보여 주는 것 그대로)
 static func has_text(root: Node, want: String) -> bool:
 	if want == "":
@@ -618,6 +730,7 @@ static func safe_name(s: String) -> String:
 # ================================================================================================ 고장 넣기
 var _stuck_armed: bool = false
 var _blank_armed: bool = false
+var _wrong_armed: bool = false
 
 
 func _inject_before(step: Dictionary) -> void:
@@ -652,6 +765,9 @@ func _inject_before(step: Dictionary) -> void:
 			rec.event({"type": "fault", "fault": "covered", "step": sid})
 		"blank":
 			_blank_armed = true
+		"wrong_value":
+			_wrong_armed = true                  # 이 걸음의 값 확인 첫 관찰을 바꾼다(⑥ — blank와 같은 관찰 고장)
+			rec.event({"type": "fault", "fault": "wrong_value", "step": sid})
 
 
 func _finding(detector: String, step_id: String, data: Dictionary) -> void:

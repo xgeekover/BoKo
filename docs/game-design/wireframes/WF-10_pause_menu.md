@@ -13,7 +13,7 @@
 │      │ ▶  계속하기                                     │ 560×96 주 행동                     │
 │      ├──────────────────────┬───────────────────────┤                                  │
 │      │ ⟳ 다시 실행 (퍼즐)      │ ↺ 처음 자리로 (퍼즐)     │ 각 272×80, 간격 16 (퍼즐)          │
-│      │ 🏠 시작 지점으로 (허브 — 한 칸 전체 560×80)                │ (허브)                     │
+│      │ 🏠 출발점으로 (허브 — 한 칸 전체 560×80)                  │ (허브)                     │
 │      ├──────────────────────┴───────────────────────┤                                  │
 │      │ 🏝  섬으로 돌아가기 (퍼즐) / 🗺 월드맵 (허브)        │ 560×80                             │
 │      │ 📖  배움 노트                                    │                                  │
@@ -31,7 +31,7 @@
 |---|---|---|---|
 | 계속하기 | `core.ui.pause.resume` | 닫기 → 트리 재개. 실행 중이었으면 실행도 이어서(멈춘 그 자리) | 닫기 |
 | **⟳ 다시 실행**(재시작 Restart, 원문 §5.3 「재시작」 — QD-8) | `core.ui.restart` | 메뉴를 닫고(트리 재개) 편집기가 ExecutionController의 `prepare(…)`(ARCHITECTURE §5.11) → 오류 없으면 `restart()` = Reset 후 곧바로 처음부터 Run(CODING_ENGINE §6.3, `started_by=restart`). 실행 중·멈춤·끝 어느 상태에서든 같다. 프로그램이 비었으면 비활성 + 툴팁 "블록을 먼저 넣어 줘", 검증 문제가 있으면 메뉴를 닫은 뒤 퍼즐 화면의 검증 말풍선(UI_UX_SPEC §6.7)으로 | (없음 — 허브에는 실행할 프로그램이 없다) |
-| 처음 자리로 / 시작 지점으로 | `core.ui.reset` / `core.ui.pause.respawn` | `ExecutionController.reset()` 후 닫기(블록 그대로, 실행하지 않음) | 보코를 `player_spawn`으로(끼었을 때 탈출) |
+| 처음 자리로 / 출발점으로(v0.4.11 — P4-U N-U02: 버튼 범주 5자) | `core.ui.reset` / `core.ui.pause.respawn` | `ExecutionController.reset()` 후 닫기(블록 그대로, 실행하지 않음) | 보코를 `player_spawn`으로(끼었을 때 탈출) |
 | 섬으로 / 월드맵 | `core.ui.pause.to_hub` / `core.ui.menu.world_map`(메인 메뉴의 월드맵과 같은 뜻 같은 키 — v0.4.5 정정, 옛 표기 `core.ui.world_map`은 카탈로그에 없음) | `StageManager.close_stage()` → 초안 저장 → 허브 | 월드맵 |
 | 배움 노트 | `core.ui.guide` | push | push |
 | 설정 | `core.ui.menu.settings` | push | push |
@@ -40,7 +40,7 @@
 - **떠나는 항목은 목적지 화면이 있을 때만 보인다(v0.4.5 — Queen D-061 Q-G3 · D-063 CR-H2)**: 「섬으로」는 허브와 월드맵 화면이 **둘 다** 화면 표에 있을 때만(허브에 못 들어가면 월드맵으로 가므로), 「월드맵」은 월드맵 화면이 있을 때만 만든다(`PauseMenu.leave_items` — 목적지 = SceneManager `SCREEN_ROUTES`). **P3에는 섬·월드맵 화면이 없어 두 항목 모두 없다**(P3 메뉴 = 계속하기 · 다시 실행 · 처음 자리로 · 설정 · 메인 메뉴). 없는 목적지로 떠나려다 BOOT_ERROR·월드 unavailable이 되던 길을 막는다. 원형(섬·월드맵 항목)은 P4.
 - **표기 통일(QD-8)**: 원문 「재시작」 = 용어집 **재시작(Restart)** = 화면 문구 **"다시 실행"**(ko) / "Run again"(en) = 키 `core.ui.restart` = `ExecutionController.restart()`. 퍼즐 제어 바에서는 멈춤·끝 상태의 실행 버튼이 "⟳ 다시 실행"으로 바뀌고(UI_UX_SPEC §6.1), 일시정지 메뉴에서는 위 버튼이 같은 동작을 한다. 보상 화면의 「↺ 다시 하기」(같은 스테이지를 처음 자리에서 다시 풀기 = `reset()`, WF-09)와는 다른 동작이다.
 - "다시 실행"과 "처음 자리로"를 한 줄에 나란히 두어 차이(곧바로 실행 / 자리만 되돌림)를 아이콘·글로 바로 비교하게 한다. 메뉴는 목록형이라 UX-R01의 예외(주 행동 1 + 보조 목록 — UI_UX_SPEC §1.2).
-- **어른과 함께 상자**(GAME_DESIGN §7.10 — PRD I-08 기본안 (2)): 퍼즐에서 열었을 때만, 스테이지 `learning.objectives`의 `description_key` 한 줄 + "아이에게 물어볼 질문" = 힌트 1단계 문장(새 필드 없음). 키 `core.ui.pause.parent_box`, `core.ui.pause.learn`, `core.ui.pause.ask`.
+- **어른과 함께 상자**(GAME_DESIGN §7.10 — PRD I-08 기본안 (2)): 퍼즐에서 열었을 때만, 스테이지 `learning.objectives`의 `description_key` 한 줄 + "아이에게 물어볼 질문" = 힌트 1단계 문장(새 필드 없음). 키 `core.parent.pause.title`·`.learn`·`.ask`(v0.4.11 — P4-U N-U02: 보호자 말 범주 해요체·80/170 — 버튼 범주 키 `core.ui.pause.parent_box` 등은 "배우는 것: …"이 넘친다). 「출발점으로」는 콘텐츠의 `respawn()`(SceneManager가 `UIManager.set_content_provider`로 건다 — ARCHITECTURE §5.14.3).
 
 입력: Esc = 계속하기(토글), ↑↓·Enter. 열 때 페이드 200 ms, 닫을 때 150 ms.
 
@@ -53,3 +53,4 @@
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(QD-8·R2-018): 퍼즐 일시정지 메뉴에 「⟳ 다시 실행」(Restart, `core.ui.restart` → `restart()`) 추가 — UI 정본. 표기 통일 문단, 카드 높이 760 → 800 |
 | 2026-12-08 | Queen D-065 단계 6 정본 맞춤(UI_UX_SPEC v0.4.5, P3-N — D-061 Q-G3·D-063 CR-H2): 떠나는 항목 = 목적지 화면이 있을 때만(P3 = 없음) · 월드맵 키 `core.ui.menu.world_map` |
+| 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 「시작 지점으로」 → 「출발점으로」 · 어른과 함께 상자 키 `core.parent.pause.*`(P4-U N-U02) · 떠나는 항목 = P4에 목적지 화면이 생겨 「섬으로」·「월드맵」이 보인다(SCREEN_ROUTES — P4-G) |

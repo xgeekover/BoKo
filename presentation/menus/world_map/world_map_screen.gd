@@ -14,9 +14,19 @@ extends Control
 ##   T12 back_to_main_menu, 아니면(다른 화면 위 push) UIManager가 pop.
 ## 3D(WorldMap3D — ContentRoot, 같은 폴더)와는 그룹으로 만난다: 쪽(page)이 바뀌면 show_islands, 선택이 바뀌면 select, 섬 클릭(island_pressed) = 선택.
 ##   3D가 없어도(시험·다른 화면 위 push) 화면은 그대로 쓸 수 있다.
+## 키보드(P4-FH RB-07 — WF-03 "←→ 섬 선택, Enter 들어가기, Tab으로 상단 버튼" · UI_UX_SPEC §8 Tab = 영역 단위): 이름표 줄은 **Tab 정지점 하나**
+##   (고른 섬 이름표만 FOCUS_ALL, 나머지는 FOCUS_CLICK — 마우스 누름은 그대로 초점·고르기) · 이름표에서 ←→ = 앞·다음 섬 고르기(초점이 따라감,
+##   쪽이 넘으면 다음 쪽) · Tab = 이름표 → 카드 단추(이야기·스테이지·들어가기) → 위 막대(← · ⚙). 전에는 Tab이 다음 이름표로 가며 그 섬을 골라
+##   고른 섬의 「스테이지」·「이야기 보기」에 키보드로 닿지 못했다.
+## Compact(P4-FH CR-I2-6): 섬 카드가 이름표 줄 아래를 덮어 이름표 아래쪽이 눌리지 않았다(1280×720 — 카드 위 405~482 < 이름표 아래 502).
+##   Compact에서는 이름표 줄(TAG_Y_COMPACT)·3D 섬 줄(ISLAND_Y_COMPACT — WorldMap3D.set_screen_y)을 올리고 카드의 위아래 여백·줄 간격을 줄인다.
 
 const TAG_BAND: float = 0.8                         # = WorldMap3D.BAND(섬 줄과 이름표 줄이 같은 칸 나누기)
 const TAG_Y: float = 0.52                           # 이름표 줄 위쪽 자리(화면 높이 비율 — 섬 줄 WorldMap3D.SCREEN_Y 바로 아래)
+const TAG_Y_COMPACT: float = 0.40                   # (CR-I2-6) Compact 이름표 줄 — 720 높이에서 288~416(카드 위보다 위)
+const ISLAND_Y_COMPACT: float = 0.30                # (CR-I2-6) Compact 3D 섬 줄(WorldMap3D.set_screen_y — 이름표 바로 위, 위 막대 아래)
+const CARD_GAP_COMPACT: int = 8                     # (CR-I2-6) Compact 카드 줄 간격(Regular = GAP_M)
+const CARD_PAD_COMPACT: int = 16                    # (CR-I2-6) Compact 카드 위·아래 안쪽 여백(Regular = 테마 CardPanel GAP_L)
 const TAG_SIZE_REGULAR := Vector2(220.0, 136.0)
 const TAG_SIZE_COMPACT := Vector2(156.0, 128.0)
 const CARD_WIDTH_REGULAR: float = 1040.0
@@ -39,6 +49,8 @@ var _focus_pick: StringName = &""          # 이번 입력에서 포커스가 �
 var _down_was_selected: bool = true        # 지금 누름이 시작될 때 그 섬이 이미 골라져 있었나(pressed만 오면 참)
 var _tags: Dictionary = {}                 # world_id → Button
 var _tag_row: HBoxContainer = null
+var _tag_band: HBoxContainer = null
+var _card_col: VBoxContainer = null
 var _middle: Control = null
 var _prev: Button = null
 var _next: Button = null
@@ -91,11 +103,17 @@ func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3)
 		return
 	_attach_map.call_deferred()
+	_apply_card_style()
 	var first: Button = _tags.get(_selected, null) as Button
 	if first != null:
 		first.grab_focus()
 	elif _back != null:
 		_back.grab_focus()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _card != null and is_inside_tree():
+		_apply_card_style.call_deferred()
 
 
 func teardown() -> void:
@@ -231,6 +249,7 @@ func _counter(parent: Control, icon: String, value: int, node_name: String) -> L
 
 func _build_tag_band() -> void:
 	var band := HBoxContainer.new()
+	_tag_band = band
 	band.name = "TagBand"
 	band.add_theme_constant_override("separation", UiTokens.GAP_M)
 	band.anchor_left = 0.0
@@ -299,6 +318,7 @@ func _build_card() -> void:
 	_card.offset_bottom = -UiTokens.GAP_L
 	add_child(_card)
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	_card_col = col
 	_card.add_child(col)
 	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	head.name = "Head"
@@ -384,6 +404,7 @@ func _make_tag(e: WorldMapModel.Entry) -> Button:
 	b.pressed.connect(_on_tag_pressed.bind(e.world_id))
 	b.button_down.connect(_on_tag_down.bind(e.world_id))
 	b.focus_entered.connect(_on_tag_focused.bind(e.world_id))
+	b.gui_input.connect(_on_tag_gui_input.bind(e.world_id))
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	UiBuild.full_rect(col)
@@ -422,9 +443,13 @@ func _make_tag(e: WorldMapModel.Entry) -> Button:
 	return b
 
 
+## 고른 섬 = SelectedButton + Tab 정지점(FOCUS_ALL), 나머지 = FOCUS_CLICK(마우스 누름으로만 초점 — RB-07)
 func _paint_tags() -> void:
 	for k: Variant in _tags.keys():
-		(_tags[k] as Button).theme_type_variation = &"SelectedButton" if StringName(k) == _selected else &"SecondaryButton"
+		var b: Button = _tags[k] as Button
+		var on: bool = StringName(k) == _selected
+		b.theme_type_variation = &"SelectedButton" if on else &"SecondaryButton"
+		b.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_CLICK
 
 
 func _refresh_card() -> void:
@@ -541,6 +566,7 @@ func _attach_map() -> void:
 		return
 	if not _map.island_pressed.is_connected(_on_island_pressed):
 		_map.island_pressed.connect(_on_island_pressed)
+	_map.set_screen_y(island_row_y())
 	_map.show_islands(_page_ids())
 	_map.select(_selected)
 
@@ -579,6 +605,28 @@ func _on_tag_focused(world_id: StringName) -> void:
 
 func _clear_focus_pick() -> void:
 	_focus_pick = &""
+
+
+## 이름표에서 ←→(ui_left·ui_right) = 앞·다음 섬 고르기 + 초점 따라감(쪽이 넘으면 다음 쪽 — select_world). 끝이면 그대로. 그 밖 키는 기본(↑↓ = 카드·위 막대)
+func _on_tag_gui_input(event: InputEvent, world_id: StringName) -> void:
+	var step: int = 0
+	if event.is_action_pressed(&"ui_left", true):
+		step = -1
+	elif event.is_action_pressed(&"ui_right", true):
+		step = 1
+	if step == 0:
+		return
+	var tag: Button = _tags.get(world_id, null) as Button
+	if tag != null:
+		tag.accept_event()
+	var i: int = _index_of(world_id) + step
+	if i < 0 or i >= _entries.size():
+		return
+	var to: StringName = _entries[i].world_id
+	select_world(to)
+	var next_tag: Button = _tags.get(to, null) as Button
+	if next_tag != null:
+		next_tag.grab_focus()
 
 
 func _on_island_pressed(world_id: StringName) -> void:
@@ -634,10 +682,43 @@ func _on_back() -> void:
 func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	_compact = mode == UIManager.LayoutMode.COMPACT
 	_card.custom_minimum_size = Vector2(CARD_WIDTH_COMPACT if _compact else CARD_WIDTH_REGULAR, 0.0)
+	_card_col.add_theme_constant_override(&"separation", CARD_GAP_COMPACT if _compact else UiTokens.GAP_M)
+	_tag_band.anchor_top = tag_row_y()
+	_tag_band.anchor_bottom = tag_row_y()
 	for k: Variant in _tags.keys():
 		(_tags[k] as Button).custom_minimum_size = _tag_size()
 	_middle.custom_minimum_size.y = _tag_size().y
 	_place_tag_row.call_deferred()
+	_apply_card_style()
+	if _map != null and is_instance_valid(_map):
+		_map.set_screen_y(island_row_y())
+
+
+## 이름표 줄 위쪽 자리(화면 높이 비율) — Compact는 카드 위로 올린다(CR-I2-6)
+func tag_row_y() -> float:
+	return TAG_Y_COMPACT if _compact else TAG_Y
+
+
+## 3D 섬 줄 자리(화면 높이 비율 — WorldMap3D.set_screen_y). Regular = WorldMap3D.SCREEN_Y
+func island_row_y() -> float:
+	return ISLAND_Y_COMPACT if _compact else WorldMap3D.SCREEN_Y
+
+
+## 카드 위·아래 안쪽 여백: Regular = 테마(CardPanel) 그대로, Compact = 테마 상자 사본의 위·아래만 CARD_PAD_COMPACT(트리 안에서만 — 테마 상속)
+func _apply_card_style() -> void:
+	if _card == null or not is_inside_tree():
+		return
+	_card.remove_theme_stylebox_override(&"panel")
+	if not _compact:
+		return
+	var base: StyleBoxFlat = _card.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if base == null:
+		return
+	var sb: StyleBoxFlat = base.duplicate() as StyleBoxFlat
+	var lip: float = maxf(0.0, base.content_margin_bottom - base.content_margin_top)   # 아래 입술 두께는 그대로
+	sb.content_margin_top = CARD_PAD_COMPACT
+	sb.content_margin_bottom = CARD_PAD_COMPACT + lip
+	_card.add_theme_stylebox_override(&"panel", sb)
 
 
 # ------------------------------------------------------------------------------------------------ 작은 도우미

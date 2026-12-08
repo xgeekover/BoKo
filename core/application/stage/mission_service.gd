@@ -116,7 +116,9 @@ func mark_intro_seen(mission_id: StringName) -> void:
 
 ## 평가 사슬(ST-1)이 성공 뒤 1회(apply_success 다음 — 그 스테이지는 이미 완료로 기록돼 있다): 미션의 stage_ids가 모두 완료면
 ## completed·completed_at(current_stage_id 비움), 아니면 accepted(수락 없이 스테이지 선택으로 들어와 깬 경우도 — accepted_at이 없으면 지금)·
-## current_stage_id = 다음 미완료. 이미 completed면 그대로(다시 해도 내려가지 않음 — IT-SM-07). 쓰기는 부르는 쪽
+## current_stage_id = 다음 미완료. 이미 completed면 그대로(다시 해도 내려가지 않음 — IT-SM-07). 쓰기는 부르는 쪽.
+## (P4-FH RA-08 — DATA_MODEL §8.3 locked → available → accepted → completed) 지금 **잠긴**(locked — 미션 unlock 미충족) 미션은 스테이지를 깨도
+## 진행하지 않는다(기록 없음 — 스테이지 완료 기록은 평가 사슬이 따로 남긴다). 조건이 채워지면 그때 available(질의 계산)
 func on_stage_completed(stage_id: StringName) -> void:
 	var data: SaveData = _data()
 	var m: MissionDefinition = mission_for_stage(stage_id)
@@ -124,6 +126,8 @@ func on_stage_completed(stage_id: StringName) -> void:
 		return
 	var rec: Dictionary = _record(data, m.mission_id)
 	if String(rec.get("state", "")) == "completed":
+		return
+	if mission_state(m.mission_id) == &"locked":
 		return
 	var view := ProgressView.new(data)
 	var next: StringName = _first_incomplete(m, view)

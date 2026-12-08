@@ -20,9 +20,9 @@ const MAP_ANCHORS: Dictionary = {
 const PAGE_SIZE: int = 6
 ## 잠긴 섬 카드에 보이는 남은 조건 최대 수(WF-03 "해금 조건 칩 최대 2개")
 const MAX_UNLOCK_LINES: int = 2
-## 잠금 해제 조건 문장 키(UnlockCondition.type → 키). DATA_MODEL §3.2 예약 영역은 `core.unlock.<type>`인데 글자 수 범주 표
-## (tools/development/text_limits.json)에 그 접두가 없어 지금은 "한 줄 안내" 범주 `core.ui.status.unlock.<type>`을 쓴다 — N-U01(변경 요청)
-const UNLOCK_KEY_PREFIX: String = "core.ui.status.unlock."
+## 잠금 해제 조건 문장 키(UnlockCondition.type → 키) = DATA_MODEL §3.2 예약 영역 `core.unlock.<type>`(글자 수 = "한 줄 안내" 범주 — text_limits.json
+## `^core\.unlock\.`, P4-I1). P4 단계 3의 임시 이름(N-U01)은 P4-FH가 정본 이름으로 되돌렸다(D-087 CR-I1-2)
+const UNLOCK_KEY_PREFIX: String = "core.unlock."
 const DEFAULT_TILE_TOP := Color("#7BD389")
 const DEFAULT_TILE_SIDE := Color("#B98A5A")
 const DEFAULT_ACCENT := Color("#FFC83D")

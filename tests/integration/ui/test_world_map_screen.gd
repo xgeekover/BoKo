@@ -72,7 +72,7 @@ func test_only_registered_worlds_become_islands_with_open_and_locked_cards() -> 
 	# 잠긴 섬: 🔒 표식 + 남은 조건 한 줄(stage_completed s10) + 들어가기 비활성 + 스테이지 목록 없음
 	assert_object(screen.get_tag(W2).find_child("Mark", true, false)).is_not_null()
 	screen.select_world(W2)
-	assert_array(Array(screen.get_status_keys())).contains(["core.ui.status.unlock.stage_completed"])
+	assert_array(Array(screen.get_status_keys())).contains(["core.unlock.stage_completed"])
 	assert_bool(screen.get_enter_button().disabled).is_true()
 	assert_bool(screen.get_stages_button().visible).is_false()
 	assert_str(String(screen.get_tag(W2).theme_type_variation)).is_equal("SelectedButton")

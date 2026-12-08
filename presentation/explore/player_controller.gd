@@ -539,13 +539,36 @@ func _on_action(action: StringName) -> void:
 
 
 func _interact() -> void:
-	var target: Interactable = _interaction.get_target()
-	if target == null:
-		return
+	interact_with(_interaction.get_target())
+
+
+## 그 대상과 상호작용(E·Enter와 같은 길 — 리그 interact · 대상 activate · interacted). 입력이 꺼졌거나(대화·컷신) 복귀 중이면 하지 않는다.
+## (P4-FH RB-04) 클릭 길(WorldHubController.use_target)도 이것을 부른다 — face = 대상 쪽으로 몸을 돌림(클릭은 정면이 아닐 수 있다). 거리 판정은 can_reach
+func interact_with(target: Interactable, face: bool = false) -> bool:
+	if target == null or not is_instance_valid(target) or not _input_enabled or _recovering or _popping or not is_inside_tree() \
+			or not can_process():
+		return false
+	if face and target.is_inside_tree():
+		var flat := Vector3(target.global_position.x - global_position.x, 0.0, target.global_position.z - global_position.z)
+		if flat.length_squared() > 1e-4:
+			rotation.y = ExploreLocomotion.yaw_of(flat)
+			_turn_left = 0.0
 	if _rig != null:
 		_rig.play_state(&"interact", {"target": target.target_id})
 	target.activate(self)
 	interacted.emit(target.target_id)
+	return true
+
+
+## (P4-FH RB-04) 그 대상이 상호작용 거리 안인가 — InteractionArea와 같은 거리(PlayerTuning.INTERACT_DISTANCE)·높이 차 한계(몸 가운데 ↔ 대상 가운데).
+## 정면 각도는 보지 않는다(클릭 = 아이가 직접 고른 대상)
+func can_reach(target: Interactable) -> bool:
+	if target == null or not is_instance_valid(target) or not is_inside_tree() or not target.is_inside_tree():
+		return false
+	var origin: Vector3 = global_position + Vector3.UP * BODY_CENTER
+	var pos: Vector3 = target.global_position
+	var flat := Vector3(pos.x - origin.x, 0.0, pos.z - origin.z)
+	return flat.length() <= PlayerTuning.INTERACT_DISTANCE and absf(pos.y - origin.y) <= PlayerTuning.INTERACT_MAX_HEIGHT_DIFF
 
 
 func _on_target_changed(target_id: StringName) -> void:

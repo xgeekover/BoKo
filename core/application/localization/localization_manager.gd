@@ -183,6 +183,8 @@ func register_module_catalogs(record: ModuleRecord) -> Result:
 			unregister_source(module_id)
 			return r
 		done.append(String(loc))
+	if _pseudo_registered:
+		_register_source_pseudo(module_id)          # CR-I2-2: 의사 로케일이 이미 있으면 이 모듈 문장도 xx로(L-4 "모든 값")
 	return Result.success(done)
 
 
@@ -298,6 +300,8 @@ func missing_keys(keys: PackedStringArray, locale: String) -> PackedStringArray:
 
 ## 의사 로케일 `xx`(UI_UX_SPEC §9.3 L-4 — 디버그 빌드·테스트만)를 Core en 문장으로 만들어 등록한다.
 ## 부르는 쪽(CompositionRoot·테스트)이 디버그 여부를 판단한다. load_core_catalogs() 뒤에만.
+## (P4-FT — P4-I2 CR-I2-2) L-4 "모든 값": 이미 등록된 **모듈** 문장도 그 모듈 en으로 xx를 만든다(뒤에 등록되는 모듈은 register_module_catalogs가).
+## 전에는 Core만 만들어 xx 화면의 모듈 문장(섬·NPC 이름 · 대사 · 미션 · 튜토리얼)이 en으로 대체되어 길이 대응 검사를 받지 않았다.
 func register_pseudo_locale() -> Result:
 	var core: Dictionary = _sources.get(CORE_SOURCE, {})
 	if not core.has("en"):
@@ -305,11 +309,21 @@ func register_pseudo_locale() -> Result:
 	var r: Result = register_catalog(CORE_SOURCE, PseudoLocale.LOCALE, PseudoLocale.build(core["en"]))
 	if r.ok:
 		_pseudo_registered = true
+		for source_id: Variant in _sources.keys():
+			if StringName(source_id) != CORE_SOURCE:
+				_register_source_pseudo(StringName(source_id))
 	return r
 
 
 func is_pseudo_locale_registered() -> bool:
 	return _pseudo_registered
+
+
+## 모듈 출처 하나의 xx = 그 출처 en 문장의 PseudoLocale.build(Core xx와 같은 방법 — 키 그대로). en이 없으면 하지 않는다
+func _register_source_pseudo(source_id: StringName) -> void:
+	var en: Dictionary = (_sources.get(source_id, {}) as Dictionary).get("en", {}) as Dictionary
+	if not en.is_empty():
+		register_catalog(source_id, PseudoLocale.LOCALE, PseudoLocale.build(en))
 
 
 ## 등록된 Core 문장 복사본(locale → 없으면 빈 사전). 테스트·도구(글꼴 글자 범위 UX-A11 등)용.
