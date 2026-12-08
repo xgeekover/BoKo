@@ -168,3 +168,54 @@
 - **Q-S4** CR-S7·CR-S8: 생성자 의존·값 모양(내가 정한 것) 승인 여부.
 - **Q-S5** CR-S6(R1 도구 꼴 목록 한 줄) — Queen 소유 검사기라 손대지 않았다.
 - **Q-S6** TEST_PLAN §6.2 REQ-PROC-144 ② 줄에도 "UX-H14 = P4 해당 없음(Q-P4-4)"을 적을지 — 이번엔 지시 범위(UI_UX_SPEC §11.1)만 고쳤다.
+
+## 8. Queen 단계 0 검토 결정 반영 (Queen D-075 — 2026-12-08)
+
+단계 0은 main에 병합됐다(23855b8, 기록 f67401a). 이 가지를 `git merge --ff-only main`으로 맞춘 뒤(9942f70 → f67401a, fast-forward) 단계 1을 했다.
+
+| 결정 | 반영한 곳 |
+|---|---|
+| CR-S1 = (a) | `ProgressionService` 생성자 `(save, registry, rewards: RewardTable, xp: XpTable, events, clock, logger)`(rewards를 xp 앞에) · 질의 `reward_input(stage, result) -> RewardInput`(본문 = P4-A, 스텁 null) · AR §5.14.10 코드 블록·PS-4·P 행 · AR §15 U-AR-27 해소 · 조립 루트가 Core 표를 읽어 넣는다(§9) |
+| CR-S2·S3·S4 | 변경 없음(정본 꼴·위치·이름 그대로) |
+| CR-S5 | `coach_overlay.gd` args `{stage_id}` · `new_block_card.gd` args `{block_id, stage_id}` 주석을 확정안으로 |
+| CR-S6 | Queen이 R1 꼴 목록에 더함(이 가지에 병합으로 들어옴) |
+| CR-S7·S8 · N-S01~N-S13 | 승인·수용 — 코드 그대로 |
+| Q-S6 | TEST_PLAN v0.7.11 §6.2 REQ-PROC-144 ② 줄에 "UX-H14 = P4 해당 없음(보호자 공간 화면 P6 — Q-P4-4)" + 변경 이력 줄 |
+
+## 9. 단계 1 — 척추 (PHASE4_PLAN 작업 분해 "1 P4-S 척추" 행)
+
+### 9.1 실제 / 아직 스텁
+
+| 대상 | 실제(척추) | 아직 스텁(소유) |
+|---|---|---|
+| `core/data/progression/rewards.json` | GAME_DESIGN §7.4 값: first_clear 10/20 · per_new_star 5/5 · replay 0/2 · mission_complete 20/30 · world_complete 100/150 · 도전 30/50·10/10 · `persistence_bonus.xp` 5(D-073) · `stage_coin_value` 1 | — |
+| `core/data/progression/xp_levels.json` | Lv 1~20, `xp_required` = 8·L·(L−1) · Lv 2~20 레벨 보상 코인 10, Lv 5·10·15·20 꾸미기(`core.cos_acc_flag`·`core.cos_acc_lantern`·`core.cos_acc_kite`·`core.cos_color_gold` — GAME_DESIGN §7.6) · 칭호 키 Lv 1·5·10·15·20 | 칭호 문장 최종 톤(B3) |
+| `localization/{ko,en}/progression.json`(새 Core 카탈로그) | 칭호 5개(ko = GAME_DESIGN §7.3, en = 내가 옮긴 초안) — `core/data` `*_key` 값은 Core 카탈로그에 있어야 한다(L10N-T03) | en 문구 검토(B3·B4) |
+| `core/data/presentation/presets.json` | DATA_MODEL §7.12 이름 목록 6종 그대로(Q-P4-12 — 수치는 코드 상수) | — |
+| `core/data/modules/module_script_rules.json` | MODULE_SYSTEM §6.4 그대로: `hook_bases` 3 · `allowed_identifiers` 34 · `forbidden_keywords` 8 · `limits`. **`scene_rules` 없음**(N-S11 — P4-K가 `pre_import_check.py` 기본값과 같은 값으로) | S4-G1 값 타입 허용 메서드표 등 스캐너가 더 필요로 하는 키(P4-K — 넣으면 MODULE_SYSTEM §6.4 JSON과 함께) |
+| `core/data/learning/categories.json` | DATA_MODEL §8.5 6종(`categories` 이름 목록) | 읽는 곳 없음 — 모듈 검증 G7(P4-M) |
+| RewardTable · XpTable · PresentationPresets(새) · ModuleScriptRules | `from_dict`(꼴 검사 — 틀리면 `*_bad_format`·`*_bad_schema`·`*_bad_value`) · `to_dict`(정규형 — 왕복 같음) · XpTable `level_for`·`reward_for`·`title_key_for` | 보상 계산(RewardCalculator — P4-A) |
+| UnlockSpec · UnlockCondition | `from_dict`·`to_dict`(9종 — 꼴 표 = `SchemaReader.UNLOCK_CONDITIONS`, 모듈 검증과 같은 규칙) · `UnlockSpec.is_always_open()` | 평가(UnlockEvaluator — P4-A) |
+| `presentation/module_hooks/**` | 훅 3종·파사드 3종·뷰 2종 완성본(AR §5.12.1·§5.12.2 글자 그대로 — 쓰지 않는 기본 메서드 인수만 `_` 접두) | 파사드 구현(HubFacadeImpl·CutsceneFacadeImpl·DialogueFacadeImpl — P4-H) |
+| 조립 루트 | `rewards.json`·`xp_levels.json` → ProgressionService · `presets.json` → `AppServices.presets` · `module_script_rules.json` → `AppServices.script_rules` + ModuleValidator. 없음·깨짐 = `core_data_missing`·`core_data_unreadable`·`core_data_invalid`(boot_errors — 블록·메커닉·자산 키 표와 같은 규칙, 빈 값 객체를 넣는다) | ModuleValidator `core_catalogs`(P4-M) · `solutions`(FULL 전용 — CLI·CI 조립 P4-M) · `module_probe`(GodotModuleProbe 주입 — P4-G) |
+| ProgressionService · MissionService · StageOutcomeService | 생성자(표 주입) | 본문 전부(`reward_input` 포함 — P4-A) |
+| tests/support 새 도우미 | `FakeModuleProbe`(경로마다 주입·호출 기록·기본 통과) · `FlakyHeadlessRunner`(`flaky_from_run`번째 `_make_world`부터 첫 명령 결과에 이벤트 사본 하나 — 보드 상태 불변) · `ModuleFixturePatcher`(견본 디렉터리 → InMemoryModuleSource, RFC 6902 add·remove·replace + raw_text) · `raw_dir_module_source.gd`(DirAccess 나열 + ResModuleSource 읽기 — **class_name 없음**, N-S14) | `ScenarioDriver` — 시그니처만(구현 P4-I) |
+| 단계 0 스텁 그대로 | — | RewardCalculator·UnlockEvaluator·StarRater(P4-A) · Cosmetic/AchievementDefinition `from_dict`·WorldRegistry `get_cosmetic`·`get_achievement`(P4-M) · ScriptSourceScanner·SceneTextScanner·GodotModuleProbe(P4-K) · StageSolutionChecker·validator FULL(P4-M) · HookHost·ModuleScriptLoader(P4-H) · 화면 10종(P4-U·R·H) |
+
+시험(계획 ID 없음 — `@test-id` 0): `tests/unit/domain/progression/test_spine_progression_data.gd`(8 — 데이터 5종 실제 읽기·정본 값·왕복·꼴 위반 코드·**presets 이름 = CameraTuning.BOARD_PRESETS 키·허브 기본 = WorldDefinition 기본값**·UnlockSpec 9종·조립 루트 읽기와 boot_errors·칭호 키 카탈로그) · `tests/unit/application/module/test_spine_p4_doubles.gd`(6 — 훅 기반 추상·상속 사슬·뷰 · FakeModuleProbe · FlakyHeadlessRunner(실제 HeadlessRunner·BoardSimulation) · ModuleFixturePatcher(`tests/fixtures/modules/valid/alpha_world`) · raw_dir 출처). 남의 시험 고친 것 0.
+
+### 9.2 정본에 없는 공개 이름 (기록 요청 — 시그니처 계약은 그대로, 더하기만)
+
+- 값 객체 보조: RewardTable 정적 `read_reward(v, with_items) -> Variant`(Reward·{coins, xp} 꼴 검증·정규화 — XpTable 레벨 보상과 P4-A 스테이지·미션·월드 보상이 같이) · XpTable `max_level()` · UnlockSpec `is_always_open()`(`SchemaReader.is_always_open`과 같은 규칙) · `PresentationPresets.KINDS`·`names(kind)`·`has_value(kind, value)`(`*` 마디 = 그 자리 아무 ID) · `ModuleScriptRules.HOOK_KINDS`·`hook_base_path(kind)`·`is_allowed_identifier(id)`.
+- 오류 코드: `reward_table_bad_format|bad_schema|bad_value` · `xp_table_bad_*` · `presets_bad_*` · `script_rules_bad_*` · `unlock_condition_invalid` · `unlock_spec_invalid`(args.index·type·param·field) · 시험 도우미 `patch_invalid`.
+- AppServices 필드 `presets`·`script_rules` — AR §4.2에 선언했다(v0.9.12).
+- 칭호 키 꼴 **`core.ui.rank.<이름>.title`** + Core 카탈로그 새 파일 `progression.json`: DATA_MODEL §11 xp_levels 예의 `core.ui.title.lv2`는 text_limits 범주가 "button"(ko ≤ 6)이 되어 "블록바람 마스터"(8자)가 UX-A07에 걸린다 → "title" 범주(ko ≤ 10·en ≤ 24)에 드는 꼴로 정했다. DATA_MODEL §11 예를 이 꼴로 고칠지(Q-S9).
+- 시험 도우미 API(정본 = MODULE_SYSTEM §12.2 이름뿐): `FakeModuleProbe` `scenes`·`hook_scripts`·`default_scene_ok`·`calls`·`set_scene(path, ok, node_names, node_types, rule_issues)`·`set_hook_script(path, loaded, extends_base, is_abstract, can_instantiate)`·`count(method)` / `FlakyHeadlessRunner` `flaky_from_run`·`run_count` / `ModuleFixturePatcher` `load_base(base_dir, module_dir, source)`·`apply(source, module_dir, patches) -> Result`·`patched(base_dir, patches, module_dir)` / raw_dir `new(root, source_id = &"raw", trust_level = &"builtin")` / `ScenarioDriver`(제안 — P4-I가 고칠 수 있음) `_init(main, services)`·`wait_route(kind, max_frames)`·`top_screen()`·`enter_world(world_id, anchor)`·`talk_to(npc_id)`·`start_mission_stage(mission_id, stage_id)`·`solve_current_stage(solution_id)`·`finish_reward(next)`·`errors_logged()`.
+
+### 9.3 N-S 계속 (단계 1)
+
+- **N-S14** `tests/support/raw_dir_module_source.gd`는 `class_name`을 두지 않았다 — `RawDirModuleSource`는 제품 도구 이름(TEST_PLAN §1.4 (가), `tools/module_validator` — P4-M)이라 같은 이름을 두 번 만들면 R-10 위반, `Raw*`는 대역 접두로 쓰지 않는다(TEST_PLAN §1.4). 쓰는 쪽은 `preload`. P4-M이 도구 클래스를 만들면 이 파일을 그것의 재사용으로 바꾼다(MODULE_SYSTEM §12.2 "tools의 것과 같은 구현 재사용").
+- **N-S15** 이름 일치 시험(Q-P4-12)은 코드 상수가 있는 두 종류만 본다: `board_camera` = `CameraTuning.BOARD_PRESETS` 키, `hub_camera` ∋ `WorldDefinition` 기본 `follow_default`. `emote`·`tutorial_targets`·`map_anchor`·`tile_style`은 아직 코드 상수가 없다 — 그 상수를 만드는 작업자(P4-H·P4-R·P4-U·P4-W)가 같은 꼴의 대조를 더한다(Q-S10).
+- **N-S16** 조립 루트는 ModuleValidator에 `script_rules`를 지금 넣는다(받아 두기만 — 단계 0 주석의 "단계 1에서 읽기"). `core_catalogs`·`solutions`는 null 그대로(CR-S3 = P4-M, StageSolutionChecker는 FULL 전용이라 부팅 조립에 두지 않음).
+- **N-S17** `categories.json` 꼴 = `{"categories": [이름 6개]}` — 정본(DATA_MODEL §8.5)이 파일 안 꼴을 정하지 않았다. 값 객체를 두지 않았다(읽는 곳 없음).
+- **N-S18** `module_script_rules.json`은 MODULE_SYSTEM §6.4 JSON 그대로(키 4개 + 머리) — ARCHITECTURE §5.12.3 표의 금지 식별자 목록(`OS`·`Engine` …)은 허용 목록 방식(S-4 — 목록 밖 거부)이라 파일에 따로 두지 않았다. 스캐너에 필요하면 P4-K가 키를 더하며 §6.4를 같이 고친다.
