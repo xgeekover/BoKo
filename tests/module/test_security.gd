@@ -217,6 +217,46 @@ func test_grammar_tables_match_core_hook_classes() -> void:
 			assert_bool(names.has(hm)).override_failure_message("%s.%s" % [base, hm]).is_true()
 
 
+func test_unloaded_rules_fall_back_to_canonical_not_deny_all() -> void:
+	# D-082: 규칙 없이 만든 검증기(빈 값 객체)·규칙 파일을 못 읽은 조립 — 스캐너는 정본 허용 목록으로 검사한다(평범한 씬·정상 훅 = 문제 0)
+	var empty := ModuleScriptRules.new()
+	assert_bool(empty.is_loaded()).is_false()
+	var hub: String = FileAccess.get_file_as_string("res://tests/fixtures/modules/valid/alpha_world/scenes/hub.tscn")
+	assert_array(SceneTextScanner.scan("scenes/hub.tscn", hub, empty)).is_empty()
+	assert_array(SceneTextScanner.scan("scenes/hub.tscn", hub, null)).is_empty()
+	var mat: String = FileAccess.get_file_as_string("res://tests/fixtures/modules/valid/alpha_world/assets/materials/ground.tres")
+	assert_array(SceneTextScanner.scan("assets/materials/ground.tres", mat, empty)).is_empty()
+	var ok_hook: String = _text(FX + "/valid_hooks/hook_demo/scripts/hub_fx.gd")
+	assert_array(ScriptSourceScanner.scan(ok_hook, empty)).is_empty()
+	# 거부는 그대로(정본 규칙)
+	assert_array(ScriptSourceScanner.scan(_text(FX + "/hooks_bad/not_a_hook/scripts/hook.gd"), empty)).has_size(1)
+	assert_array(_codes_of(SceneTextScanner.scan("scenes/x.tscn", _text(TXT.path_join("scenes/exec_connection.tscn")), null))) \
+			.is_equal(["SECURITY_SCENE_CONNECTION"])
+	# 읽힌 규칙에 scene_rules 가 없으면 정본 scene_rules 를 더한다(옛 데이터 파일)
+	var d: Dictionary = _rules.to_dict()
+	d.erase("scene_rules")
+	var no_scene: ModuleScriptRules = ModuleScriptRules.from_dict(d).value
+	assert_dict(ModuleScriptRules.effective(no_scene).scene_rules).is_equal(_rules.scene_rules)
+
+
+func test_scene_rules_shape_is_checked_when_present() -> void:
+	# CR-K5: scene_rules 가 있으면 키 9개 꼴 — 틀리면 부팅 오류(script_rules_bad_value · field scene_rules)
+	var base: Dictionary = _rules.to_dict()
+	var cases: Array = [
+		func(sr: Dictionary) -> void: sr.erase("allowed_node_types"),
+		func(sr: Dictionary) -> void: sr["allowed_node_types"] = "Node3D",
+		func(sr: Dictionary) -> void: sr["allowed_track_types"] = ["value", "value"],
+		func(sr: Dictionary) -> void: sr["extra_key"] = [],
+		func(sr: Dictionary) -> void: (sr["animation_player"] as Dictionary)["allow_as_scene_root"] = "no",
+	]
+	for mutate: Callable in cases:
+		var d: Dictionary = base.duplicate(true)
+		mutate.call(d["scene_rules"])
+		var r: Result = ModuleScriptRules.from_dict(d)
+		assert_bool(r.has_error_code(&"script_rules_bad_value")).override_failure_message(str(d["scene_rules"]).substr(0, 200)).is_true()
+	assert_bool(ModuleScriptRules.from_dict(base).ok).is_true()
+
+
 ## @test-id MT-084
 func test_hook_must_extend_the_declared_core_base() -> void:
 	var hub_base: String = _rules.hook_base_path(&"hub_presentation")

@@ -36,7 +36,7 @@ var loaded_paths: PackedStringArray = PackedStringArray()
 ## rules == null 이면 Core 데이터(module_script_rules.json)를 직접 읽는다(못 읽으면 빈 규칙 = 모두 거부).
 ## text_gate = false 는 시험 전용(S-5·S-6 판정을 S-4 위반 견본으로 보려고) — 제품 조립은 기본값 true만 쓴다.
 func _init(rules: ModuleScriptRules = null, logger: BokoLog = null, text_gate: bool = true) -> void:
-	_rules = rules if rules != null else _read_rules()
+	_rules = ModuleScriptRules.effective(rules if rules != null else _read_rules())
 	_logger = logger
 	_text_gate = text_gate
 	_sr = _rules.scene_rules
