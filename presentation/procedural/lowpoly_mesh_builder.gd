@@ -329,6 +329,24 @@ func append_builder(other: LowPolyMeshBuilder) -> void:
 	_colors.append_array(other._colors)
 
 
+## (P4-W) 다른 빌더의 삼각형을 xform으로 옮겨 붙인다 — 위치 = xform, 법선 = 역전치 기저(회전·배율. 거울 변환은 쓰지 않는다 — 감김이 뒤집힌다).
+## 색은 그대로. 부품 빌더(보코 부품 등)를 한 메시로 모을 때(보코 동상)
+func append_transformed(other: LowPolyMeshBuilder, xform: Transform3D) -> void:
+	var nb: Basis = xform.basis.inverse().transposed()
+	for i: int in range(other._positions.size()):
+		_positions.append(xform * other._positions[i])
+		_normals.append((nb * other._normals[i]).normalized())
+	_colors.append_array(other._colors)
+
+
+## (P4-W) 모든 정점 색을 한 색조로 — 밝기는 원래 색의 휘도를 따른다(얼굴판은 밝은 금, 눈은 어두운 금 — 동상이 한 덩어리로 뭉개지지 않게).
+## 원래 휘도 0 → target × lo, 1 → target × hi(채널마다 0~1로 자름)
+func tint(target: Color, lo: float = 0.55, hi: float = 1.2) -> void:
+	for i: int in range(_colors.size()):
+		var k: float = lerpf(lo, hi, _colors[i].get_luminance())
+		_colors[i] = Color(clampf(target.r * k, 0.0, 1.0), clampf(target.g * k, 0.0, 1.0), clampf(target.b * k, 0.0, 1.0), 1.0)
+
+
 ## 표면 1개짜리 ArrayMesh. 비었으면 빈 ArrayMesh(표면 0).
 func commit(material: Material = null) -> ArrayMesh:
 	var mesh := ArrayMesh.new()

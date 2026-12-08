@@ -1,0 +1,1229 @@
+{
+ "format": "boko.dev.hub_proposal",
+ "schema_version": 1,
+ "note": "P4-W W1 허브 배치 제안(PHASE4_NOTES_W §6) — markers = 허브 씬에 둘 Marker3D(pos m · yaw 도 · scale 균일, children = 그 마커 아래 Marker3D), props = world.json hub.props. 북 = −Z. 단계 3 P4-H가 modules/…/scenes/hub.tscn·world.json에 옮긴다.",
+ "state_props_add": [
+  {
+   "node": "BakerySmoke",
+   "visible_when": {
+    "mode": "all",
+    "requires": [
+     {
+      "type": "mission_completed",
+      "mission_id": "adventure_island.m04"
+     }
+    ]
+   }
+  }
+ ],
+ "markers": [
+  {
+   "name": "PlayerSpawn",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "NpcLumi",
+   "pos": [
+    -6.0,
+    0,
+    -12.0
+   ],
+   "yaw": -153.4
+  },
+  {
+   "name": "NpcBau",
+   "pos": [
+    -14.0,
+    0,
+    -4.0
+   ],
+   "yaw": -105.9
+  },
+  {
+   "name": "NpcSol",
+   "pos": [
+    10.0,
+    0,
+    6.0
+   ],
+   "yaw": 59.0
+  },
+  {
+   "name": "MissionBoard",
+   "pos": [
+    4.0,
+    0,
+    -2.0
+   ],
+   "yaw": 116.6
+  },
+  {
+   "name": "WindRoadGate",
+   "pos": [
+    0.0,
+    0,
+    -20.0
+   ],
+   "yaw": 180.0
+  },
+  {
+   "name": "FallLimit",
+   "pos": [
+    0,
+    -4,
+    0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "RecoveryPoints",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "R1",
+     "pos": [
+      0,
+      0,
+      16.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "R2",
+     "pos": [
+      14,
+      0,
+      12
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "R3",
+     "pos": [
+      18,
+      0,
+      -1
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "R4",
+     "pos": [
+      6,
+      0,
+      -17
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "R5",
+     "pos": [
+      -16,
+      0,
+      -9
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "R6",
+     "pos": [
+      -16,
+      0,
+      6
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "R7",
+     "pos": [
+      -31.8,
+      0,
+      -4
+     ],
+     "yaw": 0.0
+    }
+   ]
+  },
+  {
+   "name": "IslandGround",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "Hills",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "H1",
+     "pos": [
+      14,
+      0,
+      -9
+     ],
+     "yaw": 0.0,
+     "scale": 1.0
+    },
+    {
+     "name": "H2",
+     "pos": [
+      14,
+      1.0,
+      -9
+     ],
+     "yaw": 0.0,
+     "scale": 0.55
+    },
+    {
+     "name": "H3",
+     "pos": [
+      -13,
+      0,
+      11
+     ],
+     "yaw": 0.0,
+     "scale": 1.0
+    },
+    {
+     "name": "H4",
+     "pos": [
+      -9.5,
+      0,
+      -15.5
+     ],
+     "yaw": 0.0,
+     "scale": 1.0
+    }
+   ]
+  },
+  {
+   "name": "LookoutIsland",
+   "pos": [
+    -31.8,
+    0,
+    -4
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "LandingPlaza",
+   "pos": [
+    0,
+    0,
+    0.5
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "MapTower",
+   "pos": [
+    -9.5,
+    1.0,
+    -15.5
+   ],
+   "yaw": -148.5
+  },
+  {
+   "name": "LumiMapOnTower",
+   "pos": [
+    -8.852,
+    5.72,
+    -14.443
+   ],
+   "yaw": -148.5
+  },
+  {
+   "name": "BokoStatue",
+   "pos": [
+    -4.5,
+    0,
+    -16.5
+   ],
+   "yaw": -164.7
+  },
+  {
+   "name": "WindRoadRibbon",
+   "pos": [
+    0.0,
+    0,
+    -20.0
+   ],
+   "yaw": 180.0
+  },
+  {
+   "name": "BridgeBroken",
+   "pos": [
+    -24.5,
+    0.05,
+    -4.0
+   ],
+   "yaw": 90.0
+  },
+  {
+   "name": "BridgeFixed",
+   "pos": [
+    -24.5,
+    0.05,
+    -4.0
+   ],
+   "yaw": 90.0
+  },
+  {
+   "name": "FlagPole",
+   "pos": [
+    3.0,
+    0,
+    2.2
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "FlagWaving",
+   "pos": [
+    3.0,
+    2.85,
+    2.2
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "Bakery",
+   "pos": [
+    10.0,
+    0,
+    9.6
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "BakerySmoke",
+   "pos": [
+    10.739,
+    3.15,
+    10.003
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "Fountain",
+   "pos": [
+    -3.2,
+    0,
+    3.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "Pond",
+   "pos": [
+    5.0,
+    0,
+    15.5
+   ],
+   "yaw": 0.0
+  },
+  {
+   "name": "PondStones",
+   "pos": [
+    5.0,
+    0,
+    15.5
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "S1",
+     "pos": [
+      -2.0,
+      0,
+      0.4
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "S2",
+     "pos": [
+      -1.0,
+      0,
+      -0.2
+     ],
+     "yaw": 37.0
+    },
+    {
+     "name": "S3",
+     "pos": [
+      0.0,
+      0,
+      0.35
+     ],
+     "yaw": 74.0
+    },
+    {
+     "name": "S4",
+     "pos": [
+      1.05,
+      0,
+      -0.25
+     ],
+     "yaw": 111.0
+    },
+    {
+     "name": "S5",
+     "pos": [
+      2.0,
+      0,
+      0.3
+     ],
+     "yaw": 148.0
+    }
+   ]
+  },
+  {
+   "name": "TreesRound",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "T1",
+     "pos": [
+      -17.33,
+      0,
+      -1.2
+     ],
+     "yaw": 243.1,
+     "scale": 1.11
+    },
+    {
+     "name": "T2",
+     "pos": [
+      13.42,
+      0,
+      5.07
+     ],
+     "yaw": 118.8,
+     "scale": 0.99
+    },
+    {
+     "name": "T3",
+     "pos": [
+      13.71,
+      0,
+      -2.52
+     ],
+     "yaw": 263.7,
+     "scale": 1.03
+    },
+    {
+     "name": "T4",
+     "pos": [
+      13.9,
+      0,
+      0.88
+     ],
+     "yaw": 118.2,
+     "scale": 1.19
+    },
+    {
+     "name": "T5",
+     "pos": [
+      -11.15,
+      0,
+      -7.99
+     ],
+     "yaw": 31.0,
+     "scale": 1.11
+    },
+    {
+     "name": "T6",
+     "pos": [
+      17.05,
+      0,
+      -3.76
+     ],
+     "yaw": 70.6,
+     "scale": 0.96
+    },
+    {
+     "name": "T7",
+     "pos": [
+      -13.73,
+      0,
+      2.31
+     ],
+     "yaw": 268.6,
+     "scale": 0.98
+    },
+    {
+     "name": "T8",
+     "pos": [
+      16.63,
+      0,
+      8.41
+     ],
+     "yaw": 322.4,
+     "scale": 1.23
+    },
+    {
+     "name": "T9",
+     "pos": [
+      3.99,
+      0,
+      -13.06
+     ],
+     "yaw": 128.5,
+     "scale": 1.15
+    },
+    {
+     "name": "T10",
+     "pos": [
+      -10.08,
+      0,
+      16.67
+     ],
+     "yaw": 344.1,
+     "scale": 1.01
+    }
+   ]
+  },
+  {
+   "name": "TreesPine",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "P1",
+     "pos": [
+      -6.89,
+      0,
+      15.55
+     ],
+     "yaw": 186.5,
+     "scale": 1.02
+    },
+    {
+     "name": "P2",
+     "pos": [
+      7.87,
+      0,
+      -10.91
+     ],
+     "yaw": 213.7,
+     "scale": 1.18
+    },
+    {
+     "name": "P3",
+     "pos": [
+      19.09,
+      0,
+      2.79
+     ],
+     "yaw": 102.5,
+     "scale": 0.97
+    },
+    {
+     "name": "P4",
+     "pos": [
+      -1.84,
+      0,
+      14.41
+     ],
+     "yaw": 40.8,
+     "scale": 1.0
+    },
+    {
+     "name": "P5",
+     "pos": [
+      -13.48,
+      0,
+      -10.89
+     ],
+     "yaw": 250.3,
+     "scale": 1.05
+    },
+    {
+     "name": "P6",
+     "pos": [
+      10.27,
+      0,
+      -14.28
+     ],
+     "yaw": 290.9,
+     "scale": 1.02
+    },
+    {
+     "name": "P7",
+     "pos": [
+      11.9,
+      0,
+      15.39
+     ],
+     "yaw": 191.0,
+     "scale": 1.15
+    },
+    {
+     "name": "P8",
+     "pos": [
+      -18.52,
+      0,
+      2.92
+     ],
+     "yaw": 233.1,
+     "scale": 1.08
+    },
+    {
+     "name": "P9",
+     "pos": [
+      -5.81,
+      0,
+      11.69
+     ],
+     "yaw": 113.3,
+     "scale": 1.0
+    },
+    {
+     "name": "P10",
+     "pos": [
+      -3.86,
+      0,
+      18.27
+     ],
+     "yaw": 79.2,
+     "scale": 1.12
+    }
+   ]
+  },
+  {
+   "name": "RocksLarge",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "L1",
+     "pos": [
+      9.02,
+      0,
+      -17.29
+     ],
+     "yaw": 336.8,
+     "scale": 0.86
+    },
+    {
+     "name": "L2",
+     "pos": [
+      2.92,
+      0,
+      -15.93
+     ],
+     "yaw": 47.5,
+     "scale": 0.84
+    },
+    {
+     "name": "L3",
+     "pos": [
+      18.51,
+      0,
+      5.9
+     ],
+     "yaw": 15.6,
+     "scale": 1.01
+    },
+    {
+     "name": "L4",
+     "pos": [
+      -0.39,
+      0,
+      19.43
+     ],
+     "yaw": 181.9,
+     "scale": 0.81
+    }
+   ]
+  },
+  {
+   "name": "RocksSmall",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "K1",
+     "pos": [
+      -12.44,
+      0,
+      5.96
+     ],
+     "yaw": 280.4,
+     "scale": 1.23
+    },
+    {
+     "name": "K2",
+     "pos": [
+      -1.15,
+      0,
+      10.08
+     ],
+     "yaw": 137.9,
+     "scale": 0.93
+    },
+    {
+     "name": "K3",
+     "pos": [
+      12.21,
+      0,
+      -16.0
+     ],
+     "yaw": 129.3,
+     "scale": 1.19
+    },
+    {
+     "name": "K4",
+     "pos": [
+      8.18,
+      0,
+      -2.93
+     ],
+     "yaw": 82.1,
+     "scale": 0.99
+    },
+    {
+     "name": "K5",
+     "pos": [
+      1.07,
+      0,
+      12.14
+     ],
+     "yaw": 321.0,
+     "scale": 1.15
+    },
+    {
+     "name": "K6",
+     "pos": [
+      4.61,
+      0,
+      5.82
+     ],
+     "yaw": 281.6,
+     "scale": 0.89
+    },
+    {
+     "name": "K7",
+     "pos": [
+      10.87,
+      0,
+      -1.98
+     ],
+     "yaw": 52.3,
+     "scale": 1.03
+    },
+    {
+     "name": "K8",
+     "pos": [
+      9.1,
+      0,
+      -0.92
+     ],
+     "yaw": 2.6,
+     "scale": 1.09
+    },
+    {
+     "name": "K9",
+     "pos": [
+      -2.32,
+      0,
+      -11.22
+     ],
+     "yaw": 279.2,
+     "scale": 0.82
+    },
+    {
+     "name": "K10",
+     "pos": [
+      -7.69,
+      0,
+      0.32
+     ],
+     "yaw": 279.8,
+     "scale": 1.11
+    },
+    {
+     "name": "K11",
+     "pos": [
+      9.9,
+      0,
+      2.09
+     ],
+     "yaw": 99.7,
+     "scale": 1.28
+    },
+    {
+     "name": "K12",
+     "pos": [
+      15.67,
+      0,
+      5.1
+     ],
+     "yaw": 114.0,
+     "scale": 1.37
+    }
+   ]
+  },
+  {
+   "name": "GrassPatches",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "G1",
+     "pos": [
+      -12.0,
+      0,
+      2.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "G2",
+     "pos": [
+      16.0,
+      0,
+      3.0
+     ],
+     "yaw": 71.0
+    },
+    {
+     "name": "G3",
+     "pos": [
+      -3.0,
+      0,
+      12.5
+     ],
+     "yaw": 142.0
+    },
+    {
+     "name": "G4",
+     "pos": [
+      7.5,
+      0,
+      -13.5
+     ],
+     "yaw": 213.0
+    }
+   ]
+  },
+  {
+   "name": "GrassPatchesSmall",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "g1",
+     "pos": [
+      -16.5,
+      0,
+      -12.5
+     ],
+     "yaw": 0.0
+    },
+    {
+     "name": "g2",
+     "pos": [
+      13.0,
+      0,
+      16.0
+     ],
+     "yaw": 53.0
+    },
+    {
+     "name": "g3",
+     "pos": [
+      -7.0,
+      0,
+      18.5
+     ],
+     "yaw": 106.0
+    },
+    {
+     "name": "g4",
+     "pos": [
+      18.5,
+      0,
+      -14.0
+     ],
+     "yaw": 159.0
+    },
+    {
+     "name": "g5",
+     "pos": [
+      -19.0,
+      0,
+      2.0
+     ],
+     "yaw": 212.0
+    }
+   ]
+  },
+  {
+   "name": "SkyClouds",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "C1",
+     "pos": [
+      40.926,
+      -2.548,
+      -4.354
+     ],
+     "yaw": 132.1,
+     "scale": 5.35
+    },
+    {
+     "name": "C2",
+     "pos": [
+      31.672,
+      5.572,
+      15.356
+     ],
+     "yaw": 311.1,
+     "scale": 5.24
+    },
+    {
+     "name": "C3",
+     "pos": [
+      16.704,
+      4.703,
+      31.986
+     ],
+     "yaw": 238.1,
+     "scale": 3.35
+    },
+    {
+     "name": "C4",
+     "pos": [
+      -21.569,
+      -4.992,
+      39.077
+     ],
+     "yaw": 122.5,
+     "scale": 4.62
+    },
+    {
+     "name": "C5",
+     "pos": [
+      -33.37,
+      4.774,
+      30.007
+     ],
+     "yaw": 149.1,
+     "scale": 3.58
+    },
+    {
+     "name": "C6",
+     "pos": [
+      -36.191,
+      2.419,
+      -5.459
+     ],
+     "yaw": 100.2,
+     "scale": 3.15
+    },
+    {
+     "name": "C7",
+     "pos": [
+      -34.745,
+      -2.087,
+      -19.027
+     ],
+     "yaw": 118.5,
+     "scale": 4.02
+    },
+    {
+     "name": "C8",
+     "pos": [
+      -18.703,
+      -4.216,
+      -38.409
+     ],
+     "yaw": 283.7,
+     "scale": 5.39
+    },
+    {
+     "name": "C9",
+     "pos": [
+      6.172,
+      4.376,
+      -41.566
+     ],
+     "yaw": 311.1,
+     "scale": 3.16
+    },
+    {
+     "name": "C10",
+     "pos": [
+      35.507,
+      3.139,
+      -16.891
+     ],
+     "yaw": 102.8,
+     "scale": 4.78
+    }
+   ]
+  },
+  {
+   "name": "FarIslands",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "children": [
+    {
+     "name": "F1",
+     "pos": [
+      40.0,
+      -9.0,
+      -30.0
+     ],
+     "yaw": 0.0,
+     "scale": 2.2
+    },
+    {
+     "name": "F2",
+     "pos": [
+      -46.0,
+      -12.0,
+      18.0
+     ],
+     "yaw": 0.0,
+     "scale": 2.8
+    },
+    {
+     "name": "F3",
+     "pos": [
+      30.0,
+      -7.0,
+      40.0
+     ],
+     "yaw": 0.0,
+     "scale": 1.8
+    }
+   ]
+  }
+ ],
+ "props": [
+  {
+   "marker": "IslandGround",
+   "asset": "core.mesh.island_hub",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "Hills",
+   "asset": "core.mesh.hill",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "LookoutIsland",
+   "asset": "core.mesh.island_chunk",
+   "variant": "0/3.5",
+   "collide": true
+  },
+  {
+   "marker": "LandingPlaza",
+   "asset": "core.mesh.plaza",
+   "variant": "0/5.5",
+   "collide": false
+  },
+  {
+   "marker": "MapTower",
+   "asset": "core.mesh.map_tower",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "LumiMapOnTower",
+   "asset": "core.mesh.tower_map",
+   "variant": "0",
+   "collide": false
+  },
+  {
+   "marker": "BokoStatue",
+   "asset": "core.mesh.boko_statue",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "MissionBoard",
+   "asset": "core.mesh.mission_board",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "WindRoadGate",
+   "asset": "core.mesh.wind_gate",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "WindRoadRibbon",
+   "asset": "core.mesh.wind_ribbon",
+   "variant": "0/14",
+   "collide": false
+  },
+  {
+   "marker": "WindRoadRibbon",
+   "asset": "core.fx.sparkle",
+   "variant": null,
+   "collide": false
+  },
+  {
+   "marker": "BridgeBroken",
+   "asset": "core.mesh.bridge_span",
+   "variant": "1/9",
+   "collide": true
+  },
+  {
+   "marker": "BridgeFixed",
+   "asset": "core.mesh.bridge_span",
+   "variant": "2/9",
+   "collide": true
+  },
+  {
+   "marker": "FlagPole",
+   "asset": "core.mesh.flag_pole",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "FlagWaving",
+   "asset": "core.mesh.flag_cloth",
+   "variant": "0",
+   "collide": false
+  },
+  {
+   "marker": "Bakery",
+   "asset": "core.mesh.house_small",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "BakerySmoke",
+   "asset": "core.fx.smoke",
+   "variant": null,
+   "collide": false
+  },
+  {
+   "marker": "Fountain",
+   "asset": "core.mesh.fountain",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "Pond",
+   "asset": "core.mesh.pond",
+   "variant": "0/2.4",
+   "collide": false
+  },
+  {
+   "marker": "PondStones",
+   "asset": "core.mesh.stepping_stone",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "TreesRound",
+   "asset": "core.mesh.tree_round",
+   "variant": "1",
+   "collide": true
+  },
+  {
+   "marker": "TreesPine",
+   "asset": "core.mesh.tree_pine",
+   "variant": "2",
+   "collide": true
+  },
+  {
+   "marker": "RocksLarge",
+   "asset": "core.mesh.rock_large",
+   "variant": "0",
+   "collide": true
+  },
+  {
+   "marker": "RocksSmall",
+   "asset": "core.mesh.rock_small",
+   "variant": "0",
+   "collide": false
+  },
+  {
+   "marker": "GrassPatches",
+   "asset": "core.mesh.ground_cover",
+   "variant": "0/3.6",
+   "collide": false
+  },
+  {
+   "marker": "GrassPatchesSmall",
+   "asset": "core.mesh.ground_cover",
+   "variant": "1/2.4",
+   "collide": false
+  },
+  {
+   "marker": "SkyClouds",
+   "asset": "core.mesh.cloud",
+   "variant": "0",
+   "collide": false
+  },
+  {
+   "marker": "FarIslands",
+   "asset": "core.mesh.island_chunk",
+   "variant": "1",
+   "collide": false
+  }
+ ]
+}

@@ -5,6 +5,8 @@ extends Node3D
 ## 엔티티 ≤ 128(§5.1 최악)이라 노드 수 예산 안. 결과는 BoardSimulation이 이미 정했으므로 이 노드는 보여 주기만 한다(D-005).
 ## 상태 → 모습: switch off/on(손잡이 기울기) · door closed/open(문짝 돌기) · bridge retracted/extended(접힘/펼침) ·
 ## conveyor on/off·device off/on(등 밝기) · npc idle/served(리그 동작) · timed_platform solid/gone(구름 부풂/흩어짐 0.25 s — UI_UX_SPEC §6.15) ·
+## (P4-W) npc 겉모습 = rig_factory.create_npc(params.npc_id) — 팩토리에 건 월드 NPC 겉모습 표(world.json `npcs[]` rig·appearance 몸 색·액세서리 —
+##   RigFactory.set_npc_looks)를 따른다. 표가 없거나 그 NPC가 없으면 예전처럼 NPC_RIG_KEY 기본 모습 ·
 ## 수집형 present → 집으면(collected) 위로 떠오르며 작아져 사라짐.
 ## 시간: 상태 바꾸기 트윈은 BoardPresenter가 준 Tween 안에 넣는다(한 명령 = Tween 하나, LIM-T6 안 — BoardPresenter 계획표).
 ## (P3-J — 움직임 줄이기 reduce_motion, UX-R20·UI_UX_SPEC §6.15·§7.7 · R-β B6) 구름 부풂·흩어짐 = 박자 시작에 즉시 바뀜, 상태 튐(1.15배)·
@@ -15,7 +17,7 @@ const LEVER_OFF_DEG: float = -30.0
 const LEVER_ON_DEG: float = 30.0
 const DOOR_OPEN_DEG: float = -100.0
 const GONE_SCALE: float = 0.05
-const NPC_RIG_KEY: String = "core.rig.npc_basic"
+const NPC_RIG_KEY: String = "core.rig.npc_basic"     # 겉모습 표에 없는 NPC(= RigFactory.NPC_RIG_KEY)
 ## 오브젝트 13종 — 이 노드가 모습을 만드는 메커닉(DATA_MODEL §6.4). 그 밖 = 자리만 보이는 대체 모습(모듈 메커닉은 v1 없음)
 const KNOWN_TYPES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"switch", &"door", &"bridge", &"npc", &"obstacle",
 		&"conveyor", &"device", &"fuel_cell", &"timed_platform"]
@@ -76,7 +78,7 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 				_moving.rotation.y = PI * 0.5
 		&"npc":
 			if rig_factory != null:
-				_rig = rig_factory.create(NPC_RIG_KEY)
+				_rig = rig_factory.create_npc(StringName(String(params.get("npc_id", ""))))
 				_rig.rotation.y = PI          # 보코 쪽(남쪽 카메라)을 본다
 				_body.add_child(_rig)
 		&"obstacle":

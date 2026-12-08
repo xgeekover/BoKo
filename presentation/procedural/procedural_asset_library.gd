@@ -5,6 +5,8 @@ extends RefCounted
 ## 키를 읽어 이 목록을 부르는 조립(CompositionRoot·ResourceManager.resolve)은 단계 2(P2-D) — 여기는 생성기 이름만 안다.
 ## 리그(`procedural:boko`·`procedural:npc_*`)는 메시가 아니라 RigFactory가 만든다(RIG_SOURCES).
 ## 같은 (생성기, variant) = 같은 ArrayMesh 인스턴스(공유) — 팔레트를 바꾸면 캐시를 비운다.
+## (P4-W) 허브 명소(LowPolyLandmarks — 분류 landmark) · 크기 인수: SIZED 생성기는 build_mesh_sized(생성기, variant, size)로 길이·높이·반지름을
+##   바꾼 메시를 만든다(허브 props `variant` "모양/크기" — HubProps). 효과 키(core.fx.* — 메시가 아니라 입자 노드)는 ProceduralFx가 만든다.
 
 const PREFIX: String = "procedural:"
 
@@ -23,6 +25,22 @@ const MESH_GENERATORS: Dictionary = {
 	&"hat_explorer": &"cosmetic", &"hat_straw": &"cosmetic", &"hat_captain": &"cosmetic", &"hat_leaf": &"cosmetic",
 	&"outfit_scarf": &"cosmetic", &"outfit_glasses": &"cosmetic", &"acc_flag": &"cosmetic", &"acc_cape": &"cosmetic",
 	&"acc_map_roll": &"cosmetic", &"acc_hardhat": &"cosmetic", &"acc_bread_hat": &"cosmetic", &"acc_scarf": &"cosmetic",
+	# 허브 명소(P4-W — LowPolyLandmarks)
+	&"map_tower": &"landmark", &"tower_map": &"landmark", &"mission_board": &"landmark", &"wind_gate": &"landmark",
+	&"wind_ribbon": &"landmark", &"boko_statue": &"landmark", &"bridge_span": &"landmark", &"fountain": &"landmark",
+	&"stepping_stone": &"prop", &"pond": &"landmark", &"flag_pole": &"landmark", &"flag_cloth": &"landmark",
+	&"plaza": &"landmark", &"ground_cover": &"prop",
+}
+
+## 크기 인수를 받는 생성기 → (뜻, 기본값 m). size ≤ 0 = 기본값. 그 밖 생성기는 크기 인수를 받지 않는다(HubProps가 경고)
+const SIZED: Dictionary = {
+	&"island_hub": {"meaning": "radius", "default": 24.0, "min": 6.0, "max": 40.0},
+	&"island_chunk": {"meaning": "radius", "default": 3.0, "min": 1.5, "max": 12.0},
+	&"bridge_span": {"meaning": "length", "default": LowPolyLandmarks.BRIDGE_DEFAULT_LENGTH, "min": 2.0, "max": 24.0},
+	&"wind_ribbon": {"meaning": "height", "default": LowPolyLandmarks.RIBBON_DEFAULT_HEIGHT, "min": 4.0, "max": 40.0},
+	&"pond": {"meaning": "radius", "default": LowPolyLandmarks.POND_DEFAULT_RADIUS, "min": 0.8, "max": 8.0},
+	&"plaza": {"meaning": "radius", "default": LowPolyLandmarks.PLAZA_DEFAULT_RADIUS, "min": 1.5, "max": 10.0},
+	&"ground_cover": {"meaning": "radius", "default": LowPolyLandmarks.GROUND_COVER_DEFAULT_RADIUS, "min": 1.0, "max": 8.0},
 }
 
 ## 꾸미기 메시를 붙일 기본 리그 자리(CosmeticDefinition.visual.socket이 없을 때 — DATA_MODEL §11.2). &"body" = 몸 띠(outfit)
@@ -82,10 +100,16 @@ func material() -> StandardMaterial3D:
 
 ## 캐시된 메시(표면 재질 = 공유 정점 색 재질). 모르는 생성기 = null
 func build_mesh(generator: StringName, variant: int = 0) -> ArrayMesh:
-	var cache_key: String = "%s#%d" % [generator, variant]
+	return build_mesh_sized(generator, variant, 0.0)
+
+
+## (P4-W) 크기 인수가 있는 캐시된 메시 — size ≤ 0 또는 크기를 받지 않는 생성기면 build_mesh와 같은 메시. 크기는 SIZED 범위로 자른다
+func build_mesh_sized(generator: StringName, variant: int, size: float) -> ArrayMesh:
+	var s: float = clamp_size(generator, size)
+	var cache_key: String = "%s#%d" % [generator, variant] if s <= 0.0 else "%s#%d@%.3f" % [generator, variant, s]
 	if _cache.has(cache_key):
 		return _cache[cache_key]
-	var b: LowPolyMeshBuilder = builder(generator, variant)
+	var b: LowPolyMeshBuilder = builder(generator, variant, s)
 	if b == null:
 		return null
 	var mesh: ArrayMesh = b.commit(material())
@@ -93,13 +117,26 @@ func build_mesh(generator: StringName, variant: int = 0) -> ArrayMesh:
 	return mesh
 
 
+static func is_sized(generator: StringName) -> bool:
+	return SIZED.has(generator)
+
+
+## 크기 인수 → SIZED 범위 안 값. 0 이하·크기를 받지 않는 생성기 = 0(기본 모양)
+static func clamp_size(generator: StringName, size: float) -> float:
+	if size <= 0.0 or not SIZED.has(generator):
+		return 0.0
+	var spec: Dictionary = SIZED[generator]
+	return clampf(size, float(spec["min"]), float(spec["max"]))
+
+
 func cached_count() -> int:
 	return _cache.size()
 
 
-## 캐시하지 않은 원본 빌더(삼각형 수 검사·병합용). 모르는 생성기 = null
-func builder(generator: StringName, variant: int = 0) -> LowPolyMeshBuilder:
+## 캐시하지 않은 원본 빌더(삼각형 수 검사·병합용). 모르는 생성기 = null. size = 크기 인수(SIZED 생성기만 — 0 = 기본)
+func builder(generator: StringName, variant: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
 	var p: LowPolyPalette = palette
+	var s: float = clamp_size(generator, size)
 	match generator:
 		&"tree_round": return LowPolyProps.tree_round(p, variant)
 		&"tree_pine": return LowPolyProps.tree_pine(p, variant)
@@ -111,8 +148,9 @@ func builder(generator: StringName, variant: int = 0) -> LowPolyMeshBuilder:
 		&"bridge": return LowPolyProps.bridge(p, variant)
 		&"house_small": return LowPolyProps.house_small(p, variant)
 		&"cloud": return LowPolyProps.cloud(p, variant)
-		&"island_hub": return LowPolyTerrain.island_hub(p, variant)
-		&"island_chunk": return LowPolyTerrain.island_chunk(p, variant)
+		&"island_hub": return LowPolyTerrain.island_hub(p, variant) if s <= 0.0 else LowPolyTerrain.island(p, s, 40, s * 11.0 / 24.0, variant)
+		&"island_chunk": return LowPolyTerrain.island_chunk(p, variant) if s <= 0.0 \
+				else LowPolyTerrain.island(p, s, 12, s * 2.6 / 3.0, variant)
 		&"hill": return LowPolyTerrain.hill(p, variant)
 		&"tile_block": return LowPolyTerrain.tile_block(p, variant)
 		&"tile_ground": return LowPolyPuzzle.tile_ground(p, variant)
@@ -148,4 +186,18 @@ func builder(generator: StringName, variant: int = 0) -> LowPolyMeshBuilder:
 		&"acc_hardhat": return LowPolyCosmetics.acc_hardhat()
 		&"acc_bread_hat": return LowPolyCosmetics.acc_bread_hat()
 		&"acc_scarf": return LowPolyCosmetics.acc_scarf()
+		&"map_tower": return LowPolyLandmarks.map_tower(p, variant)
+		&"tower_map": return LowPolyLandmarks.tower_map(p, variant)
+		&"mission_board": return LowPolyLandmarks.mission_board(p, variant)
+		&"wind_gate": return LowPolyLandmarks.wind_gate(p, variant)
+		&"wind_ribbon": return LowPolyLandmarks.wind_ribbon(p, variant, s)
+		&"boko_statue": return LowPolyLandmarks.boko_statue(p, variant)
+		&"bridge_span": return LowPolyLandmarks.bridge_span(p, variant, s)
+		&"fountain": return LowPolyLandmarks.fountain(p, variant)
+		&"stepping_stone": return LowPolyLandmarks.stepping_stone(p, variant)
+		&"pond": return LowPolyLandmarks.pond(p, variant, s)
+		&"flag_pole": return LowPolyLandmarks.flag_pole(p, variant)
+		&"flag_cloth": return LowPolyLandmarks.flag_cloth(p, variant)
+		&"plaza": return LowPolyLandmarks.plaza(p, variant, s)
+		&"ground_cover": return LowPolyLandmarks.ground_cover(p, variant, s)
 	return null

@@ -1,7 +1,7 @@
 {
   "format": "boko.perf_budgets",
   "schema_version": 1,
-  "note": "값 = docs/quality/PERFORMANCE_PLAN.md §5.2 자산 폴리곤 예산 표 그대로(추정 — 측정 뒤 그 표와 함께 고친다, REQ-PERF-015). PB-T01이 읽는다. generators = 절차 생성기(presentation/procedural ProceduralAssetLibrary·RigFactory source) → 표의 행",
+  "note": "값 = docs/quality/PERFORMANCE_PLAN.md §5.2 자산 폴리곤 예산 표 그대로(추정 — 측정 뒤 그 표와 함께 고친다, REQ-PERF-015). PB-T01이 읽는다. generators = 절차 생성기(presentation/procedural ProceduralAssetLibrary·RigFactory source) → 표의 행. P4-W 허브 명소(지도탑·게시판·정거장·리본·동상·긴 다리·분수·연못·깃대·깃발·광장 바닥·땅 덮개 무더기) = 허브 소품 최대 행 hub_building, 징검돌 = hub_rock",
   "triangles": {
     "boko": 3000,
     "cosmetic_item": 600,
@@ -73,6 +73,20 @@
     "acc_map_roll": "cosmetic_item",
     "acc_hardhat": "cosmetic_item",
     "acc_bread_hat": "cosmetic_item",
-    "acc_scarf": "cosmetic_item"
+    "acc_scarf": "cosmetic_item",
+    "map_tower": "hub_building",
+    "tower_map": "hub_building",
+    "mission_board": "hub_building",
+    "wind_gate": "hub_building",
+    "wind_ribbon": "hub_building",
+    "boko_statue": "hub_building",
+    "bridge_span": "hub_building",
+    "fountain": "hub_building",
+    "stepping_stone": "hub_rock",
+    "pond": "hub_building",
+    "flag_pole": "hub_building",
+    "flag_cloth": "hub_building",
+    "plaza": "hub_building",
+    "ground_cover": "hub_building"
   }
 }
