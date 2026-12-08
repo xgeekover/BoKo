@@ -113,3 +113,110 @@ func test_preview_follows_stage_rewards_and_progress() -> void:
 	assert_dict(p1.get_shown()["preview"] as Dictionary).is_empty()
 	assert_int(int(p1.get_shown()["best_stars"])).is_equal(2)
 	assert_object(p1.find_child("Coins", true, false)).is_null()
+
+
+# ------------------------------------------------------------------ (P4-FP 단계 6) 그려진 값·실제 목적지·키보드 — R-β 변이 R13·R14·R15 · RB-08
+
+## 최고 기록 줄의 별 아이콘(TextureRect) → [칠함, 테두리]
+static func _best_icons(panel: MissionPanel) -> Array[int]:
+	var filled: int = 0
+	var outline: int = 0
+	for c: Node in panel.find_child("Best", true, false).get_children():
+		if c is TextureRect and (c as TextureRect).texture != null:
+			var path: String = (c as TextureRect).texture.resource_path
+			if path.ends_with("banner_star.svg"):
+				filled += 1
+			elif path.ends_with("star_outline.svg"):
+				outline += 1
+	return [filled, outline]
+
+
+## R13 최고 기록 ★ = 칠한 별 그림 수가 저장 best_stars(2 → 칠함 2 · 테두리 1 / 0 → 0 · 3)
+func test_r13_best_row_draws_best_stars() -> void:
+	var data: SaveData = _sh.services.save.get_data()
+	data.stages[String(S01)] = {"completed": true, "best_stars": 2, "attempts": 1}
+	var p1: MissionPanel = await _open({"offer": null, "mode": &"review", "stage_id": S01})
+	assert_array(_best_icons(p1)).override_failure_message("best 2 drew %s" % str(_best_icons(p1))).is_equal([2, 1])
+	var p3: MissionPanel = await _open({"offer": null, "mode": &"review", "stage_id": S03})
+	assert_array(_best_icons(p3)).is_equal([0, 3])
+
+
+## R15 보상 미리보기의 그려진 글: 코인 칸 = "코인 +10" · XP 칸 = "XP +20"(Core rewards.json first_clear — 칸이 뒤바뀌지 않는다)
+func test_r15_preview_draws_coins_and_xp_text() -> void:
+	var panel: MissionPanel = await _open({"offer": _sh.services.missions.get_offer(LUMI), "mode": &"offer", "stage_id": &""})
+	var row: Node = panel.find_child("Reward", true, false).find_child("RewardBox", false, false).find_child("Row", false, false)
+	var coins: Label = row.find_child("Coins", false, false).find_children("*", "Label", true, false)[0] as Label
+	var xp: Label = row.find_child("Xp", false, false).find_children("*", "Label", true, false)[0] as Label
+	assert_str(coins.text).is_equal(tr("core.ui.reward.coins").format({"n": 10}))
+	assert_str(xp.text).is_equal(tr("core.ui.reward.xp").format({"n": 20}))
+
+
+## R14 「시작!」(실제 클릭) = 패널이 보여 준 스테이지로 — 오퍼의 다음 스테이지(s04)가 아닌 고른 s03(스테이지 선택에서 깬 스테이지 다시 하기 꼴).
+## T7을 받는 흐름(WORLD_MAP)에서 UIManager 모달로 연다 → 열린 퍼즐의 stage_id == s03
+func test_r14_start_enters_the_stage_the_panel_shows() -> void:
+	var data: SaveData = _sh.services.save.get_data()
+	for sid: String in ["adventure_island.s01", "adventure_island.s02", String(S03)]:
+		data.stages[sid] = {"completed": true, "best_stars": 3, "attempts": 1}
+	data.ui_state["seen_blocks"] = ["move_forward", "turn_left", "turn_right", "interact"]
+	data.ui_state["seen_tips"] = ["step_mode"]
+	assert_bool(_sh.services.game.open_world_map().ok).is_true()
+	await _sh.idle()
+	assert_int(_sh.services.game.get_state()).is_equal(GameState.Flow.WORLD_MAP)
+	var offer := MissionOffer.new()
+	offer.npc_id = BAU
+	offer.mission = _sh.services.worlds.get_mission(&"adventure_island.m02")
+	offer.state = &"accepted"
+	offer.next_stage_id = &"adventure_island.s04"
+	var panel: MissionPanel = _sh.ui().open_modal(&"mission_panel", {"offer": offer, "mode": &"offer", "stage_id": S03}) as MissionPanel
+	assert_object(panel).is_not_null()
+	await _sh.frames(2)
+	assert_str(String(panel.get_shown()["stage_id"])).is_equal(String(S03))
+	await _click(panel.find_child("Start", true, false) as Control)
+	await _sh.idle()
+	assert_int(_sh.services.game.get_state()).override_failure_message("start did not enter a puzzle").is_equal(GameState.Flow.PUZZLE)
+	assert_str(String(_sh.services.stage_manager.get_session().stage.stage_id)).override_failure_message("start entered another stage").is_equal(String(S03))
+
+
+## RB-08 「시작!」이 비활성(잠긴 오퍼)이면 초점 = 「나중에」 · Tab(실제 키)으로 ✕·「나중에」에 닿고 Enter = 닫기
+func test_rb08_locked_offer_focuses_later_and_tab_moves() -> void:
+	var offer := MissionOffer.new()
+	offer.npc_id = BAU
+	offer.mission = _sh.services.worlds.get_mission(&"adventure_island.m03")
+	offer.state = &"locked"
+	offer.next_stage_id = &""
+	var panel: MissionPanel = await _open({"offer": offer, "mode": &"offer", "stage_id": &"adventure_island.s06"})
+	var later: Button = panel.find_child("Later", true, false) as Button
+	var close: Button = panel.find_child("Close", true, false) as Button
+	assert_bool((panel.find_child("Start", true, false) as Button).disabled).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).override_failure_message("no focus with a disabled start").is_same(later)
+	var seen: Dictionary = {}
+	for i: int in range(4):
+		await _key(KEY_TAB)
+		var f: Control = get_viewport().gui_get_focus_owner()
+		seen[f] = String(f.name) if f != null else "<none>"
+	assert_bool(seen.has(close) and seen.has(later)).override_failure_message("Tab stops: %s" % str(seen.values())).is_true()
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = pressed
+		get_viewport().push_input(ev, true)
+		await _sh.frames(1)
+	await _sh.frames(2)
+
+
+func _click(c: Control) -> void:
+	var at: Vector2 = c.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		ev.position = at
+		ev.global_position = at
+		get_viewport().push_input(ev, true)
+		await _sh.frames(1)
+	await _sh.frames(3)

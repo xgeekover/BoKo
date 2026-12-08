@@ -117,14 +117,30 @@ static func sample_session() -> StageSession:
 	return StageSession.new(st, &"p3v_sample", prog, world, null, 1)
 
 
-## 화면을 열고 3D(PuzzleStage — SceneManager가 하는 것처럼 get_3d_host() 안에) 붙인다
+## 화면을 열고 3D(PuzzleStage — SceneManager가 하는 것처럼 get_3d_host() 안에) 붙인다.
+## (P4-FP RB-03 — Q-R1 되돌림, Queen D-086) 안내는 본 기록만으로 뜬다 — 이 도우미로 여는 화면 시험은 "그 블록·안내를 이미 본 아이"라 화면을 열기 전에
+## 제품이 안내를 닫을 때 남기는 같은 기록(ProgressionService.mark_seen)을 남긴다(안내 자체는 P4 코치 시험이 본다)
 static func open_screen(sh: ShellFixture, session: StageSession) -> CodingEditorScreen:
+	mark_guides_seen(sh, session)
 	var screen := sh.ui().push(&"coding_editor", {"session": session}) as CodingEditorScreen
 	var stage := (load("res://presentation/puzzle/puzzle_stage.tscn") as PackedScene).instantiate() as PuzzleStage
 	stage.setup(sh.services, {"session": session, "rig": RecordingRig.new()})
 	screen.get_3d_host().add_child(stage)
 	stage.get_camera_rig().skip_intro()        # 시작 소개(1.2 s)를 건너뛰어 보드 전체 시점으로(재는 값이 소개 중 시점에 흔들리지 않게)
 	return screen
+
+
+## 그 세션의 안내를 이미 본 아이: 팔레트 블록 전부 · "tutorial:<stage_id>" · 한 단계 첫 말풍선(저장 ui_state — 저장이 없으면 아무것도 안 함)
+static func mark_guides_seen(sh: ShellFixture, session: StageSession) -> void:
+	var prog: ProgressionService = sh.services.progression
+	if prog == null or session == null or session.stage == null:
+		return
+	var pal: PaletteSpec = session.get_palette()
+	if pal != null:
+		for b: StringName in pal.blocks:
+			prog.mark_seen(&"block", b)
+	prog.mark_seen(&"tip", TutorialDirector.seen_id(session.stage.stage_id))
+	prog.mark_seen(&"tip", CodingEditorScreen.STEP_TIP_ID)
 
 
 ## §4.2: 창 W×H · UI 배율 수동 값(0 = 자동) → 논리 화면. 실제 배율 = max(자동, 수동)(D-036)

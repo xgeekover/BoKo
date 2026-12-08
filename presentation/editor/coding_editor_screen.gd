@@ -39,6 +39,7 @@ extends Control
 ##   · 한 단계 첫 코치 말풍선(§6.4 [P4]): 처음 한 단계로 멈추면 한 번 "한 단계를 누를 때마다…"(seen_tips "step_mode").
 ##   · 📜 미션 다시 보기: mission_panel {offer: null, mode: review, stage_id} — 실행 중이면 user 이유로 멈춘다(자동 재개 안 함 §6.13).
 ##   · 실행 끝 → 보상(§6.11): 성공 실행의 연출이 끝나면(run_finished) BANNER_SEC 뒤 GameManager가 RESULT면 reward {stage_id, audio} 모달.
+##     지연 = 화면 자식 Timer `RewardDelay`(CR-I1-1 — 화면이 떠나면 함께 사라지고 teardown에서 멈춘다, 해제된 화면을 부르지 않는다).
 ##   · 두 모달 요청은 overlay_requested 신호로도 알린다(화면 표 등록은 P4-U — 등록 전에도 요청은 보인다, 시험).
 ##   · 편집기 소리(GAME_DESIGN §10.2): 3D 호스트의 PuzzleStage가 받은 셸 AudioManager로 EditorSfx(블록 집기·끼움·거절·빼기·숫자·되돌리기).
 
@@ -109,6 +110,10 @@ var _guides_started: bool = false
 var _last_block_count: int = 0
 var _step_tip_open: bool = false
 var _reward_generation: int = -1          # 보상을 이미 요청한 실행 세대(같은 실행에서 두 번 열지 않음)
+## (P4-FP CR-I1-1 — Queen D-087) 성공 배너 → 보상 지연 = **화면 자식 Timer**(화면이 떠나면 함께 사라진다 — 예전 SceneTree 타이머는 화면이 해제된 뒤에도
+## 1.2 s 동안 트리에 남아 누수 시험 LK-T02의 object_count를 흔들었다). 세대 = 그 성공 실행의 세대
+var _reward_delay: Timer = null
+var _reward_delay_gen: int = -1
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -363,6 +368,11 @@ func _build() -> void:
 	sfx = EditorSfx.new()
 	add_child(sfx)
 	sfx.bind(editor)
+	_reward_delay = Timer.new()
+	_reward_delay.name = "RewardDelay"
+	_reward_delay.one_shot = true
+	_reward_delay.timeout.connect(_on_reward_delay)
+	add_child(_reward_delay)
 
 
 ## 블록 편집기(P3-F): 씬이 있으면 씬, 없으면 스크립트 노드
@@ -484,6 +494,8 @@ func bind_ui(ui: UIManager) -> void:
 
 
 func teardown() -> void:
+	if _reward_delay != null:
+		_reward_delay.stop()                                           # (CR-I1-1) 떠나는 화면은 보상을 부르지 않는다
 	_unbind_controller()
 	if _ui != null:
 		if _ui.screen_changed.is_connected(_on_ui_top_changed):
@@ -902,8 +914,17 @@ func _on_run_finished(report: RunReport) -> void:
 		tutorial.notify(&"run_finished")
 	var success: bool = not report.exploration and (report.ended_by == &"goals_met" or (report.ended_by == &"finished" and report.failure == null))
 	if success and is_inside_tree() and _controller != null:
-		var gen: int = _controller.get_generation()
-		get_tree().create_timer(UiTokens.BANNER_SEC).timeout.connect(request_reward.bind(gen))   # §6.11 — 배너 1.2 s 뒤 보상
+		_reward_delay_gen = _controller.get_generation()
+		_reward_delay.start(UiTokens.BANNER_SEC)                       # §6.11 — 배너 1.2 s 뒤 보상(화면 자식 Timer — CR-I1-1)
+
+
+func _on_reward_delay() -> void:
+	request_reward(_reward_delay_gen)
+
+
+## 보상 지연 Timer(시험·진단 — 화면 자식, 화면과 함께 해제)
+func reward_delay_timer() -> Timer:
+	return _reward_delay
 
 
 ## 보상 화면(§6.11·§6.12): GameManager가 RESULT(성공 평가 — T8)일 때만, 실행 세대마다 한 번. args = {stage_id, audio}
