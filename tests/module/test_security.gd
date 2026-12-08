@@ -9,6 +9,9 @@ extends GdUnitTestSuite
 ## HOOK_LOAD_FAILED(ModuleScriptLoader — P4-H) · 월드 진입 재확인 R(SceneManager — P4-G).
 
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
+const Kit := preload("res://tests/module/module_test_kit.gd")
+const Runner := preload("res://tests/module/module_case_runner.gd")
+const Table := preload("res://tests/fixtures/modules/manifest_cases/module_case_table.gd")
 const RawDir := preload("res://tests/support/raw_dir_module_source.gd")
 const FX: String = "res://tests/fixtures/modules"
 const TXT: String = "res://tests/fixtures/modules_text"
@@ -127,6 +130,64 @@ func _find(issues: Array[ModuleIssue], code: String) -> ModuleIssue:
 
 
 # ================================================================================================
+## 제품 검증기(G0·G9 — P4-M) + 기준 견본 manifest_cases/sky_garden_min 메모리 사본(P4-T 표 꼴, Mock = InMemoryModuleSource)
+func _run_case(case_id: String, patch: Array, issues: Array) -> Dictionary:
+	var res: Dictionary = Runner.run_case({"case_id": case_id, "patch": patch, "options": {"solve": false},
+			"expect": {"status": "quarantined", "issues": issues}})
+	assert_str(str(res["error"])).is_empty()
+	assert_array(Array(res["problems"])).override_failure_message("%s %s" % [case_id, res["actual"]]).is_empty()
+	return res
+
+
+## @test-id MT-081
+func test_undeclared_script_in_scripts_dir_is_rejected() -> void:
+	_run_case("MT-081", [{"op": "raw_text", "file": "scripts/extra.gd", "text": "extends RefCounted\n"}],
+			[{"code": "SECURITY_UNDECLARED_SCRIPT", "file": "scripts/extra.gd"}])
+
+
+## @test-id MT-082
+func test_script_outside_scripts_dir_is_rejected() -> void:
+	_run_case("MT-082", [{"op": "raw_text", "file": "assets/helper.gd", "text": "extends RefCounted\n"}],
+			[{"code": "SECURITY_SCRIPT_OUTSIDE_SCRIPTS_DIR", "file": "assets/helper.gd"}])
+
+
+## @test-id MT-092
+func test_forbidden_file_types_are_rejected() -> void:
+	var patch: Array = []
+	var issues: Array = []
+	for rel: String in ["assets/native.gdextension", "assets/native.dll", "scripts/Logic.cs", "assets/glow.gdshader", "assets/pack.zip"]:
+		patch.append({"op": "raw_text", "file": rel, "text": "x"})
+		issues.append({"code": "SECURITY_FORBIDDEN_FILE_TYPE", "file": rel})
+	var res: Dictionary = _run_case("MT-092", patch, issues)
+	var n: int = 0
+	for i: ModuleIssue in (res["record"] as ModuleRecord).issues:
+		if String(i.code) == "SECURITY_FORBIDDEN_FILE_TYPE":
+			n += 1
+	assert_int(n).is_equal(5)
+
+
+## @test-id MT-093
+func test_module_locale_cannot_claim_core_keys() -> void:
+	var patch: Array = [
+		{"op": "add", "file": "locales/ko.json", "path": "/messages/core.ui.run", "value": "모듈이 바꾼 실행"},
+		{"op": "add", "file": "locales/en.json", "path": "/messages/core.ui.run", "value": "Module Run"}]
+	_run_case("MT-093", patch, [{"code": "LOC_FOREIGN_KEY", "file": "locales/ko.json"}, {"code": "LOC_FOREIGN_KEY", "file": "locales/en.json"}])
+	# 등록 경로: 격리된 모듈은 번역을 등록하지 않는다 — core.ui.run 은 그대로(Core 문장 · 여기서는 Core 카탈로그 없이 조립 = 키 그대로)
+	var built: Dictionary = Table.build_sources({"case_id": "MT-093", "patch": patch})
+	var src: InMemoryModuleSource = ((built["modules"] as Array)[0] as Dictionary)["source"]
+	var tr := GodotTranslationAdapter.new(false)
+	var loc := LocalizationManager.new(tr, null, null, null, null)
+	tr.set_locale("ko")
+	var before: String = loc.translate("core.ui.run")
+	var sources: Array[ModuleSourcePort] = [src]
+	var svc := ModuleService.new(sources, Kit.validator(null, false), WorldRegistry.new(), loc, null, null, null, ModuleServiceOptions.new())
+	svc.discover_all()
+	assert_str(String(svc.get_record(&"sky_garden_min").report_status())).is_equal("quarantined")
+	assert_str(loc.translate("core.ui.run")).is_equal(before)
+	assert_str(loc.translate("core.ui.run")).is_not_equal("모듈이 바꾼 실행")
+	loc.unregister_source(&"sky_garden_min")
+
+
 ## @test-id MT-083
 func test_s4_forbidden_identifiers_each_reported_once() -> void:
 	# ARCHITECTURE §5.12.3 표 · MODULE_SYSTEM §6.4 H-3 한 행당 견본 하나(s4_*) — 문제 정확히 1개(코드·토큰·줄)
@@ -271,7 +332,7 @@ func test_hook_must_extend_the_declared_core_base() -> void:
 	assert_array(Array(gated.loaded_paths)).is_empty()
 	gated.dispose()
 	# ② S-5 판정 자체(get_base_script() 사슬 — 경로 비교): 관문을 끈 시험 프로브로 같은 견본 → extends_base = false(→ SECURITY_SCRIPT_BAD_BASE)
-	var raw := GodotModuleProbe.new(_rules, null, false)
+	var raw := GodotModuleProbe.without_text_gate(_rules)
 	var r1: HookScriptProbe = raw.probe_hook_script(not_hook, hub_base)
 	assert_bool(r1.loaded).is_true()
 	assert_bool(r1.extends_base).is_false()
@@ -298,7 +359,7 @@ func test_abstract_hook_is_rejected() -> void:
 	assert_bool(gated.probe_hook_script(path, _rules.hook_base_path(&"hub_presentation")).loaded).is_false()
 	gated.dispose()
 	# S-6 판정 자체: is_abstract() == true(→ SECURITY_SCRIPT_ABSTRACT)
-	var raw := GodotModuleProbe.new(_rules, null, false)
+	var raw := GodotModuleProbe.without_text_gate(_rules)
 	var r: HookScriptProbe = raw.probe_hook_script(path, _rules.hook_base_path(&"hub_presentation"))
 	raw.dispose()
 	assert_bool(r.is_abstract).is_true()

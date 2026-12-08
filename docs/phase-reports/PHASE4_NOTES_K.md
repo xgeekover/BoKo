@@ -1,6 +1,6 @@
 # Phase 4 메모 — P4-K 단계 2 (모듈 보안 · 로드 검사) (작업자 메모, 정본 아님)
 
-> **병합 가능 지점(D-082 라운드): `0178313`** — main(`02d0bc2`) 위 CI run `20261208T112437Z-0178313-kkk4`: M1~M7·S1 PASS(W1 FULL `stages_solved=12`),
+> **병합 가능 지점(Queen 결정 라운드 — CR-K·Q-K 처리): `0178313`** — main(`02d0bc2`) 위 CI run `20261208T112437Z-0178313-kkk4`: M1~M7·S1 PASS(W1 FULL `stages_solved=12`),
 > 시험 실패 4 → **1**(남은 것 = MT-008 — P4-M 시험의 견본 스크립트가 `extends RefCounted`라 정본 밖, 거부가 맞다. M이 `valid_hooks/hook_demo`로 교체할 몫).
 
 > 지시: Queen → P4-K(2026-12-08, 계획 ID 41). 읽은 것: `PHASE4_STEP2_BRIEF.md` §1·§2·§3·§4.7, `PHASE4_PLAN.md`(부록 A K 행 · 부록 C Q-P4-13 · 위험 "스크립트 훅 보안"),
@@ -20,7 +20,7 @@
 | E. `scene_rules` = `pre_import_check.py` 내장 기본값(N-S11) + 같음 시험 | 완료 | §3.6.2a 표 그대로 + `Texture2D`(N-K04) |
 | F. `pre_import_check.py` 강화(C0b) | 완료 | 우회 E-K2 막음 — §4 |
 | G. U-MS-20(builtin 바이너리 경고 · external 거부) | 완료(K 몫) | C4 `scene_perf_check` 문구·판정은 변경 요청 CR-K2 |
-| H. 견본 · 시험 | 35 / 41 ID | 나머지 6은 단계 3(전제 없음) — §6 |
+| H. 견본 · 시험 | 39 / 41 ID | MT-081·082·092·093 = Queen 결정 라운드(P4-M G0·G9 main 병합 뒤) · 나머지 2(MT-080·188)는 단계 3 — §6 |
 | 검증 | 완료 | §7 |
 
 ## 2. 만든 것 (제품 코드 — 모두 K 소유 경로)
@@ -50,6 +50,9 @@
 - **N-K07** `inspect_scene().rule_issues`에 B 판정(uid·스크립트 의존·모듈 밖·누락)과 B* 텍스트 판정을 **함께** 담고 `details.stage`로 구분 — 검증기(G10)는 파일 이름만 붙여 옮기고, 릴리스 builtin 부팅은 `stage == "B*"`를 버리면 된다(P4-M 연결 안내 — CR-K3).
 - **N-K08** `SceneTextScanner`가 `.import`도 받는다(경로 확장자로 분기) — `SECURITY_IMPORT_SCRIPT`의 텍스트 검사기를 하나로(§3.6.2 ③, ModuleSourcePort.read_text로 읽은 글).
 - **N-K10(소유 밖 시험 2줄 — Queen 확인 요청)**: 기존 시험 둘이 "P4-K 전" 상태를 단언하고 있어 이 가지에서 깨졌다(첫 CI run `20261208T105012Z-fa3011c-qyrn` — V2·V5·V7). 둘 다 그 단언이 P4-K를 가리킨다: `tests/unit/domain/progression/test_spine_progression_data.gd` 131행 `scene_rules … is_empty()   # N-S11 — P4-K가 채운다` → `has("allowed_node_types")`(단계 2 소유 A — 한 줄), `tests/unit/infrastructure/module/test_res_module_source.gd` `test_inspect_scene_is_phase4`(스텁 `not_implemented` 단언) → `test_inspect_scene_reads_text_without_loading`(구현 단언 — 소유자 없음, 대상 코드는 K 소유). 정본 결정을 몰래 바꾼 것이 아니라 "아직 없음" 단언을 지운 것이지만 소유 밖이라 적는다.
+- **N-K11(Queen 결정 라운드 — CR-K2 같은 커밋)**: `scene_perf_check.gd`의 모듈 안 builtin 바이너리를 위반 → 경고로 바꾸며 그 자기 시험 `tests/unit/tools/test_scene_perf_check.gd`(PB-T03 — 위반 40→39 · 경고 1→2 · 코드 수)와 견본 `tests/fixtures/scene_perf_check/expected_bad.txt`(한 줄 삭제)를 함께 고쳤다(도구와 묶인 기대값 — 소유 밖 2파일).
+- **N-K12(Queen 결정 라운드 — 원인 · 수정)**: main CI `20261208T111100Z-02d0bc2-a4vy` 실패 4개 중 3개(`test_fixture_modules_are_canonical_with_zero_issues` · `test_release_build_boot_skips_lexical_but_debug_boot_runs_it` 외 같은 원인)의 원인 = **스캐너 거짓 양성** — P1 시험·부팅 도우미가 `script_rules = null`로 검증기를 만들고 검증기가 빈 `ModuleScriptRules.new()`를 넘김 → 빈 허용 목록 = 모두 거부(`section [gd_scene]/[node]/[gd_resource]/[resource] is not allowed` — 같은 메시지 지움 뒤 파일마다 2개). 정본은 그 견본을 금지하지 않는다. 수정 = `ModuleScriptRules.CANONICAL`(데이터 파일과 같은 값 — 시험) · `effective()`: 규칙이 없으면 정본 기본값으로 검사(빈 규칙 = 모두 거부 아님). **MT-008 원인(한 줄)**: P4-M 시험 견본 스크립트가 `extends RefCounted`(정본 S-4 밖 — `extends`는 훅 기반 3종 이름만) → 거부가 맞다, M이 `valid_hooks/hook_demo`로 바꿀 몫.
+- **N-K13(중복 보고 관찰 — Queen 결정: 단계 6에서 판정 자리 하나로)**: 검증기(G10 `_judge_dependencies` + `_add_unique`)와 `inspect_scene().rule_issues`가 같은 B 판정을 내도 메시지가 같아 지워진다 — uid 위장·글자 변형·모듈 밖 의존에서 중복 0 확인. 같은 코드가 여러 줄 남는 곳은 근거가 다른 경우뿐(`external_script.tscn` HAS_SCRIPT ×3 = 의존 B · `ext_resource` 줄 · `script =` 줄, `embedded_script.tscn` ×2 = 내장 `sub_resource` · `script =` 줄). `dependency_refs`의 path 칸 uid 한 조각 꼴은 사실 값(`path` = 그 글자, `uid` = "")으로 고쳐 M의 판정이 한 조각 꼴을 알아보게 했다.
 - **N-K09** 여러 줄 절 머리(`[ext_resource …\n…]`)는 받는다(엔진이 공백으로 읽음 — MT-195 ④ 오탐 0). 절 머리 뒤·값 뒤 같은 줄의 추가 내용은 거부(N-K01과 같은 이유).
 
 ## 4. 막은 우회 (견본 = `tests/fixtures/modules_text/scripts/bypass_*.gd` · `scenes/bypass_*` · `imports/bypass_*` — 시험이 하나씩 거부를 확인)
@@ -92,11 +95,11 @@
 
 | 파일 | ID | 상태 |
 |---|---|---|
-| `tests/module/test_security.gd` | MT-083 · 084 · 085 · 086 · 087 · 088 · 089 · 090 · 091 · 094 · 097 · 180 · 181 · 182 · 183 · 184 · 185 · 186 · 187 · 190 · 191 · 193 · 195 (23) | 실행·통과 |
+| `tests/module/test_security.gd` | MT-081 · 082 · 083 · 084 · 085 · 086 · 087 · 088 · 089 · 090 · 091 · 092 · 093 · 094 · 097 · 180 · 181 · 182 · 183 · 184 · 185 · 186 · 187 · 190 · 191 · 193 · 195 (27) | 실행·통과(081·082·092·093 = 제품 검증기 G0·G9 + P4-M 표 구동기 `module_case_runner` 재사용) |
 | `tests/module/test_json_strict.gd` | MT-100~109 (10) | 실행·통과 |
 | `tests/unit/tools/test_pre_import_check.gd` | MT-189 (1) | 실행·통과 |
 | `tests/integration/module/test_scene_security_flow.gd` | MT-192 (1) | 실행·통과(②③ — ①은 아래) |
-| 미작성(전제 없음) | MT-080(HookHost — P4-H 단계 3) · MT-188(월드 진입 재확인 R — SceneManager P4-G 단계 3) · MT-081·082·092(G0 인벤토리 — P4-M) · MT-093(G9 `LOC_FOREIGN_KEY` — P4-M) | 단계 3(K 계속) — 해당 작업자 병합 뒤 작성 |
+| 미작성(전제 없음) | MT-080(HookHost — P4-H 단계 3) · MT-188(월드 진입 재확인 R — SceneManager P4-G 단계 3) | 그쪽 병합 뒤(Queen 알림) |
 
 ### 6.1 단계 3에 더할 단언 (이미 태그한 ID의 남은 몫 — 다른 작업자 코드가 들어오면)
 
@@ -128,15 +131,9 @@
 
 ## 8. 변경 요청 · Queen 결정 요청
 
-- **CR-K1(정본 — MODULE_SYSTEM §3.6.2a·§3.4.9, 문서 소유자)**: E-K1 — 씬 값 생성자 허용 목록(`Resource(…)`·`Object(…)` 거부) 행 추가 + 코드 매핑(값 생성자 = `SECURITY_SCENE_FORBIDDEN_TYPE`, 스크립트 경로 `Resource()` = `SECURITY_SCENE_HAS_SCRIPT`) + "한 줄 한 값·절, `;` 주석 비해석"(N-K01·N-K09) + §6.4 JSON 예에 `Texture2D`(N-K04). U-MS-20 행의 "§3.1·§3.6.2 ④ 문구 맞춤"(builtin 바이너리 = 경고 · 프로브의 바이트 흔적·압축 거부).
-- **CR-K2(P4-D — `tools/development/scene_perf_check.gd`, PERFORMANCE_PLAN §5.5)**: U-MS-20 — 모듈 안 builtin 바이너리 `.scn`·`.res`를 위반(`BINARY_SCENE_UNCHECKED`)에서 **경고**로. external 거부는 검증기 B(`SECURITY_EXTERNAL_BINARY_RESOURCE` — 이 가지의 `inspect_scene`이 낸다).
-- **CR-K3(P4-M — 검증기 G10 연결 안내, 시그니처 변경 없음)**: 씬은 `source.inspect_scene(path).rule_issues`를 그대로 옮기면 B·B* 판정이 다 들어 있다(`details.stage`; 릴리스 builtin 부팅은 `"B*"`를 버린다). 스크립트는 `ScriptSourceScanner.scan(text, rules)`, `.import`는 `SceneTextScanner.scan("<asset>.import", text, rules)`. FULL은 `GodotModuleProbe.new(rules, logger)`(관문 켬)의 `probe_scene`·`probe_hook_script`. `ResModuleSource`에 `set_script_rules(rules)`·`set_public_scene_dependencies(asset_keys의 module_scene_dependency 경로)`를 조립·CLI가 불러야 B*·공개 Core 경로가 켜진다. `probe_scene`이 로드를 거절하면 `ok = false`·`error.code = scene_load_unsafe`(+ `rule_issues`) — `REF_SCENE_LOAD_FAILED`로 바꾸지 말고 rule_issues를 내 주기를 제안.
-- **CR-K5(단계 2 소유자 없음 — `core/domain/common/module_script_rules.gd`)**: `from_dict`가 `scene_rules`를 "사전이면 그대로" 담는다(검증 = P4-K라고 적혀 있음). 스캐너·프로브·C0b는 키가 없거나 꼴이 틀리면 빈 목록 = 모두 거부(fail-closed)라 안전하지만, 데이터 실수를 부팅 오류(`script_rules_bad_value`)로 일찍 드러내려면 9개 키의 꼴(문자열 배열·`animation_player` 불 2개) 검사를 `from_dict`에 — 그 파일 소유자에게.
-- **CR-K4(Queen — layer_rules)**: `GodotModuleProbe.new(` 셋째 인수(`text_gate`)를 `tests/**` 밖에서 쓰지 못하게 하는 규칙.
-- **Q-K1**: N-K06 — MT-084 "FULL `SECURITY_SCRIPT_BAD_BASE`"를 S-4 통과 참조 불일치 견본으로 보인 것 수용 여부(S-4를 못 지나는 `extends RefCounted`는 FULL에서도 `SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER`만 나와야 한다 — 로드하면 안 되므로). MODULE_SYSTEM MT-084 행 문구 정정 필요.
-- **Q-K2**: §5 1번 — 호출 그래프 가중 반복 상한(예: 훅 메서드 하나에서 닿는 반복 총량 ≤ 10⁶)을 H-3에 더할지. 더하면 스캐너에 반나절.
-- **Q-K3**: U-MS-20 builtin 바이너리 "경고"를 모듈 보고(`issues[]`)에 남길 코드가 §3.4.9에 없다(검사 코드 수 157 고정) — 경고 코드를 새로 둘지, C0b·C4 경고 줄로만 둘지.
-- **Q-K4**: N-K06의 프로브 관문이 FULL에서 로드를 거절할 때의 보고 코드(지금 `ok = false` + `rule_issues`).
+- **처리됨(Queen 결정 라운드)**: Q-K1 수용(MT-084 행 정정 — MODULE_SYSTEM v0.7.6) · Q-K2 = 넣지 않음(알려진 한계 — §6.4 H-3 ⑦에 기록, R-α 재검토) · Q-K3 = 새 코드 없음(C0b `PRE_IMPORT_WARNING`·C4 `SCENE_PERF_WARNING` 줄만) · Q-K4 = 새 코드 없이 `ok = false` + `rule_issues` · CR-K1 정본 반영(§3.4.9 설명 · §3.6.2 ② -0·④ · §3.6.2a 값 생성자 행 · §6.4 H-3 ⑦·JSON `Texture2D`·꼴 검사·정본 기본값) · CR-K2 `scene_perf_check` 모듈 안 builtin 바이너리 = 경고(N-K11) · CR-K4 `GodotModuleProbe.without_text_gate()`(시험 전용 정적 생성 — 생성자 셋째 인수 없앰) + `layer_rules.json` `forbidden_calls_from["res://"]`(R-15, 예외 `res://tests/`·정의 자리) — 제품 경로에 일부러 넣어 `LAYER_VIOLATION … R-15 without_text_gate` 확인 후 지움 · CR-K5 `from_dict` `scene_rules` 키 9개 꼴 검사 · N-K10 승인 · CR-K3 = 단계 6.
+- **CR-K6(남은 문구 — 이번에 허락된 절 밖)**: MODULE_SYSTEM §2.1 `scenes/` 행의 "v0.7.2 주의(C4가 모듈 안 바이너리를 위반으로 센다)"와 §14.1 U-MS-20 행, PERFORMANCE_PLAN §5.5의 같은 문구 — 이제 C4는 경고(CR-K2). 소유자 또는 단계 6 정본 반영에서.
+- **CR-K7(P4-M)**: MT-008 견본을 `valid_hooks/hook_demo`(정본 꼴 훅 3종 — S-4·S-5·S-6 통과 확인됨)로.
 
 ## 9. 그 밖
 

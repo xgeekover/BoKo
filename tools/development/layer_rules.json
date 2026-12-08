@@ -299,6 +299,17 @@
       "methods": [
         "get_world"
       ]
+    },
+    "res://": {
+      "rule": "R-15",
+      "note": "P4-K CR-K4(Queen D-082): GodotModuleProbe 로드 전 텍스트 관문을 끄는 시험 전용 생성(without_text_gate)은 tests/** 밖에서 쓰지 않는다 — 제품 조립·CLI는 관문 켠 _init만(MODULE_SYSTEM §3.6.2 ④, 겹 방어)",
+      "except": [
+        "res://tests/",
+        "res://core/infrastructure/module/godot_module_probe.gd:without_text_gate"
+      ],
+      "methods": [
+        "without_text_gate"
+      ]
     }
   },
   "test_double_prefixes": {
