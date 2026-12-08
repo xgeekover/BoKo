@@ -6,7 +6,8 @@ extends GdUnitTestSuite
 const Support := preload("res://tests/unit/application/game/flow_test_support.gd")
 const F := GameState.Flow
 const REQUEST_CALLS: Array[String] = ["start", "report_boot_failure", "continue_game", "finish_first_run", "open_world_map",
-		"enter_world", "enter_stage", "dismiss_result", "next_stage", "leave_stage", "back_to_main_menu", "open_test_scene"]
+		"enter_world", "enter_stage", "dismiss_result", "next_stage", "leave_stage", "back_to_main_menu", "open_test_scene",
+		"replay_world_intro"]
 
 var _registry: WorldRegistry
 var _service: ModuleService
@@ -137,6 +138,8 @@ func _call(c: Ctx, call_name: String) -> Variant:
 			return c.gm.back_to_main_menu()
 		"open_test_scene":
 			return c.gm.open_test_scene("res://tests/manual/x.tscn")
+		"replay_world_intro":
+			return c.gm.replay_world_intro(&"alpha_world")
 	return null
 
 
@@ -265,6 +268,33 @@ func test_t4_finish_first_run() -> void:
 	assert_bool(gm.finish_first_run().has_error_code(&"no_world")).is_true()
 	assert_int(gm.get_state()).is_equal(F.MAIN_MENU)
 	assert_bool(gm.is_transitioning()).is_false()
+
+
+## (P4-I1 — P4-U CR-U1) 이야기 다시 보기: WORLD_MAP에서만 · T6 입구 검사 그대로 · 오프닝 없는 섬 = no_intro · 아직 안 들어간 섬 = not_entered
+## (거절은 경로 요청 0) · 받으면 그 섬 HUB + args {play_cutscene: hub.intro_cutscene}(첫 진입 기록·진행은 허브가 바꾸지 않는다 — P4-H)
+func test_replay_world_intro_requests_hub_with_play_cutscene() -> void:
+	var c := _ctx()
+	_drive(c, F.WORLD_MAP)
+	var before: int = c.routes.size()
+	assert_bool(c.gm.replay_world_intro(&"alpha_world").has_error_code(&"no_intro")).is_true()
+	_registry.get_world(&"alpha_world").world.hub_intro_cutscene = &"opening"     # 이 시험의 레지스트리만(before_test마다 새로)
+	assert_bool(c.gm.replay_world_intro(&"alpha_world").has_error_code(&"not_entered")).is_true()
+	assert_bool(c.gm.replay_world_intro(&"beta_world").has_error_code(&"world_locked")).is_true()   # T6 코드 그대로
+	assert_bool(c.gm.replay_world_intro(&"nowhere").has_error_code(&"world_unknown")).is_true()
+	assert_int(c.routes.size()).is_equal(before)
+	assert_bool(c.gm.is_transitioning()).is_false()
+	c.save.data = {"progress": {"worlds": {"alpha_world": {"unlocked": true, "first_entered_at": 100}}}}
+	var r: Result = c.gm.replay_world_intro(&"alpha_world")
+	assert_bool(r.ok).is_true()
+	assert_object(r.value).is_same(c.last())
+	assert_int(c.last().kind).is_equal(Route.Kind.HUB)
+	assert_str(String(c.last().world_id)).is_equal("alpha_world")
+	assert_dict(c.last().args).is_equal({"play_cutscene": &"opening"})
+	assert_str(String(c.last().reason)).is_equal("replay_world_intro")
+	assert_int(c.gm.get_state()).is_equal(F.WORLD_MAP)                            # GM-1: 끝 보고 전에는 그대로
+	c.finish()
+	assert_int(c.gm.get_state()).is_equal(F.HUB)
+	assert_bool(c.gm.replay_world_intro(&"alpha_world").has_error_code(&"bad_transition")).is_true()   # 허브에서는 없음(월드맵 단추)
 
 
 func test_t5_t12_world_map_and_main_menu() -> void:

@@ -95,6 +95,9 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	services.assets.load_finished.connect(_on_load_finished)
 	if ui != null:
 		ui.back_unhandled.connect(_on_back_unhandled)
+		# (P4-I1 — P4-U CR-U2) UIManager 콘텐츠 알림: 화면이 지금 콘텐츠 루트를 물을 길(허브 일시정지 「🏠 출발점으로」 = 콘텐츠 respawn() — WF-10).
+		# 구독이 아니라 질의 함수 하나(메서드 Callable — 이 SceneManager가 살아 있는 동안만 유효, 셸이 함께 해제)
+		ui.set_content_provider(get_current_content)
 	var overlay_script: GDScript = load(LOADING_OVERLAY_SCRIPT) as GDScript
 	_cover = overlay_script.new() as Control
 	if ui != null:
