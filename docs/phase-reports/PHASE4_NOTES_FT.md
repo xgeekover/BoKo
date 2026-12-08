@@ -1,5 +1,9 @@
 # Phase 4 메모 — P4-FT 단계 6 수정 · 시험 · 도구 · CI 판정 (작업자 메모, 정본 아님)
 
+> **병합 가능 지점 = `0139cb6`** — 끝 run **`20261208T162619Z-0139cb6-lsys`**(`--phase 4`, 깨끗한 트리): `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3
+> `not_executed=9 failed=0`(창 모드 9뿐 — `--windowed` 안 돌림)** · C6 `1405 test cases | 0 errors | 0 failures | 0 orphans`(960.0 s — 한도 5000) · R1 `required=645
+> missing=0` · **V12 `C6=0`(PENDING 0)** · V1~V11·PI·L1·T1·M1~M7·S1·R2·R4·R5·G1 PASS. 이 뒤 커밋은 이 메모뿐.
+
 > 지시: Queen → P4-FT(2026-12-09). 기준 커밋 `e6aa807`(`git merge-base --is-ancestor e6aa807 HEAD` 참 — 작업 트리 깨끗). 계획 ID 새로 없음.
 > 읽은 것: `PHASE4_STEP6_BRIEF.md` 전체(§2 결정 표 · §3.4 · §4) · `PHASE4_STEP2_BRIEF.md` §2·§3 · `PHASE4_REVIEW.md`(RA-04 · RA-07 · RB-05 · RB-06 · RB-13 ·
 > §4 판별력 표 · 변이 R33·R34) · `docs/_shared/BRIEF.md` D-052·D-086 · `PHASE4_NOTES_{D,I1,I2}.md`(AUTO-UXH · AUTO-P4-01 · 시험 셸 기본 저장 · CR-I2-2) ·
@@ -15,10 +19,11 @@
 | ⑤ | CR-I2-2 의사 로캘 xx = 모듈 문장도(제품 LocalizationManager 최소) | 끝 | `2313793` |
 | ③ | RB-06 AUTO-UXH H13 고대비 조합 = NOT_JUDGED | 끝 | `eb70739` |
 | ② | RB-05 실제 W1 데이터 순회 · R33·R34 판별력 | 끝(이미 P4-I2가 순회를 실제 W1로 바꿈 — 확인 + 변이 표) | (코드 변경 없음) |
-| ⑦ | RB-13 AUTO-P4-01 ⑥ 값·목적지 검출기(mismatch) | 끝 | (§3 ⑦) |
-| ⑧ | (Queen 추가 D-087) Q-S8 원본 트리 출처 합침 — 시험 도우미 = 도구 `RawDirModuleSource` 얇은 래퍼 | 끝 | (§2) |
+| ⑦ | RB-13 AUTO-P4-01 ⑥ 값·목적지 검출기(mismatch) | 끝 | `dfca3c0`(⑧과 같은 커밋 — RB-13 커밋 명령이 실패해 스테이지된 채 ⑧ 커밋에 실림, 메시지는 Q-S8만) |
+| ⑧ | (Queen 추가 D-087) Q-S8 원본 트리 출처 합침 — 시험 도우미 = 도구 `RawDirModuleSource` 얇은 래퍼 | 끝 | `dfca3c0` |
+| — | `git merge main`(d0d1b3b — P4-FD 문서) | 끝 | `a3184f8` |
 | ⑨ | (Queen 추가 D-087) LK-T02 예열 지우기 — P4-FP CR-I1-1 "예열 없이 통과" 알림 뒤 | **대기**(FP 알림 없음 — 그대로 둠) | |
-| — | 끝 CI `--phase 4` | §5 | |
+| — | 끝 CI `--phase 4` | 끝 — 위 머리 줄 | `0139cb6` |
 
 ## 2. 고친 것 — 재현 → 고침 → 통과
 
@@ -111,6 +116,8 @@ P4-I2가 이미 `tests/integration/ui/screen_tour.gd`를 실제 W1 + 견본 W2 �
 | R33 · R34 끝 코드 다시 | 각 `15 \| 3 failures` — §3 ② |
 | `python3 docs/_shared/review/r1/run_all.py` · 계획 ID 추출 | `R1 ALL PASS`(192/192) · `total=656 r4=pass` |
 | `git merge main`(d0d1b3b — P4-FD 정본 동기화, 문서만) | 충돌 0 |
+| R2 `run_all.py` | 0(추적 파일 변화 없음) |
+| **`tools/ci/run_ci.sh --phase 4`**(`0139cb6`, 깨끗한 트리) | run **`20261208T162619Z-0139cb6-lsys`** — `FAIL failed_checks=1` = R3 `not_executed=9`(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09 — 전부 windowed) `failed=0` · C6 `1405 \| 0 errors \| 0 failures \| 0 orphans` 960.0 s · R1 `required=645 missing=0` · V12 `C6=0` · V3 `CHECK files=584 errors=0` · L1 `violations=0 files=668` · M3·M6 `stages_solved=12 checks=157` · S1 12 · G1 `dirty=False` |
 
 ## 6. 변경 요청 · Queen 결정 요청
 
