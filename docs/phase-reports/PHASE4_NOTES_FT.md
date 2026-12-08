@@ -125,7 +125,9 @@ P4-I2가 이미 `tests/integration/ui/screen_tour.gd`를 실제 W1 + 견본 W2 �
 - **CR-FP3** `p4_plans.gd` `p3_shell`: `open_puzzle` 뒤 `new_block_ok`(Box/Ok → NewBlockCard 안 보임) — 걸음 10 → 11, `test_auto_p4_01` 기대 `steps=11/11`.
   `w1_full`은 이미 처음 보는 블록마다 카드 걸음이 있다 — headless `run_p4_flow.sh --plan w1_full --save empty` = `PASS … mismatch=0`(바꿀 것 없음).
 - **CR-FP4** LK-T02 예열(`_warm_up`·`WARMUP_MARGIN_MS`) 지움 — 판정 그대로, 예열 없이 `LK_T02 nodes=[528 ×10] objects=[3869 ×10]` 통과.
-- 확인: `test_uxh_check` · `test_auto_p4_01` · `test_scene_transition_leaks` · `test_playcheck_contract` = `30 | 0 failures`. 끝 CI = 아래 머리 줄 갱신.
+- 확인: `test_uxh_check` · `test_auto_p4_01` · `test_scene_transition_leaks` · `test_playcheck_contract` = `30 | 0 failures`.
+- **D-088 끝 CI** run **`20261208T173501Z-b80df03-x4bg`**(`--phase 4`, 깨끗한 트리 `b80df03`): `FAIL failed_checks=1` = **R3 `not_executed=9`(창 모드 9뿐) `failed=0`** ·
+  C6 `1464 | 0 errors | 0 failures | 0 orphans`(972.4 s) · R1 `required=645 missing=0` · V12 `C6=0` · G1 `dirty=False` → 끝 조건 충족(병합 가능 지점 `b80df03`).
 
 ## 6. 변경 요청 · Queen 결정 요청
 
