@@ -49,7 +49,7 @@ func test_boot_registers_fixture_worlds_and_loads_world_scope() -> void:
 ## 고정 견본은 정본 형식 그대로여야 한다 — FULL(CLI·CI) 검증이 경고까지 0(견본이 틀린 형식을 "정상"으로 굳히지 않게 — 검토 A-07)
 func test_fixture_modules_are_canonical_with_zero_issues() -> void:
 	var src := ResModuleSource.new(ROOT)
-	var validator := ModuleValidator.new(null, null, null, null, Support.tracked_logger())
+	var validator := ModuleValidator.new(null, null, null, null, null, null, null, Support.tracked_logger())
 	var opts := ValidationOptions.new()
 	opts.profile = ValidationOptions.Profile.FULL
 	var dirs: PackedStringArray = src.list_module_dirs()

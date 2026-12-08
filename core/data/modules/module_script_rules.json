@@ -1,0 +1,8 @@
+{
+  "format": "boko.module_script_rules",
+  "schema_version": 1,
+  "hook_bases": {},
+  "allowed_identifiers": [],
+  "forbidden_keywords": [],
+  "limits": {}
+}

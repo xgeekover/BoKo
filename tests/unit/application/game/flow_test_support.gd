@@ -193,7 +193,7 @@ static func boot(sources: Array, options: ModuleServiceOptions = null, loc: Loca
 	for s: ModuleSourcePort in sources:
 		typed.append(s)
 	var registry := WorldRegistry.new()
-	var validator := ModuleValidator.new(null, null, null, null, log_)
+	var validator := ModuleValidator.new(null, null, null, null, null, null, null, log_)
 	var report_sink := StubReportSink.new()
 	var l10n: LocalizationManager = loc if loc != null else StubLocalization.new()
 	var service := ModuleService.new(typed, validator, registry, l10n, report_sink, log_, StubClock.new(), options)

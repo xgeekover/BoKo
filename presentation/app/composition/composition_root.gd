@@ -117,11 +117,13 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 		report_sink = overrides["report_sink"] as ModuleReportSink
 	elif not held:
 		report_sink = FileModuleReportSink.new(cfg.save_root + "logs/module_report.json")   # Q-D4 ③
-	var validator := ModuleValidator.new(s.blocks, s.mechanics, asset_keys, s.module_probe, s.logger)
+	# MODULE_SYSTEM §5.2 생성자(P4 단계 0 — AD-4). core_catalogs·script_rules·solutions = null: 읽기·생성은 단계 1(P4-S)·검사는 P4-M
+	var validator := ModuleValidator.new(s.blocks, s.mechanics, asset_keys, null, null, s.module_probe, null, s.logger)
 	s.modules = ModuleService.new(s.module_sources, validator, s.worlds, s.localization, report_sink, s.logger, s.clock, options)
 	s.modules.report_updated.connect(s.events.module_report_ready.emit)      # Q-D4 ④ — 중계(EV-1: presentation은 이 버스만)
-	s.progression = ProgressionService.new()   # P4 스텁(§5.14.1 "Phase 열" 규칙)
-	s.missions = MissionService.new()          # P4 스텁
+	# P4 단계 0 스텁(§5.14.10 생성자 — 본문 = "Phase 열" 규칙). xp = null: xp_levels.json 읽기는 단계 1(P4-S)
+	s.progression = ProgressionService.new(s.save, s.worlds, null, s.events, s.clock, s.logger)
+	s.missions = MissionService.new(s.worlds, s.save, s.events, s.logger)
 	s.world_manager = WorldManager.new(s.worlds, s.modules, s.save, s.assets, s.logger)
 	s.stage_manager = StageManager.new(s.worlds, s.blocks, s.mechanics, s.save, s.progression, s.missions, s.events, s.clock, s.logger)
 	s.stage_manager.allow_experimental = s.platform.is_debug_build()          # P3-G N-G08 — 실험 블록 검증 = 디버그 빌드(팔레트와 같게)

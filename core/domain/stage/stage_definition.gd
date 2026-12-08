@@ -117,6 +117,59 @@ func goal_evaluate() -> StringName:
 	return StringName(v) if typeof(v) == TYPE_STRING else &"on_program_end"
 
 
+# --- P4 읽기 접근자(Queen D-074 단계 0 목록 2 — 더하기만, 기존 필드·parse 불변). 받은 원본(_source)에서 그대로 읽는다 —
+#     StarRater·RewardCalculator·코치 마크·미션 카드가 같은 값을 읽게. 기본값 채우기·값 규칙(G7)은 읽는 쪽·검증기 몫.
+## par.blocks(DATA_MODEL §7.7 — 3별 기준 블록 수). 없거나 정수가 아니면 0
+func par_blocks() -> int:
+	return Ids.to_json_int(_obj("par").get("blocks", null), 0)
+
+
+## par.commands(3별 기준 명령 실행 수). null(명령 수를 별에 안 씀)·없음 = −1
+func par_commands() -> int:
+	return Ids.to_json_int(_obj("par").get("commands", null), -1)
+
+
+## stars(StarRules 원본 — two_star_block_slack·two_star_command_slack). 없으면 {}(기본 규칙 2·null은 StarRater가 적용 — ST-T10)
+func star_rules() -> Dictionary:
+	return _obj("stars")
+
+
+## rewards(StageRewards 원본 — first_clear·per_new_star·replay 덮어쓰기, DATA_MODEL §7.10). 없으면 {}(= Core 기본)
+func stage_rewards() -> Dictionary:
+	return _obj("rewards")
+
+
+## tutorial(TutorialStep 원본 목록 — step_id·text_key·highlight·advance_on, DATA_MODEL §7.12). null·없음 = []
+func tutorial_steps() -> Array[Dictionary]:
+	return _objects("tutorial")
+
+
+## presentation(StagePresentation 원본 — camera_preset·backdrop_scene·music·theme_override·fog_radius). 없으면 {}
+func presentation() -> Dictionary:
+	return _obj("presentation")
+
+
+## reference_solutions(ReferenceSolution 원본 목록 — solution_id·program·expect·note, DATA_MODEL §7.9). 없으면 []
+func reference_solutions() -> Array[Dictionary]:
+	return _objects("reference_solutions")
+
+
+func _obj(key: String) -> Dictionary:
+	var v: Variant = _source.get(key, null)
+	return (v as Dictionary).duplicate(true) if typeof(v) == TYPE_DICTIONARY else {}
+
+
+func _objects(key: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var v: Variant = _source.get(key, null)
+	if typeof(v) != TYPE_ARRAY:
+		return out
+	for item: Variant in (v as Array):
+		if typeof(item) == TYPE_DICTIONARY:
+			out.append((item as Dictionary).duplicate(true))
+	return out
+
+
 static func from_dict(d: Dictionary) -> Result:
 	var issues: Array[SchemaIssue] = []
 	var sid: Variant = d.get("stage_id", "")

@@ -1,0 +1,10 @@
+{
+  "format": "boko.presets",
+  "schema_version": 1,
+  "board_camera": [],
+  "hub_camera": [],
+  "tile_style": [],
+  "emote": [],
+  "map_anchor": [],
+  "tutorial_targets": []
+}

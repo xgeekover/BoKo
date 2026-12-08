@@ -50,7 +50,7 @@ func test_bom_is_kept_as_feff_so_the_validator_can_report_it() -> void:
 	assert_str(String(r.status)).is_equal("ok")
 	assert_int(r.text.unicode_at(0)).is_equal(0xFEFF)
 	assert_str(r.text.substr(1)).is_equal("{}")
-	var rec: ModuleRecord = ModuleValidator.new(null, null, null, null, null).validate_module(TMP + "/bom_world", src,
+	var rec: ModuleRecord = ModuleValidator.new(null, null, null, null, null, null, null, null).validate_module(TMP + "/bom_world", src,
 			ValidationOptions.new())
 	assert_str(String(rec.issues[0].code)).is_equal("JSON_BOM")
 

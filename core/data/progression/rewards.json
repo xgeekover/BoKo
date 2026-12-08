@@ -1,0 +1,13 @@
+{
+  "format": "boko.progression",
+  "schema_version": 1,
+  "first_clear": {},
+  "per_new_star": {},
+  "replay": {},
+  "mission_complete": {},
+  "world_complete": {},
+  "first_clear_challenge": {},
+  "per_new_star_challenge": {},
+  "persistence_bonus": {},
+  "stage_coin_value": null
+}
