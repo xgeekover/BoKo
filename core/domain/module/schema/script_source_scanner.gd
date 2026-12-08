@@ -109,7 +109,7 @@ static func scan(text: String, rules: ModuleScriptRules) -> Array[SchemaIssue]:
 	if not lexer.run():
 		out.append(_issue(lexer.err_line, lexer.err_col, lexer.err_token, lexer.err_rule, lexer.err_message))
 		return out
-	var parser := _Parser.new(lexer.tokens, rules if rules != null else ModuleScriptRules.new())
+	var parser := _Parser.new(lexer.tokens, ModuleScriptRules.effective(rules))   # 규칙 없음 = 정본 허용 목록(D-082)
 	parser.run()
 	return parser.issues
 

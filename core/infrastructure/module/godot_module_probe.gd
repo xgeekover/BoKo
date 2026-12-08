@@ -33,13 +33,19 @@ var _sr: Dictionary = {}
 var loaded_paths: PackedStringArray = PackedStringArray()
 
 
-## rules == null 이면 Core 데이터(module_script_rules.json)를 직접 읽는다(못 읽으면 빈 규칙 = 모두 거부).
-## text_gate = false 는 시험 전용(S-5·S-6 판정을 S-4 위반 견본으로 보려고) — 제품 조립은 기본값 true만 쓴다.
-func _init(rules: ModuleScriptRules = null, logger: BokoLog = null, text_gate: bool = true) -> void:
-	_rules = rules if rules != null else _read_rules()
+## rules == null 이면 Core 데이터(module_script_rules.json)를 직접 읽는다(못 읽으면 정본 기본값 — ModuleScriptRules.effective, D-082).
+func _init(rules: ModuleScriptRules = null, logger: BokoLog = null) -> void:
+	_rules = ModuleScriptRules.effective(rules if rules != null else _read_rules())
 	_logger = logger
-	_text_gate = text_gate
 	_sr = _rules.scene_rules
+
+
+## **시험 전용** — 로드 전 텍스트 관문을 끈 프로브(S-5·S-6 판정 자체를 S-4 위반 견본으로 보려고). `tests/**` 밖에서 부르면 계층 검사
+## 위반(layer_rules.json forbidden_calls_from — P4-K CR-K4, D-082). 제품 조립·CLI는 _init만 쓴다.
+static func without_text_gate(rules: ModuleScriptRules = null, logger: BokoLog = null) -> GodotModuleProbe:
+	var p := GodotModuleProbe.new(rules, logger)
+	p._text_gate = false
+	return p
 
 
 ## 모듈 씬이 의존해도 되는 공개 Core 경로(asset_keys `module_scene_dependency: true` — DATA_MODEL §1.6)

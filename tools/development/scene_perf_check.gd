@@ -10,8 +10,9 @@ extends SceneTree
 ##   `SCENE_PERF_CHECK RESULT: PASS|FAIL violations=<n> files=<m> warnings=<w>` → quit(0 | 1). 판정기 judge_ci.py T1이 이 표식 한 줄을 본다.
 ##
 ## 대상: SCAN_ROOTS 아래 `.tscn`·`.tres`(씬·리소스 글), `.gdshader`·`.gdshaderinc`(셰이더), `.gd`(코드로 만드는 노드·설정),
-##   `.scn`·`.res`(바이너리 씬·리소스 — 글로 읽을 수 없다: 수정 라운드 B-07. 모듈 안이면 위반 BINARY_SCENE_UNCHECKED(§5.5 "모듈 씬 모두" 검사를
-##   증명할 수 없다 — 텍스트로 저장, MODULE_SYSTEM §3.6.2 ④ builtin 바이너리 "가능하면 텍스트로 저장(권장)"과 같은 쪽), 모듈 밖이면 경고(같은 코드)).
+##   `.scn`·`.res`(바이너리 씬·리소스 — 글로 읽을 수 없다: 수정 라운드 B-07) = 경고 BINARY_SCENE_UNCHECKED(세지 않음). 모듈 안도 경고 —
+##   U-MS-20(Queen D-074 Q-P4-13 · D-082 CR-K2): res://modules 는 builtin, 보안 규칙은 FULL GodotModuleProbe(SceneState)가 보고
+##   external 바이너리는 검증기 B가 거부(SECURITY_EXTERNAL_BINARY_RESOURCE). 텍스트로 저장 권장(MODULE_SYSTEM §3.6.2 ④)은 그대로.
 ##   `.gdignore` 폴더·숨김 폴더·addons는 들어가지 않는다.
 ## 규칙(코드 — 어떤 품질에서도 금지, §5.5 표):
 ##   ENV_FORBIDDEN        Environment의 ssao·ssil·ssr·sdfgi·volumetric_fog·glow `_enabled = true`(glow는 high에서 품질 적용이 실행 중에만 켠다 —
@@ -87,9 +88,11 @@ static func run(root: String) -> Dictionary:
 	for rel: String in files:
 		var ext := rel.get_extension().to_lower()
 		if BINARY_EXTS.has(ext):
+			# U-MS-20(Queen D-074 Q-P4-13 · D-082 CR-K2): res://modules 는 builtin — 모듈 안 바이너리 = 경고(텍스트 검사 불가 —
+			# 보안 규칙은 FULL GodotModuleProbe 가 SceneState 로 본다). external(user://)은 여기 오지 않는다(검증기 B가 거부)
 			if rel.begins_with(MODULES_ROOT):
-				violations.append({"file": rel, "line": 0, "code": "BINARY_SCENE_UNCHECKED",
-						"detail": "binary .%s in a module cannot be checked — save it as text (.tscn/.tres)" % ext})
+				warnings.append({"file": rel, "line": 0, "code": "BINARY_SCENE_UNCHECKED",
+						"detail": "builtin binary .%s in a module is not checked by scene_perf_check — save it as text (.tscn/.tres)" % ext})
 			else:
 				warnings.append({"file": rel, "line": 0, "code": "BINARY_SCENE_UNCHECKED",
 						"detail": "binary .%s is not checked by scene_perf_check — save it as text (.tscn/.tres)" % ext})

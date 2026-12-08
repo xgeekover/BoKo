@@ -109,6 +109,10 @@ func test_scene_rules_data_equals_builtin_defaults() -> void:
 	for key: Variant in data.keys():
 		assert_str(JSON.stringify(data[key], "", true)).override_failure_message("scene_rules.%s differs" % key) \
 				.is_equal(JSON.stringify((defaults as Dictionary)[key], "", true))
+	# 세 번째 사본 — ModuleScriptRules.CANONICAL(규칙을 못 읽었을 때 스캐너가 쓰는 정본 기본값, D-082) = 데이터 파일 전체
+	assert_str(JSON.stringify(ModuleScriptRules.canonical().to_dict(), "", true)) \
+			.override_failure_message("ModuleScriptRules.CANONICAL must equal module_script_rules.json") \
+			.is_equal(JSON.stringify(_rules().to_dict(), "", true))
 
 
 func test_gd_lexing_is_fail_closed_against_hidden_static() -> void:

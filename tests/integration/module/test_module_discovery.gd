@@ -75,26 +75,45 @@ func test_module_filter_registers_only_that_world_and_reads_nothing_else() -> vo
 				assert_int(src.reads_under(other)).override_failure_message("%s read while filtering %s" % [other, only]).is_equal(0)
 
 
-## 훅 3종 선언·참조 모듈이 FULL loaded(S-5·S-6 = probe 결과 통과) — 정본 견본 valid_hooks/hook_demo(P4-K) 병합 전 대역
+## 훅 3종 선언·참조 모듈이 FULL loaded — 정본 견본 `valid_hooks/hook_demo`(P4-K)의 **실제 파일**(res://)을 제품 GodotModuleProbe로
+## 로드 검사(S-5 상속 사슬 · S-6 추상·생성 가능 — 로드 전 S-4 텍스트 검사 포함). 그 견본의 스테이지·로케일은 P1 뼈대 꼴이라(G7·G9 대상 아님 —
+## K의 보안 견본) 읽기 때만 정본 꼴로 덧씌운다(_OverlaySource — 스크립트·씬·manifest·world는 파일 그대로). "허브 진입 시 on_hub_entered 1회"는
+## HookHost(P4-H, 단계 3) 몫 — 그 병합 뒤 이 시험에 더한다(메모 §5).
 ## @test-id MT-008
 func test_hook_module_loads_full_with_three_hook_kinds() -> void:
-	var script_text: String = "extends RefCounted\n"
-	var patch: Array = [
-		{"op": "add", "file": "manifest.json", "path": "/scripts", "value": [
-			{"script_id": "hub_fx", "hook": "hub_presentation", "path": "scripts/hub_fx.gd"},
-			{"script_id": "intro", "hook": "cutscene", "path": "scripts/intro.gd"},
-			{"script_id": "talk", "hook": "npc_dialogue", "path": "scripts/talk.gd"}]},
-		{"op": "add", "file": "world.json", "path": "/hub/presentation_hook", "value": "hub_fx"},
-		{"op": "add", "file": "world.json", "path": "/hub/intro_cutscene", "value": "intro"},
-		{"op": "add", "file": "world.json", "path": "/npcs/0/dialogue_hook", "value": "talk"},
-		{"op": "raw_text", "file": "scripts/hub_fx.gd", "text": script_text},
-		{"op": "raw_text", "file": "scripts/intro.gd", "text": script_text},
-		{"op": "raw_text", "file": "scripts/talk.gd", "text": script_text}]
-	var res: Dictionary = Runner.run_case({"case_id": "MT-008", "patch": patch,
-			"options": {"solve": false, "probe_scripts": true}, "expect": {"status": "loaded", "errors": 0}})
-	var codes: PackedStringArray = Kit.codes(res["record"] as ModuleRecord, true)
-	# S-4 스캐너(P4-K)가 이 최소 스크립트를 거부하면(허용 식별자 밖) 그 코드만 나온다 — 제품 스캐너 병합 뒤 견본을 K의 hook_demo로 바꾼다
-	assert_array(Array(res["problems"])).override_failure_message(str(res["actual"]) + " " + str(codes)).is_empty()
+	var root: String = "res://tests/fixtures/modules/valid_hooks"
+	var src := _OverlaySource.new(root)
+	var dir: String = root.path_join("hook_demo")
+	var stage: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("stages/s01.json")))
+	stage["actor"] = {"start": {"cell": [0, 0], "facing": "E"}, "inventory": {}, "resources": {}}
+	stage["goals"] = {"mode": "all", "evaluate": "on_program_end", "list": [{"type": "reach", "cell": [2, 0]}]}
+	stage["hints"] = [{"level": 1, "text_key": "hook_demo.stage.s01.hint.1"}]
+	var main: Array = [{"block_id": "move_forward", "params": {"steps": 1}, "node_id": "n1"},
+			{"block_id": "move_forward", "params": {"steps": 1}, "node_id": "n2"}]
+	stage["reference_solutions"] = [{"solution_id": "best", "program": {"format": "boko.program", "schema_version": 1,
+			"next_node_seq": 3, "variables": [], "functions": [], "main": main},
+			"expect": {"success": true, "stars": 3, "blocks_used": 2, "commands_executed": 2}}]
+	src.overrides[dir.path_join("stages/s01.json")] = JSON.stringify(stage)
+	for loc: String in ["ko", "en"]:
+		var path: String = dir.path_join("locales/%s.json" % loc)
+		var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		(doc["messages"] as Dictionary)["hook_demo.stage.s01.hint.1"] = "→"
+		(doc["messages"] as Dictionary)["hook_demo.npc.lumi.hello"] = "{count}"   # hub_fx.gd 소스 리터럴 키(G9 F — 훅 소스 참조)
+		src.overrides[path] = JSON.stringify(doc)
+	var rules: ModuleScriptRules = Kit.script_rules()
+	var probe := GodotModuleProbe.new(rules)
+	probe.set_public_scene_dependencies(Kit.asset_keys().module_scene_dependency_paths())
+	var rec: ModuleRecord = Kit.validator(probe, true).validate_module(dir, src, Kit.opts(true))
+	assert_array(Array(Kit.codes(rec, true))).override_failure_message(str(Kit.listing(rec))).is_empty()
+	assert_str(String(rec.report_status())).is_equal("loaded")
+	var hooks := PackedStringArray()
+	for d: ModuleScriptDecl in rec.manifest.scripts:
+		hooks.append(String(d.hook))
+	hooks.sort()
+	assert_array(Array(hooks)).is_equal(["cutscene", "hub_presentation", "npc_dialogue"])
+	for d2: ModuleScriptDecl in rec.manifest.scripts:   # F2가 세 스크립트를 실제로 로드해 봤다(S-4 통과 뒤)
+		assert_bool(probe.loaded_paths.has(dir.path_join(d2.path))).override_failure_message(str(probe.loaded_paths)).is_true()
+	assert_array(Array(rec.solved_stages)).is_equal([&"hook_demo.s01"])
 
 
 ## 허브 마커 NpcPoppy 없음: BOOT loaded / FULL REF_MARKER_MISSING
@@ -108,3 +127,17 @@ func test_missing_hub_marker_is_full_only() -> void:
 			"probe_scenes": {"scenes/hub.tscn": {"nodes": nodes}}, "expect": {"status": "quarantined", "issues": [
 				{"code": "REF_MARKER_MISSING", "file": "world.json", "json_path": "$.npcs[0].hub_anchor"}]}})
 	assert_array(Array(full["problems"])).override_failure_message(str(full["actual"])).is_empty()
+
+
+## 실제 파일 출처 + 몇 파일만 읽기 때 덧씌우기(시험용 — 스크립트·씬은 손대지 않는다, 로드 검사는 실제 파일 경로로)
+class _OverlaySource:
+	extends ResModuleSource
+	var overrides: Dictionary = {}
+
+	func read_text(path: String, max_bytes: int) -> TextReadResult:
+		if overrides.has(path):
+			var r := TextReadResult.new()
+			r.status = &"ok"
+			r.text = String(overrides[path])
+			return r
+		return super.read_text(path, max_bytes)

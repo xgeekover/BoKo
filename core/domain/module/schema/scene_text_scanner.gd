@@ -28,7 +28,7 @@ enum T { STR, WORD, LB, RB, LP, RP, LC, RC, EQ, COMMA, COLON, NL, EOF }
 
 
 static func scan(path: String, text: String, rules: ModuleScriptRules) -> Array[SchemaIssue]:
-	var sr: Dictionary = rules.scene_rules if rules != null else {}
+	var sr: Dictionary = ModuleScriptRules.effective(rules).scene_rules   # 규칙 없음 = 정본 허용 목록(D-082)
 	if path.to_lower().ends_with(".import"):
 		return _scan_import(text)
 	var doc := _Doc.new(text)

@@ -72,7 +72,10 @@ func _main() -> int:
 	var sinks: Array[LogSinkPort] = []
 	var logger := BokoLog.new(sinks, BokoLog.Level.ERROR)
 	logger.set_engine_error_counter(capture.error_count)
-	var probe: ModuleProbePort = GodotModuleProbe.new() if full else null
+	var probe: GodotModuleProbe = null
+	if full:
+		probe = GodotModuleProbe.new(rules, logger)   # 로드 전 S-4·씬 의존 닫힘 검사도 같은 규칙 파일(P4-K)
+		probe.set_public_scene_dependencies(asset_keys.module_scene_dependency_paths())
 	var checker: StageSolutionChecker = null
 	if full and not bool(_args["no_solve"]):
 		checker = StageSolutionChecker.new(blocks, mechanics, ExecutionLimits.core_defaults(), HeadlessRunner.new(blocks, mechanics))
@@ -108,10 +111,11 @@ func _main() -> int:
 		var trust: StringName = StringName(String(_args["trust"])) if not String(_args["trust"]).is_empty() \
 				else (&"builtin" if root == DEFAULT_ROOT else &"external")
 		var source_id: StringName = &"builtin" if trust == &"builtin" else &"user"
-		if String(_args["source"]) == "raw":
-			sources.append(RawDirModuleSource.new(root, source_id, trust))
-		else:
-			sources.append(ResModuleSource.new(root, source_id, trust))
+		var src: ResModuleSource = RawDirModuleSource.new(root, source_id, trust) if String(_args["source"]) == "raw" \
+				else ResModuleSource.new(root, source_id, trust)
+		src.set_script_rules(rules)                                                    # 씬 텍스트 규칙(B*) — P4-K
+		src.set_public_scene_dependencies(asset_keys.module_scene_dependency_paths())  # 공개 Core 경로(§2.1)
+		sources.append(src)
 	var sopts := ModuleServiceOptions.new()
 	sopts.validation = vopts
 	sopts.module_filter = filter
