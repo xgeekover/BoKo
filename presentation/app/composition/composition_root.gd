@@ -131,9 +131,10 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	var validator := ModuleValidator.new(s.blocks, s.mechanics, asset_keys, null, s.script_rules, s.module_probe, null, s.logger)
 	s.modules = ModuleService.new(s.module_sources, validator, s.worlds, s.localization, report_sink, s.logger, s.clock, options)
 	s.modules.report_updated.connect(s.events.module_report_ready.emit)      # Q-D4 ④ — 중계(EV-1: presentation은 이 버스만)
-	# §5.14.10 생성자(본문 = "Phase 열" 규칙 — 구현 P4-A). 보상 표·레벨 표 = Core 데이터(P4 단계 1)
+	# §5.14.10 생성자(구현 P4-A). 보상 표·레벨 표 = Core 데이터(P4 단계 1). MissionService 마지막 선택 인수 clock = 수락·완료 시각
+	# (정본에 없는 더하기 — PHASE4_NOTES_A CR-A1)
 	s.progression = ProgressionService.new(s.save, s.worlds, _read_reward_table(s), _read_xp_table(s), s.events, s.clock, s.logger)
-	s.missions = MissionService.new(s.worlds, s.save, s.events, s.logger)
+	s.missions = MissionService.new(s.worlds, s.save, s.events, s.logger, s.clock)
 	s.world_manager = WorldManager.new(s.worlds, s.modules, s.save, s.assets, s.logger)
 	s.stage_manager = StageManager.new(s.worlds, s.blocks, s.mechanics, s.save, s.progression, s.missions, s.events, s.clock, s.logger)
 	s.stage_manager.allow_experimental = s.platform.is_debug_build()          # P3-G N-G08 — 실험 블록 검증 = 디버그 빌드(팔레트와 같게)

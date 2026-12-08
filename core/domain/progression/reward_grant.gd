@@ -24,5 +24,35 @@ var level_after: int = 0
 var new_title_key: String = ""                      # 새로 얻은 칭호(XpTable 레벨 title_key) — 없으면 ""(DATA_MODEL null)
 
 
+## 빈 지급(모든 수치 0 · 내역 키 전부 0 · unlocked 4종 빈 목록) — RewardCalculator가 이것에서 시작한다(P4-A)
+static func empty() -> RewardGrant:
+	var g := RewardGrant.new()
+	for k: StringName in COIN_PARTS:
+		g.coins_breakdown[k] = 0
+	for k2: StringName in XP_PARTS:
+		g.xp_breakdown[k2] = 0
+	for k3: StringName in UNLOCK_KINDS:
+		g.unlocked[k3] = []
+	return g
+
+
+## 로그·시험 비교용(DATA_MODEL §11.1 표 꼴 — 키는 문자열, 목록은 Array). new_title_key ""는 null
 func to_dict() -> Dictionary:
-	return {}   # P4(로그·시험 비교용 — 구현 P4-A)
+	var cb: Dictionary = {}
+	for k: StringName in COIN_PARTS:
+		cb[String(k)] = int(coins_breakdown.get(k, 0))
+	var xb: Dictionary = {}
+	for k2: StringName in XP_PARTS:
+		xb[String(k2)] = int(xp_breakdown.get(k2, 0))
+	var un: Dictionary = {}
+	for k3: StringName in UNLOCK_KINDS:
+		var arr: Array = []
+		for id: Variant in (unlocked.get(k3, []) as Array):
+			arr.append(String(id))
+		un[String(k3)] = arr
+	return {
+		"coins": coins, "xp": xp, "coins_breakdown": cb, "xp_breakdown": xb,
+		"items": Array(items), "achievements": Array(achievements), "first_clear": first_clear, "new_stars": new_stars,
+		"new_coin_entities": Array(new_coin_entities), "unlocked": un, "level_before": level_before,
+		"level_after": level_after, "new_title_key": null if new_title_key.is_empty() else new_title_key,
+	}
