@@ -435,8 +435,8 @@ func test_r18_reduce_motion_keeps_the_glow_still() -> void:
 	assert_bool(_screen.coach.is_showing()).is_true()
 	var levels: Array[float] = await _sample_glow(0.8)
 	assert_bool(_screen.coach.is_glow_animating()).override_failure_message("glow tween runs with reduce motion").is_false()
-	for v: float in levels:
-		assert_float(v).override_failure_message("glow changed with reduce motion: %s" % str(levels)).is_equal(1.0)
+	assert_bool(levels.min() == 1.0 and levels.max() == 1.0) \
+			.override_failure_message("glow changed with reduce motion: min %s max %s (%d samples)" % [levels.min(), levels.max(), levels.size()]).is_true()
 	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
 	_screen.coach.set_reduce_motion(false)
 	levels = await _sample_glow(0.8)
