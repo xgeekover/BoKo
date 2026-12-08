@@ -1,5 +1,8 @@
 # Phase 4 메모 — P4-K 단계 2 (모듈 보안 · 로드 검사) (작업자 메모, 정본 아님)
 
+> **병합 가능 지점(D-082 라운드): `0178313`** — main(`02d0bc2`) 위 CI run `20261208T112437Z-0178313-kkk4`: M1~M7·S1 PASS(W1 FULL `stages_solved=12`),
+> 시험 실패 4 → **1**(남은 것 = MT-008 — P4-M 시험의 견본 스크립트가 `extends RefCounted`라 정본 밖, 거부가 맞다. M이 `valid_hooks/hook_demo`로 교체할 몫).
+
 > 지시: Queen → P4-K(2026-12-08, 계획 ID 41). 읽은 것: `PHASE4_STEP2_BRIEF.md` §1·§2·§3·§4.7, `PHASE4_PLAN.md`(부록 A K 행 · 부록 C Q-P4-13 · 위험 "스크립트 훅 보안"),
 > `docs/_shared/BRIEF.md` D-008·D-030·§8 B2·D-071~D-076(D-075 N-S11), ARCHITECTURE §5.12(§5.12.3 S-4·H-3), MODULE_SYSTEM §3.6·§5.2·§6·§12.2·§12.3 G·G′·H군,
 > DATA_MODEL §9.5, `tools/ci/pre_import_check.py`(C0b), `core/data/modules/module_script_rules.json`, `PHASE4_NOTES_S.md`.
