@@ -8,6 +8,8 @@ extends Control
 ##   없으면 블록마다 Core `description_key`. 블록 그림 = 편집기와 같은 BlockView(실물 1.5배 — 누를 수 없음) + 이름.
 ## 닫기 = [알았어! ✓](주 행동) · Esc · 바깥 누름 없음(모달) → 블록마다 ProgressionService.mark_seen(&"block", id)(저장 ui_state.seen_blocks — 한 번만) →
 ##   closed(block_ids). 보코가 그 동작을 하는 반복 그림·팔레트로 날아가기·"NEW" 리본은 P6 연출 다듬기(메모 N-R — Q-P4-5 "P6 = 연출 다듬기").
+## **(P4-FP N-FP07)** 처음 보는 블록이 여럿이면(예: 견본 engine_lab s01 = 여섯, 새 저장) 블록 그림을 줄 흐름(HFlow)으로 놓고 몸통(블록·문장)만 세로로
+##   넘겨 보게 해 「알았어!」가 늘 화면 안에 있다(보상 화면 N-R09·미션 패널과 같은 꼴 — 예전엔 Compact에서 「알았어!」가 y 983으로 화면 밖).
 
 signal closed(block_ids: PackedStringArray)
 
@@ -23,6 +25,9 @@ var _block_ids: PackedStringArray = PackedStringArray()
 var _sentence_keys: PackedStringArray = PackedStringArray()
 var _ok: Button = null
 var _closed: bool = false
+var _card: PanelContainer = null
+var _head: Control = null
+var _body: ScrollContainer = null
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -47,6 +52,24 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _ok != null:
 		_ok.grab_focus()
+	_clamp_body.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and is_inside_tree():
+		_clamp_body.call_deferred()
+
+
+## (N-FP07) 몸통 높이 = min(내용, 화면 − 위아래 여백 − 카드 테두리·여백 − 머리 − 「알았어!」 − 줄 사이) — 넘치면 몸통만 넘겨 본다
+func _clamp_body() -> void:
+	if _body == null or _card == null or not is_inside_tree():
+		return
+	var content: Control = _body.get_child(0) as Control
+	var sb: StyleBox = _card.get_theme_stylebox(&"panel")
+	var pad: float = sb.get_minimum_size().y if sb != null else 0.0
+	var view: Vector2 = get_viewport_rect().size
+	var avail: float = view.y - 2.0 * UiTokens.GAP_L - pad - _head.get_combined_minimum_size().y - OK_SIZE.y - 2.0 * float(UiTokens.GAP_M)
+	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
 
 
 func handle_back() -> bool:
@@ -111,6 +134,7 @@ func _build() -> void:
 	card.name = "Card"
 	card.theme_type_variation = &"ModalPanel"
 	card.custom_minimum_size = CARD_SIZE
+	_card = card
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	box.name = "Box"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -123,13 +147,32 @@ func _build() -> void:
 	head.add_child(title)
 	head.add_child(_icon(ICON_EDITOR + "sparkle.svg", 40.0))
 	box.add_child(head)
+	_head = head
 	var stage_key: String = stage_sentence_key(_stage_id)
 	var use_stage: bool = key_known(_services, stage_key)
+	_body = ScrollContainer.new()                                  # (N-FP07) 블록·문장 = 몸통(넘치면 세로로 넘김) — 「알았어!」는 늘 보임
+	_body.name = "Body"
+	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.focus_mode = Control.FOCUS_NONE
+	var content: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	content.name = "Content"
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.custom_minimum_size.x = CARD_SIZE.x - 2.0 * UiTokens.GAP_XL
+	var blocks := HFlowContainer.new()                             # 블록 그림 줄 흐름(설명이 붙으면 한 줄에 하나)
+	blocks.name = "Blocks"
+	blocks.alignment = FlowContainer.ALIGNMENT_CENTER
+	blocks.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	blocks.add_theme_constant_override(&"v_separation", UiTokens.GAP_M)
+	blocks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for id: String in _block_ids:
-		box.add_child(_block_row(StringName(id), not use_stage))
+		blocks.add_child(_block_row(StringName(id), not use_stage))
+	content.add_child(blocks)
 	if use_stage:
-		box.add_child(_sentence(stage_key))
+		content.add_child(_sentence(stage_key))
 		_sentence_keys.append(stage_key)
+	content.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)   # 언어·글자 크기로 길이가 바뀌면 다시
+	_body.add_child(content)
+	box.add_child(_body)
 	_ok = UiBuild.button("core.editor.new_block.ok", &"PrimaryButton", OK_SIZE)
 	_ok.name = "Ok"
 	_ok.icon = load(ICON_EDITOR + "check.svg") as Texture2D
