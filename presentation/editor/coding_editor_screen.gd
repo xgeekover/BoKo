@@ -27,7 +27,10 @@ extends Control
 ## 「모두 지우기」(REQ-UI-811 — C6-2): 편집기 ⋯ → 확인 대화 상자(UIManager confirm) → 편집기가 EditOp.composite 하나로 지운다(되돌리기 1칸).
 ## 성능 계측(CR-M1): args.perf_sampler가 있으면 프레임 반영 시간 = 스크립트 구간 editor(PERFORMANCE_PLAN §1.2).
 ## **(P4-R 단계 3) 퍼즐 위 P4**(PHASE4_STEP3_BRIEF §3.3):
-##   · 안내 셋(아래 새 블록 카드·튜토리얼·한 단계 첫 말풍선)은 guides_allowed()일 때만 — 그 섬에 들어온 기록(first_entered_at)이 있을 때(N-R).
+##   · 안내 셋(아래 새 블록 카드·튜토리얼·한 단계 첫 말풍선)은 **본 기록(seen_blocks·seen_tips)만**으로 띄운다 — 섬 첫 진입 기록과 무관
+##     (Q-R1 되돌림 — Queen D-086 · P4-FP RB-03).
+##   · (P4-FP RB-01·02) 코치 마크 키보드: Tab 사슬 맨 앞 = 코치 [다음]·「건너뛰기」(구멍으로 막고 있으면 + 구멍 대상의 키보드 자리만) · Esc = 코치 닫기
+##     (새 블록 카드 다음, 일시정지 앞) · 한 단계 첫 말풍선 「건너뛰기」 = 닫기. 카드·코치가 닫히면 초점을 팔레트(한 단계 말풍선은 한 단계 단추)로.
 ##   · 새 블록 카드(§5.9 · Q-P4-17): 화면이 트리에 들어온 뒤 팔레트 블록 중 저장 ui_state.seen_blocks에 없는 것 → NewBlockCard(이 화면 자식 — 모달) ·
 ##     닫으면 mark_seen(&"block") → 튜토리얼.
 ##   · 튜토리얼(§5.12 · Q-P4-5): 스테이지 tutorial[]이 있고 seen_tips에 "tutorial:<stage_id>"가 없으면 TutorialDirector + CoachOverlay(이 화면 자식 —
@@ -36,6 +39,7 @@ extends Control
 ##   · 한 단계 첫 코치 말풍선(§6.4 [P4]): 처음 한 단계로 멈추면 한 번 "한 단계를 누를 때마다…"(seen_tips "step_mode").
 ##   · 📜 미션 다시 보기: mission_panel {offer: null, mode: review, stage_id} — 실행 중이면 user 이유로 멈춘다(자동 재개 안 함 §6.13).
 ##   · 실행 끝 → 보상(§6.11): 성공 실행의 연출이 끝나면(run_finished) BANNER_SEC 뒤 GameManager가 RESULT면 reward {stage_id, audio} 모달.
+##     지연 = 화면 자식 Timer `RewardDelay`(CR-I1-1 — 화면이 떠나면 함께 사라지고 teardown에서 멈춘다, 해제된 화면을 부르지 않는다).
 ##   · 두 모달 요청은 overlay_requested 신호로도 알린다(화면 표 등록은 P4-U — 등록 전에도 요청은 보인다, 시험).
 ##   · 편집기 소리(GAME_DESIGN §10.2): 3D 호스트의 PuzzleStage가 받은 셸 AudioManager로 EditorSfx(블록 집기·끼움·거절·빼기·숫자·되돌리기).
 
@@ -106,6 +110,10 @@ var _guides_started: bool = false
 var _last_block_count: int = 0
 var _step_tip_open: bool = false
 var _reward_generation: int = -1          # 보상을 이미 요청한 실행 세대(같은 실행에서 두 번 열지 않음)
+## (P4-FP CR-I1-1 — Queen D-087) 성공 배너 → 보상 지연 = **화면 자식 Timer**(화면이 떠나면 함께 사라진다 — 예전 SceneTree 타이머는 화면이 해제된 뒤에도
+## 1.2 s 동안 트리에 남아 누수 시험 LK-T02의 object_count를 흔들었다). 세대 = 그 성공 실행의 세대
+var _reward_delay: Timer = null
+var _reward_delay_gen: int = -1
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -350,13 +358,21 @@ func _build() -> void:
 	coach = _make_coach()
 	add_child(coach)
 	coach.set_skip_zones(_coach_skip_zones)              # (P4-I2 결함 D1) ⏭ 건너뛰기 안전 구역
+	coach.set_focus_provider(_coach_focus_for)           # (P4-FP RB-01) 구멍 대상의 키보드 자리
+	coach.set_bubble_zone(_coach_bubble_zone)            # (P4-FP RB-09) 대상 없는 말풍선 자리
 	coach.next_pressed.connect(_on_coach_next)
+	coach.skip_pressed.connect(_on_coach_skip)           # (P4-FP RB-02) 한 단계 첫 말풍선의 「건너뛰기」(튜토리얼은 TutorialDirector가 받는다)
 	tutorial = TutorialDirector.new()
 	add_child(tutorial)
 	tutorial.finished.connect(_on_tutorial_finished)
 	sfx = EditorSfx.new()
 	add_child(sfx)
 	sfx.bind(editor)
+	_reward_delay = Timer.new()
+	_reward_delay.name = "RewardDelay"
+	_reward_delay.one_shot = true
+	_reward_delay.timeout.connect(_on_reward_delay)
+	add_child(_reward_delay)
 
 
 ## 블록 편집기(P3-F): 씬이 있으면 씬, 없으면 스크립트 노드
@@ -478,6 +494,8 @@ func bind_ui(ui: UIManager) -> void:
 
 
 func teardown() -> void:
+	if _reward_delay != null:
+		_reward_delay.stop()                                           # (CR-I1-1) 떠나는 화면은 보상을 부르지 않는다
 	_unbind_controller()
 	if _ui != null:
 		if _ui.screen_changed.is_connected(_on_ui_top_changed):
@@ -488,10 +506,17 @@ func teardown() -> void:
 		_services.events.settings_changed.disconnect(_on_settings_changed)
 
 
-## Esc(UI_UX_SPEC §2.3): 새 블록 카드 → 힌트 카드 닫기, 아니면 일시정지 메뉴
+## Esc(UI_UX_SPEC §2.3 — 맨 위 덮개부터): 새 블록 카드 → 코치 마크(튜토리얼 건너뛰기 · 한 단계 첫 말풍선 닫기 — P4-FP RB-01) → 미션 전문 팝오버 →
+## 힌트 카드 닫기, 아니면 일시정지 메뉴
 func handle_back() -> bool:
 	if is_instance_valid(new_block_card):
 		new_block_card.close()
+		return true
+	if tutorial.is_active():
+		tutorial.skip()
+		return true
+	if _step_tip_open:
+		_close_step_tip()
 		return true
 	var overlay: BoardOverlay = board_frame.get_overlay()
 	if top_bar.close_briefing():                       # 미션 전문 팝오버(B18)
@@ -889,8 +914,17 @@ func _on_run_finished(report: RunReport) -> void:
 		tutorial.notify(&"run_finished")
 	var success: bool = not report.exploration and (report.ended_by == &"goals_met" or (report.ended_by == &"finished" and report.failure == null))
 	if success and is_inside_tree() and _controller != null:
-		var gen: int = _controller.get_generation()
-		get_tree().create_timer(UiTokens.BANNER_SEC).timeout.connect(request_reward.bind(gen))   # §6.11 — 배너 1.2 s 뒤 보상
+		_reward_delay_gen = _controller.get_generation()
+		_reward_delay.start(UiTokens.BANNER_SEC)                       # §6.11 — 배너 1.2 s 뒤 보상(화면 자식 Timer — CR-I1-1)
+
+
+func _on_reward_delay() -> void:
+	request_reward(_reward_delay_gen)
+
+
+## 보상 지연 Timer(시험·진단 — 화면 자식, 화면과 함께 해제)
+func reward_delay_timer() -> Timer:
+	return _reward_delay
 
 
 ## 보상 화면(§6.11·§6.12): GameManager가 RESULT(성공 평가 — T8)일 때만, 실행 세대마다 한 번. args = {stage_id, audio}
@@ -993,18 +1027,34 @@ func _on_clear_confirmed() -> void:
 # ------------------------------------------------------------------ 키보드 Tab 사슬(§5.11 — R-β B1)
 
 ## Tab·Shift+Tab 정지점 순서: 상단 바 → 팔레트 → 프로그램 → 제어 바 → 보드 위(카메라·실패 패널·칩·힌트 카드) → 처음으로.
-## 보이고·누를 수 있는(비활성 아님) 것만
+## 보이고·누를 수 있는(비활성 아님) 것만. **(P4-FP RB-01) 코치 마크가 보이면 맨 앞 = [다음]·「건너뛰기」**, 구멍으로 바깥을 막고 있으면(마우스로도
+## 구멍 대상만 누를 수 있다) 그 뒤는 구멍 대상의 키보드 자리 하나뿐(없으면 코치 단추만) — 말풍선만이면 평소 사슬이 뒤에 이어진다
 func focus_chain() -> Array[Control]:
-	var out: Array[Control] = []
 	var all: Array[Control] = []
+	if coach != null and coach.is_showing():
+		all.append_array(coach.keyboard_stops())
+		if coach.is_dimming():
+			var f: Control = coach.target_focus()
+			if f != null:
+				all.append(f)
+			for a: Control in coach.pass_controls():          # 기다리는 사건의 단추(작은 구멍 — 예: 실행)
+				var af: Control = _coach_focus_for(a)
+				if af != null:
+					all.append(af)
+			return _usable(all)
 	all.append_array(top_bar.focus_order())
 	all.append(editor.palette_view)
 	all.append(editor.program_area)
 	all.append_array(control_bar.focus_order())
 	all.append_array(board_frame.get_overlay().focus_order())
+	return _usable(all)
+
+
+static func _usable(all: Array[Control]) -> Array[Control]:
+	var out: Array[Control] = []
 	for c: Control in all:
 		if c != null and c.is_visible_in_tree() and c.focus_mode != Control.FOCUS_NONE \
-				and not (c is BaseButton and (c as BaseButton).disabled):
+				and not (c is BaseButton and (c as BaseButton).disabled) and not out.has(c):
 			out.append(c)
 	return out
 
@@ -1096,6 +1146,33 @@ func _coach_skip_zones() -> Array[Rect2]:
 			Rect2(board.position, Vector2(cam.position.x - gap - board.position.x, cam.end.y - board.position.y))]
 
 
+## (P4-FP RB-09) 대상 없는 코치 말풍선 구역(화면 좌표 = 코치 좌표): 편집기 열(프로그램 + 팔레트)의 오른쪽 아래 — 보드(보코 길)를 덮지 않고 프로그램
+## 영역 가운데(실행 강조)도 가리지 않는다(첫 실행 동안 보이는 s01 t4 — P3 B2 "실행 중 정보 안 보임" 꼴을 피한다). 제어 바(실행·멈춤)는 구역 밖
+func _coach_bubble_zone() -> Rect2:
+	return _layout.get("editor", Rect2(Vector2.ZERO, size))
+
+
+## (P4-FP RB-01) 코치 구멍 대상의 키보드 초점 자리: 팔레트 타일 → 그 타일을 고른 팔레트(Enter = 넣기 §5.11) · 팔레트 · 프로그램 영역 안 → 프로그램 영역 ·
+## 초점을 받는 단추(실행·한 단계 …) → 그 단추. 그 밖(보드·블록 수 칩 등) = null(코치는 「건너뛰기」에 초점)
+func _coach_focus_for(target: Control) -> Control:
+	if target == null or not is_instance_valid(target):
+		return null
+	var pal: PaletteView = editor.palette_view
+	if target == pal:
+		return pal
+	if pal.is_ancestor_of(target):
+		var i: int = pal.tiles.find(target)
+		if i >= 0 and pal.keyboard_index != i:
+			pal.keyboard_index = i
+			pal.move_keyboard(0)                      # 고른 타일 표시·보이게 넘기기(같은 자리)
+		return pal
+	if target == editor.program_area or editor.program_area.is_ancestor_of(target):
+		return editor.program_area
+	if target is BaseButton and target.focus_mode != Control.FOCUS_NONE:
+		return target
+	return null
+
+
 func _stage_id() -> StringName:
 	return _session.stage.stage_id if _session != null and _session.stage != null else &""
 
@@ -1116,13 +1193,11 @@ func unseen_blocks() -> PackedStringArray:
 	return out
 
 
-## 안내(새 블록 카드·튜토리얼·한 단계 첫 말풍선)를 띄우는가: 그 섬에 들어온 아이의 퍼즐에서만 — 저장의 월드 첫 진입 기록
-## (progress.worlds.<world>.first_entered_at — 허브 첫 진입·오프닝 때 ProgressionService.mark_world_entered)이 있을 때(메모 N-R — Queen 확인 요청).
-## 개발용 시험 씬·견본 세션으로 연 퍼즐(월드에 들어온 적 없음)은 띄우지 않는다 — P3 시험들의 "돌아온 아이" 전제를 지킨다
+## 안내(새 블록 카드·튜토리얼·한 단계 첫 말풍선)를 띄울 수 있는가: 스테이지 세션과 저장 문서가 있으면 — **무엇을 띄울지는 본 기록만**
+## (ui_state.seen_blocks · seen_tips — 아래 unseen_blocks·_tip_seen). **Q-R1 되돌림(Queen D-086 · RB-03)**: 섬 첫 진입 기록(first_entered_at)과 무관 —
+## 월드맵 📋로 허브를 거치지 않고 처음 들어온 섬의 퍼즐에도 안내가 뜬다. 안내를 보지 않아야 하는 시험은 본 기록을 준비한다(시험 셸 기본 저장은 그대로)
 func guides_allowed() -> bool:
-	if _session == null or _session.stage == null or _services == null or _services.save == null or _services.save.get_data() == null:
-		return false
-	return _services.save.get_progress_view().get_world_record(_session.world_id).get("first_entered_at", null) != null
+	return _session != null and _session.stage != null and _services != null and _services.save != null and _services.save.get_data() != null
 
 
 ## 화면이 트리에 들어온 뒤 한 번(_ready → 다음 틀): 새 블록 카드 → (닫으면) 튜토리얼
@@ -1155,6 +1230,16 @@ func _on_new_block_closed(_ids: PackedStringArray) -> void:
 	new_block_card = null
 	_update_shortcuts()
 	start_tutorial()
+	_keep_focus(editor.palette_view)                     # (RB-01) 카드 「알았어!」에 있던 초점이 사라졌으면(튜토리얼이 초점을 주지 않았으면) 팔레트로
+
+
+## (RB-01) 초점이 없거나(닫혀 사라진 단추에 있었음) 숨은 코치 안이면 fallback으로 — 키보드만 쓰는 아이가 길을 잃지 않게
+func _keep_focus(fallback: Control) -> void:
+	if not is_inside_tree() or fallback == null or not fallback.is_visible_in_tree():
+		return
+	var f: Control = get_viewport().gui_get_focus_owner()
+	if f == null or (coach.is_ancestor_of(f) and not coach.is_showing()):
+		fallback.grab_focus()
 
 
 ## 스테이지 tutorial[]이 있고 아직 안 봤으면 시작(한 번만 — GAME_DESIGN §8.3 ①). 시작했으면 true
@@ -1171,6 +1256,7 @@ func start_tutorial() -> bool:
 func _on_tutorial_finished(_skipped: bool) -> void:
 	if _services != null and _services.progression != null:
 		_services.progression.mark_seen(&"tip", TutorialDirector.seen_id(_stage_id()))
+	_keep_focus(editor.palette_view)
 
 
 func _mark_tutorial_cells(cells: Array[Vector2i]) -> void:
@@ -1190,15 +1276,27 @@ func _maybe_step_tip() -> void:
 		return
 	_step_tip_open = true
 	coach.set_reduce_motion(_reduce_motion)
-	coach.show_step("core.editor.coach.step_first", control_bar.step_button, true)
+	coach.show_step("core.editor.coach.step_first", control_bar.step_button, true, func() -> Control: return control_bar.step_button)
 	if _services != null and _services.progression != null:
 		_services.progression.mark_seen(&"tip", STEP_TIP_ID)
 
 
 func _on_coach_next() -> void:
 	if _step_tip_open and not tutorial.is_active():
-		_step_tip_open = false
-		coach.hide_coach()
+		_close_step_tip()
+
+
+## (P4-FP RB-02) 「⏭ 건너뛰기」: 튜토리얼이면 TutorialDirector가 받는다(start 때 연결), 한 단계 첫 말풍선이면 [다음]과 같게 닫는다
+func _on_coach_skip() -> void:
+	if _step_tip_open and not tutorial.is_active():
+		_close_step_tip()
+
+
+## 한 단계 첫 말풍선 닫기(기록은 띄울 때 남겼다) — 초점은 한 단계 단추로(키보드로 이어서 한 단계)
+func _close_step_tip() -> void:
+	_step_tip_open = false
+	coach.hide_coach()
+	_keep_focus(control_bar.step_button)
 
 
 func is_step_tip_open() -> bool:

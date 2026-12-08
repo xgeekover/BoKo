@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## (P4-R — 계획 ID 없음) 새 퍼즐 위 화면의 **headless 배치 판정**(UX-A01·A02·A03·A06 규칙을 그대로 — tools/development/ui_check.gd · 창 시험 clip_problems):
-## 보상 화면(값이 많은 꼴 · 적은 꼴) · 미션 패널(offer · review) · 새 블록 카드(블록 둘) · 코치 말풍선(대상 있음) × 언어 ko·en·xx × 글자 크기 normal·large ×
+## 보상 화면(값이 많은 꼴 · 적은 꼴) · 미션 패널(offer · review) · 새 블록 카드(블록 둘 · 설명 하나 · 설명 붙은 여섯 — P4-FP) · 코치 말풍선(대상 있음) × 언어 ko·en·xx × 글자 크기 normal·large ×
 ## 창 Compact 1280×720 · Regular 1920×1080(UIManager.window_size_override — D-036 배율). 판정: 누를 것 ≥ 64×64(편집기 보조 48) · 사이 ≥ 12 · 겹침 0 ·
 ## 넘겨 볼 수 없는 곳에 다 가려진 누를 것 0 · 보이는 글·단추가 화면 안 · 글 넘침 0 · 주 행동 하나(코치 말풍선 = [다음] 하나).
 ## 그림(창) 판정은 P4-U가 화면 표에 올리면 UX-A03 창 시험(tests/ui)이 같은 규칙으로 본다 — 이 suite는 그 전에 잡는 headless 몫.
@@ -75,6 +75,9 @@ func _cases() -> Array:
 		["mission_empty_args", _scene.bind("res://presentation/hud/mission_panel.tscn", {})],
 		["new_block_two", _scene.bind("res://presentation/editor/new_block_card.tscn", {"block_ids": ["turn_left", "turn_right"], "stage_id": S02})],
 		["new_block_desc", _scene.bind("res://presentation/editor/new_block_card.tscn", {"block_id": "repeat_times", "stage_id": &"nomodule"})],
+		# (P4-FP N-FP07) 처음 보는 블록이 여럿(견본 engine_lab s01 팔레트 6 — 스테이지 문장 없음 = 블록마다 설명): 「알았어!」가 화면 밖으로 밀리지 않는다
+		["new_block_six", _scene.bind("res://presentation/editor/new_block_card.tscn", {"block_ids": ["move_forward", "turn_left", "turn_right",
+				"jump", "wait", "interact"], "stage_id": &"nomodule"})],
 		["coach_step", _coach],
 	]
 
@@ -143,5 +146,5 @@ func test_new_puzzle_overlays_fit_every_combination() -> void:
 					node.queue_free()
 					await _sh.frames(1)
 	print("OVERLAYS_FIT judged=%d" % judged[0])
-	assert_int(judged[0]).is_equal(SIZES.size() * TEXT_SIZES.size() * LANGS.size() * 9)
+	assert_int(judged[0]).is_equal(SIZES.size() * TEXT_SIZES.size() * LANGS.size() * 10)
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 40)))]).is_empty()

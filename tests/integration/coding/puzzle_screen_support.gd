@@ -33,8 +33,11 @@ func open(p_suite: Node, overrides: Dictionary = {}) -> void:
 	await sh.open(suite, o)
 
 
-## 시험 씬 → T7 → 퍼즐 화면(실제 SceneManager PUZZLE 경로). program이 있으면 편집 원본에 넣는다(편집 연산 — 공개 길). 성공 = true
+## 시험 씬 → T7 → 퍼즐 화면(실제 SceneManager PUZZLE 경로). program이 있으면 편집 원본에 넣는다(편집 연산 — 공개 길). 성공 = true.
+## (P4-FP RB-03 — Q-R1 되돌림, Queen D-086) 안내(새 블록 카드·튜토리얼·한 단계 첫 말풍선)는 본 기록만으로 뜬다 — 이 도우미의 ES 시험은 "그 블록·안내를
+## 이미 본 아이"라 들어가기 전에 제품이 안내를 닫을 때 남기는 같은 기록을 남긴다(mark_guides_seen). 안내 자체는 tests/integration/ui의 P4 코치 시험이 본다
 func enter(stage_id: StringName, program: Dictionary = {}) -> bool:
+	mark_guides_seen(sh, stage_id)
 	var game: GameManager = sh.services.game
 	if not game.open_test_scene(ShellFixture.TEST_SCENE).ok:
 		return false
@@ -54,6 +57,19 @@ func enter(stage_id: StringName, program: Dictionary = {}) -> bool:
 
 func services() -> AppServices:
 	return sh.services
+
+
+## 그 스테이지의 안내를 이미 본 아이: 팔레트 블록 전부 · "tutorial:<stage_id>" · 한 단계 첫 말풍선(ProgressionService.mark_seen — 저장 ui_state)
+static func mark_guides_seen(shell: ShellFixture, stage_id: StringName) -> void:
+	var prog: ProgressionService = shell.services.progression
+	var st: StageDefinition = shell.services.worlds.get_stage(stage_id) if shell.services.worlds != null else null
+	if st != null:
+		var pal: Result = PaletteSpec.from_dict(st.palette)
+		if pal.ok:
+			for b: StringName in (pal.value as PaletteSpec).blocks:
+				prog.mark_seen(&"block", b)
+	prog.mark_seen(&"tip", TutorialDirector.seen_id(stage_id))
+	prog.mark_seen(&"tip", CodingEditorScreen.STEP_TIP_ID)
 
 
 func session() -> StageSession:

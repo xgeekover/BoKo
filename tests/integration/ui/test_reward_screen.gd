@@ -108,7 +108,7 @@ func test_zero_values_hide_their_cards() -> void:
 	assert_str(String(screen.get_shown()["try"])).is_empty()         # ★3 — 도전 제안 없음
 
 
-## 별 기준 문장 = StarRater와 같은 값: ★★ "블록 8개 이하"(par 6 + 여유 2 — StarRater로 잼) · ★★★ "블록 6개·걸음 6번 이하" · 블록/걸음 vs 기준 ·
+## 별 기준 문장 = StarRater와 같은 값: ★★ "블록 8개까지"(par 6 + 여유 2 — StarRater로 잼) · ★★★ "블록 6개·걸음 6번까지" · 블록/걸음 vs 기준 ·
 ## 과정 격려(다시 시도) · 도전 제안(블록 2개 줄이면)
 func test_star_criteria_stats_praise_and_try_line() -> void:
 	var st: StageDefinition = _sh.services.worlds.get_stage(S03)
@@ -158,7 +158,9 @@ func test_level_new_world_and_primary_action() -> void:
 	screen.finish_animation()
 	var shown: Dictionary = screen.get_shown()
 	assert_int(int(shown["level"])).is_equal(3)
-	assert_object(screen.find_child("NewWorld", true, false)).is_not_null()
+	assert_object(screen.find_child("NewWorldNote", true, false)).is_not_null()                 # 새 섬 한 줄(CR-I2-3 — 단추와 다른 이름)
+	for n: Node in screen.find_children("NewWorld", "", true, false):
+		assert_bool(n is Button).override_failure_message("a non-button node is named NewWorld: %s" % n.get_class()).is_true()
 	var map_ok: bool = SceneManager.has_destination(Route.Kind.WORLD_MAP)
 	var hub_ok: bool = SceneManager.has_destination(Route.Kind.HUB) and map_ok
 	var want: String = "new_world" if map_ok else ("mission_end" if hub_ok else "retry")   # s02 = m01 마지막
@@ -171,7 +173,7 @@ func test_level_new_world_and_primary_action() -> void:
 	assert_bool((shown["actions"] as Array).has("retry")).is_true()
 
 
-## 미션 가운데 스테이지(s03 → s04가 같은 미션)의 주 행동 = 다음 단계
+## 미션 가운데 스테이지(s03 → s04가 같은 미션)의 주 행동 = 다음으로(다음 스테이지)
 func test_next_stage_is_primary_inside_a_mission() -> void:
 	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(25, 35, 0)})
 	assert_str(String(screen.get_shown()["primary"])).is_equal("next")
@@ -194,3 +196,75 @@ func test_retry_closes_and_asks_dismiss() -> void:
 	retry.pressed.emit()
 	await _sh.frames(2)
 	assert_bool(is_instance_valid(screen) and screen.is_inside_tree()).is_true()     # UIManager 밖에서 열었으니 닫기는 UIManager 몫(close_modal) — 남는다
+
+
+# ------------------------------------------------------------------ (P4-FP 단계 6) 그려진 값 — R-β 변이 R10·R11·R12·R30 · CR-I2-3
+
+## 그 노드 아래 보이는 글 전부(그려지는 글 — 자동 번역 라벨은 번역한 글, LocText는 이미 번역해 넣은 글)
+static func _texts(n: Node) -> Array:
+	var out: Array = []
+	var labels: Array[Node] = n.find_children("*", "Label", true, false)
+	if n is Label:
+		labels.append(n)
+	for c: Node in labels:
+		var l := c as Label
+		if l.is_visible_in_tree():
+			out.append(l.atr(l.text) if l.can_auto_translate() else l.text)
+	return out
+
+
+## R10 🌱 끈기 줄의 그려진 글 = 받은 끈기 값("끈기 +5") — XP 합계(+25)가 아니다
+func test_r10_persistence_line_draws_the_persistence_value() -> void:
+	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 2, 8, 9), "grant": _grant(15, 25, 5)})
+	screen.finish_animation()
+	var row: Node = screen.find_child("Persistence", true, false)
+	assert_object(row).is_not_null()
+	var texts: Array = _texts(row)
+	assert_array(texts).override_failure_message("persistence row draws %s" % str(texts)).contains([tr("core.ui.reward.persist").format({"n": 5})])
+	assert_bool(texts.has(tr("core.ui.reward.persist").format({"n": 25}))).is_false()
+
+
+## R11 블록·걸음 = 기준이면 ✓ 그림(Stats/Blocks/Ok · Steps/Ok) · 기준 + 1이면 없음 — 글 "블록 6 / 기준 6"도 그 값
+func test_r11_check_mark_at_par_and_not_above() -> void:
+	var st: StageDefinition = _sh.services.worlds.get_stage(S03)
+	var at_par: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, st.par_blocks(), st.par_commands()), "grant": _grant(5, 5, 0)})
+	at_par.finish_animation()
+	var blocks: Node = at_par.find_child("Stats", true, false).find_child("Blocks", false, false)
+	assert_object(blocks.find_child("Ok", false, false)).override_failure_message("no ✓ when blocks == par").is_not_null()
+	assert_object(at_par.find_child("Stats", true, false).find_child("Steps", false, false).find_child("Ok", false, false)).is_not_null()
+	assert_array(_texts(blocks)).contains([tr("core.ui.banner.reward_blocks").format({"used": st.par_blocks(), "par": st.par_blocks()})])
+	var over: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 2, st.par_blocks() + 1, st.par_commands() + 1), "grant": _grant(5, 5, 0)})
+	over.finish_animation()
+	assert_object(over.find_child("Stats", true, false).find_child("Blocks", false, false).find_child("Ok", false, false)).is_null()
+	assert_object(over.find_child("Stats", true, false).find_child("Steps", false, false).find_child("Ok", false, false)).is_null()
+
+
+## R12 레벨이 안 오르면(2 → 2) 레벨 줄을 그리지 않는다(노드·글 없음) · 오르면(2 → 3) "레벨 3!"
+func test_r12_level_line_only_on_level_up() -> void:
+	var same: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(15, 25, 0)})
+	same.finish_animation()
+	assert_object(same.find_child("Level", true, false)).override_failure_message("level line drawn without a level up").is_null()
+	assert_bool(_texts(same).has(tr("core.ui.reward.level").format({"n": 2}))).is_false()
+	var g: RewardGrant = _grant(15, 25, 0)
+	g.level_after = 3
+	var up: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": g})
+	up.finish_animation()
+	assert_object(up.find_child("Level", true, false)).is_not_null()
+	assert_array(_texts(up.find_child("Level", true, false))).contains([tr("core.ui.reward.level").format({"n": 3})])
+
+
+## R30 정의가 있는 꾸미기(W1 cos_hat_leaf — 모듈 카탈로그)는 카드를 그린다(이름 = 그 꾸미기 이름 문장) · 정의 없는 Core 꾸미기는 안 그린다(대조)
+func test_r30_defined_cosmetic_card_is_drawn() -> void:
+	var leaf: StringName = &"adventure_island.cos_hat_leaf"
+	var cd: CosmeticDefinition = _sh.services.worlds.get_cosmetic(leaf)
+	assert_object(cd).override_failure_message("W1 cosmetic is not registered").is_not_null()
+	var g: RewardGrant = _grant(15, 25, 0)
+	g.items = PackedStringArray([String(leaf), "core.cos_level5_hat"])
+	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": g})
+	screen.finish_animation()
+	var card: Node = screen.find_child("Item_adventure_island_cos_hat_leaf", true, false)
+	assert_object(card).override_failure_message("a defined cosmetic was not drawn").is_not_null()
+	assert_array(_texts(card)).contains([tr(cd.name_key)])
+	assert_object(screen.find_child("Item_core_cos_level5_hat", true, false)).is_null()
+	assert_array(screen.get_shown()["items"] as Array).contains_exactly([String(leaf)])
+	assert_array(Array(screen.undrawn_rewards())).contains_exactly(["core.cos_level5_hat"])

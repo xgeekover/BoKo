@@ -72,4 +72,8 @@ func test_entity_view_body_uses_primary_generator() -> void:
 		var meshes: Array = []
 		for n: Node in ev.find_children("*", "MeshInstance3D", true, false):
 			meshes.append((n as MeshInstance3D).mesh)
-		assert_bool(meshes.has(lib.build_mesh(gen))).override_failure_message(String(type)).is_true()
+		var want: Array = [lib.build_mesh(gen)]
+		if type == &"gem":                                   # (P4-FP CR-FH-1) 보석 = 그 메시를 나눈 둥지·결정·손 말풍선(EntityView.gem_parts — 같은 캐시 메시에서)
+			want = EntityView.gem_parts(lib.build_mesh(gen)).values()
+		assert_bool(want.all(func(m: Variant) -> bool: return m == null or meshes.has(m))).override_failure_message(String(type)).is_true()
+		assert_bool(want.any(func(m: Variant) -> bool: return m != null)).override_failure_message(String(type)).is_true()

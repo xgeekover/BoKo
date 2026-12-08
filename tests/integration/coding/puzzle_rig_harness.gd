@@ -120,7 +120,10 @@ func _on_route_requested(route: Route) -> void:
 
 
 ## 실제 퍼즐 화면 + 그 3D 호스트 안 PuzzleStage(SceneManager S5 순서). size = 화면 논리 크기(1280×720 = Compact — headless 창 안)
+## (P4-FP RB-03 — Q-R1 되돌림, Queen D-086) 안내(새 블록 카드·튜토리얼·한 단계 첫 말풍선)는 본 기록만으로 뜬다 — 이 하네스의 시험은 "그 블록·안내를
+## 이미 본 아이"라 화면을 붙이기 전에 제품이 안내를 닫을 때 남기는 같은 기록(ProgressionService.mark_seen)을 남긴다(안내 자체는 P4 코치 시험이 본다)
 func mount_screen(rig: CharacterRig = null, size: Vector2 = Vector2(1280.0, 720.0)) -> CodingEditorScreen:
+	_mark_guides_seen()
 	screen = (load(SCREEN_SCENE) as PackedScene).instantiate() as CodingEditorScreen
 	screen.setup(services, {"session": session})
 	_parent.add_child(screen)
@@ -249,3 +252,14 @@ func _set_program(program: Dictionary) -> void:
 		at.index = i
 		pm.apply(EditOp.insert_node(n.to_dict(), at))
 		i += 1
+
+
+func _mark_guides_seen() -> void:
+	if services == null or services.progression == null or session == null or session.stage == null:
+		return
+	var pal: PaletteSpec = session.get_palette()
+	if pal != null:
+		for b: StringName in pal.blocks:
+			services.progression.mark_seen(&"block", b)
+	services.progression.mark_seen(&"tip", TutorialDirector.seen_id(session.stage.stage_id))
+	services.progression.mark_seen(&"tip", CodingEditorScreen.STEP_TIP_ID)

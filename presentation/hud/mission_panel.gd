@@ -12,7 +12,8 @@ extends Control
 ##   배우는 것 = learning.objectives 제목(최대 2).
 ## 단추: offer = [나중에](닫기) · [시작! ▶](주 행동 — 처음이면 MissionService.accept(mission) → GameManager.enter_stage(stage)). 잠긴 미션
 ##   (state locked)은 시작 비활성 + "아직 열리지 않았어." · review = [계속하기 ▶] 하나(닫기 — 실행 일시정지는 퍼즐 화면이 열 때 걸고, 자동 재개하지
-##   않는다 §6.13). 오른쪽 위 ✕(아이콘만 허용 목록 — 닫기) · Esc = 닫기.
+##   않는다 §6.13). 오른쪽 위 ✕(아이콘만 허용 목록 — 닫기) · Esc = 닫기. 초점 = 주 행동, 「시작!」이 비활성이면 「나중에」(P4-FP RB-08 — FH 몫 지적,
+##   파일 소유가 FP라 FP가 고침).
 
 const MODAL_W: float = 1040.0
 const FACE_PX: float = 160.0
@@ -86,6 +87,10 @@ func _ready() -> void:
 		return
 	if _primary != null and not _primary.disabled:
 		_primary.grab_focus()
+	else:
+		var later: Button = find_child("Later", true, false) as Button   # (P4-FP RB-08) 「시작!」이 비활성(잠김·다음 없음)이면 「나중에」에 초점 — Tab·Enter가 일한다
+		if later != null:
+			later.grab_focus()
 	_clamp_body.call_deferred()
 
 

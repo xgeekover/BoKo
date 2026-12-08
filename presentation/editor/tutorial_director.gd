@@ -5,7 +5,8 @@ extends Node
 ## 단계 = {step_id, text_key, highlight {ui, cells}, advance_on}. advance_on = tap(말풍선 [다음]) · block_added(블록 수가 늘었다) · run_started ·
 ##   run_finished(실행이 끝났다 — 성공·실패 무관) · stage_succeeded(성공 판정). 마지막 단계가 넘어가면 끝(finished(false)), 건너뛰기 = finished(true).
 ## 대상(highlight.ui) = 화면이 주는 해석기(resolver: String → Control — CodingEditorScreen.coach_target). 모르는 값·화면에 없는 대상 = 강조 없이 말풍선만
-##   (§5.12). highlight.cells = 보드 별빛 고리(cell_marker: Array[Vector2i] → void — BoardOverlay marks).
+##   (§5.12). highlight.cells = 보드 별빛 고리(cell_marker: Array[Vector2i] → void — BoardOverlay marks). (P4-FP CR-I2-1) 코치에 해석기를 그 값에 묶어
+##   넘긴다 — 창 크기·언어가 바뀌어 대상(팔레트 타일 등)을 다시 만들면 코치가 다시 찾는다.
 ## **Q-P4-16**: 지금 단계가 run_finished를 기다리는 동안에는 그 실행이 실패로 끝나도 실패 패널을 띄우지 않는다 — suppresses_failure()(화면이 본다).
 ## 한 번만(GAME_DESIGN §8.3 ①): 끝나거나 건너뛰면 ProgressionService.mark_seen(&"tip", "tutorial:<stage_id>") — 화면은 seen이면 시작하지 않는다.
 
@@ -13,6 +14,14 @@ signal finished(skipped: bool)
 signal step_changed(index: int)
 
 const EVENTS: Array[StringName] = [&"tap", &"block_added", &"run_started", &"run_finished", &"stage_succeeded"]
+## (P4-FP) 사건 → 그 사건을 일으키는 대상 이름(§5.12 값): 구멍 밖이면 코치가 작은 구멍으로 밝혀 누를 수 있게 한다(구멍만 누를 수 있으면
+## W1 s02 t3 "앞으로 두 칸 더 붙이고 [실행]!"(구멍 = 타일 · 기다림 = 실행 시작)에서 실행 단추가 어둠 밑이라 마우스·키보드로 못 넘어간다)
+const ACTION_TARGETS: Dictionary = {
+	&"block_added": ["palette"],
+	&"run_started": ["run_button"],
+	&"run_finished": ["run_button"],
+	&"stage_succeeded": ["run_button"],
+}
 const SEEN_PREFIX: String = "tutorial:"
 
 var _steps: Array[Dictionary] = []
@@ -107,11 +116,20 @@ func _show(i: int) -> void:
 				if c is Array and (c as Array).size() == 2:
 					cells.append(Vector2i(int((c as Array)[0]), int((c as Array)[1])))
 	var target: Control = null
+	var finder := Callable()
 	if not ui.is_empty() and _resolver.is_valid():
 		target = _resolver.call(ui) as Control
+		finder = _resolver.bind(ui)                      # (P4-FP CR-I2-1) 창 크기·언어로 대상을 다시 만들면 코치가 이것으로 다시 찾는다
 	if _cell_marker.is_valid():
 		_cell_marker.call(cells)
-	_overlay.show_step(String(st.get("text_key", "")), target, StringName(String(st.get("advance_on", ""))) == &"tap")
+	var event: StringName = StringName(String(st.get("advance_on", "")))
+	var actions: Array[Control] = []
+	if _resolver.is_valid():
+		for name_v: Variant in ACTION_TARGETS.get(event, []):
+			var a: Control = _resolver.call(String(name_v)) as Control
+			if a != null:
+				actions.append(a)
+	_overlay.show_step(String(st.get("text_key", "")), target, event == &"tap", finder, actions)
 	step_changed.emit(i)
 
 

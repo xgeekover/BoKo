@@ -17,6 +17,9 @@ extends Control
 ##   **주 행동**. 미션의 마지막 스테이지면 주 행동 = [🏝 섬으로](next_stage — NPC 완료 대사로) · 새 월드가 열렸으면 주 행동 = [🗺 새 섬 보기](leave_stage(WORLD_MAP)).
 ##   허브로 가는 단추는 그 목적지 화면이 있을 때만(일시정지 메뉴와 같은 규칙 — SceneManager.has_destination, D-061).
 ## 입력: 연출 중 클릭(0.5 s 뒤부터) = 남은 연출 바로 끝 · Enter = 주 행동(초점) · Esc = 모달만 닫고 퍼즐로(dismiss_result — 잃는 것 없음).
+##   **(P4-FP RB-10)** Enter·Space(ui_accept)에도 같은 0.5 s 지킴이: 열린 지 0.5 s 안 = 무시(실행 단추를 Enter로 누르던 손이 보상을 못 보고 넘어가지 않게) ·
+##   그 뒤 연출 중 = 남은 연출 끝내기(마우스 규칙과 같음) · 연출이 끝난 뒤 = 초점 단추(주 행동). "아무 곳 클릭"이 되게 바탕 어둠은 누름을 이 화면으로 넘긴다.
+##   (CR-I2-3) 새 섬 한 줄 이름 = NewWorldNote — 단추 Buttons/NewWorld와 이름이 겹치지 않게(이름으로 찾는 도구).
 ## 움직임 줄이기(accessibility.reduce_motion — UX-R20) = 별·카운트업 없이 값 바로.
 
 const STAR_SEC: float = 0.4
@@ -118,6 +121,11 @@ func is_animating() -> bool:
 	return _animating
 
 
+## 열린 지 몇 초(지킴이 SKIP_AFTER_SEC 판단 — 시험·진단)
+func opened_for_sec() -> float:
+	return _now() - _opened_at
+
+
 ## 남은 연출(별 채움·카운트업)을 바로 끝낸다
 func finish_animation() -> void:
 	if _tween != null and _tween.is_valid():
@@ -153,6 +161,20 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## (P4-FP RB-10) Enter·Space(ui_accept) 0.5 s 지킴이 — 초점 단추보다 먼저 본다(_input). 맨 위 화면일 때만
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.is_action(&"ui_accept", true) or not is_visible_in_tree():
+		return
+	if _ui != null and _ui.get_top_screen() != self:
+		return
+	if opened_for_sec() < SKIP_AFTER_SEC:
+		get_viewport().set_input_as_handled()                   # 열리자마자 들어온 Enter·Space(누르던 손) — 아무것도 안 함
+	elif _animating:
+		if event.is_pressed():
+			finish_animation()                                  # 연출 중 첫 Enter = 연출 끝내기(주 행동 아님)
+		get_viewport().set_input_as_handled()
+
+
 # ------------------------------------------------------------------ 조립
 
 ## 조립(트리에 들어온 뒤 한 번 — 논리 화면으로 Regular·Compact를 고른다: WF-09 모달 1200 / 1040, 별 120 / 72, 카드 260×120 / 220×96).
@@ -165,7 +187,9 @@ func _build() -> void:
 	UiBuild.full_rect(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mode: String = _mode()
-	add_child(UiBuild.dim())
+	var dim: ColorRect = UiBuild.dim()
+	dim.mouse_filter = Control.MOUSE_FILTER_PASS              # (RB-10) 바탕 누름도 이 화면 _gui_input으로(연출 끝내기) — 화면 루트가 아래로는 막는다
+	add_child(dim)
 	var card := PanelContainer.new()
 	_modal_card = card
 	card.name = "Card"
@@ -330,7 +354,7 @@ func _note_lines() -> Array[Control]:
 	if not praise.is_empty():
 		out.append(_line("Praise", praise))
 	if _new_world():
-		out.append(_line("NewWorld", "core.ui.banner.reward_new_world"))
+		out.append(_line("NewWorldNote", "core.ui.banner.reward_new_world"))   # (CR-I2-3) 단추 NewWorld와 다른 이름
 	return out
 
 

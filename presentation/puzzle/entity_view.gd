@@ -7,7 +7,10 @@ extends Node3D
 ## conveyor on/off·device off/on(등 밝기) · npc idle/served(리그 동작) · timed_platform solid/gone(구름 부풂/흩어짐 0.25 s — UI_UX_SPEC §6.15) ·
 ## (P4-W) npc 겉모습 = rig_factory.create_npc(params.npc_id) — 팩토리에 건 월드 NPC 겉모습 표(world.json `npcs[]` rig·appearance 몸 색·액세서리 —
 ##   RigFactory.set_npc_looks)를 따른다. 표가 없거나 그 NPC가 없으면 예전처럼 NPC_RIG_KEY 기본 모습 ·
-## 수집형 present → 집으면(collected) 위로 떠오르며 작아져 사라짐.
+## 수집형 present → 집으면(collected) 위로 떠오르며 작아져 사라짐. **(P4-FP CR-FH-1 — Queen D-088) 보석**은 둥지(덤불·받침대 — P4-FH RB-14 ·
+##   GAME_DESIGN R2-013)에 박힌 결정 + 손 말풍선이라, 주우면 **결정과 손 말풍선(들어 올리는 몫 `GemLift`)만** 날아가고 둥지(`piece_gem`)는 칸에 남는다.
+##   생성기(LowPolyPuzzle.piece_gem — FH)는 한 메시라 여기서 정점 색으로 나눈다(결정 = GEM_COLOR 두 색 · 말풍선 = HAND_CUE 세 색 · 나머지 = 둥지) —
+##   나눌 수 없으면(생성기가 바뀜) 예전처럼 통째로(시험 test_fp_gem_collect가 잡는다).
 ## 시간: 상태 바꾸기 트윈은 BoardPresenter가 준 Tween 안에 넣는다(한 명령 = Tween 하나, LIM-T6 안 — BoardPresenter 계획표).
 ## (P3-J — 움직임 줄이기 reduce_motion, UX-R20·UI_UX_SPEC §6.15·§7.7 · R-β B6) 구름 부풂·흩어짐 = 박자 시작에 즉시 바뀜, 상태 튐(1.15배)·
 ##   등 맥박(1.4배)·반응 튐(1.12배) 없음, 수집 = 떠오르지 않고 박자 끝에 사라짐. 소개 반짝임 = 크기 튐 대신 고정 테두리 강조(tween_highlight).
@@ -40,6 +43,7 @@ var _rig: CharacterRig = null        # npc
 var _lamp_on: StandardMaterial3D = null
 var _lamp_off: StandardMaterial3D = null
 var _ring: MeshInstance3D = null     # 고정 테두리 강조(움직임 줄이기 소개 반짝임 — tween_highlight)
+var _lift: Node3D = null             # (CR-FH-1) 보석의 들어 올리는 몫(결정 + 손 말풍선) — 주우면 이것만 날아간다. 없으면 통째
 
 
 ## entity = 스냅숏 엔티티 사전 또는 스테이지 배치(id·type·cell·state·params) — cell은 Vector2i 또는 [x, z]
@@ -56,7 +60,9 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 	_lamp_off = _flat_material(LowPolyPuzzle.DEVICE_LAMP.darkened(0.6), false)
 	var primary: StringName = primary_generator(entity_type, params)
 	match entity_type:
-		&"gem", &"coin", &"key", &"package", &"fuel_cell":
+		&"gem":
+			_build_gem(library, primary)
+		&"coin", &"key", &"package", &"fuel_cell":
 			_mesh(_body, library, primary)
 		&"switch":
 			_mesh(_body, library, primary)
@@ -130,6 +136,11 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 	_body.scale = Vector3.ONE
 	_body.position = Vector3.ZERO
 	visible = true
+	if _lift != null:                                       # (CR-FH-1) 보석: 둥지는 늘 · 결정·말풍선은 줍기 전에만
+		_lift.position = Vector3.ZERO
+		_lift.scale = Vector3.ONE
+		_lift.visible = not collected
+		return
 	if COLLECTIBLES.has(entity_type) and collected:
 		visible = false
 		return
@@ -194,12 +205,14 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 ## 수집(item_collected): 위로 떠오르며 작아져 사라진다
 func tween_collect(tw: Tween, delay: float, duration: float) -> void:
 	collected = true
+	var part: Node3D = _lift if _lift != null else _body     # (CR-FH-1) 보석 = 결정·말풍선만, 둥지는 남는다
+	var gone: Node3D = _lift if _lift != null else self
 	if reduce_motion:
-		tw.tween_callback(_set_visible.bind(self, false)).set_delay(delay + duration)
+		tw.tween_callback(_set_visible.bind(gone, false)).set_delay(delay + duration)
 		return
-	tw.tween_property(_body, "position", Vector3(0.0, 0.5, 0.0), duration).from(Vector3.ZERO).set_delay(delay)
-	tw.tween_property(_body, "scale", Vector3.ONE * GONE_SCALE, duration).from(Vector3.ONE).set_delay(delay)
-	tw.tween_callback(_set_visible.bind(self, false)).set_delay(delay + duration)
+	tw.tween_property(part, "position", Vector3(0.0, 0.5, 0.0), duration).from(Vector3.ZERO).set_delay(delay)
+	tw.tween_property(part, "scale", Vector3.ONE * GONE_SCALE, duration).from(Vector3.ONE).set_delay(delay)
+	tw.tween_callback(_set_visible.bind(gone, false)).set_delay(delay + duration)
 
 
 ## NPC 말하기·받기 등 반응(리그 interact) — NPC가 아니면 살짝 튐
@@ -267,6 +280,85 @@ func _default_state() -> String:
 		&"timed_platform":
 			return "solid"
 	return "present"
+
+
+## (CR-FH-1) 보석 = 둥지 메시(이름 = 생성기 `piece_gem`) + GemLift(결정 · 손 말풍선 메시). 나눌 수 없으면 통째 한 메시(예전)
+func _build_gem(library: ProceduralAssetLibrary, generator: StringName) -> void:
+	var parts: Dictionary = gem_parts(library.build_mesh(generator))
+	if parts.is_empty():
+		_mesh(_body, library, generator)
+		return
+	var nest := MeshInstance3D.new()
+	nest.name = String(generator)
+	nest.mesh = parts["nest"]
+	_body.add_child(nest)
+	_lift = Node3D.new()
+	_lift.name = "GemLift"
+	_body.add_child(_lift)
+	for key: String in ["crystal", "cue"]:
+		if parts[key] != null:
+			var mi := MeshInstance3D.new()
+			mi.name = "Gem" + key.capitalize()
+			mi.mesh = parts[key]
+			_lift.add_child(mi)
+
+
+## 보석 메시(LowPolyPuzzle.piece_gem — 한 표면, 색인 없는 삼각형, 정점 색)를 정점 색으로 셋으로: {crystal, cue, nest}(ArrayMesh — 같은 재질).
+## 결정 = GEM_COLOR · GEM_COLOR.darkened(0.2) · 손 말풍선 = HAND_CUE_EDGE·BUBBLE·HAND · 그 밖 = 둥지. 결정이나 둥지가 비면 {}(나누지 않음).
+## 같은 메시(라이브러리 캐시)는 한 번만 나눈다(메시 메타에 둔다)
+static func gem_parts(mesh: ArrayMesh) -> Dictionary:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return {}
+	if mesh.has_meta(&"gem_parts"):
+		return mesh.get_meta(&"gem_parts")
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var idx: Variant = arrays[Mesh.ARRAY_INDEX]
+	if (idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty()) or not (arrays[Mesh.ARRAY_COLOR] is PackedColorArray):
+		return {}
+	var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var nor: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var col: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var crystal_cols: Array[Color] = [LowPolyPuzzle.GEM_COLOR, LowPolyPuzzle.GEM_COLOR.darkened(0.2)]
+	var cue_cols: Array[Color] = [LowPolyPuzzle.HAND_CUE_EDGE, LowPolyPuzzle.HAND_CUE_BUBBLE, LowPolyPuzzle.HAND_CUE_HAND]
+	var tris: Dictionary = {"crystal": [] as Array[int], "cue": [] as Array[int], "nest": [] as Array[int]}   # 부분 → 삼각형 번호
+	for t: int in range(int(pos.size() / 3.0)):
+		var c: Color = col[t * 3]
+		var key: String = "crystal" if _color_in(c, crystal_cols) else ("cue" if _color_in(c, cue_cols) else "nest")
+		(tris[key] as Array[int]).append(t)
+	if (tris["crystal"] as Array[int]).is_empty() or (tris["nest"] as Array[int]).is_empty():
+		return {}
+	var parts: Dictionary = {}
+	for key2: String in ["crystal", "cue", "nest"]:
+		var list: Array[int] = tris[key2]
+		if list.is_empty():
+			parts[key2] = null
+			continue
+		var p2 := PackedVector3Array()
+		var n2 := PackedVector3Array()
+		var c2 := PackedColorArray()
+		for t2: int in list:
+			for k: int in range(3):
+				p2.append(pos[t2 * 3 + k])
+				n2.append(nor[t2 * 3 + k])
+				c2.append(col[t2 * 3 + k])
+		var a: Array = []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = p2
+		a[Mesh.ARRAY_NORMAL] = n2
+		a[Mesh.ARRAY_COLOR] = c2
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.surface_set_material(0, mesh.surface_get_material(0))
+		parts[key2] = m
+	mesh.set_meta(&"gem_parts", parts)
+	return parts
+
+
+static func _color_in(c: Color, colors: Array[Color]) -> bool:
+	for s2: Color in colors:
+		if absf(c.r - s2.r) < 0.004 and absf(c.g - s2.g) < 0.004 and absf(c.b - s2.b) < 0.004:
+			return true
+	return false
 
 
 func _mesh(parent: Node3D, library: ProceduralAssetLibrary, generator: StringName) -> MeshInstance3D:
