@@ -43,6 +43,7 @@ const MODALS: Dictionary = {
 	&"reward": "res://presentation/menus/reward/reward_screen.tscn",           # P4 #7 WF-09 · args {stage_id} — P4-R
 	&"dialogue": "res://presentation/hud/dialogue_box.tscn",                   # P4 #15 WF-04 · args {npc_id, line_keys, mission_id} — P4-H
 	&"cutscene": "res://presentation/hud/cutscene_overlay.tscn",               # P4 #20 WF-01 §3 · args {world_id, script_id, context} — P4-H
+	# 코치 마크·새 블록 카드는 퍼즐 화면이 자식 오버레이로 띄운다(P4-R N-R05) — 여기 등록은 열거(UX-A 순회·누수 시험)용(Queen CR-R4)
 	&"coach": "res://presentation/ui/overlays/coach_overlay.tscn",             # P4 #16 WF-08 · args {stage_id} — P4-R
 	&"new_block_card": "res://presentation/editor/new_block_card.tscn",        # P4 #16 WF-08 · args {block_id, stage_id} — P4-R
 }

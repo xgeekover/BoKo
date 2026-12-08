@@ -16,6 +16,7 @@
 | D. 화면 기능 시험(ID 없음 — E-8) 6 suite | 완료 | §5 |
 | E. 등록 영향(UX-A01·A02·A06 · 첫 실행 push) 확인 · CI · 보고 | 완료 | §4 |
 | F. **CR-G1**(Queen이 P4-G 변경 요청을 넘김) — 카드 질의 · 덮개 set_transition · OFF-1 · 일시정지 단추 이름 | 완료 | §7 |
+| G. **CR-R4**(Queen) — `git merge main`(7beb81a — P4-R·M·K) + 코치 `NOTHING_TO_PRESS` | 완료(병합 aa23960 — 충돌 0) | §8 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -72,7 +73,7 @@
 
 | # | 원인 | 시험(소유) | 계획 ID | 무엇이 바뀌었나 · 제안 |
 |---|---|---|---|---|
-| ① | 화면 표 열거 — H·R 화면이 **단계 0 스텁**(누를 것 0) | `tests/integration/ui/test_screen_hit_areas.gd` UX-A06(내 파일) — 대상 화면 explore_hud·dialogue·cutscene(**P4-H**) · mission_panel·reward·coach·new_block_card(**P4-R**) | UX-A06 | 7화면 × 2크기 × 2언어 "no pressable control". **NOTHING_TO_PRESS로 숨기지 않았다** — 소유자가 내용을 채우면 풀린다(H·R 병합 순서를 Queen이 맞춤). UX-A01·A02는 통과 |
+| ① | 화면 표 열거 — H·R 화면이 **단계 0 스텁**(누를 것 0) — **main 병합(§8) 뒤: R 넷은 내용이 들어와 풀림(코치 = NOTHING_TO_PRESS), 남은 것 = H 셋(explore_hud·dialogue·cutscene)** | `tests/integration/ui/test_screen_hit_areas.gd` UX-A06(내 파일) — 대상 화면 explore_hud·dialogue·cutscene(**P4-H**) · mission_panel·reward·coach·new_block_card(**P4-R**) | UX-A06 | 7화면 × 2크기 × 2언어 "no pressable control". **NOTHING_TO_PRESS로 숨기지 않았다** — 소유자가 내용을 채우면 풀린다(H·R 병합 순서를 Queen이 맞춤). UX-A01·A02는 통과 |
 | ② | 화면 표 열거 — 인수 표가 고정 | `tests/integration/scene/test_scene_transition_leaks.gd` `test_ui_stack_push_pop`(**P4-G**) | **LK-T05** | `screen_args[id]`·`modal_args[id]`에 새 ID가 없어 런타임 오류 → `.get(id, {})`로(새 화면은 인수 없이 열린다 — 내 시험 `test_new_menu_screens_push_pop_without_leaks`가 P4-U 화면 20회 열고 닫기 노드·연결 누수 0 확인) |
 | ③ | **첫 실행 push가 켜짐**(SceneManager MAIN_MENU 행 `args.first_run ∧ has_screen(first_run)`) — 저장 없는 셸은 메인 메뉴 위 first_run | `tests/integration/app/test_boot_shell.gd`(**P4-G**) SD-T26 · 불러오기 안내 1회 · `test_main_menu_layout.gd` 배경 섬 · `tests/integration/scene/test_scene_transition_leaks.gd` **LK-T01**(노드 수 첫 메뉴 80 ≠ 돌아온 메뉴 56 — first_run은 돌아올 때 안 뜸) · **LK-T03**(settings_changed 구독 3 ≠ 2 — first_run 화면 구독) · `tests/integration/save/test_save_load_flow.gd` **IT-SL-02** | SD-T26 · LK-T01 · LK-T03 · IT-SL-02 | 기대가 "메인 메뉴가 맨 위". 제안(**P4-G — ShellFixture 한 곳**): `ShellFixture.open`이 기본으로 첫 실행을 건너뛴 셸을 띄우게(예: 저장에 `ui_state.tutorial_done = true`를 미리 넣거나, 부팅 뒤 맨 위 first_run이면 닫기 — 불러오기 안내가 그 위에 뜨는 SD-T 경우엔 앞쪽) + first_run을 보는 시험만 선택 인수로 켠다 |
 | ④ | 같은 원인 ③ | `tests/integration/localization/test_localization_screens.gd`(**단계 3 소유 없음** — P1-C 파일) | **IT-LO-01 · IT-LO-04** | ③의 ShellFixture 제안이면 그대로 풀린다(IT-LO-04 둘째 부팅 = 저장 없음 → first_run) |
@@ -119,3 +120,12 @@
 | 4 | 일시정지 단추 노드 이름 `ToHub`·`WorldMap`·`ToMain` 유지 | 그대로(P3 이름 — 바꾸지 않음). 새 「출발점으로」 = `Respawn`(계속하기 바로 아래) | `test_pause_p4`(목적지가 있으면 `ToHub`·`WorldMap`이 그 이름으로 있다) |
 
 - 확인 필요(G 메모와 대조 — Queen): ② 인수 꼴(G가 다른 순서·종류를 넘기면 첫 인수 Variant가 받는 범위 밖일 수 있다) · ③ G의 LK-T07이 **모달 아래**도 can_process false를 기대하면 정책이 다르다(위 이유로 push만 멈춤).
+
+## 8. CR-R4 (Queen → P4-U) — main 병합 · 코치 마크
+
+- `git merge --no-ff main`(7beb81a — P4-R 화면 넷 · P4-M CLI · P4-K) → 병합 커밋 aa23960, **충돌 0**(R은 `presentation/hud/**`·`menus/reward/**`·`ui/overlays/coach_overlay.*`·
+  `editor/**`만 — 내 파일과 겹침 없음). 병합 뒤 카탈로그 중복 키 0(내 `core.ui.mission.state.*`와 R의 `mission.json`·`reward.json` 겹침 없음).
+- `test_screen_hit_areas.gd` NOTHING_TO_PRESS += **`coach`**(근거: 퍼즐 화면이 자식 오버레이로 띄우는 강조·말풍선 — R N-R05, 단계 없이 열면 숨김).
+  UIManager 표 주석: 코치·새 블록 카드는 퍼즐 화면 자식 오버레이 — 표 등록은 열거·시험용.
+- 다시 돌림: `run_tests.sh --add res://tests/integration/ui --add res://tests/unit/localization --add …/test_uxh_check.gd` → `101 test cases | 0 errors | 1 failures`
+  = UX-A06 **explore_hud·dialogue·cutscene(P4-H 스텁)만**. R 화면(mission_panel·reward·new_block_card)은 UX-A01·A02·A06 통과.
