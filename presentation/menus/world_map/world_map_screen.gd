@@ -114,6 +114,11 @@ func get_tag(world_id: StringName) -> Button:
 	return _tags.get(world_id, null) as Button
 
 
+## (CR-G1 — P4-G IT-MR-01) 지금 화면에 보이는 섬 카드(이름표)의 world_id — 왼쪽부터(지금 쪽만, 등록 월드만 + resting)
+func get_card_world_ids() -> Array[StringName]:
+	return _page_ids()
+
+
 func get_tag_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for k: Variant in _tags.keys():

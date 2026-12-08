@@ -14,7 +14,8 @@
 | B. 월드맵(화면 + 3D + 모델) | 완료 | |
 | C. 스테이지 선택 · 첫 실행 · 메인 메뉴 P4 · 설정 P4 · 일시정지 P4 | 완료 | |
 | D. 화면 기능 시험(ID 없음 — E-8) 6 suite | 완료 | §5 |
-| E. 등록 영향(UX-A01·A02·A06 · 첫 실행 push) 확인 · CI · 보고 | 진행 중 | §4 |
+| E. 등록 영향(UX-A01·A02·A06 · 첫 실행 push) 확인 · CI · 보고 | 완료 | §4 |
+| F. **CR-G1**(Queen이 P4-G 변경 요청을 넘김) — 카드 질의 · 덮개 set_transition · OFF-1 · 일시정지 단추 이름 | 완료 | §7 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -90,6 +91,13 @@
 | `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=515 errors=0` |
 | `run_tests.sh --add test_menu_p4.gd --add test_world_map_screen.gd` | `12 test cases \| 0 errors \| 0 failures` |
 | `run_tests.sh --add test_stage_select_screen.gd …first_run…settings_p4…pause_p4` | 첫 실행 2 failures(시험 쪽 — 스택 바닥 없이 back) → 고친 뒤 stage_select `5 \| 0 failures` |
+| `BOKO_CI_PHASE=4 run_tests.sh`(네 폴더 + performance, `--ignore test_auto_p4_01`) — 962e784 + 작업 트리 | `1211 test cases \| 2 errors \| 18 failures` → §4 표(내 몫 4건은 218f8ce에서 고침) |
+| 첫 전체 실행(같은 커밋, 무시 없이) — 도중에 멈춤 | `test_auto_p4_01` e2e 깨끗한 실행 `AUTO_P4_01 RESULT: FAILED plan=p3_shell steps=0/10`(메인 메뉴 대기 60 s) — 고장 시험이 하나에 60 s씩이라 끊었다 |
+| `run_tests.sh --add res://tests/integration/ui --add …/test_core_catalogs.gd --add …/test_uxh_check.gd` — 218f8ce | `74 test cases \| 0 errors \| 1 failures` = UX-A06(스텁 7화면 — §4 ①) |
+| `run_tests.sh --windowed --add res://tests/ui/test_shell_windowed.gd` | 4개 모두 "창 실행 대기"(화면 잠김 — window_can_draw=false) |
+| `run_tests.sh --add res://tests/integration/ui --add res://tests/integration/scene --add …/test_boot_shell.gd` — CR-G1 뒤 | `74 test cases \| 1 errors \| 7 failures` = UX-A06(스텁) · LK-T01·T03·T05 · SD-T26 · 불러오기 안내(§4 ②③ — 남의 시험) — 내 시험 모두 통과 |
+| `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | 0 · 0(R2가 다시 쓴 `r2/out/text_length.json`은 되돌림) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out …` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
 
 ## 6. 변경 요청 · Queen 결정 요청
 
@@ -100,3 +108,14 @@
 | CR-U3 | 도구(`tools/development/text_limits.json` — 단계 3 소유 없음, 단계 4 P4-I) · UI_UX_SPEC §1.3(Queen) | `core.unlock.` 접두 범주(N-U01) | "한 줄 안내" 행에 `^core\\.unlock\\.` 추가 → 키를 `core.unlock.<type>`으로 되돌린다(화면 상수 `WorldMapModel.UNLOCK_KEY_PREFIX` 한 줄 + 카탈로그 9키) |
 | CR-U4 | P4-G(SceneManager WORLD_MAP 행) | 월드맵 콘텐츠 경로 | `presentation/menus/world_map/world_map_3d.tscn`(ARCHITECTURE §5.14.3 제안 그대로 — `setup(services, {})`, 그룹 `world_map_3d`). HUB = `ui.replace(&"explore_hud", {world_id})` |
 | CR-U5 | screen_tour.gd(UX-A 순회 — 단계 3 소유 없음) | 새 모달·화면이 인수 없이 열린다(`states_of`에 줄 없음) | H·R 화면이 인수 없이 열 때 비어 보이면 소유자가 `states_of`에 한 줄(예 `stage_select {world_id}`는 내 화면이 첫 월드로 대체해 필요 없음) |
+
+## 7. CR-G1 (Queen → P4-U, P4-G 변경 요청) — 메시지 꼴로 만들었다(G 메모는 아직 main에 없음 — G 가지는 읽지 않았다)
+
+| # | 요청 | 한 것 | 시험 |
+|---|---|---|---|
+| 1 | 월드맵 카드 질의 `get_card_world_ids() -> Array[StringName]`(IT-MR-01) | `WorldMapScreen.get_card_world_ids()` = 지금 쪽에 보이는 섬 카드(이름표)의 world_id, 왼쪽부터(등록 월드 + resting, 쪽당 최대 6) | `test_world_map_screen` W1·W2 = [adventure_island, robo_factory] |
+| 2 | 덮개 `set_transition(…)` | `loading_overlay.gd` `set_transition(kind: Variant, reduce_motion: Variant = null)` — kind = StringName(&"tile_flip"·&"cloud_wipe"·그 밖 = 페이드) **또는 Route**(그 `transition`), 둘째 인수 bool = 움직임 줄이기(페이드로 — UX-R20), 숫자 = 무시. `get_transition()`(&"tile_flip"·&"cloud_wipe"·&"fade") · `get_progress()`. 타일 넘김 = 120 px 칸이 대각선 차례로 세로로 뒤집혀 덮음, 구름 와이프 = 왼쪽부터 띠 + 앞머리 구름. covered·uncovered 신호·입력 막기·길이(cover/uncover duration)는 그대로 | `test_menu_p4` `test_transition_overlay_styles` |
+| 3 | 가려진 화면 처리 중지(OFF-1 — LK-T07) | UIManager `_hide_top()`: push로 덮인 화면 = 숨김 + `process_mode = DISABLED`(can_process false — 트윈·_process·타이머 정지), 다시 드러나면 원래 process_mode. **모달 아래 화면은 덮인 것으로 보지 않는다**(보상 모달 아래 퍼즐 3D가 계속 돌아야 — 모달은 이미 아래 입력만 막음) | `test_menu_p4` `test_covered_screen_stops_processing` |
+| 4 | 일시정지 단추 노드 이름 `ToHub`·`WorldMap`·`ToMain` 유지 | 그대로(P3 이름 — 바꾸지 않음). 새 「출발점으로」 = `Respawn`(계속하기 바로 아래) | `test_pause_p4`(목적지가 있으면 `ToHub`·`WorldMap`이 그 이름으로 있다) |
+
+- 확인 필요(G 메모와 대조 — Queen): ② 인수 꼴(G가 다른 순서·종류를 넘기면 첫 인수 Variant가 받는 범위 밖일 수 있다) · ③ G의 LK-T07이 **모달 아래**도 can_process false를 기대하면 정책이 다르다(위 이유로 push만 멈춤).

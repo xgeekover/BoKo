@@ -59,6 +59,7 @@ func test_map_anchor_names_match_presets() -> void:
 func test_only_registered_worlds_become_islands_with_open_and_locked_cards() -> void:
 	var screen: WorldMapScreen = _open()
 	assert_array(screen.get_tag_ids()).contains_exactly([W1, W2])   # 등록 월드 2개 — 미등록 자리 표시 없음
+	assert_array(screen.get_card_world_ids()).contains_exactly([W1, W2])   # CR-G1(P4-G IT-MR-01) — 보이는 카드 순서
 	var w1: WorldMapModel.Entry = _entry(screen, W1)
 	var w2: WorldMapModel.Entry = _entry(screen, W2)
 	assert_str(String(w1.state)).is_equal("open")

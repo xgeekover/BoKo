@@ -194,3 +194,63 @@ func test_new_menu_screens_push_pop_without_leaks() -> void:
 		ui.close_modal()
 	await frames(self, 2)
 	assert_int(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))).is_equal(base_nodes)
+
+
+## CR-G1 ③(PERFORMANCE_PLAN OFF-1 · TEST_PLAN LK-T07의 UI 몫): push로 덮인 화면은 처리를 멈추고(can_process false) 다시 드러나면 돈다.
+## 모달 아래 화면은 덮인 것이 아니다(보상 모달 아래 퍼즐 3D가 계속 돈다).
+func test_covered_screen_stops_processing() -> void:
+	_rig = open_rig(self)
+	var ui: UIManager = _rig["ui"]
+	to_main_menu(_rig["services"])
+	var menu: Control = ui.replace(&"main_menu", {})
+	await frames(self, 1)
+	assert_bool(menu.can_process()).is_true()
+	var map: Control = ui.push(&"world_map", {})
+	assert_bool(menu.can_process()).is_false()
+	assert_bool(map.can_process()).is_true()
+	var stages: Control = ui.push(&"stage_select", {})
+	assert_bool(map.can_process()).is_false()
+	ui.open_modal(&"confirm", {"title_key": "core.dialog.quit.title", "body_key": "core.dialog.quit.body",
+			"confirm_key": "core.dialog.quit.confirm", "cancel_key": "core.dialog.quit.cancel"})
+	assert_bool(stages.can_process()).is_true()                               # 모달 아래 = 덮이지 않음
+	ui.close_modal()
+	ui.pop()
+	assert_bool(map.can_process()).is_true()
+	assert_bool(map.visible).is_true()
+	ui.pop()
+	assert_bool(menu.can_process()).is_true()
+
+
+## CR-G1 ②: 전환 덮개 모양(set_transition) — 타일 넘김·구름 와이프는 진행(0 → 1)으로 덮고, 움직임 줄이기·none·모르는 값은 페이드.
+## 모양과 무관하게 다 덮인 뒤에만 covered, 걷히면 uncovered(SceneManager S1·S7 순서 불변)
+func test_transition_overlay_styles() -> void:
+	var cover: Control = (load("res://presentation/ui/overlays/loading_overlay.gd") as GDScript).new() as Control
+	add_child(cover)
+	var events: Array[String] = []
+	cover.connect(&"covered", func() -> void: events.append("covered"))
+	cover.connect(&"uncovered", func() -> void: events.append("uncovered"))
+	cover.call(&"set_transition", &"tile_flip")
+	assert_str(String(cover.call(&"get_transition"))).is_equal("tile_flip")
+	cover.call(&"cover", 0.05)
+	assert_array(events).is_empty()
+	await get_tree().create_timer(0.3).timeout
+	assert_array(events).contains_exactly(["covered"])
+	assert_float(float(cover.call(&"get_progress"))).is_equal_approx(1.0, 0.001)
+	cover.call(&"uncover", 0.05)
+	await get_tree().create_timer(0.3).timeout
+	assert_array(events).contains_exactly(["covered", "uncovered"])
+	assert_float(float(cover.call(&"get_progress"))).is_equal_approx(0.0, 0.001)
+	assert_bool(cover.visible).is_false()
+	cover.call(&"set_transition", &"cloud_wipe")
+	assert_str(String(cover.call(&"get_transition"))).is_equal("cloud_wipe")
+	var r: Route = Route.world_map()                                        # Route도 받는다(그 transition 값)
+	r.transition = &"tile_flip"
+	cover.call(&"set_transition", r)
+	assert_str(String(cover.call(&"get_transition"))).is_equal("tile_flip")
+	cover.call(&"set_transition", &"cloud_wipe", true)                      # 움직임 줄이기 = 페이드(UX-R20)
+	assert_str(String(cover.call(&"get_transition"))).is_equal("fade")
+	cover.call(&"set_transition", &"no_such_style", false)
+	assert_str(String(cover.call(&"get_transition"))).is_equal("fade")
+	cover.call(&"cover", 0.0)
+	assert_array(events).contains_exactly(["covered", "uncovered", "covered"])
+	cover.free()

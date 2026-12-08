@@ -46,6 +46,10 @@ func test_parent_box_in_puzzle_shows_objective_and_first_hint() -> void:
 	assert_str(String(ask.get_args()["question"])).is_equal("adventure_island.stage.s01.hint.1")   # 힌트 1단계(새 필드 없음)
 	assert_bool(learn.text.contains("{what}")).is_false()                     # 이름 인수가 번역돼 들어갔다
 	assert_object(menu.find_child("Respawn", true, false)).is_null()           # 퍼즐에는 출발점으로가 없다
+	# CR-G1: 떠나는 단추 노드 이름 유지(P4-G 시험이 이 이름으로 찾는다) — 섬으로 = HUB·WORLD_MAP 목적지가 둘 다 있을 때만(D-061)
+	assert_object(menu.find_child("ToMain", true, false)).is_not_null()
+	var has_hub: bool = SceneManager.has_destination(Route.Kind.HUB) and SceneManager.has_destination(Route.Kind.WORLD_MAP)
+	assert_bool(menu.find_child("ToHub", true, false) != null).is_equal(has_hub)
 
 
 func test_respawn_only_in_hub_when_the_content_can_respawn() -> void:
@@ -60,6 +64,7 @@ func test_respawn_only_in_hub_when_the_content_can_respawn() -> void:
 	var menu: Control = ui.open_modal(&"pause", {})
 	assert_object(menu.find_child("Respawn", true, false)).is_null()
 	assert_object(menu.call(&"get_parent_box")).is_null()                      # 허브에는 어른과 함께 상자가 없다
+	assert_bool(menu.find_child("WorldMap", true, false) != null).is_equal(SceneManager.has_destination(Route.Kind.WORLD_MAP))   # CR-G1 이름
 	ui.close_modal(&"pause")
 	var hub := FakeHubContent.new()
 	add_child(hub)

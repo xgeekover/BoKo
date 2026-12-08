@@ -388,17 +388,33 @@ func _remove_from(index: int) -> void:
 				node.get_parent().remove_child(node)
 			node.queue_free()
 	if not _stack.is_empty():
-		var top: Control = _stack[_stack.size() - 1]["node"]
-		if is_instance_valid(top):
-			top.visible = true
+		_reveal(_stack[_stack.size() - 1])
 
 
+## (P4-U — CR-G1 · PERFORMANCE_PLAN OFF-1 · TEST_PLAN LK-T07) 위에 push로 덮인 화면은 숨기고 **처리도 멈춘다**(process_mode = DISABLED →
+## can_process() == false — 애니메이션·_process·타이머 정지). 원래 process_mode는 스택 항목에 두었다가 다시 드러날 때 되돌린다.
+## 모달이 위에 뜬 화면은 덮인 것이 아니다(어둡게 보이고 — 보상 모달 아래 퍼즐 3D처럼 — 계속 돈다).
 func _hide_top() -> void:
 	if _stack.is_empty():
 		return
-	var top: Control = _stack[_stack.size() - 1]["node"]
+	var e: Dictionary = _stack[_stack.size() - 1]
+	var top: Control = e["node"]
 	if is_instance_valid(top):
 		top.visible = false
+		if not e.has("pm"):
+			e["pm"] = top.process_mode
+		top.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## 덮였던 화면을 다시 드러낸다(보이기 + 처리 재개 — 원래 process_mode)
+func _reveal(e: Dictionary) -> void:
+	var node: Control = e["node"]
+	if not is_instance_valid(node):
+		return
+	node.visible = true
+	if e.has("pm"):
+		node.process_mode = int(e["pm"]) as Node.ProcessMode
+		e.erase("pm")
 
 
 func _has_modal() -> bool:
