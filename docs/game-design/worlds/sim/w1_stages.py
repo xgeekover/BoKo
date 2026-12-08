@@ -336,7 +336,7 @@ STAGES.append(stage(
 # ---------------- s12 보물섬 대모험 (challenge, L5 최적화된 명령 작성) ----------------
 STAGES.append(stage(
     "s12", "m05", "challenge", ["obj_challenge", "obj_pathfinding"], 5, (6, 6),
-    ["......",
+    [".....G",   # v0.4(P4-C): 도착 칸 [5,0]을 goal 타일로 — 깃발이 그려지게(결과 불변: 제품 HeadlessRunner 재대조)
      ".#..~.",
      "......",
      ".~~.#.",

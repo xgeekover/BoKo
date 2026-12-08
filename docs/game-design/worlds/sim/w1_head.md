@@ -1,4 +1,4 @@
-# World 1 — 모험섬 Adventure Island (`adventure_island`) · 완전 명세 v0.3
+# World 1 — 모험섬 Adventure Island (`adventure_island`) · 완전 명세 v0.4
 
 | 항목 | 내용 |
 |---|---|
@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` (§2 세계관, §3 캐릭터, §5 학습 곡선, §7 진행·보상) |
 | 관련 문서 | `DATA_MODEL.md` §6(메커닉)·§7(스테이지)·§8(월드), `ARCHITECTURE.md` §6.2·§9, BRIEF §4·§5 |
 | 관련 REQ | REQ-WORLD-004·005(a~e)·006(a~d)·901·902·903, REQ-PLAY-004·009·014·015, REQ-PROG-019·020, REQ-BLOCK-004~009·902, REQ-MODE-901·904 |
-| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) |
+| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) · v0.4 Phase 4 모듈 데이터 반영(P4-C, 2026-12-08 — 모듈 `modules/adventure_island/`, §6 변경 이력) |
 
 > **검증 표기**: §4의 모든 "시뮬레이션 결과"와 §5는 **Phase 0 임시 검증**(저장소의 Python 시뮬레이터 `docs/game-design/worlds/sim/`)이다. 의미 규칙은 **CODING_ENGINE.md §8(B1 확정)**, BRIEF D-031(`tick`·`timed_platform`, 감지는 `tick + 1` 기준, 서 있는 동안 사라지면 낙하)·D-032(경고/종료 구분), DATA_MODEL v0.3 §6.3 TP-1~TP-8·§7.6(`input_limits`)에 맞췄다(v0.3). **정식 검증은 Phase 4 자동 테스트**(TEST_PLAN, GdUnit4 + BoardSimulation)다. v0.2의 미확정 해석(구름 발판 위에서 사라질 때, §5.3 R14)은 엄격 해석으로 **확정**됐다.
 
@@ -65,7 +65,7 @@
 |---|---|---|---|---|---|---|
 | `adventure_island.m01` | `adventure_island.npc_lumi` | 보코, 첫 모험! / Boko's First Adventure | s01, s02 | ① "보코! 바람길이 끊겼어!" ② "그 주머니에 블록이 들어왔구나?" ③ "블록을 놓으면 그대로 움직여. 깃발까지 와 볼래?" — 게임에서 처음 읽는 NPC 대사라 말풍선 3개로 나눔(R2-015: 말풍선 ≤ 40자·≤ 2문장·문장 ≤ 30자, UI_UX_SPEC §1.3) | "봤지? 네가 시킨 대로 갔어!" | 코인 20 · XP 30 |
 | `adventure_island.m02` | `npc_lumi` | 루미의 보물 지도 / Lumi's Treasure Map | s03, s04, s05 | ① "내 지도에 보물 표시가 세 개 있어." ② "같이 찾아 줄래?" | "지도가 완성됐어! 탑에 걸어 둘게." | 코인 20 · XP 30 |
-| `adventure_island.m03` | `adventure_island.npc_bau` | 바우의 다리 공사 / Bau's Bridge Work | s06, s07, s08 | ① "튼튼! 바람에 다리가 접혀 버렸지 뭐야." ② "언덕 위 보석도 좀 가져다주고. 튼튼!" | "다리 완성! 전망대 섬까지 걸어가 봐. 튼튼!" | 코인 20 · XP 30 |
+| `adventure_island.m03` | `adventure_island.npc_bau` | 바우의 다리 공사 / Bau's Bridge Work | s06, s07, s08 | ① "튼튼! 바람에 다리가 접혀 버렸지 뭐야." ② "언덕 위 보석도 좀 가져다주고. 튼튼!" | "다리 완성, 튼튼! 전망대 섬까지 걸어가 봐." (v0.4 — 한 말풍선 ≤ 2문장, UX-R13) | 코인 20 · XP 30 |
 | `adventure_island.m04` | `adventure_island.npc_sol` | 솔 할머니의 배달 / Grandma Sol's Delivery | s09, s10 | ① "아이고, 바람 때문에 우체부가 못 왔단다." ② "우리 보코가 빵을 좀 날라 주겠니?" | "고맙구나. 저기 봐, 바람길이 다시 이어졌구나!" — **m04 완료(= s10) = W2 해금**, 바람길 정거장이 빛난다 | 코인 20 · XP 30 |
 | `adventure_island.m05` | `npc_lumi` | 섬 한 바퀴와 보물섬 / Island Tour & Treasure Quest | s11, s12 (도전) — 둘 다 해금에 필요 없음 | ① "바람길이 열렸어! 떠나기 전에 섬 한 바퀴 어때?" ② "마지막 지도도 있어. 보석 세 개, 블록은 열다섯 개까지만!" | "대단해! 너는 이제 길잡이 대장이야!" | 코인 30 · XP 40 |
 
@@ -86,8 +86,8 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
     "palette": { "sky_top": "#5EC8FF", "sky_bottom": "#DFF6FF", "tile_top": "#7CCB5B",
                  "tile_side": "#B5835A", "accent": "#FFC93C", "fog": "#E8F7FF" },
     "tile_style": "grass",
-    "music": "assets/audio/music_adventure_island.ogg",
-    "ambience": "assets/audio/amb_breeze.ogg"
+    "music": null,
+    "ambience": null
   },
   "hub": { "player_spawn": "PlayerSpawn", "camera_preset": "follow_default", "stage_board_anchor": "MissionBoard",
            "presentation_hook": null, "intro_cutscene": "opening",
@@ -177,6 +177,7 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
 > - W2의 `unlock`은 `{ "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "adventure_island.s10" } ] }`(GAME_DESIGN §7.1 — v0.2의 s11에서 바꿈, R2-004·QD-7). s10은 W1의 마지막 **새 블록**(`wait`) 스테이지이고 s01~s10의 par는 모두 7블록 이하다.
 > - `hub.state_props`(DATA_MODEL §8.2.2, DM-GD-05 반영)는 GAME_DESIGN §4.1.6 허브 변화 표를 스크립트 없이 데이터로 옮긴 것이다. 노드 이름은 허브 씬의 마커 규칙(`^[A-Z][A-Za-z0-9]*$`)을 따른다.
 > - 업적·꾸미기 이름 키는 `adventure_island.ach.<name>.*`·`adventure_island.cos.<name>.name`(`<name>` = ID의 `ach_`·`cos_` 뒤 부분) — DATA_MODEL v0.3 §3.2 예약 영역(R1-007에서 추가됨)과 같다.
+> - `theme.music`·`ambience` = **null**(v0.4 — Queen D-074 Q-P4-11: 임시 곡을 넣지 않는다, 소리는 P6). 음악 분위기는 §1 표 그대로(P6 제작 기준).
 > - 바람방울 8개(허브 수집품)는 DM-GD-03이 **보류**(DATA_MODEL §15 U-DM-18, 사용자 Q-GD-09)라 world.json에 넣지 않았다. 채택되면 `hub.collectibles`에 넣는다.
 
 ### 2.4 오프닝 이야기 컷신 `opening` (R2-008 — W1 첫 진입 = 게임 첫 이야기)
