@@ -43,3 +43,5 @@ autoplay = &"pwn"
 [node name="Tree" type="AnimationTree" parent="."]
 tree_root = SubResource("AnimationNodeStateMachine_pwn")
 anim_player = NodePath("../Player")
+
+[node name="NpcOtto" type="Marker3D" parent="."]
