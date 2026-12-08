@@ -7,6 +7,8 @@ extends GdUnitTestSuite
 ## (screen_tour.gd — UIManager 화면 표 전부 + 퍼즐 4상태, Compact 1280×720 · ko·en).
 ## **(P4-I2 — P4-D CR-D3 · D-052) 실제 W1 실행**(파일 아래 "실제 W1 실행" 절 — ID 없음): H05 §6.14 피드백 표 행마다 · H07 실제 성공/실패/잠김 표지 ·
 ## H02·H10·H13 실제 W1 화면. 결과 = 표준 출력 `UXH …` 줄(행마다 PASS / FAIL / HUMAN = 사람 확인 요청).
+## **(P4-FT — Queen D-086 · 반박 검토 RB-06)** H13의 고대비 조합은 고대비가 테마에 닿을 때만 판정한다 — 지금(고대비 모드 = P6)은 `UXH H13 NOT_JUDGED`
+## 줄(미구현 — 판정 불가, 통과로 세지 않음). 실제 화면 순회(screen_tour)는 P4-I2부터 실제 W1 흐름 + 견본 W2 데이터로 연다(RB-05 — 변이 R33·R34를 잡음).
 ## **실물**: 검출기 정적 함수 · 실제 셸(ShellFixture·P4Shell — App.boot·UIManager·SceneManager·화면·테마·Core 카탈로그·실제 W1 모듈·실제 실행 엔진).
 ## **대역**: 셸 기본 TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink) · 퍼즐 상태의 RecordingRig·BoardFixtures 견본(screen_tour.gd와
 ## 같음) · 잠긴 W1 스테이지 행의 RecordingRig(screen_tour와 같은 길) · 월드맵 잠김 카드의 견본 W2(p4_w2 robo_factory).
@@ -238,9 +240,49 @@ func test_h13_catches_a_button_pushed_out_by_large_text() -> void:
 	assert_int(Uxh.COMBOS.size()).is_equal(8)
 
 
+## (P4-FT — Queen D-086 · 반박 검토 RB-06) 고대비가 테마에 닿지 않으면(같은 화면) 고대비 조합 4개는 판정 밖(NOT_JUDGED — 통과로 세지 않음),
+## 닿으면(글자색·상자 바탕이 바뀜) 8개 모두 판정. 움직임·크기만 바뀐 것은 고대비 반응이 아니다
+func test_h13_high_contrast_combos_are_not_judged_when_the_theme_ignores_them() -> void:
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	_root.add_child(panel)
+	var label := Label.new()
+	label.name = "Title"
+	label.text = "Island"
+	panel.add_child(label)
+	await get_tree().process_frame
+	var off: Dictionary = Uxh.contrast_signature(_root)
+	assert_int(off.size()).is_greater_equal(3)                                  # 뿌리·상자·글
+	# 고대비를 켰는데 테마가 그대로(지금 — P6 미구현): 같은 서명 → 판정 밖
+	label.modulate = Color(1, 1, 1, 0.5)                                         # 움직임(투명도 트윈)은 고대비 반응이 아니다
+	label.custom_minimum_size = Vector2(300, 0)                                  # 크기(큰 글자)도
+	await get_tree().process_frame
+	var same: Dictionary = Uxh.contrast_signature(_root)
+	assert_bool(Uxh.contrast_applies(off, same)).is_false()
+	assert_int(Uxh.judged_combos(false).size()).is_equal(4)
+	assert_int(Uxh.not_judged_combos(false).size()).is_equal(4)
+	for c: Dictionary in Uxh.judged_combos(false):
+		assert_bool(bool(c["high_contrast"])).is_false()
+	for c2: Dictionary in Uxh.not_judged_combos(false):
+		assert_bool(bool(c2["high_contrast"])).is_true()
+	assert_str(Uxh.HIGH_CONTRAST_NOT_JUDGED).contains("NOT_JUDGED")
+	# 고대비가 생긴 테마(글자색·상자 바탕이 바뀜) → 판정 조합 8 · 판정 밖 0
+	label.add_theme_color_override(&"font_color", Color.BLACK)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color.WHITE
+	box.border_color = Color.BLACK
+	panel.add_theme_stylebox_override(&"panel", box)
+	await get_tree().process_frame
+	var on: Dictionary = Uxh.contrast_signature(_root)
+	assert_bool(Uxh.contrast_applies(off, on)).is_true()
+	assert_int(Uxh.judged_combos(true).size()).is_equal(8)
+	assert_int(Uxh.not_judged_combos(true).size()).is_equal(0)
+
+
 # ------------------------------------------------------------------------------------------------ 실제 화면 순회(H02 · H13) — 실행 기록
-## 지금 있는 화면(UIManager 표 + 퍼즐 4상태) × Compact 1280×720 × ko·en × 설정 조합 8. H02 = 조합 첫째에서 자리 모으기, H13 = 조합마다 쓸 수 있음.
-## 고대비는 설정만 바뀐다(테마가 아직 쓰지 않음 — theme_options.gd, P4 화면 작업 몫) — 보고 줄에 적는다
+## 지금 있는 화면(screen_tour — 실제 W1 흐름 + UIManager 표) × Compact 1280×720 × ko·en × 설정 조합. H02 = 조합 첫째에서 자리 모으기, H13 = 조합마다
+## 쓸 수 있음. (P4-FT — RB-06) 고대비 조합은 고대비가 테마에 닿을 때만 판정한다 — 메인 메뉴의 테마 색 서명을 고대비 끔·켬으로 재서 같으면(지금 —
+## 고대비 모드 = P6) 고대비 켬 조합 4개는 NOT_JUDGED 보고 줄(미구현 — 판정 불가, 통과로 세지 않음)
 func test_h02_h13_real_screens() -> void:
 	var sh: ShellFixture = await ScreenTour.open_shell(self)
 	var settings: SettingsService = sh.services.settings
@@ -248,7 +290,15 @@ func test_h02_h13_real_screens() -> void:
 	var views: Dictionary = {}
 	var problems: Array = []
 	var visits: Array[int] = [0]
-	for combo: Dictionary in Uxh.COMBOS:
+	var sig_off: Dictionary = Uxh.contrast_signature(sh.ui().get_top_screen())
+	settings.set_value(&"accessibility", &"high_contrast", true)
+	await sh.frames(3)
+	var contrast_live: bool = Uxh.contrast_applies(sig_off, Uxh.contrast_signature(sh.ui().get_top_screen()))
+	settings.set_value(&"accessibility", &"high_contrast", false)
+	await sh.frames(2)
+	for skipped: Dictionary in Uxh.not_judged_combos(contrast_live):
+		print("UXH H13 NOT_JUDGED [%s] %s" % [Uxh.combo_label(skipped), Uxh.HIGH_CONTRAST_NOT_JUDGED])
+	for combo: Dictionary in Uxh.judged_combos(contrast_live):
 		settings.set_value(&"accessibility", &"reduce_motion", bool(combo["reduce_motion"]))
 		settings.set_value(&"accessibility", &"high_contrast", bool(combo["high_contrast"]))
 		settings.set_value(&"accessibility", &"text_size", String(combo["text_size"]))
@@ -276,7 +326,8 @@ func test_h02_h13_real_screens() -> void:
 	problems.append_array(Array(Uxh.slot_region_problems(per_screen, views)))
 	for line: String in Uxh.position_problems(per_screen):
 		print("UXH02_REPORT 사람 확인 요청 — %s" % line)
-	prints("UXH_REAL visits=%d slots=%s" % [visits[0], str(per_screen.keys())])
+	prints("UXH_REAL visits=%d judged_combos=%d not_judged_combos=%d slots=%s" % [visits[0], Uxh.judged_combos(contrast_live).size(),
+			Uxh.not_judged_combos(contrast_live).size(), str(per_screen.keys())])
 	assert_int(per_screen.size()).override_failure_message("no back/pause control was found on any screen").is_greater(0)
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 40)))]).is_empty()
 
@@ -312,6 +363,8 @@ const MAP_SLOTS: Dictionary = {"Back": "top_left", "Settings": "top_right"}
 
 var _p: P4Shell = null
 var _verdicts: PackedStringArray = PackedStringArray()
+var _h13_judged: Array[int] = [0]                                  # (RB-06) H13 판정한 (화면 × 언어 × 조합) 수
+var _h13_not_judged: PackedStringArray = PackedStringArray()       # (RB-06) 고대비가 닿지 않아 판정하지 않은 조합(미구현 — 판정 불가)
 
 
 func _close_shell() -> void:
@@ -782,12 +835,15 @@ func test_uxh_real_w1_h07_markers() -> void:
 
 
 # ------------------------------------------------------------------------------------------------ H02 · H10 · H13 실제 W1 화면
-## 지금 맨 위 화면을 Compact 1280×720 × ko·en × 설정 조합 8로 잰다: H13 쓸 수 있음(실패) · H10 노드(실패 — 조합 첫째) · H02 자리(조합 첫째·ko)
+## 지금 맨 위 화면을 Compact 1280×720 × ko·en × 설정 조합 8로 잰다: H13 쓸 수 있음(실패) · H10 노드(실패 — 조합 첫째) · H02 자리(조합 첫째·ko).
+## (P4-FT — RB-06) 고대비 켬 조합은 같은 움직임·글자 크기의 고대비 끔 조합(COMBOS에서 앞에 온다)과 테마 색 서명이 같으면 판정하지 않고
+## _h13_not_judged에 센다(NOT_JUDGED — 미구현, 통과로 세지 않음). 서명이 다르면(고대비가 생기면) 판정한다
 func _judge_screen(id: String, slots: Dictionary, problems: Array, per_screen: Dictionary, views: Dictionary) -> void:
 	var settings: SettingsService = _p.services().settings
 	for loc: String in ["ko", "en"]:
 		settings.set_locale(loc)
 		await _p.sh.frames(2)
+		var plain_sig: Dictionary = {}                     # "움직임|글자 크기" → 고대비 끔 테마 색 서명
 		for ci: int in range(Uxh.COMBOS.size()):
 			var combo: Dictionary = Uxh.COMBOS[ci]
 			settings.set_value(&"accessibility", &"reduce_motion", bool(combo["reduce_motion"]))
@@ -797,6 +853,14 @@ func _judge_screen(id: String, slots: Dictionary, problems: Array, per_screen: D
 			var root: Control = _p.sh.ui().get_top_screen()
 			var view: Rect2 = _p.sh.ui().get_viewport().get_visible_rect()
 			var where: String = "%s/%s [%s]" % [id, loc, Uxh.combo_label(combo)]
+			var pair_key: String = "%s|%s" % [str(combo["reduce_motion"]), String(combo["text_size"])]
+			var sig: Dictionary = Uxh.contrast_signature(root)
+			if not bool(combo["high_contrast"]):
+				plain_sig[pair_key] = sig
+			elif not Uxh.contrast_applies(plain_sig.get(pair_key, {}) as Dictionary, sig):
+				_h13_not_judged.append(where)
+				continue
+			_h13_judged[0] += 1
 			problems.append_array(Array(Uxh.usable_problems(root, view, where)))
 			if ci == 0:
 				problems.append_array(Array(Uxh.node_problems(root, "%s/%s" % [id, loc])))
@@ -814,6 +878,8 @@ func _judge_screen(id: String, slots: Dictionary, problems: Array, per_screen: D
 
 func test_uxh_real_w1_h02_h10_h13() -> void:
 	_verdicts.clear()
+	_h13_judged[0] = 0
+	_h13_not_judged.clear()
 	_p = P4Shell.new()
 	await _p.open(self, {}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
 	var problems: Array = []
@@ -877,7 +943,11 @@ func test_uxh_real_w1_h02_h10_h13() -> void:
 		print("UXH H02 HUMAN 사람 확인 요청 — %s" % line)
 	var h13: Array = problems.filter(func(l: String) -> bool: return l.begins_with("UX-H13"))
 	var h10: Array = problems.filter(func(l: String) -> bool: return l.begins_with("UX-H10"))
-	print("UXH H13 %s screens=%s combos=%d problems=%d" % ["PASS" if h13.is_empty() else "FAIL", str(visited), Uxh.COMBOS.size() * 2, h13.size()])
+	print("UXH H13 %s screens=%s judged=%d problems=%d not_judged=%d" % ["PASS" if h13.is_empty() else "FAIL", str(visited), _h13_judged[0],
+			h13.size(), _h13_not_judged.size()])
+	if not _h13_not_judged.is_empty():                                          # (RB-06) 고대비 조합 = 미구현 — 판정 불가(통과로 세지 않음)
+		print("UXH H13 NOT_JUDGED combos=%d (%s …) %s" % [_h13_not_judged.size(), _h13_not_judged[0], Uxh.HIGH_CONTRAST_NOT_JUDGED])
+	assert_int(_h13_judged[0]).is_greater_equal(visited.size() * 2 * Uxh.judged_combos(false).size())
 	print("UXH H10 %s screens=%d module_texts=%d problems=%d" % ["PASS" if h10.is_empty() else "FAIL", visited.size(), texts.size(), h10.size()])
 	print("UXH H02 %s slots=%s region_problems=%d position_diffs=%d(사람 확인 요청)" % ["PASS" if region.is_empty() else "FAIL", str(per_screen.keys()),
 			region.size(), pos.size()])
