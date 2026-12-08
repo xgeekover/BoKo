@@ -2,7 +2,7 @@ class_name StageManager
 extends RefCounted
 ## 스테이지 세션 열기·평가·닫기(ARCHITECTURE §5.14.5). v1 열린 세션은 동시에 최대 1개. 화면을 부르지 않는다(GM-3) — 신호로만.
 ## **P1 골격**(§5.14.5 P 행): list_stage_cards·get_stage_card·check_open·open_stage(정의 조립·초안 복원)·close_stage(초안 저장).
-## P3 = bind_presenter·실행 연결(세션 쪽), P4 = 평가·보상·미션(ST-1 — stage_evaluated는 P4 전까지 보내지 않는다).
+## P3 = bind_presenter·실행 연결(세션 쪽), P4 = 평가·보상·미션(ST-1 — 사슬 본체 = StageOutcomeService, 아래 P4-A 줄).
 ## **P3-G 단계 3**: open_stage의 월드 = BoardSimulation.from_stage(stage, mechanics)(실패 = WARN `stage_board_invalid` + 빈 보드 —
 ## 세션은 열린다, 실행하면 internal_error. P1 견본 스테이지는 옛 꼴이라 — 메모 N-G04), 세션에 실행 엔진 부품(attach_engine).
 ## 초안 디바운스: 세션 program_changed → DRAFT_DEBOUNCE_MS 뒤(ClockPort — Main이 매 프레임 poll()) 편집 원본 to_dict() →
@@ -11,8 +11,13 @@ extends RefCounted
 ## unlock이 "언제나 열림" 꼴이면 열림 / 그 밖 조건의 평가는 P4(UnlockEvaluator — N-D11)라 잠금으로 둔다.
 ## world_unavailable(P1) = 스테이지의 월드가 레지스트리에 없음 — 런타임 unavailable은 StageManager 의존에 ModuleService가 없어
 ## 여기서 판정할 수 없다(GameManager.enter_stage가 WorldManager.check_enter로 보충, N-D13).
+## **P4-A(단계 2)**: 잠금 = UnlockEvaluator.stage_status(완료 → 열림 · unlock 평가(간주 규칙 포함) · 없으면 바로 앞 완료 — 카드 unlock.unmet 안내).
+## 평가 사슬(ST-1·PS-2): open_stage가 세션의 run_concluded를 구독 → 시도 ID("<serial>:<generation>") 멱등 확인(ST-5 — 세션마다 확정한 ID 집합,
+## 같은 ID가 다시 오면 WARN + 무시) → StageOutcomeService.conclude(생성자에서 이미 받는 의존으로 만든다 — Q-P4-1) → stage_evaluated(result, grant).
+## 결과가 null(stop·즉시 실행 — ST-2)이면 신호 없음. 닫힌 세션·지금 세션이 아닌 보고서는 무시(늦은 완료 — IT-SM-09).
+## 세션 run_started → ProgressionService.record_run_started(stats.runs_total — Stop한 실행도 셈, 즉시 실행 제외).
 signal stage_opened(session: StageSession)
-signal stage_evaluated(result: StageResult, grant: RewardGrant)   # 평가된 실행마다(실패 포함). 실패면 grant == null — P4
+signal stage_evaluated(result: StageResult, grant: RewardGrant)   # 평가된 실행마다(실패 포함). 실패면 grant == null(P4-A — ST-1)
 signal stage_closed(stage_id: StringName, reason: StringName)      # reason: &"leave" | &"next" | &"quit" | &"error"
 
 var _registry: WorldRegistry
@@ -26,6 +31,8 @@ var _clock: ClockPort
 var _logger: BokoLog
 var _session: StageSession = null
 var _session_serial: int = 0
+var _outcome: StageOutcomeService = null
+var _concluded_ids: Dictionary = {}     # 이 세션에서 확정한 시도 ID(ST-5) → true
 var _opened_program_json: String = ""   # 열 때의 편집 원본(바뀌었을 때만 초안을 쓴다)
 var _drafted_json: String = ""          # 마지막으로 put_draft한 편집 원본("" = 이 세션에서 아직 없음)
 var _draft_due_msec: int = -1           # 초안 디바운스 만기(-1 = 기다리는 것 없음)
@@ -47,6 +54,7 @@ func _init(registry: WorldRegistry, blocks: BlockRegistry, mechanics: MechanicRe
 	_events = events
 	_clock = clock
 	_logger = logger
+	_outcome = StageOutcomeService.new(registry, save, progression, missions, events, logger)
 
 
 ## manifest.stage_list 순서(WF-05). 월드가 없으면 []
@@ -102,7 +110,10 @@ func open_stage(stage_id: StringName) -> Result:
 	var session := StageSession.new(stage, world_id, program, _make_world(stage), attempt, _session_serial)
 	session.attach_engine(_blocks, _mechanics, _clock, _logger, allow_experimental)
 	session.program_changed.connect(_on_program_changed)
+	session.run_concluded.connect(_on_run_concluded.bind(session))
+	session.run_started.connect(_on_run_started.bind(session))
 	_session = session
+	_concluded_ids = {}
 	_opened_program_json = _program_json(program)
 	_drafted_json = ""
 	_draft_due_msec = -1
@@ -126,6 +137,10 @@ func close_stage(reason: StringName = &"leave") -> void:
 	_draft_due_msec = -1
 	if session.program_changed.is_connected(_on_program_changed):
 		session.program_changed.disconnect(_on_program_changed)
+	for c: Dictionary in session.run_concluded.get_connections() + session.run_started.get_connections():
+		var cb: Callable = c["callable"]
+		if cb.get_object() == self:
+			(c["signal"] as Signal).disconnect(cb)
 	var controller: ExecutionController = session.get_controller()
 	if controller != null:
 		controller.close()
@@ -192,6 +207,34 @@ func _make_world(stage: StageDefinition) -> ProgramWorldPort:
 	return BoardSimulation.new()
 
 
+## 평가 사슬 입구(ST-1·ST-5 — 위 머리 주석). 세션이 바인드된 run_concluded 중계
+func _on_run_concluded(report: RunReport, session: StageSession) -> void:
+	if session == null or report == null:
+		return
+	if session != _session or session.is_closed():
+		if _logger != null:
+			_logger.warn(&"exec", "run_concluded from a closed session ignored", {"code": "late_conclusion",
+					"stage_id": String(session.stage.stage_id) if session.stage != null else "", "generation": report.generation})
+		return
+	var attempt_id: String = StageOutcomeService.attempt_id_for(session, report)
+	if _concluded_ids.has(attempt_id):
+		if _logger != null:
+			_logger.warn(&"exec", "attempt already concluded; not evaluated again", {"code": "attempt_duplicate",
+					"attempt_id": attempt_id})
+		return
+	_concluded_ids[attempt_id] = true
+	var outcome: Dictionary = _outcome.conclude(session, report)
+	var result: StageResult = outcome.get("result", null)
+	if result == null:
+		return
+	stage_evaluated.emit(result, outcome.get("grant", null) as RewardGrant)
+
+
+func _on_run_started(_generation: int, started_by: StringName, session: StageSession) -> void:
+	if _progression != null and session == _session and session.stage != null:
+		_progression.record_run_started(session.stage.stage_id, started_by)
+
+
 ## 진행 읽기는 SaveManager.get_progress_view() 한 곳(§5.14.7 — F-06). 저장이 없으면 빈 진행.
 func _progress() -> ProgressView:
 	return _save.get_progress_view() if _save != null else ProgressView.new()
@@ -208,15 +251,9 @@ func _card(stages: Array[StageDefinition], index: int, view: ProgressView) -> St
 	c.completed = view.is_stage_completed(s.stage_id)
 	c.best_stars = clampi(view.get_stage_best_stars(s.stage_id), 0, 3)
 	c.has_draft = _save != null and not _save.get_draft(s.stage_id).is_empty()
-	var st := UnlockStatus.new()
-	if c.completed:
-		st.unlocked = true
-	elif s.has_unlock:
-		st.unlocked = SchemaReader.is_always_open(s.unlock)
-	elif index == 0:
-		st.unlocked = true
-	else:
-		st.unlocked = view.is_stage_completed(stages[index - 1].stage_id)
+	var st: UnlockStatus = UnlockEvaluator.stage_status(s.stage_id, UnlockEvaluator.make_context(view, _registry))
+	if not st.unlocked and index == 0 and not s.has_unlock:
+		st.unlocked = true                 # 레지스트리 색인 밖 목록(방어) — stage_list 첫 스테이지는 기본 열림
 	c.unlock = st
 	c.unlocked = st.unlocked
 	return c
