@@ -1,5 +1,9 @@
 # Phase 4 메모 — P4-I2 단계 4-2 조립 · 시연 · 측정 (작업자 메모, 정본 아님)
 
+> **병합 가능 지점 = `239d2c1`** — 끝 run **`20261208T145910Z-239d2c1-fvq8`**(`--phase 4`, 깨끗한 트리): C6 `1400 test cases | 0 errors | 0 failures | 0 orphans` ·
+> `required_tests.json` failed = [] · **R1 `required=645 missing=0`** · C6 로그 `PENDING` 0 · V·M1~M7·S1·L1·T1·PI·R2·R4·R5·G1 PASS · R3 `not_executed=9 failed=0`
+> (창 모드 9뿐 — 화면 잠김) → **끝 조건 충족**. 같은 커밋 2·3회차 `20261208T152124Z-239d2c1-6itr` · `20261208T153806Z-239d2c1-bsz7` 같은 판정. 이 뒤 커밋은 이 메모뿐.
+
 > 지시: Queen → P4-I2(2026-12-08). 기준 커밋 `a6f300a`(`git merge-base --is-ancestor a6f300a HEAD` 참 — 작업 트리 깨끗). 계획 ID 3: **IT-LO-02 · SCN-04 · SCN-05**.
 > 읽은 것: `PHASE4_STEP4_BRIEF.md` §2 · `PHASE4_STEP2_BRIEF.md` §2·§3 · `PHASE4_PLAN.md`(게이트 판정 줄 · 부록 B-1 VR-4 · 부록 C E-4·E-7·E-9·E-11) ·
 > `docs/_shared/BRIEF.md` D-071~D-085 · TEST_PLAN §3.14 SCN-04·05 · §3.8 IT-LO-02 · §5.7 · §6.2 REQ-PROC-141~145 · `PHASE4_NOTES_{D,I1,G}.md`(+ H·U·R·A·C 필요한 절).
@@ -35,7 +39,15 @@
 - **N-I2-08** `presentation/menus/world_map/world_map_screen.gd` 이름표: 마우스 누름이 포커스(focus_entered → 고르기)를 먼저 옮겨, **안 골라진 섬 이름표를 한 번 눌러도
   곧바로 들어갔다**(WF-03 "클릭 = 선택" — 카드·「스테이지 목록」을 볼 틈 없음). 그 누름이 막 고른 섬이면 이번 누름 = 고르기만. 키보드(←→ 포커스 → Enter)·pressed만
   오는 길은 그대로. AUTO-P4-01 `w1_full`(실제 마우스)이 찾음. 시험: `test_world_map_screen.gd` `test_mouse_click_on_an_unselected_tag_selects_without_entering`(push_input).
-- (uxfix — §2.1에 채움) D1 코치 ⏭ 자리 · D3 en `need_blocks` · D4 보상 Criterion · D5 월드맵 Tagline · 미션 패널 높이 · (설정 xx 큰 글자).
+### 2.1 원형 재실행이 찾은 화면 결함(하위 uxfix — 시험·판정 기준 그대로, 제품만 · 커밋 `239d2c1`)
+- **N-I2-10 D1** 코치 ⏭ 건너뛰기(`coach_overlay.gd` `_place`)가 (w − 244, 104) 고정 → Compact에서 프로그램 머리줄 ↷와 겹치고 대상 타일과 0 px·구멍 8 px 덮음(**headless
+  UX-A02 실패**). 퍼즐 화면(내부 함수 `_coach_skip_zones`)이 안전 구역 둘(팔레트 타일 위 띠 · 보드 위 띠)을 넘기고 코치(내부 함수 `_place_skip`)가 구멍에서 ≥ 12 px 자리를
+  고른다(Compact (1056,84) 212×64 · Regular (1684,104)). 구멍이 ①을 덮으면 ② 보드 오른쪽 위 — WF-08 "오른쪽 위" 글자 그대로는 아님(단계 6 문구). UX-A02 실패 → 통과.
+- **N-I2-11 D3** en `core.ui.status.need_blocks` "Put in some blocks first" → "Add blocks first"(Compact 상태 칩 — 모든 스테이지 시작 상태, ko·키 그대로).
+- **N-I2-12 D4** 보상 별 기준(Criterion) 줄바꿈(고정 열 282/336) · **N-I2-13 D5** 월드맵 Tagline 최소 폭 240(제안 "Head 아래 줄"은 카드가 커져 Compact에서 W1 이름표
+  누름 자리를 덮어 `test_world_map_screen` 실패 → 쓰지 않음) · **N-I2-14** 미션 패널 몸통 ScrollContainer(Compact 큰 글자 747 px > 720 — N-R09와 같은 꼴, 단추 줄 고정) ·
+  **N-I2-15** 설정 소리 이름 줄바꿈·언어 카드 HFlow(xx 큰 글자 Compact 넘침 — 고치기 전부터 있던 것).
+- 창 UX-A03 몸통 진단(창 지킴이만 건너뛴 headless 사본, 커밋 안 함): **118줄 → 0**(남은 2 = headless에서 늘 실패하는 "실제 창" 단언) · IT-LO-08 진단 4/0.
 
 ## 3. 계획 ID (내 몫 3)
 
@@ -83,6 +95,8 @@
 | INST-T02 | 실제 평가 사슬에 붙은 W1 s01 세션 — ★3 해답 즉시 실행 = EXPLORED · 평가·보상·진행·저장 쓰기 0 · 다음 스테이지 잠김 그대로(+ 같은 해답 Run 대조 = 평가 1·보상 1) | 없음 | 통과 |
 | ES-T03 · ES-T10 | (P4-G 단계 3 원형 — `20261208T120337Z-1d56e0e-km8k`) | — | — |
 
+- 위 headless 행 run_id = **`20261208T145910Z-239d2c1-fvq8`**(셋 다 같은 판정). 창 행(IT-LO-06·08·UX-A03) = 창 실행 대기 — `run_windowed_gate.sh`의 run_id로 채운다.
+
 ## 5. 측정 (M4-DEV = 참고값, 기준 기기 아님 — `docs/release/perf/2026-12-08_M4-DEV_P4_w1_transitions.md`)
 
 ### 5.1 BENCH-05 W1 축약 · PT-01 (하위 perf) — **측정 조건 위반(MC-1·MC-2 — 같은 기계의 다른 Godot · dirty 빌드)**: 모든 값 "판정 불가, 참고"
@@ -104,7 +118,8 @@
   (`tools/development/check_export_uids.{gd,sh}`). MODULE_SYSTEM §14.1 U-MS-18 "미실측" → 실측 통과(정본 줄 = 단계 6).
 
 ### 5.3 C6·W1 시간 실측(단계 6 타임아웃 개정용)
-- C6(`--phase 4` 전체 CI의 C6 단계 — §7): 1회 _ · 2회 _ · 3회 _ s (지금 한도 2400 s).
+- C6(`--phase 4` 전체 CI의 C6 단계, 커밋 `239d2c1`, 1,400 testcase): **981.4 · 975.2 · 972.1 s**(중앙 975.2 — 지금 한도 2400 s. 실측 × 5 = 약 4,880 s).
+  측정 때 같은 기계의 다른 작업자 Godot으로 부하 평균 4~10(조용한 기계면 더 짧을 것 — P4-I1 때 630 s). SCN-04 한 시험 = 118 s.
 - W1(창 suite) = **창 실행 대기**(잠긴 화면 — 측정 못 함). 추정 위험: UX-A03 원형(46상태 × 126조합 — screens 추정 약 8분) + SCN-04 창 짝(창 196 s 실측 —
   GdUnit 밖) + 기존 창 suite → **지금 W1 한도 1200 s를 넘을 수 있다**. `run_windowed_gate.sh` 요약 줄이 W1 초를 찍는다 → 단계 6 개정(실측 × 5).
 
@@ -142,16 +157,19 @@
 | `run_p4_flow.sh --plan w1_full`(headless · 창) | PASS 106 s · PASS 196 s |
 | 창 짝 시험 몸통 진단(headless GdUnit — 커밋 안 함) | `W1_WINDOWED RESULT: DONE steps=214/214 findings=0 ms=89276` |
 | R1 `run_all.py` | 0(`R1 ALL PASS` 192/192) |
-| 끝 CI(§7.1) | 채움 |
+| `run_ci.sh --phase 4` ×3(커밋 `239d2c1`, 깨끗한 트리) | **`20261208T145910Z-239d2c1-fvq8`** · `…152124Z-239d2c1-6itr` · `…153806Z-239d2c1-bsz7` — 셋 다 `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 `not_executed=9 failed=0`(창 모드 9)뿐** · C6 `1400 \| 0 errors \| 0 failures \| 0 orphans` · R1 `required=645 missing=0` · PENDING 0 · V3 `CHECK files=583 errors=0` · L1 `violations=0 files=667` · M3·M6 `stages_solved=12 checks=157` · S1 SOLVE_CASE 12 · R4 656 · G1 `dirty=False` |
+| `run_p4_flow.sh --plan w1_full`(커밋 `239d2c1` — 화면 고친 뒤 다시) | headless PASS 107 s · 창 PASS 194 s(그림 19 → `build/evidence/P4/demo/auto_p4_01_w1_full_windowed/`) |
+| 창 모드 `run_windowed_gate.sh` | **돌리지 않음 — 창 실행 대기**: `CGSSessionScreenIsLocked=Yes`(시작·끝 확인) |
 
 ## 8. 변경 요청 · Queen 결정 요청
 
 | # | 대상(소유) | 무엇 | 제안 |
 |---|---|---|---|
-| CR-I2-1 | 코치(P4-R) — `TutorialDirector`·`CodingEditorScreen` | screens D2: 창 크기·배치 모드·글자 크기가 바뀌면 팔레트 타일을 다시 만들어 코치 대상이 null — 그 단계의 어둡게·구멍이 돌아오지 않는다 | `TutorialDirector.refresh()`(지금 단계 다시 보이기)를 화면 RESIZED·THEME_CHANGED에서 — 단계 6 |
+| CR-I2-1 | 코치(P4-R) — `TutorialDirector`·`CodingEditorScreen` | screens D2 · uxfix 같음(UX-A02·A03 검사는 두 번째 크기에서 구멍 없는 상태만 본다): 창 크기·배치 모드·글자 크기가 바뀌면 팔레트 타일을 다시 만들어 코치 대상이 null — 그 단계의 어둡게·구멍이 돌아오지 않는다 | `TutorialDirector.refresh()`(지금 단계 다시 보이기)를 화면 RESIZED·THEME_CHANGED에서 — 단계 6 |
 | CR-I2-2 | `LocalizationManager.register_pseudo_locale`(Core) | w1ui (b): 의사 로캘 xx를 Core 카탈로그만 만든다 — L-4 "모든 값". 시험이 모듈 xx를 직접 등록했다(N-w1ui-02) | 모듈 카탈로그도 xx로 만드는 한 줄 — 단계 6 |
 | CR-I2-3 | 보상 화면(P4-R) | 단추 `NewWorld`와 같은 이름의 카드(새 섬 카드)가 있어 이름으로 찾는 도구가 헷갈린다(기능 결함 아님) | 카드 이름 `NewWorldCard` — 단계 6 |
 | CR-I2-4 | ARCHITECTURE·PERFORMANCE_PLAN(정본) | perf: 제품에 전환 표식 줄(`BOKO_MARK hub_interactive` — §2.1 T-2)이 아직 없어 벤치가 공개 API로 밖에서 잰다 | P7 |
+| CR-I2-6 | 월드맵(P4-U) | uxfix: Compact에서 W2를 골랐을 때 카드 위(442)가 이름표 줄 아래(374~502)를 덮는다 — 이름표 가운데(438)만 4 px 차로 눌린다(고치기 전부터) | Compact `TAG_Y` 올리기 또는 카드 높이 상한 — 단계 6 |
 | CR-I2-5 | Windows zip(사람/Queen) | 지금 zip = dirty 빌드 | 커밋된 깨끗한 트리에서 `build_windows_bench.sh --step all` → HOWTO 줄 갱신 |
 | Q-I2-1 | Queen | UX-A10 D-060 ④ 재측정: **s11 iso_low Compact 1280×720 가운데 칸 깊이 31.2 px**(하한 32에 0.8 모자람 — iso_low는 보고 줄, 판정 아님) · s06 32.8 · Regular s06 45.8 · s11 43.6 | iso_low 보고 유지 또는 s11 카메라 프리셋 iso_default로(콘텐츠) |
 | Q-I2-2 | Queen | W1 창 suite 한도 1200 s 초과 위험(§5.3) — 게이트 창 실행 전에 알 것 | 단계 6에서 실측 × 5 |
