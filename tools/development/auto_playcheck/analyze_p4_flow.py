@@ -10,7 +10,8 @@
   ③ stuck      — events.jsonl `finding` detector=stuck(행동 뒤 기대가 상한 안에 오지 않음 · 전환이 끝나지 않음)
   ④ not_found  — finding detector=not_found(없음·숨음·꺼짐·넓이 없음·화면 밖·가림)
   ⑤ blank      — finding detector=blank(그린 그림이 거의 한 색). 그림을 하나도 얻지 못한 실행(headless·그리지 못하는 창) = "판정 안 함"
-판정: 다섯 검출기 모두 0 · 대본 걸음 끝까지 · (그림 판정이 있으면) 화면마다 그림 → PASS. 고장 시험(meta.fault)이면 그 고장의 검출기가
+  ⑥ mismatch   — finding detector=mismatch(값·목적지 — 들어간 스테이지 · 보상 화면에 그려진 별·코인·XP·끈기가 기대와 다름. P4-FT, Queen D-086 RB-13)
+판정: 여섯 검출기 모두 0 · 대본 걸음 끝까지 · (그림 판정이 있으면) 화면마다 그림 → PASS. 고장 시험(meta.fault)이면 그 고장의 검출기가
 걸렸는지(`fault_caught`)를 함께 적는다 — 고장을 넣었는데 PASS면 검출기 판별력 없음.
 출력: <실행 폴더>/summary.json · summary.md, 표준 출력 마지막 줄 `AUTO_P4_01_VERDICT RESULT: PASS|FAIL <검출기=수 …> fault=<f> caught=<yes|no|->`.
 """
@@ -19,9 +20,9 @@ import os
 import re
 import sys
 
-DETECTORS = ("crash", "log_error", "stuck", "not_found", "blank")
+DETECTORS = ("crash", "log_error", "stuck", "not_found", "blank", "mismatch")
 FAULT_DETECTOR = {"crash": "crash", "log_error": "log_error", "stuck": "stuck", "not_found": "not_found", "covered": "not_found",
-                  "blank": "blank"}   # p4_flow.gd FAULT_DETECTOR와 같은 표
+                  "blank": "blank", "wrong_value": "mismatch"}   # p4_flow.gd FAULT_DETECTOR와 같은 표
 RESULT_RE = re.compile(r"^AUTO_P4_01 RESULT: (DONE|FAILED)\b(.*)$", re.M)
 
 
@@ -66,13 +67,13 @@ def analyze(run_dir, exit_code=None):
     boko_err = [l for l in stdout.splitlines() if "[BoKo ERROR]" in l]
     script_err = [l for l in stdout.splitlines() if "SCRIPT ERROR" in l]
     findings = [e for e in events if e.get("type") == "finding"]
-    by = {d: [f for f in findings if f.get("detector") == d] for d in ("stuck", "not_found", "blank")}
+    by = {d: [f for f in findings if f.get("detector") == d] for d in ("stuck", "not_found", "blank", "mismatch")}
     shots = [e for e in events if e.get("type") == "shot"]
     judged = [s for s in shots if s.get("judged")]
     faults = [e for e in events if e.get("type") == "fault"]
     fault = meta.get("fault") or (faults[0].get("fault") if faults else "") or ""
     counts = {"crash": 1 if crashed else 0, "log_error": len(boko_err) + len(script_err), "stuck": len(by["stuck"]),
-              "not_found": len(by["not_found"]), "blank": len(by["blank"])}
+              "not_found": len(by["not_found"]), "blank": len(by["blank"]), "mismatch": len(by["mismatch"])}
     steps_total = meta.get("steps_total")
     steps_done = meta.get("steps_done")
     complete = (not crashed) and steps_total is not None and steps_done == steps_total
@@ -98,7 +99,9 @@ def analyze(run_dir, exit_code=None):
              "| ③ 전환 막힘 | %d | %s |" % (counts["stuck"], "; ".join("%s → %s" % (f.get("step"), f.get("want")) for f in by["stuck"]) or "—"),
              "| ④ 누를 것 못 찾음 | %d | %s |" % (counts["not_found"], "; ".join("%s %s(%s)" % (f.get("step"), f.get("target"), f.get("reason"))
                                                                          for f in by["not_found"]) or "—"),
-             "| ⑤ 빈 그림 | %d | %s |" % (counts["blank"], picture), "",
+             "| ⑤ 빈 그림 | %d | %s |" % (counts["blank"], picture),
+             "| ⑥ 값·목적지 | %d | %s |" % (counts["mismatch"], "; ".join("%s %s want=%s got=%s" % (f.get("step"), f.get("check"), f.get("want"),
+                                                                          f.get("got")) for f in by["mismatch"]) or "—"), "",
              "- 걸음: %s / %s · 화면: %s" % (steps_done, steps_total, ", ".join(summary["screens"]) or "—"),
              "- 판정: **%s**%s" % (summary["verdict"], (" · 고장 `%s` → %s" % (fault, "잡힘" if caught else "**못 잡음**")) if fault else ""),
              "- %s" % summary["human_pending"], ""]
