@@ -11,7 +11,8 @@
 | Phase 0 — 분석·상세 설계 | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE0_REPORT.md)) |
 | Phase 1 — Core Foundation | **완료 · 2026-11-29 승인** ([결과 보고](docs/phase-reports/PHASE1_REPORT.md)) — 게이트 `CI_VERDICT RESULT: PASS`(테스트 424 + 창 4) |
 | Phase 2 — 3D Character Adventure | **게이트 PASS · 2026-12-07 승인** ([결과 보고](docs/phase-reports/PHASE2_REPORT.md)) — 창 모드 게이트 PASS(테스트 587 + 창 모드 10, run `20261206T061719Z-dd9728e-v974`), 자동 대리 점검 통과 · 사람 확인 대기 항목은 나중에 |
-| Phase 3 — Coding Engine | **게이트 PASS · 승인 대기** ([결과 보고](docs/phase-reports/PHASE3_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 428/428 · 테스트 1,064 + 창 모드 14, run `20261208T000521Z-7bd5c34-l6fe`), 사람 확인 대기 항목은 보고서 §9 |
+| Phase 3 — Coding Engine | **게이트 PASS · 2026-12-08 승인** ([결과 보고](docs/phase-reports/PHASE3_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 428/428 · 테스트 1,064 + 창 모드 14, run `20261208T000521Z-7bd5c34-l6fe`), 사람 확인 대기 항목은 나중에(보고서 §9) |
+| Phase 4 — First Playable World (Adventure Island) | **진행 중** — 착수 계획 작성 중 |
 
 ## 기술 스택
 

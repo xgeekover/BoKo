@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-### Added — Phase 3 (Coding Engine, 2026-12-07 ~ 2026-12-08 — 게이트 PASS, 승인 대기)
+### Added — Phase 3 (Coding Engine, 2026-12-07 ~ 2026-12-08 — 게이트 PASS, 2026-12-08 승인)
 - 블록 30종 데이터(`core/data/blocks/blocks.json`) · BlockDefinition · BlockRegistry(등록 규칙 14 · 놓을 자리 질의 · 팔레트 만들기) · 독자 블록 아이콘 30 · ko·en 블록 문구
 - ProgramModel(편집 연산 14종 · 되돌리기 100칸 · 초안 자동 저장·복구 · 실행 중 읽기 전용) · ProgramValidator(검증 코드 34개)
 - ProgramInterpreter(명시적 스택 VM — 재귀·await 0, 반복 3종·조건·함수·변수, 실행 한도 · 끝나지 않는 반복 감지 · 한 프레임 VM 시간 상한) · CommandDispatcher · 보드 시뮬레이션(메커닉 18종) · ExecutionController(실행·한 단계·멈춤·처음 자리로·다시 실행) · ExecutionDebugger
