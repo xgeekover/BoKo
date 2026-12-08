@@ -86,7 +86,8 @@
 
 - run `20261208T102809Z-1958f7c-barf`(커밋 1958f7c, 깨끗한 트리): `CI_VERDICT RESULT: FAIL failed_checks=12` — M1~M7·S1(모듈 CLI 없음 — 예정) · R1 `required=645 missing=178`(남의 ID) · R3 `not_executed=9`(창 모드 9) **`failed=1` = PS-T11** · V6 `xml=1117 static=1117` · V11 orphans 0 · L1 위반 0 · T1·PI PASS · G1 dirty False. 내 39 ID = 모두 실행·통과.
   - **PS-T11**(`test_test_directories_exist`, P1 ID): `--phase 4`면 `tests/module`에 suite ≥ 1을 요구 — 이 가지엔 tests/module suite가 없다(M·T·K·C 소유, 그쪽 병합으로 해소). 내 변경과 무관(P4-S 단계 1 CI는 `--phase 3`이라 안 걸림).
-  - C6 GdUnit 실패 5줄 중 PS-T11 외 4 = 벽시계·프레임 시험(`test_validation_time_grows_linearly_with_lexical_issues` · `test_many_issues_in_a_large_file_scan_in_linear_time` · `test_hub_shader_warmup` 2) — 그때 부하 평균 16~17(여러 작업자 CI 동시). 같은 3 suite만 다시 돌려 `36 test cases | 0 failures`(재현 안 됨 — 브리프 §2 알려진 함정).
+- **마지막 run `20261208T104356Z-031ab20-s3kk`**(커밋 031ab20, 깨끗한 트리): `CI_VERDICT RESULT: FAIL failed_checks=12` — 같은 12(M1~M7·S1 · R1 missing 178 = 남의 ID · R3 `not_executed=9 failed=1` = 창 모드 9 + PS-T11). C6 `Overall Summary: 1117 test cases | 0 errors | 1 failures`(PS-T11만) · V3 `CHECK files=484 errors=0` · V6 `xml=1117 static=1117`(단계 1의 1078 + 내 39) · V11 orphans 0 · L1 `violations=0 files=520` · T1·PI PASS · R4 656 · G1 `dirty=False`. **ST-T01~10 · RW-T01~18 · IT-SM-01~11 = 39개 모두 실행·통과**(missing·not_executed·failed 어디에도 없음). 이 뒤 커밋은 이 메모뿐.
+  - 첫 run의 C6 GdUnit 실패 5줄 중 PS-T11 외 4 = 벽시계·프레임 시험(`test_validation_time_grows_linearly_with_lexical_issues` · `test_many_issues_in_a_large_file_scan_in_linear_time` · `test_hub_shader_warmup` 2) — 그때 부하 평균 16~17(여러 작업자 CI 동시). 같은 3 suite만 다시 돌려 `36 test cases | 0 failures`(재현 안 됨 — 브리프 §2 알려진 함정).
 
 ## 6. 변형 실행 (PHASE4_PLAN 부록 B-2 — 원형 P5)
 
