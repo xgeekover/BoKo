@@ -19,10 +19,54 @@ extends Node3D
 ##   75~146 ms(실측). 허브에 들어올 때·그림자 상태가 바뀔 때 **숨은 메시**(초점 표시·리그 효과·구름 퐁·자리 표시 몸)를 카메라 바로 앞에
 ##   아주 작게(WARMUP_SCALE — 화면에 보이지 않음) WARMUP_FRAMES 동안 그려 미리 컴파일한다(get_warmup_report — 시험·진단).
 ## 흐름·저장을 부르지 않는다(R-19). Esc(뒤로 규칙 끝) = 일시정지 요청(GameManager.set_overlay — 트리 정지는 Main이, R-18).
+##
+## **P4(P4-H — 모듈 허브)**: args "world"(WorldDefinition) 또는 "world_id"(레지스트리에서)가 있으면 그 world.json대로 허브를 꾸민다.
+## 진입 순서(P4-W CR-W4): 허브 씬 인스턴스 → **배치기**(HubProps — hub.props) → 마커 읽기(hub.player_spawn·RecoveryPoints·FallLimit) →
+##   NPC = world.json npcs[].hub_anchor 마커(그룹 무관 — 이름으로 찾음, 리그 = RigFactory.create_npc — 보드와 같은 겉모습 표) →
+##   모험 게시판(hub.stage_board_anchor — 상호작용 BOARD_TARGET → 스테이지 선택 `stage_select {world_id}`) · 바람길 정거장(고정 마커 이름
+##   GATE_MARKER — GATE_TARGET → GameManager.open_world_map, T5) → 품질 적용 → 허브 변화 state_props(UnlockSpec 충족 = 보임,
+##   HubProps.set_subtree_enabled — 충돌 함께) → NPC 머리 위 표시(MissionService.npc_indicator — 기호·색·모양은 여기, WF-04 ! ? …) →
+##   HookHost.run_hub_entered(허브 연출 훅) → (다음 프레임) 진입 흐름: ① args "play_cutscene"(다시 보기 — 진행 불변) ② 첫 진입
+##   (ProgressionService.mark_world_entered가 참일 때만) = hub.intro_cutscene 컷신(trigger world_intro) → 끝나면 길 안내 5 s + 조작 안내 카드
+##   ③ args "outro_mission"(미션 끝 — GameManager T10) = 그 미션 NPC의 outro_keys 대화.
+## NPC 상호작용 = 대화 상자(`dialogue` — 새 미션이면 intro_keys → 미션 패널 `mission_panel {offer, mode: offer, stage_id}`, 진행 중이면 바로 미션 패널,
+##   그 밖 = 잡담 idle_line_keys). 모달은 탐험 HUD(ExploreHud — 그룹으로 서로 찾는다)가 UIManager로 연다. HUD·UIManager 등록이 없으면
+##   대화·컷신 오버레이만 이 허브가 자기 CanvasLayer에 직접 그린다(F6·시험 — 미션 패널·스테이지 선택은 HUD가 있을 때만).
+## 더한 args: "world" · "hook_host"(HookHost — 없으면 이 허브가 만든다) · "anchor"(도착 마커 — 그 마커 앞 1.6 m에서 마커를 보고 선다) ·
+##   "play_cutscene"(StringName — 다시 보기) · "outro_mission"(StringName — route.args). 모르는 키는 무시.
 
 signal npc_interacted(npc_id: StringName)
 signal object_interacted(target_id: StringName)
 signal player_recovered()
+signal board_used()
+signal gate_used()
+signal cutscene_started(script_id: StringName)
+signal cutscene_ended(script_id: StringName, skipped: bool)
+signal dialogue_finished(npc_id: StringName, mission_id: StringName, skipped: bool)
+## 미션 패널을 열 차례(HUD가 없어 패널을 못 열었을 때도 — 시험·진단)
+signal mission_offer_ready(offer: MissionOffer)
+
+const HUB_GROUP: StringName = &"boko_world_hub"
+## 고정 마커 이름(P4-H N-H — DATA_MODEL §8.2.2 고정 이름에 더하기 요청): 바람길 정거장 = 월드맵으로 가는 길. 없으면 없음
+const GATE_MARKER: String = "WindRoadGate"
+const BOARD_TARGET: StringName = &"hub_board"
+const GATE_TARGET: StringName = &"hub_gate"
+const ANCHOR_STAND_OFF: float = 1.6
+const BOARD_SIZE := Vector3(2.0, 1.6, 0.6)
+const GATE_SIZE := Vector3(2.4, 2.0, 2.4)
+const INDICATOR_RISE: float = 0.55
+const INDICATOR_FONT: int = 96
+const INDICATOR_PIXEL: float = 0.004
+## MissionService.npc_indicator 값 → 머리 위 기호·색(WF-04: ! 새 미션 · ? 진행 중 · … 완료 — 모양이 모두 달라 색만으로 구분하지 않음)
+const INDICATOR_GLYPHS: Dictionary = {&"new": "!", &"in_progress": "?", &"done": "…"}
+const INDICATOR_COLORS: Dictionary = {&"new": Color("#FFC83D"), &"in_progress": Color("#5AA9FF"), &"done": Color("#C9D3DE")}
+const GUIDE_SEC: float = 5.0
+const GUIDE_STEP: float = 1.0
+const GUIDE_MAX_DOTS: int = 48
+const LOCAL_OVERLAYS: Dictionary = {&"dialogue": "res://presentation/hud/dialogue_box.tscn",
+		&"cutscene": "res://presentation/hud/cutscene_overlay.tscn"}
+const OVERLAY_LAYER: int = 50
+const STORY_REPLAY_KEY: String = "core.ui.toast.story_replay"
 
 const SPAWN_MARKER: String = "PlayerSpawn"
 const NPC_ANCHORS: String = "NpcAnchors"
@@ -67,6 +111,26 @@ var _warmup_left: int = 0
 var _warm_shadow_state: int = -1         # 마지막으로 데운 때 주 방향광 그림자(0 끔 · 1 켬, -1 아직)
 var _warmups: int = 0
 var _last_warmed: Array[Mesh] = []
+# P4
+var _world: WorldDefinition = null
+var _world_id: StringName = &""
+var _hook_host: HookHost = null
+var _ui_host: ExploreHud = null
+var _board: ExploreObjectView = null
+var _gate: ExploreObjectView = null
+var _indicators: Dictionary = {}          # npc_id → Label3D
+var _state_props: Dictionary = {}        # 노드 이름 → bool(보임)
+var _props_report: Dictionary = {}
+var _guide: Node3D = null
+var _guide_left: float = 0.0
+var _guide_target: StringName = &""
+var _first_entry: bool = false
+var _busy: StringName = &""              # &"" · &"dialogue" · &"cutscene"
+var _overlay_layer: CanvasLayer = null
+var _dialogue_node: DialogueBox = null
+var _cutscene_node: CutsceneOverlay = null
+var _cutscene_from_ui: bool = false
+var _entry_flow_done: bool = false
 
 
 func _init() -> void:
@@ -89,15 +153,35 @@ func _ready() -> void:
 		_enter()
 
 
-## SceneManager S2(떠나기) — 입력 문맥을 내려놓는다(해제되면 자동으로도 빠진다)
+## SceneManager S2(떠나기) — 입력 문맥을 내려놓는다(해제되면 자동으로도 빠진다) · HookHost 정리(허브 훅 on_hub_exiting · 파사드 무효화)
 func teardown() -> void:
 	if _input != null and _context_token != 0:
 		_input.pop_context(_context_token)
 	_context_token = 0
+	if _hook_host != null and is_instance_valid(_hook_host):
+		if _hook_host.cutscene_finished.is_connected(_on_cutscene_finished):
+			_hook_host.cutscene_finished.disconnect(_on_cutscene_finished)
+		_hook_host.release_all()
+	if _ui_host != null and is_instance_valid(_ui_host):
+		_ui_host.detach_hub(self)
+	_ui_host = null
 
 
-## 뒤로 규칙 끝(UIManager가 처리할 것이 없음) → 일시정지 요청
+func _exit_tree() -> void:
+	if _hook_host != null and is_instance_valid(_hook_host) and _hook_host.get_parent() == self:
+		if _hook_host.cutscene_finished.is_connected(_on_cutscene_finished):
+			_hook_host.cutscene_finished.disconnect(_on_cutscene_finished)
+		_hook_host.release_all()
+
+
+## 뒤로 규칙 끝(UIManager가 처리할 것이 없음) → 컷신이면 건너뛰기 · 이 허브가 그린 대화면 건너뛰기 · 아니면 일시정지 요청
 func handle_back() -> bool:
+	if _busy == &"cutscene" and _hook_host != null:
+		_hook_host.skip_cutscene()
+		return true
+	if _busy == &"dialogue" and _dialogue_node != null and is_instance_valid(_dialogue_node):
+		_dialogue_node.skip()
+		return true
 	if _services != null and _services.game != null:
 		_services.game.set_overlay(GameState.Overlay.PAUSED, true)
 	return true
@@ -224,7 +308,11 @@ func _warm_hidden_meshes() -> void:
 	_warmups += 1
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _guide != null and _guide_left > 0.0:
+		_guide_left -= delta
+		if _guide_left <= 0.0:
+			hide_guide()
 	if _warmup != null:
 		_warmup_left -= 1
 		if _warmup_left < 0:
@@ -262,8 +350,10 @@ func _enter() -> void:
 		add_child(_own_input)
 		_own_input.setup(_services)
 		_input = _own_input
+	_resolve_world()
 	_build_environment()
 	_content = _instance_content()
+	_apply_props()
 	_read_markers()
 	_camera = get_node_or_null(^"CameraRig") as CameraController
 	if _camera == null:
@@ -277,6 +367,8 @@ func _enter() -> void:
 		_player.name = "Player"
 		add_child(_player)
 	_rig_factory = _make_rig_factory()
+	if _rig_factory != null and _world != null:
+		_rig_factory.set_npc_looks(RigFactory.npc_looks_from(_world.npcs))
 	_player.setup(_services, _input, _player_rig(), _camera)
 	_player.set_spawn(_spawn_xform.origin)
 	_player.set_recovery_points(_recovery)
@@ -288,16 +380,30 @@ func _enter() -> void:
 	if not _player.fell_and_recovered.is_connected(_on_player_recovered):
 		_player.fell_and_recovered.connect(_on_player_recovered)
 	_spawn_npcs()
+	_spawn_hub_objects()
 	_attach_sfx()
 	if _args.get("perf_sampler", null) != null:
 		set_perf_sampler(_args["perf_sampler"] as PerfSampler)
-	_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)
+	_place_player_at_arrival()
 	_camera.follow(_player)
 	_context_token = _input.push_context(InputManager.Context.EXPLORE, self)
 	_apply_settings_quality()
+	_apply_state_props()
+	_refresh_indicators()
 	_warm_if_needed()
 	if _services != null and _services.events != null and not _services.events.settings_changed.is_connected(_on_settings_changed):
 		_services.events.settings_changed.connect(_on_settings_changed)
+	if _services != null and _services.events != null and not _services.events.progress_changed.is_connected(_on_progress_changed):
+		_services.events.progress_changed.connect(_on_progress_changed)
+	add_to_group(HUB_GROUP)
+	_attach_hook_host()
+	if _world != null and _hook_host != null:
+		_hook_host.run_hub_entered(_world, self)
+	var hud: ExploreHud = get_tree().get_first_node_in_group(ExploreHud.HUD_GROUP) as ExploreHud if is_inside_tree() else null
+	if hud != null:
+		bind_ui_host(hud)
+	if _world != null:
+		_start_entry_flow.call_deferred()
 
 
 ## 리그 팩토리: args → services.assets(ResourceManager — Core 자산 키 표) → 없음(null)
@@ -366,7 +472,8 @@ func _instance_content() -> Node3D:
 
 
 func _read_markers() -> void:
-	var spawn: Node3D = _find(SPAWN_MARKER)
+	var spawn_name: String = _world.hub_player_spawn if _world != null and _world.hub_player_spawn != "" else SPAWN_MARKER
+	var spawn: Node3D = _find(spawn_name)
 	_spawn_xform = spawn.global_transform if spawn != null else Transform3D.IDENTITY
 	_recovery = PackedVector3Array()
 	var group: Node = _find(RECOVERY_POINTS)
@@ -378,14 +485,13 @@ func _read_markers() -> void:
 
 
 func _spawn_npcs() -> void:
+	if _world != null and not _world.npcs.is_empty():
+		_spawn_world_npcs()
+		return
 	var anchors: Node = _find(NPC_ANCHORS)
 	if anchors == null:
 		return
-	var holder: Node3D = get_node_or_null(^"Npcs") as Node3D
-	if holder == null:
-		holder = Node3D.new()
-		holder.name = "Npcs"
-		add_child(holder)
+	var holder: Node3D = _npc_holder()
 	for c: Node in anchors.get_children():
 		var marker := c as Node3D
 		if marker == null:
@@ -399,6 +505,38 @@ func _spawn_npcs() -> void:
 		npc.global_transform = marker.global_transform
 		npc.set_rig(_npc_rig(npc_id, marker))
 		_npcs[npc_id] = npc
+
+
+func _npc_holder() -> Node3D:
+	var holder: Node3D = get_node_or_null(^"Npcs") as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "Npcs"
+		add_child(holder)
+	return holder
+
+
+## P4: world.json npcs[] — 자리 = hub_anchor 마커(이름으로 찾음 — 그룹 무관, DATA_MODEL §8.2.2), 리그 = args npc_rigs → RigFactory.create_npc
+## (world.json rig·appearance — 보드 NPC와 같은 겉모습 표, P4-W CR-W1). 마커가 없으면 경고 후 그 NPC만 건너뛴다(모듈 검증이 먼저 잡는다)
+func _spawn_world_npcs() -> void:
+	var holder: Node3D = _npc_holder()
+	var rigs: Dictionary = _args.get("npc_rigs", {}) as Dictionary
+	for def: NpcDefinition in _world.npcs:
+		var marker: Node3D = _find(def.hub_anchor)
+		if marker == null:
+			_warn("npc anchor marker missing", {"npc_id": String(def.npc_id), "marker": def.hub_anchor})
+			continue
+		var npc := NpcView.new()
+		npc.name = "Npc_" + def.hub_anchor
+		npc.npc_id = def.npc_id
+		holder.add_child(npc)
+		npc.set_npc_id(def.npc_id)
+		npc.global_transform = Transform3D(marker.global_basis.orthonormalized(), marker.global_position)
+		var rig: CharacterRig = rigs.get(def.npc_id, null) as CharacterRig
+		if rig == null and _rig_factory != null:
+			rig = _rig_factory.create_npc(def.npc_id)
+		npc.set_rig(rig)
+		_npcs[def.npc_id] = npc
 
 
 func _build_environment() -> void:
@@ -434,11 +572,549 @@ func _find(node_name: String) -> Node3D:
 
 
 func _on_player_interacted(target_id: StringName) -> void:
+	if _busy != &"":
+		return
 	if _npcs.has(target_id):
 		npc_interacted.emit(target_id)
+		if _world != null:
+			talk_to(target_id)
+	elif target_id == BOARD_TARGET and _board != null:
+		board_used.emit()
+		open_stage_select()
+	elif target_id == GATE_TARGET and _gate != null:
+		gate_used.emit()
+		if _services != null and _services.game != null:
+			_services.game.open_world_map()
 	else:
 		object_interacted.emit(target_id)
 
 
 func _on_player_recovered() -> void:
 	player_recovered.emit()
+
+
+func _on_progress_changed(_change: ProgressChange) -> void:
+	_refresh_indicators()
+
+
+func _warn(message: String, data: Dictionary) -> void:
+	if _services != null and _services.logger != null:
+		_services.logger.warn(&"scene", message, data)
+
+
+# ================================================================================================ P4 — 모듈 허브(P4-H)
+func get_world_definition() -> WorldDefinition:
+	return _world
+
+
+func get_world_id() -> StringName:
+	return _world_id
+
+
+func get_hook_host() -> HookHost:
+	return _hook_host
+
+
+func get_audio() -> AudioManager:
+	return _args.get("audio", null) as AudioManager
+
+
+func get_ui_host() -> ExploreHud:
+	return _ui_host
+
+
+func get_board() -> ExploreObjectView:
+	return _board
+
+
+func get_gate() -> ExploreObjectView:
+	return _gate
+
+
+## 배치기 결과(HubProps.apply — {placed, skipped, instances, colliders, triangles, particles, warnings})
+func get_props_report() -> Dictionary:
+	return _props_report.duplicate()
+
+
+## 허브 변화 결과 {노드 이름: 보임}
+func get_state_props() -> Dictionary:
+	return _state_props.duplicate()
+
+
+## NPC 머리 위 표시 값(MissionService.npc_indicator — &"new"·&"in_progress"·&"done"·&"")
+func get_npc_indicator(npc_id: StringName) -> StringName:
+	var l: Label3D = _indicators.get(npc_id, null) as Label3D
+	if l == null or not l.visible:
+		return &""
+	return StringName(String(l.get_meta(&"boko_indicator", "")))
+
+
+func get_indicator_label(npc_id: StringName) -> Label3D:
+	return _indicators.get(npc_id, null) as Label3D
+
+
+func get_busy() -> StringName:
+	return _busy
+
+
+func is_first_entry() -> bool:
+	return _first_entry
+
+
+## 대상(NPC·게시판·정거장) 머리 위 자리 — HUD 상호작용 말풍선·길 안내
+func get_target_bubble_position(target_id: StringName) -> Vector3:
+	var npc: NpcView = get_npc(target_id)
+	if npc != null:
+		return npc.get_bubble_position()
+	var obj: ExploreObjectView = _board if target_id == BOARD_TARGET else (_gate if target_id == GATE_TARGET else null)
+	if obj != null and obj.is_inside_tree():
+		return obj.global_position + Vector3.UP * (obj.size.y + 0.6)
+	return global_position
+
+
+## 탐험 HUD와 서로 잇는다(HUD._ready 또는 허브 진입 때 — 먼저 붙은 쪽이 나중 쪽을 그룹으로 찾는다)
+func bind_ui_host(hud: ExploreHud) -> void:
+	if hud == null or _ui_host == hud:
+		return
+	if _ui_host != null and is_instance_valid(_ui_host):
+		_ui_host.detach_hub(self)
+	_ui_host = hud
+	hud.attach_hub(self)
+	if _busy == &"cutscene":
+		hud.set_hud_visible(false)
+
+
+func unbind_ui_host(hud: ExploreHud) -> void:
+	if _ui_host == hud:
+		_ui_host = null
+
+
+## 컷신 재생(첫 진입·다시 보기·미션 — trigger = CutsceneContext.trigger). 이미 재생 중이거나 월드·HookHost가 없으면 false
+func play_cutscene(script_id: StringName, trigger: StringName = &"world_intro", mission_id: StringName = &"") -> bool:
+	if _world == null or _hook_host == null or script_id == &"" or _busy == &"cutscene":
+		return false
+	if _busy == &"dialogue" and _dialogue_node != null and is_instance_valid(_dialogue_node):
+		_dialogue_node.skip()
+	var ctx := CutsceneContext.new()
+	ctx.cutscene_id = script_id
+	ctx.trigger = trigger
+	ctx.mission_id = mission_id
+	var args: Dictionary = {"world_id": _world_id, "script_id": script_id, "context": ctx}
+	var node: Control = _ui_host.open_overlay(&"cutscene", args) if _ui_host != null else null
+	_cutscene_from_ui = node != null
+	if node == null:
+		node = _open_local_overlay(&"cutscene", args)
+	_cutscene_node = node as CutsceneOverlay
+	_hook_host.set_cutscene_view(_cutscene_node)
+	_set_busy(&"cutscene")
+	if _ui_host != null:
+		_ui_host.set_hud_visible(false)
+	cutscene_started.emit(script_id)
+	_hook_host.run_cutscene(_world, script_id, ctx)
+	return true
+
+
+## NPC에게 말 걸기: 새 미션 = intro_keys → 미션 패널 · 진행 중 = 바로 미션 패널 · 그 밖 = 잡담(idle_line_keys). 대화 상자를 돌려준다(없으면 null)
+func talk_to(npc_id: StringName) -> DialogueBox:
+	if _world == null or _busy != &"" or get_npc(npc_id) == null:
+		return null
+	var spec: Dictionary = dialogue_for(npc_id)
+	var keys: PackedStringArray = spec["line_keys"]
+	var mission_id: StringName = spec["mission_id"]
+	if keys.is_empty():
+		if mission_id != &"":
+			_open_mission_panel(npc_id)
+		return null
+	return _open_dialogue(npc_id, keys, mission_id)
+
+
+## {line_keys: PackedStringArray, mission_id: StringName, state: StringName} — NPC 대사 고르기(MissionService.get_offer)
+func dialogue_for(npc_id: StringName) -> Dictionary:
+	var out: Dictionary = {"line_keys": PackedStringArray(), "mission_id": &"", "state": &"none"}
+	var def: NpcDefinition = _world.find_npc(npc_id) if _world != null else null
+	var offer: MissionOffer = _services.missions.get_offer(npc_id) if _services != null and _services.missions != null else null
+	var state: StringName = offer.state if offer != null else &"none"
+	out["state"] = state
+	if offer != null and offer.mission != null and state == &"available":
+		out["line_keys"] = PackedStringArray(offer.mission.intro_keys)
+		out["mission_id"] = offer.mission.mission_id
+	elif offer != null and offer.mission != null and state == &"accepted":
+		out["mission_id"] = offer.mission.mission_id
+	elif def != null:
+		out["line_keys"] = PackedStringArray(def.idle_line_keys)
+	return out
+
+
+## 모험 게시판 → 스테이지 선택(`stage_select {world_id}` — HUD·UIManager가 있을 때만)
+func open_stage_select() -> Control:
+	if _ui_host == null:
+		return null
+	return _ui_host.open_overlay(&"stage_select", {"world_id": _world_id})
+
+
+## 길 안내(바닥 반짝이 길)를 켜고 끈다 — 미션 추적 카드
+func toggle_guide() -> void:
+	if _guide != null:
+		hide_guide()
+	else:
+		show_guide(0.0)
+
+
+## 다음 목표(새 미션 NPC → 진행 중 NPC → 게시판)까지 바닥에 점 길. seconds > 0이면 그 뒤 저절로 사라짐(첫 진입 5 s)
+func show_guide(seconds: float) -> bool:
+	hide_guide()
+	_guide_target = guide_target()
+	if _guide_target == &"" or _player == null:
+		return false
+	var to: Vector3 = get_target_bubble_position(_guide_target)
+	var from: Vector3 = _player.global_position if _player.is_inside_tree() else _player.position
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var dist: float = flat.length()
+	if dist < GUIDE_STEP * 2.0:
+		return false
+	_guide = Node3D.new()
+	_guide.name = "GuidePath"
+	add_child(_guide)
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.14
+	mesh.bottom_radius = 0.14
+	mesh.height = 0.03
+	mesh.radial_segments = 10
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = UiTokens.GLOW_STAR
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = mat
+	var dir: Vector3 = flat / dist
+	var n: int = mini(int(dist / GUIDE_STEP), GUIDE_MAX_DOTS)
+	for i: int in range(1, n):
+		var p: Vector3 = from + dir * (float(i) * GUIDE_STEP)
+		var dot := MeshInstance3D.new()
+		dot.name = "Dot%d" % i
+		dot.mesh = mesh
+		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_guide.add_child(dot)
+		dot.global_position = Vector3(p.x, _ground_y(p) + 0.04, p.z)
+	_guide_left = seconds
+	return true
+
+
+func hide_guide() -> void:
+	if _guide != null and is_instance_valid(_guide):
+		_guide.queue_free()
+	_guide = null
+	_guide_left = 0.0
+
+
+func is_guide_visible() -> bool:
+	return _guide != null
+
+
+func get_guide_target() -> StringName:
+	return _guide_target if _guide != null else &""
+
+
+func get_guide_dot_count() -> int:
+	return _guide.get_child_count() if _guide != null else 0
+
+
+## 길 안내 목표: 새 미션 NPC → 진행 중 NPC → 모험 게시판
+func guide_target() -> StringName:
+	var wants: Array[StringName] = [&"new", &"in_progress"]
+	for want: StringName in wants:
+		if _world != null:
+			for def: NpcDefinition in _world.npcs:
+				if _npcs.has(def.npc_id) and _indicator_value(def.npc_id) == want:
+					return def.npc_id
+	return BOARD_TARGET if _board != null else &""
+
+
+## 리그 상태를 쉬기로(HookHost — 컷신이 끝난 뒤)
+func reset_actor_rigs() -> void:
+	if _player != null and _player.get_rig() != null:
+		_player.get_rig().play_state(&"idle", {})
+	for k: Variant in _npcs.keys():
+		var npc: NpcView = _npcs[k] as NpcView
+		if npc != null and npc.get_rig() != null:
+			npc.get_rig().play_state(&"idle", {})
+
+
+# ------------------------------------------------------------------------------------------------ P4 내부
+func _resolve_world() -> void:
+	_world = _args.get("world", null) as WorldDefinition
+	_world_id = StringName(String(_args.get("world_id", "")))
+	if _world == null and _world_id != &"" and _services != null and _services.worlds != null:
+		var rw: RegisteredWorld = _services.worlds.get_world(_world_id)
+		_world = rw.world if rw != null else null
+	if _world != null:
+		_world_id = _world.world_id
+		var pal: Dictionary = _world.theme.get("palette", {}) as Dictionary
+		var top: Variant = pal.get("sky_top", null)
+		if top is String and Color.html_is_valid(top):
+			sky_color = Color.html(top)
+
+
+## 배치기(P4-W CR-W4): 허브 씬 인스턴스 직후, 마커 읽기 전에
+func _apply_props() -> void:
+	_props_report = {}
+	if _world == null or _content == null or _world.hub_props.is_empty():
+		return
+	if _services == null or _services.assets == null:
+		return
+	var placer: HubProps = HubProps.from_assets(_services.assets, HubProps.library_for(_world), _services.logger)
+	_props_report = placer.apply_world(_world, _content)
+
+
+## 게시판(hub.stage_board_anchor)·바람길 정거장(GATE_MARKER) 상호작용 — 모양·충돌은 허브 소품(hub.props)이 이미 그렸다
+func _spawn_hub_objects() -> void:
+	if _world == null:
+		return
+	if _world.hub_stage_board_anchor != "":
+		_board = _object_at(_world.hub_stage_board_anchor, BOARD_TARGET, BOARD_SIZE, 1.3)
+	_gate = _object_at(GATE_MARKER, GATE_TARGET, GATE_SIZE, 1.6)
+
+
+func _object_at(marker_name: String, target: StringName, box: Vector3, radius: float) -> ExploreObjectView:
+	var marker: Node3D = _find(marker_name)
+	if marker == null:
+		return null
+	var obj := ExploreObjectView.new()
+	obj.name = "Use_" + marker_name
+	obj.target_id = target
+	obj.size = box
+	obj.with_body = false
+	obj.interact_radius = radius
+	add_child(obj)
+	obj.global_transform = Transform3D(marker.global_basis.orthonormalized(), marker.global_position)
+	return obj
+
+
+## 도착 자리: args anchor(그 마커 앞 ANCHOR_STAND_OFF m에서 마커 쪽을 보고) → 생성 지점
+func _place_player_at_arrival() -> void:
+	var anchor: String = String(_args.get("anchor", ""))
+	var marker: Node3D = _find(anchor) if anchor != "" and SchemaReader.is_marker_name(anchor) else null
+	if marker == null:
+		_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)
+		return
+	var fwd: Vector3 = -marker.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 1e-6 else Vector3.FORWARD
+	var at: Vector3 = marker.global_position + fwd * ANCHOR_STAND_OFF
+	_player.place_at(at, -fwd)
+
+
+## 허브 변화(hub.state_props): visible_when(UnlockSpec) 충족 = 보임 — 충돌 함께(HubProps.set_subtree_enabled)
+func _apply_state_props() -> void:
+	_state_props = {}
+	if _world == null or _content == null:
+		return
+	var view: ProgressView = _services.save.get_progress_view() if _services != null and _services.save != null else ProgressView.new()
+	var reg: WorldRegistry = _services.worlds if _services != null else null
+	var ctx: UnlockContext = UnlockEvaluator.make_context(view, reg)
+	for sp: Variant in _world.state_props:
+		var d: Dictionary = sp as Dictionary
+		var node_name: String = String(d.get("node", ""))
+		var node: Node3D = _find(node_name) if SchemaReader.is_marker_name(node_name) else null
+		if node == null:
+			_warn("state prop node missing", {"node": node_name})
+			continue
+		var spec: Dictionary = d.get("visible_when", {}) as Dictionary
+		var on: bool = UnlockEvaluator.evaluate_dict(spec, ctx).unlocked
+		HubProps.set_subtree_enabled(node, on)
+		_state_props[node_name] = on
+
+
+func _refresh_indicators() -> void:
+	if _world == null:
+		return
+	for k: Variant in _npcs.keys():
+		var npc_id: StringName = StringName(k)
+		var npc: NpcView = _npcs[k] as NpcView
+		var value: StringName = &""
+		if _services != null and _services.missions != null:
+			value = _services.missions.npc_indicator(npc_id)
+		var label: Label3D = _indicators.get(npc_id, null) as Label3D
+		if label == null:
+			label = _make_indicator()
+			npc.add_child(label)
+			label.position = Vector3.UP * (NpcView.BUBBLE_HEIGHT + INDICATOR_RISE)
+			_indicators[npc_id] = label
+		label.set_meta(&"boko_indicator", String(value))
+		label.visible = INDICATOR_GLYPHS.has(value)
+		if label.visible:
+			label.text = String(INDICATOR_GLYPHS[value])
+			label.modulate = INDICATOR_COLORS[value]
+
+
+func _indicator_value(npc_id: StringName) -> StringName:
+	var l: Label3D = _indicators.get(npc_id, null) as Label3D
+	return StringName(String(l.get_meta(&"boko_indicator", ""))) if l != null else &""
+
+
+func _make_indicator() -> Label3D:
+	var l := Label3D.new()
+	l.name = "Indicator"
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = INDICATOR_FONT
+	l.pixel_size = INDICATOR_PIXEL
+	l.outline_size = 24
+	l.outline_modulate = UiTokens.INK
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var fonts: Dictionary = ThemeFactory.fonts()
+	var f: Font = fonts.get("title", null) as Font
+	if f != null:
+		l.font = f
+	return l
+
+
+func _attach_hook_host() -> void:
+	var given: HookHost = _args.get("hook_host", null) as HookHost
+	if given != null:
+		_hook_host = given
+	elif _hook_host == null and _world != null:
+		_hook_host = HookHost.new()
+		var rules: ModuleScriptRules = _services.script_rules if _services != null else null
+		var logger: BokoLog = _services.logger if _services != null else null
+		_hook_host.setup(_services, ModuleScriptLoader.new(rules, logger))
+	if _hook_host == null:
+		return
+	if _hook_host.get_parent() == null:
+		_hook_host.name = "HookHost"
+		add_child(_hook_host)
+	if not _hook_host.cutscene_finished.is_connected(_on_cutscene_finished):
+		_hook_host.cutscene_finished.connect(_on_cutscene_finished)
+
+
+## 진입 흐름(한 프레임 뒤 — 같은 프레임에 SceneManager가 탐험 HUD를 붙이면 컷신·대화를 UIManager로 연다)
+func _start_entry_flow() -> void:
+	if _entry_flow_done or not is_inside_tree() or _world == null:
+		return
+	_entry_flow_done = true
+	var replay: StringName = StringName(String(_args.get("play_cutscene", "")))
+	if replay != &"":
+		play_cutscene(replay, &"world_intro")
+		return
+	if _services != null and _services.progression != null and _services.progression.mark_world_entered(_world_id):
+		_first_entry = true
+		if _world.hub_intro_cutscene != &"" and play_cutscene(_world.hub_intro_cutscene, &"world_intro"):
+			return
+		_after_intro()
+		return
+	var outro: StringName = StringName(String(_args.get("outro_mission", "")))
+	if outro != &"":
+		_play_outro(outro)
+
+
+func _after_intro() -> void:
+	if not _first_entry:
+		return
+	show_guide(GUIDE_SEC)
+	if _ui_host != null:
+		_ui_host.show_controls_card()
+
+
+func _play_outro(mission_id: StringName) -> void:
+	var m: MissionDefinition = _world.find_mission(mission_id)
+	if m == null or m.outro_keys.is_empty() or get_npc(m.npc_id) == null:
+		return
+	_open_dialogue(m.npc_id, PackedStringArray(m.outro_keys), &"")
+
+
+func _open_dialogue(npc_id: StringName, keys: PackedStringArray, mission_id: StringName) -> DialogueBox:
+	var args: Dictionary = {"npc_id": npc_id, "line_keys": keys, "mission_id": mission_id}
+	var node: Control = _ui_host.open_overlay(&"dialogue", args) if _ui_host != null else null
+	if node == null:
+		node = _open_local_overlay(&"dialogue", args)
+	var box: DialogueBox = node as DialogueBox
+	if box == null:
+		return null
+	box.bind_host(_hook_host, _world)
+	box.finished.connect(_on_dialogue_finished.bind(npc_id, mission_id), CONNECT_ONE_SHOT)
+	_dialogue_node = box
+	_set_busy(&"dialogue")
+	var npc: NpcView = get_npc(npc_id)
+	if npc != null and _player != null and _player.is_inside_tree():
+		npc.face_toward(_player.global_position)
+		if _camera != null:
+			_camera.frame_two_shot(_player, npc, 0.4)
+	return box
+
+
+func _on_dialogue_finished(skipped: bool, npc_id: StringName, mission_id: StringName) -> void:
+	_dialogue_node = null
+	_set_busy(&"")
+	if _camera != null:
+		_camera.set_mode(CameraController.Mode.EXPLORE_FOLLOW)
+	if mission_id != &"" and _services != null and _services.missions != null:
+		_services.missions.mark_intro_seen(mission_id)
+	dialogue_finished.emit(npc_id, mission_id, skipped)
+	if mission_id != &"":
+		_open_mission_panel(npc_id)
+
+
+func _open_mission_panel(npc_id: StringName) -> void:
+	var offer: MissionOffer = _services.missions.get_offer(npc_id) if _services != null and _services.missions != null else null
+	if offer == null or offer.mission == null:
+		return
+	mission_offer_ready.emit(offer)
+	if _ui_host != null:
+		_ui_host.open_overlay(&"mission_panel", {"offer": offer, "mode": &"offer", "stage_id": offer.next_stage_id})
+
+
+func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
+	if _busy != &"cutscene":
+		return
+	if _hook_host != null:
+		_hook_host.set_cutscene_view(null)
+	if _cutscene_node != null and is_instance_valid(_cutscene_node):
+		if _cutscene_from_ui and _ui_host != null:
+			_ui_host.close_overlay(&"cutscene")
+		else:
+			_cutscene_node.queue_free()
+	_cutscene_node = null
+	_set_busy(&"")
+	if _player != null and _player.is_inside_tree():
+		_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)
+	if _camera != null:
+		_camera.snap(true)
+	if _ui_host != null:
+		_ui_host.set_hud_visible(true)
+		if skipped:
+			_ui_host.show_toast(STORY_REPLAY_KEY)
+	_refresh_indicators()
+	cutscene_ended.emit(script_id, skipped)
+	_after_intro()
+
+
+func _set_busy(what: StringName) -> void:
+	_busy = what
+	if _player != null:
+		_player.set_input_enabled(what == &"")
+
+
+## HUD·UIManager 등록이 없을 때(F6·시험) 대화·컷신 오버레이를 이 허브의 CanvasLayer에 직접
+func _open_local_overlay(screen_id: StringName, args: Dictionary) -> Control:
+	if not LOCAL_OVERLAYS.has(screen_id):
+		return null
+	if _overlay_layer == null:
+		_overlay_layer = CanvasLayer.new()
+		_overlay_layer.name = "HubOverlays"
+		_overlay_layer.layer = OVERLAY_LAYER
+		add_child(_overlay_layer)
+	var packed: PackedScene = load(String(LOCAL_OVERLAYS[screen_id])) as PackedScene
+	var node: Control = packed.instantiate() as Control if packed != null else null
+	if node == null:
+		return null
+	if node.has_method("setup"):
+		node.call("setup", _services, args)
+	_overlay_layer.add_child(node)
+	return node
+
+
+func _ground_y(p: Vector3) -> float:
+	if not is_inside_tree():
+		return p.y
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4.0, p + Vector3.DOWN * 6.0)
+	q.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD)
+	var hit: Dictionary = space.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else p.y
