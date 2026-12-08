@@ -13,7 +13,7 @@ var _validator: ModuleValidator
 func before_test() -> void:
 	_src = InMemoryModuleSource.new()
 	_src.add_module("sky_garden_min", {"stages": 2})
-	_validator = ModuleValidator.new(null, null, null, null, Support.tracked_logger())
+	_validator = ModuleValidator.new(null, null, null, null, null, null, null, Support.tracked_logger())
 
 
 func after_test() -> void:
@@ -228,7 +228,7 @@ func test_unknown_core_asset_key_with_table() -> void:
 	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1,
 			"keys": [{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"}]})
 	assert_bool(keys.ok).is_true()
-	_validator = ModuleValidator.new(null, null, keys.value, null, Support.tracked_logger())
+	_validator = ModuleValidator.new(null, null, keys.value, null, null, null, null, Support.tracked_logger())
 	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.npcs[0].rig")
 
 
@@ -272,7 +272,7 @@ func test_validator_fault_is_quarantined_as_core_bug() -> void:
 	log_.set_engine_error_counter(func() -> int:
 		counter[0] += 1
 		return counter[0])   # 호출마다 늘어난다 = 검증 중 엔진 오류가 생긴 것처럼
-	_validator = ModuleValidator.new(null, null, null, null, log_)
+	_validator = ModuleValidator.new(null, null, null, null, null, null, null, log_)
 	var rec := _run()
 	_assert_issue(rec, "CORE_VALIDATOR_FAULT")
 	assert_int(rec.state).is_equal(ModuleRecord.State.QUARANTINED)

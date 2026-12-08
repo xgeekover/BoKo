@@ -12,7 +12,7 @@ const MAP_KEYS: Array[String] = ["order", "map_anchor", "icon"]
 const THEME_KEYS: Array[String] = ["palette", "tile_style", "music", "ambience"]
 const PALETTE_KEYS: Array[String] = ["sky_top", "sky_bottom", "tile_top", "tile_side", "accent", "fog"]
 const HUB_KEYS: Array[String] = ["player_spawn", "camera_preset", "stage_board_anchor", "presentation_hook",
-		"intro_cutscene", "state_props"]
+		"intro_cutscene", "state_props", "props"]
 const COMPLETION_TYPES: Array[String] = ["all_stages", "stages_count", "all_missions"]
 
 var schema_version: int = 0
@@ -33,6 +33,9 @@ var hub_presentation_hook: StringName = &""
 var hub_intro_cutscene: StringName = &""
 var completion_cutscene: StringName = &""
 var state_props: Array = []
+## hub.props(DATA_MODEL §8.2.2 선택 필드 — Queen D-074 Q-P4-3 허브 데이터 규약): [{marker, asset, variant, collide}] 원본.
+## P4 단계 0 = 배열 꼴만 읽어 보관(원소 규칙 — 마커 이름·Core 자산 키·변형 — 은 G7·P4-W 배치기 몫). 없으면 []
+var hub_props: Array = []
 var npcs: Array[NpcDefinition] = []
 var missions: Array[MissionDefinition] = []
 var learning_objectives: Array[LearningObjective] = []
@@ -205,6 +208,9 @@ static func _parse_hub(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> vo
 			if vw != null:
 				r.check_unlock_spec(vw, SchemaReader.key_path(at, "visible_when"))
 		w.state_props = props
+	var hp: Variant = r.read_array(h, "props", "$.hub", false)
+	if hp != null:
+		w.hub_props = hp
 	r.warn_unknown(h, HUB_KEYS, "$.hub")
 
 

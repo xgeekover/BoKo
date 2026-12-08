@@ -71,7 +71,7 @@ func _ctx(profile: StringName = &"test", debug: bool = false, start_route: Strin
 	var cfg := AppConfig.new()
 	cfg.profile = profile
 	cfg.start_route = start_route
-	c.gm = GameManager.new(c.save, c.worlds, c.stages, MissionService.new(), c.platform, log_, cfg)
+	c.gm = GameManager.new(c.save, c.worlds, c.stages, MissionService.new(null, null, null, null), c.platform, log_, cfg)
 	c.gm.route_requested.connect(c.on_route)
 	c.gm.overlay_changed.connect(c.on_overlay)
 	c.gm.state_changed.connect(c.on_state)

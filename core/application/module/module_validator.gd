@@ -22,19 +22,27 @@ const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "names
 var _blocks: BlockRegistry
 var _mechanics: MechanicRegistry
 var _asset_keys: AssetKeyTable
+var _core_catalogs: CoreCatalogIndex
+var _script_rules: ModuleScriptRules
 var _probe: ModuleProbePort
+var _solutions: StageSolutionChecker
 var _logger: BokoLog
 
 
-## 정본(MODULE_SYSTEM §5.2)의 core_catalogs·script_rules·solutions 인수는 P4 타입(CoreCatalogIndex·ModuleScriptRules·
-## StageSolutionChecker)이라 Phase 1 생성자에 없다(N-D06). blocks·mechanics·probe는 P4 검사용으로 받아 두기만 한다.
+## 생성자 = MODULE_SYSTEM §5.2 계약 시그니처(P4 단계 0 — Queen D-074 계약 변경 AD-4. P1 N-D06의 5인수 꼴을 정본에 맞췄다).
+## core_catalogs·script_rules·solutions는 아직 받아 두기만 한다 — G9·G10·FULL F3 검사는 P4-M(조립 루트는 단계 1까지 null을 넘긴다).
+## blocks·mechanics·probe도 P4 검사용으로 받아 두기만 한다.
 ## asset_keys == null이면 Core 자산 키 대조(REF_UNKNOWN_CORE_ASSET_KEY)를 건너뛴다(Core 데이터 없이 도는 단위 테스트).
-func _init(blocks: BlockRegistry, mechanics: MechanicRegistry, asset_keys: AssetKeyTable, probe: ModuleProbePort,
-		logger: BokoLog) -> void:
+func _init(blocks: BlockRegistry, mechanics: MechanicRegistry, asset_keys: AssetKeyTable,
+		core_catalogs: CoreCatalogIndex, script_rules: ModuleScriptRules,
+		probe: ModuleProbePort, solutions: StageSolutionChecker, logger: BokoLog) -> void:
 	_blocks = blocks
 	_mechanics = mechanics
 	_asset_keys = asset_keys
+	_core_catalogs = core_catalogs
+	_script_rules = script_rules
 	_probe = probe
+	_solutions = solutions
 	_logger = logger
 
 

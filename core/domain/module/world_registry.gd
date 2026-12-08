@@ -3,7 +3,8 @@ extends RefCounted
 ## 등록된(검증·의존성 통과) 월드 콘텐츠의 읽기 전용 색인(MODULE_SYSTEM §5.3). I/O 없음.
 ## 부팅 때 ModuleService만 register(), 이후 freeze() — freeze 뒤 register()는 거부된다.
 ## 진행 저장이 필요한 질의(잠금·별·완료)는 여기 두지 않는다 — WorldManager(application)가 저장과 합쳐 계산한다.
-## get_cosmetic()·get_achievement()는 P4(CosmeticDefinition·AchievementDefinition — domain/progression 타입이 아직 없다, N-D05).
+## get_cosmetic()·get_achievement() = P4(MODULE_SYSTEM §5.3 — N-D05). P4 단계 0(Queen D-074)에 반환 타입과 함께 시그니처 스텁을 더했다
+##   (모듈 정의 파싱·색인 = P4-M, Q-P4-10 — 지금은 늘 null).
 
 var _frozen: bool = false
 var _worlds: Dictionary = {}            # StringName module_id → RegisteredWorld
@@ -167,6 +168,16 @@ func list_objectives(world_id: StringName) -> Array[LearningObjective]:
 	if w != null:
 		out.append_array(w.world.learning_objectives)
 	return out
+
+
+## 모듈 꾸미기(world.json cosmetics). Core 꾸미기(cosmetics.json)는 P6 ProgressionService 몫. [P4 단계 0 스텁 — 구현 P4-M] 없으면 null
+func get_cosmetic(_cosmetic_id: StringName) -> CosmeticDefinition:
+	return null
+
+
+## 모듈 업적(world.json achievements). [P4 단계 0 스텁 — 구현 P4-M] 없으면 null
+func get_achievement(_achievement_id: StringName) -> AchievementDefinition:
+	return null
 
 
 # --- NsId 소유 ---
