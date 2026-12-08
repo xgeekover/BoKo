@@ -3,14 +3,15 @@ extends GdUnitTestSuite
 ## 조립 = 제품 CompositionRoot(TestServices) — GameManager·StageManager·StageOutcomeService·ProgressionService·MissionService·WorldManager·
 ##   SaveManager·ModuleService·실제 blocks.json·mechanics.json·rewards.json·xp_levels.json(CoreDataLoader) 모두 실물. 실행 = 세션 컨트롤러 +
 ##   제품 InstantPresenter(headless 제품 경로 — TEST_PLAN §1.4 (가)), 연출을 붙잡아야 하는 행(IT-SM-06·09·11 ②)만 RecordingPresenter 대역.
-## 대역(Mock): InMemorySaveStorage · InMemoryModuleSource(tests/support/p4_world_fixture.gd — W1 대역 + W2 견본 robo_factory) · FakeClock ·
-##   FakePlatform · FakeTranslation · FakeAssetLoader · MemoryLogSink · RecordingPresenter. SceneManager 자리에서 이 suite가
-##   GameManager.on_route_finished(route)를 바로 부른다(공개 API — tests/integration/save/flow_support.gd와 같은 방식).
-## W1 대역 = 정본 미션 표·보상·완료 규칙을 옮긴 견본(보드는 한 줄 `...G`) — 실제 W1(modules/adventure_island)은 아직 main에 없다(P4-C 가지,
-##   Q-P4-15) → 단계 4(P4-I)에 실제 W1로 다시 돈다(PHASE4_NOTES_A §6).
+## 모듈 = **실제 W1**(`res://modules` — adventure_island, ResModuleSource) + 견본 W2(`tests/fixtures/modules/p4_w2` — robo_factory, IT-SM-08의
+##   해금 대상 · PHASE4_PLAN 부록 B-2 P4 변형). 프로그램 = 그 스테이지 JSON의 **기준 해답**(★3 `par` · ★2 · 실패 예시 — 데이터가 정한 것, 편집 연산으로 넣음).
+##   (P4-FT — Queen D-086 · 반박 검토 RA-07: 전에는 W1 대역(p4_world_fixture — 보드 한 줄 `...G`)으로 돌았다. 대역과 실제 W1의 미션 표·보상 값은
+##   같았지만(R-α 대조 어긋남 0) 값이 갈라지면 시험이 못 잡으므로 실제 W1로 바꿨다.)
+## 대역(Mock): InMemorySaveStorage · FakeClock · FakePlatform · FakeTranslation · FakeAssetLoader · MemoryLogSink · RecordingPresenter ·
+##   견본 W2. SceneManager 자리에서 이 suite가 GameManager.on_route_finished(route)를 바로 부른다(공개 API — tests/integration/save/flow_support.gd와
+##   같은 방식).
 
 const Fixture := preload("res://tests/support/p4_world_fixture.gd")
-const P := preload("res://tests/support/program_builder.gd")
 const W1: String = "adventure_island"
 const W2: String = "robo_factory"
 const S01: StringName = &"adventure_island.s01"
@@ -25,14 +26,14 @@ const ES := ExecutionController.State
 var _clock: FakeClock = null
 var _log: MemoryLogSink = null
 var _storage: InMemorySaveStorage = null
-var _src: InMemoryModuleSource = null
+var _sources: Array = []
 var _s: AppServices = null
 var _evaluated: Array[Array] = []     # [StageResult, RewardGrant] — stage_evaluated 순서대로
 var _routes: Array[Route] = []
 
 
 func before_test() -> void:
-	_src = Fixture.source()
+	_sources = Fixture.real_sources()
 	_clock = FakeClock.new()
 	_log = MemoryLogSink.new()
 	_storage = InMemorySaveStorage.new(_clock)
@@ -52,7 +53,7 @@ func _build() -> AppServices:
 	_evaluated.clear()
 	_routes.clear()
 	var s: AppServices = TestServices.build({"clock": _clock, "log": _log, "save_storage": _storage,
-			"core_data": CoreDataLoader.new(), "module_sources": [_src]})
+			"core_data": CoreDataLoader.new(), "module_sources": _sources})
 	assert_array(s.boot_errors).is_empty()
 	s.localization.load_core_catalogs()
 	s.settings.load_or_default()
@@ -92,26 +93,44 @@ func _enter(stage_id: StringName) -> StageSession:
 	return _s.stage_manager.get_session()
 
 
-## 편집 원본을 nodes(ProgramBuilder 문장 노드)로 바꾼다 — 제품 편집 연산(EditOp)으로
-func _set_program(session: StageSession, nodes: Array) -> void:
+## 실제 스테이지의 기준 해답 프로그램(`boko.program`). kind = "par"(성공 ★3) · "two"(성공 ★2) · "fail"(실패 예시 — 첫째)
+func _ref(stage_id: StringName, kind: String) -> Dictionary:
+	var st: StageDefinition = _s.worlds.get_stage(stage_id)
+	assert_object(st).override_failure_message("no stage %s" % stage_id).is_not_null()
+	for sol: Dictionary in st.reference_solutions():
+		var e: Dictionary = sol.get("expect", {}) as Dictionary
+		var ok: bool = (kind == "fail" and not bool(e.get("success", true))) or \
+				(kind != "fail" and bool(e.get("success", false)) and int(e.get("stars", 0)) == (3 if kind == "par" else 2))
+		if ok:
+			return (sol.get("program", {}) as Dictionary).duplicate(true)
+	assert_bool(false).override_failure_message("%s has no %s reference solution" % [stage_id, kind]).is_true()
+	return {}
+
+
+## 편집 원본을 program(`boko.program`)의 main 문장으로 바꾼다 — 제품 편집 연산(EditOp)으로
+func _set_program(session: StageSession, program: Dictionary) -> void:
 	var m: ProgramModel = session.get_program()
+	var src_r: Result = ProgramModel.from_dict(program)
+	assert_bool(src_r.ok).is_true()
 	var ids: Array[String] = []
 	for n: ProgramNode in m.get_main():
 		ids.append(n.node_id)
 	for id: String in ids:
 		assert_bool(m.apply(EditOp.remove_node(id)).ok).is_true()
-	for i: int in range(nodes.size()):
+	var i: int = 0
+	for n2: ProgramNode in (src_r.value as ProgramModel).get_main():
 		var at := SlotAddress.new()
 		at.slot = &"main"
 		at.index = i
-		assert_bool(m.apply(EditOp.insert_node(nodes[i], at)).ok).is_true()
+		assert_bool(m.apply(EditOp.insert_node(n2.to_dict(), at)).ok).is_true()
+		i += 1
 
 
-## 지금 세션에서 nodes를 끝까지 실행(제품 InstantPresenter — 결과 연출까지 같은 호출 안에서 끝남)
-func _play(nodes: Array) -> RunReport:
+## 지금 세션 스테이지의 기준 해답(kind — _ref)을 끝까지 실행(제품 InstantPresenter — 결과 연출까지 같은 호출 안에서 끝남)
+func _play(kind: String) -> RunReport:
 	var session: StageSession = _s.stage_manager.get_session()
 	assert_object(session).is_not_null()
-	_set_program(session, nodes)
+	_set_program(session, _ref(session.stage.stage_id, kind))
 	var c: ExecutionController = session.bind_presenter(InstantPresenter.new())
 	assert_object(c).is_not_null()
 	assert_bool(ProgramValidator.has_errors(session.prepare())).is_false()
@@ -178,7 +197,7 @@ func test_accept_mission_saves_state() -> void:
 func test_enter_stage_from_mission() -> void:
 	_to_hub()
 	assert_bool(_s.missions.accept(M01).ok).is_true()
-	var draft: Dictionary = P.main(Fixture.two_star())
+	var draft: Dictionary = _ref(S01, "two")                                              # s01 ★2 해답(앞으로 1 × 3 — 블록 하나 더)
 	_s.save.put_draft(S01, draft)
 	var session: StageSession = _enter(S01)
 	assert_object(session).is_not_null()
@@ -197,7 +216,7 @@ func test_success_advances_mission() -> void:
 	_to_hub()
 	assert_bool(_s.missions.accept(M01).ok).is_true()
 	_enter(S01)
-	var report: RunReport = _play(Fixture.three_star())
+	var report: RunReport = _play("par")
 	assert_object(report.failure).is_null()
 	assert_int(_evaluated.size()).is_equal(1)
 	assert_bool(_last_result().success).is_true()
@@ -218,11 +237,11 @@ func test_last_stage_completes_mission() -> void:
 	_to_hub()
 	assert_bool(_s.missions.accept(M01).ok).is_true()
 	_enter(S01)
-	_play(Fixture.three_star())
+	_play("par")
 	var g1: RewardGrant = _last_grant()
 	assert_int(g1.coins_breakdown[&"mission"]).is_equal(0)
 	assert_bool(_s.game.next_stage().ok).is_true()
-	_play(Fixture.three_star())
+	_play("par")
 	var g2: RewardGrant = _last_grant()
 	assert_int(g2.coins_breakdown[&"mission"]).is_equal(20)                                # 미션 보상 1회(정본 표 m01 20/30)
 	assert_int(g2.xp_breakdown[&"mission"]).is_equal(30)
@@ -251,7 +270,7 @@ func test_failure_changes_nothing_but_attempts() -> void:
 	assert_bool(_s.missions.accept(M01).ok).is_true()
 	_enter(S01)
 	var mission_before: Dictionary = _view().get_mission_record(M01)
-	var report: RunReport = _play(Fixture.fail())
+	var report: RunReport = _play("fail")
 	assert_str(String(report.failure.code)).is_equal("goals_not_met")
 	assert_int(_evaluated.size()).is_equal(1)
 	assert_bool(_last_result().success).is_false()
@@ -263,11 +282,11 @@ func test_failure_changes_nothing_but_attempts() -> void:
 	assert_int(_view().get_xp_total()).is_equal(0)
 	assert_dict(_view().get_mission_record(M01)).is_equal(mission_before)                 # 미션 그대로
 	assert_int(_s.game.get_state()).is_equal(GameState.Flow.PUZZLE)
-	_play(Fixture.fail())
+	_play("fail")
 	assert_int(_view().get_stage_attempts(S01)).is_equal(2)
 	assert_int(_s.stage_manager.get_session().get_attempt_info().attempt_index).is_equal(3)   # 다음 실행 = 저장 attempts + 1
 	# 실패 뒤 첫 성공 = 끈기 보너스(D-073)
-	_play(Fixture.three_star())
+	_play("par")
 	assert_int(_last_grant().xp_breakdown[&"persistence"]).is_equal(5)
 	assert_int(_view().get_stage_attempts(S01)).is_equal(3)
 
@@ -276,7 +295,7 @@ func test_failure_changes_nothing_but_attempts() -> void:
 func test_stop_is_not_an_attempt() -> void:
 	_to_hub()
 	var session: StageSession = _enter(S01)
-	_set_program(session, Fixture.three_star())
+	_set_program(session, _ref(S01, "par"))
 	var rp := RecordingPresenter.new()                                                    # 수동 완료 — 실행 중을 붙잡는다
 	var c: ExecutionController = session.bind_presenter(rp)
 	assert_bool(ProgramValidator.has_errors(session.prepare())).is_false()
@@ -314,22 +333,22 @@ func test_replay_completed_mission_no_regression() -> void:
 	_to_hub()
 	assert_bool(_s.missions.accept(M01).ok).is_true()
 	_enter(S01)
-	_play(Fixture.three_star())
+	_play("par")
 	assert_bool(_s.game.next_stage().ok).is_true()
-	_play(Fixture.three_star())
+	_play("par")
 	var done: Dictionary = _view().get_mission_record(M01)
 	assert_str(String(done["state"])).is_equal("completed")
 	assert_bool(_s.game.leave_stage(Route.Kind.HUB).ok).is_true()
 	_clock.advance_sec(120)                                                               # 시각이 바뀌어도 완료 기록은 그대로여야 한다
 	_enter(S01)
-	_play(Fixture.three_star())                                                           # 완료한 미션의 스테이지 다시 성공
+	_play("par")                                                           # 완료한 미션의 스테이지 다시 성공
 	var g: RewardGrant = _last_grant()
 	assert_bool(g.first_clear).is_false()
 	assert_int(g.coins_breakdown[&"mission"]).is_equal(0)
 	assert_int(g.xp).is_equal(2)                                                          # replay
 	assert_dict(_view().get_mission_record(M01)).is_equal(done)                           # completed 유지(시각·현재 스테이지 그대로)
 	assert_bool(_s.game.dismiss_result().ok).is_true()
-	_play(Fixture.fail())                                                                 # 다시 하다 실패해도
+	_play("fail")                                                                 # 다시 하다 실패해도
 	assert_str(String(_view().get_mission_state(M01))).is_equal("completed")
 	assert_str(String(_s.missions.mission_state(M01))).is_equal("completed")
 
@@ -350,7 +369,7 @@ func test_world_unlock_follows_data() -> void:
 	assert_bool(_s.world_manager.check_enter(&"robo_factory").has_error_code(&"world_locked")).is_true()
 	_to_hub()
 	_enter(S10)
-	_play(Fixture.three_star())
+	_play("par")
 	assert_array(_last_grant().unlocked[&"worlds"]).contains_exactly([W2])
 	var after: WorldCard = _s.world_manager.get_world_card(&"robo_factory")
 	assert_str(String(after.state)).is_equal("open")                                      # 열림
@@ -366,7 +385,7 @@ func test_world_unlock_follows_data() -> void:
 func test_exit_stage_saves_draft_and_stops() -> void:
 	_to_hub()
 	var session: StageSession = _enter(S01)
-	_set_program(session, Fixture.two_star())
+	_set_program(session, _ref(S01, "two"))
 	var rp := RecordingPresenter.new()
 	var c: ExecutionController = session.bind_presenter(rp)
 	assert_bool(ProgramValidator.has_errors(session.prepare())).is_false()
@@ -403,7 +422,7 @@ func test_mission_progress_survives_rebuild() -> void:
 	_to_hub()
 	assert_bool(_s.missions.accept(M01).ok).is_true()
 	_enter(S01)
-	_play(Fixture.three_star())
+	_play("par")
 	assert_bool(_s.game.leave_stage(Route.Kind.HUB).ok).is_true()
 	var mission: Dictionary = _view().get_mission_record(M01)
 	var coins: int = _view().get_coins()
@@ -432,7 +451,7 @@ func test_reward_idempotent_per_attempt() -> void:
 	var session: StageSession = _enter(S01)
 	var seen: Array[RunReport] = []
 	session.run_concluded.connect(func(r: RunReport) -> void: seen.append(r))
-	_play(Fixture.three_star())
+	_play("par")
 	assert_int(seen.size()).is_equal(1)
 	var coins: int = _view().get_coins()
 	var xp: int = _view().get_xp_total()
@@ -453,7 +472,7 @@ func test_reward_idempotent_per_attempt() -> void:
 	_s = _build()
 	_to_hub()
 	var s2: StageSession = _enter(S01)
-	_set_program(s2, Fixture.three_star())
+	_set_program(s2, _ref(S01, "par"))
 	var rp := RecordingPresenter.new()                                                    # 결과 연출을 붙잡는다
 	var c: ExecutionController = s2.bind_presenter(rp)
 	assert_bool(ProgramValidator.has_errors(s2.prepare())).is_false()
@@ -479,7 +498,7 @@ func test_reward_idempotent_per_attempt() -> void:
 	_enter(S01)                                                                           # 재진입 — 다시 지급 0
 	assert_int(_evaluated.size()).is_equal(0)
 	assert_int(_view().get_coins()).is_equal(coins2)
-	_play(Fixture.three_star())                                                          # 다시 성공해도 첫 클리어·스테이지 코인은 없다
+	_play("par")                                                          # 다시 성공해도 첫 클리어·스테이지 코인은 없다
 	assert_bool(_last_grant().first_clear).is_false()
 	assert_int(_last_grant().coins_breakdown[&"stage"]).is_equal(0)
 	assert_int(_last_grant().coins_breakdown[&"stage_coins"]).is_equal(0)
