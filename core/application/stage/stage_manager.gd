@@ -36,6 +36,9 @@ var _drafted_json: String = ""          # 마지막으로 put_draft한 편집 �
 var _draft_due_msec: int = -1           # 초안 디바운스 만기(-1 = 기다리는 것 없음)
 ## (보조 — P3-G) 디버그 빌드면 true — 세션 컨트롤러가 실험 블록을 검증에서 허용(N-G08). CompositionRoot가 platform.is_debug_build()로 넣는다
 var allow_experimental: bool = false
+## (보조 — P4-G) 개발 잠금 무시(MODULE_SYSTEM §8.1 `--unlock-all` — AppConfig.dev_unlock_all ∧ 디버그 빌드 ∧ 개발 저장). CompositionRoot만 켠다.
+## true면 check_open이 stage_locked를 내지 않는다(stage_unknown·world_unavailable은 그대로). 카드(unlock·unlocked)는 그대로 — 화면 표시는 바꾸지 않음
+var allow_locked: bool = false
 
 const DRAFT_DEBOUNCE_MS: int = 1500
 
@@ -87,7 +90,7 @@ func check_open(stage_id: StringName) -> Result:
 	if not _registry.has_world(world_id):
 		return Result.failure_code(&"world_unavailable", "stage's world is not registered", "", {"world_id": String(world_id)})
 	var card: StageCard = get_stage_card(stage_id)
-	if card == null or not card.unlocked:
+	if card == null or (not card.unlocked and not allow_locked):
 		return Result.failure_code(&"stage_locked", "stage is locked", "", {"stage_id": String(stage_id)})
 	return Result.success(null)
 

@@ -7,7 +7,8 @@ extends RefCounted
 ## 생성자 주입만 쓴다(필드 대입은 여기서만). 넘겨받은 것(PHASE1_NOTES_D Q-D4): ① validation.is_debug_build = platform.is_debug_build()
 ##   ② module_filter·include_filter_dependencies ← AppConfig ③ FileModuleReportSink(save_root + logs/module_report.json), held면 null
 ##   ④ ModuleService.report_updated → EventManager.module_report_ready 중계 ⑤ ResourceManager instrument = profile ∈ {debug, test, bench}
-##   ⑥ module_probe = null(P1 — N-D24). NOTES_B: GodotPlatformAdapter quit_handler 주입(N-B06).
+##   ⑥ module_probe = GodotModuleProbe(P4-G 단계 3 — P1은 null, N-D24) ⑦ 허브 훅 로더 = make_hook_loader()(App → SceneManager — P4-G)
+##   ⑧ StageManager.allow_locked = dev_unlock_all ∧ 디버그 빌드(P4-G). NOTES_B: GodotPlatformAdapter quit_handler 주입(N-B06).
 ## Core 데이터(§6.1 build 안 읽기): 지금 있는 파일만 읽는다 — core/data/assets/asset_keys.json(P2 산출물 — CoreDataLoader → AssetKeyTable →
 ##   ResourceManager·ModuleValidator·RigFactory). **P2부터 없거나 깨졌으면 boot_errors**(Core 버그 — P1-E N-E05 제안, P2-D N-D02).
 ##   P3(척추): core/data/blocks/blocks.json → BlockRegistry.register_catalog → freeze(없음·깨짐·등록 실패 = boot_errors — 자산 키 표와 같은 규칙).
@@ -105,7 +106,12 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	else:
 		for root: String in cfg.module_roots:
 			s.module_sources.append(ResModuleSource.new(root))
-	s.module_probe = overrides.get("module_probe", null) as ModuleProbePort   # P1 = null(N-D24)
+	# P4-G(단계 3): 제품 = GodotModuleProbe(본문 P4-K — 스텁이면 실패 결과라 허브 입구 검사가 막는다: 통과로 보이지 않게). 부팅 검증은 이 포트를
+	# 부르지 않는다(로드 = 코드 실행 — BRIEF §8 B2). overrides에 키가 있으면 그 값(null 포함 — TestServices 기본 = null: 입구 검사는 SceneState 마커만)
+	if overrides.has("module_probe"):
+		s.module_probe = overrides["module_probe"] as ModuleProbePort
+	else:
+		s.module_probe = GodotModuleProbe.new()
 	# --- events → 레지스트리 → 서비스
 	s.events = EventManager.new()
 	s.blocks = BlockRegistry.new(CoreInfo.core_version())
@@ -138,10 +144,19 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.world_manager = WorldManager.new(s.worlds, s.modules, s.save, s.assets, s.logger)
 	s.stage_manager = StageManager.new(s.worlds, s.blocks, s.mechanics, s.save, s.progression, s.missions, s.events, s.clock, s.logger)
 	s.stage_manager.allow_experimental = s.platform.is_debug_build()          # P3-G N-G08 — 실험 블록 검증 = 디버그 빌드(팔레트와 같게)
+	# 개발 잠금 무시(MODULE_SYSTEM §8.1 `--unlock-all` — _apply_user_args가 디버그 빌드 ∧ 개발 저장에서만 켠다). 월드 쪽은 GameManager가 같은 값으로
+	s.stage_manager.allow_locked = cfg.dev_unlock_all and s.platform.is_debug_build()
 	s.game = GameManager.new(s.save, s.world_manager, s.stage_manager, s.missions, s.platform, s.logger, cfg)
 	s.logger.info(&"boot", "services assembled", {"profile": String(cfg.profile), "lock": String(s.instance_lock.status),
 			"file_log": file_sink != null, "boot_errors": s.boot_errors.size()})
 	return s
+
+
+## 허브 훅 로더(ARCHITECTURE §5.12.4 ModuleScriptLoader — 본문 P4-H, 시그니처 단계 0 그대로). AppServices는 application 계층이라 presentation
+## 타입을 담지 못한다 → App이 셸을 붙일 때 이것을 SceneManager.set_hook_loader로 넘기고, SceneManager가 허브마다 HookHost(Node)를 이 로더로
+## setup한다(P4-G 단계 3 — 메모 N-G04). 구체 클래스를 new() 하는 곳 = 조립 루트(§4.2).
+static func make_hook_loader() -> ModuleScriptLoader:
+	return ModuleScriptLoader.new()
 
 
 ## 개발 런처 인수(MODULE_SYSTEM §8.1 표 문법) → AppConfig. **디버그 빌드에서만**(릴리스 = 무시 + 경고 — 돌려준 문구를 logger가 생긴 뒤 WARN).

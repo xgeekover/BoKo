@@ -3,19 +3,32 @@ extends Node
 ## GameManager.route_requested의 유일한 수행자(ARCHITECTURE §5.14.3). ContentRoot 자식만 바꾸고 UIRoot 주 화면은 UIManager.replace()로.
 ## 전환 절차 정본 = §7.4 S1~S7(ADR-0024):
 ##   S1(request 안, 동기): load_generation++ · 입력 잠금 · 덮개 시작 · transition_started — 나머지는 call_deferred(SC-8).
-##   S2(덮개가 다 덮인 뒤 + 다음 유휴 시점): 떠나는 콘텐츠 teardown()·queue_free · 범위 해제(스테이지·이전 월드).
-##   S3·S4: 새 자원 요청(메뉴 = core load_now, 시험 씬 = stage request_async) → load_finished 수신(세대가 다르면 버림).
-##   S5: 인스턴스 → root.setup(services, args) **먼저** → add_child · UIManager replace/clear.
-##   S6(실패): 만들던 것 정리 → transition_failed → GameManager.on_route_failed(T18). 빈 화면으로 남지 않는다.
+##   S2(덮개가 다 덮인 뒤 + 다음 유휴 시점): 떠나는 콘텐츠 teardown()·(허브면 HookHost.release_all)·queue_free · 범위 해제(스테이지·이전 월드).
+##   S3·S4: 새 자원 요청(메뉴·월드맵 = core load_now, 시험 씬 = stage request_async, 허브 = 모듈 entry_scene world:<id> + world_hub core)
+##   → load_finished 수신(세대가 다르면 버림).
+##   S5: (모듈 씬이면 입구 검사) → 인스턴스 → root.setup(services, args) **먼저** → add_child · UIManager replace/clear.
+##   S6(실패): 만들던 것 정리(이번에 새로 쥔 범위 포함) → transition_failed → GameManager.on_route_failed(T18). 빈 화면으로 남지 않는다.
 ##   S7: 덮개 걷기 → 입력 풀기 → transition_finished → GameManager.on_route_finished(Flow 확정 — GM-1).
-## **있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE + **PUZZLE(P3-G 단계 3 — §5.14.3 PUZZLE 행·§7.4 S3·S5)**. WORLD_MAP(P4)·HUB(P4
-##   world_hub)은 화면이 없어 S6 `screen_unavailable`로 실패 → T18 대체 경로(N-E09). 콘텐츠 인스턴스(Node)는 캐시하지 않는다(SC-2).
-## PUZZLE: ContentRoot는 비움(D-037). S3 = core 씬 puzzle_stage.tscn을 stage 범위로 request_async(모듈 backdrop_scene은 P4). S5 =
+## **있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE · PUZZLE(P3-G) + **WORLD_MAP · HUB(P4-G 단계 3 — §5.14.3 표·§7.3·§7.4)**. 콘텐츠
+##   인스턴스(Node)는 캐시하지 않는다(SC-2).
+## PUZZLE: ContentRoot는 비움(D-037). S3 = core 씬 puzzle_stage.tscn을 stage 범위로 request_async(모듈 backdrop_scene은 P6). S5 =
 ##   UIManager.replace(&"coding_editor", {session}) → 화면 get_3d_host()(BoardFrame의 BoardViewport, own_world_3d) 안에 PuzzleStage —
 ##   setup(services, {session} + route.args + 셸 input·audio) **먼저** → add_child. 호스트가 없으면 S6 `puzzle_host_missing`. 현재 콘텐츠
 ##   (get_current_content) = 그 PuzzleStage — S2에서 teardown()·queue_free(화면은 다음 전환의 replace/clear가 해제).
+## WORLD_MAP(P4): ContentRoot = 월드맵 3D(`WORLD_MAP_3D` — 화면 소유자 P4-U가 만들면 그것, 없으면 메뉴 배경 자산 재사용 — Q-P4-8), core 범위.
+##   UIRoot = replace(&"world_map", route.args)(T18 대체 경로의 {notice_key, world_id}가 여기로). 화면 표에 `world_map`이 아직 없으면(화면 등록 =
+##   P4-U, 같은 날 병합) clear() + WARN `screen_unregistered` — 전환은 끝난다(T18 대체 경로 끝이 BOOT_ERROR로 번지지 않게. 메모 N-G03).
+## HUB(P4): S3 = 모듈 `entry_scene`(WorldManager.get_entry_scene_path — world:<id> 범위) + `world_hub.tscn`(core) 함께 request_async. S5 =
+##   **입구 검사**(MODULE_SYSTEM §11.2 ③ · §3.6.2 ⑤ — 인스턴스 전에, check_hub_entry): AppServices.module_probe가 있으면 probe_scene(path) →
+##   ok·rule_issues, 그리고 로드된 PackedScene의 SceneState로 **마커 확인**(hub.player_spawn·stage_board_anchor·npcs[].hub_anchor — 있음·하나뿐).
+##   실패 = S6(BokoError code = 원인 — GameManager T18이 REF_ENTRY_SCENE_FAILED details.reason으로 보고) → world_hub 인스턴스 + **HookHost**
+##   (이 허브 전용 Node — 조립 루트가 준 ModuleScriptLoader로 setup, 이름 "HookHost") → root.setup(services, content_args + {world_id, anchor,
+##   world: WorldDefinition, hook_host, content_scene: entry PackedScene}) 먼저 → (setup이 HookHost를 붙이지 않았으면 여기서 허브 루트 자식으로 —
+##   §7.2) → ContentRoot add_child → UIRoot = replace(&"explore_hud", {world_id})(화면 표에 없으면 clear() — 위와 같은 규칙).
+## 전환 연출(UI_UX_SPEC §2.2): route.transition(cloud_wipe·tile_flip 0.8 s·none)을 덮개에 알린다(덮개가 set_transition을 가지면 — 그림은
+##   덮개 소유자 P4-U). 길이 = _duration.
 ## 구독은 메서드 Callable만(D44-6). get_tree().change_scene_*는 쓰지 않는다(SC-1·R-16).
-## S5 args(P2-D — Queen Q-B1): TEST_SCENE(·앞으로 HUB) 콘텐츠 루트의 setup(services, args)에 **셸의 InputManager**(`args["input"]` — 허브가
+## S5 args(P2-D — Queen Q-B1): TEST_SCENE·HUB 콘텐츠 루트의 setup(services, args)에 **셸의 InputManager**(`args["input"]` — 허브가
 ##   자기 것을 따로 만들지 않게: 모달 UI_MODAL·전환 잠금이 탐험 입력을 막는다)와 **AudioManager**(`args["audio"]` — 탐험 효과음, set_audio로
 ##   받은 것)를 route.args 위에 얹어 넘긴다. 시험 씬처럼 모르는 키는 무시한다(setup은 필요한 키만 읽는다).
 signal transition_started(route: Route, generation: int)
@@ -25,11 +38,19 @@ signal transition_failed(route: Route, generation: int, error: BokoError)
 const MENU_BACKDROP: String = "res://presentation/menus/main_menu/menu_backdrop.tscn"
 const PUZZLE_STAGE: String = "res://presentation/puzzle/puzzle_stage.tscn"
 const PUZZLE_SCREEN: StringName = &"coding_editor"
+const WORLD_HUB: String = "res://presentation/explore/world_hub.tscn"
+## 월드맵 3D 배경(ARCHITECTURE §5.14.3 경로 제안 — 화면 소유자 P4-U). 파일이 없으면 메뉴 배경(MENU_BACKDROP)을 다시 쓴다(Q-P4-8)
+const WORLD_MAP_3D: String = "res://presentation/menus/world_map/world_map_3d.tscn"
+const WORLD_MAP_SCREEN: StringName = &"world_map"
+const HUB_HUD_SCREEN: StringName = &"explore_hud"
+const HOOK_HOST_NAME: String = "HookHost"
 const SLOW_LOAD_WARN_MSEC: int = 10000
 ## 목적지 화면이 있는 Route 종류(S3·S5가 처리하는 것 — 그 밖은 S6 screen_unavailable). 화면이 생기는 Phase에 여기 더한다(P4 = WORLD_MAP·HUB).
 ## 일시정지 메뉴는 이 표로 "목적지 화면이 있는 항목만" 보인다(Queen D-061 — P3-H): 없는 목적지로 leave_stage를 부르면 T18 연쇄로
 ## BOOT_ERROR·월드 unavailable이 된다(P3-G Q-G3).
-const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE]
+## P4-G 단계 3: + WORLD_MAP · HUB(그래서 일시정지 메뉴에 「섬으로」·「월드맵」이 저절로 나타난다 — PauseMenu.leave_items).
+const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE,
+		Route.Kind.WORLD_MAP, Route.Kind.HUB]
 const LOADING_OVERLAY_SCRIPT: String = "res://presentation/ui/overlays/loading_overlay.gd"
 
 ## 전환 연출 길이 배율(테스트는 0 — 연출 없이 같은 S1~S7 순서). 제품 = 1.0.
@@ -42,6 +63,7 @@ var _overlay_root: CanvasLayer = null
 var _input: InputManager = null
 var _audio: AudioManager = null
 var _perf_sampler: PerfSampler = null
+var _hook_loader: ModuleScriptLoader = null
 var _cover: Control = null
 
 var _load_generation: int = 0
@@ -56,6 +78,9 @@ var _waiting: Dictionary = {}            # request_id → path (이번 세대)
 var _wait_started_msec: int = 0
 var _slow_warned: bool = false
 var _finishing: bool = false             # S7 덮개 걷는 중
+var _hub_entry: String = ""              # HUB 전환 — 이번에 요청한 모듈 entry_scene 경로
+var _requested_scope: StringName = &""   # 이번 전환이 새로 쥔 범위(S6에서 놓는다 — world:<id>·stage)
+var _unregistered_warned: Dictionary = {}   # 화면 ID → true(화면 표에 없음 WARN은 한 번)
 
 
 func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_root: CanvasLayer, input: InputManager) -> void:
@@ -77,6 +102,16 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	overlay_root.add_child(_cover)
 	_cover.connect(&"covered", _on_covered)
 	_cover.connect(&"uncovered", _on_uncovered)
+
+
+## 허브 훅 로더(App이 setup 뒤 1회 — 조립 루트 CompositionRoot.make_hook_loader(): ARCHITECTURE §5.12.4 ModuleScriptLoader, 본문 P4-H).
+## HUB 전환마다 새 HookHost(이 허브 전용 Node)를 이 로더로 setup한다. 주지 않았으면 HookHost.setup(services, null)
+func set_hook_loader(loader: ModuleScriptLoader) -> void:
+	_hook_loader = loader
+
+
+func get_hook_loader() -> ModuleScriptLoader:
+	return _hook_loader
 
 
 ## 셸 AudioManager(App._attach_shell이 setup 뒤 1회 — §5.14.3 setup 시그니처는 그대로 두고 더한 보조). 콘텐츠 args["audio"]로 넘긴다.
@@ -120,7 +155,11 @@ func request(route: Route) -> int:
 	_slow_warned = false
 	if _input != null:
 		_input.set_locked(true, &"transition")
+	_hub_entry = ""
+	_requested_scope = &""
 	_cover.move_to_front()
+	if _cover.has_method(&"set_transition"):
+		_cover.call(&"set_transition", route.transition)   # 연출 종류(그림 = 덮개 소유자 P4-U)
 	_cover.call(&"cover", _duration(route))
 	_debug("transition started", {"route": route.to_dict(), "generation": gen})
 	transition_started.emit(route, gen)
@@ -182,6 +221,9 @@ func _leave_current(next: Route) -> void:
 	if content != null:
 		if content.has_method("teardown"):
 			content.call("teardown")
+		var hook_host: HookHost = content.get_node_or_null(NodePath(HOOK_HOST_NAME)) as HookHost
+		if hook_host != null:
+			hook_host.release_all()                  # S2 ① — 허브 루트의 teardown이 이미 불렀어도 다시(두 번 불러도 안전해야 — 메모 N-G05)
 		if content.get_parent() != null:
 			content.get_parent().remove_child(content)
 		content.queue_free()
@@ -201,13 +243,16 @@ func _leave_current(next: Route) -> void:
 func _request_assets(gen: int) -> void:
 	var route: Route = _route
 	match route.kind:
-		Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR:
+		Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.WORLD_MAP:
 			_build(gen)
+		Route.Kind.HUB:
+			_request_hub(gen, route)
 		Route.Kind.TEST_SCENE:
 			if route.scene_path.is_empty() or not ResourceLoader.exists(route.scene_path):
 				_fail(gen, BokoError.make(&"scene_missing", "test scene not found", "", {"path": route.scene_path}))
 				return
 			_wait_started_msec = _services.clock.now_msec()
+			_requested_scope = AssetLoaderPort.SCOPE_STAGE
 			var id: int = _services.assets.request_async(route.scene_path, AssetLoaderPort.SCOPE_STAGE)
 			_waiting[id] = route.scene_path
 		Route.Kind.PUZZLE:
@@ -216,11 +261,32 @@ func _request_assets(gen: int) -> void:
 						{"stage_id": String(route.stage_id)}))
 				return
 			_wait_started_msec = _services.clock.now_msec()
+			_requested_scope = AssetLoaderPort.SCOPE_STAGE
 			var pid: int = _services.assets.request_async(PUZZLE_STAGE, AssetLoaderPort.SCOPE_STAGE)
 			_waiting[pid] = PUZZLE_STAGE
 		_:
 			_fail(gen, BokoError.make(&"screen_unavailable", "this route has no screen yet (SCREEN_ROUTES)", "",
 					{"route": Route.kind_name(route.kind)}))
+
+
+## S3 HUB — 모듈 entry_scene(world:<id>)과 world_hub.tscn(core)을 함께 요청. 월드 미등록·entry_scene 경로 없음 = S6
+func _request_hub(gen: int, route: Route) -> void:
+	var w: RegisteredWorld = _services.worlds.get_world(route.world_id) if _services.worlds != null else null
+	if w == null or w.world == null:
+		_fail(gen, BokoError.make(&"world_unknown", "hub route for a world that is not registered", "",
+				{"world_id": String(route.world_id)}))
+		return
+	var entry: String = _services.world_manager.get_entry_scene_path(route.world_id) if _services.world_manager != null else ""
+	if entry.is_empty():
+		_fail(gen, BokoError.make(&"entry_scene_missing", "world has no entry scene path", "", {"world_id": String(route.world_id)}))
+		return
+	_hub_entry = entry
+	_requested_scope = AssetLoaderPort.world_scope(route.world_id)
+	_wait_started_msec = _services.clock.now_msec()
+	var eid: int = _services.assets.request_async(entry, _requested_scope)
+	_waiting[eid] = entry
+	var hid: int = _services.assets.request_async(WORLD_HUB, AssetLoaderPort.SCOPE_CORE)
+	_waiting[hid] = WORLD_HUB
 
 
 ## S4 — 세대가 다른 결과는 버린다
@@ -257,6 +323,22 @@ func _build(gen: int) -> void:
 			if _ui.replace(&"boot_error", {"error": route.error}) == null:
 				_fail(gen, BokoError.make(&"screen_missing", "boot error screen missing"))
 				return
+		Route.Kind.WORLD_MAP:
+			var backdrop: String = WORLD_MAP_3D if ResourceLoader.exists(WORLD_MAP_3D) else MENU_BACKDROP
+			content = _instance(_services.assets.load_now(backdrop, AssetLoaderPort.SCOPE_CORE), {})
+			if content == null:
+				_fail(gen, BokoError.make(&"scene_load_failed", "world map backdrop could not be loaded", "", {"path": backdrop}))
+				return
+			if not _show_screen(WORLD_MAP_SCREEN, route.args):
+				content.free()
+				_fail(gen, BokoError.make(&"screen_missing", "world map screen could not be opened", "",
+						{"screen": String(WORLD_MAP_SCREEN)}))
+				return
+		Route.Kind.HUB:
+			if not _build_hub(gen, route):
+				return
+			_finish(gen)
+			return
 		Route.Kind.TEST_SCENE:
 			content = _instance(_services.assets.get_loaded(route.scene_path), content_args(route))
 			if content == null:
@@ -299,6 +381,104 @@ func _build_puzzle(gen: int, route: Route) -> bool:
 	host.add_child(stage)
 	_current_content = stage
 	return true
+
+
+## S5 HUB — 입구 검사(인스턴스 전) → world_hub + HookHost → setup(먼저) → ContentRoot → UI. 실패면 만든 것을 거두고 S6
+func _build_hub(gen: int, route: Route) -> bool:
+	var w: RegisteredWorld = _services.worlds.get_world(route.world_id) if _services.worlds != null else null
+	var entry: PackedScene = _services.assets.get_loaded(_hub_entry) as PackedScene
+	var hub_scene: PackedScene = _services.assets.get_loaded(WORLD_HUB) as PackedScene
+	if w == null or w.world == null:
+		_fail(gen, BokoError.make(&"world_unknown", "hub world is not registered", "", {"world_id": String(route.world_id)}))
+		return false
+	if entry == null or hub_scene == null:
+		_fail(gen, BokoError.make(&"scene_load_failed", "hub scenes are not loaded", "",
+				{"path": _hub_entry if entry == null else WORLD_HUB}))
+		return false
+	var problem: BokoError = check_hub_entry(w.world, _hub_entry, entry, _services.module_probe)
+	if problem != null:
+		_fail(gen, problem)
+		return false
+	var hub: Node = hub_scene.instantiate()
+	if hub == null:
+		_fail(gen, BokoError.make(&"scene_load_failed", "world hub could not be instantiated", "", {"path": WORLD_HUB}))
+		return false
+	var hook_host := HookHost.new()
+	hook_host.name = HOOK_HOST_NAME
+	hook_host.setup(_services, _hook_loader)
+	var args: Dictionary = content_args(route)
+	args["world_id"] = route.world_id
+	args["anchor"] = route.anchor
+	args["world"] = w.world
+	args["hook_host"] = hook_host
+	args["content_scene"] = entry
+	if hub.has_method("setup"):
+		hub.call("setup", _services, args)       # 트리에 붙이기 전(§4.3)
+	if hook_host.get_parent() == null:
+		hub.add_child(hook_host)                   # §7.2 WorldHub/HookHost — 허브 루트가 붙이지 않았으면 여기서(같은 수명)
+	_content_root.add_child(hub)
+	_current_content = hub
+	if not _show_screen(HUB_HUD_SCREEN, {"world_id": route.world_id}):
+		_leave_current(route)
+		_fail(gen, BokoError.make(&"screen_missing", "explore HUD could not be opened", "", {"screen": String(HUB_HUD_SCREEN)}))
+		return false
+	return true
+
+
+## 모듈 허브 입구 검사(MODULE_SYSTEM §11.2 ③ — 인스턴스 전, 싸다). 통과 = null. 실패 = BokoError(code = 원인, args.path·missing·…).
+## probe(있으면 — 제품 = GodotModuleProbe, 본문 P4-K): ok == false → probe_failed · rule_issues → scene_rules(씬의 실행 가능한 데이터 — §3.6.2 ⑤).
+## 마커(DATA_MODEL §8.2.2): 로드된 PackedScene의 SceneState에서 hub.player_spawn(비면 "PlayerSpawn")·stage_board_anchor·npcs[].hub_anchor 이름이
+## 있고(marker_missing) 하나뿐(marker_not_unique — E-5: 부모가 다르면 같은 이름 허용) — 인스턴스하지 않는다. 시험도 부른다(정적).
+static func check_hub_entry(world: WorldDefinition, path: String, packed: PackedScene, probe: ModuleProbePort) -> BokoError:
+	if probe != null:
+		var insp: SceneInspection = probe.probe_scene(path)
+		if insp == null or not insp.ok:
+			var why: String = String(insp.error.code) if insp != null and insp.error != null else ""
+			return BokoError.make(&"probe_failed", "module probe rejected the hub scene", "", {"path": path, "probe_code": why})
+		if not insp.rule_issues.is_empty():
+			var codes: Array[String] = []
+			for i: ModuleIssue in insp.rule_issues:
+				codes.append(String(i.code))
+			return BokoError.make(&"scene_rules", "hub scene breaks the scene rules", "", {"path": path, "codes": codes})
+	var counts: Dictionary = {}
+	var state: SceneState = packed.get_state() if packed != null else null
+	if state != null:
+		for i: int in range(state.get_node_count()):
+			var n: String = String(state.get_node_name(i))
+			counts[n] = int(counts.get(n, 0)) + 1
+	var required: Array[String] = []
+	required.append(world.hub_player_spawn if not world.hub_player_spawn.is_empty() else "PlayerSpawn")
+	if not world.hub_stage_board_anchor.is_empty() and not required.has(world.hub_stage_board_anchor):
+		required.append(world.hub_stage_board_anchor)
+	for npc: NpcDefinition in world.npcs:
+		if npc != null and not String(npc.hub_anchor).is_empty() and not required.has(String(npc.hub_anchor)):
+			required.append(String(npc.hub_anchor))
+	var missing: Array[String] = []
+	var repeated: Array[String] = []
+	for m: String in required:
+		var c: int = int(counts.get(m, 0))
+		if c == 0:
+			missing.append(m)
+		elif c > 1:
+			repeated.append(m)
+	if not missing.is_empty():
+		return BokoError.make(&"marker_missing", "hub scene lacks markers", "", {"path": path, "missing": missing})
+	if not repeated.is_empty():
+		return BokoError.make(&"marker_not_unique", "hub scene repeats markers", "", {"path": path, "repeated": repeated})
+	return null
+
+
+## 주 화면 하나를 연다. 화면 표에 그 ID가 없으면(화면 소유자가 아직 등록하지 않음) clear() + WARN 한 번 → true(전환은 끝난다 — N-G03).
+## 표에 있는데 열지 못하면 false(S6)
+func _show_screen(screen_id: StringName, args: Dictionary) -> bool:
+	if not _ui.has_screen(screen_id):
+		_ui.clear()
+		if not _unregistered_warned.has(screen_id):
+			_unregistered_warned[screen_id] = true
+			_services.logger.warn(&"scene", "screen is not registered yet - the route shows its 3D content only",
+					{"screen": String(screen_id), "code": "screen_unregistered"})
+		return true
+	return _ui.replace(screen_id, args) != null
 
 
 func _instance(res: Resource, args: Dictionary) -> Node:
@@ -345,11 +525,28 @@ func _fail(gen: int, error: BokoError) -> void:
 	_finishing = false
 	_waiting.clear()
 	_route = null
+	_release_requested(route)
 	if _input != null:
 		_input.set_locked(false, &"transition")
 	_cover.call(&"uncover", 0.0)
 	_services.logger.warn(&"scene", "transition failed", {"route": route.to_dict(), "code": String(error.code)})
 	transition_failed.emit(route, gen, error)
+
+
+## S6 정리: 이번 전환이 새로 쥔 범위를 놓는다 — 지금(마지막으로 끝난) 화면이 쓰는 범위면 남긴다(같은 월드 허브↔퍼즐 · 퍼즐·시험 씬의 stage)
+func _release_requested(route: Route) -> void:
+	if _requested_scope == &"" or _services == null or _services.assets == null:
+		return
+	var scope: StringName = _requested_scope
+	_requested_scope = &""
+	var cur: Route = _current_route
+	if scope == AssetLoaderPort.SCOPE_STAGE:
+		if cur == null or (cur.kind != Route.Kind.PUZZLE and cur.kind != Route.Kind.TEST_SCENE):
+			_services.assets.release_scope(scope)
+		return
+	var cur_world: StringName = cur.world_id if cur != null and (cur.kind == Route.Kind.HUB or cur.kind == Route.Kind.PUZZLE) else &""
+	if route != null and cur_world != route.world_id:
+		_services.assets.release_scope(scope)
 
 
 func _report_finished(route: Route, _generation: int) -> void:
