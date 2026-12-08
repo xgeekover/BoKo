@@ -178,10 +178,14 @@ func test_entry_marker_missing_returns_to_world_map() -> void:
 
 # 입구 검사의 probe 갈래(계획 표 밖 — MT-156 보조): probe가 씬 규칙 위반(rule_issues)을 내면 인스턴스하지 않고 같은 T18(reason scene_rules) ·
 # probe가 실패하면 reason probe_failed. 대역 FakeModuleProbe(실제 GodotModuleProbe 입구 경로 = MT-188, P4-K)
+## (P4-I1 — P4-K CR-K8) 위반 둘 = 진입 씬 자신(instance_path 없음) → 인스턴스된 하위 씬(instance_path PropA): REF_ENTRY_SCENE_FAILED details에
+## codes 둘(차례대로) + 첫 하위 씬 위반의 instance_path·instance_of
 func test_entry_probe_rejections_return_to_world_map() -> void:
 	var probe := FakeModuleProbe.new()
 	var issue := ModuleIssue.error(&"SECURITY_SCENE_METHOD_TRACK", "scenes/hub.tscn", "$", "method track")
-	var issues: Array[ModuleIssue] = [issue]
+	var sub_issue := ModuleIssue.error(&"SECURITY_SCENE_PATH_ESCAPE", "scenes/hub.tscn", "$", "root track in an instanced prop",
+			{"instance_path": "PropA", "instance_of": "res://modules/x/scenes/props/prop.tscn"})
+	var issues: Array[ModuleIssue] = [issue, sub_issue]
 	probe.set_scene(W1_ENTRY, true, PackedStringArray(), PackedStringArray(), issues)
 	await _open([P4Shell.W1_ROOT], {"module_probe": probe})
 	assert_bool(await _p.to_world_map()).is_true()
@@ -193,6 +197,10 @@ func test_entry_probe_rejections_return_to_world_map() -> void:
 	var reasons: Array = rec.issues.filter(func(i: ModuleIssue) -> bool: return i.code == &"REF_ENTRY_SCENE_FAILED") \
 			.map(func(i: ModuleIssue) -> String: return String(i.details.get("reason", "")))
 	assert_array(reasons).is_equal(["scene_rules"])
+	var details: Dictionary = (rec.issues.filter(func(i: ModuleIssue) -> bool: return i.code == &"REF_ENTRY_SCENE_FAILED")[0] as ModuleIssue).details
+	assert_array(Array(details.get("codes", []))).is_equal(["SECURITY_SCENE_METHOD_TRACK", "SECURITY_SCENE_PATH_ESCAPE"])
+	assert_str(String(details.get("instance_path", ""))).is_equal("PropA")
+	assert_str(String(details.get("instance_of", ""))).is_equal("res://modules/x/scenes/props/prop.tscn")
 	assert_bool(ResourceLoader.has_cached(W1_ENTRY)).is_false()
 	# 정적 검사 함수 — probe 실패 · 마커 중복
 	var w: WorldDefinition = _p.services().worlds.get_world(P4Shell.W1).world
@@ -201,6 +209,12 @@ func test_entry_probe_rejections_return_to_world_map() -> void:
 	var packed := load(W1_ENTRY) as PackedScene
 	assert_str(String(SceneManager.check_hub_entry(w, W1_ENTRY, packed, failing).code)).is_equal("probe_failed")
 	assert_object(SceneManager.check_hub_entry(w, W1_ENTRY, packed, null)).is_null()
+	var own_only := FakeModuleProbe.new()                                          # 진입 씬 자신의 위반뿐 = instance_path 없음
+	var own: Array[ModuleIssue] = [issue]
+	own_only.set_scene(W1_ENTRY, true, PackedStringArray(), PackedStringArray(), own)
+	var e: BokoError = SceneManager.check_hub_entry(w, W1_ENTRY, packed, own_only)
+	assert_str(String(e.code)).is_equal("scene_rules")
+	assert_bool(e.args.has("instance_path")).is_false()
 	packed = null
 	_p.sh.mem_log.consume(BokoLog.Level.WARN, &"module")
 	_p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
