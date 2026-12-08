@@ -183,7 +183,8 @@ func _judge_dependency(s: SceneInspection, dep: String, from_path: String, modul
 		if id != ResourceUID.INVALID_ID and ResourceUID.has_id(id):
 			resolved = ResourceUID.get_id_path(id)
 			uid_ok = true
-	s.dependency_refs.append({"uid": uid_text, "path": p, "resolved": resolved})
+	# 사실 값(검증기 판정 입력 — D-082): path 칸에 uid를 적은 한 조각 꼴은 path = 그 글자, uid = ""(uid 칸이 없다)
+	s.dependency_refs.append({"uid": "" if one_piece else uid_text, "path": uid_text if one_piece else p, "resolved": resolved})
 	var target: String = resolved if uid_ok else p
 	if not uid_text.is_empty():
 		if one_piece:
