@@ -5,7 +5,8 @@ extends RefCounted
 ## **등록된 월드만** 섬이 된다(미등록 자리 표시 없음). 진행 기록이 있는 미등록 월드는 WorldManager가 주는 "쉬는 중"(resting) 카드 그대로(SV-2).
 ## 자리(앵커) — WF-03 "월드맵 앵커 목록": `map.map_anchor` = island_1 ~ island_8(MAP_ANCHORS — presets.json `map_anchor`와 이름 집합이 같다,
 ##   Queen D-076 Q-S10 이름 일치 시험). 앵커가 없거나 모르거나 겹치면 `map.order` 순서(= 카드 순서)로 빈 앵커에 자동 배치하고, 8개를 넘으면
-##   그 뒤 자리(8, 9, …)로 이어진다. 화면은 자리 순서로 그리고 한 화면 최대 PAGE_SIZE개(넘으면 ◀▶).
+##   그 뒤 자리(8, 9, …)로 이어진다(Entry.anchor·slot). **카드·섬 그리기 순서 = WorldManager 카드 순서**(`map.order` → `module_id`, resting 끝 —
+##   TEST_PLAN IT-MR-01 · MODULE_SYSTEM §5.3): 등록 월드만 고르게 펴 그리므로(Q-P4-8) 자리는 순서를 바꾸지 않는다 — N-U07. 한 화면 최대 PAGE_SIZE개(넘으면 ◀▶).
 ## 상태(WorldCard.state): open · locked(남은 조건 unmet — 안내 문장 unlock_line) · completed · resting. **간주**(U-DM-09 — 다른 모듈 대상이
 ##   없어 충족으로 본 조건, unlock.assumed)는 열린 섬으로 그린다(아이에게 차이 없음 — 보고·디버그용 assumed 칸만 참).
 ## 새 섬(WF-03·Q-P4-8 "새 섬이 열렸어!"): 열렸고(open) 아직 들어가 보지 않았고(first_entered_at 없음) 처음부터 열린 섬이 아닌(world.json
@@ -52,7 +53,7 @@ class Entry:
 		return state == &"open" or state == &"completed"
 
 
-## 섬 목록(자리 순서). services가 비었으면 빈 목록
+## 섬 목록(카드 순서 = map.order → module_id, resting 끝). services가 비었으면 빈 목록
 static func build(services: AppServices) -> Array[Entry]:
 	var out: Array[Entry] = []
 	if services == null or services.world_manager == null:
@@ -63,7 +64,6 @@ static func build(services: AppServices) -> Array[Entry]:
 		var w: RegisteredWorld = services.worlds.get_world(card.world_id) if services.worlds != null else null
 		out.append(_entry(card, w, view))
 	_assign_slots(out, cards, services.worlds)
-	out.sort_custom(func(a: Entry, b: Entry) -> bool: return a.slot < b.slot)
 	return out
 
 

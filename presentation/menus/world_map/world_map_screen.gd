@@ -56,7 +56,9 @@ var _map: WorldMap3D = null
 var _compact: bool = false
 
 
-func setup(services: AppServices, _args: Dictionary) -> void:
+## args(SceneManager WORLD_MAP 행 = route.args): 보통 {}. T18 대체 경로(섬에 들어가다 실패 — MODULE_SYSTEM 아이 표 ③)는
+## {notice_key, world_id} — 그 섬을 골라 두고 안내 문장을 토스트로 한 번(꾸중·오류 코드 없음)
+func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
 	UiBuild.full_rect(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE   # 빈 곳 클릭은 3D 섬으로(WorldMap3D._unhandled_input)
@@ -65,6 +67,12 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_build_tag_band()
 	_build_card()
 	_selected = _default_selection()
+	var want: StringName = StringName(String(args.get("world_id", "")))
+	if want != &"" and _index_of(want) >= 0:
+		_selected = want
+	var notice: String = String(args.get("notice_key", ""))
+	if not notice.is_empty() and services.events != null:
+		services.events.toast_requested.emit(notice, {})
 	_page = _page_of(_selected)
 	_rebuild_tags()
 	_refresh_card()

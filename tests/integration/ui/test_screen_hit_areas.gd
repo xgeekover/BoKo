@@ -21,6 +21,8 @@ const UiCheck = preload("res://tools/development/ui_check.gd")
 const NO_PRIMARY: Dictionary = {
 	&"settings": "WF-11 §1 — 탭·슬라이더·카드 화면, 주 행동 표시 없음(← 뒤로 · 탭 · 「기본값으로」는 보조)",
 	&"stage_select": "WF-05 — 미션별 스테이지 타일 목록(타일마다 같은 무게 — 주 행동 표시 없음, P4-U 단계 3)",
+	&"explore_hud": "WF-04 1절 — 탐험 HUD는 가장자리 띠(≡ · 섬 이름 · 코인 · 월드맵 · 미션 추적 카드)뿐, 주 행동 표시 없음(탐험은 이동·상호작용 키)",
+	&"cutscene": "WF-01 §3 — 자막 말풍선 + ⏭ 건너뛰기(160×64 보조)뿐, 주 행동 표시 없음(연출은 훅이 진행)",
 }
 ## 누를 컨트롤이 하나도 없는 화면(판정 대상 없음 — UX-R01은 "누를 것이 있는 화면의 주 행동"). 새 빈 화면은 여기에 근거와 함께 적어야 통과한다
 const NOTHING_TO_PRESS: Dictionary = {

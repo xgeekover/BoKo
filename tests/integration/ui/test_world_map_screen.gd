@@ -207,3 +207,14 @@ func test_3d_map_draws_registered_islands_and_follows_selection() -> void:
 	# 보이는 섬은 왼쪽부터 같은 간격(화면 이름표 줄과 같은 칸)
 	assert_float(map.get_island(W1).position.x).is_less(map.get_island(W2).position.x)
 	assert_float(map.get_island(W1).position.x + map.get_island(W2).position.x).is_equal_approx(0.0, 0.01)
+
+
+## T18 대체 경로(P4-G — GameManager: 허브 진입 실패 → 월드맵 args {notice_key, world_id}): 그 섬을 골라 두고 안내 토스트 한 번
+func test_entry_failure_fallback_args_select_island_and_toast() -> void:
+	_rig = Rig.open_rig(self)
+	var s: AppServices = _rig["services"]
+	var ui: UIManager = _rig["ui"]
+	Rig.to_main_menu(s)
+	var screen := ui.push(&"world_map", {"notice_key": "core.module.resting.title", "world_id": "robo_factory"}) as WorldMapScreen
+	assert_str(String(screen.get_selected())).is_equal(String(W2))
+	assert_array(Array(ui.get_toast_keys())).contains(["core.module.resting.title"])
