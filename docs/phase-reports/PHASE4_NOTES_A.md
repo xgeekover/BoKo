@@ -12,8 +12,8 @@
 | A. domain — StarRater · UnlockEvaluator · RewardCalculator · RewardGrant.to_dict · Achievement/CosmeticDefinition 읽기 | 완료 | 아래 §2 |
 | B. application — ProgressionService · MissionService · StageOutcomeService · StageManager 사슬·잠금 · WorldManager P4 카드 · GameManager T10 미션 흐름 · 조립 루트 | 완료 | 아래 §2 |
 | C. ST-T01~T10 · RW-T01~T18 | 완료(통과 28/28 — §5) | |
-| D. IT-SM-01~11 | 진행 중 | |
-| E. CI · 보고 | 대기 | |
+| D. IT-SM-01~11 | 완료(통과 11/11 — §5) | |
+| E. 변이 점검 · CI · 보고 | 완료 | §5.1 변이 8건 · §5.2 CI |
 
 ## 2. 만든 것 · 바꾼 것 (요약 — 단계 끝에 다시 정리)
 
@@ -44,6 +44,10 @@
 - **N-A09** `MissionService.accept`가 불러오기 전(SaveManager.get_data() == null)이면 `save_unavailable`(정본 코드 목록 밖 — 기록 요청). `set_nickname`은 앞뒤 공백을 잘라 저장, 제어 문자 = `nickname_invalid`(args.reason).
 - **N-A10** 평가 사슬은 평가 뒤 세션 `AttemptInfo.attempt_index`를 저장 attempts + 1로 다시 맞춘다(같은 세션의 다음 실행 번호 — DATA_MODEL §10.9 "저장 attempts + 1").
 - **N-A11** `MissionService.get_offer`의 next_stage_id: accepted = 첫 미완료 스테이지(저장 current_stage_id가 아니라 진행으로 — 어긋나지 않게), available·completed = 첫 스테이지, locked = "" + `unlock`.
+- **N-A12** 업적 정의(규칙 6)는 `ProgressionService.reward_input`이 `WorldRegistry.get_achievement`(P4-M — 지금 스텁 null)로 모은다 → **통합 경로의 W1 업적 지급은 P4-M 색인 병합 뒤** 살아난다(단위 RW-T10·T11은 정의를 직접 넣어 확인). P4-M이 색인에 쓸 수 있게 `AchievementDefinition.from_dict`·`CosmeticDefinition.from_dict`를 구현해 두었다(내 소유 경로 — NOTES_S §9.1은 P4-M 몫으로 적었으나 브리프 §4.4 소유가 우선). `RewardGrant.unlocked.cosmetics`도 `get_cosmetic` 뒤.
+- **N-A13** 미션 수락 없이 스테이지 선택으로 들어가 깬 경우: `on_stage_completed`가 미션을 accepted(accepted_at = 그때)로 올리고 진행을 이어 간다(완료 조건을 채우면 completed). 미션 보상(규칙 5)은 수락 여부와 무관하게 "stage_ids 모두 처음 완료"로 1회.
+- **N-A14** 평가 사슬은 불러온 저장이 있을 때만 mark_dirty·save_now를 부른다(불러오기 전 = SM-10 — 평가 결과·신호는 그대로, 반영만 없음).
+- **N-A15** StageManager는 닫힌 세션의 run_concluded 연결을 close_stage에서 끊는다 — 그래서 늦은 보고서(IT-SM-09)는 StageManager에 닿지 않는다. 그래도 지금 세션이 아닌 보고서가 오면 WARN `late_conclusion` 후 무시(방어). 같은 시도 ID = WARN `attempt_duplicate` 후 무시(ST-5).
 
 ## 4. 변경 요청 · 계약 변경 요청
 
@@ -59,6 +63,30 @@
 | `git merge-base --is-ancestor 3b6eeb0 HEAD` | 참(ANCESTOR_OK) |
 | `BOKO_GODOT_HOME=<scratch> tools/ci/to 600 tools/ci/g --headless --path . --import` → `… --script res://tools/ci/check_scripts.gd` | `CHECK files=483 errors=0` |
 | `tools/ci/run_tests.sh --report-dir res://build/scratch/p4a/gd1 --timeout 400 --add …/test_star_rater.gd --add …/test_reward_calculator.gd` | `Overall Summary: 28 test cases \| 0 errors \| 0 failures \| 0 flaky \| 0 skipped \| 0 orphans` |
+| `tools/ci/run_tests.sh … --add res://tests/unit/application --add res://tests/unit/domain --add res://tests/integration/save --add res://tests/integration/module`(회귀) | `Overall Summary: 320 test cases \| 0 errors \| 0 failures` |
+| `tools/ci/run_tests.sh … --add res://tests/integration/stage` | `Overall Summary: 11 test cases \| 0 errors \| 0 failures \| 0 flaky \| 0 skipped \| 0 orphans` |
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/p4a/r1.log 2>&1; echo $?` | 0 — `R1 ALL PASS`(checks=192) |
+| `python3 docs/_shared/review/r2/run_all.py …; echo $?` | 0(`r2/out` 변경 없음) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/p4a/planned.json` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
+
+### 5.1 변이 점검(일부러 고장 → 해당 시험 실패 확인 → 되돌림, `build/scratch/p4a/mut.sh`)
+
+| 변이 | 실패한 시험 |
+|---|---|
+| StageManager 시도 ID 멱등 끔 | IT-SM-11 |
+| 끈기 조건 attempts ≥ 1 → ≥ 0 | RW-T02·T03·T04·T08 |
+| 완료 미션 조기 반환 끔 | IT-SM-07(시계를 2분 넘겨 completed_at 변화로 잡음 — 처음엔 못 잡아 시험을 고침) |
+| 별 여유 기본 2 → 3 | ST-T05·T08·T10 |
+| 간주 규칙을 등록 모듈에도 적용 | IT-SM-08 · RW-T16 |
+| best_stars = 이번 별(최고 유지 끔) | RW-T07 |
+| 평가 사슬 save_now 뺌 | IT-SM-08 · IT-SM-11 |
+| 첫 클리어 분기 끔 | RW 8개 |
+
+### 5.2 CI (`tools/ci/run_ci.sh --phase 4`)
+
+- run `20261208T102809Z-1958f7c-barf`(커밋 1958f7c, 깨끗한 트리): `CI_VERDICT RESULT: FAIL failed_checks=12` — M1~M7·S1(모듈 CLI 없음 — 예정) · R1 `required=645 missing=178`(남의 ID) · R3 `not_executed=9`(창 모드 9) **`failed=1` = PS-T11** · V6 `xml=1117 static=1117` · V11 orphans 0 · L1 위반 0 · T1·PI PASS · G1 dirty False. 내 39 ID = 모두 실행·통과.
+  - **PS-T11**(`test_test_directories_exist`, P1 ID): `--phase 4`면 `tests/module`에 suite ≥ 1을 요구 — 이 가지엔 tests/module suite가 없다(M·T·K·C 소유, 그쪽 병합으로 해소). 내 변경과 무관(P4-S 단계 1 CI는 `--phase 3`이라 안 걸림).
+  - C6 GdUnit 실패 5줄 중 PS-T11 외 4 = 벽시계·프레임 시험(`test_validation_time_grows_linearly_with_lexical_issues` · `test_many_issues_in_a_large_file_scan_in_linear_time` · `test_hub_shader_warmup` 2) — 그때 부하 평균 16~17(여러 작업자 CI 동시). 같은 3 suite만 다시 돌려 `36 test cases | 0 failures`(재현 안 됨 — 브리프 §2 알려진 함정).
 
 ## 6. 변형 실행 (PHASE4_PLAN 부록 B-2 — 원형 P5)
 

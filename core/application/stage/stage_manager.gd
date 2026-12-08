@@ -7,8 +7,6 @@ extends RefCounted
 ## 세션은 열린다, 실행하면 internal_error. P1 견본 스테이지는 옛 꼴이라 — 메모 N-G04), 세션에 실행 엔진 부품(attach_engine).
 ## 초안 디바운스: 세션 program_changed → DRAFT_DEBOUNCE_MS 뒤(ClockPort — Main이 매 프레임 poll()) 편집 원본 to_dict() →
 ## SaveManager.put_draft(메모리 + 30 s 저장 디바운스, SM-4). close_stage는 기다리던 초안을 먼저 넣고 바뀌었으면 save_now.
-## 잠금(P1): 이미 완료했으면 열림 / stage.unlock이 없으면 stage_list 바로 앞 스테이지 완료(첫 스테이지는 열림, §7.2 기본) /
-## unlock이 "언제나 열림" 꼴이면 열림 / 그 밖 조건의 평가는 P4(UnlockEvaluator — N-D11)라 잠금으로 둔다.
 ## world_unavailable(P1) = 스테이지의 월드가 레지스트리에 없음 — 런타임 unavailable은 StageManager 의존에 ModuleService가 없어
 ## 여기서 판정할 수 없다(GameManager.enter_stage가 WorldManager.check_enter로 보충, N-D13).
 ## **P4-A(단계 2)**: 잠금 = UnlockEvaluator.stage_status(완료 → 열림 · unlock 평가(간주 규칙 포함) · 없으면 바로 앞 완료 — 카드 unlock.unmet 안내).

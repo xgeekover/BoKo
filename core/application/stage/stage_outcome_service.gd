@@ -54,7 +54,7 @@ func conclude(session: StageSession, report: RunReport) -> Dictionary:
 	if not result.success:
 		if _progression != null:
 			_progression.record_attempt(stage, result)
-		if _save != null:
+		if _loaded():
 			_save.mark_dirty(&"stage_attempt")
 		_next_attempt_index(attempt, stage)
 		_log_info("stage evaluated", {"stage_id": String(stage.stage_id), "attempt_id": result.attempt_id, "success": false,
@@ -67,8 +67,8 @@ func conclude(session: StageSession, report: RunReport) -> Dictionary:
 		_progression.apply_success(stage, result, grant)
 	if _missions != null:
 		_missions.on_stage_completed(stage.stage_id)
-	var err: Error = OK
-	if _save != null:
+	var err: Error = ERR_UNAVAILABLE
+	if _loaded():
 		err = _save.save_now(&"stage_success")                      # 실패해도 메모리 진행 유지 — SaveManager가 save_failed(SM-5)
 	_next_attempt_index(attempt, stage)
 	_announce(stage, grant)
@@ -87,6 +87,11 @@ func _fallback_input(stage: StageDefinition, result: StageResult) -> RewardInput
 	i.progress = _save.get_progress_view() if _save != null else ProgressView.new()
 	i.registry = _registry
 	return i
+
+
+## 불러온 저장이 있을 때만 쓰기 요청(불러오기 전 = SM-10 — SaveManager가 거부하며 WARN을 남기므로 여기서 거른다)
+func _loaded() -> bool:
+	return _save != null and _save.get_data() != null
 
 
 func _next_attempt_index(attempt: AttemptInfo, stage: StageDefinition) -> void:

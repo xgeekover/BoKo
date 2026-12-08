@@ -293,6 +293,20 @@ func test_stop_is_not_an_attempt() -> void:
 	assert_int(_view().get_xp_total()).is_equal(0)
 	assert_int(_view().get_stat(&"runs_total")).is_equal(1)                                # runs_total +1(CE §12.3 · U-CE-08)
 	assert_int(_s.game.get_state()).is_equal(GameState.Flow.PUZZLE)
+	# 같은 ST-2 거름: 즉시 실행(exploration — 목표에 닿아도)은 평가·attempts·runs_total 밖
+	rp.auto_complete = true
+	c.reset()                                                                             # 즉시 실행은 보드를 되돌리지 않는다(CE §11) — 처음 자리에서
+	assert_bool(ProgramValidator.has_errors(c.instant_run(session.get_program()))).is_false()
+	for i: int in range(200):
+		if c.get_state() == ES.EXPLORED:
+			break
+		c.tick(0.016)
+	assert_int(c.get_state()).is_equal(ES.EXPLORED)
+	assert_bool(c.get_last_report().exploration).is_true()
+	assert_int(_evaluated.size()).is_equal(0)
+	assert_int(_view().get_stage_attempts(S01)).is_equal(0)
+	assert_int(_view().get_stat(&"runs_total")).is_equal(1)
+	assert_int(_view().get_xp_total()).is_equal(0)
 
 
 ## @test-id IT-SM-07
