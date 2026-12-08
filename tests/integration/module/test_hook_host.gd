@@ -97,6 +97,18 @@ class SlowCreateLoader extends HookFakeLoader:
 		return super(module_root, trust_level, decl, expected_hook)
 
 
+## R28(P4-FS): 1 s 예약 하나를 거는 허브 훅 — 트리 일시정지 동안의 시간이 훅 시간에서 빠지는지 본다
+class PauseProbeHook extends HubPresentationHook:
+	var fired: int = 0
+	var scheduled: bool = false
+
+	func on_hub_entered(hub: HubFacade, _progress: HubProgressView) -> void:
+		scheduled = hub.schedule(1.0, _tick)
+
+	func _tick() -> void:
+		fired += 1
+
+
 class StuckCutscene extends CutsceneHook:
 	var played: int = 0
 	var late_calls: int = 0
@@ -135,6 +147,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	get_tree().paused = false   # R28 시험이 단언 도중 끝나도 다음 시험이 멈춘 트리에서 돌지 않게
 	for h: Node in _hubs:
 		if is_instance_valid(h):
 			if h.has_method("teardown"):
@@ -386,3 +399,37 @@ func test_hook_creation_runs_inside_the_time_and_error_guard() -> void:
 	assert_int(slow.entered).is_equal(0)
 	assert_bool(_services.modules.is_available(W1)).override_failure_message("the module itself stays available").is_true()
 	_sink.consume(BokoLog.Level.WARN, &"module")
+
+
+## R28(R-β 변이 — P4-FS 몫, 살아남았던 것): HookHost 시간 = 시계 − 트리 일시정지 동안(NOTIFICATION_PAUSED/UNPAUSED — SceneTree.paused 쓰기와 같은
+## 호출 안에서 동기). 실제 트리 일시정지 3 s(가짜 시계) 뒤 풀림 → get_hook_now_msec()가 3 s 늘지 않고, 1 s 예약은 일시정지 동안·풀린 직후 돌지
+## 않으며, 일시정지 밖에서 남은 0.5 s가 흐른 뒤에야 돈다(일시정지 중 예약·컷신 60 s가 흐르지 않음 — MODULE_SYSTEM §6.2)
+func test_tree_pause_time_is_not_hook_time() -> void:
+	_services.progression.mark_world_entered(W1)
+	var loader := HookFakeLoader.new()
+	var hook := PauseProbeHook.new()
+	loader.hooks[&"pause_hub"] = hook
+	_declare(&"pause_hub", &"hub_presentation")
+	var world: WorldDefinition = _services.worlds.get_world(W1).world
+	world.hub_presentation_hook = &"pause_hub"
+	var host: HookHost = _host(loader)
+	host.run_hub_entered(world, _bare_root())
+	assert_bool(hook.scheduled).is_true()
+	_clock.advance(500)
+	host.tick()
+	assert_int(hook.fired).is_equal(0)
+	var before: int = host.get_hook_now_msec()
+	get_tree().paused = true
+	_clock.advance(3000)
+	host.tick()                                   # 일시정지 중(_process는 돌지 않지만 직접 불러도) 훅 시간은 멈춰 있다
+	var during: int = host.get_hook_now_msec()
+	get_tree().paused = false
+	var after: int = host.get_hook_now_msec()
+	assert_int(during).override_failure_message("hook time must stand still while the tree is paused").is_equal(before)
+	assert_int(after).override_failure_message("the 3 s pause must not flow into hook time after unpausing").is_equal(before)
+	assert_int(hook.fired).override_failure_message("a 1 s schedule must not fire during the pause").is_equal(0)
+	host.tick()
+	assert_int(hook.fired).override_failure_message("only 0.5 s of hook time has passed after unpausing").is_equal(0)
+	_clock.advance(500)
+	host.tick()
+	assert_int(hook.fired).is_equal(1)
