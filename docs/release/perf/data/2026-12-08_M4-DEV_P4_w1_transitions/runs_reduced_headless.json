@@ -1,0 +1,1666 @@
+{
+ "format": "boko.p4_bench05_reduced",
+ "session": "m4_headless",
+ "runs": [
+  {
+   "run_id": "20261208T142611Z-BENCH-05transition-r1-real_use-headless",
+   "result": "COMPLETED",
+   "sha256_original": "c72ef2147678ebbd73f1b5b0065beb5f5ca17f0f97cef990c698266f8d85d5c0",
+   "size_original": 7850153,
+   "build": {
+    "build_kind": "bench",
+    "core_version": "0.1.0",
+    "export_preset": "bench_macos",
+    "git_commit": "e987625",
+    "git_dirty": true,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "c6432ec456a87f73c5a409aeab9ebada3f436b89a09b60482e7ca4a928f1dc26",
+    "source": "build_info.json"
+   },
+   "device": {
+    "class": "ref_dev",
+    "cpu": "Apple M4",
+    "device_id": "M4-DEV",
+    "display": "0x0@-1",
+    "gpu": "",
+    "gpu_driver": "",
+    "os": "macOS 27.2.0",
+    "os_scale_percent": 100,
+    "ram_mib": 16384,
+    "rendering_driver": "opengl3",
+    "threads": 10,
+    "video_api_line": "OpenGL API  - Compatibility - Using Device:  - "
+   },
+   "settings": {
+    "quality": "low",
+    "resolution": "0x0",
+    "window_mode": "windowed",
+    "vsync": true,
+    "max_fps": 60,
+    "measurement": "real_use",
+    "content": "scene:res://tests/performance/bench/bench_transition.tscn",
+    "display_server": "headless",
+    "render_scale": 0.75
+   },
+   "conditions": {
+    "other_godot_processes": 3,
+    "mc1_ok": false,
+    "cpu_load_pct_10s_before": 47,
+    "load_ok": false,
+    "load_avg_1m_record": 6.25,
+    "launcher": "direct (run_p4_direct.sh — MC-1 not enforced, recorded only)",
+    "recorded_at_utc": "2026-12-08T14:26:21Z"
+   },
+   "transitions": [
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3051,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 277.1,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 73,
+      "object_count": 2344,
+      "orphan_nodes": 0,
+      "resource_count": 298,
+      "rss_mib": 268.8,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 2,
+     "core_reloads": 0,
+     "cover_nominal_ms": 600.0,
+     "entry": "first",
+     "entry_ui": "",
+     "frames": 2695,
+     "kind": "world_enter",
+     "max_frame_ms": 27.3,
+     "metric": "world_enter_ms",
+     "ms": 592.8,
+     "note": "",
+     "ok": true,
+     "route_transition": "cloud_wipe",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 329,
+      "object_count": 3110,
+      "orphan_nodes": 0,
+      "resource_count": 339,
+      "rss_mib": 282.9,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 520,
+      "object_count": 3049,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 277.1,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 3,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "first",
+     "frames": 3240,
+     "kind": "stage_enter",
+     "max_frame_ms": 34.7,
+     "metric": "stage_enter_ms",
+     "ms": 794.8,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 1,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3153,
+      "orphan_nodes": 0,
+      "resource_count": 296,
+      "rss_mib": 289.2,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 341,
+      "object_count": 3174,
+      "orphan_nodes": 0,
+      "resource_count": 340,
+      "rss_mib": 284.1,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 4,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "return",
+     "entry_ui": "",
+     "frames": 2806,
+     "kind": "world_enter",
+     "max_frame_ms": 28.8,
+     "metric": "stage_exit_ms",
+     "ms": 794.1,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    }
+   ],
+   "content_stats": {
+    "all_ok": true,
+    "boot_ms": 463.5,
+    "cross_entry": "not measured (one world — W1 short cycle)",
+    "cycle": "w1_short",
+    "cycle_ms": 4749.6,
+    "failed": "",
+    "ms": {
+     "stage_enter_ms": 794.8,
+     "stage_exit_ms": 794.1,
+     "world_enter_ms": 592.8
+    },
+    "reached_result": true,
+    "reference_run": "ENDING",
+    "stage_id": "adventure_island.s01",
+    "transition_time_scale": 1.0,
+    "transitions": 3,
+    "world_id": "adventure_island"
+   },
+   "marks": [
+    {
+     "args": {
+      "entry": "first",
+      "world": "adventure_island"
+     },
+     "name": "world_enter_request",
+     "t_ms": 1961
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 2554
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "stage_enter_request",
+     "t_ms": 3569
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "puzzle_interactive",
+     "t_ms": 4364
+    },
+    {
+     "args": {
+      "entry": "return",
+      "world": "adventure_island"
+     },
+     "name": "stage_exit_request",
+     "t_ms": 4832
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 5626
+    },
+    {
+     "args": {
+      "bench": "BENCH-05"
+     },
+     "name": "bench_measure_start",
+     "t_ms": 8634
+    }
+   ],
+   "frames": 187612,
+   "frames_drawn": 0,
+   "gpu_timer_supported": false,
+   "window_frame_ms": {
+    "p50": 0.134,
+    "p95": 0.315,
+    "max": 7.453,
+    "n": 187612
+   },
+   "window_cpu_process_ms_1s": {
+    "p50": 0.206,
+    "max": 1.366
+   },
+   "window_cpu_physics_ms_1s": {
+    "p50": 0.376,
+    "max": 7.163
+   },
+   "window_cpu_script_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "window_player_ms": {
+    "p95": 0.0
+   },
+   "window_cpu_render_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "summary": {
+    "buffer_mem_mib": 0.0,
+    "cpu_physics_ms_1s": {
+     "max": 7.163,
+     "median": 0.376,
+     "n": 31,
+     "p95": 4.999
+    },
+    "cpu_process_ms_1s": {
+     "max": 1.366,
+     "median": 0.206,
+     "n": 31,
+     "p95": 1.25
+    },
+    "cpu_render_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 187612,
+     "p95": 0.0
+    },
+    "cpu_script_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 187612,
+     "p95": 0.0
+    },
+    "draw_calls_med": 0.0,
+    "editor_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 187612,
+     "p95": 0.0
+    },
+    "fps_avg": 6253.726,
+    "frame_ms_max": 7.453,
+    "frame_ms_p50": 0.134,
+    "frame_ms_p95": 0.315,
+    "frame_ms_p99": 0.428,
+    "gpu_render_ms": "미지원",
+    "hitches_50ms": 0,
+    "hook_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 187612,
+     "p95": 0.0
+    },
+    "low1_fps": 1643.383,
+    "objects_med": 0.0,
+    "player_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 187612,
+     "p95": 0.0
+    },
+    "primitives_med": 0.0,
+    "static_mem_peak_mib": 0.0,
+    "texture_mem_mib": 0.0,
+    "video_mem_peak_mib": 0.0,
+    "vm_sim_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 187612,
+     "p95": 0.0
+    }
+   }
+  },
+  {
+   "run_id": "20261208T142611Z-BENCH-05transition-r2-real_use-headless",
+   "result": "COMPLETED",
+   "sha256_original": "7d4846b4325cce66e5609a1a827e7f9ac8cffc18dfc32645c7302ecae8026638",
+   "size_original": 8481254,
+   "build": {
+    "build_kind": "bench",
+    "core_version": "0.1.0",
+    "export_preset": "bench_macos",
+    "git_commit": "e987625",
+    "git_dirty": true,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "c6432ec456a87f73c5a409aeab9ebada3f436b89a09b60482e7ca4a928f1dc26",
+    "source": "build_info.json"
+   },
+   "device": {
+    "class": "ref_dev",
+    "cpu": "Apple M4",
+    "device_id": "M4-DEV",
+    "display": "0x0@-1",
+    "gpu": "",
+    "gpu_driver": "",
+    "os": "macOS 27.2.0",
+    "os_scale_percent": 100,
+    "ram_mib": 16384,
+    "rendering_driver": "opengl3",
+    "threads": 10,
+    "video_api_line": "OpenGL API  - Compatibility - Using Device:  - "
+   },
+   "settings": {
+    "quality": "low",
+    "resolution": "0x0",
+    "window_mode": "windowed",
+    "vsync": true,
+    "max_fps": 60,
+    "measurement": "real_use",
+    "content": "scene:res://tests/performance/bench/bench_transition.tscn",
+    "display_server": "headless",
+    "render_scale": 0.75
+   },
+   "conditions": {
+    "other_godot_processes": 3,
+    "mc1_ok": false,
+    "cpu_load_pct_10s_before": 40,
+    "load_ok": false,
+    "load_avg_1m_record": 5.65,
+    "launcher": "direct (run_p4_direct.sh — MC-1 not enforced, recorded only)",
+    "recorded_at_utc": "2026-12-08T14:27:13Z"
+   },
+   "transitions": [
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3051,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 276.1,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 73,
+      "object_count": 2344,
+      "orphan_nodes": 0,
+      "resource_count": 298,
+      "rss_mib": 267.8,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 2,
+     "core_reloads": 0,
+     "cover_nominal_ms": 600.0,
+     "entry": "first",
+     "entry_ui": "",
+     "frames": 3710,
+     "kind": "world_enter",
+     "max_frame_ms": 27.7,
+     "metric": "world_enter_ms",
+     "ms": 594.8,
+     "note": "",
+     "ok": true,
+     "route_transition": "cloud_wipe",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 329,
+      "object_count": 3110,
+      "orphan_nodes": 0,
+      "resource_count": 339,
+      "rss_mib": 281.8,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 520,
+      "object_count": 3049,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 276.1,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 3,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "first",
+     "frames": 4755,
+     "kind": "stage_enter",
+     "max_frame_ms": 35.1,
+     "metric": "stage_enter_ms",
+     "ms": 794.1,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 1,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3153,
+      "orphan_nodes": 0,
+      "resource_count": 296,
+      "rss_mib": 288.3,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 341,
+      "object_count": 3174,
+      "orphan_nodes": 0,
+      "resource_count": 340,
+      "rss_mib": 283.2,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 4,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "return",
+     "entry_ui": "",
+     "frames": 4533,
+     "kind": "world_enter",
+     "max_frame_ms": 25.2,
+     "metric": "stage_exit_ms",
+     "ms": 793.9,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    }
+   ],
+   "content_stats": {
+    "all_ok": true,
+    "boot_ms": 452.7,
+    "cross_entry": "not measured (one world — W1 short cycle)",
+    "cycle": "w1_short",
+    "cycle_ms": 4730.8,
+    "failed": "",
+    "ms": {
+     "stage_enter_ms": 794.1,
+     "stage_exit_ms": 793.9,
+     "world_enter_ms": 594.8
+    },
+    "reached_result": true,
+    "reference_run": "ENDING",
+    "stage_id": "adventure_island.s01",
+    "transition_time_scale": 1.0,
+    "transitions": 3,
+    "world_id": "adventure_island"
+   },
+   "marks": [
+    {
+     "args": {
+      "entry": "first",
+      "world": "adventure_island"
+     },
+     "name": "world_enter_request",
+     "t_ms": 1944
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 2539
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "stage_enter_request",
+     "t_ms": 3550
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "puzzle_interactive",
+     "t_ms": 4344
+    },
+    {
+     "args": {
+      "entry": "return",
+      "world": "adventure_island"
+     },
+     "name": "stage_exit_request",
+     "t_ms": 4809
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 5603
+    },
+    {
+     "args": {
+      "bench": "BENCH-05"
+     },
+     "name": "bench_measure_start",
+     "t_ms": 8609
+    }
+   ],
+   "frames": 202705,
+   "frames_drawn": 0,
+   "gpu_timer_supported": false,
+   "window_frame_ms": {
+    "p50": 0.14,
+    "p95": 0.227,
+    "max": 60.98,
+    "n": 202705
+   },
+   "window_cpu_process_ms_1s": {
+    "p50": 0.213,
+    "max": 3.999
+   },
+   "window_cpu_physics_ms_1s": {
+    "p50": 0.349,
+    "max": 4.255
+   },
+   "window_cpu_script_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "window_player_ms": {
+    "p95": 0.0
+   },
+   "window_cpu_render_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "summary": {
+    "buffer_mem_mib": 0.0,
+    "cpu_physics_ms_1s": {
+     "max": 4.255,
+     "median": 0.349,
+     "n": 31,
+     "p95": 1.759
+    },
+    "cpu_process_ms_1s": {
+     "max": 3.999,
+     "median": 0.213,
+     "n": 31,
+     "p95": 1.271
+    },
+    "cpu_render_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 202705,
+     "p95": 0.0
+    },
+    "cpu_script_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 202705,
+     "p95": 0.0
+    },
+    "draw_calls_med": 0.0,
+    "editor_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 202705,
+     "p95": 0.0
+    },
+    "fps_avg": 6756.828,
+    "frame_ms_max": 60.98,
+    "frame_ms_p50": 0.14,
+    "frame_ms_p95": 0.227,
+    "frame_ms_p99": 0.344,
+    "gpu_render_ms": "미지원",
+    "hitches_50ms": 1,
+    "hook_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 202705,
+     "p95": 0.0
+    },
+    "low1_fps": 1963.066,
+    "objects_med": 0.0,
+    "player_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 202705,
+     "p95": 0.0
+    },
+    "primitives_med": 0.0,
+    "static_mem_peak_mib": 0.0,
+    "texture_mem_mib": 0.0,
+    "video_mem_peak_mib": 0.0,
+    "vm_sim_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 202705,
+     "p95": 0.0
+    }
+   }
+  },
+  {
+   "run_id": "20261208T142611Z-BENCH-05transition-r3-real_use-headless",
+   "result": "COMPLETED",
+   "sha256_original": "9fabf1c48fea707ba8369dc139123775fc448e420baf00ee698f75d916208748",
+   "size_original": 9314070,
+   "build": {
+    "build_kind": "bench",
+    "core_version": "0.1.0",
+    "export_preset": "bench_macos",
+    "git_commit": "e987625",
+    "git_dirty": true,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "c6432ec456a87f73c5a409aeab9ebada3f436b89a09b60482e7ca4a928f1dc26",
+    "source": "build_info.json"
+   },
+   "device": {
+    "class": "ref_dev",
+    "cpu": "Apple M4",
+    "device_id": "M4-DEV",
+    "display": "0x0@-1",
+    "gpu": "",
+    "gpu_driver": "",
+    "os": "macOS 27.2.0",
+    "os_scale_percent": 100,
+    "ram_mib": 16384,
+    "rendering_driver": "opengl3",
+    "threads": 10,
+    "video_api_line": "OpenGL API  - Compatibility - Using Device:  - "
+   },
+   "settings": {
+    "quality": "low",
+    "resolution": "0x0",
+    "window_mode": "windowed",
+    "vsync": true,
+    "max_fps": 60,
+    "measurement": "real_use",
+    "content": "scene:res://tests/performance/bench/bench_transition.tscn",
+    "display_server": "headless",
+    "render_scale": 0.75
+   },
+   "conditions": {
+    "other_godot_processes": 2,
+    "mc1_ok": false,
+    "cpu_load_pct_10s_before": 34,
+    "load_ok": false,
+    "load_avg_1m_record": 4.68,
+    "launcher": "direct (run_p4_direct.sh — MC-1 not enforced, recorded only)",
+    "recorded_at_utc": "2026-12-08T14:28:08Z"
+   },
+   "transitions": [
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3051,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 276.0,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 73,
+      "object_count": 2344,
+      "orphan_nodes": 0,
+      "resource_count": 298,
+      "rss_mib": 267.7,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 2,
+     "core_reloads": 0,
+     "cover_nominal_ms": 600.0,
+     "entry": "first",
+     "entry_ui": "",
+     "frames": 5120,
+     "kind": "world_enter",
+     "max_frame_ms": 27.2,
+     "metric": "world_enter_ms",
+     "ms": 594.4,
+     "note": "",
+     "ok": true,
+     "route_transition": "cloud_wipe",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 329,
+      "object_count": 3110,
+      "orphan_nodes": 0,
+      "resource_count": 339,
+      "rss_mib": 281.8,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 520,
+      "object_count": 3049,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 276.0,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 3,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "first",
+     "frames": 7919,
+     "kind": "stage_enter",
+     "max_frame_ms": 33.8,
+     "metric": "stage_enter_ms",
+     "ms": 794.6,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 1,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3153,
+      "orphan_nodes": 0,
+      "resource_count": 296,
+      "rss_mib": 288.2,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 341,
+      "object_count": 3174,
+      "orphan_nodes": 0,
+      "resource_count": 340,
+      "rss_mib": 283.1,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 4,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "return",
+     "entry_ui": "",
+     "frames": 7969,
+     "kind": "world_enter",
+     "max_frame_ms": 24.8,
+     "metric": "stage_exit_ms",
+     "ms": 794.5,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    }
+   ],
+   "content_stats": {
+    "all_ok": true,
+    "boot_ms": 463.3,
+    "cross_entry": "not measured (one world — W1 short cycle)",
+    "cycle": "w1_short",
+    "cycle_ms": 4740.3,
+    "failed": "",
+    "ms": {
+     "stage_enter_ms": 794.6,
+     "stage_exit_ms": 794.5,
+     "world_enter_ms": 594.4
+    },
+    "reached_result": true,
+    "reference_run": "ENDING",
+    "stage_id": "adventure_island.s01",
+    "transition_time_scale": 1.0,
+    "transitions": 3,
+    "world_id": "adventure_island"
+   },
+   "marks": [
+    {
+     "args": {
+      "entry": "first",
+      "world": "adventure_island"
+     },
+     "name": "world_enter_request",
+     "t_ms": 1897
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 2492
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "stage_enter_request",
+     "t_ms": 3502
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "puzzle_interactive",
+     "t_ms": 4297
+    },
+    {
+     "args": {
+      "entry": "return",
+      "world": "adventure_island"
+     },
+     "name": "stage_exit_request",
+     "t_ms": 4764
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 5558
+    },
+    {
+     "args": {
+      "bench": "BENCH-05"
+     },
+     "name": "bench_measure_start",
+     "t_ms": 8563
+    }
+   ],
+   "frames": 222641,
+   "frames_drawn": 0,
+   "gpu_timer_supported": false,
+   "window_frame_ms": {
+    "p50": 0.135,
+    "p95": 0.194,
+    "max": 6.636,
+    "n": 222641
+   },
+   "window_cpu_process_ms_1s": {
+    "p50": 0.195,
+    "max": 1.295
+   },
+   "window_cpu_physics_ms_1s": {
+    "p50": 0.246,
+    "max": 1.855
+   },
+   "window_cpu_script_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "window_player_ms": {
+    "p95": 0.0
+   },
+   "window_cpu_render_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "summary": {
+    "buffer_mem_mib": 0.0,
+    "cpu_physics_ms_1s": {
+     "max": 1.855,
+     "median": 0.246,
+     "n": 31,
+     "p95": 1.06
+    },
+    "cpu_process_ms_1s": {
+     "max": 1.295,
+     "median": 0.195,
+     "n": 31,
+     "p95": 1.236
+    },
+    "cpu_render_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 222641,
+     "p95": 0.0
+    },
+    "cpu_script_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 222641,
+     "p95": 0.0
+    },
+    "draw_calls_med": 0.0,
+    "editor_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 222641,
+     "p95": 0.0
+    },
+    "fps_avg": 7421.345,
+    "frame_ms_max": 6.636,
+    "frame_ms_p50": 0.135,
+    "frame_ms_p95": 0.194,
+    "frame_ms_p99": 0.267,
+    "gpu_render_ms": "미지원",
+    "hitches_50ms": 0,
+    "hook_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 222641,
+     "p95": 0.0
+    },
+    "low1_fps": 2824.064,
+    "objects_med": 0.0,
+    "player_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 222641,
+     "p95": 0.0
+    },
+    "primitives_med": 0.0,
+    "static_mem_peak_mib": 0.0,
+    "texture_mem_mib": 0.0,
+    "video_mem_peak_mib": 0.0,
+    "vm_sim_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 222641,
+     "p95": 0.0
+    }
+   }
+  },
+  {
+   "run_id": "20261208T142611Z-BENCH-05transition-r4-real_use-headless",
+   "result": "COMPLETED",
+   "sha256_original": "930dc9bac05a9e29066bdf0eb5240d09281025b045f5c60611253a1b5ffd68c9",
+   "size_original": 9873248,
+   "build": {
+    "build_kind": "bench",
+    "core_version": "0.1.0",
+    "export_preset": "bench_macos",
+    "git_commit": "e987625",
+    "git_dirty": true,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "c6432ec456a87f73c5a409aeab9ebada3f436b89a09b60482e7ca4a928f1dc26",
+    "source": "build_info.json"
+   },
+   "device": {
+    "class": "ref_dev",
+    "cpu": "Apple M4",
+    "device_id": "M4-DEV",
+    "display": "0x0@-1",
+    "gpu": "",
+    "gpu_driver": "",
+    "os": "macOS 27.2.0",
+    "os_scale_percent": 100,
+    "ram_mib": 16384,
+    "rendering_driver": "opengl3",
+    "threads": 10,
+    "video_api_line": "OpenGL API  - Compatibility - Using Device:  - "
+   },
+   "settings": {
+    "quality": "low",
+    "resolution": "0x0",
+    "window_mode": "windowed",
+    "vsync": true,
+    "max_fps": 60,
+    "measurement": "real_use",
+    "content": "scene:res://tests/performance/bench/bench_transition.tscn",
+    "display_server": "headless",
+    "render_scale": 0.75
+   },
+   "conditions": {
+    "other_godot_processes": 3,
+    "mc1_ok": false,
+    "cpu_load_pct_10s_before": 35,
+    "load_ok": false,
+    "load_avg_1m_record": 4.28,
+    "launcher": "direct (run_p4_direct.sh — MC-1 not enforced, recorded only)",
+    "recorded_at_utc": "2026-12-08T14:29:02Z"
+   },
+   "transitions": [
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3051,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 275.8,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 73,
+      "object_count": 2344,
+      "orphan_nodes": 0,
+      "resource_count": 298,
+      "rss_mib": 267.6,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 2,
+     "core_reloads": 0,
+     "cover_nominal_ms": 600.0,
+     "entry": "first",
+     "entry_ui": "",
+     "frames": 3922,
+     "kind": "world_enter",
+     "max_frame_ms": 26.1,
+     "metric": "world_enter_ms",
+     "ms": 594.7,
+     "note": "",
+     "ok": true,
+     "route_transition": "cloud_wipe",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 329,
+      "object_count": 3110,
+      "orphan_nodes": 0,
+      "resource_count": 339,
+      "rss_mib": 281.6,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 520,
+      "object_count": 3049,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 275.8,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 3,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "first",
+     "frames": 5487,
+     "kind": "stage_enter",
+     "max_frame_ms": 32.5,
+     "metric": "stage_enter_ms",
+     "ms": 794.6,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 1,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3153,
+      "orphan_nodes": 0,
+      "resource_count": 296,
+      "rss_mib": 287.9,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 341,
+      "object_count": 3174,
+      "orphan_nodes": 0,
+      "resource_count": 340,
+      "rss_mib": 282.9,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 4,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "return",
+     "entry_ui": "",
+     "frames": 5552,
+     "kind": "world_enter",
+     "max_frame_ms": 26.4,
+     "metric": "stage_exit_ms",
+     "ms": 794.0,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    }
+   ],
+   "content_stats": {
+    "all_ok": true,
+    "boot_ms": 452.1,
+    "cross_entry": "not measured (one world — W1 short cycle)",
+    "cycle": "w1_short",
+    "cycle_ms": 4729.7,
+    "failed": "",
+    "ms": {
+     "stage_enter_ms": 794.6,
+     "stage_exit_ms": 794.0,
+     "world_enter_ms": 594.7
+    },
+    "reached_result": true,
+    "reference_run": "ENDING",
+    "stage_id": "adventure_island.s01",
+    "transition_time_scale": 1.0,
+    "transitions": 3,
+    "world_id": "adventure_island"
+   },
+   "marks": [
+    {
+     "args": {
+      "entry": "first",
+      "world": "adventure_island"
+     },
+     "name": "world_enter_request",
+     "t_ms": 1708
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 2302
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "stage_enter_request",
+     "t_ms": 3314
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "puzzle_interactive",
+     "t_ms": 4108
+    },
+    {
+     "args": {
+      "entry": "return",
+      "world": "adventure_island"
+     },
+     "name": "stage_exit_request",
+     "t_ms": 4575
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 5369
+    },
+    {
+     "args": {
+      "bench": "BENCH-05"
+     },
+     "name": "bench_measure_start",
+     "t_ms": 8375
+    }
+   ],
+   "frames": 236090,
+   "frames_drawn": 0,
+   "gpu_timer_supported": false,
+   "window_frame_ms": {
+    "p50": 0.114,
+    "p95": 0.198,
+    "max": 6.426,
+    "n": 236090
+   },
+   "window_cpu_process_ms_1s": {
+    "p50": 0.183,
+    "max": 1.439
+   },
+   "window_cpu_physics_ms_1s": {
+    "p50": 0.253,
+    "max": 2.454
+   },
+   "window_cpu_script_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "window_player_ms": {
+    "p95": 0.0
+   },
+   "window_cpu_render_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "summary": {
+    "buffer_mem_mib": 0.0,
+    "cpu_physics_ms_1s": {
+     "max": 2.454,
+     "median": 0.253,
+     "n": 31,
+     "p95": 0.895
+    },
+    "cpu_process_ms_1s": {
+     "max": 1.439,
+     "median": 0.183,
+     "n": 31,
+     "p95": 1.269
+    },
+    "cpu_render_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 236090,
+     "p95": 0.0
+    },
+    "cpu_script_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 236090,
+     "p95": 0.0
+    },
+    "draw_calls_med": 0.0,
+    "editor_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 236090,
+     "p95": 0.0
+    },
+    "fps_avg": 7869.634,
+    "frame_ms_max": 6.426,
+    "frame_ms_p50": 0.114,
+    "frame_ms_p95": 0.198,
+    "frame_ms_p99": 0.254,
+    "gpu_render_ms": "미지원",
+    "hitches_50ms": 0,
+    "hook_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 236090,
+     "p95": 0.0
+    },
+    "low1_fps": 2937.663,
+    "objects_med": 0.0,
+    "player_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 236090,
+     "p95": 0.0
+    },
+    "primitives_med": 0.0,
+    "static_mem_peak_mib": 0.0,
+    "texture_mem_mib": 0.0,
+    "video_mem_peak_mib": 0.0,
+    "vm_sim_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 236090,
+     "p95": 0.0
+    }
+   }
+  },
+  {
+   "run_id": "20261208T142611Z-BENCH-05transition-r5-real_use-headless",
+   "result": "COMPLETED",
+   "sha256_original": "9fade1f0dcc325e8548b565fcbe214fc7a025ea528d995cb29fa53c442f6c76f",
+   "size_original": 13080562,
+   "build": {
+    "build_kind": "bench",
+    "core_version": "0.1.0",
+    "export_preset": "bench_macos",
+    "git_commit": "e987625",
+    "git_dirty": true,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "c6432ec456a87f73c5a409aeab9ebada3f436b89a09b60482e7ca4a928f1dc26",
+    "source": "build_info.json"
+   },
+   "device": {
+    "class": "ref_dev",
+    "cpu": "Apple M4",
+    "device_id": "M4-DEV",
+    "display": "0x0@-1",
+    "gpu": "",
+    "gpu_driver": "",
+    "os": "macOS 27.2.0",
+    "os_scale_percent": 100,
+    "ram_mib": 16384,
+    "rendering_driver": "opengl3",
+    "threads": 10,
+    "video_api_line": "OpenGL API  - Compatibility - Using Device:  - "
+   },
+   "settings": {
+    "quality": "low",
+    "resolution": "0x0",
+    "window_mode": "windowed",
+    "vsync": true,
+    "max_fps": 60,
+    "measurement": "real_use",
+    "content": "scene:res://tests/performance/bench/bench_transition.tscn",
+    "display_server": "headless",
+    "render_scale": 0.75
+   },
+   "conditions": {
+    "other_godot_processes": 2,
+    "mc1_ok": false,
+    "cpu_load_pct_10s_before": 35,
+    "load_ok": false,
+    "load_avg_1m_record": 3.68,
+    "launcher": "direct (run_p4_direct.sh — MC-1 not enforced, recorded only)",
+    "recorded_at_utc": "2026-12-08T14:29:56Z"
+   },
+   "transitions": [
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3051,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 276.2,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 73,
+      "object_count": 2344,
+      "orphan_nodes": 0,
+      "resource_count": 298,
+      "rss_mib": 268.0,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 2,
+     "core_reloads": 0,
+     "cover_nominal_ms": 600.0,
+     "entry": "first",
+     "entry_ui": "",
+     "frames": 5947,
+     "kind": "world_enter",
+     "max_frame_ms": 27.2,
+     "metric": "world_enter_ms",
+     "ms": 594.8,
+     "note": "",
+     "ok": true,
+     "route_transition": "cloud_wipe",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 329,
+      "object_count": 3110,
+      "orphan_nodes": 0,
+      "resource_count": 339,
+      "rss_mib": 282.1,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 520,
+      "object_count": 3049,
+      "orphan_nodes": 0,
+      "resource_count": 294,
+      "rss_mib": 276.2,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 3,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "first",
+     "frames": 7762,
+     "kind": "stage_enter",
+     "max_frame_ms": 34.7,
+     "metric": "stage_enter_ms",
+     "ms": 794.3,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 1,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    },
+    {
+     "after": {
+      "node_count": 520,
+      "object_count": 3153,
+      "orphan_nodes": 0,
+      "resource_count": 296,
+      "rss_mib": 288.6,
+      "static_mib": 0.0
+     },
+     "before": {
+      "node_count": 341,
+      "object_count": 3174,
+      "orphan_nodes": 0,
+      "resource_count": 340,
+      "rss_mib": 283.5,
+      "static_mib": 0.0
+     },
+     "core_paths_checked": 4,
+     "core_reloads": 0,
+     "cover_nominal_ms": 800.0,
+     "entry": "return",
+     "entry_ui": "",
+     "frames": 7736,
+     "kind": "world_enter",
+     "max_frame_ms": 27.2,
+     "metric": "stage_exit_ms",
+     "ms": 794.6,
+     "note": "",
+     "ok": true,
+     "route_transition": "tile_flip",
+     "slow_frames": [],
+     "slow_frames_uncovered": 0,
+     "stage": "adventure_island.s01",
+     "stage_scope_after": 0,
+     "stale_cached": [],
+     "stale_checked": 0,
+     "world": "adventure_island",
+     "world_scope_after": 1
+    }
+   ],
+   "content_stats": {
+    "all_ok": true,
+    "boot_ms": 462.0,
+    "cross_entry": "not measured (one world — W1 short cycle)",
+    "cycle": "w1_short",
+    "cycle_ms": 4739.6,
+    "failed": "",
+    "ms": {
+     "stage_enter_ms": 794.3,
+     "stage_exit_ms": 794.6,
+     "world_enter_ms": 594.8
+    },
+    "reached_result": true,
+    "reference_run": "ENDING",
+    "stage_id": "adventure_island.s01",
+    "transition_time_scale": 1.0,
+    "transitions": 3,
+    "world_id": "adventure_island"
+   },
+   "marks": [
+    {
+     "args": {
+      "entry": "first",
+      "world": "adventure_island"
+     },
+     "name": "world_enter_request",
+     "t_ms": 1705
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 2299
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "stage_enter_request",
+     "t_ms": 3310
+    },
+    {
+     "args": {
+      "stage": "adventure_island.s01"
+     },
+     "name": "puzzle_interactive",
+     "t_ms": 4105
+    },
+    {
+     "args": {
+      "entry": "return",
+      "world": "adventure_island"
+     },
+     "name": "stage_exit_request",
+     "t_ms": 4573
+    },
+    {
+     "args": {
+      "world": "adventure_island"
+     },
+     "name": "hub_interactive",
+     "t_ms": 5367
+    },
+    {
+     "args": {
+      "bench": "BENCH-05"
+     },
+     "name": "bench_measure_start",
+     "t_ms": 8373
+    }
+   ],
+   "frames": 312771,
+   "frames_drawn": 0,
+   "gpu_timer_supported": false,
+   "window_frame_ms": {
+    "p50": 0.094,
+    "p95": 0.104,
+    "max": 2.597,
+    "n": 312771
+   },
+   "window_cpu_process_ms_1s": {
+    "p50": 0.191,
+    "max": 1.819
+   },
+   "window_cpu_physics_ms_1s": {
+    "p50": 0.221,
+    "max": 2.488
+   },
+   "window_cpu_script_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "window_player_ms": {
+    "p95": 0.0
+   },
+   "window_cpu_render_ms": {
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "summary": {
+    "buffer_mem_mib": 0.0,
+    "cpu_physics_ms_1s": {
+     "max": 2.488,
+     "median": 0.221,
+     "n": 31,
+     "p95": 1.799
+    },
+    "cpu_process_ms_1s": {
+     "max": 1.819,
+     "median": 0.191,
+     "n": 31,
+     "p95": 1.642
+    },
+    "cpu_render_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 312771,
+     "p95": 0.0
+    },
+    "cpu_script_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 312771,
+     "p95": 0.0
+    },
+    "draw_calls_med": 0.0,
+    "editor_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 312771,
+     "p95": 0.0
+    },
+    "fps_avg": 10425.681,
+    "frame_ms_max": 2.597,
+    "frame_ms_p50": 0.094,
+    "frame_ms_p95": 0.104,
+    "frame_ms_p99": 0.192,
+    "gpu_render_ms": "미지원",
+    "hitches_50ms": 0,
+    "hook_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 312771,
+     "p95": 0.0
+    },
+    "low1_fps": 3900.624,
+    "objects_med": 0.0,
+    "player_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 312771,
+     "p95": 0.0
+    },
+    "primitives_med": 0.0,
+    "static_mem_peak_mib": 0.0,
+    "texture_mem_mib": 0.0,
+    "video_mem_peak_mib": 0.0,
+    "vm_sim_ms": {
+     "max": 0.0,
+     "median": 0.0,
+     "n": 312771,
+     "p95": 0.0
+    }
+   }
+  }
+ ]
+}

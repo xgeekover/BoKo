@@ -128,3 +128,48 @@ func test_puzzle_scene_runs_layout_a_and_b() -> void:
 		assert_float(float(cs["display_clock_ms"])).is_greater(0.0)
 		assert_float(float(cs["frame_time_cap_ms"])).is_equal(ExecutionLimits.FRAME_TIME_CAP_DEFAULT_MS)   # 제품 한도(C6-4 2.0 — 퍼즐은 끄지 않음)
 	SubprocessRunner.remove_tree(out_dir)
+
+
+## P4-I2: BENCH-05 W1 축약(bench_transition.tscn — 제품 셸 + 실제 W1 모듈 res://modules: 월드맵 → 허브 → 퍼즐(기준 해답 3배속) → 허브).
+## 결과 `transitions[]`(§7.2 — judge_perf.py pt01 계약 N-D08)에 세 전환(world_enter_ms first · stage_enter_ms first · stage_exit_ms return)이 ok로
+## 들어가고, 정확 검사 칸(stale_cached·core_reloads)·전후 검사점·전환 표식이 marks 앞에 있는지 본다(headless — 시간 값은 확인하지 않음, 오류 줄 0)
+func test_bench_05_w1_short_cycle_writes_transitions() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_transition")
+	var r := _run(["--bench=BENCH-05", "--warmup=0.2", "--window=0.5", "--quality=low", "--bench-out=" + out_dir, "--run-id=smoke_w1",
+			"--device-id=CI", "--build-commit=test"])
+	var text := String(r["output"])
+	assert_int(int(r["exit"])).override_failure_message(text).is_equal(0)
+	assert_str(text).contains("BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=1 file=smoke_w1.json written=true")
+	assert_str(text).contains("BOKO_MARK hub_interactive")
+	assert_str(text).not_contains("SCRIPT ERROR")
+	assert_str(text).not_contains("ERROR:")
+	var parser := JSON.new()
+	assert_int(parser.parse(FileAccess.get_file_as_string(out_dir.path_join("smoke_w1.json")))).is_equal(OK)
+	var res: Dictionary = parser.data
+	assert_str(String((res["settings"] as Dictionary)["content"])).is_equal("scene:res://tests/performance/bench/bench_transition.tscn")
+	var cs: Dictionary = res["content_stats"]
+	assert_str(String(cs["failed"])).is_empty()
+	assert_bool(bool(cs["reached_result"])).is_true()                  # 기준 해답 → 보상(RESULT)까지 갔다
+	var got: Array = []
+	for t: Variant in (res["transitions"] as Array):
+		var d: Dictionary = t
+		got.append([String(d["kind"]), String(d["metric"]), String(d["entry"]), bool(d["ok"])])
+		assert_str(String(d["world"])).is_equal("adventure_island")
+		assert_float(float(d["ms"])).is_greater(0.0)
+		assert_int(int(d["core_reloads"])).is_equal(0)
+		assert_array(d["stale_cached"] as Array).is_empty()
+		assert_bool(d["slow_frames_uncovered"] != null).override_failure_message("transition cover not found").is_true()   # 덮개 안/밖 끊김을 셀 수 있다
+		assert_bool(d.has("slow_frames")).is_true()
+		for side: String in ["before", "after"]:
+			var cp: Dictionary = d[side]
+			assert_int(int(cp["resource_count"])).is_greater(0)
+			assert_float(float(cp["static_mib"])).is_greater(0.0)
+	assert_array(got).is_equal([["world_enter", "world_enter_ms", "first", true], ["stage_enter", "stage_enter_ms", "first", true],
+			["world_enter", "stage_exit_ms", "return", true]])
+	var names: Array = []
+	for m: Variant in (res["marks"] as Array):
+		names.append(String((m as Dictionary)["name"]))
+	assert_array(names.slice(0, 6)).is_equal(["world_enter_request", "hub_interactive", "stage_enter_request", "puzzle_interactive",
+			"stage_exit_request", "hub_interactive"])
+	assert_bool(names.has("bench_measure_start")).is_true()
+	SubprocessRunner.remove_tree(out_dir)

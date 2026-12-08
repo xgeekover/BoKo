@@ -1,0 +1,177 @@
+{
+ "entries": [
+  {
+   "set": "w1",
+   "uid": "uid://d3pauqf6r0mro",
+   "path": "res://modules/adventure_island/assets/ui/ach_world_complete.png",
+   "source": "import",
+   "info": false
+  },
+  {
+   "set": "w1",
+   "uid": "uid://c62c5la1qyalp",
+   "path": "res://modules/adventure_island/assets/ui/cos_hat_leaf.png",
+   "source": "import",
+   "info": false
+  },
+  {
+   "set": "w1",
+   "uid": "uid://ct17nao366l7b",
+   "path": "res://modules/adventure_island/assets/ui/thumbnail.png",
+   "source": "import",
+   "info": false
+  },
+  {
+   "set": "w1",
+   "uid": "uid://bo076gru1rv7x",
+   "path": "res://modules/adventure_island/assets/ui/world_icon.png",
+   "source": "import",
+   "info": false
+  },
+  {
+   "set": "w1",
+   "uid": "uid://cax3w1326hryo",
+   "path": "res://modules/adventure_island/scripts/opening_cutscene.gd",
+   "source": "uid_file",
+   "info": false
+  },
+  {
+   "set": "uid_ok",
+   "uid": "uid://dq66oog6pjqni",
+   "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/assets/ui/thumbnail.png",
+   "source": "import",
+   "info": true
+  },
+  {
+   "set": "uid_ok",
+   "uid": "uid://bpbgh3wolf18t",
+   "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+   "source": "ext_resource",
+   "info": true
+  },
+  {
+   "set": "uid_ok",
+   "uid": "uid://bpbgh3wolf18t",
+   "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+   "source": "header",
+   "info": true
+  },
+  {
+   "set": "uid_disguise",
+   "uid": "uid://cmcqo1r3anqtv",
+   "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/assets/ui/thumbnail.png",
+   "source": "import",
+   "info": true
+  },
+  {
+   "set": "uid_disguise",
+   "uid": "uid://b5cq111bmf7u5",
+   "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/prop.tscn",
+   "source": "header",
+   "info": true
+  }
+ ],
+ "files": [
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/manifest.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/world.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/assets/ui/ach_world_complete.png"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/assets/ui/cos_hat_leaf.png"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/assets/ui/thumbnail.png"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/assets/ui/world_icon.png"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/locales/en.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/locales/ko.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/scenes/hub.tscn"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/scripts/opening_cutscene.gd"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s01.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s02.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s03.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s04.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s05.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s06.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s07.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s08.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s09.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s10.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s11.json"
+  },
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/stages/s12.json"
+  }
+ ],
+ "scenes": [
+  {
+   "set": "w1",
+   "path": "res://modules/adventure_island/scenes/hub.tscn",
+   "source_root": "res://modules"
+  }
+ ],
+ "modules": [
+  {
+   "set": "w1",
+   "module_id": "adventure_island"
+  }
+ ]
+}

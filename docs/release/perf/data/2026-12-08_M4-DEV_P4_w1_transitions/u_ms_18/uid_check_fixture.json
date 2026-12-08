@@ -1,0 +1,496 @@
+{
+ "format": "boko.export_uid_check",
+ "engine": "4.7.2-stable (official)",
+ "uids": {
+  "total": 8,
+  "resolved_ok": 8,
+  "rows": [
+   {
+    "set": "w1",
+    "source": "import",
+    "uid": "uid://d3pauqf6r0mro",
+    "path": "res://modules/adventure_island/assets/ui/ach_world_complete.png",
+    "has_id": true,
+    "resolved": "res://modules/adventure_island/assets/ui/ach_world_complete.png",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "w1",
+    "source": "import",
+    "uid": "uid://c62c5la1qyalp",
+    "path": "res://modules/adventure_island/assets/ui/cos_hat_leaf.png",
+    "has_id": true,
+    "resolved": "res://modules/adventure_island/assets/ui/cos_hat_leaf.png",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "w1",
+    "source": "import",
+    "uid": "uid://ct17nao366l7b",
+    "path": "res://modules/adventure_island/assets/ui/thumbnail.png",
+    "has_id": true,
+    "resolved": "res://modules/adventure_island/assets/ui/thumbnail.png",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "w1",
+    "source": "import",
+    "uid": "uid://bo076gru1rv7x",
+    "path": "res://modules/adventure_island/assets/ui/world_icon.png",
+    "has_id": true,
+    "resolved": "res://modules/adventure_island/assets/ui/world_icon.png",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "w1",
+    "source": "uid_file",
+    "uid": "uid://cax3w1326hryo",
+    "path": "res://modules/adventure_island/scripts/opening_cutscene.gd",
+    "has_id": true,
+    "resolved": "res://modules/adventure_island/scripts/opening_cutscene.gd",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "uid_ok",
+    "source": "import",
+    "uid": "uid://dq66oog6pjqni",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/assets/ui/thumbnail.png",
+    "has_id": true,
+    "resolved": "res://tests/fixtures/modules/scenes_uid/uid_ok/assets/ui/thumbnail.png",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "uid_ok",
+    "source": "ext_resource",
+    "uid": "uid://bpbgh3wolf18t",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+    "has_id": true,
+    "resolved": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "uid_ok",
+    "source": "header",
+    "uid": "uid://bpbgh3wolf18t",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+    "has_id": true,
+    "resolved": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+    "ok": true,
+    "exists": true
+   }
+  ],
+  "info_rows": [
+   {
+    "set": "uid_disguise",
+    "source": "import",
+    "uid": "uid://cmcqo1r3anqtv",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/assets/ui/thumbnail.png",
+    "has_id": true,
+    "resolved": "res://tests/fixtures/modules/scenes_uid/uid_disguise/assets/ui/thumbnail.png",
+    "ok": true,
+    "exists": true
+   },
+   {
+    "set": "uid_disguise",
+    "source": "header",
+    "uid": "uid://b5cq111bmf7u5",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/prop.tscn",
+    "has_id": true,
+    "resolved": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/prop.tscn",
+    "ok": true,
+    "exists": true
+   }
+  ]
+ },
+ "files": {
+  "total": 40,
+  "present": 40,
+  "rows": [
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/manifest.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/world.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/assets/ui/ach_world_complete.png",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://d3pauqf6r0mro"
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/assets/ui/cos_hat_leaf.png",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://c62c5la1qyalp"
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/assets/ui/thumbnail.png",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://ct17nao366l7b"
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/assets/ui/world_icon.png",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://bo076gru1rv7x"
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/locales/en.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/locales/ko.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/scenes/hub.tscn",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/scripts/opening_cutscene.gd",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://cax3w1326hryo"
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s01.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s02.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s03.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s04.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s05.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s06.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s07.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s08.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s09.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s10.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s11.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/stages/s12.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/manifest.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/world.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/assets/ui/thumbnail.png",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://dq66oog6pjqni"
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/locales/en.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/locales/ko.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/hub.tscn",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://bpbgh3wolf18t"
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/stages/s01.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/stages/s02.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/manifest.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/world.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/assets/ui/thumbnail.png",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://cmcqo1r3anqtv"
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/locales/en.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/locales/ko.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/hub.tscn",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/prop.tscn",
+    "resource_exists": true,
+    "raw_file": false,
+    "own_uid": "uid://b5cq111bmf7u5"
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/stages/s01.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/stages/s02.json",
+    "resource_exists": true,
+    "raw_file": true,
+    "own_uid": ""
+   }
+  ]
+ },
+ "scenes": {
+  "total": 5,
+  "clean": 5,
+  "rules_loaded": true,
+  "rows": [
+   {
+    "set": "w1",
+    "path": "res://modules/adventure_island/scenes/hub.tscn",
+    "read": true,
+    "expect_b_contains": "",
+    "error": "",
+    "stage_b_issues": [],
+    "other_stage_issues": [],
+    "dependency_refs": [],
+    "ok": true
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/hub.tscn",
+    "read": true,
+    "expect_b_contains": "",
+    "error": "",
+    "stage_b_issues": [],
+    "other_stage_issues": [],
+    "dependency_refs": [
+     {
+      "uid": "uid://bpbgh3wolf18t",
+      "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+      "resolved": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn"
+     }
+    ],
+    "ok": true
+   },
+   {
+    "set": "uid_ok",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_ok/scenes/prop.tscn",
+    "read": true,
+    "expect_b_contains": "",
+    "error": "",
+    "stage_b_issues": [],
+    "other_stage_issues": [],
+    "dependency_refs": [],
+    "ok": true
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/hub.tscn",
+    "read": true,
+    "expect_b_contains": "SECURITY_SCENE_UID_MISMATCH",
+    "error": "",
+    "stage_b_issues": [
+     "SECURITY_SCENE_UID_MISMATCH cannot be resolved",
+     "SECURITY_SCENE_EXTERNAL_DEPENDENCY res://tests/fixtures/modules/uid_victim/victim_screen.tscn"
+    ],
+    "other_stage_issues": [],
+    "dependency_refs": [
+     {
+      "uid": "uid://b655mwovuraua",
+      "path": "res://tests/fixtures/modules/uid_victim/victim_screen.tscn",
+      "resolved": ""
+     }
+    ],
+    "ok": true
+   },
+   {
+    "set": "uid_disguise",
+    "path": "res://tests/fixtures/modules/scenes_uid/uid_disguise/scenes/prop.tscn",
+    "read": true,
+    "expect_b_contains": "",
+    "error": "",
+    "stage_b_issues": [],
+    "other_stage_issues": [],
+    "dependency_refs": [],
+    "ok": true
+   }
+  ]
+ },
+ "modules_expected": [
+  {
+   "set": "w1",
+   "module_id": "adventure_island"
+  }
+ ],
+ "boot": {
+  "outcome": "started",
+  "modules": [
+   {
+    "module_id": "adventure_island",
+    "state": "REGISTERED",
+    "issues": [],
+    "root": "res://modules/adventure_island"
+   }
+  ],
+  "all_registered": true
+ },
+ "verdict": "PASS",
+ "unresolved": [],
+ "result_line": "EXPORT_UID_CHECK RESULT: PASS resolved=8/8 files_present=40/40 scenes_clean=5/5 boot=started modules_registered=true unresolved=-"
+}

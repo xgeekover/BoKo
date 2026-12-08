@@ -1,0 +1,25 @@
+{
+ "format": "boko.windows_bench_build",
+ "preset": "bench_windows",
+ "godot": "4.7.2.stable.official.ed1daf0bf",
+ "template": "Godot_v4.7.2-stable_export_templates.tpz",
+ "template_sha256": "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011",
+ "git_commit": "e987625",
+ "git_dirty": true,
+ "git_untracked": ["docs/release/perf/data/2026-12-08_M4-DEV_P4_w1_transitions/build_info_macos_bench.json","docs/release/perf/data/2026-12-08_M4-DEV_P4_w1_transitions/pt01_windowed/pt01.json","docs/release/perf/data/2026-12-08_M4-DEV_P4_w1_transitions/pt01_windowed/pt01.md","docs/release/perf/data/2026-12-08_M4-DEV_P4_w1_transitions/runs_reduced_windowed.json","tests/performance/bench/bench_transition.gd","tests/performance/bench/bench_transition.gd.uid","tests/performance/bench/bench_transition.tscn","tools/development/check_export_uids.gd","tools/development/check_export_uids.gd.uid","tools/development/check_export_uids.sh"],
+ "built_at_utc": "2026-12-08T14:31:10Z",
+ "export_log_known_harmless_lines": 6,
+ "files": [
+  {"name": "BoKo_bench.exe", "size_bytes": 109268480, "sha256": "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562"}
+  ,
+  {"name": "BoKo_bench.pck", "size_bytes": 6257292, "sha256": "c6432ec456a87f73c5a409aeab9ebada3f436b89a09b60482e7ca4a928f1dc26"}
+  ,
+  {"name": "override.cfg", "size_bytes": 201, "sha256": "4c080bc4cc22a8053438eaf66db3e573721d237562d2bd5556b83899e1d7b376"}
+  ,
+  {"name": "run_bench.ps1", "size_bytes": 17385, "sha256": "de1760c0d729f0e6eecdaac293cd33c8f419cd648c20d89278f526cb25c5a7a7"}
+  ,
+  {"name": "run_bench.cmd", "size_bytes": 380, "sha256": "b8480b5a5b35e8a61b6f735e9a15f922094603a473747cc84e7fffb716b13d17"}
+  ,
+  {"name": "읽어주세요.txt", "size_bytes": 913, "sha256": "fd65737cc6d6b1bd8a3018c6e8881e32af43f9292fd471fee9c2407982a2df96"}
+ ]
+}

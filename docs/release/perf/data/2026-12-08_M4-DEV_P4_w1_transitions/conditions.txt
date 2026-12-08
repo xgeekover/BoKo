@@ -1,0 +1,13 @@
+# P4-I2 BENCH-05 W1 축약 — 실행마다 조건(실행 직전, run_bench.sh와 같은 셈: MC-1 = ps 실행 파일 이름 godot*·boko* 수 · MC-2 = iostat 10 s 시스템 CPU % ≤ 15) · 화면 잠김 Yes(측정 내내) · 다른 Godot = 같은 기계의 다른 작업자(끌 수 없음)
+== windowed
+r1-real_use-windowed 2026-12-08T14:21:35Z other_godot=3 mc1_ok=False cpu10s=51% mc2_ok=False load1m=8.74
+r2-real_use-windowed 2026-12-08T14:22:34Z other_godot=2 mc1_ok=False cpu10s=23% mc2_ok=False load1m=6.93
+r3-real_use-windowed 2026-12-08T14:23:30Z other_godot=2 mc1_ok=False cpu10s=32% mc2_ok=False load1m=6.13
+r4-real_use-windowed 2026-12-08T14:24:27Z other_godot=4 mc1_ok=False cpu10s=61% mc2_ok=False load1m=8.7
+r5-real_use-windowed 2026-12-08T14:25:24Z other_godot=2 mc1_ok=False cpu10s=32% mc2_ok=False load1m=6.79
+== headless
+r1-real_use-headless 2026-12-08T14:26:21Z other_godot=3 mc1_ok=False cpu10s=47% mc2_ok=False load1m=6.25
+r2-real_use-headless 2026-12-08T14:27:13Z other_godot=3 mc1_ok=False cpu10s=40% mc2_ok=False load1m=5.65
+r3-real_use-headless 2026-12-08T14:28:08Z other_godot=2 mc1_ok=False cpu10s=34% mc2_ok=False load1m=4.68
+r4-real_use-headless 2026-12-08T14:29:02Z other_godot=3 mc1_ok=False cpu10s=35% mc2_ok=False load1m=4.28
+r5-real_use-headless 2026-12-08T14:29:56Z other_godot=2 mc1_ok=False cpu10s=35% mc2_ok=False load1m=3.68

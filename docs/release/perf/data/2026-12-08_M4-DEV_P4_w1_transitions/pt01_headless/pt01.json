@@ -1,0 +1,112 @@
+{
+ "format": "boko.pt01_verdict",
+ "transition_budgets": {
+  "table": [
+   {
+    "metric": "stage_enter_ms",
+    "world": "adventure_island",
+    "entry": "first",
+    "stage": "adventure_island.s01",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 794.6,
+    "min_ms": 794.1,
+    "max_ms": 794.8,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 35.1,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "adventure_island",
+    "entry": "return",
+    "stage": "adventure_island.s01",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 794.1,
+    "min_ms": 793.9,
+    "max_ms": 794.6,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 28.8,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "adventure_island",
+    "entry": "first",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 594.7,
+    "min_ms": 592.8,
+    "max_ms": 594.8,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 27.7,
+    "slow_uncovered_total": 0
+   }
+  ],
+  "over": [],
+  "status": "ok"
+ },
+ "budgets_ms": {
+  "world_enter_ms": 3000.0,
+  "stage_enter_ms": 1500.0,
+  "stage_exit_ms": 2000.0
+ },
+ "verdict": "REFERENCE_ONLY",
+ "exact": "ok",
+ "exact_problems": [],
+ "exact_unknown_transitions": 0,
+ "budget_ms": 3000.0,
+ "budget_over": [],
+ "budget": "ok",
+ "reps": "ok",
+ "reps_short": [],
+ "device": "ref_dev",
+ "transitions": 10,
+ "results": 5,
+ "table": [
+  {
+   "world": "adventure_island",
+   "entry": "first",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 594.7,
+   "min_ms": 592.8,
+   "max_ms": 594.8,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 267.8,
+    "resource_count": 298.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 276.1,
+    "resource_count": 294.0
+   }
+  },
+  {
+   "world": "adventure_island",
+   "entry": "return",
+   "metric": "stage_exit_ms",
+   "runs": 5,
+   "median_ms": 794.1,
+   "min_ms": 793.9,
+   "max_ms": 794.6,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 283.2,
+    "resource_count": 340.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 288.3,
+    "resource_count": 296.0
+   }
+  }
+ ],
+ "note": "P4 첫 판정 — 게이트 아님(PERFORMANCE_PLAN §10.1 P4: 기록·예산 대조 경고). 기준 기기 아닌 값은 참고"
+}

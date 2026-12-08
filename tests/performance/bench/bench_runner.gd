@@ -7,7 +7,7 @@ extends Node
 ##     tools/development/build_windows_bench.sh가 실행 파일 옆에 `override.cfg`(application/run/main_scene = 이 씬)를 둔다 →
 ##     `<BoKo_bench> --fullscreen -- --bench=BENCH-02 …`. `--bench`가 없으면 보통 게임 메인 씬(main.tscn)으로 넘긴다(HANDOFF).
 ##   · 에디터 바이너리(참고값 — §2.2): `godot --path . res://tests/performance/bench/bench_runner.tscn -- --bench=…`
-##   인수: --bench=BENCH-00|01|02|09 [--rep=1] [--quality=low|medium|high]
+##   인수: --bench=BENCH-00|01|02|05|09 [--rep=1] [--quality=low|medium|high]
 ##       [--measurement=real_use|headroom] [--warmup=3] [--window=30] [--bench-out=<폴더>] [--run-id=<id>] [--scene=res://…(BENCH-01·02)]
 ##       [--render-scale=<0.5~1.0>] [--device-id=RD-LOW-01] [--device-class=low] [--build-commit=<hash>] [--build-dirty=true|false]
 ##       [--layout=A|B] [--puzzle-mode=run|edit] [--puzzle-program=worst|busy](퍼즐 장면 — BENCH-01 실제 장면·BENCH-09, busy = Q-G2 측정용)
@@ -18,6 +18,9 @@ extends Node
 ##     퍼즐 화면 조립이 측정 창에 들지 않게 — 상한 READY_MAX_S, 넘거나 bench_failed()가 비어 있지 않으면 ABORTED), bench_stats()가 있으면 결과에
 ##     `content_stats`(상위 집합 칸 — §7.2 schema_version 1 유지)로 싣고, bench_cleanup()이 있으면 결과를 쓴 뒤 끝내기 전에 부른다(퍼즐 장면 = 단일
 ##     인스턴스 잠금 풀기 — 다음 실행이 막히지 않게).
+##   BENCH-05 W1 축약(P4-I2 — §7.1·§10.1 P4 행): 늘 TRANSITION_SCENE(bench_transition.tscn — 제품 셸 + 실제 W1 모듈: 월드맵 → 허브 → 퍼즐 → 허브
+##     전환을 잰다). 장면이 bench_ready_max_s()를 주면 준비 상한을 그 값으로(한 바퀴가 READY_MAX_S보다 길다), bench_transitions()를 결과
+##     `transitions[]`(§7.2 — judge_perf.py pt01 입력)로, bench_marks()를 결과 `marks` 앞에 싣는다(측정 창 앞 전환 표식 — PerfSampler.start_run이 지운다).
 ##   빌드 출처(결과 `build` — MC-6, Phase 2 수정 라운드 B-08): --build-commit·--build-dirty를 주면 그 값(source "args"), 없으면 **실행 파일 옆
 ##   build_info.json**(벤치 빌드 — tools/development/build_windows_bench.sh가 커밋·dirty·파일별 SHA-256을 쓴다 — source "build_info.json",
 ##   + pck_sha256), 둘 다 없으면 git_commit "unknown"·git_dirty null(source "none" — 깨끗하다고 적지 않는다).
@@ -39,7 +42,8 @@ const EXIT_NOT_BENCH: int = 3
 const GAME_MAIN_SCENE: String = "res://presentation/app/main.tscn"   # project.godot run/main_scene(ARCHITECTURE §7.1)
 const BUILD_INFO_FILE: String = "build_info.json"
 const PUZZLE_SCENE: String = "res://tests/performance/bench/bench_puzzle.tscn"
-const SCENE_BENCHES: Array[String] = ["BENCH-01", "BENCH-02", "BENCH-09"]   # --scene=을 받는 벤치(BENCH-09는 늘 PUZZLE_SCENE)
+const TRANSITION_SCENE: String = "res://tests/performance/bench/bench_transition.tscn"
+const SCENE_BENCHES: Array[String] = ["BENCH-01", "BENCH-02", "BENCH-05", "BENCH-09"]   # 장면 벤치(BENCH-05·09는 늘 고정 장면)
 const READY_MAX_S: float = 60.0
 
 var _args: Dictionary = {}
@@ -55,6 +59,7 @@ var _measure_marked: bool = false
 var _waiting_ready: bool = false
 var _drawn0: int = -1                    # 측정 창 시작 때 Engine.get_frames_drawn() — 창이 실제로 그렸는가(잠긴 화면 — P3-M)
 var _ready_deadline_usec: int = 0
+var _ready_max_s: float = READY_MAX_S
 
 
 func _ready() -> void:
@@ -107,7 +112,8 @@ func _ready() -> void:
 	var root: Node = _content["root"] as Node
 	if root.has_method(&"bench_is_ready"):
 		_waiting_ready = true                                    # 장면이 준비될 때까지 워밍업을 미룬다(머리 주석)
-		_ready_deadline_usec = Time.get_ticks_usec() + int(READY_MAX_S * 1000000.0)
+		_ready_max_s = float(root.call(&"bench_ready_max_s")) if root.has_method(&"bench_ready_max_s") else READY_MAX_S
+		_ready_deadline_usec = Time.get_ticks_usec() + int(_ready_max_s * 1000000.0)
 	else:
 		_begin_measure()
 
@@ -133,7 +139,7 @@ func _process(_delta: float) -> void:
 		var root: Node = _content["root"] as Node
 		var why: String = String(root.call(&"bench_failed")) if root.has_method(&"bench_failed") else ""
 		if why.is_empty() and Time.get_ticks_usec() > _ready_deadline_usec:
-			why = "content_not_ready_%ds" % int(READY_MAX_S)
+			why = "content_not_ready_%ds" % int(_ready_max_s)
 		if not why.is_empty():
 			_begin_measure()
 			_sampler.abort("content_setup_failed: " + why)
@@ -219,6 +225,8 @@ func _build_content(bench_id: String) -> Dictionary:
 	var scene_path := String(_args.get("scene", ""))
 	if bench_id == "BENCH-09":
 		scene_path = PUZZLE_SCENE                                # 배치 방식 A/B는 늘 실제 퍼즐 장면으로(PT-AB)
+	elif bench_id == "BENCH-05":
+		scene_path = TRANSITION_SCENE                            # W1 축약 전환 대본(P4)
 	if SCENE_BENCHES.has(bench_id) and not scene_path.is_empty():
 		if not ResourceLoader.exists(scene_path):
 			return {}
@@ -244,6 +252,12 @@ func _on_finished() -> void:
 	var root: Node = _content.get("root") as Node
 	if root != null and root.has_method(&"bench_stats"):
 		result["content_stats"] = root.call(&"bench_stats")     # 상위 집합 칸(머리 주석)
+	if root != null and root.has_method(&"bench_transitions"):
+		result["transitions"] = root.call(&"bench_transitions") # BENCH-05 전환 기록(§7.2 transitions[] — N-D08)
+	if root != null and root.has_method(&"bench_marks"):
+		var early: Array = (root.call(&"bench_marks") as Array).duplicate(true)
+		early.append_array(result["marks"] as Array)
+		result["marks"] = early                                  # 측정 창 앞 전환 표식 + 측정 창 표식
 	var out_dir := String(_args.get("bench_out", DEFAULT_OUT))
 	if out_dir.begins_with("user://") or out_dir.begins_with("res://"):
 		out_dir = ProjectSettings.globalize_path(out_dir)
