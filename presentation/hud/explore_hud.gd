@@ -25,14 +25,14 @@ const PROMPT_SIZE := Vector2(260.0, 64.0)
 ## 단추가 아이콘 높이로 커져 위 띠 밖(미션 추적 카드 자리)까지 내려온다(P4-I1 — UX-A02, CR-U6)
 const ICON_BUTTON_ICON_PX: int = 40
 const SHOW_FADE_SEC: float = 0.3
-const KEY_FIND_NPC: String = "core.ui.status.hub_find_npc"
-const KEY_FIND_BOARD: String = "core.ui.status.hub_find_board"   # (P4-FH RB-11) 받을 새 미션(!)이 없을 때 — 길 안내 목표 = 게시판
-const KEY_TALK: String = "core.ui.status.hub_talk"
-const KEY_USE: String = "core.ui.status.hub_use"
-const KEY_CONTROLS: String = "core.ui.status.hub_controls"
+const KEY_FIND_NPC: String = "core.ui.hub.find_npc"
+const KEY_FIND_BOARD: String = "core.ui.status.find_board"   # (P4-FH RB-11) 받을 새 미션(!)이 없을 때 — 길 안내 목표 = 게시판
+const KEY_TALK: String = "core.ui.hub.talk"
+const KEY_USE: String = "core.ui.hub.use"
+const KEY_CONTROLS: String = "core.ui.hub.controls"
 const KEY_WORLD_MAP: String = "core.ui.hub.world_map"
 const KEY_COINS: String = "core.ui.hub.coins"
-const KEY_PROGRESS: String = "core.ui.status.hub_mission_progress"
+const KEY_PROGRESS: String = "core.ui.hub.mission_progress"
 const KEY_STORY_REPLAY: String = "core.ui.toast.story_replay"
 
 var _services: AppServices = null

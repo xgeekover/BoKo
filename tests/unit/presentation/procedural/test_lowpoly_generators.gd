@@ -178,3 +178,64 @@ func test_asset_keys_file_is_valid_and_every_procedural_source_has_a_generator()
 			rig_sources[table.get_source(key2)] = true
 	for src: StringName in ProceduralAssetLibrary.RIG_SOURCES:
 		assert_bool(rig_sources.has("procedural:" + String(src))).override_failure_message(String(src)).is_true()
+
+
+## (P4-FH RB-14 — GAME_DESIGN §4.2.3·§7.5 R2-013) 보석 = 덤불(짝수)·받침대(홀수) **속에 박힌** 결정 + 위 **손 아이콘 말풍선**(앞뒤·좌우 네 쪽에서 보임),
+## 동전 = 손 표시 없음. 그려진 삼각형(정점 색·높이·법선)으로 본다 — 떠 있는 결정만 있던 모양(R-β RB-14)으로 되돌리면 실패
+func test_gem_sits_in_a_bush_or_pedestal_under_a_hand_cue() -> void:
+	var p := LowPolyPalette.new()
+	for variant: int in [0, 1]:
+		var tris: Array[Dictionary] = _triangles(LowPolyPuzzle.piece_gem(p, variant).commit())
+		var nest: Array[Color] = [p.foliage(), p.foliage_light()]
+		if variant == 1:
+			nest = [p.rock(), p.rock_dark()]
+		var nest_lo: float = INF
+		var nest_hi: float = -INF
+		var hand_normals: Array[Vector3] = []
+		var hand_lo: float = INF
+		for t: Dictionary in tris:
+			var c: Color = t["color"]
+			if _color_in(c, nest):
+				nest_lo = minf(nest_lo, float(t["lo"]))
+				nest_hi = maxf(nest_hi, float(t["hi"]))
+			if _near(c, LowPolyPuzzle.HAND_CUE_HAND):
+				hand_lo = minf(hand_lo, float(t["lo"]))
+				var n: Vector3 = t["normal"]
+				if not hand_normals.any(func(m: Vector3) -> bool: return m.dot(n) > 0.99):
+					hand_normals.append(n)
+		var what: String = "gem#%d" % variant
+		assert_float(nest_lo).override_failure_message("%s nest does not sit on the tile (lowest %f)" % [what, nest_lo]).is_less_equal(0.02)
+		assert_float(nest_hi).override_failure_message("%s nest does not wrap the crystal (top %f)" % [what, nest_hi]) \
+				.is_greater_equal(LowPolyPuzzle.NEST_TOP - 0.02)
+		assert_float(hand_lo).override_failure_message("%s hand cue is not above the crystal" % what).is_greater(0.6)
+		for want: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
+			assert_bool(hand_normals.any(func(m: Vector3) -> bool: return m.dot(want) > 0.99)) \
+					.override_failure_message("%s hand cue not visible from %s" % [what, str(want)]).is_true()
+	# 동전에는 손 표시가 없다(밟으면 모이는 것)
+	for t2: Dictionary in _triangles(LowPolyPuzzle.piece_coin(p, 0).commit()):
+		assert_bool(_near(t2["color"] as Color, LowPolyPuzzle.HAND_CUE_HAND)).is_false()
+
+
+static func _color_in(c: Color, list: Array[Color]) -> bool:
+	for x: Color in list:
+		if _near(c, x):
+			return true
+	return false
+
+
+## 정점 색은 메시 안에서 8비트로 줄 수 있다 — 2/255 안이면 같은 색
+static func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) <= 0.008 and absf(a.g - b.g) <= 0.008 and absf(a.b - b.b) <= 0.008
+
+
+## 메시 삼각형 목록 {color, normal, lo, hi}(정점 색은 삼각형마다 같다 — 플랫)
+static func _triangles(mesh: ArrayMesh) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var col: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	for i: int in range(0, v.size(), 3):
+		out.append({"color": col[i], "normal": n[i], "lo": minf(v[i].y, minf(v[i + 1].y, v[i + 2].y)),
+				"hi": maxf(v[i].y, maxf(v[i + 1].y, v[i + 2].y))})
+	return out

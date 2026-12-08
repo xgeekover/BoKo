@@ -164,7 +164,7 @@ func test_locked_card_draws_at_most_two_unlock_lines() -> void:
 	screen.select_world(W2)
 	var lines: int = 0
 	for k: String in screen.get_status_keys():
-		if k.begins_with("core.ui.status.unlock."):
+		if k.begins_with("core.unlock."):
 			lines += 1
 	assert_int(lines).override_failure_message("unlock lines drawn: %s" % str(screen.get_status_keys())).is_equal(WorldMapModel.MAX_UNLOCK_LINES)
 	assert_int(WorldMapModel.MAX_UNLOCK_LINES).is_equal(2)
@@ -322,7 +322,7 @@ func test_keyboard_focus_on_a_locked_tile_draws_the_unlock_hint() -> void:
 	await _key(KEY_RIGHT)
 	assert_str(_focus_name()).is_equal("Tile_s02")
 	assert_bool(screen.is_enterable(_sid(2))).is_false()
-	assert_str(hint.get_key()).is_equal("core.ui.status.unlock.stage_completed")
+	assert_str(hint.get_key()).is_equal("core.unlock.stage_completed")
 	assert_str(hint.text).is_not_empty()
 	assert_bool(hint.text.contains(tr("adventure_island.stage.s01.title"))).override_failure_message("hint '%s'" % hint.text).is_true()
 
