@@ -1,10 +1,12 @@
 extends GdUnitTestSuite
 ## Reward Calculation (코인·XP·레벨·잠금 해제) — RW-T01~T18(TEST_PLAN §3.2, RewardCalculator — DATA_MODEL §11.1 규칙 1~10 · 값 GAME_DESIGN §7.4·§7.3). P4-A.
 ## 실물: RewardCalculator·UnlockEvaluator·실제 core/data/progression/rewards.json·xp_levels.json(RewardTable·XpTable 제품 읽기) ·
-##   StageDefinition·SaveData·ProgressView · 레지스트리가 필요한 행(RW-T09·T10·T16)은 제품 ModuleService.discover_all로 등록한 견본 모듈
-##   (tests/support/p4_world_fixture.gd — W1 정본 표의 미션·보상 구조 + W2 견본 robo_factory). RW-T07은 실제 SaveManager(InMemorySaveStorage
-##   대역 + FakeClock 대역)·ProgressionService.apply_success로 "적용 후 best_stars 유지"를 본다.
-## 대역(Mock): InMemoryModuleSource · InMemorySaveStorage · FakeClock · MemoryLogSink. 견본 보드는 실제 W1이 아니다(단계 4에 실제 W1로 재실행).
+##   StageDefinition·SaveData·ProgressView · 레지스트리가 필요한 행(RW-T09·T10·T16)은 제품 ModuleService.discover_all로 등록한 **실제 W1 모듈**
+##   (`res://modules` — adventure_island) + 견본 W2 robo_factory(`tests/fixtures/modules/p4_w2` — P4 변형). (P4-FT — Queen D-086 · 반박 검토 RA-07:
+##   전에는 W1 대역(p4_world_fixture — 정본 표를 옮긴 견본)이었다.) RW-T07은 실제 SaveManager(InMemorySaveStorage 대역 + FakeClock 대역)·
+##   ProgressionService.apply_success로 "적용 후 best_stars 유지"를 본다.
+## 대역(Mock): InMemoryModuleSource(규칙 행의 스테이지 한 장 — p4_world_fixture.stage_doc, 보드 `...G`) · InMemorySaveStorage · FakeClock ·
+##   MemoryLogSink · 견본 W2.
 ## 레벨 업이 끼면 보상 행의 코인 합이 달라진다 — 규칙 2~4 행은 레벨 경계를 넘지 않는 XP에서 시작하고, 경계를 넘는 RW-T03(정본 "첫 성공 35 XP
 ## → Lv 2")은 coins_breakdown.stage(스테이지 몫)와 level_up 몫을 따로 단언한다(PHASE4_NOTES_A N-A03).
 
@@ -89,12 +91,14 @@ func _done(stars: int = 3, attempts: int = 1) -> Dictionary:
 	return {"completed": true, "best_stars": stars, "attempts": attempts}
 
 
-## 등록 견본(W1 대역 + W2 견본) — 레지스트리 질의가 필요한 행
+## 실제 W1 + 견본 W2 등록(제품 ModuleService.discover_all) — 레지스트리 질의가 필요한 행
 func _registry() -> WorldRegistry:
-	var b: Dictionary = Fixture.boot(Fixture.source())
+	var b: Dictionary = Fixture.boot_sources(Fixture.real_sources())
 	var reg: WorldRegistry = b["registry"]
-	assert_bool(reg.has_world(&"adventure_island")).is_true()
+	assert_bool(reg.has_world(&"adventure_island")).override_failure_message(str((b["report"] as ModuleLoadReport).to_dict())).is_true()
 	assert_bool(reg.has_world(&"robo_factory")).is_true()
+	assert_str(reg.get_world(&"adventure_island").root).contains("res://modules")         # 실제 W1(메모리 대역이 아님)
+	assert_int(reg.get_world(&"adventure_island").stages.size()).is_equal(12)
 	return reg
 
 

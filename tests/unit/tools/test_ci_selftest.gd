@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## 각 테스트는 judge_ci.py --selftest --only <id>(엔진 밖 판정기, 하위 프로세스)를 돌려 기대 판정(PASS 1 · FAIL + 검사 ID)과 같은지 본다.
 ## 실제 실행 표(느림 — Phase 게이트마다)는 tools/ci/selftest_live.sh가 따로 만든다.
 ## 수정 라운드(FX-3): `c8_*` 견본은 기록 재생이 아니라 매번 **지금의** check_required_tests.py(C8)를 견본 소스 트리에 돌린다(B-01),
-## `self_w1_*` = W1 창 모드 판정(B-02), `self_g1_*` = 게이트 실행 깨끗한 트리 G1(C-5 — B-08). 계획 표 밖 견본은 expected.json self_id가 null.
+## `self_w1_*` = W1 창 모드 판정(B-02), `self_g1_*` = 게이트 실행 깨끗한 트리 G1(C-5 — B-08), `self_v12_*` = PENDING 표식 줄 V12(Queen D-086 — RA-04).
+## 계획 표 밖 견본은 expected.json self_id가 null.
 
 const FIXTURES := "res://tests/fixtures/ci_selftest"
 
@@ -120,6 +121,17 @@ func test_w2_optional_step_verdict_fixtures() -> void:
 	# 찍어야 할 그림 못 찍음 → FAIL W2 · --w2 요청인데 W2 단계 없음 → FAIL W2. W2 기록이 없는 기존 견본 판정은 그대로(전체 자기 검증이 본다)
 	for case_id: String in ["self_w2_pass", "self_w2_review", "self_w2_fail", "self_w2_notrun"]:
 		_replay(case_id)
+
+
+func test_pending_marker_lines_fail_the_run() -> void:
+	# (P4-FT — Queen D-086 · 반박 검토 RA-04) V12: C6(그리고 W1) 로그에 대문자 PENDING 표식 줄이 하나라도 있으면 FAIL — 시험 실패가 0이어도.
+	# 대조군 = 소문자 pending(요약 줄 pending=0 · 엔진 문장)만 있는 로그 PASS · 표식 줄 하나(C6 · W1 각각) → FAIL V12.
+	# 나머지 견본의 판정은 그대로다(V12가 더해져도 실패 목록 불변 — 전체 자기 검증 test_full_selftest_covers_every_fixture가 본다)
+	for case_id: String in ["self_v12_pass", "self_v12_fail", "self_v12_w1_fail"]:
+		_replay(case_id)
+	for case_id: String in ["self_v12_fail", "self_v12_w1_fail"]:
+		var want: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + "/" + case_id + "/expected.json"))
+		assert_array(want["must_fail"] as Array).contains_exactly(["V12"])
 
 
 func test_gate_run_requires_committed_clean_tree() -> void:

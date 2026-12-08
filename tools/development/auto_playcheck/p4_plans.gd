@@ -4,6 +4,7 @@ extends RefCounted
 ## "at"(click — 대상 안 누를 자리, to_offset과 같은 꼴 · 없으면 가운데), "key", "repeat"(click — 같은 대상을 n번 · "until" 기대가 오면 멈춤),
 ## "unless"(click — 이 기대가 이미 맞으면 누르지 않고 넘어감), "expect"({"screen"}·{"visible"}·
 ## {"not_visible"}·{"count": {"under", "name", "n"}}·{"text": {"under", "key"}}·{"focus": 허브 상호작용 대상 id}·{"variation": {"target", "is"}}), "timeout_s", "fault_at"(고장 시험이 고장을 넣을 걸음),
+## "check"(P4-FT ⑥ — 기대가 맞은 뒤 값·목적지: {"stage": 들어간 퍼즐 stage_id} · {"reward": {"stars": n}} — 보상 화면에 그려진 별·코인·XP·끈기, p4_flow.check_values),
 ## walk_to = {"npc": 대상 id, "marker": 허브 마커 이름}(키보드 W·A·S·D로 그 NPC가 상호작용 대상이 될 때까지 걷기 — p4_flow.walk_to),
 ## shot = {"name"}(지금 화면 그림을 그 이름으로 한 장 — 시연 기록)}. 대상은 **화면에 보이는 이름**(노드 이름)으로만 — 대본은 화면 코드가 아니라 사람이
 ## 보는 길을 적는다.
@@ -12,7 +13,10 @@ extends RefCounted
 ## w1_full 루트 = `--module-root=res://modules --module-root=res://tests/fixtures/modules/p4_w2`(W1 + 견본 W2 — s10 「새 섬으로」) · 시작 저장 = 빈 저장(`--save=empty`).
 
 const PLANS: PackedStringArray = ["p3_shell", "w1_full"]
+const W1_ID: String = "adventure_island"
 const W1_DIR: String = "res://modules/adventure_island"
+## p3_shell 견본 퍼즐(시험 씬 「견본」 단추가 여는 곳 — ⑥ 목적지 확인)
+const SAMPLE_STAGE: String = "engine_lab.s01"
 ## w1_full 미션 차례 · 미션을 받는 길: npc = 허브에서 NPC에게 걸어가 E(m01) · npc_here = 미션 끝 도착 자리(그 NPC 앞)에서 바로 E(m02) ·
 ## board = 허브 HUD 🗺 → 월드맵 W1 → 📋 스테이지 → 그 미션 첫 스테이지 타일 → 미션 패널(m03·m04 — WF-05 길) ·
 ## map = (이미 월드맵) W1 → 📋 → 타일(m05 — s10 「새 섬으로」 뒤)
@@ -43,7 +47,7 @@ static func p3_shell() -> Array:
 		{"id": "open_test_scene", "do": "click", "target": "TestScene", "expect": {"visible": "OpenSample"}, "timeout_s": 30.0,
 			"fault_at": true},
 		{"id": "open_puzzle", "do": "click", "target": "OpenSample", "expect": {"screen": "coding_editor", "visible": "ControlBar/Run",
-			"count": {"under": "List_main", "name": "Head", "n": 0, "exact": true}}, "timeout_s": 40.0},
+			"count": {"under": "List_main", "name": "Head", "n": 0, "exact": true}}, "check": {"stage": SAMPLE_STAGE}, "timeout_s": 40.0},
 	]
 	var blocks: Array[String] = ["move_forward", "jump", "jump", "move_forward"]
 	for i: int in range(blocks.size()):
@@ -103,7 +107,7 @@ static func w1_full() -> Array:
 			"map":
 				steps.append_array(_board_steps(mid, first, true))
 		steps.append({"id": mid + "_start", "do": "click", "target": "Buttons/Start", "expect": {"screen": "coding_editor",
-			"visible": "ControlBar/Run"}, "timeout_s": 40.0})
+			"visible": "ControlBar/Run"}, "check": {"stage": "%s.%s" % [W1_ID, first]}, "timeout_s": 40.0})
 		var list: Array = m["stages"]
 		for si: int in range(list.size()):
 			var sid: String = String(list[si])
@@ -114,7 +118,7 @@ static func w1_full() -> Array:
 			var last: bool = si == list.size() - 1
 			if not last:
 				steps.append({"id": sid + "_next", "do": "click", "target": "Buttons/Next", "expect": {"screen": "coding_editor",
-					"visible": "ControlBar/Run"}, "timeout_s": 40.0})
+					"visible": "ControlBar/Run"}, "check": {"stage": "%s.%s" % [W1_ID, String(list[si + 1])]}, "timeout_s": 40.0})
 			elif sid == W2_UNLOCK_STAGE:
 				steps.append({"id": sid + "_new_world", "do": "click", "target": "Buttons/NewWorld", "expect": {"screen": "world_map",
 					"visible": "Tag_robo_factory"}, "timeout_s": 40.0})
@@ -204,7 +208,7 @@ static func _stage_steps(sid: String, d: Dictionary, seen: Dictionary) -> Array:
 			out.append({"id": "%s_b%02d_close" % [sid, count], "do": "click", "target": "ParamPopover/Catcher", "at": [12, 12],
 				"expect": {"not_visible": "ParamPopover/Panel"}, "timeout_s": 10.0})
 	out.append({"id": sid + "_run", "do": "click", "target": "ControlBar/Run", "expect": {"screen": "reward", "visible": "Buttons"},
-		"timeout_s": 90.0})
+		"check": {"reward": {"stars": 3}}, "timeout_s": 90.0})                   # ★3 기준 해답 → 그려진 별 3 · 코인·XP 카드 = 그 보상
 	return out
 
 

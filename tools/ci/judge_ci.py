@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C9 종합 판정 · C10 보고서 (TEST_PLAN §4.2·§4.3·§4.4, ADR-0002 V1~V7, ADR-0021 V8~V11·PI·L1·T1·M1~M7·S1·R1~R5).
+"""C9 종합 판정 · C10 보고서 (TEST_PLAN §4.2·§4.3·§4.4, ADR-0002 V1~V7, ADR-0021 V8~V11·PI·L1·T1·M1~M7·S1·R1~R5, Queen D-086 V12).
 
 하나라도 fail이면 FAIL. 판정은 엔진 밖(표준 라이브러리만)에서 산출물(run.json·logs·XML·JSON)로 한다.
 "해당 없음(not_applicable)"은 정본에 처리가 없는 '아직 만들어지지 않은 도구' 경우에만, 그 도구의 도입 Phase(DUE_PHASE) 전에만 허용한다
@@ -34,6 +34,10 @@ FORBIDDEN_LOG = ["Parse Error:", "Failed to load script", "SCRIPT ERROR"]
 TEST_SUITE_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario", "tests/performance"]   # performance = Phase 2 Q-FX2-3
 WINDOWED_SUITE_ROOTS = ["tests/ui"]   # W1(--windowed — TEST_PLAN §4.1 W1 행). 판정 W1 = V 규칙을 gdunit_wnd/에 같은 방식으로
 MODULE_CODE_COUNT = 157   # MODULE_SYSTEM §9.5 M6 — 코드 표 개수
+# V12(Queen D-086 — 반박 검토 RA-04): 시험이 "아직 없는 남의 몫이라 건너뜀"을 알리는 PENDING 표식 줄(`IT_MR_SCREEN PENDING …` ·
+# `MT_TABLE … PENDING(…)` · `… PENDING_NOW_MATCHES` · `LK_T07 PENDING …` 꼴). 대문자 낱말 PENDING이 글자·숫자 뒤가 아닌 자리에서 시작하면 표식이다
+# (요약 줄의 소문자 `pending=0`·엔진 문장 "pending callbacks"는 표식이 아니다). 게이트 조건 "PENDING 0"(D-078·D-079)을 기계로 본다.
+PENDING_MARK_RE = re.compile(r"(?<![A-Za-z0-9])PENDING")
 
 
 def read(path):
@@ -287,6 +291,26 @@ class Judge:
                 val = "summary=%s xml=%d orphans=%s" % (tc.group(1), xr["testcases"], orph.group(1))
         self.ok("V11", good, val, "1 summary · count = XML · orphans 0", "logs/C6")
 
+    def check_v12(self):
+        """V12(Queen D-086 — RA-04): C6 로그(창 모드 W1을 돌렸으면 그 로그도)에 PENDING 표식 줄이 하나라도 있으면 fail.
+        "PENDING이면 건너뛰고 통과" 갈래가 남아 화면·검증기 회귀가 녹색으로 지나가는 것을 막는다 — 전에는 게이트 전 수작업 grep만 있었다.
+        C6 로그가 없으면(C6이 돌지 않음) 이 검사는 볼 것이 없다 — 그 실행은 V2·V11이 fail로 판정한다."""
+        parts = []
+        hits = []
+        seen = False
+        for sid in ["C6", "W1"]:
+            text = self.log(sid)
+            if text is None:
+                continue
+            seen = True
+            lines = [l for l in nonempty_lines(text) if PENDING_MARK_RE.search(l)]
+            parts.append("%s=%d" % (sid, len(lines)))
+            hits += ["%s: %s" % (sid, l[:140]) for l in lines]
+        value = " ".join(parts) if seen else "no C6 log (V2·V11 judge)"
+        if hits:
+            value += " " + " | ".join(hits[:3])
+        self.ok("V12", not hits, value, "0 PENDING marker lines in the C6 (and W1) log", "logs/C6 · logs/W1")
+
     def check_w1(self):
         """W1 창 모드 GdUnit4(--windowed일 때만 — 기록에 W1 단계가 없는 실행은 이 검사를 만들지 않는다: 판정·SELF 결과 불변).
         V 규칙을 gdunit_wnd/에 같은 방식으로: 시간 제한 안·종료 0(V1·V2) · results.xml 정확히 1개(V4) · <failure>/<error> 0(V5) ·
@@ -488,6 +512,7 @@ class Judge:
         self.check_v9(xr)
         self.check_v10(n)
         self.check_v11(xr)
+        self.check_v12()
         self.check_w1()
         self.check_w2()
         self.check_pi()

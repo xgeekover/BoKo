@@ -14,7 +14,11 @@ extends RefCounted
 ##   H10 외부 링크·결제·계정·광고·압박 장치 0: 화면 문자열(번역된 글·툴팁)에 URL·결제·광고·계정·압박 낱말 · 노드에 LinkButton·[url] 태그(`text_problems`·
 ##       `node_problems`)
 ##   H13 움직임 줄이기·고대비·큰 글자 조합(2³ = 8)에서 화면을 쓸 수 있음: 조합마다 히트 영역·볼 길이 없이 가려진 누를 것·화면 밖 누를 것(ui_check
-##       재사용 — `usable_problems`). 조합 표 = COMBOS(부르는 쪽이 설정을 바꾸고 화면을 연다)
+##       재사용 — `usable_problems`). 조합 표 = COMBOS(부르는 쪽이 설정을 바꾸고 화면을 연다).
+##       (P4-FT — Queen D-086 · 반박 검토 RB-06) **고대비 조합은 고대비가 화면에 실제로 닿을 때만 판정**한다: 부르는 쪽이 같은 화면의 테마 색 서명
+##       (`contrast_signature` — 글자색·상자 바탕·테두리색, 움직임과 무관)을 고대비 끔·켬으로 재 `contrast_applies`가 거짓이면(지금 — 고대비 모드
+##       UI_UX_SPEC §7.1 = P6, 테마가 고대비를 쓰지 않음) 그 조합은 **NOT_JUDGED(미구현 — 판정 불가)** 보고 줄로 세고 통과 수에 넣지 않는다.
+##       고대비가 생기면(서명이 달라지면) 저절로 판정 조합에 들어온다.
 
 const UiCheck = preload("res://tools/development/ui_check.gd")
 
@@ -314,6 +318,59 @@ static func usable_problems(root: Node, view: Rect2, where: String, size_exempt:
 		var r: Rect2 = UiCheck.visible_rect(c, root)
 		if not view.grow(UiCheck.EPS).encloses(r):
 			out.append("UX-H13 %s: %s %s leaves the screen %s" % [where, UiCheck.label_of(c, root), str(r), str(view)])
+	return out
+
+
+## (RB-06) 고대비 조합을 판정하지 않을 때 보고 줄(통과로 세지 않는다 — 보고서 미구현 표의 근거)
+const HIGH_CONTRAST_NOT_JUDGED: String = "UX-H13 NOT_JUDGED high_contrast — 미구현(UI_UX_SPEC §7.1 고대비 모드 = P6, Queen D-086): 테마가 고대비를 쓰지 않아 " + \
+		"고대비 조합은 같은 화면을 다시 잰 것 — 판정 불가"
+
+
+## 테마 색 서명: 보이는 Control마다 [글자색 · 상자(panel·normal) 바탕색·테두리색] — 경로 → 값. 고대비(§7.1)가 바꾸는 것만 본다(움직임·
+## 크기와 무관 — 움직임 줄이기·큰 글자 조합의 차이는 여기 들지 않는다)
+static func contrast_signature(root: Node) -> Dictionary:
+	var out: Dictionary = {}
+	var nodes: Array[Node] = root.find_children("*", "Control", true, false)
+	if root is Control:
+		nodes.push_front(root)
+	for n: Node in nodes:
+		var c: Control = n
+		if not c.is_visible_in_tree():
+			continue
+		var parts: Array = [str(c.get_theme_color(&"font_color"))]
+		for box_name: StringName in [&"panel", &"normal"]:
+			if c.has_theme_stylebox(box_name):
+				var sb: StyleBox = c.get_theme_stylebox(box_name)
+				if sb is StyleBoxFlat:
+					parts.append("%s:%s/%s" % [box_name, str((sb as StyleBoxFlat).bg_color), str((sb as StyleBoxFlat).border_color)])
+		out[String(root.get_path_to(c))] = "|".join(parts)
+	return out
+
+
+## 고대비를 켜서 테마 색이 하나라도 달라졌는가(같은 화면 — 고대비 끔 서명 · 켬 서명). 거짓 = 고대비 미구현(조합 판정 불가)
+static func contrast_applies(sig_off: Dictionary, sig_on: Dictionary) -> bool:
+	if sig_off.size() != sig_on.size():
+		return true
+	for k: Variant in sig_off.keys():
+		if not sig_on.has(k) or String(sig_on[k]) != String(sig_off[k]):
+			return true
+	return false
+
+
+## 판정할 조합 · 판정하지 않을(NOT_JUDGED) 조합 — 고대비가 닿지 않으면 고대비 켬 조합 4개는 판정 밖
+static func judged_combos(contrast_live: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Dictionary in COMBOS:
+		if contrast_live or not bool(c["high_contrast"]):
+			out.append(c)
+	return out
+
+
+static func not_judged_combos(contrast_live: bool) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Dictionary in COMBOS:
+		if not contrast_live and bool(c["high_contrast"]):
+			out.append(c)
 	return out
 
 

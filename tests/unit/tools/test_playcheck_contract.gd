@@ -116,6 +116,15 @@ func test_listed_names_exist_in_the_hub_opened_like_the_tool() -> void:
 	_expect_api(main.call(&"audio_manager") as Object, "audio", "AudioManager", problems)
 	_expect_api(main.call(&"ui") as Object, "ui", "UIManager", problems)                   # (P4-D) AUTO-P4-01 화면 열쇠
 	_expect_api(main.call(&"scene_manager") as Object, "scenes", "SceneManager", problems)   # (P4-D) AUTO-P4-01 전환 막힘
+	# (P4-FT — RB-13) AUTO-P4-01 ⑥ 값 검출기: 루트의 App 자동 로드(get_services) → 셸 서비스의 game·stage_manager 속성
+	_expect_paths(get_tree().root, PcContract.ROOT_PATHS, "root", problems)
+	var app: Node = get_tree().root.get_node_or_null(NodePath("App"))
+	_expect_api(app, "app", "App", problems)
+	var svc: Object = app.call(&"get_services") as Object if app != null and app.has_method(&"get_services") else null
+	assert_object(svc).override_failure_message("App.get_services() is null in the shell").is_not_null()
+	if svc != null:
+		_expect_api(svc.get(&"game") as Object, "game", "GameManager (services.game)", problems)
+		_expect_api(svc.get(&"stage_manager") as Object, "stage_manager", "StageManager (services.stage_manager)", problems)
 	# 메인 메뉴(디버그 빌드)의 「탐험 시험」 — 도구가 find_child로 찾아 누른다
 	var btn := main.find_child(PcContract.MAIN_MENU_BUTTON, true, false) as Button
 	assert_object(btn).override_failure_message("main menu has no %s button" % PcContract.MAIN_MENU_BUTTON).is_not_null()

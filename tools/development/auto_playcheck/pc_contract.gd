@@ -22,6 +22,10 @@ const DECOR_PATHS: Dictionary = {
 const PLAYER_PATHS: Dictionary = {
 	"Body": "CollisionShape3D", "CloudPuff": "Node3D",
 }
+## (P4-FT — RB-13 ⑥ 값 검출기) 트리 루트 아래 노드 경로 — App 자동 로드(공개 get_services — 셸 서비스를 이름으로 읽는다)
+const ROOT_PATHS: Dictionary = {
+	"App": "Node",
+}
 ## 콘텐츠 아래 find_child 이름
 const CONTENT_FIND: Array[String] = ["RecoveryPoints"]
 ## Terrain/Decor 아래 지나갈 수 없는 소품 몸 이름 앞(StaticBody3D — Tree<n> 원기둥 · Rock<n> 볼록 껍질)
@@ -38,11 +42,15 @@ const CONTENT_CONSTANTS: Array[String] = [
 ]
 ## 공개 메서드(대상 → 이름들). main = 셸 Main 노드 · hub = 콘텐츠 루트(WorldHubController) · player · camera(카메라 컨트롤러) ·
 ## input(셸 InputManager) · npc(NpcView) · rig(CharacterRig — 플레이어·NPC 리그) · driver = 이 도구 자신(playcheck_driver.gd) ·
-## (P4-D AUTO-P4-01 — p4_flow.gd) ui = 셸 UIManager · scenes = 셸 SceneManager
+## (P4-D AUTO-P4-01 — p4_flow.gd) ui = 셸 UIManager · scenes = 셸 SceneManager ·
+## (P4-FT ⑥ 값 검출기 — RB-13) app = App 자동 로드 · game = GameManager · stage_manager = StageManager(셸 서비스의 같은 이름 속성)
 const METHODS: Dictionary = {
 	"main": ["input_manager", "audio_manager", "content_root", "ui", "scene_manager"],
-	"ui": ["top_screen_id"],
+	"ui": ["top_screen_id", "get_top_screen"],
 	"scenes": ["is_transitioning"],
+	"app": ["get_services"],
+	"game": ["get_last_grant"],
+	"stage_manager": ["get_session"],
 	"hub": ["get_player", "get_camera_controller", "get_content", "get_npc", "get_npc_ids"],
 	"player": ["place_at", "is_recovering", "is_cloud_popping", "get_rig", "get_focus_target_id", "get_fall_limit"],
 	"camera": ["get_camera", "get_view_yaw", "get_pitch", "get_distance", "get_zoom", "is_holding", "is_turning_by_hand"],
@@ -78,10 +86,10 @@ static func all_signals() -> PackedStringArray:
 	return out
 
 
-## 목록의 모든 노드 경로(get_node_or_null에 쓰는 글 — CONTENT·DECOR·PLAYER 경로)
+## 목록의 모든 노드 경로(get_node_or_null에 쓰는 글 — CONTENT·DECOR·PLAYER·ROOT 경로)
 static func all_paths() -> PackedStringArray:
 	var out := PackedStringArray()
-	for d: Dictionary in [CONTENT_PATHS, DECOR_PATHS, PLAYER_PATHS]:
+	for d: Dictionary in [CONTENT_PATHS, DECOR_PATHS, PLAYER_PATHS, ROOT_PATHS]:
 		for p: Variant in d.keys():
 			out.append(String(p))
 	return out

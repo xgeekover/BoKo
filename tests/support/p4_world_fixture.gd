@@ -4,8 +4,8 @@ extends RefCounted
 ##     m03 s06–s08 · m04 s09–s10 · m05 s11–s12, NPC 루미·바우·솔 — docs/game-design/worlds/adventure_island.md §2.2) · 미션 보상(20/30 ×4,
 ##     30/40) · world_complete 100/150 + adventure_island.cos_hat_leaf(§2 world.json) · 업적 adventure_island.ach_world_complete
 ##     (world_completed — GAME_DESIGN §7.7) · completion all_stages(GAME_DESIGN §7.1). **보드·par는 실제 W1이 아니다** — 스테이지마다
-##     같은 한 줄 보드 `...G`(보코 (0,0) 동쪽, 깃발 (3,0), coin 하나 (1,0)) · par blocks 1 · commands 3. 실제 W1 데이터는 아직 main에
-##     없다(P4-C 가지 — Q-P4-15) → 단계 4에 실제 W1로 다시 돈다(PHASE4_NOTES_A).
+##     같은 한 줄 보드 `...G`(보코 (0,0) 동쪽, 깃발 (3,0), coin 하나 (1,0)) · par blocks 1 · commands 3. (P4-FT — RA-07) 흐름·레지스트리 시험
+##     (IT-SM · RW-T09·T10·T16)은 이제 실제 W1(`real_sources`)으로 돈다 — 이 대역은 스테이지 한 장 단위 시험(`stage_doc` — RW 규칙 행 · ST)이 쓴다.
 ##   · robo_factory(W2 견본 — PHASE4_PLAN 부록 B-2 P4 변형, 원형 P5): world.json unlock = GAME_DESIGN §7.1 그대로
 ##     `{type: stage_completed, stage_id: adventure_island.s10}`, map.order 2, 스테이지 2 · 미션 1.
 ## 해답 노드(ProgramBuilder 꼴): THREE_STAR(move_forward 3 — 블록 1·명령 3 = ★★★) · TWO_STAR(move 1 ×3 — 블록 3 ≤ par+2 = ★★) ·
@@ -108,14 +108,31 @@ static func add_w2(src: InMemoryModuleSource) -> void:
 	_finish(src, W2, keys, [])
 
 
+## (P4-FT — Queen D-086 · 반박 검토 RA-07) **실제 W1**(`res://modules` — adventure_island) + 견본 W2(`tests/fixtures/modules/p4_w2` — robo_factory,
+## 해금 = `stage_completed adventure_island.s10`, PHASE4_PLAN 부록 B-2 P4 변형) 모듈 출처. IT-SM-01~11 · RW-T09·T10·T16이 쓴다(위 W1 대역 대신)
+const REAL_W1_ROOT: String = "res://modules"
+const SAMPLE_W2_ROOT: String = "res://tests/fixtures/modules/p4_w2"
+
+
+static func real_sources() -> Array:
+	return [ResModuleSource.new(REAL_W1_ROOT), ResModuleSource.new(SAMPLE_W2_ROOT)]
+
+
 ## 견본 → 등록(제품 ModuleService.discover_all + ModuleValidator(Core 표 없이) — 번역 등록·보고 파일 없음).
 ## 반환 {"registry": WorldRegistry, "report": ModuleLoadReport, "log": MemoryLogSink}
 static func boot(src: InMemoryModuleSource) -> Dictionary:
+	return boot_sources([src])
+
+
+## boot와 같은 길로 출처 여럿(실제 W1 ResModuleSource 등)을 등록
+static func boot_sources(source_list: Array) -> Dictionary:
 	var sink := MemoryLogSink.new()
 	var sinks: Array[LogSinkPort] = [sink]
 	var log_ := BokoLog.new(sinks, BokoLog.Level.DEBUG)
 	var registry := WorldRegistry.new()
-	var sources: Array[ModuleSourcePort] = [src]
+	var sources: Array[ModuleSourcePort] = []
+	for s: Variant in source_list:
+		sources.append(s as ModuleSourcePort)
 	var validator := ModuleValidator.new(null, null, null, null, null, null, null, log_)
 	var service := ModuleService.new(sources, validator, registry, null, null, log_, FakeClock.new(), null)
 	var report: ModuleLoadReport = service.discover_all()

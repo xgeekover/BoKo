@@ -5,7 +5,9 @@ extends GdUnitTestSuite
 ##   B. 분석기(하위 프로세스 `python3 -I`, 손으로 만든 실행 폴더): 결과 줄 없음 = 크래시 · 종료 코드 134 = 크래시 · `[BoKo ERROR]`·`SCRIPT ERROR` 줄 ·
 ##      stuck·not_found·blank 사건 · 깨끗한 실행 PASS · **고장을 넣었는데 아무 검출기도 안 걸리면 caught=no**(판별력 없음 표시)
 ##   C. 끝에서 끝(실제 셸을 headless 하위 프로세스로 — 메인 메뉴 → 시험 씬 → 견본 퍼즐(engine_lab.s01) → 팔레트에서 블록 넷 끌어 놓기 →
-##      실행 → 성공 배너 → Esc 일시정지 → 메인 메뉴): 깨끗한 실행 PASS + 고장 crash·log_error·stuck·not_found·covered 각각 그 검출기로 FAIL.
+##      실행 → 성공 배너 → Esc 일시정지 → 메인 메뉴): 깨끗한 실행 PASS + 고장 crash·log_error·stuck·not_found·covered·wrong_value 각각 그 검출기로 FAIL.
+##   (P4-FT — Queen D-086 · 반박 검토 RB-13) ⑥ 값·목적지 검출기(mismatch): 판정 함수(보상 화면에 그려진 별·카드 글 · 기대 = 마지막 보상) ·
+##      분석기 mismatch 사건 · 끝에서 끝 목적지 확인(견본 퍼즐 stage_id)과 그 관찰을 바꾼 고장 wrong_value.
 ##      빈 그림(blank)은 그림이 있는 **창 실행 몫**(headless는 그림 판정 안 함 — A의 판정 함수 시험이 판별력을 보인다).
 ## **실물**: 실제 셸 전부(App.boot·UIManager·화면·견본 모듈 engine_lab — 개발 인수 --module-root)·실제 입력 길(Viewport.push_input).
 ## **대역 없음**(B의 실행 폴더는 분석기 입력 견본 — 손으로 만든 글).
@@ -106,6 +108,29 @@ func test_visible_text_and_drop_point() -> void:
 	assert_vector(P4Flow.drop_point(panel, [900, 10])).is_equal(Vector2(160, 60))      # 대상보다 크면 가운데
 
 
+## (P4-FT — RB-13 ⑥) 보상 카드 글 읽기: 보이는 카드(이름) 아래 "+" 든 글 — 숨은 카드·다른 이름·숫자 없는 글은 읽지 않는다
+func test_reward_card_text_reads_only_the_visible_value_line() -> void:
+	var top := VBoxContainer.new()
+	_ui.add_child(top)
+	for spec: Array in [["Coins", "코인 +40", true], ["Xp", "XP +35", false], ["Other", "코인 +99", true]]:
+		var card := PanelContainer.new()
+		card.name = String(spec[0])
+		top.add_child(card)
+		var box := VBoxContainer.new()
+		card.add_child(box)
+		var title := Label.new()
+		title.text = "보상"
+		box.add_child(title)
+		var value := Label.new()
+		value.text = String(spec[1])
+		box.add_child(value)
+		card.visible = bool(spec[2])
+	await get_tree().process_frame
+	assert_str(P4Flow.card_text(top, "Coins")).is_equal("코인 +40")
+	assert_str(P4Flow.card_text(top, "Xp")).is_equal("")                       # 숨은 카드 = 없음(그려지지 않은 값)
+	assert_str(P4Flow.card_text(top, "Persistence")).is_equal("")
+
+
 # ------------------------------------------------------------------------------------------------ B. 분석기
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -155,6 +180,12 @@ func test_analyzer_passes_a_clean_run_and_catches_each_detector() -> void:
 			{"type": "finding", "detector": "not_found", "step": "open", "target": "OpenSample", "reason": "covered by Veil"},
 			{"type": "finding", "detector": "blank", "step": "screen:main_menu", "screen": "main_menu"}], META_OK, 1)
 	assert_str(String(found["last"])).contains("stuck=1 not_found=1 blank=1")
+	# ⑥ 값·목적지(P4-FT — RB-13): 들어간 스테이지·그려진 보상 값이 기대와 다름
+	var wrong := _analyze("wrong", OK_LINE.replace("findings=0", "findings=1"), [
+			{"type": "finding", "detector": "mismatch", "step": "s04_start", "check": "stage", "want": "adventure_island.s04",
+				"got": "adventure_island.s03"}], META_OK, 1)
+	assert_str(String(wrong["last"])).starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
+	assert_str(String(wrong["last"])).contains("mismatch=1")
 	# 걸음이 끝까지 가지 않음 = FAIL(검출기 0이어도)
 	var short := _analyze("short", OK_LINE, [], {"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": ""}, 0)
 	assert_str(String(short["last"])).starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
@@ -171,11 +202,17 @@ func test_analyzer_marks_a_fault_that_no_detector_caught() -> void:
 	var hit := _analyze("hit", OK_LINE, [{"type": "fault", "fault": "covered"}, {"type": "finding", "detector": "not_found", "step": "s"}],
 			{"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": "covered"}, 1)
 	assert_str(String(hit["last"])).ends_with("fault=covered caught=yes")
+	var wv := _analyze("wv", OK_LINE, [{"type": "fault", "fault": "wrong_value"}, {"type": "finding", "detector": "mismatch", "step": "s"}],
+			{"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": "wrong_value"}, 1)
+	assert_str(String(wv["last"])).ends_with("fault=wrong_value caught=yes")
+	var wv_missed := _analyze("wv_missed", OK_LINE, [{"type": "fault", "fault": "wrong_value"}, {"type": "finding", "detector": "stuck", "step": "s"}],
+			{"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": "wrong_value"}, 1)
+	assert_str(String(wv_missed["last"])).ends_with("fault=wrong_value caught=no")         # 다른 검출기가 걸려도 ⑥이 아니면 못 잡은 것
 
 
 # ------------------------------------------------------------------------------------------------ C. 끝에서 끝(실제 셸, headless 하위 프로세스)
 ## 실제 셸 하나를 띄워 대본을 밟고 분석기까지 → 마지막 판정 줄
-func _e2e(run_name: String, fault: String) -> Dictionary:
+func _e2e(run_name: String, fault: String, fault_step: String = "") -> Dictionary:
 	var d := _root.path_join(run_name)
 	var home := _root.path_join(run_name + "_home")
 	DirAccess.make_dir_recursive_absolute(d)
@@ -184,6 +221,8 @@ func _e2e(run_name: String, fault: String) -> Dictionary:
 			"res://tools/development/auto_playcheck/p4_main.gd", "--", "--out=" + d, "--module-root=" + FIXTURE_ROOT])
 	if fault != "":
 		argv.append("--fault=" + fault)
+	if fault_step != "":
+		argv.append("--fault-step=" + fault_step)
 	var r := SubprocessRunner.run(argv, 180, {"HOME": home, "XDG_DATA_HOME": home.path_join(".local/share"),
 			"XDG_CONFIG_HOME": home.path_join(".config")})
 	_write(d.path_join("stdout.log"), String(r["output"]))
@@ -205,9 +244,9 @@ func test_e2e_clean_run_walks_menu_to_puzzle_and_back() -> void:
 
 func test_e2e_each_injected_fault_is_caught_by_its_detector() -> void:
 	var expect: Dictionary = {"crash": "crash=1", "log_error": "log_error=1", "stuck": "stuck=1", "not_found": "not_found=1",
-			"covered": "not_found=1"}
-	for fault: String in ["crash", "log_error", "stuck", "not_found", "covered"]:
-		var got := _e2e("fault_" + fault, fault)
+			"covered": "not_found=1", "wrong_value": "mismatch=1"}
+	for fault: String in ["crash", "log_error", "stuck", "not_found", "covered", "wrong_value"]:
+		var got := _e2e("fault_" + fault, fault, "open_puzzle" if fault == "wrong_value" else "")   # ⑥은 값 확인이 있는 걸음(견본 퍼즐 목적지)
 		var v := String(got["verdict"])
 		assert_str(v).override_failure_message("%s: %s\n%s" % [fault, v, String(got["stdout"]).right(1500)]) \
 			.starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
