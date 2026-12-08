@@ -26,6 +26,7 @@
 - **N-D06** (⑥ H13) 고대비(`accessibility.high_contrast`)는 설정만 있고 테마가 아직 쓰지 않는다(`theme_options.gd` — P4 화면 작업 몫) → 조합 8개 중 고대비 켬 4개는 지금 화면에서 고대비가 아닌 화면을 잰 것.
 - **N-D07** (⑦ W2) 기준 그림(48장 — 지금은 32장: 월드맵·보상이 화면 표에 없어 기다림)은 **커밋하지 않았다**: 단계 3·4에서 화면이 바뀌고(허브·월드맵·보상 새로) 첫 실행 그림은 "사람 확인 대기" 후보라서. 도구는 기준이 없으면 후보를 `<out>/candidates/`에 두고 PASS + 사람 확인 경고(D-Q2). 판정은 "그림 차이 = 자동 실패 아님"(UI_UX_SPEC §11.2) — W2 FAIL은 앱이 끝나지 않음·그림 빠짐·창 크기 다름만. 새 자기 검증 견본 `tests/fixtures/ci_selftest/self_w2_{pass,review,fail,notrun}/`(새 폴더 4 — 기존 견본 손대지 않음, `self_w1_pass` 사본 + W2 단계·로그·mtime).
 - **N-D08** (⑧) PT-01 입력 칸 `transitions[]`(world·entry first/return/cross·ms·ok·stale_cached·core_reloads·before/after 메모리)은 §7.2 결과 형식에 **새로 더하는 칸**(BENCH-05 실행기 = 단계 4 P4-I가 쓴다 — 없으면 표식 짝 `world_enter_request` → `hub_interactive`로 시간만, 정확 검사 기록이 없으면 MET라 하지 않음). 예산 3 s는 PERFORMANCE_PLAN §5.8 사본(budgets.json에 전환 예산 칸 없음 — P4-W 소유).
+- **N-D09** (CI) `--phase 4` 실행의 R3 `failed`에 P1 ID **PS-T11**(`test_test_directories_exist` — "no suite in tests/module (phase 4)")이 있다. 기준 커밋에서도 `tests/module`에 suite가 0이라 `--phase 4`면 같은 실패(내 변경과 무관 — `BOKO_CI_PHASE` ≥ 4에서 module suite ≥ 1 요구, TEST_PLAN §2.1). P4-C·M·T·K가 `tests/module/`에 suite를 넣으면 풀린다. 지시문 §3 ① "failed = 0"을 이 한 줄 때문에 채우지 못함 — 보고.
 - **N-D03** (②) `tests/integration/ui/test_screen_hit_areas.gd`의 머리줄 단언(`header_outside_area`)은 남겼다 — 일반 규칙은 "다 가려짐"만 보고, 머리줄 단언은 "일부라도 밀림"까지 보는 더 엄한 몫.
 
 ## 3. 실제로 돌린 명령과 결과
@@ -51,6 +52,8 @@
 | ⑦ | `python3 -I tools/ci/judge_ci.py --selftest` · GdUnit `test_ci_selftest.gd`·`test_ui_baseline.gd` | `CI_SELFTEST RESULT: PASS cases=41 mismatches=0`(기존 37 판정 그대로 + 새 4) · 21/21 · 4/4 통과 |
 | ⑧ | GdUnit `tests/unit/tools/test_judge_perf.gd` | 3/3 통과(RD-LOW 1.8 s MET · 잔존·재로드·ABORTED·짝 끊김 → NOT_MET exact=fail · 3.2 s → NOT_MET budget=over · M4 → REFERENCE_ONLY · 반복 4 → reps=short · 표식 짝만 → REFERENCE_ONLY exact=unknown · 없음 → NO_DATA) |
 | C3 | `check_layers.sh` | `LAYER_CHECK RESULT: PASS violations=0 files=508` |
+| CI 1 | `tools/ci/run_ci.sh --phase 4`(깨끗한 트리 `7d9694f`) | run `20261208T101022Z-7d9694f-y4yk` · `CI_VERDICT RESULT: FAIL failed_checks=12` — 정상 실패(M1~M7·S1 모듈 CLI 없음 · R1 missing 217 = 남의 P4 ID · R3 not_executed 9 = 창 모드 ID) + **내 회귀 1**: `test_playcheck_contract` 완전성 시험이 `p4_flow.gd`의 덕 타이핑 이름 넷(`ui`·`top_screen_id`·`scene_manager`·`is_transitioning`)을 목록 밖으로 잡음 → `0cac976`에서 목록·존재 시험에 더함(2/2 통과) · 그리고 **R3 failed 1 = PS-T11**(N-D09) |
+| CI 2 | `tools/ci/run_ci.sh --phase 4`(깨끗한 트리 `0cac976`) | run **`20261208T102108Z-0cac976-l1a4`** · `CI_VERDICT RESULT: FAIL failed_checks=12` = 정상 실패만(M1~M7·S1 · R1 `required=645 missing=217` — 남의 P4 ID · R3 `not_executed=9` 창 모드 ID) + R3 `failed=1` **PS-T11뿐**(N-D09 — 내 회귀 0) · V5 실패 1(같은 PS-T11) · V6·V11 testcase **1095** · L1 `violations=0 files=513` · T1 PASS · V3 `CHECK files=477 errors=0` · PI PASS · R4 656 · G1 깨끗 · C6 810.5 s(1회 590.1 s — 부하 차이, 한도 2,400 s) |
 
 ## 4. 변경 요청 (소유 밖)
 
