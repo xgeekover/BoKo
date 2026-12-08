@@ -16,8 +16,8 @@
 | 5 | RB-11 아이 말 사전 | 추적 카드 "1 / 2 단계" · 새 미션 없어도 "! 표시 친구를 찾아봐" | 내 소유 문장만 — §2 표 | `test_tracker_card_draws_done_over_total` · `test_tracker_card_without_new_missions_points_to_the_board` |
 | 6 | RB-14 보석 차별 요소 | (아래 §1.2) | `piece_gem` = 덤불(짝수)·받침대(홀수)에 박힌 결정 + 손 아이콘 말풍선(엇갈린 두 장) | `test_lowpoly_generators::test_gem_sits_in_a_bush_or_pedestal_under_a_hand_cue` |
 | 7 | RB-06 고대비 | — | **코드 변경 없음**(D-086: P6 · 설정 숨김 유지 — N-U04 그대로). 검출기 "판정 불가" 보고는 P4-FT | — |
-| 9 | CR-I1-2 문장 키 정본 이름(D-087 — Queen 추가 배정) | 옛 이름 grep: 코드 2파일 · 카탈로그 4파일 · 시험 3파일 | `core.ui.status.unlock.<type>` 9키 → `core.unlock.<type>`(`WorldMapModel.UNLOCK_KEY_PREFIX`) · `core.ui.status.hub_{find_npc,talk,use,controls,mission_progress}` 5키 → `core.ui.hub.*`(`ExploreHud` 상수) · 이번 새 키 = `core.ui.status.find_board`(§2 — N-FH-06) | UX-A07(`test_puzzle_translation_keys`) · 옛 이름 grep 0 |
 | 8 | R33·R34 제품 확인 | 재현 안 됨 — 지금 값 타일 Compact 160×168 · 이름표 156×128(실제 W1+W2 Compact·Regular × ko·en 모든 사각형 ≥ 64) | 없음(검출기 판별력은 P4-FT) | `test_stage_tiles_are_big_enough_in_every_layout` · `test_island_tags_are_big_enough…` |
+| 9 | CR-I1-2 문장 키 정본 이름(D-087 — Queen 추가 배정) | 옛 이름 grep: 코드 2파일 · 카탈로그 4파일 · 시험 3파일 | `core.ui.status.unlock.<type>` 9키 → `core.unlock.<type>`(`WorldMapModel.UNLOCK_KEY_PREFIX`) · `core.ui.status.hub_{find_npc,talk,use,controls,mission_progress}` 5키 → `core.ui.hub.*`(`ExploreHud` 상수) · 이번 새 키 = `core.ui.status.find_board`(§2 — N-FH-06) | UX-A07(`test_puzzle_translation_keys`) · 옛 이름 grep 0 |
 
 ### 1.1 RB-04 세부
 - 대상 고르기 = 카메라 시선의 **첫** NPC 몸(StaticBody3D, 부모 NpcView) 또는 상호작용 영역(Interactable — 게시판·정거장 포함). 지형·소품(LAYER_WORLD)은 보지 않는다
@@ -48,11 +48,46 @@
 
 ## 3. 변이 표(판별력 완료 조건 — 같은 뜻을 지금 코드에 다시 넣음)
 
-(§3 표는 변이 실행 뒤 채움)
+한 번에 하나: 바이트 한 곳만 바꿈(R-β `muts.json`의 old/new와 같은 뜻 — 줄 번호는 지금 코드) → 묶음 실행 → 원래 바이트로 되돌림(끝에 `git status` = 메모뿐).
+묶음: **메뉴** = `test_fh_menus` + `test_{world_map,stage_select,first_run}_screen` + `test_settings_p4` + `test_menu_p4` · **허브** = `tests/integration/{explore,hooks}` · **생성기** = `tests/unit/presentation/procedural`.
+도구 = `build/scratch/FH/{muts_fh.py,runmut.sh}`(git 무시), 결과 원자료 `build/scratch/FH/runs/mut_results.txt`·`mut_<ID>.log`. 커밋 `130eeee`(변이 = 그 위 작업 트리).
+
+| # | 넣은 고장(지금 파일:줄) | R-β 결과 | 이번 | 잡은 시험 |
+|---|---|---|---|---|
+| R01 | `world_map_screen.gd:589` 고른 이름표 다시 누름 → 들어가지 않음 | 살아남음 | **잡힘** | `test_fh_menus::test_enter_key_on_the_selected_tag_enters_that_island`(실제 Enter) · `test_world_map_screen::test_mouse_click_on_an_unselected_tag_selects_without_entering`(P4-I2 — 둘째 클릭) |
+| R02 | `world_map_screen.gd:426` 완료 섬 ✓ 표식 없음 | 살아남음 | **잡힘** | `test_completed_island_tag_draws_the_check_icon`(그려진 TextureRect 텍스처 = check.svg) |
+| R03 | `world_map_screen.gd:482` 조건 줄 상한 무시 | 살아남음 | **잡힘** | `test_locked_card_draws_at_most_two_unlock_lines`(조건 3개 견본 → 그려진 줄 2) · `test_island_tags_are_big_enough_and_never_under_the_card`(3줄 카드가 이름표를 덮음) |
+| R04 | `world_map_model.gd:104` 들어가 본 섬도 '새 섬' | 살아남음 | **잡힘** | `test_entered_island_is_not_new_again` |
+| R05 | `stage_select_screen.gd:197` 별 최대 = 타일 수 | 살아남음 | **잡힘** | `test_star_total_label_counts_three_stars_per_stage`(그려진 `4/36`) |
+| R06 | `stage_select_screen.gd:345` 누른 타일 stage_id 안 넘김 | 살아남음 | **잡힘** | `test_tile_of_a_later_mission_stage_starts_that_stage`(「시작!」 → 실제 퍼즐 경로 stage_id = s04) |
+| R07 | `stage_select_screen.gd:350` 키보드 초점 잠긴 타일 안내 없음 | 살아남음 | **잡힘** | `test_keyboard_focus_on_a_locked_tile_draws_the_unlock_hint`(실제 → 키 · 그려진 안내 글) |
+| R20 | `first_run_screen.gd:231` 별명 Enter = 건너뛰기 | 살아남음 | **잡힘** | `test_enter_in_the_nickname_field_saves_the_nickname`(실제 Enter) |
+| R21 | `ui_manager.gd:51` 되돌리기 토스트 5 → 0.3 s | 살아남음 | **잡힘** | `test_language_undo_toast_lasts_five_seconds`(토스트 트윈 4.9 s 흘려도 있음 — 상수를 읽지 않음) |
+| R22 | `world_hub_controller.gd:67` 진행 중도 '!' | 살아남음 | **잡힘** | `test_fh_hub::test_indicator_glyph_differs_for_new_in_progress_and_done` · `…_redraws_when_progress_changes_inside_the_hub`(그려진 Label3D 글자) |
+| R23 | `world_hub_controller.gd:700` 진행 바뀌어도 다시 안 그림 | 살아남음 | **잡힘** | `test_indicator_redraws_when_progress_changes_inside_the_hub` |
+| R26 | `explore_hud.gd:185` 추적 n = 전체 | 살아남음 | **잡힘** | `test_tracker_card_draws_done_over_total`(그려진 `스테이지 0 / 2`) |
+| R33 | `stage_select_screen.gd:15` Compact 타일 56×56 | 살아남음 | **잡힘** | `test_stage_tiles_are_big_enough_in_every_layout`(실제 W1 Compact 사각형) |
+| R34 | `world_map_screen.gd:31` Compact 이름표 56×56 | 살아남음 | **잡힘** | `test_island_tags_are_big_enough_and_never_under_the_card` |
+
+**14/14 잡힘.** 대조(이번 고침을 되돌림 — 고침이 시험에 묶였는지): X-RB04 `world_hub_controller.gd:613` 클릭 처리 끔 → 잡힘(`test_clicking_a_near_npc_talks_to_it`·`…_far_npc_says_go_closer`) ·
+X-RB07 `world_map_screen.gd:452` 모든 이름표 FOCUS_ALL → 잡힘(`test_keyboard_only_reaches…`) · X-CRI26 `world_map_screen.gd:26` Compact 이름표 줄 0.52 → 잡힘(`test_island_tags…`) ·
+X-RA08 `mission_service.gd:130` 잠김 검사 지움 → 잡힘(`test_stage_completion_does_not_advance_a_locked_mission`) · X-RB14 `lowpoly_puzzle.gd:113` 손 말풍선 뺌 → 잡힘(`test_gem_sits_in…`) — **5/5**.
 
 ## 4. 실제로 돌린 명령
 
-(끝에 채움)
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/run_tests.sh --add res://tests/integration/ui/test_fh_menus.gd`(고치기 전) | 12 testcase · 실패 17(RB-07 경로 `["Tag_robo_factory", …]` · CR-I2-6 Compact 조합 전부 겹침 · 견본 문제 1 고침) |
+| 같은 suite(고친 뒤) | 13 · 실패 0 |
+| `--add res://tests/integration/explore/test_fh_hub.gd`(고치기 전 — 상수만 더함) | 8 · 실패 12(R22·R23은 이미 통과 = 제품 정상 · RB-04 셋 · RA-08 · RB-11 둘 · 진행 글 "단계") |
+| 같은 suite(고친 뒤) | 8 · 실패 0 |
+| 넓은 묶음 `tests/integration/{ui,explore,hooks,app,scene,stage,localization}` + `tests/unit/{presentation,application}` + `test_uxh_check` + `test_module_registry_flow` + `test_hook_host`(커밋 `aa6772d2`) | **606 testcase · 0 errors · 0 failures** |
+| 키 이름·보석 뒤 `test_fh_*` · `test_{world_map,stage_select}_screen` · UX-A07 `test_puzzle_translation_keys` · `tests/integration/localization` · `tests/unit/{presentation/procedural,localization}` | 79 · 실패 0(보석 시험 첫 실행 = 시험 쪽 타입 오류 1 고침) |
+| 옛 생성기 + 보석 시험(재현) | 실패 12(둥지·손 말풍선 없음) → 새 생성기 통과 · 삼각형 덤불 330 · 받침대 246 |
+| 변이 19개(§3) `build/scratch/FH/runmut.sh …` | 19/19 잡힘 · 끝에 작업 트리 = 메모뿐 |
+| 옛 키 이름 grep(`ui\.status\.unlock` · `ui\.status\.hub_` — core·presentation·localization·tests·tools·modules) | 0 |
+| `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | 둘 다 종료 0(R1 `checks=192 findings=0`) · R2 산출물 바뀐 것 없음 |
+| `tools/ci/run_ci.sh --phase 4` | (아래 §7) |
 
 ## 5. 정본과 다르게 한 곳 · 내가 정한 것 (N-FH)
 
