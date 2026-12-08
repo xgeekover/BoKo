@@ -85,7 +85,7 @@
 |---|---|---|---|
 | CR-G1 | P4-U | ① 월드맵 화면 읽기 질의 `get_card_world_ids() -> Array[StringName]`(그린 카드 차례 — IT-MR-01·MT-155·IT-MR-05의 화면 몫) ② 덮개(`loading_overlay`)에 `set_transition(kind)`(cloud_wipe·tile_flip·none — SceneManager가 cover 전에 부른다, 있으면) ③ OFF-1: UIManager가 가린 화면을 `process_mode = DISABLED`(LK-T07) ④ 일시정지 메뉴 단추 노드 이름 `ToHub`·`WorldMap`·`ToMain` 유지(ES-T03·T10·T14가 찾는다) ⑤ 새 화면 10종이 빈 값 args(LK-T05 표 — 단계 0 args 꼴)로 push/pop 20회 되게 | 같은 날 병합 뒤 PENDING 줄 0 확인 |
 | CR-G2 | P4-H | ① 허브 루트가 args `hook_host`를 setup 안에서 붙이면 SceneManager는 붙이지 않는다 — 이미 부모가 있으면 다시 `add_child`하지 않기 ② `HookHost.release_all()` 두 번 불려도 안전(S2) ③ args `anchor`(도착 마커 — 비면 hub.player_spawn) ④ OFF-2: 화면 밖 NPC 처리 중지(LK-T07) ⑤ W1 NPC = world.json `hub_anchor` | — |
-| CR-G3 | Queen(소유자 없음 — 단계 3 표 밖) | **남의 시험이 바뀜**: `tests/integration/coding/test_puzzle_assembly.gd`의 `test_pause_menu_shows_only_reachable_destinations`는 P3 목적지 규칙(HUB·WORLD_MAP 화면 없음)을 단언한다 → 이 가지에서 실패(경로를 더한 것이 그 기대를 바꿈 — 브리프 §2 예상). 고치지 않았다 | 기대를 P4로: `has_destination(HUB/WORLD_MAP)` true · 퍼즐 일시정지에 `ToHub` 있음 · 표 = 실제 전환(HUB·WORLD_MAP 요청이 screen_unavailable로 실패하지 않음) — 소유자 지정 또는 G에게 |
+| CR-G3 | Queen(소유자 없음 — 단계 3 표 밖) → **처리됨: Queen이 G에게 소유를 주어 G가 고침(§10)** | **남의 시험이 바뀜**: `tests/integration/coding/test_puzzle_assembly.gd`의 `test_pause_menu_shows_only_reachable_destinations`는 P3 목적지 규칙(HUB·WORLD_MAP 화면 없음)을 단언한다 → 이 가지에서 실패(경로를 더한 것이 그 기대를 바꿈 — 브리프 §2 예상). 고치지 않았다 | 기대를 P4로: `has_destination(HUB/WORLD_MAP)` true · 퍼즐 일시정지에 `ToHub` 있음 · 표 = 실제 전환(HUB·WORLD_MAP 요청이 screen_unavailable로 실패하지 않음) — 소유자 지정 또는 G에게 |
 | CR-G4 | 정본(단계 6) | ARCHITECTURE §5.14.3 SceneManager 보조 `set_hook_loader`·`get_hook_loader`·`check_hub_entry` · §5.14.2 T1d `world_map` · GameManager 보조 `dev_unlock_active` · StageManager 보조 `allow_locked` · CompositionRoot 보조 `make_hook_loader` · App 개발 인수 `--dev-solve` · §7.4 S6 "새로 쥔 범위 놓기" 한 줄 | 단계 6 정본 동기화 |
 | CR-G5 | P4-K(참고) | `scenes_exec/exec_world`는 부팅에서 STAGE_GOAL_INVALID·STAGE_HINTS_INVALID·STAGE_MISSING_FIELD·STAGE_NO_THREE_STAR_SOLUTION이 함께 난다 — MT-188(월드 진입 재확인)은 그 모듈이 부팅을 **통과**해야 하므로(릴리스 부팅) 스테이지 파일 확인 권장 | — |
 
@@ -146,6 +146,15 @@
 
 ## 9. Queen 결정 요청
 
-- **Q-G1** CR-G3: `test_puzzle_assembly.gd`(단계 3 소유자 없음)의 목적지 규칙 시험을 누가 P4 기대로 바꿀지(이 가지에서 실패 1).
+- ~~**Q-G1**~~ → Queen 결정: G가 고친다(§10).
 - **Q-G2** N-G03(화면 미등록 → clear + WARN)을 P4-U 병합 뒤에도 남길지(남겨도 쓰이지 않음) — 단계 6 정리 후보.
 - **Q-G3** N-G09: IT-MR-05 견본을 P4-K `scenes_exec/exec_world`로 합칠지(그 모듈 스테이지를 깨끗하게 하면 하나로 쓸 수 있다).
+
+## 10. Queen 검토 뒤 (병합 전 두 가지)
+
+- main 병합(bd55e83 — P4-K·M 2차) = 병합 커밋 5a1f294, 충돌 0. 조립 루트의 GodotModuleProbe 생성(rules, logger)은 바뀐 생성자와 그대로 맞음
+  (관문을 끄는 시험 전용 생성은 쓰지 않음 — CR-K4 계층 규칙).
+- **Q-G1 → G가 고침**(이 파일 단계 3 소유 = G, Queen 지시): `tests/integration/coding/test_puzzle_assembly.gd`의 `test_pause_menu_shows_only_reachable_destinations` —
+  이름·뜻 그대로, 목적지 집합만 원형으로: has_destination이 여섯 종류 모두 참 · 퍼즐 일시정지에 `ToHub` · 보이는 떠나는 항목마다 그 목적지 Route가 표에 있음
+  (D-061 원칙 그대로 — 섬으로 = HUB·WORLD_MAP, 월드맵 = WORLD_MAP) · 표 = 실제 전환(견본 engine_lab으로 WORLD_MAP·HUB 요청이 끝까지 처리 — 실패 0).
+  그 suite `6 test cases | 0 failures`.
