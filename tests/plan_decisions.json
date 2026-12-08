@@ -2,6 +2,6 @@
   "note": "TEST_PLAN §5.2 — 조건부 계획 ID의 채택 상태. pending = 요구하지 않고 '보류'로 보고, adopted = 요구. 값을 바꾸는 것은 사용자 결정 기록이 있을 때만.",
   "decisions": {
     "INST": "adopted",
-    "RW-T08": "pending"
+    "RW-T08": "adopted"
   }
 }
