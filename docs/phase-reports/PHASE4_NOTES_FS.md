@@ -109,6 +109,7 @@
   `test_pre_import_check.gd` `test_ds_store_file_is_the_only_hidden_name_skipped`(C0b PASS 위반·경고 0 / 거부 3). `.DS_Store`는 `.gitignore` 대상·macOS FS 대소문자 무시라 견본을 커밋하지 않고 시험이 만들고 지운다(after_test에서도).
   결과 `51 test cases | 0 failures` · 표지 0 · 남은 숨김 파일 0 · `check_layers` PASS · 저장소 C0b PASS.
 - MODULE_SYSTEM **v0.7.8**(2.1 이름 규칙 한 줄 · 변경 이력).
+- CI run **`20261208T171815Z-4fbc097-57fp`**(`--phase 4`, 깨끗한 트리): C6 `1435 test cases | 0 failures` · 필수 645 실행·통과(missing 0 · failed 0) · PENDING 0 · PI(`violations=0 warnings=0`)·L1·M1~M7·S1·G1 PASS · 남은 판정 = R3 창 모드 9뿐. R1·R2 0.
 
 ## 7. 검증
 
