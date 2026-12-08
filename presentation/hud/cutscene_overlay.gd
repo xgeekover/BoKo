@@ -1,12 +1,279 @@
 class_name CutsceneOverlay
 extends Control
-## [P4 단계 0 스텁 — 구현 P4-H(단계 3)] 컷신 자막·건너뛰기 띠 `cutscene`(UI_UX_SPEC §2.1 #20 · §2.4 · WF-01 §3).
-## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3).
-## args = {world_id, script_id, context: CutsceneContext}. 훅이 없거나 실패하면 Core 기본 그림 카드 + 자막 키 차례(Q-P4-9 — 실패 경로 전용)
-## **UIManager 화면 표·SceneManager 경로에 아직 등록하지 않는다**(등록 = 그 화면 소유자가 시험과 같은 커밋 — PHASE4_PLAN 단계 1·3).
+## 컷신 자막·건너뛰기 띠 `cutscene`(UI_UX_SPEC §2.1 #20 · §2.4 · WF-01 §3 — P4-H 구현). **자막과 건너뛰기만** 그린다 — 3D 연출(카메라·배우)은
+## HookHost가 부르는 모듈 `cutscene` 훅(CutsceneFacade)이 허브 장면에서 한다. 이 화면은 HookHost.set_cutscene_view로 HookHost와 이어진다.
+## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {world_id, script_id, context: CutsceneContext}.
+## - 자막 말풍선: 화면 아래 가운데, 최대 너비 960, 말하는 이 얼굴 72 + body 24 px(LocText — 키·인수, 언어가 바뀌면 다시 그림). 타자 효과 초당 40자,
+##   움직임 줄이기(accessibility.reduce_motion)면 한 번에.
+## - ⏭ 건너뛰기: 오른쪽 위 160×64(아이콘 + 글자), **첫 프레임부터 언제든**, 확인 없음 → skip_requested(HookHost.skip_cutscene). Esc = handle_back()도 같다.
+## - 클릭·Space·Enter: 남은 글자를 바로 다 보이기. 이미 다 보였으면 advance_requested(대체 그림 카드만 다음 카드로 — 훅 컷신은 장면 시간을 훅이
+##   정하므로 연타해도 건너뛰기가 되지 않는다).
+## - 그림 카드(show_card): 훅이 없거나 실패한 컷신의 Core 기본 카드(하늘 + 구름 — Queen D-074 Q-P4-9). 페이드(fade): 검은 막.
+## 소리 없이도 이야기를 안다(자막 항상 — REQ-UI-806). 문장은 모두 키(C4).
+
+signal skip_requested()
+signal advance_requested()
+
+const ICON_DIR: String = "res://assets/ui/icons/ui/"
+const BUBBLE_MAX_WIDTH: float = 960.0
+const BUBBLE_BOTTOM: float = 48.0
+const FACE_SIZE: float = 72.0
+const SKIP_SIZE := Vector2(160.0, 64.0)
+const EDGE: float = 24.0
+const CHARS_PER_SEC: float = 40.0
+const SKIP_KEY: String = "core.ui.cutscene.skip"
+const CLOUD_SPOTS: Array[Vector3] = [Vector3(0.16, 0.22, 150.0), Vector3(0.72, 0.16, 190.0), Vector3(0.44, 0.40, 120.0),
+		Vector3(0.86, 0.48, 140.0), Vector3(0.08, 0.56, 110.0)]
 
 var _services: AppServices = null
+var _ui: UIManager = null
+var _world_id: StringName = &""
+var _script_id: StringName = &""
+var _context: CutsceneContext = null
+var _card: Control = null
+var _fade: ColorRect = null
+var _bubble: PanelContainer = null
+var _face: TextureRect = null
+var _name: Label = null
+var _text: LocText = null
+var _skip: Button = null
+var _line_key: String = ""
+var _revealed: float = 0.0
+var _fade_tween: Tween = null
 
 
-func setup(services: AppServices, _args: Dictionary) -> void:
+func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
+	_world_id = StringName(String(args.get("world_id", "")))
+	_script_id = StringName(String(args.get("script_id", "")))
+	_context = args.get("context", null) as CutsceneContext
+	_build()
+
+
+func bind_ui(ui: UIManager) -> void:
+	_ui = ui
+
+
+func _ready() -> void:
+	if _skip == null:
+		_build()
+
+
+func get_world_id() -> StringName:
+	return _world_id
+
+
+func get_script_id() -> StringName:
+	return _script_id
+
+
+func get_context() -> CutsceneContext:
+	return _context
+
+
+func get_skip_button() -> Button:
+	return _skip
+
+
+func get_line_key() -> String:
+	return _line_key
+
+
+func is_card_visible() -> bool:
+	return _card != null and _card.visible
+
+
+func is_line_complete() -> bool:
+	return _text == null or _text.visible_characters < 0 or _text.visible_characters >= _text.get_total_character_count()
+
+
+## 자막 한 줄(name_key = 말하는 이 이름 키 — 빈 문자열이면 이야기(내레이션), 얼굴·이름 숨김)
+func show_line(name_key: String, loc_key: String, args: Dictionary = {}) -> void:
+	if _text == null:
+		_build()
+	_line_key = loc_key
+	_name.text = name_key
+	_name.visible = name_key != ""
+	_face.visible = name_key != ""
+	_text.set_key(loc_key, args)
+	_bubble.visible = loc_key != ""
+	if _reduce_motion():
+		_text.visible_characters = -1
+		_revealed = -1.0
+	else:
+		_revealed = 0.0
+		_text.visible_characters = 0
+
+
+func clear_line() -> void:
+	_line_key = ""
+	if _bubble != null:
+		_bubble.visible = false
+
+
+func reveal_all() -> void:
+	if _text != null:
+		_text.visible_characters = -1
+	_revealed = -1.0
+
+
+## 검은 막(to_black = 덮기). duration 0 = 즉시
+func fade(to_black: bool, duration_sec: float) -> void:
+	if _fade == null:
+		_build()
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	var target: float = 1.0 if to_black else 0.0
+	if duration_sec <= 0.0 or not is_inside_tree():
+		_fade.color.a = target
+		return
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(_fade, ^"color:a", target, duration_sec)
+
+
+func get_fade_alpha() -> float:
+	return _fade.color.a if _fade != null else 0.0
+
+
+## Core 기본 그림 카드(훅 없음·실패 — Q-P4-9)
+func show_card(on: bool) -> void:
+	if _card == null:
+		_build()
+	_card.visible = on
+
+
+## Esc(뒤로 규칙 — UIManager가 먼저 이 화면에 묻는다) = 건너뛰기
+func handle_back() -> bool:
+	skip_requested.emit()
+	return true
+
+
+func _process(delta: float) -> void:
+	if _text == null or _revealed < 0.0:
+		return
+	_revealed += delta * CHARS_PER_SEC
+	var total: int = _text.get_total_character_count()
+	if int(_revealed) >= total:
+		reveal_all()
+	else:
+		_text.visible_characters = int(_revealed)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		_advance()
+		accept_event()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k: InputEventKey = event as InputEventKey
+	if k == null or not k.pressed or k.echo or not is_visible_in_tree():
+		return
+	if k.keycode == KEY_SPACE or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
+		_advance()
+		get_viewport().set_input_as_handled()
+
+
+func _advance() -> void:
+	if not is_line_complete():
+		reveal_all()
+	else:
+		advance_requested.emit()
+
+
+func _build() -> void:
+	if _skip != null:
+		return
+	UiBuild.full_rect(self)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_card = UiBuild.full_rect(Control.new())
+	_card.name = "Card"
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(UiBuild.sky())
+	for i: int in range(CLOUD_SPOTS.size()):
+		_card.add_child(_cloud(i, CLOUD_SPOTS[i]))
+	_card.visible = false
+	add_child(_card)
+	_fade = ColorRect.new()
+	_fade.name = "Fade"
+	_fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	UiBuild.full_rect(_fade)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
+	_bubble = PanelContainer.new()
+	_bubble.name = "Subtitle"
+	_bubble.theme_type_variation = &"BubblePanel"
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.anchor_left = 0.5
+	_bubble.anchor_right = 0.5
+	_bubble.anchor_top = 1.0
+	_bubble.anchor_bottom = 1.0
+	_bubble.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bubble.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bubble.offset_left = -BUBBLE_MAX_WIDTH * 0.5
+	_bubble.offset_right = BUBBLE_MAX_WIDTH * 0.5
+	_bubble.offset_bottom = -BUBBLE_BOTTOM
+	_bubble.offset_top = -BUBBLE_BOTTOM - FACE_SIZE - 2.0 * UiTokens.GAP_M
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	_face = TextureRect.new()
+	_face.name = "Face"
+	_face.texture = load(ICON_DIR + "face.svg") as Texture2D
+	_face.custom_minimum_size = Vector2(FACE_SIZE, FACE_SIZE)
+	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(_face)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name = UiBuild.label("", &"CaptionLabel")
+	_name.name = "Speaker"
+	col.add_child(_name)
+	_text = UiBuild.loc_text("", {}, &"BodyLabel")
+	_text.name = "Line"
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(_text)
+	row.add_child(col)
+	_bubble.add_child(row)
+	_bubble.visible = false
+	add_child(_bubble)
+	_skip = UiBuild.button(SKIP_KEY, &"SecondaryButton", SKIP_SIZE)
+	_skip.name = "Skip"
+	_skip.icon = load(ICON_DIR + "skip.svg") as Texture2D
+	_skip.expand_icon = false
+	_skip.anchor_left = 1.0
+	_skip.anchor_right = 1.0
+	_skip.offset_left = -EDGE - SKIP_SIZE.x
+	_skip.offset_right = -EDGE
+	_skip.offset_top = EDGE
+	_skip.offset_bottom = EDGE + SKIP_SIZE.y
+	_skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # 글자가 길어지면 왼쪽으로(화면 밖으로 잘리지 않게)
+	_skip.pressed.connect(_on_skip_pressed)
+	add_child(_skip)
+
+
+func _cloud(index: int, spot: Vector3) -> Panel:
+	var p := Panel.new()
+	p.name = "Cloud%d" % index
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1.0, 1.0, 1.0, 0.85)
+	sb.set_corner_radius_all(int(spot.z * 0.5))
+	p.add_theme_stylebox_override("panel", sb)
+	p.anchor_left = spot.x
+	p.anchor_right = spot.x
+	p.anchor_top = spot.y
+	p.anchor_bottom = spot.y
+	p.offset_right = spot.z * 1.8
+	p.offset_bottom = spot.z * 0.7
+	return p
+
+
+func _on_skip_pressed() -> void:
+	skip_requested.emit()
+
+
+func _reduce_motion() -> bool:
+	if _services == null or _services.settings == null:
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))

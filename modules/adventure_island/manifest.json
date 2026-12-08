@@ -28,6 +28,9 @@
   "content_kind": "world",
   "world_file": "world.json",
   "trust_level": "builtin",
+  "scripts": [
+    { "script_id": "opening", "hook": "cutscene", "path": "scripts/opening_cutscene.gd" }
+  ],
   "authors": ["BoKo Team"],
   "license": "proprietary"
 }

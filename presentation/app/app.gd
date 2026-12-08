@@ -13,7 +13,10 @@ extends Node
 ##   `--ui-tour --out=<절대 폴더>`(P1 화면 순회 스크린샷 → 끝나면 T16 — W2 ui_tour의 P1 최소판, N-E15),
 ##   `--save-probe`(수정 라운드 B-10 — 정상 부팅 직후와 `--auto-quit`의 T16 직전에 진행 저장 save_now를 한 번씩 부르고 결과를 INFO
 ##   `dev save probe {"code":"dev_save_probe","result":<Error>,"tag":"boot|quit"}`로 남긴다: P1에는 진행을 바꾸는 공개 경로가 없어
-##   하네스가 "잠금 회수 뒤에도 실제로 저장된다"를 볼 길이 이것뿐. presentation/app — R-19 예외 안). 릴리스 = 무시 + WARN.
+##   하네스가 "잠금 회수 뒤에도 실제로 저장된다"를 볼 길이 이것뿐. presentation/app — R-19 예외 안),
+##   `--dev-solve[=quit]`(P4-G — 개발용 월드 런처·kill 하네스 IT-SL-10: 퍼즐 화면이 열리면 그 스테이지의 기준 해답(성공·별 3 첫 것)을 편집 연산으로
+##   넣고 화면의 실행 단추를 누른다(제품 길 그대로). `=quit`이면 그 실행이 끝난 뒤(결과 연출까지) T16. 표식 INFO `dev solve` {code dev_solve,
+##   stage_id, solution_id | ended_by}). 릴리스 = 무시 + WARN.
 
 ## D-017 최소 창 크기 — project.godot에 최소 크기 설정이 없어(Godot 4.7.2 ProjectSettings 확인) 여기서 적용한다(PHASE1_NOTES N-07).
 const MIN_WINDOW_SIZE := Vector2i(1280, 720)
@@ -32,6 +35,8 @@ var _pending_notice: String = ""
 var _boot_outcome: StringName = &""
 var _save_probe: bool = false
 var _overlay: PerfOverlay = null
+var _dev_solve: String = ""            # "" 끔 | "run" | "quit"(--dev-solve[=quit])
+var _dev_solve_session: StageSession = null
 
 
 func _ready() -> void:
@@ -167,6 +172,10 @@ func shutdown() -> void:
 	var s: AppServices = _services
 	if s.game.state_changed.is_connected(_on_state_changed):
 		s.game.state_changed.disconnect(_on_state_changed)
+	if s.game.state_changed.is_connected(_on_dev_solve_state):
+		s.game.state_changed.disconnect(_on_dev_solve_state)
+	_dev_solve = ""
+	_dev_solve_session = null
 	if _main != null and is_instance_valid(_main) and _main.has_method(&"detach"):
 		_main.call(&"detach")
 	if get_tree() != null:
@@ -209,6 +218,7 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	if not ui.audio_preview_requested.is_connected(audio.preview_volume):
 		ui.audio_preview_requested.connect(audio.preview_volume)   # 설정 화면 음량 미리 듣기(B-03)
 	scenes.set_audio(audio)   # 허브(시험 씬) args["audio"] — 탐험 효과음(P2-D, Q-B1과 같은 길)
+	scenes.set_hook_loader(CompositionRoot.make_hook_loader())   # 허브마다 HookHost(P4-G — 조립 루트가 만든 로더, R-2 예외 = 이 파일)
 	main.call(&"attach", s)
 
 
@@ -279,6 +289,7 @@ func _start_dev_tools(s: AppServices) -> void:
 	var tour_out: String = ""
 	var tour: bool = false
 	var probe: bool = false
+	var solve: String = ""
 	for a: String in args:
 		if a.begins_with("--auto-quit="):
 			auto_quit = float(a.substr(len("--auto-quit=")))
@@ -288,7 +299,11 @@ func _start_dev_tools(s: AppServices) -> void:
 			tour_out = a.substr(len("--out="))
 		elif a == "--save-probe":
 			probe = true
-	if auto_quit < 0.0 and not tour and not probe:
+		elif a == "--dev-solve":
+			solve = "run"
+		elif a == "--dev-solve=quit":
+			solve = "quit"
+	if auto_quit < 0.0 and not tour and not probe and solve.is_empty():
 		return
 	if not s.platform.is_debug_build():
 		s.logger.warn(&"boot", "developer arguments are ignored in release builds", {"code": "dev_args_ignored"})
@@ -296,6 +311,12 @@ func _start_dev_tools(s: AppServices) -> void:
 	_save_probe = probe and _boot_outcome == &"started"
 	if _save_probe:
 		_run_save_probe(s, "boot")
+	if not solve.is_empty() and _boot_outcome == &"started":
+		_dev_solve = solve
+		if not s.game.state_changed.is_connected(_on_dev_solve_state):
+			s.game.state_changed.connect(_on_dev_solve_state)
+		if s.game.get_state() == GameState.Flow.PUZZLE:
+			_dev_solve_now.call_deferred()
 	if tour:
 		var tour_script: GDScript = load(UI_TOUR_SCRIPT) as GDScript
 		var node: Node = tour_script.new() as Node
@@ -313,6 +334,61 @@ func _on_auto_quit() -> void:
 			_run_save_probe(_services, "quit")
 		_services.logger.info(&"boot", "auto-quit (developer argument) — quitting through T16", {})
 		_quit_through_t16()
+
+
+func _on_dev_solve_state(_previous: GameState.Flow, current: GameState.Flow) -> void:
+	if current == GameState.Flow.PUZZLE and _dev_solve_session == null and not _dev_solve.is_empty():
+		_dev_solve_now.call_deferred()
+
+
+## `--dev-solve`(디버그 — 머리 주석): 열린 세션의 기준 해답(expect.success ∧ stars 3 — 없으면 성공하는 첫 것)을 편집 연산으로 넣고 실행 단추를 누른다
+func _dev_solve_now() -> void:
+	if _services == null or _main == null or _dev_solve_session != null:
+		return
+	var session: StageSession = _services.stage_manager.get_session()
+	var screen: CodingEditorScreen = (_main.call(&"ui") as UIManager).get_top_screen() as CodingEditorScreen
+	if session == null or session.stage == null or screen == null:
+		_services.logger.warn(&"boot", "dev solve: no open puzzle screen", {"code": "dev_solve"})
+		return
+	var chosen: Dictionary = {}
+	for sol: Dictionary in session.stage.reference_solutions():
+		var expect: Dictionary = sol.get("expect", {}) as Dictionary
+		if not bool(expect.get("success", false)):
+			continue
+		if chosen.is_empty() or int(expect.get("stars", 0)) == 3 and int((chosen.get("expect", {}) as Dictionary).get("stars", 0)) != 3:
+			chosen = sol
+	if chosen.is_empty():
+		_services.logger.warn(&"boot", "dev solve: stage has no successful reference solution",
+				{"code": "dev_solve", "stage_id": String(session.stage.stage_id)})
+		return
+	var parsed: Result = ProgramModel.from_dict(chosen.get("program", {}) as Dictionary)
+	if not parsed.ok:
+		_services.logger.warn(&"boot", "dev solve: reference program does not parse", {"code": "dev_solve"})
+		return
+	_dev_solve_session = session
+	var pm: ProgramModel = session.get_program()
+	for old: ProgramNode in pm.get_main():
+		pm.apply(EditOp.remove_node(old.node_id))
+	var i: int = 0
+	for n: ProgramNode in (parsed.value as ProgramModel).get_main():
+		var at := SlotAddress.new()
+		at.parent_id = ""
+		at.slot = &"main"
+		at.index = i
+		pm.apply(EditOp.insert_node(n.to_dict(), at))
+		i += 1
+	session.run_finished.connect(_on_dev_solve_finished)
+	_services.logger.info(&"boot", "dev solve", {"code": "dev_solve", "stage_id": String(session.stage.stage_id),
+			"solution_id": String(chosen.get("solution_id", ""))})
+	screen.control_bar.run_button.pressed.emit()   # 아이가 누르는 실행 단추와 같은 길(화면 → prepare → 컨트롤러)
+
+
+func _on_dev_solve_finished(report: RunReport) -> void:
+	if _services == null:
+		return
+	_services.logger.info(&"boot", "dev solve finished", {"code": "dev_solve", "ended_by": String(report.ended_by) if report != null else ""})
+	if _dev_solve == "quit":
+		_quit_through_t16.call_deferred()
 
 
 ## `--save-probe`(디버그): 진행 저장을 지금 한 번 — 결과 코드를 INFO 표식으로(하네스 B-10이 읽는다)
