@@ -1,0 +1,272 @@
+extends RefCounted
+## AUTO-UXH — UX-H 휴리스틱(UI_UX_SPEC §11.1)의 **객관 몫 검출기**(Queen D-052·D-073 — 사람 몫 H03·H04·H12와 "작성자 아닌 사람" 조건은
+## 만들지 않는다: 사람 확인 대기). 판정 몸통만 — 화면 노드·색·글·설정 조합은 **부르는 쪽이 넘긴다**(ui_check.gd와 같은 방식, tools는
+## presentation 클래스를 모른다 — ARCHITECTURE R-1·R-2). 실제 W1 화면에 돌리는 실행 기록은 단계 4 P4-I. 검출기마다 고장 시험 =
+## `tests/unit/tools/test_uxh_check.gd`(일부러 넣은 고장을 잡는지 — 판별력 없는 검출기는 통과로 세지 않는다).
+##   H02 뒤로·일시정지·설정이 모든 화면에서 같은 자리(UX-R02 — 왼쪽 위 = 뒤로/일시정지, 오른쪽 위 = 보조(설정·가이드)): 자리(slot — 이름 표
+##       → 자리)마다 화면별 사각형을 모아 ① 화면끼리 자리(왼쪽 위, 논리 px)가 POS_TOL보다 어긋나면 ② 그 자리 구역(화면 위 띠의 왼쪽·오른쪽 끝)
+##       밖이면 문제(`position_problems` · `slot_region_problems`)
+##   H05 §6.14 피드백 행마다 시각 반응: 행 = (행동 전 · 뒤) 시각 서명(보이는 CanvasItem의 보임·사각형·색 조절·크기·글) 차이 + 그 사이 다시 그린
+##       노드(`DrawWatch` — 직접 그리는 모양 변화). 둘 다 없으면 문제(`feedback_problems`)
+##   H07 회색조에서 구분: 무리(성공/실패 · 잠김/열림 · 블록 범주)마다 쌍의 회색조 밝기 차(CIE L*)가 GRAY_DL_MIN 미만이면 **색 말고 다른 표지**
+##       (아이콘·모양·글 — UX-R21)가 서로 달라야 한다. 둘 다 없으면 문제(`grayscale_problems`)
+##   H10 외부 링크·결제·계정·광고·압박 장치 0: 화면 문자열(번역된 글·툴팁)에 URL·결제·광고·계정·압박 낱말 · 노드에 LinkButton·[url] 태그(`text_problems`·
+##       `node_problems`)
+##   H13 움직임 줄이기·고대비·큰 글자 조합(2³ = 8)에서 화면을 쓸 수 있음: 조합마다 히트 영역·볼 길이 없이 가려진 누를 것·화면 밖 누를 것(ui_check
+##       재사용 — `usable_problems`). 조합 표 = COMBOS(부르는 쪽이 설정을 바꾸고 화면을 연다)
+
+const UiCheck = preload("res://tools/development/ui_check.gd")
+
+const POS_TOL: float = 8.0          # H02 같은 자리 허용(논리 px) — 레이아웃 반올림·여백 차이
+## H07 회색조 밝기 차 문턱(CIE L* 단위 — 정본 수치 없음, **제안값**: L* 15 ≈ 회색조에서 한눈에 다른 두 단계). 이보다 가까우면 다른 표지가 있어야 한다
+const GRAY_DL_MIN: float = 15.0
+## H13 설정 조합(accessibility.reduce_motion · high_contrast · text_size)
+const COMBOS: Array[Dictionary] = [
+	{"reduce_motion": false, "high_contrast": false, "text_size": "normal"},
+	{"reduce_motion": true, "high_contrast": false, "text_size": "normal"},
+	{"reduce_motion": false, "high_contrast": true, "text_size": "normal"},
+	{"reduce_motion": false, "high_contrast": false, "text_size": "large"},
+	{"reduce_motion": true, "high_contrast": true, "text_size": "normal"},
+	{"reduce_motion": true, "high_contrast": false, "text_size": "large"},
+	{"reduce_motion": false, "high_contrast": true, "text_size": "large"},
+	{"reduce_motion": true, "high_contrast": true, "text_size": "large"},
+]
+## H10 금지 표지(UI_UX_SPEC §10.1). 낱말 경계로 — "add"·"address" 같은 보통 낱말에 걸리지 않게. ko는 낱말 조각(조사 붙음)
+const FORBIDDEN_PATTERNS: Dictionary = {
+	"url": "(?i)(https?://|www\\.|\\b[a-z0-9-]+\\.(com|net|org|io|kr|co\\.kr|app|gg)\\b|\\bqr\\s*code\\b|QR 코드)",
+	"payment": "(?i)(\\bbuy\\b|\\bpurchase|\\bprice\\b|\\bdiscount|\\bsubscri|\\bpay\\b|\\bpayment|[$€£₩]\\s*\\d|\\d\\s*원(?![가-힣])|구매|결제|할인|구독|유료|가격)",
+	"ad": "(?i)(\\bads?\\b|\\badvert|\\bsponsor|광고|스폰서)",
+	"account": "(?i)(\\blog\\s?in\\b|\\bsign\\s?(in|up)\\b|\\baccount\\b|로그인|회원\\s*가입|계정)",
+	"pressure": "(?i)(\\benergy\\b|\\blives? left\\b|\\bcool\\s?down\\b|\\btime limit|남은 기회|에너지|쿨타임|제한 시간)",
+}
+
+
+# ================================================================================================ H02 — 같은 자리
+## 화면 루트 아래에서 역할 이름표(노드 이름 → 역할)에 맞는 보이는 컨트롤의 사각형 → {역할: Rect2}(전역 캔버스 좌표 — 논리 px)
+static func role_rects(root: Node, roles: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for node_name: Variant in roles.keys():
+		for n: Node in root.find_children(String(node_name), "Control", true, false):
+			var c: Control = n as Control
+			if c.is_visible_in_tree() and not out.has(roles[node_name]):
+				out[roles[node_name]] = Rect2(c.get_global_transform_with_canvas().origin, c.size)
+	return out
+
+
+## per_screen = {화면: {역할: Rect2}} → 역할마다 첫 화면 자리와 POS_TOL 넘게 다른 화면 줄
+static func position_problems(per_screen: Dictionary, tol: float = POS_TOL) -> PackedStringArray:
+	var out := PackedStringArray()
+	var first: Dictionary = {}            # 역할 → [화면, Rect2]
+	var screens: Array = per_screen.keys()
+	screens.sort()
+	for s: Variant in screens:
+		var rects: Dictionary = per_screen[s]
+		for role: Variant in rects.keys():
+			var r: Rect2 = rects[role]
+			if not first.has(role):
+				first[role] = [String(s), r]
+				continue
+			var ref: Rect2 = (first[role] as Array)[1]
+			var d: float = ref.position.distance_to(r.position)
+			if d > tol:
+				out.append("UX-H02 %s: %s at %s but %s at %s (%.1f px apart > %.0f)" % [String(role), String(s), str(r.position),
+						String((first[role] as Array)[0]), str(ref.position), d, tol])
+	return out
+
+
+## UX-R02 자리 구역: 위 띠(높이의 SLOT_BAND) 안 왼쪽 끝 / 오른쪽 끝(너비의 SLOT_SIDE 안). per_screen = {화면: {자리: Rect2}}, view = {화면: Vector2(논리 크기)}
+const SLOT_BAND: float = 0.15
+const SLOT_SIDE: float = 0.25
+
+
+static func slot_region_problems(per_screen: Dictionary, views: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var screens: Array = per_screen.keys()
+	screens.sort()
+	for s: Variant in screens:
+		var view: Vector2 = views.get(s, Vector2(1920, 1080))
+		var rects: Dictionary = per_screen[s]
+		for slot: Variant in rects.keys():
+			var r: Rect2 = rects[slot]
+			var top_ok: bool = r.position.y <= view.y * SLOT_BAND
+			var side_ok: bool = true
+			if String(slot) == "top_left":
+				side_ok = r.position.x <= view.x * SLOT_SIDE
+			elif String(slot) == "top_right":
+				side_ok = r.end.x >= view.x * (1.0 - SLOT_SIDE)
+			if not (top_ok and side_ok):
+				out.append("UX-H02 %s: %s control at %s is outside its UX-R02 region (view %s)" % [String(s), String(slot), str(r), str(view)])
+	return out
+
+
+# ================================================================================================ H05 — 시각 반응
+## 보이는 CanvasItem마다 [사각형, 색 조절, 크기, 글, 보임] — 경로 → 값(비교용 문자열)
+static func visual_signature(root: Node) -> Dictionary:
+	var out: Dictionary = {}
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch: Node in n.get_children():
+			stack.append(ch)
+		if not n is CanvasItem:
+			continue
+		var ci: CanvasItem = n
+		if not ci.is_visible_in_tree():
+			continue
+		var parts: Array = [str(ci.modulate), str(ci.self_modulate)]
+		if ci is Control:
+			var c: Control = ci
+			parts.append_array([str(Rect2(c.get_global_transform_with_canvas().origin, c.size)), str(c.scale), c.theme_type_variation])
+		elif ci is Node2D:
+			parts.append_array([str((ci as Node2D).global_transform), str((ci as Node2D).scale)])
+		if ci.get(&"text") != null:
+			parts.append(str(ci.get(&"text")))
+		if ci.get(&"texture") != null:
+			parts.append(str(ci.get(&"texture")))
+		out[String(root.get_path_to(n))] = "|".join(parts)
+	return out
+
+
+## 두 서명의 차이(바뀐·새로 보인·사라진 경로)
+static func visual_changes(before: Dictionary, after: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for k: Variant in after.keys():
+		if not before.has(k):
+			out.append("+" + String(k))
+		elif String(before[k]) != String(after[k]):
+			out.append("~" + String(k))
+	for k2: Variant in before.keys():
+		if not after.has(k2):
+			out.append("-" + String(k2))
+	return out
+
+
+## 행마다 {row, changes(PackedStringArray), redrawn(int)} → 둘 다 없는 행 줄
+static func feedback_problems(rows: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for r: Variant in rows:
+		var d: Dictionary = r
+		if (d.get("changes", PackedStringArray()) as PackedStringArray).is_empty() and int(d.get("redrawn", 0)) == 0:
+			out.append("UX-H05 %s: no visual reaction (no visible node changed or redrew)" % String(d.get("row", "?")))
+	return out
+
+
+## 그 사이 다시 그린 보이는 CanvasItem 수(직접 그리는 모양 — 눌림 옆면·반짝 등 속성 밖 변화). start(root) → (행동) → stop() = 수
+class DrawWatch:
+	extends RefCounted
+	var _items: Array[CanvasItem] = []
+	var _drawn: Dictionary = {}
+
+	func start(root: Node) -> void:
+		stop()
+		for n: Node in root.find_children("*", "CanvasItem", true, false):
+			var ci: CanvasItem = n
+			if ci.is_visible_in_tree():
+				var cb := _on_draw.bind(ci.get_instance_id())
+				ci.draw.connect(cb)
+				_items.append(ci)
+		_drawn.clear()
+
+	func _on_draw(id: int) -> void:
+		_drawn[id] = true
+
+	func stop() -> int:
+		for ci: CanvasItem in _items:
+			if is_instance_valid(ci):
+				for c: Dictionary in ci.draw.get_connections():
+					if (c["callable"] as Callable).get_object() == self:
+						ci.draw.disconnect(c["callable"] as Callable)
+		_items.clear()
+		return _drawn.size()
+
+
+# ================================================================================================ H07 — 회색조
+## CIE L*(0~100) — 회색조 밝기(WCAG 상대 휘도 → L*)
+static func lstar(c: Color) -> float:
+	var y: float = UiCheck.relative_luminance(c)
+	return 116.0 * (pow(y, 1.0 / 3.0) if y > 216.0 / 24389.0 else (24389.0 / 27.0 * y + 16.0) / 116.0) - 16.0
+
+
+## 무리 이름 · {이름: Color} · {이름: 다른 표지(아이콘 경로·모양 이름 — 비면 없음)} → 회색조로 가깝고(ΔL* < min) 다른 표지도 같거나 없는 쌍
+static func grayscale_problems(group: String, colors: Dictionary, cues: Dictionary = {}, min_dl: float = GRAY_DL_MIN) -> PackedStringArray:
+	var out := PackedStringArray()
+	var names: Array = colors.keys()
+	names.sort()
+	for i: int in range(names.size()):
+		for j: int in range(i + 1, names.size()):
+			var a: String = String(names[i])
+			var b: String = String(names[j])
+			var dl: float = absf(lstar(colors[a] as Color) - lstar(colors[b] as Color))
+			if dl >= min_dl:
+				continue
+			var ca: String = String(cues.get(a, ""))
+			var cb: String = String(cues.get(b, ""))
+			if ca != "" and cb != "" and ca != cb:
+				continue
+			out.append("UX-H07 %s: %s and %s look alike in grayscale (ΔL* %.1f < %.0f) and have no distinct non-colour cue (%s / %s)" % [group, a, b,
+					dl, min_dl, ca if ca != "" else "none", cb if cb != "" else "none"])
+	return out
+
+
+# ================================================================================================ H10 — 없는 것
+## {출처: 글} → 금지 표지가 든 글 줄(범주 이름과 맞은 조각)
+static func text_problems(texts: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var res: Dictionary = {}
+	for cat: Variant in FORBIDDEN_PATTERNS.keys():
+		var re := RegEx.new()
+		re.compile(String(FORBIDDEN_PATTERNS[cat]))
+		res[cat] = re
+	var keys: Array = texts.keys()
+	keys.sort()
+	for k: Variant in keys:
+		var s: String = String(texts[k])
+		for cat2: Variant in res.keys():
+			var m: RegExMatch = (res[cat2] as RegEx).search(s)
+			if m != null:
+				out.append("UX-H10 %s: %s '%s' in \"%s\"" % [String(k), String(cat2), m.get_string(), s.left(80)])
+	return out
+
+
+## 화면 나무: LinkButton(누를 수 있는 링크) · RichTextLabel의 [url] 태그·메타 클릭 · 보이는 글·툴팁의 금지 표지
+static func node_problems(root: Node, where: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var texts: Dictionary = {}
+	for n: Node in root.find_children("*", "Control", true, false):
+		var c: Control = n
+		if not c.is_visible_in_tree():
+			continue
+		var path: String = "%s:%s" % [where, String(root.get_path_to(c))]
+		if c is LinkButton:
+			out.append("UX-H10 %s: LinkButton (a clickable link)" % path)
+		if c is RichTextLabel:
+			var rt: RichTextLabel = c
+			if rt.text.findn("[url") >= 0:
+				out.append("UX-H10 %s: [url] tag in rich text" % path)
+		if c.get(&"text") != null and String(c.get(&"text")) != "":
+			texts[path] = String(c.get(&"text"))
+		if c.tooltip_text != "":
+			texts[path + "(tooltip)"] = c.tooltip_text
+	out.append_array(text_problems(texts))
+	return out
+
+
+# ================================================================================================ H13 — 설정 조합에서도 쓸 수 있음
+## 지금 화면(이미 조합을 적용해 연 것)의 쓸 수 없음 줄: 히트 영역 < 64(ui_check) · 볼 길이 없이 가려진 누를 것 · 화면 밖으로 나간 누를 것
+static func usable_problems(root: Node, view: Rect2, where: String, size_exempt: Dictionary = {}) -> PackedStringArray:
+	var out := PackedStringArray()
+	var controls: Array[Control] = UiCheck.hit_controls(root)
+	for line: String in UiCheck.min_size_problems(controls, root, where, size_exempt):
+		out.append("UX-H13 " + line)
+	for line2: String in UiCheck.clipped_away_problems(root, where):
+		out.append("UX-H13 " + line2)
+	for c: Control in controls:
+		var r: Rect2 = UiCheck.visible_rect(c, root)
+		if not view.grow(UiCheck.EPS).encloses(r):
+			out.append("UX-H13 %s: %s %s leaves the screen %s" % [where, UiCheck.label_of(c, root), str(r), str(view)])
+	return out
+
+
+static func combo_label(combo: Dictionary) -> String:
+	return "motion=%s contrast=%s text=%s" % ["reduced" if bool(combo["reduce_motion"]) else "full",
+			"high" if bool(combo["high_contrast"]) else "normal", String(combo["text_size"])]
