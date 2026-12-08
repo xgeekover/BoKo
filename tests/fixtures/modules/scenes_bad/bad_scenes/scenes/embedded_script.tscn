@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="GDScript_e"]
+script/source = "extends Node3D
+static func _static_init() -> void:
+	Engine.set_meta(&\"boko_fixture_scene_script_loaded\", true)
+"
+
+[node name="Hub" type="Node3D"]
+script = SubResource("GDScript_e")

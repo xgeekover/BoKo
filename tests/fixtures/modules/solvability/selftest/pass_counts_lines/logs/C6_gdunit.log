@@ -1,0 +1,6 @@
+Godot Engine v4.7.2
+SOLVE_CASE alpha_mod.s01 PASS
+  SOLVE_CASE alpha_mod.s02 PASS  
+[38;2;1;2;3mSOLVE_CASE beta_mod.s01 PASS[0m
+SOLVE_CASE beta_mod.s01 PASS
+not a SOLVE_CASE line

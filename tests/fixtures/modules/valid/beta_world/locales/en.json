@@ -14,6 +14,7 @@
     "beta_world.mission.m01.title": "Cross the Path",
     "beta_world.mission.m01.intro.1": "Can you help?",
     "beta_world.obj.obj_sequence.title": "In Order",
-    "beta_world.obj.obj_sequence.desc": "Place blocks in order."
+    "beta_world.obj.obj_sequence.desc": "Place blocks in order.",
+    "beta_world.stage.s01.hint.1": "Try going forward."
   }
 }

@@ -128,7 +128,7 @@ func test_module_script_rules_read_hook_bases_and_round_trip() -> void:
 	assert_bool(rules.is_allowed_identifier("OS")).is_false()
 	assert_array(Array(rules.forbidden_keywords)).contains(["while", "await", "static", "load"])
 	assert_dict(rules.limits).is_equal({"max_for_nesting": 2, "max_range_constant": 1000, "allow_recursion": false})
-	assert_dict(rules.scene_rules).is_empty()   # N-S11 — scene_rules는 P4-K가 채운다
+	assert_bool(rules.scene_rules.has("allowed_node_types")).is_true()   # N-S11 — P4-K가 채웠다(= pre_import_check.py 기본값, MT-189 쪽 시험)
 	var back: Result = ModuleScriptRules.from_dict(rules.to_dict())
 	assert_bool(back.ok).is_true()
 	assert_dict((back.value as ModuleScriptRules).to_dict()).is_equal(rules.to_dict())

@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "text_variants",
+  "messages": {
+    "text_variants.world.name": "Test Island",
+    "text_variants.world.description": "A security fixture.",
+    "text_variants.stage.s01.title": "One Step",
+    "text_variants.stage.s01.briefing": "Go!",
+    "text_variants.npc.npc_lumi.name": "Lumi",
+    "text_variants.npc.npc_lumi.idle.1": "Hi!",
+    "text_variants.mission.m01.title": "Walk",
+    "text_variants.mission.m01.intro.1": "Help?",
+    "text_variants.obj.obj_sequence.title": "In Order",
+    "text_variants.obj.obj_sequence.desc": "Blocks in order."
+  }
+}

@@ -1,0 +1,4 @@
+SOLVE_CASE alpha_mod.s01 PASS
+SOLVE_CASE alpha_mod.s02 FAIL
+SOLVE_CASE alpha_mod.s02 PASS
+SOLVE_CASE beta_mod.s01 PASS

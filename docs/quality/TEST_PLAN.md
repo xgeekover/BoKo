@@ -1,4 +1,4 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.11, Phase 4 착수 계약)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.12, Phase 4 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
@@ -159,7 +159,7 @@
 | # | 스위트 | 근거 REQ | 파일·도구 | 케이스 | 개수 | 모드 | Phase |
 |---|---|---|---|---|---|---|---|
 | X1 | 계층 검사기 자기 검증 | REQ-ARCH-002~004·008, REQ-BLOCK-040, PROC-103 | `tests/unit/tools/test_layer_rules.gd` + C3 `check_layers.sh` | **LC-T01~T32**(§3.11 — R-1~R-19, LC-T20~T27 = v0.5 R-1 경로 풀기·R-3·R-4 허용 목록·App 예외·R-16 접두·R-18·R-19, LC-T28·T29 = v0.6 `ext_resource` uid 우선·`uid-duplicate`·R-7 실제 대상, LC-T30 = v0.7 R-10 `hides-native`, LC-T31 = v0.7 알고리즘 4 엔진 출력·`target-unknown`, LC-T32 = Core 자산 복사 uid 겹침) | 32 | headless | P1 |
-| X2 | **모든 스테이지 풀이 가능성** | REQ-TEST-902, WORLD-903, D-021 | `tests/module/test_reference_solutions.gd`(WorldRegistry 열거 → 스테이지 1개 = 케이스 1개) + C5 F3 + C7 대조 | MT-110~120(MS I) + 동적 `SOLVE:<stage_id>` | 11 + **44**(v1 기본안 스테이지 수, 자동 증가) | headless | P4(W1) / P5(전체) |
+| X2 | **모든 스테이지 풀이 가능성** | REQ-TEST-902, WORLD-903, D-021 | `tests/module/test_reference_solutions.gd`(WorldRegistry 열거 → 스테이지 1개 = 표식 줄 `SOLVE_CASE <stage_id> PASS\|FAIL` 1개, 시험 함수는 하나 — v0.7.12 Queen D-074 E-6) + C5 F3 + C7 대조 | MT-110~120(MS I) + 동적 `SOLVE_CASE <stage_id>` 줄 | 11 + **44**(v1 기본안 스테이지 수, 자동 증가) | headless | P4(W1) / P5(전체) |
 | X3 | 로컬라이즈 키 완전성 | REQ-L10N-001~003·901·902, EXEC-016 | `tests/unit/localization/test_core_catalogs.gd` · `tools/development/i18n_check.gd` | **L10N-T01~T04**(§3.10) + MT-130~137(MS J) + DBG-T06 + UX-A07·A11 | 4 (+인용 11) | headless | P1(Core) / P4·P5(모듈) |
 | X4 | 저장 마이그레이션(영구 회귀) | REQ-SAVE-009~011, DATA_MODEL M-6 | `test_save_migrator.gd` + `tests/fixtures/saves/v<N>/*.json` | SD-T09~T13·T16 | (SD에 포함) | headless | P1 · 상시 |
 | X5 | 씬 전환 누수 | REQ-PROC-112·173, ARCH-013·024, PERF-005~008 | `tests/integration/scene/test_scene_transition_leaks.gd` | **LK-T01~T10**(§3.9) | 10 | headless | P1~P4 |
@@ -204,7 +204,7 @@
 | G 보안 | MT-080~099 | 20 | (원문 §7 보안 4원칙) | Must | 자동 · headless. **MT-087·088·089는 "부작용 표지 미발생"(`Engine.has_meta` false)을 정확 비교** — 스크립트가 로드되면 안 되는 검사이므로 실패 시 보안 결함(심각도 상, §8) | P4(훅 기반) / P5 | PROC-152 |
 | G′ 씬의 실행 가능한 데이터 · CI 사전 검사 · S-4 문법 · uid 우선·재귀 (MODULE_SYSTEM v0.4, Queen QD-14 — R3 AR3-001·010·011 / v0.5 — R3 재검증 AR3-101·102 / v0.6 — 좁은 재검증 V1 AR3-201) | MT-180~195 | 16 | (원문 §7 보안 — "콘텐츠 데이터와 실행 가능한 코드 구분") | Must | 자동 · headless. **MT-180은 R3-E1 원본 재현**(스크립트 없는 씬의 method 트랙·`advance_expression` — v0.3 검사기로는 문제 0), MT-181 external, MT-182~186 연결·경로·타입·속성·허용 목록 오탐 0, MT-187 바이너리 패리티, MT-188 월드 진입 재확인, MT-189 CI 사전 검사(C0b), MT-190 S-4 문법 견본 쌍, **MT-191은 R3-E5 원본 재현**(`ext_resource` uid 위장 — v0.4 검사기로는 문제 0), MT-192 F·R 재귀, MT-193 가져온 `.glb`(리그 통과·카메라/방향광 거부), MT-194 모듈 폴더 복사(하위 프로세스 `--import` — `test_module_cli.gd`). **"부작용 표지 미발생"은 정확 비교** — 실패 시 보안 결함(심각도 상, §8) | P4 / P5 | PROC-152 |
 | H JSON 엄격성 | MT-100~109 | 10 | (BRIEF §8 함정, D-034 — REQ-MOD-911: CI·external·디버그 부팅은 항상 어휘 검사, 릴리스 builtin 부팅만 생략 → 출시 PCK 모듈 바이트의 FULL PASS는 P8 REQ-PROC-181 증거) | Must | 자동 · headless. **MT-109 퍼즈는 고정 시드**(DT-4 — 무작위 바이트 200개를 시드 `20261128`로 생성)로 재현 가능하게 | P4 / P5 | PROC-152 |
-| I 풀이 가능성 | MT-110~120 | 11 | (D-021, REQ-TEST-902) | Must | 자동 · headless. MT-120 = `test_reference_solutions.gd`가 스테이지마다 동적 케이스 `SOLVE:<stage_id>`(X2) + C7 S1 대조 | P3(HeadlessRunner) · P4 / P5 | PROC-141·142 |
+| I 풀이 가능성 | MT-110~120 | 11 | (D-021, REQ-TEST-902) | Must | 자동 · headless. MT-120 = `test_reference_solutions.gd`가 스테이지마다 표식 줄 `SOLVE_CASE <stage_id> PASS|FAIL`(X2 — v0.7.12 E-6) + C7 S1 대조 | P3(HeadlessRunner) · P4 / P5 | PROC-141·142 |
 | J 로컬라이즈 완전성 | MT-130~137 | 8 | (원문 §11.2) | Must | 자동 · headless | P4 / P5 | PROC-114(Core)·152 |
 | K 메커닉·스테이지 구조 | MT-140~149 | 10 | — | Must(MT-146은 `timed_platform` 범위 A2 확정 후 견본 갱신) | 자동 · headless, 패치 표 `stage_cases.json` | P4 / P5 | PROC-152 |
 | L 격리·보고·저장 | MT-150~158 | 9 | (원문 §7 격리) | Must | 자동 · headless(MT-150 "메인 메뉴까지"·MT-156 "월드맵 복귀"는 IT-MR suite의 씬 흐름) | P4 / P5 | PROC-151·154·164 |
@@ -688,7 +688,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | **C4** 정적 도구 | 하드코딩 문장(L10N-003), 후처리·그림자·노드 종류, 자산 폴리곤·텍스처, 스타일, **계획 테스트 ID 추출** | `--script res://tools/development/i18n_check.gd`, `…/scene_perf_check.gd`, `…/asset_check.gd` 각각 표식 줄 `<TOOL> RESULT: PASS|FAIL …`, `tools/ci/check_brand.sh`(가칭 폐기 — PS-T12, 표식 `BRAND_CHECK RESULT:`), `gdlint`·`gdformat --check`(gdtoolkit **4.5.0** 고정, venv — Phase 1에 `gdlintrc` 합의 뒤 게이트로. **v0.7.7 D-047 재결정(Queen D-056)**: 켜지 않음 유지 — gdtoolkit 4.5.0이 이미 쓰는 문법(`@abstract`·형 붙은 반복 변수)을 못 읽어 거짓 실패가 날 수 있고, 정확성은 정적 타입 경고 = 오류·계층 검사·반박 검토가 맡는다. P7에 경고 전용으로 다시 본다), `python3 -I tools/ci/extract_planned_tests.py` | 도구당 120 s | T1, R(정적 부분) | 계속 |
 | **C5** 모듈 검증 CLI | 출시 모듈 전체 FULL(기준 해답 실행 포함) | `tools/ci/check_modules.sh --all --profile full --out build/ci/<run_id>/module_report.json` | 300 s(MODULE_SYSTEM M1) | M1~M7 | 계속 |
 | **C6** GdUnit4 (headless) | 단위·통합·모듈·시나리오 | `godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode **-c** -a res://tests/unit -a res://tests/integration -a res://tests/module -a res://tests/scenario -a res://tests/performance <-i 창 모드 전용 suite…> -rd res://build/ci/<run_id>/gdunit`(v0.7.3 — `tests/performance` 추가: Queen Q-FX2-3, 벤치 실행기 연기 시험 `test_bench_runner_smoke.gd`가 매 CI에. v0.7.6 — 자동 대리 점검 분석기의 파이썬 시험 `tests/unit/tools/test_auto_playcheck*.py`(v0.7.9 — 지금 24개, `MIN_TESTS` 24)를 `tests/unit/tools/test_auto_playcheck_python_suite.gd`가 하위 프로세스로 돌린다 — 실패하거나 24개 아래로 줄면 실패, Queen D-053·수정 라운드 2 F-8 · P3 착수 묶음 Q-FX3-2 · D-058 D-REQ5) | **2400 s**(v0.7.9 — Queen D-064 Q-M2·C-15: Phase 3 단계 4 실측 조용하게 시작한 실행 최대 476.2 s × 5 = 2,381 s → 100 s 올림, 잠정(부분 부하) — `PHASE3_NOTES_M.md` §3. 이전 2100 s = v0.7.6 실측 409 s × 5, 1500 s = v0.7.4 실측 약 250 s) | V2(종료 0)·V4~V9·V11 | 계속 |
-| **C7** 풀이 가능성 대조 | 스테이지 수 = CLI가 푼 수 = 테스트 케이스 수 | `python3 -I tools/ci/check_solvability.py <run_dir>` | 60 s | S1 | 계속 |
+| **C7** 풀이 가능성 대조 | 스테이지 수 = CLI가 푼 수 = C6 로그 `SOLVE_CASE … PASS` 스테이지 수(v0.7.12 — E-6) | `python3 -I tools/ci/check_solvability.py <run_dir>` | 60 s | S1 | 계속 |
 | **C8** "있어야 할 테스트" | 계획 ID ↔ 소스 태그 ↔ XML 실행 결과 | `python3 -I tools/ci/check_required_tests.py <run_dir> --phase N` | 60 s | R1~R5(§5) | 계속 |
 | **C9** 종합 판정 | V1~V11·PI·L1·T1·M1~M7·S1·R1~R5·G1(v0.7.1 — §4.2, C-5) | `python3 -I tools/ci/judge_ci.py <run_dir>` → `verdict.json` · 마지막 줄 `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>` | 60 s | 전부 PASS여야 PASS | — |
 | **C10** 보고서 | 사람용 요약(Phase 보고서에 그대로 붙임) | `judge_ci.py`가 `summary.md` 생성 | — | — | — |
@@ -722,7 +722,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | L1 | `LAYER_CHECK RESULT: PASS violations=0` 표식 줄이 정확히 1개(마지막 줄) | 계층 위반, 검사기 미실행 | ARCHITECTURE §2.4 |
 | T1 | C4 도구 표식 줄 PASS(`I18N_CHECK`·`SCENE_PERF_CHECK`·`ASSET_CHECK`·`BRAND_CHECK`), gdlint·gdformat 종료 0(게이트로 켠 뒤 — v0.7.7 D-047 재결정: 켜지 않음 유지, P7에 경고 전용 재검토) | 하드코딩 문장·금지 후처리·예산 초과(예산은 P7 전까지 경고 — PERFORMANCE_PLAN §5.8) | 신규 |
 | M1~M7 | MODULE_SYSTEM §9.5 그대로 | 모듈 검증 거짓 통과 | MODULE_SYSTEM |
-| S1 | 등록 모듈 `stage_list` 길이 합 = CLI 표식 `stages_solved` = `test_reference_solutions` suite의 통과 testcase 수 | 새 스테이지가 테스트에서 빠짐(REQ-TEST-902) | 신규 |
+| S1 | 등록 모듈 `stage_list` 길이 합 = CLI 표식 `stages_solved` = C6 로그의 `SOLVE_CASE <stage_id> PASS` 스테이지 수(같은 id에 FAIL 줄이 없을 때만, 중복 줄은 하나 — v0.7.12 Queen D-074 E-6: 매개변수 testcase 이름 `func:i (…)`가 V6·R3과 부딪혀 testcase 대신 표식 줄을 센다. V6·R3 판정은 그대로, 자기 시험 `check_solvability.py --selftest`) | 새 스테이지가 테스트에서 빠짐(REQ-TEST-902) | 신규 |
 | R1~R5 | §5 "있어야 할 테스트" | 녹색인데 계획한 테스트가 없음 | 신규(ADR-0021) |
 | G1 | `--phase N`(N ≥ 1) **게이트 실행은 커밋된 깨끗한 트리에서만 pass**: `run.json`의 `commit` ≠ `nogit`이고 `dirty` = false. 일반 실행(`--phase 0`)은 dirty여도 **경고**(`warn` — failed에 세지 않음, `verdict.json` `warnings`·`summary.md` "경고" 줄) | 커밋과 다른 트리의 PASS가 게이트 증거로 남음(검토 B-08) — "커밋 없음"도 fail(Queen Q-FX3-3: C-5 제목 "커밋된 깨끗한 트리에서만 PASS") | Queen D-048 C-5(v0.7.1) |
 
@@ -772,7 +772,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 |---|---|---|
 | ID-1 | 계획된 테스트 함수 바로 위에 **문서 주석 한 줄** `## @test-id <ID>[, <ID>…]` 을 둔다. 함수 이름은 계획 문서의 "이름" 열 그대로(CODING_ENGINE §13.0 "함수 이름 = 아래 이름") | `## @test-id PM-T01`<br>`func test_spec_example_round_trip() -> void:` |
 | ID-2 | 표 구동(table-driven) 테스트가 여러 계획 ID를 한 함수로 다루면 쉼표로 모두 적거나 범위 `A..B`(같은 접두어·숫자 연속)를 쓴다. 그 함수의 실패 메시지에는 **실패한 케이스의 ID를 반드시 넣는다** | `## @test-id MT-011..MT-021` (manifest 11필드 누락 — `manifest_cases.json`) |
-| ID-3 | 매개변수 테스트(스테이지마다 1케이스 등)는 동적 ID `SOLVE:<stage_id>`를 실패 메시지·로그에 쓰고, 함수에는 계획 ID(MT-120 등)를 단다 | `## @test-id MT-120, TP-SOLVE` |
+| ID-3 | 스테이지마다 1케이스인 열거 테스트는 동적 ID `SOLVE:<stage_id>`를 실패 메시지에, 표식 줄 `SOLVE_CASE <stage_id> PASS\|FAIL`을 로그에 쓰고(v0.7.12 E-6 — C7이 센다), 함수에는 계획 ID(MT-120 등)를 단다 | `## @test-id MT-120, TP-SOLVE` |
 | ID-4 | 한 계획 ID는 **정확히 한 함수**에만 달린다(중복 = R2 실패). 결함 회귀 테스트는 결함 ID를 단다(`## @test-id BUG-0007`, §8) | |
 | ID-5 | 계획에 없는 추가 테스트는 ID 없이 써도 된다(세기만 함). 다만 계획 ID처럼 보이는 문자열(`^[A-Z]{2,6}(-[A-Z]{2})?-T?\d{2,3}$`)이 계획에 없으면 **오타로 보고 실패**(R2) | |
 | ID-6 | 계획 ID 접두어 표: `REG PM PV VM CD SIM EC DBG INST`(CODING_ENGINE) · `MT`(MODULE_SYSTEM) · `UX-A`(UI_UX_SPEC) · `SC ST RW SD IT-CE IT-SM IT-MR IT-SL IT-LO LK ES L10N PS LG LC SELF PB SCN CT`(이 문서 §3) · `BUG`(결함) · `PT`(성능 — GdUnit 테스트가 아니므로 R 게이트 밖, §5.6 증거 게이트) | |
@@ -1190,6 +1190,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-08 | 0.7.9 | **Queen D-064·D-065·D-066 — Phase 3 단계 6b**(반영 P3-K(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_K.md`): §4.1 C6 타임아웃 2100 → **2400 s**(CR-M5·C-15 — `tools/ci/ci_pipeline.py` `TIMEOUTS["C6"]`·`tools/ci/run_tests.sh` 기본값과 같은 커밋, W1 1200 s는 잠금 풀린 화면 실측 뒤) · C6 행 분석기 파이썬 시험 수 24(D-REQ5) · §3.11 LC-T16에 R-14 ② 편집기·HUD의 `get_world` 금지 견본 한 쌍(같은 ID — C6-7, P3-L 변경 요청 2) · §3.4 IT-CE 프레임 진행 = `simulate_frames` 또는 같은 Tween·tick을 `FakeClock` + `custom_step`으로(CR-G3) · §3.13 PB-T07 = BENCH-07 방법 v2(tick 루프만 + 최악 보드 forever — VM-P5, 직전 값 비교는 같은 방법끼리) · PB-T10 움직임 줄이기 분기(SV-2 ② — P3-N CR-N3) · 부록 REQ-PROC-123 UX-A10 = BoardFrame·실측 칸 기준(P3-N CR-N2). 계획 ID·케이스 수 불변(추출 656 — 전·후 비교) | P3-K |
 | 2026-12-08 | 0.7.10 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 B-2·C E-1·E-5·E-13, 반영 P4-S(Queen 배정) — 계획 ID·케이스 수 불변(추출 656·R4 pass), 이름·문구·Phase 표기만): **E-1** §3.2 RW-T14 이름 칸 "조건부" 삭제(필수 유지 — 문서 정리, 축소 아님) · RW-T08 = 채택(D-073) · §9.1 U-TP-11 해소 · **E-5** §3.15 CT-T03 = OD-18 결정 44개(D-072) · CT-T04 도입 스테이지 목록 = 월드 표 "종류"·"개념 · 새 블록" 열 · **CT-T07 이름 `test_next_world_unlock_not_single_gate` → `test_next_world_unlock_matches_table`**, 규칙 = 표 `unlock_rule`과 같음 · 도전 스테이지 참조 0(GAME_DESIGN §7.1 s10 단일 해금과 맞춤) · **E-13** §5 머리 MODULE_SYSTEM §12.3 162 → 163개 · IT-SL-02(§3.7·§5.7) 입력 마커 `NpcPip` → W1 NPC 마커 `NpcLumi` · **부록 B-2** §5.7 P4 변형 실행 표(MT-002·006·007·150 · RW-T16 · IT-SM-08 · IT-MR-02·03 · LK-T04 · SCN-04 · CT-T07·T08 — 원형 P5) | P4-S(Queen 배정) |
 | 2026-12-08 | 0.7.11 | Queen D-075 Q-S6(반영 P4-S): §6.2 REQ-PROC-144 ② 줄에 "UX-H14 = P4 해당 없음(보호자 공간 화면 P6 — Q-P4-4)"(UI_UX_SPEC §11.1 UX-H14와 같게). 계획 ID·케이스 수 불변 | P4-S(Queen 배정) |
+| 2026-12-08 | 0.7.12 | Queen D-074 E-6(반영 P4-M — 계획 ID·합계·판정기 V6·R3 불변): §2.2 X2·§4.2 S1 = `test_reference_solutions.gd`가 스테이지마다 `SOLVE_CASE <stage_id> PASS\|FAIL` 표식 줄, C7 `check_solvability.py`가 C6 로그에서 센다(+ `--selftest`). MODULE_SYSTEM v0.7.5 §3.7과 같은 커밋 | P4-M |
 
 ---
 

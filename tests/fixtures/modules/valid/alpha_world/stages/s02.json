@@ -5,12 +5,100 @@
   "mission_id": "alpha_world.m01",
   "title_key": "alpha_world.stage.s02.title",
   "briefing_key": "alpha_world.stage.s02.briefing",
-  "learning": { "objectives": ["alpha_world.obj_sequence"], "concepts": ["sequencing"], "level": 1 },
-  "board": { "size": [4, 1], "tiles": ["...."] },
-  "actor": { "cell": [0, 0], "facing": "E" },
-  "goals": { "all": [ { "type": "reach", "cell": [3, 0] } ] },
-  "palette": { "blocks": ["move_forward"] },
-  "par": { "blocks": 3 },
-  "hints": [],
-  "reference_solutions": []
+  "learning": {
+    "objectives": [
+      "alpha_world.obj_sequence"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      4,
+      1
+    ],
+    "tiles": [
+      "...."
+    ]
+  },
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    }
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          3,
+          0
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward"
+    ]
+  },
+  "par": {
+    "blocks": 3
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "alpha_world.stage.s02.hint.1"
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "best",
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n1"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            },
+            "node_id": "n3"
+          }
+        ]
+      },
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 3
+      },
+      "note": "P4-M — G7 정본 꼴(3별 기준 해답)"
+    }
+  ]
 }

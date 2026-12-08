@@ -1,0 +1,339 @@
+{
+ "table": "locale_cases",
+ "note": "MODULE_SYSTEM §12.3 J군 MT-130~137 — 기준 manifest_cases/sky_garden_min(P4-T) + 패치. 구동 tests/module/module_case_runner.gd(P4-M)",
+ "cases": [
+  {
+   "case_id": "MT-130",
+   "label": "en lacks s01 hint 3",
+   "patch": [
+    {
+     "op": "remove",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.stage.s01.hint.3"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_MISSING_KEY",
+      "file": "stages/s01.json",
+      "json_path": "$.hints[2].text_key",
+      "severity": "error",
+      "details": {
+       "locale": "en"
+      }
+     },
+     {
+      "code": "LOC_KEY_SET_MISMATCH",
+      "file": "locales/en.json"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-131",
+   "label": "ko has an extra unreferenced key",
+   "patch": [
+    {
+     "op": "add",
+     "file": "locales/ko.json",
+     "path": "/messages/sky_garden_min.extra.unused.line",
+     "value": "남는 말"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_KEY_SET_MISMATCH",
+      "file": "locales/en.json",
+      "details": {
+       "key": "sky_garden_min.extra.unused.line"
+      }
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-132",
+   "label": "placeholder count vs num",
+   "patch": [
+    {
+     "op": "add",
+     "file": "locales/ko.json",
+     "path": "/messages/sky_garden_min.extra.count.line",
+     "value": "{count}개"
+    },
+    {
+     "op": "add",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.extra.count.line",
+     "value": "{num} left"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_PLACEHOLDER_MISMATCH",
+      "file": "locales/ko.json"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-133",
+   "label": "URL in a builtin message",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.stage.s01.hint.1",
+     "value": "see https://example.com"
+    }
+   ],
+   "expect": {
+    "status": "loaded",
+    "issues": [
+     {
+      "code": "LOC_URL_IN_TEXT",
+      "file": "locales/en.json",
+      "severity": "warning"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-133",
+   "label": "URL in an external message",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.stage.s01.hint.1",
+     "value": "see https://example.com"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_URL_IN_TEXT",
+      "file": "locales/en.json",
+      "severity": "error"
+     }
+    ]
+   },
+   "sources": [
+    {
+     "name": "user",
+     "trust": "external"
+    }
+   ],
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-134",
+   "label": "en.json says locale ko",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/locale",
+     "value": "ko"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_LOCALE_FILE_MISMATCH",
+      "file": "locales/en.json",
+      "json_path": "$.locale"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-134",
+   "label": "en.json namespace core",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/namespace",
+     "value": "core"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_NAMESPACE_MISMATCH",
+      "file": "locales/en.json",
+      "json_path": "$.namespace"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-135",
+   "label": "extra locale ja with some keys only",
+   "patch": [
+    {
+     "op": "add",
+     "file": "manifest.json",
+     "path": "/supported_locales/-",
+     "value": "ja"
+    },
+    {
+     "op": "raw_text",
+     "file": "locales/ja.json",
+     "text": "{\"format\": \"boko.locale\", \"schema_version\": 1, \"locale\": \"ja\", \"namespace\": \"sky_garden_min\", \"messages\": {\"sky_garden_min.world.name\": \"スカイガーデン\"}}"
+    }
+   ],
+   "expect": {
+    "status": "loaded",
+    "issues": [
+     {
+      "code": "LOC_MISSING_KEY",
+      "severity": "warning",
+      "details": {
+       "locale": "ja"
+      }
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-136",
+   "label": "numeric placeholder {0}",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.stage.s01.hint.1",
+     "value": "go {0}"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_BAD_PLACEHOLDER",
+      "file": "locales/en.json"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-136",
+   "label": "empty message",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.stage.s01.hint.1",
+     "value": ""
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_EMPTY_MESSAGE",
+      "file": "locales/en.json"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-136",
+   "label": "2001 characters",
+   "patch": [
+    {
+     "op": "replace",
+     "file": "locales/en.json",
+     "path": "/messages/sky_garden_min.stage.s01.hint.1",
+     "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_MESSAGE_TOO_LONG",
+      "file": "locales/en.json"
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  },
+  {
+   "case_id": "MT-137",
+   "label": "preset variable label core.var.nope",
+   "patch": [
+    {
+     "op": "add",
+     "file": "stages/s01.json",
+     "path": "/palette/preset_variables",
+     "value": [
+      {
+       "variable_id": "fuel_left",
+       "label_key": "core.var.nope",
+       "initial": 0
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "status": "quarantined",
+    "issues": [
+     {
+      "code": "LOC_MISSING_KEY",
+      "file": "stages/s01.json",
+      "json_path": "$.palette.preset_variables[0].label_key",
+      "details": {
+       "catalog": "core"
+      }
+     }
+    ]
+   },
+   "options": {
+    "solve": false
+   }
+  }
+ ]
+}

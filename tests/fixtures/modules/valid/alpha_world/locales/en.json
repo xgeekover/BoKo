@@ -16,6 +16,8 @@
     "alpha_world.mission.m01.title": "Cross the Path",
     "alpha_world.mission.m01.intro.1": "Can you help?",
     "alpha_world.obj.obj_sequence.title": "In Order",
-    "alpha_world.obj.obj_sequence.desc": "Place blocks in order."
+    "alpha_world.obj.obj_sequence.desc": "Place blocks in order.",
+    "alpha_world.stage.s01.hint.1": "Try going forward.",
+    "alpha_world.stage.s02.hint.1": "Try going forward."
   }
 }

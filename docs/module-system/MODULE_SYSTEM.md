@@ -1,4 +1,4 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.4, Phase 4 착수 계약)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.5, Phase 4 검증기 FULL·CLI)
 
 | 항목 | 내용 |
 |---|---|
@@ -199,7 +199,7 @@ modules/<module_id>/                 # 디렉터리 이름 = manifest.module_id 
 
 | 순서(`world.map.order`) | `module_id` = 디렉터리 | 월드(원문 §6) | 주 학습(`learning_categories`) | `dependencies` | 월드 잠금 해제(`world.json` `unlock`, D-030) | Optional Scripts | 만드는 Phase |
 |---|---|---|---|---|---|---|---|
-| 1 | `adventure_island` | Adventure Island | `sequencing` | `[]` | `requires: []`(처음부터 열림) | B3가 결정(예: 허브 연출 1개) | P4 |
+| 1 | `adventure_island` | Adventure Island | `sequencing` (+ `problem_solving` — s12 도전 L5, D-076) | `[]` | `requires: []`(처음부터 열림) | B3가 결정(예: 허브 연출 1개) | P4 |
 | 2 | `robo_factory` | Robo Factory | `loops` | `[]` | GAME_DESIGN §7.1 — `stage_completed: adventure_island.s10`(v0.7.4 정정 — Queen D-074 E-13. 도전 s12·선택 s11은 필요 없음) | B3 결정 | P5 |
 | 3 | `mystery_forest` | Mystery Forest | `conditionals` | `[]` | GAME_DESIGN §7.1 — `stage_completed: robo_factory.s09` | B3 결정 | P5 |
 | 4 | `space_adventure` | Space Adventure | `functions`, `variables` (+ `problem_solving`, D-019) | `[]` | GAME_DESIGN §7.1 — `stage_completed: mystery_forest.s09` | B3 결정 | P5 |
@@ -670,7 +670,8 @@ func check(stage: StageDefinition) -> Array[ModuleIssue]: ...
 
 - 블록이 무엇을 하는지(이동·점프·감지·반복·`wait`와 전역 `tick`), 목표가 언제 충족되는지, `repeat_forever` 종료, 무한 반복 감지(`endless_loop`)는 **CODING_ENGINE이 확정**했으며 이 문서는 참조만 한다. 규칙이 바뀌면 기준 해답이 깨질 수 있다 — 그것이 이 검사의 목적이다(회귀 감지).
 - 계층: `StageSolutionChecker`(application/module)가 `HeadlessRunner`(application/coding)를 부르는 것은 같은 계층 안 의존이다. `tools/module_validator`는 이 둘을 조립만 한다(tools → application, ARCHITECTURE §2.2).
-- 자동 테스트(REQ-TEST-902): `tests/module/test_reference_solutions.gd`가 `WorldRegistry`의 모든 스테이지를 열거해 같은 `StageSolutionChecker.check()`를 부른다 → 스테이지 하나 = 테스트 케이스 하나(매개변수화), **새 스테이지는 저절로 포함**된다.
+- 자동 테스트(REQ-TEST-902): `tests/module/test_reference_solutions.gd`가 `WorldRegistry`의 모든 스테이지를 열거해 같은 `StageSolutionChecker.check()`를 부른다 → **스테이지 하나 = 표준 출력 표식 줄 하나** `SOLVE_CASE <stage_id> PASS|FAIL`(시험 함수는 하나 — v0.7.5, Queen D-074 E-6: GdUnit 매개변수 시험의 testcase 이름 `func:i (…)`가 V6·R3 판정과 부딪혀, C7 `check_solvability.py`가 C6 로그에서 이 줄을 센다. V6·R3은 그대로), **새 스테이지는 저절로 포함**된다.
+- 결정성(⑥)의 "이벤트 열"(v0.7.5 — P4-M): 제품 HeadlessRunner는 이벤트를 표현기로만 보내므로, 검사기는 실행마다 HeadlessRunner를 상속한 내부 실행기로 **받은 runner의 `_make_world(stage)`**(문서화된 상속 지점 — 대역도 여기만 덮어쓴다)에서 월드를 받아 감싸 명령 결과의 `SimulationEvent.to_dict()`를 받아 적는다. 비교 = 이벤트 열 + `RunReport.to_dict()`(실제 시간 `duration_ms` 제외). 실행할 수 없음(`internal_error` + details `program_missing`·`world_unavailable`·`program_invalid`·`not_started`)은 ⑤ 대조로, 그 밖의 `internal_error`는 `STAGE_SOLUTION_FAULTED`.
 - 비용(추정): Core 기본 `max_steps` 10,000 단계 ≈ 31~60 ms CPU(CODING_ENGINE §7.1, M4 실측 근거)가 최악이고 보통 해답은 그보다 훨씬 짧다. 4개 월드 × 10 스테이지 × 해답 2~3개 × 2회(결정성) ≈ 200회 → CI에서 수 초 이내(추정, Phase 3 구현 후 측정).
 
 ### 3.8 로컬라이즈 완전성
@@ -912,6 +913,24 @@ extends RefCounted
 ## path = 모듈 루트 기준 파일 경로. 결과를 SceneInspection.rule_issues(ModuleIssue)로 옮기는 것은 ModuleValidator — probe_scene과 같은 문제(패리티 MT-187)
 static func scan(path: String, text: String, rules: ModuleScriptRules) -> Array[SchemaIssue]: ...
 ```
+
+- **`CoreCatalogIndex`(v0.7.5 — P4-M, Queen D-075 CR-S3)** — `core/domain/common/core_catalog_index.gd`(값 객체, I/O 없음). 모듈 검증이 대조하는 Core 이름 목록: ① Core 번역 카탈로그 키(로케일마다 — 모듈 데이터의 `core.*` 참조, G9 `LOC_MISSING_KEY`) ② 표현 값 목록(`PresentationPresets` — `presets.json`, §3.6.3 표) ③ 학습 분류(`core/data/learning/categories.json`). 빈 칸 = "모름"(그 대조 생략 — Core 데이터 없이 도는 단위 시험). 만드는 길은 하나 — `CoreCatalogReader.read(core_data, presets)`(application, `core/application/module/core_catalog_reader.gd` → `{index, problems}`)를 부팅 조립 루트와 CLI가 같이 부른다(P-1).
+
+```gdscript
+class_name CoreCatalogIndex
+extends RefCounted
+static func make(messages_by_locale: Dictionary, p_presets: PresentationPresets = null,
+		p_categories: PackedStringArray = PackedStringArray()) -> CoreCatalogIndex: ...   # locale → {key → 문장} 또는 키 목록
+func locales() -> PackedStringArray: ...
+func has_locale(locale: String) -> bool: ...
+func has_key(locale: String, key: String) -> bool: ...
+func key_count(locale: String) -> int: ...
+func presets() -> PresentationPresets: ...                  # null = 표현 값 대조 생략
+func learning_categories() -> PackedStringArray: ...
+func is_learning_category(name: String) -> bool: ...        # 목록을 모르면 true
+```
+
+- **P4-M 구현 메모(v0.7.5)**: G9 로컬라이즈는 `core_catalogs`가 주어질 때 돈다(인수 null = P1 범위 — 단위 시험 견본이 G9 이전 꼴). FULL F4 자산 예산(`SIZE_ASSET_LARGE`·`SIZE_MODULE_LARGE`·`SIZE_THUMBNAIL`)의 크기 출처는 `ValidationOptions.asset_stats: ModuleAssetStats`(CLI가 `FileAssetStats`를 넣는다 — `ModuleSourcePort`에 크기 질의가 없어서. null = 생략). CLI 표식 `checks` = 코드 표(`ModuleCodes` — §3.4 사본)에서 이번 실행이 켠 코드 수(B 언제나 · B* 텍스트 검사 · F는 FULL에서, F3 묶음은 풀이 실행, 로드 검사 7개는 probe, 예산 3개는 크기 출처가 있을 때). `ModuleRecord.solved_stages`(F3가 문제 없이 끝난 스테이지) → 표식 `stages_solved`. 어휘 문제 상한(U-MS-19) 생략 줄 = 그 파일 201번째 문제의 코드를 `warning`으로.
 
 ```gdscript
 class_name ValidationOptions   # core/application/module/validation_options.gd
@@ -2056,6 +2075,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-12-05 | 0.7.2 | **Phase 2 정본 동기화**(P2 병합 코드 `56f8472` 대조 — 코드 이름·개수 157·케이스 수 불변, 근거 `docs/phase-reports/PHASE2_DOCSYNC.md`): §3.1 `scenes/` 행에 C4 성능 검사가 모듈 안 바이너리를 위반으로 센다는 주의 · §14.1 새 **U-MS-20** 모듈 안 바이너리 씬 = P4 재결정(Queen Q-FX2-2, Phase 2 수정 라운드 B-07) | P2-H(Queen 배정) |
 | 2026-12-08 | 0.7.3 | **Queen D-065 — Phase 3 단계 6 정본 맞춤**(반영 P3-L, 근거 `docs/phase-reports/PHASE3_STEP6_INVENTORY.md` #47 CR-E6): §3.7 ③ HeadlessRunner가 실행할 수 없을 때의 보고서(`internal_error` + `details` = `program_missing` · `world_unavailable: …` · `program_invalid: <code>` · `not_started` — CODING_ENGINE §6.12)와 headless 경로의 프레임 시간 상한 = 0(CODING_ENGINE §6.7, Queen D-065 C6-4). 검증 코드 이름·개수 157·케이스 수 불변 | P3-L |
 | 2026-12-08 | 0.7.4 | **Phase 4 착수 계약**(Queen D-074 — `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록", 반영 P4-S(Queen 배정) — 검증 코드 이름·개수 157·케이스 수 163 불변): §2.2 W2~W4 해금 = GAME_DESIGN §7.1(`stage_completed` s10·s09·s09 — 옛 기본안 `world_completed` 정정, E-13) · §5.2 생성자 8인수 = 계약 시그니처(계약 변경 AD-4 — P1 5인수 꼴 정정, 조립 루트·시험 같은 커밋)·타입 위치·`ScriptSourceScanner.scan(text, rules)`·`SceneTextScanner.scan(path, text, rules)` 시그니처(결과 `Array[SchemaIssue]`) · §3.5.3·§14.1 U-MS-19 해소(파일당 200 + 생략 1줄) · §14.1 U-MS-20 해소(builtin 경고·external 거부 — 구현·관련 문구 P4-K) | P4-S(Queen 배정) |
+| 2026-12-08 | 0.7.5 | **P4-M 검증기 FULL·CLI**(PHASE4_PLAN 부록 C E-6 · D-075 CR-S3 · D-076 — 검증 코드 157·케이스 163 불변): §3.7 자동 테스트 = 스테이지마다 `SOLVE_CASE` 표식 줄(E-6, TEST_PLAN §2.2 X2·§4.2 S1과 같은 커밋) · 결정성 이벤트 열 받는 법 · §5.2 `CoreCatalogIndex` 필드·질의 + `CoreCatalogReader` + P4-M 구현 메모(G9 조건 · 자산 예산 크기 출처 · `checks` 셈 · `solved_stages` · U-MS-19 생략 줄) · §2.2 W1 학습 범주 `sequencing` (+ `problem_solving`)(D-076) | P4-M |
 
 ---
 

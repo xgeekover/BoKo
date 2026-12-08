@@ -1,0 +1,13 @@
+[remap]
+
+importer="scene"
+
+[params]
+
+_subresources={
+"materials": {
+"Skin": {
+"use_external/path": Resource ( "res://modules/m/assets/skin.tres" )
+}
+}
+}
