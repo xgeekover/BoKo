@@ -1,5 +1,10 @@
 # Phase 4 메모 — P4-G 단계 3 (흐름 연결 · 앱 조립: SceneManager 허브·월드맵 경로 · 첫 실행 → 허브 · 이어하기 · 개발용 월드 런처) (작업자 메모, 정본 아님)
 
+> **병합 가능 지점 = 커밋 `1d56e0e`**(main bd55e83 병합 뒤) — run `20261208T120337Z-1d56e0e-km8k`(`--phase 4`, 깨끗한 트리): C6 `1281 test cases | 0 errors |
+> 0 failures | 0 orphans` · `required_tests.json` failed = [] · 내 15 ID + ES-T03·T10 실행·통과 · M1~M7·S1 PASS · V2·V5·V6·V11·L1·T1·PI·R4·G1 PASS.
+> 남은 fail = R1 `missing=9`(남의 ID: H 4 · K MT-080·188 · I 3) · R3 `not_executed=9`(창 모드)뿐. PENDING 6줄(N-G08)은 그대로 — P4-U·P4-H 병합 뒤 다시 본다.
+> 이 뒤 커밋은 이 메모 줄뿐.
+
 > 지시: Queen → P4-G(2026-12-08). 읽은 것: `PHASE4_STEP3_BRIEF.md` 전체(§2·§3.4) · `PHASE4_STEP2_BRIEF.md` §2·§3 · `docs/_shared/BRIEF.md` D-061·D-071~D-081 ·
 > `PHASE4_PLAN.md`(작업 분해 "3 P4-G" · 공유 파일 소유자 · 부록 A G 행 · 부록 B-1 ES-T03·T10 · B-2) · ARCHITECTURE §4.2~§4.5 · §5.12.4 · §5.13 ·
 > §5.14.2(T1~T18·GM-1~7) · §5.14.3 · §7.1~§7.4 · MODULE_SYSTEM §4(격리·보고 SV-1~7) · §8.1(개발용 런처) · §11.2·§11.3 · §12.3 L군 ·
