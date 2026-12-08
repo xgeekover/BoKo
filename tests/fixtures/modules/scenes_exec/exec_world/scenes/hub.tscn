@@ -1,0 +1,45 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="Animation" id="Animation_pwn"]
+resource_name = "pwn"
+length = 0.1
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("/root/BokoFixtureVictim")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"pwned_by_method_track", true],
+"method": &"set_meta"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_pwn"]
+_data = {
+&"pwn": SubResource("Animation_pwn")
+}
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_pwn"]
+advance_mode = 2
+advance_expression = "get_node(\"/root/BokoFixtureVictim\").set_meta(\"pwned_by_expression\", true)"
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_pwn"]
+transitions = ["Start", "End", SubResource("AnimationNodeStateMachineTransition_pwn")]
+
+[node name="Hub" type="Node3D"]
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+
+[node name="Player" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_pwn")
+}
+autoplay = &"pwn"
+
+[node name="Tree" type="AnimationTree" parent="."]
+tree_root = SubResource("AnimationNodeStateMachine_pwn")
+anim_player = NodePath("../Player")

@@ -1,0 +1,71 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "bad_scenes",
+  "map": {
+    "order": 1
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#8fd3ff",
+      "sky_bottom": "#e9f8ff",
+      "tile_top": "#7bd36a",
+      "tile_side": "#b07d4f",
+      "accent": "#ffcf4a",
+      "fog": "#dff3ff"
+    },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": null
+  },
+  "npcs": [
+    {
+      "npc_id": "bad_scenes.npc_lumi",
+      "name_key": "bad_scenes.npc.npc_lumi.name",
+      "rig": "core.rig.npc_basic",
+      "hub_anchor": "NpcLumi",
+      "idle_line_keys": [
+        "bad_scenes.npc.npc_lumi.idle.1"
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "bad_scenes.m01",
+      "npc_id": "bad_scenes.npc_lumi",
+      "title_key": "bad_scenes.mission.m01.title",
+      "intro_keys": [
+        "bad_scenes.mission.m01.intro.1"
+      ],
+      "outro_keys": [],
+      "stage_ids": [
+        "bad_scenes.s01"
+      ],
+      "unlock": null,
+      "rewards": null
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "bad_scenes.obj_sequence",
+      "category": "sequencing",
+      "level": 1,
+      "title_key": "bad_scenes.obj.obj_sequence.title",
+      "description_key": "bad_scenes.obj.obj_sequence.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": []
+}

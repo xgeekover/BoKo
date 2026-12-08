@@ -1,0 +1,29 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "glb_world",
+  "module_version": "1.0.0",
+  "minimum_core_version": "0.1.0",
+  "display_name": "glb_world.world.name",
+  "description": "glb_world.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "glb_world.s01"
+  ],
+  "dependencies": [],
+  "learning_categories": [
+    "sequencing"
+  ],
+  "supported_locales": [
+    "ko",
+    "en"
+  ],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "authors": [
+    "BoKo Team"
+  ],
+  "x_note": "P4-K security fixture"
+}

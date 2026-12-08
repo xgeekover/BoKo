@@ -1,0 +1,57 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "uid_disguise.s01",
+  "mission_id": "uid_disguise.m01",
+  "kind": "tutorial",
+  "title_key": "uid_disguise.stage.s01.title",
+  "briefing_key": "uid_disguise.stage.s01.briefing",
+  "learning": {
+    "objectives": [
+      "uid_disguise.obj_sequence"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      3,
+      1
+    ],
+    "tiles": [
+      "..."
+    ]
+  },
+  "entities": [],
+  "actor": {
+    "cell": [
+      0,
+      0
+    ],
+    "facing": "E"
+  },
+  "goals": {
+    "evaluate": "on_program_end",
+    "all": [
+      {
+        "type": "reach",
+        "cell": [
+          2,
+          0
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward"
+    ]
+  },
+  "par": {
+    "blocks": 2
+  },
+  "hints": [],
+  "reference_solutions": []
+}

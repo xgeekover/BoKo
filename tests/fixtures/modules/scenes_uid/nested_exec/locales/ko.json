@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "nested_exec",
+  "messages": {
+    "nested_exec.world.name": "Test Island",
+    "nested_exec.world.description": "A security fixture.",
+    "nested_exec.stage.s01.title": "One Step",
+    "nested_exec.stage.s01.briefing": "Go!",
+    "nested_exec.npc.npc_lumi.name": "Lumi",
+    "nested_exec.npc.npc_lumi.idle.1": "Hi!",
+    "nested_exec.mission.m01.title": "Walk",
+    "nested_exec.mission.m01.intro.1": "Help?",
+    "nested_exec.obj.obj_sequence.title": "In Order",
+    "nested_exec.obj.obj_sequence.desc": "Blocks in order."
+  }
+}

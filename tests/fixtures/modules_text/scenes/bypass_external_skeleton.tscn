@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="Hub" type="Node3D"]
+
+[node name="Attach" type="BoneAttachment3D" parent="."]
+use_external_skeleton = true
+external_skeleton = NodePath("/root/App/Skel")

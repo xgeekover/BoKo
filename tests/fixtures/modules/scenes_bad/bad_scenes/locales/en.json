@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "bad_scenes",
+  "messages": {
+    "bad_scenes.world.name": "Test Island",
+    "bad_scenes.world.description": "A security fixture.",
+    "bad_scenes.stage.s01.title": "One Step",
+    "bad_scenes.stage.s01.briefing": "Go!",
+    "bad_scenes.npc.npc_lumi.name": "Lumi",
+    "bad_scenes.npc.npc_lumi.idle.1": "Hi!",
+    "bad_scenes.mission.m01.title": "Walk",
+    "bad_scenes.mission.m01.intro.1": "Help?",
+    "bad_scenes.obj.obj_sequence.title": "In Order",
+    "bad_scenes.obj.obj_sequence.desc": "Blocks in order."
+  }
+}

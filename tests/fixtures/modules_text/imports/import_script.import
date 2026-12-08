@@ -1,0 +1,10 @@
+[remap]
+
+importer="scene"
+type="PackedScene"
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+import_script/path="res://modules/sky_garden_min/scripts/post_import.gd"

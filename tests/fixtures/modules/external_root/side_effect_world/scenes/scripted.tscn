@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/modules/external_root/side_effect_world/scripts/marker.gd" id="1_m"]
+
+[node name="Hub" type="Node3D"]
+metadata/hook = ExtResource("1_m")

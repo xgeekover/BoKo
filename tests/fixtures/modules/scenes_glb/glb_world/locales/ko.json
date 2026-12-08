@@ -1,0 +1,18 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "glb_world",
+  "messages": {
+    "glb_world.world.name": "Test Island",
+    "glb_world.world.description": "A security fixture.",
+    "glb_world.stage.s01.title": "One Step",
+    "glb_world.stage.s01.briefing": "Go!",
+    "glb_world.npc.npc_lumi.name": "Lumi",
+    "glb_world.npc.npc_lumi.idle.1": "Hi!",
+    "glb_world.mission.m01.title": "Walk",
+    "glb_world.mission.m01.intro.1": "Help?",
+    "glb_world.obj.obj_sequence.title": "In Order",
+    "glb_world.obj.obj_sequence.desc": "Blocks in order."
+  }
+}
