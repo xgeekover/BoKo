@@ -219,3 +219,27 @@
 - **N-S16** 조립 루트는 ModuleValidator에 `script_rules`를 지금 넣는다(받아 두기만 — 단계 0 주석의 "단계 1에서 읽기"). `core_catalogs`·`solutions`는 null 그대로(CR-S3 = P4-M, StageSolutionChecker는 FULL 전용이라 부팅 조립에 두지 않음).
 - **N-S17** `categories.json` 꼴 = `{"categories": [이름 6개]}` — 정본(DATA_MODEL §8.5)이 파일 안 꼴을 정하지 않았다. 값 객체를 두지 않았다(읽는 곳 없음).
 - **N-S18** `module_script_rules.json`은 MODULE_SYSTEM §6.4 JSON 그대로(키 4개 + 머리) — ARCHITECTURE §5.12.3 표의 금지 식별자 목록(`OS`·`Engine` …)은 허용 목록 방식(S-4 — 목록 밖 거부)이라 파일에 따로 두지 않았다. 스캐너에 필요하면 P4-K가 키를 더하며 §6.4를 같이 고친다.
+
+### 9.4 실제로 돌린 명령과 결과 (단계 1)
+
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `git merge --ff-only main` | `Updating 9942f70..f67401a` Fast-forward |
+| `BOKO_GODOT_HOME=<scratch> tools/ci/to 400 tools/ci/g --headless --path . --import` → `… --script res://tools/ci/check_scripts.gd` | 종료 0 · `CHECK files=480 errors=0` |
+| `BOKO_GODOT_HOME=<scratch> tools/ci/run_tests.sh --report-dir res://build/scratch/p4s/gd1 --timeout 300 --add <새 시험 2개>` | `Overall Summary: 14 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`, 경고·ERROR 줄 0 |
+| `BOKO_GODOT_HOME=<scratch> tools/ci/check_layers.sh` | `LAYER_CHECK RESULT: PASS violations=0 files=516` |
+| `tools/ci/run_ci.sh --phase 3`(코드 커밋 `87f1103`) | run `20261208T094057Z-87f1103-twey` — `CI_VERDICT RESULT: FAIL failed_checks=1` = R3만(`not_executed=9 failed=0`), V6 `xml=1078 static=1078` |
+| **`tools/ci/run_ci.sh --phase 3`(커밋 `7668508`, 깨끗한 트리)** | run **`20261208T094958Z-7668508-kvu9`** — **`CI_VERDICT RESULT: FAIL failed_checks=1`**: 실패 판정은 **R3 하나**(`not_executed=9 failed=0` = 창 모드 ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · SCN-02 · SCN-03 · UX-A03 · UX-A09). R1 `required=428 missing=0` · R2 pass · R4 `planned_total=656` · V3 `CHECK files=480 errors=0` · V6 `xml=1078 static=1078`(testcase **1078** = 단계 0의 1064 + 새 시험 14) · V11 `orphans=0` · L1 `violations=0 files=516` · T1 BRAND·I18N·SCENE_PERF·ASSET PASS · PI `violations=0`(module_script_rules.json에 `scene_rules`가 없어 내장 기본값 그대로) · G1 `dirty=False` |
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/p4s/r1.log 2>&1; echo $?` | 중간 1회 종료 1(API-USE — 이 메모가 정본에 없는 보조 이름을 `클래스.메서드(` 꼴로 적음 → 문장 고침) → 마지막 종료 **0**, `R1 ALL PASS` |
+| `python3 docs/_shared/review/r2/run_all.py > build/scratch/p4s/r2.log 2>&1; echo $?` | 종료 **0**(이번엔 `r2/out` 변경 없음) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/p4s/planned_s1.json` | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` · 단계 0 끝과 비교해 ID·이름·Phase·모드 차이 0 |
+| `git diff --cached`의 더한 줄에서 `/Users/`·`/Volumes/`·`/private/` | 일치 0(커밋마다) |
+
+- Mock 구분: 새 시험 14개 중 대역 사용 = `InMemoryCoreData`("파일 없음"·"깨진 파일" 조립 2경우) · 시험 도우미 시험(FakeModuleProbe·FlakyHeadlessRunner·ModuleFixturePatcher·raw_dir — 도우미 자체를 본다, 계획 ID 통과 아님). 데이터·값 객체·조립 루트(`real_catalogs` = 실제 CoreDataLoader)·HeadlessRunner·BoardSimulation은 실물.
+
+### 9.5 Queen 결정 요청 (단계 1)
+
+- **Q-S7** `xp_levels.json` Lv 5·10·15·20 보상 꾸미기는 GAME_DESIGN §7.6의 **Core** 꾸미기(`core.cos_*`)다 — Core 꾸미기 카탈로그(cosmetics.json)는 P6(Q-P4-10). P4 RewardCalculator·ProgressionService가 이 항목을 ① 그대로 지급 기록(정의는 P6에 생김) ② P6까지 건너뜀 중 어느 쪽인지(P4-A 착수 전). 데이터는 GAME_DESIGN 값 그대로 두었다.
+- **Q-S8** N-S14: P4-M이 `tools/module_validator`에 `RawDirModuleSource`를 만들 때 `tests/support/raw_dir_module_source.gd`를 그 재사용으로 바꾸는 일을 P4-M 범위에 넣을지.
+- **Q-S9** 칭호 키 꼴 `core.ui.rank.<이름>.title` 승인 + DATA_MODEL §11 xp_levels 예(`core.ui.title.lv2`)를 이 꼴로 고칠지(단계 6 정본 반영 또는 지금).
+- **Q-S10** N-S15: emote·tutorial_targets·map_anchor·tile_style 이름 일치 시험을 그 코드 상수를 만드는 작업자(P4-H·R·U·W) 범위에 적을지.
