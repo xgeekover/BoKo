@@ -81,6 +81,22 @@ class GreedyHubHook extends HubPresentationHook:
 		ticks += n * 1000
 
 
+## RA-02(P4-FS): 훅 생성(로더 instantiate — 실제 로더는 그 안에서 load()·new()를 부르고, new()가 멤버 초기화식을 돌린다)이 오래 걸리거나
+## 엔진 오류를 내는 것을 흉내 — 가짜 시계를 앞으로 돌리거나 이 suite의 오류 수를 늘린다
+class SlowCreateLoader extends HookFakeLoader:
+	var clock: FakeClock = null
+	var advance_ms: Dictionary = {}       # script_id → ms
+	var suite: Object = null
+	var errors: Dictionary = {}           # script_id → 오류 수
+
+	func instantiate(module_root: String, trust_level: StringName, decl: ModuleScriptDecl, expected_hook: StringName) -> ModuleScriptHook:
+		if decl != null and clock != null:
+			clock.advance(int(advance_ms.get(decl.script_id, 0)))
+		if decl != null and suite != null and int(errors.get(decl.script_id, 0)) > 0:
+			suite.call(&"raise_engine_errors", int(errors[decl.script_id]))
+		return super(module_root, trust_level, decl, expected_hook)
+
+
 class StuckCutscene extends CutsceneHook:
 	var played: int = 0
 	var late_calls: int = 0
@@ -319,3 +335,54 @@ func test_hook_call_over_500ms_warns_then_disables_hook() -> void:
 	assert_int(slow.exiting).is_equal(0)
 	var calls: Array[Dictionary] = host.get_call_log()
 	assert_int(int(calls[calls.size() - 1]["ms"])).is_equal(600)
+
+
+## RA-02(P4-FS — R-α 실측: 멤버 초기화식 1,841 ms 멈춤이 경고·HOOK_TIMEOUT 없이 지나감): 훅 **생성**(로더 instantiate — load()·new()·멤버
+## 초기화식)도 훅 메서드와 같은 시간·오류 계측(H-6 50/500 ms · S-9) 안에서. 넘으면 그 훅을 이번 실행 동안 끄고 훅 메서드는 부르지 않는다.
+## (같은 묶음의 S-4 규칙 "멤버 초기화식 = 상수 식만"은 tests/module/test_security.gd 의 bypass_member_init_* 견본)
+func test_hook_creation_runs_inside_the_time_and_error_guard() -> void:
+	_services.progression.mark_world_entered(W1)
+	var loader := SlowCreateLoader.new()
+	loader.clock = _clock
+	loader.suite = self
+	var slow := CountingHubHook.new()
+	var broken := CountingHubHook.new()
+	var mild := CountingHubHook.new()
+	loader.hooks[&"slow_create"] = slow
+	loader.hooks[&"broken_create"] = broken
+	loader.hooks[&"mild_create"] = mild
+	loader.advance_ms[&"slow_create"] = 600
+	loader.advance_ms[&"mild_create"] = 60
+	loader.errors[&"broken_create"] = 2
+	for sid: StringName in [&"slow_create", &"broken_create", &"mild_create"]:
+		_declare(sid, &"hub_presentation")
+	var world: WorldDefinition = _services.worlds.get_world(W1).world
+	var host: HookHost = _host(loader)
+	# 생성에 600 ms(가짜 시계) → HOOK_TIMEOUT · 끔 · on_hub_entered 0
+	world.hub_presentation_hook = &"slow_create"
+	host.run_hub_entered(world, _bare_root())
+	assert_int(slow.entered).override_failure_message("a hook that took 600 ms to create must not be called").is_equal(0)
+	assert_int(_sink.consume(BokoLog.Level.ERROR, &"module", &"HOOK_TIMEOUT")).is_equal(1)
+	assert_bool(host.is_script_disabled(W1, &"slow_create")).is_true()
+	_sink.consume_message(BokoLog.Level.WARN, &"module", "hook call slow")
+	# 생성 중 엔진 오류 2 → HOOK_RUNTIME_ERROR · 끔
+	world.hub_presentation_hook = &"broken_create"
+	host.run_hub_entered(world, _bare_root())
+	assert_int(broken.entered).is_equal(0)
+	assert_int(_sink.consume(BokoLog.Level.ERROR, &"module", &"HOOK_RUNTIME_ERROR")).is_equal(1)
+	assert_bool(host.is_script_disabled(W1, &"broken_create")).is_true()
+	# 60 ms = 경고만(훅은 만들어지고 불린다)
+	world.hub_presentation_hook = &"mild_create"
+	host.run_hub_entered(world, _bare_root())
+	assert_int(mild.entered).is_equal(1)
+	assert_int(_sink.consume_message(BokoLog.Level.WARN, &"module", "hook call slow")).is_equal(1)
+	assert_bool(host.is_script_disabled(W1, &"mild_create")).is_false()
+	# 끈 훅은 다음 허브(새 HookHost — 실행 범위 상태)에서도 다시 만들지 않는다
+	var made_before: int = loader.created.size()
+	var host2: HookHost = _host(loader)
+	world.hub_presentation_hook = &"slow_create"
+	host2.run_hub_entered(world, _bare_root())
+	assert_int(loader.created.size()).is_equal(made_before)
+	assert_int(slow.entered).is_equal(0)
+	assert_bool(_services.modules.is_available(W1)).override_failure_message("the module itself stays available").is_true()
+	_sink.consume(BokoLog.Level.WARN, &"module")

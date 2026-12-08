@@ -5,6 +5,7 @@ extends Node
 ##   그 script_id를 이번 실행 동안 다시 시도하지 않음(MODULE_SYSTEM §6.2). 모듈은 격리하지 않는다.
 ## - 호출마다(훅 메서드·예약 콜백) 전후 Logger 오류 수(BokoLog.engine_error_count) 비교 — 늘면 HOOK_RUNTIME_ERROR, 그 훅을 이번 실행 동안 끔(S-9).
 ##   ClockPort로 걸린 시간: 50 ms 초과 = 경고, 500 ms 초과 = 경고 후 HOOK_TIMEOUT으로 끔(H-6).
+##   **훅 생성**(로더 instantiate — load()·new(), new()가 멤버 초기화식을 돌린다)도 같은 계측(P4-FS — R-α RA-02): 넘으면 그 훅을 쓰지 않고 끈다.
 ## - 파사드 사용량 상한(H-5): schedule 대기 32·최소 간격 0.05 s · spawn_effect 동시 16 · show_bubble 대기열 8 · 훅 자신의 메서드가 아닌 Callable
 ##   (람다·bind·남의 객체) 거부 → 그 호출만 무시 + HOOK_FACADE_REJECTED(경고).
 ## - 컷신: 제한 시간 60 s 안에 finish()가 없으면 HOOK_TIMEOUT · 강제 종료 · 흐름 계속. 건너뛰기는 언제나(skip_cutscene — 훅 on_skipped).
@@ -16,7 +17,7 @@ extends Node
 ## - 움직임 줄이기(accessibility.reduce_motion)면 한 번 터지는 효과(spawn_effect)를 건너뛴다(UX-R20 — P4-W N-W08). 카메라 컷은 CameraController가.
 ## - 퍼즐 모드에서는 아무것도 부르지 않는다(S-8·GM-6 — 이 노드는 허브 씬 안에만 있다).
 ## 더한 공개 보조(정본에 없는 이름 — 메모 기록): skip_cutscene · is_cutscene_playing · set_cutscene_view · set_dialogue_view ·
-##   run_dialogue_finished · tick · is_script_disabled · get_line_log · get_call_log · get_hook_now_msec.
+##   run_dialogue_finished · tick · is_script_disabled · get_line_log · get_call_log · get_hook_now_msec · get_create_log(P4-FS).
 
 signal cutscene_finished(script_id: StringName, skipped: bool)
 
@@ -65,6 +66,7 @@ var _released: bool = false
 var _bubble_queue: Array[Dictionary] = []
 var _bubble_node: Label3D = null
 var _call_log: Array[Dictionary] = []     # {script_id, method, ms} — 시험·진단
+var _create_log: Array[Dictionary] = []   # {script_id, ms, errors, created} — 훅 생성(로더 instantiate) 계측(RA-02)
 var _line_log: PackedStringArray = PackedStringArray()   # 보인 자막 키(훅·대체 모두) — 시험·진단
 
 
@@ -298,6 +300,11 @@ func get_call_log() -> Array[Dictionary]:
 	return _call_log.duplicate()
 
 
+## 훅 생성 기록 [{script_id, ms, errors, created}] — 로더 instantiate(load·new·멤버 초기화식)를 시간·오류로 잰 것(RA-02)
+func get_create_log() -> Array[Dictionary]:
+	return _create_log.duplicate()
+
+
 func get_line_log() -> PackedStringArray:
 	return _line_log.duplicate()
 
@@ -522,7 +529,13 @@ func _open_session(world: WorldDefinition, script_id: StringName, kind: StringNa
 	var hook: ModuleScriptHook = _hooks.get(key, null) as ModuleScriptHook
 	if hook == null:
 		var decl: ModuleScriptDecl = rw.manifest.find_script(script_id)
+		# 생성(load()·new() — new()가 멤버 초기화식을 돌린다)도 훅 코드가 도는 자리다 → 훅 메서드와 같은 계측(H-6·S-9 — P4-FS RA-02)
+		var errors_before: int = _error_count()
+		var t0: int = _clock_now()
 		hook = _loader.instantiate(rw.root, rw.trust_level, decl, kind) if _loader != null else null
+		var ms: int = _clock_now() - t0
+		var raised: int = _error_count() - errors_before
+		_create_log.append({"script_id": String(script_id), "ms": ms, "errors": raised, "created": hook != null})
 		if hook == null:
 			var f: Dictionary = _loader.last_failure() if _loader != null else {}
 			var reason: String = String(f.get("reason", "no loader" if _loader == null else "not declared"))
@@ -531,6 +544,18 @@ func _open_session(world: WorldDefinition, script_id: StringName, kind: StringNa
 			_report(world.world_id, script_id, CODE_LOAD_FAILED, "hook \"%s\" could not be created: %s" % [String(script_id), reason],
 					{"reason": String(f.get("code", "")), "path": String(f.get("path", ""))})
 			_disabled[key] = CODE_LOAD_FAILED
+			return null
+		if raised > 0:
+			_report(world.world_id, script_id, CODE_RUNTIME_ERROR, "hook \"%s\" raised %d errors while being created" % [String(script_id),
+					raised], {"method": "instantiate", "errors": raised})
+			_disabled[key] = CODE_RUNTIME_ERROR
+			return null
+		if ms > CALL_WARN_MS:
+			_log_warn("hook call slow", {"script_id": String(script_id), "method": "instantiate", "ms": ms})
+		if ms > CALL_DISABLE_MS:
+			_report(world.world_id, script_id, CODE_TIMEOUT, "hook \"%s\" took %d ms to be created (limit %d ms)" % [String(script_id), ms,
+					CALL_DISABLE_MS], {"method": "instantiate", "ms": ms})
+			_disabled[key] = CODE_TIMEOUT
 			return null
 		_hooks[key] = hook
 	var s := HookSession.new()

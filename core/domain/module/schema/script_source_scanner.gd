@@ -442,6 +442,10 @@ class _Parser:
 	var _nest: int = 0
 	var _err: bool = false
 	var _stopped: bool = false
+	## 멤버 변수 초기화식을 읽는 중(P4-FS — R-α RA-02, Queen D-086): GDScript는 멤버 초기화식을 `new()` 안에서 돌린다 — Core가 훅 메서드를
+	## 부르는 자리가 아니라 HookHost 시간 상한(H-6) 밖. 그래서 상수 식만: 리터럴 · const 이름 · 값 타입 생성자(인수도 상수 식) · 그 연산.
+	## 자기 함수·전역 함수·메서드 호출과 var 멤버 참조는 rule "member_init"
+	var _const_init: bool = false
 
 	func _init(tokens: Array[_Tok], rules: ModuleScriptRules) -> void:
 		_toks = tokens
@@ -730,6 +734,7 @@ class _Parser:
 		_scopes = []
 		_cur_func = ""
 		_for_depth = 0
+		_const_init = false
 		var t: _Tok = _peek()
 		if t.kind == K.NEWLINE or t.kind == K.DEDENT:
 			_next()
@@ -794,7 +799,9 @@ class _Parser:
 		if _err:
 			return
 		if _accept("="):
+			_const_init = is_member
 			_parse_expr()
+			_const_init = false
 		if not is_member:
 			_declare_local(nt, ty)
 
@@ -1287,6 +1294,9 @@ class _Parser:
 		if _is("("):
 			return _parse_bare_call(t)
 		if _is("."):
+			if _const_init:
+				_fail(t, "member_init", "member initializers may only use literals, constants and value constructors (they run in new())")
+				return {}
 			return _parse_member_access(t)
 		var d: Dictionary = _lookup(n)
 		if not d.is_empty():
@@ -1294,6 +1304,9 @@ class _Parser:
 			var ty: String = String(d["type"])
 			if ty == "!error":
 				_err = true   # 이미 보고한 타입 없는 선언 — 연쇄 문제를 내지 않는다
+				return {}
+			if _const_init and kind != "const":
+				_fail(t, "member_init", "member initializers may only use literals, constants and value constructors (they run in new())")
 				return {}
 			return {"kind": "name", "type": ty, "lvalue": kind == "var", "name_lvalue": kind == "var"}
 		if _funcs.has(n):
@@ -1306,6 +1319,9 @@ class _Parser:
 	func _parse_bare_call(t: _Tok) -> Dictionary:
 		var n: String = t.text
 		var ret: String = ""
+		if _const_init and not _is_value_type(n):
+			_fail(t, "member_init", "member initializers may only use literals, constants and value constructors (they run in new())")
+			return {}
 		if _funcs.has(n):
 			if _cur_func != "":
 				((_funcs[_cur_func] as Dictionary)["calls"] as Array).append({"callee": n, "line": t.line, "col": t.col})
