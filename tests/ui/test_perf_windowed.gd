@@ -12,9 +12,13 @@ const HUB := "res://tests/performance/bench/bench_hub.tscn"
 const OUT_REL := "test/perf_windowed"
 
 var _out := ""
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""
 
 
 func before_test() -> void:
+	_draw = await WindowDrawGuard.restore(get_tree())
 	_out = SubprocessRunner.fresh_dir(OUT_REL)
 
 
@@ -58,6 +62,8 @@ func _engine_gpu_timer_gives_values() -> bool:
 
 
 func test_godot_perf_source_reads_real_render_times_in_a_window() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("W1 must run with a real window").is_true()
 	assert_int(await _show_and_draw_a_box()).override_failure_message("the W1 window did not draw").is_greater_equal(5)
 	var src := GodotPerfSource.new()
@@ -84,6 +90,8 @@ func test_godot_perf_source_reads_real_render_times_in_a_window() -> void:
 
 
 func test_bench_runner_runs_in_a_real_window() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	# 기대 GPU 타이머 지원 여부 = 이 프로세스에서 엔진 GPU 타이머를 직접 읽은 결과(같은 기기·렌더러 — 하위 프로세스도 같아야 한다)
 	assert_int(await _show_and_draw_a_box()).override_failure_message("the W1 window did not draw").is_greater_equal(5)
 	var gpu_timer_here: bool = await _engine_gpu_timer_gives_values()

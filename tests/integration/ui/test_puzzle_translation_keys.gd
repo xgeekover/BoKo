@@ -10,26 +10,8 @@ extends GdUnitTestSuite
 ## **실물만**: CoreDataLoader(실제 res://localization)·JsonCatalogLoader·FailureCodes·ValidationCodes·text_limits.json. 대역 없음.
 
 const LIMITS_PATH: String = "res://tools/development/text_limits.json"
-## (판정에 쓰지 않는 대조용 사본) 옛 RULES·PLACEHOLDER_CHARS — 도구 시험 tests/unit/tools/test_text_limits.gd가 이 두 이름을 preload로 읽어 json과
-## 대조한다(소유 밖 — 그 대조 부분을 지우면 이 사본도 지운다, P3-J2 메모 변경 요청). 지우면 그 시험 파일이 적재되지 않는다.
-## [키 정규식, 범주, ko 상한, en 상한, 아이에게 하는 말(문장 규칙)]
-const RULES: Array = [
-	["^core\\.brand\\.", "brand(PS-T13 원문)", null, null, false],
-	["^core\\.ui\\.toast\\.", "toast", 24, 52, false],
-	["^core\\.(ui\\.notice|parent|module)\\.|^core\\.settings\\..*\\.desc$", "guardian", 80, 170, false],
-	["^core\\.block\\.[a-z_]+\\.name$|^core\\.(func|var)\\.|^core\\.mechanic\\.[a-z_]+\\.name$", "block_name", 8, 18, false],
-	["^core\\.block\\.[a-z_]+\\.input\\.", "chip", 5, 12, false],
-	["^core\\.block\\.[a-z_]+\\.desc$", "block_desc", 30, 64, true],
-	["^core\\.block\\.[a-z_]+\\.help$|^core\\.learn\\.", "long", 120, 260, false],
-	["^core\\.(fail|validate|warn|debug|editor)\\.|^core\\.ui\\.fail\\.", "explain", 30, 64, true],
-	["^core\\.(goal|mechanic)\\.", "summary", 30, 64, true],
-	["^core\\.(dialog|ui)\\.([a-z_]+\\.)*title$|^core\\.settings\\.", "title", 10, 24, false],
-	["^core\\.dialog\\.[a-z_]+\\.body$", "dialog", 40, 90, true],
-	# 한 줄 안내(상태 칩·한 단계·사건·박자·배너·시험 씬·로딩 + 편집기 안 안내 줄: 빈 칸 안내·커서·블록 수 칩·다 쓴 블록 — WF-06 §5 글 그대로)
-	["^core\\.ui\\.(status|step|event|rhythm|banner|test_scene|loading|slot|cursor)\\.|^core\\.ui\\.(block_count|palette\\.limit_reached)$", "line", 30, 64, true],
-	["^core\\.(ui|dialog)\\.", "button", 6, 14, false],
-]
-const PLACEHOLDER_CHARS: String = "00"
+## (P4-D — CR-J2-1 ②단계) 판정에 쓰지 않던 대조용 사본 RULES·PLACEHOLDER_CHARS를 지웠다 — 그것을 읽던 도구 시험의 대조 함수를 먼저 지웠다
+##   (tests/unit/tools/test_text_limits.gd). 범주 표는 text_limits.json 하나뿐이다.
 const LOCALES: Array[String] = ["ko", "en"]
 
 var _ph := RegEx.new()

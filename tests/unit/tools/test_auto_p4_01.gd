@@ -1,0 +1,215 @@
+extends GdUnitTestSuite
+## AUTO-P4-01 틀(자동 대리 점검 — MAN-P4-01 객관 몫, Queen D-052·D-073) `tools/development/auto_playcheck/p4_*.gd`·`analyze_p4_flow.py`의
+## **검출기 판별력** — 계획 표 밖 회귀 시험(ID 없음), headless C6. 검출기마다 **일부러 넣은 고장**을 잡는지 보인다(못 잡으면 실패):
+##   A. 판정 함수(정적): 누를 수 없음(없음·숨음·꺼짐·넓이 없음·화면 밖) · 가림 · 빈 그림(한 색 / 무늬) · 보이는 글 · 놓을 자리
+##   B. 분석기(하위 프로세스 `python3 -I`, 손으로 만든 실행 폴더): 결과 줄 없음 = 크래시 · 종료 코드 134 = 크래시 · `[BoKo ERROR]`·`SCRIPT ERROR` 줄 ·
+##      stuck·not_found·blank 사건 · 깨끗한 실행 PASS · **고장을 넣었는데 아무 검출기도 안 걸리면 caught=no**(판별력 없음 표시)
+##   C. 끝에서 끝(실제 셸을 headless 하위 프로세스로 — 메인 메뉴 → 시험 씬 → 견본 퍼즐(engine_lab.s01) → 팔레트에서 블록 넷 끌어 놓기 →
+##      실행 → 성공 배너 → Esc 일시정지 → 메인 메뉴): 깨끗한 실행 PASS + 고장 crash·log_error·stuck·not_found·covered 각각 그 검출기로 FAIL.
+##      빈 그림(blank)은 그림이 있는 **창 실행 몫**(headless는 그림 판정 안 함 — A의 판정 함수 시험이 판별력을 보인다).
+## **실물**: 실제 셸 전부(App.boot·UIManager·화면·견본 모듈 engine_lab — 개발 인수 --module-root)·실제 입력 길(Viewport.push_input).
+## **대역 없음**(B의 실행 폴더는 분석기 입력 견본 — 손으로 만든 글).
+
+const P4Flow = preload("res://tools/development/auto_playcheck/p4_flow.gd")
+const ANALYZER := "tools/development/auto_playcheck/analyze_p4_flow.py"
+const ROOT_REL := "test/auto_p4_01"
+const FIXTURE_ROOT := "res://tests/fixtures/modules/p3_engine"
+
+var _root := ""
+var _ui: Control = null
+
+
+func before_test() -> void:
+	_root = SubprocessRunner.fresh_dir(ROOT_REL)
+	_ui = Control.new()
+	_ui.size = Vector2(1280, 720)
+	add_child(_ui)
+
+
+func after_test() -> void:
+	_ui.queue_free()
+	await get_tree().process_frame
+	SubprocessRunner.remove_tree(_root)
+
+
+# ------------------------------------------------------------------------------------------------ A. 판정 함수
+func test_target_problems_catch_each_unpressable_kind() -> void:
+	var view := Rect2(0, 0, 1280, 720)
+	var b := Button.new()
+	b.name = "Go"
+	_ui.add_child(b)
+	b.position = Vector2(100, 100)
+	b.size = Vector2(200, 80)
+	await get_tree().process_frame
+	assert_str(P4Flow.target_problem(b, view)).is_empty()
+	assert_str(P4Flow.target_problem(null, view)).is_equal("missing")
+	b.disabled = true
+	assert_str(P4Flow.target_problem(b, view)).is_equal("disabled")
+	b.disabled = false
+	b.visible = false
+	assert_str(P4Flow.target_problem(b, view)).is_equal("hidden")
+	b.visible = true
+	b.position = Vector2(1400, 100)
+	assert_str(P4Flow.target_problem(b, view)).is_equal("outside")
+	var z := Control.new()                                                # 넓이 없는 컨트롤(단추는 테마 최소 크기가 있어 0으로 못 만든다)
+	_ui.add_child(z)
+	z.position = Vector2(100, 100)
+	z.size = Vector2.ZERO
+	var why: String = P4Flow.target_problem(z, view)
+	assert_str(why).override_failure_message("got [%s] size %s" % [why, str(z.size)]).is_equal("no_area")
+
+
+func test_cover_problem_names_the_covering_control() -> void:
+	var b := Button.new()
+	b.name = "Run"
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	b.add_child(icon)
+	var cover := Control.new()
+	cover.name = "Veil"
+	_ui.add_child(b)
+	_ui.add_child(cover)
+	assert_str(P4Flow.cover_problem(b, b)).is_empty()
+	assert_str(P4Flow.cover_problem(b, icon)).is_empty()                  # 자손이 받으면 그 단추가 받은 것
+	assert_str(P4Flow.cover_problem(b, cover)).is_equal("covered by Veil")
+	assert_str(P4Flow.cover_problem(b, null)).starts_with("covered by nothing")
+
+
+func test_blank_picture_detector_separates_one_colour_from_a_drawn_screen() -> void:
+	var flat := Image.create(320, 180, false, Image.FORMAT_RGB8)
+	flat.fill(Color(0.74, 0.88, 1.0))                                     # 하늘색만(배경만 — 아무것도 그리지 않음)
+	assert_bool(P4Flow.is_blank(P4Flow.picture_stats(flat))).is_true()
+	var drawn := flat.duplicate() as Image
+	drawn.fill_rect(Rect2i(40, 40, 120, 60), Color(0.12, 0.16, 0.23))     # 글자·단추 한 덩이
+	assert_bool(P4Flow.is_blank(P4Flow.picture_stats(drawn))).is_false()
+	var noise := Image.create(320, 180, false, Image.FORMAT_RGB8)          # 아주 옅은 차이(압축 잡음 수준) — 여전히 빈 그림
+	noise.fill(Color(0.5, 0.5, 0.5))
+	noise.set_pixel(5, 5, Color(0.51, 0.51, 0.51))
+	assert_bool(P4Flow.is_blank(P4Flow.picture_stats(noise))).is_true()
+
+
+func test_visible_text_and_drop_point() -> void:
+	var panel := PanelContainer.new()
+	panel.name = "Banner"
+	var l := Label.new()
+	l.text = "성공!"
+	panel.add_child(l)
+	_ui.add_child(panel)
+	panel.position = Vector2(10, 10)
+	panel.size = Vector2(300, 100)
+	await get_tree().process_frame
+	assert_bool(P4Flow.has_text(panel, "성공!")).is_true()
+	assert_bool(P4Flow.has_text(panel, "실패")).is_false()
+	l.visible = false
+	assert_bool(P4Flow.has_text(panel, "성공!")).override_failure_message("hidden text must not count").is_false()
+	assert_vector(P4Flow.drop_point(panel, [40, -6])).is_equal(Vector2(50, 104))
+	assert_vector(P4Flow.drop_point(panel, [900, 10])).is_equal(Vector2(160, 60))      # 대상보다 크면 가운데
+
+
+# ------------------------------------------------------------------------------------------------ B. 분석기
+func _write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## 손으로 만든 실행 폴더 → 분석기 → {exit, last, summary}
+func _analyze(run_name: String, stdout: String, events: Array, meta: Dictionary, code: int) -> Dictionary:
+	var d := _root.path_join(run_name)
+	_write(d.path_join("stdout.log"), stdout)
+	var lines := PackedStringArray()
+	for e: Variant in events:
+		lines.append(JSON.stringify(e))
+	_write(d.path_join("events.jsonl"), "\n".join(lines) + "\n")
+	if not meta.is_empty():
+		_write(d.path_join("meta.json"), JSON.stringify(meta))
+	var r := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(ANALYZER), d, "--exit", str(code)]), 60)
+	var out := String(r["output"])
+	assert_str(out).not_contains("Traceback")
+	var last: PackedStringArray = SubprocessRunner.lines_with_prefix(out, "AUTO_P4_01_VERDICT RESULT:")
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(d.path_join("summary.json")))
+	return {"exit": int(r["exit"]), "last": last[0] if not last.is_empty() else "", "summary": parsed if parsed is Dictionary else {}}
+
+
+const OK_LINE := "AUTO_P4_01 RESULT: DONE plan=p3_shell steps=2/2 findings=0 fault=none\n"
+const META_OK: Dictionary = {"plan": "p3_shell", "steps_done": 2, "steps_total": 2, "fault": ""}
+
+
+func test_analyzer_passes_a_clean_run_and_catches_each_detector() -> void:
+	var clean := _analyze("clean", OK_LINE, [{"type": "shot", "screen": "main_menu", "judged": true, "file": "shots/00.png"}], META_OK, 0)
+	assert_int(int(clean["exit"])).override_failure_message(str(clean)).is_equal(0)
+	assert_str(String(clean["last"])).starts_with("AUTO_P4_01_VERDICT RESULT: PASS crash=0 log_error=0 stuck=0 not_found=0 blank=0")
+	# ① 크래시 — 결과 줄 없음 / 종료 코드 134
+	var no_line := _analyze("no_line", "[BoKo INFO] boot\n", [], {}, 0)
+	assert_str(String(no_line["last"])).contains("crash=1")
+	var sig := _analyze("sig", OK_LINE, [], META_OK, 134)
+	assert_str(String(sig["last"])).contains("crash=1")
+	# ② BokoLog ERROR · 엔진 SCRIPT ERROR
+	var err := _analyze("err", "ERROR: [BoKo ERROR] save: write failed {}\nSCRIPT ERROR: Invalid call\n" + OK_LINE, [], META_OK, 0)
+	assert_str(String(err["last"])).contains("log_error=2")
+	assert_str(String(err["last"])).starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
+	# ③ ④ ⑤ 프로세스 안 검출기 사건
+	var found := _analyze("found", OK_LINE.replace("findings=0", "findings=3"), [
+			{"type": "finding", "detector": "stuck", "step": "run", "want": {"screen": "x"}},
+			{"type": "finding", "detector": "not_found", "step": "open", "target": "OpenSample", "reason": "covered by Veil"},
+			{"type": "finding", "detector": "blank", "step": "screen:main_menu", "screen": "main_menu"}], META_OK, 1)
+	assert_str(String(found["last"])).contains("stuck=1 not_found=1 blank=1")
+	# 걸음이 끝까지 가지 않음 = FAIL(검출기 0이어도)
+	var short := _analyze("short", OK_LINE, [], {"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": ""}, 0)
+	assert_str(String(short["last"])).starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
+	# 그림 없는 실행(headless) = 그림 판정 안 함(실패로도 통과로도 세지 않음 — 요약에 적음)
+	assert_str(String((short["summary"] as Dictionary).get("picture", ""))).starts_with("판정 안 함")
+
+
+## 고장을 넣었는데 그 검출기가 걸리지 않으면 caught=no — 판별력 없는 검출기를 통과로 세지 않게
+func test_analyzer_marks_a_fault_that_no_detector_caught() -> void:
+	var missed := _analyze("missed", OK_LINE, [{"type": "fault", "fault": "stuck"}], {"plan": "p3_shell", "steps_done": 2, "steps_total": 2,
+			"fault": "stuck"}, 0)
+	assert_str(String(missed["last"])).ends_with("fault=stuck caught=no")
+	assert_bool(bool((missed["summary"] as Dictionary).get("fault_caught", true))).is_false()
+	var hit := _analyze("hit", OK_LINE, [{"type": "fault", "fault": "covered"}, {"type": "finding", "detector": "not_found", "step": "s"}],
+			{"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": "covered"}, 1)
+	assert_str(String(hit["last"])).ends_with("fault=covered caught=yes")
+
+
+# ------------------------------------------------------------------------------------------------ C. 끝에서 끝(실제 셸, headless 하위 프로세스)
+## 실제 셸 하나를 띄워 대본을 밟고 분석기까지 → 마지막 판정 줄
+func _e2e(run_name: String, fault: String) -> Dictionary:
+	var d := _root.path_join(run_name)
+	var home := _root.path_join(run_name + "_home")
+	DirAccess.make_dir_recursive_absolute(d)
+	DirAccess.make_dir_recursive_absolute(home.path_join("Library/Application Support/Godot"))
+	var argv := PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", SubprocessRunner.repo_root(), "--script",
+			"res://tools/development/auto_playcheck/p4_main.gd", "--", "--out=" + d, "--module-root=" + FIXTURE_ROOT])
+	if fault != "":
+		argv.append("--fault=" + fault)
+	var r := SubprocessRunner.run(argv, 180, {"HOME": home, "XDG_DATA_HOME": home.path_join(".local/share"),
+			"XDG_CONFIG_HOME": home.path_join(".config")})
+	_write(d.path_join("stdout.log"), String(r["output"]))
+	var a := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(ANALYZER), d, "--exit",
+			str(int(r["exit"]))]), 60)
+	var last: PackedStringArray = SubprocessRunner.lines_with_prefix(String(a["output"]), "AUTO_P4_01_VERDICT RESULT:")
+	return {"exit": int(r["exit"]), "verdict": last[0] if not last.is_empty() else "", "stdout": String(r["output"]), "dir": d}
+
+
+func test_e2e_clean_run_walks_menu_to_puzzle_and_back() -> void:
+	var got := _e2e("clean", "")
+	assert_int(int(got["exit"])).override_failure_message(String(got["stdout"]).right(3000)).is_equal(0)
+	assert_str(String(got["verdict"])).override_failure_message(String(got["stdout"]).right(3000)) \
+		.starts_with("AUTO_P4_01_VERDICT RESULT: PASS crash=0 log_error=0 stuck=0 not_found=0 blank=0")
+	assert_array(Array(SubprocessRunner.lines_with_prefix(String(got["stdout"]), "AUTO_P4_01 RESULT: DONE plan=p3_shell steps=10/10"))).has_size(1)
+	var summary: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(got["dir"]).path_join("summary.json")))
+	assert_array((summary as Dictionary)["screens"] as Array).contains(["main_menu", "content:TestScene", "coding_editor", "pause"])
+
+
+func test_e2e_each_injected_fault_is_caught_by_its_detector() -> void:
+	var expect: Dictionary = {"crash": "crash=1", "log_error": "log_error=1", "stuck": "stuck=1", "not_found": "not_found=1",
+			"covered": "not_found=1"}
+	for fault: String in ["crash", "log_error", "stuck", "not_found", "covered"]:
+		var got := _e2e("fault_" + fault, fault)
+		var v := String(got["verdict"])
+		assert_str(v).override_failure_message("%s: %s\n%s" % [fault, v, String(got["stdout"]).right(1500)]) \
+			.starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
+		assert_str(v).override_failure_message("%s: %s" % [fault, v]).contains(String(expect[fault]))
+		assert_str(v).override_failure_message("%s: %s" % [fault, v]).ends_with("fault=%s caught=yes" % fault)

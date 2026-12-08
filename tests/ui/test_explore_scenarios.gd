@@ -12,15 +12,22 @@ extends GdUnitTestSuite
 const Driver = preload("res://tests/unit/presentation/explore/explore_driver.gd")
 
 var _d: Driver = null
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""
 
 
 func before_test() -> void:
+	_draw = await WindowDrawGuard.restore(get_tree())
+	if not _draw.is_empty():
+		return
 	_d = Driver.new()
 	await _d.open(self)
 
 
 func after_test() -> void:
-	await _d.close()
+	if _d != null:
+		await _d.close()
 	_d = null
 
 
@@ -30,6 +37,8 @@ func _yaw_between(a: Vector3, b: Vector3) -> float:
 
 ## @test-id SCN-01
 func test_explore_movement_script() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("SCN-01 must run with a real window (W1)").is_true()
 	var p: PlayerController = _d.player()
 	var rig: FakeRig = _d.rig
@@ -126,6 +135,8 @@ func test_explore_movement_script() -> void:
 
 ## @test-id SCN-02
 func test_collision_and_fall_recovery() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("SCN-02 must run with a real window (W1)").is_true()
 	var p: PlayerController = _d.player()
 	# --- ① 집 벽을 5 s 밀기(달리기) — 통과 0, 벽을 타고 오르지 않음, 끼임 판정 0(벽 밀기 동안은 시험 쪽 끼임 감시를 끈다 — 일부러 멈춤)

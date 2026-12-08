@@ -22,10 +22,14 @@ const DRAFT: Dictionary = {"format": "boko.program", "schema_version": 1, "next_
 var _shells: Array = []
 var _quit_codes: Array[int] = []
 var _re := RegEx.new()
+## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
+## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
+var _draw: String = ""
 
 
 func before_test() -> void:
 	_re.compile(KEY_RE)
+	_draw = await WindowDrawGuard.restore(get_tree())
 
 
 func after_test() -> void:
@@ -50,6 +54,8 @@ func _open(overrides: Dictionary = {}) -> ShellFixture:
 
 ## @test-id IT-SL-04
 func test_quit_request_saves_synchronously() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	SubprocessRunner.fresh_dir("test/it_sl_04")
 	var clock := SystemClock.new()
 	var sh: ShellFixture = await _open({"config": TestServices.default_config(ROOT_SL04), "clock": clock,
@@ -180,6 +186,8 @@ func _wait(cond: Callable, max_ms: int = 15000) -> bool:
 
 ## @test-id IT-LO-06
 func test_ui_tour_no_raw_keys() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	var p := FakePlatform.new()
 	p.preferred_locale = "ko"
 	var sh: ShellFixture = await _open({"platform": p, "module_sources": [ResModuleSource.new(Puzzle.FIXTURE_ROOT)]})
@@ -204,6 +212,8 @@ func test_ui_tour_no_raw_keys() -> void:
 ## ② 버튼끼리 겹치지 않음 ③ 버튼 크기 ≥ 64×64 논리 px(UX-R05). 넘침 = 글자가 길어져 컨트롤이 커지며 화면·이웃을 밀어내는 것.
 ## 판정 기준이 UX-A03 전부는 아니다(글자 수 상한 UX-A07·줄 수·기준 그림·화면 19종은 P3·P4 — 그 화면이 생길 때 같은 순회에 더한다).
 func test_pseudo_locale_xx_no_overflow() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	var sh: ShellFixture = await _open()
 	assert_bool(sh.services.localization.register_pseudo_locale().ok).is_true()
 	assert_bool(sh.services.localization.set_locale("xx").ok).is_true()
@@ -265,6 +275,8 @@ func _controls(n: Node, out: Array[Control]) -> void:
 # 메인 메뉴 배경 섬이 글자·단추와 겹치지 않는다(수정 라운드 F-08 — Queen 스크린샷 1280×720 main_menu_ko). 실제 창 두 크기 × ko·en.
 # 계획 표 밖 회귀(ID 없음). headless 1280×720은 tests/integration/app/test_main_menu_layout.gd가 같은 도우미로 잰다.
 func test_main_menu_backdrop_clear_of_text() -> void:
+	if WindowDrawGuard.stop(self, _draw):
+		return
 	var sh: ShellFixture = await _open()
 	var problems: Array[String] = []
 	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:

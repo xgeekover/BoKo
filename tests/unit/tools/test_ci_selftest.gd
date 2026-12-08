@@ -115,6 +115,13 @@ func test_windowed_w1_verdict_fixtures() -> void:
 		_replay(case_id)
 
 
+func test_w2_optional_step_verdict_fixtures() -> void:
+	# (P4-D — E-7) W2(--w2 선택 — 화면 순회·기준 그림): 대조군 PASS · 그림 차이·기준 없음 = 경고만 PASS(자동 실패 아님) ·
+	# 찍어야 할 그림 못 찍음 → FAIL W2 · --w2 요청인데 W2 단계 없음 → FAIL W2. W2 기록이 없는 기존 견본 판정은 그대로(전체 자기 검증이 본다)
+	for case_id: String in ["self_w2_pass", "self_w2_review", "self_w2_fail", "self_w2_notrun"]:
+		_replay(case_id)
+
+
 func test_gate_run_requires_committed_clean_tree() -> void:
 	# G1: --phase 1 + dirty / 커밋 없음 → FAIL G1 · --phase 0 + dirty → PASS(경고 G1) · --phase 1 + 깨끗한 커밋 → PASS
 	for case_id: String in ["self_g1_dirty_gate", "self_g1_nocommit_gate", "self_g1_dirty_plain", "self_g1_clean_gate"]:
