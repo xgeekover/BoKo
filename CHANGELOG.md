@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added — Phase 3 (Coding Engine, 2026-12-07 ~ 2026-12-08 — 게이트 PASS, 승인 대기)
+- 블록 30종 데이터(`core/data/blocks/blocks.json`) · BlockDefinition · BlockRegistry(등록 규칙 14 · 놓을 자리 질의 · 팔레트 만들기) · 독자 블록 아이콘 30 · ko·en 블록 문구
+- ProgramModel(편집 연산 14종 · 되돌리기 100칸 · 초안 자동 저장·복구 · 실행 중 읽기 전용) · ProgramValidator(검증 코드 34개)
+- ProgramInterpreter(명시적 스택 VM — 재귀·await 0, 반복 3종·조건·함수·변수, 실행 한도 · 끝나지 않는 반복 감지 · 한 프레임 VM 시간 상한) · CommandDispatcher · 보드 시뮬레이션(메커닉 18종) · ExecutionController(실행·한 단계·멈춤·처음 자리로·다시 실행) · ExecutionDebugger
+- BlockEditor 화면(끌기·탭·키보드만 편집 · 매개변수 팝오버 · 「모두 지우기」) · 퍼즐 화면(3D 보드 + 편집기 나란히, Regular/Compact) · 실패 패널·힌트 카드 · 실행 시각화(발자국 · 박자 구슬 · 한 단계 꼬리표 · 변수 띠) · 해 보기·기록하기(OD-15)
+- 측정: 퍼즐 화면 방식 비교 PT-AB · VM 비용 · 창 프레임 회귀 기록(M4 참고값) · Windows 측정 zip 만드는 법 `docs/release/perf/WINDOWS_BENCH_HOWTO.md`
+- 반박 검토 R-α·R-β, 측정 결함 M1, 수정 라운드(단계 6 · 게이트 전 P3-J2) — `docs/phase-reports/PHASE3_REPORT.md`
+
+### Changed — Phase 3
+- CODING_ENGINE v0.4.6 · ARCHITECTURE v0.9.10 · DATA_MODEL v0.7.6 · MODULE_SYSTEM v0.7.3 · UI_UX_SPEC v0.4.7 · PERFORMANCE_PLAN v0.5.3 · GAME_DESIGN v0.4.3 · TEST_PLAN v0.7.9 정본 동기화(BRIEF D-056~D-070) · C6 타임아웃 2400 s · P3 창 시험 2파일이 GdUnit이 최소화한 창을 되살림(D-069)
+
 ### Added — Phase 2 (3D Character Adventure, 2026-11-30 ~ 2026-12-06 — 게이트 PASS, 2026-12-07 승인)
 - 보코 절차 로우폴리 캐릭터(599 삼각형)·NPC 리그, 리그 계약 `CharacterRig`(교체 가능), RigFactory
 - 탐험: PlayerController(걷기·달리기·회전·점프·상호작용·경사 46°·구름 퐁 낙하 복귀·끼임 감시), 3인칭 카메라(지형 안 금지·좁은 곳 높이각 올림·몸 전체 화면 안·한 틱 회전 상한·투샷), 입력 컨텍스트, 시험 허브(울타리 = 못 넘는 경계)
