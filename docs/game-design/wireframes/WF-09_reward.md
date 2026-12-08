@@ -43,7 +43,7 @@
 
 출력: 「다음 단계」 → `GameManager.enter_stage(next)` · 「섬으로」 → `route_requested(HUB)` · 「다시 하기」(`core.ui.reward.retry`) → 모달 닫고 `ExecutionController.reset()`(프로그램은 그대로, 실행하지 않음 — 재시작 Restart "다시 실행"과 다른 동작, UI_UX_SPEC §6.1·§9.4).
 
-입력: 연출 중 클릭 = 남은 연출 즉시 완료(0.5 s 뒤부터). Enter = 주 행동. 움직임 줄이기 = 카운트업·튀어 오름 없이 값 바로 표시.
+입력: 연출 중 클릭 = 남은 연출 즉시 완료(0.5 s 뒤부터). Enter = 주 행동 — **v0.4.11(Queen D-086 RB-10)**: Enter·Space도 마우스와 같은 0.5 s 지킴이(화면이 뜬 직후 실행 단추의 Enter가 그대로 「다음 단계」가 되지 않게), 연출 중 첫 Enter·Space = 연출 끝내기(구현 P4-FP). 키 이름(v0.4.11 — CR-R1): 이 그림의 `core.ui.reward.star1/2/3`·`stats`·`praise.*`·`try_par`·`best_kept` = UI_UX_SPEC §6.12의 `core.ui.banner.reward_*` 이름. 움직임 줄이기 = 카운트업·튀어 오름 없이 값 바로 표시.
 
 **어린이 관점**: 별이 왜 2개인지 그림 아래 한 줄로 알고, "더 줄이면 3개"가 꾸중이 아니라 도전 제안으로 들린다.
 
@@ -53,3 +53,4 @@
 |---|---|
 | 2026-11-28 | 최초 작성(B4) |
 | 2026-11-28 | 수정 라운드 1(QD-8): 「다시 하기」 키와 Restart("다시 실행")와의 구분을 적음 |
+| 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): Enter·Space 0.5 s 지킴이(RB-10) · 문장 키 = `core.ui.banner.reward_*`(CR-R1 — 버튼·제목은 `core.ui.reward.*` 그대로) |
