@@ -3,24 +3,34 @@ extends RefCounted
 ## [P1 스텁 → P4 단계 0 공개 API 시그니처 — 구현 P4-A] 진행·보상 반영 서비스(ARCHITECTURE §5.14.10 — Queen D-074 단계 0 목록 3).
 ## 저장(SaveManager)의 진행을 바꾸는 유일한 application 길(SM-3) — 화면·HookHost는 이 API(와 MissionService)로만 진행을 바꾼다(R-19).
 ## 저장 쓰기 시점은 부르는 쪽: 평가 사슬(StageOutcomeService)은 apply_success 뒤 save_now(&"stage_success"), 그 밖은 mark_dirty(디바운스).
-## 스텁 = §5.14.0 "Phase 열" 규칙: Result는 not_implemented, 질의는 빈 값. 조립 루트는 단계 1까지 xp = null로 만든다.
+## 스텁 = §5.14.0 "Phase 열" 규칙: Result는 not_implemented, 질의는 빈 값·null. 조립 루트(P4 단계 1)는 core/data/progression의
+## rewards.json·xp_levels.json을 읽어 RewardTable·XpTable을 넣는다(Queen D-075 CR-S1 — 진행 표를 쥔 이 서비스가 RewardInput을 만든다).
 
 var _save: SaveManager = null
 var _registry: WorldRegistry = null
+var _rewards: RewardTable = null
 var _xp: XpTable = null
 var _events: EventManager = null
 var _clock: ClockPort = null
 var _logger: BokoLog = null
 
 
-func _init(save: SaveManager, registry: WorldRegistry, xp: XpTable, events: EventManager, clock: ClockPort,
-		logger: BokoLog) -> void:
+func _init(save: SaveManager, registry: WorldRegistry, rewards: RewardTable, xp: XpTable, events: EventManager,
+		clock: ClockPort, logger: BokoLog) -> void:
 	_save = save
 	_registry = registry
+	_rewards = rewards
 	_xp = xp
 	_events = events
 	_clock = clock
 	_logger = logger
+
+
+## 보상 계산 입력(Queen D-075 CR-S1 — U-AR-27 해소): 이 결과를 반영하기 **전** 진행(SaveManager.get_progress_view)·RewardTable·XpTable·
+## 그 스테이지의 미션·월드(WorldRegistry)·업적 정의(P4 = 모듈 정의분)를 묶어 돌려준다. 평가 사슬(StageOutcomeService)이 apply_success 전에 부른다.
+## [본문 = P4-A] 스텁 null
+func reward_input(_stage: StageDefinition, _result: StageResult) -> RewardInput:
+	return null
 
 
 ## 성공 반영(평가 사슬 ST-1 — StageOutcomeService가 RewardCalculator 뒤 1회): 최고 기록(best_stars는 내려가지 않음)·attempts·코인·XP·

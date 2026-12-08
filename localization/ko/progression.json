@@ -1,0 +1,14 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "레벨 칭호(GAME_DESIGN §7.3 — core/data/progression/xp_levels.json title_key, P4 단계 1 P4-S). 키 꼴 core.ui.rank.<이름>.title = text_limits 'title' 범주(ko ≤ 10·en ≤ 24).",
+  "messages": {
+    "core.ui.rank.sprout_guide.title": "새싹 길잡이",
+    "core.ui.rank.little_explorer.title": "꼬마 탐험가",
+    "core.ui.rank.island_mapper.title": "섬 지도사",
+    "core.ui.rank.wind_guide.title": "바람 길잡이",
+    "core.ui.rank.blockwind_master.title": "블록바람 마스터"
+  }
+}

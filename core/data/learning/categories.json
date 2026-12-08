@@ -1,5 +1,12 @@
 {
   "format": "boko.learning",
   "schema_version": 1,
-  "categories": []
+  "categories": [
+    "sequencing",
+    "loops",
+    "conditionals",
+    "functions",
+    "variables",
+    "problem_solving"
+  ]
 }
