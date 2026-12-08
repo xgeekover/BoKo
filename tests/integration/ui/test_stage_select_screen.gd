@@ -70,7 +70,7 @@ func test_open_tile_opens_mission_panel_and_locked_tile_explains() -> void:
 	# 잠긴 타일: 모달 없음 + 남은 조건(바로 앞 스테이지) 안내
 	screen.press_tile(_sid(2))
 	assert_str(String(ui.top_screen_id())).is_equal("stage_select")
-	assert_str(screen.get_hint_key()).is_equal("core.ui.status.unlock.stage_completed")
+	assert_str(screen.get_hint_key()).is_equal("core.unlock.stage_completed")
 	# 열린 타일: 미션 패널 모달(「시작!」 = 미션 패널 → GameManager.enter_stage — P4-R)
 	screen.press_tile(_sid(1))
 	assert_str(String(ui.top_screen_id())).is_equal("mission_panel")

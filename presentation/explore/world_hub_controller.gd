@@ -32,6 +32,10 @@ extends Node3D
 ## NPC 상호작용 = 대화 상자(`dialogue` — 새 미션이면 intro_keys → 미션 패널 `mission_panel {offer, mode: offer, stage_id}`, 진행 중이면 바로 미션 패널,
 ##   그 밖 = 잡담 idle_line_keys). 모달은 탐험 HUD(ExploreHud — 그룹으로 서로 찾는다)가 UIManager로 연다. HUD·UIManager 등록이 없으면
 ##   대화·컷신 오버레이만 이 허브가 자기 CanvasLayer에 직접 그린다(F6·시험 — 미션 패널·스테이지 선택은 HUD가 있을 때만).
+## 클릭 말하기(P4-FH RB-04 — WF-04 "E·Enter·클릭(NPC를 직접 클릭해도 됨) → interacted"): 탐험 중 왼쪽 클릭(GUI가 받지 않은 것) = 카메라 시선의
+##   첫 상호작용 대상(NPC 몸 · 상호작용 영역 — 게시판·정거장 포함) → 상호작용 거리 안이면 E와 같은 길(PlayerController.interact_with),
+##   멀면 토스트 "가까이 가서 눌러 봐"(GO_CLOSER_KEY — 그쪽으로 걷는 클릭 이동은 OD-11 P6). 탐험 HUD 말풍선 클릭도 use_target으로 같은 길.
+##   대화·컷신 중(busy)·입력 문맥이 탐험이 아닐 때(모달 — 미션 패널 등)·플레이어 입력이 꺼졌을 때는 무시.
 ## 더한 args: "world" · "hook_host"(HookHost — 없으면 이 허브가 만든다) · "anchor"(도착 마커 — 그 마커 앞 1.6 m에서 마커를 보고 선다) ·
 ##   "play_cutscene"(StringName — 다시 보기) · "outro_mission"(StringName — route.args). 모르는 키는 무시.
 
@@ -69,6 +73,9 @@ const LOCAL_OVERLAYS: Dictionary = {&"dialogue": "res://presentation/hud/dialogu
 		&"cutscene": "res://presentation/hud/cutscene_overlay.tscn"}
 const OVERLAY_LAYER: int = 50
 const STORY_REPLAY_KEY: String = "core.ui.toast.story_replay"
+const GO_CLOSER_KEY: String = "core.ui.toast.hub_go_closer"   # (RB-04) 멀리 있는 대상을 클릭했을 때
+const GO_CLOSER_COOLDOWN_MSEC: int = 2500                       # 연달아 눌러도 토스트가 쌓이지 않게(토스트 기본 2.5 s)
+const CLICK_RAY_LENGTH: float = 200.0
 
 const SPAWN_MARKER: String = "PlayerSpawn"
 const NPC_ANCHORS: String = "NpcAnchors"
@@ -133,6 +140,7 @@ var _dialogue_node: DialogueBox = null
 var _cutscene_node: CutsceneOverlay = null
 var _cutscene_from_ui: bool = false
 var _entry_flow_done: bool = false
+var _go_closer_msec: int = -GO_CLOSER_COOLDOWN_MSEC
 
 
 func _init() -> void:
@@ -595,6 +603,98 @@ func _on_player_interacted(target_id: StringName) -> void:
 
 func _on_player_recovered() -> void:
 	player_recovered.emit()
+
+
+# ------------------------------------------------------------------------------------------------ 클릭 말하기(P4-FH RB-04)
+func _unhandled_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed or mb.double_click:
+		return
+	if click_at(mb.position) != &"":
+		get_viewport().set_input_as_handled()
+
+
+## 화면 좌표(이 뷰포트)를 클릭: 그 자리의 상호작용 대상 id(없으면 &"" — 아무 일 없음). 대상이 있으면 use_target과 같은 판정(가까우면 말 걸기 · 멀면 안내)
+func click_at(screen_pos: Vector2) -> StringName:
+	if not _clicks_allowed():
+		return &""
+	var it: Interactable = interactable_at(screen_pos)
+	if it == null:
+		return &""
+	_use(it)
+	return it.target_id
+
+
+## 화면 좌표 → 카메라 시선의 첫 상호작용 대상(NPC 몸 LAYER_NPC · 상호작용 영역 LAYER_INTERACT). 지형·소품(LAYER_WORLD)은 보지 않는다
+func interactable_at(screen_pos: Vector2) -> Interactable:
+	if not is_inside_tree():
+		return null
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return null
+	var from: Vector3 = cam.project_ray_origin(screen_pos)
+	var q := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(screen_pos) * CLICK_RAY_LENGTH)
+	q.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_NPC) | PlayerTuning.bit(PlayerTuning.LAYER_INTERACT)
+	q.collide_with_areas = true
+	q.collide_with_bodies = true
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return null
+	var collider: Object = hit.get("collider", null)
+	var it := collider as Interactable
+	if it == null and collider is Node and (collider as Node).get_parent() is NpcView:
+		it = ((collider as Node).get_parent() as NpcView).get_interactable()
+	if it == null or it.target_id == &"" or not it.is_visible_in_tree():
+		return null
+	return it
+
+
+## 그 대상(NPC id · BOARD_TARGET · GATE_TARGET)과 상호작용 — 탐험 HUD 말풍선 클릭. 상호작용 거리 밖이면 안내 토스트. 했으면 true
+func use_target(target_id: StringName) -> bool:
+	if not _clicks_allowed():
+		return false
+	return _use(_interactable_of(target_id))
+
+
+func _use(it: Interactable) -> bool:
+	if it == null or _player == null:
+		return false
+	if not _player.can_reach(it):
+		_say_go_closer()
+		return false
+	return _player.interact_with(it, true)
+
+
+func _clicks_allowed() -> bool:
+	if _busy != &"" or _player == null or not _player.is_input_enabled() or not is_inside_tree():
+		return false
+	return _input == null or _input.is_explore_active()
+
+
+func _interactable_of(target_id: StringName) -> Interactable:
+	if target_id == &"":
+		return null
+	if _player != null and _player.get_focus_target_id() == target_id:
+		return _player.get_interaction_area().get_target()
+	var npc: NpcView = get_npc(target_id)
+	if npc != null:
+		return npc.get_interactable()
+	if target_id == BOARD_TARGET and _board != null:
+		return _board.get_interactable()
+	if target_id == GATE_TARGET and _gate != null:
+		return _gate.get_interactable()
+	return null
+
+
+func _say_go_closer() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _go_closer_msec < GO_CLOSER_COOLDOWN_MSEC:
+		return
+	_go_closer_msec = now
+	if _ui_host != null and is_instance_valid(_ui_host):
+		_ui_host.show_toast(GO_CLOSER_KEY)
+	elif _services != null and _services.events != null:
+		_services.events.toast_requested.emit(GO_CLOSER_KEY, {})
 
 
 func _on_progress_changed(_change: ProgressChange) -> void:

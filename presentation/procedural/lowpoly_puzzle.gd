@@ -6,6 +6,9 @@ extends RefCounted
 ## 원점 = 칸 윗면 가운데(y = 0), 앞 = −Z(퍼즐 보드 북쪽). 색은 월드 팔레트(LowPolyPalette)에서 — 정점 색 + 공유 재질(MM-6).
 ## 다리(bridge)·바위(obstacle rock)·구름(timed_platform)은 허브 생성기(LowPolyProps)를 그대로 쓴다. NPC는 리그(RigFactory) — 메시 없음.
 ## 독자 디자인: 단순 도형 조합(보석 = 팔면 결정, 열쇠 = 고리 + 막대, 장치 = 상자 + 둥근 등) — 기존 게임·서비스의 모양을 따르지 않는다.
+## (P4-FH RB-14 — GAME_DESIGN §4.2.3·§7.5 R2-013 차별 요소) 보석은 칸 위에 떠 있는 결정이 아니라 **덤불(짝수 variant)·받침대(홀수) 속에 박힌**
+##   결정 + 위에 **손 아이콘 말풍선**("손으로 꺼내야 하는 것") — 길 바닥 동전(손 표시 없음)과 모양으로 가른다. 말풍선은 엇갈린 두 장(앞뒤·좌우 네 쪽에서
+##   보임 — 보드 카메라 회전 Q/R).
 ## 삼각형 예산 = PERFORMANCE_PLAN §5.2(board_tile 60 · puzzle_entity 400 · door·device 800 — tests/performance/budgets.json, PB-T01).
 
 const TILE_SIZE: float = 0.96            # 칸 1 m − 틈 0.04 m(GAME_DESIGN §9.1 A4)
@@ -14,6 +17,11 @@ const WATER_DROP: float = 0.16           # 물 표면 = 땅 윗면 아래
 const WALL_RISE: float = 0.7             # 벽 = 바닥 윗면 위로 솟음
 
 const GEM_COLOR: Color = Color("#5AD7E8")
+const HAND_CUE_EDGE: Color = Color("#2E3A4B")     # (RB-14) 손 말풍선 테두리
+const HAND_CUE_BUBBLE: Color = Color("#FFF8EC")   # 말풍선 바탕
+const HAND_CUE_HAND: Color = Color("#FF7A59")     # 손(보코 코랄)
+const HAND_CUE_Y: float = 0.8                     # 말풍선 가운데 높이(결정 꼭대기 0.6 위)
+const NEST_TOP: float = 0.4                       # 덤불·받침대가 결정을 감싸는 높이(결정 가장 넓은 곳 0.38 위 — 아래 반이 묻힘)
 const COIN_COLOR: Color = Color("#FFC93C")
 const KEY_COLOR: Color = Color("#F2B233")
 const PACKAGE_COLOR: Color = Color("#C98B55")
@@ -90,14 +98,84 @@ static func piece_goal_flag(p: LowPolyPalette, _variant: int = 0) -> LowPolyMesh
 	return b
 
 
-## 보석: 팔면 결정(위 뾰족 + 아래 짧게) — 칸 가운데 0.35 m 위에 뜸
-static func piece_gem(_p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
+## 보석: 팔면 결정(위 뾰족 + 아래 짧게 — 0.24~0.6 m) + 그 아래 반을 감싼 둥지(짝수 variant = 덤불 · 홀수 = 받침대 — 바닥에 붙음) +
+## 위에 손 아이콘 말풍선(HAND_CUE_Y — RB-14 · R2-013). 삼각형 ≤ puzzle_entity
+static func piece_gem(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	b.color = GEM_COLOR if variant % 2 == 0 else GEM_COLOR.lerp(Color("#B47CFF"), 0.6)
 	b.add_cylinder(0.16, 0.0, 0.22, 6, Vector3(0.0, 0.38, 0.0), false, false)
 	b.color = b.color.darkened(0.2)
 	b.add_cylinder(0.0, 0.16, 0.14, 6, Vector3(0.0, 0.24, 0.0), false, false)
+	if variant % 2 == 0:
+		_gem_bush(b, p)
+	else:
+		_gem_pedestal(b, p)
+	_hand_cue(b, Vector3(0.0, HAND_CUE_Y, 0.0))
 	return b
+
+
+## 덤불 둥지: 낮은 둔덕 + 결정 둘레 잎 덩이 7개(높이를 번갈아 — 위 끝 ≈ NEST_TOP). 결정 아래 반이 잎 속에 묻힌다
+static func _gem_bush(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.color = p.foliage()
+	b.add_dome(Vector3(0.3, 0.12, 0.3), 8, 2, Vector3.ZERO)
+	var lumps: int = 7
+	for i: int in range(lumps):
+		var ang: float = TAU * float(i) / float(lumps) + 0.3
+		var r: float = 0.2 if i % 2 == 0 else 0.18
+		var h: float = NEST_TOP - 0.12 if i % 2 == 0 else NEST_TOP - 0.16
+		b.color = p.foliage() if i % 2 == 0 else p.foliage_light()
+		b.add_sphere(Vector3(0.12, 0.12, 0.12), 6, 3, Vector3(cos(ang) * r, h, sin(ang) * r), ang)
+
+
+## 받침대 둥지: 돌 밑판 + 기둥 + 위가 벌어진 잔(결정 아래 반이 잔 속) + 결정을 잡는 발톱 4개
+static func _gem_pedestal(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.color = p.rock_dark()
+	b.add_cylinder(0.22, 0.19, 0.06, 8, Vector3.ZERO)
+	b.color = p.rock()
+	b.add_cylinder(0.11, 0.11, 0.18, 8, Vector3(0.0, 0.06, 0.0), false, true)
+	b.add_cylinder(0.11, 0.2, 0.1, 8, Vector3(0.0, 0.24, 0.0), false, false)
+	b.color = p.rock_dark()
+	for i: int in range(4):
+		var ang: float = TAU * float(i) / 4.0 + PI * 0.25
+		b.add_box(Vector3(0.05, NEST_TOP - 0.3, 0.05), Vector3(cos(ang) * 0.17, 0.3 + (NEST_TOP - 0.3) * 0.5, sin(ang) * 0.17))
+
+
+## 손 아이콘 말풍선(at = 가운데): 세운 둥근 판(테두리 + 바탕) + 아래 꼬리 + 손바닥·손가락 4·엄지 — 앞뒤 두 면, 엇갈린 두 장(XY·ZY 평면)
+static func _hand_cue(b: LowPolyMeshBuilder, at: Vector3) -> void:
+	var saved: Transform3D = b.transform
+	for k: int in range(2):
+		b.transform = saved * Transform3D(Basis(Vector3.UP, PI * 0.5 * float(k)), at)
+		for side: float in [1.0, -1.0]:
+			var n := Vector3(0.0, 0.0, side)
+			b.color = HAND_CUE_EDGE
+			_flat_disc(b, 0.125, 10, 0.0, n)
+			b.add_fan_facing(PackedVector3Array([Vector3(-0.045, -0.09, 0.0), Vector3(0.0, -0.19, 0.0), Vector3(0.045, -0.09, 0.0)]), n)
+			b.color = HAND_CUE_BUBBLE
+			_flat_disc(b, 0.105, 10, 0.003 * side, n)
+			b.add_fan_facing(PackedVector3Array([Vector3(-0.03, -0.09, 0.003 * side), Vector3(0.0, -0.165, 0.003 * side),
+					Vector3(0.03, -0.09, 0.003 * side)]), n)
+			b.color = HAND_CUE_HAND
+			var z: float = 0.006 * side
+			_flat_rect(b, Vector2(-0.042, -0.058), Vector2(0.042, 0.004), z, n)              # 손바닥
+			for f: int in range(4):
+				var x: float = -0.033 + 0.022 * float(f)
+				var top: float = 0.05 if f == 0 or f == 3 else 0.062
+				_flat_rect(b, Vector2(x - 0.009, 0.0), Vector2(x + 0.009, top), z, n)       # 손가락
+			_flat_rect(b, Vector2(-0.072, -0.04), Vector2(-0.04, -0.016), z, n)            # 엄지
+	b.transform = saved
+
+
+## z 평면의 원판(법선 n = ±Z) — 반지름 r, 꼭짓점 segs
+static func _flat_disc(b: LowPolyMeshBuilder, r: float, segs: int, z: float, n: Vector3) -> void:
+	var pts := PackedVector3Array()
+	for i: int in range(segs):
+		var ang: float = TAU * float(i) / float(segs)
+		pts.append(Vector3(cos(ang) * r, sin(ang) * r, z))
+	b.add_fan_facing(pts, n)
+
+
+static func _flat_rect(b: LowPolyMeshBuilder, lo: Vector2, hi: Vector2, z: float, n: Vector3) -> void:
+	b.add_quad_facing([Vector3(lo.x, lo.y, z), Vector3(hi.x, lo.y, z), Vector3(hi.x, hi.y, z), Vector3(lo.x, hi.y, z)], n)
 
 
 ## 동전: 납작한 원기둥(세움) + 가운데 띠
