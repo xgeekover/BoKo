@@ -5,7 +5,7 @@
 > `PHASE4_NOTES_R.md` · `PHASE4_NOTES_I2.md`(N-I2-10~15 · CR-I2-1·3) · UI_UX_SPEC §5.11·§5.12·§6.11·§6.12·§8 · WF-08 §3 · WF-09.
 > 기준 커밋 `e6aa807`(`git merge-base --is-ancestor e6aa807 HEAD` 참 — 작업 트리 깨끗). 임시 파일 = `build/scratch/p4fp/`.
 > R-β 변이 정의 원본(`muts.json` — old/new 바이트)을 그대로 읽어 같은 뜻으로 다시 넣는다(§4).
-> 일하는 중 Queen 추가: **D-087**(CR-I1-1 보상 지연 = 화면 수명) · **D-088**(FH 남은 요청 CR-FH-1 보석 수집 · CR-FH-2 보상 아이 말 · CR-FH-7 = RB-08) —
+> 일하는 중 Queen 추가: **D-087**(CR-I1-1 보상 지연 = 화면 수명) · **Queen 추가 지시 2**(FH 남은 요청 CR-FH-1 보석 수집 · CR-FH-2 보상 아이 말 · CR-FH-7 = RB-08 — Queen이 D-087 다음 결정으로 BRIEF에 적을 것) —
 > `git merge main`(FT `cd01907` · FH `0fab4d2` 병합 — 내 파일과 겹침 0, FH가 바꾼 문장 키 중 내 화면이 쓰는 것 0).
 
 ## 1. 진행
@@ -14,9 +14,9 @@
 |---|---|---|---|
 | 1 | RB-01 코치 키보드 덫 · RB-02 첫 말풍선 「건너뛰기」 · RB-03 Q-R1 되돌림 · RB-09 말풍선 자리 · CR-I2-1 대상 다시 찾기 · N-FP01 s02 t3 실행 단추 | 재현 → 고침 → 통과 | `2bfba36` |
 | 2 | RB-03 뒤따름(안내를 보지 않아야 하는 기존 시험의 본 기록 준비 — 주인 없는 도우미 3) · RB-10 보상 Enter·Space 지킴이 · N-FP03 보상 바깥 누름 · CR-I2-3 이름 · RB-08 미션 패널 초점 · **CR-I1-1 보상 지연 = 화면 수명(Queen D-087)** · 변이 시험(R08~R15·R17·R18·R30) | 재현 → 고침 → 통과 | `1e0d969` · `ad4c2e3` |
-| 3 | `git merge main`(FT·FH) · **D-088**: CR-FH-1 보석 둥지 남김 · CR-FH-2 보상·미션 아이 말 · CR-FH-7 = RB-08 Enter 시험 | 재현 → 고침 → 통과(CR-FH-2 = Q-FP1 결정 요청 하나) | `f752e1c` · `9aefd27` |
+| 3 | `git merge main`(FT·FH) · **추가 지시 2**: CR-FH-1 보석 둥지 남김 · CR-FH-2 보상·미션 아이 말 · CR-FH-7 = RB-08 Enter 시험 | 재현 → 고침 → 통과(CR-FH-2 = Q-FP1 결정 요청 하나) | `f752e1c` · `9aefd27` |
 | 4 | N-FP07 새 블록 카드 블록 여럿 → 「알았어!」 화면 밖(AUTO-P4-01 p3_shell이 찾은 자리) | 재현 → 고침 → 통과 | `4d55973` |
-| 5 | 변이 11 마지막 확인(지금 코드) · 메모 · CI | §4 · §5 | (이 커밋) |
+| 5 | 변이 11 마지막 확인(지금 코드) · 메모 · CI(`20261208T171306Z-ec4b27b-3tjb`) | 실패 = FT 소유 시험 2(CR-FP2·3 대기)뿐 — §5 | `ec4b27b` · (이 커밋) |
 
 ## 2. 재현 → 고침 → 통과 (지적마다)
 
@@ -32,9 +32,9 @@
 | CR-I2-3 | — (이름 겹침: 새 섬 한 줄 `NewWorld` ↔ 단추 `Buttons/NewWorld`) | 한 줄 이름 = `NewWorldNote`(단추 이름 그대로 — AUTO-P4-01 `Buttons/NewWorld` 불변) | `test_reward_screen.test_level_new_world_and_primary_action`(`NewWorld` 이름 = 단추뿐) |
 | RB-08(FH 몫 — 파일이 FP 소유라 FP가 고침) | `repro_mp`(옛 미션 패널): 잠긴 오퍼 → 초점 없음 · Tab = 뒤 메인 메뉴 단추만(`TestScene → … → Quit`) | 「시작!」이 비활성이면 「나중에」에 초점 | `test_mission_panel.test_rb08_*` |
 | CR-I1-1(D-087) | `repro_reward`: 성공(보상 지연 1.2 s 시작) 직후 메인 메뉴로 → 가라앉힌 object_count A=2997 → 1.6 s 뒤 B=2996(**정확히 −1** — 화면이 해제된 뒤 SceneTree 타이머가 풀림, P4-I1 §4 진단과 같다) · 화면 자식 Timer 없음 | 지연 = 화면 자식 `Timer`(`RewardDelay`, one_shot) — 화면과 함께 해제, `teardown()`에서 멈춤, 콜백 = 같은 세대 `request_reward` | `test_cr_i1_1_leaving_before_the_reward_leaves_no_timer_behind`(A=B) · `test_cr_i1_1_reward_delay_timer_is_a_screen_child`(화면 자식 · 성공 때 돎 · 떠나면 해제 · 떠난 뒤 1.5 s 울림 0) |
-| CR-FH-1(D-088) | `repro_gem`(병합 직후 — FH 덤불·받침대 보석): W1 s03 ★3 실행 뒤 보석 엔티티 통째로 안 보임 · 그려진 색 0(둥지까지 사라짐) — 움직임 줄이기도 같음 | `EntityView`: FH `piece_gem` 한 메시를 **정점 색으로 셋**(결정 = `GEM_COLOR` 두 색 · 손 말풍선 = `HAND_CUE_*` 세 색 · 나머지 = 둥지 — FH 생성기 시험과 같은 가름, 메시 메타에 한 번만) → 둥지 `piece_gem` + `GemLift`(결정 + 말풍선) — 줍기 연출·숨김은 `GemLift`만, 처음 자리로면 돌아옴. 나눌 수 없으면(생성기 바뀜) 예전처럼 통째 | `test_fp_gem_collect` 2(실제 실행 · 그려진 색) · `test_board_presenter`(줍기·sync_to = 둥지 보임 · GemLift 숨김) · `test_visual_asset_keys`(몸통 = 대표 생성기 메시를 나눈 것) |
-| CR-FH-2(D-088) | — | ko `core.ui.reward.next` 「다음 단계」 → **「다음으로」**(「다음 스테이지」 = 7자 > 버튼 ko 6자 — UX-A07 실패 확인 `uxa07` → Q-FP1) · `reward_star_blocks`·`reward_star_both` "…이하" → "…까지" · 미션 도전 "블록 {n}개 이하로" → "블록 {n}개까지 써서"(같은 §9.4 까닭) | UX-A07 `test_puzzle_translation_keys` · `test_text_limits` 통과 |
-| CR-FH-7 = RB-08(D-088) | 위 RB-08 행 | 위와 같음 + 시험에 실제 Enter(「나중에」 = 닫기) | `test_rb08_locked_offer_focuses_later_and_tab_moves` |
+| CR-FH-1(추가 지시 2) | `repro_gem`(병합 직후 — FH 덤불·받침대 보석): W1 s03 ★3 실행 뒤 보석 엔티티 통째로 안 보임 · 그려진 색 0(둥지까지 사라짐) — 움직임 줄이기도 같음 | `EntityView`: FH `piece_gem` 한 메시를 **정점 색으로 셋**(결정 = `GEM_COLOR` 두 색 · 손 말풍선 = `HAND_CUE_*` 세 색 · 나머지 = 둥지 — FH 생성기 시험과 같은 가름, 메시 메타에 한 번만) → 둥지 `piece_gem` + `GemLift`(결정 + 말풍선) — 줍기 연출·숨김은 `GemLift`만, 처음 자리로면 돌아옴. 나눌 수 없으면(생성기 바뀜) 예전처럼 통째 | `test_fp_gem_collect` 2(실제 실행 · 그려진 색) · `test_board_presenter`(줍기·sync_to = 둥지 보임 · GemLift 숨김) · `test_visual_asset_keys`(몸통 = 대표 생성기 메시를 나눈 것) |
+| CR-FH-2(추가 지시 2) | — | ko `core.ui.reward.next` 「다음 단계」 → **「다음으로」**(「다음 스테이지」 = 7자 > 버튼 ko 6자 — UX-A07 실패 확인 `uxa07` → Q-FP1) · `reward_star_blocks`·`reward_star_both` "…이하" → "…까지" · 미션 도전 "블록 {n}개 이하로" → "블록 {n}개까지 써서"(같은 §9.4 까닭) | UX-A07 `test_puzzle_translation_keys` · `test_text_limits` 통과 |
+| CR-FH-7 = RB-08(추가 지시 2) | 위 RB-08 행 | 위와 같음 + 시험에 실제 Enter(「나중에」 = 닫기) | `test_rb08_locked_offer_focuses_later_and_tab_moves` |
 | N-FP07(새로 찾음) | CR-FP3 확인 중 진단(`ap_run.sh` — p3_shell 대본에 카드 걸음을 임시로 넣음): 견본 engine_lab s01 새 저장 = 처음 보는 블록 **여섯**(블록마다 설명) → Compact 1280×720 「알았어!」 (500, **983**) 280×88 — 화면 밖(마우스로 못 닫음) · `test_puzzle_overlays_fit` 새 꼴 `new_block_six` 37줄 | 새 블록 카드: 블록 그림 = 줄 흐름(HFlow) · 몸통(블록·문장)만 세로로 넘김(화면 높이에 맞춤) · 「알았어!」 늘 보임 | `test_puzzle_overlays_fit`(창 2 × 언어 3 × 글자 2 — 120 판정) · 대본 다시 = `DONE plan=p3_shell steps=11/11` |
 | N-FP01(새로 찾음) | 진단(커밋 안 함): s02 t3(구멍 = 「앞으로 가기」 타일 · 기다림 = 실행 시작)에서 실행 단추 실제 클릭 → 단계 그대로(어둠 밑) — 「건너뛰기」 말고 길 없음(키보드도 Tab 제한 뒤 같은 덫) | TutorialDirector `ACTION_TARGETS`(블록 넣기 → 팔레트 · 실행 시작·끝·성공 → 실행 단추): 구멍 밖이면 코치가 작은 구멍(흰 테두리, 빛 없음)으로 밝히고 누를 수 있게 — 어둠 조각 = 화면에서 구멍들을 뺀 가로 띠(구멍 하나면 전과 같은 4조각) · Tab 사슬에도 | `test_s02_t3_run_button_stays_pressable_for_run_started_step` |
 
@@ -70,7 +70,7 @@
 
 ## 4. 변이 표 (R-β `muts.json` old → new를 지금 코드에 같은 바이트·같은 뜻으로 — 한 번에 하나, 해당 suite 묶음 뒤 원래 바이트로)
 
-지금 코드 = `4d55973`(D-088·N-FP07까지). 도구 `build/scratch/p4fp/{mut.py,runmut.sh}`(R-β 원본 old/new 바이트 — 지금 코드에서 old가 정확히 한 번). suite 묶음 =
+지금 코드 = `4d55973`(추가 지시 2·N-FP07까지). 도구 `build/scratch/p4fp/{mut.py,runmut.sh}`(R-β 원본 old/new 바이트 — 지금 코드에서 old가 정확히 한 번). suite 묶음 =
 `test_fp_coach_keyboard` · `test_fp_reward_flow` · `test_reward_screen` · `test_mission_panel` · `test_coach_tutorial`(46 testcase — 변이 없으면 `46 | 0`).
 변이마다 넣은 뒤 그 묶음을 돌리고 원래 바이트로 되돌림(끝에 `git status` 깨끗). **11/11 잡힘.**
 
@@ -90,7 +90,7 @@
 
 - R-β 기준 줄(a6f300a)과 다른 곳: 보상 133 → 141 · 623 → 651 · 375 → 403 · 306 → 334 · 486 → 514 · 398 → 426, 미션 238 → 277 · 355 → 394 · 232 → 271,
   코치 79 → 119 · 251 → 473(P4-I2 고침 + 이번 단계 코드가 앞에 들어옴 — 바이트는 같음).
-- 첫 회(D-088 전, `m1`·`m2`)도 같은 11/11. R18 첫 회는 시험이 표본마다 단언해 실패 줄이 쌓여 로그가 수백 MB — 단언을 한 번으로 고침(`ad4c2e3`, 잡는 뜻 같음).
+- 첫 회(추가 지시 2 전, `m1`·`m2`)도 같은 11/11. R18 첫 회는 시험이 표본마다 단언해 실패 줄이 쌓여 로그가 수백 MB — 단언을 한 번으로 고침(`ad4c2e3`, 잡는 뜻 같음).
 
 ## 5. 실제로 돌린 명령과 결과
 
@@ -103,10 +103,12 @@
 | RB-03 뒤따름 | `rt.sh broad1` = unit·integration·module·scenario·performance 전부(코치 고친 뒤) | `1413 test cases \| 4 errors \| 39 failures` — 실패 시험 9(§2.1) |
 | 보상·미션 재현 | `repro_reward`(옛 보상 화면·옛 퍼즐 화면 타이머) · `repro_mp`(옛 미션 패널) | `8 \| 2 errors \| 4 failures`(RB-10 · N-FP03 · CR-I1-1 둘) · `8 \| 2 failures`(RB-08) |
 | 고친 뒤 | `fix_reward3` · `fix_all1/2` = `test_fp_*` + 보상·미션·코치 + `test_puzzle_{layout,screen_controls}` + `tests/integration/coding` | `8 \| 0` · `73 \| 0`(CR_I1_1 A=2975 B=2975) |
-| D-088 재현·고침 | `repro_gem` → `fix_gem4`(+ `tests/unit/presentation/{puzzle,procedural}` · `tests/performance`) · `uxa07`(「다음 스테이지」) → `uxa07b` · `mp2` | `2 \| 6 failures` → `49 \| 0` · `ko core.ui.reward.next 7 chars > 6` → `24 \| 0` · `8 \| 0` |
+| 추가 지시 2 재현·고침 | `repro_gem` → `fix_gem4`(+ `tests/unit/presentation/{puzzle,procedural}` · `tests/performance`) · `uxa07`(「다음 스테이지」) → `uxa07b` · `mp2` | `2 \| 6 failures` → `49 \| 0` · `ko core.ui.reward.next 7 chars > 6` → `24 \| 0` · `8 \| 0` |
 | N-FP07 | `nbc_repro` → `nbc_fix`(+ 코치 둘) · `ap_run.sh`(p3_shell 직접 — 임시 카드 걸음) | `1 \| 1 failures`(37줄) → `19 \| 0` · `DONE plan=p3_shell steps=11/11 findings=0` |
 | FT 요청 검증 | `ft2`(병합 main 그대로) · `ft3`(CR-FP2·3 임시 적용 — 되돌림) | `21 \| 5 failures`(H05 · p3_shell) · H05 통과 + p3_shell은 N-FP07 고친 뒤 위 직접 실행으로 통과 |
 | 변이 | `runmut.sh final R08 … R30`(지금 코드 `4d55973`) | 11/11 잡힘(§4) |
+| **CI** | `tools/ci/run_ci.sh --phase 4`(깨끗한 트리 `ec4b27b`) | run **`20261208T171306Z-ec4b27b-3tjb`** · `CI_VERDICT RESULT: FAIL failed_checks=3` = V2·V5(C6 실패 시험 2 — **둘 다 FT 소유, RB-03 뒤 본 기록 준비 대기: CR-FP2 `test_uxh_check` H05 · CR-FP3 `test_auto_p4_01` p3_shell — 두 요청 모두 위에서 검증**) · R3 `not_executed=9 failed=0`(창 모드 9뿐) · C6 `1458 test cases \| 0 errors \| 5 failures`(그 둘) · `required_tests.json` failed 0 · missing 0 · C6 `PENDING` 0 · PI·L1·T1·M3·M6·S1 등 PASS · R4 656 |
+| 문서 | R1 `run_all.py` · R2 `run_all.py` | 0(`R1 ALL PASS` 192) · 0(추적 파일 바뀜 없음) — 처음 R1이 아직 BRIEF에 없는 결정 번호를 잡아 메모 문구를 "추가 지시 2"로 |
 | LK-T02 예열 없이 | 임시 사본(커밋 안 함 — 예열 줄만 지우고 앞에 "성공 직후 셸 닫기" 시험) | 새 코드: `8 \| 0` · `LK_T02 objects=[3710 × 10]` / 옛 코드도 이 순서에선 통과(`3711 × 10` — 타이머가 측정 전에 풀림: 흔들림은 CI 순서·부하에 기댐) → 결정적 재현은 위 A/B 시험. **예열(`_warm_up`)은 이제 지울 수 있다** → CR-FP4(FT) |
 
 ## 6. 변경 요청 · 결정 요청
