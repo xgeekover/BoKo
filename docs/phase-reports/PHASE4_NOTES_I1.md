@@ -1,8 +1,9 @@
 # Phase 4 메모 — P4-I1 단계 4-1 통합 수정 (단계 3 병합 뒤 main을 녹색으로) (작업자 메모, 정본 아님)
 
-> **병합 가능 지점 = `45db9f5`**(main b17cdff 병합 뒤) — run `20261208T132141Z-45db9f5-az2h`(`--phase 4`, 깨끗한 트리): C6 `1385 test cases | 0 errors |
-> 0 failures | 0 orphans` · `required_tests.json` failed = [] · C6 로그 `PENDING` 0 · V·M1~M7·S1·L1·T1·PI·R2·R4·R5·G1 PASS · R1 missing 3(IT-LO-02 · SCN-04 · SCN-05 =
-> P4-I2 몫 — MT-080·MT-188은 실행·통과) · R3 not_executed 9(창 모드)뿐 → **끝 조건 충족**. 그 뒤 커밋 = LK-T02 측정 전 예열(D — §4) + 이 메모(끝 실행 §7).
+> **병합 가능 지점 = `8e8b5a1`**(main b17cdff 병합 뒤 — 묶음 A~E · CR 전부) — 끝 run **`20261208T133511Z-8e8b5a1-skg5`**(`--phase 4`, 깨끗한 트리): C6 `1385 test cases |
+> 0 errors | 0 failures | 0 orphans` · `required_tests.json` failed = [] · C6 로그 `PENDING` 0 · V·M1~M7·S1·L1·T1·PI·R2·R4·R5·G1 PASS · R1 missing 3(IT-LO-02 · SCN-04 · SCN-05 =
+> P4-I2 몫 — MT-080·MT-188은 실행·통과) · R3 not_executed 9(창 모드)뿐 → **끝 조건 충족**. 그 앞 `45db9f5`(D 예열 전)도 같은 판정(run `20261208T132141Z-45db9f5-az2h`).
+> 이 뒤 커밋은 이 메모 줄뿐. 창 모드 = 화면 잠김 → 창 실행 대기.
 
 > 지시: Queen → P4-I1(2026-12-08) + 도중 Queen 알림(main b17cdff 병합 · **CR-K8** 추가). 읽은 것: `PHASE4_STEP4_BRIEF.md` §1 전체 · `PHASE4_STEP2_BRIEF.md` §2·§3 ·
 > `docs/_shared/BRIEF.md` D-084(D-071~D-083 훑음) · `PHASE4_NOTES_U.md` §4·§6·§9·§10 · `PHASE4_NOTES_G.md`(N-G08·N-G10 · `tests/support/p4_shell.gd`) ·
@@ -117,7 +118,10 @@ P4-C `check_module_texts.py` RULES 값 그대로(W1·견본 W2 모두 이 값으
 
 ### 7.1 끝 CI
 
-(아래 줄에 적는다)
+- `tools/ci/run_ci.sh --phase 4`(커밋 `8e8b5a1`, 깨끗한 트리) → run **`20261208T133511Z-8e8b5a1-skg5`** — `CI_VERDICT RESULT: FAIL failed_checks=2` = R1 `required=645
+  missing=3`(IT-LO-02 · SCN-04 · SCN-05 — P4-I2) · R3 `not_executed=9 failed=0`(창 모드 9)뿐. C6 `1385 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`
+  (629.8 s) · `PENDING` 0 · `LK_T02 nodes=[528 ×10] objects=[10357 ×10]` · V3 `CHECK files=578 errors=0` · L1 `violations=0 files=661` · M3·M6 `stages_solved=12 checks=157` ·
+  S1 · T1 · PI · R2 · R4(656) · R5 · G1 `dirty=False` PASS. **끝 조건 모두 충족.**
 
 ## 8. 변경 요청 · Queen 결정 요청
 
