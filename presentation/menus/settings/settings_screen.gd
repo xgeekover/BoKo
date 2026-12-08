@@ -247,6 +247,7 @@ func _build_sound() -> Control:
 		var name_label: Label = UiBuild.label("core.settings.audio." + k, &"BodyLabel")
 		name_label.custom_minimum_size = Vector2(200.0, 64.0)
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (P4-I2 uxfix 6) 긴 이름(xx·큰 글자)은 200 칸에서 줄바꿈 — 줄이 화면 밖으로 밀리지 않게
 		row.add_child(name_label)
 		var s := HSlider.new()
 		s.name = "Slider_" + k
@@ -296,7 +297,10 @@ func _build_display() -> Control:
 
 func _build_language() -> Control:
 	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	# (P4-I2 uxfix 6) 카드 줄은 넘치면 다음 줄로(HFlow — 좁은 Compact·긴 탭 이름에서 오른쪽으로 넘치지 않게), 설명은 쪽 폭에서 줄바꿈
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_L)
 	for loc: String in LOCALES:
 		var card: Button = UiBuild.button("core.settings.language." + loc, &"SecondaryButton", CARD_SIZE)
 		card.name = "Locale_" + loc
@@ -304,7 +308,7 @@ func _build_language() -> Control:
 		row.add_child(card)
 		_cards[loc] = card
 	v.add_child(row)
-	var desc: Label = UiBuild.wrap_label("core.settings.language.desc", &"CaptionLabel", 2.0 * CARD_SIZE.x)
+	var desc: Label = UiBuild.wrap_label("core.settings.language.desc", &"CaptionLabel")
 	v.add_child(desc)
 	return v
 

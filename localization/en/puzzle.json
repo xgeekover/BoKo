@@ -17,7 +17,7 @@
     "core.ui.speed.fast": "Fast",
     "core.ui.hint": "Hint",
     "core.ui.status.ready": "Ready",
-    "core.ui.status.need_blocks": "Put in some blocks first",
+    "core.ui.status.need_blocks": "Add blocks first",
     "core.ui.status.running": "Running · step {n}",
     "core.ui.status.stepping": "Step by step · {n}",
     "core.ui.status.stopped": "Stopped",

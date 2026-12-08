@@ -185,7 +185,7 @@ func _build() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(col)
 	col.add_child(_title_row())
-	col.add_child(_stars_row(float(STAR_PX[mode])))
+	col.add_child(_stars_row(float(STAR_PX[mode]), card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL))   # ModalPanel 좌우 여백 = GAP_XL
 	var stats: Control = _stats_line()
 	if stats != null:
 		col.add_child(stats)
@@ -220,9 +220,11 @@ func _title_row() -> Control:
 	return row
 
 
-## 별 3칸 + 칸마다 기준 문장(채워진 별 = 칠한 별 모양, 빈 별 = 테두리만 — 색만으로 가르지 않는다)
-func _stars_row(px: float) -> Control:
+## 별 3칸 + 칸마다 기준 문장(채워진 별 = 칠한 별 모양, 빈 별 = 테두리만 — 색만으로 가르지 않는다).
+## (P4-I2 결함 D4) 기준 문장은 칸 폭(카드 안 폭 − 칸 사이 2개 ÷ 3)에서 줄바꿈 — 큰 글자·긴 번역에서도 별 줄이 카드(화면)보다 넓어지지 않는다
+func _stars_row(px: float, inner_w: float) -> Control:
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_XL)
+	var col_w: float = floorf(maxf(px, (inner_w - 2.0 * float(UiTokens.GAP_XL)) / 3.0))
 	row.name = "Stars"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var criteria: Array[Dictionary] = star_criteria(_stage)
@@ -243,6 +245,8 @@ func _stars_row(px: float) -> Control:
 		var lab: LocText = UiBuild.loc_text(String(c["key"]), c["args"] as Dictionary, &"CaptionLabel")
 		lab.name = "Criterion"
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lab.custom_minimum_size.x = col_w
 		col.add_child(lab)
 		keys.append(String(c["key"]))
 		row.add_child(col)

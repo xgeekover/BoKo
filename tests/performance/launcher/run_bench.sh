@@ -25,8 +25,8 @@
 #   그 저장소의 git에서 커밋·dirty를 읽어 넘긴다. --commit·--dirty를 주면 그 값이 이긴다(출처 "args"). 아무것도 없으면 결과에 "unknown"(false로 적지 않음).
 #
 # 사용:
-#   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full]
-#       [--bench BENCH-02 --rep 1 --measurement real_use] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
+#   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full|p4]
+#       [--bench BENCH-02(BENCH-00|01|02|05|09) --rep 1 --measurement real_use] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
@@ -37,6 +37,8 @@
 #     --load-override <값>(load average 대신) · --mc2-metric cpu|load(MC-2 지표를 OS 대신 이것으로 — Linux 경로를 macOS에서 시험)
 #   · 에디터 바이너리 + --project = 참고값(판정에 쓰지 않음 — §2.2). 판정용 = 벤치 빌드(실행 파일 + 같은 이름 .pck + override.cfg —
 #     build_windows_bench.sh가 만든다. 공식 릴리스 템플릿은 --main-pack·--path·명령줄 씬 경로를 거부한다).
+#   · --plan p4(P4-I2 — §7.1 BENCH-05 W1 축약 · §8 PT-01 "각 5회, 실행마다 새 프로세스") = BENCH-05 × 5(실행 이름 조각 `transition`,
+#     외부 시간 제한 기본 600 s — §7.1 바퀴당 600 s, --timeout을 주면 그 값). 결과 transitions[] → python3 -I tools/performance/judge_perf.py pt01 <세션>
 #   · --plan full = (BENCH-00 · BENCH-02 허브(실제 장면) · BENCH-01 · BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회(§3.2·PT-06 ①),
 #     quick = BENCH-00·BENCH-02 허브·BENCH-01 각 1회(반복 수 미달 — 요약이 표시). 실행 사이 10 s 쉼(MC-4). 허브 = HUB_SCENE(아래 — P2-D).
 #     품질·창·배율 스윕·냉/온까지 도는 측정 행렬 = run_matrix.sh(P3 퍼즐·PT-AB 행렬 = run_matrix.sh --plan p3).
@@ -48,6 +50,7 @@
 set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
 DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --resolution 1920x1080"; TIMEOUT=120; COMMIT=""; DIRTY=""
+TIMEOUT_SET=0; TRANSITION_TIMEOUT=600
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
 LAYOUT=""; PMODE=""
 CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
@@ -67,7 +70,7 @@ while [ $# -gt 0 ]; do
     --device-id) DEVICE_ID="$2"; shift 2 ;;
     --device-class) DEVICE_CLASS="$2"; shift 2 ;;
     --window-args) WINDOW_ARGS="$2"; shift 2 ;;
-    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --timeout) TIMEOUT="$2"; TIMEOUT_SET=1; shift 2 ;;
     --window-s) WINDOW_S="$2"; shift 2 ;;
     --warmup-s) WARMUP_S="$2"; shift 2 ;;
     --commit) COMMIT="$2"; shift 2 ;;
@@ -88,7 +91,7 @@ while [ $# -gt 0 ]; do
     --load-override) LOAD_OVERRIDE="$2"; shift 2 ;;
     --cpu-override) CPU_OVERRIDE="$2"; shift 2 ;;
     --mc2-metric) MC2_METRIC="$2"; shift 2 ;;
-    *) echo "usage: run_bench.sh --exe BIN [--project DIR] [--plan quick|full] [--bench ID --rep N --measurement M] ... | --check-conditions" >&2
+    *) echo "usage: run_bench.sh --exe BIN [--project DIR] [--plan quick|full|p4] [--bench ID --rep N --measurement M] ... | --check-conditions" >&2
        exit 2 ;;
   esac
 done
@@ -237,6 +240,9 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   local kind=""
   [ -n "$scene" ] && kind="hub"
   if [ "$bench" = "BENCH-09" ] || [ "$scene" = "$PUZZLE_SCENE" ]; then kind="puzzle${LAYOUT:-A}_${PMODE:-run}"; fi
+  [ "$bench" = "BENCH-05" ] && kind="transition"   # W1 축약 전환 대본(늘 bench_transition.tscn — --scene 무시)
+  local tmo="$TIMEOUT"
+  [ "$bench" = "BENCH-05" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$TRANSITION_TIMEOUT"
   local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
   local dir="$SESSION/$run_id"
   mkdir -p "$dir"
@@ -294,14 +300,14 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
       prev_c="$c"; prev_t="$t"
     fi
     echo "$t,$(gpu_util),system" >> "$dir/gpu_util.csv"   # macOS ioreg·Linux gpu_busy_percent = 장치 전체 값
-    if awk -v t="$t" -v lim="$TIMEOUT" 'BEGIN { exit !(t > lim) }'; then
+    if awk -v t="$t" -v lim="$tmo" 'BEGIN { exit !(t > lim) }'; then
       timed_out=1; kill -9 "$pid" 2>/dev/null; break
     fi
     sleep 1
   done
   wait "$pid" 2>/dev/null
   local code=$?
-  [ $timed_out -eq 1 ] && printf '{ "result": "TIMEOUT", "timeout_s": %s }\n' "$TIMEOUT" > "$dir/timeout.json"
+  [ $timed_out -eq 1 ] && printf '{ "result": "TIMEOUT", "timeout_s": %s }\n' "$tmo" > "$dir/timeout.json"
   local line
   line="$(grep '^BOKO_BENCH RESULT:' "$dir/stdout.log" | tail -n 1)"
   echo "$bench$kind	$rep	$meas	exit=$code	timeout=$timed_out	mc2=$mc2	${line:-no result line}" | tee -a "$SESSION/summary.txt"
@@ -314,6 +320,8 @@ else
   steps=()
   if [ "$PLAN" = "quick" ]; then
     steps+=("BENCH-00 1 real_use -" "BENCH-02 1 real_use $HUB_SCENE" "BENCH-01 1 real_use -")
+  elif [ "$PLAN" = "p4" ]; then
+    for r in 1 2 3 4 5; do steps+=("BENCH-05 $r real_use -"); done
   else
     for r in 1 2 3 4 5; do steps+=("BENCH-00 $r real_use -" "BENCH-02 $r real_use $HUB_SCENE" "BENCH-01 $r real_use -" "BENCH-02 $r real_use -"); done
     for r in 1 2 3; do steps+=("BENCH-02 $r headroom $HUB_SCENE"); done

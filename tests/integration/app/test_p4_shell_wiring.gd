@@ -105,3 +105,33 @@ func test_puzzle_pause_has_no_respawn() -> void:
 	assert_object(menu.find_child("Respawn", true, false)).is_null()
 	_p.game().set_overlay(GameState.Overlay.PAUSED, false)
 	await _p.sh.frames(2)
+
+
+# ------------------------------------------------------------------------------------------------ P4-I2 N-I2-01 · N-I2-02
+## 실제 셸(UIManager 모달): W1 허브에서 루미에게 말 걸기(상호작용 의도) → 수락 대사 「다음」 끝까지 → **미션 패널이 열린 채 남는다**.
+## (고치기 전: 대화가 finished를 먼저 알리고 그 뒤 자기 모달을 닫아, 허브가 finished 안에서 연 미션 패널까지 함께 닫혔다 — N-I2-02.)
+## 도착 자리(미션 끝 앵커 = 마커 앞 ANCHOR_STAND_OFF)에서 바로 그 NPC가 상호작용 대상이 된다(N-I2-01 — 1.6 m = 한계와 같아 안 잡혔다).
+func test_npc_intro_dialogue_leaves_the_mission_panel_open() -> void:
+	await _open_entered()
+	assert_bool(await _p.enter_world(P4Shell.W1, &"NpcLumi")).override_failure_message(str(_p.transitions)).is_true()
+	await _p.sh.frames(3)
+	var hub: WorldHubController = _p.hub()
+	assert_str(String(hub.get_busy())).is_equal("")
+	var player: PlayerController = hub.get_player()
+	for i: int in range(6):
+		await get_tree().physics_frame
+	assert_str(String(player.get_focus_target_id())).is_equal("adventure_island.npc_lumi")
+	assert_bool(_p.sh.input().trigger(&"interact")).is_true()
+	await _p.sh.frames(2)
+	assert_str(String(_p.sh.ui().top_screen_id())).is_equal("dialogue")
+	var box: DialogueBox = _p.sh.ui().get_top_screen() as DialogueBox
+	var guard: int = 0
+	while is_instance_valid(box) and box.is_inside_tree() and guard < 20:
+		box.get_next_button().pressed.emit()
+		await _p.sh.frames(2)
+		guard += 1
+	await _p.sh.frames(3)
+	assert_array(Array(_p.sh.ui().get_stack_ids())).is_equal(["explore_hud", "mission_panel"])
+	var shown: Dictionary = (_p.sh.ui().get_top_screen() as MissionPanel).get_shown()
+	assert_str(String(shown.get("mission_id", ""))).is_equal("adventure_island.m01")
+	assert_bool(bool(shown.get("start_enabled", false))).is_true()

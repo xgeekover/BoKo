@@ -234,7 +234,7 @@ BoKo 성능 측정용 프로그램 (Windows)
 
 1. 이 폴더 안의 run_bench.cmd 를 두 번 클릭하세요.
    ("Windows의 PC 보호" 창이 뜨면: "추가 정보" → "실행")
-2. 약 75분 동안 화면이 여러 번 바뀝니다(섬 장면과 블록 코딩 화면 — 컴퓨터가 바쁘면 조용해질 때까지 더 기다려요). 마우스와 키보드를 만지지 말고 기다려 주세요.
+2. 약 80분 동안 화면이 여러 번 바뀝니다(섬 장면과 블록 코딩 화면, 마지막에는 지도 → 섬 → 퍼즐 → 섬으로 오가는 장면 — 컴퓨터가 바쁘면 조용해질 때까지 더 기다려요). 마우스와 키보드를 만지지 말고 기다려 주세요.
    BoKo 게임이 켜져 있으면 먼저 닫아 주세요.
 3. 끝나면 검은 창에 "끝났어요!"와 파일 이름이 나옵니다.
    results 폴더 안의 BoKo_bench_results_....zip 파일 하나를 개발자에게 보내 주세요.
@@ -298,6 +298,7 @@ step_macos_local() {
   say "macos-local: build/macos_bench_local/BoKo_bench ($(size_of "$MAC_DIR/BoKo_bench") bytes) + BoKo_bench.pck ($(size_of "$MAC_DIR/BoKo_bench.pck") bytes)"
   say "macos-local: build_info.json commit=$(sed -n 's/.*"git_commit": "\([^"]*\)".*/\1/p' "$MAC_DIR/build_info.json") dirty=$(sed -n 's/.*"git_dirty": \([a-z]*\),.*/\1/p' "$MAC_DIR/build_info.json")"
   say "macos-local: run e.g. build/macos_bench_local/run_matrix.sh --exe build/macos_bench_local/BoKo_bench --device-id M4-DEV --device-class ref_dev"
+  say "macos-local: W1 short transition cycle (BENCH-05 x5, P4): add --plan p4 — then python3 -I tools/performance/judge_perf.py pt01 <session>"
 }
 
 # 시험·점검용: --out-dir의 벤치 빌드 파일을 적은 build_info.json만(템플릿 필요 없음)

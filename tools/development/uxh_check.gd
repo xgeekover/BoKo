@@ -7,7 +7,8 @@ extends RefCounted
 ##       → 자리)마다 화면별 사각형을 모아 ① 화면끼리 자리(왼쪽 위, 논리 px)가 POS_TOL보다 어긋나면 ② 그 자리 구역(화면 위 띠의 왼쪽·오른쪽 끝)
 ##       밖이면 문제(`position_problems` · `slot_region_problems`)
 ##   H05 §6.14 피드백 행마다 시각 반응: 행 = (행동 전 · 뒤) 시각 서명(보이는 CanvasItem의 보임·사각형·색 조절·크기·글) 차이 + 그 사이 다시 그린
-##       노드(`DrawWatch` — 직접 그리는 모양 변화). 둘 다 없으면 문제(`feedback_problems`)
+##       노드(`DrawWatch` — 직접 그리는 모양 변화). 둘 다 없으면 문제(`feedback_problems`). (P4-I2 — 실제 W1 실행) 3D 반응은 `visual_signature_3d`,
+##       행동 없이도 바뀌는 것(깜빡임·도는 동전·앞 행 연출)은 `reaction`으로 뺀다. DrawWatch는 관찰 나무의 뿌리 자신도 본다.
 ##   H07 회색조에서 구분: 무리(성공/실패 · 잠김/열림 · 블록 범주)마다 쌍의 회색조 밝기 차(CIE L*)가 GRAY_DL_MIN 미만이면 **색 말고 다른 표지**
 ##       (아이콘·모양·글 — UX-R21)가 서로 달라야 한다. 둘 다 없으면 문제(`grayscale_problems`)
 ##   H10 외부 링크·결제·계정·광고·압박 장치 0: 화면 문자열(번역된 글·툴팁)에 URL·결제·광고·계정·압박 낱말 · 노드에 LinkButton·[url] 태그(`text_problems`·
@@ -127,6 +128,30 @@ static func visual_signature(root: Node) -> Dictionary:
 	return out
 
 
+## (P4-I2 — 실제 W1 실행) 3D 시각 서명: 보이는 Node3D마다 [전역 변환, 보임] + 있으면 투명도·파티클 방출·글(Label3D) — 경로 → 값.
+## §6.14의 3D 반응(처음 자리로 = 보코 순간 이동 + 연기, 구름 발판 부풀기·흩어지기)은 캔버스 서명(visual_signature)에 잡히지 않는다(SubViewport 그림은
+## 같은 텍스처 객체). 숨은 노드는 넣지 않는다(새로 보이거나 사라지면 차이로 잡힌다)
+static func visual_signature_3d(root: Node) -> Dictionary:
+	var out: Dictionary = {}
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch: Node in n.get_children():
+			stack.append(ch)
+		if not n is Node3D:
+			continue
+		var n3: Node3D = n
+		if not n3.is_visible_in_tree():
+			continue
+		var parts: Array = [str(n3.global_transform)]
+		for prop: StringName in [&"transparency", &"emitting", &"text", &"modulate"]:
+			var v: Variant = n3.get(prop)
+			if v != null:
+				parts.append(str(v))
+		out[String(root.get_path_to(n))] = "|".join(parts)
+	return out
+
+
 ## 두 서명의 차이(바뀐·새로 보인·사라진 경로)
 static func visual_changes(before: Dictionary, after: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -139,6 +164,24 @@ static func visual_changes(before: Dictionary, after: Dictionary) -> PackedStrin
 		if not after.has(k2):
 			out.append("-" + String(k2))
 	return out
+
+
+## (P4-I2 — 실제 W1 실행) 행동의 반응에서 **행동 없이도 바뀌는 것**을 뺀다: 같은 나무를 같은 프레임 동안 행동 없이 지켜본 idle(깜빡이는 커서·도는 동전·
+## 앞 행의 남은 연출)에서 바뀐 경로·다시 그린 노드는 반응으로 세지 않는다. idle·act = {changes: PackedStringArray("+경로"·"~경로"·"-경로"),
+## drawn: Array(다시 그린 인스턴스 ID)} → {changes, redrawn(int), drawn}(행동에만 있는 것) — feedback_problems에 그대로 넣는다
+static func reaction(idle: Dictionary, act: Dictionary) -> Dictionary:
+	var noisy: Dictionary = {}
+	for c: String in (idle.get("changes", PackedStringArray()) as PackedStringArray):
+		noisy[c.substr(1)] = true
+	var changes := PackedStringArray()
+	for c2: String in (act.get("changes", PackedStringArray()) as PackedStringArray):
+		if not noisy.has(c2.substr(1)):
+			changes.append(c2)
+	var idle_drawn: Dictionary = {}
+	for id: Variant in (idle.get("drawn", []) as Array):
+		idle_drawn[id] = true
+	var drawn: Array = (act.get("drawn", []) as Array).filter(func(id2: Variant) -> bool: return not idle_drawn.has(id2))
+	return {"changes": changes, "redrawn": drawn.size(), "drawn": drawn}
 
 
 ## 행마다 {row, changes(PackedStringArray), redrawn(int)} → 둘 다 없는 행 줄
@@ -159,7 +202,10 @@ class DrawWatch:
 
 	func start(root: Node) -> void:
 		stop()
-		for n: Node in root.find_children("*", "CanvasItem", true, false):
+		var nodes: Array[Node] = root.find_children("*", "CanvasItem", true, false)
+		if root is CanvasItem:
+			nodes.push_front(root)                 # (P4-I2) 관찰 나무의 뿌리 자신도(단추 하나를 관찰하면 그 단추의 눌림·올림 그림이 뿌리의 다시 그림)
+		for n: Node in nodes:
 			var ci: CanvasItem = n
 			if ci.is_visible_in_tree():
 				var cb := _on_draw.bind(ci.get_instance_id())
@@ -169,6 +215,10 @@ class DrawWatch:
 
 	func _on_draw(id: int) -> void:
 		_drawn[id] = true
+
+	## 마지막 관찰 동안 다시 그린 CanvasItem 인스턴스 ID(stop 뒤에도 남는다 — 다음 start가 비운다)
+	func drawn_ids() -> Array:
+		return _drawn.keys()
 
 	func stop() -> int:
 		for ci: CanvasItem in _items:

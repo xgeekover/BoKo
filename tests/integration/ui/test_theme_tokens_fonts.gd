@@ -5,8 +5,9 @@ extends GdUnitTestSuite
 ##   없는 토큰(danger·고대비 — P4가 더한다)은 UI_UX_SPEC §7.1 표의 값(이 파일 사본) — 코드에 생기면 저절로 코드 값을 잰다.
 ##   블록 9색 = **코드 값** `BlockStyles`(presentation/ui/theme/block_styles.gd — P3-J CR-F2, Queen D-061): 글자 대비·ΔE를 코드 값으로 재고,
 ##   정본 §7.2 표(SPEC_BLOCKS 사본)와 다르면 실패(정본 ↔ 코드 어긋남을 잡는다). 글자 크기·글꼴 = 실제 테마(ThemeFactory.build/fonts — UIManager가 거는 것과 같은 함수). 카탈로그 = CoreDataPort가 아는
-##   모든 로케일·파일 + 의사 로케일 xx(P3 새 카탈로그 coding·editor·puzzle도 생기면 자동 포함).
-## **실물**: ThemeFactory·UiTokens·동봉 글꼴·Core 카탈로그·셸(UX-A04 화면 순회 — ShellFixture, 대역 TestServices). **대역** 없음(UX-A05·A11).
+##   모든 로케일·파일 + 의사 로케일 xx(P3 새 카탈로그 coding·editor·puzzle도 생기면 자동 포함) + (P4-I2 — E-9, UX-A11) 모듈 문장 res://modules/*/locales.
+## **실물**: ThemeFactory·UiTokens·동봉 글꼴·Core 카탈로그·실제 W1 모듈 문장(ResModuleSource)·셸(UX-A04 화면 순회 — ShellFixture, 대역 TestServices).
+##   **대역** 없음(UX-A05·A11).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
@@ -155,12 +156,60 @@ func test_token_contrast_ratios() -> void:
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
 
 
+## (P4-I2 — PLAN 부록 C E-9) UX-A11이 열거하는 모듈 루트(출시 모듈 — res://modules/*/locales)
+const MODULE_ROOT: String = "res://modules"
+const MODULE_LOCALES: Array[String] = ["ko", "en"]
+
+
+## (P4-I2 — E-9) 모듈 문장 → {"<locale>:<key>": 글}. 모듈 출처의 공개 경로(ResModuleSource 나열·읽기 → JsonCatalogLoader.parse — 부팅·검증기와 같은
+## 파서, 로케일 = 파일 이름, 이름공간 = 모듈 ID). pseudo면 그 모듈 en에서 만든 의사 로케일 xx도(Core xx와 같은 PseudoLocale.build — 퍼즐 배치 시험 UX-A08이
+## 모듈 문장 xx를 그 방법으로 등록해 그린다). 읽지 못한 파일 = "!<경로>" 키 · ko·en 파일이 없는 모듈 = "!<모듈>:no <locale>" 키(부르는 쪽이 실패로 본다)
+static func module_catalog_texts(root: String, pseudo: bool = true) -> Dictionary:
+	var src := ResModuleSource.new(root)
+	var texts: Dictionary = {}
+	for dir: String in src.list_module_dirs():
+		var module_id: String = dir.get_file()
+		var en_messages: Dictionary = {}
+		var seen: Dictionary = {}
+		for path: String in src.list_files(dir.path_join("locales"), PackedStringArray(["json"]), false):
+			var loc: String = path.get_file().get_basename()
+			var read: TextReadResult = src.read_text(path, ModuleValidator.MAX_LOCALE_BYTES)
+			var r: Result = JsonCatalogLoader.parse(read.text, path, loc, module_id) if read.status == &"ok" else null
+			if r == null or not r.ok:
+				texts["!" + path] = ""
+				continue
+			seen[loc] = true
+			var msgs: Dictionary = (r.value as Dictionary)["messages"]
+			for k: Variant in msgs.keys():
+				texts["%s:%s" % [loc, String(k)]] = String(msgs[k])
+				if loc == "en":
+					en_messages[k] = msgs[k]
+		for need: String in MODULE_LOCALES:
+			if not seen.has(need):
+				texts["!%s:no %s" % [module_id, need]] = ""
+		if pseudo:
+			var xx: Dictionary = PseudoLocale.build(en_messages)
+			for k2: Variant in xx.keys():
+				texts["xx:%s" % String(k2)] = String(xx[k2])
+	return texts
+
+
 ## @test-id UX-A11
 ## 글꼴 글자 범위 ⊇ 카탈로그 전체 글자(UI_UX_SPEC §7.4 ② · REQ-UI-903): CoreDataPort의 모든 로케일·카탈로그 + 의사 로케일 xx의 글자를 실제 테마가
 ## 쓰는 글꼴(ThemeFactory.fonts() — 제목 Jua → Pretendard 대체 사슬 · 본문 · 본문 굵게 + 테마에 걸린 모든 글꼴 항목)이 하나도 빠짐없이 그린다.
 ## 시스템 글꼴 대체는 꺼져 있으므로(.import) has_char = 실제로 그려지는 글자.
+## **(P4-I2 — PLAN 부록 C E-9 · Queen D-074: 같은 ID — 요구 확장)** P4부터 **모듈 문장**(`res://modules/*/locales` — 지금 실제 W1 adventure_island
+## ko·en + 그 en의 의사 로케일 xx)도 같은 글꼴로 그려야 한다(module_catalog_texts — 모듈 출처 공개 경로).
 func test_fonts_cover_catalog_glyphs() -> void:
 	var texts: Dictionary = UiCheck.core_catalog_texts(true)
+	var module_texts: Dictionary = module_catalog_texts(MODULE_ROOT, true)
+	var module_keys: int = 0
+	for mk: Variant in module_texts.keys():
+		if not String(mk).begins_with("!"):
+			module_keys += 1
+	assert_int(module_keys).override_failure_message("no module text under %s" % MODULE_ROOT).is_greater(0)
+	var core_chars: int = UiCheck.text_codepoints(texts).size()
+	texts.merge(module_texts)                                     # 키 = "<로케일>:<키>" — 모듈 키는 <module_id>.… 라 Core 키와 겹치지 않는다
 	var unreadable: Array = []
 	for k: Variant in texts.keys():
 		if String(k).begins_with("!"):
@@ -168,6 +217,7 @@ func test_fonts_cover_catalog_glyphs() -> void:
 	assert_array(unreadable).override_failure_message("catalogs that did not parse: %s" % str(unreadable)).is_empty()
 	var chars: Dictionary = UiCheck.text_codepoints(texts)
 	assert_int(chars.size()).override_failure_message("too few catalog glyphs: %d" % chars.size()).is_greater(200)
+	print("UX_A11_GLYPHS core_chars=%d with_modules=%d module_texts=%d root=%s" % [core_chars, chars.size(), module_keys, MODULE_ROOT])
 	var locales: Dictionary = {}
 	for k: Variant in texts.keys():
 		locales[String(k).get_slice(":", 0)] = true

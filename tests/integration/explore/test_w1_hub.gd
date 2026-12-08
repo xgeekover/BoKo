@@ -181,6 +181,11 @@ func test_arrival_anchor_places_boko_in_front_of_the_npc() -> void:
 	assert_float(flat.length()).is_equal_approx(WorldHubController.ANCHOR_STAND_OFF, 0.2)
 	var facing: Vector3 = hub.get_player().get_facing()
 	assert_float(facing.dot(-flat.normalized())).is_greater(0.9)   # 바우 쪽을 본다
+	# 도착 자리에서 바로 말을 걸 수 있다(상호작용 대상 = 바우 — P4-I2 N-I2-01: 거리가 상호작용 한계와 같으면 잡히지 않았다)
+	assert_float(WorldHubController.ANCHOR_STAND_OFF).is_less(PlayerTuning.INTERACT_DISTANCE)
+	for i: int in range(6):
+		await get_tree().physics_frame
+	assert_str(String(hub.get_player().get_focus_target_id())).is_equal("adventure_island.npc_bau")
 
 
 func test_mission_end_return_plays_outro_lines() -> void:

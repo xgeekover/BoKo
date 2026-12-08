@@ -1,7 +1,12 @@
 {
   "format": "boko.perf_budgets",
   "schema_version": 1,
-  "note": "값 = docs/quality/PERFORMANCE_PLAN.md §5.2 자산 폴리곤 예산 표 그대로(추정 — 측정 뒤 그 표와 함께 고친다, REQ-PERF-015). PB-T01이 읽는다. generators = 절차 생성기(presentation/procedural ProceduralAssetLibrary·RigFactory source) → 표의 행. P4-W 허브 명소(지도탑·게시판·정거장·리본·동상·긴 다리·분수·연못·깃대·깃발·광장 바닥·땅 덮개 무더기) = 허브 소품 최대 행 hub_building, 징검돌 = hub_rock",
+  "note": "값 = docs/quality/PERFORMANCE_PLAN.md §5.2 자산 폴리곤 예산 표 그대로(추정 — 측정 뒤 그 표와 함께 고친다, REQ-PERF-015). PB-T01이 읽는다. generators = 절차 생성기(presentation/procedural ProceduralAssetLibrary·RigFactory source) → 표의 행. P4-W 허브 명소(지도탑·게시판·정거장·리본·동상·긴 다리·분수·연못·깃대·깃발·광장 바닥·땅 덮개 무더기) = 허브 소품 최대 행 hub_building, 징검돌 = hub_rock. transitions_ms = PERFORMANCE_PLAN §5.8 전환 예산(RD-LOW 추정 — P2~P6 경고, P7에 기준 기기 측정으로 확정) 그대로 — tools/performance/judge_perf.py가 읽는다(P4-D CR-D2 · Queen D-079 → P4-I)",
+  "transitions_ms": {
+    "world_enter_ms": 3000,
+    "stage_enter_ms": 1500,
+    "stage_exit_ms": 2000
+  },
   "triangles": {
     "boko": 3000,
     "cosmetic_item": 600,

@@ -16,6 +16,9 @@
 #   (실행 중·편집만) × (여유 측정 — Δ 판정 값 · 실사용) — 반복 수 = --reps-ab(기본 5, PT-AB "5회씩"), BENCH-01 여유 측정은 --reps-headroom(3).
 #   창 기본 "1920x1080 1366x768"(PT-AB 절차). 4K·UI 배율 1.5 행은 화면이 그만큼 큰 기기에서만(--windows에 3840x2160 — 화면보다 큰 창은 줄어든다).
 #   기본값 = 4 + 4 × 5 × 2 × 2 × 2 × 2 … 실행 수는 --dry-run이 센다. 방식 B는 비교용 Mock(bench_puzzle.gd 머리 주석).
+# --plan p4(P4-I2 — §7.1 BENCH-05 W1 축약 · §8 PT-01 "각 5회, 실행마다 새 프로세스"): BENCH-05 × --reps-real(기본 5), 첫 창 · low,
+#   실행 이름 조각 `transition`, 외부 시간 제한 기본 600 s(§7.1 바퀴당 — --timeout을 주면 그 값). 판정 = python3 -I tools/performance/judge_perf.py pt01 <세션>
+#   (summarize_bench.py는 BENCH-05 실행을 세지 않는다 — 전환 값은 결과 transitions[]).
 # 출력: <세션>/plan.json(이 계획 — summarize가 읽는다) · conditions_session.txt(세션 시작·이어 쓰기 때 조건 — 부하·Godot 수만) ·
 #   runs/<stamp>/<run_id>/…(run_bench.sh) · home/(실사용·여유 공용 사용자 폴더) · home_cold_rN/(냉시작마다 새 폴더).
 #   요약: python3 -I tools/development/summarize_bench.py <세션> <출력 폴더>
@@ -24,7 +27,7 @@
 #         [--out <세션 폴더>(기본 build/perf/<UTC>_<device_id>)] [--resume <세션 폴더>(이미 결과가 있는 실행은 건너뜀 — 중간에 멈춘 세션 이어 쓰기)]
 #         [--device-id M4-DEV] [--device-class ref_dev] [--windows "1920x1080 1280x720"] [--qualities "low medium high"]
 #         [--reps-real 5] [--reps-headroom 3] [--reps-sweep 3] [--reps-coldwarm 5] [--sweep-scales "0.75 0.5"]
-#         [--plan p2|p3](기본 p2 = 위 ①②③) [--reps-ab 5] [--ab-modes "run edit"] [--ab-measurements "headroom real_use"](p3 — 줄이면
+#         [--plan p2|p3|p4](기본 p2 = 위 ①②③) [--reps-ab 5] [--ab-modes "run edit"] [--ab-measurements "headroom real_use"](p3 — 줄이면
 #         기록에 "설정 축소"로 적는다. 예: M4 참고 측정은 vsync 상한(약 40 FPS) 때문에 실사용 A/B가 의미 없어 --ab-measurements headroom)
 #         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--timeout 120]
 #         [--warmup-s 3] [--window-s 30] [--dry-run](실행 목록만 출력)
@@ -41,7 +44,7 @@ PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
 MPLAN="p2"; REPS_AB=5; WINDOWS_SET=0; QUALITIES_SET=0; AB_MODES="run edit"; AB_MEAS="headroom real_use"
 EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
 REPS_REAL=5; REPS_HEAD=3; REPS_SWEEP=3; REPS_CW=5; SWEEP_SCALES="0.75 0.5"; PAUSE_S=10; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"
-TIMEOUT=120; WARMUP_S=""; WINDOW_S=""; DRY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""
+TIMEOUT=120; WARMUP_S=""; WINDOW_S=""; DRY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; TIMEOUT_SET=0
 CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -68,7 +71,7 @@ while [ $# -gt 0 ]; do
     --load-max) LOAD_MAX="$2"; shift 2 ;;
     --cpu-max-pct) CPU_MAX_PCT="$2"; shift 2 ;;
     --cpu-sample-s) CPU_SAMPLE_S="$2"; shift 2 ;;
-    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --timeout) TIMEOUT="$2"; TIMEOUT_SET=1; shift 2 ;;
     --warmup-s) WARMUP_S="$2"; shift 2 ;;
     --window-s) WINDOW_S="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
@@ -82,7 +85,8 @@ done
 
 # --- 계획(한 줄 = bench|kind|rep|meas|quality|window|tag|scale|home) ---------------------------------------------------
 # kind: hub = 허브 실제 장면 · puzzle<A|B>_<run|edit> = 퍼즐 실제 장면(방식·구간) · - = 대리/빈 장면
-case "$MPLAN" in p2|p3) ;; *) echo "[run_matrix] --plan must be p2 or p3" >&2; exit 2 ;; esac
+case "$MPLAN" in p2|p3|p4) ;; *) echo "[run_matrix] --plan must be p2, p3 or p4" >&2; exit 2 ;; esac
+if [ "$MPLAN" = "p4" ] && [ "$TIMEOUT_SET" = "0" ]; then TIMEOUT=600; fi
 if [ "$MPLAN" = "p3" ]; then
   [ "$WINDOWS_SET" = "1" ] || WINDOWS="1920x1080 1366x768"
   [ "$QUALITIES_SET" = "1" ] || QUALITIES="low medium"
@@ -112,6 +116,13 @@ if [ "$MPLAN" = "p3" ]; then
     r=$((r + 1))
   done
   REPS_CW=0; REPS_REAL_P2=0
+elif [ "$MPLAN" = "p4" ]; then
+  r=1
+  while [ $r -le "$REPS_REAL" ]; do
+    add BENCH-05 transition $r real_use low "$first_window" "$(res_of "$first_window")-low" "" home
+    r=$((r + 1))
+  done
+  REPS_CW=0; REPS_REAL_P2=0
 else
   REPS_REAL_P2=$REPS_REAL
 fi
@@ -134,7 +145,7 @@ while [ $r -le "$REPS_REAL_P2" ]; do
   r=$((r + 1))
 done
 max_h=$REPS_HEAD; [ "$REPS_SWEEP" -gt "$max_h" ] && max_h=$REPS_SWEEP
-[ "$MPLAN" = "p3" ] && max_h=0
+if [ "$MPLAN" = "p3" ] || [ "$MPLAN" = "p4" ]; then max_h=0; fi
 r=1
 while [ $r -le "$max_h" ]; do
   if [ $r -le "$REPS_HEAD" ]; then
@@ -164,6 +175,9 @@ plan_json() {
     printf ' "reps": {"real_use": %s, "headroom": %s, "pt_ab": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_AB"
     printf ' "ab_modes": %s,\n "ab_measurements": %s,\n' "$(json_list "$AB_MODES")" "$(json_list "$AB_MEAS")"
     printf ' "contract": {"real_use": 5, "headroom": 3, "pt_ab": 5},\n'
+  elif [ "$MPLAN" = "p4" ]; then
+    printf ' "reps": {"real_use": %s},\n "bench": "BENCH-05",\n' "$REPS_REAL"
+    printf ' "contract": {"real_use": 5},\n'
   else
     printf ' "reps": {"real_use": %s, "headroom": %s, "sweep": %s, "cold": %s, "warm1": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_SWEEP" "$REPS_CW" "$REPS_CW"
     printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},\n'
@@ -238,6 +252,7 @@ $line
 EOF
   kind=""; scene="-"; layout=""; pmode=""
   [ "$k" = hub ] && kind="hub" && scene="$HUB_SCENE"
+  [ "$k" = transition ] && kind="transition"
   case "$k" in puzzle*) kind="$k"; scene="$PUZZLE_SCENE"; layout="${k:6:1}"; pmode="${k#*_}" ;; esac
   if done_already "$b$kind-r$rp-$m-$t"; then skipped_done=$((skipped_done + 1)); continue; fi
   [ $ran -gt 0 ] && [ "$PAUSE_S" != "0" ] && sleep "$PAUSE_S"

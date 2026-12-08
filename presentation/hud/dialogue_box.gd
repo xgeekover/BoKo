@@ -212,11 +212,13 @@ func _finish(skipped: bool) -> void:
 	if _host != null and is_instance_valid(_host) and _world != null and _npc != null:
 		_host.run_dialogue_finished(_world, _npc)
 		_host.set_dialogue_view(null)
-	finished.emit(skipped)
+	# 먼저 닫고 그다음 알린다(P4-I2 N-I2-02): 받는 쪽(허브)이 finished 안에서 다음 모달(미션 패널)을 열면, 뒤에 부르는
+	# close_modal(대화)이 "그 위에 쌓인 것"까지 닫아 미션 패널이 열리자마자 사라졌다(새 미션 수락 대사 → 패널 없음 — 실제 셸에서만).
 	if _ui != null:
 		_ui.close_modal(SCREEN_ID)
 	elif is_inside_tree():
 		queue_free()
+	finished.emit(skipped)
 
 
 func _refresh_dots() -> void:

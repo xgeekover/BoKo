@@ -1,5 +1,4 @@
 extends GdUnitTestSuite
-## P3 변형 — 원형은 P4
 ## 창 모드 suite(TEST_PLAN §4.1 W1 — `tools/ci/run_ci.sh --windowed`가 실제 창으로 돌린다, XML = build/ci/<run_id>/gdunit_wnd/) — P3-V.
 ## **UX-A03** `test_no_clipping_or_overlap_matrix`(UI_UX_SPEC §11.2 · REQ-UI-020 · TEST-026): 잘림·겹침 0 — 화면 × 해상도 × UI 배율 × 언어 × 글자 크기.
 ## 조합(Queen D-056 C-11 — P3·P4 = P4 부분집합): 창 1280×720 + 16:9(1366×768·1920×1080) + 16:10(1280×800·1920×1200) + 21:9(2560×1080·3440×1440)
@@ -7,17 +6,20 @@ extends GdUnitTestSuite
 ##   × 글자 크기(normal·large — settings accessibility.text_size → UIManager가 ThemeOptions로 테마 교체).
 ##   창: 실제 창을 그 크기로. 화면(모니터)보다 크면 같은 비율로 줄인 창 + UIManager.window_size_override = 목표 크기(배율·레이아웃 모드를 목표
 ##   창으로 계산 — 논리 화면은 목표와 같다, 메모 N-V07). 어느 쪽이었는지 줄로 남긴다.
-## 화면·상태: UIManager 화면 표 전부(screen_tour.gd의 표 열거·상태 표를 그대로 읽어 쓴다 — 그 파일은 고치지 않음) + 퍼즐 화면은 견본 세션으로 8상태
-##   (준비·실행·한 단계·실패·같은 실패 3회·힌트·둘러보기·성공 — test_puzzle_layout.gd의 drive, 화면 공개 API).
+## **원형(P4-I2 — PHASE4_PLAN 부록 B-1 VR-4)**: 화면·상태 = screen_tour.gd의 멈춤 전부 — ① **실제 W1 흐름**(실제 W1 모듈 `res://modules` + 견본 W2 잠김
+##   카드, 공개 흐름 요청만: 월드맵 · 오프닝 컷신 자막 · 탐험 HUD · NPC 대화 · 미션 패널 제안·진행 중·다시 보기 · 허브·퍼즐 일시정지 · 스테이지 선택 ·
+##   새 블록 카드 · **실제 W1 스테이지 s01** 퍼즐(튜토리얼·준비·한 단계·실행·실패·같은 실패 3회·힌트·둘러보기·성공 — 실제 컨트롤러·평가 사슬) · 그 성공의
+##   보상) ② UIManager 화면 표 자동 열거(인수 없이 — 뒤에 생기는 화면도 자동). **상태 먼저**: 멈춤마다 그 안에서 조합 126을 돈다(실제 흐름 상태를 조합마다
+##   다시 만들지 않는다 — 실행 중 멈춤만 조합마다 아직 걷는지 보고 다시 만든다, ScreenTour.ensure). P3 변형의 견본 8×8 세션·화면 공개 API로 그린 상태는 지웠다.
 ## 판정(사각형·글자 — 그림 비교는 P4 기준 그림 48장): ① 보이는 Label·Button이 논리 화면 안(자르는 조상 — 스크롤 — 으로 가려진 부분은 뺀 사각형, P3-H N-H14) ② 버튼끼리 겹침 0 ③ 글자 넘침 0 — 줄바꿈 라벨은
 ##   get_visible_line_count() ≥ get_line_count(), 1줄 잘라 그리기(clip_text) 라벨·버튼은 글 폭 ≤ 칸 폭(AutoFit 판정 포함) ④ 퍼즐 화면은 배치 판정
 ##   (CodingEditorScreen.layout_problems — 제어 바·상단 바 맞춤·오버레이) + 비가림(UX-A08 판정 몸통).
 ## **D-059 ①**: xx × Compact의 제어 바(상태·경고 칩 포함) 넘침 줄만 "사람 확인 요청 — xx 길이 스트레스" 보고 줄(실패 아님, 개수 출력). 나머지는 모두 실패.
-## **변형 실행(TEST_PLAN §5.7)**: 원형 입력 = 화면 19종(UI_UX_SPEC §2.1) × 실제 스테이지, 변형 입력 = 지금 화면 표의 화면·상태 + 견본 퍼즐 상태. 원형 재실행 P4.
 ## 증거 그림: 환경 변수 BOKO_UI_SHOTS_DIR(절대 경로)가 있으면 퍼즐 화면 Regular 1920×1080·Compact 1280×720(ko·자동·normal, 준비·실패)을 그 폴더에
 ##   PNG로 남긴다(저장소 트리를 더럽히지 않게 — 메모에 옮김).
-## **실물**: 실제 창·셸 전부(App.boot·UIManager·화면·테마·글꼴·Core 카탈로그·의사 로케일)·CodingEditorScreen·PuzzleStage. **대역**: TestServices 기본·
-##   RecordingRig·BoardFixtures 견본 스테이지.
+## **실물**: 실제 창·셸 전부(App.boot·SceneManager·UIManager·화면·테마·글꼴·Core 카탈로그·의사 로케일)·실제 W1 모듈·허브·HookHost·오프닝 스크립트·
+##   CodingEditorScreen·PuzzleStage·ExecutionController·평가 사슬·보상. **대역**: TestServices 기본(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink)·
+##   견본 W2(잠김 카드 하나).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
@@ -145,13 +147,17 @@ static func text_overflow(c: Control) -> String:
 	return ""
 
 
-## 퍼즐 화면: 잘림·겹침 + 배치 판정 + 비가림 — D-059 ① 갈래
-func _puzzle_problems(screen: CodingEditorScreen, view: Rect2, where: String, lang: String) -> Array:
+## 퍼즐 화면: 잘림·겹침 + 배치 판정 + 비가림 — D-059 ① 갈래 → {fail: [...], report: [...]}(IT-LO-08도 같은 몸통을 쓴다)
+static func puzzle_problems(screen: CodingEditorScreen, view: Rect2, where: String, lang: String) -> Dictionary:
 	var lines: PackedStringArray = clip_problems(screen, view, where)
 	for p: String in screen.layout_problems():
 		lines.append("%s: %s" % [where, p])
 	lines.append_array(Layout.cover_problems(screen, where))
-	var parts: Dictionary = Layout.split_problems(lines, lang, screen.get_layout_mode())
+	return Layout.split_problems(lines, lang, screen.get_layout_mode())
+
+
+func _puzzle_problems(screen: CodingEditorScreen, view: Rect2, where: String, lang: String) -> Array:
+	var parts: Dictionary = puzzle_problems(screen, view, where, lang)
 	_report_lines.append_array(parts["report"] as Array)
 	return parts["fail"] as Array
 
@@ -169,84 +175,69 @@ func _shot(where: String) -> void:
 
 
 ## @test-id UX-A03
-## 잘림·겹침 0: 화면 표의 모든 화면·상태 + 퍼즐 화면 8상태 × 창 7 × UI 배율 3 × 언어 3 × 글자 크기 2(C-11)
-func test_no_clipping_or_overlap_matrix() -> void:
+## 잘림·겹침 0: 멈춤 전부(실제 W1 흐름 + 화면 표) × 창 7 × UI 배율 3 × 언어 3 × 글자 크기 2(C-11 — 멈춤마다 126)
+func test_no_clipping_or_overlap_matrix(timeout := 1800000) -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
-	_sh = ShellFixture.new()
-	await _sh.open(self)
+	_sh = await ScreenTour.open_shell(self)
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("W1 must run with a real window").is_true()
 	assert_bool(DisplayServer.window_can_draw()).override_failure_message("the window cannot draw (screen locked?) — 창 실행 대기").is_true()
 	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
-	Layout.register_sample_catalogs(_sh.services)
 	var ui: UIManager = _sh.ui()
 	var settings: SettingsService = _sh.services.settings
 	settings.set_value(&"accessibility", &"reduce_motion", true)   # §11.2 "결정적으로 만들기: reduce_motion=true" — 튀어 오름·흔들림 없이 끝 모양을 잰다
 	var problems: Array = []
-	var visited: Dictionary = {}
+	var per_stop: Dictionary = {}                                  # "<화면>:<상태>" → 잰 조합 수
 	var windows_mode: Dictionary = {}
-	var combos: int = 0
-	for win: Vector2i in Layout.WINDOWS:
-		windows_mode["%dx%d" % [win.x, win.y]] = await _set_window(win)
-		for manual: float in Layout.UI_SCALES:
-			settings.set_value(&"display", &"ui_scale_auto", manual == 0.0)
-			if manual > 0.0:
-				settings.set_value(&"display", &"ui_scale", manual)
-			await _sh.frames(1)
-			for text_size: String in Layout.TEXT_SIZES:
-				settings.set_value(&"accessibility", &"text_size", text_size)
-				for lang: String in Layout.LANGS:
-					_sh.services.localization.set_locale(lang)
-					await _sh.frames(1)
-					combos += 1
-					var view: Rect2 = ui.get_viewport().get_visible_rect()
-					var tag: String = "%dx%d@%s/%s/%s" % [win.x, win.y, "auto" if manual == 0.0 else str(manual), lang, text_size]
-					# 화면 표(퍼즐 화면은 아래에서 상태별로)
-					for id: StringName in ScreenTour.screen_ids():
-						if id == &"coding_editor":
-							continue
-						for st: Dictionary in ScreenTour.states_of(id):
-							var node: Control = ui.push(id, st["args"] as Dictionary)
-							if node == null:
-								problems.append("%s/%s: did not open" % [tag, id])
-								continue
-							if st.has("call"):
-								node.callv(StringName((st["call"] as Array)[0]), (st["call"] as Array).slice(1))
-							await _sh.frames(SETTLE_FRAMES)
-							problems.append_array(Array(clip_problems(ui.get_top_screen(), view, "%s/%s:%s" % [tag, id, st["state"]])))
-							visited["%s:%s" % [id, st["state"]]] = true
-							ui.pop()
-					for id2: StringName in ScreenTour.modal_ids():
-						for st2: Dictionary in ScreenTour.states_of(id2):
-							var m: Control = ui.open_modal(id2, st2["args"] as Dictionary)
-							if m == null:
-								problems.append("%s/%s: did not open" % [tag, id2])
-								continue
-							await _sh.frames(SETTLE_FRAMES)
-							problems.append_array(Array(clip_problems(ui.get_top_screen(), view, "%s/%s:%s" % [tag, id2, st2["state"]])))
-							visited["%s:%s" % [id2, st2["state"]]] = true
-							ui.close_modal(id2)
-					# 퍼즐 화면 8상태(견본 세션)
-					var screen: CodingEditorScreen = Layout.open_screen(_sh, Layout.sample_session())
-					await _sh.frames(SETTLE_FRAMES)
-					for state: String in Layout.STATES:
-						Layout.drive(screen, state)
+	var tour := ScreenTour.new()
+	var skipped: PackedStringArray = PackedStringArray()
+	var at_stop := func(stop: Dictionary) -> void:
+		var key: String = "%s:%s" % [String(stop["id"]), String(stop["state"])]
+		if stop["id"] == &"coding_editor" and not ScreenTour.PUZZLE_WANT.has(String(stop["state"])):
+			skipped.append(key)                                     # (P3 그대로) 퍼즐 화면은 실제 세션 상태로만 잰다 — 세션 없는 퍼즐 화면(표 자동 열거)은 놀이에 없는 상태
+			return
+		for win: Vector2i in Layout.WINDOWS:
+			windows_mode["%dx%d" % [win.x, win.y]] = await _set_window(win)
+			for manual: float in Layout.UI_SCALES:
+				settings.set_value(&"display", &"ui_scale_auto", manual == 0.0)
+				if manual > 0.0:
+					settings.set_value(&"display", &"ui_scale", manual)
+				await _sh.frames(1)
+				for text_size: String in Layout.TEXT_SIZES:
+					settings.set_value(&"accessibility", &"text_size", text_size)
+					for lang: String in Layout.LANGS:
+						_sh.services.localization.set_locale(lang)
+						await _sh.frames(1)
+						await ScreenTour.ensure(stop)
 						await _sh.frames(SETTLE_FRAMES)
-						var where: String = "%s/coding_editor:%s" % [tag, state]
-						problems.append_array(_puzzle_problems(screen, view, where, lang))
-						visited["coding_editor:" + state] = true
-						if manual == 0.0 and lang == "ko" and text_size == "normal" and (state == "ready" or state == "failed") \
-								and (win == Vector2i(1920, 1080) or win == Vector2i(1280, 720)):
-							await _shot("puzzle_%s_%dx%d_%s" % [screen.get_layout_mode(), win.x, win.y, state])
-					ui.pop()
-					await _sh.frames(1)
+						var view: Rect2 = ui.get_viewport().get_visible_rect()
+						var where: String = "%dx%d@%s/%s/%s/%s" % [win.x, win.y, "auto" if manual == 0.0 else str(manual), lang, text_size, key]
+						var root: Node = ScreenTour.root_of(stop)
+						per_stop[key] = int(per_stop.get(key, 0)) + 1
+						if root == null:
+							problems.append("%s: the state has no screen node" % where)
+							continue
+						if root is CodingEditorScreen:
+							problems.append_array(_puzzle_problems(root as CodingEditorScreen, view, where, lang))
+							if manual == 0.0 and lang == "ko" and text_size == "normal" and ["ready", "failed"].has(String(stop["state"])) \
+									and (win == Vector2i(1920, 1080) or win == Vector2i(1280, 720)):
+								await _shot("puzzle_%s_%dx%d_%s" % [(root as CodingEditorScreen).get_layout_mode(), win.x, win.y, String(stop["state"])])
+						else:
+							problems.append_array(Array(clip_problems(root, view, where)))
+	await tour.walk(_sh, at_stop)
 	_sh.services.localization.set_locale("ko")
+	var combos: int = Layout.WINDOWS.size() * Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size()
 	print("UX_A03_WINDOWS %s" % str(windows_mode))
-	print("UX_A03_COMBOS %d visited=%d" % [combos, visited.size()])
+	print("UX_A03_STOPS %d combos_per_stop=%d skipped=%s visited=%s" % [per_stop.size(), combos, str(skipped), str(tour.visited)])
 	Layout.print_reports("UX_A03", _report_lines)
 	Layout.report_problems(problems)
-	assert_int(combos).is_equal(Layout.WINDOWS.size() * Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size())
-	for st3: String in Layout.STATES:
-		assert_bool(visited.has("coding_editor:" + st3)).is_true()
-	assert_bool(visited.has("main_menu:default")).is_true()
+	assert_array(Array(tour.open_failures)).override_failure_message("states that did not open: %s" % str(tour.open_failures)).is_empty()
+	assert_array(Array(tour.not_visited())).override_failure_message("screen table ids not visited: %s" % str(tour.not_visited())).is_empty()
+	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
+	assert_array(Array(tour.puzzle_state_problems())).is_empty()
+	assert_array(Array(skipped)).is_equal(["coding_editor:default"])                    # 건너뛴 것은 세션 없는 퍼즐 화면 하나뿐
+	assert_int(per_stop.size()).is_equal(tour.visited.size() - skipped.size())
+	for k: Variant in per_stop.keys():
+		assert_int(int(per_stop[k])).override_failure_message("%s measured in %d combos" % [k, int(per_stop[k])]).is_equal(combos)
+	assert_bool(per_stop.has("main_menu:default")).is_true()
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()

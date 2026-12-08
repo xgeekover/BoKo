@@ -33,6 +33,10 @@ var _stage: StageDefinition = null
 var _mission: MissionDefinition = null
 var _primary: Button = null
 var _shown: Dictionary = {}
+## (P4-I2 — w1ui (a)) 화면 높이 안전망(보상 화면 N-R09와 같은 꼴): 몸통(머리·할 일·보상·배우는 것)만 세로로 넘기고 단추 줄은 늘 보인다
+var _card: PanelContainer = null
+var _body: ScrollContainer = null
+var _buttons: Control = null
 
 
 ## NPC 얼굴 토큰(160×160 — 몸 색 원 + 눈·웃는 입, 그림 자산 없이 world.json appearance.body_color로)
@@ -82,6 +86,12 @@ func _ready() -> void:
 		return
 	if _primary != null and not _primary.disabled:
 		_primary.grab_focus()
+	_clamp_body.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and is_inside_tree():
+		_clamp_body.call_deferred()            # 창 크기·UI 배율이 바뀌면 다시(글 길이·글자 크기는 몸통 최소 크기 신호로)
 
 
 func handle_back() -> bool:
@@ -106,21 +116,45 @@ func _build() -> void:
 	card.name = "Card"
 	card.theme_type_variation = &"ModalPanel"
 	card.custom_minimum_size = Vector2(MODAL_W, 0.0)
+	_card = card
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	box.name = "Box"
 	card.add_child(box)
-	box.add_child(_header())
-	box.add_child(_section("core.ui.mission.todo", _goals_row(), "Todo"))
-	box.add_child(_section("core.ui.mission.reward", _reward_row(), "Reward"))
+	_body = ScrollContainer.new()
+	_body.name = "Body"
+	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.focus_mode = Control.FOCUS_NONE
+	box.add_child(_body)
+	var content: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	content.name = "Content"
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(content)
+	content.add_child(_header())
+	content.add_child(_section("core.ui.mission.todo", _goals_row(), "Todo"))
+	content.add_child(_section("core.ui.mission.reward", _reward_row(), "Reward"))
 	var learn: Control = _learn_row()
 	if learn != null:
-		box.add_child(_section("core.ui.mission.learn", learn, "Learn"))
-	box.add_child(_buttons_row())
+		content.add_child(_section("core.ui.mission.learn", learn, "Learn"))
+	content.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)      # 언어·글자 크기로 몸통 길이가 바뀌면 다시
+	_buttons = _buttons_row()
+	box.add_child(_buttons)
 	add_child(UiBuild.centered(card))
 	_shown["mode"] = String(_mode)
 	_shown["state"] = String(_offer.state) if _offer != null else ""
 	_shown["mission_id"] = String(_mission.mission_id) if _mission != null else ""
 	_shown["stage_id"] = String(_stage_id)
+
+
+## 몸통 높이 = min(내용, 화면 − 위아래 여백 GAP_L − 카드 테두리·여백 − 단추 줄 − 줄 사이) — 넘치면 몸통만 넘겨 본다(카드가 화면 안)
+func _clamp_body() -> void:
+	if _body == null or _card == null or not is_inside_tree():
+		return
+	var content: Control = _body.get_child(0) as Control
+	var view: Vector2 = get_viewport_rect().size
+	var sb: StyleBox = _card.get_theme_stylebox(&"panel")
+	var pad: float = sb.get_minimum_size().y if sb != null else 0.0
+	var avail: float = view.y - 2.0 * UiTokens.GAP_L - pad - _buttons.get_combined_minimum_size().y - float(UiTokens.GAP_M)
+	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
 
 
 func _header() -> Control:

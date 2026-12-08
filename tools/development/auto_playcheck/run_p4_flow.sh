@@ -3,7 +3,8 @@
 # 실제 셸을 **창 모드**로 띄우고(p4_main.gd) 대본(p4_plans.gd)을 사람과 같은 입력 길(Viewport.push_input)로 밟은 뒤 분석기로 판정한다.
 # 사용:
 #   tools/development/auto_playcheck/run_p4_flow.sh [--plan p3_shell] [--fault <고장>] [--size 1280x720] [--headless]
-#       [--module-root res://tests/fixtures/modules/p3_engine] [--out <폴더>] [--save first_run_done|empty]
+#       [--module-root res://tests/fixtures/modules/p3_engine[,<루트2>…]] [--out <폴더>] [--save first_run_done|empty] [--timeout <초>]
+#   --module-root 쉼표 목록 = 개발 인수 --module-root= 여러 번(차례대로 — W1 전체 대본 w1_full = res://modules,res://tests/fixtures/modules/p4_w2)
 #   고장(검출기 고장 시험): crash · log_error · stuck · not_found · covered · blank(빈 그림 — 창 실행에서만 판정)
 # 산출물: <out>/{events.jsonl, meta.json, shots/*.png, stdout.log, launch.json, summary.json, summary.md}
 #   기본 out = build/evidence/P4/auto_p4_01/<UTC시각>-<커밋>[-<고장>]/(git 무시). 마지막 줄 = 분석기 `AUTO_P4_01_VERDICT RESULT: …`.
@@ -12,7 +13,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
-PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT="res://tests/fixtures/modules/p3_engine"; OUT=""; SAVE="first_run_done"
+PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT="res://tests/fixtures/modules/p3_engine"; OUT=""; SAVE="first_run_done"; TIMEOUT=600
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN="$2"; shift 2 ;;
@@ -22,8 +23,9 @@ while [ $# -gt 0 ]; do
     --module-root) MODROOT="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     --save) SAVE="$2"; shift 2 ;;
+    --timeout) TIMEOUT="$2"; shift 2 ;;
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
-    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R] [--out DIR] [--save first_run_done|empty]" >&2; exit 2 ;;
+    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty] [--timeout S]" >&2; exit 2 ;;
   esac
 done
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
@@ -32,10 +34,13 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-$REPO/build/evidence/P4/auto_p4_01/$STAMP-$COMMIT${FAULT:+-$FAULT}}"
 mkdir -p "$OUT" "$OUT/home/Library/Application Support/Godot" "$OUT/home/.local/share" "$OUT/home/.config"
 if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolution "$SIZE"); fi
+ROOT_ARGS=()
+IFS=',' read -r -a _roots <<< "$MODROOT"
+for r in "${_roots[@]}"; do ROOT_ARGS+=(--module-root="$r"); done
 T0=$(date +%s)
 ( export HOME="$OUT/home" XDG_DATA_HOME="$OUT/home/.local/share" XDG_CONFIG_HOME="$OUT/home/.config"
-  cd "$REPO" && /usr/bin/perl "$REPO/tools/ci/to" 600 "$GODOT_BIN" --path "$REPO" "${DISP[@]}" \
-    --script res://tools/development/auto_playcheck/p4_main.gd -- --out="$OUT" --plan="$PLAN" --module-root="$MODROOT" --save="$SAVE" \
+  cd "$REPO" && /usr/bin/perl "$REPO/tools/ci/to" "$TIMEOUT" "$GODOT_BIN" --path "$REPO" "${DISP[@]}" \
+    --script res://tools/development/auto_playcheck/p4_main.gd -- --out="$OUT" --plan="$PLAN" "${ROOT_ARGS[@]}" --save="$SAVE" \
     ${FAULT:+--fault=$FAULT} > "$OUT/stdout.log" 2>&1 < /dev/null )
 CODE=$?
 printf '{ "plan": "%s", "fault": "%s", "headless": %s, "size": "%s", "commit": "%s", "exit": %s, "wall_s": %s }\n' \

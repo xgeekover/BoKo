@@ -1,10 +1,15 @@
 extends GdUnitTestSuite
-## P3 변형 — 원형은 P4
 ## 퍼즐 화면 배치 headless(P3-V, C6): **UX-A08** `test_puzzle_board_not_covered`(UI_UX_SPEC §11.2 · §4.2~§4.6 · REQ-UI-021 · D-055 OD-13 나란히)
 ##   + 계획 ID 없는 화면 확인(제어 바 상태 표 §6.1 · 단축키 · 오버레이 자리 · 실행 연결).
-## **변형 실행(TEST_PLAN §5.7 — PHASE3_PLAN 부록 A ⓥ)**: 원형 입력 = 모든 스테이지·화면 상태(P4 월드 모듈의 실제 스테이지·보상·미션 화면),
-##   변형 입력 = 시험 안 견본 스테이지(BoardFixtures 8×8 — 목표·구름 발판·힌트 3단계, 견본 이름 카탈로그 p3v_sample) + 화면 공개 API로 만든
-##   상태(준비·실행·한 단계·실패(위/아래 가장자리·3회째)·힌트·경고·둘러보기·성공 배너). 원형 재실행 = P4(W1 스테이지로, 실제 실행 흐름).
+## **원형(P4-I2 — PHASE4_PLAN 부록 B-1, VR-4)**: 원형 입력 = **실제 W1 adventure_island 12 스테이지**(실제 모듈 루트 res://modules → 셸 부팅의
+##   모듈 등록 → WorldRegistry.list_stages — 공개 경로, 실제 모듈 문장 ko·en + 그 en의 의사 로케일 xx) × 화면 상태 8(준비·실행·한 단계·실패(위/아래
+##   가장자리·3회째)·힌트(그 스테이지의 실제 힌트 2단계 키)·경고·둘러보기·성공 배너 — 칸은 그 보드 안, 화면 공개 API) × C-11 조합 +
+##   **보상 미리보기 자리**: 상단 바 RewardPreview(보이면 BoardFrame과 겹치지 않고 상단 바 안 — 지금은 자리 없음, P4-R N-R04 "미션 패널에서 봄") ·
+##   미션 패널 보상 줄(퍼즐 📜 실제 누름 → mission_panel 다시 보기 모달 × 창 Compact 1280×720·Regular 1920×1080 × 언어 3 × 글자 크기 2 — 보상 줄이
+##   카드·화면 안, 닫으면 퍼즐 화면이 맨 위이고 BoardFrame 위에 남는 것 0. 모달은 열려 있는 동안 보드를 덮는 것이 설계 — WF-07 "배경 50% 어둡게").
+##   미션 패널의 다른 요소(카드 틀·단추)가 화면 밖이면 UX-A08 판정 밖 → 보고 줄 `UX_A08_MISSION_PANEL_LINE`(숨기지 않음 — 모달 배치 = UX-A03·P4-R 몫).
+##   계획 ID 없는 보조 `test_puzzle_board_not_covered_sample_8x8` = 예전 변형 입력(BoardFixtures 8×8 견본 — W1 보드 한도 8×8 · 구름 발판, 견본 이름
+##   카탈로그 p3v_sample)을 그대로 남겨 W1 보드(최대 7×6)로는 볼 수 없는 경계를 계속 본다(판정 축소 없음).
 ## 조합(Queen D-056 C-11 — P3·P4 = P4 부분집합): 창 = 1280×720 + 16:9 두 개(1366×768·1920×1080) + 16:10 두 개(1280×800·1920×1200) +
 ##   21:9 두 개(2560×1080·3440×1440) × UI 배율(자동 · 수동 1.25 · 1.5 — 실제 = max(자동, 수동), D-036) × 언어(ko·en·xx) × 글자 크기(normal·large).
 ##   headless 창은 1280×720 고정이라 논리 화면은 §4.2 식(창 ÷ (기준 배율 × UI 배율))으로 계산해 화면 노드 크기로 준다(사각형 계산 — U-UX-12).
@@ -15,8 +20,9 @@ extends GdUnitTestSuite
 ##   (BoardTexture)은 BoardFrame 사각형 그대로 ④ 오버레이 표시(실패 패널·힌트 카드·칩·카메라 단추·말풍선·배너)는 모두 BoardFrame 안, 서로 겹치지 않음
 ##   ⑤ 상단 바·제어 바의 보이는 자식은 그 바 사각형 안(바가 3D를 덮지 않는다).
 ## **실물**: 셸(App.boot·UIManager·실제 테마(글자 크기 교체 포함)·글꼴·Core 카탈로그·의사 로케일 xx)·CodingEditorScreen·BoardFrame·BoardOverlay·
-##   PuzzleStage(실제 BoardPresenter·카메라 — 투영)·ExecutionDebugger.explain(실패·경고 설명). **대역**: TestServices(ShellFixture 기본)·
-##   RecordingRig(리그)·BoardFixtures 견본 스테이지·BlockEditor(P3-F — 이 단계 병렬, 이 worktree에서는 스텁).
+##   PuzzleStage(실제 BoardPresenter·카메라 — 투영)·ExecutionDebugger.explain(실패·경고 설명) · (UX-A08) 실제 W1 모듈(ResModuleSource("res://modules") —
+##   StageDefinition·BoardSimulation(실제 MechanicRegistry)·★3 기준 해답 프로그램·모듈 문장)·실제 mission_panel 모달. **대역**: TestServices(ShellFixture
+##   기본)·RecordingRig(리그) · 보조 시험의 BoardFixtures 견본 스테이지.
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const SAMPLE_NS: String = "p3v_sample"
@@ -39,6 +45,13 @@ const TEXT_SIZES: Array[String] = ["normal", "large"]
 const STATES: Array[String] = ["ready", "running", "step", "failed", "failed_again", "hint", "explore", "success"]
 const EPS: float = 0.5
 const XX_STRESS_NOTE: String = "사람 확인 요청 — xx 길이 스트레스(D-059)"
+## (P4-I2 — 원형) 실제 W1 모듈 루트 · 월드 · 스테이지 수(GAME_DESIGN W1 12 — PLAN 부록 B-1 원형 입력)
+const W1_ROOT: String = "res://modules"
+const W1_ID: StringName = &"adventure_island"
+const W1_STAGE_COUNT: int = 12
+## 미션 패널(📜 다시 보기) 보상 줄 확인 창 — Compact · Regular(UIManager.window_size_override — D-036 배율)
+const MISSION_WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
+const Keys = preload("res://tests/integration/ui/test_puzzle_translation_keys.gd")
 
 var _sh: ShellFixture = null
 
@@ -122,8 +135,50 @@ static func logical_size(window: Vector2i, manual: float) -> Vector2:
 	return win / (base * s)
 
 
-## 상태를 화면 공개 API로 만든다(변형 — 실제 실행 흐름은 P3-H·P4)
-static func drive(screen: CodingEditorScreen, state: String) -> void:
+## 화면 상태를 만들 칸·힌트(견본 8×8 — 예전 값 그대로. UX-A03 창 시험·머리줄 시험이 인수 없이 부른다)
+static func sample_ctx() -> Dictionary:
+	return {"path": [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(3, 5)], "actor": Vector2i(3, 5), "warn": Vector2i(4, 5),
+			"step": Vector2i(2, 5), "fail_top": Vector2i(4, 1), "fail_bottom": Vector2i(6, 7), "hint_fail": Vector2i(6, 5),
+			"hint_key": SAMPLE_NS + ".stage.hint.2", "hint_cells": [Vector2i(4, 2)], "hint_max": 3}
+
+
+## (P4-I2 — 원형) 실제 스테이지의 칸·힌트: 보드 크기(BoardView — 실제 보드) 안의 같은 꼴 자리(실행 길 = 맨 아래 줄 왼쪽부터 4칸까지 ·
+## 처음 실패 = 맨 위 줄 가운데(패널 아래 가장자리) · 3회째 = 맨 아래 줄 오른쪽(패널 위) · 힌트 = 그 스테이지 hints의 2단계 키·강조 칸(없으면 가운데))
+static func stage_ctx(board: Vector2i, st: StageDefinition) -> Dictionary:
+	var w: int = maxi(1, board.x)
+	var h: int = maxi(1, board.y)
+	var row: int = h - 1
+	var path: Array = []
+	for x: int in range(mini(4, w)):
+		path.append(Vector2i(x, row))
+	var hints: Array = st.to_dict().get("hints", []) as Array
+	var key: String = ""
+	var cells: Array = []
+	for hd: Variant in hints:
+		var d: Dictionary = hd if typeof(hd) == TYPE_DICTIONARY else {}
+		if int(d.get("level", 0)) == 2:
+			key = String(d.get("text_key", ""))
+			for c: Variant in (d.get("highlight_cells", []) as Array):
+				var a: Array = c if typeof(c) == TYPE_ARRAY else []
+				if a.size() >= 2:
+					cells.append(Vector2i(int(a[0]), int(a[1])))
+	if cells.is_empty():
+		cells.append(Vector2i(w / 2, h / 2))
+	return {"path": path, "actor": path[path.size() - 1], "warn": Vector2i(mini(4, w - 1), row), "step": Vector2i(mini(2, w - 1), row),
+			"fail_top": Vector2i(w / 2, 0), "fail_bottom": Vector2i(maxi(0, w - 2), row), "hint_fail": Vector2i(maxi(0, w - 2), maxi(0, h - 2)),
+			"hint_key": key, "hint_cells": cells, "hint_max": maxi(1, hints.size())}
+
+
+static func _cells(v: Variant) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c: Variant in (v as Array):
+		out.append(c as Vector2i)
+	return out
+
+
+## 상태를 화면 공개 API로 만든다(칸·힌트 = ctx — 비면 견본 8×8 값). 실행 흐름 자체는 ES·IT 시험·screen_tour가 본다
+static func drive(screen: CodingEditorScreen, state: String, ctx: Dictionary = {}) -> void:
+	var cx: Dictionary = sample_ctx() if ctx.is_empty() else ctx
 	var bar: ControlBar = screen.control_bar
 	var overlay: BoardOverlay = screen.board_frame.get_overlay()
 	overlay.clear()
@@ -137,17 +192,16 @@ static func drive(screen: CodingEditorScreen, state: String) -> void:
 		"running":
 			bar.show_state(ControlBar.UiState.RUNNING, false)
 			bar.set_counter(12)
-			var path: Array[Vector2i] = [Vector2i(0, 5), Vector2i(1, 5), Vector2i(2, 5), Vector2i(3, 5)]
-			overlay.show_path(path)
-			overlay.set_actor_cell(Vector2i(3, 5))
-			overlay.show_warning(dbg.explain(_warning()))
+			overlay.show_path(_cells(cx["path"]))
+			overlay.set_actor_cell(cx["actor"] as Vector2i)
+			overlay.show_warning(dbg.explain(_warning(cx["warn"] as Vector2i)))
 		"step":
 			bar.show_state(ControlBar.UiState.STEP_MODE, false)
 			bar.set_counter(3)
 			bar.set_detail("core.ui.event.item_collected")
 			var info := StepInfo.new()
 			info.tick = 4
-			info.actor = {"cell": Vector2i(2, 5), "inventory": {"gem": 2, "key": 1}, "resources": {"fuel": 3}}
+			info.actor = {"cell": cx["step"] as Vector2i, "inventory": {"gem": 2, "key": 1}, "resources": {"fuel": 3}}
 			overlay.show_step_info(info)
 		"failed", "failed_again":
 			bar.show_state(ControlBar.UiState.FAILED, false)
@@ -156,11 +210,11 @@ static func drive(screen: CodingEditorScreen, state: String) -> void:
 			var again: bool = state == "failed_again"
 			overlay.reset_failure_streak()
 			for i: int in range(3 if again else 1):
-				overlay.show_failure(dbg.explain(_failure(Vector2i(6, 7) if again else Vector2i(4, 1))))
+				overlay.show_failure(dbg.explain(_failure((cx["fail_bottom"] if again else cx["fail_top"]) as Vector2i)))
 		"hint":
 			bar.show_state(ControlBar.UiState.STOPPED, false)
-			overlay.show_failure(dbg.explain(_failure(Vector2i(6, 5))))
-			overlay.show_hint(2, 3, SAMPLE_NS + ".stage.hint.2", [Vector2i(4, 2)])
+			overlay.show_failure(dbg.explain(_failure(cx["hint_fail"] as Vector2i)))
+			overlay.show_hint(2, int(cx["hint_max"]), String(cx["hint_key"]), _cells(cx["hint_cells"]))
 		"explore":
 			bar.show_state(ControlBar.UiState.EXPLORED, false)
 			overlay.show_banner("core.ui.banner.explore")
@@ -179,12 +233,12 @@ static func _failure(cell: Vector2i) -> FailureInfo:
 	return f
 
 
-static func _warning() -> FailureInfo:
+static func _warning(cell: Vector2i = Vector2i(4, 5)) -> FailureInfo:
 	var f := FailureInfo.new()
 	f.code = FailureCodes.BLOCKED
 	f.terminal = false
 	f.message_key = "core.warn.blocked.wall"
-	f.cell = Vector2i(4, 5)
+	f.cell = cell
 	return f
 
 
@@ -286,9 +340,9 @@ static func visible_descendants(root: Node) -> Array[Control]:
 	return out
 
 
-## 조합 순회(창 × 배율 × 언어 × 글자 크기) — visit(where, screen, lang) 를 상태마다
+## 조합 순회(창 × 배율 × 언어 × 글자 크기) — visit(where, screen, lang) 를 상태마다. ctx = drive의 칸·힌트(비면 견본 8×8)
 static func run_matrix(sh: ShellFixture, screen: CodingEditorScreen, states: Array[String], visit: Callable,
-		windows: Array[Vector2i] = WINDOWS) -> int:
+		windows: Array[Vector2i] = WINDOWS, ctx: Dictionary = {}) -> int:
 	var n: int = 0
 	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	for text_size: String in TEXT_SIZES:
@@ -302,7 +356,7 @@ static func run_matrix(sh: ShellFixture, screen: CodingEditorScreen, states: Arr
 					screen.position = Vector2.ZERO
 					screen.size = logical
 					for st: String in states:
-						drive(screen, st)
+						drive(screen, st, ctx)
 						await sh.frames(2)
 						var tag: String = "%dx%d@%s/%s/%s/%s" % [win.x, win.y, ("auto" if manual == 0.0 else str(manual)), lang, text_size, st]
 						await visit.call(tag, screen, lang)
@@ -312,11 +366,192 @@ static func run_matrix(sh: ShellFixture, screen: CodingEditorScreen, states: Arr
 	return n
 
 
+# ------------------------------------------------------------------ (P4-I2 — 원형) 실제 W1 스테이지
+
+## 실제 W1 셸(ShellFixture + 모듈 루트 res://modules — 셸 부팅이 모듈을 등록하고 모듈 문장 ko·en을 번역에 올린다) + 의사 로케일 xx(Core) +
+## 모듈 문장 xx(그 모듈 en → PseudoLocale.build — Core xx와 같은 방법, 공개 register_catalog). 읽지 못한 모듈 문장 = problems
+static func register_module_pseudo(sh: ShellFixture, root: String, problems: Array) -> void:
+	var mods: Dictionary = Keys.load_modules(root, problems)
+	for id: Variant in mods.keys():
+		var en: Dictionary = (mods[id] as Dictionary).get("en", {})
+		var r: Result = sh.services.localization.register_catalog(StringName(String(id)), "xx", PseudoLocale.build(en))
+		if not r.ok:
+			problems.append("%s xx catalog rejected: %s" % [id, String(r.error.code) if r.error != null else "?"])
+
+
+## 실제 스테이지 → StageSession(공개 생성자 — StageManager.open_stage와 같은 재료: 실제 BoardSimulation·월드 ID·★3 기준 해답 프로그램(없으면 시작
+## 프로그램, 그것도 없으면 빈 프로그램)). 잠금 판정(StageManager)은 지나지 않는다 — 배치 시험이라 진행 저장을 꾸미지 않는다(VR-2)
+static func stage_session(sh: ShellFixture, st: StageDefinition) -> StageSession:
+	var program: Dictionary = st.starter_program
+	for sol: Dictionary in st.reference_solutions():
+		var e: Dictionary = sol.get("expect", {}) as Dictionary
+		if bool(e.get("success", false)) and int(e.get("stars", 0)) == 3:
+			program = sol.get("program", {}) as Dictionary
+			break
+	var pm: ProgramModel = ProgramModel.empty()
+	if not program.is_empty():
+		var pr: Result = ProgramModel.from_dict(program)
+		if pr.ok:
+			pm = pr.value
+	var sim: Result = BoardSimulation.from_stage(st, sh.services.mechanics)
+	var world: ProgramWorldPort = sim.value if sim.ok else ScriptedWorld.new()
+	return StageSession.new(st, sh.services.worlds.get_stage_world_id(st.stage_id), pm, world, null, 1)
+
+
+## 상단 바 보상 미리보기(RewardPreview — UI_UX_SPEC §4.3 Regular 192, Compact 숨김): 보이면 BoardFrame과 겹치지 않고 상단 바 안. 보이면 shown[0] += 1
+static func reward_preview_problems(screen: CodingEditorScreen, where: String, shown: Array[int]) -> PackedStringArray:
+	var out := PackedStringArray()
+	var slot: Control = screen.top_bar.reward_slot
+	if slot == null or not slot.is_visible_in_tree():
+		return out
+	shown[0] += 1
+	var r: Rect2 = rect_in(screen, slot)
+	var board: Rect2 = rect_in(screen, screen.board_frame)
+	if overlaps(board, r):
+		out.append("%s: RewardPreview %s covers BoardFrame %s" % [where, r, board])
+	if not rect_in(screen, screen.top_bar).grow(EPS).encloses(r):
+		out.append("%s: RewardPreview %s leaves TopBar %s" % [where, r, rect_in(screen, screen.top_bar)])
+	return out
+
+
+## 퍼즐 📜(실제 누름) → mission_panel 다시 보기 모달. **UX-A08 판정(fail)** = 보상 미리보기 자리: 그 스테이지 다시 보기 · 보상 줄(첫 성공 미리보기 🪙·✨ +
+## 최고 별)이 보이고 카드·화면 안 → 닫기(✕ 실제 누름) → 퍼즐 화면이 맨 위로 돌아오고 BoardFrame 위에 남는 것 0(cover_problems — xx·Compact 제어 바
+## 줄은 D-059 ① 보고 갈래 그대로). **UX-A08 판정 밖(report — 숨기지 않고 보고 줄)** = 미션 패널의 다른 요소(카드 틀·단추)가 화면 밖: UX-A08 정의는
+## "BoardFrame과 퍼즐 요소(ProgramArea·Palette·TopBar·ControlBar)가 모두 화면 안"이라 모달 자체의 배치는 UX-A03(창)·P4-R 배치 시험 몫이다.
+## → {fail: Array, report: Array, xx: Array}, checks[0] += 1(모달을 열었을 때)
+static func mission_panel_problems(sh: ShellFixture, screen: CodingEditorScreen, stage_id: StringName, where: String, lang: String,
+		checks: Array[int]) -> Dictionary:
+	var fail: Array = []
+	var report: Array = []
+	var xx: Array = []
+	var out: Dictionary = {"fail": fail, "report": report, "xx": xx}
+	var ui: UIManager = sh.ui()
+	if screen.top_bar.mission_button.disabled:
+		fail.append("%s: 📜 mission button is disabled (mission_panel is in the screen table)" % where)
+		return out
+	screen.top_bar.mission_button.pressed.emit()
+	await sh.frames(3)
+	if ui.top_screen_id() != &"mission_panel":
+		fail.append("%s: 📜 did not open mission_panel (top = %s)" % [where, ui.top_screen_id()])
+		return out
+	checks[0] += 1
+	var panel: Control = ui.get_top_screen()
+	var shown: Dictionary = panel.call(&"get_shown")
+	if String(shown.get("mode", "")) != "review" or String(shown.get("stage_id", "")) != String(stage_id):
+		fail.append("%s: mission panel shows %s/%s, expected review/%s" % [where, shown.get("mode", ""), shown.get("stage_id", ""), stage_id])
+	if (shown.get("preview", {}) as Dictionary).is_empty():
+		fail.append("%s: mission panel has no first-clear reward preview for an unplayed stage" % where)
+	var view: Rect2 = ui.get_viewport().get_visible_rect().grow(EPS)
+	var card: Control = panel.find_child("Card", true, false) as Control
+	var box: Control = panel.find_child("RewardBox", true, false) as Control
+	if card == null or box == null or not box.is_visible_in_tree():
+		fail.append("%s: mission panel reward row is missing or hidden" % where)
+	else:
+		var cr: Rect2 = card.get_global_rect()
+		for c: Control in [box] + visible_descendants(box):
+			if not cr.grow(EPS).encloses(c.get_global_rect()):
+				fail.append("%s: mission reward %s %s leaves the card %s" % [where, c.name, c.get_global_rect(), cr])
+			if not view.encloses(c.get_global_rect()):
+				fail.append("%s: mission reward %s %s leaves the screen %s" % [where, c.name, c.get_global_rect(), view])
+		if not view.encloses(cr):
+			report.append("%s: mission panel card %s leaves the screen %s" % [where, cr, view])
+		for b: Node in panel.find_children("*", "BaseButton", true, false):
+			var bc: Control = b as Control
+			if bc.is_visible_in_tree() and not view.encloses(bc.get_global_rect()):
+				report.append("%s: mission panel button %s %s leaves the screen %s" % [where, bc.name, bc.get_global_rect(), view])
+	var close: Button = panel.find_child("Close", true, false) as Button
+	if close == null:
+		fail.append("%s: mission panel has no close button" % where)
+		ui.close_modal(&"mission_panel")
+	else:
+		close.pressed.emit()
+	await sh.frames(3)
+	if ui.top_screen_id() != &"coding_editor":
+		fail.append("%s: after closing the mission panel the top is %s, not the puzzle" % [where, ui.top_screen_id()])
+	var parts: Dictionary = split_problems(cover_problems(screen, where + "/after_mission"), lang, screen.get_layout_mode())
+	fail.append_array(parts["fail"] as Array)
+	xx.append_array(parts["report"] as Array)
+	return out
+
+
 # ================================================================== 계획 시험
 
 ## @test-id UX-A08
-## 퍼즐 비가림: BoardFrame ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 모두 화면 안 — UX-A03과 같은 조합(C-11) × 화면 상태 8
+## 퍼즐 비가림: BoardFrame ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 모두 화면 안 — 실제 W1 12 스테이지 × UX-A03과 같은 조합(C-11) ×
+## 화면 상태 8 + 보상 미리보기 자리(상단 바 RewardPreview · 📜 미션 패널 보상 줄)
 func test_puzzle_board_not_covered() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
+	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
+	var problems: Array = []
+	register_module_pseudo(_sh, W1_ROOT, problems)
+	var stages: Array[StageDefinition] = _sh.services.worlds.list_stages(W1_ID)
+	assert_int(stages.size()).override_failure_message("W1 %s has %d stages" % [W1_ID, stages.size()]).is_equal(W1_STAGE_COUNT)
+	var reports: Array = []
+	var shown: Array[int] = [0]
+	var mission_checks: Array[int] = [0]
+	var mission_reports: Array = []                 # UX-A08 판정 밖 — 미션 패널 카드 틀·단추가 화면 밖(UX-A03·P4-R 배치 몫, 보고 줄)
+	var n: int = 0
+	var per_stage: int = WINDOWS.size() * UI_SCALES.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size()
+	for st: StageDefinition in stages:
+		var screen: CodingEditorScreen = open_screen(_sh, stage_session(_sh, st))
+		await _sh.frames(3)
+		assert_object(screen).is_not_null()
+		assert_bool(screen.board_frame.get_overlay().marks.has_projector()).is_true()
+		var pstage: PuzzleStage = screen.get_3d_host().get_child(0) as PuzzleStage
+		var ctx: Dictionary = stage_ctx(pstage.get_presenter().get_board_view().get_board_size(), st)
+		if String(ctx["hint_key"]).is_empty():
+			problems.append("%s: no level-2 hint to show" % st.stage_id)
+		var sid: String = String(st.stage_id).get_slice(".", 1)
+		var visit := func(where: String, s: CodingEditorScreen, lang: String) -> void:
+			var tag: String = "%s@%s" % [sid, where]
+			var parts: Dictionary = split_problems(cover_problems(s, tag), lang, s.get_layout_mode())
+			problems.append_array(parts["fail"] as Array)
+			reports.append_array(parts["report"] as Array)
+			problems.append_array(Array(reward_preview_problems(s, tag, shown)))
+		var visited: int = await run_matrix(_sh, screen, STATES, visit, WINDOWS, ctx)
+		n += visited
+		# 보상 미리보기 자리 — 미션 패널(실제 📜 · 화면을 셸 크기로 되돌려 UIManager 배율로)
+		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		drive(screen, "ready", ctx)
+		for text_size: String in TEXT_SIZES:
+			_sh.ui().apply_text_size(text_size)
+			for win: Vector2i in MISSION_WINDOWS:
+				_sh.ui().window_size_override = win
+				_sh.ui().recompute_scale()
+				await _sh.frames(3)
+				for lang: String in LANGS:
+					_sh.services.localization.set_locale(lang)
+					await _sh.frames(2)
+					var where: String = "%s@%dx%d/%s/%s/mission_review" % [sid, win.x, win.y, lang, text_size]
+					var mp: Dictionary = await mission_panel_problems(_sh, screen, st.stage_id, where, lang, mission_checks)
+					problems.append_array(mp["fail"] as Array)
+					mission_reports.append_array(mp["report"] as Array)
+					reports.append_array(mp["xx"] as Array)
+		_sh.ui().window_size_override = Vector2i.ZERO
+		_sh.ui().recompute_scale()
+		_sh.ui().apply_text_size("normal")
+		_sh.services.localization.set_locale("ko")
+		_sh.ui().pop()
+		await _sh.frames(2)
+	assert_int(n).is_equal(W1_STAGE_COUNT * per_stage)
+	assert_int(mission_checks[0]).is_equal(W1_STAGE_COUNT * MISSION_WINDOWS.size() * LANGS.size() * TEXT_SIZES.size())
+	print("UX_A08_W1 stages=%d visits=%d mission_reviews=%d" % [stages.size(), n, mission_checks[0]])
+	print("UX_A08_REWARD_PREVIEW top_bar visible=%d/%d (0 = 상단 바 보상 미리보기 자리 없음 — 미션 패널에서 봄, P4-R N-R04) · mission panel reward row checked=%d"
+			% [shown[0], n, mission_checks[0]])
+	print_reports("UX_A08", reports)
+	print("UX_A08_MISSION_PANEL_REPORT 사람 확인 요청 — UX-A08 판정 밖(모달 배치 = UX-A03·P4-R 몫): %d lines" % mission_reports.size())
+	for ml: Variant in mission_reports:
+		print("UX_A08_MISSION_PANEL_LINE %s" % String(ml))
+	report_problems(problems)
+	assert_array(problems).override_failure_message(summary(problems)).is_empty()
+
+
+# ================================================================== 계획 ID 없는 확인(화면 동작)
+
+# (P4-I2 — 보조, 예전 UX-A08 변형 입력 그대로) 견본 8×8(W1 보드 한도 · 구름 발판 · 목표 2 · 힌트 3단계) × C-11 조합 × 화면 상태 8 — 실제 W1 보드(최대
+# 7×6)로는 볼 수 없는 한도 크기 보드의 비가림을 계속 본다
+func test_puzzle_board_not_covered_sample_8x8() -> void:
 	_sh = ShellFixture.new()
 	await _sh.open(self)
 	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
@@ -333,12 +568,10 @@ func test_puzzle_board_not_covered() -> void:
 		reports.append_array(parts["report"] as Array)
 	var n: int = await run_matrix(_sh, screen, STATES, visit)
 	assert_int(n).is_equal(WINDOWS.size() * UI_SCALES.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size())
-	print_reports("UX_A08", reports)
+	print_reports("UX_A08_SAMPLE", reports)
 	report_problems(problems)
 	assert_array(problems).override_failure_message(summary(problems)).is_empty()
 
-
-# ================================================================== 계획 ID 없는 확인(화면 동작)
 
 # §4.3·§4.4 정본 수치 그대로(1920×1080 Regular · 1280×720 Compact) + 두 모드 경계(1760×900)
 func test_layout_matches_spec_tables() -> void:

@@ -3,10 +3,13 @@ extends GdUnitTestSuite
 ## 검출기마다 **일부러 넣은 고장**을 잡는지(판별력)와 고장 없는 견본이 조용한지를 손으로 만든 나무·값으로 보인다:
 ##   H02 자리 어긋남(40 px) · 구역 밖 / H05 아무것도 안 바뀌는 행 · 숨은 노드만 바뀌는 행 / H07 회색조로 같은 두 색 + 같은 표지 /
 ##   H10 URL·결제·광고·계정·압박 낱말 · LinkButton · [url] / H13 큰 글자에서 넘겨 볼 수 없는 영역 밖으로 밀린 단추.
-## 그리고 **지금 있는 실제 화면·글**에 한 번(실행 기록 — 실제 W1 화면 전체는 단계 4 P4-I): H10 Core 카탈로그 전체 · H02·H13 실제 셸 화면 순회
+## 그리고 **지금 있는 실제 화면·글**에 한 번(실행 기록): H10 Core 카탈로그 전체 · H02·H13 실제 셸 화면 순회
 ## (screen_tour.gd — UIManager 화면 표 전부 + 퍼즐 4상태, Compact 1280×720 · ko·en).
-## **실물**: 검출기 정적 함수 · 실제 셸(ShellFixture — App.boot·UIManager·화면·테마·Core 카탈로그). **대역**: 셸 기본 TestServices(FakeClock·
-## FakePlatform·InMemorySaveStorage·MemoryLogSink) · 퍼즐 상태의 RecordingRig·BoardFixtures 견본(screen_tour.gd와 같음).
+## **(P4-I2 — P4-D CR-D3 · D-052) 실제 W1 실행**(파일 아래 "실제 W1 실행" 절 — ID 없음): H05 §6.14 피드백 표 행마다 · H07 실제 성공/실패/잠김 표지 ·
+## H02·H10·H13 실제 W1 화면. 결과 = 표준 출력 `UXH …` 줄(행마다 PASS / FAIL / HUMAN = 사람 확인 요청).
+## **실물**: 검출기 정적 함수 · 실제 셸(ShellFixture·P4Shell — App.boot·UIManager·SceneManager·화면·테마·Core 카탈로그·실제 W1 모듈·실제 실행 엔진).
+## **대역**: 셸 기본 TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink) · 퍼즐 상태의 RecordingRig·BoardFixtures 견본(screen_tour.gd와
+## 같음) · 잠긴 W1 스테이지 행의 RecordingRig(screen_tour와 같은 길) · 월드맵 잠김 카드의 견본 W2(p4_w2 robo_factory).
 
 const Uxh = preload("res://tools/development/uxh_check.gd")
 const UiCheck = preload("res://tools/development/ui_check.gd")
@@ -29,6 +32,7 @@ func before_test() -> void:
 func after_test() -> void:
 	if is_instance_valid(_root):
 		_root.queue_free()
+	await _close_shell()
 	await get_tree().process_frame
 
 
@@ -92,6 +96,41 @@ func test_h05_flags_rows_without_a_visual_reaction() -> void:
 	assert_array(Array(p)).contains_exactly_in_any_order([
 		"UX-H05 dead_button: no visual reaction (no visible node changed or redrew)",
 		"UX-H05 hidden_only: no visual reaction (no visible node changed or redrew)"])
+
+
+## (P4-I2) 실제 화면용 보강의 판별력: ① reaction = 행동 없이도 바뀌는 것(idle — 깜빡이는 커서)을 뺀다 — 고장 = 그것만 바뀐 행(반응 아님) ·
+## 반응 = 그 밖의 노드 ② DrawWatch가 관찰 나무의 뿌리 자신도 본다(단추 하나를 관찰) ③ visual_signature_3d — 움직인 3D 노드는 잡고, 숨은 노드는 넣지 않는다
+func test_h05_reaction_root_redraw_and_3d_signature() -> void:
+	var idle: Dictionary = {"changes": PackedStringArray(["~Cursor"]), "drawn": [11]}
+	var r: Dictionary = Uxh.reaction(idle, {"changes": PackedStringArray(["~Cursor"]), "drawn": [11]})
+	assert_array(Array(Uxh.feedback_problems([{"row": "noise_only", "changes": r["changes"], "redrawn": r["redrawn"]}]))).has_size(1)
+	var r2: Dictionary = Uxh.reaction(idle, {"changes": PackedStringArray(["~Cursor", "+Ghost"]), "drawn": [11, 12]})
+	assert_array(Array(r2["changes"] as PackedStringArray)).contains_exactly(["+Ghost"])
+	assert_int(int(r2["redrawn"])).is_equal(1)
+	assert_array(Array(Uxh.feedback_problems([{"row": "real", "changes": r2["changes"], "redrawn": r2["redrawn"]}]))).is_empty()
+	var solo := _button("Solo", Rect2(10, 10, 100, 64))
+	await get_tree().process_frame
+	var w := Uxh.DrawWatch.new()
+	w.start(solo)
+	solo.queue_redraw()
+	await get_tree().process_frame
+	assert_int(w.stop()).is_greater(0)
+	var world := Node3D.new()
+	add_child(world)
+	var mover := Node3D.new()
+	mover.name = "Mover"
+	world.add_child(mover)
+	var ghost := Node3D.new()
+	ghost.name = "Ghost"
+	ghost.visible = false
+	world.add_child(ghost)
+	var before: Dictionary = Uxh.visual_signature_3d(world)
+	assert_bool(before.has("Mover") and not before.has("Ghost")).is_true()
+	ghost.position = Vector3(5, 0, 0)                                        # 숨은 노드만 움직임 = 반응 아님
+	assert_array(Array(Uxh.visual_changes(before, Uxh.visual_signature_3d(world)))).is_empty()
+	mover.position = Vector3(1, 0, 0)
+	assert_array(Array(Uxh.visual_changes(before, Uxh.visual_signature_3d(world)))).contains_exactly(["~Mover"])
+	world.queue_free()
 
 
 func _row(row: String, act: Callable) -> Dictionary:
@@ -239,4 +278,610 @@ func test_h02_h13_real_screens() -> void:
 		print("UXH02_REPORT 사람 확인 요청 — %s" % line)
 	prints("UXH_REAL visits=%d slots=%s" % [visits[0], str(per_screen.keys())])
 	assert_int(per_screen.size()).override_failure_message("no back/pause control was found on any screen").is_greater(0)
+	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 40)))]).is_empty()
+
+
+# ================================================================================================ 실제 W1 실행(P4-I2 — P4-D CR-D3 · D-052, ID 없음)
+## 실제 W1 화면에서 검출기를 한 번 돌린 **실행 기록**(판정 = 표준 출력 `UXH <ID> <행> PASS|FAIL|HUMAN …` 줄 + 끝 단언). 사람 몫(H03·H04·H12·이해·재미·톤)은
+## 만들지 않는다. 화면 = 실제 셸(P4Shell — main.tscn·App.boot·SceneManager·실제 W1 모듈, 견본 W2 = 월드맵 잠김 카드) · 들어가는 길 = GameManager 흐름 요청 ·
+## 화면 단추 · 실제 GUI 입력(Viewport.push_input — 편집기 끌기·놓기·누름).
+##   H05 = UI_UX_SPEC §6.14 피드백 표의 **행마다** 그 사건을 일으켜 관찰 나무(그 행의 "시각 반응" 요소 — 단추·편집기·오버레이·3D 보드·보상 화면)의
+##     캔버스 서명 + 3D 서명(visual_signature_3d) + 다시 그림(DrawWatch) 차이. 같은 나무를 행동 없이 같은 프레임 동안 먼저 지켜봐서(조용한가) 행동 없이도
+##     바뀌는 나무면 판정하지 않고 HUMAN(사람 확인 요청). 사건을 일으키지 못했으면(전제 불충족) HUMAN.
+##     W1 s01은 실제 흐름(월드맵 → 허브 → T7 퍼즐), 잠긴 스테이지(s03 목표 진행 · s05 경고 · s10 구름 발판 · s12 블록 한도)는 screen_tour와 같은 길
+##     (UIManager.push coding_editor + 3D 호스트 안 PuzzleStage, 세션 = 실제 StageDefinition + attach_engine — 잠금 판정만 건너뜀, 저장을 꾸미지 않음).
+##   H07 = 실제 표지: 퍼즐 성공 배너(★3 기준 해답 실제 실행) ↔ 실패 패널(실패 예시 해답 실제 실행) · 스테이지 선택 열림 타일 ↔ 잠김 타일 · 월드맵 열린 섬
+##     이름표 ↔ 잠긴 섬 이름표(견본 W2 — s10 전 잠김). 색 = 그 노드 테마 상자 바탕색(StyleBoxFlat.bg_color × modulate), 다른 표지 = 그 아래 보이는
+##     아이콘 그림 이름 집합.
+##   H02·H10·H13 = 실제 W1 화면(월드맵 · 스테이지 선택 · 오프닝 컷신 · 허브 HUD · 퍼즐 s01 · 📜 미션 패널 · 보상 화면) × Compact 1280×720 × ko·en ×
+##     설정 조합 8 + H10 모듈 문장(W1 ko·en + 견본 W2).
+
+const P4Shell = preload("res://tests/support/p4_shell.gd")
+const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd")
+const Keys = preload("res://tests/integration/ui/test_puzzle_translation_keys.gd")
+const P = preload("res://tests/support/program_builder.gd")
+const W1_S03: StringName = &"adventure_island.s03"
+const W1_S05: StringName = &"adventure_island.s05"
+const W1_S10: StringName = &"adventure_island.s10"
+const W1_S12: StringName = &"adventure_island.s12"
+const SETTLE: int = 4                    # 행동 뒤(그리고 조용한가 볼 때) 기다리는 프레임
+const POLL_MAX_MS: int = 20000
+## UX-R02 자리 이름표(실제 W1 화면 — 월드맵 ⚙는 오른쪽 위 보조)
+const REAL_SLOTS: Dictionary = {"Back": "top_left", "Pause": "top_left"}
+const MAP_SLOTS: Dictionary = {"Back": "top_left", "Settings": "top_right"}
+
+var _p: P4Shell = null
+var _verdicts: PackedStringArray = PackedStringArray()
+
+
+func _close_shell() -> void:
+	if _p != null:
+		await _p.close()
+		_p = null
+
+
+func _say(line: String) -> void:
+	_verdicts.append(line)
+	print("UXH " + line)
+
+
+func _push_mouse(at: Vector2, kind: String, held: bool = false) -> void:
+	var ev: InputEvent = null
+	if kind == "move":
+		var m := InputEventMouseMotion.new()
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+		m.position = at
+		m.global_position = at
+		ev = m
+	else:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = kind == "down"
+		b.button_mask = MOUSE_BUTTON_MASK_LEFT if kind == "down" else 0
+		b.position = at
+		b.global_position = at
+		ev = b
+	get_viewport().push_input(ev, true)
+
+
+func _drag_to(from: Vector2, to: Vector2, steps: int = 8) -> void:
+	for i: int in range(1, steps + 1):
+		_push_mouse(from.lerp(to, float(i) / float(steps)), "move", true)
+		await _p.sh.frames(1)
+
+
+func _click(c: Control) -> void:
+	var at: Vector2 = c.get_global_rect().get_center()
+	_push_mouse(at, "down")
+	await _p.sh.frames(1)
+	_push_mouse(at, "up")
+	await _p.sh.frames(2)
+
+
+## 2D·3D 나무들의 서명(키 앞에 나무 번호)
+static func _sig(roots2d: Array, roots3d: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for i: int in range(roots2d.size()):
+		var s: Dictionary = Uxh.visual_signature(roots2d[i] as Node)
+		for k: Variant in s.keys():
+			out["2d%d:%s" % [i, String(k)]] = s[k]
+	for j: int in range(roots3d.size()):
+		var s3: Dictionary = Uxh.visual_signature_3d(roots3d[j] as Node)
+		for k3: Variant in s3.keys():
+			out["3d%d:%s" % [j, String(k3)]] = s3[k3]
+	return out
+
+
+## 관찰 한 번: 서명 → 행동 → settle 프레임 → {changes, redrawn, drawn(다시 그린 인스턴스 ID)}
+func _observe(roots2d: Array, roots3d: Array, act: Callable, settle: int = SETTLE) -> Dictionary:
+	await _p.sh.frames(1)
+	var before: Dictionary = _sig(roots2d, roots3d)
+	var watches: Array = []
+	for r: Variant in roots2d:
+		var w := Uxh.DrawWatch.new()
+		w.start(r as Node)
+		watches.append(w)
+	await act.call()
+	await _p.sh.frames(settle)
+	var drawn: Array = []
+	for w2: Variant in watches:
+		(w2 as Uxh.DrawWatch).stop()
+		drawn.append_array((w2 as Uxh.DrawWatch).drawn_ids())
+	return {"changes": Uxh.visual_changes(before, _sig(roots2d, roots3d)), "redrawn": drawn.size(), "drawn": drawn}
+
+
+## 관찰(폴링): 서명 → 행동 → 행동 없이 바뀌는 것(idle)을 뺀 차이가 생길 때까지 프레임마다(상한 POLL_MAX_MS)
+func _observe_until(roots2d: Array, roots3d: Array, act: Callable, idle: Dictionary) -> Dictionary:
+	await _p.sh.frames(1)
+	var before: Dictionary = _sig(roots2d, roots3d)
+	await act.call()
+	var t0: int = Time.get_ticks_msec()
+	var changes := PackedStringArray()
+	while Time.get_ticks_msec() - t0 < POLL_MAX_MS:
+		await _p.sh.frames(1)
+		changes = Uxh.visual_changes(before, _sig(roots2d, roots3d))
+		if not (Uxh.reaction(idle, {"changes": changes, "drawn": []})["changes"] as PackedStringArray).is_empty():
+			break
+	return {"changes": changes, "redrawn": 0, "drawn": []}
+
+
+## H05 한 행: 같은 나무를 같은 프레임 동안 행동 없이 먼저 지켜본 뒤(idle) 행동 → 반응 = 행동 차이 − idle 차이(Uxh.reaction).
+## PASS = 반응 있음 · FAIL = 행동 뒤 아무것도 바뀌지·다시 그려지지 않음 · HUMAN = 사건을 일으키지 못함(pre 거짓) 또는 바뀐 것이 모두 행동 없이도 바뀌는
+## 노드(구분 불가). pre = 사건이 실제로 일어났는지(행동 뒤 부름)
+func _h05(row: String, roots2d: Array, roots3d: Array, act: Callable, pre: Callable = Callable(), poll: bool = false) -> void:
+	var idle: Dictionary = await _observe(roots2d, roots3d, func() -> void: pass)
+	var got: Dictionary = {}
+	if poll:
+		got = await _observe_until(roots2d, roots3d, act, idle)
+	else:
+		got = await _observe(roots2d, roots3d, act)
+	var r: Dictionary = Uxh.reaction(idle, got)
+	var raw: int = (got["changes"] as PackedStringArray).size() + int(got["redrawn"])
+	var rc: PackedStringArray = r["changes"]
+	var detail: String = "changes=%d redrawn=%d (idle noise: changes=%d redrawn=%d)" % [rc.size(), int(r["redrawn"]),
+			(idle["changes"] as PackedStringArray).size(), int(idle["redrawn"])]
+	if pre.is_valid() and not bool(pre.call()):
+		_say("H05 %s HUMAN — 사건을 일으키지 못함(전제 불충족) %s" % [row, detail])
+	elif Uxh.feedback_problems([{"row": row, "changes": rc, "redrawn": r["redrawn"]}]).is_empty():
+		_say("H05 %s PASS %s first=%s" % [row, detail, (rc[0] if not rc.is_empty() else "(redraw)").left(80)])
+	elif raw > 0:
+		_say("H05 %s HUMAN — 바뀐 것이 모두 행동 없이도 바뀌는 노드(구분 불가) %s" % [row, detail])
+	else:
+		_say("H05 %s FAIL — 시각 반응 없음 %s" % [row, detail])
+
+
+## 실제 셸로 W1 섬에 들어가 퍼즐(T7)까지 — 첫 진입 오프닝 컷신은 건너뛰기 단추로 넘긴다(컷신 자체는 H13 시험이 본다)
+func _w1_s01(program: Dictionary = {}) -> bool:
+	_p.mark_stage_guides_seen(P4Shell.W1_S01)
+	if not await _p.enter_world(P4Shell.W1, &"NpcLumi"):
+		return false
+	await _skip_cutscene()
+	return await _p.enter_stage(P4Shell.W1_S01, program)
+
+
+func _skip_cutscene() -> void:
+	for i: int in range(3):
+		if _p.sh.ui().top_screen_id() != &"cutscene":
+			return
+		var skip: Button = _p.sh.ui().get_top_screen().call(&"get_skip_button") as Button
+		if skip != null:
+			skip.pressed.emit()
+		await _p.sh.idle(4)
+
+
+## 잠긴 W1 스테이지를 screen_tour와 같은 길로(실제 StageDefinition · 실제 엔진 · 실제 화면 — 잠금 판정만 건너뜀)
+func _open_session(stage_id: StringName, program: Dictionary) -> CodingEditorScreen:
+	var sv: AppServices = _p.services()
+	var st: StageDefinition = sv.worlds.get_stage(stage_id)
+	if st == null:
+		return null
+	var sim: Result = BoardSimulation.from_stage(st, sv.mechanics)
+	var prog: ProgramModel = ProgramModel.from_dict(program).value if not program.is_empty() else ProgramModel.empty()
+	var session := StageSession.new(st, sv.worlds.get_stage_world_id(stage_id), prog, sim.value if sim.ok else BoardSimulation.new(),
+			AttemptInfo.new(), 1)
+	session.attach_engine(sv.blocks, sv.mechanics, sv.clock, sv.logger)
+	var screen := _p.sh.ui().push(&"coding_editor", {"session": session}) as CodingEditorScreen
+	if screen == null:
+		return null
+	var stage := (load("res://presentation/puzzle/puzzle_stage.tscn") as PackedScene).instantiate() as PuzzleStage
+	stage.setup(sv, {"session": session, "rig": RecordingRig.new()})
+	screen.get_3d_host().add_child(stage)
+	stage.get_camera_rig().skip_intro()
+	await _p.sh.frames(3)
+	return screen
+
+
+func _close_session(screen: CodingEditorScreen) -> void:
+	if screen != null and is_instance_valid(screen) and screen.get_controller() != null:
+		screen.get_controller().close()
+	_p.sh.ui().pop()
+	await _p.sh.frames(2)
+
+
+## 스테이지의 기준 해답(expect.success · stars — success=false면 첫 실패 예시)
+func _solution(stage_id: StringName, success: bool) -> Dictionary:
+	var st: StageDefinition = _p.services().worlds.get_stage(stage_id)
+	for sol: Dictionary in st.reference_solutions():
+		var e: Dictionary = sol.get("expect", {}) as Dictionary
+		if bool(e.get("success", false)) == success and (not success or int(e.get("stars", 0)) == 3):
+			return (sol.get("program", {}) as Dictionary).duplicate(true)
+	return {}
+
+
+static func _state_of(c: ExecutionController) -> String:
+	return ExecutionController.State.keys()[c.get_state()] if c != null else "none"
+
+
+func _wait_cond(cond: Callable, max_ms: int = POLL_MAX_MS) -> bool:
+	var t0: int = Time.get_ticks_msec()
+	while not bool(cond.call()):
+		if Time.get_ticks_msec() - t0 > max_ms:
+			return false
+		await get_tree().process_frame
+	return true
+
+
+## §6.14 피드백 표 행마다(18행 — 버튼 행은 마우스 올림·누름 둘로) 실제 W1 화면에서
+func test_uxh_real_w1_h05_feedback_rows() -> void:
+	_verdicts.clear()
+	_p = P4Shell.new()
+	await _p.open(self)
+	_p.set_speed(3.0)
+	assert_bool(await _w1_s01()).override_failure_message("s01 puzzle: %s" % str(_p.transitions)).is_true()
+	var screen: CodingEditorScreen = _p.screen
+	var bar: ControlBar = screen.control_bar
+	var editor: BlockEditor = screen.editor
+	var area: ProgramAreaView = editor.program_area
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	Puzzle.set_program(_p.session(), P.main([]))
+	await _p.sh.frames(3)
+	var away: Vector2 = Vector2(4, 4)
+	# 1·2 버튼 마우스 올림 / 누름(속도 단추 — 늘 켜짐)
+	var sp: Button = bar.speed_button
+	await _h05("버튼_마우스_올림", [sp], [], func() -> void: _push_mouse(sp.get_global_rect().get_center(), "move"))
+	await _h05("버튼_누름", [sp], [], func() -> void: _push_mouse(sp.get_global_rect().get_center(), "down"))
+	_push_mouse(away, "move", true)                                          # 단추 밖에서 떼기 = 누름 취소(속도 그대로)
+	_push_mouse(away, "up")
+	await _p.sh.frames(3)
+	# 3·4·5 블록 집기 → 놓을 자리 미리 보기 → 끼움(팔레트 move_forward → main 틈 0)
+	var tile: Control = editor.palette_tile(&"move_forward")
+	editor.palette_view.reveal_tile(tile)
+	await _p.sh.frames(1)
+	var from: Vector2 = tile.get_global_rect().get_center()
+	await _h05("블록_집기", [screen], [], func() -> void:
+		_push_mouse(from, "down")
+		await _p.sh.frames(1)
+		await _drag_to(from, from + Vector2(-40, 0), 4), func() -> bool: return editor.is_dragging())
+	var rl: BlockView.RailList = area.main_list
+	var gap: Vector2 = rl.get_global_transform_with_canvas() * Vector2(rl.pad_left + 40.0, rl.gap_y(0))
+	await _h05("놓을_자리_미리_보기", [area], [], func() -> void: await _drag_to(from + Vector2(-40, 0), gap, 6),
+			func() -> bool: return editor.is_dragging())
+	await _h05("블록_끼움", [area], [], func() -> void: _push_mouse(gap, "up"), func() -> bool: return editor.block_count() == 1)
+	# 6 블록 빼기(머리를 팔레트로 끌어 놓기) · 7 되돌리기(↶ 누름)
+	var main_nodes: Array[ProgramNode] = _p.session().get_program().get_main()
+	var head: Control = editor.block_head(main_nodes[0].node_id if not main_nodes.is_empty() else "")
+	if head != null:
+		var h0: Vector2 = head.get_global_rect().get_center()
+		var drop: Vector2 = editor.palette_view.get_global_rect().get_center()
+		await _h05("블록_빼기", [area], [], func() -> void:
+			_push_mouse(h0, "down")
+			await _p.sh.frames(1)
+			await _drag_to(h0, drop, 8)
+			_push_mouse(drop, "up"), func() -> bool: return editor.block_count() == 0)
+	else:
+		_say("H05 블록_빼기 HUMAN — 끼운 블록 머리를 찾지 못함(앞 행 실패)")
+	await _h05("되돌리기", [area], [], func() -> void: await _click(area.undo_button), func() -> bool: return editor.block_count() == 1)
+	# 9 실행 시작 · 11 멈춤 · 11 처음 자리로(★3 기준 해답)
+	Puzzle.set_program(_p.session(), _solution(P4Shell.W1_S01, true))
+	_p.set_speed(0.5)
+	await _p.sh.frames(3)
+	await _h05("실행_시작", [bar, area], [], func() -> void: _p.press_run(),
+			func() -> bool: return _p.controller().get_state() in [ExecutionController.State.RUNNING, ExecutionController.State.WAITING_PRESENTATION])
+	await _p.wait_walking()
+	await _h05("멈춤", [bar.status_chip], [], func() -> void: bar.stop_button.pressed.emit(),
+			func() -> bool: return _p.controller().get_state() == ExecutionController.State.STOPPED)
+	await _h05("처음_자리로", [], [_p.stage()], func() -> void: bar.reset_button.pressed.emit(),
+			func() -> bool: return _p.controller().get_state() == ExecutionController.State.IDLE)
+	# 10 한 단계(IDLE에서 「한 단계」 누름 — 단계 모드로 첫 명령). P4의 반응 = 상태 칩 "▶| 한 단계 · n번째" + 방금 실행한 블록 강조(§6.4 [P3]) —
+	#    "다음" 꼬리표(점선 + core.ui.step.next)는 §6.4 [P6로 옮김], 조건·반복·함수 꼬리표는 W1 팔레트에 그 블록이 없다
+	var step_states: Array[ExecutionController.State] = [ExecutionController.State.PAUSED, ExecutionController.State.WAITING_PRESENTATION,
+			ExecutionController.State.STEPPING]
+	await _h05("한_단계", [editor, bar.status_chip], [], func() -> void:
+		_p.press_step()
+		await _wait_cond(func() -> bool: return _p.controller().get_state() == ExecutionController.State.PAUSED, 8000),
+			func() -> bool: return step_states.has(_p.controller().get_state()))
+	print("UXH_DIAG step state=%s status_chip_detail_key=%s badge_key=%s" % [_state_of(_p.controller()), bar.status_chip.find_child("StatusText", true,
+			false).get(&"text") if bar.status_chip.find_child("StatusText", true, false) != null else "", editor.step_badge_key()])
+	bar.stop_button.pressed.emit()
+	await _p.sh.frames(2)
+	bar.reset_button.pressed.emit()
+	await _p.sh.frames(3)
+	# 13 성공(배너 — ENDING 순간) · 17 별 채움/코인 카운트(보상 화면 — GameManager RESULT 뒤 배너 1.2 s에 실제로 열린다: 열리는 그 프레임부터 지켜본다)
+	_p.set_speed(3.0)
+	await _h05("성공", [overlay.banner], [], func() -> void:
+		_p.press_run()
+		await _wait_cond(func() -> bool: return overlay.banner.visible), func() -> bool: return overlay.banner.visible)
+	var reward_open: bool = await _wait_cond(func() -> bool: return _p.sh.ui().top_screen_id() == &"reward", 15000)
+	if reward_open:
+		var rs: Control = _p.sh.ui().get_top_screen()
+		var animating: bool = bool(rs.call(&"is_animating"))
+		var before: Dictionary = Uxh.visual_signature(rs)
+		await _wait_cond(func() -> bool: return not bool(rs.call(&"is_animating")), 6000)
+		await _p.sh.frames(2)
+		var ch: PackedStringArray = Uxh.visual_changes(before, Uxh.visual_signature(rs))
+		if not animating:
+			_say("H05 별_채움_코인_카운트 HUMAN — 보상 화면이 연출 없이 열림(전제 불충족) changes=%d" % ch.size())
+		elif ch.is_empty():
+			_say("H05 별_채움_코인_카운트 FAIL — 연출 동안 보상 화면에 시각 변화 없음")
+		else:
+			_say("H05 별_채움_코인_카운트 PASS changes=%d first=%s" % [ch.size(), ch[0].left(80)])
+		rs.call(&"handle_back")
+		await _p.sh.idle(3)
+	else:
+		_say("H05 별_채움_코인_카운트 HUMAN — 보상 화면이 열리지 않음(top=%s)" % _p.sh.ui().top_screen_id())
+	# 14 실패(실패 예시 해답 — 실패 패널)
+	bar.reset_button.pressed.emit()
+	await _p.sh.frames(3)
+	Puzzle.set_program(_p.session(), _solution(P4Shell.W1_S01, false))
+	await _p.sh.frames(3)
+	await _h05("실패", [overlay.failure_panel], [], func() -> void:
+		_p.press_run()
+		await _p.wait_end(), func() -> bool: return overlay.failure_panel.visible)
+	# 잠긴 스테이지(screen_tour와 같은 길 — 새 셸의 메인 메뉴 위에 퍼즐 화면을 연다)
+	await _close_shell()
+	_p = P4Shell.new()
+	await _p.open(self)
+	await _h05_locked_stages()
+	await _close_shell()
+	_say("H05 업적 HUMAN — 업적 토스트는 P6(Q-P4-10 — P4 = 보상 화면 아이콘 카드만)")
+	var fails: Array = Array(_verdicts).filter(func(l: String) -> bool: return l.contains(" FAIL"))
+	print("UXH H05 rows=%d pass=%d fail=%d human=%d" % [_verdicts.size(), Array(_verdicts).filter(func(l: String) -> bool: return l.contains(" PASS")).size(),
+			fails.size(), Array(_verdicts).filter(func(l: String) -> bool: return l.contains(" HUMAN")).size()])
+	assert_array(fails).override_failure_message("\n".join(PackedStringArray(fails))).is_empty()
+
+
+## H05 잠긴 W1 스테이지 행: 목표 진행(s03) · 경고(s05) · 구름 발판(s10) · 한도 도달·놓을 수 없음(s12)
+func _h05_locked_stages() -> void:
+	_p.set_speed(3.0)
+	# 12 목표 진행 — s03 ★3(보석 줍기): 목표 칩 숫자
+	var s3: CodingEditorScreen = await _open_session(W1_S03, _solution(W1_S03, true))
+	if s3 == null:
+		_say("H05 목표_진행 HUMAN — s03 화면을 열지 못함")
+	else:
+		var chips: Node = s3.top_bar.find_child("GoalChips", true, false)
+		await _h05("목표_진행", [chips], [], func() -> void: s3.control_bar.run_button.pressed.emit(),
+				func() -> bool: return s3.get_controller().get_state() != ExecutionController.State.IDLE, true)
+		await _close_session(s3)
+	# 15 경고 — s05: 두 칸 → 왼쪽(북) → 벽(#)에 막힘(비종료 경고 말풍선)
+	var s5: CodingEditorScreen = await _open_session(W1_S05, P.main([P.move(2), P.left(), P.move(1)]))
+	if s5 == null:
+		_say("H05 경고 HUMAN — s05 화면을 열지 못함")
+	else:
+		var ov5: BoardOverlay = s5.board_frame.get_overlay()
+		await _h05("경고", [ov5.warning_bubble], [], func() -> void: s5.control_bar.run_button.pressed.emit(),
+				func() -> bool: return true, true)
+		await _wait_cond(func() -> bool: return s5.get_controller().get_state() in [ExecutionController.State.FAILED,
+				ExecutionController.State.SUCCEEDED, ExecutionController.State.STOPPED])
+		print("UXH_DIAG s05 end=%s warning_chip=%s" % [_state_of(s5.get_controller()), s5.control_bar.warnings_button.visible])
+		await _close_session(s5)
+	# 16 구름 발판 — s10: 기다리기 4번(보코는 제자리, 박자마다 발판이 생기고 사라짐 — 3D)
+	var s10: CodingEditorScreen = await _open_session(W1_S10, P.main([P.wait(), P.wait(), P.wait(), P.wait()]))
+	if s10 == null:
+		_say("H05 구름_발판 HUMAN — s10 화면을 열지 못함")
+	else:
+		var st10: PuzzleStage = s10.get_3d_host().get_child(0) as PuzzleStage
+		await _h05("구름_발판_생김_사라짐", [], [st10], func() -> void: s10.control_bar.run_button.pressed.emit(),
+				func() -> bool: return true, true)
+		await _close_session(s10)
+	# 8 한도 도달 · 5 놓을 수 없음 — s12 max_blocks 15: 15개 채운 뒤 탭(칩 흔들림 + 🔒) · 끌어 놓기(거절 말풍선 + 제자리)
+	var fifteen: Array = []
+	for i: int in range(15):
+		fifteen.append(P.move(1))
+	var s12: CodingEditorScreen = await _open_session(W1_S12, P.main(fifteen))
+	if s12 == null:
+		_say("H05 한도_도달 HUMAN — s12 화면을 열지 못함")
+	else:
+		var ed: BlockEditor = s12.editor
+		var t12: Control = ed.palette_tile(&"move_forward")
+		ed.palette_view.reveal_tile(t12)
+		await _p.sh.frames(2)
+		await _h05("한도_도달", [ed.program_area.counter], [], func() -> void: await _click(t12), func() -> bool: return ed.block_count() == 15)
+		var f12: Vector2 = t12.get_global_rect().get_center()
+		var rl12: BlockView.RailList = ed.program_area.main_list
+		var g12: Vector2 = rl12.get_global_transform_with_canvas() * Vector2(rl12.pad_left + 40.0, rl12.gap_y(0))
+		await _p.sh.frames(30)                                              # 앞 행 말풍선·흔들림이 가라앉게
+		await _h05("놓을_수_없음", [ed], [], func() -> void:
+			_push_mouse(f12, "down")
+			await _p.sh.frames(1)
+			await _drag_to(f12, g12, 8)
+			_push_mouse(g12, "up"), func() -> bool: return ed.block_count() == 15 and String(ed.last_notice_key()) != "")
+		await _close_session(s12)
+
+
+# ------------------------------------------------------------------------------------------------ H07 실제 표지
+## 노드의 바탕색(테마 상자 bg_color × modulate) — 버튼 = normal, 패널 = panel
+static func _bg_of(c: Control) -> Color:
+	var box_name: StringName = &"panel" if c is PanelContainer else &"normal"
+	var sb: StyleBoxFlat = c.get_theme_stylebox(box_name) as StyleBoxFlat
+	var col: Color = sb.bg_color if sb != null else Color(0, 0, 0, 0)
+	return col * c.modulate
+
+
+## 노드 아래 보이는 아이콘 그림 이름 집합(정렬, "|" 이음) — 다른 표지(UX-R21)
+static func _icons_of(c: Node) -> String:
+	var names: Dictionary = {}
+	var nodes: Array[Node] = [c]
+	nodes.append_array(c.find_children("*", "", true, false))
+	for n: Node in nodes:
+		if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+			continue
+		var tex: Texture2D = null
+		if n is TextureRect:
+			tex = (n as TextureRect).texture
+		elif n is Button:
+			tex = (n as Button).icon
+		if tex != null and not tex.resource_path.is_empty():
+			names[tex.resource_path.get_file()] = true
+	var out: Array = names.keys()
+	out.sort()
+	return "|".join(PackedStringArray(out))
+
+
+func _h07(group: String, a_name: String, a: Control, b_name: String, b: Control) -> void:
+	if a == null or b == null:
+		_say("H07 %s HUMAN — 표지 노드를 찾지 못함(%s=%s %s=%s)" % [group, a_name, str(a), b_name, str(b)])
+		return
+	var colors: Dictionary = {a_name: _bg_of(a), b_name: _bg_of(b)}
+	var cues: Dictionary = {a_name: _icons_of(a), b_name: _icons_of(b)}
+	var dl: float = absf(Uxh.lstar(colors[a_name] as Color) - Uxh.lstar(colors[b_name] as Color))
+	var p: PackedStringArray = Uxh.grayscale_problems(group, colors, cues)
+	var detail: String = "ΔL*=%.1f %s=%s[%s] %s=%s[%s]" % [dl, a_name, (colors[a_name] as Color).to_html(false), cues[a_name], b_name,
+			(colors[b_name] as Color).to_html(false), cues[b_name]]
+	if p.is_empty():
+		_say("H07 %s PASS %s" % [group, detail])
+	else:
+		_say("H07 %s FAIL %s — %s" % [group, detail, p[0]])
+
+
+func test_uxh_real_w1_h07_markers() -> void:
+	_verdicts.clear()
+	_p = P4Shell.new()
+	await _p.open(self, {}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	assert_bool(await _p.to_world_map()).is_true()
+	var map: Control = _p.sh.ui().get_top_screen()
+	var states: Dictionary = {}
+	for e: WorldMapModel.Entry in map.call(&"get_entries"):
+		states[String(e.world_id)] = String(e.state)
+	assert_str(String(states.get(String(P4Shell.W2), ""))).override_failure_message(str(states)).is_equal("locked")
+	_h07("world_map_open_selected_vs_locked", "open", map.call(&"get_tag", P4Shell.W1) as Control, "locked", map.call(&"get_tag", P4Shell.W2) as Control)
+	map.call(&"select_world", P4Shell.W2)
+	await _p.sh.frames(3)
+	_h07("world_map_open_vs_locked_selected", "open", map.call(&"get_tag", P4Shell.W1) as Control, "locked", map.call(&"get_tag", P4Shell.W2) as Control)
+	map.call(&"select_world", P4Shell.W1)
+	await _p.sh.frames(2)
+	(map.call(&"get_stages_button") as Button).pressed.emit()
+	await _p.sh.idle(3)
+	assert_str(String(_p.sh.ui().top_screen_id())).is_equal("stage_select")
+	var sel: Control = _p.sh.ui().get_top_screen()
+	_h07("stage_select_open_vs_locked", "open", sel.find_child("Tile_s01", true, false) as Control, "locked",
+			sel.find_child("Tile_s02", true, false) as Control)
+	_p.sh.ui().pop()
+	await _p.sh.frames(2)
+	# 성공 배너 ↔ 실패 패널(실제 W1 s01 실행)
+	assert_bool(await _w1_s01(_solution(P4Shell.W1_S01, true))).is_true()
+	_p.set_speed(3.0)
+	var overlay: BoardOverlay = _p.screen.board_frame.get_overlay()
+	_p.press_run()
+	await _p.wait_end()
+	var banner_ok: bool = overlay.banner.visible
+	var banner_bg: Color = _bg_of(overlay.banner)
+	var banner_icons: String = _icons_of(overlay.banner)
+	if await _wait_cond(func() -> bool: return _p.sh.ui().top_screen_id() == &"reward", 6000):
+		_p.sh.ui().get_top_screen().call(&"handle_back")
+		await _p.sh.idle(3)
+	_p.screen.control_bar.reset_button.pressed.emit()
+	await _p.sh.frames(3)
+	Puzzle.set_program(_p.session(), _solution(P4Shell.W1_S01, false))
+	await _p.sh.frames(2)
+	_p.press_run()
+	await _p.wait_end()
+	await _p.sh.frames(3)
+	if not banner_ok or not overlay.failure_panel.visible:
+		_say("H07 outcome_success_vs_failure HUMAN — 배너 %s · 실패 패널 %s(실행이 그 상태에 닿지 않음)" % [banner_ok, overlay.failure_panel.visible])
+	else:
+		var colors: Dictionary = {"success": banner_bg, "failure": _bg_of(overlay.failure_panel)}
+		var cues: Dictionary = {"success": banner_icons, "failure": _icons_of(overlay.failure_panel)}
+		var p: PackedStringArray = Uxh.grayscale_problems("outcome", colors, cues)
+		var detail: String = "ΔL*=%.1f success=%s[%s] failure=%s[%s]" % [absf(Uxh.lstar(banner_bg) - Uxh.lstar(colors["failure"] as Color)),
+				banner_bg.to_html(false), banner_icons, (colors["failure"] as Color).to_html(false), cues["failure"]]
+		_say("H07 outcome_success_vs_failure %s %s%s" % ["PASS" if p.is_empty() else "FAIL", detail, "" if p.is_empty() else " — " + p[0]])
+	await _close_shell()
+	var fails: Array = Array(_verdicts).filter(func(l: String) -> bool: return l.contains(" FAIL"))
+	assert_int(_verdicts.size()).is_equal(4)
+	assert_array(fails).override_failure_message("\n".join(PackedStringArray(fails))).is_empty()
+
+
+# ------------------------------------------------------------------------------------------------ H02 · H10 · H13 실제 W1 화면
+## 지금 맨 위 화면을 Compact 1280×720 × ko·en × 설정 조합 8로 잰다: H13 쓸 수 있음(실패) · H10 노드(실패 — 조합 첫째) · H02 자리(조합 첫째·ko)
+func _judge_screen(id: String, slots: Dictionary, problems: Array, per_screen: Dictionary, views: Dictionary) -> void:
+	var settings: SettingsService = _p.services().settings
+	for loc: String in ["ko", "en"]:
+		settings.set_locale(loc)
+		await _p.sh.frames(2)
+		for ci: int in range(Uxh.COMBOS.size()):
+			var combo: Dictionary = Uxh.COMBOS[ci]
+			settings.set_value(&"accessibility", &"reduce_motion", bool(combo["reduce_motion"]))
+			settings.set_value(&"accessibility", &"high_contrast", bool(combo["high_contrast"]))
+			settings.set_value(&"accessibility", &"text_size", String(combo["text_size"]))
+			await _p.sh.frames(3)
+			var root: Control = _p.sh.ui().get_top_screen()
+			var view: Rect2 = _p.sh.ui().get_viewport().get_visible_rect()
+			var where: String = "%s/%s [%s]" % [id, loc, Uxh.combo_label(combo)]
+			problems.append_array(Array(Uxh.usable_problems(root, view, where)))
+			if ci == 0:
+				problems.append_array(Array(Uxh.node_problems(root, "%s/%s" % [id, loc])))
+				if loc == "ko":
+					var r: Dictionary = Uxh.role_rects(root, slots)
+					if not r.is_empty():
+						per_screen[id] = r
+						views[id] = view.size
+	settings.set_value(&"accessibility", &"reduce_motion", false)
+	settings.set_value(&"accessibility", &"high_contrast", false)
+	settings.set_value(&"accessibility", &"text_size", "normal")
+	settings.set_locale("ko")
+	await _p.sh.frames(2)
+
+
+func test_uxh_real_w1_h02_h10_h13() -> void:
+	_verdicts.clear()
+	_p = P4Shell.new()
+	await _p.open(self, {}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	var problems: Array = []
+	var per_screen: Dictionary = {}
+	var views: Dictionary = {}
+	var visited: PackedStringArray = PackedStringArray()
+	assert_bool(await _p.to_world_map()).is_true()
+	await _judge_screen("world_map", MAP_SLOTS, problems, per_screen, views)
+	visited.append(String(_p.sh.ui().top_screen_id()))
+	var map: Control = _p.sh.ui().get_top_screen()
+	(map.call(&"get_stages_button") as Button).pressed.emit()
+	await _p.sh.idle(3)
+	await _judge_screen("stage_select", REAL_SLOTS, problems, per_screen, views)
+	visited.append(String(_p.sh.ui().top_screen_id()))
+	_p.sh.ui().pop()
+	await _p.sh.frames(2)
+	_p.mark_stage_guides_seen(P4Shell.W1_S01)
+	assert_bool(await _p.enter_world(P4Shell.W1, &"NpcLumi")).override_failure_message(str(_p.transitions)).is_true()
+	if _p.sh.ui().top_screen_id() == &"cutscene":
+		await _judge_screen("cutscene", REAL_SLOTS, problems, per_screen, views)
+		visited.append("cutscene")
+		await _skip_cutscene()
+	await _judge_screen("explore_hud", REAL_SLOTS, problems, per_screen, views)
+	visited.append(String(_p.sh.ui().top_screen_id()))
+	assert_bool(await _p.enter_stage(P4Shell.W1_S01, _solution(P4Shell.W1_S01, true))).is_true()
+	await _judge_screen("coding_editor", REAL_SLOTS, problems, per_screen, views)
+	visited.append(String(_p.sh.ui().top_screen_id()))
+	_p.screen.top_bar.mission_button.pressed.emit()
+	await _p.sh.frames(3)
+	if _p.sh.ui().top_screen_id() == &"mission_panel":
+		await _judge_screen("mission_panel", REAL_SLOTS, problems, per_screen, views)
+		visited.append("mission_panel")
+		_p.sh.ui().close_modal(&"mission_panel")
+		await _p.sh.frames(3)
+	_p.set_speed(3.0)
+	_p.press_run()
+	await _p.wait_end()
+	if await _wait_cond(func() -> bool: return _p.sh.ui().top_screen_id() == &"reward", 6000):
+		_p.sh.ui().get_top_screen().call(&"finish_animation")
+		await _judge_screen("reward", REAL_SLOTS, problems, per_screen, views)
+		visited.append("reward")
+	await _close_shell()
+	# H10 — 모듈 문장(실제 W1 ko·en + 견본 W2)
+	var load_problems: Array = []
+	var texts: Dictionary = {}
+	for root: String in [P4Shell.W1_ROOT, P4Shell.W2_ROOT]:
+		var mods: Dictionary = Keys.load_modules(root, load_problems)
+		for mid: Variant in mods.keys():
+			for loc2: Variant in (mods[mid] as Dictionary).keys():
+				var msgs: Dictionary = (mods[mid] as Dictionary)[loc2]
+				for k: Variant in msgs.keys():
+					texts["%s:%s" % [String(loc2), String(k)]] = msgs[k]
+	assert_array(load_problems).is_empty()
+	var h10_text: PackedStringArray = Uxh.text_problems(texts)
+	problems.append_array(Array(h10_text))
+	# H02 — 구역 밖 = 실패 · 화면끼리 자리 차이 = 사람 확인 요청 보고 줄(H02 방법 = 나란히 비교)
+	var region: PackedStringArray = Uxh.slot_region_problems(per_screen, views)
+	problems.append_array(Array(region))
+	var pos: PackedStringArray = Uxh.position_problems(per_screen)
+	for line: String in pos:
+		print("UXH H02 HUMAN 사람 확인 요청 — %s" % line)
+	var h13: Array = problems.filter(func(l: String) -> bool: return l.begins_with("UX-H13"))
+	var h10: Array = problems.filter(func(l: String) -> bool: return l.begins_with("UX-H10"))
+	print("UXH H13 %s screens=%s combos=%d problems=%d" % ["PASS" if h13.is_empty() else "FAIL", str(visited), Uxh.COMBOS.size() * 2, h13.size()])
+	print("UXH H10 %s screens=%d module_texts=%d problems=%d" % ["PASS" if h10.is_empty() else "FAIL", visited.size(), texts.size(), h10.size()])
+	print("UXH H02 %s slots=%s region_problems=%d position_diffs=%d(사람 확인 요청)" % ["PASS" if region.is_empty() else "FAIL", str(per_screen.keys()),
+			region.size(), pos.size()])
+	assert_int(visited.size()).is_greater_equal(6)
+	assert_int(texts.size()).is_greater(100)
+	assert_int(per_screen.size()).is_greater_equal(3)
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 40)))]).is_empty()

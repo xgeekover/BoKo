@@ -16,6 +16,7 @@ extends RefCounted
 ##   (`tests/unit/tools/test_auto_p4_01.gd`). 고장 구간은 events.jsonl에 `fault` 사건으로 남는다(분석기가 기대 검출기와 대조).
 
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
+const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
 
 const STEP_TIMEOUT_S: float = 20.0
 const LOCATE_WAIT_MS: int = 5000
@@ -25,6 +26,11 @@ const DRAG_STEPS: int = 12
 const BLANK_RANGE_MAX: float = 0.03
 const GRID: int = 24
 const FAULTS: PackedStringArray = ["", "crash", "log_error", "stuck", "not_found", "covered", "blank"]
+## walk_to(P4-I2 — w1_full): 진척 확인 간격 · 그 사이 이만큼도 못 가면 옆걸음 · 옆걸음이 이만큼 쌓이면 막힘
+const WALK_CHECK_MS: int = 1200
+const WALK_MIN_PROGRESS: float = 0.25
+const WALK_SIDESTEP_MS: int = 600
+const WALK_MAX_SIDESTEPS: int = 8
 ## 고장마다 그것을 잡아야 하는 검출기(분석기와 같은 표 — 고장 시험이 대조)
 const FAULT_DETECTOR: Dictionary = {"crash": "crash", "log_error": "log_error", "stuck": "stuck", "not_found": "not_found",
 		"covered": "not_found", "blank": "blank"}
@@ -74,11 +80,34 @@ func _do(step: Dictionary) -> bool:
 		"wait":
 			return await expect(step.get("expect", {}) as Dictionary, timeout, String(step.get("id", "")))
 		"click":
-			var c: Control = await locate(String(step.get("target", "")), String(step.get("id", "")))
-			if c == null:
-				return false
-			await click(c)
+			var unless: Dictionary = step.get("unless", {}) as Dictionary
+			if not unless.is_empty():
+				await frames(SETTLE_FRAMES)
+				if expectation_met(unless):                  # 이미 그 상태(예: 그 섬이 이미 골라져 있음 — 다시 누르면 들어가 버린다)
+					rec.event({"type": "skip", "step": String(step.get("id", "")), "reason": "unless met"})
+					return true
+			var times: int = maxi(1, int(step.get("repeat", 1)))
+			var until: Dictionary = step.get("until", {}) as Dictionary
+			var at: Array = step.get("at", []) as Array
+			for k: int in range(times):
+				if not until.is_empty():
+					await frames(SETTLE_FRAMES)
+					if not transitioning() and expectation_met(until):
+						break
+				var c: Control = await locate(String(step.get("target", "")), String(step.get("id", "")), at, not until.is_empty() and k > 0)
+				if c == null:
+					if not until.is_empty() and k > 0 and expectation_met(until):
+						break
+					if not until.is_empty() and k > 0:
+						_finding("not_found", String(step.get("id", "")), {"target": String(step.get("target", "")), "reason": "missing"})
+					return false
+				await click(c, at)
 			return await expect(step.get("expect", {}) as Dictionary, timeout, String(step.get("id", "")))
+		"walk_to":
+			return await walk_to(step, timeout)
+		"shot":
+			await shot(String(step.get("name", step.get("id", "shot"))))
+			return true
 		"drag":
 			var from: Control = await locate(String(step.get("target", "")), String(step.get("id", "")))
 			if from == null:
@@ -120,6 +149,16 @@ func transitioning() -> bool:
 func find_target(spec: String) -> Control:
 	if spec == "" or main == null:
 		return null
+	if spec.begins_with("last:"):                       # "last:<아래 조각>><이름>" — 그 아래 그 이름의 마지막 보이는 컨트롤(예: 방금 넣은 블록의 숫자 칩)
+		var parts: PackedStringArray = spec.substr(5).split(">")
+		var under: Control = find_target(parts[0]) if parts.size() == 2 else null
+		if under == null:
+			return null
+		var last: Control = null
+		for n: Node in under.find_children(parts[1], "Control", true, false):
+			if (n as Control).is_visible_in_tree():
+				last = n as Control
+		return last
 	var leaf: String = spec.get_file()
 	var best: Control = null
 	for n: Node in main.find_children(leaf, "Control", true, false):
@@ -134,26 +173,98 @@ func find_target(spec: String) -> Control:
 	return best
 
 
-## 걸음의 대상 찾기 + 누를 수 있는지(④). 못 누르면 not_found 결과를 남기고 null
-func locate(spec: String, step_id: String) -> Control:
+## 걸음의 대상 찾기 + 누를 수 있는지(④). 못 누르면 not_found 결과를 남기고 null. at = 누를 자리(drop_point 꼴 — 없으면 가운데) ·
+## quiet = 대상이 없을 때 결과를 남기지 않음(repeat … until — 부르는 쪽이 판단)
+func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) -> Control:
 	var c: Control = null
 	var t0: int = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < LOCATE_WAIT_MS:   # 화면이 막 열려 대상이 아직 없을 수 있다 — 상한 안에 보이면 된다
+	var wait_ms: int = 600 if quiet else LOCATE_WAIT_MS
+	while Time.get_ticks_msec() - t0 < wait_ms:   # 화면이 막 열려 대상이 아직 없을 수 있다 — 상한 안에 보이면 된다
 		c = find_target(spec)
 		if c != null and c.is_visible_in_tree():
 			break
 		await tree.process_frame
 	var vp: Viewport = tree.root
+	var turns: int = 0
+	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:   # 넘겨 보는 영역 밖이면 휠로 보이게(사람처럼) — 매번 다시 찾는다
+		var sc: ScrollContainer = scroll_owner(c)
+		var dir: int = scroll_need(sc, c, at)
+		if dir == 0:
+			break
+		await wheel(sc, dir)
+		turns += 1
+		c = find_target(spec)
+	if turns > 0:
+		rec.event({"type": "scroll", "target": spec, "wheel_turns": turns})
 	var why: String = target_problem(c, vp.get_visible_rect())
 	if why == "":
-		move_to(center_of(c))
+		move_to(press_point(c, at))
 		await tree.process_frame
 		var hovered: Control = vp.gui_get_hovered_control()
 		why = cover_problem(c, hovered)
 	if why != "":
-		_finding("not_found", step_id, {"target": spec, "reason": why})
+		if quiet and (why == "missing" or why == "hidden"):
+			return null
+		var info: Dictionary = {"target": spec, "reason": why}
+		if c != null and is_instance_valid(c):
+			info["rect"] = str(Rect2(c.get_global_transform_with_canvas().origin, c.size))
+			var osc: ScrollContainer = scroll_owner(c)
+			if osc != null:
+				info["scroll"] = {"name": String(osc.name), "rect": str(Rect2(osc.get_global_transform_with_canvas().origin, osc.size)),
+					"v": osc.scroll_vertical, "max": osc.get_v_scroll_bar().max_value, "page": osc.get_v_scroll_bar().page}
+		_finding("not_found", step_id, info)
 		return null
 	return c
+
+
+## 사람처럼 넘겨 보기(P4-I2 — w1_full): 대상이 넘겨 보는 영역(ScrollContainer) 안에 있고 누를 자리가 그 영역의 보이는 사각형 밖이면
+## 그 영역 위에서 마우스 휠을 굴린다(Viewport.push_input) — Compact 팔레트의 아래쪽 타일·긴 프로그램의 마지막 블록. 굴린 뒤 대상은 다시 찾는다
+## (목록이 다시 만들어질 수 있다)
+const REVEAL_MAX_TURNS: int = 30
+
+
+static func scroll_owner(c: Control) -> ScrollContainer:
+	var n: Node = c.get_parent()
+	while n != null:
+		if n is ScrollContainer:
+			return n as ScrollContainer
+		n = n.get_parent()
+	return null
+
+
+## 0 = 이미 보임(또는 넘겨 보는 영역 밖) · 1 = 아래로 · -1 = 위로
+static func scroll_need(sc: ScrollContainer, c: Control, at: Array) -> int:
+	if sc == null:
+		return 0
+	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+	var p: Vector2 = press_point(c, at)
+	var r := Rect2(c.get_global_transform_with_canvas().origin, c.size)
+	if view.grow(-2.0).has_point(p) and view.grow(1.0).encloses(Rect2(r.position.x, p.y - 8.0, r.size.x, 16.0)):
+		return 0
+	return 1 if p.y > view.get_center().y else -1
+
+
+## 휠은 세로 막대 위에서 굴린다(막대가 없으면 영역 오른쪽 끝) — 블록의 숫자 칩 위에서 굴리면 숫자가 바뀐다(편집기 설계 — 칩 휠 = 값 ±1)
+func wheel(sc: ScrollContainer, dir: int) -> void:
+	var bar: VScrollBar = sc.get_v_scroll_bar()
+	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+	var at_v: Vector2 = Vector2(view.end.x - 6.0, view.get_center().y)
+	if bar != null and bar.is_visible_in_tree() and bar.size.x > 0.0:
+		at_v = Rect2(bar.get_global_transform_with_canvas().origin, bar.size).get_center()
+	move_to(at_v)
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_WHEEL_DOWN if dir > 0 else MOUSE_BUTTON_WHEEL_UP
+		ev.pressed = pressed
+		ev.factor = 1.0
+		ev.position = at_v
+		ev.global_position = at_v
+		_push(ev)
+	await frames(2)
+
+
+static func press_point(c: Control, at: Array) -> Vector2:
+	return drop_point(c, at) if not at.is_empty() else center_of(c)
 
 
 ## 누를 수 없는 이유("" = 누를 수 있음). view = 뷰포트 보이는 사각형
@@ -223,6 +334,20 @@ func expectation_met(want: Dictionary) -> bool:
 		var v: Control = find_target(String(want["visible"]))
 		if v == null or not v.is_visible_in_tree():
 			return false
+	if want.has("focus"):                               # 허브 보코의 상호작용 대상 id(P4-I2 — NPC 앞에 섰는가)
+		var hub: Node = hub_node()
+		var pl: Node = hub.call(&"get_player") as Node if hub != null else null
+		if pl == null or String(pl.call(&"get_focus_target_id")) != String(want["focus"]):
+			return false
+	if want.has("variation"):                           # {"target", "is"} — 그 컨트롤의 테마 변형(예: 골라진 섬 태그 = SelectedButton — 화면이 그리는 표시)
+		var vs: Dictionary = want["variation"]
+		var vc: Control = find_target(String(vs.get("target", "")))
+		if vc == null or String(vc.theme_type_variation) != String(vs.get("is", "")):
+			return false
+	if want.has("not_visible"):
+		var nv: Control = find_target(String(want["not_visible"]))
+		if nv != null and nv.is_visible_in_tree():
+			return false
 	if want.has("count"):
 		var spec: Dictionary = want["count"]
 		var under: Control = find_target(String(spec.get("under", "")))
@@ -278,8 +403,8 @@ func button(at: Vector2, down: bool) -> void:
 	rec.event({"type": "mouse", "down": down, "x": snappedf(at.x, 0.1), "y": snappedf(at.y, 0.1)})
 
 
-func click(c: Control) -> void:
-	var at: Vector2 = center_of(c)
+func click(c: Control, where: Array = []) -> void:
+	var at: Vector2 = press_point(c, where)
 	move_to(at)
 	await frames(1)
 	if fault == "stuck" and _stuck_armed:
@@ -305,7 +430,7 @@ func drag(from: Vector2, to: Vector2) -> void:
 	await frames(3)
 
 
-const KEYS: Dictionary = {"ESCAPE": KEY_ESCAPE, "ENTER": KEY_ENTER, "SPACE": KEY_SPACE, "TAB": KEY_TAB, "F5": KEY_F5}
+const KEYS: Dictionary = {"ESCAPE": KEY_ESCAPE, "ENTER": KEY_ENTER, "SPACE": KEY_SPACE, "TAB": KEY_TAB, "F5": KEY_F5, "E": KEY_E}
 
 
 func key(key_name: String) -> void:
@@ -326,6 +451,92 @@ func key(key_name: String) -> void:
 func frames(n: int) -> void:
 	for i: int in range(n):
 		await tree.process_frame
+
+
+# ================================================================================================ 허브 걷기(P4-I2 — w1_full)
+## 지금 허브(콘텐츠 루트의 자식 중 get_player가 있는 노드 — presentation 클래스 이름을 쓰지 않는다)
+func hub_node() -> Node:
+	var content: Node = main.call(&"content_root") as Node
+	if content == null:
+		return null
+	for c: Node in content.get_children():
+		if c.has_method(&"get_player"):
+			return c
+	return null
+
+
+## 키보드(W·A·S·D — Input.parse_input_event, 사람 손과 같은 길: InputMap → InputManager → PlayerController)로 그 NPC 쪽으로 걸어
+## 그 NPC가 상호작용 대상(get_focus_target_id)이 될 때까지. 길 = 곧장(막히면 옆걸음 — 상한 넘으면 stuck). 걸음 기록 = events.jsonl walk
+func walk_to(step: Dictionary, timeout_s: float) -> bool:
+	var sid: String = String(step.get("id", ""))
+	var hub: Node = hub_node()
+	var player: Node3D = hub.call(&"get_player") as Node3D if hub != null else null
+	var cam: Node = hub.call(&"get_camera_controller") as Node if hub != null else null
+	var content: Node = hub.call(&"get_content") as Node if hub != null else null
+	var marker: Node3D = content.find_child(String(step.get("marker", "")), true, false) as Node3D if content != null else null
+	var npc: StringName = StringName(String(step.get("npc", "")))
+	if player == null or cam == null or marker == null:
+		_finding("stuck", sid, {"reason": "no hub, player, camera or marker", "marker": String(step.get("marker", ""))})
+		return false
+	var inp := PcInput.new()
+	var t0: int = Time.get_ticks_msec()
+	var start: Vector3 = player.global_position
+	var last_check: int = t0
+	var last_pos: Vector3 = start
+	var sidesteps: int = 0
+	var side_until: int = 0
+	var side_dir: Vector3 = Vector3.ZERO
+	while Time.get_ticks_msec() - t0 < int(timeout_s * 1000.0):
+		if StringName(String(player.call(&"get_focus_target_id"))) == npc:
+			inp.release_all()
+			await frames(SETTLE_FRAMES)
+			rec.event({"type": "walk", "step": sid, "npc": String(npc), "ok": true, "ms": Time.get_ticks_msec() - t0, "sidesteps": sidesteps,
+				"from": _v2(start), "to": _v2(player.global_position)})
+			return true
+		var to: Vector3 = marker.global_position - player.global_position
+		to.y = 0.0
+		var now: int = Time.get_ticks_msec()
+		if now < side_until:
+			inp.steer(side_dir, false, float(cam.call(&"get_view_yaw")))
+		else:
+			inp.steer(to, false, float(cam.call(&"get_view_yaw")))
+		inp.guard()
+		if now - last_check >= WALK_CHECK_MS:
+			var moved: float = Vector2(player.global_position.x - last_pos.x, player.global_position.z - last_pos.z).length()
+			if moved < WALK_MIN_PROGRESS and now >= side_until:
+				sidesteps += 1
+				if sidesteps > WALK_MAX_SIDESTEPS:
+					break
+				side_dir = to.cross(Vector3.UP) * (1.0 if sidesteps % 2 == 1 else -1.0)
+				side_until = now + WALK_SIDESTEP_MS
+			last_check = now
+			last_pos = player.global_position
+		await tree.physics_frame
+	inp.release_all()
+	_finding("stuck", sid, {"reason": "npc never became the interaction target", "npc": String(npc), "sidesteps": sidesteps,
+		"at": _v2(player.global_position), "target": _v2(marker.global_position), "focus": String(player.call(&"get_focus_target_id"))})
+	return false
+
+
+static func _v2(p: Vector3) -> Array:
+	return [snappedf(p.x, 0.01), snappedf(p.z, 0.01)]
+
+
+## 이름 붙인 그림 한 장(시연 기록 — 대본의 shot 걸음). 창이 그리지 못하면 그림 없음 기록만
+func shot(shot_name: String) -> void:
+	await frames(4)
+	var img: Image = await capture()
+	if img == null:
+		rec.event({"type": "shot", "screen": screen_key(), "name": shot_name, "file": "", "judged": false,
+			"note": "no picture (headless or the window cannot draw)"})
+		return
+	var rel: String = "shots/%s.png" % safe_name(shot_name)
+	img.save_png(rec.out_dir.path_join(rel))
+	var stats: Dictionary = picture_stats(img)
+	rec.event({"type": "shot", "screen": screen_key(), "name": shot_name, "file": rel, "judged": true, "lum_range": stats["range"],
+		"lum_mean": stats["mean"]})
+	if is_blank(stats):
+		_finding("blank", "shot:" + shot_name, {"screen": screen_key(), "file": rel, "lum_range": stats["range"]})
 
 
 # ================================================================================================ ⑤ 화면별 그림
