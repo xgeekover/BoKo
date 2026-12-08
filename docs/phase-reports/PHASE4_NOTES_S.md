@@ -9,7 +9,7 @@
 | 단계 | 상태 | 비고 |
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree = `42e8959`, 작업 트리 깨끗 |
-| A. 시그니처 스텁(목록 1·2·3·4·5·7) | 완료 | 새 `.gd` 37개(+ `.gd.uid` 37개)·`.tscn` 10개·Core 데이터 뼈대 5개, 기존 `.gd` 9개 고침 + 시험 5개(생성자 인수만) — 아래 §3 |
+| A. 시그니처 스텁(목록 1·2·3·4·5·7) | 완료 | 새 `.gd` 31개(+ `.gd.uid` 31개)·`.tscn` 10개·Core 데이터 뼈대 5개, 기존 `.gd` 9개 고침 + 시험 5개(생성자 인수만) — 아래 §3 |
 | B. 허브 데이터 규약(목록 6) | 완료 | DATA_MODEL §8.2.2 `props`·고정 마커·`hub_anchor` 우선, `WorldDefinition.hub_props` 보관 |
 | C. 정본 정정(목록 8) | 완료 | 6개 문서 + WF-04 제목 — 아래 §2 |
 | 검증 | 완료 | 아래 §6(실제로 돌린 명령과 출력만) |
@@ -142,14 +142,23 @@
 |---|---|
 | `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/p4s/planned_before.json`(고치기 전, `42e8959`) | `PLANNED_TESTS RESULT: PASS total=656 r4=pass` |
 | `python3 docs/_shared/review/r1/run_all.py`·`r2/run_all.py`(고치기 전) | 종료 0 · 0(`R1 ALL PASS` checks=192) |
-| `BOKO_GODOT_HOME=<scratch> tools/ci/to 400 tools/ci/g --headless --path . --import` | 종료 0, 새 `.gd.uid` 37개 생성 |
+| `BOKO_GODOT_HOME=<scratch> tools/ci/to 400 tools/ci/g --headless --path . --import` | 종료 0, 새 `.gd.uid` 31개 생성(커밋 `16642d7` — 새 .gd 31 · 고친 .gd 14 = 제품 9 + 시험 5) |
 | `… tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=465 errors=0` |
 | `BOKO_GODOT_HOME=<scratch> tools/ci/check_layers.sh` | `LAYER_CHECK RESULT: PASS violations=0 files=501` |
-| (아래 §6.1 — 마지막 실행) | |
+| `tools/ci/run_ci.sh --phase 3`(코드 커밋 `16642d7`, 깨끗한 트리) | run `20261208T090707Z-16642d7-ofkb` — `CI_VERDICT RESULT: FAIL failed_checks=1` = R3만(`not_executed=9 failed=0`, 아래와 같은 창 모드 9개) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/p4s/planned.json`(정본 정정 뒤) | `R4 ALL declared=656 extracted=656 ok` · **`PLANNED_TESTS RESULT: PASS total=656 r4=pass`** · 전후 비교: ID 차이 0, Phase·모드·조건부 차이 0, 이름 차이 1(CT-T07) |
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/p4s/r1.log 2>&1; echo $?`(중간) | 종료 1 — ① REF-PATH(이 메모가 아직 없을 때 AR §15 U-AR-27의 경로) ② LOC-AREA(DATA_MODEL §3.2 예에 구체 키 — CR-S6) ③ API-USE(이 메모에 `클래스.new(` 꼴) → 셋 다 문장을 고쳐 해소 |
 
-### 6.1 마지막 실행 (커밋 뒤 깨끗한 트리)
+### 6.1 마지막 실행 (커밋 `caf2395`, 깨끗한 트리)
 
-(이 절은 마지막 커밋 위에서 다시 채운다)
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| **`tools/ci/run_ci.sh --phase 3`** | run **`20261208T091646Z-caf2395-vpqf`** — **`CI_VERDICT RESULT: FAIL failed_checks=1`**: 실패 판정은 **R3 하나**(`not_executed=9 failed=0`) = 창 모드 ID만(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · SCN-02 · SCN-03 · UX-A03 · UX-A09 — `--windowed` 없이 예상된 것). R1 `required=428 missing=0` · R2 pass · R4 `planned_total=656` · V3 `CHECK files=465 errors=0` · V6 `xml=1064 static=1064`(GdUnit4 testcase **1064** — 새 시험 0) · V11 `orphans=0` · L1 `LAYER_CHECK RESULT: PASS violations=0 files=501` · T1 BRAND·I18N·SCENE_PERF·ASSET 모두 PASS · PI `violations=0` · G1 `dirty=False` · M1~M7·S1 not_applicable(모듈 0 — 지금과 같음) |
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/p4s/r1.log 2>&1; echo $?` | 종료 **0**, `R1 ALL PASS`(checks=192 passed=192 findings=0 known-excluded=1) |
+| `python3 docs/_shared/review/r2/run_all.py > build/scratch/p4s/r2.log 2>&1; echo $?` | 종료 **0** (R2는 `docs/_shared/review/r2/out/req_coverage.json`을 한 줄 다시 써서 — Queen 소유 출력이라 커밋하지 않고 되돌렸다) |
+| `git diff 42e8959 HEAD`의 더한 줄에서 `/Users/`·`/Volumes/`·`/private/`·컴퓨터 이름 | 일치 0(커밋마다 `git diff --cached`로 확인) |
+
+- 계획 ID 시험은 쓰지 않았고 `@test-id` 태그도 달지 않았다(단계 2 작업자 몫). Mock 사용 없음 — 새 대역 0(대역은 단계 1).
 
 ## 7. Queen 결정 요청 · 질문
 
