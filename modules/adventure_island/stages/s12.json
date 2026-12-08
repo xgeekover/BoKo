@@ -1,0 +1,106 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s12",
+  "mission_id": "adventure_island.m05",
+  "kind": "challenge",
+  "title_key": "adventure_island.stage.s12.title",
+  "briefing_key": "adventure_island.stage.s12.briefing",
+  "success_key": "adventure_island.stage.s12.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_challenge", "adventure_island.obj_pathfinding"],
+    "concepts": ["sequencing", "problem_solving"],
+    "level": 5
+  },
+  "board": {"size": [6, 6], "tiles": [".....G", ".#..~.", "......", ".~~.#.", "......", "......"]},
+  "entities": [
+    {"id": "gem_1", "type": "gem", "cell": [3, 1]},
+    {"id": "gem_2", "type": "gem", "cell": [5, 2]},
+    {"id": "gem_3", "type": "gem", "cell": [5, 4]},
+    {"id": "rock_1", "type": "obstacle", "cell": [3, 0], "params": {"variant": "rock"}},
+    {"id": "rock_2", "type": "obstacle", "cell": [4, 2], "params": {"variant": "rock"}},
+    {"id": "coin_1", "type": "coin", "cell": [3, 3]},
+    {"id": "coin_2", "type": "coin", "cell": [5, 3]}
+  ],
+  "actor": {"start": {"cell": [0, 5], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [{"type": "collect_all", "entity_type": "gem"}, {"type": "reach", "cell": [5, 0]}]
+  },
+  "palette": {
+    "blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "wait", "interact"],
+    "max_blocks": 15
+  },
+  "starter_program": null,
+  "par": {"blocks": 13, "commands": 23},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s12.hint.1", "highlight_cells": [[3, 1]]},
+    {"level": 2, "text_key": "adventure_island.stage.s12.hint.2", "highlight_blocks": ["move_backward"]},
+    {"level": 3, "text_key": "adventure_island.stage.s12.hint.3", "reveal_solution_prefix": 4}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 13, "commands_executed": 23},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 14,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "turn_right"},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n3", "block_id": "turn_left"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 4}},
+          {"node_id": "n5", "block_id": "interact"},
+          {"node_id": "n6", "block_id": "move_backward", "params": {"steps": 3}},
+          {"node_id": "n7", "block_id": "turn_right"},
+          {"node_id": "n8", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n9", "block_id": "interact"},
+          {"node_id": "n10", "block_id": "turn_left"},
+          {"node_id": "n11", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n12", "block_id": "interact"},
+          {"node_id": "n13", "block_id": "move_forward", "params": {"steps": 2}}
+        ]
+      },
+      "note": "가장 먼 보석부터 — 가운데 길로 올라갔다 뒷걸음"
+    },
+    {
+      "solution_id": "turn_around",
+      "expect": {"success": true, "stars": 2, "blocks_used": 15, "commands_executed": 25},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 16,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "turn_right"},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n3", "block_id": "turn_left"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 4}},
+          {"node_id": "n5", "block_id": "interact"},
+          {"node_id": "n6", "block_id": "turn_right"},
+          {"node_id": "n7", "block_id": "turn_right"},
+          {"node_id": "n8", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n9", "block_id": "turn_left"},
+          {"node_id": "n10", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n11", "block_id": "interact"},
+          {"node_id": "n12", "block_id": "turn_left"},
+          {"node_id": "n13", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n14", "block_id": "interact"},
+          {"node_id": "n15", "block_id": "move_forward", "params": {"steps": 2}}
+        ]
+      },
+      "note": "뒷걸음 대신 돌아서면 2별(max_blocks 딱 맞음)"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 69},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null,
+  "rewards": {"first_clear": {"coins": 30, "xp": 50, "items": []}, "per_new_star": {"coins": 10, "xp": 10}}
+}

@@ -1,0 +1,90 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s09",
+  "mission_id": "adventure_island.m04",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s09.title",
+  "briefing_key": "adventure_island.stage.s09.briefing",
+  "success_key": "adventure_island.stage.s09.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_interact", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [5, 4], "tiles": ["__.__", "...__", ".____", ".____"]},
+  "entities": [
+    {"id": "pkg_1", "type": "package", "cell": [0, 1]},
+    {
+      "id": "npc_sol",
+      "type": "npc",
+      "cell": [2, 0],
+      "params": {
+        "npc_id": "adventure_island.npc_sol",
+        "accepts": ["package"],
+        "line_key": "adventure_island.npc.npc_sol.board_line"
+      }
+    },
+    {"id": "coin_1", "type": "coin", "cell": [1, 1]}
+  ],
+  "actor": {"start": {"cell": [0, 3], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [{"type": "deliver", "item": "package", "to_entity_id": "npc_sol"}]
+  },
+  "palette": {"blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "interact"]},
+  "starter_program": null,
+  "par": {"blocks": 6, "commands": 8},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s09.hint.1", "highlight_cells": [[0, 1], [2, 1]]},
+    {"level": 2, "text_key": "adventure_island.stage.s09.hint.2", "highlight_blocks": ["interact"]},
+    {"level": 3, "text_key": "adventure_island.stage.s09.hint.3", "reveal_solution_prefix": 3}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 6, "commands_executed": 8},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n2", "block_id": "interact"},
+          {"node_id": "n3", "block_id": "turn_right"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n5", "block_id": "turn_left"},
+          {"node_id": "n6", "block_id": "interact"}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "fail_empty_hands",
+      "expect": {"success": false, "failure_code": "goals_not_met"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 6,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n2", "block_id": "turn_right"},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n4", "block_id": "turn_left"},
+          {"node_id": "n5", "block_id": "interact"}
+        ]
+      },
+      "note": "소포를 줍지 않고 말만 검 — NPC가 '소포는 어디 있니?'"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

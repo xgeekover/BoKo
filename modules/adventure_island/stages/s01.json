@@ -1,0 +1,105 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s01",
+  "mission_id": "adventure_island.m01",
+  "kind": "tutorial",
+  "title_key": "adventure_island.stage.s01.title",
+  "briefing_key": "adventure_island.stage.s01.briefing",
+  "success_key": "adventure_island.stage.s01.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_move", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [3, 3], "tiles": ["_G_", "_._", "_._"]},
+  "entities": [{"id": "coin_1", "type": "coin", "cell": [1, 1]}],
+  "actor": {"start": {"cell": [1, 2], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {"mode": "all", "evaluate": "on_goals_met", "list": [{"type": "reach", "cell": [1, 0]}]},
+  "palette": {"blocks": ["move_forward"], "input_limits": {"move_forward.steps": {"min": 1, "max": 1}}},
+  "starter_program": null,
+  "par": {"blocks": 2, "commands": 2},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s01.hint.1", "highlight_cells": [[1, 0]]},
+    {"level": 2, "text_key": "adventure_island.stage.s01.hint.2", "highlight_blocks": ["move_forward"]},
+    {"level": 3, "text_key": "adventure_island.stage.s01.hint.3", "reveal_solution_prefix": 1}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 2, "commands_executed": 2},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 3,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}}
+        ]
+      },
+      "note": "튜토리얼 그대로"
+    },
+    {
+      "solution_id": "extra_block",
+      "expect": {"success": true, "stars": 2, "blocks_used": 3, "commands_executed": 2},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 1}}
+        ]
+      },
+      "note": "신나서 세 번 누름 — on_goals_met: 깃발에 닿는 순간 성공(세 번째 블록은 실행 안 함, R2-012)"
+    },
+    {
+      "solution_id": "fail_short",
+      "expect": {"success": false, "failure_code": "goals_not_met"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 2,
+        "variables": [],
+        "functions": [],
+        "main": [{"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}}]
+      },
+      "note": "한 칸 모자람 — 목표 미달(reach) 설명 테스트"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": [
+    {
+      "step_id": "t1",
+      "text_key": "adventure_island.tutorial.s01.1",
+      "highlight": {"ui": "palette_block:move_forward", "cells": []},
+      "advance_on": "block_added"
+    },
+    {
+      "step_id": "t2",
+      "text_key": "adventure_island.tutorial.s01.2",
+      "highlight": {"ui": "palette_block:move_forward", "cells": [[1, 0]]},
+      "advance_on": "block_added"
+    },
+    {
+      "step_id": "t3",
+      "text_key": "adventure_island.tutorial.s01.3",
+      "highlight": {"ui": "run_button", "cells": []},
+      "advance_on": "run_started"
+    },
+    {
+      "step_id": "t4",
+      "text_key": "adventure_island.tutorial.s01.4",
+      "highlight": {"ui": null, "cells": []},
+      "advance_on": "stage_succeeded"
+    }
+  ]
+}

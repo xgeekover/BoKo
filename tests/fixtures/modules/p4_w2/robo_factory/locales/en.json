@@ -1,0 +1,30 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "robo_factory",
+  "messages": {
+    "robo_factory.world.name": "Robo Factory",
+    "robo_factory.world.description": "Repeat the same job to the beat!",
+    "robo_factory.world.tagline": "One-two, again!",
+    "robo_factory.npc.npc_otto.name": "Otto",
+    "robo_factory.npc.npc_otto.idle.1": "One-two! A factory needs a beat.",
+    "robo_factory.mission.m01.title": "Wake the Factory",
+    "robo_factory.mission.m01.intro.1": "One-two! Wake the machines to the beat!",
+    "robo_factory.mission.m01.outro.1": "The factory is awake! One-two!",
+    "robo_factory.obj.obj_repeat.title": "Repeat N times",
+    "robo_factory.obj.obj_repeat.desc": "Repeat the same blocks a set number of times.",
+    "robo_factory.stage.s01.title": "Wake the Line",
+    "robo_factory.stage.s01.briefing": "Do the same job four times!",
+    "robo_factory.stage.s01.success": "Every machine is awake!",
+    "robo_factory.stage.s01.hint.1": "How many blocks does each machine need?",
+    "robo_factory.stage.s01.hint.2": "Put two blocks inside 'Repeat N times'.",
+    "robo_factory.stage.s01.hint.3": "Start with the repeat block.",
+    "robo_factory.stage.s02.title": "Zigzag Check",
+    "robo_factory.stage.s02.briefing": "Right-left, right-left!",
+    "robo_factory.stage.s02.success": "Check done! Stairs are easy.",
+    "robo_factory.stage.s02.hint.1": "How many blocks for one stair?",
+    "robo_factory.stage.s02.hint.2": "Put one stair inside a repeat.",
+    "robo_factory.stage.s02.hint.3": "Here are the repeat and the first block. What next?"
+  }
+}

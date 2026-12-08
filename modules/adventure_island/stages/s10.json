@@ -1,0 +1,94 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s10",
+  "mission_id": "adventure_island.m04",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s10.title",
+  "briefing_key": "adventure_island.stage.s10.briefing",
+  "success_key": "adventure_island.stage.s10.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_wait", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [7, 3], "tiles": ["_______", ".._.._G", "_______"]},
+  "entities": [
+    {
+      "id": "cloud_1",
+      "type": "timed_platform",
+      "cell": [2, 1],
+      "params": {"period": 4, "solid_ticks": 2, "phase": 1}
+    },
+    {
+      "id": "cloud_2",
+      "type": "timed_platform",
+      "cell": [5, 1],
+      "params": {"period": 4, "solid_ticks": 2, "phase": 1}
+    }
+  ],
+  "actor": {"start": {"cell": [0, 1], "facing": "E"}, "inventory": {}, "resources": {}},
+  "goals": {"mode": "all", "evaluate": "on_program_end", "list": [{"type": "reach", "cell": [6, 1]}]},
+  "palette": {"blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "wait"]},
+  "starter_program": null,
+  "par": {"blocks": 4, "commands": 8},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s10.hint.1", "highlight_cells": [[2, 1], [5, 1]]},
+    {"level": 2, "text_key": "adventure_island.stage.s10.hint.2", "highlight_blocks": ["wait"]},
+    {"level": 3, "text_key": "adventure_island.stage.s10.hint.3", "reveal_solution_prefix": 2}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 4, "commands_executed": 8},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 5,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "wait"},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n3", "block_id": "wait"},
+          {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 3}}
+        ]
+      },
+      "note": "구름이 나오기 한 박자 전에 기다리고, 구름이 있는 두 박자 안에 건너기(구름 위에서 기다리지 않음)"
+    },
+    {
+      "solution_id": "fail_rush",
+      "expect": {"success": false, "failure_code": "fell_void"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 2,
+        "variables": [],
+        "functions": [],
+        "main": [{"node_id": "n1", "block_id": "move_forward", "params": {"steps": 6}}]
+      },
+      "note": "첫 구름이 나오기 전에 건넘"
+    },
+    {
+      "solution_id": "fail_second_cloud",
+      "expect": {"success": false, "failure_code": "fell_void"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 3,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "wait"},
+          {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 6}}
+        ]
+      },
+      "note": "첫 구름은 맞췄지만 두 번째 구름 앞에서 기다리지 않음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

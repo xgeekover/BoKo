@@ -1,0 +1,100 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s08",
+  "mission_id": "adventure_island.m03",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s08.title",
+  "briefing_key": "adventure_island.stage.s08.briefing",
+  "success_key": "adventure_island.stage.s08.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_pathfinding", "adventure_island.obj_turn", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [7, 6], "tiles": ["~~....G", "~~.#..#", "...~...", "...~...", "...#...", "......."]},
+  "entities": [
+    {"id": "rock_1", "type": "obstacle", "cell": [4, 1], "params": {"variant": "rock"}},
+    {"id": "rock_2", "type": "obstacle", "cell": [1, 3], "params": {"variant": "rock"}},
+    {"id": "rock_3", "type": "obstacle", "cell": [5, 3], "params": {"variant": "crate"}},
+    {"id": "rock_4", "type": "obstacle", "cell": [2, 5], "params": {"variant": "crate"}},
+    {"id": "coin_1", "type": "coin", "cell": [2, 2]},
+    {"id": "coin_2", "type": "coin", "cell": [4, 0]}
+  ],
+  "actor": {"start": {"cell": [0, 5], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {"mode": "all", "evaluate": "on_program_end", "list": [{"type": "reach", "cell": [6, 0]}]},
+  "palette": {"blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "interact"]},
+  "starter_program": null,
+  "par": {"blocks": 7, "commands": 14},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s08.hint.1", "highlight_cells": [[2, 4], [2, 0]]},
+    {
+      "level": 2,
+      "text_key": "adventure_island.stage.s08.hint.2",
+      "highlight_blocks": ["turn_right", "turn_left"]
+    },
+    {"level": 3, "text_key": "adventure_island.stage.s08.hint.3", "reveal_solution_prefix": 3}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 7, "commands_executed": 14},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 1}},
+          {"node_id": "n2", "block_id": "turn_right"},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n4", "block_id": "turn_left"},
+          {"node_id": "n5", "block_id": "move_forward", "params": {"steps": 4}},
+          {"node_id": "n6", "block_id": "turn_right"},
+          {"node_id": "n7", "block_id": "move_forward", "params": {"steps": 4}}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "fail_pond",
+      "expect": {"success": false, "failure_code": "fell_water"},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 2,
+        "variables": [],
+        "functions": [],
+        "main": [{"node_id": "n1", "block_id": "move_forward", "params": {"steps": 4}}]
+      },
+      "note": "왼쪽 연못으로 곧장"
+    },
+    {
+      "solution_id": "long_way",
+      "expect": {"success": true, "stars": 3, "blocks_used": 7, "commands_executed": 14},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n2", "block_id": "turn_right"},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n4", "block_id": "turn_left"},
+          {"node_id": "n5", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n6", "block_id": "turn_right"},
+          {"node_id": "n7", "block_id": "move_forward", "params": {"steps": 4}}
+        ]
+      },
+      "note": "다른 길도 같은 par — 창의적 해답"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}

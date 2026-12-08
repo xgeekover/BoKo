@@ -1,0 +1,82 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "adventure_island.s05",
+  "mission_id": "adventure_island.m02",
+  "kind": "normal",
+  "title_key": "adventure_island.stage.s05.title",
+  "briefing_key": "adventure_island.stage.s05.briefing",
+  "success_key": "adventure_island.stage.s05.success",
+  "learning": {
+    "objectives": ["adventure_island.obj_move", "adventure_island.obj_sequence"],
+    "concepts": ["sequencing"],
+    "level": 1
+  },
+  "board": {"size": [6, 3], "tiles": ["__#.#_", "__#.#_", ".....G"]},
+  "entities": [{"id": "gem_1", "type": "gem", "cell": [3, 0]}, {"id": "coin_1", "type": "coin", "cell": [1, 2]}],
+  "actor": {"start": {"cell": [0, 2], "facing": "E"}, "inventory": {}, "resources": {}},
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [{"type": "collect_all", "entity_type": "gem"}, {"type": "reach", "cell": [5, 2]}]
+  },
+  "palette": {"blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "interact"]},
+  "starter_program": null,
+  "par": {"blocks": 7, "commands": 12},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "adventure_island.stage.s05.hint.1", "highlight_cells": [[3, 0]]},
+    {"level": 2, "text_key": "adventure_island.stage.s05.hint.2", "highlight_blocks": ["move_backward"]},
+    {"level": 3, "text_key": "adventure_island.stage.s05.hint.3", "reveal_solution_prefix": 3}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 7, "commands_executed": 12},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n2", "block_id": "turn_left"},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n4", "block_id": "interact"},
+          {"node_id": "n5", "block_id": "move_backward", "params": {"steps": 2}},
+          {"node_id": "n6", "block_id": "turn_right"},
+          {"node_id": "n7", "block_id": "move_forward", "params": {"steps": 2}}
+        ]
+      },
+      "note": ""
+    },
+    {
+      "solution_id": "turn_around",
+      "expect": {"success": true, "stars": 2, "blocks_used": 9, "commands_executed": 14},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "move_forward", "params": {"steps": 3}},
+          {"node_id": "n2", "block_id": "turn_left"},
+          {"node_id": "n3", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n4", "block_id": "interact"},
+          {"node_id": "n5", "block_id": "turn_right"},
+          {"node_id": "n6", "block_id": "turn_right"},
+          {"node_id": "n7", "block_id": "move_forward", "params": {"steps": 2}},
+          {"node_id": "n8", "block_id": "turn_left"},
+          {"node_id": "n9", "block_id": "move_forward", "params": {"steps": 2}}
+        ]
+      },
+      "note": "뒤로 돌아 나오면 2별"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null},
+  "tutorial": null
+}
