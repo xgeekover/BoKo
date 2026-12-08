@@ -229,3 +229,116 @@ func test_hit_rects_are_clipped_by_clipping_ancestors() -> void:
 	assert_array(Array(UiCheck.min_size_problems(found, _root, "w"))).contains_exactly(["w: Clip/Half hit area 30.0x64.0 < 64x64"])
 	var both: Array[Control] = [gone_a, gone_b]
 	assert_array(Array(UiCheck.spacing_problems(both, _root, "w"))).override_failure_message("hidden overlap counted").is_empty()
+	# (P4-D — CR-J2-2) 그러나 Clip은 넘겨 보는 영역이 아니다 — 다 가려진 두 단추는 볼 길이가 없어 따로 실패 줄이 된다
+	assert_array(UiCheck.clipped_away_controls(_root)).contains_exactly_in_any_order([gone_a, gone_b])
+
+
+# ------------------------------------------------------------------------------------------------ P4-D — CR-J2-2(볼 길이 없이 다 가려진 누를 것)
+## 변이 J01 재현 견본(PHASE3_NOTES_J2 7절): 프로그램 영역(clip_contents — 넘겨 보는 스크롤이 아님) 머리줄에서 칩이 넓어져 ↷가 영역 밖으로
+## **다** 밀린다. 보이는 사각형 규칙(CR-F4)만으로는 ↷가 판정 목록에서 빠져 크기 검사가 보지 못한다(옛 사각지대) → 새 규칙은 실패 줄을 낸다.
+## 조금만 밀리면(일부 보임) 옛 크기 검사가 잡고 새 규칙은 조용하다(같은 일을 두 번 세지 않음)
+func test_j01_fully_pushed_button_in_non_scroll_area_fails() -> void:
+	var area := Control.new()
+	area.name = "ProgramAreaView"
+	area.clip_contents = true
+	_root.add_child(area)
+	area.position = Vector2(100, 100)
+	area.size = Vector2(424, 600)                      # Compact 머리줄 폭(N-J01)
+	var header := HBoxContainer.new()
+	header.name = "Header"
+	header.add_theme_constant_override(&"separation", 12)
+	area.add_child(header)
+	var chip := Button.new()                           # 🔒 칩(글이 보이면 넓어짐 — K-D1·J01의 원인)
+	chip.name = "Record"
+	chip.custom_minimum_size = Vector2(200, 64)
+	header.add_child(chip)
+	var undo := Button.new()
+	undo.name = "Undo"
+	undo.custom_minimum_size = Vector2(64, 64)
+	header.add_child(undo)
+	var redo := Button.new()
+	redo.name = "Redo"
+	redo.custom_minimum_size = Vector2(64, 64)
+	header.add_child(redo)
+	await get_tree().process_frame
+	# 들어맞을 때: 셋 다 보이고 새 규칙은 조용
+	assert_array(Array(UiCheck.clipped_away_problems(_root, "w"))).is_empty()
+	# 칩이 넓어져 ↷가 다 밀림(J01 — en ↷ 0 px): 옛 규칙은 ↷를 못 봄, 새 규칙이 잡는다
+	chip.custom_minimum_size = Vector2(340, 64)          # ↷ 시작 = 100 + 340 + 12 + 64 + 12 = 528 ≥ 영역 끝 524
+	await get_tree().process_frame
+	assert_float(redo.get_global_rect().position.x).is_greater_equal(area.get_global_rect().end.x)
+	var listed: Array[Control] = UiCheck.hit_controls(_root)
+	assert_bool(listed.has(redo)).override_failure_message("CR-F4 drops a fully hidden control from the list").is_false()
+	for line: String in UiCheck.min_size_problems(listed, _root, "w"):
+		assert_str(line).not_contains("Redo")           # 옛 크기 검사는 ↷를 보지 못한다(사각지대 재현)
+	var probs := UiCheck.clipped_away_problems(_root, "w")
+	assert_array(Array(probs)).has_size(1)
+	assert_str(probs[0]).starts_with("w: ProgramAreaView/Header/Redo is hidden by ProgramAreaView which does not scroll")
+	assert_array(UiCheck.clipped_away_controls(_root)).contains_exactly([redo])
+	assert_object(UiCheck.hidden_by(redo, _root)).is_same(area)
+	# 조금만 밀림(일부 보임 — J01b·K-D1 ko): 옛 크기 검사가 잡고 새 규칙은 조용
+	chip.custom_minimum_size = Vector2(280, 64)          # ↷ 468~532 — 보이는 폭 56
+	await get_tree().process_frame
+	assert_array(Array(UiCheck.clipped_away_problems(_root, "w"))).is_empty()
+	var small := UiCheck.min_size_problems(UiCheck.hit_controls(_root), _root, "w")
+	assert_bool(Array(small).any(func(l: String) -> bool: return l.contains("Redo hit area"))).is_true()
+	# 쪽 넘김 영역 예외 표(경로 → 근거) — 그 아래는 보지 않는다
+	chip.custom_minimum_size = Vector2(340, 64)
+	await get_tree().process_frame
+	assert_array(Array(UiCheck.clipped_away_problems(_root, "w", {"ProgramAreaView": "paged by ▲▼ (test)"}))).is_empty()
+	assert_array(Array(UiCheck.clipped_away_problems(_root, "w", {"ProgramAreaView/Header/Redo": "test"}))).is_empty()
+
+
+## 넘겨 보는 영역(ScrollContainer — 팔레트 타일 목록 같은)에 가려진 누를 것은 넘겨서 볼 수 있어 통과. 스크롤 자신이 넘기지 않는 조상에
+## 다 가려진 경우, 스크롤 안쪽의 넘기지 않는 영역에 가려진 경우는 볼 길이가 없어 실패
+func test_scroll_hidden_controls_pass_but_dead_scrolls_fail() -> void:
+	var panel := Control.new()
+	panel.name = "Palette"
+	panel.clip_contents = true
+	_root.add_child(panel)
+	panel.position = Vector2(0, 0)
+	panel.size = Vector2(300, 300)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	scroll.position = Vector2(0, 0)
+	scroll.size = Vector2(300, 200)
+	var list := VBoxContainer.new()
+	list.name = "Tiles"
+	list.add_theme_constant_override(&"separation", 12)
+	scroll.add_child(list)
+	var tiles: Array[Control] = []
+	for i: int in range(6):                              # 6 × 76 = 456 > 200 — 아래 타일은 넘겨야 보인다
+		var t := Button.new()
+		t.name = "Tile%d" % i
+		t.custom_minimum_size = Vector2(240, 64)
+		list.add_child(t)
+		tiles.append(t)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(UiCheck.visible_rect(tiles[5], _root).has_area()).override_failure_message("fixture: last tile should be scrolled away").is_false()
+	assert_bool(UiCheck.reachable_by_scrolling(tiles[5], _root)).is_true()
+	assert_array(Array(UiCheck.clipped_away_problems(_root, "w"))).is_empty()
+	# 스크롤 자신이 넘기지 않는 패널 밖으로 다 밀림 → 안의 타일은 볼 길이 없음
+	scroll.position = Vector2(0, 320)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_array(UiCheck.clipped_away_controls(_root)).contains_exactly_in_any_order(tiles)
+	scroll.position = Vector2(0, 0)
+	# 스크롤 안쪽의 넘기지 않는 영역(clip)에 가려짐 → 스크롤을 넘겨도 함께 움직여 볼 수 없다
+	var inner := Control.new()
+	inner.name = "Inner"
+	inner.clip_contents = true
+	inner.custom_minimum_size = Vector2(240, 64)
+	list.add_child(inner)
+	list.move_child(inner, 0)
+	var trapped := Button.new()
+	trapped.name = "Trapped"
+	inner.add_child(trapped)
+	trapped.position = Vector2(0, 100)                   # Inner(높이 64) 밖
+	trapped.size = Vector2(64, 64)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_array(UiCheck.clipped_away_controls(_root)).contains_exactly([trapped])
+	assert_str(UiCheck.clipped_away_problems(_root, "w")[0]).contains("Palette/Scroll/Tiles/Inner/Trapped is hidden by Palette/Scroll/Tiles/Inner")
