@@ -580,9 +580,9 @@ func _check_condition_and_reward_refs(run: _Run, manifest: ModuleManifest, world
 		var prop: Variant = world.state_props[i]
 		if typeof(prop) != TYPE_DICTIONARY:
 			continue
-		for when: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when = visible_when과 같은 대상 참조 검사(MODULE_SYSTEM §3.4 P5 표)
-			if typeof((prop as Dictionary).get(when, null)) == TYPE_DICTIONARY:
-				_unlock_refs(run, manifest, world, wf, "$.hub.state_props[%d].%s" % [i, when], (prop as Dictionary)[when])
+		for cond_key: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when = visible_when과 같은 대상 참조 검사(MODULE_SYSTEM §3.4 P5 표)
+			if typeof((prop as Dictionary).get(cond_key, null)) == TYPE_DICTIONARY:
+				_unlock_refs(run, manifest, world, wf, "$.hub.state_props[%d].%s" % [i, cond_key], (prop as Dictionary)[cond_key])
 	run.add_schema(wi, wf)
 	var objectives: Dictionary = {}
 	for o: LearningObjective in world.learning_objectives:
@@ -1519,9 +1519,9 @@ static func _unlock_targets(rec: ModuleRecord) -> Array[Dictionary]:
 		var prop: Variant = rec.world.state_props[i2]
 		if typeof(prop) != TYPE_DICTIONARY:
 			continue
-		for when: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when도 같은 잠금 조건(DATA_MODEL §8.2.2 v0.7.11)
-			if typeof((prop as Dictionary).get(when, null)) == TYPE_DICTIONARY:
-				_spec_targets(out, own, (prop as Dictionary)[when], wf, "$.hub.state_props[%d].%s" % [i2, when])
+		for cond_key: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when도 같은 잠금 조건(DATA_MODEL §8.2.2 v0.7.11)
+			if typeof((prop as Dictionary).get(cond_key, null)) == TYPE_DICTIONARY:
+				_spec_targets(out, own, (prop as Dictionary)[cond_key], wf, "$.hub.state_props[%d].%s" % [i2, cond_key])
 	for kind: String in ["cosmetics", "achievements"]:
 		var defs: Array[Dictionary] = rec.world.definitions_of(kind)
 		for i3: int in range(defs.size()):
