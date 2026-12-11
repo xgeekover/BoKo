@@ -49,7 +49,7 @@
         "accepts": [
           "package"
         ],
-        "line_key": "sky_garden.npc.npc_poppy.thanks"
+        "line_key": "sky_garden.npc.npc_poppy.board_line"
       }
     }
   ],

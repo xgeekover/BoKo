@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## 실물: CLI · ModuleService · ModuleValidator · Core 데이터 · GodotModuleProbe · HeadlessRunner(FULL 기준 해답). 대역 없음.
 ## 견본: 예제 원본 `docs/module-system/examples/`(docs는 .gdignore — 가져오지 않은 트리라 `--source raw`) · 잘못된 예 3개는 README §2대로
 ## `sky_garden` 위에 그 파일만 덮어쓴 사본(user:// 임시 폴더) · 사본 `tests/fixtures/modules/rehearsal/sky_garden`(MS §10.3 · §12.2).
+## (Queen Q-T1 — P5-T) 예제는 제작자가 베끼는 본보기라 글자 수 규칙을 지킨다: 예제 문장(world.description ko·en)·NPC 줄 키(`npc_poppy.board_line`)를
+## 고쳤고(G-3 리허설 UX-A07), MT-163이 예제 문장 점검(`check_module_texts.py` — UI_UX_SPEC §1.3 범주)도 PASS인지 본다.
 
 const CLI: String = "res://tools/module_validator/validate_modules.gd"
 const EXAMPLES: String = "res://docs/module-system/examples"
@@ -71,6 +73,11 @@ func test_examples_validate_and_rehearsal_copy_is_identical() -> void:
 	assert_str(_last_line(out)).starts_with("MODULE_VALIDATOR RESULT: PASS modules=1 loaded=1 quarantined=0 disabled=0 errors=0 warnings=1")
 	assert_str(_last_line(out)).contains("stages_solved=2")
 	assert_dict(_issue_codes(out)).is_equal({"REF_UNLOCK_TARGET_MISSING": "W"})
+	# ①′ 예제 문장이 글자 수 규칙 안(Q-T1 — 5번째 월드로 넣어도 UX-A07이 깨지지 않게)
+	var texts: Dictionary = SubprocessRunner.run(PackedStringArray(["python3", "-I",
+			SubprocessRunner.repo_root().path_join("tools/development/content/check_module_texts.py"),
+			ProjectSettings.globalize_path(EXAMPLES + "/sky_garden")]), 60)
+	assert_str(String(texts["output"])).contains("MODULE_TEXTS RESULT: PASS keys=24 violations=0")
 	# ② 잘못된 예 3개 — 덮어쓴 사본(가져오지 않은 user:// 폴더 — 같은 raw 출처)
 	var root: String = SubprocessRunner.fresh_dir(TMP)
 	for case_id: String in INVALID_EXPECT.keys():
