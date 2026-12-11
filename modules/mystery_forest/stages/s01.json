@@ -1,0 +1,239 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "mystery_forest.s01",
+  "mission_id": "mystery_forest.m01",
+  "kind": "normal",
+  "title_key": "mystery_forest.stage.s01.title",
+  "briefing_key": "mystery_forest.stage.s01.briefing",
+  "success_key": "mystery_forest.stage.s01.success",
+  "learning": {
+    "objectives": [
+      "mystery_forest.obj_until"
+    ],
+    "concepts": [
+      "loops",
+      "conditionals"
+    ],
+    "level": 3
+  },
+  "board": {
+    "size": [
+      10,
+      3
+    ],
+    "tiles": [
+      "__________",
+      ".........G",
+      "__________"
+    ],
+    "heights": [
+      "0000000000",
+      "0112101221",
+      "0000000000"
+    ]
+  },
+  "entities": [
+    {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "coin_2",
+      "type": "coin",
+      "cell": [
+        6,
+        1
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          9,
+          1
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_until",
+      "sense_goal"
+    ],
+    "max_blocks": 5
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 3,
+    "commands": 9
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "mystery_forest.stage.s01.hint.1",
+      "highlight_cells": [
+        [
+          9,
+          1
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "mystery_forest.stage.s01.hint.2",
+      "highlight_blocks": [
+        "repeat_until",
+        "sense_goal"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "mystery_forest.stage.s01.hint.3",
+      "reveal_solution_prefix": 1
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 9
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "jump"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "도착할 때까지 폴짝 — 높이가 들쭉날쭉해도 점프 하나"
+    },
+    {
+      "solution_id": "fail_walk",
+      "expect": {
+        "success": false,
+        "failure_code": "endless_loop"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "앞으로 가기는 턱에서 콩 — 같은 자리 맴돌기"
+    },
+    {
+      "solution_id": "fail_count",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 6,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "jump"
+          },
+          {
+            "node_id": "n2",
+            "block_id": "jump"
+          },
+          {
+            "node_id": "n3",
+            "block_id": "jump"
+          },
+          {
+            "node_id": "n4",
+            "block_id": "jump"
+          },
+          {
+            "node_id": "n5",
+            "block_id": "jump"
+          }
+        ]
+      },
+      "note": "점프 다섯 번 — 아직 네 칸 남음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 50
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

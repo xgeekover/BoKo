@@ -1,0 +1,321 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "mystery_forest.s03",
+  "mission_id": "mystery_forest.m01",
+  "kind": "normal",
+  "title_key": "mystery_forest.stage.s03.title",
+  "briefing_key": "mystery_forest.stage.s03.briefing",
+  "success_key": "mystery_forest.stage.s03.success",
+  "learning": {
+    "objectives": [
+      "mystery_forest.obj_sense_item",
+      "mystery_forest.obj_if",
+      "mystery_forest.obj_until"
+    ],
+    "concepts": [
+      "conditionals"
+    ],
+    "level": 3
+  },
+  "board": {
+    "size": [
+      10,
+      3
+    ],
+    "tiles": [
+      "__________",
+      ".....~...G",
+      "__________"
+    ]
+  },
+  "entities": [
+    {
+      "id": "gem_1",
+      "type": "gem",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "gem_2",
+      "type": "gem",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "switch_1",
+      "type": "switch",
+      "cell": [
+        3,
+        1
+      ],
+      "state": "on",
+      "params": {
+        "links": [
+          "bridge_1"
+        ]
+      }
+    },
+    {
+      "id": "bridge_1",
+      "type": "bridge",
+      "cell": [
+        5,
+        1
+      ],
+      "state": "extended",
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "gem_3",
+      "type": "gem",
+      "cell": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "gem_4",
+      "type": "gem",
+      "cell": [
+        7,
+        1
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "collect_all",
+        "entity_type": "gem",
+        "label_key": "mystery_forest.stage.s03.goal.gems"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          9,
+          1
+        ],
+        "label_key": "mystery_forest.stage.s03.goal.flag_keep_bridge"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_until",
+      "sense_goal",
+      "if",
+      "sense_blocked",
+      "sense_item"
+    ],
+    "max_blocks": 8,
+    "block_limits": {
+      "interact": 1
+    }
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 6,
+    "commands": 13
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "mystery_forest.stage.s03.hint.1",
+      "highlight_cells": [
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          1
+        ]
+      ],
+      "for_failure_codes": [
+        "fell_water"
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "mystery_forest.stage.s03.hint.2",
+      "highlight_blocks": [
+        "if",
+        "sense_item",
+        "interact"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "mystery_forest.stage.s03.hint.3",
+      "reveal_solution_prefix": 3
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 6,
+        "commands_executed": 13
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_item"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "보석 위에서만 손"
+    },
+    {
+      "solution_id": "fail_hand_everywhere",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_water"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 5,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n4",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "아무 데서나 손 — 버섯 스위치가 꺼져 덩굴 문이 닫힌다"
+    },
+    {
+      "solution_id": "fail_no_hand",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "손을 안 씀 — 보석이 남음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 50
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null,
+    "fog_radius": 3,
+    "fog_reveal": [
+      "switch_1",
+      "bridge_1"
+    ]
+  },
+  "tutorial": null
+}

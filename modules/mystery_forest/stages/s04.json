@@ -1,0 +1,290 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "mystery_forest.s04",
+  "mission_id": "mystery_forest.m02",
+  "kind": "normal",
+  "title_key": "mystery_forest.stage.s04.title",
+  "briefing_key": "mystery_forest.stage.s04.briefing",
+  "success_key": "mystery_forest.stage.s04.success",
+  "learning": {
+    "objectives": [
+      "mystery_forest.obj_if_else",
+      "mystery_forest.obj_sense_blocked",
+      "mystery_forest.obj_until"
+    ],
+    "concepts": [
+      "conditionals"
+    ],
+    "level": 3
+  },
+  "board": {
+    "size": [
+      6,
+      5
+    ],
+    "tiles": [
+      "......",
+      ".____.",
+      "._G__.",
+      "...__.",
+      "_____."
+    ]
+  },
+  "entities": [
+    {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+        3,
+        0
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        5,
+        4
+      ],
+      "facing": "N"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          2,
+          2
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_until",
+      "sense_goal",
+      "if",
+      "sense_blocked",
+      "sense_item",
+      "if_else"
+    ],
+    "max_blocks": 8,
+    "block_limits": {
+      "repeat_until": 1
+    }
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 6,
+    "commands": 19
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "mystery_forest.stage.s04.hint.1",
+      "highlight_cells": [
+        [
+          5,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "mystery_forest.stage.s04.hint.2",
+      "highlight_blocks": [
+        "if_else",
+        "sense_blocked",
+        "turn_left"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "mystery_forest.stage.s04.hint.3",
+      "reveal_solution_prefix": 3
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 6,
+        "commands_executed": 19
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "turn_left"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "막혔으면 왼쪽, 아니면 앞으로"
+    },
+    {
+      "solution_id": "plain_if",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 6,
+        "commands_executed": 19
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "turn_left"
+                  }
+                ]
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "만약 + 앞으로 — 같은 블록 수"
+    },
+    {
+      "solution_id": "fail_right",
+      "expect": {
+        "success": false,
+        "failure_code": "endless_loop"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "turn_right"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "소리 말만 듣고 오른쪽 — 밖으로"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 57
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

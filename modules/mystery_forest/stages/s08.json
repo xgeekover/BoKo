@@ -1,0 +1,343 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "mystery_forest.s08",
+  "mission_id": "mystery_forest.m03",
+  "kind": "normal",
+  "title_key": "mystery_forest.stage.s08.title",
+  "briefing_key": "mystery_forest.stage.s08.briefing",
+  "success_key": "mystery_forest.stage.s08.success",
+  "learning": {
+    "objectives": [
+      "mystery_forest.obj_until",
+      "mystery_forest.obj_if_else"
+    ],
+    "concepts": [
+      "loops",
+      "conditionals"
+    ],
+    "level": 3
+  },
+  "board": {
+    "size": [
+      6,
+      5
+    ],
+    "tiles": [
+      "......",
+      "_____.",
+      "_..G..",
+      "_.___.",
+      "_....."
+    ]
+  },
+  "entities": [
+    {
+      "id": "package_1",
+      "type": "package",
+      "cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "npc_1",
+      "type": "npc",
+      "cell": [
+        4,
+        2
+      ],
+      "params": {
+        "npc_id": "mystery_forest.npc_bandi",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "mystery_forest.npc.npc_bandi.board_line"
+      }
+    },
+    {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "coin_2",
+      "type": "coin",
+      "cell": [
+        3,
+        4
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "deliver",
+        "item": "package",
+        "to_entity_id": "npc_1",
+        "label_key": "mystery_forest.stage.s08.goal.lantern"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          3,
+          2
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_until",
+      "sense_goal",
+      "if",
+      "sense_blocked",
+      "sense_item",
+      "if_else"
+    ],
+    "max_blocks": 10,
+    "block_limits": {
+      "repeat_until": 1
+    }
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 8,
+    "commands": 23
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "mystery_forest.stage.s08.hint.1",
+      "highlight_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          2
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "mystery_forest.stage.s08.hint.2",
+      "highlight_blocks": [
+        "interact",
+        "repeat_until",
+        "sense_goal"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "mystery_forest.stage.s08.hint.3",
+      "reveal_solution_prefix": 1
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 8,
+        "commands_executed": 23
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 9,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "interact"
+          },
+          {
+            "node_id": "n2",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n3",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n4",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n5",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "turn_right"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n7",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "node_id": "n8",
+            "block_id": "interact"
+          }
+        ]
+      },
+      "note": "줍기 → 도착할 때까지 반복 → 건네기"
+    },
+    {
+      "solution_id": "fail_no_pickup",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "turn_right"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "node_id": "n7",
+            "block_id": "interact"
+          }
+        ]
+      },
+      "note": "등불 소포를 안 주움 — 반디가 부탁만"
+    },
+    {
+      "solution_id": "fail_no_give",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "interact"
+          },
+          {
+            "node_id": "n2",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n3",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n4",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n5",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "turn_right"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n7",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "도착만 — 아직 안 줌"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 69
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}
