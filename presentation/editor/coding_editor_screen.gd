@@ -804,7 +804,10 @@ func _after_terminal_failure() -> void:
 		if _hint_level >= _hints.size():
 			overlay.show_together_last(npc.name_key, _npc_color(npc))
 		return
-	if _together_offered or together_failures() < TOGETHER_AFTER_FAILURES:
+	if _together_offered:
+		overlay.show_together_chip(npc.name_key, _npc_color(npc))     # 권유는 세션에 한 번 — 거절·지나침 뒤에는 🤝 칩으로 언제든
+		return
+	if together_failures() < TOGETHER_AFTER_FAILURES:
 		return
 	_together_offered = true
 	overlay.show_together_offer(npc.name_key, _npc_color(npc))

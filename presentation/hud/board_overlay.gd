@@ -439,10 +439,22 @@ func show_together_last(npc_name_key: String, body_color: Color) -> void:
 func decline_together() -> void:
 	if failure_panel.get_together_state() == &"offer":
 		failure_panel.show_together(&"")
-	_together_chip_on = true
-	_together_chip_face.set_color(_together_color)
-	_layout()
+	show_together_chip(_together_key, _together_color)
 	together_declined.emit()
+
+
+## 🤝 칩(「같이 풀기」 — 그 NPC 얼굴)을 왼쪽 위에 둔다(힌트 카드가 열려 있으면 닫힐 때까지 숨김). 권유를 거절했거나 답하지 않고 다시 실패했을 때
+func show_together_chip(npc_name_key: String, body_color: Color) -> void:
+	_together_key = npc_name_key
+	_together_color = body_color
+	_together_chip_on = true
+	_together_chip_face.set_color(body_color)
+	_layout()
+
+
+## 🤝 칩을 보일 차례인가(힌트 카드가 열려 있으면 그려지지는 않는다 — 시험·진단)
+func is_together_chip_on() -> bool:
+	return _together_chip_on
 
 
 ## 권유 줄이 보이는가(Esc = 혼자 할래 — 화면 handle_back)
