@@ -12,8 +12,8 @@
 | 0. 시작 확인 | 끝 | — |
 | A. 코드(GameManager GM-8·T6c · 규칙 5 · 허브 흐름·hidden_when · 끝 화면 · 보상 한 줄 · 월드맵 🎬 고르기 칸 · 문장) | 끝 | `6e6d9f1` |
 | B. 흐름 시험 4파일(단위 2 · 허브 1 · 셸 1) + 견본 도우미 | 끝 | `030fa5b` |
-| C. 끝 화면 화면 시험 + 변이 19(살아남음 0) | 끝 | (이 커밋) |
-| D. CI `--phase 4` | 진행 중 | |
+| C. 끝 화면 화면 시험 + 변이 19(살아남음 0) | 끝 | `b243700` |
+| D. CI `--phase 4` — 첫 실행에서 내 셸 시험 하나가 타이밍으로 깨짐(아래 6절) → 고침 → 다시 | 끝 | `902824d` |
 
 ## 2. 만든 것 · 바꾼 것 (소유 안)
 
@@ -92,6 +92,9 @@
 | `run_tests.sh --add tests/integration/ui/test_world_complete_flow.gd` | `7 test cases | 0 errors | 0 failures`(19.3 s) |
 | `run_tests.sh --add tests/integration/ui/test_ending_screen.gd` | `2 test cases | 0 errors | 0 failures` |
 | `python3 build/scratch/p5e1/mutate.py …`(5절) | 변이 19 모두 잡힘(각 변이 뒤 파일 되돌림 — 작업 트리 깨끗 확인) |
+| `tools/ci/run_ci.sh --phase 4`(커밋 `b243700`, 깨끗한 트리) | run `20261211T145332Z-b243700-7lr5` — `CI_VERDICT RESULT: FAIL failed_checks=4` = V2·V5·V7(내 시험 하나 — 하나뿐인 이야기 시험이 클릭 뒤 3틀을 기다리는 사이 전환이 월드맵 화면을 지워 지워진 객체를 불렀다: 시험 타이밍, 제품 결함 아님) · R3(창 모드 9 — 예상). 그 밖 전부 PASS(V6 `xml=1495`·L1·T1·M1~M7·S1·R1 `required=645 missing=0`·R4 657·G1) |
+| 고침(`902824d`) 뒤 흐름 셋 2회 | `15 test cases | 0 errors | 0 failures` × 2 |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `902824d`, 깨끗한 트리)** | run **`20261211T151739Z-902824d-lq2k`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드, 예상). C6 `1495 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`(1244.7 s — 기준선 1467 + 새 28) · V1~V12 PASS · PI · L1 `violations=0 files=683` · T1(brand·i18n·scene_perf·asset) · M1~M7·S1 PASS(`checks=157 stages_solved=12`) · **R1 `required=645 missing=0`** · R2 · R4 `planned_total=657` · R5 · G1 `dirty=False` |
 | R1 · R2 · 계획 ID 추출 | R1 종료 0(`R1 ALL PASS` checks=192) · R2 종료 0 · `PLANNED_TESTS RESULT: PASS total=657 r4=pass` |
 
 ## 7. 변경 요청 · Queen 결정 요청
