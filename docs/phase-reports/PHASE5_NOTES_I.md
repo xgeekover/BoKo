@@ -113,7 +113,9 @@
 | run | 커밋 | 무엇 | 결과 |
 |---|---|---|---|
 | `20261211T220942Z-ab99c1e-d9oh` | `ab99c1e`(깨끗한 트리) | `run_ci.sh --phase 5 --rehearsal`(headless) | `CI_VERDICT RESULT: FAIL failed_checks=3` = V2·V5(C6 시험 실패 2) · R3(창 9 not_executed + failed UX-A08). **PR1 PASS** `PLUG_REHEARSAL RESULT: PASS worlds_before=4 worlds_after=5 diffs=0`(쪽 넘김 고침 — Queen 지적 diffs=1 해소) · **CU1 PASS** merges=3 · M3·M6 `modules=4 loaded=4 errors=0 warnings=1 stages_solved=44` · S1 44 · R1 `required=654 missing=0` · R4 658 · L1 · T1 · PI · G1 PASS · testcase 1,600 · C6 1,904 s · PR 1,927 s. 시험 실패 2 = ① `test_ci_selftest.gd` `test_planned_test_names_are_the_first_backtick_pair`(계획 합계 657을 박아 둔 자기 시험 — SCN-07로 658, **시험 준비 쪽 고침** `38ac6d3`) ② UX-A08 = CD-I-1(제품 — 11절) |
-| (아래) | 병합 뒤 | `run_ci.sh --phase 5`(headless) | (대기) |
+| `20261211T231512Z-ef05e2d-fetm` | `ef05e2d`(main `8b4ef46` 병합 뒤 · 깨끗한 트리) | `run_ci.sh --phase 5`(headless) | `CI_VERDICT RESULT: FAIL failed_checks=4` = V2·V5(C6 **시험 실패 1 = UX-A08 — CD-I-1**) · R3(창 9 not_executed + failed UX-A08) · PR1 `not_run`(`--rehearsal` 안 줌 — 브리프 4절 그대로). 그 밖 전부 PASS — CU1 merges=3 · M3·M6 `modules=4 loaded=4 errors=0 warnings=1 stages_solved=44` · S1 44 · R1 `required=654 missing=0` · R4 658 · L1(files=725) · T1 · PI · G1 · testcase 1,600 · C6 1,882 s. 자기 시험 합계(658) 통과 |
+
+- 창 모드: 이 단계에서 **창 실행을 하지 않았다**(창 짝 시험 없음 — SCN-07은 headless만, 창 짝 시험 `test_w1_playthrough_windowed.gd`은 루트 목록만 바꿈 = 같은 입력). Queen "창 끝" 뒤에도 창을 쓰지 않음.
 
 ## 9. 변이 — 판별력 (되돌림 · 커밋 없음)
 
