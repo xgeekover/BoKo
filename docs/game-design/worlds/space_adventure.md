@@ -1,11 +1,12 @@
-# World 4 — 별항구 Space Adventure (`space_adventure`) · 개요 + 스테이지 스케치 v0.2
+# World 4 — 별항구 Space Adventure (`space_adventure`) · 완전 명세 v0.3.1
 
 | 항목 | 내용 |
 |---|---|
-| 목적 | 월드의 주제·분위기·NPC·미션과 스테이지 약 10개의 개요·보드 스케치를 정한다(Phase 5에서 W1처럼 완전 명세) |
-| 상위 문서 | `docs/game-design/GAME_DESIGN.md` §2·§3·§5·§7 |
+| 목적 | 월드의 주제·분위기·NPC·미션·허브와 스테이지 12개의 **완전 명세**(보드·높이·엔티티·목표·팔레트·par·`max_blocks`·힌트 3·기준 해답·실패 예시)와 검증 결과 |
+| 상위 문서 | `docs/game-design/GAME_DESIGN.md` 2·3·5·7·9.8절 |
+| 데이터 정본 | `modules/space_adventure/**`(manifest · world.json · stages · locales · scenes · scripts) — 이 문서의 표와 다르면 데이터가 이긴다(이 문서는 설명) |
 | 관련 REQ | REQ-WORLD-001~003·013·014(a~e)·015(a~c)·016·901~903, REQ-PLAY-014·015, REQ-BLOCK-024~026·041, REQ-SAFE-802 |
-| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) |
+| 상태 | Proposed · v0.3 2026-12-11 · P5-C4(Phase 5 단계 1a — Core 0.2.0 동결 뒤 단계 2에 병합) · v0.3.1 2026-12-12 단계 2 병합 준비(P5-CQ — 목표 칩 `label_key` 3 · Core 키 `core.var.fuel`·`core.npc.tangly.name`) |
 
 ## 1. 월드 개요
 
@@ -13,16 +14,17 @@
 |---|---|
 | 주제 (원문 §6) | **함수와 변수** — 함수 정의 · 함수 호출 · 변수 · 변수 변경 · 복합 문제 해결 |
 | 학습 목표 | 되풀이되는 묶음에 이름을 붙여(함수) 여러 곳에서 부른다 · 숫자를 기억해 두고(변수) 바꿔 가며 쓴다 · 간단한 계산(+ − ×)과 비교(< = >) · 마지막 구간(L5)에서 복합 조건(그리고·또는·아니다)과 함수 재사용으로 큰 문제를 푼다 |
-| 이야기 | 하늘이 별로 바뀌는 군도 꼭대기의 별항구. 탱글이의 재채기로 별자리 지도가 엉켜 별돛배가 뜨지 못한다. 노바 선장의 조종 훈련과 계산 로봇 셈의 계산 교실을 거쳐 별자리를 다시 잇고, 마지막에 하늘 꼭대기 구름 둥지의 탱글이와 "바람의 춤"을 춘다(엔딩, GAME_DESIGN §2.4) |
-| 분위기 | 별빛 가득하지만 **어둡지 않은** 밝은 남보라 하늘, 달빛 같은 흰 패널 발판, 청록 신호등, 둥실 떠 있는 작은 행성 장식. 무서운 우주(블랙홀·외계 괴물) 없음 |
-| 지형 | 달빛 패널 발판, 도킹 포트(장치), 연료 전지 칸, 별 조각(보석), 우주 정거장 벽(벽), 별 사이 하늘(빈 곳) |
-| 메커닉(BRIEF §5) | tile: `ground` `void` `wall` `goal` / entity: `device`(도킹 포트·신호등) `fuel_cell` `switch` `door` `gem`(별 조각) `npc` `package` `coin`, 스테이지 `resource_rules.fuel`(s06) |
-| NPC | **노바 선장**(안내, "먼저 계획부터!"), **셈**(계산 로봇, "기억해 둘게! 지금 3이야"), **탱글이**(엔딩) |
-| 음악 분위기 | 신스 아르페지오 + 글로켄슈필 + 부드러운 패드, 95 BPM(추정), 반짝이는 장조. 엔딩은 W1~W3 주제 선율을 겹친 메들리 |
-| 블록 범위 | L1~L3 + L4(함수·변수·계산·비교) + **L5는 s09~s12 마지막 구간**(`logic_and` `logic_or` `logic_not`, D-019). **새 블록은 스테이지마다 1개, 짝이 꼭 필요할 때만 2개**(QD-7, v0.3): s01 `function_call` · s02 `function_define` · s05 `value_variable`+`variable_change` · s06 `variable_set`+`op_add` · s07 `op_subtract` · s08 `compare_equal`+`compare_less` · s09 `op_multiply`+`compare_greater` · s10 `logic_and` · s11 `logic_or`+`logic_not` (`value_number`는 W1 s04부터 쓰던 숫자 칩 — 자동 채움·블록 수에 안 셈, CE BD-3·BD-6) |
-| 스테이지 | 12개 — 일반 8(s01~s08) + L5 구간 4(s09~s12, s12 = 최종 도전·엔딩) |
+| 이야기 | 하늘이 별로 바뀌는 군도 꼭대기의 별항구. 탱글이의 재채기로 별자리 지도가 엉켜 별돛배가 뜨지 못한다. 노바 선장의 조종 훈련과 계산 로봇 셈의 계산 교실을 거쳐 별자리를 다시 잇고, 마지막에 하늘 꼭대기 구름 둥지의 탱글이와 "바람의 춤"을 춘다(엔딩 — 2.4절) |
+| 분위기 | 별빛 가득하지만 **어둡지 않은** 밝은 남보라 하늘, 달빛 같은 흰 패널 발판, 청록 신호등, 둥실 떠 있는 작은 행성 장식. 무서운 우주(블랙홀·외계 괴물) 없음. 별돛배는 돛단 둥근 배(로켓 아님), 셈의 머리는 둥근 화면(상자 머리 로봇이 격자 위에 서는 구성 피함 — GAME_DESIGN 9.8절 독자 IP) |
+| 지형 | 달빛 패널 발판(높이 0~3), 도킹 패드(장치), 연료 전지, 별 조각(보석), 별빛 열쇠·문, 다리 스위치, 별 사이 하늘(빈 곳) |
+| 메커닉(BRIEF §5) | tile: `ground` `void` `goal` / entity: `device`(도킹 포트·돛·신호등·바람 장치) `fuel_cell` `gem`(별 조각) `key` `door` `switch` `bridge`, 스테이지 `resource_rules.fuel`(s06) |
+| NPC | **노바 선장**(안내, "먼저 계획부터!") · **셈**(계산 로봇, "기억해 둘게! 지금 3이야") · **탱글이**(m04 · 엔딩) — 2절 |
+| 블록 범위 | L1~L3 + L4(함수·변수·계산·비교) + **L5는 s09~s12**(`logic_and` `logic_or` `logic_not`, D-019). **새 블록은 스테이지마다 1개, 짝이 꼭 필요할 때만 2개**(QD-7): s01 `function_call` · s02 `function_define` · s05 `value_variable`+`variable_change` · s06 `variable_set`+`op_add` · s07 `op_subtract` · s08 `compare_equal`+`compare_less` · s09 `op_multiply`+`compare_greater` · s10 `logic_and` · s11 `logic_or`+`logic_not` (`value_number`는 숫자 칩 — 새 블록으로 세지 않음, GAME_DESIGN 5.1절 원칙 1) |
+| 팔레트를 일부러 줄인 곳(원칙 3 — 도입·연습에서 대체 블록을 뺀다) | s01 점프 없음(패드는 '도킹' 함수로만) · **s02·s03·s05·s06·s07 감지·조건·될 때까지·계속 반복 없음**, s04는 `만약`·`아이템?`만(5절 — 벽 따라가기 · '아이템 될 때까지 앞으로' 같은 감지 반복 풀이가 함수·변수 없이 풀어 버린다) · s06·s07 `variable_change` 없음(정하기 + 계산으로 바꾸게) · s07 `op_add` 없음(빼기에 집중) · s08 `N번 반복`·`계속 반복`·`목표?`·`막혔나?` 없음(세며 반복하게) · s09 `variable_change` 없음(곱하기로 두 배) + `block_limits {repeat_times: 1}` · s10·s11 `만약-아니면` 없음 + `block_limits {if: 1}` |
+| 스테이지 | 12개 — 일반 8(s01~s08) + L5 구간 4(s09~s12, s12 = 최종 도전·엔딩 · `solve_together` 노바) |
+| Core 버전 | `minimum_core_version` **0.2.0**(새 자산 키 · `completion.finale` · `solve_together` · `hidden_when` — GAME_DESIGN 9.8절, DATA_MODEL 7.8·8.2절) |
 
-### 1.1 색 팔레트 (`theme.palette` + 보조색 — Compatibility 렌더러에서 Phase 2 재조정)
+### 1.1 색 팔레트 (`theme.palette` + 보조색)
 
 | 이름 | 값 | 쓰는 곳 |
 |---|---|---|
@@ -31,132 +33,145 @@
 | tile_top | `#D3DCEB` | 달빛 패널 |
 | tile_side | `#7A86A8` | 패널 옆면 |
 | accent | `#4DF0FF` | 청록 신호등 — 목표·발밑 화살표 |
-| fog | `#5A5FB8` | 먼 별 안개 |
+| fog | `#5A5FB8` | 먼 별 안개 · s08 퍼즐 안개 |
 | 보조 planet | `#FF8FB1` | 작은 행성 장식 |
 | 보조 star | `#FFF6C2` | 별 조각(보석)·별빛 |
 | 보조 fuel | `#7CF07A` | 연료 전지 |
 
-## 2. 학습 목표 · NPC · 미션
+## 2. 학습 목표 · NPC · 미션 · 엔딩
 
-| objective_id | category | level | 제목(ko) | 원문 주제 | 스테이지 |
+| objective_id | category | level | 제목(ko / en) | 원문 주제 | 스테이지 |
 |---|---|---|---|---|---|
-| `space_adventure.obj_func_call` | functions | 4 | 함수 부르기 | (b) 함수 호출 | s01·s02·s03 |
-| `space_adventure.obj_func_define` | functions | 4 | 함수 만들기 | (a) 함수 정의 | s02·s03·s04 |
-| `space_adventure.obj_variable` | variables | 4 | 변수에 숫자 기억하기 | (c) 변수 | s05·s06 |
-| `space_adventure.obj_variable_change` | variables | 4 | 변수 바꾸기 | (d) 변수 변경 | s05·s07·s08 |
-| `space_adventure.obj_math` | variables | 4 | 간단한 계산과 비교 | 원문 L4 간단한 계산 | s06·s07·s08·s09 |
-| `space_adventure.obj_problem` | problem_solving | 5 | 여러 개념을 묶어 풀기 | (e) 복합 문제 해결 | s09~s12 |
-| `space_adventure.obj_logic` | problem_solving | 5 | 그리고·또는·아니다 | L5 복합 조건 | s10·s11·s12 |
-| `space_adventure.obj_reuse` | problem_solving | 5 | 함수 다시 쓰기 | L5 함수 재사용 | s09·s12 |
+| `space_adventure.obj_func_call` | functions | 4 | 함수 부르기 / Calling functions | (b) 함수 호출 | s01·s02 |
+| `space_adventure.obj_func_define` | functions | 4 | 함수 만들기 / Making functions | (a) 함수 정의 | s02·s03·s04 |
+| `space_adventure.obj_variable` | variables | 4 | 변수에 숫자 기억하기 / Remembering numbers | (c) 변수 | s05·s06 |
+| `space_adventure.obj_variable_change` | variables | 4 | 변수 바꾸기 / Changing variables | (d) 변수 변경 | s05·s07·s08 |
+| `space_adventure.obj_math` | variables | 4 | 간단한 계산과 비교 / Simple math and compare | 원문 L4 간단한 계산 | s06·s07·s08·s09 |
+| `space_adventure.obj_problem` | problem_solving | 5 | 여러 개념 묶어 풀기 / Putting it all together | (e) 복합 문제 해결 | s09~s12 |
+| `space_adventure.obj_logic` | problem_solving | 5 | 그리고·또는·아니다 / And, or, not | L5 복합 조건 | s10·s11·s12 |
+| `space_adventure.obj_reuse` | problem_solving | 5 | 함수 다시 쓰기 / Reusing functions | L5 함수 재사용 | s12 (함수를 두 반복에서 다시 부르는 연습은 s03·s04) |
 
-| mission_id | NPC | 미션 제목 (ko / en) | stage_ids | 수락 대사(ko 초안) | 미션 보상 |
+| NPC (`npc_id`) | 리그 · 겉모습(Core 키 — GAME_DESIGN 9.8절) | 허브 자리 | 역할 |
+|---|---|---|---|
+| 노바 선장 / Captain Nova `space_adventure.npc_nova` | `core.rig.npc_cone` · 몸 `#5B7BE8` · `core.mesh.acc_round_helmet` | `NpcNova`(조종 훈련장) | 월드 안내 · m01·m03 · s12 함께 풀기 |
+| 셈 / Sem `space_adventure.npc_sem` | `core.rig.npc_box` · 몸 `#F2B33D` · `core.mesh.acc_number_screen`(둥근 화면) | `NpcSem`(계산 교실) | 변수 담당 · m02 |
+| 탱글이 / Tangly `space_adventure.npc_tangly` | `core.rig.tangly` · 몸 `#F4F1FF` | `NpcTangly`(구름 둥지 쪽) | m04 · 엔딩. 이름 키 = Core 키 `core.npc.tangly.name`(Core 0.2.0 — D-099, 모듈 키는 지움) |
+
+| mission_id | NPC | 미션 제목 (ko / en) | stage_ids | 수락 대사(ko) | 미션 보상 |
 |---|---|---|---|---|---|
-| `space_adventure.m01` | 노바 선장 | 별돛배 조종 훈련 / Pilot Training | s01, s02, s03, s04 | "정거장 들르기, 매번 똑같지? 이름을 붙여 두자!" | 코인 20 · XP 30 |
-| `space_adventure.m02` | 셈 | 셈의 계산 교실 / Sem's Number Class | s05, s06, s07, s08 | "숫자를 기억해 두면 편해. 지금 1!" | 코인 20 · XP 30 |
-| `space_adventure.m03` | 노바 선장 | 별자리 잇기 / Connect the Stars | s09, s10, s11 | "다 배운 걸 합칠 때야." | 코인 20 · XP 30 |
-| `space_adventure.m04` | 탱글이 | 탱글이와 바람의 춤 / Dance with Tangly | s12 (최종 도전) | "…나랑 놀아 줄 거야?" | 코인 50 · XP 60 + `core.cos_acc_tangly` |
+| `space_adventure.m01` | 노바 | 별돛배 조종 훈련 / Pilot Training | s01~s04 | "어서 와, 보코! 나는 노바 선장이야." / "별돛배를 띄우려면 조종 훈련부터!" / "먼저 계획부터! 같은 일엔 이름을 붙이자." | 코인 20 · XP 30 |
+| `space_adventure.m02` | 셈 | 셈의 계산 교실 / Sem's Number Class | s05~s08 | "안녕! 나는 계산 로봇 셈이야." / "숫자를 기억해 두면 편해. 지금 1!" / "같이 세고, 더하고, 빼 보자!" | 코인 20 · XP 30 |
+| `space_adventure.m03` | 노바 | 별자리 잇기 / Connect the Stars | s09~s11 | "엉킨 별자리를 다시 이어야 해." / "다 배운 걸 합칠 때야, 보코!" | 코인 20 · XP 30 |
+| `space_adventure.m04` | 탱글이 | 탱글이와 바람의 춤 / Dance with Tangly | s12 (최종 도전) | "…나랑 놀아 줄 거야?" / "바람길을 한 번에 이어 줘. 같이 춤추자!" | 코인 50 · XP 60 + `core.cos_acc_tangly`(지급 기록만 — 모양 P6, Q-P5-14) |
 
-월드 해금·완료·보상: GAME_DESIGN §7.1·§7.4 표(해금 = W2: W1 s10 완료 · W3: W2 s09 완료 · W4: W3 s09 완료 — 도전·선택 종합 스테이지는 해금에 필요 없음, 완료 = 모든 스테이지, `world_complete` 코인 100·XP 150 + 월드 모자).
+월드 해금·완료·보상(GAME_DESIGN 7.1·7.4절): 해금 = `stage_completed: mystery_forest.s09` · 완료 = 모든 스테이지 · `completion.cutscene: "ending"` · **`completion.finale: true`**(이야기의 마지막 월드 → 컷신 뒤 끝 화면) · `world_complete` 코인 100 · XP 150 + `space_adventure.cos_hat_bubble`(우주 헬멧 — `core.mesh.hat_bubble`, `visual.color` null: 꾸미기 색이 반투명 유리까지 칠하는 Core 문제 CR-WB1이 고쳐질 때까지) · 업적 `space_adventure.ach_world_complete`.
 
-## 3. 허브
+### 2.4 엔딩 이야기 컷신 `ending` (trigger `world_complete` — s12 성공 = 월드 완료)
 
-착륙 데크(착륙) · 조종 훈련장(노바) · 계산 교실(셈 — 칠판에 변수 값이 실시간으로 바뀌는 장식) · 별자리 관측대(별자리 지도가 미션마다 이어짐 = 허브 변화) · 출항 부두(별돛배, 엔딩 출발). 바람방울 8개는 낮은 중력 구역(점프가 더 높음 — 허브 연출만, 퍼즐 규칙과 무관)에 둔다.
+`modules/space_adventure/scripts/ending_cutscene.gd`(CutsceneHook — `schedule` 사슬만, while·await·static 없음, Queen 승인 대상), 6장면 약 33 s, 첫 장면부터 건너뛰기(Core). 끝나면 Core가 끝 화면(`ending`) → 월드맵(UI_UX_SPEC 2.4절). 훅을 못 쓰면 Core 그림 카드 + 아래 자막 차례(대체 — Q-P4-9).
 
+| # | 말하는 이 | 자막(ko / en) | 카메라 · 배우(허브 마커) |
+|---|---|---|---|
+| 1 | 내레이션 | 고친 별돛배가 하늘 꼭대기로 떠올라. / The mended starship rises to the top of the sky. | `CamEndingDock` · 보코 `BokoShipSpot` · 노바 `NovaDockSpot` |
+| 2 | 탱글이 | …미안해. 같이 놀고 싶었을 뿐이야. / ...I'm sorry. I just wanted to play. | `CamEndingNest` · 보코 `BokoNestSpot` · 탱글이 `TanglyNestSpot` |
+| 3 | 보코 | 괜찮아! 우리 방금 같이 춤췄잖아. / It's okay! We just danced together! | 보코 success |
+| 4 | 탱글이 | 이제 박자 맞춰 바람을 불어 줄게! / From now on, I'll blow the wind in rhythm! | 탱글이 jump |
+| 5 | 내레이션 | 네 섬이 가까이 모이고 바람길이 빛나. / The four islands gather and the wind roads glow. | `CamEndingSky` |
+| 6 | 노바 | 저 구름 너머에 새 섬이 보여. 다음 섬으로! / New islands beyond the clouds. On to the next! | `CamEndingFar`(새 섬 실루엣 자리 — 원문 §7 Plug & Play) |
 
-## 4. 스테이지 목록 (개요 + 보드 스케치)
+## 3. 허브 (`scenes/hub.tscn` — 스크립트 없는 Node3D + Marker3D 70개, 모양 = world.json `hub.props` 25)
 
-> W2~W4는 Phase 0에서 **개요 + 스케치** 수준이다. par는 의도 해답의 (블록, 명령) — **추정**이며 Phase 5에서 W1과 같은 방식(완전 명세 + 기준 해답 + par 최적성 탐색)으로 확정한다. "점검" 열은 저장소 시뮬레이터(`docs/game-design/worlds/sim/sketches.py`, CODING_ENGINE §8 규칙 — v0.3: 감지 `tick + 1`·프로그램 검증 포함)로 본 결과다(Phase 0 임시): ① 의도 해답이 목표를 이루고 프로그램 검증(팔레트·`max_blocks`·`block_limits`)을 통과하는지 ② **순서 블록(L1)만으로는 `max_blocks` 안에 풀 수 없는지** ③ **앞 월드 전략**(앞 월드 블록만 쓰는 흔한 풀이 — 벽 따라가기·`계속{앞으로; 손}` 등, `sketches.py` `SHORTCUTS`)으로 `max_blocks` 안에 풀리지 않는지. ②·③을 통과해도 **모든 우회 풀이가 없다는 증명은 아니다**(시험한 전략만) — 개념 필수성(REQ-WORLD-016)의 최종 확인은 Phase 5. `max_blocks`는 도전이 아닌 스테이지에서 **의도 해답 + 2 이상**(QD-7 — ★★ 여유와 같게)이고, 못 지킨 곳은 메모에 사유를 적었다. "미점검" 행은 보드·해답이 글 스케치뿐이라 **Phase 5 검증 예정**이다(R2-023).
+약 40×40 m, 높이 0(낮은 중력 구역 · 실시간 칠판 = P6 — D-094). 앞 = −Z.
 
-| stage_id | 제목 (ko / en) | 미션 | 가르치는 개념 | 새 블록 | 보드 | 목표 | par 추정 (블록/명령) | `max_blocks` | 점검 | 도전 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `s01` | 우주선을 조종하라 / Pilot the Ship | `m01` | 함수 부르기 도입(정의는 잠긴 시작 블록으로 제공) | `function_call` | 8×3 | `activate_all device` ∧ `reach` [7,1] | 8 / 10 | 10 | 의도 해답 성공 ✅ · L1만으로 불가 ✅ · 앞 월드 전략 6개 안 통함 ✅ |  |
-| `s02` | 반복되는 작업을 함수로 만들어라 / Make It a Function | `m01` | 함수 만들기 | `function_define` | 10×3 | `activate_all device` ∧ `reach` [9,1] | 15 / 29 | 17 | 의도 해답 성공 ✅ · L1만으로 불가 ✅ · 앞 월드 전략 6개 안 통함 ✅ |  |
-| `s03` | 두 번 쓰는 함수 / One Function, Two Loops | `m01` | 함수 + 반복 | — | 9×9 | `activate_all device` | ≈ 10 / ≈ 30 (추정) | 12 | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s04` | 똑똑한 함수 / Smart Function | `m01` | 함수 안의 조건(W3 복습) | — | 8×6 | `collect_all gem` ∧ `reach` | ≈ 9 / ≈ 20 (추정) | 10 | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s05` | 나선 성운 / Spiral Nebula | `m02` | 변수 도입 — 기억한 숫자 꺼내 쓰기·바꾸기 | `value_variable` `variable_change` | 7×9 | `reach` (나선 끝) | 5 / 35 | 7 | 의도 해답 성공 ✅ · L1만으로 불가 ✅ · 앞 월드 전략 6개 안 통함 ✅ |  |
-| `s06` | 연료를 계산해 목적지에 도착하라 / Fuel Math | `m02` | 변수 정하기 + 더하기 — 계산해서 기억하기, 연료 자원 | `variable_set` `op_add` | 10×5 | `reach` ∧ `resource_at_least fuel 2` | ≈ 10 / ≈ 25 (추정) | 12 | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s07` | 줄어드는 궤도 / Shrinking Orbit | `m02` | 빼기 — 변수를 계산으로 줄이기 | `op_subtract` | 9×7 | `reach` (궤도 중심) | 8 / 35 | 10 | 의도 해답 성공 ✅ · L1만으로 불가 ✅ · 앞 월드 전략 6개 안 통함 ✅ |  |
-| `s08` | 별 세기 / Counting Stars | `m02` | 비교(같다·작다)와 세는 변수 | `compare_equal` `compare_less` | 12×3 | `collect_count gem 3` ∧ `reach`(셈 앞) | ≈ 9 / ≈ 20 (추정) | —(위험 참조) | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s09` | 별자리 잇기 / Connect the Stars | `m03` | L5 함수 재사용(구간 시작) · 곱하기·크다 | `op_multiply` `compare_greater` | 10×10 | `activate_all device` | ≈ 12 / ≈ 40 (추정) | 14 | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s10` | 그리고! / And! | `m03` | `그리고` — 두 조건이 모두 맞을 때 | `logic_and` | 8×8 | `collect_all gem` ∧ `reach` | ≈ 11 / ≈ 30 (추정) | 13 | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s11` | 또는, 아니다 / Or, Not | `m03` | `또는`·`아니다` | `logic_or` `logic_not` | 8×8 | `activate_all device` ∧ `reach` | ≈ 11 / ≈ 30 (추정) | 13 | 미점검(스케치만) — Phase 5 검증 예정 |  |
-| `s12` | 탱글이와 바람의 춤 / Dance with Tangly | `m04` | 최종 도전 — 차례·반복·조건·함수·변수·논리 모두 | — | 12×12 | `activate_all device` ∧ `reach` | ≈ 15 / ≈ 60 (추정) | 17 | 미점검(스케치만) — Phase 5 검증 예정 | ★ 도전 |
+| 구역 | 마커(x, z m) | 소품(`props` — Core 자산 키, `variant`) | 허브 변화(`state_props`) |
+|---|---|---|---|
+| 착륙 데크(가운데) | `PlayerSpawn`(0, 2) · `LandingDeck`(0, 1) · `MissionBoard`(4, −1) · `Stardust`(데크 위 3 m) | `core.mesh.island_hub` `0/21` · `core.mesh.space_deck_panel` `0/5` · `core.mesh.mission_board` · `core.fx.stardust` | — |
+| 조종 훈련장(서북 — 노바) | `NpcNova`(−9, −7) · `TrainingRings`(자식 3) · `SignalLightsOff`/`On`(자식 3) | `core.mesh.space_training_ring` `0/1.6` · `core.mesh.space_signal_light` `0`/`1` | m01 완료 → 꺼진 신호등 `hidden_when` · 켜진 신호등 `visible_when` |
+| 계산 교실(동북 — 셈) | `NpcSem`(9, −6) · `Blackboard`(12, −9) · `ClassDeck` | `core.mesh.space_blackboard`(글자 없는 무늬) · `space_deck_panel` `0/3` | — |
+| 별자리 관측대(북) | `ObservatoryDeck` · `Telescope`(−2, −15) · `Antenna`(4, −16) · `ConstStar1~4`(한 자리 (0, 6.5, −16.5) — 원점 = 네 조각 전체 아래 가운데, P5-WB) | `core.mesh.space_telescope` · `core.mesh.space_antenna` · `core.mesh.space_constellation` `0`~`3`(조각 1~4개) | m0k 완료 → 모양 k−1 `visible_when`, 다음 미션 완료 → `hidden_when`(지금 모양 하나만) |
+| 출항 부두(남동 — 별돛배) | `StarshipBroken`/`StarshipFixed`(9, 12) · `DockDeck` · `NestCloud` · `NpcTangly`(13, 13) | `core.mesh.space_starship` `0`(고장)/`1`(고친) · `core.mesh.cloud` | m03 완료 → 고장 난 배 `hidden_when` · 고친 배 `visible_when` |
+| 둘레 | `WindRoadGate`(0, 17) · `PlanetOrbs`(자식 4, 공중) · `MoonRocks`(자식 5) · `SkyClouds` · `FarIslands` · `RecoveryPoints`(5) · `FallLimit`(y −4) | `core.mesh.wind_gate` · `core.mesh.space_planet_orb` `1/1.2` · `core.mesh.rock_small` · `core.mesh.cloud` · `core.mesh.island_chunk` | — |
+| 엔딩 컷신 자리 | `CamEndingDock` · `BokoShipSpot` · `NovaDockSpot` · `CamEndingNest` · `TanglyNestSpot` · `BokoNestSpot` · `CamEndingSky` · `CamEndingFar` | — | — |
 
-### 4.1 `space_adventure.s01` 우주선을 조종하라 / Pilot the Ship
+- 새 Core 자산 키(`space_*` · `acc_round_helmet` · `acc_number_screen` · `hat_bubble` · `fx.stardust`)는 Core 0.2.0(P5-WB 생성기)과 함께 들어온다 — 그 전에는 검증기가 `REF_UNKNOWN_CORE_ASSET_KEY`(동결 대기). 바람방울 8개 자리는 P6(OD-28).
 
-- **미션 이야기**: 원문 예시 「우주선을 조종하라」 — 통로의 도킹 패드 셋(한 칸 높음, 간격 불규칙). 노바: "'도킹'은 내가 만들어 뒀어. 패드 앞에서 부르기만 해!"
-- **개념**: 함수 부르기 도입(정의는 잠긴 시작 블록으로 제공) · **새 블록**: `function_call`
-- **허용 팔레트**: W3 블록 − `jump` + `function_call` (이 스테이지만 `jump` 없음 — 패드에 오르는 길은 '도킹' 함수뿐. `function_define`은 잠긴 시작 블록으로만 보이고 팔레트에는 s02부터)
-- **보드 스케치** (8×3, `^>v<` 시작, `*` 보석/열매/별 조각, `d` 장치, `k` 열쇠, `D` 문, `s` 스위치, `→↑←↓` 컨베이어, `N` NPC, `p` 소포, `f` 연료 전지):
+## 4. 스테이지 목록
+
+> 보드 표기: `>v<^` 보코 시작(방향) · `d` 장치 · `*` 별 조각 · `f` 연료 전지 · `k` 열쇠 · `D` 문 · `s` 스위치 · `=` 다리 · `G` 도착 칸 · `.` 땅 · `_` 빈 곳 · `h` 높이 행. 목표는 모두 `on_program_end`. par = 기준 해답 `par`의 (블록, 명령) — `value_number`는 세지 않는다(BD-3). `max_blocks` = 도전이 아니면 par + 2 이상(QD-7). 검증 결과 = 5절.
+
+| stage_id | 제목 (ko / en) | 미션 | 개념 · 새 블록 | 보드 | 목표 | par | `max_blocks` · 한도 | 도전 |
+|---|---|---|---|---|---|---|---|---|
+| `s01` | 우주선을 조종하라 / Pilot the Ship | m01 | 함수 부르기 · `function_call` | 8×3 · h 0~1 | `activate_all device` ∧ `reach` [7,1] | 8 / 10 | 10 · `max_functions` 1 | |
+| `s02` | 함수로 묶어라 / Make It a Function | m01 | 함수 만들기 · `function_define` | 10×3 | `activate_all device` ∧ `reach` [9,1] | 15 / 29 | 17 | |
+| `s03` | 두 번 쓰는 함수 / One Function, Two Loops | m01 | 함수 + 반복(두 곳에서 부르기) | 6×8 | `activate_all device` | 12 / 36 | 14 | |
+| `s04` | 똑똑한 함수 / Smart Function | m01 | 함수 안의 조건(W3 복습) | 7×6 | `collect_all gem` ∧ `reach` [2,1] | 13 / 20 | 15 | |
+| `s05` | 나선 성운 / Spiral Nebula | m02 | 변수 꺼내 쓰기·바꾸기 · `value_variable` `variable_change` | 7×9 | `reach` [6,8] | 5 / 35 | 7 · 미리 만든 변수 '칸 수' = 1 | |
+| `s06` | 연료를 계산하라 / Fuel Math | m02 | 정하기 + 더하기, 연료 · `variable_set` `op_add` | 8×7 | `reach` [0,5] ∧ `resource_at_least fuel 2` | 8 / 24 | 10 · 미리 만든 변수 '연료'(`core.var.fuel`) = 1 · 연료 시작 2 | |
+| `s07` | 줄어드는 궤도 / Shrinking Orbit | m02 | 빼기 · `op_subtract` | 9×7 | `reach` [4,2] | 8 / 35 | 10 | |
+| `s08` | 별 세기 / Counting Stars | m02 | 세는 변수 + 비교 · `compare_equal` `compare_less` | 12×3 · 안개 2 | `collect_all gem` ∧ `reach` [10,1] | 9 / 16 | 11 · '개수' = 0 | |
+| `s09` | 별자리 잇기 / Connect the Stars | m03 | 두 배·크다(L5 시작) · `op_multiply` `compare_greater` | 6×5 · `top_down` 아님 | `activate_all device` ∧ `reach` [0,0] | 12 / 40 | 14 · `repeat_times` ≤ 1 · '크기' = 1 | |
+| `s10` | 그리고! / And! | m03 | 그리고 · `logic_and` | 6×5 · h 0~3 | `collect_all gem` ∧ `reach` [1,1] | 9 / 16 | 11 · `if` ≤ 1 | |
+| `s11` | 또는, 아니다 / Or, Not | m03 | 또는·아니다 · `logic_or` `logic_not` | 12×3 | `collect_all gem` ∧ 신호등 둘 `entity_state off` ∧ `reach` [11,1] | 8 / 17 | 10 · `if` ≤ 1 | |
+| `s12` | 탱글이와 바람의 춤 / Dance with Tangly | m04 | 최종 도전 — 함수·변수·반복·조건·논리 | 7×6 | `activate_all device` ∧ `collect_all gem` ∧ `reach` [4,2] | 16 / 35 | 18 · 함께 풀기 노바 | ★ 도전 |
+
+### 4.1 `space_adventure.s01` 우주선을 조종하라 — 함수 부르기
 
 ```text
 ________   h 00000000
 >d..d.dG   h 01001010
 ________   h 00000000
 ```
-- **의도 해답**: 함수 f1 = { 점프; 손; 점프 } / 부르기 f1 → 앞으로(1) → 부르기 f1 → 부르기 f1  → 블록 8 · 명령 10 (`value_number`는 세지 않음)
-- **목표**: `activate_all device` ∧ `reach` [7,1]
-- **힌트 3단계 아이디어**: ① 패드마다 보코가 하는 일이 같지? ② 패드 앞에서 '함수 부르기'로 도킹을 불러 ③ 부르기(흐린 블록 1개). 다음 패드까지는?
-- **설계 메모**: v0.3 재설계(R2-005 — v0.2는 par 13으로 최종 도전 수준이었다): `starter_program`에 `function_define 도킹 = {점프; 손; 점프}` **잠금**(locked, 팔레트 밖 허용 — DATA_MODEL §7.2). **par 8** = 잠긴 4 + 아이가 놓는 4(부르기 → 앞으로 → 부르기 → 부르기, CE EV-1). `max_blocks` 10 = par + 2. 점프가 팔레트에 없어 순서 블록만으로는 패드에 못 오른다
+- **이야기**: 노바 "도킹 함수는 내가 만들어 뒀어. 불러 봐!" — 도킹 패드 셋(한 칸 높음, 간격 불규칙).
+- **시작 프로그램(잠김)**: 함수 f1 '도킹' = { 점프; 손; 점프 } — 모든 노드 `locked`(제품 검증기는 잠김을 노드마다 본다).
+- **팔레트**: W3 블록 − 점프 + `function_call` · `max_functions` 1(팔레트에 `function_define`이 없으면 Core 기본이 0이라 잠긴 정의가 `too_many_functions` — 5.1절 N-C4-1. 검증기 경고 `STAGE_PALETTE_INCONSISTENT` 1건은 의도: 정의는 잠긴 시작 블록으로만).
+- **기준 해답**: `par` 부르기 f1 → 앞으로(1) → 부르기 f1 → 부르기 f1 = 8 / 10 · `fail_no_walk`(패드 사이를 안 걸음) `goals_not_met`.
+- **힌트**: ① 패드마다 보코가 하는 일이 같지?(패드 칸) ② 패드 앞에서 '함수 부르기'로 도킹을 불러(`function_call` 빛남) ③ 흐린 블록 1개.
+- **필수성**: 점프는 잠긴 함수 안에만 있어 높은 패드에 오르는 길은 부르기뿐(도달 가능성 — 크기와 무관).
 
-### 4.2 `space_adventure.s02` 반복되는 작업을 함수로 만들어라 / Make It a Function
-
-- **미션 이야기**: 원문 예시 「반복되는 작업을 함수로 만들어라」 — 이번엔 남쪽 포트 넷, 간격이 1·2·1·3으로 들쭉날쭉. 직접 함수를 만든다
-- **개념**: 함수 만들기 · **새 블록**: `function_define`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call`
-- **보드 스케치** (10×3, `^>v<` 시작, `*` 보석/열매/별 조각, `d` 장치, `k` 열쇠, `D` 문, `s` 스위치, `→↑←↓` 컨베이어, `N` NPC, `p` 소포, `f` 연료 전지):
+### 4.2 `space_adventure.s02` 함수로 묶어라 — 함수 만들기
 
 ```text
 __________
 >........G
 _d_dd__d__
 ```
-- **의도 해답**: 함수 f1 = { 오른쪽; 앞으로(1); 손; 뒤로(1); 왼쪽 } / 앞으로(1) → 부르기 f1 → 앞으로(2) → 부르기 f1 → 앞으로(1) → 부르기 f1 → 앞으로(3) → 부르기 f1 → 앞으로(2)  → 블록 15 · 명령 29 (`value_number`는 세지 않음)
-- **목표**: `activate_all device` ∧ `reach` [9,1]
-- **힌트 3단계 아이디어**: ① 간격이 들쭉날쭉하면 반복으로 줄이기 어려워. 대신 무엇을 묶을까? ② '함수 만들기'에 포트 들르기 5블록을 넣고 이름(그림)을 골라 ③ 함수 정의(흐린 블록)
-- **설계 메모**: 순서만으로 25블록 > 17(`max_blocks` 17 = par + 2)
+- **이야기**: 남쪽 포트 넷, 간격 1·2·1·3 들쭉날쭉. 팔레트 = L1(기다리기 없음) + `repeat_times` + 함수 블록.
+- **기준 해답**: `par` 함수 f1 = { 오른쪽; 앞으로; 손; 뒤로; 왼쪽 } / 앞으로 → 부르기 → 앞으로(2) → 부르기 → 앞으로 → 부르기 → 앞으로(3) → 부르기 → 앞으로(2) = 15 / 29 · `fail_last_port` `goals_not_met`.
+- **힌트**: ① 포트에 들를 때마다 하는 일이 같지? ② '함수 만들기'에 포트 들르기를 넣어 봐 ③ 흐린 블록 2개.
 
-### 4.3 `space_adventure.s03` 두 번 쓰는 함수 / One Function, Two Loops
-
-- **미션 이야기**: 태양 돛이 동쪽 줄과 북쪽 줄에 셋씩. 같은 '돛 펴기'를 두 반복에서 다시 쓴다
-- **개념**: 함수 + 반복 · **새 블록**: —
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call`
-- **보드 스케치**:
+### 4.3 `space_adventure.s03` 두 번 쓰는 함수
 
 ```text
-. d . d . d . . .   ← 북쪽 줄: 태양 돛 3개(2칸 간격)
-. . . . . . . . .
-^ . . . . . . . .   시작(0,2) 동쪽 보기 … 동쪽 줄을 마친 뒤 북쪽으로 꺾어
-(세로 줄에도 같은 간격의 돛 3개)
+____.d
+____._
+____.d
+____._
+____.d
+____._
+>.....
+__d_d_
 ```
-- **의도 해답(초안)**: 함수 f1 = { 앞으로(2); 왼쪽; 앞으로; 손; 뒤로; 오른쪽 } → 반복 3번{ 부르기 f1 } → 왼쪽 → 반복 3번{ 부르기 f1 }
-- **목표**: `activate_all device`
-- **힌트 3단계 아이디어**: ① 두 줄에서 하는 일이 같다면 한 번만 만들 수 있을까? ② 함수 안에 '돛 하나 펴기'를 넣고 반복에서 불러 ③ 함수 정의(흐린 블록)
-- **설계 메모**: Phase 5에서 보드 확정 시 '함수 없이 반복 두 개'(블록 13+)가 `max_blocks`를 넘는지 점검
+- **이야기**: 태양 돛이 동쪽 줄에 둘(남쪽 칸), 북쪽 줄에 셋(동쪽 칸). 모퉁이 (4,6) 앞 (5,6)은 전망 발판(땅). 팔레트 = s02와 같음.
+- **기준 해답**: `par` 함수 f1 = { 앞으로(2); 오른쪽; 앞으로; 손; 뒤로; 왼쪽 } / 반복 2번{부르기} → 왼쪽 → 반복 3번{부르기} = 12 / 36 · `fail_turn_right` `fell_void`.
+- **힌트**: ① 두 줄에서 돛 하나 펴는 일이 같지? ② 함수 안에 돛 하나 펴기 ③ 흐린 블록 2개.
+- **설계**: 두 줄의 돛 수가 달라(2·3) 겹친 반복으로 묶을 수 없다. 함수 없이 반복 둘 = 15 > 14.
 
-### 4.4 `space_adventure.s04` 똑똑한 함수 / Smart Function
-
-- **미션 이야기**: 별 조각이 불규칙하게 흩어진 두 통로. "살피고-줍고-걷기"를 함수 하나로
-- **개념**: 함수 안의 조건(W3 복습) · **새 블록**: —
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call`
-- **보드 스케치**:
+### 4.4 `space_adventure.s04` 똑똑한 함수 — 함수 안의 조건(W3 복습)
 
 ```text
-* . . * . *  G      ← 둘째 통로(북쪽 방향, 별 조각 불규칙)
-. 
-^ * . * * .         ← 첫 통로(동쪽 방향, 별 조각 불규칙)
+_____._
+__G.*._
+_____*_
+_____._
+_____*_
+>**.*..
 ```
-- **의도 해답(초안)**: 함수 f1 = { 만약 아이템?{ 손 }; 앞으로 } → 반복 5번{ 부르기 f1 } → 왼쪽 → 반복 4번{ 부르기 f1 }
-- **목표**: `collect_all gem` ∧ `reach`
-- **힌트 3단계 아이디어**: ① 별 조각을 만날지 말지 모를 때 쓰던 블록은? ② 함수 안에 '만약 아이템이면 손' + 앞으로 ③ 함수 정의(흐린 블록)
-- **설계 메모**: Phase 5 점검: 함수 없이 `도착까지{만약 아이템?{손}; 앞으로}`(W3 전략)로 풀리지 않게 통로 모양을 정한다(R2-023)
+- **이야기**: 별 조각이 불규칙하게 흩어진 통로 셋(5·4·3칸, 왼쪽으로 꺾음). 팔레트 = L1 + `repeat_times` + `if` + `sense_item` + 함수.
+- **기준 해답**: `par` 함수 f1 = { 만약 아이템? {손}; 앞으로 } / 반복 5번{부르기} → 왼쪽 → 반복 4번{부르기} → 왼쪽 → 반복 3번{부르기} = 13 / 20 · `fail_plain_walk` `goals_not_met`.
+- **힌트**: ① 별 조각이 어디 있을지 미리 알 수 있어? ② 함수 안에 '만약 아이템?'과 '손'(`if`·`sense_item` 빛남) ③ 흐린 블록 2개.
+- **설계**: 함수 없이 반복 셋 = 17 > 15. GAME_DESIGN 5.1절 원칙 3의 "앞 월드 개념을 함께"(함수 + W3 `if`).
 
-### 4.5 `space_adventure.s05` 나선 성운 / Spiral Nebula
-
-- **미션 이야기**: 셈: "'칸 수'를 1로 기억해 뒀어. 성운 길은 꺾을 때마다 한 칸씩 길어져. 칸 수를 하나씩 늘리자!"
-- **개념**: 변수 도입 — 기억한 숫자 꺼내 쓰기·바꾸기 · **새 블록**: `value_variable` `variable_change`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_change` `value_number` `value_variable` · 스테이지 변수 '칸 수'(`palette.preset_variables`, 처음 1)
-- **보드 스케치** (7×9, `^>v<` 시작, `*` 보석/열매/별 조각, `d` 장치, `k` 열쇠, `D` 문, `s` 스위치, `→↑←↓` 컨베이어, `N` NPC, `p` 소포, `f` 연료 전지):
+### 4.5 `space_adventure.s05` 나선 성운 — 변수 도입
 
 ```text
 .______
@@ -169,34 +184,33 @@ _d_dd__d__
 ______.
 ______G
 ```
-- **의도 해답**: 반복 7번{ 앞으로(v1); 오른쪽; v1 += 1 }  → 블록 5 · 명령 35 (`value_number`는 세지 않음)
-- **목표**: `reach` (나선 끝)
-- **힌트 3단계 아이디어**: ① 꺾을 때마다 걷는 칸 수가 어떻게 변해? ② 앞으로(칸 수) 뒤에 '칸 수 바꾸기 +1' ③ 반복과 앞으로(칸 수)(흐린 블록)
-- **설계 메모**: v0.3: 새 블록 2개(QD-7 사유) — 변수는 '꺼내 쓰기'(`value_variable`)와 '바꾸기'(`variable_change`)가 함께 있어야 처음 뜻이 생긴다. '정하기'(`variable_set`)는 셈이 대신 해 둠(스테이지 `preset_variables`) → s06에서 처음. `value_number`는 숫자 칩(안 셈). 의도 해답 5블록, `max_blocks` 7 = par + 2. 순서만으로 13블록 > 7. **v0.2 점검의 빈틈을 막음**: v0.2 보드는 W3 '벽 따라가기'(`도착까지{만약 막혔나?{오른쪽}; 앞으로}`, 6블록)로 변수 없이 풀렸다 → 다섯째 구간 끝에 막다른 곁길 1칸을 둬 벽 따라가기가 곁길로 빠져 떨어지게 했다(앞 월드 전략 점검 ✅)
+- **이야기**: 셈 "칸 수를 1로 기억해 뒀어. 꺾을 때마다 +1!" — 미리 만든 변수 '칸 수'(`core.var.preset_a`, 처음 1, `palette.preset_variables` — 기준 해답 프로그램도 이 변수를 선언에 갖는다: 편집기 `ProgramModel.empty(preset_variables)`와 같게).
+- **팔레트**: L1 + `repeat_times` + 함수 + `variable_change` `value_variable` `value_number`.
+- **기준 해답**: `par` 반복 7번{ 앞으로(칸 수); 오른쪽; 칸 수 += 1 } = 5 / 35 · `fail_no_change` `fell_void`.
+- **힌트**: ① 꺾을 때마다 걷는 칸 수가 어떻게 변해? ② 앞으로(칸 수) 뒤에 '칸 수 바꾸기 +1' ③ 흐린 블록 2개.
+- **새 블록 2개 사유**(QD-7): 변수는 '꺼내 쓰기'와 '바꾸기'가 함께 있어야 처음 뜻이 생긴다('정하기'는 셈이 대신 — s06에서 처음).
 
-### 4.6 `space_adventure.s06` 연료를 계산해 목적지에 도착하라 / Fuel Math
-
-- **미션 이야기**: 원문 예시 「연료를 계산해 목적지에 도착하라」 — 셈: "가는 데 9칸, 착륙 예비 2. 둘을 더해 기억해 두자!"
-- **개념**: 변수 정하기 + 더하기 — 계산해서 기억하기, 연료 자원 · **새 블록**: `variable_set` `op_add`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_change` `value_number` `value_variable` `variable_set` `op_add`
-- **보드 스케치**:
+### 4.6 `space_adventure.s06` 연료를 계산하라 — 정하기 + 더하기, 연료 (원문 예시 「연료를 계산해 목적지에 도착하라」)
 
 ```text
-f f f f f              ← 연료 전지 줄(각 3)
-^ . . . . . . . . G     ← 시작 연료 1, 이동 1칸 = 연료 1, 도착 때 연료 2 남기기(착륙 예비)
-(전지 줄에서 몇 개를 실을지 계산)
+____f..f
+____^__.
+_______.
+_______.
+_______.
+G......f
+_______.
 ```
-- **의도 해답(초안)**: 필요 ← 9 + 2 (= 11, 가는 칸 + 예비) → 실을 전지 수를 아이가 확인(전지 하나 3, 4개면 12 + 시작 1 ≥ 11) → 반복 4번{ 손; 앞으로 } → … 목적지로. 수치는 Phase 5에서 더하기만으로 확인되게 확정
-- **목표**: `reach` ∧ `resource_at_least fuel 2`
-- **힌트 3단계 아이디어**: ① 필요한 연료 = 가는 칸 수 + 예비. 지금 연료는? ② '정하기'로 필요 ← 9 + 2 ③ 변수 정하기(흐린 블록)
-- **설계 메모**: v0.3: 새 블록 2개(QD-7 사유) — 계산 결과는 담을 곳이 있어야 쓸 수 있어 '정하기'와 첫 계산 기호 '더하기'를 함께. 빼기·곱하기는 s07·s09로 나눔(v0.2는 계산 블록 3개를 한 번에). 연료 규칙 `resource_rules.fuel{cost_per_move:1}`. 나눗셈 블록 없음(CE K-10). **위험**: 결정적 보드에서 '계산'이 꼭 필요하게 만들기 어렵다 — Phase 5에서 순서 풀이 > `max_blocks`·앞 월드 전략 점검 + 플레이테스트
+- **이야기**: 셈 "꺾을 때마다 2칸 멀어져. 연료 2는 남겨!" — 비행 네 번(1·3·5·7칸), 출발 패드마다 연료 전지(그 비행에 쓸 만큼: 1·3·5·7), 시작 연료 2 = 착륙 예비. `resource_rules.fuel {cost_per_move 1, cost_per_jump 1}`.
+- **팔레트**: L1(기다리기 없음) + `repeat_times` + 함수 + `variable_set` `op_add` `value_variable` `value_number`(`variable_change` 없음 — 계산으로 바꾸게. 감지 없음 — 연료 전지가 꺾는 자리마다 있어 '아이템 될 때까지 앞으로; 오른쪽'이 변수 없이 풀었다, 5.2절).
+- **미리 만든 변수**: '연료'(`core.var.fuel`, 처음 1, `palette.preset_variables` — GAME_DESIGN 8.5절, v0.3.1에서 `core.var.preset_a` '칸 수'를 바꿈: 비행 칸 수 = 그 비행에 쓸 연료). 기준 해답 프로그램도 같은 이름표로 선언한다.
+- **기준 해답**: `par` 반복 4번{ 손; 앞으로(연료); 오른쪽; 연료 ← 연료 + 2 } = 8 / 24(도착 연료 = 2) · `fail_no_refuel` `out_of_fuel` · `fail_add_one`(+1) `fell_void`.
+- **힌트**: ① 패드마다 연료를 싣고 그 연료만큼 날아(전지 칸) ② '연료 ← 연료 + 2'(`variable_set`·`op_add` 빛남) ③ 흐린 블록 3개.
+- **목표 칩**(v0.3.1 — Queen Q-CQ-2: 기본 요약 "연료 넉넉히 남기기"는 양을 말하지 않는다): `resource_at_least fuel 2` = `space_adventure.stage.s06.goal.fuel_left` "연료를 2 이상 남기기 / Keep at least 2 fuel". 도착 칩은 기본 "깃발까지 가기".
+- **새 블록 2개 사유**: 계산 결과는 담을 곳이 있어야 쓸 수 있어 '정하기'와 첫 계산 기호 '더하기'를 함께.
+- **연료가 하는 일**: 연료가 꼭 맞아서(전지 합 16 = 비행 칸 16, 예비 2) **한 칸이라도 돌아가면** 예비가 2보다 작아지거나 연료가 바닥난다 — 그래서 길을 더듬는 풀이(벽 따라가기 — 셋째 비행 끝의 곁길 1칸)가 막히고, 아이는 "얼마나 날지"를 계산해 둬야 한다. 필수성 근거 = 5.2절.
 
-### 4.7 `space_adventure.s07` 줄어드는 궤도 / Shrinking Orbit
-
-- **미션 이야기**: 바깥에서 안으로 감기는 궤도, 한 번 꺾을 때마다 한 칸씩 짧아진다
-- **개념**: 빼기 — 변수를 계산으로 줄이기 · **새 블록**: `op_subtract`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_set` `value_number` `value_variable` `op_add` `op_subtract` (이 스테이지만 `variable_change` 없음 — '빼기'로 줄이게)
-- **보드 스케치** (9×7, `^>v<` 시작, `*` 보석/열매/별 조각, `d` 장치, `k` 열쇠, `D` 문, `s` 스위치, `→↑←↓` 컨베이어, `N` NPC, `p` 소포, `f` 연료 전지):
+### 4.7 `space_adventure.s07` 줄어드는 궤도 — 빼기
 
 ```text
 __......_
@@ -207,102 +221,125 @@ __...._._
 _______._
 >........
 ```
-- **의도 해답**: v1 ← 7 → 반복 7번{ 앞으로(v1); 왼쪽; v1 ← (v1 − 1) }  → 블록 8 · 명령 35 (`value_number`는 세지 않음)
-- **목표**: `reach` (궤도 중심)
-- **힌트 3단계 아이디어**: ① 이번엔 칸 수가 늘어나? 줄어들어? ② 칸 수 ← 칸 수 − 1 ③ 변수 정하기(흐린 블록)
-- **설계 메모**: v0.3: `variable_change`를 팔레트에서 빼 새 블록 `op_subtract` 하나에 집중(GD §5.1-3 — v0.2는 `variable_change −1`로도 같은 블록 수라 빼기가 필요 없었다). 의도 해답 8블록, `max_blocks` 10 = par + 2. 순서만으로 13블록 > 10. 첫 구간 끝에 막다른 곁길 1칸 → '벽 따라가기'로는 안 풀림(점검 ✅)
+- **팔레트**: L1 + `repeat_times` + 함수 + `variable_set` `op_subtract` `value_variable` `value_number`(`variable_change`·`op_add` 없음 — `칸 수 + (−1)`로 피하지 않게).
+- **기준 해답**: `par` 칸 수 ← 7 → 반복 7번{ 앞으로(칸 수); 왼쪽; 칸 수 ← 칸 수 − 1 } = 8 / 35(변수는 편집기가 만드는 대로 처음 0 — 정하기가 필요) · `fail_no_shrink` `fell_void`.
+- **힌트**: ① 이번엔 칸 수가 늘어나? 줄어들어? ② '칸 수 ← 칸 수 − 1' ③ 흐린 블록 1개.
 
-### 4.8 `space_adventure.s08` 별 세기 / Counting Stars
-
-- **미션 이야기**: 셈: "별 조각을 딱 세 개만 모아 와. 세 개째를 주우면 바로 그 다음 칸에서 멈춰!"
-- **개념**: 비교(같다·작다)와 세는 변수 · **새 블록**: `compare_equal` `compare_less`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_set` `variable_change` `value_number` `value_variable` `op_add` `op_subtract` `compare_equal` `compare_less`
-- **보드 스케치**:
+### 4.8 `space_adventure.s08` 별 세기 — 비교와 세는 변수 (재설계 — Q-P5-10)
 
 ```text
-^ . * . . * * . * . * G   ← 별 조각 6개, 셈은 '딱 3개째' 다음 칸에서 기다림
-(안개 DM-GD-06 `fog_radius`로 3칸 앞까지만 보임)
+____________
+>**.**.*.*G.
+____________
 ```
-- **의도 해답(초안)**: 개수 ← 0 → (개수 = 3) 될 때까지{ 만약 아이템?{ 손; 개수 += 1 }; 앞으로 }  (또는 '(개수 < 3)인 동안' — 같은 문제의 두 말투)
-- **목표**: `collect_count gem 3` ∧ `reach`(셈 앞)
-- **힌트 3단계 아이디어**: ① 몇 개 주웠는지 어디에 기억해 둘까? ② 주울 때마다 개수 += 1, 개수 = 3이 될 때까지 반복 ③ 개수 ← 0(흐린 블록)
-- **설계 메모**: v0.3: 새 블록 2개(QD-7 사유) — '딱 3개'(같다)와 '3개보다 적은 동안'(작다)은 같은 세기 문제의 두 말투라 함께 보여 주고 비교한다. `compare_greater`는 s09로. **설계 위험(ADR-0019)**: 보드가 보이면 순서 풀이(7블록)가 세는 변수 풀이(9블록)보다 짧다 → `max_blocks`로 비교 블록을 강제할 수 없다. 대안: ① 안개(DM-GD-06 채택, DATA_MODEL §7.12 `fog_radius` — 표현 전용이라 시뮬레이션상 강제는 아님) ② 보드 변형(DM-GD-08, 보류) ③ 학습 목표 스테이지로만 두고 별 기준은 관대하게. Phase 5 결정
+- **이야기**: 셈 "별 조각 여섯 개를 세고 바로 다음 칸!" — 안개(`presentation.fog_radius` 2 — 안개 안 별 조각·깃발은 그리지 않는다, UI_UX_SPEC 6.16절). 옛 "딱 세 개" 문구는 `collect_count`가 "이상"이라 판정할 수 없어 버림 → **모든 별 조각 + 여섯째 다음 칸 `reach`**.
+- **팔레트**: L1 + `repeat_until` + `if`·`if_else` + `sense_item` + 함수 + 변수·계산 + `compare_equal` `compare_less`(`repeat_times`·`repeat_forever`·`sense_goal`·`sense_blocked` 없음 — 몇 번인지 세며 반복하게. '끝까지 가서 돌아 한 칸'을 막으려 막혔나?도 뺐다, 5.2절). 미리 만든 변수 '개수'(`core.var.preset_b`, 처음 0).
+- **기준 해답**: `par` (개수 = 6) 될 때까지{ 앞으로; 만약 아이템? { 손; 개수 += 1 } } → 앞으로 = 9 / 16 · `less_than` (5 < 개수) 될 때까지 … = 9 / 16(같은 문제의 다른 말투) · `fail_no_count` `fell_void`.
+- **힌트**: ① 안개 너머 별 조각은 몇 개일까?(도착 칸) ② 주울 때마다 개수 +1, 개수 = 6이면 멈춰 ③ 흐린 블록 2개.
+- **새 블록 2개 사유**: '딱 여섯'(같다)과 '여섯보다 적은 동안'(작다)은 같은 세기 문제의 두 말투.
+- **설계**: 끝을 알려 주는 감지(`목표?`)와 정해진 횟수(`N번 반복`)·목표 확인 반복(`계속 반복`)을 빼서, 반복을 끝내는 길은 비교뿐이다. 순서 풀이 13 > 11 · '아이템 될 때까지' 함수 풀이 12 > 11.
 
-### 4.9 `space_adventure.s09` 별자리 잇기 / Connect the Stars
-
-- **미션 이야기**: 엉킨 별자리 세 개를 하나씩 다시 잇는다. 모양은 같고 크기가 두 배씩 커진다
-- **개념**: L5 함수 재사용(구간 시작) · 곱하기·크다 · **새 블록**: `op_multiply` `compare_greater`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_set` `variable_change` `value_number` `value_variable` 계산(+ − ×)·비교(= < >) 블록
-- **보드 스케치**:
+### 4.9 `space_adventure.s09` 별자리 잇기 — 곱하기·크다 (L5 구간 시작)
 
 ```text
-별자리 세 개(크기 1·2·4 — 두 배씩 커지는 네모 고리)에 신호등 장치
-함수 f1 = 고리 한 바퀴(변수 '변 길이'를 읽음)
+Gd_d.d
+_._.dd
+_._d^d
+_.___.
+_d...d
 ```
-- **의도 해답(초안)**: 변 ← 1 → (변 > 4) 될 때까지{ 부르기 f1; (다음 별자리로 이동); 변 ← 변 × 2 } / f1 = 반복 4번{ 앞으로(변); 손; 오른쪽 }
-- **목표**: `activate_all device`
-- **힌트 3단계 아이디어**: ① 세 별자리에서 똑같은 것과 다른 것은? ② 다른 것(크기)은 변수로 두 배씩, 같은 것(한 바퀴)은 함수로 ③ 함수 정의(흐린 블록)
-- **설계 메모**: v0.3: 새 블록 두 개(QD-7 사유) — '두 배로 커지는 수'(곱하기)와 '얼마보다 커졌나'(크다)는 한 이야기라 함께. v1 함수는 매개변수가 없어(BRIEF §4) **전역 변수**로 크기를 넘긴다 — 매개변수 도입 여부(PRD Q-09)에 따라 다시 설계. 함수 재사용(REQ-BLOCK-025)의 필수성은 Phase 5 점검
+- **이야기**: 엉킨 별자리 셋을 잇는다 — 크기 1·2·4의 'ㄷ'(변 셋, 변 끝마다 신호등)을 이어 그리면 나선이 된다. 끝나면 뒷걸음으로 망원경 칸(G).
+- **팔레트**: W3 블록 + 함수 + `variable_set` 계산(+ − ×) · 비교(= < >)(`variable_change` 없음 — '크기 += 크기'로 피하지 않게) · `block_limits {repeat_times: 1}` · 미리 만든 변수 '크기'(`core.var.preset_c`, 처음 1).
+- **기준 해답**: `par` (크기 > 4) 될 때까지{ 반복 3번{ 앞으로(크기); 손; 오른쪽 }; 크기 ← 크기 × 2 } → 뒤로 = 12 / 40 · `equal_eight` (크기 = 8) … = 12 / 40 · `with_function`('ㄷ'을 함수로) = 14 / 40 ★★ · `fail_add_one`(+1) `fell_void`.
+- **힌트**: ① 세 별자리에서 같은 것과 다른 것은? ② 크기 ← 크기 × 2, 크기 > 4면 끝(`op_multiply`·`compare_greater`) ③ 흐린 블록 3개.
+- **새 블록 2개 사유**: '두 배로 커지는 수'(곱하기)와 '얼마보다 커졌나'(크다)는 한 이야기.
+- **설계**: 반복 블록은 하나뿐이라 바깥 반복은 될 때까지(비교)여야 하고, 계속 반복은 목표 칸이 뒤에 있어 넷째 'ㄷ'(크기 8)에서 떨어진다. 곱하기 대신 '크기 + 크기'는 13블록(★★ — 곱하기는 ★★★에 필요). 함수 재사용(L5)은 한 곳에서만 부르면 함수가 블록을 늘리므로 이 스테이지의 필수 개념이 아니다 → `obj_reuse`는 s12.
 
-### 4.10 `space_adventure.s10` 그리고! / And!
-
-- **미션 이야기**: 노바: "별 조각이 있는 **그리고** 길이 막힌 곳 — 둘 다일 때만 그 표시야."
-- **개념**: `그리고` — 두 조건이 모두 맞을 때 · **새 블록**: `logic_and`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_set` `variable_change` `value_number` `value_variable` 계산·비교 + `logic_and` · **`block_limits: {if: 1, if_else: 1}`**
-- **보드 스케치**:
+### 4.10 `space_adventure.s10` 그리고! (재설계)
 
 ```text
-길 모퉁이(앞이 막힌 칸) 중 별 조각이 있는 곳에서만 '신호'를 남기고 왼쪽, 별 조각 없는 모퉁이는 오른쪽
+______   h 000000
+_Gk.k*   h 033223
+_____.   h 000003
+_____.   h 000002
+>..k.*   h 001112
 ```
-- **의도 해답(초안)**: …까지{ 만약 (아이템? 그리고 막혔나?){ 손; 왼쪽 } 아니면 { 만약… } } — `if` 1개 제한으로 '만약 안의 만약' 대신 `그리고`가 필요
-- **목표**: `collect_all gem` ∧ `reach`
-- **힌트 3단계 아이디어**: ① 두 가지를 동시에 확인해야 하는 곳은 어디야? ② '그리고' 블록 양쪽에 조건 두 개 ③ 만약-아니면 + 그리고(흐린 블록)
-- **설계 메모**: 블록 수만으로는 `그리고`가 중첩 `만약`보다 짧지 않다(둘 다 같음 — 분석). 그래서 **`palette.block_limits`로 `if`·`if_else` 개수를 제한**해 논리 블록이 필요하게 만든다(DATA_MODEL §7.6에 있는 필드). `max_blocks` 13 ≥ par + 2(추정 par 11)
+- **이야기**: 노바 "별 조각 그리고 막힌 곳, 둘 다면 왼쪽!" — 계단 길(높이 0~3, 다리 5·3·4칸 — 같은 박자가 되풀이되지 않게): 계단·평지는 점프로, 별 조각이 있는 **그리고** 앞이 막힌 모퉁이에서만 줍고 왼쪽. 길 위 별빛 열쇠는 그냥 지나간다(목표 아님).
+- **팔레트**: W3 블록 − `if_else` + 함수 + 변수·계산·비교 + `logic_and` · `block_limits {if: 1}`.
+- **기준 해답**: `par` 목표? 될 때까지{ 만약 (막혔나? 그리고 아이템?) { 손; 왼쪽 }; 점프 } = 9 / 16 · `fail_item_only`(열쇠 위에서 돎) `fell_void` · `fail_blocked_only`(계단 앞에서 돎) `fell_void`.
+- **힌트**: ① 열쇠 위에서도 돌면 어떻게 될까? ② '그리고' 양쪽에 막혔나?와 아이템? ③ 흐린 블록 2개.
+- **설계**: 계단 앞도 '막혔나? = 예'(높이 차 — CODING_ENGINE 8.3절), 열쇠 위도 '아이템? = 예'라 한 감지만으로는 모퉁이를 가를 수 없다. `만약`이 하나뿐이고 `만약-아니면`이 없어 '만약 안의 만약'(같은 뜻)을 쓸 수 없다.
 
-### 4.11 `space_adventure.s11` 또는, 아니다 / Or, Not
-
-- **미션 이야기**: 셈: "'또는'은 하나만 맞아도 예, '아니다'는 거꾸로!" — 신호등(장치)과 별 조각 중 아무거나 있으면 손
-- **개념**: `또는`·`아니다` · **새 블록**: `logic_or` `logic_not`
-- **허용 팔레트**: `move_forward` `move_backward` `turn_left` `turn_right` `jump` `interact` `repeat_times` `repeat_forever` `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` `function_define` `function_call` `variable_set` `variable_change` `value_number` `value_variable` 계산·비교 + `logic_and` `logic_or` `logic_not` · `block_limits`
-- **보드 스케치**:
+### 4.11 `space_adventure.s11` 또는, 아니다 (재설계 — 장치 감지 없이, Q-P5-10)
 
 ```text
-문이 닫혔거나(막힘) 목표가 아닌 동안 계속… / 장치 위이거나 별 조각 위면 손
+____________
+>k.Dd*s=*d*G
+____________
 ```
-- **의도 해답(초안)**: (목표? 또는 …) 될 때까지{ 만약 (아니다 막혔나?){ 앞으로 } 아니면 { 왼쪽 } … }
-- **목표**: `activate_all device` ∧ `reach`
-- **힌트 3단계 아이디어**: ① '둘 중 하나라도'를 블록으로 어떻게 말할까? ② '또는' + 감지 두 개. 거꾸로가 필요하면 '아니다' ③ 반복과 첫 조건(흐린 블록)
-- **설계 메모**: 새 블록 2개(QD-7 사유): 원문 L5 「복합 조건」의 나머지 두 낱말이고 최종 도전(s12) 전 마지막 일반 스테이지라 더 나눌 자리가 없다 — 스테이지 수를 늘리지 않는 대신 사유 기록. `또는`은 같은 행동을 두 번 쓰지 않게 해 블록을 줄인다(분석: `만약 A{X}; 만약 B{X}`보다 X 길이만큼 짧음) — `max_blocks`로 강제 가능. `아니다`는 `block_limits`로 `if_else`를 막아 필요하게
+- **이야기**: 셈 "아이템 위거나 앞이 막히면 손! 신호등은 쉬게." — 열쇠·문·별 조각 셋, 접힌 다리와 스위치(앞이 빈 곳 = 막혔나? 예 → 한 번 눌러 펼침), **쉬는 신호등 둘**(장치 — 켜면 안 됨, 목표 `entity_state off`). 손 칸(열쇠 1 · 문 앞 2 · 별 5·8·10 · 스위치 6)과 신호등 칸(4·9)은 컴퓨터로 고른 배치다 — '계속{앞으로 k · 손 · 만약 막혔나?{손} · 만약 아이템?{손}}' 박자 풀이(몸체 6블록 이하 6,090개)가 모두 실패하고, 자리를 세어 손을 쓰는 풀이는 신호등이 손 칸을 세 묶음으로 나눠 11블록이다.
+- **팔레트**: W3 블록 − `if_else` + 함수 + 변수·계산·비교 + `logic_and` `logic_or` `logic_not` · `block_limits {if: 1}`.
+- **기준 해답**: `par` 목표? 될 때까지{ 만약 (아이템? 또는 막혔나?) { 손 }; 앞으로 } = 8 / 17 · `not_guard` 목표? 될 때까지{ (아니다 아이템?) 될 때까지{손}; 만약 막혔나? {손}; 앞으로 } = 10 / 17 ★★(아니다) · `fail_hand_always`(늘 손 → 쉬는 신호등을 켬) `goals_not_met` · `fail_short`(10번) `goals_not_met`.
+- **힌트**: ① 손을 쓰면 안 되는 곳도 있어. 어디야?(쉬는 신호등 칸) ② '또는' 양쪽에 아이템?과 막혔나? ③ 흐린 블록 2개.
+- **목표 칩**(v0.3.1 — Core 기본 요약 "알맞게 바꾸기"는 "켜야 한다"로 거꾸로 읽혀서): `entity_state lamp_1 off` = `space_adventure.stage.s11.goal.lamp_first` "첫째 신호등은 꺼진 채로 두기 / Leave the first light off" · `lamp_2 off` = `goal.lamp_second` "둘째 신호등도 꺼진 채로 두기 / Leave the second light off"(첫째 = x 4, 둘째 = x 9 — 보코가 동쪽으로 가며 만나는 차례). 켜 버리면 실패 문장 `core.fail.goals_not_met.entity_state.keep`(Core 0.2.0 — D-099), 켜짐은 모양으로도 보인다.
+- **새 블록 2개 사유**: 원문 L5 「복합 조건」의 나머지 두 낱말, 최종 도전 전 마지막 일반 스테이지. 필요한 것은 **논리 블록 하나**(또는 — ★★★ / 아니다 — ★★)다.
 
-### 4.12 `space_adventure.s12` 탱글이와 바람의 춤 / Dance with Tangly — **도전(L5)**
-
-- **미션 이야기**: 하늘 꼭대기 구름 둥지. 시무룩한 탱글이 둘레 네 바람길을 한 번에 다시 이으면, 바람이 노래하고 탱글이가 웃는다(엔딩 컷신으로 이어짐)
-- **개념**: 최종 도전 — 차례·반복·조건·함수·변수·논리 모두 · **새 블록**: —
-- **허용 팔레트**: 전체 30종(L1~L5)
-- **보드 스케치**:
+### 4.12 `space_adventure.s12` 탱글이와 바람의 춤 — **도전(L5)**
 
 ```text
-네 구역(모험섬·공장·숲·별항구를 닮은 네 모서리)에 바람 장치가 있고,
-구역마다 '돌기 + 장치 켜기' 패턴은 같지만 크기(변수)와 길(조건)이 다르다.
-가운데 탱글이 둥지 = 목표
+>k.*..d
+______.
+__d.G.D
+__*___.
+__.___*
+__d.*.d
 ```
-- **의도 해답(초안)**: 함수 '바람 잇기'(조건 포함) + 변수 '구역 크기' + 계속 반복 — 마지막 장치가 켜지면 탱글이가 춤추며 성공(계속 반복의 목표 확인)
-- **목표**: `activate_all device` ∧ `reach`
-- **힌트 3단계 아이디어**: ① 네 구역에서 똑같은 일은 무엇이고, 다른 것은 무엇이야? ② 같은 일은 함수로, 다른 크기는 변수로, 끝은 '계속 반복'에 맡겨 ③ 함수 정의(흐린 블록)
-- **설계 메모**: 엔딩 진입 스테이지라 **힌트 3단계를 다른 스테이지보다 많이 보여 준다**(흐린 블록 최대 ⌊par/2⌋). 너무 어려우면 엔딩을 못 보는 아이가 생긴다 — 플레이테스트 가설 H9(GAME_DESIGN §11)
+- **이야기**: 하늘 꼭대기 구름 둥지로 감겨 들어가는 바람길 다섯(6·5·4·3·2칸). 길 끝마다 바람 장치, 길 위 별 조각·열쇠, 둥지 앞 문. 성공 = 월드 완료 → 엔딩(2.4절).
+- **팔레트**: 30종 전부 · `max_blocks` 18 · **`solve_together: {npc_id: space_adventure.npc_nova}`**(실패 3번 → 노바가 힌트를 차례로 함께 보자고 권함 — 정답 공개 아님, OD-26).
+- **기준 해답**: `par` 함수 f1 = { 반복 (칸 수)번{ 앞으로; 만약 (아이템? 또는 막혔나?) {손} }; 오른쪽 } / 칸 수 ← 6 → 반복 5번{ 부르기 f1; 칸 수 ← 칸 수 − 1 } = 16 / 35 · `fail_no_door`('막혔나?'를 뺌) `fell_void`.
+- **힌트**: ① 바람길마다 같은 일은 뭐고, 다른 건 뭐야?(장치 칸) ② 같은 일은 함수로, 길이는 변수로(`function_define`·`logic_or`·`op_subtract`) ③ 흐린 블록 5개(⌊16/2⌋ 안 — 엔딩 스테이지라 넉넉히).
+- **설계**: 둥지 앞 (5,2)는 발판(땅) — 마지막 칸에서 '막혔나?'가 아니어서 빈손 손짓 경고가 없다. 보드 7×6(12×12 스케치를 줄임 — Compact 읽기, Q-P5-10).
 
+## 5. 검증 결과 (Phase 5 — P5-C4)
 
-## 5. 미결정 · 변경 이력
+### 5.1 제품 엔진 재대조 (CODING_ENGINE 8절 정본)
+
+- 같은 스테이지 파일을 ① Python 시뮬레이터(`sim/w4_verify.py` → `sim/out/w4_verify.json`)와 ② 제품 HeadlessRunner(`tools/development/content/run_reference_solutions.gd`)로 돌려 `compare_baseline.py --baseline sim/out/w4_verify.json`으로 대조: 기준 해답 31개(성공 18 · 실패 예시 13) — **31/31 일치**(성공 여부·실패 코드·블록·명령 + 끝 칸·경고 수) — 표는 `docs/phase-reports/PHASE5_NOTES_C4.md` 2절.
+- **N-C4-1(첫 실행 어긋남 — 콘텐츠 형식)**: ① s01 잠긴 정의 → 엔진 `too_many_functions`(PaletteSpec 기본 `max_functions`는 `function_define`이 팔레트에 있을 때만 1) → `max_functions: 1` 명시 ② 미리 만든 변수를 프로그램이 선언하지 않음 → 엔진 `unknown_variable`(Python 시뮬레이터는 선언 없이도 돌림) → 기준 해답에 선언. 둘 다 Python 검증기에 없는 검사이고 엔진 의미 규칙(8절)과는 무관.
+
+### 5.2 개념 필수성 (REQ-WORLD-016 · REQ-WORLD-015 (c) — 시험한 것만 주장)
+
+| 스테이지 | 확인한 개념(탐색에서 뺀 블록) | `max_blocks` | ① 순서만 | ② 앞 월드 전략 6 | ③(가) 일반 ≤ 4블록 | ③(나) 감지 반복 가족 | ③(다) N번 반복 가족 ≤ 5블록 | ④ 반례 후보 | 결론 |
+|---|---|---|---|---|---|---|---|---|---|
+| s01 | 함수 부르기 | 10 | 없음 | 0 | 0 / 313,834 | ≤ 6: 0 / 67,836 | — | — | **필수**(도달 가능성 — 점프는 잠긴 함수 안에만) |
+| s02 | 함수 | 17 | 없음 | 0 | 0 / 344,286 | (감지 없음) | 0 / 977,554 | — | 필수(시험 범위) |
+| s03 | 함수 | 14 | 없음 | 0 | 0 / 258,366 | (감지 없음) | 0 / 977,554 | 함수 없이 묶음 둘 15블록 · 겹친 반복 실패 | 필수(시험 범위) |
+| s04 | 함수 | 15 | 없음 | 0 | 0 / 188,835 | ≤ 7: 0 / 14,688 | — | 함수 없이 반복 셋 17블록 | 필수(시험 범위) |
+| s05 | 변수(바꾸기) | 7 | 없음 | 0 | 0 / 344,286 | (감지 없음) | 0 / 977,554 | — | 필수(시험 범위) |
+| s06 | 변수 + 더하기(연료) | 10 | 없음 | 0 | 0 / 258,366 | (감지 없음) | 0 / 977,554 | 전지 없이 · 1 더하기 실패 | **필수**(4.6절 '연료가 하는 일' + 시험 범위) |
+| s07 | 변수 + 빼기 | 10 | 없음 | 0 | 0 / 344,286 | (감지 없음) | 0 / 977,554 | — | 필수(시험 범위) |
+| s08 | 세는 변수 + 비교 | 11 | 없음 | 0 | 0 / 41,900 | ≤ 7: 0 / 43,788 | — | 끝 갔다 돌기·함수 여섯 번(12) 막힘 | 필수(시험 범위) |
+| s09 | 비교(반복 끝내기) | 14 | 없음 | 0 | 0 / 162,718 | ≤ 7: 0 / 596,760 | — | 계속 반복 실패 · **더하기로 두 배 13블록 성공(★★)** | 비교 필수 · 곱하기는 ★★★에만 |
+| s10 | 그리고 | 11 | 없음 | 0 | 0 / 204,648 | ≤ 7: 0 / 1,416,123 | — | 겹친 만약(`if` ≤ 1) · 아이템만 · 막힘만 실패 | 필수(시험 범위) |
+| s11 | 논리(또는 · 아니다 둘 다 뺌) | 10 | 없음 | 0 | 0 / 414,175 | ≤ 7: 0 / 477,768 | — | 늘 손 · 손+막히면 손 · 박자 셋 · 자리 세기(11) · 드모르간(11) · 만약 둘 막힘 | 논리 블록 하나 필수(시험 범위) |
+| s12 | (도전 — 주장 없음) | 18 | 없음 | 0 | 0 / 230,340 | ≤ 5: 0 / 8,548 | — | — | — |
+
+- "시험 범위" = 위 칸의 탐색에서 반례 0이라는 뜻이다(블록 5~max_blocks 사이 일반 프로그램 전부는 보지 못했다 — `sim/w4_search.py` 머리말). ③(다)는 감지가 없는 팔레트에서 남는 문법(앞으로 1..7 · 돌기 · 손 · N번 반복 2..7) 전부를 5블록까지 본 것.
+- 박자 풀이 배치 탐색(s11): scratch `s11_layouts.py`로 손 칸·신호등 자리 후보마다 `계속{…}` 몸체 6블록 이하 6,090개를 돌려 통과하는 배치 중 손 칸이 세 묶음인 'KEDLGSBGLG'를 골랐다.
+
+## 6. 미결정 · 변경 이력
 
 | ID | 내용 | 기본안 | 결정 |
 |---|---|---|---|
-| Q-W4-01 | 함수 매개변수(PRD Q-09) | v1 없음 — s09는 전역 변수로 크기 전달 | 사용자 |
-| Q-W4-02 | 비교 블록이 꼭 필요한 스테이지(s08) 설계 방법 | 안개(DM-GD-06) 또는 보드 변형(DM-GD-08) — Phase 5 | B3·A2 |
-| Q-W4-03 | 논리 블록 강제를 `block_limits`로 하는 방식이 아이에게 공정하게 느껴지는가 | 팔레트에 '만약 블록 1개만!' 표시 | B4·플레이테스트 |
-| Q-W4-05 | 변수 도입 순서: s05 = 미리 만든 변수 + `value_variable`·`variable_change`, s06 = `variable_set`·`op_add`(R2-005 제안 「s05 = set + value_variable, s07 = change」와 다름) | 이 안 — 바꾸기 없는 변수는 결정적 보드에서 쓸모가 없어 도입 문제가 안 된다. GAME_DESIGN §5.2와 일치 | B3(Phase 5 플레이테스트) |
-| Q-W4-04 | s12 최종 도전을 못 깨면 엔딩을 못 보는가 | 엔딩은 s12 성공 시. 대신 힌트를 넉넉히, s12 실패 3회 뒤 '노바와 함께 풀기'(힌트 3단계 자동 제안 — 정답 공개는 아님) | 사용자(§12 Q-GD-08) |
+| Q-W4-01 | 함수 매개변수(PRD Q-09) | v1 없음(OD-16 · D-055) — s09·s12는 전역 변수 | 해소 |
+| Q-W4-02 | 비교가 꼭 필요한 스테이지(s08) | 끝 감지·횟수 반복을 팔레트에서 빼고 세며 반복(4.8절) + 안개 | P5-C4 |
+| Q-W4-03 | 논리 블록 강제를 `block_limits`로 하는 방식이 아이에게 공정하게 느껴지는가 | 팔레트에 '만약 블록 1개만!' 표시(×N) | 플레이테스트 |
+| Q-W4-04 | s12를 못 깨면 엔딩을 못 보는가 | 엔딩은 s12 성공 시. 힌트 넉넉히 + 실패 3번 뒤 '노바와 함께 풀기'(OD-26 · D-093) | 해소 |
+| Q-W4-05 | 변수 도입 순서(s05 미리 만든 변수 → s06 정하기) | 이 안 | 플레이테스트 |
+| Q-W4-06 | 팔레트를 스테이지마다 줄인 것(1절 표)이 아이에게 혼란스러운가 | 새 블록 카드·힌트 2단계 빛남으로 안내 | 플레이테스트 · 사람 확인 |
 
 | 날짜 | 내용 |
 |---|---|
-| 2026-11-28 | v0.1 최초 작성(B3) — 스케치 점검은 CODING_ENGINE §8 규칙의 스크래치 시뮬레이터(Phase 0 임시) |
-| 2026-11-28 | v0.2 수정 라운드 1(F2): 도전이 아닌 스테이지 `max_blocks ≥ 의도 해답 + 2`(QD-7·R2-005, 못 지킨 곳은 사유), 새 블록 1개 원칙(2개면 사유), 점검에 프로그램 검증·**앞 월드 전략** 추가(R2-023 — 시험한 것만 주장), 미점검 행 = Phase 5 검증 예정, 해금 문장(W2 = W1 s10). 시뮬레이터 v0.3(감지 `tick + 1`) |
+| 2026-11-28 | v0.1 최초 작성(B3) · v0.2 수정 라운드 1(F2) |
+| 2026-12-11 | **v0.3 완전 명세(P5-C4)**: 스테이지 12 데이터(`modules/space_adventure/stages`) · 미점검 8 확정 · 재설계 s08(세기 + `reach`) · s11(장치 감지 없이 — 문·열쇠·스위치) · s12(7×6) · s09('ㄷ' 나선) · s10(계단 + 열쇠) · s06(연료가 꼭 맞는 비행 넷) · 감지 반복 풀이를 막으려 s02~s05·s07 팔레트 줄임 · NPC·미션·허브·엔딩 컷신 · 검증 5절. 문서는 이제 손으로 고친다(`sim/gen_worlds.py`가 W4를 건너뜀) |
+| 2026-12-12 | **v0.3.1 단계 2 병합 준비(P5-CQ — D-099)**: s11 목표 칩 `label_key` 2(쉬는 신호등 "꺼진 채로 두기" — ko·en) · s06 연료 칩 "연료를 2 이상 남기기"(Queen Q-CQ-2) · s06 미리 만든 변수 이름표 `core.var.preset_a`('칸 수') → `core.var.fuel`('연료', GAME_DESIGN 8.5절) + 힌트 3 문장 · 탱글이 NPC `name_key` → `core.npc.tangly.name`(모듈 키 지움). 로캘 135 → 137키. 보드·해답·par·별 불변(이름표는 실행 의미가 없다) |

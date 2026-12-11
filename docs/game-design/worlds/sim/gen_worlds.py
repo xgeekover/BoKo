@@ -155,9 +155,25 @@ def world_doc(meta, stages, checks, extra_tail):
     return "\n".join(out)
 
 
+# P5(2026-12-11): 월드 파일은 월드마다 완전 명세로 바뀌어 이 공유 생성기가 쓰지 않는다 — 덮어쓰기 금지 표(P5-C2 CR-C2-1).
+OWN_GENERATOR = {
+    "robo_factory": "sim/w2_* 전용 생성기(P5-C2)",
+    "mystery_forest": "v0.3 완전 명세 — P5-C3 짝 문서(CR-C3-3)",
+    "space_adventure": "손으로 — 원본 modules/space_adventure/** + w4_verify.py(P5-C4)",
+}
+
+
 if __name__ == "__main__":
+    # W2~W4가 모두 표에 있어 이 생성기는 이제 월드 파일을 쓰지 않는다(공유 함수 board·ptxt·run_checks만 남음 — W1은 gen_w1.py 계열).
+    want = set(sys.argv[1:])
     from world_texts import WORLDS
     for meta, stages, tail in WORLDS:
+        if meta["mod"] in OWN_GENERATOR:
+            print("skip %s — %s" % (meta["mod"], OWN_GENERATOR[meta["mod"]]))
+            continue
+        if meta["mod"] not in want:
+            print("skip %s — 인수로 주지 않음" % meta["mod"])
+            continue
         checks = run_checks(meta["mod"])
         doc = world_doc(meta, stages, checks, tail)
         open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "%s.md" % meta["mod"]), "w").write(doc)
