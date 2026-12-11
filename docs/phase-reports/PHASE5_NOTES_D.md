@@ -14,8 +14,8 @@
 | ② | `p4_flow.gd` 새 대상·걸음·검출기 + 분석기 ⑦ · `p4_main.gd --save=worlds_done:<k>` · 런처 대본별 기본값 | 끝 | `9cae33e` · `9304ab7` |
 | ③ | headless 실행 W1~W4 · all_worlds — **제품 결함 3개가 W2·W4를 막음**(5절) | 끝 | — |
 | ④ | Queen 확인: 칩 자리에 변수 = 끌기뿐인가 | 끝 — **그렇다(CD-2)** | — |
-| ⑤ | what-if(CD-1·CD-3 임시 고침 — 되돌림) all_worlds | 4절 | — |
-| ⑥ | 고장 시험 | 6절 | — |
+| ⑤ | what-if · 우회 실행(되돌림 — 6절): W2 = 튜토리얼 본 기록(「건너뛰기」와 같음) · W4 = CD-1 한 줄 임시 고침 | 끝 — **W2 188/188 · W4 268/268** | — |
+| ⑥ | 고장 시험(제품 7 + 관찰 3) | 끝 — **10/10 잡힘**(6절) | — |
 | ⑦ | 창 모드 | **창 확인 대기**(화면 잠김 `CGSSessionScreenIsLocked=Yes`) | — |
 | ⑧ | 끝 CI `--phase 5` · R1 | 4절 | |
 
@@ -57,7 +57,9 @@
 | Queen ②③ | `build/scratch/p5d/chip_probe.gd`(임시 — 실제 셸 W4 s05) | 5절 CD-2 표 |
 | CD 확인 | `build/scratch/p5d/plan_probe.gd`(임시) coach · preset | 5절 CD-1 · CD-3 |
 
-(what-if · 고장 시험 · 끝 CI는 아래 6절·4절 끝에 이어 적는다)
+| what-if 1 | CD-1·CD-3 임시 고침(`build/scratch/p5d/whatif.py` — 되돌림) `--plan all_worlds` | CD-3 고침 후보(`coach_target`에서 `reveal_tile`)가 **안 먹음** — 같은 자리 220/839(넘김 v = 0 그대로: 팔레트가 블록을 넣을 때마다 다시 만들어져 그 전에 넘긴 것이 사라지는 것으로 보임 — 추정, 고침 방법은 단계 6 몫) |
+| W2 우회 | `build/scratch/p5d/seg_probe.gd`(임시 — W1 끝 저장 + `seen_tips` "tutorial:robo_factory.s01" = 아이가 튜토리얼 「건너뛰기」를 누른 뒤와 같은 기록) w2 구간 대본 그대로 | **DONE 188/188 · 검출기 0** — s01~s10 · s09 「새 섬 보기」 → 월드맵 → W2로 돌아와 m05 · 완료 대사 → 완료 컷신 `factory_complete` ⏭ → 월드맵 카드 30/30 |
+| W4 what-if | CD-1 한 줄 임시 고침(`_restore_program` 빈 프로그램 = 프리셋 변수 — 되돌림) `--plan w4_full` | **268/268 완주** · ⑥ 0 · 끝 화면 별·끝낸 섬 · 카드 · 남은 것 = ⑦ ux 9(전부 CD-4 「변수 만들기」 197×54) · 표시(mark) 5 = CD-2 끌기 걸음(s05·s06·s07·s09·s12) |
 
 ## 5. Core 결함 (단계 6 Core PATCH 후보 — 고치지 않음) · 관찰
 
@@ -98,9 +100,23 @@
 
 콘텐츠 결함: 없음(막힌 곳 셋은 모두 Core — 같은 데이터가 what-if에서 지나간다, 6절).
 
-## 6. what-if · 고장 시험
+## 6. 고장 시험(P4-FT 꼴 — 제품 한 곳을 일부러 틀리게 → 대본 → 되돌림 · 커밋 안 함, 끝에 `git status` 제품 변화 0)
 
-(실행 뒤 채움)
+스크립트 = 작업 폴더 밖 임시(`fault.py` — 한 곳 바꿈·원본 보관). 실행 = W1은 `run_p4_flow.sh --plan w1_full`, 그 밖은 "끝 구간"(`build/scratch/p5d/tail_probe.gd` —
+W1~W3 + W4 m01~m03 끝 저장으로 **실제 W4 대본의 마지막 미션 걸음 그대로** 49걸음 — 고장 없는 실행 = 49/49).
+
+| # | 넣은 고장(제품) | 잡은 걸음 · 검출기 | 판정 |
+|---|---|---|---|
+| F1 | 보상 「새 섬 보기」 = 월드맵 대신 허브(`reward_screen.gd`) | `w1_s10_new_world` ③ stuck(want world_map + `Tag_robo_factory` · got explore_hud) 156/209 | **잡힘** |
+| F2 | 마지막 월드 완료 흐름 then = 월드맵(끝 화면 건너뜀 · `game_manager.gd`) | `w4_m04_cutscene_skip` ③ stuck(want ending · got world_map) 40/49 | **잡힘**(첫 꼴은 안 쓰는 변수 경고 = 컴파일 실패라 판별 아님 → 컴파일되는 꼴로 다시) |
+| F3 | 끝 화면 모은 별 +1(`ending_screen.gd`) | `w4_m04_ending` ⑥ mismatch ending.stars(want "Stars collected: 132" · got 133) | **잡힘** |
+| F4 | 월드맵 카드 별 −1(`world_map_screen.gd`) | `w4_end_card` ⑥ mismatch map.stars(36/36 · got 35/36) | **잡힘** |
+| F5 | ED-CUR2 — 감싸는 블록 뒤 커서가 몸 안이 아님(`program_model.gd`) | `w4_s12_b08_move_forward` ③ stuck(블록 자리 `prog:functions/#0/List_body/#0/List_body/#0`) 17/49 | **잡힘** |
+| F6 | 숫자 말풍선이 보이는 값 + 1을 프로그램에(`param_popover.gd`) | `w4_s12_b17_value_6` ⑥ mismatch chip(want 6 · got 7) | **잡힘** |
+| F8 | 월드 완료 흐름에서 NPC 완료 대사 뺌(T10 `outro_mission` · `game_manager.gd`) | `w4_s12_mission_end` ③ stuck(want dialogue) 37/49 | **잡힘** |
+| T1~T3 | (도구 관찰 고장 `wrong_value`) 끝 화면 · 월드맵 카드 · 칩 걸음 | 각 ⑥ mismatch=1 · `caught=yes` | 새 ⑥ 셋의 판별력 |
+
+7/7 제품 고장 + 3/3 관찰 고장 잡힘. 남는 것(이 대본이 보지 않음 — 화면 시험·사람 몫): 컷신 안 내용 · 안개 칸 그림(headless 그림 없음) · 연결 표시 그림 · 끝 화면 연출.
 
 ## 7. 사람만 할 수 있는 점검(창 확인 대기 포함)
 
