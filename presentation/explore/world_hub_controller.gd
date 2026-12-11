@@ -1212,6 +1212,11 @@ func get_world_complete_stage() -> StringName:
 	return _wc_stage
 
 
+## 지금 컷신을 그리는 오버레이(UIManager 모달 또는 이 허브가 그린 것 — 재생 중이 아니면 null) — 시험·진단(trigger = get_context())
+func get_cutscene_view() -> CutsceneOverlay:
+	return _cutscene_node if _cutscene_node != null and is_instance_valid(_cutscene_node) else null
+
+
 ## 흐름 끝에 띄운 끝 화면(없으면 null) — 시험·진단
 func get_ending_screen() -> Control:
 	return _ending_node if _ending_node != null and is_instance_valid(_ending_node) else null

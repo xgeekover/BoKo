@@ -7,7 +7,7 @@ const Support := preload("res://tests/unit/application/game/flow_test_support.gd
 const F := GameState.Flow
 const REQUEST_CALLS: Array[String] = ["start", "report_boot_failure", "continue_game", "finish_first_run", "open_world_map",
 		"enter_world", "enter_stage", "dismiss_result", "next_stage", "leave_stage", "back_to_main_menu", "open_test_scene",
-		"replay_world_intro"]
+		"replay_world_intro", "replay_world_complete"]
 
 var _registry: WorldRegistry
 var _service: ModuleService
@@ -140,6 +140,8 @@ func _call(c: Ctx, call_name: String) -> Variant:
 			return c.gm.open_test_scene("res://tests/manual/x.tscn")
 		"replay_world_intro":
 			return c.gm.replay_world_intro(&"alpha_world")
+		"replay_world_complete":   # (P5-E1) T6c — 표 열("현재 Flow" = WORLD_MAP)만 이 표 시험이 본다. 흐름 = test_world_complete_flow.gd
+			return c.gm.replay_world_complete(&"alpha_world")
 	return null
 
 
