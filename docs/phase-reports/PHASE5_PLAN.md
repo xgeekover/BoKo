@@ -79,3 +79,4 @@ P4가 "원형 P5"로 남긴 것: MT-002 · MT-006 · MT-007 · MT-150(실제 모
 - 2026-12-11 단계 0 병합 4c94f0b(P5-S 11fa4df) — D-096. 단계 1 브리프 `PHASE5_STEP1_BRIEF.md`, 1a(T · V · WA · E1 · C4) 착수.
 - 2026-12-11 P5-WA 병합 e70ed6c(공장 키 9 · 생성기 시험 10 · 변이 11/11). CR-WA1(허브 충돌 표) = P5-WB. 1b(WB · P · E2 · C2 · C3) 착수 — `board_overlay.gd` = E2, `overlay_marks.gd` = P.
 - 2026-12-12 단계 1 Core 쪽 병합 끝(V · E2 · P · E1 · WB · T — D-097·D-098, main run `20261211T165233Z-60a8df8-apbq` PR1 PASS). 콘텐츠 C2 · C3 · C4 가지 완료(병합 대기). 단계 1.5 브리프 `PHASE5_STEP15_BRIEF.md` — P5-I0 착수.
+- 2026-12-12 단계 1.5 P5-I0 병합 d810e76(끝 CI `20261211T181257Z-000836a-9t0k` · 미리 합치기 3월드 실패 0) — D-099. Core 0.2.0 = 이 기록 커밋 위 main CI 통과 뒤 태그 `core-v0.2.0`. 창 모드 + xx = 창 확인 대기. 다음 = 단계 2(C2 → C3 → C4 데이터만 병합).
