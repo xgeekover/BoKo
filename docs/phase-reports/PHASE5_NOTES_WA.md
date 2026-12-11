@@ -12,7 +12,7 @@
 | 2 | 공장 키 9 생성기 + 라이브러리 등록·크기 인수 + 자산 키 + 예산 행 | 끝 | `c6c239e`(키와 생성기 같은 커밋) |
 | 3 | 생성기 시험(ID 없음 10) + 변이 11로 판별력 확인 | 끝 | §4 |
 | 4 | 미리보기 캡처(창 모드) · 화면 확인 · 통풍구 다듬기 | 끝 | `ce615aa` · §5 |
-| 5 | CI `--phase 4` · 보고 | §7 | |
+| 5 | CI `--phase 4` · 보고 | 끝 | §7 — 시험 실패 0 · R3(창 모드 9)만 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -90,7 +90,9 @@
 
 ## 7. CI
 
-- 실행 중 — 결과는 다음 커밋에서 적는다.
+- `tools/ci/run_ci.sh --phase 4`(커밋 `c8b5603`, 깨끗한 트리) → run **`20261211T142204Z-c8b5603-5wt8`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 ID 9, `--windowed` 없이 예상).
+- C6 `1477 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`(1,045 s — 기준 1,467 + 이 작업 10) · V1~V12 PASS(V6 `xml=1477 static=1477` · V11 orphans 0 · V12 `C6=0`) · R1 `required=645 missing=0` · R2 · R4 `planned_total=657` · R5 · M1~M7 · S1 PASS(`checks=157 stages_solved=12`) · L1 `violations=0 files=678` · T1(브랜드 · i18n · 씬 성능 · 에셋) · PI · G1 `dirty=False` PASS.
+- 문서: R1 `checks=192 findings=0 ALL PASS` · R2 종료 0(추적 파일 변화 없음).
 
 ## 8. Queen 결정 요청
 
