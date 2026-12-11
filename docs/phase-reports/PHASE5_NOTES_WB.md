@@ -129,7 +129,10 @@
 
 ## 7. CI
 
-- (CI 실행 뒤 기록)
+- `tools/ci/run_ci.sh --phase 4`(커밋 `a889031`, 깨끗한 트리) → run **`20261211T153650Z-a889031-q5mj`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 ID 9, `--windowed` 없이 예상).
+- C6 `1504 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`(기준 WA 1,477 + 이 작업 27) · V1~V12 PASS(V6 `xml=1504 static=1504` · V11 orphans 0 · V12 `C6=0`) · R1 `required=645 missing=0` · R2 · R4 `planned_total=657` · R5 · M1~M7 · S1 PASS(`checks=157 stages_solved=12`) · L1 `violations=0 files=684` · T1(브랜드 · i18n · 씬 성능 · 에셋) · PI · G1 `dirty=False` PASS.
+- 문서: R1 `checks=192 findings=0 ALL PASS` · R2 종료 0(추적 파일 변화 없음) · 계획 ID 추출 `total=657 r4=pass`.
+- vault 교훈 노트(창 캡처 실제 시간 기다림 · 물리 시험 · 껍질 옆면 · 실루엣 IoU)는 worktree 경로 가드로 vault에 못 써서 세션 임시 폴더 초안으로 남겼다(Queen/사용자가 옮김).
 
 ## 8. Queen 결정 요청
 
