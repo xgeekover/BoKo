@@ -72,7 +72,20 @@
 
 ## 6. 실제로 돌린 명령과 결과
 
-(아래 채움)
+| 명령 | 결과 |
+|---|---|
+| `godot --headless --path . --import` | 끝 0(새 class_name GhostStrip 등록 · `.uid` 생성. 내보내기 프리셋 ERROR 6줄은 기준 커밋에서도 나는 것) |
+| `godot --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=595 errors=0`(정적 타입 경고 = 오류 기준) |
+| `tools/ci/run_tests.sh --add …/test_ghost_strip.gd` | 9 testcase · 0 errors · 0 failures(첫 실행 실패 4 = 시험 쪽 — after_test 빈 열기 · next_node_seq 비교 · 첫 빛나는 타일 가정 — 고친 뒤 통과) |
+| `tools/ci/run_tests.sh --add …/test_hint_aids_w1.gd` | 2 testcase · 0 failures · 출력 `P5E2_W1_HINT_AIDS stages=12 glow=12 ghosts=33` |
+| `tools/ci/run_tests.sh --add …/test_solve_together.gd --add …/test_puzzle_translation_keys.gd` | 9 testcase · 0 failures(UX-A07 — 새 문장 키 8개가 범주 상한·문장 규칙 안) |
+| 변이 실행기(5절) | 15 변이 — 13 잡힘 · 2 살아남음(설계상 겹친 지킴, 5절) |
+| `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | 종료 0 · 0(`checks=192 findings=0 ALL PASS`, R2 출력 파일 변화 없음) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/p5e2/planned.json` | `PLANNED_TESTS RESULT: PASS total=657 r4=pass`(계획 ID 수 불변) |
+| **`tools/ci/run_ci.sh --phase 4`**(커밋 `f47d4a1`, 깨끗한 트리) | run **`20261211T151436Z-f47d4a1-le70`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 ID 9, 예상). C6 `1494 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`(1,248 s) · V1~V12 PASS(V6 `xml=1494 static=1494` · V11 orphans 0 · V12 `C6=0`) · R1 `required=645 missing=0` · R2 · R4 `planned_total=657` · R5 · M1~M7 · S1 PASS(`checks=157 stages_solved=12`) · L1 `violations=0 files=682` · T1 · PI · G1 `dirty=False` |
+| 더한 줄의 `/Users/`·`/Volumes/`·`/private/` | 커밋마다 0 |
+
+- 기존 P3·P4 힌트·편집기 시험은 고치지 않았다(판정 뜻 그대로 — 위 CI의 기존 testcase 전부 통과). 실패 패널·힌트 카드의 예전 보이기 규칙은 함께 풀기 줄이 없을 때 글자 하나 다르지 않게 두었다(같은 실패 반복 줄 · 💡·▶| 보임 조건).
 
 ## 7. 변경 요청 · 다음 작업자에게
 
