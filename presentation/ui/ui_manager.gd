@@ -24,6 +24,7 @@ signal audio_preview_requested(key: StringName, value: float)
 ##   레이어(UI_UX_SPEC §2.1): S(화면) = world_map · stage_select · first_run · **explore_hud**(H — 허브 HUD. HUB 진입 = `replace(&"explore_hud",
 ##   {world_id})`: 스택을 비우고 HUD 하나 — ARCHITECTURE §5.14.3 HUB 행 "clear() + HUD"와 같은 결과. 그 위에 일시정지 모달·설정 push가 쌓인다),
 ##   O(모달 — OverlayRoot) = mission_panel · reward · dialogue · cutscene · coach · new_block_card. 내용은 각 소유자(H·R) — 이 표는 경로만.
+## **P5(P5-E1)**: + 모달 `ending`(UI_UX_SPEC §2.1 #21 — 끝 화면, 허브가 월드 완료 흐름 끝에 탐험 HUD를 거쳐 연다 · args {world_id}).
 const SCREENS: Dictionary = {
 	&"boot": "res://presentation/menus/boot/boot_splash.tscn",
 	&"main_menu": "res://presentation/menus/main_menu/main_menu_screen.tscn",
@@ -46,6 +47,7 @@ const MODALS: Dictionary = {
 	# 코치 마크·새 블록 카드는 퍼즐 화면이 자식 오버레이로 띄운다(P4-R N-R05) — 여기 등록은 열거(UX-A 순회·누수 시험)용(Queen CR-R4)
 	&"coach": "res://presentation/ui/overlays/coach_overlay.tscn",             # P4 #16 WF-08 · args {stage_id} — P4-R
 	&"new_block_card": "res://presentation/editor/new_block_card.tscn",        # P4 #16 WF-08 · args {block_id, stage_id} — P4-R
+	&"ending": "res://presentation/menus/ending/ending_screen.tscn",           # P5 #21 §2.4 월드 완료 흐름 · args {world_id} — P5-E1
 }
 ## 되돌리기 토스트(WF-11 §1 — 언어를 바꾸면 5초 동안 「↶ 되돌리기」, UI_UX_SPEC §9.2-5)
 const UNDO_TOAST_SEC: float = 5.0

@@ -12,6 +12,8 @@ extends Control
 ##   이야기 다시 보기 = GameManager의 다시 보기 흐름 요청(**`replay_world_intro(world_id)` — P4-G 변경 요청 CR-U1**: 없으면 버튼을 만들지 않는다,
 ##   목적지 없음 = 숨김) — 그 섬에 한 번 들어갔고(first_entered_at) 그 월드에 hub.intro_cutscene이 있을 때만 · ⚙ = T15 · ← / Esc = 월드맵 흐름이면
 ##   T12 back_to_main_menu, 아니면(다른 화면 위 push) UIManager가 pop.
+##   **(P5-E1 — UI_UX_SPEC §2.4 다시 보기 · WF-03)** 🎬 = 처음 이야기(위 조건) · 마지막 이야기(완료 기록 ∧ completion.cutscene — `replay_world_complete`,
+##   T6c). 둘 다 볼 수 있으면 🎬 바로 위 작은 고르기 칸 「처음 이야기」·「끝 이야기」(↑↓·Enter, Esc·칸 밖 누름 = 닫기), 하나면 바로 그것.
 ## 3D(WorldMap3D — ContentRoot, 같은 폴더)와는 그룹으로 만난다: 쪽(page)이 바뀌면 show_islands, 선택이 바뀌면 select, 섬 클릭(island_pressed) = 선택.
 ##   3D가 없어도(시험·다른 화면 위 push) 화면은 그대로 쓸 수 있다.
 ## 키보드(P4-FH RB-07 — WF-03 "←→ 섬 선택, Enter 들어가기, Tab으로 상단 버튼" · UI_UX_SPEC §8 Tab = 영역 단위): 이름표 줄은 **Tab 정지점 하나**
@@ -50,6 +52,13 @@ const TOP_BUTTON_SIZE := Vector2(160.0, 64.0)
 const ICON_SIZE := Vector2(40.0, 40.0)
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const REPLAY_METHOD: StringName = &"replay_world_intro"   # CR-U1(P4-G) — GameManager에 생기면 버튼이 나타난다
+const REPLAY_COMPLETE_METHOD: StringName = &"replay_world_complete"   # (P5-E1) T6c — 마지막 이야기
+## (P5-E1 — UI_UX_SPEC §2.4 다시 보기 · WF-03) 🎬 고르기 칸: 이야기 종류 → [노드 이름, 글 키, GameManager 메서드]
+const STORY_CHOICES: Dictionary = {
+	&"intro": ["Intro", "core.ui.map.story_intro", &"replay_world_intro"],
+	&"complete": ["Complete", "core.ui.map.story_complete", &"replay_world_complete"],
+}
+const STORY_CHOICE_SIZE := Vector2(240.0, 64.0)
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -81,6 +90,9 @@ var _enter: Button = null
 var _map: WorldMap3D = null
 var _compact: bool = false
 var _band_shift: float = 0.0               # (D-090) 카드가 이름표 줄에 닿아 줄을 올린 만큼(화면 높이 비율 — 보통 0)
+var _story_picker: Control = null          # (P5-E1) 🎬 고르기 칸(열려 있을 때만)
+var _story_panel: PanelContainer = null
+var _story_buttons: Dictionary = {}        # 이야기 종류 → Button
 
 
 ## args(SceneManager WORLD_MAP 행 = route.args): 보통 {}. T18 대체 경로(섬에 들어가다 실패 — MODULE_SYSTEM 아이 표 ③)는
@@ -138,6 +150,9 @@ func teardown() -> void:
 
 ## ← · Esc(UI_UX_SPEC §2.3-3 "월드맵에서는 메인 메뉴로"): 월드맵 흐름이면 T12, 아니면(다른 화면 위에 push됨) false → UIManager가 pop
 func handle_back() -> bool:
+	if is_story_picker_open():
+		close_story_picker()                 # (P5-E1) 고르기 칸이 열려 있으면 Esc = 닫기만
+		return true
 	if _services != null and _services.game.get_state() == GameState.Flow.WORLD_MAP:
 		_services.game.back_to_main_menu()
 		return true
@@ -505,6 +520,7 @@ func _paint_tags() -> void:
 
 
 func _refresh_card() -> void:
+	close_story_picker()
 	for c: Node in _status_box.get_children():
 		_status_box.remove_child(c)
 		c.queue_free()
@@ -544,7 +560,7 @@ func _refresh_card() -> void:
 		&"resting":
 			_status_box.add_child(_status_line("cloud", "core.module.resting.title", {}))
 			_status_box.add_child(_status_line("", "core.module.resting.body", {"stars": e.stars_earned}))
-	_replay.visible = e.entered and e.has_intro and _services.game.has_method(REPLAY_METHOD)
+	_replay.visible = not story_options_for(e).is_empty()
 	_stages.visible = e.enterable()
 	_enter.disabled = not e.enterable()
 
@@ -718,9 +734,130 @@ func _on_stages() -> void:
 		_ui.push(&"stage_select", {"world_id": _selected})
 
 
+## 🎬 이야기 보기: 볼 수 있는 이야기가 둘이면 고르기 칸(처음 이야기 · 마지막 이야기), 하나면 바로 그것(UI_UX_SPEC §2.4 다시 보기 행)
 func _on_replay() -> void:
-	if _services.game.has_method(REPLAY_METHOD):
-		_services.game.call(REPLAY_METHOD, _selected)
+	var i: int = _index_of(_selected)
+	if i < 0:
+		return
+	var opts: Array[StringName] = story_options_for(_entries[i])
+	if opts.size() >= 2:
+		open_story_picker(opts)
+	elif opts.size() == 1:
+		_play_story(opts[0])
+
+
+## (P5-E1) 이 섬 카드에서 고를 수 있는 이야기(WorldMapModel.Entry.story_options 중 GameManager에 그 다시 보기 흐름이 있는 것만 — 목적지 없음 = 숨김)
+func story_options_for(e: WorldMapModel.Entry) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if e == null or _services == null or _services.game == null:
+		return out
+	for kind: StringName in e.story_options():
+		if _services.game.has_method(StringName((STORY_CHOICES[kind] as Array)[2])):
+			out.append(kind)
+	return out
+
+
+func is_story_picker_open() -> bool:
+	return _story_picker != null and is_instance_valid(_story_picker)
+
+
+## 고르기 칸의 단추(kind = &"intro" | &"complete" — 열려 있지 않으면 null)
+func get_story_choice(kind: StringName) -> Button:
+	return _story_buttons.get(kind, null) as Button if is_story_picker_open() else null
+
+
+func get_story_panel() -> PanelContainer:
+	return _story_panel if is_story_picker_open() else null
+
+
+## 작은 고르기 칸(🎬 단추 바로 위 — 모달 아님, 이 화면 안): 단추 둘(↑↓·Enter — 초점이 칸 밖으로 나가지 않는다), Esc·칸 밖 누름 = 닫기
+func open_story_picker(kinds: Array[StringName]) -> void:
+	close_story_picker()
+	var shield := Control.new()
+	shield.name = "StoryPicker"
+	UiBuild.full_rect(shield)
+	shield.mouse_filter = Control.MOUSE_FILTER_STOP
+	shield.gui_input.connect(_on_story_shield_input)
+	add_child(shield)
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.theme_type_variation = &"CardPanel"
+	shield.add_child(panel)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.name = "Choices"
+	panel.add_child(col)
+	var made: Array[Button] = []
+	for kind: StringName in kinds:
+		var spec: Array = STORY_CHOICES[kind]
+		var b: Button = _icon_button(String(spec[1]), "story", STORY_CHOICE_SIZE)
+		b.name = String(spec[0])
+		b.pressed.connect(_on_story_choice.bind(kind))
+		col.add_child(b)
+		_story_buttons[kind] = b
+		made.append(b)
+	for j: int in range(made.size()):   # 칸 안에서만 돈다(↑↓ · Tab)
+		var prev_b: Button = made[(j - 1 + made.size()) % made.size()]
+		var next_b: Button = made[(j + 1) % made.size()]
+		made[j].focus_neighbor_top = made[j].get_path_to(prev_b)
+		made[j].focus_neighbor_bottom = made[j].get_path_to(next_b)
+		made[j].focus_neighbor_left = made[j].get_path_to(made[j])
+		made[j].focus_neighbor_right = made[j].get_path_to(made[j])
+		made[j].focus_previous = made[j].get_path_to(prev_b)
+		made[j].focus_next = made[j].get_path_to(next_b)
+	_story_picker = shield
+	_story_panel = panel
+	_place_story_panel.call_deferred()
+	if not made.is_empty():
+		made[0].grab_focus()
+
+
+func close_story_picker() -> void:
+	if not is_story_picker_open():
+		_story_picker = null
+		return
+	var vp: Viewport = _story_picker.get_viewport() if _story_picker.is_inside_tree() else null
+	var owner_c: Control = vp.gui_get_focus_owner() if vp != null else null
+	var had_focus: bool = owner_c != null and _story_picker.is_ancestor_of(owner_c)
+	remove_child(_story_picker)
+	_story_picker.queue_free()
+	_story_picker = null
+	_story_panel = null
+	_story_buttons.clear()
+	if had_focus and _replay != null and _replay.is_visible_in_tree():
+		_replay.grab_focus()
+
+
+## 칸 자리 = 🎬 단추 바로 위(왼쪽 끝을 맞춤 — 화면 밖으로 나가면 안으로)
+func _place_story_panel() -> void:
+	if not is_story_picker_open() or _story_panel == null or _replay == null:
+		return
+	var sz: Vector2 = _story_panel.get_combined_minimum_size()
+	_story_panel.size = sz
+	var r: Rect2 = _replay.get_global_rect()
+	var origin: Vector2 = _story_picker.get_global_rect().position
+	var at := Vector2(r.position.x, r.position.y - sz.y - float(UiTokens.GAP_S)) - origin
+	var area: Vector2 = _story_picker.size
+	at.x = clampf(at.x, 0.0, maxf(0.0, area.x - sz.x))
+	at.y = clampf(at.y, 0.0, maxf(0.0, area.y - sz.y))
+	_story_panel.position = at
+
+
+func _on_story_shield_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and is_story_picker_open() and not _story_panel.get_global_rect().has_point(mb.global_position):
+		_story_picker.accept_event()
+		close_story_picker.call_deferred()
+
+
+func _on_story_choice(kind: StringName) -> void:
+	close_story_picker()
+	_play_story(kind)
+
+
+func _play_story(kind: StringName) -> void:
+	var method: StringName = StringName((STORY_CHOICES[kind] as Array)[2])
+	if _services.game.has_method(method):
+		_services.game.call(method, _selected)
 
 
 func _on_settings() -> void:

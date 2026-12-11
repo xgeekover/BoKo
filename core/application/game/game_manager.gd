@@ -8,6 +8,11 @@ extends RefCounted
 ## **P4-G(단계 3)**: HUB·WORLD_MAP 경로가 SceneManager에 생겼다(T3·T4·T5·T6·T11 목적지가 실제 화면). 더한 것 — T1d 시작 경로 `world_map`
 ## (MODULE_SYSTEM §8.1 문법) · 개발 잠금 무시 `dev_unlock_active()`(AppConfig.dev_unlock_all ∧ 디버그 빌드 — 월드 world_locked만, 스테이지는
 ## StageManager.allow_locked) · T18 HUB 실패의 REF_ENTRY_SCENE_FAILED details에 SceneManager 입구 검사 값(reason·missing·codes …).
+## **P5-E1(Phase 5 단계 1a — 규칙 GM-8 · 전이표 T6c, UI_UX_SPEC §2.4 "월드 완료 흐름 · 엔딩")**: 대기 값(_pending_world_complete) =
+##   ① 정함 T8(grant.world_completed가 있고 그 월드 world.json이 completion.cutscene 또는 completion.finale을 선언) ② 유지 T9·T14·T15 ③ 씀 T10·
+##   T11(HUB·WORLD_MAP) — 다음 스테이지를 열지 않고 그 월드 허브 + Route args.world_complete {script_id, then}(쓰면 지운다) ④ 버림 T11(MAIN_MENU)·
+##   T12·T16·T18·T7. 다시 보기(T6c replay_world_complete) = 허브 args {play_cutscene, cutscene_trigger: world_complete} — 대기 값과 무관.
+##   "마지막 월드"는 데이터(completion.finale)로만 안다 — module_id를 쓰지 않는다(R-8).
 signal route_requested(route: Route)
 signal state_changed(previous: GameState.Flow, current: GameState.Flow)
 signal overlay_changed(overlay: GameState.Overlay, active: bool)   # PAUSED는 Main이 같은 호출 안에서 트리에 적용(GM-7)
@@ -21,6 +26,7 @@ const ALLOWED_FLOWS: Dictionary = {
 	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB],                # T5
 	"enter_world": [GameState.Flow.WORLD_MAP],                                       # T6
 	"replay_world_intro": [GameState.Flow.WORLD_MAP],                                # T6 꼴 — 이야기 다시 보기(P4-I1 CR-U1)
+	"replay_world_complete": [GameState.Flow.WORLD_MAP],                             # T6c — 마지막 이야기 다시 보기(P5-E1)
 	"enter_stage": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],                   # T7 (+ 시험 씬 — C-4, _gate)
 	"dismiss_result": [GameState.Flow.RESULT],                                       # T9
 	"next_stage": [GameState.Flow.RESULT],                                           # T10
@@ -36,6 +42,13 @@ const ALLOWED_WHILE_PAUSED: Array[String] = ["open_world_map", "leave_stage", "b
 ## T13: 시험 씬은 디버그·test 프로필만(릴리스 = not_allowed)
 const TEST_SCENE_PROFILES: Array[StringName] = [&"debug", &"test", &"dev_scene"]
 const LEAVE_TARGETS: Array[Route.Kind] = [Route.Kind.HUB, Route.Kind.WORLD_MAP, Route.Kind.MAIN_MENU]
+## GM-8 Route args 키·값(ARCHITECTURE §5.14.2 — 허브 WorldHubController가 읽는다)
+const ARG_WORLD_COMPLETE: String = "world_complete"
+const ARG_PLAY_CUTSCENE: String = "play_cutscene"
+const ARG_CUTSCENE_TRIGGER: String = "cutscene_trigger"
+const TRIGGER_WORLD_COMPLETE: StringName = &"world_complete"
+const THEN_ENDING: StringName = &"ending"
+const THEN_WORLD_MAP: StringName = &"world_map"
 
 var _save: SaveManager
 var _worlds: WorldManager
@@ -54,6 +67,7 @@ var _current_anchor: StringName = &""
 var _last_result: StageResult = null
 var _last_grant: RewardGrant = null
 var _quitting: bool = false
+var _pending_world_complete: StringName = &""   # GM-8 대기 값(T8이 정하고 T10·T11이 쓴다)
 
 
 func _init(save: SaveManager, worlds: WorldManager, stages: StageManager, missions: MissionService,
@@ -264,6 +278,7 @@ func enter_stage(stage_id: StringName) -> Result:
 		return opened
 	var route: Route = Route.puzzle(opened.value)
 	route.reason = &"enter_stage"
+	_drop_world_complete("enter_stage")   # GM-8 ④ 버림(T7 — 다른 스테이지 열기)
 	_request(route)
 	return Result.success(route)
 
@@ -308,6 +323,8 @@ func next_stage() -> Result:
 				if cards[j].mission_id == mission:
 					next_id = cards[j].stage_id
 					break
+	if _pending_world_complete != &"":
+		return _write_world_complete_from_next(cur, mission, next_id, mission_def)
 	if next_id != &"":
 		var chk: Result = _stages.check_open(next_id)
 		if chk.ok:
@@ -348,13 +365,18 @@ func leave_stage(to: Route.Kind = Route.Kind.HUB) -> Result:
 	if _stages != null:
 		_stages.close_stage(&"leave")
 	var route: Route
-	match to:
-		Route.Kind.HUB:
-			route = _hub_or_map(&"leave_stage", {})
-		Route.Kind.WORLD_MAP:
-			route = Route.world_map()
-		_:
-			route = Route.main_menu()
+	if _pending_world_complete != &"" and to != Route.Kind.MAIN_MENU:
+		route = _world_complete_route(&"leave_stage", {})   # GM-8 ③ 씀(T11 HUB·WORLD_MAP — 미션 대사 없음)
+	else:
+		if to == Route.Kind.MAIN_MENU:
+			_drop_world_complete("leave_stage_main_menu")   # GM-8 ④ 버림(다시 보기로 볼 수 있다)
+		match to:
+			Route.Kind.HUB:
+				route = _hub_or_map(&"leave_stage", {})
+			Route.Kind.WORLD_MAP:
+				route = Route.world_map()
+			_:
+				route = Route.main_menu()
 	route.reason = &"leave_stage"
 	_request(route)
 	return Result.success(route)
@@ -367,6 +389,7 @@ func back_to_main_menu() -> Result:
 		return g
 	var route: Route = Route.main_menu()
 	route.reason = &"back_to_main_menu"
+	_drop_world_complete("back_to_main_menu")   # GM-8 ④ 버림(T12)
 	_request(route)
 	return Result.success(route)
 
@@ -412,6 +435,7 @@ func request_quit() -> void:
 	if _quitting:
 		return
 	_quitting = true
+	_drop_world_complete("request_quit")   # GM-8 ④ 버림(T16 — 다시 켜면 다시 틀지 않는다, 다시 보기로)
 	if _stages != null:
 		_stages.close_stage(&"quit")
 	_clear_pause()
@@ -460,6 +484,7 @@ func on_route_failed(route: Route, error: BokoError) -> void:
 	_pending = null
 	var e: BokoError = error if error != null else BokoError.make(&"route_failed", "route failed without an error")
 	_warn("route failed", {"route": route.to_dict(), "code": String(e.code)})
+	_drop_world_complete("route_failed")   # GM-8 ④ 버림(T18)
 	var fallback: Route = null
 	match route.kind:
 		Route.Kind.HUB:
@@ -582,16 +607,109 @@ func _world_check(world_id: StringName) -> Result:
 	return chk
 
 
-## (P5 단계 0 스텁 — ARCHITECTURE §5.14.2 v0.9.15 전이표 T6c, 구현 P5-E1) 월드맵 「🎬 마지막 이야기」 — 그 섬 허브에서 world.json
-## completion.cutscene을 trigger world_complete로 다시 틀고 그 허브에 머문다(진행 불변). code: T6의 값 · &"no_complete_cutscene" · &"not_completed"
+## (P5-E1 — ARCHITECTURE §5.14.2 v0.9.15 전이표 T6c) 월드맵 「🎬 마지막 이야기」: WORLD_MAP에서 T6과 같은 입구 검사 → 그 섬 허브 +
+## route.args {play_cutscene: world.json completion.cutscene, cutscene_trigger: &"world_complete"} · reason replay_world_complete. 허브는 진행을 바꾸지
+## 않고 그 컷신을 틀고 그 허브에 머문다(끝 화면·월드맵 이동 없음 — UI_UX_SPEC §2.4 다시 보기). 대기 값(GM-8)과 무관.
+## code: T6의 값(world_unknown · world_locked · world_unavailable) · &"no_complete_cutscene"(그 섬에 완료 컷신이 없음) · &"not_completed"(그 월드 완료
+## 기록 없음 — 처음 보는 완료 컷신은 GM-8 흐름 몫). 거절이면 Route 없음
 func replay_world_complete(world_id: StringName) -> Result:
-	return Result.failure_code(&"not_implemented", "replay_world_complete is a P5 stage 0 stub (implemented by P5-E1)", "",
-			{"world_id": String(world_id)})
+	var g: Result = _gate("replay_world_complete")
+	if g != null:
+		return g
+	if _worlds == null:
+		return Result.failure_code(&"world_unknown", "no world manager")
+	var chk: Result = _world_check(world_id)
+	if not chk.ok:
+		_warn("replay_world_complete rejected", {"world_id": String(world_id), "code": String(chk.error.code)})
+		return chk
+	var w: RegisteredWorld = _registered(world_id)
+	var script_id: StringName = w.world.completion_cutscene if w != null and w.world != null else &""
+	if script_id == &"":
+		return Result.failure_code(&"no_complete_cutscene", "this world has no world complete cutscene", "", {"world_id": String(world_id)})
+	if _save == null or not _save.get_progress_view().is_world_completed(world_id):
+		return Result.failure_code(&"not_completed", "the world complete cutscene is replayed only after the world is completed", "",
+				{"world_id": String(world_id)})
+	var route: Route = Route.hub(world_id)
+	route.args = {ARG_PLAY_CUTSCENE: script_id, ARG_CUTSCENE_TRIGGER: TRIGGER_WORLD_COMPLETE}
+	route.reason = &"replay_world_complete"
+	_request(route)
+	return Result.success(route)
 
 
-## (P5 단계 0 스텁 — 규칙 GM-8, 구현 P5-E1) T8이 정해 두고 아직 쓰지 않은 월드 완료 흐름의 world_id. 스텁 = 늘 &""(지금 흐름 그대로)
+## (P5-E1 — 규칙 GM-8) T8이 정해 두고 아직 쓰지 않은 월드 완료 흐름의 world_id(없으면 &"") — 보상 화면 한 줄·시험·진단
 func get_pending_world_complete() -> StringName:
-	return &""
+	return _pending_world_complete
+
+
+## GM-8 ① — 이 지급이 그 월드를 처음 완료했고 그 월드가 completion.cutscene·completion.finale 중 하나를 선언했으면 그 world_id, 아니면 &""
+func _world_complete_target(grant: RewardGrant) -> StringName:
+	if grant == null or grant.world_completed == &"":
+		return &""
+	var w: RegisteredWorld = _registered(grant.world_completed)
+	if w == null or w.world == null:
+		return &""
+	if w.world.completion_cutscene == &"" and not w.world.completion_finale:
+		return &""
+	return grant.world_completed
+
+
+## GM-8 Route args.world_complete 값 {script_id: completion.cutscene(없으면 &""), then: &"ending"(finale) | &"world_map"}
+func _world_complete_value(world_id: StringName) -> Dictionary:
+	var w: RegisteredWorld = _registered(world_id)
+	var script_id: StringName = w.world.completion_cutscene if w != null and w.world != null else &""
+	var finale: bool = w != null and w.world != null and w.world.completion_finale
+	return {"script_id": script_id, "then": THEN_ENDING if finale else THEN_WORLD_MAP}
+
+
+## GM-8 ③ 씀: 대기 중인 월드의 허브(tile_flip) + args.world_complete(+ extra — T10의 outro_mission) → 대기 값을 지운다.
+## 그 월드에 지금 들어갈 수 없으면(이번 실행 진입 실패 등) 월드맵 — 흐름은 버린다(다시 보기로 볼 수 있다, DEBUG 1줄)
+func _world_complete_route(reason: StringName, extra: Dictionary) -> Route:
+	var wid: StringName = _pending_world_complete
+	_pending_world_complete = &""
+	var route: Route
+	if _world_enterable(wid):
+		route = Route.hub(wid, _current_anchor if wid == _current_world else &"")
+		route.transition = &"tile_flip"
+		route.args = extra.duplicate(true)
+		route.args[ARG_WORLD_COMPLETE] = _world_complete_value(wid)
+	else:
+		_debug("world complete flow dropped (world cannot be entered)", {"world_id": String(wid)})
+		route = Route.world_map()
+	route.reason = reason
+	return route
+
+
+## T10 + GM-8 ③: 다음 스테이지를 열지 않는다 — close_stage(&"leave") → 그 월드 허브(미션이 끝났으면 그 NPC 마커 + outro_mission) + world_complete
+func _write_world_complete_from_next(cur: StringName, mission: StringName, next_id: StringName,
+		mission_def: MissionDefinition) -> Result:
+	if _stages != null:
+		_stages.close_stage(&"leave")
+	var extra: Dictionary = {}
+	if next_id == &"" and mission != &"":
+		extra["outro_mission"] = mission
+		if mission_def != null:
+			var npc_anchor: StringName = _missions.hub_anchor_for_stage(cur)
+			if npc_anchor != &"":
+				_current_anchor = npc_anchor
+	var route: Route = _world_complete_route(&"world_complete", extra)
+	_request(route)
+	return Result.success(route)
+
+
+## GM-8 ④ 버림 — 대기 값이 있었으면 DEBUG 1줄(where = 부른 자리)
+func _drop_world_complete(where: String) -> void:
+	if _pending_world_complete == &"":
+		return
+	_debug("world complete flow dropped", {"world_id": String(_pending_world_complete), "at": where})
+	_pending_world_complete = &""
+
+
+## 등록된(지금 들어갈 수 있는) 월드 — check_enter의 값(없거나 못 들어가면 null)
+func _registered(world_id: StringName) -> RegisteredWorld:
+	if _worlds == null or world_id == &"":
+		return null
+	var r: Result = _worlds.check_enter(world_id)
+	return r.value as RegisteredWorld if r.ok else null
 
 
 ## (보조 — P4-G) 개발 잠금 무시가 켜졌는가: AppConfig.dev_unlock_all ∧ 디버그 빌드(릴리스 = 늘 false — 조립 루트도 릴리스에서는 켜지 않는다)
@@ -654,6 +772,10 @@ func _on_stage_evaluated(result: StageResult, grant: RewardGrant) -> void:
 		return
 	_last_result = result
 	_last_grant = grant
+	var target: StringName = _world_complete_target(grant)
+	if target != &"":
+		_pending_world_complete = target                     # GM-8 ① 정함 — 다시 하기(T9) 뒤 다른 성공이 와도 덮어쓰지 않는다(빈 값이면 그대로)
+		_debug("world complete flow pending", {"world_id": String(target)})
 	var prev: GameState.Flow = _flow
 	_flow = GameState.Flow.RESULT
 	state_changed.emit(prev, _flow)

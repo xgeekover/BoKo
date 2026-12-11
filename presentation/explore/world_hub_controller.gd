@@ -38,6 +38,13 @@ extends Node3D
 ##   대화·컷신 중(busy)·입력 문맥이 탐험이 아닐 때(모달 — 미션 패널 등)·플레이어 입력이 꺼졌을 때는 무시.
 ## 더한 args: "world" · "hook_host"(HookHost — 없으면 이 허브가 만든다) · "anchor"(도착 마커 — 그 마커 앞 1.6 m에서 마커를 보고 선다) ·
 ##   "play_cutscene"(StringName — 다시 보기) · "outro_mission"(StringName — route.args). 모르는 키는 무시.
+## **P5-E1(규칙 GM-8 · UI_UX_SPEC §2.4 "월드 완료 흐름 · 엔딩")**: args "world_complete" {script_id, then}(GameManager T10·T11) = 진입 흐름이
+##   ① 미션 완료 대사(outro_mission — 있으면) → ② 월드 완료 컷신(script_id가 있으면 — trigger world_complete, 건너뛰기·대체 카드 = 오프닝과 같음:
+##   HookHost) → 신호 world_complete_finished(world_id, then) → 탐험 HUD(UI 호스트)가 있으면 then = ending이면 끝 화면 `ending {world_id}`(모달 —
+##   HUD의 open_overlay)를 띄우고 그것이 닫히면(closed), then = world_map이면 바로 GameManager.open_world_map()(T5 — 게이트 정거장과 같은 길).
+##   HUD가 없으면(F6·시험) 허브에 머문다. 이 허브에 처음 왔으면 첫 진입 기록만 남기고 오프닝은 틀지 않는다(월드맵 🎬로 볼 수 있다 — N-E1-05).
+##   args "cutscene_trigger"(다시 보기 — T6c &"world_complete", 없으면 &"world_intro") = play_cutscene을 그 trigger로 튼다(진행 불변, 허브에 머묾).
+##   허브 변화 hidden_when(DATA_MODEL §8.2.2 v0.7.11): 보임 = (visible_when이 없거나 충족) ∧ (hidden_when이 없거나 미충족).
 
 signal npc_interacted(npc_id: StringName)
 signal object_interacted(target_id: StringName)
@@ -49,6 +56,8 @@ signal cutscene_ended(script_id: StringName, skipped: bool)
 signal dialogue_finished(npc_id: StringName, mission_id: StringName, skipped: bool)
 ## 미션 패널을 열 차례(HUD가 없어 패널을 못 열었을 때도 — 시험·진단)
 signal mission_offer_ready(offer: MissionOffer)
+## (P5-E1 — GM-8) 월드 완료 흐름의 허브 몫(미션 대사 → 완료 컷신)이 끝났다. then = &"ending" | &"world_map"
+signal world_complete_finished(world_id: StringName, then: StringName)
 
 const HUB_GROUP: StringName = &"boko_world_hub"
 ## 고정 마커 이름(P4-H N-H — DATA_MODEL §8.2.2 고정 이름에 더하기 요청): 바람길 정거장 = 월드맵으로 가는 길. 없으면 없음
@@ -76,6 +85,14 @@ const STORY_REPLAY_KEY: String = "core.ui.toast.story_replay"
 const GO_CLOSER_KEY: String = "core.ui.toast.hub_go_closer"   # (RB-04) 멀리 있는 대상을 클릭했을 때
 const GO_CLOSER_COOLDOWN_MSEC: int = 2500                       # 연달아 눌러도 토스트가 쌓이지 않게(토스트 기본 2.5 s)
 const CLICK_RAY_LENGTH: float = 200.0
+## (P5-E1 — GM-8) 월드 완료 흐름 args 키·값(GameManager와 같은 글자)·끝 화면 ID(UI_UX_SPEC §2.1 #21)
+const ARG_WORLD_COMPLETE: String = "world_complete"
+const ARG_CUTSCENE_TRIGGER: String = "cutscene_trigger"
+const TRIGGER_WORLD_INTRO: StringName = &"world_intro"
+const TRIGGER_WORLD_COMPLETE: StringName = &"world_complete"
+const THEN_ENDING: StringName = &"ending"
+const THEN_WORLD_MAP: StringName = &"world_map"
+const ENDING_SCREEN: StringName = &"ending"
 
 const SPAWN_MARKER: String = "PlayerSpawn"
 const NPC_ANCHORS: String = "NpcAnchors"
@@ -141,6 +158,11 @@ var _cutscene_node: CutsceneOverlay = null
 var _cutscene_from_ui: bool = false
 var _entry_flow_done: bool = false
 var _go_closer_msec: int = -GO_CLOSER_COOLDOWN_MSEC
+# P5-E1 — 월드 완료 흐름(GM-8): 단계 &"" · &"outro" · &"cutscene" · &"after"(신호 뒤 — 끝 화면·월드맵) · &"done"
+var _wc_stage: StringName = &""
+var _wc_script: StringName = &""
+var _wc_then: StringName = &""
+var _ending_node: Control = null
 
 
 func _init() -> void:
@@ -1008,7 +1030,8 @@ func _place_player_at_arrival() -> void:
 	_player.place_at(at, -fwd)
 
 
-## 허브 변화(hub.state_props): visible_when(UnlockSpec) 충족 = 보임 — 충돌 함께(HubProps.set_subtree_enabled)
+## 허브 변화(hub.state_props): 보임 = (visible_when이 없거나 충족) ∧ (hidden_when이 없거나 미충족)(P5 — DATA_MODEL §8.2.2 v0.7.11) —
+## 충돌 함께(HubProps.set_subtree_enabled)
 func _apply_state_props() -> void:
 	_state_props = {}
 	if _world == null or _content == null:
@@ -1023,10 +1046,23 @@ func _apply_state_props() -> void:
 		if node == null:
 			_warn("state prop node missing", {"node": node_name})
 			continue
-		var spec: Dictionary = d.get("visible_when", {}) as Dictionary
-		var on: bool = UnlockEvaluator.evaluate_dict(spec, ctx).unlocked
+		var on: bool = state_prop_visible(d, ctx)
 		HubProps.set_subtree_enabled(node, on)
 		_state_props[node_name] = on
+
+
+## 허브 변화 하나의 보임(공개 보조 — 시험·진단): visible_when(없거나 null = 참) 충족 ∧ hidden_when(없거나 null = 거짓) 미충족.
+## 조건 꼴은 부팅 검증(WorldDefinition — WORLD_*)이 이미 보았다. 읽을 수 없는 조건 = UnlockEvaluator 빈 상태(미충족)
+static func state_prop_visible(prop: Dictionary, ctx: UnlockContext) -> bool:
+	var vis_spec: Variant = prop.get("visible_when", null)
+	var hid_spec: Variant = prop.get("hidden_when", null)
+	var shown: bool = true
+	if vis_spec is Dictionary:
+		shown = UnlockEvaluator.evaluate_dict(vis_spec as Dictionary, ctx).unlocked
+	var hidden: bool = false
+	if hid_spec is Dictionary:
+		hidden = UnlockEvaluator.evaluate_dict(hid_spec as Dictionary, ctx).unlocked
+	return shown and not hidden
 
 
 func _refresh_indicators() -> void:
@@ -1134,7 +1170,14 @@ func _start_entry_flow() -> void:
 	_entry_flow_done = true
 	var replay: StringName = StringName(String(_args.get("play_cutscene", "")))
 	if replay != &"":
-		play_cutscene(replay, &"world_intro")
+		var trigger: StringName = StringName(String(_args.get(ARG_CUTSCENE_TRIGGER, "")))
+		play_cutscene(replay, trigger if trigger != &"" else TRIGGER_WORLD_INTRO)
+		return
+	var wc: Variant = _args.get(ARG_WORLD_COMPLETE, null)
+	if wc is Dictionary:
+		if _services != null and _services.progression != null:
+			_services.progression.mark_world_entered(_world_id)   # 처음 왔어도 기록만(오프닝은 다시 보기로 — N-E1-05)
+		_begin_world_complete(wc as Dictionary)
 		return
 	if _services != null and _services.progression != null and _services.progression.mark_world_entered(_world_id):
 		_first_entry = true
@@ -1155,11 +1198,80 @@ func _after_intro() -> void:
 		_ui_host.show_controls_card()
 
 
-func _play_outro(mission_id: StringName) -> void:
+## 미션 완료 대사(outro_keys)를 열었으면 true(대사 없음·NPC 없음·대화 상자를 못 염 = false)
+func _play_outro(mission_id: StringName) -> bool:
 	var m: MissionDefinition = _world.find_mission(mission_id)
 	if m == null or m.outro_keys.is_empty() or get_npc(m.npc_id) == null:
+		return false
+	return _open_dialogue(m.npc_id, PackedStringArray(m.outro_keys), &"") != null
+
+
+# ------------------------------------------------------------------------------------------------ P5-E1 월드 완료 흐름(GM-8)
+## 월드 완료 흐름의 지금 단계(&"" 없음 · &"outro" 미션 대사 · &"cutscene" 완료 컷신 · &"after" 끝 화면·월드맵 차례 · &"done") — 시험·진단
+func get_world_complete_stage() -> StringName:
+	return _wc_stage
+
+
+## 지금 컷신을 그리는 오버레이(UIManager 모달 또는 이 허브가 그린 것 — 재생 중이 아니면 null) — 시험·진단(trigger = get_context())
+func get_cutscene_view() -> CutsceneOverlay:
+	return _cutscene_node if _cutscene_node != null and is_instance_valid(_cutscene_node) else null
+
+
+## 흐름 끝에 띄운 끝 화면(없으면 null) — 시험·진단
+func get_ending_screen() -> Control:
+	return _ending_node if _ending_node != null and is_instance_valid(_ending_node) else null
+
+
+## args.world_complete {script_id, then} → ① 미션 대사(outro_mission — 있으면) → ② 완료 컷신 → 끝
+func _begin_world_complete(spec: Dictionary) -> void:
+	_wc_script = StringName(String(spec.get("script_id", "")))
+	var then: StringName = StringName(String(spec.get("then", "")))
+	_wc_then = then if then == THEN_ENDING else THEN_WORLD_MAP
+	var outro: StringName = StringName(String(_args.get("outro_mission", "")))
+	if outro != &"":
+		_wc_stage = &"outro"
+		if _play_outro(outro):
+			return
+	_wc_play_cutscene()
+
+
+## ② trigger world_complete로 completion.cutscene(선언이 없으면 건너뛴다 — finale만 있는 월드). 훅이 없으면 HookHost 대체 카드
+func _wc_play_cutscene() -> void:
+	_wc_stage = &"cutscene"
+	if _wc_script != &"" and play_cutscene(_wc_script, TRIGGER_WORLD_COMPLETE):
 		return
-	_open_dialogue(m.npc_id, PackedStringArray(m.outro_keys), &"")
+	_wc_finish()
+
+
+## 허브 몫 끝 → 신호 → UI 호스트(탐험 HUD)가 있으면 끝 화면(finale) 또는 월드맵(T5). 없으면 허브에 머문다(F6·시험)
+func _wc_finish() -> void:
+	if _wc_stage == &"after" or _wc_stage == &"done":
+		return
+	_wc_stage = &"after"
+	world_complete_finished.emit(_world_id, _wc_then)
+	if _ui_host == null or not is_instance_valid(_ui_host):
+		_wc_stage = &"done"
+		return
+	if _wc_then == THEN_ENDING:
+		var node: Control = _ui_host.open_overlay(ENDING_SCREEN, {"world_id": _world_id})
+		if node != null and node.has_signal(&"closed"):
+			_ending_node = node
+			node.connect(&"closed", _on_ending_closed, CONNECT_ONE_SHOT)
+			return
+		_warn("ending screen could not be opened — going to the world map", {"world_id": String(_world_id)})
+	_wc_to_world_map()
+
+
+func _on_ending_closed() -> void:
+	_ending_node = null
+	_wc_to_world_map()
+
+
+## ④ 월드맵(GameManager T5 — 화면은 흐름 요청만, R-19)
+func _wc_to_world_map() -> void:
+	_wc_stage = &"done"
+	if _services != null and _services.game != null:
+		_services.game.open_world_map()
 
 
 func _open_dialogue(npc_id: StringName, keys: PackedStringArray, mission_id: StringName) -> DialogueBox:
@@ -1192,6 +1304,8 @@ func _on_dialogue_finished(skipped: bool, npc_id: StringName, mission_id: String
 	dialogue_finished.emit(npc_id, mission_id, skipped)
 	if mission_id != &"":
 		_open_mission_panel(npc_id)
+	elif _wc_stage == &"outro":
+		_wc_play_cutscene()                  # GM-8: 미션 대사 → 완료 컷신
 
 
 func _open_mission_panel(npc_id: StringName) -> void:
@@ -1225,6 +1339,9 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 			_ui_host.show_toast(STORY_REPLAY_KEY)
 	_refresh_indicators()
 	cutscene_ended.emit(script_id, skipped)
+	if _wc_stage == &"cutscene":
+		_wc_finish()                         # GM-8: 완료 컷신(건너뛰기·대체 카드·시간 초과 모두) → 끝 화면 또는 월드맵
+		return
 	_after_intro()
 
 

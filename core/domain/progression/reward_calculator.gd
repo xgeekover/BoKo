@@ -5,6 +5,7 @@ extends RefCounted
 ##   1 실패 → 0(음수 없음 — D-026, 실패 XP 없음 U-DM-08)          2 첫 성공 → first_clear + per_new_star × 새 별
 ##   3 재성공·새 별 → per_new_star × 새 별                        4 재성공·새 별 없음 → replay
 ##   5 미션 stage_ids 모두 처음 완료 → 미션 rewards(없으면 Core mission_complete) · 월드 completion 처음 충족 → world_complete
+##     + RewardGrant.world_completed = 그 world_id(P5-E1 — D-096 Q-S2: 같은 조건, 보상이 0이어도 — 월드 완료 흐름 GM-8이 읽는다)
 ##   6 업적 조건 새로 충족 → 업적 reward                           7 이미 가진 꾸미기는 다시 주지 않음(코인 환산 없음)
 ##   8 스테이지 coin 엔티티 — 저장에 없는 id만 stage_coin_value씩(엔티티당 평생 1회)
 ##   9 끈기 보너스 — 첫 성공 ∧ 이전 attempts ≥ 1(∧ completed = false) → persistence_bonus_xp, 스테이지당 1회(D-073)
@@ -84,6 +85,7 @@ static func calculate(input: RewardInput) -> RewardGrant:
 			_add(g, &"world", &"world", int(wr["coins"]), int(wr["xp"]))
 			_add_items(g, wr["items"], view)
 			after.worlds[String(world.module_id)] = _with(after.worlds.get(String(world.module_id), {}), "completed", true)
+			g.world_completed = world.module_id                         # (P5-E1 — D-096 Q-S2) 같은 조건 · 보상이 0이어도
 	# 규칙 6 — 업적(P4 = 모듈 정의분, Q-P4-10)
 	var deltas: Dictionary = success_stat_deltas(view, res)
 	var after_view := ProgressView.new(after)
