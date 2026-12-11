@@ -1,0 +1,445 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s08",
+  "mission_id": "space_adventure.m02",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s08.title",
+  "briefing_key": "space_adventure.stage.s08.briefing",
+  "success_key": "space_adventure.stage.s08.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_math",
+      "space_adventure.obj_variable_change"
+    ],
+    "concepts": [
+      "variables"
+    ],
+    "level": 4
+  },
+  "board": {
+    "size": [
+      12,
+      3
+    ],
+    "tiles": [
+      "____________",
+      "..........G.",
+      "____________"
+    ]
+  },
+  "entities": [
+    {
+      "id": "star_1",
+      "type": "gem",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "star_2",
+      "type": "gem",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "star_3",
+      "type": "gem",
+      "cell": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "star_4",
+      "type": "gem",
+      "cell": [
+        5,
+        1
+      ]
+    },
+    {
+      "id": "star_5",
+      "type": "gem",
+      "cell": [
+        7,
+        1
+      ]
+    },
+    {
+      "id": "star_6",
+      "type": "gem",
+      "cell": [
+        9,
+        1
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "collect_all",
+        "entity_type": "gem"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          10,
+          1
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_until",
+      "if",
+      "sense_item",
+      "if_else",
+      "function_define",
+      "function_call",
+      "variable_set",
+      "variable_change",
+      "op_add",
+      "op_subtract",
+      "value_number",
+      "value_variable",
+      "compare_equal",
+      "compare_less"
+    ],
+    "max_blocks": 11,
+    "preset_variables": [
+      {
+        "variable_id": "v1",
+        "label_key": "core.var.preset_b",
+        "initial": 0
+      }
+    ]
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 9,
+    "commands": 16
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s08.hint.1",
+      "highlight_cells": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s08.hint.2",
+      "highlight_blocks": [
+        "compare_equal",
+        "variable_change"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s08.hint.3",
+      "reveal_solution_prefix": 2
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 9,
+        "commands_executed": 16
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 12,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_b",
+            "initial": 0
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "compare_equal",
+              "left": {
+                "node_id": "n3",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              },
+              "right": {
+                "node_id": "n4",
+                "block_id": "value_number",
+                "params": {
+                  "value": 6
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n5",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n7",
+                  "block_id": "sense_item"
+                },
+                "then": [
+                  {
+                    "node_id": "n8",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n9",
+                    "block_id": "variable_change",
+                    "params": {
+                      "variable_id": "v1"
+                    },
+                    "value": {
+                      "node_id": "n10",
+                      "block_id": "value_number",
+                      "params": {
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "node_id": "n11",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "개수 = 6 될 때까지 걷고 줍고 세기"
+    },
+    {
+      "solution_id": "less_than",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 9,
+        "commands_executed": 16
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 12,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_b",
+            "initial": 0
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "compare_less",
+              "left": {
+                "node_id": "n3",
+                "block_id": "value_number",
+                "params": {
+                  "value": 5
+                }
+              },
+              "right": {
+                "node_id": "n4",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n5",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n7",
+                  "block_id": "sense_item"
+                },
+                "then": [
+                  {
+                    "node_id": "n8",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n9",
+                    "block_id": "variable_change",
+                    "params": {
+                      "variable_id": "v1"
+                    },
+                    "value": {
+                      "node_id": "n10",
+                      "block_id": "value_number",
+                      "params": {
+                        "value": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "node_id": "n11",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "같은 문제의 다른 말투: 5 < 개수 될 때까지"
+    },
+    {
+      "solution_id": "fail_no_count",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_b",
+            "initial": 0
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "compare_equal",
+              "left": {
+                "node_id": "n3",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              },
+              "right": {
+                "node_id": "n4",
+                "block_id": "value_number",
+                "params": {
+                  "value": 6
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n5",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n7",
+                  "block_id": "sense_item"
+                },
+                "then": [
+                  {
+                    "node_id": "n8",
+                    "block_id": "interact"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "node_id": "n9",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "세지 않아 반복이 끝나지 않고 길 끝에서 떨어짐"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 50
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null,
+    "fog_radius": 2
+  },
+  "tutorial": null
+}

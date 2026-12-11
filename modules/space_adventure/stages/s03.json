@@ -1,0 +1,372 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s03",
+  "mission_id": "space_adventure.m01",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s03.title",
+  "briefing_key": "space_adventure.stage.s03.briefing",
+  "success_key": "space_adventure.stage.s03.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_func_call",
+      "space_adventure.obj_func_define"
+    ],
+    "concepts": [
+      "functions"
+    ],
+    "level": 4
+  },
+  "board": {
+    "size": [
+      6,
+      8
+    ],
+    "tiles": [
+      "____..",
+      "____._",
+      "____..",
+      "____._",
+      "____..",
+      "____._",
+      "......",
+      "__._._"
+    ]
+  },
+  "entities": [
+    {
+      "id": "sail_1",
+      "type": "device",
+      "cell": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": "sail_2",
+      "type": "device",
+      "cell": [
+        4,
+        7
+      ]
+    },
+    {
+      "id": "sail_3",
+      "type": "device",
+      "cell": [
+        5,
+        4
+      ]
+    },
+    {
+      "id": "sail_4",
+      "type": "device",
+      "cell": [
+        5,
+        2
+      ]
+    },
+    {
+      "id": "sail_5",
+      "type": "device",
+      "cell": [
+        5,
+        0
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        6
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "function_define",
+      "function_call"
+    ],
+    "max_blocks": 14
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 12,
+    "commands": 36
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s03.hint.1",
+      "highlight_cells": [
+        [
+          2,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          0
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s03.hint.2",
+      "highlight_blocks": [
+        "function_define",
+        "function_call"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s03.hint.3",
+      "reveal_solution_prefix": 2
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 12,
+        "commands_executed": 36
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 13,
+        "variables": [],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n4",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n5",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_backward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n8",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 2
+            },
+            "body": [
+              {
+                "node_id": "n9",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              }
+            ]
+          },
+          {
+            "node_id": "n10",
+            "block_id": "turn_left"
+          },
+          {
+            "node_id": "n11",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 3
+            },
+            "body": [
+              {
+                "node_id": "n12",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "돛 하나 펴기 = 함수, 반복 둘에서 부르기"
+    },
+    {
+      "solution_id": "fail_turn_right",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 13,
+        "variables": [],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n4",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n5",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_backward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n8",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 2
+            },
+            "body": [
+              {
+                "node_id": "n9",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              }
+            ]
+          },
+          {
+            "node_id": "n10",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n11",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 3
+            },
+            "body": [
+              {
+                "node_id": "n12",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "모퉁이에서 오른쪽으로 돎"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 108
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

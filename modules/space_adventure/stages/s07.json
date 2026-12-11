@@ -1,0 +1,280 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s07",
+  "mission_id": "space_adventure.m02",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s07.title",
+  "briefing_key": "space_adventure.stage.s07.briefing",
+  "success_key": "space_adventure.stage.s07.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_variable_change",
+      "space_adventure.obj_math"
+    ],
+    "concepts": [
+      "variables"
+    ],
+    "level": 4
+  },
+  "board": {
+    "size": [
+      9,
+      7
+    ],
+    "tiles": [
+      "__......_",
+      "__.____._",
+      "__._G._._",
+      "__.__._._",
+      "__...._._",
+      "_______._",
+      "........."
+    ]
+  },
+  "entities": [],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        6
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          4,
+          2
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "function_define",
+      "function_call",
+      "variable_set",
+      "op_subtract",
+      "value_number",
+      "value_variable"
+    ],
+    "max_blocks": 10
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 8,
+    "commands": 35
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s07.hint.1",
+      "highlight_cells": [
+        [
+          7,
+          6
+        ],
+        [
+          7,
+          0
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s07.hint.2",
+      "highlight_blocks": [
+        "op_subtract"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s07.hint.3",
+      "reveal_solution_prefix": 1
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 8,
+        "commands_executed": 35
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 11,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_a",
+            "initial": 0
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "variable_set",
+            "params": {
+              "variable_id": "v1"
+            },
+            "value": {
+              "node_id": "n2",
+              "block_id": "value_number",
+              "params": {
+                "value": 7
+              }
+            }
+          },
+          {
+            "node_id": "n3",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 7
+            },
+            "body": [
+              {
+                "node_id": "n4",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": {
+                    "node_id": "n5",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "turn_left"
+              },
+              {
+                "node_id": "n7",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n8",
+                  "block_id": "op_subtract",
+                  "left": {
+                    "node_id": "n9",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n10",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "칸 수 ← 7, 꺾을 때마다 칸 수 ← 칸 수 − 1"
+    },
+    {
+      "solution_id": "fail_no_shrink",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_a",
+            "initial": 0
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "variable_set",
+            "params": {
+              "variable_id": "v1"
+            },
+            "value": {
+              "node_id": "n2",
+              "block_id": "value_number",
+              "params": {
+                "value": 7
+              }
+            }
+          },
+          {
+            "node_id": "n3",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 7
+            },
+            "body": [
+              {
+                "node_id": "n4",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": {
+                    "node_id": "n5",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "칸 수를 줄이지 않음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 105
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

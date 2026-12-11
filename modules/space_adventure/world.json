@@ -1,0 +1,560 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "space_adventure",
+  "tagline_key": "space_adventure.world.tagline",
+  "map": {
+    "order": 4,
+    "map_anchor": "island_4",
+    "icon": "assets/ui/world_icon.png"
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": [
+      {
+        "type": "stage_completed",
+        "stage_id": "mystery_forest.s09"
+      }
+    ]
+  },
+  "completion": {
+    "type": "all_stages",
+    "cutscene": "ending",
+    "finale": true
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#3B3F9E",
+      "sky_bottom": "#8A7BE0",
+      "tile_top": "#D3DCEB",
+      "tile_side": "#7A86A8",
+      "accent": "#4DF0FF",
+      "fog": "#5A5FB8"
+    },
+    "tile_style": "space",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": "MissionBoard",
+    "presentation_hook": null,
+    "intro_cutscene": null,
+    "state_props": [
+      {
+        "node": "SignalLightsOff",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m01"
+            }
+          ]
+        }
+      },
+      {
+        "node": "SignalLightsOn",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m01"
+            }
+          ]
+        }
+      },
+      {
+        "node": "ConstStar1",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m01"
+            }
+          ]
+        },
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m02"
+            }
+          ]
+        }
+      },
+      {
+        "node": "ConstStar2",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m02"
+            }
+          ]
+        },
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m03"
+            }
+          ]
+        }
+      },
+      {
+        "node": "ConstStar3",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m03"
+            }
+          ]
+        },
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m04"
+            }
+          ]
+        }
+      },
+      {
+        "node": "ConstStar4",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m04"
+            }
+          ]
+        }
+      },
+      {
+        "node": "StarshipBroken",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m03"
+            }
+          ]
+        }
+      },
+      {
+        "node": "StarshipFixed",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "space_adventure.m03"
+            }
+          ]
+        }
+      }
+    ],
+    "props": [
+      {
+        "marker": "IslandGround",
+        "asset": "core.mesh.island_hub",
+        "variant": "0/21",
+        "collide": true
+      },
+      {
+        "marker": "LandingDeck",
+        "asset": "core.mesh.space_deck_panel",
+        "variant": "0/5",
+        "collide": true
+      },
+      {
+        "marker": "ObservatoryDeck",
+        "asset": "core.mesh.space_deck_panel",
+        "variant": "0/3.5",
+        "collide": true
+      },
+      {
+        "marker": "ClassDeck",
+        "asset": "core.mesh.space_deck_panel",
+        "variant": "0/3",
+        "collide": true
+      },
+      {
+        "marker": "DockDeck",
+        "asset": "core.mesh.space_deck_panel",
+        "variant": "0/3",
+        "collide": true
+      },
+      {
+        "marker": "MissionBoard",
+        "asset": "core.mesh.mission_board",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "WindRoadGate",
+        "asset": "core.mesh.wind_gate",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "Telescope",
+        "asset": "core.mesh.space_telescope",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "Antenna",
+        "asset": "core.mesh.space_antenna",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "ConstStar1",
+        "asset": "core.mesh.space_constellation",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "ConstStar2",
+        "asset": "core.mesh.space_constellation",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "ConstStar3",
+        "asset": "core.mesh.space_constellation",
+        "variant": "2",
+        "collide": false
+      },
+      {
+        "marker": "ConstStar4",
+        "asset": "core.mesh.space_constellation",
+        "variant": "3",
+        "collide": false
+      },
+      {
+        "marker": "TrainingRings",
+        "asset": "core.mesh.space_training_ring",
+        "variant": "0/1.6",
+        "collide": true
+      },
+      {
+        "marker": "SignalLightsOff",
+        "asset": "core.mesh.space_signal_light",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "SignalLightsOn",
+        "asset": "core.mesh.space_signal_light",
+        "variant": "1",
+        "collide": true
+      },
+      {
+        "marker": "Blackboard",
+        "asset": "core.mesh.space_blackboard",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "StarshipBroken",
+        "asset": "core.mesh.space_starship",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "StarshipFixed",
+        "asset": "core.mesh.space_starship",
+        "variant": "1",
+        "collide": true
+      },
+      {
+        "marker": "NestCloud",
+        "asset": "core.mesh.cloud",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "PlanetOrbs",
+        "asset": "core.mesh.space_planet_orb",
+        "variant": "1/1.2",
+        "collide": false
+      },
+      {
+        "marker": "Stardust",
+        "asset": "core.fx.stardust",
+        "variant": null,
+        "collide": false
+      },
+      {
+        "marker": "MoonRocks",
+        "asset": "core.mesh.rock_small",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "SkyClouds",
+        "asset": "core.mesh.cloud",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "FarIslands",
+        "asset": "core.mesh.island_chunk",
+        "variant": "1",
+        "collide": false
+      }
+    ]
+  },
+  "npcs": [
+    {
+      "npc_id": "space_adventure.npc_nova",
+      "name_key": "space_adventure.npc.npc_nova.name",
+      "rig": "core.rig.npc_cone",
+      "appearance": {
+        "body_color": "#5B7BE8",
+        "accessory": "core.mesh.acc_round_helmet"
+      },
+      "hub_anchor": "NpcNova",
+      "idle_line_keys": [
+        "space_adventure.npc.npc_nova.idle.1",
+        "space_adventure.npc.npc_nova.idle.2"
+      ]
+    },
+    {
+      "npc_id": "space_adventure.npc_sem",
+      "name_key": "space_adventure.npc.npc_sem.name",
+      "rig": "core.rig.npc_box",
+      "appearance": {
+        "body_color": "#F2B33D",
+        "accessory": "core.mesh.acc_number_screen"
+      },
+      "hub_anchor": "NpcSem",
+      "idle_line_keys": [
+        "space_adventure.npc.npc_sem.idle.1",
+        "space_adventure.npc.npc_sem.idle.2"
+      ]
+    },
+    {
+      "npc_id": "space_adventure.npc_tangly",
+      "name_key": "core.npc.tangly.name",
+      "rig": "core.rig.tangly",
+      "appearance": {
+        "body_color": "#F4F1FF",
+        "accessory": null
+      },
+      "hub_anchor": "NpcTangly",
+      "idle_line_keys": [
+        "space_adventure.npc.npc_tangly.idle.1"
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "space_adventure.m01",
+      "npc_id": "space_adventure.npc_nova",
+      "title_key": "space_adventure.mission.m01.title",
+      "intro_keys": [
+        "space_adventure.mission.m01.intro.1",
+        "space_adventure.mission.m01.intro.2",
+        "space_adventure.mission.m01.intro.3"
+      ],
+      "outro_keys": [
+        "space_adventure.mission.m01.outro.1"
+      ],
+      "stage_ids": [
+        "space_adventure.s01",
+        "space_adventure.s02",
+        "space_adventure.s03",
+        "space_adventure.s04"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    },
+    {
+      "mission_id": "space_adventure.m02",
+      "npc_id": "space_adventure.npc_sem",
+      "title_key": "space_adventure.mission.m02.title",
+      "intro_keys": [
+        "space_adventure.mission.m02.intro.1",
+        "space_adventure.mission.m02.intro.2",
+        "space_adventure.mission.m02.intro.3"
+      ],
+      "outro_keys": [
+        "space_adventure.mission.m02.outro.1"
+      ],
+      "stage_ids": [
+        "space_adventure.s05",
+        "space_adventure.s06",
+        "space_adventure.s07",
+        "space_adventure.s08"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    },
+    {
+      "mission_id": "space_adventure.m03",
+      "npc_id": "space_adventure.npc_nova",
+      "title_key": "space_adventure.mission.m03.title",
+      "intro_keys": [
+        "space_adventure.mission.m03.intro.1",
+        "space_adventure.mission.m03.intro.2"
+      ],
+      "outro_keys": [
+        "space_adventure.mission.m03.outro.1"
+      ],
+      "stage_ids": [
+        "space_adventure.s09",
+        "space_adventure.s10",
+        "space_adventure.s11"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    },
+    {
+      "mission_id": "space_adventure.m04",
+      "npc_id": "space_adventure.npc_tangly",
+      "title_key": "space_adventure.mission.m04.title",
+      "intro_keys": [
+        "space_adventure.mission.m04.intro.1",
+        "space_adventure.mission.m04.intro.2"
+      ],
+      "outro_keys": [
+        "space_adventure.mission.m04.outro.1"
+      ],
+      "stage_ids": [
+        "space_adventure.s12"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 50,
+        "xp": 60,
+        "items": [
+          "core.cos_acc_tangly"
+        ]
+      }
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "space_adventure.obj_func_call",
+      "category": "functions",
+      "level": 4,
+      "title_key": "space_adventure.obj.obj_func_call.title",
+      "description_key": "space_adventure.obj.obj_func_call.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_func_define",
+      "category": "functions",
+      "level": 4,
+      "title_key": "space_adventure.obj.obj_func_define.title",
+      "description_key": "space_adventure.obj.obj_func_define.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_variable",
+      "category": "variables",
+      "level": 4,
+      "title_key": "space_adventure.obj.obj_variable.title",
+      "description_key": "space_adventure.obj.obj_variable.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_variable_change",
+      "category": "variables",
+      "level": 4,
+      "title_key": "space_adventure.obj.obj_variable_change.title",
+      "description_key": "space_adventure.obj.obj_variable_change.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_math",
+      "category": "variables",
+      "level": 4,
+      "title_key": "space_adventure.obj.obj_math.title",
+      "description_key": "space_adventure.obj.obj_math.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_problem",
+      "category": "problem_solving",
+      "level": 5,
+      "title_key": "space_adventure.obj.obj_problem.title",
+      "description_key": "space_adventure.obj.obj_problem.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_logic",
+      "category": "problem_solving",
+      "level": 5,
+      "title_key": "space_adventure.obj.obj_logic.title",
+      "description_key": "space_adventure.obj.obj_logic.desc"
+    },
+    {
+      "objective_id": "space_adventure.obj_reuse",
+      "category": "problem_solving",
+      "level": 5,
+      "title_key": "space_adventure.obj.obj_reuse.title",
+      "description_key": "space_adventure.obj.obj_reuse.desc"
+    }
+  ],
+  "achievements": [
+    {
+      "achievement_id": "space_adventure.ach_world_complete",
+      "name_key": "space_adventure.ach.world_complete.name",
+      "description_key": "space_adventure.ach.world_complete.desc",
+      "icon": "assets/ui/ach_world_complete.png",
+      "hidden": false,
+      "condition": {
+        "type": "world_completed",
+        "world_id": "space_adventure"
+      },
+      "reward": null
+    }
+  ],
+  "cosmetics": [
+    {
+      "cosmetic_id": "space_adventure.cos_hat_bubble",
+      "slot": "hat",
+      "name_key": "space_adventure.cos.hat_bubble.name",
+      "icon": "assets/ui/cos_hat_bubble.png",
+      "visual": {
+        "kind": "procedural",
+        "key": "core.mesh.hat_bubble",
+        "color": null
+      },
+      "price_coins": null,
+      "unlock": null,
+      "source": "reward"
+    }
+  ],
+  "rewards": {
+    "world_complete": {
+      "coins": 100,
+      "xp": 150,
+      "items": [
+        "space_adventure.cos_hat_bubble"
+      ]
+    }
+  }
+}
