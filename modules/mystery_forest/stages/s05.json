@@ -1,0 +1,500 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "mystery_forest.s05",
+  "mission_id": "mystery_forest.m02",
+  "kind": "normal",
+  "title_key": "mystery_forest.stage.s05.title",
+  "briefing_key": "mystery_forest.stage.s05.briefing",
+  "success_key": "mystery_forest.stage.s05.success",
+  "learning": {
+    "objectives": [
+      "mystery_forest.obj_choose",
+      "mystery_forest.obj_if_else",
+      "mystery_forest.obj_sense_blocked"
+    ],
+    "concepts": [
+      "conditionals"
+    ],
+    "level": 3
+  },
+  "board": {
+    "size": [
+      7,
+      7
+    ],
+    "tiles": [
+      "_____._",
+      "..~....",
+      "._____.",
+      "._____.",
+      ".__G__.",
+      "...._..",
+      "______."
+    ]
+  },
+  "entities": [
+    {
+      "id": "door_1",
+      "type": "door",
+      "cell": [
+        6,
+        4
+      ]
+    },
+    {
+      "id": "door_side",
+      "type": "door",
+      "cell": [
+        5,
+        5
+      ]
+    },
+    {
+      "id": "door_nook",
+      "type": "door",
+      "cell": [
+        5,
+        0
+      ]
+    },
+    {
+      "id": "switch_1",
+      "type": "switch",
+      "cell": [
+        4,
+        1
+      ],
+      "state": "on",
+      "params": {
+        "links": [
+          "bridge_1"
+        ]
+      }
+    },
+    {
+      "id": "bridge_1",
+      "type": "bridge",
+      "cell": [
+        2,
+        1
+      ],
+      "state": "extended",
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "door_2",
+      "type": "door",
+      "cell": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": "door_3",
+      "type": "door",
+      "cell": [
+        2,
+        5
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        6,
+        6
+      ],
+      "facing": "N"
+    },
+    "inventory": {
+      "key": 3
+    },
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          3,
+          4
+        ],
+        "label_key": "mystery_forest.stage.s05.goal.flag_keep_bridge"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_until",
+      "sense_goal",
+      "if",
+      "sense_blocked",
+      "sense_item",
+      "if_else"
+    ],
+    "max_blocks": 11,
+    "block_limits": {
+      "interact": 1,
+      "repeat_until": 1
+    }
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 9,
+    "commands": 30
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "mystery_forest.stage.s05.hint.1",
+      "highlight_cells": [
+        [
+          4,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "for_failure_codes": [
+        "fell_water",
+        "endless_loop"
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "mystery_forest.stage.s05.hint.2",
+      "highlight_blocks": [
+        "if",
+        "sense_blocked",
+        "interact",
+        "turn_left"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "mystery_forest.stage.s05.hint.3",
+      "reveal_solution_prefix": 4
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 9,
+        "commands_executed": 30
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n6",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n7",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n8",
+                    "block_id": "turn_left"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n9",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "막혔으면 먼저 손(문 열기), 그래도 막혔으면 왼쪽, 아니면 앞으로 — 두 조건을 차례로"
+    },
+    {
+      "solution_id": "two_ifs",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 9,
+        "commands_executed": 30
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n6",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n7",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n8",
+                    "block_id": "turn_left"
+                  }
+                ]
+              },
+              {
+                "node_id": "n9",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "만약 둘을 차례로 — 같은 블록 수"
+    },
+    {
+      "solution_id": "fail_turn_only",
+      "expect": {
+        "success": false,
+        "failure_code": "endless_loop"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "turn_left"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "손 없이 돌기만 — 첫 문 앞에서 돌다가 맴돈다"
+    },
+    {
+      "solution_id": "fail_hand_and_turn",
+      "expect": {
+        "success": false,
+        "failure_code": "endless_loop"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n5",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n6",
+                    "block_id": "turn_left"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n7",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "막히면 손 쓰고 바로 왼쪽 — 옆문까지 열어 열쇠가 모자란다"
+    },
+    {
+      "solution_id": "fail_hand_everywhere",
+      "expect": {
+        "success": false,
+        "failure_code": "endless_loop"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n4",
+                "block_id": "if_else",
+                "condition": {
+                  "node_id": "n5",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "turn_left"
+                  }
+                ],
+                "else": [
+                  {
+                    "node_id": "n7",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "note": "아무 데서나 손 — 스위치를 눌러 다리가 접히고, 물 앞에서 되돌아 맴돈다"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 90
+  },
+  "presentation": {
+    "camera_preset": "top_down",
+    "backdrop_scene": null,
+    "music": null,
+    "fog_radius": 2,
+    "fog_reveal": [
+      "switch_1",
+      "bridge_1"
+    ]
+  },
+  "tutorial": null
+}

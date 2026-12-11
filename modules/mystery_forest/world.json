@@ -1,0 +1,667 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "mystery_forest",
+  "tagline_key": "mystery_forest.world.tagline",
+  "map": {
+    "order": 3,
+    "map_anchor": "island_3",
+    "icon": "assets/ui/world_icon.png"
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": [
+      {
+        "type": "stage_completed",
+        "stage_id": "robo_factory.s09"
+      }
+    ]
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#7B6FD6",
+      "sky_bottom": "#F6C6E0",
+      "tile_top": "#5DB88A",
+      "tile_side": "#7A5C8C",
+      "accent": "#FFE66D",
+      "fog": "#DCD3F7"
+    },
+    "tile_style": "forest",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": "MissionBoard",
+    "presentation_hook": null,
+    "intro_cutscene": null,
+    "state_props": [
+      {
+        "node": "FogTwins",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m01"
+            }
+          ]
+        }
+      },
+      {
+        "node": "LanternPondOff",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m01"
+            }
+          ]
+        }
+      },
+      {
+        "node": "LanternPondOn",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m01"
+            }
+          ]
+        }
+      },
+      {
+        "node": "FogTurtle",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m02"
+            }
+          ]
+        }
+      },
+      {
+        "node": "LanternForkOff",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m02"
+            }
+          ]
+        }
+      },
+      {
+        "node": "LanternForkOn",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m02"
+            }
+          ]
+        }
+      },
+      {
+        "node": "LanternTurtleOff",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m03"
+            }
+          ]
+        }
+      },
+      {
+        "node": "LanternTurtleOn",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m03"
+            }
+          ]
+        }
+      },
+      {
+        "node": "FogWindRoad",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "mystery_forest.s09"
+            }
+          ]
+        }
+      },
+      {
+        "node": "WindRoadRibbon",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "mystery_forest.s09"
+            }
+          ]
+        }
+      },
+      {
+        "node": "TurtleFireflies",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m04"
+            }
+          ]
+        }
+      }
+    ],
+    "props": [
+      {
+        "marker": "IslandGround",
+        "asset": "core.mesh.island_hub",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "Hills",
+        "asset": "core.mesh.hill",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "LandingPlaza",
+        "asset": "core.mesh.plaza",
+        "variant": "0/5.5",
+        "collide": false
+      },
+      {
+        "marker": "Pond",
+        "asset": "core.mesh.pond",
+        "variant": "0/2.6",
+        "collide": false
+      },
+      {
+        "marker": "MissionBoard",
+        "asset": "core.mesh.mission_board",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "WindRoadGate",
+        "asset": "core.mesh.wind_gate",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "WindRoadRibbon",
+        "asset": "core.mesh.wind_ribbon",
+        "variant": "0/14",
+        "collide": false
+      },
+      {
+        "marker": "WindRoadRibbon",
+        "asset": "core.fx.sparkle",
+        "variant": null,
+        "collide": false
+      },
+      {
+        "marker": "GiantMushroomRound",
+        "asset": "core.mesh.forest_mushroom_giant",
+        "variant": "0/3.2",
+        "collide": true
+      },
+      {
+        "marker": "GiantMushroomFlat",
+        "asset": "core.mesh.forest_mushroom_giant",
+        "variant": "1/2.6",
+        "collide": true
+      },
+      {
+        "marker": "GiantMushroomTilted",
+        "asset": "core.mesh.forest_mushroom_giant",
+        "variant": "2/2.2",
+        "collide": true
+      },
+      {
+        "marker": "MushroomClustersA",
+        "asset": "core.mesh.forest_mushroom_cluster",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "MushroomClustersB",
+        "asset": "core.mesh.forest_mushroom_cluster",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "MushroomClustersC",
+        "asset": "core.mesh.forest_mushroom_cluster",
+        "variant": "2",
+        "collide": false
+      },
+      {
+        "marker": "PondFireflies",
+        "asset": "core.fx.fireflies",
+        "variant": null,
+        "collide": false
+      },
+      {
+        "marker": "LanternPondOff",
+        "asset": "core.mesh.forest_firefly_lantern",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "LanternPondOn",
+        "asset": "core.mesh.forest_firefly_lantern",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "Signpost",
+        "asset": "core.mesh.forest_signpost",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "ForkArch",
+        "asset": "core.mesh.forest_vine_arch",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "LanternForkOff",
+        "asset": "core.mesh.forest_firefly_lantern",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "LanternForkOn",
+        "asset": "core.mesh.forest_firefly_lantern",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "FogTwins",
+        "asset": "core.mesh.forest_fog_bank",
+        "variant": "0/5.5",
+        "collide": true
+      },
+      {
+        "marker": "TurtleRock",
+        "asset": "core.mesh.forest_turtle_rock",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "LanternTurtleOff",
+        "asset": "core.mesh.forest_firefly_lantern",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "LanternTurtleOn",
+        "asset": "core.mesh.forest_firefly_lantern",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "TurtleFireflies",
+        "asset": "core.fx.fireflies",
+        "variant": null,
+        "collide": false
+      },
+      {
+        "marker": "FogTurtle",
+        "asset": "core.mesh.forest_fog_bank",
+        "variant": "1/6",
+        "collide": true
+      },
+      {
+        "marker": "GateArch",
+        "asset": "core.mesh.forest_vine_arch",
+        "variant": "0",
+        "collide": true
+      },
+      {
+        "marker": "FogWindRoad",
+        "asset": "core.mesh.forest_fog_bank",
+        "variant": "2/5",
+        "collide": true
+      },
+      {
+        "marker": "LogLong",
+        "asset": "core.mesh.forest_log",
+        "variant": "0/4",
+        "collide": true
+      },
+      {
+        "marker": "LogMid",
+        "asset": "core.mesh.forest_log",
+        "variant": "0/3.5",
+        "collide": true
+      },
+      {
+        "marker": "LogShort",
+        "asset": "core.mesh.forest_log",
+        "variant": "0/2.5",
+        "collide": true
+      },
+      {
+        "marker": "TreesPine",
+        "asset": "core.mesh.tree_pine",
+        "variant": "1",
+        "collide": true
+      },
+      {
+        "marker": "TreesRound",
+        "asset": "core.mesh.tree_round",
+        "variant": "2",
+        "collide": true
+      },
+      {
+        "marker": "RocksLarge",
+        "asset": "core.mesh.rock_large",
+        "variant": "1",
+        "collide": true
+      },
+      {
+        "marker": "RocksSmall",
+        "asset": "core.mesh.rock_small",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "GroundCover",
+        "asset": "core.mesh.ground_cover",
+        "variant": "0/3.6",
+        "collide": false
+      },
+      {
+        "marker": "GroundCoverSmall",
+        "asset": "core.mesh.ground_cover",
+        "variant": "1/2.4",
+        "collide": false
+      },
+      {
+        "marker": "Flowers",
+        "asset": "core.mesh.flower",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "SkyClouds",
+        "asset": "core.mesh.cloud",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "FarIslands",
+        "asset": "core.mesh.island_chunk",
+        "variant": "1",
+        "collide": false
+      }
+    ]
+  },
+  "npcs": [
+    {
+      "npc_id": "mystery_forest.npc_bandi",
+      "name_key": "mystery_forest.npc.npc_bandi.name",
+      "rig": "core.rig.npc_sphere",
+      "appearance": {
+        "body_color": "#FFE98A",
+        "accessory": "core.mesh.acc_leaf_wings"
+      },
+      "hub_anchor": "NpcBandi",
+      "idle_line_keys": [
+        "mystery_forest.npc.npc_bandi.idle.1",
+        "mystery_forest.npc.npc_bandi.idle.2"
+      ]
+    },
+    {
+      "npc_id": "mystery_forest.npc_pori",
+      "name_key": "mystery_forest.npc.npc_pori.name",
+      "rig": "core.rig.npc_basic",
+      "appearance": {
+        "body_color": "#F7A1C0",
+        "accessory": "core.mesh.acc_mushroom_cap"
+      },
+      "hub_anchor": "NpcPori",
+      "idle_line_keys": [
+        "mystery_forest.npc.npc_pori.idle.1",
+        "mystery_forest.npc.npc_pori.idle.2"
+      ]
+    },
+    {
+      "npc_id": "mystery_forest.npc_sori",
+      "name_key": "mystery_forest.npc.npc_sori.name",
+      "rig": "core.rig.npc_basic",
+      "appearance": {
+        "body_color": "#A8C4F5",
+        "accessory": "core.mesh.acc_mushroom_cap"
+      },
+      "hub_anchor": "NpcSori",
+      "idle_line_keys": [
+        "mystery_forest.npc.npc_sori.idle.1",
+        "mystery_forest.npc.npc_sori.idle.2"
+      ]
+    },
+    {
+      "npc_id": "mystery_forest.npc_moss",
+      "name_key": "mystery_forest.npc.npc_moss.name",
+      "rig": "core.rig.npc_turtle",
+      "appearance": {
+        "body_color": "#7FAF6A",
+        "accessory": null
+      },
+      "hub_anchor": "NpcMoss",
+      "idle_line_keys": [
+        "mystery_forest.npc.npc_moss.idle.1",
+        "mystery_forest.npc.npc_moss.idle.2"
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "mystery_forest.m01",
+      "npc_id": "mystery_forest.npc_bandi",
+      "title_key": "mystery_forest.mission.m01.title",
+      "intro_keys": [
+        "mystery_forest.mission.m01.intro.1",
+        "mystery_forest.mission.m01.intro.2",
+        "mystery_forest.mission.m01.intro.3"
+      ],
+      "outro_keys": [
+        "mystery_forest.mission.m01.outro.1"
+      ],
+      "stage_ids": [
+        "mystery_forest.s01",
+        "mystery_forest.s02",
+        "mystery_forest.s03"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    },
+    {
+      "mission_id": "mystery_forest.m02",
+      "npc_id": "mystery_forest.npc_pori",
+      "title_key": "mystery_forest.mission.m02.title",
+      "intro_keys": [
+        "mystery_forest.mission.m02.intro.1",
+        "mystery_forest.mission.m02.intro.2"
+      ],
+      "outro_keys": [
+        "mystery_forest.mission.m02.outro.1"
+      ],
+      "stage_ids": [
+        "mystery_forest.s04",
+        "mystery_forest.s05",
+        "mystery_forest.s06"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    },
+    {
+      "mission_id": "mystery_forest.m03",
+      "npc_id": "mystery_forest.npc_moss",
+      "title_key": "mystery_forest.mission.m03.title",
+      "intro_keys": [
+        "mystery_forest.mission.m03.intro.1",
+        "mystery_forest.mission.m03.intro.2"
+      ],
+      "outro_keys": [
+        "mystery_forest.mission.m03.outro.1"
+      ],
+      "stage_ids": [
+        "mystery_forest.s07",
+        "mystery_forest.s08",
+        "mystery_forest.s09"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 20,
+        "xp": 30,
+        "items": []
+      }
+    },
+    {
+      "mission_id": "mystery_forest.m04",
+      "npc_id": "mystery_forest.npc_moss",
+      "title_key": "mystery_forest.mission.m04.title",
+      "intro_keys": [
+        "mystery_forest.mission.m04.intro.1",
+        "mystery_forest.mission.m04.intro.2"
+      ],
+      "outro_keys": [
+        "mystery_forest.mission.m04.outro.1"
+      ],
+      "stage_ids": [
+        "mystery_forest.s10"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 30,
+        "xp": 40,
+        "items": []
+      }
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "mystery_forest.obj_until",
+      "category": "loops",
+      "level": 2,
+      "title_key": "mystery_forest.obj.obj_until.title",
+      "description_key": "mystery_forest.obj.obj_until.desc"
+    },
+    {
+      "objective_id": "mystery_forest.obj_if",
+      "category": "conditionals",
+      "level": 3,
+      "title_key": "mystery_forest.obj.obj_if.title",
+      "description_key": "mystery_forest.obj.obj_if.desc"
+    },
+    {
+      "objective_id": "mystery_forest.obj_if_else",
+      "category": "conditionals",
+      "level": 3,
+      "title_key": "mystery_forest.obj.obj_if_else.title",
+      "description_key": "mystery_forest.obj.obj_if_else.desc"
+    },
+    {
+      "objective_id": "mystery_forest.obj_sense_blocked",
+      "category": "conditionals",
+      "level": 3,
+      "title_key": "mystery_forest.obj.obj_sense_blocked.title",
+      "description_key": "mystery_forest.obj.obj_sense_blocked.desc"
+    },
+    {
+      "objective_id": "mystery_forest.obj_sense_item",
+      "category": "conditionals",
+      "level": 3,
+      "title_key": "mystery_forest.obj.obj_sense_item.title",
+      "description_key": "mystery_forest.obj.obj_sense_item.desc"
+    },
+    {
+      "objective_id": "mystery_forest.obj_choose",
+      "category": "conditionals",
+      "level": 3,
+      "title_key": "mystery_forest.obj.obj_choose.title",
+      "description_key": "mystery_forest.obj.obj_choose.desc"
+    },
+    {
+      "objective_id": "mystery_forest.obj_challenge",
+      "category": "problem_solving",
+      "level": 5,
+      "title_key": "mystery_forest.obj.obj_challenge.title",
+      "description_key": "mystery_forest.obj.obj_challenge.desc"
+    }
+  ],
+  "achievements": [
+    {
+      "achievement_id": "mystery_forest.ach_world_complete",
+      "name_key": "mystery_forest.ach.world_complete.name",
+      "description_key": "mystery_forest.ach.world_complete.desc",
+      "icon": "assets/ui/ach_world_complete.png",
+      "hidden": false,
+      "condition": {
+        "type": "world_completed",
+        "world_id": "mystery_forest"
+      },
+      "reward": null
+    }
+  ],
+  "cosmetics": [
+    {
+      "cosmetic_id": "mystery_forest.cos_hat_mushroom",
+      "slot": "hat",
+      "name_key": "mystery_forest.cos.hat_mushroom.name",
+      "icon": "assets/ui/cos_hat_mushroom.png",
+      "visual": {
+        "kind": "procedural",
+        "key": "core.mesh.hat_mushroom",
+        "color": null,
+        "socket": null
+      },
+      "price_coins": null,
+      "unlock": null,
+      "source": "reward"
+    }
+  ],
+  "rewards": {
+    "world_complete": {
+      "coins": 100,
+      "xp": 150,
+      "items": [
+        "mystery_forest.cos_hat_mushroom"
+      ]
+    }
+  }
+}
