@@ -18,7 +18,7 @@ const BASE_MIN: String = "res://tests/fixtures/modules/manifest_cases/sky_garden
 const SAVE_S10: String = "res://tests/fixtures/saves/v1/p4_w1_through_s10.json"
 const MT150_ROOT: String = "user://test/mt150/"
 const W1_ENTRY: String = "res://modules/adventure_island/scenes/hub.tscn"
-const W2_ENTRY: String = "res://tests/fixtures/modules/p4_w2/robo_factory/scenes/hub.tscn"
+## (P5-T) W2 허브 경로는 상수가 아니라 레지스트리 entry_scene에서 읽는다(WorldManager.get_entry_scene_path — 견본 sample_w2 또는 실제 robo_factory)
 ## MT-180 기대 코드 집합(MODULE_SYSTEM §12.3 — R3-E1 원본)
 const MT180_CODES: Array[String] = ["SECURITY_SCENE_EXPRESSION", "SECURITY_SCENE_FORBIDDEN_TYPE", "SECURITY_SCENE_METHOD_TRACK",
 		"SECURITY_SCENE_PATH_ESCAPE"]
@@ -107,8 +107,10 @@ func test_quarantine_one_and_boot_to_main_menu() -> void:
 		if rec.is_registered():
 			loaded.append(String(rec.module_id))
 	loaded.sort()
-	assert_array(loaded).override_failure_message(str(s.modules.get_report().to_dict())).is_equal(
-			["adventure_island", "alpha_world", "beta_world"])
+	# (P5-T) 열거 — 실제 res://modules의 모든 모듈(P4 = W1 · P5 게이트 = 4 · G-3 리허설 = +1) + valid 둘
+	var want: Array = Array(TestModuleRoots.real_ids()) + Array(TestModuleRoots.root_ids(VALID_ROOT))
+	want.sort()
+	assert_array(loaded).override_failure_message(str(s.modules.get_report().to_dict())).is_equal(want)
 	assert_str(String(s.modules.get_record(&"sky_garden_min").report_status())).is_equal("quarantined")
 	assert_array(_record_codes(&"sky_garden_min")).contains(["REF_RESOURCE_NOT_FOUND"])
 	assert_bool(s.worlds.has_world(&"sky_garden_min")).is_false()
@@ -119,8 +121,10 @@ func test_quarantine_one_and_boot_to_main_menu() -> void:
 	var by_id: Dictionary = {}
 	for m: Variant in (doc as Dictionary).get("modules", []):
 		by_id[String((m as Dictionary).get("module_id", ""))] = String((m as Dictionary).get("status", ""))
-	assert_dict(by_id).is_equal({"adventure_island": "loaded", "alpha_world": "loaded", "beta_world": "loaded",
-			"sky_garden_min": "quarantined"})
+	var want_status: Dictionary = {"sky_garden_min": "quarantined"}
+	for id: Variant in want:
+		want_status[String(id)] = "loaded"
+	assert_dict(by_id).is_equal(want_status)
 
 
 ## @test-id MT-155
@@ -235,14 +239,18 @@ func test_entry_probe_rejections_return_to_world_map() -> void:
 # ================================================================================================ IT-MR
 
 ## @test-id IT-MR-01
-## 실제 res://modules(P4 = W1 하나 — 원형 그대로, "Phase 5부터 4개")로 부팅 → 메인 메뉴 → 월드맵(T5): 카드 수 = 등록 수, 순서 = map.order → module_id.
-## (보조) 루트를 더한 구성(W1 + 견본 W2 + valid 둘)에서 순서 규칙 — order 1: adventure_island·beta_world, order 2: alpha_world·robo_factory
+## 실제 res://modules로 부팅 → 메인 메뉴 → 월드맵(T5): 카드 수 = 등록 수, 순서 = map.order → module_id. (P5-T) 등록 = res://modules **열거**
+## (고정 목록 없음 — P4 = W1 하나, "Phase 5부터 4개", G-3 리허설 루트면 +1: 콘텐츠 병합 때 시험을 고치지 않는다 — G-1).
+## (보조) 루트를 더한 구성(W1 + 지금의 W2 + valid 둘 — module_filter로 그 넷만)에서 순서 규칙 — order 1: adventure_island·beta_world,
+## order 2: alpha_world·W2(견본 sample_w2 또는 실제 robo_factory — 둘 다 alpha_world 뒤)
 func test_boot_to_world_map_cards() -> void:
 	await _open([P4Shell.W1_ROOT])
 	var registered: Array[String] = []
 	for w: RegisteredWorld in _p.services().worlds.list_worlds():
 		registered.append(String(w.module_id))
-	assert_array(registered).is_equal(["adventure_island"])
+	assert_array(registered).override_failure_message(str(_p.services().modules.get_report().to_dict())) \
+			.contains_exactly_in_any_order(Array(TestModuleRoots.real_ids()))
+	assert_array(registered).contains(["adventure_island"])
 	assert_bool(await _p.to_world_map()).override_failure_message(str(_p.transitions)).is_true()
 	assert_array(_card_ids()).is_equal(registered)
 	assert_array(_screen_card_ids("IT-MR-01")).is_equal(registered)
@@ -252,12 +260,14 @@ func test_boot_to_world_map_cards() -> void:
 	_p = null
 	assert_array(errs).is_empty()
 	# 순서 규칙(여러 루트)
-	await _open([P4Shell.W1_ROOT, P4Shell.W2_ROOT, VALID_ROOT], {}, FileAccess.get_file_as_string(SAVE_S10))
+	var w2_id: String = String(P4Shell.w2())
+	await _open([P4Shell.W1_ROOT, P4Shell.W2_ROOT, VALID_ROOT], {"module_filter": ["adventure_island", w2_id, "alpha_world", "beta_world"]},
+			FileAccess.get_file_as_string(SAVE_S10))
 	var ordered: Array[String] = []
 	for w2: RegisteredWorld in _p.services().worlds.list_worlds():
 		ordered.append(String(w2.module_id))
 	assert_array(ordered).override_failure_message(str(_p.services().modules.get_report().to_dict())).is_equal(
-			["adventure_island", "beta_world", "alpha_world", "robo_factory"])
+			["adventure_island", "beta_world", "alpha_world", w2_id])
 	assert_bool(await _p.to_world_map()).is_true()
 	assert_array(_card_ids()).is_equal(ordered)
 	assert_array(_screen_card_ids("IT-MR-01 ordered")).is_equal(ordered)
@@ -265,12 +275,12 @@ func test_boot_to_world_map_cards() -> void:
 
 
 ## @test-id IT-MR-02
-## P4 변형 — 원형은 P5(부록 B-2: W1 ↔ W2 → 실제 W1 ↔ 견본 robo_factory, 해금 = 저장 견본 p4_w1_through_s10). W1 진입 → 허브 인스턴스·마커 확인 →
+## P4 변형 — 원형은 P5(부록 B-2: W1 ↔ W2 → 실제 W1 ↔ 견본 sample_w2 — 실제 robo_factory가 들어오면 저절로 원형(P5-T), 해금 = 저장 견본 p4_w1_through_s10). W1 진입 → 허브 인스턴스·마커 확인 →
 ## W2 진입: W1 entry_scene 경로 ResourceLoader.has_cached = false(B5-E6), ResourceManager world:adventure_island 범위 비어 있음
 func test_enter_world_loads_hub_then_releases() -> void:
 	await _open([P4Shell.W1_ROOT, P4Shell.W2_ROOT], {}, FileAccess.get_file_as_string(SAVE_S10))
 	var s: AppServices = _p.services()
-	assert_bool(s.world_manager.can_enter(P4Shell.W2)).override_failure_message(str(s.world_manager.check_enter(P4Shell.W2).to_dict())).is_true()
+	assert_bool(s.world_manager.can_enter(P4Shell.w2())).override_failure_message(str(s.world_manager.check_enter(P4Shell.w2()).to_dict())).is_true()
 	assert_bool(await _p.enter_world(P4Shell.W1)).override_failure_message(str(_p.transitions)).is_true()
 	var hub: WorldHubController = _p.hub()
 	var content: Node3D = hub.get_content()
@@ -286,9 +296,11 @@ func test_enter_world_loads_hub_then_releases() -> void:
 	assert_str(String(s.game.get_current_world_id())).is_equal(String(P4Shell.W1))
 	assert_dict(s.save.get_progress_view().get_last_location()).contains_key_value("world_id", "adventure_island")   # GM-5
 	# → 월드맵 → W2
-	assert_bool(await _p.enter_world(P4Shell.W2)).override_failure_message(str(_p.transitions)).is_true()
+	var w2_entry: String = s.world_manager.get_entry_scene_path(P4Shell.w2())   # 레지스트리 entry_scene(P5-T — 상수 경로 아님)
+	assert_str(w2_entry).ends_with("/scenes/hub.tscn")
+	assert_bool(await _p.enter_world(P4Shell.w2())).override_failure_message(str(_p.transitions)).is_true()
 	await _p.sh.frames(3)
-	assert_str(_p.hub().get_content().scene_file_path).is_equal(W2_ENTRY)
+	assert_str(_p.hub().get_content().scene_file_path).is_equal(w2_entry)
 	assert_bool(is_instance_valid(hub)).is_false()
 	assert_array(Array(s.assets.list_scope(AssetLoaderPort.world_scope(P4Shell.W1)))).is_empty()
 	assert_bool(ResourceLoader.has_cached(W1_ENTRY)).override_failure_message("W1 hub scene still cached after entering W2").is_false()
@@ -305,7 +317,7 @@ func test_world_round_trips_stable() -> void:
 	var mem: Array[int] = []
 	var orphans0: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	for rnd: int in range(10):
-		assert_bool(await _p.enter_world(P4Shell.W2)).override_failure_message("round %d W2 %s" % [rnd, _p.transitions]).is_true()
+		assert_bool(await _p.enter_world(P4Shell.w2())).override_failure_message("round %d W2 %s" % [rnd, _p.transitions]).is_true()
 		assert_bool(await _p.enter_world(P4Shell.W1)).override_failure_message("round %d W1 %s" % [rnd, _p.transitions]).is_true()
 		await _p.sh.frames(3)
 		nodes.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))

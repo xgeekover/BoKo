@@ -1,0 +1,5 @@
+CORE_UNTOUCHED_MERGE 1111111111111111111111111111111111111111 mode=add
+CORE_UNTOUCHED base=aaaa head=bbbb mode=add
+CORE_UNTOUCHED_VIOLATION tests/module/content_rules.json outside_module_folder
+CORE_UNTOUCHED RESULT: FAIL mode=add changed=41 violations=1 modules_added=robo_factory
+CORE_UNTOUCHED_LIST RESULT: FAIL merges=1 pass=0 fail=1 required=robo_factory uncovered=robo_factory

@@ -1,0 +1,9 @@
+{
+ "self_id": null,
+ "note": "(P5-T) --phase 5 게이트인데 CU·PR 단계 없음 → CU1·PR1 fail(그 밖 P5 기준 미달 검사도 fail일 수 있다 — 여기서는 둘만 본다)",
+ "result": "FAIL",
+ "must_fail": [
+  "CU1",
+  "PR1"
+ ]
+}

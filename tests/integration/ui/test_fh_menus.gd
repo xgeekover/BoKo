@@ -14,7 +14,9 @@ extends GdUnitTestSuite
 const Rig = preload("res://tests/integration/ui/test_menu_p4.gd")
 const Fixture = preload("res://tests/support/p4_world_fixture.gd")
 const W1: StringName = &"adventure_island"
-const W2: StringName = &"robo_factory"
+## 지금의 W2(P5-T — 실제 robo_factory가 res://modules에 있으면 그것, 없으면 견본 sample_w2 — TestModuleRoots). R03 메모리 견본은 MEM_W2
+var W2: StringName = TestModuleRoots.w2_id()
+const MEM_W2: StringName = &"sample_w2"
 const COMPACT := Vector2i(1280, 720)
 const REGULAR := Vector2i(1920, 1080)
 const HIT_MIN: float = 64.0
@@ -153,20 +155,20 @@ func test_completed_island_tag_draws_the_check_icon() -> void:
 func _three_condition_w2() -> InMemoryModuleSource:
 	var src := InMemoryModuleSource.new()
 	Fixture.add_w2(src)
-	var world: Dictionary = src.get_json(String(W2), "world.json")
+	var world: Dictionary = src.get_json(String(MEM_W2), "world.json")
 	world["unlock"] = {"mode": "all", "requires": [{"type": "stage_completed", "stage_id": "adventure_island.s10"},
 			{"type": "stars_total_at_least", "stars": 30}, {"type": "xp_at_least", "xp": 500}]}
-	src.put_json(String(W2), "world.json", world)
+	src.put_json(String(MEM_W2), "world.json", world)
 	return src
 
 
 ## R03(WF-03 "해금 조건 칩 최대 2개"): 남은 조건이 3개인 잠긴 섬 → 카드에 그려진 조건 줄 = 2
 func test_locked_card_draws_at_most_two_unlock_lines() -> void:
-	_rig = _open_with([ResModuleSource.new(Rig.W1_ROOT), _three_condition_w2()])
+	_rig = _open_with([ResModuleSource.new(Rig.W1_ROOT), _three_condition_w2()], ["adventure_island", String(MEM_W2)])
 	Rig.to_main_menu(_s())
-	assert_bool(_s().worlds.has_world(W2)).override_failure_message(str(_s().modules.get_report().to_dict())).is_true()
+	assert_bool(_s().worlds.has_world(MEM_W2)).override_failure_message(str(_s().modules.get_report().to_dict())).is_true()
 	var screen := _ui().push(&"world_map", {}) as WorldMapScreen
-	screen.select_world(W2)
+	screen.select_world(MEM_W2)
 	var lines: int = 0
 	for k: String in screen.get_status_keys():
 		if k.begins_with("core.unlock."):
@@ -182,7 +184,7 @@ func test_entered_island_is_not_new_again() -> void:
 	for i: int in range(1, 11):
 		Rig.put_stage(_s(), "adventure_island.s%02d" % i, 1)
 	Rig.put_world(_s(), "adventure_island", {"unlocked": true, "first_entered_at": 100})
-	Rig.put_world(_s(), "robo_factory", {"unlocked": true, "first_entered_at": 200})
+	Rig.put_world(_s(), String(W2), {"unlocked": true, "first_entered_at": 200})
 	var screen := _ui().push(&"world_map", {}) as WorldMapScreen
 	screen.select_world(W2)
 	assert_array(Array(screen.get_status_keys())).not_contains(["core.ui.banner.new_island"])
@@ -202,7 +204,7 @@ func test_island_tags_are_big_enough_and_never_under_the_card() -> void:
 	problems.append_array(await _tag_problems())
 	Rig.close_rig(_rig)
 	# 남은 조건 2줄(해금 조건 3개 — 카드 줄 상한 2)인 잠긴 섬
-	_rig = _open_with([ResModuleSource.new(Rig.W1_ROOT), _three_condition_w2()])
+	_rig = _open_with([ResModuleSource.new(Rig.W1_ROOT), _three_condition_w2()], ["adventure_island", String(MEM_W2)])
 	Rig.to_world_map(_s())
 	problems.append_array(await _tag_problems())
 	assert_array(Array(problems)).is_empty()
@@ -507,8 +509,9 @@ func test_language_undo_toast_lasts_five_seconds() -> void:
 
 # ================================================================================================ 도우미
 ## Rig.open_rig와 같은 조립 — 모듈 출처만 바꿔서(R03 메모리 견본)
-func _open_with(sources: Array) -> Dictionary:
-	var s: AppServices = TestServices.build({"real_catalogs": true, "module_sources": sources})
+## (P5-T) module_filter = 고른 월드만(res://modules에 다른 월드가 있어도 시험의 뜻 그대로 — 비면 거르지 않음)
+func _open_with(sources: Array, module_filter: Array = []) -> Dictionary:
+	var s: AppServices = TestServices.build({"real_catalogs": true, "module_sources": sources, "module_filter": module_filter})
 	s.localization.load_core_catalogs()
 	s.settings.load_or_default()
 	s.settings.apply_all()

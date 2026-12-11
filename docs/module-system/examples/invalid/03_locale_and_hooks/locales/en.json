@@ -9,7 +9,7 @@
     "sky_garden.world.tagline": "One step at a time!",
     "sky_garden.npc.npc_poppy.name": "Poppy",
     "sky_garden.npc.npc_poppy.idle.1": "The flowers are growing nicely today!",
-    "sky_garden.npc.npc_poppy.thanks": "Thank you, Boko! The garden will be even prettier.",
+    "sky_garden.npc.npc_poppy.board_line": "Thank you, Boko! The garden will be even prettier.",
     "sky_garden.mission.m01.title": "Poppy's Garden Errand",
     "sky_garden.mission.m01.intro.1": "Hi, Boko! The wind blew my seeds away.",
     "sky_garden.mission.m01.intro.2": "Can you find the seed and bring me a parcel?",

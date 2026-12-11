@@ -5,11 +5,11 @@
   "namespace": "sky_garden",
   "messages": {
     "sky_garden.world.name": "하늘 정원",
-    "sky_garden.world.description": "구름 위 정원에서 정원사 포피를 도와 씨앗과 소포를 날라요.",
+    "sky_garden.world.description": "구름 위 정원에서 포피를 도와 씨앗을 날라요.",
     "sky_garden.world.tagline": "차례차례, 한 걸음씩!",
     "sky_garden.npc.npc_poppy.name": "포피",
     "sky_garden.npc.npc_poppy.idle.1": "오늘도 꽃이 잘 자라고 있어!",
-    "sky_garden.npc.npc_poppy.thanks": "고마워, 보코! 덕분에 정원이 더 예뻐질 거야.",
+    "sky_garden.npc.npc_poppy.board_line": "고마워, 보코! 덕분에 정원이 더 예뻐질 거야.",
     "sky_garden.mission.m01.title": "포피의 정원 심부름",
     "sky_garden.mission.m01.intro.1": "안녕, 보코! 바람이 씨앗을 날려 버렸어.",
     "sky_garden.mission.m01.intro.2": "씨앗을 찾아 주고, 소포도 가져다줄래?",

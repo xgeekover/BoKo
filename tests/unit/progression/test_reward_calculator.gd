@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Reward Calculation (코인·XP·레벨·잠금 해제) — RW-T01~T18(TEST_PLAN §3.2, RewardCalculator — DATA_MODEL §11.1 규칙 1~10 · 값 GAME_DESIGN §7.4·§7.3). P4-A.
 ## 실물: RewardCalculator·UnlockEvaluator·실제 core/data/progression/rewards.json·xp_levels.json(RewardTable·XpTable 제품 읽기) ·
 ##   StageDefinition·SaveData·ProgressView · 레지스트리가 필요한 행(RW-T09·T10·T16)은 제품 ModuleService.discover_all로 등록한 **실제 W1 모듈**
-##   (`res://modules` — adventure_island) + 견본 W2 robo_factory(`tests/fixtures/modules/p4_w2` — P4 변형). (P4-FT — Queen D-086 · 반박 검토 RA-07:
+##   (`res://modules` — adventure_island) + 견본 W2 sample_w2(`tests/fixtures/modules/p4_w2` — P4 변형, 실제 robo_factory가 들어오면 그것 — P5-T). (P4-FT — Queen D-086 · 반박 검토 RA-07:
 ##   전에는 W1 대역(p4_world_fixture — 정본 표를 옮긴 견본)이었다.) RW-T07은 실제 SaveManager(InMemorySaveStorage 대역 + FakeClock 대역)·
 ##   ProgressionService.apply_success로 "적용 후 best_stars 유지"를 본다.
 ## 대역(Mock): InMemoryModuleSource(규칙 행의 스테이지 한 장 — p4_world_fixture.stage_doc, 보드 `...G`) · InMemorySaveStorage · FakeClock ·
@@ -96,7 +96,7 @@ func _registry() -> WorldRegistry:
 	var b: Dictionary = Fixture.boot_sources(Fixture.real_sources())
 	var reg: WorldRegistry = b["registry"]
 	assert_bool(reg.has_world(&"adventure_island")).override_failure_message(str((b["report"] as ModuleLoadReport).to_dict())).is_true()
-	assert_bool(reg.has_world(&"robo_factory")).is_true()
+	assert_bool(reg.has_world(Fixture.real_w2())).is_true()   # 지금의 W2(실제 robo_factory 또는 견본 sample_w2 — P5-T)
 	assert_str(reg.get_world(&"adventure_island").root).contains("res://modules")         # 실제 W1(메모리 대역이 아님)
 	assert_int(reg.get_world(&"adventure_island").stages.size()).is_equal(12)
 	return reg
@@ -384,14 +384,14 @@ func test_stage_rewards_override_core_defaults() -> void:
 	assert_int(rep.xp).is_equal(4)
 
 
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 원형 입력 = 실제 robo_factory world.json, 지금은 견본 robo_factory(해금 = GAME_DESIGN §7.1 그대로
+## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 원형 입력 = 실제 robo_factory world.json, 지금은 견본 sample_w2(실제 W2가 res://modules에 있으면 저절로 원형 — P5-T. 해금 = GAME_DESIGN §7.1 그대로
 ## `stage_completed adventure_island.s10` — 조건은 코드가 아니라 견본 world.json에서 읽는다).
 ## @test-id RW-T16
 func test_unlocked_lists() -> void:
 	var reg: WorldRegistry = _registry()
 	var s10 := StringName(W1 + ".s10")
 	var g: RewardGrant = RewardCalculator.calculate(_registry_input(reg, s10, _result(true, 3, s10), _view(_w1_done(9), 240)))
-	assert_array(g.unlocked[&"worlds"]).contains_exactly(["robo_factory"])
+	assert_array(g.unlocked[&"worlds"]).contains_exactly([String(Fixture.real_w2())])
 	assert_array(g.unlocked[&"stages"]).contains_exactly([W1 + ".s11"])          # 그 성공 스테이지의 다음 스테이지
 	assert_array(g.unlocked[&"missions"]).contains_exactly([W1 + ".m05"])        # s11이 열리면 m05(첫 스테이지 규칙)
 	# 조건을 이미 충족한 뒤의 성공(s10 재성공)은 새로 열린 것이 없다

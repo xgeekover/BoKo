@@ -10,6 +10,9 @@
   expected.json `kind: "c8_live"` 견본(`c8_*` — 수정 라운드 B-01)은 재생이 아니라 **매번 실행**이다: 견본 소스 트리 `repo/`와 실행 폴더
   `run/`(계획 목록·XML)의 임시 사본에 **지금의** check_required_tests.py(C8)를 돌려 required_tests.json을 새로 만들고, 그 결과를
   이 판정기의 R1~R5로 판정해 기대와 대조한다(얼린 결과 파일을 다시 읽지 않는다 — C8이 늘 참을 내게 망가지면 여기서 잡힌다).
+CU1 · PR1(P5-T — MODULE_SYSTEM §10.3 G-1·G-1′·G-3, REQ-PROC-154): `--phase` ≥ 5(DUE_PHASE)면 CU 단계(check_core_untouched.sh --list — 선언된 콘텐츠
+  병합마다 G-1/G-1′ 표식) · PR 단계(plug_rehearsal.py run — `--rehearsal`)가 있어야 하고 PASS여야 한다. 그 전 Phase에서 단계 기록도 요청도
+  없으면 검사를 만들지 않는다(기존 판정 불변 — test_ci_selftest.gd).
 G1(수정 라운드 C-5, Queen D-048 — B-08): `--phase` ≥ 1 게이트 실행은 커밋된 깨끗한 트리(run.json commit ≠ nogit, dirty = false)에서만 pass,
   일반 실행(--phase 0)은 dirty여도 경고(warn — 실패로 세지 않음)만. 경고는 verdict.json `warnings`·summary.md에 따로 보인다.
 실행: python3 -I tools/ci/judge_ci.py <run_dir> [--replay]   /   python3 -I tools/ci/judge_ci.py --selftest [<fixtures_dir>] [--only <id>]
@@ -28,7 +31,8 @@ import xml.etree.ElementTree as ET
 ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
 GDUNIT_VERSION = "6.2.3"
 # 아직 없는 도구의 도입 Phase(이 Phase 전에는 '도구 없음'을 해당 없음으로, 이후에는 fail로). 정본: ARCHITECTURE §13·TEST_PLAN §2·PERFORMANCE_PLAN §5
-DUE_PHASE = {"MODULE_CLI": 4, "I18N_CHECK": 1, "SCENE_PERF_CHECK": 2, "ASSET_CHECK": 2}
+DUE_PHASE = {"MODULE_CLI": 4, "I18N_CHECK": 1, "SCENE_PERF_CHECK": 2, "ASSET_CHECK": 2,
+             "CORE_UNTOUCHED": 5, "PLUG_REHEARSAL": 5}   # P5-T: G-1·G-1′(CU1) · G-3(PR1) — MODULE_SYSTEM §10.3
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 FORBIDDEN_LOG = ["Parse Error:", "Failed to load script", "SCRIPT ERROR"]
 TEST_SUITE_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario", "tests/performance"]   # performance = Phase 2 Q-FX2-3
@@ -373,6 +377,69 @@ class Judge:
         self.ok("W2", not bad, ",".join(bad) or res[-1][:160], "W2 tour finished · every expected picture taken (diffs = human review, not fail)",
                 "w2/w2_report.json · logs/W2")
 
+    def check_cu(self):
+        """CU1 — G-1·G-1′ 변경 범위(MODULE_SYSTEM §10.3, P5-T). CU 단계 = `check_core_untouched.sh --list tools/ci/check_core_untouched.json`:
+        선언된 콘텐츠 병합마다 `CORE_UNTOUCHED RESULT:` 한 줄 + 끝 줄 `CORE_UNTOUCHED_LIST RESULT: PASS|FAIL merges= pass= fail= required= uncovered=`.
+        통과 = 단계가 시간 안·종료 0 · 요약 줄 PASS · merges ≥ 1(공허 통과 금지) · 병합 표식 수 = merges이고 모두 PASS · uncovered 없음
+        (since 이후 새로 생긴 modules/ 폴더가 모두 PASS인 추가 병합에 들어 있다). phase < 5이고 단계 기록이 없으면 검사를 만들지 않는다."""
+        st = self.stages.get("CU")
+        if st is None and self.phase < DUE_PHASE["CORE_UNTOUCHED"]:
+            return
+        bad = []
+        if not self.ran("CU"):
+            bad.append("CU:not_run")
+        elif st.get("exit") in (124, 137):
+            bad.append("V1:timeout")
+        ls = nonempty_lines(self.log("CU"))
+        marks = [l for l in ls if l.startswith("CORE_UNTOUCHED RESULT:")]
+        summ = [l for l in ls if l.startswith("CORE_UNTOUCHED_LIST RESULT:")]
+        m = re.match(r"^CORE_UNTOUCHED_LIST RESULT: (PASS|FAIL) merges=(\d+) pass=(\d+) fail=(\d+) required=(\S+) uncovered=(\S+)", summ[-1]) \
+            if len(summ) == 1 else None
+        if self.ran("CU"):
+            if not m:
+                bad.append("no single CORE_UNTOUCHED_LIST line")
+            else:
+                merges = int(m.group(2))
+                if m.group(1) != "PASS":
+                    bad.append(summ[0][:160])
+                if merges < 1:
+                    bad.append("merges=0 (no content merge declared — vacuous pass forbidden)")
+                if len(marks) != merges or int(m.group(3)) != merges:
+                    bad.append("markers=%d pass=%s merges=%d" % (len(marks), m.group(3), merges))
+                if any(not x.startswith("CORE_UNTOUCHED RESULT: PASS ") for x in marks):
+                    bad.append("a merge is not PASS")
+                if m.group(6) != "-":
+                    bad.append("uncovered=" + m.group(6))
+            if (st or {}).get("exit") != 0:
+                bad.append("exit=%s" % (st or {}).get("exit"))
+        self.ok("CU1", not bad, ",".join(bad) or summ[-1][:160], "G-1/G-1′ PASS for every declared content merge (≥1) · new modules covered",
+                "logs/CU_core_untouched.log")
+
+    def check_pr(self):
+        """PR1 — G-3 플러그 리허설(MODULE_SYSTEM §10.3, P5-T). PR 단계 = `plug_rehearsal.py run`(`--rehearsal`). 통과 = 단계가 시간 안·종료 0 ·
+        `PLUG_REHEARSAL RESULT:` 표식 정확히 1개(마지막 줄) PASS · worlds_after = worlds_before + 1 · diffs=0.
+        phase < 5이고 단계 기록도 `--rehearsal` 요청도 없으면 검사를 만들지 않는다(요청했는데 단계가 없으면 fail — W1과 같은 방식)."""
+        st = self.stages.get("PR")
+        if st is None and self.phase < DUE_PHASE["PLUG_REHEARSAL"] and not self.run.get("rehearsal"):
+            return
+        bad = []
+        if not self.ran("PR"):
+            bad.append("PR:not_run")
+        elif st.get("exit") in (124, 137):
+            bad.append("V1:timeout")
+        ls = nonempty_lines(self.log("PR"))
+        marks = [l for l in ls if l.startswith("PLUG_REHEARSAL RESULT:")]
+        m = re.match(r"^PLUG_REHEARSAL RESULT: (PASS|FAIL) worlds_before=(\d+) worlds_after=(\d+) diffs=(\d+)$", marks[0]) if len(marks) == 1 else None
+        if self.ran("PR"):
+            if not m or ls[-1] != marks[0]:
+                bad.append("no single PLUG_REHEARSAL RESULT last line")
+            elif m.group(1) != "PASS" or int(m.group(3)) != int(m.group(2)) + 1 or int(m.group(4)) != 0:
+                bad.append(marks[0][:160])
+            if (st or {}).get("exit") != 0:
+                bad.append("exit=%s" % (st or {}).get("exit"))
+        self.ok("PR1", not bad, ",".join(bad) or (marks[0][:160] if marks else ""), "PLUG_REHEARSAL RESULT: PASS (worlds +1, diffs 0) ×1",
+                "logs/PR_plug_rehearsal.log")
+
     def check_pi(self):
         text = self.log("C0b")
         ls = nonempty_lines(text)
@@ -515,6 +582,8 @@ class Judge:
         self.check_v12()
         self.check_w1()
         self.check_w2()
+        self.check_cu()
+        self.check_pr()
         self.check_pi()
         self.check_l1()
         self.check_t1()

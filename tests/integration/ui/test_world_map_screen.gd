@@ -7,7 +7,8 @@ extends GdUnitTestSuite
 
 const Rig = preload("res://tests/integration/ui/test_menu_p4.gd")
 const W1: StringName = &"adventure_island"
-const W2: StringName = &"robo_factory"
+## 지금의 W2(P5-T — 실제 robo_factory가 res://modules에 있으면 그것, 없으면 견본 sample_w2 — TestModuleRoots). Rig가 고른 월드만 싣는다
+var W2: StringName = TestModuleRoots.w2_id()
 
 var _rig: Dictionary = {}
 
@@ -215,7 +216,7 @@ func test_entry_failure_fallback_args_select_island_and_toast() -> void:
 	var s: AppServices = _rig["services"]
 	var ui: UIManager = _rig["ui"]
 	Rig.to_main_menu(s)
-	var screen := ui.push(&"world_map", {"notice_key": "core.module.resting.title", "world_id": "robo_factory"}) as WorldMapScreen
+	var screen := ui.push(&"world_map", {"notice_key": "core.module.resting.title", "world_id": String(W2)}) as WorldMapScreen
 	assert_str(String(screen.get_selected())).is_equal(String(W2))
 	assert_array(Array(ui.get_toast_keys())).contains(["core.module.resting.title"])
 

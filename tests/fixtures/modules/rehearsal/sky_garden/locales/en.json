@@ -1,0 +1,32 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "sky_garden",
+  "messages": {
+    "sky_garden.world.name": "Sky Garden",
+    "sky_garden.world.description": "Help Poppy carry seeds and parcels in the sky garden.",
+    "sky_garden.world.tagline": "One step at a time!",
+    "sky_garden.npc.npc_poppy.name": "Poppy",
+    "sky_garden.npc.npc_poppy.idle.1": "The flowers are growing nicely today!",
+    "sky_garden.npc.npc_poppy.board_line": "Thank you, Boko! The garden will be even prettier.",
+    "sky_garden.mission.m01.title": "Poppy's Garden Errand",
+    "sky_garden.mission.m01.intro.1": "Hi, Boko! The wind blew my seeds away.",
+    "sky_garden.mission.m01.intro.2": "Can you find the seed and bring me a parcel?",
+    "sky_garden.mission.m01.outro.1": "You're the best! The garden is blooming again.",
+    "sky_garden.obj.obj_sequence.title": "Commands in order",
+    "sky_garden.obj.obj_sequence.desc": "Boko moves in the same order as your blocks.",
+    "sky_garden.stage.s01.title": "Pick Up the Seed",
+    "sky_garden.stage.s01.briefing": "Pick up the seed, then walk to the flower bed!",
+    "sky_garden.stage.s01.success": "You found the seed!",
+    "sky_garden.stage.s01.hint.1": "Which way is Boko facing?",
+    "sky_garden.stage.s01.hint.2": "Use the hand block on the shiny tile.",
+    "sky_garden.stage.s01.hint.3": "How many steps forward until you reach the seed?",
+    "sky_garden.stage.s02.title": "Parcel Delivery",
+    "sky_garden.stage.s02.briefing": "Pick up the parcel and bring it to Poppy!",
+    "sky_garden.stage.s02.success": "Delivered!",
+    "sky_garden.stage.s02.hint.1": "First, go to the tile with the parcel.",
+    "sky_garden.stage.s02.hint.2": "Use the hand block on the parcel to pick it up.",
+    "sky_garden.stage.s02.hint.3": "Use the hand block right in front of Poppy to hand it over."
+  }
+}

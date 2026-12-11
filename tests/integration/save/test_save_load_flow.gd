@@ -454,7 +454,9 @@ func test_p3_shaped_dev_save_continues_to_world_map() -> void:
 	var cards: Dictionary = {}
 	for c: WorldCard in s.world_manager.list_world_cards():
 		cards[String(c.world_id)] = c
-	assert_array(cards.keys()).contains_exactly_in_any_order(["adventure_island", "engine_lab", "alpha_world"])
+	# (P5-T) 등록 월드 = res://modules 열거(P4 = W1 · P5 = W1~W4 · G-3 리허설 +1) + 저장에만 있는 쉬는 섬 둘 — 고정 목록이면 콘텐츠 병합 때 깨진다(G-1)
+	var want: Array = Array(TestModuleRoots.real_ids()) + ["engine_lab", "alpha_world"]
+	assert_array(cards.keys()).contains_exactly_in_any_order(want)
 	assert_str(String((cards["adventure_island"] as WorldCard).state)).is_equal("open")
 	assert_str(String((cards["engine_lab"] as WorldCard).state)).is_equal("resting")   # SV-2
 	assert_int((cards["engine_lab"] as WorldCard).stars_earned).is_equal(5)

@@ -1,0 +1,20 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "sample_w2",
+  "module_version": "0.1.0",
+  "minimum_core_version": "0.1.0",
+  "display_name": "sample_w2.world.name",
+  "description": "sample_w2.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": ["sample_w2.s01", "sample_w2.s02"],
+  "dependencies": [],
+  "learning_categories": ["loops"],
+  "supported_locales": ["ko", "en"],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "authors": ["BoKo Team"],
+  "x_note": "P4 변형 견본 W2(원형 P5 — PHASE4_PLAN 부록 B-2, 만든 이 P4-C). P5-T(Queen D-096 Q-S8): module_id robo_factory → sample_w2(실제 W2와 같은 id면 둘 다 격리 — E-2). 실제 robo_factory가 res://modules에 있으면 시험은 이 견본 루트를 빼고 실제 W2를 쓴다(tests/support/test_module_roots.gd). 해금 = GAME_DESIGN §7.1 W2 그대로(stage_completed adventure_island.s10). 스테이지 2개는 worlds/robo_factory.md s01·s02 스케치. 쓰는 곳: CT-T07 · RW-T16 · IT-SM-08 · IT-MR-02·03 · LK-T04 · SCN-04 'W2 열림'"
+}

@@ -11,7 +11,7 @@ extends GdUnitTestSuite
 ##   월드 완료 보상(cos_hat_leaf 지급 · ach_world_complete 달성 — s12 grant) · 허브 변화(state_props — 미션마다 그 소품만 새로 켜짐, 정본 world.json
 ##   hub.state_props) · 월드맵 W1 카드 completed · 막힘(기다림 상한 초과) 0 · BokoLog ERROR 0.
 ## **SCN-04◐ — "W2 열림"만 P4 변형 — 원형은 P5**(TEST_PLAN §5.7 Phase 4 표 · PHASE4_PLAN 부록 B-2): 다음 월드 = 견본
-##   tests/fixtures/modules/p4_w2/robo_factory(world.json 해금 = GAME_DESIGN §7.1 `stage_completed adventure_island.s10` 그대로)의 **월드맵 카드
+##   tests/fixtures/modules/p4_w2/sample_w2(P5-T — 옛 id robo_factory, 실제 W2가 들어오면 저절로 원형. world.json 해금 = GAME_DESIGN §7.1 `stage_completed adventure_island.s10` 그대로)의 **월드맵 카드
 ##   상태**(s10 전 locked → s10 보상 「새 섬으로」 · 카드 open · 「새 섬이 열렸어!」 · 끝에도 open). W1 12 스테이지는 원형(실제 res://modules).
 ## **실물**: 셸 전부(main.tscn · App.boot · CompositionRoot · SceneManager · UIManager · InputManager · 첫 실행·월드맵·허브·HUD·대화·컷신·미션 패널·
 ##   퍼즐·보상 화면) · 실제 W1 모듈(ResModuleSource) · HookHost·오프닝 스크립트 · 평가 사슬(StageManager → StageOutcomeService → ProgressionService ·
@@ -21,7 +21,8 @@ extends GdUnitTestSuite
 const P4Shell := preload("res://tests/support/p4_shell.gd")
 
 const W1: StringName = &"adventure_island"
-const W2: StringName = &"robo_factory"
+## 지금의 W2(P5-T — 실제 robo_factory가 res://modules에 있으면 그것(원형), 없으면 견본 sample_w2 — TestModuleRoots)
+var W2: StringName = TestModuleRoots.w2_id()
 const LUMI: StringName = &"adventure_island.npc_lumi"
 const BAU: StringName = &"adventure_island.npc_bau"
 const SOL: StringName = &"adventure_island.npc_sol"
@@ -101,16 +102,23 @@ func test_w1_full_autoplay(timeout: int = 600000) -> void:
 				continue
 			# 미션 마지막 스테이지: 주 행동(아이가 누를 가장 큰 단추)
 			assert_bool(s.save.get_progress_view().is_mission_completed(mission)).override_failure_message("%s not completed" % mission).is_true()
-			var act: StringName = await _d.finish_reward()
+			# (P5-T — G-3 리허설에서 드러남) 이 스테이지 성공이 연 섬 = 그 평가의 보상 기록(RewardGrant.unlocked.worlds). s10은 W2를 반드시 연다.
+			# 콘텐츠가 더해져 다른 스테이지가 섬을 열 수도 있다(예: 리허설 sky_garden — 해금 = W1 완료 → s12) — 그때도 같은 「새 섬으로」 길
+			var last_grant: RewardGrant = (_d.evaluated[_d.evaluated.size() - 1] as Array)[2]
+			var opened: Array = Array(last_grant.unlocked.get(&"worlds", [])) if last_grant != null else []
 			if sid == W2_UNLOCK_STAGE:
-				# s10 = 다음 섬 해금(GAME_DESIGN §7.1) → 「새 섬으로」 → 월드맵 · W2 카드 open + 「새 섬이 열렸어!」 (P4 변형 — 견본 W2)
+				assert_array(opened).override_failure_message("s10 must open W2: %s" % str(opened)).contains([String(W2)])
+			var act: StringName = await _d.finish_reward()
+			if not opened.is_empty():
+				# 다음 섬 해금(GAME_DESIGN §7.1) → 「새 섬으로」 → 월드맵 · 연 섬 카드 open + 「새 섬이 열렸어!」 (s10 = W2 — P4 변형이면 견본 W2)
 				assert_str(String(act)).override_failure_message(_why()).is_equal("new_world")
 				assert_bool(await _d.wait_top(&"world_map", "world map after new_world")).override_failure_message(_why()).is_true()
-				var w2c: WorldMapModel.Entry = _d.world_card(W2)
-				assert_object(w2c).override_failure_message("no W2 card on the world map").is_not_null()
-				assert_str(String(w2c.state)).is_equal("open")
-				assert_bool(w2c.is_new).override_failure_message("W2 card not marked new").is_true()
-				_d.note("world map after s10: W2 card state=%s new=%s · W1 state=%s" % [w2c.state, w2c.is_new, _d.world_card(W1).state])
+				for wid: Variant in opened:
+					var wc: WorldMapModel.Entry = _d.world_card(StringName(String(wid)))
+					assert_object(wc).override_failure_message("no %s card on the world map" % String(wid)).is_not_null()
+					assert_str(String(wc.state)).is_equal("open")
+					assert_bool(wc.is_new).override_failure_message("%s card not marked new" % String(wid)).is_true()
+					_d.note("world map after %s: %s card state=%s new=%s · W1 state=%s" % [sid, String(wid), wc.state, wc.is_new, _d.world_card(W1).state])
 				assert_bool(await _d.enter_world_from_map(W1)).override_failure_message(_why()).is_true()
 			else:
 				assert_str(String(act)).override_failure_message(_why()).is_equal("mission_end")

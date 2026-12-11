@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "(P5-T) since 뒤 새 모듈 mystery_forest가 어느 add 병합에도 없음 → CU1 fail",
+ "result": "FAIL",
+ "must_fail": [
+  "CU1"
+ ]
+}

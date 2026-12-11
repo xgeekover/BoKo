@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "(P5-T) 콘텐츠 병합이 tests/를 건드림 → G-1 FAIL → CU1 fail",
+ "result": "FAIL",
+ "must_fail": [
+  "CU1"
+ ]
+}

@@ -1,0 +1,52 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "sample_w2.s02",
+  "mission_id": "sample_w2.m01",
+  "kind": "normal",
+  "title_key": "sample_w2.stage.s02.title",
+  "briefing_key": "sample_w2.stage.s02.briefing",
+  "success_key": "sample_w2.stage.s02.success",
+  "learning": {"objectives": ["sample_w2.obj_repeat"], "concepts": ["loops"], "level": 2},
+  "board": {"size": [5, 5], "tiles": ["_____", "__.G_", "_..__", "..___", ".____"]},
+  "entities": [],
+  "actor": {"start": {"cell": [0, 4], "facing": "N"}, "inventory": {}, "resources": {}},
+  "goals": {"mode": "all", "evaluate": "on_program_end", "list": [{"type": "reach", "cell": [3, 1]}]},
+  "palette": {
+    "blocks": ["move_forward", "move_backward", "turn_left", "turn_right", "jump", "interact", "repeat_times"],
+    "max_blocks": 8
+  },
+  "starter_program": null,
+  "par": {"blocks": 5, "commands": 12},
+  "stars": {"two_star_block_slack": 2},
+  "hints": [
+    {"level": 1, "text_key": "sample_w2.stage.s02.hint.1", "highlight_cells": [[0, 3], [1, 3]]},
+    {"level": 2, "text_key": "sample_w2.stage.s02.hint.2", "highlight_blocks": ["repeat_times"]},
+    {"level": 3, "text_key": "sample_w2.stage.s02.hint.3", "reveal_solution_prefix": 2}
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {"success": true, "stars": 3, "blocks_used": 5, "commands_executed": 12},
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 6,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {"node_id": "n1", "block_id": "repeat_times", "params": {"count": 3}, "body": [
+            {"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}},
+            {"node_id": "n3", "block_id": "turn_right"},
+            {"node_id": "n4", "block_id": "move_forward", "params": {"steps": 1}},
+            {"node_id": "n5", "block_id": "turn_left"}
+          ]}
+        ]
+      },
+      "note": "P4 변형 견본 — worlds/sample_w2.md s02 의도 해답"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {"max_commands": 50},
+  "presentation": {"camera_preset": "iso_default", "backdrop_scene": null, "music": null}
+}

@@ -1,0 +1,5 @@
+[rehearsal] R4_tests    exit=100   980.0 s
+PLUG_REHEARSAL_DIFF testcase tests.integration.module.test_module_registry_flow :: test_boot_to_world_map_cards pass -> failure
+PLUG_REHEARSAL_DIFF worktree project.godot
+PLUG_REHEARSAL_SUMMARY worlds_before=4 worlds_after=5 modules_compared=4 testcases_before=1500 testcases_after=1504 new_cases=4 status_lines=9
+PLUG_REHEARSAL RESULT: FAIL worlds_before=4 worlds_after=5 diffs=2

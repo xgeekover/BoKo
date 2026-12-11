@@ -66,6 +66,6 @@ func test_w1_full_gui_playthrough(timeout: int = 1500000) -> void:
 	assert_int(view.stages_completed_in_world(P4Shell.W1)).is_equal(12)
 	assert_int(view.stars_in_world(P4Shell.W1)).is_equal(36)
 	assert_bool(view.is_world_completed(P4Shell.W1)).is_true()
-	assert_bool(view.is_world_unlocked(P4Shell.W2) or _p.services().world_manager.get_world_card(P4Shell.W2).state == &"open").is_true()
+	assert_bool(view.is_world_unlocked(P4Shell.w2()) or _p.services().world_manager.get_world_card(P4Shell.w2()).state == &"open").is_true()
 	var errs: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
 	assert_array(errs).override_failure_message("BokoLog ERROR: %s" % str(errs)).is_empty()

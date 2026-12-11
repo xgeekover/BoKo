@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "(P5-T) --rehearsal 요청(run.json rehearsal=true)인데 PR 단계 기록 없음 → PR1 not_run",
+ "result": "FAIL",
+ "must_fail": [
+  "PR1"
+ ]
+}

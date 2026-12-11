@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "(P5-T) 리허설 비교 diffs 2(기존 testcase 결과 바뀜 · 작업 트리에 모듈 밖 변경) → PR1 fail",
+ "result": "FAIL",
+ "must_fail": [
+  "PR1"
+ ]
+}

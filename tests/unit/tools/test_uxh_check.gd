@@ -786,11 +786,11 @@ func test_uxh_real_w1_h07_markers() -> void:
 	var states: Dictionary = {}
 	for e: WorldMapModel.Entry in map.call(&"get_entries"):
 		states[String(e.world_id)] = String(e.state)
-	assert_str(String(states.get(String(P4Shell.W2), ""))).override_failure_message(str(states)).is_equal("locked")
-	_h07("world_map_open_selected_vs_locked", "open", map.call(&"get_tag", P4Shell.W1) as Control, "locked", map.call(&"get_tag", P4Shell.W2) as Control)
-	map.call(&"select_world", P4Shell.W2)
+	assert_str(String(states.get(String(P4Shell.w2()), ""))).override_failure_message(str(states)).is_equal("locked")
+	_h07("world_map_open_selected_vs_locked", "open", map.call(&"get_tag", P4Shell.W1) as Control, "locked", map.call(&"get_tag", P4Shell.w2()) as Control)
+	map.call(&"select_world", P4Shell.w2())
 	await _p.sh.frames(3)
-	_h07("world_map_open_vs_locked_selected", "open", map.call(&"get_tag", P4Shell.W1) as Control, "locked", map.call(&"get_tag", P4Shell.W2) as Control)
+	_h07("world_map_open_vs_locked_selected", "open", map.call(&"get_tag", P4Shell.W1) as Control, "locked", map.call(&"get_tag", P4Shell.w2()) as Control)
 	map.call(&"select_world", P4Shell.W1)
 	await _p.sh.frames(2)
 	(map.call(&"get_stages_button") as Button).pressed.emit()

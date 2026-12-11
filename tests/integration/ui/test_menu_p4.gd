@@ -9,7 +9,8 @@ extends GdUnitTestSuite
 ## **대역**: TestServices 기본(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink).
 
 const W1_ROOT: String = "res://modules"
-const W2_ROOT: String = "res://tests/fixtures/modules/p4_w2"
+## 견본 W2 루트(P5-T — 견본 id sample_w2). 실제 W2(robo_factory)가 res://modules에 있으면 쓰지 않는다(TestModuleRoots)
+const W2_ROOT: String = TestModuleRoots.SAMPLE_W2_ROOT
 const NEW_SCREENS: Dictionary = {   # 화면 ID → [표, 경로](PHASE4_NOTES_S §3 — 단계 0 스텁 경로 그대로)
 	&"world_map": ["SCREENS", "res://presentation/menus/world_map/world_map_screen.tscn"],
 	&"stage_select": ["SCREENS", "res://presentation/menus/stage_select/stage_select_screen.tscn"],
@@ -28,13 +29,18 @@ var _rig: Dictionary = {}
 
 # ================================================================================================ 조립 도우미(Rig — 다른 시험이 preload)
 ## with: "w1"·"w2"를 담은 배열(기본 둘 다). 반환 {services, ui, overlay, nodes: Array[Node]}
+## (P5-T) 루트 = TestModuleRoots 규칙(실제 W2가 있으면 견본 루트를 빼고 실제 루트에서 W2를 찾는다) · 발견은 고른 월드만(module_filter —
+## 제품 --only-module과 같은 길) — res://modules에 W3·W4가 있어도 "W1 + W2" 시험의 뜻이 그대로다.
 static func open_rig(suite: Node, with: Array = ["w1", "w2"]) -> Dictionary:
-	var sources: Array = []
+	var roots: Array = []
+	var ids: Array = []
 	if with.has("w1"):
-		sources.append(ResModuleSource.new(W1_ROOT))
+		roots.append(W1_ROOT)
+		ids.append("adventure_island")
 	if with.has("w2"):
-		sources.append(ResModuleSource.new(W2_ROOT))
-	var s: AppServices = TestServices.build({"real_catalogs": true, "module_sources": sources})
+		roots.append(TestModuleRoots.w2_root())
+		ids.append(String(TestModuleRoots.w2_id()))
+	var s: AppServices = TestServices.build({"real_catalogs": true, "module_sources": TestModuleRoots.sources(roots), "module_filter": ids})
 	s.localization.load_core_catalogs()
 	s.settings.load_or_default()
 	s.settings.apply_all()
