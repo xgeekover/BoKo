@@ -75,6 +75,16 @@
     { "key": "core.mesh.plaza", "kind": "mesh", "source": "procedural:plaza" },
     { "key": "core.mesh.ground_cover", "kind": "mesh", "source": "procedural:ground_cover" },
 
+    { "key": "core.mesh.factory_windmill", "kind": "mesh", "source": "procedural:factory_windmill" },
+    { "key": "core.mesh.factory_hall", "kind": "mesh", "source": "procedural:factory_hall" },
+    { "key": "core.mesh.factory_lamp", "kind": "mesh", "source": "procedural:factory_lamp" },
+    { "key": "core.mesh.factory_shelf", "kind": "mesh", "source": "procedural:factory_shelf" },
+    { "key": "core.mesh.factory_crate_stack", "kind": "mesh", "source": "procedural:factory_crate_stack" },
+    { "key": "core.mesh.factory_conveyor", "kind": "mesh", "source": "procedural:factory_conveyor" },
+    { "key": "core.mesh.factory_charger", "kind": "mesh", "source": "procedural:factory_charger" },
+    { "key": "core.mesh.factory_gear", "kind": "mesh", "source": "procedural:factory_gear" },
+    { "key": "core.mesh.factory_bubble_vent", "kind": "mesh", "source": "procedural:factory_bubble_vent" },
+
     { "key": "core.visual.tile_ground", "kind": "visual", "source": "procedural:tile_ground" },
     { "key": "core.visual.tile_void", "kind": "visual", "source": "res://presentation/puzzle/board_view.gd" },
     { "key": "core.visual.tile_water", "kind": "visual", "source": "procedural:tile_water" },

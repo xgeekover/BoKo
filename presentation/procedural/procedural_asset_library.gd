@@ -7,6 +7,8 @@ extends RefCounted
 ## 같은 (생성기, variant) = 같은 ArrayMesh 인스턴스(공유) — 팔레트를 바꾸면 캐시를 비운다.
 ## (P4-W) 허브 명소(LowPolyLandmarks — 분류 landmark) · 크기 인수: SIZED 생성기는 build_mesh_sized(생성기, variant, size)로 길이·높이·반지름을
 ##   바꾼 메시를 만든다(허브 props `variant` "모양/크기" — HubProps). 효과 키(core.fx.* — 메시가 아니라 입자 노드)는 ProceduralFx가 만든다.
+## (P5-WA) Core 0.2.0 월드 상징 소품(GAME_DESIGN §9.8): 월드 묶음 생성기 파일이 `SHAPE_COUNT`(생성기 → 모양 수)·`has`·`build(생성기, 팔레트, 모양, 크기)`를
+##   내고 builder()는 그 파일로 넘긴다(공장 = LowPolyFactory). 분류·크기 인수는 이 파일의 MESH_GENERATORS·SIZED, 예산 행은 budgets.json(새 행 없음).
 
 const PREFIX: String = "procedural:"
 
@@ -30,6 +32,10 @@ const MESH_GENERATORS: Dictionary = {
 	&"wind_ribbon": &"landmark", &"boko_statue": &"landmark", &"bridge_span": &"landmark", &"fountain": &"landmark",
 	&"stepping_stone": &"prop", &"pond": &"landmark", &"flag_pole": &"landmark", &"flag_cloth": &"landmark",
 	&"plaza": &"landmark", &"ground_cover": &"prop",
+	# 공장 월드 상징 소품(P5-WA — LowPolyFactory, GAME_DESIGN §9.8 "예산 범주" 칸의 분류)
+	&"factory_windmill": &"landmark", &"factory_hall": &"landmark", &"factory_lamp": &"prop", &"factory_shelf": &"landmark",
+	&"factory_crate_stack": &"prop", &"factory_conveyor": &"landmark", &"factory_charger": &"prop", &"factory_gear": &"landmark",
+	&"factory_bubble_vent": &"landmark",
 }
 
 ## 크기 인수를 받는 생성기 → (뜻, 기본값 m). size ≤ 0 = 기본값. 그 밖 생성기는 크기 인수를 받지 않는다(HubProps가 경고)
@@ -41,6 +47,8 @@ const SIZED: Dictionary = {
 	&"pond": {"meaning": "radius", "default": LowPolyLandmarks.POND_DEFAULT_RADIUS, "min": 0.8, "max": 8.0},
 	&"plaza": {"meaning": "radius", "default": LowPolyLandmarks.PLAZA_DEFAULT_RADIUS, "min": 1.5, "max": 10.0},
 	&"ground_cover": {"meaning": "radius", "default": LowPolyLandmarks.GROUND_COVER_DEFAULT_RADIUS, "min": 1.0, "max": 8.0},
+	&"factory_conveyor": {"meaning": "length", "default": LowPolyFactory.CONVEYOR_DEFAULT_LENGTH, "min": 2.0, "max": 16.0},
+	&"factory_gear": {"meaning": "radius", "default": LowPolyFactory.GEAR_DEFAULT_RADIUS, "min": 0.4, "max": 4.0},
 }
 
 ## 꾸미기 메시를 붙일 기본 리그 자리(CosmeticDefinition.visual.socket이 없을 때 — DATA_MODEL §11.2). &"body" = 몸 띠(outfit)
@@ -137,6 +145,8 @@ func cached_count() -> int:
 func builder(generator: StringName, variant: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
 	var p: LowPolyPalette = palette
 	var s: float = clamp_size(generator, size)
+	if LowPolyFactory.has(generator):
+		return LowPolyFactory.build(generator, p, variant, s)
 	match generator:
 		&"tree_round": return LowPolyProps.tree_round(p, variant)
 		&"tree_pine": return LowPolyProps.tree_pine(p, variant)
