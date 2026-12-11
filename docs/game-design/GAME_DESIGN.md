@@ -1,10 +1,10 @@
-# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.5, Phase 4 단계 6 마지막 정본 문구)
+# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.6, Phase 5 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 8~12세 아이가 **"코딩이 이렇게 재미있는 거였어?"**(원문 최종 지시)라고 느끼도록, BoKo의 세계관·캐릭터·두 모드·학습 곡선·4개 월드·진행/보상·힌트·아트·오디오를 정한다. 코딩은 목적이 아니라 **모험을 푸는 수단**이다(원문 §2.2) |
 | 범위 | "무엇을 만들고 무엇을 보여 줘야 하나"까지. 화면 배치·위젯은 `UI_UX_SPEC.md`(B4), 블록 속성·실행 의미는 `CODING_ENGINE.md`(B1), 데이터 형식은 `DATA_MODEL.md`(A2)가 정본이다. 이 문서는 그 형식에 들어갈 **값**(스테이지·보상 수치·카탈로그)을 채운다 |
-| 작성 | B3 게임 디자이너 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1 반영(F2, `docs/_shared/review/FIX_ROUND_1.md` QD-5·QD-7) · v0.4 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 탐험 조작·카메라·효과음의 P2 구현 값과 Queen 결정, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-060·D-062·D-065, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.4.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084 Q-H3·CR-R3 · D-086 Q-I2-3·RB-04·RB-14: NPC 머리 위 기호 · 모험섬 주제 표 · 소리 키, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.4.5 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088 CR-FH-4·CR-FH-5: 보석 둥지 규칙·손 말풍선 · 동전 모양 P6) |
+| 작성 | B3 게임 디자이너 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1 반영(F2, `docs/_shared/review/FIX_ROUND_1.md` QD-5·QD-7) · v0.4 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 탐험 조작·카메라·효과음의 P2 구현 값과 Queen 결정, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-060·D-062·D-065, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.4.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084 Q-H3·CR-R3 · D-086 Q-I2-3·RB-04·RB-14: NPC 머리 위 기호 · 모험섬 주제 표 · 소리 키, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.4.5 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088 CR-FH-4·CR-FH-5: 보석 둥지 규칙·손 말풍선 · 동전 모양 P6) · **v0.4.6 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: Core 0.2.0 새 자산 키 표 9.8절 · 반복·조건·함수 월드 보드 = 짧은 변 3 이상(Q-P5-10) · 엔딩 = 마지막 월드 표지 `completion.finale`, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038) · `docs/_shared/ORIGINAL_SPEC.md` · `docs/PRD.md` · `docs/architecture/DATA_MODEL.md`(§6 메커닉, §7 스테이지, §8 월드, §11 진행) · `docs/architecture/ARCHITECTURE.md`(§6.2 모드 흐름, §7 씬, §9 CharacterRig) · `docs/reference/moodboard/README.md` · 월드 상세 `docs/game-design/worlds/{adventure_island,robo_factory,mystery_forest,space_adventure}.md` · ADR-0018(별점·보상 경제), ADR-0019(학습 곡선·도전 스테이지) |
 | 관련 REQ ID | BRAND-006·009·011·013~016·018 / PLAY-001~021 / MODE-901~904 / CHAR-001~014·901·902 / WORLD-001~018·901~903 / PROG-001~022·901~904 / BLOCK-009·024~026·035·041 / EXEC-017·906 / MOD-008·009·010 / SAFE-001·002·802·803·904 / UI-010·807·904 / PLAT-008 / TEST-005·006·009 / PROC-007·143 (절마다 머리에 다시 적는다. 담당 Must REQ 전부와 다루는 절은 **부록 A REQ 추적표**) |
 
@@ -350,7 +350,7 @@ NPC 대사 규칙: 한 말풍선 ≤ 2문장·≤ 40자, **한 문장 ≤ 30자*
 | 스키마 한도 | 1×1 ~ **16×16 유지**(DATA_MODEL §1.5, U-DM-04 결정) | 확장 여지·향후 SDK. 성능 시험은 16×16 최악 경우로(PERFORMANCE_PLAN) |
 | W1 콘텐츠 | 3×3 ~ **8×8** | 8세가 한눈에 세기 쉬운 크기. 경로 길이 ≤ 12칸 |
 | **W1 설계 규칙**(v0.4.3 — Queen D-062, 실측 근거 UI_UX_SPEC §4.7·§11.2 UX-A10) | **보드 8×8 + 높이 차 ≥ 3 + `iso_default`이면 쓰지 않는다** → `top_down` · 더 작은 보드 · 높이 차 줄이기 중 하나 | 높이 0~3 견본 8×8(`hills_8x8`)은 카메라가 여백 한도(6 %)까지 채운 뒤에도 Compact 1280×720 가운데 칸 깊이 **31.9 px < 32**(P3 실측 run `20261207T115327Z-7b68721-aubm`) — 카메라 결함이 아니라 콘텐츠 한계(시험의 "Compact 읽기 한계 탐침"). 지금 W1 높이 범위(0~2)로는 생기지 않지만 높이를 넓히거나 다른 월드의 8×8 보드에도 같은 규칙. **P4에서 실제 W1 스테이지로 다시 잰다** |
-| W2~W4 콘텐츠 | 5×5 ~ **12×12** | 반복·조건이 의미 있으려면 긴 경로가 필요. 12×12를 넘으면 1080p 왼쪽 3D 영역에서 칸이 너무 작아진다. **v0.4.3 실측(D-060 — P3-G 카메라 가운데 맞춤 뒤, `iso_default`)**: 12×12 가운데 칸 = Regular 1920×1080 46.7 × 37.8 px · **Compact 1280×720 29.1 × 23.5 px**(≤ 8×8 기준 32 px 아래) → **12×12 콘텐츠는 Compact 위험, P5 스테이지 설계 때 재검토**(보드 크기·`wide`·`top_down`) |
+| W2~W4 콘텐츠 | 가로·세로 각 **3 ~ 12**(= 짧은 변 **3 이상** · 긴 변 **12 이하** — v0.4.6, Queen D-095 Q-P5-10: 3줄 복도형 보드(12×3·9×3·5×3 등)와 4×4를 살린다 — 옛 값 5×5 ~ 12×12는 스케치 보드 14개와 어긋났고, 늘리는 것보다 설계 의도에 맞다. 콘텐츠 시험 CT-T01이 같은 값) | 반복·조건이 의미 있으려면 긴 경로가 필요. 12×12를 넘으면 1080p 왼쪽 3D 영역에서 칸이 너무 작아진다. **v0.4.3 실측(D-060 — P3-G 카메라 가운데 맞춤 뒤, `iso_default`)**: 12×12 가운데 칸 = Regular 1920×1080 46.7 × 37.8 px · **Compact 1280×720 29.1 × 23.5 px**(≤ 8×8 기준 32 px 아래) → **12×12 콘텐츠는 Compact 위험, P5 스테이지 설계 때 재검토**(보드 크기·`wide`·`top_down`) |
 | 높이 `h` | W1 0~2, W2~W4 0~4 | 점프는 ±1만(BRIEF §4) |
 
 #### 4.2.2 카메라 시점 (퍼즐)
@@ -543,7 +543,7 @@ stateDiagram-v2
 | 도전 스테이지 | 바로 앞 스테이지 성공. **다음 월드 해금에 필요 없음** | `unlock: null`, `kind: challenge` |
 | 미션 | 첫 스테이지가 열리면 열림 | `unlock: null` |
 | 월드 "완료"(완료 보상·업적·꾸미기) | 도전 포함 **모든 스테이지** 성공 | `completion: {type: all_stages}` |
-| 엔딩 | W4 s12 성공 | W4 `completion.cutscene` |
+| 엔딩 | W4 s12 성공(= 그 월드 완료 — 스테이지가 차례로 열리므로) | W4 `completion.cutscene`(trigger `world_complete`) + `completion.finale: true`(이야기의 마지막 월드 → 끝 화면. v0.4.6 — 흐름 정본 UI_UX_SPEC 2.4절 "월드 완료 흐름") |
 | 상점 꾸미기 | 월드별로 차례로 진열(§7.6 표 "열림") | CosmeticDefinition `unlock` |
 
 - **W2 해금을 s10에 둔 이유(v0.3, QD-7·R2-004)**: v0.2는 W1 s11(par 12 · 할 일 4종 — 소포·보석·다리·전달)을 문지기로 두었는데 s01~s10의 par는 최대 7이라 +71% 급경사였다("막힌 8세는 다음 섬으로 못 간다"). s10은 W1의 **마지막 새 블록**(`wait`) 스테이지라 s10까지 끝낸 아이는 L1 블록 7종을 모두 써 봤고, 곡선이 "한 걸음씩"(§5.5 검사 규칙 ①) 유지된다. 대안 검토: ① s11을 par ≤ 9로 줄이기 — 원문 W1 응용 4종을 한 판에 묶는 종합 경험이 사라짐 ② "W1 스테이지 N개 완료"(`stages_completed_in_world`) — 스테이지가 순서대로 열려 사실상 s10과 같고 설명이 더 어렵다 ③ 별 개수 — 별을 문지기로 쓰지 않는 원칙(아래)에 어긋남. 그래서 해금은 s10, s11은 미션 m05(루미 "섬 한 바퀴와 보물섬")로 옮겨 **선택 종합 스테이지**로 두고, 완충(잠기지 않은 시작 블록 2개 + `on_goals_met`)을 더했다. W1 "완료"(보상·업적·잎사귀 모자)는 여전히 s11·s12를 포함한다.
@@ -883,6 +883,65 @@ stateDiagram-v2
 | A-9 안전 | 숲·우주가 무섭지 않다(어두운 화면·괴물·위협적 표정 없음) |
 | A-10 렌더러 | Compatibility 캡처에서 팔레트 ΔE 기준 통과(§9.3) |
 
+### 9.8 Core 0.2.0 새 자산 키 — 이름 고정 (v0.4.6, P5 단계 0 — Queen D-094 · D-095 Q-P5-5·Q-P5-8·Q-P5-14·Q-P5-15)
+
+관련: DATA_MODEL §1.6(자산 키 형식 — 초기 키 목록은 GAME_DESIGN이 채운다) · DATA_MODEL §8.2.2(HubProp `variant` 꼴) · DATA_MODEL §8.3(NPC `appearance`) · PERFORMANCE_PLAN 5.2절·5.5절(예산 행)
+
+- **이 표 = 이름 계약**: 콘텐츠 작업자(P5-C2·C3·C4)는 world.json `hub.props[].asset`·`npcs[].appearance.accessory`·꾸미기 `visual.key`에 이 이름을 쓰고, 아트 작업자(P5-WA·WB)는 같은 이름·모양 번호·크기 인수로 생성기를 만든다. 키를 `core/data/assets/asset_keys.json`에 넣는 것은 **그 생성기와 같은 커밋**이다(키가 있으면 생성기도 있어야 한다 — 자산 키 표 ↔ 생성기 목록 대조 시험). P5 단계 0에는 이름만 고정하고 표에는 넣지 않았다. 이름·번호를 바꾸려면 이 표를 먼저 고치고 두 쪽에 알린다(ARCHITECTURE 13.1절 계약 변경).
+- **범용 키는 다시 쓴다**(Q-P5-5): 나무·바위·풀·꽃·울타리·다리·긴 다리·집·구름·섬·언덕·광장 바닥·땅 덮개·연못·징검돌·바람길 정거장·바람 리본·모험 게시판·깃대·깃발(P4 키 그대로 — `core.mesh.tree_round` … `core.mesh.flag_cloth`)은 허브 배치기가 그 월드 `theme.palette`로 색을 바꿔 그린다. 새 키는 **월드 상징 소품**(월드당 8~9)과 NPC 액세서리·월드 모자·효과뿐 — 합 **38**(소품 26 · 액세서리 6 · 모자 3 · 효과 3, D-094 "약 40").
+- **색**: 생성기는 월드 팔레트 6색을 역할로 쓰고(윗면 = tile_top, 옆·받침 = tile_side, 빛·신호 = accent, 안개 = fog), 팔레트 밖 색은 월드 파일 1.1절 "보조" 색 값을 생성기 상수로 둔다(월드가 팔레트를 바꿔도 보조색은 그대로). 글자·숫자를 메시에 그리지 않는다(번역 — 표지·칠판·화면은 무늬로).
+- **꼴 규칙**(P4 그대로): 플랫 셰이딩 · 정점 색 · 앞 = −Z · 원점 = 바닥 가운데(돌아가는 부품은 회전축) · 모양 번호 = 그 생성기의 결정적 변형(표에 없는 번호는 0으로 그린다) · 크기 인수 = Core 생성기 표(뜻·기본·범위 — 범위 밖은 자른다, 크기를 받지 않는 키에 주면 경고 후 무시) · 예산 = 생성기 분류 → `tests/performance/budgets.json` 행(**새 행 없음** — PERFORMANCE_PLAN 5.2절 표 그대로) · 충돌 모양 = 허브 배치기 규칙(cylinder 세운 원기둥 · trimesh 삼각형 그대로 — 걷는 면·속이 빈 것 · hull 볼록 껍질 — 그 밖 기본). `collide` 칸은 world.json에 적을 **권장값**이다(데이터 기본은 false — DATA_MODEL HubProp).
+- **움직이는 허브 변화**(돌기·흐르기)는 메시가 아니라 모듈 씬의 마커를 AnimationPlayer 값 트랙으로 돌린다(D-030이 허용하는 트랙) — 그래서 돌아가는 부품(바람개비 날개·톱니)은 회전축을 원점으로 따로 둔다. 컨베이어에 **올라타 실려 가기는 P6**(D-094 — P5는 보이기만). **"숨기기"** 허브 변화(어지러운 선반 → 정리 · 안개가 걷힘)는 새 선택 필드 `hub.state_props[].hidden_when`(DATA_MODEL §8.2.2)으로 — 두 모양(모양 번호)을 서로 다른 마커에 두고 하나는 `visible_when`, 하나는 `hidden_when`.
+- **독자 IP**(1.3절 · R-β 대상): 셈의 머리는 둥글게(상자 머리 로봇이 격자 위에 서는 구성 피함) · 큰 버섯은 광장 한가운데 무리가 아니라 둘레 소품으로 · 공장은 장난감 공방 느낌(월드 파일 분위기 행) · 별돛배는 돛단 둥근 배(로켓 아님).
+- 표에 **없는 것**: `core.cos_acc_tangly`(엔딩 보상 — P5는 지급 기록만, 모양 = P6 Core 꾸미기 카탈로그, Q-P5-14) · 타일 윗면 무늬 `tile_style`(P6 — Q-P5-16) · 퍼즐 안개(자산 키가 아니라 퍼즐 표현 — UI_UX_SPEC 6.16절).
+
+| 키 | 생성기 묶음(작업자) | 모양 번호 | 크기 인수(뜻 · 기본 · 범위 m) | 예산 범주(분류 · 예산 행) | `collide` 권장 · 충돌 모양 | 쓰는 곳 · 모양 지시 |
+|---|---|---|---|---|---|---|
+| **로보 공장섬 상징 소품 9** | | | | | | |
+| `core.mesh.factory_windmill` | 공장 `presentation/procedural/lowpoly_factory.gd`(새 — P5-WA) | 0 탑(기둥 + 머리 상자 + 회전축 꼭지) · 1 날개 4장(원점 = 회전축) | — | landmark · `hub_building` | 0: true · hull / 1: false | 바람개비 언덕(착륙). m01 "돌기 시작" = 날개 마커를 모듈 씬이 돌린다 |
+| `core.mesh.factory_hall` | 〃 | 0 생산 라인 홀(낮은 상자 몸 + 둥근 지붕 + 큰 창, 앞 = 입구) | — | landmark · `hub_building` | true · hull | 생산 라인 홀(오토) |
+| `core.mesh.factory_lamp` | 〃 | 0 꺼짐(닫힌 갓) · 1 켜짐(열린 갓 + 빛 구 — accent). 색만으로 나누지 않는다(9.3절 5) | — | prop · `hub_rock` | false | m02 "램프 켜짐" = 0은 `hidden_when`, 1은 `visible_when` |
+| `core.mesh.factory_shelf` | 〃 | 0 정리됨(칸마다 상자 줄) · 1 어지러움(상자가 기울고 바닥에 흩어짐) | — | landmark · `hub_building` | true · hull | m03 "선반 정리" = 1은 `hidden_when`, 0은 `visible_when` |
+| `core.mesh.factory_crate_stack` | 〃 | 0·1·2 = 상자 1·2·3단 | — | prop · `hub_rock` | true · hull | 창고 선반 거리 둘레 |
+| `core.mesh.factory_conveyor` | 〃 | 0 멈춤(화살표 줄무늬 흐림) · 1 돎(밝은 화살표) | 길이 · 4 · 2~16 | landmark · `hub_building` | true · trimesh(위를 걸을 수 있는 낮은 띠) | m04 허브 변화(보이기만 — 실려 가기 P6) |
+| `core.mesh.factory_charger` | 〃 | 0 꺼짐(플러그 내려감) · 1 켜짐(플러그 꽂힘 + 빛 띠) | — | prop · `hub_building` | true · hull | 충전소 마당(도·레·미) |
+| `core.mesh.factory_gear` | 〃 | 0 톱니바퀴(원점 = 중심축 — 마커 회전용) | 반지름 · 1.2 · 0.4~4 | landmark · `hub_building` | false | 홀 벽·언덕 장식 |
+| `core.mesh.factory_bubble_vent` | 〃 | 0 통풍구 + 위에 둥근 구름 방울 셋(굴뚝 대신 — 월드 파일 분위기 행) | — | landmark · `hub_building` | true · hull | 효과 `core.fx.bubbles`와 짝 |
+| **신비의 숲섬 상징 소품 8** | | | | | | |
+| `core.mesh.forest_mushroom_giant` | 숲 `presentation/procedural/lowpoly_forest.gd`(새 — P5-WB) | 0 둥근 갓 · 1 납작한 갓 · 2 기운 갓 | 높이 · 2.4 · 1.2~5 | prop · `hub_tree` | true · cylinder(밑동) | 버섯 광장 **둘레**(한가운데 무리 금지 — IP) |
+| `core.mesh.forest_mushroom_cluster` | 〃 | 0·1·2 작은 버섯 무더기 배치 | — | prop · `hub_rock` | false(품질 밀도 흩뿌림) | 길가 |
+| `core.mesh.forest_firefly_lantern` | 〃 | 0 꺼짐(닫힌 덮개) · 1 켜짐(열린 덮개 + 빛 구) | — | prop · `hub_rock` | false | 반딧불 등불(미션마다 켜짐 — 0은 `hidden_when`) |
+| `core.mesh.forest_fog_bank` | 〃 | 0·1·2 안개 덩어리 배치(불투명 연한 덩어리 — 색 = fog, 반투명 없음) | 반지름 · 4 · 2~12 | landmark · `hub_building` | true · hull(걷히기 전 그 구역을 막는다 — `hidden_when`이 충돌도 함께 끈다) | "안개가 미션마다 한 구역씩 걷힘" = 덩어리마다 `hidden_when` |
+| `core.mesh.forest_turtle_rock` | 〃 | 0 거북 바위(이끼 덮인 넓고 둥근 바위, 올라설 수 있음) | — | landmark · `hub_building` | true · trimesh | 거북 바위(모스) |
+| `core.mesh.forest_vine_arch` | 〃 | 0 덩굴 아치(지나갈 수 있는 입구) | — | landmark · `hub_building` | true · trimesh(속이 빈 아치) | 쌍둥이 갈림길·정거장 앞 |
+| `core.mesh.forest_signpost` | 〃 | 0 갈림길 표지(화살표 판 두 장, 글자 없음) | — | prop · `hub_rock` | true · hull | 쌍둥이 갈림길(포리와 소리) |
+| `core.mesh.forest_log` | 〃 | 0 쓰러진 통나무 | 길이 · 3 · 1.5~8 | prop · `hub_tree` | true · hull | 길 가장자리 |
+| **별항구 상징 소품 9** | | | | | | |
+| `core.mesh.space_deck_panel` | 우주 `presentation/procedural/lowpoly_space.gd`(새 — P5-WB) | 0 착륙 데크(달빛 패널 격자 바닥 — 광장 바닥처럼) | 반지름 · 5 · 1.5~12 | landmark · `hub_building` | true · trimesh | 착륙 데크 |
+| `core.mesh.space_starship` | 〃 | 0 고장(돛 접힘·기움) · 1 고친(돛 펼침) — 돛단 둥근 배 | — | landmark · `hub_building` | true · hull | 출항 부두(엔딩 출발) — 1은 `visible_when`, 0은 `hidden_when` |
+| `core.mesh.space_telescope` | 〃 | 0 받침 + 경통 | — | landmark · `hub_building` | true · hull | 별자리 관측대 |
+| `core.mesh.space_constellation` | 〃 | 0·1·2·3 = 별자리 조각 1~4(떠 있는 별 + 잇는 막대) | — | landmark · `hub_building` | false | "별자리 지도가 미션마다 이어짐" = 조각마다 `visible_when` |
+| `core.mesh.space_blackboard` | 〃 | 0 받침 + 판(숫자 대신 블록 모양 무늬 — 글자 없음) | — | landmark · `hub_building` | true · hull | 계산 교실(셈). 값이 실시간으로 바뀌는 장식 = P6(D-094) |
+| `core.mesh.space_signal_light` | 〃 | 0 꺼짐 · 1 켜짐(위 구 + 빛 띠 — accent) | — | prop · `hub_rock` | true · hull | 조종 훈련장·부두 |
+| `core.mesh.space_planet_orb` | 〃 | 0 민 구 · 1 고리 · 2 작은 달 하나 | 반지름 · 0.8 · 0.3~3 | prop · `hub_building` | false | 공중 장식(마커 높이) |
+| `core.mesh.space_antenna` | 〃 | 0 접시 + 기둥 | — | landmark · `hub_building` | true · hull | 관측대 옆 |
+| `core.mesh.space_training_ring` | 〃 | 0 세운 원 고리(사이로 지나감) | 반지름 · 1.5 · 1~4 | landmark · `hub_building` | true · trimesh | 조종 훈련장(노바) |
+| **NPC 액세서리 6**(Q-P5-8 — NPC 하나 = 몸 하나, 여러 몸 NPC는 항목을 나누고 크기 대신 몸 색으로) | | | | | | |
+| `core.mesh.acc_gear_top` | NPC 부품 `npc_parts.gd`·`lowpoly_cosmetics.gd`(P5-WB) | 0 머리 위 톱니 | — | cosmetic · `cosmetic_item` | —(리그 소켓 `head`) | 오토 = `core.rig.npc_cylinder` + 이것 |
+| `core.mesh.acc_antenna` | 〃 | 0 짧은 안테나 + 구슬 | — | cosmetic · `cosmetic_item` | —(`head`) | 도·레·미 = `core.rig.npc_sphere` NPC 항목 셋(몸 색이 다름 — 미션을 주는 것은 대표 하나) + 이것 |
+| `core.mesh.acc_leaf_wings` | 〃 | 0 잎 날개 두 장 | — | cosmetic · `cosmetic_item` | —(`back`) | 반디 = `core.rig.npc_sphere` + 이것 |
+| `core.mesh.acc_mushroom_cap` | 〃 | 0 버섯 갓(갓 색 = 생성기 보조색 — 둘의 차이는 몸 색) | — | cosmetic · `cosmetic_item` | —(`head`) | 포리·소리 = `core.rig.npc_basic` NPC 항목 둘 + 이것. 모스 = `core.rig.npc_turtle`(액세서리 없음 — 이끼는 몸 색) |
+| `core.mesh.acc_round_helmet` | 〃 | 0 둥근 헬멧(앞 창) | — | cosmetic · `cosmetic_item` | —(`head`) | 노바 선장 = `core.rig.npc_cone` + 이것 |
+| `core.mesh.acc_number_screen` | 〃 | 0 둥근 모서리 화면(숫자 대신 점 무늬 — 글자 없음) | — | cosmetic · `cosmetic_item` | —(`head`) | 셈 = `core.rig.npc_box` + 이것 — **머리를 둥글게**(1.3절) |
+| **월드 모자 3**(Q-P5-15 — 7.6절, 꾸미기 `visual.kind: procedural` · 규칙 ① 앞 요소 · ③ 높이 0.35 m 이하) | | | | | | |
+| `core.mesh.hat_gear` | 꾸미기 `lowpoly_cosmetics.gd`(P5-WB) | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `robo_factory.cos_hat_gear` — 반구 + 토러스 톱니 + 앞 바이저 |
+| `core.mesh.hat_mushroom` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `mystery_forest.cos_hat_mushroom` — 반구 갓 + 흰 점 + 앞 짧은 챙 |
+| `core.mesh.hat_bubble` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `space_adventure.cos_hat_bubble` — 반투명 구(α 0.35 — 공유 정점 색 재질 밖의 반투명 재질 하나, 그리기 비용은 성능 예산 시험이 잰다) + 앞 안테나 별 |
+| **효과 3**(`core.fx.*` — 메시가 아니라 입자, 허브에 늘 도는 효과로) | | | | | | |
+| `core.fx.fireflies` | 효과 `procedural_fx.gd`(P5-WB) | — | — | fx(효과 하나 입자 ≤ 48 — PERFORMANCE_PLAN 5.5절) | 없음(효과는 충돌 없음) | 반딧불 — 숲 |
+| `core.fx.bubbles` | 〃 | — | — | fx | 없음 | 비눗방울 — 공장 통풍구 |
+| `core.fx.stardust` | 〃 | — | — | fx | 없음 | 별가루 반짝임 — 별항구 |
+
 ---
 
 ## 10. 오디오 디렉션
@@ -1107,6 +1166,7 @@ stateDiagram-v2
 | 2026-12-08 | 0.4.3 | **Queen D-065**(Phase 3 단계 6 정본 맞춤 — 결정 D-058·D-060·D-062, 반영 P3-N(Queen 배정), 근거 `docs/phase-reports/PHASE3_NOTES_N.md`): §4.2.1 **W1 설계 규칙**(8×8 + 높이 차 ≥ 3 + `iso_default` → `top_down`·더 작은 보드·높이 차 줄이기 — D-062 탐침 `hills_8x8` Compact 깊이 31.9 px) · W2~W4 행 12×12 Compact 실측(29.1 × 23.5 px — D-060, P5 재검토) · §4.2.2 `iso_low` 깊이 ≈ 너비 0.7배(P4 재검토)·소개 연출의 움직임 줄이기(UI_UX_SPEC §4.7·§7.7) · 결정 표·§12.1 U-DM-04 "40 px과 일치" → 실측 기준 · §5.4 표 W3 s01 블록 이름 "될 때까지 반복"(CR-A3) · 월드 파일 `worlds/mystery_forest.md`(생성기 `worlds/sim/world_texts.py`에서 다시 생성) 블록 이름 "될 때까지 반복"·"목표에 왔나?" | P3-N(Queen 배정) |
 | 2026-12-09 | 0.4.4 | **Phase 4 단계 6 정본 동기화**(반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`): §4.1.4 NPC 머리 위 기호 = WF-04 `!`·`?`·`…`(Queen D-084 Q-H3 — P4-H N-H10) · NPC 클릭 = 말 걸기(멀면 안내 — RB-04), 진행 중 미션 NPC = 바로 미션 카드(N-H11) · §5.6 모험섬 주제 ↔ 스테이지 행 = 월드 파일 2.1절·데이터(Queen D-086 Q-I2-3 — P4-I2 N-I2-06) · §10.2 `core.sfx.rewind` 행(CR-R3 — 소리 키 이름 정본 = 이 표, UI_UX_SPEC §6.14가 맞춤) · §4.2.3 보석 차별 요소 구현 기록(RB-14) | P4-FD(Queen 배정) |
 | 2026-12-09 | 0.4.5 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절): §4.2.3 보석 = 덤불(짝수)·받침대(홀수) 둥지 + 엇갈린 두 장 손 말풍선, 주우면 결정만 날아감(CR-FH-4 · RB-14 — P4-FH·FP 구현 기록) · 코인 "바닥에 붙은 납작한 원판" = P6(CR-FH-5 — P4는 세워 떠 있는 동전) | P4-FD(Queen 배정) |
+| 2026-12-11 | 0.4.6 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 1·3·8, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`): **§9.8 새 절** Core 0.2.0 새 자산 키 38(로보 공장섬 소품 9 · 숲 8 · 별항구 9 · NPC 액세서리 6 · 월드 모자 3 · 효과 3 — 이름·모양 번호·크기 인수·예산 범주·`collide` 권장, 범용 키 재사용 Q-P5-5, NPC 겉모습 = 리그 + 액세서리 Q-P5-8, 모자 = Core 절차 키 Q-P5-15, 탱글이 꾸미기 = 지급 기록만 Q-P5-14) · §4.2.1 반복·조건·함수 월드 보드 = 가로·세로 각 3~12(짧은 변 3 이상 — Q-P5-10, CT-T01과 같은 값) · §7.1 엔딩 행 = `completion.cutscene` + `completion.finale`(DATA_MODEL §8.2) | P5-S(Queen 배정) |
 
 ---
 

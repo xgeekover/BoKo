@@ -9,7 +9,8 @@ const FORMAT: String = "boko.stage"
 const KINDS: Array[String] = ["normal", "tutorial", "challenge"]
 const KNOWN_KEYS: Array[String] = ["format", "schema_version", "stage_id", "mission_id", "kind", "title_key", "briefing_key",
 		"success_key", "learning", "board", "entities", "actor", "goals", "palette", "starter_program", "par", "stars",
-		"hints", "reference_solutions", "rewards", "unlock", "execution_limits", "resource_rules", "presentation", "tutorial"]
+		"hints", "reference_solutions", "rewards", "unlock", "execution_limits", "resource_rules", "presentation", "tutorial",
+		"solve_together"]   # (P5 단계 0) DATA_MODEL §7.2·§7.8 v0.7.11 선택 필드 — 모르는 키 경고가 나지 않게
 ## 필수 컨테이너(DATA_MODEL §7.2 "필수 Y") — P1은 존재·타입만
 const REQUIRED_OBJECTS: Array[String] = ["learning", "board", "actor", "goals", "palette", "par"]
 const REQUIRED_ARRAYS: Array[String] = ["hints", "reference_solutions"]
@@ -152,6 +153,22 @@ func presentation() -> Dictionary:
 ## reference_solutions(ReferenceSolution 원본 목록 — solution_id·program·expect·note, DATA_MODEL §7.9). 없으면 []
 func reference_solutions() -> Array[Dictionary]:
 	return _objects("reference_solutions")
+
+
+# --- P5 읽기 접근자(Queen D-095 단계 0 계약 목록 2 — 더하기만, 기존 필드·parse 불변). 원본에서 읽기만 — 꼴 검사는 검증기(P5-V), 소비는 화면(P5-E2·P5-P)
+## solve_together.npc_id(DATA_MODEL §7.8 SolveTogether — 함께 풀기 NPC). 없음·null·꼴이 다름 = &""(이 스테이지엔 함께 풀기 없음)
+func solve_together_npc() -> StringName:
+	var v: Variant = _source.get("solve_together", null)
+	if typeof(v) != TYPE_DICTIONARY:
+		return &""
+	var npc: Variant = (v as Dictionary).get("npc_id", null)
+	return StringName(npc) if typeof(npc) == TYPE_STRING and Ids.is_ns_id(npc) else &""
+
+
+## presentation.fog_radius(DATA_MODEL §7.12 — 표현 전용 안개 칸 수). 없음·null·정수가 아님 = 0(안개 없음). 범위 1~16 검사는 G7
+func fog_radius() -> int:
+	var v: Variant = _obj("presentation").get("fog_radius", null)
+	return Ids.to_json_int(v, 0) if v != null and Ids.is_json_int(v) else 0
 
 
 func _obj(key: String) -> Dictionary:

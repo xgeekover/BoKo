@@ -582,6 +582,18 @@ func _world_check(world_id: StringName) -> Result:
 	return chk
 
 
+## (P5 단계 0 스텁 — ARCHITECTURE §5.14.2 v0.9.15 전이표 T6c, 구현 P5-E1) 월드맵 「🎬 마지막 이야기」 — 그 섬 허브에서 world.json
+## completion.cutscene을 trigger world_complete로 다시 틀고 그 허브에 머문다(진행 불변). code: T6의 값 · &"no_complete_cutscene" · &"not_completed"
+func replay_world_complete(world_id: StringName) -> Result:
+	return Result.failure_code(&"not_implemented", "replay_world_complete is a P5 stage 0 stub (implemented by P5-E1)", "",
+			{"world_id": String(world_id)})
+
+
+## (P5 단계 0 스텁 — 규칙 GM-8, 구현 P5-E1) T8이 정해 두고 아직 쓰지 않은 월드 완료 흐름의 world_id. 스텁 = 늘 &""(지금 흐름 그대로)
+func get_pending_world_complete() -> StringName:
+	return &""
+
+
 ## (보조 — P4-G) 개발 잠금 무시가 켜졌는가: AppConfig.dev_unlock_all ∧ 디버그 빌드(릴리스 = 늘 false — 조립 루트도 릴리스에서는 켜지 않는다)
 func dev_unlock_active() -> bool:
 	return _config.dev_unlock_all and _platform != null and _platform.is_debug_build()

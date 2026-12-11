@@ -1,10 +1,10 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.16, Phase 4 게이트 W1 실측)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.17, Phase 5 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §14 테스트 23항목과 §13 Phase 0~8 품질 게이트를 **실행 가능한 테스트 스위트·명령·판정 규칙·증거 형식**으로 확정한다. 원문 「실행하지 않은 테스트를 통과했다고 보고하지 않는다」(§16-7)·「Phase별 품질 게이트를 통과하기 전 다음 Phase로 이동하지 않는다」(§16-10)의 **판정 기준 문서**다 |
 | 범위 | 테스트 피라미드·실행 모드·결정성 규칙, 원문 §14 전 항목 → 스위트 매핑, 다른 문서에 케이스가 없는 스위트의 케이스 목록, CI 파이프라인(로컬 스크립트), "있어야 할 테스트" 게이트, Phase 0~8 게이트 판정표, 수동 테스트·플레이테스트, 결함·회귀 관리. 성능 측정 방법론은 `PERFORMANCE_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.7.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — 계획 ID·케이스 수 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.2 Queen(Phase 2 단계 0) · v0.7.3 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 계획 ID·케이스 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.7.7 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-1·C-2·C-5·C-9·C-11·C-13·C-14·C-15, 계획 ID·케이스 수 불변) · v0.7.10 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074 E-1·E-5·E-13·부록 B-2, 계획 ID·케이스 수 불변) · **v0.7.13 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-086: C6 타임아웃 실측 × 5 · 전체 시간 문장 · 판정기 `PENDING` 검사 · 견본 자리 기록, 계획 ID·케이스 수 불변, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.7.14 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088: 판정 **V12** · C0b 새 위반 3종 · AUTO-P4-01 검출기 ⑥, 계획 ID·케이스 수 불변) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.4 수정 라운드 2-보충(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · v0.5 좁은 재검증 대응(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.6 Phase 1 구현 중 정정(Queen) · v0.7 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.7.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — 계획 ID·케이스 수 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.2 Queen(Phase 2 단계 0) · v0.7.3 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 계획 ID·케이스 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.7.7 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-1·C-2·C-5·C-9·C-11·C-13·C-14·C-15, 계획 ID·케이스 수 불변) · v0.7.10 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074 E-1·E-5·E-13·부록 B-2, 계획 ID·케이스 수 불변) · **v0.7.13 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-086: C6 타임아웃 실측 × 5 · 전체 시간 문장 · 판정기 `PENDING` 검사 · 견본 자리 기록, 계획 ID·케이스 수 불변, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.7.14 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088: 판정 **V12** · C0b 새 위반 3종 · AUTO-P4-01 검출기 ⑥, 계획 ID·케이스 수 불변) · **v0.7.17 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-095 단계 0: 새 계획 ID **MT-165**(JSON Schema 내보내기) → 계획 ID 전체 656 → **657** · X11 표기 · G-1′·동결 · 견본 ID 분리 규칙 · `content_rules.json` 다음 월드 행 정책 · CT-T01 = 짧은 변 3 이상, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-010·D-021·D-028·D-031·D-032·D-034·D-037, §8 함정), `docs/_shared/ORIGINAL_SPEC.md` §13·§14·§16, `docs/PRD.md` §4.16 TEST·§4.17 PROC·§7·§8.2, `docs/architecture/ARCHITECTURE.md` §2.4·§4.5·§6·§7·§10, `docs/architecture/DATA_MODEL.md` §7.5·§7.7·§11·§12, `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/coding-system/CODING_ENGINE.md` §13(단위 테스트 241), `docs/module-system/MODULE_SYSTEM.md` §9·§10.3·§12(모듈 테스트 162), `docs/_shared/review/ARCH_REVIEW.md`(R3 독립 검토 — 회귀 §3.17), `docs/_shared/review/FIX_ROUND_2.md`(QD-11~15), `docs/game-design/GAME_DESIGN.md` §7, `docs/game-design/UI_UX_SPEC.md` §11, ADR-0002, **ADR-0021**(CI·"있어야 할 테스트" 게이트), **ADR-0022**(성능 측정), **ADR-0023**(게이트 판정 값·판정 불가 처리), `docs/quality/PERFORMANCE_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-TEST 전부(원문 §14 23항목·자동화·디렉터리·해상도·저사양 + 901·902), REQ-PROC의 진행 규칙(원문 §13 머리·§15·§16·§18)·P0~P8 게이트 판정 방법·901~904, REQ-PLAT-902 — **개별 ID는 부록 A**(넓은 범위 표기는 인용으로 치지 않으므로 여기 다시 적지 않는다) / 공동: REQ-MOD-911(MS), REQ-PROC-124·172~174(PP), REQ-PERF-009·017(PP — CPU/GPU 모니터링 게이트 연결), REQ-UI-020·021·022, REQ-PLAY-016~020, REQ-SAFE-001·802. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -34,7 +34,7 @@
 - 계층 검사 `layer_check.gd` R-1~R-19(v0.5 — 수정 라운드 2, QD-11·QD-15: R-1 상대 경로·`uid://` 풀기, R-3 `/root` 접근 보강, R-4 domain·application 허용 목록, R-16 `OS.`·`DisplayServer.` 접두 전부, **R-18 트리 일시정지 쓰기는 Main 하나**, **R-19 presentation 흐름·저장 쓰기 호출 금지**, App → CompositionRoot 예외 1건 / v0.3: R-14 편집기 → 실행 엔진 참조 금지, R-15 모듈 처리 코드의 `Expression`·`str_to_var` 등 금지 / v0.4: R-16 OS 질의는 platform 폴더 안에서만·presentation `change_scene_to_*` 금지, R-17 대역 접두 클래스는 `tests/support/`에만 / **v0.7(좁은 재검증 V1)**: R-10 `hides-native`(엔진 클래스 이름과 같은 `class_name` — 네이티브 `Logger` 때문에 BoKo 로거 = `BokoLog`), 알고리즘 4 판정 재료 = 엔진 출력 `get_dependencies()`·`path` 칸 `uid://` 풀기·접두 밖 대상 기본 거부(`target-unknown`), 알고리즘 2 Core 자산 복사 uid 겹침), 표식 줄 `LAYER_CHECK RESULT:`, 120 s 제한 — ARCHITECTURE §2.4.
 - `InstantPresenter`·`VirtualClock`은 **제품 코드**(application, `core/application/coding/`) — HeadlessRunner·모듈 검증 CLI·StageSolutionChecker가 쓴다. `RawDirModuleSource`는 tools 전용 제품 도구(`tools/module_validator/`) — ARCHITECTURE v0.3 §3.2·§3.3·§4.5·§10.1. Mock(테스트 전용 구현)과의 구분은 §1.4.
 - 모듈 검증 CLI 표식 줄 `MODULE_VALIDATOR RESULT:`·판정 M1~M7·외부 타임아웃 300 s — MODULE_SYSTEM §9.
-- CODING_ENGINE §13 단위 테스트 **241개**(REG 14·PM 26·PV 40·VM 45·CD 11·SIM 54·EC 39·DBG 10·INST 2 — 수정 라운드 1에 v0.1의 216에서 VM-T42~T44·SIM-T43~T51·EC-T33·T34·DBG-T10 15개 추가: 전역 틱·구름 발판·`tick + 1` 감지·`vanish` 낙하·`tick mod L` 열쇠 / 수정 라운드 2에 VM-T45·CD-T11·SIM-T52~T54·EC-T35~T39 10개 추가: R3 회귀 — 열쇠 완전성·완료 `(g, seq)`·일시정지 중 감시·ENDING 결과 확정·명목 시간), MODULE_SYSTEM §12.3 모듈 테스트 **163케이스**(A 9·B 28·C 9·D 8·E 8·F 10·G 20·G′ 16·H 10·I 11·J 8·K 10·L 9·M 7 — 수정 라운드 2에 G′ MT-180~190: 씬의 실행 가능한 데이터·CI 사전 검사·S-4 문법, R3-E1 재현 = MT-180 / 수정 라운드 2-보충에 G′ MT-191~194: `ext_resource` uid 우선·재귀 검사·가져온 모델·모듈 폴더 복사, R3-E5 재현 = MT-191 / 좁은 재검증 V1에 G′ MT-195: `ext_resource` 글자 변형 — 판정 재료 = 엔진 출력, V1-E1 재현), UI_UX_SPEC §11 자동 검사 UX-A01~A11·휴리스틱 UX-H01~H14.
+- CODING_ENGINE §13 단위 테스트 **241개**(REG 14·PM 26·PV 40·VM 45·CD 11·SIM 54·EC 39·DBG 10·INST 2 — 수정 라운드 1에 v0.1의 216에서 VM-T42~T44·SIM-T43~T51·EC-T33·T34·DBG-T10 15개 추가: 전역 틱·구름 발판·`tick + 1` 감지·`vanish` 낙하·`tick mod L` 열쇠 / 수정 라운드 2에 VM-T45·CD-T11·SIM-T52~T54·EC-T35~T39 10개 추가: R3 회귀 — 열쇠 완전성·완료 `(g, seq)`·일시정지 중 감시·ENDING 결과 확정·명목 시간), MODULE_SYSTEM §12.3 모듈 테스트 **164케이스**(A 9·B 28·C 9·D 8·E 8·F 10·G 20·G′ 16·H 10·I 11·J 8·K 10·L 9·M 8 — 수정 라운드 2에 G′ MT-180~190: 씬의 실행 가능한 데이터·CI 사전 검사·S-4 문법, R3-E1 재현 = MT-180 / 수정 라운드 2-보충에 G′ MT-191~194: `ext_resource` uid 우선·재귀 검사·가져온 모델·모듈 폴더 복사, R3-E5 재현 = MT-191 / 좁은 재검증 V1에 G′ MT-195: `ext_resource` 글자 변형 — 판정 재료 = 엔진 출력, V1-E1 재현 / Phase 5 착수 계약(v0.7.17)에 M MT-165: JSON Schema 내보내기 — OD-27 (c)), UI_UX_SPEC §11 자동 검사 UX-A01~A11·휴리스틱 UX-H01~H14.
 - 스테이지 수 v1 기본안 44(W1 12·W2 10·W3 10·W4 12) — GAME_DESIGN §6.
 
 ---
@@ -168,7 +168,7 @@
 | X8 | CI 판정기 자기 검증 | REQ-TEST-901, PROC-115 | `tests/fixtures/ci_selftest/` + `judge_ci.py --selftest` + `tools/ci/selftest_live.sh` | **SELF-01~14**(§3.12) | 14 | Python + 실제 실행 | P1 |
 | X9 | 성능 정적 예산 · CPU/GPU 계측 형식 | REQ-PLAT-008, PERF-002~004·007·009 | 계획 `tests/unit/presentation/test_perf_budgets.gd` + `scene_perf_check.gd`·`asset_check.gd` — **실제 위치(v0.7.3)는 §3.13 머리** | **PB-T01~T10**(§3.13 — T08·T09 = CPU/GPU 지표가 결과 파일·성능 오버레이에 있는지, T10 = 퍼즐 SubViewport 픽셀 상한·갱신 정책 — AR3-017) | 10 | headless | P2(T05·T10은 P3) |
 | X10 | UI 자동 검사 | REQ-UI-012·013·015·020·021·801·802·803·903, TEST-026 | v0.7.7(Queen D-056 C-2): headless `tests/integration/ui/`(C6) · 창 모드 UX-A03·A09만 `tests/ui/`(W1) + `tools/development/ui_check.gd` | **UX-A01~A11**(UI_UX_SPEC §11.2 — 인용, 재정의 안 함. 이름 = 그 표의 "이름" 열) | 11 | headless(사각형·글자 수) + 창(그림·입력 지연). UX-A03 조합(C-11): P3·P4 = P4 부분집합(종횡비마다 해상도 2 + 1280×720) × 배율 3 × 언어 3 × 글자 크기 2, 전체 행렬은 P7 | P3 / P4 |
-| X11 | 모듈 보안·JSON 엄격성·스테이지 구조·격리·CLI | REQ-MOD-012·036~048·901~905 | `tests/module/test_security.gd`·`test_json_strict.gd`·`test_stage_structure.gd`·`test_isolation_report.gd`·`tests/unit/tools/test_module_cli.gd` | MT-080~099(G) · MT-180~195(G′ — 씬의 실행 가능한 데이터·CI 사전 검사·S-4 문법·uid 우선·재귀·가져온 모델·글자 변형) · MT-100~109(H) · MT-140~149(K) · MT-150~158(L) · MT-160~171(M) | 20·16·10·10·9·7 = 72 | headless | P4 / P5 |
+| X11 | 모듈 보안·JSON 엄격성·스테이지 구조·격리·CLI | REQ-MOD-012·036~048·901~905 | `tests/module/test_security.gd`·`test_json_strict.gd`·`test_stage_structure.gd`·`test_isolation_report.gd`·`tests/unit/tools/test_module_cli.gd` | MT-080~099(G) · MT-180~195(G′ — 씬의 실행 가능한 데이터·CI 사전 검사·S-4 문법·uid 우선·재귀·가져온 모델·글자 변형) · MT-100~109(H) · MT-140~149(K) · MT-150~158(L) · MT-160~165·170·171(M — 계획 ID는 8개, Phase = P5: v0.7.17 Queen D-095 E-18 표기 정리 — 범위 "160~171"은 칸이 12라 개수를 잘못 읽게 했다) | 20·16·10·10·9·8 = 73 | headless | G′·H·K·L = P4 / M = P5 |
 | X12 | 시나리오(E2E) | REQ-PROC-121·122·131·141·143·161 | `tests/scenario/` + `ScenarioDriver` | **SCN-01~06**(§3.14) | 6 | headless + 창 | P2~P6 |
 | X13 | 결함 회귀 | REQ-PROC-029 | 결함마다 | `BUG-NNNN`(§8) | 결함 수 | — | 상시 |
 | X14 | **CPU/GPU 사용량 모니터링·프로파일**(원문 §10 핵심 목표 「CPU/GPU 사용량 모니터링」, §13 P7 「CPU/GPU 프로파일링」) | REQ-PERF-009·017, PROC-172·174 | 개발용 성능 오버레이(디버그 빌드) + PerfSampler·OS 샘플러(벤치 빌드) + `judge_perf.py` | PB-T08·T09(형식, 자동) + **PT-06**(측정 — PERFORMANCE_PLAN §1.3·§8) | 2 + 절차 1 | headless(PB) + 창 모드·기준 기기(PT-06) | P2(첫 측정·오버레이) / P7(프로파일) |
@@ -189,9 +189,9 @@
 | TEST-901 | 프레임워크 확정 + 일부러 실패시킨 테스트가 실패로 판정되는 기록 | ADR-0002 + SELF-01~14 | 자동 | P0(ADR) / P1(기록) | §4.5, §3.12 |
 | TEST-902 | 모든 스테이지 기준 해답 자동 검증 | X2 + C7 S1 | 자동 | P4 / P5 | §2.2 X2 |
 
-### 2.4 모듈 테스트 — MODULE_SYSTEM §12의 163케이스 채택·우선순위·자동화 (MODULE_SYSTEM §12 "채택·우선순위·자동화 여부는 TEST_PLAN이 확정")
+### 2.4 모듈 테스트 — MODULE_SYSTEM §12의 164케이스 채택·우선순위·자동화 (MODULE_SYSTEM §12 "채택·우선순위·자동화 여부는 TEST_PLAN이 확정")
 
-**결정: 163케이스 전부 채택한다**(축소 없음 — 원문 §18). ID·픽스처·기대값은 MODULE_SYSTEM §12.2·§12.3이 정본이며 여기서 다시 쓰지 않는다. 판정 방식(코드·파일·`json_path` 부분 집합 비교, `exact`, 상태는 항상 정확 비교)도 MODULE_SYSTEM §12.1 그대로.
+**결정: 164케이스 전부 채택한다**(축소 없음 — 원문 §18. v0.7.17: MT-165 신설 — Queen D-095 E-16, 사용자 결정 OD-27 (c)가 시험 없이 빠지지 않게). ID·픽스처·기대값은 MODULE_SYSTEM §12.2·§12.3이 정본이며 여기서 다시 쓰지 않는다. 판정 방식(코드·파일·`json_path` 부분 집합 비교, `exact`, 상태는 항상 정확 비교)도 MODULE_SYSTEM §12.1 그대로.
 
 | 그룹 | ID | 개수 | 원문 §14 | 우선 | 자동화 · 모드 | 구현 / 게이트 Phase | 연결 게이트 |
 |---|---|---|---|---|---|---|---|
@@ -208,11 +208,11 @@
 | J 로컬라이즈 완전성 | MT-130~137 | 8 | (원문 §11.2) | Must | 자동 · headless | P4 / P5 | PROC-114(Core)·152 |
 | K 메커닉·스테이지 구조 | MT-140~149 | 10 | — | Must(MT-146은 `timed_platform` 범위 A2 확정 후 견본 갱신) | 자동 · headless, 패치 표 `stage_cases.json` | P4 / P5 | PROC-152 |
 | L 격리·보고·저장 | MT-150~158 | 9 | (원문 §7 격리) | Must | 자동 · headless(MT-150 "메인 메뉴까지"·MT-156 "월드맵 복귀"는 IT-MR suite의 씬 흐름) | P4 / P5 | PROC-151·154·164 |
-| M CLI·리허설 | MT-160~171 | 7 | (원문 §7 7단계, Phase 5 "Core 변경 불필요") | Must | 자동. MT-160~164는 `tests/unit/tools/test_module_cli.gd`(CLI를 하위 프로세스로 — 외부 타임아웃), MT-170 = 리허설 G-3, MT-171 = `check_core_untouched.sh` 견본 커밋 3종(G-1) | P5 / P5 | **PROC-154** |
-| **합계** | | **163** | 원문 6항목 = A~F **72** | | | | |
+| M CLI·리허설 | MT-160~165 · MT-170 · MT-171 | 8 | (원문 §7 7단계, Phase 5 "Core 변경 불필요") | Must | 자동. MT-160~165는 `tests/unit/tools/test_module_cli.gd`(CLI를 하위 프로세스로 — 외부 타임아웃. MT-165 = `--export-schema` 결정성·저장소 사본 = 재생성·모듈과 예제 구조 통과·draft 2020-12 머리 — v0.7.17), MT-170 = 리허설 **비교기** 시험(작은 입력 쌍 — 실제 G-3 리허설은 게이트 실행의 리허설 단계, 그 표식 줄을 C9가 판정 — v0.7.17 E-6), MT-171 = `check_core_untouched.sh` 견본 커밋(G-1 4갈래 + G-1′ 4갈래 — MODULE_SYSTEM §12.3) | P5 / P5 | **PROC-154** |
+| **합계** | | **164** | 원문 6항목 = A~F **72** | | | | |
 
 - **모듈 테스트가 실제 모듈을 열거하는 규칙**: MT-002·MT-006·MT-007·MT-120·MT-150은 `res://modules`를 **열거**한다(월드 목록 하드코딩 금지 — MODULE_SYSTEM §10.2 전제 "테스트가 모듈·스테이지를 열거해 자동 포함"). 그래서 5번째 월드를 추가하면 테스트 코드 수정 없이 케이스가 늘어난다(REQ-PROC-154 G-2).
-- **"Core 무수정" 자동 판정**(Phase 5 게이트 REQ-PROC-154)은 MODULE_SYSTEM §10.3 **G-1~G-3**을 그대로 쓴다: G-1 `CORE_UNTOUCHED RESULT: PASS`(콘텐츠 전용 변경마다), G-2 그 커밋에서 이 문서 §4 CI 전체 PASS, G-3 `PLUG_REHEARSAL RESULT: PASS`(Phase 5 게이트와 매 릴리스 후보). 세 표식 줄은 C9 판정 항목에 추가된다(§4.2 M 항목과 같은 방식 — 표식 1개·외부 타임아웃).
+- **"Core 무수정" 자동 판정**(Phase 5 게이트 REQ-PROC-154)은 MODULE_SYSTEM §10.3 **G-1~G-3**을 그대로 쓴다: G-1 `CORE_UNTOUCHED RESULT: PASS`(콘텐츠 **추가** 병합 M마다 `M^1 M^2` — v0.7.17), **G-1′**(v0.7.17 새 — 병합된 모듈을 고치는 PR마다 `--modify`, 보고서에 사유와 나열), G-2 그 커밋에서 이 문서 §4 CI 전체 PASS, G-3 `PLUG_REHEARSAL RESULT: PASS`(Phase 5 게이트와 매 릴리스 후보 — 게이트 실행의 리허설 단계). 표식 줄은 C9 판정 항목에 추가된다(§4.2 M 항목과 같은 방식 — 표식 1개·외부 타임아웃, 판정 행·CI 단계는 P5 시험 준비 작업자). **동결 규칙**(Core 0.2.0 → 동결 → 데이터만 · 동결 뒤 Core 변경 = Core PATCH 보고 · `tests/ tools/ docs/` = 허용하되 전부 나열)의 정본은 MODULE_SYSTEM §10.3.
 - 모듈 CLI 판정 M1~M7(MODULE_SYSTEM §9.5)은 C5 단계의 판정이며 C9가 함께 모은다(§4.2).
 
 ---
@@ -238,7 +238,7 @@
 | CT | 모듈별 콘텐츠 규칙 | 8 | §3.15 |
 | **합계** | | **241** | (수정 라운드 1: 186 + IT-CE-13 + LC-T16~T19 + PB-T08·T09 + CT-T01~T08 + PS-T12~T14 + LG-T01·T02 = 206 / 수정 라운드 2 — R3 회귀 §3.17: + SD-T25~T27 + IT-CE-14·15 + IT-SM-11 + IT-MR-05 + IT-SL-09~12 + ES-T10~T14 + LC-T20~T27 + SELF-13·14 + PB-T10 + SD-T27 = **+27** → 233 / 수정 라운드 2-보충 — R3 재검증 §3.17: + LC-T28·T29 + SD-T28 + PS-T15 = **+4** → 237 / 좁은 재검증 V1 — ARCH_REVIEW §7 AR3-201~205: + LC-T30~T32 + SD-T29 = **+4** → 241) |
 
-계획 ID 전체(§5.2 추출 기준): CODING_ENGINE 241 + MODULE_SYSTEM 163 + UI_UX_SPEC UX-A 11 + 이 문서 241 = **656** (+ 동적 `SOLVE:<stage_id>` 44, 조건부 INST 2 포함). (v0.1: 216 + 147 + 11 + 186 = 560 — 수정 라운드 1에 CE +15, 이 문서 +20 → 595 / 수정 라운드 2에 CE +10, MS +11, 이 문서 +27 → 643 / 수정 라운드 2-보충에 MS +4, 이 문서 +4 → 651 / 좁은 재검증 V1(AR3-201~205)에 MS +1, 이 문서 +4 → 656)
+계획 ID 전체(§5.2 추출 기준): CODING_ENGINE 241 + MODULE_SYSTEM 164 + UI_UX_SPEC UX-A 11 + 이 문서 241 = **657** (+ 동적 `SOLVE:<stage_id>` 44, 조건부 INST 2 포함). (v0.1: 216 + 147 + 11 + 186 = 560 — 수정 라운드 1에 CE +15, 이 문서 +20 → 595 / 수정 라운드 2에 CE +10, MS +11, 이 문서 +27 → 643 / 수정 라운드 2-보충에 MS +4, 이 문서 +4 → 651 / 좁은 재검증 V1(AR3-201~205)에 MS +1, 이 문서 +4 → 656 / Phase 5 착수 계약(v0.7.17 — Queen D-095 E-16)에 MS +1(MT-165) → 657. `--phase 5` 필수 = P1 118 + P2 9 + P3 301 + P4 217 + P5 8 = 653)
 
 ### 3.1 Stage Completion — SC (`StageEvaluator`, REQ-TEST-005 「GAME_DESIGN의 모든 목표 유형별 성공·실패 판정」)
 
@@ -599,7 +599,7 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 
 | ID | 이름 | 규칙(값 원천) | 기대 | REQ |
 |---|---|---|---|---|
-| CT-T01 | `test_board_size_per_world` | 보드 가로·세로: `adventure_island` 3×3 ~ **8×8**, 그 밖 월드 5×5 ~ **12×12**(GAME_DESIGN §4.2.1, BRIEF D-038) | 모든 스테이지가 범위 안, 위반마다 `stage_id`·크기를 실패 메시지에 | REQ-WORLD-905 |
+| CT-T01 | `test_board_size_per_world` | 보드 가로·세로: `adventure_island` 3×3 ~ **8×8**, 그 밖 월드 가로·세로 각 **3 ~ 12**(= 짧은 변 3 이상 · 긴 변 12 이하 — v0.7.17 Queen D-095 Q-P5-10: 3줄 복도형 보드(12×3 등)·4×4를 살린다, 옛 값 5×5 ~ 12×12)(GAME_DESIGN §4.2.1, BRIEF D-038). 표 값 = `board_min: [3, 3]`·`board_max: [12, 12]`(시험 코드 불변 — 가로·세로 각각 비교) | 모든 스테이지가 범위 안, 위반마다 `stage_id`·크기를 실패 메시지에 | REQ-WORLD-905 |
 | CT-T02 | `test_height_range_per_world` | 칸 높이 `h`: W1 0~2, W2~W4 0~4(GAME_DESIGN §4.2.1) | 범위 밖 칸 0 | REQ-WORLD-905 |
 | CT-T03 | `test_stage_count_per_world` | `stage_list` 길이: W1 12 · W2 10 · W3 10 · W4 12(OD-18 결정 D-072 — 44개) | 표와 같음, 합 = C7 S1 스테이지 수 | REQ-WORLD-902·904 |
 | CT-T04 | `test_intro_stage_has_block_slack` | 개념 도입·연습 스테이지는 `palette.max_blocks ≥ par.blocks + 2`(Queen QD-7 — ★★ 여유와 같게, 개념 강제는 `block_limits`로). 도입·연습 스테이지 목록은 표의 `intro_stages`(v0.7.10 — Queen D-074 E-5: 월드 파일 스테이지 요약 표의 "종류"·"개념 · 새 블록" 열로 정한다 — W1 목록은 콘텐츠 작업자가 정하고 근거 한 줄을 GAME_DESIGN에 둔다. 스테이지 JSON에 역할 필드가 생기면 그것을 읽음) | 위반 0, `max_blocks` 없음은 통과 | REQ-WORLD-016, REQ-PROG-905 |
@@ -607,6 +607,13 @@ MODULE_SYSTEM이 정한 통합 케이스(MT-005 번역 등록·MT-006 단독 부
 | CT-T06 | `test_first_stages_end_on_goals_met` | W1 s01·s02는 `goals.evaluate = on_goals_met`(목표 달성 즉시 성공 — QD-7, R2-012) | 둘 다 `on_goals_met` | REQ-PROG-904 |
 | CT-T07 | `test_next_world_unlock_matches_table` | 다음 월드 해금 조건이 **표 `unlock_rule`과 같고**(GAME_DESIGN §7.1이 정한 것 — W2 = W1 s10 단일 해금, QD-7 문지기 급경사 완화는 s10 위치로) **도전 스테이지(`kind: challenge`)를 참조하지 않는다**(D-019). v0.7.10(Queen D-074 E-5): 이름·규칙 문구를 GAME_DESIGN §7.1과 맞춤(옛 이름 `…_not_single_gate` — "특정 스테이지 하나에 묶이지 않는다"는 s10 단일 해금과 어긋났다). P4 = 견본 `robo_factory` 해금 조건(§5.7 변형 — 공허 통과 금지) | `world.json` `unlock` = 표, 도전 스테이지 참조 0 | REQ-PROG-002·003, REQ-WORLD-901 |
 | CT-T08 | `test_content_rules_table_covers_modules` | `content_rules.json`의 module_id 집합 ⊆ 열거한 모듈, 출시 4개 월드는 모두 표에 있음 | 표와 모듈 목록 일치(새 모듈은 경고) | REQ-MOD-901 |
+
+**다음 월드 행 정책**(v0.7.17 — Queen D-095 Q-P5-12 · E-9, 표 `tests/module/content_rules.json`):
+
+- 표에 있는데 모듈이 없으면 CT-T08이, 그 월드의 `next_world`가 가리키는 모듈이 없으면 CT-T07이 실패한다 → **행은 모듈 병합 뒤에** 넣는다. 순서: ① 콘텐츠 작업자가 자기 가지에서 그 월드 행을 **임시 표**로 CT-T01~T07을 로컬 확인하고 행 JSON과 결과를 작업 메모에 남긴다 ② 콘텐츠 병합(G-1 — `tests/`를 건드리지 않는다) ③ **병합 직후 시험 PR**(시험 쪽 작업자 — Core 쪽 PR이라 G-1 대상 아님)이 그 월드 행과 앞 월드 행의 `next_world`(다음 월드가 이미 병합됐을 때만)를 넣는다 ④ 마지막 월드 병합 뒤 `release_worlds` = 출시 4개 월드.
+- 반복·조건·함수 월드 행 값: `board_min: [3, 3]`·`board_max: [12, 12]`(CT-T01) · `height_min: 0`·`height_max: 4`(CT-T02) · `stage_count` 10·10·12(CT-T03 — OD-18) · `intro_stages`(월드 파일 스테이지 표의 "종류"·"개념 · 새 블록" 열 — CT-T04) · `two_new_blocks_reason`(새 블록 2개 스테이지마다 사유 — CT-T05) · `goals_met_stages: []`(CT-T06은 모험섬 첫 두 스테이지 규칙 — 다른 월드는 빈 목록) · `unlock_rule`(GAME_DESIGN §7.1) · `next_world`(다음 월드가 있으면).
+- 병합 뒤 CT 위반이 드러나 모듈을 고치면 = **기존 모듈 수정 PR**(G-1′ — MODULE_SYSTEM §10.3, 보고서에 나열). 표 값을 느슨하게 바꿔 맞추지 않는다(값이 바뀌면 GAME_DESIGN·월드 파일과 함께 — 위 머리 문단).
+- CT-T07·CT-T08의 P4 변형(견본 대체 루트·`release_worlds` 하나)은 ③·④가 끝나면 원형이 된다(§5.7 견본 ID 분리).
 
 
 ### 3.16 Phase 1 케이스가 부르는 공개 API (ARCHITECTURE v0.4 §5.14 — 계약 우선, REQ-PROC-019)
@@ -767,7 +774,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 
 ## 5. "있어야 할 테스트가 있는가" 게이트 (C8 — ADR-0021)
 
-녹색 결과는 "**있는** 테스트가 통과했다"일 뿐이다. 계획 문서가 약속한 테스트(CODING_ENGINE §13의 241개, MODULE_SYSTEM §12.3의 163개, 이 문서 §3의 케이스, UI_UX_SPEC §11.2 UX-A01~A11)가 **실제 소스에 있고, 이번 실행에서 돌았고, 통과했는지**를 기계적으로 대조한다.
+녹색 결과는 "**있는** 테스트가 통과했다"일 뿐이다. 계획 문서가 약속한 테스트(CODING_ENGINE §13의 241개, MODULE_SYSTEM §12.3의 164개, 이 문서 §3의 케이스, UI_UX_SPEC §11.2 UX-A01~A11)가 **실제 소스에 있고, 이번 실행에서 돌았고, 통과했는지**를 기계적으로 대조한다.
 
 ### 5.1 테스트 ID 표기 규칙 (테스트 코드 작성자가 지킨다)
 
@@ -784,7 +791,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 
 - 원천 = **문서가 정본**: `docs/coding-system/CODING_ENGINE.md` §13 표의 첫 열(`| REG-T01 |` 꼴), `docs/module-system/MODULE_SYSTEM.md` §12.3 표 첫 열(`MT-011~021` 같은 범위 표기 포함), `docs/game-design/UI_UX_SPEC.md` §11.2 첫 열, 이 문서 §3 표 첫 열. `docs/`는 `.gdignore`지만 Python은 읽을 수 있다.
 - 각 ID에 붙이는 속성: 출처 문서·절, **적용 Phase**(이 문서 §2 매핑 표의 스위트 Phase — v0.7 구현 순서: ① 그 표의 Phase 열 ② 이름 칸의 `(P<n>)` 표기 ③ §2 스위트 표의 Phase(추출기 상수로 옮김, 예외 줄은 `PHASE_EXCEPTIONS`)), `conditional`(채택 전 기능 — 예: INST-T01·T02 "즉시 실행 채택 시", RW-T08 "끈기 보너스 채택 시"), 실행 모드(headless / 창 — 이름 칸 `(창 모드)` 표기, UX-A는 그 줄 전체).
-- **추출 자기 검증(R4)**: 문서가 스스로 적은 합계와 추출 개수가 같아야 한다 — CODING_ENGINE "합계 241개", MODULE_SYSTEM "163케이스", 이 문서 §3.0 합계 표. 다르면 추출기 오류 또는 문서 불일치 → 실패(문서를 고치는 사람이 합계를 갱신하게 만든다).
+- **추출 자기 검증(R4)**: 문서가 스스로 적은 합계와 추출 개수가 같아야 한다 — CODING_ENGINE "합계 241개", MODULE_SYSTEM "164케이스", 이 문서 §3.0 합계 표. 다르면 추출기 오류 또는 문서 불일치 → 실패(문서를 고치는 사람이 합계를 갱신하게 만든다).
 - 채택 결정 상태는 `tests/plan_decisions.json`(예: `{"INST": "pending", "RW-T08": "adopted"}`)에 둔다. `pending`인 조건부 ID는 요구하지 않고 "보류"로 보고.
 
 ### 5.3 대조 규칙
@@ -861,6 +868,12 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | SCN-04 | 새 저장 → W1 12 → 월드 완료 · W2 열림 | W1 12 스테이지 = 원형, "W2 열림"만 견본 robo_factory 카드 상태로 | P5 |
 | CT-T07 · CT-T08 | W2~W4 world.json · 출시 4개 월드 모두 표에 | CT-T07 = 견본 robo_factory 해금 조건(공허 통과 금지), CT-T08 "4개 월드 모두 표에" 부분 = 변형(W1 행만) | P5 |
 
+**견본 ID 분리**(v0.7.17 — Phase 5, Queen D-095 Q-P5-11 · E-2): P4 견본 `tests/fixtures/modules/p4_w2/robo_factory/`는 실제 로보 공장섬 모듈과 `module_id`가 같아, 한 부팅에 둘이 실리면 builtin끼리 겹쳐 **둘 다 격리**된다(`ID_DUPLICATE_MODULE` — MODULE_SYSTEM §3.4.3). 그래서 **첫 콘텐츠 PR 전에** 시험 준비 PR(P5-T — 콘텐츠 PR이 `tests/`를 고치면 G-1 FAIL)이 다음을 한다.
+
+1. 견본 `module_id`를 겹치지 않는 이름으로 바꾼다 — **제안 `sample_w2`**(P5-T가 다른 견본·예약어와 겹치지 않음을 확인해 확정, 바꾸면 이 줄을 고친다): 폴더 `p4_w2/sample_w2/` · manifest `module_id` · `world_id` · NsId 접두 `sample_w2.` · 로케일 `namespace`·키 · 복사 uid 끊기(MODULE_SYSTEM §10.1 1-b `strip_module_uids.py`). 해금 조건은 그대로(`stage_completed adventure_island.s10`).
+2. **"실제 모듈이 있으면 견본 루트를 뺀다"**: 견본 루트마다 그것이 대신하는 실제 `module_id`(`sample_w2` → `robo_factory`)를 시험 도우미 **한 곳의 표**에 두고, 그 id가 `res://modules`에 있으면 그 견본 루트를 싣지 않는다(CT-T07의 "실제 모듈이 있으면 열거가 먼저"와 같은 규칙). 견본 경로를 상수로 쓰는 곳(허브 입구 경로·누수 시험의 경로 접두 등)은 레지스트리의 `entry_scene`에서 읽게 하고, 월드 하나·이름 고정 단언(IT-MR-01·MT-150·SCN-05·UX-A10 등)은 열거로 바꾼다 — 표에 없는 월드 = 경고(실패 아님 — G-3 ③이 다섯째 월드를 견디게).
+3. 실제 로보 공장섬이 병합되면 위 표의 P4 변형 행들은 원형 입력으로 바뀐다(VR-4 재실행 = P5 단계 3 원형 재실행 표). 로보 공장섬 병합 뒤 정리 PR이 `p4_w2` 견본과 `P4 변형` 머리 주석을 지운다(VR-4 "머리 주석을 지운다").
+
 ---
 
 ## 6. Phase 0~8 품질 게이트 판정표 (원문 §13 · PRD §8.2 `REQ-PROC-1PN` — ADR-0023)
@@ -926,9 +939,9 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | REQ-PROC-145 | 통합 테스트 통과 | 자동 | REQ-TEST-008~012 스위트(IT-CE·IT-SM·IT-MR·IT-SL·IT-LO) 실패 0 — R3 회귀 IT-CE-14·15(시간 한도 보증)·IT-MR-05(R3-E1 실제 트리)·IT-SM-11·IT-SL-09·10(ENDING 중 종료) 포함(§3.17) | CI | ✘ |
 | **P5** | | | | | |
 | REQ-PROC-151 | 4개 월드 정상 등록 | 자동 | `check_modules.sh --all` PASS + loaded 4(MODULE_SYSTEM §9.5) + MT-002 + IT-MR-01 + CT-T01~T08 4개 월드 전부(§3.15) | CI | ✘ |
-| REQ-PROC-152 | 모듈 검증 기능 정상 | 자동 | MT 163케이스 전부 통과(G′ MT-180~195 — 씬의 실행 가능한 데이터 거부·uid 우선·재귀·`ext_resource` 글자 변형, R3-E1·E5·V1-E1 재현 포함)(R 게이트로 존재 확인), 검증 7항목마다 오류 견본 존재 | CI | ✘ |
-| REQ-PROC-153 | 모듈 간 독립성 확인 | 자동 | MT-006·MT-007(하나씩 뺀 4구성) | CI | ✘ |
-| REQ-PROC-154 | 콘텐츠 추가 시 기존 월드 영향 없음 | 자동 | MODULE_SYSTEM §10.3 **G-1**(`CORE_UNTOUCHED RESULT: PASS`)·**G-2**(CI 전체)·**G-3**(`PLUG_REHEARSAL RESULT: PASS`) + MT-170·MT-171 | CI + 리허설 로그 | ✘ |
+| REQ-PROC-152 | 모듈 검증 기능 정상 | 자동 | MT 164케이스 전부 통과(v0.7.17 MT-165 JSON Schema 내보내기 포함 · G′ MT-180~195 — 씬의 실행 가능한 데이터 거부·uid 우선·재귀·`ext_resource` 글자 변형, R3-E1·E5·V1-E1 재현 포함)(R 게이트로 존재 확인), 검증 7항목마다 오류 견본 존재 | CI | ✘ |
+| REQ-PROC-153 | 모듈 간 독립성 확인 | 자동 | MT-006·MT-007(하나씩 뺀 4구성 — 허용 차이 = 뺀 모듈을 가리키는 해금 대상 없음 경고뿐, MODULE_SYSTEM §12.3 MT-007 v0.7.10) | CI | ✘ |
+| REQ-PROC-154 | 콘텐츠 추가 시 기존 월드 영향 없음 | 자동 | MODULE_SYSTEM §10.3 **G-1**(`CORE_UNTOUCHED RESULT: PASS` — 콘텐츠 추가 병합마다 `M^1 M^2`)·**G-2**(CI 전체)·**G-3**(`PLUG_REHEARSAL RESULT: PASS` — 게이트 리허설 단계) + MT-170(비교기)·MT-171. 병합된 모듈을 고친 PR이 있으면 그 PR마다 **G-1′**(`mode=modify` PASS) + 보고서 나열, 동결 뒤 Core 쪽 변경은 동결 규칙대로 보고(v0.7.17) | CI + 리허설 로그 | ✘ |
 | **P6** | | | | | |
 | REQ-PROC-161 | 전체 게임 흐름 검증 | 자동 + 수동 | SCN-06(새 게임 → 4개 월드 44스테이지 → 보상·업적·꾸미기 확인, 자동) + MAN-P6-01 사람 전체 흐름 1회 | CI·W1·체크리스트 | ✘ |
 | REQ-PROC-162 | 진행률 저장 검증 | 자동 | IT-SL-07(저장 7항목 각각 저장·복원) + IT-SL-08(중간 강제 종료 뒤 복원) + IT-SL-09·10(결과 연출 중 종료·강제 종료 뒤에도 성공 남음) + IT-SM-11(보상 시도 ID 멱등) — R3 AR3-004, QD-12 | CI | ✘ |
@@ -1199,6 +1212,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-09 | 0.7.14 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절, **계획 ID·케이스 수 불변**(추출 656·R4 pass)): §4.2 **V12 행**(C6·W1 로그 `PENDING` 줄 = FAIL, 모든 Phase — CR-FT-2, v0.7.13 이름 없던 검사) · §4.1 C0b 새 위반 `REMAP_FILE`·`HIDDEN_FILE`·`SYMLINK` + 예외 `modules/.gitkeep`·`.DS_Store` 파일 하나(CR-FS3 · Q-FS1) · §7.2 **AUTO-P4-01** 행(검출기 ①~⑥, ⑥ mismatch — CR-FT-6 · RB-13) · §1.4 시험 도우미 = 도구 래퍼로 합침(Q-S8 끝) · §3.9 LK-T02 제품 고침 들어감(예열 지우기 = P4-FT 후속) | P4-FD(Queen 배정) |
 | 2026-12-11 | 0.7.15 | Queen D-090: §4.1 W1 타임아웃 1200 → **2800 s**(풀린 화면 P4 창 suite 실측 554 s × 5 — `tools/ci/ci_pipeline.py` `TIMEOUTS["W1"]` 같은 커밋). 계획 ID·판정 기준 불변 | Queen |
 | 2026-12-11 | 0.7.16 | Queen D-091: §4.1 W1 타임아웃 2800 → **2900 s**(3표본 554 · 560.2(게이트) · 556 s, 최대 × 5 = 2,801 — `ci_pipeline.py` 같은 커밋). 게이트 판정 무관(게이트 W1 560.2 s < 2800) | Queen |
+| 2026-12-11 | 0.7.17 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 5·7·8·9, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`): **새 계획 ID MT-165**(MODULE_SYSTEM v0.7.10 — JSON Schema 내보내기, OD-27 (c) · E-16) → 모듈 테스트 163 → **164** · 계획 ID 전체 656 → **657**(§3.0·§2.4·§0.2·§5 문구 · R4 합계), `--phase 5` 필수 652 → **653** · §2.2 X11 M = MT-160~165·170·171(P5) 표기(E-18) · §2.4 M 행 MT-170 = 비교기 시험(E-6)·MT-171 G-1′ 갈래 · "Core 무수정" 판정에 **G-1′**·동결 규칙 · §3.15 CT-T01 = 짧은 변 3 이상(Q-P5-10) + **다음 월드 행 정책**(E-9 · Q-P5-12) · §5.7 **견본 ID 분리**(제안 `sample_w2` · 실제 모듈이 있으면 견본 루트를 뺀다 — Q-P5-11 · E-2) · §6.2 REQ-PROC-152·153·154 문구. 판정 기준 불변(시험 준비·CI 연결은 P5-T) | P5-S(Queen 배정) |
 
 ---
 

@@ -31,7 +31,7 @@
 | 섬 이름표 | 2D, 섬 위 | `<module>.world.name`(manifest `display_name`) + ⭐ n/m | 잠김이면 이름 대신 "???"는 쓰지 않고 이름 그대로(기대감) | — |
 | 해금 조건 칩 | 최대 2개 | `core.unlock.<type>`(예 `core.unlock.world_completed` = "{world}을(를) 끝내면 열려", `core.unlock.stars_total_at_least` = "⭐ {stars}개 모으면 열려") | 잠김만 | — |
 | 섬 카드 | 1040×200 | `tagline_key` · 별 · 진행 막대 | 잠김 섬 선택 시 「들어가기」 비활성 + 조건 문장 | 「들어가기」 → `GameManager.enter_world(world_id)` · 「스테이지 목록」 → `UIManager.push(stage_select, {world_id})` |
-| 🎬 이야기 보기(v0.4.11 — P4-U N-U03: 버튼 범주 ko ≤ 6자라 「이야기 다시 보기」·「스테이지 목록」을 「이야기 보기」·「스테이지」로) | 240×64 | `core.ui.map.replay_story` | 그 섬에 한 번 들어간 뒤(`progress.worlds.<id>.first_entered_at` 있음)이고 그 월드에 `hub.intro_cutscene`이 있을 때만 보임 | → 그 섬 허브로 전환 후 첫 진입 컷신을 다시 재생(W1이면 오프닝 이야기 — WF-01 §3, UI_UX_SPEC §2.4), 끝나면 그 허브에 머묾. 진행·보상 변화 없음 |
+| 🎬 이야기 보기(v0.4.11 — P4-U N-U03: 버튼 범주 ko ≤ 6자라 「이야기 다시 보기」·「스테이지 목록」을 「이야기 보기」·「스테이지」로) | 240×64 | `core.ui.map.replay_story` | 그 섬에 한 번 들어간 뒤(`progress.worlds.<id>.first_entered_at` 있음)이고 그 월드에 `hub.intro_cutscene`이 있을 때만 보임 — v0.4.13: **또는** 그 월드 완료 기록이 있고 `completion.cutscene`이 있을 때(오른쪽 칸) | → 그 섬 허브로 전환 후 첫 진입 컷신을 다시 재생(W1이면 오프닝 이야기 — WF-01 §3, UI_UX_SPEC §2.4), 끝나면 그 허브에 머묾. 진행·보상 변화 없음. **v0.4.13(P5 — 월드 완료 흐름)**: 그 섬의 완료 컷신(`completion.cutscene`)도 볼 수 있으면(그 월드 완료 기록이 있을 때) 이 단추가 위로 작은 고르기 칸을 연다 — 「처음 이야기」(`core.ui.map.story_intro`) · 「마지막 이야기」(`core.ui.map.story_complete`), 각 240×64, ↑↓·Enter, Esc = 닫기. 「마지막 이야기」 = `GameManager.replay_world_complete`(전이표 T6c — 허브에서 trigger `world_complete`로 틀고 그 허브에 머묾, 끝 화면·월드맵 이동 없음). 하나만 볼 수 있으면 고르기 칸 없이 바로 그것. 보이는 조건 = 둘 중 하나라도 볼 수 있을 때 |
 | 좌우 화살표 | 64×64 | ◀ ▶(아이콘만 — 툴팁 `core.ui.map.prev/next`) | 섬이 한 화면(최대 6개)보다 많을 때만 | 섬 목록 이동 |
 
 **월드맵 앵커 목록**(`map.map_anchor` 값 — DATA_MODEL §8.2가 UI_UX_SPEC에 맡긴 것): `island_1` ~ `island_8`. 1~4는 v1 기본 월드 자리, 5~8은 확장 모듈 자리. 앵커가 없거나 겹치는 모듈은 `map.order` 순서로 빈 앵커에 자동 배치하고, 8개를 넘으면 오른쪽으로 섬 띠가 이어지며 ◀▶로 넘긴다. 격리된 모듈은 섬으로 나타나지 않는다(§10.4).
@@ -48,3 +48,4 @@
 | 2026-11-28 | 수정 라운드 1(R2-008): 섬 카드에 「🎬 이야기 다시 보기」(첫 진입 컷신·W1 오프닝 다시 보기) |
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD): 버튼 문구 「이야기 보기」·「스테이지」(P4-U N-U03) · 이름표 한 번 누름 = 고르기(N-I2-08) · 다시 보기 = `replay_world_intro`(CR-U1) |
 | 2026-12-09 | UI_UX_SPEC v0.4.12(P4-FD — 마지막 정본 문구): 이름표 줄 = Tab 정지점 하나 + ←→(RB-07 · CR-FH-3) · Compact 배치 값(N-FH-01) |
+| 2026-12-11 | UI_UX_SPEC v0.4.13(P5-S — Phase 5 착수 계약, Queen D-095 Q-P5-3): 「🎬 이야기 보기」 = 오프닝·완료 컷신 고르기 칸(완료 기록이 있을 때) · 완료 컷신 다시 보기 = `replay_world_complete`(T6c) |
