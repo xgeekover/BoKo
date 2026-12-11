@@ -44,7 +44,7 @@
 - **N-V01 해금 사슬 "대상 없음"을 같은 코드로**: 대상 모듈은 있는데 스테이지·미션이 없거나 수가 닿지 않는 조건은 제품 `UnlockEvaluator`가 간주하지 않아 **영영 잠긴다**(다음 섬 막힘). 새 코드를 만들지 않고 `REF_UNLOCK_TARGET_MISSING`(이름 그대로 "대상 없음")에 `details.reason`으로 갈래를 나눴다 — 157·M6·`--list-codes`·MT-164 불변. 부팅은 경고(격리 안 함 — 옛 규칙과 같은 W), `--all` 세트 builtin = 오류. MODULE_SYSTEM §3.4.4 행·§5.2 메모에 적음. → Queen 확인 **Q-V1**.
 - **N-V02 `solve_together` 꼴 검사 자리 = 스테이지 파서(G2)**: CR-S6은 "StageRules에"를 제안했지만 StageRules(G7)는 메커닉 레지스트리가 없으면 돌지 않는다 — 꼴은 공통 스키마 코드(`STAGE_*`)라 `hidden_when` 선파싱(Q-S9)과 같은 자리에 두었다(게임 실행 중 `from_dict`도 같은 판정). NPC 참조만 G5.
 - **N-V03 스키마에 Core 데이터 값·Core 버전을 넣지 않음**: 블록·메커닉 id·자산 키 목록·presets 값(카메라·타일 모양)은 넣으면 자동 완성이 좋아지지만, P5-WA·WB가 같은 단계에 `asset_keys.json`을, I0가 Core 0.2.0 버전을 바꾸면 저장소 사본이 그 커밋마다 낡아 MT-165 ②가 남의 병합에서 깨진다. 그래서 스키마 = **코드의 규칙 상수만**(정본 §13.1 "구조만"과 같음). 자산 키·마커·NsId는 꼴(정규식)만.
-- **N-V04 스키마의 엄격도**: 검증기가 받아 주는 것은 막지 않는 쪽으로 맞췄다(모르는 키 허용 · null·빈 문자열을 받는 선택 칸은 `anyOf` · AssetRef 확장자 대소문자 무관 · Core 자산 키 꼴은 모듈 경로에서 뺌). 예외 셋은 검증기도 오류인 것: `execution_limits` 모르는 키(`additionalProperties: false`) · `resource_rules` 모르는 자원 · `solve_together`·잠금 조건·목표의 필수 파라미터(`if`/`then`). 검증기가 타입을 보지 않는 몇 칸(보상 `coins`·`xp`, 별 규칙 slack)은 DATA_MODEL 필드 표 타입을 따랐다(스키마가 조금 더 엄격 — 실제 모듈 4·예제 모두 통과).
+- **N-V04 스키마의 엄격도**: 검증기가 받아 주는 꼴은 막지 않는 쪽으로 맞췄다 — 모르는 키 허용 · null·빈 문자열을 받는 선택 칸은 `anyOf` · AssetRef 확장자 대소문자 무관 · Core 자산 키 꼴은 모듈 경로에서 뺌 · 허브 소품 `variant`는 문자열|null만(꼴은 Core 배치기 몫 — 검증기 밖) · 프로그램 `next_node_seq` 하한 없음(편집기 복구 규칙). 검증기도 오류로 보는 것만 엄격: `execution_limits` 모르는 키(`additionalProperties: false`) · `resource_rules` 모르는 자원 · 튜토리얼 단계 필수 셋 · `solve_together`·잠금 조건·목표·업적 조건의 필수 파라미터(`if`/`then`) · 스테이지 배경 씬·음악의 빈 문자열(G5 오류 — 월드 theme 음악은 빈 문자열 허용). **검증기가 타입을 보지 않는 몇 칸**(보상 `coins`·`xp` = 정수 ≥ 0, 별 규칙 slack = 정수|null)은 DATA_MODEL 필드 표 타입을 따랐다(스키마가 조금 더 엄격). 콘텐츠 가지(C2~C4) CI의 MT-165 ③이 자기 모듈 문서를 이 스키마로 보므로, 위반이 나면 **데이터를 DATA_MODEL 타입대로** 고친다(콘텐츠 PR은 스키마·시험을 고칠 수 없다 — G-1). → 콘텐츠 작업자에게 알림 요청 **Q-V3**.
 - **N-V05 MT-165 ③ 대상 = `res://modules` 열거 + docs 예제 sky_garden**(지금 W1 하나 — P5 게이트 때 4). 견본 루트(`tests/fixtures/modules/**`)는 넣지 않았다(P5-T 소유·바뀔 수 있음). 망가뜨린 문서 시험의 기준 문서만 견본 `manifest_cases/sky_garden_min`.
 - **N-V06 MODULE_SYSTEM 판 올림·변경 이력 줄은 하지 않았다**: 같은 단계에 P5-T가 같은 문서(§10)를 고칠 수 있어 머리 줄·이력 표 끝이 겹친다 — 본문 해당 줄만(§3.4.4 행 · §5.2 P5-V 메모 · §9.2 `--export-schema` 줄 · §13.1 행). 판 올림은 Queen 병합 때 또는 단계 6 정본 동기화로. → **Q-V2**.
 
@@ -72,10 +72,15 @@
 
 ### 6.1 CI
 
-(7절 — 마지막 CI 결과를 적는다)
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `tools/ci/run_ci.sh --phase 4`(커밋 `f0d1038`, 깨끗한 트리) | run **`20261211T142239Z-f0d1038-7jhv`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 9, `--windowed` 없이 예상). C6 `1480 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans` · V6 `xml=1480 static=1480` · V11·V12 PASS · **R1 `required=645 missing=0`** · R4 `planned_total=657` · M1~M7 PASS(`modules=1 loaded=1 … warnings=0 stages_solved=12 checks=157`) · S1 PASS(12 = 12 = 12) · L1 `violations=0 files=680` · T1·PI PASS · G1 `dirty=False` |
+| (참고) `check_required_tests.py <그 run의 planned_tests.json·gdunit 사본> --phase 5 --repo .` | `REQUIRED_TESTS RESULT: FAIL phase=5 required=653 missing=4 failed=0` — `missing_in_source: MT-163, MT-164, MT-170, MT-171`(P5-T 몫). **MT-165 실행·통과**(XML `test_export_schema_is_deterministic_and_matches_modules` 실패 없음) |
+| 스키마 다듬기(N-V04 — 검증기보다 엄격하던 셋 풀기 · 튜토리얼 필수 셋 더함) 뒤 다시 내기 · 참조 구현 대조 | `TOTAL 0`(메타 스키마 OK · 모듈 위반 0) — 마지막 CI는 아래 줄 |
 
 ## 7. 변경 요청 · Queen 결정 요청
 
 - **Q-V1**(N-V01) 해금 사슬 대상 존재·수 판정을 `REF_UNLOCK_TARGET_MISSING`의 갈래(`details.reason`)로 둔 것 승인 — 대안 = 새 코드(157 → 158, M6·MT-164·`--list-codes`·판정기 숫자 함께).
 - **Q-V2**(N-V06) MODULE_SYSTEM 판 올림·변경 이력 줄을 병합 때 Queen이(또는 단계 6) — 이번엔 본문 줄만.
+- **Q-V3**(N-V04) 콘텐츠 작업자(C2·C3·C4)에게: 자기 가지 CI의 MT-165 ③이 자기 모듈 문서를 스키마로 본다 — 위반이면 데이터를 DATA_MODEL 타입대로(보상 수 = 정수 등). 스키마를 고칠 일이면 Core 쪽 요청으로.
 - 변경 요청 없음(소유 밖 파일을 고치지 않았다).

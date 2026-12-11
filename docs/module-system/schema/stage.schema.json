@@ -67,7 +67,6 @@
           "type": "object"
         },
         "next_node_seq": {
-          "minimum": 1,
           "type": "integer"
         },
         "schema_version": {
@@ -451,16 +450,23 @@
           ]
         },
         "resources": {
-          "additionalProperties": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "propertyNames": {
-            "enum": [
-              "fuel"
-            ]
-          },
-          "type": "object"
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "propertyNames": {
+                "enum": [
+                  "fuel"
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "start": {
           "properties": {
@@ -1123,9 +1129,6 @@
                   "type": "string"
                 },
                 {
-                  "const": ""
-                },
-                {
                   "type": "null"
                 }
               ]
@@ -1159,15 +1162,19 @@
                   "type": "string"
                 },
                 {
-                  "const": ""
-                },
-                {
                   "type": "null"
                 }
               ]
             },
             "theme_override": {
-              "type": "object"
+              "anyOf": [
+                {
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "type": "object"
@@ -1500,12 +1507,18 @@
                 ]
               },
               "step_id": {
+                "minLength": 1,
                 "type": "string"
               },
               "text_key": {
                 "$ref": "#/$defs/loc_key"
               }
             },
+            "required": [
+              "step_id",
+              "text_key",
+              "advance_on"
+            ],
             "type": "object"
           },
           "type": "array"

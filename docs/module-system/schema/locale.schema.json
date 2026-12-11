@@ -67,7 +67,6 @@
           "type": "object"
         },
         "next_node_seq": {
-          "minimum": 1,
           "type": "integer"
         },
         "schema_version": {

@@ -67,7 +67,6 @@
           "type": "object"
         },
         "next_node_seq": {
-          "minimum": 1,
           "type": "integer"
         },
         "schema_version": {
@@ -894,7 +893,6 @@
               "variant": {
                 "anyOf": [
                   {
-                    "pattern": "^[0-9]{1,3}(/[0-9]+(\\.[0-9]+)?)?$",
                     "type": "string"
                   },
                   {

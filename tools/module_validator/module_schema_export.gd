@@ -139,7 +139,7 @@ static func _defs() -> Dictionary:
 		"unlock_spec": _obj({"mode": {"enum": _strings(SchemaReader.UNLOCK_MODES)}, "requires": _arr(_ref("unlock_condition"))},
 				["requires"]),
 		"reward": _obj({"coins": _int(0), "xp": _int(0), "items": _arr(_ref("ns_id"))}),
-		"program": _obj({"format": {"const": ProgramModel.FORMAT}, "schema_version": _int(1), "next_node_seq": _int(1),
+		"program": _obj({"format": {"const": ProgramModel.FORMAT}, "schema_version": _int(1), "next_node_seq": {"type": "integer"},
 				"variables": _arr(_ref("variable_decl")), "functions": _arr(_ref("program_node")),
 				"main": _arr(_ref("program_node")), "meta": {"type": "object"}}, ["format", "schema_version"]),
 		"program_node": _obj(node_props, ["node_id", "block_id"]),
@@ -249,7 +249,7 @@ static func _world() -> Dictionary:
 				"stage_board_anchor": {"anyOf": [_ref("marker"), {"const": ""}, {"type": "null"}]},
 				"presentation_hook": _ref("script_ref"), "intro_cutscene": _ref("script_ref"), "state_props": _arr(state_prop),
 				"props": _arr(_obj({"marker": _ref("marker"), "asset": _ref("core_asset_key"),
-					"variant": _nullable(_pattern("^[0-9]{1,3}(/[0-9]+(\\.[0-9]+)?)?$")), "collide": {"type": "boolean"}},
+					"variant": _nullable({"type": "string"}), "collide": {"type": "boolean"}},   # variant 꼴은 Core 배치기가 읽는다(검증기 밖)
 					["marker", "asset"]))}, ["player_spawn"]),
 		"npcs": _arr(npc),
 		"missions": _arr(mission),
@@ -278,7 +278,7 @@ static func _stage() -> Dictionary:
 	var resources: Dictionary = {"type": "object", "propertyNames": {"enum": _strings(StageRules.RESOURCES)},
 			"additionalProperties": _int(0)}
 	var actor: Dictionary = _obj({"start": _obj({"cell": _ref("cell"), "facing": {"enum": _strings(Dir.CODES)}}, ["cell", "facing"]),
-			"inventory": _nullable(counts), "resources": resources}, ["start"])
+			"inventory": _nullable(counts), "resources": _nullable(resources)}, ["start"])
 	var goal_entity_types: Array = []
 	for t0: String in _keys(StageRules.GOAL_ENTITY_TYPES):
 		for e: Variant in (StageRules.GOAL_ENTITY_TYPES[t0] as Array):
@@ -326,12 +326,14 @@ static func _stage() -> Dictionary:
 	var fuel: Dictionary = _obj({"cost_per_move": _nullable(_int(0)), "cost_per_jump": _nullable(_int(0)), "max": _nullable(_int(0))})
 	var resource_rules: Dictionary = {"type": "object", "properties": {"fuel": fuel},
 			"propertyNames": {"enum": _strings(StageRules.RESOURCES)}}   # 모르는 자원 = STAGE_RESOURCE_RULES_INVALID
+	# 배경 씬·음악: null = 없음, "" = 오류(검증기 G5 — 월드 theme 음악과 다르다)
 	var presentation: Dictionary = _obj({"camera_preset": _nullable({"type": "string"}),
-			"backdrop_scene": _opt_asset(SchemaReader.SCENE_EXTS), "music": _opt_asset(SchemaReader.AUDIO_EXTS),
-			"theme_override": {"type": "object"}, "fog_radius": _nullable(_int(StageRules.FOG_MIN, StageRules.FOG_MAX))})
-	var tutorial_step: Dictionary = _obj({"step_id": {"type": "string"}, "text_key": _ref("loc_key"),
+			"backdrop_scene": _nullable(_pattern(asset_path_pattern(SchemaReader.SCENE_EXTS))),
+			"music": _nullable(_pattern(asset_path_pattern(SchemaReader.AUDIO_EXTS))),
+			"theme_override": _nullable({"type": "object"}), "fog_radius": _nullable(_int(StageRules.FOG_MIN, StageRules.FOG_MAX))})
+	var tutorial_step: Dictionary = _obj({"step_id": {"type": "string", "minLength": 1}, "text_key": _ref("loc_key"),
 			"highlight": _nullable(_obj({"ui": _nullable(_pattern("^[a-z_]+(:[a-z0-9_]+){0,2}$")), "cells": _arr(_ref("cell"))})),
-			"advance_on": {"enum": _strings(StageRules.ADVANCE_ON)}})
+			"advance_on": {"enum": _strings(StageRules.ADVANCE_ON)}}, ["step_id", "text_key", "advance_on"])
 	var p: Dictionary = {
 		"stage_id": _ref("ns_id"),
 		"mission_id": {"anyOf": [_ref("ns_id"), {"const": ""}, {"type": "null"}]},
