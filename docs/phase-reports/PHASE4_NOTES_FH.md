@@ -1,6 +1,6 @@
 # Phase 4 메모 — P4-FH 단계 6 수정(허브·메뉴 화면) (작업자 메모, 정본 아님)
 
-> **병합 가능 지점(12-11 지시 뒤) = `__MERGE__`** — 끝 run `__RUN__`(headless `--phase 4`, 깨끗한 트리) · 창 모드 UX-A03·IT-LO-08 = 통과(§0). 그 전 지점(D-087까지) = `7d98abf`.
+> **병합 가능 지점(12-11 지시 뒤) = `81509c5`** — 끝 run `20261211T092720Z-81509c5-90am`(headless `--phase 4`, 깨끗한 트리: C6 `1467 test cases | 0 errors | 0 failures | 0 orphans` · 필수 645 실행·통과 · PENDING 0 · V1~V12·PI·L1·T1·M1~M7·S1·R1·R2·R4·R5·G1 PASS · R3 `not_executed=9` = 창 모드 9뿐(headless 실행이라)) · 창 모드 UX-A03·IT-LO-08 = 통과(§0). 그 전 지점(D-087까지) = `7d98abf`.
 
 ## 0. 게이트 직전 결함(Queen 12-11 지시 — 결정 번호는 BRIEF에서 Queen이 매김)(월드맵 이름표·스테이지 타일, 의사 로캘 xx) · 2026-12-11
 
