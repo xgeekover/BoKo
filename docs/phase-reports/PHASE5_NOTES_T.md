@@ -131,3 +131,14 @@ W1 전용(P4-C)을 **월드 인수**로. 판정 규칙은 다시 만들지 않�
 
 - **Q-T1 — G-3 예제 문장**(8절 4): 예제 sky_garden 문장·줄 키를 고칠지(제안 문안 있음) 아니면 `text_limits.json` npc_line 범주를 넓힐지(또는 둘 다). 고치기 전에는 G-3 리허설 ③이 UX-A07 하나로 FAIL이다(게이트 REQ-PROC-154).
 - (N-T02 목록 파일 방식은 8절 1에 문구 요청으로.)
+
+## 11. Queen 결정 처리 (2026-12-12 — 같은 가지 이어서)
+
+| 지시 | 한 것 | 커밋 |
+|---|---|---|
+| 2) `git merge main`(a16496d) | 충돌 없음 — P5-V(MODULE_SYSTEM v0.7.11 · 스키마) · E2 · P · WA 들어옴 | `9a82834` |
+| 1) **Q-T1 = 예제 문장을 고친다** | 예제 `sky_garden` ko·en `world.description` · NPC 줄 키 `thanks` → `board_line`(stages/s02 · locales · invalid/03 덮어쓰기 파일) · 리허설 사본 같게 · MT-163에 예제 문장 점검 PASS 단언 | `11eea33` |
+| 3) 문서 행 | TEST_PLAN **v0.7.18**(§4.1 CU·PR 단계 · §4.2 CU1·PR1 · §4.5 견본 7 · 이력) · MODULE_SYSTEM **v0.7.12**(§10.3 G-1 목록 파일 · CU 단계 · G-3 PR 단계 한도 6000 s · 게이트 명령 · 이력). R1 192/192(코드처럼 읽히는 낱말 하나를 풀어 씀) · R2 0 · 추출 657 | `1128c31` |
+| 4) 마지막 코드 커밋 위 전체 CI | `tools/ci/run_ci.sh --phase 4 --rehearsal`(깨끗한 트리, `1128c31`) → run **`20261211T160942Z-1128c31-kbrt`** · `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3만**(창 9 not_executed) · **PR1 PASS** `PLUG_REHEARSAL RESULT: PASS worlds_before=1 worlds_after=2 diffs=0`(PR 1,052.0 s) · testcase 1,530 · 시험 실패 0 · 필수 645 중 636 실행·통과 + 창 9 · C6 1,044.5 s · 전체 2,129.0 s · verdict.json SHA-256 앞 16 `7ec7f85195cd133d` · 작업 트리 지움 확인. 같은 XML로 `--phase 5` 참고 = required **653 · missing 0** · failed 0 | — |
+
+- 남은 요청: 8절 2(콘텐츠 병합마다 `tools/ci/check_core_untouched.json`에 한 줄 — 그 전에는 `--phase 5` CU1이 FAIL `merges=0`) · 8절 3(`p4_plans.gd` `Tag_robo_factory`) · 8절 5(E1·I0 — SCN-04 분기).
