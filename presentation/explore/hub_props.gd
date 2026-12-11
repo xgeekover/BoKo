@@ -19,6 +19,7 @@ extends RefCounted
 ##   · collide(기본 false): 보이는 모양을 덮는 충돌(GAME_DESIGN §4.1.2 충돌 행 · 시험 허브와 같은 규칙) — COLLISION_MODE 표:
 ##     나무 = 세운 원기둥(땅 ~ TREE_COLLIDE_HEIGHT 안 보이는 면의 가장 먼 수평 거리, 줄기보다 작지 않게) · 걷는 지형·구조물(섬·언덕·다리·
 ##     정거장·분수·연못) = 삼각형 그대로(ConcavePolygonShape3D, 양면) · 그 밖 = 꼭짓점 볼록 껍질. 층 = LAYER_WORLD(지나갈 수 없음·카메라 가림).
+##     (P5-WB) Core 0.2.0 월드 소품은 GAME_DESIGN §9.8 `collide` 칸 그대로(거대 버섯 = 밑동 원기둥 — 반지름을 재는 높이 CYLINDER_PROBE_HEIGHT).
 ##     울타리(fence)는 + 보이지 않는 막(LAYER_BOUNDARY, 울타리 위 FENCE_BLOCK_ABOVE m — 정본 v0.4.1 "울타리는 넘을 수 없는 경계").
 ##     효과(core.fx.*)는 충돌 없음(collide = true면 경고 후 무시).
 ##   · 품질 밀도 그룹(QualityPresets.PROP_GROUP — 밀도·보이는 거리)은 **충돌 없는** 작은 흩뿌림(DENSITY_GENERATORS)만 — 충돌 있는 것을 밀도로
@@ -31,18 +32,25 @@ const PROP_KINDS: Array[String] = ["mesh", "visual", "fx"]
 const COLLISION_CYLINDER: StringName = &"cylinder"
 const COLLISION_HULL: StringName = &"hull"
 const COLLISION_TRIMESH: StringName = &"trimesh"
-## 생성기 → 충돌 모양(없으면 볼록 껍질)
+## 생성기 → 충돌 모양(없으면 볼록 껍질). (P5-WB — CR-WA1 · GAME_DESIGN §9.8 `collide` 칸) Core 0.2.0 키: 컨베이어(낮은 띠 — 위를 걷는다) ·
+## 거북 바위(올라선다) · 덩굴 아치(속이 빈 입구) · 착륙 데크(걷는 바닥) · 훈련 고리(사이로 지나감) = 삼각형 그대로, 거대 버섯 = 밑동 원기둥
 const COLLISION_MODE: Dictionary = {
 	&"tree_round": COLLISION_CYLINDER, &"tree_pine": COLLISION_CYLINDER,
 	&"island_hub": COLLISION_TRIMESH, &"island_chunk": COLLISION_TRIMESH, &"hill": COLLISION_TRIMESH, &"tile_block": COLLISION_TRIMESH,
 	&"bridge": COLLISION_TRIMESH, &"bridge_span": COLLISION_TRIMESH, &"wind_gate": COLLISION_TRIMESH, &"fountain": COLLISION_TRIMESH,
 	&"pond": COLLISION_TRIMESH, &"plaza": COLLISION_TRIMESH,
+	&"factory_conveyor": COLLISION_TRIMESH,
+	&"forest_mushroom_giant": COLLISION_CYLINDER, &"forest_turtle_rock": COLLISION_TRIMESH, &"forest_vine_arch": COLLISION_TRIMESH,
+	&"space_deck_panel": COLLISION_TRIMESH, &"space_training_ring": COLLISION_TRIMESH,
 }
+## (P5-WB) 세운 원기둥 반지름을 재는 높이(그 높이 안에서 보이는 면의 가장 먼 수평 거리) — 없으면 TREE_COLLIDE_HEIGHT(나무: 점프한 보코 키까지).
+## 거대 버섯 = 보코 키까지만: 갓 아랫면이 보코 키보다 높으면(기본 키 이상) 밑동만 막아 갓 밑으로 걸어 들어가고, 낮으면(작은 버섯) 갓까지 막는다
+const CYLINDER_PROBE_HEIGHT: Dictionary = {&"forest_mushroom_giant": PlayerTuning.BODY_HEIGHT}
 ## 충돌 없을 때 품질 밀도 그룹에 넣는 작은 흩뿌림
 const DENSITY_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"rock_small", &"rock_large", &"tree_round", &"tree_pine",
-		&"stepping_stone", &"ground_cover"]
-## 그림자를 만들지 않는 것(땅 덮개 — 시험 허브 수정 라운드 V-1과 같음 · 납작한 물)
-const NO_SHADOW_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"pond", &"plaza", &"ground_cover"]
+		&"stepping_stone", &"ground_cover", &"forest_mushroom_cluster"]
+## 그림자를 만들지 않는 것(땅 덮개 — 시험 허브 수정 라운드 V-1과 같음 · 납작한 물 · 납작한 바닥 판)
+const NO_SHADOW_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"pond", &"plaza", &"ground_cover", &"space_deck_panel"]
 const TREE_TRUNK_RADIUS: float = 0.24
 const TREE_COLLIDE_HEIGHT: float = PlayerTuning.BODY_HEIGHT + PlayerTuning.JUMP_HEIGHT
 const FENCE_POST_HEIGHT: float = 0.7          # LowPolyProps.fence 기둥 높이
@@ -285,7 +293,8 @@ func _add_collision(holder: Node3D, gen: StringName, mesh: ArrayMesh, spots: Arr
 		match mode:
 			COLLISION_CYLINDER:
 				var cyl := CylinderShape3D.new()
-				cyl.radius = maxf(PropCollision.footprint_radius(mesh, xf, 0.0, TREE_COLLIDE_HEIGHT), TREE_TRUNK_RADIUS)
+				var probe: float = float(CYLINDER_PROBE_HEIGHT.get(gen, TREE_COLLIDE_HEIGHT))
+				cyl.radius = maxf(PropCollision.footprint_radius(mesh, xf, 0.0, probe), TREE_TRUNK_RADIUS)
 				cyl.height = TREE_COLLIDE_HEIGHT
 				cs.shape = cyl
 				cs.position = xf.origin + Vector3(0.0, TREE_COLLIDE_HEIGHT * 0.5, 0.0)

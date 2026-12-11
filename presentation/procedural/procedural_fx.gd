@@ -10,8 +10,12 @@ extends RefCounted
 ## loop = false(기본 — 한 번 터짐): 루트 아래 Timer가 duration_sec 뒤 루트를 지운다(부르는 쪽이 지우지 않아도 된다).
 ## loop = true(허브 props의 굴뚝 연기·정거장 반짝임처럼 늘 도는 효과): 계속 내보낸다(지우는 것은 부모 몫).
 ## 결정적: use_fixed_seed(같은 효과 = 같은 입자 — 화면 순회 기준 그림). 움직임 줄이기(reduce_motion)는 부르는 쪽이 효과를 건너뛴다(메모 N-W).
+## (P5-WB — GAME_DESIGN §9.8 효과 3) 허브에 늘 도는 월드 효과: 반딧불(fx_fireflies — 숲 · 천천히 떠돌며 깜빡임) · 비눗방울(fx_bubbles — 공장
+##   통풍구 입 LowPolyFactory.BUBBLE_VENT_MOUTH · 비스듬히 오르다 톡) · 별가루(fx_stardust — 별항구 · 천천히 내려앉으며 반짝임). 색 = 월드 파일
+##   보조색(반딧불 · 별빛 — 월드 팔레트와 무관) · 비눗방울 = 흰빛을 하늘 위 색 쪽으로. 7종을 한꺼번에 터뜨려도 한 화면 200 이하(시험).
 
-const EFFECTS: Array[StringName] = [&"fx_sparkle", &"fx_smoke", &"fx_wind", &"fx_block_scatter"]
+const EFFECTS: Array[StringName] = [&"fx_sparkle", &"fx_smoke", &"fx_wind", &"fx_block_scatter", &"fx_fireflies", &"fx_bubbles",
+		&"fx_stardust"]
 const MAX_PARTICLES_PER_EFFECT: int = 48
 const PIECE_TRIANGLE_LIMIT: int = 24
 const FIXED_FPS: int = 30
@@ -27,7 +31,13 @@ const SPEC: Dictionary = {
 	&"fx_smoke": {"amount": [8, 6], "lifetime": [2.2, 2.4], "explosive": [0.3, 0.0], "piece": 0.22},
 	&"fx_wind": {"amount": [10, 8], "lifetime": [1.2, 1.6], "explosive": [0.5, 0.0], "piece": 0.5},
 	&"fx_block_scatter": {"amount": [5, 3], "lifetime": [1.5, 2.0], "explosive": [1.0, 0.0], "piece": 0.16},
+	&"fx_fireflies": {"amount": [12, 14], "lifetime": [1.8, 3.2], "explosive": [0.6, 0.0], "piece": 0.05},
+	&"fx_bubbles": {"amount": [10, 10], "lifetime": [1.6, 2.6], "explosive": [0.7, 0.0], "piece": 0.09},
+	&"fx_stardust": {"amount": [16, 18], "lifetime": [1.4, 2.4], "explosive": [0.8, 0.0], "piece": 0.05},
 }
+## 월드 효과 색(월드 파일 1.1절 보조색 — 반딧불 · 별빛)
+const FIREFLY: Color = Color("#FFF3A3")
+const STARDUST: Color = Color("#FFF6C2")
 
 
 static func has_effect(gen: StringName) -> bool:
@@ -100,6 +110,12 @@ static func piece_builder(gen: StringName) -> LowPolyMeshBuilder:
 			b.add_quad_facing(q, Vector3.FORWARD)
 		&"fx_block_scatter":
 			b.add_box(Vector3(s, s, s))
+		&"fx_fireflies":
+			b.add_sphere(Vector3(s, s, s), 5, 3, Vector3.ZERO)                # 작은 빛 구 20
+		&"fx_bubbles":
+			b.add_sphere(Vector3(s, s, s), 6, 3, Vector3.ZERO)                # 둥근 방울 24(불투명 — 흰빛)
+		&"fx_stardust":
+			b.add_sphere(Vector3(s * 0.7, s * 1.5, s * 0.7), 4, 2, Vector3.ZERO)   # 세로로 긴 작은 마름모(반짝)
 		_:
 			b.add_box(Vector3(s, s, s))
 	return b
@@ -113,6 +129,12 @@ static func _color_of(gen: StringName, p: LowPolyPalette) -> Color:
 			return p.cloud().darkened(0.1)
 		&"fx_wind":
 			return LowPolyPalette.WHITE_SOFT
+		&"fx_fireflies":
+			return FIREFLY
+		&"fx_bubbles":
+			return LowPolyPalette.WHITE_SOFT.lerp(p.sky_top, 0.22)
+		&"fx_stardust":
+			return STARDUST
 	return Color.WHITE
 
 
@@ -182,6 +204,44 @@ static func _emitter(gen: StringName, p: LowPolyPalette, spec: Dictionary, mode:
 			m.angular_velocity_min = 180.0
 			m.angular_velocity_max = 360.0
 			m.scale_curve = _curve([Vector2(0.0, 1.0), Vector2(0.7, 1.0), Vector2(1.0, 0.0)])
+		&"fx_fireflies":
+			# 넓은 상자 안에서 천천히 떠돌며 두 번 깜빡인다(크기 곡선 — 빛 구가 커졌다 작아졌다)
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			m.emission_box_extents = Vector3(1.6, 0.7, 1.6)
+			m.direction = Vector3.UP
+			m.spread = 180.0
+			m.initial_velocity_min = 0.15
+			m.initial_velocity_max = 0.4
+			m.gravity = Vector3(0.0, 0.02, 0.0)
+			m.damping_min = 0.05
+			m.damping_max = 0.15
+			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.15, 1.0), Vector2(0.4, 0.25), Vector2(0.6, 1.0), Vector2(0.8, 0.2),
+					Vector2(1.0, 0.0)])
+		&"fx_bubbles":
+			# 입에서 비스듬히(+X) 오르며 조금 부풀다가 톡 — 공장 통풍구 구름 방울과 같은 쪽으로 밀린다
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			m.emission_sphere_radius = 0.2
+			m.direction = Vector3(0.25, 1.0, 0.0).normalized()
+			m.spread = 18.0
+			m.initial_velocity_min = 0.6
+			m.initial_velocity_max = 1.0
+			m.gravity = Vector3(0.15, 0.1, 0.0)
+			m.scale_min = 0.6
+			m.scale_max = 1.4
+			m.scale_curve = _curve([Vector2(0.0, 0.3), Vector2(0.2, 1.0), Vector2(0.85, 1.0), Vector2(0.93, 1.25), Vector2(1.0, 0.0)])
+		&"fx_stardust":
+			# 넓게 퍼져 천천히 내려앉으며 돌고 반짝인다
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			m.emission_box_extents = Vector3(2.0, 0.4, 2.0)
+			m.direction = Vector3.DOWN
+			m.spread = 25.0
+			m.initial_velocity_min = 0.2
+			m.initial_velocity_max = 0.45
+			m.gravity = Vector3(0.0, -0.08, 0.0)
+			m.particle_flag_rotate_y = true
+			m.angular_velocity_min = 60.0
+			m.angular_velocity_max = 140.0
+			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.1, 1.0), Vector2(0.35, 0.35), Vector2(0.6, 1.0), Vector2(1.0, 0.0)])
 	e.process_material = m
 	return e
 
