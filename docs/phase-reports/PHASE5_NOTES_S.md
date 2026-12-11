@@ -73,6 +73,7 @@
 | CR-S3 | 자산 키 등록(소유 표 C.3 "asset_keys.json = WA, WB·P·E는 요청") | "키 = 생성기와 같은 커밋"(시험이 대조)과 "WB 키는 WA가 등록"이 동시에 지켜지지 않는다(두 사람 · 두 커밋) | WB 몫 키 줄(+ `budgets.json` 생성기 행)을 WB 생성기 커밋에 WB가 넣도록 위임 — 또는 WA·WB를 같은 가지로 묶기 — **Q-S3** |
 | CR-S4 | 판정기·CI(P5-T 몫) | TEST_PLAN 4.2절에 G-1·G-1′·G-3 판정 행 없음, `run_windowed_gate.sh`가 `--phase 4` 고정(조사 D-1) | 손대지 않음 — G-1 표식에 `mode=` 칸을 더한 꼴(MODULE_SYSTEM 10.3절)로 P5-T가 판정 행·자기 시험 견본·`DUE_PHASE`를 넣기 |
 | CR-S5 | `tests/support/**`(P5-T 몫) | 견본 ID 분리 규칙의 "대신하는 실제 id 표 한 곳" 자리 | `tests/support/p4_world_fixture.gd` 안 상수 하나(제안 — 이름·자리는 P5-T) |
+| CR-S7 | 계획 ID 합계를 글자로 단언하는 시험(N-S16) | `test_ci_selftest.gd`가 `total=656`을 박아 두어 계획 ID가 늘 때마다 깨진다 | 이번엔 657로만 고침(시험 뜻 불변). 다음부터는 TEST_PLAN 3.0절 합계 문장을 읽어 대조하게 바꿀지 — P5-T(도구 시험 소유)에게 |
 | CR-S6 | 모듈 검증기(P5-V 몫) | 단계 0 스텁은 `hidden_when`·`finale` 꼴만 본다 | P5-V: `module_validator.gd`의 잠금 참조 두 곳(`visible_when` 옆 — 모듈 안 대상 `REF_UNKNOWN_ID`, 세트 대상 `REF_UNLOCK_TARGET_MISSING`)에 `hidden_when` · StageRules에 `solve_together` 꼴 · `npc_id` ∈ 이 모듈 `npcs[]` · `--export-schema` + MT-165 · 스키마에 새 선택 필드 넷 |
 
 ## 6. 정본과 다르게 한 곳 · 내가 정한 것 (N-S 형식)
@@ -91,6 +92,8 @@
 - **N-S12** 여러 몸 NPC(도·레·미 · 포리·소리)는 NPC 항목을 나누는 것까지만 정했고 항목 이름(`npc_*`)은 콘텐츠 작업자 몫으로 남겼다(Q-P5-8).
 - **N-S13** `content_rules.json` W2~W4 행 값(보드·높이·스테이지 수·`goals_met_stages: []` 등)을 TEST_PLAN 3.15절 정책에 적었다 — 값 원천 그대로, 시험 코드 변경 0(CT-T01은 가로·세로를 따로 비교하므로 `[3,3]`~`[12,12]`가 곧 "짧은 변 3 이상").
 - **N-S14** 계획 ID 합계 문장에 `--phase 5` 필수 653(P1~P5 합)을 함께 적었다(TEST_PLAN 3.0절) — PLAN 5줄의 653과 같은 값.
+- **N-S15** 3단계 유령의 세는 단위: DATA_MODEL 7.8절 `reveal_solution_prefix`는 "앞 n개 문장"이라고만 적혀 있었다 — 검증 상한이 `⌊par.blocks/2⌋`(블록 수 단위)이므로 **블록 수 집계(5.6절)와 같은 단위, `main` 전위 순서 앞 n개**(감싸는 블록 1 + 안쪽은 다음 차례, 숫자 칩 제외)로 한 줄 보충했다(W1 데이터는 모두 평평한 순서라 결과 불변). UI_UX_SPEC 6.10절 옛 줄("맨 앞에 … 그 자리에")에는 "자리·누름·단위는 아래 계약이 정본" 한 줄.
+- **N-S16** 소유 밖 시험 한 줄: `tests/unit/tools/test_ci_selftest.gd`의 `test_planned_test_names_are_the_first_backtick_pair`가 추출기 출력에 **`total=656`을 글자로 단언**한다 — 계획 ID를 하나 더하는 계약(목록 9 "추출 total = 657")과 같이 바뀌어야 하는 값이라 첫 CI에서 이 시험 하나가 실패했다(7.1절). 단언 값과 머리 주석을 657로만 고쳤다(P4-S 단계 0이 생성자 인수 시험을 같은 커밋에 맞춘 것과 같은 성격 — 시험 뜻 불변). `tests/fixtures/ci_selftest/*/run/required_tests.json`의 `planned_total: 656`은 판정기 자기 시험의 **얼린 재생 견본**이라 고치지 않았다(그 시험은 통과). → CR-S7.
 
 ## 7. 실제로 돌린 명령과 결과
 
@@ -108,9 +111,13 @@
 | 스크래치 probe(`build/scratch/p5s/probe.gd` — 커밋 안 함) | hidden_when만 = 문제 0 · 둘 다 없음 = `WORLD_MISSING_FIELD@$.hub.state_props[0].visible_when` · hidden_when 꼴 틀림 = `WORLD_WRONG_TYPE@…hidden_when`(필수 오류 겹치지 않음) · `finale: true` = true · `finale: 1` = `WORLD_WRONG_TYPE@$.completion.finale` · `solve_together_npc` = `zz_world.npc_nova` / 없음 `""` · `fog_radius` 3 / 없음 0 · `to_dict().world_completed` = null |
 | `git diff --cached`의 더한 줄에서 `/Users/`·`/Volumes/`·`/private/` | 일치 0(커밋마다) |
 
-### 7.1 마지막 실행 (CI — 아래 줄은 실행 뒤 채운다)
+### 7.1 CI 실행
 
-(실행 중 — 끝나면 run_id·마지막 줄·testcase 수·필수 수를 적는다)
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `tools/ci/run_ci.sh --phase 4`(커밋 `bd6cd24`, 깨끗한 트리) | run `20261211T132054Z-bd6cd24-yd0y` — `CI_VERDICT RESULT: FAIL failed_checks=3` = **V2**(C6 exit 100) · **V5**(failure 1) · R3(`not_executed=9 failed=0` — 창 모드 9, 예상). 실패 testcase 1 = `test_ci_selftest::test_planned_test_names_are_the_first_backtick_pair`(`total=656` 글자 단언 — N-S16). 그 밖: V6 `xml=1467 static=1467` · V11 orphans 0 · V12 `C6=0` · R1 `required=645 missing=0` · R2 pass · **R4 `planned_total=657`** · M1~M7·S1 PASS(`checks=157 stages_solved=12`) · L1·T1·PI·G1 PASS |
+| 시험 고친 뒤 `run_tests.sh --add res://tests/unit/tools/test_ci_selftest.gd` | `22 test cases | 0 errors | 0 failures` |
+| R1·R2(고친 뒤) | 종료 0 · 0 |
 
 ## 8. Queen 결정 요청
 

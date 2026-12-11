@@ -1037,7 +1037,7 @@ v1은 액터 1명(`actor_id` = `boko`)이다.
 | `text_key` | LocKey | Y | — | 힌트 문장 | 로케일 완전성 |
 | `highlight_cells` | Array[Cell] | N | `[]` | 보드에서 빛낼 칸 | 보드 안 |
 | `highlight_blocks` | Array[block_id] | N | `[]` | 팔레트에서 빛낼 블록 | ⊆ `palette.blocks` |
-| `reveal_solution_prefix` | int | N | 0 | 3단계에서만: 첫 번째 기준 해답의 앞 n개 문장을 "흐린 블록"으로 보여 줌 | level 3만, ≤ `floor(par.blocks / 2)` — 정답 전체를 바로 보여주지 않는다(원문 §8) |
+| `reveal_solution_prefix` | int | N | 0 | 3단계에서만: 첫 번째 기준 해답의 앞 n개 문장을 "흐린 블록"으로 보여 줌. v0.7.11(P5): n의 단위 = 블록 수 집계(§5.6)와 같은 블록 — `main`을 전위 순서로 센 앞 n개(감싸는 블록 1개 + 안쪽은 다음 차례, 숫자 칩 제외), 화면 규칙 UI_UX_SPEC §6.10 | level 3만, ≤ `floor(par.blocks / 2)` — 정답 전체를 바로 보여주지 않는다(원문 §8) |
 | `for_failure_codes` | Array[실패 코드] | N | `[]` | (Could) 직전 실행이 이 코드들 중 하나로 끝났으면 힌트 패널이 이 단계를 먼저 권한다(예: 강에 빠짐 → 다리 힌트). 힌트를 자동으로 열지는 않는다(D-026) | 값 ∈ §10.6 코드(종료·경고 모두). CODING_ENGINE DMP-9 · GAME_DESIGN DM-GD-12 |
 
 **SolveTogether**(v0.7.11 — P5 단계 0: OD-26 "3번 실패하면 노바와 함께 풀기"를 **범용 선택 필드**로 — Queen D-095 Q-P5-4. 스테이지가 켜고, 없거나 null이면 그 스테이지에는 함께 풀기가 없다. module_id를 Core에 쓰지 않는다 — R-8)
