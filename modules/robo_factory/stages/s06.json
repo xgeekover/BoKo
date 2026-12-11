@@ -1,0 +1,392 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "robo_factory.s06",
+  "mission_id": "robo_factory.m03",
+  "kind": "normal",
+  "title_key": "robo_factory.stage.s06.title",
+  "briefing_key": "robo_factory.stage.s06.briefing",
+  "success_key": "robo_factory.stage.s06.success",
+  "learning": {
+    "objectives": [
+      "robo_factory.obj_nested"
+    ],
+    "concepts": [
+      "loops"
+    ],
+    "level": 2
+  },
+  "board": {
+    "size": [
+      7,
+      4
+    ],
+    "tiles": [
+      "._._.__",
+      "._._.__",
+      "._._.__",
+      "......."
+    ]
+  },
+  "entities": [
+    {
+      "id": "dev_1",
+      "type": "device",
+      "cell": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "dev_2",
+      "type": "device",
+      "cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "dev_3",
+      "type": "device",
+      "cell": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "dev_4",
+      "type": "device",
+      "cell": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "dev_5",
+      "type": "device",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "dev_6",
+      "type": "device",
+      "cell": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "dev_7",
+      "type": "device",
+      "cell": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "dev_8",
+      "type": "device",
+      "cell": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "dev_9",
+      "type": "device",
+      "cell": [
+        4,
+        2
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        3
+      ],
+      "facing": "N"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on",
+        "label_key": "robo_factory.stage.s06.goal.shelves"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times"
+    ],
+    "max_blocks": 10
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 8,
+    "commands": 39
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "robo_factory.stage.s06.hint.1",
+      "highlight_cells": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "robo_factory.stage.s06.hint.2",
+      "highlight_blocks": [
+        "repeat_times",
+        "move_backward"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "robo_factory.stage.s06.hint.3",
+      "reveal_solution_prefix": 3
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 8,
+        "commands_executed": 39
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 9,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 3
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 3
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "move_backward",
+                "params": {
+                  "steps": 3
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n7",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n8",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "한 줄 반복을 또 반복 — 뒷걸음으로 내려와 옆 줄로"
+    },
+    {
+      "solution_id": "fail_no_return",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 3
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 3
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "내려오지 않으면 선반 사이 틈으로 떨어진다"
+    },
+    {
+      "solution_id": "fail_inner_count",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 9,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 3
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 4
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "move_backward",
+                "params": {
+                  "steps": 3
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n7",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n8",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "안쪽 횟수가 넘치면 선반 끝에서 떨어진다"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 117
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

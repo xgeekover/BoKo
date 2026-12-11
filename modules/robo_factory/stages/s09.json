@@ -1,0 +1,440 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "robo_factory.s09",
+  "mission_id": "robo_factory.m04",
+  "kind": "normal",
+  "title_key": "robo_factory.stage.s09.title",
+  "briefing_key": "robo_factory.stage.s09.briefing",
+  "success_key": "robo_factory.stage.s09.success",
+  "learning": {
+    "objectives": [
+      "robo_factory.obj_optimize",
+      "robo_factory.obj_nested"
+    ],
+    "concepts": [
+      "loops"
+    ],
+    "level": 2
+  },
+  "board": {
+    "size": [
+      5,
+      3
+    ],
+    "tiles": [
+      ".....",
+      ".___.",
+      "....."
+    ]
+  },
+  "entities": [
+    {
+      "id": "dev_1",
+      "type": "device",
+      "cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "dev_2",
+      "type": "device",
+      "cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "dev_3",
+      "type": "device",
+      "cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "dev_4",
+      "type": "device",
+      "cell": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "dev_5",
+      "type": "device",
+      "cell": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "dev_6",
+      "type": "device",
+      "cell": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "dev_7",
+      "type": "device",
+      "cell": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "dev_8",
+      "type": "device",
+      "cell": [
+        3,
+        2
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "repeat_forever"
+    ],
+    "max_blocks": 9
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 7,
+    "commands": 20
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "robo_factory.stage.s09.hint.1",
+      "highlight_cells": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "robo_factory.stage.s09.hint.2",
+      "highlight_blocks": [
+        "repeat_forever",
+        "repeat_times"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "robo_factory.stage.s09.hint.3",
+      "reveal_solution_prefix": 3
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 7,
+        "commands_executed": 20
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_forever",
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 4
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_right"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "한 줄 + U자 돌기를 계속 — 마지막 장치에서 멈춤"
+    },
+    {
+      "solution_id": "nested_times",
+      "expect": {
+        "success": true,
+        "stars": 2,
+        "blocks_used": 7,
+        "commands_executed": 24
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 2
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 4
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_right"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "N번 반복 2번 — 블록 7, 마지막 돌기만큼 명령이 늘어 ★★"
+    },
+    {
+      "solution_id": "two_loops",
+      "expect": {
+        "success": true,
+        "stars": 2,
+        "blocks_used": 9,
+        "commands_executed": 20
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              }
+            ]
+          },
+          {
+            "node_id": "n4",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n5",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "node_id": "n6",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n7",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n8",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n9",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "중첩 없이 반복 둘 — 블록 9, ★★"
+    },
+    {
+      "solution_id": "fail_no_uturn",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_forever",
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 4
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "한 번만 돌면 아래 줄 끝에서 떨어진다"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 60
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

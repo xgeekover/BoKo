@@ -1,0 +1,350 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "robo_factory.s05",
+  "mission_id": "robo_factory.m02",
+  "kind": "normal",
+  "title_key": "robo_factory.stage.s05.title",
+  "briefing_key": "robo_factory.stage.s05.briefing",
+  "success_key": "robo_factory.stage.s05.success",
+  "learning": {
+    "objectives": [
+      "robo_factory.obj_repeat",
+      "robo_factory.obj_count"
+    ],
+    "concepts": [
+      "loops"
+    ],
+    "level": 2
+  },
+  "board": {
+    "size": [
+      7,
+      3
+    ],
+    "tiles": [
+      "______G",
+      "_______",
+      "......."
+    ]
+  },
+  "entities": [
+    {
+      "id": "br_1",
+      "type": "bridge",
+      "cell": [
+        6,
+        1
+      ],
+      "state": "retracted",
+      "params": {
+        "orientation": "NS"
+      }
+    },
+    {
+      "id": "sw_1",
+      "type": "switch",
+      "cell": [
+        1,
+        2
+      ],
+      "params": {
+        "links": [
+          "br_1"
+        ]
+      }
+    },
+    {
+      "id": "dev_1",
+      "type": "device",
+      "cell": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "dev_2",
+      "type": "device",
+      "cell": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "dev_3",
+      "type": "device",
+      "cell": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "dev_4",
+      "type": "device",
+      "cell": [
+        5,
+        2
+      ]
+    },
+    {
+      "id": "dev_5",
+      "type": "device",
+      "cell": [
+        6,
+        2
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        2
+      ],
+      "facing": "N"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on",
+        "label_key": "robo_factory.stage.s05.goal.robots"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          6,
+          0
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times"
+    ],
+    "max_blocks": 8
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 6,
+    "commands": 16
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "robo_factory.stage.s05.hint.1",
+      "highlight_cells": [
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "robo_factory.stage.s05.hint.2",
+      "highlight_blocks": [
+        "turn_right",
+        "repeat_times"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "robo_factory.stage.s05.hint.3",
+      "reveal_solution_prefix": 2
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 6,
+        "commands_executed": 16
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n2",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 6
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n4",
+                "block_id": "interact"
+              }
+            ]
+          },
+          {
+            "node_id": "n5",
+            "block_id": "turn_left"
+          },
+          {
+            "node_id": "n6",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          }
+        ]
+      },
+      "note": "돌기 → 스위치와 로봇 다섯(여섯 번) → 돌아서 다리 건너기"
+    },
+    {
+      "solution_id": "fail_skip_switch",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n2",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n3",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 5
+            },
+            "body": [
+              {
+                "node_id": "n4",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n5",
+                "block_id": "interact"
+              }
+            ]
+          },
+          {
+            "node_id": "n6",
+            "block_id": "turn_left"
+          },
+          {
+            "node_id": "n7",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          }
+        ]
+      },
+      "note": "스위치를 지나치면 다리가 없다"
+    },
+    {
+      "solution_id": "fail_count_over",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 7,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "turn_right"
+          },
+          {
+            "node_id": "n2",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 7
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n4",
+                "block_id": "interact"
+              }
+            ]
+          },
+          {
+            "node_id": "n5",
+            "block_id": "turn_left"
+          },
+          {
+            "node_id": "n6",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          }
+        ]
+      },
+      "note": "일곱 번이면 줄 끝에서 떨어진다"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 50
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

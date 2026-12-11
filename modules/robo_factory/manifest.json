@@ -1,0 +1,34 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "robo_factory",
+  "module_version": "1.0.0",
+  "minimum_core_version": "0.2.0",
+  "display_name": "robo_factory.world.name",
+  "description": "robo_factory.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "robo_factory.s01",
+    "robo_factory.s02",
+    "robo_factory.s03",
+    "robo_factory.s04",
+    "robo_factory.s05",
+    "robo_factory.s06",
+    "robo_factory.s07",
+    "robo_factory.s08",
+    "robo_factory.s09",
+    "robo_factory.s10"
+  ],
+  "dependencies": [],
+  "learning_categories": ["loops", "problem_solving"],
+  "supported_locales": ["ko", "en"],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "scripts": [
+    { "script_id": "factory_complete", "hook": "cutscene", "path": "scripts/complete_cutscene.gd" }
+  ],
+  "authors": ["BoKo Team"],
+  "license": "proprietary"
+}
