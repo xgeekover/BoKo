@@ -16,8 +16,8 @@
 | ④ | Queen 확인: 칩 자리에 변수 = 끌기뿐인가 | 끝 — **그렇다(CD-2)** | — |
 | ⑤ | what-if · 우회 실행(되돌림 — 6절): W2 = 튜토리얼 본 기록(「건너뛰기」와 같음) · W4 = CD-1 한 줄 임시 고침 | 끝 — **W2 188/188 · W4 268/268** | — |
 | ⑥ | 고장 시험(제품 7 + 관찰 3) | 끝 — **10/10 잡힘**(6절) | — |
-| ⑦ | 창 모드 | **창 확인 대기**(화면 잠김 `CGSSessionScreenIsLocked=Yes`) | — |
-| ⑧ | 끝 CI `--phase 5` · R1 | 4절 | |
+| ⑦ | 창 모드 | **창 확인 대기**(작업 중 화면 잠김 · 풀린 뒤엔 Queen 창 CI 중이라 창 실행 금지 — Queen "창 끝" 뒤 몫) | — |
+| ⑧ | 끝 CI `--phase 5` · R1 | 끝 — run `20261211T215720Z-c4582e1-69ei` FAIL 2 = R3·PR1뿐(4절) | `c4582e1` |
 
 ## 2. 만든 것 · 바꾼 것 (모두 `tools/development/auto_playcheck/`)
 
@@ -57,6 +57,9 @@
 | Queen ②③ | `build/scratch/p5d/chip_probe.gd`(임시 — 실제 셸 W4 s05) | 5절 CD-2 표 |
 | CD 확인 | `build/scratch/p5d/plan_probe.gd`(임시) coach · preset | 5절 CD-1 · CD-3 |
 
+| 끝 CI | `tools/ci/run_ci.sh --phase 5`(깨끗한 트리 `c4582e1`) | run **`20261211T215720Z-c4582e1-69ei`** · `CI_VERDICT RESULT: FAIL failed_checks=2` = **R3 `not_executed=9 failed=0`(창 모드 9) · PR1 `not_run`**(`--rehearsal` 안 줌)뿐 · C6 1,598 testcase 실패 0(V2 all 0 · V11 orphans 0 · 1,108 s) · R1 `required=653 missing=0` · CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 stages_solved=44` · S1 44 · V3 `files=633 errors=0` · L1 `violations=0 files=722` · G1 `dirty=False` |
+| 끝 코드 재실행 | `--plan w1_full` · `--plan w3_full`(`c4582e1`) | **PASS 209/209**(160 s · ⑦ 29상태 407개 0) · **PASS 179/179**(180 s · ⑦ 25상태 359개 0) |
+| R1 | `python3 docs/_shared/review/r1/run_all.py` | 1회 API-USE 1(메모 문장의 빈 모델 생성자 표기) → 풀어 씀 → `R1 ALL PASS` |
 | what-if 1 | CD-1·CD-3 임시 고침(`build/scratch/p5d/whatif.py` — 되돌림) `--plan all_worlds` | CD-3 고침 후보(`coach_target`에서 `reveal_tile`)가 **안 먹음** — 같은 자리 220/839(넘김 v = 0 그대로: 팔레트가 블록을 넣을 때마다 다시 만들어져 그 전에 넘긴 것이 사라지는 것으로 보임 — 추정, 고침 방법은 단계 6 몫) |
 | W2 우회 | `build/scratch/p5d/seg_probe.gd`(임시 — W1 끝 저장 + `seen_tips` "tutorial:robo_factory.s01" = 아이가 튜토리얼 「건너뛰기」를 누른 뒤와 같은 기록) w2 구간 대본 그대로 | **DONE 188/188 · 검출기 0** — s01~s10 · s09 「새 섬 보기」 → 월드맵 → W2로 돌아와 m05 · 완료 대사 → 완료 컷신 `factory_complete` ⏭ → 월드맵 카드 30/30 |
 | W4 what-if | CD-1 한 줄 임시 고침(`_restore_program` 빈 프로그램 = 프리셋 변수 — 되돌림) `--plan w4_full` | **268/268 완주** · ⑥ 0 · 끝 화면 별·끝낸 섬 · 카드 · 남은 것 = ⑦ ux 9(전부 CD-4 「변수 만들기」 197×54) · 표시(mark) 5 = CD-2 끌기 걸음(s05·s06·s07·s09·s12) |
