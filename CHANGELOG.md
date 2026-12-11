@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-### Added — Phase 4 (First Playable World — Adventure Island, 2026-12-08 ~ 2026-12-11 — 게이트 PASS, 승인 대기)
+### Added — Phase 4 (First Playable World — Adventure Island, 2026-12-08 ~ 2026-12-11 — 게이트 PASS, 2026-12-11 승인)
 - 모험섬 모듈 `modules/adventure_island`(스테이지 12 · ko·en 문장 · 허브(소품 28 · NPC 3 · 허브 변화 6) · 오프닝 컷신 훅 · 아이콘) — 기준 해답 30개를 제품 엔진으로 다시 대조(30/30)
 - 진행·평가 사슬: StarRater(OD-19) · RewardCalculator(규칙 1~10 · 끈기 보너스 XP +5) · UnlockEvaluator · ProgressionService · MissionService · StageOutcomeService(같은 시도 두 번 = 한 번, 확정·저장이 연출보다 먼저)
 - 화면: 월드맵(3D 섬 · 카드 상태 5종) · 스테이지 선택 · 첫 실행(별명 선택) · 미션 패널 · 보상 화면 · 탐험 HUD · 대화 상자(E·클릭 말하기) · 컷신 오버레이 · 튜토리얼 코치 마크 · 새 블록 카드 · 설정 6탭 · 일시정지 전체 · 편집기 소리
