@@ -1,10 +1,10 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.4, Phase 4 단계 6 정본 동기화)
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.5, Phase 5 단계 1.5 — 안개 셰이더 예외)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §10 저사양 최적화 목표를 **측정 가능한 지표·예산·절차**로 바꾸고, "목표 달성" 주장을 할 수 있는 조건(측정 기록 형식·기준 기기·판정 규칙)을 정한다. 원문: 「성능 목표를 달성했다고 주장하려면 반드시 측정 결과를 남긴다」 |
 | 범위 | 성능 지표 정의, 측정 도구·방법론, 기준 기기 정의안, 씬별 성능 예산, 품질 설정 값, 벤치마크 씬, 성능 테스트 5종(원문 §14), 해상도 매트릭스(Phase 7), Phase별 측정 시점·보고 형식, 최적화 기법 백로그. 테스트 파이프라인·게이트 판정 전체는 `TEST_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) · v0.5.3 Phase 3 단계 6b 측정·정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: M1 고친 뒤 실측·BENCH-07 방법 v2·AP-PP-3 문구) · v0.5.2 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058·D-061·D-063~D-065: AP-PP-3 채택, SC-PUZZLE draw call 뜻, 퍼즐 그림자·glow 실측 반영, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.5.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-077 Q-W1 · D-079 CR-D2 · D-083 CR-K6: 모듈 안 builtin 바이너리 = 경고 · 땅 덮개 예산 행 · `transitions[]` 기록, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) · v0.5.3 Phase 3 단계 6b 측정·정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: M1 고친 뒤 실측·BENCH-07 방법 v2·AP-PP-3 문구) · v0.5.2 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058·D-061·D-063~D-065: AP-PP-3 채택, SC-PUZZLE draw call 뜻, 퍼즐 그림자·glow 실측 반영, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.5.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-077 Q-W1 · D-079 CR-D2 · D-083 CR-K6: 모듈 안 builtin 바이너리 = 경고 · 땅 덮개 예산 행 · `transitions[]` 기록, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.5.5 Phase 5 단계 1.5**(P5-I0, 2026-12-12 — Queen D-098: TX-1·MM-6 안개 보드 Core 셰이더 하나 예외, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-017·D-028·D-031·D-033·D-036·D-037), `docs/_shared/ORIGINAL_SPEC.md` §10·§13 P2·P7·§14, `docs/PRD.md` §4.15 PERF·§5.1·§6 I-21~I-25·§8.2, `docs/architecture/TECH_SPIKE_REPORT.md` §4·§12, `docs/architecture/ARCHITECTURE.md` §6.1·§7·§13, `docs/architecture/DATA_MODEL.md` §1.5·§12.4, `docs/coding-system/CODING_ENGINE.md` §5.12·§6.7·§7.1, `docs/module-system/MODULE_SYSTEM.md` §11, `docs/game-design/GAME_DESIGN.md` §4.2.1, `docs/game-design/UI_UX_SPEC.md` §4.5·§4.6, ADR-0001, ADR-0020, **ADR-0022**(이 문서의 방법론 결정), `docs/quality/TEST_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-PERF 전부(원문 §10 · §13 P7 — 특히 REQ-PERF-009 「CPU/GPU 사용량 모니터링」·REQ-PERF-017 「CPU/GPU 프로파일링」 — §1.3, 개별 ID는 부록 A), REQ-PLAT-007·008, REQ-PROC-011·124·172·173·174 / 공동: REQ-TEST-019~023·026·027, REQ-PLAT-006·902, REQ-WORLD-017, REQ-UI-906(PT-AB), REQ-ARCH-013·023, REQ-EXEC-020, REQ-UI-020. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -341,7 +341,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 | 규칙 | 값 |
 |---|---|
-| TX-1 3D 재질 | **기본은 텍스처 없음** — 정점 색 또는 알베도 색(팔레트, D-014 플랫 셰이딩). 텍스처를 쓰면 ≤ 512×512, 밉맵 켬, VRAM 압축(데스크톱 S3TC/BPTC + macOS용 ETC2/ASTC — ADR-0001 `import_etc2_astc=true`) |
+| TX-1 3D 재질 | **기본은 텍스처 없음** — 정점 색 또는 알베도 색(팔레트, D-014 플랫 셰이딩). 텍스처를 쓰면 ≤ 512×512, 밉맵 켬, VRAM 압축(데스크톱 S3TC/BPTC + macOS용 ETC2/ASTC — ADR-0001 `import_etc2_astc=true`). **예외 하나(v0.5.5 — Queen D-098)**: 퍼즐 보드 안개(UI_UX_SPEC §6.16 — `presentation.fog_radius` > 0인 보드에만)는 Core 셰이더 하나(`BoardFog` — 코드 문자열 `ShaderMaterial`, 텍스처·화면 읽기·TIME 없음, 맑은 칸 빛 = 공유 정점 색 재질과 같은 값). 이유: 칸마다 밝은 안개 색으로 섞으려면 같은 MultiMesh의 인스턴스 값을 재질이 읽어야 하는데 StandardMaterial3D 인스턴스 색은 곱하기라 어두워지기만 한다(REQ-SAFE-802 밝기). 모듈 셰이더 금지(D-033 · OD-27 (a))와는 다른 문제 — 모듈은 여전히 셰이더를 들고 오지 않는다. 저사양 첫 컴파일 끊김은 단계 4 측정(OPT-6d 미리 데우기 후보) |
 | TX-2 UI | 아이콘은 SVG → 가져오기 배율 2.0(UI_UX_SPEC §12.4), 아틀라스 1장 ≤ 2048×2048, 개별 UI 텍스처 ≤ 1024×1024, 무손실 — v0.5(Queen Q-C3 — P2-C N-C10): C4 `asset_check`는 SVG `svg/scale` ≠ 2.0을 **위반**(`UI_SVG_SCALE`)으로 센다(이름에 `atlas`면 2048 상한) |
 | TX-3 썸네일 | 512×288(MODULE_SYSTEM `SIZE_THUMBNAIL` 경고), 월드맵이 열릴 때 비동기 로드 |
 | TX-4 하늘·배경 | `ProceduralSkyMaterial`(텍스처 없음), 반사광(radiance) 해상도 최소값 |
@@ -391,7 +391,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | MM-3 | 상태가 없는 반복 엔티티(`gem`·`coin`·`key`·`package`·`fuel_cell`·`obstacle`)는 종류별 MultiMesh를 쓸 수 있다(회전 등은 인스턴스 변환 갱신 — 엔티티 ≤ 128). 상태가 바뀌는 엔티티(`door`·`switch`·`bridge`·`npc`·`conveyor`·`device`·`timed_platform`)는 개별 `EntityView` 노드 |
 | MM-4 | 허브 소품(나무·바위·풀·울타리)은 종류별 MultiMesh로 하되 **공간 덩어리(16 m × 16 m 제안)로 나눠** 덩어리마다 절두체 컬링이 되게 한다(MultiMesh 하나는 통째로 컬링된다 — Godot 동작) |
 | MM-5 | 색만 다른 인스턴스는 재질을 복제하지 않고 MultiMesh `use_colors`(인스턴스 색) |
-| MM-6 | 팔레트 재질은 리소스 하나를 공유한다. 장면당 고유 재질 수 ≤ 32(제안) |
+| MM-6 | 팔레트 재질은 리소스 하나를 공유한다. 장면당 고유 재질 수 ≤ 32(제안). **예외(v0.5.5 — Queen D-098)**: 안개를 켠 퍼즐 보드는 조각 MultiMesh에 안개 재질 하나를 더 건다(보드마다 하나 — 노드·MultiMesh·draw call 수 불변, P5-P 12×12 창 측정 `PHASE5_NOTES_P.md` 6절). 안개 없는 보드는 예전 그대로 |
 | MM-7 | 먼 소품은 `visibility_range_end`(품질별 거리 — §6)로 끈다 |
 
 ### 5.7 인터프리터·시뮬레이션 프레임 예산 (REQ-EXEC-020, CODING_ENGINE §6.7·§7.1)
@@ -794,6 +794,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-12-08 | 0.5.2 | **Queen D-065**(Phase 3 단계 6 정본 맞춤 — 결정 D-058·D-061·D-063·D-064·D-065, 반영 P3-N(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`): **§5.7 AP-PP-3 채택**(계약 C6-4 `ExecutionLimits.frame_time_cap_ms` 제품 2.0·headless 0 — D-064 M1 결함 승격의 근거 P3-M 실측 109.6 ms/프레임)·현재 기본 행을 제품 실측으로·무한 반복 열쇠 세대 캐시(C6-5)·화면 몫 = 프레임마다 `get_step_info()` 1번(CR-H3)·VM-P5 BENCH-07 방법 변경 = P3-K 전·후 측정 뒤(대기) · §0.2 F-4 = 시제품 값 표시 + 제품 실측 · **§5.1 SC-PUZZLE draw call = 3D 몫 + 2D UI 따로 한 행**(Q5 (a))·U-PP-05 해소(2D 포함 — M4 실측 630 + 219) · §5.4 SH-3·§6·§11 OPT-4c 퍼즐 그림자 거리 = 카메라 맞춤·재계산(Q-C1·R-β B23)·§6 glow 퍼즐 SubViewport 끔·OPT-5b · §5.10 SV-1 셈(10⁶·내림·한 변 ≥ 64)·SV-2 30 Hz 구현 해석·움직임 줄이기 ONCE 조건(크기·씬·카메라 — N-V16)·소개 카메라 = ①(Q-C2c·D-061·R-β B22) · §2.3 런처 인수·conditions.json MC-2 칸·P3 퍼즐 인수·`frames_drawn`·Windows 주기 20 s(Q18 b)(D-058 P3-D 요청 4) · §7.1 퍼즐 실제 장면·방식 B Mock · §8 PT-AB 지금 기록(판정 불가 — A 유지) · §12.1 U-PP-11·15 · §12.3 AP-PP-3 상태. 예산 값·반복 수·판정 규칙 불변(SC-PUZZLE은 뜻만 정함) | P3-N(Queen 배정) |
 | 2026-12-08 | 0.5.3 | **Queen D-066**(Phase 3 단계 6b — 측정·정본 마무리, 반영 P3-K(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_K.md`): §0.2 F-4·§5.7 "현재 기본"·"무한 반복 감지 비용" 행에 **M1 고친 뒤 실측**(같은 벤치 명령 — 최악 보드 명령 없는 반복 548 → 22.6 µs/단계·109.6 → 1.42 ms/프레임, 열쇠 1,562 → 0.95 µs, 명령 있는 반복은 그대로 2.26 ms — 기록 `docs/release/perf/2026-12-08_M4-DEV_P3_vm_cost.md`, 판정 불가) · §5.7 AP-PP-3 문구(1 ms 해상도 — 실제 끊김 1~3 ms · 스테이지가 덮어쓰지 않음 — P3-L N-L-6·N-L-7) · **VM-P5**: §5.7 측정 행·§7.1 BENCH-07 = 방법 v2(tick 루프만 + 최악 보드 forever, `method: tick_loop` — v1과 비교하지 않음)·첫 값. 지표·예산·반복 수·판정 규칙 불변 | P3-K(Queen 배정) |
 | 2026-12-09 | 0.5.4 | **Phase 4 단계 6 정본 동기화**(반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`, 지표 정의·예산 값·판정 규칙 불변): §5.5 모듈 안 builtin 바이너리 = **경고**(Queen D-082 CR-K2 · D-083 CR-K6 — U-MS-20 해소, external은 검증기 B 거부) · §5.2 땅 덮개 무더기 = `hub_building` 행(Q-W1 기본안 수용) · **판 올림 기록**: §7.2 결과 칸 `transitions[]` 한 줄과 `tests/performance/budgets.json` `transitions_ms` 3000/1500/2000(Queen D-079 CR-D2)은 P4-I2(커밋 `ecdf46b`)가 넣었고 이 판에 기록한다. 제품 전환 표식 줄(`hub_interactive` — CR-I2-4)은 P7 | P4-FD(Queen 배정) |
+| 2026-12-12 | 0.5.5 | **Phase 5 단계 1.5**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`, 지표 정의·예산 값·판정 규칙 불변): §5 TX-1·MM-6에 **안개 보드 Core 셰이더 하나 예외**(P5-P N-P06 · CR-P2 — 모듈 셰이더 금지 D-033과 다른 문제, 첫 컴파일 끊김은 단계 4 측정) | P5-I0 |
 
 ---
 
