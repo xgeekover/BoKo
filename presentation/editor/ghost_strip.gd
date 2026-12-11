@@ -106,7 +106,7 @@ func _init() -> void:
 	add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.name = "Ghosts"
-	_list.add_theme_constant_override(&"separation", 8)
+	_list.add_theme_constant_override(&"separation", 12)          # 누를 것 사이 ≥ 12(UX-R06)
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
@@ -159,6 +159,7 @@ func set_done(done: Array[bool]) -> void:
 		s.check.visible = is_done
 		s.modulate = Color(1, 1, 1, ALPHA_TURN if st == &"turn" else (ALPHA_DONE if is_done else ALPHA_WAIT))
 		s.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if st == &"turn" else Control.CURSOR_ARROW
+		s.mouse_filter = Control.MOUSE_FILTER_STOP if st == &"turn" else Control.MOUSE_FILTER_IGNORE   # 누를 것 = 차례 하나뿐(잠긴 유령은 누름 대상이 아니다)
 		s.tooltip_text = TIP_KEY if st == &"turn" else ""
 		s.update_minimum_size()
 		s.queue_sort()
