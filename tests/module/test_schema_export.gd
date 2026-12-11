@@ -144,6 +144,8 @@ func test_schema_fields_follow_the_parser_key_lists() -> void:
 		["stage.solve_together", (s["properties"]["solve_together"]["anyOf"][0] as Dictionary)["properties"],
 				StageDefinition.SOLVE_TOGETHER_KEYS],
 		["stage.execution_limits", s["properties"]["execution_limits"]["properties"], ExecutionLimits.FIELDS.keys()],
+		["stage.presentation", (s["properties"]["presentation"]["anyOf"][0] as Dictionary)["properties"],
+				StageRules.PRESENTATION_KEYS],   # (P5-I0) fog_reveal · 모르는 키 경고 표와 같은 목록
 		["locale", l["properties"], ModuleValidator.LOCALE_KEYS],
 	]
 	var problems := PackedStringArray()

@@ -113,6 +113,7 @@
     "core.func.preset_g": "로켓",
     "core.func.preset_h": "물고기",
     "core.var.preset_a": "칸 수",
+    "core.var.fuel": "연료",
     "core.var.preset_b": "개수",
     "core.var.preset_c": "크기",
     "core.var.preset_d": "풍선",

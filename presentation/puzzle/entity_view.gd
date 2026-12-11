@@ -4,7 +4,8 @@ extends Node3D
 ## 상태가 바뀌는 엔티티는 개별 노드(PERFORMANCE_PLAN MM-3). 상태 없는 수집형(gem·coin·key·package·fuel_cell)도 v1은 개별 노드 —
 ## 엔티티 ≤ 128(§5.1 최악)이라 노드 수 예산 안. 결과는 BoardSimulation이 이미 정했으므로 이 노드는 보여 주기만 한다(D-005).
 ## 상태 → 모습: switch off/on(손잡이 기울기) · door closed/open(문짝 돌기) · bridge retracted/extended(접힘/펼침) ·
-## conveyor on/off·device off/on(등 밝기) · npc idle/served(리그 동작) · timed_platform solid/gone(구름 부풂/흩어짐 0.25 s — UI_UX_SPEC §6.15) ·
+## conveyor on/off·device off/on(등 밝기 + **모양** — (P5-I0 CR-C4-7, UI_UX_SPEC §8 색만으로 구분 금지) 켜짐 = 등이 솟고 커지며 둘레 빛 고리,
+##   꺼짐 = 등이 몸 속으로 내려앉은 납작한 단추, 고리 없음 — 흑백에서도 갈린다) · npc idle/served(리그 동작) · timed_platform solid/gone(구름 부풂/흩어짐 0.25 s — UI_UX_SPEC §6.15) ·
 ## (P4-W) npc 겉모습 = rig_factory.create_npc(params.npc_id) — 팩토리에 건 월드 NPC 겉모습 표(world.json `npcs[]` rig·appearance 몸 색·액세서리 —
 ##   RigFactory.set_npc_looks)를 따른다. 표가 없거나 그 NPC가 없으면 예전처럼 NPC_RIG_KEY 기본 모습 ·
 ## 수집형 present → 집으면(collected) 위로 떠오르며 작아져 사라짐. **(P4-FP CR-FH-1 — Queen D-088) 보석**은 둥지(덤불·받침대 — P4-FH RB-14 ·
@@ -23,6 +24,13 @@ const LEVER_OFF_DEG: float = -30.0
 const LEVER_ON_DEG: float = 30.0
 const DOOR_OPEN_DEG: float = -100.0
 const GONE_SCALE: float = 0.05
+## (P5-I0 CR-C4-7) 장치·컨베이어 등 모양: 종류 → {on: [자리, 크기], off: [자리, 크기], ring: 빛 고리 바깥 반지름}. 자리·크기 = 등 노드(_lamp)
+const LAMP_SHAPES: Dictionary = {
+	&"device": {"on": [Vector3(0.0, 0.56, 0.0), Vector3(1.4, 1.4, 1.4)], "off": [Vector3(0.0, 0.55, 0.0), Vector3(1.0, 0.35, 1.0)],
+			"ring": 0.25},
+	&"conveyor": {"on": [Vector3(0.38, 0.06, 0.38), Vector3(0.65, 0.65, 0.65)], "off": [Vector3(0.38, 0.03, 0.38), Vector3(0.5, 0.2, 0.5)],
+			"ring": 0.13},
+}
 const NPC_RIG_KEY: String = "core.rig.npc_basic"     # 겉모습 표에 없는 NPC(= RigFactory.NPC_RIG_KEY)
 ## 오브젝트 13종 — 이 노드가 모습을 만드는 메커닉(DATA_MODEL §6.4). 그 밖 = 자리만 보이는 대체 모습(모듈 메커닉은 v1 없음)
 const KNOWN_TYPES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"switch", &"door", &"bridge", &"npc", &"obstacle",
@@ -47,6 +55,7 @@ var _lamp: MeshInstance3D = null     # device·conveyor 등
 var _rig: CharacterRig = null        # npc
 var _lamp_on: StandardMaterial3D = null
 var _lamp_off: StandardMaterial3D = null
+var _lamp_ring: MeshInstance3D = null  # (P5-I0 CR-C4-7) 켜짐 빛 고리(장치·컨베이어) — 꺼짐이면 숨김
 var _ring: MeshInstance3D = null     # 고정 테두리 강조(움직임 줄이기 소개 반짝임 — tween_highlight)
 var _lift: Node3D = null             # (CR-FH-1) 보석의 들어 올리는 몫(결정 + 손 말풍선) — 주우면 이것만 날아간다. 없으면 통째
 
@@ -102,12 +111,13 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 			var belt: MeshInstance3D = _mesh(_body, library, primary)
 			belt.rotation.y = ActorView.facing_yaw(String(params.get("dir", "N")))
 			_lamp = _mesh(_body, library, &"piece_device_lamp")
-			_lamp.position = Vector3(0.38, 0.06, 0.38)
-			_lamp.scale = Vector3(0.5, 0.5, 0.5)
+			_lamp_ring = _make_lamp_ring(float((LAMP_SHAPES[&"conveyor"] as Dictionary)["ring"]))
+			_body.add_child(_lamp_ring)
 		&"device":
 			_mesh(_body, library, primary)
 			_lamp = _mesh(_body, library, &"piece_device_lamp")
-			_lamp.position = Vector3(0.0, 0.56, 0.0)
+			_lamp_ring = _make_lamp_ring(float((LAMP_SHAPES[&"device"] as Dictionary)["ring"]))
+			_body.add_child(_lamp_ring)
 		&"timed_platform":
 			var cloud: MeshInstance3D = _mesh(_body, library, primary)
 			cloud.scale = Vector3(0.42, 0.28, 0.42)
@@ -158,9 +168,9 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 			_moving.scale = Vector3.ONE if state == &"extended" else Vector3(1.0, 1.0, GONE_SCALE)
 			_moving.visible = state == &"extended"
 		&"conveyor":
-			_lamp.material_override = _lamp_on if state != &"off" else _lamp_off
+			_set_lamp(state != &"off")
 		&"device":
-			_lamp.material_override = _lamp_on if state == &"on" else _lamp_off
+			_set_lamp(state == &"on")
 		&"timed_platform":
 			_body.scale = Vector3.ONE if state != &"gone" else Vector3.ONE * GONE_SCALE
 			_body.visible = state != &"gone"
@@ -194,10 +204,16 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 			if not ext:
 				tw.tween_callback(_set_visible.bind(_moving, false)).set_delay(delay + duration)
 		&"conveyor", &"device":
-			var on: bool = new_state == &"on"
+			var on: bool = new_state != &"off" if entity_type == &"conveyor" else new_state == &"on"
+			var shape: Array = lamp_shape(entity_type, on)
 			tw.tween_callback(_set_material.bind(_lamp, _lamp_on if on else _lamp_off)).set_delay(delay)
-			if not reduce_motion:
-				tw.tween_property(_lamp, "scale", _lamp.scale, duration).from(_lamp.scale * 1.4).set_delay(delay)
+			tw.tween_callback(_set_visible.bind(_lamp_ring, on)).set_delay(delay)
+			if reduce_motion:
+				tw.tween_callback(_place_lamp.bind(shape)).set_delay(delay)        # 즉시 끝 모양(맥박·움직임 없음)
+			else:
+				tw.tween_property(_lamp, "position", shape[0] as Vector3, duration).from(_lamp.position).set_delay(delay)
+				tw.tween_property(_lamp, "scale", shape[1] as Vector3, duration).from((shape[1] as Vector3) * 1.4 if on else _lamp.scale) \
+						.set_delay(delay)
 		&"npc":
 			if _rig != null and new_state == &"served":
 				tw.tween_callback(_rig.play_state.bind(&"success", {})).set_delay(delay)
@@ -274,6 +290,53 @@ static func make_ring() -> MeshInstance3D:
 
 func get_rig() -> CharacterRig:
 	return _rig
+
+
+## (P5-I0 CR-C4-7) 장치·컨베이어 등 끝 모양 [자리, 크기] — 표 밖 종류 = [ZERO, ONE]
+static func lamp_shape(type: StringName, on: bool) -> Array:
+	var row: Variant = LAMP_SHAPES.get(type, null)
+	if not (row is Dictionary):
+		return [Vector3.ZERO, Vector3.ONE]
+	return ((row as Dictionary)["on" if on else "off"] as Array).duplicate()
+
+
+## 시험·진단: 지금 그린 등 모습 {position, scale, ring, lit}(등 없는 종류 = {})
+func lamp_drawn() -> Dictionary:
+	if _lamp == null:
+		return {}
+	return {"position": _lamp.position, "scale": _lamp.scale, "ring": _lamp_ring != null and _lamp_ring.visible,
+			"lit": _lamp.material_override == _lamp_on}
+
+
+func _set_lamp(on: bool) -> void:
+	_lamp.material_override = _lamp_on if on else _lamp_off
+	_place_lamp(lamp_shape(entity_type, on))
+	if _lamp_ring != null:
+		_lamp_ring.visible = on
+
+
+func _place_lamp(shape: Array) -> void:
+	_lamp.position = shape[0] as Vector3
+	_lamp.scale = shape[1] as Vector3
+
+
+## 켜짐 빛 고리(등 둘레 납작한 고리 — 등 위치 기준 그대로 둔다: 장치 윗면 · 컨베이어 등 자리)
+func _make_lamp_ring(outer: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "LampRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = outer * 0.72
+	torus.outer_radius = outer
+	torus.rings = 16
+	torus.ring_segments = 4
+	mi.mesh = torus
+	mi.scale = Vector3(1.0, 0.35, 1.0)
+	var on_shape: Array = lamp_shape(entity_type, true)
+	mi.position = (on_shape[0] as Vector3) + Vector3(0.0, 0.01, 0.0)       # 등 밑동 둘레(몸 윗면 바로 위)
+	mi.material_override = _lamp_on
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	return mi
 
 
 func _default_state() -> String:

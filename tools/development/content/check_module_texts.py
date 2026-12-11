@@ -25,6 +25,7 @@ RULES = [
     (r"^world\.(description|tagline)$", "summary", 30, 64, True),
     (r"^(stage|mission)\.[a-z0-9_]+\.title$", "title", 12, 28, False),
     (r"^stage\.[a-z0-9_]+\.briefing$", "briefing", 30, 64, True),
+    (r"^stage\.[a-z0-9_]+\.goal\.[a-z0-9_]+$", "goal_label", 30, 64, True),   # (P5-I0) 목표 칩 label_key — text_limits goal_label
     (r"^stage\.[a-z0-9_]+\.hint\.[0-9]+$", "hint", 50, 110, True),
     (r"^stage\.[a-z0-9_]+\.(success|new_block)$", "bubble", 40, 90, True),
     (r"^tutorial\.[a-z0-9_]+\.[0-9]+$", "bubble", 40, 90, True),

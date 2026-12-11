@@ -12,6 +12,10 @@ extends Control
 ## (P5-P — 안개 UI_UX_SPEC §6.16 · DATA_MODEL §7.12) set_fog_cells(안개 칸) = **엔티티에 붙은 칸 표시**(구름 박자 구슬·4상태 예고 — 그 칸의 구름
 ##   발판 엔티티가 안개에 숨으면 함께)를 그리지 않는다. 안내·실패 원인 표시(힌트 별빛 고리 · 실패 고리·아이콘 · 발자국 번호)는 정본대로 안개 **위에**
 ##   그대로 그린다("안개 위에도 보이는 것"). 안개 칸 = BoardPresenter.fog_changed(화면이 잇는다).
+##   (P5-I0 — Queen D-098 CR-C3-5) set_fog_reveal(엔티티 id) = presentation.fog_reveal — 그 엔티티는 안개 칸이어도 보이므로 그 표시도 그린다.
+##   · (P5-I0 — Queen D-098 Q-C3-2 ① · CR-C4-7, UI_UX_SPEC §6.17) 연결 표시 set_links: 스위치(링크를 보내는 엔티티) → 받는 엔티티(다리·문·장치·
+##     컨베이어)마다 **점선 + 받는 쪽 끝 화살촉**(모양 — 색만으로 구분하지 않음 §8). 맨 아래 층(구름 그림과 같은 묶음 — draw call 늘지 않음).
+##     두 끝 중 하나라도 안개에 숨은 엔티티면 그 연결은 그리지 않는다(자리가 새지 않게 — 둘 다 보이면 그림).
 ## 투영이 없으면(3D 없는 시험·준비 전) 아무것도 그리지 않는다.
 ## (P3-J2 — Queen D-067 K-Q3) 그리기 = **CanvasBatch 삼각형 묶음**(층마다 명령 하나): 발자국·구슬·고리를 하나씩 draw_circle·draw_arc로 그리면
 ##   모양마다 draw call 하나라 실행 중 화면 draw call이 수백 개 늘었다(측정 기록 2026-12-08_M4-DEV_P3_frame_regression). 모양·색·층 순서는 그대로 —
@@ -34,6 +38,11 @@ var _clouds: Array[Dictionary] = []       # {id, cell, params} — 구름 발판
 var _tick: int = 0
 var _hourglass: Texture2D = null
 var _fog: Dictionary = {}                 # (P5-P) Vector2i → true — 안개 칸(엔티티에 붙은 표시를 그리지 않음)
+var _reveal: Dictionary = {}              # (P5-I0) 엔티티 id → true — 안개 칸이어도 보이는 엔티티(presentation.fog_reveal)
+var _links: Array[Dictionary] = []        # (P5-I0) {from_id, from_cell, to_id, to_cell} — 스위치 → 받는 엔티티 연결
+const LINK_DASH: float = 14.0             # 연결 점선 한 칸(화면 px) — 빈칸도 같은 길이
+const LINK_W: float = 5.0
+const LINK_END_GAP: float = 0.32          # 칸 한 변 대비 끝에서 비우는 길이(엔티티 그림을 덮지 않게)
 const MAX_BEADS: int = 8
 
 
@@ -121,6 +130,40 @@ func get_fog_cells() -> Array[Vector2i]:
 	return out
 
 
+## (P5-I0) 안개 안에서도 보이는 엔티티 id(BoardPresenter.get_fog_reveal 값 — 화면이 넣는다)
+func set_fog_reveal(entity_ids: Array[StringName]) -> void:
+	var next: Dictionary = {}
+	for id: StringName in entity_ids:
+		next[String(id)] = true
+	if next == _reveal:
+		return
+	_reveal = next
+	queue_redraw()
+
+
+## 엔티티(id·칸)가 지금 안개에 숨었는가(안개 칸 ∧ fog_reveal 아님)
+func is_entity_fogged(entity_id: String, cell: Vector2i) -> bool:
+	return _fog.has(cell) and not _reveal.has(entity_id)
+
+
+## (P5-I0) 연결 표시 목록 {from_id, from_cell, to_id, to_cell}(스테이지 정의 — 화면이 넣는다). 빈 목록 = 없음
+func set_links(links: Array[Dictionary]) -> void:
+	_links = links.duplicate(true)
+	queue_redraw()
+
+
+## 그릴 연결(그리기와 시험이 같은 값): 두 끝이 모두 보이는 것만 — {from_id, from_cell, to_id, to_cell}
+func link_marks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for l: Dictionary in _links:
+		var fc: Vector2i = l.get("from_cell", Vector2i(-1, -1))
+		var tc: Vector2i = l.get("to_cell", Vector2i(-1, -1))
+		if is_entity_fogged(String(l.get("from_id", "")), fc) or is_entity_fogged(String(l.get("to_id", "")), tc):
+			continue
+		out.append(l.duplicate())
+	return out
+
+
 ## 지금 박자(BoardSnapshot.tick — 표현 기준 StepInfo.tick)
 func set_tick(tick: int) -> void:
 	if tick == _tick:
@@ -147,7 +190,7 @@ static func cloud_state(params: Dictionary, tick: int) -> StringName:
 func cloud_marks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for c: Dictionary in _clouds:
-		if _fog.has(c.get("cell", Vector2i(-1, -1))):
+		if is_entity_fogged(String(c.get("id", "")), c.get("cell", Vector2i(-1, -1))):
 			continue
 		var params: Dictionary = c.get("params", {})
 		var pv: Variant = params.get("period", TimedPlatformRule.DEFAULT_PERIOD)
@@ -193,6 +236,7 @@ func _draw() -> void:
 	var b: CanvasBatch = _batch
 	b.clear()
 	var icons: Array = []                          # [텍스처, 사각형] — 구름 ⏳(구름 그림 위)
+	_draw_links(b)                                 # (P5-I0) 맨 아래 층 — 구름 그림과 같은 묶음
 	_draw_clouds(b, icons)
 	b.draw_into(self)
 	for ic: Array in icons:
@@ -283,6 +327,36 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 				var tip: Vector2 = bp + dir * 18.0
 				var side: Vector2 = Vector2(-dir.y, dir.x) * 6.0
 				b.triangle(tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side, UiTokens.INK)
+
+
+## (P5-I0) 연결 표시: 보내는 칸 → 받는 칸 점선(흰 밑줄 위 잉크 점선) + 받는 쪽 끝 화살촉. 끝은 칸 한 변 × LINK_END_GAP만큼 비운다
+func _draw_links(b: CanvasBatch) -> void:
+	for l: Dictionary in link_marks():
+		var pa: Variant = cell_point(l["from_cell"] as Vector2i)
+		var pb: Variant = cell_point(l["to_cell"] as Vector2i)
+		if pa == null or pb == null:
+			continue
+		var a: Vector2 = pa as Vector2
+		var e: Vector2 = pb as Vector2
+		var length: float = a.distance_to(e)
+		if length < 1.0:
+			continue
+		var dir: Vector2 = (e - a) / length
+		var gap_a: float = maxf(12.0, cell_px(l["from_cell"] as Vector2i) * LINK_END_GAP)
+		var gap_e: float = maxf(12.0, cell_px(l["to_cell"] as Vector2i) * LINK_END_GAP)
+		if length <= gap_a + gap_e + LINK_DASH:
+			continue
+		var s0: Vector2 = a + dir * gap_a
+		var s1: Vector2 = e - dir * gap_e
+		var run: float = s0.distance_to(s1)
+		var t: float = 0.0
+		while t < run:
+			var t1: float = minf(run, t + LINK_DASH)
+			b.line(s0 + dir * t, s0 + dir * t1, UiTokens.PAPER, LINK_W + 4.0, true)
+			b.line(s0 + dir * t, s0 + dir * t1, UiTokens.INK, LINK_W, true)
+			t += LINK_DASH * 2.0
+		var side: Vector2 = Vector2(-dir.y, dir.x) * 9.0
+		b.triangle(s1 + dir * 4.0, s1 - dir * 14.0 + side, s1 - dir * 14.0 - side, UiTokens.INK)
 
 
 func _dashed_rect(b: CanvasBatch, r: Rect2, color: Color) -> void:

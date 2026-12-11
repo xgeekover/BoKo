@@ -1,7 +1,7 @@
 {
   "format": "boko.text_limits",
   "schema_version": 1,
-  "note": "글자 수 상한 범주 표(UI_UX_SPEC §9.3 L-3 — Queen D-065 Q10 (a), 도구 몫 P3-K 단계 6b). 정본 = UI_UX_SPEC §1.3 표(요소 → ko·en 상한·줄 수) — 이 파일은 그것을 키 접두(정규식)로 옮긴 기계용 사본이다. 판정: 키마다 위에서부터 처음 맞는 규칙 하나, 맞는 규칙이 없으면 실패(§1.3 범주 밖). ko·en = 글자 수 상한(공백 포함 유니코드 문자 수, 자리표시자 {x} = placeholder_chars자), null = 길이 검사 없음(제품명·슬로건 원문 — TEST_PLAN PS-T13). sentence_rule = 아이에게 하는 말(UX-R13 한 문장 ≤ 30자·말풍선 ≤ 2문장). 읽는 곳: UX-A07(tests/integration/ui/test_puzzle_translation_keys.gd가 이 파일을 직접 읽는다 — 옛 사본 RULES·대조 시험은 P4-D가 지움, CR-J2-1) · P4 모듈 카탈로그 검사(MODULE_SYSTEM §12.3 MT-130~137). 게임 데이터가 아니다(DATA_MODEL 변경 불필요). (P4-I1 — Queen D-084 CR-U3·CR-H4·P4-C 요청) 한 줄 안내 범주에 core.unlock.*(잠금 조건 문장 — DATA_MODEL §3.2)·core.ui.hub.<WF-04 카드·말풍선 키>를 더하고, 모듈 키(<module_id>.… — core.로 시작하지 않는 키)는 §1.3 표에 있는 요소만 옮겼다: 스테이지 제목(stage_title) · 미션 한 줄 briefing(summary) · NPC 대사 말풍선 mission intro·outro · npc idle·board_line(npc_line) · 힌트 한 단계(hint). §1.3에 없는 모듈 요소(섬 이름·소개 · 미션 제목 · 성공·새 블록 문장 · 튜토리얼 · 컷신 자막 · NPC·꾸미기 이름 · 업적 · 학습 목표)는 Queen 확인 뒤(PHASE4_NOTES_I1 제안 값). (P4-I2 — PLAN 부록 C E-9 · Queen D-085 Q-I1-1 승인) §1.3에 없던 모듈 요소를 가장 가까운 §1.3 행 값으로 더했다(P4-C check_module_texts.py RULES 값 그대로): module_title = 섬 이름(world.name)·미션 제목·업적 이름 12/28 · module_summary = 섬 소개·태그라인·학습 목표(obj.<id>.title·desc)·업적·꾸미기 설명 30/64 문장 규칙 · module_bubble = 성공 한마디·새 블록 카드 맥락·튜토리얼 말풍선·컷신 자막 40/90 문장 규칙 · module_name = NPC·꾸미기 이름 8/18. UX-A07·UX-A11이 P4부터 res://modules/*/locales(모듈 문장)도 열거한다(같은 ID — 요구 확장).",
+  "note": "글자 수 상한 범주 표(UI_UX_SPEC §9.3 L-3 — Queen D-065 Q10 (a), 도구 몫 P3-K 단계 6b). 정본 = UI_UX_SPEC §1.3 표(요소 → ko·en 상한·줄 수) — 이 파일은 그것을 키 접두(정규식)로 옮긴 기계용 사본이다. 판정: 키마다 위에서부터 처음 맞는 규칙 하나, 맞는 규칙이 없으면 실패(§1.3 범주 밖). ko·en = 글자 수 상한(공백 포함 유니코드 문자 수, 자리표시자 {x} = placeholder_chars자), null = 길이 검사 없음(제품명·슬로건 원문 — TEST_PLAN PS-T13). sentence_rule = 아이에게 하는 말(UX-R13 한 문장 ≤ 30자·말풍선 ≤ 2문장). 읽는 곳: UX-A07(tests/integration/ui/test_puzzle_translation_keys.gd가 이 파일을 직접 읽는다 — 옛 사본 RULES·대조 시험은 P4-D가 지움, CR-J2-1) · P4 모듈 카탈로그 검사(MODULE_SYSTEM §12.3 MT-130~137). 게임 데이터가 아니다(DATA_MODEL 변경 불필요). (P4-I1 — Queen D-084 CR-U3·CR-H4·P4-C 요청) 한 줄 안내 범주에 core.unlock.*(잠금 조건 문장 — DATA_MODEL §3.2)·core.ui.hub.<WF-04 카드·말풍선 키>를 더하고, 모듈 키(<module_id>.… — core.로 시작하지 않는 키)는 §1.3 표에 있는 요소만 옮겼다: 스테이지 제목(stage_title) · 미션 한 줄 briefing(summary) · NPC 대사 말풍선 mission intro·outro · npc idle·board_line(npc_line) · 힌트 한 단계(hint). §1.3에 없는 모듈 요소(섬 이름·소개 · 미션 제목 · 성공·새 블록 문장 · 튜토리얼 · 컷신 자막 · NPC·꾸미기 이름 · 업적 · 학습 목표)는 Queen 확인 뒤(PHASE4_NOTES_I1 제안 값). (P4-I2 — PLAN 부록 C E-9 · Queen D-085 Q-I1-1 승인) §1.3에 없던 모듈 요소를 가장 가까운 §1.3 행 값으로 더했다(P4-C check_module_texts.py RULES 값 그대로): module_title = 섬 이름(world.name)·미션 제목·업적 이름 12/28 · module_summary = 섬 소개·태그라인·학습 목표(obj.<id>.title·desc)·업적·꾸미기 설명 30/64 문장 규칙 · module_bubble = 성공 한마디·새 블록 카드 맥락·튜토리얼 말풍선·컷신 자막 40/90 문장 규칙 · module_name = NPC·꾸미기 이름 8/18. UX-A07·UX-A11이 P4부터 res://modules/*/locales(모듈 문장)도 열거한다(같은 ID — 요구 확장). (P5-I0 — Queen D-095 Q-P5-9 · CR-C2-2·C3-1·C4-1) goal_label = 목표 칩 label_key(DATA_MODEL §7.5 — 키 꼴 <module_id>.stage.<local>.goal.<name>) = §1.3 「목표 요약」 행 값 30/64·문장 규칙 · block_name에 Core NPC 이름 core.npc.<id>.name(GAME_DESIGN §2.5 탱글이 — §1.3 NPC 이름 행 값 8/18).",
   "placeholder_chars": 2,
   "rules": [
     {
@@ -26,7 +26,7 @@
       "sentence_rule": false
     },
     {
-      "key_regex": "^core\\.block\\.[a-z_]+\\.name$|^core\\.(func|var)\\.|^core\\.mechanic\\.[a-z_]+\\.name$",
+      "key_regex": "^core\\.block\\.[a-z_]+\\.name$|^core\\.(func|var)\\.|^core\\.mechanic\\.[a-z_]+\\.name$|^core\\.npc\\.[a-z0-9_]+\\.name$",
       "category": "block_name",
       "ko": 8,
       "en": 18,
@@ -94,6 +94,13 @@
       "ko": 6,
       "en": 14,
       "sentence_rule": false
+    },
+    {
+      "key_regex": "^(?!core\\.)[a-z][a-z0-9_]*\\.stage\\.[a-z0-9_]+\\.goal\\.[a-z0-9_]+$",
+      "category": "goal_label",
+      "ko": 30,
+      "en": 64,
+      "sentence_rule": true
     },
     {
       "key_regex": "^(?!core\\.)[a-z][a-z0-9_]*\\.stage\\.[a-z0-9_]+\\.title$",

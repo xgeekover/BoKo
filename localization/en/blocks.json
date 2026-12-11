@@ -113,6 +113,7 @@
     "core.func.preset_g": "Rocket",
     "core.func.preset_h": "Fish",
     "core.var.preset_a": "Steps",
+    "core.var.fuel": "Fuel",
     "core.var.preset_b": "Count",
     "core.var.preset_c": "Size",
     "core.var.preset_d": "Balloon",

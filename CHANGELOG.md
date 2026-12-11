@@ -4,6 +4,38 @@
 
 ## [Unreleased]
 
+(Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
+
+## [0.2.0] — 2026-12-12 (Core 0.2.0 — Phase 5 동결 판: 새 월드 셋은 이 Core 위에 **데이터만** 더한다, BRIEF D-094)
+
+W2~W4 모듈의 `minimum_core_version` = 0.2.0. 저장·모듈 파일의 `schema_version`은 모두 그대로(선택 필드만 더함 — DATA_MODEL M-1).
+
+### Added — Core 0.2.0 (Phase 5 단계 0~1.5, 2026-12-11 ~ 2026-12-12)
+- **새 Core 자산 키 38**(GAME_DESIGN §9.8): 공장 소품 9 · 숲 소품 8 · 별항구 소품 9 · NPC 액세서리 6 · 월드 모자 3 · 효과 3 — 절차 생성기 `LowPolyFactory`·`LowPolyForest`·`LowPolySpace` · 꾸미기 부품 · 효과(반딧불·비눗방울·별가루) · 허브 배치기 충돌 표(trimesh·원기둥)
+- **새 선택 데이터 필드**(DATA_MODEL v0.7.11~0.7.12): 허브 `state_props[].hidden_when`(숨기기) · 월드 `completion.finale`(이야기의 마지막 월드) · 스테이지 `solve_together {npc_id}`(함께 풀기) · `presentation.fog_radius` 그리기 · **`presentation.fog_reveal`**(안개 안에서도 그리는 엔티티 — 덫) · 메모리 필드 `RewardGrant.world_completed`
+- **월드 완료 흐름 · 끝 화면**: 보상 화면 「이야기」 한 줄 → 허브 미션 대사 → 완료 컷신(trigger `world_complete` · 건너뛰기 · 대체 카드) → (마지막 월드) 끝 화면 `ending` → 월드맵 · 월드맵 🎬 고르기 칸(처음 이야기 · 끝 이야기) · GameManager GM-8·T6c
+- **힌트 2·3단계 · 함께 풀기**: 2단계 팔레트 빛남 · 3단계 유령 블록 "따라 넣기" 띠(누름 = 탭 추가와 같은 Insert 1회) · 3번 실패(저장 시도 기록) → NPC가 「같이 풀기」를 권함(힌트를 차례로 — 정답 공개 없음) · 🤝 칩
+- **안개**: 표현 기준 칸에서 맨해튼 거리 밖 타일 = 안개 색조 + 결 무늬, 엔티티·깃발 숨김(안개 보드에만 Core 셰이더 하나 — PERFORMANCE_PLAN 예외 D-098) · `fog_reveal` 엔티티는 보임
+- **보드 표시**: 스위치 → 받는 엔티티 **연결 표시**(점선 + 화살촉 — UI_UX_SPEC §6.17) · 장치·컨베이어 켜짐/꺼짐 = **모양**(솟은 등 + 빛 고리 / 납작한 단추 — 색만으로 구분하지 않음)
+- **실패 원인 문장**: 이번 실행에서 스위치가 접은 다리에 빠짐 = `core.fail.fell_water.bridge_folded`·`fell_void.bridge_folded` · "그대로 둬" 목표를 바꿔 버림 = `core.fail.goals_not_met.entity_state.keep`
+- **문장**: 목표 칩 `label_key` 범주(`<module>.stage.<id>.goal.<name>` 30/64 — 상단 칩 툴팁·미션 패널) · Core 변수 이름 `core.var.fuel` · Core 등장인물 이름 `core.npc.tangly.name` · 끝 화면·함께 풀기·따라 넣기 문장 ko·en
+- **모듈 검증기 · 스키마 내보내기**: 새 필드 검증(새 코드 없음 — 157 그대로) · 4모듈 해금 사슬 세트 검사(`REF_UNLOCK_TARGET_MISSING` 갈래) · `presentation` 모르는 키 경고 · JSON Schema 내보내기 `--export-schema` + 저장소 사본(MT-165)
+- **G-1·G-1′·G-3 도구**: `check_core_untouched.sh`(모듈 추가·수정 PR = Core 변경 0 판정, 병합 목록 파일) · `plug_rehearsal.py`(예제 월드를 넣고 전·후 비교) · CI CU·PR 단계 · 판정 CU1·PR1 · 견본 `sample_w2` 분리 · 콘텐츠 도구 일반화(스케치 → 스테이지 · 경계 있는 풀이 탐색 · 월드 아이콘)
+
+### Fixed — 단계 1.5 통합 수정(P5-I0)
+- 퍼즐 화면이 보드 안개 칸을 보드 위 칸 표시에 잇지 않던 것(구름 박자 구슬이 안개 속에서 보임 — CR-P1)
+- 꾸미기 색이 반투명 표면(우주 헬멧 유리)까지 칠하던 것 → 불투명 표면만(CR-WB1)
+- 장치 켜짐이 색·밝기로만 다르던 것(W1 장치 포함 — P5에서 고친 기존 결함, CR-C4-7)
+- "꺼 둔 채로" 목표의 실패 설명이 반대 뜻이던 것 · 덫 다리에 빠진 실패가 "다리를 펼 방법이 있을까?"라고 하던 것(CR-C4-8 · CR-C3-6)
+- `presentation` 안 알 수 없는 키가 경고 없이 지나가던 것(DATA_MODEL R-5와 맞춤)
+- 콘텐츠 규칙 CT-T05가 숫자 칩(`value_number`)을 새 블록으로 세던 것(GAME_DESIGN §5.1 원칙 1 — CR-C4-2)
+- 공장 생성기의 판·막대 도우미 중복 제거(CR-WB2)
+
+### Changed — 정본
+- ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.12 · MODULE_SYSTEM v0.7.13 · UI_UX_SPEC v0.4.14 · GAME_DESIGN v0.4.7 · TEST_PLAN v0.7.19 · PERFORMANCE_PLAN v0.5.5(BRIEF D-094~D-098 — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`·`PHASE5_NOTES_I0.md`)
+
+## [0.1.0] — Phase 0~4 (Core 0.1.0 — 태그 없음)
+
 ### Added — Phase 4 (First Playable World — Adventure Island, 2026-12-08 ~ 2026-12-11 — 게이트 PASS, 2026-12-11 승인)
 - 모험섬 모듈 `modules/adventure_island`(스테이지 12 · ko·en 문장 · 허브(소품 28 · NPC 3 · 허브 변화 6) · 오프닝 컷신 훅 · 아이콘) — 기준 해답 30개를 제품 엔진으로 다시 대조(30/30)
 - 진행·평가 사슬: StarRater(OD-19) · RewardCalculator(규칙 1~10 · 끈기 보너스 XP +5) · UnlockEvaluator · ProgressionService · MissionService · StageOutcomeService(같은 시도 두 번 = 한 번, 확정·저장이 연출보다 먼저)

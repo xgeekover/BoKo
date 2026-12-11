@@ -29,6 +29,7 @@ const IMMUTABLE_FIELDS: Dictionary = {
 	"_ent_defs": "엔티티 순번 → MechanicDefinition",
 	"_ent_params": "엔티티 순번 → 배치 params(메커닉 기본값 위에 덮어씀)",
 	"_cycle_params": "엔티티 순번 → 구름 발판 파라미터 {period, solid_ticks, phase}(cycle 없으면 {})",
+	"_ent_start_states": "엔티티 순번 → 스테이지 시작 상태(배치 state 또는 메커닉 기본 — 실패 원인 문장: 이번 실행이 바꾼 상태인가, P5-I0)",
 	"_cell_entity": "칸 → 엔티티 순번(v1 칸당 1개, 엔티티는 움직이지 않는다)",
 	"_entity_index": "엔티티 id → 순번",
 	"_goals": "goals.list 원본",
@@ -79,6 +80,7 @@ var _tile_props: Dictionary = {}
 var _ent_defs: Array[MechanicDefinition] = []
 var _ent_params: Array[Dictionary] = []
 var _cycle_params: Array[Dictionary] = []
+var _ent_start_states: Array[String] = []
 var _cell_entity: Dictionary = {}
 var _entity_index: Dictionary = {}
 var _goals: Array[Dictionary] = []
@@ -367,6 +369,7 @@ func _load_entities(ev: Variant) -> Result:
 	for i: int in range(_entities.size()):
 		if _ent_defs[i].cycle != null:
 			(_entities[i] as Dictionary)["state"] = _cycle_state(i, 0)
+		_ent_start_states.append(String((_entities[i] as Dictionary)["state"]))
 		if _ent_defs[i].link != null and bool((_ent_defs[i].link as Dictionary).get("emits_links", false)):
 			var links: Variant = _ent_params[i].get("links", [])
 			if typeof(links) != TYPE_ARRAY:
@@ -762,7 +765,22 @@ func _fall(w: CommandWork, into: Vector2i, hazard: String, by_command: StringNam
 	elif by_command == &"vanish":
 		f.message_args["cause"] = "vanish"
 		f.message_key = FailureCodes.message_key(code) + ".vanish"               # core.fail.fell_void.vanish
+	elif _in(into) and _folded_bridge_at(into):
+		# (P5-I0 — Queen D-098 CR-C3-6·Q-C3-2 ③) 이번 실행에서 접힌 다리 칸(시작 = 펼침 → 지금 접힘 — 스위치가 접었다)에서 빠짐 = 원인 문장
+		f.message_args["cause"] = "bridge_folded"
+		f.message_key = FailureCodes.message_key(code) + ".bridge_folded"        # core.fail.fell_water.bridge_folded · fell_void.bridge_folded
 	w.outcome.failure = f
+
+
+## (P5-I0) 그 칸의 다리가 이번 실행에서 접혔는가(시작 상태 = 링크 켜짐 상태(펼침) ∧ 지금 = 링크 꺼짐 상태(접힘))
+func _folded_bridge_at(cell: Vector2i) -> bool:
+	var i: int = _live_entity_at(cell)
+	if i < 0 or _ent_defs[i].mechanic_id != &"bridge" or _ent_defs[i].link == null or i >= _ent_start_states.size():
+		return false
+	var link: Dictionary = _ent_defs[i].link
+	var on_state: String = String(link.get("state_when_on", "extended"))
+	var off_state: String = String(link.get("state_when_off", "retracted"))
+	return _ent_start_states[i] == on_state and _state_at(i, _tick) == off_state
 
 
 # --- 들어감 (SIM-E1) -------------------------------------------------------------------------------------------------
@@ -1071,6 +1089,9 @@ func _goal_status(gi: int) -> GoalStatus:
 			s.current = 1 if ok2 else 0
 			s.required = 1
 			s.satisfied = ok2
+			# (P5-I0 — Queen D-098 CR-C4-8) 목표 상태 = 시작 상태("그대로 둬" 목표) → 못 이뤘다면 바꿔 버린 것(문장 변형 .keep)
+			if ei >= 0 and ei < _ent_start_states.size() and _ent_start_states[ei] == String(g.get("state", "")):
+				s.message_args["keep"] = true
 		&"resource_at_least":
 			s.current = int(_resources().get(String(g.get("resource", "fuel")), 0))
 			s.required = Ids.to_json_int(g.get("amount", 0), 0)

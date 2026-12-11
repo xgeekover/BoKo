@@ -162,7 +162,7 @@ func tutorial_steps() -> Array[Dictionary]:
 	return _objects("tutorial")
 
 
-## presentation(StagePresentation 원본 — camera_preset·backdrop_scene·music·theme_override·fog_radius). 없으면 {}
+## presentation(StagePresentation 원본 — camera_preset·backdrop_scene·music·theme_override·fog_radius·fog_reveal). 없으면 {}
 func presentation() -> Dictionary:
 	return _obj("presentation")
 
@@ -186,6 +186,19 @@ func solve_together_npc() -> StringName:
 func fog_radius() -> int:
 	var v: Variant = _obj("presentation").get("fog_radius", null)
 	return Ids.to_json_int(v, 0) if v != null and Ids.is_json_int(v) else 0
+
+
+## (P5-I0 — Queen D-098 CR-C3-5) presentation.fog_reveal(DATA_MODEL §7.12 — 안개 안에서도 그리는 엔티티 id 목록, 표현 전용).
+## 없음·null·배열이 아님 = [](모두 안개 규칙대로). 문자열이 아닌 원소는 건너뛴다 — 꼴·참조 검사(STAGE_WRONG_TYPE·REF_UNKNOWN_ID)는 G7
+func fog_reveal() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var v: Variant = _obj("presentation").get("fog_reveal", null)
+	if typeof(v) != TYPE_ARRAY:
+		return out
+	for item: Variant in (v as Array):
+		if typeof(item) == TYPE_STRING and not out.has(StringName(item)):
+			out.append(StringName(item))
+	return out
 
 
 func _obj(key: String) -> Dictionary:

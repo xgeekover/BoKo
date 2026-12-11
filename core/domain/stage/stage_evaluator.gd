@@ -66,6 +66,8 @@ static func goals_not_met_failure(goal_status: Array[GoalStatus], snapshot: Boar
 		return null
 	var f := FailureInfo.make(FailureCodes.GOALS_NOT_MET)
 	f.message_key = FailureCodes.message_key(FailureCodes.GOALS_NOT_MET) + "." + String(miss.type)
+	if miss.type == &"entity_state" and bool(miss.message_args.get("keep", false)):
+		f.message_key += ".keep"                                     # (P5-I0 CR-C4-8) "그대로 둬야 할 것을 바꿨어" — 바꾸지 못했다가 아니다
 	f.message_args = {"goal_index": miss.goal_index, "goal_type": String(miss.type), "current": miss.current,
 			"required": miss.required, "left": maxi(0, miss.required - miss.current)}
 	for k: Variant in miss.message_args.keys():                      # 목표 종류별 문장 인수(reach n · collect item · deliver item·npc — Q6·R-β ⑤)

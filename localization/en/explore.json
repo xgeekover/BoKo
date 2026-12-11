@@ -6,6 +6,7 @@
   "note": "Phase 4 explore strings (P4-H) — explore HUD (WF-04 §1), NPC dialogue box (WF-04 §2), cutscene strip (WF-01 §3), toast after skipping a cutscene (UI_UX_SPEC §2.4). Tone D-035; length limits UI_UX_SPEC §1.3.",
   "messages": {
     "core.ui.hub.pause": "Pause",
+    "core.npc.tangly.name": "Tangly",
     "core.ui.hub.world_map": "World Map",
     "core.ui.hub.coins": "Coins {coins}",
     "core.ui.hub.find_npc": "Find a friend with !",
