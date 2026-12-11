@@ -77,3 +77,4 @@ P4가 "원형 P5"로 남긴 것: MT-002 · MT-006 · MT-007 · MT-150(실제 모
 
 - 2026-12-11 착수: 사용자 결정 D-093·D-094, Queen 결정 D-095(부록 C). 다음 = 단계 0 P5-S.
 - 2026-12-11 단계 0 병합 4c94f0b(P5-S 11fa4df) — D-096. 단계 1 브리프 `PHASE5_STEP1_BRIEF.md`, 1a(T · V · WA · E1 · C4) 착수.
+- 2026-12-11 P5-WA 병합 e70ed6c(공장 키 9 · 생성기 시험 10 · 변이 11/11). CR-WA1(허브 충돌 표) = P5-WB. 1b(WB · P · E2 · C2 · C3) 착수 — `board_overlay.gd` = E2, `overlay_marks.gd` = P.
