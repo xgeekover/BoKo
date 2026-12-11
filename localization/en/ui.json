@@ -54,6 +54,7 @@
     "core.ui.map.next": "Next",
     "core.ui.map.state.locked": "Locked",
     "core.ui.map.state.completed": "All done!",
+    "core.ui.map.resting_name": "Resting island",
     "core.ui.stage.title": "Stages",
     "core.ui.stage.challenge": "Challenge",
     "core.ui.stage.new": "New!",

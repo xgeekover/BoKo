@@ -1,5 +1,28 @@
 # Phase 4 메모 — P4-FH 단계 6 수정(허브·메뉴 화면) (작업자 메모, 정본 아님)
 
+> **병합 가능 지점(12-11 지시 뒤) = `__MERGE__`** — 끝 run `__RUN__`(headless `--phase 4`, 깨끗한 트리) · 창 모드 UX-A03·IT-LO-08 = 통과(§0). 그 전 지점(D-087까지) = `7d98abf`.
+
+## 0. 게이트 직전 결함(Queen 12-11 지시 — 결정 번호는 BRIEF에서 Queen이 매김)(월드맵 이름표·스테이지 타일, 의사 로캘 xx) · 2026-12-11
+
+- 지시: Queen(12-11, 게이트 직전). main `e2510b8`로 ff. **화면 잠금 풀림**(ioreg `CGSSessionScreenIsLocked` 없음 — 시작·끝 확인). 창 모드 = `tools/ci/run_tests.sh --windowed`(caffeinate, 격리 HOME) — 두 suite만.
+- **재현(main 그대로, 창 모드)**: UX-A03 `test_no_clipping_or_overlap_matrix` 실패 504줄 · IT-LO-08 `test_pseudo_locale_xx_no_overflow` 실패 6줄. 504줄 전체(`BOKO_UI_DEBUG=1`)를 나눔:
+  **모두 xx**(ko·en 0) · 화면 = 월드맵 이름표 이름 3줄 204 · 스테이지 타일 제목 3줄 264 · 월드맵 카드(xx 크게 Compact)의 「들어가기」·진행 글 화면 밖 36. **퍼즐·코치 실패 줄 0**
+  (퍼즐 xx 줄은 D-059 보고 줄 그대로 — 실패 아님). IT-LO-08 6줄 = 이름표 4 · s03 타일 제목 2.
+- **headless로도 재현**(`test_fh_menus` 두 시험에 xx·1920×1080@1.25·글자 크게·"넘쳐 그려짐" 검사를 더함): 같은 꼴 + **진짜 언어 결함 하나 더** — 쉬는 중(미등록) 섬 이름표 이름
+  `core.module.resting.title` en "This island is resting right now"가 Compact에서 en으로도 3줄(2줄만 보임) · s12 「Challenge」 글이 Compact 160 타일보다 넓어 타일 밖으로(en).
+- **고침**(기준·보고 줄 그대로, 말줄임 없음):
+  - 월드맵 이름표: 폭 = 칸 폭(− 16)에 맞춰 넓힘(기본 156/220 ~ `TAG_MAX_W` 300) · 이름 = `AutoFit.fit_wrapped_label`(새 — 2줄 안, 100 → 85 %) · Compact 한 쪽 섬
+    `PAGE_SIZE_COMPACT` 4(칸 ≥ 256 — 정본 "한 쪽 최대 6개" 안, 넘으면 ◀▶) · 쉬는 중 섬 이름표·카드 이름 = 짧은 `core.ui.map.resting_name`("쉬는 섬" · "Resting island" —
+    쉬는 중 제목·본문은 카드 상태 줄에 그대로).
+  - 카드: Compact 폭 880 → 1184(넓을수록 줄바꿈이 줄어 낮다) · 이름 = 줄바꿈 + 맞춤(2줄, `CARD_NAME_MAX_W` 300) · 그래도 카드가 이름표 줄까지 높아지면 이름표 줄·3D 섬 줄을
+    그만큼 위로(`_relayout_band` — 위 막대 아래까지, 보통 카드는 0).
+  - 스테이지 타일: 제목 줄 제한 없음(캡션 22 px는 더 못 줄임) · 「도전」 = 번호 아래 제 줄(줄바꿈) · 타일 높이 = 기본 이상 + 안 내용 최소 높이(`_fit_tile` — 넘쳐 그려지지 않음).
+- **WF-03 판단(이름표를 짧게 보여도 되는가)**: 안 된다 — WF-03 섬 이름표 행 "잠김이면 이름 대신 '???'는 쓰지 않고 **이름 그대로**(기대감)", 해금 조건 칩·카드는 고른 섬
+  하나만 보여 주므로 고르지 않은 섬의 이름은 이름표가 유일한 자리. 그래서 말줄임(`ellipsis_by_design`)을 쓰지 않고 다 보이게 했다(N-FH-07).
+- **확인**: 창 모드 다시 — UX-A03 `PASSED`(4 min 17 s) · IT-LO-08 포함 `test_shell_windowed` 4/4 `PASSED`(`build/scratch/FH/runs/w_fix1.log`) · headless `test_fh_menus` 14 ·
+  `test_{world_map,stage_select}_screen` · UX-A07 · `test_menu_p4` 통과 · 변이(이번 고침 되돌림 4 + R01·R02·R03·R33·R34·X-CRI26 다시) **10/10 잡힘**(§3 끝).
+  `--phase 4` = 위 머리 줄. 창 모드 CI 전체(`--windowed`)는 돌리지 않음(지시 — 게이트는 Queen).
+
 > 지시: Queen → P4-FH(2026-12-09). 기준 커밋 `e6aa807`(`git merge-base --is-ancestor e6aa807 HEAD` 참 — 시작 때 작업 트리 깨끗). 계획 ID 새로 없음.
 > 읽은 것: `PHASE4_STEP6_BRIEF.md` 전체(§1 원칙 · §2 D-086 표 · §3.3 범위·소유 · §4) · `PHASE4_STEP2_BRIEF.md` §2·§3 · `PHASE4_REVIEW.md` R-β(변이 표 · RB-04·06·07·08·11·14)
 > · R-α RA-08 · `docs/_shared/BRIEF.md` D-086 · `PHASE4_NOTES_{U,H,W,I2}.md`(N-I2-08 · CR-I2-6) · UI_UX_SPEC §8·§9.4·WF-03·WF-04·WF-05·WF-11 · GAME_DESIGN §4.2.3·§7.5(R2-013)
@@ -73,6 +96,11 @@
 X-RB07 `world_map_screen.gd:452` 모든 이름표 FOCUS_ALL → 잡힘(`test_keyboard_only_reaches…`) · X-CRI26 `world_map_screen.gd:26` Compact 이름표 줄 0.52 → 잡힘(`test_island_tags…`) ·
 X-RA08 `mission_service.gd:130` 잠김 검사 지움 → 잡힘(`test_stage_completion_does_not_advance_a_locked_mission`) · X-RB14 `lowpoly_puzzle.gd:113` 손 말풍선 뺌 → 잡힘(`test_gem_sits_in…`) — **5/5**.
 
+**12-11 지시 뒤 다시(2026-12-11)**: R01 `:642` · R02 `:478` · R03 `:535` · R33 `stage_select_screen.gd:18` · R34 `:37` → 잡힘(같은 시험) · X-CRI26 `:32`(Compact 이름표 줄 0.52) → 잡힘
+(이제 `test_compact_island_row_moves_up_with_the_tags` — 카드에 닿으면 줄을 올리는 안전망이 생겨 겹침 시험 대신 섬 줄 자리 단언이 잡는다) · 이번 고침 되돌림 4:
+X-D090-name `:320` 이름 맞춤 안 함 → 잡힘(`test_island_tags…` — 맞춤 meta) · X-D090-width `:337` 이름표 폭 고정 → 잡힘 · X-D090-band `:768` 줄 올림 끔 → 잡힘 ·
+X-D090-tile `stage_select_screen.gd:333` 타일 높이 고정 → 잡힘(`test_stage_tiles…`) — **10/10**.
+
 ## 4. 실제로 돌린 명령
 
 | 명령 | 결과 |
@@ -100,6 +128,8 @@ X-RA08 `mission_service.gd:130` 잠김 검사 지움 → 잡힘(`test_stage_comp
 - **N-FH-06** RB-11 새 안내 키 이름 = `core.ui.status.find_board`(정본 한 줄 안내 범주 `core.ui.status.*` — `text_limits.json` 그대로 받음). 짝인 `core.ui.hub.find_npc`와
   같은 꼴(`core.ui.hub.find_board`)로 두려면 `text_limits.json` 한 줄 안내 행의 `core\.ui\.hub\.(find_npc|…)`에 `find_board`를 더해야 하는데(P4-FT 소유 —
   넓은 `^core\.ui\.hub\.`는 단추 상한을 풀어 금지) 이번 끝 조건(UX-A07 그대로 통과)을 남의 파일에 걸지 않으려고 피했다. 바꿀지는 CR-FH-6.
+- **N-FH-07**(12-11 지시) 월드맵 Compact 한 쪽 섬 4개(정본 최대 6 안) · 이름표 폭은 칸에 맞춰 300까지 · 카드 Compact 폭 1184 · 쉬는 중 섬 이름 = `core.ui.map.resting_name` ·
+  카드가 이름표 줄에 닿으면 이름표·섬 줄을 올림 · 스테이지 타일 높이는 내용에 맞춰 늘어남(WF-05 200×200·160×168은 최소) — UI_UX_SPEC WF-03·WF-05 수치에 없는 것(CR-FH-8).
 - **N-FH-05** RA-08: 정본 §8.3 상태 기계 그대로(잠긴 미션은 스테이지 완료로 건너뛰지 않음). 조건이 나중에 채워질 때 그 미션의 스테이지가 이미 다 완료면 수락 뒤 다음 스테이지
   성공 때 completed(지금 W1은 미션 unlock이 모두 null이라 해당 없음 — P5 월드 데이터에서 다시 볼 것).
 
@@ -113,6 +143,7 @@ X-RA08 `mission_service.gd:130` 잠김 검사 지움 → 잡힘(`test_stage_comp
 | CR-FH-4 | GAME_DESIGN(P4-FD) | §4.2.3 보석 행: "덤불(숲 섬)·받침대(그 밖)" variant 규칙 · 손 말풍선 = 엇갈린 두 장(네 쪽에서 보임) | §1.2 |
 | CR-FH-6 | `tools/development/text_limits.json`(P4-FT) · UI_UX_SPEC §1.3(P4-FD) | (선택) 추적 카드 게시판 안내 키를 `core.ui.hub.find_board`로 맞추려면 한 줄 안내 행 alternation에 `find_board` | 지금은 `core.ui.status.find_board`(N-FH-06) — 바꾸면 카탈로그·`ExploreHud.KEY_FIND_BOARD` 한 줄씩(FH) |
 | CR-FH-7 | 미션 패널 `presentation/hud/mission_panel.gd`(P4-FP) | RB-08(단계 6 브리프 §3.3 제목에 FH 몫으로 적혔지만 파일은 FP 소유 — FP 목록 §3.2에는 없음): 「시작!」이 비활성(잠긴 오퍼·다음 스테이지 없음)이면 초점이 없어 Tab이 아무 일도 안 함 | 시작 비활성이면 `_ready`에서 「나중에」에 초점 + 실제 Tab 키 시험 — FP 또는 Queen 배정 |
+| CR-FH-8 | UI_UX_SPEC WF-03·WF-05(FD — 다음 정본 동기화) | N-FH-07의 배치 규칙 문장(Compact 한 쪽 4 · 이름표 폭 · 카드 폭 · 이름표 줄 올림 · 타일 높이 = 최소) · 새 키 `core.ui.map.resting_name` | 12-11 지시 |
 | CR-FH-5 | 코인 겉모습(GAME_DESIGN §4.2.3 "길 바닥에 붙어 빙글 도는 납작한 원판") | 지금 `piece_coin`은 0.32 m 높이에 세워 떠 있다(R2-013 짝의 동전 쪽) — RB-14 범위 밖이라 고치지 않음 | 다음 라운드 결정(보드 수집 연출과 함께 — FP) |
 
 ## 7. 끝 조건(브리프 §4)

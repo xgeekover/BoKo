@@ -115,6 +115,42 @@ static func fit_label(l: Label, width: float) -> bool:
 	return ok or text.is_empty()
 
 
+## (P4-FH D-090) 줄바꿈 라벨 — 너비 width에서 max_lines 줄 안에 들도록 테마 크기 100 %에서 85 %(≥ 22)까지 2 px씩 줄인다(1줄 맞춤과 같은 규칙).
+## 줄 수 = 글꼴 여러 줄 크기(라벨과 같은 단어 끊기 — WORD_SMART)로 잰다(배치를 기다리지 않음). 맞으면 true, 85 %에서도 넘치면 false + meta autofit_ok = false.
+## 말줄임으로 숨기지 않는다 — 넘치면 부르는 쪽이 칸을 넓히거나 줄을 늘린다
+static func fit_wrapped_label(l: Label, width: float, max_lines: int) -> bool:
+	var base: int = base_size(l)
+	var lo: int = min_size(base)
+	var text: String = shown_text(l)
+	var s: int = base
+	var ok: bool = false
+	while true:
+		if wrapped_lines(l, text, s, width) <= max_lines:
+			ok = true
+			break
+		if s <= lo:
+			break
+		s = maxi(lo, s - STEP_PX)
+	if s == base:
+		l.remove_theme_font_size_override(&"font_size")
+	else:
+		l.add_theme_font_size_override(&"font_size", s)
+	l.set_meta(META_OK, ok or text.is_empty())
+	l.set_meta(META_SIZE, s)
+	return ok or text.is_empty()
+
+
+## 글을 width 폭에서 size 크기로 줄바꿈하면 몇 줄인가(Label AUTOWRAP_WORD_SMART와 같은 끊기 깃발). 빈 글 = 0
+static func wrapped_lines(c: Control, text: String, size: int, width: float) -> int:
+	var font: Font = c.get_theme_font(&"font")
+	if font == null or text.is_empty() or width <= 0.0:
+		return 0
+	var flags: int = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	var h: float = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, size, -1, flags).y
+	var line: float = font.get_height(size)
+	return maxi(1, roundi(h / line)) if line > 0.0 else 1
+
+
 ## 라벨 n줄 높이(지금 글자 크기 — 덮어쓰기 포함). Godot Label과 같은 식: n × 글꼴 높이 + (n − 1) × line_spacing
 static func label_height(l: Label, lines: int) -> float:
 	var font: Font = l.get_theme_font(&"font")
