@@ -496,8 +496,8 @@ static func mission_panel_problems(sh: ShellFixture, screen: CodingEditorScreen,
 ## @test-id UX-A08
 ## 퍼즐 비가림: BoardFrame ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 모두 화면 안 — **등록된 모든 월드의 모든 스테이지**(P5-I — 실제
 ## res://modules 열거: 출시 4개 44 스테이지, W4 함수 영역·변수 띠 포함) × UX-A03과 같은 조합(C-11) × 화면 상태 8 + 보상 미리보기 자리(상단 바
-## RewardPreview · 📜 미션 패널 보상 줄)
-func test_puzzle_board_not_covered() -> void:
+## RewardPreview · 📜 미션 패널 보상 줄). 시간 한도 = `timeout` 인수(P5-I 실측 44 스테이지 336 s — GdUnit 기본 300 s를 넘는다, W1만일 때는 한도 안)
+func test_puzzle_board_not_covered(timeout: int = 1500000) -> void:
 	_sh = ShellFixture.new()
 	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
 	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
@@ -527,7 +527,7 @@ func test_puzzle_board_not_covered() -> void:
 		var ctx: Dictionary = stage_ctx(pstage.get_presenter().get_board_view().get_board_size(), st)
 		if String(ctx["hint_key"]).is_empty():
 			problems.append("%s: no level-2 hint to show" % st.stage_id)
-		var sid: String = String(st.stage_id).get_slice(".", 1)
+		var sid: String = String(st.stage_id) if String(st.stage_id).get_slice(".", 0) != String(W1_ID) else String(st.stage_id).get_slice(".", 1)   # W1 = 옛 꼴 s01 · 그 밖 = stage_id 전체(월드 구별)
 		var visit := func(where: String, s: CodingEditorScreen, lang: String) -> void:
 			var tag: String = "%s@%s" % [sid, where]
 			var parts: Dictionary = split_problems(cover_problems(s, tag), lang, s.get_layout_mode())
@@ -561,7 +561,7 @@ func test_puzzle_board_not_covered() -> void:
 		await _sh.frames(2)
 	assert_int(n).is_equal(stages.size() * per_stage)
 	assert_int(mission_checks[0]).is_equal(stages.size() * MISSION_WINDOWS.size() * LANGS.size() * TEXT_SIZES.size())
-	print("UX_A08_WORLDS worlds=%s stages=%d visits=%d mission_reviews=%d" % [str(per_world), stages.size(), n, mission_checks[0]])
+	print("UX_A08_WORLDS worlds=%s stages=%d visits=%d mission_reviews=%d (timeout %d ms)" % [str(per_world), stages.size(), n, mission_checks[0], timeout])
 	print("UX_A08_REWARD_PREVIEW top_bar visible=%d/%d (0 = 상단 바 보상 미리보기 자리 없음 — 미션 패널에서 봄, P4-R N-R04) · mission panel reward row checked=%d"
 			% [shown[0], n, mission_checks[0]])
 	print_reports("UX_A08", reports)

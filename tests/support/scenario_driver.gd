@@ -9,7 +9,7 @@ extends RefCounted
 ## 계산)에 세우기(`PlayerController.place_at`) — 걷기·길 찾기는 탐험 시험(IT-·창 AUTO-P4-01)이 본다. 그 뒤 상호작용은 실제 입력 의도(interact).
 ## 블록 넣기 = 팔레트 끌기 대신 편집 연산(창 짝 시험 `tests/ui/test_w1_playthrough_windowed.gd`가 실제 GUI 끌기로 같은 길을 간다 — E-4).
 ## 막힘 판정 = 기다림마다 상한(벽시계) — 넘으면 `stuck`에 무엇을 기다렸는지·그때 흐름·맨 위 화면·허브 상태를 남기고 false.
-## 쓰는 곳: tests/scenario/test_w1_playthrough.gd(SCN-04) · tests/scenario/test_w2_w4_playthrough.gd(P5-I — W2~W4 처음부터 끝까지, 계획 ID 없음).
+## 쓰는 곳: tests/scenario/test_w1_playthrough.gd(SCN-04) · tests/scenario/test_w2_w4_playthrough.gd(SCN-07 — W2~W4 처음부터 끝까지, P5-I).
 ## 프레임을 넘기는 메서드는 코루틴 — `await driver.x(…)`.
 
 const P4Shell := preload("res://tests/support/p4_shell.gd")

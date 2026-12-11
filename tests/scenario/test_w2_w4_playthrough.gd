@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## **W2~W4 처음부터 끝까지**(P5-I 단계 3 — PHASE5_STEP3_BRIEF §2-4 · 계획 ID 없음, SCN-04 W1 꼴 그대로 — headless C6). 월드마다:
+## **SCN-07 `test_w2_w4_full_autoplay` — W2~W4 처음부터 끝까지**(TEST_PLAN §3.14 v0.7.20 · Queen Q-I-1 · P5-I 단계 3 — PHASE5_STEP3_BRIEF §2-4, SCN-04 W1 꼴 그대로 — headless C6). 월드마다:
 ##   저장(그 섬이 막 열린 아이) → 메인 메뉴 「🗺 월드맵」 → 그 섬 카드 open(그린 이름표·별 0/3n) → 「들어가기」 → 허브 첫 진입(조작 카드 ✕) →
 ##   **world.json 미션 차례대로** NPC 대화(앵커 앞에 세우고 E) → 미션 패널 「시작!」 → 그 미션의 스테이지를 **★3 기준 해답**으로(편집 연산 — 함수·변수 포함,
 ##   ProgramFill) 「실행」 → 보상(그린 별 3개 · 그린 코인 글 = 받은 코인) → 「다음 단계」/「섬으로」/「새 섬으로」 → 허브 변화(state_props — 데이터에서 센 기대값) →
@@ -34,16 +34,35 @@ func after_test() -> void:
 	assert_bool(get_tree().paused).is_false()
 
 
-func test_robo_factory_full_autoplay(timeout: int = 900000) -> void:
-	await _play_world(&"robo_factory", timeout)
+## @test-id SCN-07
+## 월드마다(출시 4개 중 W1 다음 — content_rules.json release_worlds를 world.json map.order 차례로) 셸을 새로 띄워 처음부터 끝까지 — 한 월드가 막혀도
+## (그 자리에서 실패로 적고) 다음 월드를 돈다. 단계 4 실측: W2 184 s · W3 141 s · W4 232 s(합 약 9.3분) → 한도 30분
+func test_w2_w4_full_autoplay(timeout: int = 1800000) -> void:
+	var order: Array[StringName] = _later_release_worlds()
+	assert_array(order).override_failure_message("no release world after W1 — content_rules.json release_worlds").is_not_empty()
+	var played: Array[String] = []
+	for wid: StringName in order:
+		await _play_world(wid, timeout)
+		played.append(String(wid))
+		if _p != null:
+			await _p.close()
+			_p = null
+		_d = null
+	print("SCN_07 RESULT: worlds=%s" % str(played))
 
 
-func test_mystery_forest_full_autoplay(timeout: int = 900000) -> void:
-	await _play_world(&"mystery_forest", timeout)
-
-
-func test_space_adventure_full_autoplay(timeout: int = 900000) -> void:
-	await _play_world(&"space_adventure", timeout)
+## 출시 월드(content_rules.json release_worlds) 중 W1을 뺀 것 — world.json map.order → module_id 차례
+func _later_release_worlds() -> Array[StringName]:
+	var keyed: Array = []
+	for rid: String in TestModuleRoots.release_worlds():
+		if rid == String(W1):
+			continue
+		keyed.append([int((_world_json(rid).get("map", {}) as Dictionary).get("order", 0)), rid])
+	keyed.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and String(a[1]) < String(b[1])))
+	var out: Array[StringName] = []
+	for e: Array in keyed:
+		out.append(StringName(String(e[1])))
+	return out
 
 
 # ================================================================================================ 대본
@@ -162,6 +181,8 @@ func _play_world(world_id: StringName, timeout_ms: int) -> void:
 				if w.completion_finale:
 					var want: Dictionary = _ending_expect(s, done_stages)
 					assert_dict(e).override_failure_message("finale world but no ending screen").is_not_empty()
+					if e.is_empty():
+						return
 					assert_str(String(e["title"])).is_equal(tr("core.ui.ending.title"))
 					assert_str(String(e["stars_text"])).is_equal(tr("core.ui.banner.ending_stars").format({"n": int(want["stars"])}))
 					assert_str(String(e["worlds_text"])).is_equal(tr("core.ui.banner.ending_worlds").format(
