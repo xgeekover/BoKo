@@ -1,0 +1,434 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s06",
+  "mission_id": "space_adventure.m02",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s06.title",
+  "briefing_key": "space_adventure.stage.s06.briefing",
+  "success_key": "space_adventure.stage.s06.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_variable",
+      "space_adventure.obj_math"
+    ],
+    "concepts": [
+      "variables"
+    ],
+    "level": 4
+  },
+  "board": {
+    "size": [
+      8,
+      7
+    ],
+    "tiles": [
+      "____....",
+      "____.__.",
+      "_______.",
+      "_______.",
+      "_______.",
+      "G.......",
+      "_______."
+    ]
+  },
+  "entities": [
+    {
+      "id": "cell_1",
+      "type": "fuel_cell",
+      "cell": [
+        4,
+        1
+      ],
+      "params": {
+        "amount": 1
+      }
+    },
+    {
+      "id": "cell_2",
+      "type": "fuel_cell",
+      "cell": [
+        4,
+        0
+      ],
+      "params": {
+        "amount": 3
+      }
+    },
+    {
+      "id": "cell_3",
+      "type": "fuel_cell",
+      "cell": [
+        7,
+        0
+      ],
+      "params": {
+        "amount": 5
+      }
+    },
+    {
+      "id": "cell_4",
+      "type": "fuel_cell",
+      "cell": [
+        7,
+        5
+      ],
+      "params": {
+        "amount": 7
+      }
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        4,
+        1
+      ],
+      "facing": "N"
+    },
+    "inventory": {},
+    "resources": {
+      "fuel": 2
+    }
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "reach",
+        "cell": [
+          0,
+          5
+        ]
+      },
+      {
+        "type": "resource_at_least",
+        "resource": "fuel",
+        "amount": 2,
+        "label_key": "space_adventure.stage.s06.goal.fuel_left"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "function_define",
+      "function_call",
+      "variable_set",
+      "op_add",
+      "value_number",
+      "value_variable"
+    ],
+    "max_blocks": 10,
+    "preset_variables": [
+      {
+        "variable_id": "v1",
+        "label_key": "core.var.fuel",
+        "initial": 1
+      }
+    ]
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 8,
+    "commands": 24
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s06.hint.1",
+      "highlight_cells": [
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          5
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s06.hint.2",
+      "highlight_blocks": [
+        "variable_set",
+        "op_add"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s06.hint.3",
+      "reveal_solution_prefix": 3
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 8,
+        "commands_executed": 24
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.fuel",
+            "initial": 1
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": {
+                    "node_id": "n4",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                }
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n7",
+                  "block_id": "op_add",
+                  "left": {
+                    "node_id": "n8",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n9",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 2
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "연료 넣기 → 연료만큼 날기 → 연료 ← 연료 + 2"
+    },
+    {
+      "solution_id": "fail_no_refuel",
+      "expect": {
+        "success": false,
+        "failure_code": "out_of_fuel"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 9,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.fuel",
+            "initial": 1
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": {
+                    "node_id": "n3",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                }
+              },
+              {
+                "node_id": "n4",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n5",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n6",
+                  "block_id": "op_add",
+                  "left": {
+                    "node_id": "n7",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n8",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 2
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "연료 전지를 싣지 않음"
+    },
+    {
+      "solution_id": "fail_add_one",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 10,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.fuel",
+            "initial": 1
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": {
+                    "node_id": "n4",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                }
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n7",
+                  "block_id": "op_add",
+                  "left": {
+                    "node_id": "n8",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n9",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "2 대신 1을 더해 짧게 꺾음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 72
+  },
+  "resource_rules": {
+    "fuel": {
+      "cost_per_move": 1,
+      "cost_per_jump": 1,
+      "max": null
+    }
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

@@ -1,0 +1,531 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s12",
+  "mission_id": "space_adventure.m04",
+  "kind": "challenge",
+  "title_key": "space_adventure.stage.s12.title",
+  "briefing_key": "space_adventure.stage.s12.briefing",
+  "success_key": "space_adventure.stage.s12.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_problem",
+      "space_adventure.obj_reuse",
+      "space_adventure.obj_logic"
+    ],
+    "concepts": [
+      "functions",
+      "variables",
+      "problem_solving"
+    ],
+    "level": 5
+  },
+  "board": {
+    "size": [
+      7,
+      6
+    ],
+    "tiles": [
+      ".......",
+      "______.",
+      "__..G..",
+      "__.___.",
+      "__.___.",
+      "__....."
+    ]
+  },
+  "entities": [
+    {
+      "id": "wind_1",
+      "type": "device",
+      "cell": [
+        6,
+        0
+      ]
+    },
+    {
+      "id": "wind_2",
+      "type": "device",
+      "cell": [
+        6,
+        5
+      ]
+    },
+    {
+      "id": "wind_3",
+      "type": "device",
+      "cell": [
+        2,
+        5
+      ]
+    },
+    {
+      "id": "wind_4",
+      "type": "device",
+      "cell": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "key_1",
+      "type": "key",
+      "cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "star_1",
+      "type": "gem",
+      "cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "door_1",
+      "type": "door",
+      "cell": [
+        6,
+        2
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "star_2",
+      "type": "gem",
+      "cell": [
+        6,
+        4
+      ]
+    },
+    {
+      "id": "star_3",
+      "type": "gem",
+      "cell": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": "star_4",
+      "type": "gem",
+      "cell": [
+        2,
+        3
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      },
+      {
+        "type": "collect_all",
+        "entity_type": "gem"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          4,
+          2
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "wait",
+      "interact",
+      "repeat_times",
+      "repeat_forever",
+      "repeat_until",
+      "if",
+      "if_else",
+      "sense_blocked",
+      "sense_item",
+      "sense_goal",
+      "function_define",
+      "function_call",
+      "variable_set",
+      "variable_change",
+      "value_number",
+      "value_variable",
+      "op_add",
+      "op_subtract",
+      "op_multiply",
+      "compare_less",
+      "compare_equal",
+      "compare_greater",
+      "logic_and",
+      "logic_or",
+      "logic_not"
+    ],
+    "max_blocks": 18
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 16,
+    "commands": 35
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s12.hint.1",
+      "highlight_cells": [
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s12.hint.2",
+      "highlight_blocks": [
+        "function_define",
+        "logic_or",
+        "op_subtract"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s12.hint.3",
+      "reveal_solution_prefix": 5
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 16,
+        "commands_executed": 35
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 19,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_a",
+            "initial": 0
+          }
+        ],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": {
+                    "node_id": "n3",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                },
+                "body": [
+                  {
+                    "node_id": "n4",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n5",
+                    "block_id": "if",
+                    "condition": {
+                      "node_id": "n6",
+                      "block_id": "logic_or",
+                      "left": {
+                        "node_id": "n7",
+                        "block_id": "sense_item"
+                      },
+                      "right": {
+                        "node_id": "n8",
+                        "block_id": "sense_blocked"
+                      }
+                    },
+                    "then": [
+                      {
+                        "node_id": "n9",
+                        "block_id": "interact"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node_id": "n10",
+                "block_id": "turn_right"
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n11",
+            "block_id": "variable_set",
+            "params": {
+              "variable_id": "v1"
+            },
+            "value": {
+              "node_id": "n12",
+              "block_id": "value_number",
+              "params": {
+                "value": 6
+              }
+            }
+          },
+          {
+            "node_id": "n13",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 5
+            },
+            "body": [
+              {
+                "node_id": "n14",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              },
+              {
+                "node_id": "n15",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n16",
+                  "block_id": "op_subtract",
+                  "left": {
+                    "node_id": "n17",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n18",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "바람 잇기 함수(칸 수만큼 걷고 아이템이거나 막혔으면 손) · 칸 수 ← 칸 수 − 1"
+    },
+    {
+      "solution_id": "fail_no_door",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 17,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_a",
+            "initial": 0
+          }
+        ],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": {
+                    "node_id": "n3",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  }
+                },
+                "body": [
+                  {
+                    "node_id": "n4",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n5",
+                    "block_id": "if",
+                    "condition": {
+                      "node_id": "n6",
+                      "block_id": "sense_item"
+                    },
+                    "then": [
+                      {
+                        "node_id": "n7",
+                        "block_id": "interact"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "node_id": "n8",
+                "block_id": "turn_right"
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n9",
+            "block_id": "variable_set",
+            "params": {
+              "variable_id": "v1"
+            },
+            "value": {
+              "node_id": "n10",
+              "block_id": "value_number",
+              "params": {
+                "value": 6
+              }
+            }
+          },
+          {
+            "node_id": "n11",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 5
+            },
+            "body": [
+              {
+                "node_id": "n12",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              },
+              {
+                "node_id": "n13",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n14",
+                  "block_id": "op_subtract",
+                  "left": {
+                    "node_id": "n15",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n16",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "'막혔나?'를 빼서 문과 장치를 놓침"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 105
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null,
+  "solve_together": {
+    "npc_id": "space_adventure.npc_nova"
+  },
+  "rewards": {
+    "first_clear": {
+      "coins": 30,
+      "xp": 50,
+      "items": []
+    },
+    "per_new_star": {
+      "coins": 10,
+      "xp": 10
+    }
+  }
+}

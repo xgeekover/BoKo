@@ -1,0 +1,691 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s09",
+  "mission_id": "space_adventure.m03",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s09.title",
+  "briefing_key": "space_adventure.stage.s09.briefing",
+  "success_key": "space_adventure.stage.s09.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_math",
+      "space_adventure.obj_problem"
+    ],
+    "concepts": [
+      "variables",
+      "problem_solving"
+    ],
+    "level": 5
+  },
+  "board": {
+    "size": [
+      6,
+      5
+    ],
+    "tiles": [
+      "G._...",
+      "_._...",
+      "_._...",
+      "_.___.",
+      "_....."
+    ]
+  },
+  "entities": [
+    {
+      "id": "star_1",
+      "type": "device",
+      "cell": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "star_2",
+      "type": "device",
+      "cell": [
+        5,
+        1
+      ]
+    },
+    {
+      "id": "star_3",
+      "type": "device",
+      "cell": [
+        5,
+        2
+      ]
+    },
+    {
+      "id": "star_4",
+      "type": "device",
+      "cell": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "star_5",
+      "type": "device",
+      "cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "star_6",
+      "type": "device",
+      "cell": [
+        5,
+        0
+      ]
+    },
+    {
+      "id": "star_7",
+      "type": "device",
+      "cell": [
+        5,
+        4
+      ]
+    },
+    {
+      "id": "star_8",
+      "type": "device",
+      "cell": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "star_9",
+      "type": "device",
+      "cell": [
+        1,
+        0
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        4,
+        2
+      ],
+      "facing": "N"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "repeat_forever",
+      "repeat_until",
+      "sense_goal",
+      "if",
+      "sense_blocked",
+      "sense_item",
+      "if_else",
+      "function_define",
+      "function_call",
+      "variable_set",
+      "op_add",
+      "op_subtract",
+      "op_multiply",
+      "value_number",
+      "value_variable",
+      "compare_equal",
+      "compare_less",
+      "compare_greater"
+    ],
+    "max_blocks": 14,
+    "block_limits": {
+      "repeat_times": 1
+    },
+    "preset_variables": [
+      {
+        "variable_id": "v1",
+        "label_key": "core.var.preset_c",
+        "initial": 1
+      }
+    ]
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 12,
+    "commands": 40
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s09.hint.1",
+      "highlight_cells": [
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s09.hint.2",
+      "highlight_blocks": [
+        "op_multiply",
+        "compare_greater"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s09.hint.3",
+      "reveal_solution_prefix": 3
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 12,
+        "commands_executed": 40
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 15,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_c",
+            "initial": 1
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "compare_greater",
+              "left": {
+                "node_id": "n3",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              },
+              "right": {
+                "node_id": "n4",
+                "block_id": "value_number",
+                "params": {
+                  "value": 4
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n5",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 3
+                },
+                "body": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": {
+                        "node_id": "n7",
+                        "block_id": "value_variable",
+                        "params": {
+                          "variable_id": "v1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "node_id": "n8",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n9",
+                    "block_id": "turn_right"
+                  }
+                ]
+              },
+              {
+                "node_id": "n10",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n11",
+                  "block_id": "op_multiply",
+                  "left": {
+                    "node_id": "n12",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n13",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 2
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "node_id": "n14",
+            "block_id": "move_backward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "크기 > 4 될 때까지 { 'ㄷ' 그리기; 크기 ← 크기 × 2 }; 뒤로"
+    },
+    {
+      "solution_id": "equal_eight",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 12,
+        "commands_executed": 40
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 15,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_c",
+            "initial": 1
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "compare_equal",
+              "left": {
+                "node_id": "n3",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              },
+              "right": {
+                "node_id": "n4",
+                "block_id": "value_number",
+                "params": {
+                  "value": 8
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n5",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 3
+                },
+                "body": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": {
+                        "node_id": "n7",
+                        "block_id": "value_variable",
+                        "params": {
+                          "variable_id": "v1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "node_id": "n8",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n9",
+                    "block_id": "turn_right"
+                  }
+                ]
+              },
+              {
+                "node_id": "n10",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n11",
+                  "block_id": "op_multiply",
+                  "left": {
+                    "node_id": "n12",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n13",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 2
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "node_id": "n14",
+            "block_id": "move_backward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "크기 = 8 될 때까지(같은 뜻)"
+    },
+    {
+      "solution_id": "with_function",
+      "expect": {
+        "success": true,
+        "stars": 2,
+        "blocks_used": 14,
+        "commands_executed": 40
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 17,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_c",
+            "initial": 1
+          }
+        ],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 3
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": {
+                        "node_id": "n4",
+                        "block_id": "value_variable",
+                        "params": {
+                          "variable_id": "v1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "node_id": "n5",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n6",
+                    "block_id": "turn_right"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n7",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n8",
+              "block_id": "compare_greater",
+              "left": {
+                "node_id": "n9",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              },
+              "right": {
+                "node_id": "n10",
+                "block_id": "value_number",
+                "params": {
+                  "value": 4
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n11",
+                "block_id": "function_call",
+                "params": {
+                  "function_id": "f1"
+                }
+              },
+              {
+                "node_id": "n12",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n13",
+                  "block_id": "op_multiply",
+                  "left": {
+                    "node_id": "n14",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n15",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 2
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "node_id": "n16",
+            "block_id": "move_backward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "'ㄷ' 그리기를 함수로(블록 2개 더)"
+    },
+    {
+      "solution_id": "fail_add_one",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 15,
+        "variables": [
+          {
+            "variable_id": "v1",
+            "label_key": "core.var.preset_c",
+            "initial": 1
+          }
+        ],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "compare_greater",
+              "left": {
+                "node_id": "n3",
+                "block_id": "value_variable",
+                "params": {
+                  "variable_id": "v1"
+                }
+              },
+              "right": {
+                "node_id": "n4",
+                "block_id": "value_number",
+                "params": {
+                  "value": 4
+                }
+              }
+            },
+            "body": [
+              {
+                "node_id": "n5",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 3
+                },
+                "body": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": {
+                        "node_id": "n7",
+                        "block_id": "value_variable",
+                        "params": {
+                          "variable_id": "v1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "node_id": "n8",
+                    "block_id": "interact"
+                  },
+                  {
+                    "node_id": "n9",
+                    "block_id": "turn_right"
+                  }
+                ]
+              },
+              {
+                "node_id": "n10",
+                "block_id": "variable_set",
+                "params": {
+                  "variable_id": "v1"
+                },
+                "value": {
+                  "node_id": "n11",
+                  "block_id": "op_add",
+                  "left": {
+                    "node_id": "n12",
+                    "block_id": "value_variable",
+                    "params": {
+                      "variable_id": "v1"
+                    }
+                  },
+                  "right": {
+                    "node_id": "n13",
+                    "block_id": "value_number",
+                    "params": {
+                      "value": 1
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "node_id": "n14",
+            "block_id": "move_backward",
+            "params": {
+              "steps": 1
+            }
+          }
+        ]
+      },
+      "note": "두 배가 아니라 1씩 키움"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 120
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

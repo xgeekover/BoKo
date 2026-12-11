@@ -1,0 +1,394 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s02",
+  "mission_id": "space_adventure.m01",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s02.title",
+  "briefing_key": "space_adventure.stage.s02.briefing",
+  "success_key": "space_adventure.stage.s02.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_func_call",
+      "space_adventure.obj_func_define"
+    ],
+    "concepts": [
+      "functions"
+    ],
+    "level": 4
+  },
+  "board": {
+    "size": [
+      10,
+      3
+    ],
+    "tiles": [
+      "__________",
+      ".........G",
+      "_._..__.__"
+    ]
+  },
+  "entities": [
+    {
+      "id": "port_1",
+      "type": "device",
+      "cell": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "port_2",
+      "type": "device",
+      "cell": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "port_3",
+      "type": "device",
+      "cell": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "port_4",
+      "type": "device",
+      "cell": [
+        7,
+        2
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          9,
+          1
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "function_define",
+      "function_call"
+    ],
+    "max_blocks": 17
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 15,
+    "commands": 29
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s02.hint.1",
+      "highlight_cells": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          7,
+          2
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s02.hint.2",
+      "highlight_blocks": [
+        "function_define"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s02.hint.3",
+      "reveal_solution_prefix": 2
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 15,
+        "commands_executed": 29
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 16,
+        "variables": [],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n4",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n5",
+                "block_id": "move_backward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n7",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n8",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n9",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "node_id": "n10",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n11",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n12",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n13",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 3
+            }
+          },
+          {
+            "node_id": "n14",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n15",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          }
+        ]
+      },
+      "note": "포트 들르기 5블록을 함수로"
+    },
+    {
+      "solution_id": "fail_last_port",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 15,
+        "variables": [],
+        "functions": [
+          {
+            "node_id": "n1",
+            "block_id": "function_define",
+            "params": {
+              "function_id": "f1",
+              "label_key": "core.func.preset_a"
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n3",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n4",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n5",
+                "block_id": "move_backward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n6",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ],
+        "main": [
+          {
+            "node_id": "n7",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n8",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n9",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "node_id": "n10",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n11",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n12",
+            "block_id": "function_call",
+            "params": {
+              "function_id": "f1"
+            }
+          },
+          {
+            "node_id": "n13",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 3
+            }
+          },
+          {
+            "node_id": "n14",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          }
+        ]
+      },
+      "note": "마지막 포트를 부르지 않음"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 87
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

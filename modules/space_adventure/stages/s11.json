@@ -1,0 +1,460 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "space_adventure.s11",
+  "mission_id": "space_adventure.m03",
+  "kind": "normal",
+  "title_key": "space_adventure.stage.s11.title",
+  "briefing_key": "space_adventure.stage.s11.briefing",
+  "success_key": "space_adventure.stage.s11.success",
+  "learning": {
+    "objectives": [
+      "space_adventure.obj_logic",
+      "space_adventure.obj_problem"
+    ],
+    "concepts": [
+      "problem_solving"
+    ],
+    "level": 5
+  },
+  "board": {
+    "size": [
+      12,
+      3
+    ],
+    "tiles": [
+      "____________",
+      "......._...G",
+      "____________"
+    ]
+  },
+  "entities": [
+    {
+      "id": "key_1",
+      "type": "key",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "door_1",
+      "type": "door",
+      "cell": [
+        3,
+        1
+      ],
+      "params": {
+        "requires_item": "key"
+      }
+    },
+    {
+      "id": "lamp_1",
+      "type": "device",
+      "cell": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "star_1",
+      "type": "gem",
+      "cell": [
+        5,
+        1
+      ]
+    },
+    {
+      "id": "sw_1",
+      "type": "switch",
+      "cell": [
+        6,
+        1
+      ],
+      "params": {
+        "links": [
+          "bridge_1"
+        ]
+      }
+    },
+    {
+      "id": "bridge_1",
+      "type": "bridge",
+      "cell": [
+        7,
+        1
+      ],
+      "params": {
+        "orientation": "EW"
+      }
+    },
+    {
+      "id": "star_2",
+      "type": "gem",
+      "cell": [
+        8,
+        1
+      ]
+    },
+    {
+      "id": "lamp_2",
+      "type": "device",
+      "cell": [
+        9,
+        1
+      ]
+    },
+    {
+      "id": "star_3",
+      "type": "gem",
+      "cell": [
+        10,
+        1
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "collect_all",
+        "entity_type": "gem"
+      },
+      {
+        "type": "entity_state",
+        "entity_id": "lamp_1",
+        "state": "off",
+        "label_key": "space_adventure.stage.s11.goal.lamp_first"
+      },
+      {
+        "type": "entity_state",
+        "entity_id": "lamp_2",
+        "state": "off",
+        "label_key": "space_adventure.stage.s11.goal.lamp_second"
+      },
+      {
+        "type": "reach",
+        "cell": [
+          11,
+          1
+        ]
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "repeat_forever",
+      "repeat_until",
+      "sense_goal",
+      "if",
+      "sense_blocked",
+      "sense_item",
+      "function_define",
+      "function_call",
+      "variable_change",
+      "variable_set",
+      "op_add",
+      "op_subtract",
+      "op_multiply",
+      "value_number",
+      "value_variable",
+      "compare_equal",
+      "compare_less",
+      "compare_greater",
+      "logic_and",
+      "logic_or",
+      "logic_not"
+    ],
+    "max_blocks": 10,
+    "block_limits": {
+      "if": 1
+    }
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 8,
+    "commands": 17
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "space_adventure.stage.s11.hint.1",
+      "highlight_cells": [
+        [
+          4,
+          1
+        ],
+        [
+          9,
+          1
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "space_adventure.stage.s11.hint.2",
+      "highlight_blocks": [
+        "logic_or"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "space_adventure.stage.s11.hint.3",
+      "reveal_solution_prefix": 2
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 8,
+        "commands_executed": 17
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 9,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "logic_or",
+                  "left": {
+                    "node_id": "n5",
+                    "block_id": "sense_item"
+                  },
+                  "right": {
+                    "node_id": "n6",
+                    "block_id": "sense_blocked"
+                  }
+                },
+                "then": [
+                  {
+                    "node_id": "n7",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n8",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "(아이템? 또는 막혔나?)이면 손, 그리고 앞으로"
+    },
+    {
+      "solution_id": "not_guard",
+      "expect": {
+        "success": true,
+        "stars": 2,
+        "blocks_used": 10,
+        "commands_executed": 17
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 11,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "repeat_until",
+                "condition": {
+                  "node_id": "n4",
+                  "block_id": "logic_not",
+                  "operand": {
+                    "node_id": "n5",
+                    "block_id": "sense_item"
+                  }
+                },
+                "body": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n7",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n8",
+                  "block_id": "sense_blocked"
+                },
+                "then": [
+                  {
+                    "node_id": "n9",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n10",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "'아이템이 아닐 때까지 손'(아니다)으로 아이템, 만약으로 문"
+    },
+    {
+      "solution_id": "fail_hand_always",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 5,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_until",
+            "condition": {
+              "node_id": "n2",
+              "block_id": "sense_goal"
+            },
+            "body": [
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              },
+              {
+                "node_id": "n4",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "늘 손 → 쉬는 신호등을 켜 버림"
+    },
+    {
+      "solution_id": "fail_short",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 8,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 10
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "if",
+                "condition": {
+                  "node_id": "n3",
+                  "block_id": "logic_or",
+                  "left": {
+                    "node_id": "n4",
+                    "block_id": "sense_item"
+                  },
+                  "right": {
+                    "node_id": "n5",
+                    "block_id": "sense_blocked"
+                  }
+                },
+                "then": [
+                  {
+                    "node_id": "n6",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n7",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "note": "10번만 반복해 깃발 한 칸 앞에서 멈춤"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 51
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}
