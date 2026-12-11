@@ -13,7 +13,7 @@
 | 0. 시작 확인 | 완료 | worktree = `d16639f`, 작업 트리 깨끗, 기준선 추출 `total=656 r4=pass` · R1·R2 종료 0 |
 | A. 정본 계약(목록 1~9) | 완료 | 커밋 `b662bf4` — 아래 2절 |
 | B. 코드 스텁(목록 2·3) | 완료 | 커밋 `f7a447e` — 아래 4절 |
-| 검증 | 아래 7절 | 추출 `total=657 r4=pass` · R1·R2 종료 0 · CI는 7절 |
+| 검증 | 완료 | 추출 `total=657 r4=pass` · R1·R2 종료 0 · CI `20261211T133928Z-582f8cd-x06h` = 시험 실패 0, 실패 판정은 R3(창 모드 9)뿐 — 7.1절 |
 
 ## 2. 정본 정정 반영표 (PLAN 단계 0 목록 ↔ 고친 곳)
 
@@ -118,6 +118,9 @@
 | `tools/ci/run_ci.sh --phase 4`(커밋 `bd6cd24`, 깨끗한 트리) | run `20261211T132054Z-bd6cd24-yd0y` — `CI_VERDICT RESULT: FAIL failed_checks=3` = **V2**(C6 exit 100) · **V5**(failure 1) · R3(`not_executed=9 failed=0` — 창 모드 9, 예상). 실패 testcase 1 = `test_ci_selftest::test_planned_test_names_are_the_first_backtick_pair`(`total=656` 글자 단언 — N-S16). 그 밖: V6 `xml=1467 static=1467` · V11 orphans 0 · V12 `C6=0` · R1 `required=645 missing=0` · R2 pass · **R4 `planned_total=657`** · M1~M7·S1 PASS(`checks=157 stages_solved=12`) · L1·T1·PI·G1 PASS |
 | 시험 고친 뒤 `run_tests.sh --add res://tests/unit/tools/test_ci_selftest.gd` | `22 test cases | 0 errors | 0 failures` |
 | R1·R2(고친 뒤) | 종료 0 · 0 |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `582f8cd`, 깨끗한 트리)** | run **`20261211T133928Z-582f8cd-x06h`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 ID, `--windowed` 없이 예상). C6 `1467 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`(987.7 s) · V1~V12 PASS(V6 `xml=1467 static=1467` · V11 orphans 0 · V12 `C6=0`) · **R1 `required=645 missing=0`**(실행·통과 636 + 창 모드 미실행 9 · failed 0) · R2 pass · **R4 `planned_total=657`** · R5 pass · M1~M7·S1 PASS(`checks=157 stages_solved=12`) · L1 `violations=0 files=675` · T1·PI PASS · G1 `dirty=False` |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/p5s/planned_final.json` | `PLANNED_TESTS RESULT: PASS total=657 r4=pass` |
+| (참고) `check_required_tests.py <scratch — planned_tests.json만> --phase 5 --repo .` | `REQUIRED_TESTS RESULT: FAIL phase=5 required=653 missing=5 failed=0` — `missing_in_source: MT-163, MT-164, MT-165, MT-170, MT-171`(단계 1 P5-T·P5-V 몫 — 예상) |
 
 ## 8. Queen 결정 요청
 
