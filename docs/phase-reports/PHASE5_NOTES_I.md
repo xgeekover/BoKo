@@ -78,7 +78,7 @@
 
 ## 5. 견본 정리 (`tests/fixtures/modules/p4_w2/sample_w2` — Queen Q-I-2 = 지금은 남김)
 
-`git grep -n p4_w2 -- tests tools`(견본 폴더 자체 제외)에 남는 것 — **견본을 실제로 싣거나 읽는 시험은 하나뿐**(아래 첫 줄), 나머지는 규칙 코드·상수·주석:
+`git grep -n p4_w2 -- tests tools`(견본 폴더 자체 제외 · main `8b4ef46` 병합 뒤)에 남는 것 — **`tools/` 0줄**(P5-D가 대본에서 견본 루트를 뺐다) · **견본을 실제로 싣거나 읽는 시험은 하나뿐**(아래 첫 줄), 나머지는 규칙 코드·상수·주석:
 
 | 곳 | 종류 | 삭제 때 |
 |---|---|---|
@@ -86,7 +86,6 @@
 | `tests/support/test_module_roots.gd` `SAMPLE_W2_ROOT`·`SAMPLE_W2`·`STAND_INS`·`w2_id()`·`w2_root()` 대체 갈래 | 규칙 ②(실제 W2가 있으면 견본을 뺀다 — 지금은 늘 뺌) | 갈래만 지움 — 규칙 ①(리허설 중복)은 G-3에 필요 |
 | `tests/support/p4_shell.gd` `W2_ROOT` · `tests/integration/ui/screen_tour.gd` `W2_ROOT` · `test_menu_p4.gd` `W2_ROOT` · `tests/support/p4_world_fixture.gd` `SAMPLE_W2_ROOT` | 쓰지 않는 상수(루트 목록에서는 뺐다) | 상수 지움 |
 | 머리 주석: `screen_tour.gd`·`test_fh_menus.gd`·`test_menu_p4.gd`·`test_screen_hit_areas.gd`·`tests/ui/test_shell_windowed.gd`·`test_content_rules.gd`(지운 사실)·`p4_world_fixture.gd` | 문구 | "실제 W2~W4"로 |
-| `tools/development/auto_playcheck/p4_plans.gd` · `run_p4_flow.sh` | P5-D 소유(대본에서 견본 루트 빼는 중 — Queen) | P5-D |
 
 - 견본이 **꼭 필요한** 시험(실제 모듈로 재현 못 하는 꼴): **없음** → **삭제 제안**(단계 6 Queen 결정 — 위 표를 한 커밋에). 메모리 견본 `sample_w2`(`P4WorldFixture.W2` · `test_fh_menus` `MEM_W2`)와 `p4_exec/exec_world`(R3-E1 씬 사본)는 폴더 견본이 아니라 그대로.
 
@@ -111,7 +110,10 @@
 
 ## 8. 게이트 판정 run
 
-- (대기)
+| run | 커밋 | 무엇 | 결과 |
+|---|---|---|---|
+| `20261211T220942Z-ab99c1e-d9oh` | `ab99c1e`(깨끗한 트리) | `run_ci.sh --phase 5 --rehearsal`(headless) | `CI_VERDICT RESULT: FAIL failed_checks=3` = V2·V5(C6 시험 실패 2) · R3(창 9 not_executed + failed UX-A08). **PR1 PASS** `PLUG_REHEARSAL RESULT: PASS worlds_before=4 worlds_after=5 diffs=0`(쪽 넘김 고침 — Queen 지적 diffs=1 해소) · **CU1 PASS** merges=3 · M3·M6 `modules=4 loaded=4 errors=0 warnings=1 stages_solved=44` · S1 44 · R1 `required=654 missing=0` · R4 658 · L1 · T1 · PI · G1 PASS · testcase 1,600 · C6 1,904 s · PR 1,927 s. 시험 실패 2 = ① `test_ci_selftest.gd` `test_planned_test_names_are_the_first_backtick_pair`(계획 합계 657을 박아 둔 자기 시험 — SCN-07로 658, **시험 준비 쪽 고침** `38ac6d3`) ② UX-A08 = CD-I-1(제품 — 11절) |
+| (아래) | 병합 뒤 | `run_ci.sh --phase 5`(headless) | (대기) |
 
 ## 9. 변이 — 판별력 (되돌림 · 커밋 없음)
 
