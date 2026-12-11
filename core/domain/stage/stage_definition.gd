@@ -11,6 +11,8 @@ const KNOWN_KEYS: Array[String] = ["format", "schema_version", "stage_id", "miss
 		"success_key", "learning", "board", "entities", "actor", "goals", "palette", "starter_program", "par", "stars",
 		"hints", "reference_solutions", "rewards", "unlock", "execution_limits", "resource_rules", "presentation", "tutorial",
 		"solve_together"]   # (P5 단계 0) DATA_MODEL §7.2·§7.8 v0.7.11 선택 필드 — 모르는 키 경고가 나지 않게
+## SolveTogether(DATA_MODEL §7.8 v0.7.11) 알려진 키
+const SOLVE_TOGETHER_KEYS: Array[String] = ["npc_id"]
 ## 필수 컨테이너(DATA_MODEL §7.2 "필수 Y") — P1은 존재·타입만
 const REQUIRED_OBJECTS: Array[String] = ["learning", "board", "actor", "goals", "palette", "par"]
 const REQUIRED_ARRAYS: Array[String] = ["hints", "reference_solutions"]
@@ -86,8 +88,23 @@ static func parse(d: Dictionary, issues: Array[SchemaIssue], module_id: String) 
 		s.unlock = un
 		s.has_unlock = true
 		r.check_unlock_spec(un, "$.unlock")
+	_check_solve_together(d, r)
 	r.warn_unknown(d, KNOWN_KEYS, "$")
 	return s
+
+
+## (P5-V) solve_together 꼴(DATA_MODEL §7.8 SolveTogether · MODULE_SYSTEM §3.4 "P5 새 선택 필드" 표): 객체 또는 null(없음·null = 함께 풀기 없음)
+## — 아니면 STAGE_WRONG_TYPE · npc_id 필수 문자열(STAGE_MISSING_FIELD·STAGE_WRONG_TYPE·STAGE_NULL_NOT_ALLOWED) · NsId 꼴(ID_BAD_NSID) ·
+## 모르는 키 = STAGE_UNKNOWN_FIELD 경고. "이 모듈 npcs[]에 있는가"(REF_UNKNOWN_ID)는 world.json을 함께 보는 ModuleValidator(G5).
+static func _check_solve_together(d: Dictionary, r: SchemaReader) -> void:
+	var v: Variant = r.read_object(d, "solve_together", "$", false, true)
+	if v == null:
+		return
+	var st: Dictionary = v
+	var npc: Variant = r.read_string(st, "npc_id", "$.solve_together", true)
+	if npc != null and not Ids.is_ns_id(npc):
+		r.add_error(&"ID_BAD_NSID", "$.solve_together.npc_id", "\"%s\" is not a valid <module_id>.<local_id>" % str(npc), {"value": npc})
+	r.warn_unknown(st, SOLVE_TOGETHER_KEYS, "$.solve_together")
 
 
 ## learning.objectives(DATA_MODEL §7.3): Array[NsId], 1개 이상. concepts·level 같은 나머지 학습 필드 규칙은 G7(P4).
