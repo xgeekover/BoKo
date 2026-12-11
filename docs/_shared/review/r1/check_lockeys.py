@@ -17,6 +17,7 @@ MOD_FORMS = [
     r"world\.(name|description|tagline)",
     r"stage\.[a-z0-9_]+\.(title|briefing|success|hint\.[1-3])",
     r"stage\.[a-z0-9_]+\.new_block",  # (Queen D-075 CR-S6) DATA_MODEL §3.2 새 블록 카드 스테이지 맥락 문장(Q-P4-17)
+    r"stage\.[a-z0-9_]+\.goal\.[a-z0-9_]+",  # (Queen D-099 Q-CQ-5) DATA_MODEL §3.2 목표 칩 label_key(UI_UX_SPEC §1.3 goal_label)
     r"npc\.[a-z0-9_]+\.(name|idle\.\d+|[a-z_]+)",
     r"mission\.[a-z0-9_]+\.(title|intro\.\d+|outro\.\d+)",
     r"obj\.[a-z0-9_]+\.(title|desc)",

@@ -1,0 +1,450 @@
+[
+ {
+  "stage": "s01",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 3,
+  "commands": 8,
+  "final": [
+   4,
+   1
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s01",
+  "solution": "one_more",
+  "success": true,
+  "failure": null,
+  "blocks": 3,
+  "commands": 10,
+  "final": [
+   5,
+   1
+  ],
+  "warnings": 1,
+  "stars": 2
+ },
+ {
+  "stage": "s01",
+  "solution": "fail_count_short",
+  "success": false,
+  "failure": "goals_not_met",
+  "blocks": 3,
+  "commands": 6,
+  "final": [
+   3,
+   1
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s02",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 5,
+  "commands": 12,
+  "final": [
+   3,
+   1
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s02",
+  "solution": "fail_wrong_turn",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 5,
+  "commands": 3,
+  "final": [
+   0,
+   3
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s03",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 3,
+  "commands": 12,
+  "final": [
+   8,
+   1
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s03",
+  "solution": "fail_count_over",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 3,
+  "commands": 13,
+  "final": [
+   8,
+   1
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s03",
+  "solution": "fail_count_under",
+  "success": false,
+  "failure": "goals_not_met",
+  "blocks": 3,
+  "commands": 9,
+  "final": [
+   6,
+   1
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s03",
+  "solution": "one_step_loop",
+  "success": true,
+  "failure": null,
+  "blocks": 3,
+  "commands": 16,
+  "final": [
+   8,
+   1
+  ],
+  "warnings": 4,
+  "stars": 2
+ },
+ {
+  "stage": "s04",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 5,
+  "commands": 24,
+  "final": [
+   0,
+   4
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s04",
+  "solution": "corner_loop",
+  "success": true,
+  "failure": null,
+  "blocks": 5,
+  "commands": 28,
+  "final": [
+   0,
+   4
+  ],
+  "warnings": 4,
+  "stars": 2
+ },
+ {
+  "stage": "s04",
+  "solution": "fail_turn_left",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 5,
+  "commands": 7,
+  "final": [
+   0,
+   0
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s05",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 6,
+  "commands": 16,
+  "final": [
+   6,
+   0
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s05",
+  "solution": "fail_skip_switch",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 7,
+  "commands": 14,
+  "final": [
+   6,
+   2
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s05",
+  "solution": "fail_count_over",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 6,
+  "commands": 14,
+  "final": [
+   6,
+   2
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s06",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 8,
+  "commands": 39,
+  "final": [
+   6,
+   3
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s06",
+  "solution": "fail_no_return",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 7,
+  "commands": 8,
+  "final": [
+   0,
+   0
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s06",
+  "solution": "fail_inner_count",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 8,
+  "commands": 7,
+  "final": [
+   0,
+   0
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s07",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 8,
+  "commands": 40,
+  "final": [
+   8,
+   2
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s07",
+  "solution": "outer_only",
+  "success": true,
+  "failure": null,
+  "blocks": 9,
+  "commands": 40,
+  "final": [
+   8,
+   2
+  ],
+  "warnings": 0,
+  "stars": 2
+ },
+ {
+  "stage": "s07",
+  "solution": "fail_counts_swapped",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 8,
+  "commands": 5,
+  "final": [
+   0,
+   0
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s08",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 6,
+  "commands": 27,
+  "final": [
+   6,
+   5
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s08",
+  "solution": "times_rotated",
+  "success": true,
+  "failure": null,
+  "blocks": 8,
+  "commands": 27,
+  "final": [
+   6,
+   5
+  ],
+  "warnings": 0,
+  "stars": 2
+ },
+ {
+  "stage": "s08",
+  "solution": "fail_times_overrun",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 6,
+  "commands": 29,
+  "final": [
+   6,
+   5
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s09",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 7,
+  "commands": 20,
+  "final": [
+   0,
+   2
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s09",
+  "solution": "nested_times",
+  "success": true,
+  "failure": null,
+  "blocks": 7,
+  "commands": 24,
+  "final": [
+   0,
+   0
+  ],
+  "warnings": 0,
+  "stars": 2
+ },
+ {
+  "stage": "s09",
+  "solution": "two_loops",
+  "success": true,
+  "failure": null,
+  "blocks": 9,
+  "commands": 20,
+  "final": [
+   0,
+   2
+  ],
+  "warnings": 0,
+  "stars": 2
+ },
+ {
+  "stage": "s09",
+  "solution": "fail_no_uturn",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 6,
+  "commands": 12,
+  "final": [
+   4,
+   2
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s10",
+  "solution": "par",
+  "success": true,
+  "failure": null,
+  "blocks": 13,
+  "commands": 49,
+  "final": [
+   0,
+   6
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s10",
+  "solution": "backward_rows",
+  "success": true,
+  "failure": null,
+  "blocks": 13,
+  "commands": 49,
+  "final": [
+   0,
+   6
+  ],
+  "warnings": 0,
+  "stars": 3
+ },
+ {
+  "stage": "s10",
+  "solution": "fail_repeat_twice",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 13,
+  "commands": 51,
+  "final": [
+   0,
+   6
+  ],
+  "warnings": 0,
+  "stars": 0
+ },
+ {
+  "stage": "s10",
+  "solution": "fail_two_steps",
+  "success": false,
+  "failure": "fell_void",
+  "blocks": 13,
+  "commands": 13,
+  "final": [
+   5,
+   2
+  ],
+  "warnings": 0,
+  "stars": 0
+ }
+]
