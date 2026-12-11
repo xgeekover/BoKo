@@ -96,6 +96,22 @@ static func radius_of(stage: Dictionary) -> int:
 	return clampi(Ids.to_json_int(v, 0), 0, RADIUS_MAX)
 
 
+## (P5-I0 — Queen D-098 CR-C3-5) 스테이지 원본의 presentation.fog_reveal → 안개 안에서도 그리는 엔티티 id 집합(id → true).
+## 없음·null·배열이 아님 = 빈 집합, 문자열이 아닌 원소는 건너뜀(StageDefinition.fog_reveal()과 같은 읽기). 타일은 안개 그대로 — 엔티티만
+static func reveal_of(stage: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var pres: Variant = stage.get("presentation", null)
+	if not (pres is Dictionary):
+		return out
+	var v: Variant = (pres as Dictionary).get("fog_reveal", null)
+	if not (v is Array):
+		return out
+	for item: Variant in (v as Array):
+		if typeof(item) == TYPE_STRING:
+			out[String(item)] = true
+	return out
+
+
 ## 안개 타일 재질(보드마다 하나 — 조각 MultiMesh들이 함께 쓴다). fog_color = 월드 palette.fog(sRGB 값 그대로 — 셰이더가 정점 색과 같게 바꾼다).
 ## base = 맑은 칸이 쓰는 정점 색 공유 재질(빛 값 roughness·specular를 그대로 옮긴다 — 맑은 칸 모습이 안개 없는 보드와 같게). 없으면 기본값
 static func make_material(fog_color: Color, base: StandardMaterial3D = null) -> ShaderMaterial:

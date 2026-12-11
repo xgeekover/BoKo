@@ -424,7 +424,8 @@ func _load_stage() -> void:
 		for g: Variant in goal_list:
 			if g is Dictionary:
 				goals.append({"type": String((g as Dictionary).get("type", "")), "current": 0,
-						"required": _goal_required(g as Dictionary, d)})
+						"required": _goal_required(g as Dictionary, d),
+						"label_key": String((g as Dictionary).get("label_key", "")) if (g as Dictionary).get("label_key", null) is String else ""})
 	top_bar.set_stage(st.title_key, st.briefing_key, goals)
 	_hints.clear()
 	var hs: Variant = d.get("hints", [])
@@ -446,11 +447,41 @@ func _load_stage() -> void:
 			overlay.set_actor_cell(cell as Vector2i)
 	overlay.set_rhythm(not clouds.is_empty(), 0)
 	overlay.set_cloud_beads(clouds)
+	overlay.marks.set_links(link_marks_of(d))                     # (P5-I0) 스위치 → 받는 엔티티 연결(모양 — §6.17)
 	var palette: PaletteSpec = _session.get_palette()
 	var limits: ExecutionLimits = _session.get_limits()
 	if palette != null and limits != null and _services != null:
 		editor.bind(_session.get_program(), _services.blocks, palette, limits)
 	_update_program_empty()
+
+
+## (P5-I0 — Queen D-098 Q-C3-2 ① · UI_UX_SPEC §6.17) 스테이지 정의의 연결 — 엔티티 params.links(스위치가 보냄)마다 {from_id, from_cell, to_id, to_cell}.
+## 받는 쪽이 보드에 없는 연결은 뺀다(검증기 STAGE_BAD_LINK가 막는 꼴 — 화면은 오류를 내지 않는다). 순서 = entities 순서 · links 순서
+static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ents: Variant = stage.get("entities", [])
+	if not (ents is Array):
+		return out
+	var cells: Dictionary = {}
+	for e: Variant in ents:
+		if e is Dictionary:
+			var c: Variant = MsgCodec.cell_from_json((e as Dictionary).get("cell", null))
+			if c is Vector2i:
+				cells[String((e as Dictionary).get("id", ""))] = c
+	for e: Variant in ents:
+		if not (e is Dictionary):
+			continue
+		var params: Variant = (e as Dictionary).get("params", null)
+		if not (params is Dictionary) or not ((params as Dictionary).get("links", null) is Array):
+			continue
+		var from_id: String = String((e as Dictionary).get("id", ""))
+		if not cells.has(from_id):
+			continue
+		for target: Variant in ((params as Dictionary)["links"] as Array):
+			var to_id: String = String(target)
+			if cells.has(to_id):
+				out.append({"from_id": from_id, "from_cell": cells[from_id], "to_id": to_id, "to_cell": cells[to_id]})
+	return out
 
 
 ## 구름 발판마다 {id, cell, params}(박자 구슬·4상태 예고 — §6.15). params = StageSession.cloud_params()의 그 엔티티 값
@@ -1135,6 +1166,7 @@ func _on_host_child_entered(node: Node) -> void:
 	_stage_node = node as PuzzleStage
 	_audio = (node as PuzzleStage).get_audio()
 	sfx.set_audio(_audio)
+	_bind_fog((node as PuzzleStage).get_presenter())       # (P5-I0 CR-P1) 안개 칸 → 엔티티에 붙은 칸 표시 숨김
 	if _session == null:
 		return
 	var c: ExecutionController = (node as PuzzleStage).get_controller()
@@ -1144,10 +1176,34 @@ func _on_host_child_entered(node: Node) -> void:
 
 ## PuzzleStage가 나감(S2 — 떠나기) → 그 컨트롤러 구독을 푼다(세션·컨트롤러 닫기는 GameManager — GM-4)
 func _on_host_child_exiting(node: Node) -> void:
+	if node is PuzzleStage:
+		_unbind_fog((node as PuzzleStage).get_presenter())
 	if node == _stage_node:
 		_stage_node = null
 	if node is PuzzleStage and (node as PuzzleStage).get_controller() == _controller and _controller != null:
 		_unbind_controller()
+
+
+## (P5-I0 CR-P1) 보드 안개 칸 → 보드 위 칸 표시(OverlayMarks.set_fog_cells — 엔티티에 붙은 구름 박자 구슬·예고만 숨김, UI_UX_SPEC §6.16).
+## PuzzleStage는 호스트에 들어오기 전에 build가 끝나 첫 fog_changed는 이미 지나갔다 → 처음 값 = get_fog_hidden_cells()
+func _bind_fog(presenter: BoardPresenter) -> void:
+	if presenter == null:
+		return
+	var marks: OverlayMarks = board_frame.get_overlay().marks
+	if not presenter.fog_changed.is_connected(marks.set_fog_cells):
+		presenter.fog_changed.connect(marks.set_fog_cells)
+	marks.set_fog_reveal(presenter.get_fog_reveal())
+	marks.set_fog_cells(presenter.get_fog_hidden_cells())
+
+
+func _unbind_fog(presenter: BoardPresenter) -> void:
+	if presenter == null:
+		return
+	var marks: OverlayMarks = board_frame.get_overlay().marks
+	if presenter.fog_changed.is_connected(marks.set_fog_cells):
+		presenter.fog_changed.disconnect(marks.set_fog_cells)
+	marks.set_fog_cells([] as Array[Vector2i])
+	marks.set_fog_reveal([] as Array[StringName])
 
 
 # ------------------------------------------------------------------ 「모두 지우기」(REQ-UI-811 — C6-2)

@@ -330,7 +330,8 @@ static func _stage() -> Dictionary:
 	var presentation: Dictionary = _obj({"camera_preset": _nullable({"type": "string"}),
 			"backdrop_scene": _nullable(_pattern(asset_path_pattern(SchemaReader.SCENE_EXTS))),
 			"music": _nullable(_pattern(asset_path_pattern(SchemaReader.AUDIO_EXTS))),
-			"theme_override": _nullable({"type": "object"}), "fog_radius": _nullable(_int(StageRules.FOG_MIN, StageRules.FOG_MAX))})
+			"theme_override": _nullable({"type": "object"}), "fog_radius": _nullable(_int(StageRules.FOG_MIN, StageRules.FOG_MAX)),
+			"fog_reveal": _nullable(_arr({"type": "string", "pattern": entity_id_pattern()}))})   # (P5-I0) 안개 안에서도 그리는 엔티티 id
 	var tutorial_step: Dictionary = _obj({"step_id": {"type": "string", "minLength": 1}, "text_key": _ref("loc_key"),
 			"highlight": _nullable(_obj({"ui": _nullable(_pattern("^[a-z_]+(:[a-z0-9_]+){0,2}$")), "cells": _arr(_ref("cell"))})),
 			"advance_on": {"enum": _strings(StageRules.ADVANCE_ON)}}, ["step_id", "text_key", "advance_on"])

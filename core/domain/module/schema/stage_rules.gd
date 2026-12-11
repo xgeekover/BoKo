@@ -27,6 +27,8 @@ const FUNCTION_BLOCKS: Array[String] = ["function_define", "function_call"]
 const SOLUTION_ID_CHARS: String = "abcdefghijklmnopqrstuvwxyz0123456789_"
 const FOG_MIN: int = 1
 const FOG_MAX: int = 16
+## StagePresentation 알려진 키(DATA_MODEL §7.12 — v0.7.12 fog_reveal)
+const PRESENTATION_KEYS: Array[String] = ["camera_preset", "backdrop_scene", "music", "theme_override", "fog_radius", "fog_reveal"]
 
 var _mechanics: MechanicRegistry
 var _blocks: BlockRegistry
@@ -888,7 +890,34 @@ func _check_presentation(d: Dictionary) -> void:
 	var fog: Variant = p.get("fog_radius", null)
 	if fog != null and (not Ids.is_json_int(fog) or Ids.to_json_int(fog) < FOG_MIN or Ids.to_json_int(fog) > FOG_MAX):
 		_bad_value("$.presentation.fog_radius", "fog_radius 1..16 or null", fog)
+	_check_fog_reveal(p.get("fog_reveal", null))
+	# (P5-I0) 모르는 키 = 경고(DATA_MODEL R-5 "콘텐츠 파일의 알 수 없는 키 = 경고" — 오타가 조용히 지나가지 않게. `x_` 확장 키는 그대로 허용)
+	var keys: Array = p.keys()
+	keys.sort()
+	for k: Variant in keys:
+		var key: String = str(k)
+		if not PRESENTATION_KEYS.has(key) and not key.begins_with("x_"):
+			_issues.append(SchemaIssue.warning(&"STAGE_UNKNOWN_FIELD", "$.presentation." + key, "unknown field \"%s\" ignored" % key,
+					{"key": key}))
 	# backdrop_scene·music(AssetRef 꼴·존재)은 G5 — ModuleValidator가 본다(같은 문제를 두 번 내지 않게)
+
+
+## (P5-I0 — Queen D-098 CR-C3-5) presentation.fog_reveal(DATA_MODEL §7.12): 엔티티 id 배열 또는 null. 배열·문자열이 아님 = STAGE_WRONG_TYPE ·
+## 이 스테이지 entities에 없는 id = REF_UNKNOWN_ID(새 코드 없음 — MODULE_SYSTEM §3.4 "P5 새 선택 필드" 표)
+func _check_fog_reveal(v: Variant) -> void:
+	if v == null:
+		return
+	if typeof(v) != TYPE_ARRAY:
+		_err(&"STAGE_WRONG_TYPE", "$.presentation.fog_reveal", "expected array or null, got %s" % SchemaReader.json_type_name(v))
+		return
+	var list: Array = v
+	for i: int in range(list.size()):
+		var at: String = "$.presentation.fog_reveal[%d]" % i
+		if typeof(list[i]) != TYPE_STRING:
+			_err(&"STAGE_WRONG_TYPE", at, "expected string, got %s" % SchemaReader.json_type_name(list[i]))
+		elif not _entities_by_id.has(String(list[i])):
+			_err(&"REF_UNKNOWN_ID", at, "entity \"%s\" is not defined in this stage" % String(list[i]),
+					{"kind": "entity", "id": String(list[i])})
 
 
 func _check_tutorial(d: Dictionary) -> void:

@@ -24,6 +24,8 @@ extends Node3D
 ##   fog_changed(칸 목록) — 보드 위 2D 칸 표시 중 엔티티에 붙은 것(구름 박자 구슬 — OverlayMarks.set_fog_cells)을 화면이 숨기게.
 ##   힌트 칸 고리·실패 고리·발자국·경고 말풍선·목표 칩은 안개 위에 그대로(§6.16 "안개 위에도 보이는 것" · DATA_MODEL §7.12).
 ##   r = 0 = 끔(재질·엔티티·깃발 모두 예전 그대로). 노드·MultiMesh·draw call을 칸마다 늘리지 않는다(같은 MultiMesh에 재질만 — BoardFog).
+## (P5-I0 — Queen D-098 CR-C3-5) presentation.fog_reveal(엔티티 id 목록 — BoardFog.reveal_of): 그 엔티티는 안개 칸에 있어도 그린다
+##   (타일은 안개 그대로 — 덫 스위치·연결된 다리를 처음부터 보이게). 깃발·나머지 엔티티는 안개 규칙 그대로. set_fog_reveal로 바꿀 수 있다.
 
 signal presentation_finished(generation: int, command_seq: int)
 ## (P3-G 단계 3) 명령 하나의 표현을 시작했다 — 받은 이벤트열 그대로(관찰용: IT-CE의 "이벤트 순서대로 표현"·화면 오버레이가 쓸 수 있다)
@@ -73,6 +75,7 @@ var _fog_hidden: Dictionary = {}      # Vector2i → true(지금 안개 칸)
 var _fog_tween: Tween = null
 var _fog_from: Dictionary = {}        # 엷어지는 중인 칸 → 시작 섞임
 var _fog_to: Dictionary = {}          # 엷어지는 중인 칸 → 끝 섞임
+var _fog_reveal: Dictionary = {}      # (P5-I0) 엔티티 id → true(안개 안에서도 그림 — presentation.fog_reveal)
 
 
 func _init() -> void:
@@ -112,6 +115,7 @@ func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, librar
 	_kill_fog_tween()                                         # (P5-P) 안개 = 스테이지 원본 presentation.fog_radius(0 = 없음 — 예전 그대로)
 	_set_fog_list([] as Array[Vector2i])
 	_fog_radius = BoardFog.radius_of(stage)
+	_fog_reveal = BoardFog.reveal_of(stage)                   # (P5-I0) 안개 안에서도 그리는 엔티티
 	if _fog_radius > 0:
 		_board_view.enable_fog(_fog_color())
 	sync_to(snapshot if snapshot != null and not snapshot.actor.is_empty() else start_snapshot(stage))   # 처음 자리 기준 안개도 여기서
@@ -624,6 +628,29 @@ func get_fog_radius() -> int:
 	return _fog_radius
 
 
+## (P5-I0) 안개 안에서도 그리는 엔티티 id(presentation.fog_reveal). 바꾸면 지금 칸 기준으로 즉시 다시 그린다(안개가 없으면 기억만)
+func set_fog_reveal(entity_ids: Array[StringName]) -> void:
+	_fog_reveal.clear()
+	for id: StringName in entity_ids:
+		_fog_reveal[String(id)] = true
+	if _fog_radius > 0:
+		_update_fog(_cell, true)
+
+
+## 안개 안에서도 그리는 엔티티 id(이름 순)
+func get_fog_reveal() -> Array[StringName]:
+	var keys: Array = _fog_reveal.keys()
+	keys.sort()
+	var out: Array[StringName] = []
+	for k: Variant in keys:
+		out.append(StringName(String(k)))
+	return out
+
+
+func is_fog_revealed(entity_id: String) -> bool:
+	return _fog_reveal.has(entity_id)
+
+
 ## 안개를 계산한 표현 기준 칸(마지막으로 다시 그린 칸)
 func get_fog_center() -> Vector2i:
 	return _fog_center
@@ -667,7 +694,7 @@ func _update_fog(center: Vector2i, instant: bool) -> void:
 	for c: Vector2i in list:
 		hidden[c] = true
 	for ev: EntityView in _entities.values():
-		var h: bool = BoardFog.is_fogged(ev.cell, center, _fog_radius)
+		var h: bool = BoardFog.is_fogged(ev.cell, center, _fog_radius) and not _fog_reveal.has(ev.entity_id)
 		if h != ev.fog_hidden:
 			ev.set_fog_hidden(h)
 	for gc: Vector2i in _board_view.get_goal_cells():
