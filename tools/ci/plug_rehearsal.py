@@ -165,8 +165,51 @@ def sh(cmd, log, timeout, env=None, cwd=None):
             code = p.returncode
         except subprocess.TimeoutExpired:
             code = 124
-    print("[rehearsal] %-11s exit=%-4s %7.1f s  %s" % (os.path.basename(log).split(".")[0], code, time.time() - start, log), flush=True)
+    print("[rehearsal] %-13s exit=%-4s %7.1f s  rehearsal/%s" % (os.path.basename(log).split(".")[0], code, time.time() - start,
+                                                              os.path.basename(log)), flush=True)
     return code
+
+
+def setup_fail(msg):
+    return ("setup", msg)
+
+
+def rehearse(repo, example, module_id, out, wt, env, before_report, before_xml):
+    """작업 트리 단계 R1~R4 → ("diffs", diffs, summary) | ("setup", 이유). 표식은 부르는 쪽이 정리(작업 트리 지움) **뒤에** 찍는다."""
+    dst = os.path.join(wt, "modules", module_id)
+    if os.path.exists(dst):
+        return setup_fail("modules/%s already exists in HEAD" % module_id)
+    shutil.copytree(example, dst, copy_function=shutil.copyfile)   # 메타데이터(수정 시각) 없이 — 이번 실행의 파일
+    os.makedirs(os.path.join(wt, "build", "rehearsal", "gdunit"), exist_ok=True)
+    after_report = os.path.join(out, "after_module_report.json")
+    steps = [
+        ("R1_pre_import", [sys.executable, "-I", os.path.join(wt, "tools", "ci", "pre_import_check.py"), "--root", wt], TIMEOUTS["pre_import"]),
+        ("R2_import", [os.path.join(wt, "tools", "ci", "g"), "--headless", "--path", wt, "--import"], TIMEOUTS["import"]),
+        ("R3_modules", ["/bin/bash", os.path.join(wt, "tools", "ci", "check_modules.sh"), "--all", "--profile", "full", "--out", after_report],
+         TIMEOUTS["modules"]),
+        ("R4_tests", ["/bin/bash", os.path.join(wt, "tools", "ci", "run_tests.sh"), "--report-dir", "res://build/rehearsal/gdunit",
+                      "--timeout", str(TIMEOUTS["tests"] - 5)], TIMEOUTS["tests"]),
+    ]
+    for name, cmd, to in steps:
+        c = sh(cmd, os.path.join(out, name + ".log"), to, env=env, cwd=wt)
+        if name in ("R1_pre_import", "R2_import") and c != 0:
+            return setup_fail("%s exit %s" % (name, c))
+    # 후 XML을 실행 폴더로(작업 트리는 지운다) — 이름 그대로(report_<n>/results.xml)
+    after_xml_dir = os.path.join(out, "gdunit")
+    src_root = os.path.join(wt, "build", "rehearsal", "gdunit")
+    for x in xml_files([src_root]):
+        dst_x = os.path.join(after_xml_dir, os.path.relpath(x, src_root))
+        os.makedirs(os.path.dirname(dst_x), exist_ok=True)
+        shutil.copyfile(x, dst_x)
+    st = subprocess.run(["git", "-C", wt, "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, timeout=120)
+    with open(os.path.join(out, "status.txt"), "w", encoding="utf-8") as f:
+        f.write(st.stdout)
+    if not os.path.exists(after_report):
+        return setup_fail("after module report missing (R3_modules)")
+    if not xml_files([after_xml_dir]):
+        return setup_fail("after GdUnit XML missing (R4_tests)")
+    diffs, summary = compare(before_report, after_report, [before_xml], [after_xml_dir], st.stdout, module_id)
+    return ("diffs", diffs, summary)
 
 
 def cmd_run(opts):
@@ -183,9 +226,9 @@ def cmd_run(opts):
     wt = os.path.join(out, "wt")
     home = os.path.join(out, "home")
     os.makedirs(home, exist_ok=True)
-    problems = []
     before_report = os.path.join(before, "module_report.json")
     before_xml = os.path.join(before, "gdunit")
+    problems = []
     if not os.path.exists(before_report):
         problems.append("before module_report.json missing")
     if not xml_files([before_xml]):
@@ -198,57 +241,26 @@ def cmd_run(opts):
     env = dict(os.environ)
     env["BOKO_GODOT_HOME"] = home
     env["BOKO_CI_PHASE"] = phase
-    godot = shutil.which("godot") or "/opt/homebrew/bin/godot"
-    env["GODOT_BIN"] = env.get("GODOT_BIN") or godot
+    env["GODOT_BIN"] = env.get("GODOT_BIN") or shutil.which("godot") or "/opt/homebrew/bin/godot"
     code = sh(["git", "-C", repo, "worktree", "add", "--detach", wt, "HEAD"], os.path.join(out, "R0_worktree.log"), TIMEOUTS["git"])
-    after_report = os.path.join(out, "after_module_report.json")
-    after_xml_dir = os.path.join(out, "gdunit")
-    status_file = os.path.join(out, "status.txt")
+    result = setup_fail("git worktree add failed (exit %s)" % code)
     try:
-        if code != 0:
-            print("PLUG_REHEARSAL_DIFF setup git worktree add failed (exit %s)" % code)
-            print("%s FAIL worlds_before=0 worlds_after=0 diffs=1" % MARK)
-            return 1
-        dst = os.path.join(wt, "modules", module_id)
-        if os.path.exists(dst):
-            print("PLUG_REHEARSAL_DIFF setup %s already exists in HEAD" % dst)
-            print("%s FAIL worlds_before=0 worlds_after=0 diffs=1" % MARK)
-            return 1
-        shutil.copytree(example, dst, copy_function=shutil.copyfile)   # 메타데이터(수정 시각) 없이 — 이번 실행의 파일
-        os.makedirs(os.path.join(wt, "build", "rehearsal", "gdunit"), exist_ok=True)
-        steps = [
-            ("R1_pre_import", [sys.executable, "-I", os.path.join(wt, "tools", "ci", "pre_import_check.py"), "--root", wt], TIMEOUTS["pre_import"]),
-            ("R2_import", [os.path.join(wt, "tools", "ci", "g"), "--headless", "--path", wt, "--import"], TIMEOUTS["import"]),
-            ("R3_modules", ["/bin/bash", os.path.join(wt, "tools", "ci", "check_modules.sh"), "--all", "--profile", "full", "--out", after_report],
-             TIMEOUTS["modules"]),
-            ("R4_tests", ["/bin/bash", os.path.join(wt, "tools", "ci", "run_tests.sh"), "--report-dir", "res://build/rehearsal/gdunit",
-                          "--timeout", str(TIMEOUTS["tests"] - 5)], TIMEOUTS["tests"]),
-        ]
-        for name, cmd, to in steps:
-            c = sh(cmd, os.path.join(out, name + ".log"), to, env=env, cwd=wt)
-            if name in ("R1_pre_import", "R2_import") and c != 0:
-                print("PLUG_REHEARSAL_DIFF setup %s exit %s" % (name, c))
-                print("%s FAIL worlds_before=0 worlds_after=0 diffs=1" % MARK)
-                return 1
-        # 후 XML을 실행 폴더로(작업 트리는 지운다)
-        src_xml = xml_files([os.path.join(wt, "build", "rehearsal", "gdunit")])
-        os.makedirs(after_xml_dir, exist_ok=True)
-        for i, x in enumerate(src_xml):
-            shutil.copyfile(x, os.path.join(after_xml_dir, "results_%d.xml" % i))
-        st = subprocess.run(["git", "-C", wt, "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, timeout=120)
-        with open(status_file, "w", encoding="utf-8") as f:
-            f.write(st.stdout)
-        if not os.path.exists(after_report):
-            print("PLUG_REHEARSAL_DIFF after module report missing (R3_modules)")
-            print("%s FAIL worlds_before=0 worlds_after=0 diffs=1" % MARK)
-            return 1
-        diffs, summary = compare(before_report, after_report, [before_xml], [after_xml_dir], st.stdout, module_id)
-        return emit(diffs, summary)
+        if code == 0:
+            result = rehearse(repo, example, module_id, out, wt, env, before_report, before_xml)
+    except (OSError, ValueError, ET.ParseError, subprocess.SubprocessError) as e:
+        result = setup_fail("exception %s" % e)
     finally:
-        if not opts.get("keep"):
+        if not opts.get("keep") and code == 0:
             # 자기 작업 트리만 지운다(prune은 하지 않는다 — 다른 작업 트리 기록을 건드리지 않는다)
             sh(["git", "-C", repo, "worktree", "remove", "--force", wt], os.path.join(out, "R9_cleanup.log"), TIMEOUTS["git"])
+        if not opts.get("keep"):
             shutil.rmtree(home, ignore_errors=True)
+    # 표식은 맨 끝(정리 뒤) — 판정기 PR1은 "표식 = 마지막 줄"을 본다
+    if result[0] == "setup":
+        print("PLUG_REHEARSAL_DIFF setup %s" % result[1])
+        print("%s FAIL worlds_before=0 worlds_after=0 diffs=1" % MARK, flush=True)
+        return 1
+    return emit(result[1], result[2])
 
 
 def parse(argv):

@@ -102,16 +102,23 @@ func test_w1_full_autoplay(timeout: int = 600000) -> void:
 				continue
 			# 미션 마지막 스테이지: 주 행동(아이가 누를 가장 큰 단추)
 			assert_bool(s.save.get_progress_view().is_mission_completed(mission)).override_failure_message("%s not completed" % mission).is_true()
-			var act: StringName = await _d.finish_reward()
+			# (P5-T — G-3 리허설에서 드러남) 이 스테이지 성공이 연 섬 = 그 평가의 보상 기록(RewardGrant.unlocked.worlds). s10은 W2를 반드시 연다.
+			# 콘텐츠가 더해져 다른 스테이지가 섬을 열 수도 있다(예: 리허설 sky_garden — 해금 = W1 완료 → s12) — 그때도 같은 「새 섬으로」 길
+			var last_grant: RewardGrant = (_d.evaluated[_d.evaluated.size() - 1] as Array)[2]
+			var opened: Array = Array(last_grant.unlocked.get(&"worlds", [])) if last_grant != null else []
 			if sid == W2_UNLOCK_STAGE:
-				# s10 = 다음 섬 해금(GAME_DESIGN §7.1) → 「새 섬으로」 → 월드맵 · W2 카드 open + 「새 섬이 열렸어!」 (P4 변형 — 견본 W2)
+				assert_array(opened).override_failure_message("s10 must open W2: %s" % str(opened)).contains([String(W2)])
+			var act: StringName = await _d.finish_reward()
+			if not opened.is_empty():
+				# 다음 섬 해금(GAME_DESIGN §7.1) → 「새 섬으로」 → 월드맵 · 연 섬 카드 open + 「새 섬이 열렸어!」 (s10 = W2 — P4 변형이면 견본 W2)
 				assert_str(String(act)).override_failure_message(_why()).is_equal("new_world")
 				assert_bool(await _d.wait_top(&"world_map", "world map after new_world")).override_failure_message(_why()).is_true()
-				var w2c: WorldMapModel.Entry = _d.world_card(W2)
-				assert_object(w2c).override_failure_message("no W2 card on the world map").is_not_null()
-				assert_str(String(w2c.state)).is_equal("open")
-				assert_bool(w2c.is_new).override_failure_message("W2 card not marked new").is_true()
-				_d.note("world map after s10: W2 card state=%s new=%s · W1 state=%s" % [w2c.state, w2c.is_new, _d.world_card(W1).state])
+				for wid: Variant in opened:
+					var wc: WorldMapModel.Entry = _d.world_card(StringName(String(wid)))
+					assert_object(wc).override_failure_message("no %s card on the world map" % String(wid)).is_not_null()
+					assert_str(String(wc.state)).is_equal("open")
+					assert_bool(wc.is_new).override_failure_message("%s card not marked new" % String(wid)).is_true()
+					_d.note("world map after %s: %s card state=%s new=%s · W1 state=%s" % [sid, String(wid), wc.state, wc.is_new, _d.world_card(W1).state])
 				assert_bool(await _d.enter_world_from_map(W1)).override_failure_message(_why()).is_true()
 			else:
 				assert_str(String(act)).override_failure_message(_why()).is_equal("mission_end")
