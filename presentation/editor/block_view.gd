@@ -18,6 +18,10 @@ const PROGRAM_GRID := Color("#D6E4F5")      # §7.1 program.grid
 const WARN_YELLOW := Color("#FFD43B")       # §7.1 warn.yellow — 삽입 커서
 const GLOW_STAR := Color("#FFE066")         # §7.1 glow.star — 현재 블록 레일 점
 const RAIL := Color(0.1176, 0.1647, 0.2314, 0.35)     # 레일(ink 35%)
+## (P5-E2) 힌트 2단계 빛남 테두리(UI_UX_SPEC §6.10 "accent 테두리 3 px" — accent = brand.blue §7.1 강조·선택): 타일 사각형 **안쪽**에 그린다
+## (팔레트 스크롤이 자식을 잘라 바깥 테두리는 왼쪽이 잘린다 — 안쪽 흰 2 px 줄이 카테고리 색과 테두리를 가른다)
+const GLOW_WIDTH: float = 3.0
+const GLOW_GROW: float = 0.0
 
 # --- 모양별 기본(§5.1 표). 값 블록 유형 → 모양
 const TYPE_SHAPE: Dictionary = {
@@ -116,6 +120,7 @@ class Part:
 	var hover: bool = false
 	var dim: bool = false
 	var pressed_look: bool = false
+	var glow: bool = false              # (P5-E2) 힌트 2단계 팔레트 빛남 — accent(brand.blue) 3 px 테두리 + 안쪽 흰 줄(흐린 타일에도 보임, UI_UX_SPEC §6.10)
 
 	func _init(p_role: StringName = &"deco", p_style: StringName = &"plain") -> void:
 		role = p_role
@@ -227,6 +232,9 @@ class Part:
 			BlockView.outline(self, r, UiTokens.PAPER, 4.0)
 		if cursor_on:
 			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), WARN_YELLOW.darkened(0.15), 12.0, 3.0)
+		if glow:
+			BlockView.outline(self, r.grow(GLOW_GROW), UiTokens.BRAND_BLUE, GLOW_WIDTH)
+			BlockView.outline(self, r.grow(GLOW_GROW - GLOW_WIDTH), UiTokens.PAPER, 2.0)
 		if has_focus() and role != &"head" and role != &"palette":
 			BlockView.outline(self, r.grow(3.0), UiTokens.INK, 3.0)
 

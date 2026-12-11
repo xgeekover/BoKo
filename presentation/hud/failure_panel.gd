@@ -7,19 +7,34 @@ extends PanelContainer
 ## 색은 테두리(oops.orange)뿐, 바탕은 밝게(빨강 0 — UX-R22). 버튼 줄은 넘치면 다음 줄로(HFlow — en·xx·큰 글자에서도 BoardFrame 밖으로 안 나감).
 ## 높이가 모자라면(작은 BoardFrame · 큰 글자 · 긴 문장 — Queen D-059 ②) 머리말과 버튼 줄은 늘 보이고 가운데 문장 몸통만 세로로 넘긴다
 ## (ScrollContainer — 키보드 포커스로 닿음, 새 실패마다 맨 위로). 오버레이는 content_height()로 다 보일 높이를 묻고 줄 수 있는 만큼 준다.
+## (P5-E2 — 함께 풀기 UI_UX_SPEC §6.10) 몸통 **맨 위 줄** = 함께 풀기 줄(TogetherRow: NPC 얼굴(몸 색 원) + 이름 + 한 줄):
+##   · show_together(&"offer") = 권유 core.ui.banner.together_offer + 단추 「같이 풀기」·「혼자 할래」(단추 줄 맨 앞 — 늘 보임). 권유 중에는 💡(같은 일 —
+##     다음 힌트 열기)를 숨겨 단추를 겹쳐 두지 않는다. §6.8 같은 실패 반복 줄(core.ui.fail.repeat)과 겹치면 한 줄로 합친다(반복 줄 대신 권유 줄).
+##   · show_together(&"last") = 마지막 힌트까지 봤음 core.ui.banner.together_last + ▶| 한 단계씩 강조(보이고 고른 모양).
+##   · set_together_active(true)(아이가 「같이 풀기」를 고른 뒤 그 세션) = 💡 단추 글 → 「다음 힌트」(core.ui.together.next_hint — 같은 동작).
+##   줄 상태는 실패마다 처음으로(show_explanation) — 오버레이가 그 실패 뒤에 다시 부른다. 정답·실패 횟수 숫자는 어디에도 없다(D-026 · F10).
 
 signal content_resized()
 
 signal hint_requested()
 signal try_step_requested()
 signal folded()
+signal together_accepted()
+signal together_declined()
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const FACE_PX: Dictionary = {"regular": 96, "compact": 72}
+const NPC_PX: Dictionary = {"regular": 48, "compact": 40}
+const HINT_KEY: String = "core.ui.fail.show_hint"
+const NEXT_HINT_KEY: String = "core.ui.together.next_hint"
+const OFFER_KEY: String = "core.ui.banner.together_offer"
+const LAST_KEY: String = "core.ui.banner.together_last"
 
 var hint_button: Button = null
 var step_button: Button = null
 var fold_button: Button = null
+var accept_button: Button = null      # (P5-E2) 「🤝 같이 풀기」
+var decline_button: Button = null     # (P5-E2) 「혼자 할래」
 
 var _face: TextureRect = null
 var _cheer: LocText = null
@@ -34,6 +49,13 @@ var _scroll: ScrollContainer = null
 var _body: VBoxContainer = null
 var _buttons: HFlowContainer = null
 var _repeat_count: int = 1
+var _together_row: HBoxContainer = null
+var _together_face: HintCard.NpcBadge = null
+var _together_name: LocText = null
+var _together_line: LocText = null
+var _together_state: StringName = &""     # "" · offer · last — 이 실패의 함께 풀기 줄
+var _together_active: bool = false        # 아이가 「같이 풀기」를 고름(그 세션) — 💡 = 「다음 힌트」
+var _mode: String = "regular"
 
 
 func _init() -> void:
@@ -74,6 +96,23 @@ func _init() -> void:
 	_body.minimum_size_changed.connect(content_resized.emit)
 	_scroll.add_child(_body)
 	col = _body
+	_together_row = HBoxContainer.new()
+	_together_row.name = "TogetherRow"
+	_together_row.add_theme_constant_override("separation", UiTokens.GAP_S)
+	_together_row.visible = false
+	col.add_child(_together_row)
+	_together_face = HintCard.NpcBadge.new(float(NPC_PX["regular"]))
+	_together_face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_together_row.add_child(_together_face)
+	var tcol := VBoxContainer.new()
+	tcol.name = "TogetherText"
+	tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tcol.add_theme_constant_override("separation", 0)
+	_together_row.add_child(tcol)
+	_together_name = _wrap(UiBuild.loc_text("", {}, &"CaptionLabel"), "TogetherName")
+	tcol.add_child(_together_name)
+	_together_line = _wrap(UiBuild.loc_text("", {}, &"BodyLabel"), "TogetherLine")
+	tcol.add_child(_together_line)
 	_message = _wrap(UiBuild.loc_text("", {}, &"BodyLabel"), "Message")
 	col.add_child(_message)
 	_repeat = _wrap(UiBuild.loc_text("core.ui.fail.repeat", {}, &"BodyLabel"), "Repeat")
@@ -102,7 +141,16 @@ func _init() -> void:
 	buttons.alignment = FlowContainer.ALIGNMENT_END
 	_buttons = buttons
 	_col.add_child(buttons)
-	hint_button = _button("HintButton", "core.ui.fail.show_hint", "hint")
+	accept_button = _button("TogetherAccept", "core.ui.together.accept", "hint")
+	accept_button.theme_type_variation = &"SelectedButton"
+	accept_button.visible = false
+	accept_button.pressed.connect(together_accepted.emit)
+	buttons.add_child(accept_button)
+	decline_button = _button("TogetherDecline", "core.ui.together.decline", "check")
+	decline_button.visible = false
+	decline_button.pressed.connect(together_declined.emit)
+	buttons.add_child(decline_button)
+	hint_button = _button("HintButton", HINT_KEY, "hint")
 	hint_button.pressed.connect(hint_requested.emit)
 	buttons.add_child(hint_button)
 	step_button = _button("StepButton", "core.ui.fail.try_step", "step")
@@ -117,21 +165,79 @@ func _init() -> void:
 func show_explanation(e: FailureExplanation, repeat: int = 1, hint_preview_key: String = "") -> void:
 	_explanation = e
 	_repeat_count = maxi(1, repeat)
+	_together_state = &""                          # (P5-E2) 함께 풀기 줄은 실패마다 처음으로 — 오버레이가 이 실패 뒤에 다시 연다
 	_cheer.set_key(e.cheer_key if not e.cheer_key.is_empty() else "core.ui.status.failed", {})
 	_message.set_key(e.message_key, e.message_args)
 	_tip.set_key(e.tip_key, e.message_args)
-	var again: bool = _repeat_count >= 2
-	_message.visible = not again and not e.message_key.is_empty()
-	_tip_row.visible = not again and not e.tip_key.is_empty()
-	_repeat.visible = again
-	_preview.visible = _repeat_count >= 3 and not hint_preview_key.is_empty()
 	_preview.set_key(hint_preview_key, {})
-	hint_button.visible = int(e.suggest.get("hint_level", 0)) > 0 or again
-	step_button.visible = bool(e.suggest.get("try_step", false)) or again
-	for b: Button in [hint_button, step_button]:
-		b.theme_type_variation = &"SelectedButton" if again else &"SecondaryButton"
+	_apply()
 	_scroll.scroll_vertical = 0                    # 새 실패마다 맨 위부터
 	_scroll.focus_mode = Control.FOCUS_NONE        # 넘칠 때만 키보드로 닿게(content_fits)
+
+
+## 보이기 규칙 한 곳(같은 실패 반복 · 함께 풀기 줄 — P3-V 규칙 그대로 + P5-E2 줄)
+func _apply() -> void:
+	var e: FailureExplanation = _explanation
+	if e == null:
+		return
+	var again: bool = _repeat_count >= 2
+	var together: bool = _together_state != &""
+	_message.visible = not again and not e.message_key.is_empty()
+	_tip_row.visible = not again and not e.tip_key.is_empty()
+	_repeat.visible = again and not together       # 함께 풀기 줄과 겹치면 한 줄로(권유·마지막 줄이 그 자리 — §6.10)
+	_preview.visible = _repeat_count >= 3 and not _preview.get_key().is_empty()
+	_together_row.visible = together
+	accept_button.visible = _together_state == &"offer"
+	decline_button.visible = _together_state == &"offer"
+	var last: bool = _together_state == &"last"
+	hint_button.set_text(NEXT_HINT_KEY if _together_active else HINT_KEY)
+	hint_button.visible = (int(e.suggest.get("hint_level", 0)) > 0 or (again and not _together_active)) and _together_state != &"offer" and not last
+	step_button.visible = bool(e.suggest.get("try_step", false)) or again or last
+	for b: Button in [hint_button, step_button]:
+		b.theme_type_variation = &"SelectedButton" if again else &"SecondaryButton"
+	if last:
+		step_button.theme_type_variation = &"SelectedButton"   # 「힌트는 여기까지야. 한 단계씩 같이 볼까?」 + ▶| 강조
+
+
+## (P5-E2) 이 실패의 함께 풀기 줄: state = &"offer"(권유 + 「같이 풀기」·「혼자 할래」) | &"last"(마지막 힌트까지 봤음 + ▶| 강조) | &""(없음).
+## npc_name_key = 그 NPC 이름(모듈 키), body_color = 얼굴 원 색
+func show_together(state: StringName, npc_name_key: String = "", body_color: Color = Color.WHITE) -> void:
+	_together_state = state if state == &"offer" or state == &"last" else &""
+	_together_face.set_color(body_color)
+	_together_name.set_key(npc_name_key, {})
+	_together_line.set_key(OFFER_KEY if _together_state == &"offer" else (LAST_KEY if _together_state == &"last" else ""), {})
+	_apply()
+	_scroll.scroll_vertical = 0
+
+
+## (P5-E2) 아이가 「같이 풀기」를 고른 세션: 💡 단추 글 = 「다음 힌트」(같은 동작 — 다음 단계 열기). false = 원래 글
+func set_together_active(on: bool) -> void:
+	_together_active = on
+	if not on and _together_state == &"last":
+		_together_state = &""
+	_apply()
+
+
+## 지금 이 실패의 함께 풀기 줄 상태(&"" · &"offer" · &"last" — 그려지는 값의 근거)
+func get_together_state() -> StringName:
+	return _together_state
+
+
+func is_together_active() -> bool:
+	return _together_active
+
+
+## 함께 풀기 줄의 NPC 얼굴·이름·한 줄(시험·진단)
+func together_face() -> HintCard.NpcBadge:
+	return _together_face
+
+
+func together_name_label() -> LocText:
+	return _together_name
+
+
+func together_line_label() -> LocText:
+	return _together_line
 
 
 ## 다 보일 때의 높이(넘기지 않고) — width = 패널 너비. 안쪽 문장 줄바꿈은 지금 몸통 너비 기준(오버레이가 한 번 더 맞춘다)
@@ -150,13 +256,16 @@ func fixed_height() -> float:
 
 ## 몸통을 넘길 때도 남기는 높이 = 문장 한 줄(아이가 "무엇이 일어났나" 첫 줄은 넘기지 않고 본다 — P3-J N-J)
 func min_body_height() -> float:
+	if _together_row.visible:                      # (P5-E2) 맨 위 줄 = 함께 풀기 줄(NPC 얼굴 + 이름 + 한 줄) — 넘기지 않고 본다
+		return _together_row.get_combined_minimum_size().y + 4.0
 	var l: Label = _message if _message.visible else _repeat
 	return float(l.get_line_height()) + 4.0
 
 
-## 키보드 정지점(화면 루트 Tab 사슬 — B1): 넘친 몸통(넘칠 때만 초점을 받음 — R-β R18) → 힌트 → 한 단계씩 → 고쳐 볼게
+## 키보드 정지점(화면 루트 Tab 사슬 — B1): 넘친 몸통(넘칠 때만 초점을 받음 — R-β R18) → (P5-E2 권유 중) 같이 풀기 → 혼자 할래 → 힌트 →
+## 한 단계씩 → 고쳐 볼게(보이는 것 거르기는 화면 몫)
 func focus_order() -> Array[Control]:
-	return [_scroll, hint_button, step_button, fold_button]
+	return [_scroll, accept_button, decline_button, hint_button, step_button, fold_button]
 
 
 ## 넘기는 몸통(시험·진단)
@@ -192,8 +301,11 @@ func is_hint_preview_shown() -> bool:
 
 
 func set_layout_mode(mode: String) -> void:
-	var px: float = float(FACE_PX["compact" if mode == "compact" else "regular"])
+	_mode = "compact" if mode == "compact" else "regular"
+	var px: float = float(FACE_PX[_mode])
 	_face.custom_minimum_size = Vector2(px, px)
+	var npx: float = float(NPC_PX[_mode])
+	_together_face.custom_minimum_size = Vector2(npx, npx)
 
 
 func _wrap(l: LocText, node_name: String) -> LocText:

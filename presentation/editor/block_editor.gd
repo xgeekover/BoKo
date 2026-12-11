@@ -33,6 +33,8 @@ signal clear_requested()
 ## (P4-R) 편집기 소리 신호(GAME_DESIGN §10.2 — 화면의 EditorSfx가 소리 키로 바꾼다): pick 집기 · snap 끼움(탭 추가 포함) · reject 놓을 수 없음·한도 ·
 ## delete 빼기 · param 숫자 바꾸기 · undo 되돌리기·다시하기. 시각 반응이 언제나 함께 있다(소리 없이도 안다 — REQ-UI-806)
 signal sfx_cue(kind: StringName)
+## (P5-E2 — ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.10 3단계) 차례인 유령 하나가 실제 블록으로 들어감(팔레트 탭 추가와 같은 Insert 1회 — ↶ 한 번에 되돌림)
+signal ghost_placed(index: int)
 
 const REGULAR_MIN := Vector2(1760.0, 900.0)
 const FLY_SEC: float = 0.25          # 탭 추가 — 팔레트에서 커서 자리까지 날아감(§5.2)
@@ -104,6 +106,10 @@ var _run_unit_shown: String = ""
 var _run_loops: Dictionary = {}           # 반복 node_id → [보인 번째, 전체(−1 = 모름)]
 var _run_branches: Dictionary = {}        # 판단 node_id → bool(마지막 판정)
 var _run_dirty: bool = false
+# (P5-E2) 힌트 3단계 유령 블록(show_ghosts) — 유령마다 넣은 블록 node_id("" = 아직). ↶로 그 블록이 프로그램에서 사라지면 다시 "" → 차례로 돌아온다
+var _ghosts: Array[Dictionary] = []
+var _ghost_nodes: PackedStringArray = PackedStringArray()
+var _ghost_memory: Array = []              # [유령 목록, 넣은 node_id] — 띠를 닫았다 같은 목록으로 다시 열 때 잇는다(bind에서 지움)
 
 
 ## 끄는 동안 자리 미리 보기(§5.2 "카테고리 색 50 % 점선 윤곽 + 레일 점") · 놓을 수 없는 자리(주황 + 이유 꼬리표)
@@ -146,6 +152,7 @@ func _init() -> void:
 	program_area.header_action.connect(_on_header_action)
 	program_area.variable_pressed.connect(_on_variable_pressed)
 	program_area.get_scroll().get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	program_area.ghost_strip.ghost_pressed.connect(_on_ghost_pressed)
 	_columns.add_child(program_area)
 	palette_view = PaletteView.new()
 	palette_view.handler = _on_part_input
@@ -217,6 +224,10 @@ func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, 
 	_selected_id = ""
 	_highlight_id = ""
 	_run_counts = {}
+	_ghosts.clear()                                   # (P5-E2) 다른 프로그램·스테이지 — 유령 띠 없음
+	_ghost_nodes = PackedStringArray()
+	_ghost_memory = []
+	program_area.ghost_strip.build([] as Array[Dictionary], null)
 	if _program != null:
 		_program.set_edit_context(registry, palette, limits)
 		_program.set_read_only(_locked)
@@ -391,6 +402,7 @@ func set_reduce_motion(on: bool) -> void:
 	program_area.cursor.reduce_motion = on
 	program_area.counter.reduce_motion = on
 	popover.reduce_motion = on
+	palette_view.reduce_motion = on                   # (P5-E2) 힌트 빛남 통통 끄기 — 테두리만
 
 
 func get_program() -> ProgramModel:
@@ -491,6 +503,112 @@ func block_count() -> int:
 
 
 # =====================================================================================================================
+# (P5-E2) 힌트 3단계 유령 블록 — ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.10 "2·3단계 보조 표시 계약"
+# =====================================================================================================================
+
+## "따라 넣기" 띠: ghosts = [{block_id, params, depth}](기준 해답 main 앞 n개 — 전위 순서, GhostStrip.prefix_of). 빈 목록 = 띠 없음.
+## 같은 목록을 다시 받으면(💡로 같은 단계를 다시 엶) 넣은 표시는 지금 프로그램에 그 블록이 남아 있는 것만 이어진다
+func show_ghosts(ghosts: Array[Dictionary]) -> void:
+	if not _ghosts.is_empty():
+		_ghost_memory = [_ghosts.duplicate(true), _ghost_nodes.duplicate()]
+	var kept: PackedStringArray = PackedStringArray()
+	if not ghosts.is_empty() and _ghost_memory.size() == 2 and ghosts == (_ghost_memory[0] as Array):
+		kept = _ghost_memory[1] as PackedStringArray
+	_ghosts = ghosts.duplicate(true)
+	_ghost_nodes = PackedStringArray()
+	_ghost_nodes.resize(_ghosts.size())
+	for i: int in range(mini(kept.size(), _ghost_nodes.size())):
+		_ghost_nodes[i] = kept[i]
+	_build_ghost_strip()
+
+
+## 띠를 닫는다(힌트 카드를 닫음 · 다른 단계 — 넣은 표시는 기억해 두었다가 같은 유령 목록이 다시 오면 잇는다)
+func clear_ghosts() -> void:
+	show_ghosts([] as Array[Dictionary])
+
+
+## 유령 띠(조회 — 시험·코치 마크·화면 Tab 사슬)
+func ghost_strip() -> Control:
+	return program_area.ghost_strip
+
+
+## 지금 받은 유령 목록(사본 — 시험·진단)
+func ghosts() -> Array[Dictionary]:
+	return _ghosts.duplicate(true)
+
+
+## 차례인 유령 번호(−1 = 없음·모두 넣음)
+func ghost_turn() -> int:
+	return program_area.ghost_strip.turn() if not _ghosts.is_empty() else -1
+
+
+## i번째 유령으로 넣은 블록의 node_id("" = 아직 — 시험·진단)
+func ghost_node_id(i: int) -> String:
+	return _ghost_nodes[i] if i >= 0 and i < _ghost_nodes.size() else ""
+
+
+func _build_ghost_strip() -> void:
+	var gctx := BlockView.Ctx.new()
+	gctx.registry = _registry
+	gctx.program = _program
+	gctx.palette = _palette
+	gctx.m = _m
+	gctx.interactive = false
+	program_area.ghost_strip.build(_ghosts, gctx)
+	_sync_ghosts()
+
+
+## 넣은 유령의 블록이 아직 프로그램에 있나(↶·빼기로 사라지면 그 유령이 다시 차례 후보) → 띠 표시
+func _sync_ghosts() -> void:
+	if _ghosts.is_empty():
+		return
+	var done: Array[bool] = []
+	for i: int in range(_ghosts.size()):
+		var id: String = _ghost_nodes[i] if i < _ghost_nodes.size() else ""
+		if not id.is_empty() and (_program == null or _program.find_node(id) == null):
+			_ghost_nodes[i] = ""
+			id = ""
+		done.append(not id.is_empty())
+	program_area.ghost_strip.set_done(done)
+
+
+## 유령 누름(띠 → 다음 틀): 그 블록의 팔레트 항목으로 **팔레트 탭 추가와 같은 길**(_tap_add — 잠금·한도·block_limits·삽입 커서 자리·거절 말풍선이
+## 모두 같다) + 파라미터 = 해답 값. 넣었으면 ✓ 표시·다음 유령이 차례 · ghost_placed. 거절이면 유령은 그대로
+func _on_ghost_pressed(index: int) -> void:
+	if index < 0 or index >= _ghosts.size() or index != ghost_turn() or _program == null:
+		return
+	var g: Dictionary = _ghosts[index]
+	var from: Control = program_area.ghost_strip.slot(index)
+	var item: PaletteItem = _palette_item_for(g)
+	if item == null:
+		_refuse("core.editor.ghost.unavailable", _rect_of(from) if from != null else Rect2(), &"")
+		return
+	var params: Variant = g.get("params", {})
+	var nid: String = _tap_add(item, from, params as Dictionary if params is Dictionary else {})
+	if nid.is_empty():
+		return
+	_ghost_nodes[index] = nid
+	_sync_ghosts()
+	ghost_placed.emit(index)
+
+
+## 유령 블록의 팔레트 항목: 같은 block_id(함수 부르기는 같은 function_id 먼저) — 켜진 것 우선(꺼졌으면 그 항목 — 거절 이유 말풍선이 같게)
+func _palette_item_for(g: Dictionary) -> PaletteItem:
+	var bid := StringName(String(g.get("block_id", "")))
+	var params: Variant = g.get("params", {})
+	var fid: String = str((params as Dictionary).get("function_id", "")) if params is Dictionary else ""
+	var any: PaletteItem = null
+	for it: PaletteItem in _items:
+		if it.block_id != bid:
+			continue
+		if not fid.is_empty() and str(it.preset_params.get("function_id", "")) == fid:
+			return it
+		if any == null or (not any.enabled and it.enabled):
+			any = it
+	return any
+
+
+# =====================================================================================================================
 # 다시 만들기
 # =====================================================================================================================
 
@@ -505,6 +623,8 @@ func _on_resized() -> void:
 		_m = BlockView.Metrics.of(compact)
 		program_area.set_metrics(_m)
 		_rebuild()
+		if not _ghosts.is_empty():
+			_build_ghost_strip()                         # (P5-E2) 유령 머리도 새 크기로
 	_cursor_dirty = 2
 
 
@@ -538,6 +658,7 @@ func _rebuild() -> void:
 	_run_unit_shown = ""
 	_apply_run_progress()
 	_update_toolbar()
+	_sync_ghosts()                                    # (P5-E2) ↶·빼기로 사라진 유령 블록 → 그 유령이 다시 차례 후보
 	_cursor_dirty = 3
 	_badge_gap_view = null
 	_place_step_badge.call_deferred()                 # 다시 만든 머리 자리에(배치가 끝난 뒤)
@@ -849,8 +970,9 @@ func _select(node_id: String) -> void:
 # (b) 눌러서 넣기 — 삽입 커서 자리(ED-CUR3) · 같은 insert_node 연산
 # =====================================================================================================================
 
-## 돌려주는 값 = 넣은 문장 블록의 node_id(못 넣었거나 함수 정의면 "")
-func _tap_add(item: PaletteItem, from: Control) -> String:
+## 돌려주는 값 = 넣은 문장 블록의 node_id(못 넣었거나 함수 정의면 "").
+## (P5-E2) params = 덮어쓸 리터럴 파라미터(유령 = 해답 값 — 팔레트 항목 preset_params 위에). 나머지는 탭 추가와 한 글자도 다르지 않다
+func _tap_add(item: PaletteItem, from: Control, params: Dictionary = {}) -> String:
 	if item == null or _program == null:
 		return ""
 	if _locked:
@@ -869,7 +991,10 @@ func _tap_add(item: PaletteItem, from: Control) -> String:
 		_refuse("core.editor.tap.need_slot", _rect_of(from), &"")
 		return ""
 	var from_rect: Rect2 = _rect_of(from)
-	var r2: Result = _program.apply(EditOp.insert_node(_template(item), at))
+	var template: Dictionary = _template(item)
+	for k: Variant in params.keys():
+		(template["params"] as Dictionary)[String(k)] = params[k]
+	var r2: Result = _program.apply(EditOp.insert_node(template, at))
 	if not r2.ok:
 		_refuse_code(r2.error.code, from_rect)
 		return ""

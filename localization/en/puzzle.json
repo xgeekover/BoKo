@@ -69,6 +69,11 @@
     "core.ui.hint.title": "Hint {n} of {max}",
     "core.ui.hint.more": "Bigger hint",
     "core.ui.success.header": "You did it!",
-    "core.ui.banner.explore": "You found a way! Now build it with blocks?"
+    "core.ui.banner.explore": "You found a way! Now build it with blocks?",
+    "core.ui.banner.together_offer": "Let's solve it together! One hint at a time.",
+    "core.ui.banner.together_last": "That's all my hints. Shall we go step by step?",
+    "core.ui.together.accept": "Together",
+    "core.ui.together.decline": "On my own",
+    "core.ui.together.next_hint": "Next hint"
   }
 }

@@ -3,6 +3,8 @@ extends PanelContainer
 ## 힌트 카드(UI_UX_SPEC §6.10 · WF-08 §1 — P3-V): BoardFrame 안 왼쪽 위(코딩 영역을 가리지 않음), R 520 × 최대 240 / C 400 × 최대 200.
 ## 안내 캐릭터 얼굴 + "힌트 {n} / {max}" + 단계 점 ●●○(모양으로 구분) + 문장(≤ 50자, 스테이지 hint.<n>) + [더 큰 힌트 ▶](앞 단계를 본 뒤 다음 단계 —
 ## 마지막 단계에서 사라짐, REQ-PROG-903) + [✕ 닫기](아이콘만 허용 §1.5 — 툴팁·레이블 키). 별·보상 문구 없음(§6.10 셋째 줄).
+## (P5-E2 — 함께 풀기 §6.10) set_presenter(npc_name_key, body_color): 머리의 안내 얼굴 대신 **그 NPC의 얼굴(몸 색 원 — NpcBadge) + 이름**(모듈
+##   name_key — 색만으로 알리지 않게 이름 글이 함께). 빈 키 = 기본 안내 얼굴. 문장은 그 단계 hint.<n> 그대로(새 문장 없음).
 
 signal more_requested()
 signal closed()
@@ -14,12 +16,49 @@ var more_button: Button = null
 var close_button: Button = null
 
 var _face: TextureRect = null
+var _badge: NpcBadge = null
+var _npc_name: LocText = null
 var _title: LocText = null
 var _text: LocText = null
 var _dots: Control = null
 var _level: int = 0
 var _max: int = 0
 var _mode: String = "regular"
+var _presenter_key: String = ""
+
+
+## NPC 얼굴(함께 풀기 — 힌트 카드 머리 · 실패 패널 권유 줄 · 🤝 칩): 몸 색 원 + ink 테두리 + 눈·웃는 입(독자 모양 — 모듈 그림 없이 Core가 그린다).
+## 색만으로 알리지 않는다 — 쓰는 곳마다 NPC 이름 글을 곁에 둔다(REQ-UI-801)
+class NpcBadge:
+	extends Control
+	var color: Color = Color.WHITE
+
+	func _init(px: float = 56.0) -> void:
+		name = "NpcFace"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(px, px)
+
+	func set_color(c: Color) -> void:
+		color = c
+		queue_redraw()
+
+	func _draw() -> void:
+		var r: float = minf(size.x, size.y) * 0.5 - 2.0
+		if r <= 2.0:
+			return
+		var c: Vector2 = size * 0.5
+		draw_circle(c, r, color)
+		draw_arc(c, r, 0.0, TAU, 40, UiTokens.INK, 3.0, true)
+		for sx: float in [-1.0, 1.0]:
+			draw_circle(c + Vector2(sx * r * 0.32, -r * 0.14), maxf(2.0, r * 0.11), UiTokens.INK)
+		draw_arc(c + Vector2(0.0, r * 0.06), r * 0.38, PI * 0.2, PI * 0.8, 14, UiTokens.INK, maxf(2.0, r * 0.08), true)
+
+
+## world.json appearance.body_color 글(#RRGGBB) → 색(없거나 틀리면 fallback)
+static func body_color_of(v: Variant, fallback: Color = UiTokens.PAPER_CREAM) -> Color:
+	if typeof(v) != TYPE_STRING or String(v).is_empty():
+		return fallback
+	return Color.from_string(String(v), fallback)
 
 
 func _init() -> void:
@@ -38,12 +77,26 @@ func _init() -> void:
 	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_face.custom_minimum_size = Vector2(64, 64)
 	head.add_child(_face)
+	_badge = NpcBadge.new(64.0)
+	_badge.visible = false
+	head.add_child(_badge)
+	var titles := VBoxContainer.new()
+	titles.name = "Titles"
+	titles.add_theme_constant_override("separation", 0)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_child(titles)
+	_npc_name = UiBuild.loc_text("", {}, &"HeadingLabel")
+	_npc_name.name = "NpcName"
+	_npc_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_npc_name.visible = false
+	titles.add_child(_npc_name)
 	_title = UiBuild.loc_text("core.ui.hint.title", {"n": 1, "max": 1}, &"HeadingLabel")
 	_title.name = "Title"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_child(_title)
+	titles.add_child(_title)
 	close_button = UiBuild.button("", &"IconButton")
 	close_button.name = "Close"
 	close_button.icon = load(ICON_DIR + "close.svg") as Texture2D
@@ -93,10 +146,37 @@ func get_level() -> int:
 	return _level
 
 
+## (P5-E2) 머리 = 그 NPC(얼굴 원 = 몸 색 + 이름). 빈 키 = 기본 안내 얼굴
+func set_presenter(npc_name_key: String, body_color: Color) -> void:
+	_presenter_key = npc_name_key
+	var npc: bool = not npc_name_key.is_empty()
+	_face.visible = not npc
+	_badge.visible = npc
+	_badge.set_color(body_color)
+	_npc_name.visible = npc
+	_npc_name.set_key(npc_name_key, {})
+
+
+## 지금 머리의 NPC 이름 키("" = 기본 안내 얼굴 — 시험·진단)
+func presenter_key() -> String:
+	return _presenter_key
+
+
+## 머리 NPC 얼굴(그려지는 색 — 시험·진단)
+func presenter_badge() -> NpcBadge:
+	return _badge
+
+
+## 머리 NPC 이름 글(시험·진단)
+func presenter_label() -> LocText:
+	return _npc_name
+
+
 func set_layout_mode(mode: String) -> void:
 	_mode = "compact" if mode == "compact" else "regular"
 	var px: float = 72.0 if _mode == "regular" else 56.0
 	_face.custom_minimum_size = Vector2(px, px)
+	_badge.custom_minimum_size = Vector2(px, px)
 
 
 func card_width() -> float:

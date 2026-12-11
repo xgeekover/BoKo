@@ -10,6 +10,12 @@ extends Control
 ## (P3-J 단계 6) 실패 패널 높이 = min(필요, 상한, 줄 수 있는 높이) — 상한 WF-08 Regular 200 · Compact 176(U-UX-19 — R-β B5), 머리말·단추 줄 +
 ##   문장 첫 줄이 상한보다 크면(Compact·큰 글자·xx) 그만큼(단추·첫 줄은 늘 보임 — D-059 ②) · 해 보기(둘러보기) 실패는 같은 실패 횟수에 넣지 않는다(R-α A5) ·
 ##   구름 박자 구슬·4상태 예고는 OverlayMarks(set_cloud_beads·set_tick — B7) · 키보드 정지점 순서 focus_order()(화면 루트 Tab 사슬 — B1).
+## (P5-E2 — 함께 풀기 UI_UX_SPEC §6.10 · ARCHITECTURE §7.2 P5 블록 — 스테이지 solve_together가 켜고 화면이 부른다):
+##   show_together_offer(이름 키, 몸 색) = 지금 실패 패널의 맨 위 줄에 그 NPC의 권유 + 「같이 풀기」·「혼자 할래」(권유는 그 실패 패널 안에만 — 카드를
+##   겹쳐 띄우지 않는다) → together_accepted / together_declined. 거절하면 왼쪽 위(힌트 카드 자리 — 카드가 닫혀 있을 때)에 작은 🤝 칩
+##   「같이 풀기」(그 NPC 얼굴)가 남아 언제든 다시(누름 = together_accepted). set_hint_presenter = 힌트 카드 머리 = 그 NPC. set_together_active =
+##   실패 패널 💡 → 「다음 힌트」. show_together_last = 마지막 힌트까지 봤음 줄 + ▶| 강조. 힌트를 **자동으로 열지 않는다**(여는 것은 화면 — 아이가
+##   누른 것에만).
 
 signal hint_requested()
 signal try_step_requested()
@@ -17,6 +23,8 @@ signal hint_more_requested()
 signal hint_closed()
 signal camera_top_toggled(on: bool)
 signal camera_rotate_requested(quarter_turns: int)
+signal together_accepted()
+signal together_declined()
 
 const MARGIN: Dictionary = {"regular": 16, "compact": 12}
 const BUTTON_PX: int = 64
@@ -38,6 +46,7 @@ var rhythm_chip: PanelContainer = null
 var camera_top_button: Button = null
 var camera_left_button: Button = null
 var camera_right_button: Button = null
+var together_chip: Button = null           # (P5-E2) 거절 뒤 🤝 「같이 풀기」 칩(그 NPC 얼굴 — 언제든 다시)
 
 var _mode: String = "regular"
 var _reduce_motion: bool = false
@@ -60,6 +69,10 @@ var _warning_anchor: Variant = null
 var _warning_tween: Tween = null
 var _actor_cell: Variant = null
 var _layout_queued: bool = false
+var _together_key: String = ""             # (P5-E2) 함께 풀기 NPC 이름 키 · 몸 색(권유·칩·마지막 줄이 같은 NPC)
+var _together_color: Color = Color.WHITE
+var _together_chip_on: bool = false        # 칩을 보일 차례(거절함 — 힌트 카드가 열려 있으면 잠깐 숨김)
+var _together_chip_face: HintCard.NpcBadge = null
 
 
 func _init() -> void:
@@ -156,6 +169,8 @@ func _init() -> void:
 	failure_panel.folded.connect(fold_failure)
 	failure_panel.minimum_size_changed.connect(_queue_layout)
 	failure_panel.content_resized.connect(_queue_layout)
+	failure_panel.together_accepted.connect(_on_together_accept)
+	failure_panel.together_declined.connect(decline_together)
 	add_child(failure_panel)
 	failure_chip = UiBuild.button("", &"SecondaryButton")
 	failure_chip.name = "FailureChip"
@@ -170,6 +185,18 @@ func _init() -> void:
 	hint_card.closed.connect(_on_hint_closed)
 	hint_card.minimum_size_changed.connect(_queue_layout)
 	add_child(hint_card)
+	together_chip = UiBuild.button("core.ui.together.accept", &"SecondaryButton")
+	together_chip.name = "TogetherChip"
+	together_chip.icon = load(ICON_DIR + "hint.svg") as Texture2D
+	together_chip.add_theme_constant_override("icon_max_width", 40)
+	together_chip.tooltip_text = "core.ui.together.accept"
+	together_chip.visible = false
+	together_chip.pressed.connect(_on_together_accept)
+	_together_chip_face = HintCard.NpcBadge.new(28.0)
+	_together_chip_face.position = Vector2(2.0, 2.0)          # 칩 왼쪽 위 모서리의 작은 얼굴(그 NPC 몸 색 — 💡 그림 위, 글은 가리지 않음)
+	_together_chip_face.size = Vector2(28.0, 28.0)
+	together_chip.add_child(_together_chip_face)
+	add_child(together_chip)
 	camera_top_button = _icon_button("CameraTop", "camera_top", "core.ui.camera.top")
 	camera_top_button.toggle_mode = true
 	camera_top_button.toggled.connect(camera_top_toggled.emit)
@@ -369,6 +396,80 @@ func hide_hint() -> void:
 	_layout()
 
 
+# ------------------------------------------------------------------ (P5-E2) 함께 풀기 — ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.10
+
+## 지금 실패 패널 맨 위 줄에 그 NPC의 권유(이름 · 몸 색 얼굴 · core.ui.banner.together_offer) + 「같이 풀기」·「혼자 할래」. 패널이 접혀 있으면 편다.
+## 한 세션에 한 번은 화면이 정한다(이 함수는 부르면 보인다)
+func show_together_offer(npc_name_key: String, body_color: Color) -> void:
+	_together_key = npc_name_key
+	_together_color = body_color
+	if failure_panel.get_explanation() == null:
+		return
+	failure_panel.show_together(&"offer", npc_name_key, body_color)
+	if not failure_panel.visible:
+		unfold_failure()
+	_together_chip_on = false
+	_layout()
+
+
+## 힌트 카드 머리 = 그 NPC(이름 · 몸 색 얼굴). 빈 키 = 기본 안내 얼굴
+func set_hint_presenter(npc_name_key: String, body_color: Color) -> void:
+	hint_card.set_presenter(npc_name_key, body_color)
+	_queue_layout()
+
+
+## 아이가 「같이 풀기」를 고른 세션: 실패 패널 💡 = 「다음 힌트」(같은 동작) · 🤝 칩 없음
+func set_together_active(on: bool) -> void:
+	failure_panel.set_together_active(on)
+	if on:
+		_together_chip_on = false
+	_layout()
+
+
+## 마지막 힌트까지 봤음: 지금 실패 패널 맨 위 줄에 core.ui.banner.together_last + ▶| 한 단계씩 강조(패널이 접혀 있으면 접힌 그대로 — 펴면 보인다)
+func show_together_last(npc_name_key: String, body_color: Color) -> void:
+	_together_key = npc_name_key
+	_together_color = body_color
+	if failure_panel.get_explanation() != null:
+		failure_panel.show_together(&"last", npc_name_key, body_color)
+	_layout()
+
+
+## 「혼자 할래」(단추 · Esc): 권유 줄을 닫고 🤝 칩을 남긴다(언제든 다시) → together_declined
+func decline_together() -> void:
+	if failure_panel.get_together_state() == &"offer":
+		failure_panel.show_together(&"")
+	_together_chip_on = true
+	_together_chip_face.set_color(_together_color)
+	_layout()
+	together_declined.emit()
+
+
+## 권유 줄이 보이는가(Esc = 혼자 할래 — 화면 handle_back)
+func is_together_offer_shown() -> bool:
+	return failure_panel.visible and failure_panel.get_together_state() == &"offer"
+
+
+## 스테이지를 열 때: 권유·칩·힌트 카드 머리·「다음 힌트」를 처음으로
+func reset_together() -> void:
+	_together_key = ""
+	_together_color = Color.WHITE
+	_together_chip_on = false
+	failure_panel.set_together_active(false)
+	if failure_panel.get_together_state() != &"":
+		failure_panel.show_together(&"")
+	hint_card.set_presenter("", Color.WHITE)
+	_layout()
+
+
+func _on_together_accept() -> void:
+	if failure_panel.get_together_state() == &"offer":
+		failure_panel.show_together(&"")
+	_together_chip_on = false
+	_layout()
+	together_accepted.emit()
+
+
 ## 같은 실패 3회째 패널에 미리 보일 힌트 1단계 문장 키(스테이지 hints[0].text_key — 없으면 빈 문자열)
 func set_hint_preview_key(key: String) -> void:
 	_hint_preview_key = key
@@ -413,6 +514,7 @@ func focus_order() -> Array[Control]:
 	var out: Array[Control] = [camera_top_button, camera_left_button, camera_right_button]
 	out.append_array(failure_panel.focus_order())
 	out.append(failure_chip)
+	out.append(together_chip)                   # (P5-E2) 🤝 칩(거절 뒤 — 힌트 카드가 닫혀 있을 때만 보임)
 	out.append_array(hint_card.focus_order())
 	return out
 
@@ -462,7 +564,7 @@ func layout_problems() -> PackedStringArray:
 	var me := Rect2(Vector2.ZERO, size).grow(0.5)
 	var shown: Array[Control] = []
 	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, banner, actor_chip, rhythm_chip,
-			camera_top_button, camera_left_button, camera_right_button]:
+			camera_top_button, camera_left_button, camera_right_button, together_chip]:
 		if c.visible:
 			shown.append(c)
 			var r := Rect2(c.position, c.size)
@@ -513,6 +615,12 @@ func _layout() -> void:
 		hint_card.position = Vector2(m, m)
 		hint_card.size = Vector2(hw, 0.0)
 		hint_card.size = Vector2(hw, minf(hint_card.get_combined_minimum_size().y, h - 2.0 * m))
+	# (P5-E2) 🤝 칩: 힌트 카드 자리(왼쪽 위) — 카드가 닫혀 있을 때만. 위 가장자리 실패 패널은 카메라 줄 아래라 겹치지 않는다
+	together_chip.visible = _together_chip_on and not hint_card.visible
+	if together_chip.visible:
+		var tw: float = minf(maxf(b * 2.0, together_chip.get_combined_minimum_size().x), w - 2.0 * m - cam_w)
+		together_chip.size = Vector2(tw, b)
+		together_chip.position = Vector2(m, m)
 	# 실패 패널: 위(카메라 줄 아래) 또는 아래 가장자리, 너비 = 사각형 − 2m
 	var bottom_used: float = h - m
 	var chips_hidden: bool = false

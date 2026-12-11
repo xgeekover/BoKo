@@ -54,6 +54,9 @@
     "core.editor.new_block.title": "New block!",
     "core.editor.new_block.ok": "Got it!",
     "core.editor.coach.next": "Next",
-    "core.editor.coach.step_first": "Each Step press moves Boko one step."
+    "core.editor.coach.step_first": "Each Step press moves Boko one step.",
+    "core.editor.ghost.title": "Follow along",
+    "core.editor.ghost.tip": "Tap the next block to add it.",
+    "core.editor.ghost.unavailable": "You can't add this block right now."
   }
 }

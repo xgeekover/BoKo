@@ -2,7 +2,7 @@ class_name ProgramAreaView
 extends Control
 ## 프로그램 영역 "내 코드"(P3-F — UI_UX_SPEC §4.3 ProgramArea · §5.1 레일·시작/끝 · §5.6 변수 띠 · §5.7 되돌리기 · §5.8 블록 수 칩 ·
 ## §6.6 잠금 표시 · §5.9 "● 기록하기"). 바탕 = program.bg + 점 격자(§7.1).
-## 머리줄: [블록 수 칩][기록하기 | 🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · 스크롤 내용:
+## 머리줄: [블록 수 칩][기록하기 | 🔒 실행 중][↶][↷] · (변수가 있는 스테이지) 변수 띠 · (P5-E2 — 힌트 3단계일 때만) "따라 넣기" 띠 · 스크롤 내용:
 ##   (P4-R — D-079 D-Q1) 머리줄은 영역 안쪽 폭을 넘지 않는다: 블록 수 칩에 폭 상한(fit_header)을 주고, 넘으면 칩이 🧩 + 숫자 꼴로 줄어든다.
 ##   "시작" 깃발 발판 → main 레일 → "끝" 구름 발판 → (함수가 있거나 만들 수 있으면) "내 함수" 구역 + functions 레일.
 ## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
@@ -29,6 +29,7 @@ var record_button: BlockView.Part = null
 var more_button: BlockView.Part = null     # ⋯(제목 줄 — 「모두 지우기」 메뉴)
 var lock_chip: Control = null
 var variables_band: HBoxContainer = null
+var ghost_strip: GhostStrip = null          # (P5-E2) 힌트 3단계 유령 블록 띠(UI_UX_SPEC §6.10 — BlockEditor.show_ghosts가 채운다)
 var _m: BlockView.Metrics = BlockView.Metrics.of(false)
 var _col: VBoxContainer = null
 var _scroll: ScrollContainer = null
@@ -125,6 +126,8 @@ func _init() -> void:
 	variables_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	variables_band.visible = false
 	_col.add_child(variables_band)
+	ghost_strip = GhostStrip.new()                 # (P5-E2) 힌트 3단계 "따라 넣기" 띠 — 스크롤 내용(아이 블록) 위, 평소 숨김
+	_col.add_child(ghost_strip)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Scroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
