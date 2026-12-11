@@ -216,10 +216,35 @@ func test_apply_cosmetics_attaches_to_sockets_and_recolors_body() -> void:
 			&"hat": {"kind": "procedural", "key": "core.mesh.hat_leaf", "color": "#5FBF4A"}})
 	assert_object(rig.get_cosmetic_node(&"accessory").get_parent()).is_same(rig.get_socket(&"hand_r"))
 	assert_object(rig.get_cosmetic_node(&"outfit")).is_null()
-	assert_object((rig.get_cosmetic_node(&"hat") as MeshInstance3D).material_override).is_not_null()
+	var tinted: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
+	assert_object(tinted.get_surface_override_material(0)).override_failure_message("hat colour not applied").is_not_null()   # (P5-I0 CR-WB1) 표면별 물들이기
+	assert_object(tinted.material_override).is_null()
 	assert_int(head.get_child_count()).is_equal(1)
 	assert_int(rig.get_socket(&"face").get_child_count()).is_equal(0)
 	assert_str(rig.get_body_color().to_html(false)).is_equal(LowPolyPalette.BOKO_BODY.to_html(false))
+	await _despawn(rig)
+
+
+## (P5-I0 — Queen D-098 CR-WB1) 꾸미기 색은 불투명 표면만 — 우주 헬멧(hat_bubble) 유리 구(두 번째 표면, 반투명 재질)는 색을 줘도 반투명 그대로.
+## 그려진 값 = 표면별 덮어쓰기 재질: 표면 0(몸) = 그 색 · 표면 1(유리) = 덮어쓰기 없음(메시 재질 = 투명도 켜짐) · material_override 없음
+func test_cosmetic_colour_keeps_glass_surfaces_transparent() -> void:
+	var rig: ProceduralRig = _spawn()
+	rig.apply_cosmetics({&"hat": {"kind": "procedural", "key": "core.mesh.hat_bubble", "color": "#E46F9C"}})
+	var mi: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
+	assert_int(mi.mesh.get_surface_count()).is_equal(2)
+	assert_object(mi.material_override).override_failure_message("whole-mesh override paints the glass").is_null()
+	var body: Material = mi.get_surface_override_material(0)
+	assert_object(body).override_failure_message("opaque surface not tinted").is_not_null()
+	assert_str((body as StandardMaterial3D).albedo_color.to_html(false)).is_equal(Color("#E46F9C").to_html(false))
+	assert_object(mi.get_surface_override_material(1)).override_failure_message("glass surface was tinted").is_null()
+	var glass: Material = mi.mesh.surface_get_material(1)
+	assert_bool(glass is BaseMaterial3D and (glass as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED) \
+			.override_failure_message("glass surface lost its transparency").is_true()
+	# 색 없음 = 덮어쓰기 없음(예전 그대로)
+	rig.apply_cosmetics({&"hat": {"kind": "procedural", "key": "core.mesh.hat_bubble", "color": null}})
+	var plain: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
+	assert_object(plain.get_surface_override_material(0)).is_null()
+	assert_object(plain.get_surface_override_material(1)).is_null()
 	await _despawn(rig)
 
 

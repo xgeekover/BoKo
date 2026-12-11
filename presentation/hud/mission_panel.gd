@@ -226,9 +226,7 @@ func _goals_row() -> Control:
 					continue
 				var type: StringName = StringName(String((g as Dictionary).get("type", "")))
 				types.append(String(type))
-				var key: String = String((g as Dictionary).get("label_key", ""))
-				if key.is_empty():
-					key = String(TopBar.GOAL_SUMMARY.get(type, ""))
+				var key: String = TopBar.summary_key_of(g as Dictionary)
 				row.add_child(_chip("Goal%d" % (types.size() - 1), ICON_UI + String(TopBar.GOAL_ICONS.get(type, "flag")) + ".svg", key))
 	_shown["goals"] = types
 	return row

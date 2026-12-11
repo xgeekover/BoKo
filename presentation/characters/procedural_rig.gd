@@ -184,7 +184,7 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 		mi.name = "Cosmetic_%s" % slot
 		mi.mesh = mesh
 		if not v.is_empty() and v.get("color", null) != null:
-			mi.material_override = LowPolyPalette.make_vertex_material(LowPolyPalette.to_color(v.get("color", null), Color.WHITE))
+			_tint_opaque_surfaces(mi, LowPolyPalette.make_vertex_material(LowPolyPalette.to_color(v.get("color", null), Color.WHITE)))
 		parent.add_child(mi)
 		_cosmetic_nodes[slot] = mi
 
@@ -192,6 +192,18 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 func get_socket(socket: StringName) -> Node3D:
 	_ensure_built()
 	return _sockets.get(socket, null)
+
+
+## (P5-I0 — Queen D-098 CR-WB1) 꾸미기 색 = **불투명 표면만** 물들인다(표면별 덮어쓰기). 반투명 표면(우주 헬멧 유리 구 — ProceduralAssetLibrary
+## _add_glass_surface, 재질 투명도 켜짐)은 제 재질 그대로 — 예전 material_override는 모든 표면을 덮어 유리가 불투명해졌다
+static func _tint_opaque_surfaces(mi: MeshInstance3D, tint: Material) -> void:
+	if mi.mesh == null:
+		return
+	for s: int in range(mi.mesh.get_surface_count()):
+		var own: Material = mi.mesh.surface_get_material(s)
+		if own is BaseMaterial3D and (own as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		mi.set_surface_override_material(s, tint)
 
 
 # ================================================================ 보조 공개(계약 밖 — 소비 코드는 쓰지 않는다. 테스트·디버그 미리보기용)

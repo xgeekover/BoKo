@@ -3,6 +3,7 @@ extends RefCounted
 ## 절차 로우폴리 색 팔레트 — 월드 `theme.palette` 6색(DATA_MODEL §8.2.1: sky_top·sky_bottom·tile_top·tile_side·accent·fog)과
 ## 거기서 계산한 소품 색(나무잎·줄기·바위·꽃 …). 보코 색은 모든 월드 공통(GAME_DESIGN §9.2 마지막 줄)이라 상수.
 ## 재질은 셰이더 없이 StandardMaterial3D 하나를 공유한다(정점 색 = 알베도, 텍스처 없음 — PERFORMANCE_PLAN TX-1·MM-6).
+## 예외 하나(PERFORMANCE_PLAN v0.5.5 — Queen D-098): 안개를 켠 퍼즐 보드의 안개 재질(BoardFog — Core 셰이더, 그 보드에만).
 ## 색 값은 Compatibility 렌더러에서 맞춘다(GAME_DESIGN §9.3) — 보정은 팔레트 값 자체로, 후처리 없음.
 
 const ROLES: Array[StringName] = [&"sky_top", &"sky_bottom", &"tile_top", &"tile_side", &"accent", &"fog"]

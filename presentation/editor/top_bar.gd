@@ -53,7 +53,7 @@ var _title: Label = null
 var _briefing: Label = null
 var _chips_box: Control = null
 var _chips: Array[Button] = []
-var _goals: Array[Dictionary] = []         # {type, current, required}
+var _goals: Array[Dictionary] = []         # {type, current, required, label_key}
 var _layout_ok: bool = true
 var _popover_text: Label = null
 
@@ -464,4 +464,13 @@ func _render_chip(i: int) -> void:
 	var type: StringName = StringName(String(goal.get("type", "")))
 	c.icon = _icon(String(GOAL_ICONS.get(type, "flag")))
 	c.text = tr("core.ui.goal.progress").format({"current": int(goal.get("current", 0)), "required": int(goal.get("required", 1))})
-	c.tooltip_text = String(GOAL_SUMMARY.get(type, ""))
+	c.tooltip_text = summary_key_of(goal)
+
+
+## 목표 칩 요약 문장 키(DATA_MODEL §7.5 공통 선택 필드): 목표 label_key가 있으면 그것(모듈 문장 — Q-P5-9), 없으면 core.goal.<type>.summary.
+## 미션 패널 목표 칩(MissionPanel._goals_row)과 같은 규칙(P5-I0 — CR-C2-2·C3-1·C4-1)
+static func summary_key_of(goal: Dictionary) -> String:
+	var lk: Variant = goal.get("label_key", null)
+	if lk is String and not (lk as String).is_empty():
+		return lk as String
+	return String(GOAL_SUMMARY.get(StringName(String(goal.get("type", ""))), ""))

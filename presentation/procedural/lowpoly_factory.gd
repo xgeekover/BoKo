@@ -108,7 +108,7 @@ static func windmill_tower(p: LowPolyPalette) -> LowPolyMeshBuilder:
 	b.add_cylinder(0.07, 0.06, 0.8, 6, Vector3.ZERO, false, true)
 	b.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), head_c + Vector3(0.0, 0.1, -WINDMILL_HEAD_FRONT_Z + 0.95))
 	b.color = p.accent
-	_slab(b, PackedVector2Array([Vector2(-0.4, -0.35), Vector2(0.45, -0.08), Vector2(0.45, 0.08), Vector2(-0.4, 0.45)]), 0.05)
+	LowPolyCosmetics.slab(b, PackedVector2Array([Vector2(-0.4, -0.35), Vector2(0.45, -0.08), Vector2(0.45, 0.08), Vector2(-0.4, 0.45)]), 0.05)
 	# 회전축 꼭지(머리 앞 → 날개 자리 지나 앞으로)
 	b.color = p.tile_side.darkened(0.15)
 	var shaft_from: float = WINDMILL_HEAD_FRONT_Z + 0.02
@@ -128,7 +128,7 @@ static func windmill_blades(p: LowPolyPalette) -> LowPolyMeshBuilder:
 		b.color = colors[k]
 		# 날개 하나: 뿌리(축 가까이 좁게) → 끝(넓게, 한쪽으로 휜 종이 끝) — 반지름 방향 = +Y, 날개 면을 22° 비틀어 바람을 받는 모양
 		b.transform = Transform3D(Basis(Vector3.FORWARD, TAU * float(k) / 4.0) * Basis(Vector3.UP, deg_to_rad(22.0)), Vector3.ZERO)
-		_slab(b, PackedVector2Array([Vector2(-0.07, 0.2), Vector2(0.09, 0.2), Vector2(0.42, WINDMILL_BLADE_RADIUS - 0.25),
+		LowPolyCosmetics.slab(b, PackedVector2Array([Vector2(-0.07, 0.2), Vector2(0.09, 0.2), Vector2(0.42, WINDMILL_BLADE_RADIUS - 0.25),
 				Vector2(0.12, WINDMILL_BLADE_RADIUS), Vector2(-0.3, WINDMILL_BLADE_RADIUS - 0.1)]), 0.05)
 	b.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.0, 0.08))
 	b.color = BRASS
@@ -169,7 +169,7 @@ static func hall(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	b.color = BRASS
 	for i2: int in range(1, 4):
 		var a2: float = PI * float(i2) / 4.0
-		_rod(b, Vector3(0.0, HALL_WALL_TOP + 0.02, gable_z - 0.02),
+		LowPolyCosmetics.rod(b, Vector3(0.0, HALL_WALL_TOP + 0.02, gable_z - 0.02),
 				Vector3(cos(a2) * win_r, HALL_WALL_TOP + 0.02 + sin(a2) * win_r, gable_z - 0.02), 0.06)
 	b.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, HALL_WALL_TOP + 0.02, gable_z - 0.03))
 	b.add_torus(win_r, 0.06, 8, 4, Vector3.ZERO, PI)
@@ -251,7 +251,7 @@ static func lamp(p: LowPolyPalette, shape: int = 0) -> LowPolyMeshBuilder:
 			# 꽃잎: 목에서 바깥 위로 45° 열린 판(놋쇠)
 			b.transform = Transform3D(Basis(Vector3.UP, TAU * float(k) / 3.0) * Basis(Vector3.RIGHT, deg_to_rad(-48.0)),
 					Vector3(0.0, neck, 0.0))
-			_slab(b, PackedVector2Array([Vector2(-0.06, 0.02), Vector2(0.06, 0.02), Vector2(0.16, 0.26), Vector2(0.0, 0.36),
+			LowPolyCosmetics.slab(b, PackedVector2Array([Vector2(-0.06, 0.02), Vector2(0.06, 0.02), Vector2(0.16, 0.26), Vector2(0.0, 0.36),
 					Vector2(-0.16, 0.26)]), 0.03)
 		b.transform = Transform3D.IDENTITY
 	else:
@@ -421,7 +421,7 @@ static func charger(p: LowPolyPalette, shape: int = 0) -> LowPolyMeshBuilder:
 		pts = [Vector3(0.13, 0.18, col_z), Vector3(0.3, 0.13, 0.15), Vector3(0.36, 0.13, -0.25), plug_at + Vector3(0.0, 0.0, 0.08)]
 	b.color = cable
 	for i: int in range(pts.size() - 1):
-		_rod(b, pts[i], pts[i + 1], 0.05)
+		LowPolyCosmetics.rod(b, pts[i], pts[i + 1], 0.05)
 	b.color = p.accent
 	if on:
 		b.add_box(Vector3(0.14, 0.14, 0.18), plug_at)
@@ -509,38 +509,7 @@ static func bubble_vent(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilde
 
 
 # ------------------------------------------------------------------------------------------------ 도우미
-## 볼록 다각형 판(x-y 평면 점 — 반시계)을 z 두께로: 앞(−Z)·뒤(+Z) 면 + 옆 띠. 현재 변환·색 적용
-static func _slab(b: LowPolyMeshBuilder, pts: PackedVector2Array, thickness: float) -> void:
-	var h: float = thickness * 0.5
-	var front := PackedVector3Array()
-	var back := PackedVector3Array()
-	for q: Vector2 in pts:
-		front.append(Vector3(q.x, q.y, -h))
-		back.append(Vector3(q.x, q.y, h))
-	b.add_fan_facing(front, Vector3.FORWARD)
-	b.add_fan_facing(back, Vector3.BACK)
-	for i: int in range(pts.size()):
-		var j: int = (i + 1) % pts.size()
-		var e: Vector2 = pts[j] - pts[i]
-		b.add_quad_facing([front[i], front[j], back[j], back[i]], Vector3(e.y, -e.x, 0.0))
-
-
-## a → c를 잇는 네모 막대(굵기 thick) — 줄·살. 현재 변환 위에 얹는다
-static func _rod(b: LowPolyMeshBuilder, a: Vector3, c: Vector3, thick: float) -> void:
-	var d: Vector3 = c - a
-	var length: float = d.length()
-	if length < 0.0001:
-		return
-	var z: Vector3 = d / length
-	var up: Vector3 = Vector3.UP if absf(z.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-	var x: Vector3 = up.cross(z).normalized()
-	var y: Vector3 = z.cross(x)
-	var prev: Transform3D = b.transform
-	b.transform = prev * Transform3D(Basis(x, y, z), (a + c) * 0.5)
-	b.add_box(Vector3(thick, thick, length))
-	b.transform = prev
-
-
+## (P5-I0 CR-WB2) 판(slab)·막대(rod)는 LowPolyCosmetics의 공유 부품 도우미를 쓴다(같은 동작 — 중복 없앰)
 ## x-y 평면 원(정 n각형) 꼭짓점 — z 고정
 static func _ring_xy(radius: float, n: int, z: float, center: Vector2 = Vector2.ZERO) -> PackedVector3Array:
 	var out := PackedVector3Array()

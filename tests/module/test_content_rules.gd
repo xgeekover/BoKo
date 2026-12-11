@@ -101,18 +101,23 @@ func test_intro_stage_has_block_slack() -> void:
 
 
 ## @test-id CT-T05
+## (P5-I0 — Queen D-098 CR-C4-2) "새 블록" = GAME_DESIGN §5.1 원칙 1 그대로: 블록 수에 안 세는 숫자 칩(`counts_as_block = false` —
+## Core 블록 표 blocks.json, 지금 `value_number` 하나 — CE BD-3·BD-6)은 새 블록으로 세지 않는다. 표에서 읽어 고정 목록을 두지 않는다
 func test_new_blocks_per_stage() -> void:
 	var known: Dictionary = {}                     # 앞 월드·앞 스테이지 팔레트에 나온 블록(map.order 순)
 	var introduced: int = 0
 	var bad: Array[String] = []
 	var ruled: Array[String] = _ruled_modules()
+	var chips: Dictionary = _non_counting_blocks()
+	assert_bool(chips.has("value_number")).override_failure_message("Core 블록 표에서 숫자 칩(counts_as_block = false)을 읽지 못함") \
+			.is_true()
 	for mid: String in _modules_by_order():
 		var reasons: Dictionary = _row(mid).get("two_new_blocks_reason", {}) if ruled.has(mid) else {}
 		for sid: String in _stage_list(mid):
 			var blocks: Array = (_stage(_module_dirs()[mid], sid).get("palette", {}) as Dictionary).get("blocks", [])
 			var fresh: Array[String] = []
 			for b: Variant in blocks:
-				if not known.has(String(b)):
+				if not known.has(String(b)) and not chips.has(String(b)):
 					fresh.append(String(b))
 			for b2: String in fresh:
 				known[b2] = true
@@ -127,6 +132,21 @@ func test_new_blocks_per_stage() -> void:
 				bad.append("%s 표에 2개 사유가 있는데 새 블록은 %d개" % [sid, fresh.size()])
 	assert_int(introduced).override_failure_message("새로 나온 블록 0 — 팔레트를 읽지 못함").is_greater(0)
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
+
+
+## Core 블록 표(core/data/blocks/blocks.json)에서 counts_as_block = false인 블록 id(블록 수에 안 세는 칩)
+func _non_counting_blocks() -> Dictionary:
+	var out: Dictionary = {}
+	var f: FileAccess = FileAccess.open("res://core/data/blocks/blocks.json", FileAccess.READ)
+	if f == null:
+		return out
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if not (parsed is Dictionary):
+		return out
+	for b: Variant in (parsed as Dictionary).get("blocks", []):
+		if b is Dictionary and not bool((b as Dictionary).get("counts_as_block", true)):
+			out[String((b as Dictionary).get("block_id", ""))] = true
+	return out
 
 
 ## @test-id CT-T06
