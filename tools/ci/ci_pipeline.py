@@ -27,9 +27,9 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 단계 시간 상한(초 — TEST_PLAN §4.1 "실측 × 5"). C6 = 5000(Queen D-086: P4-I2 실측 최대 981.4 s × 5 = 4,907 → 5,000 — run_tests.sh 기본값과 같다).
-# W1 = 2800(Queen D-090: 풀린 화면 P4 창 suite 실측 554 s × 5 = 2,770 → 2,800 — 게이트 W1 실측과 함께 다시 본다)
+# W1 = 2900(Queen D-091: 풀린 화면 P4 창 suite 실측 554 · 560.2(게이트) · 556 s — 최대 × 5 = 2,801 → 2,900)
 TIMEOUTS = {"C0": 30, "C0b": 60, "C1": 300, "C2": 120, "C3": 120, "C4": 120, "C5": 300, "C6": 5000, "C7": 60, "C8": 60, "C9": 60,
-            "W1": 2800, "W2": 1500}
+            "W1": 2900, "W2": 1500}
 ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
 GDUNIT_VERSION = "6.2.3"
 

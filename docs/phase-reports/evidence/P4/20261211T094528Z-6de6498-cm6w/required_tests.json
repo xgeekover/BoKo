@@ -1,0 +1,29 @@
+{
+ "phase": 4,
+ "planned_total": 656,
+ "required": 645,
+ "conditional_pending": [],
+ "found_in_source": 645,
+ "executed_passed": 645,
+ "tagged_total": 649,
+ "missing_in_source": [],
+ "not_executed": [],
+ "failed": [],
+ "orphan_or_typo_ids": [],
+ "duplicate_ids": [],
+ "tag_placement_problems": [],
+ "waived": [],
+ "removed_since_last_gate": [],
+ "last_gate_evidence": "docs/phase-reports/evidence/P3/20261208T000521Z-7bd5c34-l6fe/planned_tests.json",
+ "r1": true,
+ "r2": true,
+ "r3": true,
+ "r4": true,
+ "r5": true,
+ "r5_detail": {
+  "tp_solve": "checked",
+  "bugs": [],
+  "tp_solve_tagged_functions": 1
+ },
+ "result": "PASS"
+}

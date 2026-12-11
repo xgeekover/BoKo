@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added — Phase 4 (First Playable World — Adventure Island, 2026-12-08 ~ 2026-12-11 — 게이트 PASS, 승인 대기)
+- 모험섬 모듈 `modules/adventure_island`(스테이지 12 · ko·en 문장 · 허브(소품 28 · NPC 3 · 허브 변화 6) · 오프닝 컷신 훅 · 아이콘) — 기준 해답 30개를 제품 엔진으로 다시 대조(30/30)
+- 진행·평가 사슬: StarRater(OD-19) · RewardCalculator(규칙 1~10 · 끈기 보너스 XP +5) · UnlockEvaluator · ProgressionService · MissionService · StageOutcomeService(같은 시도 두 번 = 한 번, 확정·저장이 연출보다 먼저)
+- 화면: 월드맵(3D 섬 · 카드 상태 5종) · 스테이지 선택 · 첫 실행(별명 선택) · 미션 패널 · 보상 화면 · 탐험 HUD · 대화 상자(E·클릭 말하기) · 컷신 오버레이 · 튜토리얼 코치 마크 · 새 블록 카드 · 설정 6탭 · 일시정지 전체 · 편집기 소리
+- 모듈 검증기 FULL(G0·G7·G9·G10 · F1~F4 · 기준 해답 실행 검사)·명령줄 도구 · 모듈 스크립트 보안(허용 문법 검사 S-4 · 씬 텍스트 검사 · 로드 전 검사 · `.remap`·숨김·링크 파일 거부) · 스크립트 훅 3종(HookHost · 파사드 · 시간·오류 계측)
+- 흐름: 첫 실행 → 오프닝 → 허브 → NPC → 미션 → 퍼즐 → 보상 → 허브 변화 · 이어하기 · 허브·월드맵 전환(월드 범위 로드·해제 · 입구 검사) · 개발용 월드 런처
+- 시험·도구: SCN-04(W1 처음부터 끝까지 — headless + 실제 입력 창) · 자동 대리 점검 AUTO-P4-01·AUTO-UXH · W2 화면 순회·기준 그림 후보 · 판정기 V12(로그 PENDING = FAIL) · 창 시험 그리기 지킴이 · PT-01 첫 판정 · 전환 측정 — `docs/phase-reports/PHASE4_REPORT.md`
+
+### Changed — Phase 4
+- ARCHITECTURE v0.9.14 · DATA_MODEL v0.7.10 · MODULE_SYSTEM v0.7.9 · UI_UX_SPEC v0.4.12 · GAME_DESIGN v0.4.5 · TEST_PLAN v0.7.16 · PERFORMANCE_PLAN v0.5.4 정본 동기화(BRIEF D-071~D-091) · C6 타임아웃 5,000 s · W1 2,900 s
+
 ### Added — Phase 3 (Coding Engine, 2026-12-07 ~ 2026-12-08 — 게이트 PASS, 2026-12-08 승인)
 - 블록 30종 데이터(`core/data/blocks/blocks.json`) · BlockDefinition · BlockRegistry(등록 규칙 14 · 놓을 자리 질의 · 팔레트 만들기) · 독자 블록 아이콘 30 · ko·en 블록 문구
 - ProgramModel(편집 연산 14종 · 되돌리기 100칸 · 초안 자동 저장·복구 · 실행 중 읽기 전용) · ProgramValidator(검증 코드 34개)

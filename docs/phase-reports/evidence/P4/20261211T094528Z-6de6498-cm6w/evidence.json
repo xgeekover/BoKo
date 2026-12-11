@@ -1,0 +1,60 @@
+{
+ "format": "boko.gate_evidence",
+ "run_id": "20261211T094528Z-6de6498-cm6w",
+ "phase": 4,
+ "commit": "6de649869c604df363630ac3cf2e965d142f6a9a",
+ "dirty": false,
+ "windowed": true,
+ "result": "PASS",
+ "failed": [],
+ "warnings": [
+  "W2 사람 확인 요청 — 그림 차이 0 · 기준 없음(후보) 48 (w2/w2_report.md — 자동 실패 아님)"
+ ],
+ "verdict_sha256": "d9ffee2ab9463284189d53c0b187c4ec7fdfd21d629dbb2b5862938c43c3b3c3",
+ "files": {
+  "run.json": {
+   "sha256_original": "8404ab6392bd729b071f0182be16928ab944d026fbb5d562bc2bc14cafa97319",
+   "sha256_copy": "81b30d6d19726c8f21461d6cf487123ccda454bd94032b9ec69946843838c867"
+  },
+  "verdict.json": {
+   "sha256_original": "d9ffee2ab9463284189d53c0b187c4ec7fdfd21d629dbb2b5862938c43c3b3c3",
+   "sha256_copy": "d9ffee2ab9463284189d53c0b187c4ec7fdfd21d629dbb2b5862938c43c3b3c3"
+  },
+  "summary.md": {
+   "sha256_original": "fdd5f8cd907b4273072b1db2a088e8724e6961c64d8461c6ca327055c64eb45c",
+   "sha256_copy": "fdd5f8cd907b4273072b1db2a088e8724e6961c64d8461c6ca327055c64eb45c"
+  },
+  "required_tests.json": {
+   "sha256_original": "edb2212ef9d73fb407d389612f3f816201ce26e2ab9997115286c09bc1db816f",
+   "sha256_copy": "edb2212ef9d73fb407d389612f3f816201ce26e2ab9997115286c09bc1db816f"
+  },
+  "planned_tests.json": {
+   "sha256_original": "aa3dd09f5dbfd6f3c29718891bc43ca9d97fc2d5ed0c4a46b59ef2b140613bb0",
+   "sha256_copy": "aa3dd09f5dbfd6f3c29718891bc43ca9d97fc2d5ed0c4a46b59ef2b140613bb0"
+  }
+ },
+ "not_copied_sha256": {
+  "gdunit/report_1/results.xml": "3886746e2c99150326dae8cf3a4e9639e40734ad91a295dbdbc78270af64ebc5",
+  "gdunit_wnd/report_1/results.xml": "1b811bc048c4a94a3aaca1e68d8475e13e443f66900bb2a07a4e21e16a5e7e3f",
+  "module_report.json": "606ea4ad893d5a27946f1242bcd04919627859c0e65447f9195acc5b260dc8af",
+  "solvability.json": "221c4f1ea693272ea29460ac00fa29594f0b889388d1518865b02573136d83e2",
+  "logs/C0_env.log": "77ed6639224c7a2cb4a717f8151e3ddc421fd48245c29520d7ef1b34889eb8d9",
+  "logs/C0b_pre_import.log": "ecdfe06ed530853e6aec393af11aaa2304cb872fc2ec2332dc39c42d80cb292e",
+  "logs/C1_import.log": "74ff39a0600e974874ae47752a4d301542b5c8a4b5e749f605b6f87086b9229b",
+  "logs/C2_check_scripts.log": "c472598b82bc7abf1e942c8a7920f5af8479c74187b31737ca0be6e56d8c4ab8",
+  "logs/C3_layers.log": "5a114cc682a5dd66714cca70e71a33e4a040630b73303ae81fc5306661f83b26",
+  "logs/C4_asset.log": "d3f0e188c6c518c67b95f28b27e31f6bd9354e76f5e5ac26e9da795090a2722c",
+  "logs/C4_brand.log": "eb5c2f9138170a9c198fbf6b58d77f7451a09e3fce7c9efbf6fe0d388f7be783",
+  "logs/C4_extract.log": "1435aa1bc143db21014f18a5511a48cda9a5856a7c34c0bd7c19b69e8d7c9e46",
+  "logs/C4_i18n.log": "52f7fb920c92008f135b66ad2d6c929e9e462a9b1f847c7c7086feb53a6da800",
+  "logs/C4_scene_perf.log": "26e04d3eaa73cca7d7506fd33f507295b5d0510806386f7211a8997781e78563",
+  "logs/C5_modules.log": "88cefdcdd25c4232efe2b9bcc15ce09c3dbd8fc6eca29bc173bd5d60e7498465",
+  "logs/C6_gdunit.log": "22225a327c4a85d8a0140b215040c68d3a98203fd4997ea31424565120ba7c94",
+  "logs/C7_solvability.log": "dae5665216e2fbcb1da264d6414e78d1a66c666ceeb8116ecffe4f797b39bb49",
+  "logs/C8_required_tests.log": "1e19ad1ba901c2f05230098f14c2abfb725657c98ef4657158499092bbd49f38",
+  "logs/C9_judge.log": "9fb10b831af6b3d913062c910bc89cfc823ad2e8644fff8d17b7172a42a40bc9",
+  "logs/W1_gdunit_wnd.log": "2bf8de824a88ec90f73fc39e9b25093c0c292a88156eacd27bb32db149803e80",
+  "logs/W2_ui_w2.log": "fb009fb696132c1ec94de14c5fe605b87b7d0bbeb8d539787007ffed194113a7"
+ },
+ "note": "복사본은 로컬 절대 경로를 <repo>/<home>로 바꿨다 — 원본 해시는 sha256_original(build/ci/<run_id>/와 대조)"
+}
