@@ -14,6 +14,9 @@ extends Node3D
 ## 시간: 상태 바꾸기 트윈은 BoardPresenter가 준 Tween 안에 넣는다(한 명령 = Tween 하나, LIM-T6 안 — BoardPresenter 계획표).
 ## (P3-J — 움직임 줄이기 reduce_motion, UX-R20·UI_UX_SPEC §6.15·§7.7 · R-β B6) 구름 부풂·흩어짐 = 박자 시작에 즉시 바뀜, 상태 튐(1.15배)·
 ##   등 맥박(1.4배)·반응 튐(1.12배) 없음, 수집 = 떠오르지 않고 박자 끝에 사라짐. 소개 반짝임 = 크기 튐 대신 고정 테두리 강조(tween_highlight).
+## (P5-P — 안개 UI_UX_SPEC §6.16 · D-096 Q-S4) set_fog_hidden(true) = 안개 칸의 엔티티는 그리지 않는다(이 노드 통째 — 리그·부품·강조 고리까지).
+##   상태·수집 값과 따로 든다: 상태 바꾸기·수집은 숨긴 동안에도 그대로 적용되고(보이지 않을 뿐), 안개가 걷히면 그때 상태 그대로 보인다.
+##   보임 = 안개 아님 ∧ (수집형이면 아직 안 주움 — 보석은 둥지가 남으므로 늘 참).
 
 const COLLECTIBLES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"fuel_cell"]
 const LEVER_OFF_DEG: float = -30.0
@@ -30,6 +33,8 @@ const SCRIPT_PATH: String = "res://presentation/puzzle/entity_view.gd"
 
 ## 움직임 줄이기(BoardPresenter.set_reduce_motion이 넣는다)
 var reduce_motion: bool = false
+## (P5-P) 안개 칸에 있어 그리지 않는 중(BoardPresenter가 set_fog_hidden으로 넣는다)
+var fog_hidden: bool = false
 var entity_id: String = ""
 var entity_type: StringName = &""
 var cell: Vector2i = Vector2i.ZERO
@@ -135,7 +140,7 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 	collected = is_collected
 	_body.scale = Vector3.ONE
 	_body.position = Vector3.ZERO
-	visible = true
+	visible = not fog_hidden
 	if _lift != null:                                       # (CR-FH-1) 보석: 둥지는 늘 · 결정·말풍선은 줍기 전에만
 		_lift.position = Vector3.ZERO
 		_lift.scale = Vector3.ONE
@@ -159,6 +164,12 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 		&"timed_platform":
 			_body.scale = Vector3.ONE if state != &"gone" else Vector3.ONE * GONE_SCALE
 			_body.visible = state != &"gone"
+
+
+## (P5-P) 안개로 숨기기·드러내기 — 즉시(경계의 0.2 s 엷어짐은 타일 몫 — BoardPresenter). 상태·수집 값은 그대로
+func set_fog_hidden(on: bool) -> void:
+	fog_hidden = on
+	visible = not on and not (COLLECTIBLES.has(entity_type) and collected and _lift == null)
 
 
 ## 상태 바꾸기 애니메이션을 tw 안(평행 모드)에 delay부터 duration 동안 넣는다. 끝 모습 = apply_state(new_state)와 같다
