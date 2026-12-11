@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.10, Phase 4 단계 6 정본 동기화)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.11, Phase 5 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) · v0.7.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: CycleSpec `rule_params` · GoalStatus `message_args` · 보드 크기 칸 기준 — 파일 형식 불변) · v0.7.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 메모리 객체·Core 상수·문구 규칙만 — 파일 형식·`schema_version` 불변, §17) · v0.7.7 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: HubSpec 선택 필드 `props`·허브 마커 규약 · 새 블록 카드 선택 키 · `presets.json` = 이름 목록 · 진행 클래스 위치 — 선택 필드만, `schema_version` 불변 M-1) · **v0.7.10 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-080·D-084·D-086: 보상 덮어쓰기 칸별 · 고정 마커 `WindRoadGate` · 잠긴 미션 진행 금지 · StageResult 선택 필드 자리(P6) · 안내 = 본 기록만 — 파일 형식·`schema_version` 불변, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) · v0.7.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: CycleSpec `rule_params` · GoalStatus `message_args` · 보드 크기 칸 기준 — 파일 형식 불변) · v0.7.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 메모리 객체·Core 상수·문구 규칙만 — 파일 형식·`schema_version` 불변, §17) · v0.7.7 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: HubSpec 선택 필드 `props`·허브 마커 규약 · 새 블록 카드 선택 키 · `presets.json` = 이름 목록 · 진행 클래스 위치 — 선택 필드만, `schema_version` 불변 M-1) · **v0.7.10 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-080·D-084·D-086: 보상 덮어쓰기 칸별 · 고정 마커 `WindRoadGate` · 잠긴 미션 진행 금지 · StageResult 선택 필드 자리(P6) · 안내 = 본 기록만 — 파일 형식·`schema_version` 불변, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.7.11 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: 선택 필드 `hub.state_props[].hidden_when` · `completion.finale` · 스테이지 `solve_together` · RewardGrant `world_completed`(메모리 객체) · `fog_radius` 소비 계약 · Core 0.2.0 자산 키 이름 = GAME_DESIGN 9.8절 — 선택 필드만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -156,7 +156,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `source` | string | Y | — | `procedural:<생성기 키>`(D-014) 또는 `res://` 경로(Core 자산). **`visual` 종류에서 메시 생성기가 없는 모습**(v0.7.5 — Queen D-065 Q14 (b), P3-G N-G07·CR-G1)은 그 모습을 만드는 **Core 스크립트의 `res://` 경로**를 적는다: 리그로 그리는 `core.visual.npc` = `res://presentation/puzzle/entity_view.gd`(`EntityView.SCRIPT_PATH` — 리그 `core.rig.npc_basic`), 그리지 않는 `core.visual.tile_void` = `res://presentation/puzzle/board_view.gd`. 그 밖 `visual`의 `procedural:` 키 = 그 종류의 대표 메시 생성기(`EntityView.primary_generator`·`BoardView` 타일 조각 — 시험이 표와 코드를 대조) |
 | `module_scene_dependency` | bool | N | false | true면 **모듈 씬이 `ext_resource`로 직접 참조해도 되는** Core 공개 리소스(`source`가 `res://`일 때만). 모듈 씬의 그 밖 Core 경로 의존은 오류(`SECURITY_SCENE_EXTERNAL_DEPENDENCY`, MODULE_SYSTEM §2.1). Godot 씬은 의존을 `res://` 절대 경로로 쓰므로 이 표가 허용 목록이다(REQ-MOD-002, MODULE_SYSTEM DMP-4) |
 
-초기 키 목록(값)은 GAME_DESIGN(NPC 리그 5종·`core.rig.tangly`·NPC 액세서리·꾸미기 메시·`core.visual.timed_platform` 등, DM-GD-11)과 UI_UX_SPEC이 채운다. 자산 키 첫 두 마디(`core.mesh`·`core.rig`·`core.visual`·`core.mat`·`core.fx`·`core.sfx`·`core.music`·`core.tex`)는 **번역 키가 아니다** — §3.2에서 예약 제외한다.
+초기 키 목록(값)은 GAME_DESIGN(NPC 리그 5종·`core.rig.tangly`·NPC 액세서리·꾸미기 메시·`core.visual.timed_platform` 등, DM-GD-11)과 UI_UX_SPEC이 채운다. **v0.7.11(Queen D-094)**: Core 0.2.0(P5)이 더하는 키 38개의 이름·모양 번호·크기 인수·예산 범주 = GAME_DESIGN §9.8 — 키는 그 생성기와 **같은 커밋**에 `asset_keys.json`에 넣는다(키가 있으면 생성기도 있다). 자산 키 첫 두 마디(`core.mesh`·`core.rig`·`core.visual`·`core.mat`·`core.fx`·`core.sfx`·`core.music`·`core.tex`)는 **번역 키가 아니다** — §3.2에서 예약 제외한다.
 
 ---
 
@@ -941,6 +941,7 @@ AST(JSON):
 | `resource_rules` | ResourceRules\|null | N | null | 연료 등 자원 규칙(W4) | §7.11 |
 | `presentation` | StagePresentation | N | 기본 | 카메라·배경 씬·음악 | §7.12 |
 | `tutorial` | Array[TutorialStep]\|null | N | null | 튜토리얼 단계(형식만; 내용은 GAME_DESIGN·UI_UX_SPEC) | §7.12 |
+| `solve_together` | SolveTogether\|null | N | null | (v0.7.11 — P5, OD-26 · Queen D-095 Q-P5-4) **함께 풀기**: 이 스테이지에서 실패가 쌓이면 NPC가 힌트를 차례로 함께 보자고 권한다(정답 공개 아님 — 원문 §8). null = 이 스테이지엔 없음 | §7.8 아래 SolveTogether |
 
 ### 7.3 Learning · Board
 
@@ -1039,6 +1040,16 @@ v1은 액터 1명(`actor_id` = `boko`)이다.
 | `reveal_solution_prefix` | int | N | 0 | 3단계에서만: 첫 번째 기준 해답의 앞 n개 문장을 "흐린 블록"으로 보여 줌 | level 3만, ≤ `floor(par.blocks / 2)` — 정답 전체를 바로 보여주지 않는다(원문 §8) |
 | `for_failure_codes` | Array[실패 코드] | N | `[]` | (Could) 직전 실행이 이 코드들 중 하나로 끝났으면 힌트 패널이 이 단계를 먼저 권한다(예: 강에 빠짐 → 다리 힌트). 힌트를 자동으로 열지는 않는다(D-026) | 값 ∈ §10.6 코드(종료·경고 모두). CODING_ENGINE DMP-9 · GAME_DESIGN DM-GD-12 |
 
+**SolveTogether**(v0.7.11 — P5 단계 0: OD-26 "3번 실패하면 노바와 함께 풀기"를 **범용 선택 필드**로 — Queen D-095 Q-P5-4. 스테이지가 켜고, 없거나 null이면 그 스테이지에는 함께 풀기가 없다. module_id를 Core에 쓰지 않는다 — R-8)
+
+| 필드 | 타입 | 필수 | 기본값 | 설명 | 검증 규칙 |
+|---|---|---|---|---|---|
+| `npc_id` | NsId | Y | — | 함께 풀자고 권하고 힌트 카드에 이름·몸 색으로 나오는 NPC | **이 모듈** world.json `npcs[]`의 `npc_id`(아니면 `REF_UNKNOWN_ID`) |
+
+- 권하는 때 = 그 스테이지의 **실패 횟수가 3 이상**이 되는 종료 실패 직후(3 = Core 상수 — 데이터 필드가 아니다). **실패 횟수 = 시도 기록**: 저장 `progress.stages[<stage_id>].attempts`를 그 스테이지 첫 성공 전까지 센 값(§12.3 — Stop·즉시 실행은 시도가 아니다, §10.9). 화면 규칙 = UI_UX_SPEC §6.10.
+- 힌트 단계(`hints`)를 바꾸지 않는다 — 함께 풀기는 **있는 힌트를 차례로** 연다(새 문장 없음, 기준 해답 공개 없음 — 3단계 `reveal_solution_prefix` 상한 그대로). 별·보상에 영향 없음(힌트 기록 `hints_used_max_level`만 — §7.7).
+- 검증 코드(MODULE_SYSTEM §3.4 — **새 코드 없음**): 객체·null이 아님 `STAGE_WRONG_TYPE` · `npc_id` 없음 `STAGE_MISSING_FIELD` · NsId 꼴이 아님 `ID_BAD_NSID` · 모르는 키 `STAGE_UNKNOWN_FIELD`(경고) · 이 모듈 NPC가 아님 `REF_UNKNOWN_ID`. 선택 필드라 `schema_version` 불변(M-1).
+
 ### 7.9 ReferenceSolution (D-021)
 
 | 필드 | 타입 | 필수 | 설명 | 검증 규칙 |
@@ -1085,7 +1096,7 @@ v1은 액터 1명(`actor_id` = `boko`)이다.
 
 ### 7.12 StagePresentation · TutorialStep
 
-**StagePresentation**: `camera_preset`(string — `presets.json`의 `board_camera` 값, 기본 `iso_default`), `backdrop_scene`(AssetRef\|null — 모듈의 **스크립트 없는** 장식 씬, D-008·D-030), `music`(AssetRef\|null — 없으면 월드 음악), `theme_override`(Theme 부분, §8.2), `fog_radius`(int\|null, 기본 null — **표현 전용** 안개: 보코에서 맨해튼 거리 `fog_radius` 칸 밖은 흐리게 그린다. 시뮬레이션·감지·목표 판정과 무관, 1~16. W3 "조건문이 필요해 보이게" — GAME_DESIGN DM-GD-06).
+**StagePresentation**: `camera_preset`(string — `presets.json`의 `board_camera` 값, 기본 `iso_default`), `backdrop_scene`(AssetRef\|null — 모듈의 **스크립트 없는** 장식 씬, D-008·D-030), `music`(AssetRef\|null — 없으면 월드 음악), `theme_override`(Theme 부분, §8.2), `fog_radius`(int\|null, 기본 null — **표현 전용** 안개: 보코에서 맨해튼 거리 `fog_radius` 칸 밖은 흐리게 그린다. 시뮬레이션·감지·목표 판정과 무관, 1~16. W3 "조건문이 필요해 보이게" — GAME_DESIGN DM-GD-06). **v0.7.11 소비 계약**(P5 — Queen D-095 Q-P5-16 "넣음"): 퍼즐 보드 표현(BoardPresenter — 구현 P5-P)이 보코의 **표현 기준 칸**(그려진 보코가 서 있는 칸 — 명령 연출이 끝날 때마다 다시)에서 맨해튼 거리가 `fog_radius`보다 큰 칸의 타일을 흐리게 그리고 그 칸의 엔티티·목표 깃발은 그리지 않는다(다가가면 나타난다 — 시뮬레이션의 엔티티는 그대로). 그림 규칙 = UI_UX_SPEC §6.16. 실행·감지·목표·실패 판정과 힌트 칸 고리·실패 표시는 안개와 무관하다(표현 전용 그대로 — 접근자 `fog_radius` 0 = 안개 없음).
 
 **TutorialStep**(형식만, 내용은 GAME_DESIGN): `step_id`(string), `text_key`(LocKey), `highlight`(`{ "ui": string|null, "cells": [Cell] }` — `ui` 형식 `^[a-z_]+(:[a-z0-9_]+){0,2}$`, 값 목록은 `presets.json` `tutorial_targets` = UI_UX_SPEC §5.12. 모르는 값은 경고 + 강조 없이 말풍선만), `advance_on`: Enum{`tap`,`block_added`,`run_started`,`run_finished`,`stage_succeeded`}.
 
@@ -1175,7 +1186,7 @@ v1은 **모듈 하나 = 월드 하나**(BRIEF 용어집)이므로 `world_id` = `
 | `map.map_anchor` | string | N | null | 월드맵 씬의 섬 자리 이름. 없거나 겹치면 `map.order` 순서로 빈 자리에 자동 배치 | `presets.json` `map_anchor`(§7.12, WF-03 `island_1`~`island_8`) |
 | `map.icon` | AssetRef | N | manifest `thumbnail` | 월드맵 아이콘 | 존재 |
 | `unlock` | UnlockSpec | Y | — | 월드 잠금 해제(원문 §8) | §8.4. W1은 `requires: []`(처음부터 열림) |
-| `completion` | Completion | N | `{ "type": "all_stages" }` | 월드 "완료" 판정(원문 §11.1 완료한 월드) | `type` ∈ {`all_stages`, `stages_count`(+`count`), `all_missions`}. 선택 `cutscene`: `script_id`\|null — 월드 완료 컷신(`hook=cutscene`, §9.5 S-7) |
+| `completion` | Completion | N | `{ "type": "all_stages" }` | 월드 "완료" 판정(원문 §11.1 완료한 월드) | `type` ∈ {`all_stages`, `stages_count`(+`count`), `all_missions`}. 선택 `cutscene`: `script_id`\|null — 월드 완료 컷신(`hook=cutscene`, §9.5 S-7 — 그 월드 완료 조건을 **처음** 충족한 결과의 보상 화면 뒤 1회, trigger `world_complete`). 선택 `finale`(v0.7.11 — P5): bool, 기본 false — 이 월드 완료가 **이야기의 마지막**(엔딩)이다: 월드 완료 흐름이 컷신 뒤 **끝 화면**을 보인 다음 월드맵으로(흐름 정본 UI_UX_SPEC §2.4 — 출시 세트는 별항구만 true, GAME_DESIGN §7.1). 값은 데이터에만 둔다(Core는 "마지막 월드"를 module_id나 순서로 알지 않는다 — R-8). bool이 아니면 `WORLD_WRONG_TYPE` |
 | `theme` | Theme | Y | — | 색·타일 스타일·음악 | §8.2.1 |
 | `hub` | HubSpec | Y | — | 탐험 모드 허브(manifest `entry_scene`) 안 마커 이름 | §8.2.2 |
 | `npcs` | Array[NpcDefinition] | N | `[]` | NPC(원문 §4.1 C NPC Definitions) | §8.3 |
@@ -1202,7 +1213,7 @@ v1은 **모듈 하나 = 월드 하나**(BRIEF 용어집)이므로 `world_id` = `
 | `props` | Array[HubProp] | N | (v0.7.7 — Queen D-074 Q-P4-3) Core가 마커 자리에 붙이는 **절차 아트·충돌** — 모듈 씬은 스크립트·`groups=`를 쓸 수 없고(D-030) Core 코드는 모듈 이름을 쓸 수 없어서(R-8) 허브 소품을 데이터로 적는다. 기본 `[]`. 선택 필드라 `schema_version` 불변(M-1) | 아래 |
 | (NPC 위치) | — | — | 각 NPC의 `hub_anchor` | 노드 존재 |
 
-**StateProp**: `node`(string — 허브 씬 안 노드 이름, 마커 이름 규칙과 같음, 씬에 존재), `visible_when`(UnlockSpec, §8.4 — 충족이면 보임, 아니면 숨김). WorldHubController가 허브 진입·복귀 때 평가해 `visible`만 바꾼다(충돌·물리 노드는 함께 켜고 끈다). 진행 변화 연출(파티클·소리)은 `hub_presentation` 훅이 맡을 수 있다.
+**StateProp**: `node`(string — 허브 씬 안 노드 이름, 마커 이름 규칙과 같음, 씬에 존재), `visible_when`(UnlockSpec, §8.4 — 충족이면 보임, 아니면 숨김), **`hidden_when`**(v0.7.11 — P5 선택 필드, UnlockSpec\|null: 충족이면 **숨김** — 어지러운 선반이 정리되거나 안개가 걷히는 "사라지는" 허브 변화. Queen D-095 Q-P5-6: 부정 조건이 없는 UnlockSpec을 고치지 않고 따로 둔다). **보임 = (`visible_when`이 없거나 충족) ∧ (`hidden_when`이 없거나 미충족)**. 둘 중 하나는 있어야 한다 — 둘 다 없으면 `WORLD_MISSING_FIELD`(`$.hub.state_props[i].visible_when` — v0.7.10까지의 "`visible_when` 필수"와 같은 코드·자리), `hidden_when`이 있으면 `visible_when`은 생략할 수 있다. 조건 꼴 검사·대상 참조 검사는 `visible_when`과 같다(MODULE_SYSTEM §3.4 — 새 코드 없음: 꼴 = WORLD 공통 코드, 이 모듈 대상 = `REF_UNKNOWN_ID`, 다른 모듈 대상 = `REF_UNLOCK_TARGET_MISSING`). 선택 필드라 `schema_version` 불변(M-1). WorldHubController가 허브 진입·복귀 때 평가해 `visible`만 바꾼다(충돌·물리 노드는 함께 켜고 끈다). 진행 변화 연출(파티클·소리)은 `hub_presentation` 훅이 맡을 수 있다.
 
 **HubProp**(v0.7.7 — Q-P4-3): `marker`(string — 허브 씬 안 마커(`Marker3D`) 이름, 마커 이름 규칙, 씬에 존재), `asset`(Core 자산 키 — `core.mesh.*`·`core.visual.*` 등 §1.6 asset_keys에 있는 절차 메시 키, 그리고 늘 도는 효과 `core.fx.*`(충돌 없음 — v0.7.9)), `variant`(string\|null — 그 자산의 변형·크기 인수. 꼴 = `null` \| `"<모양>"` \| `"<모양>/<크기>"`(모양 = 0~999 정수, 크기 = 양수 m — 길이·높이·반지름), 크기를 받는 키와 뜻·범위는 Core 생성기 표가 정한다 — v0.7.9, Queen D-077 CR-W2), `collide`(bool, 기본 false — Core가 충돌 모양을 함께 붙인다). Core 배치기(presentation)가 마커마다 절차 메시·MultiMesh·충돌·품질 그룹을 붙인다. 섬 바닥처럼 유일한 지형도 우선 Core 자산 키(크기 인수 = `variant`)로, 안 되면 개발 도구로 구운 `.tres` 메시를 모듈 `assets/`에 둔다(Queen D-074 Q-P4-3). 원소 규칙 검사는 모듈 검증(G5·G7 — P4)이다.
 
@@ -1630,6 +1641,7 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 | `unlocked` | `{ stages: [], missions: [], worlds: [], cosmetics: [] }` | 이번 결과로 새로 열린 것(보상 화면 연출) |
 | `level_before` / `level_after` | int | XP 레벨 변화 |
 | `new_title_key` | LocKey\|null | 새로 얻은 칭호(레벨 `title_key`) |
+| `world_completed` | world_id(string)\|null | (v0.7.11 — P5 단계 0) 이번 결과로 **처음** 완료한 월드(규칙 5의 `world_complete` 지급과 같은 조건 — 그 보상이 0이어도). 없으면 null. 월드 완료 흐름(UI_UX_SPEC §2.4 · ARCHITECTURE GameManager 규칙 GM-8)이 이것으로 컷신·끝 화면을 정한다. 메모리 객체라 저장 형식 불변 |
 
 ### 11.2 CosmeticDefinition (캐릭터 꾸미기, 원문 §8)
 
@@ -2012,6 +2024,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-12-08 | 0.7.8 | Queen D-076(P4-S Q-S9): §11 `xp_levels.json` 칭호 키 예시 `core.ui.title.lv2` → 꼴 `core.ui.rank.<name>.title`(실제 데이터와 같게 — 8자 칭호가 UX-A07 버튼 범주(≤ 6자)에 잡히지 않게). 스키마 불변 | Queen |
 | 2026-12-08 | 0.7.9 | Queen D-077(P4-W CR-W2): §8.2.2 HubProp `variant` 꼴(`null`·`"<모양>"`·`"<모양>/<크기>"`)과 `asset` 허용에 늘 도는 효과 `core.fx.*` — 모듈 검증 G7이 같은 꼴로 검사. 스키마 불변 | Queen |
 | 2026-12-09 | 0.7.10 | **Phase 4 단계 6 정본 동기화**(반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`, 파일 형식·모든 `schema_version` 불변(M-1), 문구·선택 칸만): §7.10 보상 덮어쓰기 = **칸별**(P4-A N-A04 — 미션·월드·업적 보상도) · §8.2.2 고정 마커 **`WindRoadGate`**(Queen D-084 CR-H5 — P4-H N-H09) · §8.3 **locked 미션은 스테이지 완료로 진행하지 않는다**(Queen D-086 RA-08 — 구현 P4-FH) + 수락 없이 깬 available 미션 = accepted(N-A13) · §10.9 StageResult 선택 필드 자리 `gems_collected`·`blocks_used_ids` = **P6**(Queen D-080 Q-A2 — P4는 해당 저장 칸이 빔, 보고서 미구현 표) · §11.1 규칙 10 레벨 보상 = 코인·꾸미기만(N-A05)·Core 꾸미기 지급 기록(D-076 Q-S7) · §12.3 `seen_tips` 값 꼴 `tutorial:<stage_id>`·`step_mode`(N-R08) + **안내 = 본 기록만**(Queen D-086 RB-03 — Q-R1 되돌림) | P4-FD(Queen 배정) |
+| 2026-12-11 | 0.7.11 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 1·2·3, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`, **선택 필드·메모리 필드만 — 모든 `schema_version` 불변(M-1)**): §8.2.2 StateProp 선택 **`hidden_when`**(충족이면 숨김 — 보임 = visible_when 충족 ∧ ¬hidden_when 충족, 둘 중 하나 필수 — Q-P5-6) · §8.2 `completion.finale`(이야기의 마지막 월드 → 끝 화면) · §7.2·§7.8 스테이지 선택 **`solve_together`**(`npc_id` — 함께 풀기, OD-26 · Q-P5-4, 실패 횟수 = 시도 기록) · §11.1 RewardGrant `world_completed`(처음 완료한 월드 — 월드 완료 흐름) · §7.12 `fog_radius` 소비 계약(BoardPresenter — Q-P5-16) · §1.6 Core 0.2.0 자산 키 = GAME_DESIGN §9.8. 검증 코드 새 이름 없음(MODULE_SYSTEM 157 그대로) | P5-S(Queen 배정) |
 
 ---
 

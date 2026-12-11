@@ -1,10 +1,10 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.9, Phase 4 검증기 FULL·CLI · 모듈 보안 · 단계 6 보안·로드 경로)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.10, Phase 5 착수 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §7이 "가장 중요한 확장성 요구사항"이라고 한 **Plug & Play 월드 모듈**의 생명주기·검증·격리·등록·로드·다국어·단독 실행·검증 CLI·새 월드 추가 절차·모듈 테스트를 Phase 1~5 구현의 계약으로 확정한다 |
 | 범위 | 절차·규칙·오류 코드·API 시그니처. **스키마(필드·타입)는 `DATA_MODEL.md`가 정본**이며 여기서는 절 번호로 인용만 한다. 블록·메커닉의 실행 의미는 `CODING_ENGINE.md`(B1), 스테이지 수치·월드 내용은 `GAME_DESIGN.md`(B3), 화면 표시는 `UI_UX_SPEC.md`(B4), 테스트 실행 계획은 `TEST_PLAN.md`(B5)가 정한다 |
-| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) · **Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 코드 이름·개수·케이스 수 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`: v0.7.2) · **Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074, 코드 이름·개수 157·케이스 수 163 불변: v0.7.4) · **Phase 4 단계 6 보안·로드 경로 + 정본 동기화 MS 몫**(P4-FS(Queen 배정 D-086·D-087), 2026-12-09 — 코드 이름·개수 157·케이스 수 163 불변: v0.7.7 · Queen 결정 Q-FS1 `.DS_Store` 예외: v0.7.8) · **Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정 D-088), 2026-12-09 — 9.5절 C0b 예외 한 줄, 코드 이름·개수·케이스 수 불변: v0.7.9) |
+| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) · **Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 코드 이름·개수·케이스 수 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`: v0.7.2) · **Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074, 코드 이름·개수 157·케이스 수 163 불변: v0.7.4) · **Phase 4 단계 6 보안·로드 경로 + 정본 동기화 MS 몫**(P4-FS(Queen 배정 D-086·D-087), 2026-12-09 — 코드 이름·개수 157·케이스 수 163 불변: v0.7.7 · Queen 결정 Q-FS1 `.DS_Store` 예외: v0.7.8) · **Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정 D-088), 2026-12-09 — 9.5절 C0b 예외 한 줄, 코드 이름·개수·케이스 수 불변: v0.7.9) · **Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: G-1·**G-1′**·G-3 문구 · 동결 규칙 · 새 MT-165(JSON Schema 내보내기) · MT-007 허용 차이 · MT-163 `--trust builtin` · MT-170 = 비교기 시험 · OD-33 승인 문구 · 새 선택 필드의 코드 표(새 코드 없음) — 코드 이름·개수 157 불변, 케이스 수 163 → **164**: v0.7.10) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-008 개정·D-009·D-012·D-022·D-029·D-030·D-031·D-033·D-034, §5, §8), `docs/_shared/ORIGINAL_SPEC.md`(§4.1-C, §6 끝, §7, §14 Module Test), `docs/architecture/DATA_MODEL.md` v0.3(§1·§2·§3·§6·§7·§8·§9·§13), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§3.3·§4.2·§4.5·§5.5·§5.7·§5.9·§5.12·**§5.13**·§6.1·§6.2·§7.3·§10·§11.2·§13), `docs/architecture/TECH_SPIKE_REPORT.md`(§6·§7·§8), `docs/coding-system/CODING_ENGINE.md`(§2.8 모듈 검증기와의 계약·§4 ProgramValidator·§6.7·§7.1·§8·§12) + `blocks.catalog.json`(30블록), ADR-0002·ADR-0006·ADR-0008·ADR-0011, 이 문서의 ADR-0015·ADR-0016·ADR-0017, 예제 `docs/module-system/examples/` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: 모듈 영역 REQ-MOD 전부(001~048, 901~911 — ID별 절은 부록 A), REQ-WORLD-018, REQ-TEST-010·013~018·902(모듈 부분), REQ-PROC-009·104 / **부 담당**: REQ-WORLD-001·004·007·010·013·903, REQ-L10N-001·002·901·902·903, REQ-ARCH-001·009·010·011, REQ-PROC-151~154, REQ-SAFE-801·901 / 절마다 머리에 다시 적는다. Must REQ별 다루는 절 = 부록 A(REQ 추적표) |
 | 반영한 BRIEF | D-008 개정(Optional Scripts 조건부 실행 → §6), D-009(발견·격리 → §1·§4), D-012(모듈 `locales/` → §7), D-021(기준 해답 → §3.7), D-022(semver → §5.4), D-023(외부 링크·네트워크 없음 → §3·§13), D-026(실패 압박 완화 → §4.4), D-029(Autoload `App` 하나 → §5·§8), D-030(씬 스크립트 금지·unlock은 world.json → §2·§3.6), **D-030 개정(v0.4 — 실행 가능한 데이터 금지 → §3.6.2·§3.6.2a·§6.1, Queen QD-14)**, §8 스파이크 함정 전부(R3 실측 포함 — E-12) / **v0.5**: R3 재검증 실측 R3-E4·E5(`ext_resource`는 uid가 path보다 우선 → §3.6.2 ①·②-2·④·⑤·⑥, E-14~E-16) |
@@ -339,9 +339,9 @@ flowchart TB
 | `REF_RESOURCE_NOT_FOUND` | E | B | 가져오기 자산 참조(`thumbnail`, `entry_scene`, `map.icon`, `theme.music`·`ambience`, `presentation.backdrop_scene`·`music`, 꾸미기·업적 `icon`, 꾸미기 `visual.key`(scene))가 없음 — `resource_exists`(E-10) | `resource not found: {path}` |
 | `REF_BAD_ASSET_TYPE` | E | B | 필드에 맞지 않는 확장자(예: `entry_scene`에 `.png`, `thumbnail`에 `.ogg`) | `{field} expects {kinds}, got "{path}"` |
 | `REF_UNKNOWN_CORE_ASSET_KEY` | E | B | `core.*` 자산 키가 `asset_keys.json`에 없음(§1.6, "허용된 인터페이스만", REQ-MOD-045) | `unknown Core asset key "{key}"` |
-| `REF_UNKNOWN_ID` | E | B | 모듈 안에서 정의되지 않은 NsId 참조(mission `npc_id`, stage `mission_id`·`learning.objectives`, mission `stage_ids`, 보상 `items`, 모듈 안 `stage_completed` 조건 …) | `{kind} "{id}" is not defined in this module` |
+| `REF_UNKNOWN_ID` | E | B | 모듈 안에서 정의되지 않은 NsId 참조(mission `npc_id`, stage `mission_id`·`learning.objectives`, mission `stage_ids`, 보상 `items`, 모듈 안 `stage_completed` 조건 … · v0.7.10: 스테이지 `solve_together.npc_id` — 이 모듈 `npcs[]`여야 · 허브 `state_props[].hidden_when`의 모듈 안 조건) | `{kind} "{id}" is not defined in this module` |
 | `REF_UNDECLARED_DEPENDENCY` | E | B | 다른 모듈의 NsId를 잠금 해제 조건 **밖**에서 참조하면서 그 모듈을 `dependencies`에 선언하지 않음(§2.3) | `references "{id}" of module "{other}" without declaring a dependency` |
-| `REF_UNLOCK_TARGET_MISSING` | W→E | B | 잠금 해제 조건이 가리키는 다른 모듈이 이번 실행에 없음·격리됨 → "충족으로 간주"(이 문서 §5.5). **CLI `--all` 세트 검증에서 builtin 루트 대상이면 E**(출시 세트 안 오타 방지) | `unlock condition targets "{id}" which is not loaded; treated as satisfied` |
+| `REF_UNLOCK_TARGET_MISSING` | W→E | B | 잠금 해제 조건이 가리키는 다른 모듈이 이번 실행에 없음·격리됨 → "충족으로 간주"(이 문서 §5.5). **CLI `--all` 세트 검증에서 builtin 루트 대상이면 E**(출시 세트 안 오타 방지). v0.7.10: 허브 `state_props[].hidden_when`의 조건도 같은 잠금 조건(그 조건이 "충족 간주"면 그 소품은 숨는다) | `unlock condition targets "{id}" which is not loaded; treated as satisfied` |
 | `REF_SCENE_DEPENDENCY_MISSING` | E | B | 씬·리소스의 `get_dependencies()` 항목이 존재하지 않음(E-4·E-5) | `{scene} depends on missing "{dep}"` |
 | `REF_SCENE_LOAD_FAILED` | E | F · R | `PackedScene` 로드 실패·`can_instantiate()==false`. 보안 검사(G10) 통과 뒤에만 로드 | `cannot load scene {path}` |
 | `REF_MARKER_MISSING` | E | F · R | `HubSpec.player_spawn`·`stage_board_anchor`·NPC `hub_anchor` 이름의 노드가 `entry_scene`에 없음(DATA_MODEL §8.2.2) | `marker "{name}" not found in {scene}` |
@@ -476,6 +476,15 @@ flowchart TB
 | `HOOK_FACADE_REJECTED` | W | 파사드가 요청을 거부(남의 Callable, 예약 상한 초과 등, 이 문서 §6.4) | 그 호출만 무시 | `facade rejected {method}: {reason}` |
 
 **개수 요약**(이 표의 정본 개수 — 스크래치 스크립트로 셈, §14.6): 공통 스키마 28 + G0·G1 17 + G3·G4 15 + G5 15 + G6 6 + G7 20 + F3 9 + G9 13 + G10·크기 **24** + X 10 = **검증 코드 157개**(중복 0), 런타임 코드 5개(+ **Core 카탈로그 전용 코드 5개** — 아래 §3.4.12, v0.7: 모듈 검증 코드가 아니므로 157·M6·MT-164 `--list-codes`에 세지 않는다). 가장 이른 단계 기준: **B 121**(부팅·CLI 모두) · **B* 12**(부팅 조건부: 어휘 4·`LOC_URL_IN_TEXT`·`SECURITY_SCRIPT_FORBIDDEN_IDENTIFIER`·씬 실행 데이터 6, FULL에서는 항상) · **F 24**(CLI·CI 전용, 그중 7개 — 씬 로드·마커 4개, 스크립트 로드 3개 — 는 런타임 R에서도 다시 확인). 씬 실행 데이터 6종(`SECURITY_SCENE_METHOD_TRACK`·`_EXPRESSION`·`_CONNECTION`·`_PATH_ESCAPE`·`_FORBIDDEN_TYPE`·`_FORBIDDEN_PROPERTY`)은 바이너리 builtin(F)·월드 진입(R)에서도 다시 확인한다. `STAGE_PROGRAM_INVALID`·`SECURITY_SCENE_HAS_SCRIPT`처럼 단계가 둘 이상인 코드는 가장 이른 단계로 셌다. 셈: `<scratchpad>/B2/py/count_codes.py`(v0.4: +6 — 수정 라운드 2, Queen QD-14 / **v0.5: +1 `SECURITY_SCENE_UID_MISMATCH`(B) — 수정 라운드 2-보충, AR3-101**. 검증: R1 `check_ids`의 §3.4 코드 추출과 같은 규칙으로 157 — v0.7부터 §3.4.12 Core 전용 5개는 그 추출에 함께 잡히지만 이 합계에는 넣지 않는다).
+
+**P5 새 선택 필드가 내는 코드**(v0.7.10 — Phase 5 착수 계약, Queen D-095. **새 코드 없음** — 157·M6·`--list-codes` 불변. 필드 정의는 DATA_MODEL, 검증 구현 P5-V):
+
+| 필드(DATA_MODEL) | 단계 | 코드 |
+|---|---|---|
+| 허브 `state_props[].hidden_when`(§8.2.2) | B | 꼴 = UnlockSpec 공통 검사(`visible_when`과 같은 함수 — `WORLD_WRONG_TYPE`·`WORLD_BAD_VALUE`·`WORLD_MISSING_FIELD` …) · `visible_when`·`hidden_when` 둘 다 없음 = `WORLD_MISSING_FIELD`(`…visible_when` — 옛 "visible_when 필수"와 같은 자리) · 이 모듈 대상 없음 = `REF_UNKNOWN_ID` · 다른 모듈 대상 없음 = `REF_UNLOCK_TARGET_MISSING`(경고 / 세트 검사 오류) |
+| 월드 `completion.finale`(§8.2) | B | bool이 아님 = `WORLD_WRONG_TYPE` |
+| 스테이지 `solve_together`(§7.8) | B | 객체·null이 아님 = `STAGE_WRONG_TYPE` · `npc_id` 없음 = `STAGE_MISSING_FIELD` · NsId 꼴이 아님 = `ID_BAD_NSID` · 모르는 키 = `STAGE_UNKNOWN_FIELD`(경고) · 이 모듈 `npcs[]`에 없음 = `REF_UNKNOWN_ID` |
+| 스테이지 `presentation.fog_radius`(§7.12) | B | 1~16 밖 = `STAGE_BAD_VALUE`(P4부터 그대로 — P5에 새로 생긴 것은 그리기뿐) |
 
 #### 3.4.12 Core 카탈로그 전용 코드 — 모듈 검증 코드가 아니다 (v0.7, Phase 1 구현 — P1-C N-C02)
 
@@ -1357,8 +1366,8 @@ tools/ci/check_modules.sh --module res://modules/sky_garden --no-solve   # 빠�
 | 확인 | 방법 | 테스트 |
 |---|---|---|
 | 한 모듈만으로 부팅·플레이 | `--only-module=<id>`로 4개 월드 각각 부팅 → 그 월드만 등록, 오류 0 | MT-006 |
-| 하나를 빼도 나머지 그대로 | 4개 중 하나씩 뺀 4가지 소스 구성으로 `discover_all()` → 남은 모듈들의 보고 항목이 전체 구성 때와 **같다**(`load_order` 제외) | MT-007 |
-| 콘텐츠 추가 시 기존 영향 없음 | 리허설 모듈을 넣기 전후 기존 4개 모듈 보고·테스트 결과 동일 | MT-170, §10.3 G-3 |
+| 하나를 빼도 나머지 그대로 | 4개 중 하나씩 뺀 4가지 소스 구성으로 `discover_all()` → 남은 모듈들의 보고 항목이 전체 구성 때와 **같다**(`load_order` 제외) — 허용 차이는 **뺀 모듈을 가리키는 `REF_UNLOCK_TARGET_MISSING` 경고뿐**(다음 월드 해금이 앞 월드 스테이지를 가리키는 사슬 — 상태 `loaded` 그대로, v0.7.10 Queen D-095 E-1) | MT-007 |
+| 콘텐츠 추가 시 기존 영향 없음 | 리허설 모듈을 넣기 전후 기존 4개 모듈 보고·테스트 결과 동일 | §10.3 G-3(게이트 실행의 리허설 단계) · MT-170(그 비교기의 시험 — v0.7.10 E-6) |
 
 ---
 
@@ -1396,6 +1405,7 @@ godot --headless --path . --script res://tools/module_validator/validate_modules
   --warnings-as-errors           경고도 실패(릴리스 게이트 선택)
   --baseline <report.json>       이전 출시 보고서와 비교해 사라진 stage_id·바뀐 stage_list 순서를 경고(SV-5)
   --list-codes                   §3.4 코드 표를 출력하고 종료
+  --export-schema <dir>          (v0.7.10 — P5, MT-165) manifest·world·stage·locale JSON Schema(draft 2020-12) 4파일을 <dir>에 쓰고 종료(§13.1 — 생성물)
 ```
 
 예: `godot --headless --path . --script res://tools/module_validator/validate_modules.gd -- --module res://modules/sky_garden --out build/reports/sky_garden.json`
@@ -1484,7 +1494,7 @@ MODULE_VALIDATOR RESULT: FAIL modules=3 loaded=2 quarantined=1 disabled=0 errors
 | C-6 | 전체 자동 테스트 | CI 테스트 단계(V1~V7). 새 스테이지는 TEST-902 매개변수화로 저절로 포함 | PASS |
 | C-7 | 기존 월드 영향 없음(REQ-PROC-154) | 추가 전후 기존 4개 모듈의 보고 항목·테스트 결과 비교 | 동일 |
 
-> **경계(v0.5 명시 — ARCH_REVIEW AR3-006)**: 이 체크리스트의 "Core 코드 수정 0줄"은 **기존 규칙 어휘 안의 월드**에 대한 약속이다 — 새 월드가 이미 Core에 있는 메커닉(18종)·블록(30종)·목표 종류(7종)·Script Hook 종류(3종)·`tile_style`(`presets.json`)·Core 자산 키만 쓸 때. **새 규칙**(새 메커닉·새 블록 — 얼음 미끄러짐·순간이동·움직이는 발판·적 순찰 등)은 월드 추가가 아니라 **Core MINOR 릴리스**다(`mechanics.json`·BoardSimulation 판정 순서·`state_key` 정합·감지/실패 카탈로그·EntityView·Core 번역·`since_core` — ADR-0006 결정 2). 그런 월드는 Core MINOR PR을 먼저 내고, 모듈은 데이터만의 PR로 따로 낸다(G-1 판정 대상은 뒤 PR). 이 해석은 **사용자 확인 대기(OPEN_DECISIONS OD-33)**이며 PRD REQ-ARCH-001·REQ-MOD-013 수용 기준 문구는 Queen이 맞춘다. 모듈이 기존 프리미티브만 조합한 파생 메커닉·블록 별칭을 데이터로 선언하는 값싼 확장은 **v1.1 후보 — 별도 ADR**(§14.1 U-MS-16, ARCHITECTURE U-AR-20). 플러그 리허설(`sky_garden`)은 기존 메커닉·L1 블록만 쓰므로 이 경계를 시험하지 않는다.
+> **경계(v0.5 명시 — ARCH_REVIEW AR3-006)**: 이 체크리스트의 "Core 코드 수정 0줄"은 **기존 규칙 어휘 안의 월드**에 대한 약속이다 — 새 월드가 이미 Core에 있는 메커닉(18종)·블록(30종)·목표 종류(7종)·Script Hook 종류(3종)·`tile_style`(`presets.json`)·Core 자산 키만 쓸 때. **새 규칙**(새 메커닉·새 블록 — 얼음 미끄러짐·순간이동·움직이는 발판·적 순찰 등)은 월드 추가가 아니라 **Core MINOR 릴리스**다(`mechanics.json`·BoardSimulation 판정 순서·`state_key` 정합·감지/실패 카탈로그·EntityView·Core 번역·`since_core` — ADR-0006 결정 2). 그런 월드는 Core MINOR PR을 먼저 내고, 모듈은 데이터만의 PR로 따로 낸다(G-1 판정 대상은 뒤 PR). 이 해석은 **사용자 승인(OPEN_DECISIONS OD-33 — BRIEF D-039, 2026-11-29)**이다(v0.7.10 — Queen D-095 E-12: 옛 문구 "확인 대기" 정정). **P5 적용(사용자 D-094)**: 같은 원칙을 새 아트 자산 키·월드 완료(엔딩) 흐름·힌트 화면까지 넓혀 — 새 섬에 필요한 Core 기능은 **Core 0.2.0**으로 먼저 넣고 동결한 뒤 세 월드는 데이터만 넣는다(§10.3 동결 규칙, 보고서에 0.2.0 내용을 이름으로). PRD REQ-ARCH-001·REQ-MOD-013 수용 기준 문구는 Queen이 맞춘다. 모듈이 기존 프리미티브만 조합한 파생 메커닉·블록 별칭을 데이터로 선언하는 값싼 확장은 **v1.1 후보 — 별도 ADR**(§14.1 U-MS-16, ARCHITECTURE U-AR-20). 플러그 리허설(`sky_garden`)은 기존 메커닉·L1 블록만 쓰므로 이 경계를 시험하지 않는다.
 
 **전제 조건 — 이것들이 지켜져야 "0줄"이 가능하다**(다른 문서에 넘기는 요구):
 
@@ -1499,16 +1509,26 @@ MODULE_VALIDATOR RESULT: FAIL modules=3 loaded=2 quarantined=1 disabled=0 errors
 
 ### 10.3 Phase 5 게이트 "Core 코드 변경 불필요" 자동 판정 (REQ-MOD-013, REQ-PROC-154)
 
-**판정 = 세 가지 모두 PASS.**
+**판정 = 세 가지 모두 PASS**(G-1은 콘텐츠 **추가** PR마다 — 기존 모듈을 고치는 PR이 있으면 그 PR마다 G-1′도, v0.7.10).
 
 | # | 판정 | 방법 | 표식 줄 |
 |---|---|---|---|
-| G-1 | **변경 범위**: 모듈 추가 커밋 범위의 diff가 `modules/` 밖을 건드리지 않고 기존 모듈도 건드리지 않음 | `tools/ci/check_core_untouched.sh <base> [<head>]` — `git diff --name-only --no-renames base...head`의 모든 경로가 `^modules/[a-z][a-z0-9_]{2,31}/`이고, 등장하는 모듈 디렉터리가 모두 `base`에 없던 것(추가만)인지 확인 | `CORE_UNTOUCHED RESULT: PASS\|FAIL changed=<n> violations=<v> modules_added=<ids>` |
-| G-2 | **전체 파이프라인**: `head`에서 CI 전 단계 PASS(C-4~C-6) | CI | V1~V7, M1~M7 |
-| G-3 | **리허설**(반복 가능한 증거, 커밋 불필요) | 임시 작업 트리(`git worktree add`)에 `tests/fixtures/modules/rehearsal/sky_garden/`을 `modules/sky_garden/`로 복사 → `--import` → `check_modules --all` → 테스트 → 비교: ① 월드 수 = 전 + 1 ② 기존 4개 모듈의 보고 항목이 전과 동일(`load_order` 제외) ③ 기존 테스트 케이스 결과 동일(GdUnit XML의 testcase 이름·결과, 새 케이스 제외) ④ 작업 트리 `git status --porcelain`이 `modules/sky_garden/`(+ 무시 파일)뿐 | `PLUG_REHEARSAL RESULT: PASS\|FAIL worlds_before=<a> worlds_after=<b> diffs=<n>` |
+| G-1 | **변경 범위 — 모듈 추가 PR**: 콘텐츠 PR의 diff가 새 모듈 폴더 밖을 건드리지 않고 기존 모듈도 건드리지 않음 | `tools/ci/check_core_untouched.sh <base> <head>` — `git diff --name-only --no-renames base...head`(세 점 = 갈라진 점 기준 · 이름 바꾸기는 삭제 + 추가로 잡힌다)의 **모든** 경로가 `^modules/[a-z][a-z0-9_]{2,31}/`이고, 등장하는 모듈 폴더가 모두 `base`에 없던 것(추가만)이며 `head`에 그 `manifest.json`이 있음. **바뀐 파일 0개 = FAIL**(공허 통과 금지). 이 저장소는 작업자 가지를 main에 no-ff로 병합하므로 콘텐츠 병합 커밋 M마다 **`base = M^1` · `head = M^2`**(가지가 main에서 갈라진 뒤 바뀐 것 전부 — v0.7.10 Queen D-095 E-7). **Core 경계 = 이 정의**(E-11): 위 정규식 밖은 전부 위반 — `core/` `presentation/` `localization/` `assets/` `tools/` `tests/` `addons/` `project.godot`(10.2절 C-3)에 더해 `docs/`·`README.md`·`CHANGELOG.md`·`.gitignore`·`export_presets.cfg`도 | `CORE_UNTOUCHED RESULT: PASS\|FAIL mode=add changed=<n> violations=<v> modules_added=<ids>` |
+| G-1′ | **변경 범위 — 기존 모듈 수정 PR**(v0.7.10 새 — Queen D-095 Q-P5-2·E-19: 병합 뒤 콘텐츠 결함 고침 등, 모듈 데이터만 고치는 PR) | `tools/ci/check_core_untouched.sh --modify <base> <head>`(base·head는 G-1과 같음) — 모든 경로가 `^modules/<id>/`이고 그 `<id>`가 모두 `base`에 **있던** 모듈이며 `head`에도 그 `manifest.json`이 남아 있음(모듈 삭제 = FAIL, 새 모듈 추가 = FAIL — 그것은 G-1 PR). 바뀐 파일 0개 = FAIL. 이 PR은 보고서에 **사유와 함께** 나열한다(숨기지 않음) | `CORE_UNTOUCHED RESULT: PASS\|FAIL mode=modify changed=<n> violations=<v> modules_modified=<ids>` |
+| G-2 | **전체 파이프라인**: `head`에서 CI 전 단계 PASS(C-4~C-6). 가지를 main 최신에서 갈라 중간에 main을 섞지 않으면 병합 커밋의 트리 = `M^2`의 트리라 그 CI가 곧 병합 커밋의 CI | CI | V1~V7, M1~M7 |
+| G-3 | **리허설**(반복 가능한 증거, 커밋 불필요 — v0.7.10 E-6: **게이트 실행의 리허설 단계**가 돌고 표식을 C9가 판정) | 임시 작업 트리(`git worktree add`)에 **`docs/module-system/examples/sky_garden/`**(가져오기 부속 파일이 없는 원본 — 가져온 견본 사본을 복사하면 `.import` uid가 겹친다, v0.7.10 E-5)을 `modules/sky_garden/`로 복사 → `--import` → `check_modules --all` → 테스트(headless) → 비교: ① 월드 수 = 전 + 1 ② 기존 4개 모듈의 보고 항목이 전과 동일(`load_order` 제외) ③ 기존 테스트 케이스 결과 동일(GdUnit XML의 testcase 이름·결과, 새 케이스 제외) ④ 작업 트리 `git status --porcelain`이 `modules/sky_garden/`(+ 무시 파일)뿐. "전" = 같은 게이트 실행의 모듈 보고서·GdUnit XML. 비교기 자체의 시험 = MT-170(작은 입력 쌍) | `PLUG_REHEARSAL RESULT: PASS\|FAIL worlds_before=<a> worlds_after=<b> diffs=<n>` |
 
-- G-1은 실제 콘텐츠 PR마다(“콘텐츠 전용” PR은 이 검사를 필수로), G-3은 Phase 5 게이트 기록과 이후 매 릴리스 후보에서 돈다. 둘 다 외부 타임아웃 + 표식 줄 판정(ADR-0002 방식).
-- `tests/fixtures/modules/rehearsal/sky_garden/`은 `docs/module-system/examples/sky_garden/`과 **바이트 단위로 같아야 한다**(docs는 `.gdignore`라 엔진이 못 읽으므로 사본을 둔다). 같은지 확인하는 테스트 MT-163.
+- G-1은 실제 콘텐츠 **추가** PR마다(“콘텐츠 전용” PR은 이 검사를 필수로), G-1′은 기존 모듈 **수정** PR마다, G-3은 Phase 5 게이트 기록과 이후 매 릴리스 후보에서 돈다. 모두 외부 타임아웃 + 표식 줄 판정(ADR-0002 방식). 게이트 때 콘텐츠 병합 목록마다 G-1(·G-1′)을 다시 돌려 증거로 남긴다(E-7).
+- **하나의 범위(P5 시작..게이트)로 G-1을 판정하지 않는다** — 그 사이에 시험·문서·도구 커밋이 반드시 끼어 늘 FAIL이다. Core 쪽 변경(Core 0.2.0 PR·시험 준비·도구·문서)은 G-1 대상이 아니라 아래 동결 규칙과 보고서 "Core 쪽 변경 목록"(PR마다 이유와 "월드 추가가 Core를 요구했나")으로 다룬다.
+- `tests/fixtures/modules/rehearsal/sky_garden/`은 `docs/module-system/examples/sky_garden/`과 **예제 쪽 파일 목록 기준으로 바이트 같아야 한다** — 견본 쪽에 더 있어도 되는 것은 Godot가 만든 `*.import`뿐(v0.7.10 E-5. docs는 `.gdignore`라 엔진이 못 읽으므로 사본을 둔다 — MT-002가 쓴다). 같은지 확인하는 테스트 MT-163.
+
+**동결 규칙**(v0.7.10 — Phase 5, 사용자 D-094 · Queen D-095 Q-P5-1·Q-P5-2):
+
+1. P5는 새 섬에 필요한 Core 기능을 **Core 0.2.0**으로 먼저 넣는다 — 새 자산 키 38(GAME_DESIGN §9.8 — 공장·숲·우주 소품 생성기 · NPC 액세서리 · 월드 모자 · 효과) · 월드 완료(엔딩) 흐름 · 힌트 2·3단계 표시 · 함께 풀기 · 선택 필드 `hidden_when`·`solve_together`·`completion.finale`과 `fog_radius` 그리기 · JSON Schema 내보내기. 순서 = 단계 1 Core PR들 → 통합 수정 → `CoreInfo.CORE_VERSION`·`project.godot`·CHANGELOG를 0.2.0으로(같은 커밋) → **동결 표지**. 세 월드 manifest의 `minimum_core_version` = `0.2.0`.
+2. 동결 뒤 세 월드는 **데이터만**(G-1 — 해금 순서대로 병합, 세트 검사 때문에 순서 고정).
+3. 동결 뒤 `core/` `presentation/` `localization/` `assets/` `addons/` `project.godot`이 바뀌면 = **Core PATCH**(0.2.x)로 따로 PR하고 보고서에 이유와 함께 이름으로 적는다 — 숨기지 않는다(반박 검토 R-α 대상).
+4. 동결 뒤 `tests/` `tools/` `docs/` 변경은 검증 확장으로 **허용**하되 보고서에 **전부 나열**한다. 콘텐츠 PR에는 넣지 않는다(G-1 FAIL).
+5. 병합된 모듈을 고치는 일은 G-1′ PR로(그 모듈 폴더만).
 
 ---
 
@@ -1641,12 +1661,12 @@ tests/support/
 | ID | 픽스처 | 절차 | 기대 |
 |---|---|---|---|
 | MT-001 | `manifest_cases/sky_garden_min` | BOOT·FULL 검증 + `discover_all()` | `loaded`, 오류·경고 0, WorldRegistry에 월드 1·스테이지 2(`stage_list` 순서) |
-| MT-002 | 실제 `res://modules`(4개) + `rehearsal/` | `--all --profile full` | 4개(+1) 모두 `loaded`, 모든 기준 해답 통과 |
+| MT-002 | 실제 `res://modules`(4개) + `rehearsal/` | `--all --profile full` | 4개(+1) 모두 `loaded`, 모든 기준 해답 통과. `rehearsal/` 루트의 `module_id`가 이미 `res://modules`에 있으면(G-3 리허설 실행 — 같은 `sky_garden`) 그 루트를 빼고 "열거한 모듈 모두 `loaded`"로 단언한다(평소 4 + 1 · 리허설 5 — 둘 다 builtin이라 같은 id 둘은 둘 다 격리된다, v0.7.10 Queen D-095 E-3) |
 | MT-003 | `valid/` | `list_worlds()` | 순서 beta_world·gamma_world(order 1, id 순) → alpha_world(order 2) |
 | MT-004 | `valid/`에서 디렉터리 하나를 뺀 소스(InMemory) | 두 번 부팅 | 등록 목록이 디렉터리 유무만큼 바뀜(REQ-MOD-904) |
 | MT-005 | `manifest_cases/sky_garden_min` | 등록 후 `translate()` ko·en | 두 언어 문장, 격리 모듈 키는 키 그대로(REQ-L10N-901) |
 | MT-006 | 실제 4개 모듈 | `module_filter=[x]` 4번 | 그 월드만 등록·다른 디렉터리는 `read_text` 호출 0(가짜 소스 호출 기록)(REQ-MOD-015) |
-| MT-007 | 실제 4개 모듈 | 하나씩 뺀 4구성 | 남은 모듈 보고 항목이 전체 구성과 동일(`load_order` 제외)(REQ-MOD-014, PROC-153) |
+| MT-007 | 실제 4개 모듈 | 하나씩 뺀 4구성 | 남은 모듈 보고 항목이 전체 구성과 동일(`load_order` 제외) — **허용 차이 = 뺀 모듈을 가리키는 `REF_UNLOCK_TARGET_MISSING` 경고뿐**(다음 월드 해금이 앞 월드 스테이지를 가리키므로 하나를 빼면 다음 월드에 그 경고가 붙는다 — 경고를 무시하지 않고 그 경고만 허용, 상태 `loaded` 그대로, 그 밖 항목·코드 동일. v0.7.10 Queen D-095 E-1)(REQ-MOD-014, PROC-153) |
 | MT-008 | `valid_hooks/hook_demo` | FULL + 통합: 허브 진입 | `loaded`, 훅 3종 S-5·S-6 통과, `on_hub_entered` 1회 호출(REQ-MOD-012 조건부 실행) |
 | MT-009 | `mechanic_zoo/zoo` | FULL | `loaded`, 메커닉 18종 전부 사용·해답 성공(REQ-MOD-902) — `timed_platform`은 `wait`로 때를 맞추는 해답 포함 |
 
@@ -1856,12 +1876,13 @@ tests/support/
 | MT-160 | `--module manifest_cases/sky_garden_min --format text` / `--format json --out` | 사람용 출력·표식 줄 PASS / 보고서가 `boko.module_report`로 파싱 |
 | MT-161 | 오류 모듈 / 강제 타임아웃(무한 대기 스크립트로 감싼 실행) | 종료 1·FAIL 표식 / 감싸기 판정 FAIL(M1·M3) |
 | MT-162 | 같은 픽스처를 부팅(`BOOT`)과 CLI `--profile boot`로 | 문제 목록 동일(P-1 패리티) |
-| MT-163 | `--source raw --module res://docs/module-system/examples/<예제>` + 사본 동일성 | `sky_garden` PASS, `invalid/*`가 §13.3 표의 코드로 실패, `rehearsal/sky_garden` = 예제(바이트 동일) |
+| MT-163 | `--source raw --trust builtin --module res://docs/module-system/examples/<예제>`(v0.7.10 Queen D-095 E-4 — raw 루트의 기본 출처 신뢰는 external이라 그대로면 예제 manifest의 `trust_level: builtin`이 `SECURITY_TRUST_ESCALATION`이 된다) + 사본 동일성 | `sky_garden` PASS, `invalid/*`가 §13.3 표의 코드로 실패(`LOC_URL_IN_TEXT`는 builtin 기준 경고), `rehearsal/sky_garden` = 예제(예제 쪽 파일 목록 기준 바이트 동일 — 견본 쪽에 더 있어도 되는 것은 `*.import`뿐, E-5) |
 | MT-164 | `--list-codes` | §3.4 코드 157개 + 런타임 5개 |
-| MT-170 | 리허설(§10.3 G-3) | `PLUG_REHEARSAL RESULT: PASS`, 월드 수 +1, 기존 결과 동일 |
-| MT-171 | `check_core_untouched.sh` — 모듈만 추가한 커밋 / `core/` 한 줄 바꾼 커밋 / 기존 모듈 수정 커밋 | PASS / FAIL / FAIL |
+| MT-165 | (v0.7.10 새 — 사용자 결정 OD-27 (c) D-093 · Queen D-095 E-16) `--export-schema <임시 폴더>` 두 번 + 저장소 사본 대조 + 구조 검사 | ① 두 번 낸 4파일(`manifest`·`world`·`stage`·`locale`의 `.schema.json`)이 바이트 같음(결정성 — 키 정렬·LF·끝 줄바꿈 하나) ② 저장소 `docs/module-system/schema/*.schema.json` = 다시 낸 결과와 바이트 같음(손 편집 0 — 생성물, §13.1) ③ `res://modules`를 열거한 모든 모듈(P5 게이트 = 4개) + 예제 `sky_garden`의 manifest·world·stages·locales 문서가 그 스키마의 구조 규칙(type·required·enum·pattern·properties — 시험 안의 최소 해석기)으로 위반 0 ④ 네 파일 머리 `$schema` = JSON Schema draft 2020-12 메타 스키마 |
+| MT-170 | 리허설 **비교기** 시험(§10.3 G-3 — v0.7.10 Queen D-095 E-6: 시험 안에서 전체 시험을 다시 돌리지 않는다) — 작은 입력(전·후 모듈 보고서·GdUnit XML·작업 트리 상태의 쌍) | 같은 결과 + 월드 +1 = `PLUG_REHEARSAL RESULT: PASS` / 기존 모듈 보고 항목 하나 다름 = FAIL(`diffs` ≥ 1) / 월드 수가 +1이 아님 = FAIL / 기존 testcase 결과 하나 다름 = FAIL / 작업 트리에 `modules/sky_garden/` 밖 변경 = FAIL. **실제 리허설 = 게이트 실행의 리허설 단계**(그 표식 줄을 C9가 판정) |
+| MT-171 | `check_core_untouched.sh`(G-1) — 모듈만 추가한 커밋 / `core/` 한 줄 바꾼 커밋 / 기존 모듈 수정 커밋 / 빈 diff · 같은 함수에 `--modify`(G-1′, v0.7.10 — 새 ID 아님) — 기존 모듈만 고친 커밋 / 새 모듈 추가 / 모듈 삭제 / `core/` 한 줄 | PASS / FAIL / FAIL / FAIL · PASS / FAIL / FAIL / FAIL(임시 git 저장소의 견본 커밋 — 하위 프로세스·외부 타임아웃) |
 
-**개수**: A 9 · B 28(MT-011~021의 11개 포함) · C 9 · D 8 · E 8 · F 10 · G 20 · **G′ 16** · H 10 · I 11 · J 8 · K 10 · L 9 · M 7 = **163케이스**. 원문 §14 Module Test 6항목은 A~F(72케이스)가 담당한다. (수정 라운드 1: 케이스 ID 추가 없음 — MT-146에 견본 2개(늘 있는 발판, `state` 지정)를 더했을 뿐 합계는 147 그대로. **수정 라운드 2(v0.4): G′ MT-180~MT-190 11개 추가 → 158** / **수정 라운드 2-보충(v0.5): G′ MT-191~MT-194 4개 추가 → 162**(AR3-101·102) / **좁은 재검증 V1(v0.6): G′ MT-195 1개 추가 → 163**(AR3-201) — TEST_PLAN §2.4·R4 합계가 이 값을 따른다.)
+**개수**: A 9 · B 28(MT-011~021의 11개 포함) · C 9 · D 8 · E 8 · F 10 · G 20 · **G′ 16** · H 10 · I 11 · J 8 · K 10 · L 9 · M 8 = **164케이스**. 원문 §14 Module Test 6항목은 A~F(72케이스)가 담당한다. (수정 라운드 1: 케이스 ID 추가 없음 — MT-146에 견본 2개(늘 있는 발판, `state` 지정)를 더했을 뿐 합계는 147 그대로. **수정 라운드 2(v0.4): G′ MT-180~MT-190 11개 추가 → 158** / **수정 라운드 2-보충(v0.5): G′ MT-191~MT-194 4개 추가 → 162**(AR3-101·102) / **좁은 재검증 V1(v0.6): G′ MT-195 1개 추가 → 163**(AR3-201) / **Phase 5 착수 계약(v0.7.10): M MT-165 1개 추가 → 164**(JSON Schema 내보내기 — OD-27 (c), Queen D-095 E-16) — TEST_PLAN §2.4·R4 합계가 이 값을 따른다.)
 
 ---
 
@@ -1880,7 +1901,7 @@ tests/support/
 | 외부 모듈 형식 | external 모듈을 **v1 manifest 그대로** 쓰는 법과 미래 확장 지점(R2-021) | 이 문서 §13.2.1 | P0 | 작성됨 |
 | 예제·템플릿 | 정상 예제 1 + 잘못된 예 3(이유·기대 코드) | `docs/module-system/examples/` | P0 | **작성·대조됨(§13.3)** |
 | 미리보기 | 한 월드만 켜고 실행 | `--only-module`(§8.1) | P4 | 설계됨 |
-| **JSON Schema 내보내기** | **한다(Should, P5)** — `validate_modules.gd -- --export-schema <dir>`가 같은 규칙 표에서 manifest·world·stage·locale의 JSON Schema(draft 2020-12)를 **생성**. 구조(필드·타입·필수·enum·정규식)만 담고 파일 사이 규칙(참조·완전성·풀이 가능성)은 담지 못하므로 **정본은 검증기**이고 스키마는 편집기 자동 완성용 참고물. 손으로 고치지 않는다 | `docs/module-system/schema/*.schema.json`(생성물) | P5 | 결정(§14 U-MS-08로 사용자 확인) |
+| **JSON Schema 내보내기** | **한다(Should, P5)** — `validate_modules.gd -- --export-schema <dir>`가 같은 규칙 표에서 manifest·world·stage·locale의 JSON Schema(draft 2020-12)를 **생성**. 구조(필드·타입·필수·enum·정규식)만 담고 파일 사이 규칙(참조·완전성·풀이 가능성)은 담지 못하므로 **정본은 검증기**이고 스키마는 편집기 자동 완성용 참고물. 손으로 고치지 않는다. 시험 = MT-165(v0.7.10 — 결정성·저장소 사본 = 재생성·모듈과 예제 구조 통과·draft 2020-12 머리). 도구(`tools/module_validator/**`)·생성물(`docs/`)이라 콘텐츠 PR이 아니라 Core 쪽 PR | `docs/module-system/schema/*.schema.json`(생성물) | P5 | **결정 — 사용자 D-093**(OD-27 (c) "P5") |
 
 v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기반"을 요구). SDK의 첫 형태는 "저장소를 열고 → 예제를 복사하고 → CLI로 검증하고 → `--only-module`로 미리 보는" 흐름이며, 이 문서 §10이 그 사용 설명서다.
 
@@ -1988,7 +2009,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | U-MS-05 | 실행 중 모듈 다시 읽기(개발용 핫 리로드) | v1 없음 — 재실행 | 사용자 |
 | U-MS-06 | 월드가 많을 때 썸네일 범위(`core` → `menu`) | v1 `core` | B5 PERFORMANCE_PLAN |
 | U-MS-07 | external `module_id` 이름 규칙·설치 UX | §13.2 초안 | 사용자(v1 이후) |
-| U-MS-08 | JSON Schema 내보내기를 P5에 넣을지 | 넣는다(Should) | 사용자 |
+| U-MS-08 | ~~JSON Schema 내보내기를 P5에 넣을지~~ → **해소(사용자 D-093 — OD-27 (c) P5)**: 넣는다, 시험 MT-165(v0.7.10) | 넣는다(Should) | 사용자(완료) |
 | U-MS-09 | 부팅 모듈 단계 시간 예산 값 | ≤ 300 ms(기준 저사양) 제안 | B5 |
 | U-MS-10 | 자산 예산 값(`SIZE_ASSET_LARGE`·`SIZE_MODULE_LARGE`) | 8 MiB·2048 px·64 MiB 제안 | B5 |
 | U-MS-11 | "쉬는 중" 카드·콘텐츠 상태 화면의 문구·그림 | §4.4 초안 | B4 UI_UX_SPEC |
@@ -2091,6 +2112,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-12-09 | 0.7.7 | **Phase 4 단계 6 — 반박 검토 R-α 보안·로드 경로 + P4-FD 문장 요청**(Queen D-086·D-087, 반영 P4-FS — **검증 코드 이름·개수 157·런타임 코드 5·케이스 수 163 불변**(새 코드 없음 — 기존 코드의 뜻을 넓힘), 근거 `docs/phase-reports/PHASE4_NOTES_FS.md`·`PHASE4_REVIEW.md` R-α·`PHASE4_NOTES_FD.md` 4절): **RA-01** §2.1 금지 확장자에 `.remap`(대소문자 무관 — `SECURITY_FORBIDDEN_FILE_TYPE`) · §3.6.2 ④ 프로브 로드 전 관문 ⓐ~ⓒ(숨김·`.remap`·원문 없음) · §6.3 로더 `remapped` · §9.5 C0b `REMAP_FILE`·`HIDDEN_FILE`·`SYMLINK` · **RA-09** §2.1·§3.4.2 숨김 이름 = `FILE_BAD_NAME`(무시하지 않음 — `.gdignore` 포함), 원본 트리 나열 = 원시 나열 · **RA-02** §3.4.9 S-4·§6.4 H-3 ⑧ 멤버 초기화식 = 상수 식만(`member_init`) · §3.4.11·§3.6.1 S-9·H-6 훅 생성도 계측 · **RA-03** §3.6.1 S-4 런타임 = 내보낸 빌드에서 원문이 없으면 CI 보증(S-5·S-6 그대로), §14.1 U-MS-04 실측 · **RA-05** §6.4 알려진 한계(반복 안 자기 대입 지수 증가 — builtin 신뢰 범위) · **RA-06** §3.6.2 ⑤ 입구 관문을 진입 씬 요청 **앞**으로(순서 고침) · **P4-FD 요청 6**: CR-K6 §2.1 `scenes/` 행·§14.1 U-MS-20(C4 builtin 바이너리 = 경고) · U-MS-18 실측 PASS · N-M16 §0 E-15·§10.1 1-b·MT-194(겹침 경고 6·첫 재가져오기 경고) · §3.6.2 ① 씬 의존 판정 자리 하나 · §3.4.11 `HOOK_TIMEOUT`(Q-H1 500 ms 끔 · Q-H2 60 s 뒤 대체 카드 다시 안 틂) · Q-T1·CR-T2 §12.2 기준 견본 = `manifest_cases/sky_garden_min`·표 자리·MT-001·005·160·189·194 | P4-FS(Queen 배정) |
 | 2026-12-09 | 0.7.8 | **Queen 결정 Q-FS1(2026-12-09)** — 숨김 이름 거부(v0.7.7 RA-09)의 유일한 예외: 정확히 `.DS_Store`인 파일은 조용히 건너뜀(§2.1 이름 규칙 한 줄 · C0b·G0·원본 트리 나열·로더·프로브 같은 한 줄 규칙 `ModuleRemapRules`). 대소문자 변형·`._*`·그 이름의 폴더·`.gdignore`·`.remap`은 그대로 거부. 검증 코드 이름·개수 157·케이스 수 163 불변 | P4-FS(Queen 배정) |
 | 2026-12-09 | 0.7.9 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088 — 이번 라운드 소유 P4-FD, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절): 9.5절 CI 연결의 C0b 숨김 이름 예외에 `.DS_Store` 파일(v0.7.8 2.1절 Q-FS1과 같은 상수 — C0b 쪽 문장이 빠져 있었다). P4-FD 문장 요청 6건(v0.7.7)·RA-05·N-M16은 P4-FS가 넣은 것을 확인만. 검증 코드 이름·개수 157·런타임 코드 5·케이스 수 163 불변 | P4-FD(Queen 배정) |
+| 2026-12-11 | 0.7.10 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 2·5·6·9, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`, **검증 코드 이름·개수 157·런타임 코드 5 불변, 케이스 수 163 → 164**): §10.3 G-1 = 콘텐츠 병합 `M^1 M^2`·빈 diff FAIL·Core 경계 = G-1 정의(E-7·E-11) · **새 G-1′**(기존 모듈 수정 PR — `--modify`, Q-P5-2·E-19) · G-3 = 게이트 리허설 단계 + 복사 원본 = docs 예제(E-5·E-6) · **동결 규칙**(Core 0.2.0 → 동결 → 데이터만, 동결 뒤 Core 변경 = Core PATCH 보고, `tests/ tools/ docs/` = 나열 — D-094·Q-P5-1·Q-P5-2) · §10.2 OD-33 = 승인(D-039) + P5 적용(D-094)(E-12) · §3.4 P5 새 선택 필드의 코드 표(`hidden_when`·`completion.finale`·`solve_together`·`fog_radius` — 새 코드 없음), `REF_UNKNOWN_ID`·`REF_UNLOCK_TARGET_MISSING` 설명 보충 · §8.3·§12.3 MT-007 허용 차이(E-1) · MT-002 리허설 중복 루트 빼기(E-3) · MT-163 `--trust builtin`·바이트 동일 = 예제 목록 기준(E-4·E-5) · **새 MT-165**(JSON Schema 내보내기 — OD-27 (c), E-16) · MT-170 = 비교기 시험(E-6) · MT-171 G-1′ 갈래 · §9.2 `--export-schema` · §13.1·§14.1 U-MS-08 해소 | P5-S(Queen 배정) |
 
 ---
 
@@ -2107,7 +2129,7 @@ PRD v0.2의 Must REQ 중 담당 열에 MODULE_SYSTEM(MS)이 있는 것 **전부(
 | REQ-MOD-006 | Stage Scenes | 부(DM) | §2.1(`scenes/`), §3.6.2(스크립트·실행 가능한 데이터 없는 씬 검사 — v0.4)·§3.6.2a(허용 목록), §11.3(`stage` 범위 해제) — MT-180~188 |
 | REQ-MOD-011 | World Assets | 주 | §2.1(`assets/` 허용 확장자), §11.2·§11.3(월드 진입 로드·해제) |
 | REQ-MOD-012 | Optional Scripts | 주 | §6(신뢰 수준·HookHost·로드 시점·보완책), §3.6.1(S-1~S-9) — MT-008·MT-080 |
-| REQ-MOD-013 | Core 무수정 등록 | 주 | §10.2(0줄 체크리스트 + 경계 상자: 기존 규칙 어휘 안의 월드, 새 규칙 = Core MINOR — OD-33 확인 대기), §10.3(G-1~G-3 자동 판정) — MT-170·MT-171 |
+| REQ-MOD-013 | Core 무수정 등록 | 주 | §10.2(0줄 체크리스트 + 경계 상자: 기존 규칙 어휘 안의 월드, 새 규칙 = Core MINOR — OD-33 승인 D-039 · P5 적용 D-094), §10.3(G-1·G-1′·G-3 자동 판정 · 동결 규칙) — MT-170·MT-171 |
 | REQ-MOD-014 | 월드별 별도 모듈 | 주 | §2.2, §4.2(I-1·I-5), §8.3 — MT-007 |
 | REQ-MOD-015 | 월드별 독립 실행 | 주 | §8 머리 상자(해석, 사용자 확인 권장), §8.1(개발용 런처), §8.3 — MT-006 |
 | REQ-MOD-016 | 월드별 콘텐츠 검증 | 주 | §8.2(단독 검증), §9(CLI) — MT-160 |
