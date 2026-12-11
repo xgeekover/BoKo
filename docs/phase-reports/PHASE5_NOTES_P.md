@@ -118,6 +118,14 @@ Mock: 단위 시험의 리그 = `RecordingRig`(tests/support 대역 — 리그 �
 | 고친 뒤(`d1b2f6c`) 새 시험 두 파일 | `16 test cases | 0 errors | 0 failures` |
 | `python3 docs/_shared/review/r1/run_all.py > build/scratch/P/r1.log 2>&1; echo $?` | 종료 0 · `R1 ALL PASS`(checks=192) |
 
+### 7.1 CI
+
+| 명령 | 결과(출력에서 옮김) |
+|---|---|
+| `tools/ci/run_ci.sh --phase 4`(커밋 `f1af9f4`, 깨끗한 트리) | run **`20261211T151605Z-f1af9f4-y9w3`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 ID, 예상). C6 `1493 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans` · V1~V12 PASS(V3 `CHECK files=597 errors=0` · V6 `xml=1493 static=1493` · V11 orphans 0 · V12 `C6=0`) · **R1 `required=645 missing=0`** · R2 pass · R4 `planned_total=657` · R5 pass · M1~M7·S1 PASS(`checks=157 stages_solved=12`) · PI · L1 `violations=0 files=681` · T1(브랜드·i18n·씬 성능·에셋) PASS · G1 `dirty=False` |
+
+기존 testcase 1,477(P5-WA 메모 7절 run의 수)에 이 작업의 16이 더해진 수와 맞다(1,493). 계획 ID 수 불변(657).
+
 ## 8. 변경 요청 · Queen 결정 요청
 
 - **CR-P1(→ P5-E2, `presentation/editor/coding_editor_screen.gd`)**: 안개 칸의 구름 박자 구슬을 숨기려면 화면이 `BoardPresenter.fog_changed`를 OverlayMarks에 이어야 한다 — `_on_host_child_entered`에서 `(node as PuzzleStage).get_presenter()`의 `fog_changed`를 `board_frame.get_overlay().marks.set_fog_cells`에 connect + 처음 값 `get_fog_hidden_cells()`(PuzzleStage가 호스트에 들어오기 전에 build가 끝나 첫 신호는 이미 지나감) · `_on_host_child_exiting`에서 disconnect(또는 BoardOverlay에 `set_fog_cells` 통로). 지금 안개 스테이지(W3·W4 계획)와 구름 발판(W1만)이 겹치는 콘텐츠는 없어 당장 보이는 결함은 없다. 시험 `test_fog_changed_drives_overlay_marks`가 이은 뒤의 계약을 보인다.
