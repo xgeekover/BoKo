@@ -16,10 +16,20 @@ extends Node3D
 ## 속도 = Tween.set_speed_scale + rig.set_playback_speed(다음 명령부터 — LIM-T5). 트리 일시정지 = Tween도 멈춘다(바운드 노드 PAUSABLE).
 ## (P3-J) 움직임 줄이기(set_reduce_motion — PuzzleStage가 설정을 읽어 넣는다): EntityView들이 튐·부풂 없이 즉시 바꾸고, 소개 반짝임은 크기 튐 대신
 ##   같은 박자 동안 고정 테두리 강조(발밑 고리 — UI_UX_SPEC §7.7, R-β ⑥). 소개 반짝임 진행 중 = is_sparkle_playing().
+## (P5-P) 안개 set_fog_radius(r)(ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.16 · DATA_MODEL §7.12 — **표현 전용**, 엔진·판정은 안개를 모른다):
+##   build가 스테이지 원본 presentation.fog_radius로 켠다(BoardFog.radius_of — 화면 배선 없음). 표현 기준 칸 = 그려진 보코가 선 칸(_cell):
+##   처음 자리·sync_to(처음 자리로·멈춤·되돌림·표현 시간 초과) = 즉시, 명령 연출이 끝날 때(완료 신호 바로 앞) = 그 명령의 끝 칸으로 다시.
+##   맨해튼 거리 > r 칸 = 타일 안개 섞임 1(BoardView.set_cell_fog — 경계가 바뀐 칸만 FOG_FADE_SEC 엷어지고 짙어짐, 움직임 줄이기 = 즉시) +
+##   엔티티 숨김(EntityView.set_fog_hidden) + 목표 깃발 숨김(BoardView.set_goal_flag_hidden) + 소개 반짝임에서 뺌. 안개 칸 목록이 바뀌면
+##   fog_changed(칸 목록) — 보드 위 2D 칸 표시 중 엔티티에 붙은 것(구름 박자 구슬 — OverlayMarks.set_fog_cells)을 화면이 숨기게.
+##   힌트 칸 고리·실패 고리·발자국·경고 말풍선·목표 칩은 안개 위에 그대로(§6.16 "안개 위에도 보이는 것" · DATA_MODEL §7.12).
+##   r = 0 = 끔(재질·엔티티·깃발 모두 예전 그대로). 노드·MultiMesh·draw call을 칸마다 늘리지 않는다(같은 MultiMesh에 재질만 — BoardFog).
 
 signal presentation_finished(generation: int, command_seq: int)
 ## (P3-G 단계 3) 명령 하나의 표현을 시작했다 — 받은 이벤트열 그대로(관찰용: IT-CE의 "이벤트 순서대로 표현"·화면 오버레이가 쓸 수 있다)
 signal command_started(events: Array[SimulationEvent], generation: int, command_seq: int)
+## (P5-P) 안개 칸 목록이 바뀌었다(행 우선 순서 — 빈 목록 = 안개 없음). 보드 위 칸 표시가 엔티티에 붙은 표시를 숨기는 데 쓴다(OverlayMarks.set_fog_cells)
+signal fog_changed(hidden_cells: Array[Vector2i])
 
 ## 1배속 길이(초) — GAME_DESIGN §3.3
 const WALK_SEC: float = 0.45
@@ -37,6 +47,8 @@ const WATER_SINK: float = 0.6
 const OUTCOME_FALLBACK_SEC: float = 1.2
 const SPEED_MIN: float = 0.5
 const SPEED_MAX: float = 3.0
+## (P5-P) 안개 경계가 따라올 때 칸이 엷어지고 짙어지는 길이(UI_UX_SPEC §6.16 — 움직임 줄이기 = 즉시)
+const FOG_FADE_SEC: float = 0.2
 
 var _library: ProceduralAssetLibrary = null
 var _board_view: BoardView = null
@@ -54,6 +66,13 @@ var sync_calls: int = 0
 var _reduce_motion: bool = false
 var _sparkle: Tween = null
 var _flag_rings: Array[MeshInstance3D] = []
+# (P5-P) 안개
+var _fog_radius: int = 0
+var _fog_center: Vector2i = Vector2i.ZERO
+var _fog_hidden: Dictionary = {}      # Vector2i → true(지금 안개 칸)
+var _fog_tween: Tween = null
+var _fog_from: Dictionary = {}        # 엷어지는 중인 칸 → 시작 섞임
+var _fog_to: Dictionary = {}          # 엷어지는 중인 칸 → 끝 섞임
 
 
 func _init() -> void:
@@ -90,7 +109,12 @@ func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, librar
 		_entities[ev.entity_id] = ev
 	_actor.set_rig(rig)
 	_actor.build_markers(_library, _library.palette.accent)
-	sync_to(snapshot if snapshot != null and not snapshot.actor.is_empty() else start_snapshot(stage))
+	_kill_fog_tween()                                         # (P5-P) 안개 = 스테이지 원본 presentation.fog_radius(0 = 없음 — 예전 그대로)
+	_set_fog_list([] as Array[Vector2i])
+	_fog_radius = BoardFog.radius_of(stage)
+	if _fog_radius > 0:
+		_board_view.enable_fog(_fog_color())
+	sync_to(snapshot if snapshot != null and not snapshot.actor.is_empty() else start_snapshot(stage))   # 처음 자리 기준 안개도 여기서
 
 
 ## 스테이지 시작 상태(액터 start·엔티티 기본 상태, tick 0) — 세계가 아직 없을 때(시험·미리보기)
@@ -147,11 +171,15 @@ func get_speed() -> float:
 ## 스테이지 시작 소개의 반짝임(GAME_DESIGN §4.2.2 · UI_UX_SPEC §4.7 — 목표 칸·아이템이 차례로 반짝): 목표 깃발 → 수집형·NPC 순서로
 ## total_sec 안에 하나씩 부풀었다 돌아온다. 결과·완료 신호와 무관(포트 표현이 아님 — sync_to가 멈추지 않는다). 반짝일 것 수를 돌려준다
 func play_intro_sparkle(total_sec: float) -> int:
-	var flags: Array = _board_view.get_instance_transforms(BoardView.GOAL_FLAG_PIECE)
+	var all_flags: Array = _board_view.get_instance_transforms(BoardView.GOAL_FLAG_PIECE)
+	var flags: Array[int] = []                               # (P5-P) 안개 속 깃발·엔티티는 반짝이지 않는다(숨김 — 자리가 새지 않게)
+	for fi: int in range(all_flags.size()):
+		if not _board_view.is_flag_index_hidden(fi):
+			flags.append(fi)
 	var targets: Array[EntityView] = []
 	for ev: EntityView in _entities.values():
 		if EntityView.COLLECTIBLES.has(ev.entity_type) or ev.entity_type == &"npc":
-			if not ev.collected:
+			if not ev.collected and not ev.fog_hidden:
 				targets.append(ev)
 	var count: int = flags.size() + targets.size()
 	if count == 0 or total_sec <= 0.0:
@@ -163,13 +191,14 @@ func play_intro_sparkle(total_sec: float) -> int:
 	_sparkle = tw
 	var layer: MultiMeshInstance3D = _board_view.get_layers().get(BoardView.GOAL_FLAG_PIECE, null)
 	var k: int = 0
-	for i: int in range(flags.size()):
+	for i: int in flags:
 		if _reduce_motion:                                    # 크기 튐 없이 같은 시간 동안 고정 테두리(§7.7 — R-β ⑥)
-			var ring: MeshInstance3D = _flag_ring(i, (flags[i] as Transform3D).origin)
-			tw.tween_callback(EntityView._set_visible.bind(ring, true)).set_delay(slot * float(k))
-			tw.tween_callback(EntityView._set_visible.bind(ring, false)).set_delay(slot * float(k) + pulse)
+			var ring: MeshInstance3D = _flag_ring(i, (all_flags[i] as Transform3D).origin)
+			tw.tween_callback(_show_flag_ring.bind(ring, i, true)).set_delay(slot * float(k))
+			tw.tween_callback(_show_flag_ring.bind(ring, i, false)).set_delay(slot * float(k) + pulse)
 		elif layer != null:
-			tw.tween_method(_pulse_flag.bind(layer.multimesh, i, flags[i] as Transform3D), 0.0, 1.0, pulse).set_delay(slot * float(k))
+			tw.tween_method(_pulse_flag_unless_fogged.bind(layer.multimesh, i, all_flags[i] as Transform3D), 0.0, 1.0, pulse) \
+					.set_delay(slot * float(k))
 		k += 1
 	for ev: EntityView in targets:
 		if _reduce_motion:
@@ -196,6 +225,8 @@ func set_reduce_motion(on: bool) -> void:
 	_reduce_motion = on
 	for ev: EntityView in _entities.values():
 		ev.reduce_motion = on
+	if on and is_fog_fading():                               # (P5-P) 엷어지던 안개 경계 = 바로 끝 모습으로
+		advance_fog(FOG_FADE_SEC)
 
 
 func get_reduce_motion() -> bool:
@@ -222,6 +253,17 @@ static func _pulse_flag(t: float, mm: MultiMesh, index: int, base: Transform3D) 
 	mm.set_instance_transform(index, Transform3D(base.basis.scaled(Vector3.ONE * s), base.origin))
 
 
+## (P5-P) 반짝임 도중에 안개가 그 깃발을 덮으면 다시 그리지 않는다(숨김 변환 유지)
+func _pulse_flag_unless_fogged(t: float, mm: MultiMesh, index: int, base: Transform3D) -> void:
+	if not _board_view.is_flag_index_hidden(index):
+		_pulse_flag(t, mm, index, base)
+
+
+## (P5-P) 깃발 강조 고리 켜기·끄기 — 안개가 덮은 깃발의 고리는 켜지 않는다
+func _show_flag_ring(ring: MeshInstance3D, index: int, on: bool) -> void:
+	EntityView._set_visible(ring, on and not _board_view.is_flag_index_hidden(index))
+
+
 # ------------------------------------------------------------------ 포트가 부르는 것(BoardPresenterAdapter)
 
 func play_command(events: Array[SimulationEvent], generation: int, command_seq: int) -> void:
@@ -230,7 +272,7 @@ func play_command(events: Array[SimulationEvent], generation: int, command_seq: 
 	for step: Dictionary in p["steps"]:
 		_schedule(tw, step)
 	tw.tween_interval(float(p["total"]))
-	tw.chain().tween_callback(_finish.bind(generation, command_seq, tw))
+	tw.chain().tween_callback(_finish_command.bind(generation, command_seq, tw, _cell))   # _cell = 계획을 마친 뒤 = 이 명령의 끝 칸
 	_active.append({"tween": tw, "g": generation, "seq": command_seq})
 	command_started.emit(events, generation, command_seq)
 
@@ -266,6 +308,7 @@ func cancel_upto(generation: int) -> void:
 ## 애니메이션 없이 즉시 배치(Reset·취소 뒤·세션 시작). 진행 중 표현은 모두 멈춘다(완료 없음)
 func sync_to(snapshot: BoardSnapshot) -> void:
 	sync_calls += 1
+	_kill_fog_tween()
 	for a: Dictionary in _active:
 		var tw: Tween = a["tween"]
 		if tw != null and tw.is_valid():
@@ -290,6 +333,7 @@ func sync_to(snapshot: BoardSnapshot) -> void:
 			continue
 		var st: StringName = StringName(String(d.get("state", ev.state)))
 		ev.apply_state(st, bool(d.get("collected", false)))
+	_update_fog(_cell, true)                                  # (P5-P) 즉시 배치 = 안개도 즉시(처음 자리로 = 시작 칸 기준)
 
 
 func set_speed(multiplier: float) -> void:
@@ -306,6 +350,7 @@ func advance(seconds: float) -> void:
 		if tw != null and tw.is_valid():
 			tw.custom_step(seconds)
 	_prune()
+	advance_fog(seconds)
 
 
 # ------------------------------------------------------------------ 계획표
@@ -430,6 +475,12 @@ func _new_tween() -> Tween:
 	return tw
 
 
+## 명령 연출 끝: 안개를 그 명령의 끝 칸 기준으로 다시(§6.16 "명령 연출이 끝날 때마다") → 완료 신호
+func _finish_command(generation: int, command_seq: int, tw: Tween, end_cell: Vector2i) -> void:
+	_update_fog(end_cell, false)
+	_finish(generation, command_seq, tw)
+
+
 func _finish(generation: int, command_seq: int, tw: Tween) -> void:
 	for i: int in range(_active.size()):
 		if _active[i]["tween"] == tw:
@@ -549,3 +600,126 @@ static func _cell_field(e: SimulationEvent, key: String, fallback: Vector2i) -> 
 	if v is Array and (v as Array).size() == 2:
 		return Vector2i(int((v as Array)[0]), int((v as Array)[1]))
 	return fallback
+
+
+# ------------------------------------------------------------------ (P5-P) 안개 — UI_UX_SPEC §6.16(표현 전용)
+
+## 안개 반지름(ARCHITECTURE §7.2 P5 블록): 0 = 끔. 보코 표현 기준 칸에서 맨해튼 거리 > radius = 타일 흐림·엔티티·깃발 숨김.
+## 범위 밖 값은 0~BoardFog.RADIUS_MAX로 자른다(범위 검사는 검증기 G7). 바꾸면 지금 칸 기준으로 즉시 다시 그린다
+func set_fog_radius(radius: int) -> void:
+	_fog_radius = clampi(radius, 0, BoardFog.RADIUS_MAX)
+	if _fog_radius == 0:
+		_kill_fog_tween()
+		_board_view.disable_fog()
+		for ev: EntityView in _entities.values():
+			if ev.fog_hidden:
+				ev.set_fog_hidden(false)
+		_set_fog_list([] as Array[Vector2i])
+		return
+	_board_view.enable_fog(_fog_color())
+	_update_fog(_cell, true)
+
+
+func get_fog_radius() -> int:
+	return _fog_radius
+
+
+## 안개를 계산한 표현 기준 칸(마지막으로 다시 그린 칸)
+func get_fog_center() -> Vector2i:
+	return _fog_center
+
+
+## 그 칸이 지금 안개 칸인가(그린 상태 기준 — 안개 없음 = false)
+func is_cell_fogged(cell: Vector2i) -> bool:
+	return _fog_hidden.has(cell)
+
+
+## 지금 안개 칸 목록(행 우선 — fog_changed가 보낸 것과 같은 값)
+func get_fog_hidden_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c: Variant in _fog_hidden.keys():
+		out.append(c as Vector2i)
+	return out
+
+
+## 경계가 엷어지고 짙어지는 중인가(FOG_FADE_SEC — 움직임 줄이기 = 언제나 false)
+func is_fog_fading() -> bool:
+	return _fog_tween != null and _fog_tween.is_valid() and _fog_tween.is_running()
+
+
+## 시험 보조: 안개 경계 트윈을 seconds만큼 앞당긴다(advance가 함께 부른다 — 트리 프레임 없이 결정적으로)
+func advance_fog(seconds: float) -> void:
+	if _fog_tween != null and _fog_tween.is_valid():
+		_fog_tween.custom_step(seconds)
+
+
+func _fog_color() -> Color:
+	return _library.palette.fog if _library != null else LowPolyPalette.new().fog
+
+
+## 안개를 center 기준으로 다시: 엔티티·깃발은 즉시, 타일은 바뀐 칸만 FOG_FADE_SEC(instant·움직임 줄이기·트리 밖 = 즉시)
+func _update_fog(center: Vector2i, instant: bool) -> void:
+	_fog_center = center
+	if _fog_radius <= 0:
+		return
+	var list: Array[Vector2i] = BoardFog.hidden_cells(_board_view.get_board_size(), center, _fog_radius)
+	var hidden: Dictionary = {}
+	for c: Vector2i in list:
+		hidden[c] = true
+	for ev: EntityView in _entities.values():
+		var h: bool = BoardFog.is_fogged(ev.cell, center, _fog_radius)
+		if h != ev.fog_hidden:
+			ev.set_fog_hidden(h)
+	for gc: Vector2i in _board_view.get_goal_cells():
+		_board_view.set_goal_flag_hidden(gc, hidden.has(gc))
+	for i: int in range(_flag_rings.size()):
+		if _board_view.is_flag_index_hidden(i):
+			_flag_rings[i].visible = false
+	_kill_fog_tween()
+	_fog_from.clear()
+	_fog_to.clear()
+	var size: Vector2i = _board_view.get_board_size()
+	for z: int in range(size.y):
+		for x: int in range(size.x):
+			var cell := Vector2i(x, z)
+			if _board_view.get_tile(cell) == BoardView.VOID_TILE:
+				continue
+			var target: float = 1.0 if hidden.has(cell) else 0.0
+			var now: float = _board_view.get_cell_fog(cell)
+			if not is_equal_approx(now, target):
+				_fog_from[cell] = now
+				_fog_to[cell] = target
+	if instant or _reduce_motion or not is_inside_tree() or _fog_to.is_empty():
+		_fog_step(1.0)
+		_fog_from.clear()
+		_fog_to.clear()
+	else:
+		_fog_tween = create_tween()
+		_fog_tween.tween_method(_fog_step, 0.0, 1.0, FOG_FADE_SEC)
+	_set_fog_list(list)
+
+
+func _fog_step(t: float) -> void:
+	for cell: Variant in _fog_to.keys():
+		_board_view.set_cell_fog(cell as Vector2i, lerpf(float(_fog_from[cell]), float(_fog_to[cell]), t))
+
+
+func _kill_fog_tween() -> void:
+	if _fog_tween != null and _fog_tween.is_valid():
+		_fog_tween.kill()
+	_fog_tween = null
+
+
+func _set_fog_list(list: Array[Vector2i]) -> void:
+	var same: bool = list.size() == _fog_hidden.size()
+	if same:
+		for c: Vector2i in list:
+			if not _fog_hidden.has(c):
+				same = false
+				break
+	if same:
+		return
+	_fog_hidden.clear()
+	for c2: Vector2i in list:
+		_fog_hidden[c2] = true
+	fog_changed.emit(list.duplicate())

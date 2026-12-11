@@ -9,6 +9,9 @@ extends Control
 ##     있음 = 꽉 찬 흰 원 · 없음 = 점선 빈 원(모양으로 구분 — 색 의존 없음), 지금 틱 구슬 = 노란 테두리, 다음 틱 구슬 = ▶. 상태(다음 틱 기준 예고) =
 ##     있음 · 곧 사라짐(점선 네모 + ⏳) · 없음(점선 구름 윤곽) · 곧 나타남(진한 윤곽). 규칙은 다시 만들지 않는다 — TimedPlatformRule.is_solid만
 ##     (지금 틱·다음 틱·구슬마다). 틱 = 디버거 StepInfo.tick(화면이 넣는다 — IDLE = 0).
+## (P5-P — 안개 UI_UX_SPEC §6.16 · DATA_MODEL §7.12) set_fog_cells(안개 칸) = **엔티티에 붙은 칸 표시**(구름 박자 구슬·4상태 예고 — 그 칸의 구름
+##   발판 엔티티가 안개에 숨으면 함께)를 그리지 않는다. 안내·실패 원인 표시(힌트 별빛 고리 · 실패 고리·아이콘 · 발자국 번호)는 정본대로 안개 **위에**
+##   그대로 그린다("안개 위에도 보이는 것"). 안개 칸 = BoardPresenter.fog_changed(화면이 잇는다).
 ## 투영이 없으면(3D 없는 시험·준비 전) 아무것도 그리지 않는다.
 ## (P3-J2 — Queen D-067 K-Q3) 그리기 = **CanvasBatch 삼각형 묶음**(층마다 명령 하나): 발자국·구슬·고리를 하나씩 draw_circle·draw_arc로 그리면
 ##   모양마다 draw call 하나라 실행 중 화면 draw call이 수백 개 늘었다(측정 기록 2026-12-08_M4-DEV_P3_frame_regression). 모양·색·층 순서는 그대로 —
@@ -30,6 +33,7 @@ var _font: Font = null
 var _clouds: Array[Dictionary] = []       # {id, cell, params} — 구름 발판(스테이지 정의 + StageSession.cloud_params())
 var _tick: int = 0
 var _hourglass: Texture2D = null
+var _fog: Dictionary = {}                 # (P5-P) Vector2i → true — 안개 칸(엔티티에 붙은 표시를 그리지 않음)
 const MAX_BEADS: int = 8
 
 
@@ -88,10 +92,33 @@ func set_hint_cells(cells: Array[Vector2i]) -> void:
 	queue_redraw()
 
 
+## 힌트 별빛 고리 칸(그리는 목록 — 안개와 무관, 안개 위에 그린다)
+func get_hint_cells() -> Array[Vector2i]:
+	return _hint_cells.duplicate()
+
+
 ## 구름 발판 목록(박자 구슬 — §6.15). 빈 목록 = 없음
 func set_cloud_beads(clouds: Array[Dictionary]) -> void:
 	_clouds = clouds.duplicate(true)
 	queue_redraw()
+
+
+## (P5-P) 안개 칸(BoardPresenter.fog_changed 값 — 빈 목록 = 안개 없음). 그 칸의 구름 박자 구슬·예고를 그리지 않는다(cloud_marks에서 뺌)
+func set_fog_cells(cells: Array[Vector2i]) -> void:
+	var next: Dictionary = {}
+	for c: Vector2i in cells:
+		next[c] = true
+	if next == _fog:
+		return
+	_fog = next
+	queue_redraw()
+
+
+func get_fog_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for c: Variant in _fog.keys():
+		out.append(c as Vector2i)
+	return out
 
 
 ## 지금 박자(BoardSnapshot.tick — 표현 기준 StepInfo.tick)
@@ -115,10 +142,13 @@ static func cloud_state(params: Dictionary, tick: int) -> StringName:
 	return &"appearing" if nxt else &"gone"
 
 
-## 구름마다 그릴 것(그리기와 시험이 같은 값): {id, cell, state, beads: [{solid, current, next}]} — 구슬 j = 틱 ≡ j (mod period)
+## 구름마다 그릴 것(그리기와 시험이 같은 값): {id, cell, state, beads: [{solid, current, next}]} — 구슬 j = 틱 ≡ j (mod period).
+## (P5-P) 안개 칸의 구름은 빠진다(엔티티와 함께 숨음)
 func cloud_marks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for c: Dictionary in _clouds:
+		if _fog.has(c.get("cell", Vector2i(-1, -1))):
+			continue
 		var params: Dictionary = c.get("params", {})
 		var pv: Variant = params.get("period", TimedPlatformRule.DEFAULT_PERIOD)
 		var period: int = clampi(int(pv) if (typeof(pv) == TYPE_INT or typeof(pv) == TYPE_FLOAT) else TimedPlatformRule.DEFAULT_PERIOD, 1, MAX_BEADS)

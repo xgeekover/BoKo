@@ -6,6 +6,10 @@ extends Node3D
 ## 조합 수 = 쓰인 조각(piece) 수다. 조각: 타일 4종(void는 그리지 않음) + 높이 기둥(높이 h 칸 밑에 h개) + 목표 깃발.
 ## 좌표 규약(C-10): 칸 (x, z)의 윗면 가운데 = (x × CELL_SIZE, h × HEIGHT_STEP, z × CELL_SIZE) — 행 z = 0이 북쪽(−Z, 화면 위).
 ## 타일은 바뀌지 않는다(BoardSnapshot에 없음 — DATA_MODEL §10.5) → 한 번 만들면 끝. 상태가 바뀌는 것은 EntityView.
+## (P5-P) 안개(UI_UX_SPEC §6.16 — BoardPresenter.set_fog_radius가 부른다, 표현 전용): enable_fog = 깃발 밖 조각 MultiMesh에 안개 재질(BoardFog — 같은
+##   MultiMesh·같은 draw call, 재질만) + 인스턴스 사용자 값 · set_cell_fog = 그 칸 조각(타일·높이 기둥)의 섞임 0~1 · set_goal_flag_hidden = 그 칸 깃발
+##   인스턴스를 크기 0 변환으로(그리지 않음). 칸 → 인스턴스 자리는 만들 때 적어 둔다(_slots). 안개를 켜지 않은 보드는 예전과 같다(재질·버퍼 그대로).
+##   그린 값 사본(_fog_amount·_flag_drawn)은 MultiMesh에 쓰는 같은 함수가 함께 적는다 — headless 더미 렌더러는 MultiMesh 값을 돌려주지 않는다.
 
 ## 보드 → 3D 규약(Queen D-056 C-10, ARCHITECTURE §7.2): 칸 한 변(m)
 const CELL_SIZE: float = 1.0
@@ -26,6 +30,12 @@ var _tiles: Dictionary = {}          # Vector2i → StringName(타일 메커닉 
 var _heights: Dictionary = {}        # Vector2i → int
 var _layers: Dictionary = {}         # 조각(StringName) → MultiMeshInstance3D
 var _xforms: Dictionary = {}         # 조각 → Array[Transform3D](인스턴스 변환 사본 — headless 더미 렌더러는 MultiMesh 변환을 돌려주지 않는다)
+# (P5-P) 안개
+var _slots: Dictionary = {}          # Vector2i → Array[[조각, 인스턴스 번호]](그 칸의 타일 + 높이 기둥 — 깃발 제외)
+var _flag_cells: Array[Vector2i] = []   # 깃발 인스턴스 번호 → 칸
+var _flag_drawn: Array[Transform3D] = []   # 깃발 인스턴스에 지금 그린 변환(숨김 = 크기 0)
+var _fog_material: ShaderMaterial = null
+var _fog_amount: Dictionary = {}     # Vector2i → float(0 맑음 ~ 1 안개 — 지금 그린 섞임)
 
 
 ## board = StageDefinition 원본의 "board"(size·tiles·heights·legend — DATA_MODEL §7.3). 다시 부르면 처음부터 다시 만든다.
@@ -67,11 +77,15 @@ func build(board: Dictionary, library: ProceduralAssetLibrary) -> void:
 			var at: Vector3 = top
 			if piece == &"tile_wall":
 				at.y += LowPolyPuzzle.WALL_RISE
-			_push(xforms, piece, Transform3D(Basis.IDENTITY, at))
+			var slots: Array = [[piece, _push(xforms, piece, Transform3D(Basis.IDENTITY, at))]]
 			for k: int in range(h):                       # 높이 기둥: 타일 밑(−0.5)부터 땅 높이까지
-				_push(xforms, PILLAR_PIECE, Transform3D(Basis.IDENTITY, top - Vector3(0.0, HEIGHT_STEP * float(k + 1), 0.0)))
+				slots.append([PILLAR_PIECE, _push(xforms, PILLAR_PIECE,
+						Transform3D(Basis.IDENTITY, top - Vector3(0.0, HEIGHT_STEP * float(k + 1), 0.0)))])
+			_slots[cell] = slots
 			if tile == &"goal":
 				_push(xforms, GOAL_FLAG_PIECE, Transform3D(Basis.IDENTITY, top))
+				_flag_cells.append(cell)
+				_flag_drawn.append(Transform3D(Basis.IDENTITY, top))
 	_xforms = xforms
 	var pieces: Array = xforms.keys()
 	pieces.sort()
@@ -146,10 +160,118 @@ func get_board_aabb() -> AABB:
 	return AABB(lo, hi - lo)
 
 
-func _push(xforms: Dictionary, piece: StringName, xf: Transform3D) -> void:
+## 조각 목록에 변환 하나를 넣고 그 인스턴스 번호를 돌려준다
+func _push(xforms: Dictionary, piece: StringName, xf: Transform3D) -> int:
 	if not xforms.has(piece):
 		xforms[piece] = []
-	(xforms[piece] as Array).append(xf)
+	var list: Array = xforms[piece]
+	list.append(xf)
+	return list.size() - 1
+
+
+# ------------------------------------------------------------------ (P5-P) 안개 — UI_UX_SPEC §6.16(표현 전용)
+
+## 안개를 켠다: 깃발 밖 조각 MultiMesh에 안개 재질(BoardFog — 맑은 칸은 공유 정점 색 재질과 같은 빛) + 인스턴스 사용자 값(처음 0 = 맑음).
+## 이미 켜져 있으면 안개 색만 바꾼다. 노드·MultiMesh 수는 그대로(재질만 — PB-T05 조합 수 불변)
+func enable_fog(fog_color: Color) -> void:
+	if _fog_material != null:
+		_fog_material.set_shader_parameter(&"fog_color", fog_color)
+		return
+	var base: StandardMaterial3D = null
+	for piece: Variant in _layers.keys():
+		if piece == GOAL_FLAG_PIECE:
+			continue
+		var mm: MultiMesh = (_layers[piece] as MultiMeshInstance3D).multimesh
+		if base == null and mm.mesh != null and mm.mesh.get_surface_count() > 0:
+			base = mm.mesh.surface_get_material(0) as StandardMaterial3D
+		if not mm.use_custom_data:                    # 사용자 값은 인스턴스 수가 0일 때만 켤 수 있다 — 비웠다가 같은 변환으로 다시
+			var list: Array = _xforms.get(piece, [])
+			mm.instance_count = 0
+			mm.use_custom_data = true
+			mm.instance_count = list.size()
+			for i: int in range(list.size()):
+				mm.set_instance_transform(i, list[i])
+				mm.set_instance_custom_data(i, Color(0.0, 0.0, 0.0, 0.0))
+	_fog_material = BoardFog.make_material(fog_color, base)
+	for piece2: Variant in _layers.keys():
+		if piece2 != GOAL_FLAG_PIECE:
+			(_layers[piece2] as MultiMeshInstance3D).material_override = _fog_material
+	for cell: Variant in _slots.keys():
+		_fog_amount[cell] = 0.0
+
+
+## 안개를 끈다(r = 0): 재질을 공유 정점 색 재질로 되돌리고 깃발을 모두 다시 그린다(사용자 값은 공유 재질이 읽지 않는다)
+func disable_fog() -> void:
+	for piece: Variant in _layers.keys():
+		(_layers[piece] as MultiMeshInstance3D).material_override = null
+	_fog_material = null
+	_fog_amount.clear()
+	for cell: Vector2i in _flag_cells:
+		set_goal_flag_hidden(cell, false)
+
+
+func is_fog_enabled() -> bool:
+	return _fog_material != null
+
+
+## 안개 타일 재질(켜지 않았으면 null — 시험·진단)
+func get_fog_material() -> ShaderMaterial:
+	return _fog_material
+
+
+## 그 칸 조각(타일 + 높이 기둥)의 안개 섞임(0 맑음 ~ 1 안개). 안개를 켜지 않았거나 타일이 없는 칸(void)은 무시
+func set_cell_fog(cell: Vector2i, amount: float) -> void:
+	if _fog_material == null or not _slots.has(cell):
+		return
+	var a: float = clampf(amount, 0.0, 1.0)
+	_fog_amount[cell] = a
+	for slot: Array in (_slots[cell] as Array):
+		var mmi: MultiMeshInstance3D = _layers.get(slot[0], null)
+		if mmi != null:
+			mmi.multimesh.set_instance_custom_data(int(slot[1]), Color(a, 0.0, 0.0, 0.0))
+
+
+## 그 칸에 지금 그린 안개 섞임(안개를 켜지 않았거나 타일 없는 칸 = 0)
+func get_cell_fog(cell: Vector2i) -> float:
+	return float(_fog_amount.get(cell, 0.0))
+
+
+## 그 칸 조각들의 [조각, 인스턴스 번호] 목록 — 타일 + 높이 기둥(시험·진단)
+func get_cell_slots(cell: Vector2i) -> Array:
+	return (_slots.get(cell, []) as Array).duplicate(true)
+
+
+## 목표 깃발을 숨기거나(크기 0 변환 — 그리지 않음) 다시 그린다. 그 칸에 깃발이 없으면 무시
+func set_goal_flag_hidden(cell: Vector2i, hidden: bool) -> void:
+	var i: int = _flag_cells.find(cell)
+	if i < 0:
+		return
+	var base: Transform3D = (_xforms[GOAL_FLAG_PIECE] as Array)[i]
+	var xf: Transform3D = Transform3D(Basis.from_scale(Vector3.ZERO), base.origin) if hidden else base
+	_flag_drawn[i] = xf
+	var mmi: MultiMeshInstance3D = _layers.get(GOAL_FLAG_PIECE, null)
+	if mmi != null:
+		mmi.multimesh.set_instance_transform(i, xf)
+
+
+## 그 칸 깃발이 숨겨져 있는가(지금 그린 변환이 크기 0)
+func is_goal_flag_hidden(cell: Vector2i) -> bool:
+	return is_flag_index_hidden(_flag_cells.find(cell))
+
+
+## 깃발 인스턴스 i가 숨겨져 있는가(소개 반짝임이 숨긴 깃발을 다시 그리지 않게)
+func is_flag_index_hidden(i: int) -> bool:
+	return i >= 0 and i < _flag_drawn.size() and _flag_drawn[i].basis.get_scale().is_zero_approx()
+
+
+## 깃발 인스턴스 i에 지금 그린 변환(시험·진단)
+func get_flag_drawn_transform(i: int) -> Transform3D:
+	return _flag_drawn[i] if i >= 0 and i < _flag_drawn.size() else Transform3D()
+
+
+## 목표 깃발이 선 칸(인스턴스 번호 순서)
+func get_goal_cells() -> Array[Vector2i]:
+	return _flag_cells.duplicate()
 
 
 func _clear() -> void:
@@ -160,6 +282,11 @@ func _clear() -> void:
 			n.free()
 	_layers.clear()
 	_xforms = {}
+	_slots.clear()
+	_flag_cells.clear()
+	_flag_drawn.clear()
+	_fog_material = null
+	_fog_amount.clear()
 	_tiles.clear()
 	_heights.clear()
 	_size = Vector2i.ZERO
