@@ -300,8 +300,8 @@ func test_collision_follows_the_recommended_shape_via_hub_props() -> void:
 			assert_bool(shape_box.position.is_equal_approx(mesh_box.position) and shape_box.end.is_equal_approx(mesh_box.end)) \
 					.override_failure_message("%s v%d shape %s != mesh %s" % [key, v, shape_box, mesh_box]).is_true()
 			if gen == &"factory_conveyor":
-				# §9.8 = trimesh(낮은 띠 — 위를 걷는다). 배치기 표에 아직 없으면 볼록 껍질(변경 요청 CR-WA1) — 어느 쪽이든 위는 계단 높이 아래
-				assert_bool(shape is ConcavePolygonShape3D or shape is ConvexPolygonShape3D).is_true()
+				# §9.8 = trimesh(낮은 띠 — 위를 걷는다, 띠 사이 홈까지). CR-WA1을 P5-WB가 배치기 표에 넣어 조였다 — 볼록 껍질이면 실패. 위는 계단 높이 아래
+				assert_bool(shape is ConcavePolygonShape3D).override_failure_message("conveyor should be a trimesh").is_true()
 				assert_float(shape_box.end.y).is_less_equal(PlayerTuning.STEP_HEIGHT)
 			else:
 				assert_bool(shape is ConvexPolygonShape3D).override_failure_message("%s should be a hull" % key).is_true()

@@ -4,8 +4,28 @@ extends RefCounted
 ## 좌표: 앞 = −Z(Godot 정면, D-025), 위 = +Y. 모자 바닥은 y = −0.075(head 소켓은 몸 꼭대기보다 약간 위 — GAME_DESIGN §3.5 (0, +0.33, 0) — 둥근 몸 위에 얹힌다).
 ## 규칙(§7.6): 모든 모자는 **앞으로 튀어나온 요소**(챙·바이저·줄기·별)를 하나 이상(방향 단서 D2), 높이 ≤ 0.35 m.
 ## 색은 고정 디자인 색. CosmeticDefinition.visual.color가 있으면 리그가 재질 알베도로 곱해 물들인다.
+## (P5-WB — GAME_DESIGN §9.8) NPC 액세서리 6(오토 톱니 · 도·레·미 안테나 · 반디 잎 날개 · 포리·소리 버섯 갓 · 노바 헬멧 · 셈 둥근 머리 화면 —
+##   원점 = 붙을 NPC 리그 소켓, 크기는 그 NPC 몸 치수 NpcParts.dims에 맞춤) + 월드 모자 3(톱니 헬멧 · 버섯 모자 · 우주 헬멧 — §7.6 규칙 ① 앞 요소 ·
+##   ③ 높이 ≤ HAT_MAX_HEIGHT). 우주 헬멧의 반투명 구(α GLASS_ALPHA)는 공유 정점 색 재질 밖의 **두 번째 표면**(GLASS_GENERATORS ·
+##   glass_builder — ProceduralAssetLibrary가 붙인다, 재질 = make_glass_material). 부품 도우미 slab · rod · spot_on_dome · gear_xy는 숲·우주 생성기도 쓴다.
 
 const HAT_BASE_Y: float = -0.075
+const HAT_MAX_HEIGHT: float = 0.35             # 모자 높이 상한(GAME_DESIGN §3.5 · §7.6 규칙 ③ — 카메라 가림 방지)
+const GLASS_ALPHA: float = 0.35                # 우주 헬멧 구(§7.6 "반투명 구(α 0.35)")
+## 반투명 두 번째 표면이 있는 생성기(ProceduralAssetLibrary.build_mesh_sized가 glass_builder 표면을 붙인다)
+const GLASS_GENERATORS: Array[StringName] = [&"hat_bubble"]
+# NPC 액세서리·월드 모자 고정 디자인 색(공장 · 숲 · 별항구 월드 파일 1.1절 색과 맞춤 — 꾸미기는 월드 팔레트를 따르지 않는다)
+const BRASS: Color = Color("#D9A441")
+const STEEL: Color = Color("#8FA3B8")
+const TEAL: Color = Color("#3DD6C6")
+const LEAF: Color = Color("#7CD36B")
+const CREAM: Color = Color("#FFF1DA")
+const MOON: Color = Color("#D3DCEB")
+const STAR_LIGHT: Color = Color("#FFF6C2")
+const VISOR: Color = Color("#2E6F8E")
+const SCREEN: Color = Color("#355C70")
+const SCREEN_DOT: Color = Color("#7CF0C0")
+const GLASS_TINT: Color = Color("#BFEFFF")
 
 
 ## 탐험 모자(기본 hat): 원기둥 + 앞 반원 챙(노란 화살촉 — 위에서 봐도 앞이 보인다)
@@ -178,6 +198,275 @@ static func acc_scarf() -> LowPolyMeshBuilder:
 	b.add_torus(0.27, 0.04, 10, 4, Vector3.ZERO)
 	b.add_box(Vector3(0.07, 0.16, 0.03), Vector3(0.1, -0.09, -0.27))
 	return b
+
+
+# ---------------------------------------------------------------- (P5-WB) NPC 액세서리 6 — GAME_DESIGN §9.8 · Q-P5-8
+
+## (NPC) 머리 위 톱니(오토 — npc_cylinder head): 짧은 축 기둥 + 앞을 보고 선 놋쇠 톱니(x-y 평면, 이 8) + 가운데 청록 축통
+static func acc_gear_top() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = STEEL.darkened(0.2)
+	b.add_cylinder(0.035, 0.03, 0.1, 5, Vector3(0.0, -0.02, 0.0), false, false)
+	b.color = BRASS
+	gear_xy(b, 0.17, 0.135, 8, 0.06, Vector3(0.0, 0.24, 0.0))
+	b.color = TEAL
+	b.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.24, -0.045))
+	b.add_cylinder(0.045, 0.045, 0.09, 6, Vector3.ZERO, true, true)
+	b.transform = Transform3D.IDENTITY
+	return b
+
+
+## (NPC) 짧은 안테나 + 구슬(도·레·미 — npc_sphere head, 셋이 같은 것을 쓰고 몸 색으로 나눈다)
+static func acc_antenna() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = BRASS
+	b.add_dome(Vector3(0.06, 0.03, 0.06), 6, 1, Vector3(0.0, -0.015, 0.0), true)
+	b.color = STEEL.darkened(0.25)
+	b.add_cylinder(0.014, 0.012, 0.16, 4, Vector3(0.0, 0.01, 0.0), false, false)
+	b.color = Color("#FF8C42")
+	b.add_sphere(Vector3(0.045, 0.045, 0.045), 6, 3, Vector3(0.0, 0.2, 0.0))
+	return b
+
+
+## (NPC) 잎 날개 두 장(반디 — npc_sphere back): 등 가운데에서 옆·위·뒤로 펼친 잎(양면 판 + 잎맥) — 앞에서 봐도 몸 옆으로 날개 끝이 보인다
+static func acc_leaf_wings() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	# 잎: 길이 0.6 · 반폭 0.13 — 구 몸(반지름 0.33) 밖으로 절반 넘게 나와 앞에서 보면 도·레·미(구 + 안테나)와 실루엣이 갈린다
+	var leaf := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.09, 0.1), Vector2(0.13, 0.28), Vector2(0.09, 0.46), Vector2(0.0, 0.6),
+			Vector2(-0.08, 0.44), Vector2(-0.09, 0.18)])
+	for sx: float in [-1.0, 1.0]:
+		var dir := Vector3(sx * 0.85, 0.52, 0.12).normalized()
+		var side: Vector3 = Vector3.BACK.cross(dir).normalized()
+		var normal: Vector3 = side.cross(dir).normalized()
+		b.transform = Transform3D(Basis(side, dir, normal), Vector3(sx * 0.05, 0.03, 0.01))
+		b.color = LEAF
+		slab(b, leaf, 0.025)
+		b.color = LEAF.darkened(0.3)
+		rod(b, Vector3(0.0, 0.03, -0.016), Vector3(0.0, 0.52, -0.016), 0.016)
+	b.transform = Transform3D.IDENTITY
+	b.color = LEAF.darkened(0.15)
+	b.add_sphere(Vector3(0.04, 0.04, 0.03), 4, 2, Vector3(0.0, 0.03, 0.01))
+	return b
+
+
+## (NPC) 버섯 갓(포리와 소리 — npc_basic head, 둘이 같은 것을 쓰고 몸 색으로 나눈다): 넓은 갓(숲 보조색 버섯 분홍) + 흰 점 + 주름.
+## 갓 아래 끝이 머리 둥근 꼭대기에 얹히고 눈(dims eye_y)보다 위 — 얼굴을 가리지 않는다
+static func acc_mushroom_cap() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var under: float = -0.12
+	var r: float = 0.4
+	var h: float = 0.24
+	b.color = LowPolyForest.MUSHROOM.darkened(0.08)
+	b.add_cylinder(r, r * 0.985, 0.04, 10, Vector3(0.0, under, 0.0), false, false)
+	b.color = LowPolyForest.MUSHROOM
+	b.add_dome(Vector3(r * 0.985, h, r * 0.985), 10, 3, Vector3(0.0, under + 0.04, 0.0), false)
+	b.color = LowPolyForest.MUSHROOM.lightened(0.35)
+	var ring := PackedVector3Array()
+	for i: int in range(10):
+		var a: float = TAU * float(i) / 10.0
+		ring.append(Vector3(cos(a) * r, under, sin(a) * r))
+	b.add_fan_facing(ring, Vector3.DOWN)
+	b.color = LowPolyPalette.WHITE_SOFT
+	for sp: Vector2 in [Vector2(0.0, 0.0), Vector2(0.55, 0.6), Vector2(0.6, 2.0), Vector2(0.5, 3.3), Vector2(0.62, 4.7)]:
+		spot_on_dome(b, Vector3(r, h, r), Vector3(0.0, under + 0.04, 0.0), sp.x, sp.y, 0.06)
+	return b
+
+
+## (NPC) 둥근 헬멧(노바 선장 — npc_cone head): 원뿔 꼭대기를 감싸는 둥근 헬멧(달빛 흰색) + 아래 깃 고리(남색) + 앞(−Z) 창(짙은 청록) + 창 빛 점
+static func acc_round_helmet() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = MOON.lerp(LowPolyPalette.WHITE_SOFT, 0.4)
+	b.add_sphere(Vector3(0.2, 0.19, 0.2), 10, 5, Vector3(0.0, 0.1, 0.0))
+	b.color = Color("#2F3A66")
+	b.add_cylinder(0.165, 0.17, 0.05, 10, Vector3(0.0, -0.07, 0.0), false, false)
+	b.color = VISOR
+	b.add_sphere(Vector3(0.12, 0.085, 0.045), 8, 3, Vector3(0.0, 0.12, -0.175))
+	b.color = LowPolyPalette.WHITE_SOFT
+	b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)), Vector3(-0.05, 0.155, -0.214))
+	b.add_disc(0.018, 5, Vector3.ZERO, false)
+	b.transform = Transform3D.IDENTITY
+	return b
+
+
+## (NPC) 둥근 머리 + 숫자 화면(셈 — npc_box head): 상자 몸 위에 **둥근** 머리(상자 머리 로봇이 아니게 — GAME_DESIGN 1.3절) + 목 +
+## 앞(−Z) 둥근 모서리 화면(숫자 대신 점 셋 — 글자 없음) + 양옆 귀 나사
+static func acc_number_screen() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = STEEL.darkened(0.15)
+	b.add_cylinder(0.12, 0.1, 0.08, 6, Vector3(0.0, -0.05, 0.0), false, false)
+	b.color = MOON
+	b.add_rounded_box(Vector3(0.5, 0.42, 0.42), Vector3(0.0, 0.2, 0.0), 2.6, 10, 5)
+	var w: float = 0.17
+	var h: float = 0.12
+	var c: float = 0.045
+	var screen := PackedVector2Array([Vector2(w, -h + c), Vector2(w, h - c), Vector2(w - c, h), Vector2(-w + c, h), Vector2(-w, h - c),
+			Vector2(-w, -h + c), Vector2(-w + c, -h), Vector2(w - c, -h)])
+	b.color = SCREEN
+	b.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.2, -0.19))
+	slab(b, screen, 0.06)
+	b.color = SCREEN_DOT
+	for d: Vector2 in [Vector2(-0.09, 0.26), Vector2(0.0, 0.2), Vector2(0.09, 0.14)]:
+		b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)), Vector3(d.x, d.y, -0.222))
+		b.add_disc(0.028, 6, Vector3.ZERO, false)
+	b.transform = Transform3D.IDENTITY
+	b.color = BRASS
+	for sx: float in [-1.0, 1.0]:
+		b.transform = Transform3D(Basis(Vector3.FORWARD, sx * PI * 0.5), Vector3(sx * 0.245, 0.2, 0.0))
+		b.add_cylinder(0.04, 0.035, 0.05, 5, Vector3.ZERO, false, true)
+	b.transform = Transform3D.IDENTITY
+	return b
+
+
+# ---------------------------------------------------------------- (P5-WB) 월드 모자 3 — GAME_DESIGN §7.6 · §9.8 · Q-P5-15
+
+## 톱니 헬멧(robo_factory.cos_hat_gear): 강철 반구 + 놋쇠 톱니 고리(토러스 + 이 10) + 앞 청록 바이저(앞 요소 — D2) + 꼭대기 축 꼭지
+static func hat_gear() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = STEEL
+	b.add_dome(Vector3(0.22, 0.17, 0.22), 10, 3, Vector3(0.0, HAT_BASE_Y, 0.0), true)
+	b.color = BRASS
+	b.add_torus(0.222, 0.032, 12, 3, Vector3(0.0, HAT_BASE_Y + 0.03, 0.0))
+	for k: int in range(10):
+		var a: float = TAU * (float(k) + 0.5) / 10.0
+		b.transform = Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a) * 0.262, HAT_BASE_Y + 0.03, sin(a) * 0.262))
+		b.add_box(Vector3(0.05, 0.05, 0.045))
+	b.transform = Transform3D.IDENTITY
+	b.color = TEAL
+	brim(b, 0.3, 0.15, 0.025, -0.2, HAT_BASE_Y + 0.045, 4)
+	b.color = BRASS.darkened(0.15)
+	b.add_sphere(Vector3(0.035, 0.035, 0.035), 5, 2, Vector3(0.0, HAT_BASE_Y + 0.18, 0.0))
+	return b
+
+
+## 버섯 모자(mystery_forest.cos_hat_mushroom): 반구 갓(숲 버섯 분홍) + 테 + 흰 점 + 앞 짧은 챙(크림 — 앞 요소). NPC 버섯 갓보다 작고 챙이 있다
+static func hat_mushroom() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var r: float = 0.26
+	var h: float = 0.2
+	b.color = LowPolyForest.MUSHROOM.darkened(0.1)
+	b.add_cylinder(r, r * 0.98, 0.03, 10, Vector3(0.0, HAT_BASE_Y, 0.0), true, false)
+	b.color = LowPolyForest.MUSHROOM
+	b.add_dome(Vector3(r * 0.98, h, r * 0.98), 10, 3, Vector3(0.0, HAT_BASE_Y + 0.03, 0.0), false)
+	b.color = LowPolyPalette.WHITE_SOFT
+	for sp: Vector2 in [Vector2(0.0, 0.0), Vector2(0.6, 0.3), Vector2(0.62, 1.6), Vector2(0.58, 2.9), Vector2(0.6, 4.2), Vector2(0.55, 5.4)]:
+		spot_on_dome(b, Vector3(r, h, r), Vector3(0.0, HAT_BASE_Y + 0.03, 0.0), sp.x, sp.y, 0.045)
+	b.color = CREAM
+	brim(b, 0.26, 0.09, 0.02, -0.24, HAT_BASE_Y + 0.005, 4)
+	return b
+
+
+## 우주 헬멧 구 가운데 · 반지름(머리 소켓 기준 — 구 아래쪽은 몸 둥근 꼭대기 속에 묻힌다)
+const HAT_BUBBLE_CENTER: Vector3 = Vector3(0.0, 0.045, 0.0)
+const HAT_BUBBLE_RADIUS: float = 0.17
+
+
+## 우주 헬멧(space_adventure.cos_hat_bubble) — 불투명 부분(표면 0): 머리에 얹히는 깃 고리(달빛) + 앞 안테나 + 끝 별(별빛 — 앞 요소).
+## 반투명 구(α GLASS_ALPHA)는 hat_bubble_glass(두 번째 표면)
+static func hat_bubble() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = MOON
+	b.add_torus(0.15, 0.026, 12, 3, Vector3(0.0, -0.035, 0.0))
+	b.color = STEEL.darkened(0.1)
+	rod(b, Vector3(0.0, 0.1, -0.16), Vector3(0.0, 0.155, -0.255), 0.018)
+	b.color = STAR_LIGHT
+	star(b, 0.05, 0.02, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)), Vector3(0.0, 0.165, -0.27)))
+	return b
+
+
+## 우주 헬멧의 반투명 구(두 번째 표면 — 정점 색 = 옅은 하늘빛, 재질 알파 = GLASS_ALPHA)
+static func hat_bubble_glass() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = GLASS_TINT
+	b.add_sphere(Vector3.ONE * HAT_BUBBLE_RADIUS, 10, 5, HAT_BUBBLE_CENTER)
+	return b
+
+
+## 반투명 두 번째 표면 빌더(GLASS_GENERATORS 밖 = null)
+static func glass_builder(generator: StringName) -> LowPolyMeshBuilder:
+	match generator:
+		&"hat_bubble":
+			return hat_bubble_glass()
+	return null
+
+
+## 반투명 재질(정점 색 × 알파 GLASS_ALPHA — 공유 정점 색 재질 밖의 재질 하나, 그리기 비용은 성능 예산 시험이 잰다)
+static func make_glass_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 1.0, 1.0, GLASS_ALPHA)
+	m.roughness = 0.25
+	m.metallic_specular = 0.6
+	return m
+
+
+# ---------------------------------------------------------------- (P5-WB) 부품 도우미 — 숲·우주 생성기 · 액세서리가 쓴다
+
+## 볼록 다각형 판(x-y 평면 점 — 반시계)을 z 두께로: 앞(−Z)·뒤(+Z) 면 + 옆 띠. 현재 변환·색 적용
+static func slab(b: LowPolyMeshBuilder, pts: PackedVector2Array, thickness: float) -> void:
+	var h: float = thickness * 0.5
+	var front := PackedVector3Array()
+	var back := PackedVector3Array()
+	for q: Vector2 in pts:
+		front.append(Vector3(q.x, q.y, -h))
+		back.append(Vector3(q.x, q.y, h))
+	b.add_fan_facing(front, Vector3.FORWARD)
+	b.add_fan_facing(back, Vector3.BACK)
+	for i: int in range(pts.size()):
+		var j: int = (i + 1) % pts.size()
+		var e: Vector2 = pts[j] - pts[i]
+		b.add_quad_facing([front[i], front[j], back[j], back[i]], Vector3(e.y, -e.x, 0.0))
+
+
+## a → c를 잇는 네모 막대(굵기 thick) — 줄·살·다리. 현재 변환 위에 얹는다
+static func rod(b: LowPolyMeshBuilder, a: Vector3, c: Vector3, thick: float) -> void:
+	var d: Vector3 = c - a
+	var length: float = d.length()
+	if length < 0.0001:
+		return
+	var z: Vector3 = d / length
+	var up: Vector3 = Vector3.UP if absf(z.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var x: Vector3 = up.cross(z).normalized()
+	var y: Vector3 = z.cross(x)
+	var prev: Transform3D = b.transform
+	b.transform = prev * Transform3D(Basis(x, y, z), (a + c) * 0.5)
+	b.add_box(Vector3(thick, thick, length))
+	b.transform = prev
+
+
+## 반구(radii, 가운데 c) 표면의 점(꼭대기에서 φ 비율 0~1 · 둘레 각 θ)에 작은 납작한 점(반지름 s)을 표면 법선 쪽으로 붙인다 — 버섯 점
+static func spot_on_dome(b: LowPolyMeshBuilder, radii: Vector3, c: Vector3, phi_ratio: float, theta: float, s: float) -> void:
+	var phi: float = phi_ratio * PI * 0.5
+	var q := Vector3(sin(phi) * cos(theta) * radii.x, cos(phi) * radii.y, sin(phi) * sin(theta) * radii.z)
+	var n := Vector3(q.x / (radii.x * radii.x), q.y / (radii.y * radii.y), q.z / (radii.z * radii.z)).normalized()
+	var saved: Transform3D = b.transform
+	b.transform = saved * Transform3D(Basis(Quaternion(Vector3.UP, n)), c + q - n * 0.008)
+	b.add_dome(Vector3(s, s * 0.4, s), 5, 1, Vector3.ZERO, false)
+	b.transform = saved
+
+
+## x-y 평면 톱니바퀴(앞 −Z를 본다): 이 끝 반지름 tip, 뿌리 root, 이 teeth, 두께 thick, 가운데 center(이 하나가 위를 본다). 현재 변환·색 적용
+static func gear_xy(b: LowPolyMeshBuilder, tip: float, root: float, teeth: int, thick: float, center: Vector3) -> void:
+	var profile := PackedVector2Array()
+	var pitch: float = TAU / float(teeth)
+	for t: int in range(teeth):
+		var a: float = pitch * float(t) + PI * 0.5
+		profile.append(Vector2(cos(a - pitch * 0.3), sin(a - pitch * 0.3)) * root)
+		profile.append(Vector2(cos(a - pitch * 0.16), sin(a - pitch * 0.16)) * tip)
+		profile.append(Vector2(cos(a + pitch * 0.16), sin(a + pitch * 0.16)) * tip)
+		profile.append(Vector2(cos(a + pitch * 0.3), sin(a + pitch * 0.3)) * root)
+	var hz: float = thick * 0.5
+	var n: int = profile.size()
+	for i: int in range(n):
+		var j: int = (i + 1) % n
+		var pa := center + Vector3(profile[i].x, profile[i].y, 0.0)
+		var pc := center + Vector3(profile[j].x, profile[j].y, 0.0)
+		b.add_triangle_facing(center + Vector3(0.0, 0.0, -hz), pa + Vector3(0.0, 0.0, -hz), pc + Vector3(0.0, 0.0, -hz), Vector3.FORWARD)
+		b.add_triangle_facing(center + Vector3(0.0, 0.0, hz), pa + Vector3(0.0, 0.0, hz), pc + Vector3(0.0, 0.0, hz), Vector3.BACK)
+		var e: Vector2 = profile[j] - profile[i]
+		b.add_quad_facing([pa + Vector3(0.0, 0.0, -hz), pc + Vector3(0.0, 0.0, -hz), pc + Vector3(0.0, 0.0, hz), pa + Vector3(0.0, 0.0, hz)],
+				Vector3(e.y, -e.x, 0.0))
 
 
 # ---------------------------------------------------------------- 부품 도우미(리그 부품 생성기도 쓴다)

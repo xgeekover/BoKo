@@ -1,7 +1,7 @@
 {
   "format": "boko.perf_budgets",
   "schema_version": 1,
-  "note": "값 = docs/quality/PERFORMANCE_PLAN.md §5.2 자산 폴리곤 예산 표 그대로(추정 — 측정 뒤 그 표와 함께 고친다, REQ-PERF-015). PB-T01이 읽는다. generators = 절차 생성기(presentation/procedural ProceduralAssetLibrary·RigFactory source) → 표의 행. P4-W 허브 명소(지도탑·게시판·정거장·리본·동상·긴 다리·분수·연못·깃대·깃발·광장 바닥·땅 덮개 무더기) = 허브 소품 최대 행 hub_building, 징검돌 = hub_rock. P5-WA 공장 상징 소품(GAME_DESIGN §9.8 예산 범주 칸 그대로 — 새 행 없음) = 바람개비·홀·선반·컨베이어·충전기·톱니·통풍구 hub_building, 램프·상자 더미 hub_rock. transitions_ms = PERFORMANCE_PLAN §5.8 전환 예산(RD-LOW 추정 — P2~P6 경고, P7에 기준 기기 측정으로 확정) 그대로 — tools/performance/judge_perf.py가 읽는다(P4-D CR-D2 · Queen D-079 → P4-I)",
+  "note": "값 = docs/quality/PERFORMANCE_PLAN.md §5.2 자산 폴리곤 예산 표 그대로(추정 — 측정 뒤 그 표와 함께 고친다, REQ-PERF-015). PB-T01이 읽는다. generators = 절차 생성기(presentation/procedural ProceduralAssetLibrary·RigFactory source) → 표의 행. P4-W 허브 명소(지도탑·게시판·정거장·리본·동상·긴 다리·분수·연못·깃대·깃발·광장 바닥·땅 덮개 무더기) = 허브 소품 최대 행 hub_building, 징검돌 = hub_rock. P5-WA 공장 상징 소품(GAME_DESIGN §9.8 예산 범주 칸 그대로 — 새 행 없음) = 바람개비·홀·선반·컨베이어·충전기·톱니·통풍구 hub_building, 램프·상자 더미 hub_rock. P5-WB 숲·별항구 상징 소품 · NPC 액세서리 · 월드 모자(§9.8 예산 범주 칸 그대로 — 새 행 없음) = 거대 버섯·통나무 hub_tree, 버섯 무더기·반딧불 등불·갈림길 표지·신호등 hub_rock, 안개 덩어리·거북 바위·덩굴 아치·착륙 데크·별돛배·망원경·별자리·칠판·작은 행성·안테나·훈련 고리 hub_building, 액세서리 6·모자 3 cosmetic_item(우주 헬멧 반투명 구 표면 포함). transitions_ms = PERFORMANCE_PLAN §5.8 전환 예산(RD-LOW 추정 — P2~P6 경고, P7에 기준 기기 측정으로 확정) 그대로 — tools/performance/judge_perf.py가 읽는다(P4-D CR-D2 · Queen D-079 → P4-I)",
   "transitions_ms": {
     "world_enter_ms": 3000,
     "stage_enter_ms": 1500,
@@ -101,6 +101,32 @@
     "factory_conveyor": "hub_building",
     "factory_charger": "hub_building",
     "factory_gear": "hub_building",
-    "factory_bubble_vent": "hub_building"
+    "factory_bubble_vent": "hub_building",
+    "forest_mushroom_giant": "hub_tree",
+    "forest_mushroom_cluster": "hub_rock",
+    "forest_firefly_lantern": "hub_rock",
+    "forest_fog_bank": "hub_building",
+    "forest_turtle_rock": "hub_building",
+    "forest_vine_arch": "hub_building",
+    "forest_signpost": "hub_rock",
+    "forest_log": "hub_tree",
+    "space_deck_panel": "hub_building",
+    "space_starship": "hub_building",
+    "space_telescope": "hub_building",
+    "space_constellation": "hub_building",
+    "space_blackboard": "hub_building",
+    "space_signal_light": "hub_rock",
+    "space_planet_orb": "hub_building",
+    "space_antenna": "hub_building",
+    "space_training_ring": "hub_building",
+    "acc_gear_top": "cosmetic_item",
+    "acc_antenna": "cosmetic_item",
+    "acc_leaf_wings": "cosmetic_item",
+    "acc_mushroom_cap": "cosmetic_item",
+    "acc_round_helmet": "cosmetic_item",
+    "acc_number_screen": "cosmetic_item",
+    "hat_gear": "cosmetic_item",
+    "hat_mushroom": "cosmetic_item",
+    "hat_bubble": "cosmetic_item"
   }
 }

@@ -9,6 +9,8 @@ extends RefCounted
 ##   바꾼 메시를 만든다(허브 props `variant` "모양/크기" — HubProps). 효과 키(core.fx.* — 메시가 아니라 입자 노드)는 ProceduralFx가 만든다.
 ## (P5-WA) Core 0.2.0 월드 상징 소품(GAME_DESIGN §9.8): 월드 묶음 생성기 파일이 `SHAPE_COUNT`(생성기 → 모양 수)·`has`·`build(생성기, 팔레트, 모양, 크기)`를
 ##   내고 builder()는 그 파일로 넘긴다(공장 = LowPolyFactory). 분류·크기 인수는 이 파일의 MESH_GENERATORS·SIZED, 예산 행은 budgets.json(새 행 없음).
+## (P5-WB) 숲 = LowPolyForest · 별항구 = LowPolySpace(같은 넘김 줄) · NPC 액세서리 6 · 월드 모자 3 = LowPolyCosmetics(붙일 소켓 = DEFAULT_ATTACH) ·
+##   우주 헬멧 구 = 두 번째 반투명 표면(_add_glass_surface — 재질 = glass_material, 라이브러리당 하나).
 
 const PREFIX: String = "procedural:"
 
@@ -36,6 +38,18 @@ const MESH_GENERATORS: Dictionary = {
 	&"factory_windmill": &"landmark", &"factory_hall": &"landmark", &"factory_lamp": &"prop", &"factory_shelf": &"landmark",
 	&"factory_crate_stack": &"prop", &"factory_conveyor": &"landmark", &"factory_charger": &"prop", &"factory_gear": &"landmark",
 	&"factory_bubble_vent": &"landmark",
+	# 숲 월드 상징 소품(P5-WB — LowPolyForest, §9.8 "예산 범주" 칸의 분류)
+	&"forest_mushroom_giant": &"prop", &"forest_mushroom_cluster": &"prop", &"forest_firefly_lantern": &"prop",
+	&"forest_fog_bank": &"landmark", &"forest_turtle_rock": &"landmark", &"forest_vine_arch": &"landmark", &"forest_signpost": &"prop",
+	&"forest_log": &"prop",
+	# 별항구 상징 소품(P5-WB — LowPolySpace)
+	&"space_deck_panel": &"landmark", &"space_starship": &"landmark", &"space_telescope": &"landmark", &"space_constellation": &"landmark",
+	&"space_blackboard": &"landmark", &"space_signal_light": &"prop", &"space_planet_orb": &"prop", &"space_antenna": &"landmark",
+	&"space_training_ring": &"landmark",
+	# NPC 액세서리 6 · 월드 모자 3(P5-WB — LowPolyCosmetics, §9.8 cosmetic · cosmetic_item)
+	&"acc_gear_top": &"cosmetic", &"acc_antenna": &"cosmetic", &"acc_leaf_wings": &"cosmetic", &"acc_mushroom_cap": &"cosmetic",
+	&"acc_round_helmet": &"cosmetic", &"acc_number_screen": &"cosmetic",
+	&"hat_gear": &"cosmetic", &"hat_mushroom": &"cosmetic", &"hat_bubble": &"cosmetic",
 }
 
 ## 크기 인수를 받는 생성기 → (뜻, 기본값 m). size ≤ 0 = 기본값. 그 밖 생성기는 크기 인수를 받지 않는다(HubProps가 경고)
@@ -49,6 +63,12 @@ const SIZED: Dictionary = {
 	&"ground_cover": {"meaning": "radius", "default": LowPolyLandmarks.GROUND_COVER_DEFAULT_RADIUS, "min": 1.0, "max": 8.0},
 	&"factory_conveyor": {"meaning": "length", "default": LowPolyFactory.CONVEYOR_DEFAULT_LENGTH, "min": 2.0, "max": 16.0},
 	&"factory_gear": {"meaning": "radius", "default": LowPolyFactory.GEAR_DEFAULT_RADIUS, "min": 0.4, "max": 4.0},
+	&"forest_mushroom_giant": {"meaning": "height", "default": LowPolyForest.MUSHROOM_DEFAULT_HEIGHT, "min": 1.2, "max": 5.0},
+	&"forest_fog_bank": {"meaning": "radius", "default": LowPolyForest.FOG_DEFAULT_RADIUS, "min": 2.0, "max": 12.0},
+	&"forest_log": {"meaning": "length", "default": LowPolyForest.LOG_DEFAULT_LENGTH, "min": 1.5, "max": 8.0},
+	&"space_deck_panel": {"meaning": "radius", "default": LowPolySpace.DECK_DEFAULT_RADIUS, "min": 1.5, "max": 12.0},
+	&"space_planet_orb": {"meaning": "radius", "default": LowPolySpace.PLANET_DEFAULT_RADIUS, "min": 0.3, "max": 3.0},
+	&"space_training_ring": {"meaning": "radius", "default": LowPolySpace.RING_DEFAULT_RADIUS, "min": 1.0, "max": 4.0},
 }
 
 ## 꾸미기 메시를 붙일 기본 리그 자리(CosmeticDefinition.visual.socket이 없을 때 — DATA_MODEL §11.2). &"body" = 몸 띠(outfit)
@@ -56,6 +76,10 @@ const DEFAULT_ATTACH: Dictionary = {
 	&"hat_explorer": &"head", &"hat_straw": &"head", &"hat_captain": &"head", &"hat_leaf": &"head",
 	&"outfit_scarf": &"body", &"outfit_glasses": &"face", &"acc_flag": &"hand_r", &"acc_cape": &"back",
 	&"acc_map_roll": &"back", &"acc_hardhat": &"head", &"acc_bread_hat": &"head", &"acc_scarf": &"body",
+	# (P5-WB) §9.8 NPC 액세서리(리그 소켓) · 월드 모자
+	&"acc_gear_top": &"head", &"acc_antenna": &"head", &"acc_leaf_wings": &"back", &"acc_mushroom_cap": &"head",
+	&"acc_round_helmet": &"head", &"acc_number_screen": &"head",
+	&"hat_gear": &"head", &"hat_mushroom": &"head", &"hat_bubble": &"head",
 }
 
 ## RigFactory가 아는 리그 생성기(source = "procedural:" + 이름)
@@ -64,6 +88,7 @@ const RIG_SOURCES: Array[StringName] = [&"boko", &"npc_basic", &"npc_cylinder", 
 
 var palette: LowPolyPalette
 var _cache: Dictionary = {}   # "gen#variant" → ArrayMesh
+var _glass_material: StandardMaterial3D = null
 
 
 func _init(p: LowPolyPalette = null) -> void:
@@ -121,8 +146,28 @@ func build_mesh_sized(generator: StringName, variant: int, size: float) -> Array
 	if b == null:
 		return null
 	var mesh: ArrayMesh = b.commit(material())
+	_add_glass_surface(mesh, generator)
 	_cache[cache_key] = mesh
 	return mesh
+
+
+## (P5-WB) 반투명 부분이 있는 생성기(LowPolyCosmetics.GLASS_GENERATORS — 우주 헬멧 구)는 두 번째 표면 + 반투명 재질 하나(공유 정점 색 재질 밖 —
+## GAME_DESIGN §9.8 hat_bubble · PHASE5_NOTES_S N-S11). 삼각형 수(count_triangles)는 두 표면을 함께 센다
+func _add_glass_surface(mesh: ArrayMesh, generator: StringName) -> void:
+	if not LowPolyCosmetics.GLASS_GENERATORS.has(generator):
+		return
+	var g: LowPolyMeshBuilder = LowPolyCosmetics.glass_builder(generator)
+	if g == null or g.is_empty():
+		return
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.commit().surface_get_arrays(0))
+	mesh.surface_set_material(mesh.get_surface_count() - 1, glass_material())
+
+
+## 반투명 재질(라이브러리 하나당 하나 — 우주 헬멧 구가 공유)
+func glass_material() -> StandardMaterial3D:
+	if _glass_material == null:
+		_glass_material = LowPolyCosmetics.make_glass_material()
+	return _glass_material
 
 
 static func is_sized(generator: StringName) -> bool:
@@ -147,6 +192,10 @@ func builder(generator: StringName, variant: int = 0, size: float = 0.0) -> LowP
 	var s: float = clamp_size(generator, size)
 	if LowPolyFactory.has(generator):
 		return LowPolyFactory.build(generator, p, variant, s)
+	if LowPolyForest.has(generator):
+		return LowPolyForest.build(generator, p, variant, s)
+	if LowPolySpace.has(generator):
+		return LowPolySpace.build(generator, p, variant, s)
 	match generator:
 		&"tree_round": return LowPolyProps.tree_round(p, variant)
 		&"tree_pine": return LowPolyProps.tree_pine(p, variant)
@@ -196,6 +245,15 @@ func builder(generator: StringName, variant: int = 0, size: float = 0.0) -> LowP
 		&"acc_hardhat": return LowPolyCosmetics.acc_hardhat()
 		&"acc_bread_hat": return LowPolyCosmetics.acc_bread_hat()
 		&"acc_scarf": return LowPolyCosmetics.acc_scarf()
+		&"acc_gear_top": return LowPolyCosmetics.acc_gear_top()
+		&"acc_antenna": return LowPolyCosmetics.acc_antenna()
+		&"acc_leaf_wings": return LowPolyCosmetics.acc_leaf_wings()
+		&"acc_mushroom_cap": return LowPolyCosmetics.acc_mushroom_cap()
+		&"acc_round_helmet": return LowPolyCosmetics.acc_round_helmet()
+		&"acc_number_screen": return LowPolyCosmetics.acc_number_screen()
+		&"hat_gear": return LowPolyCosmetics.hat_gear()
+		&"hat_mushroom": return LowPolyCosmetics.hat_mushroom()
+		&"hat_bubble": return LowPolyCosmetics.hat_bubble()
 		&"map_tower": return LowPolyLandmarks.map_tower(p, variant)
 		&"tower_map": return LowPolyLandmarks.tower_map(p, variant)
 		&"mission_board": return LowPolyLandmarks.mission_board(p, variant)

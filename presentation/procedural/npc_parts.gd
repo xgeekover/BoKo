@@ -3,6 +3,12 @@ extends RefCounted
 ## NPC 부품 생성기(GAME_DESIGN §3.6 — 서로 실루엣이 다르게: 원기둥·넓적 상자·원뿔·구·거북·구름). ProceduralNpcRig가 쓴다.
 ## 몸은 정점 색 흰색(재질 알베도 = appearance.body_color), 눈·입·볼은 정점 색. 앞 = −Z. 원점 = 각 피벗.
 ## shape 값 = asset_keys `procedural:npc_<shape>`의 <shape>(DM-GD-11: cylinder·box·cone·sphere·turtle + basic + tangly).
+## (P5-WB) 월드 NPC 겉모습 = 이 몸 + 액세서리 하나(GAME_DESIGN §9.8 · Q-P5-8 — LowPolyCosmetics.acc_*, 붙일 소켓 = ProceduralAssetLibrary.DEFAULT_ATTACH).
+##   NPC_ACCESSORY_RIGS = 액세서리마다 맞춰 만든 몸(크기·소켓 높이 기준 — 시험이 이 짝으로 부착을 본다).
+const NPC_ACCESSORY_RIGS: Dictionary = {
+	&"acc_gear_top": &"cylinder", &"acc_antenna": &"sphere", &"acc_leaf_wings": &"sphere", &"acc_mushroom_cap": &"basic",
+	&"acc_round_helmet": &"cone", &"acc_number_screen": &"box",
+}
 
 const SHAPES: Array[StringName] = [&"basic", &"cylinder", &"box", &"cone", &"sphere", &"turtle", &"tangly"]
 
@@ -85,10 +91,8 @@ static func decoration(shape: StringName) -> LowPolyMeshBuilder:
 			for k: Vector2 in [Vector2(0.0, 0.0), Vector2(0.22, 0.12), Vector2(-0.22, 0.12), Vector2(0.18, -0.2), Vector2(-0.18, -0.2)]:
 				var y: float = 0.34 * sqrt(maxf(0.0, 1.0 - (k.x * k.x) / 0.27 - (k.y * k.y) / 0.31))
 				b.add_cylinder(0.08, 0.06, 0.03, 6, Vector3(k.x, y - 0.012, k.y), false, true)
-		&"sphere":
-			b.color = Color("#F2A91E")
-			b.add_cylinder(0.012, 0.012, 0.12, 4, Vector3(0.0, 0.64, 0.0), false, false)
-			b.add_sphere(Vector3(0.035, 0.035, 0.035), 5, 3, Vector3(0.0, 0.78, 0.0))
+		# (P5-WB) 구 몸의 머리 안테나는 액세서리 core.mesh.acc_antenna로 옮겼다(GAME_DESIGN §9.8 — 도·레·미 = 구 + 안테나, 반디 = 구 + 잎 날개:
+		# 몸에 붙은 안테나가 남으면 반디도 꼬마 로봇처럼 보인다) — 구 몸은 장식 없음
 		&"box":
 			b.color = Color("#B5835A")
 			b.add_box(Vector3(0.8, 0.06, 0.54), Vector3(0.0, 0.16, 0.0))
