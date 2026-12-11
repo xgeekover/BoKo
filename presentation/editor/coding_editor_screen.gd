@@ -42,6 +42,15 @@ extends Control
 ##     지연 = 화면 자식 Timer `RewardDelay`(CR-I1-1 — 화면이 떠나면 함께 사라지고 teardown에서 멈춘다, 해제된 화면을 부르지 않는다).
 ##   · 두 모달 요청은 overlay_requested 신호로도 알린다(화면 표 등록은 P4-U — 등록 전에도 요청은 보인다, 시험).
 ##   · 편집기 소리(GAME_DESIGN §10.2): 3D 호스트의 PuzzleStage가 받은 셸 AudioManager로 EditorSfx(블록 집기·끼움·거절·빼기·숫자·되돌리기).
+## **(P5-E2) 힌트 2·3단계 · 함께 풀기**(UI_UX_SPEC §6.10 "2·3단계 보조 표시 계약"·"함께 풀기" · ARCHITECTURE §7.2 P5 블록 · DATA_MODEL §7.8):
+##   · 💡로 연 단계의 보조 표시 = **지금 단계의 필드만**(Q-S12): highlight_cells(칸 별빛 — 예전 그대로) · highlight_blocks → 팔레트 빛남
+##     (PaletteView.set_hint_glow) · reveal_solution_prefix(3단계만, ≤ ⌊par.blocks/2⌋ — 화면도 한 번 더 자른다) → 첫 성공 기준 해답 main 앞 n개
+##     유령(BlockEditor.show_ghosts — 누름 = 팔레트 탭 추가와 같은 Insert 1회). 힌트 카드를 닫으면(✕ · Esc) 모두 지운다 — 💡로 다시 열면 그 단계 표시를 다시.
+##   · 함께 풀기 = 스테이지 solve_together.npc_id(데이터 — module_id를 쓰지 않는다, R-8)가 있을 때만. **실패 횟수 = 저장 시도 기록**(Q-S5):
+##     progress.stages[id].attempts(첫 성공 전까지 — 평가 사슬이 run_concluded 안에서 이미 셌다, 앱을 다시 켜도 이어짐)가 TOGETHER_AFTER_FAILURES
+##     이상인 종료 실패 직후 그 NPC(world.json name_key · appearance.body_color)가 권한다 — 한 세션에 한 번. 「같이 풀기」 = 아직 안 본 가장 낮은 단계를
+##     바로 연다(아이가 고른 것) + 힌트 카드 머리 = 그 NPC + 그 뒤 실패 패널 💡 = 「다음 힌트」 · 마지막 단계까지 봤으면 together_last 줄 + ▶| 강조.
+##     「혼자 할래」(·Esc) = 🤝 칩이 남는다(누르면 같이 풀기). **정답은 공개하지 않는다**(유령 상한 그대로 · 힌트를 자동으로 열지 않는다).
 
 ## §4.2 표(논리 px) — m 바깥 여백 · g 영역 사이 · T TopBar · B ControlBar · P Program 너비 식 · L Palette 너비 식
 const LAYOUT: Dictionary = {
@@ -62,6 +71,10 @@ const NEW_BLOCK_SCENE: String = "res://presentation/editor/new_block_card.tscn"
 const STEP_TIP_ID: StringName = &"step_mode"
 const CLEAR_DIALOG: Dictionary = {"title_key": "core.dialog.clear_all.title", "body_key": "core.dialog.clear_all.body",
 		"confirm_key": "core.dialog.clear_all.confirm", "cancel_key": "core.dialog.clear_all.cancel"}
+## (P5-E2) 함께 풀기를 권하는 실패 횟수(저장 시도 기록 — DATA_MODEL §7.8 "3 = Core 상수", 데이터 필드 아님)
+const TOGETHER_AFTER_FAILURES: int = 3
+## 유령 블록을 보이는 힌트 단계(DATA_MODEL §7.8 reveal_solution_prefix — level 3만)
+const GHOST_LEVEL: int = 3
 
 var top_bar: TopBar = null
 var board_frame: BoardFrame = null
@@ -114,6 +127,9 @@ var _reward_generation: int = -1          # 보상을 이미 요청한 실행 �
 ## 1.2 s 동안 트리에 남아 누수 시험 LK-T02의 object_count를 흔들었다). 세대 = 그 성공 실행의 세대
 var _reward_delay: Timer = null
 var _reward_delay_gen: int = -1
+# (P5-E2) 함께 풀기(그 세션 — 스테이지를 열 때 처음으로)
+var _together_offered: bool = false       # 이 세션에 권했다(한 번만)
+var _together_on: bool = false            # 아이가 「같이 풀기」를 골랐다
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -340,6 +356,9 @@ func _build() -> void:
 	overlay.hint_requested.connect(_on_hint)
 	overlay.hint_more_requested.connect(_on_hint)
 	overlay.try_step_requested.connect(_on_step)
+	overlay.hint_closed.connect(_clear_hint_aids)                 # (P5-E2) 보조 표시 수명 = 힌트 카드가 열린 동안
+	overlay.together_accepted.connect(_on_together_accepted)
+	overlay.together_declined.connect(_on_together_declined)
 	overlay.camera_top_toggled.connect(_on_camera_top)
 	overlay.camera_rotate_requested.connect(_on_camera_rotate)
 	overlay.set_projector(_project_cell)
@@ -388,6 +407,10 @@ func _make_editor() -> BlockEditor:
 func _load_stage() -> void:
 	var overlay: BoardOverlay = board_frame.get_overlay()
 	overlay.reset_failure_streak()
+	_together_offered = false                                     # (P5-E2) 함께 풀기·보조 표시 = 세션마다 처음으로
+	_together_on = false
+	overlay.reset_together()
+	_clear_hint_aids()
 	if _session == null or _session.stage == null:
 		top_bar.set_stage("", "", [] as Array[Dictionary])
 		_update_program_empty()
@@ -507,7 +530,7 @@ func teardown() -> void:
 
 
 ## Esc(UI_UX_SPEC §2.3 — 맨 위 덮개부터): 새 블록 카드 → 코치 마크(튜토리얼 건너뛰기 · 한 단계 첫 말풍선 닫기 — P4-FP RB-01) → 미션 전문 팝오버 →
-## 힌트 카드 닫기, 아니면 일시정지 메뉴
+## 힌트 카드 닫기 → (P5-E2) 함께 풀기 권유 = 혼자 할래, 아니면 일시정지 메뉴
 func handle_back() -> bool:
 	if is_instance_valid(new_block_card):
 		new_block_card.close()
@@ -523,6 +546,10 @@ func handle_back() -> bool:
 		return true
 	if overlay.hint_card.visible:
 		overlay.hide_hint()
+		_clear_hint_aids()                                # (P5-E2) 빛남·유령도 카드와 함께
+		return true
+	if overlay.is_together_offer_shown():                 # (P5-E2) 함께 풀기 권유 = 「혼자 할래」(🤝 칩이 남는다)
+		overlay.decline_together()
 		return true
 	_on_pause()
 	return true
@@ -696,6 +723,118 @@ func _on_hint() -> void:
 	board_frame.get_overlay().show_hint(level, _hints.size(), String(hint.get(HINT_KEY_FIELD, "")), cells)
 	control_bar.set_hint_dots(level, _hints.size())
 	control_bar.glow_hint(false)
+	_show_hint_aids(hint, level)
+
+
+# ------------------------------------------------------------------ (P5-E2) 힌트 2·3단계 보조 표시 · 함께 풀기
+
+## 지금 연 단계의 보조 표시만(Q-S12 — 앞 단계 것은 지운다): highlight_blocks → 팔레트 빛남(팔레트에 있는 것만) · reveal_solution_prefix → 유령 띠
+func _show_hint_aids(hint: Dictionary, level: int) -> void:
+	var glow := PackedStringArray()
+	var palette: PaletteSpec = _session.get_palette() if _session != null else null
+	var hb: Variant = hint.get("highlight_blocks", [])
+	if hb is Array:
+		for b: Variant in (hb as Array):
+			var id: String = String(b)
+			if not id.is_empty() and not glow.has(id) and (palette == null or palette.has_block(StringName(id))):
+				glow.append(id)
+	editor.palette_view.set_hint_glow(glow)
+	editor.show_ghosts(hint_ghosts(hint, level))
+
+
+## 힌트 카드를 닫음(✕ · Esc) · 스테이지를 엶 — 빛남·유령을 지운다
+func _clear_hint_aids() -> void:
+	editor.palette_view.set_hint_glow(PackedStringArray())
+	editor.clear_ghosts()
+
+
+## 그 단계의 유령 목록(3단계 · n > 0일 때만): 첫 성공 기준 해답(expect.success — 없으면 첫 해답) main의 앞 n개(GhostStrip.prefix_of).
+## n은 화면에서도 ⌊par.blocks / 2⌋로 자른다(정답 전체를 보이지 않는다 — REQ-PROG-018 · 원문 §8, 검증기 상한과 같은 값)
+func hint_ghosts(hint: Dictionary, level: int) -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	if level != GHOST_LEVEL or _session == null or _session.stage == null:
+		return none
+	var n: int = Ids.to_json_int(hint.get("reveal_solution_prefix", 0), 0)
+	n = mini(n, floori(float(_session.stage.par_blocks()) / 2.0))
+	if n <= 0:
+		return none
+	var sols: Array[Dictionary] = _session.stage.reference_solutions()
+	var chosen: Dictionary = {}
+	for sol: Dictionary in sols:
+		var e: Variant = sol.get("expect", null)
+		if e is Dictionary and bool((e as Dictionary).get("success", false)):
+			chosen = sol
+			break
+	if chosen.is_empty() and not sols.is_empty():
+		chosen = sols[0]
+	var prog: Variant = chosen.get("program", {})
+	var main: Variant = (prog as Dictionary).get("main", []) if prog is Dictionary else []
+	return GhostStrip.prefix_of(main as Array if main is Array else [], n, _services.blocks if _services != null else null)
+
+
+## 그 스테이지의 함께 풀기 NPC(solve_together.npc_id → WorldRegistry) — 없으면 null
+func _together_npc() -> NpcDefinition:
+	if _session == null or _session.stage == null or _services == null or _services.worlds == null:
+		return null
+	var id: StringName = _session.stage.solve_together_npc()
+	return _services.worlds.get_npc(id) if id != &"" else null
+
+
+static func _npc_color(npc: NpcDefinition) -> Color:
+	var ap: Variant = npc.to_dict().get("appearance", null)
+	return HintCard.body_color_of((ap as Dictionary).get("body_color", null) if ap is Dictionary else null)
+
+
+## 함께 풀기 실패 횟수 = 저장 시도 기록(progress.stages[id].attempts — 첫 성공 전까지, 성공했으면 0). 앱을 다시 켜도 이어진다(Q-S5)
+func together_failures() -> int:
+	if _services == null or _services.save == null or _session == null or _session.stage == null:
+		return 0
+	var view: ProgressView = _services.save.get_progress_view()
+	var sid: StringName = _session.stage.stage_id
+	return 0 if view.is_stage_completed(sid) else view.get_stage_attempts(sid)
+
+
+## 평가된 종료 실패 직후(실패 패널이 이미 떴다): 권유(세션에 한 번 — 실패 횟수 ≥ 3) · 같이 푸는 중이면 마지막 단계 줄
+func _after_terminal_failure() -> void:
+	var npc: NpcDefinition = _together_npc()
+	if npc == null or _hints.is_empty():
+		return
+	var overlay: BoardOverlay = board_frame.get_overlay()
+	if _together_on:
+		if _hint_level >= _hints.size():
+			overlay.show_together_last(npc.name_key, _npc_color(npc))
+		return
+	if _together_offered:
+		overlay.show_together_chip(npc.name_key, _npc_color(npc))     # 권유는 세션에 한 번 — 거절·지나침 뒤에는 🤝 칩으로 언제든
+		return
+	if together_failures() < TOGETHER_AFTER_FAILURES:
+		return
+	_together_offered = true
+	overlay.show_together_offer(npc.name_key, _npc_color(npc))
+
+
+## 「🤝 같이 풀기」(권유 단추 · 칩): 아이가 고른 것 → 힌트 카드 머리 = 그 NPC, 💡 = 「다음 힌트」, 아직 안 본 가장 낮은 단계를 바로 연다
+func _on_together_accepted() -> void:
+	var npc: NpcDefinition = _together_npc()
+	if npc == null:
+		return
+	_together_on = true
+	_together_offered = true
+	var overlay: BoardOverlay = board_frame.get_overlay()
+	overlay.set_hint_presenter(npc.name_key, _npc_color(npc))
+	overlay.set_together_active(true)
+	_on_hint()
+	if not _hints.is_empty() and _hint_level >= _hints.size():
+		overlay.show_together_last(npc.name_key, _npc_color(npc))
+
+
+func _on_together_declined() -> void:
+	_together_offered = true
+
+
+## 함께 풀기 상태(시험·진단): {offered, accepted}
+func together_state() -> Dictionary:
+	return {"offered": _together_offered, "accepted": _together_on}
 
 
 ## "⚠ 살펴볼 것 n"(§6.9): 묶은 경고를 보드 위 말풍선으로 차례로 다시 보인다(첫 경고부터)
@@ -896,6 +1035,8 @@ func _on_run_concluded(report: RunReport) -> void:
 		pass                                      # Q-P4-16: 튜토리얼이 이 실행의 끝을 기다린다 — 실패 패널 대신 코치 마크가 다음을 안내한다
 	elif report.failure != null and report.failure.terminal and _debugger != null:
 		overlay.show_failure(explain_failure(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
+		if not report.exploration:
+			_after_terminal_failure()                     # (P5-E2) 함께 풀기 권유·마지막 단계 줄(평가 사슬이 시도를 이미 셌다 — 같은 run_concluded 안, 먼저 연결)
 		var offer: int = 2
 		if _services != null and _services.settings != null:
 			offer = int(_services.settings.get_settings().get_value("gameplay", "offer_hints_after_failures"))
@@ -1026,7 +1167,8 @@ func _on_clear_confirmed() -> void:
 
 # ------------------------------------------------------------------ 키보드 Tab 사슬(§5.11 — R-β B1)
 
-## Tab·Shift+Tab 정지점 순서: 상단 바 → 팔레트 → 프로그램 → 제어 바 → 보드 위(카메라·실패 패널·칩·힌트 카드) → 처음으로.
+## Tab·Shift+Tab 정지점 순서: 상단 바 → 팔레트 → ((P5-E2) "따라 넣기" 띠) → 프로그램 → 제어 바 → 보드 위(카메라·실패 패널(함께 풀기 단추 포함)·칩·
+## 🤝 칩·힌트 카드) → 처음으로.
 ## 보이고·누를 수 있는(비활성 아님) 것만. **(P4-FP RB-01) 코치 마크가 보이면 맨 앞 = [다음]·「건너뛰기」**, 구멍으로 바깥을 막고 있으면(마우스로도
 ## 구멍 대상만 누를 수 있다) 그 뒤는 구멍 대상의 키보드 자리 하나뿐(없으면 코치 단추만) — 말풍선만이면 평소 사슬이 뒤에 이어진다
 func focus_chain() -> Array[Control]:
@@ -1044,6 +1186,7 @@ func focus_chain() -> Array[Control]:
 			return _usable(all)
 	all.append_array(top_bar.focus_order())
 	all.append(editor.palette_view)
+	all.append(editor.ghost_strip())                     # (P5-E2) "따라 넣기" 띠 = 정지점 하나(보일 때만 — 프로그램 영역 안이라 그 앞에 둔다)
 	all.append(editor.program_area)
 	all.append_array(control_bar.focus_order())
 	all.append_array(board_frame.get_overlay().focus_order())
