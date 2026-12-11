@@ -22,6 +22,9 @@ var unlocked: Dictionary = {}                       # UNLOCK_KINDS → Array —
 var level_before: int = 0
 var level_after: int = 0
 var new_title_key: String = ""                      # 새로 얻은 칭호(XpTable 레벨 title_key) — 없으면 ""(DATA_MODEL null)
+## (P5 단계 0 — DATA_MODEL §11.1 v0.7.11) 이번 결과로 처음 완료한 월드(규칙 5 world_complete 지급과 같은 조건 — 보상이 0이어도).
+## 없으면 &""(DATA_MODEL null). 월드 완료 흐름(GameManager GM-8)이 읽는다. 채우기 = RewardCalculator(P5-E1 — 단계 0은 늘 &"")
+var world_completed: StringName = &""
 
 
 ## 빈 지급(모든 수치 0 · 내역 키 전부 0 · unlocked 4종 빈 목록) — RewardCalculator가 이것에서 시작한다(P4-A)
@@ -55,4 +58,5 @@ func to_dict() -> Dictionary:
 		"items": Array(items), "achievements": Array(achievements), "first_clear": first_clear, "new_stars": new_stars,
 		"new_coin_entities": Array(new_coin_entities), "unlocked": un, "level_before": level_before,
 		"level_after": level_after, "new_title_key": null if new_title_key.is_empty() else new_title_key,
+		"world_completed": null if world_completed == &"" else String(world_completed),
 	}

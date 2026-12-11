@@ -32,6 +32,9 @@ var hub_stage_board_anchor: String = ""
 var hub_presentation_hook: StringName = &""
 var hub_intro_cutscene: StringName = &""
 var completion_cutscene: StringName = &""
+## (P5 단계 0 — DATA_MODEL §8.2 v0.7.11 `completion.finale`) 이 월드 완료 = 이야기의 마지막(월드 완료 흐름이 컷신 뒤 끝 화면 — GameManager GM-8).
+## 읽어 보관만(소비 = P5-E1). 없으면 false
+var completion_finale: bool = false
 var state_props: Array = []
 ## hub.props(DATA_MODEL §8.2.2 선택 필드 — Queen D-074 Q-P4-3 허브 데이터 규약): [{marker, asset, variant, collide}] 원본.
 ## P4 단계 0 = 배열 꼴만 읽어 보관(원소 규칙 — 마커 이름·Core 자산 키·변형 — 은 G7·P4-W 배치기 몫). 없으면 []
@@ -148,6 +151,9 @@ static func _parse_completion(d: Dictionary, w: WorldDefinition, r: SchemaReader
 			if cnt != null and int(cnt) < 1:
 				r.bad_value("$.completion.count", "count >= 1", cnt)
 	w.completion_cutscene = r.read_script_ref(c, "cutscene", "$.completion")
+	var fin: Variant = r.read_bool(c, "finale", "$.completion", false, false)   # bool이 아니면 WORLD_WRONG_TYPE
+	if fin != null:
+		w.completion_finale = fin
 
 
 static func _parse_theme(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> void:
@@ -204,7 +210,14 @@ static func _parse_hub(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> vo
 			var node_v: Variant = r.read_string(prop, "node", at, true)
 			if node_v != null and not SchemaReader.is_marker_name(node_v):
 				r.bad_value(SchemaReader.key_path(at, "node"), "marker name ^[A-Z][A-Za-z0-9]*$", node_v)
-			var vw: Variant = r.read_object(prop, "visible_when", at, true)
+			# (P5 단계 0 — DATA_MODEL §8.2.2 v0.7.11) hidden_when(선택, null 허용): 충족이면 숨김. 보임 = visible_when 충족(없으면 참)
+			# ∧ ¬hidden_when 충족(없으면 거짓). 둘 중 하나는 있어야 한다 — hidden_when이 없으면 visible_when 필수(옛 규칙·같은 코드 자리).
+			# 여기는 꼴만(UnlockSpec 공통 검사) — 대상 참조 검사(REF_*)·허브 평가는 P5-V·P5-E1
+			var has_hidden: bool = prop.get("hidden_when", null) != null
+			var hw: Variant = r.read_object(prop, "hidden_when", at, false, true)
+			if hw != null:
+				r.check_unlock_spec(hw, SchemaReader.key_path(at, "hidden_when"))
+			var vw: Variant = r.read_object(prop, "visible_when", at, not has_hidden)
 			if vw != null:
 				r.check_unlock_spec(vw, SchemaReader.key_path(at, "visible_when"))
 		w.state_props = props
