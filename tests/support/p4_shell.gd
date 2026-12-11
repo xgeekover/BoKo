@@ -11,9 +11,10 @@ extends RefCounted
 const ShellFixture := preload("res://tests/integration/app/shell_fixture.gd")
 const Puzzle := preload("res://tests/integration/coding/puzzle_screen_support.gd")
 const W1_ROOT: String = "res://modules"
-const W2_ROOT: String = "res://tests/fixtures/modules/p4_w2"
+## 견본 W2 루트(P4 변형 — 견본 module_id `sample_w2`, P5-T). open()이 TestModuleRoots.filter로 거른다 — 실제 W2(`robo_factory`)가
+## res://modules에 있으면 이 루트는 빠지고 실제 W2가 쓰인다. W2 id는 상수가 아니라 w2()(지금의 W2)
+const W2_ROOT: String = TestModuleRoots.SAMPLE_W2_ROOT
 const W1: StringName = &"adventure_island"
-const W2: StringName = &"robo_factory"
 const W1_S01: StringName = &"adventure_island.s01"
 const WAIT_MAX_MS: int = 20000
 const END_STATES: Array[ExecutionController.State] = [ExecutionController.State.SUCCEEDED, ExecutionController.State.FAILED,
@@ -26,6 +27,11 @@ var screen: CodingEditorScreen = null
 var transitions: Array[Dictionary] = []
 
 
+## 지금의 W2 id — 실제 robo_factory가 res://modules에 있으면 그것, 없으면 견본 sample_w2(TestModuleRoots)
+static func w2() -> StringName:
+	return TestModuleRoots.w2_id()
+
+
 ## roots = 모듈 루트(ResModuleSource) — overrides에 module_sources가 있으면 그것. save_text = 부팅 전에 둘 저장 문서(PRIMARY).
 ## overrides = ShellFixture/TestServices 키(config·clock·platform·save_storage·module_probe …)
 func open(p_suite: Node, overrides: Dictionary = {}, roots: Array = [W1_ROOT], save_text: String = "") -> void:
@@ -33,10 +39,7 @@ func open(p_suite: Node, overrides: Dictionary = {}, roots: Array = [W1_ROOT], s
 	sh = ShellFixture.new()
 	var o: Dictionary = overrides.duplicate()
 	if not o.has("module_sources"):
-		var sources: Array = []
-		for r: Variant in roots:
-			sources.append(ResModuleSource.new(String(r)))
-		o["module_sources"] = sources
+		o["module_sources"] = TestModuleRoots.sources(roots)
 	if not save_text.is_empty():
 		var storage: SaveStoragePort = o.get("save_storage", null) as SaveStoragePort
 		if storage == null:

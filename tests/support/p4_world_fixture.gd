@@ -6,14 +6,15 @@ extends RefCounted
 ##     (world_completed — GAME_DESIGN §7.7) · completion all_stages(GAME_DESIGN §7.1). **보드·par는 실제 W1이 아니다** — 스테이지마다
 ##     같은 한 줄 보드 `...G`(보코 (0,0) 동쪽, 깃발 (3,0), coin 하나 (1,0)) · par blocks 1 · commands 3. (P4-FT — RA-07) 흐름·레지스트리 시험
 ##     (IT-SM · RW-T09·T10·T16)은 이제 실제 W1(`real_sources`)으로 돈다 — 이 대역은 스테이지 한 장 단위 시험(`stage_doc` — RW 규칙 행 · ST)이 쓴다.
-##   · robo_factory(W2 견본 — PHASE4_PLAN 부록 B-2 P4 변형, 원형 P5): world.json unlock = GAME_DESIGN §7.1 그대로
+##   · sample_w2(W2 견본 — PHASE4_PLAN 부록 B-2 P4 변형, 원형 P5 · P5-T: 옛 id robo_factory): world.json unlock = GAME_DESIGN §7.1 그대로
 ##     `{type: stage_completed, stage_id: adventure_island.s10}`, map.order 2, 스테이지 2 · 미션 1.
 ## 해답 노드(ProgramBuilder 꼴): THREE_STAR(move_forward 3 — 블록 1·명령 3 = ★★★) · TWO_STAR(move 1 ×3 — 블록 3 ≤ par+2 = ★★) ·
 ## ONE_STAR(move 1 ×3 + 돌기 4 — 블록 7 = ★) · FAIL(move 1 — goals_not_met). 로케일 = 참조하는 키 전부(ko·en 같은 문장 — 내용 시험 아님).
 
 const P := preload("res://tests/support/program_builder.gd")
 const W1: String = "adventure_island"
-const W2: String = "robo_factory"
+## (P5-T) 메모리 W2 견본 id = sample_w2(옛 robo_factory — 실제 W2와 같은 id면 res://modules와 함께 실을 때 둘 다 격리, Queen D-096 Q-S8)
+const W2: String = "sample_w2"
 ## 정본 표(adventure_island.md §2.2): mission_id 끝 → [npc local, stage locals, coins, xp]
 const W1_MISSIONS: Array = [
 	["m01", "npc_lumi", ["s01", "s02"], 20, 30],
@@ -108,14 +109,21 @@ static func add_w2(src: InMemoryModuleSource) -> void:
 	_finish(src, W2, keys, [])
 
 
-## (P4-FT — Queen D-086 · 반박 검토 RA-07) **실제 W1**(`res://modules` — adventure_island) + 견본 W2(`tests/fixtures/modules/p4_w2` — robo_factory,
+## (P4-FT — Queen D-086 · 반박 검토 RA-07) **실제 W1**(`res://modules` — adventure_island) + 견본 W2(`tests/fixtures/modules/p4_w2` — sample_w2(P5-T — 옛 id robo_factory),
 ## 해금 = `stage_completed adventure_island.s10`, PHASE4_PLAN 부록 B-2 P4 변형) 모듈 출처. IT-SM-01~11 · RW-T09·T10·T16이 쓴다(위 W1 대역 대신)
 const REAL_W1_ROOT: String = "res://modules"
-const SAMPLE_W2_ROOT: String = "res://tests/fixtures/modules/p4_w2"
+const SAMPLE_W2_ROOT: String = TestModuleRoots.SAMPLE_W2_ROOT
 
 
+## (P5-T) 견본 루트 규칙(TestModuleRoots.filter): 실제 W2(robo_factory)가 res://modules에 있으면 견본 루트를 빼고 실제 W2를 쓴다 —
+## 그때 W2 id = real_w2()(지금의 W2)
 static func real_sources() -> Array:
-	return [ResModuleSource.new(REAL_W1_ROOT), ResModuleSource.new(SAMPLE_W2_ROOT)]
+	return TestModuleRoots.sources([REAL_W1_ROOT, SAMPLE_W2_ROOT])
+
+
+## real_sources()의 W2 id(실제 robo_factory가 있으면 그것, 없으면 견본 sample_w2)
+static func real_w2() -> StringName:
+	return TestModuleRoots.w2_id()
 
 
 ## 견본 → 등록(제품 ModuleService.discover_all + ModuleValidator(Core 표 없이) — 번역 등록·보고 파일 없음).

@@ -1,0 +1,4 @@
+[rehearsal] R0_worktree exit=0       0.4 s
+[rehearsal] R4_tests    exit=0     980.0 s
+PLUG_REHEARSAL_SUMMARY worlds_before=4 worlds_after=5 modules_compared=4 testcases_before=1500 testcases_after=1504 new_cases=4 status_lines=8
+PLUG_REHEARSAL RESULT: PASS worlds_before=4 worlds_after=5 diffs=0

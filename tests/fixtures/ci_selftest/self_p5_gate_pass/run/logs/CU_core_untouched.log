@@ -1,0 +1,7 @@
+CORE_UNTOUCHED_MERGE 1111111111111111111111111111111111111111 mode=add
+CORE_UNTOUCHED base=aaaa head=bbbb mode=add
+CORE_UNTOUCHED RESULT: PASS mode=add changed=40 violations=0 modules_added=robo_factory
+CORE_UNTOUCHED_MERGE 2222222222222222222222222222222222222222 mode=modify
+CORE_UNTOUCHED base=cccc head=dddd mode=modify
+CORE_UNTOUCHED RESULT: PASS mode=modify changed=1 violations=0 modules_modified=robo_factory
+CORE_UNTOUCHED_LIST RESULT: PASS merges=2 pass=2 fail=0 required=robo_factory uncovered=-

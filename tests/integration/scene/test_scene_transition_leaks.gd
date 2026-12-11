@@ -259,24 +259,28 @@ func test_hub_puzzle_hub_cycles() -> void:
 
 
 ## @test-id LK-T04
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2: A·B = 실제 W1 ↔ 견본 robo_factory). A → B(월드맵 경유 T5·T6): A 범위(world:adventure_island)에
+## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2: A·B = 실제 W1 ↔ 견본 sample_w2 — 실제 robo_factory가 들어오면 저절로 원형(P5-T)). A → B(월드맵 경유 T5·T6): A 범위(world:adventure_island)에
 ## 있던 경로 전부 ResourceLoader.has_cached false · A 범위 목록 비움(PERF-008, SC-4) · B 범위는 B 경로만
 func test_world_switch_releases_scope() -> void:
 	var p: P4Shell = await _p4([P4Shell.W1_ROOT, P4Shell.W2_ROOT], FileAccess.get_file_as_string(SAVE_S10))
 	var a_scope: StringName = AssetLoaderPort.world_scope(P4Shell.W1)
-	var b_scope: StringName = AssetLoaderPort.world_scope(P4Shell.W2)
+	var b_scope: StringName = AssetLoaderPort.world_scope(P4Shell.w2())
 	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
 	var a_paths: PackedStringArray = p.services().assets.list_scope(a_scope)
 	assert_bool(a_paths.is_empty()).override_failure_message("A scope holds nothing").is_false()
 	for path: String in a_paths:
 		assert_bool(ResourceLoader.has_cached(path)).override_failure_message("%s not cached while in A" % path).is_true()
-	assert_bool(await p.enter_world(P4Shell.W2)).override_failure_message(str(p.transitions)).is_true()
+	assert_bool(await p.enter_world(P4Shell.w2())).override_failure_message(str(p.transitions)).is_true()
 	await p.sh.frames(3)
 	assert_array(Array(p.services().assets.list_scope(a_scope))).is_empty()
 	for path: String in a_paths:
 		assert_bool(ResourceLoader.has_cached(path)).override_failure_message("%s still cached after A → B" % path).is_false()
-	for path: String in p.services().assets.list_scope(b_scope):
-		assert_bool(path.begins_with("res://tests/fixtures/modules/p4_w2/robo_factory/")).override_failure_message(path).is_true()
+	# (P5-T) B 모듈 폴더 = 레지스트리 root(견본 sample_w2 또는 실제 robo_factory — 상수 경로 접두 아님)
+	var b_root: String = p.services().worlds.get_world(P4Shell.w2()).root.trim_suffix("/") + "/"
+	var b_paths: PackedStringArray = p.services().assets.list_scope(b_scope)
+	assert_bool(b_paths.is_empty()).override_failure_message("B scope holds nothing").is_false()
+	for path: String in b_paths:
+		assert_bool(path.begins_with(b_root)).override_failure_message("%s not under %s" % [path, b_root]).is_true()
 	p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
 
 

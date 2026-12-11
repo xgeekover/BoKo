@@ -6,9 +6,9 @@ extends GdUnitTestSuite
 
 const RULES_PATH: String = "res://tests/module/content_rules.json"
 const MODULES_ROOT: String = "res://modules"
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 다음 월드가 아직 `res://modules`에 없으면 이 견본 루트에서 찾는다(견본 W2 robo_factory).
+## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 다음 월드가 아직 `res://modules`에 없으면 그 월드를 대신하는 견본 루트에서 찾는다
+## (TestModuleRoots.STAND_INS — 견본 W2 `p4_w2/sample_w2`가 실제 `robo_factory`를 대신한다, P5-T: 견본 id 분리 Queen D-096 Q-S8).
 ## P5에 실제 모듈이 생기면 열거한 모듈이 먼저다(같은 판정이 저절로 원형이 된다).
-const P4_VARIANT_ROOTS: Array[String] = ["res://tests/fixtures/modules/p4_w2"]
 const STAGE_REF_TYPES: Array[String] = ["stage_completed", "stage_stars_at_least"]
 
 
@@ -149,7 +149,7 @@ func test_first_stages_end_on_goals_met() -> void:
 
 
 ## @test-id CT-T07
-## P4 변형 — 원형은 P5: 다음 월드(W2 robo_factory)는 견본 `tests/fixtures/modules/p4_w2/robo_factory`(world.json 해금 = GAME_DESIGN §7.1 그대로).
+## P4 변형 — 원형은 P5: 다음 월드(W2 robo_factory)가 아직 없으면 견본 `tests/fixtures/modules/p4_w2/sample_w2`(world.json 해금 = GAME_DESIGN §7.1 그대로 — P5-T).
 ## 표 행의 자기 해금(`unlock_rule`)과 다음 월드 해금(`next_world.unlock_rule`)을 world.json과 대조하고, 스테이지를 가리키는 조건이
 ## 도전 스테이지(`kind: challenge`)를 참조하지 않는지 그 스테이지 파일을 열어 본다(D-019).
 func test_next_world_unlock_matches_table() -> void:
@@ -271,10 +271,13 @@ func _find_world_dir(world_id: String) -> String:
 	var dirs: Dictionary = _module_dirs()
 	if dirs.has(world_id):
 		return String(dirs[world_id])
-	for root: String in P4_VARIANT_ROOTS:
-		var dir: String = root.path_join(world_id)
-		if FileAccess.file_exists(dir.path_join("manifest.json")):
-			return dir
+	for root: Variant in TestModuleRoots.STAND_INS.keys():
+		if String(TestModuleRoots.STAND_INS[root]) != world_id:
+			continue
+		for dn: String in DirAccess.get_directories_at(String(root)):
+			var dir: String = String(root).path_join(dn)
+			if FileAccess.file_exists(dir.path_join("manifest.json")):
+				return dir
 	return ""
 
 

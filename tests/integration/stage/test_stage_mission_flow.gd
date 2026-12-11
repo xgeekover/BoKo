@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## 조립 = 제품 CompositionRoot(TestServices) — GameManager·StageManager·StageOutcomeService·ProgressionService·MissionService·WorldManager·
 ##   SaveManager·ModuleService·실제 blocks.json·mechanics.json·rewards.json·xp_levels.json(CoreDataLoader) 모두 실물. 실행 = 세션 컨트롤러 +
 ##   제품 InstantPresenter(headless 제품 경로 — TEST_PLAN §1.4 (가)), 연출을 붙잡아야 하는 행(IT-SM-06·09·11 ②)만 RecordingPresenter 대역.
-## 모듈 = **실제 W1**(`res://modules` — adventure_island, ResModuleSource) + 견본 W2(`tests/fixtures/modules/p4_w2` — robo_factory, IT-SM-08의
+## 모듈 = **실제 W1**(`res://modules` — adventure_island, ResModuleSource) + 견본 W2(`tests/fixtures/modules/p4_w2` — sample_w2(P5-T, 실제 robo_factory가 있으면 그것), IT-SM-08의
 ##   해금 대상 · PHASE4_PLAN 부록 B-2 P4 변형). 프로그램 = 그 스테이지 JSON의 **기준 해답**(★3 `par` · ★2 · 실패 예시 — 데이터가 정한 것, 편집 연산으로 넣음).
 ##   (P4-FT — Queen D-086 · 반박 검토 RA-07: 전에는 W1 대역(p4_world_fixture — 보드 한 줄 `...G`)으로 돌았다. 대역과 실제 W1의 미션 표·보상 값은
 ##   같았지만(R-α 대조 어긋남 0) 값이 갈라지면 시험이 못 잡으므로 실제 W1로 바꿨다.)
@@ -13,7 +13,8 @@ extends GdUnitTestSuite
 
 const Fixture := preload("res://tests/support/p4_world_fixture.gd")
 const W1: String = "adventure_island"
-const W2: String = "robo_factory"
+## 지금의 W2(P5-T — 실제 robo_factory가 res://modules에 있으면 그것, 없으면 견본 sample_w2 — TestModuleRoots)
+var W2: String = String(TestModuleRoots.w2_id())
 const S01: StringName = &"adventure_island.s01"
 const S02: StringName = &"adventure_island.s02"
 const S03: StringName = &"adventure_island.s03"
@@ -59,7 +60,7 @@ func _build() -> AppServices:
 	s.settings.load_or_default()
 	s.modules.discover_all()
 	assert_bool(s.worlds.has_world(&"adventure_island")).override_failure_message(str(s.modules.get_report().to_dict())).is_true()
-	assert_bool(s.worlds.has_world(&"robo_factory")).is_true()
+	assert_bool(s.worlds.has_world(StringName(W2))).is_true()
 	s.save.load_or_create()
 	s.game.route_requested.connect(_on_route.bind(s))
 	s.stage_manager.stage_evaluated.connect(_on_evaluated)
@@ -353,7 +354,7 @@ func test_replay_completed_mission_no_regression() -> void:
 	assert_str(String(_s.missions.mission_state(M01))).is_equal("completed")
 
 
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 원형 입력 = 실제 robo_factory world.json, 지금은 견본 robo_factory(world.json 해금 =
+## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 원형 입력 = 실제 robo_factory world.json, 지금은 견본 sample_w2(실제 W2가 들어오면 저절로 원형 — P5-T. world.json 해금 =
 ## GAME_DESIGN §7.1 그대로 `stage_completed adventure_island.s10` — 조건은 견본 데이터에서 읽는다, 도전 s12 불필요).
 ## @test-id IT-SM-08
 func test_world_unlock_follows_data() -> void:
@@ -361,22 +362,22 @@ func test_world_unlock_follows_data() -> void:
 	for i: int in range(1, 10):
 		w1_to_s09.append("%s.s%02d" % [W1, i])
 	_seed_completed(w1_to_s09)                                                            # 충족 직전 진행(s01~s09)
-	var before: WorldCard = _s.world_manager.get_world_card(&"robo_factory")
+	var before: WorldCard = _s.world_manager.get_world_card(StringName(W2))
 	assert_str(String(before.state)).is_equal("locked")
 	assert_int(before.unlock.unmet.size()).is_equal(1)
 	assert_dict(before.unlock.unmet[0].to_dict()).is_equal({"type": "stage_completed", "stage_id": String(S10)})
 	assert_array(before.unlock.assumed).is_empty()                                        # W1이 등록돼 있어 간주 없음
-	assert_bool(_s.world_manager.check_enter(&"robo_factory").has_error_code(&"world_locked")).is_true()
+	assert_bool(_s.world_manager.check_enter(StringName(W2)).has_error_code(&"world_locked")).is_true()
 	_to_hub()
 	_enter(S10)
 	_play("par")
 	assert_array(_last_grant().unlocked[&"worlds"]).contains_exactly([W2])
-	var after: WorldCard = _s.world_manager.get_world_card(&"robo_factory")
+	var after: WorldCard = _s.world_manager.get_world_card(StringName(W2))
 	assert_str(String(after.state)).is_equal("open")                                      # 열림
-	assert_bool(_s.world_manager.check_enter(&"robo_factory").ok).is_true()
+	assert_bool(_s.world_manager.check_enter(StringName(W2)).ok).is_true()
 	assert_bool(_view().is_stage_completed(&"adventure_island.s12")).is_false()           # 도전 s12 미완 그대로
 	assert_bool(_view().is_stage_completed(&"adventure_island.s11")).is_false()
-	assert_bool(_view().is_world_unlocked(&"robo_factory")).is_true()                     # SV-4 기록
+	assert_bool(_view().is_world_unlocked(StringName(W2))).is_true()                     # SV-4 기록
 	assert_bool(bool(_stored()["progress"]["worlds"][W2]["unlocked"])).is_true()          # 파일에도(stage_success 저장)
 	assert_str(String(_s.world_manager.get_world_card(&"adventure_island").state)).is_equal("open")   # s11·s12가 남아 월드 완료 아님
 

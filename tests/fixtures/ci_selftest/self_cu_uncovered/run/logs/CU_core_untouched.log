@@ -1,0 +1,4 @@
+CORE_UNTOUCHED_MERGE 1111111111111111111111111111111111111111 mode=add
+CORE_UNTOUCHED base=aaaa head=bbbb mode=add
+CORE_UNTOUCHED RESULT: PASS mode=add changed=40 violations=0 modules_added=robo_factory
+CORE_UNTOUCHED_LIST RESULT: FAIL merges=1 pass=1 fail=0 required=mystery_forest,robo_factory uncovered=mystery_forest

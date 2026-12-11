@@ -30,9 +30,9 @@ const SETTLE_MAX_MS: int = 30000
 const WAIT_MAX_MS: int = 20000
 const PARTS: Array[String] = ["w1", "table"]
 const W1_ROOT: String = "res://modules"
-const W2_ROOT: String = "res://tests/fixtures/modules/p4_w2"
+## 견본 W2 루트(P5-T — 견본 id sample_w2) · module_sources()가 TestModuleRoots로 거른다(실제 W2가 있으면 이 루트는 빠진다)
+const W2_ROOT: String = TestModuleRoots.SAMPLE_W2_ROOT
 const W1: StringName = &"adventure_island"
-const W2: StringName = &"robo_factory"
 const LUMI: StringName = &"adventure_island.npc_lumi"
 const BAU: StringName = &"adventure_island.npc_bau"
 ## 퍼즐 멈춤의 스테이지 — 모험 게시판 첫 타일(첫 미션 첫 스테이지)
@@ -59,7 +59,7 @@ var stops_by_id: Dictionary = {}                             # 화면 ID → 멈
 
 ## 모듈 루트(실제 W1 + 견본 W2) — 셸 overrides "module_sources"
 static func module_sources() -> Array:
-	return [ResModuleSource.new(W1_ROOT), ResModuleSource.new(W2_ROOT)]
+	return TestModuleRoots.sources([W1_ROOT, W2_ROOT])
 
 
 ## 셸(실제 W1 + 견본 W2)을 띄우고 메인 메뉴까지 기다린다 — 벽시계 상한(SETTLE_MAX_MS). ShellFixture.idle()의 600프레임 상한은 headless 프레임이 아주 빨라
@@ -229,8 +229,9 @@ func _walk_w1(sh: ShellFixture, at_stop: Callable) -> void:
 		_fail("world_map", "top screen is %s" % ui.top_screen_id())
 		return
 	await _stop(sh, at_stop, &"world_map", "w1_cards")
-	if map.get_tag_ids().has(W2):
-		map.select_world(W2)
+	var w2: StringName = TestModuleRoots.w2_id()   # 지금의 W2(P5-T)
+	if map.get_tag_ids().has(w2):
+		map.select_world(w2)
 		await sh.frames(2)
 		await _stop(sh, at_stop, &"world_map", "w1_locked_card")
 	map.select_world(W1)

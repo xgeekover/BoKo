@@ -1,0 +1,6 @@
+{
+ "self_id": null,
+ "note": "(P5-T) CU 단계(G-1·G-1′ 목록 PASS — 병합 2, uncovered 없음) + PR 단계(G-3 리허설 PASS, 월드 +1, diffs 0) → CU1·PR1 pass(대조군)",
+ "result": "PASS",
+ "must_fail": []
+}

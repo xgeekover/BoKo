@@ -12,6 +12,10 @@ C0·C0b·C1 실패만 중단, 나머지는 끝까지 돌고 C9에서 한 번에 
       R3의 창 모드 ID. W3 성능 스모크는 아직 없다 — P1-E는 W1만, PHASE1_NOTES_E N-E17) ·
       --w2(**선택** — W2 화면 순회·기준 그림, P4-D E-7: C6·W1 뒤 tools/development/ui_w2.sh를 <run_dir>/w2/에, 판정 = judge_ci.py W2 —
       앱이 끝까지 돌고 찍어야 할 그림을 다 찍으면 통과, 그림 차이·기준 없음은 "사람 확인 요청" 경고(실패 아님). 주지 않으면 W2 단계·검사 없음) ·
+      --rehearsal(P5-T — G-3 플러그 리허설 단계 PR: C6 뒤 tools/ci/plug_rehearsal.py run이 임시 작업 트리에 예제 sky_garden을 넣고
+      import → 모듈 CLI → GdUnit(headless)을 다시 돌려 이 실행의 module_report.json·gdunit XML과 비교, 판정 = judge_ci.py PR1. 게이트 실행용 —
+      --phase ≥ 5면 PR1이 필수) ·
+      `--phase ≥ 5`면 CU 단계(G-1·G-1′ — tools/ci/check_core_untouched.sh --list tools/ci/check_core_untouched.json, 판정 CU1)를 자동으로 돈다 ·
       자기 검증 전용(selftest_live만 쓴다 — run.json에 기록됨): --skip-import · --c6-timeout S · --no-continue · --preseed-report XML
 """
 import datetime
@@ -28,8 +32,11 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 단계 시간 상한(초 — TEST_PLAN §4.1 "실측 × 5"). C6 = 5000(Queen D-086: P4-I2 실측 최대 981.4 s × 5 = 4,907 → 5,000 — run_tests.sh 기본값과 같다).
 # W1 = 2900(Queen D-091: 풀린 화면 P4 창 suite 실측 554 · 560.2(게이트) · 556 s — 최대 × 5 = 2,801 → 2,900)
+# CU = G-1·G-1′ 목록(git만 — 병합마다 수 초) · PR = G-3 리허설(안쪽 단계 한도 합 C0b 60 + C1 300 + C5 300 + C6 5000 + git ≈ 5,700 → 6,000 —
+# 실측 × 5로 다시 정한다, PHASE5_SURVEY_TESTS D-4)
 TIMEOUTS = {"C0": 30, "C0b": 60, "C1": 300, "C2": 120, "C3": 120, "C4": 120, "C5": 300, "C6": 5000, "C7": 60, "C8": 60, "C9": 60,
-            "W1": 2900, "W2": 1500}
+            "W1": 2900, "W2": 1500, "CU": 300, "PR": 6000}
+GATE_PHASE_G1 = 5   # 이 Phase부터 CU 단계를 언제나 돈다(judge_ci.py DUE_PHASE["CORE_UNTOUCHED"]와 같은 값)
 ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
 GDUNIT_VERSION = "6.2.3"
 
@@ -135,6 +142,10 @@ class Pipeline:
                 self.skip(sid, name, "tool_not_present")
         self.stage("C4_extract", "extract_planned", [sys.executable, "-I", os.path.join(HERE, "extract_planned_tests.py"), "--repo", self.repo,
                                                      "--out", os.path.join(self.run_dir, "planned_tests.json")], TIMEOUTS["C4"])
+        # ---------------- CU G-1·G-1′ 변경 범위(--phase ≥ 5 — 선언된 콘텐츠 병합 목록, MODULE_SYSTEM §10.3)
+        if self.phase >= GATE_PHASE_G1:
+            self.stage("CU", "core_untouched", ["/bin/bash", os.path.join(HERE, "check_core_untouched.sh"), "--repo", self.repo, "--list",
+                                                os.path.join(HERE, "check_core_untouched.json")], TIMEOUTS["CU"])
         # ---------------- C5 모듈 검증 CLI
         self.stage("C5", "modules", ["/bin/bash", os.path.join(HERE, "check_modules.sh"), "--all", "--profile", "full",
                                      "--out", os.path.join(self.run_dir, "module_report.json")], TIMEOUTS["C5"])
@@ -152,6 +163,10 @@ class Pipeline:
         else:
             cmd = ["/bin/bash", os.path.join(HERE, "run_tests.sh"), "--report-dir", report_dir, "--timeout", str(c6_timeout - 5)]
         self.stage("C6", "gdunit", cmd, c6_timeout)
+        # ---------------- PR G-3 플러그 리허설(--rehearsal — 이 실행의 C5 보고서·C6 XML이 "전", MODULE_SYSTEM §10.3)
+        if self.opts.get("rehearsal"):
+            self.stage("PR", "plug_rehearsal", [sys.executable, "-I", os.path.join(HERE, "plug_rehearsal.py"), "run", "--before", self.run_dir,
+                                                "--repo", self.repo, "--phase", str(self.phase)], TIMEOUTS["PR"])
         # ---------------- W1 창 모드 GdUnit4(--windowed — TEST_PLAN §4.1 W1 행: tests/ui, 실제 창 1920×1080, 별도 gdunit_wnd/)
         if self.opts.get("windowed"):
             os.makedirs(os.path.join(self.run_dir, "gdunit_wnd"), exist_ok=True)
@@ -226,7 +241,8 @@ class Pipeline:
                "run_dir_preexisted": self.preexisted, "host": {"system": platform.system(), "release": platform.release(),
                                                                 "machine": platform.machine()},
                "commit": getattr(self, "commit", "nogit"), "dirty": getattr(self, "dirty", None), "versions": self.versions,
-               "aborted_after": self.aborted_after, "windowed": bool(self.opts.get("windowed")), "w2": bool(self.opts.get("w2")), "selftest_options": {k: v for k, v in self.opts.items() if k in
+               "aborted_after": self.aborted_after, "windowed": bool(self.opts.get("windowed")), "w2": bool(self.opts.get("w2")),
+               "rehearsal": bool(self.opts.get("rehearsal")), "selftest_options": {k: v for k, v in self.opts.items() if k in
                                                                         ("skip_import", "c6_timeout", "no_continue", "preseed_report") and v},
                "stages": self.stages}
         with open(os.path.join(self.run_dir, "run.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -274,8 +290,10 @@ def parse_args(argv):
             a["windowed"] = True; i += 1
         elif k == "--w2":
             a["w2"] = True; i += 1
+        elif k == "--rehearsal":
+            a["rehearsal"] = True; i += 1
         else:
-            print("usage: run_ci.sh [--phase N] [--windowed] [--w2] [--run-id ID]", file=sys.stderr)
+            print("usage: run_ci.sh [--phase N] [--windowed] [--w2] [--rehearsal] [--run-id ID]", file=sys.stderr)
             sys.exit(2)
     return a
 

@@ -12,7 +12,7 @@ extends GdUnitTestSuite
 ##      업적·학습 목표).
 ## 범주 표 = **`tools/development/text_limits.json`을 직접 읽는다**(UI_UX_SPEC §9.3 L-3 "UX-A07과 P4 모듈 검사가 같은 표를 읽는다" — Queen D-067
 ##   CR-K1, P3-J2). 그 파일 = 정본 §1.3을 키 접두로 옮긴 기계용 사본(rules — 위에서부터 처음 맞는 규칙, placeholder_chars).
-## 견본 W2(`res://tests/fixtures/modules/p4_w2` robo_factory — P4 변형 견본)는 계획 ID 없는 보조 시험이 같은 판정으로 본다(출시 모듈이 아님).
+## 견본 W2(`res://tests/fixtures/modules/p4_w2` sample_w2 — P4 변형 견본, P5-T: 옛 id robo_factory)는 계획 ID 없는 보조 시험이 같은 판정으로 본다(출시 모듈이 아님).
 ## **실물만**: CoreDataLoader(실제 res://localization)·ResModuleSource(실제 res://modules)·JsonCatalogLoader·FailureCodes·ValidationCodes·
 ##   text_limits.json. 대역 없음.
 
@@ -22,7 +22,7 @@ const LIMITS_PATH: String = "res://tools/development/text_limits.json"
 const LOCALES: Array[String] = ["ko", "en"]
 ## (P4-I2 — E-9) UX-A07이 열거하는 모듈 루트(출시 모듈 — res://modules/*/locales)
 const MODULE_ROOT: String = "res://modules"
-## 계획 ID 없는 보조: 견본 W2(P4 변형 견본 robo_factory)
+## 계획 ID 없는 보조: 견본 W2(P4 변형 견본 sample_w2)
 const SAMPLE_W2_ROOT: String = "res://tests/fixtures/modules/p4_w2"
 ## 모듈 문장에서 반드시 잰 것이 있어야 하는 범주(모든 월드 모듈이 가진 요소 — 표가 모듈 키에 실제로 쓰였는지)
 const MODULE_MUST: Array[String] = ["stage_title", "summary", "hint", "npc_line", "module_title", "module_bubble"]
@@ -233,12 +233,12 @@ func test_translation_keys_complete_and_short() -> void:
 	assert_array(problems).override_failure_message("\n".join(PackedStringArray(problems))).is_empty()
 
 
-# (계획 ID 없음 — P4-I2 보조) 견본 W2(p4_w2 robo_factory — P4 변형 견본, 출시 모듈 아님)도 같은 표·같은 판정으로 상한 안인지
+# (계획 ID 없음 — P4-I2 보조) 견본 W2(p4_w2 sample_w2 — P4 변형 견본, 출시 모듈 아님)도 같은 표·같은 판정으로 상한 안인지
 func test_sample_w2_module_texts_within_limits() -> void:
 	var problems: Array = []
 	var m: Dictionary = judge_modules(SAMPLE_W2_ROOT, problems)
 	print("UX_A07_SAMPLE_W2 root=%s modules=%s keys=%d categories=%s" % [SAMPLE_W2_ROOT, str(m["modules"]), int(m["keys"]), str(m["counted"])])
-	assert_array(m["modules"] as Array).contains(["robo_factory"])
+	assert_array(m["modules"] as Array).contains([String(TestModuleRoots.SAMPLE_W2)])   # 견본 id sample_w2(P5-T — 옛 robo_factory)
 	assert_int(int(m["keys"])).is_greater(0)
 	assert_array(problems).override_failure_message("\n".join(PackedStringArray(problems))).is_empty()
 

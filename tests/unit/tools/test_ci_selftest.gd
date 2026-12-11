@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## SELF — CI 판정기 자기 검증, 기록 재생 방식 (TEST_PLAN §3.12·§4.5, REQ-TEST-901·REQ-PROC-115).
 ## 견본 tests/fixtures/ci_selftest/<id>/ = selftest_live.py가 실제 파이프라인을 임시 사본에서 돌려 기록한 산출물(run/)과 기대(expected.json).
 ## 각 테스트는 judge_ci.py --selftest --only <id>(엔진 밖 판정기, 하위 프로세스)를 돌려 기대 판정(PASS 1 · FAIL + 검사 ID)과 같은지 본다.
-## 실제 실행 표(느림 — Phase 게이트마다)는 tools/ci/selftest_live.sh가 따로 만든다.
+## 실제 실행 표(느림 — Phase 게이트마다)는 tools/ci/selftest_live.sh가 따로 만든다. (P5-T) `self_cu_*`·`self_pr_*`·`self_p5_*` = CU1·PR1(G-1·G-3).
 ## 수정 라운드(FX-3): `c8_*` 견본은 기록 재생이 아니라 매번 **지금의** check_required_tests.py(C8)를 견본 소스 트리에 돌린다(B-01),
 ## `self_w1_*` = W1 창 모드 판정(B-02), `self_g1_*` = 게이트 실행 깨끗한 트리 G1(C-5 — B-08), `self_v12_*` = PENDING 표식 줄 V12(Queen D-086 — RA-04).
 ## 계획 표 밖 견본은 expected.json self_id가 null.
@@ -192,3 +192,13 @@ func test_planned_test_names_are_the_first_backtick_pair() -> void:
 	assert_str(String((by_id["RW-T08"] as Dictionary)["name"])).is_equal("test_persistence_bonus_once")
 	assert_str(String((by_id["LC-T16"] as Dictionary)["name"])).is_equal("")               # 이름 칸이 백틱 test_로 시작하지 않으면 빈 값(옛 꼴 그대로)
 	SubprocessRunner.remove_tree(out_dir)
+
+
+func test_p5_core_untouched_and_rehearsal_verdict_fixtures() -> void:
+	# (P5-T — MODULE_SYSTEM §10.3) CU1(G-1·G-1′ 목록 — CU 단계) · PR1(G-3 플러그 리허설 — PR 단계): 대조군 PASS(병합 2 · 리허설 PASS) ·
+	# 병합 하나가 tests/를 건드림 · 선언된 병합 0(공허 통과 금지) · 새 모듈이 어느 add 병합에도 없음 → CU1 / 리허설 diffs 2 ·
+	# --rehearsal 요청인데 PR 단계 없음 → PR1 / --phase 5인데 두 단계 모두 없음 → CU1·PR1. 기존 견본 44개의 판정은 그대로(위 시험들).
+	for case_id: String in ["self_p5_gate_pass", "self_cu_fail", "self_cu_empty", "self_cu_uncovered", "self_pr_fail", "self_pr_notrun",
+			"self_p5_missing"]:
+		_replay(case_id)
+	assert_str(_expected_result("self_p5_gate_pass")).is_equal("PASS")

@@ -8,6 +8,7 @@ extends RefCounted
 ##   InMemoryCoreData(빈 — Core 카탈로그 없음) · FakeAssetLoader · 모듈 출처 0개 · MemoryLogSink(test 프로필의 유일한 ERROR 경로 — DT-12) ·
 ##   report_sink = null(보고 파일 쓰기 0). AppConfig: profile test · save_root user://test/services/ · enable_file_log false · seed 20261128.
 ## overrides: CompositionRoot.build()의 키(clock·platform·save_storage·translation·core_data·assets·module_sources·module_probe·
+##   (P5-T) module_filter(Array — AppConfig.module_filter, 제품 --only-module과 같은 길) ·
 ##   log_sinks·report_sink·install_engine_capture) + "config"(AppConfig) · "log"(MemoryLogSink — log_sinks를 [이것]으로) ·
 ##   "real_catalogs"(true면 core_data = CoreDataLoader(실제 res://localization), translation = GodotTranslationAdapter — 화면 문장 시험용) ·
 ##   "real_assets"(true면 assets = 제품 ResourceManager(instrument) — 씬을 실제로 불러오는 셸 시험용).
@@ -32,6 +33,9 @@ static func build(overrides: Dictionary = {}) -> AppServices:
 	var cfg: AppConfig = overrides.get("config", null) as AppConfig
 	if cfg == null:
 		cfg = default_config()
+	if overrides.has("module_filter"):
+		# (P5-T) 실제 모듈 루트(res://modules)에 월드가 여럿일 때 시험이 고른 월드만 발견·등록(제품 --only-module과 같은 길 — Q-D4 ②)
+		cfg.module_filter = PackedStringArray(overrides["module_filter"])
 	var parts: Dictionary = {}
 	var clock: ClockPort = overrides.get("clock", null) as ClockPort
 	if clock == null:

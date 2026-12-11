@@ -1,0 +1,8 @@
+{
+ "self_id": null,
+ "note": "(P5-T) 선언된 콘텐츠 병합 0 → 공허 통과 금지 → CU1 fail",
+ "result": "FAIL",
+ "must_fail": [
+  "CU1"
+ ]
+}

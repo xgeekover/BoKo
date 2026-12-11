@@ -11,7 +11,7 @@ extends GdUnitTestSuite
 ##   월드 완료 보상(cos_hat_leaf 지급 · ach_world_complete 달성 — s12 grant) · 허브 변화(state_props — 미션마다 그 소품만 새로 켜짐, 정본 world.json
 ##   hub.state_props) · 월드맵 W1 카드 completed · 막힘(기다림 상한 초과) 0 · BokoLog ERROR 0.
 ## **SCN-04◐ — "W2 열림"만 P4 변형 — 원형은 P5**(TEST_PLAN §5.7 Phase 4 표 · PHASE4_PLAN 부록 B-2): 다음 월드 = 견본
-##   tests/fixtures/modules/p4_w2/robo_factory(world.json 해금 = GAME_DESIGN §7.1 `stage_completed adventure_island.s10` 그대로)의 **월드맵 카드
+##   tests/fixtures/modules/p4_w2/sample_w2(P5-T — 옛 id robo_factory, 실제 W2가 들어오면 저절로 원형. world.json 해금 = GAME_DESIGN §7.1 `stage_completed adventure_island.s10` 그대로)의 **월드맵 카드
 ##   상태**(s10 전 locked → s10 보상 「새 섬으로」 · 카드 open · 「새 섬이 열렸어!」 · 끝에도 open). W1 12 스테이지는 원형(실제 res://modules).
 ## **실물**: 셸 전부(main.tscn · App.boot · CompositionRoot · SceneManager · UIManager · InputManager · 첫 실행·월드맵·허브·HUD·대화·컷신·미션 패널·
 ##   퍼즐·보상 화면) · 실제 W1 모듈(ResModuleSource) · HookHost·오프닝 스크립트 · 평가 사슬(StageManager → StageOutcomeService → ProgressionService ·
@@ -21,7 +21,8 @@ extends GdUnitTestSuite
 const P4Shell := preload("res://tests/support/p4_shell.gd")
 
 const W1: StringName = &"adventure_island"
-const W2: StringName = &"robo_factory"
+## 지금의 W2(P5-T — 실제 robo_factory가 res://modules에 있으면 그것(원형), 없으면 견본 sample_w2 — TestModuleRoots)
+var W2: StringName = TestModuleRoots.w2_id()
 const LUMI: StringName = &"adventure_island.npc_lumi"
 const BAU: StringName = &"adventure_island.npc_bau"
 const SOL: StringName = &"adventure_island.npc_sol"
