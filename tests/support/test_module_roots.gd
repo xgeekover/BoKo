@@ -46,6 +46,20 @@ static func real_ids() -> PackedStringArray:
 	return root_ids(REAL_ROOT)
 
 
+## (P5-I) 출시 월드 목록 = 콘텐츠 규칙 표 `tests/module/content_rules.json`의 `release_worlds`(E-13 — CT-T08이 표·모듈과 대조한다).
+## 원형 시험이 "실제 4개"를 고정 목록 없이 단언할 때 쓴다(열거 ⊇ 출시 목록 — 다섯째 리허설 월드가 있어도 그대로 통과)
+const CONTENT_RULES_PATH: String = "res://tests/module/content_rules.json"
+
+
+static func release_worlds() -> PackedStringArray:
+	var out := PackedStringArray()
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONTENT_RULES_PATH))
+	if d is Dictionary:
+		for v: Variant in (d as Dictionary).get("release_worlds", []):
+			out.append(String(v))
+	return out
+
+
 static func has_real(module_id: StringName) -> bool:
 	return String(module_id) in real_ids()
 

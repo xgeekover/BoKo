@@ -1,6 +1,8 @@
 extends GdUnitTestSuite
 ## 모듈 발견·등록 통합(MODULE_SYSTEM §12.3 A군 MT-005·006·008 · C군 MT-046 — REQ-TEST-010·013, REQ-MOD-012·015·904, REQ-L10N-901). P4-M.
-## MT-006 = **P4 변형 — 원형은 P5**(실제 모듈 4개 대신 기준 견본 + valid alpha·beta + engine_lab 4개를 한 출처에, module_filter 4번 — 같은 공개 경로).
+## MT-006 = **원형(P5-I — VR-4)**: 실제 `res://modules`(출시 4개 — 열거)를 기록 출처(RecordingResModuleSource — 제품 ResModuleSource 읽기 그대로)로,
+##   module_filter를 모듈마다 — 같은 공개 경로. (P4 변형 입력 = 기준 견본 + valid alpha·beta + engine_lab — 원형으로 바꿨다, 남길 이유 없음:
+##   메모리 출처의 읽기 기록은 기록 출처가 같은 일을 실제 파일로 한다.)
 ## MT-008 = 훅 3종을 선언·참조하는 정상 모듈 — 정본 견본 `valid_hooks/hook_demo`는 P4-K 소유라(브리프 §4.7) 그 병합 뒤 실제 파일로 바꾼다.
 ##   지금 = 기준 견본에 훅 3종 선언 + world.json 참조 + FakeModuleProbe(S-5·S-6 결과 — 제품 GodotModuleProbe는 P4-K). "허브 진입 시
 ##   on_hub_entered 1회"는 HookHost(P4-H, 단계 3) 몫 — 그 부분은 단계 3 뒤(메모 §5).
@@ -53,26 +55,45 @@ func test_registered_module_translates_and_quarantined_keys_stay_raw() -> void:
 	assert_str(_loc.translate("sky_broken.world.name")).is_equal("sky_broken.world.name")
 
 
-## P4 변형 — 원형은 P5. module_filter=[x] 4번: 그 월드만 등록, 다른 디렉터리는 read_text 0
+## (P5-I 원형 — VR-4 · REQ-MOD-015 · REQ-PROC-153) 실제 `res://modules`(출시 4개 — 열거)를 제품 ResModuleSource 그대로 읽는 기록 출처
+## (RecordingResModuleSource)로, module_filter=[x]를 모듈마다(개발 런처 `--only-module`과 같은 길 — MODULE_SYSTEM §8.3): **그 월드만 등록** · 오류 0
+## (경고는 판정 밖 — 그 월드가 해금 조건으로 가리키는 앞 월드가 없다는 REF_UNLOCK_TARGET_MISSING 등, 부팅 = 경고 · §5.5 "충족 간주") · 다른 모듈 폴더 아래 경로
+## 호출(read_text·존재 확인·나열·씬 검사) **0** · 그 모듈 폴더는 읽었다(대조 — 공허 통과 금지)
 ## @test-id MT-006
 func test_module_filter_registers_only_that_world_and_reads_nothing_else() -> void:
-	var dirs: PackedStringArray = PackedStringArray(["sky_garden_min", "alpha_world", "beta_world", "engine_lab"])
+	var dirs: PackedStringArray = RecordingResModuleSource.new().all_dir_names()
+	var release: PackedStringArray = TestModuleRoots.release_worlds()
+	assert_array(Array(release)).override_failure_message("content_rules.json release_worlds is empty").is_not_empty()
+	for rid: String in release:
+		assert_bool(dirs.has(rid)).override_failure_message("release world %s is not in res://modules %s" % [rid, str(dirs)]).is_true()
+	var lines := PackedStringArray()
 	for only: String in dirs:
-		var src: InMemoryModuleSource = _base()
-		ModuleFixturePatcher.load_base("res://tests/fixtures/modules/valid/alpha_world", "alpha_world", src)
-		ModuleFixturePatcher.load_base("res://tests/fixtures/modules/valid/beta_world", "beta_world", src)
-		ModuleFixturePatcher.load_base("res://tests/fixtures/modules/p3_engine/engine_lab", "engine_lab", src)
+		var src := RecordingResModuleSource.new()
 		var opts := ModuleServiceOptions.new()
 		opts.module_filter = PackedStringArray([only])
 		var worlds := WorldRegistry.new()
 		var sources: Array[ModuleSourcePort] = [src]
 		var svc := ModuleService.new(sources, Kit.validator(null, false), worlds, null, null, null, null, opts)
 		svc.discover_all()
-		assert_int(worlds.world_count()).override_failure_message("filter %s" % only).is_equal(1)
+		assert_int(worlds.world_count()).override_failure_message("filter %s: %s" % [only, str(svc.get_report().to_dict())]).is_equal(1)
 		assert_bool(worlds.has_world(StringName(only))).is_true()
+		var rec: ModuleRecord = svc.get_record(StringName(only))
+		assert_str(String(rec.report_status())).is_equal("loaded")
+		var errors := PackedStringArray()
+		var warn_codes := PackedStringArray()
+		for i: ModuleIssue in rec.issues:
+			if i.is_error():
+				errors.append("%s %s" % [i.code, i.json_path])
+			elif not warn_codes.has(String(i.code)):
+				warn_codes.append(String(i.code))
+		assert_array(Array(errors)).override_failure_message("filter %s: errors %s" % [only, str(errors)]).is_empty()
+		var own: int = src.calls_under(only, PackedStringArray(["read_text"]))
+		assert_int(own).override_failure_message("filter %s read nothing of its own folder" % only).is_greater(0)
 		for other: String in dirs:
 			if other != only:
-				assert_int(src.reads_under(other)).override_failure_message("%s read while filtering %s" % [other, only]).is_equal(0)
+				assert_int(src.calls_under(other)).override_failure_message("%s touched while filtering %s" % [other, only]).is_equal(0)
+		lines.append("%s:reads=%d,warnings=%s" % [only, own, ",".join(warn_codes)])
+	print("MT_006 modules=%d %s" % [dirs.size(), " ".join(lines)])
 
 
 ## 훅 3종 선언·참조 모듈이 FULL loaded — 정본 견본 `valid_hooks/hook_demo`(P4-K)의 **실제 파일**(res://)을 제품 GodotModuleProbe로

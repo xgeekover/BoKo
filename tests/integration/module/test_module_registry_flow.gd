@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## IT-MR(TEST_PLAN §3.6 — REQ-TEST-010 「모듈 스캔 → 검증 → 등록 → 월드 선택 표시 → 로드」) + MODULE_SYSTEM §12.3 L군 흐름 MT-150·155·156 — P4-G 단계 3.
 ## **실물**: 셸 전부(main.tscn·App.boot·SceneManager WORLD_MAP·HUB(입구 검사 — SceneState 마커)·UIManager·WorldHubController·HookHost 스텁) ·
-##   ModuleService·ModuleValidator(부팅 BOOT — 디버그 빌드라 텍스트 B* 검사, D-082 CoreCatalogIndex)·ResModuleSource(**실제 res://modules = W1**)·
+##   ModuleService·ModuleValidator(부팅 BOOT — 디버그 빌드라 텍스트 B* 검사, D-082 CoreCatalogIndex)·ResModuleSource(**실제 res://modules = 출시 4개 — P5-I 원형: MT-150 · IT-MR-01·02·03이 실제 W2~W4 포함**)·
 ##   WorldRegistry·WorldManager·GameManager·제품 ResourceManager(instrument)·CoreDataLoader·GodotTranslationAdapter.
 ## **대역**: TestServices(FakeClock·FakePlatform(디버그 빌드)·InMemorySaveStorage·MemoryLogSink) · module_probe = null(입구 검사는 SceneState
 ##   마커 확인만 — 실제 GodotModuleProbe 입구 경로는 MT-188(P4-K)) · MT-150의 격리 모듈 하나 = InMemoryModuleSource(견본 sky_garden_min에서
@@ -74,6 +74,51 @@ func _screen_card_ids(tag: String) -> Array[String]:
 	return drawn
 
 
+## (P5-I) 쪽마다 그린 이름표를 모아 왼쪽부터(첫 쪽 → 「▶」 실제 단추를 눌러 다음 쪽 …). 한 쪽 섬 수(Compact 4 · Regular 6 — UI_UX_SPEC 월드맵)보다
+## 등록이 많으면(G-3 리허설 = 출시 4 + 1) 넘겨 가며 본다 — 쪽마다 _screen_card_ids의 "그린 것 = 카드 질의" 단언 그대로. 끝나면 첫 쪽으로 되돌린다
+func _drawn_on_all_pages(tag: String) -> Array[String]:
+	var all: Array[String] = []
+	var map: WorldMapScreen = _p.sh.ui().get_top_screen() as WorldMapScreen
+	assert_object(map).override_failure_message("%s: not on the world map" % tag).is_not_null()
+	if map == null:
+		return all
+	var pages: int = 0
+	while pages < 8:
+		var page_ids: Array[String] = _screen_card_ids("%s page %d" % [tag, map.get_page()])
+		all.append_array(page_ids)
+		pages += 1
+		var nxt: Button = map.find_child("TagBand", true, false).find_child("Next", false, false) as Button
+		var before: int = map.get_page()
+		if nxt == null or not nxt.is_visible_in_tree() or nxt.disabled:
+			break
+		nxt.pressed.emit()
+		await _p.sh.frames(2)
+		if map.get_page() == before:
+			break
+	while map.get_page() > 0:
+		var prv: Button = map.find_child("TagBand", true, false).find_child("Prev", false, false) as Button
+		var at: int = map.get_page()
+		prv.pressed.emit()
+		await _p.sh.frames(2)
+		if map.get_page() == at:
+			break
+	return all
+
+
+## 데이터 차례(DATA_MODEL §8.2 — world.json map.order → module_id): res://modules 파일을 직접 읽어 정렬(제품 정렬과 따로 센 기대값)
+static func _by_map_order(ids: Array[String]) -> Array[String]:
+	var keyed: Array = []
+	for id: String in ids:
+		var w: Variant = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/world.json" % [P4Shell.W1_ROOT, id]))
+		var order: int = int(((w as Dictionary).get("map", {}) as Dictionary).get("order", 0)) if w is Dictionary else 0
+		keyed.append([order, id])
+	keyed.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and String(a[1]) < String(b[1])))
+	var out: Array[String] = []
+	for e: Array in keyed:
+		out.append(String(e[1]))
+	return out
+
+
 func _record_codes(module_id: StringName) -> Array[String]:
 	var codes: Array[String] = []
 	var rec: ModuleRecord = _p.services().modules.get_record(module_id)
@@ -89,15 +134,15 @@ func _record_codes(module_id: StringName) -> Array[String]:
 # ================================================================================================ MT (L군 흐름)
 
 ## @test-id MT-150
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2: 실제 모듈 4개 → 실제 W1 + tests/fixtures/modules/valid/*를 더한 루트, 같은 공개 경로).
-## 정상 모듈들 + resources_missing 사례 하나(썸네일 없음 — MT-040) → 정상 = loaded, 그 하나 = quarantined, 부팅이 메인 메뉴까지 감,
-## 보고 파일(boko.module_report — 실제 FileModuleReportSink) 생성(REQ-MOD-046)
+## (P5-I 원형 — VR-4) 실제 모듈 4개(`res://modules` — 열거, 출시 4개 = content_rules.json release_worlds ⊆ 그것 · G-3 리허설이면 +1) +
+## resources_missing 사례 하나(썸네일 없음 — MT-040 꼴: 기준 견본 sky_garden_min 사본에서 썸네일만 뺌) → 실제 4개 = loaded, 그 하나 = quarantined,
+## 부팅이 메인 메뉴까지 감, 보고 파일(boko.module_report — 실제 FileModuleReportSink) 생성(REQ-MOD-046). (P4 변형 입력의 valid 둘은 뺐다 — 원형 입력)
 func test_quarantine_one_and_boot_to_main_menu() -> void:
 	var broken: InMemoryModuleSource = ModuleFixturePatcher.load_base(BASE_MIN, "sky_garden_min")
 	broken.remove("sky_garden_min", "assets/ui/thumbnail.png")
 	var report_path: String = MT150_ROOT + "logs/module_report.json"
 	SubprocessRunner.fresh_dir("test/mt150")
-	await _open([], {"module_sources": [ResModuleSource.new(P4Shell.W1_ROOT), ResModuleSource.new(VALID_ROOT), broken],
+	await _open([], {"module_sources": [ResModuleSource.new(P4Shell.W1_ROOT), broken],
 			"report_sink": FileModuleReportSink.new(report_path)})
 	var s: AppServices = _p.services()
 	assert_int(_p.flow()).is_equal(GameState.Flow.MAIN_MENU)
@@ -107,10 +152,15 @@ func test_quarantine_one_and_boot_to_main_menu() -> void:
 		if rec.is_registered():
 			loaded.append(String(rec.module_id))
 	loaded.sort()
-	# (P5-T) 열거 — 실제 res://modules의 모든 모듈(P4 = W1 · P5 게이트 = 4 · G-3 리허설 = +1) + valid 둘
-	var want: Array = Array(TestModuleRoots.real_ids()) + Array(TestModuleRoots.root_ids(VALID_ROOT))
+	# 열거 — 실제 res://modules의 모든 모듈(P5 = 출시 4개 · G-3 리허설 = +1)
+	var want: Array = Array(TestModuleRoots.real_ids())
 	want.sort()
 	assert_array(loaded).override_failure_message(str(s.modules.get_report().to_dict())).is_equal(want)
+	var release: PackedStringArray = TestModuleRoots.release_worlds()
+	assert_array(Array(release)).override_failure_message("content_rules.json release_worlds is empty").is_not_empty()
+	for rid: String in release:
+		assert_bool(loaded.has(rid)).override_failure_message("release world %s not loaded: %s" % [rid, str(loaded)]).is_true()
+	print("MT_150 loaded=%s quarantined=sky_garden_min" % str(loaded))
 	assert_str(String(s.modules.get_record(&"sky_garden_min").report_status())).is_equal("quarantined")
 	assert_array(_record_codes(&"sky_garden_min")).contains(["REF_RESOURCE_NOT_FOUND"])
 	assert_bool(s.worlds.has_world(&"sky_garden_min")).is_false()
@@ -239,10 +289,12 @@ func test_entry_probe_rejections_return_to_world_map() -> void:
 # ================================================================================================ IT-MR
 
 ## @test-id IT-MR-01
-## 실제 res://modules로 부팅 → 메인 메뉴 → 월드맵(T5): 카드 수 = 등록 수, 순서 = map.order → module_id. (P5-T) 등록 = res://modules **열거**
-## (고정 목록 없음 — P4 = W1 하나, "Phase 5부터 4개", G-3 리허설 루트면 +1: 콘텐츠 병합 때 시험을 고치지 않는다 — G-1).
-## (보조) 루트를 더한 구성(W1 + 지금의 W2 + valid 둘 — module_filter로 그 넷만)에서 순서 규칙 — order 1: adventure_island·beta_world,
-## order 2: alpha_world·W2(견본 sample_w2 또는 실제 robo_factory — 둘 다 alpha_world 뒤)
+## 실제 res://modules로 부팅 → 메인 메뉴 → 월드맵(T5): 카드 수 = 등록 수, 순서 = map.order → module_id. 등록 = res://modules **열거**
+## (고정 목록 없음 — G-3 리허설 루트면 +1: 콘텐츠 병합 때 시험을 고치지 않는다 — G-1). (P5-I 원형 — "Phase 5부터 4개", REQ-PROC-151 ④)
+## 출시 4개(content_rules.json release_worlds)가 모두 등록·카드·**그려진 이름표**(보이는 Tag_<id>)에 있다 · 차례 = 데이터(world.json map.order →
+## module_id — 시험이 따로 정렬해 대조).
+## (보조) 루트를 더한 구성(W1 + 실제 W2 + valid 둘 — module_filter로 그 넷만)에서 순서 규칙 — order 1: adventure_island·beta_world,
+## order 2: alpha_world·robo_factory(같은 order면 module_id 사전순)
 func test_boot_to_world_map_cards() -> void:
 	await _open([P4Shell.W1_ROOT])
 	var registered: Array[String] = []
@@ -250,18 +302,24 @@ func test_boot_to_world_map_cards() -> void:
 		registered.append(String(w.module_id))
 	assert_array(registered).override_failure_message(str(_p.services().modules.get_report().to_dict())) \
 			.contains_exactly_in_any_order(Array(TestModuleRoots.real_ids()))
-	assert_array(registered).contains(["adventure_island"])
+	var release: PackedStringArray = TestModuleRoots.release_worlds()
+	assert_array(Array(release)).override_failure_message("content_rules.json release_worlds is empty").is_not_empty()
+	assert_array(registered).contains(Array(release))
+	assert_array(registered).is_equal(_by_map_order(registered))
 	assert_bool(await _p.to_world_map()).override_failure_message(str(_p.transitions)).is_true()
 	assert_array(_card_ids()).is_equal(registered)
-	assert_array(_screen_card_ids("IT-MR-01")).is_equal(registered)
+	var drawn: Array[String] = await _drawn_on_all_pages("IT-MR-01")
+	assert_array(drawn).is_equal(registered)
+	print("IT_MR_01 registered=%s drawn=%s" % [str(registered), str(drawn)])
 	_p.sh.mem_log.consume(BokoLog.Level.WARN, &"scene")
 	var errs: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
 	await _p.close()
 	_p = null
 	assert_array(errs).is_empty()
 	# 순서 규칙(여러 루트)
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
 	var w2_id: String = String(P4Shell.w2())
-	await _open([P4Shell.W1_ROOT, P4Shell.W2_ROOT, VALID_ROOT], {"module_filter": ["adventure_island", w2_id, "alpha_world", "beta_world"]},
+	await _open([P4Shell.W1_ROOT, VALID_ROOT], {"module_filter": ["adventure_island", w2_id, "alpha_world", "beta_world"]},
 			FileAccess.get_file_as_string(SAVE_S10))
 	var ordered: Array[String] = []
 	for w2: RegisteredWorld in _p.services().worlds.list_worlds():
@@ -275,10 +333,12 @@ func test_boot_to_world_map_cards() -> void:
 
 
 ## @test-id IT-MR-02
-## P4 변형 — 원형은 P5(부록 B-2: W1 ↔ W2 → 실제 W1 ↔ 견본 sample_w2 — 실제 robo_factory가 들어오면 저절로 원형(P5-T), 해금 = 저장 견본 p4_w1_through_s10). W1 진입 → 허브 인스턴스·마커 확인 →
-## W2 진입: W1 entry_scene 경로 ResourceLoader.has_cached = false(B5-E6), ResourceManager world:adventure_island 범위 비어 있음
+## (P5-I 원형 — VR-4) 실제 W1 ↔ **실제 W2**(res://modules/robo_factory — 해금 = 저장 견본 p4_w1_through_s10: W1 s10 완료). W1 진입 → 허브 인스턴스·마커 확인 →
+## W2 진입: W2 허브 = 그 모듈 manifest entry_scene(파일에서 읽은 경로 — 레지스트리 값과 같음) · W2 world.json NPC 앵커 마커가 모두 그 허브에 ·
+## W1 entry_scene 경로 ResourceLoader.has_cached = false(B5-E6), ResourceManager world:adventure_island 범위 비어 있음
 func test_enter_world_loads_hub_then_releases() -> void:
-	await _open([P4Shell.W1_ROOT, P4Shell.W2_ROOT], {}, FileAccess.get_file_as_string(SAVE_S10))
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
+	await _open([P4Shell.W1_ROOT], {}, FileAccess.get_file_as_string(SAVE_S10))
 	var s: AppServices = _p.services()
 	assert_bool(s.world_manager.can_enter(P4Shell.w2())).override_failure_message(str(s.world_manager.check_enter(P4Shell.w2()).to_dict())).is_true()
 	assert_bool(await _p.enter_world(P4Shell.W1)).override_failure_message(str(_p.transitions)).is_true()
@@ -297,10 +357,20 @@ func test_enter_world_loads_hub_then_releases() -> void:
 	assert_dict(s.save.get_progress_view().get_last_location()).contains_key_value("world_id", "adventure_island")   # GM-5
 	# → 월드맵 → W2
 	var w2_entry: String = s.world_manager.get_entry_scene_path(P4Shell.w2())   # 레지스트리 entry_scene(P5-T — 상수 경로 아님)
-	assert_str(w2_entry).ends_with("/scenes/hub.tscn")
+	var w2_dir: String = TestModuleRoots.REAL_ROOT.path_join(String(P4Shell.w2()))
+	var w2_man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(w2_dir.path_join("manifest.json"))) as Dictionary
+	assert_str(w2_entry).is_equal(w2_dir.path_join(String(w2_man.get("entry_scene", ""))))           # 원형 = 실제 W2 모듈 파일
 	assert_bool(await _p.enter_world(P4Shell.w2())).override_failure_message(str(_p.transitions)).is_true()
 	await _p.sh.frames(3)
 	assert_str(_p.hub().get_content().scene_file_path).is_equal(w2_entry)
+	var w2_world: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(w2_dir.path_join(String(w2_man.get("world_file", "world.json"))))) as Dictionary
+	var anchors: Array[String] = []
+	for npc: Variant in w2_world.get("npcs", []):
+		anchors.append(String((npc as Dictionary).get("hub_anchor", "")))
+	assert_array(anchors).override_failure_message("W2 world.json has no NPC anchors").is_not_empty()
+	for a: String in anchors:
+		assert_object(_p.hub().get_content().find_child(a, true, false)).override_failure_message("W2 marker %s" % a).is_not_null()
+	print("IT_MR_02 w2=%s entry=%s anchors=%s" % [P4Shell.w2(), w2_entry, str(anchors)])
 	assert_bool(is_instance_valid(hub)).is_false()
 	assert_array(Array(s.assets.list_scope(AssetLoaderPort.world_scope(P4Shell.W1)))).is_empty()
 	assert_bool(ResourceLoader.has_cached(W1_ENTRY)).override_failure_message("W1 hub scene still cached after entering W2").is_false()
@@ -308,10 +378,11 @@ func test_enter_world_loads_hub_then_releases() -> void:
 
 
 ## @test-id IT-MR-03
-## P4 변형 — 원형은 P5(부록 B-2). W1 ↔ W2 왕복 10회(headless, 월드맵 경유 T5·T6): W1 허브 검사점 node_count 같음(2회차부터), 고아 0,
-## static_mem 증가 ≤ 8 MiB(PERFORMANCE_PLAN §1.1)
+## (P5-I 원형 — VR-4) 실제 W1 ↔ **실제 W2** 왕복 10회(headless, 월드맵 경유 T5·T6): W1 허브 검사점 node_count 같음(2회차부터), 고아 0,
+## static_mem 증가 ≤ 8 MiB(PERFORMANCE_PLAN §1.1 — 한도 그대로. 실제 W2 허브는 견본보다 무겁다: 소품 생성기·컨베이어 — 값은 IT_MR_03 줄)
 func test_world_round_trips_stable() -> void:
-	await _open([P4Shell.W1_ROOT, P4Shell.W2_ROOT], {}, FileAccess.get_file_as_string(SAVE_S10))
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
+	await _open([P4Shell.W1_ROOT], {}, FileAccess.get_file_as_string(SAVE_S10))
 	var nodes: Array[int] = []
 	var orphans: Array[int] = []
 	var mem: Array[int] = []

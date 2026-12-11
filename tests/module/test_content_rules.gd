@@ -6,9 +6,9 @@ extends GdUnitTestSuite
 
 const RULES_PATH: String = "res://tests/module/content_rules.json"
 const MODULES_ROOT: String = "res://modules"
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 다음 월드가 아직 `res://modules`에 없으면 그 월드를 대신하는 견본 루트에서 찾는다
-## (TestModuleRoots.STAND_INS — 견본 W2 `p4_w2/sample_w2`가 실제 `robo_factory`를 대신한다, P5-T: 견본 id 분리 Queen D-096 Q-S8).
-## P5에 실제 모듈이 생기면 열거한 모듈이 먼저다(같은 판정이 저절로 원형이 된다).
+## (P5-I 원형 — VR-4, PHASE5_PLAN 부록 B) 표 = 출시 4개 월드 행(W2~W4 = 병합 뒤 시험 PR, TEST_PLAN §3.15 정책) · 다음 월드·해금 조건 스테이지는
+## `res://modules`에서만 찾는다(P4 변형의 견본 대체 루트 — 견본 W2 `p4_w2/sample_w2` — 를 지웠다: 실제 모듈이 없으면 CT-T07이 실패한다).
+## 시험마다 `CT_SEEN <ID> …` 한 줄(본 월드·스테이지·칸·비교 수 — 공허 통과가 아님을 로그로 남긴다, PHASE5_NOTES_I).
 const STAGE_REF_TYPES: Array[String] = ["stage_completed", "stage_stars_at_least"]
 
 
@@ -29,6 +29,7 @@ func test_board_size_per_world() -> void:
 			seen += 1
 			if w < int(lo[0]) or d < int(lo[1]) or w > int(hi[0]) or d > int(hi[1]):
 				bad.append("%s %d×%d (허용 %d×%d ~ %d×%d)" % [sid, w, d, int(lo[0]), int(lo[1]), int(hi[0]), int(hi[1])])
+	print("CT_SEEN CT-T01 worlds=%d stages=%d bad=%d" % [_ruled_modules().size(), seen, bad.size()])
 	assert_int(seen).override_failure_message("본 스테이지 0 — 표·모듈 열거 확인").is_greater(0)
 	assert_array(bad).override_failure_message("보드 크기 범위 밖: %s" % str(bad)).is_empty()
 
@@ -54,6 +55,7 @@ func test_height_range_per_world() -> void:
 					cells += 1
 					if h < lo or h > hi:
 						bad.append("%s [%d,%d] h=%d (허용 %d~%d)" % [sid, x, z, h, lo, hi])
+	print("CT_SEEN CT-T02 worlds=%d cells=%d bad=%d" % [_ruled_modules().size(), cells, bad.size()])
 	assert_int(cells).override_failure_message("본 칸 0").is_greater(0)
 	assert_array(bad).override_failure_message("높이 범위 밖: %s" % str(bad)).is_empty()
 
@@ -70,6 +72,7 @@ func test_stage_count_per_world() -> void:
 		listed_total += got
 		if got != want:
 			bad.append("%s stage_list %d ≠ 표 %d" % [mid, got, want])
+	print("CT_SEEN CT-T03 worlds=%d table=%d listed=%d bad=%d" % [_ruled_modules().size(), table_total, listed_total, bad.size()])
 	assert_int(table_total).override_failure_message("표의 스테이지 수 합 0").is_greater(0)
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
 	assert_int(listed_total).override_failure_message("stage_list 합 ≠ 표 합(C7 S1 스테이지 수와 같은 값)").is_equal(table_total)
@@ -96,6 +99,7 @@ func test_intro_stage_has_block_slack() -> void:
 			var par: int = int((st.get("par", {}) as Dictionary).get("blocks", 0))
 			if int(mb) < par + 2:
 				bad.append("%s max_blocks %d < par %d + 2" % [sid, int(mb), par])
+	print("CT_SEEN CT-T04 worlds=%d intro_stages=%d bad=%d" % [_ruled_modules().size(), seen, bad.size()])
 	assert_int(seen).override_failure_message("본 도입·연습 스테이지 0").is_greater(0)
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
 
@@ -106,6 +110,7 @@ func test_intro_stage_has_block_slack() -> void:
 func test_new_blocks_per_stage() -> void:
 	var known: Dictionary = {}                     # 앞 월드·앞 스테이지 팔레트에 나온 블록(map.order 순)
 	var introduced: int = 0
+	var two_new: int = 0
 	var bad: Array[String] = []
 	var ruled: Array[String] = _ruled_modules()
 	var chips: Dictionary = _non_counting_blocks()
@@ -124,12 +129,15 @@ func test_new_blocks_per_stage() -> void:
 			if not ruled.has(mid):
 				continue
 			introduced += fresh.size()
+			if fresh.size() == 2:
+				two_new += 1
 			if fresh.size() >= 3:
 				bad.append("%s 새 블록 %d개 %s" % [sid, fresh.size(), str(fresh)])
 			elif fresh.size() == 2 and String(reasons.get(sid, "")).strip_edges().is_empty():
 				bad.append("%s 새 블록 2개 %s인데 표 two_new_blocks_reason 사유 없음" % [sid, str(fresh)])
 			elif fresh.size() != 2 and reasons.has(sid):
 				bad.append("%s 표에 2개 사유가 있는데 새 블록은 %d개" % [sid, fresh.size()])
+	print("CT_SEEN CT-T05 worlds=%d introduced=%d two_new=%d chips=%s bad=%d" % [ruled.size(), introduced, two_new, str(chips.keys()), bad.size()])
 	assert_int(introduced).override_failure_message("새로 나온 블록 0 — 팔레트를 읽지 못함").is_greater(0)
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
 
@@ -164,19 +172,22 @@ func test_first_stages_end_on_goals_met() -> void:
 			var ev: String = String((_stage(_module_dirs()[mid], sid).get("goals", {}) as Dictionary).get("evaluate", ""))
 			if ev != "on_goals_met":
 				bad.append("%s goals.evaluate = \"%s\"" % [sid, ev])
+	print("CT_SEEN CT-T06 worlds=%d goals_met_stages=%d bad=%d" % [_ruled_modules().size(), seen, bad.size()])
 	assert_int(seen).override_failure_message("표 goals_met_stages로 본 스테이지 0").is_greater(0)
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
 
 
 ## @test-id CT-T07
-## P4 변형 — 원형은 P5: 다음 월드(W2 robo_factory)가 아직 없으면 견본 `tests/fixtures/modules/p4_w2/sample_w2`(world.json 해금 = GAME_DESIGN §7.1 그대로 — P5-T).
-## 표 행의 자기 해금(`unlock_rule`)과 다음 월드 해금(`next_world.unlock_rule`)을 world.json과 대조하고, 스테이지를 가리키는 조건이
-## 도전 스테이지(`kind: challenge`)를 참조하지 않는지 그 스테이지 파일을 열어 본다(D-019).
+## (P5-I 원형) 입력 = 실제 W1~W4 world.json(`res://modules` — 견본 대체 루트 없음). 표 행의 자기 해금(`unlock_rule`)과 다음 월드 해금
+## (`next_world.unlock_rule`)을 world.json과 대조하고, 스테이지를 가리키는 조건이 도전 스테이지(`kind: challenge`)를 참조하지 않는지 그 스테이지
+## 파일을 열어 본다(D-019). 표끼리도 맞는지: 행 A의 next_world = B이면 표 B의 unlock_rule = A의 next_world.unlock_rule(같은 사슬을 두 번 적었다).
 func test_next_world_unlock_matches_table() -> void:
 	var compared: int = 0
 	var stage_refs: int = 0
+	var next_pairs: int = 0
 	var bad: Array[String] = []
-	for mid: String in _ruled_modules():
+	var ruled: Array[String] = _ruled_modules()
+	for mid: String in ruled:
 		var row: Dictionary = _row(mid)
 		var pairs: Array = [[mid, _module_dirs()[mid], row.get("unlock_rule", null)]]
 		var nxt: Variant = row.get("next_world", null)
@@ -184,9 +195,13 @@ func test_next_world_unlock_matches_table() -> void:
 			var nid: String = String((nxt as Dictionary).get("world_id", ""))
 			var ndir: String = _find_world_dir(nid)
 			if ndir.is_empty():
-				bad.append("%s: 다음 월드 %s를 res://modules·P4 견본 어디서도 찾지 못함" % [mid, nid])
+				bad.append("%s: 다음 월드 %s를 res://modules에서 찾지 못함" % [mid, nid])
 			else:
 				pairs.append([nid, ndir, (nxt as Dictionary).get("unlock_rule", null)])
+				next_pairs += 1
+			if ruled.has(nid) and _row(nid).get("unlock_rule", null) != (nxt as Dictionary).get("unlock_rule", null):
+				bad.append("표 %s.next_world.unlock_rule %s ≠ 표 %s.unlock_rule %s" % [mid, JSON.stringify((nxt as Dictionary).get("unlock_rule")),
+						nid, JSON.stringify(_row(nid).get("unlock_rule"))])
 		for p: Array in pairs:
 			var wid: String = String(p[0])
 			var unlock: Variant = _world(String(p[1])).get("unlock", null)
@@ -210,13 +225,16 @@ func test_next_world_unlock_matches_table() -> void:
 				var kind: String = String(_stage(rdir, ref).get("kind", "normal"))
 				if kind == "challenge":
 					bad.append("%s: 해금 조건이 도전 스테이지 %s를 참조" % [wid, ref])
+	print("CT_SEEN CT-T07 worlds=%d compared=%d next_world=%d stage_refs=%d bad=%d" % [ruled.size(), compared, next_pairs, stage_refs, bad.size()])
 	assert_int(compared).override_failure_message("대조한 해금 규칙 0").is_greater(0)
+	assert_int(next_pairs).override_failure_message("다음 월드 대조 0 — 사슬을 보지 않았다").is_greater(0)
 	assert_int(stage_refs).override_failure_message("스테이지를 가리키는 해금 조건 0 — 다음 월드 대조가 공허").is_greater(0)
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
 
 
 ## @test-id CT-T08
-## P4 변형 — 원형은 P5: "출시 4개 월드가 모두 표에" 부분은 표 `release_worlds`(P4 = W1 하나)로 본다. 원형(4개)은 P5가 표와 함께 늘린다.
+## (P5-I 원형) "출시 4개 월드가 모두 표에" = 표 `release_worlds`(출시 4개 — E-13)가 모두 표 행에 있고 `res://modules`에 있다 · 표 행 ⊆ 열거한 모듈 ·
+## 표에 없는 모듈 = 경고 한 줄(G-3 리허설 다섯째 월드 — 실패 아님)
 func test_content_rules_table_covers_modules() -> void:
 	var rules: Dictionary = _rules()
 	var rows: Dictionary = rules.get("worlds", {})
@@ -233,9 +251,12 @@ func test_content_rules_table_covers_modules() -> void:
 			bad.append("출시 월드 %s가 표에 없다" % String(r))
 		if not mods.has(String(r)):
 			bad.append("출시 월드 %s가 res://modules에 없다" % String(r))
+	var unruled: int = 0
 	for m: Variant in mods.keys():
 		if not rows.has(String(m)):
+			unruled += 1
 			print("CONTENT_RULES_WARNING 규칙 없음: %s (표 tests/module/content_rules.json에 행을 더한다)" % String(m))
+	print("CT_SEEN CT-T08 rows=%d release=%d modules=%d unruled=%d bad=%d" % [rows.size(), release.size(), mods.size(), unruled, bad.size()])
 	assert_array(bad).override_failure_message(str(bad)).is_empty()
 
 
@@ -286,19 +307,9 @@ func _modules_by_order() -> Array[String]:
 	return out
 
 
-## world_id → 모듈 폴더: res://modules가 먼저, 없으면 P4 견본 루트(P4 변형). 못 찾으면 ""
+## world_id → res://modules 안 모듈 폴더(원형 — 견본 대체 루트 없음). 못 찾으면 ""
 func _find_world_dir(world_id: String) -> String:
-	var dirs: Dictionary = _module_dirs()
-	if dirs.has(world_id):
-		return String(dirs[world_id])
-	for root: Variant in TestModuleRoots.STAND_INS.keys():
-		if String(TestModuleRoots.STAND_INS[root]) != world_id:
-			continue
-		for dn: String in DirAccess.get_directories_at(String(root)):
-			var dir: String = String(root).path_join(dn)
-			if FileAccess.file_exists(dir.path_join("manifest.json")):
-				return dir
-	return ""
+	return String(_module_dirs().get(world_id, ""))
 
 
 func _manifest(dir: String) -> Dictionary:
