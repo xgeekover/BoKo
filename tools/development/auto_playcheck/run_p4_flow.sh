@@ -3,8 +3,12 @@
 # 실제 셸을 **창 모드**로 띄우고(p4_main.gd) 대본(p4_plans.gd)을 사람과 같은 입력 길(Viewport.push_input)로 밟은 뒤 분석기로 판정한다.
 # 사용:
 #   tools/development/auto_playcheck/run_p4_flow.sh [--plan p3_shell] [--fault <고장>] [--size 1280x720] [--headless]
-#       [--module-root res://tests/fixtures/modules/p3_engine[,<루트2>…]] [--out <폴더>] [--save first_run_done|empty] [--timeout <초>]
-#   --module-root 쉼표 목록 = 개발 인수 --module-root= 여러 번(차례대로 — W1 전체 대본 w1_full = res://modules,res://tests/fixtures/modules/p4_w2)
+#       [--module-root res://tests/fixtures/modules/p3_engine[,<루트2>…]] [--out <폴더>] [--save first_run_done|empty|worlds_done:<k>] [--timeout <초>]
+#   --module-root 쉼표 목록 = 개발 인수 --module-root= 여러 번(차례대로)
+#   (P5-D) 월드 대본(p4_worlds.gd — 월드 데이터에서 만든다): w<n>_full(map.order n번째 월드) · all_worlds(모든 월드 한 실행).
+#   --save·--module-root·--timeout을 주지 않으면 대본에 맞춘 기본: p3_shell = first_run_done · p3_engine 견본 · 600 s /
+#   w1_full·all_worlds = empty(첫 실행 화면부터) · res://modules · 1800 s(all_worlds 3600 s) / w<n>_full(n ≥ 2) = worlds_done:<n-1>(앞 월드를 모두 끝낸
+#   저장 — p4_main.gd) · res://modules · 1800 s.
 #   고장(검출기 고장 시험): crash · log_error · stuck · not_found · covered · blank(빈 그림 — 창 실행에서만 판정) · wrong_value(⑥ 값·목적지 — P4-FT)
 # 산출물: <out>/{events.jsonl, meta.json, shots/*.png, stdout.log, launch.json, summary.json, summary.md}
 #   기본 out = build/evidence/P4/auto_p4_01/<UTC시각>-<커밋>[-<고장>]/(git 무시). 마지막 줄 = 분석기 `AUTO_P4_01_VERDICT RESULT: …`.
@@ -13,7 +17,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
-PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT="res://tests/fixtures/modules/p3_engine"; OUT=""; SAVE="first_run_done"; TIMEOUT=600
+PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT=""; OUT=""; SAVE=""; TIMEOUT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN="$2"; shift 2 ;;
@@ -24,10 +28,21 @@ while [ $# -gt 0 ]; do
     --out) OUT="$2"; shift 2 ;;
     --save) SAVE="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
-    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty] [--timeout S]" >&2; exit 2 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty|worlds_done:K] [--timeout S]" >&2; exit 2 ;;
   esac
 done
+case "$PLAN" in
+  p3_shell) D_SAVE="first_run_done"; D_ROOT="res://tests/fixtures/modules/p3_engine"; D_TIMEOUT=600 ;;
+  all_worlds) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=3600 ;;
+  w1_full) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
+  w[0-9]*_full)
+    N="${PLAN#w}"; N="${N%_full}"
+    case "$N" in *[!0-9]*|'') echo "bad plan: $PLAN" >&2; exit 2 ;; esac
+    D_SAVE="worlds_done:$((N - 1))"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
+  *) D_SAVE="first_run_done"; D_ROOT="res://tests/fixtures/modules/p3_engine"; D_TIMEOUT=600 ;;
+esac
+SAVE="${SAVE:-$D_SAVE}"; MODROOT="${MODROOT:-$D_ROOT}"; TIMEOUT="${TIMEOUT:-$D_TIMEOUT}"
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
 COMMIT="$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
