@@ -499,11 +499,12 @@ static func bubble_vent(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilde
 	for x: float in [-0.22, 0.0, 0.22]:
 		b.add_box(Vector3(0.05, 0.04, 0.9 - absf(x) * 1.2), Vector3(x, mouth_y + 0.23, 0.0))
 	var puff: Color = LowPolyPalette.WHITE_SOFT.lerp(p.fog, 0.4)
-	var puffs: Array[Vector4] = [Vector4(0.0, 2.08, 0.0, 0.42), Vector4(0.14, 2.7, 0.05, 0.33), Vector4(-0.1, 3.2, -0.04, 0.25)]
+	# 방울은 바람에 밀리듯 비스듬히(+X) 오르며 작아지고 납작하다 — 곧게 쌓인 공(눈사람)으로 읽히지 않게 사이를 띄운다
+	var puffs: Array[Vector4] = [Vector4(0.05, 2.02, 0.0, 0.4), Vector4(0.4, 2.62, 0.04, 0.31), Vector4(0.74, 3.1, -0.03, 0.23)]
 	for k: int in range(puffs.size()):
 		var q: Vector4 = puffs[k]
 		b.color = puff if k % 2 == 0 else puff.darkened(0.04)
-		b.add_sphere(Vector3(q.w, q.w * 0.9, q.w), 8, 4, Vector3(q.x, q.y, q.z), 0.2 * float(k))
+		b.add_sphere(Vector3(q.w * 1.1, q.w * 0.78, q.w), 8, 4, Vector3(q.x, q.y, q.z), 0.2 * float(k))
 	return b
 
 
