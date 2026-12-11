@@ -42,6 +42,7 @@
     "space_adventure.stage.s05.new_block": "A variable remembers a number for later!",
     "space_adventure.stage.s06.title": "Fuel Math",
     "space_adventure.stage.s06.briefing": "Each hop is 2 farther. Keep 2 fuel!",
+    "space_adventure.stage.s06.goal.fuel_left": "Keep at least 2 fuel",
     "space_adventure.stage.s06.success": "Landed with exactly 2 fuel. Math star!",
     "space_adventure.stage.s06.hint.1": "Refuel at each pad, then fly Fuel squares.",
     "space_adventure.stage.s06.hint.2": "Work it out: set Fuel to Fuel + 2.",

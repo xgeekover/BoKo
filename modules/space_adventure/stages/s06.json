@@ -105,7 +105,8 @@
       {
         "type": "resource_at_least",
         "resource": "fuel",
-        "amount": 2
+        "amount": 2,
+        "label_key": "space_adventure.stage.s06.goal.fuel_left"
       }
     ]
   },

@@ -42,6 +42,7 @@
     "space_adventure.stage.s05.new_block": "'변수' — 숫자를 기억했다가 꺼내 써!",
     "space_adventure.stage.s06.title": "연료를 계산하라",
     "space_adventure.stage.s06.briefing": "꺾을 때마다 2칸 멀어져. 연료 2는 남겨!",
+    "space_adventure.stage.s06.goal.fuel_left": "연료를 2 이상 남기기",
     "space_adventure.stage.s06.success": "연료 딱 2 남기고 착륙! 계산 천재야.",
     "space_adventure.stage.s06.hint.1": "패드마다 연료를 싣고 그 연료만큼 날아.",
     "space_adventure.stage.s06.hint.2": "'연료 ← 연료 + 2'로 계산해 둬.",
