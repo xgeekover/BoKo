@@ -1,0 +1,690 @@
+[
+  {
+    "blocks": 3,
+    "commands": 8,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 3.0,
+      "commands_executed": 8.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      4,
+      1
+    ],
+    "solution": "par",
+    "stage": "s01",
+    "steps": 13,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 3,
+    "commands": 10,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 3.0,
+      "commands_executed": 10.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      5,
+      1
+    ],
+    "solution": "one_more",
+    "stage": "s01",
+    "steps": 16,
+    "success": true,
+    "warning_codes": [
+      "interacted_nothing"
+    ],
+    "warnings": 1
+  },
+  {
+    "blocks": 3,
+    "commands": 6,
+    "ended_by": "finished",
+    "expect": {
+      "failure_code": "goals_not_met",
+      "success": false
+    },
+    "failure": "goals_not_met",
+    "final": [
+      3,
+      1
+    ],
+    "solution": "fail_count_short",
+    "stage": "s01",
+    "steps": 10,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 5,
+    "commands": 12,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 5.0,
+      "commands_executed": 12.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      3,
+      1
+    ],
+    "solution": "par",
+    "stage": "s02",
+    "steps": 16,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 5,
+    "commands": 3,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      0,
+      3
+    ],
+    "solution": "fail_wrong_turn",
+    "stage": "s02",
+    "steps": 4,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 3,
+    "commands": 12,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 3.0,
+      "commands_executed": 12.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      8,
+      1
+    ],
+    "solution": "par",
+    "stage": "s03",
+    "steps": 17,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 3,
+    "commands": 13,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      8,
+      1
+    ],
+    "solution": "fail_count_over",
+    "stage": "s03",
+    "steps": 18,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 3,
+    "commands": 9,
+    "ended_by": "finished",
+    "expect": {
+      "failure_code": "goals_not_met",
+      "success": false
+    },
+    "failure": "goals_not_met",
+    "final": [
+      6,
+      1
+    ],
+    "solution": "fail_count_under",
+    "stage": "s03",
+    "steps": 13,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 3,
+    "commands": 16,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 3.0,
+      "commands_executed": 16.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      8,
+      1
+    ],
+    "solution": "one_step_loop",
+    "stage": "s03",
+    "steps": 25,
+    "success": true,
+    "warning_codes": [
+      "interacted_nothing",
+      "interacted_nothing",
+      "interacted_nothing",
+      "interacted_nothing"
+    ],
+    "warnings": 4
+  },
+  {
+    "blocks": 5,
+    "commands": 24,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 5.0,
+      "commands_executed": 24.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      4
+    ],
+    "solution": "par",
+    "stage": "s04",
+    "steps": 29,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 5,
+    "commands": 28,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 5.0,
+      "commands_executed": 28.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      4
+    ],
+    "solution": "corner_loop",
+    "stage": "s04",
+    "steps": 45,
+    "success": true,
+    "warning_codes": [
+      "interacted_nothing",
+      "interacted_nothing",
+      "interacted_nothing",
+      "interacted_nothing"
+    ],
+    "warnings": 4
+  },
+  {
+    "blocks": 5,
+    "commands": 7,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      0,
+      0
+    ],
+    "solution": "fail_turn_left",
+    "stage": "s04",
+    "steps": 9,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 6,
+    "commands": 16,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 6.0,
+      "commands_executed": 16.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      6,
+      0
+    ],
+    "solution": "par",
+    "stage": "s05",
+    "steps": 23,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 7,
+    "commands": 14,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      6,
+      2
+    ],
+    "solution": "fail_skip_switch",
+    "stage": "s05",
+    "steps": 20,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 6,
+    "commands": 14,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      6,
+      2
+    ],
+    "solution": "fail_count_over",
+    "stage": "s05",
+    "steps": 21,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 8,
+    "commands": 39,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 8.0,
+      "commands_executed": 39.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      6,
+      3
+    ],
+    "solution": "par",
+    "stage": "s06",
+    "steps": 55,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 7,
+    "commands": 8,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      0,
+      0
+    ],
+    "solution": "fail_no_return",
+    "stage": "s06",
+    "steps": 13,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 8,
+    "commands": 7,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      0,
+      0
+    ],
+    "solution": "fail_inner_count",
+    "stage": "s06",
+    "steps": 12,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 8,
+    "commands": 40,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 8.0,
+      "commands_executed": 40.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      8,
+      2
+    ],
+    "solution": "par",
+    "stage": "s07",
+    "steps": 57,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 9,
+    "commands": 40,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 9.0,
+      "commands_executed": 40.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      8,
+      2
+    ],
+    "solution": "outer_only",
+    "stage": "s07",
+    "steps": 45,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 8,
+    "commands": 5,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      0,
+      0
+    ],
+    "solution": "fail_counts_swapped",
+    "stage": "s07",
+    "steps": 9,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 6,
+    "commands": 27,
+    "ended_by": "goals_met",
+    "expect": {
+      "blocks_used": 6.0,
+      "commands_executed": 27.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      6,
+      5
+    ],
+    "solution": "par",
+    "stage": "s08",
+    "steps": 33,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 8,
+    "commands": 27,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 8.0,
+      "commands_executed": 27.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      6,
+      5
+    ],
+    "solution": "times_rotated",
+    "stage": "s08",
+    "steps": 33,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 6,
+    "commands": 29,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      6,
+      5
+    ],
+    "solution": "fail_times_overrun",
+    "stage": "s08",
+    "steps": 35,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 7,
+    "commands": 20,
+    "ended_by": "goals_met",
+    "expect": {
+      "blocks_used": 7.0,
+      "commands_executed": 20.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      2
+    ],
+    "solution": "par",
+    "stage": "s09",
+    "steps": 31,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 7,
+    "commands": 24,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 7.0,
+      "commands_executed": 24.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      0
+    ],
+    "solution": "nested_times",
+    "stage": "s09",
+    "steps": 37,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 9,
+    "commands": 20,
+    "ended_by": "finished",
+    "expect": {
+      "blocks_used": 9.0,
+      "commands_executed": 20.0,
+      "stars": 2.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      2
+    ],
+    "solution": "two_loops",
+    "stage": "s09",
+    "steps": 30,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 6,
+    "commands": 12,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      4,
+      2
+    ],
+    "solution": "fail_no_uturn",
+    "stage": "s09",
+    "steps": 20,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 13,
+    "commands": 49,
+    "ended_by": "goals_met",
+    "expect": {
+      "blocks_used": 13.0,
+      "commands_executed": 49.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      6
+    ],
+    "solution": "par",
+    "stage": "s10",
+    "steps": 74,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 13,
+    "commands": 49,
+    "ended_by": "goals_met",
+    "expect": {
+      "blocks_used": 13.0,
+      "commands_executed": 49.0,
+      "stars": 3.0,
+      "success": true
+    },
+    "failure": null,
+    "final": [
+      0,
+      6
+    ],
+    "solution": "backward_rows",
+    "stage": "s10",
+    "steps": 74,
+    "success": true,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 13,
+    "commands": 51,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      0,
+      6
+    ],
+    "solution": "fail_repeat_twice",
+    "stage": "s10",
+    "steps": 77,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  },
+  {
+    "blocks": 13,
+    "commands": 13,
+    "ended_by": "failed",
+    "expect": {
+      "failure_code": "fell_void",
+      "success": false
+    },
+    "failure": "fell_void",
+    "final": [
+      5,
+      2
+    ],
+    "solution": "fail_two_steps",
+    "stage": "s10",
+    "steps": 20,
+    "success": false,
+    "warning_codes": [],
+    "warnings": 0
+  }
+]

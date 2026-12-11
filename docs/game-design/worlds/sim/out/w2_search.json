@@ -1,0 +1,326 @@
+{
+ "s01": {
+  "exhaustive": {
+   "budget": 3,
+   "found": [
+    3,
+    8,
+    "반복 4번{ 앞으로(1); 손 }"
+   ],
+   "nodes": 31,
+   "sec": 0.0,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 5,
+  "l1_only": {
+   "budget": 6,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 6,
+  "max_commands": 50,
+  "par": {
+   "blocks": 3,
+   "commands": 8
+  }
+ },
+ "s02": {
+  "exhaustive": {
+   "budget": 5,
+   "found": [
+    5,
+    12,
+    "반복 3번{ 앞으로(1); 왼쪽; 뒤로(1); 오른쪽 }"
+   ],
+   "nodes": 1031,
+   "sec": 0.0,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 4,
+  "l1_only": {
+   "budget": 8,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 8,
+  "max_commands": 50,
+  "par": {
+   "blocks": 5,
+   "commands": 12
+  }
+ },
+ "s03": {
+  "exhaustive": {
+   "budget": 3,
+   "found": [
+    3,
+    12,
+    "반복 4번{ 앞으로(2); 손 }"
+   ],
+   "nodes": 46,
+   "sec": 0.0,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 8,
+  "l1_only": {
+   "budget": 6,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 6,
+  "max_commands": 50,
+  "par": {
+   "blocks": 3,
+   "commands": 12
+  }
+ },
+ "s04": {
+  "exhaustive": {
+   "budget": 5,
+   "found": [
+    5,
+    24,
+    "반복 4번{ 앞으로(2); 손; 앞으로(2); 오른쪽 }"
+   ],
+   "nodes": 5100,
+   "sec": 0.0,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 4,
+  "l1_only": {
+   "budget": 8,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 8,
+  "max_commands": 72,
+  "par": {
+   "blocks": 5,
+   "commands": 24
+  }
+ },
+ "s05": {
+  "exhaustive": {
+   "budget": 6,
+   "found": [
+    6,
+    16,
+    "왼쪽; 반복 6번{ 뒤로(1); 손 }; 왼쪽; 뒤로(2)"
+   ],
+   "nodes": 16453,
+   "sec": 0.1,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 6,
+  "l1_only": {
+   "budget": 8,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 8,
+  "max_commands": 50,
+  "par": {
+   "blocks": 6,
+   "commands": 16
+  }
+ },
+ "s06": {
+  "exhaustive": {
+   "budget": 8,
+   "found": [
+    8,
+    39,
+    "반복 3번{ 앞으로(3); 반복 3번{ 손; 뒤로(1) }; 왼쪽; 뒤로(2); 오른쪽 }"
+   ],
+   "nodes": 2785662,
+   "sec": 33.3,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 6,
+  "l1_only": {
+   "budget": 10,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 10,
+  "max_commands": 117,
+  "no_nesting": {
+   "budget": 10,
+   "found": null,
+   "nodes": 687502,
+   "sec": 9.3,
+   "timed_out": false
+  },
+  "par": {
+   "blocks": 8,
+   "commands": 39
+  }
+ },
+ "s07": {
+  "exhaustive": {
+   "budget": 8,
+   "found": [
+    8,
+    40,
+    "반복 4번{ 앞으로(2); 반복 2번{ 손; 뒤로(1) }; 왼쪽; 뒤로(2); 오른쪽 }"
+   ],
+   "nodes": 3196198,
+   "sec": 32.4,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 8,
+  "l1_only": {
+   "budget": 10,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 10,
+  "max_commands": 120,
+  "no_nesting": {
+   "budget": 10,
+   "found": [
+    9,
+    40,
+    "반복 4번{ 앞으로(1); 손; 앞으로(1); 손; 뒤로(2); 왼쪽; 뒤로(2); 오른쪽 }"
+   ],
+   "nodes": 1102327,
+   "sec": 13.0,
+   "timed_out": false
+  },
+  "par": {
+   "blocks": 8,
+   "commands": 40
+  }
+ },
+ "s08": {
+  "exhaustive": {
+   "budget": 6,
+   "found": [
+    6,
+    27,
+    "계속{ 앞으로(1); 손; 왼쪽; 뒤로(1); 오른쪽 }"
+   ],
+   "nodes": 20048,
+   "sec": 0.1,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 6,
+  "l1_only": {
+   "budget": 8,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 8,
+  "max_commands": 81,
+  "no_forever": {
+   "budget": 8,
+   "found": [
+    8,
+    27,
+    "앞으로(1); 손; 반복 5번{ 왼쪽; 뒤로(1); 오른쪽; 앞으로(1); 손 }"
+   ],
+   "nodes": 371916,
+   "sec": 2.7,
+   "timed_out": false
+  },
+  "par": {
+   "blocks": 6,
+   "commands": 27
+  }
+ },
+ "s09": {
+  "exhaustive": {
+   "budget": 7,
+   "found": [
+    7,
+    20,
+    "계속{ 반복 4번{ 앞으로(1); 손 }; 왼쪽; 뒤로(2); 왼쪽 }"
+   ],
+   "nodes": 620356,
+   "sec": 5.0,
+   "timed_out": false,
+   "verdict": "par 최소 증명"
+  },
+  "kmax": 4,
+  "l1_only": {
+   "budget": 9,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.0
+  },
+  "max_blocks": 9,
+  "max_commands": 60,
+  "no_forever": {
+   "budget": 9,
+   "found": [
+    7,
+    24,
+    "반복 2번{ 왼쪽; 뒤로(2); 왼쪽; 반복 4번{ 손; 뒤로(1) } }"
+   ],
+   "nodes": 12292208,
+   "sec": 56.3,
+   "timed_out": false
+  },
+  "no_nesting": {
+   "budget": 9,
+   "found": [
+    9,
+    20,
+    "반복 4번{ 앞으로(1); 손 }; 왼쪽; 뒤로(2); 왼쪽; 반복 4번{ 앞으로(1); 손 }"
+   ],
+   "nodes": 169378,
+   "sec": 1.1,
+   "timed_out": false
+  },
+  "par": {
+   "blocks": 7,
+   "commands": 20
+  }
+ },
+ "s10": {
+  "exhaustive": {
+   "budget": 8,
+   "found": null,
+   "nodes": 16509124,
+   "sec": 221.3,
+   "timed_out": false,
+   "verdict": "블록 ≤ 8 풀이 없음"
+  },
+  "kmax": 6,
+  "l1_only": {
+   "budget": 14,
+   "found": null,
+   "nodes": 0,
+   "sec": 0.4
+  },
+  "max_blocks": 14,
+  "max_commands": 147,
+  "no_forever": {
+   "budget": 8,
+   "found": null,
+   "nodes": 6104822,
+   "sec": 59.7,
+   "timed_out": false
+  },
+  "par": {
+   "blocks": 13,
+   "commands": 49
+  }
+ }
+}
