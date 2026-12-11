@@ -12,10 +12,10 @@
 |---|---|---|---|
 | 0. 시작 확인 | 완료 | — | worktree = `beddddf`, 작업 트리 깨끗 |
 | ① 콘텐츠 도구 일반화 | 완료 | `c83fdb6` | 2절 — **병합 가능 지점 ①** |
-| ② 견본 `sample_w2` · 견본 루트 규칙 · 가짜 W2~W4 리허설 | 완료 | `603a6e4` (+ 아래) | 3절 |
-| ③ G-1 · G-1′ · G-3 · 판정기 CU1·PR1 · 파이프라인 · run_windowed_gate | 완료 | `603a6e4` | 4절 |
+| ② 견본 `sample_w2` · 견본 루트 규칙 · 가짜 W2~W4 리허설 | 완료 | `603a6e4` · `0049bf6` · `0ff3277` | 3절 |
+| ③ G-1 · G-1′ · G-3 · 판정기 CU1·PR1 · 파이프라인 · run_windowed_gate | 완료(G-3 PASS는 예제 문장 고침 대기 — 8절 4) | `603a6e4` · `0ff3277` | 4절 |
 | ④ MT-163 · 164 · 170 · 171 | 완료 — 4개 모두 실행·통과 | `603a6e4` | 5절 |
-| 검증 CI | (아래 7절) | | |
+| 검증 CI | 완료 — run `20261211T144320Z-0049bf6-9jjp`(시험 실패 0) | `0049bf6` | 7절 |
 
 ## 2. ① 콘텐츠 도구 일반화 (`tools/development/content/**`)
 
@@ -79,7 +79,7 @@ W1 전용(P4-C)을 **월드 인수**로. 판정 규칙은 다시 만들지 않�
 | N-T01 | `make_w1_icons.gd`를 지우고 `make_world_icons.gd`로 | "W1 전용을 월드 인수로"(브리프 §2.1). W1 그림 4장 바이트 같음으로 대체 확인. 옛 이름은 `PHASE4_NOTES_C.md`(지난 기록)에만 남는다 |
 | N-T02 | G-1 판정 대상 병합 목록을 **파일**(`tools/ci/check_core_untouched.json`)로 — 병합 메시지 표기 대신 | 자동 분류(병합 diff 모양으로 콘텐츠 병합을 고름)는 `tests/`를 건드린 콘텐츠 병합을 "Core 쪽"으로 잘못 빼서 G-1을 조용히 건너뛴다. 명시 목록 + since 뒤 새 모듈 폴더 전부 덮음(uncovered = FAIL)으로 빠뜨림을 막는다 |
 | N-T03 | MT-171 함수에 `--list` 갈래 · MT-170에 격리·비어 있음 갈래를 더함 | 정본 갈래 + 같은 도구의 게이트 경로(새 ID 아님 — Q-S6 "같은 함수") |
-| N-T04 | PR 단계 한도 6000 s(실측 전 — 안쪽 단계 한도 합) | TEST_PLAN §4.1 규칙대로 실측 × 5로 다시(7절 실측) |
+| N-T04 | PR 단계 한도 6000 s(안쪽 단계 한도 합) | 첫 실측 1,192.2 s(× 5 = 5,961 s) — 규칙 값과 거의 같아 그대로. 4모듈 게이트에서 다시 잰다 |
 
 ## 7. 실행한 명령과 결과
 
@@ -91,6 +91,21 @@ W1 전용(P4-C)을 **월드 인수**로. 판정 규칙은 다시 만들지 않�
   UXH · 월드맵 · 메뉴)은 **미리 고친 덕에 모두 통과**. 가짜 모듈은 지웠다(커밋 안 함). 창 suite(`tests/ui`)는 이 리허설에서 돌리지 않았다(화면 — 게이트 창 실행 몫).
 - 새·고친 suite 부분 실행(가짜 모듈 없이): IT-MR·LK·IT-SM·RW·월드맵·FH 메뉴·메뉴·UX-A07·CT 9 suite 88/88 · MT-163·164·170·171 + SELF 27/27(MT-164 첫 실행 실패 → 심각도 꼴 정정 후 통과) ·
   `test_content_tools` 2/2. MT-163 변이(사본 한 바이트 · 남는 파일) → FAIL, 되돌림.
+- **CI `tools/ci/run_ci.sh --phase 4 --rehearsal`**(커밋 `0049bf6`, 깨끗한 트리) → run **`20261211T144320Z-0049bf6-9jjp`** · `CI_VERDICT RESULT: FAIL failed_checks=2` = **R3**(창 모드 9 not_executed — 정상)
+  + **PR1**(아래 G-3 첫 실측) · 그 밖 V1~V12 · PI · L1(files=682) · T1 · **M1~M7**(modules=1) · **S1**(12) · R1(required 645 missing 0) · R2 · R4(657) · R5 · G1 **PASS** ·
+  **testcase 1,474 · 실패 0 · 필수 645 중 636 실행·통과 + 창 9 미실행** · C6 1,112.6 s · PR 1,192.2 s · 전체 2,348.6 s · verdict.json SHA-256 앞 16 `0549f50392dd3646`.
+  MT-163 · 164 · 170 · 171(+ SELF 새 함수 · 콘텐츠 도구 시험)은 이 XML에서 **실행·통과**(`--phase 4` 요구 밖). 같은 XML로 `check_required_tests.py --phase 5` = required **653** ·
+  missing **MT-165**뿐(P5-V 몫) · failed 0.
+- **G-3 첫 실제 리허설**(위 run의 PR 단계 — 예제 sky_garden을 넣은 작업 트리): ① 월드 1 → 2 ✅ ② W1 보고 항목 같음 ✅ ④ 상태 줄 9개 모두 `modules/sky_garden/` ✅ ·
+  ③ testcase 1,474 중 **2개가 바뀜**(비교기 재실행 `plug_rehearsal.py compare` — diffs=2): **(a) UX-A07** `test_translation_keys_complete_and_short` — **예제 sky_garden 문장이 지금 글자 수 표에 안 맞음**
+  (ko `world.description` 33 > 30 · en 77 > 64 · `sky_garden.npc.npc_poppy.thanks`는 표에 범주 없음 — 8절 변경 요청 4) · **(b) SCN-04** `test_w1_full_autoplay` — sky_garden 해금 = W1 완료라 s12 보상이
+  「새 섬으로」가 되는데 시험이 "s10만 섬을 연다"를 박아 둠 → **고침**(`0ff3277` — 그 스테이지 보상 기록 `unlocked.worlds`로 길을 고르고, s10은 W2를 반드시 연다 — 약화 없음).
+  도구 결함 2개도 이 실행에서 드러나 고침(`0ff3277`): 후 XML 복사 이름(results_0.xml → glob이 0건 — 그래서 PR 로그의 diffs=1474) · 표식 뒤에 정리 줄이 찍혀 "마지막 줄" 아님.
+- **G-3 다시**(고친 `0ff3277` 작업 트리 · "전" = 위 run): `python3 -I tools/ci/plug_rehearsal.py run --before build/ci/20261211T144320Z-0049bf6-9jjp --out build/scratch/T/reh --phase 4`
+  → R4 1,193.1 s · `PLUG_REHEARSAL RESULT: FAIL worlds_before=1 worlds_after=2 diffs=1`(마지막 줄 · 작업 트리 지움 확인) — 남은 diff = **UX-A07 하나**(예제 문장, Q-T1). SCN-04는 sky_garden이 있어도 통과.
+- (제안 문안 검증) 예제 사본에 8절 4 제안(ko·en 설명 · `thanks` → `board_line`)을 적용한 스크래치 폴더로 `plug_rehearsal.py run … --example <그 폴더>`
+  → **`PLUG_REHEARSAL RESULT: PASS worlds_before=1 worlds_after=2 diffs=0`**(testcase 1,474 = 1,474, 상태 줄 9 모두 modules/sky_garden/) — 예제 문장만 고치면 G-3가 통과한다.
+  (`check_module_texts.py` — 원본 FAIL 5 위반 · 제안본 PASS 24키)
 - `python3 -I tools/ci/judge_ci.py --selftest` → `CI_SELFTEST RESULT: PASS cases=51 mismatches=0` · `check_brand.sh` PASS · `check_layers.sh` → `LAYER_CHECK RESULT: PASS violations=0 files=685` ·
   `extract_planned_tests.py` → `total=657 r4=pass` · R1 `run_all.py` 종료 0(192/192) · R2 종료 0(추적 파일 변경 없음).
 
@@ -100,6 +115,13 @@ W1 전용(P4-C)을 **월드 인수**로. 판정 규칙은 다시 만들지 않�
 2. **Queen — 콘텐츠 병합마다**: `tools/ci/check_core_untouched.json` `merges`에 `{"merge": "<M>", "mode": "add", "module": "<id>"}` 한 줄(Core 쪽 커밋 — G-1 대상 아님). 넣기 전 `tools/ci/check_core_untouched.sh --merge <M>`가 PASS인지.
 3. **자동 대리 점검 소유자(P5-D — `tools/development/auto_playcheck/p4_plans.gd` · `run_p4_flow.sh`)**: `w1_full` 대본의 `"visible": "Tag_robo_factory"`(줄 126·135)는 견본 id가 `sample_w2`가 되어 실제 W2 병합 전까지 기다림이 끝나지 않는다 → `Tag_` + 지금의 W2 id(실제 robo_factory가 있으면 그것, 없으면 sample_w2 — `TestModuleRoots.w2_id()`와 같은 규칙)로. CI(C6)에는 영향 없음(`test_auto_p4_01`은 p3_shell 대본).
 
+4. **Queen(예제 `docs/module-system/examples/sky_garden` 소유 — MODULE_SYSTEM §13 · 사본은 내 `tests/fixtures/modules/rehearsal/sky_garden`, MT-163이 바이트 같음을 본다) — G-3 PASS의 전제**:
+   예제 문장이 P4 글자 수 표(`tools/development/text_limits.json` — UX-A07)에 안 맞아 5번째 월드를 넣으면 UX-A07이 깨진다. 제안(예제·사본을 같은 커밋에서, 내용만):
+   ko `sky_garden.world.description` → "구름 위 정원에서 포피를 도와 씨앗을 날라요."(25자) · en → "Help Poppy carry seeds and parcels in the sky garden."(53자) ·
+   NPC 엔티티 줄 키 `sky_garden.npc.npc_poppy.thanks` → W1과 같은 꼴 `…npc_poppy.board_line`(stages/s02.json `line_key` · locales 둘). 또는 `text_limits.json` npc_line 정규식을
+   `npc.<id>.<아무 줄>`로 넓힘(C2~C4도 NPC 엔티티 `line_key`를 자유 이름으로 쓰면 같은 실패 — 어느 쪽이든 Queen 결정). 허락이 있으면 내가 예제·사본·MT-163을 한 커밋에.
+5. **P5-E1 · P5-I0(알림 — 같은 파일)**: `tests/scenario/test_w1_playthrough.gd`(SCN-04) 미션 끝 분기를 고쳤다(`0ff3277` — 섬 해금은 보상 기록으로). E1의 월드 완료 흐름(T6c — s12 보상 뒤 컷신·끝 화면)이 같은 분기를 바꾸면 합칠 때 이 규칙을 남겨 달라(5번째 월드 리허설 · 실제 W2~W4).
+
 ## 9. 다른 작업자에게 알림
 
 - **P5-C2(로보 공장섬)**: 스케치 s05(`>sddddd→G`, par 6)는 엔진에서 **3블록 풀이**가 있다 — `반복 7번{앞으로(1); 손}`(`search_programs.gd --below-par`, 프로그램 11,232개 전수 · 순서 블록 상태 438 전수). 스위치를 켜면 컨베이어가 돌아 도착까지 실려 간다.
@@ -107,4 +129,5 @@ W1 전용(P4-C)을 **월드 인수**로. 판정 규칙은 다시 만들지 않�
 
 ## 10. Queen 결정 요청
 
-- 없음(N-T02 목록 파일 방식은 8절 1에 문구 요청으로).
+- **Q-T1 — G-3 예제 문장**(8절 4): 예제 sky_garden 문장·줄 키를 고칠지(제안 문안 있음) 아니면 `text_limits.json` npc_line 범주를 넓힐지(또는 둘 다). 고치기 전에는 G-3 리허설 ③이 UX-A07 하나로 FAIL이다(게이트 REQ-PROC-154).
+- (N-T02 목록 파일 방식은 8절 1에 문구 요청으로.)
