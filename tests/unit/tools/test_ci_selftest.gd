@@ -167,7 +167,7 @@ func test_every_self_id_has_a_fixture() -> void:
 
 ## (ID 없음 — S-OBS, Queen D-065 Q17 (a), P3-K 6b) C4 계획 ID 추출기의 `name` = 이름 칸 첫 백틱 쌍 안 `test_…`만.
 ## 꼬리 표기 `(P3)`·`(창 모드)`·`(**조건부** …)`는 이름이 아니다(옛 꼴: "test_block_editor_drag_and_tap` (P3) (창 모드)").
-## ID·합계·Phase·모드는 그대로여야 한다(R4 — 계획 합계 657: P5 단계 0이 MT-165를 더함 — Queen D-095 E-16, TEST_PLAN §3.0).
+## ID·합계·Phase·모드는 그대로여야 한다(R4 — 계획 합계 658: P5 단계 0이 MT-165 · 단계 3이 SCN-07을 더함 — Queen D-095 E-16 · Q-I-1, TEST_PLAN §3.0).
 func test_planned_test_names_are_the_first_backtick_pair() -> void:
 	var out_dir := SubprocessRunner.fresh_dir("ci_selftest_planned_names")
 	var out_file := out_dir.path_join("planned_tests.json")
@@ -175,7 +175,7 @@ func test_planned_test_names_are_the_first_backtick_pair() -> void:
 		"--out", ProjectSettings.globalize_path(out_file)]), 60)
 	var text := String(res["output"])
 	assert_int(int(res["exit"])).override_failure_message(text).is_equal(0)
-	assert_str(text).contains("PLANNED_TESTS RESULT: PASS total=657 r4=pass")
+	assert_str(text).contains("PLANNED_TESTS RESULT: PASS total=658 r4=pass")
 	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_file))
 	var by_id: Dictionary = {}
 	var tails := PackedStringArray()
