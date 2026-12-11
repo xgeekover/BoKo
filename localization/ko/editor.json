@@ -26,6 +26,7 @@
     "core.editor.tool.down": "아래로",
     "core.editor.lock.stop": "멈추기",
     "core.editor.tap.need_slot": "이 블록은 빈칸(◇)에 끼워 줘",
+    "core.editor.chip.tap_value": "변수·계산 블록을 눌러서 넣을 수도 있어.",
     "core.editor.branch.else": "그렇지 않으면",
     "core.editor.functions.title": "내 함수",
     "core.editor.variables.title": "변수",
