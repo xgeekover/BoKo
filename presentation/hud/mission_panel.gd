@@ -34,9 +34,13 @@ var _stage: StageDefinition = null
 var _mission: MissionDefinition = null
 var _primary: Button = null
 var _shown: Dictionary = {}
-## (P4-I2 — w1ui (a)) 화면 높이 안전망(보상 화면 N-R09와 같은 꼴): 몸통(머리·할 일·보상·배우는 것)만 세로로 넘기고 단추 줄은 늘 보인다
+## (P4-I2 — w1ui (a)) 화면 높이 안전망(보상 화면 N-R09와 같은 꼴): 몸통만 세로로 넘기고 단추 줄은 늘 보인다.
+## (Core 0.2.1 — CD-6 기존 결함, P5-I CD-I-1) 넘기는 몸통 = 머리·할 일까지. 보상·배우는 것은 몸통 밖(단추 줄 위)에 늘 보인다 — 전에는 넷이 한 몸통이라
+## 목표 칩이 여럿·길면(Compact 1280×720 · xx · 큰 글자 — W2 s06 · W3 s03·s05·s07·s09·s10 · W4 s11) 보상 줄이 카드 아래로 밀려 넘겨야만 보였다
+## (UX-A08 — 보상 줄은 카드·화면 안). 차례(WF-07: 머리 · 할 일 · 보상 · 배우는 것 · 단추)는 그대로
 var _card: PanelContainer = null
 var _body: ScrollContainer = null
+var _fixed: Control = null
 var _buttons: Control = null
 
 
@@ -136,11 +140,16 @@ func _build() -> void:
 	_body.add_child(content)
 	content.add_child(_header())
 	content.add_child(_section("core.ui.mission.todo", _goals_row(), "Todo"))
-	content.add_child(_section("core.ui.mission.reward", _reward_row(), "Reward"))
+	content.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)      # 언어·글자 크기로 몸통 길이가 바뀌면 다시
+	var fixed: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)                 # (0.2.1 — CD-6) 늘 보이는 칸: 보상 · 배우는 것
+	fixed.name = "Fixed"
+	_fixed = fixed
+	fixed.add_child(_section("core.ui.mission.reward", _reward_row(), "Reward"))
 	var learn: Control = _learn_row()
 	if learn != null:
-		content.add_child(_section("core.ui.mission.learn", learn, "Learn"))
-	content.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)      # 언어·글자 크기로 몸통 길이가 바뀌면 다시
+		fixed.add_child(_section("core.ui.mission.learn", learn, "Learn"))
+	fixed.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)
+	box.add_child(fixed)
 	_buttons = _buttons_row()
 	box.add_child(_buttons)
 	add_child(UiBuild.centered(card))
@@ -150,7 +159,8 @@ func _build() -> void:
 	_shown["stage_id"] = String(_stage_id)
 
 
-## 몸통 높이 = min(내용, 화면 − 위아래 여백 GAP_L − 카드 테두리·여백 − 단추 줄 − 줄 사이) — 넘치면 몸통만 넘겨 본다(카드가 화면 안)
+## 몸통 높이 = min(내용, 화면 − 위아래 여백 GAP_L − 카드 테두리·여백 − 늘 보이는 칸(보상·배우는 것) − 단추 줄 − 줄 사이) — 넘치면 몸통(머리·할 일)만
+## 넘겨 본다(카드가 화면 안 · 보상 줄은 늘 보임)
 func _clamp_body() -> void:
 	if _body == null or _card == null or not is_inside_tree():
 		return
@@ -158,7 +168,8 @@ func _clamp_body() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var sb: StyleBox = _card.get_theme_stylebox(&"panel")
 	var pad: float = sb.get_minimum_size().y if sb != null else 0.0
-	var avail: float = view.y - 2.0 * UiTokens.GAP_L - pad - _buttons.get_combined_minimum_size().y - float(UiTokens.GAP_M)
+	var fixed_h: float = _fixed.get_combined_minimum_size().y + float(UiTokens.GAP_M) if _fixed != null else 0.0
+	var avail: float = view.y - 2.0 * UiTokens.GAP_L - pad - fixed_h - _buttons.get_combined_minimum_size().y - float(UiTokens.GAP_M)
 	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
 
 
@@ -280,6 +291,8 @@ func _reward_row() -> Control:
 	if par_b > 0:
 		var ch: LocText = UiBuild.loc_text("core.ui.banner.mission_challenge", {"n": par_b}, &"BodyLabel")
 		ch.name = "Challenge"
+		ch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART                 # (0.2.1 — CD-6) 긴 언어에서도 카드 안 폭(ModalPanel 좌우 여백 = GAP_XL)
+		ch.custom_minimum_size.x = MODAL_W - 2.0 * UiTokens.GAP_XL
 		col.add_child(ch)
 	return col
 
