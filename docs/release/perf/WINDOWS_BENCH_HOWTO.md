@@ -7,16 +7,13 @@
 > 측정 73번, 약 80분).
 > Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: **`BoKo_bench_windows_e987625.zip`** — 크기 **43,747,960 바이트**(약 42 MB),
-SHA-256 **`1e20a19edfeab5d613caeb9951c16b09c56ba9058296c4482abc797b48702def`**
-(Phase 4 P4-I2가 2026-12-08에 만든 zip — 위 측정 73번(섬 사이 오가기 BENCH-05 W1 축약 5번 더함). 안의 `build_info.json`: 커밋 `e987625` ·
-**`git_dirty: true`**(커밋 전 작업 트리에서 만듦 — 단계 4 작업 중인 파일이 들어감, `git_untracked`에 새 벤치 장면 `bench_transition.*` 등) · 프리셋 `bench_windows` ·
-Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-512 공식 대조 일치(SHA-256 `f298490b…248011`) · `BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…0562`) ·
-`BoKo_bench.pck` SHA-256 `c6432ec4…dc26` = M4 참고 측정(`2026-12-08_M4-DEV_P4_w1_transitions.md`)의 macOS 벤치 빌드 PCK와 같은 해시.
-**측정에 쓰려면 P4-I2 커밋 뒤 깨끗한 트리에서 같은 명령(`tools/development/build_windows_bench.sh --step all`)으로 다시 만들어 이 줄을 바꾼다**(MC-6 — 아래
-"개발자에게": 커밋된 깨끗한 트리에서 만든 zip만 측정에 쓴다). 이전 `BoKo_bench_windows_0e175d9.zip`(P3-J2, 43,099,524 B, SHA-256 `66af8c0c…5765`, 깨끗함)에는
-섬 사이 오가기 측정이 없다 — 이미 받은 P2·P3 결과는 그대로 쓴다)
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_e987625.zip` →
+**이번에 받을 파일**: **`BoKo_bench_windows_67aa88b.zip`** — 크기 **43,783,003 바이트**(약 42 MB),
+SHA-256 **`ae422bb971f1c58e9bf0ffbce551294bc197b57b9fc8a3bb963b9d2ea47192b3`**
+(Phase 4 게이트 뒤 2026-12-11 Queen이 **커밋된 깨끗한 트리**에서 `tools/development/build_windows_bench.sh`(기본 `--step all`)로 만든 zip — 측정 73번(섬 사이 오가기 BENCH-05 W1 축약) 포함. 안의 `build_info.json`: 커밋 `67aa88b`
+(게이트 커밋 `6de6498` + 보고서·증거·W1 타임아웃 설정만 — 제품 코드 같음) · **`git_dirty: false`** · `git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf ·
+템플릿 tpz SHA-256 `f298490b…248011` · `BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…0562`) · `BoKo_bench.pck` SHA-256 `4315317e…fabe`.
+이전 `BoKo_bench_windows_e987625.zip`(P4-I2, dirty — 측정에 쓰지 않음)·`BoKo_bench_windows_0e175d9.zip`(P3-J2, 깨끗함 — 섬 사이 오가기 측정 없음)은 이 파일이 대신한다. 이미 받은 P2·P3 결과는 그대로 쓴다)
+— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_67aa88b.zip` →
 위 SHA-256과 같으면 맞음(대소문자는 상관없음).
 
 ## 이 프로그램은 무엇인가요?
@@ -33,7 +30,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 | 무엇 | 설명 |
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_e987625.zip` | 개발자에게 받은 파일(약 42 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
+| 파일 `BoKo_bench_windows_67aa88b.zip` | 개발자에게 받은 파일(약 42 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
 | 시간 약 1시간 30분 | 측정은 약 80분(컴퓨터가 바쁘면 더 — 아래 4단계) — 그동안 컴퓨터를 쓰지 않습니다. 시간이 모자라면 나눠도 됩니다(아래 "잘 안 될 때") |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 
