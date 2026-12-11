@@ -9,6 +9,12 @@
       "mode": "add",
       "module": "robo_factory",
       "reason": "P5 단계 2 W2 로보 공장섬 — Core 0.2.0(core-v0.2.0) 위 데이터만 (D-099)"
+    },
+    {
+      "merge": "e8ce509662871eee87a9159969c8039f715ef1f3",
+      "mode": "add",
+      "module": "mystery_forest",
+      "reason": "P5 단계 2 W3 신비의 숲섬 — Core 0.2.0(core-v0.2.0) 위 데이터만 (D-099)"
     }
   ]
 }
