@@ -296,8 +296,20 @@ func test_a_single_story_plays_without_the_picker() -> void:
 	assert_bool(await _p.to_world_map()).is_true()
 	var map: WorldMapScreen = _p.sh.ui().get_top_screen() as WorldMapScreen
 	assert_bool(_completed_view()).is_false()
-	await _click(map.get_replay_button())
-	assert_bool(map.is_story_picker_open()).is_false()
+	# 실제 누름(누르기 → 한 틀 → 떼기). 떼는 그 자리에서(pressed 신호 = push_input 안) 본다 — 몇 틀 뒤면 전환이 월드맵 화면을 이미 지운다
+	var at: Vector2 = map.get_replay_button().get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		ev.position = at
+		ev.global_position = at
+		get_viewport().push_input(ev, true)
+		if pressed:
+			await _p.sh.frames(1)
+	assert_bool(map.is_story_picker_open()).override_failure_message("a single story opened the picker").is_false()
+	assert_bool(_p.game().is_transitioning()).override_failure_message("the single story did not start").is_true()
 	await _p.idle()
 	assert_int(_p.flow()).is_equal(GameState.Flow.HUB)
 	assert_bool(await _wait_top(&"cutscene")).is_true()
