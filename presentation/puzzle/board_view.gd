@@ -184,13 +184,17 @@ func enable_fog(fog_color: Color) -> void:
 		var mm: MultiMesh = (_layers[piece] as MultiMeshInstance3D).multimesh
 		if base == null and mm.mesh != null and mm.mesh.get_surface_count() > 0:
 			base = mm.mesh.surface_get_material(0) as StandardMaterial3D
-		if not mm.use_custom_data:                    # 사용자 값은 인스턴스 수가 0일 때만 켤 수 있다 — 비웠다가 같은 변환으로 다시
+		# 사용자 값은 인스턴스 수가 0일 때만 켤 수 있다 — 비웠다가 같은 변환으로 다시. 인스턴스 색(흰색 = 정점 색 그대로)도 함께 켠다:
+		# Compatibility(4.7.2 창 실측)에서 사용자 값만 켜면 셰이더의 COLOR가 0이 되어 맑은 칸이 검게 그려졌다
+		if not mm.use_custom_data:
 			var list: Array = _xforms.get(piece, [])
 			mm.instance_count = 0
+			mm.use_colors = true
 			mm.use_custom_data = true
 			mm.instance_count = list.size()
 			for i: int in range(list.size()):
 				mm.set_instance_transform(i, list[i])
+				mm.set_instance_color(i, Color.WHITE)
 				mm.set_instance_custom_data(i, Color(0.0, 0.0, 0.0, 0.0))
 	_fog_material = BoardFog.make_material(fog_color, base)
 	for piece2: Variant in _layers.keys():

@@ -163,6 +163,9 @@ func test_idle_board_draws_fog_from_start_cell() -> void:
 		else:
 			assert_object(mmi.material_override).override_failure_message("%s not fogged" % String(piece)).is_same(view.get_fog_material())
 			assert_bool(mmi.multimesh.use_custom_data).is_true()
+			# Compatibility(4.7.2 창 실측): 사용자 값만 켜고 인스턴스 색을 끄면 셰이더 COLOR가 0 → 맑은 칸이 검게 그려졌다. 흰 인스턴스 색을 함께 켠다
+			assert_bool(mmi.multimesh.use_colors).override_failure_message("%s: custom data without instance colours draws black" % String(piece)) \
+					.is_true()
 	var fog_c: Color = view.get_fog_material().get_shader_parameter(&"fog_color")
 	assert_bool(fog_c == LowPolyPalette.new().fog).override_failure_message("fog colour %s" % str(fog_c)).is_true()
 	# 칸마다 섞임 = 거리 > 2이면 1, 아니면 0(높이 기둥도 그 칸 값 — 기둥 칸 (5, 2) 조각 2개)
