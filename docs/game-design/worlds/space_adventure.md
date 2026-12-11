@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` 2·3·5·7·9.8절 |
 | 데이터 정본 | `modules/space_adventure/**`(manifest · world.json · stages · locales · scenes · scripts) — 이 문서의 표와 다르면 데이터가 이긴다(이 문서는 설명) |
 | 관련 REQ | REQ-WORLD-001~003·013·014(a~e)·015(a~c)·016·901~903, REQ-PLAY-014·015, REQ-BLOCK-024~026·041, REQ-SAFE-802 |
-| 상태 | Proposed · v0.3 2026-12-11 · P5-C4(Phase 5 단계 1a — Core 0.2.0 동결 뒤 단계 2에 병합) · v0.3.1 2026-12-12 단계 2 병합 준비(P5-CQ — 목표 칩 `label_key` · Core 키 `core.var.fuel`·`core.npc.tangly.name`) |
+| 상태 | Proposed · v0.3 2026-12-11 · P5-C4(Phase 5 단계 1a — Core 0.2.0 동결 뒤 단계 2에 병합) · v0.3.1 2026-12-12 단계 2 병합 준비(P5-CQ — 목표 칩 `label_key` 3 · Core 키 `core.var.fuel`·`core.npc.tangly.name`) |
 
 ## 1. 월드 개요
 
@@ -206,6 +206,7 @@ _______.
 - **미리 만든 변수**: '연료'(`core.var.fuel`, 처음 1, `palette.preset_variables` — GAME_DESIGN 8.5절, v0.3.1에서 `core.var.preset_a` '칸 수'를 바꿈: 비행 칸 수 = 그 비행에 쓸 연료). 기준 해답 프로그램도 같은 이름표로 선언한다.
 - **기준 해답**: `par` 반복 4번{ 손; 앞으로(연료); 오른쪽; 연료 ← 연료 + 2 } = 8 / 24(도착 연료 = 2) · `fail_no_refuel` `out_of_fuel` · `fail_add_one`(+1) `fell_void`.
 - **힌트**: ① 패드마다 연료를 싣고 그 연료만큼 날아(전지 칸) ② '연료 ← 연료 + 2'(`variable_set`·`op_add` 빛남) ③ 흐린 블록 3개.
+- **목표 칩**(v0.3.1 — Queen Q-CQ-2: 기본 요약 "연료 넉넉히 남기기"는 양을 말하지 않는다): `resource_at_least fuel 2` = `space_adventure.stage.s06.goal.fuel_left` "연료를 2 이상 남기기 / Keep at least 2 fuel". 도착 칩은 기본 "깃발까지 가기".
 - **새 블록 2개 사유**: 계산 결과는 담을 곳이 있어야 쓸 수 있어 '정하기'와 첫 계산 기호 '더하기'를 함께.
 - **연료가 하는 일**: 연료가 꼭 맞아서(전지 합 16 = 비행 칸 16, 예비 2) **한 칸이라도 돌아가면** 예비가 2보다 작아지거나 연료가 바닥난다 — 그래서 길을 더듬는 풀이(벽 따라가기 — 셋째 비행 끝의 곁길 1칸)가 막히고, 아이는 "얼마나 날지"를 계산해 둬야 한다. 필수성 근거 = 5.2절.
 
@@ -341,4 +342,4 @@ __d.*.d
 |---|---|
 | 2026-11-28 | v0.1 최초 작성(B3) · v0.2 수정 라운드 1(F2) |
 | 2026-12-11 | **v0.3 완전 명세(P5-C4)**: 스테이지 12 데이터(`modules/space_adventure/stages`) · 미점검 8 확정 · 재설계 s08(세기 + `reach`) · s11(장치 감지 없이 — 문·열쇠·스위치) · s12(7×6) · s09('ㄷ' 나선) · s10(계단 + 열쇠) · s06(연료가 꼭 맞는 비행 넷) · 감지 반복 풀이를 막으려 s02~s05·s07 팔레트 줄임 · NPC·미션·허브·엔딩 컷신 · 검증 5절. 문서는 이제 손으로 고친다(`sim/gen_worlds.py`가 W4를 건너뜀) |
-| 2026-12-12 | **v0.3.1 단계 2 병합 준비(P5-CQ — D-099)**: s11 목표 칩 `label_key` 2(쉬는 신호등 "꺼진 채로 두기" — ko·en) · s06 미리 만든 변수 이름표 `core.var.preset_a`('칸 수') → `core.var.fuel`('연료', GAME_DESIGN 8.5절) + 힌트 3 문장 · 탱글이 NPC `name_key` → `core.npc.tangly.name`(모듈 키 지움). 로캘 135 → 136키. 보드·해답·par·별 불변(이름표는 실행 의미가 없다) |
+| 2026-12-12 | **v0.3.1 단계 2 병합 준비(P5-CQ — D-099)**: s11 목표 칩 `label_key` 2(쉬는 신호등 "꺼진 채로 두기" — ko·en) · s06 연료 칩 "연료를 2 이상 남기기"(Queen Q-CQ-2) · s06 미리 만든 변수 이름표 `core.var.preset_a`('칸 수') → `core.var.fuel`('연료', GAME_DESIGN 8.5절) + 힌트 3 문장 · 탱글이 NPC `name_key` → `core.npc.tangly.name`(모듈 키 지움). 로캘 135 → 137키. 보드·해답·par·별 불변(이름표는 실행 의미가 없다) |
