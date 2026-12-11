@@ -6,6 +6,8 @@ extends SceneTree
 ##   --all(기본) | --module <dir>(여러 번) · --root <dir>(기본 res://modules) · --source res|raw · --trust builtin|external
 ##   --profile full|boot(기본 full) · --no-solve · --strict-lexical always|auto|never(기본 always) · --core-version X.Y.Z
 ##   --format text|json(기본 text) · --out <file> · --warnings-as-errors · --list-codes · (--baseline — P4 미지원, 사용법 오류)
+##   --export-schema <dir>(P5-V — MT-165): manifest·world·stage·locale JSON Schema(draft 2020-12) 4파일을 <dir>에 쓰고 종료(검증 없음 —
+##     ModuleSchemaExport, 결정적 출력. 저장소 사본 = `--export-schema res://docs/module-system/schema`로 다시 낸 것, 손 편집 0)
 ## 표식 줄(표준 출력 마지막 줄, 정확히 1회 — §9.3): `MODULE_VALIDATOR RESULT: PASS|FAIL modules=… loaded=… quarantined=… disabled=…
 ##   errors=… warnings=… stages_solved=… checks=…` 또는 `MODULE_VALIDATOR RESULT: ERROR reason=<code>`.
 ## 종료 코드(§9.4): 0 PASS · 1 FAIL · 2 사용법 · 3 내부 오류(Core 데이터 못 읽음 · CORE_VALIDATOR_FAULT).
@@ -27,6 +29,8 @@ func _main() -> int:
 		_marker_error("usage")
 		return 2
 	_args = parsed
+	if not String(_args["export_schema"]).is_empty():
+		return _export_schema(String(_args["export_schema"]))
 	if bool(_args["list_codes"]):
 		for line: String in ModuleCodes.list_lines():
 			print(line)
@@ -197,6 +201,21 @@ func _emit(service: ModuleService, report: ModuleLoadReport, vopts: ValidationOp
 	return 1 if failed else 0
 
 
+## --export-schema: Core 데이터를 읽지 않는다(스키마 = 코드의 규칙 상수만 — ModuleSchemaExport 머리). 표식 줄 = PASS(모듈 0) 또는 ERROR
+func _export_schema(dir: String) -> int:
+	var problems := PackedStringArray()
+	var written: PackedStringArray = ModuleSchemaExport.write_all(dir, problems)
+	if written.is_empty():
+		for p: String in problems:
+			print("validate_modules: %s" % p)
+		_marker_error("schema_write_failed")
+		return 3
+	for w: String in written:
+		print("SCHEMA_EXPORT wrote %s" % w)
+	print("MODULE_VALIDATOR RESULT: PASS modules=0 loaded=0 quarantined=0 disabled=0 errors=0 warnings=0 stages_solved=0 checks=0")
+	return 0
+
+
 func _marker_error(reason: String) -> void:
 	print("MODULE_VALIDATOR RESULT: ERROR reason=%s" % reason)
 
@@ -206,13 +225,13 @@ func _marker_error(reason: String) -> void:
 func _parse_args(argv: PackedStringArray) -> Variant:
 	var a: Dictionary = {"single": false, "modules": PackedStringArray(), "root": DEFAULT_ROOT, "source": "res", "trust": "",
 			"profile": "full", "no_solve": false, "strict_lexical": "always", "core_version": "", "format": "text", "out": "",
-			"warnings_as_errors": false, "list_codes": false}
+			"warnings_as_errors": false, "list_codes": false, "export_schema": ""}
 	var i: int = 0
 	var saw_all: bool = false
 	while i < argv.size():
 		var k: String = argv[i]
 		var needs_value: bool = ["--module", "--root", "--source", "--trust", "--profile", "--strict-lexical", "--core-version",
-				"--format", "--out", "--baseline"].has(k)
+				"--format", "--out", "--baseline", "--export-schema"].has(k)
 		if needs_value and i + 1 >= argv.size():
 			return "missing value for %s" % k
 		var v: String = argv[i + 1] if needs_value else ""
@@ -258,6 +277,10 @@ func _parse_args(argv: PackedStringArray) -> Variant:
 				a["warnings_as_errors"] = true
 			"--list-codes":
 				a["list_codes"] = true
+			"--export-schema":
+				if v.is_empty() or v.begins_with("--"):
+					return "--export-schema needs a directory"
+				a["export_schema"] = v
 			"--baseline":
 				return "--baseline is not supported yet (stage_list baseline comparison is not in the report format — P4-M N-M08)"
 			_:

@@ -54,6 +54,9 @@
     "core.editor.new_block.title": "새 블록!",
     "core.editor.new_block.ok": "알았어!",
     "core.editor.coach.next": "다음",
-    "core.editor.coach.step_first": "한 단계를 누를 때마다 보코가 한 걸음씩 움직여."
+    "core.editor.coach.step_first": "한 단계를 누를 때마다 보코가 한 걸음씩 움직여.",
+    "core.editor.ghost.title": "따라 넣기",
+    "core.editor.ghost.tip": "차례인 블록을 누르면 들어가.",
+    "core.editor.ghost.unavailable": "지금은 이 블록을 넣을 수 없어."
   }
 }

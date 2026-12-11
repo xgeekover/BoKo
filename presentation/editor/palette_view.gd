@@ -6,14 +6,23 @@ extends Control
 ## 타일 = [아이콘][이름] 248×64(Compact 176×64) 발판 — 블록과 같은 카테고리 색. 남은 개수 배지 "×2", 0 또는 꺼짐 = 흐림 + 자물쇠 +
 ## 툴팁(이유 키). 길면 ▲▼(64×64) + 휠(자동 스크롤 없음 — 아이가 잃어버리지 않게).
 ## 누르기·끌기·"해 보기"는 handler(BlockEditor)가 해석한다(같은 편집 연산 — §5.2).
+## (P5-E2 — ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.10 2단계) set_hint_glow(block_ids): 그 블록의 타일에 accent 테두리(BlockView.Part.glow) +
+##   1회 통통(움직임 줄이기 = 테두리만). 첫 빛나는 타일이 스크롤 밖이면 보이게 넘긴다(이때만 — 편집마다 다시 만들 때는 빛만 다시 입힌다). 키보드 초점은
+##   옮기지 않는다. 한도로 흐려진 타일도 빛은 그대로(한도 이유 툴팁 그대로). 빈 목록 = 끔.
 
 const CATEGORY_KEY_PREFIX: String = "core.editor.category."
 const SCROLL_STEP: float = 76.0
+## 힌트 빛남 1회 통통(UI_UX_SPEC §6.10 · §7.7 튀어 오름 꼴 — 위로 BUMP_PX 올라갔다 제자리, 합 BUMP_SEC)
+const BUMP_PX: float = 8.0
+const BUMP_SEC: float = 0.3
 
 var handler: Callable = Callable()
 var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → BlockEditor. 처리했으면 true
 var tiles: Array[BlockView.Part] = []
 var keyboard_index: int = -1
+var reduce_motion: bool = false          # (P5-E2) 빛남 통통을 끄기(BlockEditor.set_reduce_motion이 넣는다)
+var _glow_ids: PackedStringArray = PackedStringArray()
+var _bump: Tween = null
 var _m: BlockView.Metrics = null
 var _header: HBoxContainer = null
 var _scroll: ScrollContainer = null
@@ -141,9 +150,66 @@ func build(items: Array[PaletteItem], registry: BlockRegistry, program: ProgramM
 			last_cat = it.category
 		_list.add_child(_tile(it, registry, program))
 	set_dimmed(_dimmed)
+	_apply_glow()                                  # (P5-E2) 다시 만든 타일에도 지금 힌트 빛(넘기기·통통은 set_hint_glow 때만)
 	if keyboard_index >= tiles.size():
 		keyboard_index = tiles.size() - 1
 	_refresh_keyboard()
+
+
+# ------------------------------------------------------------------ (P5-E2) 힌트 2단계 빛남 — ARCHITECTURE §7.2 P5 블록
+
+## 힌트 2단계 빛남(UI_UX_SPEC §6.10): block_ids의 타일(함수 부르기처럼 같은 블록 타일이 여럿이면 모두)에 accent 테두리 + 1회 통통,
+## 첫 빛나는 타일이 스크롤 밖이면 보이게(배치가 끝난 뒤 — 다음 틀). 빈 목록 = 끔. 키보드 초점은 그대로
+func set_hint_glow(block_ids: PackedStringArray) -> void:
+	_glow_ids = block_ids.duplicate()
+	_apply_glow()
+	if _bump != null and _bump.is_valid():
+		_bump.kill()
+	_bump = null
+	if not _glow_ids.is_empty():
+		_reveal_glow.call_deferred()
+
+
+## 지금 빛나라고 받은 블록 id(시험·진단)
+func hint_glow_ids() -> PackedStringArray:
+	return _glow_ids.duplicate()
+
+
+## 지금 빛나는 타일(그려지는 값 — Part.glow, 시험·진단)
+func glowing_tiles() -> Array[BlockView.Part]:
+	var out: Array[BlockView.Part] = []
+	for t: BlockView.Part in tiles:
+		if t.glow:
+			out.append(t)
+	return out
+
+
+func _apply_glow() -> void:
+	for t: BlockView.Part in tiles:
+		var on: bool = _glow_ids.has(String(t.block_id))
+		if t.glow != on:
+			t.glow = on
+			t.queue_redraw()
+
+
+## 첫 빛나는 타일을 보이게 넘기고(스크롤 밖일 때만 움직인다 — ensure_control_visible) 한 번 통통(움직임 줄이기면 테두리만)
+func _reveal_glow() -> void:
+	var first: BlockView.Part = null
+	for t: BlockView.Part in tiles:
+		if t.glow and is_instance_valid(t):
+			first = t
+			break
+	if first == null or not first.is_inside_tree():
+		return
+	_scroll.ensure_control_visible(first)
+	if reduce_motion:
+		return
+	_bump = create_tween().set_parallel(true)
+	for t: BlockView.Part in glowing_tiles():
+		var y0: float = t.position.y
+		_bump.tween_property(t, ^"position:y", y0 - BUMP_PX, BUMP_SEC * 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_bump.tween_property(t, ^"position:y", y0, BUMP_SEC * 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT) \
+				.set_delay(BUMP_SEC * 0.4)
 
 
 func _group_head(key: String, icon: String) -> Control:

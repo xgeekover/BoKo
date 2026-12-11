@@ -43,6 +43,8 @@ const TEXTURE_BUDGET_PX: int = 2048
 const MODULE_BUDGET_BYTES: int = 67108864   # 64 MiB
 const THUMBNAIL_SIZE: Vector2i = Vector2i(512, 288)
 const IMAGE_EXTS: Array[String] = ["png", "webp", "jpg", "jpeg", "svg"]
+## 허브 상태 소품의 잠금 조건 필드(DATA_MODEL §8.2.2 — hidden_when = P5 선택 필드, v0.7.11). 대상 참조 검사(G5)·세트 검사가 같은 목록을 돈다
+const STATE_PROP_CONDITIONS: Array[String] = ["visible_when", "hidden_when"]
 
 var _blocks: BlockRegistry
 var _mechanics: MechanicRegistry
@@ -100,25 +102,44 @@ func validate_module(dir: String, source: ModuleSourcePort, options: ValidationO
 
 
 ## 모듈 간 데이터 검사(MODULE_SYSTEM §5.2 — 의존성 해석은 DependencyResolver). 지금 = REF_UNLOCK_TARGET_MISSING:
-## 잠금 해제 조건(world·미션·스테이지·허브 상태 소품·꾸미기·업적 unlock)이 가리키는 **다른 모듈**이 이번 실행 기록에 없거나 자기 오류가
-## 있으면 → 경고(충족으로 간주 — §5.5). CLI --all 세트 검사(options.set_mode)에서 builtin 출처의 모듈이면 오류(출시 세트 안 오타 방지).
+## 잠금 해제 조건(world·미션·스테이지·허브 상태 소품 visible_when·hidden_when·꾸미기·업적 unlock)이 가리키는 **다른 모듈**이
+##   ① 이번 실행 기록에 없거나 자기 오류가 있으면(details.reason = not_loaded) → 충족으로 간주(§5.5)
+##   ② (P5-V — 해금 사슬) 있는데 그 대상이 없거나(stage_id ∉ stage_list · mission_id ∉ missions — not_defined) 조건 수가 그 모듈로는
+##      영영 닿지 않으면(world_stars_at_least > 별 3 × 스테이지 수 · stages_completed_in_world > 스테이지 수 · stage_stars_at_least > 3
+##      — out_of_range) → 등록된 모듈이라 간주하지 않으므로(UnlockEvaluator) 그 조건은 **영영 안 열린다**(다음 섬이 막힌다)
+## 둘 다 경고 / CLI --all 세트 검사(options.set_mode)에서 builtin 출처의 모듈이면 오류(출시 세트 안 오타 방지 — 같은 코드, W→E).
 ## ModuleService가 모듈별 검증 뒤·의존성 해석 전에 부른다(오류면 그 모듈은 격리). 같은 기록에 두 번 부르면 문제도 두 번 — 한 번만 부른다.
+## "있다" = 이 호출 시작 때 오류 없는 기록(이 호출이 세트 오류로 격리한 기록도 그 호출 안에서는 있는 것으로 본다).
 func validate_set(records: Array[ModuleRecord], options: ValidationOptions) -> void:
 	var opts: ValidationOptions = options if options != null else ValidationOptions.new()
-	var present: Dictionary = {}
+	var present: Dictionary = {}   # module_id → ModuleRecord(오류 없는 기록)
 	for r: ModuleRecord in records:
 		if r != null and r.manifest != null and not r.has_errors():
-			present[String(r.module_id)] = true
+			present[String(r.module_id)] = r
 	for rec: ModuleRecord in records:
 		if rec == null or rec.manifest == null or rec.world == null:
 			continue
 		var as_error: bool = opts.set_mode and rec.trust_level == &"builtin"
 		for ref: Dictionary in _unlock_targets(rec):
 			var target: String = ref["module_id"]
-			if target == String(rec.module_id) or present.has(target):
+			if target == String(rec.module_id):
 				continue
-			var msg: String = "unlock condition targets \"%s\" which is not loaded; treated as satisfied" % ref["id"]
 			var det: Dictionary = {"id": ref["id"], "module_id": target, "set_mode": opts.set_mode}
+			var msg: String = ""
+			if not present.has(target):
+				msg = "unlock condition targets \"%s\" which is not loaded; treated as satisfied" % ref["id"]
+				det["reason"] = "not_loaded"
+			else:
+				var why: Dictionary = _target_problem(present[target], ref)
+				if why.is_empty():
+					continue
+				det.merge(why)
+				if why["reason"] == "not_defined":
+					msg = "unlock condition targets \"%s\" which is not defined in module \"%s\"; it can never be met" % [
+							ref["id"], target]
+				else:
+					msg = "unlock condition on \"%s\" needs %d but module \"%s\" allows at most %d; it can never be met" % [
+							ref["id"], why["needed"], target, why["limit"]]
 			var issue: ModuleIssue = ModuleIssue.error(&"REF_UNLOCK_TARGET_MISSING", ref["file"], ref["json_path"], msg, det) \
 					if as_error else ModuleIssue.warning(&"REF_UNLOCK_TARGET_MISSING", ref["file"], ref["json_path"], msg, det)
 			issue.phase = opts.issue_phase()
@@ -126,6 +147,37 @@ func validate_set(records: Array[ModuleRecord], options: ValidationOptions) -> v
 			if as_error:
 				rec.state = ModuleRecord.State.QUARANTINED
 		rec.sort_issues()
+
+
+## 있는 다른 모듈(target — 오류 없는 기록)에서 조건 하나가 영영 충족될 수 없는가 → {} = 문제없음 |
+## {reason: "not_defined"} | {reason: "out_of_range", needed, limit}. 조건 꼴 오류는 그 모듈 검증(check_unlock_spec)이 이미 냈다.
+static func _target_problem(target: ModuleRecord, ref: Dictionary) -> Dictionary:
+	var key: String = ref["key"]
+	var cond: Dictionary = ref["cond"]
+	var t: String = str(cond.get("type", ""))
+	var stages: int = target.manifest.stage_list.size()
+	match key:
+		"stage_id":
+			if not target.manifest.stage_list.has(StringName(String(ref["id"]))):
+				return {"reason": "not_defined", "kind": "stage"}
+			if t == "stage_stars_at_least":
+				return _over(cond, "stars", SaveData.BEST_STARS_MAX)
+		"mission_id":
+			if target.world.find_mission(StringName(String(ref["id"]))) == null:
+				return {"reason": "not_defined", "kind": "mission"}
+		"world_id":
+			if t == "world_stars_at_least":
+				return _over(cond, "stars", stages * SaveData.BEST_STARS_MAX)
+			if t == "stages_completed_in_world":
+				return _over(cond, "count", stages)
+	return {}
+
+
+static func _over(cond: Dictionary, param: String, limit: int) -> Dictionary:
+	var v: Variant = cond.get(param, null)
+	if not Ids.is_json_int(v) or Ids.to_json_int(v) <= limit:
+		return {}
+	return {"reason": "out_of_range", "param": param, "needed": Ids.to_json_int(v), "limit": limit}
 
 
 # ------------------------------------------------------------------------------------------------
@@ -478,7 +530,7 @@ func _core_key(run: _Run, file: String, json_path: String, key: String) -> void:
 		run.add(&"error", &"REF_UNKNOWN_CORE_ASSET_KEY", file, json_path, "unknown Core asset key \"%s\"" % key, {"key": key})
 
 
-## 모듈 안 NsId 참조(REF_UNKNOWN_ID): 미션 npc_id·stage_ids, 스테이지 mission_id
+## 모듈 안 NsId 참조(REF_UNKNOWN_ID): 미션 npc_id·stage_ids, 스테이지 mission_id·solve_together.npc_id(P5)
 func _check_world_refs(run: _Run, manifest: ModuleManifest, world: WorldDefinition, stages: Dictionary) -> void:
 	var wf: String = manifest.world_file
 	for i: int in range(world.missions.size()):
@@ -498,10 +550,15 @@ func _check_world_refs(run: _Run, manifest: ModuleManifest, world: WorldDefiniti
 		if st.mission_id != &"" and world.find_mission(st.mission_id) == null:
 			run.add(&"error", &"REF_UNKNOWN_ID", ModuleManifest.stage_file_of(sid2), "$.mission_id",
 					"mission \"%s\" is not defined in this module" % st.mission_id, {"kind": "mission", "id": String(st.mission_id)})
+		# (P5-V) 함께 풀기 NPC(DATA_MODEL §7.8 SolveTogether) = 이 모듈 world.json npcs[] — 다른 모듈 NPC도 REF_UNKNOWN_ID(꼴 오류는 G2가 냈다)
+		var helper: StringName = st.solve_together_npc()
+		if helper != &"" and world.find_npc(helper) == null:
+			run.add(&"error", &"REF_UNKNOWN_ID", ModuleManifest.stage_file_of(sid2), "$.solve_together.npc_id",
+					"npc \"%s\" is not defined in this module" % helper, {"kind": "npc", "id": String(helper)})
 
 
 ## 잠금 해제 조건·학습 목표·보상 items의 NsId 참조(MODULE_SYSTEM §3.4.4, DATA_MODEL §8.4·§7.3·§7.10·§2.3 — 검토 A-08):
-##   · 잠금 조건(world·미션·허브 state_props visible_when·스테이지 unlock)의 **자기 모듈** stage_id·mission_id = 정의돼 있어야 한다
+##   · 잠금 조건(world·미션·허브 state_props visible_when·hidden_when(P5)·스테이지 unlock)의 **자기 모듈** stage_id·mission_id = 정의돼 있어야 한다
 ##     (REF_UNKNOWN_ID). 다른 모듈 대상은 "충족 간주" 규칙(§5.5)이라 의존 선언도 존재 대조도 하지 않는다(REF_UNLOCK_TARGET_MISSING은 세트·런타임).
 ##   · 스테이지 learning.objectives = 이 모듈 world.json learning_objectives 안(§7.3 — 다른 모듈 것도 REF_UNKNOWN_ID).
 ##   · 보상 items(꾸미기 NsId): 자기 모듈 것 = world.json cosmetics 안(REF_UNKNOWN_ID), 다른 모듈 것 = 그 모듈을 dependencies에 선언
@@ -521,8 +578,11 @@ func _check_condition_and_reward_refs(run: _Run, manifest: ModuleManifest, world
 		_reward_item_refs(run, manifest, world, wr, wf, "$.missions[%d].rewards" % i, m.rewards)
 	for i: int in range(world.state_props.size()):
 		var prop: Variant = world.state_props[i]
-		if typeof(prop) == TYPE_DICTIONARY and typeof((prop as Dictionary).get("visible_when", null)) == TYPE_DICTIONARY:
-			_unlock_refs(run, manifest, world, wf, "$.hub.state_props[%d].visible_when" % i, (prop as Dictionary)["visible_when"])
+		if typeof(prop) != TYPE_DICTIONARY:
+			continue
+		for cond_key: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when = visible_when과 같은 대상 참조 검사(MODULE_SYSTEM §3.4 P5 표)
+			if typeof((prop as Dictionary).get(cond_key, null)) == TYPE_DICTIONARY:
+				_unlock_refs(run, manifest, world, wf, "$.hub.state_props[%d].%s" % [i, cond_key], (prop as Dictionary)[cond_key])
 	run.add_schema(wi, wf)
 	var objectives: Dictionary = {}
 	for o: LearningObjective in world.learning_objectives:
@@ -1457,8 +1517,11 @@ static func _unlock_targets(rec: ModuleRecord) -> Array[Dictionary]:
 		_spec_targets(out, own, rec.world.missions[i].unlock, wf, "$.missions[%d].unlock" % i)
 	for i2: int in range(rec.world.state_props.size()):
 		var prop: Variant = rec.world.state_props[i2]
-		if typeof(prop) == TYPE_DICTIONARY and typeof((prop as Dictionary).get("visible_when", null)) == TYPE_DICTIONARY:
-			_spec_targets(out, own, (prop as Dictionary)["visible_when"], wf, "$.hub.state_props[%d].visible_when" % i2)
+		if typeof(prop) != TYPE_DICTIONARY:
+			continue
+		for cond_key: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when도 같은 잠금 조건(DATA_MODEL §8.2.2 v0.7.11)
+			if typeof((prop as Dictionary).get(cond_key, null)) == TYPE_DICTIONARY:
+				_spec_targets(out, own, (prop as Dictionary)[cond_key], wf, "$.hub.state_props[%d].%s" % [i2, cond_key])
 	for kind: String in ["cosmetics", "achievements"]:
 		var defs: Array[Dictionary] = rec.world.definitions_of(kind)
 		for i3: int in range(defs.size()):
@@ -1486,7 +1549,7 @@ static func _spec_targets(out: Array[Dictionary], own: String, spec: Dictionary,
 			var target: String = String(v) if key == "world_id" else Ids.namespace_of(String(v))
 			if target.is_empty() or target == own:
 				continue
-			out.append({"module_id": target, "id": String(v), "file": file,
+			out.append({"module_id": target, "id": String(v), "file": file, "key": key, "cond": c,
 					"json_path": "%s.requires[%d].%s" % [at, i, key]})
 
 
