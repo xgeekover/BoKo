@@ -15,6 +15,12 @@
       "mode": "add",
       "module": "mystery_forest",
       "reason": "P5 단계 2 W3 신비의 숲섬 — Core 0.2.0(core-v0.2.0) 위 데이터만 (D-099)"
+    },
+    {
+      "merge": "c11c472964601d1bfd2eeab09ea382443bf8c3ad",
+      "mode": "add",
+      "module": "space_adventure",
+      "reason": "P5 단계 2 W4 별항구 — Core 0.2.0(core-v0.2.0) 위 데이터만 (D-099)"
     }
   ]
 }
