@@ -73,6 +73,7 @@ def analyze(run_dir, exit_code=None):
     shots = [e for e in events if e.get("type") == "shot"]
     judged = [s for s in shots if s.get("judged")]
     faults = [e for e in events if e.get("type") == "fault"]
+    marks = [e for e in events if e.get("type") == "mark"]
     fault = meta.get("fault") or (faults[0].get("fault") if faults else "") or ""
     counts = {"crash": 1 if crashed else 0, "log_error": len(boko_err) + len(script_err), "stuck": len(by["stuck"]),
               "not_found": len(by["not_found"]), "blank": len(by["blank"]), "mismatch": len(by["mismatch"]), "ux": len(by["ux"])}
@@ -89,6 +90,7 @@ def analyze(run_dir, exit_code=None):
                "steps": {"done": steps_done, "total": steps_total, "complete": complete},
                "screens": sorted({s.get("screen") for s in shots if s.get("screen")}), "picture": picture,
                "ux_judged": meta.get("ux_judged"), "ux_controls": meta.get("ux_controls"),
+               "marks": [{"step": m.get("step"), "mark": m.get("mark")} for m in marks],
                "pictures": [{"screen": s.get("screen"), "file": s.get("file"), "lum_range": s.get("lum_range")} for s in judged],
                "findings": findings, "boko_error_lines": boko_err[:20], "script_error_lines": script_err[:20],
                "fault": fault or None, "fault_caught": caught, "verdict": "PASS" if passed else "FAIL",
@@ -108,6 +110,7 @@ def analyze(run_dir, exit_code=None):
              "| ⑦ 화면 규칙 | %d | 잰 상태 %s · 누를 것 %s%s |" % (counts["ux"], summary["ux_judged"], summary["ux_controls"],
                                                        "".join(" · %s" % f.get("problem") for f in by["ux"][:5])), "",
              "- 걸음: %s / %s · 화면: %s" % (steps_done, steps_total, ", ".join(summary["screens"]) or "—"),
+             "- 대본 표시(mark — 판정 아님): %d%s" % (len(marks), "".join("\n  - `%s` %s" % (m.get("step"), m.get("mark")) for m in marks[:20])),
              "- 판정: **%s**%s" % (summary["verdict"], (" · 고장 `%s` → %s" % (fault, "잡힘" if caught else "**못 잡음**")) if fault else ""),
              "- %s" % summary["human_pending"], ""]
     with open(os.path.join(run_dir, "summary.md"), "w", encoding="utf-8") as f:

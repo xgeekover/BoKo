@@ -25,7 +25,8 @@ const DIALOGUE_PRESSES: int = 10      # 대사 한 줄 = 「다음」 두 번(�
 const HEAD_AT: Array = [10, 20]       # 블록 머리 누를 자리(왼쪽 여백 — 칩·식 칸을 피한다)
 const ROOT_LIST: Dictionary = {"main": "List_main", "functions": "List_functions"}
 const ROOT_SPEC: Dictionary = {"main": "prog:main", "functions": "prog:functions"}
-const STATEMENT_KINDS: Array[String] = ["statements"]
+## (Queen 확인 — 메모 Core 결함 CD-2) 숫자 칩 자리에 식을 넣는 길은 끌기뿐(누르기 ED-CUR3 = 빈 ◇만 · 칩 말풍선·Enter = 숫자 ±뿐) — 그 걸음 표시
+const DRAG_ONLY_MARK: String = "drag_only: expression into a number chip — no tap/keyboard path (Core defect CD-2)"
 
 
 # ================================================================================================ 데이터 읽기
@@ -66,7 +67,7 @@ static func short_id(full_id: String) -> String:
 
 
 static func stage_data(w: Dictionary, stage_id: String) -> Dictionary:
-	return read_json(String(w["dir"]).path_join("stages/%s.json" % short_id(stage_id)))
+	return Progress.stage_of(w, stage_id)
 
 
 ## ★3 성공 기준 해답의 프로그램(없으면 빈 사전)
@@ -88,11 +89,7 @@ static func reference_expect(d: Dictionary) -> Dictionary:
 
 
 static func world_stage_ids(w: Dictionary) -> Array[String]:
-	var out: Array[String] = []
-	for m: Variant in ((w["world"] as Dictionary).get("missions", []) as Array):
-		for s: Variant in ((m as Dictionary).get("stage_ids", []) as Array):
-			out.append(String(s))
-	return out
+	return Progress.ids_of(w)
 
 
 # ================================================================================================ 진행 흉내(해금 · 완료 — 대본이 기대할 화면을 정한다)
@@ -106,6 +103,22 @@ class Progress:
 	var seen: Dictionary = {}           # 팔레트에서 본 블록(새 블록 카드 예측 — ui_state.seen_blocks)
 	var tips: Dictionary = {}           # 본 튜토리얼(seen_tips "tutorial:<stage_id>")
 
+	## (안쪽 클래스는 바깥 static 함수를 부르지 못한다 — 바깥 stage_data·world_stage_ids가 이것을 부른다)
+	static func stage_of(w: Dictionary, stage_id: String) -> Dictionary:
+		var sid: String = stage_id.get_slice(".", 1) if stage_id.contains(".") else stage_id
+		var path: String = String(w["dir"]).path_join("stages/%s.json" % sid)
+		if not FileAccess.file_exists(path):
+			return {}
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		return v as Dictionary if v is Dictionary else {}
+
+	static func ids_of(w: Dictionary) -> Array[String]:
+		var out: Array[String] = []
+		for m: Variant in ((w["world"] as Dictionary).get("missions", []) as Array):
+			for s: Variant in ((m as Dictionary).get("stage_ids", []) as Array):
+				out.append(String(s))
+		return out
+
 	func _init(p_ws: Array[Dictionary], worlds_before: int) -> void:
 		ws = p_ws
 		for i: int in range(mini(worlds_before, ws.size())):
@@ -114,7 +127,7 @@ class Progress:
 				var md: Dictionary = m as Dictionary
 				for s: Variant in (md.get("stage_ids", []) as Array):
 					done[String(s)] = true
-					var d: Dictionary = stage_data(w, String(s))
+					var d: Dictionary = stage_of(w, String(s))
 					for b: Variant in ((d.get("palette", {}) as Dictionary).get("blocks", []) as Array):
 						seen[String(b)] = true
 					if d.get("tutorial", null) is Array and not (d["tutorial"] as Array).is_empty():
@@ -158,7 +171,7 @@ class Progress:
 		if worlds_done.has(wid):
 			return false
 		var c: Dictionary = (w["world"] as Dictionary).get("completion", {}) as Dictionary
-		var ids: Array[String] = world_stage_ids(w)
+		var ids: Array[String] = ids_of(w)
 		var n: int = 0
 		for s: String in ids:
 			n += 1 if done.has(s) else 0
@@ -692,7 +705,7 @@ class Builder:
 		var child: String = at + "/Head/Socket_input_" + nm + "/*"
 		counts[root] = int(counts[root]) + 1 + fill.size()
 		area({"id": next_id("%s_into_%s" % [rbid, nm]), "do": "drag", "target": tile_of(v), "to": at + "/Head/Chip_" + nm, "align": "ghost",
-			"expect": expect_at(root, child, rbid), "timeout_s": 10.0})
+			"expect": expect_at(root, child, rbid), "timeout_s": 10.0, "mark": DRAG_ONLY_MARK})
 		expr_body(root, child, v, _state_of(fill), -1)
 
 	## 식 칸 채우기(앞순서): 빈 칸 = 타일 누르기(커서가 그 칸 — ED-CUR2·4) · 미리 채운 value_number = 같으면 칩만, 다르면 그 칸에 끌어 놓기(바꿔 끼우기)

@@ -18,7 +18,9 @@ extends RefCounted
 ##      `get_last_grant()` 값의 번역 문장, 0이면 카드 없음). 맞지 않으면 `mismatch` 결과
 ##   ⑦ 화면 규칙(`ux` — P5-D): 대본의 `ux` 걸음(실제 데이터로 연 화면 상태 — 퍼즐 해답을 다 만든 뒤 · 보상 · 스테이지 목록 · 힌트 마지막 단계 ·
 ##      끝 화면 · 월드맵)에서 맨 위 화면을 ui_check.gd 판정 몸통으로 잰다: UX-A01 히트 영역 ≥ 64(보조 48) · 주 행동 크기 · 넘겨 볼 수 없는 영역에
-##      다 가려진 누를 것 · UX-A02 간격 ≥ 12·겹침 0(예외 표 없음 — 화면 시험 test_screen_hit_areas와 같은 규칙·같은 빈 예외 표)
+##      다 가려진 누를 것 · UX-A02 간격 ≥ 12·겹침 0(예외 표 없음 — 화면 시험 test_screen_hit_areas와 같은 빈 예외 표). 단 크기는 **넘겨 보는 영역
+##      (ScrollContainer) 가장자리에 걸린 조각을 전체 사각형으로** 잰다(play_rect — 대본이 휠로 넘긴 임의 위치라 조각이 생긴다, 넘기면 다 보인다:
+##      메모 N-D03). 그 밖 자르는 조상은 CR-F4(보이는 부분) 그대로
 ## **P5-D 걸음 · 대상**(p4_worlds.gd — 월드 데이터 대본): 대상 "prog:<main|functions>/#<n>/List_<칸>/#<n>/Head/Chip_<입력>…" = 프로그램 영역의
 ##   그 자리 블록(`#n` = 그 목록의 n번째 블록 · `*` = 식 칸 안 블록 — 화면에 보이는 차례, prog_target) · 기대 {"block": {"at", "id"}}(그 자리 블록
 ##   종류) · 걸음 set_value(칩 글을 읽고 → 말풍선 ±1·±10 → 닫기 → 칩에 그려진 값 확인) · drag "align": "ghost"(끄는 유령 가운데를 놓을 칸 가운데에
@@ -90,6 +92,8 @@ func run_plan(steps: Array) -> bool:
 		var step: Dictionary = s
 		var sid: String = String(step.get("id", "step%d" % steps_done))
 		rec.event({"type": "step", "id": sid, "do": String(step.get("do", ""))})
+		if step.has("mark"):                     # (P5-D) 대본이 남기는 표시(예: 끌기 말고 길이 없는 걸음 — 메모 CD-2)
+			rec.event({"type": "mark", "step": sid, "mark": String(step["mark"])})
 		if fault != "" and _fault_here(step):
 			await _inject_before(step)
 		var ok: bool = await _do(step)
@@ -268,10 +272,13 @@ func reveal(spec: String, at: Array = []) -> Control:
 	var turns: int = 0
 	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:
 		var sc: ScrollContainer = scroll_owner(c)
-		var dir: int = scroll_need(sc, c, at)
-		if dir == 0:
+		var dir: Vector2i = scroll_need_xy(sc, c, at)
+		if dir == Vector2i.ZERO:
 			break
-		await wheel(sc, dir)
+		if dir.y != 0:
+			await wheel(sc, dir.y)
+		else:
+			await wheel_x(sc, dir.x)
 		turns += 1
 		c = find_target(spec)
 	if turns > 0:
@@ -294,10 +301,13 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 	var turns: int = 0
 	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:   # 넘겨 보는 영역 밖이면 휠로 보이게(사람처럼) — 매번 다시 찾는다
 		var sc: ScrollContainer = scroll_owner(c)
-		var dir: int = scroll_need(sc, c, at)
-		if dir == 0:
+		var dir: Vector2i = scroll_need_xy(sc, c, at)
+		if dir == Vector2i.ZERO:
 			break
-		await wheel(sc, dir)
+		if dir.y != 0:
+			await wheel(sc, dir.y)
+		else:
+			await wheel_x(sc, dir.x)
 		turns += 1
 		c = find_target(spec)
 	if turns > 0:
@@ -317,7 +327,9 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 			var osc: ScrollContainer = scroll_owner(c)
 			if osc != null:
 				info["scroll"] = {"name": String(osc.name), "rect": str(Rect2(osc.get_global_transform_with_canvas().origin, osc.size)),
-					"v": osc.scroll_vertical, "max": osc.get_v_scroll_bar().max_value, "page": osc.get_v_scroll_bar().page}
+					"v": osc.scroll_vertical, "max": osc.get_v_scroll_bar().max_value, "page": osc.get_v_scroll_bar().page,
+					"h": osc.scroll_horizontal, "h_max": osc.get_h_scroll_bar().max_value, "h_page": osc.get_h_scroll_bar().page,
+					"h_mode": osc.horizontal_scroll_mode}
 		_finding("not_found", step_id, info)
 		return null
 	return c
@@ -326,7 +338,7 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 ## 사람처럼 넘겨 보기(P4-I2 — w1_full): 대상이 넘겨 보는 영역(ScrollContainer) 안에 있고 누를 자리가 그 영역의 보이는 사각형 밖이면
 ## 그 영역 위에서 마우스 휠을 굴린다(Viewport.push_input) — Compact 팔레트의 아래쪽 타일·긴 프로그램의 마지막 블록. 굴린 뒤 대상은 다시 찾는다
 ## (목록이 다시 만들어질 수 있다)
-const REVEAL_MAX_TURNS: int = 30
+const REVEAL_MAX_TURNS: int = 80               # (P5-D) W4 팔레트 30타일 — 넘김 길이 약 2,700 px(휠 한 번 ≈ 70 px)
 
 
 static func scroll_owner(c: Control) -> ScrollContainer:
@@ -340,14 +352,34 @@ static func scroll_owner(c: Control) -> ScrollContainer:
 
 ## 0 = 이미 보임(또는 넘겨 보는 영역 밖) · 1 = 아래로 · -1 = 위로
 static func scroll_need(sc: ScrollContainer, c: Control, at: Array) -> int:
+	return scroll_need_xy(sc, c, at).y if scroll_need_xy(sc, c, at).y != 0 else 0
+
+
+## (P5-D) 세로 먼저, 세로가 맞으면 가로(Compact 프로그램 영역 400 px — 변수 블록 머리·깊은 중첩이 옆으로 넘친다): (dx, dy) ∈ {-1, 0, 1}²
+static func scroll_need_xy(sc: ScrollContainer, c: Control, at: Array) -> Vector2i:
 	if sc == null:
-		return 0
-	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+		return Vector2i.ZERO
+	var view := _scroll_view(sc)
 	var p: Vector2 = press_point(c, at)
-	var r := Rect2(c.get_global_transform_with_canvas().origin, c.size)
-	if view.grow(-2.0).has_point(p) and view.grow(1.0).encloses(Rect2(r.position.x, p.y - 8.0, r.size.x, 16.0)):
-		return 0
-	return 1 if p.y > view.get_center().y else -1
+	var inner: Rect2 = view.grow(-8.0)
+	if p.y < inner.position.y or p.y > inner.end.y:
+		return Vector2i(0, 1 if p.y > view.get_center().y else -1)
+	if (p.x < inner.position.x or p.x > inner.end.x) and sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		return Vector2i(1 if p.x > view.get_center().x else -1, 0)
+	return Vector2i.ZERO
+
+
+## 넘겨 보는 영역의 보이는 사각형(스크롤 막대 띠를 뺀 곳)
+static func _scroll_view(sc: ScrollContainer) -> Rect2:
+	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+	# (P5-D) 보이는 영역 = 스크롤 막대 띠를 뺀 곳(누를 자리가 가로 막대 밑이면 막대를 누르게 된다 — W3 깊은 중첩에서 가로 막대가 생김)
+	var hb: HScrollBar = sc.get_h_scroll_bar()
+	if hb != null and hb.is_visible_in_tree():
+		view.size.y = maxf(0.0, view.size.y - hb.size.y)
+	var vb: VScrollBar = sc.get_v_scroll_bar()
+	if vb != null and vb.is_visible_in_tree():
+		view.size.x = maxf(0.0, view.size.x - vb.size.x)
+	return view
 
 
 ## 휠은 세로 막대 위에서 굴린다(막대가 없으면 영역 오른쪽 끝) — 블록의 숫자 칩 위에서 굴리면 숫자가 바뀐다(편집기 설계 — 칩 휠 = 값 ±1)
@@ -365,6 +397,29 @@ func wheel(sc: ScrollContainer, dir: int) -> void:
 		ev.factor = 1.0
 		ev.position = at_v
 		ev.global_position = at_v
+		_push(ev)
+	await frames(2)
+
+
+## (P5-D) 가로로 넘기기 — 가로 막대 위에서 휠(막대는 휠 ↓·↑로 제 값을 옮긴다 — 영역 위 가로 휠은 막대가 받지 않았다: 실측). 막대가 없으면 영역 아래 끝에서 가로 휠
+func wheel_x(sc: ScrollContainer, dir: int) -> void:
+	var bar: HScrollBar = sc.get_h_scroll_bar()
+	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+	var at_h: Vector2 = Vector2(view.get_center().x, view.end.y - 6.0)
+	var on_bar: bool = bar != null and bar.is_visible_in_tree() and bar.size.y > 0.0
+	if on_bar:
+		at_h = Rect2(bar.get_global_transform_with_canvas().origin, bar.size).get_center()
+	move_to(at_h)
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		if on_bar:
+			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN if dir > 0 else MOUSE_BUTTON_WHEEL_UP
+		else:
+			ev.button_index = MOUSE_BUTTON_WHEEL_RIGHT if dir > 0 else MOUSE_BUTTON_WHEEL_LEFT
+		ev.pressed = pressed
+		ev.factor = 1.0
+		ev.position = at_h
+		ev.global_position = at_h
 		_push(ev)
 	await frames(2)
 
@@ -784,7 +839,7 @@ func ux_judge(state_name: String, step_id: String) -> void:
 	var where: String = "%s:%s" % [screen_key(), state_name]
 	var controls: Array[Control] = UiCheck.hit_controls(root)
 	var problems: PackedStringArray = PackedStringArray()
-	problems.append_array(UiCheck.min_size_problems(controls, root, where, {}))
+	problems.append_array(play_size_problems(controls, root, where))
 	problems.append_array(UiCheck.clipped_away_problems(root, where, {}))
 	problems.append_array(UiCheck.spacing_problems(controls, root, where, {}))
 	ux_judged += 1
@@ -795,6 +850,37 @@ func ux_judge(state_name: String, step_id: String) -> void:
 		_finding("ux", step_id, {"state": state_name, "problem": problems[i]})
 	if problems.size() > UX_MAX_LINES:
 		_finding("ux", step_id, {"state": state_name, "problem": "… %d more" % (problems.size() - UX_MAX_LINES)})
+
+
+## ⑦ 크기(UX-A01 — UiCheck.min_size_problems와 같은 수치·문장, 사각형만 play_rect)
+static func play_size_problems(controls: Array[Control], root: Node, where: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c: Control in controls:
+		var s: Vector2 = play_rect(c, root).size
+		var need: float = UiCheck.AUX_HIT_MIN if c.is_in_group(UiCheck.AUX_GROUP) else UiCheck.HIT_MIN
+		var label: String = UiCheck.label_of(c, root)
+		if s.x + UiCheck.EPS < need or s.y + UiCheck.EPS < need:
+			out.append("%s: %s hit area %.1fx%.1f < %dx%d" % [where, label, s.x, s.y, int(need), int(need)])
+		if UiCheck.is_primary(c) and (s.y + UiCheck.EPS < UiCheck.PRIMARY_MIN_H or s.x + UiCheck.EPS < UiCheck.PRIMARY_MIN_W):
+			out.append("%s: %s primary action %.1fx%.1f < %dx%d (UX-R08)" % [where, label, s.x, s.y, int(UiCheck.PRIMARY_MIN_W),
+					int(UiCheck.PRIMARY_MIN_H)])
+	return out
+
+
+## 잴 사각형: 가장 가까운 넘길 수 있는 ScrollContainer 안이면 그 사이의 자르는 조상만 겹친다(스크롤 가장자리 조각 = 전체), 아니면 CR-F4 보이는 사각형
+static func play_rect(c: Control, root: Node) -> Rect2:
+	var r: Rect2 = c.get_global_rect()
+	var stop: Node = root.get_parent() if root != null else null
+	var n: Node = c.get_parent()
+	while n != null and n != stop:
+		if n is ScrollContainer:
+			var sc: ScrollContainer = n
+			if sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+				return r
+		if n is Control and (n as Control).clip_contents:
+			r = r.intersection((n as Control).get_global_rect())
+		n = n.get_parent()
+	return r
 
 
 # ================================================================================================ 허브 걷기(P4-I2 — w1_full)
