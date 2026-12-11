@@ -3,12 +3,12 @@ extends GdUnitTestSuite
 ## 조립 = 제품 CompositionRoot(TestServices) — GameManager·StageManager·StageOutcomeService·ProgressionService·MissionService·WorldManager·
 ##   SaveManager·ModuleService·실제 blocks.json·mechanics.json·rewards.json·xp_levels.json(CoreDataLoader) 모두 실물. 실행 = 세션 컨트롤러 +
 ##   제품 InstantPresenter(headless 제품 경로 — TEST_PLAN §1.4 (가)), 연출을 붙잡아야 하는 행(IT-SM-06·09·11 ②)만 RecordingPresenter 대역.
-## 모듈 = **실제 W1**(`res://modules` — adventure_island, ResModuleSource) + 견본 W2(`tests/fixtures/modules/p4_w2` — sample_w2(P5-T, 실제 robo_factory가 있으면 그것), IT-SM-08의
-##   해금 대상 · PHASE4_PLAN 부록 B-2 P4 변형). 프로그램 = 그 스테이지 JSON의 **기준 해답**(★3 `par` · ★2 · 실패 예시 — 데이터가 정한 것, 편집 연산으로 넣음).
+## 모듈 = **실제 모듈**(`res://modules` — 출시 4개, ResModuleSource — P5-I 원형: IT-SM-08의 해금 대상 = 실제 robo_factory, 사슬 다음 칸 = 실제 W3·W4).
+##   프로그램 = 그 스테이지 JSON의 **기준 해답**(★3 `par` · ★2 · 실패 예시 — 데이터가 정한 것, 편집 연산으로 넣음).
 ##   (P4-FT — Queen D-086 · 반박 검토 RA-07: 전에는 W1 대역(p4_world_fixture — 보드 한 줄 `...G`)으로 돌았다. 대역과 실제 W1의 미션 표·보상 값은
 ##   같았지만(R-α 대조 어긋남 0) 값이 갈라지면 시험이 못 잡으므로 실제 W1로 바꿨다.)
-## 대역(Mock): InMemorySaveStorage · FakeClock · FakePlatform · FakeTranslation · FakeAssetLoader · MemoryLogSink · RecordingPresenter ·
-##   견본 W2. SceneManager 자리에서 이 suite가 GameManager.on_route_finished(route)를 바로 부른다(공개 API — tests/integration/save/flow_support.gd와
+## 대역(Mock): InMemorySaveStorage · FakeClock · FakePlatform · FakeTranslation · FakeAssetLoader · MemoryLogSink · RecordingPresenter.
+##   SceneManager 자리에서 이 suite가 GameManager.on_route_finished(route)를 바로 부른다(공개 API — tests/integration/save/flow_support.gd와
 ##   같은 방식).
 
 const Fixture := preload("res://tests/support/p4_world_fixture.gd")
@@ -354,10 +354,14 @@ func test_replay_completed_mission_no_regression() -> void:
 	assert_str(String(_s.missions.mission_state(M01))).is_equal("completed")
 
 
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 원형 입력 = 실제 robo_factory world.json, 지금은 견본 sample_w2(실제 W2가 들어오면 저절로 원형 — P5-T. world.json 해금 =
-## GAME_DESIGN §7.1 그대로 `stage_completed adventure_island.s10` — 조건은 견본 데이터에서 읽는다, 도전 s12 불필요).
+## (P5-I 원형 — VR-4) 원형 입력 = **실제 robo_factory world.json** 해금(GAME_DESIGN §7.1 `stage_completed adventure_island.s10` — 기대 조건은 그 모듈
+## 데이터에서 읽는다, 도전 s12 불필요). 더해 사슬의 다음 칸: W1 s10 성공 뒤에도 W2·W3 스테이지를 문지기로 둔 월드(W3·W4)는 locked 그대로이고
+## 그 미충족 조건 = 각 world.json 해금 조건(간주 없음 — 앞 월드가 등록돼 있다)
 ## @test-id IT-SM-08
 func test_world_unlock_follows_data() -> void:
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
+	var w2_unlock: Dictionary = _s.worlds.get_world(StringName(W2)).world.unlock
+	assert_array(w2_unlock.get("requires", []) as Array).has_size(1)
 	var w1_to_s09: Array = []
 	for i: int in range(1, 10):
 		w1_to_s09.append("%s.s%02d" % [W1, i])
@@ -365,7 +369,8 @@ func test_world_unlock_follows_data() -> void:
 	var before: WorldCard = _s.world_manager.get_world_card(StringName(W2))
 	assert_str(String(before.state)).is_equal("locked")
 	assert_int(before.unlock.unmet.size()).is_equal(1)
-	assert_dict(before.unlock.unmet[0].to_dict()).is_equal({"type": "stage_completed", "stage_id": String(S10)})
+	assert_dict(before.unlock.unmet[0].to_dict()).is_equal((w2_unlock["requires"] as Array)[0] as Dictionary)   # 실제 W2 데이터
+	assert_dict(before.unlock.unmet[0].to_dict()).is_equal({"type": "stage_completed", "stage_id": String(S10)})   # = GAME_DESIGN §7.1
 	assert_array(before.unlock.assumed).is_empty()                                        # W1이 등록돼 있어 간주 없음
 	assert_bool(_s.world_manager.check_enter(StringName(W2)).has_error_code(&"world_locked")).is_true()
 	_to_hub()
@@ -380,6 +385,24 @@ func test_world_unlock_follows_data() -> void:
 	assert_bool(_view().is_world_unlocked(StringName(W2))).is_true()                     # SV-4 기록
 	assert_bool(bool(_stored()["progress"]["worlds"][W2]["unlocked"])).is_true()          # 파일에도(stage_success 저장)
 	assert_str(String(_s.world_manager.get_world_card(&"adventure_island").state)).is_equal("open")   # s11·s12가 남아 월드 완료 아님
+	# 사슬의 다음 칸(W2·W3 스테이지를 문지기로 둔 월드) — 아직 locked, 미충족 = 그 world.json 해금 조건
+	var later: int = 0
+	for rw: RegisteredWorld in _s.worlds.list_worlds():
+		if rw.module_id == StringName(W1) or rw.module_id == StringName(W2):
+			continue
+		var reqs: Array = rw.world.unlock.get("requires", []) as Array
+		if reqs.is_empty():
+			continue
+		var card: WorldCard = _s.world_manager.get_world_card(rw.module_id)
+		assert_str(String(card.state)).override_failure_message("%s opened by W1 s10" % rw.module_id).is_equal("locked")
+		assert_array(card.unlock.assumed).is_empty()
+		var unmet: Array = []
+		for c: UnlockCondition in card.unlock.unmet:
+			unmet.append(c.to_dict())
+		assert_array(unmet).override_failure_message("%s unmet %s" % [rw.module_id, str(unmet)]).is_equal(reqs)
+		later += 1
+	print("IT_SM_08 w2=%s later_locked=%d" % [W2, later])
+	assert_int(later).is_greater_equal(TestModuleRoots.release_worlds().size() - 2)
 
 
 ## @test-id IT-SM-09

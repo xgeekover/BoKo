@@ -259,10 +259,12 @@ func test_hub_puzzle_hub_cycles() -> void:
 
 
 ## @test-id LK-T04
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2: A·B = 실제 W1 ↔ 견본 sample_w2 — 실제 robo_factory가 들어오면 저절로 원형(P5-T)). A → B(월드맵 경유 T5·T6): A 범위(world:adventure_island)에
-## 있던 경로 전부 ResourceLoader.has_cached false · A 범위 목록 비움(PERF-008, SC-4) · B 범위는 B 경로만
+## (P5-I 원형 — VR-4) A·B = 실제 W1 ↔ **실제 W2**(res://modules/robo_factory — 해금 = 저장 견본 p4_w1_through_s10). A → B(월드맵 경유 T5·T6): A 범위
+## (world:adventure_island)에 있던 경로 전부 ResourceLoader.has_cached false · A 범위 목록 비움(PERF-008, SC-4) · B 범위는 B 경로만 — B 폴더 =
+## 레지스트리 root = `res://modules/<W2>/`(원형 단언 — 견본 루트 아님)
 func test_world_switch_releases_scope() -> void:
-	var p: P4Shell = await _p4([P4Shell.W1_ROOT, P4Shell.W2_ROOT], FileAccess.get_file_as_string(SAVE_S10))
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
+	var p: P4Shell = await _p4([P4Shell.W1_ROOT], FileAccess.get_file_as_string(SAVE_S10))
 	var a_scope: StringName = AssetLoaderPort.world_scope(P4Shell.W1)
 	var b_scope: StringName = AssetLoaderPort.world_scope(P4Shell.w2())
 	assert_bool(await p.enter_world(P4Shell.W1)).override_failure_message(str(p.transitions)).is_true()
@@ -275,9 +277,11 @@ func test_world_switch_releases_scope() -> void:
 	assert_array(Array(p.services().assets.list_scope(a_scope))).is_empty()
 	for path: String in a_paths:
 		assert_bool(ResourceLoader.has_cached(path)).override_failure_message("%s still cached after A → B" % path).is_false()
-	# (P5-T) B 모듈 폴더 = 레지스트리 root(견본 sample_w2 또는 실제 robo_factory — 상수 경로 접두 아님)
+	# B 모듈 폴더 = 레지스트리 root(상수 경로 접두 아님 — P5-T) = 실제 res://modules/<W2>/(원형 — P5-I)
 	var b_root: String = p.services().worlds.get_world(P4Shell.w2()).root.trim_suffix("/") + "/"
+	assert_str(b_root).is_equal(TestModuleRoots.REAL_ROOT.path_join(String(P4Shell.w2())) + "/")
 	var b_paths: PackedStringArray = p.services().assets.list_scope(b_scope)
+	print("LK_T04 a_paths=%d b_root=%s b_paths=%d" % [a_paths.size(), b_root, b_paths.size()])
 	assert_bool(b_paths.is_empty()).override_failure_message("B scope holds nothing").is_false()
 	for path: String in b_paths:
 		assert_bool(path.begins_with(b_root)).override_failure_message("%s not under %s" % [path, b_root]).is_true()
