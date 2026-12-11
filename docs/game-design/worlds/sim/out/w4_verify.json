@@ -1,0 +1,2846 @@
+{
+ "rows": [
+  {
+   "stage": "s01",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 8,
+    "commands_executed": 10
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 8,
+   "commands": 10,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    7,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s01",
+   "solution": "fail_no_walk",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 7,
+   "commands": 9,
+   "stars": 0,
+   "warnings": 2,
+   "final": [
+    6,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s02",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 15,
+    "commands_executed": 29
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 15,
+   "commands": 29,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    9,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s02",
+   "solution": "fail_last_port",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 14,
+   "commands": 24,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    9,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s03",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 12,
+    "commands_executed": 36
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 12,
+   "commands": 36,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    4,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s03",
+   "solution": "fail_turn_right",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 12,
+   "commands": 17,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    4,
+    7
+   ],
+   "match": true
+  },
+  {
+   "stage": "s04",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 13,
+    "commands_executed": 20
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 13,
+   "commands": 20,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    2,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s04",
+   "solution": "fail_plain_walk",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 13,
+   "commands": 19,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    2,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s05",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 5,
+    "commands_executed": 35
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 5,
+   "commands": 35,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    6,
+    8
+   ],
+   "match": true
+  },
+  {
+   "stage": "s05",
+   "solution": "fail_no_change",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 4,
+   "commands": 5,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    3,
+    3
+   ],
+   "match": true
+  },
+  {
+   "stage": "s06",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 8,
+    "commands_executed": 24
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 8,
+   "commands": 24,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    0,
+    5
+   ],
+   "match": true
+  },
+  {
+   "stage": "s06",
+   "solution": "fail_no_refuel",
+   "expect": {
+    "success": false,
+    "failure_code": "out_of_fuel"
+   },
+   "success": false,
+   "failure": "out_of_fuel",
+   "blocks": 7,
+   "commands": 4,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    5,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s06",
+   "solution": "fail_add_one",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 8,
+   "commands": 9,
+   "stars": 0,
+   "warnings": 1,
+   "final": [
+    6,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s07",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 8,
+    "commands_executed": 35
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 8,
+   "commands": 35,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    4,
+    2
+   ],
+   "match": true
+  },
+  {
+   "stage": "s07",
+   "solution": "fail_no_shrink",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 5,
+   "commands": 15,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    7,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s08",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 9,
+    "commands_executed": 16
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 9,
+   "commands": 16,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    10,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s08",
+   "solution": "less_than",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 9,
+    "commands_executed": 16
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 9,
+   "commands": 16,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    10,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s08",
+   "solution": "fail_no_count",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 8,
+   "commands": 18,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    11,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s09",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 12,
+    "commands_executed": 40
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 12,
+   "commands": 40,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    0,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s09",
+   "solution": "equal_eight",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 12,
+    "commands_executed": 40
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 12,
+   "commands": 40,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    0,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s09",
+   "solution": "with_function",
+   "expect": {
+    "success": true,
+    "stars": 2,
+    "blocks_used": 14,
+    "commands_executed": 40
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 14,
+   "commands": 40,
+   "stars": 2,
+   "warnings": 0,
+   "final": [
+    0,
+    0
+   ],
+   "match": true
+  },
+  {
+   "stage": "s09",
+   "solution": "fail_add_one",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 12,
+   "commands": 27,
+   "stars": 0,
+   "warnings": 1,
+   "final": [
+    5,
+    3
+   ],
+   "match": true
+  },
+  {
+   "stage": "s10",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 9,
+    "commands_executed": 16
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 9,
+   "commands": 16,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    1,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s10",
+   "solution": "fail_item_only",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 7,
+   "commands": 6,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    3,
+    4
+   ],
+   "match": true
+  },
+  {
+   "stage": "s10",
+   "solution": "fail_blocked_only",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 7,
+   "commands": 4,
+   "stars": 0,
+   "warnings": 1,
+   "final": [
+    1,
+    4
+   ],
+   "match": true
+  },
+  {
+   "stage": "s11",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 8,
+    "commands_executed": 17
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 8,
+   "commands": 17,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    11,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s11",
+   "solution": "not_guard",
+   "expect": {
+    "success": true,
+    "stars": 2,
+    "blocks_used": 10,
+    "commands_executed": 17
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 10,
+   "commands": 17,
+   "stars": 2,
+   "warnings": 0,
+   "final": [
+    11,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s11",
+   "solution": "fail_hand_always",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 4,
+   "commands": 22,
+   "stars": 0,
+   "warnings": 3,
+   "final": [
+    11,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s11",
+   "solution": "fail_short",
+   "expect": {
+    "success": false,
+    "failure_code": "goals_not_met"
+   },
+   "success": false,
+   "failure": "goals_not_met",
+   "blocks": 7,
+   "commands": 15,
+   "stars": 0,
+   "warnings": 0,
+   "final": [
+    10,
+    1
+   ],
+   "match": true
+  },
+  {
+   "stage": "s12",
+   "solution": "par",
+   "expect": {
+    "success": true,
+    "stars": 3,
+    "blocks_used": 16,
+    "commands_executed": 35
+   },
+   "success": true,
+   "failure": null,
+   "blocks": 16,
+   "commands": 35,
+   "stars": 3,
+   "warnings": 0,
+   "final": [
+    4,
+    2
+   ],
+   "match": true
+  },
+  {
+   "stage": "s12",
+   "solution": "fail_no_door",
+   "expect": {
+    "success": false,
+    "failure_code": "fell_void"
+   },
+   "success": false,
+   "failure": "fell_void",
+   "blocks": 14,
+   "commands": 16,
+   "stars": 0,
+   "warnings": 4,
+   "final": [
+    6,
+    1
+   ],
+   "match": true
+  }
+ ],
+ "checks": [
+  [
+   "s01",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "8x3"
+  ],
+  [
+   "s01",
+   "heights 0..4",
+   true,
+   "0..1"
+  ],
+  [
+   "s01",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s01",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['function_call']"
+  ],
+  [
+   "s01",
+   "2-new reason only where 2 new",
+   true,
+   "['function_call']"
+  ],
+  [
+   "s01",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "10 >= 8+2"
+  ],
+  [
+   "s01",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "reveal <= floor(par/2)",
+   true,
+   "1 <= 4"
+  ],
+  [
+   "s01",
+   "hint cell in board",
+   true,
+   "[1, 1]"
+  ],
+  [
+   "s01",
+   "hint cell in board",
+   true,
+   "[4, 1]"
+  ],
+  [
+   "s01",
+   "hint cell in board",
+   true,
+   "[6, 1]"
+  ],
+  [
+   "s01",
+   "hint block in palette",
+   true,
+   "function_call"
+  ],
+  [
+   "s01",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "program valid (fail_no_walk)",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s01",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s01",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s01",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s01",
+   "exhaustive (sensing family n<=6) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s02",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "10x3"
+  ],
+  [
+   "s02",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s02",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s02",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['function_define']"
+  ],
+  [
+   "s02",
+   "2-new reason only where 2 new",
+   true,
+   "['function_define']"
+  ],
+  [
+   "s02",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "17 >= 15+2"
+  ],
+  [
+   "s02",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 7"
+  ],
+  [
+   "s02",
+   "hint cell in board",
+   true,
+   "[1, 2]"
+  ],
+  [
+   "s02",
+   "hint cell in board",
+   true,
+   "[3, 2]"
+  ],
+  [
+   "s02",
+   "hint cell in board",
+   true,
+   "[4, 2]"
+  ],
+  [
+   "s02",
+   "hint cell in board",
+   true,
+   "[7, 2]"
+  ],
+  [
+   "s02",
+   "hint block in palette",
+   true,
+   "function_define"
+  ],
+  [
+   "s02",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "program valid (fail_last_port)",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s02",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s02",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s02",
+   "exhaustive (repeat family n<=5) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s02",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s02",
+   "exhaustive (sensing family n<=6) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "6x8"
+  ],
+  [
+   "s03",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s03",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "2-new reason only where 2 new",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "14 >= 12+2"
+  ],
+  [
+   "s03",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 6"
+  ],
+  [
+   "s03",
+   "hint cell in board",
+   true,
+   "[2, 7]"
+  ],
+  [
+   "s03",
+   "hint cell in board",
+   true,
+   "[4, 7]"
+  ],
+  [
+   "s03",
+   "hint cell in board",
+   true,
+   "[5, 4]"
+  ],
+  [
+   "s03",
+   "hint cell in board",
+   true,
+   "[5, 2]"
+  ],
+  [
+   "s03",
+   "hint cell in board",
+   true,
+   "[5, 0]"
+  ],
+  [
+   "s03",
+   "hint block in palette",
+   true,
+   "function_define"
+  ],
+  [
+   "s03",
+   "hint block in palette",
+   true,
+   "function_call"
+  ],
+  [
+   "s03",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "program valid (fail_turn_right)",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s03",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s03",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "probe fails or is invalid: 함수 없이 같은 묶음 둘",
+   true,
+   "None ['max_blocks 15 > 14']"
+  ],
+  [
+   "s03",
+   "probe fails or is invalid: 겹친 반복(같은 횟수로 묶기)",
+   true,
+   "goals_not_met []"
+  ],
+  [
+   "s03",
+   "probe fails or is invalid: 막히면 돌기 + 묶음",
+   true,
+   "fell_void ['block_not_in_palette if (n2)', 'block_not_in_palette sense_blocked (n3)']"
+  ],
+  [
+   "s03",
+   "exhaustive (repeat family n<=5) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s03",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "7x6"
+  ],
+  [
+   "s04",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s04",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "2-new reason only where 2 new",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "15 >= 13+2"
+  ],
+  [
+   "s04",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 6"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[1, 5]"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[2, 5]"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[4, 5]"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[5, 4]"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[5, 2]"
+  ],
+  [
+   "s04",
+   "hint cell in board",
+   true,
+   "[4, 1]"
+  ],
+  [
+   "s04",
+   "hint block in palette",
+   true,
+   "if"
+  ],
+  [
+   "s04",
+   "hint block in palette",
+   true,
+   "sense_item"
+  ],
+  [
+   "s04",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "program valid (fail_plain_walk)",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s04",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s04",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "probe fails or is invalid: 함수 없이 반복 셋",
+   true,
+   "None ['max_blocks 17 > 15']"
+  ],
+  [
+   "s04",
+   "probe fails or is invalid: 도착까지 줍고 막히면 왼쪽",
+   true,
+   "fell_void ['block_not_in_palette repeat_until (n1)', 'block_not_in_palette sense_blocked (n7)', 'block_not_in_palette sense_goal (n2)']"
+  ],
+  [
+   "s04",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s04",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s05",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "7x9"
+  ],
+  [
+   "s05",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s05",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s05",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['variable_change', 'value_variable']"
+  ],
+  [
+   "s05",
+   "2-new reason only where 2 new",
+   true,
+   "['variable_change', 'value_variable']"
+  ],
+  [
+   "s05",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "7 >= 5+2"
+  ],
+  [
+   "s05",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 2"
+  ],
+  [
+   "s05",
+   "hint cell in board",
+   true,
+   "[2, 3]"
+  ],
+  [
+   "s05",
+   "hint cell in board",
+   true,
+   "[4, 3]"
+  ],
+  [
+   "s05",
+   "hint cell in board",
+   true,
+   "[4, 6]"
+  ],
+  [
+   "s05",
+   "hint block in palette",
+   true,
+   "variable_change"
+  ],
+  [
+   "s05",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "program valid (fail_no_change)",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s05",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s05",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s05",
+   "exhaustive (repeat family n<=5) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s05",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s05",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s06",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "8x7"
+  ],
+  [
+   "s06",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s06",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s06",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['variable_set', 'op_add']"
+  ],
+  [
+   "s06",
+   "2-new reason only where 2 new",
+   true,
+   "['variable_set', 'op_add']"
+  ],
+  [
+   "s06",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "10 >= 8+2"
+  ],
+  [
+   "s06",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 4"
+  ],
+  [
+   "s06",
+   "hint cell in board",
+   true,
+   "[4, 1]"
+  ],
+  [
+   "s06",
+   "hint cell in board",
+   true,
+   "[4, 0]"
+  ],
+  [
+   "s06",
+   "hint cell in board",
+   true,
+   "[7, 0]"
+  ],
+  [
+   "s06",
+   "hint cell in board",
+   true,
+   "[7, 5]"
+  ],
+  [
+   "s06",
+   "hint block in palette",
+   true,
+   "variable_set"
+  ],
+  [
+   "s06",
+   "hint block in palette",
+   true,
+   "op_add"
+  ],
+  [
+   "s06",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "program valid (fail_no_refuel)",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "program valid (fail_add_one)",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s06",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s06",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s06",
+   "probe fails or is invalid: 연료 전지 없이 나선",
+   true,
+   "out_of_fuel []"
+  ],
+  [
+   "s06",
+   "probe fails or is invalid: 벽 따라가기 + 연료",
+   true,
+   "out_of_fuel ['block_not_in_palette repeat_until (n1)', 'block_not_in_palette if (n3)', 'block_not_in_palette sense_item (n4)', 'block_not_in_palette if_else (n6)', 'block_not_in_palette sense_blocked (n7)', 'block_not_in_palette sense_goal (n2)']"
+  ],
+  [
+   "s06",
+   "probe fails or is invalid: 전지 될 때까지 앞으로(전수 탐색이 찾은 반례 — 감지를 팔레트에서 뺌)",
+   true,
+   "None ['block_not_in_palette repeat_forever (n1)', 'block_not_in_palette repeat_until (n3)', 'block_not_in_palette sense_item (n4)']"
+  ],
+  [
+   "s06",
+   "exhaustive (repeat family n<=5) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s06",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s06",
+   "exhaustive (sensing family n<=8) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "9x7"
+  ],
+  [
+   "s07",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s07",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['op_subtract']"
+  ],
+  [
+   "s07",
+   "2-new reason only where 2 new",
+   true,
+   "['op_subtract']"
+  ],
+  [
+   "s07",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "10 >= 8+2"
+  ],
+  [
+   "s07",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "reveal <= floor(par/2)",
+   true,
+   "1 <= 4"
+  ],
+  [
+   "s07",
+   "hint cell in board",
+   true,
+   "[7, 6]"
+  ],
+  [
+   "s07",
+   "hint cell in board",
+   true,
+   "[7, 0]"
+  ],
+  [
+   "s07",
+   "hint block in palette",
+   true,
+   "op_subtract"
+  ],
+  [
+   "s07",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "program valid (fail_no_shrink)",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s07",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s07",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "exhaustive (repeat family n<=5) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s07",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s08",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "12x3"
+  ],
+  [
+   "s08",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s08",
+   "palette level <= L4 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s08",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['compare_equal', 'compare_less']"
+  ],
+  [
+   "s08",
+   "2-new reason only where 2 new",
+   true,
+   "['compare_equal', 'compare_less']"
+  ],
+  [
+   "s08",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "11 >= 9+2"
+  ],
+  [
+   "s08",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 4"
+  ],
+  [
+   "s08",
+   "hint cell in board",
+   true,
+   "[10, 1]"
+  ],
+  [
+   "s08",
+   "hint block in palette",
+   true,
+   "compare_equal"
+  ],
+  [
+   "s08",
+   "hint block in palette",
+   true,
+   "variable_change"
+  ],
+  [
+   "s08",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "program valid (less_than)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "program valid (fail_no_count)",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s08",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s08",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s08",
+   "probe fails or is invalid: 끝까지 가서 돌아 한 칸(전수 탐색이 찾은 반례 — 막혔나?를 뺌)",
+   true,
+   "None ['block_not_in_palette sense_blocked (n2)']"
+  ],
+  [
+   "s08",
+   "probe fails or is invalid: 별 조각 될 때까지 함수 여섯 번",
+   true,
+   "None ['max_blocks 12 > 11']"
+  ],
+  [
+   "s08",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s08",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s09",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "6x5"
+  ],
+  [
+   "s09",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s09",
+   "palette level <= L5 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s09",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['op_multiply', 'compare_greater']"
+  ],
+  [
+   "s09",
+   "2-new reason only where 2 new",
+   true,
+   "['op_multiply', 'compare_greater']"
+  ],
+  [
+   "s09",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "14 >= 12+2"
+  ],
+  [
+   "s09",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "reveal <= floor(par/2)",
+   true,
+   "3 <= 6"
+  ],
+  [
+   "s09",
+   "hint cell in board",
+   true,
+   "[5, 2]"
+  ],
+  [
+   "s09",
+   "hint cell in board",
+   true,
+   "[5, 0]"
+  ],
+  [
+   "s09",
+   "hint cell in board",
+   true,
+   "[1, 0]"
+  ],
+  [
+   "s09",
+   "hint block in palette",
+   true,
+   "op_multiply"
+  ],
+  [
+   "s09",
+   "hint block in palette",
+   true,
+   "compare_greater"
+  ],
+  [
+   "s09",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "program valid (equal_eight)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "program valid (with_function)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "program valid (fail_add_one)",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s09",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s09",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s09",
+   "probe fails or is invalid: 계속 반복(목표 다 이루면 끝)",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s09",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s09",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s10",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "6x5"
+  ],
+  [
+   "s10",
+   "heights 0..4",
+   true,
+   "0..3"
+  ],
+  [
+   "s10",
+   "palette level <= L5 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s10",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['logic_and']"
+  ],
+  [
+   "s10",
+   "2-new reason only where 2 new",
+   true,
+   "['logic_and']"
+  ],
+  [
+   "s10",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "11 >= 9+2"
+  ],
+  [
+   "s10",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 4"
+  ],
+  [
+   "s10",
+   "hint cell in board",
+   true,
+   "[5, 4]"
+  ],
+  [
+   "s10",
+   "hint cell in board",
+   true,
+   "[5, 1]"
+  ],
+  [
+   "s10",
+   "hint block in palette",
+   true,
+   "logic_and"
+  ],
+  [
+   "s10",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "program valid (fail_item_only)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "program valid (fail_blocked_only)",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s10",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s10",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s10",
+   "probe fails or is invalid: 겹친 만약(만약 안 만약)",
+   true,
+   "None ['block_limit if 2 > 1']"
+  ],
+  [
+   "s10",
+   "probe fails or is invalid: 아이템만",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s10",
+   "probe fails or is invalid: 되풀이를 조건으로(아이템 아닐 때까지)",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s10",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s10",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s11",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "12x3"
+  ],
+  [
+   "s11",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s11",
+   "palette level <= L5 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s11",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "['logic_or', 'logic_not']"
+  ],
+  [
+   "s11",
+   "2-new reason only where 2 new",
+   true,
+   "['logic_or', 'logic_not']"
+  ],
+  [
+   "s11",
+   "max_blocks >= par + 2 (QD-7)",
+   true,
+   "10 >= 8+2"
+  ],
+  [
+   "s11",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "reveal <= floor(par/2)",
+   true,
+   "2 <= 4"
+  ],
+  [
+   "s11",
+   "hint cell in board",
+   true,
+   "[4, 1]"
+  ],
+  [
+   "s11",
+   "hint cell in board",
+   true,
+   "[9, 1]"
+  ],
+  [
+   "s11",
+   "hint block in palette",
+   true,
+   "logic_or"
+  ],
+  [
+   "s11",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "program valid (not_guard)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "program valid (fail_hand_always)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "program valid (fail_short)",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s11",
+   "L1-only not solvable within max_blocks",
+   true,
+   "없음"
+  ],
+  [
+   "s11",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 늘 손",
+   true,
+   "goals_not_met []"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 손 + 막히면 손(전수 탐색이 찾은 반례 — 쉬는 신호등으로 막음)",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 자리 세어 손(묶음 셋 — 11블록)",
+   true,
+   "None ['max_blocks 11 > 10']"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 한 칸 걸러 손(전수 탐색이 찾은 반례 — 손 칸의 홀짝을 섞음)",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 한 칸 걸러 손 + 막히면 손",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 세 칸 박자",
+   true,
+   "fell_void []"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 아니다 + 그리고(드모르간)",
+   true,
+   "None ['max_blocks 11 > 10']"
+  ],
+  [
+   "s11",
+   "probe fails or is invalid: 아이템 뒤 막힘(만약 둘)",
+   true,
+   "None ['block_limit if 2 > 1']"
+  ],
+  [
+   "s11",
+   "exhaustive (general n<=4) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s11",
+   "exhaustive (sensing family n<=7) without concept: none",
+   true,
+   "[]"
+  ],
+  [
+   "s12",
+   "board 3..12 each side (GD §4.2.1)",
+   true,
+   "7x6"
+  ],
+  [
+   "s12",
+   "heights 0..4",
+   true,
+   "0..0"
+  ],
+  [
+   "s12",
+   "palette level <= L5 (GD §5.1-5)",
+   true,
+   "[]"
+  ],
+  [
+   "s12",
+   "new blocks <= 1 (2 with reason)",
+   true,
+   "[]"
+  ],
+  [
+   "s12",
+   "2-new reason only where 2 new",
+   true,
+   "[]"
+  ],
+  [
+   "s12",
+   "hints 1..3",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "reveal <= floor(par/2)",
+   true,
+   "5 <= 8"
+  ],
+  [
+   "s12",
+   "hint cell in board",
+   true,
+   "[6, 0]"
+  ],
+  [
+   "s12",
+   "hint cell in board",
+   true,
+   "[6, 5]"
+  ],
+  [
+   "s12",
+   "hint cell in board",
+   true,
+   "[2, 5]"
+  ],
+  [
+   "s12",
+   "hint cell in board",
+   true,
+   "[2, 2]"
+  ],
+  [
+   "s12",
+   "hint block in palette",
+   true,
+   "function_define"
+  ],
+  [
+   "s12",
+   "hint block in palette",
+   true,
+   "logic_or"
+  ],
+  [
+   "s12",
+   "hint block in palette",
+   true,
+   "op_subtract"
+  ],
+  [
+   "s12",
+   ">=1 solution success & 3 stars",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "program valid (par)",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "program valid (fail_no_door)",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "par == a 3-star solution",
+   true,
+   ""
+  ],
+  [
+   "s12",
+   "previous-world shortcuts fail",
+   true,
+   "[]"
+  ]
+ ],
+ "necessity": [
+  {
+   "stage": "s01",
+   "concept": "함수 부르기",
+   "max_blocks": 10,
+   "l1_only": "없음",
+   "l1_seconds": 0.0,
+   "shortcuts": [],
+   "probes": [],
+   "general": {
+    "n": 4,
+    "tried": 313834,
+    "hits": [],
+    "seconds": 10.5,
+    "complete": true
+   },
+   "family": {
+    "n": 6,
+    "tried": 67836,
+    "hits": [],
+    "seconds": 7.6,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s02",
+   "concept": "함수",
+   "max_blocks": 17,
+   "l1_only": "없음",
+   "l1_seconds": 1.4,
+   "shortcuts": [],
+   "probes": [],
+   "repeat_family": {
+    "n": 5,
+    "tried": 977554,
+    "hits": [],
+    "seconds": 32.4,
+    "complete": true
+   },
+   "general": {
+    "n": 4,
+    "tried": 344286,
+    "hits": [],
+    "seconds": 9.9,
+    "complete": true
+   },
+   "family": {
+    "n": 6,
+    "tried": 1456,
+    "hits": [],
+    "seconds": 0.0,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s03",
+   "concept": "함수",
+   "max_blocks": 14,
+   "l1_only": "없음",
+   "l1_seconds": 1.5,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "함수 없이 같은 묶음 둘",
+     "valid": false,
+     "invalid": [
+      "max_blocks 15 > 14"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 15
+    },
+    {
+     "name": "겹친 반복(같은 횟수로 묶기)",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "goals_not_met",
+     "blocks": 9
+    },
+    {
+     "name": "막히면 돌기 + 묶음",
+     "valid": false,
+     "invalid": [
+      "block_not_in_palette if (n2)",
+      "block_not_in_palette sense_blocked (n3)"
+     ],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 10
+    }
+   ],
+   "repeat_family": {
+    "n": 5,
+    "tried": 977554,
+    "hits": [],
+    "seconds": 32.6,
+    "complete": true
+   },
+   "general": {
+    "n": 4,
+    "tried": 258366,
+    "hits": [],
+    "seconds": 6.5,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 4372,
+    "hits": [],
+    "seconds": 0.1,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s04",
+   "concept": "함수",
+   "max_blocks": 15,
+   "l1_only": "없음",
+   "l1_seconds": 7.8,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "함수 없이 반복 셋",
+     "valid": false,
+     "invalid": [
+      "max_blocks 17 > 15"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 17
+    },
+    {
+     "name": "도착까지 줍고 막히면 왼쪽",
+     "valid": false,
+     "invalid": [
+      "block_not_in_palette repeat_until (n1)",
+      "block_not_in_palette sense_blocked (n7)",
+      "block_not_in_palette sense_goal (n2)"
+     ],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 9
+    }
+   ],
+   "general": {
+    "n": 4,
+    "tried": 188835,
+    "hits": [],
+    "seconds": 6.0,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 14688,
+    "hits": [],
+    "seconds": 0.5,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s05",
+   "concept": "변수(바꾸기)",
+   "max_blocks": 7,
+   "l1_only": "없음",
+   "l1_seconds": 0.0,
+   "shortcuts": [],
+   "probes": [],
+   "repeat_family": {
+    "n": 5,
+    "tried": 977554,
+    "hits": [],
+    "seconds": 30.0,
+    "complete": true
+   },
+   "general": {
+    "n": 4,
+    "tried": 344286,
+    "hits": [],
+    "seconds": 7.9,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 4372,
+    "hits": [],
+    "seconds": 0.1,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s06",
+   "concept": "변수 + 더하기(연료 계산)",
+   "max_blocks": 10,
+   "l1_only": "없음",
+   "l1_seconds": 1.0,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "연료 전지 없이 나선",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "out_of_fuel",
+     "blocks": 7
+    },
+    {
+     "name": "벽 따라가기 + 연료",
+     "valid": false,
+     "invalid": [
+      "block_not_in_palette repeat_until (n1)",
+      "block_not_in_palette if (n3)",
+      "block_not_in_palette sense_item (n4)",
+      "block_not_in_palette if_else (n6)",
+      "block_not_in_palette sense_blocked (n7)",
+      "block_not_in_palette sense_goal (n2)"
+     ],
+     "success": false,
+     "failure": "out_of_fuel",
+     "blocks": 9
+    },
+    {
+     "name": "전지 될 때까지 앞으로(전수 탐색이 찾은 반례 — 감지를 팔레트에서 뺌)",
+     "valid": false,
+     "invalid": [
+      "block_not_in_palette repeat_forever (n1)",
+      "block_not_in_palette repeat_until (n3)",
+      "block_not_in_palette sense_item (n4)"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 6
+    }
+   ],
+   "repeat_family": {
+    "n": 5,
+    "tried": 977554,
+    "hits": [],
+    "seconds": 30.5,
+    "complete": true
+   },
+   "general": {
+    "n": 4,
+    "tried": 258366,
+    "hits": [],
+    "seconds": 6.7,
+    "complete": true
+   },
+   "family": {
+    "n": 8,
+    "tried": 13120,
+    "hits": [],
+    "seconds": 0.4,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s07",
+   "concept": "변수 + 빼기",
+   "max_blocks": 10,
+   "l1_only": "없음",
+   "l1_seconds": 0.2,
+   "shortcuts": [],
+   "probes": [],
+   "repeat_family": {
+    "n": 5,
+    "tried": 977554,
+    "hits": [],
+    "seconds": 31.0,
+    "complete": true
+   },
+   "general": {
+    "n": 4,
+    "tried": 344286,
+    "hits": [],
+    "seconds": 9.4,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 4372,
+    "hits": [],
+    "seconds": 0.1,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s08",
+   "concept": "세는 변수 + 비교",
+   "max_blocks": 11,
+   "l1_only": "없음",
+   "l1_seconds": 7.1,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "끝까지 가서 돌아 한 칸(전수 탐색이 찾은 반례 — 막혔나?를 뺌)",
+     "valid": false,
+     "invalid": [
+      "block_not_in_palette sense_blocked (n2)"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 7
+    },
+    {
+     "name": "별 조각 될 때까지 함수 여섯 번",
+     "valid": false,
+     "invalid": [
+      "max_blocks 12 > 11"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 12
+    }
+   ],
+   "general": {
+    "n": 4,
+    "tried": 41900,
+    "hits": [],
+    "seconds": 1.2,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 43788,
+    "hits": [],
+    "seconds": 1.8,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s09",
+   "concept": "비교(반복 끝내기) · 곱하기",
+   "max_blocks": 14,
+   "l1_only": "없음",
+   "l1_seconds": 36.3,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "계속 반복(목표 다 이루면 끝)",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 9
+    },
+    {
+     "name": "더하기로 두 배(정보 — max_blocks 안 ★★, 곱하기는 ★★★에만 필요)",
+     "valid": true,
+     "invalid": [],
+     "success": true,
+     "failure": null,
+     "blocks": 13
+    }
+   ],
+   "general": {
+    "n": 4,
+    "tried": 162718,
+    "hits": [],
+    "seconds": 5.8,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 596760,
+    "hits": [],
+    "seconds": 175.0,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s10",
+   "concept": "그리고",
+   "max_blocks": 11,
+   "l1_only": "없음",
+   "l1_seconds": 0.3,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "겹친 만약(만약 안 만약)",
+     "valid": false,
+     "invalid": [
+      "block_limit if 2 > 1"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 9
+    },
+    {
+     "name": "아이템만",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 7
+    },
+    {
+     "name": "되풀이를 조건으로(아이템 아닐 때까지)",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 7
+    }
+   ],
+   "general": {
+    "n": 4,
+    "tried": 204648,
+    "hits": [],
+    "seconds": 11.3,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 1416123,
+    "hits": [],
+    "seconds": 207.8,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s11",
+   "concept": "논리(또는 · 아니다)",
+   "max_blocks": 10,
+   "l1_only": "없음",
+   "l1_seconds": 0.8,
+   "shortcuts": [],
+   "probes": [
+    {
+     "name": "늘 손",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "goals_not_met",
+     "blocks": 4
+    },
+    {
+     "name": "손 + 막히면 손(전수 탐색이 찾은 반례 — 쉬는 신호등으로 막음)",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 6
+    },
+    {
+     "name": "자리 세어 손(묶음 셋 — 11블록)",
+     "valid": false,
+     "invalid": [
+      "max_blocks 11 > 10"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 11
+    },
+    {
+     "name": "한 칸 걸러 손(전수 탐색이 찾은 반례 — 손 칸의 홀짝을 섞음)",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 4
+    },
+    {
+     "name": "한 칸 걸러 손 + 막히면 손",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 7
+    },
+    {
+     "name": "세 칸 박자",
+     "valid": true,
+     "invalid": [],
+     "success": false,
+     "failure": "fell_void",
+     "blocks": 8
+    },
+    {
+     "name": "아니다 + 그리고(드모르간)",
+     "valid": false,
+     "invalid": [
+      "max_blocks 11 > 10"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 11
+    },
+    {
+     "name": "아이템 뒤 막힘(만약 둘)",
+     "valid": false,
+     "invalid": [
+      "block_limit if 2 > 1"
+     ],
+     "success": true,
+     "failure": null,
+     "blocks": 9
+    }
+   ],
+   "general": {
+    "n": 4,
+    "tried": 414175,
+    "hits": [],
+    "seconds": 17.9,
+    "complete": true
+   },
+   "family": {
+    "n": 7,
+    "tried": 477768,
+    "hits": [],
+    "seconds": 87.3,
+    "complete": true
+   }
+  },
+  {
+   "stage": "s12",
+   "concept": "(최종 도전 — 필수성 주장 없음)",
+   "max_blocks": 18,
+   "l1_only": "없음",
+   "l1_seconds": 24.4,
+   "shortcuts": [],
+   "probes": [],
+   "general": {
+    "n": 4,
+    "tried": 230340,
+    "hits": [],
+    "seconds": 16.9,
+    "complete": true
+   },
+   "family": {
+    "n": 5,
+    "tried": 8548,
+    "hits": [],
+    "seconds": 3.5,
+    "complete": true
+   }
+  }
+ ],
+ "ok": true
+}
