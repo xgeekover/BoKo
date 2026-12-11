@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 ##   새 저장 → 첫 실행(ko 카드 · 다음 · 별명 건너뛰기) → 오프닝 ⏭ → 조작 카드 ✕ → 루미에게 걸어가 E → 수락 대사 「다음」 → 「시작!」 →
 ##   퍼즐 s01~s12(새 블록 카드 「좋아!」 · 코치 구멍 안 누르기 · 팔레트 끌기·누르기 · 숫자 칩 → 말풍선 ± → 닫기 · 넘겨 보기는 휠 · 「실행」) →
 ##   보상 「다음 단계」/「섬으로」/「새 섬으로」 → 허브 완료 대사 · 미션 m03·m04 = HUD 🗺 → 월드맵 📋 → 타일 → 미션 패널 · m05 = 월드맵에서 W1 → 📋 →
-##   끝에 HUD 🗺 → 월드맵(W1 완료 · 견본 W2 열림 — "W2 열림"만 P4 변형, 원형은 P5).
+##   끝에 HUD 🗺 → 월드맵(W1 완료 · 실제 W2 열림 — P5-I: 견본 루트를 뺐다, "W2 열림" = 원형).
 ## 검출기(AUTO-P4-01): 막힘 · 누를 것 못 찾음(가림 포함) · 빈 그림 + 이 suite: BokoLog ERROR 0 · 끝 진행(12 스테이지 ★3 · 월드 완료 · W2 열림).
 ## 그림(시연 기록 — 첫 실행 → 오프닝 → s01 → 보상 → 허브 변화 → 다음 섬 카드)은 `build/evidence/P4/demo/<UTC>/shots/`(git 무시) — 창이 그릴 때만.
 ## 창 그리기 지킴이(tests/support/window_draw_guard.gd): 그릴 수 없으면(잠긴 화면) "창 실행 대기"로 바로 실패(D-069).
@@ -40,7 +40,7 @@ func test_w1_full_gui_playthrough(timeout: int = 1500000) -> void:
 		return
 	var t0: int = Time.get_ticks_msec()
 	_p = P4Shell.new()
-	await _p.open(self, {"first_run": true, "clock": SystemClock.new()}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	await _p.open(self, {"first_run": true, "clock": SystemClock.new()}, [P4Shell.W1_ROOT])
 	var out: String = ProjectSettings.globalize_path(DEMO_DIR).path_join(Time.get_datetime_string_from_system(true).replace(":", ""))
 	var flow := P4Flow.new()
 	flow.main = _p.sh.main

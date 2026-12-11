@@ -3,8 +3,9 @@ extends GdUnitTestSuite
 ## **원형(P4-I2 — PHASE4_PLAN 부록 B-1, VR-4 · D-060 · D-062)**: 원형 입력 = **실제 W1 adventure_island 12 스테이지**(실제 모듈 루트 res://modules →
 ##   셸 부팅의 모듈 등록 → WorldRegistry.list_stages — 공개 경로, 실제 BoardSimulation) × 해상도 17, 카메라 프리셋 = 각 스테이지
 ##   presentation.camera_preset(W1 = iso_default 10 · iso_low 2(s06·s11 — 점프 언덕)). D-060 ④ "iso_low — P4 W1 스테이지 설계 때 재검토"의
-##   재측정 값 = 보고 줄 `UX_A10_ISO_LOW`(모드별 가운데 칸 최소 너비·깊이와 해상도 — 판정 아님, 하한은 그대로). 원형이 P5 전 월드로 넓어지는 몫은
-##   P5(그 월드 모듈이 생기는 Phase — 같은 함수가 W1 자리에 그 월드를 더한다).
+##   재측정 값 = 보고 줄 `UX_A10_ISO_LOW`(모드별 가운데 칸 최소 너비·깊이와 해상도 — 판정 아님, 하한은 그대로). **P5 전 월드(P5-I — PHASE3_PLAN
+##   "P4(W1)·P5(전 월드)")**: 같은 함수가 등록된 모든 월드(res://modules 열거 — 출시 4개 44 스테이지)를 본다 — 판정 규칙 그대로(≤ 8×8 칸 크기 ·
+##   모든 보드 꼭짓점), W2~W4 복도형(10×3·12×3 등)·7×9는 칸 크기 보고 줄(D-060 ③). 기대 판정 수는 스테이지 데이터의 보드 크기로 따로 센다.
 ##   계획 ID 없는 보조 `test_board_fit_sample_boundaries` = 예전 변형 입력(견본 보드 7)을 그대로 남겨 W1 보드(최대 7×6)로는 볼 수 없는 경계(8×8 한도 ·
 ##   D-062 탐침 hills_8x8 음성 시험 · iso_low 8×8 · 10×10~16×16 보고 줄)를 계속 본다(판정 축소 없음).
 ## 판정(Queen **D-060** — 정본 §4.7 "칸 ≥ 40 px"은 추정이었고 실측이 반박 → 실측 기준, 정본 반영은 단계 6):
@@ -254,39 +255,56 @@ static func iso_low_lines(iso_low: Dictionary) -> PackedStringArray:
 	return out
 
 
-## (P4-I2 — 원형) 실제 W1 스테이지 → [이름, StageSession, 카메라 프리셋] — 셸 부팅이 등록한 모듈(WorldRegistry — 공개 경로)의 StageDefinition ·
-## 실제 BoardSimulation(셸 MechanicRegistry) · 프리셋 = 스테이지 presentation.camera_preset(없으면 기본 iso_default — §4.7)
-func w1_entries() -> Array:
+## (P4-I2 — 원형 · P5-I — 전 월드) 등록된 모든 월드의 스테이지(셸 부팅이 등록한 모듈 — WorldRegistry 공개 경로, 월드 차례 → stage_list 차례) →
+## [이름(stage_id), StageSession, 카메라 프리셋, 보드 크기] — 실제 BoardSimulation(셸 MechanicRegistry) · 프리셋 = 스테이지 presentation.camera_preset
+## (없으면 기본 iso_default — §4.7)
+func world_entries() -> Array:
 	var out: Array = []
-	for st: StageDefinition in _sh.services.worlds.list_stages(W1_ID):
-		var sim: Result = BoardSimulation.from_stage(st, _sh.services.mechanics)
-		assert_bool(sim.ok).override_failure_message("%s board" % st.stage_id).is_true()
-		var session := StageSession.new(st, W1_ID, ProgramModel.empty(), sim.value if sim.ok else ScriptedWorld.new(), null, 1)
-		out.append([String(st.stage_id).get_slice(".", 1), session, String(st.presentation().get("camera_preset", "iso_default"))])
+	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
+		for st: StageDefinition in _sh.services.worlds.list_stages(w.module_id):
+			var sim: Result = BoardSimulation.from_stage(st, _sh.services.mechanics)
+			assert_bool(sim.ok).override_failure_message("%s board" % st.stage_id).is_true()
+			var session := StageSession.new(st, w.module_id, ProgramModel.empty(), sim.value if sim.ok else ScriptedWorld.new(), null, 1)
+			var sz: Array = (st.to_dict().get("board", {}) as Dictionary).get("size", [0, 0]) as Array
+			out.append([String(st.stage_id), session, String(st.presentation().get("camera_preset", "iso_default")),
+					Vector2i(int(sz[0]), int(sz[1]))])
 	return out
 
 
 ## @test-id UX-A10
-## 보드 맞춤: 실제 W1 12 스테이지 × 해상도 17 — 꼭짓점은 모두 BoardFrame 안, ≤ 8×8 iso_default·top_down은 가운데 칸 너비·깊이 ≥ 40(Regular)·
-## 32(Compact), iso_low는 보고(D-060 ④ 재측정 값 — UX_A10_ISO_LOW 줄)
+## 보드 맞춤: **등록된 모든 월드의 모든 스테이지**(P5-I 원형 — 실제 res://modules 열거: 출시 4개 44 스테이지, G-3 리허설이면 +1 월드) × 해상도 17 —
+## 꼭짓점은 모두 BoardFrame 안(모든 보드), ≤ 8×8 iso_default·top_down은 가운데 칸 너비·깊이 ≥ 40(Regular)·32(Compact)(D-060 ②),
+## iso_low는 보고(D-060 ④ — UX_A10_ISO_LOW 줄), 한 변이라도 8 초과(W2~W4 복도형 10×3·12×3 · 7×9 등)는 칸 크기 보고 줄(D-060 ③ — 판정 아님, 꼭짓점은 판정)
 func test_board_fits_board_view() -> void:
 	_sh = ShellFixture.new()
 	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
-	var entries: Array = w1_entries()
-	assert_int(entries.size()).override_failure_message("W1 %s has %d stages" % [W1_ID, entries.size()]).is_equal(W1_STAGE_COUNT)
+	var entries: Array = world_entries()
+	var w1_n: int = _sh.services.worlds.list_stages(W1_ID).size()
+	assert_int(w1_n).override_failure_message("W1 %s has %d stages" % [W1_ID, w1_n]).is_equal(W1_STAGE_COUNT)
+	var release: PackedStringArray = TestModuleRoots.release_worlds()
+	assert_array(Array(release)).override_failure_message("content_rules.json release_worlds is empty").is_not_empty()
+	var worlds_seen: Dictionary = {}
 	var expect_judged: int = 0
 	var presets: Dictionary = {}
+	var large: Array[String] = []
 	for e: Array in entries:
+		worlds_seen[String(e[0]).get_slice(".", 0)] = true
 		presets[String(e[2])] = int(presets.get(String(e[2]), 0)) + 1
-		if not REPORT_ONLY_PRESETS.has(StringName(String(e[2]))):
-			expect_judged += RESOLUTIONS.size()                     # W1 보드는 모두 ≤ 8×8(W1 한도 — 아래 judged가 실제 크기로 다시 센다)
+		var b: Vector2i = e[3]
+		var small: bool = b.x <= JUDGED_MAX_SIDE and b.y <= JUDGED_MAX_SIDE
+		if not small:
+			large.append("%s %dx%d" % [String(e[0]), b.x, b.y])
+		if small and not REPORT_ONLY_PRESETS.has(StringName(String(e[2]))):
+			expect_judged += RESOLUTIONS.size()
+	for rid: String in release:
+		assert_bool(worlds_seen.has(rid)).override_failure_message("release world %s has no stage in UX-A10" % rid).is_true()
 	var r: Dictionary = await measure_entries(entries)
-	assert_int(int(r["measured"])).is_equal(W1_STAGE_COUNT * RESOLUTIONS.size())
-	assert_int(int(r["judged"])).override_failure_message("judged %d, expected %d (a W1 board over 8×8?)" % [int(r["judged"]), expect_judged]) \
-			.is_equal(expect_judged)
+	assert_int(int(r["measured"])).is_equal(entries.size() * RESOLUTIONS.size())
+	assert_int(int(r["judged"])).override_failure_message("judged %d, expected %d (board size read from the stage data)" % [int(r["judged"]),
+			expect_judged]).is_equal(expect_judged)
 	assert_bool((r["modes"] as Dictionary).has("regular") and (r["modes"] as Dictionary).has("compact")).is_true()
-	print("UX_A10_W1 stages=%d resolutions=%d measured=%d judged=%d presets=%s" % [entries.size(), RESOLUTIONS.size(), int(r["measured"]),
-			int(r["judged"]), str(presets)])
+	print("UX_A10_WORLDS worlds=%s stages=%d resolutions=%d measured=%d judged=%d presets=%s over_8=%s" % [str(worlds_seen.keys()), entries.size(),
+			RESOLUTIONS.size(), int(r["measured"]), int(r["judged"]), str(presets), str(large)])
 	for line: String in r["reports"]:
 		print("UX_A10_REPORT %s" % line)
 	for l2: String in iso_low_lines(r["iso_low"] as Dictionary):

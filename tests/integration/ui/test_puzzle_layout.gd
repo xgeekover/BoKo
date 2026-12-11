@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## 퍼즐 화면 배치 headless(P3-V, C6): **UX-A08** `test_puzzle_board_not_covered`(UI_UX_SPEC §11.2 · §4.2~§4.6 · REQ-UI-021 · D-055 OD-13 나란히)
 ##   + 계획 ID 없는 화면 확인(제어 바 상태 표 §6.1 · 단축키 · 오버레이 자리 · 실행 연결).
-## **원형(P4-I2 — PHASE4_PLAN 부록 B-1, VR-4)**: 원형 입력 = **실제 W1 adventure_island 12 스테이지**(실제 모듈 루트 res://modules → 셸 부팅의
+## **원형(P4-I2 — PHASE4_PLAN 부록 B-1, VR-4 · P5-I — 4월드)**: 원형 입력 = **등록된 모든 월드의 스테이지**(P4 = 실제 W1 12 · P5 = 출시 4개 44 —
+##   res://modules 열거, W4 함수 영역·변수 띠·잠긴 시작 블록이 처음 실제 퍼즐로)(실제 모듈 루트 res://modules → 셸 부팅의
 ##   모듈 등록 → WorldRegistry.list_stages — 공개 경로, 실제 모듈 문장 ko·en + 그 en의 의사 로케일 xx) × 화면 상태 8(준비·실행·한 단계·실패(위/아래
 ##   가장자리·3회째)·힌트(그 스테이지의 실제 힌트 2단계 키)·경고·둘러보기·성공 배너 — 칸은 그 보드 안, 화면 공개 API) × C-11 조합 +
 ##   **보상 미리보기 자리**: 상단 바 RewardPreview(보이면 BoardFrame과 겹치지 않고 상단 바 안 — 지금은 자리 없음, P4-R N-R04 "미션 패널에서 봄") ·
@@ -493,16 +494,24 @@ static func mission_panel_problems(sh: ShellFixture, screen: CodingEditorScreen,
 # ================================================================== 계획 시험
 
 ## @test-id UX-A08
-## 퍼즐 비가림: BoardFrame ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 모두 화면 안 — 실제 W1 12 스테이지 × UX-A03과 같은 조합(C-11) ×
-## 화면 상태 8 + 보상 미리보기 자리(상단 바 RewardPreview · 📜 미션 패널 보상 줄)
-func test_puzzle_board_not_covered() -> void:
+## 퍼즐 비가림: BoardFrame ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 모두 화면 안 — **등록된 모든 월드의 모든 스테이지**(P5-I — 실제
+## res://modules 열거: 출시 4개 44 스테이지, W4 함수 영역·변수 띠 포함) × UX-A03과 같은 조합(C-11) × 화면 상태 8 + 보상 미리보기 자리(상단 바
+## RewardPreview · 📜 미션 패널 보상 줄). 시간 한도 = `timeout` 인수(P5-I 실측 44 스테이지 336 s — GdUnit 기본 300 s를 넘는다, W1만일 때는 한도 안)
+func test_puzzle_board_not_covered(timeout: int = 1500000) -> void:
 	_sh = ShellFixture.new()
 	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
 	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
 	var problems: Array = []
 	register_module_pseudo(_sh, W1_ROOT, problems)
-	var stages: Array[StageDefinition] = _sh.services.worlds.list_stages(W1_ID)
-	assert_int(stages.size()).override_failure_message("W1 %s has %d stages" % [W1_ID, stages.size()]).is_equal(W1_STAGE_COUNT)
+	assert_int(_sh.services.worlds.list_stages(W1_ID).size()).override_failure_message("W1 %s stages" % W1_ID).is_equal(W1_STAGE_COUNT)
+	var stages: Array[StageDefinition] = []
+	var per_world: Dictionary = {}
+	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
+		var ws: Array[StageDefinition] = _sh.services.worlds.list_stages(w.module_id)
+		stages.append_array(ws)
+		per_world[String(w.module_id)] = ws.size()
+	for rid: String in TestModuleRoots.release_worlds():
+		assert_bool(per_world.has(rid)).override_failure_message("release world %s not registered: %s" % [rid, str(per_world)]).is_true()
 	var reports: Array = []
 	var shown: Array[int] = [0]
 	var mission_checks: Array[int] = [0]
@@ -518,7 +527,7 @@ func test_puzzle_board_not_covered() -> void:
 		var ctx: Dictionary = stage_ctx(pstage.get_presenter().get_board_view().get_board_size(), st)
 		if String(ctx["hint_key"]).is_empty():
 			problems.append("%s: no level-2 hint to show" % st.stage_id)
-		var sid: String = String(st.stage_id).get_slice(".", 1)
+		var sid: String = String(st.stage_id) if String(st.stage_id).get_slice(".", 0) != String(W1_ID) else String(st.stage_id).get_slice(".", 1)   # W1 = 옛 꼴 s01 · 그 밖 = stage_id 전체(월드 구별)
 		var visit := func(where: String, s: CodingEditorScreen, lang: String) -> void:
 			var tag: String = "%s@%s" % [sid, where]
 			var parts: Dictionary = split_problems(cover_problems(s, tag), lang, s.get_layout_mode())
@@ -550,9 +559,9 @@ func test_puzzle_board_not_covered() -> void:
 		_sh.services.localization.set_locale("ko")
 		_sh.ui().pop()
 		await _sh.frames(2)
-	assert_int(n).is_equal(W1_STAGE_COUNT * per_stage)
-	assert_int(mission_checks[0]).is_equal(W1_STAGE_COUNT * MISSION_WINDOWS.size() * LANGS.size() * TEXT_SIZES.size())
-	print("UX_A08_W1 stages=%d visits=%d mission_reviews=%d" % [stages.size(), n, mission_checks[0]])
+	assert_int(n).is_equal(stages.size() * per_stage)
+	assert_int(mission_checks[0]).is_equal(stages.size() * MISSION_WINDOWS.size() * LANGS.size() * TEXT_SIZES.size())
+	print("UX_A08_WORLDS worlds=%s stages=%d visits=%d mission_reviews=%d (timeout %d ms)" % [str(per_world), stages.size(), n, mission_checks[0], timeout])
 	print("UX_A08_REWARD_PREVIEW top_bar visible=%d/%d (0 = 상단 바 보상 미리보기 자리 없음 — 미션 패널에서 봄, P4-R N-R04) · mission panel reward row checked=%d"
 			% [shown[0], n, mission_checks[0]])
 	print_reports("UX_A08", reports)

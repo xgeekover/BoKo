@@ -1,12 +1,12 @@
 extends GdUnitTestSuite
 ## Reward Calculation (코인·XP·레벨·잠금 해제) — RW-T01~T18(TEST_PLAN §3.2, RewardCalculator — DATA_MODEL §11.1 규칙 1~10 · 값 GAME_DESIGN §7.4·§7.3). P4-A.
 ## 실물: RewardCalculator·UnlockEvaluator·실제 core/data/progression/rewards.json·xp_levels.json(RewardTable·XpTable 제품 읽기) ·
-##   StageDefinition·SaveData·ProgressView · 레지스트리가 필요한 행(RW-T09·T10·T16)은 제품 ModuleService.discover_all로 등록한 **실제 W1 모듈**
-##   (`res://modules` — adventure_island) + 견본 W2 sample_w2(`tests/fixtures/modules/p4_w2` — P4 변형, 실제 robo_factory가 들어오면 그것 — P5-T). (P4-FT — Queen D-086 · 반박 검토 RA-07:
+##   StageDefinition·SaveData·ProgressView · 레지스트리가 필요한 행(RW-T09·T10·T16)은 제품 ModuleService.discover_all로 등록한 **실제 모듈**
+##   (`res://modules` — 출시 4개, P5-I 원형: RW-T16 = 실제 W2~W4 해금 사슬). (P4-FT — Queen D-086 · 반박 검토 RA-07:
 ##   전에는 W1 대역(p4_world_fixture — 정본 표를 옮긴 견본)이었다.) RW-T07은 실제 SaveManager(InMemorySaveStorage 대역 + FakeClock 대역)·
 ##   ProgressionService.apply_success로 "적용 후 best_stars 유지"를 본다.
 ## 대역(Mock): InMemoryModuleSource(규칙 행의 스테이지 한 장 — p4_world_fixture.stage_doc, 보드 `...G`) · InMemorySaveStorage · FakeClock ·
-##   MemoryLogSink · 견본 W2.
+##   MemoryLogSink.
 ## 레벨 업이 끼면 보상 행의 코인 합이 달라진다 — 규칙 2~4 행은 레벨 경계를 넘지 않는 XP에서 시작하고, 경계를 넘는 RW-T03(정본 "첫 성공 35 XP
 ## → Lv 2")은 coins_breakdown.stage(스테이지 몫)와 level_up 몫을 따로 단언한다(PHASE4_NOTES_A N-A03).
 
@@ -384,14 +384,40 @@ func test_stage_rewards_override_core_defaults() -> void:
 	assert_int(rep.xp).is_equal(4)
 
 
-## P4 변형 — 원형은 P5(PHASE4_PLAN 부록 B-2): 원형 입력 = 실제 robo_factory world.json, 지금은 견본 sample_w2(실제 W2가 res://modules에 있으면 저절로 원형 — P5-T. 해금 = GAME_DESIGN §7.1 그대로
-## `stage_completed adventure_island.s10` — 조건은 코드가 아니라 견본 world.json에서 읽는다).
+## (P5-I 원형 — VR-4) 원형 입력 = **실제 robo_factory world.json** 해금(GAME_DESIGN §7.1 `stage_completed adventure_island.s10` — 조건은 코드가 아니라
+## 실제 모듈 데이터에서 읽는다). 더해 실제 사슬 전부: 등록된 월드마다 world.json 해금이 "스테이지 하나 완료"이면 그 스테이지 성공(같은 월드 앞
+## 스테이지 완료 상태)이 그 월드 **하나만** 열고, 그 앞 스테이지 성공은 열지 않는다(W2 ← W1 s10 · W3 ← W2 s09 · W4 ← W3 s09 — 데이터에서 셈)
 ## @test-id RW-T16
 func test_unlocked_lists() -> void:
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
 	var reg: WorldRegistry = _registry()
 	var s10 := StringName(W1 + ".s10")
 	var g: RewardGrant = RewardCalculator.calculate(_registry_input(reg, s10, _result(true, 3, s10), _view(_w1_done(9), 240)))
 	assert_array(g.unlocked[&"worlds"]).contains_exactly([String(Fixture.real_w2())])
+	# 실제 사슬(데이터): 월드 X의 해금 = stage_completed S(월드 Y) — S 성공은 X 하나만, S 바로 앞 스테이지 성공은 아무 월드도
+	var links: int = 0
+	for rw: RegisteredWorld in reg.list_worlds():
+		var reqs: Array = rw.world.unlock.get("requires", []) as Array
+		if reqs.size() != 1 or String((reqs[0] as Dictionary).get("type", "")) != "stage_completed":
+			continue
+		var gate := StringName(String((reqs[0] as Dictionary)["stage_id"]))
+		var y: StringName = reg.get_stage_world_id(gate)
+		var order: Array[StringName] = []
+		for st: StageDefinition in reg.list_stages(y):
+			order.append(st.stage_id)
+		var at: int = order.find(gate)
+		assert_int(at).override_failure_message("%s gate %s not in %s" % [rw.module_id, gate, y]).is_greater(0)
+		var before: Dictionary = {}
+		for i: int in range(at - 1):
+			before[String(order[i])] = _done(3)
+		var g_prev: RewardGrant = RewardCalculator.calculate(_registry_input(reg, order[at - 1], _result(true, 3, order[at - 1]), _view(before, 240)))
+		assert_array(g_prev.unlocked[&"worlds"]).override_failure_message("%s success opened %s" % [order[at - 1], str(g_prev.unlocked)]).is_empty()
+		before[String(order[at - 1])] = _done(3)
+		var g_gate: RewardGrant = RewardCalculator.calculate(_registry_input(reg, gate, _result(true, 3, gate), _view(before, 240)))
+		assert_array(g_gate.unlocked[&"worlds"]).override_failure_message("%s → %s" % [gate, str(g_gate.unlocked)]).contains_exactly([String(rw.module_id)])
+		links += 1
+		print("RW_T16 %s ← %s(%s)" % [rw.module_id, gate, y])
+	assert_int(links).override_failure_message("no stage-gated world in the registry").is_greater_equal(TestModuleRoots.release_worlds().size() - 1)
 	assert_array(g.unlocked[&"stages"]).contains_exactly([W1 + ".s11"])          # 그 성공 스테이지의 다음 스테이지
 	assert_array(g.unlocked[&"missions"]).contains_exactly([W1 + ".m05"])        # s11이 열리면 m05(첫 스테이지 규칙)
 	# 조건을 이미 충족한 뒤의 성공(s10 재성공)은 새로 열린 것이 없다

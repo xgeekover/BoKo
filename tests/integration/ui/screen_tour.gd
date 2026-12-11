@@ -57,9 +57,9 @@ var puzzle_reached: Dictionary = {}                          # 퍼즐 상태 →
 var stops_by_id: Dictionary = {}                             # 화면 ID → 멈춤 수
 
 
-## 모듈 루트(실제 W1 + 견본 W2) — 셸 overrides "module_sources"
+## 모듈 루트(실제 res://modules — 출시 4개: W2는 실제 robo_factory, P5-I가 견본 W2 루트를 뺐다) — 셸 overrides "module_sources"
 static func module_sources() -> Array:
-	return TestModuleRoots.sources([W1_ROOT, W2_ROOT])
+	return TestModuleRoots.sources([W1_ROOT])
 
 
 ## 셸(실제 W1 + 견본 W2)을 띄우고 메인 메뉴까지 기다린다 — 벽시계 상한(SETTLE_MAX_MS). ShellFixture.idle()의 600프레임 상한은 headless 프레임이 아주 빨라

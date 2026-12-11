@@ -9,10 +9,10 @@ extends RefCounted
 ## 계산)에 세우기(`PlayerController.place_at`) — 걷기·길 찾기는 탐험 시험(IT-·창 AUTO-P4-01)이 본다. 그 뒤 상호작용은 실제 입력 의도(interact).
 ## 블록 넣기 = 팔레트 끌기 대신 편집 연산(창 짝 시험 `tests/ui/test_w1_playthrough_windowed.gd`가 실제 GUI 끌기로 같은 길을 간다 — E-4).
 ## 막힘 판정 = 기다림마다 상한(벽시계) — 넘으면 `stuck`에 무엇을 기다렸는지·그때 흐름·맨 위 화면·허브 상태를 남기고 false.
-## 쓰는 곳: tests/scenario/test_w1_playthrough.gd(SCN-04). 프레임을 넘기는 메서드는 코루틴 — `await driver.x(…)`.
+## 쓰는 곳: tests/scenario/test_w1_playthrough.gd(SCN-04) · tests/scenario/test_w2_w4_playthrough.gd(SCN-07 — W2~W4 처음부터 끝까지, P5-I).
+## 프레임을 넘기는 메서드는 코루틴 — `await driver.x(…)`.
 
 const P4Shell := preload("res://tests/support/p4_shell.gd")
-const Puzzle := preload("res://tests/integration/coding/puzzle_screen_support.gd")
 
 const WAIT_MS: int = 20000
 const CUTSCENE_MAX_MS: int = 75000       # 오프닝 컷신 상한(HookHost 60 s 상한 + 여유) — 넘으면 막힘
@@ -290,7 +290,11 @@ func solve_current_stage(stars: int = 3) -> StageResult:
 	if program.is_empty():
 		stuck.append("solve %s: no reference solution with %d stars" % [String(sid), stars])
 		return null
-	Puzzle.set_program(shell.session(), program)
+	# (P5-I) 기준 해답 전체(main · 함수 · 변수 — W4)를 편집 연산으로(ProgramFill — main만 있는 프로그램은 예전 Puzzle.set_program과 같은 결과)
+	var filled: Result = ProgramFill.fill(shell.session().get_program(), program)
+	if not filled.ok:
+		stuck.append("solve %s: program fill refused — %s %s" % [String(sid), filled.error.code, filled.error.message])
+		return null
 	await shell.sh.frames(2)
 	var tut_steps: int = 0
 	while screen.tutorial.is_active() and screen.tutorial.waiting_for() == &"tap" and tut_steps < 8:
@@ -395,6 +399,130 @@ func open_world_map_from_hub() -> bool:
 	if not await press(hud.get_world_map_button(), "hud world map"):
 		return false
 	return await wait_route(Route.Kind.WORLD_MAP, "hub → world map") and await wait_top(&"world_map", "world map screen")
+
+
+# ================================================================================================ (P5-I) W2~W4 대본 몫
+## 저장이 있는 아이의 메인 메뉴 「🗺 월드맵」(WF-02 — 저장이 있고 월드맵 목적지가 있을 때만 보임) → 월드맵 도착까지
+func main_menu_to_world_map() -> bool:
+	if not await wait_top(&"main_menu", "main menu on an existing save"):
+		return false
+	if not await press_named(top_node(), "WorldMap", "main menu world map"):
+		return false
+	return await wait_route(Route.Kind.WORLD_MAP, "main menu → world map") and await wait_top(&"world_map", "world map screen")
+
+
+## 월드맵이 **그린 값**(공개 읽기 + 노드): 그 섬 이름표가 보이는가 · 이름표 별 글(Tag_<id>/…/Stars) · 표시 아이콘(Mark — 텍스처 경로: lock·check·cloud,
+## 없으면 "") · 위 띠 별·코인 숫자(TopBar/Stars·Coins의 Label) · 고른 섬 카드의 별 글(Card/…/CardStars) · 🎬 다시 보기 단추가 보이는가
+func world_map_drawn(world_id: StringName) -> Dictionary:
+	var out: Dictionary = {"tag": false, "tag_stars": "", "mark": "", "top_stars": "", "top_coins": "", "card_stars": "", "replay": false}
+	var wm: WorldMapScreen = world_map_screen()
+	if wm == null:
+		return out
+	var tag: Button = wm.get_tag(world_id)
+	if tag != null:
+		out["tag"] = tag.is_visible_in_tree()
+		var sl: Label = tag.find_child("Stars", true, false) as Label
+		out["tag_stars"] = sl.text if sl != null else ""
+		var mk: TextureRect = tag.find_child("Mark", true, false) as TextureRect
+		out["mark"] = mk.texture.resource_path.get_file().get_basename() if mk != null and mk.texture != null else ""
+	var bar: Node = wm.find_child("TopBar", true, false)
+	for chip_name: String in ["Stars", "Coins"]:
+		var chip: Node = bar.find_child(chip_name, false, false) if bar != null else null
+		if chip != null:
+			for c: Node in chip.get_children():
+				if c is Label:
+					out["top_" + chip_name.to_lower()] = (c as Label).text
+	var cs: Label = wm.find_child("CardStars", true, false) as Label
+	out["card_stars"] = cs.text if cs != null else ""
+	out["replay"] = wm.get_replay_button() != null and wm.get_replay_button().is_visible_in_tree()
+	return out
+
+
+## 맨 위 보상 화면이 **그린 값**(연출이 끝날 때까지 기다린 뒤 — 시험이 연출을 끊지 않는다): 채운 별 수(Stars/Star<n>/Icon의 filled 표시) ·
+## 코인 카드 글(Cards/Coins/…/Value) · "섬에 이야기가 기다려!" 한 줄(WorldStory)이 보이는가 · 보인 단추·주 행동(get_shown)
+func reward_drawn() -> Dictionary:
+	var out: Dictionary = {"ok": false, "stars": -1, "coins_text": "", "story": false, "primary": "", "actions": []}
+	if top_screen() != &"reward":
+		stuck.append("reward_drawn: no reward screen (%s)" % where())
+		return out
+	var rs: RewardScreen = top_node() as RewardScreen
+	if not await wait_until(func() -> bool: return not rs.is_animating(), "reward animation end", WAIT_MS):
+		return out
+	var filled: int = 0
+	for i: int in range(3):
+		var col: Node = rs.find_child("Star%d" % (i + 1), true, false)
+		var icon: Node = col.find_child("Icon", false, false) if col != null else null
+		if icon != null and bool(icon.get_meta(&"filled", false)):
+			filled += 1
+	out["stars"] = filled
+	var coins: Node = rs.find_child("Coins", true, false)
+	var v: LocText = coins.find_child("Value", true, false) as LocText if coins != null else null
+	out["coins_text"] = v.text if v != null else ""
+	var story: Control = rs.find_child("WorldStory", true, false) as Control
+	out["story"] = story != null and story.is_visible_in_tree()
+	var shown: Dictionary = rs.get_shown()
+	out["primary"] = String(shown.get("primary", ""))
+	out["actions"] = shown.get("actions", [])
+	out["ok"] = true
+	return out
+
+
+## 월드 완료 흐름(UI_UX_SPEC §2.4 — GM-8): 마지막 스테이지 보상의 주 행동(미션 끝 「섬으로」) 뒤 허브에서 ① 미션 완료 대사(「다음」 끝까지) → ② 완료 컷신
+## (끝까지 보거나 ⏭) → ③ finale면 끝 화면(0.5 s 지킴이 뒤 「월드맵」 단추) → 월드맵 도착까지. 본 것을 돌려준다 — {ok, outro_lines, cutscene_script,
+## cutscene_trigger, cutscene_fallback, cutscene_ms, ending: {title, line, stars_text, worlds_text, shown}}
+func world_complete_flow(skip_cutscene: bool = false) -> Dictionary:
+	var out: Dictionary = {"ok": false, "outro_lines": 0, "cutscene_script": "", "cutscene_trigger": "", "cutscene_fallback": false,
+			"cutscene_ms": 0, "ending": {}}
+	if not await wait_until(func() -> bool: return hub() != null and hub().is_inside_tree(), "world complete: hub"):
+		return out
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < CUTSCENE_MAX_MS * 2:
+		var top: StringName = top_screen()
+		if top == &"dialogue":
+			var n: int = await finish_dialogue("world complete: mission outro")
+			if n < 0:
+				return out
+			out["outro_lines"] = int(out["outro_lines"]) + n
+			continue
+		if top == &"cutscene":
+			var view: CutsceneOverlay = top_node() as CutsceneOverlay
+			out["cutscene_script"] = String(view.get_script_id())
+			out["cutscene_trigger"] = String(view.get_context().trigger) if view.get_context() != null else ""
+			out["cutscene_fallback"] = hub() != null and hub().get_hook_host() != null and hub().get_hook_host().is_cutscene_fallback()
+			var c0: int = Time.get_ticks_msec()
+			if skip_cutscene and not await press(view.get_skip_button(), "world complete cutscene skip"):
+				return out
+			if not await wait_until(func() -> bool: return top_screen() != &"cutscene", "world complete cutscene end", CUTSCENE_MAX_MS):
+				return out
+			out["cutscene_ms"] = Time.get_ticks_msec() - c0
+			note("world complete: cutscene %s (%s, fallback=%s) %s in %d ms" % [out["cutscene_script"], out["cutscene_trigger"],
+					out["cutscene_fallback"], "skipped" if skip_cutscene else "played to the end", int(out["cutscene_ms"])])
+			await shell.sh.frames(2)
+			continue
+		if top == &"ending":
+			var es: EndingScreen = top_node() as EndingScreen
+			if not await wait_until(func() -> bool: return es.accepts_input() and not es.is_animating(), "ending screen guard", WAIT_MS):
+				return out
+			var e: Dictionary = {"shown": es.get_shown()}
+			var title: Label = es.find_child("Title", true, false) as Label
+			var line: Label = es.find_child("Line", true, false) as Label
+			e["title"] = tr(title.text) if title != null else ""
+			e["line"] = tr(line.text) if line != null else ""
+			for stat: String in ["Stars", "Worlds"]:
+				var box: Node = es.find_child(stat, true, false)
+				var val: LocText = box.find_child("Value", false, false) as LocText if box != null else null
+				e[stat.to_lower() + "_text"] = val.text if val != null else ""
+			out["ending"] = e
+			note("world complete: ending %s · %s · %s" % [e["title"], e["stars_text"], e["worlds_text"]])
+			if not await press(es.get_map_button(), "ending → world map"):
+				return out
+			continue
+		if flow() == GameState.Flow.WORLD_MAP and top == &"world_map" and not shell.sh.scenes().is_transitioning():
+			out["ok"] = true
+			return out
+		await shell.sh.frames(1)
+	stuck.append("world complete flow did not reach the world map (%s)" % where())
+	return out
 
 
 func _on_evaluated(result: StageResult, grant: RewardGrant) -> void:

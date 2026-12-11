@@ -11,7 +11,7 @@ extends GdUnitTestSuite
 ## 줄(미구현 — 판정 불가, 통과로 세지 않음). 실제 화면 순회(screen_tour)는 P4-I2부터 실제 W1 흐름 + 견본 W2 데이터로 연다(RB-05 — 변이 R33·R34를 잡음).
 ## **실물**: 검출기 정적 함수 · 실제 셸(ShellFixture·P4Shell — App.boot·UIManager·SceneManager·화면·테마·Core 카탈로그·실제 W1 모듈·실제 실행 엔진).
 ## **대역**: 셸 기본 TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink) · 퍼즐 상태의 RecordingRig·BoardFixtures 견본(screen_tour.gd와
-## 같음) · 잠긴 W1 스테이지 행의 RecordingRig(screen_tour와 같은 길) · 월드맵 잠김 카드의 견본 W2(p4_w2 robo_factory).
+## 같음) · 잠긴 W1 스테이지 행의 RecordingRig(screen_tour와 같은 길) · 월드맵 잠김 카드 = 실제 W2~W4(P5-I — 견본 W2 루트를 뺐다, res://modules 출시 4개).
 
 const Uxh = preload("res://tools/development/uxh_check.gd")
 const UiCheck = preload("res://tools/development/ui_check.gd")
@@ -780,7 +780,7 @@ func _h07(group: String, a_name: String, a: Control, b_name: String, b: Control)
 func test_uxh_real_w1_h07_markers() -> void:
 	_verdicts.clear()
 	_p = P4Shell.new()
-	await _p.open(self, {}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	await _p.open(self, {}, [P4Shell.W1_ROOT])
 	assert_bool(await _p.to_world_map()).is_true()
 	var map: Control = _p.sh.ui().get_top_screen()
 	var states: Dictionary = {}
@@ -882,7 +882,7 @@ func test_uxh_real_w1_h02_h10_h13() -> void:
 	_h13_judged[0] = 0
 	_h13_not_judged.clear()
 	_p = P4Shell.new()
-	await _p.open(self, {}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	await _p.open(self, {}, [P4Shell.W1_ROOT])
 	var problems: Array = []
 	var per_screen: Dictionary = {}
 	var views: Dictionary = {}
@@ -923,10 +923,10 @@ func test_uxh_real_w1_h02_h10_h13() -> void:
 		await _judge_screen("reward", REAL_SLOTS, problems, per_screen, views)
 		visited.append("reward")
 	await _close_shell()
-	# H10 — 모듈 문장(실제 W1 ko·en + 견본 W2)
+	# H10 — 모듈 문장(실제 res://modules 전부 ko·en — 출시 4개, P5-I: 견본 W2 루트를 뺐다)
 	var load_problems: Array = []
 	var texts: Dictionary = {}
-	for root: String in [P4Shell.W1_ROOT, P4Shell.W2_ROOT]:
+	for root: String in [P4Shell.W1_ROOT]:
 		var mods: Dictionary = Keys.load_modules(root, load_problems)
 		for mid: Variant in mods.keys():
 			for loc2: Variant in (mods[mid] as Dictionary).keys():

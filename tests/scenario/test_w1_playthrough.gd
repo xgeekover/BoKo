@@ -10,9 +10,9 @@ extends GdUnitTestSuite
 ## **단언**: 스테이지마다 성공 ★3 · stage_evaluated 1회 · 보상 화면 · 미션 m01~m05 완료 · 월드 완료 기록 · 지갑 코인·XP = 받은 RewardGrant 합(0보다 큼) ·
 ##   월드 완료 보상(cos_hat_leaf 지급 · ach_world_complete 달성 — s12 grant) · 허브 변화(state_props — 미션마다 그 소품만 새로 켜짐, 정본 world.json
 ##   hub.state_props) · 월드맵 W1 카드 completed · 막힘(기다림 상한 초과) 0 · BokoLog ERROR 0.
-## **SCN-04◐ — "W2 열림"만 P4 변형 — 원형은 P5**(TEST_PLAN §5.7 Phase 4 표 · PHASE4_PLAN 부록 B-2): 다음 월드 = 견본
-##   tests/fixtures/modules/p4_w2/sample_w2(P5-T — 옛 id robo_factory, 실제 W2가 들어오면 저절로 원형. world.json 해금 = GAME_DESIGN §7.1 `stage_completed adventure_island.s10` 그대로)의 **월드맵 카드
-##   상태**(s10 전 locked → s10 보상 「새 섬으로」 · 카드 open · 「새 섬이 열렸어!」 · 끝에도 open). W1 12 스테이지는 원형(실제 res://modules).
+## **SCN-04 원형(P5-I — VR-4, TEST_PLAN §5.7 Phase 4 표의 "W2 열림")**: 다음 월드 = **실제 W2**(`res://modules/robo_factory` — world.json 해금 =
+##   GAME_DESIGN §7.1 `stage_completed adventure_island.s10`)의 **월드맵 카드 상태**(s10 전 locked → s10 보상 「새 섬으로」 · 카드 open · 「새 섬이 열렸어!」 ·
+##   끝에도 open) + 그려진 이름표(보이는 Tag_<W2>) · 사슬의 다음 칸(W2·W3 스테이지가 문지기인 W3·W4)은 끝에도 locked. W1 12 스테이지는 P4부터 원형.
 ## **실물**: 셸 전부(main.tscn · App.boot · CompositionRoot · SceneManager · UIManager · InputManager · 첫 실행·월드맵·허브·HUD·대화·컷신·미션 패널·
 ##   퍼즐·보상 화면) · 실제 W1 모듈(ResModuleSource) · HookHost·오프닝 스크립트 · 평가 사슬(StageManager → StageOutcomeService → ProgressionService ·
 ##   MissionService) · 실제 Core 카탈로그·GodotTranslationAdapter. **대역**: TestServices 기본(FakeClock · FakePlatform · InMemorySaveStorage(빈 저장 —
@@ -56,8 +56,9 @@ func after_test() -> void:
 ## @test-id SCN-04
 func test_w1_full_autoplay(timeout: int = 600000) -> void:
 	var t0: int = Time.get_ticks_msec()
+	assert_bool(TestModuleRoots.w2_is_sample()).override_failure_message("prototype input = the real W2 in res://modules").is_false()
 	_p = P4Shell.new()
-	await _p.open(self, {"first_run": true, "clock": SystemClock.new()}, [P4Shell.W1_ROOT, P4Shell.W2_ROOT])
+	await _p.open(self, {"first_run": true, "clock": SystemClock.new()}, [P4Shell.W1_ROOT])
 	_d = ScenarioDriver.new(_p)
 	var s: AppServices = _p.services()
 	var ids: Array[String] = []
@@ -77,8 +78,8 @@ func test_w1_full_autoplay(timeout: int = 600000) -> void:
 	for k: Variant in props_seen.keys():
 		assert_bool(bool(props_seen[k])).override_failure_message("hub prop %s already on at first entry" % k).is_false()
 	var w2_before: WorldCard = s.world_manager.get_world_card(W2)
-	assert_object(w2_before).override_failure_message("W2 sample not registered").is_not_null()
-	assert_str(String(w2_before.state)).override_failure_message("W2 sample open before s10").is_equal("locked")
+	assert_object(w2_before).override_failure_message("W2 not registered").is_not_null()
+	assert_str(String(w2_before.state)).override_failure_message("W2 open before s10").is_equal("locked")
 	# ② 미션 m01~m05 · 스테이지 s01~s12
 	var expect_on: Array[String] = []
 	for m: Dictionary in PLAN:
@@ -165,7 +166,25 @@ func test_w1_full_autoplay(timeout: int = 600000) -> void:
 	var w2e: WorldMapModel.Entry = _d.world_card(W2)
 	assert_str(String(w1c.state)).is_equal("completed")
 	assert_int(w1c.stars_earned).is_equal(36)
-	assert_str(String(w2e.state)).is_equal("open")                       # P4 변형 — 원형은 P5(실제 W2)
+	assert_str(String(w2e.state)).is_equal("open")                       # 원형(P5-I) — 실제 W2
+	var w2_tag: Button = _d.world_map_screen().get_tag(W2)
+	assert_bool(w2_tag != null and w2_tag.is_visible_in_tree()).override_failure_message("W2 tag not drawn on the world map").is_true()
+	# 사슬의 다음 칸: W2·W3 스테이지가 문지기인 월드는 W1을 다 끝내도 locked(데이터 — world.json 해금 조건이 W1 밖 스테이지)
+	var later_locked: Array[String] = []
+	for rw: RegisteredWorld in s.worlds.list_worlds():
+		if rw.module_id == W1 or rw.module_id == W2:
+			continue
+		var reqs: Array = rw.world.unlock.get("requires", []) as Array
+		var gated_outside_w1: bool = false
+		for c: Variant in reqs:
+			var cd: Dictionary = c
+			var target: String = String(cd.get("stage_id", "")).get_slice(".", 0) if cd.has("stage_id") else String(cd.get("world_id", ""))
+			if not target.is_empty() and target != String(W1):
+				gated_outside_w1 = true
+		if gated_outside_w1:
+			assert_str(String(_d.world_card(rw.module_id).state)).override_failure_message("%s opened by W1" % rw.module_id).is_equal("locked")
+			later_locked.append(String(rw.module_id))
+	_d.note("end: later worlds still locked %s" % str(later_locked))
 	_d.note("end: W1 card=%s stars=%d/%d · W2 card=%s · coins=%d xp=%d · cosmetics=%s · achievements=%s · %d ms" % [w1c.state,
 			w1c.stars_earned, w1c.stars_total, w2e.state, view.get_coins(), view.get_xp_total(), str(view.get_cosmetics_owned()),
 			str(view.get_achievement_ids()), Time.get_ticks_msec() - t0])

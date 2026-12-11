@@ -1,9 +1,9 @@
 {
   "format": "boko.content_rules",
   "schema_version": 1,
-  "note": "모듈별 콘텐츠 규칙 표(TEST_PLAN §3.15 X15 — CT-T01~T08, tests/module/test_content_rules.gd가 읽는다). Core 검증기는 R-8(module_id 문자열 금지)이라 월드마다 다른 규칙을 볼 수 없어 tests 계층이 본다. 값 원천: GAME_DESIGN §4.2.1(보드·높이) · §5.1(새 블록·여유 규칙 QD-7) · §7.1(해금) · OD-18(D-072 스테이지 수) · 월드 파일 스테이지 요약 표. P4 = W1 행만(Queen D-074 E-5). 값이 바뀌면 GAME_DESIGN·월드 파일과 함께 고친다.",
-  "release_worlds": ["adventure_island"],
-  "release_worlds_note": "P4 변형(원형 P5 — PHASE4_PLAN 부록 B-2): 원형 = 출시 4개 월드(adventure_island · robo_factory · mystery_forest · space_adventure). P5가 W2~W4 행과 함께 4개로 늘린다.",
+  "note": "모듈별 콘텐츠 규칙 표(TEST_PLAN §3.15 X15 — CT-T01~T08, tests/module/test_content_rules.gd가 읽는다). Core 검증기는 R-8(module_id 문자열 금지)이라 월드마다 다른 규칙을 볼 수 없어 tests 계층이 본다. 값 원천: GAME_DESIGN §4.2.1(보드·높이) · §5.1(새 블록·여유 규칙 QD-7) · §7.1(해금) · OD-18(D-072 스테이지 수) · 월드 파일 스테이지 요약 표. P4 = W1 행(Queen D-074 E-5) · P5 단계 3 = W2~W4 행(Queen D-095 E-9 · Q-P5-12 — 병합 뒤 시험 PR, TEST_PLAN §3.15 '다음 월드 행 정책'). 값이 바뀌면 GAME_DESIGN·월드 파일과 함께 고친다.",
+  "release_worlds": ["adventure_island", "robo_factory", "mystery_forest", "space_adventure"],
+  "release_worlds_note": "출시 4개 월드(원문 §13 Phase 5 · E-13 — CT-T08 원형). P4 = W1 하나(변형) → P5 단계 3에 4개(W4 병합 c11c472 뒤 — TEST_PLAN §3.15 정책 ④).",
   "worlds": {
     "adventure_island": {
       "board_min": [3, 3],
@@ -27,6 +27,75 @@
         "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "adventure_island.s10" } ] },
         "note": "GAME_DESIGN §7.1 — W2 해금 = W1 s10 단일(QD-7 · R2-004). 도전 s12·선택 종합 s11은 해금에 필요 없음"
       }
+    },
+    "robo_factory": {
+      "board_min": [3, 3],
+      "board_max": [12, 12],
+      "height_min": 0,
+      "height_max": 4,
+      "stage_count": 10,
+      "intro_stages": [
+        "robo_factory.s01", "robo_factory.s02", "robo_factory.s03", "robo_factory.s04", "robo_factory.s05",
+        "robo_factory.s06", "robo_factory.s07", "robo_factory.s08", "robo_factory.s09"
+      ],
+      "intro_stages_note": "월드 파일 robo_factory.md §4.0 요약 표 '종류'·'개념 · 새 블록' 열: 일반 s01~s09(도입 s01 N번 반복 · s06 중첩 · s08 계속 반복, 연습·응용 s02~s05·s07·s09) = 도입·연습. 도전 s10(L5)은 아님. 값 = PHASE5_NOTES_C2 §8-5 제안 행 그대로",
+      "two_new_blocks_reason": {},
+      "goals_met_stages": [],
+      "goals_met_note": "CT-T06은 모험섬 첫 두 스테이지 규칙(QD-7 · R2-012) — 이 월드는 빈 목록(W2 s01~s10 모두 on_program_end — C2 N-C209, TEST_PLAN §3.15 정책)",
+      "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "adventure_island.s10" } ] },
+      "next_world": {
+        "world_id": "mystery_forest",
+        "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "robo_factory.s09" } ] },
+        "note": "GAME_DESIGN §7.1 — W3 해금 = W2 s09(마지막 일반 스테이지). 도전 s10은 해금에 필요 없음"
+      }
+    },
+    "mystery_forest": {
+      "board_min": [3, 3],
+      "board_max": [12, 12],
+      "height_min": 0,
+      "height_max": 4,
+      "stage_count": 10,
+      "intro_stages": [
+        "mystery_forest.s01", "mystery_forest.s02", "mystery_forest.s03", "mystery_forest.s04", "mystery_forest.s05",
+        "mystery_forest.s06", "mystery_forest.s07", "mystery_forest.s08", "mystery_forest.s09"
+      ],
+      "intro_stages_note": "월드 파일 mystery_forest.md §4 스테이지 표 '개념 · 새 블록'·'도전' 열: 일반 s01~s09(도입 s01 될 때까지·목표에 왔나? · s02 만약·앞이 막혔나? · s03 아이템 위인가? · s04 만약-아니면, 연습·응용 s05~s09) = 도입·연습. 도전 s10(L5)은 아님(C3 메모에 제안 행이 없어 월드 파일 표에서 정함)",
+      "two_new_blocks_reason": {
+        "mystery_forest.s01": "될 때까지 반복은 조건 칸이 비면 뜻이 없어 감지 블록(목표에 왔나?) 하나와 짝으로만 처음 보여 줄 수 있다(CE BD-10 · ADR-0019 — 월드 파일 §4.1 '새 블록 2개 사유')",
+        "mystery_forest.s02": "만약은 조건 칸에 넣을 감지(앞이 막혔나?)가 있어야 처음 쓸 수 있다(월드 파일 §4.2 '새 블록 2개 사유')"
+      },
+      "goals_met_stages": [],
+      "goals_met_note": "CT-T06은 모험섬 첫 두 스테이지 규칙 — 이 월드는 빈 목록(W3 모든 스테이지 on_program_end — 월드 파일 §4 머리)",
+      "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "robo_factory.s09" } ] },
+      "next_world": {
+        "world_id": "space_adventure",
+        "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "mystery_forest.s09" } ] },
+        "note": "GAME_DESIGN §7.1 — W4 해금 = W3 s09(마지막 일반 스테이지). 도전 s10은 해금에 필요 없음"
+      }
+    },
+    "space_adventure": {
+      "board_min": [3, 3],
+      "board_max": [12, 12],
+      "height_min": 0,
+      "height_max": 4,
+      "stage_count": 12,
+      "intro_stages": [
+        "space_adventure.s01", "space_adventure.s02", "space_adventure.s03", "space_adventure.s04",
+        "space_adventure.s05", "space_adventure.s06", "space_adventure.s07", "space_adventure.s08",
+        "space_adventure.s09", "space_adventure.s10", "space_adventure.s11"
+      ],
+      "intro_stages_note": "월드 파일 space_adventure.md §4 스테이지 표 '개념 · 새 블록'·'도전' 열: 일반 s01~s11 = 도입·연습. 도전 s12(L5 최종)는 아님. 값 = PHASE5_NOTES_C4 CR-C4-6 제안 행 그대로",
+      "two_new_blocks_reason": {
+        "space_adventure.s05": "변수는 '꺼내 쓰기'(value_variable)와 '바꾸기'(variable_change)가 함께 있어야 처음 뜻이 생긴다 — '정하기'는 셈이 대신하고 s06에서 처음(QD-7 — 월드 파일 §4.5 '새 블록 2개 사유')",
+        "space_adventure.s06": "계산 결과는 담을 곳이 있어야 쓸 수 있어 '정하기'(variable_set)와 첫 계산 기호 '더하기'(op_add)를 함께(월드 파일 §4.6)",
+        "space_adventure.s08": "'딱 여섯'(같다 compare_equal)과 '여섯보다 적은 동안'(작다 compare_less)은 같은 세기 문제의 두 말투(월드 파일 §4.8)",
+        "space_adventure.s09": "'두 배로 커지는 수'(곱하기 op_multiply)와 '얼마보다 커졌나'(크다 compare_greater)는 한 이야기(월드 파일 §4.9)",
+        "space_adventure.s11": "원문 L5 「복합 조건」의 나머지 두 낱말(또는 logic_or · 아니다 logic_not), 최종 도전 전 마지막 일반 스테이지 — 풀이에 필요한 것은 논리 블록 하나(월드 파일 §4.11)"
+      },
+      "goals_met_stages": [],
+      "goals_met_note": "CT-T06은 모험섬 첫 두 스테이지 규칙 — 이 월드는 빈 목록(W4 목표는 모두 on_program_end — 월드 파일 §4 머리)",
+      "unlock_rule": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "mystery_forest.s09" } ] },
+      "next_world_note": "마지막 월드(이야기 끝 — completion.finale) — 다음 월드 행 없음(C4 CR-C4-6)"
     }
   }
 }

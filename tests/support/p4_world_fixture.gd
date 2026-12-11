@@ -116,9 +116,10 @@ const SAMPLE_W2_ROOT: String = TestModuleRoots.SAMPLE_W2_ROOT
 
 
 ## (P5-T) 견본 루트 규칙(TestModuleRoots.filter): 실제 W2(robo_factory)가 res://modules에 있으면 견본 루트를 빼고 실제 W2를 쓴다 —
-## 그때 W2 id = real_w2()(지금의 W2)
+## 그때 W2 id = real_w2()(지금의 W2). (P5-I) 실제 W2가 병합됐으니 견본 루트를 넘기지 않는다 — 출처 = 실제 res://modules(출시 4개)뿐
+## (SAMPLE_W2_ROOT 상수는 견본 삭제 결정까지 남긴다 — PHASE5_NOTES_I 견본 정리 표)
 static func real_sources() -> Array:
-	return TestModuleRoots.sources([REAL_W1_ROOT, SAMPLE_W2_ROOT])
+	return TestModuleRoots.sources([REAL_W1_ROOT])
 
 
 ## real_sources()의 W2 id(실제 robo_factory가 있으면 그것, 없으면 견본 sample_w2)
