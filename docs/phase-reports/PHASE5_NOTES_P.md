@@ -14,16 +14,16 @@
 |---|---|---|---|
 | 1 | 정본·코드·옛 메모 읽기 | 끝 | 칸 표시 숨김 범위는 정본이 정해 둠 → 3절 N-P01 |
 | 2 | 안개 계산·재질(`BoardFog` 새) · BoardView 안개 칸 · EntityView 숨김 · BoardPresenter `set_fog_radius` · OverlayMarks 안개 칸 | 끝 | 커밋 `3d28a4f` |
-| 3 | 시험 — 단위 12(`test_board_fog.gd`) · 제품 실행 경로 4(`test_puzzle_fog_flow.gd`) | 끝 | 변이 12개 모두 잡음 — 5절 |
-| 4 | 성능 측정(12×12 창 모드) | 진행 | 6절 |
-| 5 | CI `--phase 4` · 보고 | 진행 | 7절 |
+| 3 | 시험 — 단위 12(`test_board_fog.gd`) · 제품 실행 경로 4(`test_puzzle_fog_flow.gd`) | 끝 | `1b9d5ed` · 변이 13개 모두 잡음 — 5절 |
+| 4 | 창 모드 측정(12×12) — **맑은 칸이 검게 그려지는 결함 발견 → 고침**(N-P10) | 끝 | `d1b2f6c` · 6절 |
+| 5 | CI `--phase 4` · 보고 | 끝 | 7.1절 |
 
 ## 2. 만든 것 · 바꾼 것
 
 | 파일 | 바꾼 것 |
 |---|---|
 | `presentation/puzzle/board_fog.gd`(새, `BoardFog`) | 순수 계산 `hidden_cells(size, center, r)`·`is_fogged`(맨해튼 거리 > r — 계단 모양 칸 단위) · `radius_of(stage 원본)`(`StageDefinition.fog_radius()`와 같은 읽기 + 0~16으로 자름) · 안개 타일 재질 `make_material(fog_color, base)`(아래 N-P02·N-P06) |
-| `presentation/puzzle/board_view.gd` | 만들 때 칸 → 인스턴스 자리(타일 + 높이 기둥) · 깃발 칸 목록을 적어 둠. `enable_fog`(깃발 밖 조각 MultiMesh에 안개 재질 + 인스턴스 사용자 값 켬 — 노드·MultiMesh 수 그대로) · `disable_fog` · `set_cell_fog(cell, 0~1)` · `set_goal_flag_hidden`(크기 0 변환) + 조회(`get_cell_fog`·`is_goal_flag_hidden`·`get_flag_drawn_transform`·`get_goal_cells`·`get_cell_slots`·`is_flag_index_hidden`·`is_fog_enabled`·`get_fog_material`). 그린 값 사본은 MultiMesh에 쓰는 같은 함수가 적는다(headless 더미 렌더러는 MultiMesh 값을 돌려주지 않는다 — 7절 탐침) |
+| `presentation/puzzle/board_view.gd` | 만들 때 칸 → 인스턴스 자리(타일 + 높이 기둥) · 깃발 칸 목록을 적어 둠. `enable_fog`(깃발 밖 조각 MultiMesh에 안개 재질 + 인스턴스 사용자 값 켬 — 노드·MultiMesh 수 그대로) · `disable_fog` · `set_cell_fog(cell, 0~1)` · `set_goal_flag_hidden`(크기 0 변환) · 안개를 켤 때 흰 인스턴스 색도 함께 켬(N-P10) + 조회(`get_cell_fog`·`is_goal_flag_hidden`·`get_flag_drawn_transform`·`get_goal_cells`·`get_cell_slots`·`is_flag_index_hidden`·`is_fog_enabled`·`get_fog_material`). 그린 값 사본은 MultiMesh에 쓰는 같은 함수가 적는다(headless 더미 렌더러는 MultiMesh 값을 돌려주지 않는다 — 7절 탐침) |
 | `presentation/puzzle/entity_view.gd` | `fog_hidden` · `set_fog_hidden(on)`(노드 통째 — 상태·수집 값과 따로: 숨긴 동안의 상태 변화·수집은 그대로 적용, 걷히면 그 상태로 보임, 주운 수집형은 안 나타남) · `apply_state`가 안개를 덮어쓰지 않게 |
 | `presentation/puzzle/board_presenter.gd` | `set_fog_radius(r)`(ARCHITECTURE 7.2절 P5 블록 그대로) · `build`가 스테이지 원본 `presentation.fog_radius`로 켬(화면 배선 없음) · 기준 칸 = 그려진 보코 칸: 처음 자리·`sync_to`(처음 자리로·멈춤·표현 시간 초과·되돌림) = 즉시, 명령 연출이 끝날 때(완료 신호 바로 앞) = 그 명령의 끝 칸으로 · 경계가 바뀐 타일만 `FOG_FADE_SEC` 0.2 s(움직임 줄이기 = 즉시, 엷어지는 도중에 켜면 바로 끝 모습) · 소개 반짝임에서 안개 속 깃발·물건 뺌(도중에 안개가 덮으면 다시 그리지 않음) · 신호 `fog_changed(hidden_cells)` + 조회 `get_fog_radius`·`get_fog_center`·`is_cell_fogged`·`get_fog_hidden_cells`·`is_fog_fading`·`advance_fog`(시험 보조 — `advance`가 함께 부름) |
 | `presentation/hud/overlay_marks.gd` | `set_fog_cells`·`get_fog_cells`(안개 칸의 **구름 박자 구슬·4상태 예고만** 그리지 않음 — `cloud_marks()`에서 뺌) · `get_hint_cells`(조회). 힌트 별빛·실패 고리·발자국은 그대로(N-P01) |
@@ -43,6 +43,7 @@
 - **N-P07 범위 밖 반지름 = 0~16으로 자름**(화면). 범위 검사는 검증기 G7(P5-V) 몫 — 화면은 오류를 내지 않는다.
 - **N-P08 소개 반짝임**(UI_UX_SPEC 4.7절)에서 안개 속 깃발·수집형·NPC를 뺐다(반짝이면 자리가 샌다). 반짝일 수 = 보이는 것만.
 - **N-P09 안개를 켠 뒤 끄면**(`set_fog_radius(0)`) 재질·엔티티·깃발은 되돌리지만 이미 켠 인스턴스 사용자 값 버퍼는 남긴다(공유 재질은 읽지 않는다 — 그리기 결과 같음). 처음부터 0인 보드는 버퍼를 건드리지 않는다.
+- **N-P10 (창 실측에서 찾은 결함) 사용자 값만 켜면 맑은 칸이 검다**: 첫 창 측정(Compatibility · OpenGL 4.1 Metal · Apple M4)에서 안개 재질을 건 보드의 **맑은 칸 타일이 검게** 그려졌다(안개 칸은 정상). MultiMesh에 `use_custom_data`만 켜고 `use_colors`를 끄면 셰이더의 `COLOR`(정점 색 × 인스턴스 색)가 0으로 들어왔다. 흰 인스턴스 색을 함께 켜서 고침 — 고친 뒤 같은 자리 화소가 안개 없는 보드와 같다(`#8ce367` = `#8ce367`, 6절). headless 시험은 그리지 못하므로 `use_colors`를 단언으로 묶었다(변이 M13이 잡음). 이것은 headless 시험만으로는 못 잡는 종류라 창 측정을 함께 둔 이유다.
 
 ## 4. 시험 (ID 없음 — 실행 결과는 7절)
 
@@ -85,10 +86,23 @@ Mock: 단위 시험의 리그 = `RecordingRig`(tests/support 대역 — 리그 �
 | M10 타일 섞임 안 씀 | `set_cell_fog` | 165 · 7 시험 |
 | M11 엷어짐 없이 즉시 | `_update_fog` | 5 · follows · reduce_motion · sync_to |
 | M12 엔티티 숨김 안 함 | `set_fog_hidden` | 12 · 6 시험 |
+| M13 인스턴스 색 안 켬(N-P10 결함 재현) | `enable_fog` | 3 실패 + 엔진 오류 354 · 13 시험 |
 
 ## 6. 성능 — 12×12 창 모드 측정
 
-(측정 중)
+- 명령: `BOKO_GODOT_HOME=<scratch> tools/ci/to 300 tools/ci/g --windowed --resolution 1280x720 --path . --script res://build/scratch/P/perf_fog.gd`(커밋 안 함). 렌더러 `OpenGL API 4.1 Metal - Compatibility - Apple M4`, 수직 동기 끔, 창 1280×720.
+- 장면: BoardPresenter만(제품 길의 퍼즐 화면·편집기는 없음 — 보드 몫만 비교) · 12×12(벽·물·구멍·높이 0~2·목표) · 엔티티 24(12종 — NPC는 실제 절차 리그) · 실제 보코 리그 · 해 1 · 고정 카메라. 단계마다 워밍업 40프레임 뒤 표본(정지 120 · 걷기 = 3배속으로 12걸음 동안).
+- 기준 = 안개 없는 보드. **칸마다 노드·draw call을 늘리지 않는다**(P3 프레임 회귀 교훈 — PHASE3_NOTES_J2) — 안개 칸 값은 같은 MultiMesh의 인스턴스 값, 숨김은 노드 보임 끄기·깃발 크기 0이라 늘 수 없다.
+
+| 단계 | draw call | 물체 | 삼각형 | BoardPresenter 아래 노드 | 프레임 ms p50 / p95 | 비고 |
+|---|---|---|---|---|---|---|
+| 안개 없음(presentation 없음) | 76 | 76 | 10,377 | 196 | 1.19 / 2.17 | |
+| r = 0 | 76 | 76 | 10,377 | 196 | 1.35 / 1.99 | 안개 없음과 같음 |
+| r = 3 정지(시작 칸 구석 — 안개 칸 134) | **26** | 26 | 7,521 | **196** | 1.15 / 1.60 | 숨긴 엔티티 = 그리지 않으니 오히려 준다 |
+| r = 3 걷기(12걸음, 엷어지는 프레임 719/962) | **24~28** | 24~28 | 7,259~7,645 | **196** | 1.52 / 3.65 | 엷어지는 동안 draw call 변화 0(재질 하나·사용자 값만 갱신) |
+| 안개 없음 걷기(12걸음) | 76 | 76 | 10,377 | 196 | 1.85 / 4.31 | 비교 |
+
+- 프레임 시간은 이 개발 기기에서 모두 2 ms 안팎이라 차이는 잡음 범위(판정 아님 — 기준 저사양 기기 측정은 PERFORMANCE_PLAN 몫). 그림(`build/scratch/P/shot_*.png`, 커밋 안 함): r = 3에서 맑은 칸은 안개 없는 보드와 같은 색, 안개 칸은 밝은 라벤더 색조 + 비스듬한 결, 벽·높이·구멍 모양이 보이고 엔티티·깃발 없음.
 
 ## 7. 실제로 돌린 명령과 결과
 
@@ -100,6 +114,9 @@ Mock: 단위 시험의 리그 = `RecordingRig`(tests/support 대역 — 리그 �
 | `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=595 errors=0` |
 | `tools/ci/run_tests.sh … --add res://tests/unit/presentation/puzzle/test_board_fog.gd` | `12 test cases | 0 errors | 0 failures` |
 | `tools/ci/run_tests.sh … --add res://tests/integration/coding/test_puzzle_fog_flow.gd` | `4 test cases | 0 errors | 0 failures` |
+| `tools/ci/run_tests.sh … --add res://tests/unit/presentation --add res://tests/integration/coding --add res://tests/integration/ui --add res://tests/integration/scene`(기존 P3·P4 퍼즐 시험 포함) | `444 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans` |
+| 고친 뒤(`d1b2f6c`) 새 시험 두 파일 | `16 test cases | 0 errors | 0 failures` |
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/P/r1.log 2>&1; echo $?` | 종료 0 · `R1 ALL PASS`(checks=192) |
 
 ## 8. 변경 요청 · Queen 결정 요청
 
