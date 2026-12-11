@@ -11,6 +11,8 @@ extends RefCounted
 ##   없어 충족으로 본 조건, unlock.assumed)는 열린 섬으로 그린다(아이에게 차이 없음 — 보고·디버그용 assumed 칸만 참).
 ## 새 섬(WF-03·Q-P4-8 "새 섬이 열렸어!"): 열렸고(open) 아직 들어가 보지 않았고(first_entered_at 없음) 처음부터 열린 섬이 아닌(world.json
 ##   unlock.requires가 있음) 등록 월드 — 등록된 다음 월드가 있을 때만 생긴다.
+## (P5-E1 — UI_UX_SPEC §2.4 다시 보기 · WF-03) 이야기 두 갈래: 처음 이야기 = has_intro ∧ entered · 마지막 이야기 = has_complete_story(completion.cutscene)
+##   ∧ world_completed(완료 기록). 둘 다면 화면이 고르기 칸을 띄운다(story_options).
 
 ## 앵커 이름 → 자리 번호(왼쪽부터). 이름 집합 = core/data/presentation/presets.json `map_anchor`(시험이 대조 — 수치는 코드, 이름은 데이터)
 const MAP_ANCHORS: Dictionary = {
@@ -48,9 +50,20 @@ class Entry:
 	var has_intro: bool = false              # world.json hub.intro_cutscene이 있다
 	var entered: bool = false                # progress.worlds.<id>.first_entered_at이 있다
 	var is_new: bool = false                 # "새 섬이 열렸어!"
+	var has_complete_story: bool = false     # (P5-E1) world.json completion.cutscene이 있다
+	var world_completed: bool = false        # (P5-E1) progress.worlds.<id>.completed(완료 기록 — 마지막 이야기 다시 보기)
 
 	func enterable() -> bool:
 		return state == &"open" or state == &"completed"
+
+	## (P5-E1) 볼 수 있는 이야기 — [&"intro"](처음 이야기) · [&"complete"](마지막 이야기) 순서(P4 보이기 규칙 그대로 + 완료 컷신)
+	func story_options() -> Array[StringName]:
+		var out: Array[StringName] = []
+		if entered and has_intro:
+			out.append(&"intro")
+		if world_completed and has_complete_story:
+			out.append(&"complete")
+		return out
 
 
 ## 섬 목록(카드 순서 = map.order → module_id, resting 끝). services가 비었으면 빈 목록
@@ -80,6 +93,7 @@ static func _entry(card: WorldCard, w: RegisteredWorld, view: ProgressView) -> E
 			e.unmet = card.unlock.unmet.duplicate()
 	var rec: Dictionary = view.get_world_record(card.world_id)
 	e.entered = rec.get("first_entered_at", null) != null
+	e.world_completed = view.is_world_completed(card.world_id)
 	if w == null:
 		for sid: String in view.get_stage_ids():
 			if Ids.namespace_of(sid) == String(card.world_id):
@@ -94,6 +108,7 @@ static func _entry(card: WorldCard, w: RegisteredWorld, view: ProgressView) -> E
 	if w.world != null:
 		e.tagline_key = w.world.tagline_key
 		e.has_intro = w.world.hub_intro_cutscene != &""
+		e.has_complete_story = w.world.completion_cutscene != &""
 		var pal: Variant = w.world.theme.get("palette", {})
 		if pal is Dictionary:
 			e.tile_top = _color((pal as Dictionary).get("tile_top", null), DEFAULT_TILE_TOP)

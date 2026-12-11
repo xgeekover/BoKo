@@ -20,6 +20,8 @@ extends Control
 ##   **(P4-FP RB-10)** Enter·Space(ui_accept)에도 같은 0.5 s 지킴이: 열린 지 0.5 s 안 = 무시(실행 단추를 Enter로 누르던 손이 보상을 못 보고 넘어가지 않게) ·
 ##   그 뒤 연출 중 = 남은 연출 끝내기(마우스 규칙과 같음) · 연출이 끝난 뒤 = 초점 단추(주 행동). "아무 곳 클릭"이 되게 바탕 어둠은 누름을 이 화면으로 넘긴다.
 ##   (CR-I2-3) 새 섬 한 줄 이름 = NewWorldNote — 단추 Buttons/NewWorld와 이름이 겹치지 않게(이름으로 찾는 도구).
+## (P5-E1 — UI_UX_SPEC §2.4·§6.12) 월드를 처음 완료한 결과(GameManager 대기 값 GM-8)면 한 줄 더 WorldStory "🎬 섬에 이야기가 기다려!"
+##   (`core.ui.banner.reward_world_story`). 단추·주 행동은 그대로 — 「다음으로」·「섬으로」 = 월드 완료 흐름, 「다시 하기」 = 흐름 미룸(GameManager).
 ## 움직임 줄이기(accessibility.reduce_motion — UX-R20) = 별·카운트업 없이 값 바로.
 
 const STAR_SEC: float = 0.4
@@ -355,7 +357,32 @@ func _note_lines() -> Array[Control]:
 		out.append(_line("Praise", praise))
 	if _new_world():
 		out.append(_line("NewWorldNote", "core.ui.banner.reward_new_world"))   # (CR-I2-3) 단추 NewWorld와 다른 이름
+	var story: bool = world_story_waiting()
+	_shown["world_story"] = story
+	if story:
+		out.append(_story_line())
 	return out
+
+
+## (P5-E1 — UI_UX_SPEC §2.4·§6.12 월드 완료 결과) 이 결과로 월드 완료 흐름이 기다리는가 = GameManager 대기 값(GM-8 — 그 월드가 처음 완료됐고
+## completion.cutscene·finale을 선언). 단추 수·주 행동 규칙은 그대로 — 「다음으로」·「섬으로」가 흐름으로 가는 것은 GameManager(T10·T11)가 한다
+func world_story_waiting() -> bool:
+	return _services != null and _services.game != null and _services.game.get_pending_world_complete() != &""
+
+
+## 🎬 + "섬에 이야기가 기다려!"(한 줄 — 이모지 글꼴이 없어 아이콘 + 글, N-H15와 같음)
+func _story_line() -> Control:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	row.name = "WorldStory"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var icon: TextureRect = _icon(ICON_UI + "story.svg", 40.0)
+	icon.name = "Icon"
+	row.add_child(icon)
+	var l: LocText = UiBuild.loc_text("core.ui.banner.reward_world_story", {}, &"BodyLabel")
+	l.name = "Text"
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER   # 한 줄(한 줄 안내 범주 30/64자 — 카드 폭 안, 가로 상자 안 줄바꿈 라벨은 폭 0으로 줄어든다)
+	row.add_child(l)
+	return row
 
 
 ## 과정 격려 키(GAME_DESIGN §7.2 ③ — 하나만): 다시 시도 → 한 단계 → 힌트. 없으면 ""
