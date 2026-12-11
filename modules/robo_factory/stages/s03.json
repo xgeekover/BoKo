@@ -1,0 +1,315 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "robo_factory.s03",
+  "mission_id": "robo_factory.m01",
+  "kind": "normal",
+  "title_key": "robo_factory.stage.s03.title",
+  "briefing_key": "robo_factory.stage.s03.briefing",
+  "success_key": "robo_factory.stage.s03.success",
+  "learning": {
+    "objectives": [
+      "robo_factory.obj_count",
+      "robo_factory.obj_repeat"
+    ],
+    "concepts": [
+      "loops"
+    ],
+    "level": 2
+  },
+  "board": {
+    "size": [
+      9,
+      3
+    ],
+    "tiles": [
+      "_________",
+      ".........",
+      "_________"
+    ]
+  },
+  "entities": [
+    {
+      "id": "coin_1",
+      "type": "coin",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "dev_1",
+      "type": "device",
+      "cell": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "dev_2",
+      "type": "device",
+      "cell": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "dev_3",
+      "type": "device",
+      "cell": [
+        6,
+        1
+      ]
+    },
+    {
+      "id": "dev_4",
+      "type": "device",
+      "cell": [
+        8,
+        1
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times"
+    ],
+    "max_blocks": 6
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 3,
+    "commands": 12
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "robo_factory.stage.s03.hint.1",
+      "highlight_cells": [
+        [
+          2,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "robo_factory.stage.s03.hint.2",
+      "highlight_blocks": [
+        "repeat_times"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "robo_factory.stage.s03.hint.3",
+      "reveal_solution_prefix": 1
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 3,
+        "commands_executed": 12
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 4
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "두 칸 + 손, 장치 수만큼 네 번"
+    },
+    {
+      "solution_id": "fail_count_over",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 5
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "한 번 넘치면 줄 끝에서 떨어진다"
+    },
+    {
+      "solution_id": "fail_count_under",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 3
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "세 번이면 마지막 장치가 남는다"
+    },
+    {
+      "solution_id": "one_step_loop",
+      "expect": {
+        "success": true,
+        "stars": 2,
+        "blocks_used": 3,
+        "commands_executed": 16
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 4,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 8
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n3",
+                "block_id": "interact"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "한 칸씩 여덟 번 — 빈 칸 손짓이 늘어 ★★"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 50
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

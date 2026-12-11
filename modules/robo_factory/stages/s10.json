@@ -1,0 +1,709 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "robo_factory.s10",
+  "mission_id": "robo_factory.m05",
+  "kind": "challenge",
+  "title_key": "robo_factory.stage.s10.title",
+  "briefing_key": "robo_factory.stage.s10.briefing",
+  "success_key": "robo_factory.stage.s10.success",
+  "learning": {
+    "objectives": [
+      "robo_factory.obj_challenge",
+      "robo_factory.obj_forever",
+      "robo_factory.obj_optimize"
+    ],
+    "concepts": [
+      "loops",
+      "problem_solving"
+    ],
+    "level": 5
+  },
+  "board": {
+    "size": [
+      6,
+      7
+    ],
+    "tiles": [
+      "......",
+      "_____.",
+      "......",
+      "._____",
+      "......",
+      "_____.",
+      "......"
+    ]
+  },
+  "entities": [
+    {
+      "id": "dev_1",
+      "type": "device",
+      "cell": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "dev_2",
+      "type": "device",
+      "cell": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "dev_3",
+      "type": "device",
+      "cell": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "dev_4",
+      "type": "device",
+      "cell": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "dev_5",
+      "type": "device",
+      "cell": [
+        5,
+        0
+      ]
+    },
+    {
+      "id": "conv_1",
+      "type": "conveyor",
+      "cell": [
+        5,
+        1
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "dev_6",
+      "type": "device",
+      "cell": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "dev_7",
+      "type": "device",
+      "cell": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "dev_8",
+      "type": "device",
+      "cell": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "dev_9",
+      "type": "device",
+      "cell": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "dev_10",
+      "type": "device",
+      "cell": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "conv_2",
+      "type": "conveyor",
+      "cell": [
+        0,
+        3
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "dev_11",
+      "type": "device",
+      "cell": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "dev_12",
+      "type": "device",
+      "cell": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "dev_13",
+      "type": "device",
+      "cell": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": "dev_14",
+      "type": "device",
+      "cell": [
+        4,
+        4
+      ]
+    },
+    {
+      "id": "dev_15",
+      "type": "device",
+      "cell": [
+        5,
+        4
+      ]
+    },
+    {
+      "id": "conv_3",
+      "type": "conveyor",
+      "cell": [
+        5,
+        5
+      ],
+      "params": {
+        "dir": "S"
+      }
+    },
+    {
+      "id": "dev_16",
+      "type": "device",
+      "cell": [
+        0,
+        6
+      ]
+    },
+    {
+      "id": "dev_17",
+      "type": "device",
+      "cell": [
+        1,
+        6
+      ]
+    },
+    {
+      "id": "dev_18",
+      "type": "device",
+      "cell": [
+        2,
+        6
+      ]
+    },
+    {
+      "id": "dev_19",
+      "type": "device",
+      "cell": [
+        3,
+        6
+      ]
+    },
+    {
+      "id": "dev_20",
+      "type": "device",
+      "cell": [
+        4,
+        6
+      ]
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        0
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "activate_all",
+        "entity_type": "device",
+        "state": "on"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "move_backward",
+      "turn_left",
+      "turn_right",
+      "jump",
+      "interact",
+      "repeat_times",
+      "repeat_forever"
+    ],
+    "max_blocks": 14
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 13,
+    "commands": 49
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "robo_factory.stage.s10.hint.1",
+      "highlight_cells": [
+        [
+          5,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "level": 2,
+      "text_key": "robo_factory.stage.s10.hint.2",
+      "highlight_blocks": [
+        "repeat_forever"
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "robo_factory.stage.s10.hint.3",
+      "reveal_solution_prefix": 4
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 13,
+        "commands_executed": 49
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 14,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_forever",
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n8",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n9",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n10",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n11",
+                "block_id": "turn_left"
+              },
+              {
+                "node_id": "n12",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n13",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "두 줄 왕복을 계속 — 컨베이어가 한 칸 더 실어 준다"
+    },
+    {
+      "solution_id": "backward_rows",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 13,
+        "commands_executed": 49
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 14,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_forever",
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_left"
+              },
+              {
+                "node_id": "n8",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n9",
+                    "block_id": "move_backward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n10",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n11",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n12",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n13",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "뒷걸음 줄 — 내려가는 길이 늘 같다(블록·명령 같음)"
+    },
+    {
+      "solution_id": "fail_repeat_twice",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 14,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_times",
+            "params": {
+              "count": 2
+            },
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n8",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n9",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n10",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n11",
+                "block_id": "turn_left"
+              },
+              {
+                "node_id": "n12",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 1
+                }
+              },
+              {
+                "node_id": "n13",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "N번 반복 2번 — 마지막 줄 뒤 내려가기가 섬 밖"
+    },
+    {
+      "solution_id": "fail_two_steps",
+      "expect": {
+        "success": false,
+        "failure_code": "fell_void"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 14,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "repeat_forever",
+            "body": [
+              {
+                "node_id": "n2",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n3",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n4",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n5",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n6",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n7",
+                "block_id": "turn_right"
+              },
+              {
+                "node_id": "n8",
+                "block_id": "repeat_times",
+                "params": {
+                  "count": 5
+                },
+                "body": [
+                  {
+                    "node_id": "n9",
+                    "block_id": "move_forward",
+                    "params": {
+                      "steps": 1
+                    }
+                  },
+                  {
+                    "node_id": "n10",
+                    "block_id": "interact"
+                  }
+                ]
+              },
+              {
+                "node_id": "n11",
+                "block_id": "turn_left"
+              },
+              {
+                "node_id": "n12",
+                "block_id": "move_forward",
+                "params": {
+                  "steps": 2
+                }
+              },
+              {
+                "node_id": "n13",
+                "block_id": "turn_left"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "컨베이어가 실어 준 뒤 한 칸 더 — 떨어진다"
+    }
+  ],
+  "unlock": null,
+  "execution_limits": {
+    "max_commands": 147
+  },
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null,
+  "rewards": {
+    "first_clear": {
+      "coins": 30,
+      "xp": 50,
+      "items": []
+    },
+    "per_new_star": {
+      "coins": 10,
+      "xp": 10
+    }
+  }
+}

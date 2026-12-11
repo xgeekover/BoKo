@@ -1,0 +1,360 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Animation" id="Animation_loop"]
+resource_name = "factory_loop"
+length = 6
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("WindmillBladesSpin:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, -2.17308, 0), Vector3(0, -2.17308, 6.28319)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("GearSpin:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, -1.5708, 0), Vector3(0, -1.5708, -3.14159)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("ConveyorCrate:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(4.2, 0.26, -10.4), Vector3(9.8, 0.26, -10.4)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_hub"]
+_data = {
+&"factory_loop": SubResource("Animation_loop")
+}
+
+[node name="Hub" type="Node3D"]
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+
+[node name="FallLimit" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 0)
+
+[node name="RecoveryPoints" type="Marker3D" parent="."]
+
+[node name="R1" type="Marker3D" parent="RecoveryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9)
+
+[node name="R2" type="Marker3D" parent="RecoveryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 6)
+
+[node name="R3" type="Marker3D" parent="RecoveryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -8)
+
+[node name="R4" type="Marker3D" parent="RecoveryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -12)
+
+[node name="R5" type="Marker3D" parent="RecoveryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 6)
+
+[node name="R6" type="Marker3D" parent="RecoveryPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -17)
+
+[node name="IslandGround" type="Marker3D" parent="."]
+
+[node name="Hills" type="Marker3D" parent="."]
+
+[node name="H1" type="Marker3D" parent="Hills"]
+transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -17, 0, 11)
+
+[node name="H2" type="Marker3D" parent="Hills"]
+transform = Transform3D(0.84572, 0, 0.30782, 0, 0.9, 0, -0.30782, 0, 0.84572, 16.5, 0, 12)
+
+[node name="H3" type="Marker3D" parent="Hills"]
+transform = Transform3D(0.78785, 0, -0.13892, 0, 0.8, 0, 0.13892, 0, 0.78785, -18, 0, -15)
+
+[node name="LandingPlaza" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+
+[node name="MissionBoard" type="Marker3D" parent="."]
+transform = Transform3D(-0.44721, 0, -0.89443, 0, 1, 0, 0.89443, 0, -0.44721, 5, 0, 2.5)
+
+[node name="WindmillTower" type="Marker3D" parent="."]
+transform = Transform3D(-0.56653, 0, 0.82404, 0, 1, 0, -0.82404, 0, -0.56653, -8, 0, -0.5)
+
+[node name="WindmillBladesStill" type="Marker3D" parent="."]
+transform = Transform3D(-0.56653, 0, 0.82404, 0, 1, 0, -0.82404, 0, -0.56653, -7.24188, 5, 0.02121)
+
+[node name="WindmillBladesSpin" type="Marker3D" parent="."]
+transform = Transform3D(-0.56653, 0, 0.82404, 0, 1, 0, -0.82404, 0, -0.56653, -7.24188, 5, 0.02121)
+
+[node name="FactoryHall" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -12)
+
+[node name="NpcOtto" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -7)
+
+[node name="HallLampsOff" type="Marker3D" parent="."]
+
+[node name="Lo1" type="Marker3D" parent="HallLampsOff"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.6, 0, -3.2)
+
+[node name="Lo2" type="Marker3D" parent="HallLampsOff"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.6, 0, -3.2)
+
+[node name="Lo3" type="Marker3D" parent="HallLampsOff"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.6, 0, -7.8)
+
+[node name="Lo4" type="Marker3D" parent="HallLampsOff"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.6, 0, -7.8)
+
+[node name="HallLampsOn" type="Marker3D" parent="."]
+
+[node name="Ln1" type="Marker3D" parent="HallLampsOn"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.6, 0, -3.2)
+
+[node name="Ln2" type="Marker3D" parent="HallLampsOn"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.6, 0, -3.2)
+
+[node name="Ln3" type="Marker3D" parent="HallLampsOn"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.6, 0, -7.8)
+
+[node name="Ln4" type="Marker3D" parent="HallLampsOn"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.6, 0, -7.8)
+
+[node name="BubbleVent" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.6, 0, -15.6)
+
+[node name="VentBubbles" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.6, 1.78, -15.6)
+
+[node name="GearStill" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.62, 1.8, -13.55)
+
+[node name="GearSpin" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.62, 1.8, -13.55)
+
+[node name="ConveyorStopped" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7, 0, -10.4)
+
+[node name="ConveyorRunning" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7, 0, -10.4)
+
+[node name="ConveyorCrate" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.2, 0.26, -10.4)
+
+[node name="ShelvesMessy" type="Marker3D" parent="."]
+
+[node name="Sm1" type="Marker3D" parent="ShelvesMessy"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0, -8.5)
+
+[node name="Sm2" type="Marker3D" parent="ShelvesMessy"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0, -4)
+
+[node name="Sm3" type="Marker3D" parent="ShelvesMessy"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0, 0.5)
+
+[node name="ShelvesTidy" type="Marker3D" parent="."]
+
+[node name="St1" type="Marker3D" parent="ShelvesTidy"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0, -8.5)
+
+[node name="St2" type="Marker3D" parent="ShelvesTidy"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0, -4)
+
+[node name="St3" type="Marker3D" parent="ShelvesTidy"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0, 0.5)
+
+[node name="CrateStacksTall" type="Marker3D" parent="."]
+
+[node name="Ct1" type="Marker3D" parent="CrateStacksTall"]
+transform = Transform3D(0.96593, 0, -0.25882, 0, 1, 0, 0.25882, 0, 0.96593, 16.8, 0, -11.5)
+
+[node name="Ct2" type="Marker3D" parent="CrateStacksTall"]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, 17.2, 0, -2)
+
+[node name="CrateStacksLow" type="Marker3D" parent="."]
+
+[node name="Cl1" type="Marker3D" parent="CrateStacksLow"]
+transform = Transform3D(0.99619, 0, -0.08716, 0, 1, 0, 0.08716, 0, 0.99619, 11, 0, -14.6)
+
+[node name="Cl2" type="Marker3D" parent="CrateStacksLow"]
+transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, 16.4, 0, 3.6)
+
+[node name="Cl3" type="Marker3D" parent="CrateStacksLow"]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, 9.6, 0, 3.8)
+
+[node name="ChargersOff" type="Marker3D" parent="."]
+
+[node name="Co1" type="Marker3D" parent="ChargersOff"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -10.5)
+
+[node name="Co2" type="Marker3D" parent="ChargersOff"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.5, 0, -6.5)
+
+[node name="Co3" type="Marker3D" parent="ChargersOff"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -2.5)
+
+[node name="ChargersOn" type="Marker3D" parent="."]
+
+[node name="Cn1" type="Marker3D" parent="ChargersOn"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -10.5)
+
+[node name="Cn2" type="Marker3D" parent="ChargersOn"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.5, 0, -6.5)
+
+[node name="Cn3" type="Marker3D" parent="ChargersOn"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -2.5)
+
+[node name="NpcDo" type="Marker3D" parent="."]
+transform = Transform3D(-0.79726, 0, 0.60364, 0, 1, 0, -0.60364, 0, -0.79726, -10.6, 0, -9)
+
+[node name="NpcRe" type="Marker3D" parent="."]
+transform = Transform3D(-0.67572, 0, 0.73715, 0, 1, 0, -0.73715, 0, -0.67572, -12, 0, -6)
+
+[node name="NpcMi" type="Marker3D" parent="."]
+transform = Transform3D(-0.61187, 0, 0.79096, 0, 1, 0, -0.79096, 0, -0.61187, -10.6, 0, -3.2)
+
+[node name="WindRoadGate" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -20.5)
+
+[node name="WindRoadRibbon" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -20.5)
+
+[node name="RocksLarge" type="Marker3D" parent="."]
+
+[node name="Rl1" type="Marker3D" parent="RocksLarge"]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, -19, 0, 2)
+
+[node name="Rl2" type="Marker3D" parent="RocksLarge"]
+transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, 19.5, 0, -14)
+
+[node name="Rl3" type="Marker3D" parent="RocksLarge"]
+transform = Transform3D(0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, 0.34202, -7, 0, 17)
+
+[node name="Rl4" type="Marker3D" parent="RocksLarge"]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, 8, 0, 17.5)
+
+[node name="RocksSmall" type="Marker3D" parent="."]
+
+[node name="Rs1" type="Marker3D" parent="RocksSmall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 13)
+
+[node name="Rs2" type="Marker3D" parent="RocksSmall"]
+transform = Transform3D(0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, 0.70711, 6.5, 0, 12)
+
+[node name="Rs3" type="Marker3D" parent="RocksSmall"]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, -18.5, 0, -4)
+
+[node name="Rs4" type="Marker3D" parent="RocksSmall"]
+transform = Transform3D(0.17365, 0, -0.98481, 0, 1, 0, 0.98481, 0, 0.17365, 19, 0, 7)
+
+[node name="Rs5" type="Marker3D" parent="RocksSmall"]
+transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -3, 0, -19)
+
+[node name="GroundPatches" type="Marker3D" parent="."]
+
+[node name="Gp1" type="Marker3D" parent="GroundPatches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 9)
+
+[node name="Gp2" type="Marker3D" parent="GroundPatches"]
+transform = Transform3D(0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, 0.76604, 9, 0, 8)
+
+[node name="Gp3" type="Marker3D" parent="GroundPatches"]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, -17, 0, 4)
+
+[node name="Gp4" type="Marker3D" parent="GroundPatches"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, 12, 0, -17)
+
+[node name="Gp5" type="Marker3D" parent="GroundPatches"]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, -12, 0, -17)
+
+[node name="SkyClouds" type="Marker3D" parent="."]
+
+[node name="Cl11" type="Marker3D" parent="SkyClouds"]
+transform = Transform3D(-3.21394, 0, -3.83022, 0, 5, 0, 3.83022, 0, -3.21394, 40, -2.5, -6)
+
+[node name="Cl12" type="Marker3D" parent="SkyClouds"]
+transform = Transform3D(3.21739, 0, -2.69971, 0, 4.2, 0, 2.69971, 0, 3.21739, -38, 1, -20)
+
+[node name="Cl13" type="Marker3D" parent="SkyClouds"]
+transform = Transform3D(4.8, 0, 0, 0, 4.8, 0, 0, 0, 4.8, 10, 3, -44)
+
+[node name="Cl14" type="Marker3D" parent="SkyClouds"]
+transform = Transform3D(-3.81051, 0, 2.2, 0, 4.4, 0, -2.2, 0, -3.81051, -30, -3, 30)
+
+[node name="Cl15" type="Marker3D" parent="SkyClouds"]
+transform = Transform3D(1.9, 0, 3.2909, 0, 3.8, 0, -3.2909, 0, 1.9, 34, 2, 32)
+
+[node name="FarIslands" type="Marker3D" parent="."]
+
+[node name="F1" type="Marker3D" parent="FarIslands"]
+transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, -40, -8, -34)
+
+[node name="F2" type="Marker3D" parent="FarIslands"]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 44, -12, 16)
+
+[node name="Bell01" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 5.6, -1.4)
+
+[node name="Bell02" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.8, -12)
+
+[node name="Bell03" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.2, 2.6, -4)
+
+[node name="Bell04" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 1.8, -6.5)
+
+[node name="Bell05" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.6, 1.6, -14.4)
+
+[node name="Bell06" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 1.8, 2.2)
+
+[node name="Bell07" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.9, -10.4)
+
+[node name="Bell08" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -22.6)
+
+[node name="CamCompleteMill" type="Marker3D" parent="."]
+transform = Transform3D(0.7585, 0, -0.65167, 0.02782, 0.99909, 0.03238, 0.65108, -0.04269, 0.75781, -1.5, 4.2, 6.5)
+
+[node name="CamCompleteHall" type="Marker3D" parent="."]
+transform = Transform3D(0.94174, 0, -0.33634, -0.0536, 0.98722, -0.15009, 0.33204, 0.15938, 0.9297, 2.5, 2.6, -1.2)
+
+[node name="CamCompleteYard" type="Marker3D" parent="."]
+transform = Transform3D(0.50387, 0, -0.86378, -0.19389, 0.97448, -0.1131, 0.84174, 0.22446, 0.49101, -5.5, 2.4, -3)
+
+[node name="CamCompleteGate" type="Marker3D" parent="."]
+transform = Transform3D(0.99469, 0, -0.1029, -0.00141, 0.99991, -0.01365, 0.10289, 0.01372, 0.9946, 1.5, 3.4, -9.5)
+
+[node name="BokoCheerSpot" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.6, 0, -4.6)
+
+[node name="OttoCheerSpot" type="Marker3D" parent="."]
+transform = Transform3D(-0.82404, 0, 0.56653, 0, 1, 0, -0.56653, 0, -0.82404, -0.8, 0, -6)
+
+[node name="DoCheerSpot" type="Marker3D" parent="."]
+transform = Transform3D(-0.63834, 0, 0.76976, 0, 1, 0, -0.76976, 0, -0.63834, -9.6, 0, -6.4)
+
+[node name="HubMotion" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_hub")
+}
+autoplay = &"factory_loop"
