@@ -20,6 +20,12 @@ extends Control
 ##   고른 섬의 「스테이지」·「이야기 보기」에 키보드로 닿지 못했다.
 ## Compact(P4-FH CR-I2-6): 섬 카드가 이름표 줄 아래를 덮어 이름표 아래쪽이 눌리지 않았다(1280×720 — 카드 위 405~482 < 이름표 아래 502).
 ##   Compact에서는 이름표 줄(TAG_Y_COMPACT)·3D 섬 줄(ISLAND_Y_COMPACT — WorldMap3D.set_screen_y)을 올리고 카드의 위아래 여백·줄 간격을 줄인다.
+## 긴 이름(P4-FH D-090 — 의사 로캘 xx가 모듈 문장도 만들자 Compact 이름표 이름이 3줄이 돼 2줄만 보였다, UX-A03·IT-LO-08 창 시험): **이름은 다 보인다**
+##   (WF-03 "잠김이어도 이름 그대로 — 기대감", 말줄임 없음): 이름표 폭 = 칸 폭에 맞춰 넓힘(기본 ~ TAG_MAX_W) · 이름 글자 = AutoFit 줄바꿈 맞춤(2줄 안,
+##   100 → 85 %) · Compact 한 쪽 섬 수 PAGE_SIZE_COMPACT(칸 폭 ≥ 256 — 정본 "한 쪽 최대 6개" 안) · 쉬는 중 섬 이름표 = 짧은 이름
+##   `core.ui.map.resting_name`(카드에는 쉬는 중 제목·본문 전체). 카드 이름도 줄바꿈 맞춤(2줄, CARD_NAME_MAX_W 넘으면 줄바꿈 — xx 크게에서 카드가
+##   화면 밖으로 넓어졌다). 그래도 카드가 이름표 줄까지 높아지면(쉬는 중 섬 + xx·큰 글자 등) 이름표 줄·3D 섬 줄을 그만큼 위로 올린다(_relayout_band —
+##   위 막대 아래까지. 보통 카드에서는 움직이지 않는다).
 
 const TAG_BAND: float = 0.8                         # = WorldMap3D.BAND(섬 줄과 이름표 줄이 같은 칸 나누기)
 const TAG_Y: float = 0.52                           # 이름표 줄 위쪽 자리(화면 높이 비율 — 섬 줄 WorldMap3D.SCREEN_Y 바로 아래)
@@ -30,8 +36,13 @@ const CARD_PAD_COMPACT: int = 16                    # (CR-I2-6) Compact 카드 �
 const TAG_SIZE_REGULAR := Vector2(220.0, 136.0)
 const TAG_SIZE_COMPACT := Vector2(156.0, 128.0)
 const CARD_WIDTH_REGULAR: float = 1040.0
-const CARD_WIDTH_COMPACT: float = 880.0
+const CARD_WIDTH_COMPACT: float = 1184.0           # (D-090) Compact 카드 = 논리 1280 − 좌우 48(넓을수록 줄바꿈이 줄어 카드가 낮다 — 이름표 줄을 덮지 않게)
 const TAGLINE_MIN_W: float = 240.0                  # (P4-I2 결함 D5) 섬 카드 태그라인 줄바꿈 칸 최소 폭
+const TAG_MAX_W: float = 300.0                      # (D-090) 이름표 폭 상한 — 칸이 넓으면(섬이 적으면) 이만큼까지 넓혀 이름을 2줄 안에
+const PAGE_SIZE_COMPACT: int = 4                    # (D-090) Compact 한 쪽 섬 수(1280 논리 × 0.8 / 4 = 256 칸 — 정본 최대 6 안)
+const NAME_LINES: int = 2                           # 이름표·카드 이름 최대 줄(넘치면 AutoFit이 글자를 줄인다)
+const CARD_NAME_MAX_W: float = 300.0                # (D-090) 카드 이름 칸 상한 — 넘는 이름은 이 폭에서 줄바꿈(카드가 화면보다 넓어지지 않게)
+const RESTING_TAG_KEY: String = "core.ui.map.resting_name"   # 쉬는 중(미등록) 섬 이름표의 짧은 이름
 const ENTER_SIZE := Vector2(280.0, 88.0)            # WF-03 주 행동 280×88
 const REPLAY_SIZE := Vector2(240.0, 64.0)
 const STAGES_SIZE := Vector2(200.0, 64.0)
@@ -69,6 +80,7 @@ var _stages: Button = null
 var _enter: Button = null
 var _map: WorldMap3D = null
 var _compact: bool = false
+var _band_shift: float = 0.0               # (D-090) 카드가 이름표 줄에 닿아 줄을 올린 만큼(화면 높이 비율 — 보통 0)
 
 
 ## args(SceneManager WORLD_MAP 행 = route.args): 보통 {}. T18 대체 경로(섬에 들어가다 실패 — MODULE_SYSTEM 아이 표 ③)는
@@ -114,6 +126,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and _card != null and is_inside_tree():
 		_apply_card_style.call_deferred()
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and _card != null and is_inside_tree():
+		_fit_names.call_deferred()
 
 
 func teardown() -> void:
@@ -291,6 +305,41 @@ func _place_tag_row() -> void:
 	var x: float = clampf(left, 0.0, maxf(0.0, _middle.size.x - minf(w, _middle.size.x)))
 	_tag_row.position = Vector2(x, 0.0)
 	_tag_row.size = Vector2(minf(w, _middle.size.x), _tag_size().y)
+	_fit_names()
+
+
+## (D-090) 이름표 폭(칸 폭 − 간격, 기본 _tag_size().x ~ TAG_MAX_W) · 이름표·카드 이름 글자 맞춤. 배치·언어·글자 크기가 바뀔 때마다
+func _fit_names() -> void:
+	if _tag_row == null:
+		return
+	var tw: float = tag_width()
+	for k: Variant in _tags.keys():
+		var b: Button = _tags[k] as Button
+		b.custom_minimum_size = Vector2(tw, _tag_size().y)
+		var nl: Label = b.find_child("Name", true, false) as Label
+		if nl != null:
+			AutoFit.fit_wrapped_label(nl, tw - 2.0, NAME_LINES)
+	if _card_name != null:
+		_card_name.remove_theme_font_size_override(&"font_size")
+		var full: float = AutoFit.text_width(_card_name, AutoFit.shown_text(_card_name), _card_name.get_theme_font_size(&"font_size"))
+		var cw: float = minf(ceilf(full) + 2.0, CARD_NAME_MAX_W)
+		_card_name.custom_minimum_size.x = cw
+		AutoFit.fit_wrapped_label(_card_name, cw - 2.0, NAME_LINES)
+
+
+## 이름표 폭: 지금 쪽 섬 수로 나눈 칸 폭(− 간격). 기본(_tag_size) 이상 · TAG_MAX_W 이하
+func tag_width() -> float:
+	var base: float = _tag_size().x
+	var n: int = maxi(1, _page_ids().size())
+	var row_w: float = size.x * TAG_BAND if size.x > 0.0 else 0.0
+	if _middle != null and _middle.size.x > 0.0:
+		row_w = minf(row_w, _middle.size.x)              # ◀▶가 보이면 가운데 칸이 더 좁다
+	return clampf(row_w / float(n) - float(UiTokens.GAP_M), base, maxf(base, TAG_MAX_W))
+
+
+## 한 쪽 섬 수: Regular = WorldMapModel.PAGE_SIZE(6) · Compact = PAGE_SIZE_COMPACT(4)
+func page_size() -> int:
+	return PAGE_SIZE_COMPACT if _compact else WorldMapModel.PAGE_SIZE
 
 
 func _arrow(icon: String, tooltip_key: String) -> Button:
@@ -317,6 +366,8 @@ func _build_card() -> void:
 	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_card.offset_bottom = -UiTokens.GAP_L
 	add_child(_card)
+	_card.resized.connect(_relayout_band)
+	resized.connect(_relayout_band)
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	_card_col = col
 	_card.add_child(col)
@@ -324,9 +375,10 @@ func _build_card() -> void:
 	head.name = "Head"
 	col.add_child(head)
 	head.add_child(_icon("island"))
-	_card_name = UiBuild.label("", &"HeadingLabel")
+	_card_name = UiBuild.wrap_label("", &"HeadingLabel")
 	_card_name.name = "Name"
 	_card_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_card_name.max_lines_visible = NAME_LINES
 	head.add_child(_card_name)
 	_card_tagline = UiBuild.wrap_label("", &"BodyLabel")
 	_card_tagline.name = "Tagline"
@@ -383,11 +435,11 @@ func _rebuild_tags() -> void:
 		column.add_child(tag)
 		_tag_row.add_child(column)
 		_tags[id] = tag
-	var many: bool = _entries.size() > WorldMapModel.PAGE_SIZE
+	var many: bool = _entries.size() > page_size()
 	_prev.visible = many
 	_next.visible = many
 	_prev.disabled = _page <= 0
-	_next.disabled = (_page + 1) * WorldMapModel.PAGE_SIZE >= _entries.size()
+	_next.disabled = (_page + 1) * page_size() >= _entries.size()
 	_paint_tags()
 	_middle.custom_minimum_size.y = _tag_size().y
 	_place_tag_row.call_deferred()
@@ -410,10 +462,10 @@ func _make_tag(e: WorldMapModel.Entry) -> Button:
 	UiBuild.full_rect(col)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var name_label: Label = UiBuild.wrap_label(e.name_key if not e.name_key.is_empty() else "core.module.resting.title", &"BodyLabel")
+	var name_label: Label = UiBuild.wrap_label(e.name_key if not e.name_key.is_empty() else RESTING_TAG_KEY, &"BodyLabel")
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.max_lines_visible = 2
+	name_label.max_lines_visible = NAME_LINES
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name_label)
 	var line: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
@@ -468,7 +520,8 @@ func _refresh_card() -> void:
 		_enter.disabled = true
 		return
 	var e: WorldMapModel.Entry = _entries[i]
-	_card_name.text = e.name_key if not e.name_key.is_empty() else "core.module.resting.title"
+	_card_name.text = e.name_key if not e.name_key.is_empty() else RESTING_TAG_KEY   # 쉬는 중 제목·본문은 아래 상태 줄에(되풀이하지 않음)
+	_fit_names()
 	_card_tagline.text = e.tagline_key
 	_card_stars.text = "%d/%d" % [e.stars_earned, e.stars_total]
 	_card_progress.visible = e.state != &"resting"
@@ -535,13 +588,13 @@ func _index_of(world_id: StringName) -> int:
 
 func _page_of(world_id: StringName) -> int:
 	var i: int = _index_of(world_id)
-	return 0 if i < 0 else i / WorldMapModel.PAGE_SIZE
+	return 0 if i < 0 else i / page_size()
 
 
 func _page_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	var start: int = _page * WorldMapModel.PAGE_SIZE
-	for i: int in range(start, mini(start + WorldMapModel.PAGE_SIZE, _entries.size())):
+	var start: int = _page * page_size()
+	for i: int in range(start, mini(start + page_size(), _entries.size())):
 		out.append(_entries[i].world_id)
 	return out
 
@@ -566,7 +619,7 @@ func _attach_map() -> void:
 		return
 	if not _map.island_pressed.is_connected(_on_island_pressed):
 		_map.island_pressed.connect(_on_island_pressed)
-	_map.set_screen_y(island_row_y())
+	_map.set_screen_y(island_row_y() - _band_shift)
 	_map.show_islands(_page_ids())
 	_map.select(_selected)
 
@@ -637,7 +690,7 @@ func _on_island_pressed(world_id: StringName) -> void:
 
 
 func _on_page(delta: int) -> void:
-	var last: int = maxi(0, (_entries.size() - 1) / WorldMapModel.PAGE_SIZE)
+	var last: int = maxi(0, (_entries.size() - 1) / page_size())
 	var p: int = clampi(_page + delta, 0, last)
 	if p == _page:
 		return
@@ -680,18 +733,48 @@ func _on_back() -> void:
 
 
 func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
+	var was_page_size: int = page_size()
 	_compact = mode == UIManager.LayoutMode.COMPACT
+	if page_size() != was_page_size and _tag_row != null:
+		_page = _page_of(_selected)
+		_rebuild_tags()
 	_card.custom_minimum_size = Vector2(CARD_WIDTH_COMPACT if _compact else CARD_WIDTH_REGULAR, 0.0)
 	_card_col.add_theme_constant_override(&"separation", CARD_GAP_COMPACT if _compact else UiTokens.GAP_M)
-	_tag_band.anchor_top = tag_row_y()
-	_tag_band.anchor_bottom = tag_row_y()
+	_relayout_band()
 	for k: Variant in _tags.keys():
 		(_tags[k] as Button).custom_minimum_size = _tag_size()
 	_middle.custom_minimum_size.y = _tag_size().y
 	_place_tag_row.call_deferred()
 	_apply_card_style()
 	if _map != null and is_instance_valid(_map):
-		_map.set_screen_y(island_row_y())
+		_map.set_screen_y(island_row_y() - _band_shift)
+
+
+## (D-090) 이름표 줄 자리 = tag_row_y(), 단 카드 위 끝 − 간격보다 아래로 내려가면 그만큼 올린다(위 막대 아래까지) — 3D 섬 줄도 같이(set_screen_y).
+## 카드 크기·화면 크기가 바뀔 때마다(_card.resized · resized). 보통 카드는 닿지 않아 0
+func _relayout_band() -> void:
+	if _tag_band == null or _card == null:
+		return
+	var base: float = tag_row_y()
+	var shift: float = 0.0
+	var h: float = size.y
+	if h > 0.0 and _card.size.y > 0.0:
+		var tag_h: float = _tag_size().y
+		var bottom_limit: float = _card.position.y - float(UiTokens.GAP_M)
+		if base * h + tag_h > bottom_limit:
+			var bar: Control = get_node_or_null(^"TopBar") as Control
+			var min_top: float = bar.position.y + bar.size.y + float(UiTokens.GAP_M) if bar != null else 0.0
+			shift = maxf(0.0, base - maxf(min_top, bottom_limit - tag_h) / h)
+	_band_shift = shift
+	_tag_band.anchor_top = base - shift
+	_tag_band.anchor_bottom = base - shift
+	if _map != null and is_instance_valid(_map):
+		_map.set_screen_y(island_row_y() - shift)
+
+
+## 지금 이름표 줄 위쪽 자리(화면 높이 비율 — 카드에 밀려 올라갔으면 그만큼 위)
+func current_tag_row_y() -> float:
+	return tag_row_y() - _band_shift
 
 
 ## 이름표 줄 위쪽 자리(화면 높이 비율) — Compact는 카드 위로 올린다(CR-I2-6)

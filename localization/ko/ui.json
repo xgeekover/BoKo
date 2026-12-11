@@ -54,6 +54,7 @@
     "core.ui.map.next": "다음",
     "core.ui.map.state.locked": "잠겨 있어",
     "core.ui.map.state.completed": "다 했어!",
+    "core.ui.map.resting_name": "쉬는 섬",
     "core.ui.stage.title": "스테이지",
     "core.ui.stage.challenge": "도전",
     "core.ui.stage.new": "새로!",

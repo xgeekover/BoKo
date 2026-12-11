@@ -10,6 +10,9 @@ extends Control
 ##   미션 패널(P4-R)이 GameManager.enter_stage로. 잠긴 타일 누름 = 아무 일 없음 + 🔒 흔들림(움직임 줄이기면 깜빡) + 아래 안내 줄에 남은 조건
 ##   (꾸중 문구 없음 — WF-05). 섬에 지금 들어갈 수 없으면(world_unavailable) 모든 타일을 잠긴 것처럼 + 쉬는 중 안내.
 ## 주 행동 없음(WF-05 — 타일마다 같은 무게) → UX-A06 NO_PRIMARY 표에 근거와 함께. 흐름·저장 쓰기를 부르지 않는다(R-19).
+## 긴 제목(P4-FH D-090 — 의사 로캘 xx 모듈 문장·큰 글자에서 타일 제목이 3줄이 돼 2줄만 보였다): 제목은 줄 수 제한 없이 다 보인다(말줄임 없음 — 캡션 22 px는
+##   더 줄일 수 없다) · 타일 높이 = 기본(200 · Compact 168) 이상, 안 내용(번호·「도전」·제목·별)이 다 들어가는 높이(타일 밖으로 넘쳐 그려지지 않게 — _fit_tile).
+##   보통 제목(ko ≤ 12 · en ≤ 28자)은 기본 높이 안 — 길어지는 것은 큰 글자·의사 로캘에서만.
 
 const TILE_REGULAR := Vector2(200.0, 200.0)
 const TILE_COMPACT := Vector2(160.0, 168.0)
@@ -260,12 +263,18 @@ func _make_tile(c: StageCard) -> Button:
 	b.pressed.connect(_on_tile_pressed.bind(c.stage_id))
 	b.focus_entered.connect(_on_tile_focused.bind(c.stage_id))
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	col.name = "Content"
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	UiBuild.full_rect(col)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var top: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
-	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.minimum_size_changed.connect(_fit_tile.bind(b))
+	# (D-090) 번호 줄 = 흐름 칸 — 「도전」 글이 타일 폭보다 길면(en "Challenge" · xx) 다음 줄로(타일 밖으로 넘치지 않게, 높이는 _fit_tile)
+	var top := HFlowContainer.new()
+	top.name = "Top"
+	top.alignment = FlowContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override(&"h_separation", UiTokens.GAP_S)
+	top.add_theme_constant_override(&"v_separation", 0)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
 	if not enterable:
@@ -282,15 +291,16 @@ func _make_tile(c: StageCard) -> Button:
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(number)
 	if c.kind == &"challenge":
-		var ch: Label = UiBuild.label("core.ui.stage.challenge", &"CaptionLabel")
+		# (D-090) 「도전」 = 번호 아래 제 줄(줄바꿈 — 한 낱말이 타일 폭보다 길어도 타일 밖으로 넘치지 않게)
+		var ch: Label = UiBuild.wrap_label("core.ui.stage.challenge", &"CaptionLabel")
 		ch.name = "Challenge"
-		ch.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top.add_child(ch)
+		col.add_child(ch)
 	var title: Label = UiBuild.wrap_label(c.title_key, &"CaptionLabel")
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.max_lines_visible = 2
+	title.max_lines_visible = -1                 # (D-090) 다 보인다 — 타일이 높이를 맞춘다
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(title)
 	var stars: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
@@ -311,6 +321,18 @@ func _make_tile(c: StageCard) -> Button:
 			stars.add_child(s)
 	col.add_child(stars)
 	return b
+
+
+## (D-090) 타일 높이 = 기본 크기 이상 + 안 내용(Content)의 최소 높이 — 언어·글자 크기·배치가 바뀌면 내용 최소 크기가 바뀌며 다시 불린다
+func _fit_tile(b: Button) -> void:
+	if b == null or not is_instance_valid(b):
+		return
+	var base: Vector2 = TILE_COMPACT if _compact else TILE_REGULAR
+	var col: Control = b.get_node_or_null(^"Content") as Control
+	var need: float = col.get_combined_minimum_size().y if col != null else 0.0
+	var want := Vector2(base.x, maxf(base.y, ceilf(need)))
+	if not b.custom_minimum_size.is_equal_approx(want):
+		b.custom_minimum_size = want
 
 
 func _mark(icon: String) -> TextureRect:
@@ -382,6 +404,7 @@ func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	_compact = compact
 	for k: Variant in _tiles.keys():
 		(_tiles[k] as Button).custom_minimum_size = TILE_COMPACT if _compact else TILE_REGULAR
+		_fit_tile(_tiles[k] as Button)
 
 
 func _icon(icon: String, sz: Vector2) -> TextureRect:

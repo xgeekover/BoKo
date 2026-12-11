@@ -18,6 +18,10 @@ const W2: StringName = &"robo_factory"
 const COMPACT := Vector2i(1280, 720)
 const REGULAR := Vector2i(1920, 1080)
 const HIT_MIN: float = 64.0
+## 배치 조합: [창, 수동 UI 배율(0 = 자동)] — Compact 1280×720 · Regular 1920×1080 · 1920×1080 @1.25(논리 1536×864 = Compact — UX-A03 창 조합에서 온 것)
+const LAYOUTS: Array = [[Vector2i(1280, 720), 0.0], [Vector2i(1920, 1080), 0.0], [Vector2i(1920, 1080), 1.25]]
+## 언어: ko · en · 의사 로캘 xx(en × 1.4 + 괄호 — 모듈 문장도, CR-I2-2). 번역이 길어지면 진짜 언어에서도 같은 결함(D-079 · D-090)
+const LANGS: Array[String] = ["ko", "en", "xx"]
 
 var _rig: Dictionary = {}
 
@@ -26,6 +30,7 @@ func after_test() -> void:
 	if not _rig.is_empty():
 		var ui: UIManager = _rig["ui"]
 		if is_instance_valid(ui):
+			(_rig["services"] as AppServices).settings.set_value(&"display", &"ui_scale_auto", true)
 			ui.window_size_override = Vector2i.ZERO
 			ui.recompute_scale()
 			ui.apply_text_size("normal")
@@ -185,8 +190,9 @@ func test_entered_island_is_not_new_again() -> void:
 	assert_array(Array(screen.get_status_keys())).not_contains(["core.ui.banner.new_island"])
 
 
-## R34 · CR-I2-6: Compact(1280×720)·Regular × ko·en × 글자 보통·크게, 어느 섬을 골라도 — 이름표 히트 영역 ≥ 64×64 · 섬 카드(누름을 가로채는 판)가
-## 이름표를 덮지 않는다(고치기 전: Compact W2 카드 위 442 < 이름표 아래 502 — 이름표 가운데만 4 px 차로 눌림, P4-I2 CR-I2-6)
+## R34 · CR-I2-6 · D-090: LAYOUTS × ko·en·xx × 글자 보통·크게, 어느 섬을 골라도 — 이름표 히트 영역 ≥ 64×64 · 섬 카드(누름을 가로채는 판)가
+## 이름표를 덮지 않는다(고치기 전: Compact W2 카드 위 442 < 이름표 아래 502 — 이름표 가운데만 4 px 차로 눌림, P4-I2 CR-I2-6) · 이름표 이름이 다 보인다
+## (고치기 전 xx: "Name shows 2 of 3 lines" — UX-A03·IT-LO-08 창 시험) · 카드와 그 안 누를 것·글이 화면 안(고치기 전 xx 크게: 「들어가기」·진행 글이 화면 밖)
 func test_island_tags_are_big_enough_and_never_under_the_card() -> void:
 	_rig = Rig.open_rig(self)
 	Rig.to_world_map(_s())
@@ -238,33 +244,119 @@ func _tag_problems() -> PackedStringArray:
 	var problems := PackedStringArray()
 	var ui: UIManager = _ui()
 	ui.replace(&"main_menu", {})                     # 바탕(pop이 남기는 화면) — 월드맵은 조합마다 새로 push
-	for win: Vector2i in [COMPACT, REGULAR]:
-		ui.window_size_override = win
-		ui.recompute_scale()
+	_ensure_pseudo()
+	for layout: Array in LAYOUTS:
+		await _set_layout(layout)
 		for text_size: String in ["normal", "large"]:
 			ui.apply_text_size(text_size)
-			for lang: String in ["ko", "en"]:
+			for lang: String in LANGS:
 				_s().localization.set_locale(lang)
 				var screen := ui.push(&"world_map", {}) as WorldMapScreen
 				await Rig.frames(self, 3)
 				for id: StringName in screen.get_tag_ids():
 					screen.select_world(id)
 					await Rig.frames(self, 2)
-					var where: String = "%dx%d/%s/%s/selected=%s" % [win.x, win.y, text_size, lang, String(id)]
+					var where: String = "%s/%s/%s/selected=%s" % [_layout_name(layout), text_size, lang, String(id)]
 					var card: Control = screen.find_child("Card", true, false) as Control
 					var view: Rect2 = screen.get_viewport_rect()
 					if not view.encloses(card.get_global_rect().grow(-0.5)):
 						problems.append("%s card %s outside the screen %s" % [where, str(card.get_global_rect()), str(view)])
+					problems.append_array(_inside_problems(card, card.get_global_rect(), "%s card" % where))
 					for tid: StringName in screen.get_tag_ids():
-						var r: Rect2 = screen.get_tag(tid).get_global_rect()
+						var tag: Button = screen.get_tag(tid)
+						var r: Rect2 = tag.get_global_rect()
 						if r.size.x < HIT_MIN - 0.5 or r.size.y < HIT_MIN - 0.5:
 							problems.append("%s tag %s %s < 64x64" % [where, String(tid), str(r.size)])
 						if card.get_global_rect().intersects(r):
 							problems.append("%s card %s covers tag %s %s" % [where, str(card.get_global_rect()), String(tid), str(r)])
+						if not view.encloses(r.grow(-0.5)):
+							problems.append("%s tag %s %s outside the screen" % [where, String(tid), str(r)])
+						problems.append_array(_inside_problems(tag, r, "%s tag %s" % [where, String(tid)]))
+						var nl: Label = tag.find_child("Name", true, false) as Label
+						if nl == null or not nl.has_meta(AutoFit.META_OK) or not AutoFit.is_fit(nl):
+							problems.append("%s tag %s name not fitted by AutoFit (meta %s)" % [where, String(tid),
+									str(nl.get_meta(AutoFit.META_OK, "none")) if nl != null else "no label"])
 				ui.pop()
 				await Rig.frames(self, 1)
 	_s().localization.set_locale("ko")
 	return problems
+
+
+## 의사 로캘 xx(Core + 모듈 문장 — 제품 LocalizationManager)
+func _ensure_pseudo() -> void:
+	if not _s().localization.is_pseudo_locale_registered():
+		assert_bool(_s().localization.register_pseudo_locale().ok).is_true()
+
+
+func _set_layout(layout: Array) -> void:
+	var manual: float = float(layout[1])
+	_s().settings.set_value(&"display", &"ui_scale_auto", manual == 0.0)
+	if manual > 0.0:
+		_s().settings.set_value(&"display", &"ui_scale", manual)
+	_ui().window_size_override = layout[0] as Vector2i
+	_ui().recompute_scale()
+	await Rig.frames(self, 2)
+
+
+static func _layout_name(layout: Array) -> String:
+	var win: Vector2i = layout[0]
+	return "%dx%d@%s" % [win.x, win.y, "auto" if float(layout[1]) == 0.0 else str(layout[1])]
+
+
+## 그 판 안의 보이는 글·누를 것이 다 들어가는가: 줄바꿈 글은 숨은 줄 없음(UX-A03과 같은 규칙) · 보이는 Control 사각형이 판 사각형 안(넘쳐 그려지지 않음)
+static func _inside_problems(root: Control, box: Rect2, where: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c: Node in n.get_children():
+			if c is CanvasItem and not (c as CanvasItem).is_visible_in_tree():
+				continue
+			stack.append(c)
+			var ctl := c as Control
+			if ctl == null:
+				continue
+			if ctl is Label and (ctl as Label).autowrap_mode != TextServer.AUTOWRAP_OFF \
+					and (ctl as Label).get_visible_line_count() < (ctl as Label).get_line_count():
+				out.append("%s: %s shows %d of %d lines ('%s')" % [where, String(root.get_path_to(ctl)), (ctl as Label).get_visible_line_count(),
+						(ctl as Label).get_line_count(), (ctl as Label).text])
+			var r: Rect2 = ctl.get_global_rect()
+			if r.has_area() and not box.grow(0.5).encloses(r):
+				out.append("%s: %s %s spills out of %s" % [where, String(root.get_path_to(ctl)), str(r), str(box)])
+	return out
+
+
+## D-090: 줄바꿈 글자 맞춤(AutoFit.fit_wrapped_label) — 테마 크기에서 3줄인 폭이면 85 %까지 줄여 2줄에 넣고, 실제 Label도 그 폭에서 2줄로 그린다(잰 줄 수 = 그린 줄 수)
+func test_wrapped_fit_shrinks_a_name_into_two_lines() -> void:
+	_rig = Rig.open_rig(self)
+	Rig.to_main_menu(_s())
+	var host: Control = _ui().replace(&"main_menu", {})
+	var l: Label = UiBuild.wrap_label("", &"BodyLabel")
+	l.text = "Windy Lighthouse Islands"
+	host.add_child(l)
+	await Rig.frames(self, 1)
+	var base: int = AutoFit.base_size(l)
+	var lo: int = AutoFit.min_size(base)
+	assert_int(lo).is_less(base)
+	var width: float = -1.0
+	for w: int in range(120, 600, 2):                                         # 테마 크기 3줄 · 85 % 2줄이 되는 폭을 찾는다
+		if AutoFit.wrapped_lines(l, l.text, base, float(w)) == 3 and AutoFit.wrapped_lines(l, l.text, lo, float(w)) <= 2:
+			width = float(w)
+			break
+	assert_float(width).override_failure_message("no width where shrinking helps").is_greater(0.0)
+	assert_bool(AutoFit.fit_wrapped_label(l, width, 2)).is_true()
+	assert_bool(AutoFit.is_fit(l)).is_true()
+	assert_int(l.get_theme_font_size(&"font_size")).is_less(base)
+	l.max_lines_visible = 2
+	l.custom_minimum_size.x = width + 2.0
+	l.size = Vector2(width + 2.0, 0.0)
+	await Rig.frames(self, 2)
+	assert_int(l.get_line_count()).override_failure_message("label draws %d lines at %f" % [l.get_line_count(), width]).is_less_equal(2)
+	assert_int(l.get_visible_line_count()).is_equal(l.get_line_count())
+	# 너무 좁으면 맞추지 못했다고 알린다(말줄임으로 숨기지 않는다 — 창 시험이 "does not fit even at 85 %"로 잡는다)
+	assert_bool(AutoFit.fit_wrapped_label(l, 40.0, 2)).is_false()
+	assert_bool(AutoFit.is_fit(l)).is_false()
+	l.free()
 
 
 # ================================================================================================ 스테이지 선택
@@ -327,24 +419,31 @@ func test_keyboard_focus_on_a_locked_tile_draws_the_unlock_hint() -> void:
 	assert_bool(hint.text.contains(tr("adventure_island.stage.s01.title"))).override_failure_message("hint '%s'" % hint.text).is_true()
 
 
-## R33: Compact·Regular × ko·en 스테이지 타일 히트 영역 ≥ 64×64(제품 값 — 검출기 판별력은 P4-FT)
+## R33 · D-090: LAYOUTS × ko·en·xx × 글자 보통·크게 스테이지 타일 — 히트 영역 ≥ 64×64(제품 값 — 검출기 판별력은 P4-FT) · 제목이 다 보이고
+## 타일 안 글·별 줄이 타일 밖으로 넘쳐 그려지지 않음(고치기 전 xx: "Title shows 2 of 3 lines" — UX-A03·IT-LO-08 창 시험)
 func test_stage_tiles_are_big_enough_in_every_layout() -> void:
 	_rig = Rig.open_rig(self, ["w1"])
 	Rig.to_world_map(_s())
+	_ensure_pseudo()
 	var problems := PackedStringArray()
-	for win: Vector2i in [COMPACT, REGULAR]:
-		_ui().window_size_override = win
-		_ui().recompute_scale()
-		for lang: String in ["ko", "en"]:
-			_s().localization.set_locale(lang)
-			var screen: StageSelectScreen = _stage_select()
-			await Rig.frames(self, 3)
-			for sid: StringName in screen.get_tile_ids():
-				var r: Rect2 = screen.get_tile(sid).get_global_rect()
-				if r.size.x < HIT_MIN - 0.5 or r.size.y < HIT_MIN - 0.5:
-					problems.append("%dx%d/%s %s %s" % [win.x, win.y, lang, String(sid), str(r.size)])
-			_ui().pop()
-			await Rig.frames(self, 1)
+	for layout: Array in LAYOUTS:
+		await _set_layout(layout)
+		for text_size: String in ["normal", "large"]:
+			_ui().apply_text_size(text_size)
+			for lang: String in LANGS:
+				_s().localization.set_locale(lang)
+				var screen: StageSelectScreen = _stage_select()
+				await Rig.frames(self, 3)
+				var where: String = "%s/%s/%s" % [_layout_name(layout), text_size, lang]
+				for sid: StringName in screen.get_tile_ids():
+					var tile: Button = screen.get_tile(sid)
+					var r: Rect2 = tile.get_global_rect()
+					if r.size.x < HIT_MIN - 0.5 or r.size.y < HIT_MIN - 0.5:
+						problems.append("%s %s %s" % [where, String(sid), str(r.size)])
+					problems.append_array(_inside_problems(tile, r, "%s %s" % [where, String(sid)]))
+				_ui().pop()
+				await Rig.frames(self, 1)
+	_s().localization.set_locale("ko")
 	assert_array(Array(problems)).is_empty()
 
 
