@@ -1,4 +1,4 @@
-# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.14, Phase 4 단계 6 마지막 정본 문구)
+# BoKo TEST_PLAN — 테스트 전략 · CI 판정 · 품질 게이트 판정표 (v0.7.15, Phase 4 게이트 전 W1 타임아웃)
 
 | 항목 | 내용 |
 |---|---|
@@ -692,7 +692,7 @@ tools/ci/run_ci.ps1 [-Phase N]     # Windows 기기용 같은 단계(P8)
 | **C8** "있어야 할 테스트" | 계획 ID ↔ 소스 태그 ↔ XML 실행 결과 | `python3 -I tools/ci/check_required_tests.py <run_dir> --phase N` | 60 s | R1~R5(§5) | 계속 |
 | **C9** 종합 판정 | V1~V11·PI·L1·T1·M1~M7·S1·R1~R5·G1(v0.7.1 — §4.2, C-5) | `python3 -I tools/ci/judge_ci.py <run_dir>` → `verdict.json` · 마지막 줄 `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>` | 60 s | 전부 PASS여야 PASS | — |
 | **C10** 보고서 | 사람용 요약(Phase 보고서에 그대로 붙임) | `judge_ci.py`가 `summary.md` 생성 | — | — | — |
-| W1 창 모드 GdUnit | `tests/ui/`·이름이 `*_wnd.gd`인 suite(입력 흉내·렌더 필요 — v0.7.3 P2: SCN-01·02·셸 창 4·탐험 화면 색 2·성능 창 2(실물 `GodotPerfSource` 렌더 시간 + **벤치 실행기 실제 창 1회** — B-06), 합 10) | 위 C6 명령에서 `--headless`·`--ignoreHeadlessMode` 빼고 창 모드 `--windowed --resolution 1920x1080`, `-a res://tests/ui …` | 1200 s(v0.7.13 — 그대로: P4 창 suite 실측이 아직 없다(P4-I2 때 화면 잠김 — 창 실행 대기). **게이트 전 풀린 화면 실측(Queen `tools/development/run_windowed_gate.sh` 3회) 뒤 같은 규칙(최대 × 5)으로 개정** — 마지막 실측 = P3 게이트 171.1 · 171.5 · 170.8 s, D-070) | V 규칙 동일(별도 `gdunit_wnd/`) | — |
+| W1 창 모드 GdUnit | `tests/ui/`·이름이 `*_wnd.gd`인 suite(입력 흉내·렌더 필요 — v0.7.3 P2: SCN-01·02·셸 창 4·탐험 화면 색 2·성능 창 2(실물 `GodotPerfSource` 렌더 시간 + **벤치 실행기 실제 창 1회** — B-06), 합 10) | 위 C6 명령에서 `--headless`·`--ignoreHeadlessMode` 빼고 창 모드 `--windowed --resolution 1920x1080`, `-a res://tests/ui …` | **2800 s**(v0.7.15 — Queen D-090: 풀린 화면 P4 창 suite 실측 554 s(15 testcase) × 5 = 2,770 → 2,800. 게이트 W1 실측과 함께 3표본이 되면 최대 × 5로 다시 — 더 크면 개정. 앞 한도 1200 s는 P3 실측 171 s 기준) | V 규칙 동일(별도 `gdunit_wnd/`) | — |
 | W2 화면 순회·기준 그림 | UI_UX_SPEC §11.2 `ui_tour` 48장 비교 + 해상도 매트릭스 일부 | `godot --path . --windowed --resolution WxH -- --ui-tour --out build/ci/<run_id>/screens/` | 해상도당 180 s | 기하 검사 실패 0, 그림 차이는 "사람 확인 요청"(자동 실패 아님 — UI_UX §11.2) | — |
 | W3 성능 스모크 | BENCH-01·02 10 s(M4, **판정 아님** — 회귀 감지: 직전 M4 기록 대비 `fps_avg` 20 % 넘게 나빠지면 경고) | PERFORMANCE_PLAN §7 | 120 s | 경고만 | — |
 
@@ -1197,6 +1197,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 | 2026-12-08 | 0.7.12 | Queen D-074 E-6(반영 P4-M — 계획 ID·합계·판정기 V6·R3 불변): §2.2 X2·§4.2 S1 = `test_reference_solutions.gd`가 스테이지마다 `SOLVE_CASE <stage_id> PASS\|FAIL` 표식 줄, C7 `check_solvability.py`가 C6 로그에서 센다(+ `--selftest`). MODULE_SYSTEM v0.7.5 §3.7과 같은 커밋 | P4-M |
 | 2026-12-09 | 0.7.13 | **Phase 4 단계 6 정본 동기화**(Queen D-086 · D-076 Q-S8 · D-078 Q-T1·CR-T2 · D-084 Q-G3 · D-085 CR-I1-1, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`, **계획 ID·케이스 수·판정 기준 불변**(추출 656·R4 pass)): §4.1 **C6 타임아웃 2400 → 5000 s**(P4-I2 실측 981.4·975.2·972.1 s 최대 × 5 = 4,907 — `tools/ci/ci_pipeline.py`·`run_tests.sh`는 P4-FT가 같은 값) · W1 1200 s 그대로 + "게이트 전 풀린 화면 실측 뒤 개정" · 옛 "전체 상한 45분" → **실측 합 기준** 문장(단계 타임아웃 합이 상한, 보고서에 실측 합·단계별 소요) · §4.2 **`PENDING` 표식 줄 = FAIL**(RA-04 — 판정기 검사·자기 시험 견본은 P4-FT) · §1.4 (가) 시험 도우미 사본 `raw_dir_module_source.gd` 기록(Q-S8 — 합치기는 단계 6 `tests/support` 소유자) · §3.5 기준 견본 하나 = `manifest_cases/sky_garden_min` · 표 구동기 자리(Q-T1·CR-T2) · §3.6 IT-MR-05 견본 `p4_exec/exec_world`(Q-G3) · §3.9 LK-T02 측정 전 예열 기록(CR-I1-1 — 제품 고침 뒤 지움) · §3.14 SCN-04 진행 방법·`SystemClock` 기록(P4-I2 N-I2-03·N-I2-04) | P4-FD(Queen 배정) |
 | 2026-12-09 | 0.7.14 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절, **계획 ID·케이스 수 불변**(추출 656·R4 pass)): §4.2 **V12 행**(C6·W1 로그 `PENDING` 줄 = FAIL, 모든 Phase — CR-FT-2, v0.7.13 이름 없던 검사) · §4.1 C0b 새 위반 `REMAP_FILE`·`HIDDEN_FILE`·`SYMLINK` + 예외 `modules/.gitkeep`·`.DS_Store` 파일 하나(CR-FS3 · Q-FS1) · §7.2 **AUTO-P4-01** 행(검출기 ①~⑥, ⑥ mismatch — CR-FT-6 · RB-13) · §1.4 시험 도우미 = 도구 래퍼로 합침(Q-S8 끝) · §3.9 LK-T02 제품 고침 들어감(예열 지우기 = P4-FT 후속) | P4-FD(Queen 배정) |
+| 2026-12-11 | 0.7.15 | Queen D-090: §4.1 W1 타임아웃 1200 → **2800 s**(풀린 화면 P4 창 suite 실측 554 s × 5 — `tools/ci/ci_pipeline.py` `TIMEOUTS["W1"]` 같은 커밋). 계획 ID·판정 기준 불변 | Queen |
 
 ---
 
