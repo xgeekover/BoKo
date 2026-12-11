@@ -16,6 +16,15 @@ extends RefCounted
 ##      고장(다른 스테이지로 들어감 · 보상 숫자 틀림)을 못 잡았다. 걸음의 `check`(기대가 맞은 뒤 — 상한 안에 맞으면 통과) = {"stage": 지금 퍼즐 세션의
 ##      stage_id(들어간 곳)} · {"reward": {"stars": n}}(보상 화면에 **그려진** 칠한 별 수 = n · 코인·XP·끈기 카드 글 = GameManager 마지막 보상
 ##      `get_last_grant()` 값의 번역 문장, 0이면 카드 없음). 맞지 않으면 `mismatch` 결과
+##   ⑦ 화면 규칙(`ux` — P5-D): 대본의 `ux` 걸음(실제 데이터로 연 화면 상태 — 퍼즐 해답을 다 만든 뒤 · 보상 · 스테이지 목록 · 힌트 마지막 단계 ·
+##      끝 화면 · 월드맵)에서 맨 위 화면을 ui_check.gd 판정 몸통으로 잰다: UX-A01 히트 영역 ≥ 64(보조 48) · 주 행동 크기 · 넘겨 볼 수 없는 영역에
+##      다 가려진 누를 것 · UX-A02 간격 ≥ 12·겹침 0(예외 표 없음 — 화면 시험 test_screen_hit_areas와 같은 빈 예외 표). 단 크기는 **넘겨 보는 영역
+##      (ScrollContainer) 가장자리에 걸린 조각을 전체 사각형으로** 잰다(play_rect — 대본이 휠로 넘긴 임의 위치라 조각이 생긴다, 넘기면 다 보인다:
+##      메모 N-D03). 그 밖 자르는 조상은 CR-F4(보이는 부분) 그대로
+## **P5-D 걸음 · 대상**(p4_worlds.gd — 월드 데이터 대본): 대상 "prog:<main|functions>/#<n>/List_<칸>/#<n>/Head/Chip_<입력>…" = 프로그램 영역의
+##   그 자리 블록(`#n` = 그 목록의 n번째 블록 · `*` = 식 칸 안 블록 — 화면에 보이는 차례, prog_target) · 기대 {"block": {"at", "id"}}(그 자리 블록
+##   종류) · 걸음 set_value(칩 글을 읽고 → 말풍선 ±1·±10 → 닫기 → 칩에 그려진 값 확인) · drag "align": "ghost"(끄는 유령 가운데를 놓을 칸 가운데에
+##   맞춘 뒤 뗌 — 사람이 눈으로 맞추는 것과 같다) · ux(⑦) · check {"chip"} · {"map": 월드맵 카드에 그려진 별·진행} · {"ending": 끝 화면 별·끝낸 섬}.
 ## **일부러 넣은 고장**(`--fault=`): crash · log_error · stuck · not_found · covered · blank · wrong_value — 그 검출기가 잡는지 보는 고장 시험
 ##   (`tests/unit/tools/test_auto_p4_01.gd`). 고장 구간은 events.jsonl에 `fault` 사건으로 남는다(분석기가 기대 검출기와 대조).
 ##   wrong_value = 그 걸음의 첫 값 관찰을 다른 값으로 바꾼다(blank가 찍은 그림을 바꾸는 것과 같은 꼴 — 판정 함수의 판별력). 실제 제품 고장(보상 카드에
@@ -23,6 +32,7 @@ extends RefCounted
 
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
 
 const STEP_TIMEOUT_S: float = 20.0
 const LOCATE_WAIT_MS: int = 5000
@@ -44,6 +54,22 @@ const FAULT_DETECTOR: Dictionary = {"crash": "crash", "log_error": "log_error", 
 const CHECK_TIMEOUT_S: float = 8.0
 ## 보상 화면 칠한 별 그림(그린 것 — 빈 별은 테두리 그림)
 const FILLED_STAR_FILE: String = "banner_star"
+## (P5-D) 프로그램 영역 자리 대상: 뿌리 목록 이름 · 블록 노드 이름 앞 · 숫자 말풍선 · 끄는 유령
+const PROG_PREFIX: String = "prog:"
+const PROG_ROOTS: Dictionary = {"main": "List_main", "functions": "List_functions"}
+const BLOCK_NODE_PREFIX: String = "Block_"
+const POPOVER: String = "ParamPopover"
+const POPOVER_PANEL: String = "ParamPopover/Panel"
+const DRAG_GHOST: String = "Layer/Ghost"
+const STEP_BUTTON: String = "Step%d"
+const WIDE_STEP: int = 10
+## (P5-D) 그린 값 확인 문장 키(제품 화면이 쓰는 키 — 월드맵 카드 진행 · 끝 화면 별·끝낸 섬)
+const KEY_MAP_PROGRESS: String = "core.ui.status.map_progress"
+const KEY_ENDING_STARS: String = "core.ui.banner.ending_stars"
+const KEY_ENDING_WORLDS: String = "core.ui.banner.ending_worlds"
+## (P5-D ⑦) 화면 규칙 판정 전 기다림(모달 들어오는 움직임·카운트업이 끝나게) · 한 상태에서 남길 문제 줄 상한
+const UX_SETTLE_S: float = 0.8
+const UX_MAX_LINES: int = 12
 
 var tree: SceneTree = null
 var main: Node = null
@@ -54,6 +80,8 @@ var can_capture: bool = true             # 그림을 얻을 수 있는가(첫 �
 var findings: Array[Dictionary] = []     # 이 프로세스 안 검출기 결과(stuck · not_found · blank)
 var steps_done: int = 0
 var screens: Dictionary = {}             # 화면 열쇠 → 그림 파일(상대 경로) 또는 ""(그림 없음)
+var ux_judged: int = 0                   # (P5-D ⑦) 잰 화면 상태 수 · 잰 누를 것 수
+var ux_controls: int = 0
 var _cover: Control = null
 
 
@@ -64,6 +92,8 @@ func run_plan(steps: Array) -> bool:
 		var step: Dictionary = s
 		var sid: String = String(step.get("id", "step%d" % steps_done))
 		rec.event({"type": "step", "id": sid, "do": String(step.get("do", ""))})
+		if step.has("mark"):                     # (P5-D) 대본이 남기는 표시(예: 끌기 말고 길이 없는 걸음 — 메모 CD-2)
+			rec.event({"type": "mark", "step": sid, "mark": String(step["mark"])})
 		if fault != "" and _fault_here(step):
 			await _inject_before(step)
 		var ok: bool = await _do(step)
@@ -121,15 +151,28 @@ func _do(step: Dictionary) -> bool:
 			await shot(String(step.get("name", step.get("id", "shot"))))
 			return true
 		"drag":
-			var from: Control = await locate(String(step.get("target", "")), String(step.get("id", "")))
+			var drag_id: String = String(step.get("id", ""))
+			var to_spec: String = String(step.get("to", ""))
+			var to: Control = await reveal(to_spec, step.get("to_offset", []) as Array)
+			if to == null:
+				_finding("not_found", drag_id, {"target": to_spec, "reason": "missing"})
+				return false
+			var from: Control = await locate(String(step.get("target", "")), drag_id)
 			if from == null:
 				return false
-			var to: Control = find_target(String(step.get("to", "")))
+			to = find_target(to_spec)                    # 팔레트를 넘겨 보았으면 다시 찾는다
 			if to == null:
-				_finding("not_found", String(step.get("id", "")), {"target": String(step.get("to", "")), "reason": "missing"})
+				_finding("not_found", drag_id, {"target": to_spec, "reason": "missing"})
 				return false
-			await drag(center_of(from), drop_point(to, step.get("to_offset", [60, 140]) as Array))
-			return await expect(step.get("expect", {}) as Dictionary, timeout, String(step.get("id", "")))
+			var align: bool = String(step.get("align", "")) == "ghost"
+			var to_at: Vector2 = center_of(to) if align else drop_point(to, step.get("to_offset", [60, 140]) as Array)
+			await drag(center_of(from), to_at, to if align else null)
+			return await expect(step.get("expect", {}) as Dictionary, timeout, drag_id)
+		"set_value":
+			return await set_value(step, timeout)
+		"ux":
+			await ux_judge(String(step.get("name", step.get("id", ""))), String(step.get("id", "")))
+			return true
 		"key":
 			await key(String(step.get("key", "")))
 			return await expect(step.get("expect", {}) as Dictionary, timeout, String(step.get("id", "")))
@@ -161,6 +204,8 @@ func transitioning() -> bool:
 func find_target(spec: String) -> Control:
 	if spec == "" or main == null:
 		return null
+	if spec.begins_with(PROG_PREFIX):
+		return prog_target(spec.substr(PROG_PREFIX.length()))
 	if spec.begins_with("last:"):                       # "last:<아래 조각>><이름>" — 그 아래 그 이름의 마지막 보이는 컨트롤(예: 방금 넣은 블록의 숫자 칩)
 		var parts: PackedStringArray = spec.substr(5).split(">")
 		var under: Control = find_target(parts[0]) if parts.size() == 2 else null
@@ -185,6 +230,62 @@ func find_target(spec: String) -> Control:
 	return best
 
 
+## (P5-D) 프로그램 영역 자리: "<main|functions>/#n/List_body/#k/Head/Chip_steps" — 뿌리 목록(List_main·List_functions)에서 조각마다 내려간다.
+## `#n` = 그 노드 자식 중 n번째 블록(이름 Block_… — 목록 안 차례 = 화면 위→아래) · `*` = 첫 블록(식 칸 안) · 그 밖 = 그 이름의 자식
+func prog_target(path: String) -> Control:
+	var parts: PackedStringArray = path.split("/")
+	if parts.is_empty() or not PROG_ROOTS.has(parts[0]):
+		return null
+	var cur: Node = find_target(String(PROG_ROOTS[parts[0]]))
+	for i: int in range(1, parts.size()):
+		if cur == null:
+			return null
+		var seg: String = parts[i]
+		if seg == "*":
+			cur = nth_block(cur, 0)
+		elif seg.begins_with("#"):
+			cur = nth_block(cur, seg.substr(1).to_int())
+		else:
+			cur = cur.get_node_or_null(NodePath(seg))
+	return cur as Control
+
+
+static func nth_block(n: Node, k: int) -> Node:
+	var i: int = 0
+	for c: Node in n.get_children():
+		if String(c.name).begins_with(BLOCK_NODE_PREFIX):
+			if i == k:
+				return c
+			i += 1
+	return null
+
+
+## 놓을 곳 보이게(넘겨 보는 영역 안이면 휠 — locate와 같은 길, 가림 검사 없음: 놓을 자리는 누르는 대상이 아니다)
+func reveal(spec: String, at: Array = []) -> Control:
+	var c: Control = null
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < LOCATE_WAIT_MS:
+		c = find_target(spec)
+		if c != null and c.is_visible_in_tree():
+			break
+		await tree.process_frame
+	var turns: int = 0
+	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:
+		var sc: ScrollContainer = scroll_owner(c)
+		var dir: Vector2i = scroll_need_xy(sc, c, at)
+		if dir == Vector2i.ZERO:
+			break
+		if dir.y != 0:
+			await wheel(sc, dir.y)
+		else:
+			await wheel_x(sc, dir.x)
+		turns += 1
+		c = find_target(spec)
+	if turns > 0:
+		rec.event({"type": "scroll", "target": spec, "wheel_turns": turns})
+	return c if c != null and c.is_visible_in_tree() else null
+
+
 ## 걸음의 대상 찾기 + 누를 수 있는지(④). 못 누르면 not_found 결과를 남기고 null. at = 누를 자리(drop_point 꼴 — 없으면 가운데) ·
 ## quiet = 대상이 없을 때 결과를 남기지 않음(repeat … until — 부르는 쪽이 판단)
 func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) -> Control:
@@ -200,10 +301,13 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 	var turns: int = 0
 	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:   # 넘겨 보는 영역 밖이면 휠로 보이게(사람처럼) — 매번 다시 찾는다
 		var sc: ScrollContainer = scroll_owner(c)
-		var dir: int = scroll_need(sc, c, at)
-		if dir == 0:
+		var dir: Vector2i = scroll_need_xy(sc, c, at)
+		if dir == Vector2i.ZERO:
 			break
-		await wheel(sc, dir)
+		if dir.y != 0:
+			await wheel(sc, dir.y)
+		else:
+			await wheel_x(sc, dir.x)
 		turns += 1
 		c = find_target(spec)
 	if turns > 0:
@@ -223,7 +327,9 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 			var osc: ScrollContainer = scroll_owner(c)
 			if osc != null:
 				info["scroll"] = {"name": String(osc.name), "rect": str(Rect2(osc.get_global_transform_with_canvas().origin, osc.size)),
-					"v": osc.scroll_vertical, "max": osc.get_v_scroll_bar().max_value, "page": osc.get_v_scroll_bar().page}
+					"v": osc.scroll_vertical, "max": osc.get_v_scroll_bar().max_value, "page": osc.get_v_scroll_bar().page,
+					"h": osc.scroll_horizontal, "h_max": osc.get_h_scroll_bar().max_value, "h_page": osc.get_h_scroll_bar().page,
+					"h_mode": osc.horizontal_scroll_mode}
 		_finding("not_found", step_id, info)
 		return null
 	return c
@@ -232,7 +338,7 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 ## 사람처럼 넘겨 보기(P4-I2 — w1_full): 대상이 넘겨 보는 영역(ScrollContainer) 안에 있고 누를 자리가 그 영역의 보이는 사각형 밖이면
 ## 그 영역 위에서 마우스 휠을 굴린다(Viewport.push_input) — Compact 팔레트의 아래쪽 타일·긴 프로그램의 마지막 블록. 굴린 뒤 대상은 다시 찾는다
 ## (목록이 다시 만들어질 수 있다)
-const REVEAL_MAX_TURNS: int = 30
+const REVEAL_MAX_TURNS: int = 80               # (P5-D) W4 팔레트 30타일 — 넘김 길이 약 2,700 px(휠 한 번 ≈ 70 px)
 
 
 static func scroll_owner(c: Control) -> ScrollContainer:
@@ -246,14 +352,34 @@ static func scroll_owner(c: Control) -> ScrollContainer:
 
 ## 0 = 이미 보임(또는 넘겨 보는 영역 밖) · 1 = 아래로 · -1 = 위로
 static func scroll_need(sc: ScrollContainer, c: Control, at: Array) -> int:
+	return scroll_need_xy(sc, c, at).y if scroll_need_xy(sc, c, at).y != 0 else 0
+
+
+## (P5-D) 세로 먼저, 세로가 맞으면 가로(Compact 프로그램 영역 400 px — 변수 블록 머리·깊은 중첩이 옆으로 넘친다): (dx, dy) ∈ {-1, 0, 1}²
+static func scroll_need_xy(sc: ScrollContainer, c: Control, at: Array) -> Vector2i:
 	if sc == null:
-		return 0
-	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+		return Vector2i.ZERO
+	var view := _scroll_view(sc)
 	var p: Vector2 = press_point(c, at)
-	var r := Rect2(c.get_global_transform_with_canvas().origin, c.size)
-	if view.grow(-2.0).has_point(p) and view.grow(1.0).encloses(Rect2(r.position.x, p.y - 8.0, r.size.x, 16.0)):
-		return 0
-	return 1 if p.y > view.get_center().y else -1
+	var inner: Rect2 = view.grow(-8.0)
+	if p.y < inner.position.y or p.y > inner.end.y:
+		return Vector2i(0, 1 if p.y > view.get_center().y else -1)
+	if (p.x < inner.position.x or p.x > inner.end.x) and sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		return Vector2i(1 if p.x > view.get_center().x else -1, 0)
+	return Vector2i.ZERO
+
+
+## 넘겨 보는 영역의 보이는 사각형(스크롤 막대 띠를 뺀 곳)
+static func _scroll_view(sc: ScrollContainer) -> Rect2:
+	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+	# (P5-D) 보이는 영역 = 스크롤 막대 띠를 뺀 곳(누를 자리가 가로 막대 밑이면 막대를 누르게 된다 — W3 깊은 중첩에서 가로 막대가 생김)
+	var hb: HScrollBar = sc.get_h_scroll_bar()
+	if hb != null and hb.is_visible_in_tree():
+		view.size.y = maxf(0.0, view.size.y - hb.size.y)
+	var vb: VScrollBar = sc.get_v_scroll_bar()
+	if vb != null and vb.is_visible_in_tree():
+		view.size.x = maxf(0.0, view.size.x - vb.size.x)
+	return view
 
 
 ## 휠은 세로 막대 위에서 굴린다(막대가 없으면 영역 오른쪽 끝) — 블록의 숫자 칩 위에서 굴리면 숫자가 바뀐다(편집기 설계 — 칩 휠 = 값 ±1)
@@ -271,6 +397,29 @@ func wheel(sc: ScrollContainer, dir: int) -> void:
 		ev.factor = 1.0
 		ev.position = at_v
 		ev.global_position = at_v
+		_push(ev)
+	await frames(2)
+
+
+## (P5-D) 가로로 넘기기 — 가로 막대 위에서 휠(막대는 휠 ↓·↑로 제 값을 옮긴다 — 영역 위 가로 휠은 막대가 받지 않았다: 실측). 막대가 없으면 영역 아래 끝에서 가로 휠
+func wheel_x(sc: ScrollContainer, dir: int) -> void:
+	var bar: HScrollBar = sc.get_h_scroll_bar()
+	var view := Rect2(sc.get_global_transform_with_canvas().origin, sc.size)
+	var at_h: Vector2 = Vector2(view.get_center().x, view.end.y - 6.0)
+	var on_bar: bool = bar != null and bar.is_visible_in_tree() and bar.size.y > 0.0
+	if on_bar:
+		at_h = Rect2(bar.get_global_transform_with_canvas().origin, bar.size).get_center()
+	move_to(at_h)
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		if on_bar:
+			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN if dir > 0 else MOUSE_BUTTON_WHEEL_UP
+		else:
+			ev.button_index = MOUSE_BUTTON_WHEEL_RIGHT if dir > 0 else MOUSE_BUTTON_WHEEL_LEFT
+		ev.pressed = pressed
+		ev.factor = 1.0
+		ev.position = at_h
+		ev.global_position = at_h
 		_push(ev)
 	await frames(2)
 
@@ -360,6 +509,11 @@ func expectation_met(want: Dictionary) -> bool:
 		var nv: Control = find_target(String(want["not_visible"]))
 		if nv != null and nv.is_visible_in_tree():
 			return false
+	if want.has("block"):                               # (P5-D) {"at": prog 자리, "id": block_id} — 그 자리에 그 블록이 그려져 있다
+		var bs: Dictionary = want["block"]
+		var bv: Control = find_target(String(bs.get("at", "")))
+		if bv == null or not bv.is_visible_in_tree() or str(bv.get(&"block_id")) != String(bs.get("id", "")):
+			return false
 	if want.has("count"):
 		var spec: Dictionary = want["count"]
 		var under: Control = find_target(String(spec.get("under", "")))
@@ -371,7 +525,8 @@ func expectation_met(want: Dictionary) -> bool:
 	if want.has("text"):
 		var tspec: Dictionary = want["text"]
 		var holder: Control = find_target(String(tspec.get("under", "")))
-		if holder == null or not holder.is_visible_in_tree() or not has_text(holder, tree.root.tr(String(tspec.get("key", "")))):
+		if holder == null or not holder.is_visible_in_tree() or not has_text(holder, tree.root.tr(String(tspec.get("key", ""))),
+				String(tspec.get("key", ""))):
 			return false
 	return true
 
@@ -401,6 +556,38 @@ func value_problems(want: Dictionary, tamper: bool = false) -> Array[Dictionary]
 		var got_stage: String = session_stage_id() + ("#wrong" if tamper else "")
 		if got_stage != String(want["stage"]):
 			out.append({"check": "stage", "want": String(want["stage"]), "got": got_stage})
+	if want.has("chip"):                                # (P5-D) 숫자 칩에 그려진 값(말풍선을 닫은 뒤 — 다시 만든 칩)
+		var cs: Dictionary = want["chip"]
+		var chip: Control = find_target(String(cs.get("at", "")))
+		var got_v: Variant = chip_value(chip) if chip != null else null
+		if tamper and got_v != null:
+			got_v = int(got_v) + 1
+		if got_v == null or int(got_v) != int(cs.get("value", 0)):
+			out.append({"check": "chip", "want": int(cs.get("value", 0)), "got": got_v})
+	if want.has("map"):                                 # (P5-D) 월드맵 골라진 카드에 그려진 별 "n/m" · 진행 문장
+		var mp: Dictionary = want["map"]
+		var got_stars: String = label_text("CardStars")
+		if tamper:
+			got_stars += "#wrong"
+		var want_stars: String = "%d/%d" % [int(mp.get("stars", 0)), int(mp.get("stars_total", 0))]
+		if got_stars != want_stars:
+			out.append({"check": "map.stars", "want": want_stars, "got": got_stars})
+		var got_prog: String = label_text("Head/Progress")
+		var want_prog: String = tree.root.tr(KEY_MAP_PROGRESS).format({"done": int(mp.get("done", 0)), "total": int(mp.get("total", 0))})
+		if got_prog != want_prog:
+			out.append({"check": "map.progress", "want": want_prog, "got": got_prog})
+	if want.has("ending"):                              # (P5-D) 끝 화면에 그려진 모은 별 · 끝낸 섬 n / m(데이터에서 센 값과)
+		var en: Dictionary = want["ending"]
+		var got_es: String = label_text("Stats/Stars/Value")
+		if tamper:
+			got_es += "#wrong"
+		var want_es: String = tree.root.tr(KEY_ENDING_STARS).format({"n": int(en.get("stars", 0))})
+		if got_es != want_es:
+			out.append({"check": "ending.stars", "want": want_es, "got": got_es})
+		var got_ew: String = label_text("Stats/Worlds/Value")
+		var want_ew: String = tree.root.tr(KEY_ENDING_WORLDS).format({"done": int(en.get("done", 0)), "total": int(en.get("total", 0))})
+		if got_ew != want_ew:
+			out.append({"check": "ending.worlds", "want": want_ew, "got": got_ew})
 	if want.has("reward"):
 		var rw: Dictionary = want["reward"]
 		var drawn: Dictionary = reward_drawn()
@@ -411,6 +598,23 @@ func value_problems(want: Dictionary, tamper: bool = false) -> Array[Dictionary]
 			if str(drawn.get(k, null)) != str(expected[k]):
 				out.append({"check": "reward." + String(k), "want": expected[k], "got": drawn.get(k, null)})
 	return out
+
+
+## 보이는 라벨 글(없으면 "")
+func label_text(spec: String) -> String:
+	var l: Label = find_target(spec) as Label
+	return String(l.text) if l != null and l.is_visible_in_tree() else ""
+
+
+## 숫자 칩에 그려진 값(칩 안 첫 정수 글 — 없으면 null)
+static func chip_value(chip: Control) -> Variant:
+	if chip == null:
+		return null
+	for n: Node in chip.find_children("*", "Label", true, false):
+		var t: String = String((n as Label).text).strip_edges()
+		if t.is_valid_int():
+			return t.to_int()
+	return null
 
 
 ## 셸 서비스(App 자동 로드 — 공개 get_services, 부르는 쪽은 속성을 이름으로만 읽는다)
@@ -476,13 +680,15 @@ static func card_text(top: Node, card_name: String) -> String:
 	return ""
 
 
-## 그 아래 보이는 Label·RichTextLabel·Button 중 글이 want인 것이 있는가(번역된 글 — 화면이 보여 주는 것 그대로)
-static func has_text(root: Node, want: String) -> bool:
+## 그 아래 보이는 Label·RichTextLabel·Button 중 글이 want인 것이 있는가(번역된 글 — 화면이 보여 주는 것 그대로).
+## raw_key(P5-D) = 자동 번역 라벨(글 칸에 키를 두고 그릴 때 번역 — 편집기 이름표)이면 글 칸이 그 키여도 화면에는 want로 그려진다
+static func has_text(root: Node, want: String, raw_key: String = "") -> bool:
 	if want == "":
 		return false
 	for n: Node in root.find_children("*", "", true, false):
 		if (n is Label or n is RichTextLabel or n is Button) and (n as CanvasItem).is_visible_in_tree():
-			if String(n.get(&"text")).strip_edges() == want.strip_edges():
+			var t: String = String(n.get(&"text")).strip_edges()
+			if t == want.strip_edges() or (raw_key != "" and t == raw_key and n.can_auto_translate()):
 				return true
 	return false
 
@@ -529,7 +735,9 @@ func click(c: Control, where: Array = []) -> void:
 	await frames(2)
 
 
-func drag(from: Vector2, to: Vector2) -> void:
+## align_to(P5-D) = 놓을 칸: 끌어 온 뒤 끄는 유령(Layer/Ghost)의 가운데가 그 칸 가운데에 오게 마저 옮기고 뗀다(식 칸 판정 = 유령 가운데 거리 —
+## DropResolver, 사람이 유령을 칸에 눈으로 맞추는 것과 같다)
+func drag(from: Vector2, to: Vector2, align_to: Control = null) -> void:
 	move_to(from)
 	await frames(1)
 	button(from, true)
@@ -538,7 +746,17 @@ func drag(from: Vector2, to: Vector2) -> void:
 		move_to(from.lerp(to, float(i) / float(DRAG_STEPS)), true)
 		await frames(1)
 	await frames(1)
-	button(to, false)
+	var end: Vector2 = to
+	if align_to != null and is_instance_valid(align_to):
+		var ghost: Control = find_target(DRAG_GHOST)
+		if ghost != null and ghost.is_visible_in_tree():
+			end = to + (center_of(align_to) - center_of(ghost))
+			for i: int in range(1, 5):
+				move_to(to.lerp(end, float(i) / 4.0), true)
+				await frames(1)
+			rec.event({"type": "drag_align", "dx": snappedf(end.x - to.x, 0.1), "dy": snappedf(end.y - to.y, 0.1)})
+		await frames(1)
+	button(end, false)
 	await frames(3)
 
 
@@ -563,6 +781,106 @@ func key(key_name: String) -> void:
 func frames(n: int) -> void:
 	for i: int in range(n):
 		await tree.process_frame
+
+
+# ================================================================================================ (P5-D) 숫자 칩 · 화면 규칙
+## 숫자 칩: 칩에 그려진 값을 읽고 → 같으면 넘어감 · 다르면 칩 → 말풍선 ±10·±1(말풍선이 보이는 값까지) → 바깥 누름으로 닫기 → 칩에 그려진 값 확인(⑥)
+func set_value(step: Dictionary, timeout: float) -> bool:
+	var sid: String = String(step.get("id", ""))
+	var spec: String = String(step.get("target", ""))
+	var want: int = int(step.get("value", 0))
+	var chip: Control = await locate(spec, sid)
+	if chip == null:
+		return false
+	var shown: Variant = chip_value(chip)
+	if shown != null and int(shown) == want:
+		rec.event({"type": "skip", "step": sid, "reason": "chip already %d" % want})
+		return true
+	await click(chip)
+	if not await expect({"visible": POPOVER_PANEL}, timeout, sid):
+		return false
+	var pop: Control = find_target(POPOVER)
+	var presses: int = 0
+	while pop != null and int(pop.get(&"value")) != want and presses < 60:
+		var delta: int = want - int(pop.get(&"value"))
+		var by: int = (WIDE_STEP if delta > 0 else -WIDE_STEP) if absi(delta) >= WIDE_STEP else (1 if delta > 0 else -1)
+		var b: Control = find_target(STEP_BUTTON % by)
+		if b == null or not b.is_visible_in_tree():
+			by = 1 if delta > 0 else -1
+		var bc: Control = await locate(STEP_BUTTON % by, sid)
+		if bc == null:
+			return false
+		var before: int = int(pop.get(&"value"))
+		await click(bc)
+		presses += 1
+		if int(pop.get(&"value")) == before:          # 범위 끝 — 바뀌지 않음(값을 못 맞춤 = 막힘)
+			_finding("stuck", sid, {"reason": "value did not change", "want": want, "value": before, "button": STEP_BUTTON % by})
+			return false
+	if not await expect({"text": {"under": POPOVER_PANEL, "key": str(want)}}, timeout, sid):
+		return false
+	var catcher: Control = await locate(POPOVER + "/Catcher", sid, [12, 12])
+	if catcher == null:
+		return false
+	await click(catcher, [12, 12])
+	if not await expect({"not_visible": POPOVER_PANEL}, timeout, sid):
+		return false
+	rec.event({"type": "set_value", "step": sid, "value": want, "presses": presses})
+	return await check_values({"chip": {"at": spec, "value": want}}, sid)
+
+
+## ⑦ 맨 위 화면을 화면 규칙으로 잰다(ui_check.gd — UX-A01·A02 · 넘겨 볼 수 없는 영역에 다 가려진 누를 것). 예외 표 없음(화면 시험과 같음)
+func ux_judge(state_name: String, step_id: String) -> void:
+	await tree.create_timer(UX_SETTLE_S, true, false, true).timeout
+	var ui: Node = main.call(&"ui") as Node
+	var root: Control = ui.call(&"get_top_screen") as Control if ui != null else null
+	if root == null:
+		rec.event({"type": "ux", "state": state_name, "screen": screen_key(), "judged": false, "note": "no top screen"})
+		return
+	var where: String = "%s:%s" % [screen_key(), state_name]
+	var controls: Array[Control] = UiCheck.hit_controls(root)
+	var problems: PackedStringArray = PackedStringArray()
+	problems.append_array(play_size_problems(controls, root, where))
+	problems.append_array(UiCheck.clipped_away_problems(root, where, {}))
+	problems.append_array(UiCheck.spacing_problems(controls, root, where, {}))
+	ux_judged += 1
+	ux_controls += controls.size()
+	rec.event({"type": "ux", "state": state_name, "screen": screen_key(), "judged": true, "controls": controls.size(),
+		"problems": problems.size()})
+	for i: int in range(mini(problems.size(), UX_MAX_LINES)):
+		_finding("ux", step_id, {"state": state_name, "problem": problems[i]})
+	if problems.size() > UX_MAX_LINES:
+		_finding("ux", step_id, {"state": state_name, "problem": "… %d more" % (problems.size() - UX_MAX_LINES)})
+
+
+## ⑦ 크기(UX-A01 — UiCheck.min_size_problems와 같은 수치·문장, 사각형만 play_rect)
+static func play_size_problems(controls: Array[Control], root: Node, where: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for c: Control in controls:
+		var s: Vector2 = play_rect(c, root).size
+		var need: float = UiCheck.AUX_HIT_MIN if c.is_in_group(UiCheck.AUX_GROUP) else UiCheck.HIT_MIN
+		var label: String = UiCheck.label_of(c, root)
+		if s.x + UiCheck.EPS < need or s.y + UiCheck.EPS < need:
+			out.append("%s: %s hit area %.1fx%.1f < %dx%d" % [where, label, s.x, s.y, int(need), int(need)])
+		if UiCheck.is_primary(c) and (s.y + UiCheck.EPS < UiCheck.PRIMARY_MIN_H or s.x + UiCheck.EPS < UiCheck.PRIMARY_MIN_W):
+			out.append("%s: %s primary action %.1fx%.1f < %dx%d (UX-R08)" % [where, label, s.x, s.y, int(UiCheck.PRIMARY_MIN_W),
+					int(UiCheck.PRIMARY_MIN_H)])
+	return out
+
+
+## 잴 사각형: 가장 가까운 넘길 수 있는 ScrollContainer 안이면 그 사이의 자르는 조상만 겹친다(스크롤 가장자리 조각 = 전체), 아니면 CR-F4 보이는 사각형
+static func play_rect(c: Control, root: Node) -> Rect2:
+	var r: Rect2 = c.get_global_rect()
+	var stop: Node = root.get_parent() if root != null else null
+	var n: Node = c.get_parent()
+	while n != null and n != stop:
+		if n is ScrollContainer:
+			var sc: ScrollContainer = n
+			if sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+				return r
+		if n is Control and (n as Control).clip_contents:
+			r = r.intersection((n as Control).get_global_rect())
+		n = n.get_parent()
+	return r
 
 
 # ================================================================================================ 허브 걷기(P4-I2 — w1_full)
@@ -779,4 +1097,4 @@ func _finding(detector: String, step_id: String, data: Dictionary) -> void:
 
 func meta() -> Dictionary:
 	return {"format": "boko.auto_p4_01", "fault": fault, "steps_done": steps_done, "screens": screens, "findings": findings,
-		"can_capture": can_capture}
+		"can_capture": can_capture, "ux_judged": ux_judged, "ux_controls": ux_controls}
