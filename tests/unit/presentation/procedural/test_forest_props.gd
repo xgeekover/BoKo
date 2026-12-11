@@ -23,7 +23,7 @@ const SIZE_SPEC: Dictionary = {&"forest_mushroom_giant": [2.4, 1.2, 5.0], &"fore
 		&"forest_log": [3.0, 1.5, 8.0]}
 ## 디자인 목표(삼각형 — 검사 상한보다 낮게). 크기 인수 생성기는 최대 크기에서도
 const DESIGN_TARGET: Dictionary = {
-	&"forest_mushroom_giant": 200, &"forest_mushroom_cluster": 150, &"forest_firefly_lantern": 145, &"forest_fog_bank": 560,
+	&"forest_mushroom_giant": 200, &"forest_mushroom_cluster": 150, &"forest_firefly_lantern": 145, &"forest_fog_bank": 720,
 	&"forest_turtle_rock": 380, &"forest_vine_arch": 560, &"forest_signpost": 120, &"forest_log": 130,
 }
 ## 숲 월드 theme.palette(GAME_DESIGN §9.2 W3 행)
@@ -211,8 +211,7 @@ func test_fog_bank_is_opaque_fog_that_blocks_its_area() -> void:
 			var arrays: Array = mesh.surface_get_arrays(0)
 			var reach: float = 0.0
 			for q: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-				if q.y < 0.03:
-					reach = maxf(reach, Vector2(q.x, q.z).length())
+				reach = maxf(reach, Vector2(q.x, q.z).length())
 			assert_float(reach).override_failure_message("fog v%d r%.1f reach %.2f" % [v, r, reach]).is_between(0.85 * r, 1.0 * r + 0.01)
 			# 불투명 안개 색만: fog → 흰빛 사이(반투명·다른 색 없음)
 			for c: Color in arrays[Mesh.ARRAY_COLOR]:
@@ -237,7 +236,7 @@ func test_fog_bank_is_opaque_fog_that_blocks_its_area() -> void:
 					var y: float = (hit["position"] as Vector3).y
 					if y <= PlayerTuning.JUMP_HEIGHT + 0.05 and (hit["normal"] as Vector3).y >= _floor_ny():
 						reachable_floor += 1
-			assert_int(hits).is_greater(100)
+			assert_int(hits).is_greater(50)          # 광선이 안개를 실제로 맞혔다(긴 둑 모양은 칸이 적다)
 			assert_int(reachable_floor).override_failure_message("fog v%d r%.1f has %d standable spots within jump reach" % [v2, r2, reachable_floor]) \
 					.is_equal(0)
 			scene.queue_free()
@@ -358,7 +357,7 @@ func test_world_palette_roles_and_fixed_helper_colours() -> void:
 		assert_int(_count_colour(lib.build_mesh(&"forest_turtle_rock"), pal.rock(), -INF)).is_greater(60)
 		assert_int(_count_colour(lib.build_mesh(&"forest_firefly_lantern", 1), pal.accent, -INF)).is_greater(20)
 		assert_int(_count_colour(lib.build_mesh(&"forest_fog_bank"), pal.fog, -INF)).is_greater(60)
-		assert_int(_count_colour(lib.build_mesh(&"forest_log"), pal.trunk(), -INF)).is_greater(20)
+		assert_int(_count_colour(lib.build_mesh(&"forest_log"), pal.wood(), -INF)).is_greater(20)
 		assert_int(_count_colour(lib.build_mesh(&"forest_vine_arch"), pal.foliage(), -INF)).is_greater(40)
 		# 보조색(버섯 분홍 · 반딧불)은 팔레트와 무관하게 그대로
 		assert_int(_count_colour(lib.build_mesh(&"forest_mushroom_giant"), LowPolyForest.MUSHROOM, -INF)).is_greater(30)

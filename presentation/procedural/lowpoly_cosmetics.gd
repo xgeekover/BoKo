@@ -25,6 +25,7 @@ const STAR_LIGHT: Color = Color("#FFF6C2")
 const VISOR: Color = Color("#2E6F8E")
 const SCREEN: Color = Color("#355C70")
 const SCREEN_DOT: Color = Color("#7CF0C0")
+const SEM_HEAD: Color = Color("#A8E6E0")           # 셈 둥근 머리(민트 — 노바 헬멧의 흰빛과 갈리게)
 const GLASS_TINT: Color = Color("#BFEFFF")
 
 
@@ -294,7 +295,7 @@ static func acc_number_screen() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	b.color = STEEL.darkened(0.15)
 	b.add_cylinder(0.12, 0.1, 0.08, 6, Vector3(0.0, -0.05, 0.0), false, false)
-	b.color = MOON
+	b.color = SEM_HEAD
 	b.add_rounded_box(Vector3(0.5, 0.42, 0.42), Vector3(0.0, 0.2, 0.0), 2.6, 10, 5)
 	var w: float = 0.17
 	var h: float = 0.12

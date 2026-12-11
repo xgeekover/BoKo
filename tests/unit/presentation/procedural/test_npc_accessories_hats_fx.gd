@@ -128,14 +128,14 @@ func test_npc_looks_have_distinct_silhouettes() -> void:
 
 func test_sem_head_is_round_not_a_box() -> void:
 	var mesh: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(&"acc_number_screen")
-	var head: AABB = _colour_box(mesh, LowPolyCosmetics.MOON)
+	var head: AABB = _colour_box(mesh, LowPolyCosmetics.SEM_HEAD)
 	var top_band: float = 0.0
 	var mid_band: float = 0.0
 	var arrays: Array = mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var c: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	for i: int in range(v.size()):
-		if not _same(c[i], LowPolyCosmetics.MOON):
+		if not _same(c[i], LowPolyCosmetics.SEM_HEAD):
 			continue
 		var rel: float = (v[i].y - head.position.y) / head.size.y
 		if rel > 0.88:
@@ -169,7 +169,9 @@ func test_world_hats_follow_the_hat_rules_on_boko() -> void:
 		boko.free()
 	# 우주 헬멧: 반투명 구 = 두 번째 표면(α 0.35 재질 하나) · 불투명 부분 = 공유 정점 색 재질
 	var bubble: ArrayMesh = lib.build_mesh(&"hat_bubble")
-	assert_int(bubble.get_surface_count()).is_equal(2)
+	assert_int(bubble.get_surface_count()).override_failure_message("hat_bubble has no glass surface").is_equal(2)
+	if bubble.get_surface_count() != 2:
+		return
 	assert_object(bubble.surface_get_material(0)).is_same(lib.material())
 	var glass := bubble.surface_get_material(1) as StandardMaterial3D
 	assert_object(glass).is_not_null()

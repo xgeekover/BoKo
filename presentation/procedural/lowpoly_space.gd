@@ -351,7 +351,7 @@ static func blackboard(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder
 		LowPolyCosmetics.rod(b, feet[k0] + Vector3(0.0, 0.05, 0.0), tops[k0], 0.09 if k0 < 2 else 0.08)
 	var lean := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(8.0)), Vector3(0.0, 1.2, -0.04))      # 위가 뒤(+Z)로
 	b.transform = lean
-	b.color = p.tile_side.darkened(0.32)
+	b.color = p.tile_side.darkened(0.22)
 	b.add_box(Vector3(1.6, 1.0, 0.06), Vector3.ZERO, 0.02)
 	b.color = p.tile_top
 	b.add_box(Vector3(1.72, 0.08, 0.1), Vector3(0.0, 0.54, 0.0))

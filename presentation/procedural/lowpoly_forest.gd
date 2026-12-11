@@ -229,52 +229,58 @@ static func firefly_lantern(p: LowPolyPalette, shape: int = 0) -> LowPolyMeshBui
 
 
 # ================================================================================================ 안개 덩어리
-## 안개 덩어리(미션마다 한 구역씩 걷힘 = 덩어리마다 `hidden_when`): 바닥이 평평한 둥근 덩어리 여럿 + 위 뭉게. 불투명(반투명 없음 — §9.8),
-## 색 = fog에서 흰빛 쪽으로 3단. 바깥 벽이 곧게 서 있어(바닥 덩어리 = 반구) 점프로 올라서지 못하고, 키 = fog_height(반지름) ≥ FOG_MIN_HEIGHT.
-## 모양 0 = 둥근 언덕 · 1 = 옆(X)으로 긴 둑 · 2 = 봉우리 둘. size = 반지름(m, 기본 FOG_DEFAULT_RADIUS — 발자국이 이 원 안)
+## 안개 덩어리(미션마다 한 구역씩 걷힘 = 덩어리마다 `hidden_when`): 뭉게구름처럼 — 바닥이 평평한 몸 덩어리 + 땅에 닿는 둘레 뭉게(바깥으로 불룩 —
+## 볼록 껍질 충돌의 옆면이 곧거나 바깥으로 기울어 점프로 올라서지 못한다) + 위 뭉게 + 꼭대기 뭉게. 불투명(반투명 없음 — §9.8), 색 = fog에서 흰빛
+## 쪽으로 3단. 키 = fog_height(반지름) ≥ FOG_MIN_HEIGHT(점프한 보코보다 높다). 좁고 높은 기둥 무리(유령처럼 읽힘)가 되지 않게 위가 둥글게 뭉친다.
+## 모양 0 = 둥근 언덕 · 1 = 옆(X)으로 긴 둑 · 2 = 봉우리 둘. size = 반지름(m, 기본 FOG_DEFAULT_RADIUS — 가장 먼 꼭짓점이 이 원 안)
 static func fog_bank(p: LowPolyPalette, shape: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
 	var r: float = size if size > 0.0 else FOG_DEFAULT_RADIUS
 	var h: float = fog_height(r)
 	var rng := _rng(4101, shape)
 	var b := LowPolyMeshBuilder.new()
 	var tones: Array[Color] = [p.fog, p.fog.lerp(LowPolyPalette.WHITE_SOFT, 0.18), p.fog.lerp(LowPolyPalette.WHITE_SOFT, 0.36)]
-	# 바닥 덩어리 [x, z, 반지름(× r), 키(× h)]
-	var domes: Array[Vector4] = []
-	var puffs: Array[Vector4] = []    # 위 뭉게 [x, y, z, 반지름] (m)
+	# 몸(바닥 평평한 반구) [x, z, 반지름 x(× r), 반지름 z(× r), 키(× h)]
+	var body: Array[Array] = []
+	# 뭉게(구) [x(× r), 가운데 높이(× h), z(× r), 가로 반지름(× r), 세로 반지름(× h)] — 둘레 뭉게는 가운데 높이 = 세로 반지름(맨 아래 = 땅)
+	var puffs: Array[Array] = []
 	match shape:
 		1:
+			body.append([0.0, 0.0, 0.72, 0.3, 0.55])
 			for k: int in range(5):
-				var x: float = lerpf(-0.62, 0.62, float(k) / 4.0)
-				domes.append(Vector4(x, (0.06 if k % 2 == 0 else -0.06), 0.36, 0.8 if k % 2 == 0 else 0.66))
-			domes.append(Vector4(0.0, 0.0, 0.42, 1.0))
-			puffs.append(Vector4(-0.3 * r, h * 0.82, 0.0, 0.2 * r))
-			puffs.append(Vector4(0.34 * r, h * 0.76, 0.05 * r, 0.18 * r))
+				var vr: float = 0.3 + 0.03 * float(k % 2)
+				puffs.append([lerpf(-0.62, 0.62, float(k) / 4.0), vr, 0.0, 0.3, vr])
+			for k2: int in range(4):
+				puffs.append([lerpf(-0.45, 0.45, float(k2) / 3.0), 0.62 + 0.06 * float(k2 % 2), 0.04 * (1.0 if k2 % 2 == 0 else -1.0), 0.22, 0.22])
+			puffs.append([0.05, 0.84, 0.0, 0.24, 0.16])
 		2:
-			domes.append(Vector4(-0.36, 0.0, 0.52, 1.0))
-			domes.append(Vector4(0.4, 0.04, 0.5, 0.82))
-			for k2: int in range(5):
-				var a: float = TAU * float(k2) / 5.0 + 0.4
-				domes.append(Vector4(cos(a) * 0.6, sin(a) * 0.6, 0.36, 0.64))
-			puffs.append(Vector4(-0.36 * r, h * 0.92, 0.0, 0.2 * r))
-			puffs.append(Vector4(0.42 * r, h * 0.76, 0.0, 0.18 * r))
+			body.append([-0.35, 0.0, 0.45, 0.45, 0.55])
+			body.append([0.38, 0.03, 0.42, 0.42, 0.45])
+			for k3: int in range(7):
+				var a3: float = TAU * float(k3) / 7.0 + 0.2
+				puffs.append([cos(a3) * 0.62, 0.28, sin(a3) * 0.62, 0.3, 0.28])
+			puffs.append([-0.35, 0.62, 0.05, 0.28, 0.22])
+			puffs.append([0.38, 0.55, -0.05, 0.26, 0.2])
+			puffs.append([-0.38, 0.84, 0.0, 0.22, 0.16])
 		_:
-			domes.append(Vector4(0.0, 0.0, 0.6, 1.0))
-			for k3: int in range(6):
-				var a3: float = TAU * float(k3) / 6.0 + 0.3
-				domes.append(Vector4(cos(a3) * 0.58, sin(a3) * 0.58, 0.4, 0.64 + 0.08 * float(k3 % 2)))
-			puffs.append(Vector4(0.0, h * 0.86, -0.12 * r, 0.22 * r))
-			puffs.append(Vector4(0.24 * r, h * 0.74, 0.18 * r, 0.17 * r))
-			puffs.append(Vector4(-0.26 * r, h * 0.72, 0.1 * r, 0.16 * r))
-	for k4: int in range(domes.size()):
-		var d: Vector4 = domes[k4]
-		b.color = tones[k4 % tones.size()]
-		var dr: float = d.z * r * (1.0 + rng.randf_range(-0.04, 0.04))
-		var dh: float = d.w * h
-		b.add_dome(Vector3(dr, dh, dr * (0.86 if shape == 1 else 1.0)), 8, 3, Vector3(d.x * r, 0.0, d.y * r), true)
-	for k5: int in range(puffs.size()):
-		var q: Vector4 = puffs[k5]
-		b.color = tones[(k5 + 2) % tones.size()]
-		b.add_blob(Vector3(q.w, q.w * 0.78, q.w), 8, 4, Vector3(q.x, minf(q.y, h - q.w * 0.78), q.z), 0.08, rng)
+			body.append([0.0, 0.0, 0.7, 0.7, 0.55])
+			for k4: int in range(6):
+				var a4: float = TAU * float(k4) / 6.0 + 0.3
+				puffs.append([cos(a4) * 0.62, 0.3, sin(a4) * 0.62, 0.32, 0.3])
+			for k5: int in range(5):
+				var a5: float = TAU * float(k5) / 5.0 + 0.8
+				puffs.append([cos(a5) * 0.33, 0.6 + 0.04 * float(k5 % 2), sin(a5) * 0.33, 0.27, 0.24])
+			puffs.append([0.0, 0.82, 0.0, 0.28, 0.18])
+	for k6: int in range(body.size()):
+		var d: Array = body[k6]
+		b.color = tones[k6 % tones.size()]
+		b.add_dome(Vector3(float(d[2]) * r, float(d[4]) * h, float(d[3]) * r), 10, 3, Vector3(float(d[0]) * r, 0.0, float(d[1]) * r), true)
+	var last: int = puffs.size() - 1
+	for k7: int in range(puffs.size()):
+		var q: Array = puffs[k7]
+		b.color = tones[(k7 + 1) % tones.size()]
+		var grow: float = 1.0 if k7 == last else 1.0 + rng.randf_range(-0.05, 0.05)    # 꼭대기 뭉게는 그대로(맨 위 = 키)
+		var radii := Vector3(float(q[3]) * r * grow, float(q[4]) * h, float(q[3]) * r * grow)
+		b.add_sphere(radii, 10 if k7 == last else 8, 4, Vector3(float(q[0]) * r, float(q[1]) * h, float(q[2]) * r), rng.randf_range(0.0, 0.6))
 	return b
 
 
@@ -316,9 +322,9 @@ static func turtle_rock(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilde
 ## 잎(foliage 두 톤) + 작은 꽃(accent · 버섯 분홍 · 반딧불 색). 가운데 통로 = 기둥 사이 · 아치 아래(시험이 빈 공간을 본다). 앞 = −Z(통로 방향 = Z)
 static func vine_arch(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
-	var vine_wood: Color = p.trunk().lerp(p.foliage(), 0.3)
+	var vine_wood: Color = p.wood().lerp(p.foliage(), 0.3)
 	for sx: float in [-1.0, 1.0]:
-		b.color = p.trunk()
+		b.color = p.wood()
 		b.add_cylinder(ARCH_PILLAR_RADIUS, ARCH_PILLAR_RADIUS * 0.82, ARCH_SPRING_Y + 0.05, 6, Vector3(sx * ARCH_PILLAR_X, 0.0, 0.0), true, false)
 		# 기둥을 감아 오르는 덩굴(지그재그 막대 4)
 		b.color = p.foliage()
@@ -398,7 +404,7 @@ static func fallen_log(p: LowPolyPalette, _shape: int = 0, size: float = 0.0) ->
 	var hl: float = length * 0.5
 	var axis_y: float = r * cos(PI / 8.0)          # 팔각 밑면(평평한 변)이 땅(y = 0)에 닿는다
 	var b := LowPolyMeshBuilder.new()
-	b.color = p.trunk()
+	b.color = p.wood()
 	b.transform = Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-hl, axis_y, 0.0))
 	# 축을 따라 돌린 원기둥: 꼭짓점 각 = π/8 + kπ/4 → 아래(−Y)를 보는 변이 평평하다
 	b.add_cylinder(r, r * 0.96, length, 8, Vector3.ZERO, false, false, PI / 8.0)
@@ -412,9 +418,9 @@ static func fallen_log(p: LowPolyPalette, _shape: int = 0, size: float = 0.0) ->
 			# 원기둥 지역 (cos a, 0, sin a) → 세계 (x, y, z) = (축, −cos a, sin a)
 			ring.append(Vector3(sx * (hl + 0.004), axis_y - cos(a) * rr, sin(a) * rr))
 			core.append(Vector3(sx * (hl + 0.008), axis_y - cos(a) * rr * 0.5, sin(a) * rr * 0.5))
-		b.color = p.wood().lightened(0.25)
+		b.color = p.wood().lightened(0.35)
 		b.add_fan_facing(ring, Vector3(sx, 0.0, 0.0))
-		b.color = p.wood()
+		b.color = p.wood().lightened(0.15)
 		b.add_fan_facing(core, Vector3(sx, 0.0, 0.0))
 	b.color = p.tile_top
 	b.add_box(Vector3(length * 0.55, 0.05, r * 0.9), Vector3(-length * 0.08, axis_y + r * 0.93, 0.0))
