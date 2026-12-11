@@ -11,8 +11,8 @@
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree = `beddddf`, 작업 트리 깨끗 |
 | A. 새 선택 필드 검증 · `validate_set` 4모듈 사슬 | 완료 | 커밋 `3af76ac` — 2절 |
-| B. `--export-schema` · 저장소 사본 · MT-165 | 완료 | 커밋(이 메모와 같은 묶음) — 3절 |
-| C. MODULE_SYSTEM 해당 줄 · CI | 완료 | 5절 |
+| B. `--export-schema` · 저장소 사본 · MT-165 | 완료 | 커밋 `f0d1038` · 다듬기 `f750005` — 3절 |
+| C. MODULE_SYSTEM 해당 줄 · CI | 완료 | 6.1절 — 마지막 run `20261211T144357Z-f750005-ye3f`(실패 = R3 창 모드 9뿐) |
 
 ## 2. 새 선택 필드 · 세트 검사 (새 코드 없음 — 157·M6·`--list-codes` 불변)
 
@@ -76,7 +76,8 @@
 |---|---|
 | `tools/ci/run_ci.sh --phase 4`(커밋 `f0d1038`, 깨끗한 트리) | run **`20261211T142239Z-f0d1038-7jhv`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0` — 창 모드 9, `--windowed` 없이 예상). C6 `1480 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans` · V6 `xml=1480 static=1480` · V11·V12 PASS · **R1 `required=645 missing=0`** · R4 `planned_total=657` · M1~M7 PASS(`modules=1 loaded=1 … warnings=0 stages_solved=12 checks=157`) · S1 PASS(12 = 12 = 12) · L1 `violations=0 files=680` · T1·PI PASS · G1 `dirty=False` |
 | (참고) `check_required_tests.py <그 run의 planned_tests.json·gdunit 사본> --phase 5 --repo .` | `REQUIRED_TESTS RESULT: FAIL phase=5 required=653 missing=4 failed=0` — `missing_in_source: MT-163, MT-164, MT-170, MT-171`(P5-T 몫). **MT-165 실행·통과**(XML `test_export_schema_is_deterministic_and_matches_modules` 실패 없음) |
-| 스키마 다듬기(N-V04 — 검증기보다 엄격하던 셋 풀기 · 튜토리얼 필수 셋 더함) 뒤 다시 내기 · 참조 구현 대조 | `TOTAL 0`(메타 스키마 OK · 모듈 위반 0) — 마지막 CI는 아래 줄 |
+| 스키마 다듬기(N-V04 — 검증기보다 엄격하던 셋 풀기 · 튜토리얼 필수 셋 더함) 뒤 다시 내기 · 참조 구현 대조 | `TOTAL 0`(메타 스키마 OK · 모듈 위반 0) · `run_tests.sh --add test_schema_export.gd --add test_module_cli.gd` = `10 test cases | 0 failures` · R1 종료 0 |
+| **`tools/ci/run_ci.sh --phase 4`(커밋 `f750005`, 깨끗한 트리 — 마지막)** | run **`20261211T144357Z-f750005-ye3f`** — `CI_VERDICT RESULT: FAIL failed_checks=1` = **R3 하나**(`not_executed=9 failed=0`). C6 `1480 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans` · V6 `xml=1480 static=1480` · V12 `C6=0` · R1 `required=645 missing=0` · R4 `planned_total=657` · M1~M7 PASS(`stages_solved=12 checks=157`) · S1 PASS · L1 `violations=0 files=680` · G1 `dirty=False` |
 
 ## 7. 변경 요청 · Queen 결정 요청
 
