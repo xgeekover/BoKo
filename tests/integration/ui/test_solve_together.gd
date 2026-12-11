@@ -159,6 +159,15 @@ func test_offer_counts_saved_attempts_across_app_restart() -> void:
 	assert_array(lines).override_failure_message("\n".join(lines)).is_empty()
 	assert_bool(_overlay().hint_card.visible).override_failure_message("the offer opened a hint by itself").is_false()
 	assert_int(_p.session().get_hint_level()).is_equal(0)
+	# 권유가 든 실패 패널도 보드 사각형 안 · 겹침 없음 · 상한 규칙(머리말·단추 줄 늘 보임) — ko·en
+	for lang: String in ["ko", "en"]:
+		_p.services().localization.set_locale(lang)
+		await _p.sh.frames(3)
+		var lp: PackedStringArray = _overlay().layout_problems()
+		assert_array(Array(lp)).override_failure_message("%s: %s" % [lang, str(lp)]).is_empty()
+		assert_str(_overlay().failure_panel.together_line_label().text).is_equal(tr("core.ui.banner.together_offer"))
+	_p.services().localization.set_locale("ko")
+	await _p.sh.frames(2)
 
 
 # ------------------------------------------------------------------ ② 같이 풀기 = 힌트를 차례로(정답 아님)
@@ -181,6 +190,8 @@ func test_accept_opens_hints_in_order_with_the_npc_and_never_the_answer() -> voi
 	assert_bool(overlay.hint_card.presenter_badge().is_visible_in_tree()).is_true()
 	assert_bool(overlay.hint_card.presenter_badge().color.is_equal_approx(NPC_COLOR)).is_true()
 	assert_bool(overlay.together_chip.visible).is_false()
+	await _p.sh.frames(2)
+	assert_array(Array(overlay.layout_problems())).override_failure_message(str(overlay.layout_problems())).is_empty()
 	# 다음 실패 — 💡 = 「다음 힌트」 → 2단계(빛남), 3단계(유령)
 	var max_level: int = (_p.services().worlds.get_stage(S01).to_dict().get("hints", []) as Array).size()
 	for want: int in [2, 3]:
