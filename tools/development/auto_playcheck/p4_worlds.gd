@@ -13,9 +13,11 @@ extends RefCounted
 ##   (허브 걷기 길 찾기를 도구에 넣지 않는다 — N-I2-09).
 ## 해답 만들기(사람 손 길 — 편집기 ED-CUR 삽입 커서 규칙 CODING_ENGINE 3.3절): 블록 = 팔레트 타일 누르기(튜토리얼 없는 스테이지 main 첫 블록 = 끌기) ·
 ##   감싸는 블록 안 = 커서가 저절로(ED-CUR2) · else·함수 몸 = 그 빈 자리 누르기 · 감싸는 블록 다음 형제 = 그 블록 머리 누르기(선택 → 커서 = 바로 뒤) ·
-##   빈 식 칸(◇) = 감지·식 타일 누르기(ED-CUR3·4 — 커서가 앞순서로 옮겨 간다) · 미리 채운 값(AUTOFILL)이나 숫자 칩 자리의 식 = 그 칸에 끌어 놓기
-##   (바꿔 끼우기 — 누르기로는 차 있는 칸에 넣지 못한다, ED-CUR3 "빈 칸") · 숫자 = 칩 → 말풍선 ± → 닫기 · 함수 = 「함수 만들기」 → 그 몸 빈 자리 ·
+##   빈 식 칸(◇) = 감지·식 타일 누르기(ED-CUR3·4 — 커서가 앞순서로 옮겨 간다) · 미리 채운 값(AUTOFILL)이나 숫자 칩 자리의 식 = **칩 누르기 → 말풍선이
+##   열린 채 값 블록 타일 누르기**(P5-I2 — Core 0.2.1 CD-2 "칩 고르기 = 그 칩 자리가 삽입 대상" · D-103 ③ "말풍선이 열린 채 값 블록 = 그 칩 자리":
+##   전에는 끌기만 있어 끌기 + 표시 drag_only였다 — P5-F1 대본 요청) · 숫자 = 칩 → 말풍선 ± → 닫기 · 함수 = 「함수 만들기」 → 그 몸 빈 자리 ·
 ##   변수 = 프리셋 아니면 「변수 만들기」. 튜토리얼 스테이지 = 코치 구멍 안 누르기만(칩 값은 코치가 프로그램 영역을 밝힐 때까지 미룬다 → 말풍선 「다음」).
+## 월드맵 카드 ⑥(P5-I2 RB-03): 들어가기 전(번 별 0) · 미션 사이에 월드맵으로 갈 때마다(일부만 깬 진행 — 번 별 ≠ 최대 별) · 월드 끝(다 깸).
 ## 걸음 대상 "prog:<main|functions>/#<n>/List_<칸>/#<n>/Head/Chip_<입력>…" = 프로그램 영역의 그 자리 블록(p4_flow.prog_target — 화면에 보이는
 ##   차례 그대로). 기대 = 블록 머리 수(정확히) + 그 자리 블록 종류(block_id) — 블록이 **어디에** 들어갔는지까지 본다.
 
@@ -25,8 +27,10 @@ const DIALOGUE_PRESSES: int = 10      # 대사 한 줄 = 「다음」 두 번(�
 const HEAD_AT: Array = [10, 20]       # 블록 머리 누를 자리(왼쪽 여백 — 칩·식 칸을 피한다)
 const ROOT_LIST: Dictionary = {"main": "List_main", "functions": "List_functions"}
 const ROOT_SPEC: Dictionary = {"main": "prog:main", "functions": "prog:functions"}
-## (Queen 확인 — 메모 Core 결함 CD-2) 숫자 칩 자리에 식을 넣는 길은 끌기뿐(누르기 ED-CUR3 = 빈 ◇만 · 칩 말풍선·Enter = 숫자 ±뿐) — 그 걸음 표시
-const DRAG_ONLY_MARK: String = "drag_only: expression into a number chip — no tap/keyboard path (Core defect CD-2)"
+## 칩 말풍선(숫자 · 칩 자리 식 넣기 — P5-I2 탭 길)
+const POPOVER_PANEL: String = "ParamPopover/Panel"
+## (P5-I2 관찰) 말풍선이 열린 채 값 블록 타일을 누르려는데 말풍선 패널이 그 타일을 덮음 — 끌기로 대신한 걸음 표시(판정 아님)
+const TAP_BLOCKED_MARK: String = "tap_blocked: chip popover panel covers the value tile in the palette - drag fallback (P5-I2 note)"
 
 
 # ================================================================================================ 데이터 읽기
@@ -102,6 +106,7 @@ class Progress:
 	var unlocked: Dictionary = {}       # world_id → true
 	var seen: Dictionary = {}           # 팔레트에서 본 블록(새 블록 카드 예측 — ui_state.seen_blocks)
 	var tips: Dictionary = {}           # 본 튜토리얼(seen_tips "tutorial:<stage_id>")
+	var kbd_make_var: bool = false      # (P5-I2 키보드 갈래) 「변수 만들기」를 마우스 대신 키(Tab → Enter)로
 
 	## (안쪽 클래스는 바깥 static 함수를 부르지 못한다 — 바깥 stage_data·world_stage_ids가 이것을 부른다)
 	static func stage_of(w: Dictionary, stage_id: String) -> Dictionary:
@@ -185,11 +190,12 @@ class Progress:
 
 # ================================================================================================ 대본 입구
 ## n = map.order 차례 1부터. 혼자 돌리기: n = 1은 빈 저장(첫 실행 화면부터), n ≥ 2는 앞 월드를 모두 끝낸 저장(p4_main --save=worlds_done:<n-1>)
-static func world_plan(n: int, root: String = MODULES_ROOT) -> Array:
+static func world_plan(n: int, root: String = MODULES_ROOT, kbd_make_var: bool = false) -> Array:
 	var ws: Array[Dictionary] = worlds(root)
 	if n < 1 or n > ws.size():
 		return []
 	var pr := Progress.new(ws, n - 1)
+	pr.kbd_make_var = kbd_make_var
 	return segment(ws, n - 1, false, pr)
 
 
@@ -230,6 +236,7 @@ static func segment(ws: Array[Dictionary], i: int, chain: bool, pr: Progress) ->
 			steps.append({"id": p + "_menu_map", "do": "click", "target": "WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0,
 				"fault_at": true})
 		steps.append_array(_select_tag(p + "_enter", wid))
+		steps.append(_card_step(p + "_enter_card", w, pr))        # (P5-I2 RB-03) 들어가기 전 = 번 별 0 / 최대
 		steps.append({"id": p + "_enter", "do": "click", "target": "Buttons/Enter", "expect": arrive, "timeout_s": 60.0})
 	if intro:
 		steps.append({"id": p + "_intro_wait", "do": "wait", "expect": {"visible": "Subtitle"}, "timeout_s": 20.0})
@@ -256,7 +263,7 @@ static func segment(ws: Array[Dictionary], i: int, chain: bool, pr: Progress) ->
 			return []
 		var first: String = String(sids[0])
 		if prev_end == "map":
-			steps.append_array(_board_steps(mid, wid, first))
+			steps.append_array(_board_steps(mid, wid, first, _card_step(mid + "_card", w, pr)))
 		elif prev_end == "enter" and npc_marker.has(npc):
 			steps.append({"id": mid + "_walk", "do": "walk_to", "npc": npc, "marker": npc_marker[npc], "timeout_s": 60.0})
 			steps.append_array(_talk_steps(mid))
@@ -266,7 +273,7 @@ static func segment(ws: Array[Dictionary], i: int, chain: bool, pr: Progress) ->
 		else:
 			steps.append({"id": mid + "_hud_map", "do": "click", "target": "TopRight/WorldMap", "expect": {"screen": "world_map"},
 				"timeout_s": 40.0})
-			steps.append_array(_board_steps(mid, wid, first))
+			steps.append_array(_board_steps(mid, wid, first, _card_step(mid + "_card", w, pr)))
 		steps.append({"id": mid + "_start", "do": "click", "target": "Buttons/Start", "expect": {"screen": "coding_editor",
 			"visible": "ControlBar/Run"}, "check": {"stage": first}, "timeout_s": 40.0})
 		for si: int in range(sids.size()):
@@ -351,6 +358,18 @@ static func segment(ws: Array[Dictionary], i: int, chain: bool, pr: Progress) ->
 	return steps
 
 
+## (P5-I2 RB-03) 골라진 섬 카드에 그려진 별 "번/최대"·진행 — 대본 진행 흉내(pr.done — 모든 스테이지 ★3)에서 센 그 월드 값.
+## 미션 사이(일부만 깬 진행)에서 보면 번 별 ≠ 최대 별이라 "번 별 대신 최대 별" 꼴 고장을 가른다(월드 끝 카드만으로는 못 가름)
+static func _card_step(step_id: String, w: Dictionary, pr: Progress) -> Dictionary:
+	var ids: Array[String] = world_stage_ids(w)
+	var k: int = 0
+	for sid: String in ids:
+		if pr.done.has(sid):
+			k += 1
+	return {"id": step_id, "do": "wait", "expect": {"screen": "world_map", "visible": "CardStars"},
+		"check": {"map": {"stars": 3 * k, "stars_total": 3 * ids.size(), "done": k, "total": ids.size()}}, "timeout_s": 15.0}
+
+
 ## 월드맵: 그 섬 이름표가 골라져 있지 않을 때만 누름(골라진 이름표를 다시 누르면 그 섬에 들어가 버린다 — P4-I2) — 골라짐 = SelectedButton
 static func _select_tag(step_prefix: String, wid: String) -> Array:
 	var picked: Dictionary = {"variation": {"target": "Tag_" + wid, "is": "SelectedButton"}}
@@ -358,9 +377,11 @@ static func _select_tag(step_prefix: String, wid: String) -> Array:
 		"expect": {"screen": "world_map", "visible": "Buttons/Stages", "variation": picked["variation"]}, "timeout_s": 15.0}]
 
 
-## 월드맵(그 섬) → 📋 스테이지 → 미션 첫 스테이지 타일 → 미션 패널(WF-05 길)
-static func _board_steps(mid: String, wid: String, first_stage: String) -> Array:
+## 월드맵(그 섬) → (그 섬 카드 ⑥ — card 걸음) → 📋 스테이지 → 미션 첫 스테이지 타일 → 미션 패널(WF-05 길)
+static func _board_steps(mid: String, wid: String, first_stage: String, card: Dictionary = {}) -> Array:
 	var out: Array = _select_tag(mid, wid)
+	if not card.is_empty():
+		out.append(card)
 	var tile: String = "Tile_" + short_id(first_stage)
 	out.append_array([
 		{"id": mid + "_stages", "do": "click", "target": "Buttons/Stages", "expect": {"screen": "stage_select", "visible": tile}, "timeout_s": 20.0},
@@ -385,6 +406,7 @@ static func stage_steps(sp: String, sid: String, d: Dictionary, pr: Progress, de
 	var b := Builder.new()
 	b.p = sp
 	b.defs = defs
+	b.kbd_make_var = pr.kbd_make_var
 	var palette: Dictionary = d.get("palette", {}) as Dictionary if d.get("palette", null) is Dictionary else {}
 	var fresh: bool = false
 	for blk: Variant in (palette.get("blocks", []) as Array):
@@ -475,6 +497,7 @@ class Builder:
 	var ci: int = 0                        # 지금 코치 단계
 	var deferred: Array = []               # 코치가 프로그램 영역을 가리는 동안 미룬 칩·이름 걸음
 	var drag_first: bool = false
+	var kbd_make_var: bool = false
 	var main_started: bool = false
 	var cursor_in_main: bool = true
 	var first_var: String = ""
@@ -591,8 +614,12 @@ class Builder:
 				continue
 			if int(vd.get("initial", 0)) != 0:
 				problems.append("variable %s initial %d has no editor control" % [vid, int(vd.get("initial", 0))])
-			# 「변수 만들기」(variables_band — 이름 = 쓰지 않은 첫 그림 이름, 처음 값 0)
-			cursor("MakeVariable", [], {"visible": "Var_" + vid}, "make_" + vid)
+			# 「변수 만들기」(variables_band — 이름 = 쓰지 않은 첫 그림 이름, 처음 값 0) · (P5-I2 키보드 갈래) Tab으로 닿아 Enter
+			if kbd_make_var:
+				area({"id": next_id("kbd_make_" + vid), "do": "kbd_press", "target": "MakeVariable", "key": "ENTER",
+					"expect": {"visible": "Var_" + vid}, "timeout_s": 10.0})
+			else:
+				cursor("MakeVariable", [], {"visible": "Var_" + vid}, "make_" + vid)
 			var lk: String = String(vd.get("label_key", ""))
 			if lk != "":
 				var same: Dictionary = {"text": {"under": "Var_" + vid, "key": lk}}
@@ -698,17 +725,29 @@ class Builder:
 		param({"id": next_id("var_ref_pick"), "do": "click", "target": "Pick_" + vid.replace(".", "_"), "expect": {"not_visible": "NamePicker/Panel"},
 			"timeout_s": 10.0})
 
-	## 숫자 칩 자리에 식(예: 앞으로 가기 칸 수 = 변수) — 누르기로는 리터럴이 있는 입력에 못 넣는다(ED-CUR3 "빈 칸") → 칩 위로 끌어 놓기
+	## 숫자 칩 자리에 식(예: 앞으로 가기 칸 수 = 변수) — 탭 길(P5-I2 · Core 0.2.1 CD-2 · D-103 ③): 칩 누르기(말풍선 — 삽입 대상 = 그 칩 자리) →
+	## 말풍선이 열린 채 값 블록 타일 누르기 = 그 칩 자리에 들어감(말풍선은 닫힘). 칩 누르기 걸음의 기대 = 말풍선이 열림(블록 수 그대로)
 	func expr_into_chip(root: String, at: String, nm: String, v: Dictionary) -> void:
 		var rbid: String = String(v.get("block_id", ""))
 		var fill: Dictionary = autofill(rbid)
 		var child: String = at + "/Head/Socket_input_" + nm + "/*"
-		counts[root] = int(counts[root]) + 1 + fill.size()
-		area({"id": next_id("%s_into_%s" % [rbid, nm]), "do": "drag", "target": tile_of(v), "to": at + "/Head/Chip_" + nm, "align": "ghost",
-			"expect": expect_at(root, child, rbid), "timeout_s": 10.0, "mark": DRAG_ONLY_MARK})
+		tap_into_chip(root, at + "/Head/Chip_" + nm, child, v, rbid, "%s_into_%s" % [rbid, nm], 1 + fill.size(), at + "/Head/Chip_" + nm)
 		expr_body(root, child, v, _state_of(fill), -1)
 
-	## 식 칸 채우기(앞순서): 빈 칸 = 타일 누르기(커서가 그 칸 — ED-CUR2·4) · 미리 채운 value_number = 같으면 칩만, 다르면 그 칸에 끌어 놓기(바꿔 끼우기)
+	## 칩 → 말풍선 → 값 블록 타일(같은 길 — 칩 자리 식 넣기 · 미리 채운 숫자 바꿔 끼우기). added = 블록 머리 수 변화 ·
+	## drag_to = 말풍선 패널이 타일을 덮을 때 끌어 놓을 곳(0.2.0 끌기 길 그대로 — 입력 칩 · 바꿔 끼울 식 칸)
+	func tap_into_chip(root: String, chip: String, child: String, v: Dictionary, rbid: String, what: String, added: int, drag_to: String) -> void:
+		area({"id": next_id(what + "_chip"), "do": "click", "target": chip, "reveal_first": tile_of(v), "expect": {"visible": POPOVER_PANEL},
+			"timeout_s": 10.0})
+		counts[root] = int(counts[root]) + added
+		var ex: Dictionary = expect_at(root, child, rbid)
+		ex["not_visible"] = POPOVER_PANEL
+		# 말풍선 패널이 그 타일을 덮으면(Compact — 칩이 프로그램 영역 오른쪽 끝) 탭 길이 없다: 표시를 남기고 0.2.0 끌기 길로(판정 아님 — 메모 P5-I2)
+		area({"id": next_id(what), "do": "click", "target": tile_of(v), "expect": ex, "timeout_s": 10.0,
+			"fallback_drag": {"to": drag_to, "chip": chip, "mark": TAP_BLOCKED_MARK}})
+
+	## 식 칸 채우기(앞순서): 빈 칸 = 타일 누르기(커서가 그 칸 — ED-CUR2·4) · 미리 채운 value_number = 같으면 칩만, 다르면 그 숫자 칩 누르기 →
+	## 말풍선이 열린 채 타일 누르기(바꿔 끼우기 — P5-I2 탭 길, N-F1-02. 전에는 그 칸에 끌어 놓기)
 	func fill_socket(root: String, socket: String, ref: Variant, current: Variant) -> void:
 		if not (ref is Dictionary):
 			return
@@ -725,9 +764,7 @@ class Builder:
 			cur_value = int(cur.get("value", cur_value))
 			fill = {}
 		else:
-			counts[root] = int(counts[root]) + 1 + fill.size() - 1
-			area({"id": next_id(rbid + "_swap"), "do": "drag", "target": tile_of(r), "to": socket, "align": "ghost",
-				"expect": expect_at(root, child, rbid), "timeout_s": 10.0})
+			tap_into_chip(root, child + "/Head/Chip_value", child, r, rbid, rbid + "_swap", fill.size(), socket)
 		expr_body(root, child, r, _state_of(fill), cur_value)
 
 	## 식 블록 자신의 값(숫자 칩 · 변수 이름)과 그 안 칸

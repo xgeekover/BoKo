@@ -77,6 +77,33 @@ func test_cover_problem_names_the_covering_control() -> void:
 	assert_str(P4Flow.cover_problem(b, null)).starts_with("covered by nothing")
 
 
+## (P5-I2) 칩 말풍선의 지나가는 사각형: 마우스가 받개(Catcher) 위여도 누를 자리가 pass_rect 안이고 패널 밖이면 가려진 것이 아니다(제품 `_input`이
+## 말풍선만 닫고 그 누름을 아래 타일로 보낸다 — 대본 칩 → 타일 길). 패널 위 · 사각형 밖 · 받개가 아닌 덮개 = 가려짐 그대로
+func test_popover_pass_rect_is_not_a_cover_but_its_panel_is() -> void:
+	var pop := ParamPopover.new()
+	_ui.add_child(pop)
+	var area := Rect2(Vector2.ZERO, Vector2(1280, 720))
+	var palette := Rect2(Vector2(1080, 168), Vector2(184, 368))
+	pop.open(Rect2(Vector2(1000, 520), Vector2(48, 40)), area, "n1", &"value", 3, 0, 9, "", palette)
+	await get_tree().process_frame
+	var catcher: Control = pop.find_child("Catcher", false, false) as Control
+	var panel_g: Rect2 = Rect2(pop.global_position + pop.panel_rect().position, pop.panel_rect().size)
+	assert_object(catcher).is_not_null()
+	var in_pass: Vector2 = Vector2(1170, 200)
+	assert_bool(palette.has_point(in_pass) and not panel_g.has_point(in_pass)).override_failure_message("panel %s" % panel_g).is_true()
+	assert_bool(P4Flow.passes_through(catcher, in_pass)).is_true()
+	assert_bool(P4Flow.passes_through(catcher, Vector2(400, 300))).is_false()              # 팔레트 밖 = 받개가 받음(닫기)
+	var both: Rect2 = palette.intersection(panel_g)                                       # 팔레트 위에 뜬 패널(Compact W4 꼴) — 그 자리는 패널 몫
+	assert_bool(both.has_area()).override_failure_message("panel %s does not float over the palette" % panel_g).is_true()
+	assert_bool(P4Flow.passes_through(catcher, both.get_center())).override_failure_message("panel %s" % panel_g).is_false()
+	var veil := Control.new()
+	veil.name = "Veil"
+	_ui.add_child(veil)
+	assert_bool(P4Flow.passes_through(veil, in_pass)).is_false()
+	pop.open(Rect2(Vector2(1000, 520), Vector2(48, 40)), area, "n1", &"value", 3, 0, 9)   # 지나가는 사각형 없음
+	assert_bool(P4Flow.passes_through(catcher, in_pass)).is_false()
+
+
 func test_blank_picture_detector_separates_one_colour_from_a_drawn_screen() -> void:
 	var flat := Image.create(320, 180, false, Image.FORMAT_RGB8)
 	flat.fill(Color(0.74, 0.88, 1.0))                                     # 하늘색만(배경만 — 아무것도 그리지 않음)
