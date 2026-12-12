@@ -3,7 +3,7 @@
 
 쓰임: python3 -I tools/development/content/run_concept_plan.py [--plan tools/development/content/concept_plan.json]
         [--only <id 앞부분,…>] [--jobs 2] [--out build/scratch/concept] [--root modules] [--scale 1.0]
-  --scale = 시간 상한 배수(빠른 확인 0.1 등). 결과: <out>/<id>.json · <id>.log · summary.md · summary.json
+  --scale = 시간 상한 배수(빠른 확인 0.1 등). 줄은 priority(1 먼저) 차례로 돈다. 결과: <out>/<id>.json · <id>.log · summary.md · summary.json
   줄마다 `CONCEPT_PLAN <id> <RESULT> …`, 끝 줄 `CONCEPT_PLAN_SUMMARY checks=<n> found=<f> none=<k> incomplete=<i> errors=<e>`.
   찾음(FOUND)이 하나라도 있으면 종료 1, 아니면 0(INCOMPLETE는 실패가 아니다 — 범위를 그대로 적는다).
 """
@@ -47,7 +47,7 @@ def run_one(c, d, a):
     except subprocess.TimeoutExpired:
         rc = -9
     res = {"id": c["id"], "stage": c["stage"], "claim": c["claim"], "mode": c.get("mode", "full"), "rc": rc,
-           "wall_s": round(time.time() - t0, 1)}
+           "wall_s": round(time.time() - t0, 1), "budget_s": round(budget, 1)}
     try:
         res.update(json.load(open(out_json, encoding="utf-8")))
     except (OSError, ValueError):
@@ -75,6 +75,7 @@ def main():
     if a.only:
         pre = [x for x in a.only.split(",") if x]
         checks = [c for c in checks if any(c["id"].startswith(p) for p in pre)]
+    checks = sorted(checks, key=lambda c: c.get("priority", d.get("priority", 3)))   # 우선순위 차례(같으면 목록 차례)
     os.makedirs(a.out, exist_ok=True)
     with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
         results = list(ex.map(lambda c: run_one(c, d, a), checks))
