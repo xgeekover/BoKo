@@ -41,6 +41,7 @@
 | P2c | 점선 대신 실선(빈칸 없음) | 〃 | 연결 그리기 1 | **잡힘**(2) |
 | P2d | 안개에 숨은 끝의 연결도 그림 | 〃 | 연결 그리기 1 | **잡힘**(1) |
 | X1 | (도구) 지나가는 사각형 판정이 패널을 안 봄 | `tools/development/auto_playcheck/p4_flow.gd` | `test_auto_p4_01.gd` 10 | **잡힘**(1) — 첫 판 시험(패널 가운데 점이 팔레트 밖)은 살아남음 → 시험을 "팔레트 위 패널 자리"로 고침 |
+| K1 | 칩 말풍선 `pass_rect` 이름 바꿈(도구가 덕 타이핑으로 부르는 이름) | `presentation/editor/param_popover.gd` | `test_playcheck_contract.gd` 2 | **잡힘**(1 — "ParamPopover has no method pass_rect") |
 | X2 | (도구) 받개 이름 확인 뺌 | 〃 | 〃 | 살아남음 — **같은 뜻 변이**(부모 = 말풍선 확인 + 패널 확인이 같은 경우를 다 막는다: 말풍선의 자식은 받개·패널 둘뿐) |
 
 - "잡힘"은 모두 단언 실패 내용으로 확인(로그 `build/scratch/i2/mut/<ID>.log`) — 컴파일 오류·시간 초과로 센 것 없음(P2b 첫 꼴·X1 첫 꼴은 버리고 다시).
@@ -64,6 +65,7 @@
 | `run_p4_flow.sh --plan w4_kbd --headless`(키보드 갈래 — Core 0.2.1, F2 전) | **FAIL ④ 1 = `w4_s07_b01_kbd_make_v1 MakeVariable(keyboard: Tab never reached)`**(Tab 60번 — 초점 PaletteView까지) 135/287 · 124 s = R-β RB-01 재현(갈래의 판별력 — F2 0.2.2에서 통과해야 함) |
 | `run_p4_flow.sh --plan w4_full --headless`(판 f — 패널 크기 안정 기다림 더함) | **PASS 287/287** · ⑥ 0 · ⑦ 0 · 표시 4 · s08·s09 첫 말풍선 패널 = **504×1217**(y 84부터 — 화면 720보다 큼, 3틀 잇달아 같은 크기) · 다시 열면 504×227(6절 R-3) |
 | `run_p4_flow.sh --plan all_worlds --headless` | **PASS 870/870** · 773 s · ④ 0 · ⑥ 0(카드 ⑥ map 20곳 — 들어가기 전 0 / 최대 · 미션 사이 일부 진행 · 월드 끝) · ⑦ 110상태 1,546개 0 · 표시 5(`tap_blocked` — W4 s06 op_add·value_variable · s07 op_subtract · s08·s09 value_variable) |
+| `tools/ci/run_ci.sh --phase 5`(깨끗한 트리 `c039284`) | run `20261212T053008Z-c039284-6562` · `CI_VERDICT RESULT: FAIL failed_checks=4` = V2·V5(시험 실패 1 = `test_playcheck_contract.gd` `test_tool_uses_only_listed_names` — 새 덕 타이핑 이름 `pass_rect`·`panel_rect`가 도구 계약 목록 `pc_contract.gd`에 없음, **내 빠뜨림**) · R3(창 9) · PR1(not_run). **CU1 PASS**(`undeclared=-` — 새 두 점·first-parent 검사로 실제 세 병합 PASS) · 그 밖 PASS → 계약 목록 `popover` 줄 + 계약 시험 존재 확인(변이 K1) |
 | (끝에 채움) | |
 
 ## 4. 정본과 다르게 한 곳 · 내가 정한 것 (N-5I2-nn)
