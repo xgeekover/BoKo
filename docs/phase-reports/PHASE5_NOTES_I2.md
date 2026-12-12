@@ -71,7 +71,8 @@
 | (0.2.2) `run_p4_flow.sh --plan all_worlds`(옛 대본 몸통) | **FAIL ③ 1 @ `w4_s04_b08_repeat_times`**(655/870 · 두 번 재현 — w4_full 단독은 통과) — 진단 사건 `drop_miss`: 놓을 자리 (653,179) = 프로그램 영역 위 64 px 저절로 넘김 띠(168~232) 안 · 영역 v 190 → 끄는 동안 내용이 움직여 빗나감. 대본 몸통 고침(`56e8edf` — 놓을 곳 위아래 80 px 여백 · 0.2.2 미룬 넘김 3틀 기다림 · 끄기 직전 다시 보이게) · N-5I2-08 |
 | (main `11a0adc` 병합 `2023c28` 뒤) `bash tools/ci/check_core_untouched.sh --list tools/ci/check_core_untouched.json` | **PASS merges=4**(modify `8a2bee0` 두 점 = 세 점 16 · `modules_modified=mystery_forest,robo_factory,space_adventure`) · first-parent `commits=36 touching_modules=4 declared=3 carried=1 undeclared=0` — 내 동기화 병합 `2023c28`이 선언된 modify 병합을 실어 옴(N-5I2-01 예외가 실제 이력에서 통과) |
 | (main `11a0adc` 병합 뒤 · 대본 몸통 `56e8edf`) `run_p4_flow.sh --plan` all_worlds · w4_kbd · w2_full · w3_full · w4_full(headless, 우회 없음) | **모두 PASS** — all_worlds **870/870**(770 s · ③④⑥⑦ 0 · ⑥ map 20 · ⑦ 110상태 1,529개) · w4_kbd 287/287(「변수 만들기」 Tab 9·11) · w2_full 194/194 · w3_full 183/183 · w4_full 287/287 · **표시 0**(tap_blocked 0 — 칩 탭 15곳 모두 탭 길) |
-| (끝에 채움) | |
+| **끝 CI** `tools/ci/run_ci.sh --phase 5`(headless · 깨끗한 트리 `d5ed38a` = main `11a0adc` 병합 뒤) | run **`20261212T072727Z-d5ed38a-zce1`** · `CI_VERDICT RESULT: FAIL failed_checks=2` = **R3 `not_executed=9 failed=0`(창 모드 9) · PR1 `not_run`뿐** · C6 **1,650 testcase 실패 0**(V2·V5 0 · V6 1650 · V11 orphans 0) · **CU1 PASS** `merges=4 pass=4 … undeclared=-`(새 두 점·first-parent 검사로 실제 네 병합 PASS) · M3·M6 `modules=4 loaded=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44 · V3 `files=648 errors=0` · L1 `files=737` · R1 `required=654 missing=0` · R4 658 · G1 `dirty=False` |
+| R1 · R2 · 계획 ID | `R1 ALL PASS` · R2 종료 0(`req_coverage.json` 되돌림) · `PLANNED_TESTS RESULT: PASS total=658 r4=pass` |
 
 ## 4. 정본과 다르게 한 곳 · 내가 정한 것 (N-5I2-nn)
 
