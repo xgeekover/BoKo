@@ -66,6 +66,11 @@
 | `run_p4_flow.sh --plan w4_full --headless`(판 f — 패널 크기 안정 기다림 더함) | **PASS 287/287** · ⑥ 0 · ⑦ 0 · 표시 4 · s08·s09 첫 말풍선 패널 = **504×1217**(y 84부터 — 화면 720보다 큼, 3틀 잇달아 같은 크기) · 다시 열면 504×227(6절 R-3) |
 | `run_p4_flow.sh --plan all_worlds --headless` | **PASS 870/870** · 773 s · ④ 0 · ⑥ 0(카드 ⑥ map 20곳 — 들어가기 전 0 / 최대 · 미션 사이 일부 진행 · 월드 끝) · ⑦ 110상태 1,546개 0 · 표시 5(`tap_blocked` — W4 s06 op_add·value_variable · s07 op_subtract · s08·s09 value_variable) |
 | `tools/ci/run_ci.sh --phase 5`(깨끗한 트리 `c039284`) | run `20261212T053008Z-c039284-6562` · `CI_VERDICT RESULT: FAIL failed_checks=4` = V2·V5(시험 실패 1 = `test_playcheck_contract.gd` `test_tool_uses_only_listed_names` — 새 덕 타이핑 이름 `pass_rect`·`panel_rect`가 도구 계약 목록 `pc_contract.gd`에 없음, **내 빠뜨림**) · R3(창 9) · PR1(not_run). **CU1 PASS**(`undeclared=-` — 새 두 점·first-parent 검사로 실제 세 병합 PASS) · 그 밖 PASS → 계약 목록 `popover` 줄 + 계약 시험 존재 확인(변이 K1) |
+| (main `2ff1a83` 병합 `fef569d` 뒤 — 0.2.2) `run_tests.sh --add` 바꾼 suite 8(끝 화면 문장 고친 월드 완료 흐름 포함) | **43/43 통과** |
+| (0.2.2) `run_p4_flow.sh --plan w4_kbd` · `w4_full` | **둘 다 PASS 287/287**(244 s · 243 s) · 표시 0 · 칩 탭 15곳 모두 지나가는 누름으로 그 칩 자리 · 「변수 만들기」 Tab 9·11번 |
+| (0.2.2) `run_p4_flow.sh --plan all_worlds`(옛 대본 몸통) | **FAIL ③ 1 @ `w4_s04_b08_repeat_times`**(655/870 · 두 번 재현 — w4_full 단독은 통과) — 진단 사건 `drop_miss`: 놓을 자리 (653,179) = 프로그램 영역 위 64 px 저절로 넘김 띠(168~232) 안 · 영역 v 190 → 끄는 동안 내용이 움직여 빗나감. 대본 몸통 고침(`56e8edf` — 놓을 곳 위아래 80 px 여백 · 0.2.2 미룬 넘김 3틀 기다림 · 끄기 직전 다시 보이게) · N-5I2-08 |
+| (main `11a0adc` 병합 `2023c28` 뒤) `bash tools/ci/check_core_untouched.sh --list tools/ci/check_core_untouched.json` | **PASS merges=4**(modify `8a2bee0` 두 점 = 세 점 16 · `modules_modified=mystery_forest,robo_factory,space_adventure`) · first-parent `commits=36 touching_modules=4 declared=3 carried=1 undeclared=0` — 내 동기화 병합 `2023c28`이 선언된 modify 병합을 실어 옴(N-5I2-01 예외가 실제 이력에서 통과) |
+| (main `11a0adc` 병합 뒤 · 대본 몸통 `56e8edf`) `run_p4_flow.sh --plan` all_worlds · w4_kbd · w2_full · w3_full · w4_full(headless, 우회 없음) | **모두 PASS** — all_worlds **870/870**(770 s · ③④⑥⑦ 0 · ⑥ map 20 · ⑦ 110상태 1,529개) · w4_kbd 287/287(「변수 만들기」 Tab 9·11) · w2_full 194/194 · w3_full 183/183 · w4_full 287/287 · **표시 0**(tap_blocked 0 — 칩 탭 15곳 모두 탭 길) |
 | (끝에 채움) | |
 
 ## 4. 정본과 다르게 한 곳 · 내가 정한 것 (N-5I2-nn)
@@ -84,6 +89,9 @@
 - **N-5I2-06 대본 탭 길과 끌기 대체**: 말풍선 패널(Compact 504×227)이 팔레트 오른쪽 열을 덮어, 팔레트 끝 타일(W4 op_add·op_subtract)은 말풍선이 열린 동안 누를 수 없다.
   대본은 사람처럼 먼저 넘겨 보고(닫기 → 팔레트 휠 → 칩 다시 → 타일), 그래도 패널 밑이면 표시 `tap_blocked`(판정 아님 — 0.2.0 CD-2 drag_only 표시와 같은 꼴, 전 대본은
   이 열 전부를 표시 없이 끌었다)를 남기고 끌기로 간다. 제품 쪽은 6절 R-1.
+- **N-5I2-08 대본 몸통의 0.2.2 맞춤(시간·자리)**: 0.2.2 편집기는 블록을 넣고 2틀 뒤 그 블록이 보이게 프로그램 영역을 넘긴다(RB-06) · 끄는 동안 영역 위아래 64 px 띠에서
+  저절로 넘긴다(전부터 — DropResolver). 대본이 놓을 자리를 그 띠 안(가장자리 8 px 여백)으로 잡아 W4 s04가 연쇄 실행에서만 빗나갔다(사람은 띠 밖 가운데에 놓는다 —
+  제품 결함 아님). 누르기·끌기 전 3틀 기다림 · 놓을 곳 위아래 80 px 여백(끝에 닿으면 멈춤) · 끄기 직전 다시 보이게. 판정 뜻(블록 자리·수 기대)은 그대로.
 - **N-5I2-07 계획 ID**: RB-03~05 시험은 계획 ID 없는 기존 suite(화면 기능 시험 — PHASE4_PLAN 부록 C E-8 · P5-E2·P5-P 꼴)에 더했고, RA-04는 MT-171 같은 함수(G-1′ 선례 —
   "새 ID 아님")라 **새 ID 0**. 계획 ID 658 · `--phase 5` 필수 654 그대로.
 
@@ -129,7 +137,8 @@
   타일로 간다 — 0.2.2가 "닫기 = 칩을 열기 전 자리로"를 `close()`에 두면 ②가 칩이 아닌 곳에 들어간다 → **F2는 닫힌 까닭을 가른다**(`last_close_reason` — 지나감 =
   팔레트로 옮겨 간 동안 대상 유지, N-F2-02) · **0.2.2 실측**: `w4_full` PASS 287/287(칩 탭 15곳 모두 그 칩 자리 — 블록 자리·수 기대 통과 · set_value 62곳 뒤 다음 문장 자리
   그대로) · `all_worlds` 3절. 0.2.2의 말풍선 Shift+Tab = 팔레트(N-F2-01)는 마우스 대본이 쓰지 않는다(키보드 몫 — F2 시험).
-- **F2 병합 뒤 한 일**(Queen 알림 — main `2ff1a83` 병합 `fef569d`, 충돌 0): `w4_kbd` · `w4_full` · `all_worlds`(3절) · R-2 · 끝 CI(3절 끝).
+- **F2 병합 뒤 한 일**(Queen 알림 — main `2ff1a83` 병합 `fef569d`, 충돌 0): `w4_kbd` · `w4_full` · `all_worlds`(3절 — 연쇄 실행 W4 s04 끌기 빗나감 → 대본 몸통 고침 N-5I2-08) · R-2.
+- **C5 병합 뒤 한 일**(Queen 알림 — main `11a0adc` 병합 `2023c28`, 충돌 0): G-1 `--list` merges=4 PASS(modify 줄 · 동기화 병합 carried=1) · 대본 다섯 우회 없이 PASS(3절) · 끝 CI(3절 끝).
 - **남은 것**: 창 확인(칩 말풍선 패널이 팔레트 끝 타일을 덮는 꼴 — R-1 · 첫 말풍선 높이 — R-3 · 연결 선 그림은 이제 headless 판별 시험이 있음) · 사람 확인 없음(내 몫).
 
 ## 8. Queen 결정 요청
