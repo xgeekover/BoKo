@@ -115,30 +115,17 @@
       "turn_right",
       "jump",
       "interact",
-      "repeat_times",
-      "repeat_forever",
       "repeat_until",
       "sense_goal",
       "if",
       "sense_blocked",
       "sense_item",
-      "function_define",
-      "function_call",
-      "variable_change",
-      "variable_set",
-      "op_add",
-      "op_subtract",
-      "op_multiply",
-      "value_number",
-      "value_variable",
-      "compare_equal",
-      "compare_less",
-      "compare_greater",
       "logic_and"
     ],
     "max_blocks": 11,
     "block_limits": {
-      "if": 1
+      "if": 1,
+      "repeat_until": 1
     }
   },
   "starter_program": null,

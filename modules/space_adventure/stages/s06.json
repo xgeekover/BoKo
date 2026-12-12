@@ -127,6 +127,9 @@
       "value_variable"
     ],
     "max_blocks": 10,
+    "block_limits": {
+      "interact": 1
+    },
     "preset_variables": [
       {
         "variable_id": "v1",

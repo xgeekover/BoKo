@@ -118,6 +118,16 @@
       "if_else"
     ],
     "max_blocks": 10,
+    "input_limits": {
+      "move_forward.steps": {
+        "min": 1,
+        "max": 1
+      },
+      "move_backward.steps": {
+        "min": 1,
+        "max": 1
+      }
+    },
     "block_limits": {
       "repeat_until": 1
     }
