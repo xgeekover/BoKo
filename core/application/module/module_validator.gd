@@ -734,6 +734,22 @@ func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
 			continue   # 정확히 `.DS_Store` 파일만 조용히 건너뜀(Queen D-088 — 엔진이 리소스로 알아보지 못하는 이름)
 		listed.append(rel)
 	listed.sort()
+	# (Core 0.2.2 — RA-08 이전 Phase 결함) 심볼릭 링크(파일·폴더) = 오류 — 검사한 글과 로드되는 글이 따로 바뀔 수 있다(C0b `SYMLINK`와 같은 뜻을
+	# 런타임 관문에도: 외부 모듈에는 C0b가 없다). 링크와 그 아래 파일은 모듈 파일 목록에서 빼고 로드 검사도 하지 않는다(run.unsafe_inventory)
+	var links: PackedStringArray = PackedStringArray()
+	for abs_link: String in run.source.list_links(run.rec.root):
+		var lrel: String = _rel(run, abs_link)
+		if lrel.is_empty():
+			continue
+		links.append(lrel)
+		run.add(&"error", &"SECURITY_FORBIDDEN_FILE_TYPE", lrel, "$", "symbolic link: %s" % lrel, {"path": lrel, "what": "symlink"})
+		run.unsafe_inventory = true
+	if not links.is_empty():
+		var kept: PackedStringArray = PackedStringArray()
+		for rel1: String in listed:
+			if not _under_any(rel1, links):
+				kept.append(rel1)
+		listed = kept
 	var files: PackedStringArray = PackedStringArray()
 	for rel0: String in listed:
 		if not _has_hidden_segment(rel0):
@@ -829,6 +845,14 @@ func _check_inventory(run: _Run, manifest: ModuleManifest) -> void:
 func _unexpected(run: _Run, rel: String, where: String) -> void:
 	run.add(&"warning", &"FILE_UNEXPECTED", rel, "$", "\"%s\" is not allowed in %s and is ignored" % [rel, where],
 			{"path": rel, "dir": where})
+
+
+## rel이 links 중 하나이거나 그 아래(링크 폴더 안) — RA-08
+static func _under_any(rel: String, links: PackedStringArray) -> bool:
+	for l: String in links:
+		if rel == l or rel.begins_with(l + "/"):
+			return true
+	return false
 
 
 ## 경로 마디 중 하나라도 점으로 시작(숨김 — `.gdignore`·`.payload.gd`·`.cache/…`) — 공유 한 줄 규칙(ModuleRemapRules, `.DS_Store` 파일만 예외 — D-088)

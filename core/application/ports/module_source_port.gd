@@ -16,5 +16,13 @@ extends RefCounted
 ## 디렉터리 나열. 내보낸 빌드 = ResourceLoader.list_directory()(원래 이름을 줌 — A1 실측). 원본 트리(개발·CI) = 숨김·`.remap` 파일까지
 ## 원시 나열 — 모듈 원본의 `.remap`·숨김 파일을 거부하려면 보여야 한다(Queen D-086 RA-01·RA-09, ARCHITECTURE §5.5 v0.9.14).
 @abstract func list_files(dir: String, extensions: PackedStringArray, recursive: bool) -> PackedStringArray
+## (Core 0.2.2 — RA-08 이전 Phase 결함) dir 아래 심볼릭 링크(파일·폴더 — 따라가지 않는다)의 경로, 이름순. 검증기 G0가 링크마다
+## SECURITY_FORBIDDEN_FILE_TYPE(`details.what = symlink`)를 낸다 — 링크는 검사한 글과 로드되는 글이 따로 바뀔 수 있는 우회 자리다(C0b만 막던 것을
+## 런타임 관문에도 — 외부 모듈 대비). 링크를 만들 수 없는 출처(내보낸 PCK·메모리 출처)는 빈 목록 = 이 기본 구현. 링크를 만들 수 있는 출처
+## (원본 트리·향후 `user://modules`)는 반드시 구현한다(MODULE_SYSTEM 2.1절)
+func list_links(_dir: String) -> PackedStringArray:
+	return PackedStringArray()
+
+
 ## 씬의 노드 이름과 스크립트 참조 여부(마커 검사·보안 검사). external은 로드 전 텍스트 검사. 로드하지 않는다.
 @abstract func inspect_scene(path: String) -> SceneInspection

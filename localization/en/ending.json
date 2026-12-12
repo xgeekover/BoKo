@@ -6,7 +6,7 @@
   "note": "World complete flow and ending screen text (P5-E1 — UI_UX_SPEC §2.4 world complete flow · §2.1 #21 `ending` · WF-03 story picker). Title = core.ui.ending.title (title limit) · buttons = core.ui.ending.to_map and core.ui.map.story_* (button limit) · one-line notices = core.ui.banner.ending_* (line limit, sentence rule).",
   "messages": {
     "core.ui.ending.title": "Adventure done!",
-    "core.ui.banner.ending_line": "See you when a new island arrives!",
+    "core.ui.banner.ending_line": "See you when a new island appears!",
     "core.ui.banner.ending_stars": "Stars collected: {n}",
     "core.ui.banner.ending_worlds": "Islands finished: {done} / {total}",
     "core.ui.ending.to_map": "World map",

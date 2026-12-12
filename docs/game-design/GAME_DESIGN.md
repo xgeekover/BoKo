@@ -1,4 +1,4 @@
-# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.7, Phase 5 단계 1.5 — Core 0.2.0)
+# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.8, Phase 5 단계 6 — Core PATCH 0.2.2)
 
 | 항목 | 내용 |
 |---|---|
@@ -634,7 +634,7 @@ stateDiagram-v2
 | `core.cos_acc_pinwheel` | accessory | 바람개비 가방 / Pinwheel Pack | 주머니 위 프리즘 날개 4개, 걸을 때 회전 | shop | 300 / W4 열림 |
 | `adventure_island.cos_hat_leaf` | hat | 잎사귀 모자 / Leaf Cap | 납작한 타원 잎 2장 + 앞쪽 줄기 | reward | W1 완료 |
 | `robo_factory.cos_hat_gear` | hat | 톱니 헬멧 / Gear Helmet | 반구 + 토러스 톱니 + 앞 바이저 | reward | W2 완료 |
-| `mystery_forest.cos_hat_mushroom` | hat | 버섯 모자 / Mushroom Cap | 반구 갓 + 흰 점 + 앞쪽 짧은 챙 | reward | W3 완료 |
+| `mystery_forest.cos_hat_mushroom` | hat | 버섯 모자 / Mushroom Cap | 반구 갓(숲섬 고유 무늬 — 이끼 갓 · 안개 줄 · 반딧불 꼭지, **흰 점 없음** v0.4.8) + 앞쪽 짧은 챙 | reward | W3 완료 |
 | `space_adventure.cos_hat_bubble` | hat | 우주 헬멧 / Bubble Helmet | 반투명 구(α 0.35) + 앞 안테나 별 | reward | W4 완료 |
 | `core.cos_acc_flag` | accessory (hand_r) | 길잡이 깃발 / Guide Flag | 원기둥 대 + 삼각 깃발 | reward | Lv 5 |
 | `core.cos_acc_lantern` | accessory (hand_r) | 반딧불 랜턴 / Firefly Lantern | 육각 원기둥 + 약한 발광 구 | reward | Lv 10 |
@@ -930,12 +930,12 @@ stateDiagram-v2
 | `core.mesh.acc_gear_top` | NPC 부품 `npc_parts.gd`·`lowpoly_cosmetics.gd`(P5-WB) | 0 머리 위 톱니 | — | cosmetic · `cosmetic_item` | —(리그 소켓 `head`) | 오토 = `core.rig.npc_cylinder` + 이것 |
 | `core.mesh.acc_antenna` | 〃 | 0 짧은 안테나 + 구슬 | — | cosmetic · `cosmetic_item` | —(`head`) | 도·레·미 = `core.rig.npc_sphere` NPC 항목 셋(몸 색이 다름 — 미션을 주는 것은 대표 하나) + 이것 |
 | `core.mesh.acc_leaf_wings` | 〃 | 0 잎 날개 두 장 | — | cosmetic · `cosmetic_item` | —(`back`) | 반디 = `core.rig.npc_sphere` + 이것 |
-| `core.mesh.acc_mushroom_cap` | 〃 | 0 버섯 갓(갓 색 = 생성기 보조색 — 둘의 차이는 몸 색) | — | cosmetic · `cosmetic_item` | —(`head`) | 포리·소리 = `core.rig.npc_basic` NPC 항목 둘 + 이것. 모스 = `core.rig.npc_turtle`(액세서리 없음 — 이끼는 몸 색) |
+| `core.mesh.acc_mushroom_cap` | 〃 | 0 버섯 갓 — **숲섬 고유 무늬**(v0.4.8 — Core 0.2.2, R-β RB-08 · Queen D-103 ⑤): 이끼 갓(숲 `tile_top` `#5DB88A`) + 라벤더 안개 줄 둘(나이테 꼴 — 숲 `fog` `#DCD3F7`) + 보랏빛 흙 테(숲 `tile_side` `#7A5C8C`) + 꼭대기 반딧불 꼭지(숲 `accent` `#FFE66D`). **흰 점 없음** — 0.2.0의 "분홍 갓 + 흰 점"은 알려진 캐릭터와 닮을 위험(중간~높음)이라 바꿈(크기·자리·자산 키 그대로). 둘의 차이는 몸 색 | — | cosmetic · `cosmetic_item` | —(`head`) | 포리·소리 = `core.rig.npc_basic` NPC 항목 둘 + 이것. 모스 = `core.rig.npc_turtle`(액세서리 없음 — 이끼는 몸 색) |
 | `core.mesh.acc_round_helmet` | 〃 | 0 둥근 헬멧(앞 창) | — | cosmetic · `cosmetic_item` | —(`head`) | 노바 선장 = `core.rig.npc_cone` + 이것 |
 | `core.mesh.acc_number_screen` | 〃 | 0 둥근 모서리 화면(숫자 대신 점 무늬 — 글자 없음) | — | cosmetic · `cosmetic_item` | —(`head`) | 셈 = `core.rig.npc_box` + 이것 — **머리를 둥글게**(1.3절) |
 | **월드 모자 3**(Q-P5-15 — 7.6절, 꾸미기 `visual.kind: procedural` · 규칙 ① 앞 요소 · ③ 높이 0.35 m 이하) | | | | | | |
 | `core.mesh.hat_gear` | 꾸미기 `lowpoly_cosmetics.gd`(P5-WB) | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `robo_factory.cos_hat_gear` — 반구 + 토러스 톱니 + 앞 바이저 |
-| `core.mesh.hat_mushroom` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `mystery_forest.cos_hat_mushroom` — 반구 갓 + 흰 점 + 앞 짧은 챙 |
+| `core.mesh.hat_mushroom` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `mystery_forest.cos_hat_mushroom` — 반구 갓 + 앞 짧은 챙. **v0.4.8(Core 0.2.2 — Queen Q-F2-4)**: 포리·소리 갓과 같은 숲섬 고유 무늬(이끼 `#5DB88A` 갓 · 흙 `#7A5C8C` 테 · 안개 `#DCD3F7` 줄 하나 · 반딧불 `#FFE66D` 꼭지 · 크림 챙) — **흰 점 없음**(0.2.0 "분홍 갓 + 흰 점" = 알려진 캐릭터 닮음 위험). 크기·자리 그대로. 모듈 꾸미기 정의의 `visual.color`(곱해 물들이는 색)는 모듈 몫 |
 | `core.mesh.hat_bubble` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `space_adventure.cos_hat_bubble` — 반투명 구(α 0.35 — 공유 정점 색 재질 밖의 반투명 재질 하나, 그리기 비용은 성능 예산 시험이 잰다) + 앞 안테나 별 |
 | **효과 3**(`core.fx.*` — 메시가 아니라 입자, 허브에 늘 도는 효과로) | | | | | | |
 | `core.fx.fireflies` | 효과 `procedural_fx.gd`(P5-WB) | — | — | fx(효과 하나 입자 ≤ 48 — PERFORMANCE_PLAN 5.5절) | 없음(효과는 충돌 없음) | 반딧불 — 숲 |
@@ -1168,6 +1168,7 @@ stateDiagram-v2
 | 2026-12-09 | 0.4.5 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절): §4.2.3 보석 = 덤불(짝수)·받침대(홀수) 둥지 + 엇갈린 두 장 손 말풍선, 주우면 결정만 날아감(CR-FH-4 · RB-14 — P4-FH·FP 구현 기록) · 코인 "바닥에 붙은 납작한 원판" = P6(CR-FH-5 — P4는 세워 떠 있는 동전) | P4-FD(Queen 배정) |
 | 2026-12-11 | 0.4.6 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 1·3·8, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`): **§9.8 새 절** Core 0.2.0 새 자산 키 38(로보 공장섬 소품 9 · 숲 8 · 별항구 9 · NPC 액세서리 6 · 월드 모자 3 · 효과 3 — 이름·모양 번호·크기 인수·예산 범주·`collide` 권장, 범용 키 재사용 Q-P5-5, NPC 겉모습 = 리그 + 액세서리 Q-P5-8, 모자 = Core 절차 키 Q-P5-15, 탱글이 꾸미기 = 지급 기록만 Q-P5-14) · §4.2.1 반복·조건·함수 월드 보드 = 가로·세로 각 3~12(짧은 변 3 이상 — Q-P5-10, CT-T01과 같은 값) · §7.1 엔딩 행 = `completion.cutscene` + `completion.finale`(DATA_MODEL §8.2) | P5-S(Queen 배정) |
 | 2026-12-12 | 0.4.7 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md` — 월드 짝 문서는 건드리지 않음): §3.6 셈 = 두 다리 상자 몸 + 둥근 머리 액세서리(Q-WB1) · 도·레·미·포리·소리 NPC 항목 id(Q-P5-8) · 탱글이 이름 키 = Core 카탈로그 · §5.1 원칙 4 Phase 5 점검 결과(제품 엔진 대조 + 경계 있는 전수 탐색 — W2 재설계 · W3 덫·앞 월드 반복 빼기 · W4 팔레트 줄임·s08 `reach`·s11 쉬는 신호등·s12 7×6 · 연료 계산 대체 사유 없음) · §5.2 W4 `variable_change` 빼는 스테이지 · §5.5 난이도 표 실제 값 · §5.6 점검 범위 · §8.5 `core.var.fuel` Core에 들어감(CR-C4-3·CR-C4-5) | P5-I0 |
+| 2026-12-12 | 0.4.8 | **Core PATCH 0.2.2 — 포리·소리 버섯 갓 = 숲섬 고유 무늬**(Queen D-103 ⑤ — 반영 P5-F2, 근거 R-β RB-08 독자 IP · 메모 `docs/phase-reports/PHASE5_NOTES_F2.md` 9번 — 월드 짝 문서는 건드리지 않음): §9.8 `core.mesh.acc_mushroom_cap` 행 — 흰 점 없음 · 숲 팔레트(이끼 갓 · 안개 줄 둘 · 흙 테 · 반딧불 꼭지). 다른 독자 IP 항목은 사람 확인 목록(바꾸지 않음) | P5-F2 |
 
 ---
 

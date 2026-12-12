@@ -93,7 +93,7 @@
     "core.fail.goals_not_met.entity_state": "아직 그대로인 장치가 있어.",
     "core.fail.goals_not_met.entity_state.hint": "무엇을 바꿔야 할지 볼까?",
     "core.fail.goals_not_met.entity_state.keep": "그대로 둬야 할 것이 바뀌었어.",
-    "core.fail.goals_not_met.entity_state.keep.hint": "어디서 손을 쓰면 안 됐을까?",
+    "core.fail.goals_not_met.entity_state.keep.hint": "그대로 둘 것에는 손을 쓰지 말아 봐.",
     "core.fail.goals_not_met.hint": "목표 패널을 다시 볼까?",
     "core.fail.goals_not_met.reach": "깃발까지 {n}칸 남았어!",
     "core.fail.goals_not_met.reach.hint": "몇 칸 더 가야 할까?",

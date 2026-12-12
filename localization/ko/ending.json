@@ -6,7 +6,7 @@
   "note": "월드 완료 흐름·끝 화면 문구(P5-E1 — UI_UX_SPEC §2.4 \"월드 완료 흐름 · 엔딩\" · §2.1 #21 `ending` · WF-03 🎬 고르기 칸). 제목 = core.ui.ending.title(제목 범주) · 단추 = core.ui.ending.to_map·core.ui.map.story_*(버튼 범주 6자) · 한 줄 = core.ui.banner.ending_*(한 줄 안내 범주 · 문장 규칙) — text_limits.json에 있는 범주로. 「마지막 이야기」(7자)는 버튼 상한 6을 넘어 「끝 이야기」로(N-E1-08). 톤 D-035 — 반말 권유형.",
   "messages": {
     "core.ui.ending.title": "모험을 끝냈어!",
-    "core.ui.banner.ending_line": "새 섬이 꽂히면 또 만나!",
+    "core.ui.banner.ending_line": "새 섬이 나타나면 또 만나!",
     "core.ui.banner.ending_stars": "모은 별 {n}개",
     "core.ui.banner.ending_worlds": "끝낸 섬 {done} / {total}",
     "core.ui.ending.to_map": "월드맵",

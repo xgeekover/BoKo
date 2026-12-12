@@ -2,7 +2,7 @@
   "format": "boko.manifest",
   "schema_version": 1,
   "module_id": "mystery_forest",
-  "module_version": "1.0.0",
+  "module_version": "1.0.1",
   "minimum_core_version": "0.2.0",
   "display_name": "mystery_forest.world.name",
   "description": "mystery_forest.world.description",

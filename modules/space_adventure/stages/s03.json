@@ -109,7 +109,10 @@
       "function_define",
       "function_call"
     ],
-    "max_blocks": 14
+    "max_blocks": 14,
+    "block_limits": {
+      "interact": 1
+    }
   },
   "starter_program": null,
   "par": {

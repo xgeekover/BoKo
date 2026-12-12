@@ -250,26 +250,40 @@ static func acc_leaf_wings() -> LowPolyMeshBuilder:
 	return b
 
 
-## (NPC) 버섯 갓(포리와 소리 — npc_basic head, 둘이 같은 것을 쓰고 몸 색으로 나눈다): 넓은 갓(숲 보조색 버섯 분홍) + 흰 점 + 주름.
+## (NPC) 버섯 갓(포리와 소리 — npc_basic head, 둘이 같은 것을 쓰고 몸 색으로 나눈다): 넓은 이끼 갓 + 라벤더 안개 줄 둘(나이테 꼴) + 보랏빛 흙
+## 테 + 꼭대기 반딧불 꼭지 — **숲섬 고유 무늬**(Core 0.2.2 — R-β RB-08 · Queen D-103 ⑤: 0.2.0의 "분홍 갓 + 흰 점"은 알려진 캐릭터와 닮을 위험이
+## 중간~높음이라 흰 점을 없애고 색을 숲 팔레트(1.1절 tile_top · tile_side · fog · accent)로 바꿈 — 자산 키·크기·자리 그대로).
 ## 갓 아래 끝이 머리 둥근 꼭대기에 얹히고 눈(dims eye_y)보다 위 — 얼굴을 가리지 않는다
+const CAP_MOSS: Color = Color("#5DB88A")          # 숲 tile_top(이끼) — 갓
+const CAP_EARTH: Color = Color("#7A5C8C")         # 숲 tile_side(보랏빛 흙) — 갓 테
+const CAP_FOG: Color = Color("#DCD3F7")           # 숲 fog(라벤더 안개) — 갓 줄
+const CAP_FIREFLY: Color = Color("#FFE66D")       # 숲 accent(반딧불 등불) — 꼭지
+## 갓 줄(나이테 꼴) 자리 — 꼭대기에서 잰 각 비율(0 = 꼭대기 · 1 = 갓 끝)
+const CAP_BANDS: Array[float] = [0.42, 0.74]
+
+
 static func acc_mushroom_cap() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	var under: float = -0.12
 	var r: float = 0.4
 	var h: float = 0.24
-	b.color = LowPolyForest.MUSHROOM.darkened(0.08)
+	var c := Vector3(0.0, under + 0.04, 0.0)
+	b.color = CAP_EARTH
 	b.add_cylinder(r, r * 0.985, 0.04, 10, Vector3(0.0, under, 0.0), false, false)
-	b.color = LowPolyForest.MUSHROOM
-	b.add_dome(Vector3(r * 0.985, h, r * 0.985), 10, 3, Vector3(0.0, under + 0.04, 0.0), false)
-	b.color = LowPolyForest.MUSHROOM.lightened(0.35)
+	b.color = CAP_MOSS
+	b.add_dome(Vector3(r * 0.985, h, r * 0.985), 10, 3, c, false)
+	b.color = CAP_MOSS.darkened(0.25)
 	var ring := PackedVector3Array()
 	for i: int in range(10):
 		var a: float = TAU * float(i) / 10.0
 		ring.append(Vector3(cos(a) * r, under, sin(a) * r))
 	b.add_fan_facing(ring, Vector3.DOWN)
-	b.color = LowPolyPalette.WHITE_SOFT
-	for sp: Vector2 in [Vector2(0.0, 0.0), Vector2(0.55, 0.6), Vector2(0.6, 2.0), Vector2(0.5, 3.3), Vector2(0.62, 4.7)]:
-		spot_on_dome(b, Vector3(r, h, r), Vector3(0.0, under + 0.04, 0.0), sp.x, sp.y, 0.06)
+	b.color = CAP_FOG
+	for t: float in CAP_BANDS:                       # 갓 겉면을 감는 얇은 고리(반구 위 그 높이의 둘레)
+		var phi: float = t * PI * 0.5
+		b.add_torus(sin(phi) * r * 0.985, 0.022, 12, 3, c + Vector3(0.0, cos(phi) * h, 0.0))
+	b.color = CAP_FIREFLY
+	b.add_sphere(Vector3(0.05, 0.04, 0.05), 6, 2, c + Vector3(0.0, h + 0.01, 0.0))
 	return b
 
 
@@ -339,21 +353,30 @@ static func hat_gear() -> LowPolyMeshBuilder:
 	return b
 
 
-## 버섯 모자(mystery_forest.cos_hat_mushroom): 반구 갓(숲 버섯 분홍) + 테 + 흰 점 + 앞 짧은 챙(크림 — 앞 요소). NPC 버섯 갓보다 작고 챙이 있다
+## 버섯 모자(W3 완료 보상 꾸미기 — 자산 키 core.mesh.hat_mushroom): 포리·소리 갓과 **같은 숲섬 고유 무늬**(Core 0.2.2 — Queen Q-F2-4 · R-β RB-08:
+## 0.2.0의 "분홍 갓 + 흰 점"은 알려진 캐릭터와 닮을 위험이라 흰 점을 없앰) — 이끼 반구 갓 + 보랏빛 흙 테 + 라벤더 안개 줄 하나 + 반딧불 꼭지 +
+## 앞 짧은 챙(크림 — 앞 요소 §7.6 ①). NPC 버섯 갓보다 작고 챙이 있다. 크기·자리 0.2.0 그대로
 static func hat_mushroom() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	var r: float = 0.26
 	var h: float = 0.2
-	b.color = LowPolyForest.MUSHROOM.darkened(0.1)
+	var c := Vector3(0.0, HAT_BASE_Y + 0.03, 0.0)
+	b.color = CAP_EARTH
 	b.add_cylinder(r, r * 0.98, 0.03, 10, Vector3(0.0, HAT_BASE_Y, 0.0), true, false)
-	b.color = LowPolyForest.MUSHROOM
-	b.add_dome(Vector3(r * 0.98, h, r * 0.98), 10, 3, Vector3(0.0, HAT_BASE_Y + 0.03, 0.0), false)
-	b.color = LowPolyPalette.WHITE_SOFT
-	for sp: Vector2 in [Vector2(0.0, 0.0), Vector2(0.6, 0.3), Vector2(0.62, 1.6), Vector2(0.58, 2.9), Vector2(0.6, 4.2), Vector2(0.55, 5.4)]:
-		spot_on_dome(b, Vector3(r, h, r), Vector3(0.0, HAT_BASE_Y + 0.03, 0.0), sp.x, sp.y, 0.045)
+	b.color = CAP_MOSS
+	b.add_dome(Vector3(r * 0.98, h, r * 0.98), 10, 3, c, false)
+	b.color = CAP_FOG
+	var phi: float = HAT_BAND * PI * 0.5
+	b.add_torus(sin(phi) * r * 0.98, 0.016, 12, 3, c + Vector3(0.0, cos(phi) * h, 0.0))
+	b.color = CAP_FIREFLY
+	b.add_sphere(Vector3(0.035, 0.03, 0.035), 6, 2, c + Vector3(0.0, h + 0.008, 0.0))
 	b.color = CREAM
 	brim(b, 0.26, 0.09, 0.02, -0.24, HAT_BASE_Y + 0.005, 4)
 	return b
+
+
+## 버섯 모자 안개 줄 자리(꼭대기에서 잰 각 비율)
+const HAT_BAND: float = 0.6
 
 
 ## 우주 헬멧 구 가운데 · 반지름(머리 소켓 기준 — 구 아래쪽은 몸 둥근 꼭대기 속에 묻힌다)

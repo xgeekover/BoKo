@@ -302,16 +302,12 @@ func find_tile(block_id: StringName, function_id: String = "") -> BlockView.Part
 	return null
 
 
-## 키보드(§5.11): ↑↓ = 고르기(켜진 타일만), 보이게 스크롤
+## 키보드(§5.11): ↑↓ = 고르기, 보이게 스크롤. (Core 0.2.2 — RB-01) **꺼진 타일도 고른다** — Enter = 이유 말풍선(마우스 누름과 같음 — 전에는 건너뛰어
+## 「변수 만들기」 전 변수 타일의 "먼저 변수를 만들어 봐"를 키보드로는 볼 수 없었다)
 func move_keyboard(dir: int) -> void:
 	if tiles.is_empty():
 		return
-	var i: int = keyboard_index
-	for _n: int in range(tiles.size()):
-		i = clampi(i + dir, 0, tiles.size() - 1) if i >= 0 else 0
-		var it: PaletteItem = tiles[i].payload as PaletteItem
-		if it != null and it.enabled:
-			break
+	var i: int = clampi(keyboard_index + dir, 0, tiles.size() - 1) if keyboard_index >= 0 else 0
 	keyboard_index = i
 	_refresh_keyboard()
 	_scroll.ensure_control_visible(tiles[i])

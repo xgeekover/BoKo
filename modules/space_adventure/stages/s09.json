@@ -143,13 +143,7 @@
       "jump",
       "interact",
       "repeat_times",
-      "repeat_forever",
       "repeat_until",
-      "sense_goal",
-      "if",
-      "sense_blocked",
-      "sense_item",
-      "if_else",
       "function_define",
       "function_call",
       "variable_set",
@@ -163,8 +157,10 @@
       "compare_greater"
     ],
     "max_blocks": 14,
+    "max_variables": 1,
     "block_limits": {
-      "repeat_times": 1
+      "repeat_times": 1,
+      "function_call": 1
     },
     "preset_variables": [
       {
