@@ -59,6 +59,7 @@ var _compact: bool = false
 var _stars: Array[TextureRect] = []
 var _counters: Array[Dictionary] = []          # {label: LocText, key, value}
 var _tween: Tween = null
+var _pops: Array[Tween] = []                    # (0.2.2 — RA-06) 별마다 따로 도는 튀어 오름(UiMotion.pop_in) — 끝내기가 함께 멈춘다
 var _opened_at: float = 0.0
 var _animating: bool = false
 var _primary: Button = null
@@ -133,8 +134,14 @@ func finish_animation() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = null
+	for tw: Tween in _pops:                  # (0.2.2 — RA-06 이전 Phase 결함) 건너뛴 뒤에도 별 크기가 0.3 s 더 자랐다(끝 화면 CD-7과 같은 꼴)
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_pops.clear()
 	for i: int in range(_stars.size()):
 		_set_star(i, i < _star_count())
+		_stars[i].scale = Vector2.ONE
+		_stars[i].modulate.a = 1.0
 	for c: Dictionary in _counters:
 		(c["label"] as LocText).set_key(String(c["key"]), {"n": int(c["value"])})
 	_animating = false
@@ -661,7 +668,9 @@ func _play_in() -> void:
 
 func _fill_star(i: int) -> void:
 	_set_star(i, true)
-	UiMotion.pop_in(_stars[i], _reduce)
+	var tw: Tween = UiMotion.pop_in(_stars[i], _reduce)
+	if tw != null:
+		_pops.append(tw)
 	if _audio != null:
 		_audio.play_sfx(STAR_SFX)
 

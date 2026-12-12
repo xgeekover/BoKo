@@ -109,5 +109,32 @@ func test_finish_mid_pop_stays_settled() -> void:
 	assert_array(moved).override_failure_message("picture moved after finish_animation: %s" % [moved]).is_empty()
 
 
+## (Core 0.2.2 — RA-05) 두 별이 **함께** 튀는 창(별 간격 0.25 s < 튀어 오름 0.3 s — 50 ms)에서 끝내기: 위 시험은 별 하나만 튀는 중이라
+## "마지막 pop만 멈춤"·"첫 pop만 멈춤" 변이가 살아남았다(R-α M2·M3). 두 별 모두 그대로 머물러야 한다
+func test_finish_while_two_stars_pop() -> void:
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
+	var moving: EndingScreen = await _open()
+	var s1: TextureRect = moving.find_child("Star1", true, false) as TextureRect
+	var s2: TextureRect = moving.find_child("Star2", true, false) as TextureRect
+	assert_object(s1).is_not_null()
+	assert_object(s2).is_not_null()
+	var t0: int = Time.get_ticks_msec()
+	while not (_mid_pop(s1) and _mid_pop(s2)) and Time.get_ticks_msec() - t0 < 3000:
+		await get_tree().process_frame
+	assert_bool(_mid_pop(s1) and _mid_pop(s2)).override_failure_message(
+			"two stars never seen popping together: s1 a=%s %s · s2 a=%s %s" % [s1.modulate.a, s1.scale, s2.modulate.a, s2.scale]).is_true()
+	moving.finish_animation()
+	assert_bool(moving.is_animating()).is_false()
+	var moved: Array[String] = []
+	for f: int in range(7):
+		for pair: Array in [["s1", s1], ["s2", s2]]:
+			var t: TextureRect = pair[1]
+			if not t.scale.is_equal_approx(Vector2.ONE) or t.modulate.a < 1.0:
+				moved.append("frame %d %s scale=%s" % [f, pair[0], t.scale])
+		await get_tree().process_frame
+	assert_array(moved).override_failure_message("a star moved after finish_animation: %s" % [moved]).is_empty()
+	assert_bool(moving.is_picture_settled()).is_true()
+
+
 static func _mid_pop(star: TextureRect) -> bool:
 	return star.modulate.a >= 1.0 and not star.scale.is_equal_approx(Vector2.ONE) and not star.scale.is_equal_approx(Vector2(0.6, 0.6))
