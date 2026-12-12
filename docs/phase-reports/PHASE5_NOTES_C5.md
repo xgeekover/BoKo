@@ -15,7 +15,7 @@
 | 4 | RB-09 모듈 문구 · `minimum_core_version`(W2 0.2.1 · W4 0.2.2) | 끝 — 8·9절(W4 0.2.2 = F2 병합 뒤) |
 | 5 | 전 스테이지(W2~W4 32) 계획 실행 — 시간 상한 · 범위 | 끝 — 7절(새로 찾은 곳 4.1절 — W3 s08 · W4 s02·s03·s06 고침 · W4 s12 Queen 결정) |
 | 6 | 짝 문서 필수성 표 "확인 범위" 꼴 | 끝 — W2 5.3.1 · W3 5.3.1 · W4 5.2.1절 |
-| 7 | 끝 CI(가지 B 위에 가지 A 병합한 임시 가지) | 대기 |
+| 7 | 끝 CI(가지 B 위에 가지 A 병합한 임시 가지) | 끝 — 10절 끝 줄(run `20261212T061730Z-77b962b-gkce`) |
 
 ## 1. 반영표 (브리프 2절 P5-C5 1~5)
 
@@ -228,7 +228,7 @@
 | `run_reference_solutions.gd -- --module <id>`(가지 A, 세 모듈 — `73ce93a` · W3·W4는 `4e7a966`에서 다시) | W2 `stages=10 solutions=32 errors=0 expect_mismatch=0 check_errors=0` · W3 `10 · 33 · 0 · 0 · 0` · W4 `12 · 31 · 0 · 0 · 0`(두 번 모두) |
 | `tools/ci/to 900 bash tools/ci/check_modules.sh --all --profile full`(가지 A — `73ce93a`와 `4e7a966` 두 번) | `MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 quarantined=0 disabled=0 errors=0 warnings=1 stages_solved=44 checks=157`(경고 = W4 s01 `max_functions` 의도) |
 | `python3 -I tools/development/content/check_module_texts.py modules/<id>` | robo_factory `PASS keys=129 violations=0` · space_adventure `PASS keys=137 violations=0`(중간 1회 FAIL — s07 힌트 31자 → 줄임) |
-| G-1′: `git commit-tree p5-c5-modules^{tree} -p 8e18d65 -p p5-c5-modules`(main에 `--no-ff` 병합과 같은 꼴) → `git branch tmp-c5-g1 <그 커밋>` → `bash tools/ci/check_core_untouched.sh --modify --merge tmp-c5-g1` → `git branch -D tmp-c5-g1` | `CORE_UNTOUCHED RESULT: PASS mode=modify changed=11 violations=0 modules_modified=robo_factory,space_adventure` · 두 점 `M^1..M`의 `modules/` 밖 0 · 임시 가지 지움 |
+| G-1′: `git commit-tree p5-c5-modules^{tree} -p 8e18d65 -p p5-c5-modules`(main에 `--no-ff` 병합과 같은 꼴) → `git branch tmp-c5-g1 <그 커밋>` → `bash tools/ci/check_core_untouched.sh --modify --merge tmp-c5-g1` → `git branch -D tmp-c5-g1`(`73ce93a` 때 한 번 · 끝 `4e7a966`에서 다시) | 처음 `PASS mode=modify changed=11 … modules_modified=robo_factory,space_adventure` · `4e7a966` `PASS mode=modify changed=16 …` · **main 병합 뒤(main `2ff1a83` 위 시험 병합, 가지 A `5e53626`) `CORE_UNTOUCHED RESULT: PASS mode=modify changed=16 violations=0 modules_modified=mystery_forest,robo_factory,space_adventure`** · 두 점 `M^1..M`의 `modules/` 밖 0 · 임시 가지 지움 |
 | `python3 -I tools/development/content/run_concept_plan.py --jobs 2 --root build/scratch/c5/modsnap --out build/scratch/c5/plan1`(가지 A 모듈의 사본 — 가지를 오가도 입력이 바뀌지 않게) → Queen 예산 뒤 `… --only w4_,w2_s10_forever,w3_s09_if,w3_s10,w3_s07_cond`(priority 차례) | 7절 표 |
 | 다시 본 줄: `concept_search.py --stage build/scratch/c5/modsnap2/<모듈>/stages/<s>.json --without … [--mode factored] [--functions F] [--max-mb 2000] --json build/scratch/c5/extra/<id>.json` | 7절 표(고친 데이터 · 깊게) |
 
@@ -263,3 +263,14 @@
 - ~~Q-C5-4~~ W4 `minimum_core_version` 0.2.2 — **받음**(F2 병합 알림 → `6aba9ec`·`5e53626`).
 - **Q-C5-6** W4 s12(엔딩 스테이지)는 함수·논리 없이 10블록(변수 + 겹친 반복)으로 풀리고, par 16의 함수는 펴 넣으면 14블록이다(4.1절). 그대로 둘지(도전 = 어떤 전략도 됨 — 짝 문서에 사실을 적음) · 다음 수정 라운드에 덫 칸 + `interact`·`if` 한도로 다시 만들지(par·기준 해답 다시 계산).
 - **Q-C5-5** 짝 문서 결론 문구: "필수(확인 범위)" = 전수 ≤ K + 맨 위 문장 ≤ K+1인 프로그램 `max_blocks`까지 없음 · 변수 블록이 남는 확인(W4 s08·s09)은 "변수 열거 밖"을 함께 적음 — 이 꼴로 보고서에 옮겨도 되는지.
+
+### 10.1 끝 검증 (가지 B 끝 위에 가지 A `5e53626`(main `2ff1a83` 포함)을 `--no-ff`로 합친 임시 가지 `tmp-c5-ci` — 깨끗한 트리)
+
+| 명령 | 결과 |
+|---|---|
+| `python3 docs/_shared/review/r1/run_all.py > build/scratch/c5/r1.log 2>&1 && tail -2 build/scratch/c5/r1.log`(가지 B) | `checks=192 passed=192 findings=0` · `R1 ALL PASS` |
+| `python3 docs/_shared/review/r2/run_all.py` → `git checkout docs/_shared/review/r2/out/req_coverage.json`(가지 B) | 종료 0 |
+| `python3 tools/ci/pre_import_check.py` → `--import` | `PASS violations=0 files=102` · 종료 0 |
+| `BOKO_GODOT_HOME=build/scratch/c5/home tools/ci/run_ci.sh --phase 5`(headless) | run **`20261212T061730Z-77b962b-gkce`** — `CI_VERDICT RESULT: FAIL failed_checks=4` · C6 testcase 1,644 중 실패 1 = V2·V5 — `tests/integration/ui/test_world_complete_flow.gd:181`이 끝 화면 한 줄을 옛 Core 글 "새 섬이 꽂히면 또 만나!"로 글자 그대로 본다(Core 0.2.2 RB-09가 "나타나면"으로 바꿈 — F2 CI 1·2차와 같은 줄, I2 소유 — 내 변경과 무관) · R3 `not_executed=9 failed=0`(창 모드) · PR1 `not_run` · 그 밖 PASS: CU1 `PASS merges=3`(목록에 이 modify 병합 줄은 아직 없음 — R-C5-4) · M3·M6 `modules=4 loaded=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44(`reference_solution_cases_passed=44`) · R1 `required=654 missing=0` · R2 `dup=0 orphan=0` · R4 658 · L1 · PI · T1 · V11 orphans 0 · G1 `dirty=False` · C6 1,991 s · SCN W2·W3·W4 끝까지(`W2W4_PLAY … stuck=0 errors=0` ×3 — 고친 데이터로) |
+- 임시 가지 `tmp-c5-ci`(가지 B `26a88b3` + 가지 A `5e53626`, 병합 커밋 `77b962b`)는 CI 뒤 지웠다(가지 A·B만 남김). CI 뒤 바뀐 것은 이 메모(10.1절)뿐이다.
+- 그 전 CI 한 번(run `20261212T060446Z-d8b5696-k5u6` — 가지 B `8647890` + 가지 A `4e7a966`, Core 0.2.1)은 C6 도중 Queen "F2 병합" 알림을 받아 끊었다(W4 0.2.2로 올린 뒤 다시 — 위 줄).
