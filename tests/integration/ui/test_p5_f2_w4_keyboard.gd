@@ -29,7 +29,7 @@ func after_test() -> void:
 	assert_bool(get_tree().paused).is_false()
 
 
-## @test-id 없음 — W4 s07 키보드만 ★3(RB-01)
+## (계획 ID 없음) W4 s07 키보드만 ★3 — RB-01
 func test_w4_s07_keyboard_only_three_stars(timeout: int = 300000) -> void:
 	await _play(&"space_adventure.s07")
 

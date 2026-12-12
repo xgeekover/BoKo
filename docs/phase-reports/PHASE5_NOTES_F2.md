@@ -66,9 +66,10 @@
 | C2 | `tools/ci/g --headless --script res://tools/ci/check_scripts.gd` | `CHECK files=645 errors=0` |
 | 편집기 | `--add test_p5_f1_chip_tap_target.gd`(고친 뒤) · `--add test_p5_f2_chip_keyboard.gd` | 5 · 8 통과 |
 | 키보드 대본 | `--add test_p5_f2_w4_keyboard.gd` | **s07 ★3 keys=204 mouse=0** · **s12 ★3 keys=435 mouse=0** · s06 ★3 keys=180 · s05 ★3 keys=125(4 통과 · 59 s) |
-| 넓은 회귀 | `--add tests/unit --add tests/integration/coding --add tests/integration/ui --add tests/module` | (아래 5절) |
-| R1 · R2 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | (5절) |
-| 끝 CI | `tools/ci/run_ci.sh --phase 5` | (5절) |
+| 넓은 회귀 | `--add tests/unit --add tests/integration/coding --add tests/integration/ui --add tests/module` | 끝 CI와 겹쳐 중간에 멈춤(17 suite 실패 0) — 끝 CI C6로 대신 |
+| R1 · R2 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py`(뒤 `req_coverage.json` 되돌림) | R1 ALL PASS(192) · R2 종료 0 · text_length 위반 0 |
+| I2 시험 확인 | `build/scratch/f2/batch6.sh` — `test_world_complete_flow.gd` 181행 기대 글만 새 문장으로 잠시 바꿔 돌리고 되돌림(커밋 안 함) | 7 testcase 통과 → 6절 요청 |
+| 끝 CI | `tools/ci/run_ci.sh --phase 5` | 5절 |
 
 **RB-06 측정**(W4 s12 · Compact 1280×720 · 넘김 0,0에서 처음 노출 → 그 칩을 누른 뒤 — 0.2.1 꼴 = 변이 RB06a(고른 칩 넘기지 않음)로 같은 시험):
 
@@ -110,10 +111,14 @@ Tab 사슬 조상 먼저(N-F2-04)는 고치기 전 실측이 곧 실패 기록�
 
 ## 5. 끝 검증
 
-(끝 CI 뒤 채움)
+| 무엇 | 결과 |
+|---|---|
+| CI 1차(깨끗한 트리 `8f65392`) | run **`20261212T045306Z-8f65392-xa3b`** · `CI_VERDICT RESULT: FAIL failed_checks=5` = R3 `not_executed=9 failed=0`(창 모드 9) · PR1 `not_run` · **V2·V5 = C6 testcase 1,641 중 실패 1**(`test_world_complete_flow.gd::test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map` — 181행이 끝 화면 한 줄을 옛 글 "새 섬이 꽂히면 또 만나!"로 글자 그대로 봄: RB-09로 바꾼 제품이 맞음 — **I2 소유 파일이라 고치지 않음 · 6절 요청**, 기대 글만 바꾸면 통과 확인) · **R2 `orphan=1`**(내 시험 주석 "## @test-id 없음 …"을 ID로 읽음 — 고침, 다음 커밋) · 그 밖 모두 PASS: CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44 · R1 `required=654 missing=0` · R4 `planned_total=658`(변화 없음) · V7 0 · V11 orphans 0 · L1 `violations=0 files=736` · PI · T1 · G1 `dirty=False` · C6 2,104 s |
+| CI 2차(끝 커밋) | 아래 줄 |
 
 ## 6. 요청
 
+- **P5-I2(시험 — 끝 CI의 유일한 시험 실패)**: `tests/integration/ui/test_world_complete_flow.gd:181` `is_equal("새 섬이 꽂히면 또 만나!")` → `"새 섬이 나타나면 또 만나!"`(RB-09 · Core 0.2.2 `core.ui.banner.ending_line`). 이 한 줄만 바꾸면 7 testcase 통과(4절 확인 — 되돌림). 그 파일은 I2 소유(RB-04 작업 중)라 고치지 않았다 — Queen 병합 때 맞춰 주거나 I2가 함께.
 - **P5-I2(대본·시험)**: ① P5-D 대본(`tools/development/auto_playcheck`)의 칩 걸음 — 0.2.2부터 말풍선 Esc = 커서가 칩을 열기 전 자리로 · 말풍선 Shift+Tab = 팔레트(앞 칩 아님). 탭 길(칩 클릭 → 값 타일 클릭)은 그대로 된다. 키보드 갈래는 `tests/integration/ui/test_p5_f2_w4_keyboard.gd`의 걸음(머리줄 Tab → 「변수 만들기」 Enter · 선택 → Enter → Tab → Shift+Tab → 팔레트 Enter · F5)을 그대로 쓸 수 있다. ② 새 F2 시험은 모두 "계획 ID 없음" — TEST_PLAN 행이 필요하면 I2·Queen 판단(계획 ID 수 변화 없음). ③ 키 이동이 바뀐 것: 감싸는 블록의 칩을 고친 뒤 몸통에 넣으려면 →(N-F2-02) — 키보드로 쌓는 대본이 있으면 확인.
 - **P5-C5**: W4 `minimum_core_version` 0.2.2(D-103 ② — F2 병합 뒤). 모듈 짝 문서 `mystery_forest.md` 76·77행 포리·소리 외형 칸은 키만 적어 바꿀 것 없음(갓 무늬는 Core 몫 — 그림 설명이 있으면 맞춤).
 - **Queen**: MODULE_SYSTEM 10.3절 G-1 정의 문구는 I2 정본 요청 몫(나는 안 건드림).
