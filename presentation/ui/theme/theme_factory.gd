@@ -102,7 +102,36 @@ static func build(options: ThemeOptions = null) -> Theme:
 	fill.content_margin_bottom = 8
 	t.set_stylebox("grabber_area", "HSlider", fill)
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	# --- (Core 0.2.2 — RB-06) 프로그램 영역 넘김 막대(두께 PROGRAM_SCROLLBAR · 손잡이 최소 길이 PROGRAM_SCROLL_GRABBER_MIN — 엔진 기본 8 px 대신)
+	for bar: String in ["H", "V"]:
+		var vname: String = "Program%sScrollBar" % bar
+		t.set_type_variation(vname, "%sScrollBar" % bar)
+		t.set_stylebox("scroll", vname, _scroll_box(UiTokens.DISABLED_BG, bar == "H", false))
+		t.set_stylebox("scroll_focus", vname, _scroll_box(UiTokens.DISABLED_BG, bar == "H", false))
+		t.set_stylebox("grabber", vname, _scroll_box(UiTokens.INK_SOFT, bar == "H", true))
+		t.set_stylebox("grabber_highlight", vname, _scroll_box(UiTokens.INK_SOFT.lightened(0.2), bar == "H", true))
+		t.set_stylebox("grabber_pressed", vname, _scroll_box(UiTokens.INK, bar == "H", true))
 	return t
+
+
+## 넘김 막대 바탕·손잡이: 두께 = 내용 여백 합(가로 막대 = 위아래 · 세로 막대 = 좌우), 손잡이는 긴 방향 최소 길이도 내용 여백으로
+static func _scroll_box(bg: Color, horizontal: bool, grabber: bool) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = bg
+	b.set_corner_radius_all(UiTokens.PROGRAM_SCROLLBAR / 2)
+	var half: float = float(UiTokens.PROGRAM_SCROLLBAR) * 0.5
+	var along: float = float(UiTokens.PROGRAM_SCROLL_GRABBER_MIN) * 0.5 if grabber else 0.0
+	if horizontal:
+		b.content_margin_top = half
+		b.content_margin_bottom = half
+		b.content_margin_left = along
+		b.content_margin_right = along
+	else:
+		b.content_margin_left = half
+		b.content_margin_right = half
+		b.content_margin_top = along
+		b.content_margin_bottom = along
+	return b
 
 
 static func _label_variation(t: Theme, name: String, font: Font, size: int, color: Color) -> void:

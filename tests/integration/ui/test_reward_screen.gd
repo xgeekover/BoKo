@@ -188,6 +188,38 @@ func test_reduce_motion_shows_final_values_at_once() -> void:
 	assert_str(coins_text).is_equal(tr("core.ui.reward.coins").format({"n": 25}))
 
 
+## (Core 0.2.2 — RA-06 이전 Phase 결함) 연출 중 건너뛰기(finish_animation — 연출 중 첫 Enter·클릭) = 끝 모양이고 **그대로 머문다** —
+## 별마다 따로 도는 튀어 오름(UiMotion.pop_in)도 멈춰야 한다(끝 화면 CD-7과 같은 꼴). 전에는 건너뛴 뒤(is_animating 거짓)에도 별이 0.6 → 1로
+## 0.3 s 더 자랐다(R-α 실측 `scale (0.608…)` → 6틀 `(0.610…)…(0.617…)`). 첫 별이 튀는 중에 끝내 결정적으로 본다
+func test_skip_mid_pop_stays_settled() -> void:
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
+	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(15, 25, 0)})
+	var star: TextureRect = screen.find_child("Star1", true, false).find_child("Icon", true, false) as TextureRect
+	assert_object(star).is_not_null()
+	var t0: int = Time.get_ticks_msec()
+	while not _mid_pop(star) and Time.get_ticks_msec() - t0 < 3000:
+		await get_tree().process_frame
+	assert_bool(_mid_pop(star)).override_failure_message("first star never seen mid-pop: a=%s scale=%s" % [star.modulate.a, star.scale]).is_true()
+	screen.finish_animation()
+	assert_bool(screen.is_animating()).is_false()
+	var icons: Array[TextureRect] = []
+	for i: int in range(3):
+		icons.append(screen.find_child("Star%d" % (i + 1), true, false).find_child("Icon", true, false) as TextureRect)
+	var moved: Array[String] = []
+	for f: int in range(7):
+		for i: int in range(icons.size()):
+			if not icons[i].scale.is_equal_approx(Vector2.ONE) or icons[i].modulate.a < 1.0:
+				moved.append("frame %d star %d scale=%s a=%s" % [f, i + 1, icons[i].scale, icons[i].modulate.a])
+		await get_tree().process_frame
+	assert_array(moved).override_failure_message("stars moved after the skip: %s" % [moved]).is_empty()
+	for i: int in range(3):
+		assert_bool(bool(icons[i].get_meta(&"filled", false))).override_failure_message("star %d not filled" % (i + 1)).is_true()
+
+
+static func _mid_pop(star: TextureRect) -> bool:
+	return star.modulate.a >= 1.0 and not star.scale.is_equal_approx(Vector2.ONE) and not star.scale.is_equal_approx(Vector2(0.6, 0.6))
+
+
 ## 다시 하기: 모달 닫기 + GameManager.dismiss_result(T9) — RESULT가 아니면 GameManager가 거부(bad_transition)할 뿐, 화면은 잃는 것 없이 닫힌다
 func test_retry_closes_and_asks_dismiss() -> void:
 	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(25, 35, 0)})

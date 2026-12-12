@@ -46,6 +46,10 @@ var _record_available: bool = true
 var _var_values: Dictionary = {}        # variable_id → [Label "= n", 처음 값] — show_variable_values(P3-H)
 # (P3-J2 — Queen D-067 K-Q3) 점 격자 = 삼각형 목록 하나(점마다 draw_circle이면 보이는 점 수 ≈ 700만큼 draw call). 스크롤 사각형이 바뀔 때만 다시 만든다
 var _grid_rect: Rect2 = Rect2()
+var _reveal_pending: Control = null      # (0.2.2 — RB-06) 다시 만든 뒤 배치가 끝나면 보이게 할 머리
+var _reveal_frames: int = 0
+const REVEAL_MARGIN: float = 16.0        # (0.2.2 — RB-06) 보이게 넘길 때 넘김 칸 가장자리 여백
+const REVEAL_FRAMES: int = 2
 var _grid_points: PackedVector2Array = PackedVector2Array()
 var _grid_colors: PackedColorArray = PackedColorArray()
 
@@ -133,6 +137,8 @@ func _init() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	_scroll.focus_mode = Control.FOCUS_NONE
+	_scroll.get_h_scroll_bar().theme_type_variation = &"ProgramHScrollBar"   # (0.2.2 — RB-06) 막대 두께 = 테마 값(UiTokens.PROGRAM_SCROLLBAR)
+	_scroll.get_v_scroll_bar().theme_type_variation = &"ProgramVScrollBar"
 	_col.add_child(_scroll)
 	_content = Content.new()
 	_content.name = "Content"
@@ -326,6 +332,7 @@ func rebuild(program: ProgramModel, ctx: BlockView.Ctx, show_functions: bool) ->
 	more_button.min_size = Vector2(48.0, 48.0)
 	more_button.set_pad(8.0, 2.0, 8.0, 8.0)
 	more_button.add_to_group(BlockView.AUX_GROUP)
+	more_button.focus_entered.connect(func() -> void: reveal(more_button))   # (0.2.2 — RB-01) Tab으로 닿으면 넘김 칸 안에 보이게
 	_title_row.add_child(more_button)
 	_content.title_row = _title_row
 	_content.start_tile = start_tile
@@ -489,6 +496,58 @@ func get_scroll() -> ScrollContainer:
 
 func content() -> Control:
 	return _content
+
+
+## (Core 0.2.2 — RB-06 이전 Phase 결함) 컨트롤이 넘김 칸 안에 **다** 보이게 바로 넘긴다(세로·가로 — 가장자리 여백 REVEAL_MARGIN; 컨트롤이 칸보다 크면
+## 왼쪽·위 끝이 보이게). 돌려주는 값 = 넘긴 양(내용은 그 반대로 움직인다 — 같은 틀에 그 컨트롤 자리를 쓰는 쪽(칩 말풍선)이 뺀다: 넘김 뒤 자식 배치는
+## 다음 정렬 때). 고른 칩·Tab으로 닿은 ⋯·넣은 블록이 쓴다(전에는 W4 s12 Compact에서 바꿔야 하는 칩이 36 %만 보였다 — R-β 측정)
+func reveal(c: Control, _reduce_motion: bool = true) -> Vector2:
+	if c == null or not is_instance_valid(c) or not c.is_inside_tree() or not _scroll.is_ancestor_of(c):
+		return Vector2.ZERO
+	var view: Rect2 = _scroll.get_global_rect()
+	var vb: VScrollBar = _scroll.get_v_scroll_bar()
+	var hb: HScrollBar = _scroll.get_h_scroll_bar()
+	var w: float = view.size.x - (vb.size.x if vb.visible else 0.0)
+	var h: float = view.size.y - (hb.size.y if hb.visible else 0.0)
+	var r: Rect2 = c.get_global_rect()
+	var d := Vector2(_axis_shift(r.position.x - view.position.x, r.size.x, w), _axis_shift(r.position.y - view.position.y, r.size.y, h))
+	if d == Vector2.ZERO:
+		return d
+	var h0: int = _scroll.scroll_horizontal
+	var v0: int = _scroll.scroll_vertical
+	_scroll.scroll_horizontal = maxi(0, h0 + roundi(d.x))
+	_scroll.scroll_vertical = maxi(0, v0 + roundi(d.y))
+	return Vector2(float(_scroll.scroll_horizontal - h0), float(_scroll.scroll_vertical - v0))
+
+
+## 한 축: 보이는 길이 span 안에서 [at, at + len]이 여백 안에 들도록 넘길 양(크면 앞 끝 우선)
+static func _axis_shift(at: float, length: float, span: float) -> float:
+	var m: float = REVEAL_MARGIN
+	if at < m:
+		return at - m
+	if at + length > span - m:
+		return minf(at + length - (span - m), at - m)
+	return 0.0
+
+
+## 다시 만든 뒤(배치 전) — REVEAL_FRAMES 틀 뒤에 reveal
+func reveal_later(c: Control, _reduce_motion: bool = true) -> void:
+	_reveal_pending = c
+	_reveal_frames = REVEAL_FRAMES
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if _reveal_frames <= 0:
+		set_process(false)
+		return
+	_reveal_frames -= 1
+	if _reveal_frames == 0:
+		var c: Control = _reveal_pending
+		_reveal_pending = null
+		set_process(false)
+		if c != null and is_instance_valid(c):
+			reveal(c)
 
 
 ## 블록이 보이는 영역 위아래 20 % 밖이면 200 ms 스크롤(§6.2). 움직임 줄이기 = 바로

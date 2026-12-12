@@ -22,6 +22,13 @@ extends Control
 ##   (CODING_ENGINE ED-CUR3 "커서가 가리키는 식 칸" · UI_UX_SPEC §5.2 "커서가 ◇·숫자 칸에 있을 때"). 그때 팔레트 값 블록을 누르면(키보드 Enter)
 ##   그 자리에 들어간다 — 끌기와 같은 insert_node(새 편집 연산 없음). 말풍선 = 안내 한 줄(그 자리에 넣을 값 블록이 팔레트에 있을 때) · 팔레트 누름은
 ##   말풍선을 닫고 그대로 타일로 간다. 힌트 3단계 유령의 식(칩 자리·식 칸)도 같은 길(유령 into → 커서 → 탭 추가).
+## (Core 0.2.2 — Queen D-103 ③ · RA-03·RB-07 0.2.1이 만든 동작 변화 정리) **칩 삽입 대상은 그 칩이 "골라진 동안"만**: 칩을 열 때 그 전 커서를 기억하고
+##   (_chip_prev), 값 블록을 넣지 않고 말풍선을 닫으면(Esc·Enter·프로그램 영역 다른 곳 누름) 커서는 그 자리로 돌아간다. 말풍선이 열린 채(또는 팔레트로
+##   옮겨 간 동안 — _chip_armed: 팔레트 누름·말풍선 안 Shift+Tab) 값 블록 = 칩 자리 · 문장 블록 = 돌아간 자리에. 팔레트를 떠나면(초점·다른 곳 누름) 끝.
+## (0.2.2 — RB-01) 프로그램 영역 머리줄 도구(기록하기·↶·↷·「변수 만들기」·⋯) = 화면 Tab 사슬의 정지점(header_tools — 프로그램 영역 다음) · Enter = 누름 ·
+##   ⋯ 메뉴는 키보드로 열면 「모두 지우기」에 초점. (0.2.2 — RB-02) Enter = 선택 블록의 칩 차례 첫 칩(칸에 든 알약의 칩까지 — 칩이 없고 ◇ 칸에 알약만
+##   있으면 그 알약 선택) · 말풍선·이름 고르기 안 Delete = 그 칩이 붙은 알약 빼기. (0.2.2 — RB-06) 칩을 고르면(누름·키) 그 칩이 넘김 칸 안에 보이게 넘긴다
+##   (세로·가로) · 블록을 넣은 뒤에도 그 블록.
 ## 편집 → 초안 저장 디바운스(StageManager — UI_UX_SPEC §5.13)
 signal program_changed()
 signal run_requested()
@@ -102,6 +109,10 @@ var _drag_geometry: Dictionary = {}   # 후보 key → {kind, rect, rail_x}(끌�
 var _cursor_dirty: int = 0
 var _popover_session: int = 0
 var _chip_open: Dictionary = {}       # (0.2.1 — CD-2) 지금 연 칩 {node_id, param, role} — Tab 차례·다시 만든 뒤 닫을지
+var _chip_prev: SlotAddress = null    # (0.2.2 — D-103 ③) 칩을 열기 전 커서(null = 칩 고르기 중 아님) — 값 블록 없이 닫으면 여기로
+var _chip_armed: bool = false         # (0.2.2 — D-103 ③) 말풍선은 닫혔지만 칩이 대상(팔레트로 옮겨 간 동안 — 누름·Shift+Tab)
+var _chip_keep: bool = false          # (0.2.2) 다음 말풍선·이름 고르기 closed는 편집기가 직접 닫은 것(칩 사이 이동·팔레트로) — 대상을 건드리지 않음
+var _start_picked: bool = false       # (0.2.2 — Q-F2-5) 키보드 ↑↓로 🚩 시작 발판을 고름(블록 선택 없음 · 커서 = main 처음)
 var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리를 다시 만들기·스크롤 뒤 다시 잡는다
 var _step_badge: PanelContainer = null
 var _step_badge_icon: TextureRect = null
@@ -207,10 +218,12 @@ func _init() -> void:
 	popover.value_changed.connect(_on_popover_value)
 	popover.closed.connect(_on_popover_closed)
 	popover.chip_step.connect(_on_chip_step)
+	popover.remove_requested.connect(_on_chip_remove_requested)
 	add_child(popover)
 	picker = NamePicker.new()
 	picker.picked.connect(_on_picked)
 	picker.chip_step.connect(_on_chip_step)
+	picker.remove_requested.connect(_on_chip_remove_requested)
 	picker.closed.connect(_on_picker_closed)
 	add_child(picker)
 	resized.connect(_on_resized)
@@ -219,6 +232,7 @@ func _init() -> void:
 func _ready() -> void:
 	palette_view.focus_next = palette_view.get_path_to(program_area)
 	program_area.focus_previous = program_area.get_path_to(palette_view)
+	palette_view.focus_exited.connect(_on_palette_focus_exited)
 	_on_resized()
 
 
@@ -230,6 +244,9 @@ func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, 
 	if _program != null and _program.changed.is_connected(_on_program_changed):
 		_program.changed.disconnect(_on_program_changed)
 	_cancel_drag(false)
+	_chip_prev = null                                 # (0.2.2) 다른 프로그램 — 칩 고르기 없음
+	_start_picked = false
+	_chip_armed = false
 	_program = program
 	_registry = registry
 	_palette = palette
@@ -258,6 +275,7 @@ func set_locked(locked: bool) -> void:
 		_cancel_drag(true)
 		popover.close()
 		picker.close()
+		_end_chip(true)                               # (0.2.2 — D-103 ③) 실행 = 칩 고르기 끝(값 블록 없이 = 열기 전 자리)
 		_wrap_menu.visible = false
 		_more_menu.visible = false
 		_try.visible = false
@@ -459,6 +477,24 @@ func block_head(node_id: String) -> Control:
 
 func block_view(node_id: String) -> BlockView:
 	return _ctx.views.get(node_id, null) as BlockView if _ctx != null else null
+
+
+## (Core 0.2.2 — RB-01) 프로그램 영역 머리줄 도구(화면 Tab 사슬 — 프로그램 영역 다음): 기록하기 · ↶ · ↷ · 「변수 만들기」(있으면) · ⋯.
+## 보이는 것만 거르는 것은 화면 사슬(_usable). Enter·Space = 누름(ProgramAreaView._on_tool_input — ui_accept)
+func header_tools() -> Array[Control]:
+	var out: Array[Control] = []
+	for c: Control in [program_area.record_button, program_area.undo_button, program_area.redo_button,
+			program_area.variables_band.get_node_or_null(^"MakeVariable") as Control, program_area.more_button]:
+		if c != null:
+			out.append(c)
+	return out
+
+
+func _header_tool_has_focus(action: StringName) -> bool:
+	for c: Control in header_tools():
+		if c.has_focus() and c is BlockView.Part and StringName((c as BlockView.Part).payload) == action:
+			return true
+	return false
 
 
 ## 선택 도구 띠의 단추(remove · copy · wrap · unwrap)
@@ -688,7 +724,10 @@ func _rebuild() -> void:
 	_update_toolbar()
 	_sync_ghosts()                                    # (P5-E2) ↶·빼기로 사라진 유령 블록 → 그 유령이 다시 차례 후보
 	if popover.is_open() and _chip_part(popover.node_id, popover.param) == null:
+		_end_chip(false)                              # (0.2.2) 칩 자리에 식이 들어갔다 — 커서는 연산이 정한 자리(되돌리지 않음)
 		popover.close()                               # (0.2.1 — CD-2) 칩 자리에 식이 들어갔다(칩이 사라짐) — 그 말풍선은 끝
+	elif _chip_armed and not _chip_open.is_empty() and _chip_part(String(_chip_open["node_id"]), StringName(_chip_open["param"])) == null:
+		_end_chip(false)                              # (0.2.2) 팔레트로 옮겨 간 동안 그 칩이 사라짐(되돌리기 등) — 커서는 연산이 정한 자리
 	_cursor_dirty = 3
 	_badge_gap_view = null
 	_place_step_badge.call_deferred()                 # 다시 만든 머리 자리에(배치가 끝난 뒤)
@@ -708,6 +747,10 @@ func _refresh_history() -> void:
 func _apply_marks() -> void:
 	if _ctx == null:
 		return
+	var st: BlockView.Part = program_area.start_tile
+	if st != null and is_instance_valid(st) and st.selected != _start_picked:
+		st.selected = _start_picked                   # (0.2.2 — Q-F2-5) 키보드로 고른 시작 발판 = 블록 선택과 같은 흰 테두리
+		st.queue_redraw()
 	if _marks_ctx != _ctx or _marks_numbers != _show_numbers:
 		_apply_marks_all()
 		return
@@ -784,6 +827,7 @@ func _mark_list_of(id: String, dirty: Dictionary) -> void:
 
 
 func _on_program_changed(_change: ProgramChange) -> void:
+	_start_picked = false                             # (0.2.2 — Q-F2-5) 편집이 커서를 옮겼다 — 시작 발판 고름 끝
 	_rebuild()
 	program_changed.emit()
 
@@ -928,6 +972,8 @@ func _on_part_input(part: Control, event: InputEvent) -> void:
 
 func _on_press(p: BlockView.Part, at: Vector2) -> void:
 	_more_menu.visible = false
+	if _chip_armed and p.role != &"palette":
+		_end_chip(true)                               # (0.2.2 — D-103 ③) 프로그램 영역 다른 곳 누름 = 닫기(열기 전 자리로)
 	_press = {"part": p, "pos": at, "role": p.role, "draggable": p.role == &"palette" or p.role == &"head"}
 	if p.role == &"palette":
 		palette_view.grab_focus()
@@ -986,6 +1032,7 @@ func _set_cursor(parent_id: String, slot: StringName, index: int) -> void:
 
 ## 블록 선택(§5.7) — 문장이면 커서는 그 블록 **바로 뒤**(§5.2 삽입 커서)
 func _select(node_id: String) -> void:
+	_start_picked = false
 	_selected_id = node_id
 	_wrap_menu.visible = false
 	if not node_id.is_empty() and _program != null:
@@ -1011,6 +1058,9 @@ func _tap_add(item: PaletteItem, from: Control, params: Dictionary = {}) -> Stri
 	if not item.enabled:
 		_refuse(item.disabled_reason_key, _rect_of(from), StringName(item.disabled_reason_key.get_slice(".", 3)))
 		return ""
+	var expr_item: bool = _is_expression_item(item)
+	if _chip_prev != null and not expr_item:
+		_end_chip(true)                               # (0.2.2 — D-103 ③) 문장 블록 = 칩 고르기를 닫고 칩을 열기 전 자리에
 	if item.block_id == &"function_define":
 		var r: Result = _program.apply(EditOp.define_function(""))
 		if not r.ok:
@@ -1020,6 +1070,8 @@ func _tap_add(item: PaletteItem, from: Control, params: Dictionary = {}) -> Stri
 	if at == null:
 		_refuse("core.editor.tap.need_slot", _rect_of(from), &"")
 		return ""
+	if _chip_prev != null:
+		_end_chip(false)                              # (0.2.2) 값 블록이 칩 자리(또는 그 문장의 맞는 칸)에 — 커서는 연산이 정한 자리(ED-CUR4)
 	var from_rect: Rect2 = _rect_of(from)
 	var template: Dictionary = _template(item)
 	for k: Variant in params.keys():
@@ -1029,10 +1081,18 @@ func _tap_add(item: PaletteItem, from: Control, params: Dictionary = {}) -> Stri
 		_refuse_code(r2.error.code, from_rect)
 		return ""
 	_selected_id = ""
+	_start_picked = false
 	_apply_marks()
 	_update_toolbar()
 	_fly_in(String(r2.value), from_rect)
+	_reveal_node(String(r2.value))                    # (0.2.2 — RB-06) 넣은 블록이 넘김 칸 안에 보이게
 	return String(r2.value)
+
+
+## 팔레트 항목이 식 블록(값·계산·감지·논리 — 칩·◇ 칸에 들어감)인가
+func _is_expression_item(item: PaletteItem) -> bool:
+	var d: BlockDefinition = _registry.get_block(item.block_id) if _registry != null and item != null else null
+	return d != null and BlockView.is_expression_type(d.block_type)
 
 
 func _template(item: PaletteItem) -> Dictionary:
@@ -1068,6 +1128,8 @@ func _start_drag(at: Vector2) -> void:
 		_press = {}
 		_notice_locked(_rect_of(p))
 		return
+	if _chip_prev != null:
+		_end_chip(true)                               # (0.2.2 — D-103 ③) 끌기 = 놓는 자리가 정한다(칩 고르기는 끝 — 열기 전 자리로)
 	if from_palette:
 		item = p.payload as PaletteItem
 		if item == null:
@@ -1580,6 +1642,7 @@ func _make_more_menu() -> PanelContainer:
 	b.handler = _on_more_choice
 	b.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "trash.svg", 32.0))
 	b.add_child(BlockView.name_label("core.editor.menu.clear_all", UiTokens.INK, UiTokens.FONT_CAPTION + 2))
+	b.focus_exited.connect(func() -> void: _more_menu.visible = false)   # (0.2.2) 키보드 초점이 떠나면 메뉴도 닫힌다
 	pc.add_child(b)
 	return pc
 
@@ -1588,11 +1651,14 @@ func _open_more_menu() -> void:
 	if _more_menu.visible:
 		_more_menu.visible = false
 		return
+	var by_key: bool = program_area.more_button != null and program_area.more_button.has_focus()
 	_more_menu.visible = true
 	_more_menu.size = _more_menu.get_combined_minimum_size()
 	var at: Rect2 = _rect_of(program_area.more_button) if program_area.more_button != null else _rect_of(program_area)
 	_more_menu.position = Vector2(clampf(at.end.x - _more_menu.size.x, 0.0, maxf(0.0, size.x - _more_menu.size.x)),
 			clampf(at.end.y + 8.0, 0.0, maxf(0.0, size.y - _more_menu.size.y)))
+	if by_key:
+		(_more_menu.get_child(0) as Control).grab_focus()   # (0.2.2 — RB-01) 키보드로 열면 「모두 지우기」에 초점(Enter = 누름 · Esc = 닫기)
 
 
 ## ⋯ 메뉴(시험·진단) — 항목 「모두 지우기」 = 이름 ClearAll
@@ -1601,6 +1667,12 @@ func more_menu() -> Control:
 
 
 func _on_more_choice(part: Control, event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):          # (0.2.2 — RB-01) Esc = 메뉴 닫고 ⋯로
+		part.accept_event()
+		_more_menu.visible = false
+		if program_area.more_button != null:
+			program_area.more_button.grab_focus()
+		return
 	var go: bool = event.is_action_pressed(&"ui_accept")
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
 			and not (event as InputEventMouseButton).pressed:
@@ -1631,6 +1703,11 @@ func _open_for_part(p: BlockView.Part) -> void:
 	if owner_node != null and owner_node.locked:
 		_refuse("core.editor.drop.locked", _rect_of(p), &"locked")   # 잠긴 블록은 입력도 못 바꾼다(ED-R3)
 		return
+	if _chip_prev == null and _program != null:
+		_chip_prev = _program.get_cursor()                        # (0.2.2 — D-103 ③) 칩 고르기 시작 — 값 블록 없이 닫으면 여기로(칩 사이 이동은 그대로 둔다)
+	_chip_armed = false
+	var anchor: Rect2 = _rect_of(p)
+	anchor.position -= _reveal_chip(p)                            # (0.2.2 — RB-06) 고른 칩이 넘김 칸 안에 보이게 — 말풍선은 넘긴 뒤 자리에
 	if p.role == &"chip":
 		var info: Dictionary = p.payload
 		_popover_session += 1
@@ -1638,11 +1715,62 @@ func _open_for_part(p: BlockView.Part) -> void:
 		var at: SlotAddress = _chip_slot(p)                       # (0.2.1 — CD-2) 칩 = 탭 삽입 대상(ED-CUR3 — 커서가 그 자리)
 		if at != null:
 			_set_cursor(at.parent_id, at.slot, -1)               # 선택은 그대로(도구 띠·키보드 ↑↓ — 커서만 칩으로)
-		popover.open(_rect_of(p), Rect2(Vector2.ZERO, size), p.node_id, p.param, int(info["value"]), int(info["min"]),
+		else:
+			_restore_chip_prev()                                  # 식을 받지 않는 칩 = 삽입 대상 아님(커서 = 열기 전 자리)
+		popover.open(anchor, Rect2(Vector2.ZERO, size), p.node_id, p.param, int(info["value"]), int(info["min"]),
 				int(info["max"]), CHIP_HINT_KEY if at != null and _value_block_fits(at) else "", _rect_of(palette_view))
 	elif p.role == &"name_chip":
 		_chip_open = {"node_id": p.node_id, "param": p.param, "role": p.role}
-		_open_picker(p)
+		_restore_chip_prev()                                      # 이름 칩 = 삽입 대상 아님(커서 = 열기 전 자리)
+		_open_picker(p, anchor)
+
+
+# ---- (Core 0.2.2 — Queen D-103 ③) 칩 삽입 대상의 수명 ----
+
+## 커서를 칩을 열기 전 자리로(고르기는 계속 — 이름 칩·식을 받지 않는 칩으로 옮겨 갔을 때)
+func _restore_chip_prev() -> void:
+	if _chip_prev != null and _program != null:
+		_program.set_cursor(_chip_prev)
+		_cursor_dirty = 1
+
+
+## 칩 고르기를 끝낸다. revert = 커서를 칩을 열기 전 자리로(값 블록을 넣지 않고 닫음). 넣었으면 false(연산이 정한 자리 그대로)
+func _end_chip(revert: bool) -> void:
+	if _chip_prev == null:
+		_chip_armed = false
+		return
+	var prev: SlotAddress = _chip_prev
+	_chip_prev = null
+	_chip_armed = false
+	if not popover.is_open() and not picker.is_open():
+		_chip_open = {}
+	if revert and _program != null:
+		_program.set_cursor(prev)
+		_cursor_dirty = 1
+
+
+## 칩 고르기 중인가(말풍선이 열렸거나 팔레트로 옮겨 간 동안 — 시험·진단)
+func is_chip_target_alive() -> bool:
+	return _chip_prev != null
+
+
+## 말풍선 없이 칩이 대상인가(팔레트로 옮겨 간 동안 — 시험·진단)
+func is_chip_armed() -> bool:
+	return _chip_armed
+
+
+func _on_palette_focus_exited() -> void:
+	if _chip_armed:
+		_check_palette_left.call_deferred()           # 타일 누름도 잠깐 초점을 타일로 옮긴다(FOCUS_CLICK) — 이 사건이 끝난 뒤 판단
+
+
+## 팔레트를 떠났나(초점이 팔레트·그 안 조각 밖 — Tab 등) = 닫기 — 칩을 열기 전 자리로
+func _check_palette_left() -> void:
+	if not _chip_armed or not is_inside_tree():
+		return
+	var f: Control = get_viewport().gui_get_focus_owner()
+	if f == null or not (f == palette_view or palette_view.is_ancestor_of(f)):
+		_end_chip(true)
 
 
 ## (0.2.1 — CD-2) 숫자 칩의 탭 삽입 자리: 블록 입력 칩 = 그 노드의 `input:<이름>` · 미리 채운 value_number 칩 = 그 value_number가 놓인 식 자리
@@ -1686,6 +1814,24 @@ func _value_block_fits(at: SlotAddress) -> bool:
 	return false
 
 
+## (Core 0.2.2 — RB-06 이전 Phase 결함) 고른 칩이 프로그램 영역 넘김 칸 안에 보이게(세로·가로 — 긴 프로그램에서 칩이 화면 밖·가로 넘김 뒤에 있었다)
+func _reveal_chip(p: Control) -> Vector2:
+	if p != null and is_instance_valid(p) and p.is_inside_tree() and program_area.get_scroll().is_ancestor_of(p):
+		return program_area.reveal(p, _reduce_motion)
+	return Vector2.ZERO
+
+
+func _reveal_control(c: Control) -> void:
+	program_area.reveal(c, _reduce_motion)
+
+
+## 넣은 블록(문장이면 머리, 식이면 그 알약 머리)이 보이게 — 다시 만든 뒤라 배치가 끝난 다음 틀에
+func _reveal_node(node_id: String) -> void:
+	var v: BlockView = block_view(node_id)
+	if v != null and v.head != null:
+		program_area.reveal_later(v.head, _reduce_motion)
+
+
 ## 지금 프로그램 영역의 숫자 칩(node_id·입력 이름 — 없으면 null)
 func _chip_part(node_id: String, param: StringName) -> BlockView.Part:
 	if _ctx == null:
@@ -1702,6 +1848,9 @@ func _chip_part(node_id: String, param: StringName) -> BlockView.Part:
 func _on_chip_step(dir: int) -> void:
 	if _chip_open.is_empty() or _program == null:
 		return
+	if dir < 0:
+		_chip_to_palette()                            # (0.2.2 — D-103 ③) Shift+Tab = 팔레트로(칩 대상 그대로 — 값 블록 Enter = 칩 자리)
+		return
 	var stmt: String = _statement_id_of(String(_chip_open["node_id"]))
 	var ring: Array[BlockView.Part] = _chip_ring(stmt)
 	if ring.size() <= 1:
@@ -1713,11 +1862,33 @@ func _on_chip_step(dir: int) -> void:
 			i = k
 			break
 	var next: BlockView.Part = ring[posmod(i + dir, ring.size()) if i >= 0 else 0]
-	popover.close()
-	picker.close()
-	if next.is_inside_tree():
-		program_area.ensure_visible(next, _reduce_motion)
+	_close_bubbles_keeping_target()
 	_open_for_part(next)
+
+
+## 말풍선·이름 고르기를 닫되 칩 고르기는 그대로(칩 사이 이동·팔레트로 — closed 받는 쪽이 대상을 건드리지 않음)
+func _close_bubbles_keeping_target() -> void:
+	if popover.is_open():
+		_chip_keep = true
+		popover.close()
+	if picker.is_open():
+		_chip_keep = true
+		picker.close()
+	_chip_keep = false
+
+
+## (0.2.2 — D-103 ③) 말풍선 → 팔레트(키보드 Shift+Tab): 숫자 칩(식 자리)이면 그 칩이 대상인 채로 팔레트에 초점(말풍선은 닫음 — 칩은 노란 점선·
+## 꼬리표로 남는다), 이름 칩이면 대상이 아니라 칩 고르기를 닫고(열기 전 자리) 팔레트로
+func _chip_to_palette() -> void:
+	var p: BlockView.Part = _chip_part(String(_chip_open["node_id"]), StringName(_chip_open["param"])) \
+			if StringName(_chip_open.get("role", &"")) == &"chip" else null
+	var target: bool = p != null and _chip_slot(p) != null
+	_close_bubbles_keeping_target()
+	if target:
+		_chip_armed = true
+	else:
+		_end_chip(true)
+	palette_view.grab_focus()
 
 
 ## 문장 블록의 칩 차례(그려진 머리 줄 차례 — 숫자 칩·이름 칩, 식 칸 안 식 블록의 칩까지 · 몸통 안 문장은 뺀다)
@@ -1755,6 +1926,46 @@ func _statement_id_of(node_id: String) -> String:
 	return ""
 
 
+## (Core 0.2.2 — RB-02 이전 Phase 결함) 말풍선·이름 고르기 안 Delete·Backspace = 그 칩이 붙은 **알약**(식 블록 — 칩 자리·◇ 칸에 든 값·계산·감지·논리)을
+## 뺀다: 이름 칩 = 그 블록(변수 알약) · 숫자 칩 = 그 숫자를 담은 가장 가까운 알약(계산 안 숫자 → 그 계산). 칩 자리는 숫자(블록 기본값)로, ◇ 칸은 빈칸으로
+## 돌아온다(빼기 = 선택 Delete와 같은 remove_node — 되돌리기 1칸). 문장에 바로 붙은 칩(숫자·이름)이면 아무 일 없음. 커서 = 칩을 열기 전 자리
+func _on_chip_remove_requested() -> void:
+	if _chip_open.is_empty() or _program == null:
+		return
+	if _locked:
+		_notice_locked(_rect_of(program_area))
+		return
+	var pill: String = _pill_of(String(_chip_open["node_id"]))
+	if pill.is_empty():
+		return
+	var v: BlockView = block_view(pill)
+	var where: Rect2 = _rect_of(v) if v != null else _rect_of(program_area)
+	_close_bubbles_keeping_target()
+	_chip_open = {}
+	_end_chip(true)
+	var before: int = block_count()
+	var r: Result = _remove(pill)
+	if not r.ok:
+		_refuse_code(r.error.code, where)
+	else:
+		_after_remove(before, where)
+	program_area.grab_focus()
+
+
+## node_id부터 위로: 식 자리에 놓인(목록 밖) 블록 중 숫자 블록(value_number — 칩 자체)이 아닌 첫 것. 문장에 닿으면 ""
+func _pill_of(node_id: String) -> String:
+	var id: String = node_id
+	while not id.is_empty():
+		var a: SlotAddress = _program.address_of(id)
+		if a == null or a.index >= 0 or a.parent_id.is_empty():
+			return ""                                  # 문장(목록 안)·루트 — 알약이 아니다
+		var n: ProgramNode = _program.find_node(id)
+		if n != null and n.block_id != &"value_number":
+			return id
+		id = a.parent_id
+	return ""
+
+
 func _wheel_chip(p: BlockView.Part, delta: int) -> void:
 	if _locked or _program == null:
 		return
@@ -1776,16 +1987,27 @@ func _on_popover_value(value: int) -> void:
 
 
 func _on_popover_closed() -> void:
+	if _chip_keep:
+		return                                        # (0.2.2) 편집기가 칩 사이·팔레트로 옮기며 닫음 — 대상은 그쪽이 정한다
+	if popover.last_close_reason == ParamPopover.CLOSE_PASS and _chip_prev != null:
+		_chip_armed = true                            # (0.2.2 — D-103 ③) 팔레트 누름 = 닫기가 아니다 — 그 누름(타일)이 칩 자리에 넣는다
+		return
 	_chip_open = {}
+	_end_chip(true)                                   # (0.2.2 — D-103 ③) 값 블록 없이 닫음(Esc·Enter·바깥) = 칩을 열기 전 자리로
 	program_area.grab_focus()
 
 
 func _on_picker_closed() -> void:
+	if _chip_keep:
+		return
 	if StringName(_chip_open.get("role", &"")) == &"name_chip":
 		_chip_open = {}
+	_end_chip(true)
+	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:
+		program_area.grab_focus()                     # (0.2.2) Esc·바깥으로 닫아도 키보드 초점이 프로그램 영역에 남게(전에는 초점 없음 — 다음 Esc가 일시정지로)
 
 
-func _open_picker(p: BlockView.Part) -> void:
+func _open_picker(p: BlockView.Part, anchor: Rect2) -> void:
 	var options: Array[Dictionary] = []
 	var title: String = ""
 	var kind: StringName = &""
@@ -1809,7 +2031,7 @@ func _open_picker(p: BlockView.Part) -> void:
 	if options.is_empty():
 		return
 	picker.set_meta(&"target", {"kind": kind, "node_id": p.node_id, "param": p.param})
-	picker.open(_rect_of(p), Rect2(Vector2.ZERO, size), kind, title, options, String(p.payload))
+	picker.open(anchor, Rect2(Vector2.ZERO, size), kind, title, options, String(p.payload))
 
 
 func _on_variable_pressed(variable_id: String, chip: Control) -> void:
@@ -1845,6 +2067,7 @@ func _on_picked(value: String) -> void:
 func _on_header_action(action: StringName) -> void:
 	if _program == null:
 		return
+	_end_chip(true)                                   # (0.2.2 — D-103 ③) 머리줄 도구 = 프로그램 영역 다른 곳 — 칩 고르기 끝
 	match action:
 		&"undo", &"redo":
 			if _locked:
@@ -1874,9 +2097,17 @@ func _on_header_action(action: StringName) -> void:
 				if not used.has(k):
 					label = k
 					break
+			var had_focus: bool = _header_tool_has_focus(&"make_variable")
 			var r: Result = _program.apply(EditOp.declare_variable(label, 0))
 			if not r.ok:
 				_refuse_code(r.error.code, _rect_of(program_area.variables_band))
+			elif had_focus:
+				# (0.2.2 — RB-01) 키보드로 눌렀으면 초점을 잃지 않게: 띠를 다시 만들었다 — 새 「변수 만들기」(남은 자리가 있으면), 없으면 프로그램 영역
+				var mk: Control = program_area.variables_band.get_node_or_null(^"MakeVariable") as Control
+				if mk != null:
+					mk.grab_focus()
+				else:
+					program_area.grab_focus()
 
 
 func _flash_changed() -> void:
@@ -1894,6 +2125,10 @@ func _flash_changed() -> void:
 # =====================================================================================================================
 
 func _input(event: InputEvent) -> void:
+	if _chip_armed and event is InputEventMouseButton and (event as InputEventMouseButton).pressed and is_visible_in_tree():
+		# (0.2.2 — D-103 ③) 칩이 대상인 채 팔레트로 옮겨 간 동안 팔레트 밖 누름(머리줄 도구·변수 띠·제어 바·보드 …) = 닫기 — 열기 전 자리로
+		if not palette_view.get_global_rect().has_point((event as InputEventMouseButton).global_position):
+			_end_chip(true)
 	if not (event is InputEventMouseMotion) or _locked or not _drag.is_empty() or _program == null or not is_visible_in_tree():
 		return
 	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * (event as InputEventMouseMotion).global_position
@@ -2132,8 +2367,9 @@ func _handle_key(k: InputEventKey) -> bool:
 			_open_first_chip()
 			return true
 		KEY_ESCAPE:
-			if not _selected_id.is_empty():
+			if not _selected_id.is_empty() or _start_picked:
 				_select("")
+				_apply_marks()
 				return true
 	return false
 
@@ -2157,15 +2393,34 @@ func _collect_statements(n: ProgramNode, out: PackedStringArray) -> void:
 			_collect_statements(c, out)
 
 
+## ↑↓ 정지점 = [🚩 시작 발판] + 문서 순서의 문장 블록. (Core 0.2.2 — Q-F2-5 important) 시작 발판을 고르면 블록 선택 없이 커서 = main 처음(빈 main ·
+## 첫 블록 앞) — 전에는 키보드로 main 처음에 닿을 길이 없어, 함수를 먼저 만들고 그 몸통을 쌓으면(커서가 함수 몸통) 빈 main으로 돌아갈 수 없었다(막다른 곳).
+## 빈 몸통(반복·만약·함수)은 그 블록을 고르고 →(그대로)
 func _select_step(dir: int) -> void:
 	var order: PackedStringArray = _statement_order()
-	if order.is_empty():
+	var i: int = 0 if _start_picked else (order.find(_selected_id) + 1 if not _selected_id.is_empty() and order.has(_selected_id) else -1)
+	i = (mini(1, order.size()) if dir > 0 else order.size()) if i < 0 else clampi(i + dir, 0, order.size())
+	if i == 0:
+		_select_start()
 		return
-	var i: int = order.find(_selected_id)
-	i = (0 if dir > 0 else order.size() - 1) if i < 0 else clampi(i + dir, 0, order.size() - 1)
-	_select(order[i])
-	if _ctx != null and _ctx.views.has(order[i]):
-		program_area.ensure_visible((_ctx.views[order[i]] as BlockView).head, _reduce_motion)
+	_select(order[i - 1])
+	if _ctx != null and _ctx.views.has(order[i - 1]):
+		program_area.ensure_visible((_ctx.views[order[i - 1]] as BlockView).head, _reduce_motion)
+
+
+## (0.2.2 — Q-F2-5) 키보드로 🚩 시작 발판 고르기 = 마우스로 시작 발판 누름과 같음(커서 = main 처음) + 고른 모습(흰 테두리)
+func _select_start() -> void:
+	_select("")
+	_set_cursor("", &"main", 0)
+	_start_picked = true
+	_apply_marks()
+	if program_area.start_tile != null:
+		program_area.ensure_visible(program_area.start_tile, _reduce_motion)
+
+
+## 키보드로 시작 발판을 골랐나(시험·진단)
+func is_start_picked() -> bool:
+	return _start_picked
 
 
 ## → = ㄷ자 몸통 안으로(커서 = 첫 몸통 처음, 안에 블록이 있으면 그 첫 블록 선택)
@@ -2222,21 +2477,40 @@ func _move_selected(dir: int) -> void:
 		_select(_selected_id)
 
 
+## Enter(프로그램 영역): 선택 블록의 칩 차례(머리 줄 — 칩 자리·◇ 칸에 든 알약의 칩까지, _chip_ring) 첫 칩을 연다. (Core 0.2.2 — RB-02 이전 Phase 결함)
+## 전에는 그 블록에 **바로** 붙은 칩만 찾아, 칩 자리에 변수 알약이 들어간 문장(앞으로 가기 칸 수 = 변수)에서 Enter가 아무것도 열지 않았다 — 알약을
+## 키보드로 빼거나 바꿀 길이 없었다. 칩이 하나도 없고 ◇ 칸에 알약만 있으면(만약 ◇ = 감지) 그 알약을 고른다(Delete = 빼기 · ← = 문장으로)
 func _open_first_chip() -> void:
 	if _selected_id.is_empty() or _ctx == null:
 		return
-	for p: Variant in _ctx.parts:
-		var part: BlockView.Part = p as BlockView.Part
-		if is_instance_valid(part) and part.node_id == _selected_id and (part.role == &"chip" or part.role == &"name_chip"):
-			_open_for_part(part)
-			return
-	var v: BlockView = block_view(_selected_id)
-	if v == null:
+	var ring: Array[BlockView.Part] = _chip_ring(_selected_id)
+	if not ring.is_empty():
+		_open_for_part(ring[0])
 		return
+	var pill: String = _first_pill(_selected_id)
+	if not pill.is_empty():
+		_selected_id = pill
+		_wrap_menu.visible = false
+		_apply_marks()
+		_update_toolbar()
+		var pv: BlockView = block_view(pill)
+		if pv != null:
+			_reveal_control(pv.head)
+
+
+## 그 블록 머리 줄의 첫 식 칸(칩 자리·◇)에 든 알약 node_id(없으면 "")
+func _first_pill(node_id: String) -> String:
+	var v: BlockView = block_view(node_id)
+	if v == null or v.head == null:
+		return ""
 	for c: Node in v.head.get_children():
-		if c is BlockView.Part and ((c as BlockView.Part).role == &"chip" or (c as BlockView.Part).role == &"name_chip"):
-			_open_for_part(c as BlockView.Part)
-			return
+		var part: BlockView.Part = c as BlockView.Part
+		if part == null or part.role != &"socket":
+			continue
+		for k: Node in part.get_children():
+			if k is BlockView and (k as BlockView).head != null:
+				return (k as BlockView).head.node_id
+	return ""
 
 
 # =====================================================================================================================
