@@ -1,4 +1,4 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.15, Phase 5 단계 6 — G-1 두 점·first-parent)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.16, Phase 5 단계 4 — 부팅 측정 지점 현황)
 
 | 항목 | 내용 |
 |---|---|
@@ -1550,6 +1550,7 @@ MODULE_VALIDATOR RESULT: FAIL modules=3 loaded=2 quarantined=1 disabled=0 errors
 - 실측 단가(E-9·E-10, M4): `JSON.parse` 약 **7.7 µs/KB**(443 KB 3.4 ms), `ResourceLoader.exists` 4.7 µs, `get_dependencies` 51 µs, 디렉터리 나열 230 µs. 어휘 검사(디버그 빌드·external만)는 구조형 파일에서 parse의 5.4배.
 - 추정(4개 월드, 콘텐츠 0.8~1.8 MB, 릴리스 빌드): 파싱 6~14 ms + 스키마 변환(GDScript `from_dict`, 미측정 — parse의 2~4배로 가정) + 존재 확인 수백 회(≈ 1~2 ms) → **M4 50 ms 이하, 저사양 250 ms 이하**(추정, 저사양 3~5배 가정). 예산 제안: "모듈 발견~등록 ≤ 300 ms(기준 저사양 PC)" — PERFORMANCE_PLAN(B5)이 확정하고 Phase 1·4에 측정.
 - 측정 지점: BokoLog `perf` 범주 `module.discover_ms`(전체), `module.validate_ms`(모듈별), `module.lexical_ms`, `module.register_ms`.
+  - **현황(v0.7.16 · Queen D-106)**: 이 네 지점은 **아직 제품 계측이 아니다**(Core 0.2.2 — `core/`·`presentation/`에 이 이름의 로그 0줄. `ModuleService.discover_all()`은 개수만 "modules discovered"로 남긴다). P5 값(냉 59.5 ms 4모듈 · 63.8 ms 5모듈, M4 — `docs/release/perf/2026-12-12_M4-DEV_P5_worlds.md`)은 벤치가 제품 조립을 두 번째로 재현해 잰 값이다. `discover_all()` 끝(또는 `App.boot`)에 `module.discover_ms` 한 줄을 넣는 것은 **Phase 6 Core 후보**(P5-M 제안 — 릴리스 빌드 로그에서 바로 읽기).
 
 ### 11.2 월드 진입 — 그 월드의 자산만
 
@@ -2122,6 +2123,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-12-12 | 0.7.13 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md` — **검증 코드 이름·개수 157·런타임 코드 5·케이스 수 164 불변**): §3.4 "P5 새 선택 필드" 표에 `presentation.fog_reveal`(`STAGE_WRONG_TYPE` · `REF_UNKNOWN_ID`) · `presentation` 모르는 키 경고(`STAGE_UNKNOWN_FIELD` — DATA_MODEL R-5와 코드를 맞춤) · `REF_UNKNOWN_ID` 설명 보충 · §2.2 표 W2·W3 `learning_categories`를 모듈 데이터와 맞춤(P5-C2·C3 요청). 데이터 결함(잠긴 함수 정의 + `max_functions` 기본 0 · 미리 만든 변수 선언 누락)은 기존 `STAGE_PROGRAM_INVALID`(부팅 G7 = 첫 해답 · FULL F3 = 모든 해답)로 잡힘을 시험으로 보임(Q-C4-1 — 보강 불필요). JSON Schema 사본 다시 냄(MT-165) | P5-I0 |
 | 2026-12-12 | 0.7.14 | **Core PATCH 0.2.2 — 심볼릭 링크 런타임 관문**(Queen D-103 ④ — 반영 P5-F2, 근거 R-α RA-08 · 메모 `docs/phase-reports/PHASE5_NOTES_F2.md` 7번 — **검증 코드 이름·개수 157·런타임 코드 5 불변**): §2.1 어디에 있든 오류인 파일에 심볼릭 링크(`SECURITY_FORBIDDEN_FILE_TYPE` · `details.what = symlink`) + 까닭 · §3.4.2 표 행 · 출처 계약 `ModuleSourcePort.list_links` | P5-F2 |
 | 2026-12-12 | 0.7.15 | **G-1 두 점 · first-parent**(Queen D-105 — 반영 Queen, 근거 R-α RA-04 · P5-I2 정본 요청 `docs/phase-reports/PHASE5_NOTES_I2.md` 5절 — **검증 코드 이름·개수 157·런타임 코드 5·케이스 수 164 불변**): 10.3절 G-1 = 세 점 `M^1...M^2`에 더해 두 점 `M^1..M`(병합 커밋 안 편집) · `--list` first-parent(선언 안 된 `modules/` 커밋 = FAIL, `undeclared=`) · 콘텐츠 가지 자체 CU1 FAIL = 뜻대로(임시 병합으로 G-1′, Q-I2-1) · G-1′도 두 점 · 12.3절 MT-171 새 사례 8(같은 ID) | Queen |
+| 2026-12-13 | 0.7.16 | **부팅 측정 지점 현황**(Queen D-106 — 근거 P5-M `docs/phase-reports/PHASE5_NOTES_M.md` 8절 5번, **검증 코드·런타임 코드·케이스 수 불변**): 11.1절 측정 지점 네 개가 아직 제품 로그가 아님을 적고, P5 값은 벤치 재현임 · 제품 계측 한 줄 = Phase 6 Core 후보 | Queen |
 
 ---
 

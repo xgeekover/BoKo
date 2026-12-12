@@ -1,4 +1,4 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.5, Phase 5 단계 1.5 — 안개 셰이더 예외)
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.6, Phase 5 단계 4 — P5 측정 기록)
 
 | 항목 | 내용 |
 |---|---|
@@ -484,7 +484,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | BENCH-00 | `empty_baseline` | 빈 3D 장면 + PerfSampler만 | 창 모드 | 33 s · 90 s | 계측 비용 기준선 |
 | BENCH-01 | `worst_puzzle` | 퍼즐 화면 최악: **16×16 보드**(스키마 상한, F-7), 높이 0~9 섞음, **엔티티 128개**(BRIEF §5 메커닉 전부 — 컨베이어 연쇄·`timed_platform` 포함), 프로그램 영역에 **300노드** 프로그램 표시, `repeat_forever` 실행을 **3배속**으로 돌리는 중, 21:9가 아니면 기기 기본 해상도 전체 화면 | 창 모드 | 워밍업 3 s + 30 s · 120 s | PT-04, 예산 SC-PUZZLE, ADR-0020 A/B 비교 |
 | BENCH-02 | `worst_hub` | 4개 허브 중 가장 큰 섬 + 소품 25 % 더 많게 만든 견본, NPC 전원, 보코가 정해진 경로를 달리기·점프로 한 바퀴(결정적 대본), 카메라 고정 경로, 바람 깃발 등 연출 켬. **v0.5 P2 실제 장면** = `tests/performance/bench/bench_hub.tscn`(조립된 시험 허브 — 보코·NPC 2 절차 리그·P2-A 소품·카메라, 섬 한 바퀴 달리기 + 2.5 s마다 점프 대본, 제품 InputMap 액션, `--scene=`, 결과 `settings.content = "scene:…"`, P2-D) | 창 모드 | 3 s + 30 s · 120 s | PT-04, 예산 SC-HUB |
-| BENCH-03 | `world_map_full` | 월드맵에 섬 8개(4 + 견본 4) — 자리 자동 배치까지(MODULE_SYSTEM §10.2 전제), 썸네일 모두 로드 | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MAP |
+| BENCH-03 | `world_map_full` | 월드맵에 섬 8개(4 + 견본 4) — 자리 자동 배치까지(MODULE_SYSTEM §10.2 전제), 카드 썸네일 자원 모두 로드(v0.5.6 — 제품 월드맵 0.2.x는 썸네일을 그리지 않고 `WorldCard.thumbnail_ref`만 푼다 · 섬 = 절차 메시. 그래서 벤치가 자원을 로드해 쥔다 — 제품이 그리게 되면 그 장면으로 잰다, Queen D-106) | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MAP |
 | BENCH-04 | `menu` | 메인 메뉴(3D 배경 섬) | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MENU |
 | BENCH-05 | `transition_cycle` | 대본 한 바퀴: 메인 메뉴 → 월드맵 → 월드 k 허브 → 미션 수락 → 스테이지(기준 해답을 3배속으로 실제 표현과 함께 실행) → 보상 → 허브 → 월드맵 → 다음 월드 … 4개 월드. 전환마다 표식·검사점(월드맵 idle 상태) | 창 모드(벤치 빌드) | 1바퀴 약 3~5분(추정) · 바퀴당 600 s | PT-01·02·03 |
 | BENCH-06 | `soak` | BENCH-05를 정해진 시간 동안 반복 + 퍼즐에서 Run/Stop/Reset 50회 묶음, 언어 전환, 일시정지 메뉴 열고 닫기, 저장(전용 프로필) | 창 모드(벤치 빌드) | 2 h(§8 PT-05) · 2 h + 10 min | PT-05 |
@@ -566,7 +566,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 절차 | BENCH-05 대본에서 월드마다(4개 + Phase 5부터 리허설 `sky_garden`) ① 부팅 뒤 처음 진입(`world_enter_ms` 세션 첫) ② 퍼즐에서 돌아온 재진입(`stage_exit_ms`) ③ 다른 월드에서 넘어온 진입. 각 5회(실행마다 새 프로세스). 진입 전후 검사점에서 `static_mem_mib`·`rss_mib`·`resource_count`, ResourceManager 범위 내용, 이전 월드 전용 경로들의 `ResourceLoader.has_cached()`(B5-E6), Core 범위 리소스 로드 횟수 계측(ResourceManager 카운터) |
 | 통과 기준 | **(정확)** 이전 월드 전용 경로 `has_cached` = false 전부 · Core 범위 재로드 0 · 진입 실패 0 / **(예산)** `world_enter_ms` 중앙값 ≤ 3 s (RD-LOW, 추정 — §5.8) · 월드별 메모리 측정표 작성(PERF-018) |
 | 자동화 | 자동(대본 + 판정 스크립트). 기기 위 실행은 사람이 런처를 한 번 시작 |
-| 결과 | 월드 × (첫·재·교차 진입) 표: 중앙값(최소–최대), 전후 메모리, 정확 검사 결과 |
+| 결과 | 월드 × (첫·재·교차 진입) 표: 중앙값(최소–최대), 전후 메모리, 정확 검사 결과 — **정확 검사는 검사한 경로 수를 함께 적는다**(v0.5.6 · Queen D-106: P5에서 월드 범위 `world:<id>` 경로가 허브 씬 1개뿐이라 "이전 월드 경로 `has_cached` 전부 false"가 전환마다 1경로 검사였다 — 0/1 × 60) |
 
 ### PT-02 스테이지 전환 (REQ-TEST-020)
 
@@ -677,7 +677,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | P2 | **게이트 REQ-PROC-124 「성능 측정 완료」**: 기본 환경 씬(시험 허브) BENCH-02 축약판(시험 허브로) FPS·메모리 측정 기록 — §10.2 형식. 품질 설정 동작 확인(U-PP-07), draw call 정의 확인(U-PP-05), 정적 검사 PB-T01~T06 시작(PERF-002~004, PLAT-008), **개발용 성능 오버레이의 CPU·GPU 행 + PB-T08·T09 + 첫 CPU/GPU 사용량 표 + GPU 타이머 지원 여부 실측(F4-E1 후속 — 그 OS 기기가 있으면 Windows·Linux도)**(PERF-009, §1.3) | REQ-PROC-124(보고형 — TEST_PLAN §6.4, PRD CHG-15): 기록이 빠짐없이 있으면 통과(게이트는 "측정 완료" — 달성 여부 아님). M4만 있으면 M4 기록으로 통과하되 "기준 기기 측정 없음"을 보고서에 명시. TEST_PLAN (P2 목표) REQ-PERF-009 행 | M4 필수, RD-LOW 있으면 함께 |
 | P3 | BENCH-01(퍼즐 최악), **PT-AB 퍼즐 3D 배치 A/B 비교(BENCH-09 — SubViewport vs 전체 화면, 프레임 시간·VRAM·조명 확인, RD-LOW에서 A가 10 % 이상 불리하면 ADR-0020 재검토, D-037 — §5.10 SV-1 상한·SV-2 갱신 빈도를 켠 채로, 4K·배율 1.5 행 포함)**, BENCH-07 VM 마이크로 벤치 → `frame_step_budget` 근거 | ADR-0020 후속, U-CE-06, **P3 보고 필수 PT-AB**(보고형 4값 — TEST_PLAN §6.2 P3 행, PRD CHG-16) | M4 + (가능하면 RD-LOW) |
 | P4 | W1로 BENCH-05 축약(월드 1개) — `world_enter_ms`·`stage_enter_ms` 첫 값, 예산 대조(경고) | (P4 게이트에 성능 항목 없음 — 기록) | M4 |
-| P5 | 4개 월드 부팅 `module_discover_ms` ≤ 300 ms 확인(예산), BENCH-03 월드맵, 리허설 모듈 추가 전후 부팅 시간 비교 | MODULE_SYSTEM §11.1 예산 | M4 (+RD-LOW) |
+| P5 | 4개 월드 부팅 `module_discover_ms` ≤ 300 ms 확인(예산), BENCH-03 월드맵, 리허설 모듈 추가 전후 부팅 시간 비교 — **기록 [`docs/release/perf/2026-12-12_M4-DEV_P5_worlds.md`](../release/perf/2026-12-12_M4-DEV_P5_worlds.md)**(v0.5.6 · Queen D-106 — M4 참고, 기준 기기 아님 · 66번 MC-1·MC-2 모두 맞음): `module_discover_ms` 냉 59.5 ms(4모듈) · 63.8 ms(5모듈) — 예산의 20 %(제품은 이 값을 로그로 내지 않아 벤치가 제품 조립을 재현해 잼 — 제품 계측 한 줄은 Phase 6 Core 후보, MODULE_SYSTEM §11.1) · BENCH-05 PT-01·PT-02 네 월드 + `sky_garden` 예산 넘음 0 · BENCH-03 섬 8개 Compact 4개/쪽 · Regular 6개/쪽, 2쪽 — **창 3회(브리프)라 PT-04 반복 수 5에 모자람 → "판정 무효(반복 수 미달)"로 기록, P7 PT-04 전체 측정에서 5회** | MODULE_SYSTEM §11.1 예산 | M4 (+RD-LOW) |
 | P6 | 다듬기(사운드·효과·튜토리얼) 뒤 BENCH-01~04 회귀 비교(P3·P4 값 대비 10 % 넘게 나빠지면 조사) | — | M4 |
 | P7 | **전체 프로파일링**: 기준 기기마다 PT-01~06 전부(PT-06 = CPU/GPU 사용량 프로파일·병목 목록 — PERF-017), BENCH-08 냉·온, 에디터 프로파일러로 대표 장면별 병목 목록(PERF-017), 월드별 메모리표(PERF-018), 로딩 개선 전후 비교(PERF-019), 해상도 매트릭스(§9), RD-FLOOR 구동 확인(PLAT-007), 예산 확정(경고 → 실패) | **게이트 REQ-PROC-171~174** | RD-LOW, RD-NORMAL, (RD-FLOOR), M4 |
 | P8 | 플랫폼별 **릴리스 빌드**로 BENCH-08 부팅·RSS 스모크(벤치 빌드와 5 % 이내인지), 각 OS에서 PT-04 축약(BENCH-02 10 s) | PROC-182·183 보조 | 각 OS 기기(없으면 판정 불가) |
@@ -795,6 +795,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-12-08 | 0.5.3 | **Queen D-066**(Phase 3 단계 6b — 측정·정본 마무리, 반영 P3-K(Queen 배정), 항목별 처리 `docs/phase-reports/PHASE3_NOTES_K.md`): §0.2 F-4·§5.7 "현재 기본"·"무한 반복 감지 비용" 행에 **M1 고친 뒤 실측**(같은 벤치 명령 — 최악 보드 명령 없는 반복 548 → 22.6 µs/단계·109.6 → 1.42 ms/프레임, 열쇠 1,562 → 0.95 µs, 명령 있는 반복은 그대로 2.26 ms — 기록 `docs/release/perf/2026-12-08_M4-DEV_P3_vm_cost.md`, 판정 불가) · §5.7 AP-PP-3 문구(1 ms 해상도 — 실제 끊김 1~3 ms · 스테이지가 덮어쓰지 않음 — P3-L N-L-6·N-L-7) · **VM-P5**: §5.7 측정 행·§7.1 BENCH-07 = 방법 v2(tick 루프만 + 최악 보드 forever, `method: tick_loop` — v1과 비교하지 않음)·첫 값. 지표·예산·반복 수·판정 규칙 불변 | P3-K(Queen 배정) |
 | 2026-12-09 | 0.5.4 | **Phase 4 단계 6 정본 동기화**(반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`, 지표 정의·예산 값·판정 규칙 불변): §5.5 모듈 안 builtin 바이너리 = **경고**(Queen D-082 CR-K2 · D-083 CR-K6 — U-MS-20 해소, external은 검증기 B 거부) · §5.2 땅 덮개 무더기 = `hub_building` 행(Q-W1 기본안 수용) · **판 올림 기록**: §7.2 결과 칸 `transitions[]` 한 줄과 `tests/performance/budgets.json` `transitions_ms` 3000/1500/2000(Queen D-079 CR-D2)은 P4-I2(커밋 `ecdf46b`)가 넣었고 이 판에 기록한다. 제품 전환 표식 줄(`hub_interactive` — CR-I2-4)은 P7 | P4-FD(Queen 배정) |
 | 2026-12-12 | 0.5.5 | **Phase 5 단계 1.5**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`, 지표 정의·예산 값·판정 규칙 불변): §5 TX-1·MM-6에 **안개 보드 Core 셰이더 하나 예외**(P5-P N-P06 · CR-P2 — 모듈 셰이더 금지 D-033과 다른 문제, 첫 컴파일 끊김은 단계 4 측정) | P5-I0 |
+| 2026-12-13 | 0.5.6 | **Phase 5 단계 4 — P5 측정 기록**(Queen D-106 — 측정 P5-M, 메모 `docs/phase-reports/PHASE5_NOTES_M.md` 8절 정본 요청, 지표 정의·예산 값·판정 규칙 불변): §10.1 P5 행에 측정 기록 링크와 첫 값(REQ-PERF-015) · §7.1 BENCH-03 "썸네일 모두 로드" → 카드 썸네일 자원을 벤치가 로드해 쥠(제품 월드맵이 그리지 않음 — N-5M-03) · §8 PT-01 결과에 "검사 경로 수를 함께 적는다" · P5 BENCH-03 창 3회 = PT-04 반복 수 미달로 기록(P7에 5회) | Queen |
 
 ---
 
