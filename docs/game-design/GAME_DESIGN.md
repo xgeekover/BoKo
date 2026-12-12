@@ -930,7 +930,7 @@ stateDiagram-v2
 | `core.mesh.acc_gear_top` | NPC 부품 `npc_parts.gd`·`lowpoly_cosmetics.gd`(P5-WB) | 0 머리 위 톱니 | — | cosmetic · `cosmetic_item` | —(리그 소켓 `head`) | 오토 = `core.rig.npc_cylinder` + 이것 |
 | `core.mesh.acc_antenna` | 〃 | 0 짧은 안테나 + 구슬 | — | cosmetic · `cosmetic_item` | —(`head`) | 도·레·미 = `core.rig.npc_sphere` NPC 항목 셋(몸 색이 다름 — 미션을 주는 것은 대표 하나) + 이것 |
 | `core.mesh.acc_leaf_wings` | 〃 | 0 잎 날개 두 장 | — | cosmetic · `cosmetic_item` | —(`back`) | 반디 = `core.rig.npc_sphere` + 이것 |
-| `core.mesh.acc_mushroom_cap` | 〃 | 0 버섯 갓(갓 색 = 생성기 보조색 — 둘의 차이는 몸 색) | — | cosmetic · `cosmetic_item` | —(`head`) | 포리·소리 = `core.rig.npc_basic` NPC 항목 둘 + 이것. 모스 = `core.rig.npc_turtle`(액세서리 없음 — 이끼는 몸 색) |
+| `core.mesh.acc_mushroom_cap` | 〃 | 0 버섯 갓 — **숲섬 고유 무늬**(v0.4.8 — Core 0.2.2, R-β RB-08 · Queen D-103 ⑤): 이끼 갓(숲 `tile_top` `#5DB88A`) + 라벤더 안개 줄 둘(나이테 꼴 — 숲 `fog` `#DCD3F7`) + 보랏빛 흙 테(숲 `tile_side` `#7A5C8C`) + 꼭대기 반딧불 꼭지(숲 `accent` `#FFE66D`). **흰 점 없음** — 0.2.0의 "분홍 갓 + 흰 점"은 알려진 캐릭터와 닮을 위험(중간~높음)이라 바꿈(크기·자리·자산 키 그대로). 둘의 차이는 몸 색 | — | cosmetic · `cosmetic_item` | —(`head`) | 포리·소리 = `core.rig.npc_basic` NPC 항목 둘 + 이것. 모스 = `core.rig.npc_turtle`(액세서리 없음 — 이끼는 몸 색) |
 | `core.mesh.acc_round_helmet` | 〃 | 0 둥근 헬멧(앞 창) | — | cosmetic · `cosmetic_item` | —(`head`) | 노바 선장 = `core.rig.npc_cone` + 이것 |
 | `core.mesh.acc_number_screen` | 〃 | 0 둥근 모서리 화면(숫자 대신 점 무늬 — 글자 없음) | — | cosmetic · `cosmetic_item` | —(`head`) | 셈 = `core.rig.npc_box` + 이것 — **머리를 둥글게**(1.3절) |
 | **월드 모자 3**(Q-P5-15 — 7.6절, 꾸미기 `visual.kind: procedural` · 규칙 ① 앞 요소 · ③ 높이 0.35 m 이하) | | | | | | |

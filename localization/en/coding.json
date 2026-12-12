@@ -93,7 +93,7 @@
     "core.fail.goals_not_met.entity_state": "Something still hasn't changed.",
     "core.fail.goals_not_met.entity_state.hint": "What still needs to change?",
     "core.fail.goals_not_met.entity_state.keep": "Something that had to stay the same was changed.",
-    "core.fail.goals_not_met.entity_state.keep.hint": "Where should Boko not use a hand?",
+    "core.fail.goals_not_met.entity_state.keep.hint": "Don't use a hand on what must stay the same.",
     "core.fail.goals_not_met.hint": "Look at the goal panel again?",
     "core.fail.goals_not_met.reach": "Almost! {n} more tiles to the flag.",
     "core.fail.goals_not_met.reach.hint": "How many more tiles to go?",
