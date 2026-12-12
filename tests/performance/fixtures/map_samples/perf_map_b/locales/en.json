@@ -1,0 +1,32 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "perf_map_b",
+  "messages": {
+    "perf_map_b.world.name": "Sample Isle B",
+    "perf_map_b.world.description": "Help Poppy carry seeds and parcels in the sky garden.",
+    "perf_map_b.world.tagline": "One step at a time!",
+    "perf_map_b.npc.npc_poppy.name": "Poppy",
+    "perf_map_b.npc.npc_poppy.idle.1": "The flowers are growing nicely today!",
+    "perf_map_b.npc.npc_poppy.board_line": "Thank you, Boko! The garden will be even prettier.",
+    "perf_map_b.mission.m01.title": "Poppy's Garden Errand",
+    "perf_map_b.mission.m01.intro.1": "Hi, Boko! The wind blew my seeds away.",
+    "perf_map_b.mission.m01.intro.2": "Can you find the seed and bring me a parcel?",
+    "perf_map_b.mission.m01.outro.1": "You're the best! The garden is blooming again.",
+    "perf_map_b.obj.obj_sequence.title": "Commands in order",
+    "perf_map_b.obj.obj_sequence.desc": "Boko moves in the same order as your blocks.",
+    "perf_map_b.stage.s01.title": "Pick Up the Seed",
+    "perf_map_b.stage.s01.briefing": "Pick up the seed, then walk to the flower bed!",
+    "perf_map_b.stage.s01.success": "You found the seed!",
+    "perf_map_b.stage.s01.hint.1": "Which way is Boko facing?",
+    "perf_map_b.stage.s01.hint.2": "Use the hand block on the shiny tile.",
+    "perf_map_b.stage.s01.hint.3": "How many steps forward until you reach the seed?",
+    "perf_map_b.stage.s02.title": "Parcel Delivery",
+    "perf_map_b.stage.s02.briefing": "Pick up the parcel and bring it to Poppy!",
+    "perf_map_b.stage.s02.success": "Delivered!",
+    "perf_map_b.stage.s02.hint.1": "First, go to the tile with the parcel.",
+    "perf_map_b.stage.s02.hint.2": "Use the hand block on the parcel to pick it up.",
+    "perf_map_b.stage.s02.hint.3": "Use the hand block right in front of Poppy to hand it over."
+  }
+}

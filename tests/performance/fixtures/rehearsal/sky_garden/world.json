@@ -1,0 +1,102 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "sky_garden",
+  "tagline_key": "sky_garden.world.tagline",
+  "map": {
+    "order": 5,
+    "map_anchor": null
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": [
+      {
+        "type": "world_completed",
+        "world_id": "adventure_island"
+      }
+    ]
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#9fd8ff",
+      "sky_bottom": "#f3fbff",
+      "tile_top": "#9be38a",
+      "tile_side": "#c08a5b",
+      "accent": "#ff9ec7",
+      "fog": "#e8f6ff"
+    },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": "MissionBoard",
+    "presentation_hook": null,
+    "intro_cutscene": null
+  },
+  "npcs": [
+    {
+      "npc_id": "sky_garden.npc_poppy",
+      "name_key": "sky_garden.npc.npc_poppy.name",
+      "rig": "core.rig.npc_basic",
+      "appearance": {
+        "body_color": "#ffb36b",
+        "accessory": null
+      },
+      "hub_anchor": "NpcPoppy",
+      "idle_line_keys": [
+        "sky_garden.npc.npc_poppy.idle.1"
+      ],
+      "dialogue_hook": null
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "sky_garden.m01",
+      "npc_id": "sky_garden.npc_poppy",
+      "title_key": "sky_garden.mission.m01.title",
+      "intro_keys": [
+        "sky_garden.mission.m01.intro.1",
+        "sky_garden.mission.m01.intro.2"
+      ],
+      "outro_keys": [
+        "sky_garden.mission.m01.outro.1"
+      ],
+      "stage_ids": [
+        "sky_garden.s01",
+        "sky_garden.s02"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 15,
+        "xp": 20,
+        "items": []
+      },
+      "intro_cutscene": null,
+      "outro_cutscene": null
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "sky_garden.obj_sequence",
+      "category": "sequencing",
+      "level": 1,
+      "title_key": "sky_garden.obj.obj_sequence.title",
+      "description_key": "sky_garden.obj.obj_sequence.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": [],
+  "rewards": {
+    "world_complete": {
+      "coins": 50,
+      "xp": 80,
+      "items": []
+    }
+  }
+}

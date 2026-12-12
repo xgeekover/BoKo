@@ -1,0 +1,215 @@
+{
+  "format": "boko.stage",
+  "schema_version": 1,
+  "stage_id": "perf_map_c.s02",
+  "mission_id": "perf_map_c.m01",
+  "kind": "normal",
+  "title_key": "perf_map_c.stage.s02.title",
+  "briefing_key": "perf_map_c.stage.s02.briefing",
+  "success_key": "perf_map_c.stage.s02.success",
+  "learning": {
+    "objectives": [
+      "perf_map_c.obj_sequence"
+    ],
+    "concepts": [
+      "sequencing"
+    ],
+    "level": 1
+  },
+  "board": {
+    "size": [
+      5,
+      3
+    ],
+    "tiles": [
+      "~~~~~",
+      ".....",
+      "~~~~~"
+    ],
+    "heights": null
+  },
+  "entities": [
+    {
+      "id": "pkg_1",
+      "type": "package",
+      "cell": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "poppy",
+      "type": "npc",
+      "cell": [
+        4,
+        1
+      ],
+      "params": {
+        "npc_id": "perf_map_c.npc_poppy",
+        "accepts": [
+          "package"
+        ],
+        "line_key": "perf_map_c.npc.npc_poppy.board_line"
+      }
+    }
+  ],
+  "actor": {
+    "start": {
+      "cell": [
+        0,
+        1
+      ],
+      "facing": "E"
+    },
+    "inventory": {},
+    "resources": {}
+  },
+  "goals": {
+    "mode": "all",
+    "evaluate": "on_program_end",
+    "list": [
+      {
+        "type": "deliver",
+        "item": "package",
+        "to_entity_id": "poppy"
+      }
+    ]
+  },
+  "palette": {
+    "blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "interact"
+    ],
+    "max_blocks": 8,
+    "block_limits": {},
+    "max_functions": 0,
+    "max_variables": 0
+  },
+  "starter_program": null,
+  "par": {
+    "blocks": 4,
+    "commands": 5
+  },
+  "stars": {
+    "two_star_block_slack": 2
+  },
+  "hints": [
+    {
+      "level": 1,
+      "text_key": "perf_map_c.stage.s02.hint.1"
+    },
+    {
+      "level": 2,
+      "text_key": "perf_map_c.stage.s02.hint.2",
+      "highlight_cells": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "level": 3,
+      "text_key": "perf_map_c.stage.s02.hint.3",
+      "highlight_blocks": [
+        "interact"
+      ],
+      "reveal_solution_prefix": 2
+    }
+  ],
+  "reference_solutions": [
+    {
+      "solution_id": "par",
+      "expect": {
+        "success": true,
+        "stars": 3,
+        "blocks_used": 4,
+        "commands_executed": 5
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 5,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "node_id": "n2",
+            "block_id": "interact"
+          },
+          {
+            "node_id": "n3",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "node_id": "n4",
+            "block_id": "interact"
+          }
+        ]
+      },
+      "note": "pick up the parcel, walk to Poppy, hand it over"
+    },
+    {
+      "solution_id": "bump_npc",
+      "expect": {
+        "success": false,
+        "failure_code": "goals_not_met"
+      },
+      "program": {
+        "format": "boko.program",
+        "schema_version": 1,
+        "next_node_seq": 2,
+        "variables": [],
+        "functions": [],
+        "main": [
+          {
+            "node_id": "n1",
+            "block_id": "move_forward",
+            "params": {
+              "steps": 4
+            }
+          }
+        ]
+      },
+      "note": "walks into Poppy (blocked warning) and never delivers"
+    }
+  ],
+  "rewards": {
+    "first_clear": {
+      "coins": 10,
+      "xp": 15,
+      "items": []
+    },
+    "per_new_star": {
+      "coins": 3,
+      "xp": 3
+    },
+    "replay": {
+      "coins": 0,
+      "xp": 2
+    }
+  },
+  "unlock": null,
+  "execution_limits": {
+    "max_steps": 2000
+  },
+  "resource_rules": null,
+  "presentation": {
+    "camera_preset": "iso_default",
+    "backdrop_scene": null,
+    "music": null
+  },
+  "tutorial": null
+}

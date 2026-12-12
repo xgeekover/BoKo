@@ -1,0 +1,10 @@
+== 2026-12-12T11:10:44Z start
+load_metric=cpu_pct_10s
+load_cpu_pct_10s=4
+load_avg_1m_record=2.11
+godot_processes=0
+== 2026-12-12T12:06:32Z end
+load_metric=cpu_pct_10s
+load_cpu_pct_10s=2
+load_avg_1m_record=1.76
+godot_processes=0
