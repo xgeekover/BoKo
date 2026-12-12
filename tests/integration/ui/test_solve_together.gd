@@ -262,6 +262,25 @@ func test_keyboard_decline_with_esc_then_chip_enter_accepts() -> void:
 	assert_bool(overlay.together_chip.visible).is_false()
 
 
+## (P5-I2 RB-05 T2) 권유에 **답하지 않고**(같이 풀기·혼자 할래 어느 것도 누르지 않고) 실행 단추로 다시 실패 = 권유는 다시 없고 🤝 칩이 그려진다.
+## 거절 갈래(위 시험)는 decline이 칩을 따로 켜서 "지나침 → 칩" 줄(_after_terminal_failure의 offered 갈래)을 지우는 변이가 지나갔다
+func test_ignoring_the_offer_then_failing_again_shows_the_chip() -> void:
+	await _open(_source(true))
+	assert_bool(await _enter("fail_short")).is_true()
+	for i: int in range(3):
+		assert_bool(await _fail_run()).is_true()
+	assert_array(_offer_problems()).is_empty()
+	var overlay: BoardOverlay = _overlay()
+	assert_bool(overlay.together_chip.visible).override_failure_message("chip before any answer").is_false()
+	# 답 없이 다시 실행(실행 단추 실제 클릭) → 실패
+	assert_bool(await _fail_run()).is_true()
+	assert_int(_attempts()).is_equal(4)
+	assert_str(String(overlay.failure_panel.get_together_state())).override_failure_message("the offer came back").is_equal("")
+	assert_bool(overlay.together_chip.is_visible_in_tree()).override_failure_message("no 🤝 chip after ignoring the offer").is_true()
+	assert_bool(overlay.hint_card.visible).override_failure_message("hints opened by themselves").is_false()
+	assert_array(Array(overlay.layout_problems())).override_failure_message(str(overlay.layout_problems())).is_empty()
+
+
 ## 권유 「같이 풀기」를 Tab → Enter로(마우스 없이)
 func test_keyboard_tab_to_accept_and_enter() -> void:
 	await _open(_source(true))

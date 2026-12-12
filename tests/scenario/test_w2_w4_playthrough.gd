@@ -100,6 +100,22 @@ func _play_world(world_id: StringName, timeout_ms: int) -> void:
 	assert_bool(bool(drawn0["tag"])).override_failure_message("%s tag not drawn: %s" % [world_id, str(drawn0)]).is_true()
 	assert_str(String(drawn0["tag_stars"])).is_equal("0/%d" % (3 * n))
 	assert_str(String(drawn0["mark"])).override_failure_message("open card shows a mark: %s" % str(drawn0)).is_equal("")
+	# (P5-I2 RB-03) 시작 때 골라진 카드(맨 앞 새 섬 — W2 시작 = 이 섬 0 / 3n · W3·W4 시작 = 아직 안 들어간 앞 섬 W2의 일부 진행)의 별 글 =
+	# 시작 저장에서 센 번 별 / 3 × stage_list(끝에서만 보면 earned = total이라 "번 별 대신 최대 별" 꼴을 못 가른다)
+	var sel: StringName = _d.world_map_screen().get_selected()
+	var sel_rw: RegisteredWorld = s.worlds.get_world(sel)
+	assert_object(sel_rw).override_failure_message("selected %s not registered" % sel).is_not_null()
+	if sel_rw != null:
+		var doc_stages: Dictionary = (((start["doc"] as Dictionary)["progress"] as Dictionary)["stages"]) as Dictionary
+		var earned0: int = 0
+		for sid: StringName in sel_rw.manifest.stage_list:
+			var rec0: Variant = doc_stages.get(String(sid), null)
+			if rec0 is Dictionary and bool((rec0 as Dictionary).get("completed", false)):
+				earned0 += int((rec0 as Dictionary).get("best_stars", 0))
+		if sel == world_id:
+			assert_int(earned0).is_equal(0)
+		assert_str(String(drawn0["card_stars"])).override_failure_message("card stars before play (selected %s): %s" % [sel, str(drawn0)]) \
+				.is_equal("%d/%d" % [earned0, 3 * sel_rw.manifest.stage_list.size()])
 	_d.note("world map before: %s" % str(drawn0))
 	# ② 들어가기 → 허브(첫 진입)
 	if not _ok(await _d.enter_world_from_map(world_id)):
