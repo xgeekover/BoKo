@@ -1,0 +1,32 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "perf_map_c",
+  "messages": {
+    "perf_map_c.world.name": "견본 섬 C",
+    "perf_map_c.world.description": "구름 위 정원에서 포피를 도와 씨앗을 날라요.",
+    "perf_map_c.world.tagline": "차례차례, 한 걸음씩!",
+    "perf_map_c.npc.npc_poppy.name": "포피",
+    "perf_map_c.npc.npc_poppy.idle.1": "오늘도 꽃이 잘 자라고 있어!",
+    "perf_map_c.npc.npc_poppy.board_line": "고마워, 보코! 덕분에 정원이 더 예뻐질 거야.",
+    "perf_map_c.mission.m01.title": "포피의 정원 심부름",
+    "perf_map_c.mission.m01.intro.1": "안녕, 보코! 바람이 씨앗을 날려 버렸어.",
+    "perf_map_c.mission.m01.intro.2": "씨앗을 찾아 주고, 소포도 가져다줄래?",
+    "perf_map_c.mission.m01.outro.1": "최고야! 정원이 다시 활짝 피었어.",
+    "perf_map_c.obj.obj_sequence.title": "차례대로 명령하기",
+    "perf_map_c.obj.obj_sequence.desc": "블록을 순서대로 놓으면 보코가 그 순서대로 움직여요.",
+    "perf_map_c.stage.s01.title": "씨앗 줍기",
+    "perf_map_c.stage.s01.briefing": "씨앗을 주운 뒤 꽃밭까지 가 볼까?",
+    "perf_map_c.stage.s01.success": "씨앗을 찾았어요!",
+    "perf_map_c.stage.s01.hint.1": "보코는 지금 어느 쪽을 보고 있나요?",
+    "perf_map_c.stage.s01.hint.2": "반짝이는 칸에서 손 블록을 써 봐요.",
+    "perf_map_c.stage.s01.hint.3": "앞으로 가기를 몇 칸 하면 씨앗에 닿을까요?",
+    "perf_map_c.stage.s02.title": "소포 배달",
+    "perf_map_c.stage.s02.briefing": "소포를 들고 포피에게 가져다주자!",
+    "perf_map_c.stage.s02.success": "배달 완료!",
+    "perf_map_c.stage.s02.hint.1": "먼저 소포가 있는 칸으로 가요.",
+    "perf_map_c.stage.s02.hint.2": "소포 위에서 손 블록을 쓰면 들 수 있어요.",
+    "perf_map_c.stage.s02.hint.3": "포피 바로 앞에서 손 블록을 쓰면 전해 줄 수 있어요."
+  }
+}

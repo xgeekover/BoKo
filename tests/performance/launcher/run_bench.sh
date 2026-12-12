@@ -25,8 +25,8 @@
 #   그 저장소의 git에서 커밋·dirty를 읽어 넘긴다. --commit·--dirty를 주면 그 값이 이긴다(출처 "args"). 아무것도 없으면 결과에 "unknown"(false로 적지 않음).
 #
 # 사용:
-#   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full|p4]
-#       [--bench BENCH-02(BENCH-00|01|02|05|09) --rep 1 --measurement real_use] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
+#   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full|p4|p5]
+#       [--bench BENCH-02(BENCH-00|01|02|03|05|08|09) --rep 1 --measurement real_use] [--world <module_id>(BENCH-05 P5)] [--modules real|rehearsal|map] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
@@ -39,6 +39,11 @@
 #     build_windows_bench.sh가 만든다. 공식 릴리스 템플릿은 --main-pack·--path·명령줄 씬 경로를 거부한다).
 #   · --plan p4(P4-I2 — §7.1 BENCH-05 W1 축약 · §8 PT-01 "각 5회, 실행마다 새 프로세스") = BENCH-05 × 5(실행 이름 조각 `transition`,
 #     외부 시간 제한 기본 600 s — §7.1 바퀴당 600 s, --timeout을 주면 그 값). 결과 transitions[] → python3 -I tools/performance/judge_perf.py pt01 <세션>
+#   · --plan p5(P5-M — §7.1 BENCH-03·05·08 · §8 PT-01·PT-02·PT-04 · §10.1 P5 행) = 반복 r(1~5)마다 ① BENCH-05 네 월드 + 리허설 견본 한 바퀴씩
+#     (--world adventure_island · robo_factory · mystery_forest · space_adventure · sky_garden(--modules rehearsal) — 실행 이름 조각
+#     `transition_<world>`, 워밍업 3 s + 창 10 s, 외부 시간 제한 600 s) ② BENCH-08 discover·부팅 4개 vs 5개 모듈(`boot_real` · `boot_rehearsal`,
+#     1 s + 5 s) ③ r ≤ 3이면 BENCH-03 섬 8개 월드맵(`worldmap`, 3 s + 30 s). 창은 --window-args 하나(headless 행·월드맵 Compact 창까지 도는
+#     행렬 = run_matrix.sh --plan p5). 판정 = python3 -I tools/performance/p5_tables.py <세션> <출력>(PT-01은 judge_perf.py pt01을 묶음마다 부른다)
 #   · --plan full = (BENCH-00 · BENCH-02 허브(실제 장면) · BENCH-01 · BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회(§3.2·PT-06 ①),
 #     quick = BENCH-00·BENCH-02 허브·BENCH-01 각 1회(반복 수 미달 — 요약이 표시). 실행 사이 10 s 쉼(MC-4). 허브 = HUB_SCENE(아래 — P2-D).
 #     품질·창·배율 스윕·냉/온까지 도는 측정 행렬 = run_matrix.sh(P3 퍼즐·PT-AB 행렬 = run_matrix.sh --plan p3).
@@ -50,7 +55,8 @@
 set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
 DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --resolution 1920x1080"; TIMEOUT=120; COMMIT=""; DIRTY=""
-TIMEOUT_SET=0; TRANSITION_TIMEOUT=600
+TIMEOUT_SET=0; TRANSITION_TIMEOUT=600; WORLD=""; MODULES=""
+P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
 LAYOUT=""; PMODE=""
 CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
@@ -76,6 +82,8 @@ while [ $# -gt 0 ]; do
     --commit) COMMIT="$2"; shift 2 ;;
     --dirty) DIRTY="$2"; shift 2 ;;
     --scene) SCENE="$2"; shift 2 ;;
+    --world) WORLD="$2"; shift 2 ;;
+    --modules) MODULES="$2"; shift 2 ;;
     --render-scale) RENDER_SCALE="$2"; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
     --layout) LAYOUT="$2"; shift 2 ;;
@@ -91,7 +99,7 @@ while [ $# -gt 0 ]; do
     --load-override) LOAD_OVERRIDE="$2"; shift 2 ;;
     --cpu-override) CPU_OVERRIDE="$2"; shift 2 ;;
     --mc2-metric) MC2_METRIC="$2"; shift 2 ;;
-    *) echo "usage: run_bench.sh --exe BIN [--project DIR] [--plan quick|full|p4] [--bench ID --rep N --measurement M] ... | --check-conditions" >&2
+    *) echo "usage: run_bench.sh --exe BIN [--project DIR] [--plan quick|full|p4|p5] [--bench ID --rep N --measurement M] ... | --check-conditions" >&2
        exit 2 ;;
   esac
 done
@@ -234,13 +242,18 @@ cpu_seconds() {  # ps time= → 초 ([[dd-]hh:]mm:ss[.cc])
   ps -o time= -p "$1" 2>/dev/null | awk '{ n = split($1, a, /[-:]/); s = 0; for (i = 1; i <= n; i++) s = s * 60 + a[i]; if (index($1, "-") > 0) s += 0; print s }'
 }
 
-one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
-  local bench="$1" rep="$2" meas="$3" scene="${4:-$SCENE}"
+one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면] [$5 world — "-" = 없음] [$6 modules — "-" = 없음] [$7 warmup $8 window]
+  local bench="$1" rep="$2" meas="$3" scene="${4:-$SCENE}" world="${5:-$WORLD}" modules="${6:-$MODULES}" warm="${7:-$WARMUP_S}" win="${8:-$WINDOW_S}"
   [ "$scene" = "-" ] && scene=""
+  [ "$world" = "-" ] && world=""
+  [ "$modules" = "-" ] && modules=""
   local kind=""
   [ -n "$scene" ] && kind="hub"
   if [ "$bench" = "BENCH-09" ] || [ "$scene" = "$PUZZLE_SCENE" ]; then kind="puzzle${LAYOUT:-A}_${PMODE:-run}"; fi
   [ "$bench" = "BENCH-05" ] && kind="transition"   # W1 축약 전환 대본(늘 bench_transition.tscn — --scene 무시)
+  [ "$bench" = "BENCH-05" ] && [ -n "$world" ] && kind="transition_$world"   # P5 한 바퀴(bench_worlds.tscn)
+  [ "$bench" = "BENCH-08" ] && kind="boot_${modules:-real}"                   # P5 discover·부팅(bench_boot.tscn)
+  [ "$bench" = "BENCH-03" ] && kind="worldmap"                                # P5 섬 8개 월드맵(bench_worldmap.tscn)
   local tmo="$TIMEOUT"
   [ "$bench" = "BENCH-05" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$TRANSITION_TIMEOUT"
   local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
@@ -275,8 +288,10 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ -n "$LAYOUT" ] && args+=("--layout=$LAYOUT")
   [ -n "$PMODE" ] && args+=("--puzzle-mode=$PMODE")
   [ -n "$RENDER_SCALE" ] && args+=("--render-scale=$RENDER_SCALE")
-  [ -n "$WINDOW_S" ] && args+=("--window=$WINDOW_S")
-  [ -n "$WARMUP_S" ] && args+=("--warmup=$WARMUP_S")
+  [ -n "$world" ] && args+=("--world=$world")
+  [ -n "$modules" ] && args+=("--modules=$modules")
+  [ -n "$win" ] && args+=("--window=$win")
+  [ -n "$warm" ] && args+=("--warmup=$warm")
   if [ -n "$ISO_HOME" ]; then
     mkdir -p "$ISO_HOME/.local/share" "$ISO_HOME/.config"
     env HOME="$ISO_HOME" XDG_DATA_HOME="$ISO_HOME/.local/share" XDG_CONFIG_HOME="$ISO_HOME/.config" "$EXE" "${args[@]}" \
@@ -322,6 +337,14 @@ else
     steps+=("BENCH-00 1 real_use -" "BENCH-02 1 real_use $HUB_SCENE" "BENCH-01 1 real_use -")
   elif [ "$PLAN" = "p4" ]; then
     for r in 1 2 3 4 5; do steps+=("BENCH-05 $r real_use -"); done
+  elif [ "$PLAN" = "p5" ]; then
+    # 한 줄 = bench rep meas scene world modules warmup window(머리 주석 --plan p5 — --warmup-s·--window-s를 주면 그 값)
+    for r in 1 2 3 4 5; do
+      for w in $P5_WORLDS; do steps+=("BENCH-05 $r real_use - $w real ${WARMUP_S:-3} ${WINDOW_S:-10}"); done
+      steps+=("BENCH-05 $r real_use - $P5_REHEARSAL rehearsal ${WARMUP_S:-3} ${WINDOW_S:-10}")
+      steps+=("BENCH-08 $r real_use - - real ${WARMUP_S:-1} ${WINDOW_S:-5}" "BENCH-08 $r real_use - - rehearsal ${WARMUP_S:-1} ${WINDOW_S:-5}")
+      [ $r -le 3 ] && steps+=("BENCH-03 $r real_use - - map ${WARMUP_S:-3} ${WINDOW_S:-30}")
+    done
   else
     for r in 1 2 3 4 5; do steps+=("BENCH-00 $r real_use -" "BENCH-02 $r real_use $HUB_SCENE" "BENCH-01 $r real_use -" "BENCH-02 $r real_use -"); done
     for r in 1 2 3; do steps+=("BENCH-02 $r headroom $HUB_SCENE"); done

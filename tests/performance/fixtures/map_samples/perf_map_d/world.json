@@ -1,0 +1,102 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "perf_map_d",
+  "tagline_key": "perf_map_d.world.tagline",
+  "map": {
+    "order": 9,
+    "map_anchor": null
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": [
+      {
+        "type": "world_completed",
+        "world_id": "adventure_island"
+      }
+    ]
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#9fd8ff",
+      "sky_bottom": "#f3fbff",
+      "tile_top": "#b39ddb",
+      "tile_side": "#6f5a99",
+      "accent": "#ff9ec7",
+      "fog": "#e8f6ff"
+    },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": "MissionBoard",
+    "presentation_hook": null,
+    "intro_cutscene": null
+  },
+  "npcs": [
+    {
+      "npc_id": "perf_map_d.npc_poppy",
+      "name_key": "perf_map_d.npc.npc_poppy.name",
+      "rig": "core.rig.npc_basic",
+      "appearance": {
+        "body_color": "#ffb36b",
+        "accessory": null
+      },
+      "hub_anchor": "NpcPoppy",
+      "idle_line_keys": [
+        "perf_map_d.npc.npc_poppy.idle.1"
+      ],
+      "dialogue_hook": null
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "perf_map_d.m01",
+      "npc_id": "perf_map_d.npc_poppy",
+      "title_key": "perf_map_d.mission.m01.title",
+      "intro_keys": [
+        "perf_map_d.mission.m01.intro.1",
+        "perf_map_d.mission.m01.intro.2"
+      ],
+      "outro_keys": [
+        "perf_map_d.mission.m01.outro.1"
+      ],
+      "stage_ids": [
+        "perf_map_d.s01",
+        "perf_map_d.s02"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 15,
+        "xp": 20,
+        "items": []
+      },
+      "intro_cutscene": null,
+      "outro_cutscene": null
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "perf_map_d.obj_sequence",
+      "category": "sequencing",
+      "level": 1,
+      "title_key": "perf_map_d.obj.obj_sequence.title",
+      "description_key": "perf_map_d.obj.obj_sequence.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": [],
+  "rewards": {
+    "world_complete": {
+      "coins": 50,
+      "xp": 80,
+      "items": []
+    }
+  }
+}

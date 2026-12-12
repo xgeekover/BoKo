@@ -1,0 +1,32 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "perf_map_c",
+  "module_version": "0.1.0",
+  "minimum_core_version": "0.1.0",
+  "display_name": "perf_map_c.world.name",
+  "description": "perf_map_c.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "perf_map_c.s01",
+    "perf_map_c.s02"
+  ],
+  "dependencies": [],
+  "learning_categories": [
+    "sequencing"
+  ],
+  "supported_locales": [
+    "ko",
+    "en"
+  ],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "scripts": [],
+  "authors": [
+    "BoKo Team"
+  ],
+  "license": "CC0-1.0",
+  "x_note": "BENCH-03 월드맵 견본(PERFORMANCE_PLAN §7.1 — 섬 8개 = 4 + 견본 4) — 벤치 빌드 전용(P5-M). 원본 = 리허설 모듈 sky_garden, 생성기 = tests/performance/fixtures/gen_perf_map.py"
+}

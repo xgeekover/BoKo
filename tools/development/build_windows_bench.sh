@@ -15,7 +15,7 @@
 #              `WINDOWS_BENCH_BUILD RESULT: PASS|FAIL <이유>`
 #
 # 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info] [--godot <godot 실행 파일>]
-#   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기) · run_bench.cmd·.ps1 ·
+#   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기) · run_bench.cmd·.ps1 · run_bench_p5.cmd(P5 계획) ·
 #   읽어주세요.txt · build_info.json + 이것을 묶은 BoKo_bench_windows_<커밋>.zip(사용자에게 건넬 파일 하나).
 #   macos-local(선택) = 이 Mac에서 돌릴 벤치 빌드 build/macos_bench_local/(M4 측정용 — 판정 불가 꼬리표): BoKo_bench · BoKo_bench.pck ·
 #   override.cfg · run_bench.sh · run_matrix.sh · **build_info.json**(Phase 2 수정 라운드 B-08 — export와 같은 형식).
@@ -205,7 +205,7 @@ step_export() {
   [ "$v" = "$ENGINE_VERSION" ] || finish FAIL "engine_version_mismatch:$v"
   grep -q "^name=\"$PRESET\"" "$REPO/export_presets.cfg" || finish FAIL "preset_missing:$PRESET"
   mkdir -p "$OUT_DIR" "$ISO_HOME/.local/share" "$ISO_HOME/.config"
-  rm -f "$OUT_DIR/BoKo_bench.exe" "$OUT_DIR/BoKo_bench.pck" "$OUT_DIR/BoKo_bench.console.exe" "$OUT_DIR/run_bench.ps1" "$OUT_DIR/run_bench.cmd" "$OUT_DIR/build_info.json" "$OUT_DIR/override.cfg"
+  rm -f "$OUT_DIR/BoKo_bench.exe" "$OUT_DIR/BoKo_bench.pck" "$OUT_DIR/BoKo_bench.console.exe" "$OUT_DIR/run_bench.ps1" "$OUT_DIR/run_bench.cmd" "$OUT_DIR/run_bench_p5.cmd" "$OUT_DIR/build_info.json" "$OUT_DIR/override.cfg"
   local env_iso=(env HOME="$ISO_HOME" XDG_DATA_HOME="$ISO_HOME/.local/share" XDG_CONFIG_HOME="$ISO_HOME/.config")
   say "export: --import (isolated HOME)"
   "${env_iso[@]}" "$TO" 600 "$GODOT_BIN" --headless --path "$REPO" --import < /dev/null > "$OUT_DIR/import.log" 2>&1
@@ -223,7 +223,7 @@ step_export() {
   local benign="$BENIGN"
   # 사용자 실행 도구(tests/performance/launcher/)를 실행 파일 옆에 — Windows 줄 끝(CRLF)으로 바꿔 둔다. .ps1의 UTF-8 BOM은 그대로
   local launcher="$REPO/tests/performance/launcher"
-  for f in run_bench.ps1 run_bench.cmd; do
+  for f in run_bench.ps1 run_bench.cmd run_bench_p5.cmd; do
     [ -f "$launcher/$f" ] || finish FAIL "launcher_missing:$f"
     perl -pe 's/\r?\n/\r\n/' "$launcher/$f" > "$OUT_DIR/$f"
   done
@@ -238,13 +238,15 @@ BoKo 성능 측정용 프로그램 (Windows)
    BoKo 게임이 켜져 있으면 먼저 닫아 주세요.
 3. 끝나면 검은 창에 "끝났어요!"와 파일 이름이 나옵니다.
    results 폴더 안의 BoKo_bench_results_....zip 파일 하나를 개발자에게 보내 주세요.
+4. (개발자가 따로 부탁할 때만) run_bench_p5.cmd 를 두 번 클릭하면 네 섬을 차례로 오가는 측정을 따로 합니다(약 40분).
+   끝나면 3번과 같이 새 zip 파일 하나를 보내 주세요.
 
 이 프로그램은 인터넷에 연결하지 않고, 아이의 저장 파일을 건드리지 않습니다.
 자세한 안내: 저장소의 docs/release/perf/WINDOWS_BENCH_HOWTO.md
 TXT
   local files=()
   for f in "$OUT_DIR"/BoKo_bench.exe "$OUT_DIR"/BoKo_bench.pck "$OUT_DIR"/BoKo_bench.console.exe "$OUT_DIR"/override.cfg \
-      "$OUT_DIR"/run_bench.ps1 "$OUT_DIR"/run_bench.cmd "$OUT_DIR"/읽어주세요.txt; do
+      "$OUT_DIR"/run_bench.ps1 "$OUT_DIR"/run_bench.cmd "$OUT_DIR"/run_bench_p5.cmd "$OUT_DIR"/읽어주세요.txt; do
     [ -f "$f" ] && files+=("$f")
   done
   write_build_info "$OUT_DIR" "$PRESET" "$v" "$benign" "${files[@]}"
@@ -299,6 +301,7 @@ step_macos_local() {
   say "macos-local: build_info.json commit=$(sed -n 's/.*"git_commit": "\([^"]*\)".*/\1/p' "$MAC_DIR/build_info.json") dirty=$(sed -n 's/.*"git_dirty": \([a-z]*\),.*/\1/p' "$MAC_DIR/build_info.json")"
   say "macos-local: run e.g. build/macos_bench_local/run_matrix.sh --exe build/macos_bench_local/BoKo_bench --device-id M4-DEV --device-class ref_dev"
   say "macos-local: W1 short transition cycle (BENCH-05 x5, P4): add --plan p4 — then python3 -I tools/performance/judge_perf.py pt01 <session>"
+  say "macos-local: P5 four worlds + rehearsal, discover/boot, world map (BENCH-05/08/03): add --plan p5 — then python3 -I tools/performance/p5_tables.py <session> --out <dir>"
 }
 
 # 시험·점검용: --out-dir의 벤치 빌드 파일을 적은 build_info.json만(템플릿 필요 없음)

@@ -24,6 +24,8 @@ P3-M(퍼즐 실제 장면·PT-AB): 실행 이름 `<벤치>puzzle<A|B>_<run|edit>
 요약하고, BENCH-09 A/B 짝마다 PT-AB Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B(설정별 실행 중앙값끼리 — 여유 측정이 판정 값, PERFORMANCE_PLAN
 §8 PT-AB)와 p95 방향을 표로 낸다. BENCH-09 설정의 계약 반복 수는 실사용·여유 모두 5(PT-AB "A·B를 번갈아 5회씩"). 창 크기 칸이 숫자가 아니면
 (Windows 전체 화면 태그 `fs-<품질>`) "기본"으로 적는다.
+P5-M: 실행 이름 `BENCH-03worldmap` = 섬 8개 월드맵 실제 장면(bench_worldmap.tscn — 장면 키 worldmap). BENCH-05 `transition_<world>`·BENCH-08
+`boot_<묶음>` 실행은 세지 않는다(전환·부팅 값 = tools/performance/p5_tables.py).
 P4-D(CR-J2-4 — P3 회귀의 주기적 끊김은 p50·p95로는 늦게 보였다): 실행마다 **10 ms 넘는 프레임 수·%**(`frames_over_10ms` · `frames_over_10ms_pct` —
 "넘는" = frame_ms > 10.0)와 **몰림 간격**(`over_10ms_gap_frames_med` — 이웃한 두 10 ms 초과 프레임 사이 프레임 수의 중앙값, 2개 미만이면 없음 ·
 `over_10ms_gap_frames_min`)을 summary.json `runs`에 적고, 설정별 대표값(중앙값·최소–최대·n)과 tables.md "실행별 10 ms 넘는 프레임" 표로 낸다.
@@ -127,18 +129,18 @@ def num(v):
     return None if f < 0 else f
 
 
-TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub|worldmap|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
 PT_AB_CONTRACT = 5
 OVER_MS = 10.0                   # P4-D CR-J2-4: "10 ms 넘는 프레임" 문턱(넘는 = 초과 — 10.0 ms 자체는 세지 않음)
 DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
-SCENE_NAMES = {"hub": "허브(실제)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
+SCENE_NAMES = {"hub": "허브(실제)", "worldmap": "월드맵(실제 — 섬 8개)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
                "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만"}
 
 
 def scene_of(kind, bench):
-    """실행 이름의 종류 조각 → 장면 키(hub · puzzle:<A|B>:<run|edit> · empty · standin)"""
-    if kind == "hub":
-        return "hub"
+    """실행 이름의 종류 조각 → 장면 키(hub · worldmap · puzzle:<A|B>:<run|edit> · empty · standin)"""
+    if kind in ("hub", "worldmap"):
+        return kind
     if kind and kind.startswith("puzzle"):
         return "puzzle:%s:%s" % (kind[6], kind.split("_", 1)[1])
     return "empty" if bench == "BENCH-00" else "standin"
@@ -587,7 +589,7 @@ def scene_kind(scene):
     """§10.2 장면 행 칸 — 실제 장면 / 대리 장면 / 빈 장면 / 비교용 Mock(PT-AB 방식 B)"""
     if str(scene).startswith("puzzle:B"):
         return "비교용 Mock(방식 B)"
-    if scene == "hub" or str(scene).startswith("puzzle:"):
+    if scene in ("hub", "worldmap") or str(scene).startswith("puzzle:"):
         return "실제 장면"
     return {"standin": "대리 장면", "empty": "빈 장면"}.get(scene, str(scene))
 
@@ -630,6 +632,8 @@ def tables(d):
             return "%s %s" % (e["bench"], SCENE_NAMES.get(e["scene"], e["scene"]))
         if e["scene"] == "hub":
             return "BENCH-02 허브(실제)"
+        if e["scene"] == "worldmap":
+            return "BENCH-03 월드맵(실제 — 섬 8개)"
         if e["bench"] == "BENCH-01":
             return "BENCH-01 퍼즐(대리)"
         if e["bench"] == "BENCH-02":

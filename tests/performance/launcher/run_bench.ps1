@@ -12,7 +12,7 @@
 # GPU 사용률은 WMI 클래스 Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine로 읽는다(성능 카운터 이름이 한국어 Windows에서
 #   번역되므로 Get-Counter 경로 대신 — 클래스 이름은 번역되지 않는다). 못 읽으면 빈 칸("미측정").
 # 사용: run_bench.cmd 더블클릭(이 스크립트를 부른다) 또는
-#   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-Plan all|p2|p3|p4] [-DeviceId RD-LOW-01] [-DeviceClass low] [-McWaitS 300]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 [-Rep 5] [-Quick] [-Plan all|p2|p3|p4|p5] [-DeviceId RD-LOW-01] [-DeviceClass low] [-McWaitS 300]
 # 계획 p2(Phase 2): (BENCH-00 · BENCH-02 허브 = 조립된 시험 허브 실제 장면 · BENCH-01 대리 · BENCH-02 대리 번갈아) × Rep(기본 5 — §3.2 설정당 5회)
 #   → BENCH-02 허브 여유 측정 3회(PT-06 ①).
 # 계획 p3(P3-M — PERFORMANCE_PLAN §7.1 BENCH-01·09, §8 PT-AB): 퍼즐 실제 장면(bench_puzzle.tscn — 제품 셸·퍼즐 화면·견본 모듈 perf_worst) ×
@@ -21,6 +21,11 @@
 # 계획 p4(P4-I2 — PERFORMANCE_PLAN §7.1 BENCH-05 W1 축약 · §8 PT-01 "각 5회, 실행마다 새 프로세스"): BENCH-05 × Rep — 실제 W1 모듈로
 #   월드맵 → 허브(world_enter_ms) → 퍼즐(stage_enter_ms, 기준 해답 3배속) → 허브(stage_exit_ms), 그 뒤 허브 체류 33 s. 실행 이름 `…-BENCH-05transition-r3-real_use`,
 #   외부 시간 제한 600 s(§7.1 바퀴당). 판정 = 개발자 쪽 python3 -I tools/performance/judge_perf.py pt01 <결과 폴더>(결과 transitions[]).
+# 계획 p5(P5-M — PERFORMANCE_PLAN §7.1 BENCH-03·05·08 · §8 PT-01·PT-02·PT-04 · §10.1 P5 행 — run_bench.sh --plan p5와 같은 논리): 반복 r(Rep)마다
+#   ① BENCH-05 네 월드 + 리허설 견본 한 바퀴씩(실행 이름 `…-BENCH-05transition_<world>-r3-real_use` — 대상 월드 첫 진입 · 가장 큰·작은 보드 퍼즐 ·
+#   퍼즐에서 돌아옴 · 지도 순서 다음 월드로 교차 진입, sky_garden = 모듈 묶음 rehearsal, 워밍업 3 s + 창 10 s, 외부 시간 제한 600 s)
+#   ② BENCH-08 discover·부팅 4개 vs 5개 모듈(`boot_real` · `boot_rehearsal`, 1 s + 5 s) ③ r ≤ 3이면 BENCH-03 섬 8개 월드맵(`worldmap`, 3 s + 30 s).
+#   판정 = 개발자 쪽 python3 -I tools/performance/p5_tables.py <결과 폴더> <출력>. -Plan all에는 들지 않는다(따로 -Plan p5 — 약 40분).
 # 기본 -Plan all = p2 다음 p3 다음 p4(약 80분 + 조건 기다림). -Quick = 각 1회(반복 수 미달 — 요약이 표시, 연습용).
 # 이 파일은 UTF-8(BOM 있음)이어야 한다 — Windows PowerShell 5.1은 BOM이 없으면 한국어를 깨뜨린다.
 param(
@@ -135,9 +140,11 @@ function Get-GpuUtil([int]$procId) {
 $hubScene = "res://tests/performance/bench/bench_hub.tscn"
 $puzzleScene = "res://tests/performance/bench/bench_puzzle.tscn"
 
-function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene, $q, $layout, $pmode) {
+function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene, $q, $layout, $pmode, $world, $modules, $warmupS, $windowS) {
   if (-not $q) { $q = $Quality }
-  $kind = if ($layout) { "puzzle{0}_{1}" -f $layout, $pmode } elseif ($bench -eq "BENCH-05") { "transition" } elseif ($scene) { "hub" } else { "" }
+  $kind = if ($layout) { "puzzle{0}_{1}" -f $layout, $pmode } elseif ($bench -eq "BENCH-05" -and $world) { "transition_" + $world } `
+          elseif ($bench -eq "BENCH-05") { "transition" } elseif ($bench -eq "BENCH-08") { "boot_" + $(if ($modules) { $modules } else { "real" }) } `
+          elseif ($bench -eq "BENCH-03") { "worldmap" } elseif ($scene) { "hub" } else { "" }
   $tag = if ($layout) { "-fs-" + $q } else { "" }
   $runId = "{0}-{1}{2}-r{3}-{4}{5}" -f $stamp, $bench, $kind, $rep, $measurement, $tag
   $dir = Join-Path $session $runId
@@ -159,6 +166,10 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
   if ($Dirty -ne "") { $argList += ("--build-dirty=" + $Dirty) }
   if ($scene) { $argList += ("--scene=" + $scene) }
   if ($layout) { $argList += ("--layout=" + $layout); $argList += ("--puzzle-mode=" + $pmode) }
+  if ($world) { $argList += ("--world=" + $world) }
+  if ($modules) { $argList += ("--modules=" + $modules) }
+  if ($warmupS) { $argList += ("--warmup=" + $warmupS) }
+  if ($windowS) { $argList += ("--window=" + $windowS) }
   $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -WorkingDirectory $here `
        -RedirectStandardOutput (Join-Path $dir "stdout.log") -RedirectStandardError (Join-Path $dir "stderr.log")
   $null = $p.Handle   # 끝난 뒤 ExitCode를 읽으려면 핸들을 먼저 잡아 둔다(Start-Process -PassThru의 알려진 동작)
@@ -203,14 +214,14 @@ function Invoke-BenchRun($bench, [int]$rep, $measurement, [int]$timeoutS, $scene
 }
 
 Write-Host ""
-Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 80분 — -Quick이면 약 16분, -Plan p3이면 약 50분, -Plan p4이면 약 6분)."
+Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 80분 — -Quick이면 약 16분, -Plan p3이면 약 50분, -Plan p4이면 약 6분, -Plan p5이면 약 40분)."
 Write-Host "그동안 다른 프로그램은 닫아 두고, 노트북이면 전원선을 꽂아 주세요."
 Write-Host "(컴퓨터가 바쁘면 측정마다 최대 5분까지 조용해지기를 기다려요.)"
 Write-Host ""
 Write-Json (Get-DeviceInfo) (Join-Path $session "device.json")
 $plan = New-Object System.Collections.Generic.List[object]
 $reps = if ($Quick) { 1 } else { $Rep }
-if ($Plan -ne "all" -and $Plan -ne "p2" -and $Plan -ne "p3" -and $Plan -ne "p4") { Write-Host "-Plan 은 all, p2, p3, p4 중 하나예요."; exit 2 }
+if ($Plan -ne "all" -and $Plan -ne "p2" -and $Plan -ne "p3" -and $Plan -ne "p4" -and $Plan -ne "p5") { Write-Host "-Plan 은 all, p2, p3, p4, p5 중 하나예요."; exit 2 }
 if ($Plan -eq "all" -or $Plan -eq "p2") {
   for ($r = 1; $r -le $reps; $r++) {
     $plan.Add(@("BENCH-00", $r, "real_use", "", "", "", "")); $plan.Add(@("BENCH-02", $r, "real_use", $hubScene, "", "", ""))
@@ -231,6 +242,17 @@ if ($Plan -eq "all" -or $Plan -eq "p3") {
 if ($Plan -eq "all" -or $Plan -eq "p4") {
   for ($r = 1; $r -le $reps; $r++) { $plan.Add(@("BENCH-05", $r, "real_use", "", "low", "", "")) }
 }
+if ($Plan -eq "p5") {
+  # 한 줄 = bench, 회차, 측정, 장면, 품질, 방식, 구간, 월드, 모듈 묶음, 워밍업 s, 창 s(run_bench.sh --plan p5와 같은 순서)
+  $p5Worlds = @("adventure_island", "robo_factory", "mystery_forest", "space_adventure")
+  for ($r = 1; $r -le $reps; $r++) {
+    foreach ($w in $p5Worlds) { $plan.Add(@("BENCH-05", $r, "real_use", "", "low", "", "", $w, "real", "3", "10")) }
+    $plan.Add(@("BENCH-05", $r, "real_use", "", "low", "", "", "sky_garden", "rehearsal", "3", "10"))
+    $plan.Add(@("BENCH-08", $r, "real_use", "", "low", "", "", "", "real", "1", "5"))
+    $plan.Add(@("BENCH-08", $r, "real_use", "", "low", "", "", "", "rehearsal", "1", "5"))
+    if ($r -le 3) { $plan.Add(@("BENCH-03", $r, "real_use", "", "low", "", "", "", "map", "3", "30")) }
+  }
+}
 Write-Json ([ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1";
                         plan = $Plan; reps = [ordered]@{ real_use = $reps; headroom = $(if ($Quick) { 0 } else { 3 }); pt_ab = $reps; transition = $reps };
                         contract = [ordered]@{ real_use = 5; headroom = 3; sweep = 3; cold = 5; warm1 = 5; pt_ab = 5 };
@@ -243,7 +265,8 @@ foreach ($step in $plan) {
   $i++
   Write-Host ("[{0}/{1}] {2} {3}회차 ({4}) 측정 중…" -f $i, $plan.Count, $step[0], $step[1], $step[2])
   $timeoutS = if ($step[0] -eq "BENCH-05") { 600 } else { 120 }
-  $line = Invoke-BenchRun $step[0] $step[1] $step[2] $timeoutS $step[3] $step[4] $step[5] $step[6]
+  $p5 = if ($step.Count -ge 11) { $step[7..10] } else { @("", "", "", "") }
+  $line = Invoke-BenchRun $step[0] $step[1] $step[2] $timeoutS $step[3] $step[4] $step[5] $step[6] $p5[0] $p5[1] $p5[2] $p5[3]
   $lines.Add($line)
   Write-Host ("        → " + $line)
   if ($i -lt $plan.Count) { Start-Sleep -Seconds 10 }
