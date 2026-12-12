@@ -14,7 +14,8 @@
 | 3 | W4 s04·s08·s09·s10·s11 고침(가지 A) · 기준 해답 엔진 대조 · 검증기 FULL | 끝 — 4절 |
 | 4 | RB-09 모듈 문구 · `minimum_core_version`(W2 0.2.1 · W4 0.2.2) | 끝 — 8·9절(W4 0.2.2 = F2 병합 뒤) |
 | 5 | 전 스테이지(W2~W4 32) 계획 실행 — 시간 상한 · 범위 | 끝 — 7절(새로 찾은 곳 4.1절 — W3 s08 · W4 s02·s03·s06 고침 · W4 s12 Queen 결정) |
-| 6 | 짝 문서 필수성 표 "확인 범위" 꼴 | 끝 — W2 5.3.1 · W3 5.3.1 · W4 5.2.1절 |
+| 6 | 짝 문서 필수성 표 "확인 범위" 꼴 | 끝 — W2 5.5절(생성물 원본으로 — R-C5-2) · W3 5.3.1 · W4 5.2.1절 |
+| 8 | Queen 결정 뒤(가지 A = main `8a2bee0` 병합 · CU 줄 `58179c0`) — 가지 B에 main 병합 · R-C5-1·2·3 · Q-C5-6 | 끝 — 14절 |
 | 7 | 끝 CI(가지 B 위에 가지 A 병합한 임시 가지) | 끝 — 10절 끝 줄(run `20261212T061730Z-77b962b-gkce`) |
 
 ## 1. 반영표 (브리프 2절 P5-C5 1~5)
@@ -248,7 +249,7 @@
 | # | 대상(소유) | 무엇 · 왜 | 제안 |
 |---|---|---|---|
 | R-C5-1 | GAME_DESIGN 3.6절 NPC 표(F2/Queen) | 오토 "원기둥 몸 + 외바퀴" — 생성기 리그는 다리(`npc_parts.gd` `legs: true`), 대사는 이번에 다리로 맞춤(RB-09) | "원기둥 몸 + 두 다리 + 머리 위 톱니" 또는 리그를 외바퀴로(그림 쪽이면 대사를 되돌림 — ko·en 한 줄) |
-| R-C5-2 | `docs/game-design/worlds/sim/w2_head.md`·`w2_tail.md`(생성물 원본 — Queen) | W2 짝 문서에 손으로 더한 것: 머리 표 판 v0.3.2 줄 · 5.3.1절(확인 범위 표) · 변경 이력 줄. `w2_doc.py`를 다시 돌리면 사라진다. 146행 독자 IP 줄의 "외바퀴"도 | 두 파일에 같은 글을 옮기거나, W2 짝 문서를 손 관리로 돌리기(`gen_worlds.py`처럼 `w2_doc.py`에 "건너뜀") |
+| R-C5-2(→ 14절 끝냄) | `docs/game-design/worlds/sim/w2_head.md`·`w2_tail.md`(생성물 원본 — Queen) | W2 짝 문서에 손으로 더한 것: 머리 표 판 v0.3.2 줄 · 확인 범위 절(옛 5.3.1 → 5.5절) · 변경 이력 줄. `w2_doc.py`를 다시 돌리면 사라진다. 146행 독자 IP 줄의 "외바퀴"도 | 두 파일에 같은 글을 옮기거나, W2 짝 문서를 손 관리로 돌리기(`gen_worlds.py`처럼 `w2_doc.py`에 "건너뜀") |
 | R-C5-3 | GAME_DESIGN 5.1·5.2·5.5·5.6절 · 7.1절 W4 문장(F2 — CR-C4-5의 이어짐) | W4 팔레트 줄임·block_limits가 v0.3.2로 더 바뀜(s04·s08 손 ≤ 1 · s09 감지 없음 · s10·s11 팔레트) | 짝 문서 1절 표를 근거로 정본 동기화 |
 | R-C5-4 | `tools/ci/check_core_untouched.json`(Queen — 병합마다 한 줄) | 가지 A 병합 = `mode: modify`, 모듈 `robo_factory`·`space_adventure`, 사유 "RA-01 W4 개념 필수성 · RB-09 문구 · RA-02 minimum_core_version" | 병합 뒤 한 줄 |
 | R-C5-5 | TEST_PLAN(I2/Queen) | 새 도구는 개발 도구(`tools/development/content`)라 시험 ID 없음. 자기 대조(`--selftest`)를 빠른 시험으로 둘지 | 필요하면 `tests/module`에 "selftest 100 · 어긋남 0" 한 줄(파이썬 — Godot 밖) |
@@ -274,3 +275,18 @@
 | `BOKO_GODOT_HOME=build/scratch/c5/home tools/ci/run_ci.sh --phase 5`(headless) | run **`20261212T061730Z-77b962b-gkce`** — `CI_VERDICT RESULT: FAIL failed_checks=4` · C6 testcase 1,644 중 실패 1 = V2·V5 — `tests/integration/ui/test_world_complete_flow.gd:181`이 끝 화면 한 줄을 옛 Core 글 "새 섬이 꽂히면 또 만나!"로 글자 그대로 본다(Core 0.2.2 RB-09가 "나타나면"으로 바꿈 — F2 CI 1·2차와 같은 줄, I2 소유 — 내 변경과 무관) · R3 `not_executed=9 failed=0`(창 모드) · PR1 `not_run` · 그 밖 PASS: CU1 `PASS merges=3`(목록에 이 modify 병합 줄은 아직 없음 — R-C5-4) · M3·M6 `modules=4 loaded=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44(`reference_solution_cases_passed=44`) · R1 `required=654 missing=0` · R2 `dup=0 orphan=0` · R4 658 · L1 · PI · T1 · V11 orphans 0 · G1 `dirty=False` · C6 1,991 s · SCN W2·W3·W4 끝까지(`W2W4_PLAY … stuck=0 errors=0` ×3 — 고친 데이터로) |
 - 임시 가지 `tmp-c5-ci`(가지 B `26a88b3` + 가지 A `5e53626`, 병합 커밋 `77b962b`)는 CI 뒤 지웠다(가지 A·B만 남김). CI 뒤 바뀐 것은 이 메모(10.1절)뿐이다.
 - 그 전 CI 한 번(run `20261212T060446Z-d8b5696-k5u6` — 가지 B `8647890` + 가지 A `4e7a966`, Core 0.2.1)은 C6 도중 Queen "F2 병합" 알림을 받아 끊었다(W4 0.2.2로 올린 뒤 다시 — 위 줄).
+
+## 14. Queen 결정 받은 뒤 (2026-12-12 — 가지 A = main `8a2bee0`, G-1′ PASS · CU 목록 `58179c0` merges=4 PASS)
+
+- **결정 받음**: Q-C5-1(팔레트 줄임) · Q-C5-2(s11 손 ≤ 2 · `not_guard` 유지) · Q-C5-3(별보석 / star gem) · Q-C5-5(확인 범위 문구 그대로 보고서에) · **Q-C5-6 = 그대로 둠** → W4 짝 문서 4.12절·5.2.1절에 사실(함수·논리 없이 10블록 ★★ · par 16의 함수는 불필요)과 "Phase 6 콘텐츠 후보(덫 칸 + 한도로 다시 만들기)" · GAME_DESIGN §5.1-4·§5.6에도.
+- **소유 넘겨받음**: `GAME_DESIGN.md`(F2 끝) → v0.4.9: **R-C5-1** §3.6 오토 = 두 다리(리그·대사와 맞춤) · **R-C5-3** W4 문장을 짝 문서 1절 표 기준으로 — §5.1-4 v0.4.9 문단(반례 가족 · 막는 수단 · 확인 범위 표 꼴) · §5.2 W4 s08~s11 행 · §5.3·§5.4 함수 재사용 자리(s09는 함수를 한 번만 부름 → s12 학습 목표, 필수 아님) · §5.6 점검 범위 문단 · §5.5·§7.1은 확인 — 바뀐 값 없음.
+- **R-C5-2**: W2 짝 문서에 손으로 더한 것을 생성물 원본으로 옮김 — `sim/w2_head.md`(머리 표 v0.3.2 · Core 버전 0.2.1 · obj_challenge 제목 · 독자 IP 줄 "원기둥 + 두 다리") · `sim/w2_tail.md`(확인 범위 절을 **5.5절**로 — 생성 5.4절 뒤, 6절 앞 · 변경 이력 줄). `robo_factory.md`는 `w2_doc.py`로 다시 만듦.
+
+| 명령 | 결과 |
+|---|---|
+| `git merge --no-ff main`(`58179c0`) → 가지 B | 충돌 없음 |
+| `cd docs/game-design/worlds/sim && PYTHONDONTWRITEBYTECODE=1 python3 w2_doc.py` → `… w2_doc.py --check` | `W2_DOC RESULT: PASS`(생성물 = 원본) |
+| `… python3 w2_build.py --check` | `W2_BUILD RESULT: PASS stages=10 solutions=32 problems=0` |
+| R1 · R2 | 아래 커밋 직전 값(최종 응답) |
+- Godot 전체 CI는 다시 돌리지 않았다(문서·도구뿐 — Queen이 병합 뒤 main CI).
+
