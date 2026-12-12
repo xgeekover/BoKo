@@ -184,7 +184,7 @@ func test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map() ->
 	assert_object(ending).is_not_null()
 	var title: Label = ending.find_child("Title", true, false) as Label
 	assert_str(tr(title.text)).is_equal("모험을 끝냈어!")
-	assert_str(tr((ending.find_child("Line", true, false) as Label).text)).is_equal("새 섬이 꽂히면 또 만나!")
+	assert_str(tr((ending.find_child("Line", true, false) as Label).text)).is_equal("새 섬이 나타나면 또 만나!")   # (P5-I2) Core 0.2.2 RB-09 문장
 	var stars: LocText = ending.find_child("Stars", true, false).find_child("Value", false, false) as LocText
 	var worlds: LocText = ending.find_child("Worlds", true, false).find_child("Value", false, false) as LocText
 	assert_str(stars.text).is_equal("모은 별 3개")                       # s01 ★3 = 진행 전체 별 합
