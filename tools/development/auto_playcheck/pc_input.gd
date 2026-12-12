@@ -7,9 +7,14 @@ extends RefCounted
 ## 카메라 yaw를 고정한다(GAME_DESIGN §4.1.3 — 키를 새로 누르면 그때 카메라로 다시 잡음) → 이 모듈도 키를 바꾼 순간의 카메라 yaw를 기억해
 ## 지금 키가 실제로 보내는 방향을 계산하고, 원하는 방향과 30° 넘게 어긋날 때만 키를 바꾼다(떨림 방지).
 ## 창이 포커스를 잃으면 엔진이 눌린 키를 놓는다 → guard()가 매 틱 눌려 있어야 할 키를 다시 누른다(reasserts로 센다 — 기록에 남긴다).
+## (P5-RF) 넣는 입력마다 표식 메타(OWN_INPUT_META)를 단다 — AUTO-P4-01 점검 노드(p4_driver.gd)는 표식 없는 입력(창에 들어온 사람·다른 창의
+##   입력)을 먹는다. 키는 같은 이벤트가 그대로 닿아 표식이 남는다(마우스는 엔진이 뷰포트 좌표로 바꾸며 새 이벤트를 만들어 표식이 빠진다 — p4 대본은
+##   마우스를 Viewport.push_input(p4_flow._push)으로만 넣는다).
 
 const KEYS: Dictionary = {"W": KEY_W, "A": KEY_A, "S": KEY_S, "D": KEY_D, "SHIFT": KEY_SHIFT, "SPACE": KEY_SPACE, "E": KEY_E,
 		"Q": KEY_Q, "R": KEY_R, "ESC": KEY_ESCAPE, "ENTER": KEY_ENTER, "DOWN": KEY_DOWN, "UP": KEY_UP, "TAB": KEY_TAB}
+## (P5-RF) 대본이 넣은 입력 표식(InputEvent 메타 이름 — p4_flow.gd OWN_INPUT_META가 같은 값을 쓴다)
+const OWN_INPUT_META: StringName = &"boko_playcheck_input"
 const MOVE_KEYS: Array[String] = ["W", "A", "S", "D"]
 ## 0° = 앞(W), 시계 방향 45°마다. 칸 k의 세계 yaw = 기준 yaw − k·45°(ExploreLocomotion: D = 오른쪽 = yaw −90°)
 const SECTORS: Array[String] = ["W", "WD", "D", "SD", "S", "SA", "A", "WA"]
@@ -32,6 +37,7 @@ func key(key_name: String, down: bool) -> void:
 	ev.physical_keycode = code
 	ev.keycode = code
 	ev.pressed = down
+	ev.set_meta(OWN_INPUT_META, true)
 	Input.parse_input_event(ev)
 	Input.flush_buffered_events()
 	if down:
@@ -91,6 +97,7 @@ func guard() -> void:
 			ev.physical_keycode = code
 			ev.keycode = code
 			ev.pressed = true
+			ev.set_meta(OWN_INPUT_META, true)
 			Input.parse_input_event(ev)
 			reasserts += 1
 	Input.flush_buffered_events()
@@ -156,6 +163,7 @@ func mouse_move(to: Vector2) -> void:
 	ev.relative = to - mouse_pos
 	ev.button_mask = mouse_mask
 	mouse_pos = to
+	ev.set_meta(OWN_INPUT_META, true)
 	Input.parse_input_event(ev)
 	Input.flush_buffered_events()
 
@@ -175,6 +183,7 @@ func mouse_button(button: MouseButton, down: bool, at: Vector2) -> void:
 	ev.global_position = at
 	ev.button_mask = mouse_mask
 	ev.factor = 1.0
+	ev.set_meta(OWN_INPUT_META, true)
 	Input.parse_input_event(ev)
 	Input.flush_buffered_events()
 	if emit_event.is_valid():

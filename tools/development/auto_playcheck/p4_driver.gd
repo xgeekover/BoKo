@@ -2,6 +2,10 @@ extends Node
 ## [AUTO-P4-01 — class_name 없음] 실행 하나를 맡는 노드(p4_main.gd가 셸 Main 옆에 붙인다 — process_mode ALWAYS).
 ## 사용자 인수(`--` 뒤): --out=<절대 폴더>(필수) · --plan=<대본, 기본 p3_shell> · --fault=<고장> · --fault-step=<걸음 id>.
 ## 끝: meta.json + 표준 출력 마지막 줄 `AUTO_P4_01 RESULT: DONE|FAILED plan=… steps=<n>/<m> findings=<k> fault=<f>` → 종료 코드 0 | 1.
+## (P5-RF) **대본 밖 입력 막음**: 이 노드는 루트의 마지막 자식이라 `_input`을 가장 먼저 받는다(SceneTree는 _input을 트리 역순으로 부른다 — GUI·
+##   _unhandled_input보다 앞). 대본 표식이 없는 입력(창에 들어온 사람·다른 창의 클릭·키·마우스 움직임)은 먹어서 게임에 닿지 않게 하고
+##   p4_flow.on_external_input이 `external_input` 사건으로 남긴다. 앱·창 포커스 알림은 `focus` 사건으로(p4_flow.on_focus). 창 실행 all_worlds
+##   1/2 실패(w1_s06_run ⑥ — 포커스가 나갔다 들어오며 들어온 입력이 보상 모달을 닫음, 메모 PHASE5_NOTES_RF)의 대책.
 
 const P4Flow = preload("res://tools/development/auto_playcheck/p4_flow.gd")
 const P4Plans = preload("res://tools/development/auto_playcheck/p4_plans.gd")
@@ -25,6 +29,18 @@ func _ready() -> void:
 		return
 	flow.tree = get_tree()
 	_run.call_deferred()
+
+
+## (P5-RF) 대본 밖 입력은 먹는다(설정된 뒤부터 — 점검 중 게임에 닿는 입력은 대본 것뿐)
+func _input(event: InputEvent) -> void:
+	if flow.main != null and flow.on_external_input(event):
+		get_viewport().set_input_as_handled()
+
+
+## (P5-RF) 앱·창 포커스 잃음·되찾음 기록(SceneTree가 앱 알림을, 루트 창이 창 알림을 모든 노드에 퍼뜨린다)
+func _notification(what: int) -> void:
+	if flow.main != null:
+		flow.on_focus(what)
 
 
 static func parse_args(user_args: PackedStringArray) -> Dictionary:

@@ -33,6 +33,12 @@ extends RefCounted
 ##   (`tests/unit/tools/test_auto_p4_01.gd`). 고장 구간은 events.jsonl에 `fault` 사건으로 남는다(분석기가 기대 검출기와 대조).
 ##   wrong_value = 그 걸음의 첫 값 관찰을 다른 값으로 바꾼다(blank가 찍은 그림을 바꾸는 것과 같은 꼴 — 판정 함수의 판별력). 실제 제품 고장(보상 카드에
 ##   다른 값)으로도 잡히는지는 메모 PHASE4_NOTES_FT의 변이 실행.
+## **(P5-RF) 대본 밖 입력 막음 · 포커스 기록**: 창 실행 all_worlds가 1/2로 w1_s06_run ⑥(별 0 · "no grant")에서 멈췄다 — 보상 모달이 열린 뒤
+##   창 포커스가 나갔다 들어오면서 **대본이 보내지 않은 입력**(사람·다른 창의 클릭·Esc·Backspace)이 보상을 닫았다(「다시 하기」/뒤로 → dismiss_result,
+##   메모 PHASE5_NOTES_RF · 재현 tests/integration/ui/test_reward_focus_loss.gd). 대본이 넣는 입력(_push · PcInput 키)에는 표식 메타(OWN_INPUT_META)를
+##   달고, 점검 노드(p4_driver.gd `_input` — 루트 마지막 자식이라 _input을 가장 먼저 받는다)가 표식 없는 입력을 먹고(게임에 닿지 않음)
+##   `external_input` 사건으로 남긴다(마우스 움직임은 걸음마다 첫 하나 + 수). 엔진이 만든 입력(device < 0 — 내부·흉내)은 건드리지 않는다.
+##   창·앱 포커스 변화는 `focus` 사건(걸음·맨 위 화면)으로 남긴다. ⑥ 결과에는 그때 맨 위 화면(screen)을 함께 적는다(닫힌 보상 = coding_editor).
 
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
@@ -80,6 +86,14 @@ const KEY_ENDING_WORLDS: String = "core.ui.banner.ending_worlds"
 ## (P5-D ⑦) 화면 규칙 판정 전 기다림(모달 들어오는 움직임·카운트업이 끝나게) · 한 상태에서 남길 문제 줄 상한
 const UX_SETTLE_S: float = 0.8
 const UX_MAX_LINES: int = 12
+## (P5-RF) 대본이 넣은 입력 표식(InputEvent 메타 — PcInput과 같은 이름) · 대본 밖 입력 사건 상한(수는 모두 센다)
+const OWN_INPUT_META: StringName = PcInput.OWN_INPUT_META
+const EXTERNAL_EVENT_CAP: int = 200
+## (P5-RF) 포커스 알림 → 사건 이름(점검 노드 _notification이 넘긴다)
+const FOCUS_WHAT: Dictionary = {
+	Node.NOTIFICATION_APPLICATION_FOCUS_OUT: "app_out", Node.NOTIFICATION_APPLICATION_FOCUS_IN: "app_in",
+	Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT: "window_out", Node.NOTIFICATION_WM_WINDOW_FOCUS_IN: "window_in",
+}
 
 var tree: SceneTree = null
 var main: Node = null
@@ -92,6 +106,11 @@ var steps_done: int = 0
 var screens: Dictionary = {}             # 화면 열쇠 → 그림 파일(상대 경로) 또는 ""(그림 없음)
 var ux_judged: int = 0                   # (P5-D ⑦) 잰 화면 상태 수 · 잰 누를 것 수
 var ux_controls: int = 0
+var current_step: String = ""            # (P5-RF) 지금 걸음 id(대본 밖 입력·포커스 사건에 적는다)
+var external_inputs: int = 0             # (P5-RF) 먹은 대본 밖 입력(마우스 움직임 밖 — 누름·뗌·키·휠) · 마우스 움직임 · 포커스 변화 수
+var external_moves: int = 0
+var focus_changes: int = 0
+var _moves_logged_step: String = "<none>"     # 마우스 움직임을 사건으로 남긴 마지막 걸음(걸음마다 첫 하나만)
 var _cover: Control = null
 
 
@@ -101,6 +120,7 @@ func run_plan(steps: Array) -> bool:
 	for s: Variant in steps:
 		var step: Dictionary = s
 		var sid: String = String(step.get("id", "step%d" % steps_done))
+		current_step = sid
 		rec.event({"type": "step", "id": sid, "do": String(step.get("do", ""))})
 		if step.has("mark"):                     # (P5-D) 대본이 남기는 표시(예: 끌기 말고 길이 없는 걸음 — 메모 CD-2)
 			rec.event({"type": "mark", "step": sid, "mark": String(step["mark"])})
@@ -709,8 +729,11 @@ func check_values(want: Dictionary, step_id: String) -> bool:
 			break
 		await tree.process_frame
 	_wrong_armed = false
+	var top: String = screen_key() if not bad.is_empty() else ""
 	for b: Dictionary in bad:
-		_finding("mismatch", step_id, b)
+		var f: Dictionary = b.duplicate()
+		f["screen"] = top                                   # (P5-RF) 그때 맨 위 화면(보상이 닫혔으면 coding_editor — 값이 아니라 화면이 바뀐 것)
+		_finding("mismatch", step_id, f)
 	if bad.is_empty():
 		rec.event({"type": "check", "step": step_id, "ok": true, "want": want})
 	return bad.is_empty()
@@ -866,7 +889,65 @@ static func count_named(root: Node, node_name: String) -> int:
 
 # ================================================================================================ 입력(사람과 같은 길 — Viewport.push_input, 뷰포트 좌표)
 func _push(ev: InputEvent) -> void:
+	ev.set_meta(OWN_INPUT_META, true)                   # (P5-RF) 대본 입력 표식 — 점검 노드가 표식 없는 입력(대본 밖)을 먹는다
 	tree.root.push_input(ev, true)
+
+
+# ================================================================================================ (P5-RF) 대본 밖 입력 · 포커스
+## 대본이 넣은 입력인가: 표식 메타(_push · PcInput 키) 또는 엔진이 만든 입력(device < 0 — 내부 갱신·흉내). 그 밖 = 창에 들어온 OS 입력(사람·다른 창)
+static func is_script_input(ev: InputEvent) -> bool:
+	return ev == null or ev.has_meta(OWN_INPUT_META) or ev.device < 0
+
+
+## 점검 노드 _input이 부른다. 대본 밖 입력이면 세고 기록(마우스 움직임 = 걸음마다 첫 하나, 그 밖 = 상한까지 모두)한 뒤 true(점검 노드가 먹는다)
+func on_external_input(ev: InputEvent) -> bool:
+	if is_script_input(ev):
+		return false
+	if ev is InputEventMouseMotion:
+		external_moves += 1
+		if _moves_logged_step == current_step:
+			return true
+		_moves_logged_step = current_step
+	else:
+		external_inputs += 1
+		if external_inputs > EXTERNAL_EVENT_CAP:
+			return true
+	var e: Dictionary = describe_input(ev)
+	e["type"] = "external_input"
+	e["step"] = current_step
+	e["blocked"] = true
+	rec.event(e)
+	return true
+
+
+## 입력 한 줄(사건용): kind · 키 이름 / 단추 · 눌림 · 자리
+static func describe_input(ev: InputEvent) -> Dictionary:
+	var out: Dictionary = {"kind": ev.get_class(), "pressed": ev.is_pressed()}
+	if ev is InputEventKey:
+		var k := ev as InputEventKey
+		out["kind"] = "key"
+		out["key"] = k.as_text_keycode() if k.keycode != KEY_NONE else k.as_text_physical_keycode()   # OS 질의 없이(R-16)
+		out["echo"] = k.echo
+	elif ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		out["kind"] = "mouse_button"
+		out["button"] = int(mb.button_index)
+	elif ev is InputEventMouseMotion:
+		out["kind"] = "mouse_motion"
+	if ev is InputEventMouse:
+		var p: Vector2 = (ev as InputEventMouse).position
+		out["x"] = snappedf(p.x, 0.1)
+		out["y"] = snappedf(p.y, 0.1)
+	return out
+
+
+## 점검 노드 _notification이 부른다(앱·창 포커스 잃음·되찾음) — 걸음·맨 위 화면과 함께 남긴다
+func on_focus(what: int) -> void:
+	if not FOCUS_WHAT.has(what):
+		return
+	focus_changes += 1
+	rec.event({"type": "focus", "what": String(FOCUS_WHAT[what]), "step": current_step,
+		"screen": screen_key() if main != null and is_instance_valid(main) else ""})
 
 
 func move_to(at: Vector2, held: bool = false) -> void:
@@ -1302,4 +1383,5 @@ func _finding(detector: String, step_id: String, data: Dictionary) -> void:
 
 func meta() -> Dictionary:
 	return {"format": "boko.auto_p4_01", "fault": fault, "steps_done": steps_done, "screens": screens, "findings": findings,
-		"can_capture": can_capture, "ux_judged": ux_judged, "ux_controls": ux_controls}
+		"can_capture": can_capture, "ux_judged": ux_judged, "ux_controls": ux_controls,
+		"external_inputs": external_inputs, "external_moves": external_moves, "focus_changes": focus_changes}
