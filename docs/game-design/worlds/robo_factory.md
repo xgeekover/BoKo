@@ -1,4 +1,4 @@
-# World 2 — 로보 공장섬 Robo Factory (`robo_factory`) · 완전 명세 v0.3.1
+# World 2 — 로보 공장섬 Robo Factory (`robo_factory`) · 완전 명세 v0.3.2
 
 | 항목 | 내용 |
 |---|---|
@@ -7,7 +7,7 @@
 | 관련 문서 | `DATA_MODEL.md` §6~§8(v0.7.11 — `hidden_when` · `completion.cutscene`), `CODING_ENGINE.md` §5.6·§5.10·§8, `MODULE_SYSTEM.md` §3·§9.5, BRIEF D-093~D-097 |
 | 관련 REQ | REQ-WORLD-001~003·007·008(a~d)·009(a~c)·016·901~903, REQ-PLAY-014·015, REQ-BLOCK-010~014·024~026·041, REQ-SAFE-802 |
 | 정본 데이터 | **모듈 `modules/robo_factory/`**(manifest · world.json · 스테이지 10 · 로캘 ko·en · 허브 씬 · 그림 4 · 컷신 훅 1). 스테이지 원본 = `sim/w2_stages.py` → `sim/w2_build.py --write`로 모듈 스테이지 파일을 만든다(이 문서 4·5절도 같은 원본에서 `sim/w2_doc.py`가 만든다 — 손으로 고치지 않는다) |
-| 상태 | Proposed · 2026-11-28 B3(v0.1·v0.2 개요 + 스케치) · **v0.3 Phase 5 완전 명세(P5-C2, 2026-12-12)** · v0.3.1 목표 칩 `label_key`(P5-CQ) — 6절 변경 이력 |
+| 상태 | Proposed · 2026-11-28 B3(v0.1·v0.2 개요 + 스케치) · **v0.3 Phase 5 완전 명세(P5-C2, 2026-12-12)** · v0.3.1 목표 칩 `label_key`(P5-CQ) · **v0.3.2 단계 6(P5-C5 — 넓힌 탐색 확인 범위 5.5절 · RB-09 문구 · `minimum_core_version` 0.2.1)** — 6절 변경 이력 |
 
 > **검증 표기**: 4·5절의 "기준선"은 Phase 0 Python 시뮬레이터(`sim/boko_sim.py` — CODING_ENGINE §8 규칙), "제품 엔진"은 `HeadlessRunner`(`tools/development/content/run_reference_solutions.gd` — ProgramValidator·ExecutionController·BoardSimulation·StageEvaluator, 대역 없음)다. **par 최적성·개념 필수성은 "경계 있는 탐색으로 시험한 범위"만 주장한다**(5.3절에 범위) — 모든 우회 풀이가 없다는 증명이 아니다(PHASE5_PLAN 위험 D-2, R2-023).
 
@@ -27,7 +27,7 @@
 | 음악 분위기 | 실로폰·우드블록·째깍 소리의 장난스러운 기계 타악기, 100 BPM(추정), **4마디 반복 리프**(반복 주제와 같은 구조). `theme.music` = null(P6 소리 — Q-P4-11과 같음) |
 | 블록 범위 | L1(`wait` 제외) + L2 `repeat_times`(s01~) · `repeat_forever`(s08~). `repeat_until`은 조건 블록(L3)이 필요해 **W3에서 도입**(CODING_ENGINE BD-10, ADR-0019). **`wait`는 W2 팔레트에서 뺀다** — 구름 발판(박자 맞추기)이 없어 쓸 곳이 없다(GAME_DESIGN §5.1 원칙 3 "일부러 빼면 월드 파일에 표시") |
 | 스테이지 | 10개 — 일반 9(s01~s09) + 도전 1(s10). **다음 섬(W3) 해금 = s09 완료**(GAME_DESIGN §7.1), 월드 완료(보상·업적·톱니 헬멧·완료 컷신) = s10까지 |
-| Core 버전 | manifest `minimum_core_version` **0.2.0**(공장 자산 키 9 · NPC 액세서리 · 월드 모자 · 효과 `core.fx.bubbles` · `hidden_when` · 월드 완료 흐름 — D-094·D-096) |
+| Core 버전 | manifest `minimum_core_version` **0.2.1**(v0.3.2 — RA-02 · D-103 ②: 0.2.0에서는 s01 튜토리얼 코치 구멍(CD-3)에서 막혔다 — D-101) · 0.2.0부터 쓰는 것: 공장 자산 키 9 · NPC 액세서리 · 월드 모자 · 효과 `core.fx.bubbles` · `hidden_when` · 월드 완료 흐름 — D-094·D-096) |
 
 ### 1.1 색 팔레트 (`theme.palette` + 보조색 — Compatibility 렌더러 기준, GAME_DESIGN §9.3)
 
@@ -54,7 +54,7 @@
 | `robo_factory.obj_nested` | loops | 2 | 반복 안의 반복 | (c) 중첩 반복 | s06·s07·s09 |
 | `robo_factory.obj_optimize` | loops | 2 | 블록 아껴 쓰기 | (d) 명령 최적화 | s09·s10 |
 | `robo_factory.obj_forever` | loops | 2 | 목표까지 계속 반복 | 원문 「Repeat」(D-027) | s08·s10 |
-| `robo_factory.obj_challenge` | problem_solving | 5 | 최적화된 반복 설계 | L5 최적화된 명령 작성 | s10 |
+| `robo_factory.obj_challenge` | problem_solving | 5 | 가장 짧은 반복 만들기(v0.3.2 — RB-09, 옛 "최적화된 반복 설계") | L5 최적화된 명령 작성 | s10 |
 
 manifest `learning_categories` = `[loops, problem_solving]`(s10 `learning.concepts`에 `problem_solving` — W1 N-C02와 같은 꼴).
 
@@ -143,7 +143,7 @@ GAME_DESIGN §4.1의 구성을 따른다. 허브 씬 `scenes/hub.tscn` = 스크�
 | m05 공장장의 시험(선택 — 해금과 무관) | 홀 벽의 큰 톱니가 돈다 | `GearStill` → `GearSpin`(애니메이션) |
 
 - 충돌(`collide`) = GAME_DESIGN §9.8 권장값(탑·홀·선반·충전기·통풍구·컨베이어·상자 더미 = true, 날개·램프·톱니·효과 = false). 컨베이어 trimesh 모양은 Core 배치기 몫(CR-WA1 — P5-WB).
-- **독자 IP**(GAME_DESIGN §1.3 · R-β): 보드에 보석·상자 머리 로봇을 두지 않는다(목표는 장치뿐) · NPC는 원기둥 + 외바퀴(오토)와 구 셋(도·레·미 — 몸 색으로 구분)이고 소품에 얼굴을 그리지 않는다 · 공장은 장난감 공방(종이 바람개비·둥근 지붕 홀). 판정은 사람 확인 대기(MAN-BRAND-01).
+- **독자 IP**(GAME_DESIGN §1.3 · R-β): 보드에 보석·상자 머리 로봇을 두지 않는다(목표는 장치뿐) · NPC는 원기둥 + 두 다리(오토 — 생성기 리그 `legs`와 대사, GAME_DESIGN 3.6절 v0.3.2 맞춤)와 구 셋(도·레·미 — 몸 색으로 구분)이고 소품에 얼굴을 그리지 않는다 · 공장은 장난감 공방(종이 바람개비·둥근 지붕 홀). 판정은 사람 확인 대기(MAN-BRAND-01).
 
 ## 4. 스테이지 상세 (완전 명세)
 
@@ -4672,6 +4672,30 @@ z=6  ddddd.
 | ④ 개념 도입 스테이지 par ≤ 앞 월드 도전 par × 2/3 | s01 3 ≤ W1 s12 13 × 2/3 ≈ 8.7 ✅ |
 
 par 흐름(블록): s01 3 → s02 5 → s03 3 → s04 5 → s05 6 → s06 8 → s07 8 → s08 6 → s09 7 → s10 13.
+
+### 5.5 넓힌 탐색 — 개념 필수성 확인 범위 (P5-C5, 2026-12-12 — 반박 검토 RA-01 · D-103 ①)
+
+- 위 5.3절(P5-C2)을 같은 데이터로 다시 본 것(5.4절은 그대로). W2는 감지 블록이 없어 열린 고리 문법(factored — 위치 × 켠 장치)으로 `max_blocks`까지 본다.
+- 도구 = `tools/development/content/concept_search.py`(관찰 동치 의미 탐색 — 판정 모형 boko_sim, 찾은 것은 제품 엔진으로 다시 확인) · 확인 목록 = `tools/development/content/concept_plan.json`(줄마다 시간 상한) · 실행 = `run_concept_plan.py --jobs 2`. 작업 기록 = `docs/phase-reports/PHASE5_NOTES_C5.md` 5~7절.
+- **읽는 법**: "필수 — max_blocks까지 전수" = 그 문법의 모든 프로그램(블록 ≤ `max_blocks`)을 봤고 풀이 없음 · "필수(확인 범위)" = 크기 ≤ K 전수 + 맨 위 문장이 각각 ≤ K+1블록인 모든 프로그램(총 ≤ `max_blocks`)에 풀이 없음 — 그 밖(맨 위에 K+2블록 이상인 문장 하나)은 보지 못했다 · "확인 범위만" = 적힌 크기까지만 · "반례" = 그 개념 없이도 풀린다. "탐색 밖 블록"은 열거하지 않은 블록(변수·계산) — 그 줄의 "없음"은 열거한 문법 안에서다. 시간 상한 = 줄마다(Queen 예산 — 전체 벽시계 약 2시간 · jobs ≤ 2). 판정 모형과 제품 엔진의 대조 = 무작위 2,100개 끝 상태 어긋남 0 · 찾은 반례 전부 제품 엔진 success 재현.
+
+| 스테이지 | 확인한 개념(문법에서 뺀 것) | `max_blocks` | 문법 | 확인 범위 | 시간 s / 상한 | 탐색 밖 블록 | 결과 |
+|---|---|---|---|---|---|---|---|
+| s01 | 반복 (순서 블록 밖 전부) | 6 | 순서 블록만 | ≤ 6 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 6까지 전수 |
+| s02 | 반복 (순서 블록 밖 전부) | 8 | 순서 블록만 | ≤ 8 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 8까지 전수 |
+| s03 | 반복 (순서 블록 밖 전부) | 6 | 순서 블록만 | ≤ 6 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 6까지 전수 |
+| s04 | 반복 (순서 블록 밖 전부) | 8 | 순서 블록만 | ≤ 8 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 8까지 전수 |
+| s05 | 반복 (순서 블록 밖 전부) | 8 | 순서 블록만 | ≤ 8 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 8까지 전수 |
+| s06 | 반복 (순서 블록 밖 전부) | 10 | 순서 블록만 | ≤ 10 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 10까지 전수 |
+| s06 | 중첩 반복 (반복 안의 반복) | 10 | 열린 고리(단순 + N번 반복) | ≤ 10 전부 | 66.1 / 300 | - | **필수** — `max_blocks` 10까지 전수 |
+| s07 | 반복 (순서 블록 밖 전부) | 10 | 순서 블록만 | ≤ 10 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 10까지 전수 |
+| s08 | 반복 (순서 블록 밖 전부) | 8 | 순서 블록만 | ≤ 8 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 8까지 전수 |
+| s08 | 계속 반복 (계속 반복) | 8 | 열린 고리(단순 + N번 반복) | ≤ 8 전부 | 0.4 / 300 | - | **반례 8블록** — 이 개념 없이도 풀림 |
+| s09 | 반복 (순서 블록 밖 전부) | 9 | 순서 블록만 | ≤ 9 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 9까지 전수 |
+| s10 | 반복 (순서 블록 밖 전부) | 14 | 순서 블록만 | ≤ 14 전부 | 0.0 / 300 | - | **필수** — `max_blocks` 14까지 전수 |
+| s10 | 계속 반복 (계속 반복) | 14 | 열린 고리(단순 + N번 반복) | ≤ 10 전부 | 566.5 / 600 | - | 확인 범위만 — 전수 ≤ 10 없음(11~14 미확인) |
+
+- **s08 계속 반복**은 5.3절대로 필수가 아니다(N번 반복만으로 8블록 ★★ — `계속 반복`은 ★★★ 길). **s10 계속 반복**은 블록 ≤ 표의 크기까지 없음 — C2의 ≤ 8에서 넓혔지만 `max_blocks` 14까지는 아직 미확인(그대로 적음).
 
 ## 6. 미결정 · 변경 이력
 
