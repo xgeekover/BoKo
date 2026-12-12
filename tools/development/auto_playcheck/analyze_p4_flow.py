@@ -16,6 +16,9 @@
 판정: 일곱 검출기 모두 0 · 대본 걸음 끝까지 · (그림 판정이 있으면) 화면마다 그림 → PASS. 고장 시험(meta.fault)이면 그 고장의 검출기가
 걸렸는지(`fault_caught`)를 함께 적는다 — 고장을 넣었는데 PASS면 검출기 판별력 없음.
 출력: <실행 폴더>/summary.json · summary.md, 표준 출력 마지막 줄 `AUTO_P4_01_VERDICT RESULT: PASS|FAIL <검출기=수 …> fault=<f> caught=<yes|no|->`.
+(P5-RF) 창 밖 손길 — 판정에 넣지 않는 기록: `external_input`(점검 노드가 먹은 대본 밖 입력 — 사람·다른 창) · `focus`(앱·창 포커스 잃음·되찾음).
+  결과(finding)가 난 걸음에 이 둘이 있으면 summary `env_suspect_steps`·summary.md에 "환경 간섭 의심"으로 적는다(창 실행 all_worlds 1/2 실패 —
+  포커스가 나갔다 들어오며 들어온 입력이 보상 모달을 닫음, 메모 PHASE5_NOTES_RF).
 """
 import json
 import os
@@ -74,6 +77,10 @@ def analyze(run_dir, exit_code=None):
     judged = [s for s in shots if s.get("judged")]
     faults = [e for e in events if e.get("type") == "fault"]
     marks = [e for e in events if e.get("type") == "mark"]
+    external = [e for e in events if e.get("type") == "external_input"]
+    focus = [e for e in events if e.get("type") == "focus"]
+    touched = {e.get("step") for e in external + focus}
+    env_suspect = sorted({f.get("step") for f in findings if f.get("step") in touched})
     fault = meta.get("fault") or (faults[0].get("fault") if faults else "") or ""
     counts = {"crash": 1 if crashed else 0, "log_error": len(boko_err) + len(script_err), "stuck": len(by["stuck"]),
               "not_found": len(by["not_found"]), "blank": len(by["blank"]), "mismatch": len(by["mismatch"]), "ux": len(by["ux"])}
@@ -91,6 +98,12 @@ def analyze(run_dir, exit_code=None):
                "screens": sorted({s.get("screen") for s in shots if s.get("screen")}), "picture": picture,
                "ux_judged": meta.get("ux_judged"), "ux_controls": meta.get("ux_controls"),
                "marks": [{"step": m.get("step"), "mark": m.get("mark")} for m in marks],
+               "external_inputs": meta.get("external_inputs", len([e for e in external if e.get("kind") != "mouse_motion"])),
+               "external_moves": meta.get("external_moves", len([e for e in external if e.get("kind") == "mouse_motion"])),
+               "focus_changes": len(focus),
+               "outside_events": [{k: e.get(k) for k in ("type", "step", "what", "kind", "key", "button", "pressed", "screen") if k in e}
+                                  for e in (external + focus)[:40]],
+               "env_suspect_steps": env_suspect,
                "pictures": [{"screen": s.get("screen"), "file": s.get("file"), "lum_range": s.get("lum_range")} for s in judged],
                "findings": findings, "boko_error_lines": boko_err[:20], "script_error_lines": script_err[:20],
                "fault": fault or None, "fault_caught": caught, "verdict": "PASS" if passed else "FAIL",
@@ -105,12 +118,18 @@ def analyze(run_dir, exit_code=None):
              "| ④ 누를 것 못 찾음 | %d | %s |" % (counts["not_found"], "; ".join("%s %s(%s)" % (f.get("step"), f.get("target"), f.get("reason"))
                                                                          for f in by["not_found"]) or "—"),
              "| ⑤ 빈 그림 | %d | %s |" % (counts["blank"], picture),
-             "| ⑥ 값·목적지 | %d | %s |" % (counts["mismatch"], "; ".join("%s %s want=%s got=%s" % (f.get("step"), f.get("check"), f.get("want"),
-                                                                          f.get("got")) for f in by["mismatch"]) or "—"),
+             "| ⑥ 값·목적지 | %d | %s |" % (counts["mismatch"], "; ".join("%s %s want=%s got=%s%s" % (f.get("step"), f.get("check"), f.get("want"),
+                                                                          f.get("got"), (" (맨 위 %s)" % f["screen"]) if f.get("screen") else "")
+                                                                for f in by["mismatch"]) or "—"),
              "| ⑦ 화면 규칙 | %d | 잰 상태 %s · 누를 것 %s%s |" % (counts["ux"], summary["ux_judged"], summary["ux_controls"],
                                                        "".join(" · %s" % f.get("problem") for f in by["ux"][:5])), "",
              "- 걸음: %s / %s · 화면: %s" % (steps_done, steps_total, ", ".join(summary["screens"]) or "—"),
              "- 대본 표시(mark — 판정 아님): %d%s" % (len(marks), "".join("\n  - `%s` %s" % (m.get("step"), m.get("mark")) for m in marks[:20])),
+             "- 창 밖 손길(판정 아님 — 대본 밖 입력은 점검 노드가 막음): 입력 %s · 마우스 움직임 %s · 포커스 변화 %d%s%s" % (
+                 summary["external_inputs"], summary["external_moves"], len(focus),
+                 "".join("\n  - `%s` %s %s" % (e.get("step"), e.get("type"), e.get("what") or e.get("kind") or "") for e in (external + focus)[:10]),
+                 ("\n  - **결과가 난 걸음에 포커스 변화·대본 밖 입력 — 환경 간섭 의심**: %s" % ", ".join("`%s`" % x for x in env_suspect))
+                 if env_suspect else ""),
              "- 판정: **%s**%s" % (summary["verdict"], (" · 고장 `%s` → %s" % (fault, "잡힘" if caught else "**못 잡음**")) if fault else ""),
              "- %s" % summary["human_pending"], ""]
     with open(os.path.join(run_dir, "summary.md"), "w", encoding="utf-8") as f:

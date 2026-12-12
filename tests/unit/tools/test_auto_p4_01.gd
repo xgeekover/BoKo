@@ -9,10 +9,13 @@ extends GdUnitTestSuite
 ##   (P4-FT — Queen D-086 · 반박 검토 RB-13) ⑥ 값·목적지 검출기(mismatch): 판정 함수(보상 화면에 그려진 별·카드 글 · 기대 = 마지막 보상) ·
 ##      분석기 mismatch 사건 · 끝에서 끝 목적지 확인(견본 퍼즐 stage_id)과 그 관찰을 바꾼 고장 wrong_value.
 ##      빈 그림(blank)은 그림이 있는 **창 실행 몫**(headless는 그림 판정 안 함 — A의 판정 함수 시험이 판별력을 보인다).
+##   (P5-RF) 대본 밖 입력 가르기(표식 메타 · 엔진 입력 device < 0) · PcInput 키가 엔진 길을 지나도 표식이 남음 · 분석기 창 밖 손길 기록·환경 간섭 의심.
+##      점검 노드가 실제로 막는지는 실제 셸 시험 tests/integration/ui/test_reward_focus_loss.gd.
 ## **실물**: 실제 셸 전부(App.boot·UIManager·화면·견본 모듈 engine_lab — 개발 인수 --module-root)·실제 입력 길(Viewport.push_input).
 ## **대역 없음**(B의 실행 폴더는 분석기 입력 견본 — 손으로 만든 글).
 
 const P4Flow = preload("res://tools/development/auto_playcheck/p4_flow.gd")
+const PcInputScript = preload("res://tools/development/auto_playcheck/pc_input.gd")
 const ANALYZER := "tools/development/auto_playcheck/analyze_p4_flow.py"
 const ROOT_REL := "test/auto_p4_01"
 const FIXTURE_ROOT := "res://tests/fixtures/modules/p3_engine"
@@ -158,6 +161,59 @@ func test_reward_card_text_reads_only_the_visible_value_line() -> void:
 	assert_str(P4Flow.card_text(top, "Persistence")).is_equal("")
 
 
+## (P5-RF) 대본 입력과 대본 밖 입력 가르기: 표식 메타(대본 _push · PcInput) = 대본 · 엔진이 만든 입력(device < 0) = 대본 밖으로 치지 않음 ·
+## 표식 없는 OS 입력 = 대본 밖(점검 노드가 먹는다). 기록 한 줄 = 키 이름 · 단추 · 자리
+func test_outside_input_is_told_apart_from_script_input() -> void:
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	assert_bool(P4Flow.is_script_input(esc)).override_failure_message("an unmarked key is outside input").is_false()
+	esc.set_meta(P4Flow.OWN_INPUT_META, true)
+	assert_bool(P4Flow.is_script_input(esc)).is_true()
+	var internal := InputEventMouseMotion.new()
+	internal.device = -2                                                  # InputEvent DEVICE_ID_INTERNAL(엔진 hover 갱신)
+	assert_bool(P4Flow.is_script_input(internal)).is_true()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(560.25, 900.0)
+	assert_bool(P4Flow.is_script_input(click)).is_false()
+	var cd: Dictionary = P4Flow.describe_input(click)
+	assert_array(cd.keys()).contains_exactly_in_any_order(["kind", "pressed", "button", "x", "y"])
+	assert_str(String(cd["kind"])).is_equal("mouse_button")
+	assert_bool(bool(cd["pressed"])).is_true()
+	assert_int(int(cd["button"])).is_equal(1)
+	assert_float(float(cd["x"])).is_equal_approx(560.3, 0.001)                # 0.1 단위로 자른 자리(이진 소수 꼬리는 근사로)
+	assert_float(float(cd["y"])).is_equal_approx(900.0, 0.001)
+	var back := InputEventKey.new()
+	back.keycode = KEY_BACKSPACE
+	assert_dict(P4Flow.describe_input(back)).is_equal({"kind": "key", "pressed": false, "key": "Backspace", "echo": false})
+	assert_str(String(P4Flow.OWN_INPUT_META)).is_equal(String(PcInputScript.OWN_INPUT_META))
+
+
+## (P5-RF) PcInput(키 — Input.parse_input_event, 엔진 창 길)로 넣은 키는 노드 _input에 표식을 단 채 닿는다(대본 걷기 W·A·S·D를 점검 노드가 먹지 않는다)
+func test_pc_input_keys_keep_the_script_mark_through_the_engine() -> void:
+	var probe := _InputProbe.new()
+	add_child(probe)
+	var inp: RefCounted = PcInputScript.new()
+	inp.call(&"key", "Q", true)
+	inp.call(&"key", "Q", false)
+	await get_tree().process_frame
+	probe.queue_free()
+	assert_int(probe.keys.size()).override_failure_message("PcInput keys did not reach _input").is_greater_equal(2)
+	for marked: bool in probe.keys:
+		assert_bool(marked).override_failure_message("a PcInput key lost the script mark on the way to _input").is_true()
+
+
+class _InputProbe:
+	extends Node
+	var keys: Array[bool] = []
+
+	func _input(event: InputEvent) -> void:
+		if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_Q:
+			keys.append(P4Flow.is_script_input(event))
+
+
 # ------------------------------------------------------------------------------------------------ B. 분석기
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -235,6 +291,37 @@ func test_analyzer_marks_a_fault_that_no_detector_caught() -> void:
 	var wv_missed := _analyze("wv_missed", OK_LINE, [{"type": "fault", "fault": "wrong_value"}, {"type": "finding", "detector": "stuck", "step": "s"}],
 			{"plan": "p3_shell", "steps_done": 1, "steps_total": 2, "fault": "wrong_value"}, 1)
 	assert_str(String(wv_missed["last"])).ends_with("fault=wrong_value caught=no")         # 다른 검출기가 걸려도 ⑥이 아니면 못 잡은 것
+
+
+## (P5-RF) 창 밖 손길 기록 — 판정은 그대로(⑥ 1 = FAIL) · 결과가 난 걸음에 포커스 변화·대본 밖 입력이 있으면 env_suspect_steps · summary.md
+## "환경 간섭 의심" · ⑥ 줄에 그때 맨 위 화면. 손길이 다른 걸음에만 있으면 의심 걸음 없음
+func test_analyzer_reports_outside_touches_and_suspects_the_step() -> void:
+	var ev: Array = [
+		{"type": "step", "id": "w1_s05_run", "do": "click"},
+		{"type": "focus", "what": "app_out", "step": "w1_s05_run", "screen": "reward"},
+		{"type": "step", "id": "w1_s06_run", "do": "click"},
+		{"type": "focus", "what": "app_out", "step": "w1_s06_run", "screen": "reward"},
+		{"type": "external_input", "kind": "key", "key": "Escape", "pressed": true, "step": "w1_s06_run", "blocked": true},
+		{"type": "focus", "what": "app_in", "step": "w1_s06_run", "screen": "reward"},
+		{"type": "finding", "detector": "mismatch", "step": "w1_s06_run", "check": "reward.stars", "want": 3, "got": 0, "screen": "coding_editor"}]
+	var got := _analyze("env", OK_LINE.replace("findings=0", "findings=1"), ev,
+			{"plan": "all_worlds", "steps_done": 1, "steps_total": 2, "fault": "", "external_inputs": 1, "external_moves": 7}, 1)
+	assert_str(String(got["last"])).starts_with("AUTO_P4_01_VERDICT RESULT: FAIL")
+	assert_str(String(got["last"])).contains("mismatch=1")
+	var s: Dictionary = got["summary"]
+	assert_array(s.get("env_suspect_steps", []) as Array).is_equal(["w1_s06_run"])
+	assert_int(int(s.get("external_inputs", -1))).is_equal(1)
+	assert_int(int(s.get("external_moves", -1))).is_equal(7)
+	assert_int(int(s.get("focus_changes", -1))).is_equal(3)
+	var md: String = FileAccess.get_file_as_string(_root.path_join("env").path_join("summary.md"))
+	assert_str(md).contains("환경 간섭 의심")
+	assert_str(md).contains("(맨 위 coding_editor)")
+	var calm := _analyze("calm", OK_LINE.replace("findings=0", "findings=1"), [
+		{"type": "focus", "what": "app_out", "step": "w1_s05_run"},
+		{"type": "finding", "detector": "mismatch", "step": "w1_s06_run", "check": "reward.stars", "want": 3, "got": 0}],
+		{"plan": "all_worlds", "steps_done": 1, "steps_total": 2, "fault": ""}, 1)
+	assert_array((calm["summary"] as Dictionary).get("env_suspect_steps", [0]) as Array).is_empty()
+	assert_str(FileAccess.get_file_as_string(_root.path_join("calm").path_join("summary.md"))).not_contains("환경 간섭 의심")
 
 
 # ------------------------------------------------------------------------------------------------ C. 끝에서 끝(실제 셸, headless 하위 프로세스)
