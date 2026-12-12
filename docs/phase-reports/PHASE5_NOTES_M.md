@@ -12,14 +12,14 @@
 | # | 브리프 할 일 | 상태 | 근거 |
 |---|---|---|---|
 | 0 | 시작 확인 · 읽기 · `pre_import_check` · `--import` | 끝 | §4 |
-| 1 | BENCH-05 네 월드 + 리허설 견본(PT-01 · PT-02 일부) · `--plan p5`(sh · ps1 · cmd) | 코드 끝 · 측정 대기 | §2 · §3 |
-| 2 | `module_discover_ms`(벤치 쪽 — 제품 조립 새 ModuleService) · boot_ms 4 vs 5 | 코드 끝 · 측정 대기 | §2 |
-| 3 | BENCH-03 월드맵(섬 8개) × 3 | 코드 끝 · 측정 대기 | §2 |
-| 4 | Windows 벤치 zip(깨끗한 커밋) · HOWTO | 대기 | |
-| 5 | 안개 셰이더 첫 컴파일 끊김 표(D-098) | 대기(1의 자료에서) | |
-| 6 | 시연 그림(창) | 대기 | |
-| 7 | CI 2회 → 시간 한도 고침 | 대기 | |
-| 8 | 측정 기록 문서 + 줄인 원자료 | 대기 | |
+| 1 | BENCH-05 네 월드 + 리허설 견본(PT-01 · PT-02 일부) · `--plan p5`(sh · ps1 · cmd) | **끝** — 창 25 + headless 25 COMPLETED, MC-1 50/50 · MC-2 50/50, 빌드 `9b62ee1` dirty=false · `PT01_RESULT` 넷 모두 REFERENCE_ONLY exact=ok budget=ok reps=ok | §5.1 · 측정 기록 1·2절 |
+| 2 | `module_discover_ms`(벤치 쪽 — 제품 조립 새 ModuleService) · boot_ms 4 vs 5 | **끝** — 5 + 5 COMPLETED, MC-1 10/10 · MC-2 10/10 · 냉 59.5 ms(4) · 63.8 ms(5) ≤ 300 · 제품 조립을 그대로 따름(Queen 결정 요청 없음) | §5.1 · 측정 기록 5절 |
+| 3 | BENCH-03 월드맵(섬 8개) × 3 | **끝** — 창 1280x720(Compact) 3 + 1920x1080(Regular) 3 COMPLETED, MC-1 6/6 · MC-2 6/6 · summarize "반복 수 미달 3/5 · 편차 초과"(숨기지 않음) | §5.1 · 측정 기록 4절 |
+| 4 | Windows 벤치 zip(깨끗한 커밋) · HOWTO | **끝** — `BoKo_bench_windows_9b62ee1.zip` 44,078,930 B · SHA-256 `e73c315a…d14e` · PCK = 잰 빌드와 같은 해시 | §5.2 · HOWTO 머리 · 개발자 절 |
+| 5 | 안개 셰이더 첫 컴파일 끊김 표(D-098) | **끝** — W3 s05 첫 안개 최대 프레임 354.3 ms(창) · 덮개 밖 0 · 따로 튀는 끊김 없음(M4) | 측정 기록 3절 |
+| 6 | 시연 그림(창) | **끝** — 13장(W2·W3·W4 첫 진입 · 허브 전 · 중 · 완료 뒤 · W4 컷신 → 끝 화면 → 섬 4개 지도 · 섬 8개 지도), 직접 열어 봄 13/13 · 대리 점검 w2·w3·w4_full 창 PASS · all_worlds 창 1번 FAIL(w1_s06 별 0) · 다시 PASS | §6 |
+| 7 | CI 2회 → 시간 한도 고침 | 대기 | §7 |
+| 8 | 측정 기록 문서 + 줄인 원자료 | **끝** — `docs/release/perf/2026-12-12_M4-DEV_P5_worlds.md` · `data/2026-12-12_M4-DEV_P5_worlds/` | — |
 
 ## 2. 만든 것 (할 일 1·2·3 — 코드)
 
@@ -78,10 +78,94 @@
 - `tools/ci/run_tests.sh --add …/test_bench_launcher.gd …/test_summarize_bench.gd …/test_judge_perf.gd …/test_project_settings.gd …/test_asset_check.gd` → 38 cases 0 failures.
 - `asset_check.gd` → `PASS violations=0` · `scene_perf_check.gd` → `PASS violations=0` · `check_scripts.gd` → `CHECK files=653 errors=0`.
 
-## 5. 정본 요청
+- 첫 커밋 `9b62ee1`(측정 코드 · 견본 · 런처 · 정리 도구 · 이 메모) — 더한 줄에 개인 경로 0 · R1 `run_all.py` 종료 0(`R1 ALL PASS` checks=192 findings=0).
+- **추가 N-5M(측정 뒤)**:
+  - **N-5M-06 BENCH-03 반복 수** = 브리프 3번대로 창 3회(PT-04 계약은 5회) — summarize_bench가 "반복 수 미달 3/5"로 표시 · 판정 무효 설정에 넣는다(측정 기록이 숨기지 않음).
+  - **N-5M-07 BENCH-03 창 두 가지** = 1280x720(Compact 4개/쪽 — 브리프 "Compact 4개/쪽") + 1920x1080(Regular 6개/쪽 — 측정 기본 창). 둘 다 쪽 2개 · 쪽 넘김 3 ~ 5번.
+  - **N-5M-08 셰이더 캐시** = Compatibility(OpenGL)에서 `user://shader_cache` 파일 0개(66/66 실행 시작 때) — 매 실행이 냉 셰이더라 "프로세스 첫 안개" = 셰이더 첫 컴파일로 본다(측정 기록 3절).
+  - **N-5M-09 `-Plan all`은 그대로**(73번 약 80분) — P5 계획은 `-Plan p5` · `run_bench_p5.cmd`로만(보호자 시간이 늘지 않게). Windows p5 = 38번(창만 — headless 줄 없음, 월드맵 창 = 기기 전체 화면 하나).
+  - **N-5M-10 시연 그림의 "완료 뒤" 허브** = 대리 점검 대본에는 월드 완료 뒤 그 허브로 다시 들어가는 걸음이 없다(완료 = 컷신 → 월드맵) → 같은 벤치 빌드의 BENCH-05를 `--screenshot`(실행기에 이미 있는 인수 —
+    측정 창 끝 화면 절반 크기)로 한 번씩 돌려, "끝낸" 저장으로 교차 진입한 다음 월드 허브를 찍었다(측정 아님 — 런처 밖 직접 실행, 값 쓰지 않음). 코드 변경 없음.
 
-(측정 뒤 채움)
+## 5. 측정 결과 (할 일 1~5 — 숫자는 측정 기록이 정본)
 
-## 6. Queen 결정 요청
+### 5.1 P5 측정 행렬 (`run_matrix.sh --plan p5` — 66번)
 
-(없음 — 측정 뒤 다시 본다)
+- 빌드: `tools/development/build_windows_bench.sh --step verify`(tpz SHA-512 공식 일치) → `--step macos-local` → `build/macos_bench_local/` · `build_info.json` 커밋 `9b62ee1` · **dirty false** ·
+  untracked 없음 · PCK SHA-256 `73d1edc05c6adba4b412138d48b75cfc1bbc0c7e931e63292c455e89ce8fb92a`. 빌드 연기(런처 1번씩: BENCH-05 robo_factory 창 · BENCH-08 rehearsal · BENCH-03 1280) 모두 COMPLETED.
+- 명령: `caffeinate -dimsu tools/ci/to 9000 build/macos_bench_local/run_matrix.sh --exe build/macos_bench_local/BoKo_bench --plan p5 --device-id M4-DEV --device-class ref_dev --out build/perf/p5_m4`
+  (외부 상한 150분) → 11:10:34Z ~ 12:06:32Z(56분) · `planned 66 · ran 66`. 화면 잠김 기록(30 s마다 ioreg) 0번.
+- 결과: **COMPLETED 66/66 · SKIPPED 0 · TIMEOUT 0 · MC-1 66/66 · MC-2 66/66(부하 통제 실패 0, CPU 10 s 1 ~ 14 %)** · 빌드 66/66 `9b62ee1 dirty=False source=build_info.json`.
+
+| 측정 | 실행 | MC-1 맞음 | MC-2 맞음 | 빌드 · dirty |
+|---|---|---|---|---|
+| BENCH-05 real 창 / headless | 20 / 20 | 20/20 · 20/20 | 20/20 · 20/20 | `9b62ee1` · false |
+| BENCH-05 rehearsal(sky_garden) 창 / headless | 5 / 5 | 5/5 · 5/5 | 5/5 · 5/5 | 〃 |
+| BENCH-08 real / rehearsal(창) | 5 / 5 | 5/5 · 5/5 | 5/5 · 5/5 | 〃 |
+| BENCH-03 map 1280 / 1920(창) | 3 / 3 | 3/3 · 3/3 | 3/3 · 3/3 | 〃 |
+
+- 정리: `python3 -I tools/performance/p5_tables.py build/perf/p5_m4 --out build/perf/p5_m4_tables` → `P5_TABLES: results=66 skipped=0` · PT01_RESULT 넷(real·rehearsal × 창·headless)
+  모두 `REFERENCE_ONLY exact=ok budget=ok reps=ok` · `TRANSITION_BUDGETS: ok … over=0` · `summarize_bench.py build/perf/p5_m4 build/perf/p5_m4_summary` → BENCH-03 `runs 6 completed 6 configs 2 invalid_configs 2`.
+- 줄인 원자료 → `docs/release/perf/data/2026-12-12_M4-DEV_P5_worlds/`(p5_reduced.json은 한 줄 JSON으로 다시 씀 — 내용 같음, 533 KB · 개인 경로 0).
+- 예산을 넘은 것: **없음**(M4 참고). 판정 무효 설정: BENCH-03 두 창(반복 수 미달 3/5 · 편차 초과 fps 16.1 % · 19.9 % — 두 창 모두 r2만 42 FPS).
+
+### 5.2 Windows 벤치 zip (할 일 4)
+
+- `git status` 깨끗(커밋 `9b62ee1`) → `tools/development/build_windows_bench.sh --step all` → `WINDOWS_BENCH_BUILD RESULT: PASS exported`(13 s — 템플릿은 저장소 루트 `build/godot_templates/` 사본을 하드 링크).
+- `build/windows_bench/BoKo_bench_windows_9b62ee1.zip` · **44,078,930 B** · SHA-256 **`e73c315abf079c544d07ad7c8629c7ca40457201f8e1c928ef258c651cebd14e`** · `unzip -t` 이상 없음(8파일 —
+  exe · pck · override.cfg · run_bench.ps1(BOM 있음) · run_bench.cmd · **run_bench_p5.cmd**(CRLF) · 읽어주세요.txt · build_info.json) · 안 build_info: 커밋 `9b62ee1` · dirty false · untracked 없음 ·
+  PCK `73d1edc0…fb92a` = 측정한 macOS 빌드 PCK와 같은 해시 · exe `d34d36f3…`(공식 템플릿 그대로). 저장소 루트 사본: `build/bench_zips/BoKo_bench_windows_9b62ee1.zip`(같은 SHA-256).
+- HOWTO: 머리 "이번에 받을 파일" · 준비물 표 · "잘 안 될 때"에 `run_bench_p5.cmd` 줄 · 개발자 절 "Phase 5 P5-M 고침"(`-Plan p5` 한 줄 · **"PowerShell이 없는 Mac — 첫 Windows 실행이 첫 시험"**).
+
+## 6. 시연 그림 (할 일 6)
+
+- 화면: 30 s마다 ioreg 기록 — 시연 동안 잠김 0번. 창 1920×1080(대리 점검) · 전체 화면 2560×1440(벤치 `--screenshot` — 절반 크기 저장). 모두 `caffeinate -dimsu`.
+- 명령(대리 점검 — 실행만): `tools/development/auto_playcheck/run_p4_flow.sh --plan <w2_full|w3_full|w4_full> --size 1920x1080 --out build/evidence/P5/demo/<plan>` → 셋 모두
+  `AUTO_P4_01_VERDICT RESULT: PASS crash=0 log_error=0 stuck=0 not_found=0 blank=0 mismatch=0 ux=0`(291 · 261 · 403 s). 「세 월드」 = 이번 Phase의 새 월드 W2 · W3 · W4(`hidden_when`이 있는 월드 — W1에는 없음).
+- 완료 뒤 허브 · 섬 8개 지도: 같은 벤치 빌드(`9b62ee1`)를 격리 HOME으로 직접 — `build/macos_bench_local/BoKo_bench --fullscreen -- --bench=BENCH-05 --world=<앞 월드> --modules=real --rep=1
+  --quality=low --measurement=real_use --warmup=1 --window=3 --bench-out=<폴더> --run-id=demo_<월드> --screenshot=<png>`(COMPLETED 3/3) · `--bench=BENCH-03 --modules=map …`(COMPLETED). 측정 값으로 쓰지 않는다.
+- **대리 점검 `all_worlds` 창 실행(첫 시도) = FAIL**: `AUTO_P4_01_VERDICT RESULT: FAIL … mismatch=3` — `w1_s06_run` 보상 별 want 3 got 0(블록 7개를 놓고 실행 → 보상 화면이 별 0 · 동전·XP 없음),
+  걸음 97/870에서 멈춤(122 s). 같은 대본 headless는 P5-F1 기록에서 PASS 839/839. 그래서 시연은 w2·w3·w4_full로 찍었다. **다시 한 번(창, 같은 커밋) = PASS 870/870**(1,219 s — `build/evidence/P5/demo/all_worlds_retry/`) →
+  2번 중 1번 실패 = 창 실행의 간헐 실패. 원인은 보지 않았다(대본 · 제품 실행만 — 소유 밖). 첫 실패 기록 `build/evidence/P5/demo/all_worlds/`(events.jsonl 438 ~ 444행) — 9절 확인 요청.
+
+| 파일(`build/evidence/P5/demo/`) | 출처 | SHA-256 | 직접 열어 봄 |
+|---|---|---|---|
+| `01_w2_hub_first_entry.png` | w2_full `w2_03_hub_first_entry` | `efe9c16d0294cf64c0f936cfd84da17283111bb8f545729154403d2540c4bc25` | 1920×1080 · 직접 열어 봄 — 로보 공장 허브 첫 진입, 보코·공장·컨베이어(멈춤)·등 꺼짐, 조작 안내 카드 · 빈 곳 · 잘림 없음 |
+| `02_w3_hub_first_entry.png` | w3_full `w3_03_hub_first_entry` | `bdf29a1136ea33cc38887abd06aa7e579452fd87fd4e7e06a3ed4a8140be5806` | 1920×1080 · 직접 열어 봄 — 신비의 숲 허브 첫 진입, 아치(불 꺼짐)·버섯·게시판 · 빈 곳 · 잘림 없음 |
+| `03_w4_hub_first_entry.png` | w4_full `w4_03_hub_first_entry` | `fb815e8442ca13b14ed301506d5b1ad871f4226bb38bccd2cc6c9b24da0f6c44` | 1920×1080 · 직접 열어 봄 — 우주 모험 허브 첫 진입, 별 바닥·안테나·게시판 · 빈 곳 · 잘림 없음 |
+| `04_w2_hub_after_m01.png` | w2_full `w2_06_hub_after_m01`(미션 1 뒤) | `4d9f5ec3c50d33962b390011970d057f8ac3e80f93ed7e09bafcc90219ea3e99` | 1920×1080 · 직접 열어 봄 — 공장 앞 NPC 「E · Click to talk」, 컨베이어 화살표 보임 · 잘림 없음 |
+| `05_w2_hub_after_world_complete.png` | BENCH-05 `--world=adventure_island --screenshot`(교차 진입한 W2 — 미션 5개 끝낸 저장, N-5M-10) | `318b4e4218ca01bed1dfacab482caa5162d6302f218afe699009614deb5604f4` | 1280×720(절반 크기) · 직접 열어 봄 — 01과 같은 자리: 가로등 머리에 주황 불 · 컨베이어에 주황 화살표(돌아감) — 꺼진 등 · 멈춘 컨베이어 소품(`hidden_when`)이 숨음 · 잘림 없음 |
+| `06_w3_hub_after_m02.png` | w3_full `w3_06_hub_after_m02`(미션 2 뒤) | `058181b890034a387cdc398d923b2afbb1c59a771afd48d71a510ebc1e67c795` | 1920×1080 · 직접 열어 봄 — 숲 NPC 둘·표지판 · 잘림 없음 |
+| `07_w3_hub_after_world_complete.png` | BENCH-05 `--world=robo_factory --screenshot`(교차 진입한 W3 — 다 끝낸 저장) | `a49ea136156e5f9b5b7b3094d6c51fd129eec6cabae5c65320617035e5d0b787` | 1280×720 · 직접 열어 봄 — 02와 같은 자리: 아치 안이 노랗게 빛남 · NPC가 더 나옴 · 잘림 없음 |
+| `08_w4_hub_after_m02.png` | w4_full `w4_06_hub_after_m02`(미션 2 뒤) | `755d6343497ca099b204f796ab36a19305b4d018d94de2d13f40f0547af95d3b` | 1920×1080 · 직접 열어 봄 — 우주 NPC · 게시판 둘 · 우주선 · 잘림 없음 |
+| `09_w4_hub_after_world_complete.png` | BENCH-05 `--world=mystery_forest --screenshot`(교차 진입한 W4 — 다 끝낸 저장) | `bb2fa530ce0640ff398608914c4dee2f51bf3d73ac1bba260f1dc42e19b8d6c1` | 1280×720 · 직접 열어 봄 — 03과 같은 자리: 반짝이 조각이 떠 있음 — **이 카메라 자리에서는 W4 전후 차이가 작다**(소품 변화가 화면 밖 쪽) · 잘림 없음 |
+| `10_w4_complete_cutscene.png` | w4_full `w4_08_complete_cutscene` | `471683be7a0d1aa0891a8f5d87ffec0f3a38476beaa4d8d813693a53b3b105d6` | 1920×1080 · 직접 열어 봄 — **컷신 시작 무렵**: 남색 하늘 + 자막 타자 중("The mended starship rises to th") + Skip, 3D는 오른쪽 아래 바위 끝만 — 빈 그림 아님(분석기 ⑤ 통과)이지만 장면이 거의 안 보이는 프레임이다(대본이 컷신 도착 즉시 찍음) |
+| `11_w4_ending.png` | w4_full `w4_09_ending` | `9d7d4b9517713d9e4d5293ad0a1bde2b96862ce658cb64de414b6d8bbb41c5f2` | 1920×1080 · 직접 열어 봄 — 끝 화면 「Adventure done!」 별 3 · Stars 132 · Islands 4 / 4 · World map 단추 · 잘림 없음 |
+| `12_world_map_4_islands.png` | w4_full `w4_99_world_map_end` | `bdd989e97fd5e81a2856edd35495df302553f265ce3e53aa15230a527d4acc75` | 1920×1080 · 직접 열어 봄 — 섬 4개 모두 ✓(36/36 · 30/30 · 30/30 · 36/36), 우주 모험 카드 선택 · Watch story · 잘림 없음 |
+| `13_world_map_8_islands_bench.png` | BENCH-03 `--screenshot`(전체 화면 2560×1440 → Regular 6개/쪽, 실제 4 + 견본 A·B가 1쪽) | `b001de91a9f891937319d30fee3b65b0a308d56907dfe92ceb31072f0eaa83d3` | 1280×720 · 직접 열어 봄 — 섬 6개 + 좌우 쪽 화살표, 견본 섬 A·B(0/6) · 잘림 없음(측정 아님 — 참고 그림) |
+
+- 저장소 루트 사본: `build/evidence/P5/demo/`(위 13장 + 대리 점검 폴더 `w2_full/` · `w3_full/` · `w4_full/` · `all_worlds/`).
+
+## 7. CI 2회 · 시간 한도 (할 일 7)
+
+(대기)
+
+## 8. 정본 요청 (Queen이 반영 — 이 단계에서 PLAN · PERFORMANCE_PLAN · MODULE_SYSTEM 본문은 고치지 않았다)
+
+1. **PERFORMANCE_PLAN §10.1 P5 행 · §5.8 변경 이력** — 근거 측정 파일 `docs/release/perf/2026-12-12_M4-DEV_P5_worlds.md` 링크(REQ-PERF-015). M4 참고 첫 값(기준 기기 아님):
+   `module_discover_ms` 냉 59.5 ms(4모듈) · 63.8 ms(5모듈) — 예산 ≤ 300 ms의 20 % · `world_enter_ms` first 917 ~ 961 · cross 859 ~ 874 · `stage_exit_ms` 1054 ~ 1083 ·
+   `stage_enter_ms` 996 ~ 1094 ms(창 — 예산 대조 over 0). 예산 숫자를 바꿀 근거는 아니다(RD-LOW 없음).
+2. **PERFORMANCE_PLAN §7.1 BENCH-03 "썸네일 모두 로드"** — 제품 월드맵(0.2.0)은 썸네일을 그리지 않는다(`WorldCard.thumbnail_ref`는 풀기만, 섬 = 절차 메시). 문구를 "카드 썸네일 자원을 모두 로드
+   (벤치가 쥠 — 제품이 그리게 되면 그 장면으로)" 쪽으로 — 지금 벤치는 그렇게 함(N-5M-03).
+3. **PT-04 반복 수와 P5 BENCH-03** — PT-04는 5회, 이번 브리프는 창 3회. P5 기록은 "반복 수 미달"로 남겼다 — P7 PT-04 전체 측정 때 5회로(또는 §10.1 P5 행에 "3회 — 기록" 명시).
+4. **PT-01 정확 기준의 두께** — 월드 범위(`world:<id>`)에 든 경로가 허브 씬 1개뿐이라 "이전 월드 경로 `has_cached` 전부 false"가 전환마다 1경로 검사다. §8 PT-01에 "검사 경로 수를 함께 적는다"
+   한 줄(지금 측정 기록은 적었다 — 0/1 × 60).
+5. **MODULE_SYSTEM §11.1 · Phase 6 Core 후보(제안만)** — `ModuleService.discover_all()` 끝에 `BokoLog.info("module.discover_ms", {ms, count})` 한 줄(또는 `App.boot`에서 시간 재기). 그러면
+   벤치 재현(제품 조립 두 번째 build) 없이 릴리스 빌드 로그에서 바로 `module_discover_ms`를 읽는다. 이번 값은 벤치 쪽 재현이다.
+6. **tools/ci/run_tests.sh 기본 시간 한도 · tools/ci/plug_rehearsal.py 안쪽 "tests" 한도**(남의 파일 — 7절 C6 한도가 바뀌면 같은 값으로): 7절 끝에 적는다.
+
+## 9. Queen 결정 요청 · 확인 요청
+
+- **결정 요청(Core)**: 없음 — 측정에 Core 변경이 필요하지 않았다(`module_discover_ms`는 제품 조립 그대로 벤치 쪽 재현, Phase 6 후보는 8절 5번 제안만).
+- **확인 요청 1 — 대리 점검 `all_worlds` 창 간헐 실패**: 창 2번 중 1번 `w1_s06_run` 보상 별 0(블록 7개 배치 · 실행 뒤 RESULT 별 0) — 다시 돌리면 PASS 870/870. 대본(`tools/development/auto_playcheck/**`) 또는
+  제품 쪽 원인 미상(이 단계 소유 밖 — 실행만). 기록 `build/evidence/P5/demo/all_worlds/`(저장소 루트 사본 있음). 소유자에게 넘길지 Queen 결정.

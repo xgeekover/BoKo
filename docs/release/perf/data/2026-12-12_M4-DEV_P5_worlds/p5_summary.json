@@ -1,0 +1,1418 @@
+{
+ "format": "boko.p5_tables",
+ "results": 66,
+ "conditions": {
+  "rows": {
+   "BENCH-05|rehearsal|headless": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     2,
+     14,
+     3,
+     3,
+     1
+    ],
+    "waited": [
+     11,
+     10,
+     10,
+     10,
+     10
+    ],
+    "completed": 5
+   },
+   "BENCH-05|rehearsal|windowed": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     2,
+     2,
+     4,
+     4,
+     2
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "completed": 5
+   },
+   "BENCH-05|real|headless": {
+    "n": 20,
+    "mc1": 20,
+    "mc2": 20,
+    "loads": [
+     2,
+     4,
+     1,
+     2,
+     4,
+     2,
+     2,
+     2,
+     2,
+     2,
+     4,
+     5,
+     4,
+     2,
+     2,
+     3,
+     3,
+     2,
+     3,
+     2
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "completed": 20
+   },
+   "BENCH-05|real|windowed": {
+    "n": 20,
+    "mc1": 20,
+    "mc2": 20,
+    "loads": [
+     5,
+     2,
+     1,
+     5,
+     2,
+     2,
+     2,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2,
+     6,
+     5,
+     4,
+     2,
+     4,
+     2,
+     1
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     11,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "completed": 20
+   },
+   "BENCH-08|real|windowed": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     7,
+     2,
+     2,
+     2,
+     2
+    ],
+    "waited": [
+     11,
+     10,
+     10,
+     10,
+     10
+    ],
+    "completed": 5
+   },
+   "BENCH-08|rehearsal|windowed": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     4,
+     2,
+     7,
+     4,
+     2
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     11,
+     10
+    ],
+    "completed": 5
+   },
+   "BENCH-03|map|windowed": {
+    "n": 6,
+    "mc1": 6,
+    "mc2": 6,
+    "loads": [
+     3,
+     1,
+     2,
+     1,
+     2,
+     2
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     10,
+     10,
+     11
+    ],
+    "completed": 6
+   }
+  },
+  "builds": {
+   "9b62ee1 dirty=False source=build_info.json": 66
+  },
+  "skipped": []
+ },
+ "pt01": {
+  "real_windowed": {
+   "verdict": "REFERENCE_ONLY",
+   "exact": "ok",
+   "exact_problems": [],
+   "budget": "ok",
+   "budget_over": [],
+   "reps": "ok",
+   "reps_short": [],
+   "device": "ref_dev",
+   "transitions": 80,
+   "results": 20
+  },
+  "real_headless": {
+   "verdict": "REFERENCE_ONLY",
+   "exact": "ok",
+   "exact_problems": [],
+   "budget": "ok",
+   "budget_over": [],
+   "reps": "ok",
+   "reps_short": [],
+   "device": "ref_dev",
+   "transitions": 80,
+   "results": 20
+  },
+  "rehearsal_windowed": {
+   "verdict": "REFERENCE_ONLY",
+   "exact": "ok",
+   "exact_problems": [],
+   "budget": "ok",
+   "budget_over": [],
+   "reps": "ok",
+   "reps_short": [],
+   "device": "ref_dev",
+   "transitions": 25,
+   "results": 5
+  },
+  "rehearsal_headless": {
+   "verdict": "REFERENCE_ONLY",
+   "exact": "ok",
+   "exact_problems": [],
+   "budget": "ok",
+   "budget_over": [],
+   "reps": "ok",
+   "reps_short": [],
+   "device": "ref_dev",
+   "transitions": 25,
+   "results": 5
+  }
+ },
+ "stages": {
+  "headless|rehearsal|sky_garden|big|sky_garden.s02|stage_enter_ms|first": {
+   "ms": [
+    794.8,
+    795.2,
+    795.8,
+    795.7,
+    795.7
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|big|sky_garden.s02|stage_exit_ms|return": {
+   "ms": [
+    795.8,
+    795.2,
+    795.5,
+    796.0,
+    795.9
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|small|sky_garden.s01|stage_enter_ms|hub": {
+   "ms": [
+    795.3,
+    795.1,
+    795.1,
+    795.2,
+    795.3
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|next|sky_garden.s02|stage_enter_ms|next": {
+   "ms": [
+    795.4,
+    794.8,
+    795.2,
+    795.3,
+    795.6
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|next|sky_garden.s02|stage_exit_ms|return": {
+   "ms": [
+    791.4,
+    790.5,
+    791.3,
+    791.1,
+    791.0
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|rehearsal|sky_garden|big|sky_garden.s02|stage_enter_ms|first": {
+   "ms": [
+    983.4,
+    1018.5,
+    1015.1,
+    1001.5,
+    984.1
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|rehearsal|sky_garden|big|sky_garden.s02|stage_exit_ms|return": {
+   "ms": [
+    1033.3,
+    1013.4,
+    989.3,
+    1010.5,
+    1006.3
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|rehearsal|sky_garden|small|sky_garden.s01|stage_enter_ms|hub": {
+   "ms": [
+    1033.7,
+    1052.8,
+    1035.4,
+    989.7,
+    1056.0
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|rehearsal|sky_garden|next|sky_garden.s02|stage_enter_ms|next": {
+   "ms": [
+    979.0,
+    1023.2,
+    981.1,
+    969.0,
+    1014.2
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|rehearsal|sky_garden|next|sky_garden.s02|stage_exit_ms|return": {
+   "ms": [
+    948.8,
+    992.8,
+    943.2,
+    1010.4,
+    958.5
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|real|robo_factory|big|robo_factory.s10|stage_enter_ms|first": {
+   "ms": [
+    794.9,
+    794.9,
+    795.0,
+    794.6,
+    794.8
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|robo_factory|big|robo_factory.s10|stage_exit_ms|return": {
+   "ms": [
+    795.8,
+    795.6,
+    795.8,
+    795.7,
+    795.5
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|robo_factory|small|robo_factory.s09|stage_enter_ms|hub": {
+   "ms": [
+    795.3,
+    795.2,
+    795.2,
+    795.3,
+    795.6
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|real|robo_factory|small|robo_factory.s09|stage_exit_ms|return": {
+   "ms": [
+    795.5,
+    795.9,
+    795.9,
+    795.7,
+    795.6
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|real|mystery_forest|big|mystery_forest.s05|stage_enter_ms|first": {
+   "ms": [
+    1071.3,
+    1037.2,
+    1063.7,
+    1056.4,
+    1027.0
+   ],
+   "fail": 0,
+   "cells": 49,
+   "fog": true
+  },
+  "windowed|real|mystery_forest|big|mystery_forest.s05|stage_exit_ms|return": {
+   "ms": [
+    1058.1,
+    1112.4,
+    1116.1,
+    1090.7,
+    1077.0
+   ],
+   "fail": 0,
+   "cells": 49,
+   "fog": true
+  },
+  "windowed|real|mystery_forest|small|mystery_forest.s07|stage_enter_ms|hub": {
+   "ms": [
+    967.9,
+    1022.0,
+    996.7,
+    996.1,
+    1025.1
+   ],
+   "fail": 0,
+   "cells": 27,
+   "fog": true
+  },
+  "windowed|real|mystery_forest|next|mystery_forest.s08|stage_enter_ms|next": {
+   "ms": [
+    979.4,
+    1028.1,
+    1042.5,
+    1038.8,
+    1006.3
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "windowed|real|mystery_forest|next|mystery_forest.s08|stage_exit_ms|return": {
+   "ms": [
+    933.6,
+    1049.3,
+    1027.1,
+    1017.0,
+    1017.7
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|adventure_island|big|adventure_island.s11|stage_enter_ms|first": {
+   "ms": [
+    794.9,
+    795.1,
+    794.3,
+    795.1,
+    794.8
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|adventure_island|big|adventure_island.s11|stage_exit_ms|return": {
+   "ms": [
+    795.5,
+    795.7,
+    795.9,
+    795.6,
+    795.8
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|adventure_island|small|adventure_island.s01|stage_enter_ms|hub": {
+   "ms": [
+    795.4,
+    795.2,
+    795.3,
+    795.9,
+    795.4
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "headless|real|adventure_island|next|adventure_island.s02|stage_enter_ms|next": {
+   "ms": [
+    795.5,
+    795.1,
+    795.3,
+    795.7,
+    795.3
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "headless|real|adventure_island|next|adventure_island.s02|stage_exit_ms|return": {
+   "ms": [
+    791.1,
+    791.4,
+    790.9,
+    791.4,
+    791.2
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "headless|real|space_adventure|big|space_adventure.s05|stage_enter_ms|first": {
+   "ms": [
+    794.9,
+    794.3,
+    794.8,
+    794.7,
+    795.0
+   ],
+   "fail": 0,
+   "cells": 63,
+   "fog": false
+  },
+  "headless|real|space_adventure|big|space_adventure.s05|stage_exit_ms|return": {
+   "ms": [
+    791.3,
+    791.1,
+    791.8,
+    790.9,
+    790.9
+   ],
+   "fail": 0,
+   "cells": 63,
+   "fog": false
+  },
+  "headless|real|space_adventure|small|space_adventure.s01|stage_enter_ms|hub": {
+   "ms": [
+    795.6,
+    795.4,
+    795.2,
+    795.4,
+    795.4
+   ],
+   "fail": 0,
+   "cells": 24,
+   "fog": false
+  },
+  "headless|real|space_adventure|next|space_adventure.s02|stage_enter_ms|next": {
+   "ms": [
+    795.6,
+    795.5,
+    795.4,
+    795.2,
+    795.7
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|space_adventure|next|space_adventure.s02|stage_exit_ms|return": {
+   "ms": [
+    791.5,
+    791.2,
+    791.5,
+    791.0,
+    791.2
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|mystery_forest|big|mystery_forest.s05|stage_enter_ms|first": {
+   "ms": [
+    794.6,
+    794.9,
+    794.7,
+    794.1,
+    795.0
+   ],
+   "fail": 0,
+   "cells": 49,
+   "fog": true
+  },
+  "headless|real|mystery_forest|big|mystery_forest.s05|stage_exit_ms|return": {
+   "ms": [
+    795.4,
+    795.5,
+    794.9,
+    794.0,
+    795.5
+   ],
+   "fail": 0,
+   "cells": 49,
+   "fog": true
+  },
+  "headless|real|mystery_forest|small|mystery_forest.s07|stage_enter_ms|hub": {
+   "ms": [
+    795.8,
+    795.8,
+    795.8,
+    794.8,
+    796.0
+   ],
+   "fail": 0,
+   "cells": 27,
+   "fog": true
+  },
+  "headless|real|mystery_forest|next|mystery_forest.s08|stage_enter_ms|next": {
+   "ms": [
+    795.5,
+    795.4,
+    795.5,
+    794.7,
+    795.4
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|mystery_forest|next|mystery_forest.s08|stage_exit_ms|return": {
+   "ms": [
+    791.5,
+    791.6,
+    791.4,
+    791.0,
+    791.9
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "windowed|real|adventure_island|big|adventure_island.s11|stage_enter_ms|first": {
+   "ms": [
+    1002.4,
+    980.1,
+    1006.9,
+    969.6,
+    1012.3
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "windowed|real|adventure_island|big|adventure_island.s11|stage_exit_ms|return": {
+   "ms": [
+    1101.3,
+    1070.6,
+    1063.6,
+    1073.8,
+    1132.6
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "windowed|real|adventure_island|small|adventure_island.s01|stage_enter_ms|hub": {
+   "ms": [
+    1030.5,
+    939.2,
+    993.5,
+    948.0,
+    1007.5
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "windowed|real|adventure_island|next|adventure_island.s02|stage_enter_ms|next": {
+   "ms": [
+    1017.5,
+    988.3,
+    1020.0,
+    1029.9,
+    1029.1
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "windowed|real|adventure_island|next|adventure_island.s02|stage_exit_ms|return": {
+   "ms": [
+    1049.1,
+    1008.3,
+    1043.0,
+    993.9,
+    1006.2
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "windowed|real|space_adventure|big|space_adventure.s05|stage_enter_ms|first": {
+   "ms": [
+    986.1,
+    996.3,
+    979.9,
+    1021.9,
+    1019.8
+   ],
+   "fail": 0,
+   "cells": 63,
+   "fog": false
+  },
+  "windowed|real|space_adventure|big|space_adventure.s05|stage_exit_ms|return": {
+   "ms": [
+    1011.6,
+    1024.9,
+    1056.1,
+    1063.8,
+    1013.9
+   ],
+   "fail": 0,
+   "cells": 63,
+   "fog": false
+  },
+  "windowed|real|space_adventure|small|space_adventure.s01|stage_enter_ms|hub": {
+   "ms": [
+    1128.1,
+    1093.6,
+    1069.0,
+    1104.1,
+    1093.6
+   ],
+   "fail": 0,
+   "cells": 24,
+   "fog": false
+  },
+  "windowed|real|space_adventure|next|space_adventure.s02|stage_enter_ms|next": {
+   "ms": [
+    999.1,
+    1035.1,
+    1015.5,
+    1052.3,
+    969.6
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "windowed|real|space_adventure|next|space_adventure.s02|stage_exit_ms|return": {
+   "ms": [
+    1105.4,
+    1043.3,
+    1129.1,
+    1110.2,
+    1082.0
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "windowed|real|robo_factory|big|robo_factory.s10|stage_enter_ms|first": {
+   "ms": [
+    1091.2,
+    1066.4,
+    1040.3,
+    1057.0,
+    1093.2
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "windowed|real|robo_factory|big|robo_factory.s10|stage_exit_ms|return": {
+   "ms": [
+    1060.9,
+    1088.1,
+    1058.8,
+    1078.2,
+    1096.0
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "windowed|real|robo_factory|small|robo_factory.s09|stage_enter_ms|hub": {
+   "ms": [
+    1085.0,
+    1109.0,
+    1040.6,
+    1036.3,
+    1066.1
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "windowed|real|robo_factory|small|robo_factory.s09|stage_exit_ms|return": {
+   "ms": [
+    1091.6,
+    1075.4,
+    1097.3,
+    1100.5,
+    1074.0
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  }
+ },
+ "fog": [
+  {
+   "run": "20261212T111241Z-BENCH-05transition_mystery_forest-r1-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 1071.3,
+   "max_frame_ms": 395.3,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    395.3
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T111241Z-BENCH-05transition_mystery_forest-r1-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 967.9,
+   "max_frame_ms": 278.3,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    278.3
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T115301Z-BENCH-05transition_mystery_forest-r4-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 794.6,
+   "max_frame_ms": 28.7,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T115301Z-BENCH-05transition_mystery_forest-r4-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 795.8,
+   "max_frame_ms": 27.7,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T114103Z-BENCH-05transition_mystery_forest-r3-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 794.9,
+   "max_frame_ms": 29.4,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T114103Z-BENCH-05transition_mystery_forest-r3-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 795.8,
+   "max_frame_ms": 28.1,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T120303Z-BENCH-05transition_mystery_forest-r5-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 794.7,
+   "max_frame_ms": 28.9,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T120303Z-BENCH-05transition_mystery_forest-r5-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 795.8,
+   "max_frame_ms": 27.7,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T112910Z-BENCH-05transition_mystery_forest-r2-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 794.1,
+   "max_frame_ms": 30.3,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T112910Z-BENCH-05transition_mystery_forest-r2-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 794.8,
+   "max_frame_ms": 33.1,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T111714Z-BENCH-05transition_mystery_forest-r1-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 795.0,
+   "max_frame_ms": 29.0,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T111714Z-BENCH-05transition_mystery_forest-r1-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 796.0,
+   "max_frame_ms": 28.1,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T113628Z-BENCH-05transition_mystery_forest-r3-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 1037.2,
+   "max_frame_ms": 350.7,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    350.7
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T113628Z-BENCH-05transition_mystery_forest-r3-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 1022.0,
+   "max_frame_ms": 295.0,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    295.0
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T114825Z-BENCH-05transition_mystery_forest-r4-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 1063.7,
+   "max_frame_ms": 357.7,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    357.7
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T114825Z-BENCH-05transition_mystery_forest-r4-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 996.7,
+   "max_frame_ms": 305.5,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    305.5
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T115828Z-BENCH-05transition_mystery_forest-r5-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 1056.4,
+   "max_frame_ms": 350.7,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    350.7
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T115828Z-BENCH-05transition_mystery_forest-r5-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 996.1,
+   "max_frame_ms": 308.9,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    308.9
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T112435Z-BENCH-05transition_mystery_forest-r2-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 1027.0,
+   "max_frame_ms": 354.3,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    354.3
+   ],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261212T112435Z-BENCH-05transition_mystery_forest-r2-real_use-1920-low",
+   "display": "windowed",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 1025.1,
+   "max_frame_ms": 305.4,
+   "slow_over_100": 1,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [
+    305.4
+   ],
+   "shader_cache_files_at_start": 0
+  }
+ ],
+ "boot": {
+  "BENCH-05|real|headless": {
+   "cold": [],
+   "warm": [],
+   "boot": [
+    458.8,
+    451.6,
+    456.1,
+    456.2,
+    456.4,
+    464.2,
+    460.9,
+    459.7,
+    457.8,
+    456.5,
+    459.3,
+    455.5,
+    460.7,
+    459.2,
+    457.9,
+    465.0,
+    451.2,
+    464.6,
+    464.7,
+    458.5
+   ],
+   "eng": [],
+   "reg": [
+    4
+   ]
+  },
+  "BENCH-05|real|windowed": {
+   "cold": [],
+   "warm": [],
+   "boot": [
+    525.1,
+    506.0,
+    495.7,
+    515.5,
+    494.9,
+    516.4,
+    511.8,
+    522.1,
+    502.9,
+    512.6,
+    544.4,
+    506.1,
+    518.9,
+    518.5,
+    492.1,
+    502.6,
+    495.3,
+    492.1,
+    494.8,
+    510.8
+   ],
+   "eng": [],
+   "reg": [
+    4
+   ]
+  },
+  "BENCH-05|rehearsal|headless": {
+   "cold": [],
+   "warm": [],
+   "boot": [
+    457.7,
+    478.3,
+    453.4,
+    455.9,
+    458.3
+   ],
+   "eng": [],
+   "reg": [
+    5
+   ]
+  },
+  "BENCH-05|rehearsal|windowed": {
+   "cold": [],
+   "warm": [],
+   "boot": [
+    558.7,
+    502.2,
+    532.0,
+    521.1,
+    502.0
+   ],
+   "eng": [],
+   "reg": [
+    5
+   ]
+  },
+  "BENCH-08|real|windowed": {
+   "cold": [
+    63.55,
+    57.78,
+    60.5,
+    59.47,
+    57.7
+   ],
+   "warm": [
+    61.29,
+    58.33,
+    57.46,
+    57.96,
+    58.14
+   ],
+   "boot": [
+    487.9,
+    486.0,
+    489.4,
+    482.4,
+    504.0
+   ],
+   "eng": [
+    1530,
+    1446,
+    1463,
+    1473,
+    1457
+   ],
+   "reg": [
+    4
+   ]
+  },
+  "BENCH-08|rehearsal|windowed": {
+   "cold": [
+    72.3,
+    60.56,
+    70.35,
+    61.93,
+    63.79
+   ],
+   "warm": [
+    61.91,
+    60.65,
+    65.07,
+    60.92,
+    60.46
+   ],
+   "boot": [
+    498.4,
+    482.0,
+    464.7,
+    552.5,
+    481.7
+   ],
+   "eng": [
+    1459,
+    1451,
+    1502,
+    1501,
+    1465
+   ],
+   "reg": [
+    5
+   ]
+  }
+ },
+ "worldmap": {
+  "windowed|1280-low → 1280x720": {
+   "runs": 3,
+   "islands": 8,
+   "places": [
+    {
+     "id": "adventure_island",
+     "visible": false,
+     "x": -6.82,
+     "z": 0.0
+    },
+    {
+     "id": "robo_factory",
+     "visible": false,
+     "x": -4.09,
+     "z": 0.0
+    },
+    {
+     "id": "mystery_forest",
+     "visible": false,
+     "x": -1.36,
+     "z": 0.0
+    },
+    {
+     "id": "space_adventure",
+     "visible": false,
+     "x": 1.36,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_a",
+     "visible": true,
+     "x": -6.14,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_b",
+     "visible": true,
+     "x": -2.05,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_c",
+     "visible": true,
+     "x": 2.05,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_d",
+     "visible": true,
+     "x": 6.14,
+     "z": 0.0
+    }
+   ],
+   "compact": true,
+   "page_size": 4,
+   "pages": 2
+  },
+  "windowed|1920-low → 1920x1080": {
+   "runs": 3,
+   "islands": 8,
+   "places": [
+    {
+     "id": "adventure_island",
+     "visible": true,
+     "x": -6.82,
+     "z": 0.0
+    },
+    {
+     "id": "robo_factory",
+     "visible": true,
+     "x": -4.09,
+     "z": 0.0
+    },
+    {
+     "id": "mystery_forest",
+     "visible": true,
+     "x": -1.36,
+     "z": 0.0
+    },
+    {
+     "id": "space_adventure",
+     "visible": true,
+     "x": 1.36,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_a",
+     "visible": true,
+     "x": 4.09,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_b",
+     "visible": true,
+     "x": 6.82,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_c",
+     "visible": false,
+     "x": 0.0,
+     "z": 0.0
+    },
+    {
+     "id": "perf_map_d",
+     "visible": false,
+     "x": 0.0,
+     "z": 0.0
+    }
+   ],
+   "compact": false,
+   "page_size": 6,
+   "pages": 2
+  }
+ }
+}

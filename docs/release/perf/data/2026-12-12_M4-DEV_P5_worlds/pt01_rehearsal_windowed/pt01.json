@@ -1,0 +1,240 @@
+{
+ "format": "boko.pt01_verdict",
+ "transition_budgets": {
+  "table": [
+   {
+    "metric": "map_enter_ms",
+    "world": "adventure_island",
+    "entry": "from_hub",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 637.1,
+    "min_ms": 616.1,
+    "max_ms": 644.0,
+    "budget_ms": null,
+    "status": "-",
+    "max_frame_ms_max": 85.5,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "map_enter_ms",
+    "world": "sky_garden",
+    "entry": "from_hub",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 614.3,
+    "min_ms": 604.9,
+    "max_ms": 623.6,
+    "budget_ms": null,
+    "status": "-",
+    "max_frame_ms_max": 86.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "sky_garden",
+    "entry": "first",
+    "stage": "sky_garden.s02",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1001.5,
+    "min_ms": 983.4,
+    "max_ms": 1018.5,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 319.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "sky_garden",
+    "entry": "hub",
+    "stage": "sky_garden.s01",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1035.4,
+    "min_ms": 989.7,
+    "max_ms": 1056.0,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 319.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "sky_garden",
+    "entry": "next",
+    "stage": "sky_garden.s02",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 981.1,
+    "min_ms": 969.0,
+    "max_ms": 1023.2,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 315.9,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "sky_garden",
+    "entry": "return",
+    "stage": "sky_garden.s02",
+    "runs": 10,
+    "failed": 0,
+    "median_ms": 999.5,
+    "min_ms": 943.2,
+    "max_ms": 1033.3,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 298.8,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "adventure_island",
+    "entry": "cross",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 850.1,
+    "min_ms": 822.3,
+    "max_ms": 876.3,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 389.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "sky_garden",
+    "entry": "cross",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 864.8,
+    "min_ms": 811.1,
+    "max_ms": 895.5,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 368.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "sky_garden",
+    "entry": "first",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 896.7,
+    "min_ms": 880.5,
+    "max_ms": 930.8,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 434.2,
+    "slow_uncovered_total": 0
+   }
+  ],
+  "over": [],
+  "status": "ok"
+ },
+ "budgets_ms": {
+  "world_enter_ms": 3000.0,
+  "stage_enter_ms": 1500.0,
+  "stage_exit_ms": 2000.0
+ },
+ "verdict": "REFERENCE_ONLY",
+ "exact": "ok",
+ "exact_problems": [],
+ "exact_unknown_transitions": 0,
+ "budget_ms": 3000.0,
+ "budget_over": [],
+ "budget": "ok",
+ "reps": "ok",
+ "reps_short": [],
+ "device": "ref_dev",
+ "transitions": 25,
+ "results": 5,
+ "table": [
+  {
+   "world": "adventure_island",
+   "entry": "cross",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 850.1,
+   "min_ms": 822.3,
+   "max_ms": 876.3,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 361.1,
+    "resource_count": 312.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 367.3,
+    "resource_count": 305.0
+   }
+  },
+  {
+   "world": "sky_garden",
+   "entry": "cross",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 864.8,
+   "min_ms": 811.1,
+   "max_ms": 895.5,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 367.1,
+    "resource_count": 312.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 365.5,
+    "resource_count": 307.0
+   }
+  },
+  {
+   "world": "sky_garden",
+   "entry": "first",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 896.7,
+   "min_ms": 880.5,
+   "max_ms": 930.8,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 325.3,
+    "resource_count": 306.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 343.9,
+    "resource_count": 303.0
+   }
+  },
+  {
+   "world": "sky_garden",
+   "entry": "return",
+   "metric": "stage_exit_ms",
+   "runs": 10,
+   "median_ms": 999.5,
+   "min_ms": 943.2,
+   "max_ms": 1033.3,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 363.1,
+    "resource_count": 355.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 360.0,
+    "resource_count": 307.0
+   }
+  }
+ ],
+ "note": "P4 첫 판정 — 게이트 아님(PERFORMANCE_PLAN §10.1 P4: 기록·예산 대조 경고). 기준 기기 아닌 값은 참고"
+}
