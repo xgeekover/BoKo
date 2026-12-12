@@ -30,12 +30,15 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# 단계 시간 상한(초 — TEST_PLAN §4.1 "실측 × 5"). C6 = 5000(Queen D-086: P4-I2 실측 최대 981.4 s × 5 = 4,907 → 5,000 — run_tests.sh 기본값과 같다).
-# W1 = 2900(Queen D-091: 풀린 화면 P4 창 suite 실측 554 · 560.2(게이트) · 556 s — 최대 × 5 = 2,801 → 2,900)
-# CU = G-1·G-1′ 목록(git만 — 병합마다 수 초) · PR = G-3 리허설(안쪽 단계 한도 합 C0b 60 + C1 300 + C5 300 + C6 5000 + git ≈ 5,700 → 6,000 —
-# 실측 × 5로 다시 정한다, PHASE5_SURVEY_TESTS D-4)
-TIMEOUTS = {"C0": 30, "C0b": 60, "C1": 300, "C2": 120, "C3": 120, "C4": 120, "C5": 300, "C6": 5000, "C7": 60, "C8": 60, "C9": 60,
-            "W1": 2900, "W2": 1500, "CU": 300, "PR": 6000}
+# 단계 시간 상한(초 — TEST_PLAN §4.1 "실측 × 5"). P5-M(2026-12-12 — 3표본 `--phase 5 --windowed --rehearsal`, 조용한 기계: run 20261212T091933Z-d20efe9-533u ·
+# 20261212T135529Z-6e20977-95dz · 20261212T151502Z-3a34ad9-twz8, testcase 1,650 ~ 1,656 — PHASE5_NOTES_M 7절):
+# C6 = 9900(실측 1,942.6 · 1,974.7 · 1,971.3 s — 최대 × 5 = 9,874 → 9,900. 이전 5000 = Queen D-086 P4-I2 981.4 s × 5 — run_tests.sh 기본값은 소유자에게 같은 값 요청)
+# W1 = 3000(실측 580.3 · 555.6 · 555.5 s — 최대 × 5 = 2,902 → 3,000. 이전 2900 = Queen D-091 P4 창 suite 560.2 s × 5)
+# CU = G-1·G-1′ 목록(git만 — 병합마다 수 초) · PR = G-3 리허설 11000(실측 1,970.9 · 2,006.7 · 2,003.2 s — 최대 × 5 = 10,034 → 10,100보다
+# 안쪽 한도 합이 크다: git worktree 120 + pre_import 60 + import 300 + modules 300 + tests(= C6) 9,900 + git status 120 + cleanup 120 = 10,920 → 11,000.
+# plug_rehearsal.py 안쪽 "tests" 한도는 소유자에게 C6와 같은 값 요청) · W2 = 1500 그대로(표본 1개 160.4 s — 이번 실행에 --w2 없음)
+TIMEOUTS = {"C0": 30, "C0b": 60, "C1": 300, "C2": 120, "C3": 120, "C4": 120, "C5": 300, "C6": 9900, "C7": 60, "C8": 60, "C9": 60,
+            "W1": 3000, "W2": 1500, "CU": 300, "PR": 11000}
 GATE_PHASE_G1 = 5   # 이 Phase부터 CU 단계를 언제나 돈다(judge_ci.py DUE_PHASE["CORE_UNTOUCHED"]와 같은 값)
 ENGINE_VERSION = "4.7.2.stable.official.ed1daf0bf"
 GDUNIT_VERSION = "6.2.3"

@@ -18,7 +18,7 @@
 | 4 | Windows 벤치 zip(깨끗한 커밋) · HOWTO | **끝** — `BoKo_bench_windows_9b62ee1.zip` 44,078,930 B · SHA-256 `e73c315a…d14e` · PCK = 잰 빌드와 같은 해시 | §5.2 · HOWTO 머리 · 개발자 절 |
 | 5 | 안개 셰이더 첫 컴파일 끊김 표(D-098) | **끝** — W3 s05 첫 안개 최대 프레임 354.3 ms(창) · 덮개 밖 0 · 따로 튀는 끊김 없음(M4) | 측정 기록 3절 |
 | 6 | 시연 그림(창) | **끝** — 13장(W2·W3·W4 첫 진입 · 허브 전 · 중 · 완료 뒤 · W4 컷신 → 끝 화면 → 섬 4개 지도 · 섬 8개 지도), 직접 열어 봄 13/13 · 대리 점검 w2·w3·w4_full 창 PASS · all_worlds 창 1번 FAIL(w1_s06 별 0) · 다시 PASS | §6 |
-| 7 | CI 2회 → 시간 한도 고침 | 대기 | §7 |
+| 7 | CI 2회 → 시간 한도 고침 | **끝** — 1번째 FAIL(PR1 — 내 시험, 고침) · 2번째 `20261212T151502Z-3a34ad9-twz8` **PASS failed_checks=0** · C6 9900 · W1 3000 · PR 11000 | §7 |
 | 8 | 측정 기록 문서 + 줄인 원자료 | **끝** — `docs/release/perf/2026-12-12_M4-DEV_P5_worlds.md` · `data/2026-12-12_M4-DEV_P5_worlds/` | — |
 
 ## 2. 만든 것 (할 일 1·2·3 — 코드)
@@ -153,7 +153,32 @@
 
 ## 7. CI 2회 · 시간 한도 (할 일 7)
 
-(대기)
+- 명령(벤치 · 시연이 모두 끝난 뒤, 깨끗한 트리, 화면 풀림 — 30 s 기록 잠김 0번): `caffeinate -dimsu tools/ci/to 14400 tools/ci/run_ci.sh --phase 5 --windowed --rehearsal`(외부 상한 4시간).
+
+| run | 커밋 | 판정 줄 | testcase | C6 s | PR s | W1 s | W2 s | 전체 s |
+|---|---|---|---|---|---|---|---|---|
+| `20261212T091933Z-d20efe9-533u`(Queen — 재부팅 직후) | `d20efe9` | PASS | 1,650 | 1,942.6 | 1,970.9 | 580.3 | 160.4 | — |
+| `20261212T135529Z-6e20977-95dz`(P5-M 1번째) | `6e20977` | **`CI_VERDICT RESULT: FAIL failed_checks=1`** — PR1 `diffs=2`(N-5M-11 — 내 시험) | 1,656 | 1,974.7 | 2,006.7 | 555.6 | —(`--w2` 없음) | 4,569 |
+| `20261212T151502Z-3a34ad9-twz8`(P5-M 2번째 — **끝 CI**) | `3a34ad9` | **`CI_VERDICT RESULT: PASS failed_checks=0`** · R3 pass(not_executed 0 · failed 0) · CU1 PASS merges=4 · PR1 PASS diffs=0 | 1,656 | 1,971.3 | 2,003.2 | 555.5 | —(`--w2` 없음) | 4,561 |
+
+- 1번째의 PR1 FAIL: `PLUG_REHEARSAL_DIFF testcase test_bench_runner_smoke :: test_bench_08_discover_and_bench_03_world_map pass -> failure` ·
+  `… test_p5_fixtures :: test_module_sets_and_map_order pass -> failure` — 내 시험이 실제 모듈 4개 · 섬 8개를 박아 둠(N-5M-11). 고친 커밋 `3a34ad9` → 꽂은 임시 작업 트리
+  (`git worktree add --detach` + `modules/sky_garden` 복사 + `--import`)에서 두 시험 파일 11 cases 0 failures 확인 → 임시 트리 지움 → 2번째 CI PASS. PR 단계의 시간(R4_tests 1,997.8 s)은
+  1번째도 끝까지 돌았으므로 표본으로 쓴다.
+- W2: 브리프 명령에 `--w2`가 없어 두 실행 모두 W2 단계 없음 — 결과 줄 없음(Queen 실행의 `W2_RESULT: PASS shots=48 … candidates=48`만 있음).
+- **새 한도 = 3표본 최대 × 5(100 단위 올림)** — `tools/ci/ci_pipeline.py` `TIMEOUTS`(줄 + 주석만) · `docs/quality/TEST_PLAN.md` §4.1 한도 칸(C6 · W1 · PR 세 줄만):
+
+| 단계 | 3표본 최대 | × 5 | 이전 | **새 한도** | 까닭 |
+|---|---|---|---|---|---|
+| C6 | 1,974.7 | 9,874 | 5,000 | **9,900** | 늘림 — testcase 1,400 → 1,656 · 실측 981 → 1,975 s(지금 5,000은 실측 × 2.5뿐) |
+| W1 | 580.3 | 2,902 | 2,900 | **3,000** | 늘림(2 s 넘음) |
+| PR | 2,006.7 | 10,034 | 6,000 | **11,000** | 안쪽 한도 합이 더 크다: worktree 120 + pre_import 60 + import 300 + modules 300 + tests(= C6) 9,900 + status 120 + cleanup 120 = 10,920 → 11,000(PR ≥ 안쪽 합) |
+| W2 | 160.4(표본 1) | 802 | 1,500 | 1,500 그대로 | 표본이 하나뿐 — 줄이지 않음(브리프 대상 C6 · W1 · PR) |
+
+- 줄인 한도 없음. `judge_ci.py --selftest` → `CI_SELFTEST RESULT: PASS cases=51 mismatches=0` · R1 `R1 ALL PASS`. TIMEOUTS를 고친 커밋 자체의 CI는 돌리지 않았다(브리프 — 2번째 실행이 끝 CI).
+- **변경 요청(남의 파일 — 같은 값으로)**: ① `tools/ci/run_tests.sh` 기본 `TIMEOUT=5000` → 9900(머리 주석 근거 줄 포함 — CI는 `--timeout`을 넘기므로 판정에는 영향 없음, 손으로 돌릴 때만)
+  ② `tools/ci/plug_rehearsal.py` `TIMEOUTS["tests"]` 5000 → 9900(PR 안쪽 시험 실행 — 지금 실측 1,998 s로 여유 2.5배, C6와 맞추는 요청) ③ TEST_PLAN 변경 이력 줄(버전 · 날짜 —
+  이 단계 소유는 한도 칸뿐이라 Queen이).
 
 ## 8. 정본 요청 (Queen이 반영 — 이 단계에서 PLAN · PERFORMANCE_PLAN · MODULE_SYSTEM 본문은 고치지 않았다)
 
@@ -167,7 +192,7 @@
    한 줄(지금 측정 기록은 적었다 — 0/1 × 60).
 5. **MODULE_SYSTEM §11.1 · Phase 6 Core 후보(제안만)** — `ModuleService.discover_all()` 끝에 `BokoLog.info("module.discover_ms", {ms, count})` 한 줄(또는 `App.boot`에서 시간 재기). 그러면
    벤치 재현(제품 조립 두 번째 build) 없이 릴리스 빌드 로그에서 바로 `module_discover_ms`를 읽는다. 이번 값은 벤치 쪽 재현이다.
-6. **tools/ci/run_tests.sh 기본 시간 한도 · tools/ci/plug_rehearsal.py 안쪽 "tests" 한도**(남의 파일 — 7절 C6 한도가 바뀌면 같은 값으로): 7절 끝에 적는다.
+6. **tools/ci/run_tests.sh 기본 시간 한도 · tools/ci/plug_rehearsal.py 안쪽 "tests" 한도 · TEST_PLAN 변경 이력 줄**(남의 파일 · 범위 밖): C6 9900에 맞춤 — 7절 끝 변경 요청 ①~③.
 
 ## 9. Queen 결정 요청 · 확인 요청
 
