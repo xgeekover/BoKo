@@ -17,7 +17,7 @@
 | 5b | **CD-6 미션 패널 보상 줄**(추가 지시) | 끝 | `presentation/hud/mission_panel.gd`: 넘기는 몸통 = 머리·할 일 · 보상·배우는 것 = 몸통 밖(단추 줄 위) 늘 보임 · "도전" 한 줄 카드 안 폭 줄바꿈(N-F1-09) · UX-A08 4월드 본 시험 통과(44 스테이지 · 미션 다시 보기 528 · 실패 0 · 보고 0줄) · 빠른 시험 `test_p5_f1_mission_panel_fit.gd`(2) |
 | 5 | O-2 `ui_tour.gd`(선택) | **건너뜀** | 시간 — 결함 다섯과 끝 검증을 먼저. 그대로 남는 것: 대표 화면이 첫 월드에 묶임 · 보상 = 빈 인수 · 끝 화면 없음(P5-D O-2) |
 | 6 | Core 0.2.1 | 끝 | `core_info.gd` · `project.godot` · CHANGELOG `[0.2.1]` · 버전 시험(`test_core_info_asset_keys.gd` — 0.2.1 · 설정 일치 · 0.2.0 모듈 호환) · 저장 견본 `new_default.json` core_version |
-| 7 | 시험 · P5-D 대본 | 끝 | 새 시험 7파일 25 testcase(2절) · 변이 15(4절) · 대본 headless 4·5절 |
+| 7 | 시험 · P5-D 대본 | 끝 | 새 시험 7파일 23 testcase(2절) · 변이 15(4절) · 대본 headless 4·5절 |
 
 정본 문구: UI_UX_SPEC v0.4.15(5.2·5.5·5.6·5.11·5.12·2.4절 · WF-07 화면 높이 줄) · CODING_ENGINE v0.4.8(3.3절 표 한 줄 · ED-CUR1) · DATA_MODEL v0.7.14(7.6절 프리셋 행) · CHANGELOG.
 
@@ -63,7 +63,7 @@
 | C2 | `godot --headless --script res://tools/ci/check_scripts.gd` | `CHECK files=633 errors=0` |
 | 병합 전 대본 | `w2_full` · `w4_full` · `all_worlds` headless(`a613219` — CD-1~5) | **PASS 189/189**(200 s) · **PASS 268/268**(243 s) · **PASS 839/839**(771 s · ⑦ 110상태 1,546개 0) — 표시 5 = drag_only(6절) |
 | CD-6 | `BOKO_UI_DEBUG=1 run_tests.sh --add res://tests/integration/ui/test_puzzle_layout.gd`(병합 뒤 + CD-6) | **8 testcase 실패 0** · `UX_A08_WORLDS stages=44 visits=44352 mission_reviews=528` · 미션 패널 보고 0줄(main = 68줄 실패 — P5-I) |
-| 끝 대본 | `w2_full` · `w4_full` · `all_worlds` headless(병합 + CD-6 뒤) | (5절에 채움) |
+| 끝 대본 | `w2_full` · `w4_full` · `all_worlds` headless(`6b08f3d` — 병합 + CD-6 뒤) | `w2_full` **PASS 189/189**(200 s · ⑦ 26상태 356개 0 · 표시 0) · `w4_full` **PASS 268/268**(242 s · ⑦ 30상태 430개 0 · 표시 5) · `all_worlds` **PASS 839/839**(771 s · ⑦ 110상태 1546개 0 · 표시 5) |
 | 끝 CI | `tools/ci/run_ci.sh --phase 5` | (5절에 채움) |
 
 **변이 시험**(제품 한 곳을 틀리게 → 그 시험 → 되돌림 · 커밋 안 함 — `build/scratch/p5f1/mut/mutate.py`):
@@ -85,7 +85,12 @@
 
 ## 5. 끝 검증
 
-(이 절은 끝 CI · 끝 대본 뒤에 채운다)
+| 무엇 | 결과 |
+|---|---|
+| 끝 CI(깨끗한 트리 `6b08f3d` = 병합 `fb063e7` + CD-6) | `tools/ci/run_ci.sh --phase 5`(headless) run **`20261211T235744Z-6b08f3d-3qo6`** · `CI_VERDICT RESULT: FAIL failed_checks=2` = **R3 `not_executed=9 failed=0`(창 모드 9) · PR1 `not_run`**(`--rehearsal` 안 줌)뿐 · C6 **1,623 testcase 실패 0**(V5 0 · V11 orphans 0 · 1,902 s) — UX-A08 `test_puzzle_board_not_covered` 통과(319 s · 4월드) · SCN-07 `test_w2_w4_full_autoplay` 통과(557 s) · P5-F1 새 시험 23 testcase · CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 stages_solved=44 checks=157` · S1 44 · V3 `files=643 errors=0` · L1 `violations=0 files=732` · R1 `required=654 missing=0` · G1 `dirty=False` |
+| P5-D 대본(우회 없음 — 표시 5 = 끌기 걸음 그대로, 6절 대본 요청) | `w2_full` **PASS 189/189**(200 s · ⑦ 26상태 356개 0 · 표시 0) · `w4_full` **PASS 268/268**(242 s · ⑦ 30상태 430개 0 · 표시 5) · `all_worlds` **PASS 839/839**(771 s · ⑦ 110상태 1546개 0 · 표시 5) |
+| R1 · R2 | `python3 docs/_shared/review/r1/run_all.py` = R1 ALL PASS · R2 종료 0(`req_coverage.json` 다시 쓴 것은 되돌림) |
+| 돌리지 않은 것 | 창 모드(W1·대본 창) — Queen 허락 전 · O-2 · 사람 확인 |
 
 ## 6. 대본 요청(P5-D — `tools/**` 고치지 않음)
 
