@@ -83,3 +83,31 @@ func test_layout_focus_and_the_map_button_closes() -> void:
 	assert_str(String(_sh.ui().top_screen_id())).is_equal("main_menu")
 	assert_bool(_sh.services.game.is_transitioning()).is_false()
 	assert_int(_sh.services.game.get_state()).is_equal(GameState.Flow.MAIN_MENU)
+
+
+## (Core 0.2.1 — CD-7 기존 결함) 연출 중 끝내기 = 바로 끝 모양이고 **그대로 머문다** — 별마다 따로 도는 튀어 오름(UiMotion.pop_in)도 멈춰야 한다.
+## 전에는 finish_animation이 화면 Tween만 멈춰 별의 pop_in이 한 박자 더 돌며 크기를 1 너머(out_back)로 되돌렸다 —
+## 부하 걸린 CI(8439da9)에서 위 시험이 끝난 직후 is_picture_settled=false로 가끔 실패. 여기서는 첫 별이 튀는 중에 끝내 결정적으로 본다.
+func test_finish_mid_pop_stays_settled() -> void:
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
+	var moving: EndingScreen = await _open()
+	var star: TextureRect = moving.find_child("Star1", true, false) as TextureRect
+	assert_object(star).is_not_null()
+	# 튀는 중 = 보이고(a 1) 크기가 시작값 0.6도 끝값 1도 아님 — Tween은 첫 걸음에서 시작값을 잡으므로 0.6 그대로면 아직 안 돈 것(그때 끝내면 변이가 살아남는다)
+	var t0: int = Time.get_ticks_msec()
+	while not _mid_pop(star) and Time.get_ticks_msec() - t0 < 3000:
+		await get_tree().process_frame
+	assert_bool(_mid_pop(star)).override_failure_message("first star never seen mid-pop: a=%s scale=%s" % [star.modulate.a, star.scale]).is_true()
+	moving.finish_animation()
+	assert_bool(moving.is_animating()).is_false()
+	assert_bool(moving.is_picture_settled()).is_true()
+	var moved: Array[String] = []
+	for f: int in range(6):
+		await get_tree().process_frame
+		if not moving.is_picture_settled():
+			moved.append("frame %d scale=%s" % [f + 1, star.scale])
+	assert_array(moved).override_failure_message("picture moved after finish_animation: %s" % [moved]).is_empty()
+
+
+static func _mid_pop(star: TextureRect) -> bool:
+	return star.modulate.a >= 1.0 and not star.scale.is_equal_approx(Vector2.ONE) and not star.scale.is_equal_approx(Vector2(0.6, 0.6))

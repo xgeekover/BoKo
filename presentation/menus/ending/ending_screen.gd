@@ -38,6 +38,7 @@ var _compact: bool = false
 var _opened_at: float = 0.0
 var _animating: bool = false
 var _tween: Tween = null
+var _pops: Array[Tween] = []                # 별마다 튀어 오름(UiMotion.pop_in — 따로 도는 Tween). finish_animation이 함께 멈춘다(0.2.1 — CD-7)
 var _done: bool = false
 var _built: bool = false
 var _to_map: Button = null
@@ -107,6 +108,10 @@ func finish_animation() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = null
+	for tw: Tween in _pops:                  # (0.2.1 — CD-7 기존 결함) 마지막 별의 튀어 오름이 한 박자 늦게 끝나 끝난 뒤 크기를 1 너머로 되돌렸다
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_pops.clear()
 	for t: TextureRect in _picture:
 		t.scale = Vector2.ONE
 		t.modulate.a = 1.0
@@ -330,7 +335,9 @@ func _pop(i: int) -> void:
 	if i < 0 or i >= _picture.size():
 		return
 	_picture[i].modulate.a = 1.0
-	UiMotion.pop_in(_picture[i], _reduce)
+	var tw: Tween = UiMotion.pop_in(_picture[i], _reduce)
+	if tw != null:
+		_pops.append(tw)
 
 
 static func _tex(icon: String) -> Texture2D:
