@@ -8,6 +8,7 @@ extends GdUnitTestSuite
 const RUNNER := "res://tests/performance/bench/bench_runner.tscn"
 const OUT_REL := "test/bench_smoke"
 const PUZZLE_SCENE := "res://tests/performance/bench/bench_puzzle.tscn"
+const BenchP5 := preload("res://tests/performance/bench/bench_p5.gd")
 
 
 func _run(args: Array[String]) -> Dictionary:
@@ -223,8 +224,13 @@ func test_bench_05_p5_rehearsal_cycle_and_tables() -> void:
 
 
 ## P5-M: BENCH-08(bench_boot.tscn — 제품 조립 새 ModuleService의 discover_all 냉·온 + 셸 부팅)과 BENCH-03(bench_worldmap.tscn — 섬 8개 월드맵).
-## discover 결과에 등록 4개(real), 월드맵에 섬 8개·쪽 2개 이상·썸네일 8개를 벤치가 로드했는지 본다(headless — 수치 확인 아님, 오류 줄 0)
+## discover 결과에 등록 = res://modules 모듈 수(real — 지금 4), 월드맵에 섬 = 그 수 + 견본 4·쪽 2개 이상·썸네일을 벤치가 모두 로드했는지 본다
+## (headless — 수치 확인 아님, 오류 줄 0). 수는 폴더를 읽어 정한다 — G-3 플러그 리허설(modules/에 sky_garden)에서도 같은 결과(PR1 · P5-M N-5M-11)
 func test_bench_08_discover_and_bench_03_world_map() -> void:
+	var n_real: int = BenchP5.list_modules(BenchP5.module_roots("real")).size()
+	var n_map: int = BenchP5.list_modules(BenchP5.module_roots("map")).size()
+	assert_int(n_real).is_greater_equal(4)
+	assert_int(n_map).is_equal(n_real + 4)
 	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_p5_boot_map")
 	var r := _run(["--bench=BENCH-08", "--modules=real", "--warmup=0.2", "--window=0.5", "--quality=low", "--bench-out=" + out_dir,
 			"--run-id=smoke_boot", "--device-id=CI", "--build-commit=test"])
@@ -238,7 +244,7 @@ func test_bench_08_discover_and_bench_03_world_map() -> void:
 	assert_str(String(cs["failed"])).is_empty()
 	for k: String in ["discover_cold", "discover_warm"]:
 		var dc: Dictionary = cs[k]
-		assert_int(int(dc["registered"])).is_equal(4)
+		assert_int(int(dc["registered"])).is_equal(n_real)
 		assert_float(float(dc["ms"])).is_greater(0.0)
 	assert_float(float(cs["boot_ms"])).is_greater(0.0)
 	assert_str(String(cs["boot_outcome"])).is_equal("started")
@@ -251,9 +257,9 @@ func test_bench_08_discover_and_bench_03_world_map() -> void:
 	assert_int(parser.parse(FileAccess.get_file_as_string(out_dir.path_join("smoke_map.json")))).is_equal(OK)
 	var ms: Dictionary = (parser.data as Dictionary)["content_stats"]
 	assert_str(String(ms["failed"])).is_empty()
-	assert_int(int(ms["islands"])).is_equal(8)
-	assert_int(int(ms["entries"])).is_equal(8)
+	assert_int(int(ms["islands"])).is_equal(n_map)
+	assert_int(int(ms["entries"])).is_equal(n_map)
 	assert_int(int(ms["pages"])).is_greater_equal(2)
-	assert_int(int(ms["thumbnails_loaded_by_bench"])).is_equal(8)
+	assert_int(int(ms["thumbnails_loaded_by_bench"])).is_equal(n_map)
 	assert_int(int(ms["selects"])).is_greater(0)
 	SubprocessRunner.remove_tree(out_dir)

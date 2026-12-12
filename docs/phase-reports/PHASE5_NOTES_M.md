@@ -87,6 +87,11 @@
   - **N-5M-10 시연 그림의 "완료 뒤" 허브** = 대리 점검 대본에는 월드 완료 뒤 그 허브로 다시 들어가는 걸음이 없다(완료 = 컷신 → 월드맵) → 같은 벤치 빌드의 BENCH-05를 `--screenshot`(실행기에 이미 있는 인수 —
     측정 창 끝 화면 절반 크기)로 한 번씩 돌려, "끝낸" 저장으로 교차 진입한 다음 월드 허브를 찍었다(측정 아님 — 런처 밖 직접 실행, 값 쓰지 않음). 코드 변경 없음.
 
+  - **N-5M-11 시험이 실제 모듈 수에 묶여 있던 잘못(내 시험 — CI 1번째 PR1 FAIL)**: `test_p5_fixtures.gd::test_module_sets_and_map_order`와
+    `test_bench_runner_smoke.gd::test_bench_08_discover_and_bench_03_world_map`가 "실제 모듈 4개 · 섬 8개"를 숫자로 박아 두어, G-3 플러그 리허설(`modules/sky_garden`을 꽂음)에서
+    `pass -> failure`(`PLUG_REHEARSAL_DIFF` 2건 — 7절). 고침 = 기대 수를 `res://modules`를 읽어 정함(`BenchP5.list_modules`) · 리허설 루트 기대는 `modules/sky_garden`이 이미 있으면
+    `["res://modules"]`. 벤치 장면 · 런처 · 측정 값과 무관(시험 파일만 — 측정 빌드 `9b62ee1` · zip은 그대로). 꽂은 트리에서 다시 확인 = 7절.
+
 ## 5. 측정 결과 (할 일 1~5 — 숫자는 측정 기록이 정본)
 
 ### 5.1 P5 측정 행렬 (`run_matrix.sh --plan p5` — 66번)

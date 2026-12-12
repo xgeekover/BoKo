@@ -54,16 +54,26 @@ func test_map_samples_match_generator() -> void:
 	SubprocessRunner.remove_tree(out_dir)
 
 
+## 실제 모듈 수는 res://modules를 읽어 정한다 — G-3 플러그 리허설(sky_garden을 modules/에 꽂음)에서도 같은 결과여야 한다(PR1 · P5-M N-5M-11)
 func test_module_sets_and_map_order() -> void:
+	var plugged: bool = DirAccess.dir_exists_absolute("res://modules/" + BenchP5.REHEARSAL_ID)
 	assert_array(Array(BenchP5.module_roots("real"))).is_equal(["res://modules"])
-	assert_array(Array(BenchP5.module_roots("rehearsal"))).is_equal(["res://modules", BenchP5.REHEARSAL_ROOT])
+	if plugged:                                      # 이미 꽂혀 있으면 리허설 복사본 루트를 더하지 않는다(같은 id 둘 = 둘 다 격리)
+		assert_array(Array(BenchP5.module_roots("rehearsal"))).is_equal(["res://modules"])
+	else:
+		assert_array(Array(BenchP5.module_roots("rehearsal"))).is_equal(["res://modules", BenchP5.REHEARSAL_ROOT])
 	assert_array(Array(BenchP5.module_roots("map"))).is_equal(["res://modules", BenchP5.MAP_ROOT])
 	assert_str(BenchP5.normalize_set("nope")).is_equal("real")
+	var real_ids: Array[String] = []
+	for m0: Dictionary in BenchP5.list_modules(BenchP5.module_roots("real")):
+		real_ids.append(String(m0["id"]))
+	assert_array(real_ids.slice(0, 4)).is_equal(["adventure_island", "robo_factory", "mystery_forest", "space_adventure"])
 	var ids: Array[String] = []
 	for m: Dictionary in BenchP5.list_modules(BenchP5.module_roots("map")):
 		ids.append(String(m["id"]))
-	assert_array(ids).is_equal(["adventure_island", "robo_factory", "mystery_forest", "space_adventure", "perf_map_a", "perf_map_b",
-			"perf_map_c", "perf_map_d"])
+	var want: Array[String] = real_ids.duplicate()
+	want.append_array(["perf_map_a", "perf_map_b", "perf_map_c", "perf_map_d"])
+	assert_array(ids).is_equal(want)
 	var reh: Array[String] = []
 	for m2: Dictionary in BenchP5.list_modules(BenchP5.module_roots("rehearsal")):
 		reh.append(String(m2["id"]))
