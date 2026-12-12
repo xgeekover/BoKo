@@ -131,6 +131,37 @@ static func raw_collect(dir: String, exts: PackedStringArray, recursive: bool, o
 			raw_collect(dir.path_join(d), exts, recursive, out, depth + 1)
 
 
+## (Core 0.2.2 — RA-08) 심볼릭 링크(파일·폴더) 경로 — 원본 트리만(DirAccess.is_link — 링크 폴더 안으로는 내려가지 않는다). 내보낸 빌드(PCK)에는
+## 링크가 없다(빈 목록). 루트 밖 dir = 빈 목록
+func list_links(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var base: String = dir.trim_suffix("/")
+	if not _inside(base.path_join("x")) or not is_source_tree():
+		return out
+	raw_links(base, out, 0)
+	out.sort()
+	return out
+
+
+## 원시 링크 나열(숨김 포함 — raw_collect와 같은 깊이 상한). RawDirModuleSource(CLI --source raw)도 같은 것을 쓴다
+static func raw_links(dir: String, out: PackedStringArray, depth: int) -> void:
+	if depth > MAX_LIST_DEPTH:
+		return
+	var da: DirAccess = DirAccess.open(dir)
+	if da == null:
+		return
+	da.include_hidden = true
+	da.include_navigational = false
+	for f: String in da.get_files():
+		if da.is_link(f):
+			out.append(dir.path_join(f))
+	for d: String in da.get_directories():
+		if da.is_link(d):
+			out.append(dir.path_join(d))
+		else:
+			raw_links(dir.path_join(d), out, depth + 1)
+
+
 func _collect(dir: String, exts: PackedStringArray, recursive: bool, out: PackedStringArray, depth: int) -> void:
 	if depth > MAX_LIST_DEPTH:
 		return

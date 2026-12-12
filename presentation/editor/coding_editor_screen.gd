@@ -1219,11 +1219,12 @@ func _on_clear_requested() -> void:
 
 func _on_clear_confirmed() -> void:
 	editor.clear_program()
+	editor.program_area.grab_focus()                    # (0.2.2 — RB-01) 키보드로 지웠으면 초점을 프로그램 영역에(⋯ 단추는 다시 만들어졌다)
 
 
 # ------------------------------------------------------------------ 키보드 Tab 사슬(§5.11 — R-β B1)
 
-## Tab·Shift+Tab 정지점 순서: 상단 바 → 팔레트 → ((P5-E2) "따라 넣기" 띠) → 프로그램 → 제어 바 → 보드 위(카메라·실패 패널(함께 풀기 단추 포함)·칩·
+## Tab·Shift+Tab 정지점 순서: 상단 바 → 팔레트 → ((P5-E2) "따라 넣기" 띠) → 프로그램 → ((0.2.2 — RB-01) 프로그램 머리줄 도구) → 제어 바 → 보드 위(카메라·실패 패널(함께 풀기 단추 포함)·칩·
 ## 🤝 칩·힌트 카드) → 처음으로.
 ## 보이고·누를 수 있는(비활성 아님) 것만. **(P4-FP RB-01) 코치 마크가 보이면 맨 앞 = [다음]·「건너뛰기」**, 구멍으로 바깥을 막고 있으면(마우스로도
 ## 구멍 대상만 누를 수 있다) 그 뒤는 구멍 대상의 키보드 자리 하나뿐(없으면 코치 단추만) — 말풍선만이면 평소 사슬이 뒤에 이어진다
@@ -1244,6 +1245,7 @@ func focus_chain() -> Array[Control]:
 	all.append(editor.palette_view)
 	all.append(editor.ghost_strip())                     # (P5-E2) "따라 넣기" 띠 = 정지점 하나(보일 때만 — 프로그램 영역 안이라 그 앞에 둔다)
 	all.append(editor.program_area)
+	all.append_array(editor.header_tools())               # (Core 0.2.2 — RB-01) 머리줄 도구: 기록하기 · ↶ · ↷ · 「변수 만들기」 · ⋯(Enter = 누름)
 	all.append_array(control_bar.focus_order())
 	all.append_array(board_frame.get_overlay().focus_order())
 	return _usable(all)
@@ -1273,10 +1275,12 @@ func _input(event: InputEvent) -> void:
 	var owner_c: Control = get_viewport().gui_get_focus_owner()
 	var at: int = -1
 	if owner_c != null:
+		at = chain.find(owner_c)                          # (0.2.2) 정지점 자신 먼저 — 머리줄 도구는 프로그램 영역 안에 있다(조상으로 먼저 잡으면 제자리)
 		for i: int in range(chain.size()):
-			if chain[i] == owner_c or chain[i].is_ancestor_of(owner_c):
-				at = i
+			if at >= 0:
 				break
+			if chain[i].is_ancestor_of(owner_c):
+				at = i
 		if at < 0 and not is_ancestor_of(owner_c):
 			return                                          # 이 화면 밖(모달 등)의 초점
 	var next: int = 0

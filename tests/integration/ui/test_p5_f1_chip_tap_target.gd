@@ -7,6 +7,9 @@ extends GdUnitTestSuite
 ##   CD-2: 칩을 누르면 그 입력 자리가 탭 삽입 대상(노란 점선 = 칩) · 말풍선 안내 한 줄 · 그때 팔레트 변수 타일 **한 번** 누름 = 칩 자리에 알약(끌기 없음)
 ##     → 기준 해답을 누르기만으로 만들어 실행하면 ★3 저장 · 키보드만(Enter·Esc·Tab·↑↓)으로 같은 자리에 넣기 · 말풍선 안 Tab = 같은 문장의 다음 칩 ·
 ##     알약을 빼면 칩이 숫자로 돌아온다.
+## (Core 0.2.2 — Queen D-103 ③, P5-F2가 고침) 칩 삽입 대상은 칩이 "골라진 동안"만: 값 블록 없이 말풍선을 닫으면(Esc) 커서는 칩을 열기 전 자리로 —
+##   키보드 길은 말풍선 → Shift+Tab(팔레트로 — 닫기가 아님, 칩 대상 그대로) → 값 블록 Enter. 말풍선 안 Shift+Tab은 "앞 칩"이 아니라 팔레트(Tab = 다음 칩,
+##   끝 → 처음). 0.2.1 판 단언("Esc 뒤에도 커서가 칩에")은 이 결정으로 바뀌었다.
 ## **실물**: 셸 전부(App.boot·SceneManager PUZZLE·UIManager)·실제 4월드 모듈·StageManager(빈 프로그램 = 프리셋)·평가 사슬·SaveManager·CodingEditorScreen·
 ##   BlockEditor·ParamPopover·NamePicker·PaletteView·ExecutionController. **대역**: TestServices(InMemory 저장·FakeClock). 잠금 = 개발 잠금 무시
 ##   (StageManager.allow_locked — MODULE_SYSTEM §8.1 `--unlock-all`과 같은 길: 앞 월드를 끝낸 저장을 만들지 않으려고).
@@ -245,8 +248,9 @@ func test_cd2_tap_only_builds_s05_and_earns_three_stars() -> void:
 
 # ------------------------------------------------------------------ CD-2 키보드만
 
-## 키보드만: 팔레트 Enter = 반복 → (Tab) 프로그램 ↓ 선택 → Enter = 첫 칩 말풍선(커서 = 칩) → → ×5 = 7 → Esc(커서는 칩에 남음) →
-## (Shift+Tab) 팔레트 ↑↓ 앞으로 가기 Enter = 반복 몸 안 → 프로그램 ↓↓ 선택 → Enter(칸 수 칩) → Esc → 팔레트 변수 Enter = 칩 자리에 알약
+## 키보드만: 팔레트 Enter = 반복 → (Tab) 프로그램 ↓ 선택 → Enter = 첫 칩 말풍선(커서 = 칩) → → ×5 = 7 → Esc(0.2.2 — 커서 = 칩을 열기 전 자리
+## = 반복 뒤) → → = 반복 몸 안 → (Tab) 팔레트 ↑↓ 앞으로 가기 Enter = 반복 몸 안 → 프로그램 ↓↓ 선택 → Enter(칸 수 칩) → **Shift+Tab = 팔레트로(칩 대상
+## 그대로)** → 변수 Enter = 칩 자리에 알약
 func test_cd2_keyboard_only_puts_the_variable_into_the_steps_chip() -> void:
 	assert_bool(await _enter(S05)).is_true()
 	var pv: PaletteView = _ed().palette_view
@@ -266,7 +270,11 @@ func test_cd2_keyboard_only_puts_the_variable_into_the_steps_chip() -> void:
 	await _key(KEY_ESCAPE)
 	assert_bool(_ed().popover.is_open()).is_false()
 	assert_int(int(_pm().find_node(rep.node_id).params["count"])).is_equal(7)
-	assert_bool(_cursor_is(rep.node_id, "input:count")).override_failure_message("closing the bubble moved the cursor").is_true()
+	assert_bool(_cursor_is("", "main")).override_failure_message("Esc did not take the cursor back to where it was (after the loop): %s" % _cur()).is_true()
+	assert_int(_pm().get_cursor().index).is_equal(1)
+	assert_object(_focus()).is_same(area)
+	await _key(KEY_RIGHT)                                                      # → = 반복 몸 안(§5.11)
+	assert_bool(_cursor_is(rep.node_id, "body")).override_failure_message("cursor %s" % _cur()).is_true()
 	assert_bool(await _tab_to(pv)).is_true()
 	assert_bool(await _palette_key_to(&"move_forward")).is_true()
 	await _key(KEY_ENTER)
@@ -277,9 +285,13 @@ func test_cd2_keyboard_only_puts_the_variable_into_the_steps_chip() -> void:
 	assert_bool(await _select_key_to(mf)).is_true()
 	await _key(KEY_ENTER)
 	assert_bool(_cursor_is(mf, "input:steps")).is_true()
-	await _key(KEY_ESCAPE)
-	assert_bool(await _tab_to(pv)).is_true()
+	await _key(KEY_TAB, true)                                                  # 말풍선 → 팔레트(칩 대상 그대로)
+	assert_bool(_ed().popover.is_open()).is_false()
+	assert_object(_focus()).override_failure_message("Shift+Tab in the bubble did not go to the palette").is_same(pv)
+	assert_bool(_cursor_is(mf, "input:steps")).override_failure_message("moving to the palette dropped the chip target: %s" % _cur()).is_true()
+	assert_bool(_ed().is_chip_armed()).is_true()
 	assert_bool(await _palette_key_to(&"value_variable")).is_true()
+	assert_bool(_cursor_is(mf, "input:steps")).override_failure_message("↑↓ in the palette dropped the chip target").is_true()
 	await _key(KEY_ENTER)
 	var steps: Variant = _pm().find_node(mf).params.get("steps", null)
 	assert_bool(steps is ProgramNode and String((steps as ProgramNode).block_id) == "value_variable") \
@@ -288,7 +300,7 @@ func test_cd2_keyboard_only_puts_the_variable_into_the_steps_chip() -> void:
 
 
 ## 말풍선·이름 고르기 안 Tab(실제 키) = 같은 문장의 다음 칩: 변수 바꾸기(이름 칩 → 미리 채운 숫자 칩) — 숫자 칩이 열리면 커서 = 그 식 자리(바꿔 끼우기 대상) ·
-## Shift+Tab = 앞 칩(이름 고르기). 숫자 칩 말풍선에서 변수 타일 Enter = 그 자리 숫자를 알약으로 바꿔 끼움
+## Tab 한 번 더 = 끝 → 처음(이름 고르기). (0.2.2 — D-103 ③) Shift+Tab = 팔레트로(칩 대상 그대로) → 변수 타일 = 그 자리 숫자를 알약으로 바꿔 끼움
 func test_cd2_tab_walks_the_chips_of_one_statement() -> void:
 	assert_bool(await _enter(S05)).is_true()
 	await _click(await _tile(&"variable_change"))
@@ -306,10 +318,13 @@ func test_cd2_tab_walks_the_chips_of_one_statement() -> void:
 	assert_str(_ed().popover.node_id).is_equal(num.node_id)
 	assert_bool(_cursor_is(vc.node_id, "value")).override_failure_message("cursor %s" % _cur()).is_true()
 	assert_object(_focus()).is_same(_ed().popover)
-	await _key(KEY_TAB, true)
-	assert_bool(_ed().picker.is_open()).override_failure_message("Shift+Tab did not go back to the name chip").is_true()
+	await _key(KEY_TAB)
+	assert_bool(_ed().picker.is_open()).override_failure_message("Tab at the last chip did not wrap to the name chip").is_true()
 	await _key(KEY_TAB)
 	assert_bool(_ed().popover.is_open()).is_true()
+	await _key(KEY_TAB, true)
+	assert_object(_focus()).override_failure_message("Shift+Tab did not go to the palette").is_same(_ed().palette_view)
+	assert_bool(_cursor_is(vc.node_id, "value")).override_failure_message("cursor %s" % _cur()).is_true()
 	await _click(await _tile(&"value_variable"))
 	var v: ProgramNode = _pm().find_node(vc.node_id).value
 	assert_str(String(v.block_id)).override_failure_message("the autofilled number was not replaced").is_equal("value_variable")

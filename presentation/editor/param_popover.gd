@@ -8,11 +8,21 @@ extends Control
 ## (Core 0.2.1 — CD-2 기존 결함 · UI_UX_SPEC §5.2 삽입 커서 · §5.11) 칩을 고르면 그 입력 자리가 탭 삽입 대상(BlockEditor가 커서를 옮긴다) — 그래서
 ##   ① 안내 한 줄(hint_key — 그 자리에 넣을 수 있는 값 블록이 팔레트에 있을 때만) ② 넘겨 지나가는 사각형(pass_rect — 팔레트): 거기 누름은 말풍선을
 ##   닫기만 하고 아래 타일로 간다(타일 누름 한 번 = 그 자리에 넣기) ③ Tab·Shift+Tab = 같은 문장의 다음·앞 칩(chip_step — 키보드로 칩을 옮겨 다님).
+## (Core 0.2.2 — D-103 ③ · RB-02) 닫힌 까닭(last_close_reason)을 남긴다 — BlockEditor가 칩 삽입 대상의 수명을 정한다(지나가는 사각형 = 대상 그대로 ·
+##   Esc·Enter·바깥 누름 = 칩을 열기 전 자리로). Shift+Tab(chip_step −1) = 팔레트로(대상 그대로 — 키보드 길) · Delete·Backspace = 그 칩이 붙은 알약
+##   빼기(remove_requested).
 
 signal value_changed(value: int)
 signal closed()
 ## (0.2.1 — CD-2) Tab(+1)·Shift+Tab(−1) — 같은 문장의 다음·앞 칩으로(BlockEditor가 그 칩을 연다)
 signal chip_step(dir: int)
+## (0.2.2 — RB-02) Delete·Backspace — 이 칩이 붙은 알약(식 블록)을 빼 달라(BlockEditor가 정한다 — 문장의 칩이면 아무 일 없음)
+signal remove_requested()
+
+## (0.2.2 — D-103 ③) 닫힌 까닭: &"pass" 지나가는 사각형(팔레트) 누름 · &"key" Esc·Enter·Space · &"outside" 바깥 누름 · &"" 코드가 닫음
+const CLOSE_PASS: StringName = &"pass"
+const CLOSE_KEY: StringName = &"key"
+const CLOSE_OUTSIDE: StringName = &"outside"
 
 const HOLD_DELAY: float = 0.4
 const HOLD_REPEAT: float = 0.15
@@ -22,6 +32,7 @@ const HINT_W: float = 256.0          # 안내 한 줄 폭(−·값·＋ 줄과 �
 
 var node_id: String = ""
 var param: StringName = &""
+var last_close_reason: StringName = &""
 var min_value: int = 0
 var max_value: int = 0
 var value: int = 0
@@ -137,6 +148,7 @@ func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_
 	_panel.position = Vector2(x, y)
 	_panel.size = ps
 	visible = true
+	last_close_reason = &""
 	_refresh()
 	grab_focus()
 
@@ -147,6 +159,14 @@ func close() -> void:
 	visible = false
 	_held_step = 0
 	closed.emit()
+
+
+## (0.2.2 — D-103 ③) 까닭을 남기고 닫는다(closed 받는 쪽이 last_close_reason을 읽는다)
+func close_with(reason: StringName) -> void:
+	if not visible:
+		return
+	last_close_reason = reason
+	close()
 
 
 func is_open() -> bool:
@@ -261,7 +281,7 @@ func _process(delta: float) -> void:
 func _on_catcher_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		_catcher.accept_event()
-		close()
+		close_with(CLOSE_OUTSIDE)
 
 
 ## (0.2.1 — CD-2) 지나가는 사각형(팔레트) 안 누름 = 말풍선만 닫는다 — 받지 않으니(GUI보다 먼저 — 받개도 함께 숨음) 그 누름은 아래 타일로 간다
@@ -272,7 +292,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var at: Vector2 = (make_input_local(event) as InputEventMouseButton).position
 	if _pass_rect.has_point(at) and not panel_rect().has_point(at):    # 말풍선 자신(팔레트 위에 떠도)은 그대로 받는다
-		close()
+		close_with(CLOSE_PASS)                                          # (0.2.2 — D-103 ③) 팔레트로 옮겨 감 = 닫기가 아니다(칩 대상 그대로)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -286,9 +306,11 @@ func _gui_input(event: InputEvent) -> void:
 			KEY_RIGHT, KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_UP:
 				step(1)
 			KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				close()
+				close_with(CLOSE_KEY)
 			KEY_TAB:
-				chip_step.emit(-1 if k.shift_pressed else 1)   # (0.2.1 — CD-2) 같은 문장의 다음·앞 칩(말풍선 안 초점 이동 대신)
+				chip_step.emit(-1 if k.shift_pressed else 1)   # Tab = 같은 문장의 다음 칩 · (0.2.2 — D-103 ③) Shift+Tab = 팔레트로(칩 대상 그대로)
+			KEY_DELETE, KEY_BACKSPACE:
+				remove_requested.emit()                          # (0.2.2 — RB-02) 이 칩이 붙은 알약 빼기
 			_:
 				return
 		accept_event()
