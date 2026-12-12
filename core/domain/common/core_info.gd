@@ -3,7 +3,7 @@ extends RefCounted
 ## Core 버전·지원 스키마 (ARCHITECTURE §12, D-022). CORE_VERSION은 project.godot `application/config/version`과
 ## 같아야 한다(PS-T05가 확인).
 
-const CORE_VERSION := "0.2.1"
+const CORE_VERSION := "0.2.2"
 ## 문서 종류별 읽을 수 있는 [최소, 최대] schema_version
 const SUPPORTED_SCHEMAS: Dictionary = {
 	"boko.manifest": [1, 1], "boko.world": [1, 1], "boko.stage": [1, 1], "boko.program": [1, 1],

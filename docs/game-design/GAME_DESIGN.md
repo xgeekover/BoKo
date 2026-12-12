@@ -1,4 +1,4 @@
-# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.7, Phase 5 단계 1.5 — Core 0.2.0)
+# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.8, Phase 5 단계 6 — Core PATCH 0.2.2)
 
 | 항목 | 내용 |
 |---|---|
@@ -1168,6 +1168,7 @@ stateDiagram-v2
 | 2026-12-09 | 0.4.5 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절): §4.2.3 보석 = 덤불(짝수)·받침대(홀수) 둥지 + 엇갈린 두 장 손 말풍선, 주우면 결정만 날아감(CR-FH-4 · RB-14 — P4-FH·FP 구현 기록) · 코인 "바닥에 붙은 납작한 원판" = P6(CR-FH-5 — P4는 세워 떠 있는 동전) | P4-FD(Queen 배정) |
 | 2026-12-11 | 0.4.6 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 1·3·8, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`): **§9.8 새 절** Core 0.2.0 새 자산 키 38(로보 공장섬 소품 9 · 숲 8 · 별항구 9 · NPC 액세서리 6 · 월드 모자 3 · 효과 3 — 이름·모양 번호·크기 인수·예산 범주·`collide` 권장, 범용 키 재사용 Q-P5-5, NPC 겉모습 = 리그 + 액세서리 Q-P5-8, 모자 = Core 절차 키 Q-P5-15, 탱글이 꾸미기 = 지급 기록만 Q-P5-14) · §4.2.1 반복·조건·함수 월드 보드 = 가로·세로 각 3~12(짧은 변 3 이상 — Q-P5-10, CT-T01과 같은 값) · §7.1 엔딩 행 = `completion.cutscene` + `completion.finale`(DATA_MODEL §8.2) | P5-S(Queen 배정) |
 | 2026-12-12 | 0.4.7 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md` — 월드 짝 문서는 건드리지 않음): §3.6 셈 = 두 다리 상자 몸 + 둥근 머리 액세서리(Q-WB1) · 도·레·미·포리·소리 NPC 항목 id(Q-P5-8) · 탱글이 이름 키 = Core 카탈로그 · §5.1 원칙 4 Phase 5 점검 결과(제품 엔진 대조 + 경계 있는 전수 탐색 — W2 재설계 · W3 덫·앞 월드 반복 빼기 · W4 팔레트 줄임·s08 `reach`·s11 쉬는 신호등·s12 7×6 · 연료 계산 대체 사유 없음) · §5.2 W4 `variable_change` 빼는 스테이지 · §5.5 난이도 표 실제 값 · §5.6 점검 범위 · §8.5 `core.var.fuel` Core에 들어감(CR-C4-3·CR-C4-5) | P5-I0 |
+| 2026-12-12 | 0.4.8 | **Core PATCH 0.2.2 — 포리·소리 버섯 갓 = 숲섬 고유 무늬**(Queen D-103 ⑤ — 반영 P5-F2, 근거 R-β RB-08 독자 IP · 메모 `docs/phase-reports/PHASE5_NOTES_F2.md` 9번 — 월드 짝 문서는 건드리지 않음): §9.8 `core.mesh.acc_mushroom_cap` 행 — 흰 점 없음 · 숲 팔레트(이끼 갓 · 안개 줄 둘 · 흙 테 · 반딧불 꼭지). 다른 독자 IP 항목은 사람 확인 목록(바꾸지 않음) | P5-F2 |
 
 ---
 
