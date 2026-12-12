@@ -1,4 +1,4 @@
-# World 3 — 신비의 숲섬 Mystery Forest (`mystery_forest`) · 완전 명세 v0.3.2
+# World 3 — 신비의 숲섬 Mystery Forest (`mystery_forest`) · 완전 명세 v0.3.3
 
 | 항목 | 내용 |
 |---|---|
@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` 2·3·5·7·9.8절 · DATA_MODEL 7·8절(v0.7.11) · UI_UX_SPEC 6.16절(안개) |
 | 데이터 정본 | 모듈 `modules/mystery_forest/`(manifest · world.json · stages · locales · 허브 씬) — 이 문서의 표는 그 데이터를 옮긴 것이고, 값이 다르면 모듈 데이터가 맞다(다르면 결함 — 이 문서를 고친다) |
 | 관련 REQ | REQ-WORLD-001~003·010·011(a~e)·012(a~c)·016·901~903, REQ-PLAY-014·015, REQ-BLOCK-024~026·041, REQ-SAFE-802 |
-| 상태 | v0.3.2 · 2026-12-12(v0.3 · 2026-12-11) · P5-C3 완전 명세(Phase 5 단계 1b — 가지에서 작성, 병합은 Core 0.2.0 동결 뒤 단계 2) · v0.3.2 목표 칩 `label_key`(단계 2 P5-CQ). 작업 기록 = `docs/phase-reports/PHASE5_NOTES_C3.md` · `PHASE5_NOTES_CQ.md` |
+| 상태 | v0.3.2 · 2026-12-12(v0.3 · 2026-12-11) · P5-C3 완전 명세(Phase 5 단계 1b — 가지에서 작성, 병합은 Core 0.2.0 동결 뒤 단계 2) · v0.3.2 목표 칩 `label_key`(단계 2 P5-CQ) · **v0.3.3 단계 6 수정 라운드(P5-C5 — s08 `만약` 필수성 고침 · 넓힌 탐색 확인 범위 5.3.1절, G-1′)**. 작업 기록 = `docs/phase-reports/PHASE5_NOTES_C3.md` · `PHASE5_NOTES_CQ.md` · `PHASE5_NOTES_C5.md` |
 
 ## 1. 월드 개요
 
@@ -126,7 +126,7 @@ v0.2 스케치 점검에서 **s05·s07이 앞 월드 전략 `계속{앞으로; �
 | `s05` | 막혔을 때만 열기 / Only When It's Locked | m02 | 막혔으면 먼저 손, 그래도 막혔으면 왼쪽(원문 예시 「특정 조건에서만 문을 열어라」) | 7×7 | reach | 9 / 30 | 11 | 손 ×1 · 될 때까지 ×1 | 2 · top_down | |
 | `s06` | 길 고르기 / Choose the Way | m02 | 만약 안의 만약 — 왼쪽 먼저, 막혔으면 오른쪽(원문 예시 「상황에 맞게 경로를 선택하라」) | 6×7 | reach | 10 / 25 | 12 | 될 때까지 ×1 · `만약-아니면` 없음 | — · iso_default | |
 | `s07` | 보석 세기 / Count and Check | m03 | N번 반복 + 만약(W2 복습) | 9×3 | 보석 모두 ∧ reach | 5 / 12 | 7 | 손 ×1 · N번 반복 ×1 · 될 때까지 없음 | 2 · iso_default | |
-| `s08` | 반디에게 등불 배달 / Lantern Delivery | m03 | 반복 앞뒤에 이어지는 블록 · 목표에 왔나? | 6×5 | 전달(소포 → 반디) ∧ reach | 8 / 23 | 10 | 될 때까지 ×1 | — · iso_default | |
+| `s08` | 반디에게 등불 배달 / Lantern Delivery | m03 | 반복 앞뒤에 이어지는 블록 · 목표에 왔나? | 6×5 | 전달(소포 → 반디) ∧ reach | 8 / 23 | 10 | 될 때까지 ×1 · 앞으로·뒤로 칸 수 1(v0.3.3) | — · iso_default | |
 | `s09` | 모스의 심부름 / Moss's Errand | m03 | 세 갈래(막힘 → 돌기 / 보석 → 줍기 / 아니면 → 가기) · **W4 해금** | 6×6 | 보석 모두 ∧ reach | 9 / 27 | 11 | 손 ×1 | 2 · top_down | |
 | `s10` | 숲지기의 시험 / Forest Keeper's Challenge | m04 | L5 반복과 조건의 결합 | 6×7 | 보석 모두 ∧ reach | 12 / 31 | 13 | 손 ×1 · `만약-아니면` 없음 | 2 · top_down | ★ 도전 |
 
@@ -302,7 +302,7 @@ _________
 ### 4.8 `mystery_forest.s08` 반디에게 등불 배달 / Lantern Delivery
 
 - **이야기**: 시작 칸의 등불 소포를 들고 오른쪽 소용돌이 길 끝의 반디에게. 도착하면 반디가 바로 앞에 있다. "등불 소포를 들고 와 줘! 나는 길 끝에 있어."
-- **팔레트**: L1 + `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` · 될 때까지 ×1. 보드 NPC = 반디(`npc_id` `mystery_forest.npc_bandi`, `accepts [package]`, 빈손 말 `mystery_forest.npc.npc_bandi.board_line`)
+- **팔레트**: L1 + `repeat_until` `sense_goal` `if` `sense_blocked` `sense_item` `if_else` · 될 때까지 ×1 · **`input_limits` 앞으로·뒤로 칸 수 = 1**(v0.3.3 — 아래 설계 메모). 보드 NPC = 반디(`npc_id` `mystery_forest.npc_bandi`, `accepts [package]`, 빈손 말 `mystery_forest.npc.npc_bandi.board_line`)
 
 ```text
 >..c..     (시작 칸에 등불 소포)
@@ -319,7 +319,7 @@ _..c..
 | `fail_no_give` | `손; goal?까지{…}` | 실패 `goals_not_met`(도착만 — 아직 안 줌) |
 
 - **힌트**: ① 등불 소포는 언제 줍고, 반디에게는 언제 줄까?(시작 칸·반디 칸 빛남) ② 줍기, 도착할 때까지 반복, 그리고 건네기!(손 · 될 때까지 반복 · 목표에 왔나? 빛남) ③ 흐린 블록 1개
-- **설계 메모**: 도착 목표를 함께 둬 바깥 길에서 반디 옆을 지나며 건네는 지름길을 막는다(v0.2 점검). 될 때까지 ×1 — 없으면 `goal?까지{오; blocked?까지{앞}; 손}`(7블록, 줍기·건네기를 반복 안에서)이 par가 된다(§5.3 — 그것도 조건 풀이지만 이 스테이지가 가르치는 "반복 앞뒤 블록"이 아니다).
+- **설계 메모**: 도착 목표를 함께 둬 바깥 길에서 반디 옆을 지나며 건네는 지름길을 막는다(v0.2 점검). 될 때까지 ×1 — 없으면 `goal?까지{오; blocked?까지{앞}; 손}`(7블록, 줍기·건네기를 반복 안에서)이 par가 된다(§5.3 — 그것도 조건 풀이지만 이 스테이지가 가르치는 "반복 앞뒤 블록"이 아니다). **v0.3.3(P5-C5)**: 넓힌 탐색이 `만약` 없는 10블록 풀이를 찾았다 — `손; 앞으로(3); 막혔나? 될 때까지{앞으로(2); 오른쪽; 앞으로(2)}; 오른쪽; 앞으로(2); 손`(★★ · 제품 엔진 success — 소용돌이 다리 5·4·4·2·2칸을 '두 칸·돌기·두 칸' 박자로 덮음). 앞으로·뒤로 칸 수를 1로 묶어(`palette.input_limits`) 박자 몸체가 길어지게 했다 — 기준 해답 셋은 모두 '앞으로(1)'이라 그대로. 이제 `만약` 없는 풀이는 `max_blocks` 10까지 없다(§5.3.1).
 
 ### 4.9 `mystery_forest.s09` 모스의 심부름 / Moss's Errand — W4 해금
 

@@ -1353,10 +1353,10 @@ def main(argv=None):
                 break
             size_done = size
             if size == limit:
-                result = "NONE"
-                top_done = True
+                top_done = True      # 크기 max_blocks까지 전수 끝(함수 가족은 아래에서 따로)
+                max_stmt = limit
                 break
-        if result is None and size_done >= 1:
+        if result is None and 1 <= size_done < limit:
             # 맨 위 넓히기: 크기 size_done+1 문장까지(따로 시간 상한)
             s.mem_capped = False
             s.deadline = time.time() + a.top_time_s / 2
@@ -1382,12 +1382,14 @@ def main(argv=None):
     if result is None and a.functions > 0 and "function_define" in s.blocks and "function_call" in s.blocks:
         s.mem_capped = False
         s.deadline = time.time() + a.func_time_s
-        func_note = function_family(s, stage, limit, a.functions, max_stmt, try_found)
-        if func_note.startswith("FOUND"):
-            pass
+        func_note, fprog, fblocks = function_family(s, stage, limit, a.functions, max_stmt, try_found)
+        if fprog is not None:
+            result, found_prog, found_blocks = "FOUND", fprog, fblocks
     if result is None:
         # NONE = 크기 max_blocks까지 전수 끝. 그 밖(맨 위 넓히기만 끝남 포함)은 INCOMPLETE — 범위는 size_done·top_stmt_max·top_done
-        result = "NONE" if size_done >= limit and sp.complete else "INCOMPLETE"
+        # 맨 위 넓히기가 문장 크기 ≤ limit까지 끝났으면 크기 ≤ limit인 모든 프로그램을 덮는다(문장 하나 = 크기 ≤ limit)
+        full_cover = size_done >= limit or (top_done and max_stmt >= limit)
+        result = "NONE" if full_cover and sp.complete else "INCOMPLETE"
     if found_prog is not None:
         print("CSEARCH_PROGRAM " + json.dumps(found_prog, ensure_ascii=False))
         if a.emit_stage:
@@ -1419,7 +1421,7 @@ def function_family(s, stage, limit, fmax, max_stmt, try_found):
             break
         for fid in s.lists_by_size[fsz]:
             if s.timed_out():
-                return "INCOMPLETE body<=%d tried=%d" % (done_f, tried)
+                return "INCOMPLETE body<=%d tried=%d" % (done_f, tried), None, None
             tried += 1
             f0, f1 = s.M0[fid], s.M1[fid]
             start_cnt = s._add_cnt(s.CNT[fid], s._cnt("function_define"))
@@ -1453,7 +1455,7 @@ def function_family(s, stage, limit, fmax, max_stmt, try_found):
                 extra.append((2, m, s._add_cnt(fc, s._cnt("repeat_forever")), ("repeat_forever", (call,))))
             r = s.top_dijkstra(max_stmt, budget, extra=extra, start_cnt=start_cnt)
             if r == "timeout":
-                return "INCOMPLETE body<=%d tried=%d" % (done_f, tried)
+                return "INCOMPLETE body<=%d tried=%d" % (done_f, tried), None, None
             if r is not None:
                 blocks, seq = r
                 if any(x == call or (isinstance(x, tuple) and call in _flat(x)) for x in seq):
@@ -1463,9 +1465,9 @@ def function_family(s, stage, limit, fmax, max_stmt, try_found):
                     print("CSEARCH_FUNC_CANDIDATE blocks=%d exact=%s f1={%s} main=%s" % (
                         tb, json.dumps(ex, ensure_ascii=False), ast_text(s.AST[fid]), ast_text(seq)), flush=True)
                     if ex["success"]:
-                        return "FOUND blocks=%d" % tb
+                        return "FOUND blocks=%d" % tb, prog, tb
         done_f = fsz
-    return "NONE body<=%d main_stmt<=%d tried=%d" % (done_f, max_stmt, tried)
+    return "NONE body<=%d main_stmt<=%d tried=%d" % (done_f, max_stmt, tried), None, None
 
 
 def _flat(x):
