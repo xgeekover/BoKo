@@ -3,8 +3,9 @@ extends GdUnitTestSuite
 ## SceneManager · UIManager · 실제 4월드 모듈)에서 메인 메뉴부터 보상까지 `Viewport.push_input` **키 이벤트만**(마우스 0 · 내부 편집 함수 0).
 ## R-β `kbd_main.gd` 꼴: 대본은 어느 타일·칩으로 갈지 정할 때 화면 상태(초점 · 고른 타일 · 열린 말풍선의 칩 · 말풍선 값)를 **읽기만** 한다.
 ## 건너뛴 걸음 = **시작 저장 준비 하나**(앞 월드 셋 ★3 끝 + 같은 월드 앞 스테이지 끝 + 본 블록·안내 기록 — 사람이 이미 놀았던 저장, 키 입력 아님).
-##   · s07(프리셋 변수 없음 — 「변수 만들기」를 키보드로: 0.2.1에서는 Tab 정지점이 아니어서 못 풀었다) — 이 PATCH의 판정 시험
+##   · s07(프리셋 변수 없음 — 「변수 만들기」를 키보드로: 0.2.1에서는 Tab 정지점이 아니어서 못 풀었다) — 이 PATCH의 판정 시험(s12와 함께)
 ##   · s05·s06(R-β 대조 실측 — 0.2.2의 칩 수명 결정(D-103 ③) 뒤에도 키보드 ★3이 그대로인지: 말풍선 → Shift+Tab 팔레트 → 값 블록 Enter)
+##   · s12(마지막 도전 — 엔딩 스테이지: 「변수 만들기」 + 함수 정의 몸통 + 만약 ◇ = 또는(감지 · 감지) — ◇는 팔레트 Enter가 빈 칸을 차례로 채운다(ED-CUR4))
 ## 프로그램 = 그 스테이지 기준 해답(par — reference_solutions)을 키로 쌓는다: 팔레트 ↑↓ Enter(커서 자리) · 프로그램 ↓↑ 선택 · → 몸통 안 ·
 ##   Enter 첫 칩 · 말풍선 안 Tab 다음 칩 · ←→ 값 · Esc 닫기 · Shift+Tab 팔레트로(칩 대상 그대로) · F5 실행.
 ## **실물**: 셸 전부·평가 사슬·SaveManager. **대역**: TestServices 기본(InMemory 저장 = 시작 저장 문서 · FakeClock — 실행은 프레임으로 돈다).
@@ -41,6 +42,11 @@ func test_w4_s05_keyboard_only_three_stars(timeout: int = 300000) -> void:
 ## R-β 대조(s06 — 계산 알약 안 칩까지)
 func test_w4_s06_keyboard_only_three_stars(timeout: int = 300000) -> void:
 	await _play(&"space_adventure.s06")
+
+
+## s12(엔딩 스테이지 — RB-01 "W4 s07 · s12는 키보드만으로 못 푼다"의 둘째)
+func test_w4_s12_keyboard_only_three_stars(timeout: int = 300000) -> void:
+	await _play(&"space_adventure.s12")
 
 
 # ================================================================================================ 한 판
@@ -117,7 +123,24 @@ func _build(stage_id: StringName) -> bool:
 			return false
 		await _key(KEY_ENTER)
 		_note("made a variable: %d" % ed.get_program().get_variables().size())
-	return await _build_list(sol.get("main", []) as Array, "")
+	# 함수: 먼저 만들기만(팔레트 「함수 만들기」 Enter — 커서는 그대로) → main → 함수마다 그 정의 선택 → →(몸통 안) → 몸통
+	var fns: Array[String] = []
+	for f: Variant in (sol.get("functions", []) as Array):
+		var fid: String = await _insert(&"function_define")
+		if fid.is_empty():
+			return false
+		fns.append(fid)
+	if not await _build_list(sol.get("main", []) as Array, ""):
+		return false
+	var k: int = 0
+	for f2: Variant in (sol.get("functions", []) as Array):
+		if not await _select(fns[k]):
+			return false
+		await _key(KEY_RIGHT)
+		if not await _build_list((f2 as Dictionary).get("body", []) as Array, fns[k]):
+			return false
+		k += 1
+	return true
 
 
 ## nodes(기준 해답 목록)를 지금 커서 자리부터 차례로. parent_id = 그 목록을 담은 블록("" = main)
@@ -127,9 +150,13 @@ func _build_list(nodes: Array, parent_id: String) -> bool:
 		var id: String = await _insert(StringName(String(want["block_id"])))
 		if id.is_empty():
 			return false
+		if want.has("condition"):
+			# ◇ 칸: 넣은 직후 커서가 빈 ◇에 있다(ED-CUR2) — 앞순서로 팔레트 Enter(채우면 다음 빈 ◇로 — ED-CUR4)
+			if not await _fill_condition(want["condition"] as Dictionary):
+				return false
 		if not await _fill_chips(id, want):
 			return false
-		var body: Array = want.get("body", []) as Array
+		var body: Array = (want.get("body", want.get("then", [])) as Array)
 		if not body.is_empty():
 			# 몸통 안으로: 그 블록 선택(↑↓) → →(빈 몸통 = 커서가 몸통 처음)
 			if not await _select(id):
@@ -140,6 +167,22 @@ func _build_list(nodes: Array, parent_id: String) -> bool:
 		# 다음 문장 = 이 블록 뒤: 선택(커서 = 그 블록 뒤)
 		if not await _select(id):
 			return false
+	return true
+
+
+## ◇ 식 나무를 앞순서로 팔레트 Enter(초점 = 팔레트 — 커서가 빈 ◇를 차례로 옮겨 간다)
+func _fill_condition(node: Dictionary) -> bool:
+	var ed: BlockEditor = _editor().editor
+	if _focus() != ed.palette_view and not await _tab_to(ed.palette_view, "Tab → palette"):
+		return false
+	if not await _palette_to(StringName(String(node["block_id"]))):
+		return false
+	await _key(KEY_ENTER)
+	_note("◇ ← %s (cursor %s)" % [node["block_id"], _cur()])
+	for slot: String in ["left", "right", "operand", "condition"]:
+		if node.has(slot) and node[slot] is Dictionary:
+			if not await _fill_condition(node[slot] as Dictionary):
+				return false
 	return true
 
 
