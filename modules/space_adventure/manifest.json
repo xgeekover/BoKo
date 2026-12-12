@@ -3,7 +3,7 @@
   "schema_version": 1,
   "module_id": "space_adventure",
   "module_version": "1.0.1",
-  "minimum_core_version": "0.2.1",
+  "minimum_core_version": "0.2.2",
   "display_name": "space_adventure.world.name",
   "description": "space_adventure.world.description",
   "thumbnail": "assets/ui/thumbnail.png",
