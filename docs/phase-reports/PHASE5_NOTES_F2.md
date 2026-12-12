@@ -20,6 +20,11 @@
 | 10 | RB-09 Core 문구 | 끝 | ending_line "꽂히면" → "나타나면" · keep.hint → "그대로 둘 것에는 손을 쓰지 말아 봐." · together_last → "힌트를 다 봤네! 이제 한 단계씩 같이 볼까?"(ko·en, 범주 30/64 안) · UI_UX_SPEC 예문 |
 | 11 | Core 0.2.2 | 끝 | `core_info.gd` · `project.godot` · CHANGELOG `[0.2.2]`(항목마다 출처·분류) · `[0.2.1]` 바로잡음(0.2.2 때) 블록 + 줄 표시(RA-07 분류 · RB-01 CD-2 범위 · RA-03 W1 동작 변화 · RA-02) · 버전 시험(`test_core_info_asset_keys.gd` — 0.2.0·0.2.1·0.2.2 모듈 받아들임) · 저장 견본 `new_default.json` |
 | — | O-2 `ui_tour.gd` | 건너뜀 | 선택 — 결함 열 개와 끝 검증을 먼저 |
+| Q-F2-1 | 말풍선 Shift+Tab = 팔레트(Queen 받음) | 확인 | §5.11 문구 그대로("Tab = 다음 칩(끝 → 처음) · Shift+Tab = 팔레트로 — 칩 삽입 대상 유지") + "Q-F2-1 받음" 표시만 |
+| Q-F2-2 | 막대 24 px + 자동 넘김(Queen 받음) | 확인 | 바꿈 없음 · 마우스 느낌 = 창·사람 확인 목록 |
+| Q-F2-5 | **빈 main에 키보드로 못 돌아감(important — 막다른 곳)** | 끝 | 길 = **↑↓ 정지점 맨 위에 🚩 시작 발판**(N-F2-11 — 사유) · 고르면 블록 선택 없이 커서 = main 처음 · 흰 테두리 · Esc = 풀기 · 편집하면 풀림. 시험: **s12를 키만으로 "함수 먼저(정의 → 몸통) → ↑ 시작 발판 → main" 차례로 ★3**(키 439 · 마우스 0 — 대본 차례를 이것으로 바꿈) + `test_up_reaches_the_start_tile_and_an_empty_main`(빈 main · 첫 블록 앞 · Esc) |
+| Q-F2-4 | 월드 모자 `hat_mushroom` 흰 점 없앰 | 끝 | NPC 갓과 같은 계열(이끼 갓 · 흙 테 · 안개 줄 하나 · 반딧불 꼭지 · 크림 챙 그대로 — 앞 요소 §7.6) · 키·크기 그대로 · 모듈 꾸미기 `visual.color` = null(물들이지 않음 — 모듈 요청 없음) · GAME_DESIGN §9.8 두 행 · 시험 `test_p5_f2_mushroom_cap.gd` +1 · 모자 규칙 시험 통과 |
+| Q-F2-3 | 이름 고르기 칸 키보드 | 끝(작음 — 지금) | `NamePicker`: 열리면 지금 이름 칸 = 고른 칸(흰 테두리) · ←→ 한 칸 · ↑↓ 한 줄(4열 — 줄이 없으면 그대로) · Enter·Space = 고르기 · §5.10·§5.11 줄. 시험 `test_name_picker_grid_moves_and_chooses_by_keys`(함수 이름 칩 → →→↓↑ → Enter = 이름 바뀜 · 초점 = 프로그램 영역). 남은 빈칸: 변수 띠의 변수 칩(이름 바꾸기)은 Tab 정지점이 아님 — 블록 안 이름 칩으로는 됨(7절) |
 
 정본: UI_UX_SPEC v0.4.16 · CODING_ENGINE v0.4.9(ED-CUR1) · MODULE_SYSTEM v0.7.14 · GAME_DESIGN v0.4.8 · CHANGELOG.
 
@@ -51,7 +56,8 @@
 - **N-F2-06 넘김 막대 24**: 정본 수치 없음 → `UiTokens.PROGRAM_SCROLLBAR` 24(엔진 기본 8)·손잡이 최소 48. 까닭: UX-A01은 넘기는 영역을 누를 것으로 재지 않는다(§8 표) — 주된 수단은 자동 넘김(이 PATCH)·휠, 막대는 보조. 보조 대상 48이면 Compact 프로그램 영역(400 폭)의 12 %를 먹는다. 프로그램 영역에만(테마 변형 — 다른 넘김 칸은 그대로). **Q-F2-2**.
 - **N-F2-07 링크 = 기존 코드**: 새 검증 코드 대신 `SECURITY_FORBIDDEN_FILE_TYPE`(`details.what = symlink`) — `.remap`과 같은 꼴(코드 수 157 · M6 `checks` 그대로). 출처 포트에 기본 구현 메서드(빈 목록 — 메모리 출처 `InMemoryModuleSource`(시험 도우미)를 고치지 않아도 됨).
 - **N-F2-08 버섯 갓 꼴**: 크기·자리(폭 0.8 · 아래 끝 −0.12 · 높이 ≤ 0.35)는 0.2.0 그대로라 "머리에 얹힘·눈 위" 기존 단언이 그대로 본다. 줄 = 갓 겉면을 감는 얇은 고리 둘(나이테 꼴), 꼭지 = 반딧불 노랑. 삼각형 ≈ 250(설계 목표 300 안).
-- **N-F2-09 s12 키보드 = 돌림**: 변수 길은 s07과 같고, 함수는 팔레트 「함수 만들기」 Enter(커서 그대로) → main을 먼저 쌓고 → 함수 정의 선택 → →(몸통 안) → 몸통. 만약 ◇ = 또는(감지·감지)는 넣은 직후 커서가 빈 ◇에 있어 팔레트 Enter를 앞순서로(ED-CUR4가 다음 빈 ◇로). 대본 관찰: **빈 main에 키보드 커서를 되돌릴 길이 없다**(시작 발판 = 마우스뿐 — main이 비고 커서가 함수 몸통이면 ↑↓·Esc로 main 처음에 못 감). 대본은 main을 먼저 쌓아 피했다 — Q-F2-5.
+- **N-F2-09 s12 키보드 = 돌림**: 변수 길은 s07과 같고, 함수는 팔레트 「함수 만들기」 Enter(커서 그대로) → main을 먼저 쌓고 → 함수 정의 선택 → →(몸통 안) → 몸통. 만약 ◇ = 또는(감지·감지)는 넣은 직후 커서가 빈 ◇에 있어 팔레트 Enter를 앞순서로(ED-CUR4가 다음 빈 ◇로). 대본 관찰: **빈 main에 키보드 커서를 되돌릴 길이 없었다**(시작 발판 = 마우스뿐) — 첫 판 대본은 main을 먼저 쌓아 피했고, Queen Q-F2-5로 고친 뒤(N-F2-11) 대본 차례를 "함수 먼저 → ↑ 시작 발판 → main"으로 바꿨다.
+- **N-F2-11 Q-F2-5 길 고름**: 두 안 — ① ↑↓ 정지점에 🚩 시작 발판(고름) ② 새 키(Home 등). ①을 골랐다: §5.11의 ↑↓(커서·선택을 위아래로)를 그대로 넓혀 새 키가 없고, 마우스의 "🚩 시작 클릭 → 맨 앞"(§5.2 삽입 커서)과 같은 자리를 같은 그림(흰 테두리)으로 보인다 — 보이는 정지점이라 아이가 찾을 수 있다. 빈 몸통(반복·만약·함수)은 → 가 이미 그 처음으로 간다(그대로). 비지 않은 몸통의 첫 블록 앞은 Alt+↑(옮기기)로 — 이번 범위 밖.
 - **N-F2-10 RB-06 측정 꼴**: R-β `measure.gd`는 남아 있지 않아 같은 조건(Compact 1280×720 · s12 기준 해답을 ProgramFill 편집 연산으로 · 넘김 0,0)에서 다시 쟀다 — 칩·이름 칩 10개. R-β의 "첫 값 칩 36 %"는 이 꼴에서 75 %(막대 24 기준 — 넘김 칸 오른쪽 끝)로 나왔다(측정 자리 차이 — 둘 다 "일부만 보임").
 
 ## 4. 실제로 돌린 명령과 결과
@@ -65,7 +71,7 @@
 | RB-08·09 | `--add test_p5_f2_mushroom_cap.gd · test_npc_accessories_hats_fx.gd · test_failure_cause_variants.gd · test_solve_together.gd · test_puzzle_translation_keys.gd · test_ending_screen.gd` | 22 통과 |
 | C2 | `tools/ci/g --headless --script res://tools/ci/check_scripts.gd` | `CHECK files=645 errors=0` |
 | 편집기 | `--add test_p5_f1_chip_tap_target.gd`(고친 뒤) · `--add test_p5_f2_chip_keyboard.gd` | 5 · 8 통과 |
-| 키보드 대본 | `--add test_p5_f2_w4_keyboard.gd` | **s07 ★3 keys=204 mouse=0** · **s12 ★3 keys=435 mouse=0** · s06 ★3 keys=180 · s05 ★3 keys=125(4 통과 · 59 s) |
+| 키보드 대본 | `--add test_p5_f2_w4_keyboard.gd` | **s07 ★3 keys=204 mouse=0** · **s12 ★3 keys=435 mouse=0**(Q-F2-5 뒤 "함수 먼저" 차례 = 439) · s06 ★3 keys=180 · s05 ★3 keys=125(4 통과 · 59 s) |
 | 넓은 회귀 | `--add tests/unit --add tests/integration/coding --add tests/integration/ui --add tests/module` | 끝 CI와 겹쳐 중간에 멈춤(17 suite 실패 0) — 끝 CI C6로 대신 |
 | R1 · R2 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py`(뒤 `req_coverage.json` 되돌림) | R1 ALL PASS(192) · R2 종료 0 · text_length 위반 0 |
 | I2 시험 확인 | `build/scratch/f2/batch6.sh` — `test_world_complete_flow.gd` 181행 기대 글만 새 문장으로 잠시 바꿔 돌리고 되돌림(커밋 안 함) | 7 testcase 통과 → 6절 요청 |
@@ -107,6 +113,17 @@
 | RB06a | 고른 칩 넘기지 않음(0.2.1 꼴) | 〃 | **잡힘**(측정 표 0.2.1 열) |
 | RB06b | 넘김 막대 테마 안 씀 | 〃 | **잡힘** |
 
+**Queen Q-F2 후속 변이**(같은 `mut.py` — 돌린 suite = `test_p5_f2_chip_keyboard` · `test_p5_f2_w4_keyboard` · `test_p5_f2_mushroom_cap`):
+
+| # | 넣은 틀림 | 판정 |
+|---|---|---|
+| Q5a | ↑↓에 시작 발판 정지점 없음(고친 줄 되돌림) | **잡힘** — `test_up_reaches…` + **s12 키보드 대본 `STUCK ↑ → 🚩 start`**(막다른 곳 재현) |
+| Q5b | 시작 발판 고름이 커서를 안 옮김 | **잡힘** |
+| Q3a | 이름 고르기 ←→ 무시 | **잡힘** |
+| Q3b | 이름 고르기 Enter 무시 | **잡힘** |
+| Q4a | 월드 모자 꼭지 흰색 | **잡힘** |
+| Q4b | 월드 모자 갓 분홍(0.2.0 색) | **잡힘** |
+
 Tab 사슬 조상 먼저(N-F2-04)는 고치기 전 실측이 곧 실패 기록이다(probe — Tab 6번째부터 계속 `Record`).
 
 ## 5. 끝 검증
@@ -114,6 +131,7 @@ Tab 사슬 조상 먼저(N-F2-04)는 고치기 전 실측이 곧 실패 기록�
 | 무엇 | 결과 |
 |---|---|
 | CI 1차(깨끗한 트리 `8f65392`) | run **`20261212T045306Z-8f65392-xa3b`** · `CI_VERDICT RESULT: FAIL failed_checks=5` = R3 `not_executed=9 failed=0`(창 모드 9) · PR1 `not_run` · **V2·V5 = C6 testcase 1,641 중 실패 1**(`test_world_complete_flow.gd::test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map` — 181행이 끝 화면 한 줄을 옛 글 "새 섬이 꽂히면 또 만나!"로 글자 그대로 봄: RB-09로 바꾼 제품이 맞음 — **I2 소유 파일이라 고치지 않음 · 6절 요청**, 기대 글만 바꾸면 통과 확인) · **R2 `orphan=1`**(내 시험 주석 "## @test-id 없음 …"을 ID로 읽음 — 고침, 다음 커밋) · 그 밖 모두 PASS: CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44 · R1 `required=654 missing=0` · R4 `planned_total=658`(변화 없음) · V7 0 · V11 orphans 0 · L1 `violations=0 files=736` · PI · T1 · G1 `dirty=False` · C6 2,104 s |
+| Queen Q-F2 후속(전체 CI는 다시 안 돌림 — Queen 지시: 병합 뒤 main CI) | `run_tests.sh` 바뀐 곳 suite — `test_p5_f2_chip_keyboard`(10) · `test_p5_f2_w4_keyboard`(4 — s07·s05·s06·s12 ★3, 키 204·125·180·439 · 마우스 0) · `test_p5_f2_mushroom_cap`(2) · `test_npc_accessories_hats_fx`(6) · `test_p5_f1_chip_tap_target`(5) · `tests/unit/presentation/editor_blocks`(편집기 단위 전부) · `test_fp_coach_keyboard` · `test_p5_f1_new_screens_fit` · `test_p5_f2_symlink_gate`(2): **90 testcase 실패 0**(첫 판 1 실패 = 새 시험의 대본 걸음 잘못(선택 없이 ↑ = 마지막 블록) — 시험 고침 뒤 10/10) · `check_scripts` `files=647 errors=0` · R1 ALL PASS · R2 종료 0 |
 | CI 2차(끝 코드 커밋 `08ad0c1` — 깨끗한 트리) | run **`20261212T053027Z-08ad0c1-mjey`** · `CI_VERDICT RESULT: FAIL failed_checks=4` = R3 `not_executed=9 failed=0` · PR1 `not_run` · **V2·V5 = C6 testcase 1,641 중 실패 1 — 1차와 같은 I2 소유 시험 한 줄(6절 요청)** · R2 `dup=0 orphan=0 placement=0`(고침 확인) · CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44 · R1 `required=654 missing=0` · R4 658 · V11 orphans 0 · G1 `dirty=False` · C6 2,029 s. 내 새 시험 14 testcase·고친 기존 시험 모두 통과 |
 
 ## 6. 요청
@@ -125,11 +143,8 @@ Tab 사슬 조상 먼저(N-F2-04)는 고치기 전 실측이 곧 실패 기록�
 
 ## 7. Queen 결정 요청 · Phase 6 후보 · 창 확인 목록 · 사람 확인
 
-- **Q-F2-1** 말풍선 안 Shift+Tab = 팔레트(N-F2-01 — Q-F1-1 "앞 칩" 변경)를 받을지.
-- **Q-F2-2** 프로그램 영역 넘김 막대 두께 24(N-F2-06) — 또는 보조 대상 48.
-- **Q-F2-3** 이름 고르기 격자(함수·변수 이름)에 키보드 고르기(←→·Enter)가 없다 — 이번에 본 W4는 변수·함수가 하나라 막히지 않지만 UX-H09 "블록 편집 전부"의 빈칸(이전 Phase). 다음 PATCH 또는 Phase 6?
-- **Q-F2-5** 키보드로 빈 main 처음에 커서를 둘 길이 없다(N-F2-09 — 🚩 시작 발판은 누름만). Home 키(= main 처음) 같은 줄을 §5.11에 더할지(다음 PATCH 후보 — 이번엔 대본이 피함).
-- **Q-F2-4** 월드 모자 `hat_mushroom`(W3 완료 보상 꾸미기)도 같은 "분홍 + 흰 점" — 브리프 ⑤는 포리·소리 갓만이라 바꾸지 않음. 같이 바꿀지.
+- **Queen 결정(2026-12-12 — 병합 전)**: Q-F2-1 받음(§5.11 확인) · Q-F2-2 받음 · Q-F2-3 = 작아서 지금 고침 · Q-F2-4 = 지금 고침 · Q-F2-5 = 지금 고침(important) — 1절 반영표 Q-F2 줄.
+- **남은 빈칸(새 결정 요청 아님 — 기록)**: 변수 띠의 변수 칩(이름 바꾸기 고르기)은 Tab 정지점이 아니다 — 같은 변수 이름은 블록 안 이름 칩(Enter → 이름 고르기)으로는 키보드로 고를 수 있으나 "변수 이름 자체 바꾸기"는 마우스뿐(Phase 6 Core 후보 — 머리줄 도구처럼 정지점으로). 비지 않은 몸통의 첫 블록 앞에 넣기 = Alt+↑ 옮기기로.
 - **Phase 6 후보(RB-06 배치)**: 프로그램 영역 머리줄 접기 · 가로 넘김 단추(▶◀ 64) · Compact에서 칩 말풍선 패널이 팔레트 타일을 덮는 자리(시험 중 실측 — W4 s06 변수 정하기 칩 말풍선이 팔레트 타일 위에 떠 그 타일 누름이 패널 몫: N-F1-03 규칙 그대로라 결함은 아니나 탭 길이 한 번 막힘 → 키보드 Shift+Tab은 됨).
-- **창 확인 목록**(나는 창 모드를 돌리지 않음): ① 칩이 대상인 동안(말풍선이 닫히고 팔레트로 옮겨 간 동안) 그 칩·식 칸의 노란 점선 + 커서 꼬리표가 보이는가(ED-CUR1 — headless는 `cursor_on` 값만 봄) ② 머리줄 도구(기록하기·↶·↷·「변수 만들기」·⋯)·「모두 지우기」 초점 링이 보이는가 ③ 넘김 막대 24 모양·손잡이(Compact·Regular) · W4 s12 Regular에서 고른 칩 넘김 ④ 보상 화면·끝 화면 연출 중 건너뛰기 때 별이 멈춰 보이는가(RA-05·06) ⑤ 포리·소리 새 갓(허브·대화) — 얼굴 가림 없음.
+- **창 확인 목록**(나는 창 모드를 돌리지 않음): ⓪ 키보드로 고른 🚩 시작 발판의 흰 테두리 · 이름 고르기 고른 칸 테두리 · 월드 모자 새 무늬(보코 머리 — 꾸미기 창) ① 칩이 대상인 동안(말풍선이 닫히고 팔레트로 옮겨 간 동안) 그 칩·식 칸의 노란 점선 + 커서 꼬리표가 보이는가(ED-CUR1 — headless는 `cursor_on` 값만 봄) ② 머리줄 도구(기록하기·↶·↷·「변수 만들기」·⋯)·「모두 지우기」 초점 링이 보이는가 ③ 넘김 막대 24 모양·손잡이(Compact·Regular) · W4 s12 Regular에서 고른 칩 넘김 ④ 보상 화면·끝 화면 연출 중 건너뛰기 때 별이 멈춰 보이는가(RA-05·06) ⑤ 포리·소리 새 갓(허브·대화) — 얼굴 가림 없음.
 - **사람 확인**: 새 갓이 다른 알려진 캐릭터와 닮지 않았는가(RB-08 사람 확인 목록 그대로 — 다른 IP 항목은 바꾸지 않음) · 문구 셋(RB-09) · W1 아이에게 칩 Esc 뒤 탭 자리가 자연스러운가(RB-07).

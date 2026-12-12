@@ -486,3 +486,91 @@ func _exposed(c: Control) -> float:
 	var r: Rect2 = c.get_global_rect()
 	var area: float = r.get_area()
 	return _visible_part(c).get_area() / area if area > 0.0 else 0.0
+
+
+# ------------------------------------------------------------------ ⑥ Queen Q-F2-5 · Q-F2-3
+
+## (Q-F2-5 important — 키보드 막다른 곳) ↑↓ 맨 위 정지점 = 🚩 시작 발판: 함수를 먼저 만들고 그 몸통에 넣은 뒤(커서 = 함수 몸통) ↑로 시작 발판을 고르면
+## 커서 = 빈 main 처음 → 팔레트 Enter = main에 · 시작 발판이 고른 모습(흰 테두리) · 블록이 있으면 ↑(첫 블록에서) = 시작 발판 → Enter = 첫 블록 **앞**에 ·
+## Esc = 고름 풀기
+func test_up_reaches_the_start_tile_and_an_empty_main() -> void:
+	assert_bool(await _enter(W4_S12)).is_true()
+	var pv: PaletteView = _ed().palette_view
+	var area: ProgramAreaView = _ed().program_area
+	assert_bool(await _tab_to(pv)).is_true()
+	assert_bool(await _palette_key_to(&"function_define")).is_true()
+	await _key(KEY_ENTER)
+	assert_int(_pm().get_functions().size()).is_equal(1)
+	var fid: String = _pm().get_functions()[0].node_id
+	assert_bool(await _tab_to(area)).is_true()
+	assert_bool(await _select_key_to(fid)).is_true()
+	await _key(KEY_RIGHT)                                           # 함수 몸통 안
+	assert_str(_cur()).is_equal("%s/body/0" % fid)
+	assert_bool(await _tab_to(pv)).is_true()
+	assert_bool(await _palette_key_to(&"turn_right")).is_true()
+	await _key(KEY_ENTER)
+	assert_int(_pm().get_functions()[0].body.size()).is_equal(1)
+	assert_int(_pm().get_main().size()).is_equal(0)
+	assert_bool(await _tab_to(area)).is_true()
+	for i: int in range(6):
+		if _ed().is_start_picked():
+			break
+		await _key(KEY_UP)
+	assert_bool(_ed().is_start_picked()).override_failure_message("↑ never reached the start tile (cursor %s)" % _cur()).is_true()
+	assert_str(_cur()).is_equal("/main/0")
+	assert_str(_ed().selected_node_id()).is_equal("")
+	assert_bool(area.start_tile.selected).override_failure_message("the start tile is not drawn as picked").is_true()
+	assert_bool(await _tab_to(pv)).is_true()
+	assert_bool(await _palette_key_to(&"move_forward")).is_true()
+	await _key(KEY_ENTER)
+	assert_array(_ids(_pm().get_main()).map(func(x: String) -> String: return x.get_slice(":", 1))).is_equal(["move_forward"])
+	assert_bool(_ed().is_start_picked()).is_false()
+	assert_bool(area.start_tile.selected).is_false()
+	# 블록이 있으면: 첫 블록에서 ↑ = 시작 발판 → 그 앞에
+	assert_bool(await _tab_to(area)).is_true()
+	assert_bool(await _select_key_to(_pm().get_main()[0].node_id)).is_true()
+	await _key(KEY_UP)
+	assert_bool(_ed().is_start_picked()).is_true()
+	await _key(KEY_ESCAPE)
+	assert_bool(_ed().is_start_picked()).override_failure_message("Esc did not unpick the start tile").is_false()
+	await _key(KEY_DOWN)                                            # 선택 없음 → ↓ = 첫 블록 → ↑ = 시작 발판
+	await _key(KEY_UP)
+	assert_bool(_ed().is_start_picked()).is_true()
+	assert_bool(await _tab_to(pv)).is_true()
+	assert_bool(await _palette_key_to(&"jump")).is_true()
+	await _key(KEY_ENTER)
+	assert_str(String(_pm().get_main()[0].block_id)).override_failure_message("did not go before the first block: %s" % [_ids(_pm().get_main())]).is_equal("jump")
+
+
+## (Q-F2-3) 이름 고르기 격자 키보드: 함수 정의 선택 → Enter = 이름 칩(이름 고르기 — 지금 이름 칸이 고른 칸) → → → = 둘째 다음 칸 · ↓ = 한 줄 아래 ·
+## ↑ = 다시 위 · Enter = 그 이름으로(그려진 이름 · 함수 정의 label_key) · 닫힘 · 초점 = 프로그램 영역
+func test_name_picker_grid_moves_and_chooses_by_keys() -> void:
+	assert_bool(await _enter(W4_S12)).is_true()
+	var area: ProgramAreaView = _ed().program_area
+	assert_bool(await _tab_to(_ed().palette_view)).is_true()
+	assert_bool(await _palette_key_to(&"function_define")).is_true()
+	await _key(KEY_ENTER)
+	var f: ProgramNode = _pm().get_functions()[0]
+	var before: String = str(f.params.get("label_key", ""))
+	var start: int = ProgramModel.FUNC_LABELS.find(before)
+	assert_int(start).is_greater_equal(0)
+	assert_bool(await _tab_to(area)).is_true()
+	assert_bool(await _select_key_to(f.node_id)).is_true()
+	await _key(KEY_ENTER)
+	var pk: NamePicker = _ed().picker
+	assert_bool(pk.is_open()).override_failure_message("Enter on the function did not open its name").is_true()
+	assert_int(pk.keyboard_index()).override_failure_message("the current name is not the picked cell").is_equal(start)
+	assert_bool(pk.cells()[start].selected).is_true()
+	await _key(KEY_RIGHT)
+	await _key(KEY_RIGHT)
+	assert_int(pk.keyboard_index()).is_equal(start + 2)
+	await _key(KEY_DOWN)
+	assert_int(pk.keyboard_index()).is_equal(start + 2 + NamePicker.COLUMNS)
+	await _key(KEY_UP)
+	assert_int(pk.keyboard_index()).is_equal(start + 2)
+	assert_bool(pk.cells()[start + 2].selected and not pk.cells()[start].selected).is_true()
+	await _key(KEY_ENTER)
+	assert_bool(pk.is_open()).is_false()
+	assert_str(str(_pm().get_functions()[0].params.get("label_key", ""))).override_failure_message("Enter did not choose the name").is_equal(
+			ProgramModel.FUNC_LABELS[start + 2])
+	assert_object(_focus()).is_same(area)

@@ -634,7 +634,7 @@ stateDiagram-v2
 | `core.cos_acc_pinwheel` | accessory | 바람개비 가방 / Pinwheel Pack | 주머니 위 프리즘 날개 4개, 걸을 때 회전 | shop | 300 / W4 열림 |
 | `adventure_island.cos_hat_leaf` | hat | 잎사귀 모자 / Leaf Cap | 납작한 타원 잎 2장 + 앞쪽 줄기 | reward | W1 완료 |
 | `robo_factory.cos_hat_gear` | hat | 톱니 헬멧 / Gear Helmet | 반구 + 토러스 톱니 + 앞 바이저 | reward | W2 완료 |
-| `mystery_forest.cos_hat_mushroom` | hat | 버섯 모자 / Mushroom Cap | 반구 갓 + 흰 점 + 앞쪽 짧은 챙 | reward | W3 완료 |
+| `mystery_forest.cos_hat_mushroom` | hat | 버섯 모자 / Mushroom Cap | 반구 갓(숲섬 고유 무늬 — 이끼 갓 · 안개 줄 · 반딧불 꼭지, **흰 점 없음** v0.4.8) + 앞쪽 짧은 챙 | reward | W3 완료 |
 | `space_adventure.cos_hat_bubble` | hat | 우주 헬멧 / Bubble Helmet | 반투명 구(α 0.35) + 앞 안테나 별 | reward | W4 완료 |
 | `core.cos_acc_flag` | accessory (hand_r) | 길잡이 깃발 / Guide Flag | 원기둥 대 + 삼각 깃발 | reward | Lv 5 |
 | `core.cos_acc_lantern` | accessory (hand_r) | 반딧불 랜턴 / Firefly Lantern | 육각 원기둥 + 약한 발광 구 | reward | Lv 10 |
@@ -935,7 +935,7 @@ stateDiagram-v2
 | `core.mesh.acc_number_screen` | 〃 | 0 둥근 모서리 화면(숫자 대신 점 무늬 — 글자 없음) | — | cosmetic · `cosmetic_item` | —(`head`) | 셈 = `core.rig.npc_box` + 이것 — **머리를 둥글게**(1.3절) |
 | **월드 모자 3**(Q-P5-15 — 7.6절, 꾸미기 `visual.kind: procedural` · 규칙 ① 앞 요소 · ③ 높이 0.35 m 이하) | | | | | | |
 | `core.mesh.hat_gear` | 꾸미기 `lowpoly_cosmetics.gd`(P5-WB) | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `robo_factory.cos_hat_gear` — 반구 + 토러스 톱니 + 앞 바이저 |
-| `core.mesh.hat_mushroom` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `mystery_forest.cos_hat_mushroom` — 반구 갓 + 흰 점 + 앞 짧은 챙 |
+| `core.mesh.hat_mushroom` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `mystery_forest.cos_hat_mushroom` — 반구 갓 + 앞 짧은 챙. **v0.4.8(Core 0.2.2 — Queen Q-F2-4)**: 포리·소리 갓과 같은 숲섬 고유 무늬(이끼 `#5DB88A` 갓 · 흙 `#7A5C8C` 테 · 안개 `#DCD3F7` 줄 하나 · 반딧불 `#FFE66D` 꼭지 · 크림 챙) — **흰 점 없음**(0.2.0 "분홍 갓 + 흰 점" = 알려진 캐릭터 닮음 위험). 크기·자리 그대로. 모듈 꾸미기 정의의 `visual.color`(곱해 물들이는 색)는 모듈 몫 |
 | `core.mesh.hat_bubble` | 〃 | 0 | — | cosmetic · `cosmetic_item` | —(`head`) | `space_adventure.cos_hat_bubble` — 반투명 구(α 0.35 — 공유 정점 색 재질 밖의 반투명 재질 하나, 그리기 비용은 성능 예산 시험이 잰다) + 앞 안테나 별 |
 | **효과 3**(`core.fx.*` — 메시가 아니라 입자, 허브에 늘 도는 효과로) | | | | | | |
 | `core.fx.fireflies` | 효과 `procedural_fx.gd`(P5-WB) | — | — | fx(효과 하나 입자 ≤ 48 — PERFORMANCE_PLAN 5.5절) | 없음(효과는 충돌 없음) | 반딧불 — 숲 |

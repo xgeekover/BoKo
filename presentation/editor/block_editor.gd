@@ -112,6 +112,7 @@ var _chip_open: Dictionary = {}       # (0.2.1 — CD-2) 지금 연 칩 {node_id
 var _chip_prev: SlotAddress = null    # (0.2.2 — D-103 ③) 칩을 열기 전 커서(null = 칩 고르기 중 아님) — 값 블록 없이 닫으면 여기로
 var _chip_armed: bool = false         # (0.2.2 — D-103 ③) 말풍선은 닫혔지만 칩이 대상(팔레트로 옮겨 간 동안 — 누름·Shift+Tab)
 var _chip_keep: bool = false          # (0.2.2) 다음 말풍선·이름 고르기 closed는 편집기가 직접 닫은 것(칩 사이 이동·팔레트로) — 대상을 건드리지 않음
+var _start_picked: bool = false       # (0.2.2 — Q-F2-5) 키보드 ↑↓로 🚩 시작 발판을 고름(블록 선택 없음 · 커서 = main 처음)
 var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리를 다시 만들기·스크롤 뒤 다시 잡는다
 var _step_badge: PanelContainer = null
 var _step_badge_icon: TextureRect = null
@@ -244,6 +245,7 @@ func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, 
 		_program.changed.disconnect(_on_program_changed)
 	_cancel_drag(false)
 	_chip_prev = null                                 # (0.2.2) 다른 프로그램 — 칩 고르기 없음
+	_start_picked = false
 	_chip_armed = false
 	_program = program
 	_registry = registry
@@ -745,6 +747,10 @@ func _refresh_history() -> void:
 func _apply_marks() -> void:
 	if _ctx == null:
 		return
+	var st: BlockView.Part = program_area.start_tile
+	if st != null and is_instance_valid(st) and st.selected != _start_picked:
+		st.selected = _start_picked                   # (0.2.2 — Q-F2-5) 키보드로 고른 시작 발판 = 블록 선택과 같은 흰 테두리
+		st.queue_redraw()
 	if _marks_ctx != _ctx or _marks_numbers != _show_numbers:
 		_apply_marks_all()
 		return
@@ -821,6 +827,7 @@ func _mark_list_of(id: String, dirty: Dictionary) -> void:
 
 
 func _on_program_changed(_change: ProgramChange) -> void:
+	_start_picked = false                             # (0.2.2 — Q-F2-5) 편집이 커서를 옮겼다 — 시작 발판 고름 끝
 	_rebuild()
 	program_changed.emit()
 
@@ -1025,6 +1032,7 @@ func _set_cursor(parent_id: String, slot: StringName, index: int) -> void:
 
 ## 블록 선택(§5.7) — 문장이면 커서는 그 블록 **바로 뒤**(§5.2 삽입 커서)
 func _select(node_id: String) -> void:
+	_start_picked = false
 	_selected_id = node_id
 	_wrap_menu.visible = false
 	if not node_id.is_empty() and _program != null:
@@ -1073,6 +1081,7 @@ func _tap_add(item: PaletteItem, from: Control, params: Dictionary = {}) -> Stri
 		_refuse_code(r2.error.code, from_rect)
 		return ""
 	_selected_id = ""
+	_start_picked = false
 	_apply_marks()
 	_update_toolbar()
 	_fly_in(String(r2.value), from_rect)
@@ -2358,8 +2367,9 @@ func _handle_key(k: InputEventKey) -> bool:
 			_open_first_chip()
 			return true
 		KEY_ESCAPE:
-			if not _selected_id.is_empty():
+			if not _selected_id.is_empty() or _start_picked:
 				_select("")
+				_apply_marks()
 				return true
 	return false
 
@@ -2383,15 +2393,34 @@ func _collect_statements(n: ProgramNode, out: PackedStringArray) -> void:
 			_collect_statements(c, out)
 
 
+## ↑↓ 정지점 = [🚩 시작 발판] + 문서 순서의 문장 블록. (Core 0.2.2 — Q-F2-5 important) 시작 발판을 고르면 블록 선택 없이 커서 = main 처음(빈 main ·
+## 첫 블록 앞) — 전에는 키보드로 main 처음에 닿을 길이 없어, 함수를 먼저 만들고 그 몸통을 쌓으면(커서가 함수 몸통) 빈 main으로 돌아갈 수 없었다(막다른 곳).
+## 빈 몸통(반복·만약·함수)은 그 블록을 고르고 →(그대로)
 func _select_step(dir: int) -> void:
 	var order: PackedStringArray = _statement_order()
-	if order.is_empty():
+	var i: int = 0 if _start_picked else (order.find(_selected_id) + 1 if not _selected_id.is_empty() and order.has(_selected_id) else -1)
+	i = (mini(1, order.size()) if dir > 0 else order.size()) if i < 0 else clampi(i + dir, 0, order.size())
+	if i == 0:
+		_select_start()
 		return
-	var i: int = order.find(_selected_id)
-	i = (0 if dir > 0 else order.size() - 1) if i < 0 else clampi(i + dir, 0, order.size() - 1)
-	_select(order[i])
-	if _ctx != null and _ctx.views.has(order[i]):
-		program_area.ensure_visible((_ctx.views[order[i]] as BlockView).head, _reduce_motion)
+	_select(order[i - 1])
+	if _ctx != null and _ctx.views.has(order[i - 1]):
+		program_area.ensure_visible((_ctx.views[order[i - 1]] as BlockView).head, _reduce_motion)
+
+
+## (0.2.2 — Q-F2-5) 키보드로 🚩 시작 발판 고르기 = 마우스로 시작 발판 누름과 같음(커서 = main 처음) + 고른 모습(흰 테두리)
+func _select_start() -> void:
+	_select("")
+	_set_cursor("", &"main", 0)
+	_start_picked = true
+	_apply_marks()
+	if program_area.start_tile != null:
+		program_area.ensure_visible(program_area.start_tile, _reduce_motion)
+
+
+## 키보드로 시작 발판을 골랐나(시험·진단)
+func is_start_picked() -> bool:
+	return _start_picked
 
 
 ## → = ㄷ자 몸통 안으로(커서 = 첫 몸통 처음, 안에 블록이 있으면 그 첫 블록 선택)

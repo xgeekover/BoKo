@@ -4,6 +4,8 @@ extends Control
 ## 고른다 — 함수 = `core.func.preset_a~h`, 변수 = `core.var.preset_a~h`(또는 스테이지가 준 이름). 부르기 블록·변수 블록의 "어느 것?"도
 ## 같은 격자(정의된 함수·선언된 변수만). 자유 이름(`label`)은 v1 편집기에 내지 않는다(BD-4 — 실명 유입 방지, D-011).
 ## 바깥을 누르거나 Esc로 닫힌다. 고르면 picked(value) 뒤 닫힌다.
+## (Core 0.2.2 — Queen Q-F2-3) 키보드: 열리면 지금 값 칸이 고른 칸(흰 테두리) · ←→↑↓ = 칸 옮기기(격자 COLUMNS 열 — 끝에서 멈춤) · Enter·Space = 그 칸 고르기
+##   (UI_UX_SPEC §5.10·§5.11 — 전에는 칸이 누름 초점만이라 키보드로 다른 이름을 고를 수 없었다)
 
 signal picked(value: String)
 signal closed()
@@ -21,6 +23,7 @@ var _panel: PanelContainer = null
 var _title: Label = null
 var _grid: GridContainer = null
 var _cells: Array[BlockView.Part] = []
+var _kbd: int = -1                    # (0.2.2 — Q-F2-3) 키보드로 고른 칸
 
 
 func _init() -> void:
@@ -71,6 +74,11 @@ func open(anchor: Rect2, area: Rect2, p_kind: StringName, title_key: String, opt
 		cell.add_child(_cell_body(String(o["label_key"])))
 		_grid.add_child(cell)
 		_cells.append(cell)
+	_kbd = 0
+	for i: int in range(options.size()):
+		if String(options[i]["value"]) == current:
+			_kbd = i
+	_mark_kbd()
 	position = area.position
 	size = area.size
 	_catcher.size = area.size
@@ -115,6 +123,29 @@ func cells() -> Array[BlockView.Part]:
 	return _cells
 
 
+## 키보드로 고른 칸 번호(시험·진단)
+func keyboard_index() -> int:
+	return _kbd
+
+
+func _mark_kbd() -> void:
+	for i: int in range(_cells.size()):
+		_cells[i].selected = i == _kbd
+		_cells[i].queue_redraw()
+
+
+func _move_kbd(delta: int) -> void:
+	if _cells.is_empty():
+		return
+	var t: int = _kbd + delta
+	if t < 0 or t >= _cells.size():
+		if absi(delta) > 1:
+			return                                       # 위·아래 줄이 없으면 그대로(옆으로 새지 않음)
+		t = clampi(t, 0, _cells.size() - 1)
+	_kbd = t
+	_mark_kbd()
+
+
 func choose(value: String) -> void:
 	visible = false
 	picked.emit(value)
@@ -148,3 +179,21 @@ func _gui_input(event: InputEvent) -> void:
 			and ((event as InputEventKey).keycode == KEY_DELETE or (event as InputEventKey).keycode == KEY_BACKSPACE):
 		accept_event()
 		remove_requested.emit()
+	elif visible and event is InputEventKey and (event as InputEventKey).pressed:
+		match (event as InputEventKey).keycode:   # (0.2.2 — Q-F2-3) 칸 옮기기 · 고르기
+			KEY_LEFT:
+				_move_kbd(-1)
+			KEY_RIGHT:
+				_move_kbd(1)
+			KEY_UP:
+				_move_kbd(-COLUMNS)
+			KEY_DOWN:
+				_move_kbd(COLUMNS)
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				if _kbd >= 0 and _kbd < _cells.size():
+					accept_event()
+					choose(String(_cells[_kbd].payload))
+				return
+			_:
+				return
+		accept_event()

@@ -5,7 +5,9 @@ extends GdUnitTestSuite
 ## 건너뛴 걸음 = **시작 저장 준비 하나**(앞 월드 셋 ★3 끝 + 같은 월드 앞 스테이지 끝 + 본 블록·안내 기록 — 사람이 이미 놀았던 저장, 키 입력 아님).
 ##   · s07(프리셋 변수 없음 — 「변수 만들기」를 키보드로: 0.2.1에서는 Tab 정지점이 아니어서 못 풀었다) — 이 PATCH의 판정 시험(s12와 함께)
 ##   · s05·s06(R-β 대조 실측 — 0.2.2의 칩 수명 결정(D-103 ③) 뒤에도 키보드 ★3이 그대로인지: 말풍선 → Shift+Tab 팔레트 → 값 블록 Enter)
-##   · s12(마지막 도전 — 엔딩 스테이지: 「변수 만들기」 + 함수 정의 몸통 + 만약 ◇ = 또는(감지 · 감지) — ◇는 팔레트 Enter가 빈 칸을 차례로 채운다(ED-CUR4))
+##   · s12(마지막 도전 — 엔딩 스테이지: 「변수 만들기」 + 함수 정의 몸통 + 만약 ◇ = 또는(감지 · 감지) — ◇는 팔레트 Enter가 빈 칸을 차례로 채운다(ED-CUR4)).
+##     **(Queen Q-F2-5) 아이가 자연스럽게 하는 차례 = 함수를 먼저 만들고 몸통을 쌓은 뒤 → ↑로 🚩 시작 발판을 골라(커서 = 빈 main 처음) main을 쌓는다** —
+##     0.2.2 첫 판까지는 키보드로 빈 main에 돌아갈 길이 없었다(막다른 곳)
 ## 프로그램 = 그 스테이지 기준 해답(par — reference_solutions)을 키로 쌓는다: 팔레트 ↑↓ Enter(커서 자리) · 프로그램 ↓↑ 선택 · → 몸통 안 ·
 ##   Enter 첫 칩 · 말풍선 안 Tab 다음 칩 · ←→ 값 · Esc 닫기 · Shift+Tab 팔레트로(칩 대상 그대로) · F5 실행.
 ## **실물**: 셸 전부·평가 사슬·SaveManager. **대역**: TestServices 기본(InMemory 저장 = 시작 저장 문서 · FakeClock — 실행은 프레임으로 돈다).
@@ -123,24 +125,27 @@ func _build(stage_id: StringName) -> bool:
 			return false
 		await _key(KEY_ENTER)
 		_note("made a variable: %d" % ed.get_program().get_variables().size())
-	# 함수: 먼저 만들기만(팔레트 「함수 만들기」 Enter — 커서는 그대로) → main → 함수마다 그 정의 선택 → →(몸통 안) → 몸통
-	var fns: Array[String] = []
-	for f: Variant in (sol.get("functions", []) as Array):
+	# 함수 먼저(Q-F2-5 — 아이의 자연스러운 차례): 팔레트 「함수 만들기」 Enter → 그 정의 선택 → →(몸통 안) → 몸통
+	var fns: Array = sol.get("functions", []) as Array
+	for f: Variant in fns:
 		var fid: String = await _insert(&"function_define")
 		if fid.is_empty():
 			return false
-		fns.append(fid)
-	if not await _build_list(sol.get("main", []) as Array, ""):
-		return false
-	var k: int = 0
-	for f2: Variant in (sol.get("functions", []) as Array):
-		if not await _select(fns[k]):
+		if not await _select(fid):
 			return false
 		await _key(KEY_RIGHT)
-		if not await _build_list((f2 as Dictionary).get("body", []) as Array, fns[k]):
+		if not await _build_list((f as Dictionary).get("body", []) as Array, fid):
 			return false
-		k += 1
-	return true
+	if not fns.is_empty():
+		# 커서는 함수 몸통 안 — ↑로 🚩 시작 발판(커서 = main 처음)
+		if not await _tab_to(ed.program_area, "Tab → program area"):
+			return false
+		if not await _key_until(KEY_UP, func() -> bool: return ed.is_start_picked(), 40, "↑ → 🚩 start"):
+			return false
+		if _cur() != "/main/0":
+			return _stuck("start picked but cursor %s" % _cur())
+		_note("🚩 start picked by ↑ (cursor %s)" % _cur())
+	return await _build_list(sol.get("main", []) as Array, "")
 
 
 ## nodes(기준 해답 목록)를 지금 커서 자리부터 차례로. parent_id = 그 목록을 담은 블록("" = main)

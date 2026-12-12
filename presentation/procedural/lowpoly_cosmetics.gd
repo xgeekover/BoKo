@@ -353,21 +353,30 @@ static func hat_gear() -> LowPolyMeshBuilder:
 	return b
 
 
-## 버섯 모자(mystery_forest.cos_hat_mushroom): 반구 갓(숲 버섯 분홍) + 테 + 흰 점 + 앞 짧은 챙(크림 — 앞 요소). NPC 버섯 갓보다 작고 챙이 있다
+## 버섯 모자(W3 완료 보상 꾸미기 — 자산 키 core.mesh.hat_mushroom): 포리·소리 갓과 **같은 숲섬 고유 무늬**(Core 0.2.2 — Queen Q-F2-4 · R-β RB-08:
+## 0.2.0의 "분홍 갓 + 흰 점"은 알려진 캐릭터와 닮을 위험이라 흰 점을 없앰) — 이끼 반구 갓 + 보랏빛 흙 테 + 라벤더 안개 줄 하나 + 반딧불 꼭지 +
+## 앞 짧은 챙(크림 — 앞 요소 §7.6 ①). NPC 버섯 갓보다 작고 챙이 있다. 크기·자리 0.2.0 그대로
 static func hat_mushroom() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	var r: float = 0.26
 	var h: float = 0.2
-	b.color = LowPolyForest.MUSHROOM.darkened(0.1)
+	var c := Vector3(0.0, HAT_BASE_Y + 0.03, 0.0)
+	b.color = CAP_EARTH
 	b.add_cylinder(r, r * 0.98, 0.03, 10, Vector3(0.0, HAT_BASE_Y, 0.0), true, false)
-	b.color = LowPolyForest.MUSHROOM
-	b.add_dome(Vector3(r * 0.98, h, r * 0.98), 10, 3, Vector3(0.0, HAT_BASE_Y + 0.03, 0.0), false)
-	b.color = LowPolyPalette.WHITE_SOFT
-	for sp: Vector2 in [Vector2(0.0, 0.0), Vector2(0.6, 0.3), Vector2(0.62, 1.6), Vector2(0.58, 2.9), Vector2(0.6, 4.2), Vector2(0.55, 5.4)]:
-		spot_on_dome(b, Vector3(r, h, r), Vector3(0.0, HAT_BASE_Y + 0.03, 0.0), sp.x, sp.y, 0.045)
+	b.color = CAP_MOSS
+	b.add_dome(Vector3(r * 0.98, h, r * 0.98), 10, 3, c, false)
+	b.color = CAP_FOG
+	var phi: float = HAT_BAND * PI * 0.5
+	b.add_torus(sin(phi) * r * 0.98, 0.016, 12, 3, c + Vector3(0.0, cos(phi) * h, 0.0))
+	b.color = CAP_FIREFLY
+	b.add_sphere(Vector3(0.035, 0.03, 0.035), 6, 2, c + Vector3(0.0, h + 0.008, 0.0))
 	b.color = CREAM
 	brim(b, 0.26, 0.09, 0.02, -0.24, HAT_BASE_Y + 0.005, 4)
 	return b
+
+
+## 버섯 모자 안개 줄 자리(꼭대기에서 잰 각 비율)
+const HAT_BAND: float = 0.6
 
 
 ## 우주 헬멧 구 가운데 · 반지름(머리 소켓 기준 — 구 아래쪽은 몸 둥근 꼭대기 속에 묻힌다)
