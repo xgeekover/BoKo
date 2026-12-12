@@ -12,7 +12,7 @@
 | 1 | RA-01 반례 다섯 제품 엔진 재현 | 끝 — 3절(5/5 그대로 성공) |
 | 2 | 탐색 도구 `concept_search.py`(+ 계획 실행기) · 자기 대조 | 끝 — 5절 |
 | 3 | W4 s04·s08·s09·s10·s11 고침(가지 A) · 기준 해답 엔진 대조 · 검증기 FULL | 끝 — 4절 |
-| 4 | RB-09 모듈 문구 · `minimum_core_version`(W2·W4 0.2.1) | 끝 — 8·9절. W4 0.2.2는 Queen "F2 병합" 뒤 |
+| 4 | RB-09 모듈 문구 · `minimum_core_version`(W2 0.2.1 · W4 0.2.2) | 끝 — 8·9절(W4 0.2.2 = F2 병합 뒤) |
 | 5 | 전 스테이지(W2~W4 32) 계획 실행 — 시간 상한 · 범위 | 끝 — 7절(새로 찾은 곳 4.1절 — W3 s08 · W4 s02·s03·s06 고침 · W4 s12 Queen 결정) |
 | 6 | 짝 문서 필수성 표 "확인 범위" 꼴 | 끝 — W2 5.3.1 · W3 5.3.1 · W4 5.2.1절 |
 | 7 | 끝 CI(가지 B 위에 가지 A 병합한 임시 가지) | 대기 |
@@ -24,7 +24,7 @@
 | 1 | RA-01 W4 s04·s08·s09·s10·s11 개념 필수성 | 반례 다섯 제품 엔진으로 재현(3절) → 넓힌 탐색이 같은 스테이지에서 반례를 더 찾음(s11 5블록 · s04 9블록 · s09 11블록 ★★★ · s10 10블록·9블록) → 스테이지마다 막는 수단(block_limits · 팔레트 줄임 · `max_variables`)으로 고침. 보드·기준 해답·par·별 기준·학습 목표 그대로(기준 해답 16개 제품 엔진 expect 일치 · 검증기 FULL errors 0). 반례 전부 고친 판에서 `program_invalid` 또는 실패(제품 엔진) · 브리핑·힌트를 바뀐 팔레트에 맞춤 | 4절 · 가지 A `6392cda` |
 | 2 | 탐색 넓히기(전 스테이지) | 반례 가족 넷을 문법으로 정의해 넣은 새 도구 `concept_search.py`(관찰 동치 전수 + 맨 위 넓히기 + 함수 가족 · 열린 고리 factored · 순서만) + 확인 목록 `concept_plan.json`(W2~W4 32 스테이지 44줄) · 실행기. 시간 상한을 줄마다 적고 끝나지 않은 것은 INCOMPLETE와 도달 크기 그대로. 새로 찾은 우회(W3 s08 · W4 s02·s03·s06)는 1과 같이 고침 · W4 s12(주장 없음)는 결정 요청 | 4.1·5·6·7절 · 가지 B · 가지 A `4e7a966` |
 | 3 | RB-09 모듈 문구 | "←" 3곳 · W4 업적 반말 · s11 브리핑 ko·en · "별 조각" → "별보석"(Core 이름 보석과 맞춤 — 한 방식) · 오토 다리 · W2 obj_challenge · W2 en s03 | 8절 · 가지 A `6392cda` |
-| 4 | `minimum_core_version` | W2 0.2.1 · W4 0.2.1(**0.2.2는 Queen "F2 병합" 뒤** — 아직 안 받음) · W3 0.2.0 그대로 · 검증기 `CORE_VERSION_*` 갈래 통과(FULL PASS) | 9절 · 가지 A `73ce93a` |
+| 4 | `minimum_core_version` | W2 0.2.1 · **W4 0.2.2**(Queen "F2 병합" 알림 뒤 main `2ff1a83`을 가지 A에 병합 → 올림) · W3 0.2.0 그대로 · 검증기 `CORE_VERSION_*` 갈래 통과(Core 0.2.2 위 FULL PASS) | 9절 · 가지 A `73ce93a` · `6aba9ec`(main 병합) · `5e53626` |
 | 5 | 짝 문서 필수성 표 = 확인 범위 꼴 | W2 · W3 · W4 짝 문서에 "확인 범위(문법 · 전수 크기 · 맨 위 문장 · 함수 가족 · 시간 상한 · 탐색 밖 블록)" 표 | 7절 · 가지 B |
 
 
@@ -32,10 +32,10 @@
 
 | 가지 | 담은 것 | 커밋 |
 |---|---|---|
-| **A `p5-c5-modules`** | `modules/**`만 — W4 s02·s03·s04·s06·s08·s09·s10·s11 `palette` · W3 s08 `palette.input_limits` · W2·W4 로캘 · 세 manifest | `6392cda` RA-01 고침 + RB-09 문구 · `73ce93a` minimum_core_version(RA-02) · `4e7a966` 넓힌 탐색이 새로 찾은 곳 고침(W4 s02·s03·s06 · W3 s08) |
+| **A `p5-c5-modules`** | `modules/**`만(+ main `2ff1a83` 병합) — W4 s02·s03·s04·s06·s08·s09·s10·s11 `palette` · W3 s08 `palette.input_limits` · W2·W4 로캘 · 세 manifest | `6392cda` RA-01 고침 + RB-09 문구 · `73ce93a` minimum_core_version(RA-02) · `4e7a966` 넓힌 탐색이 새로 찾은 곳 고침(W4 s02·s03·s06 · W3 s08) · `6aba9ec` main 병합(Core 0.2.2) · `5e53626` W4 0.2.2 |
 | **B `p5-c5-tools`** | `tools/development/content/concept_search.py`·`run_concept_plan.py`·`concept_plan.json`(새) · 짝 문서 3 · 이 메모 | 끝 커밋은 최종 응답에 |
 
-- G-1′: 가지 A를 main(`8e18d65`)에 `--no-ff`로 합친 꼴의 임시 커밋 → `check_core_untouched.sh --modify --merge` **PASS**(10절) → 임시 가지 지움. 가지 B는 `tests/module/content_rules.json`을 고치지 않았다(W2~W4 행 값 — 보드 크기·스테이지 수·도입 스테이지·해금 — 이 이번 고침과 무관).
+- G-1′(main 병합 뒤 — Queen 지시 꼴): main(`2ff1a83`) 위에 가지 A 끝(`5e53626`)을 시험 병합한 임시 커밋 → `check_core_untouched.sh --modify --merge` **PASS mode=modify changed=16 violations=0 modules_modified=mystery_forest,robo_factory,space_adventure** · 두 점(main..병합)의 `modules/` 밖 0 → 임시 가지 지움(병합 전에도 `73ce93a`·`4e7a966`을 main `8e18d65` 위에서 같은 꼴로 PASS — 10절). 가지 B는 `tests/module/content_rules.json`을 고치지 않았다(W2~W4 행 값 — 보드 크기·스테이지 수·도입 스테이지·해금 — 이 이번 고침과 무관).
 
 ## 3. RA-01 반례 재현 (R-α 표 그대로 — 고치기 전 `8e18d65`, 제품 엔진)
 
@@ -205,11 +205,12 @@
 | 모듈 | 전 | 후 | 까닭 |
 |---|---|---|---|
 | robo_factory | 0.2.0 | **0.2.1** | 0.2.0에서는 s01 튜토리얼에서 막힘(D-101 13/189 — 코치 구멍 CD-3) |
-| space_adventure | 0.2.0 | **0.2.1** — 목표 **0.2.2** | 0.2.1까지는 s07·s12를 키보드로 못 풂(RB-01) → Core PATCH 0.2.2. **Queen "F2 병합" 메시지를 아직 받지 않아 0.2.1로 둠** — 받으면 main을 가지 A에 병합하고 0.2.2로 올린 뒤 검증기·CI 다시 |
+| space_adventure | 0.2.0 | **0.2.2**(먼저 0.2.1 — `73ce93a`, Queen "F2 병합" 알림 뒤 main `2ff1a83`을 가지 A에 병합(`6aba9ec`)하고 올림 — `5e53626`) | 0.2.1까지는 s07·s12를 키보드로 못 풂(RB-01) → Core PATCH 0.2.2 |
 | mystery_forest | 0.2.0 | 0.2.0 그대로 | 0.2.0에서 끝까지 됨 |
 
 - 두 모듈 `module_version` 1.0.0 → 1.0.1(콘텐츠 고침 — 저장 `module_version_seen`은 선택 필드, 판정에 안 씀).
-- 검증기 `VERSION_CORE_TOO_OLD`·`VERSION_CORE_MAJOR_MISMATCH` 갈래: 지금 Core 0.2.1 위 FULL `MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 … errors=0 warnings=1 stages_solved=44`(경고 1 = W4 s01 `max_functions` 의도 — C4 N-C4-1).
+- 검증기 `VERSION_CORE_TOO_OLD`·`VERSION_CORE_MAJOR_MISMATCH` 갈래: Core 0.2.1(병합 전)·**Core 0.2.2(병합 뒤)** 위 FULL `MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 … errors=0 warnings=1 stages_solved=44`(경고 1 = W4 s01 `max_functions` 의도 — C4 N-C4-1) · 세 모듈 기준 해답 제품 엔진 expect 일치(0.2.2 위 다시).
+- 0.2.2 Core 문장 바뀜(끝 화면 한 줄 · `entity_state.keep.hint` · 함께 풀기 끝 줄)을 전제하는 모듈 글은 없다(확인 — 모듈 글은 그 문장을 인용하지 않음). 포리·소리 버섯 갓 무늬는 Core 생성기 — 모듈 데이터 변경 없음.
 
 ## 10. 실제로 돌린 명령과 결과 (worktree 뿌리 · `BOKO_GODOT_HOME=build/scratch/c5/home`)
 
@@ -259,6 +260,6 @@
 - **Q-C5-1** 팔레트 줄임(N-C501) 수용 — 아이에게 s09~s11에서 블록이 줄어드는 것은 Q-W4-06(플레이테스트)과 같은 결.
 - **Q-C5-2** s11 손 ≤ 2 · 될 때까지 ≤ 2로 `not_guard`를 남긴 것(N-C502) — 아니면 손 ≤ 1 · 될 때까지 ≤ 1로 더 좁히고 `not_guard`를 빼거나 다른 '아니다' 해답으로 바꿈(그때 '아니다'는 ★★ 길이 없다).
 - **Q-C5-3** "별보석/star gem" 한 방식(N-C503).
-- **Q-C5-4** W4 `minimum_core_version` 0.2.2 — "F2 병합" 메시지를 주시면 main을 가지 A에 병합해 올리고 검증기·CI를 다시 돌린다.
+- ~~Q-C5-4~~ W4 `minimum_core_version` 0.2.2 — **받음**(F2 병합 알림 → `6aba9ec`·`5e53626`).
 - **Q-C5-6** W4 s12(엔딩 스테이지)는 함수·논리 없이 10블록(변수 + 겹친 반복)으로 풀리고, par 16의 함수는 펴 넣으면 14블록이다(4.1절). 그대로 둘지(도전 = 어떤 전략도 됨 — 짝 문서에 사실을 적음) · 다음 수정 라운드에 덫 칸 + `interact`·`if` 한도로 다시 만들지(par·기준 해답 다시 계산).
 - **Q-C5-5** 짝 문서 결론 문구: "필수(확인 범위)" = 전수 ≤ K + 맨 위 문장 ≤ K+1인 프로그램 `max_blocks`까지 없음 · 변수 블록이 남는 확인(W4 s08·s09)은 "변수 열거 밖"을 함께 적음 — 이 꼴로 보고서에 옮겨도 되는지.
