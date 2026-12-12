@@ -51,6 +51,11 @@ const AUTOFIT_MIN_RATIO: float = 0.85  # 버튼·칩 1줄 글자 자동 맞춤 �
 
 # --- 터치 타깃·버튼(UX-R05, WF-02·WF-10·WF-14)
 const TARGET_MIN: int = 64
+## (Core 0.2.2 — RB-06 · UI_UX_SPEC §5.6 "긴 프로그램 넘김") 프로그램 영역 넘김 막대 두께(엔진 기본 8 → 24): 넘김 막대는 누를 것이 아니다(UX-A01 —
+## ScrollContainer는 판정 밖, §8 표) — 주된 넘김 수단은 고른 칩·넣은 블록 자동 넘김 + 휠(Shift+휠 = 가로)이고 막대는 보조. 24 = 보조 대상 48의 절반
+## (Compact 프로그램 영역 400 폭의 6 % — 블록 자리를 덜 먹음) · 손잡이 최소 길이 = 보조 대상 48
+const PROGRAM_SCROLLBAR: int = 24
+const PROGRAM_SCROLL_GRABBER_MIN: int = 48
 const MENU_BUTTON_W: int = 544
 const MENU_PRIMARY_H: int = 104
 const MENU_BUTTON_H: int = 80

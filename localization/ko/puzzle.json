@@ -71,7 +71,7 @@
     "core.ui.success.header": "해냈어!",
     "core.ui.banner.explore": "길을 찾았어! 이제 블록으로 프로그램을 만들어 볼까?",
     "core.ui.banner.together_offer": "같이 풀어 볼까? 힌트를 하나씩 줄게.",
-    "core.ui.banner.together_last": "힌트는 여기까지야. 한 단계씩 같이 볼까?",
+    "core.ui.banner.together_last": "힌트를 다 봤네! 이제 한 단계씩 같이 볼까?",
     "core.ui.together.accept": "같이 풀기",
     "core.ui.together.decline": "혼자 할래",
     "core.ui.together.next_hint": "다음 힌트"
