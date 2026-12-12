@@ -41,6 +41,12 @@ const UiCheck = preload("res://tools/development/ui_check.gd")
 const STEP_TIMEOUT_S: float = 20.0
 const LOCATE_WAIT_MS: int = 5000
 const SETTLE_FRAMES: int = 6
+## (P5-I2) 누르기·끌기 전 기다리는 틀 — Core 0.2.2 편집기는 블록을 넣은 뒤 2틀 뒤에 그 블록이 보이게 프로그램 영역을 넘긴다(program_area_view
+##   reveal_later · REVEAL_FRAMES 2). 그 전에 놓을 자리를 재면 끄는 사이에 영역이 넘어가 엉뚱한 곳에 놓인다(all_worlds W4 s04 실측 — 사람은 이렇게 빠르지 않다)
+const PRODUCT_SCROLL_FRAMES: int = 3
+## (P5-I2) 끌어 놓을 자리의 위아래 여백 — 편집기는 끄는 동안 프로그램 영역 위아래 64 px 띠(DropResolver SCROLL_BAND)에서 영역을 저절로 넘긴다.
+##   그 띠 안에 놓으면 놓기 전에 내용이 움직여 엉뚱한 자리가 된다(all_worlds W4 s04 실측 — 놓을 자리 y 179 = 위 띠 168~232). 사람은 띠 밖 가운데 쪽에 놓는다
+const DROP_MARGIN_Y: float = 80.0
 const DRAG_STEPS: int = 12
 ## 빈 그림 판정: 격자 표본(GRID × GRID)의 휘도 최대 − 최소가 이보다 작으면 "거의 한 색"(배경만 — 화면이 그려지지 않음)
 const BLANK_RANGE_MAX: float = 0.03
@@ -142,6 +148,7 @@ func _do(step: Dictionary) -> bool:
 				if moved >= 0:
 					return moved == 1
 				return await fallback_drag(step, timeout)
+			await frames(PRODUCT_SCROLL_FRAMES)                 # (P5-I2) 같은 까닭 — 누를 자리를 재기 전에 제품의 미룬 넘김이 끝나게
 			for k: int in range(times):
 				if not until.is_empty():
 					await frames(SETTLE_FRAMES)
@@ -164,21 +171,28 @@ func _do(step: Dictionary) -> bool:
 		"drag":
 			var drag_id: String = String(step.get("id", ""))
 			var to_spec: String = String(step.get("to", ""))
-			var to: Control = await reveal(to_spec, step.get("to_offset", []) as Array)
+			await frames(PRODUCT_SCROLL_FRAMES)                 # (P5-I2) 앞 걸음이 넣은 블록으로 제품이 미뤄 둔 넘김(0.2.2 RB-06 — 2틀 뒤)이 끝난 뒤 자리를 잰다
+			var to: Control = await reveal(to_spec, step.get("to_offset", []) as Array, DROP_MARGIN_Y)
 			if to == null:
 				_finding("not_found", drag_id, {"target": to_spec, "reason": "missing"})
 				return false
 			var from: Control = await locate(String(step.get("target", "")), drag_id)
 			if from == null:
 				return false
-			to = find_target(to_spec)                    # 팔레트를 넘겨 보았으면 다시 찾는다
+			to = await reveal(to_spec, step.get("to_offset", []) as Array, DROP_MARGIN_Y)   # 팔레트를 넘겨 보았으면 다시 찾고, 그 사이 영역이 넘어갔으면 다시 보이게(P5-I2)
 			if to == null:
 				_finding("not_found", drag_id, {"target": to_spec, "reason": "missing"})
 				return false
 			var align: bool = String(step.get("align", "")) == "ghost"
 			var to_at: Vector2 = center_of(to) if align else drop_point(to, step.get("to_offset", [60, 140]) as Array)
+			var to_rect := Rect2(to.get_global_transform_with_canvas().origin, to.size)
 			await drag(center_of(from), to_at, to if align else null)
-			return await expect(step.get("expect", {}) as Dictionary, timeout, drag_id)
+			var dropped: bool = await expect(step.get("expect", {}) as Dictionary, timeout, drag_id)
+			if not dropped:                                    # (P5-I2) 진단 — 놓은 자리 · 놓을 곳 사각형 · 그 자리의 넘김 칸 보이는 사각형
+				var dsc: ScrollContainer = scroll_owner(to) if is_instance_valid(to) else null
+				rec.event({"type": "drop_miss", "step": drag_id, "at": str(to_at), "to_rect": str(to_rect),
+					"view": str(_scroll_view(dsc)) if dsc != null else "", "v": dsc.scroll_vertical if dsc != null else -1})
+			return dropped
 		"set_value":
 			return await set_value(step, timeout)
 		"kbd_press":
@@ -274,7 +288,9 @@ static func nth_block(n: Node, k: int) -> Node:
 
 
 ## 놓을 곳 보이게(넘겨 보는 영역 안이면 휠 — locate와 같은 길, 가림 검사 없음: 놓을 자리는 누르는 대상이 아니다)
-func reveal(spec: String, at: Array = []) -> Control:
+## (P5-I2) margin_y = 위아래 여백(놓을 곳 — 편집기가 끄는 동안 프로그램 영역 위아래 64 px 띠에서 저절로 넘기므로(DropResolver.auto_scroll) 놓을 자리를
+## 그 띠 밖으로: DROP_MARGIN_Y). 휠을 굴려도 넘김 값이 그대로면(끝에 닿음) 멈춘다
+func reveal(spec: String, at: Array = [], margin_y: float = 8.0) -> Control:
 	var c: Control = null
 	var t0: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < LOCATE_WAIT_MS:
@@ -285,15 +301,18 @@ func reveal(spec: String, at: Array = []) -> Control:
 	var turns: int = 0
 	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:
 		var sc: ScrollContainer = scroll_owner(c)
-		var dir: Vector2i = scroll_need_xy(sc, c, at)
+		var dir: Vector2i = scroll_need_xy(sc, c, at, margin_y)
 		if dir == Vector2i.ZERO:
 			break
+		var before := Vector2i(sc.scroll_horizontal, sc.scroll_vertical)
 		if dir.y != 0:
 			await wheel(sc, dir.y)
 		else:
 			await wheel_x(sc, dir.x)
 		turns += 1
 		c = find_target(spec)
+		if margin_y > 8.0 and is_instance_valid(sc) and Vector2i(sc.scroll_horizontal, sc.scroll_vertical) == before:
+			break                                        # 끝에 닿아 더 넘어가지 않음(넓은 여백만 — 보통 여백은 전과 같이 상한까지)
 	if turns > 0:
 		rec.event({"type": "scroll", "target": spec, "wheel_turns": turns})
 	return c if c != null and c.is_visible_in_tree() else null
@@ -372,12 +391,14 @@ static func scroll_need(sc: ScrollContainer, c: Control, at: Array) -> int:
 
 
 ## (P5-D) 세로 먼저, 세로가 맞으면 가로(Compact 프로그램 영역 400 px — 변수 블록 머리·깊은 중첩이 옆으로 넘친다): (dx, dy) ∈ {-1, 0, 1}²
-static func scroll_need_xy(sc: ScrollContainer, c: Control, at: Array) -> Vector2i:
+static func scroll_need_xy(sc: ScrollContainer, c: Control, at: Array, margin_y: float = 8.0) -> Vector2i:
 	if sc == null:
 		return Vector2i.ZERO
 	var view := _scroll_view(sc)
 	var p: Vector2 = press_point(c, at)
 	var inner: Rect2 = view.grow(-8.0)
+	if margin_y > 8.0 and view.size.y > 2.0 * margin_y + 16.0:
+		inner = inner.grow_individual(0.0, 8.0 - margin_y, 0.0, 8.0 - margin_y)
 	if p.y < inner.position.y or p.y > inner.end.y:
 		return Vector2i(0, 1 if p.y > view.get_center().y else -1)
 	if (p.x < inner.position.x or p.x > inner.end.x) and sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
