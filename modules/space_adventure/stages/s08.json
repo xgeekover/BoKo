@@ -130,6 +130,9 @@
       "compare_less"
     ],
     "max_blocks": 11,
+    "block_limits": {
+      "interact": 1
+    },
     "preset_variables": [
       {
         "variable_id": "v1",
