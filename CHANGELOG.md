@@ -6,7 +6,7 @@
 
 (Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
 
-### Added — Phase 5 (World Module Expansion, 2026-12-11 ~ 2026-12-13 — 게이트 PASS, 승인 대기)
+### Added — Phase 5 (World Module Expansion, 2026-12-11 ~ 2026-12-13 — 게이트 PASS, 2026-12-13 승인)
 - 월드 모듈 셋(데이터만 — Core 파일 변경 0, G-1·G-1′): `robo_factory` "로보 공장섬"(스테이지 10 · 반복 — `minimum_core_version` 0.2.1) · `mystery_forest` "신비의 숲섬"(10 · 조건 · 안개 — 0.2.0) · `space_adventure` "별항구"(12 · 함수·변수 · 마지막 월드 → 엔딩 — 0.2.2). 네 월드 44 스테이지 · 기준 해답 44/44 · 해금 W1 s10 → W2 · W2 s09 → W3 · W3 s09 → W4
 - 검증 도구: G-1·G-1′ `tools/ci/check_core_untouched.sh`(콘텐츠 병합이 `modules/`만 건드리는지 — 두 점·세 점·first-parent) · G-3 `tools/ci/plug_rehearsal.py`(예제 월드 `sky_garden`을 Core 변경 없이 꽂고 기존 결과 차이 0) · CI CU·PR 단계(판정 CU1·PR1) · 개념 필수성 탐색 `concept_search.py` · 월드 데이터에서 만든 자동 대리 점검 대본(`w1_full`~`w4_full` · `all_worlds` · `w4_kbd`) · 대본 밖 입력 막음·기록
 - 시험: 실제 4모듈 원형 재실행(MT-002 · MT-006 · MT-007 독립성 · IT-MR-01 등) · SCN-07 W2~W4 처음부터 끝까지 · 측정(BENCH-05 네 월드 · BENCH-03 섬 8개) — `docs/phase-reports/PHASE5_REPORT.md`
