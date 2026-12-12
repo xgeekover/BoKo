@@ -15,7 +15,7 @@
 | 2 | **RB-03 월드맵 카드 별 글** | 끝 | ① 빠른 시험 `test_world_map_screen.gd` `test_partial_progress_draws_earned_over_total_on_card_and_tag`(별 4 / 36 — 카드·이름표 그린 글 · 다른 섬 고르면 0 / 30) ② SCN-07 시작 때 골라진 카드 별 = 시작 저장에서 센 값(N-5I2-03) ③ P5-D ⑥ `map`: 들어가기 전(`_enter_card` 0 / 3n) · 미션 사이 월드맵마다(`_mNN_card` — 일부 진행) — 대본 `all_worlds` ⑥ map 4 → **20** |
 | 3 | **RB-04 끝 화면 "끝낸 섬 n / m"** | 끝 | `tests/integration/ui/test_world_complete_flow.gd` `test_ending_counts_only_completed_islands_over_all_registered`(실제 4월드 중 1·3번 완료 = **2 / 4** 그린 글 · totals · 별) — "1 / 2" 대신 2 / 4(N-5I2-04) |
 | 4 | **RB-05 남은 변이 셋** | 끝 | T2 = `test_solve_together.gd` `test_ignoring_the_offer_then_failing_again_shows_the_chip` · H2 = `test_hint_aids_w1.gd` `test_ghosts_are_capped_at_half_par_even_without_the_validator`(W1 s12 사본 prefix 13 → 화면 6 = ⌊13/2⌋ — `StageDefinition.from_dict` 세션, 검증기 안 지남) · P2 = 새 `tests/unit/presentation/puzzle/test_overlay_link_drawing.gd`(실제 `_draw`가 낸 삼각형 묶음을 셈 — N-5I2-05) |
-| 5 | **P5-D 대본 요청(F1 6절)** | 탭 길 끝 · 키보드 갈래 대본 끝(F2 전 = FAIL 기준) · F2 병합 뒤 확인 = 7절 | `p4_worlds.gd`: W4 칩 자리 식 다섯(s05·s06·s07·s09 `steps` · s12 `count`) = **칩 누르기 → 말풍선이 열린 채 값 블록 타일** · 미리 채운 숫자 바꿔 끼우기 열(s06~s09·s12) = 숫자 칩 → 타일(N-F1-02) · 끌기 표시 상수 지움. `p4_flow.gd`: `reveal_first`(타일을 먼저 보이게 — 말풍선이 열리면 팔레트 휠은 말풍선 몫) · 지나가는 사각형 판정(`passes_through` — 받개 위여도 pass_rect 안·패널 밖이면 가려짐 아님) · 패널이 타일을 덮으면 사람 길(닫기 → 팔레트 넘겨 패널 밖 → 칩 다시 → 타일 — `reposition_and_tap`) · 그래도 덮으면 표시 `tap_blocked` + 0.2.0 끌기(N-5I2-06 · 6절 요청 R-1). `w4_full` **PASS 287/287** · 표시 4(아래 3절) |
+| 5 | **P5-D 대본 요청(F1 6절)** | 끝 — 탭 길 · 키보드 갈래(0.2.1 = FAIL 기준 → **F2 병합 뒤 0.2.2 = PASS**) · 칩 수명과 대본 대조 = 7절 | `p4_worlds.gd`: W4 칩 자리 식 다섯(s05·s06·s07·s09 `steps` · s12 `count`) = **칩 누르기 → 말풍선이 열린 채 값 블록 타일** · 미리 채운 숫자 바꿔 끼우기 열(s06~s09·s12) = 숫자 칩 → 타일(N-F1-02) · 끌기 표시 상수 지움. `p4_flow.gd`: `reveal_first`(타일을 먼저 보이게 — 말풍선이 열리면 팔레트 휠은 말풍선 몫) · 지나가는 사각형 판정(`passes_through` — 받개 위여도 pass_rect 안·패널 밖이면 가려짐 아님) · 패널이 타일을 덮으면 사람 길(닫기 → 팔레트 넘겨 패널 밖 → 칩 다시 → 타일 — `reposition_and_tap`) · 그래도 덮으면 표시 `tap_blocked` + 0.2.0 끌기(N-5I2-06 · 6절 요청 R-1). `w4_full` **PASS 287/287** · 표시 4(아래 3절) |
 | 6 | 견본 `p4_w2` 남김 · TEST_PLAN | 끝 | 견본 지우지 않음(Q-I-2). TEST_PLAN **v0.7.21**(§2.4 M 행 MT-171 RA-04 갈래 · §3.14 SCN-07 시작 카드 별 · 변경 이력) — **새 계획 ID 0 → 계획 ID 658 · `--phase 5` 필수 654 그대로**(extract `PLANNED_TESTS RESULT: PASS total=658 r4=pass`) |
 
 ## 2. 변이 표 (제품·도구 한 곳을 바꿔 그 suite → 원본 바이트로 되돌림 · 커밋 없음 — `build/scratch/i2/mut.py`·`flow_mut.py`)
@@ -103,12 +103,16 @@
   패널 x 764~1268 · 팔레트 x 1080~1264). 말풍선이 열린 동안 팔레트 위 휠은 받개(= 닫기) 또는 패널(= 값 ±)이 받아 팔레트가 넘어가지 않는다. 그래서 **팔레트 끝 타일
   (op_add·op_subtract)은 "말풍선이 열린 채 값 블록 타일"(D-103 ③) 길로 넣을 수 없다**. 0.2.1에서는 Esc(커서가 칩에 남음) 뒤 탭이 칩 자리로 갔지만, 0.2.2(닫으면 칩을 열기
   전 자리로)에서는 끌기만 남는다(탭만 쓰는 아이 — 페르소나 A). 제안: 지나가는 사각형(팔레트)과 겹치지 않게 패널 자리 고르기(칩 왼쪽·프로그램 영역 안) 또는 말풍선이 열린
-  동안 팔레트 위 휠 = 팔레트 넘김. 대본 표시 `tap_blocked` 4곳이 그 자리(3절 판 e).
+  동안 팔레트 위 휠 = 팔레트 넘김. 대본 표시 `tap_blocked` 4곳이 그 자리(3절 판 e). F2도 같은 것을 메모에 Phase 6 후보로 적었다(`PHASE5_NOTES_F2.md` RB-06 줄).
+  **F2 병합(0.2.2) 뒤 대본에서는 재현 안 됨** — `w4_full`·`w4_kbd` 칩 탭 15곳 모두 패널에 안 덮이고 지나가는 누름으로 들어감 · 표시 0(0.2.2가 고른 칩을 보이게 넘기면서
+  칩·패널 자리가 바뀐 것으로 보임 — 추정). 팔레트 끝 타일과 패널이 겹치는 꼴 자체는 남을 수 있어 창 확인 목록에 둔다.
 - **R-3 (P5-F2 · 창 확인 — Core 화면)**: W4 s08·s09에서 그 스테이지 **첫** 칩 말풍선(`variable_set` 값 칩 — 안내 줄 있음)의 패널이 504×1217(y 84부터 — 화면 720보다 큼)로
   잡혀 팔레트 전체를 덮는다(3틀 잇달아 같은 크기 — 지나가는 값이 아님). 닫고 같은 칩을 다시 열면 504×227. 대본 판 e·f · all_worlds 모두 같은 자리(사건 `reposition` panel).
   안내 줄 높이(`_hint_height` — 첫 열림의 줄바꿈 계산)로 보인다(추정). headless 측정이라 창에서 같은지 확인 필요 — 창 확인 목록에 한 줄.
+  **0.2.2 뒤 대본**: s08·s09 첫 말풍선이 타일을 덮지 않았고 크기 변화 사건(`panel_resize`)도 0 — 재현 안 됨(덮을 때만 크기를 적으므로 패널 크기 자체는 재지 않음).
 - **R-2 (P5-F2 → I2 — 시험 문장)**: F2가 `core.ui.banner.ending_line`(RB-09 "꽂히면")을 바꾸면 `tests/integration/ui/test_world_complete_flow.gd`
-  `test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map`의 문장 단언(`"새 섬이 꽂히면 또 만나!"`)이 바뀐다 — I2가 F2 병합을 받은 뒤 고친다(7절).
+  `test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map`의 문장 단언(`"새 섬이 꽂히면 또 만나!"`)이 바뀐다 — **F2 병합 뒤 고침**(Queen 알림 —
+  `"새 섬이 나타나면 또 만나!"` · 7 + 다른 suite 43 testcase 통과).
 
 ## 7. F2 병합 뒤 몫 · 남은 것
 
@@ -116,13 +120,17 @@
   `p4_flow.gd` `kbd_press`(마우스를 옮기지 않고 Tab을 눌러 초점이 대상에 올 때까지 → Enter · 닿지 못하면 ④ not_found "keyboard: Tab never reached") ·
   대본 `w<n>_kbd`(= `w<n>_full`과 같되 「변수 만들기」만 키보드 — `run_p4_flow.sh --plan w4_kbd`). 이유: 키보드 전용 대본을 따로 두면 데이터 대본과 두 벌로
   어긋난다 · 지금 키보드 구멍(RB-01)은 「변수 만들기」 한 걸음이고 나머지 키 길은 화면 시험(F1 셸 시험 · R-β 실측 s05·s06)이 본다.
-  **F2 전(0.2.1) 기준 = FAIL**(s07 Tab 60번에도 닿지 않음 — RB-01 재현, 3절). F2 0.2.2를 받은 뒤 같은 대본이 통과해야 한다.
+  **F2 전(0.2.1) 기준 = FAIL**(s07 Tab 60번에도 닿지 않음 — RB-01 재현, 3절) → **F2 병합(main `2ff1a83` · 0.2.2) 뒤 `w4_kbd` PASS 287/287**
+  (「변수 만들기」 s07 Tab 9번 · s12 Tab 11번에 초점 → Enter · F2 `test_p5_f2_w4_keyboard.gd`의 머리줄 Tab 정지점 길과 같음).
 - **칩 수명(D-103 ③)과 대본 걸음 대조(읽기)**: 대본의 칩 걸음 셋 — ① 숫자 바꾸기(set_value: 칩 → ± → 받개 누름으로 닫기 — 값 블록을 넣지 않고 닫음 = 0.2.2에서 커서가
   칩을 열기 전 자리로: 대본은 다음 문장을 "그 블록 바로 뒤(감싸는 블록이면 몸 끝)"로 기대하는데 칩을 열기 전 자리 = 방금 넣은 블록 뒤라 같다 — 튜토리얼에서 칩 걸음을
   미룬 경우는 0.2.2 쪽이 오히려 대본 기대와 맞음) ② 칩 자리 식(칩 → 말풍선이 열린 채 값 타일 = 그 칩 자리 — 결정 그대로) ③ 패널이 타일을 덮을 때 사람 길(닫기 → 넘김 →
   칩 다시 → 타일 — 닫으면 대상이 풀려도 다시 고르므로 같다) · 끌기 대체(커서와 무관). 주의 하나: 지나가는 사각형 누름은 제품 `_input`이 **먼저 말풍선을 닫고** 그 누름이
-  타일로 간다 — 0.2.2가 "닫기 = 칩을 열기 전 자리로"를 `close()`에 두면 ②가 칩이 아닌 곳에 들어간다(F2가 지나가는 누름을 닫기와 가르는지 — F2 병합 뒤 `w4_full`로 확인).
-- **F2 병합 뒤 할 일(메시지가 오면)**: main 병합 → `w4_kbd`(키보드 갈래 통과) · `w4_full`(칩 수명 0.2.2와 대본) · R-2(끝 화면 문장 단언) · 끝 CI.
+  타일로 간다 — 0.2.2가 "닫기 = 칩을 열기 전 자리로"를 `close()`에 두면 ②가 칩이 아닌 곳에 들어간다 → **F2는 닫힌 까닭을 가른다**(`last_close_reason` — 지나감 =
+  팔레트로 옮겨 간 동안 대상 유지, N-F2-02) · **0.2.2 실측**: `w4_full` PASS 287/287(칩 탭 15곳 모두 그 칩 자리 — 블록 자리·수 기대 통과 · set_value 62곳 뒤 다음 문장 자리
+  그대로) · `all_worlds` 3절. 0.2.2의 말풍선 Shift+Tab = 팔레트(N-F2-01)는 마우스 대본이 쓰지 않는다(키보드 몫 — F2 시험).
+- **F2 병합 뒤 한 일**(Queen 알림 — main `2ff1a83` 병합 `fef569d`, 충돌 0): `w4_kbd` · `w4_full` · `all_worlds`(3절) · R-2 · 끝 CI(3절 끝).
+- **남은 것**: 창 확인(칩 말풍선 패널이 팔레트 끝 타일을 덮는 꼴 — R-1 · 첫 말풍선 높이 — R-3 · 연결 선 그림은 이제 headless 판별 시험이 있음) · 사람 확인 없음(내 몫).
 
 ## 8. Queen 결정 요청
 
