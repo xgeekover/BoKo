@@ -2,10 +2,14 @@ extends GdUnitTestSuite
 ## CoreInfo (ARCHITECTURE §12) · AssetKeyTable (DATA_MODEL §1.6). 계획 ID 없음(PS-T05가 버전 일치를 따로 본다).
 
 
-## (P5-I0 — Queen D-094 · PHASE5_PLAN 단계 1.5) Core 0.2.0 = Phase 5 동결 판(W2~W4 minimum_core_version). 판을 올리면 이 값·project.godot·CHANGELOG를 함께
-func test_core_version_is_semver_0_2_0() -> void:
-	assert_str(CoreInfo.CORE_VERSION).is_equal("0.2.0")
-	assert_str(str(CoreInfo.core_version())).is_equal("0.2.0")
+## (P5-I0 — Queen D-094 · PHASE5_PLAN 단계 1.5) Core 0.2.0 = Phase 5 동결 판(W2~W4 minimum_core_version). 판을 올리면 이 값·project.godot·CHANGELOG를 함께.
+## (P5-F1 — Queen D-101) Core PATCH 0.2.1(CD-1~CD-5 기존 결함 — MODULE_SYSTEM 10.3절): 모듈의 minimum_core_version 0.2.0은 그대로 받아들인다(같은 MAJOR · 더 새 PATCH)
+func test_core_version_is_semver_0_2_1() -> void:
+	assert_str(CoreInfo.CORE_VERSION).is_equal("0.2.1")
+	assert_str(str(CoreInfo.core_version())).is_equal("0.2.1")
+	assert_str(str(ProjectSettings.get_setting("application/config/version", ""))).is_equal(CoreInfo.CORE_VERSION)
+	var need: SemVer = SemVer.parse("0.2.0")
+	assert_bool(CoreInfo.core_version().compare(need) >= 0 and CoreInfo.core_version().major == need.major).is_true()
 
 
 func test_supported_schemas_cover_all_formats() -> void:

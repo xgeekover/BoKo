@@ -5,14 +5,20 @@ extends Control
 ## ProgramModel.set_param(merge_key 같게 — 연 동안의 변경 = 되돌리기 1칸, CE ED-U2). 범위 끝이면 그 단추가 꺼지고 숫자가 살짝 튄다(80 ms).
 ## 꾹 누르기 = 400 ms 뒤부터 150 ms마다 1. 휠·←→·−/＋ 키 ±1. 바깥을 누르거나 Esc·Enter로 닫힌다. 열린 블록을 가리지 않게 칩 위(자리가
 ## 없으면 아래)에 뜬다.
+## (Core 0.2.1 — CD-2 기존 결함 · UI_UX_SPEC §5.2 삽입 커서 · §5.11) 칩을 고르면 그 입력 자리가 탭 삽입 대상(BlockEditor가 커서를 옮긴다) — 그래서
+##   ① 안내 한 줄(hint_key — 그 자리에 넣을 수 있는 값 블록이 팔레트에 있을 때만) ② 넘겨 지나가는 사각형(pass_rect — 팔레트): 거기 누름은 말풍선을
+##   닫기만 하고 아래 타일로 간다(타일 누름 한 번 = 그 자리에 넣기) ③ Tab·Shift+Tab = 같은 문장의 다음·앞 칩(chip_step — 키보드로 칩을 옮겨 다님).
 
 signal value_changed(value: int)
 signal closed()
+## (0.2.1 — CD-2) Tab(+1)·Shift+Tab(−1) — 같은 문장의 다음·앞 칩으로(BlockEditor가 그 칩을 연다)
+signal chip_step(dir: int)
 
 const HOLD_DELAY: float = 0.4
 const HOLD_REPEAT: float = 0.15
 const WIDE_RANGE: int = 20
 const PANEL_H: float = 144.0
+const HINT_W: float = 256.0          # 안내 한 줄 폭(−·값·＋ 줄과 같은 폭 — 넓은 범위면 그 줄 폭)
 
 var node_id: String = ""
 var param: StringName = &""
@@ -21,6 +27,8 @@ var max_value: int = 0
 var value: int = 0
 var reduce_motion: bool = false
 var _catcher: Control = null
+var _hint: Label = null
+var _pass_rect: Rect2 = Rect2()       # (0.2.1 — CD-2) 이 노드 좌표 — 여기 누름은 말풍선만 닫고 아래(팔레트 타일)로 간다
 var _panel: PanelContainer = null
 var _value_label: Label = null
 var _minus: BlockView.Part = null
@@ -66,6 +74,12 @@ func _init() -> void:
 	_bar = RangeBar.new()
 	_bar.custom_minimum_size = Vector2(0.0, 28.0)
 	col.add_child(_bar)
+	_hint = BlockView.name_label("", UiTokens.INK_SOFT, UiTokens.FONT_CAPTION)
+	_hint.name = "Hint"
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.visible = false
+	col.add_child(_hint)
 
 
 func _step_button(t: String, delta: int, side_px: float, icon: String = "") -> BlockView.Part:
@@ -90,8 +104,10 @@ func _step_button(t: String, delta: int, side_px: float, icon: String = "") -> B
 	return b
 
 
-## anchor = 칩 사각형(이 노드 부모 좌표). area = 띄울 수 있는 사각형(같은 좌표)
-func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_value: int, p_min: int, p_max: int) -> void:
+## anchor = 칩 사각형(이 노드 부모 좌표). area = 띄울 수 있는 사각형(같은 좌표). (0.2.1 — CD-2) p_hint_key = 안내 한 줄 키(""= 없음) ·
+## p_pass = 바깥 누름이 지나가는 사각형(같은 좌표 — 팔레트, 빈 사각형 = 없음)
+func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_value: int, p_min: int, p_max: int,
+		p_hint_key: String = "", p_pass: Rect2 = Rect2()) -> void:
 	node_id = p_node_id
 	param = p_param
 	min_value = p_min
@@ -104,6 +120,12 @@ func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_
 	size = area.size
 	_catcher.position = Vector2.ZERO
 	_catcher.size = area.size
+	_pass_rect = Rect2(p_pass.position - area.position, p_pass.size) if p_pass.has_area() else Rect2()
+	_hint.text = p_hint_key
+	_hint.visible = not p_hint_key.is_empty()
+	_hint.custom_minimum_size = Vector2(HINT_W, 0.0)
+	if _hint.visible:
+		_hint.custom_minimum_size.y = _hint_height()
 	var ps: Vector2 = _panel.get_combined_minimum_size()
 	ps.y = maxf(ps.y, PANEL_H)
 	var local_anchor := Rect2(anchor.position - area.position, anchor.size)
@@ -129,6 +151,29 @@ func close() -> void:
 
 func is_open() -> bool:
 	return visible
+
+
+## 안내 한 줄 키(보이지 않으면 "" — 그려지는 값, 시험)
+func hint_key() -> String:
+	return _hint.text if _hint.visible else ""
+
+
+## 안내 라벨(시험·화면 규칙 검사)
+func hint_label() -> Label:
+	return _hint
+
+
+## 바깥 누름이 지나가는 사각형(이 노드 좌표 — 시험)
+func pass_rect() -> Rect2:
+	return _pass_rect
+
+
+## 안내 줄 높이 = 지금 글(지금 언어)을 HINT_W 폭에서 줄바꿈한 줄 수 × 줄 높이(배치를 기다리지 않음 — 패널 크기를 바로 정한다)
+func _hint_height() -> float:
+	var shown: String = AutoFit.shown_text(_hint)
+	var fs: int = _hint.get_theme_font_size(&"font_size")
+	var lines: int = AutoFit.wrapped_lines(_hint, shown, fs, HINT_W)
+	return AutoFit.label_height(_hint, maxi(1, lines))
 
 
 ## 패널 사각형(이 노드 좌표) — 시험·코치 마크
@@ -219,6 +264,17 @@ func _on_catcher_input(event: InputEvent) -> void:
 		close()
 
 
+## (0.2.1 — CD-2) 지나가는 사각형(팔레트) 안 누름 = 말풍선만 닫는다 — 받지 않으니(GUI보다 먼저 — 받개도 함께 숨음) 그 누름은 아래 타일로 간다
+func _input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed:
+		return
+	if (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT or not _pass_rect.has_area():
+		return
+	var at: Vector2 = (make_input_local(event) as InputEventMouseButton).position
+	if _pass_rect.has_point(at) and not panel_rect().has_point(at):    # 말풍선 자신(팔레트 위에 떠도)은 그대로 받는다
+		close()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -231,6 +287,8 @@ func _gui_input(event: InputEvent) -> void:
 				step(1)
 			KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 				close()
+			KEY_TAB:
+				chip_step.emit(-1 if k.shift_pressed else 1)   # (0.2.1 — CD-2) 같은 문장의 다음·앞 칩(말풍선 안 초점 이동 대신)
 			_:
 				return
 		accept_event()

@@ -17,6 +17,11 @@ extends Control
 ##   끄면 채운 점(B20). ⋯ → 「모두 지우기」(clear_requested → 화면이 확인 → clear_program: EditOp.composite 하나 — 되돌리기 1칸, C6-2).
 ##   기록하기 중 ▶ 해 보기 = 넣은 블록 그대로 실행(넣은 블록이 강조 — R-α A6).
 
+## (Core 0.2.1 — CD-2 기존 결함 · Queen D-101) **칩 = 탭 삽입 대상**: 숫자 칩을 고르면(누름 = 말풍선이 열림 · 키보드 Enter = 선택 블록의 첫 칩,
+##   말풍선 안 Tab·Shift+Tab = 같은 문장의 다음·앞 칩) 삽입 커서가 그 입력 자리(`input:<이름>` — 미리 채운 value_number 칩이면 그 식 자리)로 간다
+##   (CODING_ENGINE ED-CUR3 "커서가 가리키는 식 칸" · UI_UX_SPEC §5.2 "커서가 ◇·숫자 칸에 있을 때"). 그때 팔레트 값 블록을 누르면(키보드 Enter)
+##   그 자리에 들어간다 — 끌기와 같은 insert_node(새 편집 연산 없음). 말풍선 = 안내 한 줄(그 자리에 넣을 값 블록이 팔레트에 있을 때) · 팔레트 누름은
+##   말풍선을 닫고 그대로 타일로 간다. 힌트 3단계 유령의 식(칩 자리·식 칸)도 같은 길(유령 into → 커서 → 탭 추가).
 ## 편집 → 초안 저장 디바운스(StageManager — UI_UX_SPEC §5.13)
 signal program_changed()
 signal run_requested()
@@ -48,6 +53,10 @@ const LIMIT_CODES: Array[StringName] = [&"block_limit", &"max_blocks", &"functio
 const DROP_CODES: Array[StringName] = [&"wrong_context", &"type_mismatch", &"too_deep", &"too_many_nodes", &"block_limit", &"max_blocks",
 		&"into_itself", &"recursive_call", &"locked", &"edit_locked", &"function_limit", &"bad_slot"]
 const WRAPPERS: Array[StringName] = [&"repeat_times", &"repeat_until", &"repeat_forever", &"if", &"if_else"]
+## (0.2.1 — CD-2) 칩 말풍선 안내 한 줄(그 칩 자리에 넣을 수 있는 값 블록이 팔레트에 있을 때)
+const CHIP_HINT_KEY: String = "core.editor.chip.tap_value"
+## 탭으로 칩 자리에 넣는 값 블록 유형(숫자 value_number는 칩과 같아 안내에서 뺀다)
+const CHIP_VALUE_TYPES: Array[StringName] = [&"value", &"operator"]
 
 var program_area: ProgramAreaView = null
 var palette_view: PaletteView = null
@@ -92,6 +101,7 @@ var _drag: Dictionary = {}
 var _drag_geometry: Dictionary = {}   # 후보 key → {kind, rect, rail_x}(끌기 시작 때 배치, 이 노드 좌표)
 var _cursor_dirty: int = 0
 var _popover_session: int = 0
+var _chip_open: Dictionary = {}       # (0.2.1 — CD-2) 지금 연 칩 {node_id, param, role} — Tab 차례·다시 만든 뒤 닫을지
 var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리를 다시 만들기·스크롤 뒤 다시 잡는다
 var _step_badge: PanelContainer = null
 var _step_badge_icon: TextureRect = null
@@ -196,9 +206,12 @@ func _init() -> void:
 	popover = ParamPopover.new()
 	popover.value_changed.connect(_on_popover_value)
 	popover.closed.connect(_on_popover_closed)
+	popover.chip_step.connect(_on_chip_step)
 	add_child(popover)
 	picker = NamePicker.new()
 	picker.picked.connect(_on_picked)
+	picker.chip_step.connect(_on_chip_step)
+	picker.closed.connect(_on_picker_closed)
 	add_child(picker)
 	resized.connect(_on_resized)
 
@@ -584,12 +597,27 @@ func _on_ghost_pressed(index: int) -> void:
 		_refuse("core.editor.ghost.unavailable", _rect_of(from) if from != null else Rect2(), &"")
 		return
 	var params: Variant = g.get("params", {})
+	_aim_ghost(g)
 	var nid: String = _tap_add(item, from, params as Dictionary if params is Dictionary else {})
 	if nid.is_empty():
 		return
 	_ghost_nodes[index] = nid
 	_sync_ghosts()
 	ghost_placed.emit(index)
+
+
+## (Core 0.2.1 — CD-2) 식 유령(into = {ghost: 부모 유령 번호, slot: "input:<이름>" | 식 칸}): 부모 유령으로 넣은 블록이 프로그램에 있으면 커서를 그
+## 자리로 — 칩 자리(미리 채운 숫자 포함)에 아이가 칩을 고르고 값 블록을 누르는 것과 같은 길. 부모가 없으면 커서 그대로(탭 추가 규칙)
+func _aim_ghost(g: Dictionary) -> void:
+	var into: Variant = g.get("into", null)
+	if not (into is Dictionary) or _program == null:
+		return
+	var parent_index: int = int((into as Dictionary).get("ghost", -1))
+	var parent_id: String = ghost_node_id(parent_index)
+	if parent_id.is_empty() or _program.find_node(parent_id) == null:
+		return
+	_selected_id = ""
+	_set_cursor(parent_id, StringName(String((into as Dictionary).get("slot", ""))), -1)
 
 
 ## 유령 블록의 팔레트 항목: 같은 block_id(함수 부르기는 같은 function_id 먼저) — 켜진 것 우선(꺼졌으면 그 항목 — 거절 이유 말풍선이 같게)
@@ -659,6 +687,8 @@ func _rebuild() -> void:
 	_apply_run_progress()
 	_update_toolbar()
 	_sync_ghosts()                                    # (P5-E2) ↶·빼기로 사라진 유령 블록 → 그 유령이 다시 차례 후보
+	if popover.is_open() and _chip_part(popover.node_id, popover.param) == null:
+		popover.close()                               # (0.2.1 — CD-2) 칩 자리에 식이 들어갔다(칩이 사라짐) — 그 말풍선은 끝
 	_cursor_dirty = 3
 	_badge_gap_view = null
 	_place_step_badge.call_deferred()                 # 다시 만든 머리 자리에(배치가 끝난 뒤)
@@ -1604,10 +1634,125 @@ func _open_for_part(p: BlockView.Part) -> void:
 	if p.role == &"chip":
 		var info: Dictionary = p.payload
 		_popover_session += 1
+		_chip_open = {"node_id": p.node_id, "param": p.param, "role": p.role}
+		var at: SlotAddress = _chip_slot(p)                       # (0.2.1 — CD-2) 칩 = 탭 삽입 대상(ED-CUR3 — 커서가 그 자리)
+		if at != null:
+			_set_cursor(at.parent_id, at.slot, -1)               # 선택은 그대로(도구 띠·키보드 ↑↓ — 커서만 칩으로)
 		popover.open(_rect_of(p), Rect2(Vector2.ZERO, size), p.node_id, p.param, int(info["value"]), int(info["min"]),
-				int(info["max"]))
+				int(info["max"]), CHIP_HINT_KEY if at != null and _value_block_fits(at) else "", _rect_of(palette_view))
 	elif p.role == &"name_chip":
+		_chip_open = {"node_id": p.node_id, "param": p.param, "role": p.role}
 		_open_picker(p)
+
+
+## (0.2.1 — CD-2) 숫자 칩의 탭 삽입 자리: 블록 입력 칩 = 그 노드의 `input:<이름>` · 미리 채운 value_number 칩 = 그 value_number가 놓인 식 자리
+## (식 칸·입력 — 바꿔 끼우기). 문장 목록 안 value_number(없는 꼴)·입력이 식을 받지 않으면 null(커서 그대로)
+func _chip_slot(p: BlockView.Part) -> SlotAddress:
+	if p == null or _program == null or p.role != &"chip":
+		return null
+	var a := SlotAddress.new()
+	if String(p.slot).begins_with("input:"):
+		var owner_node: ProgramNode = _program.find_node(p.node_id)
+		var d: BlockDefinition = _registry.get_block(owner_node.block_id) if owner_node != null and _registry != null else null
+		var ip: BlockDefinition.BlockInputParam = BlockRegistry.find_input(d, p.param) if d != null else null
+		if ip == null or not ip.accepts_expression:
+			return null
+		a.parent_id = p.node_id
+		a.slot = p.slot
+		a.index = -1
+		return a
+	var where: SlotAddress = _program.address_of(p.node_id)
+	if where == null or where.parent_id.is_empty() or where.index >= 0:
+		return null
+	a.parent_id = where.parent_id
+	a.slot = where.slot
+	a.index = -1
+	return a
+
+
+## 그 자리에 팔레트의 값·계산 블록(숫자 블록 말고)이 하나라도 들어가는가(켜짐과 상관없이 — 꺼진 타일은 누르면 이유 말풍선) — 칩 말풍선 안내 한 줄
+func _value_block_fits(at: SlotAddress) -> bool:
+	if _registry == null or _program == null:
+		return false
+	var parent: ProgramNode = _program.find_node(at.parent_id)
+	if parent == null:
+		return false
+	for it: PaletteItem in _items:
+		var d: BlockDefinition = _registry.get_block(it.block_id)
+		if d == null or it.block_id == &"value_number" or not CHIP_VALUE_TYPES.has(d.block_type):
+			continue
+		if _registry.can_place(it.block_id, parent.block_id, at.slot).code == &"":
+			return true
+	return false
+
+
+## 지금 프로그램 영역의 숫자 칩(node_id·입력 이름 — 없으면 null)
+func _chip_part(node_id: String, param: StringName) -> BlockView.Part:
+	if _ctx == null:
+		return null
+	for v: Variant in _ctx.parts:
+		var part: BlockView.Part = v as BlockView.Part
+		if is_instance_valid(part) and part.role == &"chip" and part.node_id == node_id and part.param == param:
+			return part
+	return null
+
+
+## (0.2.1 — CD-2 · UI_UX_SPEC §5.11) 말풍선·이름 고르기 안 Tab(+1)·Shift+Tab(−1): 같은 문장의 칩 차례(머리 줄 — 식 칸 안 식의 칩 포함)에서
+## 다음·앞 칩을 연다(끝에서 처음으로). 칩이 하나면 그대로
+func _on_chip_step(dir: int) -> void:
+	if _chip_open.is_empty() or _program == null:
+		return
+	var stmt: String = _statement_id_of(String(_chip_open["node_id"]))
+	var ring: Array[BlockView.Part] = _chip_ring(stmt)
+	if ring.size() <= 1:
+		return
+	var i: int = -1
+	for k: int in range(ring.size()):
+		if ring[k].node_id == String(_chip_open["node_id"]) and ring[k].param == StringName(_chip_open["param"]) \
+				and ring[k].role == StringName(_chip_open["role"]):
+			i = k
+			break
+	var next: BlockView.Part = ring[posmod(i + dir, ring.size()) if i >= 0 else 0]
+	popover.close()
+	picker.close()
+	if next.is_inside_tree():
+		program_area.ensure_visible(next, _reduce_motion)
+	_open_for_part(next)
+
+
+## 문장 블록의 칩 차례(그려진 머리 줄 차례 — 숫자 칩·이름 칩, 식 칸 안 식 블록의 칩까지 · 몸통 안 문장은 뺀다)
+func _chip_ring(statement_id: String) -> Array[BlockView.Part]:
+	var out: Array[BlockView.Part] = []
+	var v: BlockView = block_view(statement_id)
+	if v != null and v.head != null:
+		_collect_chips(v.head, out)
+	return out
+
+
+func _collect_chips(n: Node, out: Array[BlockView.Part]) -> void:
+	for c: Node in n.get_children():
+		var part: BlockView.Part = c as BlockView.Part
+		if part == null:
+			continue
+		if part.role == &"chip" or part.role == &"name_chip":
+			out.append(part)
+		elif part.role == &"socket":
+			for k: Node in part.get_children():
+				if k is BlockView and (k as BlockView).head != null:
+					_collect_chips((k as BlockView).head, out)
+
+
+## 노드가 속한 문장(목록 안에 있는 가장 가까운 자신·조상 — 없으면 "")
+func _statement_id_of(node_id: String) -> String:
+	var id: String = node_id
+	while not id.is_empty():
+		var a: SlotAddress = _program.address_of(id)
+		if a == null:
+			return ""
+		if a.index >= 0:
+			return id
+		id = a.parent_id
+	return ""
 
 
 func _wheel_chip(p: BlockView.Part, delta: int) -> void:
@@ -1631,7 +1776,13 @@ func _on_popover_value(value: int) -> void:
 
 
 func _on_popover_closed() -> void:
+	_chip_open = {}
 	program_area.grab_focus()
+
+
+func _on_picker_closed() -> void:
+	if StringName(_chip_open.get("role", &"")) == &"name_chip":
+		_chip_open = {}
 
 
 func _open_picker(p: BlockView.Part) -> void:

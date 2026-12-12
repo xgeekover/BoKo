@@ -260,7 +260,9 @@ static func _drop_block_refs(c: Node) -> void:
 
 ## 기준 해답 main의 앞 n개 블록(전위 순서 — ProgramModel 앞순서와 같은 자식 차례: 파라미터 식(이름 순) → 식 슬롯 → 문장 슬롯 · DATA_MODEL §5.6 단위:
 ## counts_as_block인 블록만 센다 — value_number는 세지 않고 그 값을 부모의 리터럴 파라미터로 보인다) → [{block_id, params(리터럴만), depth}].
-## depth = 감싸는 블록 안 깊이(main = 0, 식 블록 = 그 블록 + 1). n ≤ 0이면 빈 목록
+## depth = 감싸는 블록 안 깊이(main = 0, 식 블록 = 그 블록 + 1). n ≤ 0이면 빈 목록.
+## (Core 0.2.1 — CD-2) 식 블록 유령에는 into = {ghost: 부모 유령 번호, slot: "input:<이름>"(숫자 칩 자리) | 식 칸 이름}을 더한다 — 누르면 편집기가
+## 커서를 그 자리로 옮기고 탭 추가(아이가 칩·칸을 고르고 값 블록을 누르는 것과 같은 길). 문장 블록 유령에는 없다
 static func prefix_of(main: Array, n: int, registry: BlockRegistry) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if n <= 0:
@@ -272,7 +274,7 @@ static func prefix_of(main: Array, n: int, registry: BlockRegistry) -> Array[Dic
 	return out
 
 
-static func _walk(node: Variant, depth: int, n: int, registry: BlockRegistry, out: Array[Dictionary]) -> void:
+static func _walk(node: Variant, depth: int, n: int, registry: BlockRegistry, out: Array[Dictionary], into: Dictionary = {}) -> void:
 	if out.size() >= n or typeof(node) != TYPE_DICTIONARY:
 		return
 	var d: Dictionary = node
@@ -282,17 +284,21 @@ static func _walk(node: Variant, depth: int, n: int, registry: BlockRegistry, ou
 	var counts: bool = registry.counts_as_block(StringName(bid)) if registry != null else bid != "value_number"
 	if not counts:
 		return
-	out.append({"block_id": bid, "params": literal_params(d), "depth": depth})
+	var g: Dictionary = {"block_id": bid, "params": literal_params(d), "depth": depth}
+	if not into.is_empty():
+		g["into"] = into.duplicate()
+	out.append(g)
+	var me: int = out.size() - 1
 	var params: Variant = d.get("params", {})
 	if params is Dictionary:
 		var keys: Array = (params as Dictionary).keys()
 		keys.sort()
 		for k: Variant in keys:
 			if typeof((params as Dictionary)[k]) == TYPE_DICTIONARY:
-				_walk((params as Dictionary)[k], depth + 1, n, registry, out)
+				_walk((params as Dictionary)[k], depth + 1, n, registry, out, {"ghost": me, "slot": "input:" + String(k)})
 	for s: String in ProgramNode.EXPR_SLOTS:
 		if typeof(d.get(s, null)) == TYPE_DICTIONARY:
-			_walk(d[s], depth + 1, n, registry, out)
+			_walk(d[s], depth + 1, n, registry, out, {"ghost": me, "slot": s})
 	for s: String in ProgramNode.LIST_SLOTS:
 		var lv: Variant = d.get(s, null)
 		if lv is Array:

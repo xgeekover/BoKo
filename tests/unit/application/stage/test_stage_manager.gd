@@ -107,7 +107,7 @@ func test_broken_draft_is_kept_and_open_continues() -> void:
 	_save.drafts[&"alpha_world.s01"] = {"format": "boko.wrong"}
 	var r: Result = _sm.open_stage(&"alpha_world.s01")
 	assert_bool(r.ok).is_true()
-	assert_dict((r.value as StageSession).get_program().to_dict()).is_empty()
+	assert_dict((r.value as StageSession).get_program().to_dict()).is_equal(ProgramModel.empty().to_dict())   # (0.2.1 — CD-1) 빈 프로그램 = ProgramModel.empty(프리셋 — 여기 없음)
 	_sm.close_stage(&"leave")
 	assert_dict(_save.drafts[&"alpha_world.s01"]).is_equal({"format": "boko.wrong"})   # 데이터는 지우지 않음
 

@@ -347,9 +347,9 @@ func _place() -> void:
 		if found != null and is_instance_valid(found) and found.is_visible_in_tree():
 			_target = found
 	if _target != null:
-		var tr: Rect2 = _target.get_global_rect()
+		var tr: Rect2 = hole_source_rect(_target)               # (0.2.1 — CD-3) 보이는 부분만 · 넘김 밖이면 그 넘김 칸(▲▼·휠로 찾아오게)
 		var origin: Vector2 = get_global_rect().position
-		_hole = Rect2(tr.position - origin, tr.size).grow(HOLE_PAD).intersection(view)
+		_hole = Rect2(tr.position - origin, tr.size).grow(HOLE_PAD).intersection(view) if tr.has_area() else Rect2()
 	else:
 		_hole = Rect2()
 	var has_hole: bool = _target != null and _hole.has_area()
@@ -403,6 +403,37 @@ func _place() -> void:
 				break
 	_bubble.position = pos
 	queue_redraw()
+
+
+## (Core 0.2.1 — CD-3 기존 결함) 컨트롤의 **보이는** 사각형(전역): 자기 사각형에서 내용을 자르는 조상(clip_contents — 넘김 영역 ScrollContainer·팔레트)
+## 밖을 뺀 것. 다 가려졌으면 빈 사각형. 전에는 get_global_rect 그대로라 팔레트 넘김 밖 타일의 구멍이 팔레트 아래(제어 바 위)에 뚫렸다(W2 s01 t3)
+static func visible_rect_of(c: Control) -> Rect2:
+	var r: Rect2 = c.get_global_rect()
+	var p: Node = c.get_parent()
+	while p != null:
+		if p is Control and (p as Control).clip_contents:
+			r = r.intersection((p as Control).get_global_rect())
+			if not r.has_area():
+				return Rect2()
+		p = p.get_parent()
+	return r
+
+
+## (0.2.1 — CD-3) 구멍을 낼 사각형(전역): 대상이 다 보이면 그 사각형. 넘김 영역에 일부·전부 가려졌으면(아이가 넘겼거나 넘김 밖) 가장 가까운 넘김
+## 영역을 담은 칸(팔레트 = 제목·타일·▲▼) — 어둠이 ▲▼·휠을 막지 않고 거기서 찾아오게 한다(자동으로 다시 넘기지 않는다 — 아이 손을 거스르지 않게).
+## 넘김 영역이 아닌 조상에 잘렸으면 보이는 부분 · 다 가려졌으면 빈 사각형
+static func hole_source_rect(c: Control) -> Rect2:
+	var r: Rect2 = visible_rect_of(c)
+	var full: Rect2 = c.get_global_rect()
+	if r.has_area() and r.size.is_equal_approx(full.size):
+		return r
+	var p: Node = c.get_parent()
+	while p != null and not (p is ScrollContainer):
+		p = p.get_parent()
+	if p == null:
+		return r
+	var holder: Control = (p as ScrollContainer).get_parent_control()
+	return visible_rect_of(holder if holder != null else p as Control)
 
 
 func _clamp_bubble(pos: Vector2, bs: Vector2) -> Vector2:

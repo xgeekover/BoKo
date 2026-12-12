@@ -7,6 +7,8 @@ extends Control
 
 signal picked(value: String)
 signal closed()
+## (Core 0.2.1 — CD-2) Tab(+1)·Shift+Tab(−1) = 같은 문장의 다음·앞 칩으로(BlockEditor가 그 칩을 연다 — 키보드로 칩을 옮겨 다님, UI_UX_SPEC §5.11)
+signal chip_step(dir: int)
 
 const CELL := Vector2(120.0, 96.0)
 const COLUMNS: int = 4
@@ -137,3 +139,6 @@ func _gui_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed(&"ui_cancel"):
 		accept_event()
 		close()
+	elif visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_TAB:
+		accept_event()
+		chip_step.emit(-1 if (event as InputEventKey).shift_pressed else 1)

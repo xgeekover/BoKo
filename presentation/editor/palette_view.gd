@@ -15,6 +15,8 @@ const SCROLL_STEP: float = 76.0
 ## 힌트 빛남 1회 통통(UI_UX_SPEC §6.10 · §7.7 튀어 오름 꼴 — 위로 BUMP_PX 올라갔다 제자리, 합 BUMP_SEC)
 const BUMP_PX: float = 8.0
 const BUMP_SEC: float = 0.3
+## 다시 보이게 하는 틀 수(막 만든 타일 — 배치 한 틀 + 스크롤 막대 범위 갱신 한 틀)
+const REVEAL_FRAMES: int = 2
 
 var handler: Callable = Callable()
 var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → BlockEditor. 처리했으면 true
@@ -31,6 +33,8 @@ var _title: BlockView.FitLabel = null
 var _up: BlockView.Part = null
 var _down: BlockView.Part = null
 var _dimmed: bool = false
+var _reveal_pending: Control = null       # (0.2.1 — CD-3) 배치가 끝난 뒤 다시 보이게 할 타일
+var _reveal_frames: int = 0
 
 
 func _init() -> void:
@@ -109,10 +113,27 @@ func title_label() -> BlockView.FitLabel:
 	return _title
 
 
-## 타일이 보이게 스크롤(코치 마크 palette_block:<id> · 시험)
+## 타일이 보이게 스크롤(코치 마크 palette_block:<id> · 시험). (Core 0.2.1 — CD-3) 막 다시 만든 타일(블록을 넣을 때마다 build)은 아직 배치 전이라
+## 자리가 틀려 ensure_control_visible이 듣지 않는다(엔진 주석 — 같은 틀에 더한 자식) → 지금 한 번 + 배치가 끝난 뒤 REVEAL_FRAMES 틀 동안 다시
 func reveal_tile(t: Control) -> void:
 	if t != null and _scroll.is_ancestor_of(t):
 		_scroll.ensure_control_visible(t)
+		_reveal_pending = t
+		_reveal_frames = REVEAL_FRAMES
+		set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if _reveal_frames <= 0:
+		set_process(false)
+		return
+	_reveal_frames -= 1
+	var t: Control = _reveal_pending
+	if t != null and is_instance_valid(t) and t.is_inside_tree() and _scroll.is_ancestor_of(t):
+		_scroll.ensure_control_visible(t)
+	if _reveal_frames <= 0:
+		_reveal_pending = null
+		set_process(false)
 
 
 func scroll_by(px: float) -> void:

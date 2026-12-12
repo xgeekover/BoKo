@@ -1512,7 +1512,10 @@ func coach_target(target: String) -> Control:
 		"palette":
 			return editor.palette_view
 		"palette_block":
-			return editor.palette_tile(StringName(arg))
+			# (Core 0.2.1 — CD-3 기존 결함) 넘김 영역 밖 타일이면 보이게 넘긴 뒤 돌려준다 — 전에는 구멍이 팔레트 밖 자리(제어 바 💡 위)에 뚫렸다(W2 s01 t3)
+			var tile: Control = editor.palette_tile(StringName(arg))
+			editor.palette_view.reveal_tile(tile)
+			return tile
 		"program_area":
 			return area
 		"program_start":

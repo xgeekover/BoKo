@@ -9,6 +9,9 @@ extends Control
 ##   흐름 요청은 이 화면이 하지 않는다 — closed를 받은 쪽(허브 — GM-8)이 GameManager.open_world_map(T5). 받는 쪽이 없으면 모달만 닫힌다.
 ## 움직임 줄이기(accessibility.reduce_motion — UX-R20) = 멈춘 그림(별 튀어 오름·카드 올라옴 없이 바로 끝 모양).
 ## module_id나 "마지막 월드"를 코드에 쓰지 않는다(R-8 — 이 화면은 어느 월드에서 열렸는지 world_id 인수로만 안다).
+## (Core 0.2.1 — CD-5 기존 결함) 글 폭 상한: 제목·한 줄 = 카드 안쪽 폭에서 줄바꿈 · 숫자 두 줄(별·섬) = 흐름 줄(넘치면 다음 줄로) + 한 줄이 안쪽 폭을
+##   넘으면 그 글만 줄바꿈(_fit_stats — 언어·테마(글자 크게)가 바뀌면 다시). 전에는 숫자 두 칸이 한 줄로 늘어나 카드가 1411 px로 화면 밖(xx·큰 글자,
+##   창 모드 UX-A03 33건 — UI_UX_SPEC §9.1 말줄임 없이 줄바꿈).
 
 signal closed()
 
@@ -25,6 +28,7 @@ const KEY_STARS: String = "core.ui.banner.ending_stars"
 const KEY_WORLDS: String = "core.ui.banner.ending_worlds"
 const KEY_TO_MAP: String = "core.ui.ending.to_map"
 const PICTURE_STARS: int = 3
+const STAT_ICON_PX: float = 48.0
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -39,6 +43,8 @@ var _built: bool = false
 var _to_map: Button = null
 var _picture: Array[TextureRect] = []
 var _shown: Dictionary = {}
+var _inner_w: float = 0.0                # 카드 안쪽 폭(글 폭 상한 — CD-5)
+var _values: Array[Label] = []           # 숫자 줄 글(별·섬 — _fit_stats)
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -179,6 +185,7 @@ func _build() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_child(box)
 	var inner_w: float = card_w - 2.0 * UiTokens.GAP_XL
+	_inner_w = inner_w
 	box.add_child(_picture_row(float(STAR_PX[mode])))
 	var title: Label = UiBuild.wrap_label(KEY_TITLE, &"TitleLabel", inner_w)
 	title.name = "Title"
@@ -198,6 +205,7 @@ func _build() -> void:
 	var center: CenterContainer = UiBuild.centered(card)
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(center)
+	_fit_stats()
 	_shown["world_id"] = String(_world_id)
 	_shown["title"] = KEY_TITLE
 	_shown["line"] = KEY_LINE
@@ -225,11 +233,13 @@ func _picture_row(px: float) -> Control:
 	return row
 
 
-## 모은 별 ⭐ n · 끝낸 섬 n / m(등록 월드 수)
+## 모은 별 ⭐ n · 끝낸 섬 n / m(등록 월드 수). (0.2.1 — CD-5) 흐름 줄 — 둘이 안쪽 폭을 넘으면 둘째가 다음 줄로(가운데 맞춤)
 func _stats_row() -> Control:
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_XL)
+	var row := HFlowContainer.new()
 	row.name = "Stats"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_XL)
+	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var counts: Dictionary = totals(_services)
 	_shown["stars"] = int(counts["stars"])
@@ -264,7 +274,7 @@ func _stat(node_name: String, icon: String, key: String, args: Dictionary) -> Co
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t := TextureRect.new()
 	t.texture = _tex(icon)
-	t.custom_minimum_size = Vector2(48.0, 48.0)
+	t.custom_minimum_size = Vector2(STAT_ICON_PX, STAT_ICON_PX)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -274,7 +284,30 @@ func _stat(node_name: String, icon: String, key: String, args: Dictionary) -> Co
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(l)
+	_values.append(l)
 	return h
+
+
+## (0.2.1 — CD-5) 숫자 줄 글 하나가 안쪽 폭(아이콘·간격 뺌)을 넘으면 그 글만 그 폭에서 줄바꿈 — 아니면 한 줄 그대로(가운데 두 칸 꼴 유지).
+## 언어·글자 크기(테마)가 바뀌면 다시 잰다(_notification). 트리 밖이면 하지 않는다(글꼴을 모름)
+func _fit_stats() -> void:
+	if not is_inside_tree() or _inner_w <= 0.0:
+		return
+	var max_w: float = maxf(1.0, _inner_w - STAT_ICON_PX - float(UiTokens.GAP_S))
+	for l: Label in _values:
+		if not is_instance_valid(l):
+			continue
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.custom_minimum_size.x = 0.0
+		var w: float = AutoFit.text_width(l, l.text, l.get_theme_font_size(&"font_size"))
+		if w > max_w:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = max_w
+
+
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED) and _built:
+		_fit_stats.call_deferred()                  # 글(LocText)·테마가 먼저 바뀐 뒤
 
 
 # ------------------------------------------------------------------------------------------------ 연출

@@ -26,6 +26,7 @@
     "core.editor.tool.down": "Scroll down",
     "core.editor.lock.stop": "Stop",
     "core.editor.tap.need_slot": "Put this block in a ◇ slot",
+    "core.editor.chip.tap_value": "You can also tap a variable or math block.",
     "core.editor.branch.else": "Otherwise",
     "core.editor.functions.title": "My functions",
     "core.editor.variables.title": "Variables",

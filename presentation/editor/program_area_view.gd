@@ -382,7 +382,7 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 		variables_band.add_child(chip)
 	if interactive and vars.size() < max_variables:
 		var mk := _tool("MakeVariable", "plus.svg", &"make_variable", "core.editor.variables.make")
-		mk.min_size = Vector2(64.0, 48.0)
+		mk.min_size = Vector2(64.0, 64.0)     # (Core 0.2.1 — CD-4 기존 결함) 누르는 단추 = UX-A01 ≥ 64(보조 그룹 아님 — 전에는 48 → Compact 197×54)
 		mk.add_child(BlockView.name_label("core.editor.variables.make", UiTokens.INK, UiTokens.FONT_CAPTION))
 		variables_band.add_child(mk)
 

@@ -229,10 +229,14 @@ func _mode() -> String:
 	return "compact" if _compact else "regular"
 
 
+## 제목 · 스테이지 이름 · (레벨이 오르면) 레벨 줄. (Core 0.2.1 — CD-5와 같은 꼴, P5-F1) 흐름 줄 — 셋이 카드 안 폭을 넘으면 다음 줄로(가운데 맞춤).
+## 전에는 한 줄 상자라 긴 언어(xx)·큰 글자 + 레벨 줄(월드 완료 결과처럼 보상이 커서 레벨이 오를 때)이면 카드가 화면보다 넓어졌다
 func _title_row() -> Control:
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	var row := HFlowContainer.new()
 	row.name = "TitleRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
 	var t: Label = UiBuild.label("core.ui.reward.title", &"TitleLabel")
 	t.name = "Title"
 	row.add_child(t)

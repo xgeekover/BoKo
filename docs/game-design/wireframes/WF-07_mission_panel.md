@@ -37,6 +37,7 @@
 | 절 머리 | `core.ui.mission.todo` 할 일 · `core.ui.mission.reward` 보상 · `core.ui.mission.learn` 배우는 것 |
 | 버튼 | `core.ui.mission.start` 시작! · `core.ui.mission.later` 나중에(v0.4.11 — Queen D-084 CR-R1: 코드 이름, 옛 `core.ui.later`) · `core.ui.continue` 계속하기. 「시작!」이 비활성이면(잠김·다음 스테이지 없음) 첫 포커스 = 「나중에」 — Tab이 아무 일도 안 하는 화면이 없게(Queen D-086 RB-08 — 구현 P4-FP) |
 
+- **화면 높이(v0.4.15 — Core PATCH 0.2.1 CD-6)**: 카드가 화면보다 길면(Compact 1280×720 · 긴 번역 · 큰 글자 · 목표 칩이 여럿) **머리·할 일만** 세로로 넘겨 보고, 보상 · 배우는 것 · 단추 줄은 그 아래에 늘 보인다(차례는 위 그림 그대로). 보상 줄의 "도전" 한 줄은 카드 안 폭에서 줄바꿈.
 - 퍼즐 중 언제든 다시 열린다(REQ-PLAY-010). 퍼즐 상단의 미션 한 줄·목표 칩과 같은 내용이므로 아이가 읽지 않고 닫아도 목표를 놓치지 않는다.
 - 읽어 주기(Could)가 켜져 있으면 설명 줄 옆에 🔊(64×64).
 
@@ -46,4 +47,5 @@
 
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-12 | UI_UX_SPEC v0.4.15(P5-F1 — Core PATCH 0.2.1, Queen D-101 CD-6 = P5-I CD-I-1): 넘기는 몸통 = 머리·할 일, 보상·배우는 것은 늘 보임(UX-A08 보상 줄 — 목표 칩이 여럿·긴 스테이지에서 카드 아래로 밀리던 것) |
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 버튼 키 `core.ui.mission.later`(CR-R1) · 한 줄 문장 `core.ui.banner.mission_*`(UI_UX_SPEC §6.12) · 「시작!」 비활성이면 첫 포커스 = 「나중에」(RB-08) · 보상 미리보기 = 첫 성공 기본 보상 한 행(P4-R N-R04 — 계산은 RewardCalculator만) |

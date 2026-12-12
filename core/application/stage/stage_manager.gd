@@ -260,22 +260,60 @@ func _card(stages: Array[StageDefinition], index: int, view: ProgressView) -> St
 	return c
 
 
-## 초안 → (없거나 해석 실패면) starter_program → 빈 프로그램. 해석 실패한 초안은 지우지 않는다(§5.14.7 get_draft 주석).
+## 초안 → (없거나 해석 실패면) starter_program → 빈 프로그램 = ProgramModel.empty(팔레트 preset_variables)(CODING_ENGINE §3.9 시그니처 ·
+## DATA_MODEL §7.6 "스테이지가 미리 만들어 둔 변수"). 해석 실패한 초안은 지우지 않는다(§5.14.7 get_draft 주석).
+## (Core 0.2.1 — CD-1 기존 결함: 전에는 빈 프로그램이 프리셋 없는 `new()`라 W4 변수 스테이지에서 변수 타일이 꺼져 있었다) 초안·시작 프로그램에
+## 프리셋 선언이 없으면(같은 variable_id 선언이 없으면) 그 선언을 variables 끝에 더한다 — 아이 블록·이미 있는 선언(같은 id)은 그대로(옛 초안 호환,
+## DATA_MODEL §7.6 프리셋 규칙 줄). 더한 선언은 편집 기록이 아니다(열 때의 모습 — 바뀌지 않았으면 초안을 다시 쓰지 않는다).
 func _restore_program(stage: StageDefinition) -> ProgramModel:
+	var presets: Array[VariableDecl] = _preset_variables(stage)
 	if _save != null:
 		var draft: Dictionary = _save.get_draft(stage.stage_id)
 		if not draft.is_empty():
-			var r: Result = ProgramModel.from_dict(draft)
+			var r: Result = ProgramModel.from_dict(with_preset_variables(draft, presets))
 			if r.ok:
 				return r.value
 			if _logger != null:
 				_logger.warn(&"save", "draft could not be restored; starting from the stage program",
 						{"stage_id": String(stage.stage_id), "code": String(r.error.code)})
 	if not stage.starter_program.is_empty():
-		var r2: Result = ProgramModel.from_dict(stage.starter_program)
+		var r2: Result = ProgramModel.from_dict(with_preset_variables(stage.starter_program, presets))
 		if r2.ok:
 			return r2.value
-	return ProgramModel.new()
+	return ProgramModel.empty(presets)
+
+
+## 스테이지 팔레트의 preset_variables(팔레트 꼴이 틀리면 [] — 세션 get_palette와 같은 해석, 꼴 경고는 세션이 낸다)
+static func _preset_variables(stage: StageDefinition) -> Array[VariableDecl]:
+	var out: Array[VariableDecl] = []
+	if stage == null or stage.palette.is_empty():
+		return out
+	var pr: Result = PaletteSpec.from_dict(stage.palette)
+	if pr.ok and pr.value != null:
+		out.assign((pr.value as PaletteSpec).preset_variables)
+	return out
+
+
+## (0.2.1 — CD-1) 프로그램 사전(boko.program) 사본에 없는 프리셋 선언(같은 variable_id 없음)을 variables 끝에 더한다. variables가 배열이 아니면
+## 손대지 않는다(꼴 오류는 검증기 몫). 원본은 바꾸지 않는다
+static func with_preset_variables(program: Dictionary, presets: Array[VariableDecl]) -> Dictionary:
+	var d: Dictionary = program.duplicate(true)
+	if presets.is_empty():
+		return d
+	if not d.has("variables"):
+		d["variables"] = []
+	var vars: Variant = d["variables"]
+	if typeof(vars) != TYPE_ARRAY:
+		return d
+	var have: Dictionary = {}
+	for v: Variant in (vars as Array):
+		if typeof(v) == TYPE_DICTIONARY:
+			have[String((v as Dictionary).get("variable_id", ""))] = true
+	for p: VariableDecl in presets:
+		if not have.has(p.variable_id):
+			(vars as Array).append(p.to_dict())
+			have[p.variable_id] = true
+	return d
 
 
 static func _program_json(program: ProgramModel) -> String:
