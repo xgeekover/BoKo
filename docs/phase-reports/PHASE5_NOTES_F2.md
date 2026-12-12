@@ -114,7 +114,7 @@ Tab 사슬 조상 먼저(N-F2-04)는 고치기 전 실측이 곧 실패 기록�
 | 무엇 | 결과 |
 |---|---|
 | CI 1차(깨끗한 트리 `8f65392`) | run **`20261212T045306Z-8f65392-xa3b`** · `CI_VERDICT RESULT: FAIL failed_checks=5` = R3 `not_executed=9 failed=0`(창 모드 9) · PR1 `not_run` · **V2·V5 = C6 testcase 1,641 중 실패 1**(`test_world_complete_flow.gd::test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map` — 181행이 끝 화면 한 줄을 옛 글 "새 섬이 꽂히면 또 만나!"로 글자 그대로 봄: RB-09로 바꾼 제품이 맞음 — **I2 소유 파일이라 고치지 않음 · 6절 요청**, 기대 글만 바꾸면 통과 확인) · **R2 `orphan=1`**(내 시험 주석 "## @test-id 없음 …"을 ID로 읽음 — 고침, 다음 커밋) · 그 밖 모두 PASS: CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44 · R1 `required=654 missing=0` · R4 `planned_total=658`(변화 없음) · V7 0 · V11 orphans 0 · L1 `violations=0 files=736` · PI · T1 · G1 `dirty=False` · C6 2,104 s |
-| CI 2차(끝 커밋) | 아래 줄 |
+| CI 2차(끝 코드 커밋 `08ad0c1` — 깨끗한 트리) | run **`20261212T053027Z-08ad0c1-mjey`** · `CI_VERDICT RESULT: FAIL failed_checks=4` = R3 `not_executed=9 failed=0` · PR1 `not_run` · **V2·V5 = C6 testcase 1,641 중 실패 1 — 1차와 같은 I2 소유 시험 한 줄(6절 요청)** · R2 `dup=0 orphan=0 placement=0`(고침 확인) · CU1 PASS merges=3 · M3·M6 `modules=4 errors=0 warnings=1 stages_solved=44 checks=157` · S1 44 · R1 `required=654 missing=0` · R4 658 · V11 orphans 0 · G1 `dirty=False` · C6 2,029 s. 내 새 시험 14 testcase·고친 기존 시험 모두 통과 |
 
 ## 6. 요청
 
