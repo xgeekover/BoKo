@@ -122,7 +122,10 @@
       "function_define",
       "function_call"
     ],
-    "max_blocks": 15
+    "max_blocks": 15,
+    "block_limits": {
+      "interact": 1
+    }
   },
   "starter_program": null,
   "par": {
@@ -388,7 +391,7 @@
           }
         ]
       },
-      "note": "마지막 통로를 함수 없이 걸어 별 조각을 놓침"
+      "note": "마지막 통로를 함수 없이 걸어 별보석을 놓침"
     }
   ],
   "unlock": null,

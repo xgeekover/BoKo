@@ -21,6 +21,12 @@
       "mode": "add",
       "module": "space_adventure",
       "reason": "P5 단계 2 W4 별항구 — Core 0.2.0(core-v0.2.0) 위 데이터만 (D-099)"
+    },
+    {
+      "merge": "8a2bee049ca1c61b0948e7d77fd634f8919ab900",
+      "mode": "modify",
+      "module": "mystery_forest,robo_factory,space_adventure",
+      "reason": "P5 단계 6 G-1′ 모듈 수정(P5-C5) — W4 개념 필수성(RA-01 · 넓힌 탐색: W4 s02·s03·s04·s06·s08·s09·s10·s11 · W3 s08) · 모듈 문구(RB-09) · minimum_core_version W2 0.2.1 · W4 0.2.2(RA-02) (D-103·D-104)"
     }
   ]
 }
