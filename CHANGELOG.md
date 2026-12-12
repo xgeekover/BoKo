@@ -6,6 +6,14 @@
 
 (Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
 
+### Added — Phase 5 (World Module Expansion, 2026-12-11 ~ 2026-12-13 — 게이트 PASS, 승인 대기)
+- 월드 모듈 셋(데이터만 — Core 파일 변경 0, G-1·G-1′): `robo_factory` "로보 공장섬"(스테이지 10 · 반복 — `minimum_core_version` 0.2.1) · `mystery_forest` "신비의 숲섬"(10 · 조건 · 안개 — 0.2.0) · `space_adventure` "별항구"(12 · 함수·변수 · 마지막 월드 → 엔딩 — 0.2.2). 네 월드 44 스테이지 · 기준 해답 44/44 · 해금 W1 s10 → W2 · W2 s09 → W3 · W3 s09 → W4
+- 검증 도구: G-1·G-1′ `tools/ci/check_core_untouched.sh`(콘텐츠 병합이 `modules/`만 건드리는지 — 두 점·세 점·first-parent) · G-3 `tools/ci/plug_rehearsal.py`(예제 월드 `sky_garden`을 Core 변경 없이 꽂고 기존 결과 차이 0) · CI CU·PR 단계(판정 CU1·PR1) · 개념 필수성 탐색 `concept_search.py` · 월드 데이터에서 만든 자동 대리 점검 대본(`w1_full`~`w4_full` · `all_worlds` · `w4_kbd`) · 대본 밖 입력 막음·기록
+- 시험: 실제 4모듈 원형 재실행(MT-002 · MT-006 · MT-007 독립성 · IT-MR-01 등) · SCN-07 W2~W4 처음부터 끝까지 · 측정(BENCH-05 네 월드 · BENCH-03 섬 8개) — `docs/phase-reports/PHASE5_REPORT.md`
+
+### Changed — Phase 5
+- ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
+
 ## [0.2.2] — 2026-12-12 (Core PATCH — Phase 5 단계 5 반박 검토 R-α·R-β가 찾은 Core 결함 · 0.2.1 동작 정리, BRIEF D-103)
 
 분류(R-α RA-07 기준 — 항목마다): **이전 Phase Core 결함** = 0.1.0(Phase 4까지) Core에 있던 것 · **Phase 5 Core 0.2.0 결함** = 이번 Phase가 만든 Core(새 화면·자산·문장)의 결함 · **0.2.1이 만든 동작 변화 되돌림·정리**.

@@ -13,7 +13,7 @@
 | Phase 2 — 3D Character Adventure | **게이트 PASS · 2026-12-07 승인** ([결과 보고](docs/phase-reports/PHASE2_REPORT.md)) — 창 모드 게이트 PASS(테스트 587 + 창 모드 10, run `20261206T061719Z-dd9728e-v974`), 자동 대리 점검 통과 · 사람 확인 대기 항목은 나중에 |
 | Phase 3 — Coding Engine | **게이트 PASS · 2026-12-08 승인** ([결과 보고](docs/phase-reports/PHASE3_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 428/428 · 테스트 1,064 + 창 모드 14, run `20261208T000521Z-7bd5c34-l6fe`), 사람 확인 대기 항목은 나중에(보고서 §9) |
 | Phase 4 — First Playable World (Adventure Island) | **게이트 PASS · 2026-12-11 승인** ([결과 보고](docs/phase-reports/PHASE4_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 645/645 · 테스트 1,467 + 창 모드 15, run `20261211T094528Z-6de6498-cm6w`), 모험섬 12 스테이지 처음부터 끝까지 · 사람 확인 대기 항목은 나중에(보고서 §9) |
-| Phase 5 — World Module Expansion | **진행 중** ([착수 계획](docs/phase-reports/PHASE5_PLAN.md)) |
+| Phase 5 — World Module Expansion | **게이트 PASS · 승인 대기** ([결과 보고](docs/phase-reports/PHASE5_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 654/654 · 테스트 1,665 + 창 모드 15, run `20261212T220128Z-4e99025-fzva` — 2회차, 1회차는 W2만 모니터 크기로 실패), 네 월드 44 스테이지(로보 공장섬 · 신비의 숲섬 · 별항구 추가) · 5번째 예제 월드를 Core 변경 없이 꽂는 리허설 PASS · Core 0.2.0 → 0.2.2 · 사람 확인 대기 항목은 나중에(보고서 §9) |
 
 ## 기술 스택
 
