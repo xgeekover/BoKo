@@ -25,6 +25,10 @@ extends RefCounted
 ##   그 자리 블록(`#n` = 그 목록의 n번째 블록 · `*` = 식 칸 안 블록 — 화면에 보이는 차례, prog_target) · 기대 {"block": {"at", "id"}}(그 자리 블록
 ##   종류) · 걸음 set_value(칩 글을 읽고 → 말풍선 ±1·±10 → 닫기 → 칩에 그려진 값 확인) · drag "align": "ghost"(끄는 유령 가운데를 놓을 칸 가운데에
 ##   맞춘 뒤 뗌 — 사람이 눈으로 맞추는 것과 같다) · ux(⑦) · check {"chip"} · {"map": 월드맵 카드에 그려진 별·진행} · {"ending": 끝 화면 별·끝낸 섬}.
+## **P5-I2 칩 → 말풍선 → 타일 길**: click의 "reveal_first"(누르기 전 다른 대상을 먼저 보이게 넘김 — 말풍선이 열리면 팔레트 위 휠은 말풍선 몫) ·
+##   ④ 가림 판정에서 칩 말풍선의 지나가는 사각형(pass_rect — 받개 위여도 팔레트 자리·패널 밖이면 그 누름은 아래 타일로 간다)은 가림이 아님 ·
+##   click의 "fallback_drag" {to, chip, mark}: 타일이 말풍선 패널 밑이면 사람 길(닫기 → 팔레트 넘겨 패널 밖 → 칩 다시 → 타일), 그래도 밑이면
+##   표시(mark — 판정 아님)를 남기고 끌기(0.2.0 길).
 ## **일부러 넣은 고장**(`--fault=`): crash · log_error · stuck · not_found · covered · blank · wrong_value — 그 검출기가 잡는지 보는 고장 시험
 ##   (`tests/unit/tools/test_auto_p4_01.gd`). 고장 구간은 events.jsonl에 `fault` 사건으로 남는다(분석기가 기대 검출기와 대조).
 ##   wrong_value = 그 걸음의 첫 값 관찰을 다른 값으로 바꾼다(blank가 찍은 그림을 바꾸는 것과 같은 꼴 — 판정 함수의 판별력). 실제 제품 고장(보상 카드에
@@ -37,6 +41,12 @@ const UiCheck = preload("res://tools/development/ui_check.gd")
 const STEP_TIMEOUT_S: float = 20.0
 const LOCATE_WAIT_MS: int = 5000
 const SETTLE_FRAMES: int = 6
+## (P5-I2) 누르기·끌기 전 기다리는 틀 — Core 0.2.2 편집기는 블록을 넣은 뒤 2틀 뒤에 그 블록이 보이게 프로그램 영역을 넘긴다(program_area_view
+##   reveal_later · REVEAL_FRAMES 2). 그 전에 놓을 자리를 재면 끄는 사이에 영역이 넘어가 엉뚱한 곳에 놓인다(all_worlds W4 s04 실측 — 사람은 이렇게 빠르지 않다)
+const PRODUCT_SCROLL_FRAMES: int = 3
+## (P5-I2) 끌어 놓을 자리의 위아래 여백 — 편집기는 끄는 동안 프로그램 영역 위아래 64 px 띠(DropResolver SCROLL_BAND)에서 영역을 저절로 넘긴다.
+##   그 띠 안에 놓으면 놓기 전에 내용이 움직여 엉뚱한 자리가 된다(all_worlds W4 s04 실측 — 놓을 자리 y 179 = 위 띠 168~232). 사람은 띠 밖 가운데 쪽에 놓는다
+const DROP_MARGIN_Y: float = 80.0
 const DRAG_STEPS: int = 12
 ## 빈 그림 판정: 격자 표본(GRID × GRID)의 휘도 최대 − 최소가 이보다 작으면 "거의 한 색"(배경만 — 화면이 그려지지 않음)
 const BLANK_RANGE_MAX: float = 0.03
@@ -131,6 +141,14 @@ func _do(step: Dictionary) -> bool:
 			var times: int = maxi(1, int(step.get("repeat", 1)))
 			var until: Dictionary = step.get("until", {}) as Dictionary
 			var at: Array = step.get("at", []) as Array
+			if step.has("reveal_first"):                       # (P5-I2) 누르기 전에 다른 대상을 먼저 보이게(칩 → 말풍선 → 타일 길: 말풍선이 열리면
+				await reveal(String(step["reveal_first"]))      # 팔레트 위 휠은 말풍선 몫이라 — 사람도 타일을 먼저 보이게 넘긴 뒤 칩을 누른다)
+			if step.has("fallback_drag") and await popover_panel_covers(String(step.get("target", ""))):
+				var moved: int = await reposition_and_tap(step, timeout)
+				if moved >= 0:
+					return moved == 1
+				return await fallback_drag(step, timeout)
+			await frames(PRODUCT_SCROLL_FRAMES)                 # (P5-I2) 같은 까닭 — 누를 자리를 재기 전에 제품의 미룬 넘김이 끝나게
 			for k: int in range(times):
 				if not until.is_empty():
 					await frames(SETTLE_FRAMES)
@@ -153,23 +171,32 @@ func _do(step: Dictionary) -> bool:
 		"drag":
 			var drag_id: String = String(step.get("id", ""))
 			var to_spec: String = String(step.get("to", ""))
-			var to: Control = await reveal(to_spec, step.get("to_offset", []) as Array)
+			await frames(PRODUCT_SCROLL_FRAMES)                 # (P5-I2) 앞 걸음이 넣은 블록으로 제품이 미뤄 둔 넘김(0.2.2 RB-06 — 2틀 뒤)이 끝난 뒤 자리를 잰다
+			var to: Control = await reveal(to_spec, step.get("to_offset", []) as Array, DROP_MARGIN_Y)
 			if to == null:
 				_finding("not_found", drag_id, {"target": to_spec, "reason": "missing"})
 				return false
 			var from: Control = await locate(String(step.get("target", "")), drag_id)
 			if from == null:
 				return false
-			to = find_target(to_spec)                    # 팔레트를 넘겨 보았으면 다시 찾는다
+			to = await reveal(to_spec, step.get("to_offset", []) as Array, DROP_MARGIN_Y)   # 팔레트를 넘겨 보았으면 다시 찾고, 그 사이 영역이 넘어갔으면 다시 보이게(P5-I2)
 			if to == null:
 				_finding("not_found", drag_id, {"target": to_spec, "reason": "missing"})
 				return false
 			var align: bool = String(step.get("align", "")) == "ghost"
 			var to_at: Vector2 = center_of(to) if align else drop_point(to, step.get("to_offset", [60, 140]) as Array)
+			var to_rect := Rect2(to.get_global_transform_with_canvas().origin, to.size)
 			await drag(center_of(from), to_at, to if align else null)
-			return await expect(step.get("expect", {}) as Dictionary, timeout, drag_id)
+			var dropped: bool = await expect(step.get("expect", {}) as Dictionary, timeout, drag_id)
+			if not dropped:                                    # (P5-I2) 진단 — 놓은 자리 · 놓을 곳 사각형 · 그 자리의 넘김 칸 보이는 사각형
+				var dsc: ScrollContainer = scroll_owner(to) if is_instance_valid(to) else null
+				rec.event({"type": "drop_miss", "step": drag_id, "at": str(to_at), "to_rect": str(to_rect),
+					"view": str(_scroll_view(dsc)) if dsc != null else "", "v": dsc.scroll_vertical if dsc != null else -1})
+			return dropped
 		"set_value":
 			return await set_value(step, timeout)
+		"kbd_press":
+			return await kbd_press(step, timeout)
 		"ux":
 			await ux_judge(String(step.get("name", step.get("id", ""))), String(step.get("id", "")))
 			return true
@@ -261,7 +288,9 @@ static func nth_block(n: Node, k: int) -> Node:
 
 
 ## 놓을 곳 보이게(넘겨 보는 영역 안이면 휠 — locate와 같은 길, 가림 검사 없음: 놓을 자리는 누르는 대상이 아니다)
-func reveal(spec: String, at: Array = []) -> Control:
+## (P5-I2) margin_y = 위아래 여백(놓을 곳 — 편집기가 끄는 동안 프로그램 영역 위아래 64 px 띠에서 저절로 넘기므로(DropResolver.auto_scroll) 놓을 자리를
+## 그 띠 밖으로: DROP_MARGIN_Y). 휠을 굴려도 넘김 값이 그대로면(끝에 닿음) 멈춘다
+func reveal(spec: String, at: Array = [], margin_y: float = 8.0) -> Control:
 	var c: Control = null
 	var t0: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < LOCATE_WAIT_MS:
@@ -272,15 +301,18 @@ func reveal(spec: String, at: Array = []) -> Control:
 	var turns: int = 0
 	while c != null and c.is_visible_in_tree() and turns < REVEAL_MAX_TURNS:
 		var sc: ScrollContainer = scroll_owner(c)
-		var dir: Vector2i = scroll_need_xy(sc, c, at)
+		var dir: Vector2i = scroll_need_xy(sc, c, at, margin_y)
 		if dir == Vector2i.ZERO:
 			break
+		var before := Vector2i(sc.scroll_horizontal, sc.scroll_vertical)
 		if dir.y != 0:
 			await wheel(sc, dir.y)
 		else:
 			await wheel_x(sc, dir.x)
 		turns += 1
 		c = find_target(spec)
+		if margin_y > 8.0 and is_instance_valid(sc) and Vector2i(sc.scroll_horizontal, sc.scroll_vertical) == before:
+			break                                        # 끝에 닿아 더 넘어가지 않음(넓은 여백만 — 보통 여백은 전과 같이 상한까지)
 	if turns > 0:
 		rec.event({"type": "scroll", "target": spec, "wheel_turns": turns})
 	return c if c != null and c.is_visible_in_tree() else null
@@ -318,6 +350,9 @@ func locate(spec: String, step_id: String, at: Array = [], quiet: bool = false) 
 		await tree.process_frame
 		var hovered: Control = vp.gui_get_hovered_control()
 		why = cover_problem(c, hovered)
+		if why != "" and passes_through(hovered, press_point(c, at)):
+			rec.event({"type": "pass_through", "step": step_id, "target": spec, "over": String(hovered.name)})
+			why = ""
 	if why != "":
 		if quiet and (why == "missing" or why == "hidden"):
 			return null
@@ -356,12 +391,14 @@ static func scroll_need(sc: ScrollContainer, c: Control, at: Array) -> int:
 
 
 ## (P5-D) 세로 먼저, 세로가 맞으면 가로(Compact 프로그램 영역 400 px — 변수 블록 머리·깊은 중첩이 옆으로 넘친다): (dx, dy) ∈ {-1, 0, 1}²
-static func scroll_need_xy(sc: ScrollContainer, c: Control, at: Array) -> Vector2i:
+static func scroll_need_xy(sc: ScrollContainer, c: Control, at: Array, margin_y: float = 8.0) -> Vector2i:
 	if sc == null:
 		return Vector2i.ZERO
 	var view := _scroll_view(sc)
 	var p: Vector2 = press_point(c, at)
 	var inner: Rect2 = view.grow(-8.0)
+	if margin_y > 8.0 and view.size.y > 2.0 * margin_y + 16.0:
+		inner = inner.grow_individual(0.0, 8.0 - margin_y, 0.0, 8.0 - margin_y)
 	if p.y < inner.position.y or p.y > inner.end.y:
 		return Vector2i(0, 1 if p.y > view.get_center().y else -1)
 	if (p.x < inner.position.x or p.x > inner.end.x) and sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
@@ -445,6 +482,136 @@ static func target_problem(c: Control, view: Rect2) -> String:
 
 
 ## 가운데로 옮긴 마우스가 닿은 컨트롤이 대상(또는 그 자손)이 아니면 "covered by <이름>"
+## (P5-I2) 칩 → 말풍선 → 타일 길에서 그 타일(보이게 넘긴 뒤)이 **말풍선 패널 밑**인가 — 말풍선이 열린 동안 팔레트 휠은 말풍선 몫(받개 = 닫기 ·
+## 패널 = 값 ±)이라 사람도 그 타일을 누를 수 없다. 참이면 걸음은 fallback_drag(표시 남김 — 판정 아님, 메모 P5-I2 관찰)로 간다
+func popover_panel_covers(spec: String) -> bool:
+	var panel: Control = find_target(POPOVER_PANEL)
+	if panel == null or not panel.is_visible_in_tree():
+		return false
+	await settle_size(panel)                           # 말풍선 패널 배치가 끝난 뒤 크기(막 열린 틀에는 패널이 크게 잡힐 때가 있다 — 관찰 기록)
+	var c: Control = await reveal(spec)
+	if c == null:
+		return false
+	var pr := Rect2(panel.get_global_transform_with_canvas().origin, panel.size)
+	return pr.has_point(center_of(c))
+
+
+## 크기가 3틀 잇달아 같을 때까지(상한 90틀) 기다린다 — 처음 크기와 다르면 사건 panel_resize(처음 → 끝 · 틀 수)로 남긴다(판정 아님 — 관찰)
+func settle_size(c: Control) -> void:
+	var first: Vector2 = c.size
+	var last: Vector2 = c.size
+	var same: int = 0
+	var n: int = 0
+	while n < 90 and same < 3:
+		await tree.process_frame
+		n += 1
+		if not is_instance_valid(c):
+			return
+		same = same + 1 if c.size == last else 0
+		last = c.size
+	if last != first:
+		rec.event({"type": "panel_resize", "node": String(c.name), "first": str(first), "settled": str(last), "frames": n})
+
+
+## 말풍선 패널이 타일을 덮을 때 사람이 할 길: 말풍선 닫기(받개) → 팔레트를 넘겨 그 타일을 패널 자리 밖으로(아래로 먼저 · 안 되면 위로) → 칩 다시 누르기 →
+## 타일 누르기. → 1 = 넣음(걸음 기대 통과) · 0 = 실패(결과 남김) · -1 = 패널 밖 자리가 없음(부르는 쪽이 끌기로)
+func reposition_and_tap(step: Dictionary, timeout: float) -> int:
+	var sid: String = String(step.get("id", ""))
+	var spec: String = String(step.get("target", ""))
+	var chip_spec: String = String((step["fallback_drag"] as Dictionary).get("chip", ""))
+	var panel: Control = find_target(POPOVER_PANEL)
+	if chip_spec == "" or panel == null:
+		return -1
+	var pr := Rect2(panel.get_global_transform_with_canvas().origin, panel.size)
+	var tile: Control = find_target(spec)
+	var sc: ScrollContainer = scroll_owner(tile) if tile != null else null
+	if sc == null:
+		return -1
+	var catcher: Control = await locate(POPOVER + "/Catcher", sid, [12, 12])
+	if catcher == null:
+		return 0
+	await click(catcher, [12, 12])
+	if not await expect({"not_visible": POPOVER_PANEL}, timeout, sid):
+		return 0
+	var found: bool = false
+	var turns: int = 0
+	for dir: int in [1, -1]:
+		while turns < 2 * REVEAL_MAX_TURNS:
+			tile = find_target(spec)
+			if tile == null:
+				break
+			var p: Vector2 = center_of(tile)
+			if _scroll_view(sc).grow(-8.0).has_point(p) and not pr.has_point(p):
+				found = true
+				break
+			var before: int = sc.scroll_vertical
+			await wheel(sc, dir)
+			turns += 1
+			if sc.scroll_vertical == before:
+				break
+		if found:
+			break
+	rec.event({"type": "reposition", "step": sid, "target": spec, "found": found, "wheel_turns": turns, "panel": str(pr)})
+	var chip: Control = await locate(chip_spec, sid)
+	if chip == null:
+		return 0
+	await click(chip)
+	if not await expect({"visible": POPOVER_PANEL}, timeout, sid):
+		return 0
+	if not found or await popover_panel_covers(spec):
+		rec.event({"type": "reposition_failed", "step": sid, "found": found, "panel_now": str(Rect2(panel.get_global_transform_with_canvas().origin,
+			panel.size)) if is_instance_valid(panel) else ""})
+		return -1
+	var t: Control = await locate(spec, sid)
+	if t == null:
+		return 0
+	await click(t)
+	return 1 if await expect(step.get("expect", {}) as Dictionary, timeout, sid) else 0
+
+
+## 말풍선 패널이 타일을 덮을 때(넘겨도 패널 밖 자리가 없음): 표시(mark) → 받개 누름으로 말풍선 닫기 → 타일을 칩 위로 끌어 놓기(0.2.0부터 있던
+## 끌기 길) → 걸음 기대
+func fallback_drag(step: Dictionary, timeout: float) -> bool:
+	var sid: String = String(step.get("id", ""))
+	var fb: Dictionary = step["fallback_drag"] as Dictionary
+	var panel: Control = find_target(POPOVER_PANEL)
+	var tile: Control = find_target(String(step.get("target", "")))
+	rec.event({"type": "mark", "step": sid, "mark": String(fb.get("mark", "tap_blocked: popover panel covers the tile — drag fallback")),
+		"panel": str(Rect2(panel.get_global_transform_with_canvas().origin, panel.size)) if panel != null else "",
+		"tile": str(Rect2(tile.get_global_transform_with_canvas().origin, tile.size)) if tile != null else ""})
+	var catcher: Control = await locate(POPOVER + "/Catcher", sid, [12, 12])
+	if catcher == null:
+		return false
+	await click(catcher, [12, 12])
+	if not await expect({"not_visible": POPOVER_PANEL}, timeout, sid):
+		return false
+	var to_spec: String = String(fb.get("to", ""))
+	var to: Control = await reveal(to_spec)
+	var from: Control = await locate(String(step.get("target", "")), sid)
+	if from == null:
+		return false
+	to = find_target(to_spec)
+	if to == null:
+		_finding("not_found", sid, {"target": to_spec, "reason": "missing"})
+		return false
+	await drag(center_of(from), center_of(to), to)
+	return await expect(step.get("expect", {}) as Dictionary, timeout, sid)
+
+
+## (P5-I2) 칩 말풍선의 지나가는 사각형(Core 0.2.1 CD-2 — param_popover `pass_rect`: 팔레트 자리 누름은 말풍선만 닫고 그 아래 타일로 간다).
+## 마우스가 받개(Catcher) 위여도 누를 자리가 그 사각형 안이고 말풍선 패널 밖이면 가려진 것이 아니다(제품 `_input`과 같은 판정 — 그 함수를 부른다)
+static func passes_through(hovered: Control, p: Vector2) -> bool:
+	if hovered == null or String(hovered.name) != "Catcher":
+		return false
+	var pop: Control = hovered.get_parent() as Control
+	if pop == null or not pop.has_method(&"pass_rect") or not pop.has_method(&"panel_rect"):
+		return false
+	var local: Vector2 = pop.get_global_transform_with_canvas().affine_inverse() * p
+	var pass_r: Rect2 = pop.call(&"pass_rect") as Rect2
+	var panel_r: Rect2 = pop.call(&"panel_rect") as Rect2
+	return pass_r.has_area() and pass_r.has_point(local) and not panel_r.has_point(local)
+
+
 static func cover_problem(c: Control, hovered: Control) -> String:
 	if hovered == null:
 		return "covered by nothing (mouse reaches no control)"
@@ -776,6 +943,44 @@ func key(key_name: String) -> void:
 	_push(up)
 	await frames(2)
 	rec.event({"type": "key", "key": key_name})
+
+
+## (P5-I2 — 키보드 갈래) 마우스 없이 그 대상에 닿기: Tab을 눌러 초점이 대상(또는 그 자손)에 올 때까지(상한 KBD_MAX_TABS) → 그 키(기본 Enter).
+## 닿지 못하면 ④ not_found(이유 "keyboard: Tab never reached") — 키보드 길이 없다는 뜻(UX-H09)
+const KBD_MAX_TABS: int = 60
+
+
+func kbd_press(step: Dictionary, timeout: float) -> bool:
+	var sid: String = String(step.get("id", ""))
+	var spec: String = String(step.get("target", ""))
+	var c: Control = null
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < LOCATE_WAIT_MS:   # 마우스를 옮기지 않는다(locate는 휠·호버를 쓴다) — 찾기만
+		c = find_target(spec)
+		if c != null and c.is_visible_in_tree():
+			break
+		await tree.process_frame
+	if c == null or not c.is_visible_in_tree():
+		_finding("not_found", sid, {"target": spec, "reason": "missing"})
+		return false
+	var tabs: int = 0
+	while tabs < KBD_MAX_TABS:
+		var owner: Control = tree.root.gui_get_focus_owner()
+		if owner != null and (owner == c or c.is_ancestor_of(owner)):
+			break
+		await key("TAB")
+		tabs += 1
+		c = find_target(spec)
+		if c == null:
+			break
+	var focused: Control = tree.root.gui_get_focus_owner()
+	if c == null or focused == null or not (focused == c or c.is_ancestor_of(focused)):
+		_finding("not_found", sid, {"target": spec, "reason": "keyboard: Tab never reached", "tabs": tabs,
+			"focus": String(focused.name) if focused != null else ""})
+		return false
+	rec.event({"type": "kbd_focus", "step": sid, "target": spec, "tabs": tabs})
+	await key(String(step.get("key", "ENTER")))
+	return await expect(step.get("expect", {}) as Dictionary, timeout, sid)
 
 
 func frames(n: int) -> void:

@@ -5,7 +5,8 @@
 #   tools/development/auto_playcheck/run_p4_flow.sh [--plan p3_shell] [--fault <고장>] [--size 1280x720] [--headless]
 #       [--module-root res://tests/fixtures/modules/p3_engine[,<루트2>…]] [--out <폴더>] [--save first_run_done|empty|worlds_done:<k>] [--timeout <초>]
 #   --module-root 쉼표 목록 = 개발 인수 --module-root= 여러 번(차례대로)
-#   (P5-D) 월드 대본(p4_worlds.gd — 월드 데이터에서 만든다): w<n>_full(map.order n번째 월드) · all_worlds(모든 월드 한 실행).
+#   (P5-D) 월드 대본(p4_worlds.gd — 월드 데이터에서 만든다): w<n>_full(map.order n번째 월드) · all_worlds(모든 월드 한 실행) ·
+#   (P5-I2) w<n>_kbd(w<n>_full과 같되 「변수 만들기」 = 키보드 Tab → Enter — 기본값은 w<n>_full과 같음).
 #   --save·--module-root·--timeout을 주지 않으면 대본에 맞춘 기본: p3_shell = first_run_done · p3_engine 견본 · 600 s /
 #   w1_full·all_worlds = empty(첫 실행 화면부터) · res://modules · 1800 s(all_worlds 3600 s) / w<n>_full(n ≥ 2) = worlds_done:<n-1>(앞 월드를 모두 끝낸
 #   저장 — p4_main.gd) · res://modules · 1800 s.
@@ -28,7 +29,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="$2"; shift 2 ;;
     --save) SAVE="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty|worlds_done:K] [--timeout S]" >&2; exit 2 ;;
   esac
 done
@@ -36,8 +37,8 @@ case "$PLAN" in
   p3_shell) D_SAVE="first_run_done"; D_ROOT="res://tests/fixtures/modules/p3_engine"; D_TIMEOUT=600 ;;
   all_worlds) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=3600 ;;
   w1_full) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
-  w[0-9]*_full)
-    N="${PLAN#w}"; N="${N%_full}"
+  w[0-9]*_full|w[0-9]*_kbd)
+    N="${PLAN#w}"; N="${N%_full}"; N="${N%_kbd}"
     case "$N" in *[!0-9]*|'') echo "bad plan: $PLAN" >&2; exit 2 ;; esac
     D_SAVE="worlds_done:$((N - 1))"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
   *) D_SAVE="first_run_done"; D_ROOT="res://tests/fixtures/modules/p3_engine"; D_TIMEOUT=600 ;;

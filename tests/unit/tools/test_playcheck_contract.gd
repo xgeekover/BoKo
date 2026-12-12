@@ -125,6 +125,11 @@ func test_listed_names_exist_in_the_hub_opened_like_the_tool() -> void:
 	if svc != null:
 		_expect_api(svc.get(&"game") as Object, "game", "GameManager (services.game)", problems)
 		_expect_api(svc.get(&"stage_manager") as Object, "stage_manager", "StageManager (services.stage_manager)", problems)
+	# (P5-I2) 편집기 칩 말풍선 — p4_flow 가림 판정(passes_through)이 받개(Catcher)의 부모에서 부른다
+	var pop := ParamPopover.new()
+	_expect_api(pop, "popover", "ParamPopover", problems)
+	assert_object(pop.find_child("Catcher", false, false)).override_failure_message("ParamPopover has no Catcher child").is_not_null()
+	pop.free()
 	# 메인 메뉴(디버그 빌드)의 「탐험 시험」 — 도구가 find_child로 찾아 누른다
 	var btn := main.find_child(PcContract.MAIN_MENU_BUTTON, true, false) as Button
 	assert_object(btn).override_failure_message("main menu has no %s button" % PcContract.MAIN_MENU_BUTTON).is_not_null()

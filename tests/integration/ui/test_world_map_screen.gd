@@ -112,6 +112,34 @@ func test_completed_and_resting_cards() -> void:
 	assert_bool(w2.is_new).is_true()
 
 
+## (P5-I2 RB-03) 일부만 깬 진행에서 **그린** 별 글 — 카드(CardStars)·이름표(Stars) = 번 별 / 최대 별. 번 별 ≠ 최대 별이라야
+## "번 별 대신 최대 별"(변이 M1)·"이름표 별 −1"(M2) 꼴을 가른다(전에는 모든 시험이 earned = total일 때만 카드 글을 봤다).
+## 최대 별 = 3 × 그 월드 manifest `stage_list` 수(등록 데이터에서 셈 — 화면 모델 값이 아님).
+func test_partial_progress_draws_earned_over_total_on_card_and_tag() -> void:
+	_rig = Rig.open_rig(self)
+	var s: AppServices = _rig["services"]
+	Rig.to_main_menu(s)
+	Rig.put_stage(s, "adventure_island.s01", 3)
+	Rig.put_stage(s, "adventure_island.s02", 1)
+	var screen: WorldMapScreen = _screen()
+	var total1: int = 3 * s.worlds.get_world(W1).manifest.stage_list.size()
+	var total2: int = 3 * s.worlds.get_world(W2).manifest.stage_list.size()
+	assert_int(total1).is_greater(4)
+	screen.select_world(W1)
+	var card: Label = screen.find_child("CardStars", true, false) as Label
+	assert_object(card).is_not_null()
+	assert_str(card.text).is_equal("4/%d" % total1)
+	var tag1: Label = screen.get_tag(W1).find_child("Stars", true, false) as Label
+	assert_str(tag1.text).is_equal("4/%d" % total1)
+	var tag2: Label = screen.get_tag(W2).find_child("Stars", true, false) as Label
+	assert_str(tag2.text).is_equal("0/%d" % total2)
+	# 다른 섬을 고르면 카드 글도 그 섬 값으로(잠긴 섬 0 / 최대)
+	screen.select_world(W2)
+	assert_str(card.text).is_equal("0/%d" % total2)
+	screen.select_world(W1)
+	assert_str(card.text).is_equal("4/%d" % total1)
+
+
 func test_new_island_banner_only_when_the_next_world_is_registered() -> void:
 	_rig = Rig.open_rig(self)
 	var s: AppServices = _rig["services"]

@@ -44,6 +44,7 @@ const CONTENT_CONSTANTS: Array[String] = [
 ## input(셸 InputManager) · npc(NpcView) · rig(CharacterRig — 플레이어·NPC 리그) · driver = 이 도구 자신(playcheck_driver.gd) ·
 ## (P4-D AUTO-P4-01 — p4_flow.gd) ui = 셸 UIManager · scenes = 셸 SceneManager ·
 ## (P4-FT ⑥ 값 검출기 — RB-13) app = App 자동 로드 · game = GameManager · stage_manager = StageManager(셸 서비스의 같은 이름 속성)
+## (P5-I2 — 칩 → 말풍선 → 타일 길) popover = 편집기 칩 말풍선(ParamPopover — 받개 Catcher의 부모): 지나가는 사각형 · 패널 사각형(가림 판정)
 const METHODS: Dictionary = {
 	"main": ["input_manager", "audio_manager", "content_root", "ui", "scene_manager"],
 	"ui": ["top_screen_id", "get_top_screen"],
@@ -58,6 +59,7 @@ const METHODS: Dictionary = {
 	"npc": ["get_rig", "get_body_radius"],
 	"rig": ["get_current_state"],
 	"driver": ["configure"],
+	"popover": ["pass_rect", "panel_rect"],
 }
 ## 신호(대상 → 이름들) · audio = 셸 AudioManager
 const SIGNALS: Dictionary = {

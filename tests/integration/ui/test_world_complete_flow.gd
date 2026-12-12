@@ -20,9 +20,15 @@ const S01: StringName = &"adventure_island.s01"
 const OUTSIDE := Vector2(24.0, 24.0)
 
 var _p: P4Shell = null
+var _sh: ShellFixture = null          # (P5-I2 RB-04) 실제 4월드 셸 — 끝 화면 섬 수 시험만
 
 
 func after_test() -> void:
+	if _sh != null:
+		var errs_sh: Array[Dictionary] = _sh.mem_log.unconsumed_errors()
+		await _sh.close()
+		_sh = null
+		assert_array(errs_sh).override_failure_message(str(errs_sh)).is_empty()
 	if _p == null:
 		return
 	_p.set_speed(1.0)
@@ -178,7 +184,7 @@ func test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map() ->
 	assert_object(ending).is_not_null()
 	var title: Label = ending.find_child("Title", true, false) as Label
 	assert_str(tr(title.text)).is_equal("모험을 끝냈어!")
-	assert_str(tr((ending.find_child("Line", true, false) as Label).text)).is_equal("새 섬이 꽂히면 또 만나!")
+	assert_str(tr((ending.find_child("Line", true, false) as Label).text)).is_equal("새 섬이 나타나면 또 만나!")   # (P5-I2) Core 0.2.2 RB-09 문장
 	var stars: LocText = ending.find_child("Stars", true, false).find_child("Value", false, false) as LocText
 	var worlds: LocText = ending.find_child("Worlds", true, false).find_child("Value", false, false) as LocText
 	assert_str(stars.text).is_equal("모은 별 3개")                       # s01 ★3 = 진행 전체 별 합
@@ -194,6 +200,35 @@ func test_fallback_cards_then_the_ending_screen_then_enter_to_the_world_map() ->
 	await _p.idle()
 	assert_bool(await _wait_top(&"world_map")).override_failure_message("after Enter: top %s" % _top()).is_true()
 	assert_int(_p.flow()).is_equal(GameState.Flow.WORLD_MAP)
+
+
+## (P5-I2 RB-04) 끝 화면 "끝낸 섬 n / m" — 등록 섬 일부만 완료한 저장(실제 4월드 중 1번·3번 완료 = 2 / 4)에서 **그린** 글 · 셈.
+## 전에는 빠른 시험이 등록 1개(1 / 1) 또는 모두 완료(4 / 4)만 봐서 "완료 안 한 섬도 셈"(E2 → 4 / 4)·"분모 = 분자"(E3 → 2 / 2) 변이가 지나갔다
+## (SCN-07 10분 시나리오만 잡음). 기대 = 데이터에서 셈(등록 목록 · 이 시험이 완료 표시한 월드).
+func test_ending_counts_only_completed_islands_over_all_registered() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self, {"module_sources": [ResModuleSource.new("res://modules")]})
+	var worlds: Array[RegisteredWorld] = _sh.services.worlds.list_worlds()
+	assert_int(worlds.size()).override_failure_message("needs ≥ 3 registered worlds").is_greater_equal(3)
+	var data: SaveData = _sh.services.save.get_data()
+	var done: Array[String] = [String(worlds[0].module_id), String(worlds[2].module_id)]   # 앞에서부터가 아닌 둘(차례 셈이 아님)
+	var stars: int = 0
+	for wid: String in done:
+		for st: StageDefinition in _sh.services.worlds.list_stages(StringName(wid)):
+			data.stages[String(st.stage_id)] = {"completed": true, "best_stars": 2, "attempts": 1}
+			stars += 2
+		data.worlds[wid] = {"completed": true}
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", true)
+	var ending: EndingScreen = _sh.ui().open_modal(&"ending", {"world_id": StringName(done[1])}) as EndingScreen
+	assert_object(ending).is_not_null()
+	await _sh.frames(4)
+	assert_dict(EndingScreen.totals(_sh.services)).is_equal({"stars": stars, "worlds_done": 2, "worlds_total": worlds.size()})
+	var worlds_text: LocText = ending.find_child("Worlds", true, false).find_child("Value", false, false) as LocText
+	assert_str(worlds_text.text).is_equal("끝낸 섬 2 / %d" % worlds.size())
+	var stars_text: LocText = ending.find_child("Stars", true, false).find_child("Value", false, false) as LocText
+	assert_str(stars_text.text).is_equal("모은 별 %d개" % stars)
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
+	_sh.ui().close_modal(&"ending")
 
 
 ## 끝 화면 Esc(지킴이 뒤) = 월드맵 · 바탕 클릭도 같은 길(지킴이 안에서는 아무것도 안 함)

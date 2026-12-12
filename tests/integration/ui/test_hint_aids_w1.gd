@@ -206,6 +206,50 @@ func test_w1_level2_glow_and_level3_ghosts_follow_stage_data() -> void:
 	print("P5E2_W1_HINT_AIDS stages=%d glow=%d ghosts=%d" % [stages.size(), glow_seen, ghosts_seen])
 
 
+# ------------------------------------------------------------------ (P5-I2 RB-05 H2) 화면 상한 ⌊par/2⌋ — 검증기를 지나지 않은 견본
+
+## 실제 W1 s12 사본의 3단계 reveal_solution_prefix를 **기준 해답 main 전체**로 바꾼 견본(StageDefinition.from_dict — 모듈 검증기의 상한 검사를
+## 지나지 않는 세션: 실제 데이터는 검증기 상한 안이라 화면 상한이 쓰인 적이 없다). 화면은 그래도 유령을 ⌊par.blocks / 2⌋개로 자른다
+## (REQ-PROG-018 — 정답 전체를 보이지 않음). 기대 = 이 시험이 스테이지 원본에서 셈(par · main 길이).
+func test_ghosts_are_capped_at_half_par_even_without_the_validator() -> void:
+	await _open_shell()
+	var real: StageDefinition = _sh.services.worlds.get_stage(&"adventure_island.s12")
+	assert_object(real).is_not_null()
+	var d: Dictionary = real.to_dict()
+	var main_len: int = 0
+	for sol: Variant in (d.get("reference_solutions", []) as Array):
+		var sd: Dictionary = sol as Dictionary
+		if bool((sd.get("expect", {}) as Dictionary).get("success", false)):
+			main_len = ((sd.get("program", {}) as Dictionary).get("main", []) as Array).size()
+			break
+	var par: int = int((d.get("par", {}) as Dictionary).get("blocks", 0))
+	var cap: int = floori(float(par) / 2.0)
+	assert_int(main_len).override_failure_message("main %d · par %d" % [main_len, par]).is_greater(cap)
+	var patched: int = 0
+	for h: Variant in (d.get("hints", []) as Array):
+		if h is Dictionary and int((h as Dictionary).get("level", 0)) == 3:
+			(h as Dictionary)["reveal_solution_prefix"] = main_len
+			patched += 1
+	assert_int(patched).is_equal(1)
+	var r: Result = StageDefinition.from_dict(d)
+	assert_bool(r.ok).override_failure_message(str(r.error) if not r.ok else "").is_true()
+	var st: StageDefinition = r.value
+	assert_int(st.par_blocks()).is_equal(par)
+	var screen: CodingEditorScreen = L.open_screen(_sh, _session(st))
+	await _sh.frames(3)
+	var overlay: BoardOverlay = screen.board_frame.get_overlay()
+	var strip: GhostStrip = screen.editor.ghost_strip() as GhostStrip
+	for i: int in range(3):
+		await _click(screen.control_bar.hint_button)
+	assert_int(overlay.hint_card.get_level()).is_equal(3)
+	assert_bool(strip.is_visible_in_tree()).is_true()
+	assert_int(strip.slot_count()).override_failure_message("ghosts %d · prefix %d · par %d → cap %d" % [strip.slot_count(), main_len, par, cap]) \
+			.is_equal(cap)
+	assert_int(screen.editor.ghosts().size()).is_equal(cap)
+	_sh.ui().pop()
+	await _sh.frames(2)
+
+
 # ------------------------------------------------------------------ ② s12 3단계 — 배치 · 비가림 · 키보드 길
 
 func test_s12_level3_fits_and_keyboard_path() -> void:
