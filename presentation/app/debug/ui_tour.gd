@@ -286,6 +286,7 @@ func _shot(shot_name: String) -> void:
 
 # ================================================================================================ P6 새 화면(P6-D — 머리 주석)
 const REWARD_WAIT_SEC: float = 60.0
+const HUB_WAIT_SEC: float = 60.0
 
 var _opened: int = 0
 
@@ -359,7 +360,20 @@ func _run_p6(game: GameManager, ui: UIManager) -> void:
 	else:
 		_missing.append("p6_reward(no_stage)")
 	await _settle()
-	# ② 보코 상태 네 탭 · ③ 배움 노트 다섯 탭 + 🔊
+	# ② 모달: 쉬어 가기 · 새 블록 카드(「알았어!」로 닫기 = 본 블록 기록 — 배움 노트 블록 탭 · 🔊의 바탕) · 끝 화면
+	await _modal(ui, &"break_reminder", {"minutes": _break_minutes()}, "p6_break_reminder_ko")
+	var st: StageDefinition = _services.worlds.get_stage(sid) if _services.worlds != null else null
+	var pal: Result = PaletteSpec.from_dict(st.palette) if st != null else null
+	if pal != null and pal.ok and not (pal.value as PaletteSpec).blocks.is_empty():
+		await _modal(ui, &"new_block_card", {"block_ids": [String((pal.value as PaletteSpec).blocks[0])], "stage_id": String(sid)}, "p6_new_block_card_ko", "Ok")
+	else:
+		_missing.append("p6_new_block_card(no_palette)")
+	var fin: StringName = _finale_world()
+	if fin != &"":
+		await _modal(ui, &"ending", {"world_id": String(fin)}, "p6_ending_ko")
+	else:
+		_missing.append("p6_ending(no_world)")
+	# ③ 보코 상태 네 탭 · 배움 노트 다섯 탭 + 🔊
 	for tab: StringName in CharacterStatusScreen.TABS:
 		await _pushed(ui, &"character_status", {"tab": tab}, "p6_cs_%s_ko" % tab, str(tab))
 	for tab2: StringName in LearningGuideModel.TABS:
@@ -385,20 +399,7 @@ func _run_p6(game: GameManager, ui: UIManager) -> void:
 		await _shot("p6_parent_content_ko")
 		ui.pop()
 		await _settle()
-	# ⑤ 모달: 쉬어 가기 · 새 블록 카드 · 끝 화면
-	await _modal(ui, &"break_reminder", {"minutes": _break_minutes()}, "p6_break_reminder_ko")
-	var st: StageDefinition = _services.worlds.get_stage(sid) if _services.worlds != null else null
-	var pal: Result = PaletteSpec.from_dict(st.palette) if st != null else null
-	if pal != null and pal.ok and not (pal.value as PaletteSpec).blocks.is_empty():
-		await _modal(ui, &"new_block_card", {"block_ids": [String((pal.value as PaletteSpec).blocks[0])], "stage_id": String(sid)}, "p6_new_block_card_ko")
-	else:
-		_missing.append("p6_new_block_card(no_palette)")
-	var fin: StringName = _finale_world()
-	if fin != &"":
-		await _modal(ui, &"ending", {"world_id": String(fin)}, "p6_ending_ko")
-	else:
-		_missing.append("p6_ending(no_world)")
-	# ⑥ 열린 월드마다 허브 HUD(방울 칩)
+	# ⑤ 열린 월드마다 허브 HUD(방울 칩)
 	await _hubs(game, ui)
 
 
@@ -420,7 +421,8 @@ func _pushed(ui: UIManager, id: StringName, args: Dictionary, shot_name: String,
 	return node
 
 
-func _modal(ui: UIManager, id: StringName, args: Dictionary, shot_name: String) -> void:
+## 모달 하나 → 열림 표식 · 찍기 → 닫기(close_button = 그 모달의 단추 이름이면 그 단추를 눌러 — 제품 닫기 길, 아니면 close_modal)
+func _modal(ui: UIManager, id: StringName, args: Dictionary, shot_name: String, close_button: String = "") -> void:
 	if not ui.has_screen(id):
 		_missing.append("%s(not_registered)" % shot_name)
 		return
@@ -431,7 +433,11 @@ func _modal(ui: UIManager, id: StringName, args: Dictionary, shot_name: String) 
 	_opened_line(shot_name, id, JSON.stringify(args))
 	await _settle()
 	await _shot(shot_name)
-	ui.close_modal(id)
+	var btn: BaseButton = node.find_child(close_button, true, false) as BaseButton if close_button != "" else null
+	if btn != null:
+		btn.pressed.emit()
+	else:
+		ui.close_modal(id)
 	await _settle()
 
 
@@ -473,6 +479,14 @@ func _hubs(game: GameManager, ui: UIManager) -> void:
 			_missing.append("p6_hub_%s(did_not_enter)" % card.world_id)
 			continue
 		await _settle()
+		var waited: float = 0.0                              # 처음 들어가면 오프닝 컷신이 먼저 — 「건너뛰기」(제품 단추)로 HUD까지
+		while ui.top_screen_id() != &"explore_hud" and waited < HUB_WAIT_SEC:
+			var top: Control = ui.get_top_screen()
+			var skip: BaseButton = top.find_child("Skip", true, false) as BaseButton if top != null and ui.top_screen_id() == &"cutscene" else null
+			if skip != null and skip.is_visible_in_tree():
+				skip.pressed.emit()
+			await _settle()
+			waited += SETTLE_SEC
 		var hud: Control = ui.get_top_screen()
 		var bells: Label = hud.find_child("Bells", true, false) as Label if hud != null else null
 		_opened_line("p6_hub_%s" % card.world_id, ui.top_screen_id(), "bells=%s" % (bells.text if bells != null else "<no chip>"))
