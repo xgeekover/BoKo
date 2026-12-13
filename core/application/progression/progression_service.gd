@@ -164,7 +164,10 @@ func record_run_started(_stage_id_arg: StringName, started_by: StringName) -> vo
 		_add_stat(data, "step_mode_runs_total", 1)
 	var before: Dictionary = _wallet_state(data)
 	var fresh: Array[StringName] = evaluate_achievements(&"run_started")
-	_save.mark_dirty(&"run_started")
+	# (P6-F2 BUG-0086 · RA-07) 새 업적이 열렸으면 알림 **전에** 바로 쓴다 — 디바운스(30 s) 안 강제 종료로 기록만 사라져
+	# 다음 실행에서 같은 "새 배지"가 또 뜨는 일이 없게(규칙 11 "한 기록"). 쓰기 실패 = 메모리에 두고 mark_dirty(다음 저장에)
+	if fresh.is_empty() or _save.save_now(&"achievement") != OK:
+		_save.mark_dirty(&"run_started")
 	_announce_achievements(fresh, before, data, &"")
 
 
@@ -485,10 +488,7 @@ func pick_collectible(world_id: StringName, collectible_id: StringName) -> Resul
 	_add_stat(data, RewardCalculator.STAT_BELLS, 1)
 	data.coins = clampi(data.coins + c.coins, 0, SaveData.COINS_MAX)
 	var done: bool = _all_collectibles_picked(world_id, picked)
-	var bonus: int = 0
-	if done and _rewards != null:
-		bonus = maxi(0, _rewards.hub_collectibles_complete_coins)
-		data.coins = clampi(data.coins + bonus, 0, SaveData.COINS_MAX)
+	var bonus: int = _settle_bell_bonus(data, world_id, done)
 	var fresh: Array[StringName] = evaluate_achievements(&"collectible")
 	var err: Error = _save.save_now(&"collectible_picked")
 	if err != OK:
@@ -556,14 +556,19 @@ func evaluate_achievements_after_load() -> Array[StringName]:
 	if data == null or _save.is_read_only() or _save.is_save_unavailable():
 		return none
 	var before: Dictionary = _wallet_state(data)
+	var bonus_worlds: Array[StringName] = _settle_bell_bonuses_at_load(data)
 	var fresh: Array[StringName] = evaluate_achievements(&"load")
-	if fresh.is_empty():
+	if fresh.is_empty() and bonus_worlds.is_empty():
 		return fresh
-	var err: Error = _save.save_now(&"achievement")
+	var err: Error = _save.save_now(&"achievement" if not fresh.is_empty() else &"collectible_bonus")
 	if err != OK:
 		_warn("achievements unlocked at load could not be saved now — kept for the next save", {"error": err})
 		_save.mark_dirty(&"achievement")
 	_announce_achievements(fresh, before, data, &"")
+	for wid: StringName in bonus_worlds:
+		_change(&"world", wid, wid)
+	if not bonus_worlds.is_empty() and not bool(before.get("announced_wallet", false)) and data.coins != int(before.get("coins", data.coins)):
+		_change(&"wallet", &"", &"")
 	return fresh
 
 
@@ -732,6 +737,42 @@ func _all_collectibles_picked(world_id: StringName, picked: Array) -> bool:
 	return true
 
 
+## (P6-F2 BUG-0081 · RA-01) 월드 바람방울 보너스 = **월드마다 한 번**(DATA_MODEL §8.2.2 · §11.1 규칙 12). 지금 목록을 다 모았고(done)
+## 선택 필드 progress.worlds.<id>.hub_collectibles_bonus가 true가 아니면 hub_collectibles_complete(rewards.json)를 주고 표시를 true로.
+## 모듈이 나중에 방울을 더해도 다시 주지 않는다. 준 코인(0 = 안 줌 · 이미 줌). 쓰기는 부르는 쪽
+func _settle_bell_bonus(data: SaveData, world_id: StringName, done: bool) -> int:
+	if not done or _bell_bonus_paid(data, world_id):
+		return 0
+	var bonus: int = maxi(0, _rewards.hub_collectibles_complete_coins) if _rewards != null else 0
+	data.coins = clampi(data.coins + bonus, 0, SaveData.COINS_MAX)
+	_world_record_set(data, String(world_id), "hub_collectibles_bonus", true)
+	return bonus
+
+
+static func _bell_bonus_paid(data: SaveData, world_id: StringName) -> bool:
+	var rec: Variant = data.worlds.get(String(world_id), {})
+	return typeof(rec) == TYPE_DICTIONARY and (rec as Dictionary).get("hub_collectibles_bonus", false) == true
+
+
+## (P6-F2 BUG-0081) 불러온 직후: 등록된 월드 중 **지금 목록**을 다 모았는데 표시가 없는 월드에 한 번 보충(옛 0.3.0 저장 ·
+## 안 주운 방울을 모듈 새 판이 뺀 경우 — 영영 못 받는 일 없게). 준 월드 목록(쓰기는 부르는 쪽)
+func _settle_bell_bonuses_at_load(data: SaveData) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _registry == null:
+		return out
+	var view := ProgressView.new(data)
+	for w: RegisteredWorld in _registry.list_worlds():
+		if w == null or w.world == null or w.world.hub_collectibles.is_empty():
+			continue
+		var wid: StringName = w.module_id   # 등록 키(v1 = world_id)
+		var done: bool = _all_collectibles_picked(wid, Array(view.get_hub_collectibles(wid)))
+		if done and not _bell_bonus_paid(data, wid):
+			var paid: int = _settle_bell_bonus(data, wid, true)
+			_log_info("wind bell world bonus settled at load", {"world_id": String(wid), "bonus_coins": paid})
+			out.append(wid)
+	return out
+
+
 # ------------------------------------------------------------------------------------------------
 func _data() -> SaveData:
 	return _save.get_data() if _save != null else null
@@ -811,8 +852,9 @@ func _world_of(sid: String) -> String:
 	return Ids.namespace_of(sid)
 
 
+## (P6-F2 BUG-0085) 누적값은 저장 int 상한(SaveData.INT_MAX)에서 멈춘다 — 넘으면 쓰기 전 검증·옛 Core가 저장을 막지 않게
 static func _add_stat(data: SaveData, key: String, n: int) -> void:
-	data.stats[key] = maxi(0, Ids.to_json_int(data.stats.get(key, 0), 0)) + n
+	data.stats[key] = clampi(maxi(0, Ids.to_json_int(data.stats.get(key, 0), 0)) + n, 0, SaveData.INT_MAX)
 
 
 static func _min_or(current: Variant, value: int) -> int:

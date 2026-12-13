@@ -594,3 +594,36 @@ func test_unopenable_copy_before_a_good_one_disables_saving() -> void:
 	assert_str(String(sm3.load_or_create().status)).is_equal("loaded")
 	assert_bool(sm3.is_save_unavailable()).is_false()
 	assert_int(sm3.save_now(&"x")).is_equal(OK)
+
+
+## (P6-F2 BUG-0085 보조 — 회귀 표지는 SaveData 쪽 하나) 주 파일만 있고 선택 키가 틀려도 "새 저장"이 아니라 불러옴 + WARN(field) ·
+## 다음 쓰기는 고친 꼴로 · 통계가 상한을 넘은 메모리 값이어도 쓰기가 막히지 않는다(검토 RA-06의 save_now = 30 꼴)
+func test_broken_optional_key_still_loads_and_writes() -> void:
+	var s := SaveData.create_default(T0)
+	s.coins = 42
+	var d: Dictionary = s.to_dict()
+	(d["stats"] as Dictionary)["play_time_sec"] = -1
+	(d["stats"] as Dictionary)["blocks_succeeded_with"] = "move_forward"
+	(d["progress"] as Dictionary)["worlds"] = {"w": {"unlocked": true, "completed": false, "completed_at": null, "first_entered_at": null,
+			"hub_collectibles": ["w.bell_01", "w.bell_01"], "hub_collectibles_bonus": 1}}
+	_storage.put_text(&"slot_1", SaveStoragePort.Copy.PRIMARY, JSON.stringify(d))
+	var sm := _manager()
+	var r := sm.load_or_create()
+	assert_str(String(r.status)).is_equal("loaded")
+	assert_int(sm.get_data().coins).is_equal(42)
+	var warns: Array[Dictionary] = _sink.find(BokoLog.Level.WARN, SaveManager.LOG_CATEGORY, SaveData.OPTIONAL_REPAIRED)
+	var fields: Array = []
+	for e: Dictionary in warns:
+		fields.append(String((e["data"] as Dictionary).get("field", "")))
+	assert_array(fields).contains_exactly_in_any_order(["stats.play_time_sec", "stats.blocks_succeeded_with",
+			"progress.worlds.w.hub_collectibles", "progress.worlds.w.hub_collectibles_bonus"])
+	sm.get_data().stats["play_time_sec"] = SaveData.INT_MAX + 60
+	assert_int(sm.save_now(&"stage_success")).is_equal(OK)
+	var back := JSON.new()
+	assert_int(back.parse(_storage.get_text(&"slot_1"))).is_equal(OK)
+	var again := SaveData.from_dict(back.data)
+	assert_bool(again.ok).is_true()
+	assert_dict((again.value as SaveData).worlds["w"]).contains_keys(["hub_collectibles"])
+	assert_array((again.value as SaveData).worlds["w"]["hub_collectibles"]).is_equal(["w.bell_01"])
+	assert_int(int((again.value as SaveData).stats["play_time_sec"])).is_equal(SaveData.INT_MAX)
+	assert_array(_save_failed).is_empty()

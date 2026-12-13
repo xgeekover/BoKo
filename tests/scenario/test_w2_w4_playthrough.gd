@@ -19,6 +19,7 @@ extends GdUnitTestSuite
 ##   (FakePlatform · InMemorySaveStorage(시작 저장) · MemoryLogSink) · 시계 = 제품 SystemClock(HookHost 예약 — SCN-04와 같음).
 
 const P4Shell := preload("res://tests/support/p4_shell.gd")
+const G := preload("res://tests/scenario/full_game_support.gd")
 const SAVE_BASE: String = "res://tests/fixtures/saves/v1/p4_w1_through_s10.json"
 const W1: StringName = &"adventure_island"
 
@@ -233,9 +234,14 @@ func _play_world(world_id: StringName, timeout_ms: int) -> void:
 		for aid: String in (e3[2] as RewardGrant).achievements:
 			in_grants[aid] = true
 	var outside: int = 0
+	var outside_ids: Array = []
 	for aid2: String in view.get_achievement_ids():
 		if not ach0.has(aid2) and not in_grants.has(aid2):
+			outside_ids.append(aid2)
 			outside += int(s.progression.get_achievement(StringName(aid2)).reward.get("coins", 0))
+	# (P6-F2 BUG-0082 · RA-02) grant 밖에서 새로 풀린 것은 실행 시작 · 바람방울 길 종류뿐 — 스테이지 문턱 업적이 토스트로 밀리면 진다
+	assert_array(G.misplaced_outside(s, outside_ids)).override_failure_message("%s: achievements unlocked outside the stage grant: %s" % [world_id,
+			str(outside_ids)]).is_empty()
 	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ start %d + grants %d + run-start achievements %d" % [view.get_coins(), coins0,
 			coins_seen, outside]).is_equal(coins0 + coins_seen + outside)
 	assert_int(view.get_xp_total()).is_equal(xp0 + xp_seen)

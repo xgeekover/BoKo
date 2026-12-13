@@ -364,7 +364,7 @@ func _interpret(rr: StorageReadResult, now: int) -> Dictionary:
 		var e := BokoError.make(&"save_invalid", parsed.error.message, "", {"field": parsed.error.args.get("field", "")})
 		return {"kind": "bad", "data": null, "from_version": 0, "error": e}
 	for w: BokoError in parsed.warnings:
-		_warn("save loaded with a dropped entry", {"code": String(w.code)})
+		_warn("save loaded with a dropped entry", {"code": String(w.code), "field": String(w.args.get("field", ""))})
 	return {"kind": "ok", "data": parsed.value, "from_version": from_version, "error": null}
 
 

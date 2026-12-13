@@ -22,6 +22,8 @@ const MISSION_STATES: Array[String] = ["locked", "available", "accepted", "compl
 const PROCESS_STAMPS: Array[String] = ["fixed_after_failure", "used_step", "used_hint"]
 const INT_MAX: int = 2147483647       # §1.3 int 상한(UnixTime 포함)
 const PROGRAM_FORMAT: String = "boko.program"
+## (P6-F2 BUG-0085) 선택 키가 틀렸을 때의 경고 코드 — 그 키만 버리거나 고쳐 읽고 저장 나머지는 그대로 받는다(args.field · reason)
+const OPTIONAL_REPAIRED: StringName = &"save_optional_repaired"
 const TOP_KEYS: Array[String] = ["format", "schema_version", "slot_id", "core_version", "created_at", "updated_at",
 		"profile", "character", "wallet", "xp_total", "inventory", "progress", "drafts", "achievements",
 		"ui_state", "stats"]
@@ -58,7 +60,11 @@ static func create_default(now_unix: int) -> SaveData:
 
 ## ok → value = SaveData. 실패 code = &"save_invalid", args = {"field": 첫 문제 경로, "issues": [{field, code, detail}]}.
 ## schema_version은 정수 ≥ 1이면 받아 둔다 — 지원 범위·마이그레이션 판정은 SaveMigrator·SaveManager가 한다.
-## 경고(Result.warnings): 노드 상한을 넘은 초안 버림(draft_too_large) · 초안 합계 상한으로 버림(draft_trimmed).
+## 경고(Result.warnings): 노드 상한을 넘은 초안 버림(draft_too_large) · 초안 합계 상한으로 버림(draft_trimmed) ·
+##   (P6-F2 BUG-0085 — R-5 정신) **선택 키**가 틀림(save_optional_repaired — 그 키만 버리거나 고쳐 읽음, 저장 전체는 받는다):
+##   stats.<키> 전부(목록·int ≥ 0이 아니면 버림 · int 상한을 넘는 정수는 상한으로) · progress.worlds.<id>의 선택 필드 module_version_seen(SemVer|null) ·
+##   hub_collectibles(id 목록 — 문자열 아닌 원소·중복은 뺌) · hub_collectibles_bonus(bool) · progress.stages.<id>의 선택 필드 coins_collected(id 목록) ·
+##   process_stamps(값 목록 밖·중복은 뺌). 필수 필드·옛 규칙(지갑 · XP · 장착 · 별 · 닉네임 …)은 그대로 오류.
 static func from_dict(d: Dictionary) -> Result:
 	var r := DocFieldReader.new()
 	var s := SaveData.new()
@@ -97,15 +103,15 @@ static func from_dict(d: Dictionary) -> Result:
 			r.add("character.equipped." + String(slot), "not_owned", String(item))
 
 	var progress: Dictionary = r.dict_field(d, "progress", "", true)
-	s.worlds = _read_records(r, progress, "worlds", "world")
-	s.stages = _read_records(r, progress, "stages", "stage")
-	s.missions = _read_records(r, progress, "missions", "mission")
+	s.worlds = _read_records(r, progress, "worlds", "world", warnings)
+	s.stages = _read_records(r, progress, "stages", "stage", warnings)
+	s.missions = _read_records(r, progress, "missions", "mission", warnings)
 	s.last_location = _read_last_location(r, progress)
 	s._unknown["progress"] = _rest(progress, ["worlds", "stages", "missions", "last_location"])
 
 	s.drafts = _read_drafts(r, r.dict_field(d, "drafts", "", true), warnings)
 	s.achievements = _read_achievements(r, r.dict_field(d, "achievements", "", true))
-	s.stats = _read_stats(r, r.dict_field(d, "stats", "", true))
+	s.stats = _read_stats(r.dict_field(d, "stats", "", true), warnings)
 	s.ui_state = _read_ui_state(r, r.dict_field(d, "ui_state", "", false))
 	s._unknown[""] = _rest(d, TOP_KEYS)
 
@@ -261,6 +267,7 @@ static func schema_field_paths() -> PackedStringArray:
 		"wallet.coins", "xp_total", "inventory.cosmetics_owned",
 		"progress.worlds.*.unlocked", "progress.worlds.*.completed", "progress.worlds.*.completed_at",
 		"progress.worlds.*.first_entered_at", "progress.worlds.*.module_version_seen", "progress.worlds.*.hub_collectibles",
+		"progress.worlds.*.hub_collectibles_bonus",
 		"progress.stages.*.completed", "progress.stages.*.best_stars", "progress.stages.*.best_blocks",
 		"progress.stages.*.best_commands", "progress.stages.*.attempts", "progress.stages.*.first_cleared_at",
 		"progress.stages.*.gems_collected", "progress.stages.*.hints_used_max_level",
@@ -310,7 +317,8 @@ static func _read_equipped(r: DocFieldReader, eq: Dictionary) -> Dictionary:
 	return out
 
 
-static func _read_records(r: DocFieldReader, progress: Dictionary, key: String, kind: String) -> Dictionary:
+static func _read_records(r: DocFieldReader, progress: Dictionary, key: String, kind: String,
+		warnings: Array[BokoError]) -> Dictionary:
 	var out: Dictionary = {}
 	var src: Dictionary = r.dict_field(progress, key, "progress", true)
 	for id: Variant in src.keys():
@@ -321,31 +329,37 @@ static func _read_records(r: DocFieldReader, progress: Dictionary, key: String, 
 			continue
 		match kind:
 			"world":
-				out[id] = _read_world(r, rec, path)
+				out[id] = _read_world(r, rec, path, warnings)
 			"stage":
-				out[id] = _read_stage(r, rec, path)
+				out[id] = _read_stage(r, rec, path, warnings)
 			_:
 				out[id] = _read_mission(r, rec, path)
 	return out
 
 
-static func _read_world(r: DocFieldReader, rec: Dictionary, path: String) -> Dictionary:
+static func _read_world(r: DocFieldReader, rec: Dictionary, path: String, warnings: Array[BokoError]) -> Dictionary:
 	var out: Dictionary = _ints_deep(rec)
 	out["unlocked"] = r.bool_field(rec, "unlocked", path, false, false)
 	out["completed"] = r.bool_field(rec, "completed", path, false, false)
 	out["completed_at"] = r.nullable_int(rec, "completed_at", path, 0, INT_MAX)
 	out["first_entered_at"] = r.nullable_int(rec, "first_entered_at", path, 0, INT_MAX)
-	if rec.has("module_version_seen"):
-		var v: Variant = r.nullable_string(rec, "module_version_seen", path)
-		if v != null and SemVer.parse(String(v)) == null:
-			r.add(path + ".module_version_seen", "bad_value", "not a SemVer")
-		out["module_version_seen"] = v
+	if rec.has("module_version_seen"):   # (선택) SemVer | null — 틀리면 그 키만 버림(BUG-0085)
+		var v: Variant = rec["module_version_seen"]
+		if v != null and (typeof(v) != TYPE_STRING or SemVer.parse(String(v)) == null):
+			out.erase("module_version_seen")
+			_repaired(warnings, path + ".module_version_seen", "dropped (SemVer or null expected)")
+		else:
+			out["module_version_seen"] = v
 	if rec.has("hub_collectibles"):   # (P6-PR — DATA_MODEL §12.3 v0.7.15 선택 필드) 처음 주운 바람방울 id 목록 — 중복 없음
-		out["hub_collectibles"] = r.string_list(rec, "hub_collectibles", path, false, true)
+		_put_or_drop(out, "hub_collectibles", _lenient_id_list(rec["hub_collectibles"], path + ".hub_collectibles", warnings))
+	if rec.has("hub_collectibles_bonus"):   # (P6-F2 BUG-0081 — 선택 필드) 그 월드 바람방울 보너스를 줬는가(월드마다 한 번). 없으면 false
+		if typeof(rec["hub_collectibles_bonus"]) != TYPE_BOOL:
+			out.erase("hub_collectibles_bonus")
+			_repaired(warnings, path + ".hub_collectibles_bonus", "dropped (bool expected)")
 	return out
 
 
-static func _read_stage(r: DocFieldReader, rec: Dictionary, path: String) -> Dictionary:
+static func _read_stage(r: DocFieldReader, rec: Dictionary, path: String, warnings: Array[BokoError]) -> Dictionary:
 	var out: Dictionary = _ints_deep(rec)
 	out["completed"] = r.bool_field(rec, "completed", path, false, false)
 	out["best_stars"] = r.int_field(rec, "best_stars", path, false, 0, 0, BEST_STARS_MAX)
@@ -355,15 +369,41 @@ static func _read_stage(r: DocFieldReader, rec: Dictionary, path: String) -> Dic
 	out["first_cleared_at"] = r.nullable_int(rec, "first_cleared_at", path, 0, INT_MAX)
 	out["gems_collected"] = r.string_list(rec, "gems_collected", path, false, true)
 	out["hints_used_max_level"] = r.int_field(rec, "hints_used_max_level", path, false, 0, 0, HINT_LEVEL_MAX)
-	if rec.has("coins_collected"):
-		out["coins_collected"] = r.string_list(rec, "coins_collected", path, false, true)
-	if rec.has("process_stamps"):
-		var stamps: Array = r.string_list(rec, "process_stamps", path, false, true)
-		for stamp: Variant in stamps:
-			if not PROCESS_STAMPS.has(stamp):
-				r.add(path + ".process_stamps", "bad_value", String(stamp))
-		out["process_stamps"] = stamps
+	if rec.has("coins_collected"):   # (선택) — 틀리면 그 키만 버리거나 고쳐 읽음(BUG-0085)
+		_put_or_drop(out, "coins_collected", _lenient_id_list(rec["coins_collected"], path + ".coins_collected", warnings))
+	if rec.has("process_stamps"):    # (선택) 값 목록 밖·중복은 뺌(BUG-0085)
+		_put_or_drop(out, "process_stamps", _lenient_id_list(rec["process_stamps"], path + ".process_stamps", warnings, PROCESS_STAMPS))
 	return out
+
+
+## (P6-F2 BUG-0085) 선택 id 목록 관대한 읽기: 목록이 아니면 null(= 그 키를 버림). 목록이면 문자열(allowed가 있으면 그 안의 값)만, 같은 값은 한 번 —
+## 무엇이든 뺐으면 경고 하나(save_optional_repaired)
+static func _lenient_id_list(v: Variant, field: String, warnings: Array[BokoError], allowed: Array = []) -> Variant:
+	if typeof(v) != TYPE_ARRAY:
+		_repaired(warnings, field, "dropped (list expected)")
+		return null
+	var out: Array = []
+	var removed: int = 0
+	for item: Variant in (v as Array):
+		if typeof(item) != TYPE_STRING or (not allowed.is_empty() and not allowed.has(item)) or out.has(item):
+			removed += 1
+			continue
+		out.append(item)
+	if removed > 0:
+		_repaired(warnings, field, "repaired (%d bad or duplicate entries removed)" % removed)
+	return out
+
+
+static func _put_or_drop(out: Dictionary, key: String, value: Variant) -> void:
+	if value == null:
+		out.erase(key)
+	else:
+		out[key] = value
+
+
+static func _repaired(warnings: Array[BokoError], field: String, what: String) -> void:
+	warnings.append(BokoError.make(OPTIONAL_REPAIRED, "optional save field '%s' %s — the rest of the save is kept" % [field, what], "",
+			{"field": field, "reason": what}))
 
 
 static func _read_mission(r: DocFieldReader, rec: Dictionary, path: String) -> Dictionary:
@@ -438,7 +478,9 @@ static func _read_achievements(r: DocFieldReader, src: Dictionary) -> Dictionary
 	return out
 
 
-static func _read_stats(r: DocFieldReader, src: Dictionary) -> Dictionary:
+## stats(업적 계산용 누적 통계 — 키마다 선택): 값 = int ≥ 0 또는 목록. (P6-F2 BUG-0085) 틀린 값은 그 키만 버린다(음수 · 소수 · 글 · bool · 객체 · null)
+## + 경고. int 상한(INT_MAX)을 넘는 정수 값은 상한으로 고쳐 읽는다(+ 경고) — 그 뒤 쓰기가 막히지 않게
+static func _read_stats(src: Dictionary, warnings: Array[BokoError]) -> Dictionary:
 	var out: Dictionary = {}
 	for k: Variant in src.keys():
 		var path: String = "stats." + String(k)
@@ -449,11 +491,14 @@ static func _read_stats(r: DocFieldReader, src: Dictionary) -> Dictionary:
 		elif Ids.is_json_int(v):
 			var i: int = Ids.to_json_int(v)
 			if i < 0:
-				r.add(path, "out_of_range", "stat must be >= 0")
+				_repaired(warnings, path, "dropped (int >= 0 expected)")
 				continue
 			out[k] = i
+		elif (t == TYPE_INT and int(v) > INT_MAX) or (t == TYPE_FLOAT and float(v) == floor(float(v)) and float(v) > float(INT_MAX)):
+			out[k] = INT_MAX
+			_repaired(warnings, path, "clamped to %d" % INT_MAX)
 		else:
-			r.add(path, "bad_type", "int >= 0 or list expected")
+			_repaired(warnings, path, "dropped (int >= 0 or list expected)")
 	return out
 
 

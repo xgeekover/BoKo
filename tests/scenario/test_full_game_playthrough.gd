@@ -397,9 +397,11 @@ func _check_wallet(s: AppServices) -> void:
 		for aid: String in g.achievements:
 			in_grants[aid] = true
 	var outside: int = 0
+	var outside_ids: Array = []
 	for aid2: Variant in data.achievements.keys():
 		if in_grants.has(String(aid2)):
 			continue
+		outside_ids.append(String(aid2))
 		var def: AchievementDefinition = s.progression.get_achievement(StringName(String(aid2)))
 		if def == null:
 			continue
@@ -409,6 +411,9 @@ func _check_wallet(s: AppServices) -> void:
 			items[String(it2)] = true
 	for b: String in _bought:
 		items[b] = true
+	# (P6-F2 BUG-0082 · RA-02) grant 밖 코인은 실행 시작 · 바람방울 길 업적만 — 스테이지 문턱 업적이 다음 실행으로 밀리면 진다
+	assert_array(G.misplaced_outside(s, outside_ids)).override_failure_message("achievements unlocked outside the stage grants: %s" % str(outside_ids)) \
+			.is_empty()
 	assert_int(data.coins).override_failure_message("wallet %d ≠ grants %d + bells %d + outside achievements %d − spent %d" % [data.coins,
 			coins, _bell_coins, outside, _spent]).is_equal(coins + _bell_coins + outside - _spent)
 	assert_int(data.xp_total).is_equal(xp)
@@ -421,7 +426,9 @@ func _check_wallet(s: AppServices) -> void:
 			_spent, data.xp_total, str(owned)])
 
 
-## 업적: 저장 = 단 것(한 번씩) = 알린 것(배지 카드 한 번 또는 토스트 — 둘 중 하나) = 카탈로그 조건을 최종 진행으로 센 기대 집합
+## 업적: 저장 = 단 것(한 번씩) = 알린 것(배지 카드 한 번 또는 토스트 — 둘 중 하나) = 카탈로그 조건을 최종 진행으로 센 기대 집합.
+## (P6-F2 BUG-0082 · RA-02) **알린 자리도 정확히**: 스테이지 성공에서 조건이 처음 참이 되는 업적 = 그 보상 화면 배지 카드(토스트 0) ·
+## 실행 시작 · 바람방울 길 업적(full_game_support OUTSIDE_GRANT_TYPES) = 토스트(배지 0)
 func _check_achievements(s: AppServices) -> void:
 	var data: SaveData = s.save.get_data()
 	var saved: Array = data.achievements.keys().map(func(v: Variant) -> String: return String(v))
@@ -436,6 +443,11 @@ func _check_achievements(s: AppServices) -> void:
 		assert_bool(badge + toast > 0).override_failure_message("%s saved but never notified" % id).is_true()
 		assert_bool(badge > 0 and toast > 0).override_failure_message("%s notified twice (badge %d · toast %d)" % [id, badge, toast]).is_false()
 		assert_int(badge).override_failure_message("%s badge drawn %d times" % [id, badge]).is_less_equal(1)
+		if G.unlocks_outside_grant(s, id):
+			assert_int(badge).override_failure_message("%s (run start · bell) drawn as a reward badge" % id).is_equal(0)
+		else:
+			assert_int(badge).override_failure_message("%s not on the reward screen of the stage that met it (badge %d · toast %d)" % [id, badge,
+					toast]).is_equal(1)
 	for id2: Variant in _toasted.keys():
 		assert_bool(saved.has(String(id2))).override_failure_message("toast for %s which is not saved" % id2).is_true()
 	var expect: Array = _expected_achievements(s)

@@ -18,6 +18,28 @@ const SIDESTEP_MS: int = 800             # 막히면 옆으로(번갈아)
 const MAX_STALLS: int = 14
 const JUMP_GAP_MS: int = 600
 const SLOTS: Array[StringName] = [&"hat", &"outfit", &"body_color", &"accessory"]
+## (P6-F2 BUG-0082 · RA-02) 스테이지 성공 평가(RewardGrant — 보상 화면 배지 카드) **밖**에서 풀리는 것이 맞는 업적 조건 종류:
+## 실행 시작(ProgressionService.record_run_started — runs_total · step_mode_runs_total) · 바람방울 줍기(hub_collectibles_total).
+## 그 밖(스테이지 · 별 · ★3 · 보석 · 끈기 · 힌트 없이 · 블록 · 월드 …)은 문턱을 넘는 **그 성공**의 grant에 있어야 한다 — 다음 실행 토스트로 밀리면 실패
+const OUTSIDE_GRANT_TYPES: Array[String] = ["runs_total", "step_mode_runs_total", "hub_collectibles_total"]
+
+
+# ================================================================================================ 업적 알림 자리
+## (BUG-0082) 스테이지 grant 밖에서 풀린 업적 id 중 조건 종류가 OUTSIDE_GRANT_TYPES 밖인 것(= 배지 카드에서 토스트로 밀린 것) — 비어야 한다
+static func misplaced_outside(s: AppServices, ids: Array) -> Array:
+	var out: Array = []
+	for id: Variant in ids:
+		var def: AchievementDefinition = s.progression.get_achievement(StringName(String(id)))
+		if def == null or not OUTSIDE_GRANT_TYPES.has(String(def.condition.get("type", ""))):
+			out.append(String(id))
+	out.sort()
+	return out
+
+
+## (BUG-0082) 이 업적이 스테이지 grant 밖(실행 시작 · 바람방울 — 토스트)에서 풀리는 종류인가
+static func unlocks_outside_grant(s: AppServices, id: String) -> bool:
+	var def: AchievementDefinition = s.progression.get_achievement(StringName(id))
+	return def != null and OUTSIDE_GRANT_TYPES.has(String(def.condition.get("type", "")))
 
 
 # ================================================================================================ 걷기

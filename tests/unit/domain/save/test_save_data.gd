@@ -361,7 +361,6 @@ func test_integers_from_json_floats() -> void:
 		["progress.stages.adventure_island.s01.best_stars",
 			func(x: Dictionary) -> void: (((x["progress"] as Dictionary)["stages"] as Dictionary)["adventure_island.s01"] as Dictionary)["best_stars"] = 2.5],
 		["created_at", func(x: Dictionary) -> void: x["created_at"] = 1795833600.5],
-		["stats.runs_total", func(x: Dictionary) -> void: (x["stats"] as Dictionary)["runs_total"] = 0.5],
 	]
 	for c: Array in cases:
 		var bad: Dictionary = raw.duplicate(true)
@@ -369,6 +368,15 @@ func test_integers_from_json_floats() -> void:
 		var r := SaveData.from_dict(bad)
 		assert_bool(r.ok).override_failure_message("1.5-like value accepted at " + String(c[0])).is_false()
 		assert_str(_issue_codes(r).get(c[0], "")).is_equal("bad_type")
+	# (P6-F2 BUG-0085) stats.<키>는 선택 키 — 소수는 정수로 받지 않는다: 그 키만 버리고 경고(저장 나머지는 받음)
+	var bad_stat: Dictionary = raw.duplicate(true)
+	(bad_stat["stats"] as Dictionary)["runs_total"] = 0.5
+	var rs := SaveData.from_dict(bad_stat)
+	assert_bool(rs.ok).override_failure_message(str(rs.to_dict())).is_true()
+	assert_bool((rs.value as SaveData).stats.has("runs_total")).override_failure_message("0.5 accepted at stats.runs_total").is_false()
+	assert_int(rs.warnings.size()).is_equal(1)
+	assert_str(String(rs.warnings[0].code)).is_equal(String(SaveData.OPTIONAL_REPAIRED))
+	assert_str(String(rs.warnings[0].args.get("field", ""))).is_equal("stats.runs_total")
 	# 설정: 정수 필드에 소수 → 그 필드만 기본값(관대한 읽기) + 경고
 	var sj := JSON.new()
 	assert_int(sj.parse(SETTINGS_EXAMPLE)).is_equal(OK)
@@ -378,3 +386,76 @@ func test_integers_from_json_floats() -> void:
 	assert_bool(sr.ok).is_true()
 	assert_int((sr.value as SettingsData).get_value("display", "max_fps")).is_equal(60)
 	assert_int(sr.warnings.size()).is_equal(1)
+
+
+## (P6-F2 — BUG-0085 · RA-06) 선택 키 하나가 틀려도 저장 전체를 버리지 않는다 — 그 키만 버리거나 고쳐 읽고 경고(save_optional_repaired) 하나씩.
+## 검토 재현표의 꼴 그대로(바람방울 중복·문자열 아님·null · stats 목록 자리에 글 · play_time_sec −1·12.5·1e19·2^53−10) + 같은 꼴의 옛 선택 키.
+## 옛 필수 규칙(장착 미보유 · 코인 음수)은 그대로 save_invalid(SD-T06) — 여기서도 한 번 더 확인.
+## @test-id BUG-0085
+func test_broken_optional_key_drops_only_that_key() -> void:
+	var w: String = "progress.worlds.adventure_island"
+	var st: String = "progress.stages.adventure_island.s01"
+	# [망가뜨리기, 경고 field, 읽은 뒤 확인(SaveData → bool)]
+	var cases: Array = [
+		[func(d: Dictionary) -> void: _world(d)["hub_collectibles"] = ["adventure_island.bell_01", "adventure_island.bell_01"],
+			w + ".hub_collectibles", func(s: SaveData) -> bool: return s.worlds["adventure_island"]["hub_collectibles"] == ["adventure_island.bell_01"]],
+		[func(d: Dictionary) -> void: _world(d)["hub_collectibles"] = ["adventure_island.bell_02", 7, null],
+			w + ".hub_collectibles", func(s: SaveData) -> bool: return s.worlds["adventure_island"]["hub_collectibles"] == ["adventure_island.bell_02"]],
+		[func(d: Dictionary) -> void: _world(d)["hub_collectibles"] = null,
+			w + ".hub_collectibles", func(s: SaveData) -> bool: return not (s.worlds["adventure_island"] as Dictionary).has("hub_collectibles")],
+		[func(d: Dictionary) -> void: _world(d)["hub_collectibles_bonus"] = "yes",
+			w + ".hub_collectibles_bonus", func(s: SaveData) -> bool: return not (s.worlds["adventure_island"] as Dictionary).has("hub_collectibles_bonus")],
+		[func(d: Dictionary) -> void: _world(d)["module_version_seen"] = "one",
+			w + ".module_version_seen", func(s: SaveData) -> bool: return not (s.worlds["adventure_island"] as Dictionary).has("module_version_seen")],
+		[func(d: Dictionary) -> void: _stage(d)["process_stamps"] = ["used_hint", "magic", "used_hint"],
+			st + ".process_stamps", func(s: SaveData) -> bool: return s.stages["adventure_island.s01"]["process_stamps"] == ["used_hint"]],
+		[func(d: Dictionary) -> void: _stage(d)["coins_collected"] = "coin_1",
+			st + ".coins_collected", func(s: SaveData) -> bool: return not (s.stages["adventure_island.s01"] as Dictionary).has("coins_collected")],
+		[func(d: Dictionary) -> void: (d["stats"] as Dictionary)["blocks_succeeded_with"] = "move_forward",
+			"stats.blocks_succeeded_with", func(s: SaveData) -> bool: return not s.stats.has("blocks_succeeded_with")],
+		[func(d: Dictionary) -> void: (d["stats"] as Dictionary)["play_time_sec"] = -1,
+			"stats.play_time_sec", func(s: SaveData) -> bool: return not s.stats.has("play_time_sec")],
+		[func(d: Dictionary) -> void: (d["stats"] as Dictionary)["play_time_sec"] = 12.5,
+			"stats.play_time_sec", func(s: SaveData) -> bool: return not s.stats.has("play_time_sec")],
+		[func(d: Dictionary) -> void: (d["stats"] as Dictionary)["play_time_sec"] = 1e19,
+			"stats.play_time_sec", func(s: SaveData) -> bool: return s.stats["play_time_sec"] == SaveData.INT_MAX],
+		[func(d: Dictionary) -> void: (d["stats"] as Dictionary)["play_time_sec"] = 9007199254740982,
+			"stats.play_time_sec", func(s: SaveData) -> bool: return s.stats["play_time_sec"] == SaveData.INT_MAX],
+		[func(d: Dictionary) -> void: (d["stats"] as Dictionary)["hub_collectibles_total"] = {"n": 3},
+			"stats.hub_collectibles_total", func(s: SaveData) -> bool: return not s.stats.has("hub_collectibles_total")],
+	]
+	for c: Array in cases:
+		var raw := _read_json(EXAMPLE_PATH)
+		(c[0] as Callable).call(raw)
+		var r := SaveData.from_dict(raw)
+		var field: String = c[1]
+		assert_bool(r.ok).override_failure_message("whole save rejected for a broken optional key %s: %s" % [field, str(r.to_dict())]).is_true()
+		if not r.ok:
+			continue
+		var s: SaveData = r.value
+		assert_int(r.warnings.size()).override_failure_message(field + " " + str(r.to_dict())).is_equal(1)
+		assert_str(String(r.warnings[0].code)).is_equal(String(SaveData.OPTIONAL_REPAIRED))
+		assert_str(String(r.warnings[0].args.get("field", ""))).is_equal(field)
+		assert_bool((c[2] as Callable).call(s)).override_failure_message("repaired value wrong at " + field).is_true()
+		# 나머지는 그대로 — 지갑 · 스테이지 · 다른 통계 · 업적
+		assert_int(s.coins).is_equal(120)
+		assert_int(int(s.stages["adventure_island.s01"]["best_stars"])).is_equal(3)
+		assert_int(int(s.stats["runs_total"])).is_equal(12)
+		# 고쳐 읽은 꼴은 다시 검사해도 깨끗하다(쓰기 전 검증이 막지 않음) · 다시 읽어도 경고 없음
+		assert_array(s.validate()).is_empty()
+		assert_int(SaveData.from_dict(s.to_dict()).warnings.size()).override_failure_message(field).is_equal(0)
+	# 옛 필수 규칙은 그대로 오류 — 선택 키 관대함이 넓어지지 않았다
+	var bad_coins := _read_json(EXAMPLE_PATH)
+	(bad_coins["wallet"] as Dictionary)["coins"] = -1
+	assert_str(String(SaveData.from_dict(bad_coins).error.code)).is_equal("save_invalid")
+	var bad_equip := _read_json(EXAMPLE_PATH)
+	((bad_equip["character"] as Dictionary)["equipped"] as Dictionary)["outfit"] = "adventure_island.cos_vest"
+	assert_str(String(SaveData.from_dict(bad_equip).error.code)).is_equal("save_invalid")
+
+
+static func _world(d: Dictionary) -> Dictionary:
+	return ((d["progress"] as Dictionary)["worlds"] as Dictionary)["adventure_island"]
+
+
+static func _stage(d: Dictionary) -> Dictionary:
+	return ((d["progress"] as Dictionary)["stages"] as Dictionary)["adventure_island.s01"]
