@@ -1,10 +1,10 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.9, Phase 5 단계 6 Core PATCH 0.2.2 — 칩 삽입 대상의 수명)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.10, Phase 6 단계 1.5 — 정본 동기화)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 핵심 차별화 기능인 **코딩 엔진**(원문 §4.1-B: BlockRegistry · BlockDefinition · BlockEditor · ProgramModel · ProgramValidator · ProgramInterpreter · ExecutionController · ExecutionDebugger · CommandDispatcher)과 그 결과를 정하는 **BoardSimulation 의미 규칙**을 Phase 3 구현자가 그대로 코딩할 수 있는 수준으로 확정한다 |
 | 범위 | 블록 30종의 속성 값(원문 §5.2 10종), 레지스트리·팔레트 규칙, 편집 연산 모델(논리 — 시각 디자인은 `UI_UX_SPEC.md`), 검증 규칙, 스택 VM, 실행 제어 상태 기계, 안전 한도, 명령·감지·메커닉 의미, 디버거, 실패 설명 카탈로그, 즉시 실행(v0.4 — D-055 채택), 평가 입력값 산출, 단위 테스트 목록. **스키마(필드·타입)는 다시 정의하지 않고 `DATA_MODEL.md` 절 번호로 인용**한다. 별점 기준 수치·스테이지 내용은 `GAME_DESIGN.md`, 블록 색·모양 그림은 `UI_UX_SPEC.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 전체 테스트 계획은 `TEST_PLAN.md` 소관 |
-| 작성 | B1 코딩 엔진 설계자 · 2026-11-28 · 상태 **Proposed** (Phase 0 승인 시 Accepted) · v0.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C: 즉시 실행 채택 반영·ScriptedWorld 목표·HeadlessRunner 생성자) · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 계약 C6-1~C6-7 · R-α 정본 어긋남 · 단계 2~4 작업자 요청 — §14.6) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 디버거 선택 인수 · M1 고친 뒤 실측 · BENCH-07 방법 v2) · v0.4.7 Phase 5 단계 1.5(Queen D-099 — 10.3절 실패 원인 변형 두 행, 구현 P5-I0) · v0.4.8 Core PATCH 0.2.1(Queen D-101 — 3.3절 숫자 칩을 고른 뒤 탭 = 그 입력 자리, 입력 경로만 · 편집 연산 그대로, 구현 P5-F1) |
+| 작성 | B1 코딩 엔진 설계자 · 2026-11-28 · 상태 **Proposed** (Phase 0 승인 시 Accepted) · v0.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C: 즉시 실행 채택 반영·ScriptedWorld 목표·HeadlessRunner 생성자) · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 계약 C6-1~C6-7 · R-α 정본 어긋남 · 단계 2~4 작업자 요청 — §14.6) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 디버거 선택 인수 · M1 고친 뒤 실측 · BENCH-07 방법 v2) · v0.4.7 Phase 5 단계 1.5(Queen D-099 — 10.3절 실패 원인 변형 두 행, 구현 P5-I0) · v0.4.8 Core PATCH 0.2.1(Queen D-101 — 3.3절 숫자 칩을 고른 뒤 탭 = 그 입력 자리, 입력 경로만 · 편집 연산 그대로, 구현 P5-F1) · v0.4.10 Phase 6 단계 1.5 정본 동기화(P6-ID(Queen 배정), 2026-12-13 — Queen D-114 Q-ED-1 · D-115 Q-CS-2: 컨트롤러 `replay` = 다시 보여 주기, 6.10절·6.11절·11.3절 끝, 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`) |
 | 산출물 | 이 문서 · `docs/coding-system/blocks.catalog.json`(= Phase 3 `core/data/blocks/blocks.json` 초안, §1.6) · `docs/coding-system/prototype/`(Phase 0 시제품 VM, §5.12) · ADR-0012·0013·0014 |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038, 용어집, §4 블록 목록, §5 메커닉 목록), `docs/_shared/ORIGINAL_SPEC.md` §2.3·§4.1-B·§5.1·§5.2·§5.3·§8·§14, `docs/architecture/DATA_MODEL.md` v0.3(§1·§4·§5·§6 — 특히 §6.2 CycleSpec·§6.3 TP-1~TP-8·§6.4, §7.5~7.11·§10 — **스키마 정본**), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§4.5·§5.2·§5.3·§5.6·§5.11·§6.3·§6.4·§6.6 — **API 정본**), `docs/_shared/INTEGRATION_LOG_DM_AR.md`(이 문서 제안의 처리 결과 §1.1), ADR-0004(시뮬레이션 우선), ADR-0005(AST·VM), ADR-0002(GdUnit4), `docs/PRD.md` |
 | 관련 REQ ID (PRD §0.2) | BLOCK-001~041·901~904(블록·레지스트리·편집·`repeat_forever`), EXEC-001~022·901~906(모델·검증·실행·디버깅·한도·안전·전역 틱·경고/실패 구분·구름 발판), PLAY-002·011·012(블록 실행으로만 클리어·조립·실행), CHAR-002·004·005·006·008(명령 ↔ 애니메이션 상태 대응), PROG-012~020(평가 입력·목표 판정·힌트 연결), UI-004(코딩 편집기 논리 모델)·UI-904(문구 톤), ARCH-025·026·902(3계층 분리·블록 UI 독립·좌표), BRAND-017(참고 서비스와 다른 점), TEST-001~004(단위 테스트), TEST-008(연동), PROC-008(이 산출물)·PROC-131~136(P3 게이트) — 절마다 머리에 다시 적고, 전부는 **부록 A REQ 추적표** |
@@ -1185,6 +1185,7 @@ func stop() -> void: ...
 func reset() -> void: ...
 func restart() -> void: ...
 func instant_run(program: ProgramModel) -> Array[ValidationIssue]: ...     # v0.4(C-3) 즉시 실행 §11 — 전이 §6.2
+func replay(program: ProgramModel) -> Array[ValidationIssue]: ...          # v0.4.10(P6 — 다시 보여 주기, AR v0.9.18 §5.11과 같음) — 11.3절 끝
 func close() -> void: ...                                                  # AMP-7
 func tick(delta: float) -> void: ...
 func get_generation() -> int: ...
@@ -1204,7 +1205,7 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 ```
 
 - `RunReport.started_by = restart`는 `restart()`가 세션 안에 기억해 두는 내부 값이다(공개 옵션 아님 — v0.1의 `RunOptions.started_by_override`는 AR v0.3 계약에 맞춰 뺐다).
-- `run_started(generation, started_by)`는 실행이 시작될 때마다 1회(Run·Step 시작·Restart). Stop으로 끝난 실행도 세므로 `stats.runs_total`의 출처다(§12.3). EventManager 이벤트가 아니다(ADR-0009 개정).
+- `run_started(generation, started_by)`는 실행이 시작될 때마다 1회(Run·Step 시작·Restart — 즉시 실행·다시 보여 주기는 내지 않는다, 11.3절). Stop으로 끝난 실행도 세므로 `stats.runs_total`의 출처다(§12.3). EventManager 이벤트가 아니다(ADR-0009 개정).
 
 ### 6.11 RunReport 작성 (DM §10.8 필드 그대로)
 
@@ -1222,7 +1223,7 @@ var goal_evaluate: StringName = &"on_program_end"   # 스테이지 goals.evaluat
 | `final_snapshot` | 끝 시점 `world.snapshot()` |
 | `duration_ms` | 실제 경과(일시정지 제외). 한도 판정은 별도의 1배속 환산 값(§7.3). 보고서는 **ENDING 진입 때** 만들므로(EC-END1) 결과 연출 시간은 들어가지 않는다 |
 | `mode` | `run`만 · `step`만 · 둘 다 `mixed` |
-| `started_by` | `run` · `step` · `restart` · `instant`(v0.4 — 즉시 실행 §11, DATA_MODEL v0.7.4 §10.8) |
+| `started_by` | `run` · `step` · `restart` · `instant`(v0.4 — 즉시 실행 §11, DATA_MODEL v0.7.4 §10.8) · `replay`(v0.4.10 — 다시 보여 주기 11.3절 끝, DATA_MODEL v0.7.16 §10.8) |
 | `exploration` | 즉시 실행 보고서면 `true`(그 밖 `false`) — StageManager는 평가·시도 횟수·`runs_total`에 쓰지 않는다(IX-4, ARCHITECTURE ST-2) |
 
 ### 6.12 HeadlessRunner — 화면 없이 끝까지 실행 (application, 제품 코드)
@@ -1781,6 +1782,8 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | IX-R5 | 실행 세대·편집 잠금·취소·한도는 보통 실행과 같다(같은 코드) |
 | IX-R6 | (v0.4.1 — Queen D-057 Q-1) 즉시 실행이 **종료 실패**(낙하·한도·시간 등)로 끝나면 보통 실패와 같은 길: ENDING → FAILED, ENDING 진입 때 EC-END1대로 `run_concluded(report)`가 나가고(`report.exploration = true`) StageManager가 ARCHITECTURE ST-2로 평가하지 않는다. EC-END1에 예외를 두지 않는다. 실패 없이 끝나면 EXPLORED(§6.2 내부 사건 "즉시 실행의 끝" — `run_concluded` 없음) |
 
+**다시 보여 주기**(v0.4.10 — P6-ED CR-ED-5, Queen D-114 Q-ED-1 · D-115 Q-CS-2, UI_UX_SPEC 6.12절 · U-UX-16 해소): 보상 화면 「🎬 다시 보여 주기」가 같은 프로그램을 **처음 자리에서** 평가 없이 다시 보여 준다. 진입점 `replay(program) -> Array[ValidationIssue]`(6.10절 — 새 옵션 `RunOptions.replay` 대신 메서드). 즉시 실행과 **같은 점**: 탐색 실행(`exploration = true`) — `run_started`를 내지 않아 `stats.runs_total`·시도를 세지 않고, 목표를 다 이루면 EXPLORED + `exploration_goals_reached(g)` + `run_finished`(`run_concluded`·평가·보상 없음 — IX-4), 종료 실패면 IX-R6과 같은 길(ENDING → FAILED, `run_concluded`의 보고서가 `exploration = true`라 평가하지 않음). **다른 점**: ① 받는 상태 = IDLE·STOPPED·EXPLORED·SUCCEEDED·FAILED(CLOSED·실행 중·연출 중 = 무시 + 로그, 빈 목록 · 프로그램이나 보드가 없으면 무시) ② 검증 = 보통 실행과 같음(`max_blocks` 포함) — 오류면 실행하지 않고 그 목록을 돌려준다 ③ 언제나 먼저 `reset()`(세대 +1 · 처음 보드)한 뒤 실행 — 끝난 자리에서 이어 가지 않는다 ④ `started_by = replay`. 6.2절 전이 표에 열을 더하지 않는다 — 위 ①~③이 그 열이다(시험 = P6-ED 1a·1b 시험).
+
 ### 11.4 선택 확장 "기록하기"(v0.4 — D-055 채택)
 
 즉시 실행한 블록을 차례로 프로그램 커서 위치에 넣어 주는 토글 — 리모컨으로 길을 찾은 뒤 그대로 프로그램이 된다(방식 B → 방식 A 다리). 편집 연산은 보통 `InsertNode`(§3.2)라 되돌리기(undo)로 취소할 수 있다. 기록 중 ▶는 먼저 넣고 **넣은 노드**(새 node_id)로 IX-1 프로그램을 만들어 실행한다 — 넣은 블록이 강조된다(v0.4.5 — R-α A6: 별도 임시 블록으로 실행하면 넣은 블록이 강조되지 않았다).
@@ -2256,6 +2259,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-12-12 | 0.4.7 | **Queen D-099 — Phase 5 단계 1.5 실패 원인 변형**(구현·근거 P5-I0 `docs/phase-reports/PHASE5_NOTES_I0.md` 15번·9번, N-I0-03~05 · UI_UX_SPEC 6.8절과 같은 문장): 10.3절 두 행 — `fell_water`·`fell_void` 변형 `.bridge_folded`(이번 실행에서 스위치가 접은 다리 — CR-C3-6) · `goals_not_met` 변형 `.entity_state.keep`("그대로 둬" 목표를 바꿔 버림 — CR-C4-8). 실패 코드·개수 불변(변형 키만), 시뮬레이션 결정성 불변(시작 상태 = 불변 필드) | Queen |
 | 2026-12-12 | 0.4.8 | **Queen D-101 — Core PATCH 0.2.1 숫자 칩 = 탭 삽입 대상**(구현·근거 P5-F1 `docs/phase-reports/PHASE5_NOTES_F1.md` CD-2): 3.3절 표 한 줄(숫자 칩을 고른 뒤 식 블록 탭 = 같은 `InsertNode`, 자리 = 그 칩 자리) · ED-CUR1에 칩 자리. 편집 연산·EditOp 14종·검증 규칙 불변(입력 경로만) | P5-F1 |
 | 2026-12-12 | 0.4.9 | **Queen D-103 ③ — Core PATCH 0.2.2 칩 삽입 대상의 수명**(구현·근거 P5-F2 `docs/phase-reports/PHASE5_NOTES_F2.md` 3번 · R-α RA-03 · R-β RB-07): ED-CUR1 — 칩 자리 커서는 칩이 골라진 동안만, 식 블록 없이 닫으면 열기 전 자리로 · 문장 탭 = 그 자리에. 편집 연산·EditOp 14종·검증 규칙·`tap_target` 불변(편집기 입력 경로만) | P5-F2 |
+| 2026-12-13 | 0.4.10 | **Phase 6 단계 1.5 정본 동기화**(Queen D-114 Q-ED-1 · D-115 Q-CS-2 — `docs/phase-reports/PHASE6_STEP15_BRIEF.md` 5절 1, 반영 P6-ID(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`, 구현 P6-ED CR-ED-5): 6.10절 `replay(program)` 한 줄(ARCHITECTURE v0.9.18 §5.11과 같은 시그니처) · `run_started` 줄에 "즉시 실행·다시 보여 주기는 내지 않는다" · 6.11절 `started_by` += `replay` · 11.3절 끝 "다시 보여 주기" 문단(받는 상태 · 보통 검증 · reset 먼저 · 평가·보상·통계 없음). 블록·검증 규칙·편집 연산·시험 ID 불변 | P6-ID |
 
 ## 부록 A. REQ 추적표 (QD-5)
 
