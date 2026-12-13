@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## 설정 P4 전체(WF-11 §1) **화면 기능 시험(계획 ID 없음 — PHASE4_PLAN 부록 C E-8)**: 탭 6(소리·화면·언어·보기 편하게·게임·정보 — 보호자 = P6) ·
 ## 「기본값으로」 = 탭별(그 탭 값만, 확인 대화 상자) · **언어를 바꾸면 5초 되돌리기 토스트**(누르면 원래 언어) · 화면 탭 선택이 즉시 적용
-## (PlatformPort.apply_display · UI 크기 자동/수동) · 쓰는 곳이 없는 설정은 보이지 않는다(N-U04).
+## (PlatformPort.apply_display · UI 크기 자동/수동) · 쓰는 곳이 없는 설정은 보이지 않는다(N-U04 — P6-AX가 고대비·색 무늬·읽어 주기·자동 음소거를 뒤집음).
 ## **실물**: 제품 설정 화면·UIManager(토스트 큐·확인 대화 상자)·SettingsService·LocalizationManager(실제 Core 카탈로그).
 ## **대역**: TestServices 기본(test_menu_p4.gd Rig — FakePlatform이 apply_display 호출을 기록, InMemorySaveStorage).
 
@@ -129,8 +129,29 @@ func test_accessibility_and_gameplay_choices_store_values() -> void:
 	assert_bool(bool(_value("gameplay", "auto_pause_on_focus_loss"))).is_false()
 
 
+## (P6-AX — 조사 C-3 "없음 단언" 뒤집기) 고대비·색 무늬·읽어 주기·자동 음소거는 P6 단계 1a에 쓰는 곳이 생겨 보인다(→ 아래 test_p6_…).
+## 클릭으로 집기·지나온 길·카메라 돌리기·쉬는 시간 알림은 그대로 숨김(지시 §3.4).
 func test_settings_without_a_consumer_are_not_shown() -> void:
 	var screen: Control = _open()
-	for key: String in ["high_contrast", "color_patterns", "sticky_drag", "read_aloud", "mute_when_unfocused", "show_trail",
-			"allow_camera_rotate", "break_reminder_min"]:
+	for key: String in ["sticky_drag", "show_trail", "allow_camera_rotate", "break_reminder_min"]:
 		assert_object(screen.find_child("Row_" + key, true, false)).override_failure_message("%s row shown" % key).is_null()
+
+
+## (P6-AX) 새 스위치 4개: 소리 탭 자동 음소거 · 보기 편하게 탭 고대비·색 무늬 = 보임, 읽어 주기 = 음성 포트가 없으면(TestServices 기본 —
+## AppServices.speech = null) 줄·설명 모두 숨김(SP-1). 누르면 값이 저장되고 고대비는 테마가 바뀐다(UIManager).
+func test_p6_accessibility_switches_are_shown() -> void:
+	var screen: Control = _open()
+	for key: String in ["high_contrast", "color_patterns", "mute_when_unfocused"]:
+		var row: Control = screen.find_child("Row_" + key, true, false) as Control
+		assert_object(row).override_failure_message("%s row missing" % key).is_not_null()
+	var read_row: Control = screen.find_child("Row_read_aloud", true, false) as Control
+	assert_object(read_row).is_not_null()
+	assert_bool(read_row.visible).override_failure_message("read_aloud shown without a speech port").is_false()
+	assert_bool(bool(screen.call(&"is_read_aloud_available"))).is_false()
+	screen.call(&"press_choice", "audio", "mute_when_unfocused", "false")
+	assert_bool(bool(_value("audio", "mute_when_unfocused"))).is_false()
+	screen.call(&"press_choice", "accessibility", "color_patterns", "true")
+	assert_bool(bool(_value("accessibility", "color_patterns"))).is_true()
+	screen.call(&"press_choice", "accessibility", "high_contrast", "true")
+	assert_bool(bool(_value("accessibility", "high_contrast"))).is_true()
+	assert_bool((_rig["ui"] as UIManager).is_high_contrast()).is_true()

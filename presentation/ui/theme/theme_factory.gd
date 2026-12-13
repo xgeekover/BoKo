@@ -3,8 +3,8 @@ extends RefCounted
 ## BoKo Theme을 코드로 굽는다(UI_UX_SPEC §7.8 — 화면은 색·크기를 직접 쓰지 않고 타입 변형만 고른다). UIManager가 UIRoot·OverlayRoot
 ## 최상위 Control에 건다. 옵션(ThemeOptions): 글자 크기 large ×1.2(P3-V — UX-A03 글자 크기 축) · **고대비**(P6-AX — §7.1 고대비 토큰 값).
 ## **고대비(2D만 — Q-PB-11)**: 글자 모두 검정 · 패널 흰색(크림 없음) · 모든 컨트롤(단추·칩·카드·모달·토스트·말풍선)에 3 px 검정 테두리 · 포커스 링 바깥
-##   4 px 검정 · 비활성 = #E6E6E6 + 검정 글자(🔒은 화면 몫) · 실패 카드 = 흰 바탕 + #B34700 윤곽선 · 경고·힌트·배너 = 그 색 채움(노랑·별빛·초록 —
-##   §7.1 "그 색 + 3 px 검정 테두리") + 검정 글자. **배치 불변**: 안쪽 여백(content_margin)은 보통과 같은 값을 명시하므로 테두리가 굵어져도 크기가
+##   4 px 검정 · 비활성 = #E6E6E6 + 검정 글자(🔒은 화면 몫) · 실패 카드 = #FFA24C 채움 + #B34700 윤곽선(§7.1 oops.orange 줄) · 경고·힌트·배너 =
+##   그 색 채움(노랑·별빛·초록 — §7.1 "그 색 + 3 px 검정 테두리") + 검정 글자. **배치 불변**: 안쪽 여백(content_margin)은 보통과 같은 값을 명시하므로 테두리가 굵어져도 크기가
 ##   그대로다(Compact·xx·큰 글자 넘침이 고대비 때문에 새로 생기지 않게 — E-5). 3D 장면·안개는 이 테마가 닿지 않는다(UIManager는 2D 호스트에만 건다).
 ## **색 묶음 `BokoPalette`**(UiTokens.PALETTE_TYPE): §7.1 토큰 이름(`.`→`_`) → 이 선택의 색 + 상수 `high_contrast`(0·1)·`border_px`·`focus_px`.
 ##   직접 그리는 화면(블록·오버레이·NPC 얼굴…)은 UiTokens 상수 대신 `get_theme_color(&"ink", UiTokens.PALETTE_TYPE)`로 읽으면 고대비를 따라간다.
@@ -89,7 +89,7 @@ static func build(options: ThemeOptions = null) -> Theme:
 	_button_styles(t, "ChipButton", p[&"program_bg"] as Color, body_bold, o, UiTokens.GAP_S + 4)
 	for bar: String in ["RunButton", "ControlBarButton", "IconButton", "ChipButton"]:
 		t.set_constant("h_separation", bar, UiTokens.GAP_S)          # 아이콘 ↔ 글자
-	# --- 패널(고대비: 흰 바탕 + 3 px 검정 — 실패 = #B34700 윤곽선 · 경고·힌트·배너 = 그 색 채움 + 3 px 검정)
+	# --- 패널(고대비: 흰 바탕 + 3 px 검정 — 실패 = #FFA24C 채움 + #B34700 윤곽선 · 경고·힌트·배너 = 그 색 채움 + 3 px 검정)
 	t.set_stylebox("panel", "PanelContainer", _box(paper, UiTokens.RADIUS_L, Color(0, 0, 0, 0), 0))
 	t.set_type_variation("CardPanel", "PanelContainer")
 	t.set_stylebox("panel", "CardPanel", _panel(paper, hc))
@@ -106,7 +106,7 @@ static func build(options: ThemeOptions = null) -> Theme:
 	t.set_type_variation("BannerPanel", "PanelContainer")       # 성공·둘러보기 배너 — 초록 테두리(§6.11)
 	if hc:
 		t.set_stylebox("panel", "BubblePanel", _framed(paper, ink, UiTokens.HC_BORDER, UiTokens.GAP_M))
-		t.set_stylebox("panel", "FailurePanel", _framed(paper, UiTokens.HC_OOPS_LINE, 4, UiTokens.GAP_M))
+		t.set_stylebox("panel", "FailurePanel", _framed(UiTokens.HC_OOPS_ORANGE, UiTokens.HC_OOPS_LINE, 4, UiTokens.GAP_M))
 		t.set_stylebox("panel", "WarningPanel", _framed(UiTokens.HC_WARN_YELLOW, ink, UiTokens.HC_BORDER, UiTokens.GAP_S))
 		t.set_stylebox("panel", "HintPanel", _framed(UiTokens.HC_GLOW_STAR, ink, UiTokens.HC_BORDER, UiTokens.GAP_M))
 		t.set_stylebox("panel", "BannerPanel", _framed(UiTokens.HC_GO_GREEN, ink, UiTokens.HC_BORDER, UiTokens.GAP_L))
