@@ -1,0 +1,12 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Break reminder card `break_reminder` (WF-14 §5 · SAFE-803) — P6-PC.",
+  "messages": {
+    "core.dialog.break_reminder.title": "Time for a break?",
+    "core.dialog.break_reminder.body": "Close your eyes and count to five!",
+    "core.dialog.break_reminder.continue": "Keep going"
+  }
+}
