@@ -29,6 +29,7 @@
     "core.ui.banner.reward_try_blocks": "블록을 {n}개 줄이면 별 셋! 도전해 볼래?",
     "core.ui.banner.reward_try_steps": "걸음을 {n}번 줄이면 별 셋! 도전해 볼래?",
     "core.ui.banner.reward_new_world": "새 섬이 열렸어!",
-    "core.ui.banner.reward_world_story": "섬에 이야기가 기다려!"
+    "core.ui.banner.reward_world_story": "섬에 이야기가 기다려!",
+    "core.ui.reward.replay": "보여 주기"
   }
 }

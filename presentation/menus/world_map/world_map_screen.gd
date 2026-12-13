@@ -3,7 +3,7 @@ extends Control
 ## 월드 선택(월드맵) `world_map`(UI_UX_SPEC §2.1 #2 · WF-03 · Queen D-074 Q-P4-8) — P4-U 단계 3.
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {}(§5.14.3 WORLD_MAP 행).
 ## 데이터 = WorldMapModel.build(services)(WorldManager.list_world_cards + 레지스트리 + 진행 읽기). **등록된 월드만** 섬 이름표가 된다.
-## 구성(WF-03): 위 막대(← 뒤로 · 제목 · ⭐ 별 합 · 🪙 코인 · ⚙ 설정 — 👕 보코·📖 배움 노트는 P6 화면이라 없음) · 가운데 섬 이름표 줄(섬마다 버튼 —
+## 구성(WF-03): 위 막대(← 뒤로 · 제목 · ⭐ 별 합 · 🪙 코인 · 👕 보코 · ⚙ 설정 — 📖 배움 노트는 P6 다른 일꾼 몫이라 아직 없음) · 가운데 섬 이름표 줄(섬마다 버튼 —
 ##   이름·⭐ n/m·상태 표식, 한 쪽 최대 6개 — 넘으면 ◀▶) · 아래 선택한 섬 카드(이름·태그라인·별·진행 · 상태 줄 · [🎬 이야기 보기] [📋 스테이지]
 ##   [들어가기 ▶](주 행동)).
 ## 카드 상태: 열림 · 잠김(남은 조건 최대 2줄 — WorldMapModel.unlock_line, 들어가기 비활성) · 완료(✓) · 쉬는 중(core.module.resting.* — SV-2,
@@ -14,6 +14,11 @@ extends Control
 ##   T12 back_to_main_menu, 아니면(다른 화면 위 push) UIManager가 pop.
 ##   **(P5-E1 — UI_UX_SPEC §2.4 다시 보기 · WF-03)** 🎬 = 처음 이야기(위 조건) · 마지막 이야기(완료 기록 ∧ completion.cutscene — `replay_world_complete`,
 ##   T6c). 둘 다 볼 수 있으면 🎬 바로 위 작은 고르기 칸 「처음 이야기」·「끝 이야기」(↑↓·Enter, Esc·칸 밖 누름 = 닫기), 하나면 바로 그것.
+## **(P6-CS — 단계 1b)** 👕 「보코」 = UIManager.push(character_status, {tab: wardrobe})(WF-03 위 막대 · WF-12 — 꾸미기 탭으로 바로). 덮였다 다시
+##   보이면(보코 상태에서 돌아옴) 별·코인 숫자를 다시 읽는다(산 만큼 줄어든 코인). "새 섬이 열렸어!" 줄이 처음 보일 때 `core.sfx.unlock_world` 한 번
+##   (CR-SN-1 — 짝 그림 = 그 줄과 ⭐ 아이콘, 화면마다 한 번 · AudioManager를 모르므로 UIManager.request_sfx).
+##   위 막대가 화면 폭을 넘으면(Compact 1280 × 큰 글자 · 긴 번역 — 의사 로캘 xx) 👕 → ⚙ → ← 순서로 글을 숨겨 아이콘만(툴팁 = 그 글), 그래도 넘치면 제목을
+##   숨긴다(_fit_top_bar — 프로그램 영역 🔒 칩 Compact 아이콘만 선례). ko·en 보통 글자 Compact에서는 다 글과 함께 보인다.
 ## 3D(WorldMap3D — ContentRoot, 같은 폴더)와는 그룹으로 만난다: 쪽(page)이 바뀌면 show_islands, 선택이 바뀌면 select, 섬 클릭(island_pressed) = 선택.
 ##   3D가 없어도(시험·다른 화면 위 push) 화면은 그대로 쓸 수 있다.
 ## 키보드(P4-FH RB-07 — WF-03 "←→ 섬 선택, Enter 들어가기, Tab으로 상단 버튼" · UI_UX_SPEC §8 Tab = 영역 단위): 이름표 줄은 **Tab 정지점 하나**
@@ -59,6 +64,9 @@ const STORY_CHOICES: Dictionary = {
 	&"complete": ["Complete", "core.ui.map.story_complete", &"replay_world_complete"],
 }
 const STORY_CHOICE_SIZE := Vector2(240.0, 64.0)
+const CHARACTER_SCREEN: StringName = &"character_status"          # (P6-CS) 👕 목적지
+const CHARACTER_TAB: StringName = &"wardrobe"
+const UNLOCK_WORLD_SFX: StringName = &"core.sfx.unlock_world"     # (P6-CS — CR-SN-1) 새 섬 줄의 짝 소리
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -76,6 +84,8 @@ var _prev: Button = null
 var _next: Button = null
 var _back: Button = null
 var _settings: Button = null
+var _character: Button = null              # (P6-CS) 👕 보코
+var _new_sfx: int = 0                      # (P6-CS) 새 섬 소리: 0 = 아직 · 1 = 낼 차례(UIManager를 받으면) · 2 = 냈음
 var _stars_label: Label = null
 var _coins_label: Label = null
 var _card: PanelContainer = null
@@ -121,6 +131,9 @@ func bind_ui(ui: UIManager) -> void:
 	_ui = ui
 	ui.layout_mode_changed.connect(_on_layout_mode_changed)
 	_on_layout_mode_changed(ui.get_layout_mode())
+	if _new_sfx == 1:
+		_announce_new_island()
+	visibility_changed.connect(_on_visibility_changed)
 
 
 func _ready() -> void:
@@ -128,6 +141,8 @@ func _ready() -> void:
 		return
 	_attach_map.call_deferred()
 	_apply_card_style()
+	resized.connect(_fit_top_bar)
+	_fit_top_bar()
 	var first: Button = _tags.get(_selected, null) as Button
 	if first != null:
 		first.grab_focus()
@@ -140,6 +155,7 @@ func _notification(what: int) -> void:
 		_apply_card_style.call_deferred()
 	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and _card != null and is_inside_tree():
 		_fit_names.call_deferred()
+		_fit_top_bar.call_deferred()
 
 
 func teardown() -> void:
@@ -254,6 +270,10 @@ func _build_top_bar() -> void:
 	var summary: Dictionary = _services.progression.get_profile_summary() if _services.progression != null else {}
 	_stars_label = _counter(bar, "star", int(summary.get("stars_total", 0)), "Stars")
 	_coins_label = _counter(bar, "coin", int(summary.get("coins", 0)), "Coins")
+	_character = _icon_button("core.ui.character.title", "cap", TOP_BUTTON_SIZE)
+	_character.name = "Character"
+	_character.pressed.connect(_on_character)
+	bar.add_child(_character)
 	_settings = _icon_button("core.ui.menu.settings", "gear", TOP_BUTTON_SIZE)
 	_settings.name = "Settings"
 	_settings.pressed.connect(_on_settings)
@@ -544,6 +564,9 @@ func _refresh_card() -> void:
 	_card_progress.set_key("core.ui.status.map_progress", {"done": e.stages_done, "total": e.stages_total})
 	if e.is_new:
 		_status_box.add_child(_status_line("star", "core.ui.banner.new_island", {}))
+		if _new_sfx == 0:
+			_new_sfx = 1
+			_announce_new_island()
 	match e.state:
 		&"locked":
 			var shown: int = 0
@@ -858,6 +881,59 @@ func _play_story(kind: StringName) -> void:
 	var method: StringName = StringName((STORY_CHOICES[kind] as Array)[2])
 	if _services.game.has_method(method):
 		_services.game.call(method, _selected)
+
+
+## (P6-CS) 위 막대 맞춤: 처음엔 다 글 + 아이콘, 막대 최소 폭이 화면 폭(양옆 여백 뺀)을 넘으면 👕 → ⚙ → ← 순서로 아이콘만(툴팁 = 글), 그래도 넘치면 제목 숨김
+func _fit_top_bar() -> void:
+	var bar: Control = get_node_or_null(^"TopBar") as Control
+	if bar == null or not is_inside_tree() or _character == null or _settings == null or _back == null:
+		return
+	var keys: Dictionary = {_character: "core.ui.character.title", _settings: "core.ui.menu.settings", _back: "core.ui.back"}
+	for b: Variant in keys.keys():
+		(b as Button).text = String(keys[b])
+		(b as Button).tooltip_text = ""
+	var title: Control = bar.get_node_or_null(^"Title") as Control
+	if title != null:
+		title.visible = true
+	var avail: float = size.x - 2.0 * float(UiTokens.GAP_XL)
+	if avail <= 0.0:
+		return
+	for b2: Button in [_character, _settings, _back]:
+		if bar.get_combined_minimum_size().x <= avail + 0.5:
+			return
+		b2.tooltip_text = b2.text
+		b2.text = ""
+	if bar.get_combined_minimum_size().x > avail + 0.5 and title != null:
+		title.visible = false
+
+
+## (P6-CS) 👕 보코 — 보코 상태 화면 꾸미기 탭(push — 돌아오면 이 화면 그대로)
+func _on_character() -> void:
+	if _ui != null:
+		_ui.push(CHARACTER_SCREEN, {"tab": CHARACTER_TAB})
+
+
+func get_character_button() -> Button:
+	return _character
+
+
+## (P6-CS — CR-SN-1) 새 섬 줄의 짝 소리(화면마다 한 번 — UIManager가 아직 없으면 bind_ui에서)
+func _announce_new_island() -> void:
+	if _ui == null or _new_sfx != 1:
+		return
+	_new_sfx = 2
+	_ui.request_sfx(UNLOCK_WORLD_SFX)
+
+
+## (P6-CS) 덮였다 다시 보이면 별·코인을 다시 읽는다(보코 상태에서 산 만큼 — 숫자 칩만)
+func _on_visibility_changed() -> void:
+	if not visible or _services == null or _services.progression == null:
+		return
+	var summary: Dictionary = _services.progression.get_profile_summary()
+	if _stars_label != null:
+		_stars_label.text = str(int(summary.get("stars_total", 0)))
+	if _coins_label != null:
+		_coins_label.text = str(int(summary.get("coins", 0)))
 
 
 func _on_settings() -> void:

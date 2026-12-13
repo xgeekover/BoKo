@@ -23,6 +23,16 @@ extends Control
 ## (P5-E1 — UI_UX_SPEC §2.4·§6.12) 월드를 처음 완료한 결과(GameManager 대기 값 GM-8)면 한 줄 더 WorldStory "🎬 섬에 이야기가 기다려!"
 ##   (`core.ui.banner.reward_world_story`). 단추·주 행동은 그대로 — 「다음으로」·「섬으로」 = 월드 완료 흐름, 「다시 하기」 = 흐름 미룸(GameManager).
 ## 움직임 줄이기(accessibility.reduce_motion — UX-R20) = 별·카운트업 없이 값 바로.
+## **(P6-CS — 단계 1b)** ① 꾸미기·배지 카드 = ProgressionService.get_cosmetic·get_achievement(Core 카탈로그 먼저, 없으면 모듈 — CR-T-2: Core 레벨 보상
+##   core.cos_acc_flag 같은 카탈로그 id도 그린다. 정의가 정말 없는 id만 undrawn_rewards) · 카드 아이콘 = 그 정의의 아이콘(없으면 반짝·배지 기본).
+##   ② **레벨 업 연출**(§6.12·§6.14 · WF-09): 제목 줄 끝 배너 "Level"(BannerPanel — ⬆ + "레벨 n!" + 새 칭호) — 별 다음 튀어 오름(움직임 줄이기 = 페이드) +
+##   `core.sfx.level_up` 한 번(짝 그림 = 배너). ③ 코인 카운트업이 시작될 때 `core.sfx.coin` 한 번(짝 그림 = 숫자 세기). 연출을 건너뛰어도 소리는 한 번씩
+##   (값이 바로 보이는 그림과 짝). 소리 = args audio(AudioManager — 퍼즐 화면이 넘김), 없으면 UIManager.request_sfx(CR-SN-1). 업적 소리는 내지 않는다
+##   (AudioManager가 events.achievement_unlocked로 — 배지 카드가 있는 업적은 UIManager가 토스트를 건너뛴다).
+##   ④ **🎬 다시 보여 주기**(CR-ED-6 · §6.12 "왼쪽 아래 작은 버튼 200×72" — U-UX-16): 아래 퍼즐 화면(UIManager.get_screen(coding_editor))에
+##   start_replay가 있을 때만 몸통 맨 아래 왼쪽에 「보여 주기」. 누르면 start_replay() — 받아들이면 모달 닫기 + dismiss_result(T9 — RESULT → PUZZLE,
+##   다시 하기·Esc와 같은 흐름 길)로 퍼즐 위에서 같은 프로그램을 처음부터 보여 준다(평가·보상 없음, 끝 = "해냈어!" 배너만 — 보상 화면을 다시 열지
+##   않는다). 거절(실행·연출 중 등)이면 모달 그대로 두고 단추를 흐리게(disabled). 단추 줄 actions·주 행동 규칙 밖(보조 — get_shown()["replay"]).
 
 const STAR_SEC: float = 0.4
 const COUNT_SEC: float = 0.6
@@ -37,6 +47,11 @@ const PRIMARY_W: float = 320.0
 const ICON_UI: String = "res://assets/ui/icons/ui/"
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
 const STAR_SFX: StringName = &"core.sfx.star"
+const LEVEL_UP_SFX: StringName = &"core.sfx.level_up"
+const COIN_SFX: StringName = &"core.sfx.coin"
+const EDITOR_SCREEN: StringName = &"coding_editor"
+const REPLAY_METHOD: StringName = &"start_replay"
+const REPLAY_SIZE := Vector2(200.0, 72.0)
 const TWO_STAR_PROBE: int = 40          # ★★ 기준 블록 수를 StarRater로 잴 때 par 위로 볼 칸 수
 ## 단추: 동작 → [노드 이름, 글 키, 아이콘]
 const BUTTONS: Dictionary = {
@@ -69,6 +84,10 @@ var _undrawn: PackedStringArray = PackedStringArray()
 var _modal_card: PanelContainer = null
 var _body: ScrollContainer = null
 var _built: bool = false
+var _level_banner: Control = null               # (P6-CS) 레벨 업 배너(오를 때만)
+var _level_announced: bool = false              # 레벨 업 소리·튀어 오름을 냈는가(한 번)
+var _coins_announced: bool = false              # 코인 소리를 냈는가(한 번)
+var _replay_button: Button = null               # (P6-CS — CR-ED-6) 🎬 보여 주기
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -144,6 +163,11 @@ func finish_animation() -> void:
 		_stars[i].modulate.a = 1.0
 	for c: Dictionary in _counters:
 		(c["label"] as LocText).set_key(String(c["key"]), {"n": int(c["value"])})
+	_announce_level(false)                   # (P6-CS) 소리 차례 = 연출과 같게(레벨 업 → 코인)
+	_announce_coins()
+	if _level_banner != null:
+		_level_banner.scale = Vector2.ONE
+		_level_banner.modulate.a = 1.0
 	_animating = false
 
 
@@ -228,6 +252,9 @@ func _build() -> void:
 	var tr_line: Control = _try_line()
 	if tr_line != null:
 		col.add_child(tr_line)
+	var replay: Control = _replay_row()
+	if replay != null:
+		col.add_child(replay)
 	box.add_child(_buttons_row())
 	add_child(UiBuild.centered(card))
 
@@ -456,22 +483,46 @@ func _cards_row() -> Control:
 	var badges: Array = []
 	if _grant != null:
 		for id: String in _grant.items:
-			var cd: CosmeticDefinition = _services.worlds.get_cosmetic(StringName(id)) if _services != null and _services.worlds != null else null
+			var cd: CosmeticDefinition = _cosmetic_def(StringName(id))
 			if cd == null:
 				_undrawn.append(id)
 				continue
 			items.append(id)
-			row.add_child(_name_card("Item_" + id.replace(".", "_"), ICON_EDITOR + "sparkle.svg", "core.ui.reward.item", cd.name_key))
+			row.add_child(_name_card("Item_" + id.replace(".", "_"), _def_icon(cd.icon, ICON_EDITOR + "sparkle.svg"), "core.ui.reward.item",
+					cd.name_key))
 		for id2: String in _grant.achievements:
-			var ad: AchievementDefinition = _services.worlds.get_achievement(StringName(id2)) if _services != null and _services.worlds != null else null
+			var ad: AchievementDefinition = _achievement_def(StringName(id2))
 			if ad == null:
 				_undrawn.append(id2)
 				continue
 			badges.append(id2)
-			row.add_child(_name_card("Badge_" + id2.replace(".", "_"), ICON_EDITOR + "badge.svg", "core.ui.reward.badge", ad.name_key))
+			row.add_child(_name_card("Badge_" + id2.replace(".", "_"), _def_icon(ad.icon, ICON_EDITOR + "badge.svg"), "core.ui.reward.badge",
+					ad.name_key))
 	_shown["items"] = items
 	_shown["badges"] = badges
 	return row
+
+
+## (P6-CS — CR-T-2) 꾸미기 정의: ProgressionService(Core 카탈로그 → 모듈) 먼저, 진행 서비스가 없는 조립이면 WorldRegistry
+func _cosmetic_def(id: StringName) -> CosmeticDefinition:
+	if _services == null:
+		return null
+	if _services.progression != null:
+		return _services.progression.get_cosmetic(id)
+	return _services.worlds.get_cosmetic(id) if _services.worlds != null else null
+
+
+func _achievement_def(id: StringName) -> AchievementDefinition:
+	if _services == null:
+		return null
+	if _services.progression != null:
+		return _services.progression.get_achievement(id)
+	return _services.worlds.get_achievement(id) if _services.worlds != null else null
+
+
+## 정의 아이콘(있는 파일이면), 아니면 기본 아이콘
+static func _def_icon(path: String, fallback: String) -> String:
+	return path if not path.is_empty() and ResourceLoader.exists(path) else fallback
 
 
 func _card(node_name: String) -> PanelContainer:
@@ -547,7 +598,8 @@ func _new_world() -> bool:
 	return _grant != null and not (_grant.unlocked.get(&"worlds", []) as Array).is_empty()
 
 
-## 레벨이 올랐으면 제목 줄 끝에 "레벨 n!"(+ 새 칭호) — 연출·소리는 P6(§6.12 레벨 행). 따로 줄을 두지 않는다(Compact 높이)
+## 레벨이 올랐으면 제목 줄 끝에 레벨 업 배너(P6-CS — §6.12 "⬆ 레벨 3!" · WF-09 새 칭호도 배너에): ⬆ 아이콘 + "레벨 n!" + 새 칭호.
+## 튀어 오름·소리(core.sfx.level_up)는 별 다음(_play_in — _announce_level). 따로 줄을 두지 않는다(Compact 높이)
 func _level_line() -> Control:
 	if _grant == null or _grant.level_after <= _grant.level_before:
 		_shown["level"] = 0
@@ -555,13 +607,97 @@ func _level_line() -> Control:
 		return null
 	_shown["level"] = _grant.level_after
 	_shown["title"] = _grant.new_title_key
+	var banner := PanelContainer.new()
+	banner.name = "Level"
+	banner.theme_type_variation = &"BannerPanel"
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
-	row.name = "Level"
+	row.name = "Row"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(UiBuild.loc_text("core.ui.reward.level", {"n": _grant.level_after}, &"HeadingLabel"))
+	var up: TextureRect = _icon(ICON_EDITOR + "up.svg", 40.0)
+	up.name = "Up"
+	row.add_child(up)
+	var lv: LocText = UiBuild.loc_text("core.ui.reward.level", {"n": _grant.level_after}, &"HeadingLabel")
+	lv.name = "Value"
+	lv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lv)
 	if not _grant.new_title_key.is_empty():
-		row.add_child(UiBuild.label(_grant.new_title_key, &"BodyLabel"))
+		var t: Label = UiBuild.label(_grant.new_title_key, &"BodyLabel")
+		t.name = "RankTitle"
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(t)
+	banner.add_child(row)
+	_level_banner = banner
+	return banner
+
+
+## 레벨 업 배너 알림(한 번): 튀어 오름(pop = true — 움직임 줄이기면 페이드) + core.sfx.level_up(짝 그림 = 배너)
+func _announce_level(pop: bool) -> void:
+	if _level_banner == null or _level_announced:
+		return
+	_level_announced = true
+	if pop:
+		var tw: Tween = UiMotion.pop_in(_level_banner, _reduce)
+		if tw != null:
+			_pops.append(tw)
+	_play_sfx(LEVEL_UP_SFX)
+
+
+## 코인 세기 시작 알림(한 번 — 코인이 있을 때): core.sfx.coin(짝 그림 = 코인 카드 숫자)
+func _announce_coins() -> void:
+	if _coins_announced or _grant == null or _grant.coins <= 0:
+		return
+	_coins_announced = true
+	_play_sfx(COIN_SFX)
+
+
+## 효과음(보인 차례를 get_shown()["sfx"]에): AudioManager(args audio)가 있으면 그것, 없으면 UIManager.request_sfx(CR-SN-1)
+func _play_sfx(ref: StringName) -> void:
+	if not _shown.has("sfx"):
+		_shown["sfx"] = []
+	(_shown["sfx"] as Array).append(String(ref))
+	if _audio != null:
+		_audio.play_sfx(ref)
+	elif _ui != null:
+		_ui.request_sfx(ref)
+
+
+## (P6-CS — CR-ED-6) 🎬 보여 주기 줄(몸통 맨 아래 왼쪽 — 아래 퍼즐 화면에 start_replay가 있을 때만)
+func _replay_row() -> Control:
+	_shown["replay"] = ""
+	var editor: Control = _ui.get_screen(EDITOR_SCREEN) if _ui != null else null
+	if editor == null or not editor.has_method(REPLAY_METHOD):
+		return null
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.name = "ReplayRow"
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_replay_button = UiBuild.button("core.ui.reward.replay", &"SecondaryButton", REPLAY_SIZE)
+	_replay_button.name = "Replay"
+	UiBuild.set_icon(_replay_button, "story", 40)
+	_replay_button.pressed.connect(_on_replay)
+	row.add_child(_replay_button)
+	_shown["replay"] = "shown"
 	return row
+
+
+## 🎬 누름: 퍼즐 화면 start_replay() — 받아들이면 모달 닫기 + dismiss_result(T9), 거절이면 단추 흐림(모달 그대로)
+func _on_replay() -> void:
+	var editor: Control = _ui.get_screen(EDITOR_SCREEN) if _ui != null else null
+	if editor == null or not editor.has_method(REPLAY_METHOD) or not bool(editor.call(REPLAY_METHOD)):
+		if _replay_button != null:
+			_replay_button.disabled = true
+		_shown["replay"] = "rejected"
+		return
+	_shown["replay"] = "started"
+	if _ui != null:
+		_ui.close_modal(&"reward")
+	if _services != null and _services.game != null:
+		_services.game.dismiss_result()
+
+
+## 🎬 단추(없으면 null — 시험·진단)
+func get_replay_button() -> Button:
+	return _replay_button
 
 
 ## ★3 미만이면 도전 제안 한 줄(블록이 기준보다 많으면 블록 차이, 아니면 걸음 차이)
@@ -659,6 +795,8 @@ func _play_in() -> void:
 	for i: int in range(_star_count()):
 		_tween.tween_interval(STAR_SEC)
 		_tween.tween_callback(_fill_star.bind(i))
+	_tween.tween_callback(_announce_level.bind(true))
+	_tween.tween_callback(_announce_coins)
 	for c: Dictionary in _counters:
 		var lab: LocText = c["label"]
 		var key: String = String(c["key"])

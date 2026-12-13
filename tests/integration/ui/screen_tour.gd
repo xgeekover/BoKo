@@ -97,6 +97,9 @@ static func states_of(screen_id: StringName) -> Array[Dictionary]:
 					"confirm_key": "core.dialog.quit.confirm", "cancel_key": "core.dialog.quit.cancel"}}]
 		&"first_run":
 			return [{"state": "language", "args": {}}, {"state": "nickname", "args": {}, "call": [&"press_next"]}]
+		&"character_status":   # (P6-CS) WF-12 탭 넷 — 탭마다 내용이 다르다(args {tab})
+			return [{"state": "wardrobe", "args": {"tab": &"wardrobe"}}, {"state": "record", "args": {"tab": &"record"}},
+					{"state": "achievements", "args": {"tab": &"achievements"}}, {"state": "collection", "args": {"tab": &"collection"}}]
 	return [{"state": "default", "args": {}}]
 
 

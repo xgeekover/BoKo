@@ -13,6 +13,15 @@ extends CanvasLayer
 ##   고대비)로 굽고 세 호스트(2D — 화면·모달·토스트)에만 건다. **3D 장면(허브·퍼즐 보드·하늘)·퍼즐 안개는 바꾸지 않는다**(이 관리자는 2D 호스트 밖을
 ##   건드리지 않는다 — 안개는 학습 장치). 직접 그리는 화면은 테마 색 묶음 `BokoPalette`(UiTokens.PALETTE_TYPE)를 읽는다(ThemeFactory 머리말).
 ## 화면 계약: 루트 Control에 `setup(services, args)`(트리에 붙이기 **전** — §4.3), 선택 `bind_ui(ui)`·`handle_back() -> bool`·`teardown()`.
+## **P6(P6-CS 1b)**: + 화면 `character_status`(UI_UX_SPEC §2.1 · WF-12 — push, args {tab}) — 등록은 이 하나만(LG·PC 화면 줄은 I0).
+##   **업적 알림 대기열**(UI_UX_SPEC §6.14 · WF-14 §2 — 🏅 배지 아이콘 + "새 배지! {이름}"): events.achievement_unlocked → 토스트 큐(같은 큐 — 동시 1개).
+##   보상 화면이 카드로 보일 업적(같은 평가의 events.reward_granted — StageOutcomeService가 reward_granted를 **먼저** 보낸다)은 토스트를 건너뛴다(§6.12
+##   "업적·꾸미기 카드가 있으면 토스트 생략"). 보상 모달이 떠 있는 동안 업적 토스트는 미뤘다가 닫히면 띄운다 — 떠 있던 업적 토스트도 거둬 맨 앞으로
+##   (보상 화면 배지와 겹치지 않게). 업적 소리는 AudioManager가 같은 사건으로 낸다(CR-SN-1 — 여기서 다시 내지 않는다).
+##   **sfx_requested**(CR-SN-1): AudioManager를 모르는 화면(월드맵·보코 상태)이 짝 그림과 함께 내는 효과음 요청 — 셸(App)이 AudioManager.play_sfx에
+##   잇는다(audio_preview_requested와 같은 길, 변경 요청 CR-CS-3 → I0).
+##   **Backspace ≠ 뒤로(모달 — Q-PB-13)**: Backspace도 `ui_back`이지만(ADR-0026) 맨 위가 모달이면 Backspace로 온 뒤로는 버린다(편집기에서 블록을 지우던
+##   손이 보상 모달을 닫지 않게 — D-107 참고 줄). Esc는 그대로 뒤로. 화면 안 대화 상자(보코 상태 구매 확인)는 is_backspace_back()으로 같은 규칙.
 enum LayoutMode { REGULAR, COMPACT }
 signal screen_changed(top_screen_id: StringName)
 signal layout_mode_changed(mode: LayoutMode)
@@ -22,6 +31,8 @@ signal back_unhandled()   # 뒤로 규칙 끝까지 처리할 것이 없음 — 
 ## 음량 미리 듣기(WF-11 §1 "즉시 반영" — 수정 라운드 B-03): 설정 화면이 손잡이를 움직이는 즉시 보낸다(저장은 화면이 500 ms 디바운스).
 ## App이 AudioManager.preview_volume에 잇는다(화면은 AudioManager를 모른다).
 signal audio_preview_requested(key: StringName, value: float)
+## (P6-CS — CR-SN-1) 화면 짝이 있는 효과음 요청(레벨 업·새 섬·입기·코인 — AudioManager를 모르는 화면이 request_sfx로). App이 AudioManager.play_sfx에 잇는다
+signal sfx_requested(ref: StringName)
 
 ## **P4(P4-U 단계 3 — PHASE4_STEP3_BRIEF §3.2)**: 새 화면 10종을 단계 0 스텁 경로 그대로 올렸다(PHASE4_NOTES_S §3 표 — 화면 ID·args 불변).
 ##   레이어(UI_UX_SPEC §2.1): S(화면) = world_map · stage_select · first_run · **explore_hud**(H — 허브 HUD. HUB 진입 = `replace(&"explore_hud",
@@ -38,6 +49,7 @@ const SCREENS: Dictionary = {
 	&"stage_select": "res://presentation/menus/stage_select/stage_select_screen.tscn", # P4 #3 WF-05 · args {world_id} — push
 	&"first_run": "res://presentation/menus/first_run/first_run_screen.tscn",          # P4 #12 WF-01 · args {} — 메인 메뉴 위 push(SceneManager)
 	&"explore_hud": "res://presentation/hud/explore_hud.tscn",                         # P4 #14 WF-04(H) · args {world_id} — P4-H
+	&"character_status": "res://presentation/menus/character_status/character_status_screen.tscn",   # P6 WF-12 · args {tab} — push(P6-CS)
 }
 const MODALS: Dictionary = {
 	&"pause": "res://presentation/menus/pause/pause_menu.tscn",
@@ -55,6 +67,10 @@ const MODALS: Dictionary = {
 ## 되돌리기 토스트(WF-11 §1 — 언어를 바꾸면 5초 동안 「↶ 되돌리기」, UI_UX_SPEC §9.2-5)
 const UNDO_TOAST_SEC: float = 5.0
 const TOAST_SCENE: String = "res://presentation/ui/overlays/toast.tscn"
+## (P6-CS) 업적 알림 문장(토스트 범주 24/52자 — {name} = 업적 이름 키) · 그 토스트 종류 · 보상 모달 ID(업적 토스트를 미루는 동안)
+const ACHIEVEMENT_TOAST_KEY: String = "core.ui.toast.achievement"
+const TOAST_KIND_ACHIEVEMENT: StringName = &"achievement"
+const REWARD_MODAL: StringName = &"reward"
 const BASE_SIZE := Vector2(1920.0, 1080.0)       # D-017 기준 해상도
 const REGULAR_MIN := Vector2(1760.0, 900.0)      # UI_UX_SPEC §4.2-5
 const SCALE_MIN: float = 1.0                     # D-036 하한
@@ -71,9 +87,12 @@ var _screen_host: Control = null
 var _overlay_host: Control = null
 var _toast_host: Control = null
 var _stack: Array[Dictionary] = []        # {id: StringName, node: Control, modal: bool, ctx: int}
-var _toasts: Array[Dictionary] = []       # {key, args, seconds, action_key, action}
+var _toasts: Array[Dictionary] = []       # {key, args, seconds, action_key, action, (P6) kind, icon, key_args}
 var _content_provider: Callable = Callable()   # SceneManager가 건다(set_content_provider) — 지금 콘텐츠 루트(허브 등)
 var _toast_node: Control = null
+var _toast_item: Dictionary = {}          # (P6-CS) 지금 보이는 토스트의 큐 항목(보상 모달이 열리면 업적 토스트를 거둬 다시 넣는다)
+var _reward_badges: Dictionary = {}       # (P6-CS) 보상 화면이 카드로 보일 업적 id → true(그 업적 알림 토스트 건너뜀 — 한 번 쓰면 지운다)
+var _back_key_frame: int = -1             # (P6-CS — Q-PB-13) 이 프레임의 ui_back이 Backspace에서 왔는가(그 프레임 번호, 아니면 −1)
 var _scale: float = 1.0
 var _mode: LayoutMode = LayoutMode.REGULAR
 var _original_scale: float = -1.0
@@ -99,6 +118,8 @@ func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer
 	services.events.toast_requested.connect(_on_toast_requested)
 	services.events.save_failed.connect(_on_save_failed)
 	services.events.settings_changed.connect(_on_settings_changed)
+	services.events.reward_granted.connect(_on_reward_granted)
+	services.events.achievement_unlocked.connect(_on_achievement_unlocked)
 	_rescale_timer = Timer.new()
 	_rescale_timer.one_shot = true
 	_rescale_timer.wait_time = RESCALE_DEBOUNCE_SEC
@@ -194,6 +215,8 @@ func open_modal(screen_id: StringName, args: Dictionary = {}) -> Control:
 	_overlay_host.add_child(node)
 	var ctx: int = _input.push_context(InputManager.Context.UI_MODAL, node) if _input != null else 0
 	_stack.append({"id": screen_id, "node": node, "modal": true, "ctx": ctx})
+	if screen_id == REWARD_MODAL:
+		_hold_achievement_toast()
 	_emit_top()
 	return node
 
@@ -227,6 +250,40 @@ func show_action_toast(key: String, args: Dictionary, action_key: String, action
 		_toast_node.queue_free()   # tree_exited → _on_toast_gone → 다음(= 이 토스트)
 	else:
 		_show_next_toast()
+
+
+## (P6-CS) 업적 알림 토스트(🏅 배지 아이콘 + "새 배지! {이름}") — 같은 큐. 보상 모달이 떠 있으면 닫힐 때까지 기다린다(_show_next_toast)
+func show_achievement_toast(achievement_id: StringName) -> void:
+	var def: AchievementDefinition = _services.progression.get_achievement(achievement_id) \
+			if _services != null and _services.progression != null else null
+	if def == null:
+		_warn("achievement toast for an unknown achievement", {"achievement_id": String(achievement_id)})
+		return
+	_toasts.append({"key": ACHIEVEMENT_TOAST_KEY, "args": {"name": def.name_key}, "seconds": UiTokens.TOAST_SEC, "action_key": "",
+			"action": Callable(), "kind": TOAST_KIND_ACHIEVEMENT, "icon": def.icon, "key_args": PackedStringArray(["name"]),
+			"id": String(achievement_id)})
+	if _toast_node == null:
+		_show_next_toast()
+
+
+## (P6-CS — CR-SN-1) 화면 짝이 있는 효과음 요청(AudioManager를 모르는 화면용 — sfx_requested)
+func request_sfx(ref: StringName) -> void:
+	if ref != &"":
+		sfx_requested.emit(ref)
+
+
+## (P6-CS) 스택에서 그 ID의 화면·모달 노드(위에서부터 첫 것 — 없으면 null). 보상 화면 🎬이 아래 퍼즐 화면(start_replay)을 찾을 때
+func get_screen(screen_id: StringName) -> Control:
+	var i: int = _index_of(screen_id)
+	if i < 0:
+		return null
+	var node: Control = _stack[i]["node"]
+	return node if is_instance_valid(node) else null
+
+
+## (P6-CS — Q-PB-13) 지금 처리 중인 뒤로(ui_back)가 Backspace에서 왔는가 — 화면 안 대화 상자(보코 상태 구매 확인 등)가 Backspace로 닫히지 않게 본다
+func is_backspace_back() -> bool:
+	return _back_key_frame == Engine.get_process_frames()
 
 
 ## 지금 보이는 토스트 노드(시험·진단 — 없으면 null)
@@ -416,6 +473,8 @@ func _remove_from(index: int) -> void:
 			node.queue_free()
 	if not _stack.is_empty():
 		_reveal(_stack[_stack.size() - 1])
+	if _toast_node == null and not _toasts.is_empty() and is_inside_tree():
+		_show_next_toast()   # (P6-CS) 보상 모달이 닫혔으면 미뤄 둔 업적 토스트를 띄운다
 
 
 ## (P4-U — CR-G1 · PERFORMANCE_PLAN OFF-1 · TEST_PLAN LK-T07) 위에 push로 덮인 화면은 숨기고 **처리도 멈춘다**(process_mode = DISABLED →
@@ -462,31 +521,88 @@ func _emit_top() -> void:
 	screen_changed.emit(top_screen_id())
 
 
+## 다음 토스트(큐 맨 앞부터 — 보상 모달이 떠 있으면 업적 토스트는 건너뛰고 큐에 남긴다, P6-CS)
 func _show_next_toast() -> void:
-	if _toasts.is_empty():
+	var at: int = -1
+	var hold: bool = _index_of(REWARD_MODAL) >= 0
+	for i: int in range(_toasts.size()):
+		if not (hold and StringName(_toasts[i].get("kind", &"")) == TOAST_KIND_ACHIEVEMENT):
+			at = i
+			break
+	if at < 0:
 		_toast_node = null
+		_toast_item = {}
 		return
-	var item: Dictionary = _toasts.pop_front()
+	var item: Dictionary = _toasts.pop_at(at)
 	var packed: PackedScene = load(TOAST_SCENE) as PackedScene
 	var node: Control = packed.instantiate() as Control
-	node.call("setup", String(item["key"]), item["args"], float(item["seconds"]))
+	node.call("setup", String(item["key"]), item["args"], float(item["seconds"]),
+			item.get("key_args", PackedStringArray()) as PackedStringArray)
+	if not String(item.get("icon", "")).is_empty():
+		node.call("set_icon", String(item["icon"]))
 	if not String(item.get("action_key", "")).is_empty():
 		node.call("set_action", String(item["action_key"]), item["action"] as Callable)
 	node.set_meta(&"toast_key", String(item["key"]))
+	node.set_meta(&"toast_kind", StringName(item.get("kind", &"")))
 	node.tree_exited.connect(_on_toast_gone)
 	_toast_node = node
+	_toast_item = item
 	_toast_host.add_child(node)
 
 
 func _on_toast_gone() -> void:
 	_toast_node = null
+	_toast_item = {}
 	if is_inside_tree():
 		_show_next_toast.call_deferred()
+
+
+## (P6-CS) 보상 모달이 열렸다 — 떠 있는 업적 토스트를 거둬 큐 맨 앞에 다시 넣는다(닫힌 뒤 처음부터 다시 — 보상 화면 배지와 겹치지 않게)
+func _hold_achievement_toast() -> void:
+	if _toast_node == null or not is_instance_valid(_toast_node):
+		return
+	if StringName(_toast_item.get("kind", &"")) != TOAST_KIND_ACHIEVEMENT:
+		return
+	var item: Dictionary = _toast_item
+	_toasts.push_front(item)
+	var node: Control = _toast_node
+	node.tree_exited.disconnect(_on_toast_gone)
+	_toast_node = null
+	_toast_item = {}
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	node.queue_free()
+	_show_next_toast()   # 기다리던 다른(업적 아닌) 토스트가 있으면 그것
+
+
+func _on_reward_granted(grant: RewardGrant) -> void:
+	if grant == null:
+		return
+	for id: String in grant.achievements:
+		_reward_badges[StringName(id)] = true
+
+
+## 업적 알림: 같은 평가의 보상 화면이 그 배지를 카드로 보이면 건너뛴다(§6.12), 아니면(스테이지 밖 — 실행 시작·바람방울·불러오기) 토스트
+func _on_achievement_unlocked(achievement_id: StringName) -> void:
+	if _reward_badges.has(achievement_id):
+		_reward_badges.erase(achievement_id)
+		return
+	show_achievement_toast(achievement_id)
+
+
+## (Q-PB-13) Backspace로 온 뒤로를 표시한다 — 단축키 단계(_shortcut_input)는 GUI 다음·InputManager(_unhandled_input)보다 먼저라 같은 프레임의
+## _on_action이 안다(GUI — 글 칸 등 — 가 먹은 Backspace는 뒤로도 아니다). 입력은 먹지 않는다
+func _shortcut_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and (k.keycode == KEY_BACKSPACE or k.physical_keycode == KEY_BACKSPACE):
+		_back_key_frame = Engine.get_process_frames()
 
 
 func _on_action(action: StringName) -> void:
 	if action != &"ui_back" and action != &"pause":
 		return
+	if action == &"ui_back" and is_backspace_back() and not _stack.is_empty() and bool(_stack[_stack.size() - 1]["modal"]):
+		return   # (Q-PB-13) 모달에서 Backspace ≠ 뒤로(Esc만)
 	if not back():
 		back_unhandled.emit()
 
