@@ -30,13 +30,11 @@ const LANGS: Array[String] = ["ko", "en", "xx"]
 const KNOWN_DEFECTS: Array[Dictionary] = [
 	{"all": ["1280x720/xx/coding_editor", "ControlBar/Hint", "leaves the screen"],
 		"why": "CD-P6-11 — Compact 1280×720 · 큰 글자 · 의사 로캘 xx에서 제어 바 「힌트」가 화면 오른쪽 밖으로 나감(Core 결함 대기)"},
-	# (P6-D H13 숫자) 포커스 링 — 정본 UI_UX_SPEC 7.1 focus = 안쪽 3 px 흰 + 바깥 3 px 잉크("어떤 바탕에서도"). 코드 = 바깥 한 겹(N-AX-03 · Q-AX-3 대기)
-	{"all": ["coding_editor", "BoardFrame/BoardOverlay/", "focus ring"],
-		"why": "CD-P6-12 — 보드 덧판(#1A1A1A) 위 단추 포커스 링 = 잉크(고대비 검정) 한 겹 → 1.2:1(N-AX-03 · Q-AX-3 — 안쪽 흰 링 없음)"},
+	# (P6-D H13 숫자) 포커스 링 — 테마 밖 상자(엔진 기본)이거나 없음
 	{"all": ["first_run", "Nickname focus ring"],
-		"why": "CD-P6-13 — 별명 칸(LineEdit) 포커스 링 = 엔진 기본 상자(#CCCCCC, 흰 카드 위 1.6:1) — 테마에 LineEdit focus 없음"},
+		"why": "CD-P6-12 — 별명 칸(LineEdit) 포커스 링 = 엔진 기본 상자(#CCCCCC, 흰 카드 위 1.6:1) — 테마에 LineEdit focus 없음"},
 	{"all": ["settings", "Slider_", "has no focus ring"],
-		"why": "CD-P6-13 — 설정 소리 슬라이더(Tab 정지점)에 포커스 링 없음(테마 focus 상자 없음 · grabber_area_highlight = grabber_area)"},
+		"why": "CD-P6-12 — 설정 소리 슬라이더(Tab 정지점)에 포커스 링 없음(테마 focus 상자 없음 · grabber_area_highlight = grabber_area)"},
 ]
 
 var _root: Control = null

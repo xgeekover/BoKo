@@ -410,14 +410,32 @@ static func backdrop_color(c: Control, from_parent: bool = false) -> Variant:
 	return col
 
 
-## 글·링 바로 뒤를 채우는 노드(자기부터 또는 부모부터 위로 첫 채운 StyleBoxFlat — 단추 normal · panel, 알파 ≥ BACKDROP_ALPHA_MIN) — 없으면 null
+## 글·링 바로 뒤를 채우는 노드(자기부터 또는 부모부터 위로 첫 채운 StyleBoxFlat — 단추 normal · panel, 알파 ≥ BACKDROP_ALPHA_MIN) — 없으면 null.
+## 올라가는 길에 **그림**(TextureRect · SubViewportContainer — 3D 보드·미리보기 그림)이 그 노드 위 · 우리 컨트롤 아래에 깔려 컨트롤 가운데를 덮으면 null
+## (바탕 = 그림 — 테마 값으로 정할 수 없음, 창 그림 몫). 예: 보드 덧판 단추 뒤 = BoardTexture(3D 그림)이지 BoardFrame(Panel 기본 상자)이 아니다
 static func backdrop_node(c: Control, from_parent: bool = false) -> Control:
 	var n: Node = c.get_parent() if from_parent else c
+	var above: Node = c if from_parent else null
 	while n != null:
-		if n is Control and (n as Control).is_visible_in_tree() and _backdrop_flat(n as Control) != null:
-			return n as Control
+		if n is Control and (n as Control).is_visible_in_tree():
+			if above != null and _picture_under(n, above, c):
+				return null
+			if _backdrop_flat(n as Control) != null:
+				return n as Control
+		above = n
 		n = n.get_parent()
 	return null
+
+
+## parent의 자식 중 above보다 먼저 그려지는(앞 차례) 보이는 그림 컨트롤이 c 가운데를 덮는가
+static func _picture_under(parent: Node, above: Node, c: Control) -> bool:
+	var at: Vector2 = c.get_global_rect().get_center()
+	for k: Node in parent.get_children():
+		if k == above:
+			return false
+		if (k is TextureRect or k is SubViewportContainer) and (k as Control).is_visible_in_tree() and (k as Control).get_global_rect().has_point(at):
+			return true
+	return false
 
 
 static func _backdrop_flat(k: Control) -> StyleBoxFlat:
