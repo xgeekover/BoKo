@@ -15,7 +15,7 @@
 | B. 코드 스텁 | 완료 | 4절 — 커밋 `1b89d86` |
 | C. 예약(THIRD_PARTY 접두 · 로케일 파일 · 글자 수 범주) | 완료 | 3절 |
 | D. 결함 기록부 | 완료 | `docs/quality/defects/INDEX.md` — BUG-0001~0063 |
-| 검증(추출 · R1·R2 · 빠른 시험 · CI) | 7절 | |
+| 검증(추출 · R1·R2 · 빠른 시험 · CI) | 완료 | 추출 `total=664 r4=pass` · R1·R2 종료 0 · CI `20261213T002948Z-18a641d-eotp` = 시험 1,665 · 실패 0, 실패 판정은 예상한 R3(창 모드 9)·PR1(not_run)뿐 — 7.5절 |
 
 ## 2. 정본 반영표 (계획 단계 0 목록 ↔ 고친 곳)
 
@@ -142,6 +142,12 @@
 
 - 임시 스크립트(`build/scratch/S/r5/` — git 무시): `tests/fixtures/saves/v1/p4_w1_through_s10.json`에 `progress.worlds.adventure_island.hub_collectibles = ["adventure_island.bell_01", "adventure_island.bell_02"]` · `stats.hub_collectibles_total = 2` · `stats.play_time_sec = 3600`을 더해 `SaveData.from_dict` → `to_dict` → JSON → 다시 `from_dict`.
 - 결과: `from_dict ok=true` · 세 값 그대로 나옴 · 두 번째 왕복 같음 · `validate()` 문제 0. → 옛 빌드가 새 키를 지운다는 걱정 없음(DATA_MODEL §12.3 R-5). 견본 파일은 P6-T(8절).
+
+### 7.5 마지막 CI (커밋된 깨끗한 트리)
+
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 5`(커밋 `18a641d`, `git_dirty` 없음 — G1 pass) | run **`20261213T002948Z-18a641d-eotp`** — 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2` = **R3**(`not_executed=9 failed=0` — 창 모드 ID ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09, `--windowed` 없이 예상) · **PR1**(`PR:not_run` — 예상). 그 밖 모두 pass: C6 `1665 test cases · 0 errors · 0 failures` · V11 summary 1665 = xml 1665 · R1 `required=654 missing=0` · R4 `planned_total=664` · R5 pass(BUG 파일 0) · CU1 pass · L1 pass |
 
 ## 8. 변경 요청 (내 소유가 아닌 곳)
 
