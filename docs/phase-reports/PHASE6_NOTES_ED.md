@@ -18,7 +18,7 @@
 | 5 | 새 블록 카드 연출(AR 그림 자리) | 끝 | N-ED-07 · 시험 ⑥(2개) · 그림 자체 = AR(CR-ED-4) |
 | 6 | 🔊 끼우기 자리(미션 · 힌트 · 실패) | 끝(자리만) | N-ED-08 · 시험 ⑦ · 단추 = AX(CR-ED-3) |
 | 7 | 다시 보여 주기 API(OD-15 c) | 끝(API) | N-ED-09 · 시험 ⑧ · 🎬 단추 = CS(CR-ED-6) |
-| 8 | 끝 CI | 진행 | 깨끗한 트리에서 한 번 |
+| 8 | 끝 CI | 끝 | run `20261213T022432Z-51271ef-9iix` — 아래 3절 |
 
 ## 2. 결정(N-ED — 정본 문구는 변경 요청 6절)
 
@@ -77,6 +77,12 @@
   `CaptionLabel`(22 — 글자 크게면 함께 커짐)로 고침 → 그 suite + 코치 · 카드 · 덮개 맞춤 · 새 시험 다시 33/33.
 - R1 `run_all.py` 0(처음엔 메모의 `ExecutionController.replay()` 꼴 언급이 API-USE MAJOR — ARCHITECTURE에 없는 멤버라 글을 바꿈) · R2 0(`req_coverage.json` 되돌림) ·
   계획 ID `extract_planned_tests.py` = `total=664 r4=pass`.
+- **끝 CI**(한 번 · 커밋 `51271ef` · 깨끗한 트리 — G1 pass): `tools/ci/run_ci.sh --phase 6` → run **`20261213T022432Z-51271ef-9iix`**, 마지막 줄
+  `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1**(`PR:not_run` — 예상) · **R3**(`not_executed=9 failed=0` — 창 모드 ID ES-T05 · IT-LO-06 · IT-LO-08 ·
+  IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09, headless 예상 — 단계 0 기준과 같음) · **R1**(`required=663 missing=9` — `--phase 6`이라 P6 계획 ID 9개 ES-T15 ·
+  IT-LO-09 · IT-SL-07 · IT-SL-08 · IT-SL-13 · IT-SL-14 · RW-T19 · RW-T20 · SCN-06이 아직 없음 — 다른 작업자 몫 · ED 배정 0. 단계 0 기준은 `--phase 5`라 required 654).
+  그 밖 모두 pass: V3 `files=658 errors=0` · V5 0 · V6 xml 1676 = static 1676 · V11 summary 1676 = xml 1676 · orphans 0 · V12 0 · L1 · T1 · PI · CU1 · M1~M7 · S1 · R2 ·
+  R4 `planned_total=664` · R5 · G1. **testcase 1,676 = 기존 1,665 + 새 11 · failed 0**(기존 시험 깨짐 없음).
 
 ## 4. 흉내(mock) · 대역
 
