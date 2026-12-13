@@ -9,6 +9,8 @@ extends GdUnitTestSuite
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const Windowed = preload("res://tests/ui/test_puzzle_layout_windowed.gd")
+const Uxh = preload("res://tools/development/uxh_check.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
 const LANGS: Array[String] = ["ko", "en", "xx"]
 const TEXT_SIZES: Array[String] = ["normal", "large"]
 const UI_SCALES: Array[float] = [0.0, 1.5]
@@ -118,6 +120,9 @@ func test_settings_new_rows_fit_and_take_focus() -> void:
 						var where: String = "settings/%s:%s/%s/%s/%s" % [tab, "auto" if manual == 0.0 else str(manual), lang, text_size,
 								"hc" if hc else "normal"]
 						problems.append_array(Array(Windowed.clip_problems(screen, view, where)))
+						if tab == &"sound":
+							problems.append_array(Array(Uxh.usable_problems(screen, view, where)))   # 소리 탭 = 넘기지 않고 다 보임(screen_tour H13과 같은 판정)
+						problems.append_array(await _scrolled_hit_problems(screen, tab, where))
 						combos += 1
 					var read_row: Control = screen.find_child("Row_read_aloud", true, false) as Control
 					assert_bool(read_row.visible).override_failure_message("read_aloud hidden in %s with a voice" % lang).is_true()
@@ -148,6 +153,25 @@ func test_settings_new_rows_fit_and_take_focus() -> void:
 	screen.call(&"apply_defaults_now")
 	assert_bool(bool(s.settings.get_settings().get_value("accessibility", "read_aloud"))).is_false()
 	s.speech = null
+
+
+## 넘기는 쪽: 누를 것마다 그 쪽 스크롤로 보이게 한 뒤 보이는 히트 영역 ≥ 64×64(넘겨서 끝까지 쓸 수 있음)
+func _scrolled_hit_problems(screen: Control, tab: StringName, where: String) -> Array:
+	var out: Array = []
+	var scroll: ScrollContainer = screen.find_child("Page_" + String(tab), true, false) as ScrollContainer
+	assert_object(scroll).is_not_null()
+	var controls: Array[Control] = []
+	for c: Node in scroll.find_children("*", "BaseButton", true, false):
+		if (c as Control).is_visible_in_tree():
+			controls.append(c as Control)
+	assert_int(controls.size()).is_greater_equal(2)
+	for c2: Control in controls:
+		scroll.ensure_control_visible(c2)
+		await _sh.frames(1)
+		var one: Array[Control] = [c2]
+		out.append_array(Array(UiCheck.min_size_problems(one, screen, where + "(scrolled)")))
+	scroll.scroll_vertical = 0
+	return out
 
 
 func _first_sky(root: Node) -> UiBuild.ThemedSky:

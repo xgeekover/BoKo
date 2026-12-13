@@ -252,7 +252,8 @@ func _select_tab(tab: StringName) -> void:
 
 
 func _build_sound() -> Control:
-	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
+	# (P6-AX) 줄 간격 GAP_M — 자동 음소거 줄까지 5줄이 Compact 1280×720(큰 글자 포함)에서 넘기지 않고 다 보이게(UX-H13 히트 영역 — 접힌 자리에 걸린 단추 0)
+	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	for k: String in AUDIO_KEYS:
 		var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 		var name_label: Label = UiBuild.label("core.settings.audio." + k, &"BodyLabel")
