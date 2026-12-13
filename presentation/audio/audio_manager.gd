@@ -23,7 +23,7 @@ extends Node
 ##   설정 값과 다투지 않게). 값은 추정 — 사람 귀 확인 대기(D-112).
 ## - **보드 사건 → 소리(P6 — UI_UX_SPEC §6.14 "보드 사건" 열)**: sfx_for_event(정적·결정적) + EVENT_RULES 표(16종 전부 — 규칙 ① 대응 누락 = 시험 실패).
 ##   play_for_events(사건 열) = 사건마다 소리, 한 명령 안 같은 키는 한 번(규칙 ②). 보드 표현기에서 받은 명령은 BoardPresenter.plan의 시작 시각
-##   (÷ 표현 속도)에 맞춰 낸다 — 표현이 취소되면(처음 자리로·멈춤) 남은 소리는 내지 않는다. goal은 그 목표가 참으로 **바뀔 때만**(실행 세대마다 새로).
+##   (÷ 표현 속도)에 맞춰 낸다 — 표현이 취소되면(멈춤·처음 자리로 — 보드 즉시 배치 sync_to·새 세대) 남은 소리는 내지 않는다. goal은 그 목표가 참으로 **바뀔 때만**(실행 세대마다 새로).
 ##   발소리 = 그 월드 theme.tile_style(grass·metal·forest·space → foot_grass·metal·moss·panel, 모르는 값 = grass).
 ## - **NPC 옹알이**: play_npc_voice(npc_id) = core.sfx.npc_voice를 npc_voice_pitch(npc_id)(FNV-1a 32비트 해시 → 0.85~1.25배)로.
 ## - **업적 소리(P6)**: `events.achievement_unlocked` → `core.sfx.achievement`(화면 짝 = 업적 토스트 — UI_UX_SPEC §6.14. 토스트를 띄우는 쪽은 소리를 따로 내지 않는다).
@@ -892,12 +892,13 @@ func _on_board_command(events: Array[SimulationEvent], generation: int, _command
 			_play_cue(cue)
 		else:
 			var timer: SceneTreeTimer = get_tree().create_timer(delay, false)   # 트리 일시정지 = 표현과 함께 멈춤
-			timer.timeout.connect(_on_board_cue_due.bind(cue, generation, presenter))
+			timer.timeout.connect(_on_board_cue_due.bind(cue, generation, presenter, presenter.sync_calls))
 
 
-func _on_board_cue_due(cue: Dictionary, generation: int, presenter: BoardPresenter) -> void:
-	# 표현이 취소됐으면(처음 자리로·멈춤 — cancel_upto) 그 명령의 남은 소리는 내지 않는다
-	if generation != _board_gen or not is_instance_valid(presenter) or presenter.get_active_count() == 0:
+func _on_board_cue_due(cue: Dictionary, generation: int, presenter: BoardPresenter, sync_at: int) -> void:
+	# 표현이 취소됐으면 그 명령의 남은 소리는 내지 않는다: 멈춤·처음 자리로·표현 시간 초과는 모두 세대 +1·cancel_upto·sync_to(ExecutionController §6.3)
+	# → 새 세대가 시작됐거나 보드가 즉시 배치됐다(sync_calls가 늘었다). 명령이 제 시간에 끝난 경우(마지막 박자의 목표 소리)는 그대로 낸다
+	if generation != _board_gen or not is_instance_valid(presenter) or presenter.sync_calls != sync_at:
 		return
 	_play_cue(cue)
 

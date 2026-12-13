@@ -15,7 +15,7 @@
 | B. 자산 키 · 대장 | 완료(효과음) · 진행 중(음악) | `asset_keys.json` `core.sfx.*` 31줄 · `THIRD_PARTY.md` 자체 제작 행·파일 목록 |
 | C. AudioManager P6 | 완료 | 음악 교차 페이드 · 곡 고르기 · 실행 중 소리 결 · 보드 사건 → 소리 · NPC 옹알이 · 창 떠나면 소리 끄기 · 업적 소리 |
 | D. 편집기 · 탐험 소리 호출 | 완료 | `editor_sfx.gd`(제어 바 5종 · 실행 상태 → 소리 결) · `explore_sfx.gd`(월드 발소리 · 구름 퐁 · 바람방울) |
-| E. 시험 | 완료 | `tests/unit/presentation/audio/test_audio_p6.gd` 17개 + 관련 시험 — 4절 |
+| E. 시험 | 완료 | `tests/unit/presentation/audio/test_audio_p6.gd` 17개 + 관련 시험 — 4절(커밋 `346e8cf`) |
 | F. 음악 6곡(CC0) | 진행 중 | 3절 |
 | G. 마지막 CI | 대기 | — |
 | 귀로 듣는 확인(효과음 31 · 음악 · 필터 값) | **사람 확인 대기** | 통과로 쓰지 않는다(브리프 3.3) |
@@ -87,7 +87,8 @@
   오래 이어지는 소리(`conveyor` −3 · `fall`·`device_on`·`coin`·`turn`·`npc_voice` −1)는 조금 낮춤. `test_sfx_levels`가 QOA 풀어 다시 잰다(통과). 귀 확인 대기.
 - **N-SN-02 보드 사건 소리 시각**: 보드 표현기의 `command_started(events, generation, command_seq)`를 받으면 `BoardPresenter.plan(events)`의 사건 첫 단계 시작 시각 ÷ 표현 속도에
   소리를 낸다(0초 = 바로). 단계가 없는 사건(`goal_progress` 등)은 앞 사건 단계가 끝나는 때. 늦은 소리는 `SceneTreeTimer`(트리 일시정지면 멈춤)로 — 그 사이 표현이 취소되면
-  (`get_active_count() == 0` 또는 새 세대) 내지 않는다. 실행 **일시정지**(컨트롤러 PAUSED — 트리 정지 아님) 중에는 이미 예약된 소리가 그대로 날 수 있다(한 명령 안 최대 약 1 s).
+  내지 않는다: 멈춤·처음 자리로·표현 시간 초과는 모두 "세대 +1 · cancel · sync_to"(ExecutionController §6.3)라 새 세대이거나 표현기 `sync_calls`(시험·진단 공개 값)가
+  늘었으면 버린다. 명령이 제 시간에 끝난 경우(마지막 박자의 `goal`)는 낸다. 실행 **일시정지**(컨트롤러 PAUSED — 트리 정지 아님) 중에는 이미 예약된 소리가 그대로 날 수 있다(한 명령 안 최대 약 1 s).
 - **N-SN-03 목표 소리**: `goal` = 그 목표의 `satisfied`가 거짓 → 참으로 바뀔 때만. 기록은 실행 세대(`generation`)마다 새로.
 - **N-SN-04 빈손 상호작용**: UI_UX_SPEC 표 그대로 `reason: needs_key`만 `door_locked`, `needs_switch`(스위치로 여는 문)는 "그 밖" → `nothing`. Queen 결정 요청 Q-SN-1.
 - **N-SN-05 연결 길**: 화면 파일을 고치지 않고 AudioManager가 `SceneTree.node_added`로 `BoardPresenter.command_started` · `DialogueBox.line_started`(→ `get_npc_id()` 음높이) ·

@@ -176,8 +176,9 @@ func test_play_for_events_plays_each_key_once_and_goal_only_when_it_becomes_sati
 	assert_int(_mem.count(BokoLog.Level.WARN, &"scene")).is_equal(0)
 
 
-## 보드 표현기 연결: 명령 시작 때 0초 사건은 바로, 뒤 박자 사건은 plan 시각에 — 표현이 취소되면(활성 표현 0) 남은 소리는 내지 않는다. 새 세대 = 목표 기록 새로
-func test_board_presenter_commands_play_now_and_drop_cancelled_later_cues() -> void:
+## 보드 표현기 연결: 명령 시작 때 0초 사건은 바로, 뒤 박자 사건은 plan 시각에(목표 = 앞 단계가 끝나는 때) · 표현이 취소되면(보드 즉시 배치 sync_to —
+## 멈춤·처음 자리로) 남은 소리는 내지 않는다 · 새 세대 = 목표 기록 새로
+func test_board_presenter_commands_play_on_the_beat_and_drop_cancelled_cues() -> void:
 	var presenter := BoardPresenter.new()
 	_audio._on_node_added(presenter)
 	_audio.clear_play_log()
@@ -188,13 +189,23 @@ func test_board_presenter_commands_play_now_and_drop_cancelled_later_cues() -> v
 	]
 	presenter.command_started.emit(events, 1, 0)
 	assert_int(_audio.played_count(&"core.sfx.foot_grass")).is_equal(1)        # t = 0 → 바로
-	assert_int(_audio.played_count(&"core.sfx.pickup_gem")).is_equal(0)        # 상호작용 박자 뒤 → 아직
-	await get_tree().create_timer(1.2).timeout
-	assert_int(_audio.played_count(&"core.sfx.pickup_gem")).is_equal(0)        # 표현기에 활성 표현이 없다 = 취소됨 → 내지 않음
-	assert_int(_audio.played_count(&"core.sfx.goal")).is_equal(0)
-	var turn: Array[SimulationEvent] = [_ev(&"actor_turned", {}, 4), _ev(&"goal_progress", {"goal_index": 0, "satisfied": true}, 5)]
+	assert_int(_audio.played_count(&"core.sfx.pickup_gem")).is_equal(0)        # 걷기 박자 뒤 → 아직
+	await get_tree().create_timer(BoardPresenter.WALK_SEC + BoardPresenter.INTERACT_SEC + 0.4).timeout
+	assert_int(_audio.played_count(&"core.sfx.pickup_gem")).is_equal(1)        # 제 시각에 났다
+	assert_int(_audio.played_count(&"core.sfx.goal")).is_equal(1)              # 마지막 박자 끝 — 명령이 제 시간에 끝나도 낸다
+	var again: Array[SimulationEvent] = [
+		_ev(&"actor_moved", {"from": Vector2i(0, 1), "to": Vector2i(0, 2)}, 4),
+		_ev(&"item_collected", {"entity_type": "coin"}, 5),
+	]
+	presenter.command_started.emit(again, 1, 1)
+	presenter.sync_to(null)                                                     # 멈춤·처음 자리로 = 즉시 배치 → 남은 소리 취소
+	await get_tree().create_timer(BoardPresenter.WALK_SEC + BoardPresenter.INTERACT_SEC + 0.4).timeout
+	assert_int(_audio.played_count(&"core.sfx.coin")).is_equal(0)
+	var turn: Array[SimulationEvent] = [_ev(&"actor_turned", {}, 6), _ev(&"goal_progress", {"goal_index": 0, "satisfied": true}, 7)]
 	presenter.command_started.emit(turn, 2, 0)                                  # 새 세대 — 목표 기록이 비어 다시 참으로 바뀜
 	assert_int(_audio.played_count(&"core.sfx.turn")).is_equal(1)
+	await get_tree().create_timer(BoardPresenter.TURN_SEC + 0.3).timeout
+	assert_int(_audio.played_count(&"core.sfx.goal")).is_equal(2)
 	presenter.free()
 
 
