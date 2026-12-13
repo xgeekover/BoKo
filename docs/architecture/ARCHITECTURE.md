@@ -1,10 +1,10 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.16, Phase 5 단계 1.5 — Core 0.2.0)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.17, Phase 6 단계 0 — 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 계층·컴포넌트·포트(인터페이스)·런타임 흐름·씬 구조·디렉터리를 확정해, 병렬 작업자(B1 코딩 엔진, B2 모듈 시스템, B3 게임 디자인, B4 UI/UX, B5 품질)와 Phase 1 이후 구현의 **계약**으로 삼는다 |
 | 범위 | 구조와 계약(시그니처·다이어그램·규칙). 구현 코드는 Phase 1부터. 데이터 형식은 `DATA_MODEL.md`(정본), 블록 의미·VM 내부·실행 상태 기계는 `CODING_ENGINE.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 화면 배치는 `UI_UX_SPEC.md`·ADR-0020, 테스트·CI 판정은 ADR-0002·ADR-0021·`TEST_PLAN.md`, 성능 측정은 `PERFORMANCE_PLAN.md` |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.9 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065, §17) · v0.9.10 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: R-14 ② 규칙 켬 · 디버거 선택 인수) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) · **v0.9.5 Phase 3 착수 계약**(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C 반영: 즉시 실행·T7 시험 씬·AttemptFacts·HeadlessRunner 생성자·BoardFrame/BoardView) · **v0.9.11 Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074 `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록": §5.14.10 P4 서비스 공개 API · §6.5 `RewardInput` · §5.12 표현 경계 · §13 P4~P6 행) · **v0.9.12 Phase 4 척추**(P4-S, 2026-12-08 — Queen D-075: ProgressionService `reward_input`·생성자 `rewards` · AppServices `presets`·`script_rules` · U-AR-27 해소) · **v0.9.13 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-076~D-086: P4 단계 2~4가 더한 공개 보조 이름 기록 · 단계 6 결정 RA-01·02·03·06·08·CR-I1-1 반영, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.9.14 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088 CR-FS1: 원본 트리 나열 · 입구 관문 `check_hub_entry_before_load` · `ModuleRemapRules`·로더·HookHost 보조 · S-4 `member_init`) · **v0.9.15 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: GameManager 월드 완료 흐름 GM-8·T6c(+ T8·T10·T11 보충) · 7.2절 P5 화면 보조 이름(힌트 2·3단계·함께 풀기·안개·끝 화면) · 13절 P5 행 = Core 0.2.0 → 동결 → 데이터만, Core 경계 = G-1 정의, OD-33 승인, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.9.16 Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(P5-I0, 2026-12-12 — Queen D-098: GM-8 "허브가 탐험 HUD를 거쳐" · `get_pending_world_complete` 용도 · 7.2절 P5 보조 이름 기록(E1·E2·P·I0) · `fog_reveal` 소비, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-11~15) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101~104) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 V1 AR3-201~205) · v0.8 Phase 1 구현 중 정정(Queen) · **v0.9 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 병합된 코드와 계약 대조, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md`) · v0.9.9 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065, §17) · v0.9.10 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: R-14 ② 규칙 켬 · 디버거 선택 인수) · v0.9.1·v0.9.2 Queen(D-046 `get_root`·Q-E1 T14) · **v0.9.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — FX-1·2·3 병합 코드 대조, D-048 C-1~C-6, 기록 `docs/phase-reports/PHASE1_DOCSYNC.md` §4) · **v0.9.4 Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 병합된 P2 코드(`56f8472`)와 계약 대조, 기록 `docs/phase-reports/PHASE2_DOCSYNC.md`) · **v0.9.5 Phase 3 착수 계약**(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C 반영: 즉시 실행·T7 시험 씬·AttemptFacts·HeadlessRunner 생성자·BoardFrame/BoardView) · **v0.9.11 Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074 `docs/phase-reports/PHASE4_PLAN.md` 부록 C·"단계 0 — 계약 목록": §5.14.10 P4 서비스 공개 API · §6.5 `RewardInput` · §5.12 표현 경계 · §13 P4~P6 행) · **v0.9.12 Phase 4 척추**(P4-S, 2026-12-08 — Queen D-075: ProgressionService `reward_input`·생성자 `rewards` · AppServices `presets`·`script_rules` · U-AR-27 해소) · **v0.9.13 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-076~D-086: P4 단계 2~4가 더한 공개 보조 이름 기록 · 단계 6 결정 RA-01·02·03·06·08·CR-I1-1 반영, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.9.14 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088 CR-FS1: 원본 트리 나열 · 입구 관문 `check_hub_entry_before_load` · `ModuleRemapRules`·로더·HookHost 보조 · S-4 `member_init`) · **v0.9.15 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: GameManager 월드 완료 흐름 GM-8·T6c(+ T8·T10·T11 보충) · 7.2절 P5 화면 보조 이름(힌트 2·3단계·함께 풀기·안개·끝 화면) · 13절 P5 행 = Core 0.2.0 → 동결 → 데이터만, Core 경계 = G-1 정의, OD-33 승인, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.9.16 Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(P5-I0, 2026-12-12 — Queen D-098: GM-8 "허브가 탐험 HUD를 거쳐" · `get_pending_world_complete` 용도 · 7.2절 P5 보조 이름 기록(E1·E2·P·I0) · `fog_reveal` 소비, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.9.17 Phase 6 착수 계약**(P6-S(Queen 배정), 2026-12-13 — Queen D-111·D-112: §5.8.1 SpeechPort(ADR-0025 개정) · §5.14.10 ProgressionService P6 API·PS-5~PS-8 · §5.15 AudioManager 음악·보드 사건 소리 · UIManager 새 화면 4 · §13 P6 행, 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/DATA_MODEL.md`, `docs/architecture/TECH_SPIKE_REPORT.md`(A1), `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/UI_UX_SPEC.md`, `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`, ADR-0003~ADR-0011, ADR-0020(퍼즐 화면), **ADR-0024(씬·리소스 수명)·ADR-0025(플랫폼 격리)·ADR-0026(입력 체계)·ADR-0027(배포 패키지)·ADR-0028(오류 처리·로깅)** |
 | 관련 요구(원문 절) | §1(목표 3·4·5·6), §3.1, §3.2(설계 원칙 8개), §4(전체 아키텍처 A~D), §5.1, §5.3, §7(Plug & Play·보안), §10(저사양), §11, §12(디렉터리), §13(Phase), §14(테스트), §16-15(OS 종속 격리) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약: REQ-ARCH-001~028·901·903 (주 담당), REQ-EXEC-007·010·022·901, REQ-MOD-012·043~046, REQ-MODE-901~904, REQ-CHAR-010·012, REQ-PLAT-010·011, REQ-PERF-005~008, REQ-SAVE-902, REQ-L10N-003·004 — 컴포넌트별 대응은 §3 표의 REQ 열 |
@@ -423,6 +423,7 @@ var module_probe: ModuleProbePort      # FULL·런타임 로드 검사(§5.13). 
 var translation: TranslationPort
 var assets: AssetLoaderPort
 var core_data: CoreDataPort      # Core 소유 데이터·Core 번역 카탈로그 읽기(§5.14.8, v0.4)
+var speech: SpeechPort          # v0.9.17(P6 — §5.8.1): 읽어 주기 OS 음성. null 허용 = 읽어 주기 불가(단추 숨김 — SP-1)
 var logger: BokoLog             # v0.7(AR3-205): 타입 이름 `Logger`는 Godot 네이티브와 겹친다(§5.10). 필드 이름 `log`는 내장 함수 log()와 겹치므로 쓰지 않는다
 
 # 도메인 레지스트리
@@ -848,6 +849,34 @@ var error: BokoError = null
 | LK-6 | `unavailable`(잠금 디렉터리를 만들 수 없음 — 권한·읽기 전용 매체): WARN 1회 + 잠금 없이 진행. 저장은 SM-7이 지킨다. v0.9(P1 구현) `error.code` = `lock_root_unavailable`(저장 루트 길 중간이 파일 — 엔진 오류 줄 없이 판정) · `lock_path_blocked`(잠금 자리 `boko.lock`을 **파일**이 막음 — `held`로 보지 않는다: 아이가 "켜지지 않는 게임"을 겪지 않게) · `lock_create_failed` · `lock_reclaim_failed` · `lock_owner_write_failed` |
 | LK-7 | 잠금을 잃음(`refresh_instance_lock() == false` — 예: 노트북 잠자기 15 s 초과 뒤 다른 인스턴스가 회수): WARN 1회, 갱신 중지, 게임 계속. 진행 저장은 SM-7 지문 대조가 덮어쓰기를 막는다. v0.9(P1 구현): `refresh`는 "지금 쥐고 있고 token이 내 것"일 때만 true라 `acquire` 결과가 `held`·`unavailable`이면 처음부터 false — **Main은 status ∈ {`acquired`, `acquired_stale`}일 때만 하트비트를 돌린다**(아니면 거짓 WARN). 하트비트 중 `owner.json` 쓰기의 일시적 실패는 잃음이 아니다(true) — 실패해도 소유 기록(`owner.json` 또는 tmp)은 남고 다음 하트비트가 `owner.json`을 되살린다(v0.9.3 C-3). 구현 테스트 훅 `InstanceLock.set_fault_injector(f)`(단계 `owner_write`·`owner_remove`·`owner_rename` — 제품 경로에서는 부르지 않는다) |
 | 대역 | `FakePlatform`(§4.5)이 `acquire_instance_lock()` 결과(`acquired`·`held`·`unavailable`)와 `refresh` 실패를 주입한다. 실물 잠금 동작(G-12의 Windows·Linux)은 IT-SL·SD 케이스(TEST_PLAN — G2·B5에 등록 요청) |
+
+#### 5.8.1 `SpeechPort` — 읽어 주기 (v0.9.17 — P6 단계 0, ADR-0025 개정 · REQ-UI-809)
+
+설정 `accessibility.read_aloud`(DATA_MODEL §12.4)가 켜져 있으면 미션 문장·힌트·실패 설명 옆 🔊 단추가 그 문장을 **OS 음성**으로 읽는다. 네트워크는 쓰지 않는다(OS 안 음성만 — 클라우드 음성 금지). OS 음성 API(`DisplayServer.tts_*`)는 R-16에 따라 `core/infrastructure/platform/**` 안에서만 부른다 → 포트를 하나 더한다(PlatformPort에 섞지 않는다 — 시험 대역을 따로 두고, 음성이 없는 기기에서도 다른 플랫폼 기능이 그대로이게).
+
+```gdscript
+# core/application/ports/speech_port.gd  (P6 단계 0 = 추상 스텁 · 어댑터·가짜·단추 = P6-AX)
+@abstract
+class_name SpeechPort
+extends RefCounted
+## 실구현: core/infrastructure/platform/godot_speech_adapter.gd(DisplayServer.tts_* — 이 폴더 안에서만, R-16) · 시험 대역: tests/support/fake_speech_port.gd
+## 그 로케일("ko"·"en")로 읽을 수 있는 OS 음성 id 목록(정렬). 빈 목록 = 읽어 주기 불가 → 🔊 단추·설정 항목을 숨긴다(UI_UX_SPEC U-UX-14)
+@abstract func list_voices(locale: String) -> PackedStringArray
+## 문장 하나를 읽는다 — 읽던 것이 있으면 끊고 새로 시작(겹쳐 읽지 않음). volume 0~1 = 설정 audio.voice × audio.master. 성공 = true(시작함), 음성 없음·빈 문장 = false
+@abstract func speak(text: String, locale: String, volume: float) -> bool
+## 읽던 것을 멈춘다(화면을 떠날 때·다른 🔊를 누를 때·설정을 끌 때). 읽는 것이 없으면 아무것도 안 함
+@abstract func stop() -> void
+## 지금 읽는 중인가(🔊 단추 모양 — 읽는 중이면 ■)
+@abstract func is_speaking() -> bool
+```
+
+| 규칙 | 내용 |
+|---|---|
+| SP-1 | 조립 = CompositionRoot가 `AppServices.speech`에 어댑터를 넣는다. **null 허용**(시험·헤드리스) — null이거나 `list_voices(지금 로케일)`이 비면 읽어 주기 불가(단추·설정 항목 숨김, 오류 아님) |
+| SP-2 | 읽을 글 = 화면에 보이는 번역 문장 그대로(`LocalizationManager.translate` 결과 — 자리표시자 채운 뒤). 키·코드·경로를 읽지 않는다 |
+| SP-3 | 네트워크 0: 어댑터는 `DisplayServer.tts_*`만 쓴다(HTTP 클래스 금지 — R-16·보안 검사 그대로). 시험 IT-LO-09가 가짜 포트로 호출 기록을 보고, 실제 OS 음성은 사람 확인(Windows) · Queen 확인(M4) — 계획 Q-PA-12 |
+| SP-4 | 엔진 설정: `DisplayServer.tts_*`는 프로젝트 설정 `audio/general/text_to_speech = true`일 때만 동작한다(지금 `project.godot`에 없음 — P6-AX가 I0와 함께 켠다, 공유 파일) |
+| SP-5 | 소리 버스: OS 음성은 Godot 오디오 버스를 거치지 않는다 → 음량은 `speak(volume)` 인수로만. 창이 뒤로 가면(`audio.mute_when_unfocused`) `stop()` |
 
 ### 5.9 `AssetLoaderPort` — 자원 로딩 (ResourceManager)
 
@@ -2091,6 +2120,52 @@ static func attempt_id_for(session: StageSession, report: RunReport) -> String: 
 | PS-4 | 보상 계산 입력 = `RewardInput`(§6.5). 평가 사슬은 `ProgressionService.reward_input(stage, result)`로 입력을 받는다(v0.9.12 — Queen D-075 CR-S1: 진행 표·저장 진행·레지스트리를 쥔 쪽이 만든다, U-AR-27 해소) |
 | P | 단계 0(v0.9.11) = 시그니처 스텁 · 단계 1(v0.9.12) = 조립 루트가 `rewards.json`·`xp_levels.json`을 읽어 RewardTable·XpTable로 넣음(본문은 여전히 스텁) · 단계 2 = 구현(P4-A — ST-T·RW-T·IT-SM) |
 
+**P6 더하기 — 꾸미기 · 업적 · 바람방울 · 플레이 시간**(v0.9.17 — P6 단계 0 계약, 계획 "단계 0 — 계약 목록" 3. 단계 0 = 아래 이름의 **스텁**(본문 = 실패 코드 `not_implemented` 또는 빈 값), 구현 = P6-PR. 이 시그니처를 바꾸려면 §13.1):
+
+```gdscript
+# core/application/progression/progression_service.gd — P6 공개 API(위 블록의 같은 클래스에 더함, 생성자 불변)
+class_name ProgressionService
+## Core 카탈로그 넣기 — 조립 루트가 core/data/progression/cosmetics.json·achievements.json(DATA_MODEL §11 꼴)을 읽어 부팅 1회.
+## 부르지 않으면 모듈 정의(WorldRegistry)만 본다(시험·옛 조립)
+func set_core_catalog(cosmetics: Array[CosmeticDefinition], achievements: Array[AchievementDefinition]) -> void: ...
+## 꾸미기 정의(Core 카탈로그 먼저, 없으면 WorldRegistry.get_cosmetic). 없으면 null
+func get_cosmetic(cosmetic_id: StringName) -> CosmeticDefinition: ...
+## 옷장·상점 목록(카탈로그 순 — Core → 모듈 등록 순). slot = &""이면 전부. 원소 = {cosmetic_id, slot, owned: bool, equipped: bool,
+##   price_coins: int(−1 = 살 수 없음), can_buy: bool, locked: UnlockStatus | null}. source = default인 꾸미기는 늘 가진 것으로 본다(저장에 쓰지 않음)
+func list_cosmetics(slot: StringName = &"") -> Array[Dictionary]: ...
+## 사기: 지갑 −price_coins · inventory.cosmetics_owned += id → save_now(&"cosmetic_bought") **한 번**. ok → value = 남은 코인(int).
+## 실패 code: &"cosmetic_unknown" | &"not_for_sale"(price null) | &"already_owned" | &"cosmetic_locked"(unlock 미충족) | &"not_enough_coins" | &"save_read_only" | &"save_unavailable"
+func buy_cosmetic(cosmetic_id: StringName) -> Result: ...
+## 입기: 가진 것만. 그 slot을 이 id로 바꾼다 → save_now(&"cosmetic_equipped") 한 번. ok → value = null.
+## 실패 code: &"cosmetic_unknown" | &"not_owned" | &"save_read_only" | &"save_unavailable"
+func equip_cosmetic(cosmetic_id: StringName) -> Result: ...
+## 벗기: 그 slot을 null로(보이는 모습 = 기본 — 아래 loadout) → save_now(&"cosmetic_equipped") 한 번. 이미 비었으면 ok(쓰기 없음).
+## 실패 code: &"bad_slot" | &"save_read_only" | &"save_unavailable"
+func unequip_slot(slot: StringName) -> Result: ...
+## 장착 꼴(읽기만): slot(hat·outfit·body_color·accessory) → CosmeticDefinition | null. 해석할 수 없는 id(모듈이 없어짐)·null은
+##   그 slot의 기본(source = default인 Core 꾸미기 — hat = core.cos_hat_explorer · body_color = core.cos_color_coral · 그 밖 null)으로 돌려준다(저장은 그대로 — DATA_MODEL §12.3)
+func get_loadout() -> Dictionary: ...
+## 바람방울 줍기(DATA_MODEL §8.2.2·§11.1 규칙 12): 처음이면 hub_collectibles += id · stats.hub_collectibles_total +1 · 코인 coins ·
+##   그 월드 전부면 + hub_collectibles_complete · evaluate_achievements(&"collectible") → save_now(&"collectible_picked") **한 번**.
+## ok → value = {coins: int, bonus_coins: int, world_done: bool, achievements: Array[StringName]}. 이미 주운 것 = ok(전부 0, 쓰기 없음).
+## 실패 code: &"collectible_unknown" | &"collectible_hidden"(visible_when 미충족) | &"save_read_only" | &"save_unavailable"
+func pick_collectible(world_id: StringName, collectible_id: StringName) -> Result: ...
+## 허브 그리기용(읽기만): 그 월드 hub.collectibles 순서대로 {collectible_id, marker, collected: bool, visible: bool}
+func hub_collectibles(world_id: StringName) -> Array[Dictionary]: ...
+## 업적 평가 — 스테이지 밖 판정의 **유일한 자리**(PS-5). trigger = &"run_started" | &"collectible" | &"load".
+##   기록에 없는 업적 중 조건이 참인 것 → achievements[id] = {unlocked_at} · reward 지급 → 반환(새로 단 id, 카탈로그 순). 저장 쓰기·알림은 PS-5
+func evaluate_achievements(trigger: StringName) -> Array[StringName]: ...
+## 플레이 시간 누적(DATA_MODEL §12.3 — stats.play_time_sec += seconds, seconds ≤ 0 무시) → mark_dirty(&"play_time")
+func add_play_time(seconds: int) -> void: ...
+```
+
+| 규칙 | 내용 |
+|---|---|
+| PS-5 | **업적 판정 한 곳**(DATA_MODEL §11.1 규칙 11): 조건 함수 = `RewardCalculator.achievement_met` 하나. 스테이지 성공은 평가 사슬(규칙 6 → `RewardGrant.achievements`)이 그대로 판정하고, 그 밖의 때는 `evaluate_achievements`만 판정한다 — 부르는 곳은 셋: `record_run_started` 끝(trigger `run_started`, 쓰기 = mark_dirty) · `pick_collectible` 안(`collectible`, 그 쓰기에 함께) · 저장을 불러온 직후 App이 1회(`load`, 새 업적이 있으면 save_now(&"achievement")). 기록이 열쇠라 두 길이 같은 업적을 두 번 주지 않는다. **알림 사건** = 이미 있는 `EventManager.achievement_unlocked(achievement_id)` — 새 신호 없음. 평가 사슬은 저장 뒤 그대로 내고(StageOutcomeService), 스테이지 밖 길은 `evaluate_achievements`를 부른 쪽이 저장(또는 mark_dirty) 뒤 id마다 한 번 낸다 + `progress_changed(achievement)`. 화면(알림 줄 — P6-CS)은 신호만 듣는다 |
+| PS-6 | **읽기 전용 저장**(SaveManager `is_read_only()` — DATA_MODEL §12.5 M-5 · 충돌): 사기·입기·벗기·줍기는 아무것도 바꾸지 않고 `save_read_only`로 끝난다(지갑·장착·바람방울 그대로 — 화면은 안내 토스트, 바람방울은 그 자리에 남음). 불러오기 전·저장 불가(SM-11) = `save_unavailable`. `evaluate_achievements`·`add_play_time`은 읽기 전용이면 아무것도 하지 않는다(빈 목록) |
+| PS-7 | **한 번 쓰기**: 사기·입기·벗기·줍기는 각각 `save_now` **한 번**(지갑과 소유·장착이 따로 쓰여 반쪽 상태가 남지 않게 — 한 SaveData 안에서 바꾼 뒤 한 번). 이벤트 = 저장 뒤 `progress_changed`(`wallet`·`cosmetic` — 줍기는 + `world`) |
+| PS-8 | 장착 반영: 화면·리그는 저장을 읽지 않는다 — `get_loadout()` 하나를 `presentation/characters/loadout_resolver.gd`(P6-CS)가 탐험 보코·퍼즐 보코·보코 상태 미리보기에 똑같이 입힌다(시험 IT-SL-13). `progress_changed(cosmetic)`를 들으면 다시 입힌다 |
+
 ### 5.15 그 밖의 Core 컴포넌트 — 최소 공개 API (원문 §4.1-A, Phase 2+)
 
 원문 §4.1-A 13개 중 위 절에 없는 5개(PlayerController·CameraController·InputManager·AudioManager·UIManager)의 최소 공개 API다. **설정 화면 저장 실패(v0.9.3, 수정 라운드 B-03 — WF-11 §1)**: `SettingsService.set_value`·`set_locale` 결과 경고 `settings_write_failed`(값은 메모리에 적용된 채 ok — §5.14.8)를 설정 화면이 버리지 않고 보호자용 토스트 `core.ui.toast.save_failed`(10 s)로 보인다 — 그 화면을 연 동안 1번. 모두 presentation `Node`이고, 서비스는 `setup()`으로만 받는다(§4.3). 수치(속도·거리·시간)의 정본은 GAME_DESIGN §4.1·UI_UX_SPEC이고 코드는 한 곳의 상수 표에 둔다.
@@ -2132,6 +2207,10 @@ func get_current_content() -> Node: ...                          # provider가 �
 ## 화면 표(v0.9.13 — UI_UX_SPEC §2.1): SCREENS += world_map·stage_select·first_run·explore_hud / MODALS += mission_panel·reward·dialogue·cutscene·coach·new_block_card.
 ##   push로 덮인 화면 = 숨김 + process_mode DISABLED(가려진 화면 처리 중지 — LK-T07 OFF-1), 다시 드러나면 원래 값. 모달 아래 화면은 덮인 것으로 보지 않는다(보상 모달 아래 퍼즐 3D는 계속 돈다).
 ##   coach·new_block_card는 퍼즐 화면이 자식 오버레이로 띄운다(UI_UX_SPEC §5.9·§5.12) — 표 등록은 열거·시험용
+## (v0.9.17 — P6 단계 0, UI_UX_SPEC §2.1 "P6 새 화면 4" 표) SCREENS += character_status · learning_guide · parent_corner(셋 다 push — 덮인 화면은 숨김·처리 중지,
+##   설정과 같은 "S(모달 스택)") / MODALS += break_reminder(open_modal). 인수: character_status {tab} · learning_guide {tab, stage_id} · parent_corner {} · break_reminder {minutes}.
+##   표에 넣는 것은 그 씬과 같은 커밋(없는 씬을 등록하면 UX-A 화면 순회가 깨진다 — 단계 0은 이름만). **GameState에 새 Overlay 값 없음**: 넷 다 GameManager 흐름을
+##   바꾸지 않는 UI 스택 화면이다(일시정지에서 연 학습 가이드는 PAUSED 위 push — PAUSED 그대로). 쉬어 가기 카드는 퍼즐 실행 중·다른 모달이 떠 있으면 끝날 때까지 미룬다
 ## 화면 쪽 공개 보조(P4-U CR-G1 — 시험·SceneManager가 부른다): 월드맵 화면 get_card_world_ids() -> Array[StringName](지금 쪽에 그린 섬 카드의 world_id, 왼쪽부터 —
 ##   WorldManager 카드 순서 그대로, IT-MR-01·MT-155) · 덮개 loading_overlay set_transition(kind: Variant, reduce_motion: Variant = null)(kind = &"tile_flip"·&"cloud_wipe"·그 밖 = 페이드
 ##   또는 Route — 그 transition, 움직임 줄이기면 페이드)·get_transition()·get_progress() · 문장 LocText.set_key(key, args, key_arg_names)(값이 번역 키인 인수를 그릴 때마다 번역)
@@ -2194,7 +2273,24 @@ func clear_play_log() -> void: ...
 func get_pool_size() -> int: ...
 func get_applied_master() -> float: ...
 func get_applied_volume(key: String) -> float: ...
+# --- v0.9.17 P6 단계 0 계약(구현 P6-SN — 위 계약 불변, 더하기만) ---
+const MUSIC_FADE_SEC: float = 1.0                     # 곡을 바꿀 때 MusicA ↔ MusicB 교차 페이드
+const RUN_FILTER_SEC: float = 0.5                     # 편집 ↔ 실행 소리 결이 바뀌는 시간(GAME_DESIGN §10.3)
+## 곡 고르기(GAME_DESIGN §10.3): GameManager.state_changed·route_requested를 듣고(setup에서 잇는다 — 허브·장면 관리자 파일은 고치지 않는다)
+##   MAIN_MENU·WORLD_MAP = core.music.title · HUB·PUZZLE·RESULT = 그 월드 WorldDefinition.theme.music(null = stop_music) · 끝 화면(모달 ending) = core.music.ending.
+##   같은 참조면 다시 시작하지 않는다. 판단만 하는 정적 함수 — 시험이 상태 → 곡을 표로 본다
+static func music_for(flow: GameState.Flow, world_music: StringName, ending: bool) -> StringName: ...
+## 2레이어 대신(Q-PB-3): true = 실행 중(필터 풀림 · 0 dB), false = 편집 중(저역 통과 · −3 dB). 퍼즐 밖에서는 필터 없음(set_run_intensity를 부르지 않고 곡이 바뀌면 풀린다)
+func set_run_intensity(running: bool) -> void: ...
+## 보드 사건 → 소리 키(UI_UX_SPEC §6.14 표 "보드 사건" 열 — 정적·결정적). 소리 없는 사건 = &"". tile_style = 그 월드 theme.tile_style(발소리 고르기)
+static func sfx_for_event(event: SimulationEvent, tile_style: StringName) -> StringName: ...
+## play_for_events 본문(P6): 사건마다 sfx_for_event → play_sfx. 한 명령의 사건 열에서 같은 키는 한 번만(겹침 방지). npc_spoke = play_npc_voice
+## NPC 옹알이: core.sfx.npc_voice를 npc_id 결정적 해시로 음높이 0.85~1.25배(GAME_DESIGN §10.2 — 모듈 NPC 이름을 키에 쓰지 않는다)
+func play_npc_voice(npc_id: StringName) -> void: ...
+static func npc_voice_pitch(npc_id: StringName) -> float: ...
 ```
+
+**AudioManager P6 규칙**(v0.9.17): ① `ui_press` 이름은 없다 — 버튼 누름 = `core.sfx.ui_tap` 하나(UI_UX_SPEC §6.14를 코드 이름으로 맞춤) ② 효과음 표 `SFX_TABLE`(재생 음량·시작 위치)에 새 키 31을 넣는 것은 그 파일과 같은 커밋(P6-SN) ③ `set_focus_muted` P6 = Master만이 아니라 Music·Sfx·Voice 함께(지금처럼 Master 음소거로 충분하면 그대로 — 결과 동작만 계약: 창이 뒤로 가면 모든 소리 0, 읽어 주기 `stop()` — §5.8.1 SP-5) ④ 버스 배치 파일(`default_bus_layout.tres`)은 만들지 않는다 — 실행 중 버스 만들기 그대로(필터 = Music 버스의 AudioEffectLowPassFilter 하나를 그때 더한다).
 
 ```gdscript
 # presentation/camera/camera_controller.gd — 콘텐츠 씬 안(허브 CameraRig, PuzzleStage CameraRig) (P2)
@@ -3294,7 +3390,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | **3 Coding Engine** | domain/coding 전부(BlockDefinition·Registry·ProgramModel·Validator·Interpreter), domain/board 전부(BoardSimulation·MechanicRegistry·TimedPlatformRule — **BRIEF §5 메커닉 18종 전부, 전역 `tick`·`timed_platform` 포함**), domain/stage(StageEvaluator·AttemptFacts·실제 StageResult — **StarRater는 시그니처만**, 별 계산·ST-T = P4: v0.9.5 Queen D-056 C-6, 요구 축소 아님 — ST-T의 Phase는 원래 P4), application/coding(ExecutionController(즉시 실행 포함 — C-3)·Debugger·Dispatcher·HeadlessRunner·InstantPresenter·VirtualClock), presentation/editor(BlockEditor·CodingEditorScreen의 SubViewport 3D 호스트 BoardFrame — D-037·C-8), presentation/puzzle(BoardPresenter·Adapter·ActorView), `blocks.json`(**BRIEF §4 블록 L1~L5 30종 전부**) | 원문 게이트 + 세대 취소 테스트 + 기준 해답 headless 실행 + 첫 주 SubViewport A/B 측정(ADR-0020) |
 | **4 First Playable World** | `modules/adventure_island` 전체, World Selection·Stage Selection·Mission Panel·Reward Screen·첫 실행·탐험 HUD·대화·컷신 자막, MissionService·ProgressionService·StageOutcomeService(§5.14.10), domain/progression(RewardCalculator·RewardInput·Unlock·XpTable — 꾸미기·업적은 정의 파싱·모듈 정의분 지급 기록까지, Core 카탈로그·상점·장착은 P6 — Q-P4-10), 진행 저장, **Script Hook 기반 3종 전부**(`module_hooks` 추상·파사드·`hook_host`·ModuleScriptLoader·정적 검사·견본 모듈 시험) + W1 **cutscene 실사용**(오프닝) — `hub_presentation`은 견본 모듈로만, `npc_dialogue` 실사용은 P6(v0.9.11 Q-P4-6), **튜토리얼 진행**(`tutorial[]`·`advance_on`)·코치 마크·새 블록 카드·한 단계 첫 코치 말풍선(Q-P4-5), **모듈 검증 CLI·FULL 프로필·StageSolutionChecker·보안 G10**(`judge_ci.py`가 P4부터 필수 — Q-P4-7) | 처음부터 끝까지 플레이 + 통합 테스트 |
 | **5 World Module Expansion** | **먼저 Core 0.2.0**(v0.9.15 — 사용자 D-094 · Queen D-095, 이름 목록 = MODULE_SYSTEM §10.3 동결 규칙 1: 새 자산 키 38 — GAME_DESIGN §9.8 · NPC 액세서리·월드 모자 · 월드 완료(엔딩) 흐름 — GM-8 · 힌트 2·3단계 표시 · 함께 풀기 · 선택 필드 `hidden_when`·`solve_together`·`completion.finale`과 `fog_radius` 그리기 · JSON Schema 내보내기) → 통합 수정 → 0.2.0 → **동결**, 그 뒤 `modules/robo_factory`, `mystery_forest`, `space_adventure` — **데이터만**. 4모듈 세트 검증(`--all`·`validate_set`)·모듈 CLI 자체 시험(CLI·FULL 프로필 자체는 P4 — v0.9.11 Q-P4-7), 모듈 독립성 테스트(모듈 추가·삭제 시 다른 월드 영향 없음), 플러그 리허설(5번째 예제 모듈 `sky_garden`을 꽂고 빼기 — MODULE_SYSTEM §10) | **Core 무수정 = MODULE_SYSTEM §10.3 G-1 정의**(원문 "Core 코드 변경 필요 없음 검증" — v0.9.15 Queen D-095 E-11: 옛 "Core 디렉터리 diff = 0"을 이 정의로 맞춤 — 새 모듈 폴더 밖은 `tests/`·`tools/`·`docs/`까지 전부 위반) — `tools/ci/check_core_untouched.sh`가 콘텐츠 추가 병합마다 `M^1 M^2`로 판정(G-1), 병합된 모듈을 고치는 PR은 `--modify`(G-1′). **동결 규칙**: 0.2.0 뒤 `core/ presentation/ localization/ assets/ addons/ project.godot` 변경 = Core PATCH로 보고(숨기지 않음), `tests/ tools/ docs/` = 검증 확장으로 허용하되 보고서에 전부 나열(MODULE_SYSTEM §10.3). 그래서 W2~W4 메커닉·블록은 Phase 3에서 이미 구현돼 있어야 한다. **경계**(v0.5, AR3-006 — §1.2 O 행): 이 판정은 기존 규칙 어휘 안의 월드에 대한 것이다. 새 메커닉·블록이 필요한 월드는 먼저 Core MINOR 릴리스(별도 PR — 이 검사의 대상이 아님) 뒤 데이터만의 모듈 PR로 나눈다(OD-33 **승인** — D-039. P5 적용 D-094: 아트 자산 키·엔딩·힌트 화면까지 Core 0.2.0으로 먼저) |
-| **6 Progression & Polish** | 업적·꾸미기(Character Status — Core 카탈로그·상점·장착·업적 토스트, Q-P4-10)·사운드·애니메이션 다듬기·튜토리얼 다시 보기·연출 다듬기(진행·코치 마크는 P4 — v0.9.11 Q-P4-5)·힌트 UI·Learning Guide·보호자 공간(Q-P4-4)·UI 개선, NPC 대화 연출 훅 실사용·나머지 컷신(오프닝은 P4 — Q-P4-6) | 전체 흐름·저장·예외 상황 검증 |
+| **6 Progression & Polish** | 업적·꾸미기(Character Status — Core 카탈로그·상점·장착·업적 토스트, Q-P4-10)·사운드·애니메이션 다듬기·튜토리얼 다시 보기·연출 다듬기(진행·코치 마크는 P4 — v0.9.11 Q-P4-5)·힌트 UI·Learning Guide·보호자 공간(Q-P4-4)·UI 개선, NPC 대화 연출 훅 실사용·나머지 컷신(오프닝은 P4 — Q-P4-6). **v0.9.17(P6 단계 0 — Queen D-111)**: 계약 = §5.8.1 SpeechPort · §5.14.10 P6 API·PS-5~PS-8 · §5.15 AudioManager P6 · UIManager 새 화면 4 · DATA_MODEL §8.2.2 `hub.collectibles`·§11·§12.3 · GAME_DESIGN §9.9 자산 키. 순서 = **Core 0.3.0 MINOR 한 번**(Core 일 전부 → 통합 → `0.3.0` 태그) → 그 뒤 모듈 G-1′ 네 번(바람방울 자리·`theme.music`·`minimum_core_version` 0.3.0 — MODULE_SYSTEM §10.3 "Phase 6" 줄). 태그 뒤 Core를 고치면 0.3.x PATCH로 보고 | 전체 흐름·저장·예외 상황 검증(REQ-PROC-161~164 — TEST_PLAN §6.2) |
 | **7 Optimization & QA** | ResourceManager 범위 조정, MultiMesh·LOD·그림자 설정, 장시간 실행 | 측정 결과 보고(원문 §10) |
 | **8 Build & Release** | 내보내기 프리셋 3종, 플랫폼 어댑터 실측 보정(저장 경로·rename·HiDPI — 고치는 곳은 `core/infrastructure/platform/`뿐, ADR-0025), 배포 패키지·체크섬·설치 가이드(ADR-0027), 릴리스 문서에 원문 §17 최종 목표 12개 판정·증거(REQ-BRAND-018, PRD 부록 D) | 세 OS 실행 테스트(기기가 없으면 판정 불가 — ADR-0023) |
 
@@ -3462,6 +3558,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-09 | 0.9.14 | **Phase 4 단계 6 마지막 정본 문구**(Queen D-088 CR-FS1 — P4-FS 구현 대조, 반영 P4-FD(Queen 배정) — 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md` 7절, 기존 시그니처 불변·더하기만): §5.5 `list_files` 주석 = 원본 트리 원시 나열(숨김·옆 파일 포함) / 내보낸 빌드 `list_directory` · `.remap`·숨김 = 새 코드 없음(`FILE_BAD_NAME`·`SECURITY_FORBIDDEN_FILE_TYPE`, C0b `REMAP_FILE`·`HIDDEN_FILE`·`SYMLINK`) · 유일한 예외 `.DS_Store` 파일(Q-FS1) · 판정 한 곳 `ModuleRemapRules` · `ResModuleSource.is_source_tree`·`raw_collect` · 내보내기 꼴 remap만 · §5.12.3 S4-G6 = MODULE_SYSTEM `member_init` 꼴(배열·사전 문구 지움 — 코드 대조) · §5.12.4 HH-5 `get_create_log` · HH-6 로더 `source_policy`·`is_exported_build`·`get_ci_trusted_paths` · HH-7 실패 사유 `remapped` · §5.14.3 `check_hub_entry_before_load` · §7.4 S3 관문 이름·원인 `probe_failed`. **하지 않음**: 포트 파일 `core/application/ports/module_source_port.gd`의 같은 주석 한 줄(코드 — 메모에 남김) | P4-FD(Queen 배정) |
 | 2026-12-11 | 0.9.15 | **Phase 5 착수 계약**(Queen D-094·D-095 — `docs/phase-reports/PHASE5_PLAN.md` "단계 0 — 계약 목록" 3·4·6·9, 반영 P5-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`, 기존 시그니처·의미 불변 — 더하기·문구만): §5.14.2 GameManager 보조 `replay_world_complete`·`get_pending_world_complete`(구현 P5-E1, 단계 0 = 스텁) · 전이표 **T6c** + T8·T10·T11 보충 · 새 규칙 **GM-8 월드 완료 흐름**(OD-26 · Q-P5-3) · §7.2 P5 화면 보조 이름(PaletteView 빛남 · BlockEditor 유령 블록 · BoardOverlay 함께 풀기 · BoardPresenter 안개 · EndingScreen — Q-P5-4·Q-P5-16) · §13 P5 행 = Core 0.2.0 → 동결 → 데이터만, Core 경계 = G-1 정의(E-11), 동결 규칙, OD-33 승인(E-12) · §13.1 P5 줄 · §1.2 O 행·부록 REQ-ARCH-001 OD-33 문구 | P5-S(Queen 배정) |
 | 2026-12-12 | 0.9.16 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — `docs/phase-reports/PHASE5_STEP15_BRIEF.md`, 반영 P5-I0 — 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`, 기존 시그니처·의미 불변 — 더하기·문구만): GM-8 끝 화면 경로 = 허브가 탐험 HUD(UI 호스트)를 거쳐(CR-E1-1) · `get_pending_world_complete` 쓰는 곳(보상 화면 한 줄·시험·진단 — CR-E1-2) · 7.2절 BoardPresenter `fog_changed`·`set_fog_reveal`(DATA_MODEL §7.12 `fog_reveal`) + **P5 보조 이름 기록**(E1 N-E1-13 · E2 7절 · P CR-P2 · I0 연결 표시·장치 모양·목표 칩 문장) | P5-I0 |
+| 2026-12-13 | 0.9.17 | **Phase 6 착수 계약**(Queen D-111·D-112 — `docs/phase-reports/PHASE6_PLAN.md` "단계 0 — 계약 목록" 3·6·7·8·10, 반영 P6-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`): **§5.8.1 `SpeechPort`(새 추상 포트 — 목록·말하기·멈추기·읽는 중, SP-1~SP-5, ADR-0025 개정)** · §4.2 `AppServices.speech`(null 허용) · §5.14.10 ProgressionService P6 API(`set_core_catalog`·`get_cosmetic`·`list_cosmetics`·`buy_cosmetic`·`equip_cosmetic`·`unequip_slot`·`get_loadout`·`pick_collectible`·`hub_collectibles`·`evaluate_achievements`·`add_play_time` — 결과 코드 `save_read_only`·`save_unavailable` 등) + 규칙 **PS-5**(업적 판정 한 곳 · 알림 = 기존 `achievement_unlocked`) · **PS-6**(읽기 전용) · **PS-7**(한 번 쓰기) · **PS-8**(장착 반영 = `get_loadout` 하나) · §5.15 AudioManager P6(`music_for`·`set_run_intensity`·`sfx_for_event`·`play_npc_voice`·`npc_voice_pitch` · `ui_press` 없음) · UIManager 새 화면 4(`character_status`·`learning_guide`·`parent_corner` push · `break_reminder` 모달 — GameState Overlay 새 값 없음) · §13 P6 행(Core 0.3.0 → 태그 → G-1′). 코드 = ProgressionService 새 메서드 스텁 · `SpeechPort` 추상 · `AppServices.speech` 필드 | P6-S |
 
 ---
 

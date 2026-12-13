@@ -1,10 +1,10 @@
-# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.9, Phase 5 단계 6 — Core PATCH 0.2.2 · W4 콘텐츠 수정)
+# BoKo GAME_DESIGN — 게임 디자인 정본 (v0.4.10, Phase 6 단계 0 — 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 8~12세 아이가 **"코딩이 이렇게 재미있는 거였어?"**(원문 최종 지시)라고 느끼도록, BoKo의 세계관·캐릭터·두 모드·학습 곡선·4개 월드·진행/보상·힌트·아트·오디오를 정한다. 코딩은 목적이 아니라 **모험을 푸는 수단**이다(원문 §2.2) |
 | 범위 | "무엇을 만들고 무엇을 보여 줘야 하나"까지. 화면 배치·위젯은 `UI_UX_SPEC.md`(B4), 블록 속성·실행 의미는 `CODING_ENGINE.md`(B1), 데이터 형식은 `DATA_MODEL.md`(A2)가 정본이다. 이 문서는 그 형식에 들어갈 **값**(스테이지·보상 수치·카탈로그)을 채운다 |
-| 작성 | B3 게임 디자이너 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1 반영(F2, `docs/_shared/review/FIX_ROUND_1.md` QD-5·QD-7) · v0.4 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 탐험 조작·카메라·효과음의 P2 구현 값과 Queen 결정, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-060·D-062·D-065, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.4.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084 Q-H3·CR-R3 · D-086 Q-I2-3·RB-04·RB-14: NPC 머리 위 기호 · 모험섬 주제 표 · 소리 키, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.4.5 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088 CR-FH-4·CR-FH-5: 보석 둥지 규칙·손 말풍선 · 동전 모양 P6) · **v0.4.6 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: Core 0.2.0 새 자산 키 표 9.8절 · 반복·조건·함수 월드 보드 = 짧은 변 3 이상(Q-P5-10) · 엔딩 = 마지막 월드 표지 `completion.finale`, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.4.7 Phase 5 단계 1.5**(P5-I0, 2026-12-12 — Queen D-098: 셈 두 다리 · NPC 항목 id · Phase 5 점검 결과 · 난이도 표 실제 값, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.4.9 Phase 5 단계 6 콘텐츠 수정**(P5-C5, 2026-12-12 — Queen D-103 ① · 반박 검토 RA-01·RB-09: 오토 두 다리 · W4 개념 필수성 고침과 확인 범위를 짝 문서 1절 표·5.2.1절에 맞춤, 반영표 `docs/phase-reports/PHASE5_NOTES_C5.md`) |
+| 작성 | B3 게임 디자이너 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1 반영(F2, `docs/_shared/review/FIX_ROUND_1.md` QD-5·QD-7) · v0.4 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 탐험 조작·카메라·효과음의 P2 구현 값과 Queen 결정, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-060·D-062·D-065, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.4.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084 Q-H3·CR-R3 · D-086 Q-I2-3·RB-04·RB-14: NPC 머리 위 기호 · 모험섬 주제 표 · 소리 키, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.4.5 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-088 CR-FH-4·CR-FH-5: 보석 둥지 규칙·손 말풍선 · 동전 모양 P6) · **v0.4.6 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: Core 0.2.0 새 자산 키 표 9.8절 · 반복·조건·함수 월드 보드 = 짧은 변 3 이상(Q-P5-10) · 엔딩 = 마지막 월드 표지 `completion.finale`, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.4.7 Phase 5 단계 1.5**(P5-I0, 2026-12-12 — Queen D-098: 셈 두 다리 · NPC 항목 id · Phase 5 점검 결과 · 난이도 표 실제 값, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.4.9 Phase 5 단계 6 콘텐츠 수정**(P5-C5, 2026-12-12 — Queen D-103 ① · 반박 검토 RA-01·RB-09: 오토 두 다리 · W4 개념 필수성 고침과 확인 범위를 짝 문서 1절 표·5.2.1절에 맞춤, 반영표 `docs/phase-reports/PHASE5_NOTES_C5.md`) · **v0.4.10 Phase 6 착수 계약**(P6-S(Queen 배정), 2026-12-13 — Queen D-110·D-111·D-112: 9.9절 Core 0.3.0 새 자산 키 이름 · 바람방울 보상 모순 정리(코인 30만 · 32개 = `core.ach_bells_all` — Q-PB-19) · 10.3절 2레이어 → 한 곡 + 실행 중 변화(Q-PB-3) · 10.2절 NPC 옹알이 키 하나, 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038) · `docs/_shared/ORIGINAL_SPEC.md` · `docs/PRD.md` · `docs/architecture/DATA_MODEL.md`(§6 메커닉, §7 스테이지, §8 월드, §11 진행) · `docs/architecture/ARCHITECTURE.md`(§6.2 모드 흐름, §7 씬, §9 CharacterRig) · `docs/reference/moodboard/README.md` · 월드 상세 `docs/game-design/worlds/{adventure_island,robo_factory,mystery_forest,space_adventure}.md` · ADR-0018(별점·보상 경제), ADR-0019(학습 곡선·도전 스테이지) |
 | 관련 REQ ID | BRAND-006·009·011·013~016·018 / PLAY-001~021 / MODE-901~904 / CHAR-001~014·901·902 / WORLD-001~018·901~903 / PROG-001~022·901~904 / BLOCK-009·024~026·035·041 / EXEC-017·906 / MOD-008·009·010 / SAFE-001·002·802·803·904 / UI-010·807·904 / PLAT-008 / TEST-005·006·009 / PROC-007·143 (절마다 머리에 다시 적는다. 담당 Must REQ 전부와 다루는 절은 **부록 A REQ 추적표**) |
 
@@ -289,7 +289,7 @@ NPC 대사 규칙: 한 말풍선 ≤ 2문장·≤ 40자, **한 문장 ≤ 30자*
 | NPC 자리 | 미션 NPC 3~4명, 서로 10 m 이상 떨어져 "탐험해서 찾아가는" 느낌 | `npcs[].hub_anchor` |
 | 모험 게시판 | 열린 스테이지를 바로 고르는 빠른 길(다시 하기·3별 도전용, 보호자 동반에 편함) | `hub.stage_board_anchor` |
 | 바람길 정거장 | **다음 섬 해금**(§7.1 — W1은 s10 완료) 시 빛나며 다음 섬으로 이동 | `hub.state_props`(DATA_MODEL v0.3 §8.2.2 — DM-GD-05 반영) + 선택 `hub_presentation` 훅(파티클·소리) |
-| 숨은 **바람방울** 8개 | 길 밖 절벽 끝·나무 뒤·높은 바위 위(점프로만) | DM-GD-03 **보류**(DATA_MODEL §15 U-DM-18, 사용자 Q-GD-09) |
+| 숨은 **바람방울** 8개 | 길 밖 절벽 끝·나무 뒤·높은 바위 위(점프로만) | DM-GD-03 **반영**(v0.4.10 — DATA_MODEL §8.2.2 `hub.collectibles`, U-DM-18 해소) |
 | 길 안내 | 첫 진입 때 다음 목표 NPC까지 바닥에 반짝이 길(5초 뒤 사라짐, 다시 보기 = 지도 버튼) | UI_UX_SPEC |
 
 #### 4.1.2 조작·이동 수치 (추정 — Phase 2 플레이 감으로 조정)
@@ -326,7 +326,7 @@ NPC 대사 규칙: 한 말풍선 ≤ 2문장·≤ 40자, **한 문장 ≤ 30자*
 
 #### 4.1.5 수집 요소 (탐험)
 
-- **바람방울(Wind Bell)**: 월드마다 8개, 총 32개. 하나 = 코인 5. 월드에서 8개를 다 모으면 그 월드 꾸미기 1개(§7.6) + 업적. 퍼즐 실력과 무관한 **탐험 보상**이라 코딩이 막혀도 할 일이 있다. (형식 DM-GD-03은 **보류** — 사용자 Q-GD-09 승인 뒤 DATA_MODEL에 선택 필드로 추가, U-DM-18)
+- **바람방울(Wind Bell)**: 월드마다 8개, 총 32개. 하나 = 코인 5. 월드에서 8개를 다 모으면 **코인 30**(§7.4 — 꾸미기는 주지 않는다). 네 월드 32개를 모두 모으면 업적 `core.ach_bells_all`(§7.7). 퍼즐 실력과 무관한 **탐험 보상**이라 코딩이 막혀도 할 일이 있다. (v0.4.10 — Queen D-111 Q-PB-19: 옛 문장 "그 월드 꾸미기 1개 + 업적"은 §7.4 "코인 30"과 어긋나 고쳤다 — 꾸미기는 23종 그대로. 형식 = DATA_MODEL §8.2.2 `hub.collectibles`, DM-GD-03 반영 · U-DM-18 해소)
 - NPC 잡담(`idle_line_keys`): 미션과 무관한 짧은 농담·세계관 조각(월드당 6줄 이상).
 
 #### 4.1.6 허브 변화 (P1 규칙 ③)
@@ -600,7 +600,7 @@ stateDiagram-v2
 | 끈기 보너스(DM-GD-04 반영 — DATA_MODEL §11.1 규칙 9) | 0 | 5 | 첫 성공 전에 실패 ≥ 1회. 첫 성공 때 한 번만 |
 | `mission_complete` 기본 | 20 | 30 | 미션 마지막 스테이지 첫 성공 |
 | `world_complete` 기본 | 100 | 150 | + 월드 꾸미기 1개(§7.6) |
-| 바람방울(허브, DM-GD-03 **보류** — Q-GD-09) | 5 / 개 | 0 | 월드 8개 모두: 코인 30 |
+| 바람방울(허브 — DATA_MODEL §8.2.2 · §11.1 규칙 12, v0.4.10) | 5 / 개(`hub.collectibles[].coins`) | 0 | 월드 8개 모두: 코인 30(`rewards.json` `hub_collectibles_complete`, 월드마다 1회) · 꾸미기 없음 · 32개 전부 = 업적 `core.ach_bells_all` |
 | 레벨 업(DM-GD-07 반영 — DATA_MODEL §11.1 규칙 10) | 10 / 레벨 | — | Lv5·10·15·20 꾸미기 |
 | 업적 | 10~50 | 0 | §7.7 |
 | 스테이지 안 `coin` 엔티티 | 1 / 개 | — | 성공한 실행에서 지나간 코인만, **엔티티당 처음 1회**(DM-GD-02 반영 — DATA_MODEL §11.1 규칙 8). 실패한 실행의 코인은 "보여 주기만" |
@@ -647,7 +647,7 @@ stateDiagram-v2
 
 규칙: ① 모든 `hat`은 앞으로 튀어나온 요소를 가진다(방향 단서 D2). ② `body_color`는 네 월드 `tile_top`과 명도 차 ≥ 25%(L*), 색상 차가 충분해야 한다 — 초록·회청 계열 금지(아트 리뷰). ③ 높이 0.35 m 넘는 모자 금지. ④ 실제 돈·결제와 무관(REQ-SAFE-904) — "가게"는 게임 코인만 받는다.
 
-### 7.7 업적 목록 (24개 — REQ-PROG-010, DATA_MODEL §11.3)
+### 7.7 업적 목록 (25개 = Core 21 + 모듈 4 — REQ-PROG-010, DATA_MODEL §11.3)
 
 | achievement_id | 이름 (ko / en) | 조건(`condition.type`, 파라미터) | 보상 | 숨김 |
 |---|---|---|---|---|
@@ -660,7 +660,7 @@ stateDiagram-v2
 | `core.ach_three_stars_20` | 효율 장인 / Efficiency Pro | `three_stars_total` 20 | 코인 40 | |
 | `core.ach_three_stars_all` | 블록바람 장인 / Blockwind Master | `three_stars_total` 44 | 꾸미기 `core.cos_hat_crown` | ✔ |
 | `core.ach_gems_10` | 반짝 수집가 / Sparkle Collector | `gems_collected_total` 10 | 코인 20 | |
-| `core.ach_gems_all` | 보석 탐험가 / Gem Explorer | `gems_collected_total` (전 월드 보석 총수 — 콘텐츠 확정 후 값) | 코인 50 | |
+| `core.ach_gems_all` | 보석 탐험가 / Gem Explorer | `gems_collected_total` **44**(전 월드 보석 총수 — W1 7 · W2 0 · W3 16 · W4 21, 2026-12-13 실측. 스테이지가 바뀌면 다시 센다) | 코인 50 | |
 | `core.ach_step_5` | 꼼꼼 탐정 / Careful Detective | `step_mode_runs_total` 5 | 코인 20 | |
 | `core.ach_retry_3` | 다시 일어서기 / Back on My Feet | `retry_success_total` 3 | 코인 20 | |
 | `core.ach_retry_15` | 오뚝이 / Never Give Up | `retry_success_total` 15 | 코인 40 | |
@@ -671,12 +671,13 @@ stateDiagram-v2
 | `core.ach_block_function` | 나만의 블록 / My Own Block | `first_success_with_block` `function_call` | 코인 10 | |
 | `core.ach_block_variable` | 숫자를 기억해 / Remember the Number | `first_success_with_block` `variable_change` | 코인 10 | |
 | `core.ach_block_logic` | 그리고·또는 탐정 / And-Or Detective | `first_success_with_block` `logic_and` | 코인 10 | |
+| `core.ach_bells_all` | 바람방울 수집가 / Wind Bell Keeper | `hub_collectibles_total` 32 | 코인 50 | |
 | `adventure_island.ach_world_complete` | 모험섬 완주 / Adventure Island Complete | `world_completed` `adventure_island` | — (월드 보상 별도) | |
 | `robo_factory.ach_world_complete` | 공장섬 완주 / Robo Factory Complete | `world_completed` `robo_factory` | — | |
 | `mystery_forest.ach_world_complete` | 숲섬 완주 / Mystery Forest Complete | `world_completed` `mystery_forest` | — | |
 | `space_adventure.ach_world_complete` | 별항구 완주 / Space Adventure Complete | `world_completed` `space_adventure` | — | |
 
-추가 제안(조건 종류가 새로 필요 — DM-GD-03): `core.ach_bells_all` 바람방울 수집가(허브 바람방울 32개). 채택되면 25개.
+`core.ach_bells_all`(v0.4.10 — DM-GD-03 반영, Queen D-111 Q-PB-19): 조건 종류 `hub_collectibles_total`(DATA_MODEL §11.3)이 새로 생겨 채택 — Core 21 + 모듈 4 = **25개**. Core 21개는 `core/data/progression/achievements.json`, 모듈 4개는 각 `world.json`(DATA_MODEL §11 카탈로그 꼴).
 업적 원칙: **실력 업적과 과정 업적을 반반**(꼼꼼 탐정·다시 일어서기·오뚝이는 "과정"을 칭찬 — 원문 §8 문제 해결 과정 반영). 실패 횟수 자체를 세는 업적은 만들지 않는다.
 
 ### 7.8 실패 압박 완화 규칙 (D-026, REQ-PROG-017·018, REQ-UI-807)
@@ -699,8 +700,8 @@ stateDiagram-v2
 | 수집품 | 얻는 곳 | 수량(v1) | 보이는 곳 |
 |---|---|---|---|
 | 보석 | 스테이지 목표(`collect_all gem`) | 월드 파일 합계(W1 7개) | 수집품 화면: 월드별 보석 칸 |
-| 바람방울 | 허브(탐험) | 월드당 8, 총 32 | 수집품 화면 + 허브 지도 |
-| 업적 배지 | §7.7 | 24 | 업적 화면 |
+| 바람방울 | 허브(탐험) | 월드당 8, 총 32 | 수집품 화면 + 허브 지도 + 탐험 HUD 개수(보상: 개당 코인 5 · 월드 8개 코인 30 · 32개 업적 — 꾸미기 없음, v0.4.10) |
+| 업적 배지 | §7.7 | 25 | 업적 화면 |
 | 꾸미기 | §7.6 | 21(+기본 2) | 옷장 |
 | 탐험 일지 도장 | 스테이지별 과정 도장 | 44 × 3 | 탐험 일지(학습 가이드) |
 
@@ -708,7 +709,7 @@ stateDiagram-v2
 
 - **(1) UX로 지원**: 큰 화면 요소, 짧은 글, 힌트를 "같이 보는" 흐름(정답 대신 질문형 힌트 1단계).
 - **(2) 보호자용 정보**: 일시정지 메뉴의 "이 스테이지에서 배우는 것" 한 줄(스테이지 `learning.objectives`의 `description_key`)과 **"아이에게 물어볼 질문"** 한 줄(예: "보코가 지금 어느 쪽을 보고 있어?"). 질문은 힌트 1단계 문장을 재사용한다(새 필드 불필요). 탐험 일지는 보호자가 아이의 과정(고쳐서 성공·한 단계 실행)을 칭찬할 근거가 된다.
-- 쉬어 가기 안내(REQ-SAFE-803, Could): 채택 시 30분마다 보코가 기지개를 켜며 "잠깐 쉬었다 할까?"(보호자 설정에서 켜고 끔, 기본 끔).
+- 쉬어 가기 안내(REQ-SAFE-803, Could — P6 채택 D-110): 보호자가 고른 간격(20·30·45분, 기본 끔 — DATA_MODEL §12.4 `parental.break_reminder_min`)마다 보코가 기지개를 켜며 "잠깐 쉬었다 할까?". 강제 종료 아님, **퍼즐 실행 중이면 실행이 끝날 때까지 미룬다**(UI_UX_SPEC §2.1 `break_reminder`).
 
 ---
 
@@ -942,6 +943,75 @@ stateDiagram-v2
 | `core.fx.bubbles` | 〃 | — | — | fx | 없음 | 비눗방울 — 공장 통풍구 |
 | `core.fx.stardust` | 〃 | — | — | fx | 없음 | 별가루 반짝임 — 별항구 |
 
+### 9.9 Core 0.3.0 새 자산 키 — 이름 고정 (v0.4.10, P6 단계 0 — Queen D-110 · D-111 Q-PB-3·Q-PB-4·Q-PB-19)
+
+관련: DATA_MODEL §1.6(자산 키 형식) · DATA_MODEL §11(Core 꾸미기 카탈로그 `visual.key`) · DATA_MODEL §8.2.2(HubCollectible) · UI_UX_SPEC §6.14(보드 사건 → 소리) · 10.2절 · 10.3절
+
+- **이 표 = 이름 계약**(9.8절과 같은 규칙): 키를 `core/data/assets/asset_keys.json`에 넣는 것은 **그 생성기·파일과 같은 커밋**이다(메시 줄 = P6-AR 1b, 소리·음악 줄 = P6-SN 1a). 단계 0에는 이름만 고정하고 표에는 넣지 않았다. 바꾸려면 이 표를 먼저 고친다(ARCHITECTURE 13.1절).
+- **새 키가 아닌 것**: 동전 원판(기존 `core.mesh.piece_coin` 모양만 바꿈) · 타일 윗면 무늬 4종(`tile_style` — 기존 타일 생성기 인수) · 금빛 보코(몸 색 + 금속성 — DATA_MODEL §11 "몸 색" 규칙) · NPC 옹알이 NPC마다(키 하나 + 음높이 — 10.2절, Core에 모듈 NPC 이름을 쓰지 않는다 R-8) · 레벨 업·업적·잠금 해제의 2D 반짝임(UI 연출 — 자산 키 아님).
+- **합계**: 메시 **8**(계획 "약 9" — 동전 원판이 새 키가 아니라 8) · 효과 2 · 효과음 **31** · 음악 **6** = 47.
+- **소리 파일 규칙**: 자체 합성 효과음 = `assets/audio/sfx/boko_synth/<키 마지막 마디>.wav`(Python 표준 라이브러리 합성기 `tools/development/audio/` — 시드 고정, 16비트 모노 44.1 kHz). 가져오기는 Godot 기본 그대로(`compress/mode` 2 = QOA — 단계 0 확인 `PHASE6_NOTES_S.md` 7.1절). 모자라면 이미 있는 Kenney CC0 팩에서 고른다(`assets/THIRD_PARTY.md` 행 필수). 음악 = CC0 OGG `assets/audio/music/<키 마지막 마디>.ogg`(곡마다 대장 행 — D-013). 음량 기준 = 10.1절(효과음 피크 ≤ −6 dBFS · 앞 무음 ≤ 20 ms — `test_sfx_levels.gd`가 WAV도 잰다).
+- **예산**: 메시·효과 = 9.8절과 같은 `tests/performance/budgets.json` 행(새 행 없음). 소리·음악 = PERFORMANCE_PLAN에 메모리 행이 없다 — P6-M이 3표본 재측정(계획 Q-PA-8)에서 함께 잰다(행을 새로 만들지는 그 결과로).
+
+| 키 | 종류 | 만드는 길(작업자) | 모양 번호 · 파일 | 예산 범주 | `collide` · 소켓 | 쓰는 곳 · 모양·소리 지시 |
+|---|---|---|---|---|---|---|
+| **꾸미기 메시 7**(7.6절 — 규칙 ① 모자 앞 요소 · ③ 높이 0.35 m 이하) | | | | | | |
+| `core.mesh.outfit_bowtie` | mesh | 꾸미기 `lowpoly_cosmetics.gd`(P6-AR) | 0 | cosmetic · `cosmetic_item` | —(몸 — outfit) | `core.cos_outfit_bowtie` — 프리즘 2 + 작은 상자 |
+| `core.mesh.outfit_star_vest` | mesh | 〃 | 0 | cosmetic · `cosmetic_item` | —(몸 — outfit) | `core.cos_outfit_star_vest` — 몸 둘레 얇은 상자 띠 + 작은 별 프리즘 |
+| `core.mesh.acc_pinwheel` | mesh | 〃 | 0 주머니 · 1 날개 4장(원점 = 회전축 — 걸을 때 돈다) | cosmetic · `cosmetic_item` | —(`back`) | `core.cos_acc_pinwheel` |
+| `core.mesh.acc_lantern` | mesh | 〃 | 0 | cosmetic · `cosmetic_item` | —(`hand_r`) | `core.cos_acc_lantern` — 육각 원기둥 + 약한 발광 구 |
+| `core.mesh.acc_kite` | mesh | 〃 | 0 | cosmetic · `cosmetic_item` | —(`back`) | `core.cos_acc_kite` — 마름모 판 2장 |
+| `core.mesh.hat_crown` | mesh | 〃 | 0 | cosmetic · `cosmetic_item` | —(`head`) | `core.cos_hat_crown` — 작은 블록 5개 고리 + 앞 보석 |
+| `core.mesh.acc_tangly` | mesh | 〃(탱글이 모양 = `core.rig.tangly`와 같은 구름 — 작게) | 0 | cosmetic · `cosmetic_item` | —(`back` — 원점을 어깨 위로 띄움, 둥실 움직임 = 표현) | `core.cos_acc_tangly` — 엔딩 보상 |
+| **허브 메시 1** | | | | | | |
+| `core.mesh.wind_bell` | mesh | 허브 소품 생성기(P6-AR) | 0 걸린 방울(고리 + 종 몸 + 리본 꼬리 — 원점 = 고리) | prop · `hub_rock` | false(줍기 = 거리 — 충돌 없음) | 바람방울 — Core 허브 배치기가 `hub.collectibles[].marker` 자리에 붙인다. 주운 것은 그리지 않는다 |
+| **효과 2**(`core.fx.*` — 입자, 번쩍임 ≤ 3회/초 · `reduce_motion`이면 멈춘 반짝 하나 — UI_UX_SPEC §7.7) | | | | | | |
+| `core.fx.bell_glint` | fx | 효과 `procedural_fx.gd`(P6-AR) | — | fx(입자 ≤ 12) | 없음 | 줍기 전 바람방울 위 작은 반짝(늘 돈다) |
+| `core.fx.equip_twinkle` | fx | 〃 | — | fx(입자 ≤ 24, 한 번) | 없음 | 꾸미기를 입을 때 보코 둘레(보코 상태 화면 미리보기 · 허브) |
+| **효과음 — 실행 제어 4**(UI_UX_SPEC §6.14) | | | | | | |
+| `core.sfx.run_start` | sfx | 합성(P6-SN) | `boko_synth/run_start.wav` | 효과음 | — | 「실행」 — 올라가는 3음 |
+| `core.sfx.step` | sfx | 〃 | `boko_synth/step.wav` | 효과음 | — | 「한 단계」 — 째깍 |
+| `core.sfx.stop` | sfx | 〃 | `boko_synth/stop.wav` | 효과음 | — | 「멈춤」 — 부드러운 슉 |
+| `core.sfx.reset` | sfx | 〃 | `boko_synth/reset.wav` | 효과음 | — | 「처음 자리로」 — 되감기 휘릭 |
+| **효과음 — 발소리 3**(`foot_grass`는 P2에 있음) | | | | | | |
+| `core.sfx.foot_metal` | sfx | 합성 또는 Kenney(P6-SN) | `boko_synth/foot_metal.wav` | 효과음 | — | `theme.tile_style` = `metal` |
+| `core.sfx.foot_moss` | sfx | 〃 | `boko_synth/foot_moss.wav` | 효과음 | — | `tile_style` = `forest` |
+| `core.sfx.foot_panel` | sfx | 〃 | `boko_synth/foot_panel.wav` | 효과음 | — | `tile_style` = `space` |
+| **효과음 — 보드 사건 17**(`SimulationEvent` → 키 = UI_UX_SPEC §6.14 표) | | | | | | |
+| `core.sfx.turn` | sfx | 합성(P6-SN) | `boko_synth/turn.wav` | 효과음 | — | 회전 — 바람 휙 |
+| `core.sfx.bump` | sfx | 〃 | `boko_synth/bump.wav` | 효과음 | — | 부딪힘(경고) — 만화 콩 |
+| `core.sfx.fall` | sfx | 〃 | `boko_synth/fall.wav` | 효과음 | — | 떨어짐 — 내려가는 휘슬 |
+| `core.sfx.cloud_puff` | sfx | 〃 | `boko_synth/cloud_puff.wav` | 효과음 | — | 구름 발판 생김·사라짐 · 떨어진 뒤 구름 퐁 |
+| `core.sfx.splash` | sfx | 〃 | `boko_synth/splash.wav` | 효과음 | — | 물 — 첨벙 |
+| `core.sfx.pickup_gem` | sfx | 〃 | `boko_synth/pickup_gem.wav` | 효과음 | — | 보석 — 수정 띵 |
+| `core.sfx.coin` | sfx | 〃 | `boko_synth/coin.wav` | 효과음 | — | 코인 — 동전 팅(퍼즐 코인 · 보상 화면 코인 세기) |
+| `core.sfx.pickup_item` | sfx | 〃 | `boko_synth/pickup_item.wav` | 효과음 | — | 열쇠·소포·연료 — 가방 쏙 |
+| `core.sfx.switch` | sfx | 〃 | `boko_synth/switch.wav` | 효과음 | — | 스위치 — 철컥 |
+| `core.sfx.bridge_extend` | sfx | 〃 | `boko_synth/bridge_extend.wav` | 효과음 | — | 다리 펼침 — 따다닥 |
+| `core.sfx.door_open` | sfx | 〃 | `boko_synth/door_open.wav` | 효과음 | — | 문 열림 — 스르륵 |
+| `core.sfx.door_locked` | sfx | 〃 | `boko_synth/door_locked.wav` | 효과음 | — | 잠긴 문 — 똑똑 |
+| `core.sfx.device_on` | sfx | 〃 | `boko_synth/device_on.wav` | 효과음 | — | 장치 켜짐 — 위잉 |
+| `core.sfx.conveyor` | sfx | 〃 | `boko_synth/conveyor.wav` | 효과음 | — | 컨베이어 — 드르르 |
+| `core.sfx.deliver` | sfx | 〃 | `boko_synth/deliver.wav` | 효과음 | — | 전달 — 두 음 짠 |
+| `core.sfx.nothing` | sfx | 〃 | `boko_synth/nothing.wav` | 효과음 | — | 빈손 상호작용 — 갸웃 |
+| `core.sfx.goal` | sfx | 〃 | `boko_synth/goal.wav` | 효과음 | — | 목표 하나 이룸 — 짧은 팡파르 |
+| **효과음 — 진행·UI 6** | | | | | | |
+| `core.sfx.level_up` | sfx | 합성(P6-SN) | `boko_synth/level_up.wav` | 효과음(≤ 2 s) | — | 레벨 업 |
+| `core.sfx.achievement` | sfx | 〃 | `boko_synth/achievement.wav` | 효과음(≤ 2 s) | — | 업적 알림 |
+| `core.sfx.unlock_world` | sfx | 〃 | `boko_synth/unlock_world.wav` | 효과음(≤ 2 s) | — | 새 섬 열림 |
+| `core.sfx.equip` | sfx | 〃 | `boko_synth/equip.wav` | 효과음 | — | 꾸미기 입기 — 샤랄라 |
+| `core.sfx.hint_open` | sfx | 〃 | `boko_synth/hint_open.wav` | 효과음 | — | 힌트 열기 — 반짝 차임 |
+| `core.sfx.wind_bell` | sfx | 〃 | `boko_synth/wind_bell.wav` | 효과음 | — | 바람방울 줍기 — 맑은 풍경 |
+| **효과음 — NPC 1** | | | | | | |
+| `core.sfx.npc_voice` | sfx | 합성(P6-SN) | `boko_synth/npc_voice.wav` | 효과음 | — | NPC 말풍선 옹알이 — 음높이 = `npc_id`의 결정적 해시로 0.85~1.25배(같은 NPC = 같은 소리, 10.2절) |
+| **음악 6**(10.3절 — CC0 시작, 대표곡은 나중 교체 D-110) | | | | | | |
+| `core.music.title` | music | CC0(P6-SN) | `assets/audio/music/title.ogg` | 음악 | — | 타이틀 · 월드맵 · 보호자 공간 |
+| `core.music.island` | music | 〃 | `assets/audio/music/island.ogg` | 음악 | — | 모험섬 `theme.music`(모듈이 G-1′로 적는다) |
+| `core.music.factory` | music | 〃 | `assets/audio/music/factory.ogg` | 음악 | — | 로보 공장섬 `theme.music` |
+| `core.music.forest` | music | 〃 | `assets/audio/music/forest.ogg` | 음악 | — | 신비의 숲섬 `theme.music` |
+| `core.music.space` | music | 〃 | `assets/audio/music/space.ogg` | 음악 | — | 별항구 `theme.music` |
+| `core.music.ending` | music | 〃 | `assets/audio/music/ending.ogg` | 음악 | — | 끝 화면(UI_UX_SPEC §2.1 #21) |
+
 ---
 
 ## 10. 오디오 디렉션
@@ -955,7 +1025,7 @@ stateDiagram-v2
 - 음량 기준(추정): 음악 −18 LUFS, 효과음 피크 −6 dBFS, 같은 종류끼리 음량을 맞춘다. 음악·효과음·목소리 음량 따로(설정). v0.4.1(Queen D-053): 효과음 피크 −6 dBFS 기준은 **유지**한다(기본 음량에서 피크 ≤ −6 dBFS — 재생 음량 값으로 맞춤). 입력 → 들리는 시작 **≤ 100 ms**, 자산 앞쪽의 거의 들리지 않는 구간(−40 dBFS 아래) **≤ 20 ms**(P2-AUTO D-SND-1: 점프 소리 약 120 ms). v0.4.2: 재생 음량·시작 위치는 `presentation/audio/audio_manager.gd` 효과음 표 `SFX_TABLE` 한 곳에서 정한다(자산 파일은 그대로).
 - 효과음은 Core 키(`core.sfx.*`)로 부르고, 모듈은 자기 `assets/` 파일로 덮어쓸 수 있다(월드별 발소리).
 
-### 10.2 효과음 목록 (Core 키 초안 — 화면 반응은 UI_UX_SPEC §6 표가 시작점)
+### 10.2 효과음 목록 (Core 키 — 화면 반응은 UI_UX_SPEC §6 표가 시작점, 보드 사건 → 키 대응은 UI_UX_SPEC §6.14 · 새 키 이름 = 9.9절)
 
 | 키 | 상황 | 느낌 · 길이 |
 |---|---|---|
@@ -969,7 +1039,7 @@ stateDiagram-v2
 | `core.sfx.step` | 한 단계 | 시계 "째깍" |
 | `core.sfx.stop` | 멈춤 | 부드러운 "슉" |
 | `core.sfx.reset` | 처음 자리로 | 되감기 "휘릭" |
-| `core.sfx.foot_<style>` | 칸 하나 걷기 | grass / metal / moss / panel — 월드별. v0.4 탐험 발소리 간격(P2 구현 값 — 사용자 귀 점검 MAN-P2-03 뒤 확정, `presentation/explore/explore_sfx.gd` 상수 한 곳 — P2-D N-D06): 걸은 거리가 보폭(걷기 0.9 m · 달리기 1.4 m, 속도로 섞음)마다 한 번, 느린 걸음은 최대 0.6 s 간격, 0.4 m/s 아래는 없음, 착지 뒤 0.15 s 쉼(리그 걸음 주기에 맞추면 초당 4번 넘게 나서 시끄럽다는 판단). P2에는 `foot_grass`만 |
+| `core.sfx.foot_<style>` | 칸 하나 걷기 | grass / metal / moss / panel — 월드별. v0.4 탐험 발소리 간격(P2 구현 값 — 사용자 귀 점검 MAN-P2-03 뒤 확정, `presentation/explore/explore_sfx.gd` 상수 한 곳 — P2-D N-D06): 걸은 거리가 보폭(걷기 0.9 m · 달리기 1.4 m, 속도로 섞음)마다 한 번, 느린 걸음은 최대 0.6 s 간격, 0.4 m/s 아래는 없음, 착지 뒤 0.15 s 쉼(리그 걸음 주기에 맞추면 초당 4번 넘게 나서 시끄럽다는 판단). P2에는 `foot_grass`만. **v0.4.10(P6 단계 0)**: 퍼즐·탐험 모두 그 월드 `theme.tile_style`로 고른다 — `grass` → `foot_grass` · `metal` → `foot_metal` · `forest` → `foot_moss` · `space` → `foot_panel`(모르는 값 = `foot_grass`). 퍼즐 보드는 `actor_moved` 한 칸마다 한 번 |
 | `core.sfx.turn` | 회전 | 바람 "휙" |
 | `core.sfx.jump` / `land` | 점프 / 착지 | "뿅"(v0.4.2: `phaseJump1.ogg`를 0.10 s부터 — 앞 약 111 ms가 거의 무음) / 폭신 "퐁". v0.4 탐험 착지 소리 = 공중 0.12 s 넘게 있다가 아래 속도 ≥ 2 m/s로 닿을 때 |
 | `core.sfx.interact` | 탐험 상호작용(NPC·게시판·물체 — v0.4 새 키, P2-A N-A11) | 짧은 현 튕김 소리(P2 = CC0 `pluck_002`, 퍼즐 상호작용은 아래 `pickup_item`·`nothing`·`deliver`가 맡는다) |
@@ -985,9 +1055,9 @@ stateDiagram-v2
 | `core.sfx.conveyor` | 컨베이어 이동 | 벨트 "드르르" |
 | `core.sfx.cloud_puff` | 구름 발판 생김·사라짐 | 부드러운 "퐁 / 스스" |
 | `core.sfx.deliver` | 전달 | 두 음 "짠!" + NPC 목소리 |
-| `core.sfx.npc_voice_<id>` | NPC 말풍선 | 알아들을 수 없는 귀여운 옹알이(NPC마다 음높이·음색) — 실제 말 녹음 없음 |
+| `core.sfx.npc_voice` | NPC 말풍선 | 알아들을 수 없는 귀여운 옹알이 — 실제 말 녹음 없음. **v0.4.10(P6 단계 0 — 키 하나)**: 옛 초안 `npc_voice_<id>`는 Core 키에 모듈 NPC 이름이 들어가 R-8과 부딪혀 키를 하나로 줄였다. NPC마다 다른 소리 = 음높이만 — `npc_id` 문자열의 결정적 해시로 0.85~1.25배(같은 NPC는 늘 같은 높이, 데이터 필드 없음) |
 | `core.sfx.nothing` | 빈손 상호작용 | 갸웃 "응?" |
-| `core.sfx.goal` | 목표 칸 도착 | 짧은 팡파르 |
+| `core.sfx.goal` | 목표 하나 이룸(`goal_progress`가 `satisfied`로 바뀜 — 목표 칸 도착 포함) | 짧은 팡파르 |
 | `core.sfx.success_1~3` | 성공(별 수별) | 별 1/2/3개마다 다른 마무리 |
 | `core.sfx.fail` | 실패 판정 | "어—오" 두 음 |
 | `core.sfx.star` | 별 하나 켜짐 | "띵" × n (음 올라감) |
@@ -999,16 +1069,17 @@ stateDiagram-v2
 
 ### 10.3 월드별 음악
 
-| 월드 | 악기 | 템포·조성(추정) | 계획 중(편집) 레이어 | 실행 중 레이어 |
-|---|---|---|---|---|
-| 타이틀·월드맵 | 피아노 + 현 + 가벼운 퍼커션 | 100 BPM 장조 | — | — |
-| W1 모험섬 | 우쿨렐레·마림바·손뼉 | 110 BPM 장조 | 우쿨렐레 멜로디만 | + 손뼉·셰이커 |
-| W2 로보 공장섬 | 실로폰·우드블록·째깍·베이스 | 100 BPM, 4마디 반복 리프 | 리프만 | + 기계 타악 레이어 |
-| W3 신비의 숲섬 | 첼레스타·하프·플루트 | 85 BPM, 따뜻한 장조 + 7화음 | 하프 아르페지오 | + 플루트 선율 |
-| W4 별항구 | 신스 아르페지오·글로켄슈필·패드 | 95 BPM 장조 | 패드 | + 아르페지오 |
-| 엔딩 | W1~W4 주제 메들리 | — | — | — |
+| 월드 | 키(9.9절) | 악기 | 템포·조성(추정) |
+|---|---|---|---|
+| 타이틀·월드맵 | `core.music.title` | 피아노 + 현 + 가벼운 퍼커션 | 100 BPM 장조 |
+| W1 모험섬 | `core.music.island` | 우쿨렐레·마림바·손뼉 | 110 BPM 장조 |
+| W2 로보 공장섬 | `core.music.factory` | 실로폰·우드블록·째깍·베이스 | 100 BPM, 4마디 반복 리프 |
+| W3 신비의 숲섬 | `core.music.forest` | 첼레스타·하프·플루트 | 85 BPM, 따뜻한 장조 + 7화음 |
+| W4 별항구 | `core.music.space` | 신스 아르페지오·글로켄슈필·패드 | 95 BPM 장조 |
+| 엔딩 | `core.music.ending` | W1~W4 주제 메들리 | — |
 
-- **적응형 2레이어**: 같은 곡의 두 스템을 AudioManager의 MusicA/MusicB(ARCHITECTURE §7.1)로 교차 페이드(0.5 s) — 편집 중엔 차분하게, 실행하면 신나게. 허브는 전체 믹스.
+- **한 곡 + 실행 중 변화**(v0.4.10 — Queen D-111 Q-PB-3, 옛 "적응형 2레이어"를 줄임): CC0 곡에는 보통 스템이 없어 두 레이어를 맞출 수 없다. 대신 **같은 곡 하나**를 틀고 퍼즐에서만 Music 버스 소리 결을 바꾼다 — **편집 중** = 저역 통과 필터(차단 약 3,000 Hz) + −3 dB(차분하게) · **실행 중** = 필터 풀림 + 0 dB(신나게) · 바뀌는 데 0.5 s. 허브·월드맵·보상 화면 = 필터 없음(전체 소리). 값은 추정 — 사람 귀 확인은 대기(D-112 — 사람 몫을 지금 못 함, 게이트 때 이름으로 남긴다). 스템이 있는 CC0 곡을 찾으면 2레이어로 되돌릴 수 있다(ARCHITECTURE §5.15 `set_run_intensity` 한 곳).
+- **곡 고르기**(ARCHITECTURE §5.15 AudioManager): 메인 메뉴·월드맵·보호자 공간 = `core.music.title` · 허브·퍼즐·보상 = 그 월드 `theme.music`(null이면 음악을 멈춤 — 모듈이 곡을 고르지 않음) · 끝 화면 = `core.music.ending`. 같은 곡이면 다시 시작하지 않는다. 바꿀 때 교차 페이드 1.0 s(MusicA ↔ MusicB).
 - 루프 길이 60~90 s, 이음매 없는 루프(OGG Vorbis).
 
 ### 10.4 자산 확보 방안 — **사용자 결정 항목(Q-GD-05)**
@@ -1108,7 +1179,7 @@ stateDiagram-v2
 | Q-GD-06 | 3D 자산에 CC0 팩을 섞을까요? | 절차적만(독자 IP) | PRD Q-04 |
 | Q-GD-07 | 탐험 모드 클릭 이동(마우스만 쓰는 아이용)을 넣을까요? | Could로 권장 | UI_UX_SPEC U-UX-15 |
 | Q-GD-08 | 최종 도전(W4 s12)을 못 깨면 엔딩을 못 보는데 괜찮나요? | 엔딩은 s12 성공 시. 대신 힌트를 넉넉히 + 실패 3회 뒤 "노바와 함께 풀기"(힌트 단계를 차례로 권함, 정답 공개 아님) | PLAY-018 |
-| Q-GD-09 | 허브 수집품 "바람방울"(32개)을 넣을까요? | 넣음(P6 Should) | DM-GD-03 |
+| Q-GD-09 | 허브 수집품 "바람방울"(32개)을 넣을까요? | 넣음(P6 Should) — **결정됨**(사용자 D-110 · Queen D-111 Q-PB-6·Q-PB-19: 코인 30 + 업적, 꾸미기 없음) | DM-GD-03 |
 | Q-GD-10 | 어린이 플레이테스트(H1~H14)를 할 수 있나요? | PRD Q-16과 같음 | §11.3 |
 
 ### 12.3 DATA_MODEL 변경 제안 (DATA_MODEL.md는 고치지 않았다 — A2·Queen 검토용)
@@ -1119,7 +1190,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | DM-GD-01 | `timed_platform`(D-031) 정의 보완: `allowed_tiles: [void]`, **"보코가 서 있는 동안 발판이 사라지면 떨어진다(다음 명령 시작 때 판정, `fell_void`)"** 명시, 상태 변화 이벤트(UI_UX_SPEC DM-UX-13과 같은 것) | D-031에 서 있을 때의 규칙이 없다 — 관대 해석이면 "구름이 없는 틱에 구름 칸에 서 있는" 해답이 생겨 W1 s10의 par가 최적이 아니게 된다(W1 §5.3 R14) | mechanics.json, BoardSimulation, W1 s10(두 해석 모두 기준 해답 결과 동일) | **반영됨**(DATA_MODEL v0.3 §6.3 TP-2·TP-3, §6.4, §10.3·§10.6 — 엄격 해석 확정, W1 §5.3 R14) |
 | DM-GD-02 | `StageProgress.coins_collected: Array[entity id]` | 스테이지 코인을 지갑에 엔티티당 1회만 적립(U-CE-07) — 반복 파밍 방지 | 저장 스키마, RewardCalculator | **반영됨**(DATA_MODEL v0.3 §10.9 `StageResult.coins_collected`, §11.1 규칙 8, §12.3) |
-| DM-GD-03 | 허브 수집품: `HubSpec.collectibles: Array[{collectible_id, marker, coins}]`, `WorldProgress.hub_collectibles: Array[id]`, 업적 조건 `hub_collectibles_total`, `stats.hub_collectibles_total` | 탐험 모드 수집 요소(§4.1.5) — 현재 스키마에 자리가 없다 | world.json, 저장, 업적 | **보류**(DATA_MODEL §15 U-DM-18 — 사용자 Q-GD-09) |
+| DM-GD-03 | 허브 수집품: `HubSpec.collectibles: Array[{collectible_id, marker, coins}]`, `WorldProgress.hub_collectibles: Array[id]`, 업적 조건 `hub_collectibles_total`, `stats.hub_collectibles_total` | 탐험 모드 수집 요소(§4.1.5) — 현재 스키마에 자리가 없다 | world.json, 저장, 업적 | **반영됨**(v0.4.10 — DATA_MODEL v0.7.15 §8.2.2 `hub.collectibles` + 선택 `visible_when` · §11.3 `hub_collectibles_total` · §12.3 · U-DM-18 해소) |
 | DM-GD-04 | `rewards.json`의 `persistence_bonus: {xp: 5}` + `RewardGrant.xp_breakdown`(또는 `persistence_bonus`) | 끈기 보너스(§7.3) 계산·표시(UI_UX_SPEC DM-UX-10과 같은 요청) | RewardCalculator | **반영됨**(DATA_MODEL v0.3 §11 `rewards.json`, §11.1 규칙 9, `RewardGrant.xp_breakdown`) |
 | DM-GD-05 | `HubSpec.state_props: Array[{node, visible_when: UnlockSpec}]` | 미션 완료 → 허브 변화를 스크립트 없이 데이터로(P1 ③, D-030) | 허브 컨트롤러 | **반영됨**(DATA_MODEL v0.3 §8.2.2 `HubSpec.state_props` — W1 world.json에 사용) |
 | DM-GD-06 | `StagePresentation.fog_radius: int\|null` (표현 전용, 시뮬레이션 무관) | W3 안개 — 조건문이 "필요해 보이게"(결정적 보드의 한계 보완) | 표현 계층 | **반영됨**(DATA_MODEL v0.3 §7.12 `StagePresentation.fog_radius`) |
@@ -1170,6 +1241,7 @@ stateDiagram-v2
 | 2026-12-12 | 0.4.7 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md` — 월드 짝 문서는 건드리지 않음): §3.6 셈 = 두 다리 상자 몸 + 둥근 머리 액세서리(Q-WB1) · 도·레·미·포리·소리 NPC 항목 id(Q-P5-8) · 탱글이 이름 키 = Core 카탈로그 · §5.1 원칙 4 Phase 5 점검 결과(제품 엔진 대조 + 경계 있는 전수 탐색 — W2 재설계 · W3 덫·앞 월드 반복 빼기 · W4 팔레트 줄임·s08 `reach`·s11 쉬는 신호등·s12 7×6 · 연료 계산 대체 사유 없음) · §5.2 W4 `variable_change` 빼는 스테이지 · §5.5 난이도 표 실제 값 · §5.6 점검 범위 · §8.5 `core.var.fuel` Core에 들어감(CR-C4-3·CR-C4-5) | P5-I0 |
 | 2026-12-12 | 0.4.8 | **Core PATCH 0.2.2 — 포리·소리 버섯 갓 = 숲섬 고유 무늬**(Queen D-103 ⑤ — 반영 P5-F2, 근거 R-β RB-08 독자 IP · 메모 `docs/phase-reports/PHASE5_NOTES_F2.md` 9번 — 월드 짝 문서는 건드리지 않음): §9.8 `core.mesh.acc_mushroom_cap` 행 — 흰 점 없음 · 숲 팔레트(이끼 갓 · 안개 줄 둘 · 흙 테 · 반딧불 꼭지). 다른 독자 IP 항목은 사람 확인 목록(바꾸지 않음) | P5-F2 |
 | 2026-12-12 | 0.4.9 | **Phase 5 단계 6 콘텐츠 수정 동기화**(Queen D-103 ① · 반박 검토 RA-01·RB-09 — 반영 P5-C5, 메모 `docs/phase-reports/PHASE5_NOTES_C5.md` 12절 R-C5-1·R-C5-3 · Queen이 F2 뒤 이 문서 소유를 P5-C5에 넘김): §3.6 오토 = 두 다리(리그·대사와 맞춤) · §5.1-4 v0.4.9 문단(반례 가족 · 막는 수단 · 확인 범위 표 꼴 · W4 s12 Phase 6 후보) · §5.2 W4 s08·s09·s10·s11 행(별보석 여섯 · 팔레트·한도) · §5.3·§5.4 함수 재사용 자리(s09 → s12 학습 목표, 필수 아님) · §5.6 점검 범위 문단 · §5.5·§7.1은 확인 — 바뀐 값 없음(W4 `max_blocks` = par + 2 · 해금 W3 s09 · 엔딩 s12 그대로) | P5-C5 |
+| 2026-12-13 | 0.4.10 | **Phase 6 착수 계약**(Queen D-110·D-111·D-112 — `docs/phase-reports/PHASE6_PLAN.md` "단계 0 — 계약 목록" 1·2·7·14, 반영 P6-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`): **9.9절(새)** Core 0.3.0 새 자산 키 이름 47(꾸미기 메시 7 · 바람방울 메시 1 · 효과 2 · 효과음 31 · 음악 6 — 파일 자리 `assets/audio/sfx/boko_synth/`·`assets/audio/music/`, 새 키가 아닌 것 목록) · **바람방울 모순 정리**(4.1.5절 "8개 = 그 월드 꾸미기 + 업적" ↔ 7.4절 "코인 30" → 코인 30만 · 32개 = `core.ach_bells_all`, 꾸미기 23 그대로 — Q-PB-19) · 7.7절 `core.ach_bells_all` 행(25개) · `core.ach_gems_all` 44 · 7.9절 배지 25 · 7.10절 쉬어 가기 간격·미룸 · 10.2절 `npc_voice` 키 하나 + 음높이(R-8) · 발소리 = `tile_style` 대응 · **10.3절 2레이어 → 한 곡 + 실행 중 필터·음량 변화**(Q-PB-3) · 곡 고르기 · 12.2절 Q-GD-09 결정됨 · 12.3절 DM-GD-03 반영됨 | P6-S |
 
 ---
 

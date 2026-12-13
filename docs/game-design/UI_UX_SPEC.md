@@ -1,11 +1,11 @@
-# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.16, Phase 5 단계 6 — Core PATCH 0.2.2)
+# BoKo UI/UX SPEC — 화면·상호작용·시각 디자인 명세 (v0.4.17, Phase 6 단계 0 — 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 문서 | `docs/game-design/UI_UX_SPEC.md` (원문 §13 Phase 0 산출물 「UI_UX_SPEC.md」, 「UI/UX 와이어프레임」) + 화면별 와이어프레임 `docs/game-design/wireframes/WF-*.md` + ADR-0020 |
 | 목적 | 8~12세 코딩 초보 어린이(와 옆에 앉은 보호자)가 **설명서 없이** 쓰고, "공부"가 아니라 "게임"으로 느끼는 BoKo 화면·상호작용·시각 규칙을 정한다. Phase 3(블록 편집 UI)·Phase 4(첫 플레이 가능 월드)·Phase 6(UI 개선) 구현과 UI/UX 품질 게이트 판정의 **계약**이다 |
 | 범위 | UX 원칙(측정 가능한 규칙) · 화면 목록·흐름 · 화면별 와이어프레임 · 퍼즐(코딩) 화면 배치 · 블록 편집(방식 A) · 실행 시각화(방식 B) · 시각 디자인 토큰과 Godot Theme 구조 · 접근성 · 다국어 UI · 부모·어린이 안전 UX · UX 검증 계획. 별점·보상 **수치**, 스토리·대사 **내용**, 스테이지 설계는 GAME_DESIGN(B3), 블록 **의미**·실패 코드·카테고리 ID는 CODING_ENGINE(B1)이 정한다 — 이 문서는 그 값을 받아 **보여 주는 방식**만 정한다 |
-| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) · v0.4.2 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — WF-02·WF-04, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-2·C-8·C-9·C-11, `docs/phase-reports/PHASE3_PLAN.md` 부록 C) · v0.4.4 Queen D-057 · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058~D-065, 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 이름 인수 번역 · ⋯ 자리 · Compact 실패 패널 상한 · 구름 P6 셋 · "∞ n번째" · Q-N1·Q-N2 · D3·CR-F4·L-3 파일) · v0.4.7 Phase 3 게이트 전 수정(P3-J2(Queen 배정), 2026-12-08 — Queen D-067 CR-K2: Compact 실행 중 🔒 칩 = 기록하기 자리에 아이콘만) · v0.4.8 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: 탐험 HUD 화면 ID `explore_hud` · 컷신 대체 · 월드맵 · s02 코치 마크 · UX-H14 P4 해당 없음 · L-3 모듈 문장) · **v0.4.11 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084~D-086: 안내 = 본 기록만 · 코치 키보드·자리 · 보상·미션·편집기 키 이름 = 코드 이름 · 소리 키 하나로 · 고대비 P6 · §1.3 모듈 요소 네 행 판 올림, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.4.12 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-087·D-088: 코치 작은 구멍·Tab 사슬·대상 없는 말풍선 자리 · 보상 「다음으로」·"n개까지"·바탕 누름 · 아이 말 사전 · UX-H13 고대비 판정 불가) · **v0.4.13 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: 월드 완료 흐름·끝 화면 `ending`(2.1절 #21 · 2.4절 · WF-09·WF-03 보충) · 힌트 2·3단계 표시·함께 풀기(6.10절) · 안개 `fog_radius` 그리기(6.16절 새), 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.4.15 Core PATCH 0.2.1**(P5-F1, 2026-12-12 — Queen D-101: 숫자 칩 = 탭 삽입 대상·칩 말풍선 안내·Tab 칩 차례(5.2절·5.5절·5.6절·5.11절) · 코치 구멍 = 보이는 사각형(5.12절) · 「변수 만들기」 64 · 끝 화면 글 폭(2.4절) · 미션 패널 보상 줄 늘 보임(WF-07), 반영표 `docs/phase-reports/PHASE5_NOTES_F1.md`) · **v0.4.16 Core PATCH 0.2.2**(P5-F2, 2026-12-12 — Queen D-103: 칩 삽입 대상의 수명(5.2절·5.5절) · 머리줄 도구 키보드 길 · 꺼진 타일 ↑↓ · 알약 키보드 고르기·빼기 · 말풍선 Shift+Tab = 팔레트(5.11절) · 긴 프로그램 넘김(5.6절) · 끝 화면·실패·함께 풀기 문장(2.4절·6.8절·6.10절), 반영표 `docs/phase-reports/PHASE5_NOTES_F2.md`) |
+| 작성 · 상태 | B4 UI/UX 디자이너 · 2026-11-28 · **Proposed** (Phase 0 사용자 승인 시 Accepted) · v0.4 Phase 1 정본 동기화(P1-F(Queen 배정), 2026-11-29) · v0.4.1 Phase 1 수정 라운드 정본 반영(P1-H(Queen 배정), 2026-11-29 — WF-02·WF-14 포함) · v0.4.2 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — WF-02·WF-04, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.4.3 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-2·C-8·C-9·C-11, `docs/phase-reports/PHASE3_PLAN.md` 부록 C) · v0.4.4 Queen D-057 · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058~D-065, 항목별 처리 `docs/phase-reports/PHASE3_NOTES_N.md`) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 이름 인수 번역 · ⋯ 자리 · Compact 실패 패널 상한 · 구름 P6 셋 · "∞ n번째" · Q-N1·Q-N2 · D3·CR-F4·L-3 파일) · v0.4.7 Phase 3 게이트 전 수정(P3-J2(Queen 배정), 2026-12-08 — Queen D-067 CR-K2: Compact 실행 중 🔒 칩 = 기록하기 자리에 아이콘만) · v0.4.8 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: 탐험 HUD 화면 ID `explore_hud` · 컷신 대체 · 월드맵 · s02 코치 마크 · UX-H14 P4 해당 없음 · L-3 모듈 문장) · **v0.4.11 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-084~D-086: 안내 = 본 기록만 · 코치 키보드·자리 · 보상·미션·편집기 키 이름 = 코드 이름 · 소리 키 하나로 · 고대비 P6 · §1.3 모듈 요소 네 행 판 올림, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.4.12 Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정), 2026-12-09 — Queen D-087·D-088: 코치 작은 구멍·Tab 사슬·대상 없는 말풍선 자리 · 보상 「다음으로」·"n개까지"·바탕 누름 · 아이 말 사전 · UX-H13 고대비 판정 불가) · **v0.4.13 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: 월드 완료 흐름·끝 화면 `ending`(2.1절 #21 · 2.4절 · WF-09·WF-03 보충) · 힌트 2·3단계 표시·함께 풀기(6.10절) · 안개 `fog_radius` 그리기(6.16절 새), 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.4.15 Core PATCH 0.2.1**(P5-F1, 2026-12-12 — Queen D-101: 숫자 칩 = 탭 삽입 대상·칩 말풍선 안내·Tab 칩 차례(5.2절·5.5절·5.6절·5.11절) · 코치 구멍 = 보이는 사각형(5.12절) · 「변수 만들기」 64 · 끝 화면 글 폭(2.4절) · 미션 패널 보상 줄 늘 보임(WF-07), 반영표 `docs/phase-reports/PHASE5_NOTES_F1.md`) · **v0.4.16 Core PATCH 0.2.2**(P5-F2, 2026-12-12 — Queen D-103: 칩 삽입 대상의 수명(5.2절·5.5절) · 머리줄 도구 키보드 길 · 꺼진 타일 ↑↓ · 알약 키보드 고르기·빼기 · 말풍선 Shift+Tab = 팔레트(5.11절) · 긴 프로그램 넘김(5.6절) · 끝 화면·실패·함께 풀기 문장(2.4절·6.8절·6.10절), 반영표 `docs/phase-reports/PHASE5_NOTES_F2.md`) · **v0.4.17 Phase 6 착수 계약**(P6-S(Queen 배정), 2026-12-13 — Queen D-111·D-112: 2.1절 "P6 새 화면 4" 표 · 6.14절 보드 사건 열·소리 이름 하나로(`ui_press` → `ui_tap` 등) · 7.1절 고대비 토큰 값(2D만) · 1.3절 Core 꾸미기·업적 문장 범주, 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`) |
 | 정본 | 원문 `docs/_shared/ORIGINAL_SPEC.md`, Queen 결정 `docs/_shared/BRIEF.md`, 요구 ID `docs/PRD.md`, 계약 `docs/architecture/ARCHITECTURE.md`·`DATA_MODEL.md` |
 | 관련 문서 | `docs/game-design/GAME_DESIGN.md`(B3), `docs/coding-system/CODING_ENGINE.md`(B1), `docs/quality/TEST_PLAN.md`·`PERFORMANCE_PLAN.md`(B5), `docs/architecture/TECH_SPIKE_REPORT.md`, `docs/reference/moodboard/README.md`, ADR-0001·0003·0004·0009·0010·0020 |
 | 관련 REQ (주 담당 UX) | 전체 목록·절 대응은 **부록 A "REQ 추적표"**. 요약: REQ-UI-001~022·801~811·901~906, REQ-BRAND-003·004·005·007·008·010·012·016·017·901, REQ-PLAY-010·011·017·021(UX 몫)·006(UX 몫), REQ-MODE-902(UX 몫), REQ-CHAR-014(UX 몫), REQ-BLOCK-001·002·030·040(UX 몫), REQ-EXEC-014·015·016·018(UX 몫), REQ-PROG-017·021(UX 몫), REQ-L10N-001·002·003·005, REQ-SAFE-903, REQ-PROC-010(이 문서), REQ-PROC-144·163(UX 몫), REQ-TEST-026(UX 몫), REQ-BRAND-001·REQ-EXEC-905·REQ-PROG-904·REQ-ARCH-020(UX 몫) — 절마다 머리에 다시 적는다 |
@@ -77,13 +77,13 @@
 |---|---|---|---|---|
 | 버튼 레이블 | `core.ui.run` | 6 | 14 | 1 (넘치면 85%까지 축소, 그래도 넘치면 오류) |
 | 블록 이름(팔레트·프로그램) | `core.block.move_forward.name` | 8 | 18 | 1 (팔레트 Compact는 2줄 허용) |
-| NPC·꾸미기 이름(P4-I2 — Queen D-085 Q-I1-1: 블록 이름 행 값) | `<module>.npc.<id>.name` · `<module>.cos.<id>.name` · (v0.4.14) Core 등장인물 `core.npc.<id>.name`(탱글이 — GAME_DESIGN §2.5) | 8 | 18 | 1 |
+| NPC·꾸미기 이름(P4-I2 — Queen D-085 Q-I1-1: 블록 이름 행 값) | `<module>.npc.<id>.name` · `<module>.cos.<id>.name` · (v0.4.14) Core 등장인물 `core.npc.<id>.name`(탱글이 — GAME_DESIGN §2.5) · (v0.4.17 — P6) Core 꾸미기 `core.cos.<name>.name`(범주 `core_cos_name`) | 8 | 18 | 1 |
 | 탭·칩·배지 | `core.ui.tab.blocks` | 5 | 12 | 1 |
 | 화면 제목 | `core.ui.settings.title` | 10 | 24 | 1 |
 | 스테이지 제목 | `<module>.stage.<id>.title` | 12 | 28 | 1 |
-| 섬 이름 · 미션 제목 · 업적 이름(P4-I2 — Queen D-085 Q-I1-1: 스테이지 제목 행 값) | `<module>.world.name` · `<module>.mission.<id>.title` · `<module>.ach.<id>.name` | 12 | 28 | 1 |
+| 섬 이름 · 미션 제목 · 업적 이름(P4-I2 — Queen D-085 Q-I1-1: 스테이지 제목 행 값) | `<module>.world.name` · `<module>.mission.<id>.title` · `<module>.ach.<id>.name` · (v0.4.17 — P6) Core 업적 `core.ach.<name>.name`(범주 `core_ach_name`) | 12 | 28 | 1 |
 | 미션 한 줄(퍼즐 상단) / 목표 요약 | `<module>.stage.<id>.briefing`, `core.goal.*.summary`, `core.mechanic.*`(이름 `.name`은 블록 이름 범주) · (v0.4.14 — Queen D-095 Q-P5-9) 목표 칩 `label_key` = `<module>.stage.<id>.goal.<name>`(DATA_MODEL §7.5 — 기본 요약 대신, 상단 칩 툴팁·미션 패널 칩 글) | 30 | 64 | 1~2 |
-| 섬 소개·태그라인 · 학습 목표 · 업적·꾸미기 설명(P4-I2 — Queen D-085 Q-I1-1: 미션 한 줄 행 값, 문장 규칙 함께) | `<module>.world.description` · `<module>.world.tagline` · `<module>.obj.<id>.title`·`.desc` · `<module>.ach.<id>.desc` · `<module>.cos.<id>.desc` | 30 | 64 | 1~2 |
+| 섬 소개·태그라인 · 학습 목표 · 업적·꾸미기 설명(P4-I2 — Queen D-085 Q-I1-1: 미션 한 줄 행 값, 문장 규칙 함께) | `<module>.world.description` · `<module>.world.tagline` · `<module>.obj.<id>.title`·`.desc` · `<module>.ach.<id>.desc` · `<module>.cos.<id>.desc` · (v0.4.17 — P6) Core `core.ach.<name>.desc`·`core.cos.<name>.desc`(범주 `core_desc`) | 30 | 64 | 1~2 |
 | 한 줄 안내(v0.4.5 — Queen D-061 수용, P3-V N-V05): 상태 칩·한 단계 정보·사건·박자 예고·배너 줄 + 편집기 안 안내 줄 (+ P4-I1 — Queen D-084: 월드맵 잠금 조건 줄 · 탐험 HUD 카드·말풍선) | `core.ui.status.*`·`core.ui.step.*`·`core.ui.event.*`·`core.ui.rhythm.*`·`core.ui.banner.*`(+ `core.ui.test_scene.*`·`core.ui.loading.*`) · `core.ui.slot.*`·`core.ui.cursor.*`·`core.ui.block_count`·`core.ui.palette.limit_reached` · `core.unlock.*`(잠금 조건 문장 — DATA_MODEL §3.2) · `core.ui.hub.{find_npc,talk,use,controls,mission_progress}`(WF-04 — 단추 `core.ui.hub.world_map` 등은 버튼 범주 그대로) | 30 | 64 | 1 |
 | 대화 상자 본문(v0.4.5) | `core.dialog.*.body` | 40 | 90 | ≤ 2 |
 | NPC 대사 말풍선 1개 | `<module>.mission.<id>.intro.<n>`(+ P4-I1: 같은 말풍선 — `.outro.<n>` · `<module>.npc.<id>.idle.<n>` · `<module>.npc.<id>.board_line`) | 40 | 90 | ≤ 2 |
@@ -171,6 +171,15 @@ en 상한이 ko의 약 2.1~2.2배인 근거: 같은 뜻에서 영어 글자 수�
 | 21★ | `ending` | 끝 화면(엔딩 뒤 — 모은 별·끝낸 섬·월드맵으로) | — | O(모달) | `presentation/menus/ending/ending_screen.tscn`(v0.4.13 제안 — 구현 P5-E1) — args `{world_id}` | 이야기의 마지막 월드(`completion.finale`)의 월드 완료 컷신 뒤 1회 | PLAY-015(이야기), BRAND-018 · P5 | §2.4 월드 완료 흐름 |
 
 추가 화면의 근거: ★11·13 = 원문 §10 「초기 로딩 최소화」를 체감 지연 없이 보여 주기 + 브랜드 노출(REQ-BRAND-007·008), ★12 = 언어 선택·튜토리얼 진입(REQ-PROG-021), ★21 = 사용자 결정 OD-26(D-093 — 마지막 도전 성공 때 엔딩)과 GAME_DESIGN §2.4 "다음 섬으로!"(새 월드 모듈이 꽂히는 자리를 이야기로), ★20 = 원문 §2.2 「코딩을 이용해서 모험을 해결하는 것이 게임의 핵심 재미」 — 왜 블록을 놓는지를 이야기로 먼저 보여 주는 오프닝(GAME_DESIGN §2.2, R2-008), ★14·15 = D-004 탐험 모드와 원문 §2.2-② 「NPC가 미션을 제공」, ★16 = 원문 §5.3·§8의 실패 원인·힌트·튜토리얼, ★17 = 원문 §2.1 「부모와 함께」(PRD I-08 기본안 (2) — 사용자 확인 Q-10), ★18·19 = 원문 §16-9 오류 처리와 REQ-UI-811. **계정·로그인·결제 화면은 없다**(REQ-SAFE-903·904).
+
+**P6 새 화면 4 — 계약**(v0.4.17 — P6 단계 0, Queen D-111 · 계획 단계 0 목록 6. 위 표 #6·#10·#17·#18의 씬 경로 그대로. UIManager 등록 = ARCHITECTURE §5.15 — 그 씬과 같은 커밋에 넣는다. **GameState에 새 Overlay 값 없음** — 넷 다 흐름을 바꾸지 않는 UI 스택 화면):
+
+| 화면 ID | UIManager | 인수(args) | 입구(부르는 곳) | 닫기 | 규칙 · 작업자 |
+|---|---|---|---|---|---|
+| `character_status` | SCREENS · `push` | `{tab: StringName}` = `record`·`wardrobe`·`achievements`·`collection`(WF-12 탭, 없으면 `wardrobe`) | 월드맵 👕 · 탐험 HUD 👕(허브 — 위에 push, 허브 HUD는 덮여 숨음) | 「뒤로」·Esc = `pop` | 상점 = 게임 코인만(사기·입기 = `ProgressionService.buy_cosmetic`·`equip_cosmetic` — ARCHITECTURE §5.14.10). 읽기 전용 저장이면 사기·입기 단추가 안내 토스트로 끝남(PS-6) · P6-CS |
+| `learning_guide` | SCREENS · `push`(설정과 같은 "S(모달 스택)") | `{tab: StringName, stage_id: StringName}` — tab = `blocks`·`learned`·`journal`·`parents`·`tutorial`(WF-13, 없으면 `blocks`) · stage_id = 퍼즐에서 열면 그 스테이지(없으면 `&""`) | 퍼즐 📖(편집 중만 — 실행 중에는 📖 비활성, 편집기 실행 잠금과 같다) · 일시정지 「📖」(PAUSED 위 push — PAUSED 그대로) · 월드맵 | 「뒤로」·Esc = `pop` | 퍼즐 화면은 덮이는 동안 처리 중지(push 규칙). 본 블록만(`seen_blocks`) · P6-LG |
+| `parent_corner` | SCREENS · `push` | `{}` | 메인 메뉴 👪(보호자 확인 문제를 푼 뒤 — WF-11 §2) · 설정 「보호자 공간」 | 「뒤로」·Esc = `pop` | 해요체 · 쉬어 가기 간격(`parental.break_reminder_min` 0·20·30·45) · 플레이 시간(`stats.play_time_sec`) · P6-PC |
+| `break_reminder` | MODALS · `open_modal` | `{minutes: int}`(설정된 간격) | 쉬어 가기 시계(P6-PC — `presentation/ui/overlays/break_reminder*`): 마지막 카드(없으면 실행 시작) 뒤로 메인 메뉴 밖·창이 앞·일시정지 아님 시간이 간격에 닿으면 | 「계속하기」 하나(강제 종료 없음) | **미룸**: 퍼즐이 실행 중(실행·한 단계·빠른 실행 — 결과가 나오기 전)이면 실행이 끝날 때까지, 다른 모달(보상·대화·컷신 등)이 떠 있으면 닫힐 때까지 — 그 뒤 곧바로 한 번. 간격 0 = 끔. 시험 ES-T15 |
 
 **이름 표기**(REQ-BRAND-001·003·004·005): 창 제목(`Window.title`)·부팅 스플래시·메인 메뉴 타이틀·설정 ℹ 정보 탭에 나오는 이름은 프로젝트·브랜드 **BoKo**(ko 화면 브랜드명 "보코"), 제품명 **"BoKo – Coding Adventure"**(대시 – 그대로)뿐이다. 모두 `core.brand.*` 키로만 넣고(§9.3 L-1 — 하드코딩 금지), 다른 이름(옛 가칭 포함)은 화면 어디에도 없다.
 
@@ -960,26 +969,38 @@ Run/Step을 누르면 `prepare()`가 `ValidationIssue` 목록을 돌려준다(�
 
 ### 6.14 상호작용 피드백 목록 (UX-R16 · REQ-UI-015 「블록 놓기·연결 실패·버튼 누름·실행 상태·성공/실패마다 시각 반응」)
 
-| 상호작용 | 시각 반응 | 소리 키(AudioManager, `core.sfx.*`) |
-|---|---|---|
-| 버튼 마우스 올림 / 누름 | 1.03배 + 밝게 / 옆면 두께 6→2 px로 눌림(80 ms) | — / `core.sfx.ui_press` |
-| 블록 집기 | 블록이 들려 그림자 커짐, 커서 손 모양 | `core.sfx.block_pick` |
-| 놓을 자리 미리 보기 | 틈 벌어짐 + 점선 윤곽 | — |
-| 블록 끼움 | 80 ms 끼워짐 + 레일 점 반짝 | `core.sfx.block_snap` |
-| 놓을 수 없음 | 주황 윤곽 + 모양 안내 + 제자리 귀환 | `core.sfx.block_reject`(v0.4.11 — Queen D-084 CR-R3: GAME_DESIGN §10.2 이름, 옛 `soft_bonk`) |
-| 블록 빼기 | 뿅 작아짐 | `core.sfx.block_delete`(v0.4.11 — CR-R3, 옛 `poof`) |
-| 되돌리기 | 바뀐 블록 반짝 | `core.sfx.rewind` |
-| 한도 도달 | 블록 수 칩 흔들림 + 🔒 | `core.sfx.block_reject`(v0.4.11 — CR-R3) |
-| 실행 시작 | 실행 버튼 눌림 유지 + 레일 점 1 강조 | `core.sfx.run_start` |
-| 한 단계 | 다음 꼬리표 이동 | `core.sfx.step_tick` |
-| 멈춤 / 처음 자리로 | 상태 칩 변경 / 보코가 시작 칸으로 순간 이동 + 작은 연기 | `core.sfx.stop` / `core.sfx.reset_whoosh` |
-| 목표 진행 | 목표 칩 숫자 튀어 오름 | `core.sfx.goal_ding` |
-| 성공 | §6.11 | `core.sfx.success_fanfare` |
-| 실패 | §6.8 실패 패널 | `core.sfx.oops`(부드러운 소리 — 버저음 금지) |
-| 경고(부딪힘 등) | §6.9 보코 "콩" + 짧은 말풍선 + 블록 노란 "!" | `core.sfx.bonk` |
-| 구름 발판 생김·사라짐 | §6.15 부풀기·흩어지기 + 박자 구슬 이동 | `core.sfx.cloud_puff` |
-| 별 채움 / 코인 카운트 | 별 튀어 오름 / 숫자 굴러감 | `core.sfx.star` / `core.sfx.coin` |
-| 업적 | 토스트(배지 아이콘) | `core.sfx.achievement` |
+| 상호작용 | 시각 반응 | 소리 키(AudioManager, `core.sfx.*`) | 보드 사건(`SimulationEvent.type` — `AudioManager.sfx_for_event`, v0.4.17) |
+|---|---|---|---|
+| 버튼 마우스 올림 / 누름 | 1.03배 + 밝게 / 옆면 두께 6→2 px로 눌림(80 ms) | — / `core.sfx.ui_tap`(v0.4.17 — 옛 이름 `ui_press`를 코드·GAME_DESIGN §10.2 이름으로 하나로) | — |
+| 블록 집기 | 블록이 들려 그림자 커짐, 커서 손 모양 | `core.sfx.block_pick` | — |
+| 놓을 자리 미리 보기 | 틈 벌어짐 + 점선 윤곽 | — | — |
+| 블록 끼움 | 80 ms 끼워짐 + 레일 점 반짝 | `core.sfx.block_snap` | — |
+| 놓을 수 없음 | 주황 윤곽 + 모양 안내 + 제자리 귀환 | `core.sfx.block_reject`(v0.4.11 — Queen D-084 CR-R3: GAME_DESIGN §10.2 이름, 옛 `soft_bonk`) | — |
+| 블록 빼기 | 뿅 작아짐 | `core.sfx.block_delete`(v0.4.11 — CR-R3, 옛 `poof`) | — |
+| 되돌리기 | 바뀐 블록 반짝 | `core.sfx.rewind` | — |
+| 한도 도달 | 블록 수 칩 흔들림 + 🔒 | `core.sfx.block_reject`(v0.4.11 — CR-R3) | — |
+| 실행 시작 | 실행 버튼 눌림 유지 + 레일 점 1 강조 | `core.sfx.run_start` | —(실행 시작 신호 — 사건 아님) |
+| 한 단계 | 다음 꼬리표 이동 | `core.sfx.step`(v0.4.17 — 옛 `step_tick`) | — |
+| 멈춤 / 처음 자리로 | 상태 칩 변경 / 보코가 시작 칸으로 순간 이동 + 작은 연기 | `core.sfx.stop` / `core.sfx.reset`(v0.4.17 — 옛 `reset_whoosh`) | — |
+| 보코 한 칸 걷기 | 걷기 동작 | `core.sfx.foot_<style>`(그 월드 `theme.tile_style` → 키 — GAME_DESIGN §10.2) | `actor_moved` |
+| 회전 / 점프 | 돌기 / 뛰기 동작 | `core.sfx.turn` / `core.sfx.jump` | `actor_turned` / `actor_jumped` |
+| 경고(부딪힘 등) | §6.9 보코 "콩" + 짧은 말풍선 + 블록 노란 "!" | `core.sfx.bump`(v0.4.17 — 옛 `bonk`) | `actor_blocked` |
+| 떨어짐 | 실패 동작(§6.8) | `core.sfx.fall`(`hazard: fall`) / `core.sfx.splash`(`hazard: water`) | `actor_fell` |
+| 컨베이어에 실려 감 | 미끄러짐 | `core.sfx.conveyor` | `actor_conveyed` |
+| 줍기 | 짧은 반짝(코인) · 손 동작(그 밖) | `core.sfx.pickup_gem`(`entity_type: gem`) / `core.sfx.coin`(`coin`) / `core.sfx.pickup_item`(`key`·`package`·`fuel_cell`) | `item_collected` |
+| 전달 | 손 동작 + NPC 반응 | `core.sfx.deliver` | `item_delivered` |
+| 오브젝트 상태 바뀜 | 오브젝트 동작(구름 = §6.15 부풀기·흩어지기 + 박자 구슬 이동) | `core.sfx.switch`(스위치) / `core.sfx.bridge_extend`(다리 → `extended`) / `core.sfx.door_open`(문 → `open`) / `core.sfx.device_on`(장치 → `on`) / `core.sfx.cloud_puff`(`timed_platform` — `cause: tick`) / 그 밖 — | `entity_state_changed` |
+| 빈손 상호작용 | 갸웃 | `core.sfx.door_locked`(`reason: needs_key`) / `core.sfx.nothing`(그 밖) | `interacted_nothing` |
+| NPC 한마디 | 말풍선 | `core.sfx.npc_voice`(음높이 = NPC마다 — GAME_DESIGN §10.2) | `npc_spoke` |
+| 목표 진행 | 목표 칩 숫자 튀어 오름 | `core.sfx.goal`(v0.4.17 — 옛 `goal_ding`. `satisfied`가 참으로 바뀐 때만) | `goal_progress` |
+| 소리 없는 사건 | HUD 연료 깜빡 · 1박자 쉼 · HUD 숫자 | —(실패 소리는 결과 때 `fail`) | `out_of_fuel` · `actor_waited` · `resource_changed` · `item_used`(문 열림은 뒤따르는 `entity_state_changed`가 낸다) |
+| 성공 | §6.11 | `core.sfx.success_1`~`success_3`(별 수 — v0.4.17, 옛 `success_fanfare`) | — |
+| 실패 | §6.8 실패 패널 | `core.sfx.fail`(부드러운 "어—오" — 버저음 금지. v0.4.17, 옛 `oops`) | — |
+| 별 채움 / 코인 카운트 | 별 튀어 오름 / 숫자 굴러감 | `core.sfx.star` / `core.sfx.coin` | — |
+| 업적 | 토스트(배지 아이콘) | `core.sfx.achievement` | — |
+| 레벨 업 · 새 섬 열림 · 꾸미기 입기 · 힌트 열기 · 바람방울 줍기 | 보상 화면 줄 · 월드맵 카드 · 미리보기 반짝 · 힌트 카드 · 허브 반짝 | `core.sfx.level_up` · `core.sfx.unlock_world` · `core.sfx.equip` · `core.sfx.hint_open` · `core.sfx.wind_bell` | — |
+
+**보드 사건 소리 규칙**(v0.4.17 — P6 단계 0, 구현 P6-SN): ① 표의 "보드 사건" 열 = 16종(DATA_MODEL §10.3 `SimulationEventTypes.ALL`) 전부 — 소리 없는 사건도 줄에 있다(대응 누락 = 시험 실패) ② 한 명령의 사건 열에서 같은 키는 한 번만 ③ 퍼즐 보드 소리만 이 표 — 탐험 허브 발소리·점프는 `ExploreSfx`(같은 키) ④ 옛 이름(`ui_press`·`step_tick`·`reset_whoosh`·`goal_ding`·`success_fanfare`·`oops`·`bonk`)은 키가 아니다 — 새 이름 = GAME_DESIGN §9.9·§10.2.
 
 모든 행은 **소리를 꺼도** 시각 반응만으로 알 수 있다(REQ-UI-806). 효과음 파일·음량은 GAME_DESIGN·AudioManager가 정하고, 키 목록은 이 표가 시작점이다.
 
@@ -1084,7 +1105,28 @@ D-031: 보드에 전역 `tick`(단위 명령 1개 = 1틱, `wait` 포함, 명령 
 | `glow.star` | `#FFE066` | 힌트 별빛 고리·현재 블록 레일 점 | — |
 | `focus` | 안쪽 3 px `#FFFFFF` + 바깥 3 px `ink` | 키보드 포커스 링 — 어떤 바탕(블록 9색 포함)에서도 보임 | — |
 
-**고대비 모드**(`accessibility.high_contrast`): 글자 `#000000`, 패널 `#FFFFFF`, 모든 컨트롤에 3 px `#000000` 테두리, 흐린 바탕·투명도 효과 끔, 글자 대비 ≥ 7:1(UX-R11). **Phase = P6**(v0.4.11 — Queen D-086 RB-06: PRD에 요구 행이 없고 Phase 표기가 없었다 → P6. 그때까지 설정 스위치는 숨김(WF-11 — 쓰는 곳 없는 설정은 보이지 않는다), 테마 `ThemeOptions`에 필드 없음. 자동 대리 점검 UX-H13은 고대비 조합을 "통과"로 세지 않고 "미구현 — 판정 불가"로 보고한다. 토큰 대비 계산 UX-A05의 ≥ 7:1 값은 그대로 잰다).
+**고대비 모드**(`accessibility.high_contrast`): 글자 `#000000`, 패널 `#FFFFFF`, 모든 컨트롤에 3 px `#000000` 테두리, 흐린 바탕·투명도 효과 끔, 글자 대비 ≥ 7:1(UX-R11). **Phase = P6**(값 = 아래 표 — v0.4.17. 처음 기록 v0.4.11 — Queen D-086 RB-06: PRD에 요구 행이 없고 Phase 표기가 없었다 → P6. 그때까지 설정 스위치는 숨김(WF-11 — 쓰는 곳 없는 설정은 보이지 않는다), 테마 `ThemeOptions`에 필드 없음. 자동 대리 점검 UX-H13은 고대비 조합을 "통과"로 세지 않고 "미구현 — 판정 불가"로 보고한다. 토큰 대비 계산 UX-A05의 ≥ 7:1 값은 그대로 잰다).
+
+**고대비 토큰 값**(v0.4.17 — P6 단계 0, Queen D-111 Q-PB-11 · 구현 P6-AX): `high_contrast`가 켜지면 UI 테마(2D)가 위 토큰을 아래 값으로 바꾼다. **2D UI만** — 3D 장면(허브·퍼즐 보드·하늘)과 퍼즐 안개(§6.16)는 바꾸지 않는다(안개를 줄이지 않는다 — 학습 장치). 대비 = WCAG 상대 휘도(단계 0 계산).
+
+| 토큰 | 고대비 값 | 대비(글자색 기준) |
+|---|---|---|
+| `ink` · `ink.soft` | `#000000`(보조 글자도 같은 검정) | 흰 바탕 21.0 |
+| `ink.disabled` | `#595959` + 🔒 | 흰 바탕 7.0 |
+| `paper` · `paper.cream` | `#FFFFFF` · `#FFFFFF`(크림 없음) | — |
+| `program.bg` / `program.grid` | `#FFFFFF` / `#595959`(점 격자) | — |
+| `sky.top` · `sky.bottom` | `#FFFFFF`(메뉴 하늘 그라데이션 끔) | — |
+| `brand.blue` | `#0A3D8F` | 흰 글자 10.11 |
+| `brand.yellow` · `warn.yellow` | `#FFD43B` + 3 px `#000000` 테두리 | 검정 글자 14.73 |
+| `go.green` | `#3DDC84`(그대로) + 3 px `#000000` 테두리 | 검정 글자 11.77 |
+| `oops.orange` | 채움 `#FFA24C` · **윤곽선 `#B34700`**(흰 바탕 위 선이 보이게) | 검정 글자 10.52 · 선 대 흰 바탕 5.5 |
+| `danger` | `#9E1B1B` | 흰 글자 8.0 |
+| `disabled.bg` | `#E6E6E6` + 🔒 | 검정 글자 16.83 |
+| `dim` | `#000000` α 0.75(단색 — 흐림 효과 없음) | — |
+| `glow.star` | `#FFE066` + 3 px `#000000` 테두리 | 검정 글자 16.11 |
+| `focus` | 안쪽 3 px `#FFFFFF` + 바깥 **4 px** `#000000` | — |
+| (모든 컨트롤) | 3 px `#000000` 테두리 | — |
+| 블록(§7.2) | 카테고리 바탕색 그대로(색으로 묶음을 알아보는 길을 지킨다) + 3 px `#000000` 윤곽 + 블록 이름은 **흰 이름판 위 검정 글자** | 21.0 |
 
 ### 7.2 블록 카테고리 색 · 모양 · 아이콘 (CODING_ENGINE §1.2 카테고리 ID와 일치)
 
@@ -1557,6 +1599,7 @@ PRD §7.2 프로토콜(참가자·동의·세션·과제 T1~T7·사후 질문)�
 | 2026-12-12 | 0.4.14 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`): §6.16 `fog_reveal`(늘 보이는 엔티티) 행 + 구현 세부 N-P01~N-P09(CR-P2) · **§6.17 새 절** 연결 표시(점선 + 화살촉 — Q-C3-2 ①) · 장치·컨베이어 켜짐 = 모양(CR-C4-7) · §6.8 실패 표 원인 변형 2(`fell_*.bridge_folded` · `goals_not_met.entity_state.keep` — CR-C3-6·CR-C4-8) · §1.3 목표 칩 `label_key`·Core NPC 이름 범주 | P5-I0 |
 | 2026-12-12 | 0.4.15 | **Core PATCH 0.2.1**(Queen D-101 — 반영 P5-F1, 반영표 `docs/phase-reports/PHASE5_NOTES_F1.md`, 정본 동작을 맞춤 — 새 화면 없음): §5.2 숫자 칩 = 탭 삽입 대상(CD-2 — 칩 고르기 → 변수·계산 누름 = 칩 자리, 말풍선 위 팔레트 누름 = 닫고 넣기) · §5.5 칩 말풍선 안내 한 줄 · Tab 칩 차례 · §5.6 누르기 길 · 변수 띠 「변수 만들기」 64(CD-4) · §5.11 Enter·Tab 두 줄 · §5.12 코치 구멍 = 보이는 사각형(CD-3) · §2.4 끝 화면 글 폭(CD-5) · WF-07 미션 패널 넘김 = 머리·할 일만(보상·배우는 것 늘 보임 — CD-6 = P5-I CD-I-1) | P5-F1 |
 | 2026-12-12 | 0.4.16 | **Core PATCH 0.2.2**(Queen D-103 — 반영 P5-F2, 반영표 `docs/phase-reports/PHASE5_NOTES_F2.md`): §5.2 칩 삽입 대상은 골라진 동안만(③ — 값 블록 없이 닫으면 열기 전 자리 · 문장 타일 = 그 자리 · 팔레트로 옮겨 감 = 닫기 아님) · §5.5 말풍선 Shift+Tab = 팔레트 · Delete = 알약 빼기 · §5.6 알약 키보드 빼기 · 긴 프로그램 넘김(고른 칩·넣은 블록 보이게 · 넘김 막대 24) · §5.11 머리줄 도구 Tab 정지점 · 꺼진 타일 ↑↓ · Enter = 칩 차례 첫 칩(알약 칩까지) · Shift+Tab·Esc·Delete 줄 · ↑↓ 맨 위 = 🚩 시작 발판(Q-F2-5) · 이름 고르기 칸 키(Q-F2-3 · §5.10) · 끝 화면 한 줄·"그대로 둬" 힌트·함께 풀기 마지막 줄 예문(RB-09) | P5-F2 |
+| 2026-12-13 | 0.4.17 | **Phase 6 착수 계약**(Queen D-111·D-112 — `docs/phase-reports/PHASE6_PLAN.md` "단계 0 — 계약 목록" 6·7·9·11, 반영 P6-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`): **2.1절 "P6 새 화면 4" 표**(`character_status`·`learning_guide`·`parent_corner` = push · `break_reminder` = 모달 — 인수·입구·닫기·미룸 규칙, GameState Overlay 새 값 없음) · **6.14절** 열 "보드 사건"(SimulationEvent 16종 전부 → 소리 키) + 소리 이름을 GAME_DESIGN §10.2·코드 이름으로 하나로(`ui_press`→`ui_tap` · `step_tick`→`step` · `reset_whoosh`→`reset` · `goal_ding`→`goal` · `success_fanfare`→`success_1~3` · `oops`→`fail` · `bonk`→`bump`) + 보드 사건 소리 규칙 · **7.1절 고대비 토큰 값 표**(2D UI만 — 3D·퍼즐 안개 그대로, Q-PB-11) · 1.3절 Core 꾸미기·업적 문장 범주(`core_cos_name` 8/18 · `core_ach_name` 12/28 · `core_desc` 30/64 — `tools/development/text_limits.json`과 같은 커밋) | P6-S |
 
 ---
 
