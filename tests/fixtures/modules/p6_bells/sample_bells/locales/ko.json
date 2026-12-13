@@ -1,0 +1,24 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "sample_bells",
+  "messages": {
+    "sample_bells.world.name": "바람방울 견본섬",
+    "sample_bells.world.description": "시험용 섬이에요. 바람방울 여덟 개가 숨어 있어요.",
+    "sample_bells.world.tagline": "딸랑, 바람방울!",
+    "sample_bells.npc.npc_rin.name": "린",
+    "sample_bells.npc.npc_rin.idle.1": "바람방울 소리가 들리니?",
+    "sample_bells.mission.m01.title": "린의 씨앗 심부름",
+    "sample_bells.mission.m01.intro.1": "안녕, 보코! 씨앗을 찾아 줄래?",
+    "sample_bells.mission.m01.outro.1": "고마워! 이제 방울도 찾아봐.",
+    "sample_bells.obj.obj_sequence.title": "차례대로 명령하기",
+    "sample_bells.obj.obj_sequence.desc": "블록을 순서대로 놓으면 보코가 그 순서대로 움직여요.",
+    "sample_bells.stage.s01.title": "씨앗 줍기",
+    "sample_bells.stage.s01.briefing": "씨앗을 주운 뒤 꽃밭까지 가 볼까?",
+    "sample_bells.stage.s01.success": "씨앗을 찾았어요!",
+    "sample_bells.stage.s01.hint.1": "보코는 지금 어느 쪽을 보고 있나요?",
+    "sample_bells.stage.s01.hint.2": "반짝이는 칸에서 손 블록을 써 봐요.",
+    "sample_bells.stage.s01.hint.3": "앞으로 가기를 몇 칸 하면 씨앗에 닿을까요?"
+  }
+}

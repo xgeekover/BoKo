@@ -1,0 +1,24 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "sample_bells",
+  "messages": {
+    "sample_bells.world.name": "Bell Sample Isle",
+    "sample_bells.world.description": "A test island. Eight wind bells are hidden here.",
+    "sample_bells.world.tagline": "Ding, wind bells!",
+    "sample_bells.npc.npc_rin.name": "Rin",
+    "sample_bells.npc.npc_rin.idle.1": "Can you hear the wind bells?",
+    "sample_bells.mission.m01.title": "Rin's Seed Errand",
+    "sample_bells.mission.m01.intro.1": "Hi, Boko! Can you find my seed?",
+    "sample_bells.mission.m01.outro.1": "Thank you! Now look for the bells.",
+    "sample_bells.obj.obj_sequence.title": "Commands in order",
+    "sample_bells.obj.obj_sequence.desc": "Boko moves in the same order as your blocks.",
+    "sample_bells.stage.s01.title": "Pick Up the Seed",
+    "sample_bells.stage.s01.briefing": "Pick up the seed, then walk to the flower bed!",
+    "sample_bells.stage.s01.success": "You found the seed!",
+    "sample_bells.stage.s01.hint.1": "Which way is Boko facing?",
+    "sample_bells.stage.s01.hint.2": "Use the hand block on the shiny tile.",
+    "sample_bells.stage.s01.hint.3": "How many steps forward until you reach the seed?"
+  }
+}

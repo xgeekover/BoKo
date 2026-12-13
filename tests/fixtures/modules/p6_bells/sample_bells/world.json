@@ -1,0 +1,146 @@
+{
+  "format": "boko.world",
+  "schema_version": 1,
+  "world_id": "sample_bells",
+  "tagline_key": "sample_bells.world.tagline",
+  "map": {
+    "order": 6,
+    "map_anchor": null
+  },
+  "unlock": {
+    "mode": "all",
+    "requires": []
+  },
+  "completion": {
+    "type": "all_stages"
+  },
+  "theme": {
+    "palette": {
+      "sky_top": "#9fd8ff",
+      "sky_bottom": "#f3fbff",
+      "tile_top": "#9be38a",
+      "tile_side": "#c08a5b",
+      "accent": "#ff9ec7",
+      "fog": "#e8f6ff"
+    },
+    "tile_style": "grass",
+    "music": null,
+    "ambience": null
+  },
+  "hub": {
+    "player_spawn": "PlayerSpawn",
+    "camera_preset": "follow_default",
+    "stage_board_anchor": "MissionBoard",
+    "presentation_hook": null,
+    "intro_cutscene": null,
+    "collectibles": [
+      {
+        "collectible_id": "sample_bells.bell_01",
+        "marker": "Bell01",
+        "coins": 5
+      },
+      {
+        "collectible_id": "sample_bells.bell_02",
+        "marker": "Bell02",
+        "coins": 5
+      },
+      {
+        "collectible_id": "sample_bells.bell_03",
+        "marker": "Bell03",
+        "coins": 5
+      },
+      {
+        "collectible_id": "sample_bells.bell_04",
+        "marker": "Bell04",
+        "coins": 5
+      },
+      {
+        "collectible_id": "sample_bells.bell_05",
+        "marker": "WindBellSpots/B1",
+        "coins": 5
+      },
+      {
+        "collectible_id": "sample_bells.bell_06",
+        "marker": "WindBellSpots/B2",
+        "coins": 5
+      },
+      {
+        "collectible_id": "sample_bells.bell_07",
+        "marker": "WindBellSpots/B3",
+        "coins": 5,
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "sample_bells.s01"
+            }
+          ]
+        }
+      },
+      {
+        "collectible_id": "sample_bells.bell_08",
+        "marker": "Grove/Spots/B1",
+        "coins": 5
+      }
+    ]
+  },
+  "npcs": [
+    {
+      "npc_id": "sample_bells.npc_rin",
+      "name_key": "sample_bells.npc.npc_rin.name",
+      "rig": "core.rig.npc_basic",
+      "appearance": {
+        "body_color": "#ffb36b",
+        "accessory": null
+      },
+      "hub_anchor": "NpcRin",
+      "idle_line_keys": [
+        "sample_bells.npc.npc_rin.idle.1"
+      ],
+      "dialogue_hook": null
+    }
+  ],
+  "missions": [
+    {
+      "mission_id": "sample_bells.m01",
+      "npc_id": "sample_bells.npc_rin",
+      "title_key": "sample_bells.mission.m01.title",
+      "intro_keys": [
+        "sample_bells.mission.m01.intro.1"
+      ],
+      "outro_keys": [
+        "sample_bells.mission.m01.outro.1"
+      ],
+      "stage_ids": [
+        "sample_bells.s01"
+      ],
+      "unlock": null,
+      "rewards": {
+        "coins": 15,
+        "xp": 20,
+        "items": []
+      },
+      "intro_cutscene": null,
+      "outro_cutscene": null
+    }
+  ],
+  "learning_objectives": [
+    {
+      "objective_id": "sample_bells.obj_sequence",
+      "category": "sequencing",
+      "level": 1,
+      "title_key": "sample_bells.obj.obj_sequence.title",
+      "description_key": "sample_bells.obj.obj_sequence.desc"
+    }
+  ],
+  "achievements": [],
+  "cosmetics": [],
+  "rewards": {
+    "world_complete": {
+      "coins": 50,
+      "xp": 80,
+      "items": []
+    }
+  }
+}

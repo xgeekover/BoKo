@@ -1,0 +1,193 @@
+{
+  "achievements": {},
+  "character": {
+    "equipped": {
+      "accessory": null,
+      "body_color": null,
+      "hat": null,
+      "outfit": null
+    },
+    "rig_id": "core.rig.boko"
+  },
+  "core_version": "0.3.0",
+  "created_at": 1795833600,
+  "drafts": {
+    "adventure_island.s11": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n3"
+          }
+        ],
+        "next_node_seq": 4,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1795839900
+    }
+  },
+  "format": "boko.save",
+  "inventory": {
+    "cosmetics_owned": []
+  },
+  "profile": {
+    "nickname": ""
+  },
+  "progress": {
+    "last_location": {
+      "anchor": "NpcLumi",
+      "world_id": "adventure_island"
+    },
+    "missions": {},
+    "stages": {
+      "adventure_island.s01": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834100,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s02": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834200,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s03": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834300,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s04": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834400,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s05": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834500,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s06": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834600,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s07": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834700,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s08": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834800,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s09": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795834900,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s10": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 6,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1795835000,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      }
+    },
+    "worlds": {
+      "adventure_island": {
+        "completed": false,
+        "completed_at": null,
+        "first_entered_at": 1795833700,
+        "hub_collectibles": [
+          "adventure_island.bell_01",
+          "adventure_island.bell_02"
+        ],
+        "unlocked": true
+      },
+      "robo_factory": {
+        "completed": false,
+        "completed_at": null,
+        "first_entered_at": 1795839000,
+        "hub_collectibles": [
+          "robo_factory.bell_03"
+        ],
+        "unlocked": true
+      }
+    }
+  },
+  "schema_version": 1,
+  "slot_id": "slot_1",
+  "stats": {
+    "hub_collectibles_total": 3,
+    "play_time_sec": 3600,
+    "runs_total": 12
+  },
+  "ui_state": {},
+  "updated_at": 1795840000,
+  "wallet": {
+    "coins": 315
+  },
+  "xp_total": 400
+}
