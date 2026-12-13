@@ -20,11 +20,13 @@ extends RefCounted
 
 const P6Tools = preload("res://tools/development/auto_playcheck/p6_tools.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
-const KINDS: PackedStringArray = ["tool_setup", "seed_coins", "time_skip", "hold", "kbd_hold", "kbd_tag", "walk_pick", "probe", "kbd_tile"]
+const BokoSep = preload("res://tools/development/auto_playcheck/boko_sep.gd")
+const KINDS: PackedStringArray = ["tool_setup", "seed_coins", "time_skip", "hold", "kbd_hold", "kbd_tag", "walk_pick", "probe", "kbd_tile", "boko_sep"]
 const PALETTE: String = "PaletteView"
 const KBD_MAX_ARROWS: int = 80
 const WATCH_EVERY: int = 6
 const TOAST_KIND_ACHIEVEMENT: String = "achievement"
+const REWARD_SCREEN: String = "reward"
 const TAG_PREFIX: String = "Tag_"
 const MAX_ARROWS: int = 12
 const KBD_MAX_TABS: int = 60
@@ -97,6 +99,8 @@ func run(flow: Object, step: Dictionary, timeout: float) -> bool:
 			return await _probe(flow, step, timeout)
 		"kbd_tile":
 			return await _kbd_tile(flow, step, timeout)
+		"boko_sep":                                          # (P6-D BUG-0064) 그 자리 보코 ↔ 타일 화면 분리 실측(boko_sep.gd)
+			return await BokoSep.measure(flow, step, _rig(flow, String(step.get("where", ""))) as Node3D)
 	return false
 
 
@@ -127,7 +131,7 @@ func _watch() -> void:
 	if ui == null:
 		return
 	var top: Node = ui.call(&"get_top_screen") as Node
-	if top != null and top.has_method(&"get_shown"):
+	if top != null and String(ui.call(&"top_screen_id")) == REWARD_SCREEN and top.has_method(&"get_shown"):
 		var shown: Dictionary = top.call(&"get_shown") as Dictionary
 		for b: Variant in (shown.get("badges", []) as Array):
 			if not drawn_badges.has(String(b)):

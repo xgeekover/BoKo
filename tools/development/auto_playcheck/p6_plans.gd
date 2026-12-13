@@ -9,6 +9,8 @@ extends RefCounted
 ##   p6_menu = 첫 월드를 끝낸 저장(--save=worlds_done:1)에서 바로 둘러보기(개발 반복용)
 ##   p6_kbd  = 첫 월드를 끝낸 저장에서 **키보드만** 👪 · 📖 · 👕 입구와 화면 오가기(P6-I0)
 ##   p6_bells = 모든 월드를 끝낸 저장에서 월드마다 허브 바람방울을 모두 줍기(걸어서) — 저장 수 · HUD 「방울 n/m」 · 코인(방울 합 + 월드 보너스) → 업적
+##   p6_boko = (P6-D BUG-0064 · Q-AR-1) 모든 월드를 끝낸 저장에서 월드마다 허브 · 첫 스테이지 퍼즐에 들어가 보코 ↔ 타일 화면 분리를 잰다(boko_sep.gd —
+##     몸 색 = 카탈로그 전부). 숫자는 창 실행만(headless = 흐름 · 색 바꿔 입히기만 — 창 확인 대기)
 ## 둘러보기(마우스 — 월드맵에서): ⚙ 설정 → 보기 편하게 「읽어 주기」 켬 → 👕 보코 상태 네 탭 → 모자 칸 → 상점 모자 사기(확인 상자 「사기」) → 입음 확인 →
 ##   📖 배움 노트 다섯 탭 · 🔊 읽기(도구 음성) → 허브마다(대본이 받은 월드들): 들어가기 · (첫 월드) 보코 머리 꾸미기 · 바람방울 모두 줍기(코인 · 저장 · HUD) →
 ##   ⚙ 👪 보호자 공간(2초 꾹 · 진행 요약 · 쉬어 가기 20분) → 첫 월드 허브: 쉬어 가기(도구 시계 21분 → 카드 → 「계속」) · 일시정지 📖 →
@@ -22,7 +24,7 @@ extends RefCounted
 ## — 재미 · 읽힘 · 손맛 · 연출 느낌은 사람 몫.
 
 const P4Worlds = preload("res://tools/development/auto_playcheck/p4_worlds.gd")
-const PLANS: PackedStringArray = ["p6_tour", "p6_menu", "p6_kbd", "p6_bells", "p6_full", "p6_full_kbd"]
+const PLANS: PackedStringArray = ["p6_tour", "p6_menu", "p6_kbd", "p6_bells", "p6_full", "p6_full_kbd", "p6_boko"]
 const REWARDS_JSON: String = "res://core/data/progression/rewards.json"
 const COSMETICS_JSON: String = "res://core/data/progression/cosmetics.json"
 const ACH_BELLS_ALL: String = "core.ach_bells_all"
@@ -81,6 +83,8 @@ static func plan(plan_name: String) -> Array:
 			return keyboard(ws)
 		"p6_bells":
 			return all_bells()
+		"p6_boko":
+			return boko_sep(ws)
 	return []
 
 
@@ -536,3 +540,35 @@ static func _defaults_match(def: Dictionary, params: Dictionary) -> bool:
 		if params.has(nm) and str(params[nm]) != str(id.get("default", params[nm])):
 			return false
 	return true
+
+
+# ================================================================================================ BUG-0064 실측(모든 월드 허브 · 첫 스테이지 퍼즐)
+static func boko_sep(ws: Array[Dictionary]) -> Array:
+	var s: Array = [
+		{"id": "bs_menu", "do": "wait", "expect": {"screen": "main_menu", "visible": "WorldMap"}, "timeout_s": 60.0},
+		{"id": "bs_map", "do": "click", "target": "WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
+	]
+	for w: Dictionary in ws:
+		var wid: String = String(w["id"])
+		var p: String = "bs_" + P4Worlds.short_id(wid)
+		var s0: String = first_stage(w)
+		s.append_array(P4Worlds._select_tag(p + "_hub", wid))
+		s.append_array([
+			{"id": p + "_hub_enter", "do": "click", "target": "Buttons/Enter", "expect": {"screen": "explore_hud"}, "timeout_s": 60.0},
+			{"id": p + "_hub_shot", "do": "shot", "name": p + "_hub"},
+			{"id": p + "_hub_sep", "do": "boko_sep", "where": "hub", "world": wid, "timeout_s": 120.0},
+			{"id": p + "_hub_map", "do": "click", "target": "TopRight/WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
+		])
+		if s0 == "":
+			continue
+		s.append_array(P4Worlds._board_steps(p + "_pz", wid, s0))
+		s.append_array([
+			{"id": p + "_pz_start", "do": "click", "target": "Buttons/Start", "expect": {"screen": "coding_editor", "visible": "ControlBar/Run"},
+				"check": {"stage": s0}, "timeout_s": 40.0},
+			{"id": p + "_pz_shot", "do": "shot", "name": p + "_puzzle"},
+			{"id": p + "_pz_sep", "do": "boko_sep", "where": "puzzle", "world": wid, "timeout_s": 120.0},
+			{"id": p + "_pz_pause", "do": "click", "target": "TopBar/Pause", "expect": {"screen": "pause", "visible": "ToMain"}, "timeout_s": 10.0},
+			{"id": p + "_pz_main", "do": "click", "target": "ToMain", "expect": {"screen": "main_menu"}, "timeout_s": 40.0},
+			{"id": p + "_pz_map", "do": "click", "target": "WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
+		])
+	return s

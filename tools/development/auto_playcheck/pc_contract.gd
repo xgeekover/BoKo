@@ -70,7 +70,7 @@ const METHODS: Dictionary = {
 	"p6_tools": ["skip_minutes"],
 	"hub_p6": ["get_bells"],
 	"bells": ["get_marker", "get_drawn_ids"],
-	"boko_rig": ["get_cosmetic_node"],
+	"boko_rig": ["get_cosmetic_node", "apply_cosmetics", "get_body_color"],
 	"save": ["get_data", "get_progress_view"],
 	"progress_view": ["get_hub_collectibles"],
 	"progression": ["level_progress"],
@@ -82,6 +82,8 @@ const METHODS: Dictionary = {
 	"reward": ["get_shown"],
 	"palette": ["keyboard_tile"],
 }
+## (P6-D BUG-0064 실측 boko_sep.gd) 보코 리그 바로 아래 자식 이름 — 바닥 그림자(숨겨서 그림자 몫을 잰다). 리그 스크립트 procedural_boko_rig.gd가 만든다
+const RIG_NODES: Array[String] = ["BlobShadow"]
 ## 신호(대상 → 이름들) · audio = 셸 AudioManager
 const SIGNALS: Dictionary = {
 	"player": ["jumped", "landed", "interacted", "fell_and_recovered", "unstuck", "cloud_popped", "focus_target_changed"],
