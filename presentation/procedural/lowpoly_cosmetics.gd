@@ -134,6 +134,10 @@ static func acc_flag() -> LowPolyMeshBuilder:
 	return b
 
 
+## (P6-AR) 망토 펄럭임 경첩(등 소켓 기준 — 판 위 끝 가운데: 리그가 이 점 둘레 x축으로 뒤로 젖힌다)
+const CAPE_HINGE: Vector3 = Vector3(0.0, 0.2, 0.026)
+
+
 ## 바람 망토(back): 주머니(뒤 방향 단서 D3)를 가리지 않게 주머니 양옆으로 늘어진 얇은 판 2장(GAME_DESIGN §3.2 D3 규칙)
 static func acc_cape() -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
@@ -425,6 +429,249 @@ static func make_glass_material() -> StandardMaterial3D:
 	return m
 
 
+# ---------------------------------------------------------------- (P6-AR) Core 0.3.0 꾸미기 7 — GAME_DESIGN §7.5 표 · §9.9 표
+
+## 나비넥타이 · 별무늬 조끼 · 바람개비 · 랜턴 · 연 날개 · 왕관 · 탱글이 고정 디자인 색(꾸미기는 월드 팔레트를 따르지 않는다)
+const BOW_BLUE: Color = Color("#3B5BDB")
+const BOW_KNOT: Color = Color("#2B44A8")
+const VEST_INDIGO: Color = Color("#5B4BC4")
+const VEST_TRIM: Color = Color("#F4F7FB")
+const VEST_STAR: Color = Color("#FFD45C")
+const PINWHEEL_BLADES: Array[Color] = [Color("#FFD45C"), Color("#5CC8FF"), Color("#FF8FB1"), Color("#7EE0B0")]
+const PINWHEEL_STICK: Color = Color("#B5835A")
+const LANTERN_FRAME: Color = Color("#2F3A66")
+const LANTERN_ROOF: Color = Color("#3E8F5E")
+const LANTERN_GLOW: Color = Color("#FFE98A")       # 반딧불 빛(두 번째 표면 — 그늘 없는 재질 make_glow_material)
+const KITE_SKIN: Color = Color("#FF6F91")
+const KITE_PANEL: Color = Color("#FFE27A")
+const KITE_SPAR: Color = Color("#8A5A3B")
+const CROWN_BAND: Color = Color("#F2C14E")
+const CROWN_GEM: Color = Color("#5AD7E8")
+## 왕관 블록 5개 = 블록 카테고리 색(BlockStyles.CATEGORY_FILL — 동작 · 행동 · 반복 · 함수 · 변수) — "블록바람" 왕관이 코딩 블록으로 보이게
+const CROWN_BLOCKS: Array[StringName] = [&"motion", &"action", &"loop", &"function", &"variable"]
+## 바람개비 회전축(등 소켓 기준 — 날개 4장 = variant 1의 원점, 리그가 이 자리에 돌림 노드를 둔다). 주머니 오른쪽 위 · 깃발(x = 0)과 떨어짐
+const PINWHEEL_HUB: Vector3 = Vector3(0.2, 0.265, 0.1)
+const PINWHEEL_RADIUS: float = 0.12
+## 탱글이 구름 친구 크기(core.rig.tangly 몸 × 이 배율)와 떠 있는 자리(등 소켓 기준 — 왼 어깨 위, 모자 둘레 밖)
+const TANGLY_SCALE: float = 0.42
+const TANGLY_FLOAT: Vector3 = Vector3(-0.42, 0.38, -0.22)
+## 랜턴: 손에 쥔 짧은 막대 끝에 매달린다(손 소켓 기준 — 손 앞 −Z · 위) — 걸을 때 바닥에 닿지 않게
+const LANTERN_HANG: Vector3 = Vector3(0.0, 0.1, -0.2)
+## 그늘 없는 두 번째 표면이 있는 생성기(약한 발광 — ProceduralAssetLibrary가 glow_builder 표면을 붙인다, 재질 = make_glow_material)
+const GLOW_GENERATORS: Array[StringName] = [&"acc_lantern"]
+
+
+## 나비넥타이(outfit — 소켓 = body): 몸 아래쪽을 감싼 얇은 띠 + 앞 가운데 프리즘 날개 2장 + 작은 매듭 상자. 얼굴판(아래 끝 Body y 0.15) 밑
+static func outfit_bowtie() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var y: float = -0.025
+	b.color = BOW_BLUE.darkened(0.12)
+	octagon_band(b, Vector2(0.286, 0.268), 0.105, 0.028, 0.018, y)
+	b.color = BOW_BLUE
+	for side: float in [-1.0, 1.0]:
+		# 프리즘 꼭짓점(+Y)을 매듭 쪽으로 돌린다: 왼 날개 = 꼭짓점 +X, 오른 날개 = −X
+		b.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5 * side), Vector3(0.062 * side, y, -0.305))
+		b.add_prism(0.1, 0.11, 0.035, Vector3.ZERO)
+	b.transform = Transform3D.IDENTITY
+	b.color = BOW_KNOT
+	b.add_box(Vector3(0.042, 0.048, 0.045), Vector3(0.0, y, -0.31))
+	return b
+
+
+## 별무늬 조끼(outfit — 소켓 = body): 몸 아래쪽을 감싼 넓은 띠(아래로 좁아지는 둥근 몸을 따라 위가 넓은 깔때기 꼴 — tapered_band) + 앞 여밈 흰 줄 +
+## 앞 별(프리즘) 2개. 위 끝 = Body y 0.142(얼굴판 아래 끝 0.15 밑) — 얼굴을 가리지 않는다
+const VEST_LO: float = -0.08                          # OutfitAnchor 기준(Body y 0.04)
+const VEST_HI: float = 0.022                          # Body y 0.142
+const VEST_HALF_LO: Vector2 = Vector2(0.23, 0.215)    # 그 높이 몸 단면(초타원) 반폭 · 반깊이
+const VEST_HALF_HI: Vector2 = Vector2(0.298, 0.279)
+const VEST_THICK: float = 0.03
+
+
+static func outfit_star_vest() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = VEST_INDIGO
+	tapered_band(b, VEST_HALF_LO, VEST_HALF_HI, 0.082, 0.106, VEST_LO, VEST_HI, VEST_THICK)
+	b.color = VEST_TRIM
+	b.transform = _vest_front(0.0, -0.03, 0.006)
+	b.add_box(Vector3(0.018, 0.012, 0.09))                      # 기저 y = 벽 법선 · z = 벽 위 방향
+	b.transform = Transform3D.IDENTITY
+	b.color = VEST_STAR
+	star(b, 0.042, 0.02, _vest_front(0.1, -0.02, 0.012))
+	star(b, 0.028, 0.018, _vest_front(-0.11, -0.045, 0.011))
+	return b
+
+
+## 조끼 앞면(기울어진 바깥 벽) 위 한 점의 변환: x · y(OutfitAnchor 기준) → 벽에서 lift만큼 앞, 기저 = (x, 벽 바깥 법선, 벽 위 방향) — 별(x-z 평면 판)이 벽에 눕는다
+static func _vest_front(x: float, y: float, lift: float) -> Transform3D:
+	var front_lo: float = VEST_HALF_LO.y + VEST_THICK
+	var front_hi: float = VEST_HALF_HI.y + VEST_THICK
+	var t: float = (y - VEST_LO) / (VEST_HI - VEST_LO)
+	var up := Vector3(0.0, VEST_HI - VEST_LO, -(front_hi - front_lo)).normalized()
+	var n: Vector3 = up.cross(Vector3.RIGHT)                    # 바깥(−Z · 아래쪽)
+	var on_wall := Vector3(x, y, -lerpf(front_lo, front_hi, t))
+	return Transform3D(Basis(Vector3.RIGHT, n, up), on_wall + n * lift)
+
+
+## 바람개비 가방(back): variant 0 = 주머니 오른쪽에 붙은 통 + 위로 선 막대 + 축 받침(움직이지 않음),
+## variant 1 = 프리즘 날개 4장 + 가운데 마개(원점 = 회전축 PINWHEEL_HUB — 리그가 걸을 때 z축으로 돌린다). 주머니(D3)를 가리지 않는다
+static func acc_pinwheel(variant: int = 0) -> LowPolyMeshBuilder:
+	if variant == 1:
+		return pinwheel_blades()
+	var b := LowPolyMeshBuilder.new()
+	b.color = PINWHEEL_STICK.darkened(0.1)
+	b.add_cylinder(0.04, 0.042, 0.12, 6, Vector3(0.2, -0.07, 0.01), true, true)
+	b.color = PINWHEEL_STICK
+	b.add_box(Vector3(0.05, 0.03, 0.05), Vector3(0.165, -0.02, 0.03))
+	rod(b, Vector3(0.2, 0.05, 0.01), PINWHEEL_HUB + Vector3(0.0, 0.0, -0.03), 0.016)
+	b.color = LANTERN_FRAME
+	b.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), PINWHEEL_HUB + Vector3(0.0, 0.0, -0.035))
+	b.add_cylinder(0.012, 0.012, 0.03, 5, Vector3.ZERO, false, true)
+	b.transform = Transform3D.IDENTITY
+	return b
+
+
+## 바람개비 날개 4장(x-y 평면 — 뒤 +Z에서 보인다, 원점 = 회전축). 날개마다 한쪽으로 치우친 삼각 프리즘(도는 방향이 보이게)
+static func pinwheel_blades() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var r: float = PINWHEEL_RADIUS
+	var blade := PackedVector2Array([Vector2(0.012, 0.0), Vector2(r, 0.0), Vector2(r * 0.78, r * 0.62)])
+	for k: int in range(4):
+		b.color = PINWHEEL_BLADES[k]
+		b.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5 * float(k)), Vector3.ZERO)
+		slab(b, blade, 0.012)
+	b.transform = Transform3D.IDENTITY
+	b.color = LowPolyPalette.WHITE_SOFT
+	b.add_sphere(Vector3(0.022, 0.022, 0.018), 5, 2, Vector3(0.0, 0.0, 0.012))
+	return b
+
+
+## 반딧불 랜턴(hand_r): 손에 쥔 짧은 막대 + 끝에 매달린 육각 원기둥 틀(지붕 · 바닥 · 기둥 3) — 가운데 약한 발광 구는 두 번째 표면(lantern_glow)
+static func acc_lantern() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var hold := Vector3(0.02, 0.0, -0.06)
+	var top: Vector3 = LANTERN_HANG
+	b.color = PINWHEEL_STICK
+	rod(b, hold + Vector3(0.0, -0.04, 0.03), top + Vector3(0.0, 0.03, 0.0), 0.016)
+	b.color = LANTERN_FRAME
+	b.add_cylinder(0.008, 0.008, 0.03, 4, top, false, false)
+	b.color = LANTERN_ROOF
+	b.add_cylinder(0.075, 0.02, 0.04, 6, top + Vector3(0.0, -0.04, 0.0), true, true)
+	b.color = LANTERN_FRAME
+	b.add_cylinder(0.07, 0.07, 0.022, 6, top + Vector3(0.0, -0.165, 0.0), true, true)
+	for k: int in range(3):
+		var a: float = TAU * float(k) / 3.0 + PI / 3.0          # 육각 꼭짓점 셋(60° · 180° · 300°)
+		var c := Vector3(cos(a) * 0.064, 0.0, sin(a) * 0.064)
+		rod(b, top + c + Vector3(0.0, -0.143, 0.0), top + c + Vector3(0.0, -0.04, 0.0), 0.012)
+	return b
+
+
+## 랜턴 가운데 약한 발광 구(두 번째 표면 — 그늘 없는 재질이라 어두운 곳에서도 밝게 보인다)
+static func lantern_glow() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = LANTERN_GLOW
+	b.add_sphere(Vector3(0.042, 0.048, 0.042), 6, 3, LANTERN_HANG + Vector3(0.0, -0.092, 0.0))
+	return b
+
+
+## 연 날개(back): 주머니 위 등 양쪽에서 옆 · 위 · 뒤로 펼친 마름모(연 꼴) 판 2장 + 안쪽 노란 마름모 + 살 2개. 주머니(D3)·꼬리 깃발(x = 0)을 가리지 않는다
+static func acc_kite() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var outer := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.11, 0.15), Vector2(0.0, 0.44), Vector2(-0.11, 0.15)])
+	var inner := PackedVector2Array([Vector2(0.0, 0.08), Vector2(0.055, 0.155), Vector2(0.0, 0.3), Vector2(-0.055, 0.155)])
+	for sx: float in [-1.0, 1.0]:
+		var dir := Vector3(sx * 0.8, 0.55, 0.22).normalized()
+		var side: Vector3 = Vector3.BACK.cross(dir).normalized()
+		var normal: Vector3 = side.cross(dir).normalized()
+		b.transform = Transform3D(Basis(side, dir, normal), Vector3(sx * 0.07, 0.09, -0.01))
+		b.color = KITE_SKIN
+		slab(b, outer, 0.014)
+		b.color = KITE_PANEL
+		slab(b, inner, 0.02)
+		b.color = KITE_SPAR
+		rod(b, Vector3(0.0, 0.02, 0.0), Vector3(0.0, 0.42, 0.0), 0.014)
+		rod(b, Vector3(-0.1, 0.15, 0.0), Vector3(0.1, 0.15, 0.0), 0.012)
+	b.transform = Transform3D.IDENTITY
+	b.color = KITE_SPAR
+	b.add_box(Vector3(0.2, 0.04, 0.04), Vector3(0.0, 0.09, -0.01))
+	return b
+
+
+## 블록바람 왕관(hat): 금빛 띠 + 띠 위에 마름모로 세운 작은 블록 5개(코딩 블록 색) + 앞 −Z로 튀어나온 보석(§7.6 ① 앞 요소 — D2).
+## 블록은 앞 가운데를 비워 보석이 보이게(앞 = 각 −90°에서 36°씩 비킨 자리). 높이 ≈ 0.19 m(③)
+static func hat_crown() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = CROWN_BAND
+	b.add_cylinder(0.2, 0.19, 0.07, 10, Vector3(0.0, HAT_BASE_Y, 0.0), false, true, PI / 10.0)
+	b.color = CROWN_BAND.darkened(0.15)
+	b.add_cylinder(0.205, 0.205, 0.018, 10, Vector3(0.0, HAT_BASE_Y, 0.0), true, false, PI / 10.0)
+	for k: int in range(5):
+		var a: float = -PI * 0.5 + deg_to_rad(36.0) + TAU * float(k) / 5.0
+		b.color = BlockStyles.fill_of(CROWN_BLOCKS[k])
+		var at := Vector3(cos(a) * 0.17, HAT_BASE_Y + 0.105, sin(a) * 0.17)
+		b.transform = Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.RIGHT, PI * 0.25), at)
+		b.add_box(Vector3(0.075, 0.075, 0.075))
+	b.transform = Transform3D.IDENTITY
+	b.color = CROWN_GEM
+	b.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, HAT_BASE_Y + 0.04, -0.215))   # 원뿔 끝 = 앞(−Z)
+	b.add_cylinder(0.045, 0.0, 0.07, 6, Vector3.ZERO, false, false)
+	b.add_cylinder(0.045, 0.03, 0.02, 6, Vector3(0.0, -0.02, 0.0), false, true)
+	b.transform = Transform3D.IDENTITY
+	return b
+
+
+## 탱글이 구름 친구(back — 원점 = 등 소켓, 모양은 왼 어깨 위 TANGLY_FLOAT에 떠 있다 · 둥실 움직임은 리그):
+## core.rig.tangly 몸과 **같은 구름**(NpcParts.body("tangly") 덩어리 4개 · 같은 씨앗) × TANGLY_SCALE + 앞 눈 2
+static func acc_tangly() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var s: float = TANGLY_SCALE
+	var base: Vector3 = TANGLY_FLOAT - Vector3(0.0, 0.2 * s, 0.0)    # 구름 몸 원점(바닥) — 가운데 덩어리 중심이 TANGLY_FLOAT
+	var cloud := LowPolyMeshBuilder.new()
+	cloud.color = NpcParts.default_color(&"tangly")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	cloud.add_blob(Vector3(0.26, 0.2, 0.24), 7, 4, Vector3(0.0, 0.2, 0.0), 0.06, rng)
+	cloud.add_blob(Vector3(0.16, 0.14, 0.15), 5, 3, Vector3(0.22, 0.14, 0.04), 0.06, rng)
+	cloud.add_blob(Vector3(0.15, 0.13, 0.14), 5, 3, Vector3(-0.21, 0.15, 0.05), 0.06, rng)
+	cloud.add_blob(Vector3(0.13, 0.12, 0.12), 5, 3, Vector3(0.05, 0.36, 0.06), 0.06, rng)
+	var place := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), base)
+	b.append_transformed(cloud, place)
+	var d: Dictionary = NpcParts.dims(&"tangly")
+	var eye: LowPolyMeshBuilder = _small_eye()
+	for sx: float in [-1.0, 1.0]:
+		var at := Vector3(sx * float(d["eye_dx"]), float(d["eye_y"]), float(d["front_z"]) + 0.01)
+		b.append_transformed(eye, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), base + at * s))
+	return b
+
+
+## 탱글이 친구 눈(NPC 큰 눈 꼴을 낮은 면 수로 — 구름 친구 삼각형을 디자인 목표 안에)
+static func _small_eye() -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	b.color = LowPolyPalette.BOKO_EYE
+	b.add_sphere(Vector3(0.045, 0.06, 0.024), 5, 3, Vector3.ZERO)
+	b.color = LowPolyPalette.WHITE_SOFT
+	b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-90.0)), Vector3(0.015, 0.022, -0.023))
+	b.add_disc(0.014, 4, Vector3.ZERO, true)
+	b.transform = Transform3D.IDENTITY
+	return b
+
+
+## 그늘 없는 두 번째 표면 빌더(GLOW_GENERATORS 밖 = null)
+static func glow_builder(generator: StringName) -> LowPolyMeshBuilder:
+	match generator:
+		&"acc_lantern":
+			return lantern_glow()
+	return null
+
+
+## 약한 발광 재질(정점 색, 그늘 없음 — 빛 계산 없이 제 색 그대로 = 어두운 별항구에서도 빛나 보인다. 공유 정점 색 재질 밖의 재질 하나)
+static func make_glow_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+
 # ---------------------------------------------------------------- (P5-WB) 부품 도우미 — 숲·우주 생성기 · 액세서리가 쓴다
 
 ## 볼록 다각형 판(x-y 평면 점 — 반시계)을 z 두께로: 앞(−Z)·뒤(+Z) 면 + 옆 띠. 현재 변환·색 적용
@@ -535,6 +782,26 @@ static func octagon_band(b: LowPolyMeshBuilder, half: Vector2, chamfer: float, h
 		b.add_quad_facing([oi_lo, oj_lo, oj_hi, oi_hi], out)
 		b.add_quad_facing([ii_hi, ij_hi, oj_hi, oi_hi], Vector3.UP)
 		b.add_quad_facing([ii_lo, oi_lo, oj_lo, ij_lo], Vector3.DOWN)
+
+
+## (P6-AR) 위아래 단면이 다른 8각 띠(아래로 좁아지는 둥근 몸 — 조끼): 아래 단면 half_lo·깎기 c_lo(높이 lo) → 위 half_hi·c_hi(높이 hi), 두께 thick.
+## 바깥 벽·윗면·아랫면(안쪽 벽은 몸에 가려 생략) = 삼각형 48
+static func tapered_band(b: LowPolyMeshBuilder, half_lo: Vector2, half_hi: Vector2, c_lo: float, c_hi: float, lo: float, hi: float,
+		thick: float) -> void:
+	var in_lo := _octagon(half_lo, c_lo)
+	var in_hi := _octagon(half_hi, c_hi)
+	var out_lo := _octagon(half_lo + Vector2(thick, thick), c_lo + thick * 0.4)
+	var out_hi := _octagon(half_hi + Vector2(thick, thick), c_hi + thick * 0.4)
+	for i: int in range(8):
+		var j: int = (i + 1) % 8
+		var out := Vector3((out_hi[i].x + out_hi[j].x) * 0.5, 0.0, (out_hi[i].y + out_hi[j].y) * 0.5)
+		var oi_lo := Vector3(out_lo[i].x, lo, out_lo[i].y)
+		var oj_lo := Vector3(out_lo[j].x, lo, out_lo[j].y)
+		var oi_hi := Vector3(out_hi[i].x, hi, out_hi[i].y)
+		var oj_hi := Vector3(out_hi[j].x, hi, out_hi[j].y)
+		b.add_quad_facing([oi_lo, oj_lo, oj_hi, oi_hi], out)
+		b.add_quad_facing([Vector3(in_hi[i].x, hi, in_hi[i].y), Vector3(in_hi[j].x, hi, in_hi[j].y), oj_hi, oi_hi], Vector3.UP)
+		b.add_quad_facing([Vector3(in_lo[i].x, lo, in_lo[i].y), oi_lo, oj_lo, Vector3(in_lo[j].x, lo, in_lo[j].y)], Vector3.DOWN)
 
 
 static func _octagon(half: Vector2, c: float) -> PackedVector2Array:

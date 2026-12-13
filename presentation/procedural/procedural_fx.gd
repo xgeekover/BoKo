@@ -13,9 +13,13 @@ extends RefCounted
 ## (P5-WB — GAME_DESIGN §9.8 효과 3) 허브에 늘 도는 월드 효과: 반딧불(fx_fireflies — 숲 · 천천히 떠돌며 깜빡임) · 비눗방울(fx_bubbles — 공장
 ##   통풍구 입 LowPolyFactory.BUBBLE_VENT_MOUTH · 비스듬히 오르다 톡) · 별가루(fx_stardust — 별항구 · 천천히 내려앉으며 반짝임). 색 = 월드 파일
 ##   보조색(반딧불 · 별빛 — 월드 팔레트와 무관) · 비눗방울 = 흰빛을 하늘 위 색 쪽으로. 7종을 한꺼번에 터뜨려도 한 화면 200 이하(시험).
+## (P6-AR — GAME_DESIGN §9.9 효과 2) 바람방울 반짝(fx_bell_glint — 줍기 전 바람방울 종 몸 둘레, 늘 돈다, 입자 ≤ 12) · 입기 반짝(fx_equip_twinkle —
+##   꾸미기를 입을 때 보코 둘레 고리에서 솟는 반짝, 한 번, 입자 ≤ 24). 번쩍임 ≤ 3회/초(REQ-UI-804 — 입자마다 크기 곡선 봉우리 1개 · 수명 ≥ 1 s,
+##   늘 도는 바람방울 반짝은 효과 전체 봉우리 수/초 = 입자 수 ÷ 수명 ≤ 3). **움직임 줄이기 = 멈춘 반짝 하나**(UI_UX_SPEC §7.7 "색종이·반짝이 →
+##   정지 반짝이 그림"): build_still(입자 없이 반짝 조각 메시 하나 — 한 번 효과는 같은 시간 뒤 스스로 지워짐) · build_for(…, reduce_motion)가 고른다.
 
 const EFFECTS: Array[StringName] = [&"fx_sparkle", &"fx_smoke", &"fx_wind", &"fx_block_scatter", &"fx_fireflies", &"fx_bubbles",
-		&"fx_stardust"]
+		&"fx_stardust", &"fx_bell_glint", &"fx_equip_twinkle"]
 const MAX_PARTICLES_PER_EFFECT: int = 48
 const PIECE_TRIANGLE_LIMIT: int = 24
 const FIXED_FPS: int = 30
@@ -34,7 +38,19 @@ const SPEC: Dictionary = {
 	&"fx_fireflies": {"amount": [12, 14], "lifetime": [1.8, 3.2], "explosive": [0.6, 0.0], "piece": 0.05},
 	&"fx_bubbles": {"amount": [10, 10], "lifetime": [1.6, 2.6], "explosive": [0.7, 0.0], "piece": 0.09},
 	&"fx_stardust": {"amount": [16, 18], "lifetime": [1.4, 2.4], "explosive": [0.8, 0.0], "piece": 0.05},
+	&"fx_bell_glint": {"amount": [6, 4], "lifetime": [1.2, 2.4], "explosive": [0.6, 0.0], "piece": 0.05},
+	&"fx_equip_twinkle": {"amount": [20, 12], "lifetime": [1.0, 1.6], "explosive": [0.7, 0.0], "piece": 0.06},
 }
+## (P6-AR) 효과마다 입자 상한(GAME_DESIGN §9.9 — 표에 없는 효과는 MAX_PARTICLES_PER_EFFECT)
+const PARTICLE_CAPS: Dictionary = {&"fx_bell_glint": 12, &"fx_equip_twinkle": 24}
+## 바람방울 반짝 · 입기 반짝 색(바람방울 종 몸 옅은 빛 · 보코 주머니 무늬 노랑)
+const BELL_GLINT: Color = Color("#FFF6C2")
+const EQUIP_TWINKLE: Color = Color("#FFE27A")
+## 입기 반짝 고리(보코 둘레 — 반지름 · 높이 가운데)
+const EQUIP_RING_RADIUS: float = 0.45
+const EQUIP_RING_Y: float = 0.5
+## 움직임 줄이기 정지 반짝 조각 이름
+const STILL_NODE: String = "Still"
 ## 월드 효과 색(월드 파일 1.1절 보조색 — 반딧불 · 별빛)
 const FIREFLY: Color = Color("#FFF3A3")
 const STARDUST: Color = Color("#FFF6C2")
@@ -42,6 +58,75 @@ const STARDUST: Color = Color("#FFF6C2")
 
 static func has_effect(gen: StringName) -> bool:
 	return SPEC.has(gen)
+
+
+## 그 효과의 입자 상한(GAME_DESIGN §9.9 — 바람방울 12 · 입기 24, 그 밖 MAX_PARTICLES_PER_EFFECT)
+static func particle_cap(gen: StringName) -> int:
+	return int(PARTICLE_CAPS.get(gen, MAX_PARTICLES_PER_EFFECT))
+
+
+## (P6-AR) 움직임 줄이기면 멈춘 반짝 하나(build_still), 아니면 입자 효과(build) — 바람방울 · 입기 반짝을 붙이는 쪽(허브 배치기 · 꾸미기 미리보기)이 쓴다
+static func build_for(gen: StringName, palette: LowPolyPalette, loop: bool, amount_ratio: float, reduce_motion: bool) -> Node3D:
+	if reduce_motion:
+		return build_still(gen, palette, loop)
+	return build(gen, palette, loop, amount_ratio)
+
+
+## (P6-AR — UI_UX_SPEC §7.7 "색종이·반짝이 → 정지 반짝이 그림") 입자 없는 멈춘 반짝 하나: 루트 "Fx_<효과>"(메타 boko_fx = 효과 이름) 아래
+## MeshInstance3D "Still"(네 갈래 반짝 판 — 효과 색 정점 색 · 공유 정점 색 재질) 하나. 자리 = 그 효과가 나는 곳 가운데(바람방울 = 종 몸 위 ·
+## 입기 = 보코 머리 옆). 한 번 효과(loop = false)는 같은 시간(duration_sec) 뒤 스스로 지워진다. 모르는 효과 = null
+static func build_still(gen: StringName, palette: LowPolyPalette = null, loop: bool = false) -> Node3D:
+	if not SPEC.has(gen):
+		return null
+	var p: LowPolyPalette = palette if palette != null else LowPolyPalette.new()
+	var root := Node3D.new()
+	root.name = ROOT_PREFIX + String(gen).trim_prefix("fx_")
+	root.set_meta(META_EFFECT, gen)
+	var mi := MeshInstance3D.new()
+	mi.name = STILL_NODE
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.mesh = still_builder(gen, p).commit(p.vertex_material())
+	mi.position = still_position(gen)
+	root.add_child(mi)
+	if not loop:
+		var timer := Timer.new()
+		timer.name = "Expire"
+		timer.one_shot = true
+		timer.autostart = true
+		timer.wait_time = duration_sec(gen)
+		timer.timeout.connect(root.queue_free)
+		root.add_child(timer)
+	return root
+
+
+## 정지 반짝 조각(네 갈래 별 판 — 앞뒤 양면, 효과 색 정점 색)
+static func still_builder(gen: StringName, p: LowPolyPalette) -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var c: Color = _color_of(gen, p)
+	if gen == &"fx_block_scatter":
+		c = BlockStyles.CATEGORY_FILL[BLOCK_CATEGORIES[0]]
+	b.color = c
+	var s: float = float((SPEC[gen] as Dictionary)["piece"]) * 2.2
+	var pts := PackedVector3Array()
+	for i: int in range(8):
+		var a: float = TAU * float(i) / 8.0 + PI * 0.5
+		var r: float = s if i % 2 == 0 else s * 0.32
+		pts.append(Vector3(cos(a) * r, sin(a) * r, 0.0))
+	for i: int in range(8):
+		var j: int = (i + 1) % 8
+		b.add_triangle_facing(Vector3.ZERO, pts[i], pts[j], Vector3.FORWARD)
+		b.add_triangle_facing(Vector3(0.0, 0.0, 0.004), pts[i] + Vector3(0.0, 0.0, 0.004), pts[j] + Vector3(0.0, 0.0, 0.004), Vector3.BACK)
+	return b
+
+
+## 정지 반짝 자리(효과 루트 기준)
+static func still_position(gen: StringName) -> Vector3:
+	match gen:
+		&"fx_bell_glint":
+			return LowPolyCollectibles.BELL_CENTER + Vector3(0.1, 0.12, -0.08)
+		&"fx_equip_twinkle":
+			return Vector3(EQUIP_RING_RADIUS * 0.7, EQUIP_RING_Y + 0.35, -0.1)
+	return Vector3(0.0, 0.3, 0.0)
 
 
 static func effects() -> Array[StringName]:
@@ -116,6 +201,10 @@ static func piece_builder(gen: StringName) -> LowPolyMeshBuilder:
 			b.add_sphere(Vector3(s, s, s), 6, 3, Vector3.ZERO)                # 둥근 방울 24(불투명 — 흰빛)
 		&"fx_stardust":
 			b.add_sphere(Vector3(s * 0.7, s * 1.5, s * 0.7), 4, 2, Vector3.ZERO)   # 세로로 긴 작은 마름모(반짝)
+		&"fx_bell_glint":
+			b.add_sphere(Vector3(s * 0.6, s * 1.6, s * 0.6), 4, 2, Vector3.ZERO)   # 세로로 긴 반짝 마름모 8
+		&"fx_equip_twinkle":
+			b.add_sphere(Vector3(s * 0.7, s * 1.5, s * 0.7), 4, 2, Vector3.ZERO)   # 반짝 마름모 8
 		_:
 			b.add_box(Vector3(s, s, s))
 	return b
@@ -135,6 +224,10 @@ static func _color_of(gen: StringName, p: LowPolyPalette) -> Color:
 			return LowPolyPalette.WHITE_SOFT.lerp(p.sky_top, 0.22)
 		&"fx_stardust":
 			return STARDUST
+		&"fx_bell_glint":
+			return BELL_GLINT
+		&"fx_equip_twinkle":
+			return EQUIP_TWINKLE
 	return Color.WHITE
 
 
@@ -242,6 +335,37 @@ static func _emitter(gen: StringName, p: LowPolyPalette, spec: Dictionary, mode:
 			m.angular_velocity_min = 60.0
 			m.angular_velocity_max = 140.0
 			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.1, 1.0), Vector2(0.35, 0.35), Vector2(0.6, 1.0), Vector2(1.0, 0.0)])
+		&"fx_bell_glint":
+			# 종 몸 둘레 작은 구 안에서 나 천천히 오르며 한 번 반짝(봉우리 1개 — 번쩍임 ≤ 3회/초)
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			m.emission_sphere_radius = 0.2
+			m.emission_shape_offset = LowPolyCollectibles.BELL_CENTER
+			m.direction = Vector3.UP
+			m.spread = 30.0
+			m.initial_velocity_min = 0.05
+			m.initial_velocity_max = 0.15
+			m.particle_flag_rotate_y = true
+			m.angular_velocity_min = 40.0
+			m.angular_velocity_max = 90.0
+			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.5, 1.0), Vector2(1.0, 0.0)])
+		&"fx_equip_twinkle":
+			# 보코 둘레 고리(반지름 0.45, 높이 0.2~0.8)에서 솟으며 한 번 반짝 — 카메라 흔들림·큰 면적 번쩍임 없음
+			m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+			m.emission_ring_axis = Vector3.UP
+			m.emission_ring_radius = EQUIP_RING_RADIUS
+			m.emission_ring_inner_radius = EQUIP_RING_RADIUS - 0.08
+			m.emission_ring_height = 0.6
+			m.emission_shape_offset = Vector3(0.0, EQUIP_RING_Y, 0.0)
+			m.direction = Vector3.UP
+			m.spread = 20.0
+			m.initial_velocity_min = 0.3
+			m.initial_velocity_max = 0.7
+			m.damping_min = 0.3
+			m.damping_max = 0.6
+			m.particle_flag_rotate_y = true
+			m.angular_velocity_min = 90.0
+			m.angular_velocity_max = 180.0
+			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.35, 1.0), Vector2(1.0, 0.0)])
 	e.process_material = m
 	return e
 

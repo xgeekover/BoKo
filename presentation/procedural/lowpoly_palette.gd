@@ -34,6 +34,9 @@ var tile_top: Color
 var tile_side: Color
 var accent: Color
 var fog: Color
+## (P6-AR — DATA_MODEL §8.2.1 Theme.tile_style · presets.json tile_style) 퍼즐 땅 타일 윗면 무늬(grass · metal · forest · space — 색이 아니라
+## 무늬라 theme.palette 밖의 값: PuzzleStage가 월드 theme.tile_style → 스테이지 theme_override.tile_style 순서로 넣는다). 기본 grass
+var tile_style: StringName = &"grass"
 
 var _vertex_material: StandardMaterial3D = null
 var _shadow_material: StandardMaterial3D = null

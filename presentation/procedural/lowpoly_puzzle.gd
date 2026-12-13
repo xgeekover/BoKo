@@ -43,9 +43,81 @@ const GOAL_FLAG: Color = Color("#FF7A59")
 
 # ---------------------------------------------------------------- 타일(board_tile ≤ 60)
 
-## 땅 타일 = 허브 보드 타일 그대로(잔디 윗면 + 흙 옆면, 36)
-static func tile_ground(p: LowPolyPalette, _variant: int = 0) -> LowPolyMeshBuilder:
-	return LowPolyTerrain.tile(p.grass(), p.dirt(), TILE_SIZE, TILE_DEPTH, 0.04)
+## (P6-AR — GAME_DESIGN §9.9 "타일 윗면 무늬 4종 — 기존 타일 생성기 인수", DATA_MODEL Theme.tile_style) 땅 타일 variant = 무늬 번호
+const TILE_STYLES: Array[StringName] = [&"grass", &"metal", &"forest", &"space"]
+## 무늬 판 높이(윗면 y = 0 위 — 같은 면에 겹쳐 깜빡이지 않게) · 무늬가 들어가는 윗면 안쪽 반폭(테두리 빗면 0.04 안)
+const PATTERN_LIFT: float = 0.004
+const PATTERN_HALF: float = 0.4
+
+
+## tile_style 이름 → 땅 타일 variant(모르는 이름 = 0 grass)
+static func tile_style_variant(style: StringName) -> int:
+	return maxi(TILE_STYLES.find(style), 0)
+
+
+## 땅 타일 = 허브 보드 타일(잔디 윗면 + 흙 옆면, 36) + (P6-AR) 윗면 무늬(variant = TILE_STYLES 번호 — 무늬 ≤ 16, 합 ≤ board_tile 60).
+## 무늬 색 = 윗면 색을 밝게·어둡게(월드 팔레트를 따른다) — 무늬가 칸 경계·목표 칸보다 튀지 않게 옅게
+static func tile_ground(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
+	var b: LowPolyMeshBuilder = LowPolyTerrain.tile(p.grass(), p.dirt(), TILE_SIZE, TILE_DEPTH, 0.04)
+	tile_pattern(b, p, TILE_STYLES[posmod(variant, TILE_STYLES.size())])
+	return b
+
+
+## 윗면 무늬(y = PATTERN_LIFT 평면, 위를 본다): grass = 풀잎 다발 2(가는 마름모 3장씩) + 작은 꽃 · metal = 모서리 리벳 4 + 가운데 이음 줄 2 ·
+## forest = 이끼 무더기 2(육각) + 잎 하나 · space = 안쪽 패널 테두리(띠 4) + 신호 점 하나(강조색). 칸 방향 단서가 아니다(BoardView가 칸마다 돌린다)
+static func tile_pattern(b: LowPolyMeshBuilder, p: LowPolyPalette, style: StringName) -> void:
+	var top: Color = p.grass()
+	var y: float = PATTERN_LIFT
+	match style:
+		&"metal":
+			b.color = top.lightened(0.28)
+			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				_flat_quad(b, Vector2(c.x, c.y) * 0.33, Vector2(0.035, 0.035), 0.0, y)
+			b.color = top.darkened(0.2)
+			_flat_quad(b, Vector2.ZERO, Vector2(0.36, 0.012), 0.0, y)
+			_flat_quad(b, Vector2.ZERO, Vector2(0.012, 0.36), 0.0, y)
+		&"forest":
+			b.color = top.darkened(0.16)
+			_flat_poly(b, Vector2(-0.2, 0.16), 0.11, 6, 0.3, y)
+			_flat_poly(b, Vector2(0.22, -0.18), 0.08, 6, 0.9, y)
+			b.color = top.lightened(0.22)
+			_flat_quad(b, Vector2(0.18, 0.2), Vector2(0.06, 0.022), 0.7, y)
+		&"space":
+			var r: float = 0.3
+			b.color = top.darkened(0.22)
+			_flat_quad(b, Vector2(0.0, -r), Vector2(r, 0.012), 0.0, y)
+			_flat_quad(b, Vector2(0.0, r), Vector2(r, 0.012), 0.0, y)
+			_flat_quad(b, Vector2(-r, 0.0), Vector2(0.012, r), 0.0, y)
+			_flat_quad(b, Vector2(r, 0.0), Vector2(0.012, r), 0.0, y)
+			b.color = p.accent.lerp(Color.WHITE, 0.3)
+			_flat_quad(b, Vector2(r - 0.07, -r + 0.07), Vector2(0.03, 0.03), PI * 0.25, y)
+		_:
+			b.color = top.lightened(0.2)
+			for tuft: Vector2 in [Vector2(-0.22, 0.18), Vector2(0.24, -0.2)]:
+				for k: int in range(3):
+					var a: float = deg_to_rad(-35.0 + 35.0 * float(k))
+					_flat_quad(b, tuft + Vector2(sin(a), -cos(a)) * 0.045, Vector2(0.012, 0.05), a, y)
+			b.color = LowPolyPalette.BOKO_FACE
+			_flat_quad(b, Vector2(0.12, 0.26), Vector2(0.022, 0.022), PI * 0.25, y)
+
+
+## 윗면 위 납작한 사각형(가운데 c · 반크기 half · y축 회전 각 a) — 삼각형 2
+static func _flat_quad(b: LowPolyMeshBuilder, c: Vector2, half: Vector2, a: float, y: float) -> void:
+	var pts := PackedVector3Array()
+	for q: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
+		var r: Vector2 = q.rotated(a) + c
+		pts.append(Vector3(clampf(r.x, -PATTERN_HALF, PATTERN_HALF), y, clampf(r.y, -PATTERN_HALF, PATTERN_HALF)))
+	b.add_fan_facing(pts, Vector3.UP)
+
+
+## 윗면 위 납작한 볼록 다각형(가운데 c · 반지름 radius · 변 n · 돌림 a) — 삼각형 n − 2
+static func _flat_poly(b: LowPolyMeshBuilder, c: Vector2, radius: float, n: int, a: float, y: float) -> void:
+	var pts := PackedVector3Array()
+	for i: int in range(n):
+		var t: float = a + TAU * float(i) / float(n)
+		var k: float = 1.0 if i % 2 == 0 else 0.82
+		pts.append(Vector3(c.x + cos(t) * radius * k, y, c.y + sin(t) * radius * k))
+	b.add_fan_facing(pts, Vector3.UP)
 
 
 ## 목표 칸: 윗면이 월드 강조색으로 밝은 타일(36) — 깃발은 따로(piece_goal_flag)
@@ -178,14 +250,16 @@ static func _flat_rect(b: LowPolyMeshBuilder, lo: Vector2, hi: Vector2, z: float
 	b.add_quad_facing([Vector3(lo.x, lo.y, z), Vector3(hi.x, lo.y, z), Vector3(hi.x, hi.y, z), Vector3(lo.x, hi.y, z)], n)
 
 
-## 동전: 납작한 원기둥(세움) + 가운데 띠
+## 동전(P6-AR — GAME_DESIGN §4.2.3 "길 바닥에 붙어 빙글 도는 납작한 금색 원판 — 손 아이콘 없음", CR-FH-5): 바닥에 눕힌 원판(테 + 솟은 면) +
+## 가운데 돋을새김 별(돌 때 별 끝이 돌아 보인다 — 회전은 EntityView). 원점 = 칸 윗면 가운데, 높이 ≈ 0.07 m
 static func piece_coin(_p: LowPolyPalette, _variant: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
-	b.color = COIN_COLOR
-	b.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.32, 0.03))
-	b.add_cylinder(0.16, 0.16, 0.06, 10, Vector3.ZERO)
 	b.color = COIN_COLOR.darkened(0.15)
-	b.add_cylinder(0.08, 0.08, 0.07, 6, Vector3(0.0, -0.005, 0.0))
+	b.add_cylinder(0.2, 0.2, 0.034, 12, Vector3(0.0, 0.012, 0.0), true, false)
+	b.color = COIN_COLOR
+	b.add_cylinder(0.2, 0.17, 0.012, 12, Vector3(0.0, 0.046, 0.0), false, true)
+	b.color = COIN_COLOR.lightened(0.3)
+	LowPolyCosmetics.star(b, 0.1, 0.012, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.062, 0.0)))
 	return b
 
 

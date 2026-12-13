@@ -30,6 +30,9 @@ extends Node3D
 ##   그림자 거리는 카메라 맞춤이 바뀔 때마다 다시(board_fit_changed — 위에서 보기·창 크기·90° 돌리기, B23). 소개 중인가 = is_intro_playing()
 ##   (화면이 BoardFrame을 매 프레임 그리게 — B22). 성능 계측(CR-M1): args.perf_sampler가 있으면 controller.tick 시간 = 스크립트 구간 vm_sim,
 ##   그 프레임의 실행 기록 수 = set_vm_steps_this_frame(보이는 단계·감지 수 — 보이지 않는 식 단계는 세지 않는 하한, 메모 N-J).
+## (P6-AR) ① 타일 무늬: 월드 theme.tile_style → 스테이지 presentation.theme_override.tile_style(문자열일 때만) = 라이브러리 팔레트 tile_style
+##   (BoardView가 땅 타일 variant로 — tile_style_of). ② ★★★ 마지막 포즈: StageManager.stage_evaluated(이 세션 스테이지)의 별 수를
+##   BoardPresenter.set_outcome_stars로 — 평가가 결과 연출보다 먼저 온다(EC-END1 run_concluded → present_outcome).
 
 const BOKO_RIG_KEY: String = "core.rig.boko"
 ## 조명(허브와 같은 값 — P2-A N-A15 실측: Compatibility에서 팔레트 색이 맞게)
@@ -75,6 +78,8 @@ func _ready() -> void:
 	_build()
 	if _services != null and _services.events != null and not _services.events.settings_changed.is_connected(_on_settings_changed):
 		_services.events.settings_changed.connect(_on_settings_changed)
+	if _services != null and _services.stage_manager != null and not _services.stage_manager.stage_evaluated.is_connected(_on_stage_evaluated):
+		_services.stage_manager.stage_evaluated.connect(_on_stage_evaluated)
 	if _services != null and _services.game != null and not _services.game.overlay_changed.is_connected(_on_overlay_changed):
 		_services.game.overlay_changed.connect(_on_overlay_changed)
 		if _services.game.has_overlay(GameState.Overlay.PAUSED):
@@ -106,6 +111,15 @@ func _process(delta: float) -> void:
 	_controller.tick(delta)
 	_perf.add_script_usec(&"vm_sim", _perf.now_usec() - t0)
 	_perf.set_vm_steps_this_frame(_frame_trace)
+
+
+## (P6-AR) 평가된 실행(실패 포함) — 이 세션 스테이지의 성공이면 별 수를 다음 성공 연출에(★★★ 마지막 포즈)
+func _on_stage_evaluated(result: StageResult, _grant: RewardGrant) -> void:
+	if result == null or _presenter == null or _session == null or _session.stage == null:
+		return
+	if result.stage_id != _session.stage.stage_id:
+		return
+	_presenter.set_outcome_stars(result.stars if result.success else -1)
 
 
 ## 시작 소개(카메라 1.2 s 물러남 또는 목표 반짝임)가 아직 진행 중인가 — 화면이 그동안 BoardFrame을 매 프레임 그린다(SV-2 ① — B22)
@@ -212,6 +226,7 @@ func _build() -> void:
 	var reg_world: RegisteredWorld = _registered_world()
 	_theme_palette = theme_palette_of(reg_world, _session.stage if _session != null else null)
 	_library = ProceduralAssetLibrary.new(LowPolyPalette.from_theme(_theme_palette))
+	_library.palette.tile_style = tile_style_of(reg_world, _session.stage if _session != null else null)
 	var logger: BokoLog = _services.logger if _services != null else null
 	var factory: RigFactory = RigFactory.from_assets(_services.assets, _library, logger) if _services != null else null
 	if factory != null and reg_world != null and reg_world.world != null:
@@ -268,6 +283,21 @@ static func theme_palette_of(world: RegisteredWorld, stage: StageDefinition) -> 
 				if LowPolyPalette.ROLES.has(StringName(String(k))):
 					out[String(k)] = op[k]
 	return out
+
+
+## (P6-AR) 타일 무늬(DATA_MODEL §8.2.1 Theme.tile_style — presets.json tile_style 값): 월드 theme.tile_style → 스테이지
+## presentation.theme_override.tile_style가 덮는다. 문자열이 아니거나 모르는 값 = grass(검증기가 이미 막는다 — 여기서는 조용히 기본)
+static func tile_style_of(world: RegisteredWorld, stage: StageDefinition) -> StringName:
+	var out: StringName = &"grass"
+	if world != null and world.world != null:
+		var ws: Variant = world.world.theme.get("tile_style", null)
+		if ws is String or ws is StringName:
+			out = StringName(String(ws))
+	if stage != null:
+		var over: Variant = stage.presentation().get("theme_override", null)
+		if over is Dictionary and ((over as Dictionary).get("tile_style", null) is String or (over as Dictionary).get("tile_style", null) is StringName):
+			out = StringName(String((over as Dictionary)["tile_style"]))
+	return out if LowPolyPuzzle.TILE_STYLES.has(out) else &"grass"
 
 
 ## 모듈 배경 씬(presentation.backdrop_scene — 스크립트 없는 장식 씬). 못 부르면 WARN 한 번, 배경 없이
@@ -399,3 +429,5 @@ func _disconnect_services() -> void:
 		_services.events.settings_changed.disconnect(_on_settings_changed)
 	if _services.game != null and _services.game.overlay_changed.is_connected(_on_overlay_changed):
 		_services.game.overlay_changed.disconnect(_on_overlay_changed)
+	if _services.stage_manager != null and _services.stage_manager.stage_evaluated.is_connected(_on_stage_evaluated):
+		_services.stage_manager.stage_evaluated.disconnect(_on_stage_evaluated)

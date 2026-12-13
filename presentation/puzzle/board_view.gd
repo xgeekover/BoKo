@@ -10,6 +10,9 @@ extends Node3D
 ##   MultiMesh·같은 draw call, 재질만) + 인스턴스 사용자 값 · set_cell_fog = 그 칸 조각(타일·높이 기둥)의 섞임 0~1 · set_goal_flag_hidden = 그 칸 깃발
 ##   인스턴스를 크기 0 변환으로(그리지 않음). 칸 → 인스턴스 자리는 만들 때 적어 둔다(_slots). 안개를 켜지 않은 보드는 예전과 같다(재질·버퍼 그대로).
 ##   그린 값 사본(_fog_amount·_flag_drawn)은 MultiMesh에 쓰는 같은 함수가 함께 적는다 — headless 더미 렌더러는 MultiMesh 값을 돌려주지 않는다.
+## (P6-AR — GAME_DESIGN §9.9 · DATA_MODEL Theme.tile_style) 땅 타일 윗면 무늬 = 라이브러리 팔레트의 tile_style(LowPolyPuzzle.tile_style_variant —
+##   땅 조각 메시 variant). 같은 무늬가 바둑판처럼 줄 서지 않게 땅 타일 인스턴스를 칸마다 90°씩 돌린다(ground_turns — 결정적, 타일은 정사각형이라
+##   모양·칸 경계는 그대로). 다른 조각(목표·벽·물·기둥·깃발)은 예전 그대로.
 
 ## 보드 → 3D 규약(Queen D-056 C-10, ARCHITECTURE §7.2): 칸 한 변(m)
 const CELL_SIZE: float = 1.0
@@ -36,6 +39,7 @@ var _flag_cells: Array[Vector2i] = []   # 깃발 인스턴스 번호 → 칸
 var _flag_drawn: Array[Transform3D] = []   # 깃발 인스턴스에 지금 그린 변환(숨김 = 크기 0)
 var _fog_material: ShaderMaterial = null
 var _fog_amount: Dictionary = {}     # Vector2i → float(0 맑음 ~ 1 안개 — 지금 그린 섞임)
+var _ground_variant: int = 0         # (P6-AR) 땅 타일 무늬 variant
 
 
 ## board = StageDefinition 원본의 "board"(size·tiles·heights·legend — DATA_MODEL §7.3). 다시 부르면 처음부터 다시 만든다.
@@ -63,6 +67,7 @@ func build(board: Dictionary, library: ProceduralAssetLibrary) -> void:
 			_tiles[cell] = StringName(String(legend.get(row[x], "ground")))
 			_heights[cell] = int(hrow[x]) if x < hrow.length() and hrow[x].is_valid_int() else 0
 	_size = Vector2i(w, d)
+	_ground_variant = LowPolyPuzzle.tile_style_variant(library.palette.tile_style) if library != null and library.palette != null else 0
 	# 조각별 변환 모으기
 	var xforms: Dictionary = {}       # 조각 → Array[Transform3D]
 	for z: int in range(_size.y):
@@ -77,7 +82,10 @@ func build(board: Dictionary, library: ProceduralAssetLibrary) -> void:
 			var at: Vector3 = top
 			if piece == &"tile_wall":
 				at.y += LowPolyPuzzle.WALL_RISE
-			var slots: Array = [[piece, _push(xforms, piece, Transform3D(Basis.IDENTITY, at))]]
+			var basis := Basis.IDENTITY
+			if piece == &"tile_ground":
+				basis = Basis(Vector3.UP, PI * 0.5 * float(ground_turns(cell)))
+			var slots: Array = [[piece, _push(xforms, piece, Transform3D(basis, at))]]
 			for k: int in range(h):                       # 높이 기둥: 타일 밑(−0.5)부터 땅 높이까지
 				slots.append([PILLAR_PIECE, _push(xforms, PILLAR_PIECE,
 						Transform3D(Basis.IDENTITY, top - Vector3(0.0, HEIGHT_STEP * float(k + 1), 0.0)))])
@@ -93,7 +101,7 @@ func build(board: Dictionary, library: ProceduralAssetLibrary) -> void:
 		var list: Array = xforms[piece]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = library.build_mesh(piece)
+		mm.mesh = library.build_mesh(piece, _ground_variant if piece == &"tile_ground" else 0)
 		mm.instance_count = list.size()
 		for i: int in range(list.size()):
 			mm.set_instance_transform(i, list[i])
@@ -103,6 +111,16 @@ func build(board: Dictionary, library: ProceduralAssetLibrary) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mmi)
 		_layers[piece] = mmi
+
+
+## (P6-AR) 땅 타일 무늬 돌림 횟수(0~3 × 90°) — 칸 좌표로 정해지는 값(같은 보드 = 같은 그림)
+static func ground_turns(cell: Vector2i) -> int:
+	return posmod(cell.x * 7 + cell.y * 13 + (cell.x * cell.y) % 3, 4)
+
+
+## 땅 타일 무늬 variant(LowPolyPuzzle.TILE_STYLES 번호 — 시험·진단)
+func get_ground_variant() -> int:
+	return _ground_variant
 
 
 ## 칸 윗면 가운데(로컬) — h = 그 칸의 높이 단 수

@@ -18,6 +18,8 @@ extends Node3D
 ## (P5-P — 안개 UI_UX_SPEC §6.16 · D-096 Q-S4) set_fog_hidden(true) = 안개 칸의 엔티티는 그리지 않는다(이 노드 통째 — 리그·부품·강조 고리까지).
 ##   상태·수집 값과 따로 든다: 상태 바꾸기·수집은 숨긴 동안에도 그대로 적용되고(보이지 않을 뿐), 안개가 걷히면 그때 상태 그대로 보인다.
 ##   보임 = 안개 아님 ∧ (수집형이면 아직 안 주움 — 보석은 둥지가 남으므로 늘 참).
+## (P6-AR — GAME_DESIGN §4.2.3 CR-FH-5) 코인 = 바닥에 붙은 납작한 원판(LowPolyPuzzle.piece_coin)이 "Spin" 노드 아래에서 y축으로 천천히 돈다
+##   (COIN_SPIN_RAD_S — 4초에 한 바퀴쯤, 깜빡임 없음). 움직임 줄이기 = 돌지 않고 제자리(reduce_motion 설정이 각도를 0으로). 줍기 연출은 예전 그대로(_body).
 
 const COLLECTIBLES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"fuel_cell"]
 const LEVER_OFF_DEG: float = -30.0
@@ -38,9 +40,13 @@ const KNOWN_TYPES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"s
 ## 자산 키 표(core/data/assets/asset_keys.json)의 `core.visual.*` 원천이 이 스크립트인 오브젝트(메시 생성기가 아니라 리그로 그림 — npc) —
 ## P3-G 단계 3 CR-B3(메모 N-G07)
 const SCRIPT_PATH: String = "res://presentation/puzzle/entity_view.gd"
+## (P6-AR) 코인 원판 회전(rad/s)과 돌림 노드 이름
+const COIN_SPIN_RAD_S: float = 1.6
+const COIN_SPIN_NODE: String = "Spin"
 
-## 움직임 줄이기(BoardPresenter.set_reduce_motion이 넣는다)
-var reduce_motion: bool = false
+## 움직임 줄이기(BoardPresenter.set_reduce_motion이 넣는다) — (P6-AR) 코인 회전도 멈춘다
+var reduce_motion: bool = false:
+	set = _set_reduce_motion
 ## (P5-P) 안개 칸에 있어 그리지 않는 중(BoardPresenter가 set_fog_hidden으로 넣는다)
 var fog_hidden: bool = false
 var entity_id: String = ""
@@ -58,6 +64,7 @@ var _lamp_off: StandardMaterial3D = null
 var _lamp_ring: MeshInstance3D = null  # (P5-I0 CR-C4-7) 켜짐 빛 고리(장치·컨베이어) — 꺼짐이면 숨김
 var _ring: MeshInstance3D = null     # 고정 테두리 강조(움직임 줄이기 소개 반짝임 — tween_highlight)
 var _lift: Node3D = null             # (CR-FH-1) 보석의 들어 올리는 몫(결정 + 손 말풍선) — 주우면 이것만 날아간다. 없으면 통째
+var _spin: Node3D = null             # (P6-AR) 코인 원판 돌림 노드(코인만)
 
 
 ## entity = 스냅숏 엔티티 사전 또는 스테이지 배치(id·type·cell·state·params) — cell은 Vector2i 또는 [x, z]
@@ -76,7 +83,13 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 	match entity_type:
 		&"gem":
 			_build_gem(library, primary)
-		&"coin", &"key", &"package", &"fuel_cell":
+		&"coin":
+			_spin = Node3D.new()
+			_spin.name = COIN_SPIN_NODE
+			_body.add_child(_spin)
+			_mesh(_spin, library, primary)
+			set_process(not reduce_motion)
+		&"key", &"package", &"fuel_cell":
 			_mesh(_body, library, primary)
 		&"switch":
 			_mesh(_body, library, primary)
@@ -227,6 +240,27 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 		_:
 			if old != new_state and not reduce_motion:
 				tw.tween_property(_body, "scale", Vector3.ONE, duration).from(Vector3.ONE * 1.15).set_delay(delay)
+
+
+## (P6-AR) 코인 원판 회전(움직임 줄이기면 불리지 않는다)
+func _process(delta: float) -> void:
+	if _spin == null or reduce_motion:
+		set_process(false)
+		return
+	_spin.rotation.y = fposmod(_spin.rotation.y + delta * COIN_SPIN_RAD_S, TAU)
+
+
+## (P6-AR) 코인 돌림 노드(코인이 아니면 null — 시험·진단)
+func get_spin_node() -> Node3D:
+	return _spin
+
+
+func _set_reduce_motion(on: bool) -> void:
+	reduce_motion = on
+	if _spin != null:
+		if on:
+			_spin.rotation = Vector3.ZERO
+		set_process(not on)
 
 
 ## 수집(item_collected): 위로 떠오르며 작아져 사라진다
