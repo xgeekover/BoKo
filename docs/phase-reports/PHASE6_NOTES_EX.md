@@ -16,7 +16,7 @@
 | D. 미션 시작·끝 컷신 | 완료(시작 컷신은 CR-EX-1 뒤 제품에서 돈다) | `start_mission` · 완료 대사 → 미션 끝 컷신 → 월드 완료 흐름 |
 | E. 👕 · en 문장(BUG-0059) · 허브 리그 · BokoPalette(CR-AX-4) | 완료 | 3절 |
 | F. 시험 | 완료 | IT-SL-14 + 보조 20개(4절) |
-| G. 마지막 CI | 5절 | |
+| G. 마지막 CI | 완료 | 5절 — 실패 0 · FAIL 판정은 예상한 3개뿐 |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -74,7 +74,14 @@
 
 ## 5. 마지막 CI
 
-(아래에 채움)
+| 무엇 | 결과 |
+|---|---|
+| 넓힌 회귀(마지막 CI 전) `run_tests.sh` — explore · ui · hooks · localization · app · module · scene · scenario · presentation 하위 · tools | 674개 · 실패 0 · 고아 0 |
+| **마지막 CI** `tools/ci/run_ci.sh --phase 6`(깨끗한 트리 · 커밋 `0950e45`) | run_id `20261213T050942Z-0950e45-xqad` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3` · C6 시험 **1,779** · 실패 0 · 고아 0 |
+
+판정: V1~V12 · CU1 · PI · L1 · T1(BRAND · I18N · SCENE_PERF · ASSET) · M1~M7 · S1 · R2 · R4(664) · R5 · G1 = **PASS**. FAIL 3 = 예상한 것뿐 —
+PR1 `not_run` · R1 `missing_in_source` 5(ES-T15 · IT-SL-13 = 다른 작업자 몫, IT-SL-07 · IT-SL-08 · SCN-06 = 기존) · R3 창 모드 `not_executed` 9.
+내 ID: **IT-SL-14 = 실행·통과**(`required_tests.json` failed 0 · missing·not_executed에 없음 · XML `test_hub_bells` 실패 0).
 
 ## 6. 변경 요청(CR)
 
