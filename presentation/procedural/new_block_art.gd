@@ -164,7 +164,9 @@ func pose_at(phase: float) -> Dictionary:
 
 
 func _draw() -> void:
-	var s: Vector2 = size if size.x > 1.0 and size.y > 1.0 else ART_SIZE
+	var fit: Transform2D = fit_transform(size)
+	draw_set_transform_matrix(fit)
+	var s: Vector2 = ART_SIZE                                            # 장면은 늘 ART_SIZE 좌표 — 노드 크기에 맞춰 같은 비율로 줄이고 가운데(fit_transform)
 	var p: Dictionary = pose_at(_phase)
 	var base := Vector2(s.x * 0.5 - TILE_W, s.y * 0.72)                 # 첫 칸 윗면 왼쪽 끝
 	# 땅 칸 3개(jump는 둘째 칸이 한 단 높다)
@@ -283,9 +285,19 @@ func _ribbon(s: Vector2) -> void:
 	if f == null:
 		return
 	var mid: Vector2 = (a + b) * 0.5 + Vector2(w * 0.35, -w * 0.35)
-	draw_set_transform(mid, PI * 0.25, Vector2.ONE)
+	var fit: Transform2D = fit_transform(size)
+	draw_set_transform_matrix(fit * Transform2D(PI * 0.25, mid))
 	draw_string(f, Vector2(-40.0, 6.0), _ribbon_text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 16, RIBBON_TEXT)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform_matrix(fit)
+
+
+## 노드 크기 → 장면(ART_SIZE 좌표) 맞춤 변환: 같은 비율로 줄이거나 늘려 가운데(크기가 없으면 그대로). 카드 칸(예 240 × 160)에 그대로 넣을 수 있다 —
+## 작게 쓰려면 custom_minimum_size를 부르는 쪽이 바꾼다(기본 ART_SIZE)
+static func fit_transform(area: Vector2) -> Transform2D:
+	if area.x <= 1.0 or area.y <= 1.0:
+		return Transform2D.IDENTITY
+	var k: float = minf(area.x / ART_SIZE.x, area.y / ART_SIZE.y)
+	return Transform2D(0.0, Vector2(k, k), 0.0, (area - ART_SIZE * k) * 0.5)
 
 
 static func _ease(x: float) -> float:
