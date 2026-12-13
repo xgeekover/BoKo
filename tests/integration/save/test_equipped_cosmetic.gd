@@ -7,6 +7,8 @@ extends GdUnitTestSuite
 ## LoadoutResolver.describe), 다시 조립 뒤에도 같음 + 저장 character.equipped 그대로.
 ## (P6-I0 — CR-CS-1 · CR-CS-2) 허브(`world_hub_controller.gd` _player_rig)·퍼즐(`puzzle_stage.gd` _build)이 리그를 만들 때 LoadoutResolver로 지금 장착을
 ##   입힌다 — 이 시험은 **제품 리그를 그대로** 잰다(단계 1b의 "P6 변형" — 시험이 apply를 대신 부르던 길 — 은 지웠다).
+## (P6-I0 — CR-PR-3) 부팅이 불러온 직후 업적을 평가한다 → 견본(업적 기록 없음 · 10스테이지 완료)은 부팅 때 업적 보상 코인을 받는다. 시작 코인 =
+##   300 + 부팅 때 새로 풀린 업적의 보상 코인 합(카탈로그 값 — _load_bonus). 그 뒤 값(사기 −80 −60)은 그 시작에서 센다.
 ## **실물**: FileSaveStorage · 셸 전부(ShellFixture — App.boot · SceneManager WORLD_MAP·HUB·PUZZLE · UIManager · 화면) · 실제 W1 모듈 · 허브 · 퍼즐 ·
 ##   ProgressionService(buy · equip) · 제품 ResourceManager · RigFactory · ProceduralRig. **대역**: FakeClock · FakePlatform · MemoryLogSink.
 
@@ -51,6 +53,20 @@ func _seed_disk() -> void:
 	assert_int(storage.write_text_atomic(SaveManager.DOC, JSON.stringify(d, "  "), SaveStoragePort.FP_ABSENT)).is_equal(OK)
 
 
+## 부팅 때 새로 풀린 업적(견본 achievements = {} → 지금 기록 전부)의 보상 코인 합 — 카탈로그(ProgressionService.get_achievement) 값
+static func _load_bonus(s: AppServices) -> int:
+	var seed_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var before: Dictionary = seed_doc.get("achievements", {}) as Dictionary
+	var sum: int = 0
+	for k: Variant in s.save.get_data().achievements.keys():
+		if before.has(k):
+			continue
+		var def: AchievementDefinition = s.progression.get_achievement(StringName(str(k)))
+		if def != null:
+			sum += int(def.reward.get("coins", 0))
+	return sum
+
+
 ## 보코 상태 화면 단추로: 그 칸 → 그 타일 → (사야 하면) 확인 상자 「사기」
 func _wear(cs: CharacterStatusScreen, slot: StringName, id: StringName) -> void:
 	cs.select_slot(slot)
@@ -93,7 +109,9 @@ func _puzzle_rig() -> CharacterRig:
 func test_equipped_cosmetic_shown_in_explore_and_puzzle() -> void:
 	_seed_disk()
 	_p = await _shell()
-	assert_int(_p.services().save.get_data().coins).is_equal(300)
+	var start: int = 300 + _load_bonus(_p.services())
+	assert_int(start).override_failure_message("boot unlocked no rewarded achievement for a 10-stage save (CR-PR-3)").is_greater(300)
+	assert_int(_p.services().save.get_data().coins).is_equal(start)
 	# 상점: 월드맵 👕 → 보코 상태(꾸미기)
 	assert_bool(await _p.to_world_map()).override_failure_message(str(_p.transitions)).is_true()
 	var map: WorldMapScreen = _p.sh.ui().get_top_screen() as WorldMapScreen
@@ -105,7 +123,7 @@ func test_equipped_cosmetic_shown_in_explore_and_puzzle() -> void:
 	await _wear(cs, &"body_color", LAVENDER)
 	await _wear(cs, &"accessory", FLAG)
 	var d: SaveData = _p.services().save.get_data()
-	assert_int(d.coins).is_equal(300 - 80 - 60)
+	assert_int(d.coins).is_equal(start - 80 - 60)
 	assert_array(d.cosmetics_owned).contains([String(STRAW), String(LAVENDER), String(FLAG)])
 	var want_equipped: Dictionary = {"hat": String(STRAW), "outfit": null, "body_color": String(LAVENDER), "accessory": String(FLAG)}
 	assert_dict(d.equipped).is_equal(want_equipped)
@@ -140,7 +158,7 @@ func test_equipped_cosmetic_shown_in_explore_and_puzzle() -> void:
 	_p = await _shell()
 	var d2: SaveData = _p.services().save.get_data()
 	assert_dict(d2.equipped).is_equal(want_equipped)
-	assert_int(d2.coins).is_equal(160)
+	assert_int(d2.coins).is_equal(start - 80 - 60)
 	var want2: Dictionary = _reference(_p.services())
 	assert_dict(want2).is_equal(want)
 	assert_bool(await _p.enter_world(P4Shell.W1)).override_failure_message(str(_p.transitions)).is_true()

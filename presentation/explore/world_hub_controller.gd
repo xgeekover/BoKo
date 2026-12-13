@@ -50,7 +50,7 @@ extends Node3D
 ## **P6-EX**: 바람방울(HubBells — 그리기·줍기·없는 마커 보고, 줍으면 ExploreSfx.play_wind_bell) · 클릭 이동(OD-11 — 땅 클릭 = 그 자리로 걷기,
 ##   먼 대상 클릭 = 걸어가서 닿으면 말 걸기, 못 가면 GO_CLOSER 안내 · PlayerController.walk_to) · 길 안내 곡선(GuidePath — 막히면 꺾고 Chaikin) ·
 ##   미션 컷신(MODULE_SYSTEM §6.2: 수락 직후 = start_mission → intro_cutscene(trigger mission_intro) → 스테이지 · 완료 직후 = 미션 대사 →
-##   outro_cutscene(trigger mission_outro) → 월드 완료 흐름) · 허브 리그 움직임 줄이기(set_reduce_motion — has_method).
+##   outro_cutscene(trigger mission_outro) → 월드 완료 흐름) · 허브 리그 움직임 줄이기(set_reduce_motion — CharacterRig 계약, P6-I0).
 
 signal npc_interacted(npc_id: StringName)
 signal object_interacted(target_id: StringName)
@@ -1533,7 +1533,7 @@ func _reduce_motion() -> bool:
 	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 
 
-## 허브 리그(보코·NPC)에 움직임 줄이기 — set_reduce_motion은 CharacterRig 계약 밖 선택 기능(has_method, ADR-0010 결정 5 · P6-AR)
+## 허브 리그(보코·NPC)에 움직임 줄이기 — set_reduce_motion = CharacterRig 계약 메서드(P6-I0 — ARCHITECTURE v0.9.18 §9.1, 기본 = 아무것도 안 함)
 func _apply_rig_motion() -> void:
 	var on: bool = _reduce_motion()
 	var rigs: Array[CharacterRig] = [_player.get_rig() if _player != null else null]
@@ -1541,8 +1541,8 @@ func _apply_rig_motion() -> void:
 		var npc: NpcView = _npcs[k] as NpcView
 		rigs.append(npc.get_rig() if npc != null else null)
 	for rig: CharacterRig in rigs:
-		if rig != null and rig.has_method(&"set_reduce_motion"):
-			rig.call(&"set_reduce_motion", on)
+		if rig != null:
+			rig.set_reduce_motion(on)
 	if _bells != null:
 		_bells.set_reduce_motion(on)
 

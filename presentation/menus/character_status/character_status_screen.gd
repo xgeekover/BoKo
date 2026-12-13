@@ -469,8 +469,7 @@ func _build_preview() -> Control:
 	if _rig != null:
 		_rig.name = "Boko"
 		_pivot.add_child(_rig)
-		if _rig.has_method(&"set_reduce_motion"):
-			_rig.call(&"set_reduce_motion", _reduce)
+		_rig.set_reduce_motion(_reduce)                     # (P6-I0) CharacterRig 계약 메서드(ARCHITECTURE v0.9.18 §9.1)
 	return _preview_panel
 
 

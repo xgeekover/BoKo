@@ -129,13 +129,13 @@ func _on_stage_evaluated(result: StageResult, _grant: RewardGrant) -> void:
 	_presenter.set_outcome_stars(result.stars if result.success else -1)
 
 
-## (P6-AR 1b — Q-AR-2) 창 입력 하나: 아이 입력이면 퍼즐 보코의 두리번 시계를 처음부터(리그에 그 기능이 있을 때만)
+## (P6-AR 1b — Q-AR-2) 창 입력 하나: 아이 입력이면 퍼즐 보코의 두리번 시계를 처음부터(CharacterRig 계약 메서드 — P6-I0)
 func note_input(event: InputEvent) -> void:
 	if not is_child_input(event) or _presenter == null or _presenter.get_actor_view() == null:
 		return
 	var rig: CharacterRig = _presenter.get_actor_view().get_rig()
-	if rig != null and rig.has_method(&"reset_idle_timer"):
-		rig.call(&"reset_idle_timer")
+	if rig != null:
+		rig.reset_idle_timer()
 
 
 ## 두리번 시계를 되돌리는 입력인가: 누름(마우스 버튼 · 키 · 터치 · 패드 버튼) · 끌기(버튼 누른 채 마우스 이동 · 터치 끌기). 호버 이동·뗌·키 반복 = 아님
