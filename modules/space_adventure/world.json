@@ -32,7 +32,7 @@
       "fog": "#5A5FB8"
     },
     "tile_style": "space",
-    "music": null,
+    "music": "core.music.space",
     "ambience": null
   },
   "hub": {
