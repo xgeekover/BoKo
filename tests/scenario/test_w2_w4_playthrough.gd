@@ -84,6 +84,7 @@ func _play_world(world_id: StringName, timeout_ms: int) -> void:
 	var story: bool = w.completion_cutscene != &"" or w.completion_finale
 	var coins0: int = s.save.get_progress_view().get_coins()
 	var xp0: int = s.save.get_progress_view().get_xp_total()
+	var ach0: PackedStringArray = s.save.get_progress_view().get_achievement_ids()   # (P6-PR) 평가 사슬 밖 업적 코인 셈(아래 ④)
 	var done_stages: Dictionary = {}
 	for k: Variant in (start["stages"] as Array):
 		done_stages[String(k)] = true
@@ -226,8 +227,17 @@ func _play_world(world_id: StringName, timeout_ms: int) -> void:
 	assert_int(view.stars_in_world(world_id)).is_equal(3 * n)
 	for m2: MissionDefinition in w.missions:
 		assert_bool(view.is_mission_completed(m2.mission_id)).is_true()
-	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ start %d + grants %d" % [view.get_coins(), coins0, coins_seen]) \
-			.is_equal(coins0 + coins_seen)
+	# (P6-PR — DATA_MODEL §11.1 규칙 11 · PS-5) 실행 시작 때 판정한 Core 업적(평가 사슬 밖 — 예: 시작 저장의 진행으로 이미 채운 조건)의 코인도 지갑에 든다
+	var in_grants: Dictionary = {}
+	for e3: Array in _d.evaluated:
+		for aid: String in (e3[2] as RewardGrant).achievements:
+			in_grants[aid] = true
+	var outside: int = 0
+	for aid2: String in view.get_achievement_ids():
+		if not ach0.has(aid2) and not in_grants.has(aid2):
+			outside += int(s.progression.get_achievement(StringName(aid2)).reward.get("coins", 0))
+	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ start %d + grants %d + run-start achievements %d" % [view.get_coins(), coins0,
+			coins_seen, outside]).is_equal(coins0 + coins_seen + outside)
 	assert_int(view.get_xp_total()).is_equal(xp0 + xp_seen)
 	var last: RewardGrant = (_d.evaluated[n - 1] as Array)[2]
 	for item: Variant in ((w.rewards.get("world_complete", {}) as Dictionary).get("items", []) as Array):

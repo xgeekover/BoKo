@@ -50,7 +50,9 @@
 - **N-PR-08 레벨 보상**: `evaluate_achievements`가 주는 XP로 레벨이 넘어가도 레벨 보상(규칙 10)은 주지 않는다 — 지금 Core·모듈 업적에 XP 보상이 없어 영향 0. XP 업적이 생기면 다시 본다.
 - **N-PR-09 시계 멈출 때 더하기**: `PlayTimeClock`은 정본(60초마다·종료 때)에 더해 **멈출 때**(메뉴로·일시정지·창 떠남) 쌓인 정수 초를 더한다(셸 poll 전에도 시간이 남게). 밀리초 나머지는 다음 번으로.
 - **N-PR-10 기존 시험 기대값 조정**(조사 C-3 — 기능 작업자가 고침): 실제 Core 업적이 들어와 실행 시작에 `core.ach_first_run`(코인 10)을 받는다(규칙 11).
-  IT-SM-04·05·06·09(`test_stage_mission_flow.gd`) · IT-SL-01·09(`test_save_load_flow.gd`) 지갑·업적 기대값에 그 몫을 더함(카탈로그에서 읽음 — 숫자 고정 아님). 판정 뜻은 그대로.
+  IT-SM-04·05·06·09(`test_stage_mission_flow.gd`) · IT-SL-01·09(`test_save_load_flow.gd`) · ES-T13·T14(`test_execution_safety.gd`) ·
+  SCN-04(`test_w1_playthrough.gd`) · SCN-07(`test_w2_w4_playthrough.gd`) 지갑·업적 기대값에 그 몫을 더함(카탈로그 보상 값을 읽음 — 숫자 고정 아님;
+  SCN은 "저장에 있고 평가 보상에 없는 업적"의 코인 합). 판정 뜻(평가 보상 1회 · 실패·Stop은 평가 보상 0)은 그대로.
 - **N-PR-11 읽기 전용 + 실행 시작**: `record_run_started`는 읽기 전용에서도 메모리 통계를 올린다(P4 그대로 — 쓰지 않음). 업적 판정은 읽기 전용이면 하지 않는다(PS-6).
 - **N-PR-12 MT 경우를 표 파일이 아니라 시험 함수 안에**: 표 JSON(`tests/fixtures/**`)은 P6-T 소유라 MT-046·048·054·055·153 바람방울 경우를 각 기존 함수에 `run_case` 사전으로 직접 넣었다.
 
@@ -101,3 +103,8 @@
 | `run_tests.sh` progression·stage·domain·stage·save 폴더(첫 판) | 224 중 실패 7 — 모두 `core.ach_first_run` 코인(N-PR-10) → 고친 뒤 해당 2파일 17/17 |
 | `run_tests.sh` 새 시험 + 진행 폴더 | 34 / 실패 0 |
 | `run_tests.sh` MT 4파일 | 13 / 실패 0 |
+| `extract_planned_tests.py --repo .` | `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
+| R1 `run_all.py` | 첫 판 1 MAJOR(이 메모의 정본 밖 이름을 `Class.method(` 꼴로 씀) → 고쳐 종료 0 `R1 ALL PASS` |
+| R2 `run_all.py` | 종료 0(`req_coverage.json` 다시 쓴 것은 되돌림) |
+| `pre_import_check.py` · `check_brand.sh` | PASS violations=0 · PASS hits=0 |
+| `run_tests.sh`(--add 없음 — 네 폴더 전부, 헤드리스) | 시험 1,678 · 실패 단언 8(시험 4개 — ES-T13·T14 · SCN-04 · SCN-07) 모두 같은 원인(실행 시작 업적 코인 — N-PR-10) → 고친 뒤 그 3파일 14 / 실패 0 |
