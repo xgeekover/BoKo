@@ -27,8 +27,9 @@ extends RefCounted
 ##   맞춘 뒤 뗌 — 사람이 눈으로 맞추는 것과 같다) · ux(⑦) · check {"chip"} · {"map": 월드맵 카드에 그려진 별·진행} · {"ending": 끝 화면 별·끝낸 섬}.
 ## **P5-I2 칩 → 말풍선 → 타일 길**: click의 "reveal_first"(누르기 전 다른 대상을 먼저 보이게 넘김 — 말풍선이 열리면 팔레트 위 휠은 말풍선 몫) ·
 ##   ④ 가림 판정에서 칩 말풍선의 지나가는 사각형(pass_rect — 받개 위여도 팔레트 자리·패널 밖이면 그 누름은 아래 타일로 간다)은 가림이 아님 ·
-##   click의 "fallback_drag" {to, chip, mark}: 타일이 말풍선 패널 밑이면 사람 길(닫기 → 팔레트 넘겨 패널 밖 → 칩 다시 → 타일), 그래도 밑이면
-##   표시(mark — 판정 아님)를 남기고 끌기(0.2.0 길).
+##   click의 "tap_path" {chip, reason}: 타일이 말풍선 패널 밑이면 사람 길(닫기 → 팔레트 넘겨 패널 밖 → 칩 다시 → 타일), 그래도 밑이면
+##   **④ not_found**(reason = tap_blocked — P6-D 승격, D-105 Q-I2-2: 전에는 표시 mark를 남기고 0.2.0 끌기 길로 대신했다 — 탭만 쓰는 아이의 길이 막힌 것을
+##   판정으로 잡는다).
 ## **일부러 넣은 고장**(`--fault=`): crash · log_error · stuck · not_found · covered · blank · wrong_value — 그 검출기가 잡는지 보는 고장 시험
 ##   (`tests/unit/tools/test_auto_p4_01.gd`). 고장 구간은 events.jsonl에 `fault` 사건으로 남는다(분석기가 기대 검출기와 대조).
 ##   wrong_value = 그 걸음의 첫 값 관찰을 다른 값으로 바꾼다(blank가 찍은 그림을 바꾸는 것과 같은 꼴 — 판정 함수의 판별력). 실제 제품 고장(보상 카드에
@@ -165,11 +166,11 @@ func _do(step: Dictionary) -> bool:
 			var at: Array = step.get("at", []) as Array
 			if step.has("reveal_first"):                       # (P5-I2) 누르기 전에 다른 대상을 먼저 보이게(칩 → 말풍선 → 타일 길: 말풍선이 열리면
 				await reveal(String(step["reveal_first"]))      # 팔레트 위 휠은 말풍선 몫이라 — 사람도 타일을 먼저 보이게 넘긴 뒤 칩을 누른다)
-			if step.has("fallback_drag") and await popover_panel_covers(String(step.get("target", ""))):
+			if step.has("tap_path") and await popover_panel_covers(String(step.get("target", ""))):
 				var moved: int = await reposition_and_tap(step, timeout)
 				if moved >= 0:
 					return moved == 1
-				return await fallback_drag(step, timeout)
+				return tap_blocked(step)
 			await frames(PRODUCT_SCROLL_FRAMES)                 # (P5-I2) 같은 까닭 — 누를 자리를 재기 전에 제품의 미룬 넘김이 끝나게
 			for k: int in range(times):
 				if not until.is_empty():
@@ -507,7 +508,7 @@ static func target_problem(c: Control, view: Rect2) -> String:
 
 ## 가운데로 옮긴 마우스가 닿은 컨트롤이 대상(또는 그 자손)이 아니면 "covered by <이름>"
 ## (P5-I2) 칩 → 말풍선 → 타일 길에서 그 타일(보이게 넘긴 뒤)이 **말풍선 패널 밑**인가 — 말풍선이 열린 동안 팔레트 휠은 말풍선 몫(받개 = 닫기 ·
-## 패널 = 값 ±)이라 사람도 그 타일을 누를 수 없다. 참이면 걸음은 fallback_drag(표시 남김 — 판정 아님, 메모 P5-I2 관찰)로 간다
+## 패널 = 값 ±)이라 사람도 그 타일을 누를 수 없다. 참이면 걸음은 reposition_and_tap(사람 길)을 해 보고, 그래도 덮으면 tap_blocked(④ — P6-D)
 func popover_panel_covers(spec: String) -> bool:
 	var panel: Control = find_target(POPOVER_PANEL)
 	if panel == null or not panel.is_visible_in_tree():
@@ -542,7 +543,7 @@ func settle_size(c: Control) -> void:
 func reposition_and_tap(step: Dictionary, timeout: float) -> int:
 	var sid: String = String(step.get("id", ""))
 	var spec: String = String(step.get("target", ""))
-	var chip_spec: String = String((step["fallback_drag"] as Dictionary).get("chip", ""))
+	var chip_spec: String = String((step["tap_path"] as Dictionary).get("chip", ""))
 	var panel: Control = find_target(POPOVER_PANEL)
 	if chip_spec == "" or panel == null:
 		return -1
@@ -593,33 +594,18 @@ func reposition_and_tap(step: Dictionary, timeout: float) -> int:
 	return 1 if await expect(step.get("expect", {}) as Dictionary, timeout, sid) else 0
 
 
-## 말풍선 패널이 타일을 덮을 때(넘겨도 패널 밖 자리가 없음): 표시(mark) → 받개 누름으로 말풍선 닫기 → 타일을 칩 위로 끌어 놓기(0.2.0부터 있던
-## 끌기 길) → 걸음 기대
-func fallback_drag(step: Dictionary, timeout: float) -> bool:
+## (P6-D — D-105 Q-I2-2 승격) 말풍선 패널이 타일을 덮고 넘겨도 패널 밖 자리가 없음 = 탭 길 없음 → **④ not_found**(reason = tap_blocked · 패널·타일
+## 사각형). 전에는 표시(mark — 판정 아님)를 남기고 0.2.0 끌기 길로 대신 넣었다(P5-I2 관찰 · R-1). 끌기로 넘어가지 않는다 — 걸음은 여기서 멈춘다
+func tap_blocked(step: Dictionary) -> bool:
 	var sid: String = String(step.get("id", ""))
-	var fb: Dictionary = step["fallback_drag"] as Dictionary
+	var tp: Dictionary = step["tap_path"] as Dictionary
 	var panel: Control = find_target(POPOVER_PANEL)
 	var tile: Control = find_target(String(step.get("target", "")))
-	rec.event({"type": "mark", "step": sid, "mark": String(fb.get("mark", "tap_blocked: popover panel covers the tile — drag fallback")),
+	_finding("not_found", sid, {"target": String(step.get("target", "")), "reason": String(tp.get("reason", "tap_blocked")),
+		"chip": String(tp.get("chip", "")),
 		"panel": str(Rect2(panel.get_global_transform_with_canvas().origin, panel.size)) if panel != null else "",
 		"tile": str(Rect2(tile.get_global_transform_with_canvas().origin, tile.size)) if tile != null else ""})
-	var catcher: Control = await locate(POPOVER + "/Catcher", sid, [12, 12])
-	if catcher == null:
-		return false
-	await click(catcher, [12, 12])
-	if not await expect({"not_visible": POPOVER_PANEL}, timeout, sid):
-		return false
-	var to_spec: String = String(fb.get("to", ""))
-	var to: Control = await reveal(to_spec)
-	var from: Control = await locate(String(step.get("target", "")), sid)
-	if from == null:
-		return false
-	to = find_target(to_spec)
-	if to == null:
-		_finding("not_found", sid, {"target": to_spec, "reason": "missing"})
-		return false
-	await drag(center_of(from), center_of(to), to)
-	return await expect(step.get("expect", {}) as Dictionary, timeout, sid)
+	return false
 
 
 ## (P5-I2) 칩 말풍선의 지나가는 사각형(Core 0.2.1 CD-2 — param_popover `pass_rect`: 팔레트 자리 누름은 말풍선만 닫고 그 아래 타일로 간다).

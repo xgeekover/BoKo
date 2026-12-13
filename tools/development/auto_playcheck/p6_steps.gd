@@ -12,11 +12,22 @@ extends RefCounted
 ##   walk_pick   — {"bell", "via"?: [{"marker", "offset": [dx, dz]}]}: 허브 보코를 W·A·S·D(+ 막히면 Space 뛰기 · 옆걸음)로 길목을 거쳐 그 바람방울
 ##                 마커 쪽으로 — 그 방울이 그려진 목록에서 빠질 때까지(주움 = 제품 판정)
 ##   probe       — {"probe", "want"}: 값 확인(맞지 않으면 ⑥ mismatch) — progress · equipped · hat(리그 모자 모양 적기·같음·다름) · disabled ·
-##                 voices · spoken · break_card · coins_mark · coins_gain · bells · label · achievement · guide_stage
+##                 voices · spoken · break_card · coins_mark · coins_gain · bells · label · achievement · guide_stage ·
+##                 (P6-D) notices(업적 알림이 **그려졌는가** — 풀린 업적 수 ≤ 보상 화면에 그린 배지 + 업적 토스트, 레벨 업 배너 수)
+##   kbd_tile    — (P6-D 키보드만) {"block"}: Tab으로 팔레트(PaletteView)에 초점 → ↓/↑로 그 블록 타일까지(팔레트의 키보드 고름) → Enter(커서 자리에 넣기) → expect
+## (P6-D) **그려진 알림 지켜보기**: tool_setup 뒤 6틀마다 맨 위 화면이 보상(공개 get_shown)이면 그린 레벨 업(level > 0)·배지 id를, 지금 토스트가 업적 토스트면
+##   (UIManager.get_toast_node · 메타 toast_kind)를 그 노드마다 한 번 센다 — 서비스 사건(achievement_unlocked · level)과 대조해 "알림과 저장 둘 다"를 본다
 
 const P6Tools = preload("res://tools/development/auto_playcheck/p6_tools.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
-const KINDS: PackedStringArray = ["tool_setup", "seed_coins", "time_skip", "hold", "kbd_hold", "kbd_tag", "walk_pick", "probe"]
+const BokoSep = preload("res://tools/development/auto_playcheck/boko_sep.gd")
+const KINDS: PackedStringArray = ["tool_setup", "seed_coins", "time_skip", "hold", "kbd_hold", "kbd_tag", "walk_pick", "probe", "kbd_tile", "boko_sep"]
+const PALETTE: String = "PaletteView"
+const KBD_MAX_ARROWS: int = 80
+const WATCH_EVERY: int = 6
+const TOAST_KIND_ACHIEVEMENT: String = "achievement"
+const REWARD_SCREEN: String = "reward"
+const FOCUS_LOST_REASON: String = "keyboard: focus lost after the key press (no focus owner — Tab and arrows go nowhere)"
 const TAG_PREFIX: String = "Tag_"
 const MAX_ARROWS: int = 12
 const KBD_MAX_TABS: int = 60
@@ -42,6 +53,14 @@ var achievements_seen: Array[String] = []
 var levels_seen: int = 0
 var marks: Dictionary = {}               # coins_mark 이름 → 그때 코인
 var hat_marks: Dictionary = {}           # hat mark 이름 → 모자 메시 모양
+var drawn_badges: Dictionary = {}        # (P6-D) 보상 화면에 그린 배지 id → true
+var level_banners: int = 0               # (P6-D) 레벨 업 배너를 그린 보상 화면 수
+var level_drawn: Array[int] = []         # (P6-D) 그 배너의 레벨 값
+var achievement_toasts: int = 0          # (P6-D) 그려진 업적 토스트 수(노드마다 한 번)
+var _seen_rewards: Dictionary = {}       # 보상 화면 노드 id → true(한 번만 센다)
+var _seen_toasts: Dictionary = {}
+var _watch_tick: int = 0
+var _flow: Object = null
 
 
 static func handles(what: String) -> bool:
@@ -79,6 +98,10 @@ func run(flow: Object, step: Dictionary, timeout: float) -> bool:
 			return await _walk_pick(flow, step, timeout)
 		"probe":
 			return await _probe(flow, step, timeout)
+		"kbd_tile":
+			return await _kbd_tile(flow, step, timeout)
+		"boko_sep":                                          # (P6-D BUG-0064) 그 자리 보코 ↔ 타일 화면 분리 실측(boko_sep.gd)
+			return await BokoSep.measure(flow, step, _rig(flow, String(step.get("where", ""))) as Node3D)
 	return false
 
 
@@ -93,8 +116,45 @@ func _tool_setup(flow: Object, sid: String) -> bool:
 	if events != null:
 		(events.get(&"achievement_unlocked") as Signal).connect(_on_achievement)
 		(events.get(&"progress_changed") as Signal).connect(_on_progress)
+	_flow = flow
+	if not flow.tree.process_frame.is_connected(_watch):
+		flow.tree.process_frame.connect(_watch)
 	flow.rec.event({"type": "tool_setup", "step": sid, "clock": "SkipClock", "speech": "LogSpeech"})
 	return true
+
+
+## (P6-D) 그려진 알림 — 보상 화면(get_shown — 그린 값)의 레벨 업 배너·배지 · 업적 토스트(머리 주석)
+func _watch() -> void:
+	_watch_tick += 1
+	if _watch_tick % WATCH_EVERY != 0 or _flow == null or _flow.main == null:
+		return
+	var ui: Node = _flow.main.call(&"ui") as Node
+	if ui == null:
+		return
+	var top: Node = ui.call(&"get_top_screen") as Node
+	if top != null and String(ui.call(&"top_screen_id")) == REWARD_SCREEN and top.has_method(&"get_shown"):
+		var shown: Dictionary = top.call(&"get_shown") as Dictionary
+		for b: Variant in (shown.get("badges", []) as Array):
+			if not drawn_badges.has(String(b)):
+				drawn_badges[String(b)] = true
+				_flow.rec.event({"type": "notice", "what": "badge", "id": String(b)})
+		var key: int = top.get_instance_id()
+		if int(shown.get("level", 0)) > 0 and not _seen_rewards.has(key):
+			_seen_rewards[key] = true
+			level_banners += 1
+			level_drawn.append(int(shown.get("level", 0)))
+			_flow.rec.event({"type": "notice", "what": "level_banner", "level": int(shown.get("level", 0))})
+	var toast: Control = ui.call(&"get_toast_node") as Control
+	if toast != null and toast.is_visible_in_tree() and String(toast.get_meta(&"toast_kind", "")) == TOAST_KIND_ACHIEVEMENT:
+		var tid: int = toast.get_instance_id()
+		if not _seen_toasts.has(tid):
+			_seen_toasts[tid] = true
+			achievement_toasts += 1
+			var txt: PackedStringArray = PackedStringArray()
+			for l: Node in toast.find_children("*", "Label", true, false):
+				if (l as Label).is_visible_in_tree() and not String((l as Label).text).strip_edges().is_empty():
+					txt.append(String((l as Label).text).strip_edges())
+			_flow.rec.event({"type": "notice", "what": "achievement_toast", "text": " | ".join(txt)})
 
 
 func _on_achievement(id: StringName) -> void:
@@ -181,6 +241,48 @@ func _kbd_tag(flow: Object, step: Dictionary, timeout: float) -> bool:
 		return false
 	flow.rec.event({"type": "kbd_focus", "step": sid, "target": want, "tabs": tabs, "arrows": arrows})
 	return await flow.expect(step.get("expect", {}) as Dictionary, timeout, sid)
+
+
+## (P6-D 키보드만) 팔레트에 Tab으로 초점 → ↓/↑로 그 블록 타일 → Enter. 블록 = 팔레트 키보드 고름(keyboard_tile)의 payload.block_id
+func _kbd_tile(flow: Object, step: Dictionary, timeout: float) -> bool:
+	var sid: String = String(step.get("id", ""))
+	var want: String = String(step.get("block", ""))
+	var pal: Control = flow.find_target(PALETTE)
+	if pal == null or not pal.is_visible_in_tree():
+		flow.call(&"_finding", "not_found", sid, {"target": PALETTE, "reason": "missing"})
+		return false
+	var tabs: int = 0
+	while tabs < KBD_MAX_TABS and flow.tree.root.gui_get_focus_owner() != pal:
+		await flow.key("TAB")
+		tabs += 1
+	if flow.tree.root.gui_get_focus_owner() != pal:
+		flow.call(&"_finding", "not_found", sid, {"target": PALETTE, "reason": "keyboard: Tab never reached the palette", "tabs": tabs})
+		return false
+	var arrows: int = 0
+	for dir: String in ["DOWN", "UP"]:
+		var n: int = 0
+		while _kbd_block(pal) != want and n < KBD_MAX_ARROWS:
+			var before: String = _kbd_block(pal)
+			await flow.key(dir)
+			n += 1
+			arrows += 1
+			if _kbd_block(pal) == before and n > 1:
+				break                        # 끝에 닿음 — 반대쪽으로
+		if _kbd_block(pal) == want:
+			break
+	if _kbd_block(pal) != want:
+		flow.call(&"_finding", "not_found", sid, {"target": "tile:" + want, "reason": "keyboard: arrows never reached the tile",
+			"at": _kbd_block(pal)})
+		return false
+	flow.rec.event({"type": "kbd_focus", "step": sid, "target": "tile:" + want, "tabs": tabs, "arrows": arrows})
+	await flow.key("ENTER")
+	return await flow.expect(step.get("expect", {}) as Dictionary, timeout, sid)
+
+
+static func _kbd_block(pal: Control) -> String:
+	var t: Object = pal.call(&"keyboard_tile") as Object
+	var it: Object = t.get(&"payload") as Object if t != null else null
+	return String(it.get(&"block_id")) if it != null else ""
 
 
 func _focus_name(flow: Object) -> String:
@@ -346,6 +448,10 @@ func _probe(flow: Object, step: Dictionary, timeout: float) -> bool:
 		return true
 	var f: Dictionary = {"check": "probe:" + String(step.get("probe", "")), "want": step.get("want", {}), "screen": flow.screen_key()}
 	f.merge(got)
+	if String(step.get("probe", "")) == "focus":     # (P6-D) 초점이 사라짐 = 키보드 길 없음(④ — Tab·화살표가 아무 데도 못 감)
+		f["reason"] = FOCUS_LOST_REASON
+		flow.call(&"_finding", "not_found", sid, f)
+		return false
 	flow.call(&"_finding", "mismatch", sid, f)
 	return false
 
@@ -359,6 +465,15 @@ func _observe(flow: Object, step: Dictionary) -> Dictionary:
 	var data: Object = save.call(&"get_data") as Object if save != null else null
 	var prog: Object = svc.get(&"progression") as Object
 	match String(step.get("probe", "")):
+		"reward_idle":                    # (P6-D) {} — 보상 화면 연출이 끝났는가(키보드: 연출 중 첫 Enter = 연출 끝내기 — 제품 RB-10 규칙)
+			var ui2: Node = flow.main.call(&"ui") as Node
+			var rw: Node = ui2.call(&"get_top_screen") as Node if ui2 != null else null
+			var anim: bool = rw != null and rw.has_method(&"is_animating") and bool(rw.call(&"is_animating"))
+			return {"ok": rw != null and String(ui2.call(&"top_screen_id")) == REWARD_SCREEN and not anim, "animating": anim}
+		"focus":                          # (P6-D) {"owner": true} — 키보드 초점 주인이 있고 화면에 보이는가(앞 걸음 키 누름 뒤)
+			var fo: Control = flow.tree.root.gui_get_focus_owner()
+			var has: bool = fo != null and fo.is_visible_in_tree()
+			return {"ok": has == bool(want.get("owner", true)), "focus": String(fo.name) if fo != null else ""}
 		"progress":                       # {"achievements_at_least", "level_at_least", "events_at_least"}
 			var ach: Dictionary = data.get(&"achievements") as Dictionary
 			var lv: int = int((prog.call(&"level_progress") as Dictionary).get("level", 0)) if prog != null and prog.has_method(&"level_progress") else 0
@@ -405,8 +520,10 @@ func _observe(flow: Object, step: Dictionary) -> Dictionary:
 		"coins_mark":                     # {"name"} — 지금 코인을 적어 둔다(늘 맞음)
 			marks[String(want.get("name", "m"))] = int(data.get(&"coins"))
 			return {"ok": true, "coins": int(data.get(&"coins"))}
-		"coins_gain":                     # {"since", "at_least"}
+		"coins_gain":                     # {"since", "at_least" | "at_most"} — (P6-D) at_most = 값을 치렀다(예: 사기 = −가격 이하)
 			var gain: int = int(data.get(&"coins")) - int(marks.get(String(want.get("since", "m")), 0))
+			if want.has("at_most"):
+				return {"ok": gain <= int(want["at_most"]), "gain": gain}
 			return {"ok": gain >= int(want.get("at_least", 1)), "gain": gain}
 		"bells":                          # {"world", "picked_at_least"} — 저장 progress.worlds[id].hub_collectibles
 			var picked: PackedStringArray = (save.call(&"get_progress_view") as Object).call(&"get_hub_collectibles",
@@ -425,6 +542,13 @@ func _observe(flow: Object, step: Dictionary) -> Dictionary:
 		"achievement":                    # {"id"} — 저장 achievements에 있다
 			var got_ach: Dictionary = data.get(&"achievements") as Dictionary
 			return {"ok": got_ach.has(String(want.get("id", ""))), "achievements": got_ach.size()}
+		"notices":                        # (P6-D) {"unlocks_drawn": true, "level_banners_at_least"} — 업적 알림·레벨 업이 화면에 그려졌다
+			var drawn: int = drawn_badges.size() + achievement_toasts
+			var ok_n: bool = level_banners >= int(want.get("level_banners_at_least", 0)) \
+					and (not bool(want.get("unlocks_drawn", false)) or drawn >= achievements_seen.size())
+			return {"ok": ok_n, "unlock_events": achievements_seen.size(), "badges_drawn": drawn_badges.size(),
+				"achievement_toasts": achievement_toasts, "level_events": levels_seen, "level_banners": level_banners,
+				"levels_drawn": level_drawn.slice(0, 12)}
 		"guide_stage":                    # {"stage_id"} — 맨 위 배움 노트가 이 스테이지로 열렸다
 			var top: Node = (flow.main.call(&"ui") as Node).call(&"get_top_screen") as Node
 			var st: String = str(top.call(&"get_stage_id")) if top != null and top.has_method(&"get_stage_id") else "<none>"

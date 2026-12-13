@@ -29,8 +29,9 @@ const ROOT_LIST: Dictionary = {"main": "List_main", "functions": "List_functions
 const ROOT_SPEC: Dictionary = {"main": "prog:main", "functions": "prog:functions"}
 ## 칩 말풍선(숫자 · 칩 자리 식 넣기 — P5-I2 탭 길)
 const POPOVER_PANEL: String = "ParamPopover/Panel"
-## (P5-I2 관찰) 말풍선이 열린 채 값 블록 타일을 누르려는데 말풍선 패널이 그 타일을 덮음 — 끌기로 대신한 걸음 표시(판정 아님)
-const TAP_BLOCKED_MARK: String = "tap_blocked: chip popover panel covers the value tile in the palette - drag fallback (P5-I2 note)"
+## (P6-D — D-105 Q-I2-2 · 조사 구조 표 31) 말풍선이 열린 채 값 블록 타일을 누르려는데 말풍선 패널이 그 타일을 덮고 사람 길(닫기 → 팔레트 넘김 →
+## 칩 다시)로도 패널 밖 자리가 없음 = **④ not_found 판정**(전에는 표시 `tap_blocked` + 끌기 — P5-I2 관찰). 탭만 쓰는 아이(페르소나 A)의 길이 막힌 것
+const TAP_BLOCKED_REASON: String = "tap_blocked: chip popover panel covers the value tile in the palette and no reposition frees it (no tap path — D-105 Q-I2-2)"
 
 
 # ================================================================================================ 데이터 읽기
@@ -735,16 +736,17 @@ class Builder:
 		expr_body(root, child, v, _state_of(fill), -1)
 
 	## 칩 → 말풍선 → 값 블록 타일(같은 길 — 칩 자리 식 넣기 · 미리 채운 숫자 바꿔 끼우기). added = 블록 머리 수 변화 ·
-	## drag_to = 말풍선 패널이 타일을 덮을 때 끌어 놓을 곳(0.2.0 끌기 길 그대로 — 입력 칩 · 바꿔 끼울 식 칸)
-	func tap_into_chip(root: String, chip: String, child: String, v: Dictionary, rbid: String, what: String, added: int, drag_to: String) -> void:
+	## _drag_to = (P6-D부터 쓰지 않음 — 끌기 대체를 걷음) 말풍선 패널이 타일을 덮을 때 0.2.0 끌기 길로 놓던 곳
+	func tap_into_chip(root: String, chip: String, child: String, v: Dictionary, rbid: String, what: String, added: int, _drag_to: String) -> void:
 		area({"id": next_id(what + "_chip"), "do": "click", "target": chip, "reveal_first": tile_of(v), "expect": {"visible": POPOVER_PANEL},
 			"timeout_s": 10.0})
 		counts[root] = int(counts[root]) + added
 		var ex: Dictionary = expect_at(root, child, rbid)
 		ex["not_visible"] = POPOVER_PANEL
-		# 말풍선 패널이 그 타일을 덮으면(Compact — 칩이 프로그램 영역 오른쪽 끝) 탭 길이 없다: 표시를 남기고 0.2.0 끌기 길로(판정 아님 — 메모 P5-I2)
+		# 말풍선 패널이 그 타일을 덮으면(Compact — 칩이 프로그램 영역 오른쪽 끝) 사람 길(닫기 → 팔레트 넘김 → 칩 다시)을 해 보고, 그래도 덮으면
+		# ④ not_found(tap_blocked — P6-D 승격, D-105 Q-I2-2). 끌기로 대신하지 않는다
 		area({"id": next_id(what), "do": "click", "target": tile_of(v), "expect": ex, "timeout_s": 10.0,
-			"fallback_drag": {"to": drag_to, "chip": chip, "mark": TAP_BLOCKED_MARK}})
+			"tap_path": {"chip": chip, "reason": TAP_BLOCKED_REASON}})
 
 	## 식 칸 채우기(앞순서): 빈 칸 = 타일 누르기(커서가 그 칸 — ED-CUR2·4) · 미리 채운 value_number = 같으면 칩만, 다르면 그 숫자 칩 누르기 →
 	## 말풍선이 열린 채 타일 누르기(바꿔 끼우기 — P5-I2 탭 길, N-F1-02. 전에는 그 칸에 끌어 놓기)

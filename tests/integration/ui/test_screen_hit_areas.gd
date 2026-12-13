@@ -8,6 +8,10 @@ extends GdUnitTestSuite
 ## (P4-U 단계 3) 스테이지 선택은 주 행동이 없는 화면(NO_PRIMARY — WF-05). 남의 화면이 누를 것 0이면 UX-A06이 실패로 알린다(NOTHING_TO_PRESS로 숨기지 않는다).
 ## 퍼즐 화면은 누를 것(제어 바)이 있어 판정 대상이다 — 단계 0 자리 화면 때의 NOTHING_TO_PRESS 줄은 P3-H가 지웠다(D-061).
 ## 창 크기 = UIManager.window_size_override(Regular 1920×1080 · Compact 1280×720) × 언어 ko·en. 판정 몸통 = tools/development/ui_check.gd.
+## **(P6-D — CR-AX-7 · PHASE6_STEP3_BRIEF §3 5)** UX-A01은 **넘긴 뒤** 잰다: 넘기는 쪽(넘길 수 있는 ScrollContainer) 안에서 일부만 보이는(접힌 자리에
+##   걸린) 누를 것은 그 자리에서 재지 않고 `ensure_control_visible`로 다 보이게 넘긴 뒤 잰다(아이가 넘겨서 누르는 크기 — test_accessibility_p6과 같은 규칙,
+##   넘김 자리는 잰 뒤 되돌림). 넘길 수 없는 자르는 조상에 걸린 것은 전처럼 보이는 부분으로 잰다(실패). 그래서 설정의 줄 많은 탭도 순회에 넣는다:
+##   설정 멈춤(sound)마다 「보기 편하게」(accessibility) · 「보호자」(parent) 탭을 더 연다(EXTRA_TABS — 순회 표는 screen_tour 몫이라 visit 안에서).
 ## **실물**: 셸 전부(App.boot·SceneManager·UIManager·화면·ThemeFactory 테마·글꼴·Core 카탈로그)·실제 W1 모듈·허브·HookHost·오프닝 스크립트·
 ##   StageManager·평가 사슬·ExecutionController·PuzzleStage·보상. **대역(VR-2)**: TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink —
 ##   ShellFixture 기본, 기본 저장 = 첫 실행을 마친 저장) · 견본 W2(tests/fixtures/modules/p4_w2 — 잠김 카드 하나).
@@ -43,6 +47,10 @@ const SIZE_EXEMPT: Dictionary = {}
 const PAGED_EXEMPT: Dictionary = {}
 ## UX-A02 예외 — 지금 없음. 키 = "<경로> | <경로>"
 const GAP_EXEMPT: Dictionary = {}
+## (P6-D — CR-AX-7) 설정 멈춤에서 더 여는 탭(순회 표 screen_tour의 settings 상태 = sound · language) — 줄이 많아 넘기는 탭
+const EXTRA_TABS: Dictionary = {&"settings": [&"accessibility", &"parent"]}
+const EXTRA_FROM_STATE: String = ":sound"
+const SCROLL_SETTLE_FRAMES: int = 2
 
 var _sh: ShellFixture = null
 var _tour: ScreenTour = null
@@ -73,15 +81,67 @@ func _assert_tour_complete(measured: int) -> void:
 func test_hit_areas_min_size() -> void:
 	var problems: Array = []
 	var counted: Array[int] = [0]
-	var visit := func(where: String, root: Node, _id: StringName) -> void:
-		var controls: Array[Control] = UiCheck.hit_controls(root)
-		counted[0] += controls.size()
-		problems.append_array(Array(UiCheck.min_size_problems(controls, root, where, SIZE_EXEMPT)))
-		problems.append_array(Array(UiCheck.clipped_away_problems(root, where, PAGED_EXEMPT)))
-		problems.append_array(header_outside_area(root, where))
+	var extra: Array[int] = [0]
+	var visit := func(where: String, root: Node, id: StringName) -> void:
+		counted[0] += await _measure_min_size(root, where, problems)
+		if EXTRA_TABS.has(id) and where.ends_with(EXTRA_FROM_STATE) and root.has_method(&"select_tab"):
+			var was: StringName = root.call(&"get_tab") as StringName
+			for tab: StringName in (EXTRA_TABS[id] as Array):
+				root.call(&"select_tab", tab)
+				await _sh.frames(SCROLL_SETTLE_FRAMES)
+				counted[0] += await _measure_min_size(root, "%s+%s" % [where, tab], problems)
+				extra[0] += 1
+			root.call(&"select_tab", was)
+			await _sh.frames(SCROLL_SETTLE_FRAMES)
 	await _tour.run(_sh, visit)
 	_assert_tour_complete(counted[0])
+	assert_int(extra[0]).override_failure_message("settings extra tabs were not measured").is_greater(0)
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+
+
+## (CR-AX-7) 한 화면의 UX-A01: 넘기는 쪽에 일부만 보이는 누를 것 = 넘겨 다 보이게 한 뒤(되돌림), 그 밖 = 그 자리 보이는 사각형. → 잰 컨트롤 수
+func _measure_min_size(root: Node, where: String, problems: Array) -> int:
+	var controls: Array[Control] = UiCheck.hit_controls(root)
+	var here: Array[Control] = []
+	var scrolled: Array[Control] = []
+	for c: Control in controls:
+		var vr: Rect2 = UiCheck.visible_rect(c, root)
+		var full: Rect2 = c.get_global_rect()
+		var cut: bool = vr.size.x + UiCheck.EPS < full.size.x or vr.size.y + UiCheck.EPS < full.size.y
+		(scrolled if cut and scroll_of(c, root) != null else here).append(c)
+	problems.append_array(Array(UiCheck.min_size_problems(here, root, where, SIZE_EXEMPT)))
+	problems.append_array(Array(UiCheck.clipped_away_problems(root, where, PAGED_EXEMPT)))
+	problems.append_array(header_outside_area(root, where))
+	if scrolled.is_empty():
+		return controls.size()
+	var saved: Dictionary = {}
+	for n: Node in root.find_children("*", "ScrollContainer", true, false):
+		saved[n] = Vector2i((n as ScrollContainer).scroll_horizontal, (n as ScrollContainer).scroll_vertical)
+	for c2: Control in scrolled:
+		if not is_instance_valid(c2):
+			continue
+		scroll_of(c2, root).ensure_control_visible(c2)
+		await _sh.frames(SCROLL_SETTLE_FRAMES)
+		problems.append_array(Array(UiCheck.min_size_problems([c2] as Array[Control], root, where + " (scrolled into view)", SIZE_EXEMPT)))
+	for s2: Variant in saved.keys():
+		if is_instance_valid(s2):
+			(s2 as ScrollContainer).scroll_horizontal = (saved[s2] as Vector2i).x
+			(s2 as ScrollContainer).scroll_vertical = (saved[s2] as Vector2i).y
+	await _sh.frames(SCROLL_SETTLE_FRAMES)
+	return controls.size()
+
+
+## c를 넘겨 보이게 할 수 있는 가장 가까운 조상 ScrollContainer(넘길 수 있고 보이는 것 — 화면 루트까지). 없으면 null
+static func scroll_of(c: Control, root: Node) -> ScrollContainer:
+	var n: Node = c.get_parent()
+	while n != null and n != root.get_parent():
+		if n is ScrollContainer:
+			var s: ScrollContainer = n
+			if (s.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED) \
+					and UiCheck.visible_rect(s, root).has_area():
+				return s
+		n = n.get_parent()
+	return null
 
 
 ## (P3-J2 — 결함 K-D1 꼴, Queen D-067) 프로그램 영역 머리줄의 누를 것(기록하기·↶·↷)은 영역 안에 **다** 들어온다. 영역(clip_contents)은 넘겨서
