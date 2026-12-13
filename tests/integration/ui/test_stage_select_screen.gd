@@ -102,3 +102,47 @@ func test_without_world_id_falls_back_to_the_first_world() -> void:
 	var screen: StageSelectScreen = _open({})
 	assert_str(String(screen.get_world_id())).is_equal(String(W1))
 	assert_int(screen.get_tile_ids().size()).is_equal(12)
+
+
+## @test-id BUG-0071
+## (P6-F1) 끝낸 미션의 타일(m01 s01 — 같은 NPC 루미의 지금 제안은 m02) = 그 미션의 다시 하기 제안: 패널 미션 = m01 · 상태 completed ·
+## 「시작!」 = 그 스테이지로(전환 요청 s01) · **m02를 수락하지 않음**(미션 상태 · 저장 그대로). NPC 지금 제안과 같은 미션의 타일(m02 s03)은 예전 그대로.
+## 변이: 타일이 NPC의 지금 제안을 넘김(옛 동작) → 패널 미션 m02 · 「시작!」이 m02 수락
+func test_finished_mission_tile_offers_a_replay_without_accepting_the_next_mission() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	var s: AppServices = _rig["services"]
+	var ui: UIManager = _rig["ui"]
+	Rig.to_world_map(s)
+	var m01: StringName = &"adventure_island.m01"
+	var m02: StringName = &"adventure_island.m02"
+	assert_bool(s.missions.accept(m01).ok).is_true()
+	for n: int in [1, 2]:
+		Rig.put_stage(s, String(_sid(n)), 3)
+		s.missions.on_stage_completed(_sid(n))
+	assert_str(String(s.missions.mission_state(m01))).is_equal("completed")
+	assert_str(String(s.missions.get_offer(&"adventure_island.npc_lumi").mission.mission_id)).is_equal(String(m02))   # 루미는 다음 미션으로
+	var screen: StageSelectScreen = _open()
+	# 같은 미션(NPC 지금 제안 = m02) — s03
+	screen.press_tile(_sid(3))
+	var same: MissionPanel = ui.get_top_screen() as MissionPanel
+	assert_object(same).is_not_null()
+	assert_str(String(same.get_shown()["mission_id"])).is_equal(String(m02))
+	assert_str(String(same.get_shown()["state"])).is_equal("available")
+	ui.close_modal(&"mission_panel")
+	# 끝낸 미션 — s01
+	screen.press_tile(_sid(1))
+	var panel: MissionPanel = ui.get_top_screen() as MissionPanel
+	assert_object(panel).is_not_null()
+	var shown: Dictionary = panel.get_shown()
+	assert_str(String(shown["mission_id"])).is_equal(String(m01))
+	assert_str(String(shown["state"])).is_equal("completed")
+	assert_str(String(shown["stage_id"])).is_equal(String(_sid(1)))
+	assert_bool(bool(shown["start_enabled"])).is_true()
+	var accepted_before: Dictionary = s.save.get_data().missions.duplicate(true)
+	(panel.find_child("Start", true, false) as Button).pressed.emit()
+	var route: Route = s.game.get_pending_route()
+	assert_object(route).override_failure_message("Start did not ask for the stage").is_not_null()
+	assert_str(String(route.stage_id)).is_equal(String(_sid(1)))
+	assert_str(String(s.missions.mission_state(m02))).override_failure_message("replaying m01 accepted m02").is_equal("available")
+	assert_dict(s.save.get_data().missions).is_equal(accepted_before)
+	await Rig.finish_route(s)

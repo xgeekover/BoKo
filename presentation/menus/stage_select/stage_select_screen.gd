@@ -6,8 +6,10 @@ extends Control
 ##   (이번 실행 unavailable — Queen D-074 Q-P4-2 · ARCHITECTURE §5.14.10 PS-3: StageManager에 WorldManager 의존을 더하지 않으므로 화면이 함께 본다).
 ## 구성(WF-05): 위 막대(← 뒤로 · 섬 이름 · 제목 · ⭐ 합/최대) · 미션별 묶음(미션 제목 + 상태 배지(아이콘 + 글) · 스테이지 타일) · 아래 안내 줄.
 ## 타일(200×200, Compact 160×168): 번호 · 제목 · 별 3칸(★/☆ 아이콘) · 표식(🎓 튜토리얼 · 👑 도전 금테 · 🔒 잠김 · 「새로」 처음 하는 열린 타일).
-##   열린 타일 누름 = 미션 패널 모달(`mission_panel` {offer = MissionService.get_offer(미션 NPC), mode = &"offer", stage_id}) → 「시작!」은
-##   미션 패널(P4-R)이 GameManager.enter_stage로. 잠긴 타일 누름 = 아무 일 없음 + 🔒 흔들림(움직임 줄이기면 깜빡) + 아래 안내 줄에 남은 조건
+##   열린 타일 누름 = 미션 패널 모달(`mission_panel` {offer = **그 타일 미션의 제안**, mode = &"offer", stage_id}) → 「시작!」은
+##   미션 패널(P4-R)이 GameManager.enter_stage로. (P6-F1 BUG-0071 — WF-05 "스테이지 타일" 행 `mission_panel`(그 스테이지 offer)) 미션 NPC의 지금 제안
+##   (MissionService.get_offer)이 타일 미션이면 그것, 아니면(끝낸 미션 — NPC는 다음 미션으로 넘어감 · 같은 NPC의 뒤 미션) 타일 미션의 제안을 같은 꼴로
+##   (_offer_for — 상태 = MissionService.mission_state: 끝냈으면 completed = 다시 하기, 「시작!」이 다른 미션을 수락하지 않음). 잠긴 타일 누름 = 아무 일 없음 + 🔒 흔들림(움직임 줄이기면 깜빡) + 아래 안내 줄에 남은 조건
 ##   (꾸중 문구 없음 — WF-05). 섬에 지금 들어갈 수 없으면(world_unavailable) 모든 타일을 잠긴 것처럼 + 쉬는 중 안내.
 ## 주 행동 없음(WF-05 — 타일마다 같은 무게) → UX-A06 NO_PRIMARY 표에 근거와 함께. 흐름·저장 쓰기를 부르지 않는다(R-19).
 ## 긴 제목(P4-FH D-090 — 의사 로캘 xx 모듈 문장·큰 글자에서 타일 제목이 3줄이 돼 2줄만 보였다): 제목은 줄 수 제한 없이 다 보인다(말줄임 없음 — 캡션 22 px는
@@ -361,10 +363,26 @@ func _on_tile_pressed(stage_id: StringName) -> void:
 		return
 	var offer: MissionOffer = null
 	if c.mission_id != &"" and _services.missions != null:
-		var m: MissionDefinition = _services.missions.mission_for_stage(stage_id)
-		if m != null:
-			offer = _services.missions.get_offer(m.npc_id)
+		offer = _offer_for(stage_id)
 	_ui.open_modal(&"mission_panel", {"offer": offer, "mode": &"offer", "stage_id": stage_id})
+
+
+## (P6-F1 BUG-0071) 타일 미션의 제안(머리 주석). NPC의 지금 제안이 같은 미션이면 그대로, 아니면 MissionService.get_offer와 같은 필드로
+## (npc_id · mission · state = mission_state · next_stage_id = 이 타일 · locked면 unlock 없이 — 패널은 「시작!」을 끈다). 미션 없음 = null
+func _offer_for(stage_id: StringName) -> MissionOffer:
+	var ms: MissionService = _services.missions
+	var m: MissionDefinition = ms.mission_for_stage(stage_id)
+	if m == null:
+		return null
+	var npc_offer: MissionOffer = ms.get_offer(m.npc_id)
+	if npc_offer.mission != null and npc_offer.mission.mission_id == m.mission_id:
+		return npc_offer
+	var o := MissionOffer.new()
+	o.npc_id = m.npc_id
+	o.mission = m
+	o.state = ms.mission_state(m.mission_id)
+	o.next_stage_id = stage_id
+	return o
 
 
 func _on_tile_focused(stage_id: StringName) -> void:
