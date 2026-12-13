@@ -234,8 +234,8 @@ func set_reduce_motion(on: bool) -> void:
 	for ev: EntityView in _entities.values():
 		ev.reduce_motion = on
 	var rig: CharacterRig = _actor.get_rig() if _actor != null else null
-	if rig is ProceduralRig:
-		(rig as ProceduralRig).set_reduce_motion(on)
+	if rig != null and rig.has_method(&"set_reduce_motion"):   # 구현 이름 대신(ADR-0010 결정 5 — CharacterRig 계약 밖 선택 기능, 메모 N-AR)
+		rig.call(&"set_reduce_motion", on)
 	if on and is_fog_fading():                               # (P5-P) 엷어지던 안개 경계 = 바로 끝 모습으로
 		advance_fog(FOG_FADE_SEC)
 

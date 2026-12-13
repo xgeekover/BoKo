@@ -39,7 +39,7 @@ const SPEC: Dictionary = {
 	&"fx_bubbles": {"amount": [10, 10], "lifetime": [1.6, 2.6], "explosive": [0.7, 0.0], "piece": 0.09},
 	&"fx_stardust": {"amount": [16, 18], "lifetime": [1.4, 2.4], "explosive": [0.8, 0.0], "piece": 0.05},
 	&"fx_bell_glint": {"amount": [6, 4], "lifetime": [1.2, 2.4], "explosive": [0.6, 0.0], "piece": 0.05},
-	&"fx_equip_twinkle": {"amount": [20, 12], "lifetime": [1.0, 1.6], "explosive": [0.7, 0.0], "piece": 0.06},
+	&"fx_equip_twinkle": {"amount": [20, 4], "lifetime": [1.0, 1.6], "explosive": [0.7, 0.0], "piece": 0.06},
 }
 ## (P6-AR) 효과마다 입자 상한(GAME_DESIGN §9.9 — 표에 없는 효과는 MAX_PARTICLES_PER_EFFECT)
 const PARTICLE_CAPS: Dictionary = {&"fx_bell_glint": 12, &"fx_equip_twinkle": 24}

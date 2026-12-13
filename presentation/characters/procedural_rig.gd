@@ -289,6 +289,11 @@ func get_idle_time() -> float:
 	return _idle_time
 
 
+## 두리번(조용한 한 번 재생) 중인가 — get_current_state()는 그동안 idle
+func is_glancing() -> bool:
+	return _oneshot != null and _oneshot_state == GLANCE_STATE
+
+
 ## 몸 재질의 금속성(금빛 보코 = 0.3, 그 밖 0)
 func get_body_metallic() -> float:
 	_ensure_built()
