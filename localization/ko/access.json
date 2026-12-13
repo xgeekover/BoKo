@@ -1,0 +1,12 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "읽어 주기 단추(P6-AX — UI_UX_SPEC 1.6절-4 · ARCHITECTURE 5.8.1절 · REQ-UI-809). 단추 = 아이콘 + 글(1.5절). 읽는 중이면 아이콘만 멈춤으로 바뀌고 글은 그대로, 풍선 도움말이 바뀐다. 설정 스위치 이름·설명은 settings.json.",
+  "messages": {
+    "core.ui.speak": "읽어 줘",
+    "core.ui.speak.tip": "소리로 듣기",
+    "core.ui.speak.stop": "그만 읽기"
+  }
+}

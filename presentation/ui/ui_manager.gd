@@ -9,6 +9,9 @@ extends CanvasLayer
 ## 알림: EventManager.toast_requested·save_failed → 토스트 큐(동시 1개, 2.5 s — 저장 실패는 10 s). 구독은 메서드 Callable만(D44-6).
 ## 글자 크기(P3-V): settings accessibility.text_size(normal·large ×1.2 — UI_UX_SPEC §7.4·§8) → ThemeFactory.build(ThemeOptions)로 새 테마를
 ##   만들어 세 호스트에 바꿔 건다(§7.8 "접근성 설정이 바뀌면 새 Theme으로 교체"). theme_changed 신호로 화면이 다시 배치한다.
+## **고대비(P6-AX — UI_UX_SPEC §7.1 고대비 토큰 값 · Q-PB-11)**: settings accessibility.high_contrast도 같은 길 — ThemeOptions.for_settings(글자 크기,
+##   고대비)로 굽고 세 호스트(2D — 화면·모달·토스트)에만 건다. **3D 장면(허브·퍼즐 보드·하늘)·퍼즐 안개는 바꾸지 않는다**(이 관리자는 2D 호스트 밖을
+##   건드리지 않는다 — 안개는 학습 장치). 직접 그리는 화면은 테마 색 묶음 `BokoPalette`(UiTokens.PALETTE_TYPE)를 읽는다(ThemeFactory 머리말).
 ## 화면 계약: 루트 Control에 `setup(services, args)`(트리에 붙이기 **전** — §4.3), 선택 `bind_ui(ui)`·`handle_back() -> bool`·`teardown()`.
 enum LayoutMode { REGULAR, COMPACT }
 signal screen_changed(top_screen_id: StringName)
@@ -63,6 +66,7 @@ var _input: InputManager = null
 var _overlay_root: CanvasLayer = null
 var _theme: Theme = null
 var _text_size: String = "normal"
+var _high_contrast: bool = false
 var _screen_host: Control = null
 var _overlay_host: Control = null
 var _toast_host: Control = null
@@ -84,7 +88,8 @@ func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer
 	_input = input
 	_overlay_root = overlay_root
 	_text_size = _read_text_size()
-	_theme = ThemeFactory.build(ThemeOptions.for_text_size(_text_size))
+	_high_contrast = _read_high_contrast()
+	_theme = ThemeFactory.build(get_theme_options())
 	_screen_host = _make_host("ScreenHost", self)
 	_overlay_host = _make_host("ModalHost", overlay_root)
 	_toast_host = _make_host("ToastHost", overlay_root)
@@ -115,13 +120,32 @@ func get_text_size() -> String:
 	return _text_size
 
 
+## 지금 고대비인가(설정 accessibility.high_contrast — §7.1)
+func is_high_contrast() -> bool:
+	return _high_contrast
+
+
+## 지금 테마를 만든 선택(글자 크기 · 고대비) — 직접 그리는 화면이 색을 고를 때(ThemeOptions.color)
+func get_theme_options() -> ThemeOptions:
+	return ThemeOptions.for_settings(_text_size, _high_contrast)
+
+
 ## 글자 크기 테마 교체(설정 accessibility.text_size가 바뀌었을 때 — 시험은 직접 부를 수 있다). 같은 값이면 아무것도 하지 않는다
 func apply_text_size(text_size: String) -> void:
-	var v: String = "large" if text_size == "large" else "normal"
-	if v == _text_size and _theme != null:
+	_apply_theme("large" if text_size == "large" else "normal", _high_contrast)
+
+
+## (P6-AX) 고대비 테마 교체(설정 accessibility.high_contrast가 바뀌었을 때 — 시험은 직접 부를 수 있다). 같은 값이면 아무것도 하지 않는다
+func apply_high_contrast(on: bool) -> void:
+	_apply_theme(_text_size, on)
+
+
+func _apply_theme(text_size: String, high_contrast: bool) -> void:
+	if text_size == _text_size and high_contrast == _high_contrast and _theme != null:
 		return
-	_text_size = v
-	_theme = ThemeFactory.build(ThemeOptions.for_text_size(v))
+	_text_size = text_size
+	_high_contrast = high_contrast
+	_theme = ThemeFactory.build(get_theme_options())
 	for host: Control in [_screen_host, _overlay_host, _toast_host]:
 		if host != null:
 			host.theme = _theme
@@ -131,7 +155,7 @@ func apply_text_size(text_size: String) -> void:
 ## 스택을 비우고 하나 — 주 흐름(SceneManager만 부른다)
 func replace(screen_id: StringName, args: Dictionary = {}) -> Control:
 	_remove_from(0)
-	apply_text_size(_read_text_size())   # 설정 불러오기(부팅) 뒤 첫 주 화면에서 저장된 글자 크기를 따라간다(같으면 아무것도 안 함)
+	_apply_theme(_normalized_text_size(), _read_high_contrast())   # 설정 불러오기(부팅) 뒤 첫 주 화면에서 저장된 글자 크기·고대비를 따라간다(같으면 아무것도 안 함)
 	var node: Control = _instance(screen_id, SCREENS, args)
 	if node == null:
 		return null
@@ -495,13 +519,23 @@ func _on_settings_changed(section: StringName) -> void:
 	if section == &"display":
 		recompute_scale()
 	elif section == &"accessibility":
-		apply_text_size(_read_text_size())
+		_apply_theme(_normalized_text_size(), _read_high_contrast())
 
 
 func _read_text_size() -> String:
 	if _services == null or _services.settings == null:
 		return "normal"
 	return String(_services.settings.get_settings().get_value("accessibility", "text_size"))
+
+
+func _normalized_text_size() -> String:
+	return "large" if _read_text_size() == "large" else "normal"
+
+
+func _read_high_contrast() -> bool:
+	if _services == null or _services.settings == null:
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "high_contrast"))
 
 
 func _on_window_resized() -> void:

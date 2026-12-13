@@ -2,6 +2,50 @@ class_name UiBuild
 extends RefCounted
 ## 화면 코드가 쓰는 작은 조립 도우미 — 색·크기 숫자는 UiTokens·Theme 타입 변형에서만 온다(UI_UX_SPEC §7.8).
 ## 글자는 언제나 **키**를 text에 둔다(자동 번역 — §9.2-1). 인수가 있는 문장은 LocText.
+## (P6-AX) dim()·sky()는 테마 색 묶음(UiTokens.PALETTE_TYPE)을 따라간다 — 고대비면 모달 배경 = 검정 α 0.75(단색) · 메뉴 하늘 = 흰색(그라데이션 끔, §7.1).
+##   테마가 없는 곳(시험이 홀로 띄운 화면)에서는 보통 토큰 값 그대로.
+
+
+## 모달 배경(dim 토큰) — 테마가 바뀌면 색을 다시 읽는다
+class ThemedDim:
+	extends ColorRect
+
+	func _init() -> void:
+		color = UiTokens.DIM
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE:
+			if has_theme_color(&"dim", UiTokens.PALETTE_TYPE):
+				color = get_theme_color(&"dim", UiTokens.PALETTE_TYPE)
+
+
+## 메뉴 2D 하늘(sky.top → sky.bottom 세로 그라데이션) — 테마가 바뀌면 두 색을 다시 읽는다
+class ThemedSky:
+	extends TextureRect
+
+	var _gradient: Gradient = null
+
+	func _init() -> void:
+		_gradient = Gradient.new()
+		_gradient.set_color(0, UiTokens.SKY_TOP)
+		_gradient.set_color(1, UiTokens.SKY_BOTTOM)
+		var tex := GradientTexture2D.new()
+		tex.gradient = _gradient
+		tex.fill_from = Vector2(0.5, 0.0)
+		tex.fill_to = Vector2(0.5, 1.0)
+		tex.width = 16
+		tex.height = 256
+		texture = tex
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE:
+			if has_theme_color(&"sky_top", UiTokens.PALETTE_TYPE):
+				_gradient.set_color(0, get_theme_color(&"sky_top", UiTokens.PALETTE_TYPE))
+				_gradient.set_color(1, get_theme_color(&"sky_bottom", UiTokens.PALETTE_TYPE))
+
+	## 지금 위·아래 색(시험·진단)
+	func colors() -> Array[Color]:
+		return [_gradient.get_color(0), _gradient.get_color(1)]
 
 
 static func label(key: String, variation: StringName = &"BodyLabel") -> Label:
@@ -52,28 +96,17 @@ static func full_rect(c: Control) -> Control:
 	return c
 
 
-## 모달 배경 50% 어둡게(UI_UX_SPEC §2.3-2) — 아래 화면 입력을 막는다.
+## 모달 배경 50% 어둡게(UI_UX_SPEC §2.3-2) — 아래 화면 입력을 막는다. 고대비 = 검정 α 0.75(테마 색 묶음).
 static func dim() -> ColorRect:
-	var r := ColorRect.new()
-	r.color = UiTokens.DIM
+	var r := ThemedDim.new()
 	full_rect(r)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	return r
 
 
-## 메뉴 2D 하늘 그라데이션(sky.top → sky.bottom, §7.1)
+## 메뉴 2D 하늘 그라데이션(sky.top → sky.bottom, §7.1). 고대비 = 흰색(그라데이션 끔 — 테마 색 묶음)
 static func sky() -> TextureRect:
-	var g := Gradient.new()
-	g.set_color(0, UiTokens.SKY_TOP)
-	g.set_color(1, UiTokens.SKY_BOTTOM)
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill_from = Vector2(0.5, 0.0)
-	tex.fill_to = Vector2(0.5, 1.0)
-	tex.width = 16
-	tex.height = 256
-	var r := TextureRect.new()
-	r.texture = tex
+	var r := ThemedSky.new()
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_SCALE
 	full_rect(r)
