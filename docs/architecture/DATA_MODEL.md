@@ -1,10 +1,10 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.14, Phase 5 단계 3 — Core PATCH 0.2.1)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.15, Phase 6 단계 0 — 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 모든 데이터 형식(콘텐츠 JSON, 프로그램 AST, 런타임 메시지, 저장 파일)을 **하나의 정본**으로 정의한다. 코딩 엔진(B1)·모듈 시스템(B2)·게임 디자인(B3)·UI/UX(B4)·품질(B5) 작업자는 이 문서를 계약으로 삼는다 |
 | 범위 | 형식(필드·타입·필수·기본값·검증 규칙·버전)만 정한다. 블록별 속성 값과 명령·감지 의미는 `CODING_ENGINE.md`, 스테이지·보상 수치는 `GAME_DESIGN.md`, 검증 절차와 오류 코드 상세는 `MODULE_SYSTEM.md`, 화면 값 목록(카메라 프리셋·표정 등)은 `UI_UX_SPEC.md`가 채운다 |
-| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) · v0.7.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: CycleSpec `rule_params` · GoalStatus `message_args` · 보드 크기 칸 기준 — 파일 형식 불변) · v0.7.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 메모리 객체·Core 상수·문구 규칙만 — 파일 형식·`schema_version` 불변, §17) · v0.7.7 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: HubSpec 선택 필드 `props`·허브 마커 규약 · 새 블록 카드 선택 키 · `presets.json` = 이름 목록 · 진행 클래스 위치 — 선택 필드만, `schema_version` 불변 M-1) · **v0.7.10 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-080·D-084·D-086: 보상 덮어쓰기 칸별 · 고정 마커 `WindRoadGate` · 잠긴 미션 진행 금지 · StageResult 선택 필드 자리(P6) · 안내 = 본 기록만 — 파일 형식·`schema_version` 불변, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.7.11 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: 선택 필드 `hub.state_props[].hidden_when` · `completion.finale` · 스테이지 `solve_together` · RewardGrant `world_completed`(메모리 객체) · `fog_radius` 소비 계약 · Core 0.2.0 자산 키 이름 = GAME_DESIGN 9.8절 — 선택 필드만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.7.12 Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(P5-I0, 2026-12-12 — Queen D-098: §7.12 선택 필드 `presentation.fog_reveal` · StagePresentation 모르는 키 = 경고(R-5) · §7.8 3단계 유령 = 첫 성공 기준 해답 · §7.6 `max_functions` 기본값 문구 — 선택 필드만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.7.13 Phase 5 단계 2 키 꼴 동기화**(P5-CQ(Queen 배정), 2026-12-12 — Queen D-099: §3.2 모듈 키 꼴 `<module_id>.stage.<local_id>.goal.<name>`(목표 칩 `label_key` — §7.5 · UI_UX_SPEC §1.3 · text_limits `goal_label`) 행 — 문구만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_CQ.md`) · v0.7.14 Core PATCH 0.2.1(Queen D-101 — 7.6절 프리셋 변수 선언 규칙 한 줄, 구현 P5-F1) |
+| 작성 | A2 아키텍트 · 2026-11-28 · 상태 **Proposed** · v0.3 Stage B 제안 통합 I1(`docs/_shared/INTEGRATION_LOG_DM_AR.md`) · v0.4 수정 라운드 1(F6, 2026-11-29 — `docs/_shared/review/FIX_ROUND_1.md`) · **v0.5 수정 라운드 2**(G1, 2026-11-29 — `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen `FIX_ROUND_2.md` QD-12~14) · **v0.6 수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·103, 문구 보충만 — 필드·버전 불변) · **v0.7 좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-202, 문구 보충만 — 필드·`schema_version` 불변) · v0.7.1 Queen 정정 · **v0.7.2 Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — 문구 보충만, `docs/phase-reports/PHASE1_DOCSYNC.md`) · **v0.7.3 Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 필드·버전 불변, `PHASE1_DOCSYNC.md` §4) · v0.7.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 C-3: RunReport `exploration`·`started_by = instant`, U-DM-20 해소. 메모리 객체 필드라 저장 `schema_version` 불변) · v0.7.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: CycleSpec `rule_params` · GoalStatus `message_args` · 보드 크기 칸 기준 — 파일 형식 불변) · v0.7.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 메모리 객체·Core 상수·문구 규칙만 — 파일 형식·`schema_version` 불변, §17) · v0.7.7 Phase 4 착수 계약(P4-S(Queen 배정), 2026-12-08 — Queen D-074: HubSpec 선택 필드 `props`·허브 마커 규약 · 새 블록 카드 선택 키 · `presets.json` = 이름 목록 · 진행 클래스 위치 — 선택 필드만, `schema_version` 불변 M-1) · **v0.7.10 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-080·D-084·D-086: 보상 덮어쓰기 칸별 · 고정 마커 `WindRoadGate` · 잠긴 미션 진행 금지 · StageResult 선택 필드 자리(P6) · 안내 = 본 기록만 — 파일 형식·`schema_version` 불변, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.7.11 Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: 선택 필드 `hub.state_props[].hidden_when` · `completion.finale` · 스테이지 `solve_together` · RewardGrant `world_completed`(메모리 객체) · `fog_radius` 소비 계약 · Core 0.2.0 자산 키 이름 = GAME_DESIGN 9.8절 — 선택 필드만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_S.md`) · **v0.7.12 Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(P5-I0, 2026-12-12 — Queen D-098: §7.12 선택 필드 `presentation.fog_reveal` · StagePresentation 모르는 키 = 경고(R-5) · §7.8 3단계 유령 = 첫 성공 기준 해답 · §7.6 `max_functions` 기본값 문구 — 선택 필드만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.7.13 Phase 5 단계 2 키 꼴 동기화**(P5-CQ(Queen 배정), 2026-12-12 — Queen D-099: §3.2 모듈 키 꼴 `<module_id>.stage.<local_id>.goal.<name>`(목표 칩 `label_key` — §7.5 · UI_UX_SPEC §1.3 · text_limits `goal_label`) 행 — 문구만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE5_NOTES_CQ.md`) · v0.7.14 Core PATCH 0.2.1(Queen D-101 — 7.6절 프리셋 변수 선언 규칙 한 줄, 구현 P5-F1) · **v0.7.15 Phase 6 착수 계약**(P6-S(Queen 배정), 2026-12-13 — Queen D-111·D-112: §11 Core 꾸미기·업적 카탈로그 꼴 · §11.3 조건 `hub_collectibles_total` · §8.2.2 `hub.collectibles`(U-DM-18 해소) · §12.3 저장 새 선택 필드 셋 — 선택 필드만, 모든 `schema_version` 불변 M-1, 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038), `docs/_shared/ORIGINAL_SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/coding-system/CODING_ENGINE.md`, `docs/module-system/MODULE_SYSTEM.md`, `docs/game-design/GAME_DESIGN.md`, `docs/game-design/UI_UX_SPEC.md`, ADR-0005(AST·VM), ADR-0006(콘텐츠 모듈), ADR-0007(저장), ADR-0008(다국어) |
 | 관련 요구(원문 절) | §4.1 B(ProgramModel·AST 예시), §4.1 C(World Module System 10요소), §5.1, §5.2(블록 속성 10종), §5.3, §6, §7(Manifest 11필드·검증 7항목·보안), §8(진행·보상·평가 기준), §11.1(저장 7항목), §11.2(다국어) |
 | 관련 REQ ID (PRD §0.2) | **담당 Must REQ 전부와 다루는 절 = 부록 A REQ 추적표**. 요약 — 블록: REQ-BLOCK-027~036(속성 10종)·037~041·901~902 / 프로그램: REQ-EXEC-001·002·902·903 / 좌표: REQ-ARCH-902 / 모듈: REQ-MOD-003~012(구성요소)·025~035(manifest 필드)·036~046(검증·보안)·901~906 / 진행: REQ-PROG-002~016·901~903 / 저장: REQ-SAVE-001~011·901·902 / 다국어: REQ-L10N-003·006·901·902 |
@@ -156,7 +156,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `source` | string | Y | — | `procedural:<생성기 키>`(D-014) 또는 `res://` 경로(Core 자산). **`visual` 종류에서 메시 생성기가 없는 모습**(v0.7.5 — Queen D-065 Q14 (b), P3-G N-G07·CR-G1)은 그 모습을 만드는 **Core 스크립트의 `res://` 경로**를 적는다: 리그로 그리는 `core.visual.npc` = `res://presentation/puzzle/entity_view.gd`(`EntityView.SCRIPT_PATH` — 리그 `core.rig.npc_basic`), 그리지 않는 `core.visual.tile_void` = `res://presentation/puzzle/board_view.gd`. 그 밖 `visual`의 `procedural:` 키 = 그 종류의 대표 메시 생성기(`EntityView.primary_generator`·`BoardView` 타일 조각 — 시험이 표와 코드를 대조) |
 | `module_scene_dependency` | bool | N | false | true면 **모듈 씬이 `ext_resource`로 직접 참조해도 되는** Core 공개 리소스(`source`가 `res://`일 때만). 모듈 씬의 그 밖 Core 경로 의존은 오류(`SECURITY_SCENE_EXTERNAL_DEPENDENCY`, MODULE_SYSTEM §2.1). Godot 씬은 의존을 `res://` 절대 경로로 쓰므로 이 표가 허용 목록이다(REQ-MOD-002, MODULE_SYSTEM DMP-4) |
 
-초기 키 목록(값)은 GAME_DESIGN(NPC 리그 5종·`core.rig.tangly`·NPC 액세서리·꾸미기 메시·`core.visual.timed_platform` 등, DM-GD-11)과 UI_UX_SPEC이 채운다. **v0.7.11(Queen D-094)**: Core 0.2.0(P5)이 더하는 키 38개의 이름·모양 번호·크기 인수·예산 범주 = GAME_DESIGN §9.8 — 키는 그 생성기와 **같은 커밋**에 `asset_keys.json`에 넣는다(키가 있으면 생성기도 있다). 자산 키 첫 두 마디(`core.mesh`·`core.rig`·`core.visual`·`core.mat`·`core.fx`·`core.sfx`·`core.music`·`core.tex`)는 **번역 키가 아니다** — §3.2에서 예약 제외한다.
+초기 키 목록(값)은 GAME_DESIGN(NPC 리그 5종·`core.rig.tangly`·NPC 액세서리·꾸미기 메시·`core.visual.timed_platform` 등, DM-GD-11)과 UI_UX_SPEC이 채운다. **v0.7.11(Queen D-094)**: Core 0.2.0(P5)이 더하는 키 38개의 이름·모양 번호·크기 인수·예산 범주 = GAME_DESIGN §9.8 — 키는 그 생성기와 **같은 커밋**에 `asset_keys.json`에 넣는다(키가 있으면 생성기도 있다). 자산 키 첫 두 마디(`core.mesh`·`core.rig`·`core.visual`·`core.mat`·`core.fx`·`core.sfx`·`core.music`·`core.tex`)는 **번역 키가 아니다** — §3.2에서 예약 제외한다. **v0.7.15(P6 단계 0 — Queen D-111)**: Core 0.3.0(P6)이 더하는 키(꾸미기·바람방울 메시 · 효과 · 효과음 31 · 음악 6)의 이름·종류·예산 범주 = GAME_DESIGN §9.9 — 같은 규칙(키 = 생성기·파일과 **같은 커밋**). 음악 키 `core.music.*`는 모듈 `theme.music`이 Core 자산 키로 부른다(모듈 폴더에 음악 파일을 두지 않아도 된다).
 
 ---
 
@@ -237,6 +237,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `core.module.*` | 모듈 상태 안내("쉬는 중" 카드 등, MODULE_SYSTEM §4.4) | |
 | `core.func.preset_<a~h>` / `core.var.<preset>` | 함수·변수 프리셋 이름(CODING_ENGINE §3, GAME_DESIGN §8.5) | `core.func.preset_a` |
 | `core.learn.*`, `core.settings.*`, `core.dialog.*`, `core.ach.*`, `core.cos.*`, `core.lore.*` | 학습 가이드·설정·공용 대화·업적·꾸미기·세계관 낱말 | `core.dialog.npc_thanks` |
+| `core.cos.<name>.name` · `core.ach.<name>.name` / `.desc` | (v0.7.15 — P6 단계 0) Core 꾸미기 이름(§11.2 `name_key`)·Core 업적 이름·설명(§11.3 `name_key`·`description_key`). `<name>` = id의 `cos_`·`ach_` 뒤 부분(모듈 꼴 `<module_id>.cos.<name>.name`과 같은 규칙). 글자 수 범주 = 꾸미기 이름 8/18 · 업적 이름 12/28 · 업적 설명 30/64 문장 규칙(UI_UX_SPEC §1.3) | `core.cos.hat_straw.name`, `core.ach.bells_all.desc` |
 | `core.npc.<name>.name` / `.<이름>` | 특정 월드에 속하지 않는 Core 등장인물(세계관 공용 — 예: 아기 구름 탱글이, GAME_DESIGN §2) 이름·대사. 월드 NPC는 `<module_id>.npc.*` (R1-007) | `core.npc.tangly.name` |
 | `core.tutorial.*` | Core 공용 코치 마크(어느 월드에도 속하지 않는 조작 안내 — UI_UX_SPEC §5.12). 스테이지 튜토리얼은 `<module_id>.tutorial.*` | `core.tutorial.drag_block` |
 | (예약 제외) `core.mesh.*`, `core.rig.*`, `core.visual.*`, `core.mat.*`, `core.fx.*`, `core.sfx.*`, `core.music.*`, `core.tex.*` | **번역 키가 아니라 자산 키**(§1.6) — Core 카탈로그에 이 접두의 키가 있으면 Core 부팅 검사 오류(개발 버그). 모듈은 원래 `core.*`를 정의할 수 없다(`LOC_FOREIGN_KEY`) | `core.sfx.wind_bell` |
@@ -1212,15 +1213,30 @@ v1은 **모듈 하나 = 월드 하나**(BRIEF 용어집)이므로 `world_id` = `
 | `intro_cutscene` | string\|null | N | 월드 첫 진입 컷신 `script_id`(`hook=cutscene`) | §9.5 S-7 |
 | `state_props` | Array[StateProp] | N | 진행에 따라 보였다 숨는 허브 소품 — 미션 완료 → "끊긴 다리가 이어짐" 같은 허브 변화를 **스크립트 없이 데이터로**(D-030, GAME_DESIGN DM-GD-05). 기본 `[]` | 아래 |
 | `props` | Array[HubProp] | N | (v0.7.7 — Queen D-074 Q-P4-3) Core가 마커 자리에 붙이는 **절차 아트·충돌** — 모듈 씬은 스크립트·`groups=`를 쓸 수 없고(D-030) Core 코드는 모듈 이름을 쓸 수 없어서(R-8) 허브 소품을 데이터로 적는다. 기본 `[]`. 선택 필드라 `schema_version` 불변(M-1) | 아래 |
+| `collectibles` | Array[HubCollectible] | N | (v0.7.15 — P6 단계 0, U-DM-18 해소 · Queen D-111 Q-PB-6) 허브에서 줍는 바람방울(GAME_DESIGN §4.1.5·§7.9). 기본 `[]`(없음 — 그 월드에는 바람방울이 없다). 선택 필드라 `schema_version` 불변(M-1) | 아래 |
 | (NPC 위치) | — | — | 각 NPC의 `hub_anchor` | 노드 존재 |
 
 **StateProp**: `node`(string — 허브 씬 안 노드 이름, 마커 이름 규칙과 같음, 씬에 존재), `visible_when`(UnlockSpec, §8.4 — 충족이면 보임, 아니면 숨김), **`hidden_when`**(v0.7.11 — P5 선택 필드, UnlockSpec\|null: 충족이면 **숨김** — 어지러운 선반이 정리되거나 안개가 걷히는 "사라지는" 허브 변화. Queen D-095 Q-P5-6: 부정 조건이 없는 UnlockSpec을 고치지 않고 따로 둔다). **보임 = (`visible_when`이 없거나 충족) ∧ (`hidden_when`이 없거나 미충족)**. 둘 중 하나는 있어야 한다 — 둘 다 없으면 `WORLD_MISSING_FIELD`(`$.hub.state_props[i].visible_when` — v0.7.10까지의 "`visible_when` 필수"와 같은 코드·자리), `hidden_when`이 있으면 `visible_when`은 생략할 수 있다. 조건 꼴 검사·대상 참조 검사는 `visible_when`과 같다(MODULE_SYSTEM §3.4 — 새 코드 없음: 꼴 = WORLD 공통 코드, 이 모듈 대상 = `REF_UNKNOWN_ID`, 다른 모듈 대상 = `REF_UNLOCK_TARGET_MISSING`). 선택 필드라 `schema_version` 불변(M-1). WorldHubController가 허브 진입·복귀 때 평가해 `visible`만 바꾼다(충돌·물리 노드는 함께 켜고 끈다). 진행 변화 연출(파티클·소리)은 `hub_presentation` 훅이 맡을 수 있다.
 
 **HubProp**(v0.7.7 — Q-P4-3): `marker`(string — 허브 씬 안 마커(`Marker3D`) 이름, 마커 이름 규칙, 씬에 존재), `asset`(Core 자산 키 — `core.mesh.*`·`core.visual.*` 등 §1.6 asset_keys에 있는 절차 메시 키, 그리고 늘 도는 효과 `core.fx.*`(충돌 없음 — v0.7.9)), `variant`(string\|null — 그 자산의 변형·크기 인수. 꼴 = `null` \| `"<모양>"` \| `"<모양>/<크기>"`(모양 = 0~999 정수, 크기 = 양수 m — 길이·높이·반지름), 크기를 받는 키와 뜻·범위는 Core 생성기 표가 정한다 — v0.7.9, Queen D-077 CR-W2), `collide`(bool, 기본 false — Core가 충돌 모양을 함께 붙인다). Core 배치기(presentation)가 마커마다 절차 메시·MultiMesh·충돌·품질 그룹을 붙인다. 섬 바닥처럼 유일한 지형도 우선 Core 자산 키(크기 인수 = `variant`)로, 안 되면 개발 도구로 구운 `.tres` 메시를 모듈 `assets/`에 둔다(Queen D-074 Q-P4-3). 원소 규칙 검사는 모듈 검증(G5·G7 — P4)이다.
 
+**HubCollectible**(v0.7.15 — P6 단계 0, U-DM-18 해소 · Queen D-111 Q-PB-6·Q-PB-19):
+
+| 필드 | 타입 | 필수 | 기본값 | 설명 · 검증 |
+|---|---|---|---|---|
+| `collectible_id` | NsId | Y | — | 이 모듈의 id(`<module_id>.<local_id>` — 접두가 자기 `module_id`가 아니면 `ID_FOREIGN_NAMESPACE`). 모듈 안 NsId 유일(종류 무관 — `ID_DUPLICATE`). 저장 `progress.worlds[id].hub_collectibles`에 이 값이 들어간다 |
+| `marker` | string | Y | — | **허브 씬(`entry_scene`) 루트에서 본 노드 경로**. 마디 = 마커 이름 규칙 `^[A-Z][A-Za-z0-9]*$`, 마디 사이 `/`, 1~4마디. 앞 `/`·`..`·`.`·`%` 금지. 예: 루트 바로 아래 `Bell01` · 묶음 노드 아래 `WindBellSpots/B1` — 둘 다 같은 규칙의 경로다. 노드는 `Node3D` 계열(줍는 자리 = 그 노드의 전역 위치). 한 월드 안에서 같은 `marker`를 두 원소가 쓰면 `ID_DUPLICATE` |
+| `coins` | int | Y | — | 처음 주울 때 지갑에 더하는 코인(0~100). GAME_DESIGN §7.4 값 = 5 |
+| `visible_when` | UnlockSpec\|null | N | null | 충족일 때만 보이고 주울 수 있다(예: 안개가 걷힌 구역 · 다리가 이어져야 가는 섬). null = 늘 보임. 꼴·대상 검사는 StateProp `visible_when`과 같다(이 모듈 대상 = `REF_UNKNOWN_ID`, 다른 모듈 대상 = `REF_UNLOCK_TARGET_MISSING`) |
+
+- **개수**: 배열 0~16개(넘으면 `WORLD_BAD_VALUE`). 월드마다 8개는 콘텐츠 규칙(GAME_DESIGN §7.9)이지 검증 규칙이 아니다.
+- **보상**: 한 개를 처음 주우면 `coins`. 그 월드 `collectibles`를 **모두** 주우면(개수는 그 월드 배열 길이) Core 값 `rewards.json` `hub_collectibles_complete.coins`(GAME_DESIGN §7.4 값 30)를 **월드마다 한 번** 더한다. 꾸미기는 주지 않는다(Q-PB-19). 바람방울 전체 수는 업적 조건 `hub_collectibles_total`(§11.3)이 센다 — `core.ach_bells_all` = 32.
+- **처리 길**: 줍기·저장·통계·업적 평가 = `ProgressionService.pick_collectible`(ARCHITECTURE §5.14.10 PS-5·PS-6) — 화면·허브 컨트롤러는 저장을 직접 고치지 않는다. 읽기 전용 저장(§12.5 M-5)이면 줍지 않는다(바람방울이 그 자리에 남는다).
+- **옛 Core와의 관계**: Core 0.2.x는 이 필드를 모른다 → `WORLD_UNKNOWN_FIELD` 경고 후 무시(R-5 — 바람방울이 조용히 안 보인다). 그래서 이 필드를 쓰는 모듈은 `minimum_core_version` = **0.3.0**(MODULE_SYSTEM §10.3 "Phase 6" 줄).
+
 **고정 마커 이름**(v0.7.7 — Q-P4-3, 필드 없음): 낙하 복귀 지점 = 마커 `RecoveryPoints` 아래의 `Marker3D`들(없으면 생성 지점 `player_spawn`), 섬 밖 높이 = 마커 `FallLimit`의 높이(없으면 생성 지점보다 4 m 아래 — ARCHITECTURE §5.15 낙하 복귀). **바람길 정거장**(v0.7.10 — Queen D-084 CR-H5 · P4-H N-H09, 필드 없음): 다음 섬으로 가는 정거장 = 고정 마커 `WindRoadGate`(없으면 정거장 없음 — 컷신 카메라·허브 연출이 가리킬 자리). **NPC 자리**: 모듈 허브의 NPC는 world.json `npcs[].hub_anchor`가 **우선**한다 — 마커에 단 메타(시험 허브의 `NpcAnchors/*` 리그·겉모습 메타, ARCHITECTURE §7.2)는 world.json NPC가 없는 시험 허브의 대체로만 쓴다.
 
-마커 노드는 씬 어디에 있어도 되며 이름이 씬 안에서 유일해야 한다. 이름 규칙: `^[A-Z][A-Za-z0-9]*$`.
+마커 노드는 씬 어디에 있어도 되며 이름이 씬 안에서 유일해야 한다. 이름 규칙: `^[A-Z][A-Za-z0-9]*$`. 예외(v0.7.15): `hub.collectibles[].marker`는 이름이 아니라 **루트에서 본 경로**다(위 HubCollectible — 마디마다 같은 이름 규칙, 경로가 다르면 같은 이름 `B1`이 두 묶음에 있어도 된다).
 
 ### 8.3 NpcDefinition · MissionDefinition
 
@@ -1607,10 +1623,35 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 
 | 파일 | 내용 |
 |---|---|
-| `core/data/progression/rewards.json` | Core 기본 보상(`first_clear`·`per_new_star`·`replay`·`mission_complete`·`world_complete` 기본값, 도전 스테이지용 `first_clear_challenge`·`per_new_star_challenge`) + `persistence_bonus: { "xp": int }`(끈기 보너스, GAME_DESIGN 값 5) + `stage_coin_value: int`(스테이지 `coin` 엔티티 1개의 지갑 코인, GAME_DESIGN 값 1) |
+| `core/data/progression/rewards.json` | Core 기본 보상(`first_clear`·`per_new_star`·`replay`·`mission_complete`·`world_complete` 기본값, 도전 스테이지용 `first_clear_challenge`·`per_new_star_challenge`) + `persistence_bonus: { "xp": int }`(끈기 보너스, GAME_DESIGN 값 5) + `stage_coin_value: int`(스테이지 `coin` 엔티티 1개의 지갑 코인, GAME_DESIGN 값 1) + (v0.7.15 — P6 단계 0, 선택) `hub_collectibles_complete: { "coins": int }`(한 월드의 바람방울을 모두 주웠을 때 월드마다 1회 — GAME_DESIGN §7.4 값 30, §8.2.2 HubCollectible. 없으면 0) |
 | `core/data/progression/xp_levels.json` | `levels: [{ "level": 1, "xp_required": 0 }, { "level": 2, "xp_required": 16, "reward": { "coins": 10, "items": [] }, "title_key": "core.ui.rank.<name>.title" }, …]`(값은 GAME_DESIGN §7.3 정본 `8·L·(L−1)` — 예시도 같은 값) — `xp_required` 엄격 증가. `reward`(Reward\|null, 선택 — 그 레벨에 처음 닿을 때 1회), `title_key`(LocKey\|null, 선택 — 칭호, GAME_DESIGN DM-GD-07. 키 꼴 `core.ui.rank.<name>.title` — v0.7.8, Queen D-076: 칭호는 버튼 길이 범주가 아니라 제목 범주로 잰다) |
-| `core/data/progression/cosmetics.json` | Core 꾸미기 카탈로그(§11.2) |
-| `core/data/progression/achievements.json` | Core 업적(§11.3) |
+| `core/data/progression/cosmetics.json` | Core 꾸미기 카탈로그(§11.2) — 꼴 아래 |
+| `core/data/progression/achievements.json` | Core 업적(§11.3) — 꼴 아래 |
+
+**Core 카탈로그 꼴**(v0.7.15 — P6 단계 0, Queen D-110·D-111 Q-PB-19 · 계획 단계 0 목록 1):
+
+```json
+{ "format": "boko.progression", "schema_version": 1,
+  "cosmetics": [
+    { "cosmetic_id": "core.cos_hat_straw", "slot": "hat", "name_key": "core.cos.hat_straw.name",
+      "icon": "res://assets/ui/icons/cosmetics/hat_straw.svg",
+      "visual": { "kind": "procedural", "key": "core.mesh.hat_straw", "color": null, "socket": null },
+      "price_coins": 80, "unlock": null, "source": "shop" } ] }
+```
+
+```json
+{ "format": "boko.progression", "schema_version": 1,
+  "achievements": [
+    { "achievement_id": "core.ach_bells_all", "name_key": "core.ach.bells_all.name", "description_key": "core.ach.bells_all.desc",
+      "icon": "res://assets/ui/icons/achievements/bells_all.svg", "hidden": false,
+      "condition": { "type": "hub_collectibles_total", "count": 32 }, "reward": { "coins": 50, "xp": 0, "items": [] } } ] }
+```
+
+- 원소 꼴 = §11.2·§11.3 정의 그대로(모듈 `world.json`의 `cosmetics[]`·`achievements[]`와 같은 읽기 — `CosmeticDefinition.from_dict`·`AchievementDefinition.from_dict`). 최상위 키는 `cosmetics` 또는 `achievements` 하나뿐(모르는 키 = Core 부팅 검사 오류 — 개발 버그).
+- id = `core.cos_<name>` · `core.ach_<name>`(Core 네임스페이스만 — 모듈 id를 넣지 않는다, R-8). 문장 키 = §3.2 `core.cos.<name>.name` · `core.ach.<name>.name`/`.desc`. `icon` = `res://assets/ui/icons/cosmetics/<name>.svg` · `res://assets/ui/icons/achievements/<name>.svg`(Core 데이터라 `res://` 허용 — §1.6, 자체 제작 SVG). 꾸미기 `visual.key` = Core 자산 키(`core.mesh.*` — GAME_DESIGN §9.9). **몸 색**(`slot: body_color`)은 메시가 없다 → `visual.key = "core.rig.boko"` + `color`(그 색). 금빛 보코의 금속성(GAME_DESIGN §7.6)은 표현 규칙 — 새 필드 없음.
+- **개수**(GAME_DESIGN §7.6·§7.7 — Q-PB-19): `cosmetics.json` = **Core 19**(기본 2 · 상점 11 · Core 보상 6). 모듈 4개(월드 완료 모자 — 각 모듈 `world.json`)와 합쳐 **23**. `achievements.json` = **Core 21**(§7.7 Core 20 + `core.ach_bells_all`). 모듈 4개(월드 완주)와 합쳐 **25**.
+- **콘텐츠에 따라 정하는 값**: `core.ach_gems_all` `count` = 출시 콘텐츠의 `gem` 엔티티 총수 = **44**(W1 7 · W2 0 · W3 16 · W4 21 — 2026-12-13 실측). `core.ach_three_stars_all` `count` = 출시 스테이지 수 44. 스테이지가 바뀌면(예: W4 s12 다시 만들기) 다시 센다 — 내용 시험이 카탈로그 값과 콘텐츠를 맞춰 본다(TEST_PLAN RW-T19).
+- 업적을 새로 정의해도 저장 꼴은 그대로다. 이미 조건을 채운 옛 저장은 다음 평가 시점(§11.1 규칙 11 — 불러온 직후 포함)에 그 업적을 한 번 받는다.
 
 ### 11.1 보상 계산 규칙 (RewardCalculator, 도메인 — 결정적·순수 함수)
 
@@ -1626,6 +1667,8 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 8. **스테이지 코인**(U-CE-07·DM-GD-02): 성공한 실행의 `StageResult.coins_collected` 중 저장 `StageProgress.coins_collected`에 **없는 엔티티만** `stage_coin_value`씩 지급하고 그 id를 기록에 더한다(엔티티당 평생 1회 — 반복 파밍 방지). 실패한 실행의 코인은 보여 주기만 한다.
 9. **끈기 보너스**(DM-GD-04): 첫 성공(규칙 2)일 때, 이전 기록이 `attempts ≥ 1 ∧ completed = false`(= 첫 성공 전에 실패가 1회 이상 — Stop은 `attempts`에 안 들어감)이면 `persistence_bonus.xp`를 더한다. 스테이지당 한 번뿐.
 10. **레벨 업**: XP를 더한 뒤 새로 닿은 레벨마다 `xp_levels.levels[].reward`를 1회 지급(DM-GD-07). v0.7.10(P4-A N-A05 기록): 레벨 보상은 **코인·꾸미기만** 쓴다(`xp_breakdown`에 레벨 칸이 없다 — 지금 표의 레벨 보상 xp는 모두 0). 새 칭호 = 새로 닿은 레벨 중 가장 높은 칭호. Core 꾸미기(Lv 5·10·15·20)도 정의가 없어도 지급 기록(Queen D-076 Q-S7).
+11. **업적 판정 — 한 함수 · 한 기록**(v0.7.15 — P6 단계 0): 조건 판정 함수는 `RewardCalculator.achievement_met` **하나**다(규칙 6과 같은 함수). 판정하는 때 = ① 스테이지 성공 평가(규칙 6 — `RewardGrant.achievements`, 보상 화면에 함께) ② 그 밖은 `ProgressionService.evaluate_achievements(trigger)` 한 곳(ARCHITECTURE §5.14.10 PS-5): 실행 시작(`runs_total`·`step_mode_runs_total`이 오른 뒤) · 바람방울 줍기 · 저장을 불러온 직후(새로 정의된 업적을 옛 저장에 한 번). **이중 지급 없음**: 저장 `achievements`에 이미 있는 id는 판정하지 않는다 — 기록이 열쇠다. 업적 보상(`reward`)은 기록과 같은 쓰기에서 한 번 더한다. 판정 대상 = Core 카탈로그(`achievements.json`) + 등록된 모듈 업적.
+12. **바람방울**(v0.7.15 — 스테이지 밖, §8.2.2 HubCollectible): 처음 줍는 한 개마다 그 원소의 `coins`, 그 월드 배열을 모두 주우면 `hub_collectibles_complete.coins`(월드마다 1회). XP 없음. 결과는 `RewardGrant`가 아니라 `pick_collectible`의 값(ARCHITECTURE §5.14.10)이다 — 보상 화면을 거치지 않고 허브 토스트로 보인다.
 
 **RewardGrant**
 
@@ -1682,6 +1725,7 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 | `step_mode_runs_total` | `count` | 한 단계 실행을 쓴 실행 수(디버깅 습관 칭찬) |
 | `runs_total` | `count` | 실행 버튼 누른 횟수 |
 | `retry_success_total` | `count` | 실패 후 고쳐서 성공한 횟수(원문 §2.3 "직접 수정하고 다시 실행") |
+| `hub_collectibles_total` | `count` | (v0.7.15 — P6 단계 0, U-DM-18 해소) `stats.hub_collectibles_total` — 모든 월드에서 처음 주운 바람방울 수(§8.2.2). 조건 종류 12 → **13** |
 
 ---
 
@@ -1799,14 +1843,25 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | `wallet.coins` | int | Y | 0 | | ≥ 0, ≤ 9,999,999 |
 | `xp_total` | int | Y | 0 | | ≥ 0 |
 | `inventory.cosmetics_owned` | Array[NsId] | Y | `[]` | | 중복 없음 |
-| `progress.worlds` | object(world_id→WorldProgress) | Y | `{}` | `unlocked`, `completed`, `completed_at`, `first_entered_at`, (선택) `module_version_seen`(SemVer\|null — 마지막으로 진행을 쓴 모듈 버전. 향후 스테이지 재배치 같은 콘텐츠 마이그레이션 대비, MODULE_SYSTEM DMP-11) | |
+| `progress.worlds` | object(world_id→WorldProgress) | Y | `{}` | `unlocked`, `completed`, `completed_at`, `first_entered_at`, (선택) `module_version_seen`(SemVer\|null — 마지막으로 진행을 쓴 모듈 버전. 향후 스테이지 재배치 같은 콘텐츠 마이그레이션 대비, MODULE_SYSTEM DMP-11), (선택, v0.7.15 — P6) `hub_collectibles`(Array[collectible_id] — 그 월드에서 처음 주운 바람방울, §8.2.2. 없으면 `[]`) | id 목록 중복 없음 |
 | `progress.stages` | object(stage_id→StageProgress) | Y | `{}` | `completed`, `best_stars`(0~3), `best_blocks`, `best_commands`(int\|null), `attempts`(Stop 제외 — §10.9), `first_cleared_at`, `gems_collected`(Array[엔티티 id]), `hints_used_max_level`, (선택) `coins_collected`(Array[엔티티 id] — 지갑에 적립한 스테이지 코인, §11.1 규칙 8), (선택) `process_stamps`(Array[Enum{`fixed_after_failure`,`used_step`,`used_hint`}] — 탐험 일지 도장, 중복 없음, 성공한 실행의 `StageResult`(`fixed_after_failure`·`step_mode_used`·`hints_used_max_level > 0`)에서 더한다 — GAME_DESIGN DM-GD-13) | id 목록 중복 없음 |
 | `progress.missions` | object(mission_id→MissionProgress) | Y | `{}` | `state`(§8.3 상태), `accepted_at`, `completed_at`, `current_stage_id`, `intro_seen` | |
 | `progress.last_location` | `{world_id, anchor, stage_id?}`\|null | N | null | 탐험 모드 재개 위치(좌표 대신 마커 이름 — 허브 씬이 바뀌어도 안전). (선택, v0.4) `stage_id`(NsId\|null) = 퍼즐 중에 끝냈으면 그 스테이지 — 「이어하기」가 그 퍼즐(초안)로 간다(ARCHITECTURE §5.14.2 T3·GM-5, UI_UX_SPEC §2.4). 허브로 돌아오면 null. 선택 필드라 `schema_version` 불변(M-1) | `stage_id`는 등록되지 않았거나 열 수 없으면 무시(허브로) |
 | `drafts` | object(stage_id→Draft) | Y | `{}` | 스테이지당 최신 초안 1개: `saved_at`, `program`(§5) | 초안 하나 ≤ 노드 300, 합계 ≤ 200개(오래된 것부터 버림) |
 | `achievements` | object(achievement_id→`{unlocked_at}`) | Y | `{}` | | |
-| `stats` | object | Y | `{}` | 업적 계산용 누적 통계(§11.3 표의 키). `runs_total`은 실행 시작마다(ExecutionController `run_started` 신호 — Stop한 실행도 셈) | 값은 int ≥ 0(목록 제외) |
+| `stats` | object | Y | `{}` | 업적 계산용 누적 통계(§11.3 표의 키). `runs_total`은 실행 시작마다(ExecutionController `run_started` 신호 — Stop한 실행도 셈). (v0.7.15 — P6) `hub_collectibles_total`(int — 처음 주운 바람방울마다 +1, 다시 주워도 그대로) · `play_time_sec`(int — 아래 "P6 새 선택 필드") | 값은 int ≥ 0(목록 제외) |
 | `ui_state` | object | N | `{}` | 프로필(슬롯)마다 다른 화면 상태: `seen_blocks`(Array[block_id] — 새 블록 카드를 1번만, UI_UX_SPEC §5.9), `seen_tips`(Array[string] — 코치 마크 1번만), `tutorial_done`(bool). 설정이 아니라 저장에 두는 이유: 프로필마다 달라야 한다(UI_UX_SPEC DM-UX-04). **v0.7.10 기록**: `seen_tips` 값 꼴(P4-R N-R08) = 스테이지 튜토리얼 `"tutorial:<stage_id>"`(끝내거나 건너뛸 때) · 한 단계 첫 말풍선 `"step_mode"`. 쓰는 길 = `ProgressionService.mark_seen`(kind `block`·`tip`). **안내를 띄울지는 이 본 기록만으로 정한다**(새 블록 카드 = `seen_blocks` · 튜토리얼 코치·첫 한 단계 말풍선 = `seen_tips`) — 섬 첫 진입 기록(`progress.worlds.<id>.first_entered_at`)과 무관(Queen D-086 RB-03 — P4의 Q-R1 "첫 진입 기록이 있을 때만"을 되돌림, UI_UX_SPEC §5.9) | 목록 중복 없음, 각 ≤ 256개 |
+
+**P6 새 선택 필드 — 쓰는 규칙**(v0.7.15 — P6 단계 0, 계획 단계 0 목록 4 · U-DM-18 해소). **`boko.save`는 v1 그대로다 — 이전(마이그레이션) 함수 없음**(M-1: 선택 필드 추가는 `schema_version`을 올리지 않는다). 없는 필드는 기본값으로 읽는다.
+
+| 필드 | 쓰는 곳(유일) | 언제 | 저장 쓰기 |
+|---|---|---|---|
+| `progress.worlds[id].hub_collectibles` | `ProgressionService.pick_collectible` | 처음 줍는 바람방울 id를 더한다(이미 있으면 아무것도 안 함) | `save_now(&"collectible_picked")` 한 번(코인·통계·업적과 같은 쓰기) |
+| `stats.hub_collectibles_total` | 같은 함수 | 위와 같은 때 +1 | 같은 쓰기 |
+| `stats.play_time_sec` | `ProgressionService.add_play_time` | 메인 메뉴 밖에서 창이 앞에 있고 일시정지가 아닐 때 흐른 초를 셸(App)이 60초마다·종료 때 더한다. 줄지 않는다 | `mark_dirty(&"play_time")` — 따로 쓰지 않고 다음 저장에 함께 |
+
+- **읽기 전용 저장**(§12.5 M-5 · 충돌): 위 셋을 바꾸지 않는다 — 줍기·사기·입기가 결과 코드 `save_read_only`로 끝나고 화면은 그대로 둔다(ARCHITECTURE §5.14.10 PS-6).
+- **옛 빌드 보존(R-5)**: Core 0.2.x의 SaveData는 월드 기록 안 모르는 키와 `stats`의 모든 정수·목록 값을 그대로 다시 쓴다 → 0.2.x가 0.3.0 저장을 열고 저장해도 세 필드가 남는다. 견본 = `tests/fixtures/saves/v1/p6_optional_fields.json`(P6-T — 왕복 바이트 보존 시험, M-6).
 
 **불러올 때의 관대한 읽기(v0.7.2 — Phase 1 SaveData 구현 세부)**: 위 표의 검증 열 그대로이고, 레코드 안에서 빠진 필드는 기본값으로 채운다. `best_blocks`·`best_commands`·`first_cleared_at`·`completed_at` 같은 기록·시각 필드는 int\|null. 모르는 장착 칸은 보존한다(앞으로의 호환). 레코드 키(world_id·NsId)의 형식은 보지 않는다(아래 보존 규칙이 우선). 노드 300을 넘는 초안은 그 초안만 버리고 경고(`draft_too_large`), 초안이 200개를 넘으면 오래된 것부터 버리고 경고(`draft_trimmed`) — 파일 전체를 손상으로 보지 않는다.
 
@@ -1945,7 +2000,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | §6 Mechanic | `MechanicDefinition`, `MechanicRegistry`, `CycleSpec` | `core/domain/board/mechanic_definition.gd`, `mechanic_registry.gd` |
 | §6.3 TP-8 | `TimedPlatformRule`(정적 순수 함수 `is_solid(params, tick)`·`state_at(params, tick)`·`cycle_lcm(stage)`) | `core/domain/board/rules/timed_platform_rule.gd` |
 | §7 Stage | `StageDefinition`, `BoardLayout`, `EntityPlacement`, `GoalDefinition`, `PaletteSpec`, `ExecutionLimits`, `HintDefinition`(§7.8 — `StageSession.request_hint()`의 값, ARCHITECTURE §5.14.5) | `core/domain/stage/*.gd` (`ExecutionLimits`는 `core/domain/coding/`) |
-| §8 World | `WorldDefinition`, `NpcDefinition`, `MissionDefinition`, `LearningObjective` | `core/domain/module/*.gd` |
+| §8 World | `WorldDefinition`, `NpcDefinition`, `MissionDefinition`, `LearningObjective` (+ v0.7.15 P6 `HubCollectible` — §8.2.2, 구현 P6-PR) | `core/domain/module/*.gd` |
 | §8.4 잠금 해제 (v0.7.7 위치 정정 — Queen D-074 단계 0) | `UnlockSpec`, `UnlockCondition` + 평가 `UnlockEvaluator`·`UnlockContext`·`UnlockStatus`(MODULE_SYSTEM §5.5) | `core/domain/progression/*.gd` — 모듈 문서 클래스(`WorldDefinition.unlock`·`StageDefinition.unlock`·`MissionDefinition.unlock`·StateProp `visible_when`)는 원본 Dictionary를 보관하고 읽는 쪽이 `UnlockSpec.from_dict`로 바꾼다 |
 | §9 Manifest | `ModuleManifest`, `ModuleDependency`, `ModuleScriptDecl`, `SemVer` | `core/domain/module/`, `core/domain/common/semver.gd` |
 | §7.5 목표 상태 | `GoalStatus`(`goal_index`·`type`·`satisfied`·`current`·`required` + **선택 필드 `message_args`**(v0.7.6 — Queen D-066, P3-I N-B14·변경 요청 ②: 못 이뤘을 때 `goals_not_met` 문장 인수 — `reach` → `n`, `collect_all`·`collect_count` → `item`, `deliver` → `item`·`npc`, 값 `item`·`npc` = 메커닉 id. **메모리 전용** — `to_dict`(RunReport·StageResult `goal_status` 원소, §10.8) 꼴 불변, `StageEvaluator.goals_not_met_failure`가 합친다) — `ProgramWorldPort.evaluate_goals()`의 원소, 화면 목표 칩 = 표현 기준 질의 `ExecutionDebugger.get_goal_status()` — v0.7.5 C6-1, CODING_ENGINE §9.6) | `core/domain/stage/goal_status.gd` |
@@ -1987,7 +2042,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | U-DM-15 | Script Hook 종류 목록(v1: `hub_presentation`·`cutscene`·`npc_dialogue`)의 추가·축소 | 3종(MODULE_SYSTEM U-MS-02) | B2·B3·사용자(Q-05) |
 | U-DM-16 | ~~모듈 번역 도메인~~ → **해소**: 메인 도메인 + 출처별 `Translation`(§3.1) — MODULE_SYSTEM §7.3, D-034 | — | B2(완료) |
 | U-DM-17 | ~~구름 발판 감지 시점~~ → **해소(Queen, BRIEF D-031 갱신)**: `sense_blocked`는 다음 이동이 판정될 틱(`tick + 1`) 기준 — 감지 결과와 다음 이동 결과가 늘 일치. `sense_item`·`sense_goal`은 현재 상태 기준(§6.3 TP-5, §10.2) | — | Queen(완료) |
-| U-DM-18 | 허브 수집품(바람방울) 스키마 — GAME_DESIGN DM-GD-03 **보류** | 사용자가 Q-GD-09를 승인하면 `HubSpec.collectibles[{collectible_id, marker, coins}]`, `WorldProgress.hub_collectibles`, 업적 조건 `hub_collectibles_total`, `stats.hub_collectibles_total`을 제안 그대로 추가(선택 필드 — 버전 불변) | 사용자(Q-GD-09)·Queen |
+| U-DM-18 | ~~허브 수집품(바람방울) 스키마~~ → **해소(v0.7.15 — 사용자 D-110·Queen D-111 Q-PB-6·Q-PB-19, P6 단계 0)**: 제안 그대로 `HubSpec.collectibles[{collectible_id, marker, coins}]` + 선택 `visible_when`(§8.2.2 — `marker` = 허브 씬 루트에서 본 노드 경로), 월드 전부 보너스 `rewards.json` `hub_collectibles_complete`(30 — §11), 업적 조건 `hub_collectibles_total`(§11.3), 저장 `progress.worlds[id].hub_collectibles`·`stats.hub_collectibles_total`(§12.3 — 선택 필드, `boko.save` v1 그대로) | — | 사용자·Queen(완료) |
 | U-DM-19 | 보드 변형 `StageDefinition.variants`(같은 프로그램이 모든 변형에서 성공) — GAME_DESIGN DM-GD-08 **보류** | v1 범위 밖. v1.1에서 별도 ADR(평가·별점·UI·기준 해답 검증 모두 영향) | 사용자·Queen |
 | U-DM-20 | ~~즉시 실행(D-018) 기록~~ → **해소(D-055 OD-15 채택, Queen D-056 C-3 — v0.7.4)**: `RunReport.started_by`에 `instant`, 필드 `exploration: bool`(§10.8 — 평가·`attempts`·`runs_total` 제외) | — | 사용자(완료) |
 
@@ -2029,6 +2084,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-12-12 | 0.7.12 | **Phase 5 단계 1.5 통합 수정 · Core 0.2.0**(Queen D-098 — `docs/phase-reports/PHASE5_STEP15_BRIEF.md`, 반영 P5-I0 — 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`, **선택 필드·문구만 — 모든 `schema_version` 불변(M-1)**): §7.12 StagePresentation 선택 **`fog_reveal`**(안개 안에서도 그리는 엔티티 id — CR-C3-5) · StagePresentation 모르는 키 = `STAGE_UNKNOWN_FIELD` 경고(R-5 — 코드가 정책과 어긋나 조용히 지나가던 것을 맞춤) · §7.8 `reveal_solution_prefix` 기준 = 첫 **성공** 기준 해답(Q-E2-2) · §7.6 `max_functions` 기본값 = `function_define`이 있을 때만 1(CR-C4-5 · Q-C4-1). 검증 코드 새 이름 없음(MODULE_SYSTEM 157 그대로) | P5-I0 |
 | 2026-12-12 | 0.7.13 | **Phase 5 단계 2 키 꼴 동기화**(Queen D-099 Q-CQ-5 — 반영 P5-CQ, 반영표 `docs/phase-reports/PHASE5_NOTES_CQ.md`, **문구만 — 모든 `schema_version` 불변(M-1)**): §3.2 모듈 키 표에 목표 칩 키 꼴 `<module_id>.stage.<local_id>.goal.<name>` 행 (단계 1.5가 UI_UX_SPEC §1.3·text_limits `goal_label`에만 넣어 R1 키 꼴 검사가 콘텐츠 짝 문서의 실제 키를 막던 빈칸) · §7.5 `label_key`에 그 꼴 참조. R1 `check_lockeys.py` `MOD_FORMS` 같은 줄 | P5-CQ |
 | 2026-12-12 | 0.7.14 | **Core PATCH 0.2.1**(Queen D-101 — 반영 P5-F1, 반영표 `docs/phase-reports/PHASE5_NOTES_F1.md` CD-1, **문구만 — 모든 `schema_version` 불변(M-1)**): 7.6절 `preset_variables` 행에 열 때의 선언 규칙(빈 프로그램 = 프리셋 · 초안·시작 프로그램에 같은 id가 없으면 더함 · 있으면 그대로) · 처음 값 화면 길 없음(편집 연산만). 검증 코드 새 이름 없음(MODULE_SYSTEM 157 그대로) | P5-F1 |
+| 2026-12-13 | 0.7.15 | **Phase 6 착수 계약**(Queen D-111·D-112 — `docs/phase-reports/PHASE6_PLAN.md` "단계 0 — 계약 목록" 1·4·5·14, 반영 P6-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`, **선택 필드만 — 모든 `schema_version` 불변(M-1), `boko.save` 이전 함수 없음**): §8.2.2 HubSpec 선택 **`collectibles`**(HubCollectible `collectible_id`·`marker`(허브 씬 루트에서 본 노드 경로 — `Bell01`·`WindBellSpots/B1`)·`coins`·선택 `visible_when`, 0~16개) — U-DM-18 해소 · §11 `rewards.json` 선택 `hub_collectibles_complete`(30) · Core 카탈로그 꼴(`cosmetics.json` Core 19 + 모듈 4 = 23 · `achievements.json` Core 21 + 모듈 4 = 25 · `core.ach_gems_all` 44 · `core.ach_bells_all` 32 — Q-PB-19) · §11.1 규칙 11(업적 판정 = 한 함수·한 기록, 판정 때 셋) · 규칙 12(바람방울 보상) · §11.3 조건 `hub_collectibles_total`(12 → 13종) · §12.3 저장 `progress.worlds[id].hub_collectibles`·`stats.hub_collectibles_total`·`stats.play_time_sec` 쓰는 규칙 표 · 읽기 전용 · 옛 빌드 보존(R-5) 견본 이름 · §3.2 Core 꾸미기·업적 키 꼴 행 · §1.6 0.3.0 자산 키 = GAME_DESIGN §9.9. 검증 코드 새 이름 없음(MODULE_SYSTEM 157 그대로) | P6-S |
 
 ---
 
