@@ -10,20 +10,57 @@
 | 단계 | 상태 | 비고 |
 |---|---|---|
 | 0. 시작 확인 · 가져오기 | 완료 | 기준 커밋 참 · `--import` 종료 0 |
+| 1. 생성기(꾸미기 7 · 바람방울 · 효과 2) · 예산 행 | 완료 | 커밋 `6e049e8` |
+| 2. 리그 다듬기(금빛 · 꾸미기 움직임 · 두리번 · ★★★) · 퍼즐(무늬 · 동전 · 별 수) | 완료 | `6e049e8` · `518595c` |
+| 3. 새 블록 카드 그림 · 시험 4묶음 | 완료 | `518595c` · `33506d2` |
+| 4. 아이콘 SVG 40 · 시험 | 완료 | `d202ccb` |
+| 5. 창 그림 확인 | 완료(로컬) | `build/evidence/P6/ar/*.png` — 커밋 밖. 독창성 · 실루엣은 **사람 확인 대기** |
+| 6. 자산 키 10줄 | **대기** | P6-SN 병합 뒤(4절) |
+| 7. 마지막 CI | 아래 5절 | |
 
 ## 2. 만든 것 · 바꾼 것
 
-(작업하며 채운다)
+| 파일 | 내용 |
+|---|---|
+| `presentation/procedural/lowpoly_cosmetics.gd` | 꾸미기 7: `outfit_bowtie`(76) · `outfit_star_vest`(100) · `acc_pinwheel`(57, variant 1 = 도는 날개 42 — 원점 = 회전축 `PINWHEEL_HUB`) · `acc_lantern`(96 + 발광 구 24 = 두 번째 표면) · `acc_kite`(108) · `hat_crown`(138 — 블록 5개 = `BlockStyles` 범주 색, 앞 보석) · `acc_tangly`(146 — `core.rig.tangly` 구름 0.42배, 왼어깨 위 `TANGLY_FLOAT`). 망토 경첩 `CAPE_HINGE`. 숫자 = 삼각형(설계 목표 300 · 예산 600 안) |
+| `presentation/procedural/lowpoly_collectibles.gd`(새) | `wind_bell`(144 ≤ hub_rock 150): 원점 = 고리 가운데(마커 자리), 종 몸 가운데 `BELL_CENTER` (0, −0.19, 0), 리본 끝 `HANG_DEPTH` 0.52 아래 |
+| `presentation/procedural/procedural_fx.gd` | `fx_bell_glint`(한 번 6 · 늘 4, 상한 12) · `fx_equip_twinkle`(한 번 20 · 늘 4, 상한 24) · `particle_cap` · `build_for(…, reduce_motion)` · `build_still`(입자 없는 멈춘 반짝 하나 — 16삼각형, 한 번이면 같은 시간 뒤 지워짐) |
+| `presentation/procedural/procedural_asset_library.gd` | 생성기 등록(7 = cosmetic, `wind_bell` = prop) · 기본 붙일 자리 · 발광 표면(`glow_material` — 그늘 없음, 라이브러리당 하나) |
+| `presentation/procedural/lowpoly_palette.gd` · `lowpoly_puzzle.gd` | `tile_style`(기본 grass) · `TILE_STYLES` · `tile_style_variant` · `tile_ground(p, variant)` 윗면 무늬(grass 50 · metal 48 · forest 46 · space 46 ≤ 60) · `piece_coin` = 바닥 원판(88 — 높이 0.012~0.068, 돋을새김 별, 손 말풍선 없음) |
+| `presentation/procedural/new_block_art.gd`(새) | `NewBlockArt`(Control): 블록 동작 되풀이 2D 보코 장면(8종) + 범주 칩 + 리본(글자 = 부르는 쪽), 움직임 줄이기 = 멈춘 한 장 |
+| `presentation/characters/procedural_rig.gd` · `procedural_boko_rig.gd` | 금빛 금속성 0.3 · 꾸미기 움직임 · 8초 두리번 · ★★★ 블록 불꽃 · `set_reduce_motion`(아래 "CS에게") |
+| `presentation/puzzle/board_view.gd` · `board_presenter.gd` · `entity_view.gd` · `puzzle_stage.gd` | 땅 타일 무늬 variant + 칸마다 90° 돌림(`ground_turns`) · `set_outcome_stars` → success params `{"stars": n}` · 리그에 움직임 줄이기 · 코인 `Spin` 회전 · `tile_style_of`(월드 → 스테이지 덮기) · `stage_evaluated` 구독 |
+| `assets/ui/icons/{cosmetics,achievements}/*.svg`(+ `.import`) | 꾸미기 Core 19 · 업적 Core 21 — 자체 제작(48 격자 · 획 3~5 · 잉크 #1F2A44 + 강조 한 색 · 글자 없음 · `svg/scale=2.0`) |
+| `tests/performance/budgets.json` | 생성기 행 8(7 × `cosmetic_item` · `wind_bell` = `hub_rock`) |
+| `tests/unit/presentation/procedural/` | `test_p6_cosmetics_collectibles.gd`(7) · `test_p6_board_style_coin.gd`(3) · `test_p6_new_block_art.gd`(3) · `test_p6_icons.gd`(1) · `p6_pending_keys.gd`(대기 키 도우미) · 기존 2파일 역방향 검사에 대기 면제 |
+| `tests/unit/presentation/characters/test_p6_rig_polish.gd` | 7 |
+
+**CS(P6-CS 1b — 로드아웃 해석기)에게 — 리그 쪽 공개 길**: `apply_cosmetics(loadout)`(slot → visual, 꾸미기 노드 이름 `Cosmetic_<slot>`, 부모 = 소켓 그대로) ·
+`get_cosmetic_node(slot)` · `get_socket(&"head"|&"back"|&"hand_r"|&"face")` · `get_body_color()` · `get_body_metallic()` · `ProceduralRig.body_metallic(color)` ·
+`set_reduce_motion(on)`/`get_reduce_motion()`(CharacterRig 계약 밖 — 부르는 쪽은 `has_method`로, ADR-0010 결정 5 시험이 구현 이름을 막는다) ·
+`reset_idle_timer()`(입력 있음 — 탐험 컨트롤러가 부르면 "입력 없음 8초"에 더 가깝다) · `is_glancing()` · `get_cosmetic_motion(slot)` ·
+바람개비 돌림 노드 `Cosmetic_accessory/Spinner`. 입기 반짝 = `ProceduralFx.build_for(&"fx_equip_twinkle", palette, false, ratio, reduce_motion)`를 보코 발밑에(링 반지름 0.45 · 높이 0.5).
+**허브 배치기(C)에게**: 바람방울 = `core.mesh.wind_bell` 원점 고리(마커 = 매다는 점), 반짝 = `build_for(&"fx_bell_glint", palette, true, ratio, reduce_motion)`를 같은 마커에(입자 자리는 `BELL_CENTER` 둘레로 이미 맞춤).
 
 ## 3. 정본과 다르게 한 곳 · 정해 둔 것 (N-ARnn)
 
 | # | 무엇 | 왜 |
 |---|---|---|
+| N-AR01 | 자산 키 10줄을 넣지 않고 시험은 `p6_pending_keys.gd`(실제 키 표 + 빠진 줄)로 본다. 기존 역방향 검사(생성기 → 키)는 "목록에 있고 실제 파일에 없는" 생성기만 건너뜀 | 키 파일 1a 소유 = P6-SN(브리프 §3.5). 줄이 들어오면 면제가 저절로 꺼지고 실물 줄을 본다 — 병합 뒤 도우미를 지워도 된다 |
+| N-AR02 | 랜턴 "약한 발광 구" = 두 번째 표면 + 그늘 없는 재질(빛 계산 없음 — OmniLight 안 씀). 꾸미기 색은 이 표면을 물들이지 않는다 | Compatibility · 저사양(빛 수 늘리지 않음). 유리(hat_bubble) 두 번째 표면과 같은 꼴 |
+| N-AR03 | 번쩍임 ≤ 3회/초 해석: 입자마다 크기 곡선 봉우리 1개(깜빡임 없음), 늘 도는 효과는 입자 수 ÷ 수명 ≤ 3, 한 번 효과는 한 번 터짐(수명 ≥ 1 s). 입기 반짝 늘 도는 꼴 = 4개 | UI_UX_SPEC §7.7 — 작은 면적이지만 보수적으로 |
+| N-AR04 | `tile_style` = 라이브러리 팔레트 칸(색이 아니라 무늬라 `theme.palette` 밖) → 땅 타일 variant. 무늬 색 = 윗면 색 밝게·어둡게(월드 팔레트를 따름). 땅 타일을 칸마다 90° 돌림(결정적) | GAME_DESIGN §9.9 "기존 타일 생성기 인수 — 새 키 아님" |
+| N-AR05 | 두리번 시계 = "쉬는 자세(idle 반복 · 한 번 재생 없음)가 이어진 시간" — `play_state` · 움직이기(≥ 0.05) · `reset_idle_timer()`가 0으로. 한 쉬는 동안 한 번. 조용한 한 번 재생(state_finished 없음) · 보코만 | 리그는 입력을 모른다. 퍼즐(코드 짜는 동안)·허브 둘 다 "가만히 8초"로 같게 |
+| N-AR06 | ★★★ 판단 = `StageManager.stage_evaluated`의 별 수를 `BoardPresenter.set_outcome_stars`로(평가가 결과 연출보다 먼저 — EC-END1 같은 호출 사슬). 모르면 예전 params `{}` | CharacterRig 계약(play_state params)만 쓴다 |
+| N-AR07 | 블록 불꽃 = 기존 `fx_block_scatter`(코딩 블록 4색 · 20입자)를 주머니 위에서(새 키 아님) | §9.9 새 효과 2종에 없음 |
+| N-AR08 | 새 블록 카드 그림은 `presentation/procedural/new_block_art.gd` — 카드(`presentation/editor/new_block_card.gd`, P6-ED)에 붙이지 않았다 | 소유 밖. 6절 변경 요청 |
+| N-AR09 | 금빛 = 금속성 0.3 + 거칠기 0.5 · metallic_specular 0.5(몸·팔다리 재질). 하늘 반사가 없는 배경색 환경에서는 노랑이 어둡게(겨자색) 보인다 — 창 그림 확인 | 정본 값 그대로. 허브 하늘 환경에서 다시 볼 것(사람 확인) |
+| N-AR10 | **사람 확인 대기**(통과로 세지 않음): 왕관 실루엣 · 꾸미기 7 · 바람방울 · 아이콘 40의 독창성/24 px 가독성, 카드 그림 | 브리프 §3.5 "원작성 — 사람 눈" |
 
 ## 4. 자산 키 줄 — SN 병합 뒤에 넣을 것(지금은 넣지 않음)
 
 `core/data/assets/asset_keys.json` 메시·효과 줄(GAME_DESIGN §9.9 키 이름 그대로 · 생성기는 이미 있음). 1a 소유 = P6-SN(소리·음악 줄)이라 **이 가지에서는 고치지 않는다**(브리프 §3.5).
-Queen 지시가 오면 main을 따라잡고 아래 10줄을 그대로 넣는다(I0가 넣어도 같다).
+Queen 지시가 오면 main을 따라잡고 아래 10줄을 그대로 넣는다(I0가 넣어도 같다). 넣은 뒤 `tests/unit/presentation/procedural/p6_pending_keys.gd`는 할 일이 없어진다(지워도 됨 — 면제는 저절로 꺼짐).
 
 ```json
     { "key": "core.mesh.outfit_bowtie", "kind": "mesh", "source": "procedural:outfit_bowtie" },
@@ -42,14 +79,29 @@ Queen 지시가 오면 main을 따라잡고 아래 10줄을 그대로 넣는다(
 
 | 명령 | 결과 |
 |---|---|
-| `tools/ci/g --headless --path . --import` | 종료 0 |
+| `tools/ci/g --headless --path . --import` | 종료 0(여러 번 — 새 `.uid` · 아이콘 `.import`) |
+| `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=663 errors=0` |
+| `tools/ci/run_tests.sh … --add tests/unit/presentation/{procedural,characters,puzzle}` | 137 testcases, 실패 0(아이콘 시험 1 · 카드 그림 3은 따로 다시 — 실패 0) |
+| `asset_check.gd` · `i18n_check.gd` · `check_brand.sh` · `check_layers.sh` | PASS · PASS · PASS · PASS(경고 1 = 기존 perf 견본 썸네일) |
+| `python3 -I tools/ci/extract_planned_tests.py …` | `total=664 r4=pass` |
+| `python3 docs/_shared/review/r1/run_all.py` | 종료 0 · `R1 ALL PASS`(192/192) |
+| 창 그림(`tools/ci/g --path . --windowed` + 임시 스크립트) | 4장 `build/evidence/P6/ar/`(앞 · 뒤 · 타일 · 카드 그림) — 커밋 밖, 사람 확인 대기 |
+| `tools/ci/run_ci.sh --phase 6`(깨끗한 커밋 트리) | (마지막 보고에 run_id · 끝 줄) |
 
 ## 6. 변경 요청 · 다음 작업자에게
 
 | 받는 이 | 요청 |
 |---|---|
+| P6-ED(새 블록 카드) | 무엇: `NewBlockCard`에 `NewBlockArt`를 끼운다(`setup(block_id, category)` · `set_ribbon_text(tr(<키>))` · 설정 reduce_motion이면 `set_reduce_motion(true)`). 왜: "보코가 그 동작을 하는 반복 그림 · NEW 리본"(카드 머리 주석 P6 몫). 제안: 리본 문장 키 하나(예 `ui.new_block.ribbon` ko "새 블록!" · en "NEW")를 ED 로케일 예약 칸에 |
+| P6-C · 허브 소유자(I0 경유) | 무엇: 허브 보코에 `set_reduce_motion`(has_method) 연결 · 입력이 있을 때 `reset_idle_timer()`. 왜: 꾸미기 움직임 · 두리번을 움직임 줄이기에서 멈추고 "입력 없음 8초"에 맞추려고. 제안: 퍼즐은 이 가지에서 이미 연결(BoardPresenter) |
+| P6-PR(카탈로그) | 무엇: 새 꾸미기 7개 `visual.color` = null(메시 정점 색이 곧 디자인 — 색을 주면 불투명 표면 전체가 한 색), `icon` = 이 가지의 SVG 경로 그대로. 금빛 = `body_color` `#F2C14E`(리그가 금속성 0.3을 스스로 붙인다) |
+| P6-CS(1b) | 2절 "CS에게" 목록. 꾸미기 노드를 다시 만들 때는 `apply_cosmetics` 한 번(움직임 · 돌림 노드도 같이 다시 만든다) |
+| Queen / I0 | 4절 자산 키 10줄 병합 순서 |
 
 ## 7. Queen 결정 요청
 
 | # | 무엇 | 제안 |
 |---|---|---|
+| Q-AR-1 | GAME_DESIGN §7.5 규칙 ② "body_color는 네 월드 tile_top과 명도 차 ≥ 25(L*)"를 정본 색이 **하나도** 다 지키지 못한다 — 색마다 적어도 세 월드에서 25 미만(계산 — CIE L*, D65): 산호 66.4 · 라벤더 70.1 · 바다 59.2 · 산딸기 57.1 · 금빛 80.5 vs tile_top W1 74.7(#7CCB5B) · W2 71.7(#9FB2C4) · W3 68.3(#5DB88A) · W4 87.5(#D3DCEB). 가장 작은 차 = 라벤더/W2 1.6 · 산호/W3 1.9 · 금빛/W1 5.8 (25 넘는 짝은 바다/W4 28.3 · 산딸기/W4 30.4 둘뿐) | 규칙을 "보코 외곽 · 그림자 · 얼굴판으로 갈림"(실제 화면 대비)으로 다시 쓰거나 색을 정본에서 바꾸기 — 이 가지는 정본 색 그대로(시험·CI 판정 아님, 보고만) |
+| Q-AR-2 | 두리번 시계(N-AR05)를 "리그 쉬는 시간"으로 둔 것 — 정본 "8초 이상 입력이 없으면"과 다르다(입력 연결은 컨트롤러 몫) | 그대로 두고 컨트롤러가 `reset_idle_timer()`를 부르게(6절) |
+| Q-AR-3 | `set_reduce_motion`을 CharacterRig 계약(ARCHITECTURE §9.1)에 넣을지 | 넣으면 has_method 없이 부를 수 있다. 지금은 계약 밖 선택 기능 |
