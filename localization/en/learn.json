@@ -1,0 +1,33 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Concept texts (P6-LG — WF-13 keys core.learn.<category>.title|kid|parent|question). category = the six learning categories (core/data/learning/categories.json, DATA_MODEL 8.5). kid = child voice (Learned tab, block detail idea tags); parent = guardian voice (For Adults tab, within the UI_UX_SPEC 1.3 guardian limit); question = something to ask together. Category = text_limits.json long text (core.learn.*).",
+  "messages": {
+    "core.learn.sequencing.title": "Sequencing",
+    "core.learn.sequencing.kid": "Boko does the blocks one by one, from the top down. Change the order and the path changes too!",
+    "core.learn.sequencing.parent": "Doing steps one at a time in a set order. Think together about everyday sequences like brushing teeth or getting ready for school.",
+    "core.learn.sequencing.question": "What do you do, and in what order, from waking up to leaving home?",
+    "core.learn.loops.title": "Loops",
+    "core.learn.loops.kid": "When you do the same thing many times, put it in one repeat block instead of stacking lots of blocks.",
+    "core.learn.loops.parent": "Wrapping an action so it repeats many times. Look together for things that repeat, like the chorus of a song.",
+    "core.learn.loops.question": "What do we do over and over again during our day?",
+    "core.learn.conditionals.title": "Conditions",
+    "core.learn.conditionals.kid": "If the way is blocked, turn. If not, go ahead! You can look around and choose what to do.",
+    "core.learn.conditionals.parent": "Looking at the situation and choosing what to do. Try putting it into words, like 'if it rains, take an umbrella'.",
+    "core.learn.conditionals.question": "If it rains, what do you take with you, and what if it does not?",
+    "core.learn.functions.title": "Functions",
+    "core.learn.functions.kid": "Give a name to a group of blocks you use a lot, and you can call it again with one block.",
+    "core.learn.functions.parent": "Grouping several steps under one name and reusing them. A recipe is a good example.",
+    "core.learn.functions.question": "What tasks can we call by one name, like 'make breakfast'?",
+    "core.learn.variables.title": "Variables",
+    "core.learn.variables.kid": "A variable is a labeled box that holds a number. You can change the number inside!",
+    "core.learn.variables.parent": "Keeping a value in a named box and changing it as you go. A scoreboard or a piggy bank makes a good example.",
+    "core.learn.variables.question": "When you put coins in a piggy bank or take some out, how does the money inside change?",
+    "core.learn.problem_solving.title": "Problem Solving",
+    "core.learn.problem_solving.kid": "If it does not work, follow it step by step, find the wrong part and fix it. Fixing is a skill too!",
+    "core.learn.problem_solving.parent": "Breaking a problem into small parts, trying, and fixing. Praise the effort of trying until the end more than the result.",
+    "core.learn.problem_solving.question": "When something does not work, what other ways could we try again?"
+  }
+}

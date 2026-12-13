@@ -12,7 +12,11 @@ extends Control
 ##   배우는 것 = 스테이지 learning.objectives 첫 목표의 description_key(월드 learning_objectives) · 물어볼 질문 = 힌트 1단계 문장(새 필드 없음).
 ##   보호자에게 하는 말이라 `core.parent.pause.*`(해요체 범주 — WF-10 키 `core.ui.pause.parent_box·learn·ask`는 버튼 글자 수 범주라 N-U02).
 ##   상자는 버튼 열 오른쪽(Compact 높이 720에서도 넘치지 않게). ③ 🏝 섬으로·🗺 월드맵 = 위 목적지 규칙 그대로(P4-G가 HUB·WORLD_MAP 경로를 더하면
-##   나타난다). 📖 배움 노트 = P6 화면이라 없음.
+##   나타난다). 📖 배움 노트 = 아래 P6 줄.
+## **(P6-LG — WF-10 · UI_UX_SPEC §2.1 P6 새 화면)** 「📖 배움 노트」(`core.ui.guide`) = 섬으로/월드맵 뒤 · 설정 앞. 누르면 `ui.push(&"learning_guide",
+##   {tab: &"blocks", stage_id: 퍼즐이면 그 스테이지 · 아니면 &""})` — 일시정지 위에 쌓인다(PAUSED는 그대로, 닫으면 이 메뉴로 돌아와 그 단추에 초점).
+##   **화면 표에 그 화면이 있을 때만** 만든다(UIManager.has_screen — UI_UX_SPEC §4 "화면이 생길 때까지 누르면 아무 일 없는 버튼을 두지 않는다" ·
+##   D-061 목적지 규칙과 같은 생각). 등록(UIManager.SCREENS 한 줄)은 I0 몫 — 메모 PHASE6_NOTES_LG 변경 요청.
 ## 퍼즐 두 버튼(Flow = PUZZLE·RESULT이고 열린 세션에 컨트롤러가 있을 때만 — WF-10 "(퍼즐)"): 키는 P3-V 카탈로그(puzzle.json)의
 ##   `core.ui.restart`·`core.ui.reset`(QD-8 — 한 뜻 한 키, Queen 지시: ui.json에 따로 두지 않는다).
 ##   · 다시 실행 = 메뉴를 닫고(트리 재개) session.prepare() → 검증 오류가 없으면 controller.restart()(CE §6.3·§6.9 메뉴 행, started_by = restart).
@@ -25,6 +29,7 @@ extends Control
 
 const CARD_WIDTH: float = 720.0
 const PARENT_BOX_WIDTH: float = 400.0
+const GUIDE_SCREEN: StringName = &"learning_guide"
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -34,6 +39,9 @@ var _reset: Button = null
 var _box: VBoxContainer = null
 var _respawn: Button = null
 var _parent_box: PanelContainer = null
+var _settings: Button = null
+var _guide: Button = null
+var _focus_back: Button = null       # 위에 쌓인 화면이 닫혀 이 메뉴가 다시 보일 때 초점을 돌려줄 단추(배움 노트)
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -70,6 +78,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	settings.name = "Settings"
 	settings.pressed.connect(_on_settings)
 	box.add_child(settings)
+	_settings = settings
 	var to_main: Button = UiBuild.button("core.ui.pause.to_main", &"SecondaryButton", row_size)
 	to_main.name = "ToMain"
 	to_main.pressed.connect(_on_to_main)
@@ -124,6 +133,51 @@ func bind_ui(ui: UIManager) -> void:
 		_respawn.pressed.connect(_on_respawn)
 		_box.add_child(_respawn)
 		_box.move_child(_respawn, _resume.get_index() + 1)
+	if can_open_guide(ui) and _guide == null:
+		_guide = UiBuild.button("core.ui.guide", &"SecondaryButton", Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H))
+		_guide.name = "Guide"
+		UiBuild.set_icon(_guide, "guide", 40)
+		_guide.pressed.connect(_on_guide)
+		_box.add_child(_guide)
+		_box.move_child(_guide, _settings.get_index())
+		visibility_changed.connect(_on_visibility_changed)
+
+
+## 「📖 배움 노트」를 보일까: 화면 표에 learning_guide가 있다(없으면 숨김 — 누르면 아무 일 없는 버튼을 두지 않는다)
+static func can_open_guide(ui: UIManager) -> bool:
+	return ui != null and ui.has_screen(GUIDE_SCREEN)
+
+
+## 배움 노트 인수(UI_UX_SPEC §2.1 P6 새 화면 표): tab = blocks · stage_id = 퍼즐(PUZZLE·RESULT)에서 열린 세션의 스테이지, 그 밖 &""
+static func guide_args(services: AppServices) -> Dictionary:
+	var sid: StringName = &""
+	if services != null and services.game != null and services.stage_manager != null:
+		var flow: GameState.Flow = services.game.get_state()
+		if flow == GameState.Flow.PUZZLE or flow == GameState.Flow.RESULT:
+			var session: StageSession = services.stage_manager.get_session()
+			if session != null and not session.is_closed() and session.stage != null:
+				sid = session.stage.stage_id
+	return {"tab": &"blocks", "stage_id": sid}
+
+
+func get_guide_button() -> Button:
+	return _guide
+
+
+## 「📖 배움 노트」: 일시정지 위에 push(PAUSED 그대로 — 닫으면 이 메뉴가 다시 보인다)
+func _on_guide() -> void:
+	if not can_open_guide(_ui):
+		return
+	_focus_back = _guide
+	_ui.push(GUIDE_SCREEN, guide_args(_services))
+
+
+## 위에 쌓인 배움 노트가 닫혀 다시 보이면 그 단추로 초점을 돌린다(키보드로 연 자리에서 이어 가게)
+func _on_visibility_changed() -> void:
+	if visible and _focus_back != null and is_instance_valid(_focus_back) and is_inside_tree():
+		var b: Button = _focus_back
+		_focus_back = null
+		b.grab_focus.call_deferred()
 
 
 ## 「🏠 출발점으로」를 보일까(WF-10 허브): 흐름 = HUB ∧ 지금 콘텐츠에 respawn()이 있다(UIManager 콘텐츠 알림 — 없으면 숨김)
