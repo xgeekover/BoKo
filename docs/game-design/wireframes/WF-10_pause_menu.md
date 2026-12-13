@@ -33,7 +33,7 @@
 | **⟳ 다시 실행**(재시작 Restart, 원문 §5.3 「재시작」 — QD-8) | `core.ui.restart` | 메뉴를 닫고(트리 재개) 편집기가 ExecutionController의 `prepare(…)`(ARCHITECTURE §5.11) → 오류 없으면 `restart()` = Reset 후 곧바로 처음부터 Run(CODING_ENGINE §6.3, `started_by=restart`). 실행 중·멈춤·끝 어느 상태에서든 같다. 프로그램이 비었으면 비활성 + 툴팁 "블록을 먼저 넣어 줘", 검증 문제가 있으면 메뉴를 닫은 뒤 퍼즐 화면의 검증 말풍선(UI_UX_SPEC §6.7)으로 | (없음 — 허브에는 실행할 프로그램이 없다) |
 | 처음 자리로 / 출발점으로(v0.4.11 — P4-U N-U02: 버튼 범주 5자) | `core.ui.reset` / `core.ui.pause.respawn` | `ExecutionController.reset()` 후 닫기(블록 그대로, 실행하지 않음) | 보코를 `player_spawn`으로(끼었을 때 탈출) |
 | 섬으로 / 월드맵 | `core.ui.pause.to_hub` / `core.ui.menu.world_map`(메인 메뉴의 월드맵과 같은 뜻 같은 키 — v0.4.5 정정, 옛 표기 `core.ui.world_map`은 카탈로그에 없음) | `StageManager.close_stage()` → 초안 저장 → 허브 | 월드맵 |
-| 배움 노트 | `core.ui.guide` | push | push |
+| 배움 노트 | `core.ui.guide` | push(`learning_guide` — 블록 사전 탭, 그 스테이지) | push(블록 사전 탭) — **화면 표에 `learning_guide`가 있을 때만 만든다**(등록 전 = 숨김, 비활성 아님 — v0.4.18 Queen D-115 Q-LG-1, P6-LG N-LG-02 · 떠나는 항목과 같은 목적지 규칙). 자리 = 섬으로/월드맵 뒤 · 설정 앞 |
 | 설정 | `core.ui.menu.settings` | push | push |
 | 메인 메뉴 | `core.ui.pause.to_main` | 초안 저장 후 메인 메뉴(확인 대화 상자 없음 — 잃는 것이 없으므로) | 같음 |
 
@@ -54,3 +54,4 @@
 | 2026-11-28 | 수정 라운드 1(QD-8·R2-018): 퍼즐 일시정지 메뉴에 「⟳ 다시 실행」(Restart, `core.ui.restart` → `restart()`) 추가 — UI 정본. 표기 통일 문단, 카드 높이 760 → 800 |
 | 2026-12-08 | Queen D-065 단계 6 정본 맞춤(UI_UX_SPEC v0.4.5, P3-N — D-061 Q-G3·D-063 CR-H2): 떠나는 항목 = 목적지 화면이 있을 때만(P3 = 없음) · 월드맵 키 `core.ui.menu.world_map` |
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 「시작 지점으로」 → 「출발점으로」 · 어른과 함께 상자 키 `core.parent.pause.*`(P4-U N-U02) · 떠나는 항목 = P4에 목적지 화면이 생겨 「섬으로」·「월드맵」이 보인다(SCREEN_ROUTES — P4-G) |
+| 2026-12-13 | UI_UX_SPEC v0.4.18(P6-ID — Phase 6 단계 1.5 정본 동기화, Queen D-114·D-115): 「📖 배움 노트」 = 화면 표에 있을 때만(등록 전 숨김 — Q-LG-1 · N-LG-02) |
