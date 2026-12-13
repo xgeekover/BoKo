@@ -523,7 +523,10 @@ func _check_resources(run: _Run, manifest: ModuleManifest, world: WorldDefinitio
 		return
 	var wf: String = manifest.world_file
 	_resource(run, wf, "$.map.icon", world.map_icon)
-	_resource(run, wf, "$.theme.music", world.music)
+	if AssetKeyTable.is_asset_key(world.music):          # (P6-I0 BUG-0065) core.music.* = Core 자산 키 표에서 찾는다(파일 아님)
+		_core_key(run, wf, "$.theme.music", world.music)
+	else:
+		_resource(run, wf, "$.theme.music", world.music)
 	_resource(run, wf, "$.theme.ambience", world.ambience)
 	for i: int in range(world.npcs.size()):
 		var npc: NpcDefinition = world.npcs[i]

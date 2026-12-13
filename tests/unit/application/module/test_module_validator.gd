@@ -232,6 +232,27 @@ func test_unknown_core_asset_key_with_table() -> void:
 	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.npcs[0].rig")
 
 
+## @test-id BUG-0065
+## (P6-I0) theme.music Core 음악 키: 표에 있으면 통과(파일 존재 검사 아님 — REF_RESOURCE_NOT_FOUND 없음), 없으면 REF_UNKNOWN_CORE_ASSET_KEY
+func test_theme_music_core_key_is_checked_against_the_asset_table() -> void:
+	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1,
+			"keys": [{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"},
+				{"key": "core.rig.npc_basic", "kind": "rig", "source": "procedural:npc_basic"},
+				{"key": "core.music.island", "kind": "music", "source": "res://assets/audio/music/island.ogg"}]})
+	assert_bool(keys.ok).override_failure_message(str(keys.error)).is_true()
+	_validator = ModuleValidator.new(null, null, keys.value, null, null, null, null, Support.tracked_logger())
+	var w: Dictionary = _src.get_json("sky_garden_min", "world.json")
+	(w["theme"] as Dictionary)["music"] = "core.music.island"
+	_src.put_json("sky_garden_min", "world.json", w)
+	var rec := _run()
+	assert_object(_find(rec, "WORLD_BAD_VALUE", "world.json", "$.theme.music")).is_null()
+	assert_object(_find(rec, "REF_RESOURCE_NOT_FOUND", "world.json", "$.theme.music")).is_null()
+	assert_object(_find(rec, "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.theme.music")).is_null()
+	(w["theme"] as Dictionary)["music"] = "core.music.no_such_song"
+	_src.put_json("sky_garden_min", "world.json", w)
+	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.theme.music")
+
+
 func test_boot_stops_after_failing_group_full_collects_more() -> void:
 	_patch("manifest.json", "display_name", "not a key")
 	_src.remove("sky_garden_min", "stages/s02.json")

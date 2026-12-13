@@ -199,6 +199,12 @@ func shutdown() -> void:
 	_boot_outcome = &""
 
 
+## (P6-I0 — CD-P6-01) 끝낼 때(트리에서 나감 — get_tree().quit 어느 길이든) 정적 값에 넣은 실행기 람다를 거둔다. 남기면 엔진이 스크립트를 내리는
+## 차례에 람다가 가리키는 함수가 먼저 사라져 프로세스가 abort(종료 코드 134 · "recursive_mutex lock failed")로 끝난다(shutdown을 거치지 않는 길 — 도구 셸)
+func _exit_tree() -> void:
+	ParentCornerScreen.default_reset_executor = Callable()
+
+
 func _notification(what: int) -> void:
 	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN) and _services != null \
 			and _services.play_clock != null:
