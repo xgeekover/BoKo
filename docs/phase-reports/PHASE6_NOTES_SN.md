@@ -106,7 +106,7 @@
   Master 음소거 + `services.speech.stop()`(SP-5, 포트가 있을 때). 창 밖 음소거 중에는 설정이 다시 걸려도 Master가 풀리지 않는다.
 - **N-SN-12 음악 크기**: PERFORMANCE_PLAN에 소리 예산이 없어 곡 하나 ≤ 2 MB를 목표로 둠(시험 `test_music_keys_are_looping_ogg_within_budget`).
 - **N-SN-13 업적 소리**: `events.achievement_unlocked` → `core.sfx.achievement`(AudioManager가 직접 — 토스트를 띄우는 쪽은 소리를 따로 내지 않는다, 변경 요청 CR-SN-1).
-- **N-SN-14 탐험 발소리**: `ExploreSfx.foot_key()` = `AudioManager.current_foot_key()`(지금 월드 `theme.tile_style`) — 상수 `FOOT`은 기본(AudioManager 없음)으로 남김.
+- **N-SN-14 탐험 발소리**: `ExploreSfx`의 `foot_key` = AudioManager의 `current_foot_key`(지금 월드 `theme.tile_style`) — 상수 `FOOT`은 기본(AudioManager 없음)으로 남김.
   `CLOUD_POP` = `core.sfx.cloud_puff`(옛 임시 `core.sfx.land`).
 
 ## 6. 변경 요청 (내 소유가 아닌 곳)
