@@ -63,7 +63,7 @@ class Slot:
 
 	func _draw() -> void:
 		var r: Rect2 = head_rect().grow(2.0)
-		var edge: Color = UiTokens.BRAND_BLUE if state == &"turn" else UiTokens.INK_SOFT
+		var edge: Color = BlockView.pal(self, &"brand_blue") if state == &"turn" else BlockView.pal(self, &"ink_soft")   # (P6-ED CR-AX-4) 색 묶음
 		BlockView.draw_dashed_rect(self, r, Color(0, 0, 0, 0), edge, 14.0, 3.0 if state == &"turn" else 2.0)
 
 	func _gui_input(event: InputEvent) -> void:
@@ -224,7 +224,7 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	if has_focus():
-		BlockView.outline(self, Rect2(Vector2.ZERO, size).grow(2.0), UiTokens.INK, 3.0)
+		BlockView.outline(self, Rect2(Vector2.ZERO, size).grow(2.0), BlockView.pal(self, &"ink"), 3.0)
 
 
 ## 유령 하나의 모습 = 그 블록의 머리 한 줄(BlockView.create — 입력 없는 문맥 · 해답의 리터럴 파라미터, ◇·몸통은 비움). 몸통·꼬리는 버린다

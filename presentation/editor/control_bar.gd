@@ -648,9 +648,10 @@ class HintDots:
 		return STEP * float(maxi(n, 0))
 
 	func _draw() -> void:
+		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음
 		for i: int in range(max_level):
 			var c := Vector2(R + 1.0 + STEP * float(i), R + 1.0)
 			if i < seen:
-				draw_circle(c, R, UiTokens.INK)
+				draw_circle(c, R, ink)
 			else:
-				draw_arc(c, R - 1.0, 0.0, TAU, 20, UiTokens.INK, 2.0, true)
+				draw_arc(c, R - 1.0, 0.0, TAU, 20, ink, 2.0, true)

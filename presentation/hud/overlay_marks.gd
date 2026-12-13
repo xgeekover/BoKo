@@ -29,6 +29,8 @@ const MIN_RING_R: float = 16.0
 var _projector: Callable = Callable()     # func(cell: Vector2i) -> Vector2(오버레이 로컬). 못 구하면 Vector2(-1, -1) 같은 밖 좌표
 var _path: Array[Dictionary] = []         # {cell, n}
 var _path_cells: Array[Vector2i] = []     # 지난 set_path 입력(같으면 다시 그리지 않음)
+var _ink: Color = UiTokens.INK          # (P6-ED CR-AX-4) 지금 그리기의 잉크·종이(색 묶음)
+var _paper: Color = UiTokens.PAPER
 var _batch: CanvasBatch = CanvasBatch.new()
 var _rings: Array[Vector2i] = []
 var _ring_icon: Texture2D = null
@@ -233,6 +235,8 @@ func cell_px(cell: Vector2i) -> float:
 func _draw() -> void:
 	if not _projector.is_valid():
 		return
+	_ink = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감) — 이 그리기 동안 쓴다
+	_paper = BlockView.pal(self, &"paper")
 	var b: CanvasBatch = _batch
 	b.clear()
 	var icons: Array = []                          # [텍스처, 사각형] — 구름 ⏳(구름 그림 위)
@@ -245,7 +249,7 @@ func _draw() -> void:
 		var p: Variant = cell_point(cell)
 		if p != null:
 			var r: float = maxf(MIN_RING_R, cell_px(cell) * RING_RATIO)
-			b.put(CanvasBatch.dashed(r, 16, 6, 5.0), p as Vector2, UiTokens.GLOW_STAR)
+			b.put(CanvasBatch.dashed(r, 16, 6, 5.0), p as Vector2, BlockView.pal(self, &"glow_star"))
 	var texts: Array = []                          # [자리, 글] — 발자국 번호(원 위)
 	var fs: int = UiTokens.FONT_CAPTION
 	var face: Array = CanvasBatch.disc(NUMBER_R)
@@ -255,15 +259,15 @@ func _draw() -> void:
 		if p2 == null:
 			continue
 		var at: Vector2 = p2 as Vector2
-		b.put(face, at, UiTokens.PAPER)
-		b.put(edge, at, UiTokens.INK)
+		b.put(face, at, _paper)
+		b.put(edge, at, _ink)
 		if _font != null:
 			var txt: String = str(int(item["n"]))
 			var w: float = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			texts.append([at + Vector2(-w * 0.5, fs * 0.35), txt])
 	b.draw_into(self)
 	for t: Array in texts:
-		draw_string(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTokens.INK)
+		draw_string(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _ink)
 	var ring_icons: Array = []
 	for cell2: Vector2i in _rings:
 		var p3: Variant = cell_point(cell2)
@@ -271,8 +275,8 @@ func _draw() -> void:
 			continue
 		var c: Vector2 = p3 as Vector2
 		var rr: float = maxf(MIN_RING_R, cell_px(cell2) * RING_RATIO)
-		b.put(CanvasBatch.band(rr + 2.0, 0.0, TAU, 40, 8.0, true), c, UiTokens.PAPER)
-		b.put(CanvasBatch.band(rr, 0.0, TAU, 40, 5.0, true), c, UiTokens.OOPS_ORANGE)
+		b.put(CanvasBatch.band(rr + 2.0, 0.0, TAU, 40, 8.0, true), c, _paper)
+		b.put(CanvasBatch.band(rr, 0.0, TAU, 40, 5.0, true), c, BlockView.pal(self, &"oops_line"))
 		if _ring_icon != null:
 			var s: float = 40.0
 			ring_icons.append(Rect2(c + Vector2(rr * 0.6, -rr * 0.6 - s), Vector2(s, s)))
@@ -299,15 +303,15 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 		var half: float = px * 0.42
 		match StringName(cm["state"]):
 			&"vanishing":
-				_dashed_rect(b, Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), UiTokens.INK)
+				_dashed_rect(b, Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), _ink)
 				if _hourglass == null:
 					_hourglass = load(ICON_DIR + "marker_hourglass.svg") as Texture2D
 				if _hourglass != null:
 					icons.append([_hourglass, Rect2(at + Vector2(half * 0.3, -half - 26.0), Vector2(28.0, 28.0))])
 			&"gone":
-				b.put(CanvasBatch.dashed(snappedf(half, 0.5), 16, 6, 5.0), at, Color(UiTokens.INK, 0.6))
+				b.put(CanvasBatch.dashed(snappedf(half, 0.5), 16, 6, 5.0), at, Color(_ink, 0.6))
 			&"appearing":
-				b.put(CanvasBatch.band(snappedf(half, 0.5), 0.0, TAU, 32, 4.0, true), at, UiTokens.INK)
+				b.put(CanvasBatch.band(snappedf(half, 0.5), 0.0, TAU, 32, 4.0, true), at, _ink)
 		var beads: Array = cm["beads"]
 		var n: int = beads.size()
 		var ring: float = half + 4.0                                        # 칸 안쪽 둘레(이웃 구름 구슬과 겹치지 않게)
@@ -316,17 +320,17 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 			var ang: float = -PI * 0.5 + TAU * float(j) / float(n)          # 위에서 시계 방향(화면 y 아래 = 각 증가)
 			var bp: Vector2 = at + Vector2(cos(ang), sin(ang)) * ring
 			if bool(bd["solid"]):
-				b.put(bead_face, bp, UiTokens.PAPER)
-				b.put(bead_edge, bp, UiTokens.INK)
+				b.put(bead_face, bp, _paper)
+				b.put(bead_edge, bp, _ink)
 			else:
-				b.put(bead_none, bp, UiTokens.INK)
+				b.put(bead_none, bp, _ink)
 			if bool(bd["current"]):
-				b.put(bead_now, bp, UiTokens.WARN_YELLOW)
+				b.put(bead_now, bp, BlockView.pal(self, &"warn_yellow"))
 			if bool(bd["next"]):
 				var dir: Vector2 = Vector2(cos(ang), sin(ang))
 				var tip: Vector2 = bp + dir * 18.0
 				var side: Vector2 = Vector2(-dir.y, dir.x) * 6.0
-				b.triangle(tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side, UiTokens.INK)
+				b.triangle(tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side, _ink)
 
 
 ## (P5-I0) 연결 표시: 보내는 칸 → 받는 칸 점선(흰 밑줄 위 잉크 점선) + 받는 쪽 끝 화살촉. 끝은 칸 한 변 × LINK_END_GAP만큼 비운다
@@ -352,11 +356,11 @@ func _draw_links(b: CanvasBatch) -> void:
 		var t: float = 0.0
 		while t < run:
 			var t1: float = minf(run, t + LINK_DASH)
-			b.line(s0 + dir * t, s0 + dir * t1, UiTokens.PAPER, LINK_W + 4.0, true)
-			b.line(s0 + dir * t, s0 + dir * t1, UiTokens.INK, LINK_W, true)
+			b.line(s0 + dir * t, s0 + dir * t1, _paper, LINK_W + 4.0, true)
+			b.line(s0 + dir * t, s0 + dir * t1, _ink, LINK_W, true)
 			t += LINK_DASH * 2.0
 		var side: Vector2 = Vector2(-dir.y, dir.x) * 9.0
-		b.triangle(s1 + dir * 4.0, s1 - dir * 14.0 + side, s1 - dir * 14.0 - side, UiTokens.INK)
+		b.triangle(s1 + dir * 4.0, s1 - dir * 14.0 + side, s1 - dir * 14.0 - side, _ink)
 
 
 func _dashed_rect(b: CanvasBatch, r: Rect2, color: Color) -> void:

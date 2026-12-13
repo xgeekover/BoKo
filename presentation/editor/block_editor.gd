@@ -124,6 +124,7 @@ var _badge_gap_view: BlockView = null    # 꼬리표 자리로 머리 아래 틈
 var _badge_mode: StringName = &""        # &"right"(머리 오른쪽) | &"gap"(머리 아래 틈) — 배치가 바뀌면 프레임마다 머리를 따라간다
 var _more_menu: PanelContainer = null     # ⋯ 메뉴(「모두 지우기」)
 var _show_numbers: bool = true            # 설정 gameplay.show_step_numbers(§6.3 — 끄면 채운 점)
+var _patterns: bool = false               # (P6-ED CR-AX-3) 설정 accessibility.color_patterns(블록·타일 왼쪽 무늬 띠)
 # 실행 표시(§6.3 — note_run_step이 적고 flush_run_progress가 그린다)
 var _run_unit: Array = []                 # [node_id, k, n] — 지금 단위 명령 진행(없으면 [])
 var _run_unit_shown: String = ""
@@ -151,8 +152,8 @@ class DropMarker:
 	func _draw() -> void:
 		if kind == &"":
 			return
-		var edge: Color = Color(color, 0.9) if ok else UiTokens.OOPS_ORANGE
-		var face: Color = Color(color, 0.25) if ok else Color(UiTokens.OOPS_ORANGE, 0.2)
+		var edge: Color = Color(color, 0.9) if ok else BlockView.pal(self, &"oops_line")      # (P6-ED CR-AX-4) 색 묶음 — 고대비 윤곽선 #B34700
+		var face: Color = Color(color, 0.25) if ok else Color(BlockView.pal(self, &"oops_orange"), 0.2)
 		BlockView.draw_dashed_rect(self, rect, face, edge, 12.0, 3.0)
 		if kind == &"gap":
 			var c := Vector2(rail_x, rect.get_center().y)
@@ -715,6 +716,7 @@ func _rebuild() -> void:
 	_ctx.palette = _palette
 	_ctx.m = _m
 	_ctx.handler = _on_part_input
+	_ctx.patterns = _patterns
 	var show_fn: bool = _palette != null and _palette.has_block(&"function_define")
 	program_area.rebuild(_program, _ctx, show_fn)
 	program_area.cursor.reduce_motion = _reduce_motion
@@ -1625,7 +1627,7 @@ func _open_wrap_menu(ws: Array[PaletteItem]) -> void:
 		b.payload = it.block_id
 		b.handler = _on_wrap_choice
 		b.add_child(BlockView.icon_stone(d.icon if d != null else "", 32.0))
-		b.add_child(BlockView.name_label(d.name_key if d != null else "", cs[2], UiTokens.FONT_CAPTION + 2))
+		b.add_child(BlockView.name_label(d.name_key if d != null else "", cs[2], UiTokens.FONT_CAPTION + 2, true))
 		row.add_child(b)
 	_wrap_menu.visible = true
 	_wrap_menu.size = _wrap_menu.get_combined_minimum_size()
@@ -1642,8 +1644,7 @@ func _make_more_menu() -> PanelContainer:
 	pc.visible = false
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = "ClearAll"
-	b.fill = UiTokens.PAPER
-	b.side = UiTokens.DISABLED_BG
+	b.use_tokens(&"paper", &"disabled_bg")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 4.0, 16.0, 10.0)
 	b.payload = &"clear_all"
@@ -2895,6 +2896,21 @@ func _read_settings() -> void:
 	set_reduce_motion(bool(s.get_value("accessibility", "reduce_motion")))
 	var numbers: Variant = s.get_value("gameplay", "show_step_numbers")
 	set_show_step_numbers(bool(numbers) if typeof(numbers) == TYPE_BOOL else true)
+	set_color_patterns(bool(s.get_value("accessibility", "color_patterns")))
+
+
+## (P6-ED CR-AX-3) 색 보조 무늬(설정 accessibility.color_patterns — UI_UX_SPEC §8 · §7.2 마지막 열): 켜면 문장 블록 머리·팔레트 타일 왼쪽에 카테고리
+## 무늬 띠(ColorPatterns.draw_band). 바뀌면 블록을 다시 만든다(목표 칩은 무늬 없음 — Queen Q-AX-1)
+func set_color_patterns(on: bool) -> void:
+	if on == _patterns:
+		return
+	_patterns = on
+	palette_view.patterns = on
+	_rebuild()
+
+
+func color_patterns() -> bool:
+	return _patterns
 
 
 ## (보조 — §6.3 B20) 레일 실행 번호 보이기(gameplay.show_step_numbers — 끄면 숫자 대신 채운 점)

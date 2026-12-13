@@ -1,10 +1,11 @@
 class_name SpeakSlot
 extends HBoxContainer
 ## (P6-ED — 브리프 3.6절 "🔊 끼우기(미션 · 힌트 · 실패)") **읽어 주기 단추를 끼울 자리** — 단추 자체(`presentation/ui/widgets/speak_button.gd`)는
-## P6-AX가 만든다(이 단계에 병렬). 이 자리는 그 단추를 아직 모르므로 **비어 있고 숨어 있다**(크기 0 · 누름 없음 — 화면이 예전과 같다).
-## 끼우는 쪽(AX 병합 뒤 ED 따라잡기 또는 I0 — 메모 PHASE6_NOTES_ED 6절 변경 요청 CR-ED-3):
-##   `slot.mount(SpeakButton.new(...))` — 단추가 읽을 문장 = `slot.spoken_text()`(그 패널에 **지금 그려진** 번역 문장 — SP-2) ·
-##   단추를 숨길지(포트 없음 · 음성 0개 — SP-1)는 단추 몫이고, 자리는 끼운 단추가 보일 때만 보인다(`_sync_visible`).
+## P6-AX 몫. 끼우기 전에는 **비어 있고 숨어 있다**(크기 0 · 누름 없음 — 화면이 예전과 같다).
+## (1b — CR-AX-2) 패널이 서비스를 받으면 `slot.mount(SpeakButton.create(services, [그 패널의 글 라벨]))` — MissionPanel(setup) · HintCard·FailurePanel
+##   (`bind_speech` ← BoardOverlay.bind_services ← BoardFrame.bind_services). 단추가 읽는 글 = 그 라벨들의 **화면 글**(SP-2 — 단추 몫, 줄바꿈으로 잇는다) ·
+##   `slot.spoken_text()` = 같은 라벨의 한 줄 이음(진단). 단추를 숨길지(포트 없음 · 설정 read_aloud 꺼짐 · 음성 0개 — SP-1)는 단추 몫이고, 자리는 끼운
+##   단추가 보일 때만 보인다(`_sync_visible`).
 ## 자리를 가진 패널: MissionPanel(머리 — 미션 한 줄) · HintCard(머리 — 힌트 문장) · FailurePanel(위 — 응원 + 실패 문장).
 
 var _source: Callable = Callable()
@@ -41,6 +42,11 @@ func mount(button: Control) -> void:
 ## 끼운 단추가 있는가(시험·진단)
 func is_mounted() -> bool:
 	return get_child_count() > 0
+
+
+## 끼운 단추(없으면 null — 화면 Tab 사슬이 쓴다, 보이는 것 거르기는 화면 몫)
+func button() -> Control:
+	return get_child(0) as Control if get_child_count() > 0 else null
 
 
 func _sync_visible() -> void:
