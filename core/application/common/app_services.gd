@@ -14,6 +14,7 @@ var module_probe: ModuleProbePort      # FULL·런타임 로드 검사(§5.13). 
 var translation: TranslationPort
 var assets: AssetLoaderPort
 var core_data: CoreDataPort      # Core 소유 데이터·Core 번역 카탈로그 읽기(§5.14.8)
+var speech: SpeechPort = null     # 읽어 주기(§5.8.1 — P6 단계 0 스텁 필드). null = 읽어 주기 없음(버튼 숨김). 조립은 P6-AX
 var logger: BokoLog
 
 # 도메인 레지스트리

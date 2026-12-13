@@ -237,6 +237,76 @@ func get_profile_summary() -> Dictionary:
 
 
 # ------------------------------------------------------------------------------------------------
+# P6 공개 API — **스텁**(Phase 6 단계 0 계약, P6-S — ARCHITECTURE §5.14.10 "P6 더하기" · DATA_MODEL §11 · §12.3).
+# 이름·인수·반환 꼴만 정했다. 본문은 구현 전 자리(실패 코드 not_implemented 또는 빈 값) — 구현 = P6-PR.
+# 아직 부르는 곳이 없다(조립 루트·화면은 구현 때 잇는다). 인수 이름 앞 밑줄은 쓰지 않는 인수 경고를 막으려는 것 — 구현 때 뗀다.
+
+const STUB_CODE: StringName = &"not_implemented"
+
+
+## 스텁 — Core 카탈로그(cosmetics.json·achievements.json) 넣기. 지금은 아무것도 안 함
+func set_core_catalog(_cosmetics: Array[CosmeticDefinition], _achievements: Array[AchievementDefinition]) -> void:
+	pass
+
+
+## 스텁 — 꾸미기 정의. 지금은 늘 null
+func get_cosmetic(_cosmetic_id: StringName) -> CosmeticDefinition:
+	return null
+
+
+## 스텁 — 옷장·상점 목록. 지금은 늘 빈 목록
+func list_cosmetics(_slot: StringName = &"") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	return out
+
+
+## 스텁 — 사기. 지금은 늘 실패 not_implemented(저장 쓰기 없음)
+func buy_cosmetic(_cosmetic_id: StringName) -> Result:
+	return _stub("buy_cosmetic")
+
+
+## 스텁 — 입기. 지금은 늘 실패 not_implemented
+func equip_cosmetic(_cosmetic_id: StringName) -> Result:
+	return _stub("equip_cosmetic")
+
+
+## 스텁 — 벗기. 지금은 늘 실패 not_implemented
+func unequip_slot(_slot: StringName) -> Result:
+	return _stub("unequip_slot")
+
+
+## 스텁 — 장착 꼴. 지금은 늘 빈 사전
+func get_loadout() -> Dictionary:
+	return {}
+
+
+## 스텁 — 바람방울 줍기. 지금은 늘 실패 not_implemented
+func pick_collectible(_world_id: StringName, _collectible_id: StringName) -> Result:
+	return _stub("pick_collectible")
+
+
+## 스텁 — 허브 바람방울 목록. 지금은 늘 빈 목록
+func hub_collectibles(_world_id: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	return out
+
+
+## 스텁 — 업적 평가(스테이지 밖). 지금은 늘 빈 목록(판정·쓰기 없음)
+func evaluate_achievements(_trigger: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	return out
+
+
+## 스텁 — 플레이 시간 누적. 지금은 아무것도 안 함
+func add_play_time(_seconds: int) -> void:
+	pass
+
+
+func _stub(api: String) -> Result:
+	return Result.failure_code(STUB_CODE, "P6 stub: not implemented yet", "", {"api": api})
+
+
+# ------------------------------------------------------------------------------------------------
 func _data() -> SaveData:
 	return _save.get_data() if _save != null else null
 

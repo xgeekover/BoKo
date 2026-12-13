@@ -51,6 +51,9 @@
 | `assets/ui/icons/blocks/` | 블록 아이콘 SVG 30개(`<block_id>.svg` — CODING_ENGINE §1.1, UI_UX_SPEC §7.6: 48 격자·둥근 굵은 선·한 색, 참고 서비스 아이콘을 따라 그리지 않음) | BoKo · 2026-12-07(P3 척추, 생성 스크립트로 그린 단순 기하 도형) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/ui/icons/editor/` | 블록 편집기 아이콘(해 보기·기록하기·삭제·되돌리기 등 — UI_UX_SPEC §5·§7.6) | BoKo · 2026-12-07(P3-F 예정 — Queen이 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/ui/icons/ui/` | 퍼즐 화면·제어 바 아이콘(UI_UX_SPEC §6·§7.6) | BoKo · 2026-12-07(P3-V 예정 — Queen이 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/audio/sfx/boko_synth/` | Core 0.3.0 새 효과음(GAME_DESIGN §9.9 `core.sfx.*` 31개 — 코드로 합성한 WAV, 가져오기 기본 QOA 압축. 이 폴더의 발소리 묶음 `.tres`도 포함) | BoKo · 2026-12-13(P6-SN 예정 — P6-S가 접두어를 미리 등록, Queen D-111 단계 0 목록 11) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/cosmetics/` | 꾸미기 아이콘 SVG(`<name>.svg` — DATA_MODEL "Core 카탈로그 꼴" `icon` 경로, UI_UX_SPEC §7.6 아이콘 규칙) | BoKo · 2026-12-13(P6-PR·CS 예정 — P6-S가 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/achievements/` | 업적 배지 아이콘 SVG(`<name>.svg` — 같은 규칙) | BoKo · 2026-12-13(P6-PR·CS 예정 — P6-S가 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 
 ## 변경 이력
 
@@ -63,3 +66,4 @@
 | 2026-12-07 | 자체 제작 접두어 `assets/ui/icons/editor/`·`assets/ui/icons/ui/` 미리 등록(Queen D-058 — 단계 3 P3-F·V가 아이콘을 들일 곳, 같은 파일을 두 작업자가 고치지 않게) |
 | 2026-12-08 | 머리 범위 문장을 PS-T08 지금 규칙(`addons/**`·`assets/**` 모든 파일 = 표 행 또는 자체 제작 접두어 — TEST_PLAN v0.7.7 C-13)으로 정정(D-058 D-REQ1, P3-K) — 표 내용 변화 없음 |
 | 2026-12-08 | 편집기·보상 효과음 등록(P4-R, D-050 같은 CC0 팩 — Interface Sounds를 공식 페이지에서 다시 받음, zip 해시가 11-30 것과 같음): 블록 집기·끼움·거절·빼기·숫자 바꾸기·되돌리기·별 = 소리 7개(`assets/audio/sfx/kenney_interface_sounds/`, 원본 이름 유지, 합계 41,701 B). 받은 zip은 저장소에 넣지 않음(`build/scratch/`) |
+| 2026-12-13 | 자체 제작 접두어 `assets/audio/sfx/boko_synth/`·`assets/ui/icons/cosmetics/`·`assets/ui/icons/achievements/` 미리 등록(P6-S — Queen D-111 단계 0 목록 11, 단계 1 작업자가 같은 파일을 고치지 않게). 음악 `assets/audio/music/`(CC0 6곡 — GAME_DESIGN §9.9·§10.3)은 **서드파티**라 접두어가 아니라 파일을 들일 때 위 표에 출처·라이선스·해시 행을 더한다(행이 가리키는 파일이 있어야 PS-T08 통과 — 미리 넣지 않음) |
