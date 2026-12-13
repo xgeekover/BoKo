@@ -34,7 +34,7 @@ extends Node3D
 ##   대화·컷신 오버레이만 이 허브가 자기 CanvasLayer에 직접 그린다(F6·시험 — 미션 패널·스테이지 선택은 HUD가 있을 때만).
 ## 클릭 말하기(P4-FH RB-04 — WF-04 "E·Enter·클릭(NPC를 직접 클릭해도 됨) → interacted"): 탐험 중 왼쪽 클릭(GUI가 받지 않은 것) = 카메라 시선의
 ##   첫 상호작용 대상(NPC 몸 · 상호작용 영역 — 게시판·정거장 포함) → 상호작용 거리 안이면 E와 같은 길(PlayerController.interact_with),
-##   멀면 토스트 "가까이 가서 눌러 봐"(GO_CLOSER_KEY — 그쪽으로 걷는 클릭 이동은 OD-11 P6). 탐험 HUD 말풍선 클릭도 use_target으로 같은 길.
+##   멀면 (P6 OD-11) 그리로 걸어가서 닿으면 말 걸기 — 막혀 못 가면 토스트 "가까이 가서 눌러 봐"(GO_CLOSER_KEY). 탐험 HUD 말풍선 클릭도 use_target으로 같은 길.
 ##   대화·컷신 중(busy)·입력 문맥이 탐험이 아닐 때(모달 — 미션 패널 등)·플레이어 입력이 꺼졌을 때는 무시.
 ## 더한 args: "world" · "hook_host"(HookHost — 없으면 이 허브가 만든다) · "anchor"(도착 마커 — 그 마커 앞 1.6 m에서 마커를 보고 선다) ·
 ##   "play_cutscene"(StringName — 다시 보기) · "outro_mission"(StringName — route.args). 모르는 키는 무시.
