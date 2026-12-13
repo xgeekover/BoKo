@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## R-α RA-08(잠긴 미션은 스테이지 완료로 진행하지 않음 — DATA_MODEL §8.3)을 **그려진 값 · 실제 입력 길**로 본다(PHASE4_STEP6_BRIEF §1):
 ##   · NPC 머리 위 Label3D 글자: 새 미션 ! · 진행 중 ? · 모두 끝 …(R22 — WF-04 모양이 모두 다름) · 허브 안에서 진행이 바뀌면 다시 그림(R23)
 ##   · 탐험 HUD 미션 추적 카드의 그려진 「스테이지 n / m」 글(R26) · 줄 미션이 없으면 "! 친구" 문장을 쓰지 않음(RB-11)
-##   · NPC를 **실제 마우스 클릭**(Viewport.push_input → 허브 _unhandled_input → 카메라 시선 · 물리 질의) → 가까우면 대화, 멀면 "가까이 가서 눌러 봐"
-##     토스트(클릭 이동은 OD-11 P6) · 말풍선 "E · 클릭 말하기" 클릭도 말 걸기(RB-04 — WF-04 "E·Enter·클릭")
+##   · NPC를 **실제 마우스 클릭**(Viewport.push_input → 허브 _unhandled_input → 카메라 시선 · 물리 질의) → 가까우면 대화, 멀면 (P6-EX OD-11)
+##     걸어가서 대화 · 빈 땅 = 그 자리로 걷기 · 말풍선 "E · 클릭 말하기" 클릭도 말 걸기(RB-04 — WF-04 "E·Enter·클릭")
 ##   · 미션 unlock이 스테이지 잠금보다 엄한 월드(메모리 견본)에서 그 미션의 스테이지를 깨도 미션은 locked 그대로(RA-08)
 ## **실물**: WorldHubController + 실제 W1 모듈(ResModuleSource) · ExploreHud · MissionService · ProgressionService · PlayerController · 물리(Jolt/Godot 3D).
 ## RA-08만 메모리 견본(tests/support/p4_world_fixture.gd — W1 대역 구조, m02 unlock을 바꿈). **대역**: TestServices(FakeClock·InMemory 저장·MemoryLogSink).
@@ -219,8 +219,9 @@ func test_clicking_a_near_npc_talks_to_it() -> void:
 	assert_array(talked).is_equal([LUMI])
 
 
-## RB-04: 멀리 있는 NPC를 클릭 → 말 걸지 않고(클릭 이동은 OD-11 P6) "가까이 가서 눌러 봐" 토스트 한 번
-func test_clicking_a_far_npc_says_go_closer() -> void:
+## RB-04 + (P6-EX OD-11 클릭 이동 — T 메모 "없음 단언" 4 뒤집음): 멀리 있는 NPC를 클릭 → 보코가 그리로 **걸어가서**(PlayerController.walk_to —
+## 키 입력 없이) 상호작용 거리 안에 들면 말을 건다(대화). 안내 토스트 없음. 빈 땅 클릭 = 그 자리로 걷기(GROUND_TARGET · 자리 표시) — 토스트 없음
+func test_clicking_a_far_npc_walks_there_and_talks() -> void:
 	var hub: WorldHubController = _hub({"anchor": &"NpcLumi"})
 	await _settle()
 	var lumi: Vector3 = hub.get_npc(LUMI).global_position
@@ -234,14 +235,43 @@ func test_clicking_a_far_npc_says_go_closer() -> void:
 	var talked: Array[StringName] = []
 	hub.npc_interacted.connect(func(id: StringName) -> void: talked.append(id))
 	await _click_at(_npc_screen_point(hub, LUMI))
-	assert_array(talked).is_empty()
-	assert_str(String(hub.get_busy())).is_equal("")
-	assert_array(_toasts).contains([GO_CLOSER])
-	# 빈 땅을 클릭하면 아무 일 없음(토스트 더 없음)
-	var n_toasts: int = _toasts.size()
-	await _click_at(Vector2(get_viewport().get_visible_rect().size.x * 0.5, get_viewport().get_visible_rect().size.y - 12.0))
-	assert_int(_toasts.size()).is_equal(n_toasts)
-	assert_array(talked).is_empty()
+	assert_array(talked).is_empty()                                           # 아직 멀다 — 걷는 중
+	assert_bool(player.is_walking()).override_failure_message("the far click did not start walking").is_true()
+	for i: int in range(300):
+		if not talked.is_empty():
+			break
+		await get_tree().physics_frame
+	assert_array(talked).override_failure_message("Boko did not reach Lumi and talk").is_equal([LUMI])
+	assert_str(String(hub.get_busy())).is_equal("dialogue")
+	var flat := Vector3(lumi.x - player.global_position.x, 0.0, lumi.z - player.global_position.z)
+	assert_float(flat.length()).is_less_equal(PlayerTuning.INTERACT_DISTANCE)
+	assert_array(_toasts).not_contains([GO_CLOSER])
+	assert_bool(player.is_walking()).is_false()
+
+
+## (P6-EX OD-11) 빈 땅 클릭(화면 아래 가운데 — 보코 앞 땅) = 그 자리로 걷기: 자리 표시가 보이고, 다 오면 arrived · 표시 사라짐 · 토스트 없음
+func test_clicking_the_ground_walks_there() -> void:
+	var hub: WorldHubController = _hub({"anchor": &"NpcLumi"})
+	await _settle()
+	var player: PlayerController = hub.get_player()
+	var start: Vector3 = player.global_position
+	var screen := Vector2(get_viewport().get_visible_rect().size.x * 0.5, get_viewport().get_visible_rect().size.y - 12.0)
+	await _click_at(screen)
+	assert_bool(player.is_walking()).override_failure_message("ground click did not start walking").is_true()
+	assert_object(hub.get_click_mark()).is_not_null()
+	var target: Vector3 = player.get_walk_target()
+	var reasons: Array[StringName] = []
+	player.walk_finished.connect(func(r: StringName) -> void: reasons.append(r))
+	for i: int in range(240):
+		if not reasons.is_empty():
+			break
+		await get_tree().physics_frame
+	assert_array(reasons).is_equal([&"arrived"])
+	assert_float(Vector2(target.x - player.global_position.x, target.z - player.global_position.z).length()) \
+			.is_less_equal(PlayerController.WALK_ARRIVE_RADIUS + 0.15)
+	assert_float(player.global_position.distance_to(start)).is_greater(0.5)
+	assert_object(hub.get_click_mark()).is_null()
+	assert_array(_toasts).is_empty()
 
 
 ## RB-04: 탐험 HUD 말풍선 "E · 클릭 말하기"를 클릭 → 그 대상과 말하기(E와 같은 길)

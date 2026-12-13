@@ -812,9 +812,10 @@ func _show_next_bubble() -> void:
 		_bubble_node.pixel_size = 0.0008
 		_bubble_node.font_size = 40
 		_bubble_node.outline_size = 12
-		_bubble_node.modulate = UiTokens.INK
-		_bubble_node.outline_modulate = UiTokens.PAPER
 		add_child(_bubble_node)
+	var pal: Dictionary = UiTokens.palette(_high_contrast())         # (P6-EX CR-AX-4) 직접 그리는 3D 글 = 테마 색 묶음 값
+	_bubble_node.modulate = pal[&"ink"] as Color
+	_bubble_node.outline_modulate = pal[&"paper"] as Color
 	var text: String = String(b["key"])
 	if _services != null and _services.localization != null:
 		text = _services.localization.translate(text, b["args"] as Dictionary)
@@ -937,6 +938,12 @@ func _report(world_id: StringName, script_id: StringName, code: StringName, mess
 		var issue: ModuleIssue = ModuleIssue.error(code, "", "$", message, details)
 		issue.phase = &"runtime"
 		_services.modules.report_runtime_issue(world_id, issue)
+
+
+func _high_contrast() -> bool:
+	if _services == null or _services.settings == null:
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "high_contrast"))
 
 
 func _log_warn(message: String, data: Dictionary) -> void:
