@@ -29,7 +29,7 @@
 | 16 | 새 꾸미기 `visual.color` null | main에 이미 null(확인) → 회귀 단언만 더함(메시 꾸미기 = 정점 색이 디자인) | `test_core_progression_catalog.gd` | 시험 |
 | 17 | CR-T-1 `--dev-edit` | `app.gd`: 실행 없이 기준 해답을 편집기에 넣기만 → `kill_harness.sh` draft 지점이 실제 편집을 함 | `kill_harness.sh`(draft 모드) | 제품·도구 |
 | 18 | 결함 기록부 | BUG-0022 · BUG-0059 · BUG-0063 → `수정됨`(INDEX 표 한 줄씩 — 게이트 CI 뒤 `검증됨`) · 새 결함 파일 **BUG-0065**(theme.music Core 키 — 미리 합치기) · **BUG-0066**(끝낼 때 abort — CD-P6-01) · **BUG-0067**(push 뒤 포커스 — CD-P6-02) · **BUG-0068**(배움 노트 같은 문장 두 번 — CD-P6-03) · **BUG-0069**(되돌리기 말풍선 — CD-P6-04), 모두 `수정됨` · INDEX 4절 세는 표 고침(모두 69) | R5 결함 규칙(ID마다 `## @test-id` 시험 하나 — N-I0-5) | 기록 |
-| 19 | 실제 셸 대리 점검 | `tools/development/auto_playcheck/p6_{plans,steps,tools}.gd` + `p4_flow` 걸음 넘김 — 대본 `p6_tour` · `p6_menu` · `p6_kbd` · `p6_bells`(3절) | 3절 표 CD-P6-01~ | 도구 |
+| 19 | 실제 셸 대리 점검 | `tools/development/auto_playcheck/p6_{plans,steps,tools}.gd` + `p4_flow` 걸음 넘김 — 대본 `p6_tour` · `p6_menu` · `p6_kbd` · `p6_bells`(3절) | 3절 표 CD-P6-01~ · 대본이 기대는 제품 이름 = `pc_contract.gd` 목록 + `test_playcheck_contract.gd`(완전성 · 스크립트·셸에 실제로 있음) | 도구 |
 | 20 | 창 모드 + 조합 | 4절 | 4절 | 검증 |
 | 21 | Core 0.3.0 | `core_info.gd` `CORE_VERSION` · `project.godot` `config/version` · `new_default.json` 견본 · 버전 단언(`test_core_info_asset_keys.gd`) · CHANGELOG `[0.3.0]` | C-steps | 제품 |
 
@@ -43,7 +43,7 @@
 |---|---|---|---|
 | 1차 | `run_ci.sh --phase 6` run `20261213T065412Z-1b6c749-b5pj` | `CI_VERDICT RESULT: FAIL failed_checks=13` · 실패 273 | M3 `MODULE_VALIDATOR … loaded=0 quarantined=4 errors=7` — 네 모듈 모두 격리 → 그 뒤 시험이 줄줄이. 원인 = Core 검증기가 `theme.music`의 Core 키를 막음 = **BUG-0065**(Core 결함 — 고침 `a02de67`). CU1 FAIL = 임시 커밋이 Core·모듈을 같이 고침(버리는 가지 몫 — 설명됨) |
 | 2차 | `run_ci.sh --phase 6` (내 가지 `d0406cc`까지 병합) | (채움 R2) | (채움 R2) |
-| 바람방울 | 대리 점검 `p6_bells`(실제 셸 · 걸어서 줍기 — 3절) | W1 8/8(`pb_bells5` · 창 `pw_tour2`) · W2 8/8(`pb_bells8`) · W3 8/8 · W4 8/8(`pb_bells10`) — 월드마다 HUD "n/8" → "8/8" · 저장 8 · 코인 +70(방울 5 × 8 + 월드 보너스 30 = `rewards.json` `hub_collectibles_complete`) · 처음부터 네 월드 한 번에 + `core.ach_bells_all`: (채움 B) | 줍기 판정 = 수평 ≤ 0.8 m · 높이 0.3~1.8 m(DATA_MODEL §8.2.2) 그대로 — 도구는 사람처럼 걷고·뛰고·둘레를 돎(텔레포트 없음). 걸음이 어려웠던 곳 = 5절 CQ-3 · CQ-4 |
+| 바람방울 | 대리 점검 `p6_bells`(실제 셸 · 걸어서 줍기 — 3절) | W1 8/8(`pb_bells5` · 창 `pw_tour2`) · W2 8/8(`pb_bells8`) · W3 8/8 · W4 8/8(`pb_bells10`) — 월드마다 HUD "n/8" → "8/8" · 저장 8 · 코인 +70(방울 5 × 8 + 월드 보너스 30 = `rewards.json` `hub_collectibles_complete`) · 처음부터 네 월드 한 번에(`ph_p6_bells` · 미리 합치기 `dd24018` · headless): **32/32 PASS** — W1~W3 +70씩 · W4 +120(= 70 + `core.ach_bells_all` 보상 50) · 업적 확인 PASS(`core.ach_bells_all` 풀림). 뛰기 필요 6 · 비켜서기 9 · 둘레 돌기 1(W3 B8) | 줍기 판정 = 수평 ≤ 0.8 m · 높이 0.3~1.8 m(DATA_MODEL §8.2.2) 그대로 — 도구는 사람처럼 걷고·뛰고·둘레를 돎(텔레포트 없음). 걸음이 어려웠던 곳 = 5절 CQ-3 · CQ-4 |
 
 ## 3. 대리 점검 (브리프 3절 19 — 실제 셸·화면, 서비스 직접 부르기 없음)
 
@@ -56,7 +56,7 @@
 | CD-P6-01 | 도구 e2e(`test_auto_p4_01`) · 통합 CI | 끝낼 때 프로세스 abort 134(정적 지우기 실행기 람다가 스크립트 내림 뒤까지 남음) | **BUG-0066** 고침(`App._exit_tree`) · M18 KILLED |
 | CD-P6-02 | `p6_kbd`(headless) | 월드맵 📖 · 👕 · ⚙를 닫고 돌아오면 포커스 없음 → Tab이 아무 데도 안 닿음 | **BUG-0067** 고침(UIManager 포커스 돌려줌) · M21 KILLED · 다시 `p6_kbd` PASS |
 | CD-P6-03 | `p6_tour` 창 `pw_tour1`(그림 `p6_07_guide_blocks` · 🔊 읽은 글) | 배움 노트 블록 상세에 같은 문장 두 번 · 🔊 두 번 읽음(Core 문장 help = desc — ko 21 · en 10 블록) | **BUG-0068** 고침(같은 글이면 「더 알아보기」 없음) · M22 KILLED · 블록별 help 문장 = Core 문장 요청(5절 끝) |
-| CD-P6-04 | `p6_tour` 창 `pw_tour2`(UX 판정 `p6_s01_built`) | 「모두 지우기」 뒤 "n개를 뺐어 · 되돌리기" 말풍선이 다음 편집 뒤에도 남음 — [되돌리기]가 방금 더한 블록을 되돌리고 4초 동안 팔레트 아래(▲ · 타일)를 덮음 | **BUG-0069** 고침(다음 편집에서 닫음) · M23 KILLED · 다시 실행 = (채움 T) |
+| CD-P6-04 | `p6_tour` 창 `pw_tour2`(UX 판정 `p6_s01_built`) | 「모두 지우기」 뒤 "n개를 뺐어 · 되돌리기" 말풍선이 다음 편집 뒤에도 남음 — [되돌리기]가 방금 더한 블록을 되돌리고 4초 동안 팔레트 아래(▲ · 타일)를 덮음 | **BUG-0069** 고침(다음 편집에서 닫음) · M23 KILLED · 다시 실행 `ph_p6_tour`(headless) UX 0 · 창 다시 실행 = 창 확인 대기(4절) |
 | CD-P6-05 | `p6_kbd` | 탐험 HUD 👕 · 🗺은 Tab 정지점이 아님 → 키보드만으로 허브에서 보코 상태를 못 엶(월드맵 👕로는 됨) | 정본대로(접근성 표 "탐험 모드는 원래 키보드 조작") — 바꾸지 않음 · N-I0-6 · **Q-I0-2** |
 | CD-P6-06 | `p6_tour` 창 `pw_tour1` 첫 그림 | 창이 뜬 지 2틀 뒤 첫 그림 = 하늘색 한 가지(글자 아직 없음 — lum_range 0) | 결함 아님(부팅 스플래시가 그려지기 전) — 대본이 첫 화면을 기다린 뒤 재도록 고침 · 스플래시 깜박임 느낌은 MAN-P6-01 몫 |
 | CD-P6-07 | `p6_tour` 창 `pw_tour1` | W1을 실제로 끝낸 진행에서 s01을 다시 열면 풀었던 초안이 되살아남(StageManager 초안 복원) | 제품 맞음 — 대본이 ⋯ 「모두 지우기」(실제 화면 길)로 비우고 쌓음(그 길에서 CD-P6-04를 찾음) |
@@ -64,11 +64,13 @@
 | CD-P6-09 | `p6_bells` W3 | Bell08이 언덕(H2) 비탈 위 — 방울 바로 밑에 서면 발이 높아져 높이 창(≥ 0.3 m) 밖 → 안 주워짐, 언덕 옆 낮은 자리에서만 주움(도구 = 둘레 돌기 5번째 자리) | 콘텐츠 요청 CQ-3 |
 
 통과한 확인(창 `pw_tour2` — ko · 1280×720 · 이 컴퓨터): 제품 읽어 주기 포트 `GodotSpeechAdapter` ko 음성 9 · W1을 끝낸 뒤 업적 6 · 레벨 10 · 코인 730(레벨 업 배너 = 보상 화면 그림 `w1_s01_05_reward`) · 설정 「👪」 → 관문 2.5 초 꾹 → 보호자 공간 · 보코 상태 네 탭 · 밀짚 챙모자 사기(확인 대화 상자) → 입음 · **모자 메시 = 상태 미리보기 = 허브 보코 = 퍼즐 보코**(기본 모자와 다름) · 월드맵 📖(stage 없음) · 퍼즐 📖(그 스테이지) · 실행 중 📖 꺼짐 · 🔊 한 번 · W1 바람방울 8/8(HUD "방울 8/8" · +70) · 허브에서 21분 → 쉬어 가기 카드 · 퍼즐 실행 중 · 보상 화면에서 미룸 → 다시 하기 뒤 나타남 · 일시정지 📖 → 뒤로 = 일시정지.
-headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). headless(미리 합치기 가지 `dd24018`): (채움 H).
+headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). headless(미리 합치기 가지 `dd24018` — BUG-0068 · 0069 고친 뒤): `p6_tour` PASS(UX 0 · 🔊 읽은 글 = 한 문장) · `p6_kbd` PASS · `p6_bells` PASS(32/32 · `core.ach_bells_all`).
 
 ## 4. 창 모드 + 조합 (브리프 3절 20)
 
-(채움 W)
+- 사전 확인 `tools/development/run_windowed_gate.sh --preflight` → `display=2560x1440>=2560x1440` · `RESULT: WAITING reason=dirty_tree`(그때 작업 트리가 깨끗하지 않았음 — 창 CI는 깨끗한 커밋에서만).
+- 창으로 돈 것(화면 잠금 전 — `caffeinate -dimsu`): 대리 점검 `pw_tour1` · `pw_tour2`(미리 합치기 가지 · 실제 창 1280×720 · ko · 이 컴퓨터 음성 9) — 3절. 그림 = `build/scratch/i0/pw_tour2/shots/`(git 무시).
+- **창 확인 대기**: `pw_tour2`가 끝난 뒤(2026-12-13 오후) 화면이 잠김(`ioreg … CGSSessionScreenIsLocked = Yes` — 이 단계 끝까지 그대로) → `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --windowed --w2`(W1 창 GdUnit · W2 화면 순회) · BUG-0069 뒤 창 `p6_tour` 다시 실행은 **못 함**. headless 몫은 다 함(3절 `ph_*` · 8절 CI). 잠금이 풀리면 할 일: `run_windowed_gate.sh --preflight` → 위 명령 → R3 창 ID 9개 실행 확인(지금 리허설은 이 9개만 "실행 안 됨" — 브리프 4절이 허용한 몫).
 
 ## 5. 콘텐츠 요청 (P6-C 몫 — 미리 합치기에서 본 것)
 
@@ -109,7 +111,39 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 
 ## 8. 명령 · 결과
 
-(채움 C)
+**정적·문서 검사**(마지막 코드 커밋에서): `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` → `CHECK files=712 errors=0` · `tools/ci/check_layers.sh` → `LAYER_CHECK RESULT: PASS violations=0 files=814` · `tools/ci/check_brand.sh` → `BRAND_CHECK RESULT: PASS hits=0` · `python3 docs/_shared/review/r1/run_all.py` → 0(checks=192 · 알려진 제외 1) · `python3 docs/_shared/review/r2/run_all.py` → 0(출력 `req_coverage.json`은 되돌림 — 커밋 안 함) · `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/i0/planned.json` → `PLANNED_TESTS RESULT: PASS total=664 r4=pass`.
+
+**CI**:
+
+| run_id | 무엇 | 마지막 줄 | 시험 · 실패 | 읽은 것 |
+|---|---|---|---|---|
+| `20261213T065412Z-1b6c749-b5pj` | 미리 합치기 1차(`--phase 6`) | `CI_VERDICT RESULT: FAIL failed_checks=13` | 실패 273 | 2절 — BUG-0065 |
+| `20261213T072708Z-0e588cd-qxc0` | 내 가지 통합(`--phase 6` — 도중 변이·편집이 섞임) | `CI_VERDICT RESULT: FAIL failed_checks=9` | 실패 8 | 실패 시험 6개 = 메뉴 탭 7 · 시작 코인 견본 + 부팅 보상 · en 「👪」 글 넘침(xx 178 px > 168) · 월드맵 맞춤 한 틀 늦음 · e2e 끝낼 때 abort(BUG-0066) — 모두 고침(제품 4 · 시험 기준 2, 1절 · N-I0-3). R2 중복 = BUG-0065 태그 둘 → 하나 |
+| (채움 C1) | | | | |
+
+**대리 점검 실행**(`tools/development/auto_playcheck/run_p4_flow.sh --plan <대본> [--headless] --out build/scratch/i0/<이름>` — 결과 줄 `AUTO_P4_01_VERDICT`):
+
+| 이름 | 가지 · 창 | 대본 | 결과 |
+|---|---|---|---|
+| `p6menu4` · `p6kbd4` | 내 가지 · headless | `p6_menu` · `p6_kbd` | PASS · PASS |
+| `pb_bells5` · `pb_bells8` · `pb_bells9` · `pb_bells10` | 미리 합치기 · headless | `p6_bells` · `p6_bells:2` · `p6_bells:3` | W1 8/8 · W2 8/8 + W3 7/8(B8 못 주움 → 도구 둘레 돌기) · 같은 자리 · W3 8/8 + W4 8/8 PASS |
+| `pw_tour1` | 미리 합치기 · 창 | `p6_tour` | FAIL stuck 1(s01 초안 — CD-P6-07, 대본 고침) · blank 1(CD-P6-06) |
+| `pw_tour2` | 미리 합치기 · 창 | `p6_tour` | 끝까지 · FAIL ux 1 = CD-P6-04 → BUG-0069 |
+| `ph_p6_tour` · `ph_p6_kbd` · `ph_p6_bells` | 미리 합치기 `dd24018` · headless | `p6_tour` · `p6_kbd` · `p6_bells` | PASS(ux 0 · 🔊 한 문장) · PASS · PASS(32/32 · 업적) |
+
+**변이**(`build/scratch/i0/mutate.py` · 손 변이 — 바꿈 → 그 시험 묶음 → 실패 확인 → 되돌림, 모두 KILLED):
+
+| ID | 바꾼 것 | 잡은 시험 |
+|---|---|---|
+| M01~M14 | 1절 각 줄(조립 포트 · blocks_used_ids · 불러온 뒤 업적 · 세는 규칙 · 화면 등록 · 지우기 실행기 · 허브 다시 입힘 · sfx 잇기 · 미션 시작 · 끝낼 때 소리 · 편집 중 📖 · HUB 다시 보기 · 퍼즐 꾸미기 · 허브 만들 때 꾸미기) | `test_p6_i0_wiring.gd` ①~⑪ · `test_game_manager.gd` · `test_equipped_cosmetic.gd` |
+| M15 | `Main._process` poll 줄 지움 | 처음 살아남음 → wiring ④에 "프레임만으로 저장이 는다" 단언 더해 KILLED |
+| M16 · M17 | `theme.music` Core 키 갈래 · 검증기 자산 키 확인 | `test_world_definition.gd` `test_theme_music_accepts_core_music_keys_only` · `test_module_validator.gd` |
+| M18 | `App._exit_tree` 실행기 거둠 지움 | `test_auto_p4_01.gd` e2e(BUG-0066) |
+| M19b | 월드맵 맞춤 "글 숨겨도 자리 안 나면 그대로" 조건 뒤집음(M19는 컴파일 오류 — 무효, 다시 함) | `test_world_map_screen.gd` `test_fits_compact_large_text_and_pseudo_locale` |
+| M20 | 테마·번역 바뀜 뒤 다음 틀 맞춤 지움 | `test_uxh_check.gd` `test_h02_h13` |
+| M21 | UIManager 포커스 돌려줌 지움 | wiring 입구 시험(BUG-0067) |
+| M22 | 「더 알아보기」 같은 글 조건 지움 | `test_learning_guide.gd` 두 시험(BUG-0068) |
+| M23 | 되돌리기 말풍선 닫기 지움 | `test_puzzle_screen_controls.gd` `test_removed_undo_bubble_closes_on_the_next_edit`(BUG-0069) |
 
 ## 9. Queen 결정 요청
 
