@@ -317,6 +317,48 @@
         "variant": "1",
         "collide": false
       }
+    ],
+    "collectibles": [
+      {
+        "collectible_id": "space_adventure.bell_01",
+        "marker": "Bell01",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_02",
+        "marker": "Bell02",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_03",
+        "marker": "Bell03",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_04",
+        "marker": "Bell04",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_05",
+        "marker": "Bell05",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_06",
+        "marker": "Bell06",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_07",
+        "marker": "Bell07",
+        "coins": 5
+      },
+      {
+        "collectible_id": "space_adventure.bell_08",
+        "marker": "Bell08",
+        "coins": 5
+      }
     ]
   },
   "npcs": [
