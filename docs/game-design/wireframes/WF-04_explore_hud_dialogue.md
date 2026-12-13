@@ -32,11 +32,11 @@
 | 일시정지 | 64 | ≡ `core.ui.pause` | — | `pause` 모달 |
 | 월드 이름 칩 | 높이 64 | `<module>.world.name` | — | — |
 | 코인 · 바람방울 | 높이 64 | 🪙 `{coins}` · 방울 칩 「방울 {count}」(`core.ui.hub.bells` — v0.4.18 Queen D-115 Q-EX-4, P6-EX N-EX-04: `{count}` = "n/m" 한 자리 표시자, m = 그 월드에 **정의된** 방울 전부(마커가 없어 뺀 것 포함 — 월드 보너스 규칙과 같은 분모), 🔔 글자 대신 아이콘 — GAME_DESIGN §7.9) | 값 변화 시 튀어 오름 | — |
-| 월드맵 / 보코 | 160×64 / 144×64 | `core.ui.world_map`, `core.ui.character` | — | `route_requested(WORLD_MAP)` / `push(character_status)` |
+| 월드맵 / 보코 | 160×64 / 144×64 | `core.ui.world_map`, `core.ui.character`(👕 입구 글 — v0.4.19 Queen D-116 CR-I0-7 · Q-EX-2: 상태 화면 제목은 `core.ui.character.title`, 대화 이름표의 보코 = `core.ui.hub.boko_name`) | Tab 정지점이 아님(D-119 — Q-I0-2 그대로, 키보드 길은 월드맵 👕) | `route_requested(WORLD_MAP)` / `push(character_status)` |
 | 미션 추적 카드 | 440×88 | 미션 `title_key` + 스테이지 진행 `{n}/{m}` | 진행 중 미션이 없으면 "!" NPC를 찾아보라는 카드 `core.ui.hub.find_npc` — v0.4.12(D-088 CR-FH-3 · P4-FH N-FH-04): 받을 새 미션(!)이 **있을 때만**, 없으면 게시판 안내 `core.ui.status.find_board`("게시판에서 스테이지를 골라 봐" — 길 안내 목표도 게시판) | 클릭 = 🧭 **길 안내** 켜기/끄기: 땅 위에 빛나는 반짝이 길이 해당 NPC(또는 모험 게시판)까지. 월드에 처음 들어오면 5 s 동안 저절로 보였다가 사라짐(GAME_DESIGN §4.1) |
 | NPC 표식 | 3D 머리 위 64 px 아이콘 | ! / ? / … | 색 + 모양이 모두 다름(색각 대응) | — |
 | 상호작용 말풍선 | 월드 공간 | `core.ui.hub.talk` + 키 아이콘 | 가장 가까운 대상 1개만 — 보이는 조건 = **상호작용할 수 있는 조건과 같다**: 거리 ≤ 1.6 m·정면 ±60°(게임 규칙 GAME_DESIGN §4.1.2 — v0.4.2 Queen Q-B5: 예전 "≤ 2.5 m" 표기를 게임 규칙 값으로 맞춤, 말풍선 표시 거리를 따로 두지 않는다. 코드 상수 `PlayerTuning.INTERACT_DISTANCE` 한 곳 — 대상은 `PlayerController.focus_target_changed`) | E·Enter·클릭(NPC를 직접 클릭해도 됨) → `interacted(npc_id)` → 대화 |
-| 조작 안내 카드 | 760×96 | `core.ui.hub.controls` (키캡 그림) | 월드 첫 방문 1회 + 배움 노트에서 다시 보기 | ✕ 닫기 |
+| 조작 안내 카드 | 760×96 | `core.ui.hub.controls` (키캡 그림. v0.4.19 — Queen D-116, P6-EX N-EX-09: 클릭 걷기를 더함 — ko 「WASD·클릭 걷기 · Space 점프 · E 말하기」 · en "WASD or click to walk · Space jump · E talk") | 월드 첫 방문 1회 + 배움 노트에서 다시 보기 | ✕ 닫기. **키보드 길(v0.4.19 — Queen D-119 BUG-0079, 0.3.1)**: ✕ 닫기와 길 안내 켜기/끄기(추적 카드)도 키보드로 누를 수 있어야 한다 — 키는 정본 조작표(GAME_DESIGN 4.1.2절)를 따르고, 없으면 0.3.1에서 정해 이 카드 글에 보인다(Space 점프와 겹치지 않게) |
 
 - 퍼즐에서 돌아오면 허브 변화 연출(Script Hook `hub_presentation` 또는 기본 연출)이 끝난 뒤 다음 미션 NPC에 [!]가 뜬다(REQ-MODE-904).
 - 섬 밖으로 떨어지면 마지막 안전 지점으로 구름을 타고 돌아온다(REQ-CHAR-013) — 실패 표시 없음.
@@ -64,7 +64,9 @@
 
 **대화 표정(`emote`) 목록** — ARCHITECTURE §5.12.2가 UI_UX_SPEC에 맡긴 값: `neutral` · `happy` · `excited` · `surprised` · `thinking` · `proud` · `worried` · `sad`. `sad`·`worried`는 NPC 자신의 사정(다리가 끊어짐 등)에만 쓰고 **아이의 실패에 반응해 슬퍼하는 데 쓰지 않는다**(D-026). 모르는 값 → `neutral`.
 
-움직임 줄이기: 글자 한 번에 표시, 말풍선 튀어 오름 없음.
+움직임 줄이기: 글자 한 번에 표시, 말풍선 튀어 오름 없음. 보코 리그와 함께 **NPC 리그**도 움직임 줄이기를 따른다(v0.4.19 — Queen D-116, P6-EX N-EX-11).
+
+**미션 끝 차례(v0.4.19 — Queen D-116, P6-EX N-EX-08 · GAME_DESIGN 4.1.4절)**: 완료 대사 → 미션 끝 컷신(`mission_outro`) → (월드 완료 흐름이면) 완료 컷신. 미션 컷신이 끝나면 보코는 **컷신 전 자리**로 돌아온다(NPC 앞에 도착한 아이를 처음 자리로 옮기지 않음).
 
 **어린이 관점**: 대사는 짧게 2~3번 클릭이면 끝나고, 읽기 싫으면 건너뛰어도 미션 패널에 목표가 그림으로 다시 나온다.
 
@@ -75,3 +77,4 @@
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 대화 「다음」 176×72 → **200×80**(UX-R08 주 행동 — P4-I1 N-I1-07) · NPC 클릭 = 말 걸기, 멀면 안내, 클릭 이동·길 곡선 = P6(Queen D-086 RB-04·RB-12) · 머리 위 기호 `!`·`?`·`…`가 정본(Queen D-084 Q-H3 — GAME_DESIGN §4.1.4를 이 표로 맞춤) · 진행 중 미션 NPC에 말 걸기 = 대사 없이 바로 미션 패널(P4-H N-H11) · 미션 끝 도착 자리 = NPC 마커 앞 1.2 m(상호작용 거리 1.6 m 안 — P4-I2 N-I2-01) |
 | 2026-12-09 | UI_UX_SPEC v0.4.12(P4-FD — 마지막 정본 문구): 클릭 말하기 = 거리만(±60° 없음)·멀면 `core.ui.toast.hub_go_closer` · 추적 카드 = 새 미션 있을 때만 "! 친구", 없으면 `core.ui.status.find_board`(CR-FH-3 · N-FH-03·04) · 진행 표시 "스테이지 {n} / {m}"(아이 말 사전 — RB-11) |
 | 2026-12-13 | UI_UX_SPEC v0.4.18(P6-ID — Phase 6 단계 1.5 정본 동기화, Queen D-114·D-115): 클릭 이동 = 곧게 걷기·막히면 멈춤·내비게이션 메시 v1.1(Q-EX-3) · 방울 칩 「방울 {count}」 분모 = 정의된 수(Q-EX-4) · 미션 시작 = 수락 → 컷신 → 스테이지(Q-EX-1) |
+| 2026-12-14 | UI_UX_SPEC v0.4.19(P6-ID2 — Phase 6 단계 6 정본 동기화 2, Queen D-116 · D-119): 키 몫 `core.ui.character` · `.title` · `core.ui.hub.boko_name`(CR-I0-7) · 조작 안내 카드에 클릭 걷기(N-EX-09) · ✕ · 길 안내 키보드 길(BUG-0079 — 키는 0.3.1) · NPC 리그 움직임 줄이기(N-EX-11) · 미션 끝 차례(N-EX-08) |
