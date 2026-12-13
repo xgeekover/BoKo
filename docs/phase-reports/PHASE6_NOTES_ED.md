@@ -15,10 +15,10 @@
 | 2 | 칩 말풍선 R-1 · R-3 | 끝 | N-ED-03·04 · 시험 ②③ — 고침을 끄면 두 시험 모두 실패함을 확인(아래 3절) |
 | 3 | 변수 칩 이름 바꾸기 키보드 | 끝 | N-ED-05 · 시험 ④ |
 | 4 | 목표 요약 `resource_at_least` 양 | 끝 | N-ED-06 · 시험 ⑤ |
-| 5 | 새 블록 카드 연출(AR 그림 자리) | 대기 | |
-| 6 | 🔊 끼우기 자리(미션 · 힌트 · 실패) | 대기 | |
-| 7 | 다시 보여 주기 API(OD-15 c) | 대기 | |
-| 8 | 끝 CI | 대기 | |
+| 5 | 새 블록 카드 연출(AR 그림 자리) | 끝 | N-ED-07 · 시험 ⑥(2개) · 그림 자체 = AR(CR-ED-4) |
+| 6 | 🔊 끼우기 자리(미션 · 힌트 · 실패) | 끝(자리만) | N-ED-08 · 시험 ⑦ · 단추 = AX(CR-ED-3) |
+| 7 | 다시 보여 주기 API(OD-15 c) | 끝(API) | N-ED-09 · 시험 ⑧ · 🎬 단추 = CS(CR-ED-6) |
+| 8 | 끝 CI | 진행 | 깨끗한 트리에서 한 번 |
 
 ## 2. 결정(N-ED — 정본 문구는 변경 요청 6절)
 
@@ -52,7 +52,7 @@
   **비어 있고 숨어 있다**(크기 0 — 화면 그대로). `spoken_text()` = 그 패널에 지금 그려진 번역 문장(미션 = 제목 + 한 줄 · 힌트 = 힌트 문장 · 실패 = 응원 +
   실패 문장 + 도움말, 보이는 것만 — SP-2). `mount(button)` = 단추를 끼우고 단추가 보일 때만 자리가 보인다(SP-1 — 단추가 포트 없음·음성 0개면 숨는다).
   AX의 `speak_button.gd`는 만들지 않았다(소유 밖 — 변경 요청 CR-ED-3).
-- **N-ED-09 다시 보여 주기(OD-15 c)**: `ExecutionController.replay(program)` + `CodingEditorScreen.start_replay() -> bool` · `is_replaying()` · 신호
+- **N-ED-09 다시 보여 주기(OD-15 c)**: ExecutionController의 새 `replay(program)` + CodingEditorScreen의 `start_replay() -> bool` · `is_replaying()` · 신호
   `replay_finished(report)`. 즉시 실행의 평가 없는 길(exploration)을 그대로 쓴다 — `run_started` 없음(실행 수·시도 안 셈) · 목표 충족 끝 = EXPLORED +
   `exploration_goals_reached`(run_concluded 없음 — 평가·보상 없음) · 실패 끝 = 보통 실패 연출(exploration 보고서 — StageEvaluator null). 즉시 실행과 다른 점:
   언제나 처음 보드로 되돌린 뒤(reset — 세대 +1) · 검증 = 보통 실행(max_blocks 포함) · started_by = `replay` · 끝 배너 = "해냈어!"(`core.ui.success.header` —
@@ -65,7 +65,18 @@
 - 바탕 확인: `test_p5_f2_chip_keyboard.gd` 10/10(작업 전).
 - 새 시험 `tests/integration/ui/test_p6_ed_editor.gd` 7개 — 7/7 통과(headless). **고침을 끈 판(R-1 `_clear_of_pass` 줄 · R-3 `update_minimum_size` 줄을 잠시 지움)
   에서는 ②③이 실패**(첫 말풍선 504×737 · 패널이 팔레트와 겹침)함을 확인하고 되돌림 — 시험이 결함을 잡는다.
-- `check_scripts.gd`: files=655 errors=0.
+- `check_scripts.gd`: files=655 errors=0(1~4) → files=658 errors=0(5~7 · 새 파일 import 뒤).
+- 관련 묶음 회귀 ①(1~4 뒤 · `tests/integration/ui` 전부 + editor_blocks · localization · shell wiring · save flow · `tests/unit/tools`): 432개 중 **실패 1** —
+  `tests/unit/tools/test_auto_p4_01.gd::test_popover_pass_rect_is_not_a_cover_but_its_panel_is`(대본 도구 시험이 예전 자리 — 패널이 팔레트 위에 뜨는 꼴 — 을
+  만들어 `passes_through`를 본다). 내 시험이 아니므로 고치지 않고 **비켜 뜨기를 room_left ≥ 0일 때만**으로 바꿈(편집기는 늘 넘김 · 기본 −1 = 예전 자리) →
+  그 suite 13/13. 레이아웃 행렬 `test_puzzle_board_not_covered`(모든 스테이지 × 창 · 배율 · 언어(xx 포함) · 글자 크기 · 상태) 통과(7분 31초) — 머리줄 접기
+  단추가 xx · large · Compact에서 넘치지 않음.
+- 새 시험 `test_p6_ed_presentation.gd` 4/4 · `test_p6_ed_editor.gd` 7/7(5~7 뒤 다시).
+- 관련 묶음 회귀 ②(5~7 뒤 · `tests/integration/{ui,coding,save,stage,scene,localization,app}` · `tests/unit/{coding,presentation,application/stage,stage,domain/coding}` ·
+  `tests/scenario` · test_auto_p4_01): 926개 중 **실패 1** — `test_theme_tokens_fonts.gd::test_theme_min_font_sizes`("NEW" 리본 글 16 < 최소 22). 리본 글을
+  `CaptionLabel`(22 — 글자 크게면 함께 커짐)로 고침 → 그 suite + 코치 · 카드 · 덮개 맞춤 · 새 시험 다시 33/33.
+- R1 `run_all.py` 0(처음엔 메모의 `ExecutionController.replay()` 꼴 언급이 API-USE MAJOR — ARCHITECTURE에 없는 멤버라 글을 바꿈) · R2 0(`req_coverage.json` 되돌림) ·
+  계획 ID `extract_planned_tests.py` = `total=664 r4=pass`.
 
 ## 4. 흉내(mock) · 대역
 
@@ -75,7 +86,7 @@
 
 ## 5. 정본과 다른 것
 
-- 다시 보여 주기 = `RunOptions.replay` 대신 `ExecutionController.replay(program)` 메서드(N-ED-09 · CR-ED-5).
+- 다시 보여 주기 = `RunOptions.replay` 대신 ExecutionController의 `replay(program)` 메서드(N-ED-09 · CR-ED-5 — ARCHITECTURE에 아직 없어 R1 API-USE 꼴로 쓰지 않음).
 - 머리줄 접기 단추·◀ ▶ 그림 = 그린 꺾쇠(아이콘 파일 아님 — 편집기 아이콘 폴더 소유 밖). 나중에 아이콘으로 바꿔도 동작은 같다.
 
 ## 6. 변경 요청(다른 소유)
@@ -92,7 +103,7 @@
   `static func make_demo(block_id: StringName, reduce_motion: bool) -> Control`(블록마다 반복 그림 — 움직임 줄이기면 멈춘 한 장 · 그림 없으면 null ·
   권장 크기 ≤ 240×160 — 카드 몸통은 넘치면 세로로 넘김). "NEW" 리본 그림을 바꾸려면 `PaletteView._ribbon`(ED 소유 — 요청하면 ED가 바꿈).
 - **CR-ED-5 (ARCHITECTURE §5.11 · UI_UX_SPEC §6.12 · U-UX-16 — Queen/문서 담당)**: `replay(program) -> Array[ValidationIssue]`(허용 상태 · reset 뒤 시작 ·
-  started_by `replay` · exploration 길) 한 줄과 `CodingEditorScreen.start_replay()`·`replay_finished` 화면 계약. U-UX-16 "RunOptions.replay 필요"를 "메서드로 해결"로.
+  started_by `replay` · exploration 길) 한 줄과 CodingEditorScreen의 `start_replay()`·`replay_finished` 화면 계약. U-UX-16 "RunOptions.replay 필요"를 "메서드로 해결"로.
 - **CR-ED-6 (P6-CS — 1b 🎬 단추)**: 보상 화면 🎬 = 보상 모달 닫기 → `screen.start_replay()`(false면 단추 흐림) → `replay_finished`에서 할 일(보상 화면 다시
   열지 않음 — §6.12). 보상 화면이 떠 있는 동안 GameManager 흐름은 RESULT 그대로다(ED는 흐름을 바꾸지 않음).
 

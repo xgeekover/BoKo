@@ -260,7 +260,7 @@ func _apply_fresh() -> void:
 			r.queue_free()
 
 
-## 리본: 작은 파란 띠 + 흰 글(core.editor.new_block.ribbon) — 타일 오른쪽 위 안쪽(4 px), 글이 길면 왼쪽으로 자람(번역·글자 크게)
+## 리본: 작은 파란 띠 + 흰 글(core.editor.new_block.ribbon · CaptionLabel 22) — 타일 오른쪽 위 안쪽(2 px), 글이 길면 왼쪽으로 자람(번역·글자 크게)
 func _ribbon() -> Control:
 	var p := Ribbon.new()
 	p.name = "NewRibbon"
@@ -277,17 +277,17 @@ func _ribbon() -> Control:
 	var l := Label.new()
 	l.name = "Text"
 	l.text = "core.editor.new_block.ribbon"
-	l.add_theme_font_size_override(&"font_size", UiTokens.FONT_CAPTION - 6)
+	l.theme_type_variation = &"CaptionLabel"          # 글자 22(테마 최소 — 글자 크게면 함께 커짐)
 	l.add_theme_color_override(&"font_color", UiTokens.PAPER)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
 	return p
 
 
-## 겹쳐 그리는 리본(타일 줄 배치 밖 — overlay): 부모 타일 크기·자기 글 크기가 바뀌면 오른쪽 위 안쪽 4 px에 다시 놓는다
+## 겹쳐 그리는 리본(타일 줄 배치 밖 — overlay): 부모 타일 크기·자기 글 크기가 바뀌면 오른쪽 위 안쪽 INSET에 다시 놓는다
 class Ribbon:
 	extends PanelContainer
-	const INSET: float = 4.0
+	const INSET: float = 2.0
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_ENTER_TREE:
