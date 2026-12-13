@@ -10,6 +10,8 @@ extends GdUnitTestSuite
 ## 대역(Mock): InMemorySaveStorage · FakeClock · FakePlatform · FakeTranslation · FakeAssetLoader · MemoryLogSink · RecordingPresenter.
 ##   SceneManager 자리에서 이 suite가 GameManager.on_route_finished(route)를 바로 부른다(공개 API — tests/integration/save/flow_support.gd와
 ##   같은 방식).
+## (P6-PR — DATA_MODEL §11.1 규칙 11 · ARCHITECTURE §5.14.10 PS-5) 실제 Core 업적 카탈로그(achievements.json)가 들어와 실행을 시작하면
+##   `core.ach_first_run`(runs_total 1 — 코인 10)을 실행 시작 때 받는다(스테이지 평가 밖). 지갑 기대값 = 평가 보상 + _first_run_coins().
 
 const Fixture := preload("res://tests/support/p4_world_fixture.gd")
 const W1: String = "adventure_island"
@@ -78,6 +80,13 @@ func _on_evaluated(result: StageResult, grant: RewardGrant) -> void:
 
 func _view() -> ProgressView:
 	return _s.save.get_progress_view()
+
+
+## (P6-PR) 실행 시작 업적 core.ach_first_run의 코인(받았으면 — 카탈로그 값, 아니면 0). 스테이지 보상이 아니다(PS-5 — 실패·Stop도 실행 시작)
+func _first_run_coins() -> int:
+	if not _view().has_achievement(&"core.ach_first_run"):
+		return 0
+	return int(_s.progression.get_achievement(&"core.ach_first_run").reward.get("coins", 0))
 
 
 func _to_hub() -> void:
@@ -249,7 +258,7 @@ func test_last_stage_completes_mission() -> void:
 	var rec: Dictionary = _view().get_mission_record(M01)
 	assert_str(String(rec["state"])).is_equal("completed")
 	assert_int(int(rec["completed_at"])).is_equal(_clock.unix_now())
-	assert_int(_view().get_coins()).is_equal(g1.coins + g2.coins)
+	assert_int(_view().get_coins()).is_equal(g1.coins + g2.coins + _first_run_coins())            # + 실행 시작 업적(P6 — 규칙 11)
 	assert_int(_view().get_xp_total()).is_equal(g1.xp + g2.xp)
 	# 다음 미션 열림: m02(첫 스테이지 s03이 열림) — 보상 화면 🔓 목록에도
 	assert_str(String(_s.missions.mission_state(M02))).is_equal("available")
@@ -279,7 +288,8 @@ func test_failure_changes_nothing_but_attempts() -> void:
 	assert_int(_view().get_stage_attempts(S01)).is_equal(1)                                # attempts +1
 	assert_bool(_view().is_stage_completed(S01)).is_false()
 	assert_int(_view().get_stage_best_stars(S01)).is_equal(0)
-	assert_int(_view().get_coins()).is_equal(0)                                            # 지갑·XP 그대로(차감도 지급도 없음 — D-026)
+	assert_int(_first_run_coins()).is_greater(0)                                           # (P6) 실행 시작 = core.ach_first_run(실패와 무관)
+	assert_int(_view().get_coins()).is_equal(_first_run_coins())                           # 지갑·XP 그대로(차감도 지급도 없음 — D-026)
 	assert_int(_view().get_xp_total()).is_equal(0)
 	assert_dict(_view().get_mission_record(M01)).is_equal(mission_before)                 # 미션 그대로
 	assert_int(_s.game.get_state()).is_equal(GameState.Flow.PUZZLE)
@@ -309,7 +319,7 @@ func test_stop_is_not_an_attempt() -> void:
 	assert_int(_evaluated.size()).is_equal(0)                                              # StageResult 없음(ST-2)
 	assert_int(_view().get_stage_attempts(S01)).is_equal(0)                                # attempts 그대로
 	assert_bool(_view().has_stage_record(S01)).is_false()
-	assert_int(_view().get_coins()).is_equal(0)                                            # 보상 0
+	assert_int(_view().get_coins()).is_equal(_first_run_coins())                           # 보상 0(실행 시작 업적만 — P6 규칙 11)
 	assert_int(_view().get_xp_total()).is_equal(0)
 	assert_int(_view().get_stat(&"runs_total")).is_equal(1)                                # runs_total +1(CE §12.3 · U-CE-08)
 	assert_int(_s.game.get_state()).is_equal(GameState.Flow.PUZZLE)
@@ -437,7 +447,7 @@ func test_exit_stage_saves_draft_and_stops() -> void:
 	assert_int(_evaluated.size()).is_equal(0)
 	assert_bool(_view().is_stage_completed(S01)).is_false()
 	assert_int(_view().get_stage_attempts(S01)).is_equal(0)
-	assert_int(_view().get_coins()).is_equal(0)
+	assert_int(_view().get_coins()).is_equal(_first_run_coins())                           # 평가 보상 0(실행 시작 업적만 — P6 규칙 11)
 	assert_int(_s.game.get_state()).is_equal(GameState.Flow.HUB)
 
 

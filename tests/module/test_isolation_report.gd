@@ -158,6 +158,36 @@ func test_unlock_target_missing_is_assumed_unless_recorded() -> void:
 	var rec2: ModuleRecord = svc2.get_record(&"sky_garden_min")
 	assert_str(String(rec2.report_status())).is_equal("quarantined")
 	assert_bool(Kit.has_issue(rec2.issues, "REF_UNLOCK_TARGET_MISSING", "world.json", "$.unlock.requires[0].world_id")).is_true()
+	# (P6-PR — MODULE_SYSTEM v0.7.18 §12.3 MT-153 덧붙임, 새 ID 아님) hub.collectibles[0].visible_when이 없는 모듈의 스테이지를 가리킴 =
+	# 같은 REF_UNLOCK_TARGET_MISSING 경고 · 충족 간주 → 보임(ProgressionService.hub_collectibles와 같은 판정 — UnlockEvaluator.evaluate_dict)
+	var src3: InMemoryModuleSource = _base()
+	assert_bool(ModuleFixturePatcher.apply(src3, BASE_ID, [{"op": "add", "file": "world.json", "path": "/hub/collectibles", "value": [
+		{"collectible_id": "sky_garden_min.bell_01", "marker": "Bells/B1", "coins": 5,
+				"visible_when": {"mode": "all", "requires": [{"type": "stage_completed", "stage_id": "robo_factory.s05"}]}}]}]).ok).is_true()
+	var worlds3 := WorldRegistry.new()
+	var sources3: Array[ModuleSourcePort] = [src3]
+	var svc3 := ModuleService.new(sources3, Kit.validator(null, false), worlds3, null, null, null, null, ModuleServiceOptions.new())
+	svc3.discover_all()
+	var rec3: ModuleRecord = svc3.get_record(&"sky_garden_min")
+	assert_str(String(rec3.report_status())).override_failure_message(str(Kit.listing(rec3))).is_equal("loaded")
+	var bell_warn: bool = false
+	for i3: ModuleIssue in rec3.issues:
+		if i3.code == &"REF_UNLOCK_TARGET_MISSING" and not i3.is_error() and i3.json_path.begins_with("$.hub.collectibles[0].visible_when"):
+			bell_warn = true
+	assert_bool(bell_warn).override_failure_message(str(Kit.listing(rec3))).is_true()
+	var bell: HubCollectible = worlds3.get_world(&"sky_garden_min").world.find_collectible(&"sky_garden_min.bell_01")
+	assert_object(bell).is_not_null()
+	var seen: UnlockStatus = UnlockEvaluator.evaluate_dict(bell.visible_when, UnlockEvaluator.make_context(ProgressView.new(), worlds3))
+	assert_bool(seen.unlocked).is_true()
+	assert_int(seen.assumed.size()).is_equal(1)
+	# 이 모듈 안 대상이 없음 = REF_UNKNOWN_ID 오류(§3.4.11 표 — StateProp visible_when과 같은 검사)
+	var src4: InMemoryModuleSource = _base()
+	ModuleFixturePatcher.apply(src4, BASE_ID, [{"op": "add", "file": "world.json", "path": "/hub/collectibles", "value": [
+		{"collectible_id": "sky_garden_min.bell_01", "marker": "Bells/B1", "coins": 5,
+				"visible_when": {"mode": "all", "requires": [{"type": "stage_completed", "stage_id": "sky_garden_min.s99"}]}}]}])
+	var rec4: ModuleRecord = Kit.validator(null, false).validate_module(src4.path_of(BASE_ID, ""), src4, Kit.opts(false))
+	assert_bool(Kit.has_issue(rec4.issues, "REF_UNKNOWN_ID", "world.json", "$.hub.collectibles[0].visible_when.requires[0].stage_id")) \
+			.override_failure_message(str(Kit.listing(rec4))).is_true()
 
 
 ## 스테이지 잠금 순환 → WORLD_UNREACHABLE_CONTENT(F)

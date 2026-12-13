@@ -16,6 +16,10 @@ var first_clear_challenge: Dictionary = {}     # Reward — kind = challenge 첫
 var per_new_star_challenge: Dictionary = {}    # {coins, xp} — kind = challenge 새 별 1개당
 var persistence_bonus_xp: int = 0              # rewards.json persistence_bonus.xp(끈기 보너스 — 규칙 9)
 var stage_coin_value: int = 0                  # 스테이지 coin 엔티티 1개의 지갑 코인(규칙 8)
+## (P6-PR — DATA_MODEL §11 v0.7.15 선택 키 hub_collectibles_complete: {coins}) 한 월드 바람방울을 모두 주웠을 때 월드마다 1회(규칙 12).
+## 없으면 0(옛 rewards.json 그대로 읽힌다). to_dict는 키가 있었을 때만 쓴다(왕복 = 원본 꼴)
+var hub_collectibles_complete_coins: int = 0
+var _has_hub_collectibles_complete: bool = false
 
 
 ## 실패 code: &"reward_table_bad_format" | &"reward_table_bad_schema" | &"reward_table_bad_value"(args.key)
@@ -42,7 +46,16 @@ static func from_dict(d: Dictionary) -> Result:
 	var scv: Variant = d.get("stage_coin_value", null)
 	if not _is_count(scv):
 		return _bad("stage_coin_value", "must be an integer >= 0")
+	var hcc_coins: int = 0
+	var has_hcc: bool = d.has("hub_collectibles_complete")
+	if has_hcc:
+		var hcc: Variant = d["hub_collectibles_complete"]
+		if typeof(hcc) != TYPE_DICTIONARY or not _is_count((hcc as Dictionary).get("coins", null)):
+			return _bad("hub_collectibles_complete", "must be {coins >= 0}")
+		hcc_coins = Ids.to_json_int((hcc as Dictionary)["coins"])
 	var t := RewardTable.new()
+	t.hub_collectibles_complete_coins = hcc_coins
+	t._has_hub_collectibles_complete = has_hcc
 	t.first_clear = parts["first_clear"]
 	t.mission_complete = parts["mission_complete"]
 	t.world_complete = parts["world_complete"]
@@ -56,7 +69,7 @@ static func from_dict(d: Dictionary) -> Result:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var d: Dictionary = {
 		"format": FORMAT, "schema_version": CoreInfo.max_schema(FORMAT),
 		"first_clear": first_clear.duplicate(true), "per_new_star": per_new_star.duplicate(true),
 		"replay": replay.duplicate(true), "mission_complete": mission_complete.duplicate(true),
@@ -64,6 +77,9 @@ func to_dict() -> Dictionary:
 		"per_new_star_challenge": per_new_star_challenge.duplicate(true),
 		"persistence_bonus": {"xp": persistence_bonus_xp}, "stage_coin_value": stage_coin_value,
 	}
+	if _has_hub_collectibles_complete or hub_collectibles_complete_coins > 0:
+		d["hub_collectibles_complete"] = {"coins": hub_collectibles_complete_coins}
+	return d
 
 
 ## Reward(with_items) 또는 {coins, xp}(with_items = false) 하나를 검증·정규화한다. 틀리면 null.

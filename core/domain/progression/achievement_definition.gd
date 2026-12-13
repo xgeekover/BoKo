@@ -1,17 +1,20 @@
 class_name AchievementDefinition
 extends RefCounted
 ## 업적 정의(DATA_MODEL §11.3 — Queen D-074 Q-P4-10). P4 = 정의 읽기 + 모듈 정의분 지급 기록(RewardGrant.achievements·저장 achievements),
-## Core 카탈로그(achievements.json — 24개)·업적 토스트 = P6. 조건 충족 판정 = RewardCalculator.achievement_met(규칙 6).
+## Core 카탈로그(achievements.json — Core 21 · CoreProgressionCatalog가 읽는다)·업적 토스트 = P6. 조건 충족 판정 = RewardCalculator.achievement_met
+## 하나(규칙 6 · 규칙 11 — 스테이지 밖은 ProgressionService.evaluate_achievements).
 ## P4-A(단계 2) = from_dict·to_dict 실제 — 꼴만 본다(정의가 모듈에 있는지·아이콘 존재·키 완전성은 모듈 검증 G7·G9 — P4-M).
 ## WorldRegistry.get_achievement(P4-M)가 world.json achievements[] 원소를 이것으로 읽는다.
 
-## DATA_MODEL §11.3 condition.type → 파라미터(count = 정수 ≥ 0, ns = NsId, module = module_id, block = 블록 id)
+## DATA_MODEL §11.3 condition.type → 파라미터(count = 정수 ≥ 0, ns = NsId, module = module_id, block = 블록 id).
+## (P6-PR — v0.7.15) hub_collectibles_total = 처음 주운 바람방울 수(stats.hub_collectibles_total) — 12 → 13종
 const CONDITIONS: Dictionary = {
 	"stages_completed_total": {"count": "count"}, "stage_completed": {"stage_id": "ns"},
 	"world_completed": {"world_id": "module"}, "stars_total": {"count": "count"}, "three_stars_total": {"count": "count"},
 	"gems_collected_total": {"count": "count"}, "first_success_with_block": {"block_id": "block"},
 	"par_clears_total": {"count": "count"}, "no_hint_clears_total": {"count": "count"},
 	"step_mode_runs_total": {"count": "count"}, "runs_total": {"count": "count"}, "retry_success_total": {"count": "count"},
+	"hub_collectibles_total": {"count": "count"},
 }
 
 var achievement_id: StringName = &""    # NsId
@@ -19,7 +22,7 @@ var name_key: String = ""
 var description_key: String = ""
 var icon: String = ""                   # AssetRef
 var hidden: bool = false
-var condition: Dictionary = {}          # AchievementCondition 정규형 {type, <파라미터>}(DATA_MODEL §11.3 표 12종)
+var condition: Dictionary = {}          # AchievementCondition 정규형 {type, <파라미터>}(DATA_MODEL §11.3 표 13종)
 var reward: Dictionary = {}             # Reward 정규형 {coins, xp, items} — {} = null(보상 없음)
 
 

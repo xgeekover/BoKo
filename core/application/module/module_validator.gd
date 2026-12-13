@@ -477,6 +477,21 @@ func _check_unique_ns_ids(run: _Run, manifest: ModuleManifest, world: WorldDefin
 						{"id": String(id), "scope": "module", "kinds": [seen[id], kind]})
 			else:
 				seen[id] = kind
+	# (P6-PR — MODULE_SYSTEM §3.4.11 표) 허브 바람방울: collectible_id = 모듈 안 다른 NsId와 같으면 ID_DUPLICATE(종류 무관) ·
+	# 한 월드 안 같은 marker 경로 둘 = ID_DUPLICATE(scope hub.collectibles.marker). json_path = 원소의 배열 자리
+	var markers: Dictionary = {}   # marker → 처음 쓴 원소 자리
+	for c: HubCollectible in world.hub_collectibles:
+		var at: String = "$.hub.collectibles[%d]" % c.index
+		if seen.has(c.collectible_id):
+			run.add(&"error", &"ID_DUPLICATE", file, at + ".collectible_id", "duplicate id \"%s\" in module" % c.collectible_id,
+					{"id": String(c.collectible_id), "scope": "module", "kinds": [seen[c.collectible_id], "collectible"]})
+		else:
+			seen[c.collectible_id] = "collectible"
+		if markers.has(c.marker):
+			run.add(&"error", &"ID_DUPLICATE", file, at + ".marker", "duplicate collectible marker \"%s\" in this world" % c.marker,
+					{"id": c.marker, "scope": "hub.collectibles.marker", "first_index": markers[c.marker]})
+		else:
+			markers[c.marker] = c.index
 
 
 static func _ids_of_npcs(world: WorldDefinition) -> Array:
@@ -583,6 +598,9 @@ func _check_condition_and_reward_refs(run: _Run, manifest: ModuleManifest, world
 		for cond_key: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when = visible_when과 같은 대상 참조 검사(MODULE_SYSTEM §3.4 P5 표)
 			if typeof((prop as Dictionary).get(cond_key, null)) == TYPE_DICTIONARY:
 				_unlock_refs(run, manifest, world, wf, "$.hub.state_props[%d].%s" % [i, cond_key], (prop as Dictionary)[cond_key])
+	for c: HubCollectible in world.hub_collectibles:   # (P6-PR) 바람방울 visible_when = StateProp visible_when과 같은 대상 참조 검사(§3.4.11 표)
+		if not c.visible_when.is_empty():
+			_unlock_refs(run, manifest, world, wf, "$.hub.collectibles[%d].visible_when" % c.index, c.visible_when)
 	run.add_schema(wi, wf)
 	var objectives: Dictionary = {}
 	for o: LearningObjective in world.learning_objectives:
@@ -1332,6 +1350,31 @@ func _check_markers(run: _Run, manifest: ModuleManifest, world: WorldDefinition,
 				and String(insp.node_types[hits[0]]) != String(w["type"]):
 			run.add(&"error", &"REF_MARKER_WRONG_TYPE", manifest.world_file, w["at"], "marker \"%s\" must be %s, got %s" % [name,
 					w["type"], insp.node_types[hits[0]]], {"name": name, "expected": w["type"], "actual": insp.node_types[hits[0]]})
+	_check_collectible_markers(run, manifest, world, scene, insp)
+
+
+## (P6-PR — MODULE_SYSTEM §3.4.11 표 · DATA_MODEL §8.2.2) 바람방울 marker = 허브 씬 루트에서 본 **경로**(이름이 아니다 — 다른 묶음 아래
+## 같은 이름 B1이 둘 있어도 된다). 그 경로 노드 없음 = REF_MARKER_MISSING · Node3D 계열 아님 = REF_MARKER_WRONG_TYPE(F).
+## Node3D 계열 = 클래스 이름 Node3D 또는 "…3D"(Marker3D·MeshInstance3D·Area3D …) — application 층은 ClassDB를 쓰지 않는다(R-16).
+## 타입이 빈 노드(인스턴스 씬 — 씬 상태가 타입을 적지 않는다)는 판정하지 않는다
+func _check_collectible_markers(run: _Run, manifest: ModuleManifest, world: WorldDefinition, scene: String,
+		insp: SceneInspection) -> void:
+	for c: HubCollectible in world.hub_collectibles:
+		var at: String = "$.hub.collectibles[%d].marker" % c.index
+		var k: int = insp.node_paths.find(c.marker)
+		if k < 0:
+			run.add(&"error", &"REF_MARKER_MISSING", manifest.world_file, at, "marker \"%s\" not found in %s" % [c.marker, scene],
+					{"name": c.marker, "scene": scene})
+			continue
+		var ty: String = String(insp.node_types[k]) if k < insp.node_types.size() else ""
+		if not ty.is_empty() and not is_node3d_family(ty):
+			run.add(&"error", &"REF_MARKER_WRONG_TYPE", manifest.world_file, at, "marker \"%s\" must be %s, got %s" % [c.marker,
+					"Node3D", ty], {"name": c.marker, "expected": "Node3D", "actual": ty})
+
+
+## 공개 보조(P6-PR — 런타임 허브 배치기도 같은 판정을 쓰게): 노드 클래스 이름이 Node3D 계열인가(이름 규칙 — ClassDB 없이)
+static func is_node3d_family(type_name: String) -> bool:
+	return type_name == "Node3D" or type_name.ends_with("3D")
 
 
 # ---- F2 훅 스크립트 로드(S-5·S-6 — S-1~S-4를 통과한 builtin만) ----
@@ -1546,6 +1589,9 @@ static func _unlock_targets(rec: ModuleRecord) -> Array[Dictionary]:
 		for cond_key: String in STATE_PROP_CONDITIONS:   # (P5-V) hidden_when도 같은 잠금 조건(DATA_MODEL §8.2.2 v0.7.11)
 			if typeof((prop as Dictionary).get(cond_key, null)) == TYPE_DICTIONARY:
 				_spec_targets(out, own, (prop as Dictionary)[cond_key], wf, "$.hub.state_props[%d].%s" % [i2, cond_key])
+	for c: HubCollectible in rec.world.hub_collectibles:   # (P6-PR) 바람방울 visible_when도 같은 잠금 조건(§3.4.11 표)
+		if not c.visible_when.is_empty():
+			_spec_targets(out, own, c.visible_when, wf, "$.hub.collectibles[%d].visible_when" % c.index)
 	for kind: String in ["cosmetics", "achievements"]:
 		var defs: Array[Dictionary] = rec.world.definitions_of(kind)
 		for i3: int in range(defs.size()):

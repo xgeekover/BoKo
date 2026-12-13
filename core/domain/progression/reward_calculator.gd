@@ -18,6 +18,10 @@ extends RefCounted
 const STAT_NO_HINT: String = "no_hint_clears_total"
 const STAT_RETRY: String = "retry_success_total"
 const STAT_PAR: String = "par_clears_total"
+## (P6-PR) 보석·블록(StageResult 선택 필드 — DATA_MODEL §10.9) · 바람방울(§12.3 — pick_collectible이 더한다)
+const STAT_GEMS: String = "gems_collected_total"
+const STAT_BLOCKS: String = "blocks_succeeded_with"      # 목록 통계(Array[block_id] — 중복 없음)
+const STAT_BELLS: String = "hub_collectibles_total"
 
 
 static func calculate(input: RewardInput) -> RewardGrant:
@@ -124,9 +128,11 @@ static func calculate(input: RewardInput) -> RewardGrant:
 
 
 ## 반영 전 진행 → 성공 한 번이 더하는 stats(공개 보조 — ProgressionService.apply_success가 같은 값을 저장에 더한다).
-## {no_hint_clears_total: 첫 성공 ∧ 힌트 0, retry_success_total: fixed_after_failure, par_clears_total: 처음 3별}
+## {no_hint_clears_total: 첫 성공 ∧ 힌트 0, retry_success_total: fixed_after_failure, par_clears_total: 처음 3별,
+##  (P6-PR) gems_collected_total: 그 스테이지 기록 gems_collected에 없던 gem 엔티티 수(엔티티당 평생 1회 — 규칙 8 동전과 같은 셈),
+##  blocks_succeeded_with: PackedStringArray — 저장 목록에 없던 블록 종류(StageResult.blocks_used_ids)}. 정수 칸만 더하기 값이다
 static func success_stat_deltas(view: ProgressView, result: StageResult) -> Dictionary:
-	var out: Dictionary = {STAT_NO_HINT: 0, STAT_RETRY: 0, STAT_PAR: 0}
+	var out: Dictionary = {STAT_NO_HINT: 0, STAT_RETRY: 0, STAT_PAR: 0, STAT_GEMS: 0, STAT_BLOCKS: PackedStringArray()}
 	if result == null or not result.success:
 		return out
 	var v: ProgressView = view if view != null else ProgressView.new()
@@ -137,11 +143,34 @@ static func success_stat_deltas(view: ProgressView, result: StageResult) -> Dict
 		out[STAT_RETRY] = 1
 	if result.stars >= 3 and v.get_stage_best_stars(result.stage_id) < 3:
 		out[STAT_PAR] = 1
+	out[STAT_GEMS] = new_gem_ids(v, result).size()
+	var had: PackedStringArray = v.get_stat_list(StringName(STAT_BLOCKS))
+	var blocks := PackedStringArray()
+	for b: String in result.blocks_used_ids:
+		if not b.is_empty() and not had.has(b) and not blocks.has(b):
+			blocks.append(b)
+	out[STAT_BLOCKS] = blocks
 	return out
 
 
-## 업적 조건(DATA_MODEL §11.3 — 12종) 충족 여부. before = 반영 전 진행(통계), after = 반영 뒤(가상) 진행, deltas = success_stat_deltas
-## gems_collected_total·first_success_with_block은 StageResult에 보석 id·블록 목록이 없어 이번 결과를 더하지 못한다(저장 값만 — N-A06)
+## (P6-PR) 이번 성공의 gem 엔티티 중 그 스테이지 기록(gems_collected)에 없는 id(이번 결과 안 중복도 1회) — 저장 갱신·통계가 같은 값을 쓴다
+static func new_gem_ids(view: ProgressView, result: StageResult) -> PackedStringArray:
+	var out := PackedStringArray()
+	if result == null or not result.success:
+		return out
+	var v: ProgressView = view if view != null else ProgressView.new()
+	var prev: Array = _str_list(v.get_stage_record(result.stage_id).get("gems_collected", []))
+	for gid: String in result.gems_collected:
+		if gid.is_empty() or prev.has(gid) or out.has(gid):
+			continue
+		out.append(gid)
+	return out
+
+
+## 업적 조건(DATA_MODEL §11.3 — 13종) 충족 여부 — **판정 함수 하나**(§11.1 규칙 11: 스테이지 성공 = 규칙 6, 그 밖 = ProgressionService.
+## evaluate_achievements가 before = after = 지금 진행 · deltas = {}로 부른다). before = 반영 전 진행(통계), after = 반영 뒤(가상) 진행,
+## deltas = success_stat_deltas. (P6-PR) gems_collected_total·first_success_with_block = 저장 값 + 이번 결과(StageResult gems_collected·
+## blocks_used_ids — N-A06 해소) · hub_collectibles_total = stats(줍기가 판정 전에 더한다)
 static func achievement_met(cond: Dictionary, before: ProgressView, after: ProgressView, deltas: Dictionary) -> bool:
 	var t: String = String(cond.get("type", ""))
 	var n: int = Ids.to_json_int(cond.get("count", 0), 0)
@@ -164,11 +193,28 @@ static func achievement_met(cond: Dictionary, before: ProgressView, after: Progr
 				if after.get_stage_best_stars(StringName(id2)) >= 3:
 					three += 1
 			return three >= n
-		"gems_collected_total", "step_mode_runs_total", "runs_total":
+		"step_mode_runs_total", "runs_total":
 			return before.get_stat(StringName(t)) >= n
-		"par_clears_total", "no_hint_clears_total", "retry_success_total":
-			return before.get_stat(StringName(t)) + int(deltas.get(t, 0)) >= n
+		"par_clears_total", "no_hint_clears_total", "retry_success_total", "gems_collected_total", "hub_collectibles_total":
+			return before.get_stat(StringName(t)) + _delta_int(deltas, t) >= n
+		"first_success_with_block":
+			var block: String = String(cond.get("block_id", ""))
+			if block.is_empty():
+				return false
+			if before.get_stat_list(StringName(STAT_BLOCKS)).has(block):
+				return true
+			var fresh: Variant = deltas.get(STAT_BLOCKS, null)
+			if typeof(fresh) == TYPE_PACKED_STRING_ARRAY:
+				return (fresh as PackedStringArray).has(block)
+			if typeof(fresh) == TYPE_ARRAY:
+				return (fresh as Array).has(block)
+			return false
 	return false
+
+
+static func _delta_int(deltas: Dictionary, key: String) -> int:
+	var v: Variant = deltas.get(key, 0)
+	return int(v) if typeof(v) == TYPE_INT else 0
 
 
 ## 월드 completion(DATA_MODEL §8.2): all_stages(기본) = stage_list 모두 완료 · stages_count = 완료 수 ≥ count · all_missions = 미션 모두 완료
@@ -240,6 +286,11 @@ static func _mark_stage(after: SaveData, sid: StringName, stars: int, res: Stage
 		if not cid.is_empty() and not coins.has(cid):
 			coins.append(cid)
 	rec["coins_collected"] = coins
+	var gems: Array = _str_list(rec.get("gems_collected", []))
+	for gid: String in res.gems_collected:
+		if not gid.is_empty() and not gems.has(gid):
+			gems.append(gid)
+	rec["gems_collected"] = gems
 	after.stages[String(sid)] = rec
 
 

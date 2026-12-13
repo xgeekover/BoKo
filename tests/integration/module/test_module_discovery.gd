@@ -148,6 +148,23 @@ func test_missing_hub_marker_is_full_only() -> void:
 			"probe_scenes": {"scenes/hub.tscn": {"nodes": nodes}}, "expect": {"status": "quarantined", "issues": [
 				{"code": "REF_MARKER_MISSING", "file": "world.json", "json_path": "$.npcs[0].hub_anchor"}]}})
 	assert_array(Array(full["problems"])).override_failure_message(str(full["actual"])).is_empty()
+	# (P6-PR — MODULE_SYSTEM v0.7.18 §12.3 MT-046 덧붙임, 새 ID 아님) hub.collectibles[2].marker "WindBellSpots/B9"(없는 경로):
+	# BOOT = loaded(마커를 안 봄) / FULL = REF_MARKER_MISSING 하나(`$.hub.collectibles[2].marker`). 런타임(진입은 그대로, 그 방울만 빠짐)은 허브 배치 몫(메모 N-PR)
+	var bells: Array = []
+	for i: int in range(3):
+		bells.append({"collectible_id": "sky_garden_min.bell_%02d" % (i + 1), "marker": "WindBellSpots/B%d" % (9 if i == 2 else i + 1), "coins": 5})
+	var bell_nodes: Array = Table.BASE_HUB_NODES.duplicate(true)
+	bell_nodes.append_array([["WindBellSpots", "Node3D"], ["WindBellSpots/B1", "Marker3D"], ["WindBellSpots/B2", "Marker3D"]])
+	var bell_patch: Array = [{"op": "add", "file": "world.json", "path": "/hub/collectibles", "value": bells}]
+	var bell_boot: Dictionary = Runner.run_case({"case_id": "MT-046", "options": {"profile": "boot", "solve": false}, "patch": bell_patch,
+			"probe_scenes": {"scenes/hub.tscn": {"nodes": bell_nodes}}, "expect": {"status": "loaded", "errors": 0}})
+	assert_str(str(bell_boot["error"])).is_empty()
+	assert_array(Array(bell_boot["problems"])).override_failure_message(str(bell_boot["actual"])).is_empty()
+	var bell_full: Dictionary = Runner.run_case({"case_id": "MT-046", "options": {"solve": false}, "patch": bell_patch,
+			"probe_scenes": {"scenes/hub.tscn": {"nodes": bell_nodes}}, "expect": {"status": "quarantined", "errors": 1, "issues": [
+				{"code": "REF_MARKER_MISSING", "file": "world.json", "json_path": "$.hub.collectibles[2].marker"}]}})
+	assert_str(str(bell_full["error"])).is_empty()
+	assert_array(Array(bell_full["problems"])).override_failure_message(str(bell_full["actual"])).is_empty()
 
 
 ## 실제 파일 출처 + 몇 파일만 읽기 때 덧씌우기(시험용 — 스크립트·씬은 손대지 않는다, 로드 검사는 실제 파일 경로로)

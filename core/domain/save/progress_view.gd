@@ -152,6 +152,32 @@ func get_stat(key: StringName) -> int:
 	return Ids.to_json_int(v, 0)
 
 
+## (P6-PR) stats의 목록 값(blocks_succeeded_with — DATA_MODEL §12.3). 없거나 목록이 아니면 빈 목록. 문자열 원소만
+func get_stat_list(key: StringName) -> PackedStringArray:
+	var out := PackedStringArray()
+	var v: Variant = _data.stats.get(String(key), null)
+	if typeof(v) == TYPE_ARRAY:
+		for x: Variant in (v as Array):
+			if typeof(x) == TYPE_STRING or typeof(x) == TYPE_STRING_NAME:
+				out.append(String(x))
+	return out
+
+
+## (P6-PR) 그 월드에서 처음 주운 바람방울 id(progress.worlds[id].hub_collectibles — DATA_MODEL §8.2.2·§12.3). 없으면 빈 목록
+func get_hub_collectibles(world_id: StringName) -> PackedStringArray:
+	var out := PackedStringArray()
+	var v: Variant = _record(_data.worlds, world_id).get("hub_collectibles", null)
+	if typeof(v) == TYPE_ARRAY:
+		for x: Variant in (v as Array):
+			if typeof(x) == TYPE_STRING or typeof(x) == TYPE_STRING_NAME:
+				out.append(String(x))
+	return out
+
+
+func has_hub_collectible(world_id: StringName, collectible_id: StringName) -> bool:
+	return get_hub_collectibles(world_id).has(String(collectible_id))
+
+
 # --- 재개·초안 ---
 ## {world_id, anchor, stage_id?} 복사본, 없으면 {}.
 func get_last_location() -> Dictionary:

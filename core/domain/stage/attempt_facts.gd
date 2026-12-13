@@ -9,3 +9,6 @@ var hints_used_max_level: int = 0
 var step_mode_used: bool = false
 var failures_before_success: int = 0
 var attempt_id: String = ""      # "<session_serial>:<generation>" → StageResult.attempt_id(DATA_MODEL §10.9)
+## (P6-PR) 이번 실행 프로그램의 블록 종류(StageEvaluator.block_ids_of — 중복 없음·정렬) → StageResult.blocks_used_ids.
+## 채우는 곳 = 평가 사슬(StageOutcomeService.conclude가 session.get_program()으로 — 변경 요청 PHASE6_NOTES_PR). 비면 블록 업적 판정 근거 없음
+var blocks_used_ids: PackedStringArray = PackedStringArray()

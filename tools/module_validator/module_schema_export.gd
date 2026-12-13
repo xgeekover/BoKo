@@ -189,6 +189,10 @@ static func _world() -> Dictionary:
 			"hidden_when": _nullable(_ref("unlock_spec"))}, ["node"])
 	# 보임 조건 둘 중 하나는 있어야 한다(DATA_MODEL §8.2.2 v0.7.11 — hidden_when이 없거나 null이면 visible_when 필수)
 	state_prop["anyOf"] = [{"required": ["visible_when"]}, {"required": ["hidden_when"], "properties": {"hidden_when": {"type": "object"}}}]
+	# (P6-PR — DATA_MODEL §8.2.2 v0.7.15 HubCollectible) 바람방울 — marker = 허브 씬 루트에서 본 경로(1~4마디), 0~16개
+	var collectible: Dictionary = _obj({"collectible_id": _ref("ns_id"), "marker": _pattern(collectible_marker_pattern()),
+			"coins": _int(0, HubCollectible.COINS_MAX), "visible_when": _nullable(_ref("unlock_spec"))},
+			["collectible_id", "marker", "coins"])
 	var npc: Dictionary = _obj({"npc_id": _ref("ns_id"), "name_key": _ref("loc_key"), "rig": _pattern("^core\\.rig(\\.[a-z0-9_]+)+$"),
 			"appearance": _obj({"body_color": {"anyOf": [_ref("color"), {"const": ""}]},
 				"accessory": {"anyOf": [_ref("core_asset_key"), {"const": ""}, {"type": "null"}]}}),
@@ -250,7 +254,8 @@ static func _world() -> Dictionary:
 				"presentation_hook": _ref("script_ref"), "intro_cutscene": _ref("script_ref"), "state_props": _arr(state_prop),
 				"props": _arr(_obj({"marker": _ref("marker"), "asset": _ref("core_asset_key"),
 					"variant": _nullable({"type": "string"}), "collide": {"type": "boolean"}},   # variant 꼴은 Core 배치기가 읽는다(검증기 밖)
-					["marker", "asset"]))}, ["player_spawn"]),
+					["marker", "asset"])),
+				"collectibles": _arr(collectible, 0, HubCollectible.MAX_COUNT)}, ["player_spawn"]),
 		"npcs": _arr(npc),
 		"missions": _arr(mission),
 		"learning_objectives": _arr(objective, 1),
@@ -405,6 +410,11 @@ static func color_pattern() -> String:
 
 static func marker_pattern() -> String:
 	return "^[A-Z][A-Za-z0-9]*$"
+
+
+## (P6-PR) hub.collectibles[].marker — HubCollectible.is_marker_path와 같은 규칙(마디 = marker_pattern, `/`로 1~4마디)
+static func collectible_marker_pattern() -> String:
+	return "^[A-Z][A-Za-z0-9]*(/[A-Z][A-Za-z0-9]*){0,%d}$" % (HubCollectible.MARKER_MAX_SEGMENTS - 1)
 
 
 static func core_asset_key_pattern() -> String:

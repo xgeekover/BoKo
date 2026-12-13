@@ -149,7 +149,17 @@ func test_w1_full_autoplay(timeout: int = 600000) -> void:
 		xp += g.xp
 	assert_int(coins).is_greater(0)
 	assert_int(xp).is_greater(0)
-	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ grants %d" % [view.get_coins(), coins]).is_equal(coins)
+	# (P6-PR — DATA_MODEL §11.1 규칙 11 · PS-5) 실행 시작 때 판정한 Core 업적(평가 사슬 밖 — core.ach_first_run 등)의 코인도 지갑에 든다
+	var in_grants: Dictionary = {}
+	for e3: Array in _d.evaluated:
+		for aid: String in (e3[2] as RewardGrant).achievements:
+			in_grants[aid] = true
+	var outside: int = 0
+	for aid2: String in view.get_achievement_ids():
+		if not in_grants.has(aid2):
+			outside += int(s.progression.get_achievement(StringName(aid2)).reward.get("coins", 0))
+	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ grants %d + run-start achievements %d" % [view.get_coins(), coins, outside]) \
+			.is_equal(coins + outside)
 	assert_int(view.get_xp_total()).override_failure_message("xp %d ≠ grants %d" % [view.get_xp_total(), xp]).is_equal(xp)
 	var last: RewardGrant = _d.evaluated[11][2]
 	assert_bool(last.items.has(String(COS_HAT))).override_failure_message("world complete item: %s" % str(last.items)).is_true()

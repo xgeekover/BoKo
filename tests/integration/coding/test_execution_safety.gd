@@ -535,7 +535,11 @@ func test_success_saved_before_outcome_presentation() -> void:
 	var st: Dictionary = (doc as Dictionary)["progress"]["stages"].get(String(P4Shell.W1_S01), {})
 	assert_bool(bool(st.get("completed", false))).is_true()
 	assert_int(int(st.get("best_stars", 0))).is_equal(3)
-	assert_int(int((doc as Dictionary)["wallet"]["coins"])).is_equal(grants[0].coins)
+	# (P6-PR — DATA_MODEL §11.1 규칙 11 · PS-5) 실행 시작 업적 core.ach_first_run(평가 사슬 밖)의 코인도 같은 문서에
+	var run_start_coins: int = 0
+	if ((doc as Dictionary)["achievements"] as Dictionary).has("core.ach_first_run"):
+		run_start_coins = int(p.services().progression.get_achievement(&"core.ach_first_run").reward.get("coins", 0))
+	assert_int(int((doc as Dictionary)["wallet"]["coins"])).is_equal(grants[0].coins + run_start_coins)
 	assert_int(int((doc as Dictionary)["xp_total"])).is_equal(grants[0].xp)
 	var mission: String = String(p.services().worlds.get_stage(P4Shell.W1_S01).mission_id)
 	var m: Dictionary = (doc as Dictionary)["progress"]["missions"].get(mission, {})
@@ -637,7 +641,9 @@ func test_leave_during_ending_keeps_success() -> void:
 		var view: ProgressView = s.save.get_progress_view()
 		assert_bool(view.is_stage_completed(sid)).override_failure_message(case_name).is_true()
 		assert_int(view.get_stage_best_stars(sid)).is_equal(3)
-		assert_int(view.get_coins()).override_failure_message("%s: coins" % case_name).is_equal(grant.coins)
+		var run_start_coins: int = int(s.progression.get_achievement(&"core.ach_first_run").reward.get("coins", 0)) \
+				if view.has_achievement(&"core.ach_first_run") else 0                    # (P6-PR — 규칙 11) 실행 시작 업적
+		assert_int(view.get_coins()).override_failure_message("%s: coins" % case_name).is_equal(grant.coins + run_start_coins)
 		assert_int(view.get_xp_total()).override_failure_message("%s: xp" % case_name).is_equal(grant.xp)
 		assert_dict(s.save.get_draft(sid)).override_failure_message("%s: draft" % case_name).is_equal(draft)
 		s.dispose()

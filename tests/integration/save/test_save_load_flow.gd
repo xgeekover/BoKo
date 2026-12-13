@@ -165,6 +165,10 @@ func test_progress_round_trip_through_rebuild() -> void:
 		coins += g.coins
 		xp += g.xp
 		achievements.append_array(Array(g.achievements))
+	# (P6-PR — DATA_MODEL §11.1 규칙 11 · PS-5) 실행 시작 때 받은 업적(평가 사슬 밖 — core.ach_first_run)도 진행의 일부다
+	assert_bool(view.has_achievement(&"core.ach_first_run")).is_true()
+	coins += int(s.progression.get_achievement(&"core.ach_first_run").reward.get("coins", 0))
+	achievements.append("core.ach_first_run")
 	var programs: Dictionary = before["programs"]
 	for sid: StringName in [S01, S02, S03]:
 		assert_bool(view.is_stage_completed(sid)).override_failure_message(String(sid)).is_true()
@@ -176,7 +180,7 @@ func test_progress_round_trip_through_rebuild() -> void:
 		assert_dict(_json_value(s.save.get_draft(sid))).override_failure_message(String(sid)).is_equal(_json_value(programs[sid]))
 	assert_int(view.total_stars()).is_equal(9)
 	assert_int(coins).is_greater(0)
-	assert_int(view.get_coins()).is_equal(coins)                                        # 코인 = 평가 사슬이 준 보상 합
+	assert_int(view.get_coins()).is_equal(coins)                                        # 코인 = 평가 사슬이 준 보상 합 + 실행 시작 업적(P6)
 	assert_int(xp).is_greater(0)
 	assert_int(view.get_xp_total()).is_equal(xp)                                        # XP
 	assert_str(String(view.get_mission_state(M01))).is_equal("completed")              # 미션
@@ -402,7 +406,9 @@ func test_quit_during_ending_then_relaunch() -> void:
 	var view: ProgressView = s.save.get_progress_view()
 	assert_bool(view.is_stage_completed(P4Shell.W1_S01)).is_true()
 	assert_int(view.get_stage_best_stars(P4Shell.W1_S01)).is_equal(3)
-	assert_int(view.get_coins()).is_equal(grant.coins)                              # 보상 1회(처음 0에서)
+	var run_start_coins: int = int(s.progression.get_achievement(&"core.ach_first_run").reward.get("coins", 0)) \
+			if view.has_achievement(&"core.ach_first_run") else 0                           # (P6-PR — 규칙 11) 실행 시작 업적
+	assert_int(view.get_coins()).is_equal(grant.coins + run_start_coins)            # 보상 1회(처음 0에서)
 	assert_int(view.get_xp_total()).is_equal(grant.xp)
 	assert_int(grant.coins).is_greater(0)
 	var mission: StringName = s.worlds.get_stage(P4Shell.W1_S01).mission_id
