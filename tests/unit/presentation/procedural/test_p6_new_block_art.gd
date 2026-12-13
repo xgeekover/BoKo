@@ -41,16 +41,16 @@ func test_scene_loops_seamlessly_and_moves_mid_action() -> void:
 		for k2: String in a.keys():
 			moved = moved or absf(float(mid[k2]) - float(a[k2])) > 0.05
 		assert_bool(moved).override_failure_message("%s does not act" % id).is_true()
-	# 방향: 뒤로 = 왼쪽(−x) · 오른쪽 돌기 = 화살이 시계 방향(−)
+	# 방향: 뒤로 = 왼쪽(−x) · 오른쪽 돌기 = 화살이 시계 방향(화면 좌표 y 아래 — +)
 	var back: NewBlockArt = auto_free(NewBlockArt.new())
 	back.setup(&"move_backward")
 	assert_float(float(back.pose_at(0.7)["x"])).is_less(-0.5)
 	var right: NewBlockArt = auto_free(NewBlockArt.new())
 	right.setup(&"turn_right")
-	assert_float(float(right.pose_at(0.7)["arrow"])).is_less(-1.0)
+	assert_float(float(right.pose_at(0.7)["arrow"])).is_greater(1.0)
 	var left: NewBlockArt = auto_free(NewBlockArt.new())
 	left.setup(&"turn_left")
-	assert_float(float(left.pose_at(0.7)["arrow"])).is_greater(1.0)
+	assert_float(float(left.pose_at(0.7)["arrow"])).is_less(-1.0)
 
 
 func test_reduce_motion_freezes_one_picture_and_ribbon_and_chip_follow_the_caller() -> void:

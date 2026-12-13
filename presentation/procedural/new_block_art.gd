@@ -139,7 +139,7 @@ func pose_at(phase: float) -> Dictionary:
 			out["x"] = _sign * k
 			out["lift"] = 0.25 * sin(PI * go) * (1.0 - back)
 		&"turn":
-			out["arrow"] = -_sign * PI * 0.5 * k
+			out["arrow"] = _sign * PI * 0.5 * k                          # 화면 좌표(y 아래) — 오른쪽 돌기 = 시계 방향 = +
 			out["squash"] = 1.0 - 0.08 * sin(PI * go)
 		&"jump":
 			out["x"] = k
@@ -206,19 +206,27 @@ func _draw() -> void:
 	_ribbon(s)
 
 
-## 보코 옆모습(앞 = +x): 둥근 몸 · 얼굴판 · 눈 두 개 · 등 주머니. foot = 발바닥 가운데
+## 보코 옆모습(앞 = +x): 둥근 몸 · 얼굴판 · 눈 두 개 · 등 주머니 · 탐험 모자 · 등 깃대. foot = 발바닥 가운데
 func _boko(foot: Vector2, squash: float) -> void:
 	var w: float = BOKO_W / sqrt(maxf(squash, 0.1))
 	var h: float = BOKO_H * squash
 	var body := Rect2(foot + Vector2(-w * 0.5, -h), Vector2(w, h * 0.86))
+	var pole_base: Vector2 = body.position + Vector2(w * 0.12, h * 0.1)
+	var pole_top: Vector2 = pole_base + Vector2(-h * 0.32, -h * 0.42)
+	draw_line(pole_base, pole_top, INK, 2.5, true)                                                        # 등 깃대(뒤로 45°)
+	draw_colored_polygon(PackedVector2Array([pole_top, pole_top + Vector2(-12.0, 3.0), pole_top + Vector2(-3.0, 9.0)]), LowPolyPalette.BOKO_POUCH)
 	draw_rect(Rect2(foot + Vector2(-w * 0.3, -h * 0.16), Vector2(w * 0.18, h * 0.16)), LowPolyPalette.BOKO_LIMB)
 	draw_rect(Rect2(foot + Vector2(w * 0.1, -h * 0.16), Vector2(w * 0.18, h * 0.16)), LowPolyPalette.BOKO_LIMB)
 	_round_rect(body, 12.0, LowPolyPalette.BOKO_BODY)
-	draw_rect(Rect2(body.position + Vector2(-8.0, h * 0.3), Vector2(10.0, h * 0.34)), LowPolyPalette.BOKO_LIMB)   # 등 주머니
+	draw_rect(Rect2(body.position + Vector2(-8.0, h * 0.3), Vector2(10.0, h * 0.34)), LowPolyPalette.BOKO_POUCH)  # 등 주머니
 	var plate := Rect2(body.position + Vector2(w * 0.42, h * 0.16), Vector2(w * 0.5, h * 0.4))
 	_round_rect(plate, 7.0, LowPolyPalette.BOKO_FACE)
-	draw_circle(plate.position + Vector2(plate.size.x * 0.32, plate.size.y * 0.45), 3.2, INK)
-	draw_circle(plate.position + Vector2(plate.size.x * 0.72, plate.size.y * 0.45), 3.2, INK)
+	draw_circle(plate.position + Vector2(plate.size.x * 0.3, plate.size.y * 0.42), 3.4, LowPolyPalette.BOKO_EYE)
+	draw_circle(plate.position + Vector2(plate.size.x * 0.76, plate.size.y * 0.42), 3.4, LowPolyPalette.BOKO_EYE)
+	draw_arc(plate.position + Vector2(plate.size.x * 0.55, plate.size.y * 0.62), 4.0, 0.3, PI - 0.3, 6, LowPolyPalette.BOKO_EYE, 2.0, true)
+	var cap := Rect2(body.position + Vector2(w * 0.12, -h * 0.12), Vector2(w * 0.7, h * 0.2))         # 탐험 모자(기본 — 앞챙)
+	_round_rect(cap, 6.0, LowPolyPalette.BOKO_HAT)
+	draw_rect(Rect2(Vector2(cap.end.x - 4.0, cap.end.y - 5.0), Vector2(w * 0.24, 5.0)), LowPolyPalette.BOKO_BRIM)
 
 
 func _round_rect(r: Rect2, radius: float, c: Color) -> void:
@@ -233,7 +241,7 @@ func _diamond(c: Vector2, r: float, col: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -r), c + Vector2(r * 0.8, 0.0), c + Vector2(0.0, r), c + Vector2(-r * 0.8, 0.0)]), col)
 
 
-## 방향 화살(머리 위 — angle 0 = 앞 +x, 반시계 = 왼쪽 돌기 쪽)
+## 방향 화살(머리 위 — 위에서 본 바라보는 쪽: angle 0 = 앞 +x, 화면 좌표라 + = 시계 방향 = 오른쪽 돌기)
 func _arrow(c: Vector2, angle: float) -> void:
 	var d := Vector2.RIGHT.rotated(angle)
 	var n := Vector2(-d.y, d.x)
