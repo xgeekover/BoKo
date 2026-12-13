@@ -17,7 +17,7 @@
 | 3 | `theme.music` = `core.music.*` | **못 함(기다림)** — P6-SN 키가 main에 아직 없음(`git log 2103862..main` 비어 있음) · 6절 |
 | 4 | (Could) W1 루미 대화 훅 | 미룸 — 6절 |
 | 5 | 짝 문서 4개 · 도구 · 메모 | 끝 |
-| 6 | 끝 CI(`run_ci.sh --phase 6`, 깨끗한 커밋 트리) | 5절 끝 줄 |
+| 6 | 끝 CI(`run_ci.sh --phase 6`, 깨끗한 커밋 트리 `f4685ae`) | 끝 — 5절 18(FAIL = 예상한 넷: CU1 · PR1 · R1 · R3, `failed` 0) |
 
 ## 1. W4 s12 다시 만들기 (`modules/space_adventure/stages/s12.json` — 짝 문서 4.12절)
 
@@ -107,6 +107,7 @@
 | 15 | `python3 -I tools/development/content/variable_family_search.py --stage modules/space_adventure/stages/s12.json --without logic_and,logic_or,logic_not --family A,A1,B --body-max 7 --loop-body-max 5 --time-s 900` | `VARIABLE_FAMILY RESULT: INCOMPLETE … found=0 time_s=1573.6`(B만 미완 — 2절 (나)) |
 | 16 | 같은 도구 `--without function_define,function_call --family A1 --loop-body-max 5` · `--family C --loop-body-max 2 --expr-ops 1` | `NONE … found=0 time_s=347.1` · `NONE … found=0 time_s=176.0` |
 | 17 | 같은 도구 판별력(옛 s12 `build/scratch/c/s12/old_s12.json`) | `FOUND` — A 18 · A1 4 · B 4 · C 44 |
+| 18 | `tools/ci/run_ci.sh --phase 6`(깨끗한 커밋 트리 `f4685ae` · run `20261213T025820Z-f4685ae-85ur`) | 끝 줄 `CI_VERDICT RESULT: FAIL failed_checks=4` = CU1 · PR1(`not_run`) · R1(`required=663 missing=9` — 다른 작업자 ID 6 + IT-SL-07·08·SCN-06, 내 배정 ID 없음) · R3(`not_executed=9 failed=0` — 창 모드). `required_tests.json` `failed` = **0**. V3(`CHECK files=656 errors=0`) · V6(xml=1665 static=1665) · V11(summary=1665 xml=1665) · V12(C6 실패 0) · L1 · T1 · PI · M1~M7(M3·M6 `MODULE_VALIDATOR … errors=0 warnings=5 stages_solved=44`) · S1(`reference_solution_cases_passed` 44) · G1(dirty=False) PASS — 기존 testcase 1,665 모두 통과. **CU1** = `CORE_UNTOUCHED_LIST RESULT: FAIL merges=4 pass=4 fail=0 … undeclared=971c31c,ea09573,6c813f0,16d1d4c` — 이 가지의 월드 커밋 넷이 G-1′ 병합(no-ff + 목록 줄)이 아닌 일반 커밋이라서(5절 12와 같음 — 단계 2 Queen 병합 뒤 declared) |
 
 ## 6. 못 한 것 · 미룬 것
 
