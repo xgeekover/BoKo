@@ -16,7 +16,7 @@
 | 4. 아이콘 SVG 40 · 시험 | 완료 | `d202ccb` |
 | 5. 창 그림 확인 | 완료(로컬) | `build/evidence/P6/ar/*.png` — 커밋 밖. 독창성 · 실루엣은 **사람 확인 대기** |
 | 6. 자산 키 10줄 | **대기** | P6-SN 병합 뒤(4절) |
-| 7. 마지막 CI | 아래 5절 | |
+| 7. 마지막 CI | 완료 | 5절 — 판정 FAIL(예상 3개뿐) |
 
 ## 2. 만든 것 · 바꾼 것
 
@@ -86,7 +86,7 @@ Queen 지시가 오면 main을 따라잡고 아래 10줄을 그대로 넣는다(
 | `python3 -I tools/ci/extract_planned_tests.py …` | `total=664 r4=pass` |
 | `python3 docs/_shared/review/r1/run_all.py` | 종료 0 · `R1 ALL PASS`(192/192) |
 | 창 그림(`tools/ci/g --path . --windowed` + 임시 스크립트) | 4장 `build/evidence/P6/ar/`(앞 · 뒤 · 타일 · 카드 그림) — 커밋 밖, 사람 확인 대기 |
-| `tools/ci/run_ci.sh --phase 6`(깨끗한 커밋 트리) | (마지막 보고에 run_id · 끝 줄) |
+| `tools/ci/run_ci.sh --phase 6`(깨끗한 커밋 트리 `0681f78`) | run `20261213T015654Z-0681f78-ugys` · 끝 줄 `CI_VERDICT RESULT: FAIL failed_checks=3` — C6 종료 0 · testcases 1,686(기존 1,665 + 이 가지 21) · `REQUIRED_TESTS … required=663 missing=9 failed=0`. FAIL 3 = R1(missing_in_source 9 — 모두 다른 작업자 ID: RW-T19·T20 PR · IT-SL-13 CS · IT-SL-14 EX · IT-LO-09 AX · ES-T15 PC · IT-SL-07·08·SCN-06 T) · R3(창 모드 not_executed 9) · PR1(not_run) = 브리프 §2 예상대로. V3 · V6 · V11 · V12 · L1 · T1 · PI · CU1 · M1~M7 · S1 · G1 PASS. P6-AR 계획 ID = 없음 |
 
 ## 6. 변경 요청 · 다음 작업자에게
 
