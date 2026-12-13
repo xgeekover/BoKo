@@ -3137,7 +3137,7 @@ func set_reduce_motion(on: bool) -> void: ...
 func reset_idle_timer() -> void: ...
 ```
 
-**두리번 · 움직임 줄이기(v0.9.18 — Queen D-114 Q-AR-2·Q-AR-3)**: 두리번 = 리그 안 쉬는 시간이 8초(쉬는 자세가 이어진 시간) 차면 **한 번** 조용히(`glance` — `state_finished` 없음, 움직이기·`play_state`가 끊는다). 입력이 있으면 리그를 가진 쪽(퍼즐 무대 · 탐험 보코)이 `reset_idle_timer()`로 다시 센다. `set_reduce_motion`·`reset_idle_timer`는 계약 메서드이고(Q-AR-3), 기본 구현은 아무것도 하지 않는다 — 절차 리그가 실제 동작을 갖는다. 부르는 쪽은 리그 구현 이름 대신 계약 메서드를 부른다(NPC 리그 포함 — 기본 구현이 있으므로 `has_method` 확인은 옛 코드 호환일 뿐). 계약 파일에 두 메서드를 넣는 것은 P6-I0(같은 단계).
+**두리번 · 움직임 줄이기(v0.9.18 — Queen D-114 Q-AR-2·Q-AR-3)**: 두리번 = 리그 안 쉬는 시간이 8초(쉬는 자세가 이어진 시간) 차면 **한 번** 조용히(`glance` — `state_finished` 없음, 움직이기·`play_state`가 끊는다). 입력이 있으면 리그를 가진 쪽(퍼즐 무대 · 탐험 보코)이 `reset_idle_timer()`로 다시 센다. `set_reduce_motion`·`reset_idle_timer`는 계약 메서드이고(Q-AR-3), 기본 구현은 아무것도 하지 않는다 — 절차 리그가 실제 동작을 갖는다. 부르는 쪽은 리그 구현 이름 대신 계약 메서드를 부른다(기본 구현이 있으므로 `has_method` 확인 없이 — 지금 코드의 `has_method`는 계약 반영 전 호환). 계약 파일에 두 메서드를 넣는 것은 P6-I0(같은 단계).
 
 **계약 해석·구현 규칙(v0.9.4 — P2 구현 대조, P2-A N-A03~N-A08·N-A16·N-A17 · P2-B N-B10 · Queen Q-B3)** — 위 시그니처는 그대로다(계약 파일 `presentation/characters/character_rig.gd`):
 - **한 번 재생이 끝난 뒤(Q-B3)**: 한 번 재생 상태(turn·jump·interact·success·fail)가 끝나면 리그는 **마지막 `set_locomotion` 값의 반복 상태**(idle·walk·run)로 돌아가고 `state_finished(state)`를 보낸다. 다른 상태가 끼어들어 끊긴 한 번 재생도 `state_finished(끊긴 상태)`를 **다음 프레임**에 보낸다(기다리는 쪽이 멈추지 않게 — 그 사이 리그가 해제되면 엔진이 호출을 버린다). 반복 상태(walk + `bump` 포함)는 보내지 않는다. 소비 코드(PlayerController·NpcView)는 `state_finished`를 받으면 지금 혼합 값을 다시 보낸다 — 리그 쪽 복귀와 겹쳐도 안전하다(제자리 점프처럼 혼합 값이 그대로여서 `set_locomotion`이 다시 불리지 않는 경우의 이중 안전). `play_state(idle|walk|run)`는 걸음 위상을 0으로 되돌린다(퍼즐 한 칸 = walk 한 주기 0.45 s).
