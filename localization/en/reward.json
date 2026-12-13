@@ -29,6 +29,7 @@
     "core.ui.banner.reward_try_blocks": "Use {n} fewer blocks for three stars! Want to try?",
     "core.ui.banner.reward_try_steps": "Take {n} fewer steps for three stars! Want to try?",
     "core.ui.banner.reward_new_world": "A new island opened!",
-    "core.ui.banner.reward_world_story": "A story is waiting on the island!"
+    "core.ui.banner.reward_world_story": "A story is waiting on the island!",
+    "core.ui.reward.replay": "Show again"
   }
 }

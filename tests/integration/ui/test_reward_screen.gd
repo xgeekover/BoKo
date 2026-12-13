@@ -1,8 +1,11 @@
 extends GdUnitTestSuite
 ## (P4-R — 화면 기능 시험, 계획 ID 없음 — PHASE4_PLAN 부록 C E-8) 보상 화면 `reward`(UI_UX_SPEC §6.11·§6.12 · WF-09 P4분):
 ## **RewardGrant 값을 그대로 보인다** — 코인·XP·🌱 끈기·🔓 새로 열림·레벨 줄은 받은 값 그대로(다시 계산하지 않음), 카운트업 끝 값 = 받은 값,
-## 정의가 없는 꾸미기(레벨 보상 Core 꾸미기 — P6 카탈로그)는 카드를 그리지 않는다(Queen D-076 Q-S7), 별 기준 문장은 StarRater와 같은 값,
+## 정의가 없는 꾸미기는 카드를 그리지 않는다(Queen D-076 Q-S7 — **P6-CS CR-T-2**: Core 카탈로그가 생겨 레벨 보상 `core.cos_acc_flag`는 이제 그린다,
+## 대조 = 어느 카탈로그에도 없는 id), 별 기준 문장은 StarRater와 같은 값,
 ## 과정 격려·도전 제안·최고 기록 유지, 주 행동 하나(목적지 규칙), 움직임 줄이기 = 바로 끝 모양, 다시 하기 = RESULT → PUZZLE(T9).
+## **(P6-CS)** 레벨 업 배너(BannerPanel — ⬆ · "레벨 n!" · 새 칭호) + core.sfx.level_up 한 번(별 다음) · 코인 세기 시작 core.sfx.coin 한 번(움직임 줄이기도
+##   한 번씩) · 🎬 단추는 아래 퍼즐 화면(start_replay)이 있을 때만(여기처럼 따로 띄운 보상 화면엔 없음 — 실제 흐름은 test_reward_replay.gd).
 ## **실물**: 셸(App.boot·UIManager·테마·Core 카탈로그·실제 W1 모듈 `modules/adventure_island` — ResModuleSource)·WorldRegistry·StarRater·RewardScreen.
 ## **대역**: TestServices(InMemory 저장 등 — ShellFixture 기본). 결과·지급 값은 시험이 만든 StageResult·RewardGrant(args result·grant — 화면이
 ##   GameManager에서 읽는 것과 같은 값 객체. 실제 평가 사슬 → RESULT → 보상 요청 길은 test_coach_tutorial.gd가 실제 실행으로 본다).
@@ -65,12 +68,13 @@ func _open(args: Dictionary) -> RewardScreen:
 	return node
 
 
-## 받은 값 그대로: 코인 15 · XP 25 · 끈기 5 · 새로 열림(스테이지 제목 키) · 카운트업 끝 글 = 카탈로그 문장(받은 값) · 정의 없는 꾸미기 = 카드 없음
+## 받은 값 그대로: 코인 15 · XP 25 · 끈기 5 · 새로 열림(스테이지 제목 키) · 카운트업 끝 글 = 카탈로그 문장(받은 값) · 레벨 5 보상 깃발(Core 카탈로그
+## 실제 id — CR-T-2) = 카드(이름 · 그 꾸미기 아이콘)
 func test_shows_reward_grant_values_as_received() -> void:
 	assert_object(_sh.services.worlds.get_stage(S03)).override_failure_message("W1 module is not registered in the shell").is_not_null()
 	var g: RewardGrant = _grant(15, 25, 5)
 	g.unlocked[&"stages"] = [String(S04)]
-	g.items = PackedStringArray(["core.cos_level5_hat"])     # 레벨 보상 Core 꾸미기 — 정의(Core 카탈로그)는 P6
+	g.items = PackedStringArray(["core.cos_acc_flag"])       # 레벨 5 보상 Core 꾸미기(xp_levels.json — P6 Core 카탈로그 cosmetics.json에 정의)
 	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 2, 8, 9), "grant": g})
 	assert_bool(screen.is_animating()).is_true()
 	screen.finish_animation()
@@ -80,9 +84,14 @@ func test_shows_reward_grant_values_as_received() -> void:
 	assert_int(int(shown["persistence"])).is_equal(5)
 	assert_int(int(shown["stars"])).is_equal(2)
 	assert_array(shown["unlocked"] as Array).contains_exactly([_sh.services.worlds.get_stage(S04).title_key])
-	assert_array(shown["items"] as Array).is_empty()
-	assert_array(Array(screen.undrawn_rewards())).contains_exactly(["core.cos_level5_hat"])
-	assert_object(screen.find_child("Item_core_cos_level5_hat", true, false)).is_null()
+	assert_array(shown["items"] as Array).contains_exactly(["core.cos_acc_flag"])
+	assert_array(Array(screen.undrawn_rewards())).is_empty()
+	var flag: Node = screen.find_child("Item_core_cos_acc_flag", true, false)
+	assert_object(flag).override_failure_message("the Core level-5 flag card was not drawn (CR-T-2)").is_not_null()
+	var flag_def: CosmeticDefinition = _sh.services.progression.get_cosmetic(&"core.cos_acc_flag")
+	assert_array(_texts(flag)).contains([tr(flag_def.name_key)])
+	var flag_icon: TextureRect = flag.find_children("*", "TextureRect", true, false)[0] as TextureRect
+	assert_str(flag_icon.texture.resource_path).is_equal(flag_def.icon)
 	# 화면에 보이는 글 = 카탈로그 문장에 받은 값(카운트업의 끝)
 	var coins_text: String = (screen.find_child("Coins", true, false).find_child("Value", true, false) as Label).text
 	var xp_text: String = (screen.find_child("Xp", true, false).find_child("Value", true, false) as Label).text
@@ -285,18 +294,68 @@ func test_r12_level_line_only_on_level_up() -> void:
 	assert_array(_texts(up.find_child("Level", true, false))).contains([tr("core.ui.reward.level").format({"n": 3})])
 
 
-## R30 정의가 있는 꾸미기(W1 cos_hat_leaf — 모듈 카탈로그)는 카드를 그린다(이름 = 그 꾸미기 이름 문장) · 정의 없는 Core 꾸미기는 안 그린다(대조)
+## R30 정의가 있는 꾸미기(W1 cos_hat_leaf — 모듈 카탈로그 · Core 깃발 — Core 카탈로그)는 카드를 그린다(이름 = 그 꾸미기 이름 문장) · 어느 카탈로그에도
+## 없는 id는 안 그린다(대조 — 받은 id 그대로 undrawn_rewards)
 func test_r30_defined_cosmetic_card_is_drawn() -> void:
 	var leaf: StringName = &"adventure_island.cos_hat_leaf"
 	var cd: CosmeticDefinition = _sh.services.worlds.get_cosmetic(leaf)
 	assert_object(cd).override_failure_message("W1 cosmetic is not registered").is_not_null()
 	var g: RewardGrant = _grant(15, 25, 0)
-	g.items = PackedStringArray([String(leaf), "core.cos_level5_hat"])
+	g.items = PackedStringArray([String(leaf), "core.cos_acc_flag", "core.cos_not_in_any_catalog"])
 	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": g})
 	screen.finish_animation()
 	var card: Node = screen.find_child("Item_adventure_island_cos_hat_leaf", true, false)
 	assert_object(card).override_failure_message("a defined cosmetic was not drawn").is_not_null()
 	assert_array(_texts(card)).contains([tr(cd.name_key)])
-	assert_object(screen.find_child("Item_core_cos_level5_hat", true, false)).is_null()
-	assert_array(screen.get_shown()["items"] as Array).contains_exactly([String(leaf)])
-	assert_array(Array(screen.undrawn_rewards())).contains_exactly(["core.cos_level5_hat"])
+	assert_object(screen.find_child("Item_core_cos_acc_flag", true, false)).is_not_null()
+	assert_object(screen.find_child("Item_core_cos_not_in_any_catalog", true, false)).is_null()
+	assert_array(screen.get_shown()["items"] as Array).contains_exactly([String(leaf), "core.cos_acc_flag"])
+	assert_array(Array(screen.undrawn_rewards())).contains_exactly(["core.cos_not_in_any_catalog"])
+
+
+## (P6-CS) 레벨 업 연출: 배너(BannerPanel — ⬆ 아이콘 · "레벨 3!" · 새 칭호) · 소리 차례 = 별 다음 core.sfx.level_up 한 번 → 코인 세기 시작 core.sfx.coin 한 번
+## (연출을 끝까지 기다림 — 건너뛰기 아님). 레벨이 안 오르면 레벨 소리 없음
+func test_level_up_banner_and_sounds_in_order() -> void:
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
+	var g: RewardGrant = _grant(15, 25, 0)
+	g.level_before = 4
+	g.level_after = 5
+	g.new_title_key = "core.ui.rank.little_explorer.title"
+	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": g})
+	var banner: PanelContainer = screen.find_child("Level", true, false) as PanelContainer
+	assert_object(banner).is_not_null()
+	assert_str(banner.theme_type_variation).is_equal("BannerPanel")
+	assert_object((banner.find_child("Up", true, false) as TextureRect).texture).is_not_null()
+	assert_array(_texts(banner)).contains_exactly([tr("core.ui.reward.level").format({"n": 5}), tr("core.ui.rank.little_explorer.title")])
+	assert_array(screen.get_shown().get("sfx", []) as Array).is_empty()                  # 별보다 먼저 울리지 않음
+	var t0: int = Time.get_ticks_msec()
+	while screen.is_animating() and Time.get_ticks_msec() - t0 < 5000:
+		await get_tree().process_frame
+	assert_bool(screen.is_animating()).is_false()
+	assert_array(screen.get_shown()["sfx"] as Array).contains_exactly(["core.sfx.level_up", "core.sfx.coin"])
+	screen.finish_animation()                                                            # 끝난 뒤 건너뛰기 = 소리 다시 안 남
+	assert_array(screen.get_shown()["sfx"] as Array).contains_exactly(["core.sfx.level_up", "core.sfx.coin"])
+	var same: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(15, 25, 0)})
+	same.finish_animation()
+	assert_array(same.get_shown()["sfx"] as Array).contains_exactly(["core.sfx.coin"])
+
+
+## (P6-CS) 움직임 줄이기: 연출 없이 끝 모양이어도 레벨 업·코인 소리는 한 번씩(짝 그림 = 배너 · 숫자) · 배너는 다 보임(크기 1)
+func test_reduce_motion_still_announces_level_up_once() -> void:
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", true)
+	var g: RewardGrant = _grant(15, 25, 0)
+	g.level_after = 3
+	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 2, 8, 9), "grant": g})
+	assert_bool(screen.is_animating()).is_false()
+	assert_array(screen.get_shown()["sfx"] as Array).contains_exactly(["core.sfx.level_up", "core.sfx.coin"])
+	var banner: Control = screen.find_child("Level", true, false) as Control
+	assert_float(banner.modulate.a).is_equal(1.0)
+	assert_vector(banner.scale).is_equal(Vector2.ONE)
+
+
+## (P6-CS — CR-ED-6) 🎬은 아래 퍼즐 화면(UIManager의 coding_editor — start_replay)이 있을 때만: 따로 띄운 보상 화면엔 없다(목적지 없음 = 숨김)
+func test_no_replay_button_without_a_puzzle_screen_below() -> void:
+	var screen: RewardScreen = await _open({"stage_id": S03, "result": _result(S03, 3, 6, 6), "grant": _grant(15, 25, 0)})
+	assert_object(screen.get_replay_button()).is_null()
+	assert_object(screen.find_child("Replay", true, false)).is_null()
+	assert_str(String(screen.get_shown()["replay"])).is_equal("")
