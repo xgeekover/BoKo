@@ -11,6 +11,10 @@ extends CharacterBody3D
 ## 리그가 없으면 자리 표시 캡슐을 보인다(P2 시험 허브 — 보코 리그 연결은 P2-D).
 ## 입력은 InputManager만(EXPLORE 문맥일 때만 값이 나온다 — 모달·퍼즐 중 이동 0). 퍼즐 모드에는 없다(REQ-MODE-902).
 ## 트리 일시정지 때 멈춘다(process_mode 상속 — 허브 루트 PAUSABLE, §7.1). 수치 = PlayerTuning(정본 GAME_DESIGN §4.1.2).
+## (P6-EX — OD-11 클릭 이동) walk_to(자리): 키 입력이 없는 동안 그 자리 쪽 수평 방향을 이동 입력 대신 쓴다(세기 1 = 걷기 · 달리기 키 그대로).
+##   끝 = 신호 walk_finished(arrived · cancelled(키 이동 · 입력 꺼짐 · 순간 이동 · 낙하) · stuck(끼임 감시 StuckWatchdog가 걸림 — 그대로 재사용) ·
+##   blocked(벽에 막혀 WALK_BLOCKED_SEC 동안 거의 못 감) · timeout). 길 찾기는 없다(곧게 — 메모 N-EX-05).
+## (P6-EX — CR-AR) 입력이 있으면(이동 · 클릭 이동 · 점프 · 상호작용) 리그에 reset_idle_timer()(has_method — CharacterRig 계약 밖, ADR-0010 결정 5).
 signal interacted(target_id: StringName)             # NPC·게시판·물체 — WorldHubController가 받는다
 signal focus_target_changed(target_id: StringName)   # 가장 가까운 상호작용 대상(&"" = 없음) — HUD 말풍선
 signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 뒤 복귀 지점(벌점 없음)
@@ -18,12 +22,16 @@ signal unstuck(recovered_to_point: bool)             # 끼임 감시가 빠져�
 signal jumped()                                      # 점프가 시작됐다(P2-D — 효과음·진단. 계약 신호 3개는 그대로)
 signal landed(fall_speed: float)                     # 공중(≥ LAND_MIN_AIR_SEC)에서 바닥에 닿았다 — fall_speed = 닿기 직전 아래 속도 m/s(P2-D 효과음)
 signal cloud_popped()                                # 낙하 복귀 순간 "구름 퐁"이 시작됐다(수정 라운드 A-05 — 효과음·진단)
+signal walk_finished(reason: StringName)             # (P6 클릭 이동) arrived · cancelled · stuck · blocked · timeout
 
 const BODY_CENTER: float = PlayerTuning.BODY_HEIGHT * 0.5
 const SECOND_TRIP_WINDOW_SEC: float = 3.0
 const LAND_MIN_AIR_SEC: float = 0.12        # 이보다 짧은 공중(계단 한 단 등)은 착지로 치지 않는다
 const CLOUD_PUFF_SCALE: float = 0.55        # 구름 퐁 구름 크기(생성기 구름 약 2.2 m 폭 → 약 1.2 m — 보코 발밑을 덮는다)
 const CLOUD_PUFF_LIFT: float = 0.1          # 발밑에서 이만큼 위가 구름 가운데(윗면 약 0.35 m — 리그가 쏙 가라앉는 깊이)
+const WALK_ARRIVE_RADIUS: float = 0.3       # (P6 클릭 이동) 이만큼(수평) 안이면 다 왔다
+const WALK_BLOCKED_SEC: float = 0.5         # 벽에 막혀 거의 못 가는 시간이 이만큼 이어지면 그만
+const WALK_MAX_SEC: float = 15.0            # 안전 장치 — 이 시간 안에 못 가면 그만
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -59,6 +67,11 @@ var _pop_tween: Tween = null
 var _move_yaw: float = 0.0          # 이동 입력을 세계 방향으로 바꿀 때 쓰는 카메라 yaw — 같은 입력을 누르는 동안 고정(A-02)
 var _move_latch := Vector2.ZERO     # 그 yaw를 잡을 때의 이동 입력(이것과 MOVE_RELATCH_DEG 넘게 달라지면 다시 잡는다)
 var _steep_normal := Vector3.ZERO   # 이번 프레임 발밑·앞 발끝의 가파른 면 법선(없으면 ZERO — A-06, 끼임 감시가 벽으로 본다)
+var _walking: bool = false          # (P6 클릭 이동) walk_to 중
+var _walk_target := Vector3.ZERO
+var _walk_radius: float = WALK_ARRIVE_RADIUS
+var _walk_left: float = 0.0
+var _walk_blocked: float = 0.0
 
 var jumps: int = 0                 # 진단·시험: 점프 횟수
 ## 계측 구간(PERFORMANCE_PLAN §1.2 `player_ms` — "탐험 PlayerController 물리 처리", 감싸기는 presentation 쪽에서만): 주면 물리 처리 한 번이
@@ -161,6 +174,7 @@ func set_input_enabled(enabled: bool) -> void:
 	if not enabled:
 		_jump_buffer = 0.0
 		_watchdog.reset()
+		_end_walk(&"cancelled")
 
 
 func is_input_enabled() -> bool:
@@ -183,6 +197,7 @@ func place_at(target_position: Vector3, facing: Vector3) -> void:
 	_move_latch = Vector2.ZERO
 	_stop_cloud_pop()
 	_watchdog.reset()
+	_end_walk(&"cancelled")
 	_push_locomotion(0.0)
 	if _camera != null and _camera.is_inside_tree():
 		_camera.snap(true)
@@ -244,6 +259,60 @@ func get_watchdog() -> StuckWatchdog:
 	return _watchdog
 
 
+## (P6 클릭 이동) 그 자리(수평)까지 곧게 걷기 시작 — stop_radius 안에 들면 arrived. 입력이 꺼졌거나 복귀 중이면 false.
+## 걷는 중에 다시 부르면 앞 것은 cancelled로 끝나고 새로 간다
+func walk_to(point: Vector3, stop_radius: float = WALK_ARRIVE_RADIUS) -> bool:
+	if not _input_enabled or _recovering or _popping or not is_inside_tree():
+		return false
+	_end_walk(&"cancelled")
+	_walk_target = point
+	_walk_radius = maxf(stop_radius, WALK_ARRIVE_RADIUS)
+	_walk_left = WALK_MAX_SEC
+	_walk_blocked = 0.0
+	_walking = true
+	_watchdog.reset()
+	_poke_idle()
+	return true
+
+
+func cancel_walk() -> void:
+	_end_walk(&"cancelled")
+
+
+func is_walking() -> bool:
+	return _walking
+
+
+func get_walk_target() -> Vector3:
+	return _walk_target
+
+
+func _end_walk(reason: StringName) -> void:
+	if not _walking:
+		return
+	_walking = false
+	walk_finished.emit(reason)
+
+
+## 클릭 이동 한 프레임의 방향(세기 1) — 다 왔으면 arrived · 시간이 다 되면 timeout(둘 다 ZERO)
+func _walk_direction(delta: float) -> Vector3:
+	_walk_left -= delta
+	var flat := Vector3(_walk_target.x - global_position.x, 0.0, _walk_target.z - global_position.z)
+	if flat.length() <= _walk_radius:
+		_end_walk(&"arrived")
+		return Vector3.ZERO
+	if _walk_left <= 0.0:
+		_end_walk(&"timeout")
+		return Vector3.ZERO
+	return flat.normalized()
+
+
+## 입력이 있었다 → 리그 두리번 시계를 처음부터(P6-AR reset_idle_timer — 계약 밖 선택 기능)
+func _poke_idle() -> void:
+	if _rig != null and _rig.has_method(&"reset_idle_timer"):
+		_rig.call(&"reset_idle_timer")
+
+
 ## 낙하 복귀 지점: 정해진 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것(없으면 시작 지점)
 func recovery_target() -> Vector3:
 	if _recovery_points.is_empty():
@@ -279,6 +348,13 @@ func _physics_step(delta: float) -> void:
 	var move: Vector2 = _input.get_move_vector() if accepting else Vector2.ZERO
 	var run_held: bool = _input.is_run_held() if accepting else false
 	var dir: Vector3 = ExploreLocomotion.world_direction(move, _input_view_yaw(move))
+	if _walking:
+		if not accepting or move.length_squared() > 1e-6:
+			_end_walk(&"cancelled")                 # 키 이동이 이긴다(클릭 이동은 덧붙인 것)
+		else:
+			dir = _walk_direction(delta)
+	if accepting and (_walking or move.length_squared() > 1e-6):
+		_poke_idle()
 	var strength: float = dir.length()
 	var on_floor: bool = is_on_floor()
 	var hspeed: float = get_horizontal_speed()
@@ -355,6 +431,10 @@ func _physics_step(delta: float) -> void:
 	var vertical: bool = absf(velocity.y) > 0.5
 	if _watchdog.update(delta, wants_move, moved, blocked, on_floor, vertical):
 		_unstick()
+	if _walking:
+		_walk_blocked = _walk_blocked + delta if blocked and moved < PlayerTuning.WALK_SPEED * delta * 0.25 else 0.0
+		if _walk_blocked >= WALK_BLOCKED_SEC:
+			_end_walk(&"blocked")
 	# --- 안전 지점 기억(가파른 비탈 위는 안전 지점이 아니다 — _floor_time이 0)
 	if on_floor and _floor_time >= PlayerTuning.SAFE_POINT_MIN_FLOOR_SEC:
 		_last_safe = global_position
@@ -454,6 +534,7 @@ func _blocked_by_wall(dir: Vector3) -> bool:
 
 ## 끼임 빠져나오기: 1단계 살짝 들어 올림 · 3 s 안에 또 걸리면 2단계 복귀 지점으로
 func _unstick() -> void:
+	_end_walk(&"stuck")
 	if _since_trip < SECOND_TRIP_WINDOW_SEC:
 		_since_trip = 999.0
 		place_at(recovery_target(), _spawn - recovery_target())
@@ -466,6 +547,7 @@ func _unstick() -> void:
 
 
 func _begin_fall() -> void:
+	_end_walk(&"cancelled")
 	_recovering = true
 	_recover_left = PlayerTuning.FALL_RECOVER_DELAY_SEC
 	_turn_left = 0.0
@@ -532,6 +614,7 @@ func _hide_cloud() -> void:
 func _on_action(action: StringName) -> void:
 	if not _input_enabled or _recovering or _popping or not is_inside_tree() or not can_process():
 		return
+	_poke_idle()
 	if action == &"jump":
 		_jump_buffer = PlayerTuning.JUMP_BUFFER_SEC
 	elif action == &"interact":

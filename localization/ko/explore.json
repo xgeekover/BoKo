@@ -3,7 +3,7 @@
   "schema_version": 1,
   "locale": "ko",
   "namespace": "core",
-  "note": "Phase 4 탐험 화면 문구(P4-H) — 탐험 HUD(WF-04 §1)·NPC 대화 상자(WF-04 §2)·컷신 띠(WF-01 §3)·컷신 건너뛴 뒤 토스트(UI_UX_SPEC §2.4). 톤 D-035: 버튼 = 짧은 아이 말, 안내 = 다정한 반말 권유형. 글자 수 상한 UI_UX_SPEC §1.3.",
+  "note": "Phase 4 탐험 화면 문구(P4-H) — 탐험 HUD(WF-04 §1)·NPC 대화 상자(WF-04 §2)·컷신 띠(WF-01 §3)·컷신 건너뛴 뒤 토스트(UI_UX_SPEC §2.4). 톤 D-035: 버튼 = 짧은 아이 말, 안내 = 다정한 반말 권유형. 글자 수 상한 UI_UX_SPEC §1.3. P6(P6-EX): 바람방울 칩 · 조작 안내에 클릭 걷기 · en find_npc 문장 고침(BUG-0059).",
   "messages": {
     "core.ui.hub.pause": "멈춤",
     "core.npc.tangly.name": "탱글이",
@@ -14,12 +14,13 @@
     "core.ui.hub.mission_progress": "스테이지 {n} / {m}",
     "core.ui.hub.talk": "E · 클릭 말하기",
     "core.ui.hub.use": "E · 클릭 살펴보기",
-    "core.ui.hub.controls": "WASD 걷기 · Space 점프 · E 말하기",
+    "core.ui.hub.controls": "WASD·클릭 걷기 · Space 점프 · E 말하기",
     "core.ui.hub.boko_name": "보코",
     "core.ui.dialogue.next": "다음",
     "core.ui.dialogue.skip": "건너뛰기",
     "core.ui.cutscene.skip": "건너뛰기",
     "core.ui.toast.story_replay": "이야기는 섬 카드에서 다시 볼 수 있어",
-    "core.ui.toast.hub_go_closer": "가까이 가서 눌러 봐"
+    "core.ui.toast.hub_go_closer": "가까이 가서 눌러 봐",
+    "core.ui.hub.bells": "방울 {count}"
   }
 }

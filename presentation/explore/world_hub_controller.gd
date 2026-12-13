@@ -45,6 +45,10 @@ extends Node3D
 ##   HUD가 없으면(F6·시험) 허브에 머문다. 이 허브에 처음 왔으면 첫 진입 기록만 남기고 오프닝은 틀지 않는다(월드맵 🎬로 볼 수 있다 — N-E1-05).
 ##   args "cutscene_trigger"(다시 보기 — T6c &"world_complete", 없으면 &"world_intro") = play_cutscene을 그 trigger로 튼다(진행 불변, 허브에 머묾).
 ##   허브 변화 hidden_when(DATA_MODEL §8.2.2 v0.7.11): 보임 = (visible_when이 없거나 충족) ∧ (hidden_when이 없거나 미충족).
+## **P6-EX**: 바람방울(HubBells — 그리기·줍기·없는 마커 보고, 줍으면 ExploreSfx.play_wind_bell) · 클릭 이동(OD-11 — 땅 클릭 = 그 자리로 걷기,
+##   먼 대상 클릭 = 걸어가서 닿으면 말 걸기, 못 가면 GO_CLOSER 안내 · PlayerController.walk_to) · 길 안내 곡선(GuidePath — 막히면 꺾고 Chaikin) ·
+##   미션 컷신(MODULE_SYSTEM §6.2: 수락 직후 = start_mission → intro_cutscene(trigger mission_intro) → 스테이지 · 완료 직후 = 미션 대사 →
+##   outro_cutscene(trigger mission_outro) → 월드 완료 흐름) · 허브 리그 움직임 줄이기(set_reduce_motion — has_method).
 
 signal npc_interacted(npc_id: StringName)
 signal object_interacted(target_id: StringName)
@@ -90,6 +94,12 @@ const ARG_WORLD_COMPLETE: String = "world_complete"
 const ARG_CUTSCENE_TRIGGER: String = "cutscene_trigger"
 const TRIGGER_WORLD_INTRO: StringName = &"world_intro"
 const TRIGGER_WORLD_COMPLETE: StringName = &"world_complete"
+const TRIGGER_MISSION_INTRO: StringName = &"mission_intro"
+const TRIGGER_MISSION_OUTRO: StringName = &"mission_outro"
+const ARG_START_MISSION: String = "start_mission"        # (P6-EX) 미션 패널 args — start_mission Callable(CR-EX-1)
+const GROUND_TARGET: StringName = &"hub_ground"          # (P6-EX) click_at이 땅을 눌러 걷기 시작했을 때 돌려주는 값
+const WALK_TO_TARGET_STOP: float = 1.3                   # 대상까지 걸어갈 때 멈출 수평 거리(상호작용 거리 1.6 안)
+const CLICK_MIN_NORMAL_Y: float = 0.69                   # 땅 클릭 = 걸을 수 있는 면(46°)만
 const THEN_ENDING: StringName = &"ending"
 const THEN_WORLD_MAP: StringName = &"world_map"
 const ENDING_SCREEN: StringName = &"ending"
@@ -163,6 +173,15 @@ var _wc_stage: StringName = &""
 var _wc_script: StringName = &""
 var _wc_then: StringName = &""
 var _ending_node: Control = null
+# P6-EX
+var _bells: HubBells = null
+var _walk_use: Interactable = null       # 클릭 이동이 끝나면 말 걸 대상
+var _click_mark: MeshInstance3D = null
+var _pending_stage: StringName = &""     # 미션 시작 컷신이 끝나면 들어갈 스테이지
+var _cutscene_trigger: StringName = &""
+var _cutscene_return := Transform3D.IDENTITY   # 미션 컷신이 끝나면 보코를 이 자리로(시작 지점 아님)
+var _outro_mission: StringName = &""
+var _outro_cutscene: StringName = &""
 
 
 func _init() -> void:
@@ -283,6 +302,8 @@ func set_perf_sampler(sampler: PerfSampler) -> void:
 ## 품질 프리셋을 이 허브(+ 루트 뷰포트)에 적용한다 — 설정 화면·벤치가 부른다(PERFORMANCE_PLAN §6)
 func apply_quality(quality: StringName) -> Dictionary:
 	_quality_report = QualityPresets.apply(quality, self, get_viewport() if is_inside_tree() else null)
+	if _bells != null:
+		_bells.set_fx_ratio(float(QualityPresets.values(quality).get("particle_ratio", 1.0)))
 	_warm_if_needed()
 	return _quality_report.duplicate()
 
@@ -413,8 +434,12 @@ func _enter() -> void:
 		_player.interacted.connect(_on_player_interacted)
 	if not _player.fell_and_recovered.is_connected(_on_player_recovered):
 		_player.fell_and_recovered.connect(_on_player_recovered)
+	if not _player.walk_finished.is_connected(_on_walk_finished):
+		_player.walk_finished.connect(_on_walk_finished)
 	_spawn_npcs()
 	_spawn_hub_objects()
+	_attach_bells()
+	_apply_rig_motion()
 	_attach_sfx()
 	if _args.get("perf_sampler", null) != null:
 		set_perf_sampler(_args["perf_sampler"] as PerfSampler)
@@ -487,6 +512,8 @@ func _apply_settings_quality() -> void:
 func _on_settings_changed(section: StringName) -> void:
 	if section == &"display":
 		_apply_settings_quality()
+	elif section == &"accessibility":
+		_apply_rig_motion()
 
 
 func _instance_content() -> Node3D:
@@ -636,13 +663,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## 화면 좌표(이 뷰포트)를 클릭: 그 자리의 상호작용 대상 id(없으면 &"" — 아무 일 없음). 대상이 있으면 use_target과 같은 판정(가까우면 말 걸기 · 멀면 안내)
+## 화면 좌표(이 뷰포트)를 클릭: 그 자리의 상호작용 대상 id. 대상이 있으면 use_target과 같은 판정(가까우면 말 걸기 · 멀면 걸어가서 말 걸기 — P6).
+## (P6-EX OD-11) 대상이 없고 걸을 수 있는 땅이면 그 자리로 걷기 = GROUND_TARGET. 둘 다 아니면 &""(아무 일 없음)
 func click_at(screen_pos: Vector2) -> StringName:
 	if not _clicks_allowed():
 		return &""
 	var it: Interactable = interactable_at(screen_pos)
 	if it == null:
-		return &""
+		return GROUND_TARGET if _walk_to_ground(screen_pos) else &""
 	_use(it)
 	return it.target_id
 
@@ -682,8 +710,10 @@ func _use(it: Interactable) -> bool:
 	if it == null or _player == null:
 		return false
 	if not _player.can_reach(it):
-		_say_go_closer()
+		_walk_toward(it)                  # (P6 OD-11) 걸어가서 닿으면 말 걸기(_on_walk_finished) — 못 가면 안내
 		return false
+	_walk_use = null
+	_player.cancel_walk()
 	return _player.interact_with(it, true)
 
 
@@ -721,6 +751,8 @@ func _say_go_closer() -> void:
 
 func _on_progress_changed(_change: ProgressChange) -> void:
 	_refresh_indicators()
+	if _bells != null:
+		_bells.refresh()
 
 
 func _warn(message: String, data: Dictionary) -> void:
@@ -825,6 +857,9 @@ func play_cutscene(script_id: StringName, trigger: StringName = &"world_intro", 
 	ctx.cutscene_id = script_id
 	ctx.trigger = trigger
 	ctx.mission_id = mission_id
+	_cutscene_trigger = trigger
+	if _player != null and _player.is_inside_tree():
+		_cutscene_return = Transform3D(Basis.looking_at(_player.get_facing()), _player.global_position)
 	var args: Dictionary = {"world_id": _world_id, "script_id": script_id, "context": ctx}
 	var node: Control = _ui_host.open_overlay(&"cutscene", args) if _ui_host != null else null
 	_cutscene_from_ui = node != null
@@ -899,6 +934,9 @@ func show_guide(seconds: float) -> bool:
 	var dist: float = flat.length()
 	if dist < GUIDE_STEP * 2.0:
 		return false
+	var spots: PackedVector3Array = _guide_spots(from, to, dist)
+	if spots.is_empty():
+		return false
 	_guide = Node3D.new()
 	_guide.name = "GuidePath"
 	add_child(_guide)
@@ -908,21 +946,33 @@ func show_guide(seconds: float) -> bool:
 	mesh.height = 0.03
 	mesh.radial_segments = 10
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = UiTokens.GLOW_STAR
+	mat.albedo_color = _palette_color(&"glow_star")
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material = mat
-	var dir: Vector3 = flat / dist
-	var n: int = mini(int(dist / GUIDE_STEP), GUIDE_MAX_DOTS)
-	for i: int in range(1, n):
-		var p: Vector3 = from + dir * (float(i) * GUIDE_STEP)
+	for i: int in range(spots.size()):
 		var dot := MeshInstance3D.new()
-		dot.name = "Dot%d" % i
+		dot.name = "Dot%d" % (i + 1)
 		dot.mesh = mesh
 		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_guide.add_child(dot)
-		dot.global_position = Vector3(p.x, _ground_y(p) + 0.04, p.z)
+		dot.global_position = spots[i] + Vector3.UP * 0.04
 	_guide_left = seconds
 	return true
+
+
+## (P6-EX RB-12) 길 안내 점 자리: GuidePath(막히면 꺾고 → Chaikin → 같은 간격). 물리가 아직 아무것도 못 보면(첫 프레임·땅 없음) 옛 직선
+func _guide_spots(from: Vector3, to: Vector3, dist: float) -> PackedVector3Array:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if is_inside_tree() else null
+	var probe: Callable = func(a: Vector3, b: Vector3) -> Dictionary: return GuidePath.physics_probe(space, a, b)
+	var line: PackedVector3Array = GuidePath.plan(from, to, GUIDE_STEP, GUIDE_STEP, GUIDE_MAX_DOTS * 2, probe)
+	if line.size() >= 3:
+		return GuidePath.resample(GuidePath.smooth(line), GUIDE_STEP, GUIDE_MAX_DOTS)
+	var out := PackedVector3Array()
+	var dir: Vector3 = Vector3(to.x - from.x, 0.0, to.z - from.z) / dist
+	for i: int in range(1, mini(int(dist / GUIDE_STEP), GUIDE_MAX_DOTS)):
+		var p: Vector3 = from + dir * (float(i) * GUIDE_STEP)
+		out.append(Vector3(p.x, _ground_y(p), p.z))
+	return out
 
 
 func hide_guide() -> void:
@@ -1106,7 +1156,7 @@ func _make_indicator() -> Label3D:
 	l.font_size = INDICATOR_FONT
 	l.pixel_size = INDICATOR_PIXEL
 	l.outline_size = 24
-	l.outline_modulate = UiTokens.INK
+	l.outline_modulate = _palette_color(&"ink")
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var fonts: Dictionary = ThemeFactory.fonts()
 	var f: Font = fonts.get("title", null) as Font
@@ -1198,12 +1248,24 @@ func _after_intro() -> void:
 		_ui_host.show_controls_card()
 
 
-## 미션 완료 대사(outro_keys)를 열었으면 true(대사 없음·NPC 없음·대화 상자를 못 염 = false)
+## 미션 끝: ① 완료 대사(outro_keys) → ② (P6-EX — MODULE_SYSTEM §6.2 "미션 완료 직후") 그 미션 outro_cutscene(trigger mission_outro).
+## 무엇이든 시작했으면 true(대사·컷신 둘 다 없음 = false)
 func _play_outro(mission_id: StringName) -> bool:
 	var m: MissionDefinition = _world.find_mission(mission_id)
-	if m == null or m.outro_keys.is_empty() or get_npc(m.npc_id) == null:
+	if m == null:
 		return false
-	return _open_dialogue(m.npc_id, PackedStringArray(m.outro_keys), &"") != null
+	_outro_mission = mission_id
+	_outro_cutscene = m.outro_cutscene
+	if not m.outro_keys.is_empty() and get_npc(m.npc_id) != null \
+			and _open_dialogue(m.npc_id, PackedStringArray(m.outro_keys), &"") != null:
+		return true
+	return _play_outro_cutscene()
+
+
+func _play_outro_cutscene() -> bool:
+	var script_id: StringName = _outro_cutscene
+	_outro_cutscene = &""
+	return script_id != &"" and play_cutscene(script_id, TRIGGER_MISSION_OUTRO, _outro_mission)
 
 
 # ------------------------------------------------------------------------------------------------ P5-E1 월드 완료 흐름(GM-8)
@@ -1304,6 +1366,8 @@ func _on_dialogue_finished(skipped: bool, npc_id: StringName, mission_id: String
 	dialogue_finished.emit(npc_id, mission_id, skipped)
 	if mission_id != &"":
 		_open_mission_panel(npc_id)
+	elif _play_outro_cutscene():
+		return                               # (P6) 미션 대사 → 미션 끝 컷신 → (월드 완료 흐름이면) 완료 컷신
 	elif _wc_stage == &"outro":
 		_wc_play_cutscene()                  # GM-8: 미션 대사 → 완료 컷신
 
@@ -1314,7 +1378,8 @@ func _open_mission_panel(npc_id: StringName) -> void:
 		return
 	mission_offer_ready.emit(offer)
 	if _ui_host != null:
-		_ui_host.open_overlay(&"mission_panel", {"offer": offer, "mode": &"offer", "stage_id": offer.next_stage_id})
+		_ui_host.open_overlay(&"mission_panel", {"offer": offer, "mode": &"offer", "stage_id": offer.next_stage_id,
+				ARG_START_MISSION: start_mission})
 
 
 func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
@@ -1329,8 +1394,13 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 			_cutscene_node.queue_free()
 	_cutscene_node = null
 	_set_busy(&"")
+	var trigger: StringName = _cutscene_trigger
+	_cutscene_trigger = &""
+	var back: Transform3D = _spawn_xform
+	if trigger == TRIGGER_MISSION_INTRO or trigger == TRIGGER_MISSION_OUTRO:
+		back = _cutscene_return                                   # 미션 컷신은 보코를 컷신 전 자리(NPC 앞)로 — 시작 지점 아님
 	if _player != null and _player.is_inside_tree():
-		_player.place_at(_spawn_xform.origin, -_spawn_xform.basis.z)
+		_player.place_at(back.origin, -back.basis.z)
 	if _camera != null:
 		_camera.snap(true)
 	if _ui_host != null:
@@ -1341,6 +1411,13 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 	cutscene_ended.emit(script_id, skipped)
 	if _wc_stage == &"cutscene":
 		_wc_finish()                         # GM-8: 완료 컷신(건너뛰기·대체 카드·시간 초과 모두) → 끝 화면 또는 월드맵
+		return
+	if trigger == TRIGGER_MISSION_INTRO:
+		_enter_pending_stage()               # (P6) 미션 시작 컷신 → 스테이지
+		return
+	if trigger == TRIGGER_MISSION_OUTRO:
+		if _wc_stage == &"outro":
+			_wc_play_cutscene()              # (P6) 미션 끝 컷신 → 월드 완료 컷신
 		return
 	_after_intro()
 
@@ -1386,3 +1463,157 @@ func _ground_y(p: Vector3) -> float:
 	q.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD)
 	var hit: Dictionary = space.intersect_ray(q)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else p.y
+
+
+# ================================================================================================ P6-EX
+## 바람방울(HubBells) — 없으면 null
+func get_bells() -> HubBells:
+	return _bells
+
+
+## (P6-EX — MODULE_SYSTEM §6.2 "미션 수락 직후") 미션 시작: 수락(MissionService.accept — 저장·알림은 서비스) → 이번에 처음 받은 미션이고
+## intro_cutscene이 있으면 미션 패널을 닫고 컷신(trigger mission_intro) → 끝나면(건너뛰어도) 스테이지(GameManager.enter_stage). 컷신이 없으면 바로
+## 스테이지. 미션 패널이 args "start_mission"으로 받아 「시작!」에서 부른다(CR-EX-1 — 패널 = P6-ED 소유). 수락·입장 실패 = false
+func start_mission(mission_id: StringName, stage_id: StringName) -> bool:
+	if _services == null or _services.missions == null or _services.game == null or stage_id == &"":
+		return false
+	var first: bool = _services.missions.mission_state(mission_id) == &"available"
+	if not _services.missions.accept(mission_id).ok:
+		return false
+	var m: MissionDefinition = _world.find_mission(mission_id) if _world != null else null
+	if first and m != null and m.intro_cutscene != &"":
+		_pending_stage = stage_id
+		if _ui_host != null:
+			_ui_host.close_overlay(&"mission_panel")
+		if play_cutscene(m.intro_cutscene, TRIGGER_MISSION_INTRO, mission_id):
+			return true
+		_pending_stage = &""
+	return _services.game.enter_stage(stage_id).ok
+
+
+func get_pending_stage() -> StringName:
+	return _pending_stage
+
+
+func _enter_pending_stage() -> void:
+	var sid: StringName = _pending_stage
+	_pending_stage = &""
+	if sid != &"" and _services != null and _services.game != null:
+		var r: Result = _services.game.enter_stage(sid)
+		if not r.ok:
+			_warn("stage could not be entered after the mission cutscene", {"stage_id": String(sid),
+					"code": String(r.error.code) if r.error != null else ""})
+
+
+func _attach_bells() -> void:
+	if _world == null or _content == null or _world.hub_collectibles.is_empty() or _bells != null:
+		return
+	_bells = HubBells.new()
+	_bells.name = "WindBells"
+	add_child(_bells)
+	_bells.setup(_services, _world_id, _content, HubProps.library_for(_world).palette, _reduce_motion())
+	_bells.set_player(_player)
+	_bells.bell_picked.connect(_on_bell_picked)
+
+
+## 소리 짝(CR-SN-2): 방울이 사라지고 HUD 수가 오른다 + 바람방울 소리
+func _on_bell_picked(_collectible_id: StringName, _value: Dictionary) -> void:
+	if _sfx != null:
+		_sfx.play_wind_bell()
+
+
+func _reduce_motion() -> bool:
+	if _services == null or _services.settings == null:
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+
+
+## 허브 리그(보코·NPC)에 움직임 줄이기 — set_reduce_motion은 CharacterRig 계약 밖 선택 기능(has_method, ADR-0010 결정 5 · P6-AR)
+func _apply_rig_motion() -> void:
+	var on: bool = _reduce_motion()
+	var rigs: Array[CharacterRig] = [_player.get_rig() if _player != null else null]
+	for k: Variant in _npcs.keys():
+		var npc: NpcView = _npcs[k] as NpcView
+		rigs.append(npc.get_rig() if npc != null else null)
+	for rig: CharacterRig in rigs:
+		if rig != null and rig.has_method(&"set_reduce_motion"):
+			rig.call(&"set_reduce_motion", on)
+	if _bells != null:
+		_bells.set_reduce_motion(on)
+
+
+## 직접 그리는 3D 색(머리 위 표시 윤곽·길 안내 점) — UiTokens.palette(고대비 설정 — CR-AX-4)
+func _palette_color(name_key: StringName) -> Color:
+	var hc: bool = false
+	if _services != null and _services.settings != null:
+		hc = bool(_services.settings.get_settings().get_value("accessibility", "high_contrast"))
+	return UiTokens.palette(hc).get(name_key, UiTokens.INK) as Color
+
+
+## (OD-11) 땅 클릭: 카메라 시선이 처음 닿는 지형(LAYER_WORLD)이 걸을 수 있는 면이면 그 자리로 걷기 + 자리 표시
+func _walk_to_ground(screen_pos: Vector2) -> bool:
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or _player == null:
+		return false
+	var from: Vector3 = cam.project_ray_origin(screen_pos)
+	var q := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(screen_pos) * CLICK_RAY_LENGTH)
+	q.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit["normal"] as Vector3).y < CLICK_MIN_NORMAL_Y:
+		return false
+	var point: Vector3 = hit["position"] as Vector3
+	if not _player.walk_to(point):
+		return false
+	_walk_use = null
+	_show_click_mark(point)
+	return true
+
+
+## (OD-11) 먼 대상: 그 대상 앞(WALK_TO_TARGET_STOP)까지 걸어가서 닿으면 말 걸기
+func _walk_toward(it: Interactable) -> void:
+	if it == null or not it.is_inside_tree() or not _player.walk_to(it.global_position, WALK_TO_TARGET_STOP):
+		_say_go_closer()
+		return
+	_walk_use = it
+	_hide_click_mark()
+
+
+func _on_walk_finished(reason: StringName) -> void:
+	_hide_click_mark()
+	var it: Interactable = _walk_use
+	_walk_use = null
+	if it == null or not is_instance_valid(it):
+		return
+	if reason == &"arrived" and _clicks_allowed() and _player.can_reach(it):
+		_player.interact_with(it, true)
+	elif reason != &"cancelled":
+		_say_go_closer()                     # 막힘·끼임·시간 초과 — 가까이 가서 눌러 봐
+
+
+func get_click_mark() -> MeshInstance3D:
+	return _click_mark if _click_mark != null and _click_mark.visible else null
+
+
+func _show_click_mark(point: Vector3) -> void:
+	if _click_mark == null:
+		_click_mark = MeshInstance3D.new()
+		_click_mark.name = "ClickMark"
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.18
+		ring.outer_radius = 0.28
+		ring.rings = 16
+		ring.ring_segments = 6
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = _palette_color(&"glow_star")
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ring.material = mat
+		_click_mark.mesh = ring
+		_click_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_click_mark)
+	_click_mark.visible = true
+	_click_mark.global_position = point + Vector3.UP * 0.04
+
+
+func _hide_click_mark() -> void:
+	if _click_mark != null:
+		_click_mark.visible = false

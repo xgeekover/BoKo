@@ -2,7 +2,9 @@ class_name ExploreHud
 extends Control
 ## 탐험 HUD `explore_hud`(UI_UX_SPEC §2.1 #14 · WF-04 §1 — P4-H 구현). 3D를 최대한 가리지 않게 화면 가장자리 띠만 쓴다.
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {world_id}.
-## - 위 띠: ≡ 일시정지(64) · 섬 이름 칩 · 🪙 코인 · [월드맵] 160×64(→ GameManager.open_world_map, T5). (보코 상태 👕는 P6 화면 — 숨김)
+## - 위 띠: ≡ 일시정지(64) · 섬 이름 칩 · 🪙 코인 · 🔔 바람방울 n/m(P6 — 그 월드에 방울이 있을 때만, 값이 바뀌면 튀어 오름 · 움직임 줄이기면 그대로) ·
+##   [월드맵] 160×64(→ GameManager.open_world_map, T5) · [👕 보코] 144×64(P6 — `character_status {tab: wardrobe}` push. UIManager에 그 화면이
+##   등록돼 있을 때만 보인다 — 화면 = P6-CS).
 ## - 미션 추적 카드 440×88(왼쪽 위): 진행 중 미션 제목 + 스테이지 {n}/{m}, 없으면 "! NPC를 찾아봐" — 누르면 길 안내(바닥 반짝이 길) 켜기/끄기.
 ## - 상호작용 말풍선: 가장 가까운 대상 위(보이는 조건 = 상호작용 조건 — PlayerController.focus_target_changed). NPC = 말하기, 물체 = 살펴보기.
 ##   (P4-FH RB-04) 말풍선 "E · 클릭 말하기"를 누르면(왼쪽 클릭) 그 대상과 상호작용 — WorldHubController.use_target(E와 같은 길).
@@ -34,6 +36,13 @@ const KEY_WORLD_MAP: String = "core.ui.hub.world_map"
 const KEY_COINS: String = "core.ui.hub.coins"
 const KEY_PROGRESS: String = "core.ui.hub.mission_progress"
 const KEY_STORY_REPLAY: String = "core.ui.toast.story_replay"
+const KEY_BELLS: String = "core.ui.hub.bells"                 # (P6-EX) 「방울 {count}」 — count = "n/m"
+const KEY_BOKO: String = "core.ui.hub.boko_name"              # (P6-EX) 👕 단추 글 = 「보코」(정본 키 이름 core.ui.character — 메모 N-EX-07)
+const BOKO_SIZE := Vector2(144.0, 64.0)
+const BOKO_ICON: String = "res://assets/ui/icons/cosmetics/outfit_star_vest.svg"
+const CHARACTER_SCREEN: StringName = &"character_status"
+const CHARACTER_TAB: StringName = &"wardrobe"
+const POP_SEC: float = 0.25
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -51,6 +60,10 @@ var _prompt: PanelContainer = null
 var _prompt_text: Label = null
 var _focus_id: StringName = &""
 var _show_tween: Tween = null
+var _bell_chip: PanelContainer = null
+var _bells: LocText = null
+var _bell_count: String = ""
+var _boko: Button = null
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -62,6 +75,7 @@ func setup(services: AppServices, args: Dictionary) -> void:
 
 func bind_ui(ui: UIManager) -> void:
 	_ui = ui
+	refresh()
 
 
 func _enter_tree() -> void:
@@ -175,6 +189,8 @@ func refresh() -> void:
 	if _services != null and _services.save != null:
 		coins = _services.save.get_progress_view().get_coins()
 	_coins.set_key(KEY_COINS, {"coins": coins})
+	_refresh_bells()
+	_boko.visible = _ui != null and _ui.has_screen(CHARACTER_SCREEN)
 	var track: Dictionary = tracked_mission()
 	if track.is_empty():
 		_tracker_title.text = KEY_FIND_NPC if _has_new_mission() else KEY_FIND_BOARD
@@ -221,6 +237,41 @@ func get_world_map_button() -> Button:
 
 func get_pause_button() -> Button:
 	return _pause
+
+
+func get_boko_button() -> Button:
+	return _boko
+
+
+## 🔔 칩(그 월드에 방울이 없으면 숨김) — 시험·진단
+func get_bell_chip() -> PanelContainer:
+	return _bell_chip
+
+
+## 바람방울 {n: 주운 수, m: 그 월드 전체} — ProgressionService.hub_collectibles(허브 없이도 같은 값)
+func bell_counts() -> Vector2i:
+	if _services == null or _services.progression == null or _world_id == &"":
+		return Vector2i.ZERO
+	var rows: Array[Dictionary] = _services.progression.hub_collectibles(_world_id)
+	var n: int = 0
+	for row: Dictionary in rows:
+		if bool(row.get("collected", false)):
+			n += 1
+	return Vector2i(n, rows.size())
+
+
+func _refresh_bells() -> void:
+	var c: Vector2i = bell_counts()
+	_bell_chip.visible = c.y > 0
+	var text: String = "%d/%d" % [c.x, c.y]
+	var changed: bool = _bell_count != "" and _bell_count != text
+	_bell_count = text
+	_bells.set_key(KEY_BELLS, {"count": text})
+	if changed and _bell_chip.visible and is_inside_tree() and not _reduce_motion():
+		_bell_chip.pivot_offset = _bell_chip.size * 0.5
+		var tw: Tween = _bell_chip.create_tween()
+		tw.tween_property(_bell_chip, ^"scale", Vector2.ONE * 1.2, POP_SEC * 0.4)
+		tw.tween_property(_bell_chip, ^"scale", Vector2.ONE, POP_SEC * 0.6)
 
 
 func get_prompt_target() -> StringName:
@@ -282,10 +333,28 @@ func _build() -> void:
 	_coins.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	coin_chip.add_child(_coins)
 	right.add_child(coin_chip)
+	_bell_chip = PanelContainer.new()
+	_bell_chip.name = "BellChip"
+	_bell_chip.theme_type_variation = &"ChipPanel"
+	_bell_chip.custom_minimum_size = Vector2(0.0, float(UiTokens.TARGET_MIN))
+	_bells = UiBuild.loc_text(KEY_BELLS, {"count": "0/0"}, &"ChipLabel")
+	_bells.name = "Bells"
+	_bells.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bell_chip.add_child(_bells)
+	_bell_chip.visible = false
+	right.add_child(_bell_chip)
 	_world_map = UiBuild.button(KEY_WORLD_MAP, &"SecondaryButton", WORLD_MAP_SIZE)
 	_world_map.name = "WorldMap"
 	_world_map.pressed.connect(_on_world_map_pressed)
 	right.add_child(_world_map)
+	_boko = UiBuild.button(KEY_BOKO, &"SecondaryButton", BOKO_SIZE)
+	_boko.name = "Boko"
+	_boko.icon = load(BOKO_ICON) as Texture2D
+	_boko.expand_icon = false
+	_boko.add_theme_constant_override(&"icon_max_width", ICON_BUTTON_ICON_PX)
+	_boko.pressed.connect(_on_boko_pressed)
+	_boko.visible = false
+	right.add_child(_boko)
 	add_child(right)
 	# 미션 추적 카드
 	_tracker = Button.new()
@@ -414,6 +483,11 @@ func _on_pause_pressed() -> void:
 func _on_world_map_pressed() -> void:
 	if _services != null and _services.game != null:
 		_services.game.open_world_map()
+
+
+## 👕 → 보코 상태(꾸미기 탭) — 허브 HUD 위에 push(UI_UX_SPEC §2.1 "P6 새 화면" 표)
+func _on_boko_pressed() -> void:
+	open_overlay(CHARACTER_SCREEN, {"tab": CHARACTER_TAB})
 
 
 func _on_tracker_pressed() -> void:

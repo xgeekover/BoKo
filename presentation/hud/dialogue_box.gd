@@ -322,7 +322,8 @@ func _draw_face() -> void:
 	var s: Vector2 = _face.size
 	var c: Vector2 = s * 0.5
 	var r: float = minf(s.x, s.y) * 0.46
-	var ink: Color = UiTokens.INK
+	var ink: Color = _face.get_theme_color(&"ink", UiTokens.PALETTE_TYPE) if _face.has_theme_color(&"ink", UiTokens.PALETTE_TYPE) \
+			else UiTokens.INK                                  # (P6-EX CR-AX-4) 테마 색 묶음 — 고대비를 따라간다
 	_face.draw_circle(c, r, _face_color)
 	_face.draw_arc(c, r, 0.0, TAU, 48, ink, 4.0, true)
 	var eye_y: float = c.y - r * 0.18
