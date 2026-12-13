@@ -124,6 +124,12 @@ func detach_hub(hub: WorldHubController) -> void:
 	_hub = null
 
 
+## (P6-F1 BUG-0076) 화면 계약 선택 메서드 — 허브가 대화·컷신 중인가(UIManager 모달로 열었든 UIManager 없이 허브가 직접 그렸든 — get_busy).
+## UIManager.is_overlay_open이 묻는다(쉬어 가기 카드 미룸)
+func has_blocking_overlay() -> bool:
+	return _hub != null and is_instance_valid(_hub) and _hub.get_busy() != &""
+
+
 func get_hub() -> WorldHubController:
 	return _hub
 

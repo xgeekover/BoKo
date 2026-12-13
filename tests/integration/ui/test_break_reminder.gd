@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ##   ③ 다른 모달(보상)이 떠 있으면 닫힌 뒤 한 번 ④ 간격 0 = 끔(안 뜸).
 ## 등록(I0 — UIManager.MODALS `break_reminder`) 전에는 시험이 카드 씬을 직접 띄우는 길(opener — open_modal과 같은 호스트 ModalHost)을 시계에 넣는다. 등록 뒤엔 같은 opener가 실제
 ##   `UIManager.open_modal(&"break_reminder", {minutes})`로 연다(맨 위 화면 = break_reminder까지 단언). 셸에 시계가 이미 붙어 있으면(I0 조립) 그것을 쓴다.
+## (P6-F1 BUG-0076 — R-β RB-02·RB-03) "다른 겹창이면 미룸"을 겹창마다 본다: 허브 대화 · 미션 패널 · 컷신(UIManager 모달 — 흐름 HUB라 ④ 규칙으로
+##   가려지지 않는다) · 퍼즐 화면 자식 겹창(새 블록 카드 · 코치 말풍선 — UIManager 스택 밖, 화면이 has_blocking_overlay로 알림). 떠 있는 동안 안 뜨고 닫힌 뒤 한 번.
 ## **실물**: 셸 전부(App.boot·SceneManager·UIManager)·W1 모듈·StageManager·평가 사슬·GameManager·CodingEditorScreen·PuzzleStage·ExecutionController·
 ##   RewardScreen·BreakReminderClock·break_reminder.tscn. **대역**: TestServices(InMemory 저장·FakeClock — 시험이 시계를 옮긴다).
 
@@ -15,6 +17,7 @@ const Puzzle = preload("res://tests/integration/coding/puzzle_screen_support.gd"
 const CardScene: PackedScene = preload("res://presentation/ui/overlays/break_reminder.tscn")
 const W1: StringName = &"adventure_island"
 const S01: StringName = &"adventure_island.s01"
+const LUMI: StringName = &"adventure_island.npc_lumi"
 const MIN_MS: int = 60000
 
 var _p: P4Shell = null
@@ -270,3 +273,84 @@ func test_break_card_layout_focus_and_back() -> void:
 	await _p.sh.frames(2)
 	assert_bool(is_instance_valid(card)).is_false()
 	s.settings.set_value(&"accessibility", &"reduce_motion", false)
+
+
+## 겹창을 열기 전: 0부터 간격 바로 앞까지(19분 30초) — 아직 안 뜸
+func _almost_due(count: int) -> void:
+	_clock.restart()
+	_advance(20 * MIN_MS - 30000)
+	await _p.sh.frames(2)
+	assert_int(_opened.size()).override_failure_message("break card before the interval").is_equal(count)
+
+
+## 겹창이 떠 있는 동안 간격을 넘김(+ 45 s · + 10 s — 훅 시간 한도 60 s 안: 컷신 훅이 시간 초과로 끝나지 않게) — 카드 수가 그대로인지
+func _assert_deferred(count: int, what: String) -> void:
+	_advance(45000)
+	await _p.sh.frames(3)
+	_advance(10000)
+	await _p.sh.frames(2)
+	assert_int(_opened.size()).override_failure_message("break card shown over the %s (top %s)" % [what, _p.sh.ui().top_screen_id()]).is_equal(count)
+
+
+## 겹창이 닫힌 뒤 곧바로 한 번
+func _assert_shown_after(count: int, what: String) -> void:
+	assert_bool(await _p.wait_until(func() -> bool: return _opened.size() > count)).override_failure_message(
+			"break card did not show after the %s closed (top %s)" % [what, _p.sh.ui().top_screen_id()]).is_true()
+	await _p.sh.frames(2)
+	assert_int(_opened.size()).is_equal(count + 1)
+	await _press_continue()
+
+
+## @test-id BUG-0076
+## 쉬어 가기 카드는 다른 겹창이 떠 있으면 기다린다(UI_UX_SPEC 2.1절 `break_reminder` 행) — 허브 대화 · 미션 패널 · 컷신(흐름 HUB = 시간을 셈) ·
+## 퍼즐 화면의 새 블록 카드 · 코치 말풍선(UIManager 스택 밖). 각 겹창이 떠 있는 동안 안 뜨고, 닫힌 뒤 한 번.
+## 변이: 시계 _modal_open이 늘 false → 대화 단계에서 실패 · CodingEditorScreen.has_blocking_overlay가 늘 false → 새 블록 카드 단계에서 실패
+func test_break_card_waits_for_every_overlay() -> void:
+	var ui: UIManager = _p.sh.ui()
+	_set_interval(20)
+	_p.services().progression.mark_world_entered(W1)
+	assert_bool(await _p.enter_world(W1)).override_failure_message(str(_p.transitions)).is_true()
+	await _p.sh.frames(3)
+	var hub: WorldHubController = _p.hub()
+	# ① 허브 대화(루미 — 첫 미션 소개) → ② 미션 패널
+	await _almost_due(0)
+	var box: DialogueBox = hub.talk_to(LUMI)
+	assert_object(box).is_not_null()
+	await _p.sh.frames(2)
+	assert_str(String(ui.top_screen_id())).is_equal("dialogue")
+	await _assert_deferred(0, "hub dialogue")
+	var guard: int = 0
+	while is_instance_valid(box) and box.is_inside_tree() and guard < 20:
+		box.get_next_button().pressed.emit()
+		await _p.sh.frames(2)
+		guard += 1
+	assert_str(String(ui.top_screen_id())).override_failure_message("no mission panel after the intro").is_equal("mission_panel")
+	_advance(MIN_MS)                                                      # 대화가 닫힌 틈(대화 → 패널은 같은 틀)에도 안 뜸
+	await _p.sh.frames(2)
+	await _assert_deferred(0, "mission panel")
+	assert_bool(ui.back()).is_true()                                      # Esc = 패널 닫기(수락 없음)
+	await _assert_shown_after(0, "mission panel")
+	# ③ 컷신(허브가 연 오프닝 다시 보기)
+	await _almost_due(1)
+	assert_bool(hub.play_cutscene(&"opening", &"world_intro")).is_true()
+	await _p.sh.frames(2)
+	assert_str(String(hub.get_busy())).is_equal("cutscene")
+	await _assert_deferred(1, "cutscene")
+	assert_bool(ui.back()).is_true()                                      # Esc = 건너뛰기
+	await _assert_shown_after(1, "cutscene")
+	# ④ 퍼즐: 새 블록 카드(스택 밖 — 퍼즐 화면 자식) → ⑤ 튜토리얼 코치 말풍선(스택 밖)
+	assert_bool(await _p.enter_stage(S01)).override_failure_message("could not enter s01").is_true()
+	var screen: CodingEditorScreen = ui.get_top_screen() as CodingEditorScreen
+	assert_bool(await _p.wait_until(func() -> bool: return is_instance_valid(screen.new_block_card))).override_failure_message(
+			"no new block card in s01").is_true()
+	assert_bool(ui.is_overlay_open()).is_true()
+	await _almost_due(2)
+	await _assert_deferred(2, "new block card")
+	screen.new_block_card.ok_button().pressed.emit()
+	await _p.sh.frames(3)
+	assert_bool(screen.tutorial.is_active() and screen.coach.is_showing()).override_failure_message("s01 tutorial did not start").is_true()
+	assert_bool(ui.is_overlay_open()).is_true()
+	await _assert_deferred(2, "coach bubble")
+	screen.tutorial.skip()
+	await _assert_shown_after(2, "coach bubble")
+	assert_bool(ui.is_overlay_open()).is_false()

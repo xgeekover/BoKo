@@ -176,8 +176,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if k == null or not k.pressed or k.echo or not is_visible_in_tree():
 		return
 	if k.keycode == KEY_SPACE or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
+		# (P6-F1 BUG-0078) 뷰포트를 **먼저** 잡는다 — 마지막 줄의 advance()는 _finish → close_modal로 이 노드를 트리에서 떼어 내
+		# 그 뒤 get_viewport()가 null이었다(키보드로 대화를 끝낼 때마다 SCRIPT ERROR — R-β RB-05)
+		var vp: Viewport = get_viewport()
 		advance()
-		get_viewport().set_input_as_handled()
+		if vp != null:
+			vp.set_input_as_handled()
 
 
 func _show(index: int) -> void:

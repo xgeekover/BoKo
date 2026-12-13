@@ -277,6 +277,11 @@ func is_confirm_open() -> bool:
 	return _confirm != null and is_instance_valid(_confirm)
 
 
+## (P6-F1 BUG-0076) 화면 계약 선택 메서드 — 화면 안 사기 확인 상자가 떠 있나(UIManager.is_overlay_open — 쉬어 가기 카드 미룸)
+func has_blocking_overlay() -> bool:
+	return is_confirm_open()
+
+
 func get_confirm_buy_button() -> Button:
 	return _confirm_buy if is_confirm_open() else null
 
