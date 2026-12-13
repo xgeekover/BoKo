@@ -11,6 +11,8 @@ extends Control
 ## - (P4-FH RB-11) 진행 중 미션이 없을 때 추적 카드: 받을 새 미션(! — MissionService.npc_indicator new)이 있으면 "! 표시 친구를 찾아봐", 없으면
 ##   "게시판에서 스테이지를 골라 봐"(길 안내 목표도 게시판 — WorldHubController.guide_target). 진행 글 = 「스테이지 n / m」(아이 말 사전 — 한 단계 ≠ 스테이지).
 ## - 조작 안내 카드 760×96(왼쪽 아래): 월드 첫 방문에만(허브가 show_controls_card) · ✕ 닫기.
+##   (P6-F1 BUG-0079) 키보드 길: 카드가 떠 있으면 Esc(뒤로 규칙 — 맨 위 것부터)가 먼저 카드를 닫는다(handle_back), 그다음 Esc = 일시정지.
+##   길 안내 켜기/끄기 키 = G(InputManager.GUIDE_TOGGLE — 허브가 받음) — 카드 글 `core.ui.hub.controls`에 적힌다.
 ## - 허브(WorldHubController)와는 그룹으로 서로 찾는다(HUD_GROUP·WorldHubController.HUB_GROUP — 어느 쪽이 먼저 트리에 붙어도 된다).
 ##   허브는 이 HUD를 통해 모달(대화·컷신·미션 패널)을 연다(open_overlay — UIManager). 컷신 동안 HUD 숨김, 끝나면 300 ms 페이드로 나타남.
 ## R-14 ②: 이 폴더(presentation/hud)는 세션·레지스트리의 그 이름(월드 꺼내기)을 쓰지 않는다 — 섬 이름은 WorldManager 카드로.
@@ -132,6 +134,15 @@ func has_blocking_overlay() -> bool:
 
 func get_hub() -> WorldHubController:
 	return _hub
+
+
+## (P6-F1 BUG-0079) 뒤로 규칙(UI_UX_SPEC §2.3-3 — 맨 위 것부터 닫기): 「조작 안내」 카드가 떠 있으면 Esc · Backspace가 ✕와 같이 카드를 닫는다.
+## 없으면 false → UIManager.back_unhandled → 허브 handle_back(일시정지)
+func handle_back() -> bool:
+	if is_controls_card_visible():
+		_on_controls_closed()
+		return true
+	return false
 
 
 ## 모달 열기(대화·컷신·미션 패널 — UIManager에 그 화면이 등록돼 있을 때만, 아니면 null → 허브가 대신 그린다)
