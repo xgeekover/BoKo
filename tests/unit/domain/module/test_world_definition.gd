@@ -115,3 +115,22 @@ func test_theme_and_hub_values() -> void:
 	var d4 := _valid()
 	((d4["npcs"] as Array)[0] as Dictionary)["rig"] = "core.mesh.not_a_rig"
 	assert_bool(_has(_parse(d4)[1], "WORLD_BAD_VALUE", "$.npcs[0].rig")).is_true()
+
+
+## @test-id BUG-0065
+## (P6-I0) theme.music = Core 음악 키 `core.music.<이름>`도 받는다(DATA_MODEL v0.7.15 §1.6 · GAME_DESIGN §9.9 — 모듈 폴더에 음악 파일 없이).
+## 다른 종류의 Core 키는 전처럼 WORLD_BAD_VALUE(theme.music은 음악만). 키가 표에 있는지는 검증기(test_module_validator BUG-0065)
+func test_theme_music_accepts_core_music_keys_only() -> void:
+	var d := _valid()
+	(d["theme"] as Dictionary)["music"] = "core.music.island"
+	var got: Array = _parse(d)
+	assert_bool(_has(got[1], "WORLD_BAD_VALUE", "$.theme.music")).override_failure_message(str(got[1])).is_false()
+	assert_str((got[0] as WorldDefinition).music).is_equal("core.music.island")
+	for bad: String in ["core.mesh.wind_bell", "core.sfx.coin"]:
+		var d2 := _valid()
+		(d2["theme"] as Dictionary)["music"] = bad
+		var got2: Array = _parse(d2)
+		assert_bool(_has(got2[1], "WORLD_BAD_VALUE", "$.theme.music")).override_failure_message(bad).is_true()
+	var d3 := _valid()
+	(d3["theme"] as Dictionary)["ambience"] = "core.music.island"      # ambience는 모듈 파일만(바뀌지 않음)
+	assert_bool(_has(_parse(d3)[1], "WORLD_BAD_VALUE", "$.theme.ambience")).is_true()

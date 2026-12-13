@@ -41,6 +41,7 @@ extends RefCounted
 ##   창·앱 포커스 변화는 `focus` 사건(걸음·맨 위 화면)으로 남긴다. ⑥ 결과에는 그때 맨 위 화면(screen)을 함께 적는다(닫힌 보상 = coding_editor).
 
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
+const P6Steps = preload("res://tools/development/auto_playcheck/p6_steps.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
 const UiCheck = preload("res://tools/development/ui_check.gd")
 
@@ -112,6 +113,7 @@ var external_moves: int = 0
 var focus_changes: int = 0
 var _moves_logged_step: String = "<none>"     # 마우스 움직임을 사건으로 남긴 마지막 걸음(걸음마다 첫 하나만)
 var _cover: Control = null
+var p6 := P6Steps.new()                  # (P6-I0) P6 걸음(tool_setup · time_skip · hold · kbd_hold · walk_pick · probe — p6_steps.gd)
 
 
 # ================================================================================================ 대본 실행
@@ -223,6 +225,8 @@ func _do(step: Dictionary) -> bool:
 		"key":
 			await key(String(step.get("key", "")))
 			return await expect(step.get("expect", {}) as Dictionary, timeout, String(step.get("id", "")))
+	if P6Steps.handles(what):
+		return await p6.run(self, step, timeout)
 	rec.event({"type": "fatal", "reason": "unknown_step", "do": what})
 	return false
 
@@ -1008,7 +1012,8 @@ func drag(from: Vector2, to: Vector2, align_to: Control = null) -> void:
 	await frames(3)
 
 
-const KEYS: Dictionary = {"ESCAPE": KEY_ESCAPE, "ENTER": KEY_ENTER, "SPACE": KEY_SPACE, "TAB": KEY_TAB, "F5": KEY_F5, "E": KEY_E}
+const KEYS: Dictionary = {"ESCAPE": KEY_ESCAPE, "ENTER": KEY_ENTER, "SPACE": KEY_SPACE, "TAB": KEY_TAB, "F5": KEY_F5, "E": KEY_E,
+		"RIGHT": KEY_RIGHT, "LEFT": KEY_LEFT, "DOWN": KEY_DOWN, "UP": KEY_UP, "BACKSPACE": KEY_BACKSPACE}
 
 
 func key(key_name: String) -> void:

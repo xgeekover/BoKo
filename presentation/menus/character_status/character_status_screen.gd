@@ -4,7 +4,8 @@ extends Control
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {tab}(record|wardrobe|achievements|collection, 없으면 wardrobe)
 ##   + 선택 audio: AudioManager(있으면 그것으로 소리, 없으면 UIManager.request_sfx — CR-SN-1).
 ## 데이터 = ProgressionService(get_profile_summary · list_cosmetics · get_loadout · all_achievements · hub_collectibles) + 진행 읽기(ProgressView) +
-##   WorldRegistry(섬·스테이지 이름·보석 엔티티) + Core 레벨 표(xp_levels.json — 다음 레벨까지 XP · 레벨 보상 꾸미기 안내, 읽기만 — 메모 N-CS-05).
+##   WorldRegistry(섬·스테이지 이름·보석 엔티티) + 레벨 진행·레벨 보상 질의(ProgressionService.level_progress · reward_level_of) · 업적 얻은 날
+##   (ProgressView.get_achievement_unlocked_at) — P6-I0 CR-CS-4·5: 화면이 Core 레벨 표·저장 데이터를 직접 읽지 않는다(옛 N-CS-05·11).
 ##   쓰기는 ProgressionService 공개 API만(buy_cosmetic · equip_cosmetic · unequip_slot — PS-6·PS-7). 흐름 요청 없음(R-19) — 보석 칸은 스테이지 선택 push.
 ## 구성(WF-12): 위 막대(← 뒤로 · 보코 · 🪙 코인 · Lv n + XP 막대) · 왼쪽 3D 미리보기(SubViewport own_world_3d — 퍼즐과 같은 방식, ADR-0020 · 천천히 돎 ·
 ##   드래그로 돌림 · 움직임 줄이기 = 돌지 않음) · 오른쪽 탭 4(높이 72) + 탭 내용(세로로 넘김).
@@ -50,7 +51,6 @@ const COUNT_SEC: float = 0.6                  # 코인 숫자 줄어듦(보상 �
 const SPIN_RAD_PER_SEC: float = 0.35          # 미리보기 천천히 돎
 const DRAG_RAD_PER_PX: float = 0.01
 const RIG_KEY: StringName = &"core.rig.boko"
-const XP_LEVELS_FILE: String = "progression/xp_levels.json"
 const SFX_EQUIP: StringName = &"core.sfx.equip"
 const SFX_COIN: StringName = &"core.sfx.coin"
 const EQUIP_FX: StringName = &"fx_equip_twinkle"
@@ -141,7 +141,6 @@ var _tab: StringName = DEFAULT_TAB
 var _slot: StringName = &"hat"
 var _reduce: bool = false
 var _compact: bool = false
-var _xp_table: XpTable = null
 var _built: bool = false
 var _main: VBoxContainer = null
 var _back: Button = null
@@ -470,8 +469,7 @@ func _build_preview() -> Control:
 	if _rig != null:
 		_rig.name = "Boko"
 		_pivot.add_child(_rig)
-		if _rig.has_method(&"set_reduce_motion"):
-			_rig.call(&"set_reduce_motion", _reduce)
+		_rig.set_reduce_motion(_reduce)                     # (P6-I0) CharacterRig 계약 메서드(ARCHITECTURE v0.9.18 §9.1)
 	return _preview_panel
 
 
@@ -912,11 +910,9 @@ func _reward_line(def: CosmeticDefinition) -> Dictionary:
 				if a.hidden and not view.has_achievement(a.achievement_id):
 					return {"key": "core.ui.banner.shop_secret_reward", "args": {}, "key_args": PackedStringArray()}
 				return {"key": "core.ui.banner.shop_badge_reward", "args": {"name": a.name_key}, "key_args": PackedStringArray(["name"])}
-	var table: XpTable = _xp()
-	for lv: int in range(1, table.max_level() + 1):
-		var items2: Variant = table.reward_for(lv).get("items", [])
-		if typeof(items2) == TYPE_ARRAY and (items2 as Array).has(String(def.cosmetic_id)):
-			return {"key": "core.ui.banner.shop_level_reward", "args": {"n": lv}, "key_args": PackedStringArray()}
+	var lv: int = _services.progression.reward_level_of(def.cosmetic_id) if _services != null and _services.progression != null else 0
+	if lv > 0:
+		return {"key": "core.ui.banner.shop_level_reward", "args": {"n": lv}, "key_args": PackedStringArray()}
 	return {"key": "core.ui.banner.shop_adventure_reward", "args": {}, "key_args": PackedStringArray()}
 
 
@@ -1139,12 +1135,7 @@ func close_detail() -> void:
 
 ## 얻은 날(저장 achievements[id].unlocked_at — 읽기만) → "2026.12.13"(숫자만 — 두 언어 같은 꼴). 없으면 ""
 func _earned_date(achievement_id: StringName) -> String:
-	if _services == null or _services.save == null or _services.save.get_data() == null:
-		return ""
-	var rec: Variant = _services.save.get_data().achievements.get(String(achievement_id), null)
-	if typeof(rec) != TYPE_DICTIONARY:
-		return ""
-	var at: int = Ids.to_json_int((rec as Dictionary).get("unlocked_at", 0), 0)
+	var at: int = _view().get_achievement_unlocked_at(achievement_id)
 	if at <= 0:
 		return ""
 	var d: Dictionary = Time.get_date_dict_from_unix_time(at)
@@ -1273,34 +1264,12 @@ func _view() -> ProgressView:
 	return _services.save.get_progress_view() if _services != null and _services.save != null else ProgressView.new()
 
 
-## Core 레벨 표(xp_levels.json — 읽기만, 한 번). 읽지 못하면 빈 표(다음 레벨 안내 없음)
-func _xp() -> XpTable:
-	if _xp_table != null:
-		return _xp_table
-	_xp_table = XpTable.new()
-	if _services == null or _services.core_data == null:
-		return _xp_table
-	var rr: TextReadResult = _services.core_data.read_core_data(XP_LEVELS_FILE)
-	if rr.status != &"ok":
-		return _xp_table
-	var j := JSON.new()
-	if j.parse(rr.text) != OK or typeof(j.data) != TYPE_DICTIONARY:
-		return _xp_table
-	var r: Result = XpTable.from_dict(j.data as Dictionary)
-	if r.ok:
-		_xp_table = r.value
-	return _xp_table
-
-
-## 다음 레벨까지: {ratio: 이번 레벨 안 진행(0~1), next: 남은 XP(최대 레벨 = 0)}
-func _level_progress(xp_total: int, level: int) -> Dictionary:
-	var t: XpTable = _xp()
-	if level < 1 or level >= t.max_level():
-		return {"ratio": 1.0 if level >= 1 and t.max_level() > 0 else 0.0, "next": 0}
-	var floor_xp: int = int(t.levels[level - 1]["xp_required"])
-	var next_xp: int = int(t.levels[level]["xp_required"])
-	var span: int = maxi(1, next_xp - floor_xp)
-	return {"ratio": clampf(float(xp_total - floor_xp) / float(span), 0.0, 1.0), "next": maxi(0, next_xp - xp_total)}
+## 다음 레벨까지: {ratio: 이번 레벨 안 진행(0~1), next: 남은 XP(최대 레벨 = 0)} — ProgressionService.level_progress(P6-I0 CR-CS-4)
+func _level_progress(_xp_total: int, _level: int) -> Dictionary:
+	if _services == null or _services.progression == null:
+		return {"ratio": 0.0, "next": 0}
+	var p: Dictionary = _services.progression.level_progress()
+	return {"ratio": float(p.get("ratio", 0.0)), "next": int(p.get("remaining", 0))}
 
 
 func _play_sfx(ref: StringName) -> void:

@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## 설정 P4 전체(WF-11 §1) **화면 기능 시험(계획 ID 없음 — PHASE4_PLAN 부록 C E-8)**: 탭 6(소리·화면·언어·보기 편하게·게임·정보 — 보호자 = P6) ·
+## 설정 P4 전체(WF-11 §1) **화면 기능 시험(계획 ID 없음 — PHASE4_PLAN 부록 C E-8)**: 탭 7(소리·화면·언어·보기 편하게·게임·보호자·정보 — (P6-I0 CR-PC-4)
+## 👪 보호자 탭 = 보호자 공간이 등록되어 있을 때 — WF-11 §1 표 차례) ·
 ## 「기본값으로」 = 탭별(그 탭 값만, 확인 대화 상자) · **언어를 바꾸면 5초 되돌리기 토스트**(누르면 원래 언어) · 화면 탭 선택이 즉시 적용
 ## (PlatformPort.apply_display · UI 크기 자동/수동) · 쓰는 곳이 없는 설정은 보이지 않는다(N-U04 — P6-AX가 고대비·색 무늬·읽어 주기·자동 음소거를 뒤집음).
 ## **실물**: 제품 설정 화면·UIManager(토스트 큐·확인 대화 상자)·SettingsService·LocalizationManager(실제 Core 카탈로그).
@@ -30,12 +31,12 @@ func _value(section: String, key: String) -> Variant:
 func test_p4_tabs_and_defaults_button_per_tab() -> void:
 	var screen: Control = _open()
 	var tabs: Array = screen.call(&"get_tab_ids")
-	assert_array(tabs).contains_exactly([&"sound", &"display", &"language", &"accessibility", &"gameplay", &"info"])
+	assert_array(tabs).contains_exactly([&"sound", &"display", &"language", &"accessibility", &"gameplay", &"parent", &"info"])
 	var defaults: Button = screen.call(&"get_defaults_button")
 	for t: StringName in [&"sound", &"display", &"accessibility", &"gameplay"]:
 		screen.call(&"select_tab", t)
 		assert_bool(defaults.visible).override_failure_message("defaults hidden on %s" % t).is_true()
-	for t: StringName in [&"language", &"info"]:
+	for t: StringName in [&"language", &"parent", &"info"]:
 		screen.call(&"select_tab", t)
 		assert_bool(defaults.visible).override_failure_message("defaults shown on %s" % t).is_false()
 

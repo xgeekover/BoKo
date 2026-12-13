@@ -357,6 +357,11 @@ func _build_help() -> Control:
 	return panel
 
 
+## 관문을 지난 상태로 — 관문 단추를 2초 누른 끝(GateHold.held)과 같은 함수(화면 순회의 내용 상태 · 진단. 아이 입력 길은 꾹 누르기뿐)
+func pass_gate() -> void:
+	_unlock()
+
+
 # ------------------------------------------------------------------------------------------------ 동작
 func _unlock() -> void:
 	if _unlocked:

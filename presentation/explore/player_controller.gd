@@ -14,7 +14,7 @@ extends CharacterBody3D
 ## (P6-EX — OD-11 클릭 이동) walk_to(자리): 키 입력이 없는 동안 그 자리 쪽 수평 방향을 이동 입력 대신 쓴다(세기 1 = 걷기 · 달리기 키 그대로).
 ##   끝 = 신호 walk_finished(arrived · cancelled(키 이동 · 입력 꺼짐 · 순간 이동 · 낙하) · stuck(끼임 감시 StuckWatchdog가 걸림 — 그대로 재사용) ·
 ##   blocked(벽에 막혀 WALK_BLOCKED_SEC 동안 거의 못 감) · timeout). 길 찾기는 없다(곧게 — 메모 N-EX-05).
-## (P6-EX — CR-AR) 입력이 있으면(이동 · 클릭 이동 · 점프 · 상호작용) 리그에 reset_idle_timer()(has_method — CharacterRig 계약 밖, ADR-0010 결정 5).
+## (P6-EX — CR-AR) 입력이 있으면(이동 · 클릭 이동 · 점프 · 상호작용) 리그에 reset_idle_timer()((P6-I0) CharacterRig 계약 메서드 — ARCHITECTURE v0.9.18 §9.1).
 signal interacted(target_id: StringName)             # NPC·게시판·물체 — WorldHubController가 받는다
 signal focus_target_changed(target_id: StringName)   # 가장 가까운 상호작용 대상(&"" = 없음) — HUD 말풍선
 signal fell_and_recovered()                          # 섬 밖 낙하 → 1.0 s 뒤 복귀 지점(벌점 없음)
@@ -307,10 +307,10 @@ func _walk_direction(delta: float) -> Vector3:
 	return flat.normalized()
 
 
-## 입력이 있었다 → 리그 두리번 시계를 처음부터(P6-AR reset_idle_timer — 계약 밖 선택 기능)
+## 입력이 있었다 → 리그 두리번 시계를 처음부터(P6-AR reset_idle_timer — (P6-I0) CharacterRig 계약 메서드, ARCHITECTURE v0.9.18 §9.1)
 func _poke_idle() -> void:
-	if _rig != null and _rig.has_method(&"reset_idle_timer"):
-		_rig.call(&"reset_idle_timer")
+	if _rig != null:
+		_rig.reset_idle_timer()
 
 
 ## 낙하 복귀 지점: 정해진 복귀 지점 가운데 마지막 안전 지점에 가장 가까운 것(없으면 시작 지점)

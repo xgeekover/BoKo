@@ -13,6 +13,8 @@ extends RefCounted
 ##   T11(HUB·WORLD_MAP) — 다음 스테이지를 열지 않고 그 월드 허브 + Route args.world_complete {script_id, then}(쓰면 지운다) ④ 버림 T11(MAIN_MENU)·
 ##   T12·T16·T18·T7. 다시 보기(T6c replay_world_complete) = 허브 args {play_cutscene, cutscene_trigger: world_complete} — 대기 값과 무관.
 ##   "마지막 월드"는 데이터(completion.finale)로만 안다 — module_id를 쓰지 않는다(R-8).
+## **P6-I0(단계 1.5 — CR-LG-5)**: 이야기 다시 보기(replay_world_intro · replay_world_complete)를 HUB에서도(허브 일시정지 위 포함) — 그 섬 허브로
+##   다시 들어가 재생(WF-13 "섬에서 볼 수 있어"). 허브 → 허브 Route는 SceneManager가 허브를 새로 짓는다(같은 월드면 자원 범위 유지).
 signal route_requested(route: Route)
 signal state_changed(previous: GameState.Flow, current: GameState.Flow)
 signal overlay_changed(overlay: GameState.Overlay, active: bool)   # PAUSED는 Main이 같은 호출 안에서 트리에 적용(GM-7)
@@ -25,8 +27,8 @@ const ALLOWED_FLOWS: Dictionary = {
 	"finish_first_run": [GameState.Flow.MAIN_MENU],                                  # T4
 	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB],                # T5
 	"enter_world": [GameState.Flow.WORLD_MAP],                                       # T6
-	"replay_world_intro": [GameState.Flow.WORLD_MAP],                                # T6 꼴 — 이야기 다시 보기(P4-I1 CR-U1)
-	"replay_world_complete": [GameState.Flow.WORLD_MAP],                             # T6c — 마지막 이야기 다시 보기(P5-E1)
+	"replay_world_intro": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],            # T6 꼴 — 이야기 다시 보기(P4-I1 CR-U1 · HUB = P6-I0 CR-LG-5)
+	"replay_world_complete": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],         # T6c — 마지막 이야기 다시 보기(P5-E1 · HUB = P6-I0 CR-LG-5)
 	"enter_stage": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],                   # T7 (+ 시험 씬 — C-4, _gate)
 	"dismiss_result": [GameState.Flow.RESULT],                                       # T9
 	"next_stage": [GameState.Flow.RESULT],                                           # T10
@@ -37,8 +39,9 @@ const ALLOWED_FLOWS: Dictionary = {
 	"settings": [GameState.Flow.MAIN_MENU, GameState.Flow.WORLD_MAP, GameState.Flow.HUB, GameState.Flow.PUZZLE,
 			GameState.Flow.RESULT],                                                  # T15 (BOOT 밖 전부)
 }
-## T14: 일시정지 중 허용 흐름 호출 = T5·T11·T12(·T16). 그 밖 흐름 요청은 bad_transition
-const ALLOWED_WHILE_PAUSED: Array[String] = ["open_world_map", "leave_stage", "back_to_main_menu"]
+## T14: 일시정지 중 허용 흐름 호출 = T5·T11·T12(·T16) · (P6-I0 CR-LG-5) 이야기 다시 보기 T6·T6c 꼴(허브 일시정지 메뉴 위 배움 노트 🎬 —
+## open_world_map처럼 PAUSED를 지우고 요청 — _request). 그 밖 흐름 요청은 bad_transition
+const ALLOWED_WHILE_PAUSED: Array[String] = ["open_world_map", "leave_stage", "back_to_main_menu", "replay_world_intro", "replay_world_complete"]
 ## T13: 시험 씬은 디버그·test 프로필만(릴리스 = not_allowed)
 const TEST_SCENE_PROFILES: Array[StringName] = [&"debug", &"test", &"dev_scene"]
 const LEAVE_TARGETS: Array[Route.Kind] = [Route.Kind.HUB, Route.Kind.WORLD_MAP, Route.Kind.MAIN_MENU]

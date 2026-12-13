@@ -3,8 +3,7 @@ extends GdUnitTestSuite
 ## **IT-LO-09 `test_read_aloud_fake_port`**: 시험 대역 포트 3경우(ko 음성 있음 / 음성 0 / `AppServices.speech = null`) × 미션 패널 「🔊」 누름 · ko → en
 ## 전환 뒤 누름 · 화면 닫기 · 창 포커스 잃음 → 음성 있음 = `speak(화면의 번역 문장, 로케일, 음량)` 1회 · en 전환 뒤 en 문장 · 닫기·포커스 잃음 = `stop()` ·
 ## 음성 0·null = 단추 숨김(`visible` false — 자리 비움) · 시험 동안 네트워크 노드 0.
-## **P6 변형(단계 1a)**: 미션 패널에 🔊를 끼우는 것은 그 패널 소유자(ED — 변경 요청)라, 패널에 `SpeakButton`이 아직 없으면 **시험이 같은 위젯을 패널 머리 줄에
-##   붙이고**(원천 = 패널의 실제 MissionTitle·Briefing 라벨) 표준 출력에 `IT-LO-09 P6 변형` 줄을 남긴다. 패널이 단추를 갖게 되면 그 단추를 그대로 잰다.
+## 미션 패널의 실제 🔊(`SpeakButton` — P6-ED 1b)를 그대로 잰다(P6-I0 CR-ED-8: 단계 1a의 "P6 변형" — 시험이 단추를 붙이던 길 — 은 지웠다).
 ## **실물**: 셸(App.boot·UIManager·테마·Core 카탈로그)·실제 W1 모듈·MissionService·MissionPanel·SettingsService·LocalizationManager(ko·en 실제 카탈로그)·
 ##   SpeakButton. **대역**: FakeSpeechPort(운영체제 음성 대신 — 소리 0) · 셸 기본 TestServices(FakeClock·FakePlatform·InMemorySaveStorage).
 
@@ -191,25 +190,7 @@ func _open_panel() -> MissionPanel:
 	node.setup(_sh.services, {"offer": offer, "mode": &"offer", "stage_id": &""})
 	_host.add_child(node)
 	await _sh.frames(2)
-	_ensure_button(node)
-	await _sh.frames(2)
 	return node
-
-
-## 패널의 🔊(없으면 P6 변형 — 시험이 머리 줄에 같은 위젯을 붙인다)
-func _ensure_button(panel: MissionPanel) -> void:
-	if panel.find_child("SpeakButton", true, false) != null:
-		return
-	var header: Control = panel.find_child("Header", true, false) as Control
-	assert_object(header).is_not_null()
-	var sources: Array[Control] = []
-	for n: String in ["MissionTitle", "Briefing"]:
-		var c: Control = panel.find_child(n, true, false) as Control
-		if c != null:
-			sources.append(c)
-	assert_int(sources.size()).is_greater(0)
-	print("IT-LO-09 P6 변형: MissionPanel에 SpeakButton이 아직 없어 시험이 머리 줄에 붙였다(원천 %d — ED 변경 요청)" % sources.size())
-	header.add_child(SpeakButton.create(_sh.services, sources))
 
 
 func _speak_button(panel: MissionPanel) -> SpeakButton:

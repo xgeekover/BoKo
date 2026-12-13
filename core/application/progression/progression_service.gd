@@ -546,6 +546,64 @@ func evaluate_achievements(trigger: StringName) -> Array[StringName]:
 	return out
 
 
+## (P6-I0 CR-PR-3 — PS-5) 저장을 불러온 직후 한 번(App.boot — 메인 메뉴 전): evaluate_achievements(&"load") → 새 업적이 있으면
+## save_now(&"achievement") 한 번 → id마다 achievement_unlocked + progress_changed(achievement·wallet·xp·cosmetic — 스테이지 밖 알림과 같은 길).
+## 옛 저장이 이미 조건을 채웠던 업적은 이때 한 번만 열린다(다음 부팅부터는 저장에 있어 다시 열리지 않음). 읽기 전용·불러오기 전 = 빈 목록(PS-6).
+## 쓰기가 실패해도(≠ OK) 업적은 메모리에 남고 mark_dirty — 다음 저장 기회에 쓰인다(되돌리지 않음: 이미 채운 조건이라 다시 열면 알림이 겹친다)
+func evaluate_achievements_after_load() -> Array[StringName]:
+	var none: Array[StringName] = []
+	var data: SaveData = _data()
+	if data == null or _save.is_read_only() or _save.is_save_unavailable():
+		return none
+	var before: Dictionary = _wallet_state(data)
+	var fresh: Array[StringName] = evaluate_achievements(&"load")
+	if fresh.is_empty():
+		return fresh
+	var err: Error = _save.save_now(&"achievement")
+	if err != OK:
+		_warn("achievements unlocked at load could not be saved now — kept for the next save", {"error": err})
+		_save.mark_dirty(&"achievement")
+	_announce_achievements(fresh, before, data, &"")
+	return fresh
+
+
+## (P6-I0 CR-CS-4) 레벨 진행(보코 상태 화면 — 화면이 Core 레벨 표를 직접 읽지 않게): {level, xp_total, floor_xp(이번 레벨 문턱),
+## next_xp(다음 레벨 문턱 — 최대 레벨이면 -1), remaining(다음 레벨까지 남은 XP — 최대 레벨이면 0), ratio(이번 레벨 안 진행 0~1 — 최대 레벨 1),
+## max_level}. 레벨 표가 없으면 level 0 · ratio 0
+func level_progress() -> Dictionary:
+	var xp: int = _view().get_xp_total()
+	var out: Dictionary = {"level": 0, "xp_total": xp, "floor_xp": 0, "next_xp": -1, "remaining": 0, "ratio": 0.0,
+			"max_level": _xp.max_level() if _xp != null else 0}
+	if _xp == null or _xp.max_level() <= 0:
+		return out
+	var level: int = _xp.level_for(xp)
+	out["level"] = level
+	if level < 1:
+		return out
+	var floor_xp: int = int(_xp.levels[level - 1].get("xp_required", 0))
+	out["floor_xp"] = floor_xp
+	if level >= _xp.max_level():
+		out["ratio"] = 1.0
+		return out
+	var next_xp: int = int(_xp.levels[level].get("xp_required", 0))
+	out["next_xp"] = next_xp
+	out["remaining"] = maxi(0, next_xp - xp)
+	var ratio: float = float(xp - floor_xp) / float(maxi(1, next_xp - floor_xp))
+	out["ratio"] = 0.0 if ratio < 0.0 else (1.0 if ratio > 1.0 else ratio)   # (R-4 — 응용 계층은 실수 전역 함수 없이)
+	return out
+
+
+## (P6-I0 CR-CS-4) 이 꾸미기를 레벨 보상(Core 레벨 표 reward.items)으로 주는 가장 낮은 레벨 — 없으면 0
+func reward_level_of(cosmetic_id: StringName) -> int:
+	if _xp == null:
+		return 0
+	for lv: int in range(1, _xp.max_level() + 1):
+		var items: Variant = _xp.reward_for(lv).get("items", [])
+		if typeof(items) == TYPE_ARRAY and (items as Array).has(String(cosmetic_id)):
+			return lv
+	return 0
+
+
 ## 플레이 시간 누적(DATA_MODEL §12.3 — stats.play_time_sec += seconds, seconds ≤ 0 무시) → mark_dirty(&"play_time").
 ## 읽기 전용(PS-6)·불러오기 전 = 아무것도 안 함. 부르는 곳 = PlayTimeClock(조립 루트가 만든 시계 하나)
 func add_play_time(seconds: int) -> void:

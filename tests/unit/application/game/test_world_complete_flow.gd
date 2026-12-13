@@ -259,7 +259,7 @@ func test_t18_failure_of_the_flow_hub_route_falls_back_without_the_flow() -> voi
 
 # ------------------------------------------------------------------------------------------------ T6c 다시 보기
 
-## WORLD_MAP에서만 · T6 입구 검사 그대로 · 완료 컷신 없음 = no_complete_cutscene · 완료 기록 없음 = not_completed(거절은 Route 0) ·
+## WORLD_MAP(· P6-I0 CR-LG-5 HUB) · T6 입구 검사 그대로 · 완료 컷신 없음 = no_complete_cutscene · 완료 기록 없음 = not_completed(거절은 Route 0) ·
 ## 받으면 그 섬 HUB + args {play_cutscene, cutscene_trigger: world_complete} · reason replay_world_complete · 대기 값과 무관
 func test_t6c_replay_world_complete_codes_and_route() -> void:
 	var c := _ctx()
@@ -285,4 +285,8 @@ func test_t6c_replay_world_complete_codes_and_route() -> void:
 	assert_str(String(c.gm.get_pending_world_complete())).is_equal("")
 	c.finish()
 	assert_int(c.gm.get_state()).is_equal(F.HUB)
-	assert_bool(c.gm.replay_world_complete(W).has_error_code(&"bad_transition")).is_true()   # 허브에서는 없음(월드맵 단추)
+	# (P6-I0 CR-LG-5) 허브(일시정지 위 배움 노트 🎬 포함)에서도 — PAUSED를 지우고 같은 Route
+	assert_bool(c.gm.set_overlay(GameState.Overlay.PAUSED, true).ok).is_true()
+	assert_bool(c.gm.replay_world_complete(W).ok).is_true()
+	assert_bool(c.gm.has_overlay(GameState.Overlay.PAUSED)).is_false()
+	assert_dict(c.last().args).is_equal({"play_cutscene": STORY, "cutscene_trigger": &"world_complete"})

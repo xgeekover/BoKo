@@ -232,6 +232,26 @@ func test_board_presenter_hands_stars_and_reduce_motion_to_the_rig() -> void:
 	p.set_reduce_motion(true)                     # 기록 리그(그 기능 없음) = 조용히 넘어간다
 
 
+## (P6-I0 — ARCHITECTURE v0.9.18 §9.1 · Queen D-114 Q-AR-3) set_reduce_motion · reset_idle_timer = CharacterRig 계약 메서드, 기본 = 아무것도 안 함:
+## 두 메서드를 정의하지 않은 리그(FakeRig — 계약 추상 메서드만)에 has_method 없이 불러도 되고, 절차 리그는 실제 동작(덮어씀).
+func test_reduce_motion_and_idle_timer_are_contract_methods_with_quiet_defaults() -> void:
+	var fake: FakeRig = auto_free(FakeRig.new())
+	var base: CharacterRig = fake
+	base.set_reduce_motion(true)                  # 기본 = 아무것도 안 함(오류 없음)
+	base.reset_idle_timer()
+	assert_array(fake.calls).is_empty()
+	var boko: CharacterRig = _spawn()
+	boko.set_reduce_motion(true)                  # 정적 형 = CharacterRig — 계약으로 부름
+	assert_bool((boko as ProceduralRig).get_reduce_motion()).is_true()
+	boko.set_reduce_motion(false)
+	assert_bool((boko as ProceduralRig).get_reduce_motion()).is_false()
+	_step(boko as ProceduralRig, 3.0, 3)
+	assert_float((boko as ProceduralRig).get_idle_time()).is_greater(2.0)
+	boko.reset_idle_timer()
+	assert_float((boko as ProceduralRig).get_idle_time()).is_equal(0.0)
+	await _despawn(boko)
+
+
 ## (P6-AR 1b — Queen Q-AR-2) 퍼즐: 아이 입력(창 window_input — 보드는 SubViewport 안) = 보코 두리번 시계 처음부터. 호버 이동은 세지 않는다.
 ## 실물 PuzzleStage(서비스 없음 — 세션 + 실제 보코 리그 주입, test_board_presenter와 같은 조립)
 func test_puzzle_input_resets_the_puzzle_boko_glance_clock() -> void:

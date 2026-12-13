@@ -37,7 +37,7 @@ const KEY_COINS: String = "core.ui.hub.coins"
 const KEY_PROGRESS: String = "core.ui.hub.mission_progress"
 const KEY_STORY_REPLAY: String = "core.ui.toast.story_replay"
 const KEY_BELLS: String = "core.ui.hub.bells"                 # (P6-EX) 「방울 {count}」 — count = "n/m"
-const KEY_BOKO: String = "core.ui.hub.boko_name"              # (P6-EX) 👕 단추 글 = 「보코」(정본 키 이름 core.ui.character — 메모 N-EX-07)
+const KEY_BOKO: String = "core.ui.character"                  # (P6-EX · P6-I0 Q-EX-2) 👕 단추 글 = 「보코」(WF-04 정본 키 — 월드맵 👕와 한 키)
 const BOKO_SIZE := Vector2(144.0, 64.0)
 const BOKO_ICON: String = "res://assets/ui/icons/cosmetics/outfit_star_vest.svg"
 const CHARACTER_SCREEN: StringName = &"character_status"

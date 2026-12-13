@@ -346,6 +346,8 @@ func _e2e(run_name: String, fault: String, fault_step: String = "") -> Dictionar
 	return {"exit": int(r["exit"]), "verdict": last[0] if not last.is_empty() else "", "stdout": String(r["output"]), "dir": d}
 
 
+## (P6-I0) 끝 코드 0 = 끝낼 때 abort 134가 없다(셸이 넣은 정적 실행기 람다 — BUG-0066)
+## @test-id BUG-0066
 func test_e2e_clean_run_walks_menu_to_puzzle_and_back() -> void:
 	var got := _e2e("clean", "")
 	assert_int(int(got["exit"])).override_failure_message(String(got["stdout"]).right(3000)).is_equal(0)

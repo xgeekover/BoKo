@@ -146,6 +146,14 @@ func get_achievement_ids() -> PackedStringArray:
 	return _keys(_data.achievements)
 
 
+## (P6-I0 CR-CS-5) 업적을 얻은 시각(저장 achievements[id].unlocked_at — 유닉스 초). 없거나 꼴이 틀리면 0
+func get_achievement_unlocked_at(achievement_id: StringName) -> int:
+	var rec: Variant = _data.achievements.get(String(achievement_id), null)
+	if typeof(rec) != TYPE_DICTIONARY:
+		return 0
+	return maxi(0, Ids.to_json_int((rec as Dictionary).get("unlocked_at", 0), 0))
+
+
 ## stats의 정수 값(없거나 목록이면 0).
 func get_stat(key: StringName) -> int:
 	var v: Variant = _data.stats.get(String(key), 0)

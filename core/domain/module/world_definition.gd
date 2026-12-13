@@ -10,6 +10,8 @@ const KNOWN_KEYS: Array[String] = ["format", "schema_version", "world_id", "tagl
 		"theme", "hub", "npcs", "missions", "learning_objectives", "achievements", "cosmetics", "rewards"]
 const MAP_KEYS: Array[String] = ["order", "map_anchor", "icon"]
 const THEME_KEYS: Array[String] = ["palette", "tile_style", "music", "ambience"]
+## (P6-I0 BUG-0065) theme.music이 받는 Core 자산 키 종류(`core.music.<이름>` — 모듈 폴더에 음악 파일을 두지 않아도 된다)
+const MUSIC_CORE_KIND: String = "music"
 const PALETTE_KEYS: Array[String] = ["sky_top", "sky_bottom", "tile_top", "tile_side", "accent", "fog"]
 const HUB_KEYS: Array[String] = ["player_spawn", "camera_preset", "stage_board_anchor", "presentation_hook",
 		"intro_cutscene", "state_props", "props", "collectibles"]
@@ -24,7 +26,7 @@ var map_icon: String = ""                  # 비면 manifest.thumbnail(DATA_MODE
 var unlock: Dictionary = {}                # UnlockSpec 원본 — 평가는 P4(UnlockEvaluator). P1은 "비어 있으면 열림"만 판정
 var completion: Dictionary = {"type": "all_stages"}
 var theme: Dictionary = {}
-var music: String = ""                     # theme.music AssetRef(없으면 "")
+var music: String = ""                     # theme.music AssetRef 또는 Core 자산 키 core.music.*(P6-I0 BUG-0065 — 없으면 "")
 var ambience: String = ""
 var hub_player_spawn: String = ""
 var hub_camera_preset: String = "follow_default"
@@ -174,7 +176,7 @@ static func _parse_theme(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> 
 				r.bad_value(SchemaReader.key_path("$.theme.palette", key), "Color ^#[0-9a-fA-F]{6}$", col)
 		r.warn_unknown(p, PALETTE_KEYS, "$.theme.palette")
 	r.read_string(t, "tile_style", "$.theme", true)   # 값 목록(presets.json tile_style) 대조는 P4(presets 데이터)
-	w.music = _opt_asset(t, "music", "$.theme", r, SchemaReader.AUDIO_EXTS)
+	w.music = _opt_asset(t, "music", "$.theme", r, SchemaReader.AUDIO_EXTS, MUSIC_CORE_KIND)
 	w.ambience = _opt_asset(t, "ambience", "$.theme", r, SchemaReader.AUDIO_EXTS)
 	r.warn_unknown(t, THEME_KEYS, "$.theme")
 
@@ -251,11 +253,14 @@ static func _parse_collectibles(h: Dictionary, w: WorldDefinition, r: SchemaRead
 			w.hub_collectibles.append(c)
 
 
-static func _opt_asset(d: Dictionary, key: String, prefix: String, r: SchemaReader, exts: Array[String]) -> String:
+## core_kind ≠ "" = 그 종류의 Core 자산 키도 받는다(P6-I0 BUG-0065 — theme.music = `core.music.*`, DATA_MODEL v0.7.15 §1.6 · GAME_DESIGN §9.9).
+## 다른 종류의 Core 키(예: core.mesh.*)는 전처럼 WORLD_BAD_VALUE. 키가 표에 있는지는 ModuleValidator(REF_UNKNOWN_CORE_ASSET_KEY)가 본다
+static func _opt_asset(d: Dictionary, key: String, prefix: String, r: SchemaReader, exts: Array[String], core_kind: String = "") -> String:
 	var v: Variant = r.read_string(d, key, prefix, false, "", true)
 	if v == null or v == "":
 		return ""
-	var ok: Variant = r.check_asset_ref(v, SchemaReader.key_path(prefix, key), key, exts)
+	var allow_core: bool = core_kind != "" and AssetKeyTable.kind_of_key(v) == core_kind
+	var ok: Variant = r.check_asset_ref(v, SchemaReader.key_path(prefix, key), key, exts, allow_core)
 	return ok if ok != null else ""
 
 

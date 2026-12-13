@@ -5,6 +5,9 @@ extends Control
 ## args = {offer: MissionOffer, mode: &"offer" | &"review", stage_id: StringName}(offer = 허브 대화 뒤·스테이지 선택의 「시작!」, review = 퍼즐 📜 다시 보기).
 ##   stage_id가 비면 offer.next_stage_id. offer가 없으면(퍼즐 📜) 그 스테이지의 미션(WorldRegistry.get_mission_for_stage)으로 그린다.
 ## 진행은 MissionService.accept·GameManager.enter_stage로만 바꾼다(R-19 — 저장·세션을 직접 만지지 않는다).
+## (P6-I0 — CR-EX-1 · Q-EX-1) args "start_mission"(Callable `(mission_id, stage_id) -> bool` — 허브 WorldHubController.start_mission)이 있으면 「시작!」은
+##   그것을 부른다(수락 → 처음 받은 미션이면 mission_intro 컷신 → 스테이지 — MODULE_SYSTEM §6.2 "미션 수락 직후"). 참이면 닫는다(허브가 컷신을 틀며 먼저
+##   닫았어도 무해). 없으면(스테이지 선택 · 퍼즐 📜) 예전 길 그대로(처음이면 accept → enter_stage).
 ## 내용(WF-07): NPC 얼굴(world.json appearance 몸 색 — 그림 토큰) · NPC 이름 · 미션 제목 · "스테이지 n / 전체"(mission.stage_ids 안 위치) ·
 ##   스테이지 설명(briefing) · 할 일 = 목표 칩(아이콘 + 목표 label_key 또는 core.goal.<type>.summary — 누를 수 없음) · 보상 = 첫 성공 기본 보상 행
 ##   (아직 못 깬 스테이지만 — 🪙·✨, 스테이지 rewards.first_clear가 있으면 그 칸, 없으면 Core rewards.json 행 그대로: 도전 스테이지는 challenge 행 —
@@ -28,6 +31,7 @@ const REWARDS_PATH: String = "progression/rewards.json"
 var _services: AppServices = null
 var _ui: UIManager = null
 var _offer: MissionOffer = null
+var _start_mission: Callable = Callable()   # (P6-I0 CR-EX-1) 허브가 넘긴 미션 시작(수락 → 시작 컷신 → 스테이지)
 var _mode: StringName = &"offer"
 var _stage_id: StringName = &""
 var _stage: StageDefinition = null
@@ -72,6 +76,8 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	if _mode != &"review":
 		_mode = &"offer"
 	_stage_id = StringName(String(args.get("stage_id", "")))
+	var sm: Variant = args.get("start_mission", null)
+	_start_mission = sm as Callable if sm is Callable else Callable()
 	if _stage_id == &"" and _offer != null:
 		_stage_id = _offer.next_stage_id
 	var reg: WorldRegistry = services.worlds if services != null else null
@@ -412,6 +418,10 @@ func _button(node_name: String, key: String, icon: String, icon_dir: String, pri
 ## 시작!: 처음(available)이면 MissionService.accept → GameManager.enter_stage(T7). 진입이 받아들여지면 닫는다(전환이 화면을 바꾼다)
 func _on_start() -> void:
 	if _services == null or _services.game == null or _stage_id == &"":
+		return
+	if _start_mission.is_valid() and _mission != null:
+		if bool(_start_mission.call(_mission.mission_id, _stage_id)):
+			_close()
 		return
 	if _offer != null and _offer.state == &"available" and _mission != null and _services.missions != null:
 		var acc: Result = _services.missions.accept(_mission.mission_id)

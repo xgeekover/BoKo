@@ -13,10 +13,12 @@ extends RefCounted
 ##   `--save=worlds_done:<n-1>`, 메인 메뉴 「월드맵」에서 시작) · `all_worlds` = 모든 월드를 한 실행으로(빈 저장 → 마지막 월드 끝 화면 → 월드맵).
 ##   (P5-I2) `w<n>_kbd` = `w<n>_full`과 같되 「변수 만들기」를 마우스 대신 키보드(Tab으로 닿아 Enter — p4_flow.kbd_press)로 — 키보드 대리 점검 갈래
 ##   (Core 0.2.2 RB-01 길 · 닿지 못하면 ④ not_found "keyboard: Tab never reached"). 대본 목록(plans)에는 넣지 않는다(변수 월드에서만 뜻이 있다).
+##   (P6-I0) `p6_tour` · `p6_menu` · `p6_kbd` = 단계 1b 새 화면·연결 대리 점검(p6_plans.gd — 걸음 tool_setup·time_skip·hold·kbd_hold·walk_pick·probe = p6_steps.gd).
 ##   루트 = `--module-root=res://modules`(실제 모듈 — 런처 run_p4_flow.sh 기본). W1 길은 P4-I2 w1_full과 같은 규칙으로 데이터에서 다시 만든다.
 ## 견본 퍼즐 = 개발 인수 `--module-root=res://tests/fixtures/modules/p3_engine`(engine_lab.s01 — 기준 해답 앞으로·점프·점프·앞으로).
 
 const P4Worlds = preload("res://tools/development/auto_playcheck/p4_worlds.gd")
+const P6Plans = preload("res://tools/development/auto_playcheck/p6_plans.gd")
 const FIXED_PLANS: PackedStringArray = ["p3_shell", "all_worlds"]
 const WORLD_PLAN_PREFIX: String = "w"
 const WORLD_PLAN_SUFFIX: String = "_full"
@@ -30,6 +32,7 @@ static func plans() -> PackedStringArray:
 	var out := PackedStringArray(FIXED_PLANS)
 	for i: int in range(P4Worlds.worlds().size()):
 		out.append("%s%d%s" % [WORLD_PLAN_PREFIX, i + 1, WORLD_PLAN_SUFFIX])
+	out.append_array(P6Plans.PLANS)
 	return out
 
 
@@ -46,6 +49,8 @@ static func plan(plan_name: String) -> Array:
 		return p3_shell()
 	if plan_name == "all_worlds":
 		return P4Worlds.all_worlds()
+	if P6Plans.owns(plan_name):           # (P6-I0) 단계 1b 새 화면 대리 점검(p6_plans.gd)
+		return P6Plans.plan(plan_name)
 	if plan_name.begins_with(WORLD_PLAN_PREFIX) and plan_name.ends_with(KBD_PLAN_SUFFIX):
 		var k: int = world_index(plan_name.trim_suffix(KBD_PLAN_SUFFIX) + WORLD_PLAN_SUFFIX)
 		return P4Worlds.world_plan(k, P4Worlds.MODULES_ROOT, true) if k > 0 else []

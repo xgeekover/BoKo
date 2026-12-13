@@ -7,6 +7,7 @@ extends Control
 ##   왼쪽에서 오른쪽으로 쓸고 지나간다) · &"none"·모르는 값·**움직임 줄이기**(UX-R20 — 페이드로 대체) = 하늘색 페이드(P1 모양 그대로).
 ##   kind 자리에는 Route(그 transition 값을 쓴다)도 받는다. 둘째 인수: bool = 움직임 줄이기, 숫자 = 무시(길이는 cover/uncover의 duration).
 ##   길이·신호(covered·uncovered)·입력 막기는 모양과 무관하게 같다 — 덮개가 다 덮인 뒤에만 covered(그때 화면 전체가 하늘색).
+## (P6-I0 — CR-AX-4 나머지) 색 = 테마 색 묶음 BokoPalette(`sky_bottom` 덮개 · `paper` 구름 공 — 고대비를 따라감, 테마가 바뀌면 다시 칠함).
 signal covered()
 signal uncovered()
 
@@ -33,7 +34,7 @@ func _init() -> void:
 	UiBuild.full_rect(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fill = ColorRect.new()
-	_fill.color = UiTokens.SKY_BOTTOM
+	_fill.color = UiTokens.SKY_BOTTOM   # 트리에 들어오면 색 묶음 값으로(_notification)
 	UiBuild.full_rect(_fill)
 	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fill)
@@ -46,6 +47,17 @@ func _init() -> void:
 	add_child(_text)
 	modulate.a = 0.0
 	visible = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+		_fill.color = _sky()
+		queue_redraw()
+
+
+## 덮개 색(색 묶음 sky_bottom — 고대비 = 흰색)
+func _sky() -> Color:
+	return BlockView.pal(self, &"sky_bottom")
 
 
 ## 다음 덮기·걷기의 모양(머리 주석). 덮인 채로 바꾸면 걷기부터 새 모양
@@ -138,7 +150,7 @@ func _draw() -> void:
 		return
 	var area := Rect2(Vector2.ZERO, size)
 	if _progress >= 1.0:
-		draw_rect(area, UiTokens.SKY_BOTTOM)
+		draw_rect(area, _sky())
 		return
 	match get_transition():
 		&"tile_flip":
@@ -152,7 +164,8 @@ func _draw_tiles(area: Rect2) -> void:
 	var cols: int = int(ceil(area.size.x / TILE_PX))
 	var rows: int = int(ceil(area.size.y / TILE_PX))
 	var span: float = float(maxi(1, cols + rows - 2))
-	var lip: Color = UiTokens.SKY_BOTTOM * UiTokens.SIDE_FACTOR
+	var sky: Color = _sky()
+	var lip: Color = sky * UiTokens.SIDE_FACTOR
 	lip.a = 1.0
 	for r: int in range(rows):
 		for c: int in range(cols):
@@ -163,7 +176,7 @@ func _draw_tiles(area: Rect2) -> void:
 			var cell := Rect2(Vector2(c, r) * TILE_PX, Vector2(TILE_PX, TILE_PX))
 			var h: float = cell.size.y * t
 			var top := Rect2(cell.position.x, cell.get_center().y - h * 0.5, cell.size.x, h)
-			draw_rect(top, UiTokens.SKY_BOTTOM)
+			draw_rect(top, sky)
 			if t < 1.0:
 				draw_rect(Rect2(top.position.x, top.end.y - minf(6.0, h), top.size.x, minf(6.0, h)), lip)
 
@@ -172,8 +185,8 @@ func _draw_tiles(area: Rect2) -> void:
 func _draw_cloud(area: Rect2) -> void:
 	var front: float = (area.size.x + CLOUD_R * 2.0) * _progress - CLOUD_R
 	if front > 0.0:
-		draw_rect(Rect2(0.0, 0.0, front, area.size.y), UiTokens.SKY_BOTTOM)
-	var white := Color(1.0, 1.0, 1.0)
+		draw_rect(Rect2(0.0, 0.0, front, area.size.y), _sky())
+	var white: Color = BlockView.pal(self, &"paper")
 	var n: int = int(ceil(area.size.y / CLOUD_R)) + 1
 	for i: int in range(n):
 		var y: float = float(i) * CLOUD_R

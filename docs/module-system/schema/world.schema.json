@@ -1285,6 +1285,10 @@
               "type": "string"
             },
             {
+              "pattern": "^core\\.music(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            {
               "const": ""
             },
             {

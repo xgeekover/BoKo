@@ -461,6 +461,36 @@ static func music_volume_db(ref: StringName) -> float:
 	return float((MUSIC_TABLE.get(ref, {}) as Dictionary).get("volume_db", 0.0))
 
 
+## (P6-I0 CR-SN-4) 끝낼 때: 음악·효과음·보드 소리 대기열을 **바로** 모두 멈추고 쥔 재생 객체를 놓는다(페이드 없음). 앱(App._quit)이 이것을
+## 부른 뒤 몇 프레임(≥ 100 ms) 기다려 끝낸다 — 재생 중(또는 멈춘 지 ~50 ms 안)에 프로세스가 끝나면 엔진이 재생 객체를 풀지 못해 종료 경고가 남는다(N-SN-16).
+## 곡 참조도 비운다(music_changed("")) — 다시 부르기 전에는 아무것도 틀지 않는다
+func stop_all_sound() -> void:
+	_ensure_pool()
+	_ensure_music_players()
+	_fading = false
+	_fade_from = -1
+	_fade_to = -1
+	_cue_queue.clear()
+	var had_music: bool = _music_ref != &""
+	_music_ref = &""
+	for p: AudioStreamPlayer in _pool + _music:
+		p.stop()
+	for i: int in range(_pool_held.size()):
+		_pool_held[i] = null
+	for i: int in range(_music_held.size()):
+		_music_held[i] = null
+	if had_music:
+		music_changed.emit(&"")
+
+
+## 지금 소리가 나는 플레이어가 있나(효과음 풀 · 음악 — 시험·진단)
+func is_any_playing() -> bool:
+	for p: AudioStreamPlayer in _pool + _music:
+		if p.playing:
+			return true
+	return false
+
+
 ## 실제 재생 여부(시험 전용 — 머리 주석 _output). 끄면 지금 소리를 모두 멈춘다
 func set_output_enabled_for_test(on: bool) -> void:
 	_output = on

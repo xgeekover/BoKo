@@ -20,6 +20,8 @@
     "core.settings.tab.accessibility": "보기 편하게",
     "core.settings.tab.gameplay": "게임",
     "core.settings.tab.info": "정보",
+    "core.settings.tab.parent": "보호자",
+    "core.settings.parent.desc": "보호자 공간에서 진행 요약과 배운 것을 보고, 쉬어 가기 알림을 정할 수 있어요.",
     "core.settings.on": "켜기",
     "core.settings.off": "끄기",
     "core.settings.window": "화면 모드",

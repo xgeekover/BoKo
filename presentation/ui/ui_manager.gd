@@ -50,6 +50,8 @@ const SCREENS: Dictionary = {
 	&"first_run": "res://presentation/menus/first_run/first_run_screen.tscn",          # P4 #12 WF-01 · args {} — 메인 메뉴 위 push(SceneManager)
 	&"explore_hud": "res://presentation/hud/explore_hud.tscn",                         # P4 #14 WF-04(H) · args {world_id} — P4-H
 	&"character_status": "res://presentation/menus/character_status/character_status_screen.tscn",   # P6 WF-12 · args {tab} — push(P6-CS)
+	&"learning_guide": "res://presentation/menus/learning_guide/learning_guide_screen.tscn",   # P6 #10 WF-13 · args {tab, stage_id} — push(P6-LG · 등록 P6-I0)
+	&"parent_corner": "res://presentation/menus/parent/parent_corner_screen.tscn",             # P6 #17 WF-11 §2 · args {} — push(P6-PC · 등록 P6-I0)
 }
 const MODALS: Dictionary = {
 	&"pause": "res://presentation/menus/pause/pause_menu.tscn",
@@ -63,6 +65,7 @@ const MODALS: Dictionary = {
 	&"coach": "res://presentation/ui/overlays/coach_overlay.tscn",             # P4 #16 WF-08 · args {stage_id} — P4-R
 	&"new_block_card": "res://presentation/editor/new_block_card.tscn",        # P4 #16 WF-08 · args {block_id, stage_id} — P4-R
 	&"ending": "res://presentation/menus/ending/ending_screen.tscn",           # P5 #21 §2.4 월드 완료 흐름 · args {world_id} — P5-E1
+	&"break_reminder": "res://presentation/ui/overlays/break_reminder.tscn",   # P6 #18 WF-14 §5 · args {minutes} — P6-PC(등록 P6-I0 — 시계 = BreakReminderClock)
 }
 ## 되돌리기 토스트(WF-11 §1 — 언어를 바꾸면 5초 동안 「↶ 되돌리기」, UI_UX_SPEC §9.2-5)
 const UNDO_TOAST_SEC: float = 5.0
@@ -480,12 +483,18 @@ func _remove_from(index: int) -> void:
 ## (P4-U — CR-G1 · PERFORMANCE_PLAN OFF-1 · TEST_PLAN LK-T07) 위에 push로 덮인 화면은 숨기고 **처리도 멈춘다**(process_mode = DISABLED →
 ## can_process() == false — 애니메이션·_process·타이머 정지). 원래 process_mode는 스택 항목에 두었다가 다시 드러날 때 되돌린다.
 ## 모달이 위에 뜬 화면은 덮인 것이 아니다(어둡게 보이고 — 보상 모달 아래 퍼즐 3D처럼 — 계속 돈다).
+## (P6-I0 CD-P6-02) 덮을 때 그 화면 안의 키보드 포커스를 적어 두었다가(숨기면 Godot가 포커스를 놓는다) 다시 드러낼 때 돌려준다 —
+## 📖·👕·⚙ 등으로 push했다가 돌아오면 포커스가 없어 Tab이 아무 데도 닿지 않던 것(키보드만 대리 점검에서 찾음).
 func _hide_top() -> void:
 	if _stack.is_empty():
 		return
 	var e: Dictionary = _stack[_stack.size() - 1]
 	var top: Control = e["node"]
 	if is_instance_valid(top):
+		var vp: Viewport = top.get_viewport()
+		var owner_c: Control = vp.gui_get_focus_owner() if vp != null else null
+		if owner_c != null and top.is_ancestor_of(owner_c):
+			e["focus"] = weakref(owner_c)
 		top.visible = false
 		if not e.has("pm"):
 			e["pm"] = top.process_mode
@@ -501,6 +510,18 @@ func _reveal(e: Dictionary) -> void:
 	if e.has("pm"):
 		node.process_mode = int(e["pm"]) as Node.ProcessMode
 		e.erase("pm")
+	_restore_focus(e)
+
+
+## 덮을 때 적어 둔 포커스를 돌려준다 — 그 사이 다른 것이 포커스를 잡았거나(화면이 스스로 돌려줌 등) 그 컨트롤이 사라졌·숨었으면 그대로 둔다
+func _restore_focus(e: Dictionary) -> void:
+	var ref: WeakRef = e.get("focus", null) as WeakRef
+	e.erase("focus")
+	var c: Control = ref.get_ref() as Control if ref != null else null
+	var vp: Viewport = get_viewport()
+	if c == null or vp == null or vp.gui_get_focus_owner() != null or not c.is_visible_in_tree() or c.focus_mode == Control.FOCUS_NONE:
+		return
+	c.grab_focus()
 
 
 func _has_modal() -> bool:

@@ -45,6 +45,10 @@ const CONTENT_CONSTANTS: Array[String] = [
 ## (P4-D AUTO-P4-01 — p4_flow.gd) ui = 셸 UIManager · scenes = 셸 SceneManager ·
 ## (P4-FT ⑥ 값 검출기 — RB-13) app = App 자동 로드 · game = GameManager · stage_manager = StageManager(셸 서비스의 같은 이름 속성)
 ## (P5-I2 — 칩 → 말풍선 → 타일 길) popover = 편집기 칩 말풍선(ParamPopover — 받개 Catcher의 부모): 지나가는 사각형 · 패널 사각형(가림 판정)
+## (P6-I0 — p6_steps.gd 대리 점검 P6) flow = 도구 자신(p4_flow.gd) · p6_tools = 도구 자신(p6_tools.gd SkipClock) · hub_p6 = 허브 바람방울 ·
+## bells = 허브 바람방울 노드 · boko_rig = 보코 리그 꾸미기 노드 · save = 셸 저장(SaveManager) · progress_view = 저장 진행 보기 ·
+## progression = ProgressionService · break_clock = 쉬어 가기 시계 · speech = 셸 읽어 주기 포트 · guide = 배움 노트 화면 ·
+## puzzle_stage = 퍼즐 3D 무대 · presenter = 보드 표현기(보코 리그는 actor view의 get_rig)
 const METHODS: Dictionary = {
 	"main": ["input_manager", "audio_manager", "content_root", "ui", "scene_manager"],
 	"ui": ["top_screen_id", "get_top_screen"],
@@ -60,6 +64,19 @@ const METHODS: Dictionary = {
 	"rig": ["get_current_state"],
 	"driver": ["configure"],
 	"popover": ["pass_rect", "panel_rect"],
+	"flow": ["services", "_finding", "press_point", "hub_node"],
+	"p6_tools": ["skip_minutes"],
+	"hub_p6": ["get_bells"],
+	"bells": ["get_marker", "get_drawn_ids"],
+	"boko_rig": ["get_cosmetic_node"],
+	"save": ["get_data", "get_progress_view"],
+	"progress_view": ["get_hub_collectibles"],
+	"progression": ["level_progress"],
+	"break_clock": ["is_card_showing", "elapsed_msec", "interval_minutes", "opened_count"],
+	"speech": ["list_voices"],
+	"guide": ["get_stage_id"],
+	"puzzle_stage": ["get_presenter", "note_input"],
+	"presenter": ["get_actor_view"],
 }
 ## 신호(대상 → 이름들) · audio = 셸 AudioManager
 const SIGNALS: Dictionary = {

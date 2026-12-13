@@ -14,6 +14,39 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.3.0] — 2026-12-13 (Core MINOR — Phase 6 "꾸미기·업적·바람방울·소리·접근성·새 화면" · 태그 `core-v0.3.0` = Queen, BRIEF D-111~D-115)
+
+0.x의 MINOR라 모듈 `minimum_core_version` 0.2.0 · 0.2.1 · 0.2.2는 그대로 읽힌다(같은 MAJOR · 더 새 판). 저장 `schema_version` 1 그대로 — 새 칸은 모두 선택(v1 유지).
+Phase 6 단계 1a·1b(P6-PR · AX · CS · LG · PC · EX · ED · AR · SN · T)가 만든 것 + 단계 1.5 통합(P6-I0 — 반영표 `docs/phase-reports/PHASE6_NOTES_I0.md`).
+
+### Added
+- **꾸미기 23**(Core 19 + 월드 모자 4 — 모자·옷·몸 색·장식 칸) · **상점**(보코 상태 화면 안 — 코인으로 사기, 돈 말 없음 · 확인 상자 · 읽기 전용 저장 안내) · **업적 25**(Core 21 + 월드 4 — 블록 6 · 실행·별·바람방울 등, 알림 토스트 대기열) · 레벨 업 배너 · 보상 화면 🎬 다시 보기
+- **바람방울**(허브 `hub.collectibles` — `visible_when` · 줍기 규칙 · 마커 없음 = 그 방울만 빼고 보고서 문제 · HUD 🔔 수 · 월드 보너스) · 허브 **클릭으로 이동**(막힘 감시) · 길 안내 곡선 · 미션 시작·끝 컷신
+- **저장 선택 칸**(DATA_MODEL §12.3 — `cosmetics_owned` · `equipped` · `achievements` · `worlds.<id>.hub_collectibles` · `stats.hub_collectibles_total` · `stats.play_time_sec` 등, v1 그대로 읽고 씀) · 플레이 시간 시계(메뉴·일시정지·창을 떠난 동안은 세지 않음)
+- **소리**: 합성 효과음 31(`assets/audio/sfx/boko_synth/` — 자체 제작) · 음악 6곡(CC0 — 타이틀 · 섬 넷 · 엔딩) · 보드 사건 소리 · 창을 떠나면 소리 끄기 · 끝낼 때 소리를 먼저 멈춤
+- **접근성**: 읽어 주기 포트(`SpeechPort` — 운영체제 음성이 그 언어에 있을 때만 🔊 · 설정 줄) · 고대비(2D UI — 테마 색 묶음 `BokoPalette`) · 색 무늬(블록 범주 띠)
+- **새 화면 넷**: 보코 상태 `character_status`(WF-12 탭 넷 · 3D 미리보기) · 배움 노트 `learning_guide`(WF-13 탭 다섯) · 보호자 공간 `parent_corner`(2초 꾹 관문 · 진행 요약 · 진행 지우기 3초 꾹 + 확인 + 백업) · 쉬어 가기 카드 `break_reminder`(퍼즐 실행 중에는 미룸)
+- 새 블록 카드 그림(`NewBlockArt` — 보코가 그 동작을 되풀이) · 자산 키(메시·효과 — 바람방울 `core.mesh.wind_bell` · `core.fx.bell_glint` 등)
+
+### Changed — 단계 1.5 통합(P6-I0)
+- 셸 조립: 읽어 주기 = `GodotSpeechAdapter`(CR-AX-1) · 플레이 시간 시계 `AppServices.play_clock`(셸 `_process`가 poll · 창 포커스 · 끝낼 때 flush — CR-PR-4) · 쉬어 가기 시계 부착(CR-PC-3 — 두 시계의 "세지 않는 때" = `PlayTimeClock.counts` 한 곳) · `UIManager.sfx_requested` → `AudioManager`(CR-CS-3) · 진행 지우기 실행기(CR-PC-1 안 A — `presentation/app/` 한 줄, R-19 그대로)
+- 화면 표 등록: `learning_guide` · `parent_corner`(SCREENS) · `break_reminder`(MODALS) → 일시정지 📖 · 메인 메뉴 👪가 실제로 열림 · 입구 더함: 설정 「👪 보호자」 탭 · 월드맵 📖 · 퍼즐 📖 = 배움 노트 push(이 스테이지 · 편집 중만)
+- 이야기 다시 보기를 허브(일시정지 위 포함)에서도(전이표 `replay_world_intro`·`replay_world_complete` HUB — CR-LG-5)
+- 블록 업적 6이 실제 실행에서 풀림(`StageOutcomeService` — 이번 실행 프로그램의 블록 종류, CR-PR-2) · 저장을 불러온 직후 업적 평가 한 번(옛 저장이 이미 채운 업적 — CR-PR-3)
+- 보코 장착이 허브·퍼즐 보코에 보임(`LoadoutResolver` — CR-CS-1·CR-CS-2 · 허브 위에서 갈아입으면 바로) · 미션 패널 「시작!」 = 허브 `start_mission`(수락 → 시작 컷신 → 스테이지 — CR-EX-1) · 👕 글 키 하나(`core.ui.character` — Q-EX-2)
+- 바람방울 그림 = 자산 키만(대체 `procedural:` 길 없앰 — CR-EX-3) · 로딩·코치·컷신 덮개 색 = `BokoPalette`(CR-AX-4 나머지) · 새 블록 리본 글 ≥ 22 px · 띠 길이 맞춤(긴 번역 넘침 없음 — CR-ED-7)
+- 보코 상태 화면이 저장·Core 자료를 직접 읽지 않음(ProgressionService 질의 — CR-CS-4·CR-CS-5) · 개발 인수 `--dev-edit`(기준 해답을 넣기만 — kill 하네스 draft 지점, CR-T-1)
+
+### Fixed — 단계 1.5 미리 합치기·대리 점검·통합이 찾은 것(`docs/phase-reports/PHASE6_NOTES_I0.md` 2·3절 · `docs/quality/defects/INDEX.md`)
+- **BUG-0065** 모듈 `theme.music`에 Core 음악 키(`core.music.*` — 정본 DATA_MODEL §1.6)를 쓰면 검증기가 `WORLD_BAD_VALUE`로 막아 모듈이 격리되던 것 → `theme.music`만 Core 키 종류 `music`을 받고 자산 키 표에서 확인(`REF_UNKNOWN_CORE_ASSET_KEY`), 다른 종류 Core 키는 그대로 막음 · JSON Schema 사본 고침(콘텐츠 미리 합치기 1차가 찾음 — 네 모듈 모두 격리)
+- **BUG-0066** 끝낼 때 프로세스가 abort(134)로 끝나던 것(셸이 정적 값에 넣은 진행 지우기 실행기 람다가 스크립트 내림 뒤까지 남음) → 셸이 트리에서 나갈 때 거둠
+- **BUG-0067** 월드맵 📖 · 👕 · ⚙로 연 화면을 닫고 돌아오면 키보드 포커스가 없어 Tab이 아무 데도 닿지 않던 것 → `UIManager`가 덮을 때 포커스를 적어 두고 다시 드러낼 때 돌려줌(키보드만 대리 점검이 찾음)
+- **BUG-0068** 📖 배움 노트 블록 상세가 설명과 같은 문장을 「더 알아보기」에 한 번 더 그리고 🔊가 두 번 읽던 것 → 같은 글이면 「더 알아보기」를 두지 않음(창 대리 점검이 찾음)
+- **BUG-0069** 「모두 지우기」 뒤 "블록 n개를 뺐어 · 되돌리기" 말풍선이 다음 편집 뒤에도 남아 [되돌리기]가 방금 편집을 되돌리던 것 → 다음 편집에서 닫음(창 대리 점검이 찾음)
+- 월드맵 위 막대: 언어·테마를 바꾼 같은 프레임의 옛 폭으로 맞춰 en 1280에서 ⚙가 화면 밖으로 나가던 것 → 다음 프레임에 한 번 더 맞춤 · 글을 숨겨도 자리가 안 나는 단추(👕)는 글을 그대로 둠
+- 설정 「👪」 탭 en 글이 xx 의사 로캘 168 px를 넘어 큰 글자에서 설정 칸이 화면 밖으로 밀리던 것 → en "Parents"
+- 결함 기록 상태: BUG-0022(허브 길 안내 곡선 — P6-EX) · BUG-0059(en 허브 문장 — P6-EX) · BUG-0063(`module.discover_ms` 로그 — P6-PR) → `수정됨`(게이트 CI 뒤 `검증됨`)
+
 ## [0.2.2] — 2026-12-12 (Core PATCH — Phase 5 단계 5 반박 검토 R-α·R-β가 찾은 Core 결함 · 0.2.1 동작 정리, BRIEF D-103)
 
 분류(R-α RA-07 기준 — 항목마다): **이전 Phase Core 결함** = 0.1.0(Phase 4까지) Core에 있던 것 · **Phase 5 Core 0.2.0 결함** = 이번 Phase가 만든 Core(새 화면·자산·문장)의 결함 · **0.2.1이 만든 동작 변화 되돌림·정리**.

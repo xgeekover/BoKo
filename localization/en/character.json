@@ -5,6 +5,7 @@
   "namespace": "core",
   "note": "Boko status screen text (P6-CS — UI_UX_SPEC §2.1 · WF-12) + the badge toast (WF-14 §2). Keys use only text_limits.json categories (PHASE6_NOTES_CS N-CS-03): tabs, slots, tile states = core.ui.* (button) · buy confirm = core.dialog.shop_buy.* (WF-14 dialog shape) · one-line notes = core.ui.banner.* · toast = core.ui.toast.*. Shop wording follows REQ-SAFE-904.",
   "messages": {
+    "core.ui.character": "Boko",
     "core.ui.character.title": "Boko",
     "core.ui.character.level": "Lv {n}",
     "core.ui.tab.record": "My Record",

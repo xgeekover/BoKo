@@ -139,7 +139,7 @@ func test_world_map_character_button_opens_wardrobe_with_drawn_values() -> void:
 	await Rig.frames(self, 2)
 	var btn: Button = map.get_character_button()
 	assert_object(btn).override_failure_message("world map has no 👕 button").is_not_null()
-	assert_str(btn.text).is_equal("core.ui.character.title")
+	assert_str(btn.text).is_equal("core.ui.character")   # (P6-I0 Q-EX-2) 👕 글 = WF-04·UI_UX_SPEC 키(탐험 HUD와 한 키)
 	assert_object(btn.icon).is_not_null()
 	assert_object(map.find_child("TopBar", true, false).find_child("Character", false, false)).is_same(btn)
 	btn.pressed.emit()
@@ -477,9 +477,9 @@ func test_fits_compact_large_text_and_pseudo_locale() -> void:
 				var map: WorldMapScreen = _ui().push(&"world_map", {}) as WorldMapScreen
 				await Rig.frames(self, 3)
 				var view: Rect2 = map.get_viewport_rect()
-				if text_size == "normal" and lang != "xx" and map.get_character_button().text != "core.ui.character.title":
+				if text_size == "normal" and lang != "xx" and map.get_character_button().text != "core.ui.character":
 					problems.append("%s 👕 lost its text in a real language at normal size" % where)   # 아이콘만은 넘칠 때뿐
-				if map.get_character_button().text.is_empty() and map.get_character_button().tooltip_text != "core.ui.character.title":
+				if map.get_character_button().text.is_empty() and map.get_character_button().tooltip_text != "core.ui.character":
 					problems.append("%s icon-only 👕 has no tooltip" % where)
 				for c: Node in map.find_child("TopBar", true, false).get_children():
 					var r: Rect2 = (c as Control).get_global_rect()
@@ -508,6 +508,9 @@ func test_fits_compact_large_text_and_pseudo_locale() -> void:
 ## ⑨ 넘김 영역 아래 끝(UX-R05 · UX-H13): 실제 네 섬(UX-H 순회와 같은 셸) · Compact 1280×720 · 큰 글자에서, 화면을 연 **뒤** 언어를 바꿔도(en → ko —
 ## Content 높이는 같고 섹션 자리만 바뀜) 첫 화면 아래 끝이 누를 것을 64 px 미만으로 자르지 않는다. 고치기 전: ko에서 섬 2 보석 칸 넷이 37 px만 보임(EdgePad가
 ## Content 크기 바뀜에만 걸려 있었음). 탭 넷 모두.
+## (P6-I0) 판별력은 콘텐츠와 무관하게: 옛 기준 경우("collection en→ko"에서 EdgePad가 켜져야 함)는 그때 네 섬 콘텐츠의 자리에 기댔다 — 단계 1.5 콘텐츠
+## 미리 합치기(바람방울 · 보석 칸 바뀜)에서 그 경우가 더는 잘리지 않아 실패. → 언어 바꿈 순회는 "조각 0"만 재고, EdgePad가 실제로 일하는지는
+## Content 맨 위 시험 틈을 8 px씩 키워 누를 것이 첫 화면 아래 끝을 지나가게 해서 잰다(_shift_sweep — 어느 틈에선가 켜지고 어느 틈에서도 조각 0)
 func test_scroll_edge_never_leaves_a_sliver_after_a_language_switch() -> void:
 	var sh: ShellFixture = await ScreenTour.open_shell(self)
 	var ui: UIManager = sh.ui()
@@ -530,14 +533,42 @@ func test_scroll_edge_never_leaves_a_sliver_after_a_language_switch() -> void:
 				guarded.append(where)
 			ui.pop()
 			await sh.frames(2)
+	sh.services.settings.set_locale("ko")
+	var shifted: Array = await _shift_sweep(sh, ui, &"collection")
+	problems.append_array(shifted[1] as PackedStringArray)
 	sh.services.settings.set_value(&"accessibility", &"text_size", "normal")
 	ui.window_size_override = Vector2i.ZERO
 	ui.recompute_scale()
-	sh.services.settings.set_locale("ko")
 	await sh.close()
-	prints("CS_EDGE guarded=%s" % str(guarded))
+	prints("CS_EDGE guarded=%s shift_guarded=%d" % [str(guarded), int(shifted[0])])
 	assert_array(Array(problems)).override_failure_message("\n".join(problems)).is_empty()
-	assert_bool(guarded.has("collection en→ko")).override_failure_message("the case that used to fail should need the pad: %s" % str(guarded)).is_true()
+	assert_int(int(shifted[0])).override_failure_message("EdgePad never engaged while a tile crossed the bottom edge").is_greater(0)
+
+
+## Content 맨 위에 시험 틈(Control)을 0에서 넘김 영역 높이까지 8 px씩 키운다 — 누를 것마다 첫 화면 아래 끝을 한 번은 지나간다. → [EdgePad가 켜진 수, 조각 문제]
+func _shift_sweep(sh: ShellFixture, ui: UIManager, tab: StringName) -> Array:
+	var cs: CharacterStatusScreen = ui.push(SCREEN, {"tab": tab}) as CharacterStatusScreen
+	await sh.frames(3)
+	var content: Control = cs.find_child("Content", true, false) as Control
+	var scroll: ScrollContainer = cs.find_child("Scroll", true, false) as ScrollContainer
+	var pad: Control = cs.find_child("EdgePad", true, false) as Control
+	var gap := Control.new()
+	gap.name = "TestShift"
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(gap)
+	content.move_child(gap, 0)
+	var engaged: int = 0
+	var out := PackedStringArray()
+	var reach: int = int(scroll.size.y + (pad.size.y if pad.visible else 0.0)) + 8
+	for h: int in range(0, reach, 8):
+		gap.custom_minimum_size = Vector2(0.0, float(h))
+		await sh.frames(3)
+		out.append_array(_sliver_problems(cs, "%s shift %d" % [tab, h]))
+		if pad.visible:
+			engaged += 1
+	ui.pop()
+	await sh.frames(2)
+	return [engaged, out]
 
 
 ## 넘김 영역(scroll 0)이 자른 누를 것: 보이는 부분이 있으면 가로·세로 64 이상(다 가려진 것은 넘겨서 봄 — 판정 밖)

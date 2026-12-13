@@ -58,6 +58,8 @@ func test_core_cosmetics_match_game_design_table() -> void:
 			assert_bool(SchemaReader.is_color(String(c.visual["color"]))).is_true()
 		else:
 			assert_str(String(c.visual["key"])).is_equal("core.mesh." + local)
+			# (P6-I0 — AR 요청) 메시 꾸미기는 정점 색이 곧 디자인 — 색을 주면 불투명 표면 전체가 한 색이 된다
+			assert_that(c.visual.get("color", "missing")).override_failure_message("%s visual.color" % c.cosmetic_id).is_null()
 		if c.source == &"shop":
 			assert_int(c.price_coins).is_greater(0)
 		else:

@@ -185,6 +185,9 @@ static func _world() -> Dictionary:
 	for k: String in WorldDefinition.PALETTE_KEYS:
 		palette[k] = _ref("color")
 	var audio: Dictionary = _opt_asset(SchemaReader.AUDIO_EXTS)
+	# (P6-I0 BUG-0065) theme.music = 모듈 상대 소리 파일 또는 Core 음악 키 core.music.<이름>(WorldDefinition.MUSIC_CORE_KIND — DATA_MODEL §1.6)
+	var music: Dictionary = {"anyOf": [_pattern(asset_path_pattern(SchemaReader.AUDIO_EXTS)),
+			_pattern("^core\\.%s(\\.[a-z0-9_]+)+$" % WorldDefinition.MUSIC_CORE_KIND), {"const": ""}, {"type": "null"}]}
 	var state_prop: Dictionary = _obj({"node": _ref("marker"), "visible_when": _ref("unlock_spec"),
 			"hidden_when": _nullable(_ref("unlock_spec"))}, ["node"])
 	# 보임 조건 둘 중 하나는 있어야 한다(DATA_MODEL §8.2.2 v0.7.11 — hidden_when이 없거나 null이면 visible_when 필수)
@@ -248,7 +251,7 @@ static func _world() -> Dictionary:
 		"unlock": _ref("unlock_spec"),
 		"completion": completion,
 		"theme": _obj({"palette": _obj(palette, _strings(WorldDefinition.PALETTE_KEYS)), "tile_style": {"type": "string"},
-				"music": audio, "ambience": audio}, ["palette", "tile_style"]),
+				"music": music, "ambience": audio}, ["palette", "tile_style"]),
 		"hub": _obj({"player_spawn": _ref("marker"), "camera_preset": {"type": "string"},
 				"stage_board_anchor": {"anyOf": [_ref("marker"), {"const": ""}, {"type": "null"}]},
 				"presentation_hook": _ref("script_ref"), "intro_cutscene": _ref("script_ref"), "state_props": _arr(state_prop),

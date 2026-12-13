@@ -17,8 +17,11 @@ extends Control
 ## **(P6-CS — 단계 1b)** 👕 「보코」 = UIManager.push(character_status, {tab: wardrobe})(WF-03 위 막대 · WF-12 — 꾸미기 탭으로 바로). 덮였다 다시
 ##   보이면(보코 상태에서 돌아옴) 별·코인 숫자를 다시 읽는다(산 만큼 줄어든 코인). "새 섬이 열렸어!" 줄이 처음 보일 때 `core.sfx.unlock_world` 한 번
 ##   (CR-SN-1 — 짝 그림 = 그 줄과 ⭐ 아이콘, 화면마다 한 번 · AudioManager를 모르므로 UIManager.request_sfx).
-##   위 막대가 화면 폭을 넘으면(Compact 1280 × 큰 글자 · 긴 번역 — 의사 로캘 xx) 👕 → ⚙ → ← 순서로 글을 숨겨 아이콘만(툴팁 = 그 글), 그래도 넘치면 제목을
-##   숨긴다(_fit_top_bar — 프로그램 영역 🔒 칩 Compact 아이콘만 선례). ko·en 보통 글자 Compact에서는 다 글과 함께 보인다.
+## **(P6-I0 — CR-LG-6)** 📖 「배움 노트」 = UIManager.push(learning_guide, {tab: blocks, stage_id: ""})(UI_UX_SPEC §2.1 들어오는 길 — 월드맵에서 연 노트는
+##   이야기 다시 보기가 켜진다). UIManager 화면 표에 learning_guide가 있을 때만 보인다(bind_ui — 목적지 없음 = 숨김, D-061).
+##   위 막대가 화면 폭을 넘으면(Compact 1280 × 큰 글자 · 긴 번역 — 의사 로캘 xx) 📖 → 👕 → ⚙ → ← 순서로 글을 숨겨 아이콘만(툴팁 = 그 글), 그래도 넘치면 제목을
+##   숨긴다(_fit_top_bar — 프로그램 영역 🔒 칩 Compact 아이콘만 선례). (P6-I0) 글을 숨겨도 단추 폭이 줄지 않으면(글이 최소 폭 안 — 예: en 「Boko」) 그 단추는
+##   글을 그대로 둔다(숨겨서 얻는 자리가 없다). ko·en 보통 글자 Compact에서 👕는 글과 함께 보인다(📖 = 아이콘만일 수 있음).
 ## 3D(WorldMap3D — ContentRoot, 같은 폴더)와는 그룹으로 만난다: 쪽(page)이 바뀌면 show_islands, 선택이 바뀌면 select, 섬 클릭(island_pressed) = 선택.
 ##   3D가 없어도(시험·다른 화면 위 push) 화면은 그대로 쓸 수 있다.
 ## 키보드(P4-FH RB-07 — WF-03 "←→ 섬 선택, Enter 들어가기, Tab으로 상단 버튼" · UI_UX_SPEC §8 Tab = 영역 단위): 이름표 줄은 **Tab 정지점 하나**
@@ -66,6 +69,9 @@ const STORY_CHOICES: Dictionary = {
 const STORY_CHOICE_SIZE := Vector2(240.0, 64.0)
 const CHARACTER_SCREEN: StringName = &"character_status"          # (P6-CS) 👕 목적지
 const CHARACTER_TAB: StringName = &"wardrobe"
+const CHARACTER_KEY: String = "core.ui.character"                  # (P6-I0 Q-EX-2 · CR-CS-6) 👕 글 = UI_UX_SPEC 「Character Status」 키 — 탐험 HUD 👕와 한 키
+const GUIDE_SCREEN: StringName = &"learning_guide"               # (P6-I0 CR-LG-6) 📖 목적지
+const GUIDE_TAB: StringName = &"blocks"
 const UNLOCK_WORLD_SFX: StringName = &"core.sfx.unlock_world"     # (P6-CS — CR-SN-1) 새 섬 줄의 짝 소리
 
 var _services: AppServices = null
@@ -85,6 +91,8 @@ var _next: Button = null
 var _back: Button = null
 var _settings: Button = null
 var _character: Button = null              # (P6-CS) 👕 보코
+var _guide: Button = null                  # (P6-I0 CR-LG-6) 📖 배움 노트
+var _refit_pending: bool = false            # (P6-I0) 다음 틀 위 막대 맞춤이 걸려 있음
 var _new_sfx: int = 0                      # (P6-CS) 새 섬 소리: 0 = 아직 · 1 = 낼 차례(UIManager를 받으면) · 2 = 냈음
 var _stars_label: Label = null
 var _coins_label: Label = null
@@ -129,6 +137,8 @@ func setup(services: AppServices, args: Dictionary) -> void:
 
 func bind_ui(ui: UIManager) -> void:
 	_ui = ui
+	if _guide != null:
+		_guide.visible = ui.has_screen(GUIDE_SCREEN)
 	ui.layout_mode_changed.connect(_on_layout_mode_changed)
 	_on_layout_mode_changed(ui.get_layout_mode())
 	if _new_sfx == 1:
@@ -156,6 +166,7 @@ func _notification(what: int) -> void:
 	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and _card != null and is_inside_tree():
 		_fit_names.call_deferred()
 		_fit_top_bar.call_deferred()
+		_refit_top_bar_next_frame()
 
 
 func teardown() -> void:
@@ -270,7 +281,12 @@ func _build_top_bar() -> void:
 	var summary: Dictionary = _services.progression.get_profile_summary() if _services.progression != null else {}
 	_stars_label = _counter(bar, "star", int(summary.get("stars_total", 0)), "Stars")
 	_coins_label = _counter(bar, "coin", int(summary.get("coins", 0)), "Coins")
-	_character = _icon_button("core.ui.character.title", "cap", TOP_BUTTON_SIZE)
+	_guide = _icon_button("core.ui.guide.title", "guide", TOP_BUTTON_SIZE)
+	_guide.name = "Guide"
+	_guide.visible = false   # 목적지가 있을 때만(bind_ui)
+	_guide.pressed.connect(_on_guide)
+	bar.add_child(_guide)
+	_character = _icon_button(CHARACTER_KEY, "cap", TOP_BUTTON_SIZE)
 	_character.name = "Character"
 	_character.pressed.connect(_on_character)
 	bar.add_child(_character)
@@ -883,12 +899,26 @@ func _play_story(kind: StringName) -> void:
 		_services.game.call(method, _selected)
 
 
-## (P6-CS) 위 막대 맞춤: 처음엔 다 글 + 아이콘, 막대 최소 폭이 화면 폭(양옆 여백 뺀)을 넘으면 👕 → ⚙ → ← 순서로 아이콘만(툴팁 = 글), 그래도 넘치면 제목 숨김
+## (P6-I0) 언어·테마가 바뀐 틀에서는 단추 글 폭이 아직 옛 값일 수 있다(실측: ko → en 전환 틀의 맞춤이 ko 폭으로 재어 en에서 ⚙가 화면 밖 —
+## UX-H13) → 다음 틀에 한 번 더 맞춘다(여러 번 불려도 한 번)
+func _refit_top_bar_next_frame() -> void:
+	if _refit_pending or not is_inside_tree():
+		return
+	_refit_pending = true
+	await get_tree().process_frame
+	_refit_pending = false
+	if is_inside_tree():
+		_fit_top_bar()
+
+
+## (P6-CS) 위 막대 맞춤: 처음엔 다 글 + 아이콘, 막대 최소 폭이 화면 폭(양옆 여백 뺀)을 넘으면 (P6-I0) 📖 → 👕 → ⚙ → ← 순서로 아이콘만(툴팁 = 글 — 숨겨도
+## 단추 폭이 줄지 않으면 그 단추는 글 그대로), 그래도 넘치면 제목 숨김
 func _fit_top_bar() -> void:
 	var bar: Control = get_node_or_null(^"TopBar") as Control
-	if bar == null or not is_inside_tree() or _character == null or _settings == null or _back == null:
+	if bar == null or not is_inside_tree() or _character == null or _settings == null or _back == null or _guide == null:
 		return
-	var keys: Dictionary = {_character: "core.ui.character.title", _settings: "core.ui.menu.settings", _back: "core.ui.back"}
+	var keys: Dictionary = {_guide: "core.ui.guide.title", _character: CHARACTER_KEY, _settings: "core.ui.menu.settings",
+			_back: "core.ui.back"}
 	for b: Variant in keys.keys():
 		(b as Button).text = String(keys[b])
 		(b as Button).tooltip_text = ""
@@ -898,11 +928,18 @@ func _fit_top_bar() -> void:
 	var avail: float = size.x - 2.0 * float(UiTokens.GAP_XL)
 	if avail <= 0.0:
 		return
-	for b2: Button in [_character, _settings, _back]:
+	for b2: Button in [_guide, _character, _settings, _back]:
 		if bar.get_combined_minimum_size().x <= avail + 0.5:
 			return
-		b2.tooltip_text = b2.text
+		if not b2.visible:
+			continue
+		var with_text: float = b2.get_combined_minimum_size().x
+		var label: String = b2.text
 		b2.text = ""
+		if b2.get_combined_minimum_size().x >= with_text - 0.5:
+			b2.text = label                                  # 숨겨도 자리가 나지 않음 — 글 그대로
+			continue
+		b2.tooltip_text = label
 	if bar.get_combined_minimum_size().x > avail + 0.5 and title != null:
 		title.visible = false
 
@@ -915,6 +952,16 @@ func _on_character() -> void:
 
 func get_character_button() -> Button:
 	return _character
+
+
+## (P6-I0 CR-LG-6) 📖 배움 노트 — 블록 사전 탭(push — 돌아오면 이 화면 그대로). 월드맵에서 연 노트 = 스테이지 없음(이야기 다시 보기 켜짐)
+func _on_guide() -> void:
+	if _ui != null and _ui.has_screen(GUIDE_SCREEN):
+		_ui.push(GUIDE_SCREEN, {"tab": GUIDE_TAB, "stage_id": &""})
+
+
+func get_guide_button() -> Button:
+	return _guide
 
 
 ## (P6-CS — CR-SN-1) 새 섬 줄의 짝 소리(화면마다 한 번 — UIManager가 아직 없으면 bind_ui에서)

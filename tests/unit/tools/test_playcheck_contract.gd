@@ -14,6 +14,17 @@ const TOOL_DIR := "res://tools/development/auto_playcheck/"
 const CONTRACT_FILE := "pc_contract.gd"
 const ROOT := "user://test/playcheck_contract/"
 const SETTLE_MAX_MS: int = 30000
+## (P6-I0) 대리 점검 P6가 기대는 제품 이름 중 화면을 열어야 생기는 것 → 그 스크립트(정적 확인)
+const P6_SCRIPTS: Dictionary = {
+	"bells": "res://presentation/explore/hub_bells.gd",
+	"boko_rig": "res://presentation/characters/procedural_rig.gd",
+	"progress_view": "res://core/domain/save/progress_view.gd",
+	"break_clock": "res://presentation/ui/overlays/break_reminder_clock.gd",
+	"speech": "res://core/infrastructure/platform/godot_speech_adapter.gd",
+	"guide": "res://presentation/menus/learning_guide/learning_guide_screen.gd",
+	"puzzle_stage": "res://presentation/puzzle/puzzle_stage.gd",
+	"presenter": "res://presentation/puzzle/board_presenter.gd",
+}
 
 
 ## 도구 스크립트(목록 파일 제외)에서 정규식 첫 묶음을 모은다 → {이름: "파일:줄"}
@@ -62,14 +73,29 @@ func test_tool_uses_only_listed_names() -> void:
 	# 도구 자신의 메서드(playcheck_main → driver.configure)는 도구 스크립트에 있다
 	for m: Variant in (PcContract.METHODS["driver"] as Array):
 		assert_bool(_script_has_method(TOOL_DIR + "playcheck_driver.gd", String(m))).override_failure_message(String(m)).is_true()
+	# (P6-I0) p6_steps → p4_flow 도구 자신 · p6_tools SkipClock(안쪽 클래스)
+	for m: Variant in (PcContract.METHODS["flow"] as Array):
+		assert_bool(_script_has_method(TOOL_DIR + "p4_flow.gd", String(m))).override_failure_message("p4_flow " + String(m)).is_true()
+	var skip_clock: Script = (load(TOOL_DIR + "p6_tools.gd") as Script).get_script_constant_map().get("SkipClock") as Script
+	assert_object(skip_clock).override_failure_message("p6_tools.gd has no SkipClock").is_not_null()
+	for m: Variant in (PcContract.METHODS["p6_tools"] as Array):
+		assert_bool(skip_clock != null and _methods_of(skip_clock).has(String(m))).override_failure_message("SkipClock " + String(m)).is_true()
+	# (P6-I0) 화면을 열어야 생기는 제품 객체 = 그 스크립트에 이름이 있다(셸에서 여는 것은 아래 시험 ②)
+	for key: String in P6_SCRIPTS.keys():
+		for m: Variant in (PcContract.METHODS[key] as Array):
+			assert_bool(_script_has_method(String(P6_SCRIPTS[key]), String(m))).override_failure_message("%s %s" % [P6_SCRIPTS[key], m]).is_true()
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
 
 
 func _script_has_method(path: String, method: String) -> bool:
-	for d: Dictionary in (load(path) as Script).get_script_method_list():
-		if String(d["name"]) == method:
-			return true
-	return false
+	return _methods_of(load(path) as Script).has(method)
+
+
+func _methods_of(script: Script) -> PackedStringArray:
+	var out := PackedStringArray()
+	for d: Dictionary in script.get_script_method_list():
+		out.append(String(d["name"]))
+	return out
 
 
 func _expect_api(obj: Object, key: String, what: String, problems: Array) -> void:
@@ -125,6 +151,8 @@ func test_listed_names_exist_in_the_hub_opened_like_the_tool() -> void:
 	if svc != null:
 		_expect_api(svc.get(&"game") as Object, "game", "GameManager (services.game)", problems)
 		_expect_api(svc.get(&"stage_manager") as Object, "stage_manager", "StageManager (services.stage_manager)", problems)
+		_expect_api(svc.get(&"save") as Object, "save", "SaveManager (services.save)", problems)              # (P6-I0) p6_steps 확인
+		_expect_api(svc.get(&"progression") as Object, "progression", "ProgressionService (services.progression)", problems)
 	# (P5-I2) 편집기 칩 말풍선 — p4_flow 가림 판정(passes_through)이 받개(Catcher)의 부모에서 부른다
 	var pop := ParamPopover.new()
 	_expect_api(pop, "popover", "ParamPopover", problems)
@@ -147,11 +175,13 @@ func test_listed_names_exist_in_the_hub_opened_like_the_tool() -> void:
 	assert_object(hub).override_failure_message("no hub content after pressing %s" % PcContract.MAIN_MENU_BUTTON).is_not_null()
 	if hub != null:
 		_expect_api(hub, "hub", "hub", problems)
+		_expect_api(hub, "hub_p6", "hub (P6 bells)", problems)
 		var player := hub.call(&"get_player") as Node
 		_expect_api(player, "player", "player", problems)
 		if player != null:
 			_expect_paths(player, PcContract.PLAYER_PATHS, "player", problems)
 			_expect_api(player.call(&"get_rig") as Object, "rig", "player rig", problems)
+			_expect_api(player.call(&"get_rig") as Object, "boko_rig", "player rig (P6 cosmetics)", problems)
 		_expect_api(hub.call(&"get_camera_controller") as Object, "camera", "camera controller", problems)
 		var content := hub.call(&"get_content") as Node
 		if content == null:

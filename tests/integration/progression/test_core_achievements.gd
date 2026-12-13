@@ -8,6 +8,8 @@ extends GdUnitTestSuite
 
 const Fixture := preload("res://tests/support/p4_world_fixture.gd")
 const W1: StringName = &"adventure_island"
+## (P6-I0) Core 업적 목표 수(44·44)가 맞춰진 내놓는 네 섬 — G-3 끼우기 리허설(PR1)이 예제 월드를 하나 더 꽂아도 이 셈은 그대로여야 한다
+const SHIPPED_WORLDS: Array[StringName] = [&"adventure_island", &"robo_factory", &"mystery_forest", &"space_adventure"]
 const S01: StringName = &"adventure_island.s01"
 const ES := ExecutionController.State
 const FIRST_RUN: StringName = &"core.ach_first_run"
@@ -115,13 +117,17 @@ func test_achievement_awarded_once_and_notified() -> void:
 	# ④ 업적 목표 수 = 콘텐츠에서 센 값(데이터에서 읽음 — 지금 44·44, 콘텐츠가 바뀌면 다시 셈): 보석 엔티티 총수 · 스테이지 수
 	var gems: int = 0
 	var stages: int = 0
+	var shipped: Array[StringName] = []
 	for w: RegisteredWorld in _s.worlds.list_worlds():
+		if not SHIPPED_WORLDS.has(w.module_id):        # 끼운 예제 월드(PR1 sky_garden)는 Core 카탈로그 셈 밖
+			continue
+		shipped.append(w.module_id)
 		for st: StageDefinition in w.stages:
 			stages += 1
 			for e: Variant in (st.to_dict().get("entities", []) as Array):
 				if typeof(e) == TYPE_DICTIONARY and String((e as Dictionary).get("type", "")) == "gem":
 					gems += 1
-	assert_int(_s.worlds.list_worlds().size()).is_equal(4)
+	assert_array(shipped).contains_exactly_in_any_order(SHIPPED_WORLDS)            # 네 섬 모두 실려 있다(하나라도 빠지면 셈이 틀림)
 	assert_int(int(_s.progression.get_achievement(GEMS_ALL).condition["count"])).is_equal(gems)
 	assert_int(int(_s.progression.get_achievement(THREE_STARS_ALL).condition["count"])).is_equal(stages)
 	# ① 조건을 처음 채우는 스테이지 성공: 실행 시작 = core.ach_first_run(평가 사슬 밖 — PS-5), 성공 = core.ach_first_clear(규칙 6 — RewardGrant)

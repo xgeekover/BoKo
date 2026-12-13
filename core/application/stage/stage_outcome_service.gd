@@ -47,6 +47,7 @@ func conclude(session: StageSession, report: RunReport) -> Dictionary:
 	var attempt: AttemptInfo = session.get_attempt_info()
 	var facts: AttemptFacts = attempt.to_facts() if attempt != null else AttemptFacts.new()
 	facts.attempt_id = attempt_id_for(session, report)
+	facts.blocks_used_ids = StageEvaluator.block_ids_of(session.get_program())   # (P6-I0 CR-PR-2) 블록 업적 6 — 이번 실행 프로그램의 블록 종류
 	var result: StageResult = StageEvaluator.evaluate(stage, report, facts)
 	if result == null:
 		return out                                                   # ST-2 — stop·즉시 실행

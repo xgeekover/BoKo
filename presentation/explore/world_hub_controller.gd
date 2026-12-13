@@ -9,6 +9,8 @@ extends Node3D
 ##   만든 CharacterRig를 플레이어·NPC에 꽂는다. 고르는 순서: args "player_rig"/"npc_rigs"(시험 — FakeRig) → args "rig_factory" →
 ##   services.assets로 만든 RigFactory(from_assets — ResourceManager.resolve) → 없으면 자리 표시 몸. 키 = 플레이어 args "player_rig_key"
 ##   (기본 core.rig.boko), NPC = 마커 메타 `rig`(기본 core.rig.npc_basic) + 메타 `appearance`(DATA_MODEL §8.3 → loadout_from_appearance).
+## (P6-I0 — CR-CS-1 · CR-EX-2 · Q-PB-15) 플레이어 보코 = 지금 장착(LoadoutResolver.visuals — 퍼즐·보코 상태 미리보기와 같은 함수)을 입고 만들어지고,
+##   progress_changed(cosmetic)마다 다시 입는다(LoadoutResolver.apply — 허브 위 보코 상태에서 갈아입으면 닫자마자 보인다). 시험 리그(args "player_rig")는 그대로.
 ## 효과음: args "audio"(셸 AudioManager — SceneManager가 넘긴다)가 있으면 ExploreSfx(발소리·점프·착지·상호작용)를 붙인다. 없으면 소리 없음.
 ## 품질(PERFORMANCE_PLAN §6): services가 있으면 settings display.quality를 이 허브 + 뷰포트에 적용(QualityPresets) — 설정이 바뀌면 다시.
 ## args(모두 선택): "input" InputManager(셸의 것 — Q-B1. 없으면 이 허브 전용으로 하나 만든다: F6·시험·벤치) · "audio" AudioManager ·
@@ -48,7 +50,7 @@ extends Node3D
 ## **P6-EX**: 바람방울(HubBells — 그리기·줍기·없는 마커 보고, 줍으면 ExploreSfx.play_wind_bell) · 클릭 이동(OD-11 — 땅 클릭 = 그 자리로 걷기,
 ##   먼 대상 클릭 = 걸어가서 닿으면 말 걸기, 못 가면 GO_CLOSER 안내 · PlayerController.walk_to) · 길 안내 곡선(GuidePath — 막히면 꺾고 Chaikin) ·
 ##   미션 컷신(MODULE_SYSTEM §6.2: 수락 직후 = start_mission → intro_cutscene(trigger mission_intro) → 스테이지 · 완료 직후 = 미션 대사 →
-##   outro_cutscene(trigger mission_outro) → 월드 완료 흐름) · 허브 리그 움직임 줄이기(set_reduce_motion — has_method).
+##   outro_cutscene(trigger mission_outro) → 월드 완료 흐름) · 허브 리그 움직임 줄이기(set_reduce_motion — CharacterRig 계약, P6-I0).
 
 signal npc_interacted(npc_id: StringName)
 signal object_interacted(target_id: StringName)
@@ -479,7 +481,8 @@ func _player_rig() -> CharacterRig:
 	var rig: CharacterRig = _args.get("player_rig", null) as CharacterRig
 	if rig != null or _rig_factory == null:
 		return rig
-	return _rig_factory.create(StringName(_args.get("player_rig_key", PLAYER_RIG_KEY)), {})
+	var progression: ProgressionService = _services.progression if _services != null else null
+	return _rig_factory.create(StringName(_args.get("player_rig_key", PLAYER_RIG_KEY)), LoadoutResolver.visuals(progression))
 
 
 func _npc_rig(npc_id: StringName, marker: Node3D) -> CharacterRig:
@@ -749,10 +752,12 @@ func _say_go_closer() -> void:
 		_services.events.toast_requested.emit(GO_CLOSER_KEY, {})
 
 
-func _on_progress_changed(_change: ProgressChange) -> void:
+func _on_progress_changed(change: ProgressChange) -> void:
 	_refresh_indicators()
 	if _bells != null:
 		_bells.refresh()
+	if change != null and change.kind == &"cosmetic" and _player != null and _player.get_rig() != null and _services != null:
+		LoadoutResolver.apply(_player.get_rig(), _services.progression)   # (P6-I0 CR-CS-1) 갈아입음 = 허브 보코에 바로
 
 
 func _warn(message: String, data: Dictionary) -> void:
@@ -1528,7 +1533,7 @@ func _reduce_motion() -> bool:
 	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 
 
-## 허브 리그(보코·NPC)에 움직임 줄이기 — set_reduce_motion은 CharacterRig 계약 밖 선택 기능(has_method, ADR-0010 결정 5 · P6-AR)
+## 허브 리그(보코·NPC)에 움직임 줄이기 — set_reduce_motion = CharacterRig 계약 메서드(P6-I0 — ARCHITECTURE v0.9.18 §9.1, 기본 = 아무것도 안 함)
 func _apply_rig_motion() -> void:
 	var on: bool = _reduce_motion()
 	var rigs: Array[CharacterRig] = [_player.get_rig() if _player != null else null]
@@ -1536,8 +1541,8 @@ func _apply_rig_motion() -> void:
 		var npc: NpcView = _npcs[k] as NpcView
 		rigs.append(npc.get_rig() if npc != null else null)
 	for rig: CharacterRig in rigs:
-		if rig != null and rig.has_method(&"set_reduce_motion"):
-			rig.call(&"set_reduce_motion", on)
+		if rig != null:
+			rig.set_reduce_motion(on)
 	if _bells != null:
 		_bells.set_reduce_motion(on)
 
