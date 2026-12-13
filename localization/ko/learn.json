@@ -1,0 +1,33 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "개념 설명(P6-LG — WF-13 키 core.learn.<category>.title|kid|parent|question). category = 학습 분류 6개(core/data/learning/categories.json · DATA_MODEL §8.5). kid = 아이 말(배운 것 탭·블록 사전 개념 표) · parent = 보호자 문체 해요체(어른 설명 탭 — UI_UX_SPEC §1.3 보호자 상한 80자 안) · question = 함께 해 볼 질문. 범주 = text_limits.json 긴 설명(core.learn.*).",
+  "messages": {
+    "core.learn.sequencing.title": "순서대로",
+    "core.learn.sequencing.kid": "보코는 위에서부터 한 블록씩 차례대로 해. 순서가 바뀌면 가는 길도 달라져!",
+    "core.learn.sequencing.parent": "할 일을 정해진 순서대로 하나씩 실행하는 생각이에요. 양치나 등교 준비처럼 일상의 순서를 함께 떠올려 보세요.",
+    "core.learn.sequencing.question": "아침에 일어나서 집을 나설 때까지 무엇을 어떤 순서로 하나요?",
+    "core.learn.loops.title": "반복",
+    "core.learn.loops.kid": "같은 일을 여러 번 할 때는 블록을 여러 개 쌓지 말고 반복 블록 하나에 넣으면 돼.",
+    "core.learn.loops.parent": "같은 동작을 묶어서 여러 번 되풀이하는 생각이에요. 노래 후렴처럼 반복되는 것을 함께 찾아보세요.",
+    "core.learn.loops.question": "우리 하루에서 여러 번 되풀이하는 일은 무엇이 있을까요?",
+    "core.learn.conditionals.title": "조건",
+    "core.learn.conditionals.kid": "만약 앞이 막혔으면 돌고, 아니면 앞으로! 상황을 살펴보고 다르게 할 수 있어.",
+    "core.learn.conditionals.parent": "상황을 살펴보고 그에 맞는 행동을 고르는 생각이에요. '만약 비가 오면 우산'처럼 말로 바꿔 보세요.",
+    "core.learn.conditionals.question": "만약 비가 온다면 무엇을 챙기고, 아니면 무엇을 챙길까요?",
+    "core.learn.functions.title": "함수",
+    "core.learn.functions.kid": "자주 쓰는 블록 묶음에 이름을 붙여 두면 블록 하나로 다시 부를 수 있어.",
+    "core.learn.functions.parent": "여러 단계를 하나로 묶어 이름을 붙이고 다시 쓰는 생각이에요. 요리법이 좋은 예예요.",
+    "core.learn.functions.question": "'라면 끓이기'처럼 이름 하나로 부를 수 있는 일에는 무엇이 있을까요?",
+    "core.learn.variables.title": "변수",
+    "core.learn.variables.kid": "변수는 수를 넣어 두는 이름표 상자야. 상자 안의 수는 바꿀 수 있어!",
+    "core.learn.variables.parent": "값을 이름 붙은 상자에 담아 두고 바꿔 가며 쓰는 생각이에요. 점수판이나 저금통으로 설명해 보세요.",
+    "core.learn.variables.question": "저금통에 동전을 넣고 빼면 안에 든 돈은 어떻게 바뀔까요?",
+    "core.learn.problem_solving.title": "문제 해결",
+    "core.learn.problem_solving.kid": "잘 안 되면 한 단계씩 따라가 보고, 틀린 곳을 찾아 고치면 돼. 고치는 것도 실력이야!",
+    "core.learn.problem_solving.parent": "문제를 작게 나누고, 해 보고, 고쳐 보는 과정이에요. 결과보다 끝까지 시도한 과정을 칭찬해 주세요.",
+    "core.learn.problem_solving.question": "잘 안 될 때 어떤 방법으로 다시 해 볼 수 있을까요?"
+  }
+}
