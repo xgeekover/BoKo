@@ -64,6 +64,16 @@
              { "marker": "GroundPatches", "asset": "core.mesh.ground_cover", "variant": "0/3.2", "collide": false },
              { "marker": "SkyClouds", "asset": "core.mesh.cloud", "variant": "0", "collide": false },
              { "marker": "FarIslands", "asset": "core.mesh.island_chunk", "variant": "1", "collide": false }
+           ],
+           "collectibles": [
+             { "collectible_id": "robo_factory.bell_01", "marker": "Bell01", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_02", "marker": "Bell02", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_03", "marker": "Bell03", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_04", "marker": "Bell04", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_05", "marker": "Bell05", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_06", "marker": "Bell06", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_07", "marker": "Bell07", "coins": 5 },
+             { "collectible_id": "robo_factory.bell_08", "marker": "Bell08", "coins": 5 }
            ] },
   "npcs": [
     { "npc_id": "robo_factory.npc_otto", "name_key": "robo_factory.npc.npc_otto.name",
