@@ -31,7 +31,7 @@
 | 요소 | 크기 | 키 | 상태 | 입력 → 출력 |
 |---|---|---|---|---|
 | 미션 카드 | 전체 폭, 머리 72 | NPC 얼굴 · 미션 `title_key` · 상태 배지 `core.ui.mission.state.<locked/available/accepted/completed>` | 상태 배지는 아이콘+글(🔒/!/▶/✓) | — |
-| 스테이지 타일 | 200×200 (Compact 160×168) | 번호 · `<module>.stage.<id>.title` · ★ | 열림 / 잠김(🔒 + 흐림, 툴팁 = 해금 조건 `core.unlock.*`) / 완료(별) / 튜토리얼(🎓 표식) / 도전(금테 👑 `core.ui.stage.challenge`) / 선택(포커스 링) | 클릭·Enter(열린 타일) → `mission_panel`(그 스테이지 offer) → 「시작!」 → `GameManager.enter_stage(stage_id)` |
+| 스테이지 타일 | 200×200 (Compact 160×168) | 번호 · `<module>.stage.<id>.title` · ★ | 열림 / 잠김(🔒 + 흐림, 툴팁 = 해금 조건 `core.unlock.*`) / 완료(별) / 튜토리얼(🎓 표식) / 도전(금테 👑 `core.ui.stage.challenge`) / 선택(포커스 링) | 클릭·Enter(열린 타일) → `mission_panel`(그 스테이지 offer) → 「시작!」 → `GameManager.enter_stage(stage_id)`. **끝낸 스테이지 타일(v0.4.19 — Queen D-118 · D-119 BUG-0071, 0.3.1)**: 패널은 NPC의 지금 제안(다음 미션)이 아니라 그 스테이지가 든 **미션의 다시 하기** 제안으로 열린다 — 「시작!」 = 수락 없이 그 스테이지로(다음 미션을 받아 버리지 않음 · 미션 상태 그대로) |
 | 별 합 | 높이 64 | ⭐ `{earned}/{max}` | — | — |
 
 - 잠긴 타일을 눌러도 아무 일 없음 + 🔒 흔들림 + 조건 툴팁(꾸중 문구 없음).
