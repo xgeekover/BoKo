@@ -326,25 +326,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 4)
 [node name="WindBellSpots" type="Marker3D" parent="."]
 
 [node name="B1" type="Marker3D" parent="WindBellSpots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 0, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 1.3, -1)
 
 [node name="B2" type="Marker3D" parent="WindBellSpots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.6, 13)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.3, 9.5)
 
 [node name="B3" type="Marker3D" parent="WindBellSpots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 19)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1.3, 19)
 
 [node name="B4" type="Marker3D" parent="WindBellSpots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 1.6, 12)
 
 [node name="B5" type="Marker3D" parent="WindBellSpots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.3, -8)
 
 [node name="B6" type="Marker3D" parent="WindBellSpots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1.4, -14)
 
 [node name="B7" type="Marker3D" parent="WindBellSpots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -21)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.55, -21)
 
 [node name="B8" type="Marker3D" parent="WindBellSpots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0.9, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.75, 2, 10.75)
