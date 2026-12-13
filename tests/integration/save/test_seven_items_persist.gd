@@ -11,7 +11,8 @@ extends GdUnitTestSuite
 ##   진행 중 미션 월드맵 → W1 「스테이지」 → 다음 미션 첫 스테이지 타일 → 미션 패널 「시작!」(수락 — save_now mission_accept) → 퍼즐 → 창 닫기
 ##   완료 스테이지 같은 길로 그 스테이지 → 기준 해답(★3)을 편집 연산으로 → 「실행」 → 성공 → 보상 화면 → 창 닫기
 ##   경험치      월드맵 → 「스테이지」 → 이미 깬 스테이지(그 미션 NPC의 지금 제안 = 그 미션인 것) 다시 하기 → 성공(다시 하기 보상 — XP만) → 창 닫기
-##   완료 월드    미션 남은 스테이지 → 성공 → 보상 「섬으로」 → 허브 완료 대사 → (월드 완료) → 창 닫기
+##   완료 월드    미션 남은 스테이지 → 성공 → 보상 「섬으로」 → 허브 완료 대사 → (월드 완료) → 창 닫기(이 완료가 다른 섬을 열면 — 리허설
+##               다섯째 월드 등 데이터 — 보상 「새 섬으로」 → 월드맵에서 닫기)
 ##   획득 보상    「스테이지」 → 이미 깬 스테이지 → 「한 단계」로 시작 · 「멈춤」을 업적 조건 수만큼(업적 — 실행 시작 판정) → 일시정지 「섬으로」 →
 ##               허브에서 **걸어서** 가장 가까운 바람방울 줍기(제품 판정 — 수평 ≤ 0.8 m · 높이 0.3~1.8 m — 바람방울 · 코인) → HUD 👕 → 보코 상태 →
 ##               살 수 있는 상점 타일 → 확인 「사기」(꾸미기 · 코인) → 창 닫기
@@ -279,10 +280,11 @@ func _row_world_completed() -> bool:
 		if not await _d.next_stage_arrive(nxt):
 			return false
 	var act: StringName = await _d.finish_reward()
-	if act != &"mission_end" or not await _d.wait_route(Route.Kind.HUB, "mission end → hub"):
+	if act == &"new_world":                  # 이 월드 완료가 다른 섬을 연 경우(리허설 다섯째 월드 등 — 데이터) = 「새 섬으로」 → 월드맵
+		if not await _d.wait_top(&"world_map", "world map after new_world"):
+			return false
+	elif act != &"mission_end" or not await _d.wait_route(Route.Kind.HUB, "mission end → hub") or not await _d.settle_hub(false):
 		_d.stuck.append("world: reward action %s" % String(act))
-		return false
-	if not await _d.settle_hub(false):
 		return false
 	return _p.services().save.get_progress_view().is_world_completed(W1)
 
