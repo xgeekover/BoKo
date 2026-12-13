@@ -49,7 +49,7 @@ static func plan(plan_name: String) -> Array:
 		return p3_shell()
 	if plan_name == "all_worlds":
 		return P4Worlds.all_worlds()
-	if P6Plans.PLANS.has(plan_name):           # (P6-I0) 단계 1b 새 화면 대리 점검(p6_plans.gd)
+	if P6Plans.owns(plan_name):           # (P6-I0) 단계 1b 새 화면 대리 점검(p6_plans.gd)
 		return P6Plans.plan(plan_name)
 	if plan_name.begins_with(WORLD_PLAN_PREFIX) and plan_name.ends_with(KBD_PLAN_SUFFIX):
 		var k: int = world_index(plan_name.trim_suffix(KBD_PLAN_SUFFIX) + WORLD_PLAN_SUFFIX)

@@ -16,16 +16,29 @@ const P4Worlds = preload("res://tools/development/auto_playcheck/p4_worlds.gd")
 const PLANS: PackedStringArray = ["p6_tour", "p6_menu", "p6_kbd", "p6_bells"]
 const REWARDS_JSON: String = "res://core/data/progression/rewards.json"
 const ACH_BELLS_ALL: String = "core.ach_bells_all"
+const BELLS_FROM: String = "p6_bells:"
 const W1: String = "adventure_island"
 const S01: String = "adventure_island.s01"
 const STRAW: String = "core.cos_hat_straw"
 const CS_TABS: Array = [["record", "RecordXp"], ["achievements", "Count"], ["collection", "World_" + W1], ["wardrobe", "Slots"]]
 const GUIDE_TABS: PackedStringArray = ["blocks", "learned", "journal", "parents", "tutorial"]
 const HOLD_S: float = 2.5
+## 곧장 가면 물가에 막히는 방울의 길목(허브 마커 + 수평 옮김 m) — 사람도 다리로 건넌다
+const BELL_VIA: Dictionary = {
+	"adventure_island.bell_06": [{"marker": "LandingPlaza", "offset": [0.0, 0.0]}, {"marker": "NpcBau", "offset": [2.0, -2.0]},
+		{"marker": "NpcBau", "offset": [-3.0, 0.0]}, {"marker": "BridgeFixed", "offset": [-5.5, 0.0]}],
+}
 const BREAK_SKIP_MIN: float = 21.0
 
 
+## 이 파일 대본인가(`p6_bells:<k>` = k번째 월드부터 — 개발 반복용)
+static func owns(plan_name: String) -> bool:
+	return PLANS.has(plan_name) or plan_name.begins_with(BELLS_FROM)
+
+
 static func plan(plan_name: String) -> Array:
+	if plan_name.begins_with(BELLS_FROM):
+		return all_bells(plan_name.substr(BELLS_FROM.length()).to_int())
 	match plan_name:
 		"p6_tour":
 			var w1: Array = P4Worlds.world_plan(1)
@@ -122,7 +135,7 @@ static func tour_from_map() -> Array:
 	])
 	var bells: PackedStringArray = w1_bells()
 	for b: String in bells:
-		s.append({"id": "p6_bell_" + b.get_slice(".", 1), "do": "walk_pick", "bell": b, "timeout_s": 60.0})
+		s.append({"id": "p6_bell_" + b.get_slice(".", 1), "do": "walk_pick", "bell": b, "via": BELL_VIA.get(b, []), "timeout_s": 60.0})
 	if not bells.is_empty():
 		s.append_array([
 			{"id": "p6_bells_saved", "do": "probe", "probe": "bells", "want": {"world": W1, "picked_at_least": bells.size()}, "timeout_s": 5.0},
@@ -206,13 +219,16 @@ static func w1_bell_coins() -> int:
 	return sum
 
 
+## 그 월드 바람방울(데이터 차례 — 길목이 있는 방울은 맨 뒤: 건너간 섬에서 돌아오지 않게)
 static func bells_of(w: Dictionary) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var near: Array[Dictionary] = []
+	var far: Array[Dictionary] = []
 	var hub: Dictionary = (w["world"] as Dictionary).get("hub", {}) as Dictionary
 	for c: Variant in (hub.get("collectibles", []) as Array if hub.get("collectibles", null) is Array else []):
 		if c is Dictionary:
-			out.append(c as Dictionary)
-	return out
+			(far if BELL_VIA.has(String((c as Dictionary).get("collectible_id", ""))) else near).append(c as Dictionary)
+	near.append_array(far)
+	return near
 
 
 ## 월드 바람방울을 다 주웠을 때 보너스 코인(core rewards.json hub_collectibles_complete.coins)
@@ -222,7 +238,7 @@ static func bell_bonus() -> int:
 
 
 # ================================================================================================ 바람방울 넷 월드(마우스 + 걷기)
-static func all_bells() -> Array:
+static func all_bells(from_world: int = 1) -> Array:
 	var bonus: int = bell_bonus()
 	var s: Array = [
 		{"id": "b_menu", "do": "wait", "expect": {"screen": "main_menu", "visible": "WorldMap"}, "timeout_s": 60.0},
@@ -230,7 +246,9 @@ static func all_bells() -> Array:
 		{"id": "b_map", "do": "click", "target": "WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
 	]
 	var total: int = 0
-	for w: Dictionary in P4Worlds.worlds():
+	var ws: Array[Dictionary] = P4Worlds.worlds()
+	for wi: int in range(maxi(0, from_world - 1), ws.size()):
+		var w: Dictionary = ws[wi]
 		var wid: String = String(w["id"])
 		var bells: Array[Dictionary] = bells_of(w)
 		if bells.is_empty():
@@ -248,7 +266,7 @@ static func all_bells() -> Array:
 		])
 		for c: Dictionary in bells:
 			s.append({"id": p + "_" + String(c.get("collectible_id", "")).get_slice(".", 1), "do": "walk_pick",
-				"bell": String(c.get("collectible_id", "")), "timeout_s": 90.0})
+				"bell": String(c.get("collectible_id", "")), "via": BELL_VIA.get(String(c.get("collectible_id", "")), []), "timeout_s": 90.0})
 		total += bells.size()
 		s.append_array([
 			{"id": p + "_saved", "do": "probe", "probe": "bells", "want": {"world": wid, "picked_at_least": bells.size()}, "timeout_s": 5.0},
@@ -258,7 +276,7 @@ static func all_bells() -> Array:
 			{"id": p + "_shot", "do": "shot", "name": "b_%s_all_bells" % P4Worlds.short_id(wid)},
 			{"id": p + "_map", "do": "click", "target": "TopRight/WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
 		])
-	if total > 0:
+	if total > 0 and from_world <= 1:
 		s.append({"id": "b_ach_all", "do": "probe", "probe": "achievement", "want": {"id": ACH_BELLS_ALL}, "timeout_s": 5.0})
 	return s
 

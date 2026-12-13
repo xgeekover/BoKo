@@ -9,7 +9,8 @@ extends RefCounted
 ##   hold        — {"target", "hold_s"}: 마우스로 누른 채 hold_s초(실시간) → 뗌 → expect(보호자 공간 「어른이 2초 꾹」)
 ##   kbd_hold    — {"target", "key", "hold_s"}: Tab으로 대상에 초점(kbd_press와 같은 길) → 그 키를 누른 채 hold_s초 → 뗌 → expect
 ##   kbd_tag     — {"world"}: 월드맵 섬 이름표를 키보드로 — Tab으로 골라진 이름표(유일한 Tab 정지점 — RB-07)에 닿고 ←/→로 그 섬까지 → expect
-##   walk_pick   — {"bell"}: 허브 보코를 W·A·S·D로 그 바람방울 마커 쪽으로(walk_to와 같은 걸음 규칙) — 그 방울이 그려진 목록에서 빠질 때까지(주움)
+##   walk_pick   — {"bell", "via"?: [{"marker", "offset": [dx, dz]}]}: 허브 보코를 W·A·S·D(+ 막히면 Space 뛰기 · 옆걸음)로 길목을 거쳐 그 바람방울
+##                 마커 쪽으로 — 그 방울이 그려진 목록에서 빠질 때까지(주움 = 제품 판정)
 ##   probe       — {"probe", "want"}: 값 확인(맞지 않으면 ⑥ mismatch) — progress · equipped · hat(리그 모자 모양 적기·같음·다름) · disabled ·
 ##                 voices · spoken · break_card · coins_mark · coins_gain · bells · label · achievement · guide_stage
 
@@ -22,7 +23,19 @@ const KBD_MAX_TABS: int = 60
 const WALK_CHECK_MS: int = 1200
 const WALK_MIN_PROGRESS: float = 0.25
 const WALK_SIDESTEP_MS: int = 700
-const WALK_MAX_SIDESTEPS: int = 10
+const WALK_MAX_STALLS: int = 18
+const PICK_NEAR: float = 0.5             # 줍는 수평 거리(0.8 m — DATA_MODEL §8.2.2) 안쪽으로 넉넉히
+const PICK_UP_MIN: float = 0.3           # 이보다 낮으면(발 위 0.3 m 아래) 줍지 않는다(DATA_MODEL §8.2.2 높이 창)
+const PICK_UP_MAX: float = 1.7           # 방울이 이만큼보다 높으면 밑에서 뛴다(줍는 높이 창 0.3~1.8 m)
+const CIRCLE_R: float = 0.7             # 줍는 수평 거리 0.8 m 안
+const CIRCLE_NEAR: float = 0.2
+const CIRCLE_STEPS: int = 12
+const CIRCLE_STEP_MS: int = 2500
+const RAISED_UP: float = 1.45           # 마커가 서는 면 위 약 1.3 m(콘텐츠 N-C02) — 이보다 높으면 방울이 바위·분수 같은 높은 면 위
+const RAISED_NEAR: float = 2.0
+const JUMP_HOLD_MS: int = 250
+const JUMP_GAP_MS: int = 600
+const VIA_NEAR: float = 0.7
 
 var tools: Dictionary = {}               # {"clock": SkipClock, "speech": LogSpeech}
 var achievements_seen: Array[String] = []
@@ -198,49 +211,119 @@ func _walk_pick(flow: Object, step: Dictionary, timeout_s: float) -> bool:
 		return true
 	var inp := PcInput.new()
 	var t0: int = Time.get_ticks_msec()
-	var start: Vector3 = player.global_position
-	var last_check: int = t0
-	var last_pos: Vector3 = start
+	var content: Node = hub.call(&"get_content") as Node
+	for v: Variant in (step.get("via", []) as Array):               # 길목(다리 머리 등 — 허브 마커 + 수평 옮김) — 곧장 가면 물가에 막히는 방울
+		var vd: Dictionary = v as Dictionary
+		var vm: Node3D = content.find_child(String(vd.get("marker", "")), true, false) as Node3D if content != null else null
+		if vm == null:
+			flow.call(&"_finding", "stuck", sid, {"reason": "no via marker", "marker": String(vd.get("marker", ""))})
+			return false
+		var off: Array = vd.get("offset", [0.0, 0.0]) as Array
+		var at: Vector3 = vm.global_position + Vector3(float(off[0]), 0.0, float(off[1]))
+		var v_check: int = Time.get_ticks_msec()
+		var v_pos: Vector3 = player.global_position
+		var v_side_until: int = 0
+		var v_side: Vector3 = Vector3.ZERO
+		var v_n: int = 0
+		while Time.get_ticks_msec() - t0 < int(timeout_s * 1000.0):
+			var d: Vector3 = at - player.global_position
+			d.y = 0.0
+			if d.length() < VIA_NEAR:
+				break
+			var vnow: int = Time.get_ticks_msec()
+			inp.steer(v_side if vnow < v_side_until else d, false, float(cam.call(&"get_view_yaw")))
+			inp.guard()
+			if vnow - v_check >= WALK_CHECK_MS:
+				if Vector2(player.global_position.x - v_pos.x, player.global_position.z - v_pos.z).length() < WALK_MIN_PROGRESS and vnow >= v_side_until:
+					v_n += 1
+					v_side = d.cross(Vector3.UP) * (1.0 if v_n % 2 == 1 else -1.0)
+					v_side_until = vnow + WALK_SIDESTEP_MS
+				v_check = vnow
+				v_pos = player.global_position
+			await flow.tree.physics_frame
+	var last_check: int = Time.get_ticks_msec()
+	var last_pos: Vector3 = player.global_position
+	var stalls: int = 0
 	var sidesteps: int = 0
 	var side_until: int = 0
 	var side_dir: Vector3 = Vector3.ZERO
-	var jumped: int = 0
+	var jumps: int = 0
+	var release_at: int = 0
+	var circling: bool = false
+	var circle_angle: float = 0.0
+	var circle_next: int = 0
+	var circle_tries: int = 0
+	var low_under: int = 0                   # 방울 바로 밑에서 너무 낮아 비켜선 수(언덕 위 방울 — 대리 점검 표에 적음)
+	var trail: Array = []                    # 0.5초마다 [x, y, z](못 주웠을 때 기록 — 떨어짐·막힘 자리)
+	var trail_at: int = 0
 	while Time.get_ticks_msec() - t0 < int(timeout_s * 1000.0):
+		if Time.get_ticks_msec() >= trail_at:
+			trail_at = Time.get_ticks_msec() + 500
+			trail.append([snappedf(player.global_position.x, 0.1), snappedf(player.global_position.y, 0.1), snappedf(player.global_position.z, 0.1)])
 		if not Array(bells.call(&"get_drawn_ids")).has(bell):
 			inp.release_all()
 			await flow.frames(6)
 			flow.rec.event({"type": "walk_pick", "step": sid, "bell": String(bell), "ok": true, "ms": Time.get_ticks_msec() - t0,
-				"sidesteps": sidesteps, "jumps": jumped})
+				"sidesteps": sidesteps, "jumps": jumps, "low_under": low_under,
+				"circle_tries": circle_tries})
 			return true
 		var to: Vector3 = marker.global_position - player.global_position
 		var up: float = to.y
 		to.y = 0.0
 		var now: int = Time.get_ticks_msec()
-		if now < side_until:
-			inp.steer(side_dir, false, float(cam.call(&"get_view_yaw")))
+		var yaw: float = float(cam.call(&"get_view_yaw"))
+		if circling:                        # 방울 둘레(반지름 CIRCLE_R)를 한 칸씩 돌며 서 본다 — 언덕 비탈 밑 방울(사람도 둘레를 걷는다)
+			var spot: Vector3 = marker.global_position + Vector3(cos(circle_angle), 0.0, sin(circle_angle)) * CIRCLE_R
+			var go: Vector3 = spot - player.global_position
+			go.y = 0.0
+			if go.length() < CIRCLE_NEAR or now >= circle_next:
+				circle_angle += TAU / CIRCLE_STEPS
+				circle_next = now + CIRCLE_STEP_MS
+				circle_tries += 1
+			inp.steer(go, false, yaw)
+		elif now < side_until:
+			inp.steer(side_dir, false, yaw)
+		elif to.length() > PICK_NEAR:
+			inp.steer(to, false, yaw)
 		else:
-			inp.steer(to, false, float(cam.call(&"get_view_yaw")))
+			inp.stop()                      # 방울 밑 — 서서 높이만 맞춘다(뛰기)
 		inp.guard()
-		if to.length() < 1.2 and up > 1.0 and not inp.is_held("SPACE"):        # 높은 방울 = 그 밑에서 뛴다(사람과 같은 Space)
-			inp.key("SPACE", true)
-			jumped += 1
-		elif inp.is_held("SPACE"):
+		if inp.is_held("SPACE") and now >= release_at:
 			inp.key("SPACE", false)
+		var ready_jump: bool = not inp.is_held("SPACE") and now >= release_at + JUMP_GAP_MS
+		var want_jump: bool = ready_jump and ((to.length() <= PICK_NEAR and up > PICK_UP_MAX)
+				or (to.length() <= RAISED_NEAR and up > RAISED_UP))      # 바위·분수 위 방울: 다가가며 뛰어 올라선다(가장자리에서 걸어 떨어지지 않게)
 		if now - last_check >= WALK_CHECK_MS:
 			var moved: float = Vector2(player.global_position.x - last_pos.x, player.global_position.z - last_pos.z).length()
-			if moved < WALK_MIN_PROGRESS and now >= side_until and to.length() > 0.6:
-				sidesteps += 1
-				if sidesteps > WALK_MAX_SIDESTEPS:
+			if to.length() <= PICK_NEAR and up < PICK_UP_MIN and not circling:
+				low_under += 1                                     # 방울 바로 밑인데 너무 낮음(언덕 위 — 높이 창 0.3 m 아래) = 둘레를 돌며 낮은 자리 찾기
+				circling = true
+				circle_angle = atan2(-to.z, -to.x)
+				circle_next = now + CIRCLE_STEP_MS
+			elif circling:
+				pass
+			elif moved < WALK_MIN_PROGRESS and now >= side_until and to.length() > PICK_NEAR:
+				stalls += 1
+				if up > PICK_UP_MAX and stalls % 3 != 0:
+					want_jump = not inp.is_held("SPACE")         # 땅에서 닿지 않는 높이(분수 위 등) 앞에서 막힘 = 뛰어 오르기(사람과 같은 Space)
+				else:
+					sidesteps += 1                                 # 돌아가기 — 번갈아 왼·오른쪽, 갈수록 길게(큰 바위·상자 더미)
+					side_dir = to.cross(Vector3.UP) * (1.0 if sidesteps % 2 == 1 else -1.0)
+					side_until = now + WALK_SIDESTEP_MS * (1 + sidesteps / 2)
+				if stalls > WALK_MAX_STALLS:
 					break
-				side_dir = to.cross(Vector3.UP) * (1.0 if sidesteps % 2 == 1 else -1.0)
-				side_until = now + WALK_SIDESTEP_MS
 			last_check = now
 			last_pos = player.global_position
+		if want_jump:
+			inp.key("SPACE", true)
+			release_at = now + JUMP_HOLD_MS
+			jumps += 1
 		await flow.tree.physics_frame
 	inp.release_all()
-	flow.call(&"_finding", "stuck", sid, {"reason": "bell never picked", "bell": String(bell), "sidesteps": sidesteps, "jumps": jumped,
+	flow.call(&"_finding", "stuck", sid, {"reason": "bell never picked", "bell": String(bell), "sidesteps": sidesteps, "jumps": jumps,
 		"at": [snappedf(player.global_position.x, 0.01), snappedf(player.global_position.y, 0.01), snappedf(player.global_position.z, 0.01)],
-		"target": [snappedf(marker.global_position.x, 0.01), snappedf(marker.global_position.y, 0.01), snappedf(marker.global_position.z, 0.01)]})
+		"target": [snappedf(marker.global_position.x, 0.01), snappedf(marker.global_position.y, 0.01), snappedf(marker.global_position.z, 0.01)],
+		"trail": trail.slice(maxi(0, trail.size() - 60))})
 	return false
 
 
