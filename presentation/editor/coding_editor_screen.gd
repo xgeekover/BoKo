@@ -165,6 +165,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
 		if is_inside_tree():
 			apply_layout()
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE) and _background != null:
+		_background.color = BlockView.pal(self, &"sky_bottom")     # (P6-ED 1b CR-AX-4) 바탕 = 색 묶음(고대비 = 흰색 — 오버레이 모서리와 같은 색)
 
 
 ## 퍼즐 3D를 품는 SubViewport(BoardFrame의 BoardViewport)

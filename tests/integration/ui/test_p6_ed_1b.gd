@@ -37,6 +37,7 @@ func after_test() -> void:
 	st.set_value(&"gameplay", &"execution_speed", 1.0)
 	for k: StringName in [&"reduce_motion", &"read_aloud", &"color_patterns", &"high_contrast"]:
 		st.set_value(&"accessibility", k, false)
+	st.set_value(&"accessibility", &"text_size", "normal")
 	_sh.services.localization.set_locale("ko")
 	_sh.services.stage_manager.allow_locked = false
 	var errs: Array[Dictionary] = _sh.mem_log.unconsumed_errors()
@@ -285,6 +286,16 @@ func test_color_patterns_draw_a_band_on_blocks_and_tiles() -> void:
 		assert_float(nm.position.x).is_greater_equal(t.drawn_band.end.x)
 		assert_float(nm.position.x + nm.size.x).override_failure_message("tile %s name overflows" % t.name).is_less_equal(t.size.x + 0.5)
 	assert_array(_find_script(_screen.top_bar, "PatternBand")).override_failure_message("goal chips must have no pattern (Q-AX-1)").is_empty()
+	# 글자 크게(Compact 1280×720 그대로): 띠 자리만큼 넓힌 여백에도 타일은 팔레트 폭 안 · 이름은 띠 오른쪽 · 타일 안
+	await _setting(&"accessibility", &"text_size", "large")
+	await _sh.frames(4)
+	var list_r: Rect2 = pv.scroll_rect()
+	for t3: BlockView.Part in pv.tiles:
+		var nm3: Control = t3.get_node(^"Name") as Control
+		assert_float(t3.size.x).override_failure_message("large text: tile %s wider (%.0f) than the palette (%.0f)" % [t3.name, t3.size.x, list_r.size.x]).is_less_equal(list_r.size.x)
+		assert_float(nm3.position.x).is_greater_equal(t3.drawn_band.end.x)
+		assert_float(nm3.position.x + nm3.size.x).is_less_equal(t3.size.x + 0.5)
+	await _setting(&"accessibility", &"text_size", "normal")
 	await _setting(&"accessibility", &"color_patterns", false)
 	for bv3: BlockView in _heads():
 		assert_float(bv3.head.drawn_band.size.x).is_equal(0.0)
@@ -327,6 +338,7 @@ func test_high_contrast_reaches_blocks_and_editor_drawing() -> void:
 	assert_object(loop_name.get_theme_color(&"font_color")).is_equal(BlockStyles.text_of(&"loop"))      # 흰 글자
 	assert_bool(loop_name.is_plated()).is_false()
 	assert_object(pa.grid_color()).is_equal(UiTokens.PROGRAM_GRID)
+	assert_object((_screen.get_node(^"Background") as ColorRect).color).is_equal(UiTokens.SKY_BOTTOM)
 	assert_object(undo.drawn_face).is_equal(UiTokens.PAPER)
 	assert_object(undo.drawn_edge).is_equal(Color(0, 0, 0, 0))
 	# --- 고대비 켬
@@ -352,6 +364,7 @@ func test_high_contrast_reaches_blocks_and_editor_drawing() -> void:
 	assert_object(tile.drawn_edge).is_equal(UiTokens.HC_INK)
 	var overlay: BoardOverlay = _screen.board_frame.get_overlay()
 	assert_object(BlockView.pal(overlay, &"sky_bottom")).is_equal(UiTokens.HC_SKY_BOTTOM)
+	assert_object((_screen.get_node(^"Background") as ColorRect).color).override_failure_message("puzzle background ignores high contrast").is_equal(UiTokens.HC_SKY_BOTTOM)
 	assert_object(BlockView.pal(overlay.hint_card, &"ink")).is_equal(UiTokens.HC_INK)
 	assert_object(loop_v.head.size).override_failure_message("name plate changed the block size").is_equal(loop_size)
 	# --- 끔 = 원래대로

@@ -1,4 +1,6 @@
-# Phase 6 메모 — P6-ED 단계 1a (편집기 · 퍼즐 UI) (작업자 메모, 정본 아님)
+# Phase 6 메모 — P6-ED 단계 1a · 1b (편집기 · 퍼즐 UI) (작업자 메모, 정본 아님)
+
+> 1b(AX·AR 위젯 잇기)는 맨 아래 **8절**.
 
 > 지시: Queen → P6-ED(2026-12-13). 읽은 것: `PHASE6_STEP1_BRIEF.md` 1·2·3.6절 · `PHASE4_STEP2_BRIEF.md` 2·3절(P4 → P6) ·
 > `PHASE6_SURVEY_STRUCTURE.md` A.2 #25·#26 · `PHASE5_REPORT.md` 미룸 표(R-1 · R-3 · 긴 프로그램 · 변수 칩 키보드 · 목표 요약 양) ·
@@ -117,3 +119,89 @@
 
 - **Q-ED-1**: 다시 보여 주기 끝 배너 = 성공과 같은 "해냈어!"(§6.12 문구 그대로 — 색종이 포함)로 했다. 보호자 보기용으로 색종이를 뺄지.
 - **Q-ED-2**: "NEW" 리본 = 세션 동안만(스테이지를 나가면 사라짐). 저장(`ui_state`)에 남길지 — 남기려면 SaveData ui_state 키 하나(소유 = PR/T).
+
+## 8. 단계 1b — AX·AR 위젯 잇기(2026-12-13)
+
+> 지시: Queen → P6-ED(1b). 읽은 것: `PHASE6_STEP1_BRIEF.md` 5절(5.1 "ED(이어서)") · `PHASE6_NOTES_AX.md` 6절 CR-AX-2·3·4 · Q-AX-1 ·
+> `PHASE6_NOTES_AR.md` N-AR08 · 6절(새 블록 카드) · UI_UX_SPEC §7.1 고대비 표(블록 행) · §7.2 무늬 열 · §8. 기준 = main `7c5b5aa`(`git merge --ff-only main`).
+> Queen 결정: Q-ED-1 다시 보여 주기 배너 = 색종이 없음 · Q-ED-2 "NEW" 리본 = 세션 동안만(저장 안 함) · Q-AX-1 목표 칩 = 무늬 없음.
+
+### 8.1 진행
+
+| 차례 | 일 | 상태 | 비고 |
+|---|---|---|---|
+| 0 | main 따라잡기 | 끝 | `--ff-only` → `7c5b5aa` · 새 class_name 가져오기(`--import`) |
+| 1 | CR-AX-2 🔊 끼우기(미션 · 힌트 · 실패) | 끝 | N-ED-10 · 시험 1b-① · IT-LO-09 "P6 변형" 사라짐 확인 |
+| 2 | CR-AX-3 색 무늬 띠 | 끝 | N-ED-11 · 시험 1b-② |
+| 3 | CR-AX-4 고대비(편집기 13파일 · HUD 5파일) | 끝 | N-ED-12 · 시험 1b-③ |
+| 4 | AR NewBlockArt + 리본 로캘 키 | 끝 | N-ED-13 · 시험 1b-④ |
+| 5 | Q-ED-1 색종이 없음 · Q-ED-2 세션만 | 끝 | N-ED-14 · 1a 시험 ⑧에 단언 추가 · Q-ED-2 = 1a 그대로 |
+| 6 | 끝 CI | 아래 8.3 | |
+
+### 8.2 결정(N-ED — 1b)
+
+- **N-ED-10 🔊 단추(CR-AX-2)**: `SpeakSlot.mount(SpeakButton.create(services, 원천 라벨))`. 미션 패널 = setup에서(원천 = MissionTitle · Briefing) ·
+  힌트 카드 = 힌트 문장 · 실패 패널 = 응원 · 실패 문장 · 도움말 — 둘은 `bind_speech`를 BoardOverlay `bind_services` ← BoardFrame `bind_services`(퍼즐 화면 setup)가
+  부른다. 읽는 글 = 단추 몫(SP-2 — 원천의 화면 글, 줄바꿈 이음) · 자리 = 단추가 보일 때만 보임. **키보드**: 힌트·실패 단추는 그 패널 Tab 순서 맨 앞(퍼즐 화면
+  Tab 사슬 — 보이는 것만) · 미션 패널은 엔진 기본 Tab. 실제 게임에서는 `AppServices.speech` 조립(CR-AX-1 — I0)과 설정 read_aloud 켬 전까지 단추가 숨는다(오류 아님).
+  AX 시험 IT-LO-09의 "P6 변형" 줄은 이제 찍히지 않는다(패널의 진짜 단추를 잰다 — 끼우기를 끄면 다시 찍힘을 확인, 8.3).
+- **N-ED-11 색 무늬 띠(CR-AX-3)**: 설정 `accessibility.color_patterns` 켬 → **문장 블록 머리**(발판 · 모자)와 **팔레트 타일 전부** 왼쪽에
+  `ColorPatterns.draw_band(띠, BlockStyles 색 이름, 고대비)`. 띠 = x 4 · 너비 14(BAND_WIDTH) · 위 6(모자 16 — 둥근 모서리 비킴) · 아래 6 px 옆면 위까지.
+  머리 왼쪽 여백 22가 이미 띠를 담고, 팔레트 타일은 켰을 때만 왼쪽 여백 +18(타일 폭은 그대로 — 이름은 맞춤 라벨). **식 블록(알약 · 육각)은 띠 없음**(5절 아래
+  다른 것 · Q-ED-3). 목표 칩 = 무늬 없음(Q-AX-1 — PatternBand를 붙이지 않음). 설정을 바꾸면 BlockEditor가 다시 만든다. 새 블록 카드의 블록 그림도 같은 설정을 따른다.
+- **N-ED-12 고대비(CR-AX-4)**: 직접 그리는 색을 `UiTokens` 상수 대신 테마 색 묶음에서 읽는다 — 도우미 `BlockView.pal(컨트롤, 이름)`
+  (= `get_theme_color(이름, UiTokens.PALETTE_TYPE)`, 묶음이 없으면 보통 값) · `BlockView.is_high_contrast`. 블록(§7.1 블록 행): **바탕 = 카테고리 색 그대로** ·
+  **둘레 3 px 검정**(모양마다 — 육각 꺾은선 · 알약 · 모자 · 동그라미) · **블록 윗면 위 글 = 흰 이름판 위 검정**(반복·논리의 흰 글자 포함 — 판은 StyleBox
+  넓힘 여백으로만 그려 크기·배치가 그대로). 칩 · 도구 단추 · 휴지통 · 시작/끝 발판도 3 px 검정 둘레(§7.1 "모든 컨트롤") · 포커스 링 4 px · 실패 주황 선 =
+  `oops_line`(#B34700) · 레일 = 점 격자 회색(투명도 없음) · 프로그램 영역 = 흰 바탕 · 회색 점 · 3 px 테두리. 글 라벨은 `BlockView.InkLabel`(색 이름을 쥐고
+  테마가 바뀌면 다시 건다) · 흰 조각은 `Part.use_tokens`. 바꾼 파일: 편집기 block_view · palette_view · program_area_view · block_editor · block_counter ·
+  ghost_strip · control_bar · insert_cursor · name_picker · param_popover(+ new_block_card · board_frame 잇기) · HUD board_overlay · overlay_marks ·
+  hint_card · mission_panel(얼굴 그림). 그대로 둔 것: 색종이 색(꾸밈) · 잠금 베일(흰 30 % ColorRect) · 3D 보드(§7.1 "2D UI만").
+- **N-ED-13 새 블록 그림(AR NewBlockArt)**: `NewBlockCard.demo_for` 기본 = `NewBlockArt`(setup(block_id, 블록 색 이름) · 움직임 줄이기면
+  `set_reduce_motion(true)`) — 1a의 제공자 파일 규약(`presentation/characters/new_block_demo.gd`)은 지웠다(AR이 `presentation/procedural/`에 위젯으로 둠).
+  리본 글 = `tr("core.editor.new_block.ribbon")`(ko "새것" · en "NEW" — 팔레트 "NEW" 리본과 같은 키, 1a에 이미 ko·en) · 언어가 바뀌면 다시 넣음. 블록이
+  둘 이상이면 그림 0.6배(192×120 — 한 줄에 둘, 몸통 넘김 줄임). 시험 갈고리 `demo_provider`(Callable)는 남김.
+- **N-ED-14 Q-ED-1 · Q-ED-2**: BoardOverlay `show_banner(키, confetti = true)` — 다시 보여 주기 끝은 false(배너 "해냈어!"만). 1a 시험 ⑧ = 진짜 성공은
+  색종이 있음 · 다시 보여 주기 끝은 없음. Q-ED-2 = 1a 그대로(리본 = PaletteView 메모리 `fresh_ids` — 저장 안 함, 스테이지를 나가면 사라짐).
+
+### 8.3 돌린 것(결과)
+
+- 정적 검사 `check_scripts.gd` → `CHECK files=685 errors=0`(새 시험 포함 뒤 다시 — 8.3 끝 CI 줄).
+- 새 시험 `tests/integration/ui/test_p6_ed_1b.gd` 4개 — 실제 셸 · W1/W4 모듈 · 실제 입력(Tab · Enter · 누름):
+  ① 🔊 세 패널(키보드로 가서 Enter = 그 패널의 번역 문장 읽음 · 퍼즐 Tab 사슬 · read_aloud 끔 = 숨김·사슬에서 빠짐 · 🔊가 보여도 실패 패널 배치 문제 0) ·
+  ② 무늬 띠(W4 s12 기준 해답 — 이동·반복·판단·함수·변수 머리 + 팔레트 타일 전부: 그린 띠 사각형 = 14 px · 무늬 = 그 색 이름 · 내용과 안 겹침 · 식 블록 없음 ·
+  목표 칩 PatternBand 0 · 끔 = 없음) · ③ 고대비(그린 바탕 = 카테고리 색 · 그린 둘레 = #000 · 이름판 흰 바탕 + 검정 글 대비 ≥ 7 · 타일 이름·칩 글 검정 ·
+  격자 점 #595959 · 도구 단추 흰 바탕 + 검정 둘레 · 오버레이 색 묶음 고대비 · 머리 크기 그대로 · 끔 = 원래) · ④ AR 그림(동작 turn · 칩 색 motion · 리본 "새것" →
+  en "NEW" · 0.6배 · 카드 안 · 움직임 = 장면 흐름 · 줄이기 = STILL_PHASE 멈춤). **4/4 통과**. 1a 시험(`test_p6_ed_presentation.gd`) 4/4 — 바뀐 것: 🔊 자리 =
+  SpeakButton이 끼워져 숨음 · 그림 없음 = 제공자 null · 다시 보여 주기 색종이 단언.
+- **고침을 끄면 시험이 깨지는가(돌연변이)**: 고대비 둘레·이름판 끄기 · 띠 사각형 0 · 미션 끼우기 끄기 · 다시 보여 주기 색종이 켜기 · 리본 글 비우기(두 곳) →
+  1b 시험 4개 · 1a 🔊 · 다시 보여 주기 시험 모두 실패, IT-LO-09는 통과하되 "P6 변형" 줄이 다시 찍힘. 되돌린 뒤 모두 통과.
+- AX `test_read_aloud.gd` 3/3 통과(바꾸지 않음) · AX `test_accessibility_p6.gd` 2/2 · 1a `test_p6_ed_editor.gd` 7/7.
+
+### 8.4 흉내(mock) · 대역(1b)
+
+- 새 시험의 대역은 셸 기본(TestServices — InMemory 저장 · FakeClock)과 **FakeSpeechPort**(AX 시험 대역 — 운영체제 음성 대신, 소리 0)뿐. 셸이 아직
+  `AppServices.speech`를 조립하지 않아(CR-AX-1 — I0) 시험이 포트를 직접 넣는다. 🔊 단추 · 색 무늬 · 고대비 테마 · NewBlockArt · 편집기 · 모듈은 실물.
+- 1a 시험의 그림 제공자 대역(`demo_provider` — ColorRect)은 그 시험에 남김(날아가기 · 리본 · 줄이기 값 전달을 보는 시험). 실제 AR 그림은 1b 시험 ④가 본다.
+- 스텁 없음. 단 실제 게임에서 🔊는 I0가 음성 포트를 조립하기 전까지 늘 숨는다(설계대로 — SP-1).
+
+### 8.5 정본과 다른 것(1b)
+
+- **식 블록(알약 · 육각)에 무늬 띠 없음**(§7.2 무늬 열은 카테고리마다 — 수 · 논리 · 감지 포함). 띠 자리(왼쪽 14 px)가 알약의 둥근 끝·육각의 뾰족한 끝 밖으로
+  나가고, 식 블록은 모양이 이미 묶음을 가른다. 같은 블록의 **팔레트 타일에는 띠가 있다**. → Q-ED-3.
+- 리본 글 키 = 1a의 `core.editor.new_block.ribbon`(ko "새것" · en "NEW") 하나를 팔레트 리본과 AR 그림 리본이 함께 씀(AR 메모 제안 "새 블록!"과 문구 다름).
+- 새 블록 그림 = AR 위젯을 카드가 직접 만든다(1a 제공자 파일 규약 `make_demo`는 지움 — AR이 그 파일을 만들지 않음, N-AR08).
+
+### 8.6 변경 요청(다른 소유 — 1b)
+
+- **CR-ED-7 (P6-AR — `presentation/procedural/new_block_art.gd`)**: ① 리본 글을 16 px로 그린다(테마 최소 22 · UX-R09 — 그림 글이라 테마 시험이 잡지 않음) ·
+  너비 80 고정이라 긴 번역(의사 로케일 xx · 글자 크게)이 띠 밖으로 나갈 수 있다 → 22 이상 + 띠 길이에 맞춤(또는 줄임) 제안. ② 그림 색(INK · RIBBON · 땅)이
+  상수라 고대비를 따르지 않는다(CR-AX-4 AR 몫) — `get_theme_color(이름, UiTokens.PALETTE_TYPE)`로. 카드 쪽(ED)은 바꿀 것 없음.
+- **CR-ED-8 (P6-AX — `tests/integration/ui/test_read_aloud.gd`)**: 미션 패널이 이제 진짜 SpeakButton을 가지므로 `_ensure_button`의 "P6 변형" 가지(시험이 단추를
+  붙이는 길)와 머리 주석 "P6 변형(단계 1a)" 단락은 쓰이지 않는다(1b 실행에서 그 줄이 찍히지 않음 — 지워도 됨). 시험은 바꾸지 않아도 통과한다.
+- **(참고 — 이미 I0 몫)** CR-AX-1: 셸 `composition_root.gd`가 `AppServices.speech`를 조립해야 실제 게임에서 🔊가 보인다.
+
+### 8.7 Queen 결정 요청(1b)
+
+- **Q-ED-3**: 식 블록(값 · 계산 · 감지 · 비교 · 논리 — 알약 · 육각)에도 무늬를 그릴지. 지금 = 프로그램 영역의 식 블록 없음 · 팔레트 타일 있음(N-ED-11). 그리려면
+  제안: 식 블록 머리 왼쪽 여백을 무늬 켬일 때만 +16 하고 띠 대신 작은 무늬 칸 하나(14×14)를 그 자리에.
