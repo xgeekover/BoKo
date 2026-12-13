@@ -12,6 +12,9 @@ extends SceneTree
 ##   ④ reachable — 그 면이 **보코 시작 자리에서 걸어서 닿는 면**: 0.5 m 칸 격자의 서는 면(칸마다 위에서 아래로 여러 층)을 마디로,
 ##      걷기(높이 차 ≤ STEP_HEIGHT, 가운데 캡슐 비었음) · 내려서기(낭떠러지 ≤ DROP_MAX) · 점프(오름 ≤ JUMP_UP · 수평 ≤ JUMP_H —
 ##      머리 위와 궤적 가운데 캡슐 비었음)를 가지로 한 넓이 우선 탐색. 낙하 한계(FallLimit) 아래 면은 뺀다.
+##   ⑤ under — 마커 **바로 밑**(수평 UNDER_H m 안)의 걸어서 닿는 면에 서면 마커 − 발 높이가 PICK_V_MIN보다 작은 곳이 없음
+##      (비탈·턱에 걸친 방울: 아이가 방울 밑으로 걸어가면 발이 높이 창 위로 올라 안 주워진다 — P6-I0 CQ-3. 줍기 규칙 = Core
+##      허브 방울: 수평 ≤ 0.8 m · 마커 − 발 ∈ [0.3, 1.8] m). 마커보다 UNDER_ABOVE m 넘게 높은 면(다른 층 지붕 등)은 보지 않는다.
 ##   막힘 감시와 같은 몸(캡슐 반지름·키·STEP_HEIGHT) · 같은 충돌 층을 쓴다. 수치는 보수적으로(점프 1.1 m → 오름 0.9 m 등).
 ## 상태: `--state=initial`(빈 개발 저장 — 처음 들어간 허브: `visible_when`이 있는 방울은 "숨김"으로 건너뜀) ·
 ##   `--state=final`(map.order 모든 월드를 ★3으로 끝낸 개발 저장 — 허브 변화가 다 된 허브: 모든 방울을 본다).
@@ -33,6 +36,8 @@ const BELL_R: float = 0.25
 const PICK_H: float = 0.8           # m — 방울 마커에서 서는 면까지 수평
 const PICK_V_MIN: float = 0.3       # m — 마커가 서는 면보다 이만큼 위
 const PICK_V_MAX: float = 1.8       # m — 보코 키 1.2 + 팔 여유(점프 없이 선 채로)
+const UNDER_H: float = 0.5          # m — "바로 밑"(이 안에서 선 자리는 모두 높이 창 아래쪽을 지켜야 한다)
+const UNDER_ABOVE: float = 1.0      # m — 마커보다 이만큼 넘게 높은 면은 바로 밑으로 보지 않는다
 const JUMP_UP: float = 0.9          # m — 점프 1.1 m보다 낮게
 const JUMP_H: float = 1.5           # m — 점프로 건너는 수평(걷기 3 m/s × 체공) 보수
 const DROP_MAX: float = 3.5         # m — 내려서기(낙하 복귀 한계보다 높은 면만 마디)
@@ -309,6 +314,7 @@ func _check_bell(b: Dictionary, state: String) -> Dictionary:
 	# 마커 아래 서는 면(수평 PICK_H 안 · 높이 창) 중 닿는 것
 	var best: int = -1
 	var best_any: int = -1
+	var under_low: float = INF
 	var c: Vector2i = _cell_of(p)
 	var rc: int = int(ceil(PICK_H / CELL))
 	for dz: int in range(-rc, rc + 1):
@@ -319,7 +325,10 @@ func _check_bell(b: Dictionary, state: String) -> Dictionary:
 			for i: int in (ids as PackedInt32Array):
 				var s: Vector3 = _nodes[i]
 				var dv: float = p.y - s.y
-				if Vector2(s.x - p.x, s.z - p.z).length() > PICK_H or dv < PICK_V_MIN or dv > PICK_V_MAX:
+				var dh: float = Vector2(s.x - p.x, s.z - p.z).length()
+				if _reached[i] == 1 and dh <= UNDER_H and dv < PICK_V_MIN and dv > -UNDER_ABOVE:
+					under_low = minf(under_low, dv)
+				if dh > PICK_H or dv < PICK_V_MIN or dv > PICK_V_MAX:
 					continue
 				if best_any < 0 or absf(dv - 1.2) < absf(p.y - _nodes[best_any].y - 1.2):
 					best_any = i
@@ -334,6 +343,9 @@ func _check_bell(b: Dictionary, state: String) -> Dictionary:
 		row["stand"] = _vec(_nodes[best])
 		row["height_above_stand"] = snappedf(p.y - _nodes[best].y, 0.01)
 		row["reachable"] = true
+	if under_low < INF:
+		problems.append("under_too_low")
+		row["under_min_rise"] = snappedf(under_low, 0.01)
 	if state == "initial" and b.get("visible_when") != null:
 		# 아직 숨은 방울: 판정하지 않고 "지금 걸어서 닿는가"만 참고로 적는다(안개·끊긴 다리가 막고 있으면 false)
 		row["hidden"] = true
