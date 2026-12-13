@@ -16,7 +16,7 @@
 | 4. `kill_harness.sh` "플레이 중" 모드 | 완료 | 5절 — `mid` checks 40 failed 0 · `ending` 그대로 PASS 12 |
 | 5. `run_windowed_gate.sh` 모니터 사전 검사 · W1 한도 문구 | 완료 | 6절 — 분기 7개 + 이 기계 실제 READY |
 | 6. C-3 "없음 단언" 표 | 완료 | 7절 |
-| 7. 마지막 CI | 대기 | 9절 |
+| 7. 마지막 CI | 완료 | 10절 — `nngr` 예상한 FAIL 3(R1·R3·PR1) · required failed 0 · testcase 1,670 실패 0 |
 
 ## 2. 저장 견본 (`tests/fixtures/saves/v1/`)
 
@@ -145,4 +145,8 @@ Mock(대역): `InMemorySaveStorage` · `FakeClock` · `MemoryLogSink`(견본 확
 
 ## 10. 마지막 CI
 
-(아래 채움)
+- 깨끗한 커밋 트리 `e78b41a`에서 `tools/ci/run_ci.sh --phase 6` 한 번 → run `20261213T013755Z-e78b41a-nngr`, 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3`(R1 · R3 · PR1 — 모두 브리프 §2가 예상한 것). C6 2,344 s.
+- ① `required_tests.json`: `REQUIRED_TESTS RESULT: FAIL phase=6 required=663 missing=9 failed=0` — missing = 다른 작업자 새 ID(ES-T15 · IT-LO-09 · IT-SL-13 · IT-SL-14 · RW-T19 · RW-T20) + 단계 3 ID(IT-SL-07 · IT-SL-08 · SCN-06) · not_executed 9 = 창 모드 ID(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09) · **failed 0**. PR1 `not_run`.
+- ② 그 밖 판정 모두 pass: V1~V12 · CU1(merges=4) · PI · L1 · T1(brand·i18n·scene_perf·asset) · M1~M7(M3 경고 1 = 기존 `space_adventure` s01 `STAGE_PALETTE_INCONSISTENT` — 내 것 아님) · S1(44/44) · R2 · R4 `planned_total=664` · R5 · G1(`dirty=False`).
+- ③ testcase **1,670**(= 기존 1,665 + 내 5) · `0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans`. 새 견본 2개도 SD-T11(`test_all_fixture_versions_migrate`)이 자동으로 주워 통과.
+- 이 절은 CI 뒤에 적어 커밋했다(문서만 — 시험 대상 코드·견본은 CI 커밋 `e78b41a` 그대로).
