@@ -10,21 +10,40 @@
 #            대조 C = 새 HOME에서 같은 실행을 끝까지(--dev-solve=quit — 결과 연출 뒤 T16) → A(죽은 뒤)와 C의 진행(지갑·XP·그 스테이지 기록·미션·
 #            꾸미기·업적)이 같다 = 보상 중복 0·누락 0(원자적 저장 ADR-0007 · QD-12 확정·저장이 연출보다 먼저).
 #   (P6 IT-SL-08 "플레이 중 강제 종료"는 같은 틀에 모드를 더한다 — 이 파일 공유.)
+#   hub · draft · run · mid : (IT-SL-08 입력, P6-T 단계 1a — PHASE6_SURVEY_TESTS Q-PA-9 "허브 · 퍼즐 초안 · 실행 중") "플레이 중" 강제 종료.
+#            시작 저장(--seed, 기본 tests/fixtures/saves/v1/p6_optional_fields.json — W1 s01~s10 ★3 · s11 초안 · P6 새 선택 키 셋)을
+#            개발 저장 user://dev/saves/slot_1.json에 두고 A를 띄워 **로그 줄로 정한 지점**에서 SIGKILL:
+#              hub   = --start=hub → 허브의 디바운스 저장(`save` INFO "saved" reason debounce — 들어온 뒤 30 s) 0.5 s 뒤, 허브에 있는 채로
+#              draft = --start=stage:adventure_island.s11(시작 저장의 초안이 열림) → 퍼즐 화면 디바운스 저장(초안 + last_location.stage_id) 0.5 s 뒤
+#              run   = 같은 퍼즐 + --dev-solve → 실행 단추(`boot` INFO "dev solve") 1 s 뒤 = 실행 중(s11 실행 ≈ 6 s, 성공 저장 전)
+#              mid   = hub → draft → run 차례로(IT-SL-08 시험 함수 하나 = 세 갈래)
+#            판정(이름 앞에 `<지점>.`): A가 그 지점에서 죽음 · 남은 파일 = 온전한 boko.save · **마지막 확정 상태가 그 지점의 것**(hub = 이번 실행이 쓴
+#            허브 last_location · draft = 이번 실행이 쓴 s11 last_location + 초안 · run = 실행 시작 뒤 쓰기 0 → 파일 = 시작 저장 그대로, s11 미완료) ·
+#            시작 저장의 P6 키 보존 → (오래된 잠금 STALE_WAIT 초 뒤) B = 같은 HOME으로 다시 실행(--save-probe — 불러온 상태를 그대로 한 번 쓴다) →
+#            loaded · 손상 보관 0 · tmp 0 · ERROR 0 · 스테이지·미션·월드·초안·last_location·바람방울 수가 A가 남긴 파일과 같음 →
+#            대조 C = A가 남긴 파일을 새 HOME에 두고 B와 같은 실행(= 깨끗이 닫힌 같은 바이트에서 다시 연 것) → B 뒤 문서 = C 뒤 문서
+#            (updated_at · 업적 해금 시각 · play_time_sec 제외 — play_time_sec은 줄지 않음만 본다).
+#            run은 대조 F = 새 HOME · 같은 시작 저장 · --dev-solve=quit → s11 성공이 저장됨(= A가 죽인 것은 끝까지 가면 성공을 쓰는 실제 실행).
+#            한계: 초안 내용은 시작 저장이 준 것 — 이번 실행 안에서 편집만 하고 실행하지 않는 개발 인수가 없다(노트 PHASE6_NOTES_T 5절 변경 요청).
 # 사용: kill_harness.sh ending --home <빈 폴더> --out <로그 폴더> [--stale-wait <초, 기본 20>]
+#       kill_harness.sh hub|draft|run|mid --home <빈 폴더> --out <로그 폴더> [--stale-wait <초>] [--seed <저장 JSON>]
 # 출력: 줄마다 `KILL_HARNESS CHECK <이름> PASS|FAIL <근거>` · 마지막 `KILL_HARNESS RESULT: PASS|FAIL mode=<m> checks=<n> failed=<f>`
 # macOS·Linux(bash·python3). Windows는 P8.
 set -u
 MODE="${1:-}"; shift || true
-HOME_DIR=""; OUT=""; STALE_WAIT=20
+HOME_DIR=""; OUT=""; STALE_WAIT=20; SEED=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --home) HOME_DIR="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     --stale-wait) STALE_WAIT="$2"; shift 2 ;;
+    --seed) SEED="$2"; shift 2 ;;
     *) echo "KILL_HARNESS RESULT: FAIL mode=$MODE reason=usage arg=$1"; exit 2 ;;
   esac
 done
-if [ -z "$HOME_DIR" ] || [ -z "$OUT" ] || [ "$MODE" != "ending" ]; then
+MODE_OK=0
+case "$MODE" in ending|hub|draft|run|mid) MODE_OK=1 ;; esac
+if [ -z "$HOME_DIR" ] || [ -z "$OUT" ] || [ "$MODE_OK" != "1" ]; then
   echo "KILL_HARNESS RESULT: FAIL mode=$MODE reason=usage"; exit 2
 fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -100,6 +119,183 @@ out = {"coins": doc.get("wallet", {}).get("coins"), "xp_total": doc.get("xp_tota
 json.dump(out, open(sys.argv[3], "w"), sort_keys=True, indent=1)
 PY
 }
+
+# ================================================================ "플레이 중" 모드 hub · draft · run · mid(머리 주석) — ending은 아래 그대로
+PLAY_STAGE="adventure_island.s11"
+DEBOUNCE_MARK='\[BoKo INFO\] save: saved .*"reason":"debounce"'
+RUN_MARK='\[BoKo INFO\] boot: dev solve \{'
+RELAUNCH=(--only-module=adventure_island --dev-save --save-probe --auto-quit=2)
+pq() {   # pq <명령> <인수…> — 저장 파일 질의(python3 표준 라이브러리만). 종료 0 = 참, 1 = 거짓
+  python3 -I - "$@" <<'PY'
+import json, os, sys
+cmd, a = sys.argv[1], sys.argv[2:]
+def load(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+if cmd == "info":                      # info <dev 폴더> — 파일 상태 한 줄
+    saves = os.path.join(a[0], "saves")
+    names = os.listdir(saves) if os.path.isdir(saves) else []
+    out = {"exists": "slot_1.json" in names, "json": False, "format": "", "tmp": "slot_1.json.tmp" in names,
+           "corrupt": len([n for n in names if "corrupt" in n])}
+    if out["exists"]:
+        try:
+            out["format"] = load(os.path.join(saves, "slot_1.json")).get("format", "")
+            out["json"] = True
+        except Exception as e:
+            out["error"] = str(e)
+    print(json.dumps(out, sort_keys=True))
+    sys.exit(0 if out["json"] and out["format"] == "boko.save" else 1)
+elif cmd == "proj":                    # proj <파일> <kept|full> <출력> — 비교용 투영
+    doc = load(a[0])
+    st = doc.get("stats", {})
+    if a[1] == "kept":                 # 다시 실행(메인 메뉴까지 + 저장 한 번)이 바꾸지 않는 칸
+        p = doc.get("progress", {})
+        doc = {"stages": p.get("stages"), "missions": p.get("missions"), "worlds": p.get("worlds"),
+               "last_location": p.get("last_location"), "drafts": doc.get("drafts"),
+               "hub_collectibles_total": st.get("hub_collectibles_total")}
+    else:                              # 문서 전부 — 쓸 때마다·실행 시간마다 바뀌는 칸만 뺀다
+        doc.pop("updated_at", None)
+        st.pop("play_time_sec", None)
+        doc["achievements"] = sorted(doc.get("achievements", {}).keys())
+    with open(a[2], "w", encoding="utf-8") as f:
+        json.dump(doc, f, sort_keys=True, indent=1)
+elif cmd == "point":                   # point <지점> <A가 남긴 파일> <시작 저장> <스테이지> — 마지막 확정 상태가 그 지점의 것인가
+    mode, snap, seed, sid = a[0], load(a[1]), load(a[2]), a[3]
+    loc = snap.get("progress", {}).get("last_location") or {}
+    done = snap.get("progress", {}).get("stages", {}).get(sid, {}).get("completed", False)
+    draft = (snap.get("drafts", {}).get(sid) or {}).get("program")
+    seed_draft = (seed.get("drafts", {}).get(sid) or {}).get("program")
+    wrote = int(snap.get("updated_at", 0)) > int(seed.get("updated_at", 0))
+    if mode == "hub":
+        ok = wrote and loc.get("world_id") == "adventure_island" and not loc.get("stage_id")
+    elif mode == "draft":
+        ok = wrote and loc.get("stage_id") == sid and draft is not None and draft == seed_draft
+    else:
+        ok = snap == seed and not done
+    print(json.dumps({"written_this_session": wrote, "last_location": loc, "stage_completed": done,
+                      "draft_is_seed": draft == seed_draft, "same_as_seed": snap == seed}, sort_keys=True))
+    sys.exit(0 if ok else 1)
+elif cmd == "p6keys":                  # p6keys <파일> <시작 저장> — DATA_MODEL §12.3 새 선택 키 셋이 그대로(play_time_sec은 줄지 않음)
+    snap, seed = load(a[0]), load(a[1])
+    bad = []
+    for wid, rec in seed.get("progress", {}).get("worlds", {}).items():
+        if "hub_collectibles" in rec and snap.get("progress", {}).get("worlds", {}).get(wid, {}).get("hub_collectibles") != rec["hub_collectibles"]:
+            bad.append("worlds.%s.hub_collectibles" % wid)
+    ss, sd = snap.get("stats", {}), seed.get("stats", {})
+    if ss.get("hub_collectibles_total") != sd.get("hub_collectibles_total"):
+        bad.append("stats.hub_collectibles_total")
+    if int(ss.get("play_time_sec", -1)) < int(sd.get("play_time_sec", 0)):
+        bad.append("stats.play_time_sec")
+    print(json.dumps(bad))
+    sys.exit(1 if bad else 0)
+elif cmd == "completed":               # completed <파일> <스테이지>
+    sys.exit(0 if load(a[0]).get("progress", {}).get("stages", {}).get(a[1], {}).get("completed", False) else 1)
+sys.exit(2)
+PY
+}
+play_once() {   # play_once <hub|draft|run> — 지점 하나. 폴더 <home>/<지점>/{killed,control,finish} · 로그 <out>/<지점>/
+  local m="$1" kill_delay="0.5" mark="$DEBOUNCE_MARK"
+  local HA="$HOME_DIR/$m/killed" HC="$HOME_DIR/$m/control" HF="$HOME_DIR/$m/finish" O="$OUT/$m"
+  mkdir -p "$HA" "$HC" "$HF" "$O"
+  local DA DC DF
+  DA="$(userdir "$HA")/dev"; DC="$(userdir "$HC")/dev"; DF="$(userdir "$HF")/dev"
+  mkdir -p "$DA/saves" "$DC/saves" "$DF/saves"
+  cp "$SEED" "$DA/saves/slot_1.json"
+  local args=(--only-module=adventure_island --dev-save)
+  case "$m" in
+    hub) args+=(--start=hub) ;;
+    draft) args+=("--start=stage:$PLAY_STAGE") ;;
+    run) args+=("--start=stage:$PLAY_STAGE" --dev-solve); mark="$RUN_MARK"; kill_delay="1.0" ;;
+  esac
+  # ---- A: 시작 저장 → 지점 → SIGKILL(외부 시간 제한 = 감시 150 s)
+  BOKO_GODOT_HOME="$HA" "$G" --headless --path "$REPO" -- "${args[@]}" > "$O/a.log" 2>&1 < /dev/null &
+  local pid=$!
+  ( sleep 150; kill -9 "$pid" 2>/dev/null ) 2>/dev/null &
+  local wd=$! reached=1
+  if wait_marker "$O/a.log" "$mark" 90; then
+    reached=0
+    sleep "$kill_delay"
+  fi
+  kill -9 "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  pkill -P "$wd" 2>/dev/null; { kill "$wd"; wait "$wd"; } 2>/dev/null
+  if [ "$reached" != "0" ]; then
+    check "$m.a_reached_point" 1 "point line never appeared in a.log ($(grep -c 'BoKo' "$O/a.log") BoKo lines)"
+    return
+  fi
+  check "$m.a_reached_point" 0 "A SIGKILLed ${kill_delay}s after: $(grep -Eo "$mark" "$O/a.log" | head -1 | cut -c1-80)"
+  case "$m" in
+    hub) grep -q 'transition finished .*"kind":"hub"' "$O/a.log" && ! grep -Eq 'auto-quit|"kind":"puzzle"|stage opened' "$O/a.log" ;;
+    draft) grep -q 'transition finished .*"kind":"puzzle"' "$O/a.log" && ! grep -Eq 'auto-quit|dev solve|stage closed' "$O/a.log" ;;
+    run) grep -q 'dev solve {' "$O/a.log" && ! grep -Eq 'stage success applied|dev solve finished|stage closed' "$O/a.log" ;;
+  esac
+  check "$m.a_killed_mid_play" $? "killed while still playing ($m: no quit, no screen change$([ "$m" = run ] && echo ', no stage success yet'))"
+  local A_INFO; A_INFO="$(pq info "$DA")"
+  check "$m.a_save_intact" $? "file after the kill: $A_INFO"
+  if [ ! -f "$DA/saves/slot_1.json" ]; then
+    check "$m.a_committed_point" 1 "no save file after the kill"
+    return
+  fi
+  cp -p "$DA/saves/slot_1.json" "$O/snapshot.json"
+  local POINT PC
+  POINT="$(pq point "$m" "$O/snapshot.json" "$SEED" "$PLAY_STAGE")"; PC=$?
+  if [ "$m" = "run" ] && [ -n "$(awk '/boot: dev solve \{/{f=1;next} f && /save: saved/{print; exit}' "$O/a.log")" ]; then
+    PC=1; POINT="$POINT (a save line after the run started)"
+  fi
+  check "$m.a_committed_point" "$PC" "last committed state is the $m point: $POINT"
+  local K; K="$(pq p6keys "$O/snapshot.json" "$SEED")"
+  check "$m.p6_keys_kept" $? "P6 optional keys as in the seed (hub_collectibles · hub_collectibles_total · play_time_sec not lower) — lost: $K"
+  # ---- C: A가 남긴 바이트를 새 HOME에 → B와 같은 다시 실행 · run이면 F: 같은 시작 저장으로 끝까지
+  cp "$O/snapshot.json" "$DC/saves/slot_1.json"
+  BOKO_GODOT_HOME="$HC" "$TO" 90 "$G" --headless --path "$REPO" -- "${RELAUNCH[@]}" > "$O/c.log" 2>&1 < /dev/null &
+  local cpid=$! fpid=""
+  if [ "$m" = "run" ]; then
+    cp "$SEED" "$DF/saves/slot_1.json"
+    BOKO_GODOT_HOME="$HF" "$TO" 120 "$G" --headless --path "$REPO" -- --only-module=adventure_island --dev-save \
+      "--start=stage:$PLAY_STAGE" --dev-solve=quit > "$O/f.log" 2>&1 < /dev/null &
+    fpid=$!
+  fi
+  # ---- B: A의 잠금이 오래될 때까지 기다린 뒤 같은 HOME으로 다시 실행
+  sleep "$STALE_WAIT"
+  BOKO_GODOT_HOME="$HA" "$TO" 90 "$G" --headless --path "$REPO" -- "${RELAUNCH[@]}" > "$O/b.log" 2>&1 < /dev/null
+  local bx=$?
+  [ "$bx" = "0" ]; check "$m.b_exit" $? "B exit=$bx"
+  grep -Eq 'boot finished .*"save":"loaded"' "$O/b.log"
+  check "$m.b_loaded" $? "B loaded the save as is (status loaded — not recovered, not new): $(grep -o 'boot finished.*' "$O/b.log" | head -1)"
+  grep -Eq 'dev save probe .*"result":0,"tag":"boot"' "$O/b.log"
+  check "$m.b_rewrote_loaded_state" $? "B wrote the loaded state once (--save-probe boot result 0)"
+  local B_INFO; B_INFO="$(pq info "$DA")"
+  echo "$B_INFO" | grep -q '"corrupt": 0' && echo "$B_INFO" | grep -q '"tmp": false'
+  check "$m.no_corruption" $? "no corrupt-* copy, no leftover .tmp after relaunch: $B_INFO"
+  ! grep -q '\[BoKo ERROR\]' "$O/b.log"
+  check "$m.b_no_error" $? "B BokoLog ERROR lines: $(grep -c '\[BoKo ERROR\]' "$O/b.log")"
+  pq proj "$O/snapshot.json" kept "$O/kept_killed.json"
+  pq proj "$DA/saves/slot_1.json" kept "$O/kept_relaunched.json"
+  cmp -s "$O/kept_killed.json" "$O/kept_relaunched.json"
+  check "$m.b_kept_committed" $? "after relaunch: stages · missions · worlds · drafts · last_location · bell total == the file A left"
+  wait "$cpid"; local cx=$?
+  [ "$cx" = "0" ] && grep -Eq 'boot finished .*"save":"loaded"' "$O/c.log"
+  check "$m.c_control_relaunch" $? "control relaunch from the same bytes: exit=$cx, loaded"
+  if [ -f "$DC/saves/slot_1.json" ]; then
+    pq proj "$DA/saves/slot_1.json" full "$O/full_killed.json"
+    pq proj "$DC/saves/slot_1.json" full "$O/full_control.json"
+    cmp -s "$O/full_killed.json" "$O/full_control.json"
+    check "$m.relaunch_same_as_clean" $? "killed-then-relaunched save == clean relaunch of the same bytes (whole document but updated_at · unlock times · play_time_sec) $(diff "$O/full_killed.json" "$O/full_control.json" | head -6 | tr '\n' ' ' | cut -c1-300)"
+  else
+    check "$m.relaunch_same_as_clean" 1 "control left no save file"
+  fi
+  if [ -n "$fpid" ]; then
+    wait "$fpid"; local fx=$?
+    [ "$fx" = "0" ] && grep -q 'stage success applied' "$O/f.log" && pq completed "$DF/saves/slot_1.json" "$PLAY_STAGE"
+    check "$m.f_run_would_finish" $? "same run left alone (exit=$fx) saves $PLAY_STAGE success — A was killed inside a real run"
+  fi
+}
+if [ "$MODE" != "ending" ]; then
+  [ -n "$SEED" ] || SEED="$REPO/tests/fixtures/saves/v1/p6_optional_fields.json"
+  if [ ! -f "$SEED" ]; then echo "KILL_HARNESS RESULT: FAIL mode=$MODE reason=seed_missing"; exit 2; fi
+  if [ "$MODE" = "mid" ]; then POINTS=(hub draft run); else POINTS=("$MODE"); fi
+  for P in "${POINTS[@]}"; do play_once "$P"; done
+  finish
+fi
 
 # ---------------------------------------------------------------- A: 성공 저장 직후 SIGKILL(결과 연출 중)
 BOKO_GODOT_HOME="$HOME_A" "$G" --headless --path "$REPO" -- "${LAUNCH[@]}" --dev-solve > "$OUT/a.log" 2>&1 < /dev/null &
