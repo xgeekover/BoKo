@@ -471,6 +471,23 @@
                 "if": {
                   "properties": {
                     "type": {
+                      "const": "hub_collectibles_total"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "count"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "type": {
                       "const": "no_hint_clears_total"
                     }
                   },
@@ -654,6 +671,7 @@
                 "enum": [
                   "first_success_with_block",
                   "gems_collected_total",
+                  "hub_collectibles_total",
                   "no_hint_clears_total",
                   "par_clears_total",
                   "retry_success_total",
@@ -868,6 +886,42 @@
       "properties": {
         "camera_preset": {
           "type": "string"
+        },
+        "collectibles": {
+          "items": {
+            "properties": {
+              "coins": {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "collectible_id": {
+                "$ref": "#/$defs/ns_id"
+              },
+              "marker": {
+                "pattern": "^[A-Z][A-Za-z0-9]*(/[A-Z][A-Za-z0-9]*){0,3}$",
+                "type": "string"
+              },
+              "visible_when": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/unlock_spec"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "collectible_id",
+              "marker",
+              "coins"
+            ],
+            "type": "object"
+          },
+          "maxItems": 16,
+          "type": "array"
         },
         "intro_cutscene": {
           "$ref": "#/$defs/script_ref"

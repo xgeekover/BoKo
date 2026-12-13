@@ -391,6 +391,7 @@ func buy_cosmetic(cosmetic_id: StringName) -> Result:
 
 
 ## 입기: 가진 것만(source = default 포함). 그 slot을 이 id로 → save_now(&"cosmetic_equipped") 한 번. 이미 그 칸에 입은 것이면 ok(쓰기 없음).
+## 기본 꾸미기(source = default — 저장 소유 목록 밖)를 입기 = 그 칸을 null로(보이는 모습 = 기본 — DATA_MODEL §12 `equipped`는 `cosmetics_owned` 안)
 ## ok → value = null. 실패 code: &"save_unavailable" | &"save_read_only" | &"cosmetic_unknown" | &"not_owned" | &"save_write_failed"(되돌림)
 func equip_cosmetic(cosmetic_id: StringName) -> Result:
 	var guard: Result = _writable("equip_cosmetic")
@@ -403,10 +404,13 @@ func equip_cosmetic(cosmetic_id: StringName) -> Result:
 	if not _owns(ProgressView.new(data), c):
 		return Result.failure_code(&"not_owned", "cosmetic \"%s\" is not owned" % cosmetic_id, "", {"cosmetic_id": String(cosmetic_id)})
 	var slot: String = String(c.slot)
-	if data.equipped.get(slot, null) == String(cosmetic_id):
+	var value: Variant = String(cosmetic_id)
+	if c.source == &"default" and not data.cosmetics_owned.has(String(cosmetic_id)):
+		value = null
+	if data.equipped.get(slot, null) == value:
 		return Result.success(null)
 	var undo: Dictionary = _undo_point(data)
-	data.equipped[slot] = String(cosmetic_id)
+	data.equipped[slot] = value
 	var err: Error = _save.save_now(&"cosmetic_equipped")
 	if err != OK:
 		_roll_back(data, undo)

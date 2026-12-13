@@ -25,3 +25,20 @@ func test_missing_resource_table() -> void:
 	assert_array(failures).override_failure_message("\n".join(failures)).is_empty()
 	assert_int(int(r["cases"])).is_equal(11)
 	assert_int(int(r["matched"]) + (r["pending"] as PackedStringArray).size()).is_equal(int(r["cases"]))
+	# (P6-PR — MODULE_SYSTEM v0.7.18 §12.3 MT-048 덧붙임, 새 ID 아님) 바람방울 마커 노드 꼴(FULL 씬 검사 — 표 밖 사례를 이 함수에서 직접):
+	# 마커 노드가 `Node`(Node3D 계열 아님) = REF_MARKER_WRONG_TYPE · 다른 부모 아래 같은 잎 이름 `SpotsA/B1`·`SpotsB/B1` = 문제 0
+	var bells: Array = [{"collectible_id": "sky_garden_min.bell_01", "marker": "SpotsA/B1", "coins": 5},
+			{"collectible_id": "sky_garden_min.bell_02", "marker": "SpotsB/B1", "coins": 5}]
+	var bell_patch: Array = [{"op": "add", "file": "world.json", "path": "/hub/collectibles", "value": bells}]
+	var nodes: Array = Table.BASE_HUB_NODES.duplicate(true)
+	nodes.append_array([["SpotsA", "Node3D"], ["SpotsA/B1", "Marker3D"], ["SpotsB", "Node3D"], ["SpotsB/B1", "Node"]])
+	var wrong: Dictionary = Table.run_case({"case_id": "MT-048", "options": {"profile": "full", "solve": false, "inspect_scenes": true}, "patch": bell_patch,
+			"probe_scenes": {"scenes/hub.tscn": {"nodes": nodes}}, "expect": {"status": "quarantined", "errors": 1, "issues": [
+				{"code": "REF_MARKER_WRONG_TYPE", "file": "world.json", "json_path": "$.hub.collectibles[1].marker"}]}})
+	assert_str(str(wrong["error"])).is_empty()
+	assert_array(Array(wrong["problems"])).override_failure_message(str(wrong["actual"])).is_empty()
+	nodes[nodes.size() - 1] = ["SpotsB/B1", "Marker3D"]
+	var same_leaf: Dictionary = Table.run_case({"case_id": "MT-048", "options": {"profile": "full", "solve": false, "inspect_scenes": true}, "patch": bell_patch,
+			"probe_scenes": {"scenes/hub.tscn": {"nodes": nodes}}, "expect": {"status": "loaded", "errors": 0, "warnings": 0}})
+	assert_str(str(same_leaf["error"])).is_empty()
+	assert_array(Array(same_leaf["problems"])).override_failure_message(str(same_leaf["actual"])).is_empty()
