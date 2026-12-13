@@ -27,6 +27,30 @@
       "mode": "modify",
       "module": "mystery_forest,robo_factory,space_adventure",
       "reason": "P5 단계 6 G-1′ 모듈 수정(P5-C5) — W4 개념 필수성(RA-01 · 넓힌 탐색: W4 s02·s03·s04·s06·s08·s09·s10·s11 · W3 s08) · 모듈 문구(RB-09) · minimum_core_version W2 0.2.1 · W4 0.2.2(RA-02) (D-103·D-104)"
+    },
+    {
+      "merge": "8a8e03a1df38c3b602cc01aa8d3ee0657b8014d4",
+      "mode": "modify",
+      "module": "adventure_island",
+      "reason": "P6 단계 2 G-1′ W1 — 바람방울 8 · theme.music · minimum_core_version 0.3.0 · module_version 1.1.0, Core 0.3.0(core-v0.3.0) 위 데이터만 (D-117)"
+    },
+    {
+      "merge": "9d2c0f98753fed8095f2a8ee6ff8489d00a7a3cc",
+      "mode": "modify",
+      "module": "robo_factory",
+      "reason": "P6 단계 2 G-1′ W2 — 바람방울 8 · 닿지 않던 마커 넷 · Bell05(CQ-4) · theme.music · 0.3.0 · 1.1.0, 데이터만 (D-117)"
+    },
+    {
+      "merge": "9bbc9c9a51788aba2a386a925f470ad37596d04b",
+      "mode": "modify",
+      "module": "mystery_forest",
+      "reason": "P6 단계 2 G-1′ W3 — 바람방울 8(안개 속 셋 visible_when) · 마커 다섯 · B8 언덕 윗면(CQ-3) · theme.music · 0.3.0 · 1.1.0, 데이터만 (D-117)"
+    },
+    {
+      "merge": "fb9f0ff2722ffcce06404bfed1791b103d85688b",
+      "mode": "modify",
+      "module": "space_adventure",
+      "reason": "P6 단계 2 G-1′ W4 — s12 다시 만들기(덫 스위치 셋 · 손·만약 한도) · 바람방울 8 · theme.music · 0.3.0 · 1.1.0, 데이터만 (D-117)"
     }
   ]
 }

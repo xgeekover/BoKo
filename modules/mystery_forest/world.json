@@ -30,7 +30,7 @@
       "fog": "#DCD3F7"
     },
     "tile_style": "forest",
-    "music": null,
+    "music": "core.music.forest",
     "ambience": null
   },
   "hub": {
@@ -419,6 +419,75 @@
         "asset": "core.mesh.island_chunk",
         "variant": "1",
         "collide": false
+      }
+    ],
+    "collectibles": [
+      {
+        "collectible_id": "mystery_forest.bell_01",
+        "marker": "WindBellSpots/B1",
+        "coins": 5
+      },
+      {
+        "collectible_id": "mystery_forest.bell_02",
+        "marker": "WindBellSpots/B2",
+        "coins": 5
+      },
+      {
+        "collectible_id": "mystery_forest.bell_03",
+        "marker": "WindBellSpots/B3",
+        "coins": 5
+      },
+      {
+        "collectible_id": "mystery_forest.bell_04",
+        "marker": "WindBellSpots/B4",
+        "coins": 5
+      },
+      {
+        "collectible_id": "mystery_forest.bell_05",
+        "marker": "WindBellSpots/B5",
+        "coins": 5,
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m01"
+            }
+          ]
+        }
+      },
+      {
+        "collectible_id": "mystery_forest.bell_06",
+        "marker": "WindBellSpots/B6",
+        "coins": 5,
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "mission_completed",
+              "mission_id": "mystery_forest.m02"
+            }
+          ]
+        }
+      },
+      {
+        "collectible_id": "mystery_forest.bell_07",
+        "marker": "WindBellSpots/B7",
+        "coins": 5,
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "mystery_forest.s09"
+            }
+          ]
+        }
+      },
+      {
+        "collectible_id": "mystery_forest.bell_08",
+        "marker": "WindBellSpots/B8",
+        "coins": 5
       }
     ]
   },
