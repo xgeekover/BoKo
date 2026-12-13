@@ -10,7 +10,7 @@
     "palette": { "sky_top": "#7FB8E6", "sky_bottom": "#FBE3C4", "tile_top": "#9FB2C4",
                  "tile_side": "#5B6C80", "accent": "#FF8C42", "fog": "#F3E6D8" },
     "tile_style": "metal",
-    "music": null,
+    "music": "core.music.factory",
     "ambience": null
   },
   "hub": { "player_spawn": "PlayerSpawn", "camera_preset": "follow_default", "stage_board_anchor": "MissionBoard",
