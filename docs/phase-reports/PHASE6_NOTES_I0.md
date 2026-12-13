@@ -97,6 +97,9 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 | CR-I0-9 | UI_UX_SPEC WF-11 §2 | 보호자 공간 = "주 행동 없음"(관문 「어른이 2초 꾹 누르기」는 주 행동 표시가 아님 — NO_PRIMARY 등록 문구) | `test_screen_hit_areas.gd` |
 | CR-I0-10 | MODULE_SYSTEM 오류 표 · §world.json `theme` | `theme.music`만 Core 키 종류 `music`(`core.music.*`)을 받고 자산 키 표에서 확인(`REF_UNKNOWN_CORE_ASSET_KEY`), 다른 종류 Core 키·모듈 밖 경로는 그대로 `WORLD_BAD_VALUE` — DATA_MODEL §1.6과 맞춤(BUG-0065) | 1절 18 |
 | CR-I0-11 | TEST_PLAN IT-SL-13 | "P6 변형" 문구 걷기 — 실제 리그(허브·퍼즐 보코 `loadout_resolver`), 시작 코인 = 견본 + 부팅 업적 보상(CR-PR-3) | `test_equipped_cosmetic.gd` |
+| CR-I0-12 | UI_UX_SPEC WF-13(배움 노트 블록 상세) | 「더 알아보기」 = help 글이 desc 글과 다를 때만(같으면 두지 않음 · 🔊도 한 번) — BUG-0068 | `learning_guide_screen.gd` |
+| CR-I0-13 | UI_UX_SPEC §5.7 지우기 행 | "블록 n개를 뺐어 · ↶ 되돌리기" 말풍선은 다음 편집이 오면 닫힘(되돌리기가 그 뺌만 가리키게) — BUG-0069 | `block_editor.gd` `_on_program_changed` |
+| CR-I0-14 | TEST_PLAN RW-T19 | 업적 목표 수(보석 · 별 셋 스테이지) 셈 = 내놓는 네 섬(끼운 예제 월드는 셈 밖 — G-3 리허설과 맞음) | `test_core_achievements.gd` |
 
 ## 7. 정본과 다르게 한 곳 · 내가 정한 것 (N-I0)
 
@@ -109,10 +112,11 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 - **N-I0-7** 9b 계약 메서드는 변이 대신 정적 검사로 판별(없애면 부르는 쪽 다섯 파일이 파싱 오류 — 시험이 아니라 컴파일이 잡음).
 - **N-I0-8** 시험 안 `GuideUi` · `MenuUiProbe`(등록 전 숨김을 재는 UIManager 대역)는 그대로 둠 — 등록 뒤에도 "등록 안 됐으면 숨김" 갈래를 재는 데 쓰임.
 - **N-I0-9** 보코 상태 넘김 끝 시험의 판별력을 콘텐츠 자리 대신 시험 틈 순회로 바꿈(2절 2차) — 시험이 제품 Content에 틈 하나를 끼워 넣는다(재는 것은 제품 EdgePad 그대로).
+- **N-I0-10** RW-T19 시험이 내놓는 네 섬 id를 목록으로 적음(`SHIPPED_WORLDS` — 시험 파일만, R-8은 core·presentation 규칙) — 끼운 월드를 걸러 내는 다른 방법(출처·신뢰 등급)은 리허설이 같은 builtin으로 꽂아 쓸 수 없음.
 
 ## 8. 명령 · 결과
 
-**정적·문서 검사**(마지막 코드 커밋에서): `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` → `CHECK files=712 errors=0` · `tools/ci/check_layers.sh` → `LAYER_CHECK RESULT: PASS violations=0 files=814` · `tools/ci/check_brand.sh` → `BRAND_CHECK RESULT: PASS hits=0` · `python3 docs/_shared/review/r1/run_all.py` → 0(checks=192 · 알려진 제외 1) · `python3 docs/_shared/review/r2/run_all.py` → 0(출력 `req_coverage.json`은 되돌림 — 커밋 안 함) · `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/i0/planned.json` → `PLANNED_TESTS RESULT: PASS total=664 r4=pass`.
+**정적·문서 검사**(마지막 코드 커밋 `8a367aa`에서): `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` → `CHECK files=712 errors=0` · `tools/ci/check_layers.sh` → `LAYER_CHECK RESULT: PASS violations=0 files=814` · `tools/ci/check_brand.sh` → `BRAND_CHECK RESULT: PASS hits=0` · `python3 docs/_shared/review/r1/run_all.py` → 0(checks=192 · 알려진 제외 1) · `python3 docs/_shared/review/r2/run_all.py` → 0(출력 `req_coverage.json`은 되돌림 — 커밋 안 함) · `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/i0/planned.json` → `PLANNED_TESTS RESULT: PASS total=664 r4=pass`.
 
 **CI**:
 
@@ -120,7 +124,10 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 |---|---|---|---|---|
 | `20261213T065412Z-1b6c749-b5pj` | 미리 합치기 1차(`--phase 6`) | `CI_VERDICT RESULT: FAIL failed_checks=13` | 실패 273 | 2절 — BUG-0065 |
 | `20261213T072708Z-0e588cd-qxc0` | 내 가지 통합(`--phase 6` — 도중 변이·편집이 섞임) | `CI_VERDICT RESULT: FAIL failed_checks=9` | 실패 8 | 실패 시험 6개 = 메뉴 탭 7 · 시작 코인 견본 + 부팅 보상 · en 「👪」 글 넘침(xx 178 px > 168) · 월드맵 맞춤 한 틀 늦음 · e2e 끝낼 때 abort(BUG-0066) — 모두 고침(제품 4 · 시험 기준 2, 1절 · N-I0-3). R2 중복 = BUG-0065 태그 둘 → 하나 |
-| (채움 C1) | | | | |
+| `20261213T090136Z-ea7e861-fmsx` | 리허설 1(`--phase 6 --rehearsal`) — PR 단계에서 멈춤(버림) | — | 시험 1843 · 실패 1 | `test_playcheck_contract.gd` — P6 대본이 쓰는 이름이 목록 `pc_contract.gd`에 없음 → 목록 · 존재 확인 더함(`cd02eb6`). 그 출력으로 C8을 손으로 돌림 → R2 · R4 · R5 PASS · R1 = 3 · R3 = 창 9 |
+| `20261213T094237Z-75a5a51-bnh1` | 리허설 2 — C6 중에 멈춤(버림) | — | — | 미리 합치기 2차가 찾은 넘김 끝 시험 판별력을 고치려고 멈춤(`ff3b4c2`) |
+| `20261213T100150Z-5ad42da-4q2l` | 리허설 3 | `CI_VERDICT RESULT: FAIL failed_checks=3` | 시험 1843 · 실패 0 | **PR1 FAIL** `PLUG_REHEARSAL_DIFF test_core_achievements :: test_achievement_awarded_once_and_notified pass -> failure` — RW-T19(P6-PR가 main에 넣은 시험)가 등록된 모든 월드를 세어 Core 카탈로그 수와 견줌 → 끼운 sky_garden이 5 · 45 · 46. 셈을 내놓는 네 섬으로(`8a367aa` — 끼운 상태에서 옛 시험 실패 3 · 새 시험 PASS 확인, N-I0-10). R1 = 3 · R3 = 창 9(알려짐) |
+| **`20261213T111807Z-8a367aa-rcai`** | **마지막 리허설**(`caffeinate -i tools/ci/run_ci.sh --phase 6 --rehearsal` · 깨끗한 커밋 `8a367aa` = 마지막 코드 커밋) | `CI_VERDICT RESULT: FAIL failed_checks=2` | 시험 **1843 · 실패 0** | 판정 V1~V12 · CU1 · **PR1 PASS**(`PLUG_REHEARSAL RESULT: PASS worlds_before=4 worlds_after=5 diffs=0`) · PI · L1 · T1 · **M1~M7 · S1 PASS**(44/44) · R2 · R4 · R5 · G1 PASS. FAIL 2 = **R1**(정본에 없는 계획 ID: IT-SL-07 · IT-SL-08 · SCN-06만) · **R3**(창 ID 9 실행 안 됨: ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09만) — 브리프 4절 기대와 같음 |
 
 **대리 점검 실행**(`tools/development/auto_playcheck/run_p4_flow.sh --plan <대본> [--headless] --out build/scratch/i0/<이름>` — 결과 줄 `AUTO_P4_01_VERDICT`):
 
@@ -131,6 +138,8 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 | `pw_tour1` | 미리 합치기 · 창 | `p6_tour` | FAIL stuck 1(s01 초안 — CD-P6-07, 대본 고침) · blank 1(CD-P6-06) |
 | `pw_tour2` | 미리 합치기 · 창 | `p6_tour` | 끝까지 · FAIL ux 1 = CD-P6-04 → BUG-0069 |
 | `ph_p6_tour` · `ph_p6_kbd` · `ph_p6_bells` | 미리 합치기 `dd24018` · headless | `p6_tour` · `p6_kbd` · `p6_bells` | PASS(ux 0 · 🔊 한 문장) · PASS · PASS(32/32 · 업적) |
+
+P5 선례대로 마지막 리허설은 마지막 코드 커밋에서 돌렸고(위 표 마지막 줄) 이 메모는 그 뒤에 메모만 바꾼 커밋으로 넣었다.
 
 **변이**(`build/scratch/i0/mutate.py` · 손 변이 — 바꿈 → 그 시험 묶음 → 실패 확인 → 되돌림, 모두 KILLED):
 
@@ -151,3 +160,4 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 
 - **Q-I0-1** 게이트 CI 뒤 BUG-0022 · 0059 · 0063 · 0065 · 0066 · 0067 · 0068 · 0069 → `검증됨`으로 올릴지(이 단계는 `수정됨`까지).
 - **Q-I0-2** 탐험 HUD 👕 · 🗺을 Tab 정지점으로 할지(N-I0-6) — 지금은 정본대로 아님. 하면 Space(점프)와 포커스된 단추 누름이 겹치지 않게 규칙이 필요.
+- **Q-I0-3** 창 몫(4절 — 화면 잠금으로 못 함): `--windowed --w2` CI · BUG-0069 뒤 창 `p6_tour` 다시 실행을 태그 전에 누가 언제 돌릴지(P6-I0 다시 부름 / Queen 직접). 창 몫 결과가 없어도 리허설 판정(브리프 4절 — 창 R3 9개만 실행 안 됨)은 맞음.
