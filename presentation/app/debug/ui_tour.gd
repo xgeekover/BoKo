@@ -12,6 +12,15 @@ extends Node
 ##   퍼즐 = 시험 씬 출발 견본 스테이지(개발 인수 `--module-root=…/p3_engine` — 등록 월드가 생기면 그 첫 스테이지), 실패 = 앞으로 한 칸만 놓고 실행.
 ##   표식: `UI_TOUR SHOT <이름> <폭>x<높이>` · `UI_TOUR W2 WAITING|MISSING <화면> <이유>` · 마지막 `UI_TOUR RESULT: PASS|FAIL shots=<n> missing=<…>
 ##   waiting=<…>`(MISSING이 있으면 FAIL — 열 수 있어야 할 화면을 못 연 것). 비교·기준 그림은 tools/development/ui_baseline.gd.
+## **(P6-D — PHASE6_STEP3_BRIEF §3 2 · P5 O-2) 데이터 구동 + P6 새 화면**: 기본 순회 끝에 P6 화면을 **실제 값**으로 연다(빈 `{}` 없음):
+##   견본 스테이지(_sample_stage — 개발 인수 `--tour-world=<월드 id>`가 있으면 그 월드, 없으면 월드 카드 차례 첫 월드: 고정 월드 없음)를 기준 해답으로 풀어
+##   **실제 보상**(GameManager RESULT → 퍼즐 화면이 여는 보상 — 그 판의 결과·지급) → 그 진행으로 보코 상태 네 탭(CharacterStatusScreen.TABS) ·
+##   배움 노트 다섯 탭(LearningGuideModel.TABS, stage_id = 견본) · 🔊(읽어 주기 켬 → 블록 탭 SpeakButton) · 보호자 공간(관문 → pass_gate 내용) ·
+##   쉬어 가기 카드(minutes = 설정 break_reminder_min, 꺼져 있으면 허용값 가운데 가장 작은 것) · 새 블록 카드(block_ids = 견본 팔레트 첫 블록) ·
+##   끝 화면(world_id = completion.finale 월드 — 없으면 카드 차례 마지막) · 열린 월드마다 허브 HUD(방울 칩 — T5 → T6).
+##   W2: 보상 = 같은 견본을 기준 해답으로 푼 **실제 보상**(전에는 open_modal(reward, {}) — 빈 상태), 견본 = _sample_stage(위와 같은 규칙).
+##   표식(headless 포함): `UI_TOUR OPENED <이름> <화면 id> <값>` · `UI_TOUR P6 SKIP <이름> <이유>` · headless는 그림 대신 `UI_TOUR SHOT_SKIPPED <이름> headless`
+##   (MISSING 아님 — 열림 확인만, 결과 줄 headless=1).
 
 const TEST_SCENE_PATH: String = "res://presentation/app/debug/test_scene.tscn"
 const SETTLE_SEC: float = 0.8
@@ -88,12 +97,14 @@ func _run() -> void:
 			await _wait_idle()
 	else:
 		_missing.append("test_scene_ko")
+	await _run_p6(game, ui)
 	_finish()
 
 
 func _finish() -> void:
-	print("UI_TOUR RESULT: %s shots=%d missing=%s waiting=%s" % ["PASS" if _missing.is_empty() else "FAIL", _shots.size(),
-			",".join(_missing) if not _missing.is_empty() else "none", ",".join(_waiting) if not _waiting.is_empty() else "none"])
+	print("UI_TOUR RESULT: %s shots=%d missing=%s waiting=%s opened=%d headless=%d" % ["PASS" if _missing.is_empty() else "FAIL", _shots.size(),
+			",".join(_missing) if not _missing.is_empty() else "none", ",".join(_waiting) if not _waiting.is_empty() else "none", _opened,
+			1 if _headless() else 0])
 	_services.game.request_quit()
 
 
@@ -117,8 +128,7 @@ func _run_w2(game: GameManager, ui: UIManager) -> void:
 		_services.settings.set_locale(loc)
 		await _settle_w2()
 		await _shot("main_menu_" + loc)
-		for id: String in ["world_map", "reward"]:
-			await _registered_screen(ui, StringName(id), loc)
+		await _registered_screen(ui, &"world_map", loc)      # (P6-D) 보상 = _puzzle_states의 실제 보상(빈 상태 열기 없음)
 		game.set_overlay(GameState.Overlay.SETTINGS, true)
 		await _settle_w2()
 		await _shot("settings_" + loc)
@@ -203,19 +213,38 @@ func _puzzle_states(game: GameManager, ui: UIManager, loc: String) -> void:
 			await _shot("puzzle_failed_" + loc)
 		else:
 			_missing.append("puzzle_failed_%s(not_failed)" % loc)
+		# (P6-D — P5 O-2) 보상 = 같은 견본을 기준 해답으로 다시 실행한 실제 결과(그 판의 별·코인·XP)
+		if await _solve_to_reward(screen, session):
+			await _settle_w2()
+			await _shot("reward_" + loc)
+		else:
+			_missing.append("reward_%s(no_reward)" % loc)
+			print("UI_TOUR W2 MISSING reward no_reward")
 	game.leave_stage(Route.Kind.MAIN_MENU)
 	await _wait_idle()
 	await _settle_w2()
 
 
-## 견본 스테이지 = 월드 카드 순서의 첫 월드에서 첫 열린 스테이지(시험 씬 open_sample과 같은 규칙)
+## 견본 스테이지 = 월드 카드 순서의 첫 월드(개발 인수 `--tour-world=<id>`가 있으면 그 월드)에서 첫 열린 스테이지(시험 씬 open_sample과 같은 규칙)
 func _sample_stage() -> StringName:
 	if _services.world_manager == null or _services.stage_manager == null:
 		return &""
+	var want: StringName = _arg_value("--tour-world=")
 	for card: WorldCard in _services.world_manager.list_world_cards():
+		if want != &"" and card.world_id != want:
+			continue
 		for sc: StageCard in _services.stage_manager.list_stage_cards(card.world_id):
 			if sc.unlocked:
 				return sc.stage_id
+	return &""
+
+
+func _arg_value(prefix: String) -> StringName:
+	if _services.platform == null:
+		return &""
+	for a: String in _services.platform.get_user_args():
+		if a.begins_with(prefix):
+			return StringName(a.substr(prefix.length()))
 	return &""
 
 
@@ -241,6 +270,9 @@ func _settle() -> void:
 
 
 func _shot(shot_name: String) -> void:
+	if _headless():
+		print("UI_TOUR SHOT_SKIPPED %s headless" % shot_name)
+		return
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	var path: String = _out.path_join(shot_name + ".png")
@@ -249,3 +281,204 @@ func _shot(shot_name: String) -> void:
 		return
 	_shots.append(shot_name)
 	print("UI_TOUR SHOT %s %dx%d" % [shot_name, img.get_width(), img.get_height()])
+
+
+
+# ================================================================================================ P6 새 화면(P6-D — 머리 주석)
+const REWARD_WAIT_SEC: float = 60.0
+
+var _opened: int = 0
+
+
+func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
+func _opened_line(what: String, id: StringName, value: String) -> void:
+	_opened += 1
+	print("UI_TOUR OPENED %s %s %s" % [what, id, value])
+
+
+## 기준 해답(expect.success · 별 3 먼저 — 개발 인수 --dev-solve와 같은 고름)을 편집 연산으로 넣고 실행 단추 → 보상 화면이 맨 위에 올 때까지
+func _solve_to_reward(screen: CodingEditorScreen, session: StageSession) -> bool:
+	if screen == null or session == null or session.stage == null:
+		return false
+	var chosen: Dictionary = {}
+	for sol: Dictionary in session.stage.reference_solutions():
+		var expect: Dictionary = sol.get("expect", {}) as Dictionary
+		if not bool(expect.get("success", false)):
+			continue
+		if chosen.is_empty() or int(expect.get("stars", 0)) == 3 and int((chosen.get("expect", {}) as Dictionary).get("stars", 0)) != 3:
+			chosen = sol
+	var parsed: Result = ProgramModel.from_dict(chosen.get("program", {}) as Dictionary)
+	if chosen.is_empty() or not parsed.ok:
+		return false
+	var ui: UIManager = _main.call(&"ui")
+	if screen.get_controller() != null and screen.get_controller().get_state() == ExecutionController.State.FAILED:
+		screen.control_bar.run_button.pressed.emit()      # 실패 뒤 첫 누름 = 되돌리기(편집 상태로)
+		await _settle()
+	var pm: ProgramModel = session.get_program()
+	for old: ProgramNode in pm.get_main():
+		pm.apply(EditOp.remove_node(old.node_id))
+	var i: int = 0
+	for n: ProgramNode in (parsed.value as ProgramModel).get_main():
+		var at := SlotAddress.new()
+		at.parent_id = ""
+		at.slot = &"main"
+		at.index = i
+		pm.apply(EditOp.insert_node(n.to_dict(), at))
+		i += 1
+	await _settle()
+	screen.control_bar.run_button.pressed.emit()
+	var waited: float = 0.0
+	while ui.top_screen_id() != &"reward" and waited < REWARD_WAIT_SEC:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return ui.top_screen_id() == &"reward"
+
+
+func _run_p6(game: GameManager, ui: UIManager) -> void:
+	var sid: StringName = _sample_stage()
+	if sid == &"":
+		_missing.append("p6(no_sample_stage)")
+		return
+	_services.settings.set_value(&"accessibility", &"read_aloud", true)
+	# ① 실제 보상(시험 씬 → 견본 스테이지 → 기준 해답 실행)
+	if game.open_test_scene(TEST_SCENE_PATH).ok and await _wait_idle() and game.enter_stage(sid).ok and await _wait_idle():
+		var screen: CodingEditorScreen = ui.get_top_screen() as CodingEditorScreen
+		if await _solve_to_reward(screen, _services.stage_manager.get_session()):
+			var shown: Dictionary = (ui.get_top_screen() as RewardScreen).get_shown() if ui.get_top_screen() is RewardScreen else {}
+			_opened_line("p6_reward", &"reward", "stars=%d coins=%d xp=%d" % [int(shown.get("stars", 0)), int(shown.get("coins", 0)),
+					int(shown.get("xp", 0))])
+			await _settle()
+			await _shot("p6_reward_ko")
+		else:
+			_missing.append("p6_reward(no_reward)")
+		game.leave_stage(Route.Kind.MAIN_MENU)
+		await _wait_idle()
+	else:
+		_missing.append("p6_reward(no_stage)")
+	await _settle()
+	# ② 보코 상태 네 탭 · ③ 배움 노트 다섯 탭 + 🔊
+	for tab: StringName in CharacterStatusScreen.TABS:
+		await _pushed(ui, &"character_status", {"tab": tab}, "p6_cs_%s_ko" % tab, str(tab))
+	for tab2: StringName in LearningGuideModel.TABS:
+		var g: Control = await _pushed(ui, &"learning_guide", {"tab": tab2, "stage_id": sid}, "p6_guide_%s_ko" % tab2, "%s stage=%s" % [tab2, sid], false)
+		if tab2 == LearningGuideModel.DEFAULT_TAB and g != null:
+			var speak: BaseButton = g.find_child("SpeakButton", true, false) as BaseButton
+			if speak != null:
+				speak.pressed.emit()
+				_opened_line("p6_speak", &"learning_guide", "SpeakButton")
+				await _settle()
+				await _shot("p6_guide_speak_ko")
+			else:
+				_missing.append("p6_speak(no_button)")
+		if g != null:
+			ui.pop()
+			await _settle()
+	# ④ 보호자 공간(관문 → 내용)
+	var pc: ParentCornerScreen = await _pushed(ui, &"parent_corner", {}, "p6_parent_gate_ko", "gate", false) as ParentCornerScreen
+	if pc != null:
+		pc.pass_gate()
+		_opened_line("p6_parent_content", &"parent_corner", "unlocked=%s" % pc.is_unlocked())
+		await _settle()
+		await _shot("p6_parent_content_ko")
+		ui.pop()
+		await _settle()
+	# ⑤ 모달: 쉬어 가기 · 새 블록 카드 · 끝 화면
+	await _modal(ui, &"break_reminder", {"minutes": _break_minutes()}, "p6_break_reminder_ko")
+	var st: StageDefinition = _services.worlds.get_stage(sid) if _services.worlds != null else null
+	var pal: Result = PaletteSpec.from_dict(st.palette) if st != null else null
+	if pal != null and pal.ok and not (pal.value as PaletteSpec).blocks.is_empty():
+		await _modal(ui, &"new_block_card", {"block_ids": [String((pal.value as PaletteSpec).blocks[0])], "stage_id": String(sid)}, "p6_new_block_card_ko")
+	else:
+		_missing.append("p6_new_block_card(no_palette)")
+	var fin: StringName = _finale_world()
+	if fin != &"":
+		await _modal(ui, &"ending", {"world_id": String(fin)}, "p6_ending_ko")
+	else:
+		_missing.append("p6_ending(no_world)")
+	# ⑥ 열린 월드마다 허브 HUD(방울 칩)
+	await _hubs(game, ui)
+
+
+## 화면 하나(push) → 열림 표식 · 찍기 → (pop_after면) 닫기. 연 화면(닫지 않았으면) 또는 null
+func _pushed(ui: UIManager, id: StringName, args: Dictionary, shot_name: String, value: String, pop_after: bool = true) -> Control:
+	if not ui.has_screen(id):
+		_missing.append("%s(not_registered)" % shot_name)
+		return null
+	var node: Control = ui.push(id, args)
+	if node == null:
+		_missing.append("%s(did_not_open)" % shot_name)
+		return null
+	_opened_line(shot_name, id, value)
+	await _settle()
+	await _shot(shot_name)
+	if pop_after:
+		ui.pop()
+		await _settle()
+	return node
+
+
+func _modal(ui: UIManager, id: StringName, args: Dictionary, shot_name: String) -> void:
+	if not ui.has_screen(id):
+		_missing.append("%s(not_registered)" % shot_name)
+		return
+	var node: Control = ui.open_modal(id, args)
+	if node == null:
+		_missing.append("%s(did_not_open)" % shot_name)
+		return
+	_opened_line(shot_name, id, JSON.stringify(args))
+	await _settle()
+	await _shot(shot_name)
+	ui.close_modal(id)
+	await _settle()
+
+
+## 쉬어 가기 분 = 설정 parental.break_reminder_min(꺼짐 0이면 설정 표 허용값 가운데 0보다 큰 가장 작은 것)
+func _break_minutes() -> int:
+	var cur: int = int(_services.settings.get_settings().get_value("parental", "break_reminder_min")) if _services.settings.is_loaded() else 0
+	if cur > 0:
+		return cur
+	var best: int = 0
+	for v: Variant in (((SettingsData.SCHEMA["parental"] as Dictionary)["break_reminder_min"] as Dictionary).get("values", []) as Array):
+		if int(v) > 0 and (best == 0 or int(v) < best):
+			best = int(v)
+	return best
+
+
+## 끝 화면 월드 = completion.finale인 월드(없으면 월드 카드 차례 마지막)
+func _finale_world() -> StringName:
+	var last: StringName = &""
+	if _services.world_manager == null:
+		return last
+	for card: WorldCard in _services.world_manager.list_world_cards():
+		last = card.world_id
+		var rw: RegisteredWorld = _services.worlds.get_world(card.world_id) if _services.worlds != null else null
+		if rw != null and rw.world != null and rw.world.completion_finale:
+			return card.world_id
+	return last
+
+
+## 열린(잠기지 않은) 월드마다: 월드맵(T5) → 허브(T6) → HUD 방울 칩 → 월드맵 … → 메인 메뉴(T12)
+func _hubs(game: GameManager, ui: UIManager) -> void:
+	if _services.world_manager == null or not game.open_world_map().ok or not await _wait_idle():
+		_missing.append("p6_hub(no_world_map)")
+		return
+	for card: WorldCard in _services.world_manager.list_world_cards():
+		if card.state == &"locked":
+			print("UI_TOUR P6 SKIP p6_hub_%s locked" % card.world_id)
+			continue
+		if not game.enter_world(card.world_id).ok or not await _wait_idle():
+			_missing.append("p6_hub_%s(did_not_enter)" % card.world_id)
+			continue
+		await _settle()
+		var hud: Control = ui.get_top_screen()
+		var bells: Label = hud.find_child("Bells", true, false) as Label if hud != null else null
+		_opened_line("p6_hub_%s" % card.world_id, ui.top_screen_id(), "bells=%s" % (bells.text if bells != null else "<no chip>"))
+		await _shot("p6_hub_%s_ko" % card.world_id)
+		if not game.open_world_map().ok or not await _wait_idle():
+			_missing.append("p6_hub_%s(no_way_back)" % card.world_id)
+			return
+	game.back_to_main_menu()
+	await _wait_idle()

@@ -27,6 +27,7 @@ const KBD_MAX_ARROWS: int = 80
 const WATCH_EVERY: int = 6
 const TOAST_KIND_ACHIEVEMENT: String = "achievement"
 const REWARD_SCREEN: String = "reward"
+const FOCUS_LOST_REASON: String = "keyboard: focus lost after the key press (no focus owner — Tab and arrows go nowhere)"
 const TAG_PREFIX: String = "Tag_"
 const MAX_ARROWS: int = 12
 const KBD_MAX_TABS: int = 60
@@ -447,6 +448,10 @@ func _probe(flow: Object, step: Dictionary, timeout: float) -> bool:
 		return true
 	var f: Dictionary = {"check": "probe:" + String(step.get("probe", "")), "want": step.get("want", {}), "screen": flow.screen_key()}
 	f.merge(got)
+	if String(step.get("probe", "")) == "focus":     # (P6-D) 초점이 사라짐 = 키보드 길 없음(④ — Tab·화살표가 아무 데도 못 감)
+		f["reason"] = FOCUS_LOST_REASON
+		flow.call(&"_finding", "not_found", sid, f)
+		return false
 	flow.call(&"_finding", "mismatch", sid, f)
 	return false
 
@@ -460,6 +465,10 @@ func _observe(flow: Object, step: Dictionary) -> Dictionary:
 	var data: Object = save.call(&"get_data") as Object if save != null else null
 	var prog: Object = svc.get(&"progression") as Object
 	match String(step.get("probe", "")):
+		"focus":                          # (P6-D) {"owner": true} — 키보드 초점 주인이 있고 화면에 보이는가(앞 걸음 키 누름 뒤)
+			var fo: Control = flow.tree.root.gui_get_focus_owner()
+			var has: bool = fo != null and fo.is_visible_in_tree()
+			return {"ok": has == bool(want.get("owner", true)), "focus": String(fo.name) if fo != null else ""}
 		"progress":                       # {"achievements_at_least", "level_at_least", "events_at_least"}
 			var ach: Dictionary = data.get(&"achievements") as Dictionary
 			var lv: int = int((prog.call(&"level_progress") as Dictionary).get("level", 0)) if prog != null and prog.has_method(&"level_progress") else 0

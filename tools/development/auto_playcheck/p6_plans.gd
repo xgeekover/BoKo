@@ -447,7 +447,8 @@ static func full_keyboard(ws: Array[Dictionary]) -> Array:
 		s.append({"id": "kf_cs_tab_" + t, "do": "kbd_press", "target": "Tab_" + t, "expect": {"visible": String(CS_TAB_MARK.get(t, "World_" + wid0))},
 			"timeout_s": 10.0})
 	s.append_array([
-		{"id": "kf_cs_slot_hat", "do": "kbd_press", "target": "Slot_hat", "expect": {"visible": item}, "timeout_s": 10.0},
+		# 옷장 탭의 처음 칸 = 모자(화면 기본) — 칸 단추를 누르지 않는다(누르면 초점이 사라짐: 대본 끝 kf_slot_focus · CD-P6-10)
+		{"id": "kf_cs_hat_tiles", "do": "probe", "probe": "focus", "want": {"owner": true}, "timeout_s": 2.0},
 		{"id": "kf_hat_default", "do": "probe", "probe": "hat", "want": {"where": "status", "mark": "default"}, "timeout_s": 5.0},
 		{"id": "kf_coins_before_buy", "do": "probe", "probe": "coins_mark", "want": {"name": "buy"}},
 		{"id": "kf_cs_tile", "do": "kbd_press", "target": item, "expect": {"visible": "BuyConfirm"}, "timeout_s": 10.0},
@@ -506,6 +507,17 @@ static func full_keyboard(ws: Array[Dictionary]) -> Array:
 		return []
 	s.append_array(built)
 	s.append_array(_puzzle_tail("kf", "kbd_press"))
+	# 끝: 옷장 다른 칸을 키보드로 고른 뒤에도 초점이 남는가(칸 단추가 다시 만들어지며 초점이 사라지면 ④ — CD-P6-10)
+	s.append_array([
+		{"id": "kf_end_pause", "do": "kbd_press", "target": "TopBar/Pause", "expect": {"screen": "pause", "visible": "ToMain"}, "timeout_s": 10.0},
+		{"id": "kf_end_main", "do": "kbd_press", "target": "ToMain", "expect": {"screen": "main_menu"}, "timeout_s": 40.0},
+		{"id": "kf_end_map", "do": "kbd_press", "target": "WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
+		{"id": "kf_end_cs", "do": "kbd_press", "target": "TopBar/Character", "expect": {"screen": "character_status"}, "timeout_s": 20.0},
+		{"id": "kf_end_wardrobe", "do": "kbd_press", "target": "Tab_wardrobe", "expect": {"visible": "Slots"}, "timeout_s": 10.0},
+		{"id": "kf_end_slot", "do": "kbd_press", "target": "Slot_body_color", "expect": {"visible": "Tiles"}, "timeout_s": 10.0},
+		{"id": "kf_slot_focus", "do": "probe", "probe": "focus", "want": {"owner": true}, "timeout_s": 2.0},
+		{"id": "kf_end_cs_esc", "do": "key", "key": "ESCAPE", "expect": {"screen": "world_map"}, "timeout_s": 20.0},
+	])
 	return s
 
 
