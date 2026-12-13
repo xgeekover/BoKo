@@ -1,10 +1,10 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.17, Phase 5 단계 7 — 보고서와 함께 정본 맞춤)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.18, Phase 6 단계 0 — 계약)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §7이 "가장 중요한 확장성 요구사항"이라고 한 **Plug & Play 월드 모듈**의 생명주기·검증·격리·등록·로드·다국어·단독 실행·검증 CLI·새 월드 추가 절차·모듈 테스트를 Phase 1~5 구현의 계약으로 확정한다 |
 | 범위 | 절차·규칙·오류 코드·API 시그니처. **스키마(필드·타입)는 `DATA_MODEL.md`가 정본**이며 여기서는 절 번호로 인용만 한다. 블록·메커닉의 실행 의미는 `CODING_ENGINE.md`(B1), 스테이지 수치·월드 내용은 `GAME_DESIGN.md`(B3), 화면 표시는 `UI_UX_SPEC.md`(B4), 테스트 실행 계획은 `TEST_PLAN.md`(B5)가 정한다 |
-| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) · **Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 코드 이름·개수·케이스 수 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`: v0.7.2) · **Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074, 코드 이름·개수 157·케이스 수 163 불변: v0.7.4) · **Phase 4 단계 6 보안·로드 경로 + 정본 동기화 MS 몫**(P4-FS(Queen 배정 D-086·D-087), 2026-12-09 — 코드 이름·개수 157·케이스 수 163 불변: v0.7.7 · Queen 결정 Q-FS1 `.DS_Store` 예외: v0.7.8) · **Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정 D-088), 2026-12-09 — 9.5절 C0b 예외 한 줄, 코드 이름·개수·케이스 수 불변: v0.7.9) · **Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: G-1·**G-1′**·G-3 문구 · 동결 규칙 · 새 MT-165(JSON Schema 내보내기) · MT-007 허용 차이 · MT-163 `--trust builtin` · MT-170 = 비교기 시험 · OD-33 승인 문구 · 새 선택 필드의 코드 표(새 코드 없음) — 코드 이름·개수 157 불변, 케이스 수 163 → **164**: v0.7.10) · **v0.7.11**(2026-12-12, P5-V 단계 1a — Queen D-097): 새 선택 필드 검증 · 해금 사슬 세트 검사(`REF_UNLOCK_TARGET_MISSING`의 `details.reason` 갈래 `not_defined`·`out_of_range` — 새 코드 없음, 157 그대로) · `--export-schema` 구현과 저장소 사본(이 문서 3.4.4·5.2·9.2·13.1절 해당 줄) · **v0.7.12**(2026-12-12, P5-T 단계 1a — Queen Q-T1·N-T02): 10.3절 G-1 게이트 목록 파일 · CU 단계 · G-3 PR 단계(한도 6000 s) · 예제 문장 정정 — 코드 이름·개수 157 · 케이스 수 164 불변 · **v0.7.13**(2026-12-12, P5-I0 단계 1.5 — Queen D-098): 3.4절 `fog_reveal`·`presentation` 모르는 키 경고 · 2.2절 W2·W3 학습 범주 — 코드 이름·개수 157 · 케이스 수 164 불변 |
+| 작성 | B2 모듈 시스템 설계자 · 2026-11-28 · 상태 **Proposed** · 수정 라운드 1(F5, 2026-11-28): DATA_MODEL·ARCHITECTURE **v0.3** 기준으로 역방향 정합(§14.7) · **수정 라운드 2**(G1, 2026-11-29 — 독립 아키텍처 검토 `docs/_shared/review/ARCH_REVIEW.md` 대응, Queen QD-14: v0.4) · **수정 라운드 2-보충**(G3, 2026-11-29 — R3 재검증 `ARCH_REVIEW.md` §6 AR3-101·102: v0.5) · **좁은 재검증 대응**(G4, 2026-11-29 — `ARCH_REVIEW.md` §7 AR3-201·203·205: v0.6) · **Phase 1 정본 동기화**(P1-F(Queen 배정), 2026-11-29 — `docs/phase-reports/PHASE1_DOCSYNC.md`: v0.7) · **Phase 1 수정 라운드 정본 반영**(P1-H(Queen 배정), 2026-11-29 — 코드 이름·개수 불변, `PHASE1_DOCSYNC.md` §4: v0.7.1) · **Phase 2 정본 동기화**(P2-H(Queen 배정), 2026-12-05 — 코드 이름·개수·케이스 수 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`: v0.7.2) · **Phase 4 착수 계약**(P4-S(Queen 배정), 2026-12-08 — Queen D-074, 코드 이름·개수 157·케이스 수 163 불변: v0.7.4) · **Phase 4 단계 6 보안·로드 경로 + 정본 동기화 MS 몫**(P4-FS(Queen 배정 D-086·D-087), 2026-12-09 — 코드 이름·개수 157·케이스 수 163 불변: v0.7.7 · Queen 결정 Q-FS1 `.DS_Store` 예외: v0.7.8) · **Phase 4 단계 6 마지막 정본 문구**(P4-FD(Queen 배정 D-088), 2026-12-09 — 9.5절 C0b 예외 한 줄, 코드 이름·개수·케이스 수 불변: v0.7.9) · **Phase 5 착수 계약**(P5-S(Queen 배정), 2026-12-11 — Queen D-094·D-095 단계 0: G-1·**G-1′**·G-3 문구 · 동결 규칙 · 새 MT-165(JSON Schema 내보내기) · MT-007 허용 차이 · MT-163 `--trust builtin` · MT-170 = 비교기 시험 · OD-33 승인 문구 · 새 선택 필드의 코드 표(새 코드 없음) — 코드 이름·개수 157 불변, 케이스 수 163 → **164**: v0.7.10) · **v0.7.11**(2026-12-12, P5-V 단계 1a — Queen D-097): 새 선택 필드 검증 · 해금 사슬 세트 검사(`REF_UNLOCK_TARGET_MISSING`의 `details.reason` 갈래 `not_defined`·`out_of_range` — 새 코드 없음, 157 그대로) · `--export-schema` 구현과 저장소 사본(이 문서 3.4.4·5.2·9.2·13.1절 해당 줄) · **v0.7.12**(2026-12-12, P5-T 단계 1a — Queen Q-T1·N-T02): 10.3절 G-1 게이트 목록 파일 · CU 단계 · G-3 PR 단계(한도 6000 s) · 예제 문장 정정 — 코드 이름·개수 157 · 케이스 수 164 불변 · **v0.7.13**(2026-12-12, P5-I0 단계 1.5 — Queen D-098): 3.4절 `fog_reveal`·`presentation` 모르는 키 경고 · 2.2절 W2·W3 학습 범주 — 코드 이름·개수 157 · 케이스 수 164 불변 · **v0.7.18**(2026-12-13, P6-S 단계 0 — Queen D-111·D-112): 3.4절 `hub.collectibles` 코드 표(새 코드 없음) · 10.3절 "Phase 6" 줄(Core 0.3.0 → 태그 → G-1′) · 12.3절 기존 MT 행에 바람방울 경우 덧붙임 — 코드 이름·개수 157 · 케이스 수 164 불변 |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-008 개정·D-009·D-012·D-022·D-029·D-030·D-031·D-033·D-034, §5, §8), `docs/_shared/ORIGINAL_SPEC.md`(§4.1-C, §6 끝, §7, §14 Module Test), `docs/architecture/DATA_MODEL.md` v0.3(§1·§2·§3·§6·§7·§8·§9·§13), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§3.3·§4.2·§4.5·§5.5·§5.7·§5.9·§5.12·**§5.13**·§6.1·§6.2·§7.3·§10·§11.2·§13), `docs/architecture/TECH_SPIKE_REPORT.md`(§6·§7·§8), `docs/coding-system/CODING_ENGINE.md`(§2.8 모듈 검증기와의 계약·§4 ProgramValidator·§6.7·§7.1·§8·§12) + `blocks.catalog.json`(30블록), ADR-0002·ADR-0006·ADR-0008·ADR-0011, 이 문서의 ADR-0015·ADR-0016·ADR-0017, 예제 `docs/module-system/examples/` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: 모듈 영역 REQ-MOD 전부(001~048, 901~911 — ID별 절은 부록 A), REQ-WORLD-018, REQ-TEST-010·013~018·902(모듈 부분), REQ-PROC-009·104 / **부 담당**: REQ-WORLD-001·004·007·010·013·903, REQ-L10N-001·002·901·902·903, REQ-ARCH-001·009·010·011, REQ-PROC-151~154, REQ-SAFE-801·901 / 절마다 머리에 다시 적는다. Must REQ별 다루는 절 = 부록 A(REQ 추적표) |
 | 반영한 BRIEF | D-008 개정(Optional Scripts 조건부 실행 → §6), D-009(발견·격리 → §1·§4), D-012(모듈 `locales/` → §7), D-021(기준 해답 → §3.7), D-022(semver → §5.4), D-023(외부 링크·네트워크 없음 → §3·§13), D-026(실패 압박 완화 → §4.4), D-029(Autoload `App` 하나 → §5·§8), D-030(씬 스크립트 금지·unlock은 world.json → §2·§3.6), **D-030 개정(v0.4 — 실행 가능한 데이터 금지 → §3.6.2·§3.6.2a·§6.1, Queen QD-14)**, §8 스파이크 함정 전부(R3 실측 포함 — E-12) / **v0.5**: R3 재검증 실측 R3-E4·E5(`ext_resource`는 uid가 path보다 우선 → §3.6.2 ①·②-2·④·⑤·⑥, E-14~E-16) |
@@ -326,7 +326,7 @@ flowchart TB
 | `LOC_REQUIRED_LOCALE_MISSING` | E | B | `supported_locales`에 `ko` 또는 `en` 없음(REQ-MOD-035 — 신뢰 수준과 무관하게 오류, 이 문서 §14.5) | `supported_locales must include "{locale}"` |
 | `SECURITY_TRUST_ESCALATION` | E | B | 선언 `trust_level`이 출처 신뢰보다 높음(external 출처 + `builtin` 선언) | `declared trust "{declared}" exceeds source trust "{actual}"` |
 | `ID_BAD_NSID` | E | B | NsId 형식(점 1개, `local_id` 정규식, 길이 ≤ 72) | `"{value}" is not a valid <module_id>.<local_id>` |
-| `ID_FOREIGN_NAMESPACE` | E | B | 이 모듈이 **정의하는** NsId(stage_list·npc·mission·objective·cosmetic·achievement)의 접두가 자기 `module_id`가 아님(§2.3) | `"{value}" must start with "{module_id}."` |
+| `ID_FOREIGN_NAMESPACE` | E | B | 이 모듈이 **정의하는** NsId(stage_list·npc·mission·objective·cosmetic·achievement · v0.7.18 허브 `collectibles[].collectible_id`)의 접두가 자기 `module_id`가 아님(§2.3) | `"{value}" must start with "{module_id}."` |
 | `ID_DUPLICATE_STAGE` | E | B | `stage_list` 안 중복, 또는 두 스테이지 파일이 같은 `stage_id`(원문 "Stage ID 중복") | `stage "{stage_id}" is listed/defined more than once` |
 | `ID_STAGE_FILE_MISMATCH` | E | B | 파일 이름 ≠ `<local_id>.json` 또는 문서 `stage_id` ≠ `stage_list` 항목 | `stages/{file} declares "{declared}", expected "{expected}"` |
 | `ID_DUPLICATE` | E | B | 그 밖의 유일성: 모듈 안 NsId(종류 무관), 스테이지 안 엔티티 `id`·`solution_id`, `script_id`, 힌트 `level` 등(§2.3) | `duplicate id "{id}" in {scope}` |
@@ -345,9 +345,9 @@ flowchart TB
 | `REF_UNLOCK_TARGET_MISSING` | W→E | B | 잠금 해제 조건이 가리키는 다른 모듈이 이번 실행에 없음·격리됨 → "충족으로 간주"(이 문서 §5.5). **CLI `--all` 세트 검증에서 builtin 루트 대상이면 E**(출시 세트 안 오타 방지). v0.7.10: 허브 `state_props[].hidden_when`의 조건도 같은 잠금 조건(그 조건이 "충족 간주"면 그 소품은 숨는다). **P5-V(해금 사슬)**: 세트 검사는 대상 모듈이 **있는데** 그 대상이 없거나(`stage_id`가 그 모듈 `stage_list`에 없음 · `mission_id`가 그 모듈 `missions`에 없음 — `details.reason` = `not_defined`) 조건 수가 그 모듈로는 닿지 않을 때(`world_stars_at_least` > 별 3 × 그 모듈 스테이지 수 · `stages_completed_in_world` > 스테이지 수 · `stage_stars_at_least` > 3 — `out_of_range`, `details.needed`·`limit`)도 이 코드를 낸다(심각도 규칙 같음). 등록된 모듈을 가리키는 조건은 간주하지 않으므로(§5.5) 그 잠금은 **영영 풀리지 않는다** — 다음 섬이 막히는 오타. 간주 갈래는 `details.reason` = `not_loaded` | `unlock condition targets "{id}" which is not loaded; treated as satisfied` · (not_defined) `unlock condition targets "{id}" which is not defined in module "{module}"; it can never be met` · (out_of_range) `unlock condition on "{id}" needs {n} but module "{module}" allows at most {limit}; it can never be met` |
 | `REF_SCENE_DEPENDENCY_MISSING` | E | B | 씬·리소스의 `get_dependencies()` 항목이 존재하지 않음(E-4·E-5) | `{scene} depends on missing "{dep}"` |
 | `REF_SCENE_LOAD_FAILED` | E | F · R | `PackedScene` 로드 실패·`can_instantiate()==false`. 보안 검사(G10) 통과 뒤에만 로드 | `cannot load scene {path}` |
-| `REF_MARKER_MISSING` | E | F · R | `HubSpec.player_spawn`·`stage_board_anchor`·NPC `hub_anchor` 이름의 노드가 `entry_scene`에 없음(DATA_MODEL §8.2.2) | `marker "{name}" not found in {scene}` |
+| `REF_MARKER_MISSING` | E | F · R | `HubSpec.player_spawn`·`stage_board_anchor`·NPC `hub_anchor` 이름의 노드가 `entry_scene`에 없음(DATA_MODEL §8.2.2). v0.7.18: `hub.collectibles[].marker` **경로**의 노드가 없음도 이 코드(R에서는 그 바람방울만 빼고 월드는 연다 — 3.4.11절 끝 "P6 새 선택 필드" 표) | `marker "{name}" not found in {scene}` |
 | `REF_MARKER_NOT_UNIQUE` | E | F · R | 같은 마커 이름 노드가 씬에 2개 이상(E-5: Godot는 부모가 다르면 허용) | `marker "{name}" appears {count} times in {scene}` |
-| `REF_MARKER_WRONG_TYPE` | E | F · R | `player_spawn`이 `Marker3D`가 아님(마커는 `Node3D` 계열이어야 함) | `marker "{name}" must be {expected}, got {actual}` |
+| `REF_MARKER_WRONG_TYPE` | E | F · R | `player_spawn`이 `Marker3D`가 아님(마커는 `Node3D` 계열이어야 함). v0.7.18: `hub.collectibles[].marker` 노드가 `Node3D` 계열이 아님 | `marker "{name}" must be {expected}, got {actual}` |
 | `REF_UNKNOWN_SCRIPT_ID` | E | B | world.json의 훅 참조(S-7 대상 필드)가 manifest `scripts`에 없음 | `script_id "{id}" is not declared in manifest.scripts` |
 | `REF_SCRIPT_HOOK_MISMATCH` | E | B | 참조 필드가 요구하는 훅 종류 ≠ 선언된 `hook`(예: `intro_cutscene`이 `hub_presentation` 스크립트) | `{field} needs hook "{expected}", "{id}" is "{actual}"` |
 | `REF_UNUSED_SCRIPT` | W | B | 선언했지만 어디서도 참조하지 않는 스크립트 — 로드하지 않음 | `script "{id}" is declared but never referenced` |
@@ -488,6 +488,17 @@ flowchart TB
 | 스테이지 `presentation.fog_radius`(§7.12) | B | 1~16 밖 = `STAGE_BAD_VALUE`(P4부터 그대로 — P5에 새로 생긴 것은 그리기뿐) |
 | 스테이지 `presentation.fog_reveal`(§7.12 — v0.7.13, Queen D-098 CR-C3-5) | B | 배열·null이 아님 · 원소가 문자열이 아님 = `STAGE_WRONG_TYPE` · 이 스테이지 `entities`에 없는 id = `REF_UNKNOWN_ID`(G7 — 스테이지 안 참조) |
 | 스테이지 `presentation` 안 모르는 키(§7.12 — v0.7.13) | B | `STAGE_UNKNOWN_FIELD`(경고 — DATA_MODEL R-5, `x_` 확장 키 제외. 전에는 경고 없이 지나갔다) |
+
+**P6 새 선택 필드가 내는 코드**(v0.7.18 — Phase 6 착수 계약, Queen D-111 Q-PB-6. **새 코드 없음** — 157·M6·`--list-codes` 불변. 필드 정의 = DATA_MODEL §8.2.2 HubCollectible, 검증·스키마 내보내기 구현 = P6-PR):
+
+| 필드(DATA_MODEL) | 단계 | 코드 |
+|---|---|---|
+| 허브 `collectibles`(§8.2.2) 배열 | B | 배열이 아님 = `WORLD_WRONG_TYPE` · 17개 이상 = `WORLD_BAD_VALUE` · 원소가 객체가 아님 = `WORLD_WRONG_TYPE` · 원소 안 모르는 키 = `WORLD_UNKNOWN_FIELD`(경고, `x_` 제외) |
+| `collectibles[].collectible_id` | B | 없음 = `WORLD_MISSING_FIELD` · NsId 꼴 아님 = `ID_BAD_NSID` · 접두가 자기 `module_id`가 아님 = `ID_FOREIGN_NAMESPACE` · 모듈 안 다른 NsId와 같음 = `ID_DUPLICATE` |
+| `collectibles[].marker` | B · F · R | 없음 = `WORLD_MISSING_FIELD` · 경로 꼴(마디 `^[A-Z][A-Za-z0-9]*$`, `/`로 1~4마디) 아님 = `WORLD_BAD_VALUE`(B) · 한 월드 안 같은 경로 둘 = `ID_DUPLICATE`(B, `scope` = `hub.collectibles.marker`) · 허브 씬에 그 경로 노드 없음 = `REF_MARKER_MISSING`(F — 오류) · `Node3D` 계열이 아님 = `REF_MARKER_WRONG_TYPE`(F). **런타임(R)**: 진입 때 경로 노드가 없으면 그 바람방울만 빼고 `REF_MARKER_MISSING`을 `issues[]`에 덧붙인다 — **월드는 그대로 열린다**(NPC·생성 지점 마커와 달리 진입 실패 `REF_ENTRY_SCENE_FAILED`로 올리지 않는다: 바람방울 하나 때문에 섬 전체를 닫지 않게) |
+| `collectibles[].coins` | B | 없음 = `WORLD_MISSING_FIELD` · 정수 아님 = `WORLD_NOT_INTEGER` · 0~100 밖 = `WORLD_BAD_VALUE` |
+| `collectibles[].visible_when` | B | 꼴 = UnlockSpec 공통 검사(StateProp `visible_when`과 같은 함수) · 이 모듈 대상 없음 = `REF_UNKNOWN_ID` · 다른 모듈 대상 없음 = `REF_UNLOCK_TARGET_MISSING`(경고 / 세트 검사 오류) |
+| (Core 0.2.x가 0.3.0용 모듈을 읽을 때) | B | `WORLD_UNKNOWN_FIELD` 경고 후 무시(R-5) — 그래서 `collectibles`를 쓰는 모듈은 `minimum_core_version` 0.3.0(10.3절 "Phase 6" 줄) |
 
 #### 3.4.12 Core 카탈로그 전용 코드 — 모듈 검증 코드가 아니다 (v0.7, Phase 1 구현 — P1-C N-C02)
 
@@ -1535,6 +1546,13 @@ MODULE_VALIDATOR RESULT: FAIL modules=3 loaded=2 quarantined=1 disabled=0 errors
 4. 동결 뒤 `tests/` `tools/` `docs/` 변경은 검증 확장으로 **허용**하되 보고서에 **전부 나열**한다. 콘텐츠 PR에는 넣지 않는다(G-1 FAIL).
 5. 병합된 모듈을 고치는 일은 G-1′ PR로(그 모듈 폴더만).
 
+**Phase 6**(v0.7.18 — 사용자 D-110 · Queen D-111 Q-PA-10, 계획 단계 0 목록 10):
+
+1. **Core 0.3.0 MINOR 한 번**: P6 Core 일(꾸미기·업적 카탈로그 · 상점·장착 · 업적 평가 · 바람방울 `hub.collectibles` 읽기·검증·스키마 내보내기 · 소리·음악 · 새 화면 · 읽어 주기 · 접근성)을 모두 넣고 통합 수정한 뒤 `CoreInfo.CORE_VERSION`·`project.godot`·CHANGELOG를 **0.3.0**으로(같은 커밋) → `v0.3.0` 태그. 0.2.x 줄로 나눠 올리지 않는다.
+2. **그 뒤 모듈 G-1′ 네 번**(월드마다 한 PR — 모듈 폴더만, P6-C): 바람방울 자리(`hub.collectibles` + 허브 씬 마커 — DATA_MODEL §8.2.2 경로 규칙) · `theme.music = "core.music.<이름>"`(GAME_DESIGN §9.9) · (W4) s12 다시 만들기 · `minimum_core_version` = **0.3.0**. **태그 전에 모듈에 넣지 않는다** — 0.2.x Core는 `collectibles`를 경고 후 무시해 바람방울이 조용히 안 보인다(3.4.11절 끝 표). 새 모듈 추가는 없다(G-1 대상 없음).
+3. **태그 뒤** `core/` `presentation/` `localization/` `assets/` `addons/` `project.godot` 변경 = **Core PATCH 0.3.x**로 따로 PR하고 보고서에 이유와 함께 이름으로 적는다(동결 규칙 3과 같음). `tests/` `tools/` `docs/`는 허용하되 전부 나열(동결 규칙 4).
+4. CU1(G-1·G-1′ 재판정)·PR1(G-3 리허설)은 `--phase 6`에서도 필수(TEST_PLAN — phase ≥ 5). 리허설 모듈 `sky_garden`의 `minimum_core_version`은 그대로 둔다(0.3.0 Core에서도 열린다 — 0.x는 "Core ≥ 최소").
+
 ---
 
 ## 11. 성능·리소스
@@ -1709,9 +1727,9 @@ tests/support/
 | MT-043 | `locales/en.json` 없음 | `REF_FILE_NOT_FOUND` `$.supported_locales[1]` |
 | MT-044 | `world.json` 없음 / `manifest.json` 없음 | `REF_FILE_NOT_FOUND` / `MANIFEST_NOT_FOUND` |
 | MT-045 | 월드 음악·아이콘·배경 씬 없음 | `REF_RESOURCE_NOT_FOUND` × 3 |
-| MT-046 | 허브 씬에 `NpcPoppy` 마커 없음 | BOOT `loaded`(부팅은 마커를 안 봄) / FULL `REF_MARKER_MISSING` / 통합: 진입 시 `REF_ENTRY_SCENE_FAILED`, 월드맵 복귀(MT-156) |
+| MT-046 | 허브 씬에 `NpcPoppy` 마커 없음 | BOOT `loaded`(부팅은 마커를 안 봄) / FULL `REF_MARKER_MISSING` / 통합: 진입 시 `REF_ENTRY_SCENE_FAILED`, 월드맵 복귀(MT-156) · (v0.7.18 P6 — 새 ID 아님) `hub.collectibles[2].marker: "WindBellSpots/B9"`(없는 경로) = FULL `REF_MARKER_MISSING`(`$.hub.collectibles[2].marker`) / 통합: 진입은 그대로(`loaded`·월드 열림), 그 바람방울만 빠지고 `issues[]`에 `REF_MARKER_MISSING` 하나 |
 | MT-047 | 허브 씬이 없는 텍스처에 의존 | `REF_SCENE_DEPENDENCY_MISSING`(B) |
-| MT-048 | 마커 중복(부모 다름) / `PlayerSpawn`이 `Node3D` | `REF_MARKER_NOT_UNIQUE` / `REF_MARKER_WRONG_TYPE`(F) |
+| MT-048 | 마커 중복(부모 다름) / `PlayerSpawn`이 `Node3D` | `REF_MARKER_NOT_UNIQUE` / `REF_MARKER_WRONG_TYPE`(F) · (v0.7.18) 바람방울 마커 노드가 `Node`(3D 아님) = `REF_MARKER_WRONG_TYPE`(F) · 묶음 아래 같은 이름(`SpotsA/B1`·`SpotsB/B1`)을 두 원소가 각각 가리킴 = 문제 0(경로가 다르다) |
 
 **D. 중복 ID** (원문 §14 「중복 ID」, REQ-TEST-016, REQ-MOD-039)
 
@@ -1721,8 +1739,8 @@ tests/support/
 | MT-051 | `stage_list`에 `sky_garden_min.s01` 두 번 | `ID_DUPLICATE_STAGE` |
 | MT-052 | `s02.json`이 `stage_id: sky_garden_min.s01` | `ID_STAGE_FILE_MISMATCH` + `ID_DUPLICATE_STAGE` |
 | MT-053 | NPC와 미션이 같은 NsId | `ID_DUPLICATE` |
-| MT-054 | `stage_list`에 `robo_factory.s01` | `ID_FOREIGN_NAMESPACE` |
-| MT-055 | 스테이지 안 엔티티 `gem_1` 두 개 / `solution_id` 중복 / `script_id` 중복 | `ID_DUPLICATE` × 3 |
+| MT-054 | `stage_list`에 `robo_factory.s01` | `ID_FOREIGN_NAMESPACE` · (v0.7.18) `hub.collectibles[0].collectible_id: robo_factory.bell_01` = `ID_FOREIGN_NAMESPACE` |
+| MT-055 | 스테이지 안 엔티티 `gem_1` 두 개 / `solution_id` 중복 / `script_id` 중복 | `ID_DUPLICATE` × 3 · (v0.7.18) `hub.collectibles` 두 원소가 같은 `collectible_id` / 같은 `marker` = `ID_DUPLICATE` × 2 · `coins: -1` / 17개 / `marker: "bell/01"`(소문자 마디) = `WORLD_BAD_VALUE` × 3 |
 | MT-056 | manifest에 `"module_version"` 키 두 번(Godot는 통과) | `JSON_DUPLICATE_KEY`(두 줄 번호) |
 | MT-057 | 로케일 `messages` 안 같은 키 두 번 | `JSON_DUPLICATE_KEY` |
 
@@ -1868,7 +1886,7 @@ tests/support/
 | MT-150 | 실제 4개 + `resources_missing/` 하나 | 4개 `loaded`, 1개 `quarantined`, 부팅이 메인 메뉴까지 감, 보고 파일 생성(REQ-MOD-046) |
 | MT-151 | 10개 스테이지 중 1개만 깨진 모듈 | 모듈 전체 `quarantined`, 그 모듈 스테이지·키 등록 0(I-2·I-4) |
 | MT-152 | 저장에 미설치 모듈 진행·초안·꾸미기 | 부팅 → 저장 왕복 후 바이트 보존, 월드맵 "resting" 카드, 별 총계 유지(SV-1~3) |
-| MT-153 | W2가 `world_completed: adventure_island`, W1 없음 | W2 열림, `UnlockStatus.assumed`에 조건, `REF_UNLOCK_TARGET_MISSING` 경고 / 저장에 W1 기록 있으면 기록으로 판정 |
+| MT-153 | W2가 `world_completed: adventure_island`, W1 없음 | W2 열림, `UnlockStatus.assumed`에 조건, `REF_UNLOCK_TARGET_MISSING` 경고 / 저장에 W1 기록 있으면 기록으로 판정 · (v0.7.18) `hub.collectibles[i].visible_when`이 없는 모듈의 스테이지를 가리킴 = 같은 `REF_UNLOCK_TARGET_MISSING` 경고(충족 간주 → 보임) |
 | MT-154 | 보고서 | `boko.module_report` v1 스키마, 줄 번호 1부터, 정렬 규칙 P-6, 같은 입력 두 번 → 같은 바이트(시각 제외) |
 | MT-155 | 빈 `modules/` | 부팅 성공, 월드 0, 월드맵 빈 상태 |
 | MT-156 | 진입 시 마커 없음(MT-046) | 월드맵 복귀, `unavailable`, `REF_ENTRY_SCENE_FAILED` 보고 추가, 저장 쓰기 0 |
@@ -1889,6 +1907,8 @@ tests/support/
 | MT-171 | `check_core_untouched.sh`(G-1) — 모듈만 추가한 커밋 / `core/` 한 줄 바꾼 커밋 / 기존 모듈 수정 커밋 / 빈 diff · 같은 함수에 `--modify`(G-1′, v0.7.10 — 새 ID 아님) — 기존 모듈만 고친 커밋 / 새 모듈 추가 / 모듈 삭제 / `core/` 한 줄 | PASS / FAIL / FAIL / FAIL · PASS / FAIL / FAIL / FAIL · (v0.7.15 P5-I2 RA-04, 같은 함수 — 새 ID 아님) `--merge` 두 점: 깨끗한 병합 / 병합 커밋 안 core 편집 / 병합 커밋이 새 모듈 manifest 지움 / G-1′ 병합 커밋 안 docs 편집 = PASS / FAIL / FAIL / FAIL · `--list` first-parent: 선언된 add·modify 병합 + 작업자 동기화 병합 / 같은 고침을 일반 커밋으로 / 동기화 병합이 modules/를 따로 고침 / 선언 안 된 커밋을 실어 온 동기화 병합 = PASS / FAIL / FAIL / FAIL(임시 git 저장소의 견본 커밋 — 하위 프로세스·외부 타임아웃) |
 
 **개수**: A 9 · B 28(MT-011~021의 11개 포함) · C 9 · D 8 · E 8 · F 10 · G 20 · **G′ 16** · H 10 · I 11 · J 8 · K 10 · L 9 · M 8 = **164케이스**. 원문 §14 Module Test 6항목은 A~F(72케이스)가 담당한다. (수정 라운드 1: 케이스 ID 추가 없음 — MT-146에 견본 2개(늘 있는 발판, `state` 지정)를 더했을 뿐 합계는 147 그대로. **수정 라운드 2(v0.4): G′ MT-180~MT-190 11개 추가 → 158** / **수정 라운드 2-보충(v0.5): G′ MT-191~MT-194 4개 추가 → 162**(AR3-101·102) / **좁은 재검증 V1(v0.6): G′ MT-195 1개 추가 → 163**(AR3-201) / **Phase 5 착수 계약(v0.7.10): M MT-165 1개 추가 → 164**(JSON Schema 내보내기 — OD-27 (c), Queen D-095 E-16) — TEST_PLAN §2.4·R4 합계가 이 값을 따른다.)
+
+**P6 경우(v0.7.18 — Queen D-111, 새 ID 없음)**: `hub.collectibles`(DATA_MODEL §8.2.2) 검사는 **새 MT ID를 만들지 않고** 같은 코드를 보는 기존 행(MT-046·048·054·055·153)에 경우를 덧붙였다 — 계획 ID 추출기(`tools/ci/extract_planned_tests.py` `MT_P5 = range(160, 172)`)는 그 밖 MT 번호를 P4로 읽어 `--phase 5` 필수가 되기 때문이다(시험 = 각 행의 기존 시험 함수에 경우 추가 — P6-PR). 케이스 수 164 그대로.
 
 ---
 
@@ -2125,6 +2145,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-12-12 | 0.7.15 | **G-1 두 점 · first-parent**(Queen D-105 — 반영 Queen, 근거 R-α RA-04 · P5-I2 정본 요청 `docs/phase-reports/PHASE5_NOTES_I2.md` 5절 — **검증 코드 이름·개수 157·런타임 코드 5·케이스 수 164 불변**): 10.3절 G-1 = 세 점 `M^1...M^2`에 더해 두 점 `M^1..M`(병합 커밋 안 편집) · `--list` first-parent(선언 안 된 `modules/` 커밋 = FAIL, `undeclared=`) · 콘텐츠 가지 자체 CU1 FAIL = 뜻대로(임시 병합으로 G-1′, Q-I2-1) · G-1′도 두 점 · 12.3절 MT-171 새 사례 8(같은 ID) | Queen |
 | 2026-12-13 | 0.7.16 | **부팅 측정 지점 현황**(Queen D-106 — 근거 P5-M `docs/phase-reports/PHASE5_NOTES_M.md` 8절 5번, **검증 코드·런타임 코드·케이스 수 불변**): 11.1절 측정 지점 네 개가 아직 제품 로그가 아님을 적고, P5 값은 벤치 재현임 · 제품 계측 한 줄 = Phase 6 Core 후보 | Queen |
 | 2026-12-13 | 0.7.17 | **정본 맞춤**(Queen — Phase 5 단계 7 · 게이트 run `20261212T220128Z-4e99025-fzva` PASS 뒤 보고서와 같은 커밋 · 문서만, **검증 코드·런타임 코드·케이스 수 불변**): 10.3절 G-3 외부 한도 6000 → 11000 s(D-106에서 이미 바꾼 CI 값을 이 절에 반영) · 동결 규칙 1에 지금 `minimum_core_version`(W2 0.2.1 · W3 0.2.0 · W4 0.2.2 — P5-C5 G-1′, D-103 ②)을 덧붙임 | Queen |
+| 2026-12-13 | 0.7.18 | **Phase 6 착수 계약**(Queen D-111·D-112 — `docs/phase-reports/PHASE6_PLAN.md` "단계 0 — 계약 목록" 5·10, 반영 P6-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_S.md`): 3.4.11절 끝 **"P6 새 선택 필드가 내는 코드" 표**(`hub.collectibles` — 꼴 = WORLD 공통 코드 · id = `ID_BAD_NSID`·`ID_FOREIGN_NAMESPACE`·`ID_DUPLICATE` · 마커 경로 = `REF_MARKER_MISSING`·`REF_MARKER_WRONG_TYPE`(F — 런타임은 그 바람방울만 빼고 월드를 연다) · `visible_when` = `REF_UNKNOWN_ID`·`REF_UNLOCK_TARGET_MISSING` · 옛 Core = `WORLD_UNKNOWN_FIELD`) · `ID_FOREIGN_NAMESPACE`·`REF_MARKER_MISSING`·`REF_MARKER_WRONG_TYPE` 행 보충 · **10.3절 "Phase 6" 줄**(Core 0.3.0 MINOR 한 번 → 태그 → 모듈 G-1′ 네 번 · 태그 전 모듈 금지 · 태그 뒤 = 0.3.x PATCH 보고 · `minimum_core_version` 0.3.0 · CU1·PR1 P6도 필수) · 12.3절 MT-046·048·054·055·153에 바람방울 경우 덧붙임(새 ID 없음 — 추출기 MT 번호 규칙). **새 코드 없음 — 157 · M6 · `--list-codes` 불변, 케이스 수 164 불변** | P6-S |
 
 ---
 
