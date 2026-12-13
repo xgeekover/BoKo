@@ -1,0 +1,28 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "Core 꾸미기 이름(GAME_DESIGN §7.6 표 — core/data/progression/cosmetics.json name_key, P6-PR). 키 꼴 core.cos.<이름>.name = text_limits 'core_cos_name' 범주(ko ≤ 8·en ≤ 18). 탱글이 구름 친구(9자)는 상한에 맞춰 '탱글이 구름친구'로 붙여 씀(PHASE6_NOTES_PR N-PR).",
+  "messages": {
+    "core.cos.hat_explorer.name": "탐험 모자",
+    "core.cos.color_coral.name": "보코 코랄",
+    "core.cos.hat_straw.name": "밀짚 챙모자",
+    "core.cos.color_lavender.name": "라벤더",
+    "core.cos.color_ocean.name": "바다 파랑",
+    "core.cos.outfit_scarf.name": "노란 목도리",
+    "core.cos.outfit_bowtie.name": "나비넥타이",
+    "core.cos.color_berry.name": "산딸기",
+    "core.cos.outfit_glasses.name": "둥근 안경",
+    "core.cos.hat_captain.name": "선장 모자",
+    "core.cos.outfit_star_vest.name": "별무늬 조끼",
+    "core.cos.acc_cape.name": "바람 망토",
+    "core.cos.acc_pinwheel.name": "바람개비 가방",
+    "core.cos.acc_flag.name": "길잡이 깃발",
+    "core.cos.acc_lantern.name": "반딧불 랜턴",
+    "core.cos.acc_kite.name": "연 날개",
+    "core.cos.color_gold.name": "금빛 보코",
+    "core.cos.hat_crown.name": "블록바람 왕관",
+    "core.cos.acc_tangly.name": "탱글이 구름친구"
+  }
+}

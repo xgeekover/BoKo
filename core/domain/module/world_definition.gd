@@ -12,7 +12,7 @@ const MAP_KEYS: Array[String] = ["order", "map_anchor", "icon"]
 const THEME_KEYS: Array[String] = ["palette", "tile_style", "music", "ambience"]
 const PALETTE_KEYS: Array[String] = ["sky_top", "sky_bottom", "tile_top", "tile_side", "accent", "fog"]
 const HUB_KEYS: Array[String] = ["player_spawn", "camera_preset", "stage_board_anchor", "presentation_hook",
-		"intro_cutscene", "state_props", "props"]
+		"intro_cutscene", "state_props", "props", "collectibles"]
 const COMPLETION_TYPES: Array[String] = ["all_stages", "stages_count", "all_missions"]
 
 var schema_version: int = 0
@@ -39,6 +39,9 @@ var state_props: Array = []
 ## hub.props(DATA_MODEL §8.2.2 선택 필드 — Queen D-074 Q-P4-3 허브 데이터 규약): [{marker, asset, variant, collide}] 원본.
 ## P4 단계 0 = 배열 꼴만 읽어 보관(원소 규칙 — 마커 이름·Core 자산 키·변형 — 은 G7·P4-W 배치기 몫). 없으면 []
 var hub_props: Array = []
+## (P6-PR — DATA_MODEL §8.2.2 v0.7.15 `hub.collectibles`) 허브 바람방울 — 꼴이 맞아 id·marker를 읽은 원소만(파일 순서, index = 배열 자리).
+## 없으면 [](그 월드에는 바람방울이 없다). 줍기·저장 = ProgressionService.pick_collectible
+var hub_collectibles: Array[HubCollectible] = []
 var npcs: Array[NpcDefinition] = []
 var missions: Array[MissionDefinition] = []
 var learning_objectives: Array[LearningObjective] = []
@@ -72,7 +75,7 @@ static func parse(d: Dictionary, issues: Array[SchemaIssue], module_id: String) 
 		r.check_unlock_spec(un, "$.unlock")
 	_parse_completion(d, w, r)
 	_parse_theme(d, w, r)
-	_parse_hub(d, w, r)
+	_parse_hub(d, w, r, module_id)
 	var npcs_v: Variant = r.read_array(d, "npcs", "$", false)
 	if npcs_v != null:
 		var arr: Array = npcs_v
@@ -176,7 +179,7 @@ static func _parse_theme(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> 
 	r.warn_unknown(t, THEME_KEYS, "$.theme")
 
 
-static func _parse_hub(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> void:
+static func _parse_hub(d: Dictionary, w: WorldDefinition, r: SchemaReader, module_id: String) -> void:
 	var hb: Variant = r.read_object(d, "hub", "$", true)
 	if hb == null:
 		return
@@ -224,7 +227,28 @@ static func _parse_hub(d: Dictionary, w: WorldDefinition, r: SchemaReader) -> vo
 	var hp: Variant = r.read_array(h, "props", "$.hub", false)
 	if hp != null:
 		w.hub_props = hp
+	_parse_collectibles(h, w, r, module_id)
 	r.warn_unknown(h, HUB_KEYS, "$.hub")
+
+
+## (P6-PR) hub.collectibles(MODULE_SYSTEM §3.4.11 표): 배열 아님 = WORLD_WRONG_TYPE · 16개 넘음 = WORLD_BAD_VALUE · 원소가 객체 아님 =
+## WORLD_WRONG_TYPE · 원소 칸 = HubCollectible.parse. 중복·참조·씬 노드는 ModuleValidator
+static func _parse_collectibles(h: Dictionary, w: WorldDefinition, r: SchemaReader, module_id: String) -> void:
+	var hc: Variant = r.read_array(h, "collectibles", "$.hub", false)
+	if hc == null:
+		return
+	var arr: Array = hc
+	if arr.size() > HubCollectible.MAX_COUNT:
+		r.bad_value("$.hub.collectibles", "at most %d collectibles" % HubCollectible.MAX_COUNT, arr.size())
+	for i: int in range(arr.size()):
+		var at: String = SchemaReader.index_path("$.hub.collectibles", i)
+		if typeof(arr[i]) != TYPE_DICTIONARY:
+			r.wrong_type(at, "object", arr[i])
+			continue
+		var c: HubCollectible = HubCollectible.parse(arr[i], at, r, module_id)
+		c.index = i
+		if c.is_usable():
+			w.hub_collectibles.append(c)
 
 
 static func _opt_asset(d: Dictionary, key: String, prefix: String, r: SchemaReader, exts: Array[String]) -> String:
@@ -289,6 +313,14 @@ func find_mission(mission_id: StringName) -> MissionDefinition:
 	for m: MissionDefinition in missions:
 		if m.mission_id == mission_id:
 			return m
+	return null
+
+
+## (P6-PR) hub.collectibles 원소(없으면 null)
+func find_collectible(collectible_id: StringName) -> HubCollectible:
+	for c: HubCollectible in hub_collectibles:
+		if c.collectible_id == collectible_id:
+			return c
 	return null
 
 

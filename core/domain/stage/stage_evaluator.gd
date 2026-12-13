@@ -16,7 +16,8 @@ const SUCCESS_ENDINGS: Array[StringName] = [&"finished", &"goals_met"]
 ## 즉시 실행 보고서(exploration = true)도 null(CODING_ENGINE §12.3 "StageResult 없음" — ST-2와 같은 거름, N-B05).
 ## 필드 출처(§12.1·DATA_MODEL §10.9): 집계 3개·goal_status = report, attempt_index·hints_used_max_level·attempt_id = attempt,
 ## step_mode_used = report.mode ≠ run ∨ attempt.step_mode_used, fixed_after_failure = 성공 ∧ attempt.failures_before_success > 0,
-## coins_collected = final_snapshot에서 수집된 coin 엔티티 id(지갑 반영은 성공만 — 보상 계산 몫), failure_code = report.failure.code
+## coins_collected = final_snapshot에서 수집된 coin 엔티티 id(지갑 반영은 성공만 — 보상 계산 몫), failure_code = report.failure.code,
+## (P6-PR) gems_collected = 수집된 gem 엔티티 id · blocks_used_ids = attempt.blocks_used_ids(정렬·중복 제거)
 ## (failure가 없는데 목표 미달이면 goals_not_met).
 static func evaluate(stage: StageDefinition, report: RunReport, attempt: AttemptFacts) -> StageResult:
 	if report == null or report.ended_by == &"stopped" or report.exploration:
@@ -47,9 +48,55 @@ static func evaluate(stage: StageDefinition, report: RunReport, attempt: Attempt
 	if report.final_snapshot != null:
 		for e: Variant in report.final_snapshot.entities:
 			var ed: Dictionary = e
-			if String(ed.get("type", "")) == "coin" and bool(ed.get("collected", false)):
-				r.coins_collected.append(String(ed.get("id", "")))
+			if not bool(ed.get("collected", false)):
+				continue
+			match String(ed.get("type", "")):
+				"coin":
+					r.coins_collected.append(String(ed.get("id", "")))
+				"gem":                                                  # (P6-PR) DATA_MODEL §10.9 gems_collected — coins_collected와 같은 꼴
+					r.gems_collected.append(String(ed.get("id", "")))
+	if attempt != null:
+		r.blocks_used_ids = _sorted_unique(attempt.blocks_used_ids)
 	return r
+
+
+## (P6-PR — DATA_MODEL §10.9 blocks_used_ids) 프로그램에 쓴 블록 종류(functions·main·식 노드 모두, 중복 없음·정렬).
+## 평가 사슬이 AttemptFacts.blocks_used_ids에 넣는다. program이 null이면 빈 목록
+static func block_ids_of(program: ProgramModel) -> PackedStringArray:
+	var seen: Dictionary = {}
+	if program != null:
+		_collect_block_ids(program.to_dict(), seen)
+	var out := PackedStringArray()
+	for k: Variant in seen.keys():
+		out.append(String(k))
+	out.sort()
+	return out
+
+
+static func _collect_block_ids(v: Variant, seen: Dictionary) -> void:
+	match typeof(v):
+		TYPE_DICTIONARY:
+			var d: Dictionary = v
+			var bid: Variant = d.get("block_id", null)
+			if (typeof(bid) == TYPE_STRING or typeof(bid) == TYPE_STRING_NAME) and not String(bid).is_empty():
+				seen[String(bid)] = true
+			for k: Variant in d.keys():
+				_collect_block_ids(d[k], seen)
+		TYPE_ARRAY:
+			for item: Variant in (v as Array):
+				_collect_block_ids(item, seen)
+
+
+static func _sorted_unique(ids: PackedStringArray) -> PackedStringArray:
+	var seen: Dictionary = {}
+	for id: String in ids:
+		if not id.is_empty():
+			seen[id] = true
+	var out := PackedStringArray()
+	for k: Variant in seen.keys():
+		out.append(String(k))
+	out.sort()
+	return out
 
 
 ## 프로그램 끝 목표 미달의 FailureInfo(goals_not_met — CODING_ENGINE EC-G2·§10.3, DATA_MODEL §10.6). 모두 충족이면 null.

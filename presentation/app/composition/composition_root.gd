@@ -18,6 +18,9 @@ extends RefCounted
 ##   presentation/presets.json → AppServices.presets(PresentationPresets) · modules/module_script_rules.json → AppServices.script_rules
 ##   (ModuleScriptRules — ModuleValidator에도). 같은 규칙: 없음·읽기 실패·해석 실패 = boot_errors(빈 값 객체를 넣는다).
 ##   learning/categories.json은 아직 읽는 곳이 없다(모듈 검증 G7 — P4-M).
+##   P6(P6-PR): progression/cosmetics.json·achievements.json → CoreProgressionCatalog → ProgressionService.set_core_catalog(같은 규칙 —
+##   없음·깨짐 = boot_errors, 빈 카탈로그) · 플레이 시간 시계 PlayTimeClock 하나(GameManager 신호에 잇고 해제 때 끊는다 — DATA_MODEL §12.3).
+##   변경 요청(PHASE6_NOTES_PR — I0): AppServices.speech 조립 한 줄(P6-AX) · AppServices에 시계 필드 + Main poll·App 종료 flush·창 포커스.
 ## 빌드 프로필(build_profile — App._make_config가 부른다): 기능 태그 bench = &"bench"(벤치 빌드는 릴리스 템플릿 + bench 태그 —
 ##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
 ##
@@ -33,6 +36,8 @@ const CORE_BLOCKS: String = "blocks/blocks.json"
 const CORE_MECHANICS: String = "mechanics/mechanics.json"
 const CORE_REWARDS: String = "progression/rewards.json"
 const CORE_XP_LEVELS: String = "progression/xp_levels.json"
+const CORE_COSMETICS: String = "progression/cosmetics.json"
+const CORE_ACHIEVEMENTS: String = "progression/achievements.json"
 const CORE_PRESETS: String = "presentation/presets.json"
 const CORE_SCRIPT_RULES: String = "modules/module_script_rules.json"
 const INSTRUMENT_PROFILES: Array[StringName] = [&"debug", &"test", &"bench"]
@@ -150,6 +155,7 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	# §5.14.10 생성자(구현 P4-A). 보상 표·레벨 표 = Core 데이터(P4 단계 1). MissionService 마지막 선택 인수 clock = 수락·완료 시각
 	# (정본에 없는 더하기 — PHASE4_NOTES_A CR-A1)
 	s.progression = ProgressionService.new(s.save, s.worlds, _read_reward_table(s), _read_xp_table(s), s.events, s.clock, s.logger)
+	s.progression.set_core_catalog(_read_core_cosmetics(s), _read_core_achievements(s))   # (P6-PR) DATA_MODEL §11 Core 카탈로그
 	s.missions = MissionService.new(s.worlds, s.save, s.events, s.logger, s.clock)
 	s.world_manager = WorldManager.new(s.worlds, s.modules, s.save, s.assets, s.logger)
 	s.stage_manager = StageManager.new(s.worlds, s.blocks, s.mechanics, s.save, s.progression, s.missions, s.events, s.clock, s.logger)
@@ -157,6 +163,10 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	# 개발 잠금 무시(MODULE_SYSTEM §8.1 `--unlock-all` — _apply_user_args가 디버그 빌드 ∧ 개발 저장에서만 켠다). 월드 쪽은 GameManager가 같은 값으로
 	s.stage_manager.allow_locked = cfg.dev_unlock_all and s.platform.is_debug_build()
 	s.game = GameManager.new(s.save, s.world_manager, s.stage_manager, s.missions, s.platform, s.logger, cfg)
+	# (P6-PR — DATA_MODEL §12.3 stats.play_time_sec) 시계 하나: Flow·일시정지 신호로 흐르고 멈춘다(멈출 때 쌓인 초를 더한다).
+	# 60초마다 poll·종료 flush·창 포커스는 셸 몫 — 변경 요청(I0: AppServices 필드로 꺼내 Main·App이 부르게)
+	var play_clock := PlayTimeClock.new(s.progression, s.clock)
+	s.add_disposer(play_clock.connect_to(s.game))
 	s.logger.info(&"boot", "services assembled", {"profile": String(cfg.profile), "lock": String(s.instance_lock.status),
 			"file_log": file_sink != null, "boot_errors": s.boot_errors.size()})
 	return s
@@ -309,6 +319,34 @@ static func _read_reward_table(s: AppServices) -> RewardTable:
 		_parse_failed(s, CORE_REWARDS, r)
 		return RewardTable.new()
 	return r.value
+
+
+## (P6-PR) Core 꾸미기 카탈로그(DATA_MODEL §11) — 없음·깨짐 = boot_errors(빈 목록)
+static func _read_core_cosmetics(s: AppServices) -> Array[CosmeticDefinition]:
+	var out: Array[CosmeticDefinition] = []
+	var d: Variant = _read_core_object(s, CORE_COSMETICS)
+	if d == null:
+		return out
+	var r: Result = CoreProgressionCatalog.parse_cosmetics(d)
+	if not r.ok:
+		_parse_failed(s, CORE_COSMETICS, r)
+		return out
+	out.assign(r.value)
+	return out
+
+
+## (P6-PR) Core 업적 카탈로그(DATA_MODEL §11) — 없음·깨짐 = boot_errors(빈 목록)
+static func _read_core_achievements(s: AppServices) -> Array[AchievementDefinition]:
+	var out: Array[AchievementDefinition] = []
+	var d: Variant = _read_core_object(s, CORE_ACHIEVEMENTS)
+	if d == null:
+		return out
+	var r: Result = CoreProgressionCatalog.parse_achievements(d)
+	if not r.ok:
+		_parse_failed(s, CORE_ACHIEVEMENTS, r)
+		return out
+	out.assign(r.value)
+	return out
 
 
 static func _read_xp_table(s: AppServices) -> XpTable:

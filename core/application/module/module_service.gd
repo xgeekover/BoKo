@@ -40,6 +40,7 @@ func discover_all() -> ModuleLoadReport:
 		_warn("discover_all called twice; returning the first report", {})
 		return _report
 	_discovered = true
+	var started_ms: int = _clock.now_msec() if _clock != null else 0   # (P6-PR) module.discover_ms(MODULE_SYSTEM §11.1 — BUG-0063)
 	var vopts: ValidationOptions = _options.validation if _options.validation != null else ValidationOptions.new()
 	# (1) 소스별·모듈별 검증 — 모듈끼리 서로의 파일을 읽지 않는다(I-1)
 	var listed: Array[Array] = []       # [source, dir]
@@ -113,6 +114,10 @@ func discover_all() -> ModuleLoadReport:
 		_logger.info(&"module", "modules discovered", {"loaded": _report.count_status(&"loaded"),
 				"quarantined": _report.count_status(&"quarantined"),
 				"disabled_dependency": _report.count_status(&"disabled_dependency")})
+		# (P6-PR — MODULE_SYSTEM §11.1 측정 지점 · D-106 · BUG-0063) 제품 계측 한 줄: 발견·검증·해석·등록 전체(보고서 쓰기 포함)의 단조 시계 밀리초
+		var elapsed_ms: int = maxi(0, _clock.now_msec() - started_ms) if _clock != null else -1
+		_logger.info(&"perf", "module.discover_ms", {"ms": elapsed_ms, "modules": _report.module_count(),
+				"loaded": _report.count_status(&"loaded")})
 	report_updated.emit(_report)
 	return _report
 

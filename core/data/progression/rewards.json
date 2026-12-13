@@ -36,5 +36,8 @@
   "persistence_bonus": {
     "xp": 5
   },
-  "stage_coin_value": 1
+  "stage_coin_value": 1,
+  "hub_collectibles_complete": {
+    "coins": 30
+  }
 }

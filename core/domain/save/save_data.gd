@@ -260,7 +260,7 @@ static func schema_field_paths() -> PackedStringArray:
 		"character.equipped.accessory",
 		"wallet.coins", "xp_total", "inventory.cosmetics_owned",
 		"progress.worlds.*.unlocked", "progress.worlds.*.completed", "progress.worlds.*.completed_at",
-		"progress.worlds.*.first_entered_at", "progress.worlds.*.module_version_seen",
+		"progress.worlds.*.first_entered_at", "progress.worlds.*.module_version_seen", "progress.worlds.*.hub_collectibles",
 		"progress.stages.*.completed", "progress.stages.*.best_stars", "progress.stages.*.best_blocks",
 		"progress.stages.*.best_commands", "progress.stages.*.attempts", "progress.stages.*.first_cleared_at",
 		"progress.stages.*.gems_collected", "progress.stages.*.hints_used_max_level",
@@ -340,6 +340,8 @@ static func _read_world(r: DocFieldReader, rec: Dictionary, path: String) -> Dic
 		if v != null and SemVer.parse(String(v)) == null:
 			r.add(path + ".module_version_seen", "bad_value", "not a SemVer")
 		out["module_version_seen"] = v
+	if rec.has("hub_collectibles"):   # (P6-PR — DATA_MODEL §12.3 v0.7.15 선택 필드) 처음 주운 바람방울 id 목록 — 중복 없음
+		out["hub_collectibles"] = r.string_list(rec, "hub_collectibles", path, false, true)
 	return out
 
 

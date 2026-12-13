@@ -1,0 +1,28 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Core cosmetic names (GAME_DESIGN §7.6 table — core/data/progression/cosmetics.json name_key, P6-PR). Key form core.cos.<name>.name = text_limits 'core_cos_name' (ko <= 8, en <= 18).",
+  "messages": {
+    "core.cos.hat_explorer.name": "Explorer Cap",
+    "core.cos.color_coral.name": "Boko Coral",
+    "core.cos.hat_straw.name": "Straw Sunhat",
+    "core.cos.color_lavender.name": "Lavender",
+    "core.cos.color_ocean.name": "Ocean Blue",
+    "core.cos.outfit_scarf.name": "Yellow Scarf",
+    "core.cos.outfit_bowtie.name": "Bow Tie",
+    "core.cos.color_berry.name": "Berry",
+    "core.cos.outfit_glasses.name": "Round Glasses",
+    "core.cos.hat_captain.name": "Captain Hat",
+    "core.cos.outfit_star_vest.name": "Star Vest",
+    "core.cos.acc_cape.name": "Wind Cape",
+    "core.cos.acc_pinwheel.name": "Pinwheel Pack",
+    "core.cos.acc_flag.name": "Guide Flag",
+    "core.cos.acc_lantern.name": "Firefly Lantern",
+    "core.cos.acc_kite.name": "Kite Wings",
+    "core.cos.color_gold.name": "Golden Boko",
+    "core.cos.hat_crown.name": "Blockwind Crown",
+    "core.cos.acc_tangly.name": "Tangly Buddy"
+  }
+}
