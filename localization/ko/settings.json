@@ -52,6 +52,14 @@
     "core.settings.auto_pause.desc": "다른 창을 보면 실행을 잠깐 멈춰요.",
     "core.settings.info.made.desc": "아이와 보호자가 함께 즐기는 코딩 모험 게임이에요.",
     "core.settings.info.promise.desc": "인터넷 없이 놀 수 있고, 개인정보를 모으지 않아요.",
-    "core.settings.info.fonts.desc": "글꼴: Jua · Pretendard (SIL 오픈 폰트 라이선스 1.1)"
+    "core.settings.info.fonts.desc": "글꼴: Jua · Pretendard (SIL 오픈 폰트 라이선스 1.1)",
+    "core.settings.high_contrast": "고대비",
+    "core.settings.high_contrast.desc": "글자와 테두리를 흰 바탕 위 검은색으로 또렷하게 보여 줘요.",
+    "core.settings.color_patterns": "색 무늬",
+    "core.settings.color_patterns.desc": "블록 색마다 다른 무늬를 함께 그려서 색을 몰라도 알아볼 수 있어요.",
+    "core.settings.read_aloud": "읽어 주기",
+    "core.settings.read_aloud.desc": "미션·힌트 옆 단추를 누르면 컴퓨터 목소리로 글을 읽어 줘요.",
+    "core.settings.mute_unfocused": "자동 음소거",
+    "core.settings.mute_unfocused.desc": "다른 창을 보면 소리를 꺼요."
   }
 }

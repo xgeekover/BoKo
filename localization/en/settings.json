@@ -52,6 +52,14 @@
     "core.settings.auto_pause.desc": "Pauses the run when you switch to another window.",
     "core.settings.info.made.desc": "A coding adventure game for children and grown-ups to enjoy together.",
     "core.settings.info.promise.desc": "Works without the internet and collects no personal information.",
-    "core.settings.info.fonts.desc": "Fonts: Jua · Pretendard (SIL Open Font License 1.1)"
+    "core.settings.info.fonts.desc": "Fonts: Jua · Pretendard (SIL Open Font License 1.1)",
+    "core.settings.high_contrast": "High contrast",
+    "core.settings.high_contrast.desc": "Shows text and edges in strong black on white.",
+    "core.settings.color_patterns": "Color patterns",
+    "core.settings.color_patterns.desc": "Draws a different pattern for each block color, so you can tell them apart without color.",
+    "core.settings.read_aloud": "Read aloud",
+    "core.settings.read_aloud.desc": "Press the button next to missions and hints to hear the text in a computer voice.",
+    "core.settings.mute_unfocused": "Auto mute",
+    "core.settings.mute_unfocused.desc": "Turns sounds off when you switch to another window."
   }
 }

@@ -1,7 +1,13 @@
 class_name ThemeFactory
 extends RefCounted
 ## BoKo Theme을 코드로 굽는다(UI_UX_SPEC §7.8 — 화면은 색·크기를 직접 쓰지 않고 타입 변형만 고른다). UIManager가 UIRoot·OverlayRoot
-## 최상위 Control에 건다. 옵션(ThemeOptions): 글자 크기 large ×1.2(P3-V — UX-A03 글자 크기 축). 고대비는 P4.
+## 최상위 Control에 건다. 옵션(ThemeOptions): 글자 크기 large ×1.2(P3-V — UX-A03 글자 크기 축) · **고대비**(P6-AX — §7.1 고대비 토큰 값).
+## **고대비(2D만 — Q-PB-11)**: 글자 모두 검정 · 패널 흰색(크림 없음) · 모든 컨트롤(단추·칩·카드·모달·토스트·말풍선)에 3 px 검정 테두리 · 포커스 링 바깥
+##   4 px 검정 · 비활성 = #E6E6E6 + 검정 글자(🔒은 화면 몫) · 실패 카드 = #FFA24C 채움 + #B34700 윤곽선(§7.1 oops.orange 줄) · 경고·힌트·배너 =
+##   그 색 채움(노랑·별빛·초록 — §7.1 "그 색 + 3 px 검정 테두리") + 검정 글자. **배치 불변**: 안쪽 여백(content_margin)은 보통과 같은 값을 명시하므로 테두리가 굵어져도 크기가
+##   그대로다(Compact·xx·큰 글자 넘침이 고대비 때문에 새로 생기지 않게 — E-5). 3D 장면·안개는 이 테마가 닿지 않는다(UIManager는 2D 호스트에만 건다).
+## **색 묶음 `BokoPalette`**(UiTokens.PALETTE_TYPE): §7.1 토큰 이름(`.`→`_`) → 이 선택의 색 + 상수 `high_contrast`(0·1)·`border_px`·`focus_px`.
+##   직접 그리는 화면(블록·오버레이·NPC 얼굴…)은 UiTokens 상수 대신 `get_theme_color(&"ink", UiTokens.PALETTE_TYPE)`로 읽으면 고대비를 따라간다.
 ## P3-V 타입 변형(퍼즐 화면 §4.8·§6): ControlBarButton·RunButton(제어 바 — UX-A02 16 px 판정 대상)·IconButton·ChipButton ·
 ##   ChipPanel·BubblePanel·FailurePanel·WarningPanel·HintPanel·BannerPanel · ChipLabel·NumberLabel. 모든 패널 바탕은 밝은 색
 ##   (글자 대비 UX-A05 — 주황·노랑·별빛은 테두리로만, 빨강 0 — UX-R22).
@@ -36,81 +42,104 @@ static func build(options: ThemeOptions = null) -> Theme:
 	var title: Font = f["title"]
 	var body: Font = f["body"]
 	var body_bold: Font = f["body_bold"]
+	var hc: bool = o.high_contrast
+	var p: Dictionary = UiTokens.palette(hc)
+	var ink: Color = p[&"ink"]
 	var t := Theme.new()
 	t.default_font = body
 	t.default_font_size = o.font_size(UiTokens.FONT_BODY)
+	# --- 색 묶음(P6-AX — 직접 그리는 화면이 읽는다)
+	for token: Variant in p.keys():
+		t.set_color(StringName(token), UiTokens.PALETTE_TYPE, p[token] as Color)
+	t.set_constant(&"high_contrast", UiTokens.PALETTE_TYPE, 1 if hc else 0)
+	t.set_constant(&"border_px", UiTokens.PALETTE_TYPE, UiTokens.HC_BORDER if hc else UiTokens.BORDER)
+	t.set_constant(&"focus_px", UiTokens.PALETTE_TYPE, UiTokens.HC_FOCUS_OUTER if hc else 3)
 	# --- 글자
-	t.set_color("font_color", "Label", UiTokens.INK)
+	t.set_color("font_color", "Label", ink)
 	t.set_font("font", "Label", body)
 	t.set_font_size("font_size", "Label", o.font_size(UiTokens.FONT_BODY))
-	_label_variation(t, "DisplayLabel", title, o.font_size(UiTokens.FONT_DISPLAY), UiTokens.INK)
-	_label_variation(t, "TitleLabel", title, o.font_size(UiTokens.FONT_H1), UiTokens.INK)
-	_label_variation(t, "HeadingLabel", title, o.font_size(UiTokens.FONT_H2), UiTokens.INK)
-	_label_variation(t, "MessageLabel", title, o.font_size(UiTokens.FONT_H3), UiTokens.INK)
-	_label_variation(t, "BodyLabel", body, o.font_size(UiTokens.FONT_BODY), UiTokens.INK)
-	_label_variation(t, "CaptionLabel", body, o.font_size(UiTokens.FONT_CAPTION), UiTokens.INK_SOFT)
-	_label_variation(t, "ChipLabel", body_bold, o.font_size(UiTokens.FONT_BODY), UiTokens.INK)            # 상태 칩·목표 칩 글(§4.8)
-	_label_variation(t, "NumberLabel", body_bold, o.font_size(UiTokens.FONT_H3), UiTokens.INK)            # §7.4 number(칩 28)
+	_label_variation(t, "DisplayLabel", title, o.font_size(UiTokens.FONT_DISPLAY), ink)
+	_label_variation(t, "TitleLabel", title, o.font_size(UiTokens.FONT_H1), ink)
+	_label_variation(t, "HeadingLabel", title, o.font_size(UiTokens.FONT_H2), ink)
+	_label_variation(t, "MessageLabel", title, o.font_size(UiTokens.FONT_H3), ink)
+	_label_variation(t, "BodyLabel", body, o.font_size(UiTokens.FONT_BODY), ink)
+	_label_variation(t, "CaptionLabel", body, o.font_size(UiTokens.FONT_CAPTION), p[&"ink_soft"] as Color)
+	_label_variation(t, "ChipLabel", body_bold, o.font_size(UiTokens.FONT_BODY), ink)            # 상태 칩·목표 칩 글(§4.8)
+	_label_variation(t, "NumberLabel", body_bold, o.font_size(UiTokens.FONT_H3), ink)            # §7.4 number(칩 28)
 	# --- 버튼(기본 = 보조, 주 행동 = PrimaryButton) — 옆면은 border_width_bottom(§7.8)
-	_button_styles(t, "Button", UiTokens.PAPER, title, o, UiTokens.GAP_L)
+	var paper: Color = p[&"paper"]
+	var green: Color = p[&"go_green"]
+	_button_styles(t, "Button", paper, title, o, UiTokens.GAP_L)
 	t.set_type_variation("PrimaryButton", "Button")
-	_button_styles(t, "PrimaryButton", UiTokens.GO_GREEN, title, o, UiTokens.GAP_L)
+	_button_styles(t, "PrimaryButton", green, title, o, UiTokens.GAP_L)
 	t.set_type_variation("SecondaryButton", "Button")
-	_button_styles(t, "SecondaryButton", UiTokens.PAPER, title, o, UiTokens.GAP_L)
+	_button_styles(t, "SecondaryButton", paper, title, o, UiTokens.GAP_L)
 	t.set_type_variation("SelectedButton", "Button")
-	_button_styles(t, "SelectedButton", UiTokens.BRAND_YELLOW, title, o, UiTokens.GAP_L)
+	_button_styles(t, "SelectedButton", p[&"brand_yellow"] as Color, title, o, UiTokens.GAP_L)
 	# 퍼즐 제어 바(§4.8·§7.8): 실행 = 주 행동(go.green), 나머지 = 흰 발판. 좁은 Compact 칸에 아이콘 + 글자가 들어가게 안쪽 여백 12
 	t.set_type_variation("RunButton", "Button")
-	_button_styles(t, "RunButton", UiTokens.GO_GREEN, title, o, UiTokens.GAP_S + 4)
+	_button_styles(t, "RunButton", green, title, o, UiTokens.GAP_S + 4)
 	t.set_type_variation("ControlBarButton", "Button")
-	_button_styles(t, "ControlBarButton", UiTokens.PAPER, title, o, UiTokens.GAP_S + 4)
+	_button_styles(t, "ControlBarButton", paper, title, o, UiTokens.GAP_S + 4)
 	# 아이콘만 허용 목록(§1.5 — ≡·🔍·⟲⟳·✕): 정사각 64, 여백 최소
 	t.set_type_variation("IconButton", "Button")
-	_button_styles(t, "IconButton", UiTokens.PAPER, title, o, UiTokens.GAP_S)
+	_button_styles(t, "IconButton", paper, title, o, UiTokens.GAP_S)
 	# 목표 칩·"살펴볼 것" 칩(누를 수 있는 칩 — 프로그램 바탕색 알약)
 	t.set_type_variation("ChipButton", "Button")
-	_button_styles(t, "ChipButton", UiTokens.PROGRAM_BG, body_bold, o, UiTokens.GAP_S + 4)
+	_button_styles(t, "ChipButton", p[&"program_bg"] as Color, body_bold, o, UiTokens.GAP_S + 4)
 	for bar: String in ["RunButton", "ControlBarButton", "IconButton", "ChipButton"]:
 		t.set_constant("h_separation", bar, UiTokens.GAP_S)          # 아이콘 ↔ 글자
-	# --- 패널
-	t.set_stylebox("panel", "PanelContainer", _box(UiTokens.PAPER, UiTokens.RADIUS_L, Color(0, 0, 0, 0), 0))
+	# --- 패널(고대비: 흰 바탕 + 3 px 검정 — 실패 = #FFA24C 채움 + #B34700 윤곽선 · 경고·힌트·배너 = 그 색 채움 + 3 px 검정)
+	t.set_stylebox("panel", "PanelContainer", _box(paper, UiTokens.RADIUS_L, Color(0, 0, 0, 0), 0))
 	t.set_type_variation("CardPanel", "PanelContainer")
-	t.set_stylebox("panel", "CardPanel", _panel(UiTokens.PAPER))
+	t.set_stylebox("panel", "CardPanel", _panel(paper, hc))
 	t.set_type_variation("ModalPanel", "PanelContainer")
-	t.set_stylebox("panel", "ModalPanel", _panel(UiTokens.PAPER_CREAM))
+	t.set_stylebox("panel", "ModalPanel", _panel(p[&"paper_cream"] as Color, hc))
 	t.set_type_variation("ToastPanel", "PanelContainer")
-	t.set_stylebox("panel", "ToastPanel", _panel(UiTokens.PAPER))
+	t.set_stylebox("panel", "ToastPanel", _panel(paper, hc))
 	t.set_type_variation("ChipPanel", "PanelContainer")
-	t.set_stylebox("panel", "ChipPanel", _chip(UiTokens.PROGRAM_BG))
+	t.set_stylebox("panel", "ChipPanel", _chip(p[&"program_bg"] as Color, hc))
 	t.set_type_variation("BubblePanel", "PanelContainer")
-	t.set_stylebox("panel", "BubblePanel", _framed(UiTokens.PAPER_CREAM, UiTokens.BORDER_SOFT, UiTokens.BORDER, UiTokens.GAP_M))
 	t.set_type_variation("FailurePanel", "PanelContainer")      # 종료 실패 카드 — 주황 테두리(§6.8, 빨강 0)
-	t.set_stylebox("panel", "FailurePanel", _framed(UiTokens.PAPER_CREAM, UiTokens.OOPS_ORANGE, 4, UiTokens.GAP_M))
 	t.set_type_variation("WarningPanel", "PanelContainer")      # 비종료 경고 말풍선 — 노란 테두리(§6.9)
-	t.set_stylebox("panel", "WarningPanel", _framed(UiTokens.PAPER, UiTokens.WARN_YELLOW, 4, UiTokens.GAP_S))
 	t.set_type_variation("HintPanel", "PanelContainer")         # 힌트 카드 — 별빛 테두리(§6.10)
-	t.set_stylebox("panel", "HintPanel", _framed(UiTokens.PAPER, UiTokens.GLOW_STAR, 4, UiTokens.GAP_M))
 	t.set_type_variation("BannerPanel", "PanelContainer")       # 성공·둘러보기 배너 — 초록 테두리(§6.11)
-	t.set_stylebox("panel", "BannerPanel", _framed(UiTokens.PAPER_CREAM, UiTokens.GO_GREEN, 4, UiTokens.GAP_L))
-	# --- 슬라이더(설정 소리 — WF-11 손잡이 48, 트랙 16)
-	var track := _box(UiTokens.DISABLED_BG, 8, Color(0, 0, 0, 0), 0)
+	if hc:
+		t.set_stylebox("panel", "BubblePanel", _framed(paper, ink, UiTokens.HC_BORDER, UiTokens.GAP_M))
+		t.set_stylebox("panel", "FailurePanel", _framed(UiTokens.HC_OOPS_ORANGE, UiTokens.HC_OOPS_LINE, 4, UiTokens.GAP_M))
+		t.set_stylebox("panel", "WarningPanel", _framed(UiTokens.HC_WARN_YELLOW, ink, UiTokens.HC_BORDER, UiTokens.GAP_S))
+		t.set_stylebox("panel", "HintPanel", _framed(UiTokens.HC_GLOW_STAR, ink, UiTokens.HC_BORDER, UiTokens.GAP_M))
+		t.set_stylebox("panel", "BannerPanel", _framed(UiTokens.HC_GO_GREEN, ink, UiTokens.HC_BORDER, UiTokens.GAP_L))
+	else:
+		t.set_stylebox("panel", "BubblePanel", _framed(UiTokens.PAPER_CREAM, UiTokens.BORDER_SOFT, UiTokens.BORDER, UiTokens.GAP_M))
+		t.set_stylebox("panel", "FailurePanel", _framed(UiTokens.PAPER_CREAM, UiTokens.OOPS_ORANGE, 4, UiTokens.GAP_M))
+		t.set_stylebox("panel", "WarningPanel", _framed(UiTokens.PAPER, UiTokens.WARN_YELLOW, 4, UiTokens.GAP_S))
+		t.set_stylebox("panel", "HintPanel", _framed(UiTokens.PAPER, UiTokens.GLOW_STAR, 4, UiTokens.GAP_M))
+		t.set_stylebox("panel", "BannerPanel", _framed(UiTokens.PAPER_CREAM, UiTokens.GO_GREEN, 4, UiTokens.GAP_L))
+	# --- 슬라이더(설정 소리 — WF-11 손잡이 48, 트랙 16). 고대비: 트랙 #E6E6E6 + 2 px 검정 테두리(흰 카드 위에서 보이게) · 채움 #0A3D8F
+	var track := _box(p[&"disabled_bg"] as Color, 8, Color(0, 0, 0, 0), 0)
 	track.content_margin_top = 8
 	track.content_margin_bottom = 8
+	if hc:
+		track.set_border_width_all(UiTokens.BORDER)
+		track.border_color = ink
 	t.set_stylebox("slider", "HSlider", track)
-	var fill := _box(UiTokens.BRAND_BLUE, 8, Color(0, 0, 0, 0), 0)
+	var fill := _box(p[&"brand_blue"] as Color, 8, Color(0, 0, 0, 0), 0)
 	fill.content_margin_top = 8
 	fill.content_margin_bottom = 8
 	t.set_stylebox("grabber_area", "HSlider", fill)
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
 	# --- (Core 0.2.2 — RB-06) 프로그램 영역 넘김 막대(두께 PROGRAM_SCROLLBAR · 손잡이 최소 길이 PROGRAM_SCROLL_GRABBER_MIN — 엔진 기본 8 px 대신)
+	var grab: Color = p[&"ink_soft"]
+	var grab_hi: Color = UiTokens.HC_INK_DISABLED if hc else UiTokens.INK_SOFT.lightened(0.2)
 	for bar: String in ["H", "V"]:
 		var vname: String = "Program%sScrollBar" % bar
 		t.set_type_variation(vname, "%sScrollBar" % bar)
-		t.set_stylebox("scroll", vname, _scroll_box(UiTokens.DISABLED_BG, bar == "H", false))
-		t.set_stylebox("scroll_focus", vname, _scroll_box(UiTokens.DISABLED_BG, bar == "H", false))
-		t.set_stylebox("grabber", vname, _scroll_box(UiTokens.INK_SOFT, bar == "H", true))
-		t.set_stylebox("grabber_highlight", vname, _scroll_box(UiTokens.INK_SOFT.lightened(0.2), bar == "H", true))
-		t.set_stylebox("grabber_pressed", vname, _scroll_box(UiTokens.INK, bar == "H", true))
+		t.set_stylebox("scroll", vname, _scroll_box(p[&"disabled_bg"] as Color, bar == "H", false))
+		t.set_stylebox("scroll_focus", vname, _scroll_box(p[&"disabled_bg"] as Color, bar == "H", false))
+		t.set_stylebox("grabber", vname, _scroll_box(grab, bar == "H", true))
+		t.set_stylebox("grabber_highlight", vname, _scroll_box(grab_hi, bar == "H", true))
+		t.set_stylebox("grabber_pressed", vname, _scroll_box(ink, bar == "H", true))
 	return t
 
 
@@ -141,26 +170,38 @@ static func _label_variation(t: Theme, name: String, font: Font, size: int, colo
 	t.set_color("font_color", name, color)
 
 
+## 단추 상태 상자. 고대비(o.high_contrast — §7.1): 글자 모두 검정(비활성도 — #E6E6E6 위 16.83) · 네 변 3 px 검정 테두리 + 아래 옆면 검정 ·
+## 비활성 = #E6E6E6 + #595959 테두리 · 포커스 링 바깥 4 px 검정. 안쪽 여백은 보통과 같다(배치 불변).
 static func _button_styles(t: Theme, type_name: String, bg: Color, font: Font, o: ThemeOptions, side_margin: int) -> void:
+	var hc: bool = o.high_contrast
+	var ink: Color = UiTokens.HC_INK if hc else UiTokens.INK
 	t.set_font("font", type_name, font)
 	t.set_font_size("font_size", type_name, o.font_size(UiTokens.FONT_BUTTON))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		t.set_color(state, type_name, UiTokens.INK)
-	t.set_color("font_disabled_color", type_name, UiTokens.INK_DISABLED)
+		t.set_color(state, type_name, ink)
+	t.set_color("font_disabled_color", type_name, UiTokens.HC_INK if hc else UiTokens.INK_DISABLED)
 	var side: Color = Color(bg.r * UiTokens.SIDE_FACTOR, bg.g * UiTokens.SIDE_FACTOR, bg.b * UiTokens.SIDE_FACTOR, 1.0)
 	if bg == UiTokens.PAPER:
 		side = UiTokens.DISABLED_BG
+	if hc:
+		side = UiTokens.HC_INK
+	var disabled_bg: Color = UiTokens.HC_DISABLED_BG if hc else UiTokens.DISABLED_BG
+	var disabled_side: Color = UiTokens.HC_INK_DISABLED if hc else UiTokens.DISABLED_BG.darkened(0.1)
 	var normal := _box(bg, UiTokens.RADIUS_M, side, UiTokens.LIP, side_margin)
 	var hover := _box(bg.lightened(0.08), UiTokens.RADIUS_M, side, UiTokens.LIP, side_margin)
 	var pressed := _box(bg.darkened(0.04), UiTokens.RADIUS_M, side, UiTokens.LIP - 4, side_margin)
 	pressed.content_margin_top += 2   # 누르면 2 px 내려앉는다(§7.5)
-	var disabled := _box(UiTokens.DISABLED_BG, UiTokens.RADIUS_M, UiTokens.DISABLED_BG.darkened(0.1), UiTokens.LIP, side_margin)
+	var disabled := _box(disabled_bg, UiTokens.RADIUS_M, disabled_side, UiTokens.LIP, side_margin)
+	if hc:
+		for b: StyleBoxFlat in [normal, hover, pressed, disabled]:
+			_hc_frame(b)
+	var focus_px: int = UiTokens.HC_FOCUS_OUTER if hc else 3
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
-	focus.set_border_width_all(3)
-	focus.border_color = UiTokens.INK
-	focus.set_corner_radius_all(UiTokens.RADIUS_M + 3)
-	focus.set_expand_margin_all(3)
+	focus.set_border_width_all(focus_px)
+	focus.border_color = ink
+	focus.set_corner_radius_all(UiTokens.RADIUS_M + focus_px)
+	focus.set_expand_margin_all(focus_px)
 	t.set_stylebox("normal", type_name, normal)
 	t.set_stylebox("hover", type_name, hover)
 	t.set_stylebox("pressed", type_name, pressed)
@@ -182,13 +223,20 @@ static func _box(bg: Color, radius: int, side: Color, lip: int, side_margin: int
 	return b
 
 
-## 알약 칩(누를 수 없음 — 상태 칩 §4.8): 옅은 테두리, 옆면 없음
-static func _chip(bg: Color) -> StyleBoxFlat:
+## 고대비 테두리(§7.1 "모든 컨트롤 3 px #000000"): 네 변 ≥ 3 px(아래 옆면이 더 굵으면 그대로) — 색은 이미 정한 옆면 색(보통 단추 = 검정 · 비활성 = #595959)
+static func _hc_frame(b: StyleBoxFlat) -> void:
+	var bottom: int = maxi(b.border_width_bottom, UiTokens.HC_BORDER)
+	b.set_border_width_all(UiTokens.HC_BORDER)
+	b.border_width_bottom = bottom
+
+
+## 알약 칩(누를 수 없음 — 상태 칩 §4.8): 옅은 테두리, 옆면 없음(고대비 = 3 px 검정)
+static func _chip(bg: Color, hc: bool = false) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = bg
 	b.set_corner_radius_all(UiTokens.RADIUS_L)
-	b.set_border_width_all(UiTokens.BORDER)
-	b.border_color = UiTokens.BORDER_SOFT
+	b.set_border_width_all(UiTokens.HC_BORDER if hc else UiTokens.BORDER)
+	b.border_color = UiTokens.HC_INK if hc else UiTokens.BORDER_SOFT
 	b.content_margin_left = UiTokens.GAP_M
 	b.content_margin_right = UiTokens.GAP_M
 	b.content_margin_top = 4
@@ -211,12 +259,13 @@ static func _framed(bg: Color, border: Color, width: int, margin: int) -> StyleB
 	return b
 
 
-static func _panel(bg: Color) -> StyleBoxFlat:
+## 카드·모달·토스트 패널(고대비 = 3 px 검정 테두리 + 검정 옆면)
+static func _panel(bg: Color, hc: bool = false) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = bg
 	b.set_corner_radius_all(UiTokens.RADIUS_L)
-	b.set_border_width_all(UiTokens.BORDER)
-	b.border_color = UiTokens.BORDER_SOFT
+	b.set_border_width_all(UiTokens.HC_BORDER if hc else UiTokens.BORDER)
+	b.border_color = UiTokens.HC_INK if hc else UiTokens.BORDER_SOFT
 	b.border_width_bottom = UiTokens.LIP
 	b.content_margin_left = UiTokens.GAP_XL
 	b.content_margin_right = UiTokens.GAP_XL

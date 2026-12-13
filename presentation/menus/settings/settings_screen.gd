@@ -11,10 +11,11 @@ extends Control
 ## - 언어: 카드 2개("한국어" / "English" — 각 언어 자기 이름). 누르면 **즉시** 바뀐다(SettingsService.set_locale — REQ-L10N-005) + **5초 되돌리기
 ##   토스트**(UIManager.show_action_toast — 새 언어로 "언어를 바꿨어요 · <원래 언어 이름>" + 「↶ 되돌리기」, UI_UX_SPEC §9.2-5·§10.2). 되돌리기 =
 ##   SettingsService.set_locale(원래 값) — 이 화면이 닫혀도 된다(Callable이 SettingsService를 쥔다).
-## - 보기 편하게: 움직임 줄이기 · 글자 크기(보통/크게). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
-##   멈추기. 각 항목 아래 한 줄 설명(core.settings.<item>.desc — 22 px).
-##   **아직 쓰는 곳이 없는 설정은 보이지 않는다**(눌러도 아무 일이 없는 스위치를 두지 않는다 — PHASE4_NOTES_U N-U04): 고대비(테마)·색 무늬·
-##   클릭으로 집기(편집기)·읽어 주기(P6)·창을 떠나면 소리 끄기(오디오 P6)·지나온 길 보이기(퍼즐).
+## - 보기 편하게: 움직임 줄이기 · 글자 크기(보통/크게) · (P6-AX) 고대비 · 색 무늬 · 읽어 주기(**이 기기에 지금 언어의 운영체제 음성이 없으면 줄·설명을
+##   숨긴다** — SP-1 · U-UX-14, 언어를 바꾸면 다시 판정). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
+##   멈추기. 소리 탭 끝: (P6-AX) 자동 음소거(audio.mute_when_unfocused — 창을 떠나면 소리 끄기). 각 항목 아래 한 줄 설명(core.settings.<item>.desc — 22 px).
+##   **아직 쓰는 곳이 없는 설정은 보이지 않는다**(눌러도 아무 일이 없는 스위치를 두지 않는다 — PHASE4_NOTES_U N-U04): 클릭으로 집기(편집기)·
+##   지나온 길 보이기(퍼즐)·카메라 돌리기·쉬는 시간 알림(P6 단계 1a 지시 — 계속 숨김).
 ## - 정보: 제품명 · 버전 · 만든 곳·글꼴 라이선스·약속(광고·결제·인터넷 없음) — **글만, 링크 없음**(D-023).
 ## - 저장 실패(WF-11 §1 "저장 실패 → 토스트(보호자용)"): set_value·set_locale 결과 경고 `settings_write_failed`(값은 메모리에 적용된 채
 ##   ok — ARCHITECTURE §5.14 SettingsService)를 버리지 않고 보호자용 토스트 `core.ui.toast.save_failed`(10 s)로 — 이 화면을 연 동안 1번.
@@ -38,10 +39,11 @@ const TAB_ICONS: Dictionary = {&"sound": "sound", &"display": "display", &"langu
 		&"gameplay": "game", &"info": "info"}
 ## 「기본값으로」가 돌리는 값(탭 → [절, 키]) — 그 탭에 보이는 것만
 const DEFAULT_KEYS: Dictionary = {
-	&"sound": [["audio", "master"], ["audio", "music"], ["audio", "sfx"], ["audio", "voice"]],
+	&"sound": [["audio", "master"], ["audio", "music"], ["audio", "sfx"], ["audio", "voice"], ["audio", "mute_when_unfocused"]],
 	&"display": [["display", "window_mode"], ["display", "ui_scale_auto"], ["display", "ui_scale"], ["display", "quality"],
 			["display", "vsync"], ["display", "max_fps"]],
-	&"accessibility": [["accessibility", "reduce_motion"], ["accessibility", "text_size"]],
+	&"accessibility": [["accessibility", "reduce_motion"], ["accessibility", "text_size"], ["accessibility", "high_contrast"],
+			["accessibility", "color_patterns"], ["accessibility", "read_aloud"]],   # read_aloud = 보일 때만(_apply_defaults)
 	&"gameplay": [["gameplay", "execution_speed"], ["gameplay", "show_step_numbers"], ["gameplay", "offer_hints_after_failures"],
 			["gameplay", "auto_pause_on_focus_loss"]],
 }
@@ -65,6 +67,7 @@ var _at_least_auto: Label = null
 var _ui: UIManager = null
 var _write_fail_shown: bool = false
 var _tab: StringName = &"sound"
+var _read_aloud_parts: Array[Control] = []   # 읽어 주기 줄 + 설명(음성이 없으면 숨김 — SP-1)
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -123,6 +126,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_timer.timeout.connect(_flush_audio)
 	add_child(_timer)
 	services.events.settings_changed.connect(_on_settings_changed)
+	services.events.locale_changed.connect(_on_locale_changed)   # (P6-AX) 읽어 주기 줄 = 그 언어 음성 유무로 다시 판정
 	_select_tab(&"sound")
 	_refresh()
 
@@ -209,6 +213,13 @@ func is_at_least_auto_shown() -> bool:
 	return _at_least_auto != null and _at_least_auto.visible
 
 
+## (P6-AX) 읽어 주기를 이 기기·지금 언어에서 쓸 수 있는가(SP-1: 포트 있음 · 음성 ≥ 1) — 아니면 설정 줄을 숨긴다
+func is_read_aloud_available() -> bool:
+	if _services == null or _services.speech == null or _services.localization == null:
+		return false
+	return not _services.speech.list_voices(_services.localization.get_locale()).is_empty()
+
+
 # ------------------------------------------------------------------------------------------------ 탭·쪽
 func _add_tab(tab_col: VBoxContainer, stack: Control, tab: StringName, page: Control) -> void:
 	var b: Button = UiBuild.button("core.settings.tab." + String(tab), &"SecondaryButton", TAB_SIZE_REGULAR)
@@ -241,7 +252,8 @@ func _select_tab(tab: StringName) -> void:
 
 
 func _build_sound() -> Control:
-	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
+	# (P6-AX) 줄 간격 GAP_M — 자동 음소거 줄까지 5줄이 Compact 1280×720(큰 글자 포함)에서 넘기지 않고 다 보이게(UX-H13 히트 영역 — 접힌 자리에 걸린 단추 0)
+	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	for k: String in AUDIO_KEYS:
 		var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 		var name_label: Label = UiBuild.label("core.settings.audio." + k, &"BodyLabel")
@@ -267,6 +279,9 @@ func _build_sound() -> Control:
 		_sliders[k] = s
 		_values[k] = val
 		v.add_child(row)
+	# (P6-AX) 창을 떠나면 소리 끄기(WF-11 §1 — 소리 탭). 끄고 켜는 것은 AudioManager 몫(settings_changed(audio))
+	_choice_row(v, "audio", "mute_when_unfocused", "core.settings.mute_unfocused", _on_off())
+	_desc(v, "core.settings.mute_unfocused.desc")
 	return v
 
 
@@ -321,6 +336,15 @@ func _build_accessibility() -> Control:
 			{"value": "normal", "key": "core.settings.text_size.normal"},
 			{"value": "large", "key": "core.settings.text_size.large"}])
 	_desc(v, "core.settings.text_size.desc")
+	# (P6-AX) 고대비(2D 테마 — UIManager) · 색 무늬(블록 왼쪽 띠·칩) · 읽어 주기(음성이 있을 때만 보임)
+	_choice_row(v, "accessibility", "high_contrast", "core.settings.high_contrast", _on_off())
+	_desc(v, "core.settings.high_contrast.desc")
+	_choice_row(v, "accessibility", "color_patterns", "core.settings.color_patterns", _on_off())
+	_desc(v, "core.settings.color_patterns.desc")
+	_choice_row(v, "accessibility", "read_aloud", "core.settings.read_aloud", _on_off())
+	_read_aloud_parts.append(v.get_child(v.get_child_count() - 1) as Control)
+	_desc(v, "core.settings.read_aloud.desc")
+	_read_aloud_parts.append(v.get_child(v.get_child_count() - 1) as Control)
 	return v
 
 
@@ -425,6 +449,9 @@ func _refresh() -> void:
 		_speed.set_value_no_signal(float(s.get_value("gameplay", "execution_speed")))
 	if _at_least_auto != null:
 		_at_least_auto.visible = _manual_below_auto(s)
+	var speech_ok: bool = is_read_aloud_available()
+	for c: Control in _read_aloud_parts:
+		c.visible = speech_ok
 
 
 static func _value_str(v: Variant) -> String:
@@ -560,6 +587,8 @@ func _apply_defaults(tab: StringName) -> void:
 	for p: Variant in pairs:
 		var section: String = String((p as Array)[0])
 		var key: String = String((p as Array)[1])
+		if section == "accessibility" and key == "read_aloud" and not is_read_aloud_available():
+			continue   # 보이지 않는 값은 돌리지 않는다(WF-11 "그 탭에 보이는 값만")
 		var rule: Dictionary = (SettingsData.SCHEMA[section] as Dictionary)[key]
 		if section == "audio":
 			_dirty_audio.erase(key)
@@ -584,6 +613,10 @@ func _report_write_failure(r: Result) -> void:
 
 
 func _on_settings_changed(_section: StringName) -> void:
+	_refresh()
+
+
+func _on_locale_changed(_locale: String) -> void:
 	_refresh()
 
 

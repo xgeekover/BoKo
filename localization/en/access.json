@@ -1,0 +1,12 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "Read-aloud button (P6-AX — UI_UX_SPEC 1.6-4, ARCHITECTURE 5.8.1, REQ-UI-809). Icon + text (1.5). While reading, only the icon turns into stop and the tooltip changes. Setting names and descriptions live in settings.json.",
+  "messages": {
+    "core.ui.speak": "Read",
+    "core.ui.speak.tip": "Listen",
+    "core.ui.speak.stop": "Stop reading"
+  }
+}

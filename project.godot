@@ -17,6 +17,10 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="BoKo"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[audio]
+
+general/text_to_speech=true
+
 [autoload]
 
 App="*res://presentation/app/app.gd"

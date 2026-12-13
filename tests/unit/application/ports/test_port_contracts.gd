@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## 포트 계약(ARCHITECTURE §5.1~§5.10·§5.13·§5.14.8): 추상 여부 · 메서드 이름 · 결과 DTO 기본값. 계획 ID 없음.
+## 포트 계약(ARCHITECTURE §5.1~§5.10·§5.8.1·§5.13·§5.14.8): 추상 여부 · 메서드 이름 · 결과 DTO 기본값. 계획 ID 없음.
 
 const PORTS: Dictionary = {
 	"res://core/domain/coding/ports/program_world_port.gd": ["sense", "apply_command", "evaluate_goals", "snapshot", "restore", "state_key"],
@@ -13,6 +13,7 @@ const PORTS: Dictionary = {
 	"res://core/application/ports/log_sink_port.gd": ["write"],
 	"res://core/application/ports/module_probe_port.gd": ["probe_scene", "probe_hook_script"],
 	"res://core/application/ports/core_data_port.gd": ["read_core_data", "list_catalog_locales", "list_catalog_files", "read_catalog"],
+	"res://core/application/ports/speech_port.gd": ["list_voices", "speak", "stop", "is_speaking"],   # P6 §5.8.1(P6-S 단계 0 — P6-AX가 더함)
 }
 
 
