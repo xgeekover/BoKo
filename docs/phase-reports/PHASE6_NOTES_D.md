@@ -210,7 +210,7 @@ main 병합 뒤 끝 실행 모두. 검증기의 W4 s01 팔레트 경고 1개는 
 
 | 파일 | 바꾼 것 | 사유 |
 |---|---|---|
-| `presentation/app/debug/ui_tour.gd` | P6 새 화면 순회(실제 보상 · 보코 상태 4탭 · 배움 노트 5탭 · 🔊 · 보호자 공간 관문/내용 · 쉬어 가기 · 새 블록 카드 · 끝 화면 · 허브 방울 HUD) · W2 보상 = 기준 해답 실제 결과(빈 `{}` 열기 지움) · W2 실패 프로그램 = 비우고 넣기(앞 언어 초안이 남아도) · 견본 월드 개발 인수 `--tour-world` · headless 열림 줄 | 브리프 1절 예외 · 3절 2(P5 O-2). 디버그 빌드 개발 인수에서만 실행(릴리스 = 무시). 게임 흐름·저장 경로 변경 없음 — 0.3.1로 묶을 것 |
+| `presentation/app/debug/ui_tour.gd` | P6 새 화면 순회(실제 보상 · 보코 상태 4탭 · 배움 노트 5탭 · 🔊 · 보호자 공간 관문/내용 · 쉬어 가기 · 새 블록 카드 · 끝 화면 · 허브 방울 HUD) · W2 보상 = 기준 해답 실제 결과(빈 `{}` 열기 지움) · W2 실패 프로그램 = 비우고 넣기(앞 언어 초안이 남아도) · 견본 월드 개발 인수 `--tour-world` · headless 열림 줄 · 그림 없는 실행 판별 = 찍기 시도(frame_post_draw 30프레임 · 빈 그림 — 표시 서버 이름을 묻지 않음, R-16) | 브리프 1절 예외 · 3절 2(P5 O-2). 디버그 빌드 개발 인수에서만 실행(릴리스 = 무시). 게임 흐름·저장 경로 변경 없음 — 0.3.1로 묶을 것 |
 
 ## 9. Queen 결정 요청 · 변경 요청
 
@@ -224,4 +224,11 @@ main 병합 뒤 끝 실행 모두. 검증기의 W4 s01 팔레트 경고 1개는 
 
 ## 10. 끝 검증 (브리프 4절)
 
-⟨채움 — Queen "콘텐츠 병합 끝" 뒤 `git merge main` · 끝 실행 · CI⟩
+- Queen "콘텐츠 병합 끝"(main `0288771`) → `git merge main`(충돌 0 — 병합 커밋 `cffdafe`) · 버리는 가지 `p6-d-content-probe`와 그 worktree 지움(병합한 적 없음) ·
+  병합 전 미리 돌린 CI는 멈춤(셈 안 함) · 끝 대리 실행 = 4절 표.
+- 끝 CI 1회차 `20261213T152520Z-2651da4-9qqa`: `CI_VERDICT RESULT: FAIL failed_checks=6` — **내 잘못 1개**가 L1 · V2(C3 · C6) · V5(시험 실패 2) · R3(LC-T14 실패)를
+  만들었다: `ui_tour.gd`의 headless 판별이 `DisplayServer` 이름을 물었다(R-16 — presentation은 운영체제·표시 서버 싱글턴 금지). 층 검사 시험
+  `test_layer_rules.gd` 두 개(`test_real_project_has_no_layer_violations` · `test_marker_and_wrapper_verdict_on_hang`)가 잡음. 고침 = 찍기 시도로 판별(8절 행) →
+  `layer_check.gd` `LAYER_CHECK RESULT: PASS violations=0 files=817` · `test_layer_rules.gd` 35/35 · ui_tour headless 기본·W2 PASS. 나머지 = PR1 `not_run`(리허설 =
+  P6-T 몫) · R1 missing 3 = IT-SL-07 · IT-SL-08 · SCN-06(P6-T 몫 — 허용) · R3 not_executed 9(창 모드).
+- 끝 CI 2회차: ⟨채움⟩

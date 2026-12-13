@@ -263,13 +263,12 @@ func _settle() -> void:
 
 
 func _shot(shot_name: String) -> void:
-	if _headless():
-		print("UI_TOUR SHOT_SKIPPED %s headless" % shot_name)
+	var img: Image = await _grab()
+	if img == null:
+		print("UI_TOUR SHOT_SKIPPED %s no_picture" % shot_name)
 		return
-	await RenderingServer.frame_post_draw
-	var img: Image = get_viewport().get_texture().get_image()
 	var path: String = _out.path_join(shot_name + ".png")
-	if img == null or img.save_png(path) != OK:
+	if img.save_png(path) != OK:
 		_missing.append(shot_name)
 		return
 	_shots.append(shot_name)
@@ -284,8 +283,33 @@ const HUB_WAIT_SEC: float = 60.0
 var _opened: int = 0
 
 
+## 그림을 얻지 못하는 실행인가(headless 더미 렌더러 — 첫 찍기 시도에서 정함). 표시 서버 이름을 묻지 않는다: presentation은 운영체제·표시 서버
+## 싱글턴을 쓰지 않는다(R-16 — ARCHITECTURE §2.3). 창 실행에서 찍기가 실패하면 그림 파일이 없으니 W2 비교(ui_baseline — 기대 그림 수)가 잡는다
 func _headless() -> bool:
-	return DisplayServer.get_name() == "headless"
+	return _no_picture
+
+
+var _no_picture: bool = false
+
+
+## 그린 다음 프레임의 뷰포트 그림 — frame_post_draw를 30프레임까지 기다린다(더미 렌더러는 신호도 그림도 주지 않는다 → null, 이후 찍기는 묻지 않고 건너뜀)
+func _grab() -> Image:
+	if _no_picture:
+		return null
+	var got: Array[bool] = [false]
+	var cb := func() -> void: got[0] = true
+	RenderingServer.frame_post_draw.connect(cb, CONNECT_ONE_SHOT)
+	for i: int in range(30):
+		await get_tree().process_frame
+		if got[0]:
+			break
+	if RenderingServer.frame_post_draw.is_connected(cb):
+		RenderingServer.frame_post_draw.disconnect(cb)
+	var img: Image = get_viewport().get_texture().get_image() if got[0] else null
+	if img == null or img.is_empty():
+		_no_picture = true
+		return null
+	return img
 
 
 func _opened_line(what: String, id: StringName, value: String) -> void:
