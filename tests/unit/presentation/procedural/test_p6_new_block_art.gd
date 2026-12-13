@@ -78,4 +78,13 @@ func test_reduce_motion_freezes_one_picture_and_ribbon_and_chip_follow_the_calle
 	assert_bool(art.get_chip_color().is_equal_approx(BlockStyles.fill_of(&"math"))).is_true()
 	assert_int(art.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 	assert_vector(art.custom_minimum_size).is_equal(NewBlockArt.ART_SIZE)
+	# (1b) 노드 크기에 맞춰 같은 비율로 줄이고 가운데 — 카드 칸 240 × 160
+	var fit: Transform2D = NewBlockArt.fit_transform(Vector2(240.0, 160.0))
+	assert_float(fit.get_scale().x).is_equal_approx(0.75, 0.0001)
+	assert_float(fit.get_scale().y).is_equal_approx(0.75, 0.0001)
+	var far: Vector2 = fit * NewBlockArt.ART_SIZE
+	assert_float(far.x).is_less_equal(240.0 + 0.001)
+	assert_float(far.y).is_less_equal(160.0 + 0.001)
+	assert_vector(fit.origin).is_equal_approx(Vector2(0.0, 5.0), Vector2.ONE * 0.001)
+	assert_bool(NewBlockArt.fit_transform(Vector2.ZERO) == Transform2D.IDENTITY).is_true()
 	await get_tree().process_frame

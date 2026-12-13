@@ -33,6 +33,10 @@ extends Node3D
 ## (P6-AR) ① 타일 무늬: 월드 theme.tile_style → 스테이지 presentation.theme_override.tile_style(문자열일 때만) = 라이브러리 팔레트 tile_style
 ##   (BoardView가 땅 타일 variant로 — tile_style_of). ② ★★★ 마지막 포즈: StageManager.stage_evaluated(이 세션 스테이지)의 별 수를
 ##   BoardPresenter.set_outcome_stars로 — 평가가 결과 연출보다 먼저 온다(EC-END1 run_concluded → present_outcome).
+## (P6-AR 1b — Queen Q-AR-2 "두리번 시계 = 리그 쉬는 시간 + 컨트롤러가 입력 때 처음부터") 아이 입력 = 퍼즐 보코 reset_idle_timer():
+##   이 노드는 보드 SubViewport 안이라 화면 입력을 받지 못한다 → 창(get_window() — SubViewport 위의 창)의 window_input을 구독해 모든 입력을 본다(GUI가 먹은 것 포함 —
+##   블록 끌기·단추·키). 입력 = 누름(마우스·터치·키·패드) · 끌기(버튼을 누른 채 움직임 · 터치 끌기). 그냥 마우스를 움직이는 것(호버)은 세지 않는다
+##   (손을 얹어만 둬도 8초 두리번이 나오게 — 메모 N-AR11). 리그 구현 이름 대신 has_method(ADR-0010 결정 5).
 
 const BOKO_RIG_KEY: String = "core.rig.boko"
 ## 조명(허브와 같은 값 — P2-A N-A15 실측: Compatibility에서 팔레트 색이 맞게)
@@ -84,6 +88,9 @@ func _ready() -> void:
 		_services.game.overlay_changed.connect(_on_overlay_changed)
 		if _services.game.has_overlay(GameState.Overlay.PAUSED):
 			_on_overlay_changed(GameState.Overlay.PAUSED, true)
+	var win: Window = get_window()                                                 # 보드 SubViewport 위의 창(트리 루트 직접 접근 금지 — R-3)
+	if win != null and not win.window_input.is_connected(note_input):
+		win.window_input.connect(note_input)
 	_camera.frame_board(_preset(), _presenter.get_board_view().get_board_size())   # 트리 안 = 실제 뷰포트 비율로 다시 맞춤
 	_apply_settings_quality()                                                      # 그림자 거리가 카메라 맞춤을 쓴다 — 맞춘 뒤에
 	if not _camera.board_fit_changed.is_connected(_on_board_fit_changed):
@@ -120,6 +127,32 @@ func _on_stage_evaluated(result: StageResult, _grant: RewardGrant) -> void:
 	if result.stage_id != _session.stage.stage_id:
 		return
 	_presenter.set_outcome_stars(result.stars if result.success else -1)
+
+
+## (P6-AR 1b — Q-AR-2) 창 입력 하나: 아이 입력이면 퍼즐 보코의 두리번 시계를 처음부터(리그에 그 기능이 있을 때만)
+func note_input(event: InputEvent) -> void:
+	if not is_child_input(event) or _presenter == null or _presenter.get_actor_view() == null:
+		return
+	var rig: CharacterRig = _presenter.get_actor_view().get_rig()
+	if rig != null and rig.has_method(&"reset_idle_timer"):
+		rig.call(&"reset_idle_timer")
+
+
+## 두리번 시계를 되돌리는 입력인가: 누름(마우스 버튼 · 키 · 터치 · 패드 버튼) · 끌기(버튼 누른 채 마우스 이동 · 터치 끌기). 호버 이동·뗌·키 반복 = 아님
+static func is_child_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).pressed
+	if event is InputEventMouseMotion:
+		return (event as InputEventMouseMotion).button_mask != 0
+	if event is InputEventKey:
+		return (event as InputEventKey).pressed and not (event as InputEventKey).echo
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventScreenDrag:
+		return true
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).pressed
+	return false
 
 
 ## 시작 소개(카메라 1.2 s 물러남 또는 목표 반짝임)가 아직 진행 중인가 — 화면이 그동안 BoardFrame을 매 프레임 그린다(SV-2 ① — B22)
@@ -423,6 +456,9 @@ func _on_overlay_changed(overlay: GameState.Overlay, active: bool) -> void:
 func _disconnect_services() -> void:
 	if _session != null and _session.get_debugger() != null and _session.get_debugger().trace_appended.is_connected(_count_trace):
 		_session.get_debugger().trace_appended.disconnect(_count_trace)
+	var win: Window = get_window() if is_inside_tree() else null
+	if win != null and win.window_input.is_connected(note_input):
+		win.window_input.disconnect(note_input)
 	if _services == null:
 		return
 	if _services.events != null and _services.events.settings_changed.is_connected(_on_settings_changed):

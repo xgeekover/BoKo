@@ -4,8 +4,6 @@ extends GdUnitTestSuite
 ## 끊긴/고친 다리 나눔, 붙일 자리 상수와 실제 모양, 동상 색, 효과 입자 수(한 화면 ≤ 200 — PERFORMANCE_PLAN §5.5)·스스로 지움. 실물만(대역 없음).
 
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
-## (P6-AR 임시 — N-AR01) SN 병합 전 P6-AR 키 줄 표(따라잡기 때 지운다)
-const P6_PENDING := preload("res://tests/unit/presentation/procedural/p6_pending_keys.gd")
 ## 디자인 목표(삼각형 — 검사 상한 hub_building 2,500보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도
 const DESIGN_TARGET: Dictionary = {
 	&"map_tower": 400, &"tower_map": 150, &"mission_board": 250, &"wind_gate": 500, &"wind_ribbon": 200, &"boko_statue": 800,
@@ -139,8 +137,6 @@ func test_fx_keys_resolve_to_effects_both_ways() -> void:
 		assert_bool(ProceduralFx.has_effect(gen)).override_failure_message(key).is_true()
 		seen[gen] = true
 	for fx: StringName in ProceduralFx.effects():
-		if P6_PENDING.is_pending(fx, table):   # (P6-AR 임시 — N-AR01) SN 병합 뒤 넣을 키가 아직 없는 효과만
-			continue
 		assert_bool(seen.has(fx)).override_failure_message("effect %s has no core.fx key" % fx).is_true()
 	# 최소 4종(반짝임 · 연기 · 바람 · 흩어지는 블록)
 	for k: String in ["core.fx.sparkle", "core.fx.smoke", "core.fx.wind", "core.fx.block_scatter"]:

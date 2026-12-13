@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
 ## (P6-AR — 계획 ID 없음) Core 0.3.0 꾸미기 7 메시 · 바람방울 · 효과 2(GAME_DESIGN §7.5 · §9.9, PHASE6_STEP1_BRIEF §3.5).
-## 키 표: 실제 asset_keys.json + 아직 P6-SN 병합 전이라 빠진 10줄(p6_pending_keys — 메모 N-AR01). 키가 실제 파일에 들어오면 그 줄은 실물이 이긴다.
+## 키 표: 실제 core/data/assets/asset_keys.json(1b — P6-AR 메시·효과 10줄 들어감, 메모 N-AR01 끝).
 ## **실물**: ProceduralAssetLibrary · LowPolyCosmetics · LowPolyCollectibles · ProceduralFx · RigFactory/ProceduralBokoRig · HubProps · budgets.json.
 ## 대역 없음. 왕관 실루엣(독창성)은 사람 확인 대기 — 여기서는 모자 규칙(크기·앞 요소·얼굴)만 본다.
 
-const P6_PENDING := preload("res://tests/unit/presentation/procedural/p6_pending_keys.gd")
+const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const BUDGETS_FILE: String = "res://tests/performance/budgets.json"
 const DESIGN_TARGET: int = 300
 ## 생성기 → 기본 붙일 자리(GAME_DESIGN §7.5 칸 — 옷 = 몸 띠, 등 액세서리 = back, 랜턴 = 오른손, 왕관 = 머리)
@@ -24,7 +24,9 @@ var _lib: ProceduralAssetLibrary
 
 
 func before_test() -> void:
-	_table = P6_PENDING.with_pending()
+	var j := JSON.new()
+	assert_int(j.parse(FileAccess.get_file_as_string(KEYS_FILE))).is_equal(OK)
+	_table = AssetKeyTable.from_dict(j.data).value
 	_lib = ProceduralAssetLibrary.new()
 
 
