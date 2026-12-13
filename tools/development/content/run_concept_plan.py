@@ -35,6 +35,8 @@ def run_one(c, d, a):
         cmd += ["--without", ",".join(c["without"])]
     if c.get("no_nest"):
         cmd.append("--no-nest")
+    if c.get("max_states"):
+        cmd += ["--max-states", str(c["max_states"])]       # (P6-C) 상태 공간이 기본 상한 60,000보다 큰 스테이지(W4 s12 = 74,112)
     if c.get("functions", d["functions"]):
         cmd += ["--functions", str(c.get("functions", d["functions"]))]
     if c.get("limit"):
