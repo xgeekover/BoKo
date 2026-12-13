@@ -185,6 +185,12 @@
     { "key": "core.sfx.equip", "kind": "sfx", "source": "res://assets/audio/sfx/boko_synth/equip.wav" },
     { "key": "core.sfx.hint_open", "kind": "sfx", "source": "res://assets/audio/sfx/boko_synth/hint_open.wav" },
     { "key": "core.sfx.wind_bell", "kind": "sfx", "source": "res://assets/audio/sfx/boko_synth/wind_bell.wav" },
-    { "key": "core.sfx.npc_voice", "kind": "sfx", "source": "res://assets/audio/sfx/boko_synth/npc_voice.wav" }
+    { "key": "core.sfx.npc_voice", "kind": "sfx", "source": "res://assets/audio/sfx/boko_synth/npc_voice.wav" },
+    { "key": "core.music.title", "kind": "music", "source": "res://assets/audio/music/title.ogg" },
+    { "key": "core.music.island", "kind": "music", "source": "res://assets/audio/music/island.ogg" },
+    { "key": "core.music.factory", "kind": "music", "source": "res://assets/audio/music/factory.ogg" },
+    { "key": "core.music.forest", "kind": "music", "source": "res://assets/audio/music/forest.ogg" },
+    { "key": "core.music.space", "kind": "music", "source": "res://assets/audio/music/space.ogg" },
+    { "key": "core.music.ending", "kind": "music", "source": "res://assets/audio/music/ending.ogg" }
   ]
 }

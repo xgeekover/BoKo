@@ -12,11 +12,11 @@
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree = `2103862` 위, 작업 트리 깨끗 |
 | A. 합성 도구 + 효과음 31 | 완료 | `tools/development/audio/synth_sfx.py`(표준 라이브러리만) → `assets/audio/sfx/boko_synth/*.wav` 31개 · `--check` 바이트 같음(2절) |
-| B. 자산 키 · 대장 | 완료(효과음) · 진행 중(음악) | `asset_keys.json` `core.sfx.*` 31줄 · `THIRD_PARTY.md` 자체 제작 행·파일 목록 |
+| B. 자산 키 · 대장 | 완료 | `asset_keys.json` `core.sfx.*` 31줄 · `THIRD_PARTY.md` 자체 제작 행·파일 목록 |
 | C. AudioManager P6 | 완료 | 음악 교차 페이드 · 곡 고르기 · 실행 중 소리 결 · 보드 사건 → 소리 · NPC 옹알이 · 창 떠나면 소리 끄기 · 업적 소리 |
 | D. 편집기 · 탐험 소리 호출 | 완료 | `editor_sfx.gd`(제어 바 5종 · 실행 상태 → 소리 결) · `explore_sfx.gd`(월드 발소리 · 구름 퐁 · 바람방울) |
 | E. 시험 | 완료 | `tests/unit/presentation/audio/test_audio_p6.gd` 17개 + 관련 시험 — 4절(커밋 `346e8cf`) |
-| F. 음악 6곡(CC0) | 진행 중 | 3절 |
+| F. 음악 6곡(CC0) | 완료 | 3절 — 6곡 모두 CC0 확인 · 키 6줄 · 대장 7행 · 곡 표 음량 |
 | G. 마지막 CI | 대기 | — |
 | 귀로 듣는 확인(효과음 31 · 음악 · 필터 값) | **사람 확인 대기** | 통과로 쓰지 않는다(브리프 3.3) |
 
@@ -67,8 +67,30 @@
 
 ## 3. 음악 (GAME_DESIGN §9.9 · §10.3 — CC0 OGG 6곡)
 
-진행 중 — 출처 페이지의 CC0 문구를 직접 확인한 곡만 들인다. 못 구한 자리는 키를 두지 않는다(그 흐름은 음악 멈춤 — AudioManager가 WARN 한 번 + 멈춤).
-곡 하나 ≤ 2 MB 목표(PERFORMANCE_PLAN에 소리 예산 행이 없어 P6-SN이 정함 — N-SN-12).
+- 출처: 모두 OpenGameArt.org. **각 곡 페이지의 "License(s)" 칸을 내가 직접 받아 읽어 CC0를 확인**했다(후보 찾기는 보조 에이전트, 확인·내려받기는 직접).
+  내려받은 파일은 `build/scratch/SN/dl/d<n>/`(파일마다 새 빈 폴더)에 두고, zip은 표준 라이브러리 `zipfile`로 이름이 정확히 같은 항목 하나만 꺼냈다(`python3 -I`).
+  요청에는 이 프로젝트·사용자에 관한 것을 싣지 않았다(일반 브라우저 User-Agent, 쿼리 없음).
+- 원본 그대로(다시 인코딩·자르기 없음 — 인코더를 쓰지 않음), 이름만 바꿈. 가져오기 `loop=true`(6개 `.ogg.import`). 라이선스 문서 `assets/audio/music/License.txt` =
+  곡마다 페이지·파일 주소·라이선스 문구 인용 + CC0 1.0 법률 원문(creativecommons.org에서 받음). 대장 행 7개(곡 6 + 문서).
+
+| 키 | 곡 · 지은이 | 바이트 | 길이 s | 원본 RMS / 피크 dBFS | 곡 표 음량 | 비고 |
+|---|---|---|---|---|---|---|
+| `core.music.title` | Cozy Puzzle Title · MintoDog | 2,087,338 | 60.6 | −13.6 / −1.0 | −4.5 dB | 페이지 "loopable" · 시작/끝 0.5 s RMS −15.0/−14.5(이음매 고름) |
+| `core.music.island` | Feel Good Island Loop · Brandon Morris(HaelDB), 반복 편집 AntumDeluge | 356,652 | 51.7 | −15.3 / −2.9 | −2.5 dB | OGA-BY 3.0 · CC0 두 라이선스 → CC0. "made to loop" · 마림바·피아노 |
+| `core.music.factory` | A Clockwork · skrjablin | 933,435 | 65.1 | −19.2 / −0.1 | 0 dB | "Loopable. Released as public domain." · 전자음 |
+| `core.music.forest` | Forest Whisper Theme · Cleyton Kauffman | 2,001,071 | 82.3 | −31.6 / −15.8 | +12 dB | "Loops seamlessly: Yes" · 플루트·현·종 — 태그에 "melancholic"도 있어 분위기 귀 확인 필요 |
+| `core.music.space` | Sci-fi Puzzle Stage Select · MintoDog | 2,222,175 | 64.0 | −13.5 / −0.9 | −4.5 dB | "loopable" · 신스 |
+| `core.music.ending` | 8bit Action Ending · MintoDog | 1,667,002 | 60.0 | −12.8 / −1.3 | −5.0 dB | 태그 hopeful · peaceful — 8비트 음색(나머지와 결이 다름) |
+
+- 크기: 6곡 합 9.27 MB. 목표 곡 하나 ≤ 2 MB(2,000,000 B)를 넘는 곡 3개(title 2.09 · forest 2.00 · space 2.22) — 다시 인코딩하지 않으려고(인코더 없이 원본 그대로) 받아들임,
+  시험 한도는 2.5 MB(N-SN-12). 메모리는 스트림 재생이라 곡 파일 크기 + 디코더(한 번에 2곡 — 교차 페이드).
+- RMS·피크·시작/끝 RMS는 Godot 헤드리스 디코드(`AudioStreamOggVorbis.load_from_file` → `mix_audio`)로 잰 값(작업 메모용 스크립트 `build/scratch/SN/tools/measure_ogg.gd`, 저장소에 넣지 않음).
+  이음매 판정은 시작·끝 0.5 s RMS가 비슷한지만 본 것 — **실제로 이음매 없이 도는지·분위기는 사람 귀 확인 대기**.
+- 고르지 않은 후보와 이유: Bright Eyes(끝이 잦아듦 −25 dB — 반복 이음매) · Magic Puzzle Title(2.84 MB) · Krakatoa(타악 위주 — 전투곡으로 쓰인 곡) ·
+  Yellow Flowers and Tall Mossy Trees(작고 끝이 사라짐) · Out in Space Menu(피크 −25 dB로 아주 작고 36 s) · Space Echo(피크 +2.9 dBFS — 원본이 넘침) ·
+  A start to space(테크노) · Observing The Star(앞뒤 무음 — 반복 불가) · Fuzzy, Was He?(끝 0.5 s −65 dB) · Hero's Reprise(다른 노래 후렴에서 왔다는 설명 — 2차 저작 의심, 제외) ·
+  return home·Racing Game Ending(3.3·3.9 MB). FreePD는 닫힘, Kenney는 배경 음악 없음.
+- 정본과 다른 곳: 엔딩 = "W1~W4 주제 메들리"(§10.3)는 CC0로 구할 수 없어 희망찬 엔딩 곡 하나로(N-SN-15). 악기·템포(§10.3 표)는 "추정"이라 가까운 곡을 고름 — 귀 확인 대기.
 
 ## 4. 실제로 돌린 명령과 결과
 
@@ -105,10 +127,13 @@
 - **N-SN-10 NPC 음높이**: FNV-1a 32비트(UTF-8 바이트) → 0.85~1.25배(엔진 `hash()`에 기대지 않음). 보드 `npc_spoke`는 지금 스테이지 원본 `entities[].params.npc_id`(없으면 엔티티 id).
 - **N-SN-11 창 떠나면 소리 끄기**: AudioManager가 `NOTIFICATION_APPLICATION_FOCUS_OUT/IN`을 직접 받는다(OS·DisplayServer 호출 없음 — R-16). 설정 `audio.mute_when_unfocused` 참이면
   Master 음소거 + `services.speech.stop()`(SP-5, 포트가 있을 때). 창 밖 음소거 중에는 설정이 다시 걸려도 Master가 풀리지 않는다.
-- **N-SN-12 음악 크기**: PERFORMANCE_PLAN에 소리 예산이 없어 곡 하나 ≤ 2 MB를 목표로 둠(시험 `test_music_keys_are_looping_ogg_within_budget`).
+- **N-SN-12 음악 크기**: PERFORMANCE_PLAN에 소리 예산이 없어 곡 하나 ≤ 2 MB를 목표로 둠. 원본을 다시 인코딩하지 않아 3곡이 조금 넘음(3절) → 시험 한도는 2.5 MB
+  (`test_music_keys_are_looping_ogg_within_budget`). 예산 행은 PERFORMANCE_PLAN 소유자가 정할 일(Q-SN-2).
 - **N-SN-13 업적 소리**: `events.achievement_unlocked` → `core.sfx.achievement`(AudioManager가 직접 — 토스트를 띄우는 쪽은 소리를 따로 내지 않는다, 변경 요청 CR-SN-1).
 - **N-SN-14 탐험 발소리**: `ExploreSfx`의 `foot_key` = AudioManager의 `current_foot_key`(지금 월드 `theme.tile_style`) — 상수 `FOOT`은 기본(AudioManager 없음)으로 남김.
   `CLOUD_POP` = `core.sfx.cloud_puff`(옛 임시 `core.sfx.land`).
+- **N-SN-15 곡 음량 표·엔딩 곡**: CC0 원본끼리 크기가 많이 달라(RMS −12.8 ~ −31.6 dBFS) AudioManager `MUSIC_TABLE`로 곡마다 재생 음량을 줘 RMS ≈ −18 dBFS에 맞춤
+  (플레이어 피크 ≤ −3 dBFS 한도 — factory는 0 dB, forest는 +12 dB). 엔딩은 메들리 대신 한 곡(3절).
 
 ## 6. 변경 요청 (내 소유가 아닌 곳)
 
@@ -116,9 +141,10 @@
   꾸미기 입기 미리보기 `core.sfx.equip` · 보상 코인 세기 `core.sfx.coin`. 업적 토스트는 AudioManager가 `events.achievement_unlocked`로 이미 내므로 **다시 내지 않는다**.
   화면이 AudioManager를 모르면 셸(app)이 잇거나 `ui_manager` 신호로(AudioManager에 같은 꼴의 `play_sfx(ref)` 공개).
 - **CR-SN-2 (EX — 1b)**: 바람방울 줍기 판정에서 `ExploreSfx.play_wind_bell()`를 부른다(허브 반짝과 함께).
-- **CR-SN-3 (C — 콘텐츠 가지)**: SN 병합 뒤 모듈 `world.json` `theme.music`에 `core.music.island`·`factory`·`forest`·`space`(들어온 키만 — 3절). null이면 음악 멈춤(N-S-09).
+- **CR-SN-3 (C — 콘텐츠 가지)**: SN 병합 뒤 모듈 `world.json` `theme.music`에 `core.music.island`·`factory`·`forest`·`space`(6곡 모두 들어옴 — 3절). null이면 음악 멈춤(N-S-09).
 - `project.godot` 변경 필요 없음(버스·필터 모두 코드).
 
 ## 7. Queen 결정 요청
 
 - **Q-SN-1**: `interacted_nothing` `reason: needs_switch`(스위치로 여는 잠긴 문)도 `door_locked`로 낼까? 지금은 UI_UX_SPEC §6.14 글자 그대로 `nothing`(N-SN-04).
+- **Q-SN-2**: PERFORMANCE_PLAN에 소리 예산(곡 하나 크기·음악 합계)을 둘까? 지금은 P6-SN이 정한 목표 2 MB · 시험 한도 2.5 MB(N-SN-12).

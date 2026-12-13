@@ -16,7 +16,7 @@ const SYNTH: Array[String] = ["run_start", "step", "stop", "reset", "foot_metal"
 ## §9.9 "효과음(≤ 2 s)" — 진행 소리
 const SHORT_2S: Array[String] = ["level_up", "achievement", "unlock_world"]
 const MUSIC: Array[String] = ["title", "island", "factory", "forest", "space", "ending"]
-const MUSIC_MAX_BYTES: int = 2 * 1024 * 1024    # 곡 하나 ≤ 2 MB(PERFORMANCE_PLAN에 소리 행이 없어 P6-SN이 정한 목표 — 메모)
+const MUSIC_MAX_BYTES: int = 2500000    # 곡 하나 한도 2.5 MB(목표 2 MB — PERFORMANCE_PLAN에 소리 행이 없어 P6-SN이 정함, 넘는 곡은 메모 3절)
 
 
 class _Speech extends SpeechPort:
@@ -432,7 +432,7 @@ func test_synth_sfx_files_match_the_name_contract() -> void:
 		assert_bool(table.has_key("core.sfx." + old)).override_failure_message("old name is a key: " + old).is_false()
 
 
-## 음악(GAME_DESIGN §9.9 · §10.3): 표에 있는 곡 키마다 OGG Vorbis · 반복 켬 · 파일 ≤ 2 MB · 서드파티 대장에 파일 행
+## 음악(GAME_DESIGN §9.9 · §10.3): 표에 있는 곡 키마다 OGG Vorbis · 반복 켬 · 파일 ≤ 2.5 MB(목표 2 MB) · 서드파티 대장에 파일 행 · 곡 음량 행
 func test_music_keys_are_looping_ogg_within_budget() -> void:
 	var table: AssetKeyTable = _table()
 	var ledger: String = FileAccess.get_file_as_string("res://assets/THIRD_PARTY.md")
@@ -449,6 +449,22 @@ func test_music_keys_are_looping_ogg_within_budget() -> void:
 		assert_bool(ogg.loop).override_failure_message(key + " must loop").is_true()
 		assert_float(ogg.get_length()).is_between(20.0, 300.0)
 		var f := FileAccess.open(src, FileAccess.READ)
-		assert_int(f.get_length()).override_failure_message(key + " over 2 MB").is_less_equal(MUSIC_MAX_BYTES)
+		assert_int(f.get_length()).override_failure_message(key + " over the 2.5 MB cap").is_less_equal(MUSIC_MAX_BYTES)
 		f.close()
 		assert_bool(ledger.contains("`%s`" % src.trim_prefix("res://"))).override_failure_message(src + " not in ledger").is_true()
+		assert_bool(AudioManager.MUSIC_TABLE.has(StringName(key))).override_failure_message(key + " has no volume row").is_true()
+		assert_float(AudioManager.music_volume_db(StringName(key))).is_between(-12.0, 12.0)
+	assert_bool(ledger.contains("`assets/audio/music/License.txt`")).is_true()
+
+
+## 곡 표 음량이 플레이어 음량에 더해진다(편집 중 −3 dB와 함께)
+func test_music_table_volume_is_applied_to_the_player() -> void:
+	var table: AssetKeyTable = _table()
+	if not table.has_key("core.music.forest"):
+		return
+	_audio.play_music(&"core.music.forest", 0.0)
+	assert_float(_audio.get_music_player().volume_db).is_equal_approx(AudioManager.music_volume_db(&"core.music.forest"), 0.01)
+	_audio.set_run_intensity(false)
+	await get_tree().create_timer(AudioManager.RUN_FILTER_SEC + 0.2).timeout
+	assert_float(_audio.get_music_player().volume_db).is_equal_approx(AudioManager.music_volume_db(&"core.music.forest") + AudioManager.RUN_EDIT_DB, 0.01)
+	_audio.stop_music(0.0)

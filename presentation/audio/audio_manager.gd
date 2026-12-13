@@ -103,6 +103,16 @@ const MUSIC_SILENT_DB: float = -80.0
 const MUSIC_TITLE: StringName = &"core.music.title"
 const MUSIC_ENDING: StringName = &"core.music.ending"
 const MUSIC_PLAYER_NAMES: Array[String] = ["MusicA", "MusicB"]
+## 곡마다 재생 음량(dB) — CC0 곡은 원본 그대로 들여(다시 인코딩 없음) 곡끼리 크기가 다르다 → 곡 전체 RMS ≈ −18 dBFS로 맞춤(플레이어 피크 ≤ −3 dBFS 한도).
+## 주석 = 원본 RMS / 피크(헤드리스 디코드 실측, P6-SN 메모 3절). 값은 추정 — 사람 귀 확인 대기. 표에 없는 곡(모듈 곡) = 0 dB
+const MUSIC_TABLE: Dictionary = {
+	&"core.music.title": {"volume_db": -4.5},     # −13.6 / −1.0
+	&"core.music.island": {"volume_db": -2.5},    # −15.3 / −2.9
+	&"core.music.factory": {"volume_db": 0.0},    # −19.2 / −0.1(올리면 피크가 0 dBFS를 넘는다)
+	&"core.music.forest": {"volume_db": 12.0},    # −31.6 / −15.8(아주 작게 만든 곡)
+	&"core.music.space": {"volume_db": -4.5},     # −13.5 / −0.9
+	&"core.music.ending": {"volume_db": -5.0},    # −12.8 / −1.3
+}
 ## 실행 소리 결 상태(get_run_state)
 const RUN_NONE: int = 0          # 필터 없음(허브·월드맵·보상 — 퍼즐 밖)
 const RUN_EDITING: int = 1       # 편집 중(저역 통과 + −3 dB)
@@ -171,6 +181,7 @@ var _music: Array[AudioStreamPlayer] = []
 var _music_active: int = 0                 # 지금 곡을 튼 플레이어(0 | 1)
 var _music_ref: StringName = &""
 var _music_gain: Array[float] = [0.0, 0.0] # 플레이어마다 페이드 이득(0~1)
+var _music_track_db: Array[float] = [0.0, 0.0]   # 플레이어마다 그 곡의 MUSIC_TABLE 음량
 var _music_tween: Tween = null
 var _flow: GameState.Flow = GameState.Flow.BOOT
 var _ending_open: int = 0                  # 트리에 있는 끝 화면 수
@@ -394,6 +405,7 @@ func play_music(ref: StringName, fade_sec: float = MUSIC_FADE_SEC) -> void:
 	var player: AudioStreamPlayer = _music[nxt]
 	player.stop()
 	player.stream = stream
+	_music_track_db[nxt] = music_volume_db(ref)
 	_music_gain[nxt] = 0.0 if fade_sec > 0.0 else 1.0
 	_apply_music_volume(nxt)
 	player.play()
@@ -412,6 +424,11 @@ func stop_music(fade_sec: float = MUSIC_FADE_SEC) -> void:
 	_music_ref = &""
 	_crossfade(_music_active, -1, fade_sec)
 	music_changed.emit(&"")
+
+
+## 곡 표의 재생 음량(dB) — 표에 없으면 0
+static func music_volume_db(ref: StringName) -> float:
+	return float((MUSIC_TABLE.get(ref, {}) as Dictionary).get("volume_db", 0.0))
 
 
 ## 지금 고른 곡 참조(멈춤 = &"")
@@ -683,7 +700,7 @@ func _after_fade(from: int, to: int) -> void:
 
 func _apply_music_volume(index: int) -> void:
 	var g: float = _music_gain[index]
-	_music[index].volume_db = MUSIC_SILENT_DB if g <= 0.0001 else linear_to_db(g) + _run_db
+	_music[index].volume_db = MUSIC_SILENT_DB if g <= 0.0001 else linear_to_db(g) + _run_db + _music_track_db[index]
 
 
 ## 반복이 꺼진 곡 파일도 끊기지 않게: 지금 곡의 플레이어가 끝나면 다시 튼다
