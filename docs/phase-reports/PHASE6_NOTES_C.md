@@ -188,7 +188,7 @@
 | 7 | `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=713 errors=0`(정적 형식 경고 포함) |
 | 8 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` · `python3 tools/ci/extract_planned_tests.py` | `R1 ALL PASS` · R2 종료 0(글자 수 58 위반 0 — 출력 파일은 되돌림) · `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
 | 9 | `PYTHONDONTWRITEBYTECODE=1 python3 build_w1_doc.py` · `python3 w2_doc.py --check`(`docs/game-design/worlds/sim/`) | W1 생성 결과 = 손 고침과 바이트 같음 · `W2_DOC RESULT: PASS` |
-| 10 | `caffeinate -dimsu tools/ci/to 7200 tools/ci/run_ci.sh --phase 6 --rehearsal`(깨끗한 트리 · `p6-c-probe` = 태그 + `p6-c-w1`~`w4` + `p6-c-rest`(이 메모 커밋 바로 앞까지)) | 이 메모 커밋 뒤에 돌림 — 결과는 다음 메모 커밋(11.8절) |
+| 10 | `caffeinate -dimsu tools/ci/to 7200 tools/ci/run_ci.sh --phase 6 --rehearsal`(깨끗한 트리 · `p6-c-probe` `f3dbe3d` = 태그 + `p6-c-w1`~`w4` + `p6-c-rest` `66c94ca` no-ff 병합) | 11.8절 |
 
 ### 11.4 GAME_DESIGN 대조 (main v0.4.11 — 고치지 않음, Queen이 돌린다)
 
@@ -211,3 +211,11 @@
 ### 11.7 못 한 것
 
 - 창 모드 시험(R3 9)은 이 맥에서 돌리지 않음(리허설 CI 기대대로 `not_executed`). 사람 전체 플레이(MAN-P6-01)는 대신하지 않는다 — 11.3절 4는 자동 대리 점검(실제 셸 · headless).
+
+### 11.8 미리 합치기 리허설 CI (run `20261213T130432Z-f3dbe3d-2se8`)
+
+- 끝 줄 `CI_VERDICT RESULT: FAIL failed_checks=3` = **CU1 · R1 · R3**, 모두 예상한 것:
+  - CU1 `CORE_UNTOUCHED_LIST RESULT: FAIL merges=4 pass=4 fail=0 … undeclared=<미리 합치기 병합 넷>` — 버릴 가지의 병합은 G-1′ 목록에 없다(Queen 병합 + 목록 줄 때 declared).
+  - R1 `required=663 missing=3` = `IT-SL-07` · `IT-SL-08` · `SCN-06`(내 배정 ID 아님).
+  - R3 `not_executed=9 failed=0` = 창 모드 9(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09).
+- 통과: **시험 1,843 · 실패 0**(V5 0 · V6 xml=1843 static=1843 · V8 skipped 0 · V11 summary=1843) · V3 `CHECK files=713 errors=0` · **S1** 스테이지 44 = CLI 44 = 기준 해답 시험 44 · **PR1** `PLUG_REHEARSAL RESULT: PASS worlds_before=4 worlds_after=5 diffs=0`(리허설 전후 시험 1,843 = 1,843) · `required_tests.json` `failed` 0 · `executed_passed` 651.
