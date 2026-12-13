@@ -12,12 +12,15 @@ extends SceneTree
 ##   (P5-D) `--save=worlds_done:<k>` = map.order 앞 k개 월드를 **모두 ★3으로 끝낸** 저장(월드 대본 w<k+1>_full을 혼자 돌릴 때 — 앞 구간 끝 상태):
 ##   그 월드·미션·스테이지 기록(완료 · 별 3 · 기준 해답 블록·걸음 수) · 요구가 채워진 월드 열림 · 본 블록 = 그 스테이지 팔레트 · 본 튜토리얼 ·
 ##   첫 실행 끝. 코인·XP·꾸미기·업적은 0(보상 화면 값은 그 판의 지급 기록과 대조 — ⑥). 모든 월드를 이어 밟는 길은 대본 all_worlds(빈 저장).
+##   (P6-D) `--save=worlds_done:all` = 모듈 루트의 모든 월드(월드 수 고정 없음).
 
 const DRIVER_PATH: String = "res://tools/development/auto_playcheck/p4_driver.gd"
 const P4Worlds = preload("res://tools/development/auto_playcheck/p4_worlds.gd")
 const SAVE_ARG: String = "--save="
 const SAVE_MODES: PackedStringArray = ["first_run_done", "empty"]
 const WORLDS_DONE: String = "worlds_done:"
+const WORLDS_ALL: String = "all"
+const MODULE_ROOT_ARG: String = "--module-root="
 const SAVE_ROOT: String = "user://"
 
 
@@ -30,6 +33,8 @@ func _initialize() -> void:
 	var worlds_done: int = -1
 	if save_mode.begins_with(WORLDS_DONE) and save_mode.substr(WORLDS_DONE.length()).is_valid_int():
 		worlds_done = save_mode.substr(WORLDS_DONE.length()).to_int()
+	elif save_mode == WORLDS_DONE + WORLDS_ALL:                   # (P6-D) 모든 월드(월드 수 = 모듈 루트 데이터 — 고정 수 없음)
+		worlds_done = P4Worlds.worlds(_module_root(user_args)).size()
 	if not SAVE_MODES.has(save_mode) and worlds_done < 0:
 		print("AUTO_P4_01 RESULT: FAILED reason=bad_args save=%s" % save_mode)
 		quit(2)
@@ -37,7 +42,7 @@ func _initialize() -> void:
 	if save_mode == "first_run_done":
 		seed_first_run_done(SAVE_ROOT, int(Time.get_unix_time_from_system()))
 	elif worlds_done >= 0:
-		seed_worlds_done(SAVE_ROOT, int(Time.get_unix_time_from_system()), worlds_done)
+		seed_worlds_done(SAVE_ROOT, int(Time.get_unix_time_from_system()), worlds_done, _module_root(user_args))
 	var main_path: String = String(ProjectSettings.get_setting("application/run/main_scene", ""))
 	var packed: PackedScene = load(main_path) as PackedScene
 	if packed == null:
@@ -56,6 +61,14 @@ func _initialize() -> void:
 	driver.name = "AutoP4Flow"
 	root.add_child(driver)
 	driver.call(&"configure", game_main, user_args)
+
+
+## (P6-D) 개발 인수의 첫 모듈 루트(없으면 res://modules) — worlds_done:all의 월드 수
+static func _module_root(user_args: PackedStringArray) -> String:
+	for a: String in user_args:
+		if a.begins_with(MODULE_ROOT_ARG):
+			return a.substr(MODULE_ROOT_ARG.length())
+	return P4Worlds.MODULES_ROOT
 
 
 ## 저장 루트에 저장 문서(PRIMARY·BACKUP·TEMP)가 하나도 없으면 "첫 실행을 마친 저장"(진행 없음 + ui_state.tutorial_done = true, 그 밖 DATA_MODEL §12.3

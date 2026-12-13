@@ -1,6 +1,8 @@
 extends Node
 ## [AUTO-P4-01 — class_name 없음] 실행 하나를 맡는 노드(p4_main.gd가 셸 Main 옆에 붙인다 — process_mode ALWAYS).
-## 사용자 인수(`--` 뒤): --out=<절대 폴더>(필수) · --plan=<대본, 기본 p3_shell> · --fault=<고장> · --fault-step=<걸음 id>.
+## 사용자 인수(`--` 뒤): --out=<절대 폴더>(필수) · --plan=<대본, 기본 p3_shell> · --fault=<고장> · --fault-step=<걸음 id> ·
+## (P6-D) --release-worlds=<id,id…>(출시 월드 표 — 런처가 tests/module/content_rules.json에서): 대본이 데이터로 연 월드와 대조해 사건 release_worlds +
+##   표에 없는 월드·없는 출시 월드마다 `AUTO_P4_01 WARN …` 줄(판정 아님 — 브리프 §1 "표에 없는 월드 = 경고").
 ## 끝: meta.json + 표준 출력 마지막 줄 `AUTO_P4_01 RESULT: DONE|FAILED plan=… steps=<n>/<m> findings=<k> fault=<f>` → 종료 코드 0 | 1.
 ## (P5-RF) **대본 밖 입력 막음**: 이 노드는 루트의 마지막 자식이라 `_input`을 가장 먼저 받는다(SceneTree는 _input을 트리 역순으로 부른다 — GUI·
 ##   _unhandled_input보다 앞). 대본 표식이 없는 입력(창에 들어온 사람·다른 창의 클릭·키·마우스 움직임)은 먹어서 게임에 닿지 않게 하고
@@ -9,6 +11,7 @@ extends Node
 
 const P4Flow = preload("res://tools/development/auto_playcheck/p4_flow.gd")
 const P4Plans = preload("res://tools/development/auto_playcheck/p4_plans.gd")
+const P4Worlds = preload("res://tools/development/auto_playcheck/p4_worlds.gd")
 
 var flow := P4Flow.new()
 var _args: Dictionary = {}
@@ -68,6 +71,7 @@ func _run() -> void:
 		return
 	var started: int = Time.get_ticks_msec()
 	flow.rec.event({"type": "start", "plan": plan_name, "fault": flow.fault, "steps": steps.size()})
+	release_check(String(_args.get("release-worlds", "")))
 	var ok: bool = await flow.run_plan(steps)
 	var meta: Dictionary = flow.meta()
 	meta["plan"] = plan_name
@@ -80,3 +84,25 @@ func _run() -> void:
 	print("AUTO_P4_01 RESULT: %s plan=%s steps=%d/%d findings=%d fault=%s" % ["DONE" if ok and flow.findings.is_empty() else "FAILED",
 			plan_name, flow.steps_done, steps.size(), flow.findings.size(), flow.fault if flow.fault != "" else "none"])
 	get_tree().quit(0 if ok and flow.findings.is_empty() else 1)
+
+
+## (P6-D) 출시 월드 표와 데이터 월드 대조(머리 주석) — 판정 아님, 경고만
+func release_check(listed_csv: String) -> void:
+	if listed_csv == "":
+		return
+	var listed: PackedStringArray = listed_csv.split(",", false)
+	var found := PackedStringArray()
+	for w: Dictionary in P4Worlds.worlds():
+		found.append(String(w["id"]))
+	var unlisted := PackedStringArray()
+	for f: String in found:
+		if not listed.has(f):
+			unlisted.append(f)
+			print("AUTO_P4_01 WARN unlisted_world %s (not in release_worlds — warning only)" % f)
+	var missing := PackedStringArray()
+	for l: String in listed:
+		if not found.has(l):
+			missing.append(l)
+			print("AUTO_P4_01 WARN missing_release_world %s (listed but not found in the module root)" % l)
+	flow.rec.event({"type": "release_worlds", "listed": Array(listed), "found": Array(found), "unlisted": Array(unlisted),
+		"missing": Array(missing)})

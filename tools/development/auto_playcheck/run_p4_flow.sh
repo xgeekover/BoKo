@@ -39,7 +39,10 @@ case "$PLAN" in
   w1_full) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
   p6_tour) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=2400 ;;
   p6_menu|p6_kbd) D_SAVE="worlds_done:1"; D_ROOT="res://modules"; D_TIMEOUT=900 ;;
-  p6_bells|p6_bells:*) D_SAVE="worlds_done:4"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
+  p6_bells|p6_bells:*) D_SAVE="worlds_done:all"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
+  p6_full) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=6000 ;;
+  p6_full_kbd) D_SAVE="worlds_done:all"; D_ROOT="res://modules"; D_TIMEOUT=1500 ;;
+  p6_boko) D_SAVE="worlds_done:all"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
   w[0-9]*_full|w[0-9]*_kbd)
     N="${PLAN#w}"; N="${N%_full}"; N="${N%_kbd}"
     case "$N" in *[!0-9]*|'') echo "bad plan: $PLAN" >&2; exit 2 ;; esac
@@ -53,6 +56,9 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-$REPO/build/evidence/P4/auto_p4_01/$STAMP-$COMMIT${FAULT:+-$FAULT}}"
 mkdir -p "$OUT" "$OUT/home/Library/Application Support/Godot" "$OUT/home/.local/share" "$OUT/home/.config"
 if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolution "$SIZE"); fi
+# (P6-D — 브리프 §1 "월드 열거 = 출시 월드 목록 + 표에 없는 월드 = 경고") 출시 월드 표(tests/module/content_rules.json release_worlds)를 개발 인수로 넘긴다 —
+# 대본은 모듈 루트 데이터로 월드를 열거하고, 표에 없는 월드·표에 있는데 없는 월드는 사건 release_worlds · 표준 출력 WARN 줄(판정 아님 — 요약에 적음)
+RELEASE="$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1])).get("release_worlds", [])))' "$REPO/tests/module/content_rules.json" 2>/dev/null || true)"
 ROOT_ARGS=()
 IFS=',' read -r -a _roots <<< "$MODROOT"
 for r in "${_roots[@]}"; do ROOT_ARGS+=(--module-root="$r"); done
@@ -60,7 +66,7 @@ T0=$(date +%s)
 ( export HOME="$OUT/home" XDG_DATA_HOME="$OUT/home/.local/share" XDG_CONFIG_HOME="$OUT/home/.config"
   cd "$REPO" && /usr/bin/perl "$REPO/tools/ci/to" "$TIMEOUT" "$GODOT_BIN" --path "$REPO" "${DISP[@]}" \
     --script res://tools/development/auto_playcheck/p4_main.gd -- --out="$OUT" --plan="$PLAN" "${ROOT_ARGS[@]}" --save="$SAVE" \
-    ${FAULT:+--fault=$FAULT} > "$OUT/stdout.log" 2>&1 < /dev/null )
+    ${FAULT:+--fault=$FAULT} ${RELEASE:+--release-worlds=$RELEASE} > "$OUT/stdout.log" 2>&1 < /dev/null )
 CODE=$?
 printf '{ "plan": "%s", "fault": "%s", "headless": %s, "size": "%s", "commit": "%s", "exit": %s, "wall_s": %s }\n' \
   "$PLAN" "$FAULT" "$([ "$HEADLESS" = 1 ] && echo true || echo false)" "$SIZE" "$COMMIT" "$CODE" "$(( $(date +%s) - T0 ))" > "$OUT/launch.json"

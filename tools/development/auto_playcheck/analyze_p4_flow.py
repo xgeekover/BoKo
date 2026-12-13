@@ -77,6 +77,8 @@ def analyze(run_dir, exit_code=None):
     judged = [s for s in shots if s.get("judged")]
     faults = [e for e in events if e.get("type") == "fault"]
     marks = [e for e in events if e.get("type") == "mark"]
+    release = next((e for e in events if e.get("type") == "release_worlds"), None)
+    notices = [e for e in events if e.get("type") == "notice"]
     external = [e for e in events if e.get("type") == "external_input"]
     focus = [e for e in events if e.get("type") == "focus"]
     touched = {e.get("step") for e in external + focus}
@@ -98,6 +100,8 @@ def analyze(run_dir, exit_code=None):
                "screens": sorted({s.get("screen") for s in shots if s.get("screen")}), "picture": picture,
                "ux_judged": meta.get("ux_judged"), "ux_controls": meta.get("ux_controls"),
                "marks": [{"step": m.get("step"), "mark": m.get("mark")} for m in marks],
+               "release_worlds": ({k: release.get(k) for k in ("listed", "found", "unlisted", "missing")} if release else None),
+               "notices": {w: len([n for n in notices if n.get("what") == w]) for w in ("badge", "level_banner", "achievement_toast")},
                "external_inputs": meta.get("external_inputs", len([e for e in external if e.get("kind") != "mouse_motion"])),
                "external_moves": meta.get("external_moves", len([e for e in external if e.get("kind") == "mouse_motion"])),
                "focus_changes": len(focus),
@@ -125,6 +129,11 @@ def analyze(run_dir, exit_code=None):
                                                        "".join(" · %s" % f.get("problem") for f in by["ux"][:5])), "",
              "- 걸음: %s / %s · 화면: %s" % (steps_done, steps_total, ", ".join(summary["screens"]) or "—"),
              "- 대본 표시(mark — 판정 아님): %d%s" % (len(marks), "".join("\n  - `%s` %s" % (m.get("step"), m.get("mark")) for m in marks[:20])),
+             "- (P6-D) 월드 열거(데이터) vs 출시 월드 표: %s" % (("데이터 %s · 표에 없는 월드(경고) %s · 없는 출시 월드(경고) %s" % (
+                 ",".join(release.get("found") or []), ",".join(release.get("unlisted") or []) or "0", ",".join(release.get("missing") or []) or "0"))
+                 if release else "표 없음(런처 밖 실행)"),
+             "- (P6-D) 그려진 알림: 보상 배지 %d · 레벨 업 배너 %d · 업적 토스트 %d" % (summary["notices"]["badge"], summary["notices"]["level_banner"],
+                                                                     summary["notices"]["achievement_toast"]),
              "- 창 밖 손길(판정 아님 — 대본 밖 입력은 점검 노드가 막음): 입력 %s · 마우스 움직임 %s · 포커스 변화 %d%s%s" % (
                  summary["external_inputs"], summary["external_moves"], len(focus),
                  "".join("\n  - `%s` %s %s" % (e.get("step"), e.get("type"), e.get("what") or e.get("kind") or "") for e in (external + focus)[:10]),
