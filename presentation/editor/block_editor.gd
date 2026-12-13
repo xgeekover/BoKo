@@ -837,6 +837,9 @@ func _mark_list_of(id: String, dirty: Dictionary) -> void:
 
 func _on_program_changed(_change: ProgramChange) -> void:
 	_start_picked = false                             # (0.2.2 — Q-F2-5) 편집이 커서를 옮겼다 — 시작 발판 고름 끝
+	if _bubble.visible and _bubble_action == &"undo":  # (BUG-0069) "n개를 뺐어 · 되돌리기"는 그 뺌만 가리킨다 — 다른 편집이 오면 되돌리기가 그 편집을 되돌리게 되니 닫는다
+		_bubble.visible = false
+		_bubble_action = &""
 	_drop_used_fresh()
 	_rebuild()
 	program_changed.emit()

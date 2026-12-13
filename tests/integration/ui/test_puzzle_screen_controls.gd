@@ -186,6 +186,42 @@ func test_clear_all_confirm_keeps_locked_and_undoes_in_one_step() -> void:
 	ed.set_locked(false)
 
 
+# (P6-I0 대리 점검 CD-P6-04) 「모두 지우기」 뒤 "블록 n개를 뺐어 · ↶ 되돌리기" 말풍선은 그 뺌만 가리킨다 — 다른 편집(블록 더하기)이 오면 닫힌다.
+# 안 닫히면 그 사이 더한 블록을 [되돌리기]가 되돌리고(문장과 다른 일) 말풍선이 4초 동안 팔레트 아래를 덮는다
+## @test-id BUG-0069
+func test_removed_undo_bubble_closes_on_the_next_edit() -> void:
+	var prog: Dictionary = P.main([P.wait(), P.move(2), P.right()])
+	var session: StageSession = L.sample_session()
+	var model: ProgramModel = ProgramModel.from_dict(prog).value
+	session = StageSession.new(session.stage, session.world_id, model, session.get_world(), null, 1)
+	var screen: CodingEditorScreen = await _open(session)
+	var ed: BlockEditor = screen.editor
+	await _click(ed.program_area.more_button)
+	await _click(ed.more_menu().find_child("ClearAll", true, false) as Control)
+	await _click(_sh.ui().get_top_screen().find_child("Confirm", true, false) as Control)
+	var bubble: Control = ed.find_child("Bubble", true, false) as Control
+	var action: Control = ed.find_child("BubbleAction", true, false) as Control
+	assert_bool(bubble.visible).override_failure_message("removed bubble after clear all").is_true()
+	assert_bool(action.visible).is_true()
+	assert_str(ed.last_notice_key()).is_equal("core.ui.toast.removed")
+	var at := SlotAddress.new()
+	at.parent_id = ""
+	at.slot = &"main"
+	at.index = 0
+	assert_bool(model.apply(EditOp.insert_node({"block_id": "move_forward", "params": {"steps": 1}}, at)).ok).is_true()
+	await _sh.frames(1)
+	assert_bool(bubble.visible).override_failure_message("undo bubble must close once another edit lands").is_false()
+	assert_int((model.to_dict()["main"] as Array).size()).is_equal(1)
+	# 실패 안내(단추 없는 말풍선)는 편집으로 닫지 않는다 — 그대로 시간이 지나야 닫힘(바뀐 것은 되돌리기 말풍선뿐)
+	ed.set_locked(true)
+	assert_bool(ed.clear_program()).is_false()
+	assert_bool(bubble.visible).is_true()
+	ed.set_locked(false)
+	assert_bool(model.apply(EditOp.insert_node({"block_id": "move_forward", "params": {"steps": 1}}, at)).ok).is_true()
+	await _sh.frames(1)
+	assert_bool(bubble.visible).override_failure_message("stop bubble is not an undo bubble").is_true()
+
+
 # ④ R-β B18: Compact에서 미션 줄이 말줄임이면 제목 블록이 단추 — 한 번 누르면 전문 팝오버, 다시 누르거나 Esc(handle_back)면 닫힘. Regular는 말줄임 없음
 func test_compact_briefing_ellipsis_opens_full_text_popover() -> void:
 	var screen: CodingEditorScreen = await _open(null, Vector2i(1280, 720))

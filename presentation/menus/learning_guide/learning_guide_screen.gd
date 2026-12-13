@@ -385,7 +385,7 @@ func _select_block(block_id: StringName) -> void:
 	desc.name = "BlockDesc"
 	_detail.add_child(desc)
 	var speak_sources: Array[Control] = [name_label, desc]
-	if not def.help_key.is_empty():
+	if not def.help_key.is_empty() and tr(def.help_key) != tr(def.description_key):   # (BUG-0068) 설명과 같은 문장이면 「더 알아보기」를 두지 않는다(두 번 보이고 🔊가 두 번 읽음)
 		_detail.add_child(_section_title("MoreTitle", "core.ui.guide.more.title"))
 		var help: Label = UiBuild.wrap_label(def.help_key, &"BodyLabel")
 		help.name = "BlockHelp"

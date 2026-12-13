@@ -265,7 +265,7 @@ func test_blocks_tab_draws_seen_blocks_count_and_detail() -> void:
 	assert_float(view.scale.x).is_equal(Screen.BLOCK_SCALE)
 	assert_str((detail.find_child("BlockName", false, false) as Label).text).is_equal("core.block.repeat_times.name")
 	assert_str((detail.find_child("BlockDesc", false, false) as Label).text).is_equal(s.blocks.get_block(&"repeat_times").description_key)
-	assert_str((detail.find_child("BlockHelp", false, false) as Label).text).is_equal(s.blocks.get_block(&"repeat_times").help_key)
+	assert_object(detail.find_child("BlockHelp", false, false)).is_null()   # ko help = desc 같은 문장 → 「더 알아보기」 없음(BUG-0068 — 다른 시험)
 	var example: Control = detail.find_child("Example", false, false) as Control
 	assert_object(example).is_not_null()
 	assert_object(example.find_child("Block_move_forward", true, false)).override_failure_message("example body").is_not_null()
@@ -275,6 +275,31 @@ func test_blocks_tab_draws_seen_blocks_count_and_detail() -> void:
 	# 그림 조각은 누를 수 없다(초점·마우스 없음)
 	for part: Node in preview.find_children("*", "Control", true, false):
 		assert_int((part as Control).focus_mode).override_failure_message(String(part.name)).is_equal(Control.FOCUS_NONE)
+
+
+## (P6-I0 대리 점검 CD-P6-03) 블록 help 문장이 desc와 같으면 「더 알아보기」 제목·글을 두지 않는다(같은 줄이 두 번 보이고 🔊가 두 번 읽던 것).
+## 다르면 그대로 보인다. ko 카탈로그: jump = 다름 · repeat_times = 같음(시험이 카탈로그 값으로 먼저 확인)
+## @test-id BUG-0068
+func test_block_detail_skips_more_when_help_repeats_desc() -> void:
+	var rig: Dictionary = _open()
+	var s: AppServices = rig["services"]
+	_seed(s)
+	(s.save.get_data().ui_state["seen_blocks"] as Array).append("jump")
+	var jump: BlockDefinition = s.blocks.get_block(&"jump")
+	var rep: BlockDefinition = s.blocks.get_block(&"repeat_times")
+	assert_str(tr(jump.help_key)).is_not_equal(tr(jump.description_key))
+	assert_str(tr(rep.help_key)).is_equal(tr(rep.description_key))
+	var screen: Control = await _push_guide(rig["ui"], {"tab": &"blocks"})
+	(_find(screen, "Block_jump") as Button).pressed.emit()
+	await _frames(2)
+	var detail: Node = _find(screen, "Detail")
+	assert_object(detail.find_child("MoreTitle", false, false)).is_not_null()
+	assert_str((detail.find_child("BlockHelp", false, false) as Label).text).is_equal(jump.help_key)
+	(_find(screen, "Block_repeat_times") as Button).pressed.emit()
+	await _frames(2)
+	assert_object(detail.find_child("MoreTitle", false, false)).override_failure_message("same sentence shown twice").is_null()
+	assert_object(detail.find_child("BlockHelp", false, false)).is_null()
+	assert_str((detail.find_child("BlockDesc", false, false) as Label).text).is_equal(rep.description_key)
 
 
 func test_learned_journal_parents_and_tutorial_tabs_draw_progress() -> void:

@@ -44,11 +44,12 @@ static func plan(plan_name: String) -> Array:
 			var w1: Array = P4Worlds.world_plan(1)
 			if w1.is_empty():
 				return []
-			var out: Array = [               # 제품 포트(GodotSpeechAdapter)에 이 컴퓨터 한국어 음성이 잡히는가(1 — 창 실행에서만 판정)
+			var out: Array = [w1[0]]         # 첫 화면을 기다린 뒤(부팅 스플래시가 다 그려지기 전 그림을 「빈 화면」으로 재지 않게)
+			out.append_array([               # 제품 포트(GodotSpeechAdapter)에 이 컴퓨터 한국어 음성이 잡히는가(1 — 창 실행에서만 판정)
 				{"id": "p6_product_voices", "do": "probe", "probe": "voices", "want": {"locale": "ko", "at_least": 1}, "timeout_s": 10.0},
 				{"id": "p6_tools", "do": "tool_setup"},
-			]
-			out.append_array(w1)
+			])
+			out.append_array(w1.slice(1))
 			out.append({"id": "p6_progress", "do": "probe", "probe": "progress",
 				"want": {"achievements_at_least": 1, "level_at_least": 2, "events_at_least": 1}, "timeout_s": 5.0})
 			out.append_array(tour_from_map())
@@ -167,6 +168,11 @@ static func tour_from_map() -> Array:
 		{"id": "p6_puzzle_guide_stage", "do": "probe", "probe": "guide_stage", "want": {"stage_id": S01}, "timeout_s": 5.0},
 		{"id": "p6_puzzle_guide_back", "do": "click", "target": "Back", "expect": {"screen": "coding_editor", "visible": "ControlBar/Run"},
 			"timeout_s": 20.0},
+		# W1을 실제로 끝낸 진행이면 s01 초안(풀었던 프로그램)이 되살아난다(StageManager 초안 복원 — 제품 동작) = ⋯ 「모두 지우기」로 비우고 쌓는다
+		{"id": "p6_more", "do": "click", "target": "More", "expect": {"visible": "ClearAll"}, "timeout_s": 10.0},
+		{"id": "p6_clear_all", "do": "click", "target": "ClearAll", "expect": {"visible": "Confirm"}, "timeout_s": 10.0},
+		{"id": "p6_clear_confirm", "do": "click", "target": "Confirm", "expect": {"screen": "coding_editor", "not_visible": "Confirm",
+			"count": {"name": "Head", "under": "List_main", "n": 0, "exact": true}}, "timeout_s": 10.0},
 	])
 	s.append_array(s01_build())
 	s.append_array([
