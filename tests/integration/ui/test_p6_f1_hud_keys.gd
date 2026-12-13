@@ -71,26 +71,15 @@ func _first_visit_hud() -> ExploreHud:
 
 
 ## @test-id BUG-0079
-## 「조작 안내」 카드: Esc → 카드만 닫힘(일시정지 아님 · 허브 그대로) → 다시 Esc → 일시정지. 변이: HUD handle_back이 카드를 닫지 않음 → 첫 Esc가 일시정지
-func test_escape_closes_the_controls_card_before_pausing() -> void:
-	var hud: ExploreHud = await _first_visit_hud()
-	assert_bool(hud.is_controls_card_visible()).override_failure_message("first visit shows the controls card").is_true()
-	get_viewport().gui_release_focus()
-	await _key(KEY_ESCAPE)
-	assert_bool(hud.is_controls_card_visible()).override_failure_message("Esc did not close the controls card").is_false()
-	assert_str(String(_p.sh.ui().top_screen_id())).override_failure_message("Esc with the card open must not pause").is_equal("explore_hud")
-	assert_bool(_p.game().has_overlay(GameState.Overlay.PAUSED)).is_false()
-	await _key(KEY_ESCAPE)
-	assert_str(String(_p.sh.ui().top_screen_id())).is_equal("pause")
-
-
-## @test-id BUG-0079
-## 길 안내 = G: 켜짐/꺼짐이 G마다 바뀐다(추적 카드 누름과 같은 일) · 일시정지 중에는 그대로 · 카드 글에 G 안내.
-## 변이: InputManager EXPLORE 액션에서 guide_toggle 뺌 / 허브가 그 액션을 받지 않음 → G로 안 바뀜
-func test_g_toggles_the_way_guide() -> void:
+## 첫 방문 허브에서 키보드만으로: ① G = 길 안내 켜기/끄기(추적 카드 누름과 같은 일 — 카드가 떠 있어도) ② Esc → 「조작 안내」 카드만 닫힘(일시정지 아님 ·
+## 허브 그대로) → 다시 Esc → 일시정지 ③ 일시정지 위에서 G = 아무 일 없음 ④ 카드 글(ko · en)에 G 안내.
+## 변이: HUD handle_back이 카드를 닫지 않음 → 첫 Esc가 일시정지 / InputManager EXPLORE 액션에서 guide_toggle 뺌 · 허브가 그 액션을 받지 않음 → G로 안 바뀜
+func test_hud_keyboard_closes_the_controls_card_and_toggles_the_way_guide() -> void:
 	var hud: ExploreHud = await _first_visit_hud()
 	var hub: WorldHubController = _p.hub()
+	assert_bool(hud.is_controls_card_visible()).override_failure_message("first visit shows the controls card").is_true()
 	get_viewport().gui_release_focus()
+	# ① G
 	var before: bool = hub.is_guide_visible()
 	await _key(KEY_G)
 	assert_bool(hub.is_guide_visible()).override_failure_message("G did not toggle the guide (was %s)" % before).is_equal(not before)
@@ -101,15 +90,19 @@ func test_g_toggles_the_way_guide() -> void:
 	assert_bool(hub.is_guide_visible()).override_failure_message("guide target = %s" % hub.guide_target()).is_true()
 	await _key(KEY_G)
 	assert_bool(hub.is_guide_visible()).is_false()
-	# 일시정지 위에서는 G가 아무 일도 하지 않는다(EXPLORE가 맨 위가 아님)
-	await _key(KEY_ESCAPE)                                                       # 카드 닫기
-	await _key(KEY_ESCAPE)                                                       # 일시정지
+	# ② Esc = 카드 먼저, 그다음 일시정지
+	assert_bool(hud.is_controls_card_visible()).is_true()
+	await _key(KEY_ESCAPE)
+	assert_bool(hud.is_controls_card_visible()).override_failure_message("Esc did not close the controls card").is_false()
+	assert_str(String(_p.sh.ui().top_screen_id())).override_failure_message("Esc with the card open must not pause").is_equal("explore_hud")
+	assert_bool(_p.game().has_overlay(GameState.Overlay.PAUSED)).is_false()
+	await _key(KEY_ESCAPE)
 	assert_str(String(_p.sh.ui().top_screen_id())).is_equal("pause")
+	# ③ 일시정지 위에서는 G가 아무 일도 하지 않는다(EXPLORE가 맨 위가 아님)
 	await _key(KEY_G)
 	assert_bool(hub.is_guide_visible()).is_false()
-	# HUD 안내(조작 안내 카드 글)에 길 안내 키가 적혀 있다 — ko · en
+	# ④ HUD 안내(조작 안내 카드 글)에 길 안내 키 — ko · en
 	for loc: String in ["ko", "en"]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://localization/%s/explore.json" % loc)) as Dictionary
 		var text: String = String((d["messages"] as Dictionary)[ExploreHud.KEY_CONTROLS])
 		assert_bool(text.contains("G ")).override_failure_message("%s controls card does not show the guide key: %s" % [loc, text]).is_true()
-	assert_object(hud).is_not_null()

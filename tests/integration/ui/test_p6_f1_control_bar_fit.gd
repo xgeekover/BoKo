@@ -80,7 +80,7 @@ func test_compact_bar_stays_on_screen_with_long_text_and_large_letters() -> void
 	bar.queue_free()
 
 
-## @test-id BUG-0073
+## (BUG-0073 짝 — 결함 태그는 위 xx 시험 하나: R2 "한 ID = 한 함수")
 ## ko 보통 글자 Compact 1280 = 줄임표 단계 없음 · 맞춤 그대로(is_layout_ok) · 바 안
 func test_compact_bar_in_korean_keeps_full_labels() -> void:
 	await _d.open(self, PALETTE, {}, "ko", false, false)

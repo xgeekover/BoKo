@@ -249,7 +249,7 @@ func test_h13_catches_a_button_pushed_out_by_large_text() -> void:
 	assert_int(Uxh.COMBOS.size()).is_equal(8)
 
 
-## @test-id BUG-0077
+## (BUG-0077 판정 도구 몫 — 결함 태그는 test_p6_f1_focus_rings.gd 배움 노트 시험 하나: R2 "한 ID = 한 함수")
 ## (P6-F1 — R-β RB-04) H13 포커스 링이 **초점을 받는 넘기는 글 영역**(FOCUS_ALL ScrollContainer)도 센다: 고장 = 링 상자는 테마에 있어도
 ## draw_focus_border가 꺼져 엔진이 안 그림 → no_ring 줄 · 켜면 조용. 누를 것 셈(hit_controls — D-066 D3)은 그대로(넘김 영역은 누를 것이 아님).
 ## 변이: focus_scrolls가 빈 목록 → 고장 줄이 안 나와 실패
@@ -287,7 +287,7 @@ func test_h13_focus_ring_counts_focusable_scroll_areas() -> void:
 	assert_float(float(ok["min_cr"])).is_greater_equal(Uxh.FOCUS_RING_CONTRAST_MIN)
 
 
-## @test-id BUG-0074
+## (BUG-0074 판정 도구 몫 — 결함 태그는 test_p6_f1_focus_rings.gd 슬라이더 시험 하나: R2 "한 ID = 한 함수")
 ## (P6-F1 — CD-P6-12) 엔진이 focus 상자를 그리지 않는 종류(Godot 4.7 Slider)는 테마 상자가 있어도 링이 아니다 — 그리는 링 자식(FocusRing)이
 ## 붙어 있어야 센다. LineEdit는 테마 focus 상자(엔진이 그림)로 3:1 이상. 변이: ring_not_drawn이 늘 "" → 슬라이더 고장 줄이 안 나와 실패
 func test_h13_focus_ring_needs_a_drawn_ring_for_sliders() -> void:

@@ -114,7 +114,7 @@ func test_closing_a_confirm_dialog_gives_the_focus_back() -> void:
 	assert_object(_focus()).override_failure_message("focus after the defaults dialog: %s" % _focus_name()).is_same(defaults)
 
 
-## @test-id BUG-0075
+## (BUG-0075 회귀 둘째 — 결함 태그는 위 시험 하나: R2 "한 ID = 한 함수")
 ## 쉬어 가기 카드가 월드맵 · 배움 노트 위에 떴다가 「계속하기」(Enter)로 닫히면 초점이 그 화면의 그 컨트롤로 돌아온다
 func test_break_card_continue_gives_the_focus_back() -> void:
 	await _open()

@@ -69,7 +69,7 @@ func test_learning_guide_text_areas_draw_a_focus_ring() -> void:
 	assert_bool(detail.has_focus()).is_true()
 
 
-## @test-id BUG-0074
+## (BUG-0074 회귀 — 결함 태그는 아래 슬라이더 시험 하나: R2 "한 ID = 한 함수")
 ## 첫 실행 별명 칸(LineEdit) — 테마 focus 상자(엔진이 그림) 링이 카드 위 3:1 이상(전 #CCCCCC 1.51:1). 보통 · 고대비.
 ## 변이: ThemeFactory가 LineEdit focus를 걸지 않음 → 엔진 기본 상자 대비 미달 줄로 실패
 func test_nickname_field_focus_ring() -> void:
