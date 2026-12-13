@@ -16,6 +16,12 @@ const REAL_W2: StringName = &"robo_factory"
 const REHEARSAL_ROOT: String = "res://tests/fixtures/modules/rehearsal"
 ## 견본 루트 → 그 루트가 대신하는 실제 module_id(규칙 ②)
 const STAND_INS: Dictionary = {SAMPLE_W2_ROOT: REAL_W2}
+## (P6-T) 바람방울 견본 루트 — 시험 전용 표본 모듈 `sample_bells`(`hub.collectibles` 8개 — DATA_MODEL v0.7.15 §8.2.2, 마커 = 최상위 `Bell01`~`04` ·
+## 묶음 `WindBellSpots/B1`~`B3`(B3 = `visible_when` s01 완료) · 3마디 `Grove/Spots/B1`). `modules/` 밖이라 출시 목록·리허설·CU1에 들어가지 않는다.
+## 쓰는 곳: IT-SL-14(P6-EX — 출시 월드 G-1′ 전 입력) · MT 바람방울 경우 기준(P6-PR). 실제 모듈과 id가 겹치지 않으므로 filter()가 빼지 않는다
+## (어느 실제 모듈이 `sample_bells`라는 id를 쓰게 되면 규칙 ①로 빠진다). 지도 순서 6(리허설 sky_garden 5 다음) · 처음부터 열림.
+const P6_BELLS_ROOT: String = "res://tests/fixtures/modules/p6_bells"
+const SAMPLE_BELLS: StringName = &"sample_bells"
 
 
 ## 루트 하나 아래 모듈 폴더들의 manifest `module_id`(manifest가 없거나 못 읽으면 폴더 이름) — 정렬

@@ -1,0 +1,31 @@
+{
+  "format": "boko.manifest",
+  "schema_version": 1,
+  "module_id": "sample_bells",
+  "module_version": "0.1.0",
+  "minimum_core_version": "0.2.0",
+  "display_name": "sample_bells.world.name",
+  "description": "sample_bells.world.description",
+  "thumbnail": "assets/ui/thumbnail.png",
+  "entry_scene": "scenes/hub.tscn",
+  "stage_list": [
+    "sample_bells.s01"
+  ],
+  "dependencies": [],
+  "learning_categories": [
+    "sequencing"
+  ],
+  "supported_locales": [
+    "ko",
+    "en"
+  ],
+  "content_kind": "world",
+  "world_file": "world.json",
+  "trust_level": "builtin",
+  "scripts": [],
+  "authors": [
+    "BoKo Team"
+  ],
+  "license": "CC0-1.0",
+  "x_note": "P6-T 시험 전용 견본 모듈(바람방울 — DATA_MODEL v0.7.15 §8.2.2 HubCollectible). modules/ 밖(tests/fixtures/modules/p6_bells)이라 출시·CU1(G-1′)·content_rules 대상이 아니다. 쓰는 곳: IT-SL-14(P6-EX — G-1′ 전) · MT-046·048·054·055·153 바람방울 경우의 기준(P6-PR) · tests/unit/support/test_p6_fixtures.gd(제품 검증기 FULL로 읽힘 확인). minimum_core_version 0.2.0 = 일부러 0.3.0 아래(지금 Core 0.2.2에서도 읽혀야 1b가 쓸 수 있다 — 출시 모듈 규칙 MODULE_SYSTEM §10.3 'Phase 6' 줄의 0.3.0은 출시 모듈 몫, 메모 N-T-02). 바람방울 8개: 최상위 마커 Bell01~04 · 묶음 WindBellSpots/B1~B3(B3 = visible_when s01 완료) · 3마디 Grove/Spots/B1(같은 이름 B1이 다른 경로 — MT-048 '문제 0' 경우)"
+}
