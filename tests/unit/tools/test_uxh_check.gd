@@ -27,10 +27,8 @@ const SLOTS: Dictionary = {"Back": "top_left", "Pause": "top_left"}
 const LANGS: Array[String] = ["ko", "en", "xx"]
 ## (P6-D) 알려진 제품 결함 대기 줄(고칠 때 같은 커밋에서 지운다): 줄의 낱말이 **모두** 들어 있으면 실패 대신 `UXH H13 KNOWN_DEFECT` 보고 줄.
 ## 값 = 근거(결함 번호 — docs/phase-reports/PHASE6_NOTES_D.md "Core 결함")
-const KNOWN_DEFECTS: Array[Dictionary] = [
-	{"all": ["1280x720/xx/coding_editor", "ControlBar/Hint", "leaves the screen"],
-		"why": "CD-P6-11 — Compact 1280×720 · 큰 글자 · 의사 로캘 xx에서 제어 바 「힌트」가 화면 오른쪽 밖으로 나감(Core 결함 대기)"},
-]
+## (P6-F1) CD-P6-11(BUG-0073) · CD-P6-12(BUG-0074) 줄을 고친 커밋에서 걷었다 — 지금 대기 결함 없음
+const KNOWN_DEFECTS: Array[Dictionary] = []
 
 var _root: Control = null
 

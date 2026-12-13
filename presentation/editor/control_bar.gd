@@ -7,6 +7,9 @@ extends Control
 ## 배치(§4.3·§4.4): 버튼 칸은 정본 너비 이상, 글자가 85 %로도 안 들어가면 그만큼 넓히고(AutoFit — en·xx·큰 글자), 남는 너비는 상태 칩이 갖는다.
 ##   Compact 버튼 사이 간격은 정본 표의 12가 아니라 16(UX-R06 "퍼즐 하단 제어 바 ≥ 16" — 메모 N-V02). 상태 칩이 칩 최소 너비보다 좁아지면
 ##   is_layout_ok() = false(시험이 잡는다).
+##   (P6-F1 BUG-0073 — UI_UX_SPEC §4.4 Compact · L-4 · Queen D-118 Q-D-2) 마지막 단계 = **줄임표**: 아이콘·여백을 다 줄여도 칩 최소 너비가 남지 않으면
+##   (의사 로캘 xx · 큰 글자 — ko·en에서는 생기지 않음) 정본 칸보다 넓힌 몫을 그 비율대로 되돌려 바 전체가 화면 안에 — 단추 글은 85 %에서 줄임표(…)로
+##   잘린다(아이콘은 그대로 · 글자 맞춤 실패라 is_layout_ok() = false로 보고). 칸은 정본 칸 아래로 줄이지 않는다(그래도 모자라면 64 px까지 같은 비율).
 ## 단축키(ADR-0026 · D-055 OD-17): 실행 F5 · 한 단계 F6 · 멈춤 F7 · 처음 자리로 F8 · 힌트 F1 = InputMap 액션 program_*(project.godot).
 ##   버튼의 Shortcut(InputEventAction)으로 건다 — 비활성 버튼은 단축키도 듣지 않고(상태 표 그대로), 툴팁에 키가 함께 보인다(§6.1).
 ##   화면이 맨 위가 아닐 때(모달·일시정지 메뉴)는 set_shortcuts_active(false)로 뗀다.
@@ -68,6 +71,7 @@ var _counter: int = 0
 var _warnings: int = 0
 var _layout_ok: bool = true
 var _level: int = 0
+var _squeezed: bool = false
 var _reduce_motion: bool = false
 var _shortcuts_active: bool = false
 var _hint_glow: Tween = null
@@ -416,6 +420,11 @@ func get_compress_level() -> int:
 	return _level
 
 
+## (P6-F1 BUG-0073) 마지막 배치가 줄임표 단계(넓힌 칸을 되돌림)를 썼는가(시험·진단)
+func is_squeezed() -> bool:
+	return _squeezed
+
+
 func relayout() -> void:
 	var h: float = float(BUTTON_H[_mode])
 	var m: float = float(MARGIN[_mode])
@@ -441,6 +450,9 @@ func relayout() -> void:
 		if chip_w >= _chip_need():
 			break
 	_layout_ok = chip_w >= _chip_need()
+	_squeezed = chip_w < float(CHIP_MIN[_mode])
+	if _squeezed:                                                  # (BUG-0073) 줄임표 단계 — 머리 주석
+		widths = _squeeze(widths, float(CHIP_MIN[_mode]) - chip_w)
 	chip_w = maxf(chip_w, float(CHIP_MIN[_mode]))
 	var x: float = m
 	for i: int in range(5):
@@ -529,6 +541,29 @@ func _widths(current_only: bool) -> Array[float]:
 	return out
 
 
+## (P6-F1 BUG-0073) 버튼 칸 합을 deficit만큼 줄인다: 정본 칸보다 넓힌 몫(칸 − 정본)에 비례해 되돌리고(정본 칸 아래로는 안 감), 그래도 모자라면
+## 모든 칸을 같은 비율로(UiTokens.TARGET_MIN 아래로는 안 감). 내림 — 합이 늘 목표 이하
+func _squeeze(widths: Array[float], deficit: float) -> Array[float]:
+	var spec: Array = SPEC_WIDTHS[_mode]
+	var extra: float = 0.0
+	for i: int in range(widths.size()):
+		extra += maxf(0.0, widths[i] - float(spec[i]))
+	var take: float = minf(deficit, extra)
+	var out: Array[float] = []
+	var total: float = 0.0
+	for i: int in range(widths.size()):
+		var over: float = maxf(0.0, widths[i] - float(spec[i]))
+		var w: float = floorf(widths[i] - (over * take / extra if extra > 0.0 else 0.0))
+		out.append(w)
+		total += w
+	var left: float = deficit - take
+	if left > 0.0 and total > 0.0:
+		var k: float = maxf(0.0, (total - left) / total)
+		for j: int in range(out.size()):
+			out[j] = maxf(float(UiTokens.TARGET_MIN), floorf(out[j] * k))
+	return out
+
+
 func _place(b: Control, x: float, y: float, w: float, h: float) -> void:
 	b.position = Vector2(x, y)
 	b.size = Vector2(w, h)
@@ -565,6 +600,7 @@ func _make_button(node_name: StringName, key: String, icon_name: String, variati
 	b.shortcut_feedback = true
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.clip_text = true                       # 최소 크기가 글자로 늘지 않게(배치가 칸을 정한다 — 넘침은 AutoFit이 판정)
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # (BUG-0073) 줄임표 단계에서 잘린 글 끝 = …(맞는 글에는 아무 일 없음)
 	add_child(b)
 	return b
 
