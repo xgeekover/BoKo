@@ -159,8 +159,10 @@
   hint_card · mission_panel(얼굴 그림). 그대로 둔 것: 색종이 색(꾸밈) · 잠금 베일(흰 30 % ColorRect) · 3D 보드(§7.1 "2D UI만").
 - **N-ED-13 새 블록 그림(AR NewBlockArt)**: `NewBlockCard.demo_for` 기본 = `NewBlockArt`(setup(block_id, 블록 색 이름) · 움직임 줄이기면
   `set_reduce_motion(true)`) — 1a의 제공자 파일 규약(`presentation/characters/new_block_demo.gd`)은 지웠다(AR이 `presentation/procedural/`에 위젯으로 둠).
-  리본 글 = `tr("core.editor.new_block.ribbon")`(ko "새것" · en "NEW" — 팔레트 "NEW" 리본과 같은 키, 1a에 이미 ko·en) · 언어가 바뀌면 다시 넣음. 블록이
-  둘 이상이면 그림 0.6배(192×120 — 한 줄에 둘, 몸통 넘김 줄임). 시험 갈고리 `demo_provider`(Callable)는 남김.
+  리본 글 = `tr("core.editor.new_block.ribbon")`(ko "새것" · en "NEW" — 팔레트 "NEW" 리본과 같은 키, 1a에 이미 ko·en) · 언어가 바뀌면 다시 넣음. 칸 크기 =
+  240×160(블록 하나 — AR 1b `fit_transform`이 장면을 0.75배로 맞춰 그림 · N-AR12) · 둘 이상이면 192×120(0.6배 — 한 줄에 둘, 몸통 넘김 줄임). **어댑터 = 카드 쪽**:
+  `presentation/characters/new_block_demo.gd`는 만들지 않았다(AR도 만들지 않음 — 코디네이터 "둘 중 하나, 적어 둘 것" → 카드가 직접 만든다). 시험 갈고리
+  `demo_provider`(Callable)는 남김. main `04c0796`(AR 1b) 병합 뒤 처음 꼴(0.6 scale + 자리 노드)을 이 칸 크기 꼴로 바꿈.
 - **N-ED-14 Q-ED-1 · Q-ED-2**: BoardOverlay `show_banner(키, confetti = true)` — 다시 보여 주기 끝은 false(배너 "해냈어!"만). 1a 시험 ⑧ = 진짜 성공은
   색종이 있음 · 다시 보여 주기 끝은 없음. Q-ED-2 = 1a 그대로(리본 = PaletteView 메모리 `fresh_ids` — 저장 안 함, 스테이지를 나가면 사라짐).
 
@@ -192,7 +194,7 @@
 - **식 블록(알약 · 육각)에 무늬 띠 없음**(§7.2 무늬 열은 카테고리마다 — 수 · 논리 · 감지 포함). 띠 자리(왼쪽 14 px)가 알약의 둥근 끝·육각의 뾰족한 끝 밖으로
   나가고, 식 블록은 모양이 이미 묶음을 가른다. 같은 블록의 **팔레트 타일에는 띠가 있다**. → Q-ED-3.
 - 리본 글 키 = 1a의 `core.editor.new_block.ribbon`(ko "새것" · en "NEW") 하나를 팔레트 리본과 AR 그림 리본이 함께 씀(AR 메모 제안 "새 블록!"과 문구 다름).
-- 새 블록 그림 = AR 위젯을 카드가 직접 만든다(1a 제공자 파일 규약 `make_demo`는 지움 — AR이 그 파일을 만들지 않음, N-AR08).
+- 새 블록 그림 = AR 위젯을 카드가 직접 만든다(1a 제공자 파일 규약 `make_demo`는 지움 — AR이 그 파일을 만들지 않음, N-AR08 · N-AR12). CR-ED-4는 이것으로 닫음.
 
 ### 8.6 변경 요청(다른 소유 — 1b)
 

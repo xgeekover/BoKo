@@ -379,7 +379,8 @@ func test_high_contrast_reaches_blocks_and_editor_drawing() -> void:
 # ------------------------------------------------------------------ ④ AR NewBlockArt
 
 ## W1 s02(새 블록 = 왼쪽·오른쪽 돌기): 제공자 대역 없이 실제 AR 그림 — 블록마다 NewBlockArt(동작 종류 turn · 범주 칩 색 = motion) · 리본 글 = ko "새것" ·
-## 두 그림이라 0.6배 · 카드 안 · 움직임 있음 = 장면 흐름 → en으로 바꾸면 리본 "NEW" → 움직임 줄이기 카드(블록 하나 — 줄이지 않음) = 멈춘 한 장
+## 두 그림이라 192×120 칸(장면 0.6배) · 카드 안 · 움직임 있음 = 장면 흐름 → en으로 바꾸면 리본 "NEW" → 움직임 줄이기 카드(블록 하나 — 240×160 칸 ·
+## 0.75배) = 멈춘 한 장
 func test_new_block_card_shows_ar_art_with_localized_ribbon() -> void:
 	assert_bool(await _enter(W1_S02, _all_blocks_but(["turn_left", "turn_right"]))).override_failure_message("puzzle did not open").is_true()
 	var card: NewBlockCard = _screen.new_block_card
@@ -396,7 +397,8 @@ func test_new_block_card_shows_ar_art_with_localized_ribbon() -> void:
 		assert_str(a.get_ribbon_text()).is_equal("새것")
 		assert_str(a.get_ribbon_text()).is_equal(TranslationServer.translate(NewBlockCard.RIBBON_KEY))
 		assert_bool(a.get_reduce_motion()).is_false()
-		assert_object(a.scale).is_equal(Vector2(NewBlockCard.DEMO_SCALE_MANY, NewBlockCard.DEMO_SCALE_MANY))
+		assert_object(a.size).is_equal(NewBlockCard.DEMO_SIZE_MANY)                                   # 두 그림 = 192×120 칸
+		assert_float(NewBlockArt.fit_transform(a.size).get_scale().x).is_equal_approx(0.6, 0.001)        # 그려진 장면 배율(AR fit_transform)
 		assert_bool(a.is_visible_in_tree()).is_true()
 		var ar: Rect2 = a.get_global_rect()
 		assert_bool(box.grow(1.0).encloses(ar)).override_failure_message("art %s outside card %s" % [ar, box]).is_true()
@@ -421,7 +423,8 @@ func test_new_block_card_shows_ar_art_with_localized_ribbon() -> void:
 	assert_bool(a1[0].get_reduce_motion()).is_true()
 	assert_str(String(a1[0].get_kind())).is_equal("repeat")
 	assert_object(a1[0].get_chip_color()).is_equal(BlockStyles.fill_of(&"loop"))
-	assert_object(a1[0].scale).is_equal(Vector2.ONE)
+	assert_object(a1[0].size).is_equal(NewBlockCard.DEMO_SIZE)                                        # 블록 하나 = 240×160 칸
+	assert_float(NewBlockArt.fit_transform(a1[0].size).get_scale().x).is_equal_approx(0.75, 0.001)
 	await _sh.frames(10)
 	assert_float(a1[0].get_phase()).override_failure_message("reduce_motion art is not a still picture").is_equal(NewBlockArt.STILL_PHASE)
 	one.queue_free()

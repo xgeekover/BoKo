@@ -10,8 +10,9 @@ extends Control
 ##   closed(block_ids). 보코가 그 동작을 하는 반복 그림·팔레트로 날아가기·"NEW" 리본은 P6 연출 다듬기(메모 N-R — Q-P4-5 "P6 = 연출 다듬기").
 ## **(P6-ED N-ED-07 · 1b)** 블록마다 **그림 자리**(`Demo` — 블록 그림 아래): P6-AR `NewBlockArt`(presentation/procedural/new_block_art.gd — 보코가 그
 ##   블록 동작을 되풀이하는 2D 장면 + 범주 칩 + 오른쪽 위 리본). 카드가 setup(block_id, 색 이름) · 리본 글 = tr(core.editor.new_block.ribbon — 팔레트
-##   "NEW" 리본과 같은 키, 언어가 바뀌면 다시) · 움직임 줄이기면 set_reduce_motion(true)(멈춘 한 장). 블록이 둘 이상이면 그림을 DEMO_SCALE_MANY로 줄인다
-##   (몸통 넘김을 줄이려고). 시험·진단은 `demo_provider`(Callable — 그림 대신, null이면 자리 숨김)를 쓴다.
+##   "NEW" 리본과 같은 키, 언어가 바뀌면 다시) · 움직임 줄이기면 set_reduce_motion(true)(멈춘 한 장). 칸 크기 = DEMO_SIZE(240×160 — 그림은 AR
+##   fit_transform으로 같은 비율로 줄여 가운데), 블록이 둘 이상이면 DEMO_SIZE_MANY(몸통 넘김을 줄이려고). 제공자 파일 없이 카드가 직접 만든다(어댑터 = 카드 쪽).
+##   시험·진단은 `demo_provider`(Callable — 그림 대신, null이면 자리 숨김)를 쓴다.
 ##   날아가기·"NEW" 리본은 닫은 뒤 편집기 몫(BlockEditor.welcome_blocks — preview_rects()가 출발 자리 · 리본은 세션 동안만 — Queen Q-ED-2).
 ## **(P4-FP N-FP07)** 처음 보는 블록이 여럿이면(예: 견본 engine_lab s01 = 여섯, 새 저장) 블록 그림을 줄 흐름(HFlow)으로 놓고 몸통(블록·문장)만 세로로
 ##   넘겨 보게 해 「알았어!」가 늘 화면 안에 있다(보상 화면 N-R09·미션 패널과 같은 꼴 — 예전엔 Compact에서 「알았어!」가 y 983으로 화면 밖).
@@ -24,8 +25,9 @@ const BLOCK_SCALE: float = 1.5
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
 ## (P6-ED 1b) 그림 리본 글 키(팔레트 "NEW" 리본과 같은 키 — ko "새것" · en "NEW")
 const RIBBON_KEY: String = "core.editor.new_block.ribbon"
-## (P6-ED 1b) 블록이 둘 이상일 때 그림 배율(320×200 → 192×120 — 두 그림이 한 줄에)
-const DEMO_SCALE_MANY: float = 0.6
+## (P6-ED 1b) 그림 칸 크기 — 블록 하나 = 240×160(0.75배), 둘 이상 = 192×120(0.6배 — 두 그림이 한 줄에). 그림은 칸에 맞춰 그린다(NewBlockArt.fit_transform)
+const DEMO_SIZE := Vector2(240.0, 160.0)
+const DEMO_SIZE_MANY := Vector2(192.0, 120.0)
 
 ## (시험·진단) 그림 대신 부를 Callable(block_id: StringName, reduce_motion: bool) -> Control(null = 그림 없음). 비어 있으면 NewBlockArt
 static var demo_provider: Callable = Callable()
@@ -278,7 +280,7 @@ func _block_view(block_id: StringName, def: BlockDefinition) -> Control:
 	return holder
 
 
-## (P6-ED N-ED-07 · 1b) 그림 자리 — AR 그림(또는 시험 그림 — 누를 수 없음). 그림이 없으면 숨은 빈 자리. 블록이 여럿이면 그림을 줄인다(크기 자리 + scale)
+## (P6-ED N-ED-07 · 1b) 그림 자리 — AR 그림(또는 시험 그림 — 누를 수 없음). 그림이 없으면 숨은 빈 자리. 블록이 여럿이면 칸을 줄인다(DEMO_SIZE_MANY)
 func _demo_slot(block_id: StringName, def: BlockDefinition) -> Control:
 	var slot := CenterContainer.new()
 	slot.name = "Demo"
@@ -292,17 +294,8 @@ func _demo_slot(block_id: StringName, def: BlockDefinition) -> Control:
 		if nba != null:
 			nba.set_ribbon_text(tr(RIBBON_KEY))
 			_arts.append(nba)
-		if nba != null and _block_ids.size() > 1:
-			var holder := Control.new()                  # 줄인 그림의 자리(컨테이너는 scale을 모른다 — 블록 그림 Preview와 같은 꼴)
-			holder.name = "ArtHolder"
-			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			holder.custom_minimum_size = NewBlockArt.ART_SIZE * DEMO_SCALE_MANY
-			nba.size = NewBlockArt.ART_SIZE
-			nba.scale = Vector2(DEMO_SCALE_MANY, DEMO_SCALE_MANY)
-			holder.add_child(nba)
-			slot.add_child(holder)
-		else:
-			slot.add_child(art)
+			nba.custom_minimum_size = DEMO_SIZE_MANY if _block_ids.size() > 1 else DEMO_SIZE
+		slot.add_child(art)
 	slot.visible = art != null
 	_demo_slots.append(slot)
 	return slot
