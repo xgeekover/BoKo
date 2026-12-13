@@ -177,6 +177,8 @@
 - **고침을 끄면 시험이 깨지는가(돌연변이)**: 고대비 둘레·이름판 끄기 · 띠 사각형 0 · 미션 끼우기 끄기 · 다시 보여 주기 색종이 켜기 · 리본 글 비우기(두 곳) →
   1b 시험 4개 · 1a 🔊 · 다시 보여 주기 시험 모두 실패, IT-LO-09는 통과하되 "P6 변형" 줄이 다시 찍힘. 되돌린 뒤 모두 통과.
 - AX `test_read_aloud.gd` 3/3 통과(바꾸지 않음) · AX `test_accessibility_p6.gd` 2/2 · 1a `test_p6_ed_editor.gd` 7/7.
+- 넓은 회귀(작업 중 — CI 아님): `tests/integration/{ui,coding,scene,app,localization}` + `tests/unit/{presentation,tools}` = **스위트 141 · 시험 828 · 실패 0**
+  (배치 행렬 · 퍼즐 보드 가림 · 테마 최소 글자 · UX 검사 도구 시험 포함). 그 뒤 퍼즐 바탕 색 고침 + 시험 ① 단언 추가 → `test_p6_ed_1b.gd` 4/4 다시 통과.
 
 ### 8.4 흉내(mock) · 대역(1b)
 
