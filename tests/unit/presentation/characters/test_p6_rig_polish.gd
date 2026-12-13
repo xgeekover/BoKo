@@ -1,12 +1,12 @@
 extends GdUnitTestSuite
 ## (P6-AR — 계획 ID 없음) 보코 리그 다듬기(GAME_DESIGN §3.3 · §7.5, PHASE6_STEP1_BRIEF §3.5): 금빛 몸 금속성 0.3 · 꾸미기 움직임(망토 펄럭 ·
 ## 바람개비 날개 회전 · 탱글이 둥실) · 8초 두리번 1회(조용한 한 번 재생) · ★★★ 마지막 포즈(주머니 블록 불꽃) · 움직임 줄이기 ·
-## 퍼즐 결과 연출이 별 수를 리그에 넘김(BoardPresenter.set_outcome_stars).
-## **실물**: RigFactory → ProceduralBokoRig/ProceduralNpcRig · ProceduralFx · BoardPresenter. **대역**: RecordingRig(BoardPresenter 시험만 —
-## play_state 인수 기록). 자산 키 = 실제 asset_keys.json + P6-SN 병합 전 빠진 줄(p6_pending_keys — 메모 N-AR01).
+## 퍼즐 결과 연출이 별 수를 리그에 넘김(BoardPresenter.set_outcome_stars) · (1b) 퍼즐 아이 입력 = 두리번 시계 처음부터(PuzzleStage — Q-AR-2).
+## **실물**: RigFactory → ProceduralBokoRig/ProceduralNpcRig · ProceduralFx · BoardPresenter · PuzzleStage(서비스 없음 — 입력은 창 window_input을 시험이 보냄). **대역**: RecordingRig(BoardPresenter 시험만 —
+## play_state 인수 기록). 자산 키 = 실제 core/data/assets/asset_keys.json(1b — P6-AR 메시·효과 10줄 들어감).
 ## 시간: 두리번·꾸미기 움직임은 리그 _process(delta)를 시험이 직접 불러 결정적으로 앞당긴다(트리 프레임을 기다리지 않음).
 
-const P6_PENDING := preload("res://tests/unit/presentation/procedural/p6_pending_keys.gd")
+const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const GOLD: String = "#F2C14E"
 
 var _table: AssetKeyTable
@@ -14,7 +14,9 @@ var _finished: Array[StringName] = []
 
 
 func before_test() -> void:
-	_table = P6_PENDING.with_pending()
+	var j := JSON.new()
+	assert_int(j.parse(FileAccess.get_file_as_string(KEYS_FILE))).is_equal(OK)
+	_table = AssetKeyTable.from_dict(j.data).value
 	_finished.clear()
 
 
@@ -228,3 +230,61 @@ func test_board_presenter_hands_stars_and_reduce_motion_to_the_rig() -> void:
 	p2.set_reduce_motion(false)
 	assert_bool(boko.get_reduce_motion()).is_false()
 	p.set_reduce_motion(true)                     # 기록 리그(그 기능 없음) = 조용히 넘어간다
+
+
+## (P6-AR 1b — Queen Q-AR-2) 퍼즐: 아이 입력(창 window_input — 보드는 SubViewport 안) = 보코 두리번 시계 처음부터. 호버 이동은 세지 않는다.
+## 실물 PuzzleStage(서비스 없음 — 세션 + 실제 보코 리그 주입, test_board_presenter와 같은 조립)
+func test_puzzle_input_resets_the_puzzle_boko_glance_clock() -> void:
+	var st: StageDefinition = BoardFixtures.stage(PackedStringArray(["E→ . . G"]), [])
+	var session := StageSession.new(st, &"fixture", ProgramModel.empty(), ScriptedWorld.new(), null, 1)
+	var boko: ProceduralRig = RigFactory.from_key_table(_table, ProceduralAssetLibrary.new()).create(&"core.rig.boko", {}) as ProceduralRig
+	var stage: PuzzleStage = auto_free(PuzzleStage.new())
+	stage.setup(null, {"session": session, "rig": boko})
+	add_child(stage)
+	assert_object(stage.get_presenter().get_actor_view().get_rig()).is_same(boko)
+	_step(boko, 5.0, 5)
+	assert_float(boko.get_idle_time()).is_greater(4.0)
+	# 호버 이동 · 뗌 = 입력 아님
+	var hover := InputEventMouseMotion.new()
+	hover.relative = Vector2(8.0, 0.0)
+	get_tree().root.window_input.emit(hover)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	get_tree().root.window_input.emit(release)
+	assert_float(boko.get_idle_time()).is_greater(4.0)
+	# 누름 = 처음부터 · 끌기 · 키도
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	get_tree().root.window_input.emit(press)
+	assert_float(boko.get_idle_time()).is_equal(0.0)
+	for ev: InputEvent in [_drag(), _key()]:
+		_step(boko, 3.0, 3)
+		assert_float(boko.get_idle_time()).is_greater(2.0)
+		get_tree().root.window_input.emit(ev)
+		assert_float(boko.get_idle_time()).override_failure_message(ev.as_text()).is_equal(0.0)
+	# 두리번 중 누름 = 두리번은 그대로 끝까지(시계만 처음부터 — 다음 두리번은 다시 8초 뒤)
+	_step(boko, ProceduralRig.IDLE_GLANCE_AFTER + 0.2, 10)
+	assert_bool(boko.is_glancing()).is_true()
+	get_tree().root.window_input.emit(press)
+	assert_float(boko.get_idle_time()).is_equal(0.0)
+	# 떠나면 구독도 끊긴다
+	remove_child(stage)
+	assert_bool(get_tree().root.window_input.is_connected(stage.note_input)).is_false()
+	assert_bool(PuzzleStage.is_child_input(hover)).is_false()
+	assert_bool(PuzzleStage.is_child_input(press)).is_true()
+
+
+func _drag() -> InputEventMouseMotion:
+	var m := InputEventMouseMotion.new()
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT
+	m.relative = Vector2(4.0, 2.0)
+	return m
+
+
+func _key() -> InputEventKey:
+	var k := InputEventKey.new()
+	k.keycode = KEY_SPACE
+	k.pressed = true
+	return k
