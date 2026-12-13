@@ -8,7 +8,7 @@ extends Control
 ##   함께 하는 방법 · 설정(쉬어 가기 알림 끔·20·30·45분 — `parental.break_reminder_min`) · 위험 구역(진행 처음부터 = **3초 꾹 → 확인 대화 상자**, 기본 포커스 = 취소) ·
 ##   기록과 섬(저장 위치 글 — 사용자 이름 없이 · 섬 정보 — 오류 코드 없이) · 문제 해결(OD-30 — 자리만).
 ## 읽기는 질의만(ParentCornerModel). 쓰기 둘: 설정 값(SettingsService.set_value) · 진행 지우기(아래).
-## **진행 지우기 실행기**(`reset_executor: Callable` — `func() -> Result`): 레이어 규칙 R-19가 SaveManager의 진행 지우기 API 이름을
+## **진행 지우기 실행기**(`reset_executor: Callable` — `func(services: AppServices) -> Result`, 서비스를 붙들지 않게 인수로 받는다): 레이어 규칙 R-19가 SaveManager의 진행 지우기 API 이름을
 ##   `presentation/menus/guardian/`에서만 허용해(ARCHITECTURE 2.4절) 이 폴더(UI_UX_SPEC이 정한 `presentation/menus/parent/`)에서는 부를 수 없다 —
 ##   변경 요청 CR-PC-1(PHASE6_NOTES_PC). 그때까지 실행기는 밖에서 넣는다(`default_reset_executor` 정적 값 — 셸 조립 또는 시험). 실행기가 없으면 위험 구역을
 ##   **숨긴다**(목적지 없음 = 숨김, D-061). 있어도 메인 메뉴 위에서 연 때(Flow MAIN_MENU)만, 저장이 쓸 수 있을 때만 누를 수 있다(그 밖엔 이유 한 줄).
@@ -32,7 +32,7 @@ const BREAK_CHOICES: Array[int] = [0, 20, 30, 45]
 const BREAK_KEYS: Dictionary = {0: "core.parent.break.off", 20: "core.parent.break.min20", 30: "core.parent.break.min30",
 		45: "core.parent.break.min45"}
 
-## 셸이 넣는 진행 지우기 실행기(모든 보호자 공간 화면이 같이 쓴다 — `func() -> Result`). 비면 위험 구역 숨김
+## 셸이 넣는 진행 지우기 실행기(모든 보호자 공간 화면이 같이 쓴다 — `func(services: AppServices) -> Result`). 비면 위험 구역 숨김
 static var default_reset_executor: Callable = Callable()
 
 ## 이 화면의 진행 지우기 실행기(setup 때 default_reset_executor를 받는다 — 시험은 setup 뒤 set_reset_executor로 바꿔도 된다)
@@ -107,7 +107,7 @@ func handle_back() -> bool:
 	return true
 
 
-## 진행 지우기 실행기를 바꾼다(`func() -> Result` — 빈 Callable = 위험 구역 숨김)
+## 진행 지우기 실행기를 바꾼다(`func(services: AppServices) -> Result` — 빈 Callable = 위험 구역 숨김)
 func set_reset_executor(executor: Callable) -> void:
 	reset_executor = executor
 	_refresh_danger()
@@ -415,7 +415,7 @@ func _on_erase_confirmed() -> void:
 	if _erasing or not can_erase():
 		return
 	_erasing = true
-	var r: Variant = reset_executor.call()
+	var r: Variant = reset_executor.call(_services)
 	_erasing = false
 	var ok: bool = r is Result and (r as Result).ok
 	if not ok:

@@ -30,6 +30,7 @@ var _primary: Button = null
 var _margin: MarginContainer = null
 var _buttons: Array[Button] = []
 var _parent: Button = null
+var _return_focus: Button = null   # 보호자 공간에서 돌아올 때 포커스를 돌려줄 단추
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -180,6 +181,7 @@ func _on_settings() -> void:
 func _on_parent() -> void:
 	if _ui == null:
 		return
+	_return_focus = _parent
 	_ui.push(PARENT_SCREEN_ID, {})
 
 
@@ -188,8 +190,10 @@ func _on_visibility_changed() -> void:
 	if not is_visible_in_tree():
 		return
 	_refresh_save_state()
-	if get_viewport() != null and get_viewport().gui_get_focus_owner() == null:
-		(_parent if _parent != null and _parent.visible else _primary).grab_focus()   # 키보드 사용자가 포커스를 잃지 않게
+	var back_to: Button = _return_focus
+	_return_focus = null
+	if back_to != null and get_viewport() != null and get_viewport().gui_get_focus_owner() == null:
+		(back_to if back_to.is_visible_in_tree() else _primary).grab_focus()   # 보호자 공간에서 돌아옴 — 키보드 사용자가 포커스를 잃지 않게
 
 
 ## 진행이 지워졌으면(저장 없음) 「이어하기」→「시작하기」, 🗺 월드맵 숨김(WF-02 "저장이 없으면 숨김"). 포커스가 숨은 단추에 있었으면 주 단추로

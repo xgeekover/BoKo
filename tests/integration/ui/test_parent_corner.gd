@@ -310,7 +310,7 @@ func test_erase_needs_hold_and_confirm_and_keeps_a_copy() -> void:
 	var menu: Control = ui.get_top_screen()
 	assert_str(String(ui.top_screen_id())).is_equal("main_menu")
 	var scr: ParentCornerScreen = await _open()
-	scr.set_reset_executor(func() -> Result: return s.save.reset_progress())
+	scr.set_reset_executor(func(sv: AppServices) -> Result: return sv.save.reset_progress())
 	await _unlock(scr)
 	var erase: ParentHoldButton = scr.find_child("EraseHold", true, false) as ParentHoldButton
 	assert_bool(erase.is_visible_in_tree()).is_true()
@@ -369,7 +369,7 @@ func test_erase_hidden_without_executor_and_blocked_outside_the_main_menu() -> v
 	scr.set_reset_executor(Callable())
 	await _unlock(scr)
 	assert_bool((scr.find_child("Danger", true, false) as Control).visible).override_failure_message("danger zone without an executor").is_false()
-	scr.set_reset_executor(func() -> Result: return Result.failure_code(&"save_unavailable"))
+	scr.set_reset_executor(func(_sv: AppServices) -> Result: return Result.failure_code(&"save_unavailable"))
 	assert_bool((scr.find_child("Danger", true, false) as Control).visible).is_true()
 	assert_bool(scr.can_erase()).is_true()
 	await _p.sh.frames(2)                       # 다시 보인 상자의 배치가 끝난 뒤 넘긴다
@@ -390,7 +390,7 @@ func test_erase_hidden_without_executor_and_blocked_outside_the_main_menu() -> v
 	# 메인 메뉴 밖(월드맵)에서 열면 누를 수 없음 + 까닭 한 줄
 	assert_bool(await _p.to_world_map()).is_true()
 	var scr2: ParentCornerScreen = await _open()
-	scr2.set_reset_executor(func() -> Result: return Result.success(null))
+	scr2.set_reset_executor(func(_sv: AppServices) -> Result: return Result.success(null))
 	await _unlock(scr2)
 	var erase2: ParentHoldButton = scr2.find_child("EraseHold", true, false) as ParentHoldButton
 	assert_bool(erase2.disabled).is_true()
@@ -409,7 +409,7 @@ func test_layout_fits_languages_text_sizes_compact_and_contrast() -> void:
 	assert_bool(s.localization.register_pseudo_locale().ok).is_true()
 	(s.platform as FakePlatform).user_data_dir_display = "/".join(PackedStringArray(["", "home", FAKE_USER, ".local", "share", "BoKo"]))
 	var gate_scr: ParentCornerScreen = await _open()
-	gate_scr.set_reset_executor(func() -> Result: return Result.success(null))
+	gate_scr.set_reset_executor(func(_sv: AppServices) -> Result: return Result.success(null))
 	var problems: Array = []
 	var combos: int = 0
 	for unlocked: bool in [false, true]:
@@ -485,6 +485,37 @@ func test_main_menu_parent_button_requests_the_parent_corner() -> void:
 	var rb: Button = real.find_child("Parent", true, false) as Button
 	assert_object(rb).is_not_null()
 	assert_bool(rb.visible).is_equal(_p.sh.ui().has_screen(ParentCornerScreen.ID))
+
+
+## 👪가 보이는 메인 메뉴(등록 뒤 모습 — 시험이 보이게 켬)도 ko·en·xx × 글자 보통·크게 × 자동·1.5 × 고대비에서 화면 안 · 겹침·넘침 없음
+func test_main_menu_with_the_parent_button_fits() -> void:
+	var s: AppServices = _p.services()
+	var ui: UIManager = _p.sh.ui()
+	assert_bool(s.localization.register_pseudo_locale().ok).is_true()
+	var menu: Control = ui.get_top_screen()
+	var b: Button = menu.find_child("Parent", true, false) as Button
+	b.visible = true
+	var problems: Array = []
+	var combos: int = 0
+	for manual: float in UI_SCALES:
+		s.settings.set_value(&"display", &"ui_scale_auto", manual == 0.0)
+		if manual > 0.0:
+			s.settings.set_value(&"display", &"ui_scale", manual)
+		for text_size: String in TEXT_SIZES:
+			s.settings.set_value(&"accessibility", &"text_size", text_size)
+			for hc: bool in [false, true]:
+				s.settings.set_value(&"accessibility", &"high_contrast", hc)
+				for lang: String in LANGS:
+					assert_bool(s.localization.set_locale(lang).ok).is_true()
+					await _p.sh.frames(3)
+					var where: String = "main_menu+parent/%s/%s/%s/%s" % ["auto" if manual == 0.0 else str(manual), lang, text_size, "hc" if hc else "normal"]
+					problems.append_array(Array(Windowed.clip_problems(menu, ui.get_viewport().get_visible_rect(), where)))
+					var one: Array[Control] = [b]
+					problems.append_array(Array(UiCheck.min_size_problems(one, menu, where)))
+					combos += 1
+	assert_int(combos).is_equal(24)
+	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 20)))]) \
+			.is_empty()
 
 
 ## (CR-AX-4) 메인 메뉴 배경 3D 하늘 = 색 묶음 — 고대비면 흰색, 끄면 원래대로
