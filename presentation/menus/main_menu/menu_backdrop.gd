@@ -2,6 +2,9 @@ extends Node3D
 ## 메인 메뉴 배경 3D(ARCHITECTURE §5.14.3 표 MAIN_MENU 행 — 경로 제안 그대로). ContentRoot(PAUSABLE) 자식.
 ## **P1 최소**: 하늘색 배경 + 떠 있는 발판 타일 섬(5×5 — 같은 타일은 MultiMesh 하나, BRIEF §8 Compatibility 배칭 없음) + 고정 카메라.
 ## 보코 idle 리그·구름은 P2(CharacterRig — N-E13). 노드를 캐시하지 않는다(SC-2) — 전환마다 새로 만들고 버린다.
+## (P6-PC — CR-AX-4) 하늘·주변광 색 = 색 묶음(`UiTokens.palette(고대비)` — ThemeFactory가 `BokoPalette`로 거는 표와 같은 것). 3D 노드에는 2D 테마가
+##   닿지 않으므로 설정 `accessibility.high_contrast`를 직접 읽고, 바뀌면(settings_changed) 다시 칠한다. 고대비 하늘 = 흰색(§7.1 "메뉴 하늘 그라데이션 끔").
+##   섬 타일 색(3D 재질)은 그대로 — 고대비는 2D 테마 범위(UI_UX_SPEC §7.1).
 
 const TILES: int = 5
 const TILE: float = 1.0
@@ -12,6 +15,7 @@ const ISLAND_SHIFT := Vector2(3.2, 2.3)
 const ISLAND_SCALE: float = 0.8
 
 var _services: AppServices = null
+var _env: Environment = null
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -19,12 +23,14 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = UiTokens.SKY_TOP
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = UiTokens.SKY_BOTTOM
 	e.ambient_light_energy = 0.6
 	env.environment = e
 	add_child(env)
+	_env = e
+	_apply_palette()
+	if services != null and services.events != null:
+		services.events.settings_changed.connect(_on_settings_changed)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
 	add_child(sun)
@@ -43,6 +49,29 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 func _ready() -> void:
 	if _services == null:
 		DevSceneFallback.ensure(self)   # F6 단독 실행(§4.3-3 — B-04)
+
+
+## 지금 하늘·주변광 색 [하늘, 주변광](시험·진단)
+func sky_colors() -> Array[Color]:
+	if _env == null:
+		return []
+	return [_env.background_color, _env.ambient_light_color]
+
+
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"accessibility":
+		_apply_palette()
+
+
+func _apply_palette() -> void:
+	if _env == null:
+		return
+	var hc: bool = false
+	if _services != null and _services.settings != null:
+		hc = bool(_services.settings.get_settings().get_value("accessibility", "high_contrast"))
+	var p: Dictionary = UiTokens.palette(hc)
+	_env.background_color = p.get(&"sky_top", UiTokens.SKY_TOP)
+	_env.ambient_light_color = p.get(&"sky_bottom", UiTokens.SKY_BOTTOM)
 
 
 func _island() -> MultiMeshInstance3D:

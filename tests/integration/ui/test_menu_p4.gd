@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## 메뉴 흐름 화면 P4(P4-U 단계 3 — PHASE4_STEP3_BRIEF §3.2) **화면 기능 시험(계획 ID 없음 — PHASE4_PLAN 부록 C E-8)**:
 ## ① UIManager 화면 표에 새 화면 10종이 단계 0 스텁 경로·레이어 그대로 올라 있다(PHASE4_NOTES_S §3 표) ② 메인 메뉴 P4 — 「🗺 월드맵」은 저장이 있고
-## 월드맵 목적지(SceneManager.has_destination(WORLD_MAP) — 경로는 P4-G)가 있을 때만 · 「보호자 공간」(P6)은 없다.
+## 월드맵 목적지(SceneManager.has_destination(WORLD_MAP) — 경로는 P4-G)가 있을 때만 · 「보호자 공간」(P6 — P6-PC)은 그 화면이 등록돼 있을 때만 보인다.
 ## 이 파일은 다른 P4-U 화면 시험이 쓰는 **조립 도우미**(static — Rig)도 둔다: 셸(Main·SceneManager) 없이 제품 CompositionRoot 조립(TestServices) +
 ##   실제 Core 카탈로그 + **실제 W1 모듈**(res://modules) + 견본 W2(tests/fixtures/modules/p4_w2 — 부록 B-2) + 제품 UIManager 하나. 흐름은
 ##   GameManager에 공개 요청을 보내고 SceneManager 대신 on_route_finished로 끝낸다(월드맵·허브 경로가 아직 없어도 — P4-G — 흐름 상태를 만든다).
@@ -155,7 +155,9 @@ func test_main_menu_world_map_button_needs_save_and_destination() -> void:
 	to_main_menu(s)
 	var menu: Control = ui.replace(&"main_menu", {})
 	assert_object(menu.find_child("WorldMap", true, false)).is_null()        # 저장 없음 → 숨김(WF-02)
-	assert_object(menu.find_child("Parent", true, false)).is_null()          # 보호자 공간 = P6 화면
+	var parent: Button = menu.find_child("Parent", true, false) as Button    # (P6-PC — C-3 "없음 단언" 뒤집기) 👪 단추는 있고,
+	assert_object(parent).is_not_null()
+	assert_bool(parent.visible).is_equal(ui.has_screen(&"parent_corner"))  # 화면이 등록돼 있을 때만 보인다(D-061)
 	put_stage(s, "adventure_island.s01", 2)
 	assert_bool(s.game.has_save()).is_true()
 	menu = ui.replace(&"main_menu", {})

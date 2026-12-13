@@ -8,6 +8,10 @@ extends Control
 ## - (P4) 「🗺 월드맵」 = T5 open_world_map — 저장이 있고(WF-02 "저장이 없으면 숨김") **월드맵 목적지가 있을 때만**(SceneManager.has_destination
 ##   (WORLD_MAP) — 경로는 P4-G. 목적지 없음 = 숨김, D-061 규칙). 이어하기(T3 continue_game)는 GameManager가 last_location으로 허브·퍼즐·월드맵을 고른다.
 ## - 보호자 공간(P6 화면 — Queen D-074 Q-P4-4)은 그 화면이 생길 때 보인다(N-E11). 읽기 전용 저장이면 아래에 안내 줄(WF-02).
+##   (P6-PC) 「👪 보호자 공간」(`core.ui.menu.parent`, 설정 아래 · 끝내기 위 — WF-02 순서) = `UIManager.push(&"parent_corner", {})`(UI_UX_SPEC §2.1
+##   "P6 새 화면 4" — 2초 꾹 입구는 그 화면 안). 단추는 언제나 만들고, **UIManager에 그 화면이 등록돼 있을 때만** 보인다(bind_ui — 목적지 없음 = 숨김,
+##   D-061 규칙. 등록 줄은 I0 몫 — PHASE6_NOTES_PC 변경 요청). 보호자 공간에서 진행을 지우고 돌아오면(화면이 다시 보일 때) 「이어하기」→「시작하기」·
+##   🗺 숨김으로 고친다(_refresh_save_state).
 ## - 버튼 = 아이콘 + 글(UI_UX_SPEC §1.5 — assets/ui/icons/ui).
 ## - 영어 슬로건은 미정(OD-20) — en에서 숨긴다(N-C16). 화면 코드는 흐름·저장을 직접 부르지 않는다(R-19) — GameManager 흐름 요청만.
 
@@ -16,6 +20,8 @@ const EXPLORE_TEST_HUB_PATH: String = "res://presentation/explore/test_hub/test_
 const MARGIN_REGULAR: int = 96
 const MARGIN_COMPACT: int = 48
 const MENU_BUTTON_W_COMPACT: int = 448
+## (P6-PC) 👪 단추가 여는 화면(UI_UX_SPEC §2.1 SCREENS — 등록은 I0)
+const PARENT_SCREEN_ID: StringName = &"parent_corner"
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -23,6 +29,8 @@ var _slogan: Label = null
 var _primary: Button = null
 var _margin: MarginContainer = null
 var _buttons: Array[Button] = []
+var _parent: Button = null
+var _return_focus: Button = null   # 보호자 공간에서 돌아올 때 포커스를 돌려줄 단추
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -114,6 +122,13 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	settings.pressed.connect(_on_settings)
 	right.add_child(settings)
 	_buttons.append(settings)
+	_parent = UiBuild.button("core.ui.menu.parent", &"SecondaryButton", item_size)
+	_parent.name = "Parent"
+	_set_icon(_parent, "face")
+	_parent.visible = false   # 화면이 등록돼 있을 때만(bind_ui)
+	_parent.pressed.connect(_on_parent)
+	right.add_child(_parent)
+	_buttons.append(_parent)
 	var quit: Button = UiBuild.button("core.ui.menu.quit", &"SecondaryButton", item_size)
 	quit.name = "Quit"
 	_set_icon(quit, "power")
@@ -126,12 +141,15 @@ func bind_ui(ui: UIManager) -> void:
 	_ui = ui
 	ui.layout_mode_changed.connect(_on_layout_mode_changed)
 	_on_layout_mode_changed(ui.get_layout_mode())
+	if _parent != null:
+		_parent.visible = ui.has_screen(PARENT_SCREEN_ID)
 
 
 func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
 		return
 	_primary.grab_focus()   # 첫 포커스 = 이어하기/시작하기(WF-02)
+	visibility_changed.connect(_on_visibility_changed)
 
 
 ## Esc = 끝내기 대화 상자(WF-02)
@@ -157,6 +175,42 @@ func _on_explore_test() -> void:
 
 func _on_settings() -> void:
 	_services.game.set_overlay(GameState.Overlay.SETTINGS, true)
+
+
+## 👪 보호자 공간(WF-02 · UI_UX_SPEC §2.1 — push, args {})
+func _on_parent() -> void:
+	if _ui == null:
+		return
+	_return_focus = _parent
+	_ui.push(PARENT_SCREEN_ID, {})
+
+
+## 위에 덮인 화면(보호자 공간 등)이 닫혀 다시 보일 때 — 저장 상태가 바뀌었으면 단추를 고친다
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		return
+	_refresh_save_state()
+	var back_to: Button = _return_focus
+	_return_focus = null
+	if back_to != null and get_viewport() != null and get_viewport().gui_get_focus_owner() == null:
+		(back_to if back_to.is_visible_in_tree() else _primary).grab_focus()   # 보호자 공간에서 돌아옴 — 키보드 사용자가 포커스를 잃지 않게
+
+
+## 진행이 지워졌으면(저장 없음) 「이어하기」→「시작하기」, 🗺 월드맵 숨김(WF-02 "저장이 없으면 숨김"). 포커스가 숨은 단추에 있었으면 주 단추로
+func _refresh_save_state() -> void:
+	if _services == null or _services.game == null or _primary == null:
+		return
+	var has_save: bool = _services.game.has_save()
+	if not has_save and _primary.name == "Continue":
+		_primary.name = "Start"
+		_primary.text = "core.ui.menu.start"
+		_set_icon(_primary, "play")
+	var map_btn: Button = find_child("WorldMap", true, false) as Button
+	if map_btn != null:
+		var had_focus: bool = map_btn.has_focus()
+		map_btn.visible = has_save
+		if had_focus and not has_save:
+			_primary.grab_focus()
 
 
 ## 🗺 월드맵(T5 — WF-02 `route_requested(WORLD_MAP)`)
