@@ -231,4 +231,9 @@ main 병합 뒤 끝 실행 모두. 검증기의 W4 s01 팔레트 경고 1개는 
   `test_layer_rules.gd` 두 개(`test_real_project_has_no_layer_violations` · `test_marker_and_wrapper_verdict_on_hang`)가 잡음. 고침 = 찍기 시도로 판별(8절 행) →
   `layer_check.gd` `LAYER_CHECK RESULT: PASS violations=0 files=817` · `test_layer_rules.gd` 35/35 · ui_tour headless 기본·W2 PASS. 나머지 = PR1 `not_run`(리허설 =
   P6-T 몫) · R1 missing 3 = IT-SL-07 · IT-SL-08 · SCN-06(P6-T 몫 — 허용) · R3 not_executed 9(창 모드).
-- 끝 CI 2회차: ⟨채움⟩
+- **끝 CI 2회차** `caffeinate -dimsu tools/ci/to 7200 tools/ci/run_ci.sh --phase 6`(깨끗한 트리 `3e4102f`): run **`20261213T160644Z-3e4102f-w9rb`** ·
+  마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1 `not_run`**(플러그 리허설 — `--rehearsal`은 P6-T 몫, I0 때와 같은 알려진 항목) ·
+  **R1 `required=663 missing=3`** = IT-SL-07 · IT-SL-08 · SCN-06(P6-T 몫 — 브리프 4절 허용) · **R3 `not_executed=9 failed=0`**(창 모드 미실행). 그 밖 전부 PASS:
+  시험 **1,843개 · 실패 0**(V5 0) · CU1 `merges=8 pass=8` · M3 `MODULE_VALIDATOR RESULT: PASS modules=4 … errors=0 warnings=1`(W4 s01 — Q-C-3) ·
+  S1 44/44 · L1 `violations=0` · C6 안 UX-H13 숫자 `UXH H13_NUM PASS combos×langs=24 problems=0`(알려진 결함 줄 CD-P6-11 36 · CD-P6-12 24 + 96).
+- 문서 검사(이 메모): R1 `R1 ALL PASS`(종료 0) · R2 종료 0(`out/req_coverage.json` · `out/text_length.json` 다시 씀 → 둘 다 되돌림) · 계획 시험 수 `PLANNED_TESTS RESULT: PASS total=664 r4=pass`(I0 값 그대로).
