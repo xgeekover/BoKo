@@ -2169,7 +2169,7 @@ func all_achievements() -> Array[AchievementDefinition]: ...  # 업적 판정 �
 func get_achievement(achievement_id: StringName) -> AchievementDefinition: ...   # Core 카탈로그 먼저, 없으면 WorldRegistry. 없으면 null
 ```
 
-**P6 구현 기록(v0.9.18 — P6-PR N-PR-06·09, Queen D-114 Q-PR-2)**: ① Core 카탈로그 읽기 = `CoreProgressionCatalog`(`core/domain/progression/core_progression_catalog.gd` — 실패 코드 `core_catalog_bad_format`·`core_catalog_bad_schema`·`core_catalog_bad_value`) ② 플레이 시간 시계 = `PlayTimeClock`(`core/application/progression/play_time_clock.gd`) — 쌓인 **정수 초**를 60초마다(poll)·**멈출 때**(메인 메뉴로·일시정지·창 떠남)·종료 직전(flush) `add_play_time`으로 더하고 밀리초 나머지는 다음 번으로(DATA_MODEL §12.3 `stats.play_time_sec`) — 조립 한 줄은 셸(P6-I0) ③ 판정 보조 정적 함수 두 개: StageEvaluator `block_ids_of`(프로그램에 쓴 블록 id — 업적 조건) · ModuleValidator `is_node3d_family`(바람방울 마커 형식 — MODULE_SYSTEM `REF_MARKER_WRONG_TYPE`) ④ `save_write_failed`는 정본 코드다(Q-PR-2 — DATA_MODEL E-7 "직전 정상 저장 이상"과 같은 뜻: 지갑만 빠지거나 소유만 남는 반쪽 상태가 없다).
+**P6 구현 기록(v0.9.18 — P6-PR N-PR-06·09, Queen D-114 Q-PR-2)**: ① Core 카탈로그 읽기 = `CoreProgressionCatalog`(`core/domain/progression/core_progression_catalog.gd` — 실패 코드 `core_catalog_bad_format`·`core_catalog_bad_schema`·`core_catalog_bad_value`) ② 플레이 시간 시계 = `PlayTimeClock`(`core/application/progression/play_time_clock.gd`) — 쌓인 **정수 초**를 60초마다(poll)·**멈출 때**(메인 메뉴로·일시정지·창 떠남)·종료 직전(flush) `add_play_time`으로 더하고 밀리초 나머지는 다음 번으로(DATA_MODEL §12.3 `stats.play_time_sec`) — 조립 한 줄은 셸(P6-I0) ③ 판정 보조 정적 함수 두 개: StageEvaluator `block_ids_of`(프로그램에 쓴 블록 id — 업적 조건) · ModuleValidator `is_node3d_family`(바람방울 마커 형식 — MODULE_SYSTEM `REF_MARKER_WRONG_TYPE`) ④ `save_write_failed`는 정본 코드다(Q-PR-2 — `docs/phase-reports/PHASE6_PLAN.md` 위험 E-7 "저장 실패면 되돌림": 지갑만 빠지거나 소유만 남는 반쪽 상태가 없다).
 
 
 | 규칙 | 내용 |
