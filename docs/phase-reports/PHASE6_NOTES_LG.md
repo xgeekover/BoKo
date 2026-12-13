@@ -15,7 +15,7 @@
 | B. 화면(`learning_guide/` 모델 · 화면 · 씬) | 완료 | `check_scripts` 오류 0 · `check_layers` 0 · i18n 0 · 글꼴 글자 0 |
 | C. 일시정지 「📖 배움 노트」 | 완료 | 화면 표에 있을 때만 보임(N-LG-02) |
 | D. 시험 | 완료 | 화면 기능 8 + 맞춤 2 testcase · 실패 0. 등록 시험(임시 — 되돌림)으로 순회 시험 영향 확인 — 4절 |
-| E. 최종 CI | 대기 | |
+| E. 최종 CI | 완료 | run `20261213T044530Z-ae38004-xc1p` — 4절 끝 |
 
 ## 2. 만든 것 · 고친 것
 
@@ -66,6 +66,13 @@
 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | 둘 다 종료 0(R2가 다시 쓴 `req_coverage.json`은 되돌림) |
 | `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/LG/planned.json` | `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
 | **등록 시험(임시)**: `ui_manager.gd` SCREENS에 6절 CR-LG-1 한 줄을 넣고 `test_screen_hit_areas` · `test_theme_tokens_fonts` · `test_scene_transition_leaks` · `test_learning_guide` · `test_menu_p4` · `test_uxh_check` → 끝나고 `git checkout -- presentation/ui/ui_manager.gd`로 되돌림(커밋 안 함) | 실패 1 = UX-A06 `learning_guide:default: 0 primary actions (want 1)`(1920×1080·1280×720 × ko·en) — WF-13에 주 행동이 없다 → CR-LG-2(NO_PRIMARY 한 줄). 그 밖(UX-A01·A02·A04 · 누수 · 내 시험 · UX-H) 모두 통과 |
+
+**마지막 CI**(깨끗한 커밋 트리 `ae38004`, `tools/ci/run_ci.sh --phase 6`): run `20261213T044530Z-ae38004-xc1p` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3`
+— 실패 판정 3개는 지시서가 말한 예상 몫뿐: R1(`missing_in_source` 6 = 다른 작업자 ES-T15 · IT-SL-13 · IT-SL-14 + IT-SL-07 · IT-SL-08 · SCN-06) ·
+R3(창 모드 `not_executed` 9, failed 0) · PR1(`not_run`). `required_tests.json` `failed` = 0 · 내 계획 ID 없음(배정 0).
+V3(`CHECK files=689 errors=0`) · V6(xml 1768 = static 1768) · V11(summary 1768 = xml 1768 · orphans 0) · V12 · L1(`files=788`) · T1 · PI · CU1 · M1~M7 · S1 · R2 · R4(664) · R5 · G1(`dirty=False`) 모두 PASS.
+GdUnit `Overall Summary: 1768 test cases | 0 errors | 0 failures` — 기준 커밋 `7c5b5aa`(1a 다섯 작업자 합친 뒤) 1,758 + 내 새 testcase 10(화면 기능 8 · 맞춤 2), 기존 것 중 깨진 것 0
+(정적 `func test_` 수 7c5b5aa 1815 → HEAD 1825 = +10으로 맞춤).
 
 ## 5. 대역(Mock) · 스텁
 
