@@ -49,7 +49,8 @@ const CONTENT_CONSTANTS: Array[String] = [
 ## bells = 허브 바람방울 노드 · boko_rig = 보코 리그 꾸미기 노드 · save = 셸 저장(SaveManager) · progress_view = 저장 진행 보기 ·
 ## progression = ProgressionService · break_clock = 쉬어 가기 시계 · speech = 셸 읽어 주기 포트 · guide = 배움 노트 화면 ·
 ## puzzle_stage = 퍼즐 3D 무대 · presenter = 보드 표현기(보코 리그는 actor view의 get_rig) ·
-## (P6-D — p6_steps 그려진 알림 · 키보드 해답) ui.get_toast_node = 지금 토스트 · reward = 보상 화면(get_shown — 그린 값) · palette = 편집기 팔레트
+## (P6-D — p6_steps 그려진 알림 · 키보드 해답) ui.get_toast_node = 지금 토스트 · reward = 보상 화면(get_shown — 그린 값 · is_animating — 연출 중) ·
+## palette = 편집기 팔레트
 ## (keyboard_tile — 키보드 고름) · (BUG-0064 실측 boko_sep.gd) boko_rig.apply_cosmetics·get_body_color = 몸 색 바꿔 입히기·읽기
 const METHODS: Dictionary = {
 	"main": ["input_manager", "audio_manager", "content_root", "ui", "scene_manager"],
@@ -79,7 +80,7 @@ const METHODS: Dictionary = {
 	"guide": ["get_stage_id"],
 	"puzzle_stage": ["get_presenter", "note_input"],
 	"presenter": ["get_actor_view"],
-	"reward": ["get_shown"],
+	"reward": ["get_shown", "is_animating"],
 	"palette": ["keyboard_tile"],
 }
 ## (P6-D BUG-0064 실측 boko_sep.gd) 보코 리그 바로 아래 자식 이름 — 바닥 그림자(숨겨서 그림자 몫을 잰다). 리그 스크립트 procedural_boko_rig.gd가 만든다

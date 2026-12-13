@@ -255,6 +255,8 @@ static func _puzzle_tail(p: String, press: String = "click") -> Array:
 		{"id": p + "_reward", "do": "wait", "expect": {"screen": "reward", "visible": "Replay"}, "check": {"reward": {"stars": 3}}, "timeout_s": 60.0},
 		{"id": p + "_break_deferred_reward", "do": "probe", "probe": "break_card", "want": {"showing": false}, "timeout_s": 0.5},
 		{"id": p + "_shot_reward_replay", "do": "shot", "name": p + "_12_reward_replay"},
+		# 연출이 끝난 뒤 누른다(키보드 Enter는 연출 중 = 연출 끝내기 — 보상 화면 RB-10. 마우스 누름은 단추가 먼저 받는다)
+		{"id": p + "_reward_idle", "do": "probe", "probe": "reward_idle", "want": {}, "timeout_s": 20.0},
 		{"id": p + "_replay", "do": press, "target": "Replay", "expect": {"screen": "coding_editor"}, "timeout_s": 20.0},
 		{"id": p + "_break_after_replay", "do": "wait", "expect": {"visible": "Continue"}, "timeout_s": 60.0},
 		{"id": p + "_shot_break_puzzle", "do": "shot", "name": p + "_13_break_after_replay"},

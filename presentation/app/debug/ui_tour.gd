@@ -192,15 +192,8 @@ func _puzzle_states(game: GameManager, ui: UIManager, loc: String) -> void:
 	# 실패: 앞으로 한 칸만 놓고 실행 → 목표 못 감(종료 평가)
 	var session: StageSession = _services.stage_manager.get_session()
 	if screen != null and session != null:
-		var src: ProgramModel = ProgramModel.from_dict(FAIL_PROGRAM).value
-		var i: int = 0
-		for n: ProgramNode in src.get_main():
-			var at := SlotAddress.new()
-			at.parent_id = ""
-			at.slot = &"main"
-			at.index = i
-			session.get_program().apply(EditOp.insert_node(n.to_dict(), at))
-			i += 1
+		# (P6-D) 비우고 넣는다 — 그 스테이지 초안(앞 언어에서 푼 해답)이 되살아나 있어도 실패 프로그램만 남게
+		_replace_main(session, ProgramModel.from_dict(FAIL_PROGRAM).value as ProgramModel)
 		await _settle()
 		screen.control_bar.run_button.pressed.emit()
 		var waited: float = 0.0
@@ -315,20 +308,10 @@ func _solve_to_reward(screen: CodingEditorScreen, session: StageSession) -> bool
 	if chosen.is_empty() or not parsed.ok:
 		return false
 	var ui: UIManager = _main.call(&"ui")
-	if screen.get_controller() != null and screen.get_controller().get_state() == ExecutionController.State.FAILED:
-		screen.control_bar.run_button.pressed.emit()      # 실패 뒤 첫 누름 = 되돌리기(편집 상태로)
+	if screen.get_controller() != null and screen.get_controller().get_state() != ExecutionController.State.IDLE:
+		screen.control_bar.reset_button.pressed.emit()    # 실패 뒤 = 「처음으로」(편집 상태로 — 아이가 누르는 단추와 같은 길)
 		await _settle()
-	var pm: ProgramModel = session.get_program()
-	for old: ProgramNode in pm.get_main():
-		pm.apply(EditOp.remove_node(old.node_id))
-	var i: int = 0
-	for n: ProgramNode in (parsed.value as ProgramModel).get_main():
-		var at := SlotAddress.new()
-		at.parent_id = ""
-		at.slot = &"main"
-		at.index = i
-		pm.apply(EditOp.insert_node(n.to_dict(), at))
-		i += 1
+	_replace_main(session, parsed.value as ProgramModel)
 	await _settle()
 	screen.control_bar.run_button.pressed.emit()
 	var waited: float = 0.0
@@ -336,6 +319,21 @@ func _solve_to_reward(screen: CodingEditorScreen, session: StageSession) -> bool
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 	return ui.top_screen_id() == &"reward"
+
+
+## 세션 프로그램 main을 src의 main으로 바꾼다(편집 연산 — 지우기 → 차례로 넣기, 개발 인수 --dev-solve와 같은 길)
+func _replace_main(session: StageSession, src: ProgramModel) -> void:
+	var pm: ProgramModel = session.get_program()
+	for old: ProgramNode in pm.get_main():
+		pm.apply(EditOp.remove_node(old.node_id))
+	var i: int = 0
+	for n: ProgramNode in src.get_main():
+		var at := SlotAddress.new()
+		at.parent_id = ""
+		at.slot = &"main"
+		at.index = i
+		pm.apply(EditOp.insert_node(n.to_dict(), at))
+		i += 1
 
 
 func _run_p6(game: GameManager, ui: UIManager) -> void:

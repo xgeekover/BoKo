@@ -465,6 +465,11 @@ func _observe(flow: Object, step: Dictionary) -> Dictionary:
 	var data: Object = save.call(&"get_data") as Object if save != null else null
 	var prog: Object = svc.get(&"progression") as Object
 	match String(step.get("probe", "")):
+		"reward_idle":                    # (P6-D) {} — 보상 화면 연출이 끝났는가(키보드: 연출 중 첫 Enter = 연출 끝내기 — 제품 RB-10 규칙)
+			var ui2: Node = flow.main.call(&"ui") as Node
+			var rw: Node = ui2.call(&"get_top_screen") as Node if ui2 != null else null
+			var anim: bool = rw != null and rw.has_method(&"is_animating") and bool(rw.call(&"is_animating"))
+			return {"ok": rw != null and String(ui2.call(&"top_screen_id")) == REWARD_SCREEN and not anim, "animating": anim}
 		"focus":                          # (P6-D) {"owner": true} — 키보드 초점 주인이 있고 화면에 보이는가(앞 걸음 키 누름 뒤)
 			var fo: Control = flow.tree.root.gui_get_focus_owner()
 			var has: bool = fo != null and fo.is_visible_in_tree()
