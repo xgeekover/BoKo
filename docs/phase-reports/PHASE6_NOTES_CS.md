@@ -18,7 +18,7 @@
 | 6 | 로캘 `localization/{ko,en}/character.json`(새) · `reward.json`(🎬 한 키) | 끝 | 키 범주 = text_limits.json 그대로(N-CS-03) |
 | 7 | 시험(IT-SL-13 + 화면 기능 시험 5파일) | 끝 | 3절 |
 | 8 | 회귀에서 잡힌 둘 고침(UX-H10 상점 낱말 · UX-H13 넘김 아래 끝) | 끝 | N-CS-03 · N-CS-16 |
-| 9 | 끝 CI | 3절 끝 | |
+| 9 | 끝 CI | 끝 | run `20261213T052034Z-7a77289-lvy7` — 3절 끝 줄 |
 
 ## 2. 결정(N-CS)
 
@@ -92,7 +92,7 @@
 | 회귀 ② `test_uxh_check.gd`(12) · `test_core_catalogs.gd` · `test_puzzle_translation_keys.gd` · `test_screen_hit_areas.gd` · `test_character_status_keys.gd` · `test_scene_transition_leaks.gd`(새 화면 push/pop 20회) · IT-SL-13 | **33/33** · `UXH_REAL visits=790 judged_combos=8 not_judged_combos=0` |
 | R1 `docs/_shared/review/r1/run_all.py` · R2 `r2/run_all.py` | 둘 다 종료 0(`R1 ALL PASS` · R2가 다시 쓴 `req_coverage.json`은 되돌림) |
 | 계획 ID `tools/ci/extract_planned_tests.py` | `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
-| 끝 CI | 아래(커밋 뒤 한 번) |
+| **끝 CI**(한 번 · 커밋 `7a77289` · 깨끗한 트리 — G1 `dirty=False`) | `tools/ci/run_ci.sh --phase 6` → run **`20261213T052034Z-7a77289-lvy7`**, 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1**(`PR:not_run` — 예상) · **R1**(`required=663 missing=5` — ES-T15 · IT-SL-07 · IT-SL-08 · IT-SL-14 · SCN-06, 다른 작업자 몫 · **IT-SL-13은 missing·not_executed에 없음**) · **R3**(`not_executed=9 failed=0` — 창 모드 ID ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09, headless 예상). 그 밖 모두 pass: V3 `CHECK files=692 errors=0` · V6 xml 1780 = static 1780 · V11 summary 1780 = xml 1780 · orphans 0 · V12 0 · L1 `violations=0 files=791` · T1 · PI · CU1 · M1~M7 · S1(44/44) · R2 · R4 `planned_total=664` · R5 · G1. **testcase 1,780 · failures 0**(results.xml) — 내 새 testcase 22(보코 상태 11 · 키 2 · 알림 3 · 🎬 2 · IT-SL-13 1 · 보상 +3), 기존 시험 깨짐 없음 |
 
 ## 4. 흉내(mock) · 대역
 
