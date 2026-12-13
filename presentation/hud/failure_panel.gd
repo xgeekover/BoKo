@@ -91,6 +91,7 @@ func _init() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.follow_focus = true
+	_scroll.draw_focus_border = true               # (P6-F1 BUG-0077) 넘칠 때 Tab 정지점(set_body_fits) — 초점을 받으면 포커스 링(테마 ScrollContainer focus)
 	col.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.name = "BodyColumn"
