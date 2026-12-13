@@ -267,6 +267,7 @@ func _build() -> void:
 	var rig: CharacterRig = _rig_arg
 	if rig == null and factory != null:
 		rig = factory.create(BOKO_RIG_KEY)
+		LoadoutResolver.apply(rig, _services.progression if _services != null else null)   # (P6-I0 CR-CS-2) 보드 보코 = 지금 장착(허브와 같은 함수)
 	var stage: Dictionary = {}
 	var snapshot: BoardSnapshot = null
 	if _session != null:

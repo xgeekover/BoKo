@@ -4,6 +4,10 @@ extends Node
 ## (2) boot(main) — 부팅 순서(§6.1) + 단일 인스턴스 잠금 결과 처리(§5.8 LK-5·LK-6)
 ## (3) 디버그 빌드 씬 단독 실행(F6)용 dev_services()(§4.3-3 — 화면 루트가 DevSceneFallback으로 부른다, 잠금 하트비트·해제 포함)
 ## (4) 창 닫기 요청(NOTIFICATION_WM_CLOSE_REQUEST, auto_accept_quit = false) → game.request_quit()(T16 — flush 후 종료, SM-9)
+## (5) (P6-I0) 셸 잇기: UIManager.sfx_requested → AudioManager.play_sfx(CR-CS-3) · 쉬어 가기 시계 BreakReminderClock.attach(CR-PC-3) ·
+##   보호자 공간 진행 지우기 실행기 주입(CR-PC-1 안 A — R-19 예외 폴더 presentation/app/ 한 줄) · 창 포커스 → 플레이 시간 시계(CR-PR-4) ·
+##   저장을 불러온 직후 업적 평가 한 번(CR-PR-3 — ProgressionService.evaluate_achievements_after_load) ·
+##   끝낼 때 소리를 먼저 멈추고 ≥ 100 ms 뒤 종료(CR-SN-4 — 실제 출력이 있을 때만, App._quit) · T16 앞 플레이 시간 flush.
 ## 하지 않는 일: _ready()에서 I/O를 하지 않는다(테스트 실행 때 Autoload가 떠도 아무 파일도 건드리지 않게). 게임 규칙·화면 로직 없음.
 ## 부팅 순서(§6.1): 조립(잠금이 맨 앞) → 셸 노드 setup → [held면 LK-5: Core 카탈로그만 읽고 OS 로케일 → report_boot_failure(already_running) → 끝]
 ##   → Core 카탈로그 → 설정 load_or_default → apply_all → (boot_errors·카탈로그 실패 → report_boot_failure) → 모듈 discover_all
@@ -17,11 +21,15 @@ extends Node
 ##   `--dev-solve[=quit]`(P4-G — 개발용 월드 런처·kill 하네스 IT-SL-10: 퍼즐 화면이 열리면 그 스테이지의 기준 해답(성공·별 3 첫 것)을 편집 연산으로
 ##   넣고 화면의 실행 단추를 누른다(제품 길 그대로). `=quit`이면 그 실행이 끝난 뒤(결과 연출까지) T16. 표식 INFO `dev solve` {code dev_solve,
 ##   stage_id, solution_id | ended_by}). 릴리스 = 무시 + WARN.
+##   `--dev-edit`(P6-I0 CR-T-1 — kill 하네스 draft 지점): `--dev-solve`와 같은 길로 기준 해답 블록을 편집 연산으로 넣되 **실행하지 않는다**(초안이
+##   더러워져 퍼즐 화면 디바운스 저장을 탄다). 표식 INFO `dev edit` {code dev_edit, stage_id, solution_id, blocks}. `--dev-solve`와 함께 주면 `--dev-solve`가 이긴다.
 
 ## D-017 최소 창 크기 — project.godot에 최소 크기 설정이 없어(Godot 4.7.2 ProjectSettings 확인) 여기서 적용한다(PHASE1_NOTES N-07).
 const MIN_WINDOW_SIZE := Vector2i(1280, 720)
 const UI_TOUR_SCRIPT: String = "res://presentation/app/debug/ui_tour.gd"
 const DEV_LOCK_REFRESH_MSEC: int = 5000
+## (P6-I0 CR-SN-4) 소리를 멈춘 뒤 종료까지 기다리는 시간 — 멈춘 지 ~50 ms 안에 끝나면 엔진이 재생 객체를 풀지 못한다(N-SN-16 실측: 50·100 ms 뒤 종료 = 0/3)
+const QUIT_SOUND_SETTLE_SEC: float = 0.15
 
 ## F6 단독 실행 저장 위치(§4.3-3 user://dev/). 시험은 user://test/… 로 바꿔 부른다(DT-5).
 var dev_save_root: String = "user://dev/"
@@ -35,7 +43,7 @@ var _pending_notice: String = ""
 var _boot_outcome: StringName = &""
 var _save_probe: bool = false
 var _overlay: PerfOverlay = null
-var _dev_solve: String = ""            # "" 끔 | "run" | "quit"(--dev-solve[=quit])
+var _dev_solve: String = ""            # "" 끔 | "run" | "quit"(--dev-solve[=quit]) | "edit"(--dev-edit — 넣기만, 실행 없음)
 var _dev_solve_session: StageSession = null
 
 
@@ -108,6 +116,8 @@ func boot(main: Node, services: AppServices = null, profile: StringName = &"") -
 	s.modules.discover_all()
 	var loaded: SaveLoadResult = s.save.load_or_create()
 	_pending_notice = loaded.notice_key
+	if s.progression != null:
+		s.progression.evaluate_achievements_after_load()   # (P6-I0 CR-PR-3) 옛 저장이 이미 채운 업적 = 지금 한 번(저장 · 알림 — 메인 메뉴 전)
 	_boot_outcome = &"started"
 	s.logger.info(&"boot", "boot finished — starting", {"save": String(loaded.status), "notice": _pending_notice != ""})
 	s.game.start()
@@ -176,6 +186,7 @@ func shutdown() -> void:
 		s.game.state_changed.disconnect(_on_dev_solve_state)
 	_dev_solve = ""
 	_dev_solve_session = null
+	ParentCornerScreen.default_reset_executor = Callable()   # 이 셸이 넣은 실행기(_attach_shell)를 거둔다 — 다음 조립·시험에 남지 않게
 	if _main != null and is_instance_valid(_main) and _main.has_method(&"detach"):
 		_main.call(&"detach")
 	if get_tree() != null:
@@ -189,6 +200,9 @@ func shutdown() -> void:
 
 
 func _notification(what: int) -> void:
+	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN) and _services != null \
+			and _services.play_clock != null:
+		_services.play_clock.on_focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)   # (P6-I0 CR-PR-4) 창 떠남 = 플레이 시간 멈춤
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _services != null:
 		_services.logger.info(&"boot", "window close requested — quitting through T16", {})
 		_quit_through_t16()
@@ -217,6 +231,12 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	audio.setup(s)
 	if not ui.audio_preview_requested.is_connected(audio.preview_volume):
 		ui.audio_preview_requested.connect(audio.preview_volume)   # 설정 화면 음량 미리 듣기(B-03)
+	if not ui.sfx_requested.is_connected(audio.play_sfx):
+		ui.sfx_requested.connect(audio.play_sfx)   # (P6-I0 CR-CS-3) AudioManager를 모르는 화면(월드맵 새 섬 · 보코 상태 코인·입기)의 효과음
+	BreakReminderClock.attach(ui, s)   # (P6-I0 CR-PC-3) 쉬어 가기 시계(UI_UX_SPEC §2.1 break_reminder — 세는 때 = PlayTimeClock.counts)
+	# (P6-I0 CR-PC-1 안 A · Q-PC-1) 보호자 공간 진행 지우기 실행기 — R-19가 진행 지우기를 presentation/app/(이 폴더)에만 허용한다.
+	# 화면은 실행기가 있을 때만 위험 구역을 보이고, 메인 메뉴 위 · 쓰기 가능한 저장일 때만 꾹 단추를 켠다(N-PC-06)
+	ParentCornerScreen.default_reset_executor = func(sv: AppServices) -> Result: return sv.save.reset_progress()
 	scenes.set_audio(audio)   # 허브(시험 씬) args["audio"] — 탐험 효과음(P2-D, Q-B1과 같은 길)
 	scenes.set_hook_loader(CompositionRoot.make_hook_loader())   # 허브마다 HookHost(P4-G — 조립 루트가 만든 로더, R-2 예외 = 이 파일)
 	main.call(&"attach", s)
@@ -303,6 +323,8 @@ func _start_dev_tools(s: AppServices) -> void:
 			solve = "run"
 		elif a == "--dev-solve=quit":
 			solve = "quit"
+		elif a == "--dev-edit" and solve.is_empty():
+			solve = "edit"
 	if auto_quit < 0.0 and not tour and not probe and solve.is_empty():
 		return
 	if not s.platform.is_debug_build():
@@ -377,6 +399,11 @@ func _dev_solve_now() -> void:
 		at.index = i
 		pm.apply(EditOp.insert_node(n.to_dict(), at))
 		i += 1
+	if _dev_solve == "edit":
+		# (P6-I0 CR-T-1) 넣기만 — 실행하지 않는다. 편집 연산이 세션 초안을 더럽혀 퍼즐 화면의 디바운스 저장을 탄다(kill 하네스 draft 지점)
+		_services.logger.info(&"boot", "dev edit", {"code": "dev_edit", "stage_id": String(session.stage.stage_id),
+				"solution_id": String(chosen.get("solution_id", "")), "blocks": i})
+		return
 	session.run_finished.connect(_on_dev_solve_finished)
 	_services.logger.info(&"boot", "dev solve", {"code": "dev_solve", "stage_id": String(session.stage.stage_id),
 			"solution_id": String(chosen.get("solution_id", ""))})
@@ -405,9 +432,26 @@ func _quit_through_t16() -> void:
 		var ui: UIManager = _main.call(&"ui")
 		if ui != null:
 			ui.flush_pending()
+	if _services.play_clock != null:
+		_services.play_clock.flush()   # (P6-I0 CR-PR-4) 쌓인 플레이 시간을 T16의 save.flush 앞에
 	_services.game.request_quit()
 
 
 ## GodotPlatformAdapter quit_handler(N-B06) — infrastructure는 트리에 닿지 않으므로 App이 넘긴다.
+## (P6-I0 CR-SN-4) 실제 소리 출력이 있으면 소리를 먼저 모두 멈추고 QUIT_SOUND_SETTLE_SEC 뒤 끝낸다(출력 없음 = Dummy 드라이버 · 셸 없음 = 바로)
 func _quit(code: int) -> void:
-	get_tree().quit(code)
+	stop_sound_then(func() -> void: get_tree().quit(code))
+
+
+## 끝내기 앞 소리 정리(CR-SN-4): AudioManager가 실제로 소리를 낼 수 있으면 stop_all_sound → QUIT_SOUND_SETTLE_SEC(실시간 — 일시정지·시간 배율 무시) 뒤 done.
+## 출력이 없거나 셸이 없으면 done을 바로 부른다. 공개 = 시험이 done 대신 기록 Callable을 넣어 차례를 본다(프로세스를 끝내지 않고)
+func stop_sound_then(done: Callable) -> void:
+	var audio: AudioManager = null
+	if _main != null and is_instance_valid(_main):
+		audio = _main.call(&"audio_manager") as AudioManager
+	if audio == null or not audio.is_output_enabled():
+		done.call()
+		return
+	audio.stop_all_sound()
+	var t: SceneTreeTimer = get_tree().create_timer(QUIT_SOUND_SETTLE_SEC, true, false, true)
+	t.timeout.connect(done)

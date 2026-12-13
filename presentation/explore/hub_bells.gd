@@ -12,7 +12,8 @@ extends Node3D
 ##   화면 짝 = 방울이 사라짐 + HUD 🔔 수가 오름). 실패(읽기 전용 저장 등)면 방울은 그대로 두고, 그 자리를 벗어났다 다시 들어올 때까지 다시
 ##   묻지 않는다(매 프레임 시도·로그가 쌓이지 않게) — 신호 bell_refused(id, code).
 ## 흔들림: 천천히 좌우로(SWAY_HZ — 깜빡임 아님). 움직임 줄이기 = 흔들림·작아짐 없음.
-## 자산 키 두 줄(core.mesh.wind_bell · core.fx.bell_glint)이 아직 키 표에 없으면 같은 생성기 source로 그린다(메모 N-EX-03 — P6-AR 1b 키 줄).
+## 모양·반짝 = 자산 키 표의 두 줄(core.mesh.wind_bell · core.fx.bell_glint — P6-AR 1b)이 가리키는 생성기만(P6-I0 CR-EX-3: 단계 1b의 `procedural:` 대체 길은
+##   지웠다). 키가 풀리지 않으면 그 그림 없이(방울 줍기는 그대로) WARN 한 줄 `bell_asset_unresolved`.
 ## R-8: module_id 문자열이 없다(world_id·collectible_id·marker는 데이터에서 온다).
 
 signal bell_picked(collectible_id: StringName, value: Dictionary)
@@ -20,8 +21,6 @@ signal bell_refused(collectible_id: StringName, code: StringName)
 
 const MESH_KEY: String = "core.mesh.wind_bell"
 const GLINT_KEY: String = "core.fx.bell_glint"
-const MESH_FALLBACK: String = "procedural:wind_bell"
-const GLINT_FALLBACK: String = "procedural:fx_bell_glint"
 const PICK_RADIUS: float = 0.8
 const PICK_MIN_RISE: float = 0.3
 const PICK_MAX_RISE: float = 1.8
@@ -48,6 +47,7 @@ var _skipped: Array[Dictionary] = [] # [{collectible_id, marker, code}]
 var _reduce_motion: bool = false
 var _fx_ratio: float = 1.0
 var _mesh: ArrayMesh = null
+var _unresolved_warned: Dictionary = {}   # 자산 키 → true(풀리지 않음 WARN 한 번)
 var _player: Node3D = null
 var _clock: float = 0.0
 
@@ -255,9 +255,10 @@ func _make_bell(id: StringName, marker: Node3D) -> Node3D:
 func _bell_mesh() -> ArrayMesh:
 	if _mesh != null:
 		return _mesh
-	var gen: StringName = ProceduralAssetLibrary.generator_of(_source(MESH_KEY, MESH_FALLBACK))
-	var library := ProceduralAssetLibrary.new(_palette)
-	_mesh = library.build_mesh(gen if gen != &"" else ProceduralAssetLibrary.generator_of(MESH_FALLBACK))
+	var gen: StringName = _generator(MESH_KEY)
+	if gen == &"":
+		return null
+	_mesh = ProceduralAssetLibrary.new(_palette).build_mesh(gen)
 	return _mesh
 
 
@@ -266,19 +267,24 @@ func _replace_glint(bell: Node3D) -> void:
 	if old != null:
 		bell.remove_child(old)
 		old.queue_free()
-	var gen: StringName = ProceduralAssetLibrary.generator_of(_source(GLINT_KEY, GLINT_FALLBACK))
-	var fx: Node3D = ProceduralFx.build_for(gen, _palette, true, _fx_ratio, _reduce_motion)
-	if fx == null:
-		fx = ProceduralFx.build_for(ProceduralAssetLibrary.generator_of(GLINT_FALLBACK), _palette, true, _fx_ratio, _reduce_motion)
+	var gen: StringName = _generator(GLINT_KEY)
+	var fx: Node3D = ProceduralFx.build_for(gen, _palette, true, _fx_ratio, _reduce_motion) if gen != &"" else null
 	if fx == null:
 		return
 	fx.name = "Glint"
 	bell.add_child(fx)
 
 
-func _source(key: String, fallback: String) -> String:
+## 자산 키 → 생성기 이름(키 표 source `procedural:<생성기>`). 풀리지 않으면 &"" + WARN 한 번
+func _generator(key: String) -> StringName:
 	var s: String = String(_resolve.call(key)) if _resolve.is_valid() else ""
-	return s if s.begins_with(ProceduralAssetLibrary.PREFIX) else fallback
+	var gen: StringName = ProceduralAssetLibrary.generator_of(s) if s.begins_with(ProceduralAssetLibrary.PREFIX) else &""
+	if gen == &"" and not _unresolved_warned.has(key):
+		_unresolved_warned[key] = true
+		if _services != null and _services.logger != null:
+			_services.logger.warn(LOG_CATEGORY, "wind bell asset key did not resolve", {"code": "bell_asset_unresolved", "key": key,
+					"source": s, "world_id": String(_world_id)})
+	return gen
 
 
 func _log_info(message: String, data: Dictionary) -> void:

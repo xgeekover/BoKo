@@ -7,7 +7,7 @@ extends RefCounted
 ##   부르기 전에도 시간이 남게) ③ flush() — 종료 때(정본 "종료 때").
 ## 조립 루트가 하나 만들어 GameManager.state_changed·overlay_changed에 잇는다(connect_to — 연결된 람다가 이 객체를 붙든다. 돌려준 Callable =
 ## 끊기 — 조립 해제(AppServices.add_disposer)가 부른다. 이 객체는 람다를 쥐지 않는다: 참조 순환 없음).
-## poll()(Main 매 프레임)·flush()(App 종료 T16 앞)·on_focus_changed(App 창 알림)는 셸 몫 — 변경 요청(PHASE6_NOTES_PR, I0).
+## poll()(Main 매 프레임)·flush()(App 종료 T16 앞)·on_focus_changed(App 창 알림)는 셸이 부른다(P6-I0 — AppServices.play_clock).
 
 const FLUSH_INTERVAL_MS: int = 60000
 
@@ -29,6 +29,12 @@ func is_running() -> bool:
 	return _in_play and not _paused and _focused
 
 
+## (P6-I0 — CR-PR-4 + CR-PC-3) **"세는 때" 규칙 한 곳**: 플레이 시간 시계와 쉬어 가기 시계(BreakReminderClock)가 같은 함수를 부른다.
+## 센다 = 메인 메뉴 밖(Flow ∉ {BOOT, MAIN_MENU}) ∧ 일시정지(Overlay PAUSED) 아님 ∧ 창이 앞. 안 센다 = 메뉴 · 일시정지 · 창 떠남
+static func counts(flow: GameState.Flow, paused: bool, focused: bool) -> bool:
+	return flow != GameState.Flow.BOOT and flow != GameState.Flow.MAIN_MENU and not paused and focused
+
+
 ## 아직 더하지 않은 시간(밀리초 — 시험·디버그 보기)
 func pending_msec() -> int:
 	return _pending_ms + (_elapsed() if is_running() else 0)
@@ -36,7 +42,7 @@ func pending_msec() -> int:
 
 ## GameManager.state_changed(previous, current)
 func on_flow_changed(_previous: GameState.Flow, current: GameState.Flow) -> void:
-	_set_state(current != GameState.Flow.BOOT and current != GameState.Flow.MAIN_MENU, _paused, _focused)
+	_set_state(counts(current, false, true), _paused, _focused)
 
 
 ## GameManager.overlay_changed(overlay, active) — PAUSED만 본다(설정 겹침은 일시정지 위에서만 열리거나 메뉴에서 열린다)

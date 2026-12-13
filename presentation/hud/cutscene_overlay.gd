@@ -9,6 +9,8 @@ extends Control
 ## - 클릭·Space·Enter: 남은 글자를 바로 다 보이기. 이미 다 보였으면 advance_requested(대체 그림 카드만 다음 카드로 — 훅 컷신은 장면 시간을 훅이
 ##   정하므로 연타해도 건너뛰기가 되지 않는다).
 ## - 그림 카드(show_card): 훅이 없거나 실패한 컷신의 Core 기본 카드(하늘 + 구름 — Queen D-074 Q-P4-9). 페이드(fade): 검은 막.
+## (P6-I0 — CR-AX-4 나머지) 구름 = 테마 색 묶음 `paper`(보통 α 0.85 · 고대비 단색 α 1 — §7.1 "흐림 효과 없음"), 테마가 바뀌면 다시 칠함.
+##   검은 막은 #000000 그대로(§7.1 고대비 ink 값과 같다 — 두 모드 같은 색).
 ## 소리 없이도 이야기를 안다(자막 항상 — REQ-UI-806). 문장은 모두 키(C4).
 
 signal skip_requested()
@@ -22,6 +24,7 @@ const SKIP_SIZE := Vector2(160.0, 64.0)
 const EDGE: float = 24.0
 const CHARS_PER_SEC: float = 40.0
 const SKIP_KEY: String = "core.ui.cutscene.skip"
+const CLOUD_ALPHA: float = 0.85
 const CLOUD_SPOTS: Array[Vector3] = [Vector3(0.16, 0.22, 150.0), Vector3(0.72, 0.16, 190.0), Vector3(0.44, 0.40, 120.0),
 		Vector3(0.86, 0.48, 140.0), Vector3(0.08, 0.56, 110.0)]
 
@@ -117,6 +120,24 @@ func reveal_all() -> void:
 	_revealed = -1.0
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+		_paint_clouds()
+
+
+## 그림 카드 구름 색 = 색 묶음 paper(고대비면 단색)
+func _paint_clouds() -> void:
+	if _card == null:
+		return
+	var paper: Color = BlockView.pal(self, &"paper")
+	var c: Color = paper if BlockView.is_high_contrast(self) else Color(paper, CLOUD_ALPHA)
+	for i: int in range(CLOUD_SPOTS.size()):
+		var p: Panel = _card.get_node_or_null(NodePath("Cloud%d" % i)) as Panel
+		var sb: StyleBoxFlat = p.get_theme_stylebox(&"panel") as StyleBoxFlat if p != null else null
+		if sb != null:
+			sb.bg_color = c
+
+
 ## 검은 막(to_black = 덮기). duration 0 = 즉시
 func fade(to_black: bool, duration_sec: float) -> void:
 	if _fade == null:
@@ -195,6 +216,8 @@ func _build() -> void:
 		_card.add_child(_cloud(i, CLOUD_SPOTS[i]))
 	_card.visible = false
 	add_child(_card)
+	if is_inside_tree():
+		_paint_clouds()
 	_fade = ColorRect.new()
 	_fade.name = "Fade"
 	_fade.color = Color(0.0, 0.0, 0.0, 0.0)
@@ -257,7 +280,7 @@ func _cloud(index: int, spot: Vector3) -> Panel:
 	p.name = "Cloud%d" % index
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 1.0, 1.0, 0.85)
+	sb.bg_color = Color(UiTokens.PAPER, CLOUD_ALPHA)   # 트리에 들어오면 색 묶음 값(_paint_clouds)
 	sb.set_corner_radius_all(int(spot.z * 0.5))
 	p.add_theme_stylebox_override("panel", sb)
 	p.anchor_left = spot.x

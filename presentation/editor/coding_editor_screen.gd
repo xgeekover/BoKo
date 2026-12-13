@@ -76,6 +76,9 @@ const CLEAR_DIALOG: Dictionary = {"title_key": "core.dialog.clear_all.title", "b
 const TOGETHER_AFTER_FAILURES: int = 3
 ## 유령 블록을 보이는 힌트 단계(DATA_MODEL §7.8 reveal_solution_prefix — level 3만)
 const GHOST_LEVEL: int = 3
+## (P6-I0 CR-LG-4) 📖 배움 노트 — UIManager SCREENS(push) · 퍼즐에서 열면 블록 사전 탭 + 이 스테이지
+const GUIDE_SCREEN: StringName = &"learning_guide"
+const GUIDE_TAB: StringName = &"blocks"
 
 var top_bar: TopBar = null
 var board_frame: BoardFrame = null
@@ -348,7 +351,7 @@ func _build() -> void:
 	# 의도 신호
 	top_bar.pause_pressed.connect(_on_pause)
 	top_bar.mission_pressed.connect(_open_target.bind(&"mission_panel"))
-	top_bar.guide_pressed.connect(_open_target.bind(&"learning_guide"))
+	top_bar.guide_pressed.connect(_open_target.bind(GUIDE_SCREEN))
 	control_bar.run_pressed.connect(_on_run_intent)
 	control_bar.step_pressed.connect(_on_step)
 	control_bar.stop_pressed.connect(_on_stop_intent)
@@ -549,7 +552,15 @@ func bind_ui(ui: UIManager) -> void:
 		ui.screen_changed.connect(_on_ui_top_changed)
 	if not ui.theme_changed.is_connected(_on_theme_changed):
 		ui.theme_changed.connect(_on_theme_changed)
-	top_bar.set_targets_available(ui.has_screen(&"mission_panel"), ui.has_screen(&"learning_guide"))
+	_refresh_targets()
+
+
+## (P6-I0 CR-LG-4) 📜·📖 켜기: 목적지가 화면 표에 있을 때 · 📖은 편집 중만(UI_UX_SPEC §2.1 — 실행·한 단계 중 = 편집 잠김이면 비활성)
+func _refresh_targets() -> void:
+	if _ui == null:
+		return
+	var editing: bool = _controller == null or not _controller.is_editing_locked()
+	top_bar.set_targets_available(_ui.has_screen(&"mission_panel"), _ui.has_screen(GUIDE_SCREEN) and editing)
 
 
 func teardown() -> void:
@@ -722,6 +733,12 @@ func _open_target(screen_id: StringName) -> void:
 		open_mission_review()
 		return
 	if _ui == null or not _ui.has_screen(screen_id):
+		return
+	if screen_id == GUIDE_SCREEN:
+		# (P6-I0 CR-LG-4) 배움 노트 = SCREENS(push — 돌아오면 이 화면 그대로). 퍼즐에서 연 노트 = 이 스테이지(이야기 다시 보기 끔 — WF-13) · 편집 중만
+		if _controller != null and _controller.is_editing_locked():
+			return
+		_ui.push(GUIDE_SCREEN, {"tab": GUIDE_TAB, "stage_id": _stage_id()})
 		return
 	_ui.open_modal(screen_id, {"session": _session})     # 실행 일시정지 중계는 PuzzleStage가 맡는다(P3-G — 두 곳에서 하지 않음)
 
@@ -943,6 +960,7 @@ func _on_state_changed(state: ExecutionController.State) -> void:
 	if editor != null:
 		editor.set_locked(_controller != null and _controller.is_editing_locked())
 	_refresh_bar()
+	_refresh_targets()
 
 
 func _refresh_bar() -> void:

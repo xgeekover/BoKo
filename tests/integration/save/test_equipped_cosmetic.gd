@@ -5,10 +5,8 @@ extends GdUnitTestSuite
 ## 단추 — 구매 확인 상자 「사기」) → W1 허브(탐험) → s01 퍼즐 → 서비스 폐기 → 같은 루트로 다시 조립 → 허브 · 퍼즐.
 ## 판정: 허브 보코와 퍼즐 보코의 리그에 get_loadout() 슬롯마다 같은 꾸미기 노드(붙는 자리 · 면 수)와 몸 색 = 같은 장착을 입힌 기준 리그(RigFactory —
 ## LoadoutResolver.describe), 다시 조립 뒤에도 같음 + 저장 character.equipped 그대로.
-## **P6 변형(메모 PHASE6_NOTES_CS N-CS-06)**: 허브(`world_hub_controller.gd` — EX 소유)·퍼즐(`puzzle_stage.gd` — AR 소유)이 리그를 만들 때 아직
-##   LoadoutResolver를 부르지 않는다(한 줄 = 변경 요청 CR-CS-1·CR-CS-2 → EX·AR, 늦으면 I0). 그래서 이 시험은 그 리그가 기준과 다르면 **시험이**
-##   `LoadoutResolver.apply(리그, ProgressionService)`(제품 공용 함수 — 그 한 줄이 부를 것과 같음)를 불러 입힌 뒤 같은 단언을 한다. 그 줄이 들어오면 리그가
-##   처음부터 같아 apply를 부르지 않는다(출력 줄 `IT-SL-13 product_rigs_preapplied …`가 어느 쪽인지 남긴다). 단언은 두 경우 같다.
+## (P6-I0 — CR-CS-1 · CR-CS-2) 허브(`world_hub_controller.gd` _player_rig)·퍼즐(`puzzle_stage.gd` _build)이 리그를 만들 때 LoadoutResolver로 지금 장착을
+##   입힌다 — 이 시험은 **제품 리그를 그대로** 잰다(단계 1b의 "P6 변형" — 시험이 apply를 대신 부르던 길 — 은 지웠다).
 ## **실물**: FileSaveStorage · 셸 전부(ShellFixture — App.boot · SceneManager WORLD_MAP·HUB·PUZZLE · UIManager · 화면) · 실제 W1 모듈 · 허브 · 퍼즐 ·
 ##   ProgressionService(buy · equip) · 제품 ResourceManager · RigFactory · ProceduralRig. **대역**: FakeClock · FakePlatform · MemoryLogSink.
 
@@ -22,14 +20,12 @@ const FLAG: StringName = &"core.cos_acc_flag"
 var _clock: FakeClock
 var _log: MemoryLogSink
 var _p: P4Shell = null
-var _applied: PackedStringArray = PackedStringArray()   # 시험이 apply를 부른 곳(P6 변형 기록)
 
 
 func before_test() -> void:
 	SubprocessRunner.fresh_dir("test/it_sl_13")
 	_clock = FakeClock.new()
 	_log = MemoryLogSink.new()
-	_applied.clear()
 
 
 func after_test() -> void:
@@ -77,13 +73,11 @@ func _reference(s: AppServices) -> Dictionary:
 	return out
 
 
-## 제품 리그 모습. 기준과 다르면(허브·퍼즐 한 줄이 아직 없음 — P6 변형) 시험이 LoadoutResolver.apply로 입히고 다시 잰다
+## 제품 리그 모습(셸이 만든 그대로 — 시험이 입히지 않는다). where = 실패 글의 자리
 func _seen(rig: CharacterRig, want: Dictionary, where: String) -> Dictionary:
 	var got: Dictionary = LoadoutResolver.describe(rig)
 	if got != want:
-		_applied.append(where)
-		assert_bool(LoadoutResolver.apply(rig, _p.services().progression)).is_true()
-		got = LoadoutResolver.describe(rig)
+		push_warning("IT-SL-13 %s rig differs: %s != %s" % [where, str(got), str(want)])
 	return got
 
 
@@ -154,4 +148,3 @@ func test_equipped_cosmetic_shown_in_explore_and_puzzle() -> void:
 	_p.mark_stage_guides_seen(P4Shell.W1_S01)
 	assert_bool(await _p.enter_stage(P4Shell.W1_S01)).override_failure_message(str(_p.transitions)).is_true()
 	assert_dict(_seen(_puzzle_rig(), want2, "puzzle_after_reload")).is_equal(want)
-	print("IT-SL-13 product_rigs_preapplied applied_by_test=%s" % ",".join(_applied))

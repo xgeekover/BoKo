@@ -37,6 +37,9 @@ var missions: MissionService
 var world_manager: WorldManager
 var stage_manager: StageManager
 var game: GameManager
+## (P6-I0 CR-PR-4) 플레이 시간 시계 하나(조립 루트가 만들어 GameManager 신호에 잇는다). 셸이 부른다: Main 매 프레임 poll · App 창 포커스 ·
+## App 종료(T16 앞) flush. null = 시계 없음(옛 조립)
+var play_clock: PlayTimeClock = null
 
 # 조립 중 Core 데이터를 못 읽은 기록(Core 버그). 비어 있지 않으면 App.boot()가 GameManager.report_boot_failure()로 BOOT_ERROR
 var boot_errors: Array[BokoError] = []

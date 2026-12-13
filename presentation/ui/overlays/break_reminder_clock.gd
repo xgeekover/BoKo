@@ -12,7 +12,8 @@ extends Node
 ## - 카드를 여는 길(opener) = `func(minutes: int) -> Node`. 기본 = `ui.open_modal(&"break_reminder", {"minutes": m})` — 등록(I0 — PHASE6_NOTES_PC 변경 요청)
 ##   전에는 UIManager.has_screen이 false라 열지 않는다(경고 줄 없이 조용히). 시험은 opener를 넣어 카드 씬을 직접 띄운다.
 ##   열린 카드가 트리를 떠나면(「계속하기」·Esc) 0부터 다시 잰다. 열기에 실패하면(null) 그 회차를 건너뛰고 0부터(매 프레임 다시 시도하며 경고를 쌓지 않게).
-## - 조립: I0가 셸에서 한 줄 `BreakReminderClock.attach(ui, services)`(UIManager 아래 자식 — 일시정지 중에도 돈다, process ALWAYS).
+## - 조립: 셸(App._attach_shell — P6-I0)이 한 줄 `BreakReminderClock.attach(ui, services)`(UIManager 아래 자식 — 일시정지 중에도 돈다, process ALWAYS).
+##   "세는 때"는 플레이 시간 시계와 같은 함수(PlayTimeClock.counts)를 부른다 — 두 시계가 메뉴 · 일시정지 · 창 떠남을 같은 규칙으로 뺀다.
 signal card_opened(minutes: int)
 signal card_closed()
 
@@ -143,13 +144,11 @@ func restart() -> void:
 	_last_ms = _services.clock.now_msec() if _services != null and _services.clock != null else -1
 
 
+## 세는 때 = 플레이 시간 시계와 같은 규칙 한 곳(PlayTimeClock.counts — P6-I0) ∧ 카드가 떠 있지 않음
 func _is_counting_state() -> bool:
-	if not _focused or _card_showing() or _services == null or _services.game == null:
+	if _card_showing() or _services == null or _services.game == null:
 		return false
-	var flow: GameState.Flow = _services.game.get_state()
-	if flow == GameState.Flow.BOOT or flow == GameState.Flow.MAIN_MENU:
-		return false
-	return not _services.game.has_overlay(GameState.Overlay.PAUSED)
+	return PlayTimeClock.counts(_services.game.get_state(), _services.game.has_overlay(GameState.Overlay.PAUSED), _focused)
 
 
 func _can_show() -> bool:

@@ -272,7 +272,7 @@ func test_t4_finish_first_run() -> void:
 	assert_bool(gm.is_transitioning()).is_false()
 
 
-## (P4-I1 — P4-U CR-U1) 이야기 다시 보기: WORLD_MAP에서만 · T6 입구 검사 그대로 · 오프닝 없는 섬 = no_intro · 아직 안 들어간 섬 = not_entered
+## (P4-I1 — P4-U CR-U1) 이야기 다시 보기: WORLD_MAP(· P6-I0 CR-LG-5 HUB — 허브 일시정지 위 포함, PAUSED를 지우고 요청) · T6 입구 검사 그대로 · 오프닝 없는 섬 = no_intro · 아직 안 들어간 섬 = not_entered
 ## (거절은 경로 요청 0) · 받으면 그 섬 HUB + args {play_cutscene: hub.intro_cutscene}(첫 진입 기록·진행은 허브가 바꾸지 않는다 — P4-H)
 func test_replay_world_intro_requests_hub_with_play_cutscene() -> void:
 	var c := _ctx()
@@ -296,7 +296,22 @@ func test_replay_world_intro_requests_hub_with_play_cutscene() -> void:
 	assert_int(c.gm.get_state()).is_equal(F.WORLD_MAP)                            # GM-1: 끝 보고 전에는 그대로
 	c.finish()
 	assert_int(c.gm.get_state()).is_equal(F.HUB)
-	assert_bool(c.gm.replay_world_intro(&"alpha_world").has_error_code(&"bad_transition")).is_true()   # 허브에서는 없음(월드맵 단추)
+	# (P6-I0 CR-LG-5) 허브 일시정지 메뉴 위 배움 노트 🎬: 허브에서도 같은 요청 — PAUSED를 먼저 지우고 그 섬 허브 Route(WF-13 "섬에서 볼 수 있어")
+	assert_bool(c.gm.set_overlay(GameState.Overlay.PAUSED, true).ok).is_true()
+	var from_hub: Result = c.gm.replay_world_intro(&"alpha_world")
+	assert_bool(from_hub.ok).override_failure_message(str(from_hub.error)).is_true()
+	assert_bool(c.gm.has_overlay(GameState.Overlay.PAUSED)).is_false()
+	assert_int(c.last().kind).is_equal(Route.Kind.HUB)
+	assert_dict(c.last().args).is_equal({"play_cutscene": &"opening"})
+	c.finish()
+	assert_int(c.gm.get_state()).is_equal(F.HUB)
+	# 퍼즐(일시정지 포함)에서는 여전히 없음 — 퍼즐에서 연 노트는 늘 비활성(WF-13)
+	assert_bool(c.gm.enter_stage(&"alpha_world.s01").ok).is_true()
+	c.finish()
+	assert_int(c.gm.get_state()).is_equal(F.PUZZLE)
+	assert_bool(c.gm.replay_world_intro(&"alpha_world").has_error_code(&"bad_transition")).is_true()
+	assert_bool(c.gm.set_overlay(GameState.Overlay.PAUSED, true).ok).is_true()
+	assert_bool(c.gm.replay_world_intro(&"alpha_world").has_error_code(&"bad_transition")).is_true()
 
 
 func test_t5_t12_world_map_and_main_menu() -> void:

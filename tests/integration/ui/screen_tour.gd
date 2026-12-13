@@ -100,6 +100,14 @@ static func states_of(screen_id: StringName) -> Array[Dictionary]:
 		&"character_status":   # (P6-CS) WF-12 탭 넷 — 탭마다 내용이 다르다(args {tab})
 			return [{"state": "wardrobe", "args": {"tab": &"wardrobe"}}, {"state": "record", "args": {"tab": &"record"}},
 					{"state": "achievements", "args": {"tab": &"achievements"}}, {"state": "collection", "args": {"tab": &"collection"}}]
+		&"learning_guide":   # (P6-LG CR-LG-3 · 등록 P6-I0) WF-13 탭 다섯 — 탭마다 내용이 다르다(args {tab})
+			return [{"state": "blocks", "args": {"tab": &"blocks"}}, {"state": "learned", "args": {"tab": &"learned"}},
+					{"state": "journal", "args": {"tab": &"journal"}}, {"state": "parents", "args": {"tab": &"parents"}},
+					{"state": "tutorial", "args": {"tab": &"tutorial"}}]
+		&"parent_corner":   # (P6-PC CR-PC-7 · 등록 P6-I0) WF-11 §2 관문(2초 꾹) · 관문을 지난 내용(한 줄 목록)
+			return [{"state": "gate", "args": {}}, {"state": "content", "args": {}, "call": [&"pass_gate"]}]
+		&"break_reminder":   # (P6-PC CR-PC-7 · 등록 P6-I0) WF-14 §5 쉬어 가기 카드
+			return [{"state": "card", "args": {"minutes": 20}}]
 	return [{"state": "default", "args": {}}]
 
 

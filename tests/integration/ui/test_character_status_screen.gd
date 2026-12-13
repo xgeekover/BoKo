@@ -139,7 +139,7 @@ func test_world_map_character_button_opens_wardrobe_with_drawn_values() -> void:
 	await Rig.frames(self, 2)
 	var btn: Button = map.get_character_button()
 	assert_object(btn).override_failure_message("world map has no 👕 button").is_not_null()
-	assert_str(btn.text).is_equal("core.ui.character.title")
+	assert_str(btn.text).is_equal("core.ui.character")   # (P6-I0 Q-EX-2) 👕 글 = WF-04·UI_UX_SPEC 키(탐험 HUD와 한 키)
 	assert_object(btn.icon).is_not_null()
 	assert_object(map.find_child("TopBar", true, false).find_child("Character", false, false)).is_same(btn)
 	btn.pressed.emit()
@@ -477,9 +477,9 @@ func test_fits_compact_large_text_and_pseudo_locale() -> void:
 				var map: WorldMapScreen = _ui().push(&"world_map", {}) as WorldMapScreen
 				await Rig.frames(self, 3)
 				var view: Rect2 = map.get_viewport_rect()
-				if text_size == "normal" and lang != "xx" and map.get_character_button().text != "core.ui.character.title":
+				if text_size == "normal" and lang != "xx" and map.get_character_button().text != "core.ui.character":
 					problems.append("%s 👕 lost its text in a real language at normal size" % where)   # 아이콘만은 넘칠 때뿐
-				if map.get_character_button().text.is_empty() and map.get_character_button().tooltip_text != "core.ui.character.title":
+				if map.get_character_button().text.is_empty() and map.get_character_button().tooltip_text != "core.ui.character":
 					problems.append("%s icon-only 👕 has no tooltip" % where)
 				for c: Node in map.find_child("TopBar", true, false).get_children():
 					var r: Rect2 = (c as Control).get_global_rect()

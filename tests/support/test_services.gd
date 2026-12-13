@@ -5,9 +5,9 @@ extends RefCounted
 ## 잠금 결과에 따른 싱크 구성(LK-5)이 제품과 같다. 보고서에는 "TestServices(아래 기본 대역 + overrides)"로 적는다.
 ##
 ## 기본 대역: FakeClock · FakePlatform(잠금 acquired, 로케일 ko, 디버그 빌드) · InMemorySaveStorage · FakeTranslation ·
-##   InMemoryCoreData(빈 — Core 카탈로그 없음) · FakeAssetLoader · 모듈 출처 0개 · MemoryLogSink(test 프로필의 유일한 ERROR 경로 — DT-12) ·
+##   InMemoryCoreData(빈 — Core 카탈로그 없음) · FakeAssetLoader · 모듈 출처 0개 · speech = null(P6-I0 — 시험은 "speech" 키로 FakeSpeechPort) · MemoryLogSink(test 프로필의 유일한 ERROR 경로 — DT-12) ·
 ##   report_sink = null(보고 파일 쓰기 0). AppConfig: profile test · save_root user://test/services/ · enable_file_log false · seed 20261128.
-## overrides: CompositionRoot.build()의 키(clock·platform·save_storage·translation·core_data·assets·module_sources·module_probe·
+## overrides: (P6-I0) "product_speech": true = speech 키를 넘기지 않음(제품 조립 GodotSpeechAdapter 그대로) · CompositionRoot.build()의 키(clock·platform·save_storage·translation·core_data·assets·module_sources·module_probe·speech·
 ##   (P5-T) module_filter(Array — AppConfig.module_filter, 제품 --only-module과 같은 길) ·
 ##   log_sinks·report_sink·install_engine_capture) + "config"(AppConfig) · "log"(MemoryLogSink — log_sinks를 [이것]으로) ·
 ##   "real_catalogs"(true면 core_data = CoreDataLoader(실제 res://localization), translation = GodotTranslationAdapter — 화면 문장 시험용) ·
@@ -53,6 +53,8 @@ static func build(overrides: Dictionary = {}) -> AppServices:
 		parts["assets"] = overrides.get("assets", FakeAssetLoader.new())
 	parts["module_sources"] = overrides.get("module_sources", [])
 	parts["module_probe"] = overrides.get("module_probe", null)
+	if not bool(overrides.get("product_speech", false)):
+		parts["speech"] = overrides.get("speech", null)   # (P6-I0) 기본 = 읽어 주기 없음(결정적) — 제품 조립은 GodotSpeechAdapter
 	var mem_log: Variant = overrides.get("log", null)
 	if overrides.has("log_sinks"):
 		parts["log_sinks"] = overrides["log_sinks"]

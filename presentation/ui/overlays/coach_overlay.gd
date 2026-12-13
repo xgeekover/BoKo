@@ -25,7 +25,9 @@ const TARGETS: PackedStringArray = ["palette", "palette_block:*", "program_area"
 		"run_button", "step_button", "stop_button", "reset_button", "speed_toggle", "hint_button",
 		"mission_button", "guide_button", "goal_chips", "pause_button",
 		"board", "board_actor", "camera_buttons"]
-const DIM := Color(0.1176, 0.1647, 0.2314, 0.6)
+## (P6-I0 — CR-AX-4 나머지) 어둠·구멍 테두리·빛 = 테마 색 묶음 BokoPalette(`dim`·`paper`·`glow_star` — 고대비를 따라감). 코치 어둠은 UI_UX_SPEC §7.1
+## `dim` 행 "α 0.6 코치 마크"(모달 0.5보다 짙게) — 고대비면 표 값 그대로(검정 α 0.75 단색)
+const DIM_ALPHA: float = 0.6
 const HOLE_PAD: float = 8.0
 const HOLE_RADIUS: float = 16.0
 const BUBBLE_MAX_W: float = 560.0
@@ -282,11 +284,24 @@ func _build() -> void:
 	visible = false
 
 
+## 코치 어둠 색(위 DIM_ALPHA 주석)
+func _dim_color() -> Color:
+	var d: Color = BlockView.pal(self, &"dim")
+	return d if BlockView.is_high_contrast(self) else Color(d, DIM_ALPHA)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		for d: ColorRect in _dims:
+			d.color = _dim_color()
+		queue_redraw()
+
+
 ## 어둠 조각 하나 더(구멍이 여럿이면 조각이 늘어난다 — 말풍선·손·건너뛰기보다 아래에 그린다)
 func _add_dim() -> void:
 	var d := ColorRect.new()
 	d.name = "Dim%d" % _dims.size()
-	d.color = DIM
+	d.color = _dim_color()
 	d.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(d)
 	if _hand != null:
@@ -484,13 +499,13 @@ func _draw() -> void:
 	sb.bg_color = Color(1, 1, 1, 0)
 	sb.set_corner_radius_all(int(HOLE_RADIUS))
 	sb.set_border_width_all(2)
-	sb.border_color = UiTokens.PAPER
+	sb.border_color = BlockView.pal(self, &"paper")
 	draw_style_box(sb, _hole)
 	var glow := StyleBoxFlat.new()
 	glow.bg_color = Color(1, 1, 1, 0)
 	glow.set_corner_radius_all(int(HOLE_RADIUS + 4.0))
 	glow.set_border_width_all(4)
-	glow.border_color = Color(UiTokens.GLOW_STAR, 0.4 + 0.6 * _glow)
+	glow.border_color = Color(BlockView.pal(self, &"glow_star"), 0.4 + 0.6 * _glow)
 	draw_style_box(glow, _hole.grow(4.0))
 	for p: Rect2 in _passes:                                   # 작은 구멍 = 흰 테두리만(빛은 주 대상에만)
 		draw_style_box(sb, p)

@@ -8,6 +8,9 @@ extends Control
 ##   think(머리 위에 그 범주 색 블록이 둥실 — 함수·변수·수·논리).
 ## 깜빡임 없음(모든 변화는 부드러운 이동·크기 — UI_UX_SPEC §7.7). 움직임 줄이기 = 동작 한가운데 멈춘 그림 한 장(STILL_PHASE — 움직이는 방향 화살 그대로).
 ## 그리는 것만 한다(입력 없음 — mouse_filter IGNORE). 카드에 붙이는 일은 NewBlockCard 소유자(P6-ED) 몫 — 메모 PHASE6_NOTES_AR 변경 요청.
+## (P6-I0 — CR-ED-7) 리본은 장면 배율과 따로 **노드 좌표**에 그린다: 글 = 테마 CaptionLabel 크기(≥ 22 px — 글자 크게면 커짐, UX-R09), 띠 길이 = 글 폭 +
+##   여백(노드 안에 들어가는 만큼 — 넘으면 줄임표, 띠·글이 노드 밖으로 나가지 않음 — 긴 번역·의사 로캘 xx). 색 = 테마 색 묶음(윤곽 `ink` · 리본 글 `paper` ·
+##   리본 띠 = 보통 산호 분홍 / 고대비 `danger` — 흰 글자 8.0). ribbon_layout() = 그 자리(시험·진단).
 
 const LOOP_SEC: float = 2.4
 const STILL_PHASE: float = 0.45
@@ -16,12 +19,13 @@ const TILE_W: float = 84.0
 const TILE_H: float = 18.0
 const BOKO_W: float = 52.0
 const BOKO_H: float = 48.0
-const INK := Color("#1F2A44")
 const GROUND := Color("#7CCB5B")
 const GROUND_SIDE := Color("#A0703F")
 const GEM := Color("#5AD7E8")
 const RIBBON := Color("#FF5D73")
-const RIBBON_TEXT := Color("#FFFFFF")
+const RIBBON_MIN_FONT: int = 22      # (CR-ED-7) 리본 글 최소(테마 최소 글 크기 — UX-R09)
+const RIBBON_PAD: float = 8.0
+const RIBBON_MIN_LEN: float = 96.0    # 글이 짧아도 띠는 이만큼(모서리 리본 모양)
 const KINDS: Array[StringName] = [&"step", &"turn", &"jump", &"wait", &"interact", &"repeat", &"sense", &"think"]
 
 var _block_id: StringName = &""
@@ -186,7 +190,7 @@ func _draw() -> void:
 			for i: int in range(3):
 				var on: bool = float(p["prop"]) * 3.0 > float(i) + 0.5
 				var c := Vector2(foot.x - 20.0 + 20.0 * float(i), foot.y - BOKO_H - 34.0)
-				draw_circle(c, 6.0, INK if on else Color(INK, 0.25))
+				draw_circle(c, 6.0, _ink() if on else Color(_ink(), 0.25))
 		&"repeat":
 			for i: int in range(3):
 				var filled: bool = float(p["prop"]) * 3.0 > float(i) + 0.5
@@ -215,7 +219,7 @@ func _boko(foot: Vector2, squash: float) -> void:
 	var body := Rect2(foot + Vector2(-w * 0.5, -h), Vector2(w, h * 0.86))
 	var pole_base: Vector2 = body.position + Vector2(w * 0.12, h * 0.1)
 	var pole_top: Vector2 = pole_base + Vector2(-h * 0.32, -h * 0.42)
-	draw_line(pole_base, pole_top, INK, 2.5, true)                                                        # 등 깃대(뒤로 45°)
+	draw_line(pole_base, pole_top, _ink(), 2.5, true)                                                        # 등 깃대(뒤로 45°)
 	draw_colored_polygon(PackedVector2Array([pole_top, pole_top + Vector2(-12.0, 3.0), pole_top + Vector2(-3.0, 9.0)]), LowPolyPalette.BOKO_POUCH)
 	draw_rect(Rect2(foot + Vector2(-w * 0.3, -h * 0.16), Vector2(w * 0.18, h * 0.16)), LowPolyPalette.BOKO_LIMB)
 	draw_rect(Rect2(foot + Vector2(w * 0.1, -h * 0.16), Vector2(w * 0.18, h * 0.16)), LowPolyPalette.BOKO_LIMB)
@@ -249,8 +253,8 @@ func _arrow(c: Vector2, angle: float) -> void:
 	var n := Vector2(-d.y, d.x)
 	var tail: Vector2 = c - d * 16.0
 	var tip: Vector2 = c + d * 16.0
-	draw_line(tail, tip, INK, 5.0, true)
-	draw_colored_polygon(PackedVector2Array([tip + d * 8.0, tip + n * 8.0, tip - n * 8.0]), INK)
+	draw_line(tail, tip, _ink(), 5.0, true)
+	draw_colored_polygon(PackedVector2Array([tip + d * 8.0, tip + n * 8.0, tip - n * 8.0]), _ink())
 
 
 func _bubble(c: Vector2, grow: float) -> void:
@@ -258,12 +262,12 @@ func _bubble(c: Vector2, grow: float) -> void:
 	if r <= 0.5:
 		return
 	draw_circle(c, r, Color.WHITE)
-	draw_arc(c, r, 0.0, TAU, 20, INK, 2.5, true)
+	draw_arc(c, r, 0.0, TAU, 20, _ink(), 2.5, true)
 	if r > 8.0:                                    # 물음 모양(글자가 아닌 그림 — 굽은 획 + 짧은 줄 + 점)
 		var k: float = r / 15.0
-		draw_arc(c + Vector2(0.0, -4.0) * k, 5.0 * k, PI * 1.1, PI * 2.45, 10, INK, 2.5, true)
-		draw_line(c + Vector2(1.5, 1.0) * k, c + Vector2(0.0, 4.0) * k, INK, 2.5, true)
-		draw_circle(c + Vector2(0.0, 8.5) * k, 1.8 * k, INK)
+		draw_arc(c + Vector2(0.0, -4.0) * k, 5.0 * k, PI * 1.1, PI * 2.45, 10, _ink(), 2.5, true)
+		draw_line(c + Vector2(1.5, 1.0) * k, c + Vector2(0.0, 4.0) * k, _ink(), 2.5, true)
+		draw_circle(c + Vector2(0.0, 8.5) * k, 1.8 * k, _ink())
 
 
 ## 블록 범주 색 칩(왼쪽 위 — 블록 모양 꼭지)
@@ -273,22 +277,62 @@ func _chip_tab(at: Vector2) -> void:
 
 
 ## 오른쪽 위 비스듬한 띠 리본 + 글자(있을 때만)
-func _ribbon(s: Vector2) -> void:
-	var w: float = 30.0
-	var a := Vector2(s.x - 92.0, 0.0)
-	var b := Vector2(s.x, 92.0)
-	var band := PackedVector2Array([a, a + Vector2(w * 1.4, 0.0), b + Vector2(0.0, -w * 1.4), b])
-	draw_colored_polygon(band, RIBBON)
-	if _ribbon_text.is_empty():
-		return
+func _ribbon(_scene: Vector2) -> void:
+	var lay: Dictionary = ribbon_layout()
+	draw_set_transform_matrix(Transform2D.IDENTITY)                 # 노드 좌표(장면 배율과 따로 — 글이 작아지지 않게)
+	draw_colored_polygon(lay["band"] as PackedVector2Array, _ribbon_fill())
+	var line: TextLine = lay["line"] as TextLine
+	if line != null:
+		draw_set_transform_matrix(Transform2D(PI * 0.25, lay["mid"] as Vector2))
+		line.draw(get_canvas_item(), Vector2(-line.get_line_width() * 0.5, -line.get_size().y * 0.5), BlockView.pal(self, &"paper"))
+	draw_set_transform_matrix(fit_transform(size))
+
+
+## (CR-ED-7) 리본 자리(노드 좌표): {font_size, band: 띠 다각형, mid: 글 가운데, length: 띠 가운데 줄 길이, text_width: 그리는 글 폭(줄임표 뒤),
+## trimmed: 글이 띠보다 길어 줄였나, line: TextLine | null(글 없음·글꼴 없음)}. 띠 = 오른쪽 위 모서리를 45°로 가로지르는 띠(가운데 줄 x − y = W − m)
+func ribbon_layout() -> Dictionary:
+	var area: Vector2 = size if size.x > 1.0 and size.y > 1.0 else ART_SIZE
+	var fs: int = RIBBON_MIN_FONT
+	if is_inside_tree() and has_theme_font_size(&"font_size", &"CaptionLabel"):
+		fs = maxi(RIBBON_MIN_FONT, get_theme_font_size(&"font_size", &"CaptionLabel"))
 	var f: Font = get_theme_default_font()
-	if f == null:
-		return
-	var mid: Vector2 = (a + b) * 0.5 + Vector2(w * 0.35, -w * 0.35)
-	var fit: Transform2D = fit_transform(size)
-	draw_set_transform_matrix(fit * Transform2D(PI * 0.25, mid))
-	draw_string(f, Vector2(-40.0, 6.0), _ribbon_text, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 16, RIBBON_TEXT)
-	draw_set_transform_matrix(fit)
+	var line: TextLine = null
+	var text_w: float = 0.0
+	if f != null and not _ribbon_text.is_empty():
+		line = TextLine.new()
+		line.add_string(_ribbon_text, f, fs)
+		text_w = line.get_line_width()
+	var thick: float = float(fs) + RIBBON_PAD
+	var half: float = thick * 0.5 * sqrt(2.0)                       # 띠 가장자리 줄까지(x − y 값의 차)
+	var max_len: float = maxf(0.0, (minf(area.x, area.y) - half) * sqrt(2.0))   # 안쪽 가장자리가 노드 오른쪽 변 안에서 끝나는 길이까지
+	var length: float = minf(maxf(text_w + 2.0 * RIBBON_PAD, RIBBON_MIN_LEN), max_len)
+	var trimmed: bool = false
+	if line != null and text_w > length - 2.0 * RIBBON_PAD:
+		line.width = maxf(1.0, length - 2.0 * RIBBON_PAD)
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		trimmed = true
+		text_w = line.get_line_width()
+	var m: float = length / sqrt(2.0)
+	var c: float = area.x - m
+	var c_in: float = c - half
+	var c_out: float = minf(c + half, area.x)
+	var band := PackedVector2Array([Vector2(maxf(0.0, c_in), 0.0), Vector2(c_out, 0.0), Vector2(area.x, area.x - c_out),
+			Vector2(area.x, minf(area.y, area.x - c_in))])
+	return {"font_size": fs, "band": band, "mid": Vector2(area.x - m * 0.5, m * 0.5), "length": length, "text_width": text_w,
+			"trimmed": trimmed, "line": line, "thickness": thick}
+
+
+func _ink() -> Color:
+	return BlockView.pal(self, &"ink")
+
+
+func _ribbon_fill() -> Color:
+	return BlockView.pal(self, &"danger") if BlockView.is_high_contrast(self) else RIBBON
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		queue_redraw()
 
 
 ## 노드 크기 → 장면(ART_SIZE 좌표) 맞춤 변환: 같은 비율로 줄이거나 늘려 가운데(크기가 없으면 그대로). 카드 칸(예 240 × 160)에 그대로 넣을 수 있다 —

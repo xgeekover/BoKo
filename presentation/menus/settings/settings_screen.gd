@@ -1,6 +1,6 @@
 extends Control
 ## 설정 `settings`(WF-11 §1). **P1 최소(소리·언어)** → **P4 전체(P4-U 단계 3)**: 탭 🔊 소리 · 🖥 화면 · 🌐 언어 · 👀 보기 편하게 · 🎮 게임 · ℹ 정보
-## (👪 보호자 탭 = 보호자 공간 P6 화면 — Queen D-074 Q-P4-4, 그 화면이 생길 때). 탭마다 「기본값으로」(확인 대화 상자 — 그 탭에 보이는 값만
+## · (P6-I0 CR-PC-4) 👪 보호자(보호자 공간으로 가는 단추 하나 — WF-11 §1 표, `ui.push(&"parent_corner", {})` · 탭은 UIManager에 그 화면이 있을 때만 보임 — D-061). 탭마다 「기본값으로」(확인 대화 상자 — 그 탭에 보이는 값만
 ## DATA_MODEL §12.4 기본값으로, 언어·정보 탭은 없음). 주 행동 없음(UX-A06 NO_PRIMARY — WF-11).
 ## - 소리: 슬라이더 4개(0~100 표시, 0.0~1.0 저장). WF-11 §1 "모든 변경은 즉시 반영 + 500 ms 디바운스 저장": 손잡이를 움직이면 **바로**
 ##   UIManager.preview_audio → AudioManager.preview_volume(미리 듣기 — 저장 전, 수정 라운드 B-03), 저장은 500 ms 디바운스 뒤
@@ -34,9 +34,12 @@ const AUDIO_KEYS: Array[String] = ["master", "music", "sfx", "voice"]
 const LOCALES: Array[String] = ["ko", "en"]
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 ## 탭 순서(WF-11 — 보호자 탭은 P6) · 아이콘
-const TABS: Array[StringName] = [&"sound", &"display", &"language", &"accessibility", &"gameplay", &"info"]
+const TABS: Array[StringName] = [&"sound", &"display", &"language", &"accessibility", &"gameplay", &"parent", &"info"]
 const TAB_ICONS: Dictionary = {&"sound": "sound", &"display": "display", &"language": "globe", &"accessibility": "eye",
-		&"gameplay": "game", &"info": "info"}
+		&"gameplay": "game", &"parent": "face", &"info": "info"}
+## (P6-I0 CR-PC-4) 보호자 탭의 목적지(UI_UX_SPEC §2.1 `parent_corner` 입구 둘째)
+const PARENT_SCREEN: StringName = &"parent_corner"
+const PARENT_BUTTON_SIZE := Vector2(320.0, 72.0)
 ## 「기본값으로」가 돌리는 값(탭 → [절, 키]) — 그 탭에 보이는 것만
 const DEFAULT_KEYS: Dictionary = {
 	&"sound": [["audio", "master"], ["audio", "music"], ["audio", "sfx"], ["audio", "voice"], ["audio", "mute_when_unfocused"]],
@@ -68,6 +71,7 @@ var _ui: UIManager = null
 var _write_fail_shown: bool = false
 var _tab: StringName = &"sound"
 var _read_aloud_parts: Array[Control] = []   # 읽어 주기 줄 + 설명(음성이 없으면 숨김 — SP-1)
+var _parent_button: Button = null             # (P6-I0) 👪 보호자 공간으로
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -119,6 +123,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_add_tab(tab_col, stack, &"language", _build_language())
 	_add_tab(tab_col, stack, &"accessibility", _build_accessibility())
 	_add_tab(tab_col, stack, &"gameplay", _build_gameplay())
+	_add_tab(tab_col, stack, &"parent", _build_parent())
 	_add_tab(tab_col, stack, &"info", _build_info())
 	_timer = Timer.new()
 	_timer.one_shot = true
@@ -141,6 +146,12 @@ func bind_ui(ui: UIManager) -> void:
 	_ui = ui
 	ui.layout_mode_changed.connect(_on_layout_mode_changed)
 	_on_layout_mode_changed(ui.get_layout_mode())
+	_refresh_parent_tab()
+
+
+## (P6-I0 CR-PC-4) 보호자 탭의 「보호자 공간」 단추(시험·진단 — 탭이 숨으면 null 아님, visible로 본다)
+func get_parent_button() -> Button:
+	return _parent_button
 
 
 func handle_back() -> bool:
@@ -168,7 +179,7 @@ func get_tab() -> StringName:
 func get_tab_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for t: StringName in TABS:
-		if _tabs.has(t):
+		if _tabs.has(t) and (_tabs[t] as Button).visible:
 			out.append(t)
 	return out
 
@@ -380,6 +391,34 @@ func _build_gameplay() -> Control:
 	_choice_row(v, "gameplay", "auto_pause_on_focus_loss", "core.settings.auto_pause", _on_off())
 	_desc(v, "core.settings.auto_pause.desc")
 	return v
+
+
+## (P6-I0 CR-PC-4 · WF-11 §1 「👪 보호자」 탭) 한 줄 설명 + 보호자 공간으로 가는 단추 하나(→ parent_corner — 2초 꾹 관문은 그 화면 몫)
+func _build_parent() -> Control:
+	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
+	_desc(v, "core.settings.parent.desc")
+	_parent_button = UiBuild.button("core.ui.menu.parent", &"SecondaryButton", PARENT_BUTTON_SIZE)
+	_parent_button.name = "OpenParentCorner"
+	_set_icon(_parent_button, "face")
+	_parent_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_parent_button.pressed.connect(_on_parent_pressed)
+	v.add_child(_parent_button)
+	return v
+
+
+## 목적지가 없으면(화면 표에 parent_corner 없음) 탭을 숨긴다(D-061 — 누르면 아무 일 없는 단추를 두지 않는다)
+func _refresh_parent_tab() -> void:
+	var ok: bool = _ui != null and _ui.has_screen(PARENT_SCREEN)
+	if _tabs.has(&"parent"):
+		(_tabs[&"parent"] as Button).visible = ok
+	if not ok and _tab == &"parent":
+		_select_tab(&"sound")
+
+
+func _on_parent_pressed() -> void:
+	if _ui != null and _ui.has_screen(PARENT_SCREEN):
+		_flush_audio()
+		_ui.push(PARENT_SCREEN, {})
 
 
 func _build_info() -> Control:

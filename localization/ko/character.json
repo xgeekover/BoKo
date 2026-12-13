@@ -5,6 +5,7 @@
   "namespace": "core",
   "note": "보코 상태 화면 문장(P6-CS — UI_UX_SPEC §2.1 · WF-12) + 업적 알림 토스트(WF-14 §2). 키 범주 = tools/development/text_limits.json에 있는 것만(메모 PHASE6_NOTES_CS N-CS-03): 탭·칸·타일 상태 = core.ui.*(버튼 6자) · 구매 확인 = core.dialog.shop_buy.*(WF-14 대화 상자 꼴 — WF-12 제안 키 core.ui.shop.buy_confirm은 버튼 범주라 문장이 들어가지 않음) · 한 줄 안내 = core.ui.banner.*(30자 · 문장 규칙) · 토스트 = core.ui.toast.*(24자). 이모지 글꼴이 없어 🪙·🔔는 아이콘 + 글. 상점 문구 규칙 REQ-SAFE-904를 지킨다. 톤 D-035(아이에게 반말).",
   "messages": {
+    "core.ui.character": "보코",
     "core.ui.character.title": "보코",
     "core.ui.character.level": "레벨 {n}",
     "core.ui.tab.record": "나의 기록",

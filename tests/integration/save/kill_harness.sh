@@ -14,17 +14,19 @@
 #            시작 저장(--seed, 기본 tests/fixtures/saves/v1/p6_optional_fields.json — W1 s01~s10 ★3 · s11 초안 · P6 새 선택 키 셋)을
 #            개발 저장 user://dev/saves/slot_1.json에 두고 A를 띄워 **로그 줄로 정한 지점**에서 SIGKILL:
 #              hub   = --start=hub → 허브의 디바운스 저장(`save` INFO "saved" reason debounce — 들어온 뒤 30 s) 0.5 s 뒤, 허브에 있는 채로
-#              draft = --start=stage:adventure_island.s11(시작 저장의 초안이 열림) → 퍼즐 화면 디바운스 저장(초안 + last_location.stage_id) 0.5 s 뒤
+#              draft = --start=stage:adventure_island.s11 --dev-edit(P6-I0 CR-T-1 — 퍼즐이 열리면 기준 해답 블록을 편집 연산으로 넣기만, 실행 없음 —
+#                      `boot` INFO "dev edit" {blocks}) → 그 뒤 첫 디바운스 저장(이번 실행이 편집한 초안 + last_location.stage_id) 0.5 s 뒤
 #              run   = 같은 퍼즐 + --dev-solve → 실행 단추(`boot` INFO "dev solve") 1 s 뒤 = 실행 중(s11 실행 ≈ 6 s, 성공 저장 전)
 #              mid   = hub → draft → run 차례로(IT-SL-08 시험 함수 하나 = 세 갈래)
 #            판정(이름 앞에 `<지점>.`): A가 그 지점에서 죽음 · 남은 파일 = 온전한 boko.save · **마지막 확정 상태가 그 지점의 것**(hub = 이번 실행이 쓴
-#            허브 last_location · draft = 이번 실행이 쓴 s11 last_location + 초안 · run = 실행 시작 뒤 쓰기 0 → 파일 = 시작 저장 그대로, s11 미완료) ·
+#            허브 last_location · draft = 이번 실행이 쓴 s11 last_location + **이번 실행이 편집한 초안**(시작 저장 초안과 다르고 블록 수 = dev edit blocks) ·
+#            run = 실행 시작 뒤 쓰기 0 → 파일 = 시작 저장 그대로, s11 미완료) ·
 #            시작 저장의 P6 키 보존 → (오래된 잠금 STALE_WAIT 초 뒤) B = 같은 HOME으로 다시 실행(--save-probe — 불러온 상태를 그대로 한 번 쓴다) →
 #            loaded · 손상 보관 0 · tmp 0 · ERROR 0 · 스테이지·미션·월드·초안·last_location·바람방울 수가 A가 남긴 파일과 같음 →
 #            대조 C = A가 남긴 파일을 새 HOME에 두고 B와 같은 실행(= 깨끗이 닫힌 같은 바이트에서 다시 연 것) → B 뒤 문서 = C 뒤 문서
 #            (updated_at · 업적 해금 시각 · play_time_sec 제외 — play_time_sec은 줄지 않음만 본다).
 #            run은 대조 F = 새 HOME · 같은 시작 저장 · --dev-solve=quit → s11 성공이 저장됨(= A가 죽인 것은 끝까지 가면 성공을 쓰는 실제 실행).
-#            한계: 초안 내용은 시작 저장이 준 것 — 이번 실행 안에서 편집만 하고 실행하지 않는 개발 인수가 없다(노트 PHASE6_NOTES_T 5절 변경 요청).
+#            (P6-I0 — CR-T-1) draft 초안 = 이번 실행 안의 편집(--dev-edit). 단계 1a 한계 "초안 내용은 시작 저장이 준 것"은 풀렸다.
 # 사용: kill_harness.sh ending --home <빈 폴더> --out <로그 폴더> [--stale-wait <초, 기본 20>]
 #       kill_harness.sh hub|draft|run|mid --home <빈 폴더> --out <로그 폴더> [--stale-wait <초>] [--seed <저장 JSON>]
 # 출력: 줄마다 `KILL_HARNESS CHECK <이름> PASS|FAIL <근거>` · 마지막 `KILL_HARNESS RESULT: PASS|FAIL mode=<m> checks=<n> failed=<f>`
@@ -124,6 +126,7 @@ PY
 PLAY_STAGE="adventure_island.s11"
 DEBOUNCE_MARK='\[BoKo INFO\] save: saved .*"reason":"debounce"'
 RUN_MARK='\[BoKo INFO\] boot: dev solve \{'
+EDIT_MARK='\[BoKo INFO\] boot: dev edit \{'
 RELAUNCH=(--only-module=adventure_island --dev-save --save-probe --auto-quit=2)
 pq() {   # pq <명령> <인수…> — 저장 파일 질의(python3 표준 라이브러리만). 종료 0 = 참, 1 = 거짓
   python3 -I - "$@" <<'PY'
@@ -159,8 +162,9 @@ elif cmd == "proj":                    # proj <파일> <kept|full> <출력> — 
         doc["achievements"] = sorted(doc.get("achievements", {}).keys())
     with open(a[2], "w", encoding="utf-8") as f:
         json.dump(doc, f, sort_keys=True, indent=1)
-elif cmd == "point":                   # point <지점> <A가 남긴 파일> <시작 저장> <스테이지> — 마지막 확정 상태가 그 지점의 것인가
+elif cmd == "point":                   # point <지점> <A가 남긴 파일> <시작 저장> <스테이지> [<dev edit 블록 수>] — 마지막 확정 상태가 그 지점의 것인가
     mode, snap, seed, sid = a[0], load(a[1]), load(a[2]), a[3]
+    edited = int(a[4]) if len(a) > 4 and a[4].isdigit() else -1
     loc = snap.get("progress", {}).get("last_location") or {}
     done = snap.get("progress", {}).get("stages", {}).get(sid, {}).get("completed", False)
     draft = (snap.get("drafts", {}).get(sid) or {}).get("program")
@@ -168,12 +172,14 @@ elif cmd == "point":                   # point <지점> <A가 남긴 파일> <�
     wrote = int(snap.get("updated_at", 0)) > int(seed.get("updated_at", 0))
     if mode == "hub":
         ok = wrote and loc.get("world_id") == "adventure_island" and not loc.get("stage_id")
-    elif mode == "draft":
-        ok = wrote and loc.get("stage_id") == sid and draft is not None and draft == seed_draft
+    elif mode == "draft":              # 이번 실행이 편집한 초안(시작 저장 초안과 다름 · 맨 위 블록 수 = dev edit blocks)
+        ok = wrote and loc.get("stage_id") == sid and draft is not None and draft != seed_draft \
+            and edited > 0 and len(draft.get("main", [])) == edited
     else:
         ok = snap == seed and not done
     print(json.dumps({"written_this_session": wrote, "last_location": loc, "stage_completed": done,
-                      "draft_is_seed": draft == seed_draft, "same_as_seed": snap == seed}, sort_keys=True))
+                      "draft_is_seed": draft == seed_draft, "draft_blocks": len((draft or {}).get("main", [])), "dev_edit_blocks": edited,
+                      "same_as_seed": snap == seed}, sort_keys=True))
     sys.exit(0 if ok else 1)
 elif cmd == "p6keys":                  # p6keys <파일> <시작 저장> — DATA_MODEL §12.3 새 선택 키 셋이 그대로(play_time_sec은 줄지 않음)
     snap, seed = load(a[0]), load(a[1])
@@ -204,7 +210,7 @@ play_once() {   # play_once <hub|draft|run> — 지점 하나. 폴더 <home>/<�
   local args=(--only-module=adventure_island --dev-save)
   case "$m" in
     hub) args+=(--start=hub) ;;
-    draft) args+=("--start=stage:$PLAY_STAGE") ;;
+    draft) args+=("--start=stage:$PLAY_STAGE" --dev-edit) ;;
     run) args+=("--start=stage:$PLAY_STAGE" --dev-solve); mark="$RUN_MARK"; kill_delay="1.0" ;;
   esac
   # ---- A: 시작 저장 → 지점 → SIGKILL(외부 시간 제한 = 감시 150 s)
@@ -212,7 +218,18 @@ play_once() {   # play_once <hub|draft|run> — 지점 하나. 폴더 <home>/<�
   local pid=$!
   ( sleep 150; kill -9 "$pid" 2>/dev/null ) 2>/dev/null &
   local wd=$! reached=1
-  if wait_marker "$O/a.log" "$mark" 90; then
+  if [ "$m" = "draft" ]; then
+    # 편집(dev edit) 뒤의 첫 디바운스 저장 — 그 전의 저장(들어올 때 last_location)은 시작 저장 초안을 다시 쓴 것뿐
+    if wait_marker "$O/a.log" "$EDIT_MARK" 90; then
+      local after; after=$(grep -En "$EDIT_MARK" "$O/a.log" | head -1 | cut -d: -f1)
+      local i=0
+      while [ "$i" -lt 1800 ]; do
+        tail -n "+$((after + 1))" "$O/a.log" | grep -Eq "$mark" && { reached=0; break; }
+        sleep 0.05; i=$((i + 1))
+      done
+      [ "$reached" = "0" ] && sleep "$kill_delay"
+    fi
+  elif wait_marker "$O/a.log" "$mark" 90; then
     reached=0
     sleep "$kill_delay"
   fi
@@ -225,7 +242,8 @@ play_once() {   # play_once <hub|draft|run> — 지점 하나. 폴더 <home>/<�
   check "$m.a_reached_point" 0 "A SIGKILLed ${kill_delay}s after: $(grep -Eo "$mark" "$O/a.log" | head -1 | cut -c1-80)"
   case "$m" in
     hub) grep -q 'transition finished .*"kind":"hub"' "$O/a.log" && ! grep -Eq 'auto-quit|"kind":"puzzle"|stage opened' "$O/a.log" ;;
-    draft) grep -q 'transition finished .*"kind":"puzzle"' "$O/a.log" && ! grep -Eq 'auto-quit|dev solve|stage closed' "$O/a.log" ;;
+    draft) grep -q 'transition finished .*"kind":"puzzle"' "$O/a.log" && grep -Eq "$EDIT_MARK" "$O/a.log" \
+             && ! grep -Eq 'auto-quit|dev solve|stage closed' "$O/a.log" ;;
     run) grep -q 'dev solve {' "$O/a.log" && ! grep -Eq 'stage success applied|dev solve finished|stage closed' "$O/a.log" ;;
   esac
   check "$m.a_killed_mid_play" $? "killed while still playing ($m: no quit, no screen change$([ "$m" = run ] && echo ', no stage success yet'))"
@@ -237,7 +255,8 @@ play_once() {   # play_once <hub|draft|run> — 지점 하나. 폴더 <home>/<�
   fi
   cp -p "$DA/saves/slot_1.json" "$O/snapshot.json"
   local POINT PC
-  POINT="$(pq point "$m" "$O/snapshot.json" "$SEED" "$PLAY_STAGE")"; PC=$?
+  local EDITED; EDITED="$(grep -Eo "$EDIT_MARK.*" "$O/a.log" | head -1 | grep -Eo '"blocks":[0-9]+' | grep -Eo '[0-9]+')"
+  POINT="$(pq point "$m" "$O/snapshot.json" "$SEED" "$PLAY_STAGE" "${EDITED:-}")"; PC=$?
   if [ "$m" = "run" ] && [ -n "$(awk '/boot: dev solve \{/{f=1;next} f && /save: saved/{print; exit}' "$O/a.log")" ]; then
     PC=1; POINT="$POINT (a save line after the run started)"
   fi

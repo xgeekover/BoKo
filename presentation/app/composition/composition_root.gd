@@ -20,12 +20,13 @@ extends RefCounted
 ##   learning/categories.json은 아직 읽는 곳이 없다(모듈 검증 G7 — P4-M).
 ##   P6(P6-PR): progression/cosmetics.json·achievements.json → CoreProgressionCatalog → ProgressionService.set_core_catalog(같은 규칙 —
 ##   없음·깨짐 = boot_errors, 빈 카탈로그) · 플레이 시간 시계 PlayTimeClock 하나(GameManager 신호에 잇고 해제 때 끊는다 — DATA_MODEL §12.3).
-##   변경 요청(PHASE6_NOTES_PR — I0): AppServices.speech 조립 한 줄(P6-AX) · AppServices에 시계 필드 + Main poll·App 종료 flush·창 포커스.
+##   (P6-I0) AppServices.speech = GodotSpeechAdapter(CR-AX-1) · 시계 둘(플레이 시간 · 쉬어 가기)의 "세는 때" 규칙 = PlayGate 하나 —
+##   AppServices.play_clock(Main poll · App 종료 flush · 창 포커스).
 ## 빌드 프로필(build_profile — App._make_config가 부른다): 기능 태그 bench = &"bench"(벤치 빌드는 릴리스 템플릿 + bench 태그 —
 ##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
 ##
 ## overrides(테스트 조립 — TestServices·통합 테스트만, 키 = AppServices 포트 이름): clock · platform · save_storage · translation ·
-##   core_data · assets · module_sources(Array) · module_probe · log_sinks(Array[LogSinkPort] — 주면 콘솔 싱크 대신) ·
+##   core_data · assets · module_sources(Array) · module_probe · speech(P6-I0 — 키가 있으면 그 값, null 포함) · log_sinks(Array[LogSinkPort] — 주면 콘솔 싱크 대신) ·
 ##   report_sink(키가 있으면 그 값 — null 포함) · install_engine_capture(bool). 제품 경로(App)는 overrides 없이 부른다.
 ## 로그 싱크(§4.2·§8, DT-12): profile != test → ConsoleLogSink(ERROR → push_error) / test → 넘겨받은 기록 전용 싱크만(MemoryLogSink는
 ##   tests/support — 조립 루트는 모른다). + config.enable_file_log ∧ 잠금 ≠ held → FileLogSink(<save_root>logs/).
@@ -64,6 +65,12 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.platform = overrides.get("platform", null) as PlatformPort
 	if s.platform == null:
 		s.platform = GodotPlatformAdapter.new(s.clock, quit_handler)
+	# (P6-I0 CR-AX-1 = CR-PR-1) 읽어 주기 포트(§5.8.1) — 제품 = 운영체제 음성 어댑터(headless·기능 없음이면 빈 목록 → 🔊 숨김).
+	# overrides에 키가 있으면 그 값(null 포함 — TestServices 기본 = null: 시험은 FakeSpeechPort를 넣거나 필드를 직접 바꾼다)
+	if overrides.has("speech"):
+		s.speech = overrides["speech"] as SpeechPort
+	else:
+		s.speech = GodotSpeechAdapter.new()
 	var arg_notes: Array[String] = _apply_user_args(cfg, s.platform)
 	s.instance_lock = s.platform.acquire_instance_lock(cfg.save_root)
 	var held: bool = s.instance_lock != null and s.instance_lock.status == &"held"
@@ -164,9 +171,10 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.stage_manager.allow_locked = cfg.dev_unlock_all and s.platform.is_debug_build()
 	s.game = GameManager.new(s.save, s.world_manager, s.stage_manager, s.missions, s.platform, s.logger, cfg)
 	# (P6-PR — DATA_MODEL §12.3 stats.play_time_sec) 시계 하나: Flow·일시정지 신호로 흐르고 멈춘다(멈출 때 쌓인 초를 더한다).
-	# 60초마다 poll·종료 flush·창 포커스는 셸 몫 — 변경 요청(I0: AppServices 필드로 꺼내 Main·App이 부르게)
+	# (P6-I0 CR-PR-4) AppServices.play_clock — 60초마다 poll = Main · 종료 flush = App(T16 앞) · 창 포커스 = App
 	var play_clock := PlayTimeClock.new(s.progression, s.clock)
 	s.add_disposer(play_clock.connect_to(s.game))
+	s.play_clock = play_clock
 	s.logger.info(&"boot", "services assembled", {"profile": String(cfg.profile), "lock": String(s.instance_lock.status),
 			"file_log": file_sink != null, "boot_errors": s.boot_errors.size()})
 	return s

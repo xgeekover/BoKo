@@ -50,6 +50,8 @@ const SCREENS: Dictionary = {
 	&"first_run": "res://presentation/menus/first_run/first_run_screen.tscn",          # P4 #12 WF-01 · args {} — 메인 메뉴 위 push(SceneManager)
 	&"explore_hud": "res://presentation/hud/explore_hud.tscn",                         # P4 #14 WF-04(H) · args {world_id} — P4-H
 	&"character_status": "res://presentation/menus/character_status/character_status_screen.tscn",   # P6 WF-12 · args {tab} — push(P6-CS)
+	&"learning_guide": "res://presentation/menus/learning_guide/learning_guide_screen.tscn",   # P6 #10 WF-13 · args {tab, stage_id} — push(P6-LG · 등록 P6-I0)
+	&"parent_corner": "res://presentation/menus/parent/parent_corner_screen.tscn",             # P6 #17 WF-11 §2 · args {} — push(P6-PC · 등록 P6-I0)
 }
 const MODALS: Dictionary = {
 	&"pause": "res://presentation/menus/pause/pause_menu.tscn",
@@ -63,6 +65,7 @@ const MODALS: Dictionary = {
 	&"coach": "res://presentation/ui/overlays/coach_overlay.tscn",             # P4 #16 WF-08 · args {stage_id} — P4-R
 	&"new_block_card": "res://presentation/editor/new_block_card.tscn",        # P4 #16 WF-08 · args {block_id, stage_id} — P4-R
 	&"ending": "res://presentation/menus/ending/ending_screen.tscn",           # P5 #21 §2.4 월드 완료 흐름 · args {world_id} — P5-E1
+	&"break_reminder": "res://presentation/ui/overlays/break_reminder.tscn",   # P6 #18 WF-14 §5 · args {minutes} — P6-PC(등록 P6-I0 — 시계 = BreakReminderClock)
 }
 ## 되돌리기 토스트(WF-11 §1 — 언어를 바꾸면 5초 동안 「↶ 되돌리기」, UI_UX_SPEC §9.2-5)
 const UNDO_TOAST_SEC: float = 5.0

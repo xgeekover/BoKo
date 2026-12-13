@@ -9,6 +9,8 @@ extends Node3D
 ##   만든 CharacterRig를 플레이어·NPC에 꽂는다. 고르는 순서: args "player_rig"/"npc_rigs"(시험 — FakeRig) → args "rig_factory" →
 ##   services.assets로 만든 RigFactory(from_assets — ResourceManager.resolve) → 없으면 자리 표시 몸. 키 = 플레이어 args "player_rig_key"
 ##   (기본 core.rig.boko), NPC = 마커 메타 `rig`(기본 core.rig.npc_basic) + 메타 `appearance`(DATA_MODEL §8.3 → loadout_from_appearance).
+## (P6-I0 — CR-CS-1 · CR-EX-2 · Q-PB-15) 플레이어 보코 = 지금 장착(LoadoutResolver.visuals — 퍼즐·보코 상태 미리보기와 같은 함수)을 입고 만들어지고,
+##   progress_changed(cosmetic)마다 다시 입는다(LoadoutResolver.apply — 허브 위 보코 상태에서 갈아입으면 닫자마자 보인다). 시험 리그(args "player_rig")는 그대로.
 ## 효과음: args "audio"(셸 AudioManager — SceneManager가 넘긴다)가 있으면 ExploreSfx(발소리·점프·착지·상호작용)를 붙인다. 없으면 소리 없음.
 ## 품질(PERFORMANCE_PLAN §6): services가 있으면 settings display.quality를 이 허브 + 뷰포트에 적용(QualityPresets) — 설정이 바뀌면 다시.
 ## args(모두 선택): "input" InputManager(셸의 것 — Q-B1. 없으면 이 허브 전용으로 하나 만든다: F6·시험·벤치) · "audio" AudioManager ·
@@ -479,7 +481,8 @@ func _player_rig() -> CharacterRig:
 	var rig: CharacterRig = _args.get("player_rig", null) as CharacterRig
 	if rig != null or _rig_factory == null:
 		return rig
-	return _rig_factory.create(StringName(_args.get("player_rig_key", PLAYER_RIG_KEY)), {})
+	var progression: ProgressionService = _services.progression if _services != null else null
+	return _rig_factory.create(StringName(_args.get("player_rig_key", PLAYER_RIG_KEY)), LoadoutResolver.visuals(progression))
 
 
 func _npc_rig(npc_id: StringName, marker: Node3D) -> CharacterRig:
@@ -749,10 +752,12 @@ func _say_go_closer() -> void:
 		_services.events.toast_requested.emit(GO_CLOSER_KEY, {})
 
 
-func _on_progress_changed(_change: ProgressChange) -> void:
+func _on_progress_changed(change: ProgressChange) -> void:
 	_refresh_indicators()
 	if _bells != null:
 		_bells.refresh()
+	if change != null and change.kind == &"cosmetic" and _player != null and _player.get_rig() != null and _services != null:
+		LoadoutResolver.apply(_player.get_rig(), _services.progression)   # (P6-I0 CR-CS-1) 갈아입음 = 허브 보코에 바로
 
 
 func _warn(message: String, data: Dictionary) -> void:
