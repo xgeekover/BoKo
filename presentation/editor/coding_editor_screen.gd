@@ -65,6 +65,7 @@ const CLOUD_TYPE: String = "timed_platform"
 ## 「모두 지우기」 확인 대화 상자 문장(WF-14 confirm — core.dialog.<id>.*)
 ## (P4-R) 화면이 띄워 달라고 한 모달(mission_panel · reward) — UIManager 표에 있으면 실제로 연다
 signal overlay_requested(screen_id: StringName, args: Dictionary)
+signal replay_finished(report: RunReport)   # (P6-ED N-ED-09) 다시 보여 주기가 끝남(목표 충족 · 실패 · 멈춤 — report.started_by = replay)
 
 const COACH_SCENE: String = "res://presentation/ui/overlays/coach_overlay.tscn"
 const NEW_BLOCK_SCENE: String = "res://presentation/editor/new_block_card.tscn"
@@ -127,6 +128,7 @@ var _reward_generation: int = -1          # 보상을 이미 요청한 실행 �
 ## 1.2 s 동안 트리에 남아 누수 시험 LK-T02의 object_count를 흔들었다). 세대 = 그 성공 실행의 세대
 var _reward_delay: Timer = null
 var _reward_delay_gen: int = -1
+var _replaying: bool = false          # (P6-ED N-ED-09) 다시 보여 주기 중
 # (P5-E2) 함께 풀기(그 세션 — 스테이지를 열 때 처음으로)
 var _together_offered: bool = false       # 이 세션에 권했다(한 번만)
 var _together_on: bool = false            # 아이가 「같이 풀기」를 골랐다
@@ -425,7 +427,8 @@ func _load_stage() -> void:
 			if g is Dictionary:
 				goals.append({"type": String((g as Dictionary).get("type", "")), "current": 0,
 						"required": _goal_required(g as Dictionary, d),
-						"label_key": String((g as Dictionary).get("label_key", "")) if (g as Dictionary).get("label_key", null) is String else ""})
+						"label_key": String((g as Dictionary).get("label_key", "")) if (g as Dictionary).get("label_key", null) is String else "",
+						"amount": int((g as Dictionary).get("amount", 0))})    # (P6-ED) Core 요약 resource_at_least 양(TopBar.summary_args_of)
 	top_bar.set_stage(st.title_key, st.briefing_key, goals)
 	_hints.clear()
 	var hs: Variant = d.get("hints", [])
@@ -1081,6 +1084,9 @@ func _on_run_concluded(report: RunReport) -> void:
 func _on_run_finished(report: RunReport) -> void:
 	if report == null:
 		return
+	if report.started_by == ExecutionController.REPLAY:
+		_replaying = false
+		replay_finished.emit(report)                                    # (P6-ED) 보상 화면(CS)이 이어서 할 일
 	control_bar.set_warning_count(report.warnings.size() if not report.exploration else 0)
 	if not report.exploration:
 		tutorial.notify(&"run_finished")
@@ -1116,7 +1122,37 @@ func request_reward(generation: int = -1) -> void:
 
 func _on_exploration_goals(generation: int) -> void:
 	if _controller != null and generation == _controller.get_generation():
-		board_frame.get_overlay().show_banner("core.ui.banner.explore")
+		var rep: RunReport = _controller.get_last_report()           # (P6-ED) 다시 보여 주기 끝 = 다른 배너(길을 찾은 것이 아니다)
+		var replay: bool = rep != null and rep.started_by == ExecutionController.REPLAY
+		board_frame.get_overlay().show_banner(REPLAY_BANNER if replay else "core.ui.banner.explore")
+
+
+# ------------------------------------------------------------------ (P6-ED N-ED-09 — OD-15 c) 다시 보여 주기
+
+const REPLAY_BANNER: String = "core.ui.success.header"     # UI_UX_SPEC §6.12 "🎬" 줄 — 보상 화면 없이 "해냈어!" 배너만
+
+## 다시 보여 주기(OD-15 c — 보상 화면 🎬 단추가 부른다: P6-CS 몫): 지금 프로그램을 **처음 보드에서** 보통 빠르기로 다시 움직인다. 즉시 실행과 같은
+## 평가 없는 길(ExecutionController.replay — exploration): 평가·보상·통계·시도 기록 없음 · 끝(목표 충족) = "해냈어!" 배너만(§6.12 — 보상 화면 없음).
+## 실행·연출 중이거나 성공 배너 → 보상 사이(보상 지연)면 거절(false). 검증 오류면 보통 검증 표시 + false
+func start_replay() -> bool:
+	if _controller == null or _session == null or _session.get_program() == null:
+		return false
+	if _reward_delay != null and not _reward_delay.is_stopped():
+		return false
+	if _controller.is_editing_locked() or _controller.get_state() == ExecutionController.State.CLOSED:
+		return false
+	_reset_run_display()
+	var issues: Array[ValidationIssue] = _controller.replay(_session.get_program())
+	if ProgramValidator.has_errors(issues):
+		_show_validation(issues)
+		return false
+	_replaying = _controller.get_state() == ExecutionController.State.RUNNING
+	return _replaying
+
+
+## 다시 보여 주기 중인가(끝 · 멈춤 · 처음으로에서 false)
+func is_replaying() -> bool:
+	return _replaying
 
 
 ## 실패·경고 설명(디버거 explain) — 이름 인수(item·npc·name)를 아이가 읽는 이름으로(Q-L1 — NameArgs, 화면이 그리기 전 한 곳)
@@ -1429,8 +1465,10 @@ func _open_new_block_card(block_ids: PackedStringArray) -> void:
 	_update_shortcuts()
 
 
-func _on_new_block_closed(_ids: PackedStringArray) -> void:
+func _on_new_block_closed(ids: PackedStringArray) -> void:
+	var from: Dictionary = new_block_card.preview_rects() if is_instance_valid(new_block_card) else {}
 	new_block_card = null
+	editor.welcome_blocks(ids, from, _reduce_motion)     # (P6-ED N-ED-07) "NEW" 리본 · 팔레트로 날아가기(움직임 줄이기 = 리본만)
 	_update_shortcuts()
 	start_tutorial()
 	_keep_focus(editor.palette_view)                     # (RB-01) 카드 「알았어!」에 있던 초점이 사라졌으면(튜토리얼이 초점을 주지 않았으면) 팔레트로

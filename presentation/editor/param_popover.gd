@@ -11,6 +11,11 @@ extends Control
 ## (Core 0.2.2 — D-103 ③ · RB-02) 닫힌 까닭(last_close_reason)을 남긴다 — BlockEditor가 칩 삽입 대상의 수명을 정한다(지나가는 사각형 = 대상 그대로 ·
 ##   Esc·Enter·바깥 누름 = 칩을 열기 전 자리로). Shift+Tab(chip_step −1) = 팔레트로(대상 그대로 — 키보드 길) · Delete·Backspace = 그 칩이 붙은 알약
 ##   빼기(remove_requested).
+## (P6-ED — PHASE5_NOTES_I2 6절 R-1 · R-3, Phase 6 미룸) **R-1** 패널이 지나가는 사각형(팔레트)과 겹치면 그 반대쪽으로 비켜 뜬다 — 프로그램 영역 안이 좁으면
+##   편집기 왼쪽 밖(보드 위, room_left까지)으로 나간다(Compact 넓은 범위 패널 504 > 프로그램 영역 424). 그래서 말풍선이 열린 채 팔레트 끝 타일도 보이고 누를 수
+##   있다(편집기가 room_left ≥ 0을 넘길 때 — 기본 −1은 예전 자리, 대본 도구 시험 test_auto_p4_01이 그 꼴을 쓴다). 또 말풍선이 열린 동안 지나가는 사각형 위 **휠** = 팔레트 누름과 같다(말풍선만 닫고 그 휠은 팔레트를 넘긴다 — 칩 대상 그대로). **R-3** 첫 열림
+##   패널 높이: 안내 줄(자동 줄바꿈 라벨)의 최소 높이는 라벨의 지금 폭으로 계산되는데, 한 번도 배치되지 않은 라벨은 폭이 0이라 글자마다 한 줄 → 패널이
+##   화면보다 컸다(W4 s08·s09 첫 칩 504×1217). 재기 전에 라벨 폭을 패널 안쪽 폭으로 맞춘다.
 
 signal value_changed(value: int)
 signal closed()
@@ -29,6 +34,7 @@ const HOLD_REPEAT: float = 0.15
 const WIDE_RANGE: int = 20
 const PANEL_H: float = 144.0
 const HINT_W: float = 256.0          # 안내 한 줄 폭(−·값·＋ 줄과 같은 폭 — 넓은 범위면 그 줄 폭)
+const PASS_GAP: float = 8.0          # (P6-ED — R-1) 지나가는 사각형과 패널 사이
 
 var node_id: String = ""
 var param: StringName = &""
@@ -41,6 +47,7 @@ var _catcher: Control = null
 var _hint: Label = null
 var _pass_rect: Rect2 = Rect2()       # (0.2.1 — CD-2) 이 노드 좌표 — 여기 누름은 말풍선만 닫고 아래(팔레트 타일)로 간다
 var _panel: PanelContainer = null
+var _row: HBoxContainer = null
 var _value_label: Label = null
 var _minus: BlockView.Part = null
 var _plus: BlockView.Part = null
@@ -71,6 +78,7 @@ func _init() -> void:
 	col.add_theme_constant_override(&"separation", UiTokens.GAP_S)
 	_panel.add_child(col)
 	var row := HBoxContainer.new()
+	_row = row
 	row.add_theme_constant_override(&"separation", 12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(row)
@@ -116,9 +124,10 @@ func _step_button(t: String, delta: int, side_px: float, icon: String = "") -> B
 
 
 ## anchor = 칩 사각형(이 노드 부모 좌표). area = 띄울 수 있는 사각형(같은 좌표). (0.2.1 — CD-2) p_hint_key = 안내 한 줄 키(""= 없음) ·
-## p_pass = 바깥 누름이 지나가는 사각형(같은 좌표 — 팔레트, 빈 사각형 = 없음)
+## p_pass = 바깥 누름이 지나가는 사각형(같은 좌표 — 팔레트, 빈 사각형 = 없음) · (P6-ED — R-1) room_left ≥ 0 = 패널이 지나가는 사각형을 비켜 뜬다
+## (area 왼쪽 밖으로 room_left까지 나갈 수 있음 — 편집기는 늘 준다). room_left < 0(기본) = 비켜 뜨지 않음(예전 자리 — 사각형 위에 떠도 그 자리는 패널 몫)
 func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_value: int, p_min: int, p_max: int,
-		p_hint_key: String = "", p_pass: Rect2 = Rect2()) -> void:
+		p_hint_key: String = "", p_pass: Rect2 = Rect2(), room_left: float = -1.0) -> void:
 	node_id = p_node_id
 	param = p_param
 	min_value = p_min
@@ -137,6 +146,9 @@ func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_
 	_hint.custom_minimum_size = Vector2(HINT_W, 0.0)
 	if _hint.visible:
 		_hint.custom_minimum_size.y = _hint_height()
+		# (P6-ED — R-3) 자동 줄바꿈 라벨의 최소 높이 = 지금 폭 기준 — 재기 전에 패널 안쪽 폭(줄 · 안내 중 넓은 쪽)으로 맞춘다(첫 열림은 폭 0)
+		_hint.size = Vector2(maxf(HINT_W, _row.get_combined_minimum_size().x), _hint.size.y)
+		_hint.update_minimum_size()                   # 라벨·패널의 최소 크기 기억을 지운다(크기만 바뀌면 다시 재지 않는다)
 	var ps: Vector2 = _panel.get_combined_minimum_size()
 	ps.y = maxf(ps.y, PANEL_H)
 	var local_anchor := Rect2(anchor.position - area.position, anchor.size)
@@ -145,12 +157,27 @@ func open(anchor: Rect2, area: Rect2, p_node_id: String, p_param: StringName, p_
 	if y < 0.0:
 		y = local_anchor.end.y + 8.0
 	y = clampf(y, 0.0, maxf(0.0, area.size.y - ps.y))
+	x = _clear_of_pass(x, ps, local_anchor, room_left)
 	_panel.position = Vector2(x, y)
 	_panel.size = ps
 	visible = true
 	last_close_reason = &""
 	_refresh()
 	grab_focus()
+
+
+## (P6-ED — R-1) 패널 x를 지나가는 사각형(팔레트)과 겹치지 않게 — 사각형이 칩 오른쪽이면 그 왼쪽 끝 − 간격까지 왼쪽으로(area 왼쪽 밖 room_left까지),
+## 왼쪽이면 오른쪽 끝 + 간격부터. 자리가 모자라면 할 수 있는 만큼(겹침이 줄어든다)
+func _clear_of_pass(x: float, ps: Vector2, local_anchor: Rect2, room_left: float) -> float:
+	if not _pass_rect.has_area() or room_left < 0.0:
+		return x
+	var lo: float = _pass_rect.position.x
+	var hi: float = _pass_rect.end.x
+	if x + ps.x <= lo or x >= hi:
+		return x
+	if local_anchor.get_center().x <= lo:
+		return maxf(-room_left, minf(x, lo - PASS_GAP - ps.x))
+	return maxf(x, hi + PASS_GAP)
 
 
 func close() -> void:
@@ -284,11 +311,13 @@ func _on_catcher_input(event: InputEvent) -> void:
 		close_with(CLOSE_OUTSIDE)
 
 
-## (0.2.1 — CD-2) 지나가는 사각형(팔레트) 안 누름 = 말풍선만 닫는다 — 받지 않으니(GUI보다 먼저 — 받개도 함께 숨음) 그 누름은 아래 타일로 간다
+## (0.2.1 — CD-2) 지나가는 사각형(팔레트) 안 누름 = 말풍선만 닫는다 — 받지 않으니(GUI보다 먼저 — 받개도 함께 숨음) 그 누름은 아래 타일로 간다.
+## (P6-ED — R-1) 휠도 같다: 말풍선만 닫고(칩 대상 그대로) 그 휠은 팔레트를 넘긴다(전에는 받개가 받아 닫기 — 칩 대상도 끝, 팔레트는 그대로)
 func _input(event: InputEvent) -> void:
 	if not visible or not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed:
 		return
-	if (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT or not _pass_rect.has_area():
+	if not _pass_rect.has_area() or not [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN].has(
+			(event as InputEventMouseButton).button_index):
 		return
 	var at: Vector2 = (make_input_local(event) as InputEventMouseButton).position
 	if _pass_rect.has_point(at) and not panel_rect().has_point(at):    # 말풍선 자신(팔레트 위에 떠도)은 그대로 받는다

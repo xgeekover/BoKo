@@ -1,0 +1,119 @@
+# Phase 6 메모 — P6-ED 단계 1a (편집기 · 퍼즐 UI) (작업자 메모, 정본 아님)
+
+> 지시: Queen → P6-ED(2026-12-13). 읽은 것: `PHASE6_STEP1_BRIEF.md` 1·2·3.6절 · `PHASE4_STEP2_BRIEF.md` 2·3절(P4 → P6) ·
+> `PHASE6_SURVEY_STRUCTURE.md` A.2 #25·#26 · `PHASE5_REPORT.md` 미룸 표(R-1 · R-3 · 긴 프로그램 · 변수 칩 키보드 · 목표 요약 양) ·
+> `PHASE5_NOTES_I2.md` 6절 · `PHASE5_NOTES_F2.md` 7절 · `PHASE5_REVIEW.md` RB-06 · `PHASE6_PLAN.md` 부록 A(Q-PB-7) · `PHASE6_NOTES_S.md` 3절 ·
+> UI_UX_SPEC v0.4.17 §4.3·§4.4·§5.5·§5.6·§5.9~§5.11·§6.12 · DATA_MODEL §7.5 · ExecutionController 즉시 실행 길(CE §11 · IX-R6).
+> 기준 커밋 `2103862`(`git merge-base --is-ancestor 2103862 HEAD` 참). 계획 ID 배정 없음(브리프 3.6절).
+
+## 1. 진행
+
+| 차례 | 일 | 상태 | 비고 |
+|---|---|---|---|
+| 0 | 시작 확인 | 끝 | 기준 커밋 참 · 트리 깨끗 |
+| 1 | 긴 프로그램 배치(머리줄 접기 · 가로 넘김 단추) | 끝 | N-ED-01·02 · 시험 ①(3개) |
+| 2 | 칩 말풍선 R-1 · R-3 | 끝 | N-ED-03·04 · 시험 ②③ — 고침을 끄면 두 시험 모두 실패함을 확인(아래 3절) |
+| 3 | 변수 칩 이름 바꾸기 키보드 | 끝 | N-ED-05 · 시험 ④ |
+| 4 | 목표 요약 `resource_at_least` 양 | 끝 | N-ED-06 · 시험 ⑤ |
+| 5 | 새 블록 카드 연출(AR 그림 자리) | 끝 | N-ED-07 · 시험 ⑥(2개) · 그림 자체 = AR(CR-ED-4) |
+| 6 | 🔊 끼우기 자리(미션 · 힌트 · 실패) | 끝(자리만) | N-ED-08 · 시험 ⑦ · 단추 = AX(CR-ED-3) |
+| 7 | 다시 보여 주기 API(OD-15 c) | 끝(API) | N-ED-09 · 시험 ⑧ · 🎬 단추 = CS(CR-ED-6) |
+| 8 | 끝 CI | 끝 | run `20261213T022432Z-51271ef-9iix` — 아래 3절 |
+
+## 2. 결정(N-ED — 정본 문구는 변경 요청 6절)
+
+- **N-ED-01 머리줄 접기**: 머리줄 오른쪽 끝(↷ 다음)에 64×64 접기 단추(그린 꺾쇠 ⌃/⌄ — 새 아이콘 자산 없음, 편집기 아이콘 폴더는 소유 밖). **변수 띠가 있는
+  스테이지에서만** 보인다(띠 = 변수가 있거나 만들 수 있음). 누르면 변수 띠를 숨기고 넘김 칸이 그만큼 길어진다(띠 높이 + 간격 12). 실행 중(잠금)에는 접혀도 띠가
+  보인다(REQ-BLOCK-020 지금 값). 기본 = 펼침 · 세션 동안만(저장 안 함). 툴팁 `core.editor.header.fold`/`unfold`. Compact에서 머리줄이 넘치면 기존 `fit_header`가
+  블록 수 칩을 줄인다(접기 단추가 ↷를 밀어내지 않음 — 시험 ①이 사각형으로 확인).
+- **N-ED-02 가로 넘김 단추 ◀ ▶**: 넘김 칸 아래 오른쪽 정렬 띠(64×64 둘 · 간격 12). **내용이 보이는 폭보다 넓을 때만** 보인다(세로 막대 폭을 뺀 폭). 한 번 = 보이는
+  폭의 절반(≥ 76 px). 끝에 닿으면 그 쪽 단추 흐림. Tab 사슬 = 머리줄 도구 뒤(… ⋯ → ◀ → ▶). 보기만 바꾸므로 실행 중에도 된다. 막대(24 px)는 그대로 둔다.
+- **N-ED-03 R-1 칩 말풍선 자리**: 패널이 지나가는 사각형(팔레트)과 겹치면 반대쪽으로 비켜 뜬다 — 팔레트가 칩 오른쪽이면 패널 오른쪽 끝 = 팔레트 왼쪽 − 8.
+  프로그램 영역이 좁으면(Compact 넓은 범위 패널 504 > 영역 424) **편집기 왼쪽 밖(보드 위)으로** 나간다(화면 왼쪽 12까지 — `ParamPopover.open(…, room_left)`).
+  또 말풍선이 열린 동안 팔레트 위 **휠** = 팔레트 누름과 같은 지나감(`CLOSE_PASS` — 칩 대상 그대로, 휠은 팔레트를 넘긴다). 전에는 받개가 휠을 받아 닫기(칩 대상 끝).
+- **N-ED-04 R-3 첫 말풍선 높이**: 원인 = 안내 줄(자동 줄바꿈 Label)의 최소 높이를 **지금 폭**으로 재는데, 한 번도 배치되지 않은 라벨은 폭 0 → 글자마다 한 줄 →
+  패널이 화면보다 큼(재현: W4 s08 Compact 첫 칩 504×737 · 다시 열면 504×227 — I2 보고 1217은 다른 창 크기). 고침 = 재기 전에 라벨 폭을 패널 안쪽 폭(줄 · 안내 중
+  넓은 쪽)으로 맞추고 최소 크기 기억을 지운다(`update_minimum_size`). 시험 ③이 첫 열림 = 다시 연 높이(±1)를 본다.
+- **N-ED-05 변수 칩 키보드**: 변수 띠의 누를 수 있는 변수 칩(`var_chip`)을 Tab 정지점으로(머리줄 도구 사슬 — 접기 다음 · 「변수 만들기」 앞). Enter·Space =
+  이름 고르기(마우스 놓기와 같은 길). 고르거나 Esc로 닫으면 초점 = 그 변수 칩(띠를 다시 만들었으면 새 칩). 미리 둔 변수(스테이지 preset)는 마우스와 같이 고르기는
+  열리고 바꾸면 `locked` 안내(기존 동작 그대로 — 바꾸지 않음). 띠가 접혀 숨으면 화면 사슬이 거른다(보이는 것만).
+- **N-ED-06 목표 요약 양**: Core 기본 요약 `core.goal.resource_at_least.summary`에 `{amount}`를 넣었다(ko "연료 {amount} 이상 남기기" · en "Keep at least {amount} fuel").
+  `TopBar.summary_args_of(goal)` = 모듈 `label_key`가 없을 때만 `{amount}`(모듈 문장은 인수 없음 — 예전 그대로). 상단 칩 툴팁 = 번역 + 양(언어가 바뀌면 다시 그림 —
+  기존 `_notification`) · 미션 패널 칩 = `LocText`(키 + 인수). 다른 목표 종류는 예전 그대로 키 라벨(`test_goal_label_key.gd` 그대로 통과). 화면이 목표 사전에
+  `amount`를 실어 보낸다(`coding_editor_screen.gd` 한 줄).
+
+- **N-ED-07 새 블록 카드 연출 자리**: 카드의 블록마다 그림 자리 `Demo`(블록 그림 아래). 그림은 P6-AR 몫 — 제공자 규약
+  `res://presentation/characters/new_block_demo.gd`의 `static func make_demo(block_id: StringName, reduce_motion: bool) -> Control`(없으면 null). 파일이
+  없거나 null이면 자리는 숨는다(카드 = 예전 그대로 — 기존 카드 시험 그대로). 움직임 줄이기 값을 제공자에게 넘긴다. 「알았어!」 뒤: 팔레트의 그 블록 타일
+  오른쪽 위에 "NEW" 리본(`core.editor.new_block.ribbon` — 파란 띠 · 흰 글 · 누름 없음 · 깜빡임 없음)이 **처음 넣을 때까지**(세션 동안만 — 저장 안 함),
+  움직임이 있으면 카드 블록 자리에서 타일로 0.4 s 날아가는 그림(블록 색 발판 + 아이콘). 움직임 줄이기 = 날지 않음(리본만). 리본 그림도 AR이 바꿀 수 있다
+  (`PaletteView._ribbon` 한 곳).
+- **N-ED-08 🔊 끼우기 자리**: `SpeakSlot`(새 파일 `presentation/editor/speak_slot.gd`) — 미션 패널 머리줄(닫기 앞) · 힌트 카드 머리줄(닫기 앞) · 실패 패널 오른쪽 위.
+  **비어 있고 숨어 있다**(크기 0 — 화면 그대로). `spoken_text()` = 그 패널에 지금 그려진 번역 문장(미션 = 제목 + 한 줄 · 힌트 = 힌트 문장 · 실패 = 응원 +
+  실패 문장 + 도움말, 보이는 것만 — SP-2). `mount(button)` = 단추를 끼우고 단추가 보일 때만 자리가 보인다(SP-1 — 단추가 포트 없음·음성 0개면 숨는다).
+  AX의 `speak_button.gd`는 만들지 않았다(소유 밖 — 변경 요청 CR-ED-3).
+- **N-ED-09 다시 보여 주기(OD-15 c)**: ExecutionController의 새 `replay(program)` + CodingEditorScreen의 `start_replay() -> bool` · `is_replaying()` · 신호
+  `replay_finished(report)`. 즉시 실행의 평가 없는 길(exploration)을 그대로 쓴다 — `run_started` 없음(실행 수·시도 안 셈) · 목표 충족 끝 = EXPLORED +
+  `exploration_goals_reached`(run_concluded 없음 — 평가·보상 없음) · 실패 끝 = 보통 실패 연출(exploration 보고서 — StageEvaluator null). 즉시 실행과 다른 점:
+  언제나 처음 보드로 되돌린 뒤(reset — 세대 +1) · 검증 = 보통 실행(max_blocks 포함) · started_by = `replay` · 끝 배너 = "해냈어!"(`core.ui.success.header` —
+  §6.12 "🎬" 줄 "보상 화면 없이 '해냈어!' 배너만"). 실행·연출 중 · 성공 배너 → 보상 사이(보상 지연)면 거절. 🎬 단추·보상 화면 닫기는 P6-CS 몫(1b).
+  **정본과 다름**: §6.12·U-UX-16은 `RunOptions.replay = true`를 제안했으나 즉시 실행(`instant_run`)과 같은 꼴로 **메서드**를 더했다(지금 컨트롤러는
+  RunOptions를 받지 않고 즉시 실행도 메서드 — CR-ED-5). 다시 보기 동안 목표 칩 진행은 갱신하지 않는다(즉시 실행과 같음 — C6-1).
+
+## 3. 돌린 것(결과)
+
+- 바탕 확인: `test_p5_f2_chip_keyboard.gd` 10/10(작업 전).
+- 새 시험 `tests/integration/ui/test_p6_ed_editor.gd` 7개 — 7/7 통과(headless). **고침을 끈 판(R-1 `_clear_of_pass` 줄 · R-3 `update_minimum_size` 줄을 잠시 지움)
+  에서는 ②③이 실패**(첫 말풍선 504×737 · 패널이 팔레트와 겹침)함을 확인하고 되돌림 — 시험이 결함을 잡는다.
+- `check_scripts.gd`: files=655 errors=0(1~4) → files=658 errors=0(5~7 · 새 파일 import 뒤).
+- 관련 묶음 회귀 ①(1~4 뒤 · `tests/integration/ui` 전부 + editor_blocks · localization · shell wiring · save flow · `tests/unit/tools`): 432개 중 **실패 1** —
+  `tests/unit/tools/test_auto_p4_01.gd::test_popover_pass_rect_is_not_a_cover_but_its_panel_is`(대본 도구 시험이 예전 자리 — 패널이 팔레트 위에 뜨는 꼴 — 을
+  만들어 `passes_through`를 본다). 내 시험이 아니므로 고치지 않고 **비켜 뜨기를 room_left ≥ 0일 때만**으로 바꿈(편집기는 늘 넘김 · 기본 −1 = 예전 자리) →
+  그 suite 13/13. 레이아웃 행렬 `test_puzzle_board_not_covered`(모든 스테이지 × 창 · 배율 · 언어(xx 포함) · 글자 크기 · 상태) 통과(7분 31초) — 머리줄 접기
+  단추가 xx · large · Compact에서 넘치지 않음.
+- 새 시험 `test_p6_ed_presentation.gd` 4/4 · `test_p6_ed_editor.gd` 7/7(5~7 뒤 다시).
+- 관련 묶음 회귀 ②(5~7 뒤 · `tests/integration/{ui,coding,save,stage,scene,localization,app}` · `tests/unit/{coding,presentation,application/stage,stage,domain/coding}` ·
+  `tests/scenario` · test_auto_p4_01): 926개 중 **실패 1** — `test_theme_tokens_fonts.gd::test_theme_min_font_sizes`("NEW" 리본 글 16 < 최소 22). 리본 글을
+  `CaptionLabel`(22 — 글자 크게면 함께 커짐)로 고침 → 그 suite + 코치 · 카드 · 덮개 맞춤 · 새 시험 다시 33/33.
+- R1 `run_all.py` 0(처음엔 메모가 새 replay 메서드를 "클래스.메서드()" 꼴로 적어 API-USE MAJOR — ARCHITECTURE에 없는 멤버라 글을 바꿈) · R2 0(`req_coverage.json` 되돌림) ·
+  계획 ID `extract_planned_tests.py` = `total=664 r4=pass`.
+- **끝 CI**(한 번 · 커밋 `51271ef` · 깨끗한 트리 — G1 pass): `tools/ci/run_ci.sh --phase 6` → run **`20261213T022432Z-51271ef-9iix`**, 마지막 줄
+  `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1**(`PR:not_run` — 예상) · **R3**(`not_executed=9 failed=0` — 창 모드 ID ES-T05 · IT-LO-06 · IT-LO-08 ·
+  IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09, headless 예상 — 단계 0 기준과 같음) · **R1**(`required=663 missing=9` — `--phase 6`이라 P6 계획 ID 9개 ES-T15 ·
+  IT-LO-09 · IT-SL-07 · IT-SL-08 · IT-SL-13 · IT-SL-14 · RW-T19 · RW-T20 · SCN-06이 아직 없음 — 다른 작업자 몫 · ED 배정 0. 단계 0 기준은 `--phase 5`라 required 654).
+  그 밖 모두 pass: V3 `files=658 errors=0` · V5 0 · V6 xml 1676 = static 1676 · V11 summary 1676 = xml 1676 · orphans 0 · V12 0 · L1 · T1 · PI · CU1 · M1~M7 · S1 · R2 ·
+  R4 `planned_total=664` · R5 · G1. **testcase 1,676 = 기존 1,665 + 새 11 · failed 0**(기존 시험 깨짐 없음).
+
+## 4. 흉내(mock) · 대역
+
+- 시험 대역은 셸 기본(TestServices — InMemory 저장 · FakeClock)뿐. 새로 쓴 대역: 새 블록 그림 제공자 = 시험 Callable(`NewBlockCard.demo_provider` — ColorRect,
+  AR 그림 대신) · 🔊 단추 = 보통 `Button`(AX 위젯 대신 — `SpeakSlot.mount` 보이기 규칙만 봄). 나머지(셸 · 모듈 · 편집기 · 컨트롤러 · 저장)는 실물.
+- 스텁 없음(만든 것은 모두 동작함). 단 `SpeakSlot`은 **빈 자리**(단추 없음 — AX 병합 뒤 끼움)이고, `Demo` 자리는 AR 그림 전까지 **숨은 빈 자리**다.
+
+## 5. 정본과 다른 것
+
+- 다시 보여 주기 = `RunOptions.replay` 대신 ExecutionController의 `replay(program)` 메서드(N-ED-09 · CR-ED-5 — ARCHITECTURE에 아직 없어 R1 API-USE 꼴로 쓰지 않음).
+- 머리줄 접기 단추·◀ ▶ 그림 = 그린 꺾쇠(아이콘 파일 아님 — 편집기 아이콘 폴더 소유 밖). 나중에 아이콘으로 바꿔도 동작은 같다.
+
+## 6. 변경 요청(다른 소유)
+
+- **CR-ED-1 (UI_UX_SPEC §5.6 · §5.11 · §4.4 — 문서 담당/Queen)**: §5.6 "긴 프로그램 넘김" 끝 문장 "머리줄 접기·가로 넘김 단추 같은 배치 변경은 Phase 6 후보"를
+  N-ED-01·02 문구로(접기 = 변수 띠가 있는 스테이지만 · 실행 중 띠 보임 · ◀ ▶ = 넘칠 때만 · 한 번 = 보이는 폭 절반 ≥ 76 · 끝 흐림). §5.11 머리줄 도구 Tab 사슬에
+  "접기 · 변수 칩(Enter = 이름 고르기, 닫으면 그 칩으로) · ◀ ▶" 추가.
+- **CR-ED-2 (UI_UX_SPEC §5.5 — 문서 담당)**: 칩 말풍선 자리 규칙에 N-ED-03(지나가는 사각형과 겹치지 않게 — 편집기 왼쪽 밖 허용 · 팔레트 위 휠 = 지나감) ·
+  N-ED-04(첫 열림 높이 = 다시 연 높이) 한 줄. `PHASE5_NOTES_I2` 6절 R-1·R-3을 닫음으로.
+- **CR-ED-3 (P6-AX · I0 — 🔊 단추 끼우기)**: AX 병합 뒤 세 패널의 `SpeakSlot`에 `slot.mount(<SpeakButton>)` — 단추가 읽을 문장은 `slot.spoken_text()`.
+  자리 찾기: `MissionPanel` 머리줄 `find_child("SpeakSlot")` · `HintCard.speak_slot` · `FailurePanel.speak_slot`. 단추 API를 모르므로 끼우는 한 줄은 AX/I0가
+  쓴다(ED가 따라잡으면 ED가). 단추 크기 64 · 자리는 닫기 단추 앞(미션·힌트) · 실패 패널 오른쪽 위.
+- **CR-ED-4 (P6-AR — 새 블록 그림 · "NEW")**: 제공자 파일 `presentation/characters/new_block_demo.gd`(AR 소유 폴더)에
+  `static func make_demo(block_id: StringName, reduce_motion: bool) -> Control`(블록마다 반복 그림 — 움직임 줄이기면 멈춘 한 장 · 그림 없으면 null ·
+  권장 크기 ≤ 240×160 — 카드 몸통은 넘치면 세로로 넘김). "NEW" 리본 그림을 바꾸려면 `PaletteView._ribbon`(ED 소유 — 요청하면 ED가 바꿈).
+- **CR-ED-5 (ARCHITECTURE §5.11 · UI_UX_SPEC §6.12 · U-UX-16 — Queen/문서 담당)**: `replay(program) -> Array[ValidationIssue]`(허용 상태 · reset 뒤 시작 ·
+  started_by `replay` · exploration 길) 한 줄과 CodingEditorScreen의 `start_replay()`·`replay_finished` 화면 계약. U-UX-16 "RunOptions.replay 필요"를 "메서드로 해결"로.
+- **CR-ED-6 (P6-CS — 1b 🎬 단추)**: 보상 화면 🎬 = 보상 모달 닫기 → `screen.start_replay()`(false면 단추 흐림) → `replay_finished`에서 할 일(보상 화면 다시
+  열지 않음 — §6.12). 보상 화면이 떠 있는 동안 GameManager 흐름은 RESULT 그대로다(ED는 흐름을 바꾸지 않음).
+
+## 7. Queen 결정 요청
+
+- **Q-ED-1**: 다시 보여 주기 끝 배너 = 성공과 같은 "해냈어!"(§6.12 문구 그대로 — 색종이 포함)로 했다. 보호자 보기용으로 색종이를 뺄지.
+- **Q-ED-2**: "NEW" 리본 = 세션 동안만(스테이지를 나가면 사라짐). 저장(`ui_state`)에 남길지 — 남기려면 SaveData ui_state 키 하나(소유 = PR/T).

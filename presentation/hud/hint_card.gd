@@ -25,6 +25,7 @@ var _level: int = 0
 var _max: int = 0
 var _mode: String = "regular"
 var _presenter_key: String = ""
+var speak_slot: SpeakSlot = null      # (P6-ED N-ED-08) 🔊 단추 자리(AX 위젯 — 빔 · 숨음). 읽을 문장 = 지금 힌트 문장
 
 
 ## NPC 얼굴(함께 풀기 — 힌트 카드 머리 · 실패 패널 권유 줄 · 🤝 칩): 몸 색 원 + ink 테두리 + 눈·웃는 입(독자 모양 — 모듈 그림 없이 Core가 그린다).
@@ -97,6 +98,8 @@ func _init() -> void:
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titles.add_child(_title)
+	speak_slot = SpeakSlot.new(func() -> String: return SpeakSlot.join_drawn([_text]))
+	head.add_child(speak_slot)
 	close_button = UiBuild.button("", &"IconButton")
 	close_button.name = "Close"
 	close_button.icon = load(ICON_DIR + "close.svg") as Texture2D

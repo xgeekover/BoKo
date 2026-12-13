@@ -113,6 +113,9 @@ var _chip_prev: SlotAddress = null    # (0.2.2 — D-103 ③) 칩을 열기 전 
 var _chip_armed: bool = false         # (0.2.2 — D-103 ③) 말풍선은 닫혔지만 칩이 대상(팔레트로 옮겨 간 동안 — 누름·Shift+Tab)
 var _chip_keep: bool = false          # (0.2.2) 다음 말풍선·이름 고르기 closed는 편집기가 직접 닫은 것(칩 사이 이동·팔레트로) — 대상을 건드리지 않음
 var _start_picked: bool = false       # (0.2.2 — Q-F2-5) 키보드 ↑↓로 🚩 시작 발판을 고름(블록 선택 없음 · 커서 = main 처음)
+var _var_chip_return: String = ""     # (P6-ED) 키보드로 이름 고르기를 연 변수 칩 id — 닫히면 초점을 그 칩으로
+var _fresh: PackedStringArray = PackedStringArray()   # (P6-ED N-ED-07) "NEW" 리본 블록(처음 넣으면 빠짐 — 세션 동안만)
+var _welcome_ghosts: Array[Control] = []   # (P6-ED) 팔레트로 날아가는 새 블록 그림
 var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리를 다시 만들기·스크롤 뒤 다시 잡는다
 var _step_badge: PanelContainer = null
 var _step_badge_icon: TextureRect = null
@@ -479,12 +482,16 @@ func block_view(node_id: String) -> BlockView:
 	return _ctx.views.get(node_id, null) as BlockView if _ctx != null else null
 
 
-## (Core 0.2.2 — RB-01) 프로그램 영역 머리줄 도구(화면 Tab 사슬 — 프로그램 영역 다음): 기록하기 · ↶ · ↷ · 「변수 만들기」(있으면) · ⋯.
-## 보이는 것만 거르는 것은 화면 사슬(_usable). Enter·Space = 누름(ProgramAreaView._on_tool_input — ui_accept)
+## (Core 0.2.2 — RB-01) 프로그램 영역 머리줄 도구(화면 Tab 사슬 — 프로그램 영역 다음): 기록하기 · ↶ · ↷ · (P6-ED) 접기 · (P6-ED) 변수 칩들 ·
+## 「변수 만들기」(있으면) · ⋯ · (P6-ED) ◀ · ▶(내용이 넓을 때만 보임).
+## 보이는 것만 거르는 것은 화면 사슬(_usable). Enter·Space = 누름(ProgramAreaView._on_tool_input — ui_accept · 변수 칩 = 이름 고르기)
 func header_tools() -> Array[Control]:
 	var out: Array[Control] = []
-	for c: Control in [program_area.record_button, program_area.undo_button, program_area.redo_button,
-			program_area.variables_band.get_node_or_null(^"MakeVariable") as Control, program_area.more_button]:
+	var cs: Array[Control] = [program_area.record_button, program_area.undo_button, program_area.redo_button, program_area.fold_button]
+	cs.append_array(program_area.variable_chips())
+	cs.append_array([program_area.variables_band.get_node_or_null(^"MakeVariable") as Control, program_area.more_button,
+			program_area.scroll_left, program_area.scroll_right])
+	for c: Control in cs:
 		if c != null:
 			out.append(c)
 	return out
@@ -828,6 +835,7 @@ func _mark_list_of(id: String, dirty: Dictionary) -> void:
 
 func _on_program_changed(_change: ProgramChange) -> void:
 	_start_picked = false                             # (0.2.2 — Q-F2-5) 편집이 커서를 옮겼다 — 시작 발판 고름 끝
+	_drop_used_fresh()
 	_rebuild()
 	program_changed.emit()
 
@@ -1718,7 +1726,8 @@ func _open_for_part(p: BlockView.Part) -> void:
 		else:
 			_restore_chip_prev()                                  # 식을 받지 않는 칩 = 삽입 대상 아님(커서 = 열기 전 자리)
 		popover.open(anchor, Rect2(Vector2.ZERO, size), p.node_id, p.param, int(info["value"]), int(info["min"]),
-				int(info["max"]), CHIP_HINT_KEY if at != null and _value_block_fits(at) else "", _rect_of(palette_view))
+				int(info["max"]), CHIP_HINT_KEY if at != null and _value_block_fits(at) else "", _rect_of(palette_view),
+				_room_left())
 	elif p.role == &"name_chip":
 		_chip_open = {"node_id": p.node_id, "param": p.param, "role": p.role}
 		_restore_chip_prev()                                      # 이름 칩 = 삽입 대상 아님(커서 = 열기 전 자리)
@@ -1726,6 +1735,102 @@ func _open_for_part(p: BlockView.Part) -> void:
 
 
 # ---- (Core 0.2.2 — Queen D-103 ③) 칩 삽입 대상의 수명 ----
+
+# ------------------------------------------------------------------ (P6-ED N-ED-07) 새 블록 맞이: "NEW" 리본 · 팔레트로 날아가기
+
+const WELCOME_FLY_SEC: float = 0.4
+
+## 새 블록 카드를 닫은 뒤(화면이 부른다): 그 블록 타일에 "NEW" 리본(처음 넣을 때까지) + (움직임 있으면) 카드 블록 자리(from_rects: id → Rect2 전역)에서
+## 타일로 WELCOME_FLY_SEC 동안 날아가는 그림. 움직임 줄이기 = 날지 않음(리본만)
+func welcome_blocks(block_ids: PackedStringArray, from_rects: Dictionary, reduce_motion: bool) -> void:
+	for id: String in block_ids:
+		if not _fresh.has(id):
+			_fresh.append(id)
+	palette_view.set_fresh(_fresh)
+	if reduce_motion or not is_inside_tree():
+		return
+	var first: Control = null
+	for id: String in block_ids:
+		var tile: Control = palette_tile(StringName(id))
+		if tile == null or not from_rects.has(id):
+			continue
+		if first == null:
+			first = tile
+		_welcome_fly(StringName(id), from_rects[id] as Rect2)
+	if first != null:
+		palette_view.reveal_tile(first)
+
+
+## 지금 날아가는 그림(시험·진단)
+func fly_ghosts() -> Array[Control]:
+	var out: Array[Control] = []
+	for g: Control in _welcome_ghosts:
+		if is_instance_valid(g) and g.is_inside_tree():
+			out.append(g)
+	return out
+
+
+## "NEW" 리본 블록(시험·진단)
+func fresh_blocks() -> PackedStringArray:
+	return _fresh.duplicate()
+
+
+func _welcome_fly(block_id: StringName, from: Rect2) -> void:
+	var def: BlockDefinition = _registry.get_block(block_id) if _registry != null else null
+	var cs: Array[Color] = BlockView.colors_of(def)
+	var g := BlockView.Part.new(&"deco", &"tile")
+	g.name = "FlyGhost_" + String(block_id)
+	g.fill = cs[0]
+	g.side = cs[1]
+	g.top_level = true
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.z_index = 10
+	if def != null:
+		g.add_child(BlockView.icon_stone(def.icon, 24.0))
+	add_child(g)
+	g.global_position = from.position
+	g.size = from.size
+	_welcome_ghosts.append(g)
+	var tw: Tween = g.create_tween()
+	tw.tween_method(_welcome_step.bind(g, block_id, from), 0.0, 1.0, WELCOME_FLY_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.finished.connect(_welcome_land.bind(g))
+
+
+## 한 걸음: 타일 자리를 매번 다시 본다(넘겨 보이게 하는 중·다시 만든 타일도 따라감). 타일이 사라졌으면 그 자리에서 내린다
+func _welcome_step(t: float, g: Control, block_id: StringName, from: Rect2) -> void:
+	var tile: Control = palette_tile(block_id)
+	if not is_instance_valid(g) or tile == null or not tile.is_inside_tree():
+		return
+	var to: Rect2 = tile.get_global_rect()
+	g.global_position = from.position.lerp(to.position, t)
+	g.size = from.size.lerp(to.size, t)
+
+
+func _welcome_land(g: Control) -> void:
+	_welcome_ghosts.erase(g)
+	if is_instance_valid(g):
+		g.queue_free()
+
+
+## 처음 넣은 블록은 리본을 뗀다(프로그램에 그 블록이 하나라도 있으면)
+func _drop_used_fresh() -> void:
+	if _fresh.is_empty() or _program == null:
+		return
+	var keep: PackedStringArray = PackedStringArray()
+	for id: String in _fresh:
+		if _program.count_block(StringName(id)) == 0:
+			keep.append(id)
+	if keep.size() != _fresh.size():
+		_fresh = keep
+		palette_view.set_fresh(_fresh)
+
+
+## (P6-ED — R-1) 칩 말풍선이 편집기 왼쪽 밖(보드 위)으로 나갈 수 있는 폭 = 화면 왼쪽 끝 여백(12)까지 — 팔레트를 덮지 않으려고 비켜 뜰 때
+func _room_left() -> float:
+	if not is_inside_tree():
+		return 0.0
+	return maxf(0.0, get_global_rect().position.x - 12.0)
+
 
 ## 커서를 칩을 열기 전 자리로(고르기는 계속 — 이름 칩·식을 받지 않는 칩으로 옮겨 갔을 때)
 func _restore_chip_prev() -> void:
@@ -2003,6 +2108,8 @@ func _on_picker_closed() -> void:
 	if StringName(_chip_open.get("role", &"")) == &"name_chip":
 		_chip_open = {}
 	_end_chip(true)
+	if is_inside_tree() and not _var_chip_return.is_empty() and _focus_variable_chip():
+		return                                        # (P6-ED) 변수 칩 키보드 이름 바꾸기 — Esc·바깥으로 닫아도 그 칩으로
 	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:
 		program_area.grab_focus()                     # (0.2.2) Esc·바깥으로 닫아도 키보드 초점이 프로그램 영역에 남게(전에는 초점 없음 — 다음 Esc가 일시정지로)
 
@@ -2042,6 +2149,7 @@ func _on_variable_pressed(variable_id: String, chip: Control) -> void:
 	for k: String in BlockView.VAR_LABELS:
 		options.append({"value": k, "label_key": k})
 	var current: String = BlockView.variable_label(_program, variable_id)
+	_var_chip_return = variable_id if chip.has_focus() else ""   # (P6-ED) 키보드로 열었으면 닫힌 뒤 초점을 그 변수 칩으로
 	picker.set_meta(&"target", {"kind": &"variable", "node_id": variable_id, "param": &""})
 	picker.open(_rect_of(chip), Rect2(Vector2.ZERO, size), &"variable", "core.editor.picker.variable", options, current)
 
@@ -2057,7 +2165,21 @@ func _on_picked(value: String) -> void:
 		r = _program.apply(EditOp.set_param(String(t["node_id"]), StringName(t["param"]), value))
 	if not r.ok:
 		_refuse_code(r.error.code, _rect_of(program_area))
-	program_area.grab_focus()
+	if not _focus_variable_chip():
+		program_area.grab_focus()
+
+
+## (P6-ED) 변수 칩에서 키보드로 연 이름 고르기가 닫히면 초점 = 그 변수 칩(띠를 다시 만들었으면 새 칩). 했으면 true
+func _focus_variable_chip() -> bool:
+	var id: String = _var_chip_return
+	_var_chip_return = ""
+	if id.is_empty():
+		return false
+	var c: Control = program_area.variables_band.get_node_or_null(NodePath("Var_" + id)) as Control
+	if c == null or not c.is_visible_in_tree():
+		return false
+	c.grab_focus()
+	return true
 
 
 # =====================================================================================================================

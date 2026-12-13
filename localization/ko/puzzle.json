@@ -58,7 +58,7 @@
     "core.goal.deliver.summary": "친구에게 건네주기",
     "core.goal.activate_all.summary": "장치 모두 켜기",
     "core.goal.entity_state.summary": "알맞게 바꾸기",
-    "core.goal.resource_at_least.summary": "연료 넉넉히 남기기",
+    "core.goal.resource_at_least.summary": "연료 {amount} 이상 남기기",
     "core.ui.camera.top": "위에서 보기",
     "core.ui.camera.rotate_left": "왼쪽 돌기",
     "core.ui.camera.rotate_right": "오른쪽 돌기",
