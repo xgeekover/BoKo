@@ -18,7 +18,7 @@
 | 문장 ko·en(꾸미기 이름 19 · 업적 이름·설명 21) | 끝 | `localization/{ko,en}/cosmetics.json`·`achievements.json` |
 | 스키마 내보내기 다시 만듦 | 끝 | `world.schema.json`만 바뀜(collectibles · 조건 13종) |
 | 시험 RW-T19 · RW-T20 · MT 경우 5행 · 보조 3 파일 | 끝 | 7절 |
-| 최종 CI | 8절 | |
+| 최종 CI | 끝 — 8절 끝 | 실패 0 · 실패 판정은 예상한 3개뿐 |
 
 ## 2. 만든 것·바꾼 것
 
@@ -108,3 +108,8 @@
 | R2 `run_all.py` | 종료 0(`req_coverage.json` 다시 쓴 것은 되돌림) |
 | `pre_import_check.py` · `check_brand.sh` | PASS violations=0 · PASS hits=0 |
 | `run_tests.sh`(--add 없음 — 네 폴더 전부, 헤드리스) | 시험 1,678 · 실패 단언 8(시험 4개 — ES-T13·T14 · SCN-04 · SCN-07) 모두 같은 원인(실행 시작 업적 코인 — N-PR-10) → 고친 뒤 그 3파일 14 / 실패 0 |
+| **최종 CI** `tools/ci/run_ci.sh --phase 6`(깨끗한 트리 · 커밋 `160901f`) | run_id `20261213T024106Z-160901f-b9us` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3` · C6 시험 **1,678**(기존 1,665 + 새 13) · 실패 0 · 고아 0 |
+
+최종 CI 판정: V1~V12 · CU1 · PI · L1 · T1 · M1~M7 · S1 · R2 · R4(664) · R5 · G1 = **PASS**. FAIL 3 = 예상한 것뿐 —
+PR1 `not_run` · R1 `missing_in_source` 7(ES-T15 · IT-LO-09 · IT-SL-13 · IT-SL-14 = 다른 작업자 몫, IT-SL-07·08 · SCN-06 = 기존) ·
+R3 창 모드 `not_executed` 9. 내 ID: RW-T19 · RW-T20 = 실행·통과(XML 실패 0), MT-046·048·054·055·153 = 실행·통과(경우 덧붙인 기존 함수).
