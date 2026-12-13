@@ -507,7 +507,7 @@ func test_keyboard_tabs_lists_and_back() -> void:
 	screen.call(&"select_tab", &"learned")
 	(_find(screen, "Tab_tutorial") as Button).grab_focus()             # 마지막 탭 다음 = 보이는 쪽
 	await _key(KEY_TAB)
-	assert_str(_focus_name()).is_equal("Page_learned")
+	assert_str(_focus_name()).is_equal("LearnedScroll")
 	# 첫 탭에서 Shift+Tab = ← 뒤로 → Enter = 닫기(pop — 아래 화면이 남는다)
 	(_find(screen, "Tab_blocks") as Button).grab_focus()
 	await _key(KEY_TAB, true)

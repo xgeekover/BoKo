@@ -20,6 +20,7 @@ const LIST_WIDTH_REGULAR: float = 360.0          # WF-13 목록 카드 360×88
 const LIST_WIDTH_COMPACT: float = 300.0
 const CARD_H_REGULAR: float = 88.0
 const CARD_H_COMPACT: float = 64.0
+const LIST_GAP: int = 12                          # UX-R06 이웃한 히트 영역 사이 ≥ 12(목록 카드 · 두 줄 탭)
 const BACK_SIZE := Vector2(160.0, 64.0)
 const WATCH_SIZE := Vector2(160.0, 64.0)
 const STEP_SIZE := Vector2(200.0, 64.0)
@@ -30,19 +31,82 @@ const STAMP_PX: float = 32.0
 const ICON_PX: int = 40
 const BLOCK_ICON_PX: int = 48
 const STAMP_ICONS: Dictionary = {"used_step": "step", "fixed_after_failure": "restart", "used_hint": "hint"}
+const STAMP_KEYS: Dictionary = {"used_step": "core.ui.status.stamp_used_step", "fixed_after_failure": "core.ui.status.stamp_fixed_after_failure",
+		"used_hint": "core.ui.status.stamp_used_hint"}       # GAME_DESIGN §7.2 ④ 문장(긍정 도장 — LearningGuideModel.STAMPS 값)
 const CONTROLS_ID: StringName = &"controls"
 const CONTROLS_KEY: String = "core.ui.hub.controls"     # 탐험 조작 안내(허브 카드와 같은 문장 — WF-04)
 
 
-## 글만 있는 쪽: 초점을 받아 ↑↓·PageUp/PageDown으로 넘긴다(끝에 닿으면 넘기지 않고 보통 초점 이동). 누를 것이 아니다(ui_check — ScrollContainer)
-class KeyScroll:
+## 넘기는 영역(쪽·목록 공통). ① **높이 맞춤**: 바깥 영역(쪽 더미 Pages) 아래 끝까지의 높이 안에서, 맨 위(넘기기 0)에서 **걸쳐 잘리는 누를 것이 없도록** 아래 끝을 그 단추
+##   위쪽까지 줄인다(SHRINK_BEGIN + 최소 높이). 잘린 반쪽 단추는 히트 영역 < 64가 된다(UX-A01 보이는 사각형 규칙 — CR-F4) — 잘린 것은 통째로 넘겨
+##   보는 쪽으로 보낸다(clipped_away 규칙: 넘길 수 있는 영역이라 통과). 내용·부모 크기·보이기가 바뀌면 다시 맞춘다.
+## ② (keys = true) 글만 있는 쪽: 초점을 받아 ↑↓·PageUp/PageDown으로 넘긴다(끝에 닿으면 넘기지 않고 보통 초점 이동). 누를 것이 아니다(ui_check — ScrollContainer)
+class PageScroll:
 	extends ScrollContainer
 	const STEP: float = 64.0
+	var _queued: bool = false
 
-	func _init() -> void:
-		focus_mode = Control.FOCUS_ALL
+	func _init(keys: bool) -> void:
+		focus_mode = Control.FOCUS_ALL if keys else Control.FOCUS_NONE
 		follow_focus = true
 		horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		visibility_changed.connect(queue_fit)
+
+	## 안 내용(첫 자식)을 붙인 뒤 부른다
+	func watch() -> void:
+		var area: Control = _area()
+		if area != null and not area.resized.is_connected(queue_fit):
+			area.resized.connect(queue_fit)
+		var content: Control = _content()
+		if content != null and not content.resized.is_connected(queue_fit):
+			content.resized.connect(queue_fit)
+		queue_fit()
+
+	func queue_fit() -> void:
+		if not _queued:
+			_queued = true
+			fit.call_deferred()
+
+	## 높이 맞춤(위 ①) — 지금 배치로 바로 잰다(시험·진단)
+	func fit() -> void:
+		_queued = false
+		var area: Control = _area()
+		var content: Control = _content()
+		if area == null or content == null or not is_visible_in_tree():
+			return
+		var limit: float = maxf(area.get_global_rect().end.y - get_global_rect().position.y, 0.0)
+		if content.size.y > limit + 0.5:
+			var top0: float = content.get_global_rect().position.y
+			var buttons: Array[Control] = []
+			for n: Node in content.find_children("*", "BaseButton", true, false):
+				if (n as Control).is_visible_in_tree():
+					buttons.append(n as Control)
+			var moved: bool = true
+			while moved:
+				moved = false
+				for b: Control in buttons:
+					var r: Rect2 = b.get_global_rect()
+					var top: float = r.position.y - top0
+					if top < limit - 0.5 and top + r.size.y > limit + 0.5:
+						limit = maxf(top, 0.0)
+						moved = true
+		if absf(custom_minimum_size.y - limit) > 0.5:
+			custom_minimum_size.y = limit
+
+	## 쓸 수 있는 높이를 정하는 바깥 영역 = 가장 가까운 컨테이너 아닌 조상(쪽 더미 Pages — 크기를 VBox가 정한다). 바로 위 컨테이너(쪽 뿌리 HBox)는
+	## 이 영역의 최소 높이로 커지므로 기준으로 쓰지 않는다(맞춘 높이가 다시 기준을 키우는 되먹임)
+	func _area() -> Control:
+		var n: Node = get_parent()
+		while n != null and n is Container:
+			n = n.get_parent()
+		return n as Control
+
+	func _content() -> Control:
+		for c: Node in get_children():
+			if c is Control and not (c is ScrollBar):
+				return c as Control
+		return null
 
 	func _gui_input(event: InputEvent) -> void:
 		if not has_focus():
@@ -138,7 +202,7 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	_tab_row = HFlowContainer.new()
 	_tab_row.name = "Tabs"
 	_tab_row.add_theme_constant_override("h_separation", UiTokens.GAP_M)
-	_tab_row.add_theme_constant_override("v_separation", UiTokens.GAP_S)
+	_tab_row.add_theme_constant_override("v_separation", LIST_GAP)
 	col.add_child(_tab_row)
 	var stack := Control.new()
 	stack.name = "Pages"
@@ -228,6 +292,9 @@ func _add_tab(stack: Control, tab: StringName, page: Control) -> void:
 	page.visible = false
 	stack.add_child(page)
 	_pages[tab] = page
+	for sc: Node in page.find_children("*", "ScrollContainer", true, false):
+		if sc is PageScroll:
+			(sc as PageScroll).watch()
 
 
 func _select_tab(tab: StringName) -> void:
@@ -284,7 +351,7 @@ func _build_blocks() -> Control:
 		more.name = "Unseen"
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(more)
-	var detail_scroll := KeyScroll.new()
+	var detail_scroll := PageScroll.new(true)
 	detail_scroll.name = "BlockDetail"
 	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(detail_scroll)
@@ -382,8 +449,8 @@ static func _mute(n: Node) -> void:
 
 # ------------------------------------------------------------------------------------------------ 🎓 배운 것
 func _build_learned() -> Control:
-	var scroll := KeyScroll.new()
-	var v: VBoxContainer = _page_column(scroll, "Learned")
+	var row: HBoxContainer = UiBuild.hbox(0)
+	var v: VBoxContainer = _page_column(row, "Learned")
 	var worlds: Array[Dictionary] = LearningGuideModel.learned_worlds(_services)
 	if worlds.is_empty():
 		v.add_child(_line("LearnedNone", "core.ui.status.guide_learned_none"))
@@ -409,7 +476,7 @@ func _build_learned() -> Control:
 			kid.name = "Kid"
 			cv.add_child(kid)
 			v.add_child(card)
-	return scroll
+	return row
 
 
 func _objective_row(o: Dictionary) -> Control:
@@ -444,8 +511,8 @@ func _objective_row(o: Dictionary) -> Control:
 
 # ------------------------------------------------------------------------------------------------ 📒 탐험 일지
 func _build_journal() -> Control:
-	var scroll := KeyScroll.new()
-	var v: VBoxContainer = _page_column(scroll, "Journal")
+	var row: HBoxContainer = UiBuild.hbox(0)
+	var v: VBoxContainer = _page_column(row, "Journal")
 	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	head.name = "StoriesHead"
 	head.add_child(_icon("story", MARK_PX))
@@ -456,14 +523,14 @@ func _build_journal() -> Control:
 		v.add_child(_line("NoStory", "core.ui.status.guide_no_story"))
 	var hint: String = ""
 	for e: Dictionary in stories:
-		var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
-		row.name = node_name_for("Story_%s_" % String(e["world_id"]), String(e["kind"]))
+		var line: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+		line.name = node_name_for("Story_%s_" % String(e["world_id"]), String(e["kind"]))
 		var w: Label = UiBuild.wrap_label(String(e["name_key"]), &"BodyLabel")
 		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(w)
+		line.add_child(w)
 		var kind: Label = UiBuild.label(String(e["label_key"]), &"CaptionLabel")
 		kind.name = "Kind"
-		row.add_child(kind)
+		line.add_child(kind)
 		var b: Button = UiBuild.button("core.ui.guide.watch", &"SecondaryButton", WATCH_SIZE)
 		b.name = "Watch"
 		UiBuild.set_icon(b, "play", ICON_PX)
@@ -473,9 +540,9 @@ func _build_journal() -> Control:
 			b.tooltip_text = LearningGuideModel.story_hint_key(method)
 			hint = b.tooltip_text
 		b.pressed.connect(_on_watch.bind(method, StringName(e["world_id"])))
-		row.add_child(b)
+		line.add_child(b)
 		_story_buttons.append(b)
-		v.add_child(row)
+		v.add_child(line)
 	if not hint.is_empty():
 		v.add_child(_line("StoryHint", hint))
 	v.add_child(_section_title("RecordsTitle", "core.ui.guide.records.title", &"HeadingLabel"))
@@ -488,7 +555,7 @@ func _build_journal() -> Control:
 		v.add_child(wl)
 		for st: Dictionary in (jw["stages"] as Array[Dictionary]):
 			v.add_child(_stage_record(st))
-	return scroll
+	return row
 
 
 func _stage_record(st: Dictionary) -> Control:
@@ -510,7 +577,7 @@ func _stage_record(st: Dictionary) -> Control:
 		var one: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 		one.name = "Stamp_" + s
 		one.add_child(_icon(String(STAMP_ICONS.get(s, "star")), STAMP_PX))
-		one.add_child(UiBuild.label("core.ui.status.stamp_" + s, &"CaptionLabel"))
+		one.add_child(UiBuild.label(String(STAMP_KEYS.get(s, "")), &"CaptionLabel"))
 		flow.add_child(one)
 	if stamps.is_empty():
 		var done: Label = UiBuild.label("core.ui.status.guide_stage_done", &"CaptionLabel")
@@ -537,8 +604,8 @@ func _refresh_story_buttons() -> void:
 
 # ------------------------------------------------------------------------------------------------ 👪 어른 설명
 func _build_parents() -> Control:
-	var scroll := KeyScroll.new()
-	var v: VBoxContainer = _page_column(scroll, "Parents")
+	var row: HBoxContainer = UiBuild.hbox(0)
+	var v: VBoxContainer = _page_column(row, "Parents")
 	var intro: Label = UiBuild.wrap_label("core.parent.guide.intro", &"BodyLabel")
 	intro.name = "Intro"
 	v.add_child(intro)
@@ -563,7 +630,7 @@ func _build_parents() -> Control:
 		q.set_key("core.parent.guide.ask", {"question": "core.learn.%s.question" % c}, PackedStringArray(["question"]))
 		cv.add_child(q)
 		v.add_child(card)
-	return scroll
+	return row
 
 
 # ------------------------------------------------------------------------------------------------ 🔁 튜토리얼
@@ -668,13 +735,11 @@ func _show_replay() -> void:
 
 
 # ------------------------------------------------------------------------------------------------ 공통 조각
+## 목록 열(블록·튜토리얼) — 초점은 안의 카드가 받는다(follow_focus로 넘어간다)
 func _list_scroll(node_name: String) -> ScrollContainer:
-	var s := ScrollContainer.new()
+	var s := PageScroll.new(false)
 	s.name = node_name
-	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	s.follow_focus = true
-	s.focus_mode = Control.FOCUS_NONE          # 목록은 안의 카드가 초점을 받는다(follow_focus로 넘어간다)
-	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	var v: VBoxContainer = UiBuild.vbox(LIST_GAP)
 	v.name = "List"
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(v)
@@ -692,7 +757,12 @@ func _card_button(node_name: String, key: String) -> Button:
 	return b
 
 
-func _page_column(scroll: ScrollContainer, node_name: String) -> VBoxContainer:
+## 글 쪽 한 칸: 쪽 뿌리(HBox) → 넘기는 영역 `<이름>Scroll`(초점 + ↑↓) → 세로 열 `<이름>`
+func _page_column(row: HBoxContainer, node_name: String) -> VBoxContainer:
+	var scroll := PageScroll.new(true)
+	scroll.name = node_name + "Scroll"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(scroll)
 	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	v.name = node_name
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
