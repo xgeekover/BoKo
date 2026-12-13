@@ -13,9 +13,9 @@
 | 1. 저장 견본 2 | 완료 | 2절 |
 | 2. 바람방울 견본 모듈 | 완료 | 3절 |
 | 3. 견본 확인 시험(제품 코드로 읽기) | 완료 | 4절 — 5 testcase 통과, 일부러 깨뜨린 4경우 모두 잡음 |
-| 4. `kill_harness.sh` "플레이 중" 모드 | 대기 | 5절 |
-| 5. `run_windowed_gate.sh` 모니터 사전 검사 · W1 한도 문구 | 대기 | 6절 |
-| 6. C-3 "없음 단언" 표 | 대기 | 7절 |
+| 4. `kill_harness.sh` "플레이 중" 모드 | 완료 | 5절 — `mid` checks 40 failed 0 · `ending` 그대로 PASS 12 |
+| 5. `run_windowed_gate.sh` 모니터 사전 검사 · W1 한도 문구 | 완료 | 6절 — 분기 7개 + 이 기계 실제 READY |
+| 6. C-3 "없음 단언" 표 | 완료 | 7절 |
 | 7. 마지막 CI | 대기 | 9절 |
 
 ## 2. 저장 견본 (`tests/fixtures/saves/v1/`)
@@ -62,6 +62,44 @@
 - **판별력 확인**(일부러 깨뜨림 → 되돌림): 마커 경로 `Grove/Spots/B9` → FULL 시험 "marker path … not in hub scene" + 꼴 시험(같은 이름 B1 1개) 실패 · `p6_optional_fields.json` 끝에 줄바꿈 1바이트 → "product serialization differs" · 옛 저장 `core.cos_acc_lantern` → `core.cos_acc_kite` → 레벨 보상 대조 실패. 실행 결과 `5 test cases | 0 errors | 5 failures`(바닥 부팅 시험만 통과 — 그 시험은 이 변형과 무관), 되돌린 뒤 `5 | 0 | 0`.
 - 실행: `tools/ci/run_tests.sh --report-dir res://build/scratch/T/gd1 --timeout 600 --add res://tests/unit/support` → `5 test cases | 0 errors | 0 failures`(0.26 s).
 
+## 5. `kill_harness.sh` "플레이 중" 모드 (IT-SL-08 입력 — `ending` 모드 그대로)
+
+- 새 모드 `hub` · `draft` · `run` · `mid`(= 세 갈래 차례로). 인수 `--seed <저장 JSON>`(기본 `tests/fixtures/saves/v1/p6_optional_fields.json`). 폴더 = `<home>/<지점>/{killed,control,finish}` · 로그 `<out>/<지점>/{a,b,c,f}.log` + `snapshot.json`(A가 남긴 파일).
+- **죽이는 지점은 로그 줄로 정한다**(시간 추정 아님):
+
+| 지점 | A 실행 | 죽이는 때 | "마지막 확정 상태" 판정(`<지점>.a_committed_point`) |
+|---|---|---|---|
+| `hub` | `--start=hub` | 허브 디바운스 저장 줄(`saved` reason `debounce` — 들어온 뒤 30 s) + 0.5 s | 이번 실행이 썼다(`updated_at` > 시작 저장) · `last_location` = W1 허브(stage_id 없음) |
+| `draft` | `--start=stage:adventure_island.s11`(시작 저장의 s11 초안이 열림) | 퍼즐 화면 디바운스 저장 줄 + 0.5 s | 이번 실행이 썼다 · `last_location.stage_id` = s11 · 초안 = 시작 저장 초안 |
+| `run` | 같은 퍼즐 + `--dev-solve` | 실행 단추 줄(`boot` "dev solve") + 1.0 s(실측 s11 실행 6.4 s) | 실행 시작 뒤 저장 줄 0 · 파일 = 시작 저장 그대로 · s11 미완료 |
+
+- 지점마다 판정 13~14개: `a_reached_point` · `a_killed_mid_play`(종료·화면 바뀜·성공 줄 없음) · `a_save_intact`(온전한 boko.save JSON) · `a_committed_point` · `p6_keys_kept`(바람방울 목록 · 합계 · `play_time_sec` 줄지 않음) · B(같은 HOME, 잠금이 오래될 때까지 `--stale-wait` 뒤 `--save-probe --auto-quit=2`) `b_exit` · `b_loaded`(status loaded — 복구·새로 만듦 아님) · `b_rewrote_loaded_state` · `no_corruption`(corrupt 보관 0 · tmp 0) · `b_no_error` · `b_kept_committed`(스테이지·미션·월드·초안·last_location·바람방울 합계 = A가 남긴 파일) · 대조 C(A가 남긴 바이트를 새 HOME에서 같은 다시 실행) `c_control_relaunch` · `relaunch_same_as_clean`(B 뒤 문서 = C 뒤 문서, `updated_at`·업적 시각·`play_time_sec` 제외) · run만 대조 F(새 HOME · 같은 시작 저장 · `--dev-solve=quit`) `f_run_would_finish`(= 죽인 것이 끝까지 가면 성공을 쓰는 실제 실행이었다).
+- **실행 결과(실측)**: `kill_harness.sh mid --home build/scratch/T/kh_run/home --out build/scratch/T/kh_run/out` → `KILL_HARNESS RESULT: PASS mode=mid checks=40 failed=0`(140 s). `ending` 다시 한 번 → `PASS mode=ending checks=12 failed=0`(바뀐 것은 인수 해석 줄뿐).
+- **판별력 확인**: 복사본에서 run의 죽이는 때를 9 s로(성공 저장 뒤) → `run.a_killed_mid_play FAIL` · `run.a_committed_point FAIL`(초안이 기준 해답 · last_location s11) → `RESULT: FAIL checks=14 failed=2`. 복사본은 지움.
+- 미리 확인한 사실(probe): 시작 저장으로 `--start=stage:adventure_island.s11`이 열린다(미션 `{}`여도 — 개발 시작 경로) · 열 때 쓰기 없음(`dirty last_location`뿐, 디바운스 30 s 뒤 첫 쓰기) · 다시 실행(시작 인수 없음)은 메인 메뉴라 진행 칸을 바꾸지 않는다.
+- **한계(정직하게)**: ① `draft` 초안 내용은 시작 저장이 준 것 — 이번 실행 안에서 "편집만 하고 실행하지 않는" 개발 인수가 없다(`--dev-solve`는 넣고 바로 실행). 퍼즐 화면이 그 초안을 다시 확정 저장했는지(디바운스 저장 줄 + `last_location.stage_id` + 초안 동일)까지 본다 → 변경 요청 CR-T-1. ② 실행 중 지점은 "실행 단추 1 s 뒤"(실측 6.4 s 실행) — 아주 느린 기계에서 1 s 안에 성공하면 `a_killed_mid_play`가 FAIL로 알린다(조용히 통과하지 않음). ③ 이 하네스는 CI에 들어 있지 않다(IT-SL-08 시험 함수 = 단계 3 T가 이 스크립트를 부른다 — IT-SL-10 `ending`과 같은 꼴).
+
+## 6. `run_windowed_gate.sh` 주 모니터 사전 검사 · W1 한도 문구
+
+- 순서: 화면 잠금(종료 3) → **주 모니터(종료 5)** → 깨끗한 트리(종료 4) → (새 `--preflight`면 여기서 `RESULT: READY` 종료 0) → 실행.
+- 주 모니터 = `system_profiler -json SPDisplaysDataType`에서 `spdisplays_main = spdisplays_yes`인 것. 크기 = 논리 크기(`_spdisplays_resolution` = 시스템 설정 "UI Looks like", 없으면 화소 `_spdisplays_pixels`). 2560×1440 미만 → `WINDOWED_GATE RESULT: WAITING reason=display_too_small main=<W>x<H> need=2560x1440` 종료 5 · 못 읽음/주 모니터 0·2개 → `WAITING reason=display_unknown` 종료 5 · macOS 밖 → 건너뜀(P8).
+- 논리 크기로 재는 까닭(N-T-04): 통과가 확인된 것은 배율 1 모니터 2560×1440뿐(D-108 2회차). Retina(배율 2)에서 화소 기준으로 W2가 통과하는지는 확인 안 됨 → 보수적으로 막는다(틀려도 2시간을 버리지 않는 쪽).
+- 시험(실측, 가짜 프로필 `BOKO_DISPLAY_PROFILE_JSON` — 검사 자체 시험용 환경 변수): 주 1920×1080 → `display_too_small` 5 · Retina 1512×982 → `display_too_small` 5 · 주 2560×1440(보조 1920×1080) → `READY` 0 · 세로 1440×2560 → `display_too_small` 5 · 화소만 3840×2160 → `READY` 0 · 주 없음 → `display_unknown detail=main_displays=0` 5 · JSON 아님 → `display_unknown detail=unreadable_profile` 5. **이 기계 실제**: `WINDOWED_GATE CHECK display=2560x1440>=2560x1440(source=system_profiler)` → `READY`(종료 0) · 더러운 트리에서 `--allow-dirty` 없이 → `WAITING reason=dirty_tree` 4.
+- W1 한도 문구: 머리 주석 2900 → 3000, 요약 줄은 숫자를 들고 있지 않고 `tools/ci/ci_pipeline.py` `TIMEOUTS["W1"]`을 읽어 적는다(다시 어긋나지 않게) — 요약 부분만 따로 돌려 `(W1 한도 3000 s — …)` 확인. 게이트 자체(~2시간)는 돌리지 않았다(단계 7 Queen 몫).
+
+## 7. C-3 "없음 단언" 표 (바꾸는 것은 그 기능 작업자 — 나는 안 건드림)
+
+HEAD(`2103862` 위) 줄 번호를 다시 확인했다. 조사 C-3 줄 번호 그대로 맞음. 같은 단언이 더 있는 곳을 덧붙였다.
+
+| # | 파일:줄(지금) | 지금 단언 | 뒤집는 P6 일 · 바꿀 작업자(브리프 §3 소유) | 메모 |
+|---|---|---|---|---|
+| 1 | `tests/integration/ui/test_menu_p4.gd:158` | 메인 메뉴에 `Parent`(보호자 공간) 노드 없음 | 보호자 공간 화면 · 메인 메뉴 입구 — P6-PC | 보호자 입구 노드 이름이 `Parent`가 아니면 이 단언은 계속 통과 — 이름을 정할 때 같이 고칠 것 |
+| 2 | `tests/integration/ui/test_reward_screen.gd:73`(단언 84·85) · 같은 파일 294~302(R30 대조) | 정의 없는 Core 꾸미기 `core.cos_level5_hat` 카드 안 그림 · `undrawn_rewards` = 그 id | Core 꾸미기 카탈로그(`cosmetics.json`) — P6-PR · 보상 화면 — P6-CS | **주의**: `core.cos_level5_hat`은 계획 id가 아니다(xp_levels Lv 5 보상 = `core.cos_acc_flag`). 카탈로그가 들어와도 이 단언은 "정의 없는 id는 안 그림" 대조로 계속 통과할 수 있다 → "카탈로그 id는 그려짐"은 새 단언이 필요(옛 저장 견본 `p6_old_level_reward_items.json`의 `core.cos_acc_flag`·`core.cos_acc_lantern`을 쓸 수 있음) |
+| 3 | `tests/integration/ui/test_settings_p4.gd:2`(설명) · 단언 33 `contains_exactly([sound, display, language, accessibility, gameplay, info])` | 설정 탭 6 | 보호자 탭 · 쉬어 가기 등 설정 — P6-AX(설정 화면) · P6-PC | 탭이 늘면 33이 실패한다(정상 — 기대를 바꿀 일) |
+| 4 | `tests/integration/explore/test_fh_hub.gd:222`(func 223 · 단언 236~239) | 먼 NPC 클릭 → 말 걸지 않음 + "가까이 가서 눌러 봐" 토스트(`core.ui.toast.hub_go_closer`) | 클릭 이동(OD-11) — P6-EX | 클릭 이동이 생기면 "걸어가서 말 걺"으로 기대가 바뀜 |
+| 5 | `tests/unit/tools/test_uxh_check.gd:10`(설명) · 256 · 268 · 285 · 300 · 841 · 950 | H13 고대비 조합 = `NOT_JUDGED`(테마 서명이 고대비 끔·켬 같음) | 고대비 테마 — P6-AX · 대리 점검 — P6-D | 고대비가 테마에 닿으면 서명이 달라져 자동으로 판정 대상이 된다(256의 "같은 서명" 전제가 깨짐 → 그 시험의 기대 수정) |
+| 6 | `tests/unit/tools/test_uxh_check.gd:670` | H05 업적 행 = HUMAN("업적 토스트는 P6") | 업적 토스트 — P6-CS · 판정 자동화 — P6-D | 토스트가 생기면 자동 몫으로 |
+
 ## 8. 정본과 다르게 한 곳 · 내가 정한 것 (N-T)
 
 | # | 무엇 | 왜 |
@@ -69,3 +107,42 @@
 | N-T-01 | 견본 확인 시험을 **새 폴더 `tests/unit/support/`**에 둠 | 소유 경로(`tests/support/**`)는 CI가 시험 폴더로 돌지 않는다(`run_tests.sh` 기본 = unit·integration·module·scenario·performance). Queen 지시문의 예시 자리 그대로 — 다른 작업자 소유와 겹치지 않음 |
 | N-T-02 | 견본 모듈 `minimum_core_version` = **0.2.0**(정본 "바람방울 쓰는 모듈 = 0.3.0"보다 낮게) | 0.3.0이면 지금 Core 0.2.2가 `VERSION_CORE_TOO_OLD`로 거부 → I0가 버전을 올리기 전(1b P6-EX IT-SL-14)에는 못 쓴다. 0.3.0 규칙(MODULE_SYSTEM §10.3 "Phase 6" 줄)은 출시 모듈 몫이고 이 견본은 `modules/` 밖 시험 입력. 0.3.0 뒤에도 0.2.0 ≤ 0.3.0이라 그대로 읽힌다 |
 | N-T-03 | `p6_optional_fields.json`의 `core_version` = "0.3.0", 바람방울 id = 가정 값(`adventure_island.bell_01` 등) | R-5 장면("0.2.x가 0.3.0 저장을 연다")을 그대로. 저장은 등록 안 된 id도 보존(§12.3)하므로 실제 id(P6-C)와 달라도 된다 |
+| N-T-04 | 모니터 검사는 **논리 크기**(UI Looks like)로 잰다 · `--preflight` 옵션 · 시험용 환경 변수 `BOKO_DISPLAY_PROFILE_JSON` | 6절. `--preflight`는 2시간 실행 전 조건만 보는 길(브리프에 없는 덧붙임 — 기본 동작은 그대로). 환경 변수는 검사 자체 시험용 |
+| N-T-05 | kill_harness 새 모드의 시작 저장 = `p6_optional_fields.json`(새 견본) | "플레이 중" 강제 종료에서 P6 선택 키가 지워지지 않는지(R-5)까지 같이 본다 · s11 초안이 들어 있어 draft 지점이 그 초안을 연다 |
+
+## 변경 요청 (CR-T)
+
+| # | 무엇 | 왜 | 제안 |
+|---|---|---|---|
+| CR-T-1 | 개발 인수 `--dev-edit`(퍼즐 화면이 열리면 기준 해답 블록 몇 개를 편집 연산으로 넣기만 하고 **실행하지 않음**) — `presentation/app/app.gd`(1a 소유자 없음 → I0 또는 Queen 지정) | IT-SL-08 draft 지점이 "이번 실행 안에서 편집한 초안"이 디바운스 저장되고 강제 종료 뒤 그대로 남는지를 보려면 필요. 지금은 시작 저장의 초안을 다시 확정 저장하는 것까지만 | `--dev-solve` 길(`_dev_solve`)에서 실행 단추 누르기만 빼는 갈래. 그러면 kill_harness `draft`가 `dirty draft` 줄 → 디바운스 저장 → SIGKILL로 바뀐다(단계 3 T가 하네스 수정) |
+| CR-T-2 | C-3 #2 보상 화면 시험에 "카탈로그 id는 그려짐" 단언 추가(P6-CS/PR) | 지금 단언 id `core.cos_level5_hat`은 카탈로그에 없을 id라 카탈로그가 들어와도 안 뒤집힌다 — 새 동작을 아무도 안 잡을 수 있음 | `core.cos_acc_flag`(Lv 5 보상) 카드가 그려지는지 — 옛 저장 견본을 쓰면 "옛 저장의 레벨 보상이 카탈로그와 함께 나타남"(브리프 3.1 견본 목적)까지 한 번에 |
+
+## Queen 결정 요청 (Q-T)
+
+| # | 무엇 | 제안 |
+|---|---|---|
+| Q-T-1 | 견본 모듈 `minimum_core_version` 0.2.0(N-T-02)을 그대로 둘까? 0.3.0 뒤 "바람방울 쓰는 모듈 = 0.3.0" 규칙을 시험 견본에도 걸면 I0 전(1b)에는 못 쓴다 | 그대로(시험 입력, `modules/` 밖). 0.3.0 태그 뒤 단계 3에서 0.3.0으로 올릴지 다시 봄 |
+| Q-T-2 | `run_windowed_gate.sh`가 Retina(배율 2) 주 모니터를 막는 것(N-T-04) | 그대로(확인된 조건만 통과). Retina에서 W2가 통과함을 한 번 확인하면 화소 기준으로 넓힌다 |
+
+## 9. 실행한 명령과 결과 (모두 이 worktree, `BOKO_GODOT_HOME=build/scratch/T/ghome`)
+
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/g --headless --path . --import` | 종료 0(썸네일 `.import` · 시험 `.uid` 생성) |
+| 견본 생성 `build/scratch/T/gen/canon.gd`(SaveData.from_dict → to_dict → JSON.stringify) | `OK … issues=0` 두 파일 |
+| `tools/ci/run_tests.sh --report-dir res://build/scratch/T/gd1 --timeout 600 --add res://tests/unit/support` | `5 test cases | 0 errors | 0 failures` |
+| 같은 명령, 견본 셋 일부러 깨뜨림(되돌림) | `5 test cases | 0 errors | 5 failures` → 되돌린 뒤 0 |
+| 제품 FULL 검증 목록(scratch `full_list.gd`) | `status=loaded errors=false solved=[sample_bells.s01]` · 경고 `WORLD_UNKNOWN_FIELD $.hub.collectibles` 하나 |
+| `tests/integration/save/kill_harness.sh mid …` | `PASS mode=mid checks=40 failed=0`(140 s) |
+| `kill_harness.sh ending …`(회귀) | `PASS mode=ending checks=12 failed=0` |
+| kill_harness 복사본(run 죽이는 때 9 s) | `FAIL mode=run checks=14 failed=2`(기대한 실패) |
+| `run_windowed_gate.sh --allow-dirty --preflight --phase 6`(가짜 프로필 7 + 실제) | 6절 표 그대로 · 실제 `READY` |
+| `python3 docs/_shared/review/r1/run_all.py` | 종료 0 · `checks=192 passed=192 findings=0` |
+| `python3 docs/_shared/review/r2/run_all.py` | 종료 0(다시 쓴 `req_coverage.json`은 되돌림 — Queen 소유) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/T/planned.json` | `PLANNED_TESTS RESULT: PASS total=664 r4=pass`(합계 그대로) |
+
+Mock(대역): `InMemorySaveStorage` · `FakeClock` · `MemoryLogSink`(견본 확인 시험 ①②의 저장 길 — 제품 `FileSaveStorage` 쓰기는 kill_harness가 실제 프로세스로 본다). 나머지는 모두 제품 코드.
+
+## 10. 마지막 CI
+
+(아래 채움)
