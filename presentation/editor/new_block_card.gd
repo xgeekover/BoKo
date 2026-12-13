@@ -8,6 +8,10 @@ extends Control
 ##   없으면 블록마다 Core `description_key`. 블록 그림 = 편집기와 같은 BlockView(실물 1.5배 — 누를 수 없음) + 이름.
 ## 닫기 = [알았어! ✓](주 행동) · Esc · 바깥 누름 없음(모달) → 블록마다 ProgressionService.mark_seen(&"block", id)(저장 ui_state.seen_blocks — 한 번만) →
 ##   closed(block_ids). 보코가 그 동작을 하는 반복 그림·팔레트로 날아가기·"NEW" 리본은 P6 연출 다듬기(메모 N-R — Q-P4-5 "P6 = 연출 다듬기").
+## **(P6-ED N-ED-07)** 블록마다 **그림 자리**(`Demo` — 블록 그림 아래): 그림은 P6-AR 몫(브리프 3.5절 "새 블록 카드 그림") — 제공자 규약
+##   `res://presentation/characters/new_block_demo.gd`의 `static func make_demo(block_id: StringName, reduce_motion: bool) -> Control`(그 블록 그림이
+##   없으면 null). 파일이 없거나 null이면 자리는 숨는다(카드 = 예전 그대로). 움직임 줄이기 값을 그대로 넘긴다(반복 그림 대신 멈춘 한 장 — 제공자 몫).
+##   시험·진단은 `demo_provider`(Callable — 제공자 대신)를 쓴다. 날아가기·"NEW" 리본은 닫은 뒤 편집기 몫(BlockEditor.welcome_blocks — preview_rects()가 출발 자리).
 ## **(P4-FP N-FP07)** 처음 보는 블록이 여럿이면(예: 견본 engine_lab s01 = 여섯, 새 저장) 블록 그림을 줄 흐름(HFlow)으로 놓고 몸통(블록·문장)만 세로로
 ##   넘겨 보게 해 「알았어!」가 늘 화면 안에 있다(보상 화면 N-R09·미션 패널과 같은 꼴 — 예전엔 Compact에서 「알았어!」가 y 983으로 화면 밖).
 
@@ -17,6 +21,12 @@ const CARD_SIZE := Vector2(720.0, 480.0)
 const OK_SIZE := Vector2(280.0, 88.0)
 const BLOCK_SCALE: float = 1.5
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
+## (P6-ED N-ED-07) 새 블록 그림 제공자(P6-AR — presentation/characters 소유). static make_demo(block_id, reduce_motion) -> Control
+const DEMO_PROVIDER_PATH: String = "res://presentation/characters/new_block_demo.gd"
+const DEMO_METHOD: StringName = &"make_demo"
+
+## (시험·진단) 제공자 대신 부를 Callable(block_id: StringName, reduce_motion: bool) -> Control. 비어 있으면 DEMO_PROVIDER_PATH
+static var demo_provider: Callable = Callable()
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -28,11 +38,16 @@ var _closed: bool = false
 var _card: PanelContainer = null
 var _head: Control = null
 var _body: ScrollContainer = null
+var _reduce_motion: bool = false
+var _demo_slots: Array[Control] = []
+var _previews: Dictionary = {}        # block_id → 블록 그림 자리(Preview — 날아가기 출발)
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
 	_services = services
 	_stage_id = StringName(String(args.get("stage_id", "")))
+	if services != null and services.settings != null:
+		_reduce_motion = bool(services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 	var ids: Variant = args.get("block_ids", null)
 	if ids is Array or ids is PackedStringArray:
 		for id: Variant in ids:
@@ -88,6 +103,36 @@ func sentence_keys() -> PackedStringArray:
 
 func ok_button() -> Button:
 	return _ok
+
+
+## (P6-ED) 블록마다 그림 자리(차례 = block_ids — 그림이 없으면 숨은 빈 자리)
+func demo_slots() -> Array[Control]:
+	return _demo_slots.duplicate()
+
+
+## (P6-ED) 블록 그림 자리의 화면 사각형(block_id → Rect2 — 닫을 때 날아가기 출발). 트리 밖이면 빈 사전
+func preview_rects() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in _previews.keys():
+		var c: Control = _previews[id] as Control
+		if is_instance_valid(c) and c.is_inside_tree():
+			out[id] = c.get_global_rect()
+	return out
+
+
+## (P6-ED N-ED-07) 새 블록 그림(제공자 — 시험 Callable 또는 AR 파일의 static make_demo). 없으면 null
+static func demo_for(block_id: StringName, reduce_motion: bool) -> Control:
+	if demo_provider.is_valid():
+		return demo_provider.call(block_id, reduce_motion) as Control
+	if not ResourceLoader.exists(DEMO_PROVIDER_PATH):
+		return null
+	var scr: GDScript = load(DEMO_PROVIDER_PATH) as GDScript
+	if scr == null:
+		return null
+	for m: Dictionary in scr.get_script_method_list():
+		if StringName(String(m.get("name", ""))) == DEMO_METHOD:
+			return scr.call(DEMO_METHOD, block_id, reduce_motion) as Control
+	return null
 
 
 ## 스테이지 맥락 키 `<module>.stage.<local>.new_block`(stage_id가 "<module>.<local>" 꼴이 아니면 "")
@@ -192,6 +237,8 @@ func _block_row(block_id: StringName, with_desc: bool) -> Control:
 	var view: Control = _block_view(block_id, def)
 	if view != null:
 		col.add_child(view)
+		_previews[String(block_id)] = view
+	col.add_child(_demo_slot(block_id))
 	if with_desc and def != null and not def.description_key.is_empty():
 		col.add_child(_sentence(def.description_key))
 		_sentence_keys.append(def.description_key)
@@ -220,6 +267,21 @@ func _block_view(block_id: StringName, def: BlockDefinition) -> Control:
 	holder.custom_minimum_size = v.get_combined_minimum_size() * BLOCK_SCALE
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return holder
+
+
+## (P6-ED N-ED-07) 그림 자리 — 제공자 그림이 있으면 그것(누를 수 없음), 없으면 숨은 빈 자리
+func _demo_slot(block_id: StringName) -> Control:
+	var slot := CenterContainer.new()
+	slot.name = "Demo"
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var art: Control = demo_for(block_id, _reduce_motion)
+	if art != null:
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(art)
+	slot.visible = art != null
+	_demo_slots.append(slot)
+	return slot
 
 
 func _sentence(key: String) -> Label:

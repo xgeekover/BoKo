@@ -56,6 +56,7 @@ var _together_line: LocText = null
 var _together_state: StringName = &""     # "" · offer · last — 이 실패의 함께 풀기 줄
 var _together_active: bool = false        # 아이가 「같이 풀기」를 고름(그 세션) — 💡 = 「다음 힌트」
 var _mode: String = "regular"
+var speak_slot: SpeakSlot = null      # (P6-ED N-ED-08) 🔊 단추 자리(AX 위젯 — 빔 · 숨음). 읽을 문장 = 응원 + 실패 문장 + 도움말(보이는 것)
 
 
 func _init() -> void:
@@ -81,6 +82,8 @@ func _init() -> void:
 	var col: VBoxContainer = _col
 	_cheer = _wrap(UiBuild.loc_text("", {}, &"HeadingLabel"), "Cheer")
 	col.add_child(_cheer)
+	speak_slot = SpeakSlot.new(func() -> String: return SpeakSlot.join_drawn([_cheer, _message, _tip]))
+	row.add_child(speak_slot)                                              # 오른쪽 위(얼굴 · 글 열 다음) — 숨은 동안 자리 없음
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Body"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

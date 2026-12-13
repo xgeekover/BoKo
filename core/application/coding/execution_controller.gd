@@ -28,6 +28,7 @@ const FRAME_CLIP_MS: int = 250            # LIM-T2
 const SPEED_MIN: float = 0.5              # LIM-T5
 const SPEED_MAX: float = 3.0
 const FOREVER_LIMIT_KEY: String = "core.fail.forever_limit"
+const REPLAY: StringName = &"replay"       # (P6-ED — OD-15 c) 다시 보여 주기 started_by
 
 ## 선택 — 무시한 호출(debug)·늦은 콜백(debug)·seq 불일치·표현 시간 초과(warn) 로그. 생성자 계약(AR §5.11)을 바꾸지 않으려고
 ## 선택 필드로 둔다(CommandDispatcher.logger와 같은 방식 — 조립하는 쪽이 넣는다)
@@ -272,6 +273,33 @@ func instant_run(program: ProgramModel) -> Array[ValidationIssue]:
 	if _has_errors(issues):
 		return issues
 	_start_run(&"instant", State.RUNNING, prog, true)
+	return issues
+
+
+## (P6-ED — OD-15 c "다시 보여 주기") 즉시 실행의 **평가 없는 길**(exploration)로 지금 프로그램을 **처음 보드에서** 다시 움직인다.
+## 즉시 실행과 다른 점: 언제나 처음 보드로 되돌린 뒤(reset — 세대 +1) · 검증 = 보통 실행과 같음(max_blocks 포함) · started_by = REPLAY.
+## 같은 점: run_started 없음(runs_total·시도 안 셈 — ST-2) · 목표 충족 끝 = EXPLORED + exploration_goals_reached + run_finished(run_concluded·평가·보상 없음 —
+## IX-4) · 실패 끝 = run_concluded(exploration — StageEvaluator가 null을 돌려 평가 없음, StageSession이 시도를 안 셈) 뒤 보통 실패 연출.
+## 허용: IDLE · STOPPED · EXPLORED · SUCCEEDED · FAILED(실행·연출 중 · CLOSED = 무시 + 로그). 검증 오류면 실행하지 않고 그 목록
+func replay(program: ProgramModel) -> Array[ValidationIssue]:
+	match _state:
+		State.IDLE, State.STOPPED, State.EXPLORED, State.SUCCEEDED, State.FAILED:
+			pass
+		State.CLOSED:
+			_ignored("replay")
+			return []
+		_:
+			_ignored("replay", "run_in_progress")
+			return []
+	if program == null or _world == null:
+		_ignored("replay", "missing_program_or_world")
+		return []
+	var prog: ProgramModel = program.duplicate_deep()
+	var issues: Array[ValidationIssue] = _validate(prog, false)
+	if _has_errors(issues):
+		return issues
+	reset()                                                      # 처음 보드에서(끝난 자리에서 이어 가지 않게)
+	_start_run(REPLAY, State.RUNNING, prog, true)
 	return issues
 
 

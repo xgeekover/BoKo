@@ -331,6 +331,11 @@ func show_banner(message_key: String) -> void:
 		_confetti.emitting = true
 
 
+## (P6-ED) 지금 보이는 배너 문장 키(숨었으면 "" — 시험·진단)
+func banner_key() -> String:
+	return _banner_text.get_key() if banner.visible else ""
+
+
 ## 새 실행·처음 자리로: 실패 패널·칩·경고·배너·칸 표시·보코 칩을 지운다(힌트 카드·카메라·박자 칩은 둔다)
 func clear() -> void:
 	failure_panel.visible = false

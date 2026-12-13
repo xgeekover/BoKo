@@ -58,7 +58,7 @@
     "core.goal.deliver.summary": "Hand it to a friend",
     "core.goal.activate_all.summary": "Turn on every device",
     "core.goal.entity_state.summary": "Set it just right",
-    "core.goal.resource_at_least.summary": "Keep enough fuel",
+    "core.goal.resource_at_least.summary": "Keep at least {amount} fuel",
     "core.ui.camera.top": "Top view",
     "core.ui.camera.rotate_left": "Turn left",
     "core.ui.camera.rotate_right": "Turn right",

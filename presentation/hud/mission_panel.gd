@@ -201,6 +201,12 @@ func _header() -> Control:
 		brief.name = "Briefing"
 		col.add_child(brief)
 	row.add_child(col)
+	var said: Array[Label] = []                                            # (P6-ED N-ED-08) 🔊 자리 — 읽을 문장 = 미션 제목 + 한 줄(그려진 번역)
+	for n: String in ["MissionTitle", "Briefing"]:
+		var l: Label = col.get_node_or_null(NodePath(n)) as Label
+		if l != null:
+			said.append(l)
+	row.add_child(SpeakSlot.new(func() -> String: return SpeakSlot.join_drawn(said)))
 	var close: Button = UiBuild.button("", &"IconButton", Vector2(64.0, 64.0))
 	close.name = "Close"
 	close.icon = load(ICON_UI + "close.svg") as Texture2D
@@ -238,12 +244,14 @@ func _goals_row() -> Control:
 				var type: StringName = StringName(String((g as Dictionary).get("type", "")))
 				types.append(String(type))
 				var key: String = TopBar.summary_key_of(g as Dictionary)
-				row.add_child(_chip("Goal%d" % (types.size() - 1), ICON_UI + String(TopBar.GOAL_ICONS.get(type, "flag")) + ".svg", key))
+				row.add_child(_chip("Goal%d" % (types.size() - 1), ICON_UI + String(TopBar.GOAL_ICONS.get(type, "flag")) + ".svg", key,
+						TopBar.summary_args_of(g as Dictionary)))
 	_shown["goals"] = types
 	return row
 
 
-func _chip(node_name: String, icon: String, key: String) -> Control:
+## (P6-ED) args가 있으면(Core 요약 resource_at_least 양) 글 = LocText(키 + 인수 — 언어가 바뀌면 다시), 없으면 예전처럼 키 라벨
+func _chip(node_name: String, icon: String, key: String, args: Dictionary = {}) -> Control:
 	var chip := PanelContainer.new()
 	chip.name = node_name
 	chip.theme_type_variation = &"ChipPanel"
@@ -252,7 +260,7 @@ func _chip(node_name: String, icon: String, key: String) -> Control:
 	var h: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(_icon(icon, 48.0))
-	var l: Label = UiBuild.label(key, &"BodyLabel")
+	var l: Label = UiBuild.label(key, &"BodyLabel") if args.is_empty() else UiBuild.loc_text(key, args, &"BodyLabel")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = GOAL_CHIP.x - 80.0
 	h.add_child(l)

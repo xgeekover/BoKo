@@ -464,7 +464,9 @@ func _render_chip(i: int) -> void:
 	var type: StringName = StringName(String(goal.get("type", "")))
 	c.icon = _icon(String(GOAL_ICONS.get(type, "flag")))
 	c.text = tr("core.ui.goal.progress").format({"current": int(goal.get("current", 0)), "required": int(goal.get("required", 1))})
-	c.tooltip_text = summary_key_of(goal)
+	var args: Dictionary = summary_args_of(goal)
+	# (P6-ED) 인수가 있는 Core 요약(resource_at_least 양)은 그려질 문장 그대로(칩은 자동 번역을 끈다 — 언어가 바뀌면 _notification이 다시 그린다)
+	c.tooltip_text = summary_key_of(goal) if args.is_empty() else tr(summary_key_of(goal)).format(args)
 
 
 ## 목표 칩 요약 문장 키(DATA_MODEL §7.5 공통 선택 필드): 목표 label_key가 있으면 그것(모듈 문장 — Q-P5-9), 없으면 core.goal.<type>.summary.
@@ -474,3 +476,14 @@ static func summary_key_of(goal: Dictionary) -> String:
 	if lk is String and not (lk as String).is_empty():
 		return lk as String
 	return String(GOAL_SUMMARY.get(StringName(String(goal.get("type", ""))), ""))
+
+
+## (P6-ED — D-100 Q-CQ-2 "Core 요약이 양을 말하지 않음" · PHASE5_REPORT 미룸) Core 기본 요약 문장의 인수: `resource_at_least` = {amount}
+## ("연료 {amount} 이상 남기기"). 모듈 label_key(모듈 문장 — 인수 없음)이거나 인수 없는 종류면 {}(키를 그대로 그린다 — 예전 그대로)
+static func summary_args_of(goal: Dictionary) -> Dictionary:
+	var lk: Variant = goal.get("label_key", null)
+	if lk is String and not (lk as String).is_empty():
+		return {}
+	if StringName(String(goal.get("type", ""))) == &"resource_at_least":
+		return {"amount": int(goal.get("amount", 0))}
+	return {}

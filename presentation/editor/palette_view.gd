@@ -9,6 +9,8 @@ extends Control
 ## (P5-E2 — ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.10 2단계) set_hint_glow(block_ids): 그 블록의 타일에 accent 테두리(BlockView.Part.glow) +
 ##   1회 통통(움직임 줄이기 = 테두리만). 첫 빛나는 타일이 스크롤 밖이면 보이게 넘긴다(이때만 — 편집마다 다시 만들 때는 빛만 다시 입힌다). 키보드 초점은
 ##   옮기지 않는다. 한도로 흐려진 타일도 빛은 그대로(한도 이유 툴팁 그대로). 빈 목록 = 끔.
+## (P6-ED N-ED-07) set_fresh(block_ids): 새 블록 카드에서 막 배운 블록 타일 오른쪽 위에 "NEW" 리본(`NewRibbon` — 겹쳐 그림 · 누름 없음 · 깜빡임 없음).
+##   처음 넣으면 BlockEditor가 목록에서 뺀다(세션 동안만). 다시 만들 때도 다시 입힌다.
 
 const CATEGORY_KEY_PREFIX: String = "core.editor.category."
 const SCROLL_STEP: float = 76.0
@@ -24,6 +26,7 @@ var tiles: Array[BlockView.Part] = []
 var keyboard_index: int = -1
 var reduce_motion: bool = false          # (P5-E2) 빛남 통통을 끄기(BlockEditor.set_reduce_motion이 넣는다)
 var _glow_ids: PackedStringArray = PackedStringArray()
+var _fresh_ids: PackedStringArray = PackedStringArray()
 var _bump: Tween = null
 var _m: BlockView.Metrics = null
 var _header: HBoxContainer = null
@@ -172,6 +175,7 @@ func build(items: Array[PaletteItem], registry: BlockRegistry, program: ProgramM
 		_list.add_child(_tile(it, registry, program))
 	set_dimmed(_dimmed)
 	_apply_glow()                                  # (P5-E2) 다시 만든 타일에도 지금 힌트 빛(넘기기·통통은 set_hint_glow 때만)
+	_apply_fresh()                                 # (P6-ED) "NEW" 리본도
 	if keyboard_index >= tiles.size():
 		keyboard_index = tiles.size() - 1
 	_refresh_keyboard()
@@ -231,6 +235,79 @@ func _reveal_glow() -> void:
 		_bump.tween_property(t, ^"position:y", y0 - BUMP_PX, BUMP_SEC * 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_bump.tween_property(t, ^"position:y", y0, BUMP_SEC * 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT) \
 				.set_delay(BUMP_SEC * 0.4)
+
+
+# ------------------------------------------------------------------ (P6-ED N-ED-07) "NEW" 리본
+
+func set_fresh(block_ids: PackedStringArray) -> void:
+	_fresh_ids = block_ids.duplicate()
+	_apply_fresh()
+
+
+## 지금 리본을 단 블록 id(시험·진단)
+func fresh_ids() -> PackedStringArray:
+	return _fresh_ids.duplicate()
+
+
+func _apply_fresh() -> void:
+	for t: BlockView.Part in tiles:
+		var on: bool = _fresh_ids.has(String(t.block_id))
+		var r: Node = t.get_node_or_null(^"NewRibbon")
+		if on and r == null:
+			t.add_child(_ribbon())
+		elif not on and r != null:
+			t.remove_child(r)
+			r.queue_free()
+
+
+## 리본: 작은 파란 띠 + 흰 글(core.editor.new_block.ribbon) — 타일 오른쪽 위 안쪽(4 px), 글이 길면 왼쪽으로 자람(번역·글자 크게)
+func _ribbon() -> Control:
+	var p := Ribbon.new()
+	p.name = "NewRibbon"
+	p.set_meta(&"overlay", true)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTokens.BRAND_BLUE
+	sb.set_corner_radius_all(UiTokens.RADIUS_S)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 0.0
+	sb.content_margin_bottom = 0.0
+	p.add_theme_stylebox_override(&"panel", sb)
+	var l := Label.new()
+	l.name = "Text"
+	l.text = "core.editor.new_block.ribbon"
+	l.add_theme_font_size_override(&"font_size", UiTokens.FONT_CAPTION - 6)
+	l.add_theme_color_override(&"font_color", UiTokens.PAPER)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return p
+
+
+## 겹쳐 그리는 리본(타일 줄 배치 밖 — overlay): 부모 타일 크기·자기 글 크기가 바뀌면 오른쪽 위 안쪽 4 px에 다시 놓는다
+class Ribbon:
+	extends PanelContainer
+	const INSET: float = 4.0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE:
+			var t: Control = get_parent() as Control
+			if t != null and not t.resized.is_connected(_place):
+				t.resized.connect(_place)
+			if not minimum_size_changed.is_connected(_place):
+				minimum_size_changed.connect(_place)
+			_place.call_deferred()
+		elif what == NOTIFICATION_EXIT_TREE:
+			var t: Control = get_parent() as Control
+			if t != null and t.resized.is_connected(_place):
+				t.resized.disconnect(_place)
+
+	func _place() -> void:
+		var t: Control = get_parent() as Control
+		if t == null:
+			return
+		size = get_combined_minimum_size()
+		position = Vector2(maxf(0.0, t.size.x - size.x - INSET), INSET)
 
 
 func _group_head(key: String, icon: String) -> Control:

@@ -7,12 +7,26 @@ extends Control
 ##   "시작" 깃발 발판 → main 레일 → "끝" 구름 발판 → (함수가 있거나 만들 수 있으면) "내 함수" 구역 + functions 레일.
 ## 블록 모습은 BlockView, 입력 해석은 BlockEditor(handler). 잠금 중에는 흰 30 % 베일(누름은 통과 — 편집 시도는 BlockEditor가
 ## "멈추고 고쳐 볼까?"로 받는다), 끄는 동안만 오른쪽 아래 휴지통(96×96).
+## (P6-ED — PHASE5_REPORT 미룸 "긴 프로그램 배치" · R-β RB-06 · 메모 N-ED-01·02) 긴 프로그램:
+##   · **머리줄 접기**: 머리줄 오른쪽 끝 접기 단추(64 — 변수 띠가 있는 스테이지만 보임)를 누르면 변수 띠(48~64 + 간격 12)를 접어 블록 줄을 한 줄 더 본다.
+##     실행 중(잠금)에는 접어도 변수 띠가 보인다(REQ-BLOCK-020 "실행 중 값" — 끝나면 다시 접힘). 머리줄 자체(블록 수 · 기록하기 · ↶ · ↷)는 그대로.
+##   · **가로 넘김 단추 ◀ ▶**(64×64 — 팔레트 ▲▼ 꼴): 내용이 보이는 폭보다 넓을 때만 넘김 칸 아래 띠에 보이고, 누르면 보이는 폭 절반(≥ 76)씩 넘긴다.
+##     끝에 닿으면 그쪽 단추가 흐려진다. 둘 다 머리줄 도구처럼 화면 Tab 사슬의 정지점(Enter·Space = 누름 — BlockEditor.header_tools).
 
-signal header_action(action: StringName)            # undo · redo · record · make_variable · more(⋯ 메뉴)
+signal header_action(action: StringName)            # undo · redo · record · make_variable · more(⋯ 메뉴) · fold · scroll_left · scroll_right
 signal variable_pressed(variable_id: String, chip: Control)
 
 const TRASH: float = 96.0
 const GRID_STEP: float = 24.0
+const HSCROLL_MIN_STEP: float = 76.0       # (P6-ED) ◀ ▶ 한 번 = 보이는 폭 절반, 적어도 블록 줄 하나(64 + 12)
+
+var fold_button: BlockView.Part = null      # (P6-ED) 머리줄 접기(변수 띠)
+var scroll_band: HBoxContainer = null       # (P6-ED) 넘김 칸 아래 ◀ ▶ 띠(내용이 넓을 때만)
+var scroll_left: BlockView.Part = null
+var scroll_right: BlockView.Part = null
+var _folded: bool = false
+var _band_wanted: bool = false              # 변수 띠를 보일 스테이지인가(변수가 있거나 만들 수 있음)
+var _hband_queued: bool = false
 
 var handler: Callable = Callable()
 var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → BlockEditor. 처리했으면 true
@@ -140,10 +154,25 @@ func _init() -> void:
 	_scroll.get_h_scroll_bar().theme_type_variation = &"ProgramHScrollBar"   # (0.2.2 — RB-06) 막대 두께 = 테마 값(UiTokens.PROGRAM_SCROLLBAR)
 	_scroll.get_v_scroll_bar().theme_type_variation = &"ProgramVScrollBar"
 	_col.add_child(_scroll)
+	scroll_band = HBoxContainer.new()             # (P6-ED) ◀ ▶ — 내용이 보이는 폭보다 넓을 때만(_update_hscroll)
+	scroll_band.name = "ScrollBand"
+	scroll_band.alignment = BoxContainer.ALIGNMENT_END
+	scroll_band.add_theme_constant_override(&"separation", 12)
+	scroll_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll_band.visible = false
+	scroll_left = _tool_drawn("ScrollLeft", Vector2.LEFT, &"scroll_left", "core.editor.tool.left")
+	scroll_right = _tool_drawn("ScrollRight", Vector2.RIGHT, &"scroll_right", "core.editor.tool.right")
+	scroll_band.add_child(scroll_left)
+	scroll_band.add_child(scroll_right)
+	_col.add_child(scroll_band)
 	_content = Content.new()
 	_content.name = "Content"
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # 적어도 보이는 폭(제목 줄이 그 폭을 쓴다)
 	_scroll.add_child(_content)
+	_content.minimum_size_changed.connect(_queue_hscroll)
+	_scroll.resized.connect(_queue_hscroll)
+	_scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _refresh_hscroll_dim())
+	_scroll.get_h_scroll_bar().changed.connect(_refresh_hscroll_dim)
 	cursor = InsertCursor.new()
 	_content.add_child(cursor)
 	_veil = ColorRect.new()
@@ -191,7 +220,10 @@ func _make_header() -> Control:
 	h.add_child(undo_button)
 	redo_button = _tool("Redo", "redo.svg", &"redo", "core.editor.tool.redo")
 	h.add_child(redo_button)
-	for c: Control in [record_button, lock_chip, undo_button, redo_button]:
+	fold_button = _tool_drawn("Fold", Vector2.UP, &"fold", "core.editor.header.fold")   # (P6-ED) 변수 띠 접기(띠가 있을 때만 보임)
+	fold_button.visible = false
+	h.add_child(fold_button)
+	for c: Control in [record_button, lock_chip, undo_button, redo_button, fold_button]:
 		c.minimum_size_changed.connect(_queue_fit_header)       # 글(Regular 기록하기·🔒 칩)·글꼴이 바뀌면 칩 상한을 다시
 		c.visibility_changed.connect(_queue_fit_header)         # 실행 중 기록하기 ↔ 🔒 칩
 	return h
@@ -240,6 +272,46 @@ func _tool(node_name: String, icon: String, action: StringName, tip: String) -> 
 	return b
 
 
+## (P6-ED) 그림 파일 없이 꺾쇠(⌃ ⌄ ‹ ›)를 그리는 머리줄 도구 — 새 아이콘 자산을 들이지 않으려고(편집기 아이콘 폴더는 이 단계 소유 밖)
+func _tool_drawn(node_name: String, dir: Vector2, action: StringName, tip: String) -> BlockView.Part:
+	var b := BlockView.Part.new(&"tool", &"tool")
+	b.name = node_name
+	b.fill = UiTokens.PAPER
+	b.side = UiTokens.DISABLED_BG
+	b.min_size = Vector2(64.0, 64.0)
+	b.set_pad(12.0, 4.0, 12.0, 10.0)
+	b.tooltip_text = tip
+	b.payload = action
+	b.handler = _on_tool_input
+	var c := Chevron.new()
+	c.dir = dir
+	b.add_child(c)
+	return b
+
+
+## 꺾쇠 그림(32×32 — 편집기 아이콘과 같은 선 굵기 4.5 · INK). dir = 가리키는 쪽
+class Chevron:
+	extends Control
+	var dir: Vector2 = Vector2.UP
+
+	func _init() -> void:
+		name = "Chevron"
+		custom_minimum_size = Vector2(40.0, 40.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_dir(d: Vector2) -> void:
+		dir = d
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var s: float = minf(size.x, size.y) * 0.25
+		var side := Vector2(-dir.y, dir.x)
+		var tip: Vector2 = c + dir * s * 0.5
+		var back: Vector2 = c - dir * s * 0.5
+		draw_polyline(PackedVector2Array([back + side * s, tip, back - side * s]), UiTokens.INK, 4.5, true)
+
+
 ## 🔒 칩(§6.6 잠금 구간 "머리줄 오른쪽에 작은 🔒 칩(누를 수 없음)" · §4.4 Compact "실행 중에는 기록하기 대신 🔒 칩"): 실행 중에 기록하기 **자리**에
 ## 보인다. Compact = 기록하기처럼 아이콘만 + 툴팁 "실행 중"(칩 폭 = 기록하기 64 — 머리줄 폭이 실행 전과 같아 ↶·↷가 영역 밖으로 밀리지 않는다,
 ## 결함 K-D1 · Queen D-067 CR-K2). Regular = 아이콘 + 글. 누를 것이 아니다(초점 없음 — 툴팁만 받으려고 마우스는 통과)
@@ -273,7 +345,15 @@ func _on_tool_input(part: Control, event: InputEvent) -> void:
 		activate = true
 		part.accept_event()
 	if activate:
-		header_action.emit(StringName((part as BlockView.Part).payload))
+		var action: StringName = StringName((part as BlockView.Part).payload)
+		match action:                                    # (P6-ED) 보기만 바꾸는 도구는 여기서(편집 아님 — 실행 중에도 된다)
+			&"fold":
+				set_folded(not _folded)
+			&"scroll_left":
+				scroll_h(-1)
+			&"scroll_right":
+				scroll_h(1)
+		header_action.emit(action)
 
 
 func set_metrics(m: BlockView.Metrics) -> void:
@@ -365,8 +445,9 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 		variables_band.remove_child(c)
 		c.queue_free()
 	var vars: Array[VariableDecl] = program.get_variables() if program != null else []
-	variables_band.visible = not vars.is_empty() or max_variables > 0
-	if not variables_band.visible:
+	_band_wanted = not vars.is_empty() or max_variables > 0
+	_apply_band()
+	if not _band_wanted:
 		return
 	for v: VariableDecl in vars:
 		var chip := BlockView.Part.new(&"var_chip" if interactive else &"deco", &"chip")
@@ -415,9 +496,23 @@ func variable_value_texts() -> Dictionary:
 	return out
 
 
+## (P6-ED — PHASE5_NOTES_F2 7절 "변수 칩 이름 바꾸기 키보드" · D-104) 변수 띠의 누를 수 있는 변수 칩(이름 바꾸기) — 화면 Tab 사슬 정지점
+## (BlockEditor.header_tools). 띠가 접혀 숨으면 화면 사슬이 거른다(_usable — 보이는 것만)
+func variable_chips() -> Array[Control]:
+	var out: Array[Control] = []
+	for c: Node in variables_band.get_children():
+		if c is BlockView.Part and (c as BlockView.Part).role == &"var_chip":
+			out.append(c as Control)
+	return out
+
+
+## 변수 칩 누름(마우스 놓기) · (P6-ED) 키보드 Enter·Space(초점이 칩일 때) = 이름 고르기 열기
 func _on_variable_input(event: InputEvent, chip: Control) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
 			and not (event as InputEventMouseButton).pressed:
+		chip.accept_event()
+		variable_pressed.emit((chip as BlockView.Part).node_id, chip)
+	elif (chip as BlockView.Part).role == &"var_chip" and event.is_action_pressed(&"ui_accept"):
 		chip.accept_event()
 		variable_pressed.emit((chip as BlockView.Part).node_id, chip)
 
@@ -449,7 +544,82 @@ func set_locked(on: bool) -> void:
 	_veil.visible = on
 	lock_chip.visible = on
 	record_button.visible = _record_available and not on    # 실행 중에는 해 보기가 꺼져 있다(IX-R1) — 그 자리에 🔒 칩
+	_apply_band()                                           # (P6-ED) 접어도 실행 중에는 변수 띠(지금 값)가 보인다
 	_place_overlays()
+
+
+# ---- (P6-ED) 머리줄 접기 · 가로 넘김 단추 ----
+
+## 변수 띠 접기(머리줄 접기 단추 — 띠가 있는 스테이지만). 접힌 동안에도 실행 중(잠금)에는 띠가 보인다
+func set_folded(on: bool) -> void:
+	_folded = on
+	_apply_band()
+
+
+func is_folded() -> bool:
+	return _folded
+
+
+## 변수 띠 · 접기 단추 보이기: 띠 = 있어야 하고 (펼쳤거나 실행 중) · 단추 = 띠가 있는 스테이지. 단추 꺾쇠 = 접기 ⌃ / 펴기 ⌄
+func _apply_band() -> void:
+	variables_band.visible = _band_wanted and (not _folded or _locked)
+	fold_button.visible = _band_wanted
+	fold_button.tooltip_text = "core.editor.header.unfold" if _folded else "core.editor.header.fold"
+	var ch: Chevron = fold_button.get_node_or_null(^"Chevron") as Chevron
+	if ch != null:
+		ch.set_dir(Vector2.DOWN if _folded else Vector2.UP)
+	fold_button.style = &"toggle_on" if _folded else &"tool"
+	fold_button.queue_redraw()
+
+
+## 가로로 한 번 넘기기(dir −1 = ◀ · +1 = ▶): 보이는 폭 절반(≥ HSCROLL_MIN_STEP). 넘긴 양(px)
+func scroll_h(dir: int) -> int:
+	var before: int = _scroll.scroll_horizontal
+	var step: float = maxf(HSCROLL_MIN_STEP, roundf(_visible_scroll_w() * 0.5))
+	_scroll.scroll_horizontal = maxi(0, before + roundi(step * float(signi(dir))))
+	_refresh_hscroll_dim()
+	return _scroll.scroll_horizontal - before
+
+
+## 넘김 칸에서 내용이 보이는 폭(세로 막대가 보이면 그만큼 뺀다)
+func _visible_scroll_w() -> float:
+	var vb: VScrollBar = _scroll.get_v_scroll_bar()
+	return _scroll.size.x - (vb.size.x if vb.visible else 0.0)
+
+
+## 내용이 보이는 폭보다 넓은가(◀ ▶ 띠를 보일까)
+func needs_hscroll() -> bool:
+	return _content.get_combined_minimum_size().x > _visible_scroll_w() + 0.5
+
+
+func _queue_hscroll() -> void:
+	if _hband_queued:
+		return
+	_hband_queued = true
+	_update_hscroll.call_deferred()
+
+
+## ◀ ▶ 띠 보이기 — 띠가 나타나 넘김 칸이 낮아져도(세로 막대가 생겨 폭이 줄어도) 넓은 내용은 여전히 넓다 → 번갈아 켜지지 않는다
+func _update_hscroll() -> void:
+	_hband_queued = false
+	if not is_inside_tree():
+		return
+	var want: bool = needs_hscroll()
+	if want != scroll_band.visible:
+		scroll_band.visible = want
+	_refresh_hscroll_dim()
+
+
+func _refresh_hscroll_dim() -> void:
+	var hb: HScrollBar = _scroll.get_h_scroll_bar()
+	var at_left: bool = _scroll.scroll_horizontal <= 0
+	var at_right: bool = float(_scroll.scroll_horizontal) >= hb.max_value - hb.page - 0.5
+	if scroll_left.dim != at_left:
+		scroll_left.dim = at_left
+		scroll_left.queue_redraw()
+	if scroll_right.dim != at_right:
+		scroll_right.dim = at_right
+		scroll_right.queue_redraw()
 
 
 func show_trash(on: bool) -> void:
