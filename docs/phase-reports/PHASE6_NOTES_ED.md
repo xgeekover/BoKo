@@ -75,7 +75,7 @@
 - 관련 묶음 회귀 ②(5~7 뒤 · `tests/integration/{ui,coding,save,stage,scene,localization,app}` · `tests/unit/{coding,presentation,application/stage,stage,domain/coding}` ·
   `tests/scenario` · test_auto_p4_01): 926개 중 **실패 1** — `test_theme_tokens_fonts.gd::test_theme_min_font_sizes`("NEW" 리본 글 16 < 최소 22). 리본 글을
   `CaptionLabel`(22 — 글자 크게면 함께 커짐)로 고침 → 그 suite + 코치 · 카드 · 덮개 맞춤 · 새 시험 다시 33/33.
-- R1 `run_all.py` 0(처음엔 메모의 `ExecutionController.replay()` 꼴 언급이 API-USE MAJOR — ARCHITECTURE에 없는 멤버라 글을 바꿈) · R2 0(`req_coverage.json` 되돌림) ·
+- R1 `run_all.py` 0(처음엔 메모가 새 replay 메서드를 "클래스.메서드()" 꼴로 적어 API-USE MAJOR — ARCHITECTURE에 없는 멤버라 글을 바꿈) · R2 0(`req_coverage.json` 되돌림) ·
   계획 ID `extract_planned_tests.py` = `total=664 r4=pass`.
 - **끝 CI**(한 번 · 커밋 `51271ef` · 깨끗한 트리 — G1 pass): `tools/ci/run_ci.sh --phase 6` → run **`20261213T022432Z-51271ef-9iix`**, 마지막 줄
   `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1**(`PR:not_run` — 예상) · **R3**(`not_executed=9 failed=0` — 창 모드 ID ES-T05 · IT-LO-06 · IT-LO-08 ·
