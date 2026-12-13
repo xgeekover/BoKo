@@ -134,7 +134,7 @@ func test_each_of_seven_items_persists(timeout: int = 240000) -> void:
 				row["quit"], Time.get_ticks_msec() - r0])
 	# 캐릭터 설정: 다시 조립한 셸의 허브 보코가 저장된 장착을 입음(기준 리그와 같은 모습)
 	assert_bool(await _d.main_menu_to_world_map()).override_failure_message(_why()).is_true()
-	assert_bool(await _d.enter_world_from_map(W1)).override_failure_message(_why()).is_true()
+	assert_bool(await G.enter_world(_d, W1)).override_failure_message(_why()).is_true()
 	assert_bool(await _d.settle_hub(false)).override_failure_message(_why()).is_true()
 	assert_dict(G.hub_look(_p)).is_equal(G.reference_look(_p.services()))
 	for part: String in REWARD_PARTS:
@@ -196,7 +196,7 @@ func _stage_panel(stage_id: StringName, mission_id: StringName) -> bool:
 	if not await _d.main_menu_to_world_map():
 		return false
 	var wm: WorldMapScreen = _d.world_map_screen()
-	if not await _d.press(wm.get_tag(W1), "map tag W1"):
+	if not await G.select_on_map(_d, W1):
 		return false
 	if not await _d.press(wm.get_stages_button(), "map stages"):
 		return false

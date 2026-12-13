@@ -96,7 +96,7 @@ func test_full_game_autoplay(timeout: int = 1500000) -> void:
 		if i > 0:
 			if _d.flow() == GameState.Flow.HUB and not _ok(await _d.open_world_map_from_hub()):
 				return
-			if not _ok(await _d.enter_world_from_map(wid)) or not _ok(await _d.settle_hub(true)):
+			if not _ok(await G.enter_world(_d, wid)) or not _ok(await _d.settle_hub(true)):
 				return
 		var bell: StringName = await G.pick_nearest_bell(_d)
 		if not _ok(bell != &""):
@@ -141,7 +141,7 @@ func test_full_game_autoplay(timeout: int = 1500000) -> void:
 	# 다시 조립한 셸: 허브 · 퍼즐 보코 = 저장된 장착
 	var want: Dictionary = G.reference_look(s2)
 	assert_dict(want).is_equal(_want_look)
-	if not _ok(await _d.main_menu_to_world_map()) or not _ok(await _d.enter_world_from_map(worlds[0])) or not _ok(await _d.settle_hub(true)):
+	if not _ok(await _d.main_menu_to_world_map()) or not _ok(await G.enter_world(_d, worlds[0])) or not _ok(await _d.settle_hub(true)):
 		return
 	assert_dict(G.hub_look(_p)).override_failure_message("hub rig after reassembly").is_equal(want)
 	if not _ok(await _replay_any(worlds[0])):
@@ -226,7 +226,7 @@ func _play_world(world_id: StringName) -> bool:
 				_d.note("unlock: %s opened %s" % [m.stage_ids[i], str(opened)])
 				if world_done:
 					return true
-				if not _ok(await _d.enter_world_from_map(world_id)) or not _ok(await _d.settle_hub(true)):
+				if not _ok(await G.enter_world(_d, world_id)) or not _ok(await _d.settle_hub(true)):
 					return false
 			elif world_done and story:
 				if not _ok((await _d.finish_reward()) == &"mission_end"):
@@ -249,7 +249,7 @@ func _play_world(world_id: StringName) -> bool:
 func _shop_and_wear(world_id: StringName) -> bool:
 	var s: AppServices = _p.services()
 	if _d.flow() != GameState.Flow.HUB:
-		if not await _d.enter_world_from_map(world_id) or not await _d.settle_hub(true):
+		if not await G.enter_world(_d, world_id) or not await _d.settle_hub(true):
 			return false
 	var cs: CharacterStatusScreen = await G.open_status_from_hud(_d)
 	if cs == null:
@@ -299,7 +299,7 @@ func _replay_any(world_id: StringName) -> bool:
 	if not await _d.open_world_map_from_hub():
 		return false
 	var wm: WorldMapScreen = _d.world_map_screen()
-	if wm.get_selected() != world_id and not await _d.press(wm.get_tag(world_id), "map tag"):
+	if not await G.select_on_map(_d, world_id):
 		return false
 	if not await _d.press(wm.get_stages_button(), "map stages") or not await _d.wait_top(&"stage_select", "stage select"):
 		return false

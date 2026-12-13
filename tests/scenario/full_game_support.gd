@@ -152,6 +152,57 @@ static func pick_nearest_bell(d: ScenarioDriver, max_each_s: float = 25.0, tries
 	return &""
 
 
+# ================================================================================================ 월드맵 쪽
+## 그 섬 이름표가 지금 쪽에 없으면 화면의 ‹ › 단추(Prev · Next — 보이고 켜진 것만 누름)로 그 섬의 쪽까지 넘긴다.
+## 한 쪽 섬 수(Compact 4)보다 월드가 많을 때(리허설 다섯째 월드) 월드맵이 다른 쪽을 고른 채 열릴 수 있다
+static func show_tag(d: ScenarioDriver, world_id: StringName) -> bool:
+	var wm: WorldMapScreen = d.world_map_screen()
+	if wm == null:
+		d.stuck.append("show_tag %s: not on the world map (%s)" % [String(world_id), d.where()])
+		return false
+	var index: int = -1
+	var entries: Array = wm.get_entries()
+	for i: int in range(entries.size()):
+		if (entries[i] as WorldMapModel.Entry).world_id == world_id:
+			index = i
+	if index < 0:
+		d.stuck.append("show_tag %s: not on the map (%s)" % [String(world_id), d.where()])
+		return false
+	for _turn: int in range(entries.size() + 1):
+		if wm.get_tag(world_id) != null:
+			return true
+		var want_page: int = index / wm.page_size()
+		var arrow: String = "Prev" if want_page < wm.get_page() else "Next"
+		if not await d.press_named(wm, arrow, "world map page " + arrow):
+			return false
+		d.note("world map: page %s → %d for %s" % [arrow, wm.get_page(), String(world_id)])
+	d.stuck.append("show_tag %s: tag never shown (%s)" % [String(world_id), d.where()])
+	return false
+
+
+## 그 섬을 고른다: 다른 쪽이면 ‹ ›로 넘기고(쪽을 넘기면 그 쪽 첫 섬이 골라진다), 아직 안 골라졌으면 이름표를 한 번 누른다.
+## 이미 고른 섬의 이름표를 또 누르면 「들어가기」와 같으므로(제품 `_on_tag_pressed`) 누르지 않는다
+static func select_on_map(d: ScenarioDriver, world_id: StringName) -> bool:
+	if not await show_tag(d, world_id):
+		return false
+	var wm: WorldMapScreen = d.world_map_screen()
+	if wm.get_selected() != world_id and not await d.press(wm.get_tag(world_id), "world map tag " + String(world_id)):
+		return false
+	if wm.get_selected() != world_id:
+		d.stuck.append("select_on_map %s: selected %s (%s)" % [String(world_id), String(wm.get_selected()), d.where()])
+		return false
+	return true
+
+
+## 월드맵 → 그 섬 고르기(쪽 넘김 포함) → 「들어가기」 → 허브
+static func enter_world(d: ScenarioDriver, world_id: StringName) -> bool:
+	if not await select_on_map(d, world_id):
+		return false
+	if not await d.press(d.world_map_screen().get_enter_button(), "world map enter " + String(world_id)):
+		return false
+	return await d.wait_route(Route.Kind.HUB, "world map → hub " + String(world_id))
+
+
 # ================================================================================================ 보코 상태(상점 · 장착)
 ## 허브 HUD 👕(보코) → 보코 상태 화면
 static func open_status_from_hud(d: ScenarioDriver) -> CharacterStatusScreen:
