@@ -16,7 +16,12 @@ extends Control
 ##   멈추기. 소리 탭 끝: (P6-AX) 자동 음소거(audio.mute_when_unfocused — 창을 떠나면 소리 끄기). 각 항목 아래 한 줄 설명(core.settings.<item>.desc — 22 px).
 ##   **아직 쓰는 곳이 없는 설정은 보이지 않는다**(눌러도 아무 일이 없는 스위치를 두지 않는다 — PHASE4_NOTES_U N-U04): 클릭으로 집기(편집기)·
 ##   지나온 길 보이기(퍼즐)·카메라 돌리기·쉬는 시간 알림(P6 단계 1a 지시 — 계속 숨김).
-## - 정보: 제품명 · 버전 · 만든 곳·글꼴 라이선스·약속(광고·결제·인터넷 없음) — **글만, 링크 없음**(D-023).
+## - 정보: 제품명 · 버전 · 만든 곳·약속(광고·결제·인터넷 없음) — **글만, 링크 없음**(D-023). (P6-F3 BUG-0084 — WF-11 §1 표 "만든 사람·폰트
+##   라이선스(OFL 전문 보기), 서드파티 목록") 「만든 사람들」 = 대장 `assets/THIRD_PARTY.md`의 출처를 아이·보호자 말로(글꼴 · 효과음 · 음악 · 자체 제작 ·
+##   엔진 — core.settings.info.credit.*) · 「라이선스 전문」 = 「전문 보기」 단추를 누르면(처음 누를 때 만든다) 글꼴 OFL 원문 두 개를 **빌드 안의 그
+##   `.txt` 파일 그대로**(내보내기 include_filter — 자산 검사 LICENSE_NOT_EXPORTED가 지킨다) + 엔진 MIT 원문(Engine.get_license_text — 엔진
+##   실행 파일 안) 보인다. 원문은 번역하지 않는다(자동 번역 끔). 쪽 전체가 키보드로 넘어간다: 이 탭의 쪽(InfoScroll)은 Tab 정지점이고
+##   ↑↓·PageUp/PageDown으로 넘기며, 안쪽 단추에 초점이 있어도 PageUp/PageDown은 쪽을 넘긴다. 오프라인(파일·엔진 안의 글만).
 ## - 저장 실패(WF-11 §1 "저장 실패 → 토스트(보호자용)"): set_value·set_locale 결과 경고 `settings_write_failed`(값은 메모리에 적용된 채
 ##   ok — ARCHITECTURE §5.14 SettingsService)를 버리지 않고 보호자용 토스트 `core.ui.toast.save_failed`(10 s)로 — 이 화면을 연 동안 1번.
 ## - 닫기(← · Esc) = T15 set_overlay(SETTINGS, false) → UIManager가 이 화면을 뺀다. 닫을 때·화면이 빠질 때(teardown)·앱 종료(T16 —
@@ -51,6 +56,14 @@ const DEFAULT_KEYS: Dictionary = {
 			["gameplay", "auto_pause_on_focus_loss"]],
 }
 const UI_SCALES: Array[float] = [1.0, 1.25, 1.5]
+## (P6-F3 BUG-0084) 정보 탭 「만든 사람들」 줄(차례 — 글 키 core.settings.info.<이것>) · 「라이선스 전문」 원문(id · 보이는 이름 · 빌드 안 파일, 없으면 엔진)
+const CREDIT_KEYS: Array[String] = ["fonts.desc", "credit.jua.desc", "credit.pretendard.desc", "credit.sfx.desc", "credit.music.desc",
+		"credit.music_loop.desc", "credit.self.desc", "credit.engine.desc"]
+const LICENSE_SOURCES: Array[Dictionary] = [
+	{"id": "jua", "name": "Jua", "file": "res://assets/fonts/Jua-OFL.txt"},
+	{"id": "pretendard", "name": "Pretendard", "file": "res://assets/fonts/Pretendard-LICENSE.txt"},
+	{"id": "godot", "name": "Godot Engine", "file": ""},
+]
 const FPS_CHOICES: Array[int] = [30, 60, 120]
 
 var _services: AppServices = null
@@ -72,6 +85,8 @@ var _write_fail_shown: bool = false
 var _tab: StringName = &"sound"
 var _read_aloud_parts: Array[Control] = []   # 읽어 주기 줄 + 설명(음성이 없으면 숨김 — SP-1)
 var _parent_button: Button = null             # (P6-I0) 👪 보호자 공간으로
+var _licenses_button: Button = null           # (P6-F3) 정보 탭 「전문 보기」/「전문 접기」
+var _licenses: VBoxContainer = null           # (P6-F3) 라이선스 원문 묶음(처음 펼칠 때 채움)
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -124,7 +139,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_add_tab(tab_col, stack, &"accessibility", _build_accessibility())
 	_add_tab(tab_col, stack, &"gameplay", _build_gameplay())
 	_add_tab(tab_col, stack, &"parent", _build_parent())
-	_add_tab(tab_col, stack, &"info", _build_info())
+	_add_tab(tab_col, stack, &"info", _build_info(), true)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = SAVE_DEBOUNCE_SEC
@@ -224,6 +239,31 @@ func is_at_least_auto_shown() -> bool:
 	return _at_least_auto != null and _at_least_auto.visible
 
 
+## (P6-F3) 정보 탭 「라이선스 전문」을 펼치기/접기(「전문 보기」를 누른 것과 같다 — 시험·진단)
+func set_licenses_shown(on: bool) -> void:
+	if on and _licenses.get_child_count() == 0:
+		_build_licenses()
+	_licenses.visible = on
+	_licenses_button.text = "core.settings.info.licenses.hide" if on else "core.settings.info.licenses.show"
+	_set_icon(_licenses_button, "fold" if on else "list")
+
+
+func get_licenses_button() -> Button:
+	return _licenses_button
+
+
+## (P6-F3) 라이선스 원문 하나(LICENSE_SOURCES의 id) — 빌드 안 파일 글 그대로(끝 빈 줄만 뺌), 엔진은 Engine.get_license_text(). 없으면 ""
+static func license_text(id: String) -> String:
+	for src: Dictionary in LICENSE_SOURCES:
+		if String(src["id"]) != id:
+			continue
+		var file: String = String(src["file"])
+		if file.is_empty():
+			return Engine.get_license_text().strip_edges(false, true)
+		return FileAccess.get_file_as_string(file).strip_edges(false, true) if FileAccess.file_exists(file) else ""
+	return ""
+
+
 ## (P6-AX) 읽어 주기를 이 기기·지금 언어에서 쓸 수 있는가(SP-1: 포트 있음 · 음성 ≥ 1) — 아니면 설정 줄을 숨긴다
 func is_read_aloud_available() -> bool:
 	if _services == null or _services.speech == null or _services.localization == null:
@@ -232,7 +272,8 @@ func is_read_aloud_available() -> bool:
 
 
 # ------------------------------------------------------------------------------------------------ 탭·쪽
-func _add_tab(tab_col: VBoxContainer, stack: Control, tab: StringName, page: Control) -> void:
+## keys = 쪽이 Tab 정지점이고 키로 넘어간다(InfoScroll — 글이 긴 정보 탭)
+func _add_tab(tab_col: VBoxContainer, stack: Control, tab: StringName, page: Control, keys: bool = false) -> void:
 	var b: Button = UiBuild.button("core.settings.tab." + String(tab), &"SecondaryButton", TAB_SIZE_REGULAR)
 	b.name = "Tab_" + String(tab)
 	_set_icon(b, String(TAB_ICONS.get(tab, "")))
@@ -240,7 +281,11 @@ func _add_tab(tab_col: VBoxContainer, stack: Control, tab: StringName, page: Con
 	b.pressed.connect(_select_tab.bind(tab))
 	tab_col.add_child(b)
 	_tabs[tab] = b
-	var scroll := ScrollContainer.new()
+	var scroll: ScrollContainer = null
+	if keys:
+		scroll = InfoScroll.new()
+	else:
+		scroll = ScrollContainer.new()
 	scroll.name = "Page_" + String(tab)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
@@ -429,9 +474,52 @@ func _build_info() -> Control:
 	var version: LocText = UiBuild.loc_text("core.ui.menu.version", {"version": CoreInfo.CORE_VERSION}, &"BodyLabel")
 	version.name = "Version"
 	v.add_child(version)
-	for k: String in ["core.settings.info.made.desc", "core.settings.info.promise.desc", "core.settings.info.fonts.desc"]:
+	for k: String in ["core.settings.info.made.desc", "core.settings.info.promise.desc"]:
 		_desc(v, k)
+	# (P6-F3 BUG-0084) 만든 사람들 — 대장(assets/THIRD_PARTY.md)의 출처를 아이·보호자 말로
+	var credits: Label = UiBuild.label("core.settings.info.credits", &"HeadingLabel")
+	credits.name = "Credits"
+	v.add_child(credits)
+	for k: String in CREDIT_KEYS:
+		_desc(v, "core.settings.info." + k)
+		v.get_child(v.get_child_count() - 1).name = "Credit_" + k.trim_suffix(".desc").replace(".", "_")
+	# 라이선스 전문 — 단추를 누르면 원문(영어)을 펼친다
+	var heading: Label = UiBuild.label("core.settings.info.licenses", &"HeadingLabel")
+	heading.name = "LicensesHeading"
+	v.add_child(heading)
+	_desc(v, "core.settings.info.licenses.desc")
+	_licenses_button = UiBuild.button("core.settings.info.licenses.show", &"SecondaryButton", DEFAULTS_SIZE)
+	_licenses_button.name = "ShowLicenses"
+	_set_icon(_licenses_button, "list")
+	_licenses_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_licenses_button.pressed.connect(_on_licenses_pressed)
+	v.add_child(_licenses_button)
+	_licenses = UiBuild.vbox(UiTokens.GAP_M)
+	_licenses.name = "Licenses"
+	_licenses.visible = false
+	v.add_child(_licenses)
 	return v
+
+
+func _on_licenses_pressed() -> void:
+	set_licenses_shown(not _licenses.visible)
+
+
+## 원문마다 제목("<이름> 라이선스") + 글(번역 끔 — 원문 그대로, 줄 바꿈은 화면 너비에 맞춰)
+func _build_licenses() -> void:
+	for src: Dictionary in LICENSE_SOURCES:
+		var id: String = String(src["id"])
+		var title: LocText = UiBuild.loc_text("core.settings.info.license.title", {"name": String(src["name"])}, &"BodyLabel")
+		title.name = "LicenseTitle_" + id
+		_licenses.add_child(title)
+		var body := Label.new()
+		body.name = "LicenseText_" + id
+		body.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		body.theme_type_variation = &"CaptionLabel"
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.custom_minimum_size.x = 2.0 * CARD_SIZE.x
+		body.text = license_text(id)
+		_licenses.add_child(body)
 
 
 ## 선택 줄: 이름 + 버튼 묶음(SegmentedButtons — 고른 것 = SelectedButton, 아이콘 없이 글만 — 색만이 아니라 바탕 모양이 바뀐다).
@@ -692,3 +780,53 @@ static func _tex(icon: String) -> Texture2D:
 		return null
 	var path: String = ICON_DIR + icon + ".svg"
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## (P6-F3 BUG-0084) 정보 탭 쪽 — Tab 정지점(테마 ScrollContainer focus 테두리 — draw_focus_border)이고 키로 넘어간다:
+## 쪽에 초점이 있으면 ↑↓(64 px) · PageUp/PageDown(보이는 높이의 0.8). 끝에 닿으면 넘기지 않고 키를 놓아 준다(보통 초점 이동 — 배움 노트
+## PageScroll ②와 같은 꼴). 안쪽 단추(「전문 보기」)에 초점이 있을 때 PageUp/PageDown = 쪽을 넘긴다 — 키 입력은 초점 컨트롤에만 가고 부모로
+## 올라가지 않으므로(엔진 GUI) 아무도 받지 않은 키(_unhandled_key_input)로 받는다. ↑↓는 그 단추의 초점 이동이라 건드리지 않는다.
+class InfoScroll:
+	extends ScrollContainer
+	const STEP: float = 64.0
+
+	func _init() -> void:
+		focus_mode = Control.FOCUS_ALL
+		draw_focus_border = true
+
+	func _gui_input(event: InputEvent) -> void:
+		var d: float = _page_step(event)
+		if d == 0.0:
+			if event.is_action_pressed(&"ui_down", true):
+				d = STEP
+			elif event.is_action_pressed(&"ui_up", true):
+				d = -STEP
+		if d != 0.0 and scroll_by(d):
+			accept_event()
+
+	func _unhandled_key_input(event: InputEvent) -> void:
+		if not is_visible_in_tree():
+			return
+		var f: Control = get_viewport().gui_get_focus_owner()
+		if f == null or f == self or not is_ancestor_of(f):
+			return
+		var d: float = _page_step(event)
+		if d != 0.0 and scroll_by(d):
+			get_viewport().set_input_as_handled()
+
+	## 넘김(픽셀, +아래) → 실제로 움직였는가(끝이면 false)
+	func scroll_by(d: float) -> bool:
+		var bar: VScrollBar = get_v_scroll_bar()
+		var room: float = maxf(bar.max_value - bar.page, 0.0)
+		var to: int = int(clampf(float(scroll_vertical) + d, 0.0, room))
+		if to == scroll_vertical:
+			return false
+		scroll_vertical = to
+		return true
+
+	func _page_step(event: InputEvent) -> float:
+		if event.is_action_pressed(&"ui_page_down", true):
+			return size.y * 0.8
+		if event.is_action_pressed(&"ui_page_up", true):
+			return -size.y * 0.8
+		return 0.0
