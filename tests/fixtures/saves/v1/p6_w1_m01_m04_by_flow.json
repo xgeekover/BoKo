@@ -1,0 +1,691 @@
+{
+  "achievements": {
+    "core.ach_first_clear": {
+      "unlocked_at": 1797166737
+    },
+    "core.ach_first_run": {
+      "unlocked_at": 1797166736
+    },
+    "core.ach_first_three_star": {
+      "unlocked_at": 1797166737
+    },
+    "core.ach_no_hint_10": {
+      "unlocked_at": 1797166795
+    },
+    "core.ach_stages_10": {
+      "unlocked_at": 1797166795
+    }
+  },
+  "character": {
+    "equipped": {
+      "accessory": null,
+      "body_color": null,
+      "hat": null,
+      "outfit": null
+    },
+    "rig_id": "core.rig.boko"
+  },
+  "core_version": "0.3.0",
+  "created_at": 1797166701,
+  "drafts": {
+    "adventure_island.s01": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n2",
+            "params": {
+              "steps": 1
+            }
+          }
+        ],
+        "next_node_seq": 3,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166739
+    },
+    "adventure_island.s02": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n3",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n4",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n5"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n6",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n7",
+            "params": {
+              "steps": 1
+            }
+          }
+        ],
+        "next_node_seq": 8,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166744
+    },
+    "adventure_island.s03": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n2",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "turn_left",
+            "node_id": "n3"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n4",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n5",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n6"
+          }
+        ],
+        "next_node_seq": 7,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166749
+    },
+    "adventure_island.s04": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 4
+            }
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n3",
+            "params": {
+              "steps": 5
+            }
+          }
+        ],
+        "next_node_seq": 4,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166756
+    },
+    "adventure_island.s05": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 3
+            }
+          },
+          {
+            "block_id": "turn_left",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n3",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n4"
+          },
+          {
+            "block_id": "move_backward",
+            "node_id": "n5",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n6"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n7",
+            "params": {
+              "steps": 2
+            }
+          }
+        ],
+        "next_node_seq": 8,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166763
+    },
+    "adventure_island.s06": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "jump",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "jump",
+            "node_id": "n3"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n4",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n5"
+          },
+          {
+            "block_id": "jump",
+            "node_id": "n6"
+          },
+          {
+            "block_id": "jump",
+            "node_id": "n7"
+          }
+        ],
+        "next_node_seq": 8,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166770
+    },
+    "adventure_island.s07": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n3",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n4"
+          },
+          {
+            "block_id": "move_backward",
+            "node_id": "n5",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "turn_left",
+            "node_id": "n6"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n7",
+            "params": {
+              "steps": 4
+            }
+          }
+        ],
+        "next_node_seq": 8,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166777
+    },
+    "adventure_island.s08": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 1
+            }
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n3",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "turn_left",
+            "node_id": "n4"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n5",
+            "params": {
+              "steps": 4
+            }
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n6"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n7",
+            "params": {
+              "steps": 4
+            }
+          }
+        ],
+        "next_node_seq": 8,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166785
+    },
+    "adventure_island.s09": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "move_forward",
+            "node_id": "n1",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n2"
+          },
+          {
+            "block_id": "turn_right",
+            "node_id": "n3"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n4",
+            "params": {
+              "steps": 2
+            }
+          },
+          {
+            "block_id": "turn_left",
+            "node_id": "n5"
+          },
+          {
+            "block_id": "interact",
+            "node_id": "n6"
+          }
+        ],
+        "next_node_seq": 7,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166792
+    },
+    "adventure_island.s10": {
+      "program": {
+        "format": "boko.program",
+        "functions": [],
+        "main": [
+          {
+            "block_id": "wait",
+            "node_id": "n1"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n2",
+            "params": {
+              "steps": 3
+            }
+          },
+          {
+            "block_id": "wait",
+            "node_id": "n3"
+          },
+          {
+            "block_id": "move_forward",
+            "node_id": "n4",
+            "params": {
+              "steps": 3
+            }
+          }
+        ],
+        "next_node_seq": 5,
+        "schema_version": 1,
+        "variables": []
+      },
+      "saved_at": 1797166798
+    }
+  },
+  "format": "boko.save",
+  "inventory": {
+    "cosmetics_owned": [
+      "core.cos_acc_flag"
+    ]
+  },
+  "profile": {
+    "nickname": ""
+  },
+  "progress": {
+    "last_location": {
+      "anchor": "",
+      "world_id": "adventure_island"
+    },
+    "missions": {
+      "adventure_island.m01": {
+        "accepted_at": 1797166736,
+        "completed_at": 1797166741,
+        "current_stage_id": null,
+        "intro_seen": true,
+        "state": "completed"
+      },
+      "adventure_island.m02": {
+        "accepted_at": 1797166744,
+        "completed_at": 1797166761,
+        "current_stage_id": null,
+        "intro_seen": true,
+        "state": "completed"
+      },
+      "adventure_island.m03": {
+        "accepted_at": 1797166764,
+        "completed_at": 1797166783,
+        "current_stage_id": null,
+        "intro_seen": true,
+        "state": "completed"
+      },
+      "adventure_island.m04": {
+        "accepted_at": 1797166786,
+        "completed_at": 1797166795,
+        "current_stage_id": null,
+        "intro_seen": true,
+        "state": "completed"
+      }
+    },
+    "stages": {
+      "adventure_island.s01": {
+        "attempts": 1,
+        "best_blocks": 2,
+        "best_commands": 2,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166737,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s02": {
+        "attempts": 1,
+        "best_blocks": 5,
+        "best_commands": 5,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166741,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s03": {
+        "attempts": 1,
+        "best_blocks": 6,
+        "best_commands": 6,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166746,
+        "gems_collected": [
+          "gem_1"
+        ],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s04": {
+        "attempts": 1,
+        "best_blocks": 3,
+        "best_commands": 10,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1",
+          "coin_2"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166753,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s05": {
+        "attempts": 1,
+        "best_blocks": 7,
+        "best_commands": 12,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166761,
+        "gems_collected": [
+          "gem_1"
+        ],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s06": {
+        "attempts": 1,
+        "best_blocks": 7,
+        "best_commands": 7,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166767,
+        "gems_collected": [
+          "gem_1"
+        ],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s07": {
+        "attempts": 1,
+        "best_blocks": 7,
+        "best_commands": 11,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166774,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s08": {
+        "attempts": 1,
+        "best_blocks": 7,
+        "best_commands": 14,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1",
+          "coin_2"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166783,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s09": {
+        "attempts": 1,
+        "best_blocks": 6,
+        "best_commands": 8,
+        "best_stars": 3,
+        "coins_collected": [
+          "coin_1"
+        ],
+        "completed": true,
+        "first_cleared_at": 1797166789,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      },
+      "adventure_island.s10": {
+        "attempts": 1,
+        "best_blocks": 4,
+        "best_commands": 8,
+        "best_stars": 3,
+        "completed": true,
+        "first_cleared_at": 1797166795,
+        "gems_collected": [],
+        "hints_used_max_level": 0
+      }
+    },
+    "worlds": {
+      "adventure_island": {
+        "completed": false,
+        "completed_at": null,
+        "first_entered_at": 1797166702,
+        "unlocked": true
+      },
+      "robo_factory": {
+        "completed": false,
+        "completed_at": null,
+        "first_entered_at": null,
+        "unlocked": true
+      }
+    }
+  },
+  "schema_version": 1,
+  "slot_id": "slot_1",
+  "stats": {
+    "blocks_succeeded_with": [
+      "move_forward",
+      "turn_right",
+      "interact",
+      "turn_left",
+      "move_backward",
+      "jump",
+      "wait"
+    ],
+    "gems_collected_total": 3,
+    "no_hint_clears_total": 10,
+    "par_clears_total": 10,
+    "play_time_sec": 96,
+    "runs_total": 10
+  },
+  "ui_state": {
+    "seen_blocks": [
+      "move_forward",
+      "turn_left",
+      "turn_right",
+      "interact",
+      "move_backward",
+      "jump",
+      "wait"
+    ],
+    "seen_tips": [
+      "tutorial:adventure_island.s01"
+    ]
+  },
+  "updated_at": 1797166798,
+  "wallet": {
+    "coins": 491
+  },
+  "xp_total": 470
+}
