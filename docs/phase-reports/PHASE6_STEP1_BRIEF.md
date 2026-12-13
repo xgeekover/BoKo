@@ -88,3 +88,26 @@
 - PR: 스키마 내보내기 · 스텁 본문 — 3.2에 넣음.
 - CS: 화면 넷 등록 — 3.8에 넣음.
 - SN: 음악 대장 행 — 3.3에 넣음.
+
+## 5. 1b 착수 추가 (Queen, 2026-12-13 — 1a 병합 뒤)
+
+1a 병합: T `415d45e` · AX `5f5d315` · AR `5c498f2` · ED `b1044fa` · PR `d0596e4` · SN(main CI 뒤). 음악 6곡 CC0는 Queen이 출처 페이지를 따로 열어 확인(둘은 OGA-BY 3.0 · CC0 이중 — CC0로 씀). 1a 메모 = `PHASE6_NOTES_{T,AX,AR,ED,PR,SN}.md` — **자기에게 온 변경 요청(CR-…)을 먼저 읽는다**. 1b 기준 커밋 = 지시문.
+
+### 5.1 1b 소유 다시 정리 (같은 단계 같은 파일 한 명)
+
+| 작업자 | 1b에 더 받는 것 (1a 변경 요청 · Queen 결정 D-114) |
+|---|---|
+| **CS** | 3.8 그대로 + CR-SN-1(레벨 업 · 월드 열림 · 장착 · 코인 소리를 그 화면에서 부름) · CR-T-2(보상 화면 시험의 `core.cos_level5_hat` → 실제 카탈로그 id로 단언 바꿈) · CR-ED-6(🎬 단추 — ED의 `start_replay()` 계약, `PHASE6_NOTES_ED.md`) · CR-AX-4 중 `world_map/**`·`reward/**`·`character_status/**`의 직접 그리는 색 → `BokoPalette` · AR 붙는 자리·API(`PHASE6_NOTES_AR.md` "CS가 쓸 것") · PR API(`PHASE6_NOTES_PR.md`). **화면 등록은 `character_status`만** — `learning_guide`·`parent_corner`·`break_reminder` 등록 줄은 LG·PC가 메모에 적고 I0가 넣는다(씬 없이 등록하면 UX-A 순회가 깨짐). 허브·퍼즐 보코에 장착 반영 한 줄은 EX(허브)·AR(퍼즐)에게 요청 → 늦으면 I0 |
+| **LG** | 3.8 그대로. 일시정지 📖은 `ui.push(&"learning_guide")`를 부르는 자리까지 — 등록 전엔 시험에서 씬을 직접 띄워 검증 |
+| **PC** | 3.8 그대로 + CR-AX-4 중 `main_menu/**` 배경 색 → `BokoPalette`. 👪 입구·쉬어 가기 카드도 등록 전엔 씬 직접 띄워 검증 |
+| **EX** | 3.8 그대로 + CR-PR-5(허브 들어갈 때 마커 노드가 없는 방울은 건너뜀 — N-S-05) · CR-AR(허브 보코 `set_reduce_motion` · 입력 때 `reset_idle_timer()`) · CR-AX-4 중 `explore/**`·`hook_host/**`·허브 HUD 색 → `BokoPalette` · CR-SN-2(바람방울 주울 때 `play_wind_bell()`) · **줍기 판정 = P6-C가 마커를 놓은 기준 그대로**(마커와 수평 거리 ≤ 0.8 m · 마커 높이가 보코 발밑 기준 0.3~1.8 m — 구 0.8 m로 재면 1.3 m 높이 마커를 못 줍는다, `PHASE6_NOTES_C.md`). IT-SL-14 = T 견본 모듈 `tests/fixtures/modules/p6_bells/sample_bells` |
+| **ED(이어서)** | CR-AX-2(`SpeakSlot.mount(SpeakButton.create(...))` — 미션 · 힌트 · 실패) · CR-AX-3(블록 왼쪽 띠 `ColorPatterns.draw_band` — 목표 칩은 무늬 없음, Q-AX-1) · CR-AX-4 중 편집기·HUD 파일 색 → `BokoPalette`(블록 = 카테고리 바탕 + 3 px 검정 윤곽 + 이름 흰 판 검정 글자, UI_UX_SPEC §7.1) · 새 블록 카드 Demo 칸에 AR `NewBlockArt` 연결 + 띠 문장 로캘 키 |
+| **AR(이어서 — SN 병합 뒤)** | `asset_keys.json` 메시·fx 10줄(메모 4절) + `p6_pending_keys.gd` 대역 걷기 · 퍼즐 보코 입력 때 `reset_idle_timer()`(`puzzle_stage.gd`) · CS 장착 한 줄을 퍼즐에 받기(CS 병합 뒤, 늦으면 I0) |
+
+### 5.2 I0(단계 1.5)로 모은 것 — 지금 아무도 고치지 않는다
+
+CR-T-1(`app.gd` `--dev-edit`) · CR-SN-4(끝낼 때 소리 멈추고 ≥ 100 ms 기다린 뒤 종료 — 앱 몫) · CR-AX-1 = CR-PR-1(`composition_root.gd` `AppServices.speech` 조립) · CR-PR-2(`StageOutcomeService.conclude`에 `blocks_used_ids`) · CR-PR-3(불러온 뒤 `evaluate_achievements(&"load")`) · CR-PR-4(플레이 시계 조립·호출) · CR-AX-4 중 로딩·코치 오버레이 색 · LG·PC 화면 등록 줄 · 새 꾸미기 7개 `visual.color` null(CR-AR) · 정본 글(CR-ED-1·2·5 — UI_UX_SPEC §5.5·§5.6·§5.11, ARCHITECTURE §5.11 replay, U-UX-16 닫기 · Q-AR-3 `set_reduce_motion`을 ARCHITECTURE §9.1 CharacterRig 계약에 · CR-PR-7 `save_write_failed` 정본 코드 · Q-PR-1 GAME_DESIGN §7.6 상점 "열림" = XP 문턱 370·715·1030 · GAME_DESIGN §5.1 원칙 4 · §5.3 표 아래 주석의 옛 W4 s12 글 — P6-C 변경 요청).
+
+### 5.3 단계 3·6로 넘긴 것
+
+CR-SN-4의 벤치 몫 · Q-SN-2(소리 예산 — 음악 3곡이 2 MB 목표를 넘음, 2.5 MB 상한 안) → **M(단계 4)**. CR-AX-6(`test_uxh_check.gd` 머리말 낡은 글) · CR-AX-7(화면 순회가 넘겨 본 뒤 히트 영역 재기) → **D(단계 3)**. Q-AR-1(보코 몸 색 ↔ 타일 윗면 명도 규칙이 정본 색으로 지킬 수 없음 — 결함 BUG-0064) → D가 실제 화면 분리(윤곽·그림자·얼굴판)를 재고, 단계 6 정본 동기화가 규칙을 잴 수 있는 꼴로 다시 쓴다(사람 아트 리뷰 대기).
