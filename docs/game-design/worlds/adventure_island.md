@@ -1,4 +1,4 @@
-# World 1 — 모험섬 Adventure Island (`adventure_island`) · 완전 명세 v0.4
+# World 1 — 모험섬 Adventure Island (`adventure_island`) · 완전 명세 v0.4.1
 
 | 항목 | 내용 |
 |---|---|
@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` (§2 세계관, §3 캐릭터, §5 학습 곡선, §7 진행·보상) |
 | 관련 문서 | `DATA_MODEL.md` §6(메커닉)·§7(스테이지)·§8(월드), `ARCHITECTURE.md` §6.2·§9, BRIEF §4·§5 |
 | 관련 REQ | REQ-WORLD-004·005(a~e)·006(a~d)·901·902·903, REQ-PLAY-004·009·014·015, REQ-PROG-019·020, REQ-BLOCK-004~009·902, REQ-MODE-901·904 |
-| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) · v0.4 Phase 4 모듈 데이터 반영(P4-C, 2026-12-08 — 모듈 `modules/adventure_island/`, §6 변경 이력) |
+| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) · v0.4 Phase 4 모듈 데이터 반영(P4-C, 2026-12-08 — 모듈 `modules/adventure_island/`, §6 변경 이력) · v0.4.1 바람방울 8(P6-C, 2026-12-13) |
 
 > **검증 표기**: §4의 모든 "시뮬레이션 결과"와 §5는 **Phase 0 임시 검증**(저장소의 Python 시뮬레이터 `docs/game-design/worlds/sim/`)이다. 의미 규칙은 **CODING_ENGINE.md §8(B1 확정)**, BRIEF D-031(`tick`·`timed_platform`, 감지는 `tick + 1` 기준, 서 있는 동안 사라지면 낙하)·D-032(경고/종료 구분), DATA_MODEL v0.3 §6.3 TP-1~TP-8·§7.6(`input_limits`)에 맞췄다(v0.3). **정식 검증은 Phase 4 자동 테스트**(TEST_PLAN, GdUnit4 + BoardSimulation)다. v0.2의 미확정 해석(구름 발판 위에서 사라질 때, §5.3 R14)은 엄격 해석으로 **확정**됐다.
 
@@ -178,7 +178,7 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
 > - `hub.state_props`(DATA_MODEL §8.2.2, DM-GD-05 반영)는 GAME_DESIGN §4.1.6 허브 변화 표를 스크립트 없이 데이터로 옮긴 것이다. 노드 이름은 허브 씬의 마커 규칙(`^[A-Z][A-Za-z0-9]*$`)을 따른다.
 > - 업적·꾸미기 이름 키는 `adventure_island.ach.<name>.*`·`adventure_island.cos.<name>.name`(`<name>` = ID의 `ach_`·`cos_` 뒤 부분) — DATA_MODEL v0.3 §3.2 예약 영역(R1-007에서 추가됨)과 같다.
 > - `theme.music`·`ambience` = **null**(v0.4 — Queen D-074 Q-P4-11: 임시 곡을 넣지 않는다, 소리는 P6). 음악 분위기는 §1 표 그대로(P6 제작 기준).
-> - 바람방울 8개(허브 수집품)는 DM-GD-03이 **보류**(DATA_MODEL §15 U-DM-18, 사용자 Q-GD-09)라 world.json에 넣지 않았다. 채택되면 `hub.collectibles`에 넣는다.
+> - 바람방울 8개(허브 수집품 — v0.4.1, P6-C): `hub.collectibles`(DATA_MODEL v0.7.15 §8.2.2 HubCollectible — DM-GD-03 채택) 8줄 `adventure_island.bell_01`~`bell_08` · `marker` = 허브 씬 `Bell01`~`Bell08`(§3 표) · `coins` 5 · `bell_06`만 `visible_when` = m03 완료(끊긴 다리가 이어진 뒤). Core 0.2.2는 이 필드를 모르는 필드 경고(`WORLD_UNKNOWN_FIELD`)로 무시한다 — 줍기·코인은 Core 0.3.0(P6).
 
 ### 2.4 오프닝 이야기 컷신 `opening` (R2-008 — W1 첫 진입 = 게임 첫 이야기)
 
@@ -227,18 +227,20 @@ GAME_DESIGN §4.1의 구성을 따른다. 마커 노드 이름(`^[A-Z][A-Za-z0-9
 | `MissionBoard` | (4, −2) 광장 게시판 | 스테이지 바로 고르기 |
 | `WindRoadGate` | (0, −20) 섬 북쪽 끝 | 바람길 정거장(W2로). 바람 리본 `WindRoadRibbon`은 **s10 완료(= W2 해금)** 때 보임 — `hub.state_props`(DM §8.2.2) |
 | `FlagWaving` · `LumiMapOnTower` · `BridgeFixed` · `BokoStatue` | 광장 · 지도탑 · 끊긴 다리 · 지도탑 옆 | 미션 완료로 보이는 허브 소품(`hub.state_props`, GAME_DESIGN §4.1.6) |
-| `Bell01`~`Bell08` | 아래 표 | 바람방울(DM-GD-03) |
+| `Bell01`~`Bell08` | 아래 표 | 바람방울(DM-GD-03 — `hub.collectibles`, v0.4.1). 마커 = 방울 고리 자리(방울은 그 아래로 매달림) — 서는 면 위 약 1.3 m |
 
-| 바람방울 | 숨은 곳 | 필요한 몸놀림 |
-|---|---|---|
-| Bell01 | 착륙 광장 분수 위 | 점프 |
-| Bell02 | 빵집 지붕(통 → 차양 → 지붕) | 점프 2단 |
-| Bell03 | 지도탑 뒤 절벽 끝 | 가장자리 걷기 |
-| Bell04 | 연못 징검돌 끝 | 점프 3회 |
-| Bell05 | 큰 나무 뒤 | 둘러보기 |
-| Bell06 | m03 완료 후 이어진 다리 너머 전망대 섬 | 미션 진행 |
-| Bell07 | 바위 기둥 사이 좁은 틈 | 걷기 |
-| Bell08 | 섬 아래 매달린 작은 바위(가장자리 계단) | 점프 + 달리기 |
+| 바람방울 | 숨은 곳 | 필요한 몸놀림 | 마커 (x, y, z) |
+|---|---|---|---|
+| Bell01 | 착륙 광장 분수 위 | 점프 | (−3.25, 2.4, 3.0) |
+| Bell02 | 빵집 뒤 땅(v0.4.1 — 지붕은 오를 발판이 없고 허브 소품은 P4-W 제안 그대로라 통·차양을 더하지 않음) | 둘러보기 | (10, 1.3, 11.8) |
+| Bell03 | 지도탑 뒤 북쪽 절벽 끝 | 가장자리 걷기 | (−8, 1.3, −20.5) |
+| Bell04 | 연못 징검돌 끝 | 점프 3회 | (7, 1.45, 15.8) |
+| Bell05 | 큰 나무(T8) 뒤 | 둘러보기 | (18.3, 1.3, 8.9) |
+| Bell06 | m03 완료 후 이어진 다리 너머 전망대 섬(`visible_when` m03) | 미션 진행 | (−32.5, 1.3, −4) |
+| Bell07 | 나무 T3·T4 사이 좁은 틈(v0.4.1 — '바위 기둥'은 허브에 없어 나무 틈으로) | 걷기 | (13.75, 1.3, −1.0) |
+| Bell08 | 남쪽 가장자리 바위 L4 꼭대기(v0.4.1 — '섬 아래 매달린 바위'는 허브에 없어 가장자리 바위로) | 점프 | (−0.5, 1.95, 19.5) |
+
+놓을 자리 점검(v0.4.1): `tools/development/content/bell_spot_check.gd`가 제품 허브를 띄워 보코 몸(캡슐 반지름 0.3 · 높이 0.9 · 오르기 0.3 · 점프 1.1 · 경사 46°)으로 걸을 수 있는 면을 넓혀 가며 마커마다 '방울이 묻히지 않음 · 수평 0.8 m 안 · 0.3~1.8 m 아래에 닿는 서는 면'을 본다 — 처음 상태 7(Bell06은 숨김) · 네 섬 완료 상태 8 모두 통과.
 
 허브 변화(GAME_DESIGN §4.1.6 표)와 탱글이 카메오: m04 수락 후 빵집 굴뚝 위에 탱글이가 잠깐 나타났다가 구름 속으로 숨는다(컷신 아님 — 지나가는 연출).
 
@@ -2317,3 +2319,4 @@ v0.1(DATA_MODEL §6.3 기본안) → v0.2(CODING_ENGINE §8 확정 규칙) → v
 | 2026-11-28 | v0.2: CODING_ENGINE §8 확정 규칙·D-031·D-032로 시뮬레이터 개정 후 재검증 — 29개 해답 전부 일치, 174 검사 실패 0. s10을 `timed_platform`으로 재설계, 스테이지 `execution_limits.max_commands` 추가, 튜토리얼 `highlight.ui`를 UI_UX_SPEC §5.12 값(`run_button`)으로 |
 | 2026-11-28 | v0.3(수정 라운드 1, F2): `x_input_limits` → `palette.input_limits`(R1-002) · s01·s02·s11 `on_goals_met`(R2-012·R2-004), s01 해답 교체(`extra_block` 성공 ★★ · `fail_short`) · W2 해금 s11 → s10, s11을 m05(선택 종합)로 + 시작 프로그램(R2-004·QD-7) · 오프닝 컷신 `opening` 데이터(§2.4, R2-008) · m01 첫 대사 3개로 나눔(R2-015) · 보석은 "손" 모양·새 블록 카드(R2-013) · 키 영역 정리(R1-007) · `hub.state_props`(DM-GD-05) · 시뮬레이터: 감지 `tick + 1`(D-031)·LCM 열쇠·프로그램 검증·`input_limits` → 재검증 30 해답 일치, 237 검사 실패 0 |
 | 2026-12-08 | v0.4(Phase 4 모듈 데이터, P4-C — Queen D-074·`PHASE4_STEP2_BRIEF.md` §4.1): 모듈 `modules/adventure_island/`(manifest · world.json · 스테이지 12 = §4 JSON 그대로 · 로캘 ko·en · 허브 자리 씬 · 2D 그림 4) · s12 도착 칸 [5,0] `.` → `G`(깃발이 그려지게 — 결과 불변) · §2.2 m03 완료 대사 3문장 → 2문장(UX-R13) · world.json `theme.music`·`ambience` = null(Q-P4-11) · §5.4 제품 엔진 재대조(30/30 일치). 모듈 문장 정리(이 문서 표는 그대로): 힌트 3단계 "(흐린 블록 n개)"는 보여 주는 것의 설명이라 문장에서 뺐다 · 스테이지 `briefing`은 "미션 이야기"의 따옴표 대사(≤ 30자)로 · 문서에 없던 ko(학습 목표 설명 8 · NPC 잡담 6 · 보드 NPC 대사 2 · 태그라인 · 월드 설명 · 업적 이름·설명 · 꾸미기 이름)와 en(스테이지·미션 제목 17개는 이 문서 그대로, 나머지 약 130개)을 새로 씀(이름 = OD-08 승인본, D-073) |
+| 2026-12-13 | v0.4.1(Phase 6 콘텐츠, P6-C — 단계 1 가지, 병합은 단계 2 G-1′): world.json `hub.collectibles` 바람방울 8(§2.3 주 · §3 표 — 마커 `Bell01`~`Bell08`를 허브 씬에 더함, 코인 5 · `bell_06` `visible_when` m03). 표에서 Bell02·Bell07·Bell08 자리를 허브에 있는 지형으로 바꿈(소품 추가 없음 — `test_w1_hub_scene.gd`가 props = P4-W 제안 28개를 지킨다). 스테이지·로캘·`theme.music` 그대로(음악 키 `core.music.island`는 P6-SN 병합 뒤) |
