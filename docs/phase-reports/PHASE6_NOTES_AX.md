@@ -15,7 +15,7 @@
 | C. 고대비 테마(`ui_manager.gd` 적용) | 완료 | `6001322` · 실패 카드 채움 `8e97aff` |
 | D. 색 무늬(그리기 도우미 · 띠 위젯) | 완료(도구까지) | 블록·칩에 잇는 것은 ED(CR-AX-3) · 칩 무늬 뜻은 Q-AX-1 |
 | E. 설정 스위치 | 완료 | `8e97aff` |
-| F. 검증(CI) | 진행 중 | 5절 |
+| F. 검증(CI) | 완료 | 4절 끝 — run `20261213T014309Z-86c79f6-df32` |
 
 ## 2. 만든 것 · 고친 것
 
@@ -77,6 +77,13 @@
 | 고친 뒤 `…test_uxh_check.gd …test_screen_hit_areas.gd …test_accessibility_p6.gd …test_settings_p4.gd` | 25 testcase · 실패 0. `UXH_REAL … judged_combos=8 not_judged_combos=0` — **고대비 조합 4개가 처음으로 판정되고 문제 0**(전에는 NOT_JUDGED) |
 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` | 둘 다 종료 0(`R1 ALL PASS` · R2가 다시 쓴 `req_coverage.json`은 되돌림) |
 | `python3 -I tools/ci/extract_planned_tests.py --repo . --out build/scratch/AX/planned.json` | `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
+
+**마지막 CI**(깨끗한 커밋 트리 `86c79f6`, `tools/ci/run_ci.sh --phase 6`): run `20261213T014309Z-86c79f6-df32` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=3`
+— 실패 판정 3개는 지시서가 말한 예상 몫뿐: R1(`missing_in_source` 8 = 다른 작업자 ES-T15 · IT-SL-13 · IT-SL-14 · RW-T19 · RW-T20 + IT-SL-07 · IT-SL-08 · SCN-06) ·
+R3(창 모드 `not_executed` 9) · PR1(`not_run`). `required_tests.json` `failed` = 0 · **IT-LO-09 = executed_passed**(missing·not_executed에 없음 — 표준 출력에
+`IT-LO-09 P6 변형` 줄 5번). V3 · V6(xml 1689 = static 1689) · V11 · V12 · L1 · T1 · PI · CU1 · M1~M7 · S1 · G1(dirty=False) 모두 PASS.
+GdUnit `Overall Summary: 1689 test cases | 0 errors | 0 failures` · 스위트 243/243 — 기존 1,665 + 내 새 testcase 24(어댑터 5 · 고대비 테마 7 · 색 무늬 6 ·
+읽어 주기 3 · 접근성 셸 2 · 설정 P4 새 1), 기존 것 중 깨진 것 0.
 
 **한국어 음성 관찰(이 Mac — 관찰만, 판정 아님)**: 저장소 밖 임시 프로젝트(`audio/general/text_to_speech=true`)를 Godot 4.7.2로 돌림.
 - headless: `display=headless` · `FEATURE_TEXT_TO_SPEECH=false` → 어댑터는 빈 목록(🔊 숨김).
