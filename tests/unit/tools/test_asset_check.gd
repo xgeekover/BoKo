@@ -2,9 +2,32 @@ extends GdUnitTestSuite
 ## PB — 자산 정적 검사기 `tools/development/asset_check.gd`(TEST_PLAN §3.13 PB-T02, PERFORMANCE_PLAN §5.3 TX-1~3·§5.2).
 ## **실물만**(대역 없음): 검사 본체 run()을 견본·실제 프로젝트에 같은 프로세스에서 돌리고, C4와 같은 CLI를 하위 프로세스로 한 번 돌린다.
 ## 견본 `tests/fixtures/asset_check/{bad,ok}/`(.gdignore — 그림의 `.import`는 손으로 쓴 가져오기 설정, 엔진이 가져오지 않는다).
+## (P6-F3) 대장 몫 `asset_check_ledger.gd` 회귀: BUG-0087(배포 자산 전부 — `modules/**` 포함 — 대장 대조) · BUG-0084(라이선스 글이 모든 내보내기
+## 프리셋에 실림 + 설정 ℹ 정보 탭이 빌드 안의 그 글을 보임). 대장 견본은 user:// 임시 폴더에 시험이 쓴다(실물 검사 본체 · 실제 셸 설정 화면).
 
 const AssetCheck = preload("res://tools/development/asset_check.gd")
+const Ledger = preload("res://tools/development/asset_check_ledger.gd")
+const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const SettingsScreen = preload("res://presentation/menus/settings/settings_screen.gd")
 const FIX := "res://tests/fixtures/asset_check/"
+const TMP := "test_asset_check_ledger"
+## 대장이 "게임 빌드에 포함"이라 적은 라이선스 글(RA-04 · RA-05) — 줄이 지워지면 검사가 조용히 줄어들지 않게 이름으로도 묶는다
+const LICENSE_FILES: Array[String] = ["assets/fonts/Jua-OFL.txt", "assets/fonts/Pretendard-LICENSE.txt", "assets/audio/music/License.txt",
+		"assets/audio/sfx/kenney_impact_sounds/License.txt", "assets/audio/sfx/kenney_interface_sounds/License.txt",
+		"assets/audio/sfx/kenney_music_jingles/License.txt", "assets/audio/sfx/kenney_digital_audio/License.txt"]
+
+var _dir: String = ""
+var _sh: ShellFixture = null
+
+
+func after_test() -> void:
+	if _sh != null:
+		await _sh.close()
+		assert_array(_sh.mem_log.unconsumed_errors()).override_failure_message(str(_sh.mem_log.unconsumed_errors())).is_empty()
+		_sh = null
+	if not _dir.is_empty():
+		SubprocessRunner.remove_tree(_dir)
+		_dir = ""
 
 
 func _lines(report: Dictionary, kind: String, prefix: String) -> Array:
@@ -155,3 +178,225 @@ func test_imported_mesh_triangle_budgets() -> void:
 	var box := FileAccess.get_file_as_string(FIX + "ok/presentation/procedural/box_mesh.tres")
 	assert_int(AssetCheck.array_mesh_triangles(box)).is_equal(12)
 	assert_int(AssetCheck.array_mesh_triangles("_surfaces = []")).is_equal(-1)
+
+
+# ------------------------------------------------------------------------------------------------ 대장(P6-F3)
+## 견본 뿌리(절대 경로 + "/")에 글 파일 쓰기
+func _put(rel: String, text: String) -> void:
+	var path: String = _dir.path_join(rel)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _ledger_text(third: Array, own: Array) -> String:
+	var t := "# 대장\n\n| 경로 | 이름 |\n|---|---|\n"
+	for p: Variant in third:
+		t += "| `%s` | x |\n" % String(p)
+	t += "\n## 자체 제작\n\n| 경로 접두어 | 무엇 |\n|---|---|\n"
+	for p: Variant in own:
+		t += "| `%s` | x |\n" % String(p)
+	return t + "\n## 변경 이력\n\n| `assets/history_only.png` | 표 밖 절 — 보지 않음 |\n"
+
+
+func _presets_text(release_include: String, release_exclude: String) -> String:
+	return ("[preset.0]\n\nname=\"linux\"\ncustom_features=\"\"\ninclude_filter=\"%s\"\nexclude_filter=\"%s\"\n\n[preset.0.options]\n\n" +
+			"[preset.1]\n\nname=\"bench_linux\"\ncustom_features=\"bench\"\ninclude_filter=\"%s, tests/performance/*\"\n" +
+			"exclude_filter=\"tests/unit/*, tools/*\"\n") % [release_include, release_exclude, release_include]
+
+
+func _codes(report: Dictionary) -> Array:
+	var out: Array = []
+	for v: Dictionary in report["violations"]:
+		out.append("%s %s" % [String(v["code"]), String(v["file"])])
+	out.sort()
+	return out
+
+
+## @test-id BUG-0087
+## RA-09: 모듈 폴더 그림 16개가 대장에 없었고 PS-T08은 `addons/`·`assets/`만 봤다. 이제 자산 검사(CI C4)가 배포되는 자산 전부(폴더 무관)를
+## 대장과 맞춰 본다 — 대장에 없는 배포 자산 = 위반 · 아무것도 가리키지 않는 낡은 줄 = 위반. 변이(메모 F3 변이 표): 대장에서 모듈 그림 줄 하나를 지우면
+## 실제 저장소 검사가 FAIL, 검사 범위를 `addons/`·`assets/`로 되돌리면 ①의 모듈 그림 위반이 사라져 이 시험이 실패한다.
+func test_bug_0087_every_shipped_asset_is_in_the_ledger() -> void:
+	_dir = SubprocessRunner.fresh_dir(TMP)
+	var base: String = _dir + "/"
+	_put("assets/fonts/a.ttf", "font")
+	_put("assets/fonts/a-OFL.txt", "SIL OPEN FONT LICENSE")
+	_put("assets/ui/icons/x.svg", "<svg/>")
+	_put("assets/ui/icons/x.svg.import", "[remap]")
+	_put("modules/demo/manifest.json", "{}")                         # 데이터 — 대장 대상 아님
+	_put("modules/demo/scenes/hub.tscn", "[gd_scene]")
+	_put("modules/demo/assets/ui/thumbnail.png", "png")               # 배포 자산 — 대장에 없음
+	_put("modules/demo/assets/sound/theme.mp3", "mp3")                # 모르는 꼴도 자산(실패 쪽으로 닫힘)
+	_put("tests/fixtures/pic.png", "png")                            # 배포 프리셋이 뺌(벤치는 tests/unit만 빼지만 배포 아님)
+	_put("tools/icon.png", "png")
+	_put("docs/.gdignore", "")
+	_put("docs/shot.png", "png")                                     # .gdignore 폴더 — 엔진이 보지 않음
+	_put(".hidden/secret.png", "png")
+	_put("export_presets.cfg", _presets_text("assets/fonts/a-OFL.txt", "tests/*, tools/*"))
+	_put("assets/THIRD_PARTY.md", _ledger_text(["assets/fonts/a.ttf", "assets/fonts/a-OFL.txt"], ["assets/THIRD_PARTY.md", "assets/ui/icons/"]))
+	# ① 모듈 폴더 자산이 대장에 없으면 위반(전에는 PS-T08 범위 밖이라 아무도 몰랐다) — 데이터·뺀 폴더·숨김·.gdignore는 보지 않는다
+	var r: Dictionary = Ledger.check(base)
+	assert_array(_codes(r)).is_equal(["ASSET_NOT_IN_LEDGER modules/demo/assets/sound/theme.mp3",
+			"ASSET_NOT_IN_LEDGER modules/demo/assets/ui/thumbnail.png"])
+	assert_array(Array(r["asset_files"] as PackedStringArray)).is_equal(["assets/fonts/a-OFL.txt", "assets/fonts/a.ttf", "assets/ui/icons/x.svg",
+			"modules/demo/assets/sound/theme.mp3", "modules/demo/assets/ui/thumbnail.png"])
+	# ② 자체 제작 줄을 더하면 통과 · 낡은 줄(가리키는 것 없음)은 위반
+	_put("assets/THIRD_PARTY.md", _ledger_text(["assets/fonts/a.ttf", "assets/fonts/a-OFL.txt", "assets/fonts/gone.ttf"],
+			["assets/THIRD_PARTY.md", "assets/ui/icons/", "modules/demo/assets/", "assets/ui/icons/achievements/"]))
+	r = Ledger.check(base)
+	assert_array(_codes(r)).is_equal(["LEDGER_ROW_DANGLING assets/THIRD_PARTY.md", "LEDGER_ROW_DANGLING assets/THIRD_PARTY.md"])
+	_put("assets/THIRD_PARTY.md", _ledger_text(["assets/fonts/a.ttf", "assets/fonts/a-OFL.txt"],
+			["assets/THIRD_PARTY.md", "assets/ui/icons/", "modules/demo/assets/"]))
+	assert_array(_codes(Ledger.check(base))).is_empty()
+	# ③ CI C4와 같은 실행(asset_check.gd CLI): 대장이 있는 뿌리면 대장 몫도 돌고 끝 표식 줄에 센 수가 붙는다
+	_put("modules/demo/assets/ui/world_icon.webp", "webp")
+	var ledger_rows: String = FileAccess.get_file_as_string(base + "assets/THIRD_PARTY.md").replace("| `modules/demo/assets/` | x |\n", "")
+	_put("assets/THIRD_PARTY.md", ledger_rows)
+	var cli := SubprocessRunner.run(PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", SubprocessRunner.repo_root(),
+			"--script", "res://tools/development/asset_check.gd", "--", "--root", base]), 120)
+	var out := String(cli["output"])
+	assert_int(int(cli["exit"])).override_failure_message(out).is_equal(1)
+	assert_str(out).contains("ASSET_VIOLATION modules/demo/assets/ui/thumbnail.png ASSET_NOT_IN_LEDGER")
+	assert_str(out).contains("ASSET_VIOLATION modules/demo/assets/ui/world_icon.webp ASSET_NOT_IN_LEDGER")
+	assert_str(out).contains("ledger_assets=6 licenses=1")
+	# ④ 실제 저장소: 위반 0 · 모듈 그림 16개(W1~W4 × 썸네일·월드 아이콘·업적·꾸미기)를 대장이 덮는다 · 대장 없는 견본 뿌리는 대장 몫을 돌지 않는다
+	var real: Dictionary = Ledger.check("res://")
+	assert_array(_codes(real)).override_failure_message("\n".join(PackedStringArray(_codes(real)))).is_empty()
+	var module_assets: Array = []
+	for f: String in real["asset_files"] as PackedStringArray:
+		if f.begins_with("modules/"):
+			module_assets.append(f)
+	assert_int(module_assets.size()).override_failure_message(str(module_assets)).is_greater_equal(16)
+	assert_array(module_assets).contains(["modules/adventure_island/assets/ui/thumbnail.png", "modules/space_adventure/assets/ui/cos_hat_bubble.png"])
+	assert_int(int(AssetCheck.run(FIX + "bad/")["ledger_assets"])).is_equal(0)
+
+
+## @test-id BUG-0084
+## RA-04 · RA-05: 대장이 "게임 빌드에 포함"(OFL 제2조 — 글꼴과 함께 배포)이라 적은 라이선스 글이 내보낸 PCK에 0개였고(`.txt`는 엔진 자원이 아니라
+## include_filter에 있어야만 실린다) 설정 정보 탭은 한 줄 안내뿐이었다. ① 대장의 라이선스 글 행 = 7개 모두가 **모든** 내보내기 프리셋 include_filter에
+## 걸리고 exclude_filter에 걸리지 않는다(실제 내보내기 실측 = tools/development/asset_check_export.sh — 메모 F3). ② 실제 셸 설정 ℹ 정보 탭:
+## 「만든 사람들」 줄(ko·en 키 있음) · 「전문 보기」를 누르면 글꼴 OFL 원문 두 개 = 빌드 안 그 파일 글 그대로(번역 끔) + 엔진 MIT 원문. 링크 없음(D-023).
+## 변이: include_filter에서 Jua OFL을 빼면 ①, 정보 탭이 파일을 읽지 않으면 ②가 실패한다(메모 F3 변이 표).
+func test_bug_0084_license_texts_ship_and_show_in_the_info_tab() -> void:
+	# ① 내보내기 포함 — 대장 행 · 프리셋 파일 둘 다 실물
+	var ledger: Dictionary = Ledger.parse_ledger(FileAccess.get_file_as_string("res://assets/THIRD_PARTY.md"))
+	var rows: PackedStringArray = Ledger.license_rows(ledger["third_party"] as PackedStringArray)
+	assert_array(Array(rows)).contains_exactly_in_any_order(LICENSE_FILES)
+	var presets_text: String = FileAccess.get_file_as_string("res://export_presets.cfg")
+	var presets: Array[Dictionary] = Ledger.parse_presets(presets_text)
+	assert_int(presets.size()).is_equal(6)
+	var problems := PackedStringArray()
+	for rel: String in rows:
+		assert_bool(FileAccess.file_exists("res://" + rel)).override_failure_message(rel).is_true()
+		problems.append_array(Ledger.license_export_problems(rel, presets))
+	assert_array(Array(problems)).override_failure_message("\n".join(problems)).is_empty()
+	# 판별력: 한 프리셋에서 이름을 빼거나 · 폴더를 통째로 빼면 그 프리셋 문제가 나온다
+	var cut: Array[Dictionary] = Ledger.parse_presets(presets_text.replace("assets/fonts/Jua-OFL.txt, ", ""))
+	assert_str("\n".join(Ledger.license_export_problems("assets/fonts/Jua-OFL.txt", cut))).contains(
+			"preset linux include_filter does not list it")
+	var dropped: Array[Dictionary] = Ledger.parse_presets(presets_text.replace("exclude_filter=\"tests/*", "exclude_filter=\"assets/fonts/*, tests/*"))
+	assert_str("\n".join(Ledger.license_export_problems("assets/fonts/Jua-OFL.txt", dropped))).contains("preset macos exclude_filter removes it")
+	# ② 설정 정보 탭(실제 셸)
+	_sh = ShellFixture.new()
+	await _sh.open(self)
+	var screen: Control = await _open_info_tab()
+	var page: ScrollContainer = screen.find_child("Page_info", true, false) as ScrollContainer
+	assert_bool(page.is_visible_in_tree()).is_true()
+	for k: String in SettingsScreen.CREDIT_KEYS:
+		var line: Label = screen.find_child("Credit_" + k.trim_suffix(".desc").replace(".", "_"), true, false) as Label
+		assert_object(line).override_failure_message("credit line " + k).is_not_null()
+		assert_str(line.text).is_equal("core.settings.info." + k)
+		assert_bool(line.is_visible_in_tree()).is_true()
+	for key: String in ["core.settings.info.credits", "core.settings.info.licenses", "core.settings.info.licenses.desc",
+			"core.settings.info.licenses.show", "core.settings.info.licenses.hide", "core.settings.info.license.title",
+			"core.settings.info.credit.jua.desc", "core.settings.info.credit.pretendard.desc", "core.settings.info.credit.sfx.desc",
+			"core.settings.info.credit.music.desc", "core.settings.info.credit.music_loop.desc", "core.settings.info.credit.self.desc",
+			"core.settings.info.credit.engine.desc"]:
+		for loc: String in ["ko", "en"]:
+			assert_bool(_sh.services.localization.has_key(key, loc)).override_failure_message("%s missing in %s" % [key, loc]).is_true()
+	var show: Button = screen.call(&"get_licenses_button") as Button
+	var box: Control = screen.find_child("Licenses", true, false) as Control
+	assert_bool(box.visible).is_false()                                  # 처음엔 접힘(원문은 누를 때 만든다)
+	assert_str(show.text).is_equal("core.settings.info.licenses.show")
+	show.pressed.emit()
+	await _sh.frames(2)
+	assert_bool(box.is_visible_in_tree()).is_true()
+	assert_str(show.text).is_equal("core.settings.info.licenses.hide")
+	for id: String in ["jua", "pretendard"]:
+		var body: Label = screen.find_child("LicenseText_" + id, true, false) as Label
+		var file: String = "res://assets/fonts/Jua-OFL.txt" if id == "jua" else "res://assets/fonts/Pretendard-LICENSE.txt"
+		assert_str(body.text).is_equal(FileAccess.get_file_as_string(file).strip_edges(false, true))
+		assert_str(body.text).contains("SIL OPEN FONT LICENSE Version 1.1")
+		assert_int(body.auto_translate_mode).is_equal(Node.AUTO_TRANSLATE_MODE_DISABLED)
+		assert_bool(body.is_visible_in_tree()).is_true()
+	assert_str((screen.find_child("LicenseText_pretendard", true, false) as Label).text).contains("Reserved Font Name Pretendard")
+	var engine: Label = screen.find_child("LicenseText_godot", true, false) as Label
+	assert_str(engine.text).is_equal(Engine.get_license_text().strip_edges(false, true))
+	assert_str(engine.text).contains("Godot Engine contributors")
+	assert_int(page.find_children("*", "LinkButton", true, false).size() + page.find_children("*", "RichTextLabel", true, false).size()).is_equal(0)
+	show.pressed.emit()                                                  # 다시 누르면 접힘
+	assert_bool(box.visible).is_false()
+
+
+## (P6-F3 BUG-0084 — 계획 ID 없음) 정보 탭은 키보드로 닿고 넘어간다: 탭 단추에서 Tab → 쪽(InfoScroll, 포커스 테두리) → 「전문 보기」 · Enter로 펼침 ·
+## 쪽에 초점이 있으면 ↓·PageDown/PageUp으로 넘기고, 단추에 초점이 있어도 PageDown은 쪽을 넘긴다(실제 키 — Viewport.push_input).
+func test_info_tab_is_keyboard_reachable_and_scrolls() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self)
+	var screen: Control = await _open_info_tab()
+	var page: ScrollContainer = screen.find_child("Page_info", true, false) as ScrollContainer
+	var show: Button = screen.call(&"get_licenses_button") as Button
+	assert_int(page.focus_mode).is_equal(Control.FOCUS_ALL)
+	assert_bool(page.draw_focus_border).is_true()
+	(screen.find_child("Tab_info", true, false) as Button).grab_focus()
+	await _key(KEY_TAB)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(page)
+	await _key(KEY_TAB)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(show)
+	await _key(KEY_ENTER)
+	await _sh.frames(3)
+	assert_bool((screen.find_child("Licenses", true, false) as Control).is_visible_in_tree()).is_true()
+	var bar: VScrollBar = page.get_v_scroll_bar()
+	assert_float(bar.max_value - bar.page).override_failure_message("info page does not scroll").is_greater(500.0)
+	var before: int = page.scroll_vertical
+	await _key(KEY_PAGEDOWN)                                             # 초점 = 단추 — PageDown은 쪽이 받는다(아무도 받지 않은 키)
+	assert_int(page.scroll_vertical).is_greater(before)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(show)
+	page.grab_focus()
+	var at: int = page.scroll_vertical
+	await _key(KEY_DOWN)
+	assert_int(page.scroll_vertical).is_equal(at + 64)
+	await _key(KEY_PAGEDOWN)
+	var low: int = page.scroll_vertical
+	assert_int(low).is_greater(at + 64)
+	await _key(KEY_PAGEUP)
+	assert_int(page.scroll_vertical).is_less(low)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(page)
+	page.scroll_vertical = 0                                              # 맨 위에서 ↑ = 넘기지 않음(키를 놓아 준다)
+	await _key(KEY_UP)
+	assert_int(page.scroll_vertical).is_equal(0)
+
+
+func _open_info_tab() -> Control:
+	assert_bool(_sh.services.game.set_overlay(GameState.Overlay.SETTINGS, true).ok).is_true()
+	await _sh.idle(2)
+	assert_str(String(_sh.ui().top_screen_id())).is_equal("settings")
+	var screen: Control = _sh.ui().get_top_screen()
+	screen.call(&"select_tab", &"info")
+	await _sh.frames(3)
+	return screen
+
+
+## 실제 키 한 번(누름 + 뗌) — 뷰포트 입력 길(초점 컨트롤 gui_input → 부모로 올라감 → 못 받으면 ui_* 초점 이동)
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		get_viewport().push_input(ev)
+		await get_tree().process_frame
+	await get_tree().process_frame
+

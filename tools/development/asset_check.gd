@@ -21,6 +21,9 @@ extends SceneTree
 ##   넘으면 MESH_OVER_BUDGET. glTF는 accessor count(인덱스, 없으면 POSITION)로, OBJ는 면(f) 다각형 n → n−2, ArrayMesh는 index_count(없으면
 ##   vertex_count) ÷ 3(primitive 3 = 삼각형만). 한계: fbx·dae·blend·바이너리 .mesh·.res·.scn(바이너리 씬 — 안의 메시)은 풀지 않는다
 ##   (파일마다 ASSET_WARNING MESH_NOT_PARSED 한 줄 — 세지 않는 경고. 수정 라운드 B-07: 전에는 .res·.scn이 대상 밖이라 경고도 없었다).
+## 대장(P6-F3 — BUG-0084 · BUG-0087): 뿌리에 `assets/THIRD_PARTY.md`가 있으면 `asset_check_ledger.gd`도 돈다 — 배포되는 모든 자산(`modules/**`
+##   포함)이 대장에 있음(ASSET_NOT_IN_LEDGER) · 대장 행이 무언가를 가리킴(LEDGER_ROW_DANGLING) · 대장의 라이선스 글이 모든 내보내기 프리셋
+##   `include_filter`에 있음(LICENSE_NOT_EXPORTED). 끝 표식 줄에 ` ledger_assets=<n> licenses=<l>`(대장이 없으면 0)을 덧붙인다.
 
 const SCAN_ROOTS: Array[String] = ["assets/", "presentation/", "modules/", "core/", "tests/performance/"]
 const IMAGE_EXTS: Array[String] = ["png", "jpg", "jpeg", "webp", "svg", "tga", "bmp"]
@@ -44,6 +47,7 @@ const MESH_BUDGETS: Array = [
 	["fence", 80, "prop_fence"], ["building", 2500, "prop_building"], ["house", 2500, "prop_building"],
 ]
 const MESH_DEFAULT_BUDGET: int = 2500
+const Ledger = preload("res://tools/development/asset_check_ledger.gd")
 
 
 func _init() -> void:
@@ -62,8 +66,9 @@ func _init() -> void:
 	for v: Dictionary in report["violations"]:
 		print(format_line("ASSET_VIOLATION", v))
 	var n: int = (report["violations"] as Array).size()
-	print("ASSET_CHECK RESULT: %s violations=%d files=%d textures=%d meshes=%d warnings=%d" % ["PASS" if n == 0 else "FAIL", n,
-			int(report["files"]), int(report["textures"]), int(report["meshes"]), (report["warnings"] as Array).size()])
+	print("ASSET_CHECK RESULT: %s violations=%d files=%d textures=%d meshes=%d warnings=%d ledger_assets=%d licenses=%d" % [
+			"PASS" if n == 0 else "FAIL", n, int(report["files"]), int(report["textures"]), int(report["meshes"]),
+			(report["warnings"] as Array).size(), int(report["ledger_assets"]), int(report["licenses"])])
 	quit(0 if n == 0 else 1)
 
 
@@ -75,7 +80,8 @@ static func format_line(prefix: String, v: Dictionary) -> String:
 
 
 ## 검사 본체. → {"violations", "warnings": Array[Dictionary{file, line, code, detail}], "files", "textures", "meshes": int,
-##   "texture_info": Array[Dictionary{file, category, width, height}], "mesh_info": Array[Dictionary{file, line, category, triangles, budget}]}
+##   "texture_info": Array[Dictionary{file, category, width, height}], "mesh_info": Array[Dictionary{file, line, category, triangles, budget}],
+##   "ledger_assets", "licenses": int(대장 검사가 본 자산 · 라이선스 글 수 — 뿌리에 대장이 없으면 0)}
 static func run(root: String) -> Dictionary:
 	var base := root if root.ends_with("/") else root + "/"
 	var files: PackedStringArray = PackedStringArray()
@@ -84,9 +90,15 @@ static func run(root: String) -> Dictionary:
 			_collect(base, base + r, files)
 	files.sort()
 	var out: Dictionary = {"violations": [] as Array[Dictionary], "warnings": [] as Array[Dictionary], "files": files.size(),
-			"textures": 0, "meshes": 0, "texture_info": [] as Array[Dictionary], "mesh_info": [] as Array[Dictionary]}
+			"textures": 0, "meshes": 0, "texture_info": [] as Array[Dictionary], "mesh_info": [] as Array[Dictionary],
+			"ledger_assets": 0, "licenses": 0}
 	if FileAccess.file_exists(base + "project.godot"):
 		_check_project(base, out)
+	if FileAccess.file_exists(base + Ledger.LEDGER):
+		var led: Dictionary = Ledger.check(base)
+		(out["violations"] as Array).append_array(led["violations"] as Array)
+		out["ledger_assets"] = int(led["assets"])
+		out["licenses"] = int(led["licenses"])
 	for rel: String in files:
 		var ext := rel.get_extension().to_lower()
 		if IMAGE_EXTS.has(ext):
