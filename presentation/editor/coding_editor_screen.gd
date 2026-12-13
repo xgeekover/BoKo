@@ -165,6 +165,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
 		if is_inside_tree():
 			apply_layout()
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE) and _background != null:
+		_background.color = BlockView.pal(self, &"sky_bottom")     # (P6-ED 1b CR-AX-4) 바탕 = 색 묶음(고대비 = 흰색 — 오버레이 모서리와 같은 색)
 
 
 ## 퍼즐 3D를 품는 SubViewport(BoardFrame의 BoardViewport)
@@ -1124,7 +1126,7 @@ func _on_exploration_goals(generation: int) -> void:
 	if _controller != null and generation == _controller.get_generation():
 		var rep: RunReport = _controller.get_last_report()           # (P6-ED) 다시 보여 주기 끝 = 다른 배너(길을 찾은 것이 아니다)
 		var replay: bool = rep != null and rep.started_by == ExecutionController.REPLAY
-		board_frame.get_overlay().show_banner(REPLAY_BANNER if replay else "core.ui.banner.explore")
+		board_frame.get_overlay().show_banner(REPLAY_BANNER if replay else "core.ui.banner.explore", false)   # (1b Q-ED-1) 다시 보여 주기 = 색종이 없음
 
 
 # ------------------------------------------------------------------ (P6-ED N-ED-09 — OD-15 c) 다시 보여 주기

@@ -3,10 +3,11 @@ extends GdUnitTestSuite
 ##   ⑥ 새 블록 카드(N-ED-07): 블록마다 그림 자리(Demo) — 그림 제공자(AR 몫, 여기서는 시험 대역 Callable)가 준 그림이 그 자리에 · 움직임 줄이기 값이 제공자에게
 ##      간다 · 제공자가 없으면 자리는 숨고 카드는 예전 그대로. 「알았어!」 → 팔레트의 그 블록 타일에 "NEW" 리본 · 움직임 있으면 날아가는 그림(400 ms — 카드
 ##      블록 자리에서 타일 자리로) · 움직임 줄이기면 날지 않음 · 그 블록을 처음 넣으면 리본이 사라짐(다른 새 블록 리본은 그대로).
-##   ⑦ 🔊 자리(N-ED-08): 미션 패널 · 힌트 카드 · 실패 패널마다 SpeakSlot — 숨어 있고 비어 있음(단추는 AX 몫) · 읽을 문장 = 그 패널에 **지금 그려진** 번역 문장 ·
-##      (대역 단추를 끼우면) 단추가 보일 때만 자리가 보임.
+##   ⑦ 🔊 자리(N-ED-08 · 1b CR-AX-2): 미션 패널 · 힌트 카드 · 실패 패널마다 SpeakSlot — AX SpeakButton이 끼워져 있고 음성 포트가 없으면(셸 기본 — 조립은
+##      I0) 단추·자리 숨김 · 읽을 문장 = 그 패널에 **지금 그려진** 번역 문장 · (따로 만든 자리에 대역 단추를 끼우면) 단추가 보일 때만 자리가 보임.
+##      단추가 보일 때의 읽기·키보드는 test_p6_ed_1b.gd.
 ##   ⑧ 다시 보여 주기(N-ED-09 — OD-15 c): 기준 해답으로 성공 → 보상 뒤 start_replay() = 처음 보드에서 같은 프로그램을 다시 움직임(started_by replay ·
-##      exploration) · 평가 신호 없음 · 저장 기록(스테이지 기록 · 통계 · 코인 · XP · 업적) 그대로 · 끝 = "해냈어!" 배너만(§6.12 — 보상 화면 없음) · 실행 중에는 거절.
+##      exploration) · 평가 신호 없음 · 저장 기록(스테이지 기록 · 통계 · 코인 · XP · 업적) 그대로 · 끝 = "해냈어!" 배너만(§6.12 — 보상 화면 없음 · 1b Q-ED-1 색종이 없음) · 실행 중에는 거절.
 ## **실물**: 셸 전부 · 실제 W1 모듈 · StageManager · CodingEditorScreen · BlockEditor · PaletteView · NewBlockCard · BoardOverlay · HintCard · FailurePanel ·
 ##   MissionPanel · ExecutionController. **대역**: TestServices(InMemory 저장 · FakeClock) · 그림 제공자 Callable(AR 그림 대신 ColorRect) · 🔊 단추(Button —
 ##   AX 위젯 대신).
@@ -179,7 +180,8 @@ func test_new_block_card_demo_slot_ribbon_and_fly() -> void:
 	assert_object((_screen.editor.palette_tile(&"turn_right") as Control).get_node_or_null(^"NewRibbon")).is_not_null()
 
 
-## 움직임 줄이기: 제공자에게 true · 날아가는 그림 없음 · 리본은 그대로 · 제공자가 없으면(AR 그림 전) Demo 자리는 숨음
+## 움직임 줄이기: 제공자에게 true · 날아가는 그림 없음 · 리본은 그대로 · 그림이 없으면(제공자가 null) Demo 자리는 숨음(1b — 대역 없으면 AR 그림:
+## test_p6_ed_1b.gd)
 func test_new_block_card_respects_reduce_motion_and_hides_empty_slot() -> void:
 	NewBlockCard.demo_provider = _demo
 	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", true)
@@ -190,8 +192,8 @@ func test_new_block_card_respects_reduce_motion_and_hides_empty_slot() -> void:
 	await _click(card.ok_button())
 	assert_int(_screen.editor.fly_ghosts().size()).override_failure_message("reduce_motion still flies").is_equal(0)
 	assert_array(Array(_screen.editor.palette_view.fresh_ids())).contains_exactly_in_any_order(["turn_left", "turn_right"])
-	# 제공자 없음(예전 카드 그대로 — 자리 숨김)
-	NewBlockCard.demo_provider = Callable()
+	# 그림 없음(제공자가 null — 예전 카드 그대로, 자리 숨김)
+	NewBlockCard.demo_provider = func(_id: StringName, _rm: bool) -> Control: return null
 	var bare := NewBlockCard.new()
 	bare.setup(_sh.services, {"block_ids": ["turn_left"], "stage_id": String(S02)})
 	add_child(bare)
@@ -206,7 +208,8 @@ func test_new_block_card_respects_reduce_motion_and_hides_empty_slot() -> void:
 
 # ------------------------------------------------------------------ ⑦ 🔊 자리
 
-## 미션 패널 · 힌트 카드 · 실패 패널: 자리 = 숨김 · 빔 · 읽을 문장 = 그려진 번역 문장(키가 아님 · 비지 않음) · 대역 단추를 끼우면 단추가 보일 때만 자리가 보임
+## 미션 패널 · 힌트 카드 · 실패 패널: 자리 = AX SpeakButton이 끼워짐 · 음성 포트 없음 = 숨김 · 읽을 문장 = 그려진 번역 문장(키가 아님 · 비지 않음) ·
+## 따로 만든 자리에 대역 단추를 끼우면 단추가 보일 때만 자리가 보임
 func test_speak_slots_carry_the_drawn_text() -> void:
 	assert_bool(await _enter(S04, _all_blocks_but([]))).is_true()
 	# 미션 패널
@@ -217,16 +220,22 @@ func test_speak_slots_carry_the_drawn_text() -> void:
 	var ms: SpeakSlot = _slot_in(panel)
 	assert_object(ms).override_failure_message("mission panel has no SpeakSlot").is_not_null()
 	assert_bool(ms.visible).is_false()
-	assert_bool(ms.is_mounted()).is_false()
+	assert_bool(ms.is_mounted()).is_true()
+	assert_object(ms.button() as SpeakButton).override_failure_message("mission slot holds no SpeakButton").is_not_null()
+	assert_bool(ms.button().visible).override_failure_message("🔊 shown without a speech port").is_false()
 	var st: StageDefinition = _sh.services.worlds.get_stage(S04)
 	assert_str(ms.spoken_text()).contains(TranslationServer.translate(st.briefing_key))
 	assert_str(ms.spoken_text()).not_contains(st.briefing_key)
+	var loose := SpeakSlot.new(func() -> String: return "")
+	add_child(loose)
 	var fake := Button.new()
 	fake.name = "FakeSpeak"
-	ms.mount(fake)
-	assert_bool(ms.visible).is_true()
+	loose.mount(fake)
+	assert_bool(loose.visible).is_true()
+	assert_object(loose.button()).is_same(fake)
 	fake.visible = false
-	assert_bool(ms.visible).override_failure_message("slot stays when the button hides (no voices)").is_false()
+	assert_bool(loose.visible).override_failure_message("slot stays when the button hides (no voices)").is_false()
+	loose.queue_free()
 	await _key(KEY_ESCAPE)
 	await _sh.idle(2)
 	# 힌트 카드
@@ -236,6 +245,7 @@ func test_speak_slots_carry_the_drawn_text() -> void:
 	var hs: SpeakSlot = _slot_in(overlay.hint_card)
 	assert_object(hs).override_failure_message("hint card has no SpeakSlot").is_not_null()
 	assert_bool(hs.visible).is_false()
+	assert_object(hs.button() as SpeakButton).is_not_null()
 	var hint_key: String = ""
 	for h: Variant in st.to_dict().get("hints", []):
 		if int((h as Dictionary).get("level", 0)) == 1:
@@ -250,6 +260,7 @@ func test_speak_slots_carry_the_drawn_text() -> void:
 	var fs: SpeakSlot = _slot_in(overlay.failure_panel)
 	assert_object(fs).override_failure_message("failure panel has no SpeakSlot").is_not_null()
 	assert_bool(fs.visible).is_false()
+	assert_object(fs.button() as SpeakButton).is_not_null()
 	var said: String = fs.spoken_text()
 	assert_str(said).is_not_empty()
 	assert_str(said).not_contains("core.")
@@ -280,6 +291,8 @@ func test_replay_moves_again_without_evaluation() -> void:
 	await _click(_screen.control_bar.run_button)
 	assert_bool(await _wait(func() -> bool: return _evaluated == 1 and _ctl().get_state() == ExecutionController.State.SUCCEEDED)) \
 			.override_failure_message("par run did not succeed (state %s)" % [_ctl().get_state()]).is_true()
+	var overlay: BoardOverlay = _screen.board_frame.get_overlay()
+	assert_bool(overlay.is_confetti_playing()).override_failure_message("a real success should throw confetti").is_true()
 	var data: SaveData = _sh.services.save.get_data()
 	var before: String = JSON.stringify([data.stages.get(String(S04), {}), data.stats, data.coins, data.xp_total, data.achievements])
 	var gen0: int = _ctl().get_generation()
@@ -306,6 +319,7 @@ func test_replay_moves_again_without_evaluation() -> void:
 	assert_int(_ctl().get_state()).is_equal(ExecutionController.State.EXPLORED)
 	await _sh.frames(3)
 	assert_str(_screen.board_frame.get_overlay().banner_key()).is_equal("core.ui.success.header")    # §6.12 — "해냈어!" 배너만
+	assert_bool(overlay.is_confetti_playing()).override_failure_message("replay banner threw confetti (Q-ED-1)").is_false()
 	assert_int(_evaluated).override_failure_message("replay was evaluated").is_equal(1)
 	assert_str(JSON.stringify([data.stages.get(String(S04), {}), data.stats, data.coins, data.xp_total, data.achievements])).override_failure_message("replay changed the save").is_equal(before)
 	await _sh.frames(int(UiTokens.BANNER_SEC * 60.0) + 10)

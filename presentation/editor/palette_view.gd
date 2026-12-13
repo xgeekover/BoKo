@@ -25,6 +25,7 @@ var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → Bloc
 var tiles: Array[BlockView.Part] = []
 var keyboard_index: int = -1
 var reduce_motion: bool = false          # (P5-E2) 빛남 통통을 끄기(BlockEditor.set_reduce_motion이 넣는다)
+var patterns: bool = false               # (P6-ED CR-AX-3) 설정 color_patterns — 타일 왼쪽에 카테고리 무늬 띠(BlockEditor가 넣고 다시 만든다)
 var _glow_ids: PackedStringArray = PackedStringArray()
 var _fresh_ids: PackedStringArray = PackedStringArray()
 var _bump: Tween = null
@@ -93,8 +94,7 @@ func _init() -> void:
 func _scroll_button(icon: String, dir: int, tip: String) -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = "ScrollUp" if dir < 0 else "ScrollDown"
-	b.fill = UiTokens.PAPER
-	b.side = UiTokens.DISABLED_BG
+	b.use_tokens(&"paper", &"disabled_bg")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 6.0, 12.0, 12.0)
 	b.tooltip_text = tip
@@ -267,7 +267,7 @@ func _ribbon() -> Control:
 	p.set_meta(&"overlay", true)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTokens.BRAND_BLUE
+	sb.bg_color = UiTokens.BRAND_BLUE                 # 트리에 들면 색 묶음 brand_blue(고대비 #0A3D8F — Ribbon._notification)
 	sb.set_corner_radius_all(UiTokens.RADIUS_S)
 	sb.content_margin_left = 6.0
 	sb.content_margin_right = 6.0
@@ -290,6 +290,11 @@ class Ribbon:
 	const INSET: float = 2.0
 
 	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+			var sb: StyleBoxFlat = get_theme_stylebox(&"panel") as StyleBoxFlat if has_theme_stylebox_override(&"panel") else null
+			var c: Color = BlockView.pal(self, &"brand_blue")
+			if sb != null and sb.bg_color != c:                 # (P6-ED CR-AX-4) 같은 색이면 건드리지 않는다(바꾸면 THEME_CHANGED가 다시 온다)
+				sb.bg_color = c
 		if what == NOTIFICATION_ENTER_TREE:
 			var t: Control = get_parent() as Control
 			if t != null and not t.resized.is_connected(_place):
@@ -336,6 +341,9 @@ func _tile(it: PaletteItem, registry: BlockRegistry, program: ProgramModel) -> B
 	t.handler = handler
 	t.min_size = Vector2(176.0 if _m.compact else 248.0, 64.0)
 	t.set_pad(8.0 if _m.compact else 10.0, 5.0, 8.0 if _m.compact else 10.0, 11.0)
+	if patterns and def != null:                     # (P6-ED CR-AX-3) 무늬 띠 자리만큼 왼쪽 여백을 늘린다(띠 = 왼쪽 4 px 안쪽)
+		t.pattern = BlockStyles.style_name(def.category, def.block_type)
+		t.pad_l += ColorPatterns.BAND_WIDTH + 4.0
 	t.gap = 6.0 if _m.compact else 8.0
 	t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var label_key: String = def.name_key if def != null else String(it.block_id)
@@ -347,10 +355,10 @@ func _tile(it: PaletteItem, registry: BlockRegistry, program: ProgramModel) -> B
 	# 이름 = 맞춤 라벨(§9.1 — 1줄 85 %까지, Compact는 띄어쓰기 2줄까지, 말줄임 없음 — 타일이 팔레트보다 넓어지지 않게)
 	var name_l: BlockView.FitLabel = BlockView.fit_label(label_key, &"MessageLabel", _m.font - (2 if _m.compact else 0), 2 if _m.compact else 1)
 	name_l.name = "Name"
-	name_l.add_theme_color_override(&"font_color", cs[2])
+	name_l.set_ink(cs[2], true)                     # (P6-ED CR-AX-4) 블록 윗면 위 글 — 고대비 = 흰 이름판 위 검정
 	t.add_child(name_l)
 	if it.remaining >= 0:
-		t.add_child(BlockView.plain_label("×%d" % it.remaining, cs[2], UiTokens.FONT_CAPTION))
+		t.add_child(BlockView.plain_label("×%d" % it.remaining, cs[2], UiTokens.FONT_CAPTION, true))
 	if not it.enabled:
 		t.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 20.0))
 		t.tooltip_text = it.disabled_reason_key if not it.disabled_reason_key.is_empty() else "core.ui.palette.limit_reached"
@@ -416,9 +424,11 @@ func scroll_rect() -> Rect2:
 
 
 func _draw() -> void:
-	draw_style_box(BlockView.box(UiTokens.PAPER, UiTokens.BORDER_SOFT, 24.0, 0.0, 2.0), Rect2(Vector2.ZERO, size))
+	var hc: bool = BlockView.is_high_contrast(self)              # (P6-ED CR-AX-4) 색 묶음 — 고대비 = 둘레 3 px 검정
+	draw_style_box(BlockView.box(BlockView.pal(self, &"paper"), BlockView.pal(self, &"border"), 24.0, 0.0, float(UiTokens.HC_BORDER) if hc else 2.0),
+			Rect2(Vector2.ZERO, size))
 	if has_focus():
-		BlockView.outline(self, Rect2(Vector2.ZERO, size).grow(-2.0), UiTokens.INK, 3.0)
+		BlockView.outline(self, Rect2(Vector2.ZERO, size).grow(-2.0), BlockView.pal(self, &"ink"), 3.0)
 
 
 func _gui_input(event: InputEvent) -> void:

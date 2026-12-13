@@ -8,10 +8,12 @@ extends Control
 ##   없으면 블록마다 Core `description_key`. 블록 그림 = 편집기와 같은 BlockView(실물 1.5배 — 누를 수 없음) + 이름.
 ## 닫기 = [알았어! ✓](주 행동) · Esc · 바깥 누름 없음(모달) → 블록마다 ProgressionService.mark_seen(&"block", id)(저장 ui_state.seen_blocks — 한 번만) →
 ##   closed(block_ids). 보코가 그 동작을 하는 반복 그림·팔레트로 날아가기·"NEW" 리본은 P6 연출 다듬기(메모 N-R — Q-P4-5 "P6 = 연출 다듬기").
-## **(P6-ED N-ED-07)** 블록마다 **그림 자리**(`Demo` — 블록 그림 아래): 그림은 P6-AR 몫(브리프 3.5절 "새 블록 카드 그림") — 제공자 규약
-##   `res://presentation/characters/new_block_demo.gd`의 `static func make_demo(block_id: StringName, reduce_motion: bool) -> Control`(그 블록 그림이
-##   없으면 null). 파일이 없거나 null이면 자리는 숨는다(카드 = 예전 그대로). 움직임 줄이기 값을 그대로 넘긴다(반복 그림 대신 멈춘 한 장 — 제공자 몫).
-##   시험·진단은 `demo_provider`(Callable — 제공자 대신)를 쓴다. 날아가기·"NEW" 리본은 닫은 뒤 편집기 몫(BlockEditor.welcome_blocks — preview_rects()가 출발 자리).
+## **(P6-ED N-ED-07 · 1b)** 블록마다 **그림 자리**(`Demo` — 블록 그림 아래): P6-AR `NewBlockArt`(presentation/procedural/new_block_art.gd — 보코가 그
+##   블록 동작을 되풀이하는 2D 장면 + 범주 칩 + 오른쪽 위 리본). 카드가 setup(block_id, 색 이름) · 리본 글 = tr(core.editor.new_block.ribbon — 팔레트
+##   "NEW" 리본과 같은 키, 언어가 바뀌면 다시) · 움직임 줄이기면 set_reduce_motion(true)(멈춘 한 장). 칸 크기 = DEMO_SIZE(240×160 — 그림은 AR
+##   fit_transform으로 같은 비율로 줄여 가운데), 블록이 둘 이상이면 DEMO_SIZE_MANY(몸통 넘김을 줄이려고). 제공자 파일 없이 카드가 직접 만든다(어댑터 = 카드 쪽).
+##   시험·진단은 `demo_provider`(Callable — 그림 대신, null이면 자리 숨김)를 쓴다.
+##   날아가기·"NEW" 리본은 닫은 뒤 편집기 몫(BlockEditor.welcome_blocks — preview_rects()가 출발 자리 · 리본은 세션 동안만 — Queen Q-ED-2).
 ## **(P4-FP N-FP07)** 처음 보는 블록이 여럿이면(예: 견본 engine_lab s01 = 여섯, 새 저장) 블록 그림을 줄 흐름(HFlow)으로 놓고 몸통(블록·문장)만 세로로
 ##   넘겨 보게 해 「알았어!」가 늘 화면 안에 있다(보상 화면 N-R09·미션 패널과 같은 꼴 — 예전엔 Compact에서 「알았어!」가 y 983으로 화면 밖).
 
@@ -21,11 +23,13 @@ const CARD_SIZE := Vector2(720.0, 480.0)
 const OK_SIZE := Vector2(280.0, 88.0)
 const BLOCK_SCALE: float = 1.5
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
-## (P6-ED N-ED-07) 새 블록 그림 제공자(P6-AR — presentation/characters 소유). static make_demo(block_id, reduce_motion) -> Control
-const DEMO_PROVIDER_PATH: String = "res://presentation/characters/new_block_demo.gd"
-const DEMO_METHOD: StringName = &"make_demo"
+## (P6-ED 1b) 그림 리본 글 키(팔레트 "NEW" 리본과 같은 키 — ko "새것" · en "NEW")
+const RIBBON_KEY: String = "core.editor.new_block.ribbon"
+## (P6-ED 1b) 그림 칸 크기 — 블록 하나 = 240×160(0.75배), 둘 이상 = 192×120(0.6배 — 두 그림이 한 줄에). 그림은 칸에 맞춰 그린다(NewBlockArt.fit_transform)
+const DEMO_SIZE := Vector2(240.0, 160.0)
+const DEMO_SIZE_MANY := Vector2(192.0, 120.0)
 
-## (시험·진단) 제공자 대신 부를 Callable(block_id: StringName, reduce_motion: bool) -> Control. 비어 있으면 DEMO_PROVIDER_PATH
+## (시험·진단) 그림 대신 부를 Callable(block_id: StringName, reduce_motion: bool) -> Control(null = 그림 없음). 비어 있으면 NewBlockArt
 static var demo_provider: Callable = Callable()
 
 var _services: AppServices = null
@@ -40,6 +44,7 @@ var _head: Control = null
 var _body: ScrollContainer = null
 var _reduce_motion: bool = false
 var _demo_slots: Array[Control] = []
+var _arts: Array[NewBlockArt] = []      # (1b) 카드에 붙인 AR 그림(리본 글을 언어가 바뀌면 다시 넣는다)
 var _previews: Dictionary = {}        # block_id → 블록 그림 자리(Preview — 날아가기 출발)
 
 
@@ -73,6 +78,10 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_inside_tree():
 		_clamp_body.call_deferred()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED:
+		for a: NewBlockArt in _arts:
+			if is_instance_valid(a):
+				a.set_ribbon_text(tr(RIBBON_KEY))
 
 
 ## (N-FP07) 몸통 높이 = min(내용, 화면 − 위아래 여백 − 카드 테두리·여백 − 머리 − 「알았어!」 − 줄 사이) — 넘치면 몸통만 넘겨 본다
@@ -120,19 +129,20 @@ func preview_rects() -> Dictionary:
 	return out
 
 
-## (P6-ED N-ED-07) 새 블록 그림(제공자 — 시험 Callable 또는 AR 파일의 static make_demo). 없으면 null
-static func demo_for(block_id: StringName, reduce_motion: bool) -> Control:
+## (P6-ED N-ED-07 · 1b) 새 블록 그림 — 시험 Callable이 있으면 그것, 없으면 AR NewBlockArt(setup(block_id, 색 이름) · 움직임 줄이기). 리본 글은 카드가 넣는다
+static func demo_for(block_id: StringName, reduce_motion: bool, style_name: StringName = &"") -> Control:
 	if demo_provider.is_valid():
 		return demo_provider.call(block_id, reduce_motion) as Control
-	if not ResourceLoader.exists(DEMO_PROVIDER_PATH):
-		return null
-	var scr: GDScript = load(DEMO_PROVIDER_PATH) as GDScript
-	if scr == null:
-		return null
-	for m: Dictionary in scr.get_script_method_list():
-		if StringName(String(m.get("name", ""))) == DEMO_METHOD:
-			return scr.call(DEMO_METHOD, block_id, reduce_motion) as Control
-	return null
+	var art := NewBlockArt.new()
+	art.name = "NewBlockArt"
+	art.set_reduce_motion(reduce_motion)
+	art.setup(block_id, style_name)
+	return art
+
+
+## (1b) 카드에 붙은 AR 그림들(차례 = block_ids — 시험 Callable을 쓰면 빈 목록)
+func arts() -> Array[NewBlockArt]:
+	return _arts.duplicate()
 
 
 ## 스테이지 맥락 키 `<module>.stage.<local>.new_block`(stage_id가 "<module>.<local>" 꼴이 아니면 "")
@@ -238,7 +248,7 @@ func _block_row(block_id: StringName, with_desc: bool) -> Control:
 	if view != null:
 		col.add_child(view)
 		_previews[String(block_id)] = view
-	col.add_child(_demo_slot(block_id))
+	col.add_child(_demo_slot(block_id, def))
 	if with_desc and def != null and not def.description_key.is_empty():
 		col.add_child(_sentence(def.description_key))
 		_sentence_keys.append(def.description_key)
@@ -257,6 +267,7 @@ func _block_view(block_id: StringName, def: BlockDefinition) -> Control:
 	ctx.registry = _services.blocks
 	ctx.m = BlockView.Metrics.of(false)
 	ctx.interactive = false
+	ctx.patterns = _services.settings != null and bool(_services.settings.get_settings().get_value("accessibility", "color_patterns"))   # (1b CR-AX-3)
 	var v: BlockView = BlockView.create(node, ctx)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.scale = Vector2(BLOCK_SCALE, BLOCK_SCALE)
@@ -269,15 +280,21 @@ func _block_view(block_id: StringName, def: BlockDefinition) -> Control:
 	return holder
 
 
-## (P6-ED N-ED-07) 그림 자리 — 제공자 그림이 있으면 그것(누를 수 없음), 없으면 숨은 빈 자리
-func _demo_slot(block_id: StringName) -> Control:
+## (P6-ED N-ED-07 · 1b) 그림 자리 — AR 그림(또는 시험 그림 — 누를 수 없음). 그림이 없으면 숨은 빈 자리. 블록이 여럿이면 칸을 줄인다(DEMO_SIZE_MANY)
+func _demo_slot(block_id: StringName, def: BlockDefinition) -> Control:
 	var slot := CenterContainer.new()
 	slot.name = "Demo"
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var art: Control = demo_for(block_id, _reduce_motion)
+	var style: StringName = BlockStyles.style_name(def.category, def.block_type) if def != null else &""
+	var art: Control = demo_for(block_id, _reduce_motion, style)
 	if art != null:
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var nba: NewBlockArt = art as NewBlockArt
+		if nba != null:
+			nba.set_ribbon_text(tr(RIBBON_KEY))
+			_arts.append(nba)
+			nba.custom_minimum_size = DEMO_SIZE_MANY if _block_ids.size() > 1 else DEMO_SIZE
 		slot.add_child(art)
 	slot.visible = art != null
 	_demo_slots.append(slot)

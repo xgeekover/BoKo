@@ -35,8 +35,7 @@ func _make_tag() -> Control:
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_child(tr)
 	var l: Label = BlockView.name_label("core.ui.cursor.here", UiTokens.INK, UiTokens.FONT_CAPTION)
-	l.theme_type_variation = &"CaptionLabel"
-	l.add_theme_color_override(&"font_color", UiTokens.INK)
+	l.theme_type_variation = &"CaptionLabel"                      # 글자색 = 잉크(InkLabel — 색 묶음)
 	tag.add_child(l)
 	return tag
 
@@ -86,5 +85,6 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if _bar_visible:
-		draw_rect(Rect2(0.0, 0.0, _bar_w, BAR_H), BlockView.WARN_YELLOW.darkened(0.1))
-		draw_circle(Vector2(0.0, BAR_H * 0.5), 6.0, BlockView.WARN_YELLOW.darkened(0.1))
+		var wy: Color = BlockView.pal(self, &"warn_yellow").darkened(0.1)     # (P6-ED CR-AX-4) 색 묶음
+		draw_rect(Rect2(0.0, 0.0, _bar_w, BAR_H), wy)
+		draw_circle(Vector2(0.0, BAR_H * 0.5), 6.0, wy)

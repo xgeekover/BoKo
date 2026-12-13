@@ -73,6 +73,7 @@ var _together_key: String = ""             # (P5-E2) 함께 풀기 NPC 이름 �
 var _together_color: Color = Color.WHITE
 var _together_chip_on: bool = false        # 칩을 보일 차례(거절함 — 힌트 카드가 열려 있으면 잠깐 숨김)
 var _together_chip_face: HintCard.NpcBadge = null
+var _speech_bound: bool = false             # (P6-ED 1b) 힌트 카드·실패 패널에 🔊 단추를 끼웠다
 
 
 func _init() -> void:
@@ -228,12 +229,12 @@ func _draw() -> void:
 		for i: int in range(9):
 			var a: float = a0 + PI * 0.5 * float(i) / 8.0
 			pts.append(center + Vector2(cos(a), sin(a)) * r)
-		draw_colored_polygon(pts, UiTokens.SKY_BOTTOM)
+		draw_colored_polygon(pts, BlockView.pal(self, &"sky_bottom"))     # (P6-ED CR-AX-4) 화면 바탕 = 색 묶음(고대비 = 흰색)
 	var rim := StyleBoxFlat.new()
 	rim.draw_center = false
 	rim.set_corner_radius_all(UiTokens.RADIUS_L)
 	rim.set_border_width_all(4)
-	rim.border_color = UiTokens.BORDER_SOFT
+	rim.border_color = BlockView.pal(self, &"border")                    #   테두리(고대비 = 검정)
 	draw_style_box(rim, Rect2(Vector2.ZERO, size))
 
 
@@ -315,8 +316,9 @@ func show_step_info(info: StepInfo) -> void:
 	_layout()
 
 
-## 배너(성공 "해냈어!" — core.ui.success.header · 즉시 실행 "길을 찾았어!" — core.ui.banner.explore). 누르면 닫힌다
-func show_banner(message_key: String) -> void:
+## 배너(성공 "해냈어!" — core.ui.success.header · 즉시 실행 "길을 찾았어!" — core.ui.banner.explore). 누르면 닫힌다.
+## confetti = 성공 배너에 색종이(P6-ED 1b — 다시 보여 주기 끝 배너는 false: Queen Q-ED-1 "색종이 없음")
+func show_banner(message_key: String, confetti: bool = true) -> void:
 	_hide_warning()
 	var success: bool = message_key == "core.ui.success.header"
 	_banner_text.theme_type_variation = &"DisplayLabel" if success else &"HeadingLabel"
@@ -325,7 +327,7 @@ func show_banner(message_key: String) -> void:
 	banner.visible = true
 	_layout()
 	UiMotion.pop_in(banner, _reduce_motion)
-	if success and not _reduce_motion:
+	if success and confetti and not _reduce_motion:
 		_confetti.position = banner.position + Vector2(banner.size.x * 0.5, banner.size.y * 0.3)
 		_confetti.restart()
 		_confetti.emitting = true
@@ -524,6 +526,15 @@ func set_tick(tick: int) -> void:
 ## 구름 발판 박자 구슬·4상태 예고(§6.15 — R-β B7): [{id, cell, params}] (화면이 스테이지 정의 + StageSession.cloud_params()로 만든다)
 func set_cloud_beads(clouds: Array[Dictionary]) -> void:
 	marks.set_cloud_beads(clouds)
+
+
+## (P6-ED 1b CR-AX-2) 서비스를 받으면 힌트 카드·실패 패널의 🔊 자리에 AX 단추를 끼운다(한 번 — BoardFrame.bind_services가 부른다)
+func bind_services(services: AppServices) -> void:
+	if services == null or _speech_bound:
+		return
+	_speech_bound = true
+	hint_card.bind_speech(services)
+	failure_panel.bind_speech(services)
 
 
 ## 키보드 정지점(화면 루트 Tab 사슬 — 보이는 것 거르기는 화면 몫): 카메라 단추 → 실패 패널(단추·넘친 몸통) → 접힌 칩 → 힌트 카드

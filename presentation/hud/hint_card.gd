@@ -48,11 +48,12 @@ class NpcBadge:
 		if r <= 2.0:
 			return
 		var c: Vector2 = size * 0.5
+		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감)
 		draw_circle(c, r, color)
-		draw_arc(c, r, 0.0, TAU, 40, UiTokens.INK, 3.0, true)
+		draw_arc(c, r, 0.0, TAU, 40, ink, 3.0, true)
 		for sx: float in [-1.0, 1.0]:
-			draw_circle(c + Vector2(sx * r * 0.32, -r * 0.14), maxf(2.0, r * 0.11), UiTokens.INK)
-		draw_arc(c + Vector2(0.0, r * 0.06), r * 0.38, PI * 0.2, PI * 0.8, 14, UiTokens.INK, maxf(2.0, r * 0.08), true)
+			draw_circle(c + Vector2(sx * r * 0.32, -r * 0.14), maxf(2.0, r * 0.11), ink)
+		draw_arc(c + Vector2(0.0, r * 0.06), r * 0.38, PI * 0.2, PI * 0.8, 14, ink, maxf(2.0, r * 0.08), true)
 
 
 ## world.json appearance.body_color 글(#RRGGBB) → 색(없거나 틀리면 fallback)
@@ -130,9 +131,17 @@ func _init() -> void:
 	foot.add_child(more_button)
 
 
-## 키보드 정지점(화면 루트 Tab 사슬 — B1): 더 큰 힌트 → 닫기
+## 키보드 정지점(화면 루트 Tab 사슬 — B1): (P6-ED 1b) 🔊 → 더 큰 힌트 → 닫기
 func focus_order() -> Array[Control]:
-	return [more_button, close_button]
+	return [speak_slot.button(), more_button, close_button]
+
+
+## (P6-ED 1b CR-AX-2) 🔊 자리에 AX 단추(SpeakButton)를 끼운다 — 원천 = 지금 힌트 문장 라벨(화면 글). 서비스가 없으면 자리는 빈 채
+func bind_speech(services: AppServices) -> void:
+	if services == null or speak_slot == null:
+		return
+	var src: Array[Control] = [_text]
+	speak_slot.mount(SpeakButton.create(services, src))
 
 
 ## 힌트 단계 level(1~max)의 문장 키를 보인다
@@ -187,9 +196,10 @@ func card_width() -> float:
 
 
 func _draw_dots() -> void:
+	var ink: Color = BlockView.pal(_dots, &"ink")                    # (P6-ED CR-AX-4) 색 묶음
 	for i: int in range(_max):
 		var c := Vector2(10.0 + 22.0 * float(i), _dots.size.y * 0.5)
 		if i < _level:
-			_dots.draw_circle(c, 7.0, UiTokens.INK)
+			_dots.draw_circle(c, 7.0, ink)
 		else:
-			_dots.draw_arc(c, 6.0, 0.0, TAU, 20, UiTokens.INK, 2.0, true)
+			_dots.draw_arc(c, 6.0, 0.0, TAU, 20, ink, 2.0, true)

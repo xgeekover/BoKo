@@ -104,8 +104,7 @@ func _init() -> void:
 func _step_button(t: String, delta: int, side_px: float, icon: String = "") -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = "Step" + str(delta)
-	b.fill = UiTokens.PAPER
-	b.side = UiTokens.DISABLED_BG
+	b.use_tokens(&"paper", &"disabled_bg")
 	b.min_size = Vector2(side_px, side_px)
 	b.set_pad(8.0, 4.0, 8.0, 10.0)
 	b.payload = delta
@@ -373,9 +372,10 @@ class RangeBar:
 		var y: float = size.y * 0.5
 		var x0: float = lw + 10.0
 		var x1: float = size.x - hw - 10.0
+		var soft_c: Color = BlockView.pal(self, &"ink_soft")       # (P6-ED CR-AX-4) 색 묶음
 		if font != null:
-			draw_string(font, Vector2(0.0, y + fs * 0.35), lo_s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, UiTokens.INK_SOFT)
-			draw_string(font, Vector2(size.x - hw, y + fs * 0.35), hi_s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, UiTokens.INK_SOFT)
-		draw_line(Vector2(x0, y), Vector2(x1, y), UiTokens.DISABLED_BG, 6.0, true)
+			draw_string(font, Vector2(0.0, y + fs * 0.35), lo_s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, soft_c)
+			draw_string(font, Vector2(size.x - hw, y + fs * 0.35), hi_s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, soft_c)
+		draw_line(Vector2(x0, y), Vector2(x1, y), BlockView.pal(self, &"disabled_bg"), 6.0, true)
 		var t: float = 0.0 if hi == lo else float(at - lo) / float(hi - lo)
-		draw_circle(Vector2(lerpf(x0, x1, t), y), 9.0, UiTokens.BRAND_BLUE)
+		draw_circle(Vector2(lerpf(x0, x1, t), y), 9.0, BlockView.pal(self, &"brand_blue"))

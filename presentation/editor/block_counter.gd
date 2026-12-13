@@ -175,9 +175,11 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var st: StringName = state()
-	var bg: Color = UiTokens.OOPS_ORANGE if st == &"over" else UiTokens.PAPER
-	var edge: Color = UiTokens.OOPS_ORANGE if st == &"reached" or st == &"over" else UiTokens.BORDER_SOFT
-	draw_style_box(BlockView.box(bg, edge, 14.0, 0.0, 3.0 if st == &"reached" else 2.0), r)
+	var hc: bool = BlockView.is_high_contrast(self)              # (P6-ED CR-AX-4) 색 묶음 — 고대비 = 주황 선은 #B34700 · 테두리 3 px
+	var oops: Color = BlockView.pal(self, &"oops_orange")
+	var bg: Color = oops if st == &"over" else BlockView.pal(self, &"paper")
+	var edge: Color = BlockView.pal(self, &"oops_line") if st == &"reached" or st == &"over" else BlockView.pal(self, &"border")
+	draw_style_box(BlockView.box(bg, edge, 14.0, 0.0, 3.0 if st == &"reached" or hc else 2.0), r)
 	if max_blocks == null or int(max_blocks) <= 0:
 		return
 	var mx: int = int(max_blocks)
@@ -187,4 +189,4 @@ func _draw() -> void:
 	var filled: int = int(round(float(mini(used, mx)) / float(mx) * float(cells)))
 	for i: int in range(cells):
 		var c := Rect2(bar.position.x + float(i) * (cw + 2.0), bar.position.y, cw, BAR_H)
-		draw_rect(c, UiTokens.INK_SOFT if i < filled else UiTokens.DISABLED_BG)
+		draw_rect(c, BlockView.pal(self, &"ink_soft") if i < filled else BlockView.pal(self, &"disabled_bg"))

@@ -268,7 +268,15 @@ func min_body_height() -> float:
 ## 키보드 정지점(화면 루트 Tab 사슬 — B1): 넘친 몸통(넘칠 때만 초점을 받음 — R-β R18) → (P5-E2 권유 중) 같이 풀기 → 혼자 할래 → 힌트 →
 ## 한 단계씩 → 고쳐 볼게(보이는 것 거르기는 화면 몫)
 func focus_order() -> Array[Control]:
-	return [_scroll, accept_button, decline_button, hint_button, step_button, fold_button]
+	return [speak_slot.button(), _scroll, accept_button, decline_button, hint_button, step_button, fold_button]
+
+
+## (P6-ED 1b CR-AX-2) 🔊 자리에 AX 단추(SpeakButton)를 끼운다 — 원천 = 응원 + 실패 문장 + 도움말(보이는 것 · 화면 글). 서비스가 없으면 자리는 빈 채
+func bind_speech(services: AppServices) -> void:
+	if services == null or speak_slot == null:
+		return
+	var src: Array[Control] = [_cheer, _message, _tip]
+	speak_slot.mount(SpeakButton.create(services, src))
 
 
 ## 넘기는 몸통(시험·진단)

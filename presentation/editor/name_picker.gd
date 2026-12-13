@@ -65,8 +65,7 @@ func open(anchor: Rect2, area: Rect2, p_kind: StringName, title_key: String, opt
 	for o: Dictionary in options:
 		var cell := BlockView.Part.new(&"tool", &"tool")
 		cell.name = "Pick_" + String(o["value"]).replace(".", "_")
-		cell.fill = UiTokens.BRAND_YELLOW if String(o["value"]) == current else UiTokens.PAPER
-		cell.side = UiTokens.DISABLED_BG
+		cell.use_tokens(&"brand_yellow" if String(o["value"]) == current else &"paper", &"disabled_bg")   # (P6-ED CR-AX-4) 색 묶음
 		cell.min_size = CELL
 		cell.set_pad(8.0, 6.0, 8.0, 12.0)
 		cell.payload = String(o["value"])

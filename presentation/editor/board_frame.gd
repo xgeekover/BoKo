@@ -121,6 +121,7 @@ func get_render_size() -> Vector2i:
 ## 설정을 따라가게 묶는다(display.quality·accessibility.reduce_motion, settings_changed에 다시). 화면(P3-V)이 setup에서 부른다
 func bind_services(services: AppServices) -> void:
 	_services = services
+	_overlay.bind_services(services)                     # (P6-ED 1b CR-AX-2) 힌트 카드·실패 패널 🔊
 	if services != null and services.events != null and not services.events.settings_changed.is_connected(_on_settings_changed):
 		services.events.settings_changed.connect(_on_settings_changed)
 	_read_settings()

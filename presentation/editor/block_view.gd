@@ -22,6 +22,10 @@ const RAIL := Color(0.1176, 0.1647, 0.2314, 0.35)     # 레일(ink 35%)
 ## (팔레트 스크롤이 자식을 잘라 바깥 테두리는 왼쪽이 잘린다 — 안쪽 흰 2 px 줄이 카테고리 색과 테두리를 가른다)
 const GLOW_WIDTH: float = 3.0
 const GLOW_GROW: float = 0.0
+## (P6-ED CR-AX-4) 고대비에서 둘레 3 px 검정을 두르는 조각 모양(UI_UX_SPEC §7.1 "모든 컨트롤 3 px 테두리" · 블록 행 "3 px #000000 윤곽").
+## 띠(band — 블록 안쪽 줄) · 아이콘 돌 · 빈 칸(점선이 이미 잉크) · 꾸밈 없는 줄은 뺀다
+const HC_EDGED: Array[StringName] = [&"tile", &"tail", &"start", &"end", &"tool", &"palette", &"hat", &"pill", &"hex", &"chip", &"tag",
+		&"trash", &"toggle_on", &"try"]
 
 # --- 모양별 기본(§5.1 표). 값 블록 유형 → 모양
 const TYPE_SHAPE: Dictionary = {
@@ -87,6 +91,7 @@ class Ctx:
 	var views: Dictionary = {}           # node_id → BlockView(만들면서 채움)
 	var parts: Array = []                # 만든 Part 전부(칸·칩 — 드롭 후보 측정)
 	var lists: Array = []                # 만든 RailList 전부
+	var patterns: bool = false           # (P6-ED CR-AX-3) 설정 accessibility.color_patterns — 문장 블록 머리 왼쪽에 무늬 띠(Part.pattern)
 
 
 # =====================================================================================================================
@@ -121,6 +126,15 @@ class Part:
 	var dim: bool = false
 	var pressed_look: bool = false
 	var glow: bool = false              # (P5-E2) 힌트 2단계 팔레트 빛남 — accent(brand.blue) 3 px 테두리 + 안쪽 흰 줄(흐린 타일에도 보임, UI_UX_SPEC §6.10)
+	# (P6-ED CR-AX-4) 흰 조각(도구 단추·이름 칸·끝 발판 …)은 색 대신 테마 색 묶음 이름을 쥔다 — 그릴 때 읽어 고대비를 따라간다(빈 이름 = fill·side 그대로)
+	var fill_token: StringName = &""
+	var side_token: StringName = &""
+	# (P6-ED CR-AX-3) 색 보조 무늬 띠(BlockStyles 색 이름 — 설정 color_patterns가 켜졌을 때만 채운다, 빈 이름 = 띠 없음)
+	var pattern: StringName = &""
+	# 마지막으로 그린 값(시험·진단 — _draw가 쓴 그대로): 바탕 · 고대비 윤곽(투명 = 없음) · 무늬 띠 사각형(크기 0 = 없음)
+	var drawn_face: Color = Color(0, 0, 0, 0)
+	var drawn_edge: Color = Color(0, 0, 0, 0)
+	var drawn_band: Rect2 = Rect2()
 
 	func _init(p_role: StringName = &"deco", p_style: StringName = &"plain") -> void:
 		role = p_role
@@ -136,6 +150,20 @@ class Part:
 		pad_t = t
 		pad_r = r
 		pad_b = b
+
+	## (P6-ED CR-AX-4) 바탕·옆면을 테마 색 묶음 이름으로(그릴 때 읽는다 — 고대비를 따라감)
+	func use_tokens(p_fill: StringName, p_side: StringName) -> void:
+		fill_token = p_fill
+		side_token = p_side
+		queue_redraw()
+
+	## (P6-ED CR-AX-3) 무늬 띠 자리: 왼쪽 가장자리 안쪽 4 px — 둥근 모서리(모자 = 위 30)와 아래 옆면을 비킨다. 무늬가 없으면 크기 0
+	func band_rect() -> Rect2:
+		if pattern == &"":
+			return Rect2()
+		var top: float = 16.0 if style == &"hat" else 6.0
+		var lip: float = 6.0 if style == &"tile" or style == &"hat" else 0.0
+		return Rect2(4.0, top, ColorPatterns.BAND_WIDTH, maxf(0.0, size.y - lip - top - 6.0))
 
 	func _on_hover(on: bool) -> void:
 		hover = on
@@ -184,59 +212,145 @@ class Part:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		var face: Color = fill
+		var hc: bool = BlockView.is_high_contrast(self)
+		var ink: Color = BlockView.pal(self, &"ink")
+		var ink_soft: Color = BlockView.pal(self, &"ink_soft")
+		var paper: Color = BlockView.pal(self, &"paper")
+		var face: Color = fill if fill_token == &"" else BlockView.pal(self, fill_token)
+		var edge_c: Color = side if side_token == &"" else BlockView.pal(self, side_token)
 		if dim:
-			face = face.lerp(UiTokens.DISABLED_BG, 0.6)
+			face = face.lerp(BlockView.pal(self, &"disabled_bg"), 0.6)
+		var veil: float = 1.0 if hc else 0.55               # 고대비 = 투명도 효과 끔(§7.1)
 		match style:
 			&"tile", &"tail", &"start", &"end", &"tool", &"palette":
 				var lip: float = 6.0 if not pressed_look else 2.0
-				draw_style_box(BlockView.box(face.lightened(0.06) if hover and role != &"head" else face, side, 14.0, lip), r)
+				draw_style_box(BlockView.box(face.lightened(0.06) if hover and role != &"head" else face, edge_c, 14.0, lip), r)
 			&"hat":
-				var b: StyleBoxFlat = BlockView.box(face, side, 14.0, 6.0)
+				var b: StyleBoxFlat = BlockView.box(face, edge_c, 14.0, 6.0)
 				b.corner_radius_top_left = 30
 				b.corner_radius_top_right = 30
 				draw_style_box(b, r)
 			&"pill":
-				draw_style_box(BlockView.box(face, side, r.size.y * 0.5, 0.0, 2.0), r)
+				draw_style_box(BlockView.box(face, edge_c, r.size.y * 0.5, 0.0, 2.0), r)
 			&"hex":
-				BlockView.draw_hex(self, r, face, side)
+				BlockView.draw_hex(self, r, face, edge_c)
 			&"chip":
-				var cb: StyleBoxFlat = BlockView.box(UiTokens.PAPER, UiTokens.INK_SOFT if hover else BlockView.soft(side), 12.0, 0.0, 2.0)
+				var cb: StyleBoxFlat = BlockView.box(paper, ink_soft if hover else BlockView.soft(edge_c), 12.0, 0.0, 2.0)
 				draw_style_box(cb, r)
 			&"socket_hex":
-				BlockView.draw_hex(self, r, Color(1, 1, 1, 0.55), UiTokens.INK_SOFT, true)
+				BlockView.draw_hex(self, r, Color(paper, veil), ink_soft, true)
 			&"socket_round":
-				BlockView.draw_dashed_rect(self, r, Color(1, 1, 1, 0.55), UiTokens.INK_SOFT, r.size.y * 0.5)
+				BlockView.draw_dashed_rect(self, r, Color(paper, veil), ink_soft, r.size.y * 0.5)
 			&"empty":
-				BlockView.draw_dashed_rect(self, r.grow(-2.0), Color(fill, 0.10), UiTokens.INK_SOFT, 12.0)
+				BlockView.draw_dashed_rect(self, r.grow(-2.0), Color(face, 0.10), ink_soft, 12.0)
 			&"stone":
-				draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.5, Color(1, 1, 1, 0.92))
+				draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.5, Color(paper, 1.0 if hc else 0.92))
 			&"tag":
-				draw_style_box(BlockView.box(WARN_YELLOW, WARN_YELLOW.darkened(0.25), 10.0, 0.0, 2.0), r)
+				var wy: Color = BlockView.pal(self, &"warn_yellow")
+				draw_style_box(BlockView.box(wy, wy.darkened(0.25), 10.0, 0.0, 2.0), r)
 			&"trash":
-				draw_style_box(BlockView.box(UiTokens.OOPS_ORANGE.lightened(0.2) if hover else UiTokens.PAPER,
-						UiTokens.OOPS_ORANGE, 24.0, 0.0, 3.0), r)
+				var oops: Color = BlockView.pal(self, &"oops_orange")
+				draw_style_box(BlockView.box(oops.lightened(0.2) if hover else paper, BlockView.pal(self, &"oops_line"), 24.0, 0.0, 3.0), r)
 			&"toggle_on":
-				draw_style_box(BlockView.box(UiTokens.BRAND_YELLOW, UiTokens.BRAND_YELLOW.darkened(0.25), 14.0, 2.0), r)
+				var by: Color = BlockView.pal(self, &"brand_yellow")
+				draw_style_box(BlockView.box(by, by.darkened(0.25), 14.0, 2.0), r)
 			&"band":
 				draw_rect(r, face)
 			&"try":
-				draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - 1.0, UiTokens.GO_GREEN.lightened(0.1) if hover else UiTokens.GO_GREEN)
-				draw_arc(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - 1.0, 0.0, TAU, 32, UiTokens.INK, 2.0, true)
+				var go: Color = BlockView.pal(self, &"go_green")
+				draw_circle(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - 1.0, go.lightened(0.1) if hover else go)
+				draw_arc(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - 1.0, 0.0, TAU, 32, ink, 2.0, true)
+		drawn_face = face
+		drawn_band = band_rect()
+		if drawn_band.size.x > 0.0:
+			ColorPatterns.draw_band(self, drawn_band, pattern, hc)       # (P6-ED CR-AX-3) 무늬 띠 — 고대비면 띠 둘레 3 px 검정
+		drawn_edge = Color(0, 0, 0, 0)
+		if hc and HC_EDGED.has(style):
+			_hc_edge(r, ink)                                            # (P6-ED CR-AX-4) 고대비 = 블록·조각 둘레 3 px 검정(§7.1)
 		if flagged:
-			BlockView.outline(self, r, UiTokens.OOPS_ORANGE, 4.0)
+			BlockView.outline(self, r, BlockView.pal(self, &"oops_line"), 4.0)
 		if selected:
-			BlockView.outline(self, r, UiTokens.PAPER, 4.0)
+			BlockView.outline(self, r, paper, 4.0)
 		if highlight:
-			BlockView.outline(self, r.grow(3.0), UiTokens.INK, 2.0)
-			BlockView.outline(self, r, UiTokens.PAPER, 4.0)
+			BlockView.outline(self, r.grow(3.0), ink, 2.0)
+			BlockView.outline(self, r, paper, 4.0)
 		if cursor_on:
-			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), WARN_YELLOW.darkened(0.15), 12.0, 3.0)
+			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), BlockView.pal(self, &"warn_yellow").darkened(0.15), 12.0, 3.0)
 		if glow:
-			BlockView.outline(self, r.grow(GLOW_GROW), UiTokens.BRAND_BLUE, GLOW_WIDTH)
-			BlockView.outline(self, r.grow(GLOW_GROW - GLOW_WIDTH), UiTokens.PAPER, 2.0)
+			BlockView.outline(self, r.grow(GLOW_GROW), BlockView.pal(self, &"brand_blue"), GLOW_WIDTH)
+			BlockView.outline(self, r.grow(GLOW_GROW - GLOW_WIDTH), paper, 2.0)
 		if has_focus() and role != &"head" and role != &"palette":
-			BlockView.outline(self, r.grow(3.0), UiTokens.INK, 3.0)
+			BlockView.outline(self, r.grow(3.0), ink, float(UiTokens.HC_FOCUS_OUTER) if hc else 3.0)
+
+	## 고대비 둘레(모양마다 — 육각 = 꺾은선 · 알약 = 반지름 h/2 · 모자 = 위 30 · 동그라미 = 원)
+	func _hc_edge(r: Rect2, ink: Color) -> void:
+		var w: float = float(UiTokens.HC_BORDER)
+		match style:
+			&"hex":
+				var pts: PackedVector2Array = BlockView.hex_points(r.grow(-w * 0.5))
+				pts.append(pts[0])
+				draw_polyline(pts, ink, w, true)
+			&"pill":
+				BlockView.outline(self, r, ink, w, r.size.y * 0.5)
+			&"hat":
+				var b := StyleBoxFlat.new()
+				b.draw_center = false
+				b.set_border_width_all(int(w))
+				b.border_color = ink
+				b.set_corner_radius_all(14)
+				b.corner_radius_top_left = 30
+				b.corner_radius_top_right = 30
+				b.anti_aliasing = true
+				draw_style_box(b, r)
+			&"try":
+				draw_arc(r.get_center(), minf(r.size.x, r.size.y) * 0.5 - w * 0.5, 0.0, TAU, 32, ink, w, true)
+			&"chip":
+				BlockView.outline(self, r, ink, w, 12.0)
+			&"tag":
+				BlockView.outline(self, r, ink, w, 10.0)
+			&"trash":
+				BlockView.outline(self, r, ink, w, 24.0)
+			_:
+				BlockView.outline(self, r, ink, w)
+		drawn_edge = ink
+
+
+# =====================================================================================================================
+# InkLabel — (P6-ED CR-AX-4) 편집기 글의 색을 만들 때 굳히지 않고 테마 색 묶음(BokoPalette)에서 읽는다 → 고대비가 켜지고 꺼질 때 따라간다.
+#   set_ink(색, on_block): 잉크·옅은 잉크·종이 색이면 그 묶음 이름으로, 그 밖(카테고리 글자색)은 그대로. on_block = 블록 윗면 위 글 —
+#   고대비면 흰 이름판 위 검정(UI_UX_SPEC §7.1 블록 행). set_ink를 부르지 않은 라벨(맞춤 라벨 기본)은 테마 글자색 그대로(손대지 않음).
+# =====================================================================================================================
+class InkLabel:
+	extends Label
+	var ink_token: StringName = &""
+	var ink_fixed: Color = UiTokens.INK
+	var on_block: bool = false
+	var _managed: bool = false
+	var _hc_applied: int = -1           # 마지막으로 건 상태(0 보통 · 1 고대비) — 덮어쓰기가 부르는 THEME_CHANGED에서 다시 돌지 않게
+
+	func set_ink(color: Color, p_on_block: bool = false) -> void:
+		_managed = true
+		ink_fixed = color
+		ink_token = BlockView.token_of(color) if not p_on_block else &""
+		on_block = p_on_block
+		_hc_applied = -1
+		restyle()
+
+	func is_plated() -> bool:
+		return has_theme_stylebox_override(&"normal")
+
+	func restyle() -> void:
+		if not _managed:
+			return
+		var hc: int = 1 if BlockView.is_high_contrast(self) else 0
+		if hc == _hc_applied:
+			return
+		_hc_applied = hc
+		BlockView.style_text(self, ink_token, ink_fixed, on_block, hc == 1)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
+			restyle()
 
 
 # =====================================================================================================================
@@ -248,7 +362,7 @@ class Part:
 # 그대로 따른다) 또는 base_px(블록 이름처럼 정해진 크기).
 # =====================================================================================================================
 class FitLabel:
-	extends Label
+	extends InkLabel
 	const STEP_PX: int = 2
 	const MIN_RATIO: float = 0.85
 	var max_lines: int = 1
@@ -478,7 +592,7 @@ class RailList:
 		var last: Control = items[items.size() - 1]
 		var bottom: float = last.position.y + _dot_y(last)
 		if bottom > top:
-			draw_line(Vector2(rail_x(), top), Vector2(rail_x(), bottom), BlockView.RAIL, 4.0)
+			draw_line(Vector2(rail_x(), top), Vector2(rail_x(), bottom), BlockView.rail_color(self), 4.0)
 
 	## 레일 점 하나하나의 모습(§6.2 ③④·§6.3 — _draw_dots가 그대로 그린다, 시험이 같은 값을 읽는다):
 	## {node_id, center, kind: &"current"(노란 별 + ▶) | &"done"(채운 점) | &"idle"(빈 점), number: 실행 번호 글("" = 숫자 없음 — 강조 중이거나
@@ -509,6 +623,10 @@ class RailList:
 		var d: Control = _dots
 		var font: Font = get_theme_font(&"font", &"Label")
 		var r: float = dot * 0.5
+		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감)
+		var paper: Color = BlockView.pal(self, &"paper")
+		var star_c: Color = BlockView.pal(self, &"glow_star")
+		var rail: Color = BlockView.rail_color(self)
 		var b: CanvasBatch = BlockView.shared_batch()
 		b.clear()
 		var face: Array = CanvasBatch.disc(r)
@@ -521,15 +639,15 @@ class RailList:
 			match StringName(m["kind"]):
 				&"current":
 					var star: PackedVector2Array = BlockView.star_points(center, r + 3.0)
-					b.fan(center, star, BlockView.GLOW_STAR)
-					b.closed_outline(star, UiTokens.INK, 2.0)
-					b.triangle(center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0), center + Vector2(-r - 18.0, 9.0), UiTokens.INK)
+					b.fan(center, star, star_c)
+					b.closed_outline(star, ink, 2.0)
+					b.triangle(center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0), center + Vector2(-r - 18.0, 9.0), ink)
 				&"done":
-					b.put(face, center, BlockView.GLOW_STAR)
-					b.put(edge, center, UiTokens.INK)
+					b.put(face, center, star_c)
+					b.put(edge, center, ink)
 				_:
-					b.put(face, center, UiTokens.PAPER)
-					b.put(edge, center, BlockView.RAIL)
+					b.put(face, center, paper)
+					b.put(edge, center, rail)
 			if font == null:
 				continue
 			var num: String = String(m["number"])
@@ -537,21 +655,21 @@ class RailList:
 				var tw: float = font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x
 				texts.append([center + Vector2(-tw * 0.5, 7.0), num])
 			elif StringName(m["kind"]) == &"done":
-				b.put(inner, center, UiTokens.INK)                     # 번호를 끈 설정(show_step_numbers) — 채운 점
+				b.put(inner, center, ink)                     # 번호를 끈 설정(show_step_numbers) — 채운 점
 			var badge: String = String(m["badge"])
 			if not badge.is_empty():
 				var bw: float = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x + 10.0
 				badges.append([Rect2(center + Vector2(r - 8.0, r - 10.0), Vector2(bw, 20.0)), badge])
 		b.draw_into(d)
 		for t: Array in texts:
-			d.draw_string(font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, UiTokens.INK)
+			d.draw_string(font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, ink)
 		if badges.is_empty():
 			return
-		var box: StyleBoxFlat = BlockView.box(UiTokens.INK, UiTokens.INK, 10.0, 0.0)
+		var box: StyleBoxFlat = BlockView.box(ink, ink, 10.0, 0.0)
 		for bg: Array in badges:
 			d.draw_style_box(box, bg[0] as Rect2)
 		for bg2: Array in badges:
-			d.draw_string(font, (bg2[0] as Rect2).position + Vector2(5.0, 15.0), String(bg2[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, UiTokens.PAPER)
+			d.draw_string(font, (bg2[0] as Rect2).position + Vector2(5.0, 15.0), String(bg2[1]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, paper)
 
 	func _dot_y(c: Control) -> float:
 		if c is BlockView:
@@ -584,9 +702,12 @@ var _unit_label: Label = null              # 첫 숫자 칩의 글(실행 중 �
 var _unit_text: String = ""                #   그 칩의 원래 글
 var _tail_count: Label = null              # 꼬리 "×3"
 var _tail_run: LocText = null              # 꼬리 실행 진행("2/3" · "2번째" · "∞ 5번째")
+var _tail_hc: int = 0                      #   그 글에 건 고대비 상태(0 보통 · 1 고대비 — 처음 = 보통 색)
 var _branch_icon: TextureRect = null       # 고른 분기 배지 ✔/✘(판단 머리 끝)
 var _branch_value: Variant = null
 static var _shared_batch: CanvasBatch = null    # 레일 점 묶음(shared_batch)
+static var _normal_palette: Dictionary = {}     # (P6-ED CR-AX-4) 테마 밖에서 쓸 보통 색 묶음(pal)
+static var _name_plate: StyleBoxFlat = null      # (P6-ED CR-AX-4) 고대비 블록 이름판(name_plate)
 
 
 func _init() -> void:
@@ -630,12 +751,73 @@ static func soft(c: Color) -> Color:
 	return Color(c, 0.6)
 
 
-static func outline(ci: CanvasItem, r: Rect2, color: Color, width: float) -> void:
+## (P6-ED CR-AX-4) 테마 색 묶음 BokoPalette(UiTokens.PALETTE_TYPE — P6-AX)의 색. 직접 그리는 색을 여기서 읽어 고대비(UI_UX_SPEC §7.1)를 따라간다.
+## 묶음이 없는 테마(트리 밖 · 셸 없는 장면)면 보통 값(UiTokens.palette(false))
+static func pal(c: Control, token: StringName) -> Color:
+	if c != null and c.has_theme_color(token, UiTokens.PALETTE_TYPE):
+		return c.get_theme_color(token, UiTokens.PALETTE_TYPE)
+	if _normal_palette.is_empty():
+		_normal_palette = UiTokens.palette(false)
+	return _normal_palette.get(token, UiTokens.INK) as Color
+
+
+## (P6-ED CR-AX-4) 지금 테마가 고대비인가(색 묶음 상수 high_contrast = 1)
+static func is_high_contrast(c: Control) -> bool:
+	return c != null and c.has_theme_constant(&"high_contrast", UiTokens.PALETTE_TYPE) \
+			and c.get_theme_constant(&"high_contrast", UiTokens.PALETTE_TYPE) == 1
+
+
+## (P6-ED CR-AX-4) 레일 색 — 보통 = 잉크 35 %, 고대비 = 투명도 없는 점 격자 회색(§7.1 program.grid)
+static func rail_color(c: Control) -> Color:
+	return pal(c, &"program_grid") if is_high_contrast(c) else Color(pal(c, &"ink"), RAIL.a)
+
+
+## (P6-ED CR-AX-4) 고대비 블록 이름판(§7.1 블록 행 "흰 이름판 위 검정 글자") — 넓힘 여백(expand)으로만 그려 줄 배치·크기를 바꾸지 않는다
+static func name_plate() -> StyleBoxFlat:
+	if _name_plate == null:
+		var b := StyleBoxFlat.new()
+		b.bg_color = UiTokens.HC_PAPER
+		b.set_corner_radius_all(8)
+		b.expand_margin_left = 5.0
+		b.expand_margin_right = 5.0
+		b.expand_margin_top = 1.0
+		b.expand_margin_bottom = 1.0
+		b.anti_aliasing = true
+		_name_plate = b
+	return _name_plate
+
+
+## (P6-ED CR-AX-4) 글자 색 걸기 — token = 색 묶음 이름(&"" = fixed 그대로) · on_block = 블록 윗면 위 글(고대비면 흰 이름판 위 검정, 아니면 fixed =
+## 카테고리 글자색 BlockStyles.text_of)
+static func style_text(l: Label, token: StringName, fixed: Color, on_block: bool, hc: bool) -> void:
+	l.begin_bulk_theme_override()
+	if on_block and hc:
+		l.add_theme_color_override(&"font_color", pal(l, &"ink"))
+		l.add_theme_stylebox_override(&"normal", name_plate())
+	else:
+		l.add_theme_color_override(&"font_color", fixed if token == &"" else pal(l, token))
+		if l.has_theme_stylebox_override(&"normal"):
+			l.remove_theme_stylebox_override(&"normal")
+	l.end_bulk_theme_override()
+
+
+## 보통 색 → 색 묶음 이름(잉크 · 옅은 잉크 · 종이 — 그 밖 = &"" 그대로 쓰는 색)
+static func token_of(c: Color) -> StringName:
+	if c == UiTokens.INK:
+		return &"ink"
+	if c == UiTokens.INK_SOFT:
+		return &"ink_soft"
+	if c == UiTokens.PAPER:
+		return &"paper"
+	return &""
+
+
+static func outline(ci: CanvasItem, r: Rect2, color: Color, width: float, radius: float = 14.0) -> void:
 	var b := StyleBoxFlat.new()
 	b.draw_center = false
 	b.set_border_width_all(int(width))
 	b.border_color = color
-	b.set_corner_radius_all(14)
+	b.set_corner_radius_all(int(radius))
 	b.anti_aliasing = true
 	ci.draw_style_box(b, r)
 
@@ -737,26 +919,27 @@ static func icon_stone(path: String, size_px: float) -> Part:
 	return stone
 
 
-## 번역 키를 text에 둔 라벨(자동 번역 — UI_UX_SPEC §9.2)
-static func name_label(key: String, color: Color, font_px: int) -> Label:
-	var l := Label.new()
+## 번역 키를 text에 둔 라벨(자동 번역 — UI_UX_SPEC §9.2). (P6-ED CR-AX-4) 색 = 색 묶음(잉크·옅은 잉크·종이는 테마에서 읽음) ·
+## on_block = 블록 윗면 위 글(고대비 = 흰 이름판 위 검정)
+static func name_label(key: String, color: Color, font_px: int, on_block: bool = false) -> Label:
+	var l := InkLabel.new()
 	l.text = key
 	l.theme_type_variation = &"MessageLabel"
 	l.add_theme_font_size_override(&"font_size", font_px)
-	l.add_theme_color_override(&"font_color", color)
+	l.set_ink(color, on_block)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l
 
 
-## 글자가 아닌 짧은 표시(숫자·기호 — 번역 대상 아님)
-static func plain_label(t: String, color: Color, font_px: int) -> Label:
-	var l := Label.new()
+## 글자가 아닌 짧은 표시(숫자·기호 — 번역 대상 아님). 색 = name_label과 같은 규칙
+static func plain_label(t: String, color: Color, font_px: int, on_block: bool = false) -> Label:
+	var l := InkLabel.new()
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.text = t
 	l.theme_type_variation = &"MessageLabel"
 	l.add_theme_font_size_override(&"font_size", font_px)
-	l.add_theme_color_override(&"font_color", color)
+	l.set_ink(color, on_block)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -818,6 +1001,8 @@ func _build(node: ProgramNode, ctx: Ctx) -> void:
 	head.fill = fill
 	head.side = side
 	head.handler = ctx.handler
+	if ctx.patterns and def != null and not is_expression():
+		head.pattern = BlockStyles.style_name(def.category, def.block_type)   # (P6-ED CR-AX-3) 문장 블록 머리 왼쪽 무늬 띠(식 블록 = 모양이 이미 구분 — 띠 없음)
 	if is_expression():
 		head.set_pad(m.expr_h * 0.35, 4.0, m.expr_h * 0.35, 4.0)
 		head.min_size = Vector2(m.socket_round_w if shape == &"reporter" else m.socket_hex_w, m.expr_h)
@@ -844,7 +1029,7 @@ func _build(node: ProgramNode, ctx: Ctx) -> void:
 				band.fill = fill
 				band.min_size = Vector2(m.min_w, m.band_h)
 				band.set_pad(12.0, 0.0, 12.0, 0.0)
-				band.add_child(name_label("core.editor.branch.else", text_color, m.font - 2))
+				band.add_child(name_label("core.editor.branch.else", text_color, m.font - 2, true))
 				add_child(band)
 			var rl: RailList = _make_list(node_id, s, node.get_list(String(s)), ctx, depth + 1)
 			lists.append(rl)
@@ -883,7 +1068,7 @@ static func _make_list(parent: String, s: StringName, nodes: Array[ProgramNode],
 		e.node_id = parent
 		e.slot = s
 		e.handler = ctx.handler
-		e.fill = UiTokens.INK_SOFT
+		e.use_tokens(&"ink_soft", &"")
 		e.min_size = Vector2(ctx.m.min_w, ctx.m.empty_h)
 		e.set_pad(16.0, 0.0, 16.0, 0.0)
 		var lbl: Label = name_label("core.ui.slot.empty_body", UiTokens.INK_SOFT, UiTokens.FONT_CAPTION)
@@ -914,15 +1099,15 @@ func _fill_head(node: ProgramNode, ctx: Ctx) -> void:
 			head.add_child(_socket(node, &"right", ctx))
 		&"logic":
 			if block_id == &"logic_not":
-				head.add_child(name_label(name_key, text_color, m.font - 2))
+				head.add_child(name_label(name_key, text_color, m.font - 2, true))
 				head.add_child(_socket(node, &"operand", ctx))
 			else:
 				head.add_child(_socket(node, &"left", ctx))
-				head.add_child(name_label(name_key, text_color, m.font - 2))
+				head.add_child(name_label(name_key, text_color, m.font - 2, true))
 				head.add_child(_socket(node, &"right", ctx))
 		&"sensor":
 			head.add_child(icon_stone(icon_path, m.icon * 0.7))
-			head.add_child(name_label(name_key, text_color, m.font - 2))
+			head.add_child(name_label(name_key, text_color, m.font - 2, true))
 		&"function_define":
 			head.add_child(icon_stone(icon_path, m.icon))
 			head.add_child(_name_chip(node, &"label_key", ctx))
@@ -931,12 +1116,12 @@ func _fill_head(node: ProgramNode, ctx: Ctx) -> void:
 			head.add_child(_name_chip(node, &"function_id", ctx))
 		&"variable":
 			head.add_child(icon_stone(icon_path, m.icon))
-			head.add_child(name_label(name_key, text_color, m.font))
+			head.add_child(name_label(name_key, text_color, m.font, true))
 			head.add_child(_name_chip(node, &"variable_id", ctx))
 			head.add_child(_socket(node, &"value", ctx))
 		_:
 			head.add_child(icon_stone(icon_path, m.icon))
-			head.add_child(name_label(name_key, text_color, m.font))
+			head.add_child(name_label(name_key, text_color, m.font, true))
 			if def != null:
 				for ip: BlockDefinition.BlockInputParam in def.inputs:
 					if ip.type == &"int":
@@ -945,7 +1130,7 @@ func _fill_head(node: ProgramNode, ctx: Ctx) -> void:
 						if pv is ProgramNode:
 							head.add_child(_socket(node, StringName("input:" + String(ip.name)), ctx))
 						elif fixed != null:
-							head.add_child(plain_label(str(fixed), text_color, 28))
+							head.add_child(plain_label(str(fixed), text_color, 28, true))
 						else:
 							head.add_child(_chip(node, ip.name, ctx))
 				for sd: BlockDefinition.BlockSlotDef in def.slots:
@@ -1068,7 +1253,7 @@ func _fill_tail(node: ProgramNode) -> void:
 			tail.add_child(icon_stone(ICON_DIR + "loop_cap.svg", 24.0))
 			var c: Variant = node.params.get("count", null)
 			if typeof(c) == TYPE_INT or typeof(c) == TYPE_FLOAT:
-				_tail_count = plain_label("×%d" % int(c), text_color, 24)
+				_tail_count = plain_label("×%d" % int(c), text_color, 24, true)
 				tail.add_child(_tail_count)
 		&"repeat_forever":
 			tail.add_child(icon_stone(ICON_DIR + "forever_cap.svg", 24.0))
@@ -1203,6 +1388,11 @@ func _get_minimum_size() -> Vector2:
 
 
 func _notification(what: int) -> void:
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE) and _tail_run != null:
+		var hc: int = 1 if BlockView.is_high_contrast(self) else 0
+		if hc != _tail_hc:                                  # (P6-ED CR-AX-4) 꼬리 진행 글 = 블록 윗면 위 글(고대비 = 흰 판 검정)
+			_tail_hc = hc
+			BlockView.style_text(_tail_run, &"", text_color, true, hc == 1)
 	if what != NOTIFICATION_SORT_CHILDREN or head == null:
 		return
 	var hs: Vector2 = head.get_combined_minimum_size()

@@ -57,11 +57,12 @@ class NpcToken:
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
 		var r: float = minf(size.x, size.y) * 0.42
+		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감)
 		draw_circle(c, r, body)
-		draw_arc(c, r, 0.0, TAU, 48, UiTokens.INK, 4.0, true)
-		draw_circle(c + Vector2(-r * 0.35, -r * 0.1), r * 0.1, UiTokens.INK)
-		draw_circle(c + Vector2(r * 0.35, -r * 0.1), r * 0.1, UiTokens.INK)
-		draw_arc(c + Vector2(0.0, r * 0.15), r * 0.35, 0.3, PI - 0.3, 16, UiTokens.INK, 4.0, true)
+		draw_arc(c, r, 0.0, TAU, 48, ink, 4.0, true)
+		draw_circle(c + Vector2(-r * 0.35, -r * 0.1), r * 0.1, ink)
+		draw_circle(c + Vector2(r * 0.35, -r * 0.1), r * 0.1, ink)
+		draw_arc(c + Vector2(0.0, r * 0.15), r * 0.35, 0.3, PI - 0.3, 16, ink, 4.0, true)
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -206,7 +207,13 @@ func _header() -> Control:
 		var l: Label = col.get_node_or_null(NodePath(n)) as Label
 		if l != null:
 			said.append(l)
-	row.add_child(SpeakSlot.new(func() -> String: return SpeakSlot.join_drawn(said)))
+	var slot := SpeakSlot.new(func() -> String: return SpeakSlot.join_drawn(said))
+	row.add_child(slot)
+	if _services != null:                                                  # (P6-ED 1b CR-AX-2) AX 🔊 단추 — 원천 = 미션 제목 + 한 줄(화면 글)
+		var src: Array[Control] = []
+		for l: Label in said:
+			src.append(l)
+		slot.mount(SpeakButton.create(_services, src))
 	var close: Button = UiBuild.button("", &"IconButton", Vector2(64.0, 64.0))
 	close.name = "Close"
 	close.icon = load(ICON_UI + "close.svg") as Texture2D

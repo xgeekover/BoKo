@@ -66,6 +66,7 @@ const REVEAL_MARGIN: float = 16.0        # (0.2.2 — RB-06) 보이게 넘길 �
 const REVEAL_FRAMES: int = 2
 var _grid_points: PackedVector2Array = PackedVector2Array()
 var _grid_colors: PackedColorArray = PackedColorArray()
+var _grid_color: Color = BlockView.PROGRAM_GRID      # (P6-ED CR-AX-4) 지금 격자 점 색(색 묶음 program_grid — 고대비가 바뀌면 다시 만든다)
 
 
 ## 스크롤 내용 — 시작 발판 · main · 끝 발판 · 내 함수 머리 · functions를 위에서 아래로. 맨 바깥 레일(시작 점 → 끝 점)을 그린다.
@@ -116,10 +117,11 @@ class Content:
 			return
 		var a := Vector2(rail_x, start_tile.position.y + start_tile.size.y * 0.5)
 		var b := Vector2(rail_x, end_tile.position.y + end_tile.size.y * 0.5)
-		draw_line(a, b, BlockView.RAIL, 4.0)
+		var rail: Color = BlockView.rail_color(self)                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감)
+		draw_line(a, b, rail, 4.0)
 		for p: Vector2 in [a, b]:
-			draw_circle(p, 14.0, UiTokens.PAPER)
-			draw_arc(p, 14.0, 0.0, TAU, 32, BlockView.RAIL, 2.0, true)
+			draw_circle(p, 14.0, BlockView.pal(self, &"paper"))
+			draw_arc(p, 14.0, 0.0, TAU, 32, rail, 2.0, true)
 
 
 func _init() -> void:
@@ -261,8 +263,7 @@ func _queue_fit_header() -> void:
 func _tool(node_name: String, icon: String, action: StringName, tip: String) -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = node_name
-	b.fill = UiTokens.PAPER
-	b.side = UiTokens.DISABLED_BG
+	b.use_tokens(&"paper", &"disabled_bg")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 4.0, 12.0, 10.0)
 	b.tooltip_text = tip
@@ -276,8 +277,7 @@ func _tool(node_name: String, icon: String, action: StringName, tip: String) -> 
 func _tool_drawn(node_name: String, dir: Vector2, action: StringName, tip: String) -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = node_name
-	b.fill = UiTokens.PAPER
-	b.side = UiTokens.DISABLED_BG
+	b.use_tokens(&"paper", &"disabled_bg")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 4.0, 12.0, 10.0)
 	b.tooltip_text = tip
@@ -309,7 +309,7 @@ class Chevron:
 		var side := Vector2(-dir.y, dir.x)
 		var tip: Vector2 = c + dir * s * 0.5
 		var back: Vector2 = c - dir * s * 0.5
-		draw_polyline(PackedVector2Array([back + side * s, tip, back - side * s]), UiTokens.INK, 4.5, true)
+		draw_polyline(PackedVector2Array([back + side * s, tip, back - side * s]), BlockView.pal(self, &"ink"), 4.5, true)
 
 
 ## 🔒 칩(§6.6 잠금 구간 "머리줄 오른쪽에 작은 🔒 칩(누를 수 없음)" · §4.4 Compact "실행 중에는 기록하기 대신 🔒 칩"): 실행 중에 기록하기 **자리**에
@@ -318,15 +318,14 @@ class Chevron:
 func _make_lock_chip() -> Control:
 	var c := BlockView.Part.new(&"deco", &"chip")
 	c.name = "LockChip"
-	c.side = UiTokens.INK_SOFT
+	c.use_tokens(&"", &"ink_soft")
 	c.min_size = Vector2(0.0, 48.0)
 	c.set_pad(8.0, 0.0, 12.0, 0.0)
 	c.tooltip_text = "core.ui.edit_locked"
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	c.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 24.0))
 	_lock_label = BlockView.name_label("core.ui.edit_locked", UiTokens.INK, UiTokens.FONT_CAPTION)
-	_lock_label.theme_type_variation = &"CaptionLabel"
-	_lock_label.add_theme_color_override(&"font_color", UiTokens.INK)
+	_lock_label.theme_type_variation = &"CaptionLabel"           # 글자색 = 잉크(InkLabel — 색 묶음)
 	c.add_child(_lock_label)
 	c.visible = false
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -430,6 +429,10 @@ func _end_tile(role: StringName, icon: String, key: String, color: Color) -> Blo
 	t.name = "StartTile" if role == &"start" else "EndTile"
 	t.fill = color
 	t.side = color.darkened(0.25) if color != UiTokens.PAPER else UiTokens.DISABLED_BG
+	if color == UiTokens.PAPER:                                   # (P6-ED CR-AX-4) 흰 끝 발판 = 색 묶음(고대비를 따라감)
+		t.use_tokens(&"paper", &"disabled_bg")
+	elif color == UiTokens.BRAND_YELLOW:
+		t.use_tokens(&"brand_yellow", &"")
 	t.handler = handler
 	t.min_size = Vector2(160.0, 64.0)
 	t.set_pad(14.0, 5.0, 18.0, 11.0)
@@ -743,26 +746,29 @@ func ensure_visible(c: Control, reduce_motion: bool) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_style_box(BlockView.box(BlockView.PROGRAM_BG, UiTokens.BORDER_SOFT, 24.0, 0.0, 2.0), r)
+	var hc: bool = BlockView.is_high_contrast(self)              # (P6-ED CR-AX-4) 바탕·격자·테두리 = 색 묶음(고대비 = 흰 바탕 · 회색 점 · 3 px 검정)
+	draw_style_box(BlockView.box(BlockView.pal(self, &"program_bg"), BlockView.pal(self, &"border"), 24.0, 0.0, float(UiTokens.HC_BORDER) if hc else 2.0), r)
 	var sr: Rect2 = scroll_rect_local()
-	if sr != _grid_rect:
-		_build_grid(sr)
+	var gc: Color = BlockView.pal(self, &"program_grid")
+	if sr != _grid_rect or gc != _grid_color:
+		_build_grid(sr, gc)
 	if not _grid_points.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array(), _grid_points, _grid_colors)
 	if has_focus():
-		BlockView.outline(self, r.grow(-2.0), UiTokens.INK, 3.0)
+		BlockView.outline(self, r.grow(-2.0), BlockView.pal(self, &"ink"), 3.0)
 
 
 ## 점 격자(§7.1 program.grid — 24 px 간격 · 반지름 1.5) 삼각형 목록: 점 틀(CanvasBatch 원)을 칸마다 옮겨 붙인다
-func _build_grid(sr: Rect2) -> void:
+func _build_grid(sr: Rect2, color: Color = BlockView.PROGRAM_GRID) -> void:
 	_grid_rect = sr
+	_grid_color = color
 	var b := CanvasBatch.new()
 	var dot: Array = CanvasBatch.disc(1.5, 8)
 	var y: float = sr.position.y + GRID_STEP * 0.5
 	while y < sr.end.y:
 		var x: float = sr.position.x + GRID_STEP * 0.5
 		while x < sr.end.x:
-			b.put(dot, Vector2(x, y), BlockView.PROGRAM_GRID)
+			b.put(dot, Vector2(x, y), color)
 			x += GRID_STEP
 		y += GRID_STEP
 	_grid_points = b.points
@@ -778,6 +784,11 @@ func grid_dot_count() -> int:
 ## 지금 점 격자를 만든 스크롤 사각형(시험·진단)
 func grid_rect() -> Rect2:
 	return _grid_rect
+
+
+## (P6-ED CR-AX-4) 지금 점 격자 점 색(시험·진단 — 그린 값)
+func grid_color() -> Color:
+	return _grid_color
 
 
 func _notification(what: int) -> void:
