@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` 2·3·5·7·9.8절 · DATA_MODEL 7·8절(v0.7.11) · UI_UX_SPEC 6.16절(안개) |
 | 데이터 정본 | 모듈 `modules/mystery_forest/`(manifest · world.json · stages · locales · 허브 씬) — 이 문서의 표는 그 데이터를 옮긴 것이고, 값이 다르면 모듈 데이터가 맞다(다르면 결함 — 이 문서를 고친다) |
 | 관련 REQ | REQ-WORLD-001~003·010·011(a~e)·012(a~c)·016·901~903, REQ-PLAY-014·015, REQ-BLOCK-024~026·041, REQ-SAFE-802 |
-| 상태 | v0.3.2 · 2026-12-12(v0.3 · 2026-12-11) · P5-C3 완전 명세(Phase 5 단계 1b — 가지에서 작성, 병합은 Core 0.2.0 동결 뒤 단계 2) · v0.3.2 목표 칩 `label_key`(단계 2 P5-CQ) · **v0.3.3 단계 6 수정 라운드(P5-C5 — s08 `만약` 필수성 고침 · 넓힌 탐색 확인 범위 5.3.1절, G-1′)**. 작업 기록 = `docs/phase-reports/PHASE5_NOTES_C3.md` · `PHASE5_NOTES_CQ.md` · `PHASE5_NOTES_C5.md` · v0.3.4 바람방울 8(P6-C, 2026-12-13) |
+| 상태 | v0.3.2 · 2026-12-12(v0.3 · 2026-12-11) · P5-C3 완전 명세(Phase 5 단계 1b — 가지에서 작성, 병합은 Core 0.2.0 동결 뒤 단계 2) · v0.3.2 목표 칩 `label_key`(단계 2 P5-CQ) · **v0.3.3 단계 6 수정 라운드(P5-C5 — s08 `만약` 필수성 고침 · 넓힌 탐색 확인 범위 5.3.1절, G-1′)**. 작업 기록 = `docs/phase-reports/PHASE5_NOTES_C3.md` · `PHASE5_NOTES_CQ.md` · `PHASE5_NOTES_C5.md` · v0.3.4 바람방울 8(P6-C, 2026-12-13) · v0.3.5 단계 2(P6-C — `theme.music` · Core 0.3.0 · B8 자리) |
 
 ## 1. 월드 개요
 
@@ -19,7 +19,7 @@
 | 지형 | 이끼 덮인 흙 블록, 버섯 갓 발판(높이 — s01), 소용돌이 길 둘레의 구름(빈 곳), 작은 시냇물(물) 위 덩굴 다리(s03·s05·s07·s09·s10) |
 | 메커닉(BRIEF 5장) | tile: `ground` `void` `water`(시냇물) `goal` / entity: `gem`(반딧불 보석) `switch`(버섯 스위치) `bridge`(덩굴 다리) `door`(덩굴 문) `npc` `package`(등불 소포) `coin` · 시작 인벤토리 `key`(s05) — 모두 Core 0.1.0에 있음(새 메커닉 없음) |
 | NPC | **반디**(반딧불 요정·안내, 입버릇 "만약 ~라면?"), **모스**(이끼 거북 숲지기, 심부름·시험), **포리**·**소리**(늘 반대 길을 고르는 버섯 쌍둥이 — `만약-아니면`의 상징, NPC 항목 둘 — Queen D-095 Q-P5-8) |
-| 음악 분위기 | 첼레스타·하프·부드러운 플루트, 85 BPM(추정), 따뜻한 장조에 신비로운 7화음. 무서운 저음 드론 금지(P6 소리 — `theme.music` = null) |
+| 음악 분위기 | 첼레스타·하프·부드러운 플루트, 85 BPM(추정), 따뜻한 장조에 신비로운 7화음. 무서운 저음 드론 금지(`theme.music` = `core.music.forest` — v0.3.5 P6-C 단계 2 · GAME_DESIGN §9.9. 그 전에는 null) |
 | 블록 범위 | L1 + `repeat_until`(L2) + L3(`if` `if_else` `sense_blocked` `sense_item` `sense_goal`) + 복습 L2(`repeat_times` — s07, `repeat_forever`·`repeat_times` — s10 도전) |
 | 스테이지 | 10개 — 일반 9(s01~s09) + 도전 1(s10). 다음 월드(별항구) 해금 = **s09** |
 
@@ -99,7 +99,7 @@ v0.2 스케치 점검에서 **s05·s07이 앞 월드 전략 `계속{앞으로; �
 | 바람길 정거장 | WindRoadGate (0, −20) · GateArch (0, −15.5) | `core.mesh.wind_gate` · `core.mesh.wind_ribbon` 14 m + `core.fx.sparkle` · 덩굴 아치 · 안개 덩어리 FogWindRoad(반지름 5) |
 | 길 가장자리 | 쓰러진 통나무 셋 · 버섯 무더기 9자리 · 나무 13 · 바위 · 풀 덮개 · 꽃 · 구름 · 먼 섬 | `core.mesh.forest_log` 4/3.5/2.5 m · `core.mesh.forest_mushroom_cluster` 0/1/2 · 범용 키 |
 | 복귀·낙하 | RecoveryPoints R1~R7 · FallLimit y −4 | — |
-| 바람방울(v0.3.4 — P6-C) | WindBellSpots B1 (−19.5, 1.3, −1) · B2 (20, 1.3, 9.5) · B3 (−1, 1.3, 19) · B4 (14.5, 1.6, 12) · B5 (15, 1.3, −8) · B6 (−13, 1.4, −14) · B7 (2, 1.55, −21) · B8 (−17.5, 0.9, 11) — 안개 셋: B5 갈림길(FogTwins) · B6 거북 바위(FogTurtle) · B7 바람길 정거장(FogWindRoad) | world.json `hub.collectibles` 8(DATA_MODEL v0.7.15 §8.2.2 · 코인 5). 안개 속 셋은 안개가 걷히는 조건과 같은 `visible_when`(bell_05 m01 완료 · bell_06 m02 완료 · bell_07 s09 완료). 마커 = 방울 고리 자리(서는 면 위 약 1.3 m) — v0.3.4에서 B1·B3·B5·B7을 땅 높이(y 0 — 방울이 땅에 묻힘)에서 올리고 B2를 섬 밖(19, 13)에서 섬 안으로 옮김 (`tools/development/content/bell_spot_check.gd` 처음 상태 5 + 숨김 3 · 완료 상태 8 통과) |
+| 바람방울(v0.3.4 — P6-C) | WindBellSpots B1 (−19.5, 1.3, −1) · B2 (20, 1.3, 9.5) · B3 (−1, 1.3, 19) · B4 (14.5, 1.6, 12) · B5 (15, 1.3, −8) · B6 (−13, 1.4, −14) · B7 (2, 1.55, −21) · B8 (−15.75, 2, 10.75) — 안개 셋: B5 갈림길(FogTwins) · B6 거북 바위(FogTurtle) · B7 바람길 정거장(FogWindRoad) | world.json `hub.collectibles` 8(DATA_MODEL v0.7.15 §8.2.2 · 코인 5). 안개 속 셋은 안개가 걷히는 조건과 같은 `visible_when`(bell_05 m01 완료 · bell_06 m02 완료 · bell_07 s09 완료). 마커 = 방울 고리 자리(서는 면 위 약 1.3 m) — v0.3.4에서 B1·B3·B5·B7을 땅 높이(y 0 — 방울이 땅에 묻힘)에서 올리고 B2를 섬 밖(19, 13)에서 섬 안으로 옮김 (`tools/development/content/bell_spot_check.gd` 처음 상태 5 + 숨김 3 · 완료 상태 8 통과). **v0.3.5에서 B8**을 언덕 H2 비탈 (−17.5, 0.9, 11)에서 윗면(높이 0.7) 가운데 위 1.3 m로 옮김(P6-I0 CQ-3 — 비탈 자리는 바로 밑에 서면 마커 − 발 높이가 0.3 m보다 작아 안 주워졌다. 줍기 규칙 = 수평 ≤ 0.8 m · 높이 0.3~1.8 m). 점검 도구에 바로 밑 높이 검사(`under_too_low`)를 더해 옛 자리가 걸리는 것(0.21 m)과 새 자리 통과를 확인 — 처음 5 + 숨김 3 · 완료 8 |
 
 **허브 변화**(`hub.state_props` — 안개가 미션마다 한 구역씩 걷힘 = `hidden_when`, 등불 = 꺼짐 `hidden_when` · 켜짐 `visible_when` 두 마커 — `PHASE5_NOTES_WA.md` N-WA01 상태 쌍 규칙):
 
@@ -466,3 +466,4 @@ v0.2 스케치(`sim/sketches.py`)의 의도 해답 10개 + 앞 월드 전략 20�
 | 2026-12-12 | **v0.3.2 단계 2 병합 준비(P5-CQ — D-099)**: 목표 칩 `label_key` 10(ko·en — 덫 스테이지 다섯 도착 "스위치는 누르지 말고 깃발까지 가기" · s03·s07·s09·s10 보석 "반딧불 보석 모으기" · s08 전달 "반디에게 등불 주기") · 로캘 114 → 124키 · `fog_reveal` 이름·뜻 확정(데이터 그대로) · 연결 표시·원인 문장 = Core 0.2.0. 보드·해답·par 불변 |
 | 2026-12-12 | **v0.3.3 단계 6 수정 라운드(P5-C5 — G-1′)**: s08 `만약` 없는 10블록 풀이(넓힌 탐색)를 막으려 `palette.input_limits` 앞으로·뒤로 칸 수 = 1(기준 해답·par·별 기준 그대로) · 넓힌 탐색 확인 범위 5.3.1절 · `module_version` 1.0.1(`minimum_core_version` 0.2.0 그대로) |
 | 2026-12-13 | **v0.3.4 Phase 6 콘텐츠(P6-C — 단계 1 가지, 병합은 단계 2 G-1′)**: world.json `hub.collectibles` 바람방울 8(`WindBellSpots/B1`~`B8`, 코인 5 · 안개 속 셋 `visible_when`) · 마커 다섯 높이·자리 고침(3절 표). 스테이지·로캘·`theme.music` 그대로(음악 키 `core.music.forest`는 P6-SN 병합 뒤) |
+| 2026-12-13 | **v0.3.5 Phase 6 단계 2(P6-C — G-1′ 가지 `p6-c-w3`, Core 0.3.0 태그 위)**: world.json `theme.music` = `core.music.forest`(P6-I0 CQ-1) · manifest `minimum_core_version` 0.2.0 → 0.3.0(바람방울을 읽는 Core — MODULE_SYSTEM 3.4.11절 끝 표) · `module_version` 1.0.1 → 1.1.0(CQ-2 — 새 콘텐츠라 MINOR) · B8을 언덕 H2 윗면 가운데 위로(CQ-3 — 3절 표). 스테이지·로캘 그대로 |

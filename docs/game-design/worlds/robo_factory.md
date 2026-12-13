@@ -7,7 +7,7 @@
 | 관련 문서 | `DATA_MODEL.md` §6~§8(v0.7.11 — `hidden_when` · `completion.cutscene`), `CODING_ENGINE.md` §5.6·§5.10·§8, `MODULE_SYSTEM.md` §3·§9.5, BRIEF D-093~D-097 |
 | 관련 REQ | REQ-WORLD-001~003·007·008(a~d)·009(a~c)·016·901~903, REQ-PLAY-014·015, REQ-BLOCK-010~014·024~026·041, REQ-SAFE-802 |
 | 정본 데이터 | **모듈 `modules/robo_factory/`**(manifest · world.json · 스테이지 10 · 로캘 ko·en · 허브 씬 · 그림 4 · 컷신 훅 1). 스테이지 원본 = `sim/w2_stages.py` → `sim/w2_build.py --write`로 모듈 스테이지 파일을 만든다(이 문서 4·5절도 같은 원본에서 `sim/w2_doc.py`가 만든다 — 손으로 고치지 않는다) |
-| 상태 | Proposed · 2026-11-28 B3(v0.1·v0.2 개요 + 스케치) · **v0.3 Phase 5 완전 명세(P5-C2, 2026-12-12)** · v0.3.1 목표 칩 `label_key`(P5-CQ) · **v0.3.2 단계 6(P5-C5 — 넓힌 탐색 확인 범위 5.5절 · RB-09 문구 · `minimum_core_version` 0.2.1)** · v0.3.3 바람방울 8(P6-C, 2026-12-13) — 6절 변경 이력 |
+| 상태 | Proposed · 2026-11-28 B3(v0.1·v0.2 개요 + 스케치) · **v0.3 Phase 5 완전 명세(P5-C2, 2026-12-12)** · v0.3.1 목표 칩 `label_key`(P5-CQ) · **v0.3.2 단계 6(P5-C5 — 넓힌 탐색 확인 범위 5.5절 · RB-09 문구 · `minimum_core_version` 0.2.1)** · v0.3.3 바람방울 8(P6-C, 2026-12-13) · v0.3.4 단계 2(P6-C — `theme.music` · Core 0.3.0 · Bell05 자리) — 6절 변경 이력 |
 
 > **검증 표기**: 4·5절의 "기준선"은 Phase 0 Python 시뮬레이터(`sim/boko_sim.py` — CODING_ENGINE §8 규칙), "제품 엔진"은 `HeadlessRunner`(`tools/development/content/run_reference_solutions.gd` — ProgramValidator·ExecutionController·BoardSimulation·StageEvaluator, 대역 없음)다. **par 최적성·개념 필수성은 "경계 있는 탐색으로 시험한 범위"만 주장한다**(5.3절에 범위) — 모든 우회 풀이가 없다는 증명이 아니다(PHASE5_PLAN 위험 D-2, R2-023).
 
@@ -24,10 +24,10 @@
 | 지형 | 리벳 금속판 발판(`tile_style: metal`), 기둥 사이 빈칸(공장 비계 사이 하늘), 기계 상자 벽(s04), 컨베이어 벨트(s10), 스위치로 펴지는 금속 다리(s05). 높이는 모두 0(평평한 공장 바닥 — 점프는 '앞으로(1)'과 같다) |
 | 메커닉(BRIEF §5) | tile: `ground` `void` `wall` `goal` / entity: `device` `switch` `bridge` `conveyor` `coin`. v0.2 목록의 `door`·`gem`은 쓰지 않는다(보석 없음 — 3절 독자 IP) |
 | NPC | **오토**(공장장·안내, 박자 맞춰 말함 — m01·m03·m05), **도·레·미**(같은 말을 돌림노래처럼 되풀이하는 꼬마 로봇 3대 — NPC 항목 셋, 미션은 대표 도가 줌: m02·m04, Q-P5-8) — GAME_DESIGN §3.6·§9.8 |
-| 음악 분위기 | 실로폰·우드블록·째깍 소리의 장난스러운 기계 타악기, 100 BPM(추정), **4마디 반복 리프**(반복 주제와 같은 구조). `theme.music` = null(P6 소리 — Q-P4-11과 같음) |
+| 음악 분위기 | 실로폰·우드블록·째깍 소리의 장난스러운 기계 타악기, 100 BPM(추정), **4마디 반복 리프**(반복 주제와 같은 구조). `theme.music` = `core.music.factory`(v0.3.4 — P6-C 단계 2 · GAME_DESIGN §9.9. 그 전에는 null — Q-P4-11) |
 | 블록 범위 | L1(`wait` 제외) + L2 `repeat_times`(s01~) · `repeat_forever`(s08~). `repeat_until`은 조건 블록(L3)이 필요해 **W3에서 도입**(CODING_ENGINE BD-10, ADR-0019). **`wait`는 W2 팔레트에서 뺀다** — 구름 발판(박자 맞추기)이 없어 쓸 곳이 없다(GAME_DESIGN §5.1 원칙 3 "일부러 빼면 월드 파일에 표시") |
 | 스테이지 | 10개 — 일반 9(s01~s09) + 도전 1(s10). **다음 섬(W3) 해금 = s09 완료**(GAME_DESIGN §7.1), 월드 완료(보상·업적·톱니 헬멧·완료 컷신) = s10까지 |
-| Core 버전 | manifest `minimum_core_version` **0.2.1**(v0.3.2 — RA-02 · D-103 ②: 0.2.0에서는 s01 튜토리얼 코치 구멍(CD-3)에서 막혔다 — D-101) · 0.2.0부터 쓰는 것: 공장 자산 키 9 · NPC 액세서리 · 월드 모자 · 효과 `core.fx.bubbles` · `hidden_when` · 월드 완료 흐름 — D-094·D-096) |
+| Core 버전 | manifest `minimum_core_version` **0.3.0**(v0.3.4 — P6-C 단계 2: 바람방울 `hub.collectibles`·`theme.music`을 읽는 Core. 0.2.x Core는 바람방울을 경고 후 무시한다 — MODULE_SYSTEM 3.4.11절 끝 표) · `module_version` **1.1.0**(이전 1.0.1 — 새 콘텐츠라 MINOR) · 이전 값 0.2.1(v0.3.2 — RA-02 · D-103 ②: 0.2.0에서는 s01 튜토리얼 코치 구멍(CD-3)에서 막혔다 — D-101) · 0.2.0부터 쓰는 것: 공장 자산 키 9 · NPC 액세서리 · 월드 모자 · 효과 `core.fx.bubbles` · `hidden_when` · 월드 완료 흐름 — D-094·D-096) |
 
 ### 1.1 색 팔레트 (`theme.palette` + 보조색 — Compatibility 렌더러 기준, GAME_DESIGN §9.3)
 
@@ -128,7 +128,7 @@ GAME_DESIGN §4.1의 구성을 따른다. 허브 씬 `scenes/hub.tscn` = 스크�
 | `BubbleVent` · `VentBubbles` | (−5.6, −15.6) · 입 높이 1.78(N-WA03) | 굴뚝 대신 비눗방울 — m01 뒤 방울(`core.fx.bubbles`) |
 | `GearStill` / `GearSpin` | (3.62, 1.8, −13.55) 홀 동쪽 벽 바깥(옆 둥근 창을 가리지 않게), 앞이 동쪽 | m05 뒤 톱니가 돈다 |
 | `RecoveryPoints`(자식 6) · `FallLimit`(y −4) | 가장자리 안쪽 | 낙하 복귀(DATA_MODEL §8.2.2 고정 마커) |
-| `Bell01`~`Bell08` | Bell01 풍차탑 서쪽 발치 (−10.25, 1.3, −1) · Bell02 홀 뒤 (1, 1.3, −16.5) · Bell03 선반 사이 틈 (13.2, 1.3, −6.5) · Bell04 충전기 뒤 (−17, 1.3, −6.5) · Bell05 바위 위 (19.6, 1.6, −14.4) · Bell06 바위 위 (−19.2, 1.8, 2.2) · Bell07 컨베이어 위 (7, 0.9, −10.4) · Bell08 정거장 앞 (0, 1.2, −22.6) | 바람방울 — world.json `hub.collectibles` 8(v0.3.3, P6-C — DATA_MODEL v0.7.15 §8.2.2 · 코인 5 · 조건 없음). 마커 = 방울 고리 자리(서는 면 위 약 1.3 m). Bell01~04는 v0.3.3에서 옮김(탑 꼭대기 옆 y 5.6 · 홀 지붕 y 4.8 · 선반 위 · 충전기 위는 보코가 닿는 서는 면이 없었다 — `tools/development/content/bell_spot_check.gd` 처음·완료 상태 8/8 통과) |
+| `Bell01`~`Bell08` | Bell01 풍차탑 서쪽 발치 (−10.25, 1.3, −1) · Bell02 홀 뒤 (1, 1.3, −16.5) · Bell03 선반 사이 틈 (13.2, 1.3, −6.5) · Bell04 충전기 뒤 (−17, 1.3, −6.5) · Bell05 섬 끝 바위(Rl2) 한가운데 위 (19.5, 1.6, −14) · Bell06 바위 위 (−19.2, 1.8, 2.2) · Bell07 컨베이어 위 (7, 0.9, −10.4) · Bell08 정거장 앞 (0, 1.2, −22.6) | 바람방울 — world.json `hub.collectibles` 8(v0.3.3, P6-C — DATA_MODEL v0.7.15 §8.2.2 · 코인 5 · 조건 없음). 마커 = 방울 고리 자리(서는 면 위 약 1.3 m). Bell01~04는 v0.3.3에서 옮김(탑 꼭대기 옆 y 5.6 · 홀 지붕 y 4.8 · 선반 위 · 충전기 위는 보코가 닿는 서는 면이 없었다 — `tools/development/content/bell_spot_check.gd` 처음·완료 상태 8/8 통과). **Bell05는 v0.3.4에서** 바위 북쪽 가장자리 위 (19.6, 1.6, −14.4)에서 바위(Rl2 — 윗면 약 0.9) 한가운데 위로 옮김(P6-I0 CQ-4): 점프로 섬 끝 바위에 오르는 도전은 **일부러 남긴다**(여덟 중 둘 — Bell05·Bell06 — 이 '바위 위' 방울. 떨어져도 벌 없이 되살아남) — 다만 줍는 자리가 섬 끝 쪽 가장자리가 아니라 바위 가운데라 방울을 향해 걷다가 북쪽으로 걸어 나갈 일이 줄어든다. 점검 다시(v0.3.4 — 바로 밑 높이 검사를 더한 도구, Core 0.3.0 태그 위): 처음·완료 8/8 |
 | `CamComplete*` 4 · `BokoCheerSpot`·`OttoCheerSpot`·`DoCheerSpot` | 2.3절 | 월드 완료 컷신 |
 
 **허브 변화**(GAME_DESIGN §4.1.6 — 데이터만, `hub.state_props` 15줄: 두 모양을 서로 다른 마커에 두고 하나는 `hidden_when`, 하나는 `visible_when` — §9.8 · N-WA01):
@@ -4712,3 +4712,4 @@ par 흐름(블록): s01 3 → s02 5 → s03 3 → s04 5 → s05 6 → s06 8 → 
 | 2026-12-12 | **v0.3 Phase 5 완전 명세(P5-C2)** — 모듈 `modules/robo_factory/` 데이터가 정본, 이 문서는 생성물(`sim/w2_stages.py` · `w2_build.py` · `w2_search.py` · `w2_doc.py` + 손으로 쓴 `w2_head.md`·`w2_tail.md`, 시뮬레이터 공유 파일은 고치지 않음). 첫날 제품 엔진 재대조(스케치 의도 해답 10 + 실패 예시 1 — 의미 어긋남 0). **재설계**: R-W2-1 s05 앞·뒤가 반복에 흡수되던 줄 → 북쪽을 보고 시작 · 다리 스위치 · 돌아서 다리 건너기(7×3) · R-W2-2 s06·s07 장치 덩어리 → 빈칸으로 나뉜 기둥 줄(s06 7×4 · s07 9×3 — 덩어리는 나선 7블록·6블록 풀이와 중첩 없는 풀이가 있었다) · R-W2-3 s08 한 줄 → 계단(7×6, `계속 반복` 6블록 · `N번 반복`만으로는 8블록 · par 6 — s09 par 간격 Q-P5-10) · s09 par = `계속 반복` 판(7 · 20) · s10 내려가는 자리 셋에 컨베이어(par 13 · 49 — `계속 반복` 필수·par 최소는 블록 ≤ 8까지만 시험, 5.3절). 기준 해답 32(성공 18 · 실패 예시 14) · 힌트 3단계 · 코치 마크 s01 · NPC 항목 나눔(Q-P5-8) · 허브 마커·props·`hidden_when` 허브 변화 · 월드 완료 컷신 `factory_complete` · `minimum_core_version` 0.2.0 · CT-T01 "짧은 변 ≥ 3" 적합(Q-P5-10) |
 | 2026-12-12 | **v0.3.1 단계 2 병합 준비(P5-CQ)** — CQ-1 목표 칩 `label_key` s04 램프 · s05 로봇 · s06 선반 상자 · s07 충전기 "모두 켜기"(ko·en, 원본 `w2_stages.py` 목표 튜플 셋째 칸 → `w2_build.py`가 `label_key`로). 로캘 125 → 129키. 기준 해답·par·보드 불변(`out/w2_baseline.json` 바이트 같음) |
 | 2026-12-13 | **v0.3.3 Phase 6 콘텐츠(P6-C — 단계 1 가지, 병합은 단계 2 G-1′)**: world.json `hub.collectibles` 바람방울 8(`robo_factory.bell_01`~`bell_08` → 허브 씬 `Bell01`~`Bell08`, 코인 5) · 닿지 않던 Bell01~04를 땅 위 숨은 자리로 옮김(3절 표). 스테이지·로캘·`theme.music` 그대로(음악 키 `core.music.factory`는 P6-SN 병합 뒤) |
+| 2026-12-13 | **v0.3.4 Phase 6 단계 2(P6-C — G-1′ 가지 `p6-c-w2`, Core 0.3.0 태그 위)**: world.json `theme.music` = `core.music.factory`(P6-I0 CQ-1) · manifest `minimum_core_version` 0.2.1 → 0.3.0 · `module_version` 1.0.1 → 1.1.0(CQ-2) · Bell05를 바위 한가운데 위로(CQ-4 — 3절 표). 스테이지·로캘 그대로 |

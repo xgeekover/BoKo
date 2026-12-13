@@ -6,7 +6,7 @@
 | 상위 문서 | `docs/game-design/GAME_DESIGN.md` (§2 세계관, §3 캐릭터, §5 학습 곡선, §7 진행·보상) |
 | 관련 문서 | `DATA_MODEL.md` §6(메커닉)·§7(스테이지)·§8(월드), `ARCHITECTURE.md` §6.2·§9, BRIEF §4·§5 |
 | 관련 REQ | REQ-WORLD-004·005(a~e)·006(a~d)·901·902·903, REQ-PLAY-004·009·014·015, REQ-PROG-019·020, REQ-BLOCK-004~009·902, REQ-MODE-901·904 |
-| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) · v0.4 Phase 4 모듈 데이터 반영(P4-C, 2026-12-08 — 모듈 `modules/adventure_island/`, §6 변경 이력) · v0.4.1 바람방울 8(P6-C, 2026-12-13) |
+| 상태 | Proposed · 2026-11-28 · B3 작성, 수정 라운드 1 반영(F2) · v0.4 Phase 4 모듈 데이터 반영(P4-C, 2026-12-08 — 모듈 `modules/adventure_island/`, §6 변경 이력) · v0.4.1 바람방울 8(P6-C, 2026-12-13) · v0.4.2 단계 2(P6-C — `theme.music` · Core 0.3.0 · `module_version` 1.1.0) |
 
 > **검증 표기**: §4의 모든 "시뮬레이션 결과"와 §5는 **Phase 0 임시 검증**(저장소의 Python 시뮬레이터 `docs/game-design/worlds/sim/`)이다. 의미 규칙은 **CODING_ENGINE.md §8(B1 확정)**, BRIEF D-031(`tick`·`timed_platform`, 감지는 `tick + 1` 기준, 서 있는 동안 사라지면 낙하)·D-032(경고/종료 구분), DATA_MODEL v0.3 §6.3 TP-1~TP-8·§7.6(`input_limits`)에 맞췄다(v0.3). **정식 검증은 Phase 4 자동 테스트**(TEST_PLAN, GdUnit4 + BoardSimulation)다. v0.2의 미확정 해석(구름 발판 위에서 사라질 때, §5.3 R14)은 엄격 해석으로 **확정**됐다.
 
@@ -86,7 +86,7 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
     "palette": { "sky_top": "#5EC8FF", "sky_bottom": "#DFF6FF", "tile_top": "#7CCB5B",
                  "tile_side": "#B5835A", "accent": "#FFC93C", "fog": "#E8F7FF" },
     "tile_style": "grass",
-    "music": null,
+    "music": "core.music.island",
     "ambience": null
   },
   "hub": { "player_spawn": "PlayerSpawn", "camera_preset": "follow_default", "stage_board_anchor": "MissionBoard",
@@ -177,8 +177,9 @@ NPC 정의(`npcs`): `npc_lumi`(`rig: core.rig.npc_basic`, `appearance.body_color
 > - W2의 `unlock`은 `{ "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "adventure_island.s10" } ] }`(GAME_DESIGN §7.1 — v0.2의 s11에서 바꿈, R2-004·QD-7). s10은 W1의 마지막 **새 블록**(`wait`) 스테이지이고 s01~s10의 par는 모두 7블록 이하다.
 > - `hub.state_props`(DATA_MODEL §8.2.2, DM-GD-05 반영)는 GAME_DESIGN §4.1.6 허브 변화 표를 스크립트 없이 데이터로 옮긴 것이다. 노드 이름은 허브 씬의 마커 규칙(`^[A-Z][A-Za-z0-9]*$`)을 따른다.
 > - 업적·꾸미기 이름 키는 `adventure_island.ach.<name>.*`·`adventure_island.cos.<name>.name`(`<name>` = ID의 `ach_`·`cos_` 뒤 부분) — DATA_MODEL v0.3 §3.2 예약 영역(R1-007에서 추가됨)과 같다.
-> - `theme.music`·`ambience` = **null**(v0.4 — Queen D-074 Q-P4-11: 임시 곡을 넣지 않는다, 소리는 P6). 음악 분위기는 §1 표 그대로(P6 제작 기준).
-> - 바람방울 8개(허브 수집품 — v0.4.1, P6-C): `hub.collectibles`(DATA_MODEL v0.7.15 §8.2.2 HubCollectible — DM-GD-03 채택) 8줄 `adventure_island.bell_01`~`bell_08` · `marker` = 허브 씬 `Bell01`~`Bell08`(§3 표) · `coins` 5 · `bell_06`만 `visible_when` = m03 완료(끊긴 다리가 이어진 뒤). Core 0.2.2는 이 필드를 모르는 필드 경고(`WORLD_UNKNOWN_FIELD`)로 무시한다 — 줍기·코인은 Core 0.3.0(P6).
+> - `theme.music` = `core.music.island`(v0.4.2 — P6-C 단계 2, Core 0.3.0 음악 키 · GAME_DESIGN §9.9. v0.4~v0.4.1은 null — Queen D-074 Q-P4-11: 임시 곡을 넣지 않는다) · `ambience` = null 그대로. 음악 분위기는 §1 표.
+> - 바람방울 8개(허브 수집품 — v0.4.1, P6-C): `hub.collectibles`(DATA_MODEL v0.7.15 §8.2.2 HubCollectible — DM-GD-03 채택) 8줄 `adventure_island.bell_01`~`bell_08` · `marker` = 허브 씬 `Bell01`~`Bell08`(§3 표) · `coins` 5 · `bell_06`만 `visible_when` = m03 완료(끊긴 다리가 이어진 뒤). 줍기·코인은 Core 0.3.0(0.2.x Core는 이 필드를 모르는 필드 경고 `WORLD_UNKNOWN_FIELD`로 무시해 방울이 조용히 안 보인다 — MODULE_SYSTEM 3.4.11절 끝 표).
+> - manifest(v0.4.2 — P6-C 단계 2): `minimum_core_version` **0.3.0**(이전 0.1.0 — 바람방울·음악 키를 읽는 Core) · `module_version` **1.1.0**(이전 1.0.0 — 새 콘텐츠 바람방울·음악, 스테이지 id·저장은 그대로라 MINOR).
 
 ### 2.4 오프닝 이야기 컷신 `opening` (R2-008 — W1 첫 진입 = 게임 첫 이야기)
 
