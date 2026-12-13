@@ -26,7 +26,7 @@
 
 | 모드 | 버튼 | 차이 |
 |---|---|---|
-| offer(허브·스테이지 선택에서) | 「시작! ▶」 → `MissionService.accept(mission_id)`(처음이면) → `GameManager.enter_stage(stage_id)` · 「나중에」 → 닫기 | 처음 수락 전이면 NPC 대사(WF-04)가 먼저 나온다 |
+| offer(허브·스테이지 선택에서) | 「시작! ▶」 → `MissionService.accept(mission_id)`(처음이면) → `GameManager.enter_stage(stage_id)` · 「나중에」 → 닫기. **v0.4.18(Queen D-115 Q-EX-1, P6-EX N-EX-06)**: 허브에서는 수락과 입장 사이에 미션 시작 컷신(`missions[].intro_cutscene`, 처음 받는 미션일 때만 — 건너뛰어도 이어짐)이 끼어든다 = 수락 → 컷신 → 스테이지(허브가 패널을 닫고 컷신을 튼다 — 패널 연결 CR-EX-1, MODULE_SYSTEM §6.2) | 처음 수락 전이면 NPC 대사(WF-04)가 먼저 나온다 |
 | 다시 보기(퍼즐 📜에서) | 「계속하기 ▶」 하나 | 실행 중이었다면 일시정지 상태로 돌아감(자동 재개 안 함, §6.13). GAME_DESIGN이 허락하면 "도전: 블록 7개 이하 ★★★" 한 줄(U-UX-13) |
 
 | 요소 | 키 |
@@ -47,5 +47,6 @@
 
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-13 | UI_UX_SPEC v0.4.18(P6-ID — Phase 6 단계 1.5 정본 동기화, Queen D-114·D-115): 미션 시작 = 수락 → 시작 컷신(처음만) → 스테이지(Q-EX-1 · N-EX-06) |
 | 2026-12-12 | UI_UX_SPEC v0.4.15(P5-F1 — Core PATCH 0.2.1, Queen D-101 CD-6 = P5-I CD-I-1): 넘기는 몸통 = 머리·할 일, 보상·배우는 것은 늘 보임(UX-A08 보상 줄 — 목표 칩이 여럿·긴 스테이지에서 카드 아래로 밀리던 것) |
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): 버튼 키 `core.ui.mission.later`(CR-R1) · 한 줄 문장 `core.ui.banner.mission_*`(UI_UX_SPEC §6.12) · 「시작!」 비활성이면 첫 포커스 = 「나중에」(RB-08) · 보상 미리보기 = 첫 성공 기본 보상 한 행(P4-R N-R04 — 계산은 RewardCalculator만) |

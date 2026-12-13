@@ -38,7 +38,7 @@
 | 꾸미기·업적 | `RewardGrant.items`, `.achievements` | 아이콘 카드. 이 화면에서 보였으면 업적 토스트 생략 |
 | 레벨 | `level_before/after` | 배너 + `core.sfx.level_up` |
 | 버튼 | — | 주 행동 = 「다음으로」(v0.4.12 — Queen D-088 Q-FP1: ko 버튼 ≤ 6자, "단계"는 Step 말). 미션 마지막 스테이지면 「다음으로」 대신 「🏝 섬으로」가 주 행동 |
-| 🎬 다시 보여 주기(Could) | — | 왼쪽 아래 200×72. 같은 프로그램을 평가 없이 다시 재생(U-UX-16, CE `RunOptions.replay` 필요) |
+| 🎬 다시 보여 주기(Could) | — | 몸통 맨 아래 왼쪽 200×72 보조 단추(주 행동 밖). 아래 퍼즐 화면에 다시 보여 주기 진입점이 있을 때만 보임. 차례(v0.4.18 — Queen D-115 Q-CS-2, P6-CS N-CS-07): 모달이 열린 채 다시 보여 주기를 먼저 부탁 → 받아들이면 모달 닫기 + `dismiss_result`(「다시 하기」와 같은 흐름 길) / 거절이면 모달 그대로 + 단추 흐림. 다시 보여 주기 = 처음 자리에서 평가·보상·통계 없이 재생(ExecutionController `replay` — U-UX-16 해소), 끝 = "해냈어!" 배너만 · 꽃가루 없음(Q-ED-1) |
 | 레벨 칭호 | `level_after` + GAME_DESIGN §7.3 칭호 | 레벨 업 배너에 칭호(예: "꼬마 탐험가") |
 | 월드 완료(v0.4.13 — P5) | `RewardGrant.world_completed` + 그 월드 `completion.cutscene`·`completion.finale`(DATA_MODEL §8.2·§11.1) | 처음 완료한 결과이고 둘 중 하나라도 있으면: 기준 문장 아래 한 줄 "🎬 섬에 이야기가 기다려!"(`core.ui.banner.reward_world_story` — 제안 키). 단추 셋·주 행동 규칙은 그대로(미션 마지막이면 「섬으로」가 주 행동) |
 
@@ -57,3 +57,4 @@
 | 2026-12-09 | UI_UX_SPEC v0.4.11(P4-FD — 단계 6 정본 동기화): Enter·Space 0.5 s 지킴이(RB-10) · 문장 키 = `core.ui.banner.reward_*`(CR-R1 — 버튼·제목은 `core.ui.reward.*` 그대로) |
 | 2026-12-09 | UI_UX_SPEC v0.4.12(P4-FD — 마지막 정본 문구): 주 행동 「다음으로」(Q-FP1) · 기준 "n개까지"(CR-FP7) · 바탕 누름도 연출 끝내기(CR-FP5 · N-FP03) |
 | 2026-12-11 | UI_UX_SPEC v0.4.13(P5-S — Phase 5 착수 계약, Queen D-095 Q-P5-3 · OD-26): 월드 완료 결과의 한 줄 · 「다음으로」·「섬으로」 = 월드 완료 흐름 · 「다시 하기」 = 흐름 미룸 |
+| 2026-12-13 | UI_UX_SPEC v0.4.18(P6-ID — Phase 6 단계 1.5 정본 동기화, Queen D-114·D-115): 🎬 다시 보여 주기 차례 = 먼저 부탁 → 받으면 닫기·거절이면 흐림(Q-CS-2 · N-CS-07) · `replay` 메서드·꽃가루 없음(CR-ED-5 · Q-ED-1) |
