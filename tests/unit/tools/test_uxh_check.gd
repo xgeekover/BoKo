@@ -30,6 +30,13 @@ const LANGS: Array[String] = ["ko", "en", "xx"]
 const KNOWN_DEFECTS: Array[Dictionary] = [
 	{"all": ["1280x720/xx/coding_editor", "ControlBar/Hint", "leaves the screen"],
 		"why": "CD-P6-11 — Compact 1280×720 · 큰 글자 · 의사 로캘 xx에서 제어 바 「힌트」가 화면 오른쪽 밖으로 나감(Core 결함 대기)"},
+	# (P6-D H13 숫자) 포커스 링 — 정본 UI_UX_SPEC 7.1 focus = 안쪽 3 px 흰 + 바깥 3 px 잉크("어떤 바탕에서도"). 코드 = 바깥 한 겹(N-AX-03 · Q-AX-3 대기)
+	{"all": ["coding_editor", "BoardFrame/BoardOverlay/", "focus ring"],
+		"why": "CD-P6-12 — 보드 덧판(#1A1A1A) 위 단추 포커스 링 = 잉크(고대비 검정) 한 겹 → 1.2:1(N-AX-03 · Q-AX-3 — 안쪽 흰 링 없음)"},
+	{"all": ["first_run", "Nickname focus ring"],
+		"why": "CD-P6-13 — 별명 칸(LineEdit) 포커스 링 = 엔진 기본 상자(#CCCCCC, 흰 카드 위 1.6:1) — 테마에 LineEdit focus 없음"},
+	{"all": ["settings", "Slider_", "has no focus ring"],
+		"why": "CD-P6-13 — 설정 소리 슬라이더(Tab 정지점)에 포커스 링 없음(테마 focus 상자 없음 · grabber_area_highlight = grabber_area)"},
 ]
 
 var _root: Control = null
@@ -346,12 +353,15 @@ func test_h02_h13_real_screens() -> void:
 		print("UXH02_REPORT 사람 확인 요청 — %s" % line)
 	prints("UXH_REAL visits=%d judged_combos=%d not_judged_combos=%d slots=%s" % [visits[0], Uxh.judged_combos(contrast_live).size(),
 			Uxh.not_judged_combos(contrast_live).size(), str(per_screen.keys())])
-	var num_problems: PackedStringArray = _print_numbers(nums)
+	var num_problems: Array = _without_known_defects(Array(_print_numbers(nums)))
 	print("UXH H13_NUM %s combos×langs=%d problems=%d" % ["PASS" if num_problems.is_empty() else "FAIL", nums.size(), num_problems.size()])
-	for line: String in num_problems.slice(0, 30):
-		print("UXH H13_NUM_PROBLEM " + line)
+	for line: Variant in num_problems.slice(0, 30):
+		print("UXH H13_NUM_PROBLEM " + String(line))
 	assert_int(per_screen.size()).override_failure_message("no back/pause control was found on any screen").is_greater(0)
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 40)))]).is_empty()
+	assert_int(nums.size()).override_failure_message("H13 numbers: expected 8 combos × %d languages" % LANGS.size()).is_equal(Uxh.COMBOS.size() * LANGS.size())
+	assert_array(num_problems).override_failure_message("UX-H13 numbers — %d problems:\n%s" % [num_problems.size(),
+			"\n".join(PackedStringArray(num_problems.slice(0, 40)))]).is_empty()
 
 
 ## (P6-D) KNOWN_DEFECTS에 맞는 줄은 빼고 보고 줄로(결함 하나당 수와 첫 줄)
@@ -384,7 +394,7 @@ static func _without_known_defects(lines: Array) -> Array:
 static func _add_numbers(into: Dictionary, key: String, h: Dictionary) -> void:
 	var acc: Dictionary = into.get(key, {"screens": 0, "text_n": 0, "text_min": INF, "text_min_at": "", "text_below": PackedStringArray(), "text_no_bg": 0,
 		"clip": PackedStringArray(), "ring_n": 0, "ring_min_px": INF, "ring_min_cr": INF, "ring_min_at": "", "ring_below": PackedStringArray(),
-		"ring_none": 0, "ring_no_bg": 0}) as Dictionary
+		"ring_none": 0, "ring_no_bg": 0, "ring_drawn": 0}) as Dictionary
 	var tc: Dictionary = h["contrast"] as Dictionary
 	var fr: Dictionary = h["focus"] as Dictionary
 	acc["screens"] = int(acc["screens"]) + 1
@@ -392,18 +402,25 @@ static func _add_numbers(into: Dictionary, key: String, h: Dictionary) -> void:
 	if int(tc["n"]) > 0 and float(tc["min"]) < float(acc["text_min"]):
 		acc["text_min"] = float(tc["min"])
 		acc["text_min_at"] = String(tc["min_detail"])
-	(acc["text_below"] as PackedStringArray).append_array(tc["below"] as PackedStringArray)
+	var tb: PackedStringArray = acc["text_below"] as PackedStringArray   # 값 복사 — 늘린 뒤 다시 넣는다
+	tb.append_array(tc["below"] as PackedStringArray)
+	acc["text_below"] = tb
 	acc["text_no_bg"] = int(acc["text_no_bg"]) + int(tc["no_bg"])
-	(acc["clip"] as PackedStringArray).append_array(h["clip"] as PackedStringArray)
+	var cl: PackedStringArray = acc["clip"] as PackedStringArray
+	cl.append_array(h["clip"] as PackedStringArray)
+	acc["clip"] = cl
 	acc["ring_n"] = int(acc["ring_n"]) + int(fr["n"])
 	if float(fr["min_px"]) > 0.0:
 		acc["ring_min_px"] = minf(float(acc["ring_min_px"]), float(fr["min_px"]))
 	if float(fr["min_cr"]) > 0.0 and float(fr["min_cr"]) < float(acc["ring_min_cr"]):
 		acc["ring_min_cr"] = float(fr["min_cr"])
 		acc["ring_min_at"] = String(fr["min_at"])
-	(acc["ring_below"] as PackedStringArray).append_array(fr["below"] as PackedStringArray)
+	var rb: PackedStringArray = acc["ring_below"] as PackedStringArray
+	rb.append_array(fr["below"] as PackedStringArray)
+	acc["ring_below"] = rb
 	acc["ring_none"] = int(acc["ring_none"]) + int(fr["no_ring"])
 	acc["ring_no_bg"] = int(acc["ring_no_bg"]) + int(fr["no_bg"])
+	acc["ring_drawn"] = int(acc["ring_drawn"]) + int(fr["drawn"])
 	into[key] = acc
 
 
@@ -412,22 +429,51 @@ static func _print_numbers(nums: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for key: String in nums.keys():
 		var a: Dictionary = nums[key] as Dictionary
-		var high: bool = key.contains("contrast=high")
-		print("UXH H13_NUM [%s] screens=%d text=%d text_min=%.2f@%s text_below=%d text_no_bg=%d clip=%d ring=%d ring_min_px=%s ring_min_cr=%s@%s ring_below=%d ring_none=%d ring_no_bg=%d" % [
+		print("UXH H13_NUM [%s] screens=%d text=%d text_min=%.2f@%s text_below=%d text_no_bg=%d clip=%d ring=%d ring_min_px=%s ring_min_cr=%s@%s ring_below=%d ring_none=%d ring_no_bg=%d ring_drawn=%d" % [
 			key, int(a["screens"]), int(a["text_n"]), float(a["text_min"]) if float(a["text_min"]) != INF else 0.0, String(a["text_min_at"]),
 			(a["text_below"] as PackedStringArray).size(), int(a["text_no_bg"]), (a["clip"] as PackedStringArray).size(), int(a["ring_n"]),
 			str(a["ring_min_px"]) if float(a["ring_min_px"]) != INF else "-", ("%.2f" % float(a["ring_min_cr"])) if float(a["ring_min_cr"]) != INF else "-",
-			String(a["ring_min_at"]), (a["ring_below"] as PackedStringArray).size(), int(a["ring_none"]), int(a["ring_no_bg"])])
+			String(a["ring_min_at"]), (a["ring_below"] as PackedStringArray).size(), int(a["ring_none"]), int(a["ring_no_bg"]), int(a["ring_drawn"])])
 		if key.begins_with(Uxh.combo_label(Uxh.COMBOS[0])):        # 첫 조합(언어마다)만 보기 줄 — 미달 글 · 링(보고, 판정 아님)
 			for sample: String in (a["text_below"] as PackedStringArray).slice(0, 4):
 				print("UXH H13_NUM_SAMPLE text " + sample)
 			for sample2: String in (a["ring_below"] as PackedStringArray).slice(0, 4):
 				print("UXH H13_NUM_SAMPLE ring " + sample2)
-		if high:
-			out.append_array(a["text_below"] as PackedStringArray)
-		out.append_array(a["ring_below"] as PackedStringArray)
-		out.append_array(a["clip"] as PackedStringArray)
+		out.append_array(a["text_below"] as PackedStringArray)     # 글자 대비: 모든 조합(보통 4.5 · 큰 단추 글 3 · 고대비 7)
+		out.append_array(a["ring_below"] as PackedStringArray)     # 포커스 링: 두께 ≥ 2 · 대비 ≥ 3 · 있음(알려진 결함은 KNOWN_DEFECTS)
+		if not key.ends_with("|xx"):
+			out.append_array(a["clip"] as PackedStringArray)       # 글 잘림: ko·en = 0. xx(의사 로캘 — 글 길이 늘림)는 보고만(번역 여유 자리 숫자)
+	_print_kinds(nums)
 	return out
+
+
+## (P6-D) 문제 줄을 종류(text · ring_low · ring_none · clip) × 화면·컨트롤(해상도·언어·조합 · 자동 이름 번호 · 숫자 뺌)로 묶은 수 — 메모 숫자 줄
+static func _print_kinds(nums: Dictionary) -> void:
+	var kinds: Dictionary = {}
+	var auto_name: RegEx = RegEx.create_from_string("@[A-Za-z0-9_]+@[0-9]+")
+	var number: RegEx = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
+	for key: String in nums.keys():
+		var a: Dictionary = nums[key] as Dictionary
+		for kind0: String in ["text_below", "ring_below", "clip"]:
+			for line: String in (a[kind0] as PackedStringArray):
+				var head: String = line.get_slice("]: ", 0)
+				var screen: String = head.get_slice(" [", 0).get_slice("/", 2).get_slice(":", 0)
+				var sig: String = screen + " " + number.sub(auto_name.sub(line.substr(head.length() + 3), "@N", true), "#", true)
+				var kind: String = "text" if kind0 == "text_below" else ("clip" if kind0 == "clip" else
+						("ring_none" if line.contains("has no focus ring") else "ring_low"))
+				var d: Dictionary = kinds.get(kind, {}) as Dictionary
+				d[sig] = int(d.get(sig, 0)) + 1
+				kinds[kind] = d
+	for kind2: String in kinds.keys():
+		var d2: Dictionary = kinds[kind2] as Dictionary
+		var sigs: Array = d2.keys()
+		sigs.sort_custom(func(x: Variant, y: Variant) -> bool: return int(d2[x]) > int(d2[y]))
+		var total: int = 0
+		for s0: Variant in sigs:
+			total += int(d2[s0])
+		print("UXH H13_NUM_KIND %s n=%d distinct=%d" % [kind2, total, sigs.size()])
+		for s1: Variant in sigs.slice(0, 15):
+			print("UXH H13_NUM_KIND %s %d× %s" % [kind2, int(d2[s1]), String(s1)])
 
 
 # ================================================================================================ 실제 W1 실행(P4-I2 — P4-D CR-D3 · D-052, ID 없음)

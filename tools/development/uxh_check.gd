@@ -382,14 +382,15 @@ const FOCUS_RING_MIN_PX: float = 2.0
 const FOCUS_RING_CONTRAST_MIN: float = 3.0
 
 
-## 초점을 받는 보이는 누를 것마다 포커스 링(테마 focus 상자): 두께(가장 얇은 변, 논리 px) · 링 색 ↔ 바깥 바탕(부모 쪽 채운 상자 — 링은 expand_margin으로
-## 컨트롤 밖에 그려진다, 바깥 바탕이 없으면 자기 normal 바탕) 대비. 링 없음(StyleBoxEmpty · 두께 0) = no_ring.
-## → {"n", "min_px", "min_cr", "min_at", "below": [줄], "no_ring", "no_bg"}
+## Tab으로 닿는(focus_mode = FOCUS_ALL — 누를 때만 초점을 받는 FOCUS_CLICK은 키보드 링 대상이 아니다) 보이는 누를 것마다 포커스 링(테마 focus 상자):
+## 두께(가장 얇은 변, 논리 px) · 링 색 ↔ 바깥 바탕(부모 쪽 채운 상자 — 링은 expand_margin으로 컨트롤 밖에 그려진다, 바깥 바탕이 없으면 자기 normal 바탕) 대비.
+## 링 없음(StyleBoxEmpty · 두께 0) = no_ring. 테마 상자 대신 스크립트 _draw가 그리는 컨트롤 = drawn(수만 — 창 그림 몫).
+## → {"n", "min_px", "min_cr", "min_at", "below": [줄], "no_ring", "no_bg", "drawn"}
 static func focus_ring(root: Node, where: String) -> Dictionary:
-	var out: Dictionary = {"n": 0, "min_px": INF, "min_cr": INF, "min_at": "", "below": PackedStringArray(), "no_ring": 0, "no_bg": 0}
+	var out: Dictionary = {"n": 0, "min_px": INF, "min_cr": INF, "min_at": "", "below": PackedStringArray(), "no_ring": 0, "no_bg": 0, "drawn": 0}
 	var below := PackedStringArray()
 	for c: Control in UiCheck.hit_controls(root):
-		if c.focus_mode == Control.FOCUS_NONE or (c is BaseButton and (c as BaseButton).disabled):
+		if c.focus_mode != Control.FOCUS_ALL or (c is BaseButton and (c as BaseButton).disabled):
 			continue
 		out["n"] = int(out["n"]) + 1
 		var sb: StyleBox = c.get_theme_stylebox(&"focus") if c.has_theme_stylebox(&"focus") else null
@@ -397,6 +398,9 @@ static func focus_ring(root: Node, where: String) -> Dictionary:
 		var px: float = 0.0
 		if flat != null:
 			px = float(mini(mini(flat.border_width_left, flat.border_width_right), mini(flat.border_width_top, flat.border_width_bottom)))
+		if (flat == null or px <= 0.0) and _draws_itself(c):
+			out["drawn"] = int(out["drawn"]) + 1          # 스크립트 _draw가 링을 그림(편집기 Part · 팔레트 · 프로그램 영역 — 잉크 외곽선) — 창 그림 몫
+			continue
 		if flat == null or px <= 0.0:
 			out["no_ring"] = int(out["no_ring"]) + 1
 			below.append("%s: %s has no focus ring (%s)" % [where, UiCheck.label_of(c, root), sb.get_class() if sb != null else "none"])
@@ -424,6 +428,17 @@ static func focus_ring(root: Node, where: String) -> Dictionary:
 
 
 ## 한 화면 한 조합의 H13 숫자(대비 · 잘림 · 포커스 링) — 보고 줄 몸통 {contrast, clip, focus}
+## 스크립트가 _draw를 가진 컨트롤(테마 focus 상자 대신 스스로 그린다 — BlockView.Part · PaletteView · ProgramAreaView는 has_focus()면 잉크 외곽선)
+static func _draws_itself(c: Control) -> bool:
+	var s: Script = c.get_script() as Script
+	if s == null:
+		return false
+	for m: Dictionary in s.get_script_method_list():
+		if String(m.get("name", "")) == "_draw":
+			return true
+	return false
+
+
 static func h13_numbers(root: Node, where: String, high_contrast: bool) -> Dictionary:
 	return {"contrast": UiCheck.text_contrast(root, where, high_contrast), "clip": UiCheck.text_clip_problems(root, where),
 		"focus": focus_ring(root, where)}
