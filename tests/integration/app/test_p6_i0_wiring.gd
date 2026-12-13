@@ -182,6 +182,8 @@ func test_play_clock_and_break_clock_share_one_counting_rule() -> void:
 
 
 # ================================================================================================ ⑥⑦⑧ 새 화면 입구
+## 📖에 포커스 → 열고 뒤로 → 포커스가 📖로 돌아옴(BUG-0067 — 키보드만 대리 점검 CD-P6-02)
+## @test-id BUG-0067
 func test_new_screens_are_registered_and_open_from_their_entrances() -> void:
 	_p = await _open(_seed_text(OPTIONAL_SAVE))
 	for id: StringName in [&"learning_guide", &"parent_corner"]:
@@ -206,6 +208,7 @@ func test_new_screens_are_registered_and_open_from_their_entrances() -> void:
 	assert_bool(await _p.to_world_map()).is_true()
 	var map: WorldMapScreen = _ui().get_top_screen() as WorldMapScreen
 	assert_bool(map.get_guide_button().visible).is_true()
+	map.get_guide_button().grab_focus()                                          # 키보드로 닿아 누른 것처럼(CD-P6-02)
 	map.get_guide_button().pressed.emit()
 	await _p.idle()
 	assert_str(_top()).is_equal("learning_guide")
@@ -213,6 +216,8 @@ func test_new_screens_are_registered_and_open_from_their_entrances() -> void:
 	assert_str(String(_ui().get_top_screen().call(&"get_stage_id"))).is_equal("")
 	assert_bool(_ui().back()).is_true()
 	await _p.idle()
+	assert_object(map.get_viewport().gui_get_focus_owner()).override_failure_message(
+			"back from 📖 must give the keyboard focus back to 📖 (CD-P6-02)").is_same(map.get_guide_button())
 	_p.game().set_overlay(GameState.Overlay.SETTINGS, true)
 	await _p.idle()
 	var settings: Control = _ui().get_top_screen()

@@ -92,6 +92,7 @@ var _back: Button = null
 var _settings: Button = null
 var _character: Button = null              # (P6-CS) 👕 보코
 var _guide: Button = null                  # (P6-I0 CR-LG-6) 📖 배움 노트
+var _refit_pending: bool = false            # (P6-I0) 다음 틀 위 막대 맞춤이 걸려 있음
 var _new_sfx: int = 0                      # (P6-CS) 새 섬 소리: 0 = 아직 · 1 = 낼 차례(UIManager를 받으면) · 2 = 냈음
 var _stars_label: Label = null
 var _coins_label: Label = null
@@ -165,6 +166,7 @@ func _notification(what: int) -> void:
 	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and _card != null and is_inside_tree():
 		_fit_names.call_deferred()
 		_fit_top_bar.call_deferred()
+		_refit_top_bar_next_frame()
 
 
 func teardown() -> void:
@@ -895,6 +897,18 @@ func _play_story(kind: StringName) -> void:
 	var method: StringName = StringName((STORY_CHOICES[kind] as Array)[2])
 	if _services.game.has_method(method):
 		_services.game.call(method, _selected)
+
+
+## (P6-I0) 언어·테마가 바뀐 틀에서는 단추 글 폭이 아직 옛 값일 수 있다(실측: ko → en 전환 틀의 맞춤이 ko 폭으로 재어 en에서 ⚙가 화면 밖 —
+## UX-H13) → 다음 틀에 한 번 더 맞춘다(여러 번 불려도 한 번)
+func _refit_top_bar_next_frame() -> void:
+	if _refit_pending or not is_inside_tree():
+		return
+	_refit_pending = true
+	await get_tree().process_frame
+	_refit_pending = false
+	if is_inside_tree():
+		_fit_top_bar()
 
 
 ## (P6-CS) 위 막대 맞춤: 처음엔 다 글 + 아이콘, 막대 최소 폭이 화면 폭(양옆 여백 뺀)을 넘으면 (P6-I0) 📖 → 👕 → ⚙ → ← 순서로 아이콘만(툴팁 = 글 — 숨겨도

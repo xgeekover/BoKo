@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## (P6-CS — 화면 기능 시험, 계획 ID 없음) 보코 상태의 **키보드 길**과 **모달에서 Backspace ≠ 뒤로(Q-PB-13)** — 실제 셸의 InputManager(ui_back = Esc ·
 ## Backspace, ADR-0026)를 지나는 진짜 키(Viewport.push_input):
 ## ① 월드맵 👕 → 첫 초점 = 꾸미기 탭 → Tab만으로 밀짚 모자 타일 → Enter = 구매 확인(초점 그만두기) → Backspace = 아무 일 없음(상자 그대로 · 화면 그대로) →
-##   Esc = 상자만 닫힘(초점이 타일로) → Enter → →(사기) → Enter = 삼(코인 300 → 220 · 장착) → Esc = 월드맵으로(코인 칩도 220으로 다시 읽음)
+##   Esc = 상자만 닫힘(초점이 타일로) → Enter → →(사기) → Enter = 삼(코인 시작 − 80 · 장착) → Esc = 월드맵으로(코인 칩도 그 값으로 다시 읽음).
+##   (P6-I0 — CR-PR-3) 시작 코인 = 견본 300 + 부팅 때(불러온 직후) 새로 풀린 업적의 보상 코인 합(카탈로그 값 — IT-SL-13과 같은 셈)
 ## ② 모달(확인 상자 confirm)에서 Backspace = 닫히지 않음 · Esc = 닫힘 / 모달이 아닌 push 화면(보코 상태)에서는 Backspace도 뒤로(그대로).
 ## **실물**: 셸 전부(ShellFixture — main.tscn + App.boot · SceneManager · UIManager · InputManager · 테마) · 실제 W1 모듈 · ProgressionService · 화면.
 ## **대역**: TestServices 기본(FakeClock · FakePlatform · InMemorySaveStorage · MemoryLogSink). 저장 = 견본 tests/fixtures/saves/v1/p6_old_level_reward_items.json
@@ -48,9 +49,22 @@ func _top_id() -> String:
 	return ids[-1] if not ids.is_empty() else ""
 
 
+## 부팅 때 새로 풀린 업적(견본 achievements = {})의 보상 코인 합(카탈로그)
+static func _load_bonus(s: AppServices) -> int:
+	var sum: int = 0
+	var before: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(SAVE)) as Dictionary).get("achievements", {}) as Dictionary
+	for k: Variant in s.save.get_data().achievements.keys():
+		var def: AchievementDefinition = s.progression.get_achievement(StringName(str(k)))
+		if not before.has(k) and def != null:
+			sum += int(def.reward.get("coins", 0))
+	return sum
+
+
 ## ① Tab · Enter · Backspace · Esc만으로 사기 — 상자 안 Backspace는 아무 일 없음, Esc는 상자만, 다시 Esc는 화면을 닫음
 func test_keyboard_path_buys_and_backspace_never_closes_the_box() -> void:
 	await _open()
+	var start: int = _p.services().save.get_data().coins
+	assert_int(start).is_equal(300 + _load_bonus(_p.services()))
 	assert_bool(await _p.to_world_map()).is_true()
 	var map: WorldMapScreen = _p.sh.ui().get_top_screen() as WorldMapScreen
 	assert_object(map).override_failure_message("not on the world map: %s" % str(_p.sh.ui().get_stack_ids())).is_not_null()
@@ -89,14 +103,14 @@ func test_keyboard_path_buys_and_backspace_never_closes_the_box() -> void:
 	await _key(KEY_ENTER)
 	cs.finish_animation()
 	var d: SaveData = _p.services().save.get_data()
-	assert_int(d.coins).is_equal(220)
+	assert_int(d.coins).is_equal(start - 80)
 	assert_str(String(d.equipped["hat"])).is_equal(String(STRAW))
 	assert_object(_focus()).is_same(cs.get_tile(STRAW))
 	await _key(KEY_ESCAPE)
 	await _p.idle()
 	assert_str(_top_id()).is_equal("world_map")
 	assert_str((map.find_child("TopBar", true, false).find_child("Coins", true, false).find_children("*", "Label", true, false)[0] as Label).text) \
-			.is_equal("220")
+			.is_equal(str(start - 80))
 
 
 ## ② 모달(confirm)에서 Backspace = 그대로, Esc = 닫힘 · 모달이 아닌 push 화면에서는 Backspace = 뒤로

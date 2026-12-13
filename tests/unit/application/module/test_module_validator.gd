@@ -232,8 +232,7 @@ func test_unknown_core_asset_key_with_table() -> void:
 	_assert_issue(_run(), "REF_UNKNOWN_CORE_ASSET_KEY", "world.json", "$.npcs[0].rig")
 
 
-## @test-id BUG-0065
-## (P6-I0) theme.music Core 음악 키: 표에 있으면 통과(파일 존재 검사 아님 — REF_RESOURCE_NOT_FOUND 없음), 없으면 REF_UNKNOWN_CORE_ASSET_KEY
+## (P6-I0 — BUG-0065 짝: 결함 ID 태그는 스키마 읽기 시험 test_world_definition 하나에 — R2 중복 금지) theme.music Core 음악 키: 표에 있으면 통과(파일 존재 검사 아님 — REF_RESOURCE_NOT_FOUND 없음), 없으면 REF_UNKNOWN_CORE_ASSET_KEY
 func test_theme_music_core_key_is_checked_against_the_asset_table() -> void:
 	var keys: Result = AssetKeyTable.from_dict({"format": "boko.asset_keys", "schema_version": 1,
 			"keys": [{"key": "core.rig.boko", "kind": "rig", "source": "procedural:boko"},

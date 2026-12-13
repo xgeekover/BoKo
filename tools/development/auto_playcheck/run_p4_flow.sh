@@ -37,6 +37,9 @@ case "$PLAN" in
   p3_shell) D_SAVE="first_run_done"; D_ROOT="res://tests/fixtures/modules/p3_engine"; D_TIMEOUT=600 ;;
   all_worlds) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=3600 ;;
   w1_full) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
+  p6_tour) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=2400 ;;
+  p6_menu|p6_kbd) D_SAVE="worlds_done:1"; D_ROOT="res://modules"; D_TIMEOUT=900 ;;
+  p6_bells) D_SAVE="worlds_done:4"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
   w[0-9]*_full|w[0-9]*_kbd)
     N="${PLAN#w}"; N="${N%_full}"; N="${N%_kbd}"
     case "$N" in *[!0-9]*|'') echo "bad plan: $PLAN" >&2; exit 2 ;; esac
