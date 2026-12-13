@@ -181,6 +181,11 @@
 - AX `test_read_aloud.gd` 3/3 통과(바꾸지 않음) · AX `test_accessibility_p6.gd` 2/2 · 1a `test_p6_ed_editor.gd` 7/7.
 - 넓은 회귀(작업 중 — CI 아님): `tests/integration/{ui,coding,scene,app,localization}` + `tests/unit/{presentation,tools}` = **스위트 141 · 시험 828 · 실패 0**
   (배치 행렬 · 퍼즐 보드 가림 · 테마 최소 글자 · UX 검사 도구 시험 포함). 그 뒤 퍼즐 바탕 색 고침 + 시험 ① 단언 추가 → `test_p6_ed_1b.gd` 4/4 다시 통과.
+- main `04c0796`(AR 1b) 병합 + 칸 크기 꼴로 바꾼 뒤: 관련 스위트 5개(1b 4 · 1a 화면 4 · AX 읽어 주기 3 · AR 그림 3 · 1a 편집기 7) = 21개 실패 0 · check_scripts 685 errors=0.
+- **마지막 CI(깨끗한 커밋 트리 `904a013` — main 04c0796 포함)**: run_id `20261213T050220Z-904a013-crhl` · `CI_VERDICT RESULT: FAIL failed_checks=3` ·
+  GdUnit testcase **1763**(xml = static) · 실패 0 · 오류 0 · 건너뜀 0 · V1~V9 모두 pass · S1 44/44 · R2 · R4(664) · R5 · G1(dirty=False) pass.
+  FAIL 셋은 모두 다른 몫: PR1 `PR:not_run`(플러그 예행 — Phase 6 CI가 돌리지 않음) · R1 `missing=6`(ES-T15 · IT-SL-07 · IT-SL-08 · IT-SL-13 · IT-SL-14 · SCN-06 —
+  아직 다른 작업자 ID) · R3 `not_executed=9 failed=0`(창 모드 ID 9개 — 헤드리스 CI에서 돌지 않음). ED 배정 ID 없음.
 
 ### 8.4 흉내(mock) · 대역(1b)
 
@@ -203,6 +208,8 @@
   상수라 고대비를 따르지 않는다(CR-AX-4 AR 몫) — `get_theme_color(이름, UiTokens.PALETTE_TYPE)`로. 카드 쪽(ED)은 바꿀 것 없음.
 - **CR-ED-8 (P6-AX — `tests/integration/ui/test_read_aloud.gd`)**: 미션 패널이 이제 진짜 SpeakButton을 가지므로 `_ensure_button`의 "P6 변형" 가지(시험이 단추를
   붙이는 길)와 머리 주석 "P6 변형(단계 1a)" 단락은 쓰이지 않는다(1b 실행에서 그 줄이 찍히지 않음 — 지워도 됨). 시험은 바꾸지 않아도 통과한다.
+- **CR-LG-4 (P6-LG → ED — 하지 않음)**: 퍼즐 `_open_target`이 학습 안내를 `ui.push(&"learning_guide", {tab, stage_id})`로 열고 실행 중엔 단추를 끄는 일. 알림이 왔을 때
+  마지막 CI가 이미 돌고 있어 코디네이터 지시대로 손대지 않았다 → **I0 몫**(PHASE6_NOTES_LG.md CR-LG-4).
 - **(참고 — 이미 I0 몫)** CR-AX-1: 셸 `composition_root.gd`가 `AppServices.speech`를 조립해야 실제 게임에서 🔊가 보인다.
 
 ### 8.7 Queen 결정 요청(1b)
