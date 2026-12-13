@@ -1,4 +1,4 @@
-# Phase 6 메모 — P6-C 콘텐츠 가지 (단계 1 — W4 s12 다시 만들기 · 바람방울 8 × 4월드) (작업자 메모, 정본 아님)
+# Phase 6 메모 — P6-C 콘텐츠 가지 (단계 1 — W4 s12 다시 만들기 · 바람방울 8 × 4월드 · 단계 2 — G-1′ 가지 다섯) (작업자 메모, 정본 아님)
 
 - 작업자: P6-C · 기준 = main `2103862`(`git merge-base --is-ancestor 2103862 HEAD` → OK) · 가지 `worktree-agent-a068073fe57c76d26` · **push 안 함** · **main에 병합하지 않음**(단계 2 — `core-v0.3.0` 태그 뒤 Queen이 월드마다 G-1′).
 - 지시: `PHASE6_STEP1_BRIEF.md` 2절(공통) · 3.7절(P6-C) · 계약 = 단계 0 P6-S(`PHASE6_NOTES_S.md` — HubCollectible · N-S-03 음악 키) · DATA_MODEL v0.7.15 §8.2.2 HubCollectible · 앞선 콘텐츠 메모 `PHASE5_NOTES_C5.md`(Q-C5-6 · 탐색 도구).
@@ -14,10 +14,11 @@
 | 1a | 개념 필수성 확인(관찰 동치 탐색 + 새 변수 가족 탐색) | 끝 — 2절(확인 범위만 주장) |
 | 1b | 제품 엔진 기준 해답 · 검증기 · s12를 쓰는 기존 화면·시나리오 시험 | 끝 — 5절 |
 | 2 | 바람방울 8 × 4월드(`hub.collectibles` + 허브 마커) · 걸어서 닿는지 점검 도구 | 끝 — 3절 |
-| 3 | `theme.music` = `core.music.*` | **못 함(기다림)** — P6-SN 키가 main에 아직 없음(`git log 2103862..main` 비어 있음) · 6절 |
+| 3 | `theme.music` = `core.music.*` | 단계 1 못 함(P6-SN 키 없음) → **단계 2에서 함** — 11절(CQ-1) |
 | 4 | (Could) W1 루미 대화 훅 | 미룸 — 6절 |
 | 5 | 짝 문서 4개 · 도구 · 메모 | 끝 |
 | 6 | 끝 CI(`run_ci.sh --phase 6`, 깨끗한 커밋 트리 `f4685ae`) | 끝 — 5절 18(FAIL = 예상한 넷: CU1 · PR1 · R1 · R3, `failed` 0) |
+| 7 | **단계 2**: `core-v0.3.0` 위 G-1′ 가지 다섯(`p6-c-w1`~`w4` · `p6-c-rest`) · CQ-1~CQ-5 · 실행 확인 · 미리 합치기 리허설 CI | 끝 — 11절 |
 
 ## 1. W4 s12 다시 만들기 (`modules/space_adventure/stages/s12.json` — 짝 문서 4.12절)
 
@@ -92,7 +93,7 @@
 |---|---|---|
 | 1 | `godot --headless --path . --script res://tools/development/content/run_reference_solutions.gd -- --module space_adventure`(제품 엔진 — s12 바꾼 뒤, 커밋된 트리에서 다시 돌림) | `REFSOL_SUMMARY stages=12 solutions=33 errors=0 expect_mismatch=0 check_errors=0`(전 31 → 33) · s12 `par` 17/35 끝 [1,2] · `tail_call` 17/34 · `fail_hand_always` `fell_void` · `fail_item_only` `fell_void` · `REFSOL_CHECK space_adventure.s12 errors=0 warnings=0` |
 | 2 | `python3 -I tools/development/content/check_module_texts.py modules/space_adventure` | PASS keys=138 violations=0 |
-| 3 | `tools/ci/check_modules.sh --all --profile full --out build/scratch/c/modval2.json`(s12·바람방울 뒤) | `MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 … errors=0 warnings=5 stages_solved=44 checks=157` — 경고 = `WORLD_UNKNOWN_FIELD` collectibles 4(Core 0.2.2 — 예상) + W1 s01 `STAGE_PALETTE_INCONSISTENT`(전부터) |
+| 3 | `tools/ci/check_modules.sh --all --profile full --out build/scratch/c/modval2.json`(s12·바람방울 뒤) | `MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 … errors=0 warnings=5 stages_solved=44 checks=157` — 경고 = `WORLD_UNKNOWN_FIELD` collectibles 4(Core 0.2.2 — 예상) + **W4** s01 `STAGE_PALETTE_INCONSISTENT`(전부터 — 단계 1 때 'W1 s01'로 잘못 적었다. 단계 2 고침, P6-I0 CQ-5) |
 | 4 | `tools/ci/run_tests.sh --report-dir res://build/scratch/c/gd_s12 --add <s12를 쓰는 세 suite>`(`test_p5_f2_w4_keyboard.gd` · `test_p5_f2_chip_keyboard.gd` · `test_w2_w4_playthrough.gd`) | 15 testcase · 0 errors · 0 failures · `P5F2_KBD space_adventure.s12 keys=450 mouse=0 ok=true stars=3` · `P5F2_RB06 s12 … 0%→100%`(칩 11) · `W2W4_PLAY RESULT: world=space_adventure stages=12 … stuck=0 errors=0` |
 | 5 | `tools/ci/run_tests.sh --report-dir res://build/scratch/c/gd_hub --add res://tests/module --add res://tests/unit/presentation/explore_props --add res://tests/integration/explore --add res://tests/unit/presentation/explore --add res://tests/integration/module` | 43 suite · 230 testcase · 0 errors · 0 failures(`test_w1_hub_scene.gd` props 28 · `test_w1_hub.gd` 포함) |
 | 6 | `build/scratch/c/bells/run.sh <module> <initial·final>` × 8(= `tools/ci/g --headless --path . --script res://tools/development/content/bell_spot_check.gd -- --module=<id> --state=<s> --only-module=<id> --start=hub --dev-save --unlock-all --no-deps`, 격리 HOME) — 커밋된 트리에서 다시 돌림 | 8/8 `BELL_SPOT RESULT: PASS`(3절 표) |
@@ -111,14 +112,14 @@
 
 ## 6. 못 한 것 · 미룬 것
 
-- `theme.music`(N-S-03 키 `core.music.island`·`factory`·`forest`·`space`): P6-SN 키가 main에 들어오지 않았다(기준 `2103862` 뒤 main 커밋 0) → 넣지 않음. 들어오면 main을 가지에 병합하고 월드 커밋 넷에 한 줄씩.
-- `minimum_core_version` 0.3.0 · `module_version` 올림: 단계 2(Queen 지시 뒤). 그 전까지 Core 0.2.2 검증기는 `hub.collectibles`를 `WORLD_UNKNOWN_FIELD` 경고(월드마다 1)로 무시한다(R-5 — 바람방울이 조용히 안 보임).
+- ~~`theme.music`(N-S-03 키 `core.music.island`·`factory`·`forest`·`space`): P6-SN 키가 main에 들어오지 않았다(기준 `2103862` 뒤 main 커밋 0) → 넣지 않음.~~ → 단계 2에서 넣음(11절 CQ-1).
+- ~~`minimum_core_version` 0.3.0 · `module_version` 올림: 단계 2(Queen 지시 뒤).~~ → 단계 2에서 함(11절 CQ-2). 그 전까지 Core 0.2.2 검증기는 `hub.collectibles`를 `WORLD_UNKNOWN_FIELD` 경고(월드마다 1)로 무시한다(R-5 — 바람방울이 조용히 안 보임).
 - (Could) W1 루미 대화 훅: 모듈 스크립트라 Queen 승인·로드 전 검사 대상 — Could이고 s12·바람방울(Must)을 먼저 끝내느라 이번 단계에서 미룸.
 
 ## 7. 변경 요청 (소유 밖 — 고치지 않음)
 
-1. **P6-EX(허브 줍기)**: 줍는 자리 = 마커 전역 위치(DATA_MODEL §8.2.2). 이 가지의 마커는 방울 고리 높이(서는 면 위 0.3~1.8 m, 대부분 1.3 m)이고 서는 면은 수평 0.8 m 안에 있다 — 줍는 판정이 "수평 거리 + 높이 창"(예: 수평 ≤ 0.8 m · 높이 차 ≤ 1.8 m)이면 맞고, 3D 구 반지름 0.8 m이면 1.3 m 높이 마커는 닿지 않는다. 판정 규칙을 정하면 알려 주면 마커 높이를 맞춘다(`bell_spot_check.gd`의 `PICK_H`·높이 창 상수만 바꾸면 다시 점검).
-2. **GAME_DESIGN 소유자**: 5.1절 원칙 4 끝 문장("W4 s12 … 함수·논리 없이도 풀린다 … Phase 6 콘텐츠 후보")과 5.3절 배치표 아래 "함수 재사용 → W4 s12(… 필수는 아님, Phase 6 콘텐츠 후보)"가 옛 판 사실이다 → 단계 2 병합 때 "v0.3.3 다시 만듦 — 확인 범위 = W4 짝 문서 5.2.1절"로.
+1. **P6-EX(허브 줍기)**: 줍는 자리 = 마커 전역 위치(DATA_MODEL §8.2.2). 이 가지의 마커는 방울 고리 높이(서는 면 위 0.3~1.8 m, 대부분 1.3 m)이고 서는 면은 수평 0.8 m 안에 있다 — 줍는 판정이 "수평 거리 + 높이 창"(예: 수평 ≤ 0.8 m · 높이 차 ≤ 1.8 m)이면 맞고, 3D 구 반지름 0.8 m이면 1.3 m 높이 마커는 닿지 않는다. 판정 규칙을 정하면 알려 주면 마커 높이를 맞춘다(`bell_spot_check.gd`의 `PICK_H`·높이 창 상수만 바꾸면 다시 점검). → **닫힘**(Queen D-114 Q-C-2: 줍기 = 수평 ≤ 0.8 m · 높이 0.3~1.8 m — Core `hub_bells.gd`가 그대로, 마커 그대로).
+2. **GAME_DESIGN 소유자**: 5.1절 원칙 4 끝 문장("W4 s12 … 함수·논리 없이도 풀린다 … Phase 6 콘텐츠 후보")과 5.3절 배치표 아래 "함수 재사용 → W4 s12(… 필수는 아님, Phase 6 콘텐츠 후보)"가 옛 판 사실이다 → 단계 2 병합 때 "v0.3.3 다시 만듦 — 확인 범위 = W4 짝 문서 5.2.1절"로. → **닫힘**(P6-ID가 GAME_DESIGN v0.4.11에 반영 — 대조는 11.4절).
 3. **P6-EX·P6-T(엔딩 대리 점검 대본이 있으면)**: s12 기준 해답이 바뀌었다(par 17/35 · 도착 [1,2]). 기존 `test_p5_f2_w4_keyboard.gd`(s12 키보드만 ★3)·`test_p5_f2_chip_keyboard.gd`(RB-06 칩 노출)·`test_w2_w4_playthrough.gd`는 이 가지에서 통과(5절) — 기준 해답 `par`를 읽어 쓰므로 고칠 것 없음.
 
 ## 8. 정본과 다르게 한 곳 · 내가 정한 것 (N-C)
@@ -131,10 +132,11 @@
 
 ## 9. Queen 결정 요청
 
-- **Q-C-1** s12 개념 필수성 주장 수준: 2절 표대로 "논리(또는) · 함수 — 필수(확인 범위)"로 짝 문서에 적었다(P5-C5 Q-C5-5 선례 — 전수 ≤ K + 맨 위 문장 ≤ K+1 + 변수 가족 정확 실행). 도전 스테이지라 주장 없이 "참고"로 낮출지.
-- **Q-C-2** 줍는 거리(7절 1)를 P6-EX와 맞출 때까지 마커 높이 1.3 m를 그대로 둘지.
+- **Q-C-1**(→ **결정** D-114: "탐색 범위 안에서 필요"로 적음 · 증명 아님 — 단계 2에서 W4 짝 문서 5.2.1절 s12 두 줄을 그 말로 바꿈) s12 개념 필수성 주장 수준: 2절 표대로 "논리(또는) · 함수 — 필수(확인 범위)"로 짝 문서에 적었다(P5-C5 Q-C5-5 선례 — 전수 ≤ K + 맨 위 문장 ≤ K+1 + 변수 가족 정확 실행). 도전 스테이지라 주장 없이 "참고"로 낮출지.
+- **Q-C-2**(→ **결정** D-114: 마커 1.3 m 그대로 · 줍기 = 수평 ≤ 0.8 m · 높이 0.3~1.8 m) 줍는 거리(7절 1)를 P6-EX와 맞출 때까지 마커 높이 1.3 m를 그대로 둘지.
+- 단계 2 결정 요청은 11.5절(Q-C-3).
 
-## 10. 커밋 (가지 `worktree-agent-a068073fe57c76d26`)
+## 10. 커밋 (단계 1 — 가지 `worktree-agent-a068073fe57c76d26` · 단계 2 가지로 옮긴 커밋은 11.1절)
 
 | 무리 | 커밋 | 경로 |
 |---|---|---|
@@ -147,3 +149,65 @@
 | 메모 | 이 파일 | `docs/phase-reports/PHASE6_NOTES_C.md`만 |
 
 - 월드 커밋은 서로 독립(같은 파일 없음) — Queen이 단계 2에 월드마다 cherry-pick/가지로 옮겨 no-ff G-1′ 병합할 수 있다. 그때 `minimum_core_version` 0.3.0 · `module_version` 올림 · (SN 키가 있으면) `theme.music`을 그 월드 커밋에 더한다.
+
+## 11. 단계 2 — G-1′ 가지 다섯 (Core 0.3.0 태그 위)
+
+- 지시 = Queen 단계 2 메시지 · 콘텐츠 요청 = `PHASE6_NOTES_I0.md` 5절 CQ-1~CQ-5. 기준 = 태그 `core-v0.3.0`(= `de6e2e3`, D-116 — `git rev-parse core-v0.3.0^{commit}`로 확인). **main에 병합·push 안 함** — Queen이 가지마다 병합한다.
+- 월드 가지 커밋은 그 모듈 폴더만(`modules/<id>/**`). 단계 1 커밋은 cherry-pick(내용 같음 · 해시만 새로).
+
+### 11.1 가지와 G-1′ 판정
+
+| 가지 | 커밋(아래 → 위) | `bash tools/ci/check_core_untouched.sh --modify core-v0.3.0 <가지>` |
+|---|---|---|
+| `p6-c-w1` | `4b8cad4`(= 단계 1 `6c813f0` 바람방울 8) · `30b8f99` 음악 · Core 0.3.0 · 1.1.0 | `CORE_UNTOUCHED RESULT: PASS mode=modify changed=3 violations=0 modules_modified=adventure_island` |
+| `p6-c-w2` | `97f70b2`(= `ea09573`) · `22e7d29` 음악 · Core 0.3.0 · 1.1.0 · `1d403fb` Bell05(CQ-4) | `PASS mode=modify changed=3 violations=0 modules_modified=robo_factory` |
+| `p6-c-w3` | `0d214fa`(= `971c31c`) · `43ebdf4` 음악 · Core 0.3.0 · 1.1.0 · `3523321` B8(CQ-3) | `PASS mode=modify changed=3 violations=0 modules_modified=mystery_forest` |
+| `p6-c-w4` | `a24ea3e`(= `16d1d4c` s12 + 바람방울 8) · `d8eaf4d` 음악 · Core 0.3.0 · 1.1.0 | `PASS mode=modify changed=6 violations=0 modules_modified=space_adventure` |
+| `p6-c-rest` | 짝 문서 `c525b10` · `a91372d` · `73e6ff6` · `1522841`(= `ae82e0c` · `d9a76e9` · `dfa5dea` · `c7cae22`) · 도구 `bfa20ba`(= `a38b338`) · 메모 `02aabce` · `0b1978f`(= `f4685ae` · `476be2d`) · 도구 `989927b`(바로 밑 높이 검사) · 짝 문서 `5433f45`(단계 2) · 메모(이 절) | 모듈 밖만 — `docs/game-design/worlds/**` · `tools/development/content/**` · 이 메모 |
+
+### 11.2 콘텐츠 요청 CQ-1~CQ-5 결과
+
+| 요청 | 한 일 | 확인 |
+|---|---|---|
+| CQ-1 `theme.music` | world.json `theme.music` = `core.music.island` · `core.music.factory` · `core.music.forest` · `core.music.space`(GAME_DESIGN §9.9 — 키는 Core 0.3.0 `core/data/assets/asset_keys.json`에 있음) | 검증기 오류 0(자산 키 참조 통과) |
+| CQ-2 버전 | 네 manifest `minimum_core_version` = **0.3.0**(이전 W1 0.1.0 · W2 0.2.1 · W3 0.2.0 · W4 0.2.2) · `module_version` = **1.1.0**(이전 W1 1.0.0 · W2~W4 1.0.1) | 검증기 `builtin 1.1.0` 넷 · 0.2.x Core는 바람방울을 경고 후 무시하므로 0.3.0이 맞다(MODULE_SYSTEM 3.4.11절 끝 표 · 10.3절 "Phase 6" 목록 2) |
+| CQ-3 W3 B8 | (−17.5, 0.9, 11) 언덕 H2 비탈 → (−15.75, 2, 10.75) = 윗면(높이 0.7) 가운데 위 1.3 m. 윗면에서 0.8 m 안은 모두 높이 0.7이라 선 자리 어디서나 1.3 m, 언덕 밑 땅(0)에서는 2.0 m라 언덕에 올라가야 줍는다 | 도구에 바로 밑 높이 검사(`under_too_low`)를 더함 — 옛 자리 FAIL(`under_min_rise` 0.21) · 새 자리 PASS · 실제 셸 걸어서 줍기 PASS(대리 점검 `p6_bells` — 둘레 돌기 0번 · 바로 밑에서 곧장 주움) |
+| CQ-4 W2 Bell05 | **바위 위에 남김**(일부러 둔 도전 — 여덟 중 Bell05·Bell06 둘이 '바위 위' 방울이고 Bell05는 섬 끝 바위에 뛰어올라 줍는다(P6-I0 CD-P6-08 — 대리 점검도 다가가며 뛰어 올라 1번에 주움). 떨어져도 벌 없이 되살아남). 다만 (19.6, 1.6, −14.4) 바위 북쪽 가장자리 위 → (19.5, 1.6, −14) 바위(Rl2 — 윗면 약 0.9) 한가운데 위로 0.4 m 옮겨, 줍는 자리가 섬 끝 쪽 가장자리가 아니게 함 | 정적 점검 PASS(서는 면 높이 차 1.0) · 실제 셸 걸어서 줍기 PASS(`p6_bells` — 다가가며 뛰어 1번 · 떨어짐 없음 · 둘레 돌기 0번) |
+| CQ-5 W4 s01 경고 | **바꾸지 않음** — 11.5절 Q-C-3. 데이터로 경고를 없애는 길은 둘뿐: ① `max_functions` 0 → 잠긴 정의 f1이 한도에 세여 기준 해답이 `too_many_functions`(엔진 `program_validator.gd` — 모듈 오류) ② 팔레트에 `function_define` 더하기(검증기 규칙 `stage_rules.gd` = 정의·부르기 둘 다 있어야 함) → 잠긴 f1이 한도 1을 채워 블록은 흐리게('함수를 더 만들 수 없어') 보이지만 s01 새 블록이 둘(`function_call` · `function_define`)이 되고 s02 '함수 만들기'의 새 블록이 없어진다 = W4 1절 '새 블록은 스테이지마다 1개'(QD-7) · GAME_DESIGN §5.1 원칙 1 · 콘텐츠 규칙 CT-T05(새 블록 2개면 `tests/module/content_rules.json` 사유 행 — 내 소유 아님)와 어긋나 가르치는 차례가 바뀐다. DATA_MODEL §7.6 `max_functions` 행도 "의도면 그대로 둔다" | 검증기 경고 1(이것뿐) · W4 짝 문서 4.1절 팔레트 줄에 판단을 적음 |
+
+### 11.3 실제로 돌린 명령과 결과 (단계 2 — 미리 합치기 가지 `p6-c-probe` = 태그 + 다섯 가지 no-ff 병합, 버릴 가지 · 병합·push 안 함)
+
+| # | 명령 | 결과 |
+|---|---|---|
+| 1 | `tools/ci/g --headless --path . --import`(격리 HOME) 뒤 `bash tools/ci/check_modules.sh` | `MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 quarantined=0 disabled=0 errors=0 warnings=1 stages_solved=44 checks=157` — 경고 = W4 s01 `STAGE_PALETTE_INCONSISTENT`(CQ-5 · 그대로) 하나. 단계 1의 `WORLD_UNKNOWN_FIELD` 4는 사라짐(Core 0.3.0이 `hub.collectibles`를 읽음). 넷 다 `builtin 1.1.0` |
+| 2 | `build/scratch/c/bells/run.sh <module> <initial·final>` × 8(1절 5절 6과 같은 명령 · 바로 밑 높이 검사를 더한 도구) | 8/8 `BELL_SPOT RESULT: PASS` — W1 처음 7 + 숨김 1 · W2 8 · W3 처음 5 + 숨김 3 · W4 8 / 완료 상태 넷 다 8 · problems 0 |
+| 3 | 같은 도구 판별력 — W3 hub.tscn B8만 옛 자리로 되돌린 작업 트리(커밋 안 함 · 바로 되돌림) | `BELL_SPOT RESULT: FAIL … problems=1` — bell_08 `under_too_low` `under_min_rise` 0.21 |
+| 4 | `tools/development/auto_playcheck/run_p4_flow.sh --plan p6_bells --headless`(실제 셸 · 걸어서 줍기 — P6-I0 대본, 저장 `worlds_done:4`) | `AUTO_P4_01_VERDICT RESULT: PASS crash=0 log_error=0 stuck=0 not_found=0 blank=0 mismatch=0 ux=0` · 걸어서 줍기 **32/32**(둘레 돌기 0번 — 단계 1.5 때 W3 B8에 쓰던 둘레 돌기가 이제 필요 없음 · 바로 밑 낮음 0 · 뛰기 W1 Bell01·08 · W2 Bell05 1번 · Bell06 2번 · W3 B7) · 월드마다 HUD `Bells 0/8` → `Bells 8/8` · 저장 8 · 코인 +70 · +70 · +70 · +120(W4 = 업적 `core.ach_bells_all` 포함) · 업적 확인 PASS |
+| 5 | `run_reference_solutions.gd -- --module space_adventure`(제품 엔진) | `REFSOL_SUMMARY stages=12 solutions=33 errors=0 expect_mismatch=0 check_errors=0` · s12 `par` 17/35 · `tail_call` 17/34 · 실패 둘 `fell_void` 기대대로 · s12 파일은 단계 1과 바이트 같음 |
+| 6 | `python3 tools/development/content/run_concept_plan.py --only w4_s12` | `CONCEPT_PLAN_SUMMARY checks=2 found=0 none=0 incomplete=2 errors=0` — `w4_s12_func` size_done=3 · top=4 · 169.5 s / `w4_s12_logic` size_done=3 · top=4 · 함수 가족 body ≤ 2 tried=851 · 769.5 s(단계 1과 같은 범위 · U = 74,112 = 새 s12). 변수 가족 탐색(5절 15~17)은 다시 돌리지 않음 — s12 파일이 단계 1과 바이트 같다(`git diff 16d1d4c p6-c-w4 -- modules/space_adventure/stages/` 비어 있음) |
+| 7 | `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=713 errors=0`(정적 형식 경고 포함) |
+| 8 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py` · `python3 tools/ci/extract_planned_tests.py` | `R1 ALL PASS` · R2 종료 0(글자 수 58 위반 0 — 출력 파일은 되돌림) · `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
+| 9 | `PYTHONDONTWRITEBYTECODE=1 python3 build_w1_doc.py` · `python3 w2_doc.py --check`(`docs/game-design/worlds/sim/`) | W1 생성 결과 = 손 고침과 바이트 같음 · `W2_DOC RESULT: PASS` |
+| 10 | `caffeinate -dimsu tools/ci/to 7200 tools/ci/run_ci.sh --phase 6 --rehearsal`(깨끗한 트리 · `p6-c-probe` = 태그 + `p6-c-w1`~`w4` + `p6-c-rest`(이 메모 커밋 바로 앞까지)) | 이 메모 커밋 뒤에 돌림 — 결과는 다음 메모 커밋(11.8절) |
+
+### 11.4 GAME_DESIGN 대조 (main v0.4.11 — 고치지 않음, Queen이 돌린다)
+
+- **§5.1 원칙 4 W4 s12 문장 ↔ 모듈 데이터**: 8×6 · 켜진 덫 스위치 셋 + 꺼진 스위치 넷 · 목표(스위치 모두 켜기 + 보석 + 도착 [1,2]) · 팔레트 23종(뺀 것 = 기다리기 · 될 때까지 · 만약-아니면 · 곱하기 · 비교 셋 — 데이터에서 셈) · `max_blocks` 19 · `block_limits {interact: 1, if: 1}` · 변수 1 · par 17/35 · 보석 4(`core.ach_gems_all` 44 = W1 7 · W2 0 · W3 16 · W4 21 — 미리 합치기 트리에서 셈) · "탐색 범위 안에서 필요(전수 ≤ 3 · 맨 위 문장 ≤ 4 + 변수 가족)" — **모두 같다**.
+- **§5.3 배치표 아래 원문 L5 배치**: 함수 재사용 → W4 s12(s12 `learning.objectives`에 `obj_reuse` 있음) · 복합 조건 → s12(par = `만약 (아이템? 또는 막혔나?)`) · 반복과 조건의 결합 → s12 — **같다**.
+- **어긋남 1(문서 참조)**: §5.1 원칙 4가 "가지 `476be2d`"를 가리킨다 — 단계 1 가지의 해시라 main에는 들어가지 않는다. 같은 내용 = `p6-c-rest`의 `0b1978f`(메모) · 모듈 데이터 = `p6-c-w4`(`a24ea3e`). 고칠 말 제안: "가지 `p6-c-rest`·`p6-c-w4`(단계 2 G-1′)".
+- 어긋남은 이것뿐. (내 쪽 맞춤: W4 짝 문서 5.2.1절 s12 두 줄의 판정 말을 "필수(확인 범위)" → "탐색 범위 안에서 필요"(Q-C-1)로 바꿔 GAME_DESIGN과 같게 함.)
+
+### 11.5 Queen 결정 요청
+
+- **Q-C-3(CQ-5)** W4 s01 `STAGE_PALETTE_INCONSISTENT` 경고 1건: (가) 그대로 둠(내 권고 — DATA_MODEL §7.6 "의도면 그대로 둔다" · 경고는 판정 실패가 아님) (나) Core PATCH 0.3.x로 검증 규칙을 "잠긴 시작 정의가 한도를 채우면 경고 안 함"으로(코어 소유자 몫) (다) s01 팔레트에 `function_define`을 더하고 CT-T05 사유 행 · GAME_DESIGN §5.1 원칙 1 · §5.2 · W4 1절 '새 블록' 줄을 함께 바꿈(가르치는 차례가 바뀜 — 권하지 않음). 검증기 "warnings 0"을 조건으로 두려면 (나)나 (다)가 필요하다.
+
+### 11.6 정본과 다르게 한 곳 · 내가 정한 것 (단계 2)
+
+- **N-C06** `module_version` 올림 크기: MODULE_SYSTEM은 SemVer 형식(DATA_MODEL §1.3 — 검증 `VERSION_BAD_SEMVER`)과 의존 버전 정책(MODULE_SYSTEM 5.4절 — MAJOR = 호환 깨짐)만 두고 콘텐츠 모듈의 올림 규칙을 따로 두지 않는다 → 새 콘텐츠(바람방울 · 음악 · W4 s12 새 판)이고 스테이지 id · 진행 저장 키가 그대로라 **MINOR**(1.1.0). 앞선 1.0.1(P5-C5)은 고치기라 PATCH였다.
+- **N-C07** CQ-4 = 남기되 자리만 바위 가운데로(11.2절).
+- **N-C08** CQ-5 = 데이터 그대로(11.2절 · Q-C-3).
+- **N-C09** 점검 도구에 ⑤ 바로 밑 높이 검사 — 단계 1 판정 ③은 "수평 0.8 m 안 어딘가에 맞는 면"이라 비탈 방울(CQ-3)을 놓쳤다.
+
+### 11.7 못 한 것
+
+- 창 모드 시험(R3 9)은 이 맥에서 돌리지 않음(리허설 CI 기대대로 `not_executed`). 사람 전체 플레이(MAN-P6-01)는 대신하지 않는다 — 11.3절 4는 자동 대리 점검(실제 셸 · headless).
