@@ -67,6 +67,8 @@ static func plan(plan_name: String) -> Array:
 			var out: Array = _with_tools(w1)
 			out.append({"id": "p6_progress", "do": "probe", "probe": "progress",
 				"want": {"achievements_at_least": 1, "level_at_least": 2, "events_at_least": 1}, "timeout_s": 5.0})
+			out.append({"id": "p6_notices", "do": "probe", "probe": "notices", "want": {"unlocks_drawn": true, "level_banners_at_least": 1},
+				"timeout_s": 45.0})
 			out.append_array(tour_from_map(ws, [ws[0]]))
 			return out
 		"p6_menu":

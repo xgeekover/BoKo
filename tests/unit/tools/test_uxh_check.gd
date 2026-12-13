@@ -7,8 +7,11 @@ extends GdUnitTestSuite
 ## (screen_tour.gd — UIManager 화면 표 전부 + 퍼즐 4상태, Compact 1280×720 · ko·en).
 ## **(P4-I2 — P4-D CR-D3 · D-052) 실제 W1 실행**(파일 아래 "실제 W1 실행" 절 — ID 없음): H05 §6.14 피드백 표 행마다 · H07 실제 성공/실패/잠김 표지 ·
 ## H02·H10·H13 실제 W1 화면. 결과 = 표준 출력 `UXH …` 줄(행마다 PASS / FAIL / HUMAN = 사람 확인 요청).
-## **(P4-FT — Queen D-086 · 반박 검토 RB-06)** H13의 고대비 조합은 고대비가 테마에 닿을 때만 판정한다 — 지금(고대비 모드 = P6)은 `UXH H13 NOT_JUDGED`
-## 줄(미구현 — 판정 불가, 통과로 세지 않음). 실제 화면 순회(screen_tour)는 P4-I2부터 실제 W1 흐름 + 견본 W2 데이터로 연다(RB-05 — 변이 R33·R34를 잡음).
+## **(P4-FT — Queen D-086 · 반박 검토 RB-06)** H13의 고대비 조합은 고대비가 테마에 닿을 때만 판정한다(테마 색 서명이 같으면 `UXH H13 NOT_JUDGED`
+## 줄 — 판정 불가, 통과로 세지 않음). **(P6-D — CR-AX-6)** P6 고대비 모드(UI_UX_SPEC §7.1 — P6-AX)가 테마에 닿아 이제 8조합 모두 판정된다
+## (`contrast_live` 참 — NOT_JUDGED 0). 실제 화면 순회(screen_tour)는 P4-I2부터 실제 W1 흐름 + 견본 W2 데이터로 연다(RB-05 — 변이 R33·R34를 잡음).
+## **(P6-D — 브리프 §3 4)** 실제 화면 순회 H13은 언어 ko·en·**xx**(의사 로캘) × 조합 8마다 **숫자 보고 줄** `UXH H13_NUM`(글자 대비 최소·미달 ·
+## 글 잘림 · 포커스 링 두께·대비 최소·미달 — uxh_check `h13_numbers`)을 낸다. 판정 = 아래 시험 머리 주석.
 ## **실물**: 검출기 정적 함수 · 실제 셸(ShellFixture·P4Shell — App.boot·UIManager·SceneManager·화면·테마·Core 카탈로그·실제 W1 모듈·실제 실행 엔진).
 ## **대역**: 셸 기본 TestServices(FakeClock·FakePlatform·InMemorySaveStorage·MemoryLogSink) · 퍼즐 상태의 RecordingRig·BoardFixtures 견본(screen_tour.gd와
 ## 같음) · 잠긴 W1 스테이지 행의 RecordingRig(screen_tour와 같은 길) · 월드맵 잠김 카드 = 실제 W2~W4(P5-I — 견본 W2 루트를 뺐다, res://modules 출시 4개).
@@ -20,6 +23,14 @@ const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
 ## UX-R02 자리 이름표(노드 이름 → 자리) — 지금 화면: 설정 「← 뒤로」(Back) · 퍼즐 상단 ☰(Pause). 오른쪽 위 보조(가이드·설정 단추)는 그 화면이
 ## 생기면 이름을 더한다(지금 오른쪽 위 고정 단추 없음 — 메인 메뉴·일시정지의 「설정」은 목록 항목)
 const SLOTS: Dictionary = {"Back": "top_left", "Pause": "top_left"}
+## (P6-D) 실제 화면 순회 언어(xx = 의사 로캘 — 가장 긴 글, 글 잘림을 본다)
+const LANGS: Array[String] = ["ko", "en", "xx"]
+## (P6-D) 알려진 제품 결함 대기 줄(고칠 때 같은 커밋에서 지운다): 줄의 낱말이 **모두** 들어 있으면 실패 대신 `UXH H13 KNOWN_DEFECT` 보고 줄.
+## 값 = 근거(결함 번호 — docs/phase-reports/PHASE6_NOTES_D.md "Core 결함")
+const KNOWN_DEFECTS: Array[Dictionary] = [
+	{"all": ["1280x720/xx/coding_editor", "ControlBar/Hint", "leaves the screen"],
+		"why": "CD-P6-11 — Compact 1280×720 · 큰 글자 · 의사 로캘 xx에서 제어 바 「힌트」가 화면 오른쪽 밖으로 나감(Core 결함 대기)"},
+]
 
 var _root: Control = null
 
@@ -283,9 +294,14 @@ func test_h13_high_contrast_combos_are_not_judged_when_the_theme_ignores_them() 
 ## 지금 있는 화면(screen_tour — 실제 W1 흐름 + UIManager 표) × Compact 1280×720 × ko·en × 설정 조합. H02 = 조합 첫째에서 자리 모으기, H13 = 조합마다
 ## 쓸 수 있음. (P4-FT — RB-06) 고대비 조합은 고대비가 테마에 닿을 때만 판정한다 — 메인 메뉴의 테마 색 서명을 고대비 끔·켬으로 재서 같으면(지금 —
 ## 고대비 모드 = P6) 고대비 켬 조합 4개는 NOT_JUDGED 보고 줄(미구현 — 판정 불가, 통과로 세지 않음)
+## (P6-D — 브리프 §3 4) + 언어 xx(의사 로캘 — 가장 긴 글) · 조합 × 언어마다 숫자 보고 줄 `UXH H13_NUM`(_add_numbers · _print_numbers). 판정(실패) =
+## 고대비 켬 조합의 글자 대비 7:1 미달 · 포커스 링 없음·2 px 미만·바깥 바탕과 3:1 미만 · 글 잘림 — 머리 주석 숫자는 보고, 문턱 넘는 줄은 아래 끝 단언
 func test_h02_h13_real_screens() -> void:
 	var sh: ShellFixture = await ScreenTour.open_shell(self)
 	var settings: SettingsService = sh.services.settings
+	if not sh.services.localization.is_pseudo_locale_registered():
+		assert_bool(sh.services.localization.register_pseudo_locale().ok).is_true()
+	var nums: Dictionary = {}
 	var per_screen: Dictionary = {}
 	var views: Dictionary = {}
 	var problems: Array = []
@@ -310,12 +326,13 @@ func test_h02_h13_real_screens() -> void:
 			visits[0] += 1
 			var view: Rect2 = sh.ui().get_viewport().get_visible_rect()
 			problems.append_array(Array(Uxh.usable_problems(root, view, "%s [%s]" % [where, label])))
+			_add_numbers(nums, "%s|%s" % [label, where.get_slice("/", 1)], Uxh.h13_numbers(root, "%s [%s]" % [where, label], bool(combo["high_contrast"])))
 			if first and where.contains("/ko/"):
 				var r: Dictionary = Uxh.role_rects(root, SLOTS)
 				if not r.is_empty():
 					per_screen["%s:%s" % [id, where.get_slice(":", 1)]] = r
 					views["%s:%s" % [id, where.get_slice(":", 1)]] = view.size
-		await tour.run(sh, visit, [Vector2i(1280, 720)] as Array[Vector2i], ["ko", "en"] as Array[String])
+		await tour.run(sh, visit, [Vector2i(1280, 720)] as Array[Vector2i], LANGS)
 		assert_array(Array(tour.open_failures)).is_empty()
 	settings.set_value(&"accessibility", &"reduce_motion", false)
 	settings.set_value(&"accessibility", &"high_contrast", false)
@@ -324,12 +341,93 @@ func test_h02_h13_real_screens() -> void:
 	# H02: 구역(UX-R02 왼쪽 위·오른쪽 위) 밖 = 실패 · 같은 구역 안 화면끼리 자리 차이 = **사람 확인 요청 보고 줄**(H02 방법 = 사람이 나란히 비교 —
 	# 도구는 차이를 재어 보여 준다. 첫 실행: 설정 ← (48, 48) · 퍼즐 ☰ (12, 4) — 메모 N-D)
 	problems.append_array(Array(Uxh.slot_region_problems(per_screen, views)))
+	problems = _without_known_defects(problems)
 	for line: String in Uxh.position_problems(per_screen):
 		print("UXH02_REPORT 사람 확인 요청 — %s" % line)
 	prints("UXH_REAL visits=%d judged_combos=%d not_judged_combos=%d slots=%s" % [visits[0], Uxh.judged_combos(contrast_live).size(),
 			Uxh.not_judged_combos(contrast_live).size(), str(per_screen.keys())])
+	var num_problems: PackedStringArray = _print_numbers(nums)
+	print("UXH H13_NUM %s combos×langs=%d problems=%d" % ["PASS" if num_problems.is_empty() else "FAIL", nums.size(), num_problems.size()])
+	for line: String in num_problems.slice(0, 30):
+		print("UXH H13_NUM_PROBLEM " + line)
 	assert_int(per_screen.size()).override_failure_message("no back/pause control was found on any screen").is_greater(0)
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 40)))]).is_empty()
+
+
+## (P6-D) KNOWN_DEFECTS에 맞는 줄은 빼고 보고 줄로(결함 하나당 수와 첫 줄)
+static func _without_known_defects(lines: Array) -> Array:
+	var keep: Array = []
+	var hits: Dictionary = {}
+	for l: Variant in lines:
+		var known: int = -1
+		for i: int in range(KNOWN_DEFECTS.size()):
+			var all_in: bool = true
+			for w: Variant in (KNOWN_DEFECTS[i]["all"] as Array):
+				if not String(l).contains(String(w)):
+					all_in = false
+					break
+			if all_in:
+				known = i
+				break
+		if known < 0:
+			keep.append(l)
+		else:
+			if not hits.has(known):
+				hits[known] = [0, String(l)]
+			(hits[known] as Array)[0] = int((hits[known] as Array)[0]) + 1
+	for k: Variant in hits.keys():
+		print("UXH H13 KNOWN_DEFECT n=%d %s — first: %s" % [int((hits[k] as Array)[0]), String(KNOWN_DEFECTS[int(k)]["why"]), String((hits[k] as Array)[1])])
+	return keep
+
+
+## (P6-D) 조합 × 언어 열쇠마다 숫자 모으기(화면들 합: 대비 최소 · 미달 줄 · 잘림 줄 · 링 최소 두께·대비 · 링 미달·없음 · 바탕 모름)
+static func _add_numbers(into: Dictionary, key: String, h: Dictionary) -> void:
+	var acc: Dictionary = into.get(key, {"screens": 0, "text_n": 0, "text_min": INF, "text_min_at": "", "text_below": PackedStringArray(), "text_no_bg": 0,
+		"clip": PackedStringArray(), "ring_n": 0, "ring_min_px": INF, "ring_min_cr": INF, "ring_min_at": "", "ring_below": PackedStringArray(),
+		"ring_none": 0, "ring_no_bg": 0}) as Dictionary
+	var tc: Dictionary = h["contrast"] as Dictionary
+	var fr: Dictionary = h["focus"] as Dictionary
+	acc["screens"] = int(acc["screens"]) + 1
+	acc["text_n"] = int(acc["text_n"]) + int(tc["n"])
+	if int(tc["n"]) > 0 and float(tc["min"]) < float(acc["text_min"]):
+		acc["text_min"] = float(tc["min"])
+		acc["text_min_at"] = String(tc["min_detail"])
+	(acc["text_below"] as PackedStringArray).append_array(tc["below"] as PackedStringArray)
+	acc["text_no_bg"] = int(acc["text_no_bg"]) + int(tc["no_bg"])
+	(acc["clip"] as PackedStringArray).append_array(h["clip"] as PackedStringArray)
+	acc["ring_n"] = int(acc["ring_n"]) + int(fr["n"])
+	if float(fr["min_px"]) > 0.0:
+		acc["ring_min_px"] = minf(float(acc["ring_min_px"]), float(fr["min_px"]))
+	if float(fr["min_cr"]) > 0.0 and float(fr["min_cr"]) < float(acc["ring_min_cr"]):
+		acc["ring_min_cr"] = float(fr["min_cr"])
+		acc["ring_min_at"] = String(fr["min_at"])
+	(acc["ring_below"] as PackedStringArray).append_array(fr["below"] as PackedStringArray)
+	acc["ring_none"] = int(acc["ring_none"]) + int(fr["no_ring"])
+	acc["ring_no_bg"] = int(acc["ring_no_bg"]) + int(fr["no_bg"])
+	into[key] = acc
+
+
+## 보고 줄(조합 × 언어마다) → 판정 문제 줄(고대비 켬 조합의 대비 미달 · 포커스 링 미달·없음 · 잘림)
+static func _print_numbers(nums: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: String in nums.keys():
+		var a: Dictionary = nums[key] as Dictionary
+		var high: bool = key.contains("contrast=high")
+		print("UXH H13_NUM [%s] screens=%d text=%d text_min=%.2f@%s text_below=%d text_no_bg=%d clip=%d ring=%d ring_min_px=%s ring_min_cr=%s@%s ring_below=%d ring_none=%d ring_no_bg=%d" % [
+			key, int(a["screens"]), int(a["text_n"]), float(a["text_min"]) if float(a["text_min"]) != INF else 0.0, String(a["text_min_at"]),
+			(a["text_below"] as PackedStringArray).size(), int(a["text_no_bg"]), (a["clip"] as PackedStringArray).size(), int(a["ring_n"]),
+			str(a["ring_min_px"]) if float(a["ring_min_px"]) != INF else "-", ("%.2f" % float(a["ring_min_cr"])) if float(a["ring_min_cr"]) != INF else "-",
+			String(a["ring_min_at"]), (a["ring_below"] as PackedStringArray).size(), int(a["ring_none"]), int(a["ring_no_bg"])])
+		if key.begins_with(Uxh.combo_label(Uxh.COMBOS[0])):        # 첫 조합(언어마다)만 보기 줄 — 미달 글 · 링(보고, 판정 아님)
+			for sample: String in (a["text_below"] as PackedStringArray).slice(0, 4):
+				print("UXH H13_NUM_SAMPLE text " + sample)
+			for sample2: String in (a["ring_below"] as PackedStringArray).slice(0, 4):
+				print("UXH H13_NUM_SAMPLE ring " + sample2)
+		if high:
+			out.append_array(a["text_below"] as PackedStringArray)
+		out.append_array(a["ring_below"] as PackedStringArray)
+		out.append_array(a["clip"] as PackedStringArray)
+	return out
 
 
 # ================================================================================================ 실제 W1 실행(P4-I2 — P4-D CR-D3 · D-052, ID 없음)

@@ -189,6 +189,25 @@ static func hidden_by(c: Control, root: Node = null) -> Control:
 	return null
 
 
+## (CR-AX-7) 넘긴 뒤 보이는 사각형: c가 넘길 수 있는 ScrollContainer 안에서 일부만 보이면 = c 사각형(그 스크롤의 보이는 크기로 자름), 아니면 visible_rect
+static func scrolled_rect(c: Control, root: Node = null) -> Rect2:
+	var vr: Rect2 = visible_rect(c, root)
+	var full: Rect2 = c.get_global_rect()
+	if vr.size.x + EPS >= full.size.x and vr.size.y + EPS >= full.size.y:
+		return vr
+	var n: Node = c.get_parent()
+	var stop: Node = root.get_parent() if root != null else null
+	while n != null and n != stop:
+		if n is ScrollContainer:
+			var sc: ScrollContainer = n
+			if sc.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+				var room: Vector2 = visible_rect(sc, root).size
+				if room.x > 0.0 and room.y > 0.0:
+					return Rect2(full.position, Vector2(minf(full.size.x, room.x), minf(full.size.y, room.y)))
+		n = n.get_parent()
+	return vr
+
+
 ## 다 가려진 c를 넘겨서 볼 수 있는가: c와 가린 조상 사이(가린 조상 포함)에 넘길 수 있는 ScrollContainer가 있고 그 스크롤이 (일부라도) 보인다
 static func reachable_by_scrolling(c: Control, root: Node = null) -> bool:
 	var hider: Control = hidden_by(c, root)
@@ -224,13 +243,15 @@ static func label_of(c: Node, root: Node) -> String:
 
 
 ## UX-A01: 히트 영역 ≥ 64×64(AUX_GROUP ≥ 48), 주 행동 높이 ≥ 80·너비 ≥ 200. exempt = {라벨: 이유}(UI_UX_SPEC §11.2 "예외 목록").
-static func min_size_problems(controls: Array[Control], root: Node, where: String, exempt: Dictionary = {}) -> PackedStringArray:
+## (P6-D — CR-AX-7) after_scroll = 넘기는 쪽(넘길 수 있는 ScrollContainer)에 일부만 보이는 컨트롤은 **넘겨 다 보이게 한 뒤** 크기로 잰다
+## (`scrolled_rect` — 그 스크롤의 보이는 사각형 크기 안에서 컨트롤 크기. 아이가 넘겨서 누르는 크기 — 실제로 넘겨 재는 화면 순회와 같은 값)
+static func min_size_problems(controls: Array[Control], root: Node, where: String, exempt: Dictionary = {}, after_scroll: bool = false) -> PackedStringArray:
 	var out := PackedStringArray()
 	for c: Control in controls:
 		var name: String = label_of(c, root)
 		if exempt.has(name):
 			continue
-		var s: Vector2 = visible_rect(c, root).size        # CR-F4 — 보이는 부분
+		var s: Vector2 = (scrolled_rect(c, root) if after_scroll else visible_rect(c, root)).size        # CR-F4 — 보이는 부분
 		var need: float = AUX_HIT_MIN if c.is_in_group(AUX_GROUP) else HIT_MIN
 		if s.x + EPS < need or s.y + EPS < need:
 			out.append("%s: %s hit area %.1fx%.1f < %dx%d" % [where, name, s.x, s.y, int(need), int(need)])
@@ -370,6 +391,135 @@ static func contrast_ratio(a: Color, b: Color) -> float:
 	var la: float = relative_luminance(a)
 	var lb: float = relative_luminance(b)
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+## (P6-D — PHASE6_STEP3_BRIEF §3 4) **화면 위 글자 대비 · 글 잘림 숫자**(테마 값 — 그림 없이, headless). 부르는 쪽이 설정(고대비·글자 크기·언어)을 바꿔
+## 연 화면 나무를 넘긴다. 바탕색 = 컨트롤 자기(단추 normal · 패널 panel) → 조상 차례로 처음 만나는 **채운** StyleBoxFlat(draw_center · 알파 ≥ 0.5)의
+## bg_color(조상 modulate 곱). 그런 상자가 없으면(3D·그림 위 글) 판정 밖(no_bg 수). 글자색 알파 < 1이면 바탕과 섞은 색. 끈 단추 글은 보지 않는다(WCAG 1.4.3 예외).
+const BACKDROP_ALPHA_MIN: float = 0.5
+
+
+## 컨트롤 c의 바탕색(위 규칙). from_parent = 자기 상자를 건너뜀(포커스 링 바깥 바탕). 없으면 null
+static func backdrop_color(c: Control, from_parent: bool = false) -> Variant:
+	var n: Node = c.get_parent() if from_parent else c
+	while n != null:
+		if n is Control and (n as Control).is_visible_in_tree():
+			var k: Control = n
+			for box_name: StringName in ([&"normal", &"panel"] if k is BaseButton else [&"panel"]):
+				if k.has_theme_stylebox(box_name):
+					var sb: StyleBox = k.get_theme_stylebox(box_name)
+					if sb is StyleBoxFlat and (sb as StyleBoxFlat).draw_center and (sb as StyleBoxFlat).bg_color.a >= BACKDROP_ALPHA_MIN:
+						var col: Color = (sb as StyleBoxFlat).bg_color * _modulate_of(k)
+						col.a = 1.0
+						return col
+		n = n.get_parent()
+	return null
+
+
+static func _modulate_of(c: CanvasItem) -> Color:
+	var m: Color = c.self_modulate
+	var n: Node = c
+	while n != null and n is CanvasItem:
+		m *= (n as CanvasItem).modulate
+		n = n.get_parent()
+	return m
+
+
+## 글이 있는 보이는 컨트롤(Label · Button — 끈 단추 제외)마다 글자–바탕 대비. → {"n", "min", "min_at", "below": [줄], "no_bg", "need"}.
+## need = 고대비면 CONTRAST_HIGH(7) · 아니면 단추(굵은 글) 24 px 이상 CONTRAST_LARGE(3) · 그 밖 CONTRAST_TEXT(4.5)
+static func text_contrast(root: Node, where: String, high_contrast: bool) -> Dictionary:
+	var out: Dictionary = {"n": 0, "min": INF, "min_at": "", "min_detail": "", "below": PackedStringArray(), "no_bg": 0}
+	var below := PackedStringArray()
+	var nodes: Array[Node] = root.find_children("*", "Control", true, false)
+	for n: Node in nodes:
+		var c: Control = n
+		if not c.is_visible_in_tree() or not visible_rect(c, root).has_area():
+			continue
+		var text: String = ""
+		if c is Label:
+			text = (c as Label).text
+		elif c is Button:
+			if (c as Button).disabled:
+				continue
+			text = (c as Button).text
+		else:
+			continue
+		if text.strip_edges().is_empty():
+			continue
+		var bg: Variant = backdrop_color(c)
+		if bg == null:
+			out["no_bg"] = int(out["no_bg"]) + 1
+			continue
+		var fg: Color = c.get_theme_color(&"font_color") * _modulate_of(c)
+		var seen: Color = (bg as Color).lerp(Color(fg.r, fg.g, fg.b, 1.0), clampf(fg.a, 0.0, 1.0))
+		var ratio: float = contrast_ratio(seen, bg as Color)
+		var size: int = c.get_theme_font_size(&"font_size")
+		var need: float = CONTRAST_HIGH if high_contrast else (CONTRAST_LARGE if c is Button and size >= BODY_MIN else CONTRAST_TEXT)
+		out["n"] = int(out["n"]) + 1
+		var detail: String = "%s: %s text contrast %.2f < %.1f (font %s on %s)" % [where, label_of(c, root), ratio, need, seen.to_html(false),
+				(bg as Color).to_html(false)]
+		if ratio < float(out["min"]):
+			out["min"] = ratio
+			out["min_at"] = label_of(c, root)
+			out["min_detail"] = detail
+		if ratio + 0.005 < need:
+			below.append(detail)
+	out["below"] = below
+	if int(out["n"]) == 0:
+		out["min"] = 0.0
+	return out
+
+
+## 글 잘림: 보이는 Label · Button의 글이 자기 사각형에 다 들어가지 않음 — 줄바꿈 Label = 줄 수 > 보이는 줄 수 · 한 줄 Label·Button = 글 폭 > 글 자리 폭
+## (자르기·줄임표 설정이면 잘림, 아니면 사각형 밖으로 넘침 — 둘 다 문제). → 문제 줄
+static func text_clip_problems(root: Node, where: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for n: Node in root.find_children("*", "Control", true, false):
+		var c: Control = n
+		if not c.is_visible_in_tree() or not visible_rect(c, root).has_area():
+			continue
+		if c is Label:
+			var l: Label = c
+			if l.text.strip_edges().is_empty():
+				continue
+			if l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+				if l.get_line_count() > l.get_visible_line_count():
+					out.append("%s: %s shows %d of %d lines" % [where, label_of(c, root), l.get_visible_line_count(), l.get_line_count()])
+				continue
+			var room: float = l.size.x - _h_margins(l, &"normal")
+			var w: float = _text_width(l, l.text)
+			if w > room + EPS:
+				out.append("%s: %s text %.0f px > room %.0f px (%s)" % [where, label_of(c, root), w, room,
+						"cut" if l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING else "overflows"])
+		elif c is Button:
+			var b: Button = c
+			if b.text.strip_edges().is_empty() or b.autowrap_mode != TextServer.AUTOWRAP_OFF:
+				continue
+			var icon_w: float = 0.0
+			if b.icon != null and not b.expand_icon:
+				icon_w = float(b.icon.get_width()) + float(b.get_theme_constant(&"h_separation"))
+			var room2: float = b.size.x - _h_margins(b, &"normal") - icon_w
+			var w2: float = _text_width(b, b.text)
+			if w2 > room2 + EPS:
+				out.append("%s: %s text %.0f px > room %.0f px (%s)" % [where, label_of(c, root), w2, room2,
+						"cut" if b.clip_text or b.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING else "overflows"])
+	return out
+
+
+static func _h_margins(c: Control, box_name: StringName) -> float:
+	if not c.has_theme_stylebox(box_name):
+		return 0.0
+	var sb: StyleBox = c.get_theme_stylebox(box_name)
+	return sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT)
+
+
+static func _text_width(c: Control, text: String) -> float:
+	var font: Font = c.get_theme_font(&"font")
+	var fs: int = c.get_theme_font_size(&"font_size")
+	var widest: float = 0.0
+	for line: String in text.split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	return widest
 
 
 ## 색 → CIE Lab(D65). vision = "normal" | "protan" | "deutan" | "tritan"(Machado 1.0을 선형 RGB에, 0~1로 자른 뒤)
