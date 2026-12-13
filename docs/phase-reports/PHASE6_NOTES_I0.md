@@ -42,7 +42,7 @@
 | 차례 | 실행 | 결과 | 읽은 것 |
 |---|---|---|---|
 | 1차 | `run_ci.sh --phase 6` run `20261213T065412Z-1b6c749-b5pj` | `CI_VERDICT RESULT: FAIL failed_checks=13` · 실패 273 | M3 `MODULE_VALIDATOR … loaded=0 quarantined=4 errors=7` — 네 모듈 모두 격리 → 그 뒤 시험이 줄줄이. 원인 = Core 검증기가 `theme.music`의 Core 키를 막음 = **BUG-0065**(Core 결함 — 고침 `a02de67`). CU1 FAIL = 임시 커밋이 Core·모듈을 같이 고침(버리는 가지 몫 — 설명됨) |
-| 2차 | `run_ci.sh --phase 6` (내 가지 `d0406cc`까지 병합) | (채움 R2) | (채움 R2) |
+| 2차 | `run_ci.sh --phase 6` run `20261213T092128Z-f3bed34-fcjg`(내 가지 `cd02eb6`까지 병합) | `CI_VERDICT RESULT: FAIL failed_checks=6` · 시험 1843 · 실패 1 | M1~M7 · S1(44/44) · V12 PASS · M3 `loaded=4 quarantined=0 errors=0 warnings=1`(CQ-5). 남은 것: **V2·V5 실패 1** = `test_character_status_screen.gd` `test_scroll_edge_never_leaves_a_sliver_after_a_language_switch` — Core 시험이 옛 콘텐츠 자리(「collection en→ko」에서 보석 칸이 잘림)에 판별력을 기댐 → 새 콘텐츠에선 안 잘려 "판별 경우 없음"(조각 문제 0 — 제품은 맞음). **시험 고침**(콘텐츠 무관 — Content 맨 위 시험 틈을 키워 누를 것이 아래 끝을 지나가게, 내 가지 `ff3b4c2`, 두 가지 콘텐츠 모두 PASS · 변이 M24 KILLED). CU1 = 버리는 가지의 선언 안 된 콘텐츠 병합 `8c28df6`·임시 커밋 `1b6c749`(단계 2에서 Queen이 선언된 G-1′ 병합 — 설명됨) · PR1 = `--rehearsal` 없음 · R1 = 정본에 없는 계획 ID 3(IT-SL-07 · IT-SL-08 · SCN-06 — 알려짐) · R3 = 창 ID 9 실행 안 됨. **콘텐츠 몫 실패 0** |
 | 바람방울 | 대리 점검 `p6_bells`(실제 셸 · 걸어서 줍기 — 3절) | W1 8/8(`pb_bells5` · 창 `pw_tour2`) · W2 8/8(`pb_bells8`) · W3 8/8 · W4 8/8(`pb_bells10`) — 월드마다 HUD "n/8" → "8/8" · 저장 8 · 코인 +70(방울 5 × 8 + 월드 보너스 30 = `rewards.json` `hub_collectibles_complete`) · 처음부터 네 월드 한 번에(`ph_p6_bells` · 미리 합치기 `dd24018` · headless): **32/32 PASS** — W1~W3 +70씩 · W4 +120(= 70 + `core.ach_bells_all` 보상 50) · 업적 확인 PASS(`core.ach_bells_all` 풀림). 뛰기 필요 6 · 비켜서기 9 · 둘레 돌기 1(W3 B8) | 줍기 판정 = 수평 ≤ 0.8 m · 높이 0.3~1.8 m(DATA_MODEL §8.2.2) 그대로 — 도구는 사람처럼 걷고·뛰고·둘레를 돎(텔레포트 없음). 걸음이 어려웠던 곳 = 5절 CQ-3 · CQ-4 |
 
 ## 3. 대리 점검 (브리프 3절 19 — 실제 셸·화면, 서비스 직접 부르기 없음)
@@ -79,7 +79,7 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 - **CQ-3** W3 `mystery_forest` WindBellSpots/B8 (−17.5, 0.9, 11)이 언덕 H2 (−15.5, 0, 10.5) 비탈 위 — 바로 밑에 서면 안 주워짐(높이 창 0.3 m 아래). 마커를 언덕 윗면 기준 1.3 m로 올리거나 언덕 밖으로 옮기기를 권함(CD-P6-09).
 - **CQ-4**(관찰 · 바꿀지는 콘텐츠 판단) W2 `robo_factory` Bell05 = 섬 끝 바위 위 — 북쪽에서 다가가면 떨어지기 쉬움(되살아남 = 벌 없음). 의도된 도전이면 그대로.
 - **CQ-5** W4 `space_adventure` `stages/s01.json` `palette.max_functions` > 0인데 함수 블록이 팔레트에 없음(검증기 경고 `STAGE_PALETTE_INCONSISTENT` — main에도 있음, M3 warnings=1).
-- (채움 R2 — 2차 남은 실패의 콘텐츠 몫)
+- 2차 미리 합치기 CI에 콘텐츠 몫 실패는 **없다**(남은 실패 1 = Core 시험 판별력 — 내가 고침, 2절). CU1 · PR1 · R1 · R3은 버리는 가지·실행 방식 몫.
 - Core 문장 요청(P6 문장 담당 — 이 단계 밖): 블록 help 문장이 desc와 같은 블록 ko 21 · en 10(BUG-0068 — 지금은 「더 알아보기」를 숨김). 블록마다 "더 알아볼 것"을 쓰면 다시 보인다.
 
 ## 6. 정본 요청 (P6-ID 또는 단계 6 정본 동기화 몫 — 이 단계는 정본을 고치지 않았다)
@@ -108,6 +108,7 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 - **N-I0-6** 탐험 HUD 단추(👕 · 🗺)는 Tab 정지점이 아님(바꾸지 않음) — UI_UX_SPEC 접근성 표 「키보드만으로」가 "탐험 모드는 원래 키보드 조작"이라 적어서. 키보드 사용자의 👕 길 = 월드맵 👕(대리 점검 `p6_kbd`가 지남). Queen 결정 요청 Q-I0-2.
 - **N-I0-7** 9b 계약 메서드는 변이 대신 정적 검사로 판별(없애면 부르는 쪽 다섯 파일이 파싱 오류 — 시험이 아니라 컴파일이 잡음).
 - **N-I0-8** 시험 안 `GuideUi` · `MenuUiProbe`(등록 전 숨김을 재는 UIManager 대역)는 그대로 둠 — 등록 뒤에도 "등록 안 됐으면 숨김" 갈래를 재는 데 쓰임.
+- **N-I0-9** 보코 상태 넘김 끝 시험의 판별력을 콘텐츠 자리 대신 시험 틈 순회로 바꿈(2절 2차) — 시험이 제품 Content에 틈 하나를 끼워 넣는다(재는 것은 제품 EdgePad 그대로).
 
 ## 8. 명령 · 결과
 
@@ -144,6 +145,7 @@ headless(내 가지): `p6_menu` PASS(`p6menu4`) · `p6_kbd` PASS(`p6kbd4`). head
 | M21 | UIManager 포커스 돌려줌 지움 | wiring 입구 시험(BUG-0067) |
 | M22 | 「더 알아보기」 같은 글 조건 지움 | `test_learning_guide.gd` 두 시험(BUG-0068) |
 | M23 | 되돌리기 말풍선 닫기 지움 | `test_puzzle_screen_controls.gd` `test_removed_undo_bubble_closes_on_the_next_edit`(BUG-0069) |
+| M24 | 보코 상태 EdgePad 늘 숨김 | `test_character_status_screen.gd` 넘김 끝 시험(시험 틈 순회 — 새 판별) · 맞춤 시험 |
 
 ## 9. Queen 결정 요청
 
