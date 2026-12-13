@@ -14,7 +14,7 @@
 | A. 쉬어 가기 카드 · 시계 · ES-T15 | 완료 | 등록 전 = 시험이 카드 씬을 직접 띄움(opener) |
 | B. 보호자 공간 화면 | 완료 | 등록 전 = 시험이 씬을 직접 띄움. 진행 지우기는 실행기 주입(CR-PC-1) |
 | C. 메인 메뉴 👪 · 배경 색 → 색 묶음(CR-AX-4) | 완료 | 👪 = 화면이 등록돼 있을 때만 보임 |
-| D. 검증(CI) | 4절 | |
+| D. 검증(CI) | 완료 | 4절 끝 — run `20261213T053653Z-239b57e-dlz3` |
 
 ## 2. 만든 것 · 고친 것
 
@@ -28,7 +28,7 @@
 | `presentation/menus/main_menu/main_menu_screen.gd` | 「👪 보호자 공간」(`core.ui.menu.parent` · 아이콘 `face`) — 설정 아래 · 끝내기 위(WF-02 순서). 보임 = `has_screen(&"parent_corner")`(bind_ui). 누름 = `push(&"parent_corner", {})`. 다시 보일 때 저장이 지워졌으면 「이어하기」→「시작하기」 · 🗺 숨김 · 포커스를 잃었으면 되찾기 |
 | `presentation/menus/main_menu/menu_backdrop.gd` | CR-AX-4: 하늘 배경·주변광 = `UiTokens.palette(고대비)`의 `sky_top`·`sky_bottom`(3D라 테마가 안 닿음 → 설정을 읽고 `settings_changed(accessibility)`에 다시 칠함). 섬 타일 재질 색은 그대로 |
 | `localization/{ko,en}/parent_corner.json` · `break.json` (새) | `core.parent.*` 42키 · `core.dialog.erase.*` 3 · `core.ui.toast.erase_done`·`erase_failed` / `core.dialog.break_reminder.title`·`body`·`continue`. 글자 수 범주 안(N-PC-14). `parent.json` 4키는 그대로 |
-| 시험(새) | `tests/integration/ui/test_break_reminder.gd`(ES-T15 + 보조 2) · `tests/integration/ui/test_parent_corner.gd`(화면 기능 10) |
+| 시험(새) | `tests/integration/ui/test_break_reminder.gd`(ES-T15 + 보조 2) · `tests/integration/ui/test_parent_corner.gd`(화면 기능 11) |
 | `tests/integration/ui/test_menu_p4.gd` | 조사 C-3 "없음 단언" 뒤집기: `Parent` 단추가 있고, 보임 = `has_screen(&"parent_corner")` |
 
 ## 3. 벗어남 · 결정 (N-PC)
@@ -55,7 +55,9 @@
 
 - `tools/ci/g --headless --path . --import` 종료 0(새 `.uid` 9개 — 같은 커밋에 넣음).
 - `check_scripts.gd` → `CHECK files=690 errors=0` · `tools/ci/check_layers.sh` → `LAYER_CHECK RESULT: PASS violations=0` · i18n 검사 → `I18N_CHECK RESULT: PASS violations=0`.
-- 내 시험: `test_break_reminder.gd` 3/3 · `test_parent_corner.gd` 10/10 통과(FakeClock).
+- 내 시험: `test_break_reminder.gd` 3/3 · `test_parent_corner.gd` 11/11 통과(FakeClock). 메인 메뉴를 쓰는 기존 시험 25개 파일(127) 통과.
+- 첫 CI(run `20261213T045640Z-5f1e02e-kaq0`)가 잡은 것 1: IT-LO-08 대체 배치(`test_localization_flow`, 보호자 글 624 px × 4줄)에서 xx `core.parent.erase.body` · `core.parent.break.desc`가 5줄 → 영어 글을 줄임(`239b57e`). 그 전 UX-H10 도구 시험이 약속 문장을 잡음 → N-PC-15.
+- **마지막 CI** run `20261213T053653Z-239b57e-dlz3`(커밋 `239b57e`, 깨끗한 트리): `CI_VERDICT RESULT: FAIL failed_checks=3` — PR1 `not_run` · R1 missing 5(IT-SL-07·08·13·14 · SCN-06 — 다른 작업자) · R3 창 모드 9 `not_executed`뿐. 시험 1,772 실패 0 · `required_tests.json` failed 0 · ES-T15 실행·통과. V1~V12 · L1 · T1 · PI · CU1 · M1~M7 · S1 · R2 · R4 · R5 · G1 통과.
 
 ## 5. 대역
 
