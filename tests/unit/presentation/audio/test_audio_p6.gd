@@ -47,6 +47,7 @@ func before_test() -> void:
 	_audio = AudioManager.new()
 	add_child(_audio)
 	_audio.setup(_services)
+	_audio.set_output_enabled_for_test(true)    # 헤드리스 Dummy 드라이버에서도 실제 재생 길(play·재생 위치)을 본다 — AudioManager 머리 주석
 
 
 func after_test() -> void:
@@ -241,6 +242,23 @@ func test_dialogue_line_plays_npc_babble() -> void:
 	box.line_started.emit(0, "x.line")
 	assert_int(_audio.played_count(AudioManager.NPC_VOICE)).is_equal(1)
 	box.free()
+
+
+## 출력 장치 없음(Dummy 드라이버 — 헤드리스 CI·벤치): play()는 하지 않지만 기록·곡 고르기·음량은 그대로(종료 때 재생 객체가 남지 않게 — N-SN-16)
+func test_no_output_driver_records_without_starting_playbacks() -> void:
+	_audio.set_output_enabled_for_test(false)
+	_audio.clear_play_log()
+	assert_bool(_audio.play_sfx(&"core.sfx.coin")).is_true()
+	assert_int(_audio.played_count(&"core.sfx.coin")).is_equal(1)
+	_audio.play_music(&"core.sfx.wind_bell", 0.0)
+	assert_str(String(_audio.get_music_ref())).is_equal("core.sfx.wind_bell")
+	assert_object(_audio.get_music_player().stream).is_not_null()
+	for c: Node in _audio.get_children():
+		var pl := c as AudioStreamPlayer
+		if pl != null:
+			assert_bool(pl.playing).override_failure_message(String(pl.name) + " started without an output driver").is_false()
+	_audio.stop_music(0.0)
+	assert_str(String(_audio.get_music_ref())).is_empty()
 
 
 ## 곡 고르기 표(GAME_DESIGN §10.3)

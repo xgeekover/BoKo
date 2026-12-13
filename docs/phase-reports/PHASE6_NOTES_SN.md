@@ -15,7 +15,7 @@
 | B. 자산 키 · 대장 | 완료 | `asset_keys.json` `core.sfx.*` 31줄 · `THIRD_PARTY.md` 자체 제작 행·파일 목록 |
 | C. AudioManager P6 | 완료 | 음악 교차 페이드 · 곡 고르기 · 실행 중 소리 결 · 보드 사건 → 소리 · NPC 옹알이 · 창 떠나면 소리 끄기 · 업적 소리 |
 | D. 편집기 · 탐험 소리 호출 | 완료 | `editor_sfx.gd`(제어 바 5종 · 실행 상태 → 소리 결) · `explore_sfx.gd`(월드 발소리 · 구름 퐁 · 바람방울) |
-| E. 시험 | 완료 | `tests/unit/presentation/audio/test_audio_p6.gd` 17개 + 관련 시험 — 4절(커밋 `346e8cf`) |
+| E. 시험 | 완료 | `tests/unit/presentation/audio/test_audio_p6.gd` 19개 + 관련 시험 — 4절(커밋 `346e8cf` · 곡 `02472b1` · 출력 없음·객체 수 N-SN-16·17) |
 | F. 음악 6곡(CC0) | 완료 | 3절 — 6곡 모두 CC0 확인 · 키 6줄 · 대장 7행 · 곡 표 음량 |
 | G. 마지막 CI | 대기 | — |
 | 귀로 듣는 확인(효과음 31 · 음악 · 필터 값) | **사람 확인 대기** | 통과로 쓰지 않는다(브리프 3.3) |
@@ -102,13 +102,17 @@
 | `tools/ci/g --headless --path . --script res://tools/ci/check_scripts.gd` | `CHECK files=655 errors=0` |
 | `tools/ci/check_layers.sh` | `LAYER_CHECK RESULT: PASS violations=0 files=753` |
 | `tools/ci/run_tests.sh --add tests/unit/presentation/audio` (+ 관련 10개: `test_core_sfx_keys` · `test_project_settings`(PS-T08) · `test_hub_assembly` · `test_explore_hub_shell` · `test_coach_tutorial` · `test_shell_pause` · `test_settings_screen` · `test_core_info_asset_keys` · `test_cloud_puff` · `test_hub_props`) | 종료 0 · 시험 82개 실패 0 |
+| `tools/ci/run_ci.sh --phase 6` 첫 회(`02472b1`, run `20261213T014339Z-02472b1-zas8`) | `CI_VERDICT RESULT: FAIL` · `required_tests.json` failed=0 · 1683 시험 · **V2·V5 실패 4개**(CR-I1-1 객체 수, 벤치 하위 프로세스 종료 경고 3개) → N-SN-16·17로 고침 |
+| 고친 뒤 `run_tests.sh --add tests/unit/presentation/audio --add tests/integration/ui/test_fp_reward_flow.gd --add tests/performance/test_bench_runner_smoke.gd` | 종료 0 · 실패 0 · `CR_I1_1 objects A=3268 B=3268` · 벤치 7개 통과 |
+| 고친 뒤 audio + 관련 7개(`test_core_sfx_keys` · `test_project_settings` · `test_hub_assembly` · `test_explore_hub_shell` · `test_coach_tutorial` · `test_shell_pause` · `test_settings_screen`) | 종료 0 · 실패 0 |
+| R1 `run_all.py` · R2 `run_all.py`(출력 되돌림) · `extract_planned_tests.py` | `R1 ALL PASS` · 종료 0 · `PLANNED_TESTS RESULT: PASS total=664 r4=pass` |
 
 ## 5. 내가 정한 것 · 정본과 다른 곳 (N-SN)
 
 - **N-SN-01 효과음 음량 표**: 합성 31개 파일 피크 −4 dBFS → `SFX_TABLE` 0 dB = 기본 음량(Master·Sfx 0.8) 출력 ≈ −7.9 dBFS(정본 ≤ −6). 자주 나는 소리(`step` −2 · 발소리 3종 −3)와
   오래 이어지는 소리(`conveyor` −3 · `fall`·`device_on`·`coin`·`turn`·`npc_voice` −1)는 조금 낮춤. `test_sfx_levels`가 QOA 풀어 다시 잰다(통과). 귀 확인 대기.
 - **N-SN-02 보드 사건 소리 시각**: 보드 표현기의 `command_started(events, generation, command_seq)`를 받으면 `BoardPresenter.plan(events)`의 사건 첫 단계 시작 시각 ÷ 표현 속도에
-  소리를 낸다(0초 = 바로). 단계가 없는 사건(`goal_progress` 등)은 앞 사건 단계가 끝나는 때. 늦은 소리는 `SceneTreeTimer`(트리 일시정지면 멈춤)로 — 그 사이 표현이 취소되면
+  소리를 낸다(0초 = 바로). 단계가 없는 사건(`goal_progress` 등)은 앞 사건 단계가 끝나는 때. 늦은 소리는 AudioManager 대기열(`_process`가 당김, 트리 일시정지면 멈춤 — N-SN-17)로 — 그 사이 표현이 취소되면
   내지 않는다: 멈춤·처음 자리로·표현 시간 초과는 모두 "세대 +1 · cancel · sync_to"(ExecutionController §6.3)라 새 세대이거나 표현기 `sync_calls`(시험·진단 공개 값)가
   늘었으면 버린다. 명령이 제 시간에 끝난 경우(마지막 박자의 `goal`)는 낸다. 실행 **일시정지**(컨트롤러 PAUSED — 트리 정지 아님) 중에는 이미 예약된 소리가 그대로 날 수 있다(한 명령 안 최대 약 1 s).
 - **N-SN-03 목표 소리**: `goal` = 그 목표의 `satisfied`가 거짓 → 참으로 바뀔 때만. 기록은 실행 세대(`generation`)마다 새로.
@@ -134,6 +138,16 @@
   `CLOUD_POP` = `core.sfx.cloud_puff`(옛 임시 `core.sfx.land`).
 - **N-SN-15 곡 음량 표·엔딩 곡**: CC0 원본끼리 크기가 많이 달라(RMS −12.8 ~ −31.6 dBFS) AudioManager `MUSIC_TABLE`로 곡마다 재생 음량을 줘 RMS ≈ −18 dBFS에 맞춤
   (플레이어 피크 ≤ −3 dBFS 한도 — factory는 0 dB, forest는 +12 dB). 엔딩은 메들리 대신 한 곡(3절).
+- **N-SN-16 출력 없는 드라이버 = 재생 안 함**: 마지막 CI 첫 회(`20261213T014339Z-02472b1-zas8`)에서 벤치 하위 프로세스 시험 3개(`test_bench_runner_smoke.gd` —
+  BENCH-01·05·08·09)가 "ObjectDB instances were leaked at exit / resources still in use at exit"(ERROR 줄)로 실패. 원인 실측(작업 메모 스크립트, 장면 실행):
+  **소리가 재생 중이거나 멈춘 지 ~50 ms 안에 프로세스가 끝나면 엔진이 그 재생 객체를 풀지 못한다**(장면 실행 4/4 재현 · 멈추고 50·100 ms 뒤 종료 0/3 —
+  `--script` 실행에서는 섞기가 돌지 않아 재현 안 됨). 음악은 늘 재생 중이라 매번 걸림. AudioManager 안에서는 "곧 종료"를 알 수 없다 →
+  오디오 드라이버가 Dummy(헤드리스 CI·벤치·출력 장치 없는 PC — 어차피 들리지 않음)면 플레이어에 스트림·음량만 걸고 `play()`를 하지 않는다(디코딩 CPU도 아낌).
+  기록·곡 고르기·페이드·소리 결 상태는 그대로. 소리 시험은 `set_output_enabled_for_test(true)`로 실제 재생 길을 본다. 실제 드라이버(창 실행)에서 종료 직전
+  소리가 나고 있으면 같은 경고가 남을 수 있다 → 변경 요청 CR-SN-4.
+- **N-SN-17 객체 수 안정**: 같은 CI에서 `test_fp_reward_flow.gd` CR-I1-1("화면을 떠난 뒤 1.6 s 동안 object_count 그대로")이 실패(−6: 음악 교차 페이드·소리 결 Tween,
+  고친 뒤 −1: 떠나기 직전 낸 `goal` 효과음 재생 객체가 끝나며 풀림). → 페이드·소리 결 전환·보드 소리 시각을 `_process`로 진행(Tween·SceneTreeTimer 없음),
+  플레이어마다 마지막 재생 객체를 그 자리를 다시 쓸 때까지 쥔다(효과음 8 + 음악 2 — 바뀌는 때가 다음 재생 = 새 객체가 생기는 때로 모임). 재측정 A=B.
 
 ## 6. 변경 요청 (내 소유가 아닌 곳)
 
@@ -142,6 +156,9 @@
   화면이 AudioManager를 모르면 셸(app)이 잇거나 `ui_manager` 신호로(AudioManager에 같은 꼴의 `play_sfx(ref)` 공개).
 - **CR-SN-2 (EX — 1b)**: 바람방울 줍기 판정에서 `ExploreSfx.play_wind_bell()`를 부른다(허브 반짝과 함께).
 - **CR-SN-3 (C — 콘텐츠 가지)**: SN 병합 뒤 모듈 `world.json` `theme.music`에 `core.music.island`·`factory`·`forest`·`space`(6곡 모두 들어옴 — 3절). null이면 음악 멈춤(N-S-09).
+- **CR-SN-4 (앱 종료 길 T16 `presentation/app/app.gd` 소유자 · 벤치 종료 `tests/performance/bench/` 소유자)**: 실제 오디오 드라이버에서 끝낼 때 소리를 먼저 멈추고
+  ≥ 100 ms(몇 프레임) 뒤 `quit()` — 재생 중에 끝나면 엔진이 재생 객체를 풀지 못해 종료 경고가 남는다(N-SN-16). AudioManager에 "모두 멈춤"이 필요하면
+  `stop_music(0.0)` + 공개 함수 하나를 더 낼 수 있다(요청 주면 SN이).
 - `project.godot` 변경 필요 없음(버스·필터 모두 코드).
 
 ## 7. Queen 결정 요청

@@ -29,6 +29,8 @@ extends Node
 ## - **업적 소리(P6)**: `events.achievement_unlocked` → `core.sfx.achievement`(화면 짝 = 업적 토스트 — UI_UX_SPEC §6.14. 토스트를 띄우는 쪽은 소리를 따로 내지 않는다).
 ## - **창 떠나면 소리 끄기(P6 규칙 ③)**: 앱이 포커스를 잃으면(NOTIFICATION_APPLICATION_FOCUS_OUT) settings audio.mute_when_unfocused가 참일 때 Master 음소거 +
 ##   읽어 주기 stop()(SP-5 — AppServices.speech가 있으면). 돌아오면 풀린다. set_focus_muted는 그 결과 동작(시험·진단도 부른다).
+## - **객체 규칙(P6)**: 페이드·소리 결·보드 소리 시각은 _process가 진행(Tween·SceneTreeTimer 없음), 플레이어마다 마지막 재생 객체를 다음 재생까지 쥔다 —
+##   화면을 떠난 뒤 객체 수가 흔들리지 않게(N-SN-17). 오디오 드라이버가 Dummy(출력 없음)면 play()를 하지 않는다(종료 때 재생 객체가 남지 않게 — N-SN-16).
 ## 기록(시험·진단): get_play_log()(재생 요청한 효과음 참조 — 최근 64개), played_count(ref). 음악은 기록에 넣지 않는다(get_music_ref).
 signal music_changed(ref: StringName)
 signal sfx_played(ref: StringName)
@@ -99,7 +101,9 @@ const RUN_FILTER_SEC: float = 0.5                     # 편집 ↔ 실행 소리
 const RUN_FILTER_HZ: float = 3000.0                   # 편집 중 Music 버스 저역 통과 차단(N-S-14 — 추정, 사람 귀 확인 대기)
 const RUN_EDIT_DB: float = -3.0                       # 편집 중 음악 음량(N-S-14)
 const FILTER_OPEN_HZ: float = 20000.0                 # 필터 풀림(이 값에 닿으면 효과를 끈다)
-const MUSIC_SILENT_DB: float = -80.0
+## 페이드 바닥(이득 0일 때 플레이어 음량 — 들리지 않는 크기. 이득 0을 그대로 dB로 바꾸면 −inf)
+const MUSIC_SILENT_DB: float = -60.0
+const MUSIC_SILENT_GAIN: float = 0.001     # = −60 dB
 const MUSIC_TITLE: StringName = &"core.music.title"
 const MUSIC_ENDING: StringName = &"core.music.ending"
 const MUSIC_PLAYER_NAMES: Array[String] = ["MusicA", "MusicB"]
@@ -168,6 +172,10 @@ var _applied_master: float = -1.0
 var _applied: Dictionary = {}    # key(String) → 적용한 0~1
 var _preview: Dictionary = {}    # key(String) → 0~1 — 저장되기 전 미리 듣기 값
 var _pool: Array[AudioStreamPlayer] = []
+## 플레이어마다 마지막 재생 객체를 그 자리를 다시 쓸 때까지 쥔다(효과음 풀 · 음악 둘). 소리가 끝나거나 페이드로 멈춘 뒤에 재생 객체가 풀리면
+## 화면을 떠난 뒤 1~2 s 사이 객체 수가 바뀐다(LK·CR-I1-1 시험이 "남은 타이머"로 읽음 — N-SN-17) → 바뀌는 때를 다음 재생(= 새 객체가 생기는 때)로 모은다
+var _pool_held: Array[AudioStreamPlayback] = []
+var _music_held: Array[AudioStreamPlayback] = []
 var _started_msec: Dictionary = {}   # 풀 인덱스 → 재생 시작 ms(가장 오래된 것 끊기)
 var _streams: Dictionary = {}    # ref(String) → AudioStream(효과음 해석 캐시 — 실패는 null)
 var _warned: Dictionary = {}     # ref(String) → true
@@ -176,20 +184,38 @@ var _counts: Dictionary = {}     # ref(String) → int
 var _buttons_hooked: bool = false
 var _hooked_ids: Dictionary = {}   # 신호를 이은 보드 표현기·대화 상자·끝 화면 인스턴스 id → true(두 번 잇지 않게)
 var _focus_muted: bool = false
+## 소리 출력이 있나 — 오디오 드라이버가 Dummy(헤드리스 CI·벤치, 출력 장치 없는 PC)면 플레이어에 스트림·음량만 걸고 play()는 하지 않는다
+## (들리지 않는 디코딩을 하지 않음 + 재생 중에 프로세스가 끝나면 엔진이 재생 객체를 풀지 못해 "leaked at exit"을 남긴다 — Godot 4.7.2 실측, N-SN-16).
+## 기록(play_log)·곡 고르기·페이드·소리 결 상태는 그대로. 시험은 set_output_enabled_for_test(true)로 실제 재생 길을 본다
+var _output: bool = AudioServer.get_driver_name() != "Dummy"
 # 음악
 var _music: Array[AudioStreamPlayer] = []
 var _music_active: int = 0                 # 지금 곡을 튼 플레이어(0 | 1)
 var _music_ref: StringName = &""
 var _music_gain: Array[float] = [0.0, 0.0] # 플레이어마다 페이드 이득(0~1)
 var _music_track_db: Array[float] = [0.0, 0.0]   # 플레이어마다 그 곡의 MUSIC_TABLE 음량
-var _music_tween: Tween = null
+# 교차 페이드(_process로 진행 — Tween·타이머 객체를 만들지 않는다: 화면을 떠난 뒤 객체 수가 흔들리지 않게 — N-SN-17)
+var _fading: bool = false
+var _fade_from: int = -1
+var _fade_to: int = -1
+var _fade_sec: float = 0.0
+var _fade_t: float = 0.0
+var _fade_g0: Array[float] = [0.0, 0.0]
 var _flow: GameState.Flow = GameState.Flow.BOOT
 var _ending_open: int = 0                  # 트리에 있는 끝 화면 수
 # 실행 중 소리 결
 var _run_state: int = RUN_NONE
 var _run_db: float = 0.0                   # 음악 플레이어 음량에 더하는 값(편집 중 −3 dB)
 var _cutoff_hz: float = FILTER_OPEN_HZ
-var _run_tween: Tween = null
+var _run_moving: bool = false
+var _run_t: float = 0.0
+var _run_sec: float = 0.0
+var _run_hz0: float = FILTER_OPEN_HZ
+var _run_hz1: float = FILTER_OPEN_HZ
+var _run_db0: float = 0.0
+var _run_db1: float = 0.0
+# 보드 소리 대기열 — {left: 남은 s, cue, gen, presenter, sync}(트리 일시정지 = 표현과 함께 멈춤)
+var _cue_queue: Array[Dictionary] = []
 # 보드 사건
 var _board_gen: int = -1
 var _goal_satisfied: Dictionary = {}       # goal_index → bool(이번 실행 세대)
@@ -394,21 +420,24 @@ func play_music(ref: StringName, fade_sec: float = MUSIC_FADE_SEC) -> void:
 		stop_music(fade_sec)
 		return
 	_ensure_music_players()
-	if ref == _music_ref and _music[_music_active].playing:
+	if ref == _music_ref:
 		return
 	var stream: AudioStream = _music_stream(String(ref))
 	if stream == null:
 		stop_music(fade_sec)
 		return
+	_settle_fade()
 	var old: int = _music_active
 	var nxt: int = 1 - old
 	var player: AudioStreamPlayer = _music[nxt]
 	player.stop()
 	player.stream = stream
 	_music_track_db[nxt] = music_volume_db(ref)
-	_music_gain[nxt] = 0.0 if fade_sec > 0.0 else 1.0
+	_music_gain[nxt] = 0.0 if fade_sec > 0.0 and is_inside_tree() else 1.0
 	_apply_music_volume(nxt)
-	player.play()
+	if _output:
+		player.play()
+		_music_held[nxt] = player.get_stream_playback()
 	_music_active = nxt
 	_music_ref = ref
 	_set_run_state(RUN_EDITING if _flow == GameState.Flow.PUZZLE else RUN_NONE, 0.0)   # 곡이 바뀌면 소리 결을 그 흐름에 맞춰 바로
@@ -421,6 +450,7 @@ func stop_music(fade_sec: float = MUSIC_FADE_SEC) -> void:
 	_ensure_music_players()
 	if _music_ref == &"" and not _music[0].playing and not _music[1].playing:
 		return
+	_settle_fade()
 	_music_ref = &""
 	_crossfade(_music_active, -1, fade_sec)
 	music_changed.emit(&"")
@@ -429,6 +459,18 @@ func stop_music(fade_sec: float = MUSIC_FADE_SEC) -> void:
 ## 곡 표의 재생 음량(dB) — 표에 없으면 0
 static func music_volume_db(ref: StringName) -> float:
 	return float((MUSIC_TABLE.get(ref, {}) as Dictionary).get("volume_db", 0.0))
+
+
+## 실제 재생 여부(시험 전용 — 머리 주석 _output). 끄면 지금 소리를 모두 멈춘다
+func set_output_enabled_for_test(on: bool) -> void:
+	_output = on
+	if not on:
+		for p: AudioStreamPlayer in _pool + _music:
+			p.stop()
+
+
+func is_output_enabled() -> bool:
+	return _output
 
 
 ## 지금 고른 곡 참조(멈춤 = &"")
@@ -509,6 +551,23 @@ func _notification(what: int) -> void:
 			set_focus_muted(false)
 
 
+func _ready() -> void:
+	set_process(_fading or _run_moving or not _cue_queue.is_empty())
+
+
+## 페이드·소리 결 전환·보드 소리 대기열만 진행(할 일이 없으면 _process를 끈다). 음악 페이드·소리 결은 트리 일시정지에도 진행
+## (이 노드 = ALWAYS), 보드 소리는 트리가 일시정지면 멈춘다(표현과 함께). Tween·SceneTreeTimer를 쓰지 않는다(N-SN-17)
+func _process(delta: float) -> void:
+	if _fading:
+		_advance_fade(delta)
+	if _run_moving:
+		_advance_run(delta)
+	if not _cue_queue.is_empty() and not get_tree().paused:
+		_advance_cues(delta)
+	if not _fading and not _run_moving and _cue_queue.is_empty():
+		set_process(false)
+
+
 func get_play_log() -> Array[StringName]:
 	return _play_log.duplicate()
 
@@ -538,7 +597,9 @@ func _play(ref: StringName, pitch: float) -> bool:
 	player.stream = stream
 	player.volume_db = sfx_volume_db(ref)
 	player.pitch_scale = pitch
-	player.play(sfx_start_sec(ref))
+	if _output:
+		player.play(sfx_start_sec(ref))
+		_pool_held[slot] = player.get_stream_playback()
 	_started_msec[slot] = Time.get_ticks_msec()
 	_record(ref)
 	sfx_played.emit(ref)
@@ -614,6 +675,7 @@ func _ensure_pool() -> void:
 		p.bus = bus
 		add_child(p)
 		_pool.append(p)
+		_pool_held.append(null)
 
 
 func _ensure_music_players() -> void:
@@ -628,6 +690,7 @@ func _ensure_music_players() -> void:
 		p.finished.connect(_on_music_finished.bind(i))
 		add_child(p)
 		_music.append(p)
+		_music_held.append(null)
 
 
 ## Music·Sfx·Voice 버스가 없으면 만든다(실행 중 — AudioServer는 앱 하나에 하나라 이름으로 찾아 두 번 만들지 않는다)
@@ -657,56 +720,67 @@ func _record(ref: StringName) -> void:
 
 # --- 음악 내부 ---
 
-## from 플레이어를 줄이고(멈춤) to 플레이어를 키운다(to = -1이면 줄이기만). sec 0 = 바로
+## from 플레이어를 줄이고(멈춤) to 플레이어를 키운다(to = -1이면 줄이기만). sec 0(또는 트리 밖) = 바로. 진행은 _process
 func _crossfade(from: int, to: int, sec: float) -> void:
-	if _music_tween != null and _music_tween.is_valid():
-		_music_tween.kill()
-		# 앞 페이드가 끝나지 않았으면 그 끝 상태로 맞춘다(지금 고른 것 = 1, 그 밖 = 0)
-		for i: int in range(_music.size()):
-			if i != from and i != to:
-				_music_gain[i] = 0.0
-				_music[i].stop()
-				_apply_music_volume(i)
+	_fade_from = from
+	_fade_to = to
 	if sec <= 0.0 or not is_inside_tree():
-		if from >= 0 and from != to:
-			_music_gain[from] = 0.0
-			_music[from].stop()
-			_apply_music_volume(from)
-		if to >= 0:
-			_music_gain[to] = 1.0
-			_apply_music_volume(to)
+		_end_fade()
 		return
-	_music_tween = create_tween()
-	_music_tween.set_parallel(true)
-	if from >= 0 and from != to:
-		_music_tween.tween_method(_set_music_gain.bind(from), _music_gain[from], 0.0, sec)
-	if to >= 0:
-		_music_tween.tween_method(_set_music_gain.bind(to), _music_gain[to], 1.0, sec)
-	_music_tween.chain().tween_callback(_after_fade.bind(from, to))
+	_fade_sec = sec
+	_fade_t = 0.0
+	_fade_g0 = [_music_gain[0], _music_gain[1]]
+	_fading = true
+	set_process(true)
 
 
-func _set_music_gain(gain: float, index: int) -> void:
-	_music_gain[index] = gain
-	_apply_music_volume(index)
+## 진행 중 페이드를 그 끝 상태로 바로(새 곡을 고르기 전에 — 플레이어 둘만 돌려 쓴다)
+func _settle_fade() -> void:
+	if _fading:
+		_end_fade()
 
 
-func _after_fade(from: int, to: int) -> void:
-	if from >= 0 and from != to and from != _music_active:
-		_music[from].stop()
-	if to < 0 and _music_ref == &"":
+func _advance_fade(delta: float) -> void:
+	_fade_t += delta
+	var k: float = clampf(_fade_t / maxf(_fade_sec, 0.001), 0.0, 1.0)
+	if k >= 1.0:
+		_end_fade()
+		return
+	if _fade_from >= 0 and _fade_from != _fade_to:
+		_music_gain[_fade_from] = lerpf(_fade_g0[_fade_from], 0.0, k)
+		_apply_music_volume(_fade_from)
+	if _fade_to >= 0:
+		_music_gain[_fade_to] = lerpf(_fade_g0[_fade_to], 1.0, k)
+		_apply_music_volume(_fade_to)
+
+
+func _end_fade() -> void:
+	_fading = false
+	if _fade_from >= 0 and _fade_from != _fade_to:
+		_music_gain[_fade_from] = 0.0
+		_apply_music_volume(_fade_from)
+		if _fade_from != _music_active or _music_ref == &"":
+			_music[_fade_from].stop()
+	if _fade_to >= 0:
+		_music_gain[_fade_to] = 1.0
+		_apply_music_volume(_fade_to)
+	if _fade_to < 0 and _music_ref == &"":
 		for p: AudioStreamPlayer in _music:
 			p.stop()
+	_fade_from = -1
+	_fade_to = -1
 
 
 func _apply_music_volume(index: int) -> void:
 	var g: float = _music_gain[index]
-	_music[index].volume_db = MUSIC_SILENT_DB if g <= 0.0001 else linear_to_db(g) + _run_db + _music_track_db[index]
+	_music[index].volume_db = maxf(linear_to_db(maxf(g, MUSIC_SILENT_GAIN)) + _run_db + _music_track_db[index], MUSIC_SILENT_DB)
 
 
 ## 반복이 꺼진 곡 파일도 끊기지 않게: 지금 곡의 플레이어가 끝나면 다시 튼다
 func _on_music_finished(index: int) -> void:
 	if index == _music_active and _music_ref != &"":
 		_music[index].play()
+		_music_held[index] = _music[index].get_stream_playback()
 
 
 func _world_music(world_id: StringName) -> StringName:
@@ -770,22 +844,35 @@ func _on_route_requested(route: Route) -> void:
 # --- 실행 중 소리 결 내부 ---
 
 func _set_run_state(state: int, sec: float) -> void:
-	if state == _run_state and (_run_tween == null or not _run_tween.is_valid()):
+	if state == _run_state and not _run_moving:
 		return
 	_run_state = state
 	var target_hz: float = RUN_FILTER_HZ if state == RUN_EDITING else FILTER_OPEN_HZ
 	var target_db: float = RUN_EDIT_DB if state == RUN_EDITING else 0.0
 	if state == RUN_EDITING:
 		_enable_filter(true)
-	if _run_tween != null and _run_tween.is_valid():
-		_run_tween.kill()
+	_run_hz0 = _cutoff_hz
+	_run_hz1 = target_hz
+	_run_db0 = _run_db
+	_run_db1 = target_db
 	if sec <= 0.0 or not is_inside_tree():
-		_set_run_mix(1.0, _cutoff_hz, target_hz, _run_db, target_db)
+		_run_moving = false
+		_set_run_mix(1.0, _run_hz0, _run_hz1, _run_db0, _run_db1)
 		_after_run_change()
 		return
-	_run_tween = create_tween()
-	_run_tween.tween_method(_set_run_mix.bind(_cutoff_hz, target_hz, _run_db, target_db), 0.0, 1.0, sec)
-	_run_tween.tween_callback(_after_run_change)
+	_run_sec = sec
+	_run_t = 0.0
+	_run_moving = true
+	set_process(true)
+
+
+func _advance_run(delta: float) -> void:
+	_run_t += delta
+	var k: float = clampf(_run_t / maxf(_run_sec, 0.001), 0.0, 1.0)
+	_set_run_mix(k, _run_hz0, _run_hz1, _run_db0, _run_db1)
+	if k >= 1.0:
+		_run_moving = false
+		_after_run_change()
 
 
 ## t 0~1: 차단 주파수는 음정으로 고르게(로그), 음량은 dB로 고르게
@@ -905,17 +992,35 @@ func _on_board_command(events: Array[SimulationEvent], generation: int, _command
 	var speed: float = maxf(presenter.get_speed(), 0.01) if is_instance_valid(presenter) else 1.0
 	for cue: Dictionary in _cues_for(events, current_tile_style(), at_by_seq):
 		var delay: float = float(cue["at"]) / speed
-		if delay <= 0.01 or not is_inside_tree():
+		if delay <= 0.01 or not is_inside_tree() or not is_instance_valid(presenter):
 			_play_cue(cue)
 		else:
-			var timer: SceneTreeTimer = get_tree().create_timer(delay, false)   # 트리 일시정지 = 표현과 함께 멈춤
-			timer.timeout.connect(_on_board_cue_due.bind(cue, generation, presenter, presenter.sync_calls))
+			_cue_queue.append({"left": delay, "cue": cue, "gen": generation, "presenter": presenter, "sync": presenter.sync_calls})
+			set_process(true)
 
 
-func _on_board_cue_due(cue: Dictionary, generation: int, presenter: BoardPresenter, sync_at: int) -> void:
+## 대기 중인 보드 소리를 delta만큼 당긴다(트리가 일시정지면 _process가 부르지 않는다 — 표현과 함께 멈춤)
+func _advance_cues(delta: float) -> void:
+	var due: Array[Dictionary] = []
+	var keep: Array[Dictionary] = []
+	for item: Dictionary in _cue_queue:
+		item["left"] = float(item["left"]) - delta
+		if float(item["left"]) <= 0.0:
+			due.append(item)
+		else:
+			keep.append(item)
+	_cue_queue = keep
+	for item2: Dictionary in due:
+		_on_board_cue_due(item2["cue"] as Dictionary, int(item2["gen"]), item2["presenter"] as Object, int(item2["sync"]))
+
+
+func _on_board_cue_due(cue: Dictionary, generation: int, presenter_obj: Object, sync_at: int) -> void:
 	# 표현이 취소됐으면 그 명령의 남은 소리는 내지 않는다: 멈춤·처음 자리로·표현 시간 초과는 모두 세대 +1·cancel_upto·sync_to(ExecutionController §6.3)
 	# → 새 세대가 시작됐거나 보드가 즉시 배치됐다(sync_calls가 늘었다). 명령이 제 시간에 끝난 경우(마지막 박자의 목표 소리)는 그대로 낸다
-	if generation != _board_gen or not is_instance_valid(presenter) or presenter.sync_calls != sync_at:
+	if generation != _board_gen or not is_instance_valid(presenter_obj):
+		return
+	var presenter := presenter_obj as BoardPresenter
+	if presenter == null or presenter.sync_calls != sync_at:
 		return
 	_play_cue(cue)
 

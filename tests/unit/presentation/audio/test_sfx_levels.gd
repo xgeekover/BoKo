@@ -24,6 +24,7 @@ func before_test() -> void:
 	_audio = AudioManager.new()
 	add_child(_audio)
 	_audio.setup(_services)
+	_audio.set_output_enabled_for_test(true)    # 헤드리스 Dummy 드라이버에서도 실제 재생 길(play·재생 위치)을 본다 — AudioManager 머리 주석
 
 
 func after_test() -> void:
