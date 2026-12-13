@@ -30,7 +30,7 @@
       "fog": "#DCD3F7"
     },
     "tile_style": "forest",
-    "music": null,
+    "music": "core.music.forest",
     "ambience": null
   },
   "hub": {
