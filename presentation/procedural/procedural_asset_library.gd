@@ -11,6 +11,8 @@ extends RefCounted
 ##   내고 builder()는 그 파일로 넘긴다(공장 = LowPolyFactory). 분류·크기 인수는 이 파일의 MESH_GENERATORS·SIZED, 예산 행은 budgets.json(새 행 없음).
 ## (P5-WB) 숲 = LowPolyForest · 별항구 = LowPolySpace(같은 넘김 줄) · NPC 액세서리 6 · 월드 모자 3 = LowPolyCosmetics(붙일 소켓 = DEFAULT_ATTACH) ·
 ##   우주 헬멧 구 = 두 번째 반투명 표면(_add_glass_surface — 재질 = glass_material, 라이브러리당 하나).
+## (P6-AR — GAME_DESIGN §9.9) Core 0.3.0 꾸미기 7(LowPolyCosmetics — 바람개비 variant 1 = 도는 날개, 랜턴 발광 구 = 그늘 없는 두 번째 표면
+##   _add_glow_surface · glow_material) + 허브 수집품 바람방울(LowPolyCollectibles.wind_bell — prop). 자산 키 줄은 P6-SN 병합 뒤(PHASE6_NOTES_AR 4절).
 
 const PREFIX: String = "procedural:"
 
@@ -50,6 +52,10 @@ const MESH_GENERATORS: Dictionary = {
 	&"acc_gear_top": &"cosmetic", &"acc_antenna": &"cosmetic", &"acc_leaf_wings": &"cosmetic", &"acc_mushroom_cap": &"cosmetic",
 	&"acc_round_helmet": &"cosmetic", &"acc_number_screen": &"cosmetic",
 	&"hat_gear": &"cosmetic", &"hat_mushroom": &"cosmetic", &"hat_bubble": &"cosmetic",
+	# Core 0.3.0 꾸미기 7 · 허브 수집품(P6-AR — GAME_DESIGN §9.9)
+	&"outfit_bowtie": &"cosmetic", &"outfit_star_vest": &"cosmetic", &"acc_pinwheel": &"cosmetic", &"acc_lantern": &"cosmetic",
+	&"acc_kite": &"cosmetic", &"hat_crown": &"cosmetic", &"acc_tangly": &"cosmetic",
+	&"wind_bell": &"prop",
 }
 
 ## 크기 인수를 받는 생성기 → (뜻, 기본값 m). size ≤ 0 = 기본값. 그 밖 생성기는 크기 인수를 받지 않는다(HubProps가 경고)
@@ -80,6 +86,8 @@ const DEFAULT_ATTACH: Dictionary = {
 	&"acc_gear_top": &"head", &"acc_antenna": &"head", &"acc_leaf_wings": &"back", &"acc_mushroom_cap": &"head",
 	&"acc_round_helmet": &"head", &"acc_number_screen": &"head",
 	&"hat_gear": &"head", &"hat_mushroom": &"head", &"hat_bubble": &"head",
+	&"outfit_bowtie": &"body", &"outfit_star_vest": &"body", &"acc_pinwheel": &"back", &"acc_lantern": &"hand_r",
+	&"acc_kite": &"back", &"hat_crown": &"head", &"acc_tangly": &"back",
 }
 
 ## RigFactory가 아는 리그 생성기(source = "procedural:" + 이름)
@@ -89,6 +97,7 @@ const RIG_SOURCES: Array[StringName] = [&"boko", &"npc_basic", &"npc_cylinder", 
 var palette: LowPolyPalette
 var _cache: Dictionary = {}   # "gen#variant" → ArrayMesh
 var _glass_material: StandardMaterial3D = null
+var _glow_material: StandardMaterial3D = null
 
 
 func _init(p: LowPolyPalette = null) -> void:
@@ -147,6 +156,7 @@ func build_mesh_sized(generator: StringName, variant: int, size: float) -> Array
 		return null
 	var mesh: ArrayMesh = b.commit(material())
 	_add_glass_surface(mesh, generator)
+	_add_glow_surface(mesh, generator)
 	_cache[cache_key] = mesh
 	return mesh
 
@@ -161,6 +171,24 @@ func _add_glass_surface(mesh: ArrayMesh, generator: StringName) -> void:
 		return
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.commit().surface_get_arrays(0))
 	mesh.surface_set_material(mesh.get_surface_count() - 1, glass_material())
+
+
+## (P6-AR) 약한 발광 부분이 있는 생성기(LowPolyCosmetics.GLOW_GENERATORS — 랜턴 구)는 두 번째 표면 + 그늘 없는 재질 하나
+func _add_glow_surface(mesh: ArrayMesh, generator: StringName) -> void:
+	if not LowPolyCosmetics.GLOW_GENERATORS.has(generator):
+		return
+	var g: LowPolyMeshBuilder = LowPolyCosmetics.glow_builder(generator)
+	if g == null or g.is_empty():
+		return
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.commit().surface_get_arrays(0))
+	mesh.surface_set_material(mesh.get_surface_count() - 1, glow_material())
+
+
+## 그늘 없는 발광 재질(라이브러리 하나당 하나)
+func glow_material() -> StandardMaterial3D:
+	if _glow_material == null:
+		_glow_material = LowPolyCosmetics.make_glow_material()
+	return _glow_material
 
 
 ## 반투명 재질(라이브러리 하나당 하나 — 우주 헬멧 구가 공유)
@@ -254,6 +282,14 @@ func builder(generator: StringName, variant: int = 0, size: float = 0.0) -> LowP
 		&"hat_gear": return LowPolyCosmetics.hat_gear()
 		&"hat_mushroom": return LowPolyCosmetics.hat_mushroom()
 		&"hat_bubble": return LowPolyCosmetics.hat_bubble()
+		&"outfit_bowtie": return LowPolyCosmetics.outfit_bowtie()
+		&"outfit_star_vest": return LowPolyCosmetics.outfit_star_vest()
+		&"acc_pinwheel": return LowPolyCosmetics.acc_pinwheel(variant)
+		&"acc_lantern": return LowPolyCosmetics.acc_lantern()
+		&"acc_kite": return LowPolyCosmetics.acc_kite()
+		&"hat_crown": return LowPolyCosmetics.hat_crown()
+		&"acc_tangly": return LowPolyCosmetics.acc_tangly()
+		&"wind_bell": return LowPolyCollectibles.wind_bell(p, variant)
 		&"map_tower": return LowPolyLandmarks.map_tower(p, variant)
 		&"tower_map": return LowPolyLandmarks.tower_map(p, variant)
 		&"mission_board": return LowPolyLandmarks.mission_board(p, variant)

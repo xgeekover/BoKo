@@ -7,6 +7,13 @@ extends CharacterRig
 ## 반복 상태(idle·walk·run): 위상 트윈 2개(숨쉬기 1.6 s, 걸음 1주기)가 위상을 돌리고 자세는 locomotion 혼합 가중치로 계산한다.
 ## 한 번 재생(turn·jump·interact·success·fail): 상태마다 평행 트윈(키프레임 = 지연 + 길이) 하나, 길이 = get_state_duration(state).
 ## 끝나면 state_finished(state). 다른 상태가 끼어들어 끊긴 한 번 재생도 state_finished를 보낸다(다음 프레임 — 기다리는 쪽이 멈추지 않게).
+## (P6-AR — GAME_DESIGN §3.3 · §7.5 애니 다듬기) ① ★★★ 마지막 포즈: success params.stars ≥ 3 → 손 흔들기 대신 두 팔 만세 + 주머니 덮개 열림 +
+##   주머니에서 블록 불꽃(ProceduralFx fx_block_scatter — 움직임 줄이기면 멈춘 반짝 하나) ② 8초 두리번: 쉬는 자세가 IDLE_GLANCE_AFTER 초 이어지면
+##   **한 번** 조용한 한 번 재생 &"glance"(몸 ±20° → 주머니 들여다보기 — state_finished 없음, get_current_state = idle, 움직이기·play_state가 끊는다,
+##   reset_idle_timer()로 다시 셈 — 보코만: _idle_glance_enabled) ③ 꾸미기 움직임(COSMETIC_MOTION — 망토 펄럭 · 바람개비 날개 회전(돌림 노드
+##   "Spinner" = 생성기 variant 1, 회전축 LowPolyCosmetics.PINWHEEL_HUB) · 탱글이 둥실): 한 번 재생과 따로 _process에서, 걸음 빠르기를 따른다
+##   ④ 금빛 몸(METALLIC_BODY_COLORS — 몸 색 #F2C14E = 금속성 0.3, DATA_MODEL §11 "몸 색" 표현 규칙) ⑤ set_reduce_motion(true) = 꾸미기 움직임 ·
+##   두리번 멈춤(쉬는 자리), 블록 불꽃 = 멈춘 반짝(UI_UX_SPEC §7.7). 꾸미기 노드의 부모는 여전히 소켓(로드아웃 해석기 P6-CS가 쓰는 길 그대로).
 
 const DURATIONS: Dictionary = {
 	&"idle": 1.6, &"walk": 0.45, &"run": 0.3, &"turn": 0.3,
@@ -20,6 +27,19 @@ const COSMETIC_SLOTS: Array[StringName] = [&"hat", &"outfit", &"accessory"]
 const MIN_SPEED: float = 0.05
 const MAX_SPEED: float = 16.0
 const EXPRESSIONS: Array[StringName] = [&"smile", &"big", &"surprised", &"puzzled"]
+## (P6-AR) 두리번(GAME_DESIGN §3.3 idle "8초 이상 입력이 없으면 1회") — 1.0배속 초 · 길이 · 조용한 한 번 재생 이름
+const IDLE_GLANCE_AFTER: float = 8.0
+const GLANCE_DURATION: float = 1.6
+const GLANCE_STATE: StringName = &"glance"
+## (P6-AR — GAME_DESIGN §7.5 `core.cos_color_gold`) 금속성이 있는 몸 색(소문자 html 6자리 → 금속성). 그 밖 = 0
+const METALLIC_BODY_COLORS: Dictionary = {"f2c14e": 0.3}
+const METAL_ROUGHNESS: float = 0.5
+## (P6-AR — GAME_DESIGN §7.5) 꾸미기 움직임: 생성기 → 종류(flap 망토 · spin 바람개비 · float 탱글이)
+const COSMETIC_MOTION: Dictionary = {&"acc_cape": &"flap", &"acc_pinwheel": &"spin", &"acc_tangly": &"float"}
+const SPINNER_NODE: String = "Spinner"
+## ★★★ 블록 불꽃 효과 · 노드 이름
+const STAR_BURST_FX: StringName = &"fx_block_scatter"
+const STAR_BURST_NODE: String = "StarBurst"
 ## 발밑 원형 그림자(SH-4) 그룹 — QualityPresets.BLOB_SHADOW_GROUP과 같은 값(low에서만 보이고 medium·high는 실제 그림자 — P2-C N-C06, P2-D 연결)
 const BLOB_SHADOW_GROUP: StringName = &"boko_blob_shadow"
 
@@ -74,6 +94,14 @@ var _cosmetic_nodes: Dictionary = {}   # slot → Node3D
 var _rest_p: Dictionary = {}
 var _rest_r: Dictionary = {}
 var _rest_s: Dictionary = {}
+# ---- (P6-AR) 꾸미기 움직임 · 두리번 · 움직임 줄이기
+var _reduce_motion: bool = false
+var _cos_motion: Array[Dictionary] = []   # {kind, node, rest: Transform3D}
+var _flap_phase: float = 0.0
+var _float_phase: float = 0.0
+var _spin_angle: float = 0.0
+var _idle_time: float = 0.0
+var _glanced: bool = false
 
 
 ## 하위 클래스: 부품 노드를 만들고 위 필드·_sockets·재질을 채운다(트리 밖에서도 불린다 — 트윈 금지)
@@ -82,6 +110,16 @@ var _rest_s: Dictionary = {}
 @abstract func _default_body_color() -> Color
 ## 기본 모자(hat 칸이 비었을 때) — 없으면 null
 @abstract func _default_hat_mesh() -> Mesh
+
+
+## (P6-AR) 8초 두리번을 하는 리그인가(보코만 — NPC는 하지 않는다)
+func _idle_glance_enabled() -> bool:
+	return false
+
+
+## (P6-AR) ★★★ 블록 불꽃이 나는 자리(Body 기준)
+func _star_burst_origin() -> Vector3:
+	return Vector3(0.0, 0.6, 0.0)
 
 
 ## RigFactory가 부른다: 생성기 공유·자산 키 해석기 주입 후 모델을 만든다
@@ -95,6 +133,7 @@ func configure(p_library: ProceduralAssetLibrary, p_source_resolver: Callable = 
 func _ready() -> void:
 	_ensure_built()
 	_start_loops()
+	_update_processing()
 	if _pending_state != &"":
 		var s: StringName = _pending_state
 		var prm: Dictionary = _pending_params
@@ -110,6 +149,7 @@ func play_state(state: StringName, params: Dictionary = {}) -> void:
 	if not STATES.has(state):
 		_warn("CharacterRig.play_state: unknown state '%s' (ignored)" % state, &"rig_unknown_state")
 		return
+	reset_idle_timer()
 	if not is_inside_tree():
 		if LOOP_STATES.has(state):
 			_set_loop_state(state)
@@ -132,6 +172,10 @@ func get_state_duration(state: StringName) -> float:
 
 func set_locomotion(speed_ratio: float) -> void:
 	_locomotion = clampf(speed_ratio, 0.0, 2.0)
+	if _locomotion >= 0.05:
+		if _oneshot_state == GLANCE_STATE:
+			_interrupt_oneshot()                     # (P6-AR) 두리번 중 움직이기 시작 = 바로 걷는 자세로
+		reset_idle_timer()
 	if _locomotion < 0.05:
 		_loop_state = &"idle"
 	elif _locomotion <= 1.0:
@@ -155,6 +199,7 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 			old.get_parent().remove_child(old)
 			old.free()
 	_cosmetic_nodes.clear()
+	_cos_motion.clear()
 	var body_color: Color = _default_body_color()
 	var v_color: Dictionary = _visual_of(_loadout, &"body_color")
 	if not v_color.is_empty():
@@ -163,10 +208,12 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 	for slot: StringName in COSMETIC_SLOTS:
 		var v: Dictionary = _visual_of(_loadout, slot)
 		var mesh: Mesh = null
+		var gen: StringName = &""
 		var attach: StringName = SLOT_DEFAULT_ATTACH[slot]
 		if not v.is_empty():
 			var resolved: Dictionary = _resolve_visual(v)
 			mesh = resolved.get("mesh", null)
+			gen = StringName(resolved.get("generator", &""))
 			if mesh == null:
 				_warn("CharacterRig.apply_cosmetics: slot '%s' visual could not be built (key '%s')" % [slot, v.get("key", "")],
 						&"cosmetic_unbuildable")
@@ -183,10 +230,15 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Cosmetic_%s" % slot
 		mi.mesh = mesh
+		var tint: Material = null
 		if not v.is_empty() and v.get("color", null) != null:
-			_tint_opaque_surfaces(mi, LowPolyPalette.make_vertex_material(LowPolyPalette.to_color(v.get("color", null), Color.WHITE)))
+			tint = LowPolyPalette.make_vertex_material(LowPolyPalette.to_color(v.get("color", null), Color.WHITE))
+			_tint_opaque_surfaces(mi, tint)
 		parent.add_child(mi)
 		_cosmetic_nodes[slot] = mi
+		if mesh != null and gen != &"":
+			_setup_cosmetic_motion(mi, gen, tint)
+	_update_processing()
 
 
 func get_socket(socket: StringName) -> Node3D:
@@ -195,7 +247,8 @@ func get_socket(socket: StringName) -> Node3D:
 
 
 ## (P5-I0 — Queen D-098 CR-WB1) 꾸미기 색 = **불투명 표면만** 물들인다(표면별 덮어쓰기). 반투명 표면(우주 헬멧 유리 구 — ProceduralAssetLibrary
-## _add_glass_surface, 재질 투명도 켜짐)은 제 재질 그대로 — 예전 material_override는 모든 표면을 덮어 유리가 불투명해졌다
+## _add_glass_surface, 재질 투명도 켜짐)은 제 재질 그대로 — 예전 material_override는 모든 표면을 덮어 유리가 불투명해졌다.
+## (P6-AR) 그늘 없는 발광 표면(랜턴 구 — _add_glow_surface)도 제 재질 그대로(빛 색을 꾸미기 색으로 덮지 않는다)
 static func _tint_opaque_surfaces(mi: MeshInstance3D, tint: Material) -> void:
 	if mi.mesh == null:
 		return
@@ -203,7 +256,145 @@ static func _tint_opaque_surfaces(mi: MeshInstance3D, tint: Material) -> void:
 		var own: Material = mi.mesh.surface_get_material(s)
 		if own is BaseMaterial3D and (own as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			continue
+		if own is BaseMaterial3D and (own as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			continue
 		mi.set_surface_override_material(s, tint)
+
+
+# ================================================================ (P6-AR) 꾸미기 움직임 · 두리번 · 움직임 줄이기 · 금빛 몸
+
+## 움직임 줄이기(accessibility.reduce_motion — UI_UX_SPEC §7.7): 켜면 꾸미기 움직임이 쉬는 자리에 멈추고 두리번을 하지 않으며(하던 것은 끊음),
+## ★★★ 블록 불꽃은 멈춘 반짝 하나. 상태 연출(걷기·성공·실패)은 그대로(게임 진행 표현)
+func set_reduce_motion(on: bool) -> void:
+	_reduce_motion = on
+	if on:
+		_rest_cosmetics()
+		if _oneshot_state == GLANCE_STATE:
+			_interrupt_oneshot()
+	_update_processing()
+
+
+func get_reduce_motion() -> bool:
+	return _reduce_motion
+
+
+## 두리번 시계를 처음부터(입력이 있었다 — 컨트롤러가 부를 수 있다. play_state · 움직이기도 부른다). 다음 두리번은 다시 IDLE_GLANCE_AFTER 뒤
+func reset_idle_timer() -> void:
+	_idle_time = 0.0
+	_glanced = false
+
+
+## 쉬는 자세가 이어진 시간(초, 배속 반영 — 시험·진단)
+func get_idle_time() -> float:
+	return _idle_time
+
+
+## 두리번(조용한 한 번 재생) 중인가 — get_current_state()는 그동안 idle
+func is_glancing() -> bool:
+	return _oneshot != null and _oneshot_state == GLANCE_STATE
+
+
+## 몸 재질의 금속성(금빛 보코 = 0.3, 그 밖 0)
+func get_body_metallic() -> float:
+	_ensure_built()
+	return _body_material.metallic if _body_material != null else 0.0
+
+
+## 몸 색 → 금속성(METALLIC_BODY_COLORS — 그 색이 아니면 0)
+static func body_metallic(c: Color) -> float:
+	return float(METALLIC_BODY_COLORS.get(c.to_html(false).to_lower(), 0.0))
+
+
+## 꾸미기 움직임 종류(slot → &"flap"|&"spin"|&"float"|&"") — 시험·진단
+func get_cosmetic_motion(slot: StringName) -> StringName:
+	var node: Node3D = _cosmetic_nodes.get(slot, null)
+	if node == null:
+		return &""
+	for e: Dictionary in _cos_motion:
+		var n: Node3D = e["node"]
+		if is_instance_valid(n) and (n == node or n.get_parent() == node):
+			return StringName(e["kind"])
+	return &""
+
+
+func _setup_cosmetic_motion(mi: MeshInstance3D, gen: StringName, tint: Material) -> void:
+	var kind: StringName = COSMETIC_MOTION.get(gen, &"")
+	if kind == &"":
+		return
+	var entry: Dictionary = {"kind": kind, "node": mi, "rest": mi.transform}
+	if kind == &"spin":
+		var sp := MeshInstance3D.new()
+		sp.name = SPINNER_NODE
+		sp.mesh = library.build_mesh(gen, 1)
+		sp.position = LowPolyCosmetics.PINWHEEL_HUB
+		if tint != null:
+			_tint_opaque_surfaces(sp, tint)
+		mi.add_child(sp)
+		entry["node"] = sp
+		entry["rest"] = sp.transform
+	_cos_motion.append(entry)
+
+
+func _update_processing() -> void:
+	set_process(not _reduce_motion and (not _cos_motion.is_empty() or _idle_glance_enabled()))
+
+
+func _process(delta: float) -> void:
+	var dt: float = delta * _speed
+	if not _reduce_motion and not _cos_motion.is_empty():
+		_apply_cosmetic_motion(dt)
+	_tick_idle(dt)
+
+
+func _rest_cosmetics() -> void:
+	for e: Dictionary in _cos_motion:
+		var n: Node3D = e["node"]
+		if is_instance_valid(n):
+			n.transform = e["rest"]
+
+
+## 망토 = 위 끝 경첩(LowPolyCosmetics.CAPE_HINGE) 둘레로 뒤로 젖혀 펄럭(쉬기 3° · 걷기 16° · 달리기 32° + 흔들림),
+## 바람개비 = 날개 z축 회전(쉬기 산들 0.8 rad/s · 걷기 8 · 달리기 14), 탱글이 = 위아래 둥실(1.6 s 주기 ± 0.03 m) + 살짝 기울기
+func _apply_cosmetic_motion(dt: float) -> void:
+	var w_move: float = clampf(_locomotion, 0.0, 1.0)
+	var w_run: float = clampf(_locomotion - 1.0, 0.0, 1.0)
+	var period: float = maxf(_gait_period(), 0.05)
+	_flap_phase = fposmod(_flap_phase + dt * lerpf(1.0 / get_state_duration(&"idle"), 1.0 / period, w_move), 1.0)
+	_float_phase = fposmod(_float_phase + dt / get_state_duration(&"idle"), 1.0)
+	_spin_angle = fposmod(_spin_angle + dt * (0.8 + 7.2 * w_move + 6.0 * w_run), TAU)
+	for e: Dictionary in _cos_motion:
+		var n: Node3D = e["node"]
+		if not is_instance_valid(n):
+			continue
+		var rest: Transform3D = e["rest"]
+		match StringName(e["kind"]):
+			&"flap":
+				var base: float = deg_to_rad(3.0 + 13.0 * w_move + 16.0 * w_run)
+				var amp: float = deg_to_rad(2.0 + 5.0 * w_move + 3.0 * w_run)
+				var th: float = -(base + amp * sin(TAU * _flap_phase))
+				var bs := Basis(Vector3.RIGHT, th)
+				var hinge: Vector3 = LowPolyCosmetics.CAPE_HINGE
+				n.transform = rest * Transform3D(bs, hinge - bs * hinge)
+			&"spin":
+				n.transform = rest * Transform3D(Basis(Vector3.BACK, -_spin_angle), Vector3.ZERO)
+			&"float":
+				var bob: float = 0.03 * sin(TAU * _float_phase)
+				var tilt: float = deg_to_rad(4.0) * sin(TAU * _float_phase + 0.8)
+				n.transform = Transform3D(rest.basis * Basis(Vector3.BACK, tilt), rest.origin + Vector3(0.0, bob, 0.0))
+
+
+func _tick_idle(dt: float) -> void:
+	if not _idle_glance_enabled() or _reduce_motion or not is_inside_tree():
+		return
+	if _loop_state != &"idle" or (_oneshot != null and _oneshot_state != GLANCE_STATE):
+		reset_idle_timer()
+		return
+	if _glanced or _oneshot != null:
+		return
+	_idle_time += dt
+	if _idle_time >= IDLE_GLANCE_AFTER:
+		_glanced = true
+		_start_oneshot(GLANCE_STATE, {}, true)
 
 
 # ================================================================ 보조 공개(계약 밖 — 소비 코드는 쓰지 않는다. 테스트·디버그 미리보기용)
@@ -349,10 +540,21 @@ func _fx_node(parent: Node3D, fx_name: StringName, b: LowPolyMeshBuilder, at: Ve
 
 
 func _apply_body_color(c: Color) -> void:
+	var metal: float = body_metallic(c)
 	if _body_material != null:
 		_body_material.albedo_color = c
+		_set_metal(_body_material, metal)
 	if _limb_material != null:
 		_limb_material.albedo_color = LowPolyPalette.BOKO_LIMB if c.is_equal_approx(LowPolyPalette.BOKO_BODY) else c.darkened(0.09)
+		_set_metal(_limb_material, metal)
+
+
+## (P6-AR) 금속성 몸(금빛 보코): 금속성 · 조금 매끈하게 — 0이면 정점 색 재질 기본값(LowPolyPalette.make_vertex_material)으로 되돌린다
+static func _set_metal(m: StandardMaterial3D, metal: float) -> void:
+	var base: StandardMaterial3D = LowPolyPalette.make_vertex_material(Color.WHITE)
+	m.metallic = metal
+	m.roughness = METAL_ROUGHNESS if metal > 0.0 else base.roughness
+	m.metallic_specular = 0.5 if metal > 0.0 else base.metallic_specular
 
 
 # ================================================================ 꾸미기 해석
@@ -542,7 +744,7 @@ func _start_oneshot(state: StringName, params: Dictionary, silent: bool) -> void
 	_oneshot = t
 	_oneshot_state = state
 	_oneshot_silent = silent
-	var d: float = get_state_duration(state)
+	var d: float = GLANCE_DURATION if state == GLANCE_STATE else get_state_duration(state)
 	match state:
 		&"turn":
 			_seq_turn(t, d, params)
@@ -551,11 +753,13 @@ func _start_oneshot(state: StringName, params: Dictionary, silent: bool) -> void
 		&"interact":
 			_seq_interact(t, d, params)
 		&"success":
-			_seq_success(t, d)
+			_seq_success(t, d, params)
 		&"fail":
 			_seq_fail(t, d, params)
 		&"walk":
 			_seq_bump(t, d)
+		GLANCE_STATE:
+			_seq_glance(t, d)
 	t.tween_interval(d)
 	t.finished.connect(_on_oneshot_finished.bind(t, state))
 
@@ -690,8 +894,9 @@ func _seq_interact(t: Tween, d: float, params: Dictionary) -> void:
 	_at(t, 0.2 * d, set_expression.bind(&"big"))
 
 
-## success 1.2 s: 두 번 콩콩 만세 → 360° 빙글 → 모자가 톡 튀었다 착지 → 손 흔들기
-func _seq_success(t: Tween, d: float) -> void:
+## success 1.2 s: 두 번 콩콩 만세 → 360° 빙글 → 모자가 톡 튀었다 착지 → 손 흔들기.
+## (P6-AR — GAME_DESIGN §3.3 "별 수에 따라 마지막 포즈만 다름") params.stars ≥ 3: 마지막 포즈 = 두 팔 만세 + 주머니 덮개 열림 + 주머니에서 블록 불꽃
+func _seq_success(t: Tween, d: float, params: Dictionary = {}) -> void:
 	_at(t, 0.0, set_expression.bind(&"big"))
 	for hop: float in [0.0, 0.22]:
 		_k(t, _model, "position:y", _rp(_model).y + 0.22, hop * d, 0.11 * d, Tween.TRANS_QUAD, Tween.EASE_OUT)
@@ -705,6 +910,9 @@ func _seq_success(t: Tween, d: float) -> void:
 	if head != null:
 		_k(t, head, "position:y", _rp(head).y + 0.16, 0.76 * d, 0.07 * d, Tween.TRANS_QUAD, Tween.EASE_OUT)
 		_k(t, head, "position:y", _rp(head).y, 0.83 * d, 0.08 * d, Tween.TRANS_BOUNCE, Tween.EASE_OUT)
+	if int(params.get("stars", 0)) >= 3:
+		_three_star_pose(t, d)
+		return
 	if _arm_l != null:
 		_k(t, _arm_l, "rotation:z", _rr(_arm_l).z, 0.76 * d, 0.08 * d)
 	if _arm_r != null:
@@ -714,6 +922,53 @@ func _seq_success(t: Tween, d: float) -> void:
 			_k(t, _arm_r, "rotation:x", _rr(_arm_r).x + deg_to_rad(wave[i]), (0.84 + 0.04 * float(i)) * d, 0.04 * d)
 		_k(t, _arm_r, "rotation:z", _rr(_arm_r).z, 0.93 * d, 0.07 * d)
 	_fx_show(t, &"sparkle", 0.76 * d, 0.98 * d, 0.1 * d)
+
+
+## (P6-AR) ★★★ 마지막 포즈(0.76 d~): 두 팔 높이 만세 + 주머니 덮개 활짝(+80°) + 0.78 d에 주머니 위에서 블록 불꽃(코딩 블록 색 입자 —
+## 움직임 줄이기면 멈춘 반짝 하나) + 반짝 — 0.93 d부터 제자리로
+func _three_star_pose(t: Tween, d: float) -> void:
+	_arms_z(t, 150.0, 0.76 * d, 0.06 * d)
+	_arms_z(t, 0.0, 0.93 * d, 0.07 * d)
+	if _lid != null:
+		_k(t, _lid, "rotation:x", _rr(_lid).x + deg_to_rad(80.0), 0.76 * d, 0.05 * d, Tween.TRANS_BACK, Tween.EASE_OUT)
+		_k(t, _lid, "rotation:x", _rr(_lid).x, 0.93 * d, 0.07 * d)
+	_at(t, 0.78 * d, _star_burst)
+	_fx_show(t, &"sparkle", 0.78 * d, 0.98 * d, 0.1 * d)
+
+
+## 블록 불꽃 효과 노드를 몸에 붙인다(한 번 효과 — 스스로 지워진다). 트리 밖이면 하지 않는다
+func _star_burst() -> void:
+	if _body == null or not is_inside_tree():
+		return
+	var old: Node = _body.get_node_or_null(STAR_BURST_NODE)
+	if old != null:
+		old.name = STAR_BURST_NODE + "_old"
+	var fx: Node3D = ProceduralFx.build_for(STAR_BURST_FX, library.palette, false, 1.0, _reduce_motion)
+	if fx == null:
+		return
+	fx.name = STAR_BURST_NODE
+	fx.position = _star_burst_origin()
+	_body.add_child(fx)
+
+
+## (P6-AR) 두리번 1.6 s(GAME_DESIGN §3.3 idle): 몸 +20° → −20° → 앞 → 어깨 너머로 주머니 들여다보기(몸 +35° 돌고 살짝 숙임 · 덮개 살짝 열림 ·
+## 왼팔 들어 올림) → 제자리. 조용한 한 번 재생(state_finished 없음)
+func _seq_glance(t: Tween, d: float) -> void:
+	_k(t, _body, "rotation:y", _rr(_body).y + deg_to_rad(20.0), 0.0, 0.14 * d)
+	_k(t, _body, "rotation:y", _rr(_body).y - deg_to_rad(20.0), 0.18 * d, 0.18 * d)
+	_k(t, _body, "rotation:y", _rr(_body).y, 0.4 * d, 0.1 * d)
+	_k(t, _body, "rotation:y", _rr(_body).y + deg_to_rad(35.0), 0.54 * d, 0.14 * d)
+	_k(t, _body, "rotation:x", _rr(_body).x - deg_to_rad(8.0), 0.54 * d, 0.14 * d)
+	_k(t, _body, "rotation:y", _rr(_body).y, 0.84 * d, 0.14 * d)
+	_k(t, _body, "rotation:x", _rr(_body).x, 0.84 * d, 0.14 * d)
+	if _lid != null:
+		_k(t, _lid, "rotation:x", _rr(_lid).x + deg_to_rad(35.0), 0.6 * d, 0.1 * d, Tween.TRANS_BACK, Tween.EASE_OUT)
+		_k(t, _lid, "rotation:x", _rr(_lid).x, 0.8 * d, 0.08 * d)
+	if _arm_l != null:
+		_k(t, _arm_l, "rotation:z", _rr(_arm_l).z - deg_to_rad(40.0), 0.56 * d, 0.12 * d)
+		_k(t, _arm_l, "rotation:z", _rr(_arm_l).z, 0.84 * d, 0.12 * d)
+	_at(t, 0.6 * d, set_expression.bind(&"surprised"))
+	_at(t, 0.8 * d, set_expression.bind(&"smile"))
 
 
 ## fail 1.2 s(GAME_DESIGN §3.4 — 울거나 아파하지 않는다). params.kind: fall·void(구름 퐁) · water · fuel · limit(어지러움) · 그 밖(두리번 + 머리 긁기)

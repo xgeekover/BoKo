@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## 실물 생성기만(대역 없음).
 
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
+## (P6-AR 임시 — N-AR01) SN 병합 전 P6-AR 키 줄 표(따라잡기 때 지운다)
+const P6_PENDING := preload("res://tests/unit/presentation/procedural/p6_pending_keys.gd")
 
 
 func test_every_triangle_is_flat_shaded_and_faces_outward_for_closed_shapes() -> void:
@@ -169,8 +171,10 @@ func test_asset_keys_file_is_valid_and_every_procedural_source_has_a_generator()
 		else:
 			assert_bool(lib.has_mesh(gen)).override_failure_message(key).is_true()
 			mesh_gens[gen] = true
-	# 반대 방향: 생성기마다 자산 키가 있다(키 없이 쓰이는 생성기 없음)
+	# 반대 방향: 생성기마다 자산 키가 있다(키 없이 쓰이는 생성기 없음). (P6-AR 임시 — N-AR01) SN 병합 뒤 넣을 P6-AR 키가 아직 없는 생성기만 건너뛴다
 	for gen2: StringName in lib.mesh_generators():
+		if P6_PENDING.is_pending(gen2, table):
+			continue
 		assert_bool(mesh_gens.has(gen2)).override_failure_message("generator %s has no core.mesh key" % gen2).is_true()
 	var rig_sources: Dictionary = {}
 	for key2: String in table.keys():

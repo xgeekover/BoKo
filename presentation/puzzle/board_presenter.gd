@@ -26,6 +26,9 @@ extends Node3D
 ##   r = 0 = 끔(재질·엔티티·깃발 모두 예전 그대로). 노드·MultiMesh·draw call을 칸마다 늘리지 않는다(같은 MultiMesh에 재질만 — BoardFog).
 ## (P5-I0 — Queen D-098 CR-C3-5) presentation.fog_reveal(엔티티 id 목록 — BoardFog.reveal_of): 그 엔티티는 안개 칸에 있어도 그린다
 ##   (타일은 안개 그대로 — 덫 스위치·연결된 다리를 처음부터 보이게). 깃발·나머지 엔티티는 안개 규칙 그대로. set_fog_reveal로 바꿀 수 있다.
+## (P6-AR — GAME_DESIGN §3.3 "별 수에 따라 마지막 포즈만 다름") 성공 연출의 별 수: set_outcome_stars(n)(PuzzleStage가 StageManager.stage_evaluated
+##   에서 — 평가가 present_outcome보다 먼저, 같은 호출 사슬 EC-END1) → 다음 play_outcome(성공)이 rig.play_state(&"success", {"stars": n})로 넘기고 지운다.
+##   안 넣었으면 예전 그대로 {}. 움직임 줄이기는 보코 리그에도 넘긴다(꾸미기 움직임·두리번 멈춤, ★★★ 블록 불꽃 = 멈춘 반짝).
 
 signal presentation_finished(generation: int, command_seq: int)
 ## (P3-G 단계 3) 명령 하나의 표현을 시작했다 — 받은 이벤트열 그대로(관찰용: IT-CE의 "이벤트 순서대로 표현"·화면 오버레이가 쓸 수 있다)
@@ -57,6 +60,7 @@ var _board_view: BoardView = null
 var _entities_root: Node3D = null
 var _entities: Dictionary = {}        # id → EntityView
 var _actor: ActorView = null
+var _outcome_stars: int = -1         # (P6-AR) 다음 성공 연출의 별 수(-1 = 모름)
 var _speed: float = 1.0
 var _active: Array[Dictionary] = []   # {tween: Tween, g: int, seq: int}
 # 논리 상태(마지막으로 계획한 명령이 끝났을 때의 자리) — 부딪힘·낙하의 출발점
@@ -229,6 +233,9 @@ func set_reduce_motion(on: bool) -> void:
 	_reduce_motion = on
 	for ev: EntityView in _entities.values():
 		ev.reduce_motion = on
+	var rig: CharacterRig = _actor.get_rig() if _actor != null else null
+	if rig != null and rig.has_method(&"set_reduce_motion"):   # 구현 이름 대신(ADR-0010 결정 5 — CharacterRig 계약 밖 선택 기능, 메모 N-AR)
+		rig.call(&"set_reduce_motion", on)
 	if on and is_fog_fading():                               # (P5-P) 엷어지던 안개 경계 = 바로 끝 모습으로
 		advance_fog(FOG_FADE_SEC)
 
@@ -287,6 +294,9 @@ func play_outcome(success: bool, failure: FailureInfo, generation: int) -> void:
 	var rig: CharacterRig = _actor.get_rig()
 	var state_name: StringName = &"success" if success else &"fail"
 	var params: Dictionary = {} if success else {"kind": fail_kind(failure)}
+	if success and _outcome_stars >= 0:
+		params["stars"] = _outcome_stars
+	_outcome_stars = -1
 	var sec: float = OUTCOME_FALLBACK_SEC
 	if rig != null:
 		sec = maxf(rig.get_state_duration(state_name), 0.1)
@@ -294,6 +304,15 @@ func play_outcome(success: bool, failure: FailureInfo, generation: int) -> void:
 	tw.tween_interval(sec)
 	tw.chain().tween_callback(_finish.bind(generation, -1, tw))
 	_active.append({"tween": tw, "g": generation, "seq": -1})
+
+
+## (P6-AR) 다음 성공 연출의 별 수(0~3 — 음수 = 모름: 예전 그대로 params {}). play_outcome이 한 번 쓰고 지운다
+func set_outcome_stars(stars: int) -> void:
+	_outcome_stars = stars
+
+
+func get_outcome_stars() -> int:
+	return _outcome_stars
 
 
 ## g 이하 세대의 진행 중 표현을 멈춘다 — 완료 신호 없음(ARCHITECTURE §5.3)

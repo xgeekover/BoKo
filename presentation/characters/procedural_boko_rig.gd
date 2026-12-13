@@ -17,6 +17,16 @@ func _default_hat_mesh() -> Mesh:
 	return library.build_mesh(DEFAULT_HAT)
 
 
+## (P6-AR — GAME_DESIGN §3.3 idle) 보코는 8초 쉬면 한 번 두리번
+func _idle_glance_enabled() -> bool:
+	return true
+
+
+## (P6-AR) ★★★ 블록 불꽃 = 주머니 위(덮개가 열린 입)
+func _star_burst_origin() -> Vector3:
+	return BokoParts.POUCH_CENTER + Vector3(0.0, 0.2, 0.04)
+
+
 func _build_model() -> void:
 	name = "BokoRig" if name.is_empty() else name
 	var vmat: StandardMaterial3D = library.material()
