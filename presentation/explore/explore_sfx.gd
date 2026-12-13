@@ -2,13 +2,15 @@ class_name ExploreSfx
 extends Node
 ## 탐험 효과음(P2-D — 허브가 셸 AudioManager를 받았을 때만 WorldHubController가 만든다). PlayerController의 신호·상태만 보고
 ## AudioManager.play_sfx(core.sfx.*)를 부른다 — 소리 파일·버스·풀은 AudioManager 몫, 이 노드는 "언제"만 정한다.
-##   · 발소리 `core.sfx.foot_grass`(AudioStreamRandomizer — 5개 중 무작위·음높이 ±): 바닥 위에서 **걸은 거리**가 보폭을 넘을 때마다 한 번.
+##   · 발소리(P6 — 그 월드 `theme.tile_style`: grass → `core.sfx.foot_grass`(AudioStreamRandomizer — 5개 중 무작위·음높이 ±) · metal → foot_metal ·
+##     forest → foot_moss · space → foot_panel, 모르는 값 = foot_grass — AudioManager.current_foot_key(), GAME_DESIGN §10.2 v0.4.10):
+##     바닥 위에서 **걸은 거리**가 보폭을 넘을 때마다 한 번.
 ##     보폭 = 걷기 WALK_STRIDE m ~ 달리기 RUN_STRIDE m(속도에 따라 섞음) → 간격 = 보폭 / 속도(걷기 3.0 m/s ≈ 0.30 s, 달리기 5.5 m/s ≈ 0.25 s).
 ##     느리게 걸으면 간격이 길어지고(최대 MAX_INTERVAL_SEC), 멈추면 소리가 없다. 착지 직후 AFTER_LAND_QUIET_SEC 동안은 쉰다(겹침 방지).
 ##   · 점프 `core.sfx.jump`(PlayerController.jumped) · 착지 `core.sfx.land`(landed — 아래 속도 ≥ LAND_MIN_FALL_SPEED만, 계단 한 단은 없음)
 ##   · 상호작용 `core.sfx.interact`(interacted — NPC·게시판)
-##   · 구름 퐁(cloud_popped — 낙하 복귀, 수정 라운드 A-05) = `core.sfx.land`("폭신 퐁" — GAME_DESIGN §10의 `core.sfx.fall` + `cloud_puff`
-##     키는 자산 키 표에 아직 없다 → 그 키가 생기면 CLOUD_POP을 바꾼다, 메모 정본 변경 요청)
+##   · 구름 퐁(cloud_popped — 낙하 복귀, 수정 라운드 A-05) = `core.sfx.cloud_puff`(P6 — 키가 생겨 `core.sfx.land`에서 바꿈, GAME_DESIGN §10.2)
+##   · (P6) 바람방울 줍기 = play_wind_bell() → `core.sfx.wind_bell`(줍기를 정하는 허브 쪽이 부른다 — 화면 짝 = 방울이 사라지고 HUD 수가 오름)
 ## 수치는 이 파일 상수 표 한 곳(정본 없음 — GAME_DESIGN §10 효과음 목록에 간격 규칙이 없다, 메모 N-D06). 일시정지 중에는 허브와 함께 멈춘다
 ## (부모 PAUSABLE). 낙하 복귀 중에는 소리 없음.
 
@@ -16,7 +18,8 @@ const FOOT: StringName = &"core.sfx.foot_grass"
 const JUMP: StringName = &"core.sfx.jump"
 const LAND: StringName = &"core.sfx.land"
 const INTERACT: StringName = &"core.sfx.interact"
-const CLOUD_POP: StringName = &"core.sfx.land"
+const CLOUD_POP: StringName = &"core.sfx.cloud_puff"
+const WIND_BELL: StringName = &"core.sfx.wind_bell"
 const WALK_STRIDE: float = 0.9          # m — 걷기 속도(3.0 m/s)에서 약 0.30 s 간격
 const RUN_STRIDE: float = 1.4           # m — 달리기 속도(5.5 m/s)에서 약 0.25 s 간격
 const MIN_STEP_SPEED: float = 0.4       # m/s 아래는 발소리 없음(제자리 회전·멈추기 직전)
@@ -47,6 +50,17 @@ func bind(player: PlayerController, audio: AudioManager) -> void:
 		player.cloud_popped.connect(_on_cloud_popped)
 	_distance = WALK_STRIDE * 0.5     # 걷기 시작하고 반 보폭 뒤 첫 발소리
 	_has_last = false
+
+
+## 지금 월드의 발소리 키(AudioManager가 없으면 FOOT — 풀 기본)
+func foot_key() -> StringName:
+	return _audio.current_foot_key() if _audio != null else FOOT
+
+
+## 바람방울 줍기 소리(P6 — 허브의 줍기 판정이 부른다). AudioManager가 없으면 아무것도 하지 않는다
+func play_wind_bell() -> void:
+	if _audio != null:
+		_audio.play_sfx(WIND_BELL)
 
 
 ## 속도(m/s)에 맞춘 보폭(m) — 시험이 같은 식을 쓴다
@@ -86,7 +100,7 @@ func _physics_process(delta: float) -> void:
 		_distance = fmod(_distance, stride)
 		if _quiet <= 0.0:
 			steps += 1
-			_audio.play_sfx(FOOT)
+			_audio.play_sfx(foot_key())
 
 
 func _on_jumped() -> void:
