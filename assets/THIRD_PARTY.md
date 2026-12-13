@@ -52,8 +52,8 @@
 | `assets/ui/icons/editor/` | 블록 편집기 아이콘(해 보기·기록하기·삭제·되돌리기 등 — UI_UX_SPEC §5·§7.6) | BoKo · 2026-12-07(P3-F 예정 — Queen이 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/ui/icons/ui/` | 퍼즐 화면·제어 바 아이콘(UI_UX_SPEC §6·§7.6) | BoKo · 2026-12-07(P3-V 예정 — Queen이 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/audio/sfx/boko_synth/` | Core 0.3.0 새 효과음(GAME_DESIGN §9.9 `core.sfx.*` 31개 — 코드로 합성한 WAV, 가져오기 기본 QOA 압축. 이 폴더의 발소리 묶음 `.tres`도 포함) | BoKo · 2026-12-13(P6-SN 예정 — P6-S가 접두어를 미리 등록, Queen D-111 단계 0 목록 11) | 저장소와 같음 · 게임 빌드에 포함 |
-| `assets/ui/icons/cosmetics/` | 꾸미기 아이콘 SVG(`<name>.svg` — DATA_MODEL "Core 카탈로그 꼴" `icon` 경로, UI_UX_SPEC §7.6 아이콘 규칙) | BoKo · 2026-12-13(P6-PR·CS 예정 — P6-S가 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
-| `assets/ui/icons/achievements/` | 업적 배지 아이콘 SVG(`<name>.svg` — 같은 규칙) | BoKo · 2026-12-13(P6-PR·CS 예정 — P6-S가 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/cosmetics/` | 꾸미기 아이콘 SVG(`<name>.svg` — DATA_MODEL "Core 카탈로그 꼴" `icon` 경로, UI_UX_SPEC §7.6 아이콘 규칙) | BoKo · 2026-12-13(P6-AR 예정 — P6-S가 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/achievements/` | 업적 배지 아이콘 SVG(`<name>.svg` — 같은 규칙) | BoKo · 2026-12-13(P6-AR 예정 — P6-S가 접두어를 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 
 ## 변경 이력
 
