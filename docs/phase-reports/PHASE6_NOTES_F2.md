@@ -52,8 +52,8 @@
 | M0083b | `json_catalog_loader.gd` 태그 꼴 · 제어 문자 경고 끔 | `tests/module/test_locale_text_markup.gd` · `test_loc_key.gd` | **잡힘** 모듈 시험 15 failures(LocKey 시험은 그 함수 직접 — 통과가 맞음) |
 | M0070 | `audio_manager.gd _advance_cues` `is_instance_valid` 막이 뺌 | `test_audio_cue_freed_board.gd` | **잡힘** 2 errors(해제된 객체 캐스트 SCRIPT ERROR) |
 | M0080 | ko `core.ach.block_logic.name` = 「그리고·또는 탐정」(옛 이름) | `test_core_achievements.gd` | **잡힘** `test_achievement_names_match_their_conditions` 1 failure |
-| **M1**(R-α) | `reward_calculator.gd` 규칙 6 — 조건을 만족해도 `count ≥ 2`면 `continue`(스테이지 grant에 안 넣음 → 다음 평가 토스트로 밀림) | `test_core_achievements.gd` · SCN-04 · SCN-07 · SCN-06 | (실행 중 — 다음 메모 커밋에서 채움) |
-| **M2**(R-α) | M1과 같되 `2 ≤ count < 40`만 | 같음 | (실행 중 — 다음 메모 커밋에서 채움) |
+| **M1**(R-α) | `reward_calculator.gd` 규칙 6 — 조건을 만족해도 `count ≥ 2`면 `continue`(스테이지 grant에 안 넣음 → 다음 평가 토스트로 밀림) | `test_core_achievements.gd` · SCN-04 · SCN-07 · SCN-06 | **잡힘** 7 cases · 24 failures — BUG-0082 시험 · SCN-04(`outside` = first_run · stages_10 · no_hint_10) · SCN-07(섬마다 stars_60 · three_stars_20 · gems_10 · stages_30 · no_hint_10가 밖으로) · SCN-06(밖 업적 + "not on the reward screen … (badge 0 · toast 1)") 모두 실패. 옛 RW-T19(`test_achievement_awarded_once_and_notified`)는 그대로 통과 — R-α 지적대로 혼자서는 못 잡음 |
+| **M2**(R-α) | M1과 같되 `2 ≤ count < 40`만 | 같음 | **잡힘** 7 cases · 18 failures — BUG-0082 시험 · SCN-04 · SCN-07 · SCN-06("not on the reward screen" 5건) 모두 실패 |
 
 ## 4. 저장 왕복 증거(R-5 · `boko.save` v1 그대로)
 
@@ -142,4 +142,13 @@
 | 더한 줄 개인 경로 검사(`git diff bc279ea` 의 `+` 줄에서 홈 · 볼륨 · 임시 폴더 절대 경로 접두와 사용자 이름을 grep) | 0줄 |
 | R-5 왕복(4절) · `git worktree remove --force build/scratch/F2/old` | 위 4절 줄 그대로 · 지움 |
 | 긴 묶음 gd_scn(SCN-04 W1 · SCN-07 W2~W4 · SCN-06 전체 · IT-SL-07(2 s 기다림 없음) · `test_audio_p6` · `test_p6_i0_wiring` · `test_stage_mission_flow` · `test_save_load_flow` · `test_achievement_toast_queue` · `test_reward_calculator`) | rc 0 · **69 cases · 0 errors · 0 failures** · SCRIPT ERROR 0 (W1 1분 58초 · W2~W4 9분 17초 · SCN-06 6분 51초 · IT-SL-07 21초) |
-| 변이 11개(3절) — `build/scratch/F2/mut/mut_run.sh` | 3절 표 |
+| 변이 11개(3절) — `build/scratch/F2/mut/mut_run.sh` · 끝나고 `git worktree remove --force build/scratch/F2/mut` | 11개 모두 잡힘(3절 표) · 변이마다 되돌린 뒤 그 worktree `git status` 깨끗 |
+| `git worktree remove --force build/scratch/F2/mut` · `git worktree list` | `build/scratch/F2` 아래 임시 worktree 0 |
+
+### 10.1 최종 CI (브리프 §6 — 깨끗한 트리 · 마지막 코드 커밋 뒤)
+
+- 명령: `caffeinate -dimsu tools/ci/to 7200 tools/ci/run_ci.sh --phase 6`(커밋 `6ba91ab` · `G1 pass dirty=False`).
+- run_id = `20261213T191321Z-6ba91ab-hjnw` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2` · **testcases 1860 · failed 0**(V6 xml=1860 · V11 orphans=0 · V12 C6=0 · C6 gdunit 46분 27초).
+- 실패 = **PR1 `PR:not_run`** · **R3 `not_executed=9 failed=0`**(창 모드 — 화면 잠김) 둘뿐(브리프 §6이 허용한 둘).
+- 나머지 PASS: R1 `required=663 missing=0` · CU1 `merges=8 pass=8 fail=0` · M3 · M6 `checks=157`(경고 1 = space_adventure s01 `STAGE_PALETTE_INCONSISTENT` — 팔레트 규칙이라 이 변경과 무관(모듈 · 팔레트 검사 안 건드림), 내 `LOC_BAD_VALUE`는 출시 모듈에서 0건) · S1 `stages_solved 44` · L1 `files=827` · T1(BRAND · I18N · SCENE_PERF · ASSET) · R2 · R4 `planned_total=664` · R5 · V1~V12 · PI · G1.
+
