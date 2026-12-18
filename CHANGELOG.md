@@ -14,6 +14,63 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.3.1] — 2026-12-18 (Core PATCH — Phase 6 단계 5 반박 검토 R-α · R-β가 찾은 결함 고침 BUG-0070~0087(0064 제외) · 단계 6 F1 · F2 · F3 · 통합 P6-I1, BRIEF D-119 · D-120 · 태그 `core-v0.3.1` = Queen)
+
+고침뿐인 PATCH다. 네 모듈 `minimum_core_version` 0.3.0은 그대로 읽힌다(같은 MAJOR · 더 새 판 — 새 요구 없음). 저장 `boko.save` v1 그대로 — 선택 칸
+`progress.worlds.<id>.hub_collectibles_bonus` 하나를 더했다(R-5: Core 0.2.2가 읽고 다시 써도 지우지 않음 — `PHASE6_NOTES_F2.md` 4절). 모듈 `schema_version` ·
+검증 코드 수(157) 그대로. **월드 추가가 Core 변경을 요구했나 = 아니오** — 이 판의 Core 변경은 모두 단계 5 검토가 찾은 결함(이전 Phase부터 있던 것 · 0.3.0이 만든 것)의
+고침과 통합 몫이다. 콘텐츠 병합(G-1 · G-1′ — CU1)이 Core 파일을 요구한 일은 없고, 모듈 자산 대장(아래 Changed)은 오히려 앞으로 월드를 더할 때 Core 대장을
+고치지 않게 한다. 반영표 `docs/phase-reports/PHASE6_NOTES_{F1,F2,F3,ID2,I1}.md` · 결함 기록 `docs/quality/defects/`.
+
+### Fixed — 화면 · 접근성(P6-F1)
+- **BUG-0075** 모달(확인 상자 · 쉬어 가기 등)을 닫으면 키보드 초점이 사라지던 것 → 열 때 아래 화면 초점을 적고 닫을 때 돌려줌(`presentation/ui/ui_manager.gd`)
+- **BUG-0076** 쉬어 가기 카드가 새 블록 카드 · 코치 말풍선 · 허브 대화 · 컷신 · 구매 확인 위에 뜨던 것 → 화면이 알리는 선택 계약 `has_blocking_overlay`까지 "겹창 열림"으로 셈
+  (`ui_manager.gd` · `presentation/ui/overlays/break_reminder_clock.gd` · `presentation/editor/coding_editor_screen.gd` · `presentation/hud/explore_hud.gd` ·
+  `presentation/menus/character_status/character_status_screen.gd`)
+- **BUG-0077** Tab 초점을 받는 넘기는 글 영역(배움 노트 · 실패 패널 몸통 · 설정 정보 쪽)에 포커스 링이 없던 것 → 테마 `ScrollContainer` 안쪽 링 · `draw_focus_border`
+  (`presentation/ui/theme/theme_factory.gd` · `presentation/menus/learning_guide/learning_guide_screen.gd` · `presentation/hud/failure_panel.gd`)
+- **BUG-0074** 별명 칸(LineEdit) · 설정 슬라이더에 포커스 링이 없던 것 → 테마 `LineEdit` · `HSlider` focus 상자 + 엔진이 그리지 않는 슬라이더 링을 새 위젯
+  `presentation/ui/widgets/focus_ring.gd`로(UIManager가 슬라이더마다 붙임)
+- **BUG-0078** NPC 대화를 Enter · Space로 끝낼 때 SCRIPT ERROR(닫힌 뒤 뷰포트) → 뷰포트를 먼저 잡음(`presentation/hud/dialogue_box.gd`)
+- **BUG-0079** 탐험 HUD 「조작 안내」 ✕ · 길 안내 켜기/끄기를 키보드로 못 누르던 것 → Esc = 카드 먼저 닫기(뒤로 규칙) · 새 입력 동작 `guide_toggle` = **G**
+  (`project.godot` · `presentation/input/input_manager.gd` · `presentation/explore/world_hub_controller.gd` · `explore_hud.gd`) · 카드 둘째 줄 「G 길 안내」
+  (`localization/{ko,en}/explore.json` 새 키 `core.ui.hub.controls_guide`)
+- **BUG-0071** 끝낸 스테이지 타일이 그 미션 대신 NPC의 다음 미션을 수락하던 것 → 타일 미션의 제안(다시 하기)을 띄움(`presentation/menus/stage_select/stage_select_screen.gd`)
+- **BUG-0072** 옷장 칸 · 입기 · 벗기 뒤 키보드 초점이 사라지던 것 → 다시 그린 같은 자리에 돌려줌(`character_status_screen.gd`)
+- **BUG-0073** Compact 제어 바가 긴 번역 · 큰 글자에서 넘치던 것 → 마지막 단계로 단추 글 끝 줄임표(`presentation/editor/control_bar.gd`)
+
+### Fixed — 진행 · 저장 · 소리 · 문장(P6-F2)
+- **BUG-0081** 바람방울 월드 보너스가 월드당 한 번이 아니던 것 → 선택 칸 `hub_collectibles_bonus`(bool) · 옛 저장은 불러온 직후 한 번 보충(Queen D-120 Q-F2-1 —
+  0.3.0 저장은 한 번 더 받을 수 있음, 0.3.0은 배포한 적 없음) · 모듈이 방울을 더하거나 빼도 다시 주거나 못 받는 일 없음(`core/domain/save/save_data.gd` ·
+  `core/application/progression/progression_service.gd`)
+- **BUG-0085** 선택 키 하나가 깨지면 저장 전체를 무효로 보던 것 → 그 키만 버리거나 고치고 경고 `save_optional_repaired` · 누적 통계(플레이 시간 등)는 2^31−1에서 멈춤
+  (`save_data.gd` · `core/application/save/save_manager.gd` · `progression_service.gd`)
+- **BUG-0086** 실행 시작에서 열린 업적이 강제 종료 뒤 같은 토스트로 두 번 나오던 것 → 알림 전에 바로 저장(`progression_service.gd`)
+- **BUG-0083** 읽어 주기가 표시 꼴(엔티티 · 태그 꼴 · 제어 문자)을 그대로 넘기던 것 → 넘기기 전 다듬기(`core/infrastructure/platform/godot_speech_adapter.gd`) ·
+  모듈 문장 검사가 태그 꼴 · 제어 문자를 기존 코드 `LOC_BAD_VALUE`로(builtin 경고 / 외부 오류 — `core/domain/localization/loc_key.gd` ·
+  `core/application/localization/json_catalog_loader.gd` · `core/application/module/module_validator.gd`). 실기기 음성 확인은 대기
+- **BUG-0070** 해제된 퍼즐 보드의 소리 대기열이 SCRIPT ERROR를 내던 것 → 캐스트 전에 버림(`presentation/audio/audio_manager.gd`)
+- **BUG-0080** 업적 이름과 조건이 어긋나던 것 → 「첫 미션 성공」→「첫 스테이지 성공」 · 「그리고·또는 탐정」→「그리고 탐정」 · 「효율 장인」→「별 세 개 달인」(`localization/{ko,en}/achievements.json`)
+- **BUG-0082** 업적 시험이 알림 자리(그 스테이지 보상 화면 · 다음 실행 토스트)를 보지 않던 것 → 시험만(제품 변경 없음)
+
+### Fixed — 출시 준수(P6-F3)
+- **BUG-0084** 대장이 "빌드에 포함"이라 적은 라이선스 글 7개가 내보낸 PCK에 없던 것 → 모든 내보내기 프리셋 `include_filter`(`export_presets.cfg`) · 설정 ℹ 정보 탭
+  「만든 사람들」 · 「라이선스 전문」(빌드 안 원문 · 엔진 MIT · 키보드 넘김 — `presentation/menus/settings/settings_screen.gd` · `localization/{ko,en}/settings.json`)
+- **BUG-0087** 모듈 폴더 그림 16개가 대장에 없고 자산 검사가 모듈을 보지 않던 것 → 대장 행(`assets/THIRD_PARTY.md`) · CI C4 자산 검사가 배포 자산 전부를 대장과 대조
+  (`tools/development/asset_check.gd` · `asset_check_ledger.gd` · `asset_check_export.sh` — 개발 도구)
+
+### Changed
+- **아이에게 보이는 배움 노트 글 = 반말**(Queen D-119 RB-08 · D-120 Q-F2-2): 과정 도장 3(`localization/ko/guide.json`) · 블록 desc 30 · 해요체 help 9 ·
+  help가 desc와 같던 블록 21개는 「더 알아보기」 한 줄(`localization/{ko,en}/blocks.json` — en은 help 한 줄만)
+- **모듈 자산 대장**(Queen D-120 Q-F3-1 · P6-I1): 모듈 폴더 맨 위 선택 파일 `third_party.md`(Core 대장과 같은 표 꼴 · 모듈 폴더 기준 경로 · 모듈 안 이름 규칙 때문에 소문자) — 모듈 자산은 Core 대장
+  또는 자기 모듈 대장에 있으면 통과, 자기 폴더 밖은 덮지 못함(`asset_check_ledger.gd`) · 검증기 최상위 허용 항목에 더함(`module_validator.gd`)
+- **라이선스 원문 안 웹 주소 = UX-H10 예외**(Queen D-120 Q-F3-2): 원문 Label 표지(`settings_screen.gd`) · 검사는 웹 주소 범주만 빼고 그대로(`tools/development/uxh_check.gd`)
+- 개발 도구 화면 순회 `presentation/app/debug/ui_tour.gd`(디버그 개발 인수에서만 — 릴리스는 무시): P6 새 화면을 실제 값으로(실제 보상 · 보코 상태 · 배움 노트 · 🔊 ·
+  보호자 공간 · 쉬어 가기 · 새 블록 카드 · 끝 화면 · 허브 방울 HUD — P6-D) · 그림 없는 실행 판별 = 찍기 시도 · 설정 정보 탭(접힘 · 라이선스 펼침 — P6-I1)
+- 판 글자: `core/domain/common/core_info.gd` `CORE_VERSION` · `project.godot` `config/version` = 0.3.1
+- 정본 줄(P6-I1 — D-120): GAME_DESIGN 0.4.13 · UI_UX_SPEC 0.4.20 · ARCHITECTURE 0.9.20 · DATA_MODEL 0.7.18 · MODULE_SYSTEM 0.7.21 · TEST_PLAN 0.7.26 ·
+  CODING_ENGINE 0.4.11 · ADR-0026(`guide_toggle` 행) · 와이어프레임 WF-04 · WF-13 — 코드 이름 · 개수 157 · 케이스 수 164 · 계획 시험 664 그대로
+
 ## [0.3.0] — 2026-12-13 (Core MINOR — Phase 6 "꾸미기·업적·바람방울·소리·접근성·새 화면" · 태그 `core-v0.3.0` = Queen, BRIEF D-111~D-115)
 
 0.x의 MINOR라 모듈 `minimum_core_version` 0.2.0 · 0.2.1 · 0.2.2는 그대로 읽힌다(같은 MAJOR · 더 새 판). 저장 `schema_version` 1 그대로 — 새 칸은 모두 선택(v1 유지).

@@ -16,7 +16,7 @@ extends RefCounted
 ##   LICENSE_NOT_EXPORTED 대장 서드파티 표의 라이선스 글 행(`.txt`)이 어떤 내보내기 프리셋(벤치 포함 — 만든 빌드는 모두)의 `include_filter`에 걸리지 않거나 `exclude_filter`에
 ##                        걸림 — `.txt`는 엔진 자원이 아니라 포함 목록에 있어야만 PCK에 들어간다(TECH_SPIKE_REPORT · OFL 제2조).
 ## 필터 맞춤 = 엔진 내보내기와 같게: 쉼표로 나눈 꼴마다 `String.matchn`(대소문자 무시, `*`는 `/`도 넘음)을 `res://` 뺀 경로·붙인 경로 둘에.
-## **모듈 대장(P6-I1 — Queen D-120 Q-F3-1, 선택 파일)**: `modules/<id>/THIRD_PARTY.md` — Core 대장과 같은 표 꼴(서드파티 표 · "## 자체 제작" 절),
+## **모듈 대장(P6-I1 — Queen D-120 Q-F3-1, 선택 파일)**: `modules/<id>/third_party.md` — Core 대장과 같은 표 꼴(서드파티 표 · "## 자체 제작" 절),
 ##   첫 칸 경로는 **그 모듈 폴더 기준**(예: `assets/ui/thumbnail.png`). 그 모듈 폴더 안 자산은 Core 대장 **또는** 자기 모듈 대장에 있으면 통과 —
 ##   월드를 더할 때 Core 파일(`assets/THIRD_PARTY.md`)을 고치지 않게(G-1). 모듈 대장은 자기 폴더 밖을 덮지 못한다(`..` · `/` · `res://`로
 ##   시작하는 행 = LEDGER_ROW_DANGLING). 모듈 대장 행도 낡은 줄(LEDGER_ROW_DANGLING) · 라이선스 글 내보내기(LICENSE_NOT_EXPORTED)를 똑같이 본다.
@@ -24,7 +24,7 @@ extends RefCounted
 const LEDGER: String = "assets/THIRD_PARTY.md"
 const MODULES_DIR: String = "modules/"
 ## 모듈 대장 파일 이름(모듈 폴더 맨 위 — MODULE_SYSTEM §2.1 최상위 허용 항목)
-const MODULE_LEDGER: String = "THIRD_PARTY.md"
+const MODULE_LEDGER: String = "third_party.md"
 const PRESETS: String = "export_presets.cfg"
 ## 우리가 짠 코드·데이터·설정(대장 대상 아님). 나머지 확장자는 모두 자산.
 const DATA_EXTS: Array[String] = ["gd", "tscn", "tres", "json", "gdshader", "gdshaderinc", "cfg", "godot", "md", "import", "uid", "remap"]

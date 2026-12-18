@@ -24,7 +24,7 @@ extends SceneTree
 ## 대장(P6-F3 — BUG-0084 · BUG-0087): 뿌리에 `assets/THIRD_PARTY.md`가 있으면 `asset_check_ledger.gd`도 돈다 — 배포되는 모든 자산(`modules/**`
 ##   포함)이 대장에 있음(ASSET_NOT_IN_LEDGER) · 대장 행이 무언가를 가리킴(LEDGER_ROW_DANGLING) · 대장의 라이선스 글이 모든 내보내기 프리셋
 ##   `include_filter`에 있음(LICENSE_NOT_EXPORTED). 끝 표식 줄에 ` ledger_assets=<n> licenses=<l>`(대장이 없으면 0)을 덧붙인다.
-##   (P6-I1 — Queen D-120 Q-F3-1) 모듈 자산은 Core 대장 또는 그 모듈 대장(`modules/<id>/THIRD_PARTY.md`, 선택) — 표식 줄 끝 ` module_ledgers=<k>`.
+##   (P6-I1 — Queen D-120 Q-F3-1) 모듈 자산은 Core 대장 또는 그 모듈 대장(`modules/<id>/third_party.md`, 선택) — 표식 줄 끝 ` module_ledgers=<k>`.
 
 const SCAN_ROOTS: Array[String] = ["assets/", "presentation/", "modules/", "core/", "tests/performance/"]
 const IMAGE_EXTS: Array[String] = ["png", "jpg", "jpeg", "webp", "svg", "tga", "bmp"]

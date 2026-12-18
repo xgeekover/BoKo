@@ -1,7 +1,7 @@
 # sky_garden 자산 대장 (모듈 대장 — 예제)
 
 모듈 대장은 선택 파일이다(MODULE_SYSTEM 2.1절 최상위 허용 항목 · Queen D-120 Q-F3-1). 표 꼴은 Core 대장 `assets/THIRD_PARTY.md`와 같고,
-첫 칸 경로는 **이 모듈 폴더 기준**이다. 자산 검사(CI C4 · `tools/development/asset_check_ledger.gd`)는 이 모듈 폴더 안 배포 자산을
+첫 칸 경로는 **이 모듈 폴더 기준**이다. 파일 이름이 소문자인 것은 모듈 안 이름 규칙(MODULE_SYSTEM 2.1절 `FILE_BAD_NAME`) 때문이다. 자산 검사(CI C4 · `tools/development/asset_check_ledger.gd`)는 이 모듈 폴더 안 배포 자산을
 Core 대장 또는 이 대장에서 찾는다 — 월드를 더할 때 Core 파일을 고치지 않는다(G-1). 이 모듈에는 서드파티 자산이 없다.
 
 | 경로 | 이름 · 출처 | 라이선스 | 용도 · 배포 |

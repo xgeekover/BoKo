@@ -19,7 +19,7 @@ const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "names
 const MAX_LEX_ISSUES_PER_FILE: int = 200   # U-MS-19
 # --- G0 인벤토리(MODULE_SYSTEM §2.1) ---
 const MAX_FILES: int = 4096
-const TOP_FILES: Array[String] = ["manifest.json", "README.md", "CREDITS.md", "LICENSE.txt", "THIRD_PARTY.md"]   # THIRD_PARTY.md = 모듈 자산 대장(선택 — P6-I1, Queen D-120 Q-F3-1)
+const TOP_FILES: Array[String] = ["manifest.json", "README.md", "CREDITS.md", "LICENSE.txt", "third_party.md"]   # third_party.md = 모듈 자산 대장(선택 — P6-I1, Queen D-120 Q-F3-1 · 이름 규칙 FILE_BAD_NAME 때문에 소문자)
 const DIR_EXTS: Dictionary = {
 	"stages": ["json"],
 	"scenes": ["tscn", "scn", "tres", "res"],
