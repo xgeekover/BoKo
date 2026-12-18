@@ -1,0 +1,45 @@
+Sort by top of stack, same collapsed (when >= 5):
+        __psynch_cvwait  (in libsystem_kernel.dylib)        28488
+        __workq_kernreturn  (in libsystem_kernel.dylib)        9761
+        mach_msg2_trap  (in libsystem_kernel.dylib)        2842
+        semaphore_wait_signal_trap  (in libsystem_kernel.dylib)        2371
+        start_wqthread  (in libsystem_pthread.dylib)        2001
+        semaphore_wait_trap  (in libsystem_kernel.dylib)        889
+        -[_MTLDevice supportsFamily:withFamilyArray:count:]  (in Metal)        63
+        iokit_user_client_trap  (in IOKit)        61
+        std::__hash_table<GLRResource*>::__emplace_unique[abi:nqn220106]<GLRResource*&>(GLRResource*&)::'lambda'(GLRResource* const&, GLRResource*&)::operator()(GLRResource* const&, GLRResource*&) const  (in AppleMetalOpenGLRenderer)        34
+        <deduplicated_symbol>  (in AppleMetalOpenGLRenderer)        28
+        GLDContextRec::updateUniformBindings()  (in AppleMetalOpenGLRenderer)        25
+        gleUpdateDeferredStateGL3  (in GLEngine)        24
+        _xzm_free_main  (in libsystem_malloc.dylib)        21
+        AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::HAL200::ObjClasses, AGX::HAL200::CommandEncoding>::encodeAndEmitRenderState(AGX::HAL200::VertexProgramVariant const*, AGX::HAL200::FragmentProgramVariant const*, AGX::HAL200::FixedLayoutUserArgumentTable*, AGX::HAL200::FixedLayoutUserArgumentTable*, AGX::RenderDirtyBits<AGX::HAL200::Classes>&, bool)  (in AGXMetalG16G_B0)        19
+        _platform_memmove  (in libsystem_platform.dylib)        19
+        objc_msgSend  (in libobjcMsgSend2.dylib)        17
+        gleBindTexture  (in GLEngine)        14
+        AGX::RenderUSCStateLoader<AGX::HAL200::Encoders, AGX::HAL200::Classes>::emitFragmentProgramVariantAndArguments<AGX::HAL200::FixedLayoutUserArgumentTable, AGX::CombinedUserDriverArgumentTable<AGX::HAL200::Classes, AGX::FragmentDriverArgumentTable<AGX::HAL200::Classes>>>(AGX::HAL200::DataBufferAllocator&, AGX::HAL200::FragmentProgramVariant const*, AGX::HAL200::RenderPipeline const*, AGX::HAL200::FixedLayoutUserArgumentTable*, AGX::CombinedUserDriverArgumentTable<AGX::HAL200::Classes, AGX::FragmentDriverArgumentTable<AGX::HAL200::Classes>>&, AGX::HAL200::Framebuffer const&, unsigned long long, bool, unsigned int, unsigned char, unsigned long long*)  (in AGXMetalG16G_B0)        12
+        GLDContextRec::updateTextureState(unsigned int, unsigned long long const*, unsigned int)  (in AppleMetalOpenGLRenderer)        12
+        GLDContextRec::buildPipelineStateDescriptor()  (in AppleMetalOpenGLRenderer)        11
+        GLDContextRec::setTexturesAndSamplersInternal(PipelineType, unsigned int, SetSamplerStateIMPCache*, SetSamplerStateLODIMPCache*, SetTextureIMPCache*)::'lambda'(unsigned int, unsigned int)::operator()(unsigned int, unsigned int) const  (in AppleMetalOpenGLRenderer)        11
+        os_unfair_lock_lock  (in libsystem_platform.dylib)        11
+        setProgramUniformInner  (in GLEngine)        11
+        GLDContextRec::loadCurrentTextures(unsigned int, unsigned long long const*)  (in AppleMetalOpenGLRenderer)        10
+        gldUpdateDispatch  (in AppleMetalOpenGLRenderer)        10
+        gleSetCurrentVertexHashObject  (in GLEngine)        10
+        objc::DenseMapBase<objc::DenseMap<DisguisedPtr<objc_object>, objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>, objc::DenseMapValueInfo<objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>>, objc::DenseMapInfo<DisguisedPtr<objc_object>>, objc::detail::DenseMapPair<DisguisedPtr<objc_object>, objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>>>, DisguisedPtr<objc_object>, objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>, objc::DenseMapValueInfo<objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>>, objc::DenseMapInfo<DisguisedPtr<objc_object>>, objc::detail::DenseMapPair<DisguisedPtr<objc_object>, objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>>>::LookupBucketFor<DisguisedPtr<objc_object>>(DisguisedPtr<objc_object> const&, objc::detail::DenseMapPair<DisguisedPtr<objc_object>, objc::SmallDenseMap<void const*, objc::ObjcAssociation, 1u, objc::DenseMapValueInfo<objc::ObjcAssociation>, objc::DenseMapInfo<void const*>, objc::detail::DenseMapPair<void const*, objc::ObjcAssociation>>> const*&) const  (in libobjc.A.dylib)        10
+        GLDContextRec::setRenderSamplersAndTextures()  (in AppleMetalOpenGLRenderer)        9
+        _platform_memset  (in libsystem_platform.dylib)        9
+        glVertexAttribPointerARB_Exec  (in GLEngine)        9
+        -[_MTLDevice supportsFamily:]  (in Metal)        8
+        AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::HAL200::ObjClasses, AGX::HAL200::CommandEncoding>::setRenderPipelineStateCommon(AGX::HAL200::RenderPipeline const*)  (in AGXMetalG16G_B0)        8
+        GLDContextRec::buildVertexArrayDescriptor(GLDPipelineProgramRec*, GLDVertexArrayRec*)  (in AppleMetalOpenGLRenderer)        8
+        IOGPUResourceListAddResource  (in IOGPU)        8
+        __bzero  (in libsystem_platform.dylib)        8
+        _free  (in libsystem_malloc.dylib)        8
+        _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)        8
+        glrConvertVertexElementType(unsigned short, signed char, bool)  (in AppleMetalOpenGLRenderer)        8
+        mach_absolute_time  (in libsystem_kernel.dylib)        8
+        objc_msgSend  (in libobjcMsgSend.dylib)        8
+        GLDContextRec::loadCurrentPipelinePrograms(unsigned int*)  (in AppleMetalOpenGLRenderer)        7
+        _platform_memcmp  (in libsystem_platform.dylib)        7
+        gleUpdateVAODirtyStateForBufStampChange  (in GLEngine)        7
+        AGX::ESLStateLoadEncoderGen2<AGX::HAL200::Classes, AGX::HAL200::Encoders>::emitUscStateLoad<LdShdrTransformFragment<AGX::HAL200::Encoders, AGX::HAL200::Classes>>(unsigned long long*, unsigned long long**, unsigned int, unsigned long long, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int const*, unsigned long long const*, unsigned long long const*, LdShdrTransformFragment<AGX::HAL200::Encoders, AGX::HAL200::Classes>) const  (in AGXMetalG16G_B0)        6

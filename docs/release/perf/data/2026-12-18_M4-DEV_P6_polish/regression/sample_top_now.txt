@@ -1,0 +1,45 @@
+Sort by top of stack, same collapsed (when >= 5):
+        __psynch_cvwait  (in libsystem_kernel.dylib)        35508
+        __workq_kernreturn  (in libsystem_kernel.dylib)        13998
+        mach_msg2_trap  (in libsystem_kernel.dylib)        3291
+        semaphore_wait_signal_trap  (in libsystem_kernel.dylib)        2920
+        start_wqthread  (in libsystem_pthread.dylib)        740
+        semaphore_wait_trap  (in libsystem_kernel.dylib)        387
+        _kernelrpc_mach_vm_deallocate_trap  (in libsystem_kernel.dylib)        319
+        _platform_memmove  (in libsystem_platform.dylib)        220
+        _kernelrpc_mach_vm_allocate_trap  (in libsystem_kernel.dylib)        125
+        iokit_user_client_trap  (in IOKit)        118
+        _xzm_free_main  (in libsystem_malloc.dylib)        66
+        _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)        37
+        gleCreateVertexArrayHashObject  (in GLEngine)        34
+        -[_MTLDevice supportsFamily:withFamilyArray:count:]  (in Metal)        31
+        __sincosf_stret  (in libsystem_m.dylib)        24
+        glBufferData_Exec  (in GLEngine)        24
+        std::__hash_table<GLRResource*>::__emplace_unique[abi:nqn220106]<GLRResource*&>(GLRResource*&)::'lambda'(GLRResource* const&, GLRResource*&)::operator()(GLRResource* const&, GLRResource*&) const  (in AppleMetalOpenGLRenderer)        19
+        <deduplicated_symbol>  (in AppleMetalOpenGLRenderer)        17
+        <deduplicated_symbol>  (in libsystem_malloc.dylib)        16
+        gldUpdateDispatch  (in AppleMetalOpenGLRenderer)        16
+        gleSetCurrentVertexHashObject  (in GLEngine)        15
+        _free  (in libsystem_malloc.dylib)        14
+        objc_msgSend  (in libobjcMsgSend2.dylib)        14
+        GLDContextRec::buildPipelineStateDescriptor()  (in AppleMetalOpenGLRenderer)        13
+        glVertexAttribPointerARB_Exec  (in GLEngine)        13
+        _platform_memset  (in libsystem_platform.dylib)        12
+        objc_release  (in libobjc.A.dylib)        12
+        ???  (in BoKo_bench)  load address 0x1026d0000 + 0x28b3f24  [0x104f83f24]        11
+        glDeleteBuffers_Exec  (in GLEngine)        11
+        AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::HAL200::ObjClasses, AGX::HAL200::CommandEncoding>::setVertexProgramBuffer(AGXG16GFamilyBuffer*, unsigned long, unsigned int, unsigned long)  (in AGXMetalG16G_B0)        10
+        DYLD-STUB$$__sincosf_stret  (in BoKo_bench)        10
+        GLDContextRec::updateUniformBindings()  (in AppleMetalOpenGLRenderer)        10
+        _platform_memcmp  (in libsystem_platform.dylib)        10
+        AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::HAL200::ObjClasses, AGX::HAL200::CommandEncoding>::encodeAndEmitRenderState(AGX::HAL200::VertexProgramVariant const*, AGX::HAL200::FragmentProgramVariant const*, AGX::HAL200::FixedLayoutUserArgumentTable*, AGX::HAL200::FixedLayoutUserArgumentTable*, AGX::RenderDirtyBits<AGX::HAL200::Classes>&, bool)  (in AGXMetalG16G_B0)        9
+        GLDContextRec::setTexturesAndSamplersInternal(PipelineType, unsigned int, SetSamplerStateIMPCache*, SetSamplerStateLODIMPCache*, SetTextureIMPCache*)::'lambda'(unsigned int, unsigned int)::operator()(unsigned int, unsigned int) const  (in AppleMetalOpenGLRenderer)        9
+        __bzero  (in libsystem_platform.dylib)        9
+        _dispatch_lane_invoke  (in libdispatch.dylib)        9
+        objc_msgSend  (in libobjcMsgSend.dylib)        9
+        AGX::RenderContext<AGX::HAL200::Encoders, AGX::HAL200::Classes, AGX::HAL200::ObjClasses, AGX::HAL200::CommandEncoding>::bindVertexBufferResource(unsigned int, unsigned int, bool)  (in AGXMetalG16G_B0)        8
+        GLDContextRec::bindVertexArray(GLDVertexArrayRec*, unsigned long long, unsigned long long)  (in AppleMetalOpenGLRenderer)        8
+        GLDContextRec::loadCurrentPipelinePrograms(unsigned int*)  (in AppleMetalOpenGLRenderer)        8
+        gleBindBufferObject  (in GLEngine)        8
+        os_unfair_lock_lock  (in libsystem_platform.dylib)        8
+        -[MTLVertexBufferLayoutDescriptorArrayInternal dealloc]  (in Metal)        7

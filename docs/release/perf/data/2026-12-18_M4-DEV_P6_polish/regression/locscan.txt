@@ -1,0 +1,1 @@
+LOCSCAN strings=1100 chars=29291 has_control_char_ms=2.65 has_markup_ms=0.14 (best of 7) hits=0

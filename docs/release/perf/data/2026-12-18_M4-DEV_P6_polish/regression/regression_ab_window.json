@@ -1,0 +1,2234 @@
+{
+ "format": "boko.p6_regression",
+ "mode": "runs",
+ "old": "abw_old",
+ "new": "abw_now",
+ "limit_pct": 10.0,
+ "rows": [
+  {
+   "key": [
+    "BENCH-00",
+    "empty",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 0.0,
+   "old_n": 3,
+   "new": 0.0,
+   "new_n": 3,
+   "pct": null,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-00",
+    "empty",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 51.46,
+   "old_n": 3,
+   "new": 51.34,
+   "new_n": 3,
+   "pct": -0.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-00",
+    "empty",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 24.99,
+   "old_n": 3,
+   "new": 24.99,
+   "new_n": 3,
+   "pct": 0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-00",
+    "empty",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 26.99,
+   "old_n": 3,
+   "new": 27.22,
+   "new_n": 3,
+   "pct": 0.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-01",
+    "bench_puzzle:A:run",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 501.0,
+   "old_n": 3,
+   "new": 558.0,
+   "new_n": 3,
+   "pct": 11.4,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-01",
+    "bench_puzzle:A:run",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 50.19,
+   "old_n": 3,
+   "new": 39.23,
+   "new_n": 3,
+   "pct": -21.8,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-01",
+    "bench_puzzle:A:run",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 24.99,
+   "old_n": 3,
+   "new": 25.59,
+   "new_n": 3,
+   "pct": 2.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-01",
+    "bench_puzzle:A:run",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 29.29,
+   "old_n": 3,
+   "new": 33.34,
+   "new_n": 3,
+   "pct": 13.8,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "headroom",
+    "1280x720",
+    "low",
+    "1.0",
+    "draw_calls_med"
+   ],
+   "old": 84.0,
+   "old_n": 3,
+   "new": 87.0,
+   "new_n": 3,
+   "pct": 3.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "headroom",
+    "1280x720",
+    "low",
+    "1.0",
+    "fps_avg"
+   ],
+   "old": 863.85,
+   "old_n": 3,
+   "new": 860.42,
+   "new_n": 3,
+   "pct": -0.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "headroom",
+    "1280x720",
+    "low",
+    "1.0",
+    "frame_ms_p50"
+   ],
+   "old": 0.97,
+   "old_n": 3,
+   "new": 0.97,
+   "new_n": 3,
+   "pct": 0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "headroom",
+    "1280x720",
+    "low",
+    "1.0",
+    "frame_ms_p95"
+   ],
+   "old": 3.12,
+   "old_n": 3,
+   "new": 3.14,
+   "new_n": 3,
+   "pct": 0.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 72.0,
+   "old_n": 3,
+   "new": 74.0,
+   "new_n": 3,
+   "pct": 2.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 53.69,
+   "old_n": 3,
+   "new": 53.55,
+   "new_n": 3,
+   "pct": -0.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 24.8,
+   "old_n": 3,
+   "new": 24.81,
+   "new_n": 3,
+   "pct": 0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-02",
+    "bench_hub",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 25.62,
+   "old_n": 3,
+   "new": 25.55,
+   "new_n": 3,
+   "pct": -0.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-03",
+    "bench_worldmap",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 67.0,
+   "old_n": 3,
+   "new": 73.0,
+   "new_n": 3,
+   "pct": 9.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-03",
+    "bench_worldmap",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 46.43,
+   "old_n": 3,
+   "new": 48.86,
+   "new_n": 3,
+   "pct": 5.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-03",
+    "bench_worldmap",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 25.0,
+   "old_n": 3,
+   "new": 25.0,
+   "new_n": 3,
+   "pct": 0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-03",
+    "bench_worldmap",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 28.52,
+   "old_n": 3,
+   "new": 28.5,
+   "new_n": 3,
+   "pct": -0.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-03",
+    "bench_worldmap",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "map_enter_ms"
+   ],
+   "old": 616.6,
+   "old_n": 3,
+   "new": 603.0,
+   "new_n": 3,
+   "pct": -2.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "first",
+    "adventure_island.s01",
+    "ms"
+   ],
+   "old": 961.0,
+   "old_n": 3,
+   "new": 961.0,
+   "new_n": 3,
+   "pct": 0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_exit_ms",
+    "return",
+    "adventure_island.s01",
+    "ms"
+   ],
+   "old": 1044.0,
+   "old_n": 3,
+   "new": 1058.1,
+   "new_n": 3,
+   "pct": 1.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 927.8,
+   "old_n": 3,
+   "new": 927.9,
+   "new_n": 3,
+   "pct": 0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 507.5,
+   "old_n": 3,
+   "new": 527.0,
+   "new_n": 3,
+   "pct": 3.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 66.0,
+   "old_n": 3,
+   "new": 76.0,
+   "new_n": 3,
+   "pct": 15.2,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 40.36,
+   "old_n": 3,
+   "new": 40.02,
+   "new_n": 3,
+   "pct": -0.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 25.06,
+   "old_n": 3,
+   "new": 25.1,
+   "new_n": 3,
+   "pct": 0.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_transition",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 26.44,
+   "old_n": 3,
+   "new": 27.82,
+   "new_n": 3,
+   "pct": 5.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "map_enter_ms",
+    "from_hub",
+    "",
+    "ms"
+   ],
+   "old": 597.95,
+   "old_n": 2,
+   "new": 590.45,
+   "new_n": 2,
+   "pct": -1.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "first",
+    "adventure_island.s11",
+    "ms"
+   ],
+   "old": 956.5,
+   "old_n": 2,
+   "new": 964.9,
+   "new_n": 2,
+   "pct": 0.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "hub",
+    "adventure_island.s01",
+    "ms"
+   ],
+   "old": 932.35,
+   "old_n": 2,
+   "new": 962.8,
+   "new_n": 2,
+   "pct": 3.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "next",
+    "adventure_island.s02",
+    "ms"
+   ],
+   "old": 947.5,
+   "old_n": 2,
+   "new": 954.9,
+   "new_n": 2,
+   "pct": 0.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_exit_ms",
+    "return",
+    "adventure_island.s02",
+    "ms"
+   ],
+   "old": 960.65,
+   "old_n": 2,
+   "new": 989.6,
+   "new_n": 2,
+   "pct": 3.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_exit_ms",
+    "return",
+    "adventure_island.s11",
+    "ms"
+   ],
+   "old": 1027.95,
+   "old_n": 2,
+   "new": 1026.95,
+   "new_n": 2,
+   "pct": -0.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 902.8,
+   "old_n": 2,
+   "new": 918.8,
+   "new_n": 2,
+   "pct": 1.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 497.25,
+   "old_n": 2,
+   "new": 542.15,
+   "new_n": 2,
+   "pct": 9.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 99.0,
+   "old_n": 2,
+   "new": 120.0,
+   "new_n": 2,
+   "pct": 21.2,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 475.94,
+   "old_n": 2,
+   "new": 257.68,
+   "new_n": 2,
+   "pct": -45.9,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 1.78,
+   "old_n": 2,
+   "new": 3.45,
+   "new_n": 2,
+   "pct": 93.8,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 4.21,
+   "old_n": 2,
+   "new": 5.96,
+   "new_n": 2,
+   "pct": 41.6,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "rss_after_cross_mib"
+   ],
+   "old": 380.3,
+   "old_n": 2,
+   "new": 399.15,
+   "new_n": 2,
+   "pct": 5.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "world_enter_ms",
+    "cross",
+    "",
+    "ms"
+   ],
+   "old": 849.05,
+   "old_n": 2,
+   "new": 847.75,
+   "new_n": 2,
+   "pct": -0.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "map_enter_ms",
+    "from_hub",
+    "",
+    "ms"
+   ],
+   "old": 630.65,
+   "old_n": 2,
+   "new": 637.55,
+   "new_n": 2,
+   "pct": 1.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "first",
+    "adventure_island.s11",
+    "ms"
+   ],
+   "old": 942.45,
+   "old_n": 2,
+   "new": 961.8,
+   "new_n": 2,
+   "pct": 2.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "hub",
+    "adventure_island.s01",
+    "ms"
+   ],
+   "old": 1001.75,
+   "old_n": 2,
+   "new": 985.85,
+   "new_n": 2,
+   "pct": -1.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_enter_ms",
+    "next",
+    "adventure_island.s02",
+    "ms"
+   ],
+   "old": 988.7,
+   "old_n": 2,
+   "new": 994.55,
+   "new_n": 2,
+   "pct": 0.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_exit_ms",
+    "return",
+    "adventure_island.s02",
+    "ms"
+   ],
+   "old": 996.65,
+   "old_n": 2,
+   "new": 998.0,
+   "new_n": 2,
+   "pct": 0.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "stage_exit_ms",
+    "return",
+    "adventure_island.s11",
+    "ms"
+   ],
+   "old": 1056.0,
+   "old_n": 2,
+   "new": 1035.6,
+   "new_n": 2,
+   "pct": -1.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 900.7,
+   "old_n": 2,
+   "new": 897.45,
+   "new_n": 2,
+   "pct": -0.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 513.4,
+   "old_n": 2,
+   "new": 547.15,
+   "new_n": 2,
+   "pct": 6.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 99.0,
+   "old_n": 2,
+   "new": 120.0,
+   "new_n": 2,
+   "pct": 21.2,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 39.27,
+   "old_n": 2,
+   "new": 36.63,
+   "new_n": 2,
+   "pct": -6.7,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 25.1,
+   "old_n": 2,
+   "new": 27.53,
+   "new_n": 2,
+   "pct": 9.7,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 30.17,
+   "old_n": 2,
+   "new": 31.15,
+   "new_n": 2,
+   "pct": 3.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "rss_after_cross_mib"
+   ],
+   "old": 380.9,
+   "old_n": 2,
+   "new": 398.7,
+   "new_n": 2,
+   "pct": 4.7,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:adventure_island>robo_factory",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "world_enter_ms",
+    "cross",
+    "",
+    "ms"
+   ],
+   "old": 885.9,
+   "old_n": 2,
+   "new": 876.05,
+   "new_n": 2,
+   "pct": -1.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 501.3,
+   "old_n": 2,
+   "new": 546.5,
+   "new_n": 2,
+   "pct": 9.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 72.0,
+   "old_n": 2,
+   "new": 86.0,
+   "new_n": 2,
+   "pct": 19.4,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 40.1,
+   "old_n": 2,
+   "new": 39.29,
+   "new_n": 2,
+   "pct": -2.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 25.07,
+   "old_n": 2,
+   "new": 25.12,
+   "new_n": 2,
+   "pct": 0.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 26.99,
+   "old_n": 2,
+   "new": 29.27,
+   "new_n": 2,
+   "pct": 8.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "map_enter_ms",
+    "from_hub",
+    "",
+    "ms"
+   ],
+   "old": 619.65,
+   "old_n": 2,
+   "new": 646.5,
+   "new_n": 2,
+   "pct": 4.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "stage_enter_ms",
+    "first",
+    "mystery_forest.s05",
+    "ms"
+   ],
+   "old": 1018.6,
+   "old_n": 2,
+   "new": 1028.1,
+   "new_n": 2,
+   "pct": 0.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "stage_enter_ms",
+    "hub",
+    "mystery_forest.s07",
+    "ms"
+   ],
+   "old": 986.5,
+   "old_n": 2,
+   "new": 1011.1,
+   "new_n": 2,
+   "pct": 2.5,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "stage_enter_ms",
+    "next",
+    "mystery_forest.s08",
+    "ms"
+   ],
+   "old": 996.4,
+   "old_n": 2,
+   "new": 1011.2,
+   "new_n": 2,
+   "pct": 1.5,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "stage_exit_ms",
+    "return",
+    "mystery_forest.s05",
+    "ms"
+   ],
+   "old": 1089.15,
+   "old_n": 2,
+   "new": 1083.25,
+   "new_n": 2,
+   "pct": -0.5,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "stage_exit_ms",
+    "return",
+    "mystery_forest.s08",
+    "ms"
+   ],
+   "old": 1005.0,
+   "old_n": 2,
+   "new": 1011.05,
+   "new_n": 2,
+   "pct": 0.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 895.25,
+   "old_n": 2,
+   "new": 916.4,
+   "new_n": 2,
+   "pct": 2.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "rss_after_cross_mib"
+   ],
+   "old": 380.6,
+   "old_n": 2,
+   "new": 401.9,
+   "new_n": 2,
+   "pct": 5.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:mystery_forest>space_adventure",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "world_enter_ms",
+    "cross",
+    "",
+    "ms"
+   ],
+   "old": 875.7,
+   "old_n": 2,
+   "new": 891.85,
+   "new_n": 2,
+   "pct": 1.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 497.0,
+   "old_n": 2,
+   "new": 536.55,
+   "new_n": 2,
+   "pct": 8.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 86.0,
+   "old_n": 2,
+   "new": 97.0,
+   "new_n": 2,
+   "pct": 12.8,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 491.02,
+   "old_n": 2,
+   "new": 340.31,
+   "new_n": 2,
+   "pct": -30.7,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 1.73,
+   "old_n": 2,
+   "new": 2.51,
+   "new_n": 2,
+   "pct": 45.1,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 4.05,
+   "old_n": 2,
+   "new": 5.12,
+   "new_n": 2,
+   "pct": 26.4,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "rss_after_cross_mib"
+   ],
+   "old": 375.4,
+   "old_n": 2,
+   "new": 394.95,
+   "new_n": 2,
+   "pct": 5.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "world_enter_ms",
+    "cross",
+    "",
+    "ms"
+   ],
+   "old": 856.5,
+   "old_n": 2,
+   "new": 828.3,
+   "new_n": 2,
+   "pct": -3.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "map_enter_ms",
+    "from_hub",
+    "",
+    "ms"
+   ],
+   "old": 598.0,
+   "old_n": 2,
+   "new": 595.6,
+   "new_n": 2,
+   "pct": -0.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_enter_ms",
+    "first",
+    "robo_factory.s10",
+    "ms"
+   ],
+   "old": 1048.25,
+   "old_n": 2,
+   "new": 1041.0,
+   "new_n": 2,
+   "pct": -0.7,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_enter_ms",
+    "hub",
+    "robo_factory.s09",
+    "ms"
+   ],
+   "old": 1044.7,
+   "old_n": 2,
+   "new": 1051.7,
+   "new_n": 2,
+   "pct": 0.7,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_exit_ms",
+    "return",
+    "robo_factory.s09",
+    "ms"
+   ],
+   "old": 1051.6,
+   "old_n": 2,
+   "new": 1026.4,
+   "new_n": 2,
+   "pct": -2.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_exit_ms",
+    "return",
+    "robo_factory.s10",
+    "ms"
+   ],
+   "old": 1066.05,
+   "old_n": 2,
+   "new": 1053.85,
+   "new_n": 2,
+   "pct": -1.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 926.1,
+   "old_n": 2,
+   "new": 931.5,
+   "new_n": 2,
+   "pct": 0.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 508.95,
+   "old_n": 2,
+   "new": 554.05,
+   "new_n": 2,
+   "pct": 8.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 86.0,
+   "old_n": 2,
+   "new": 97.0,
+   "new_n": 2,
+   "pct": 12.8,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 39.9,
+   "old_n": 2,
+   "new": 38.28,
+   "new_n": 2,
+   "pct": -4.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 25.05,
+   "old_n": 2,
+   "new": 25.4,
+   "new_n": 2,
+   "pct": 1.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 26.85,
+   "old_n": 2,
+   "new": 31.02,
+   "new_n": 2,
+   "pct": 15.5,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "rss_after_cross_mib"
+   ],
+   "old": 375.9,
+   "old_n": 2,
+   "new": 395.55,
+   "new_n": 2,
+   "pct": 5.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "mystery_forest",
+    "world_enter_ms",
+    "cross",
+    "",
+    "ms"
+   ],
+   "old": 898.4,
+   "old_n": 2,
+   "new": 881.35,
+   "new_n": 2,
+   "pct": -1.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "map_enter_ms",
+    "from_hub",
+    "",
+    "ms"
+   ],
+   "old": 649.65,
+   "old_n": 2,
+   "new": 640.05,
+   "new_n": 2,
+   "pct": -1.5,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_enter_ms",
+    "first",
+    "robo_factory.s10",
+    "ms"
+   ],
+   "old": 1031.4,
+   "old_n": 2,
+   "new": 1036.35,
+   "new_n": 2,
+   "pct": 0.5,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_enter_ms",
+    "hub",
+    "robo_factory.s09",
+    "ms"
+   ],
+   "old": 1083.85,
+   "old_n": 2,
+   "new": 1054.45,
+   "new_n": 2,
+   "pct": -2.7,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_exit_ms",
+    "return",
+    "robo_factory.s09",
+    "ms"
+   ],
+   "old": 1081.2,
+   "old_n": 2,
+   "new": 1083.55,
+   "new_n": 2,
+   "pct": 0.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "stage_exit_ms",
+    "return",
+    "robo_factory.s10",
+    "ms"
+   ],
+   "old": 1090.95,
+   "old_n": 2,
+   "new": 1074.15,
+   "new_n": 2,
+   "pct": -1.5,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:robo_factory>mystery_forest",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "robo_factory",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 894.5,
+   "old_n": 2,
+   "new": 895.85,
+   "new_n": 2,
+   "pct": 0.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "rss_after_cross_mib"
+   ],
+   "old": 375.5,
+   "old_n": 2,
+   "new": 395.35,
+   "new_n": 2,
+   "pct": 5.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "adventure_island",
+    "world_enter_ms",
+    "cross",
+    "",
+    "ms"
+   ],
+   "old": 869.85,
+   "old_n": 2,
+   "new": 880.15,
+   "new_n": 2,
+   "pct": 1.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "boot_ms"
+   ],
+   "old": 518.6,
+   "old_n": 2,
+   "new": 563.25,
+   "new_n": 2,
+   "pct": 8.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 69.0,
+   "old_n": 2,
+   "new": 81.0,
+   "new_n": 2,
+   "pct": 17.4,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 38.49,
+   "old_n": 2,
+   "new": 39.6,
+   "new_n": 2,
+   "pct": 2.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 25.13,
+   "old_n": 2,
+   "new": 25.12,
+   "new_n": 2,
+   "pct": -0.0,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 30.26,
+   "old_n": 2,
+   "new": 28.65,
+   "new_n": 2,
+   "pct": -5.3,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "map_enter_ms",
+    "from_hub",
+    "",
+    "ms"
+   ],
+   "old": 632.05,
+   "old_n": 2,
+   "new": 639.8,
+   "new_n": 2,
+   "pct": 1.2,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "stage_enter_ms",
+    "first",
+    "space_adventure.s05",
+    "ms"
+   ],
+   "old": 957.45,
+   "old_n": 2,
+   "new": 953.2,
+   "new_n": 2,
+   "pct": -0.4,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "stage_enter_ms",
+    "hub",
+    "space_adventure.s01",
+    "ms"
+   ],
+   "old": 1019.55,
+   "old_n": 2,
+   "new": 1021.0,
+   "new_n": 2,
+   "pct": 0.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "stage_enter_ms",
+    "next",
+    "space_adventure.s02",
+    "ms"
+   ],
+   "old": 973.9,
+   "old_n": 2,
+   "new": 994.25,
+   "new_n": 2,
+   "pct": 2.1,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "stage_exit_ms",
+    "return",
+    "space_adventure.s02",
+    "ms"
+   ],
+   "old": 1063.8,
+   "old_n": 2,
+   "new": 1073.6,
+   "new_n": 2,
+   "pct": 0.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "stage_exit_ms",
+    "return",
+    "space_adventure.s05",
+    "ms"
+   ],
+   "old": 1017.0,
+   "old_n": 2,
+   "new": 1025.2,
+   "new_n": 2,
+   "pct": 0.8,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-05",
+    "bench_worlds:space_adventure>adventure_island",
+    "real_use",
+    "1280x720",
+    "low",
+    "0.75",
+    "space_adventure",
+    "world_enter_ms",
+    "first",
+    "",
+    "ms"
+   ],
+   "old": 894.7,
+   "old_n": 2,
+   "new": 902.75,
+   "new_n": 2,
+   "pct": 0.9,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:edit",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 477.0,
+   "old_n": 3,
+   "new": 269.0,
+   "new_n": 3,
+   "pct": -43.6,
+   "worse": false
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:edit",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 436.52,
+   "old_n": 3,
+   "new": 205.28,
+   "new_n": 3,
+   "pct": -53.0,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:edit",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 1.98,
+   "old_n": 3,
+   "new": 4.51,
+   "new_n": 3,
+   "pct": 127.8,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:edit",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 4.52,
+   "old_n": 3,
+   "new": 7.12,
+   "new_n": 3,
+   "pct": 57.5,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:run",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "draw_calls_med"
+   ],
+   "old": 501.0,
+   "old_n": 3,
+   "new": 558.0,
+   "new_n": 3,
+   "pct": 11.4,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:run",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "fps_avg"
+   ],
+   "old": 351.66,
+   "old_n": 3,
+   "new": 171.83,
+   "new_n": 3,
+   "pct": -51.1,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:run",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p50"
+   ],
+   "old": 2.44,
+   "old_n": 3,
+   "new": 5.3,
+   "new_n": 3,
+   "pct": 117.2,
+   "worse": true
+  },
+  {
+   "key": [
+    "BENCH-09",
+    "bench_puzzle:A:run",
+    "headroom",
+    "1280x720",
+    "low",
+    "0.75",
+    "frame_ms_p95"
+   ],
+   "old": 4.96,
+   "old_n": 3,
+   "new": 8.72,
+   "new_n": 3,
+   "pct": 75.8,
+   "worse": true
+  }
+ ]
+}

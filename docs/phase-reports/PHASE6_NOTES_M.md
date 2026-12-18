@@ -16,7 +16,7 @@
 | 1 | UI-016 끊김 기록(창 Compact · Regular × 5) | **끝** — `--plan p6` ui 10/10 COMPLETED, MC-1 10/10 · MC-2 10/10, 빌드 `15fa4a3` dirty=false · 덮개 밖 > 50 ms = 한 번씩 생기는 틀 다섯 곳(설정 열기 ~110 ms > 100 — §5.8 넘음) · 보코 동작 · 알림 0 | 측정 기록 1절 |
 | 2 | E-14 보코 상태 미리보기(10번 × 월드맵 · 허브) | **끝** — status 9/10 표에(Regular r5 = 화면 바뀜으로 뺌), MC-1 · MC-2 맞음 · 닫으면 해제 90/90 · resource · node 처음 값 · RSS만 +3 ~ 5 MiB(판정 불가) · 월드맵 위 열기 틀 최대 196 ~ 206 ms | 측정 기록 2절 |
 | 3 | 음악 메모리(OD-10) | **끝** — music 4/5 표에(r5 = 화면 바뀜으로 뺌) · 압축 패킷을 통째로 들고 재생하며 풂(스트리밍 아님) · 곡은 Core 범위 캐시(세션 내내) · 바퀴마다 RSS +13 MiB · resource 342 그대로 | 측정 기록 3절 |
-| 4 | BENCH 회귀(P2 · P3 · P4 · P5 대비 10 %) | (작성 중) | 측정 기록 4절 |
+| 4 | BENCH 회귀(P2 · P3 · P4 · P5 대비 10 %) | **끝** — headless VM(4.1) · P5 headless 35번(4.2 — 전환 −0.3 ~ 0 %) · 창은 화면이 바뀌어 **같은 시각 A/B**(옛 P5 빌드 `9b62ee1` ↔ 지금, 72번 — 4.3) · 넘은 셋 원인 좁힘(4.4): **퍼즐 화면 여유 틀 ×2.2 = `da44ea1`(P6-ED 1b)** · **월드 허브 여유 틀 ×1.5 ~ 1.9 = 바람방울 반짝 입자(공장 `9d2c0f9`)** · discover +10 ~ 12 %(BUG-0083 글 검사 +2.65 ms 포함). 모두 MC-1 · MC-2 235/235 | 측정 기록 4절 · §9 Q-6M-5 ~ 7 |
 | 5 | Windows 벤치 zip(MC-6) | **끝** — `BoKo_bench_windows_4f19a24.zip` 53,951,473 B · SHA-256 `f85cc64b…2a7705` · PCK = 잰 빌드와 같은 해시 · HOWTO P6 줄 | 측정 기록 5절 · HOWTO |
 | 6 | BUG-0064 다시 재기(ΔE00 · INVALID · 카메라) | **끝** — 자가 시험 24/24 · 창 Compact · Regular 80행 INVALID 0 · 규칙 ② 후보 E1 80 · E2 75 · R1 76(옛 27) | 측정 기록 6절 · §9 Q-6M-1 |
 | 7 | CI 시간 3표본 → 한도 | (작성 중) | §7 |
@@ -40,8 +40,8 @@
   music × 마지막 창 1 = 5번, × 5 = **25번**(워밍업 1 s · 측정 창 5 s · 품질 low · 실행 상한 600 s). 다른 계획 건수 그대로(dry-run p2 146 · p3 192 · p4 5 · p5 66).
 - 표: `tools/performance/p6_tables.py <세션> --out <폴더>` → `p6_tables.md`(④ 조건 · ① UI-016 창 × 구간 · ② 보코 상태 · ③ 음악) · `p6_tables.json` · `p6_reduced.json`
   (실행마다 조건 · 빌드 · 설정 · 구간 요약 · 검사점, 틀 배열 없음).
-- 회귀 비교: `tools/performance/p6_regression.py p5|summarize|pt01 <전> <후> --out <폴더> [--tag]` → `regression_<tag>.md/json`(열쇠마다 전후 중앙값 · 차 % · 나빠짐 > 10 % 표시 —
-  ms · draw call · MiB는 클수록, fps는 작을수록 나쁨).
+- 회귀 비교: `tools/performance/p6_regression.py p5|summarize|pt01|runs <전> <후> --out <폴더> [--tag]` → `regression_<tag>.md/json`(열쇠마다 전후 중앙값 · 차 % · 나빠짐 > 10 % 표시 —
+  ms · draw call · MiB는 클수록, fps는 작을수록 나쁨). `runs` = 같은 시각 A/B의 두 세션 폴더(설정 · 퍼즐 방식/구간 · 월드 → 측정 창 월드마다 측정 창 요약 · 전환 · 건너 들어간 뒤 RSS · boot_ms).
 - **BUG-0064 도구**(할 일 6 — `boko_sep.gd` · `boko_sep_check.gd` · `p6_plans.gd` p6_boko 대본의 `timeout_s` 120 → 240만):
   - ① 카메라: 색마다 `_settle_camera`(퍼즐 카메라 소개가 끝나고 카메라 변환이 10틀 멈출 때까지, 상한 8 s) → 세 장(full · no_shadow · none) 앞마다 4틀 기다림 ·
     장마다 카메라 변환 기록 → `cam_same`. 보드(SubViewport) 안 보코는 **보드 카메라로 투영 → BoardTexture 캔버스 변환 · 텍스처/뷰포트 배율 → 창 화소**(`box=board`),
@@ -74,6 +74,11 @@
   창이 1920x940으로 줄어 표에서 뺐다(`build/perf/p6_m4_excluded/`). 막 시작한 P5 회귀 행렬(1/66)은 멈추고 버렸다(`build/perf/p5_m4_aborted_display`). 그 뒤 화면 기록 = `build/perf/display.log`(60 s마다).
 - **N-6M-09 VM 회귀는 같은 시각 A/B로 판단** — P3 기록과 같은 명령의 첫 값이 10 % 넘게 나빴으나(maze L2 +16 %) P3 코드(`9459ef8`)를 임시 작업 트리로 꺼내 번갈아 돌리니 차 −1.6 ~ +2.4 %(같은 코드끼리도 8분 사이 12 % 흔들림).
   임시 작업 트리는 지웠다(`git worktree remove`).
+- **N-6M-10 창 회귀 = 같은 시각 A/B(1280 창)** — 화면이 1920x1080@60이라 기록(2560x1440@144 · 1920 창) 조건을 다시 만들 수 없어 P5 기록 커밋 `9b62ee1`을 임시 작업 트리로 꺼내
+  같은 도구로 벤치 빌드(dirty false)를 만들고 옛 → 지금 번갈아 쟀다(측정 기록 4.3). 원인 좁히기도 같은 방법(커밋마다 임시 작업 트리 빌드 — `git worktree remove`로 지움).
+  빠진 것: P2 대리 장면 · BENCH-04(런처에 없음) · 1920/2560 창 · medium.
+- **N-6M-11 진단 빌드(커밋 안 함)** — 원인 가르기에만 지금 커밋에 한 줄을 끈 임시 빌드 넷(무늬 띠 · 색 묶음 찾기 · 바람방울 반짝 · 블록 다시 그리기 횟수 찍기)과 macOS `sample` 5 s를 썼다.
+  값은 원인 가르기 근거로만 적고(측정 기록 4.4 · `bisect.json` — build_info dirty true) 측정값 표에 넣지 않았다. presentation 파일은 이 가지에서 고치지 않았다.
 
 ## 4. 돌린 명령과 결과
 
@@ -89,6 +94,12 @@
 | `run_matrix.sh --plan p6 …`(25번) → `p6_tables.py` | 25/25 COMPLETED · MC-1 · MC-2 25/25 맞음 · 표에 23(N-6M-08) |
 | headless VM(BENCH-07 · vm_profile · BENCH-01 busy/worst × 3) · A/B(옛 `9459ef8` ↔ 지금) | 측정 기록 4.1 — 회귀 없음 |
 | `python3 -I tools/performance/boko_sep_table.py …` | `BOKO_SEP_TABLE rows=80 invalid=0 old=27/80 E1=80/80 E2=75/80 R1=76/80 R2=78/80` |
+| `run_matrix.sh --plan p5 --p5-windows headless --reps-map 0 … --out build/perf/p5h_m4`(35번 — 부하 통제 실패 1번은 빼고 `--resume`으로 다시) → `p5_tables.py` → `p6_regression.py p5` | 35/35 COMPLETED · MC-1 · MC-2 35/35 · `P6_REGRESSION[p5_headless] compared=45 worse_over_10pct=0` |
+| 옛 빌드: `git worktree add --detach <임시> 9b62ee1` → 그 트리에서 `--import` · `build_windows_bench.sh --step macos-local` | PASS — build_info `9b62ee1` dirty false |
+| 같은 시각 A/B: 각 빌드의 `run_bench.sh --exe <빌드>/BoKo_bench --bench <B> … --window-args "--windowed --resolution 1280x720"`를 옛 → 지금 번갈아(스크래치 `build/scratch/m/ab_win.sh` · `ab_win2.sh`) → `p6_regression.py runs build/perf/abw_old build/perf/abw_now` | 72/72 COMPLETED · MC-1 · MC-2 72/72 · `P6_REGRESSION[ab_window] compared=118 worse_over_10pct=24` |
+| BENCH-08 A/B(headless 5회 번갈아) · 원인 좁히기(커밋 7 · 3회씩) | 20/20 · 42/42 COMPLETED · MC-1 · MC-2 모두 맞음 — 측정 기록 4.4 ③ |
+| BENCH-09 퍼즐 · 월드 허브 원인 좁히기(커밋 5 · 4 — 3회 · 2회씩) + 진단 빌드 4 + `sample` | 모두 COMPLETED · MC-1 · MC-2 맞음(세션 합 235/235 — `regression/ab_conditions.json`) — 측정 기록 4.4 ① ② |
+| `tools/ci/g --headless --path . --script <스크래치 locscan.gd>`(네 월드 번역 글에 BUG-0083 검사) | `LOCSCAN strings=1100 chars=29291 has_control_char_ms=2.65 has_markup_ms=0.14` |
 
 ## 5. 측정 결과 (숫자는 측정 기록이 정본)
 
@@ -99,6 +110,10 @@
 - **음악**: OggVorbis 압축 패킷(합 7.5 MB)을 통째로 메모리에 — 디스크 스트리밍 아님. 곡은 처음 틀 때 읽혀 Core 범위 캐시에 세션 내내. 곡만 바꿀 때 틀 최대 32 ~ 41 ms(50 넘음 0).
   두 바퀴: resource_count 342 그대로 · RSS 바퀴마다 +13 MiB(장면 쪽 — 판정 불가). RSS 최대 413.6 MiB(예산 600 안).
 - **BUG-0064**: 80행 모두 유효(INVALID 0) · 카메라 고정 확인 · 규칙 ② 후보 통과 수 = §9 Q-6M-1.
+- **회귀**(측정 기록 4절): VM · P5 headless 전환 · BENCH-00 · BENCH-02 허브 실제 · BENCH-03 월드맵 · W1 한 바퀴 전환 = 10 % 안. **넘음**: ① 퍼즐 화면(BENCH-09 A 편집만 · 실행 중) 여유 틀
+  1.98 → 4.51 · 2.44 → 5.30 ms(+117 ~ +128 %) — `da44ea1`(P6-ED 1b)부터, 무늬 띠 · 색 묶음 찾기 · 블록 다시 그리기는 원인 아님, `sample`에 틀마다 GL 버퍼 만들기 · 지우기
+  ② 월드 허브 여유 틀 +45 ~ +94 % · draw call +13 ~ 21 % — 공장 허브는 `9d2c0f9`(G-1′ W2 바람방울 8)부터, **반짝 입자(GPUParticles3D)를 끄면 1.80 ms로 돌아옴**
+  ③ discover +10 ~ 12 %(66 ms — 예산 300의 22 %) — 두 계단, 뒤 계단 = BUG-0083 글 검사(직접 잰 2.65 ms).
 
 ## 6. 측정 조건 사건 (숨기지 않는다)
 
@@ -106,6 +121,8 @@
   바로 아래 — 런처가 실행마다 기다렸다 시작했다(중앙값 20 s · 최대 301 s, 부하 통제 실패 0).
 - **화면 바뀜(14:18Z쯤)**: 주 모니터 2560x1440@144 → 1920x1080@60(N-6M-08). 창 측정 · 창 게이트(주 모니터 ≥ 2560x1440 필요 — `run_windowed_gate.sh` 1b)가 막혔다.
 - **다른 작업 부하(14:36Z쯤부터)**: 브라우저 시험 · 빌드 프로세스가 들어와 1분 load 8 ~ 14 — 그 동안 잰 A/B 둘째 쌍은 쓰지 않았다(측정 기록 4.1).
+- **P5 headless 한 번 부하 통제 실패**(15:05Z `robo_factory` r2 — CPU 77 % · 303 s 기다림): 빼고(`build/perf/p5h_m4_excluded/`) `--resume`으로 그 한 번만 다시 쟀다.
+- **화면은 18:05Z까지 1920x1080@60 그대로**(`build/perf/display.log` — 14:50Z 뒤 60 s마다 기록이 모두 같음). 창 A/B는 이 화면에서 1280 창으로(N-6M-10).
 - 화면 잠김: 30 s마다 기록(`build/perf/screen_lock.log`) — 측정 동안 0번.
 
 ## 7. CI 시간 3표본 → 한도 (할 일 7)
@@ -122,6 +139,9 @@
 4. **PERFORMANCE_PLAN §10.1 P6 행 기록 값**: 측정 기록 1 · 2 · 3 · 4절(M4 참고 — 판정 불가).
 5. **REQ-UI-016 증거 줄**: "성능 측정 기록" = 이 측정 기록 1절(M4) — 기준 기기 측정은 아직 없음(Windows P6 런처 없음 — N-6M-03).
 6. (CI 한도 — §7에 따라 채움)
+7. **PERFORMANCE_PLAN §7 BENCH-05 · P5 기록 읽는 법**: `bench_worlds` 런의 측정 창(허브 체류)은 **마지막에 건너 들어간 다음 월드의 허브**다(결과 `content_stats.window_world` — 런 모험 섬 → 공장 허브).
+   P5 기록 표의 "허브 draw call" 줄을 읽을 때 월드 이름을 측정 창 월드로 적어 달라(이번 회귀 표는 `런>측정 창` 꼴로 적음).
+8. **PERFORMANCE_PLAN §3.2 실측 주의**: M4 실사용(vsync 켬 + max_fps 60) 틀 시간은 화면 주사율에 매인다(144 Hz ~28 ms · 60 Hz ~25 ms, 16.7/33.3 섞임) — 회귀 비교의 틀 비용은 여유 측정으로 본다고 적어 달라.
 
 ## 9. Queen 결정 요청 · 확인 요청
 
@@ -133,4 +153,11 @@
 - **Q-6M-2 설정 열기 ~110 ms**(측정 기록 1절 — §5.8 "덮개 밖 > 100 ms 0회" 넘음, M4 참고 · 5/5회 두 창): 원인 추정 = 탭 7개를 한 틀에 다 만듦(코드 읽기 — 확인 안 함). Core 동결이라 고치지 않았다 — 고칠지(보이는 탭만 먼저 · 나머지는 다음 틀) · 예산 대상인지(정본 요청 2) 결정.
 - **Q-6M-3 보코 상태 월드맵 위 열기 196 ~ 206 ms**(측정 기록 2절 — 열 때마다 > 50 ms 틀 1개, 허브 위보다 잦음): 3D 미리보기 뷰포트 · 리그를 열 때마다 새로 만드는 값(ADR-0024 "닫으면 해제"의 대가) — 그대로 둘지(해제 우선) 결정.
 - **Q-6M-4 RSS가 처음 값으로 돌아오지 않음**(보코 상태 10번 +3 ~ 5 MiB · 음악 흐름 바퀴마다 +13 MiB — 자원 · 노드 수는 그대로): 누수 판정 불가(macOS RSS). P7 기준 기기에서 긴 놀이 RSS 추이를 재는 항목으로 둘지.
-- (창 회귀 · CI — 채움)
+- **Q-6M-5 퍼즐 화면 여유 틀 ×2.2**(측정 기록 4.3 · 4.4 ① — 편집만 1.98 → 4.51 ms · 실행 중 2.44 → 5.30 ms, M4 1280 창 low; 실사용 p95 +13.8 % · fps_avg −22 %): `da44ea1`(P6-ED 1b — 코드 `e3a61dc`)에서 들어옴.
+  무늬 띠 · 색 묶음 찾기 · 블록 다시 그리기는 원인 아님(진단 빌드), `sample`에 틀마다 GL 버퍼 만들기 · 지우기 · 가상 메모리 할당 — 어떤 2D 노드가 틀마다 그리기 명령을 새로 만드는 것으로 추정.
+  RD-LOW에서 퍼즐 화면 예산(§5)을 위협할 수 있다 — **P6-ED(또는 다음 Phase 편집기 몫)에게 기호 있는 빌드로 원인 노드 찾기 · 고치기를 맡길지**, P7 기준 기기 측정까지 둘지 결정.
+- **Q-6M-6 바람방울 반짝 입자 비용**(4.4 ② — 공장 허브 여유 틀 1.78 → 3.45 ms, 반짝을 끄면 1.80): 방울마다 GPUParticles3D 둘이 늘 돈다(허브당 방울 8 → 입자 이미터 16, Compatibility 렌더러).
+  설계대로 더한 콘텐츠의 새 비용이다(D-110 OD-28) — 그대로 둘지, 반짝을 가까울 때만 · 화면에 보일 때만 켜거나 CPUParticles · 한 이미터로 묶는 고치기를 P6-AR 몫으로 줄지 결정(P7 RD-LOW 측정으로 판단해도 됨).
+- **Q-6M-7 discover +10 ~ 12 %**(4.4 ③ — 66 ms, 예산 300 ms의 22 %): 뒤 계단은 BUG-0083 글 검사(GDScript 글자마다 — 네 월드 2.65 ms 직접 잼). 예산 안이라 그대로 둬도 된다고 본다 —
+  줄이려면 Core(LocKey의 has_control_char — 정규식 한 번 또는 PackedByteArray 검사)라 Core 동결 뒤 다음 Core 판에서. 첫 계단(`d0596e4..794107d` ~+3 ms)은 원인 못 찾음.
+- (CI — 채움)
