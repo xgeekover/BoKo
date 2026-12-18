@@ -1,6 +1,8 @@
 extends GdUnitTestSuite
 ## Core 효과음 키(core.sfx.*, DATA_MODEL §1.6 · GAME_DESIGN §10.2 · D-050 CC0 팩): 키마다 res:// 파일이 있고 AudioStream으로 열리며
 ## 짧고(≤ 3 s, 효과음) 반복 재생이 꺼져 있다. 서드파티 파일은 대장(assets/THIRD_PARTY.md)에 파일 이름이 있다. 실물 파일 — 대역 없음.
+## 길이 · 반복 검사는 OGG(Kenney 팩)와 그 묶음(AudioStreamRandomizer)만 본다 — 합성 WAV 31(`assets/audio/sfx/boko_synth/`)의 길이 · 반복 꺼짐 ·
+##   꼴은 `tests/unit/presentation/audio/test_audio_p6.gd`의 `test_synth_sfx_files_match_the_name_contract`가 본다(P6-I1 — RA-09 셋째 점, 요청 R-F3-5).
 
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const LEDGER: String = "res://assets/THIRD_PARTY.md"

@@ -5,15 +5,18 @@ extends GdUnitTestSuite
 ## (P5-I0 — Queen D-094 · PHASE5_PLAN 단계 1.5) Core 0.2.0 = Phase 5 동결 판(W2~W4 minimum_core_version). 판을 올리면 이 값·project.godot·CHANGELOG를 함께.
 ## (P5-F1 — Queen D-101) Core PATCH 0.2.1 · (P5-F2 — Queen D-103) Core PATCH 0.2.2.
 ## (P6-I0 — Queen D-115 · PHASE6_STEP15_BRIEF §3-21) Core MINOR 0.3.0(P6 — 꾸미기·상점·업적·바람방울·소리·읽어 주기·고대비·새 화면 넷): 0.x에서 MINOR가
-## 오르면 SemVer 호환 규칙(MODULE_SYSTEM — 같은 MAJOR · 같거나 더 새)상 0.2.x를 요구하던 모듈도 0.3.0에서 읽힌다(같은 MAJOR 0). 0.3.1은 아직 없음
-func test_core_version_is_semver_0_3_0() -> void:
-	assert_str(CoreInfo.CORE_VERSION).is_equal("0.3.0")
-	assert_str(str(CoreInfo.core_version())).is_equal("0.3.0")
+## 오르면 SemVer 호환 규칙(MODULE_SYSTEM — 같은 MAJOR · 같거나 더 새)상 0.2.x를 요구하던 모듈도 0.3.0에서 읽힌다(같은 MAJOR 0).
+## (P6-I1 — Queen D-120 · PHASE6_STEP6_BRIEF 8절 7) Core PATCH 0.3.1(단계 6 고침 BUG-0070~0087 — 0064 제외): 네 모듈 minimum_core_version 0.3.0은
+## 그대로 읽힌다(고침뿐 — 새 요구 없음). 0.3.2 · 0.4.0은 아직 없음
+func test_core_version_is_semver_0_3_1() -> void:
+	assert_str(CoreInfo.CORE_VERSION).is_equal("0.3.1")
+	assert_str(str(CoreInfo.core_version())).is_equal("0.3.1")
 	assert_str(str(ProjectSettings.get_setting("application/config/version", ""))).is_equal(CoreInfo.CORE_VERSION)
-	for v: String in ["0.2.0", "0.2.1", "0.2.2", "0.3.0"]:
+	for v: String in ["0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1"]:
 		var need: SemVer = SemVer.parse(v)
 		assert_bool(CoreInfo.core_version().compare(need) >= 0 and CoreInfo.core_version().major == need.major).override_failure_message(v).is_true()
-	assert_bool(CoreInfo.core_version().compare(SemVer.parse("0.3.1")) < 0).is_true()
+	for later: String in ["0.3.2", "0.4.0"]:
+		assert_bool(CoreInfo.core_version().compare(SemVer.parse(later)) < 0).override_failure_message(later).is_true()
 
 
 func test_supported_schemas_cover_all_formats() -> void:

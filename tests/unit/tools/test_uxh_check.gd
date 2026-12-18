@@ -214,6 +214,39 @@ func test_h10_catches_links_payment_ads_accounts_and_pressure() -> void:
 	assert_bool(Array(np).any(func(l: String) -> bool: return l.contains("Shop(tooltip): payment"))).is_true()
 
 
+## (P6-I1 · Queen D-120 Q-F3-2) 라이선스 원문 Label(표지 메타)의 웹 주소는 예외 — 그 Label의 다른 범주 · 표지 없는 Label의 주소 · LinkButton은 그대로 잡힘.
+## 변이: 예외를 모든 범주로 넓힘 → 원문 Label의 "Buy" 못 잡음 / 메타를 안 봄 → 원문 주소가 잡힘
+func test_h10_licence_original_urls_are_exempt_only_from_the_url_rule() -> void:
+	var orig := Label.new()
+	orig.name = "LicenseText_x"
+	orig.text = "This license is available at https://openfontlicense.org (scripts.sil.org/OFL)."
+	orig.set_meta(Uxh.LICENSE_ORIGINAL_META, true)
+	_root.add_child(orig)
+	var orig_pay := Label.new()
+	orig_pay.name = "LicenseText_pay"
+	orig_pay.text = "Buy the full font at https://example.com"
+	orig_pay.set_meta(Uxh.LICENSE_ORIGINAL_META, true)
+	_root.add_child(orig_pay)
+	var plain := Label.new()
+	plain.name = "Plain"
+	plain.text = "See https://example.com"
+	_root.add_child(plain)
+	var link := LinkButton.new()
+	link.name = "LicenceLink"
+	link.text = "OFL"
+	link.set_meta(Uxh.LICENSE_ORIGINAL_META, true)
+	_root.add_child(link)
+	await get_tree().process_frame
+	var np: Array = Array(Uxh.node_problems(_root, "w"))
+	var has := func(part: String) -> bool: return np.any(func(l: String) -> bool: return l.contains(part))
+	assert_bool(has.call("LicenseText_x: url")).override_failure_message(str(np)).is_false()
+	assert_bool(has.call("LicenseText_x:")).override_failure_message(str(np)).is_false()
+	assert_bool(has.call("LicenseText_pay: payment")).override_failure_message(str(np)).is_true()
+	assert_bool(has.call("LicenseText_pay: url")).override_failure_message(str(np)).is_false()
+	assert_bool(has.call("Plain: url")).override_failure_message(str(np)).is_true()
+	assert_bool(has.call("LicenceLink: LinkButton")).override_failure_message(str(np)).is_true()
+
+
 ## 실제 글: Core 카탈로그 전체(모든 로케일 + 의사 로케일 xx — ui_check와 같은 목록)에 금지 표지 0
 func test_h10_real_core_catalog_has_no_forbidden_text() -> void:
 	var texts: Dictionary = UiCheck.core_catalog_texts(false)

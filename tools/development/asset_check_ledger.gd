@@ -16,8 +16,15 @@ extends RefCounted
 ##   LICENSE_NOT_EXPORTED 대장 서드파티 표의 라이선스 글 행(`.txt`)이 어떤 내보내기 프리셋(벤치 포함 — 만든 빌드는 모두)의 `include_filter`에 걸리지 않거나 `exclude_filter`에
 ##                        걸림 — `.txt`는 엔진 자원이 아니라 포함 목록에 있어야만 PCK에 들어간다(TECH_SPIKE_REPORT · OFL 제2조).
 ## 필터 맞춤 = 엔진 내보내기와 같게: 쉼표로 나눈 꼴마다 `String.matchn`(대소문자 무시, `*`는 `/`도 넘음)을 `res://` 뺀 경로·붙인 경로 둘에.
+## **모듈 대장(P6-I1 — Queen D-120 Q-F3-1, 선택 파일)**: `modules/<id>/third_party.md` — Core 대장과 같은 표 꼴(서드파티 표 · "## 자체 제작" 절),
+##   첫 칸 경로는 **그 모듈 폴더 기준**(예: `assets/ui/thumbnail.png`). 그 모듈 폴더 안 자산은 Core 대장 **또는** 자기 모듈 대장에 있으면 통과 —
+##   월드를 더할 때 Core 파일(`assets/THIRD_PARTY.md`)을 고치지 않게(G-1). 모듈 대장은 자기 폴더 밖을 덮지 못한다(`..` · `/` · `res://`로
+##   시작하는 행 = LEDGER_ROW_DANGLING). 모듈 대장 행도 낡은 줄(LEDGER_ROW_DANGLING) · 라이선스 글 내보내기(LICENSE_NOT_EXPORTED)를 똑같이 본다.
 
 const LEDGER: String = "assets/THIRD_PARTY.md"
+const MODULES_DIR: String = "modules/"
+## 모듈 대장 파일 이름(모듈 폴더 맨 위 — MODULE_SYSTEM §2.1 최상위 허용 항목)
+const MODULE_LEDGER: String = "third_party.md"
 const PRESETS: String = "export_presets.cfg"
 ## 우리가 짠 코드·데이터·설정(대장 대상 아님). 나머지 확장자는 모두 자산.
 const DATA_EXTS: Array[String] = ["gd", "tscn", "tres", "json", "gdshader", "gdshaderinc", "cfg", "godot", "md", "import", "uid", "remap"]
@@ -29,8 +36,10 @@ const BENCH_FEATURE: String = "bench"
 ## 검사 본체. base = 뿌리(끝 `/`). → {"violations": Array[Dictionary{file, line, code, detail}], "assets": 본 자산 수,
 ##   "licenses": 본 라이선스 글 수, "asset_files": 본 자산 경로들(PackedStringArray)}
 static func check(base: String) -> Dictionary:
-	var out: Dictionary = {"violations": [] as Array[Dictionary], "assets": 0, "licenses": 0, "asset_files": PackedStringArray()}
+	var out: Dictionary = {"violations": [] as Array[Dictionary], "assets": 0, "licenses": 0, "asset_files": PackedStringArray(), "module_ledgers": 0}
 	var ledger: Dictionary = parse_ledger(FileAccess.get_file_as_string(base + LEDGER))
+	var mods: Dictionary = module_ledgers(base)
+	out["module_ledgers"] = mods.size()
 	var presets: Array[Dictionary] = []
 	if FileAccess.file_exists(base + PRESETS):
 		presets = parse_presets(FileAccess.get_file_as_string(base + PRESETS))
@@ -42,20 +51,73 @@ static func check(base: String) -> Dictionary:
 	out["asset_files"] = files
 	out["assets"] = files.size()
 	for f: String in files:
-		if not covers(f, third, own):
-			_add(out, f, "ASSET_NOT_IN_LEDGER", "shipped asset is not in %s (third-party row or self-made prefix)" % LEDGER)
+		if covers(f, third, own):
+			continue
+		var m: Dictionary = mods.get(module_root_of(f), {}) as Dictionary
+		if not m.is_empty() and covers(f, m["third_party"] as PackedStringArray, m["self_made"] as PackedStringArray):
+			continue
+		_add(out, f, "ASSET_NOT_IN_LEDGER", "shipped asset is not in %s or its module ledger (third-party row or self-made prefix)" % LEDGER)
+	_row_checks(out, base, LEDGER, third, own, presets)
+	var roots: Array = mods.keys()
+	roots.sort()
+	for root: Variant in roots:
+		var m2: Dictionary = mods[root]
+		for bad: String in (m2["outside"] as PackedStringArray):
+			_add(out, String(m2["file"]), "LEDGER_ROW_DANGLING", "module ledger row must be a path inside its module folder: " + bad)
+		_row_checks(out, base, String(m2["file"]), m2["third_party"] as PackedStringArray, m2["self_made"] as PackedStringArray, presets)
+	return out
+
+
+## 대장 하나의 행 검사: 낡은 줄(서드파티 행 = 없음 · 자체 제작 접두어 = 파일 0) · 라이선스 글 행의 내보내기 포함
+static func _row_checks(out: Dictionary, base: String, ledger_file: String, third: PackedStringArray, own: PackedStringArray,
+		presets: Array[Dictionary]) -> void:
 	for p: String in third:
 		var exists: bool = DirAccess.dir_exists_absolute(base + p) if p.ends_with("/") else FileAccess.file_exists(base + p)
 		if not exists:
-			_add(out, LEDGER, "LEDGER_ROW_DANGLING", "third-party row points at nothing: " + p)
+			_add(out, ledger_file, "LEDGER_ROW_DANGLING", "third-party row points at nothing: " + p)
 	for p: String in own:
 		if not _prefix_has_files(base, p):
-			_add(out, LEDGER, "LEDGER_ROW_DANGLING", "self-made prefix matches no file: " + p)
+			_add(out, ledger_file, "LEDGER_ROW_DANGLING", "self-made prefix matches no file: " + p)
 	for p: String in license_rows(third):
 		out["licenses"] = int(out["licenses"]) + 1
 		for problem: String in license_export_problems(p, presets):
 			_add(out, p, "LICENSE_NOT_EXPORTED", problem)
+
+
+## (Queen D-120 Q-F3-1) 모듈 대장들: 모듈 폴더 "modules/<id>/" → {"file": 대장 경로, "third_party" · "self_made": 뿌리 기준 경로(모듈 폴더를 붙임),
+##   "outside": 모듈 폴더 밖을 가리키는 행(그대로 — 덮지 않음)}. 대장이 없는 모듈은 없음.
+static func module_ledgers(base: String) -> Dictionary:
+	var out: Dictionary = {}
+	if not DirAccess.dir_exists_absolute(base + MODULES_DIR):
+		return out
+	for d: String in DirAccess.get_directories_at(base + MODULES_DIR):
+		if d.begins_with("."):
+			continue
+		var root: String = MODULES_DIR + d + "/"
+		if not FileAccess.file_exists(base + root + MODULE_LEDGER):
+			continue
+		var l: Dictionary = parse_ledger(FileAccess.get_file_as_string(base + root + MODULE_LEDGER))
+		var inside: Dictionary = {"third_party": PackedStringArray(), "self_made": PackedStringArray()}
+		var outside := PackedStringArray()
+		for kind: String in ["third_party", "self_made"]:
+			var rows := PackedStringArray()                     # PackedStringArray는 값 — 모아서 한 번에 넣는다
+			for cell: String in (l[kind] as PackedStringArray):
+				if cell.begins_with("/") or cell.begins_with("res://") or cell.split("/").has(".."):
+					outside.append(cell)
+				else:
+					rows.append(root + cell)
+			inside[kind] = rows
+		out[root] = {"file": root + MODULE_LEDGER, "third_party": inside["third_party"], "self_made": inside["self_made"], "outside": outside}
 	return out
+
+
+## 파일이 든 모듈 폴더("modules/<id>/") — 모듈 밖이면 ""
+static func module_root_of(rel: String) -> String:
+	if not rel.begins_with(MODULES_DIR):
+		return ""
+	var rest: String = rel.substr(MODULES_DIR.length())
+	var cut: int = rest.find("/")
+	return "" if cut <= 0 else MODULES_DIR + rest.substr(0, cut + 1)
 
 
 ## 대장 글 → {"third_party": 첫 칸 경로들, "self_made": 첫 칸 접두어들}. 표 줄 = "| `경로` | …". "## 자체 제작" 앞 = 서드파티,
