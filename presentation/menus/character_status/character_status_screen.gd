@@ -277,6 +277,11 @@ func is_confirm_open() -> bool:
 	return _confirm != null and is_instance_valid(_confirm)
 
 
+## (P6-F1 BUG-0076) 화면 계약 선택 메서드 — 화면 안 사기 확인 상자가 떠 있나(UIManager.is_overlay_open — 쉬어 가기 카드 미룸)
+func has_blocking_overlay() -> bool:
+	return is_confirm_open()
+
+
 func get_confirm_buy_button() -> Button:
 	return _confirm_buy if is_confirm_open() else null
 
@@ -532,6 +537,7 @@ func _clear_content() -> void:
 func _rebuild_content() -> void:
 	if _content == null:
 		return
+	var keep: NodePath = _content_focus_path()
 	_clear_content()
 	match _tab:
 		&"record":
@@ -545,6 +551,31 @@ func _rebuild_content() -> void:
 	if _scroll != null:
 		_scroll.scroll_vertical = 0
 	_queue_edge_guard()
+	_give_content_focus_back(keep)
+
+
+## (P6-F1 BUG-0072) 다시 그리기 전 초점이 내용 칸(칸 단추 · 타일 · 배지 · 보석 칸) 안이었으면 그 자리(내용 칸 기준 경로 — 다시 만들어도 이름이 같다)
+func _content_focus_path() -> NodePath:
+	var vp: Viewport = get_viewport() if is_inside_tree() else null
+	var f: Control = vp.gui_get_focus_owner() if vp != null else null
+	if f == null or not _content.is_ancestor_of(f):
+		return NodePath()
+	return _content.get_path_to(f)
+
+
+## (P6-F1 BUG-0072) 다시 만든 같은 자리에 초점(키보드만 쓰는 아이가 칸 단추 Enter · 입기 · 벗기 뒤 길을 잃지 않게 — 지운 단추와 함께 초점이 사라졌었다).
+## 같은 자리가 없으면 지금 칸 단추(꾸미기) · 그것도 없으면 그대로. 다른 데(탭 · 확인 상자)에 초점이 있었으면 아무 일 없음
+func _give_content_focus_back(keep: NodePath) -> void:
+	if keep.is_empty():
+		return
+	var vp: Viewport = get_viewport() if is_inside_tree() else null
+	if vp == null or (vp.gui_get_focus_owner() != null and vp.gui_get_focus_owner().is_inside_tree()):
+		return
+	var c: Control = _content.get_node_or_null(keep) as Control
+	if c == null and _slot_buttons.has(_slot):
+		c = _slot_buttons[_slot] as Control
+	if c != null and c.is_visible_in_tree() and c.focus_mode != Control.FOCUS_NONE:
+		c.grab_focus()
 
 
 ## (UX-R05 · UX-H13) 넘김 영역 첫 화면(scroll 0)의 아래 끝이 누를 것(타일 · 배지 · 보석 칸)을 가로질러 64 px 미만만 보이게 자르면, 아래 끝을 그 컨트롤 위

@@ -385,11 +385,20 @@ const FOCUS_RING_CONTRAST_MIN: float = 3.0
 ## Tab으로 닿는(focus_mode = FOCUS_ALL — 누를 때만 초점을 받는 FOCUS_CLICK은 키보드 링 대상이 아니다) 보이는 누를 것마다 포커스 링(테마 focus 상자):
 ## 두께(가장 얇은 변, 논리 px) · 링 색 ↔ 바깥 바탕(부모 쪽 채운 상자 — 링은 expand_margin으로 컨트롤 밖에 그려진다, 바깥 바탕이 없으면 자기 normal 바탕) 대비.
 ## 링 없음(StyleBoxEmpty · 두께 0) = no_ring. 테마 상자 대신 스크립트 _draw가 그리는 컨트롤 = drawn(수만 — 창 그림 몫).
-## → {"n", "min_px", "min_cr", "min_at", "below": [줄], "no_ring", "no_bg", "drawn"}
+## (P6-F1 BUG-0077 — R-β RB-04) **초점을 받는 넘기는 글 영역**(FOCUS_ALL ScrollContainer — 배움 노트 글 쪽 · 넘친 실패 패널 몸통)도 링 대상으로 센다
+##   (UX-A01 누를 것 셈은 D-066 D3 그대로 — `focus_scrolls`는 이 링 판정에만). 넘김 영역은 `draw_focus_border`가 켜져 있어야 엔진이 링을 그린다(꺼짐 = no_ring).
+## (P6-F1 BUG-0074) **엔진이 그 종류에 focus 상자를 그리지 않으면**(테마 항목 목록에 focus가 없음 — Godot 4.7 Slider) 테마에 상자가 있어도 링이 아니다:
+##   그리는 내부 자식(`is_drawing`을 가진 링 노드 — 제품 FocusRing)이 붙어 있어야 센다(없음 = no_ring).
+## → {"n", "min_px", "min_cr", "min_at", "below": [줄], "no_ring", "no_bg", "drawn", "scroll"}
 static func focus_ring(root: Node, where: String) -> Dictionary:
-	var out: Dictionary = {"n": 0, "min_px": INF, "min_cr": INF, "min_at": "", "below": PackedStringArray(), "no_ring": 0, "no_bg": 0, "drawn": 0}
+	var out: Dictionary = {"n": 0, "min_px": INF, "min_cr": INF, "min_at": "", "below": PackedStringArray(), "no_ring": 0, "no_bg": 0, "drawn": 0,
+		"scroll": 0}
 	var below := PackedStringArray()
-	for c: Control in UiCheck.hit_controls(root):
+	var targets: Array[Control] = UiCheck.hit_controls(root)
+	var scrolls: Array[Control] = focus_scrolls(root)
+	out["scroll"] = scrolls.size()
+	targets.append_array(scrolls)
+	for c: Control in targets:
 		if c.focus_mode != Control.FOCUS_ALL or (c is BaseButton and (c as BaseButton).disabled):
 			continue
 		out["n"] = int(out["n"]) + 1
@@ -404,6 +413,11 @@ static func focus_ring(root: Node, where: String) -> Dictionary:
 		if flat == null or px <= 0.0:
 			out["no_ring"] = int(out["no_ring"]) + 1
 			below.append("%s: %s has no focus ring (%s)" % [where, UiCheck.label_of(c, root), sb.get_class() if sb != null else "none"])
+			continue
+		var gap: String = ring_not_drawn(c)
+		if not gap.is_empty():
+			out["no_ring"] = int(out["no_ring"]) + 1
+			below.append("%s: %s has no focus ring (%s)" % [where, UiCheck.label_of(c, root), gap])
 			continue
 		var bg: Variant = UiCheck.backdrop_color(c, true)
 		if bg == null:
@@ -425,6 +439,49 @@ static func focus_ring(root: Node, where: String) -> Dictionary:
 	if float(out["min_cr"]) == INF:
 		out["min_cr"] = 0.0
 	return out
+
+
+## (P6-F1 BUG-0077) 초점을 받는(FOCUS_ALL) 보이는 넘기는 글 영역(ScrollContainer — 보이는 사각형이 있는 것)
+static func focus_scrolls(root: Node) -> Array[Control]:
+	var out: Array[Control] = []
+	_collect_scrolls(root, out, root)
+	return out
+
+
+static func _collect_scrolls(n: Node, out: Array[Control], root: Node) -> void:
+	if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+		return
+	if n is ScrollContainer and (n as Control).focus_mode == Control.FOCUS_ALL and UiCheck.visible_rect(n as Control, root).has_area():
+		out.append(n as Control)
+	for c: Node in n.get_children():
+		_collect_scrolls(c, out, root)
+
+
+## (P6-F1 BUG-0074 · BUG-0077) 테마 focus 상자가 있어도 엔진이 그리지 않는 까닭("" = 그린다): ScrollContainer = draw_focus_border 꺼짐 ·
+## 그 종류의 테마 항목에 focus가 없음(엔진 실측 — Slider) ∧ 그리는 링 자식(is_drawing을 가진 내부 자식) 없음
+static func ring_not_drawn(c: Control) -> String:
+	if c is ScrollContainer:
+		return "" if (c as ScrollContainer).draw_focus_border else "draw_focus_border off"
+	if _engine_draws_focus(c):
+		return ""
+	for k: Node in c.get_children(true):
+		if k.has_method(&"is_drawing"):
+			return ""
+	return "the engine draws no focus box for %s" % c.get_class()
+
+
+## 그 엔진 종류가 테마 항목 focus 상자를 가지는가(= 초점이면 엔진이 그린다 — 종류마다 한 번 재어 둔다)
+static var _focus_by_class: Dictionary = {}
+static func _engine_draws_focus(c: Control) -> bool:
+	var cls: String = c.get_class()
+	if not _focus_by_class.has(cls):
+		var has: bool = false
+		for p: Dictionary in c.get_property_list():
+			if String(p.get("name", "")) == "theme_override_styles/focus":
+				has = true
+				break
+		_focus_by_class[cls] = has
+	return bool(_focus_by_class[cls])
 
 
 ## 한 화면 한 조합의 H13 숫자(대비 · 잘림 · 포커스 링) — 보고 줄 몸통 {contrast, clip, focus}

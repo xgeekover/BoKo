@@ -6,13 +6,15 @@ extends CanvasLayer
 ##   모달이 떠 있을 때 push한 화면은 모달 위(OverlayRoot)에 쌓는다(일시정지 → 설정). 아래 항목은 숨긴다(가려진 화면은 그리지 않음).
 ## 겹침 상태(§5.14.2 GM-7·T15): GameManager.overlay_changed를 직접 구독(중계되지 않는 신호 — EV-1) — PAUSED → 일시정지 메뉴 열기·닫기,
 ##   SETTINGS → 설정 push·제거. 트리 일시정지 적용은 Main만 한다(R-18).
+## **포커스 링(P6-F1 BUG-0074)**: 호스트 아래로 들어온 Slider(엔진이 focus 상자를 그리지 않음)에 FocusRing을 붙인다(_on_node_added).
 ## 알림: EventManager.toast_requested·save_failed → 토스트 큐(동시 1개, 2.5 s — 저장 실패는 10 s). 구독은 메서드 Callable만(D44-6).
 ## 글자 크기(P3-V): settings accessibility.text_size(normal·large ×1.2 — UI_UX_SPEC §7.4·§8) → ThemeFactory.build(ThemeOptions)로 새 테마를
 ##   만들어 세 호스트에 바꿔 건다(§7.8 "접근성 설정이 바뀌면 새 Theme으로 교체"). theme_changed 신호로 화면이 다시 배치한다.
 ## **고대비(P6-AX — UI_UX_SPEC §7.1 고대비 토큰 값 · Q-PB-11)**: settings accessibility.high_contrast도 같은 길 — ThemeOptions.for_settings(글자 크기,
 ##   고대비)로 굽고 세 호스트(2D — 화면·모달·토스트)에만 건다. **3D 장면(허브·퍼즐 보드·하늘)·퍼즐 안개는 바꾸지 않는다**(이 관리자는 2D 호스트 밖을
 ##   건드리지 않는다 — 안개는 학습 장치). 직접 그리는 화면은 테마 색 묶음 `BokoPalette`(UiTokens.PALETTE_TYPE)를 읽는다(ThemeFactory 머리말).
-## 화면 계약: 루트 Control에 `setup(services, args)`(트리에 붙이기 **전** — §4.3), 선택 `bind_ui(ui)`·`handle_back() -> bool`·`teardown()`.
+## 화면 계약: 루트 Control에 `setup(services, args)`(트리에 붙이기 **전** — §4.3), 선택 `bind_ui(ui)`·`handle_back() -> bool`·`teardown()` ·
+##   (P6-F1) `has_blocking_overlay() -> bool`(화면이 자식으로 띄운 겹창이 떠 있나 — is_overlay_open).
 ## **P6(P6-CS 1b)**: + 화면 `character_status`(UI_UX_SPEC §2.1 · WF-12 — push, args {tab}) — 등록은 이 하나만(LG·PC 화면 줄은 I0).
 ##   **업적 알림 대기열**(UI_UX_SPEC §6.14 · WF-14 §2 — 🏅 배지 아이콘 + "새 배지! {이름}"): events.achievement_unlocked → 토스트 큐(같은 큐 — 동시 1개).
 ##   보상 화면이 카드로 보일 업적(같은 평가의 events.reward_granted — StageOutcomeService가 reward_granted를 **먼저** 보낸다)은 토스트를 건너뛴다(§6.12
@@ -132,6 +134,8 @@ func setup(services: AppServices, input: InputManager, overlay_root: CanvasLayer
 	if w != null:
 		_original_scale = w.content_scale_factor
 		w.size_changed.connect(_on_window_resized)
+	if is_inside_tree() and not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)   # (P6-F1 BUG-0074) 호스트 아래 Slider에 포커스 링(FocusRing)
 	recompute_scale()
 
 
@@ -211,13 +215,20 @@ func pop() -> void:
 
 
 ## 한 번에 하나(+ 확인 상자 1 — UI_UX_SPEC §2.3-2). InputManager에 UI_MODAL을 push한다.
+## (P6-F1 BUG-0075 — R-β RB-01) 열 때 아래 화면의 키보드 초점 주인을 그 모달 항목에 적어 두고(모달이 _ready에서 초점을 가져가기 **전**),
+##   모달이 닫히면(_remove_from) 돌려준다 — push/pop의 CD-P6-02(_hide_top · _restore_focus)와 같은 꼴. 그 사이 다른 것이 초점을 잡았으면(연 쪽이 스스로
+##   돌려줌 등) 덮어쓰지 않는다. 전에는 끝내기·기본값 확인 상자 「그만두기」 · 쉬어 가기 「계속하기」 뒤 초점이 없어 Tab이 아무 데도 가지 않았다.
 func open_modal(screen_id: StringName, args: Dictionary = {}) -> Control:
 	var node: Control = _instance(screen_id, MODALS, args)
 	if node == null:
 		return null
+	var below: Control = _focus_owner()
 	_overlay_host.add_child(node)
 	var ctx: int = _input.push_context(InputManager.Context.UI_MODAL, node) if _input != null else 0
-	_stack.append({"id": screen_id, "node": node, "modal": true, "ctx": ctx})
+	var entry: Dictionary = {"id": screen_id, "node": node, "modal": true, "ctx": ctx}
+	if below != null and not node.is_ancestor_of(below):
+		entry["below_focus"] = weakref(below)
+	_stack.append(entry)
 	if screen_id == REWARD_MODAL:
 		_hold_achievement_toast()
 	_emit_top()
@@ -273,6 +284,21 @@ func show_achievement_toast(achievement_id: StringName) -> void:
 func request_sfx(ref: StringName) -> void:
 	if ref != &"":
 		sfx_requested.emit(ref)
+
+
+## (P6-F1 BUG-0076 — R-β RB-02·RB-03) 겹창이 떠 있나: 스택의 모달(MODALS — 보상·대화·미션 패널·컷신·일시정지·확인 상자…) **또는 스택 밖 겹창** —
+##   보이는 스택 화면이 화면 계약 선택 메서드 `has_blocking_overlay() -> bool`로 알린다(퍼즐 화면 = 자식 오버레이인 새 블록 카드·코치 말풍선 ·
+##   탐험 HUD = 허브가 UIManager 없이 직접 그린 대화·컷신 · 보코 상태 = 화면 안 사기 확인 상자). UIManager는 화면 종류를 모른다(이름 없는 묻기 — 층 규칙).
+##   쉬어 가기 시계(BreakReminderClock)가 "다른 모달이 떠 있으면 닫힐 때까지 미룸"(UI_UX_SPEC 2.1절 `break_reminder` 행)을 이것으로 본다.
+func is_overlay_open() -> bool:
+	for e: Dictionary in _stack:
+		if bool(e["modal"]):
+			return true
+		var node: Control = e["node"]
+		if is_instance_valid(node) and node.is_visible_in_tree() and node.has_method(&"has_blocking_overlay") \
+				and bool(node.call(&"has_blocking_overlay")):
+			return true
+	return false
 
 
 ## (P6-CS) 스택에서 그 ID의 화면·모달 노드(위에서부터 첫 것 — 없으면 null). 보상 화면 🎬이 아래 퍼즐 화면(start_replay)을 찾을 때
@@ -430,6 +456,23 @@ func _exit_tree() -> void:
 	var w: Window = get_window()
 	if w != null and _original_scale > 0.0:
 		w.content_scale_factor = _original_scale
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+
+
+## (P6-F1 BUG-0074 — CD-P6-12) 2D 호스트(화면·모달) 아래로 들어온 컨트롤 가운데 엔진이 포커스 상자를 그리지 않는 종류(Slider)에 링을 붙인다 —
+## 화면 코드(설정 소리 슬라이더 등)는 모른다. 들어오는 중에는 자식을 더하지 않고 다음 틀에(call_deferred)
+func _on_node_added(node: Node) -> void:
+	var c: Control = node as Control
+	if c == null or not FocusRing.needs_ring(c):
+		return
+	if (_screen_host != null and _screen_host.is_ancestor_of(c)) or (_overlay_host != null and _overlay_host.is_ancestor_of(c)):
+		_attach_focus_ring.call_deferred(c)
+
+
+func _attach_focus_ring(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree():
+		FocusRing.attach(c)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -463,8 +506,11 @@ func _instance(screen_id: StringName, table: Dictionary, args: Dictionary) -> Co
 
 
 func _remove_from(index: int) -> void:
+	var below_ref: WeakRef = null      # (BUG-0075) 닫히는 모달 가운데 가장 아래 것이 열릴 때 적어 둔 아래 화면 초점
 	while _stack.size() > index:
 		var e: Dictionary = _stack.pop_back()
+		if bool(e["modal"]) and e.has("below_focus"):
+			below_ref = e["below_focus"] as WeakRef
 		var node: Control = e["node"]
 		if int(e["ctx"]) != 0 and _input != null:
 			_input.pop_context(int(e["ctx"]))
@@ -476,6 +522,7 @@ func _remove_from(index: int) -> void:
 			node.queue_free()
 	if not _stack.is_empty():
 		_reveal(_stack[_stack.size() - 1])
+	_give_focus_back(below_ref)
 	if _toast_node == null and not _toasts.is_empty() and is_inside_tree():
 		_show_next_toast()   # (P6-CS) 보상 모달이 닫혔으면 미뤄 둔 업적 토스트를 띄운다
 
@@ -517,11 +564,24 @@ func _reveal(e: Dictionary) -> void:
 func _restore_focus(e: Dictionary) -> void:
 	var ref: WeakRef = e.get("focus", null) as WeakRef
 	e.erase("focus")
+	_give_focus_back(ref)
+
+
+## (CD-P6-02 · BUG-0075 공통) 적어 둔 초점 주인에게 초점을 돌려준다 — 지금 초점 주인이 있거나(연 쪽·화면이 스스로 잡음) 그 컨트롤이 트리를 떠났·숨었·
+## 초점을 받지 않으면 그대로 둔다
+func _give_focus_back(ref: WeakRef) -> void:
 	var c: Control = ref.get_ref() as Control if ref != null else null
 	var vp: Viewport = get_viewport()
-	if c == null or vp == null or vp.gui_get_focus_owner() != null or not c.is_visible_in_tree() or c.focus_mode == Control.FOCUS_NONE:
+	if c == null or vp == null or vp.gui_get_focus_owner() != null or not c.is_inside_tree() or not c.is_visible_in_tree() \
+			or c.focus_mode == Control.FOCUS_NONE:
 		return
 	c.grab_focus()
+
+
+## 지금 키보드 초점 주인(없으면 null)
+func _focus_owner() -> Control:
+	var vp: Viewport = get_viewport() if is_inside_tree() else null
+	return vp.gui_get_focus_owner() if vp != null else null
 
 
 func _has_modal() -> bool:

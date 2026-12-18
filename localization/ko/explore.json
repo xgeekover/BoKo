@@ -15,6 +15,7 @@
     "core.ui.hub.talk": "E · 클릭 말하기",
     "core.ui.hub.use": "E · 클릭 살펴보기",
     "core.ui.hub.controls": "WASD·클릭 걷기 · Space 점프 · E 말하기",
+    "core.ui.hub.controls_guide": "G 길 안내",
     "core.ui.hub.boko_name": "보코",
     "core.ui.dialogue.next": "다음",
     "core.ui.dialogue.skip": "건너뛰기",

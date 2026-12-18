@@ -24,6 +24,8 @@ const P6_SCRIPTS: Dictionary = {
 	"guide": "res://presentation/menus/learning_guide/learning_guide_screen.gd",
 	"puzzle_stage": "res://presentation/puzzle/puzzle_stage.gd",
 	"presenter": "res://presentation/puzzle/board_presenter.gd",
+	"reward": "res://presentation/menus/reward/reward_screen.gd",      # (P6-F1 — CR-D-1) 보상 화면 get_shown · is_animating
+	"palette": "res://presentation/editor/palette_view.gd",            # (P6-F1 — CR-D-1) 팔레트 keyboard_tile
 }
 
 

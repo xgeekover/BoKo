@@ -27,15 +27,8 @@ const SLOTS: Dictionary = {"Back": "top_left", "Pause": "top_left"}
 const LANGS: Array[String] = ["ko", "en", "xx"]
 ## (P6-D) 알려진 제품 결함 대기 줄(고칠 때 같은 커밋에서 지운다): 줄의 낱말이 **모두** 들어 있으면 실패 대신 `UXH H13 KNOWN_DEFECT` 보고 줄.
 ## 값 = 근거(결함 번호 — docs/phase-reports/PHASE6_NOTES_D.md "Core 결함")
-const KNOWN_DEFECTS: Array[Dictionary] = [
-	{"all": ["1280x720/xx/coding_editor", "ControlBar/Hint", "leaves the screen"],
-		"why": "CD-P6-11 — Compact 1280×720 · 큰 글자 · 의사 로캘 xx에서 제어 바 「힌트」가 화면 오른쪽 밖으로 나감(Core 결함 대기)"},
-	# (P6-D H13 숫자) 포커스 링 — 테마 밖 상자(엔진 기본)이거나 없음
-	{"all": ["first_run", "Nickname focus ring"],
-		"why": "CD-P6-12 — 별명 칸(LineEdit) 포커스 링 = 엔진 기본 상자(#CCCCCC, 흰 카드 위 1.6:1) — 테마에 LineEdit focus 없음"},
-	{"all": ["settings", "Slider_", "has no focus ring"],
-		"why": "CD-P6-12 — 설정 소리 슬라이더(Tab 정지점)에 포커스 링 없음(테마 focus 상자 없음 · grabber_area_highlight = grabber_area)"},
-]
+## (P6-F1) CD-P6-11(BUG-0073) · CD-P6-12(BUG-0074) 줄을 고친 커밋에서 걷었다 — 지금 대기 결함 없음
+const KNOWN_DEFECTS: Array[Dictionary] = []
 
 var _root: Control = null
 
@@ -254,6 +247,81 @@ func test_h13_catches_a_button_pushed_out_by_large_text() -> void:
 	var p := Uxh.usable_problems(_root, view, "large")
 	assert_bool(Array(p).any(func(l: String) -> bool: return l.contains("Undo") and l.contains("UX-H13"))).override_failure_message(str(p)).is_true()
 	assert_int(Uxh.COMBOS.size()).is_equal(8)
+
+
+## (BUG-0077 판정 도구 몫 — 결함 태그는 test_p6_f1_focus_rings.gd 배움 노트 시험 하나: R2 "한 ID = 한 함수")
+## (P6-F1 — R-β RB-04) H13 포커스 링이 **초점을 받는 넘기는 글 영역**(FOCUS_ALL ScrollContainer)도 센다: 고장 = 링 상자는 테마에 있어도
+## draw_focus_border가 꺼져 엔진이 안 그림 → no_ring 줄 · 켜면 조용. 누를 것 셈(hit_controls — D-066 D3)은 그대로(넘김 영역은 누를 것이 아님).
+## 변이: focus_scrolls가 빈 목록 → 고장 줄이 안 나와 실패
+func test_h13_focus_ring_counts_focusable_scroll_areas() -> void:
+	_root.theme = ThemeFactory.build()
+	var card := PanelContainer.new()                                            # 링 바깥 바탕(카드 — 채운 상자)
+	card.theme_type_variation = &"CardPanel"
+	card.size = Vector2(500, 260)
+	_root.add_child(card)
+	var page := ScrollContainer.new()
+	page.name = "PageScroll"
+	page.focus_mode = Control.FOCUS_ALL
+	page.custom_minimum_size = Vector2(400, 200)
+	card.add_child(page)
+	var text := Label.new()
+	text.text = "a long page"
+	page.add_child(text)
+	var quiet := ScrollContainer.new()                                          # 초점을 받지 않는 넘김 영역 — 링 대상 아님
+	quiet.name = "QuietScroll"
+	quiet.position = Vector2(0, 400)
+	quiet.size = Vector2(400, 200)
+	_root.add_child(quiet)
+	await get_tree().process_frame
+	assert_bool(UiCheck.hit_controls(_root).has(page)).override_failure_message("scroll areas are not pressables (D-066 D3)").is_false()
+	var bad: Dictionary = Uxh.focus_ring(_root, "page")
+	assert_int(int(bad["scroll"])).is_equal(1)
+	assert_int(int(bad["no_ring"])).is_equal(1)
+	assert_bool(Array(bad["below"]).any(func(l: String) -> bool: return l.contains("PageScroll") and l.contains("draw_focus_border off"))) \
+			.override_failure_message(str(bad["below"])).is_true()
+	page.draw_focus_border = true                                                # 고침 = 엔진이 테마 ScrollContainer focus를 그림
+	var ok: Dictionary = Uxh.focus_ring(_root, "page")
+	assert_array(Array(ok["below"])).is_empty()
+	assert_int(int(ok["n"])).is_equal(1)
+	assert_float(float(ok["min_px"])).is_greater_equal(Uxh.FOCUS_RING_MIN_PX)
+	assert_float(float(ok["min_cr"])).is_greater_equal(Uxh.FOCUS_RING_CONTRAST_MIN)
+
+
+## (BUG-0074 판정 도구 몫 — 결함 태그는 test_p6_f1_focus_rings.gd 슬라이더 시험 하나: R2 "한 ID = 한 함수")
+## (P6-F1 — CD-P6-12) 엔진이 focus 상자를 그리지 않는 종류(Godot 4.7 Slider)는 테마 상자가 있어도 링이 아니다 — 그리는 링 자식(FocusRing)이
+## 붙어 있어야 센다. LineEdit는 테마 focus 상자(엔진이 그림)로 3:1 이상. 변이: ring_not_drawn이 늘 "" → 슬라이더 고장 줄이 안 나와 실패
+func test_h13_focus_ring_needs_a_drawn_ring_for_sliders() -> void:
+	_root.theme = ThemeFactory.build()
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"ModalPanel"
+	card.size = Vector2(600, 300)
+	_root.add_child(card)
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	var field := LineEdit.new()
+	field.name = "Nickname"
+	field.custom_minimum_size = Vector2(400, 64)
+	col.add_child(field)
+	var slider := HSlider.new()
+	slider.name = "Slider_master"
+	slider.custom_minimum_size = Vector2(400, 64)
+	col.add_child(slider)
+	await get_tree().process_frame
+	var bad: Dictionary = Uxh.focus_ring(_root, "settings")
+	assert_int(int(bad["n"])).is_equal(2)
+	assert_int(int(bad["no_ring"])).override_failure_message(str(bad["below"])).is_equal(1)
+	assert_bool(Array(bad["below"]).any(func(l: String) -> bool: return l.contains("Slider_master") and l.contains("draws no focus box"))) \
+			.override_failure_message(str(bad["below"])).is_true()
+	var ring: FocusRing = FocusRing.attach(slider)                              # 고침 = 링 자식(UIManager가 호스트 아래 Slider에 붙임)
+	await get_tree().process_frame
+	var ok: Dictionary = Uxh.focus_ring(_root, "settings")
+	assert_array(Array(ok["below"])).is_empty()
+	assert_float(float(ok["min_cr"])).is_greater_equal(Uxh.FOCUS_RING_CONTRAST_MIN)
+	assert_bool(ring.is_drawing()).is_false()
+	slider.grab_focus()
+	assert_bool(ring.is_drawing()).is_true()
+	assert_object(FocusRing.attach(slider)).is_same(ring)                       # 두 번 붙이지 않음
+	assert_int(slider.get_child_count()).is_equal(0)                            # 내부 자식 — 누를 것 세기·get_children에 안 나옴
 
 
 ## (P4-FT — Queen D-086 · 반박 검토 RB-06) 고대비가 테마에 닿지 않으면(같은 화면) 고대비 조합 4개는 판정 밖(NOT_JUDGED — 통과로 세지 않음),

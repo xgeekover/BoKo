@@ -212,6 +212,8 @@ func teardown() -> void:
 	if _input != null and _context_token != 0:
 		_input.pop_context(_context_token)
 	_context_token = 0
+	if _input != null and _input.action_triggered.is_connected(_on_input_action):
+		_input.action_triggered.disconnect(_on_input_action)
 	if _hook_host != null and is_instance_valid(_hook_host):
 		if _hook_host.cutscene_finished.is_connected(_on_cutscene_finished):
 			_hook_host.cutscene_finished.disconnect(_on_cutscene_finished)
@@ -222,6 +224,8 @@ func teardown() -> void:
 
 
 func _exit_tree() -> void:
+	if _input != null and is_instance_valid(_input) and _input.action_triggered.is_connected(_on_input_action):
+		_input.action_triggered.disconnect(_on_input_action)
 	if _hook_host != null and is_instance_valid(_hook_host) and _hook_host.get_parent() == self:
 		if _hook_host.cutscene_finished.is_connected(_on_cutscene_finished):
 			_hook_host.cutscene_finished.disconnect(_on_cutscene_finished)
@@ -448,6 +452,8 @@ func _enter() -> void:
 	_place_player_at_arrival()
 	_camera.follow(_player)
 	_context_token = _input.push_context(InputManager.Context.EXPLORE, self)
+	if not _input.action_triggered.is_connected(_on_input_action):
+		_input.action_triggered.connect(_on_input_action)
 	_apply_settings_quality()
 	_apply_state_props()
 	_refresh_indicators()
@@ -919,7 +925,14 @@ func open_stage_select() -> Control:
 	return _ui_host.open_overlay(&"stage_select", {"world_id": _world_id})
 
 
-## 길 안내(바닥 반짝이 길)를 켜고 끈다 — 미션 추적 카드
+## (P6-F1 BUG-0079) 길 안내 키(InputManager.GUIDE_TOGGLE — 기본 G, EXPLORE 맨 위일 때만 옴) = 미션 추적 카드 누름과 같은 길.
+## 대화 · 컷신 중에는 하지 않는다(추적 카드도 그때 HUD와 함께 가려짐)
+func _on_input_action(action: StringName) -> void:
+	if action == InputManager.GUIDE_TOGGLE and _busy == &"":
+		toggle_guide()
+
+
+## 길 안내(바닥 반짝이 길)를 켜고 끈다 — 미션 추적 카드 · 길 안내 키
 func toggle_guide() -> void:
 	if _guide != null:
 		hide_guide()

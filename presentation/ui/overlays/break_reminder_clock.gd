@@ -6,7 +6,8 @@ extends Node
 ##   잴 때마다(매 프레임 · 흐름/덮개가 바뀔 때 · 창 알림) 앞 구간을 **그 구간이 시작될 때의 상태**로 판정해 더한다(바뀌는 순간 poll — 상태 신호에 잇는다).
 ## - 간격 = 설정 `parental.break_reminder_min`(0·20·30·45 — DATA_MODEL 12.4절) × 60 s. 0 = 끔(재지도 띄우지도 않음). 간격이 바뀌면 0부터 다시.
 ## - 간격에 닿으면(due) 띄울 수 있을 때 **곧바로 한 번**: 미룸 = ① 퍼즐 실행 중(실행·한 단계·빠른 실행 — 결과가 나오기 전 = ExecutionController.is_editing_locked:
-##   RUNNING·STEPPING·WAITING_PRESENTATION·PAUSED(한 단계 사이)·ENDING) ② 다른 모달이 떠 있음(UIManager 스택에 MODALS 화면 — 보상·대화·컷신·일시정지 등)
+##   RUNNING·STEPPING·WAITING_PRESENTATION·PAUSED(한 단계 사이)·ENDING) ② 다른 모달이 떠 있음(UIManager 스택에 MODALS 화면 — 보상·대화·컷신·일시정지 등 ·
+##   (P6-F1 BUG-0076) 스택 밖 겹창 — 새 블록 카드·코치 말풍선·허브가 직접 그린 대화·컷신: UIManager.is_overlay_open)
 ##   ③ 장면 전환 중 ④ 성공 결과 흐름(Flow RESULT — 보상 모달이 열리기 직전의 지연까지, 보상과 같은 차례로 본다) ⑤ 재는 조건이 아님(메인 메뉴·창 뒤·
 ##   일시정지 — 메뉴로 나간 뒤엔 다시 놀 때 띄운다). 미루는 동안 시간은 계속 쌓이지만 카드는 한 장뿐.
 ## - 카드를 여는 길(opener) = `func(minutes: int) -> Node`. 기본 = `ui.open_modal(&"break_reminder", {"minutes": m})` — 등록(I0 — PHASE6_NOTES_PC 변경 요청)
@@ -161,14 +162,10 @@ func _can_show() -> bool:
 	return true
 
 
-## UIManager 스택에 모달(MODALS 화면)이 하나라도 있나
+## 다른 겹창이 떠 있나 — UIManager 스택의 모달(MODALS 화면) **또는 스택 밖 겹창**(P6-F1 BUG-0076: 퍼즐 화면 자식인 새 블록 카드·코치 말풍선 ·
+## 허브가 직접 그린 대화·컷신 — 화면이 `has_blocking_overlay()`로 알린다, UIManager.is_overlay_open). 전에는 스택만 봐서 새 블록 카드 위에 카드가 떴다(R-β RB-02)
 func _modal_open() -> bool:
-	if _ui == null:
-		return false
-	for id: String in _ui.get_stack_ids():
-		if UIManager.MODALS.has(StringName(id)):
-			return true
-	return false
+	return _ui != null and _ui.is_overlay_open()
 
 
 ## 퍼즐 실행이 결과 전인가(실행·한 단계·빠른 실행 — 편집이 잠긴 상태 전부)

@@ -40,7 +40,8 @@ const CONTROLS_KEY: String = "core.ui.hub.controls"     # 탐험 조작 안내(�
 ## 넘기는 영역(쪽·목록 공통). ① **높이 맞춤**: 바깥 영역(쪽 더미 Pages) 아래 끝까지의 높이 안에서, 맨 위(넘기기 0)에서 **걸쳐 잘리는 누를 것이 없도록** 아래 끝을 그 단추
 ##   위쪽까지 줄인다(SHRINK_BEGIN + 최소 높이). 잘린 반쪽 단추는 히트 영역 < 64가 된다(UX-A01 보이는 사각형 규칙 — CR-F4) — 잘린 것은 통째로 넘겨
 ##   보는 쪽으로 보낸다(clipped_away 규칙: 넘길 수 있는 영역이라 통과). 내용·부모 크기·보이기가 바뀌면 다시 맞춘다.
-## ② (keys = true) 글만 있는 쪽: 초점을 받아 ↑↓·PageUp/PageDown으로 넘긴다(끝에 닿으면 넘기지 않고 보통 초점 이동). 누를 것이 아니다(ui_check — ScrollContainer)
+## ② (keys = true) 글만 있는 쪽: 초점을 받아 ↑↓·PageUp/PageDown으로 넘긴다(끝에 닿으면 넘기지 않고 보통 초점 이동). 누를 것이 아니다(ui_check — ScrollContainer).
+##   (P6-F1 BUG-0077) 초점을 받으면 포커스 링을 그린다(draw_focus_border — UX-H13 focus_ring이 초점 받는 넘김 영역도 센다)
 class PageScroll:
 	extends ScrollContainer
 	const STEP: float = 64.0
@@ -48,6 +49,7 @@ class PageScroll:
 
 	func _init(keys: bool) -> void:
 		focus_mode = Control.FOCUS_ALL if keys else Control.FOCUS_NONE
+		draw_focus_border = keys          # (P6-F1 BUG-0077 — R-β RB-04) Tab 정지점이면 포커스 링(테마 ScrollContainer focus — 엔진 기본은 안 그림)
 		follow_focus = true
 		horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		size_flags_vertical = Control.SIZE_SHRINK_BEGIN

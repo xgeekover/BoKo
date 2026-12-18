@@ -3,7 +3,7 @@ extends Node
 ## InputMap 액션 → 의도(ARCHITECTURE §5.15 — Main 자식, process_mode = ALWAYS). 액션·기본 키 표의 정본 = ADR-0026.
 ## 게임 코드는 키 코드를 보지 않고 **액션 이름만** 읽는다(결정 1). 화면·탐험 노드는 Input을 직접 읽지 않고 이 노드를 거친다.
 ## 문맥 스택(결정 2): 맨 위만 입력을 받는다(겹침 차단). 빈 스택 = 메뉴 문맥(ui_back·pause만, 이동·점프 없음).
-##   EXPLORE = 이동 벡터·달리기·카메라 회전·jump·interact / PUZZLE = 이동 없음(REQ-MODE-902), 편집 키는 P3 / UI_MODAL = ui_* 만.
+##   EXPLORE = 이동 벡터·달리기·카메라 회전·jump·interact·guide_toggle / PUZZLE = 이동 없음(REQ-MODE-902), 편집 키는 P3 / UI_MODAL = ui_* 만.
 ## 읽는 자리(결정 3): GUI가 먼저 먹도록 _unhandled_input에서 눌림 1회 액션을 action_triggered로. 이동·달리기·회전은 매 프레임 질의.
 ## 텍스트 입력(LineEdit·TextEdit)에 포커스가 가면 UI_MODAL을 쌓는다(결정 8 — 포커스가 떠나면 뺀다).
 ## 전환 중(S1~S7)에는 잠근다(set_locked) — 잠긴 동안 질의는 0, 눌림 신호 0.
@@ -14,11 +14,14 @@ signal context_changed(top: Context)
 
 ## 모든 문맥(빈 스택 포함)에서 받는 눌림 액션 — 순서가 우선순위(Esc는 ui_back으로 한 번만 — UIManager가 뒤로 규칙 끝에 일시정지)
 const MENU_ACTIONS: Array[StringName] = [&"ui_back", &"pause"]
+## (P6-F1 BUG-0079) 길 안내 켜기/끄기(탐험 HUD 미션 추적 카드와 같은 일 — 키보드 길). 기본 키 G(Space 점프 · E 말하기와 겹치지 않음).
+## 액션 줄(project.godot [input])은 I1이 넣는다(요청 R-F1-1) — 줄이 아직 없으면 process_event가 건너뛴다(오류 줄 없이)
+const GUIDE_TOGGLE: StringName = &"guide_toggle"
 ## EXPLORE가 맨 위일 때만 받는 눌림 액션
-const EXPLORE_ACTIONS: Array[StringName] = [&"jump", &"interact"]
+const EXPLORE_ACTIONS: Array[StringName] = [&"jump", &"interact", GUIDE_TOGGLE]
 const DEBUG_ACTIONS: Array[StringName] = [&"debug_overlay"]
 ## 이벤트 하나를 볼 때의 순서(위 세 목록을 이 순서로 — 한 이벤트가 여러 액션이면 앞의 것 하나만)
-const PRESS_ORDER: Array[StringName] = [&"ui_back", &"pause", &"jump", &"interact", &"debug_overlay"]
+const PRESS_ORDER: Array[StringName] = [&"ui_back", &"pause", &"jump", &"interact", GUIDE_TOGGLE, &"debug_overlay"]
 const MOVE_LEFT: StringName = &"walk_left"
 const MOVE_RIGHT: StringName = &"walk_right"
 const MOVE_FORWARD: StringName = &"walk_forward"
@@ -176,7 +179,7 @@ func process_event(event: InputEvent) -> bool:
 	if not event.is_pressed() or event.is_echo():
 		return false
 	for action: StringName in PRESS_ORDER:
-		if event.is_action_pressed(action):
+		if InputMap.has_action(action) and event.is_action_pressed(action):
 			return trigger(action)
 	return false
 

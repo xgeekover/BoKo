@@ -128,7 +128,17 @@ static func build(options: ThemeOptions = null) -> Theme:
 	fill.content_margin_top = 8
 	fill.content_margin_bottom = 8
 	t.set_stylebox("grabber_area", "HSlider", fill)
-	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
+	# (P6-F1 BUG-0074) 강조(초점·마우스 위) = 채움을 진하게 — 전에는 grabber_area와 같은 상자라 초점이 와도 채움이 그대로였다
+	var fill_hi: StyleBoxFlat = fill.duplicate() as StyleBoxFlat
+	fill_hi.bg_color = (p[&"brand_blue"] as Color).darkened(0.25)
+	t.set_stylebox("grabber_area_highlight", "HSlider", fill_hi)
+	# --- (P6-F1 BUG-0074 · BUG-0077) 단추 밖 Tab 정지점의 포커스 링(§7.1 `focus` — 단추와 같은 링: 보통 잉크 3 px · 고대비 검정 4 px)
+	#   LineEdit(별명 칸 — 엔진 기본은 옅은 회색 2 px) · HSlider(엔진이 Slider에 focus 상자를 그리지 않는다 — UIManager가 FocusRing을 붙여 이 상자를 그린다) ·
+	#   ScrollContainer(초점 받는 넘기는 글 영역 — draw_focus_border가 켜진 것만 엔진이 그린다. 안쪽 링: 넘김 영역은 자기 사각형으로 자르므로 밖으로 내지 않는다)
+	var ring_px: int = UiTokens.HC_FOCUS_OUTER if hc else 3
+	t.set_stylebox("focus", "LineEdit", focus_ring_box(ink, ring_px, true))
+	t.set_stylebox("focus", "HSlider", focus_ring_box(ink, ring_px, true))
+	t.set_stylebox("focus", "ScrollContainer", focus_ring_box(ink, ring_px, false))
 	# --- (Core 0.2.2 — RB-06) 프로그램 영역 넘김 막대(두께 PROGRAM_SCROLLBAR · 손잡이 최소 길이 PROGRAM_SCROLL_GRABBER_MIN — 엔진 기본 8 px 대신)
 	var grab: Color = p[&"ink_soft"]
 	var grab_hi: Color = UiTokens.HC_INK_DISABLED if hc else UiTokens.INK_SOFT.lightened(0.2)
@@ -196,18 +206,28 @@ static func _button_styles(t: Theme, type_name: String, bg: Color, font: Font, o
 		for b: StyleBoxFlat in [normal, hover, pressed, disabled]:
 			_hc_frame(b)
 	var focus_px: int = UiTokens.HC_FOCUS_OUTER if hc else 3
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.set_border_width_all(focus_px)
-	focus.border_color = ink
-	focus.set_corner_radius_all(UiTokens.RADIUS_M + focus_px)
-	focus.set_expand_margin_all(focus_px)
+	var focus: StyleBoxFlat = focus_ring_box(ink, focus_px, true)
 	t.set_stylebox("normal", type_name, normal)
 	t.set_stylebox("hover", type_name, hover)
 	t.set_stylebox("pressed", type_name, pressed)
 	t.set_stylebox("hover_pressed", type_name, pressed)
 	t.set_stylebox("disabled", type_name, disabled)
 	t.set_stylebox("focus", type_name, focus)
+
+
+## 포커스 링 상자(§7.1 `focus`): 채움 없음 · 네 변 px · 색. outside = 컨트롤 밖으로(expand_margin — 단추·글 칸·슬라이더), 아니면 안쪽(자기 사각형으로
+## 자르는 넘김 영역)
+static func focus_ring_box(color: Color, px: int, outside: bool) -> StyleBoxFlat:
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_border_width_all(px)
+	focus.border_color = color
+	if outside:
+		focus.set_corner_radius_all(UiTokens.RADIUS_M + px)
+		focus.set_expand_margin_all(px)
+	else:
+		focus.set_corner_radius_all(UiTokens.RADIUS_M)
+	return focus
 
 
 static func _box(bg: Color, radius: int, side: Color, lip: int, side_margin: int = UiTokens.GAP_L) -> StyleBoxFlat:

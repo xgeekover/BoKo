@@ -1560,6 +1560,12 @@ func _close_step_tip() -> void:
 	_keep_focus(control_bar.step_button)
 
 
+## (P6-F1 BUG-0076) 화면 계약 선택 메서드 — 이 화면이 자식으로 띄운 겹창(새 블록 카드 · 코치 말풍선 — 튜토리얼·한 단계 첫 말풍선)이 떠 있나.
+## UIManager.is_overlay_open이 묻는다(쉬어 가기 카드는 이것이 닫힐 때까지 미룸 — R-β RB-02)
+func has_blocking_overlay() -> bool:
+	return is_instance_valid(new_block_card) or (coach != null and is_instance_valid(coach) and coach.is_showing())
+
+
 func is_step_tip_open() -> bool:
 	return _step_tip_open
 

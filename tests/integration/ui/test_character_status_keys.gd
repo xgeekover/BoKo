@@ -135,3 +135,54 @@ func test_backspace_is_not_back_on_a_modal_but_still_back_on_a_screen() -> void:
 	await _key(KEY_BACKSPACE)
 	await _p.idle()
 	assert_str(_top_id()).override_failure_message("Backspace must still go back on a pushed screen").is_equal("world_map")
+
+
+func _focus_name() -> String:
+	return str(_focus().name) if _focus() != null else "<none>"
+
+
+## Tab만으로 target까지(못 닿으면 실패)
+func _tab_to(target: Control, what: String) -> void:
+	var steps: int = 0
+	while _focus() != target and steps < TAB_LIMIT:
+		await _key(KEY_TAB)
+		steps += 1
+	assert_object(_focus()).override_failure_message("Tab never reached %s (at %s)" % [what, _focus_name()]).is_same(target)
+
+
+## @test-id BUG-0072
+## (P6-F1) 꾸미기 탭 키보드 길에서 다시 그린 뒤에도 초점이 같은 자리에: 칸 단추(Slot_accessory) Enter → 새 칸 단추 · 가진 장식(깃발) Enter = 입기 →
+## 새 깃발 타일 · 「벗기」 Enter → 새 「벗기」 타일. 그 뒤 Tab이 이어서 움직인다(초점 주인 있음).
+## 변이: 다시 그린 뒤 초점 돌려주기 끔 → 칸 단추 Enter 뒤 초점 <none>(p6_full_kbd kf_slot_focus ④와 같은 꼴)
+func test_wardrobe_keeps_the_keyboard_focus_after_a_redraw() -> void:
+	await _open()
+	assert_bool(await _p.to_world_map()).is_true()
+	var map: WorldMapScreen = _p.sh.ui().get_top_screen() as WorldMapScreen
+	map.get_character_button().grab_focus()
+	await _key(KEY_ENTER)
+	await _p.idle()
+	var cs := _p.sh.ui().get_top_screen() as CharacterStatusScreen
+	assert_object(cs).is_not_null()
+	assert_object(_focus()).is_same(cs.get_tab_button(&"wardrobe"))
+	# ① 칸 단추
+	var old_slot: Button = cs.get_slot_button(&"accessory")
+	await _tab_to(old_slot, "Slot_accessory")
+	await _key(KEY_ENTER)
+	assert_str(String(cs.get_slot())).is_equal("accessory")
+	assert_object(_focus()).override_failure_message("focus after Slot_accessory Enter: %s" % _focus_name()).is_same(cs.get_slot_button(&"accessory"))
+	assert_object(cs.get_slot_button(&"accessory")).is_not_same(old_slot)          # 정말 다시 만든 단추
+	# ② 가진 장식 입기
+	var flag: StringName = &"core.cos_acc_flag"
+	await _tab_to(cs.get_tile(flag), "flag tile")
+	await _key(KEY_ENTER)
+	assert_str(String(_p.services().save.get_data().equipped.get("accessory", ""))).is_equal(String(flag))
+	assert_object(_focus()).override_failure_message("focus after equipping: %s" % _focus_name()).is_same(cs.get_tile(flag))
+	# ③ 벗기
+	var take_off: Button = cs.get_tile(CharacterStatusScreen.TAKE_OFF)
+	assert_object(take_off).is_not_null()
+	take_off.grab_focus()
+	await _key(KEY_ENTER)
+	assert_object(_p.services().save.get_data().equipped.get("accessory", null)).is_null()
+	assert_object(_focus()).override_failure_message("focus after take off: %s" % _focus_name()).is_same(cs.get_tile(CharacterStatusScreen.TAKE_OFF))
+	await _key(KEY_TAB)
+	assert_object(_focus()).override_failure_message("Tab after take off went nowhere").is_not_null()

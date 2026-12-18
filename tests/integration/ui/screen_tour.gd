@@ -284,6 +284,14 @@ func _walk_w1(sh: ShellFixture, at_stop: Callable) -> void:
 		ui.close_modal(&"mission_panel")
 		await sh.frames(2)
 	# --- 허브 일시정지(Esc → T14): 계속하기 · 🏠 출발점으로 · 월드맵 · 설정 · 메인 메뉴
+	# (P6-F1 BUG-0079) 첫 방문 「조작 안내」 카드가 떠 있으면 첫 Esc는 카드를 닫는다(뒤로 규칙 — 맨 위 것부터) — 그다음 Esc가 일시정지
+	var hud_now: ExploreHud = ui.get_top_screen() as ExploreHud
+	if hud_now != null and hud_now.is_controls_card_visible():
+		sh.input().trigger(&"ui_back")
+		await sh.frames(2)
+		if hud_now.is_controls_card_visible() or ui.top_screen_id() != &"explore_hud":
+			_fail("explore_hud", "Esc did not close the controls card first (top %s)" % ui.top_screen_id())
+			return
 	if await p.open_pause() == null:
 		_fail("pause", "Esc in the hub did not open the pause menu (top %s)" % ui.top_screen_id())
 		return
