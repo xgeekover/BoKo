@@ -63,3 +63,17 @@
 ## 7. 그다음 (Queen 몫 — 참고)
 
 P6-I1: 네 가지 병합 → IT-SL-07 우회 걷기 · 다른 작업자 "요청" 합침 · 창 몫(풀려 있으면) → **Core 0.3.1**(`core_info.gd` · `project.godot` · CHANGELOG `[0.3.1]` — BUG-0070~0087 · `ui_tour.gd`) → 리허설 CI → 태그 `core-v0.3.1`. 그 뒤 단계 4 P6-M 측정(0.3.1 위 — 다른 일 없이) → 단계 7 게이트.
+
+## 8. P6-I1 통합 · Core 0.3.1 (F1 · F2 · F3 · ID2 병합 뒤 — Queen, 2026-12-18)
+
+> 기준 = main `4581ced`(ID2 `b2c90d8` · F3 `6edd434` · F2 `d5f9085` · F1 `4581ced` 병합 — 네 가지 각각 CI 시험 실패 0, 합친 나무는 아직 CI 전). 결정 = BRIEF D-120. **이 단계는 너 혼자** 고친다 — 소유 = 단계 6 네 작업자 소유 전부 + `presentation/app/**` · `project.godot` · `core/domain/common/core_info.gd` · `CHANGELOG.md` · `tests/**` · `tools/**` · 정본 문서 · `docs/quality/defects/**` · 메모 `PHASE6_NOTES_I1.md`. `modules/**`는 고치지 않는다(필요하면 메모 "콘텐츠 요청").
+
+1. **합친 나무 먼저**: 깨끗한 트리 `run_ci.sh --phase 6`(headless) — 네 가지가 만나며 깨진 곳을 고친다(제품이 틀리면 제품 · 판정 약화 금지).
+2. **요청 모음**(각 메모 "요청" 절): R-F1-1 `project.godot` 입력 동작 `guide_toggle` = G + `expected_input_actions.json`(BUG-0079 시험이 스스로 더하는 갈래를 걷음) · R-F1-3 IT-SL-07 BUG-0071 우회 걷기 · R-F1-4 `p6_plans.gd` 낡은 주석 · R-F1-5 `controls_guide` 글 한도 범주 · F2: `repeat_times` help 줄 + F1 `test_learning_guide.gd`(help = desc 가정) · F3 R-F3-1~7(TEST_PLAN PS-T08 줄 · 화면 순회가 설정 정보 탭을 들름 · `test_core_sfx_keys.gd` 머리말 · 배움 노트·정보 탭 포커스 링 확인 · `make_world_icons.gd`는 메모만(개발 도구 · 이전부터)).
+3. **Q-F3-1 모듈별 자산 대장**(D-120): `asset_check_ledger`가 `modules/<id>/THIRD_PARTY.md`(Core 대장과 같은 표 꼴)도 읽어, 모듈 자산은 Core 대장 **또는** 그 모듈 대장에 있으면 통과 — 앞으로 월드를 더할 때 Core 파일을 고치지 않게(G-1). 지금 네 월드 줄은 Core 대장에 그대로. 리허설 다섯째 월드(시험 견본)에 자산이 있으면 견본 쪽 대장으로 PR1이 통과하는지. MODULE_SYSTEM에 한 줄(모듈 대장 — 선택 파일).
+4. **Q-F2-2 반말**(D-119 · D-120): 배움 노트에 보이는 블록 desc · 남은 help(ko — 해요체인 것)를 반말로(글 한도 · en은 그대로). 시험이 글자 그대로를 단언하면 같이.
+5. **정본 줄**: ID2 메모 5절 "I1 확인 요청" 9개(F1 · F2가 정한 것으로 채움 — BUG-0079 G · Esc · BUG-0080 새 이름 · BUG-0083 `LOC_BAD_VALUE` 재사용 · BUG-0081 bool · BUG-0085 상한·키별 처리 · BUG-0086 결과) · R-F1-2(ADR-0026 표 · WF-04 · UI_UX_SPEC) · F2 정본 요청(DATA_MODEL §12.3 · TEST_PLAN SD-T08 · MODULE_SYSTEM 한 줄 · ARCHITECTURE 읽어 주기 정리 규칙 · 실행 시작 저장 · GAME_DESIGN §7.7 · §11 · §7.2 · WF-13 · CODING_ENGINE §1.5) · Q-F1-4(스크롤 영역 안쪽 링 · 슬라이더 링 위젯 · `has_blocking_overlay`). 문서마다 판 올림 + 변경 이력 한 줄.
+6. **결함 상태**: BUG-0070~0087(0064 제외) → `수정됨`(회귀 시험 · 고친 커밋 — 각 메모) · INDEX 셈. BUG-0064는 그대로(창 실측 대기).
+7. **Core 0.3.1**: `core_info.gd` `CORE_VERSION` · `project.godot` `config/version` · CHANGELOG `[0.3.1]`(태그 뒤 Core 변경 전부를 이름으로 — F1 · F2 · F3 메모 "태그 뒤 Core 변경" + `ui_tour.gd` + 이 단계 — 결함 번호와 함께, "월드 추가가 Core를 요구했나" = 아니오 · 이유) · 버전 글자 단언 고침. 네 모듈 `minimum_core_version`은 0.3.0 그대로(0.3.1은 고침뿐).
+8. **창**(풀려 있으면 · `caffeinate -dimsu`): `run_ci.sh --phase 6 --windowed --w2` · `p6_full_kbd` 창 · `p6_boko`(BUG-0064 숫자). 잠겨 있으면 "창 확인 대기" + 명령.
+9. **끝 검증**: 마지막 코드 커밋 위 깨끗한 트리 `caffeinate -dimsu tools/ci/to 10800 tools/ci/run_ci.sh --phase 6 --rehearsal` → 시험 실패 0 · R1 missing 0 · **PR1 PASS** · CU1 · M3 · S1 PASS · 그 밖 실패는 R3(창)뿐. R1 · R2 종료 0. 메모(반영표 1~9 · 돌린 명령과 결과 · 다르게 한 곳 · Queen 결정 요청) 커밋. 최종 응답 40줄 이하. **push · 태그 금지**(태그 `core-v0.3.1`은 Queen).

@@ -12,7 +12,7 @@
 | # | 일 | 상태 | 고친 곳 | 커밋 |
 |---|---|---|---|---|
 | 1 | BUG-0075(RB-01) 모달을 닫으면 초점이 사라짐 | 끝 | `UIManager.open_modal`이 아래 화면 초점 주인을 적고(모달 안 초점이면 적지 않음) `_remove_from`이 가장 아래 닫힌 모달의 것을 `_reveal` 뒤 돌려줌(초점 주인이 없고 · 트리 안 · 보임 · 초점 받음일 때만 — CD-P6-02 push/pop `_restore_focus`와 같은 `_give_focus_back`) | `83b1f02` |
-| 2 | BUG-0076(RB-02·03) 쉬어 가기가 스택 밖 겹창을 기다리지 않음 | 끝 | `UIManager.is_overlay_open()` = 스택에 모달 **또는** 보이는 스택 화면의 선택 계약 `has_blocking_overlay()`가 참. 화면이 알림: 편집기(새 블록 카드 · 코치 말풍선) · 탐험 HUD(허브 대화 · 컷신 — 셸에선 모달이지만 방어) · 보코 상태(구매 확인). `BreakReminderClock._modal_open` = 그것 | `83b1f02` |
+| 2 | BUG-0076(RB-02·03) 쉬어 가기가 스택 밖 겹창을 기다리지 않음 | 끝 | `UIManager의 `is_overlay_open`` = 스택에 모달 **또는** 보이는 스택 화면의 선택 계약 `has_blocking_overlay()`가 참. 화면이 알림: 편집기(새 블록 카드 · 코치 말풍선) · 탐험 HUD(허브 대화 · 컷신 — 셸에선 모달이지만 방어) · 보코 상태(구매 확인). `BreakReminderClock._modal_open` = 그것 | `83b1f02` |
 | 3 | BUG-0077(RB-04) 넘기는 글 영역 포커스 링 | 끝 | 테마 `ScrollContainer/focus`(안쪽 링 — 바깥은 부모가 자름) · 배움 노트 `PageScroll` · 실패 패널 몸통 `draw_focus_border` · `uxh_check.focus_ring`이 초점 받는 넘김 영역도 셈(`scroll` 수) + "엔진이 실제로 그리는가"(`ring_not_drawn`). UX-A01 누를 것 셈(D-066 D3)은 그대로 | `0fd0e83` |
 | 4 | BUG-0078(RB-05) 대화 Enter 끝 SCRIPT ERROR | 끝 | `DialogueBox._unhandled_key_input`이 `advance()` 전에 뷰포트를 잡아 둠(마지막 줄이면 advance가 상자를 닫아 트리 밖 → `get_viewport()` null) | `83b1f02` |
 | 5 | BUG-0079(RB-06) HUD 「조작 안내」 ✕ · 길 안내 키보드 길 | 끝(요청 R-F1-1 합친 뒤 실제 키) | ✕ = **Esc**(`ExploreHud.handle_back` — 뒤로 규칙 "맨 위 것부터", 그다음 Esc = 일시정지) · 길 안내 = **G**(새 액션 `guide_toggle` — EXPLORE 맨 위일 때만 · 대화·컷신 중 제외 · Space 점프 · E 말하기와 안 겹침) · 카드 둘째 줄 새 키 `core.ui.hub.controls_guide` ko「G 길 안내」 en「G show the way」(첫 줄은 UX-A07 ko 30자 상한이 차서 따로 — 7절 첫 CI). 👕 · 🗺은 Q-I0-2대로 Tab 정지점 아님 | `d6816dc` |
@@ -162,5 +162,5 @@
 |---|---|---|
 | Q-F1-1 | BUG-0079 키(N-F1-08): 길 안내 = G(새 액션) · ✕ = Esc(뒤로 규칙 — 카드가 있으면 첫 Esc는 카드만) | 받아들임 → R-F1-1 · R-F1-2 |
 | Q-F1-2 | BUG-0073 줄임표 단계(N-F1-10): xx · 큰 글자 Compact 제어 바 단추 글 끝 `…`(아이콘만 아님 — 허용 목록 밖) | 받아들임 · UI_UX_SPEC §4.4 Compact 행에 "넘치면 넓힌 칸을 되돌리고 글 끝 줄임표" 한 줄(ID2) |
-| Q-F1-3 | BUG-0071 `MissionOffer`를 화면이 채움(N-F1-9) | 0.3.1은 이대로 · 다음 MINOR에 `MissionService.get_offer_for_mission(mission_id)`(F2 몫)로 옮길지 |
+| Q-F1-3 | BUG-0071 `MissionOffer`를 화면이 채움(N-F1-9) | 0.3.1은 이대로 · 다음 MINOR에 `MissionService의 `get_offer_for_mission`(미션 ID 인자)`(F2 몫)로 옮길지 |
 | Q-F1-4 | 넘김 영역 링 = 안쪽 · 슬라이더 링 = 붙는 위젯(N-F1-05 · 06) · 화면 계약 `has_blocking_overlay`(N-F1-01) | 정본 반영(UI_UX_SPEC §7.1 focus 행 · ARCHITECTURE §5.15 UIManager 화면 계약 — ID2) |
