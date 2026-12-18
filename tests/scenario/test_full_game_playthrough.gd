@@ -70,7 +70,7 @@ func _boot(first_run: bool) -> void:
 
 ## @test-id SCN-06
 ## 실측(단계 3 — 노트 PHASE6_NOTES_T 16절): 411 s(4월드 · 다른 Godot 작업과 함께 돈 기계) → 한도 1,500 s(약 3.6배 — 느린 기계 · P7 3회)
-func test_full_game_autoplay(timeout: int = 1500000) -> void:
+func test_full_game_autoplay(timeout: int = 2200000) -> void:  # (P6-M) 표본 최대 427.1 s × 5 = 2,135 → 2,200 s(위 1,500 s는 옛 한도 — PHASE6_NOTES_M 7절)
 	var t0: int = Time.get_ticks_msec()
 	SubprocessRunner.fresh_dir("test/scn_06")
 	get_tree().node_added.connect(_on_node_added)

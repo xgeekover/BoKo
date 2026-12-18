@@ -18,11 +18,11 @@
 | 3 | 음악 메모리(OD-10) | **끝** — music 4/5 표에(r5 = 화면 바뀜으로 뺌) · 압축 패킷을 통째로 들고 재생하며 풂(스트리밍 아님) · 곡은 Core 범위 캐시(세션 내내) · 바퀴마다 RSS +13 MiB · resource 342 그대로 | 측정 기록 3절 |
 | 4 | BENCH 회귀(P2 · P3 · P4 · P5 대비 10 %) | **끝** — headless VM(4.1) · P5 headless 35번(4.2 — 전환 −0.3 ~ 0 %) · 창은 화면이 바뀌어 **같은 시각 A/B**(옛 P5 빌드 `9b62ee1` ↔ 지금, 72번 — 4.3) · 넘은 셋 원인 좁힘(4.4): **퍼즐 화면 여유 틀 ×2.2 = `da44ea1`(P6-ED 1b)** · **월드 허브 여유 틀 ×1.5 ~ 1.9 = 바람방울 반짝 입자(공장 `9d2c0f9`)** · discover +10 ~ 12 %(BUG-0083 글 검사 +2.65 ms 포함). 모두 MC-1 · MC-2 235/235 | 측정 기록 4절 · §9 Q-6M-5 ~ 7 |
 | 5 | Windows 벤치 zip(MC-6) | **끝** — `BoKo_bench_windows_4f19a24.zip` 53,951,473 B · SHA-256 `f85cc64b…2a7705` · PCK = 잰 빌드와 같은 해시 · HOWTO P6 줄 | 측정 기록 5절 · HOWTO |
-| 6 | BUG-0064 다시 재기(ΔE00 · INVALID · 카메라) | **끝** — 자가 시험 24/24 · 창 Compact · Regular 80행 INVALID 0 · 규칙 ② 후보 E1 80 · E2 75 · R1 76(옛 27) | 측정 기록 6절 · §9 Q-6M-1 |
-| 7 | CI 시간 3표본 → 한도 | (작성 중) | §7 |
+| 6 | BUG-0064 다시 재기(ΔE00 · INVALID · 카메라) | **끝** — 자가 시험 24/24 · 창 Compact · Regular 80행 INVALID 0 · 규칙 ② 후보 E1 80 · E2 75 · R1 76(옛 27). 도구 계약 시험에 걸려 도구를 고친 뒤(N-6M-12) 같은 시각 A/B로 결과 같음 확인 | 측정 기록 6절 · §9 Q-6M-1 · `data/…/boko_sep/tool_fix_ab.json` |
+| 7 | CI 시간 3표본 → 한도 | **반만** — headless 표본 3(P6-I1 `faac11c` · 내 실행 2) → C6 9900 → **14100** · PR 11000 → **15200** · SCN-06 1,500 → **2,200 s**, W1 · W2 그대로(창 표본 없음). **창 게이트 2번은 못 함**(주 모니터 1920x1080 — `WAITING reason=display_too_small`, N-6M-13) → R3 · W2 줄은 Queen 창 게이트 몫 | §7 · §9 |
 | 8 | 측정 기록 문서 + 줄인 원자료 | **끝** — `docs/release/perf/2026-12-18_M4-DEV_P6_polish.md` · `data/2026-12-18_M4-DEV_P6_polish/` | — |
 
-## 2. 만든 것 (코드 — 커밋 `15fa4a3` · `4f19a24` · 이 메모와 같은 커밋의 `p6_regression.py`)
+## 2. 만든 것 (코드 — 커밋 `15fa4a3` · `4f19a24` · `050105e`의 `p6_regression.py` · 마지막 코드 커밋의 `boko_sep.gd` 고침 — N-6M-12)
 
 - **BENCH-05 P6 확장** `tests/performance/bench/bench_p6.gd`(+ `.tscn`) — 실행기 `--bench=BENCH-05 --p6=ui|status|music`가 인스턴스(`bench_runner.gd`
   `P6_SCENE` · 인수 `p6` · 결과 `settings.p6`). 셸 부팅은 `bench_worlds.gd`와 같은 제품 길(main.tscn + App.boot release · CompositionRoot 프로필 bench ·
@@ -43,8 +43,8 @@
 - 회귀 비교: `tools/performance/p6_regression.py p5|summarize|pt01|runs <전> <후> --out <폴더> [--tag]` → `regression_<tag>.md/json`(열쇠마다 전후 중앙값 · 차 % · 나빠짐 > 10 % 표시 —
   ms · draw call · MiB는 클수록, fps는 작을수록 나쁨). `runs` = 같은 시각 A/B의 두 세션 폴더(설정 · 퍼즐 방식/구간 · 월드 → 측정 창 월드마다 측정 창 요약 · 전환 · 건너 들어간 뒤 RSS · boot_ms).
 - **BUG-0064 도구**(할 일 6 — `boko_sep.gd` · `boko_sep_check.gd` · `p6_plans.gd` p6_boko 대본의 `timeout_s` 120 → 240만):
-  - ① 카메라: 색마다 `_settle_camera`(퍼즐 카메라 소개가 끝나고 카메라 변환이 10틀 멈출 때까지, 상한 8 s) → 세 장(full · no_shadow · none) 앞마다 4틀 기다림 ·
-    장마다 카메라 변환 기록 → `cam_same`. 보드(SubViewport) 안 보코는 **보드 카메라로 투영 → BoardTexture 캔버스 변환 · 텍스처/뷰포트 배율 → 창 화소**(`box=board`),
+  - ① 카메라: 색마다 `_settle_camera`(카메라 변환이 10틀 멈출 때까지, 상한 8 s — 퍼즐 시작 소개 1.2 s 동안은 카메라가 틀마다 움직여 기다려진다) → 세 장(full · no_shadow · none) 앞마다 4틀 기다림 ·
+    장마다 카메라 변환 기록 → `cam_same`. 보드(SubViewport) 안 보코는 **보드 카메라로 투영 → 보드 그림(그 뷰포트 그림을 그리는 TextureRect) 캔버스 변환 · 텍스처/뷰포트 배율 → 창 화소**(`box=board`),
     허브는 루트 카메라(`box=root`) — 예전 "루트 카메라 0 상자"(가면 0의 원인) 대신.
   - ② `INVALID` = body_px < 300 · 가장자리 쌍 < 40 · 카메라 움직임 · 상자 대체(fallback) — PASS · FAIL이 아니고 대본이 실패로 센다(`boko_sep:invalid` 찾기 — N-6M-05).
   - ③ ΔE00(CIEDE2000, Sharma 2005): 가장자리 쌍 ΔE00 중앙값 · p10(`de_med` · `de_p10`) · **영역 ΔE00**(몸 평균 Lab ↔ 몸 둘레 3~10 px 고리(몸 · 그림자 빼고) 평균 Lab — `region_de`)
@@ -79,6 +79,17 @@
   빠진 것: P2 대리 장면 · BENCH-04(런처에 없음) · 1920/2560 창 · medium.
 - **N-6M-11 진단 빌드(커밋 안 함)** — 원인 가르기에만 지금 커밋에 한 줄을 끈 임시 빌드 넷(무늬 띠 · 색 묶음 찾기 · 바람방울 반짝 · 블록 다시 그리기 횟수 찍기)과 macOS `sample` 5 s를 썼다.
   값은 원인 가르기 근거로만 적고(측정 기록 4.4 · `bisect.json` — build_info dirty true) 측정값 표에 넣지 않았다. presentation 파일은 이 가지에서 고치지 않았다.
+- **N-6M-12 도구 계약 시험에 걸린 내 도구 고침(측정 뒤)** — 커밋 `15fa4a3`의 `boko_sep.gd`가 도구 계약 `pc_contract.gd`에 없는 제품 이름 셋
+  (`is_intro_playing` · `get_camera_rig` — PuzzleStage, 노드 이름 `BoardTexture`)을 써서 C6 `test_playcheck_contract.gd::test_tool_uses_only_listed_names`가 실패했다(CI 1회차 — §7).
+  커밋 전에 이 시험을 돌리지 않은 내 잘못. `pc_contract.gd`는 내 파일이 아니고 이름을 계약 검사에서 숨기는 것은 시험 뜻에 어긋나므로 **도구가 그 이름에 기대지 않게** 고쳤다:
+  카메라 멈춤은 카메라 변환만 본다(소개 카메라 · 목표 반짝임은 같은 1.2 s로 함께 시작 — 소개 동안 카메라가 틀마다 움직인다), 보드 그림은 호스트 자식 중 그 뷰포트 그림을
+  그리는 TextureRect로 찾는다. 사건 열쇠 `intro_at_start` → `cam_moved`. 측정값이 바뀌지 않는지 같은 시각 A/B(옛 도구 = 커밋 `050105e` 임시 작업 트리 ↔ 고친 도구, 창 1280x720,
+  2회 번갈아 — `data/…/boko_sep/tool_fix_ab.json`): 네 실행 모두 대본 PASS · 40행 · INVALID 0 · **규칙 ② 후보 통과 수 같음**(E1 40 · E2 38 · R1 38 · R2 39 — 기록의 1280 절반과도 같음),
+  옛 ↔ 새 숫자 차 중앙값 0(옛 ↔ 옛 흔들림과 같은 크기). 그래서 측정 기록 6절 값은 그대로 둔다.
+- **N-6M-13 CI 시간 표본 = headless, 창 게이트는 못 함** — 브리프 7은 `run_windowed_gate.sh --phase 6` 2번인데 주 모니터가 1920x1080이라 게이트가 `WAITING reason=display_too_small`로
+  멈춘다(D-108 — 2560×1440 미만이면 W2 큰 창이 줄어 버려짐). 모니터 설정은 사용자 것이라 바꾸지 않았고 게이트 검사를 우회하지 않았다. 대신 같은 깨끗한 트리에서
+  `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(headless — 게이트와 같은 C0 ~ C10 · CU · PR, 창 W1 · W2 없음)을 2번 — C6 · PR · SCN-06 표본은 브리프 셋째 표본과 같은 꼴.
+  W1 · W2 한도는 표본이 없어 그대로, R3(창 시험 9개)은 headless에서 `not_executed=9`로 FAIL이 정상 — 창 게이트는 Queen 몫(§9).
 
 ## 4. 돌린 명령과 결과
 
@@ -100,6 +111,10 @@
 | BENCH-08 A/B(headless 5회 번갈아) · 원인 좁히기(커밋 7 · 3회씩) | 20/20 · 42/42 COMPLETED · MC-1 · MC-2 모두 맞음 — 측정 기록 4.4 ③ |
 | BENCH-09 퍼즐 · 월드 허브 원인 좁히기(커밋 5 · 4 — 3회 · 2회씩) + 진단 빌드 4 + `sample` | 모두 COMPLETED · MC-1 · MC-2 맞음(세션 합 235/235 — `regression/ab_conditions.json`) — 측정 기록 4.4 ① ② |
 | `tools/ci/g --headless --path . --script <스크래치 locscan.gd>`(네 월드 번역 글에 BUG-0083 검사) | `LOCSCAN strings=1100 chars=29291 has_control_char_ms=2.65 has_markup_ms=0.14` |
+| `tools/development/run_windowed_gate.sh --preflight`(18:06Z · 이후 60 s마다 화면 기록) | `WINDOWED_GATE RESULT: WAITING reason=display_too_small main=1920x1080 need=2560x1440` — 창 게이트 못 함(N-6M-13) |
+| `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(커밋 `050105e`, 깨끗한 트리, 18:06 ~ 19:42Z) | run `20261218T180657Z-050105e-x1cj` — `CI_VERDICT RESULT: FAIL failed_checks=3`(V2 · V5 = C6 · PR 안 `test_playcheck_contract` 1건 — N-6M-12, R3 = 창 시험 9개 not_executed) · testcase 1,880 · 시간 표본은 씀(§7) |
+| `tools/ci/g … GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/unit/tools/test_playcheck_contract.gd`(도구 고친 뒤) · `check_scripts.gd` · `boko_sep_check.gd` | 2 cases 0 failures · CHECK files=732 errors=0 · `BOKO_SEP_CHECK PASS 24/24` |
+| 도구 고침 A/B: 옛(`050105e` 임시 작업 트리) ↔ 새 `run_p4_flow.sh --plan p6_boko --size 1280x720` 2회 번갈아(스크래치 `build/scratch/m/bs_ab.sh`) → `boko_sep_table.py` | 4/4 `AUTO_P4_01_VERDICT RESULT: PASS` · 모두 `rows=40 invalid=0 E1=40/40 E2=38/40 R1=38/40 R2=39/40`(old 12 · 13 · 12 · 12) · 잠김 0 |
 
 ## 5. 측정 결과 (숫자는 측정 기록이 정본)
 
@@ -123,13 +138,25 @@
 - **다른 작업 부하(14:36Z쯤부터)**: 브라우저 시험 · 빌드 프로세스가 들어와 1분 load 8 ~ 14 — 그 동안 잰 A/B 둘째 쌍은 쓰지 않았다(측정 기록 4.1).
 - **P5 headless 한 번 부하 통제 실패**(15:05Z `robo_factory` r2 — CPU 77 % · 303 s 기다림): 빼고(`build/perf/p5h_m4_excluded/`) `--resume`으로 그 한 번만 다시 쟀다.
 - **화면은 18:05Z까지 1920x1080@60 그대로**(`build/perf/display.log` — 14:50Z 뒤 60 s마다 기록이 모두 같음). 창 A/B는 이 화면에서 1280 창으로(N-6M-10).
+- **CI 1회차가 내 도구의 계약 위반을 잡음**(18:54Z): 위 N-6M-12 — 고친 뒤 마지막 CI를 다시 돌렸다(§7).
 - 화면 잠김: 30 s마다 기록(`build/perf/screen_lock.log`) — 측정 동안 0번.
 
 ## 7. CI 시간 3표본 → 한도 (할 일 7)
 
-(작성 중 — 창 게이트 두 번은 할 일 1~6이 끝나고 커밋된 뒤)
+headless `--phase 6 --rehearsal`(N-6M-13 — 창 게이트는 주 모니터가 작아 못 함). 시간은 `run.json` 단계 시간, SCN-06 = `test_full_game_autoplay` testcase 시간(C6 · PR 안 리허설 둘 다).
 
-- 셋째 표본 = P6-I1 리허설 `20261218T111417Z-faac11c-zwle`(headless — `run.json` 단계 시간): **C6 2,800.5 s · PR 2,835.5 s** · testcase 1,880 · SCN-06 `test_full_game_autoplay` 410.7 s(C6) · 411.6 s(PR 안).
+| 표본 | run_id(커밋 · dirty) | C6 s | PR s | SCN-06 s(C6 · PR 안) | testcase · 실패 |
+|---|---|---|---|---|---|
+| 1(브리프 셋째) | `20261218T111417Z-faac11c-zwle`(P6-I1 · false) | 2,800.5 | 2,835.5 | 410.7 · 411.6 | 1,880 · 0 |
+| 2 | `20261218T180657Z-050105e-x1cj`(false) | 2,791.7 | 2,881.7 | 410.6 · 427.1 | 1,880 · 1(N-6M-12 — 0.08 s짜리 시험, 시간에 영향 없음) |
+| 3(마지막 CI) | (이 메모 다음 줄 — 한도를 바꾼 커밋 위 실행) | | | | |
+
+- **C6**: 최대 × 5 = 2,800.5 × 5 = 14,003 > 9,900 → **14,100 s**(`TIMEOUTS["C6"]` · TEST_PLAN C6 줄). 이전 9,900 = P5-M 1,974.7 s × 5 — testcase 1,656 → 1,880 · 네 월드 SCN-06(~411 s) 따위로 ~1.4배.
+- **PR**: 최대 × 5 = 2,881.7 × 5 = 14,409 → 14,500보다 **안쪽 한도 합**(worktree 120 + pre_import 60 + import 300 + modules 300 + tests 14,100 + status 120 + cleanup 120 = 15,120)이 커서 **15,200 s**.
+- **SCN-06**: 최대 × 5 = 427.1 × 5 = 2,135 > 1,500 → **2,200 s**(`tests/scenario/test_full_game_playthrough.gd` 한도 상수 한 줄 — 그 줄 끝 주석에 근거).
+- **W1 · W2**: 이 단계 창 표본 없음 → 그대로(3000 · 1500).
+- 한도는 표본 1 · 2로 정하고(올림 100 s), 표본 3(바꾼 커밋 위 마지막 CI)이 넘지 않는지 확인한다 — 넘으면 다시 고치고 다시 돌린다.
+- `tools/ci/run_tests.sh` 기본 `TIMEOUT=9900` · `tools/ci/plug_rehearsal.py` 안쪽 `"tests": 9900`은 내 파일이 아님 → §8 정본 요청 6(CI는 `--timeout`을 넘겨 쓰므로 C6에는 영향 없음, PR 안쪽 시험 실행은 9,900 s가 상한으로 남는다).
 
 ## 8. 정본 요청 (Queen이 반영 — 이 단계에서 PLAN · PERFORMANCE_PLAN · TEST_PLAN 본문은 고치지 않았다)
 
@@ -138,7 +165,8 @@
 3. **PERFORMANCE_PLAN §10.1 P6 행 · §3.2**: 10 % 회귀 잣대는 M4에서 **같은 시각 A/B**(옛 커밋 작업 트리 ↔ 지금)로만 판단할 수 있다 — 같은 코드끼리도 몇 분 사이에 12 % 흔들림(N-6M-09). 회귀 조사 절차에 "10 % 넘으면 옛 커밋과 같은 시각 A/B"를 더해 달라.
 4. **PERFORMANCE_PLAN §10.1 P6 행 기록 값**: 측정 기록 1 · 2 · 3 · 4절(M4 참고 — 판정 불가).
 5. **REQ-UI-016 증거 줄**: "성능 측정 기록" = 이 측정 기록 1절(M4) — 기준 기기 측정은 아직 없음(Windows P6 런처 없음 — N-6M-03).
-6. (CI 한도 — §7에 따라 채움)
+6. **CI 한도(§7)**: TEST_PLAN 고친 이력 줄(새 판 — "P6-M CI 시간 3표본 → C6 14100 · PR 15200 · SCN-06 2,200 s, W1 · W2 그대로") · `tools/ci/run_tests.sh` 기본 `TIMEOUT` 14100(4줄 주석 포함) ·
+   `tools/ci/plug_rehearsal.py` `TIMEOUTS["tests"]` 14100(32줄 주석 포함)을 소유자에게 — 이 단계는 TIMEOUTS 줄 · TEST_PLAN 한도 칸 · SCN-06 상수 줄만 고쳤다.
 7. **PERFORMANCE_PLAN §7 BENCH-05 · P5 기록 읽는 법**: `bench_worlds` 런의 측정 창(허브 체류)은 **마지막에 건너 들어간 다음 월드의 허브**다(결과 `content_stats.window_world` — 런 모험 섬 → 공장 허브).
    P5 기록 표의 "허브 draw call" 줄을 읽을 때 월드 이름을 측정 창 월드로 적어 달라(이번 회귀 표는 `런>측정 창` 꼴로 적음).
 8. **PERFORMANCE_PLAN §3.2 실측 주의**: M4 실사용(vsync 켬 + max_fps 60) 틀 시간은 화면 주사율에 매인다(144 Hz ~28 ms · 60 Hz ~25 ms, 16.7/33.3 섞임) — 회귀 비교의 틀 비용은 여유 측정으로 본다고 적어 달라.
@@ -160,4 +188,6 @@
   설계대로 더한 콘텐츠의 새 비용이다(D-110 OD-28) — 그대로 둘지, 반짝을 가까울 때만 · 화면에 보일 때만 켜거나 CPUParticles · 한 이미터로 묶는 고치기를 P6-AR 몫으로 줄지 결정(P7 RD-LOW 측정으로 판단해도 됨).
 - **Q-6M-7 discover +10 ~ 12 %**(4.4 ③ — 66 ms, 예산 300 ms의 22 %): 뒤 계단은 BUG-0083 글 검사(GDScript 글자마다 — 네 월드 2.65 ms 직접 잼). 예산 안이라 그대로 둬도 된다고 본다 —
   줄이려면 Core(LocKey의 has_control_char — 정규식 한 번 또는 PackedByteArray 검사)라 Core 동결 뒤 다음 Core 판에서. 첫 계단(`d0596e4..794107d` ~+3 ms)은 원인 못 찾음.
-- (CI — 채움)
+- **Q-6M-8 창 게이트(R3 · W2)**: 주 모니터가 1920x1080이라 이 단계에서 창 게이트를 못 돌렸다(N-6M-13). 마지막 커밋 위에서 2560×1440 모니터로
+  `caffeinate -dimsu tools/development/run_windowed_gate.sh --phase 6`을 돌려 R3(창 시험 9개) · W2 결과 줄을 받아 달라 — 그 W1 · W2 단계 시간이 한도(3000 · 1500)의 표본이 된다
+  (P5-M 최대 580.3 s · 160.4 s × 5 = 2,902 · 802 — W1이 testcase 증가로 늘었을 수 있다).

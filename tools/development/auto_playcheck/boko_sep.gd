@@ -16,11 +16,12 @@ extends RefCounted
 ## 출력: 사건 {"type": "boko_sep", world, where, color, judged, …숫자} · 표준 출력 `BOKO_SEP <world> <where> <color> …` · 가면 겹친 그림 shots/boko_*.png.
 ## 제안 문턱(PROPOSED — 판정 아님, 메모 PHASE6_NOTES_D BUG-0064 절): 가장자리 |ΔL*| 중앙값 ≥ 15 그리고 10번째 백분위 ≥ 5.
 ## (P6-M — PHASE6_STEP4_BRIEF 6 · D-121) 고친 것:
-##   ⓐ 카메라: 색마다 바꿔 입힌 뒤 퍼즐 시작 소개(PuzzleStage의 `is_intro_playing`)가 끝나고 그 자리 카메라(리그가 든 뷰포트의 Camera3D)가
-##      STILL_FRAMES 틀 동안 움직이지 않을 때까지 기다린다(상한 SETTLE_MAX_MS — 넘으면 cam_still=false로 적고 잰다). 세 장마다 카메라 변환을 적어
+##   ⓐ 카메라: 색마다 바꿔 입힌 뒤 그 자리 카메라(리그가 든 뷰포트의 Camera3D)가 STILL_FRAMES 틀 동안 움직이지 않을 때까지 기다린다(상한
+##      SETTLE_MAX_MS — 넘으면 cam_still=false로 적고 잰다). 퍼즐 시작 소개(카메라 물러남 · 목표 반짝임 — 같은 1.2 s로 함께 시작)는 그동안 카메라가
+##      틀마다 움직이므로 이것으로 기다려진다(소개 상태는 묻지 않는다 — 도구 계약 pc_contract.gd 밖 이름을 쓰지 않으려고). 세 장마다 카메라 변환을 적어
 ##      셋이 같은지(cam_same) 확인 — 다르면 INVALID. 장마다 바꾼 뒤 SHOT_FRAMES 틀을 기다린다(보드 SubViewport는 편집 중 30 Hz — 두 틀에 한 번
 ##      그리므로 바로 찍으면 지난 그림이 찍혀 몸 가면이 0이 됐다 — D-121의 0 px 12건).
-##   ⓑ 퍼즐 상자: 보코가 보드 SubViewport(BoardViewport) 안에 있으면 그 뷰포트 카메라로 투영 → 보드 그림(BoardTexture) 화면 사각형으로 옮긴다
+##   ⓑ 퍼즐 상자: 보코가 보드 SubViewport 안에 있으면 그 뷰포트 카메라로 투영 → 보드 그림(그 뷰포트 그림을 그리는 TextureRect) 화면 사각형으로 옮긴다
 ##      (예전 = 루트 뷰포트에 Camera3D가 없어 화면 전체로 물러남). 그림을 찾지 못하면 rect_fallback → INVALID.
 ##   ⓒ INVALID: 몸 가면 < MIN_BODY_PX 또는 가장자리 쌍 < MIN_PAIRS 또는 cam_same=false 또는 rect_fallback → `proposed=INVALID`(PASS·FAIL 아님) +
 ##      발견(mismatch, check boko_sep:invalid) — 대본이 실패로 센다.
@@ -87,7 +88,7 @@ static func measure(flow: Object, step: Dictionary, rig: Node3D) -> bool:
 		var applied: bool = got.is_equal_approx(want) or (got - want).get_luminance() < 0.02
 		var ev: Dictionary = {"type": "boko_sep", "step": sid, "world": wid, "where": where, "color": String(row["id"]),
 			"hex": String(row["color"]), "applied": applied, "shadow_node": shadow != null, "cam_still": bool(settle["still"]),
-			"settle_ms": int(settle["ms"]), "intro_at_start": bool(settle["intro_at_start"])}
+			"settle_ms": int(settle["ms"]), "cam_moved": bool(settle["moved"])}
 		if not applied:
 			flow.call(&"_finding", "mismatch", sid, {"check": "boko_sep:apply", "want": String(row["color"]), "got": got.to_html(false)})
 			rig.call(&"apply_cosmetics", {})
@@ -146,34 +147,27 @@ static func camera_of(rig: Node3D) -> Camera3D:
 	return vp.get_camera_3d() if vp != null else null
 
 
-## (P6-M ⓐ) 리그 위쪽에서 시작 소개를 아는 노드(퍼즐 = PuzzleStage의 `is_intro_playing`). 없으면 null(허브)
-static func _intro_owner(rig: Node3D) -> Node:
-	var n: Node = rig.get_parent() if rig != null else null
-	while n != null:
-		if n.has_method(&"is_intro_playing") and n.has_method(&"get_camera_rig"):
-			return n
-		n = n.get_parent()
-	return null
-
-
-## (P6-M ⓐ) 소개가 끝나고 카메라가 STILL_FRAMES 틀 동안 그대로일 때까지(상한 SETTLE_MAX_MS) → {still, ms, intro_at_start}
+## (P6-M ⓐ) 카메라가 STILL_FRAMES 틀 동안 그대로일 때까지(상한 SETTLE_MAX_MS) → {still, ms, moved}. moved = 기다리는 동안 카메라가 움직였나
+## (퍼즐 시작 소개 중에 시작했다는 뜻 — 소개 카메라는 1.2 s 동안 틀마다 움직이고 목표 반짝임도 같은 길이로 함께 시작한다)
 static func _settle_camera(flow: Object, rig: Node3D) -> Dictionary:
-	var owner: Node = _intro_owner(rig)
-	var intro0: bool = owner != null and bool(owner.call(&"is_intro_playing"))
 	var t0: int = Time.get_ticks_msec()
 	var cam: Camera3D = camera_of(rig)
 	var last: Transform3D = cam.global_transform if cam != null else Transform3D.IDENTITY
 	var still: int = 0
+	var moved: bool = false
 	while Time.get_ticks_msec() - t0 < SETTLE_MAX_MS:
 		await flow.frames(1)
 		cam = camera_of(rig)
 		var now: Transform3D = cam.global_transform if cam != null else Transform3D.IDENTITY
-		var intro: bool = owner != null and is_instance_valid(owner) and bool(owner.call(&"is_intro_playing"))
-		still = still + 1 if (not intro and now.is_equal_approx(last)) else 0
+		if now.is_equal_approx(last):
+			still += 1
+		else:
+			still = 0
+			moved = true
 		last = now
 		if still >= STILL_FRAMES:
-			return {"still": true, "ms": Time.get_ticks_msec() - t0, "intro_at_start": intro0}
-	return {"still": false, "ms": Time.get_ticks_msec() - t0, "intro_at_start": intro0}
+			return {"still": true, "ms": Time.get_ticks_msec() - t0, "moved": moved}
+	return {"still": false, "ms": Time.get_ticks_msec() - t0, "moved": moved}
 
 
 ## 멈춘 같은 장면을 세 장(full · no_shadow · none) + 장마다 카메라 변환이 같은가(cam_same). 그림이 없으면 빈 사전
@@ -218,13 +212,24 @@ static func _three_frames(flow: Object, rig: Node3D, shadow: Node3D) -> Dictiona
 	return out
 
 
+## (P6-M ⓑ) 보드 그림 = 호스트 자식 중 이 뷰포트 그림을 그리는 TextureRect(이름에 기대지 않는다 — 도구 계약 pc_contract.gd 밖 이름을 쓰지 않으려고)
+static func _texture_of(host: Control, vp: Viewport) -> Control:
+	if host == null:
+		return null
+	var vt: Texture2D = vp.get_texture()
+	for c: Node in host.get_children():
+		if c is TextureRect and (c as TextureRect).texture == vt:
+			return c as Control
+	return null
+
+
 static func _cam_xf(rig: Node3D) -> Transform3D:
 	var cam: Camera3D = camera_of(rig)
 	return cam.global_transform if cam != null else Transform3D.IDENTITY
 
 
 ## (P6-M ⓑ) 보코 둘레 상자를 화면 그림 px로 → {rect, fallback, space(root|board|none)}. 리그가 보드 SubViewport 안이면 그 카메라로 투영해
-## 보드 그림(BoardTexture — SubViewport 그림을 보드 사각형에 늘려 그림) 화면 자리로 옮기고 보드 사각형으로 자른다
+## 보드 그림(SubViewport 그림을 보드 사각형에 늘려 그리는 TextureRect) 화면 자리로 옮기고 보드 사각형으로 자른다
 static func screen_box_of(rig: Node3D, size: Vector2i) -> Dictionary:
 	var whole := {"rect": Rect2i(Vector2i.ZERO, size), "fallback": true, "space": "none"}
 	var vp: Viewport = rig.get_viewport() if rig != null and rig.is_inside_tree() else null
@@ -236,7 +241,7 @@ static func screen_box_of(rig: Node3D, size: Vector2i) -> Dictionary:
 		return {"rect": r0, "fallback": vp.get_camera_3d() == null or r0 == Rect2i(Vector2i.ZERO, size), "space": "root"}
 	var cam: Camera3D = vp.get_camera_3d()
 	var host: Control = vp.get_parent() as Control
-	var tex: Control = host.get_node_or_null(^"BoardTexture") as Control if host != null else null
+	var tex: Control = _texture_of(host, vp)
 	if tex == null:
 		tex = host
 	if cam == null or tex == null or not (vp is SubViewport):

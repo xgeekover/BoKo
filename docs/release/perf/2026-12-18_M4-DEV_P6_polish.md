@@ -231,6 +231,9 @@ rehearsal 냉 61.64 → 67.48(+9.5 %) · 온 61.43 → 67.15(+9.3 %) · `boot_ms
 `caffeinate -dimsu tools/development/auto_playcheck/run_p4_flow.sh --plan p6_boko --size 1920x1080 --out build/evidence/P6M/boko_sep_regular`(각 78 s · 75 s — 도구는 커밋 `15fa4a3`에 든 내용:
 마지막 수정 뒤 · 커밋 직전 작업 트리에서 돌림, `launch.json` commit = 그 부모 `7b0c2ab`) → `python3 -I tools/performance/boko_sep_table.py 1280x720=<stdout.log> 1920x1080=<stdout.log> --out data/…/boko_sep/`.
 
+- **측정 뒤 도구 고침**(메모 N-6M-12 — 도구 계약 `pc_contract.gd` 밖 제품 이름 셋을 빼려고: 카메라 멈춤은 카메라 변환만 보고, 보드 그림은 그 뷰포트 그림을 그리는 TextureRect로 찾는다).
+  같은 시각 A/B(옛 도구 ↔ 고친 도구, 창 1280x720 2회 번갈아, 화면 1920x1080@60 — `data/…/boko_sep/tool_fix_ab.json`): 넷 모두 40행 · INVALID 0 · 규칙 ② 후보 통과 수
+  E1 40 · E2 38 · R1 38 · R2 39(아래 1280 절반과 같음) · 숫자 차 중앙값 0 → 아래 값은 그대로 쓴다.
 - 두 실행 모두 대본 PASS(찾기 0) · **80행 · INVALID 0** · 카메라 같음 80/80 · 멈춤 80/80 · 상자 board 40(퍼즐) · root 40(허브) · **몸 가면이 색 사이에 흔들리지 않음**(같은 자리 다섯 색의 body_px 차 ≤ 2 %; 허브 ~3,300 / ~7,300 px · 퍼즐 675 ~ 2,650 / 1,724 ~ 6,467 px) — D-121의 "보드 카메라가 다시 맞춰져 가면 0" 12개는 사라졌다.
 - 범위: 가장자리 ΔL* 중앙값 12.1 ~ 40.6 · p10 0.8 ~ 12.8 · ΔE00 중앙값 20.0 ~ 65.3 · p10 10.7 ~ 36.6 · 영역 ΔE00 7.2 ~ 45.2. 월드 × 자리 × 색 표 = `data/…/boko_sep/boko_sep_table.md`.
 - 그림을 직접 열어 봄(일부): 공장 퍼즐 바다(Compact — 상자가 보코에 맞음) · Regular 공장 허브 라벤더(회색 바닥 위 라벤더 — 눈으로도 갈림이 약함, 영역 ΔE00 7.2) · 모험 섬 퍼즐 금빛(초록 바닥 — 색상으로 갈림, ΔE00 29.8 · ΔL* 13) · 숲 퍼즐 라벤더(보라 바탕).
