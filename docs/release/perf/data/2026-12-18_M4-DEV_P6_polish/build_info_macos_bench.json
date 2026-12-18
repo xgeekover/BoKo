@@ -1,0 +1,23 @@
+{
+ "format": "boko.windows_bench_build",
+ "preset": "bench_macos",
+ "godot": "4.7.2.stable.official.ed1daf0bf",
+ "template": "Godot_v4.7.2-stable_export_templates.tpz",
+ "template_sha256": "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011",
+ "git_commit": "15fa4a3",
+ "git_dirty": false,
+ "git_untracked": [],
+ "built_at_utc": "2026-12-18T13:25:45Z",
+ "export_log_known_harmless_lines": 6,
+ "files": [
+  {"name": "BoKo_bench", "size_bytes": 170132160, "sha256": "6135ad137facbb26cd73a5f7f7d541d334a84fc81650e870ef075cdd14a129cd"}
+  ,
+  {"name": "BoKo_bench.pck", "size_bytes": 17401104, "sha256": "7931d4a4cb9d3a3cd38016735c0e5f0cf8c947090e6fbd691b6c75267d97fd34"}
+  ,
+  {"name": "override.cfg", "size_bytes": 201, "sha256": "4c080bc4cc22a8053438eaf66db3e573721d237562d2bd5556b83899e1d7b376"}
+  ,
+  {"name": "run_bench.sh", "size_bytes": 24397, "sha256": "d9066275069b6c80affc654115917210458a91f5924011cf23abc84d08a24c41"}
+  ,
+  {"name": "run_matrix.sh", "size_bytes": 22910, "sha256": "8cc8b833370d647952c02a337fb6227b8287e7eecb8cf194657267cfdf29cbdc"}
+ ]
+}

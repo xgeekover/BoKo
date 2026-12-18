@@ -5,20 +5,26 @@
 > 고침(2026-12-05 — 측정 도구가 컴퓨터가 조용해질 때까지 기다림, 측정 23번, 결과 요약 방법) → Phase 3 P3-M 고침(2026-12-07 — **블록 코딩 퍼즐
 > 화면 측정을 더함**: 측정 68번, 약 75분) → Phase 4 P4-I2 고침(2026-12-08 — **섬 사이 오가기 측정을 더함**: 지도 → 모험 섬 → 블록 코딩 화면 → 섬,
 > 측정 73번, 약 80분) → Phase 5 P5-M 고침(2026-12-12 — **네 섬 오가기·부팅·섬 8개 지도 측정을 따로 더함**: `run_bench_p5.cmd`, 측정 38번, 약 40분 —
-> 기본 측정(73번)은 그대로, 개발자가 부탁할 때만).
+> 기본 측정(73번)은 그대로, 개발자가 부탁할 때만) → Phase 6 P6-M 새 zip(2026-12-18 — Core 0.3.1 게임으로 다시 만든 파일. **보호자가 하실 일은 같습니다**:
+> 측정 순서 · 횟수 · 시간 그대로).
 > Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: **`BoKo_bench_windows_9b62ee1.zip`** — 크기 **44,078,930 바이트**(약 42 MB),
-SHA-256 **`e73c315abf079c544d07ad7c8629c7ca40457201f8e1c928ef258c651cebd14e`**
+**이번에 받을 파일**: **`BoKo_bench_windows_4f19a24.zip`** — 크기 **53,951,473 바이트**(약 52 MB),
+SHA-256 **`f85cc64b67da8b43db6ea49738506712f74b6b25729b11071b1cc8f1112a7705`**
+(2026-12-18 P6-M이 **커밋된 깨끗한 트리**(커밋 `4f19a24` = Core 0.3.1 main `7b0c2ab` + P6-M 벤치 · 측정 도구 코드)에서 `tools/development/build_windows_bench.sh --step all`로
+만든 zip — 기본 측정 73번 · `run_bench_p5.cmd` 38번은 이전 zip과 같은 계획이고 게임만 Core 0.3.1이다. 안의 `build_info.json`: 커밋 `4f19a24` · **`git_dirty: false`** ·
+`git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-256 `f298490b…248011` · `BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…`) ·
+`BoKo_bench.pck` SHA-256 `7931d4a4…7fd34`(= M4 측정 `2026-12-18_M4-DEV_P6_polish.md`가 잰 macOS 벤치 빌드 PCK와 같은 해시 — 그 빌드는 커밋 `15fa4a3`, 차이는 저장소의 파이썬 표 도구뿐))
+(이 파일이 대신하는 이전 zip: `BoKo_bench_windows_9b62ee1.zip` — 44,078,930 B · SHA-256 `e73c315abf079c544d07ad7c8629c7ca40457201f8e1c928ef258c651cebd14e`
 (2026-12-12 P5-M이 **커밋된 깨끗한 트리**(커밋 `9b62ee1` = Core 0.2.2 main `b5ffee6` + P5 벤치 코드)에서 `tools/development/build_windows_bench.sh --step all`로 만든 zip —
 기본 측정 73번(아래)은 이전 zip과 같은 계획이고, 새로 `run_bench_p5.cmd`(네 섬 오가기 · 부팅 · 섬 8개 지도 — 38번)가 들었다. 안의 `build_info.json`: 커밋 `9b62ee1` ·
 **`git_dirty: false`** · `git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-256 `f298490b…248011` ·
-`BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…`) · `BoKo_bench.pck` SHA-256 `73d1edc0…fb92a`(= M4 측정 `2026-12-12_M4-DEV_P5_worlds.md`가 잰 macOS 벤치 빌드 PCK와 같은 해시))
-(이 파일이 대신하는 이전 zip: `BoKo_bench_windows_67aa88b.zip` — 43,783,003 B · SHA-256 `ae422bb9…92b3` — Phase 4 게이트 뒤 2026-12-11 Queen이 **커밋된 깨끗한 트리**에서 `tools/development/build_windows_bench.sh`(기본 `--step all`)로 만든 zip — 측정 73번(섬 사이 오가기 BENCH-05 W1 축약) 포함. 안의 `build_info.json`: 커밋 `67aa88b`
+`BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…`) · `BoKo_bench.pck` SHA-256 `73d1edc0…fb92a`(= M4 측정 `2026-12-12_M4-DEV_P5_worlds.md`가 잰 macOS 벤치 빌드 PCK와 같은 해시)).
+(그 앞 zip: `BoKo_bench_windows_67aa88b.zip` — 43,783,003 B · SHA-256 `ae422bb9…92b3` — Phase 4 게이트 뒤 2026-12-11 Queen이 **커밋된 깨끗한 트리**에서 `tools/development/build_windows_bench.sh`(기본 `--step all`)로 만든 zip — 측정 73번(섬 사이 오가기 BENCH-05 W1 축약) 포함. 안의 `build_info.json`: 커밋 `67aa88b`
 (게이트 커밋 `6de6498` + 보고서·증거·W1 타임아웃 설정만 — 제품 코드 같음) · **`git_dirty: false`** · `git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf ·
 템플릿 tpz SHA-256 `f298490b…248011` · `BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…0562`) · `BoKo_bench.pck` SHA-256 `4315317e…fabe`.
 이전 `BoKo_bench_windows_e987625.zip`(P4-I2, dirty — 측정에 쓰지 않음)·`BoKo_bench_windows_0e175d9.zip`(P3-J2, 깨끗함 — 섬 사이 오가기 측정 없음)은 이 파일이 대신한다. 이미 받은 P2·P3 결과는 그대로 쓴다)
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_9b62ee1.zip` →
+— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_4f19a24.zip` →
 위 SHA-256과 같으면 맞음(대소문자는 상관없음).
 
 ## 이 프로그램은 무엇인가요?
@@ -35,7 +41,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 | 무엇 | 설명 |
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_9b62ee1.zip` | 개발자에게 받은 파일(약 42 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
+| 파일 `BoKo_bench_windows_4f19a24.zip` | 개발자에게 받은 파일(약 52 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
 | 시간 약 1시간 30분 | 측정은 약 80분(컴퓨터가 바쁘면 더 — 아래 4단계) — 그동안 컴퓨터를 쓰지 않습니다. 시간이 모자라면 나눠도 됩니다(아래 "잘 안 될 때") |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 
@@ -114,6 +120,17 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
   `%APPDATA%\BoKo` 폴더를 통째로 지워도 됩니다. 게임을 쓰고 있다면 `shader_cache` 폴더만 지우세요(아이의 저장은 그대로 둡니다).
 
 ---
+
+## 개발자에게 — Phase 6 P6-M(2026-12-18): Core 0.3.1 새 zip · P6 측정(BENCH-05 `--p6`)은 macOS · Linux만
+
+- **새 zip**: `BoKo_bench_windows_4f19a24.zip`(53,951,473 B · SHA-256 `f85cc64b67da8b43db6ea49738506712f74b6b25729b11071b1cc8f1112a7705`) — 커밋 `4f19a24`, 깨끗한 트리,
+  `--step all`. 안의 계획(`-Plan all` 73번 · `run_bench_p5.cmd` 38번)과 런처는 P5 zip과 같다 — 바뀐 것은 게임(Core 0.3.1 — P6 다듬기 · 소리 · 접근성 · 새 화면)과
+  PCK 안의 새 벤치 장면 `bench_p6.tscn`뿐. zip은 커밋하지 않는다(`build/windows_bench/`).
+- **P6 측정(새)**: `--bench=BENCH-05 --p6=ui|status|music`(`tests/performance/bench/bench_p6.gd` 머리 주석 — UI-016 틀 기록 · 보코 상태 미리보기 열고 닫기 10번 ·
+  음악 메모리). macOS · Linux = `tests/performance/launcher/run_matrix.sh --plan p6 --exe <벤치 빌드>`(5회 × Compact 1280x720 · Regular 1920x1080, 음악은 Regular — 25번) →
+  정리 `python3 -I tools/performance/p6_tables.py <결과 폴더> --out <폴더>`. **Windows 런처(`run_bench.ps1`)에는 `-P6`를 넣지 않았다** — 기준 기기 P6 측정이 필요하면
+  다음 단계에 런처를 더한다(메모 `PHASE6_NOTES_M.md`). M4 참고 첫 값: `2026-12-18_M4-DEV_P6_polish.md`.
+- **확인하지 못한 것**: 이 zip의 `run_bench.ps1`·`run_bench.cmd`·`run_bench_p5.cmd`는 P5 zip과 같은 파일이고 이번에도 **PowerShell이 없는 Mac — 첫 Windows 실행이 첫 시험**이다.
 
 ## 개발자에게 — Phase 5 P5-M 고침(2026-12-12): 네 섬 오가기 · 부팅 · 섬 8개 지도(BENCH-05 · 08 · 03 — `-Plan p5`)
 
