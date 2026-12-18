@@ -28,6 +28,7 @@
 | `jump` | EXPLORE | Space | — | 점프(코요테 0.12 s·버퍼 0.10 s — GAME_DESIGN §4.1.2) |
 | `interact` | EXPLORE | E · Enter | 대상 클릭 | 말하기·줍기·조작 |
 | `camera_orbit_left` · `camera_orbit_right` | EXPLORE | Q · R | 오른쪽 드래그 · 휠 줌 | 카메라 수동 회전(**E는 상호작용이라 쓰지 않는다** — GAME_DESIGN §4.1.3의 "Q/E"를 Q/R로, 아래 결과 참조) |
+| `guide_toggle` | EXPLORE | G | 미션 추적 카드 누름 | 길 안내 켜기/끄기(Core 0.3.1 — Queen D-119 · D-120 Q-F1-1, BUG-0079: 맨 위가 EXPLORE일 때만 · 대화 · 컷신 중 제외 · Space · E · Q/R · Shift와 안 겹침). 「조작 안내」 카드 ✕는 새 액션 없이 `ui_back`(Esc — 카드가 떠 있으면 첫 Esc는 카드만, 그다음 Esc = 일시정지) |
 | `pause` | EXPLORE · PUZZLE | Esc | ≡ 버튼 | 일시정지 메뉴(GameManager T14 — `set_overlay(PAUSED, true)`, 트리 정지는 Main이 적용 — ARCHITECTURE GM-7) |
 | `ui_back` | 전부 | Esc · Backspace(텍스트 입력 밖) | ← 버튼 | 뒤로 규칙(UI_UX_SPEC §2.3-3) — 처리할 것이 없으면 허브·퍼즐에서 `pause` |
 | `ui_accept` · `ui_focus_next` · `ui_focus_prev` · `ui_up/down/left/right` | 메뉴 · UI_MODAL · PUZZLE(편집기 포커스) | Enter·Space / Tab / Shift+Tab / 화살표 | 클릭 | Godot 기본 `ui_*`(게임패드 이벤트는 지움 — 결정 6) |
@@ -75,3 +76,4 @@
 - 개정(2026-11-29, 수정 라운드 2 — 결정 유지, Queen QD-11·ARCH_REVIEW AR3-003): `pause` 액션의 결과는 `GameManager.set_overlay(PAUSED, true)` 요청뿐이다 — 트리 일시정지(`get_tree().paused`)의 소유자는 GameManager, 적용은 `Main` 하나(계층 검사 R-18). 결정 3의 `InputManager process_mode = ALWAYS`는 ARCHITECTURE §7.1의 노드별 `process_mode` 표(App·Main·SceneManager·UIRoot·OverlayRoot·InputManager·AudioManager·DebugRoot = ALWAYS, ContentRoot·PuzzleStage = PAUSABLE)의 한 행이 됐다. 일시정지는 RESULT(결과 연출·보상 모달)에서도 허용(T14, QD-12).
 - 정정(2026-11-29, Phase 1 수정 라운드 정본 반영 P1-H(Queen 배정) — 결정 유지·표기만, Queen D-046 Q-1 · 수정 목록 F-11): 결정 4 표 `debug_overlay` 행의 "릴리스 빌드는 배정 없음"은 "**배정은 모든 빌드**(F3 — `project.godot` `[input]`은 빌드마다 따로 두지 않는 한 파일), **반응은 InputManager(P2)가 디버그·벤치 빌드에서만** — 릴리스에서 F3은 아무 일도 하지 않는다"로 읽는다. 아이가 겪는 결과(릴리스에서 성능 오버레이가 열리지 않음)는 같고, 설정 파일을 하나로 유지한다(P1-A N-08).
 - 개정(2026-12-07, Queen D-058 — 결정 유지, 배정만): 사용자 결정 D-055(OD-17 단축키 채택)에 따라 결정 4 표의 `program_run`·`program_step`·`program_stop`·`program_reset`·`program_hint`를 F5·F6·F7·F8·F1로 `project.godot`에 배정했다. PS-T14 기대 목록(`tests/unit/tools/expected_input_actions.json`)의 `pending_od17`은 비었다.
+- 개정(2026-12-18, Queen D-120 Q-F1-1 — 결정 유지, 액션 하나 더함 · 반영 P6-I1(Queen 배정)): BUG-0079(탐험 HUD 키보드 길)로 결정 4 표에 `guide_toggle`(EXPLORE · G — 미션 추적 카드 누름과 같은 길 안내 켜기/끄기)을 더했다. `project.godot` `[input]`(물리 키 G 하나 · 게임패드 없음 — 결정 7)과 PS-T14 기대 목록(`tests/unit/tools/expected_input_actions.json`)에 같은 줄. 「조작 안내」 카드 ✕는 기존 `ui_back` 뒤로 규칙(새 액션 없음). 정본 조작표 = GAME_DESIGN §4.1.2 · UI_UX_SPEC WF-04.

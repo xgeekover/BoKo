@@ -1,10 +1,10 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.10, Phase 6 단계 1.5 — 정본 동기화)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.11, Phase 6 단계 6 — 통합 정본 줄)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | BoKo의 핵심 차별화 기능인 **코딩 엔진**(원문 §4.1-B: BlockRegistry · BlockDefinition · BlockEditor · ProgramModel · ProgramValidator · ProgramInterpreter · ExecutionController · ExecutionDebugger · CommandDispatcher)과 그 결과를 정하는 **BoardSimulation 의미 규칙**을 Phase 3 구현자가 그대로 코딩할 수 있는 수준으로 확정한다 |
 | 범위 | 블록 30종의 속성 값(원문 §5.2 10종), 레지스트리·팔레트 규칙, 편집 연산 모델(논리 — 시각 디자인은 `UI_UX_SPEC.md`), 검증 규칙, 스택 VM, 실행 제어 상태 기계, 안전 한도, 명령·감지·메커닉 의미, 디버거, 실패 설명 카탈로그, 즉시 실행(v0.4 — D-055 채택), 평가 입력값 산출, 단위 테스트 목록. **스키마(필드·타입)는 다시 정의하지 않고 `DATA_MODEL.md` 절 번호로 인용**한다. 별점 기준 수치·스테이지 내용은 `GAME_DESIGN.md`, 블록 색·모양 그림은 `UI_UX_SPEC.md`, 모듈 검증 절차는 `MODULE_SYSTEM.md`, 전체 테스트 계획은 `TEST_PLAN.md` 소관 |
-| 작성 | B1 코딩 엔진 설계자 · 2026-11-28 · 상태 **Proposed** (Phase 0 승인 시 Accepted) · v0.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C: 즉시 실행 채택 반영·ScriptedWorld 목표·HeadlessRunner 생성자) · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 계약 C6-1~C6-7 · R-α 정본 어긋남 · 단계 2~4 작업자 요청 — §14.6) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 디버거 선택 인수 · M1 고친 뒤 실측 · BENCH-07 방법 v2) · v0.4.7 Phase 5 단계 1.5(Queen D-099 — 10.3절 실패 원인 변형 두 행, 구현 P5-I0) · v0.4.8 Core PATCH 0.2.1(Queen D-101 — 3.3절 숫자 칩을 고른 뒤 탭 = 그 입력 자리, 입력 경로만 · 편집 연산 그대로, 구현 P5-F1) · v0.4.10 Phase 6 단계 1.5 정본 동기화(P6-ID(Queen 배정), 2026-12-13 — Queen D-114 Q-ED-1 · D-115 Q-CS-2: 컨트롤러 `replay` = 다시 보여 주기, 6.10절·6.11절·11.3절 끝, 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`) |
+| 작성 | B1 코딩 엔진 설계자 · 2026-11-28 · 상태 **Proposed** (Phase 0 승인 시 Accepted) · v0.4 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen D-056 `docs/phase-reports/PHASE3_PLAN.md` 부록 C: 즉시 실행 채택 반영·ScriptedWorld 목표·HeadlessRunner 생성자) · v0.4.5 Phase 3 단계 6 정본 맞춤(P3-L, 2026-12-08 — Queen D-065: 계약 C6-1~C6-7 · R-α 정본 어긋남 · 단계 2~4 작업자 요청 — §14.6) · v0.4.6 Phase 3 단계 6b 정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: 디버거 선택 인수 · M1 고친 뒤 실측 · BENCH-07 방법 v2) · v0.4.7 Phase 5 단계 1.5(Queen D-099 — 10.3절 실패 원인 변형 두 행, 구현 P5-I0) · v0.4.8 Core PATCH 0.2.1(Queen D-101 — 3.3절 숫자 칩을 고른 뒤 탭 = 그 입력 자리, 입력 경로만 · 편집 연산 그대로, 구현 P5-F1) · v0.4.10 Phase 6 단계 1.5 정본 동기화(P6-ID(Queen 배정), 2026-12-13 — Queen D-114 Q-ED-1 · D-115 Q-CS-2: 컨트롤러 `replay` = 다시 보여 주기, 6.10절·6.11절·11.3절 끝, 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`) · v0.4.11 Phase 6 단계 6 통합 정본 줄(P6-I1(Queen 배정), 2026-12-18 — Queen D-119 · D-120 Q-F2-2: 1.5절 로캘 블록 설명 `desc` · `help` 반말 · help ≠ desc, 줄인 문장 표 반말) |
 | 산출물 | 이 문서 · `docs/coding-system/blocks.catalog.json`(= Phase 3 `core/data/blocks/blocks.json` 초안, §1.6) · `docs/coding-system/prototype/`(Phase 0 시제품 VM, §5.12) · ADR-0012·0013·0014 |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001~D-038, 용어집, §4 블록 목록, §5 메커닉 목록), `docs/_shared/ORIGINAL_SPEC.md` §2.3·§4.1-B·§5.1·§5.2·§5.3·§8·§14, `docs/architecture/DATA_MODEL.md` v0.3(§1·§4·§5·§6 — 특히 §6.2 CycleSpec·§6.3 TP-1~TP-8·§6.4, §7.5~7.11·§10 — **스키마 정본**), `docs/architecture/ARCHITECTURE.md` v0.3(§3.2·§4.5·§5.2·§5.3·§5.6·§5.11·§6.3·§6.4·§6.6 — **API 정본**), `docs/_shared/INTEGRATION_LOG_DM_AR.md`(이 문서 제안의 처리 결과 §1.1), ADR-0004(시뮬레이션 우선), ADR-0005(AST·VM), ADR-0002(GdUnit4), `docs/PRD.md` |
 | 관련 REQ ID (PRD §0.2) | BLOCK-001~041·901~904(블록·레지스트리·편집·`repeat_forever`), EXEC-001~022·901~906(모델·검증·실행·디버깅·한도·안전·전역 틱·경고/실패 구분·구름 발판), PLAY-002·011·012(블록 실행으로만 클리어·조립·실행), CHAR-002·004·005·006·008(명령 ↔ 애니메이션 상태 대응), PROG-012~020(평가 입력·목표 판정·힌트 연결), UI-004(코딩 편집기 논리 모델)·UI-904(문구 톤), ARCH-025·026·902(3계층 분리·블록 UI 독립·좌표), BRAND-017(참고 서비스와 다른 점), TEST-001~004(단위 테스트), TEST-008(연동), PROC-008(이 산출물)·PROC-131~136(P3 게이트) — 절마다 머리에 다시 적고, 전부는 **부록 A REQ 추적표** |
@@ -142,14 +142,16 @@
 
 §1.3의 ko/en 이름·설명은 Phase 3에서 Core 카탈로그 `localization/ko/blocks.json`·`localization/en/blocks.json`(`boko.locale`, DM §3.3)의 값이 된다. `help_key`(긴 설명), 입력칸 라벨, 함수·변수 프리셋 이름(`core.func.preset_*`, `core.var.preset_*`)의 문장은 UI_UX_SPEC(문구 톤)·GAME_DESIGN(학습 가이드)이 채운다. 키 누락은 부팅 검사 REG-03과 i18n 검사가 잡는다.
 
-**글자 수 규칙(v0.4.2 — Queen D-057 CR-19, UI_UX_SPEC §1.3 UX-R12)**: ko 블록 이름 ≤ 8자, 한 줄 설명(`desc`) ≤ 30자. §1.3 "설명" 열은 **전문**이고 그대로 `help`가 된다. `desc`는 전문이 30자 이하면 전문, 넘으면 **첫 문장**, 첫 문장도 30자를 넘으면(한 문장짜리 설명) 아래 표의 줄인 문장이다. 전문이 30자를 넘는 블록은 9개 — 첫 문장 5(`jump`·`repeat_until`·`repeat_forever`·`sense_blocked`·`function_define`) + 줄인 문장 4(아래 표).
+**글자 수 규칙(v0.4.2 — Queen D-057 CR-19, UI_UX_SPEC §1.3 UX-R12)**: ko 블록 이름 ≤ 8자, 한 줄 설명(`desc`) ≤ 30자. §1.3 "설명" 열은 **전문**이고 `help`가 된다(v0.4.11 — 끝맺음은 반말, `desc`와 같던 블록의 `help`는 「더 알아보기」 한 줄 — 아래 "말투 · help"). `desc`는 전문이 30자 이하면 전문, 넘으면 **첫 문장**, 첫 문장도 30자를 넘으면(한 문장짜리 설명) 아래 표의 줄인 문장이다. 전문이 30자를 넘는 블록은 9개 — 첫 문장 5(`jump`·`repeat_until`·`repeat_forever`·`sense_blocked`·`function_define`) + 줄인 문장 4(아래 표).
 
 | block_id | `desc` ko (줄인 문장) |
 |---|---|
-| `interact` | 발밑이나 앞에 있는 것을 손으로 써요. |
-| `sense_item` | 발밑에 주울 것이 있으면 '예'예요. |
-| `sense_goal` | 목표 칸 위거나 목표를 다 이뤘으면 '예'예요. |
-| `function_call` | 만들어 둔 함수를 실행하고 돌아와요. |
+| `interact` | 발밑이나 앞에 있는 것을 손으로 써. |
+| `sense_item` | 발밑에 주울 것이 있으면 '예'야. |
+| `sense_goal` | 목표 칸 위거나 목표를 다 이뤘으면 '예'야. |
+| `function_call` | 만들어 둔 함수를 실행하고 돌아와. |
+
+**말투 · help(v0.4.11 — Queen D-119 · D-120 Q-F2-2, Core 0.3.1)**: 로캘 `desc` · `help`는 배움 노트 · 팔레트 풍선에서 아이에게 보이는 글이라 **반말**이다(D-035 — 위 줄인 문장 표도 반말). §1.3 "설명" 열(해요체)은 뜻의 정본이고 로캘은 끝맺음만 반말로 바꾼다. `help`는 `desc`와 **다른 문장**이다(같으면 배움 노트에 같은 글이 두 번 보이고 🔊가 두 번 읽음 — BUG-0068): 전문이 30자를 넘는 9개는 전문, 전문이 곧 `desc`이던 21개는 쓰는 까닭 · 요령을 담은 「더 알아보기」 한 줄(예: `repeat_times` 「같은 블록을 여러 번 놓지 않아도 돼. 블록 수가 줄어서 별을 받기 쉬워.」). 시험 `tests/unit/domain/localization/test_kid_text_tone.gd`가 30개 블록 `desc` · `help`의 말투와 help ≠ desc를 본다.
 
 함수 프리셋 이름(BD-4, Queen D-057 Q-7): `core.func.preset_a`~`preset_h` = ko 별·달·구름·무지개·잎·방울·로켓·물고기 / en Star·Moon·Cloud·Rainbow·Leaf·Bell·Rocket·Fish(GAME_DESIGN §8.5 — 그림은 편집기 몫, 카탈로그는 이름 낱말만). 위치 = Core 카탈로그 `localization/{ko,en}/blocks.json`.
 
@@ -2260,6 +2262,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-12-12 | 0.4.8 | **Queen D-101 — Core PATCH 0.2.1 숫자 칩 = 탭 삽입 대상**(구현·근거 P5-F1 `docs/phase-reports/PHASE5_NOTES_F1.md` CD-2): 3.3절 표 한 줄(숫자 칩을 고른 뒤 식 블록 탭 = 같은 `InsertNode`, 자리 = 그 칩 자리) · ED-CUR1에 칩 자리. 편집 연산·EditOp 14종·검증 규칙 불변(입력 경로만) | P5-F1 |
 | 2026-12-12 | 0.4.9 | **Queen D-103 ③ — Core PATCH 0.2.2 칩 삽입 대상의 수명**(구현·근거 P5-F2 `docs/phase-reports/PHASE5_NOTES_F2.md` 3번 · R-α RA-03 · R-β RB-07): ED-CUR1 — 칩 자리 커서는 칩이 골라진 동안만, 식 블록 없이 닫으면 열기 전 자리로 · 문장 탭 = 그 자리에. 편집 연산·EditOp 14종·검증 규칙·`tap_target` 불변(편집기 입력 경로만) | P5-F2 |
 | 2026-12-13 | 0.4.10 | **Phase 6 단계 1.5 정본 동기화**(Queen D-114 Q-ED-1 · D-115 Q-CS-2 — `docs/phase-reports/PHASE6_STEP15_BRIEF.md` 5절 1, 반영 P6-ID(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`, 구현 P6-ED CR-ED-5): 6.10절 `replay(program)` 한 줄(ARCHITECTURE v0.9.18 §5.11과 같은 시그니처) · `run_started` 줄에 "즉시 실행·다시 보여 주기는 내지 않는다" · 6.11절 `started_by` += `replay` · 11.3절 끝 "다시 보여 주기" 문단(받는 상태 · 보통 검증 · reset 먼저 · 평가·보상·통계 없음). 블록·검증 규칙·편집 연산·시험 ID 불변 | P6-ID |
+| 2026-12-18 | 0.4.11 | **Phase 6 단계 6 통합 정본 줄**(Queen D-119 · D-120 Q-F2-2 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 8절 4 · 5, 반영 P6-I1(Queen 배정) — F2 메모 5절 요청): §1.5 로캘 블록 설명 `desc` · `help` = 반말(줄인 문장 표 넷도) · `help` ≠ `desc`(desc와 같던 21개 = 「더 알아보기」 한 줄, BUG-0068) · 글자 수 규칙 문장. §1.3 표 · 블록 ID · `blocks.catalog.json` 값 · 검증 규칙 · 시험 ID 불변 | P6-I1 |
 
 ## 부록 A. REQ 추적표 (QD-5)
 
