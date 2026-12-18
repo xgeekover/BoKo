@@ -519,6 +519,7 @@ func _build_licenses() -> void:
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.custom_minimum_size.x = 2.0 * CARD_SIZE.x
 		body.text = license_text(id)
+		body.set_meta(&"license_original", true)   # (P6-I1 · Queen D-120 Q-F3-2) 원문 안 웹 주소 = UX-H10 예외 표지(uxh_check LICENSE_ORIGINAL_META와 같은 이름)
 		_licenses.add_child(body)
 
 

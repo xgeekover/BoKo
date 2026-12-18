@@ -18,6 +18,7 @@ const GUIDE_ID: StringName = &"learning_guide"
 const GUIDE_SCENE: String = "res://presentation/menus/learning_guide/learning_guide_screen.tscn"
 const Screen = preload("res://presentation/menus/learning_guide/learning_guide_screen.gd")
 const SEEN: Array[String] = ["move_forward", "turn_left", "repeat_times"]
+const SAME_HELP_KEY: String = "test.guide.same_help"   # BUG-0068 시험이 만드는 "desc와 같은 문장" help 키(시험 번역만)
 
 
 ## 화면 표에 배움 노트 한 줄을 더한 UIManager(등록 전 시험용 — 나머지는 제품 그대로)
@@ -265,7 +266,9 @@ func test_blocks_tab_draws_seen_blocks_count_and_detail() -> void:
 	assert_float(view.scale.x).is_equal(Screen.BLOCK_SCALE)
 	assert_str((detail.find_child("BlockName", false, false) as Label).text).is_equal("core.block.repeat_times.name")
 	assert_str((detail.find_child("BlockDesc", false, false) as Label).text).is_equal(s.blocks.get_block(&"repeat_times").description_key)
-	assert_object(detail.find_child("BlockHelp", false, false)).is_null()   # ko help = desc 같은 문장 → 「더 알아보기」 없음(BUG-0068 — 다른 시험)
+	var help_line: Label = detail.find_child("BlockHelp", false, false) as Label   # help = 「더 알아보기」 한 줄(desc와 다른 문장 — P6-I1 · Q-F2-2) → 보임
+	assert_object(help_line).override_failure_message("repeat_times help line").is_not_null()
+	assert_str(help_line.text).is_equal(s.blocks.get_block(&"repeat_times").help_key)
 	var example: Control = detail.find_child("Example", false, false) as Control
 	assert_object(example).is_not_null()
 	assert_object(example.find_child("Block_move_forward", true, false)).override_failure_message("example body").is_not_null()
@@ -278,7 +281,8 @@ func test_blocks_tab_draws_seen_blocks_count_and_detail() -> void:
 
 
 ## (P6-I0 대리 점검 CD-P6-03) 블록 help 문장이 desc와 같으면 「더 알아보기」 제목·글을 두지 않는다(같은 줄이 두 번 보이고 🔊가 두 번 읽던 것).
-## 다르면 그대로 보인다. ko 카탈로그: jump = 다름 · repeat_times = 같음(시험이 카탈로그 값으로 먼저 확인)
+## 다르면 그대로 보인다. jump = 다름(카탈로그 값). 출시 카탈로그에는 이제 help = desc인 블록이 없다(P6-F2 · P6-I1 — 「더 알아보기」 한 줄) →
+## "같은 문장" 꼴은 시험이 만든다: repeat_times의 help를 **다른 키 · desc와 같은 문장**(시험 번역 하나 — 어댑터 add_catalog, after_test의 clear가 지움)으로.
 ## @test-id BUG-0068
 func test_block_detail_skips_more_when_help_repeats_desc() -> void:
 	var rig: Dictionary = _open()
@@ -288,6 +292,11 @@ func test_block_detail_skips_more_when_help_repeats_desc() -> void:
 	var jump: BlockDefinition = s.blocks.get_block(&"jump")
 	var rep: BlockDefinition = s.blocks.get_block(&"repeat_times")
 	assert_str(tr(jump.help_key)).is_not_equal(tr(jump.description_key))
+	assert_object(s.translation).is_instanceof(GodotTranslationAdapter)
+	(s.translation as GodotTranslationAdapter).add_catalog(&"test_same_help", TranslationServer.get_locale(), {SAME_HELP_KEY: tr(rep.description_key)})
+	var real_help: String = rep.help_key
+	rep.help_key = SAME_HELP_KEY
+	assert_str(rep.help_key).is_not_equal(rep.description_key)
 	assert_str(tr(rep.help_key)).is_equal(tr(rep.description_key))
 	var screen: Control = await _push_guide(rig["ui"], {"tab": &"blocks"})
 	(_find(screen, "Block_jump") as Button).pressed.emit()
@@ -300,6 +309,7 @@ func test_block_detail_skips_more_when_help_repeats_desc() -> void:
 	assert_object(detail.find_child("MoreTitle", false, false)).override_failure_message("same sentence shown twice").is_null()
 	assert_object(detail.find_child("BlockHelp", false, false)).is_null()
 	assert_str((detail.find_child("BlockDesc", false, false) as Label).text).is_equal(rep.description_key)
+	rep.help_key = real_help
 
 
 func test_learned_journal_parents_and_tutorial_tabs_draw_progress() -> void:

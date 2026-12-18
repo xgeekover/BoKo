@@ -24,6 +24,7 @@ extends SceneTree
 ## 대장(P6-F3 — BUG-0084 · BUG-0087): 뿌리에 `assets/THIRD_PARTY.md`가 있으면 `asset_check_ledger.gd`도 돈다 — 배포되는 모든 자산(`modules/**`
 ##   포함)이 대장에 있음(ASSET_NOT_IN_LEDGER) · 대장 행이 무언가를 가리킴(LEDGER_ROW_DANGLING) · 대장의 라이선스 글이 모든 내보내기 프리셋
 ##   `include_filter`에 있음(LICENSE_NOT_EXPORTED). 끝 표식 줄에 ` ledger_assets=<n> licenses=<l>`(대장이 없으면 0)을 덧붙인다.
+##   (P6-I1 — Queen D-120 Q-F3-1) 모듈 자산은 Core 대장 또는 그 모듈 대장(`modules/<id>/THIRD_PARTY.md`, 선택) — 표식 줄 끝 ` module_ledgers=<k>`.
 
 const SCAN_ROOTS: Array[String] = ["assets/", "presentation/", "modules/", "core/", "tests/performance/"]
 const IMAGE_EXTS: Array[String] = ["png", "jpg", "jpeg", "webp", "svg", "tga", "bmp"]
@@ -66,9 +67,9 @@ func _init() -> void:
 	for v: Dictionary in report["violations"]:
 		print(format_line("ASSET_VIOLATION", v))
 	var n: int = (report["violations"] as Array).size()
-	print("ASSET_CHECK RESULT: %s violations=%d files=%d textures=%d meshes=%d warnings=%d ledger_assets=%d licenses=%d" % [
+	print("ASSET_CHECK RESULT: %s violations=%d files=%d textures=%d meshes=%d warnings=%d ledger_assets=%d licenses=%d module_ledgers=%d" % [
 			"PASS" if n == 0 else "FAIL", n, int(report["files"]), int(report["textures"]), int(report["meshes"]),
-			(report["warnings"] as Array).size(), int(report["ledger_assets"]), int(report["licenses"])])
+			(report["warnings"] as Array).size(), int(report["ledger_assets"]), int(report["licenses"]), int(report["module_ledgers"])])
 	quit(0 if n == 0 else 1)
 
 
@@ -91,7 +92,7 @@ static func run(root: String) -> Dictionary:
 	files.sort()
 	var out: Dictionary = {"violations": [] as Array[Dictionary], "warnings": [] as Array[Dictionary], "files": files.size(),
 			"textures": 0, "meshes": 0, "texture_info": [] as Array[Dictionary], "mesh_info": [] as Array[Dictionary],
-			"ledger_assets": 0, "licenses": 0}
+			"ledger_assets": 0, "licenses": 0, "module_ledgers": 0}
 	if FileAccess.file_exists(base + "project.godot"):
 		_check_project(base, out)
 	if FileAccess.file_exists(base + Ledger.LEDGER):
@@ -99,6 +100,7 @@ static func run(root: String) -> Dictionary:
 		(out["violations"] as Array).append_array(led["violations"] as Array)
 		out["ledger_assets"] = int(led["assets"])
 		out["licenses"] = int(led["licenses"])
+		out["module_ledgers"] = int(led["module_ledgers"])
 	for rel: String in files:
 		var ext := rel.get_extension().to_lower()
 		if IMAGE_EXTS.has(ext):

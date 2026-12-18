@@ -451,7 +451,7 @@ static func full_keyboard(ws: Array[Dictionary]) -> Array:
 		s.append({"id": "kf_cs_tab_" + t, "do": "kbd_press", "target": "Tab_" + t, "expect": {"visible": String(CS_TAB_MARK.get(t, "World_" + wid0))},
 			"timeout_s": 10.0})
 	s.append_array([
-		# 옷장 탭의 처음 칸 = 모자(화면 기본) — 칸 단추를 누르지 않는다(누르면 초점이 사라짐: 대본 끝 kf_slot_focus · CD-P6-10)
+		# 옷장 탭의 처음 칸 = 모자(화면 기본) — 여기서는 칸 단추를 누르지 않는다(칸 누른 뒤 초점은 대본 끝 kf_slot_focus가 본다 — CD-P6-10 · BUG-0072 0.3.1에서 고침)
 		{"id": "kf_cs_hat_tiles", "do": "probe", "probe": "focus", "want": {"owner": true}, "timeout_s": 2.0},
 		{"id": "kf_hat_default", "do": "probe", "probe": "hat", "want": {"where": "status", "mark": "default"}, "timeout_s": 5.0},
 		{"id": "kf_coins_before_buy", "do": "probe", "probe": "coins_mark", "want": {"name": "buy"}},

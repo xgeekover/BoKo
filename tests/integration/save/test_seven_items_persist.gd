@@ -10,7 +10,7 @@ extends GdUnitTestSuite
 ##   설정        메인 메뉴 「설정」 → 게임 탭 실행 속도 슬라이더 끝까지 · 단계 번호 켜고 끄기 → 뒤로 → 메인 메뉴 「끝내기」 → 확인
 ##   진행 중 미션 월드맵 → W1 「스테이지」 → 다음 미션 첫 스테이지 타일 → 미션 패널 「시작!」(수락 — save_now mission_accept) → 퍼즐 → 창 닫기
 ##   완료 스테이지 같은 길로 그 스테이지 → 기준 해답(★3)을 편집 연산으로 → 「실행」 → 성공 → 보상 화면 → 창 닫기
-##   경험치      월드맵 → 「스테이지」 → 이미 깬 스테이지(그 미션 NPC의 지금 제안 = 그 미션인 것) 다시 하기 → 성공(다시 하기 보상 — XP만) → 창 닫기
+##   경험치      월드맵 → 「스테이지」 → 이미 깬 스테이지(끝낸 미션 — NPC가 지금 다른 미션을 제안하는 것을 먼저, BUG-0071) 다시 하기 → 성공(다시 하기 보상 — XP만) → 창 닫기
 ##   완료 월드    미션 남은 스테이지 → 성공 → 보상 「섬으로」 → 허브 완료 대사 → (월드 완료) → 창 닫기(이 완료가 다른 섬을 열면 — 리허설
 ##               다섯째 월드 등 데이터 — 보상 「새 섬으로」 → 월드맵에서 닫기)
 ##   획득 보상    「스테이지」 → 이미 깬 스테이지 → 「한 단계」로 시작 · 「멈춤」을 업적 조건 수만큼(업적 — 실행 시작 판정) → 일시정지 「섬으로」 →
@@ -235,7 +235,7 @@ func _row_stage_completed() -> bool:
 	return res != null and _p.services().save.get_progress_view().is_stage_completed(sid)
 
 
-## 경험치: 이미 깬 스테이지 다시 하기(그 미션 NPC의 지금 제안이 그 미션인 것 — 패널이 그 미션을 띄운다) → 성공(다시 하기 보상)
+## 경험치: 이미 깬 스테이지 다시 하기(타일이 그 스테이지의 미션을 띄운다 — BUG-0071) → 성공(다시 하기 보상)
 func _row_xp() -> bool:
 	var pick: Array = _replayable()
 	if pick.is_empty():
@@ -250,19 +250,29 @@ func _row_xp() -> bool:
 	return grant != null and not grant.first_clear and grant.xp > 0
 
 
-## 다시 할 스테이지 [stage_id, mission_id]: 이미 ★3으로 깬 스테이지 중 그 미션 NPC의 지금 제안이 그 미션(완료)인 것 — 미션 패널이 그 미션을 띄운다
+## 다시 할 스테이지 [stage_id, mission_id]: 끝낸(completed) 미션의 ★3 스테이지. 그 미션 NPC가 지금 **다른** 미션을 제안하는 것을 먼저 고른다 —
+## 끝낸 스테이지 타일은 그 스테이지의 미션(다시 하기)을 띄워야 한다(BUG-0071 — P6-I1이 "NPC 지금 제안 = 그 미션"만 고르던 우회를 걷음, 요청 R-F1-3).
+## 미션 패널 · 시작은 `_stage_panel` → `start_mission_stage(mission_id, stage_id)`가 그 미션인지 본다.
 func _replayable() -> Array:
 	var s: AppServices = _p.services()
 	var view: ProgressView = s.save.get_progress_view()
+	var fallback: Array = []
 	for m: MissionDefinition in s.worlds.list_missions(W1):
-		var offer: MissionOffer = s.missions.get_offer(m.npc_id)
-		if offer.mission == null or offer.mission.mission_id != m.mission_id or offer.state != &"completed":
+		if s.missions.mission_state(m.mission_id) != &"completed":
 			continue
+		var offer: MissionOffer = s.missions.get_offer(m.npc_id)
+		var npc_offers_other: bool = offer.mission == null or offer.mission.mission_id != m.mission_id
 		for st: StringName in m.stage_ids:
 			if view.is_stage_completed(st) and view.get_stage_best_stars(st) >= 3:
-				return [st, m.mission_id]
-	_d.stuck.append("no replayable stage")
-	return []
+				if npc_offers_other:
+					_d.note("replay %s: npc %s now offers %s" % [String(st), String(m.npc_id),
+							"-" if offer.mission == null else String(offer.mission.mission_id)])
+					return [st, m.mission_id]
+				if fallback.is_empty():
+					fallback = [st, m.mission_id]
+	if fallback.is_empty():
+		_d.stuck.append("no replayable stage")
+	return fallback
 
 
 ## 완료 월드: 수락한 미션의 남은 스테이지 → 성공 → 보상 「섬으로」 → 허브(완료 대사) — 그 월드 완료

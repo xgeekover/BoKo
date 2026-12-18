@@ -6,24 +6,12 @@ extends GdUnitTestSuite
 ## 키는 실제 입력 길(Viewport.push_input — GUI → InputManager._unhandled_input → UIManager · 허브).
 ## **실물**: 셸 전부(ShellFixture — main.tscn · App.boot · SceneManager · UIManager · InputManager · 일시정지 메뉴) · W1 모듈 · 허브 · 탐험 HUD.
 ## **대역**: TestServices(FakeClock · InMemory 저장 · MemoryLogSink).
-## **잠깐 세우는 줄**: 액션 `guide_toggle`(G)의 project.godot [input] 줄은 I1이 넣는다(PHASE6_NOTES_F1 요청 R-F1-1 — 그 파일은 F1 소유 밖).
-##   그 줄이 아직 없으면 이 시험이 같은 줄(G 한 개)을 InputMap에 세웠다가 끝에 지운다(PS-T14 InputMap 대조에 남지 않게). 줄이 들어온 뒤엔 아무 일도 안 함.
+## 액션 `guide_toggle`(물리 키 G 하나)은 project.godot [input]의 제품 줄 그대로 쓴다(P6-I1 — 요청 R-F1-1 합침, 시험이 InputMap에 세우던 갈래는 걷음).
 
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const W1: StringName = &"adventure_island"
 
 var _p: P4Shell = null
-var _added_action: bool = false
-
-
-func before_test() -> void:
-	_added_action = false
-	if not InputMap.has_action(InputManager.GUIDE_TOGGLE):
-		InputMap.add_action(InputManager.GUIDE_TOGGLE)
-		var ev := InputEventKey.new()
-		ev.physical_keycode = KEY_G
-		InputMap.action_add_event(InputManager.GUIDE_TOGGLE, ev)
-		_added_action = true
 
 
 func after_test() -> void:
@@ -34,9 +22,6 @@ func after_test() -> void:
 		await _p.close()
 		_p = null
 		assert_array(errs).override_failure_message("unexpected BokoLog ERROR: %s" % str(errs)).is_empty()
-	if _added_action and InputMap.has_action(InputManager.GUIDE_TOGGLE):
-		InputMap.erase_action(InputManager.GUIDE_TOGGLE)
-	_added_action = false
 
 
 ## 키 하나를 실제 입력 길로(누름 → 뗌)
@@ -75,6 +60,14 @@ func _first_visit_hud() -> ExploreHud:
 ## 허브 그대로) → 다시 Esc → 일시정지 ③ 일시정지 위에서 G = 아무 일 없음 ④ 카드 글(ko · en)에 G 안내.
 ## 변이: HUD handle_back이 카드를 닫지 않음 → 첫 Esc가 일시정지 / InputManager EXPLORE 액션에서 guide_toggle 뺌 · 허브가 그 액션을 받지 않음 → G로 안 바뀜
 func test_hud_keyboard_closes_the_controls_card_and_toggles_the_way_guide() -> void:
+	# ⓪ 제품 InputMap(project.godot)에 guide_toggle = 물리 키 G 하나 — 시험이 세우지 않는다
+	assert_bool(InputMap.has_action(InputManager.GUIDE_TOGGLE)).override_failure_message("project.godot has no guide_toggle action").is_true()
+	var keys: Array[int] = []
+	for e: InputEvent in InputMap.action_get_events(InputManager.GUIDE_TOGGLE):
+		if e is InputEventKey:
+			keys.append(int((e as InputEventKey).physical_keycode))
+	assert_int(keys.size()).override_failure_message("guide_toggle keys = %s" % str(keys)).is_equal(1)
+	assert_int(keys[0]).is_equal(int(KEY_G))
 	var hud: ExploreHud = await _first_visit_hud()
 	var hub: WorldHubController = _p.hub()
 	assert_bool(hud.is_controls_card_visible()).override_failure_message("first visit shows the controls card").is_true()

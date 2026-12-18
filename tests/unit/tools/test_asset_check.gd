@@ -273,6 +273,62 @@ func test_bug_0087_every_shipped_asset_is_in_the_ledger() -> void:
 	assert_int(int(AssetCheck.run(FIX + "bad/")["ledger_assets"])).is_equal(0)
 
 
+## (P6-I1 — Queen D-120 Q-F3-1, 계획 ID 없음) 모듈 대장 `modules/<id>/THIRD_PARTY.md`(선택 — Core 대장과 같은 표 꼴, 첫 칸 = 모듈 폴더 기준):
+## 모듈 자산은 Core 대장 **또는** 자기 모듈 대장에 있으면 통과 — 월드를 더할 때 Core 대장을 고치지 않는다(G-1). 다른 모듈 · 모듈 밖은 덮지 못하고(`..` 행 =
+## LEDGER_ROW_DANGLING), 모듈 대장의 낡은 줄 · 라이선스 글 내보내기도 Core 대장처럼 본다. 실제 예제 sky_garden(G-3 리허설 다섯째 월드)은 자기 대장으로 통과.
+## 변이: 모듈 대장을 읽지 않음 → ① 실패 / 모듈 폴더를 붙이지 않음(뿌리 기준) → ① 실패 / 다른 모듈 대장도 봄 → ② 실패
+func test_module_ledger_covers_its_own_module_assets() -> void:
+	_dir = SubprocessRunner.fresh_dir(TMP)
+	var base: String = _dir + "/"
+	_put("modules/demo/manifest.json", "{}")
+	_put("modules/demo/assets/ui/thumbnail.png", "png")
+	_put("modules/demo/assets/models/tree.glb", "glb")
+	_put("modules/other/manifest.json", "{}")
+	_put("modules/other/assets/ui/thumbnail.png", "png")
+	_put("export_presets.cfg", _presets_text("", "tests/*, tools/*"))
+	_put("assets/THIRD_PARTY.md", _ledger_text([], ["assets/THIRD_PARTY.md"]))
+	assert_array(_codes(Ledger.check(base))).is_equal(["ASSET_NOT_IN_LEDGER modules/demo/assets/models/tree.glb",
+			"ASSET_NOT_IN_LEDGER modules/demo/assets/ui/thumbnail.png", "ASSET_NOT_IN_LEDGER modules/other/assets/ui/thumbnail.png"])
+	# ① demo의 대장(모듈 폴더 기준 경로): 서드파티 행 + 자체 제작 접두어 → demo 자산 통과, Core 대장은 그대로
+	_put("modules/demo/THIRD_PARTY.md", _ledger_text(["assets/models/tree.glb"], ["assets/ui/"]))
+	var r: Dictionary = Ledger.check(base)
+	assert_int(int(r["module_ledgers"])).is_equal(1)
+	# ② 다른 모듈(other)의 썸네일은 demo 대장이 덮지 못한다(같은 상대 경로여도)
+	assert_array(_codes(r)).is_equal(["ASSET_NOT_IN_LEDGER modules/other/assets/ui/thumbnail.png"])
+	# ③ 모듈 밖을 가리키는 행 · 낡은 줄 · 내보내지 않는 라이선스 글 = 그 모듈 대장의 위반(덮지도 않음)
+	_put("modules/demo/THIRD_PARTY.md", _ledger_text(["assets/models/tree.glb", "../other/assets/ui/thumbnail.png", "assets/gone.ogg",
+			"assets/LICENSE-pack.txt"], ["assets/ui/", "assets/nothing_here/"]))
+	_put("modules/demo/assets/LICENSE-pack.txt", "license")
+	r = Ledger.check(base)
+	assert_array(_codes(r)).is_equal(["ASSET_NOT_IN_LEDGER modules/other/assets/ui/thumbnail.png",
+			"LEDGER_ROW_DANGLING modules/demo/THIRD_PARTY.md", "LEDGER_ROW_DANGLING modules/demo/THIRD_PARTY.md",
+			"LEDGER_ROW_DANGLING modules/demo/THIRD_PARTY.md", "LICENSE_NOT_EXPORTED modules/demo/assets/LICENSE-pack.txt",
+			"LICENSE_NOT_EXPORTED modules/demo/assets/LICENSE-pack.txt"])
+	assert_bool(Array(r["violations"]).any(func(v: Dictionary) -> bool: return String(v["detail"]).contains("../other/"))).is_true()
+	# ④ other에도 자기 대장 → 0 · 대장 파일(.md)은 자산이 아님
+	_put("modules/demo/THIRD_PARTY.md", _ledger_text(["assets/models/tree.glb"], ["assets/ui/"]))
+	assert_int(DirAccess.remove_absolute(base + "modules/demo/assets/LICENSE-pack.txt")).is_equal(OK)
+	_put("modules/other/THIRD_PARTY.md", _ledger_text([], ["assets/ui/thumbnail.png"]))
+	r = Ledger.check(base)
+	assert_array(_codes(r)).is_empty()
+	assert_int(int(r["module_ledgers"])).is_equal(2)
+	assert_bool((r["asset_files"] as PackedStringArray).has("modules/demo/THIRD_PARTY.md")).is_false()
+	# ⑤ 실제 예제 sky_garden(리허설이 modules/에 꽂는 원본 그대로 — Core 대장에는 줄이 없다): 자기 대장으로 위반 0
+	_dir = SubprocessRunner.fresh_dir(TMP)
+	base = _dir + "/"
+	_put("export_presets.cfg", FileAccess.get_file_as_string("res://export_presets.cfg"))
+	_put("assets/THIRD_PARTY.md", _ledger_text([], ["assets/THIRD_PARTY.md"]))
+	var ex: String = "res://docs/module-system/examples/sky_garden/"
+	for rel: String in ["manifest.json", "THIRD_PARTY.md"]:
+		_put("modules/sky_garden/" + rel, FileAccess.get_file_as_string(ex + rel))
+	DirAccess.make_dir_recursive_absolute(base + "modules/sky_garden/assets/ui")
+	assert_int(DirAccess.copy_absolute(ProjectSettings.globalize_path(ex + "assets/ui/thumbnail.png"),
+			base + "modules/sky_garden/assets/ui/thumbnail.png")).is_equal(OK)
+	r = Ledger.check(base)
+	assert_array(_codes(r)).override_failure_message(str(_codes(r))).is_empty()
+	assert_bool((r["asset_files"] as PackedStringArray).has("modules/sky_garden/assets/ui/thumbnail.png")).is_true()
+
+
 ## @test-id BUG-0084
 ## RA-04 · RA-05: 대장이 "게임 빌드에 포함"(OFL 제2조 — 글꼴과 함께 배포)이라 적은 라이선스 글이 내보낸 PCK에 0개였고(`.txt`는 엔진 자원이 아니라
 ## include_filter에 있어야만 실린다) 설정 정보 탭은 한 줄 안내뿐이었다. ① 대장의 라이선스 글 행 = 7개 모두가 **모든** 내보내기 프리셋 include_filter에

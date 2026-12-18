@@ -17,7 +17,7 @@ extends Node
 ##   **실제 보상**(GameManager RESULT → 퍼즐 화면이 여는 보상 — 그 판의 결과·지급) → 그 진행으로 보코 상태 네 탭(CharacterStatusScreen.TABS) ·
 ##   배움 노트 다섯 탭(LearningGuideModel.TABS, stage_id = 견본) · 🔊(읽어 주기 켬 → 블록 탭 SpeakButton) · 보호자 공간(관문 → pass_gate 내용) ·
 ##   쉬어 가기 카드(minutes = 설정 break_reminder_min, 꺼져 있으면 허용값 가운데 가장 작은 것) · 새 블록 카드(block_ids = 견본 팔레트 첫 블록) ·
-##   끝 화면(world_id = completion.finale 월드 — 없으면 카드 차례 마지막) · 열린 월드마다 허브 HUD(방울 칩 — T5 → T6).
+##   끝 화면(world_id = completion.finale 월드 — 없으면 카드 차례 마지막) · (P6-I1) 설정 ℹ 정보 탭(접힘 · 라이선스 전문 펼침) · 열린 월드마다 허브 HUD(방울 칩 — T5 → T6).
 ##   W2: 보상 = 같은 견본을 기준 해답으로 푼 **실제 보상**(전에는 open_modal(reward, {}) — 빈 상태), 견본 = _sample_stage(위와 같은 규칙).
 ##   표식(headless 포함): `UI_TOUR OPENED <이름> <화면 id> <값>` · `UI_TOUR P6 SKIP <이름> <이유>` · headless는 그림 대신 `UI_TOUR SHOT_SKIPPED <이름> headless`
 ##   (MISSING 아님 — 열림 확인만, 결과 줄 headless=1).
@@ -421,7 +421,23 @@ func _run_p6(game: GameManager, ui: UIManager) -> void:
 		await _shot("p6_parent_content_ko")
 		ui.pop()
 		await _settle()
-	# ⑤ 열린 월드마다 허브 HUD(방울 칩)
+	# ⑤ 설정 ℹ 정보 탭 — 「만든 사람들」(접힘) · 라이선스 전문 펼침(BUG-0084 · P6-I1 요청 R-F3-6 — 사람이 글 잘림 · 포커스 링을 본다)
+	var ss: Control = await _pushed(ui, &"settings", {}, "p6_settings_sound_ko", "sound", false)
+	if ss != null:
+		if ss.has_method(&"select_tab") and ss.has_method(&"set_licenses_shown"):
+			ss.call(&"select_tab", &"info")
+			_opened_line("p6_settings_info", &"settings", "info")
+			await _settle()
+			await _shot("p6_settings_info_ko")
+			ss.call(&"set_licenses_shown", true)
+			_opened_line("p6_settings_licenses", &"settings", "info licenses")
+			await _settle()
+			await _shot("p6_settings_licenses_ko")
+		else:
+			_missing.append("p6_settings_info(no_info_tab)")
+		ui.pop()
+		await _settle()
+	# ⑥ 열린 월드마다 허브 HUD(방울 칩)
 	await _hubs(game, ui)
 
 

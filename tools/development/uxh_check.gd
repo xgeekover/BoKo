@@ -265,11 +265,19 @@ static func grayscale_problems(group: String, colors: Dictionary, cues: Dictiona
 
 
 # ================================================================================================ H10 — 없는 것
-## {출처: 글} → 금지 표지가 든 글 줄(범주 이름과 맞은 조각)
-static func text_problems(texts: Dictionary) -> PackedStringArray:
+## (P6-I1 · Queen D-120 Q-F3-2) 라이선스 원문 Label 표지(메타 — 설정 정보 탭 `_build_licenses`가 붙임, 같은 이름 글자). 그 Label 글은 **웹 주소 범주만** 예외:
+## 원문은 바꿀 수 없고 누를 수 없는 글(Label — LinkButton · RichTextLabel 아님)이다. 다른 범주(결제 · 광고 · 계정 · 압박)와 노드 검사는 그대로.
+const LICENSE_ORIGINAL_META: StringName = &"license_original"
+const LICENSE_EXEMPT_CATEGORIES: Array[String] = ["url"]
+
+
+## {출처: 글} → 금지 표지가 든 글 줄(범주 이름과 맞은 조각). skip = 보지 않을 범주(라이선스 원문만 — node_problems)
+static func text_problems(texts: Dictionary, skip: Array[String] = []) -> PackedStringArray:
 	var out := PackedStringArray()
 	var res: Dictionary = {}
 	for cat: Variant in FORBIDDEN_PATTERNS.keys():
+		if skip.has(String(cat)):
+			continue
 		var re := RegEx.new()
 		re.compile(String(FORBIDDEN_PATTERNS[cat]))
 		res[cat] = re
@@ -288,6 +296,7 @@ static func text_problems(texts: Dictionary) -> PackedStringArray:
 static func node_problems(root: Node, where: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var texts: Dictionary = {}
+	var licence_texts: Dictionary = {}
 	for n: Node in root.find_children("*", "Control", true, false):
 		var c: Control = n
 		if not c.is_visible_in_tree():
@@ -300,10 +309,14 @@ static func node_problems(root: Node, where: String) -> PackedStringArray:
 			if rt.text.findn("[url") >= 0:
 				out.append("UX-H10 %s: [url] tag in rich text" % path)
 		if c.get(&"text") != null and String(c.get(&"text")) != "":
-			texts[path] = String(c.get(&"text"))
+			if c is Label and bool(c.get_meta(LICENSE_ORIGINAL_META, false)):
+				licence_texts[path] = String(c.get(&"text"))
+			else:
+				texts[path] = String(c.get(&"text"))
 		if c.tooltip_text != "":
 			texts[path + "(tooltip)"] = c.tooltip_text
 	out.append_array(text_problems(texts))
+	out.append_array(text_problems(licence_texts, LICENSE_EXEMPT_CATEGORIES))
 	return out
 
 

@@ -80,7 +80,8 @@ static func open_shell(suite: Node, overrides: Dictionary = {}) -> ShellFixture:
 	return sh
 
 
-## 화면 ID → 화면 표 상태들. "args" = UIManager에 넘길 인수, "call" = [메서드, 인수…](연 뒤 화면 노드에 — 공개 메서드만).
+## 화면 ID → 화면 표 상태들. "args" = UIManager에 넘길 인수, "call" = [메서드, 인수…](연 뒤 화면 노드에 — 공개 메서드만) ·
+## "calls" = 그런 [메서드, 인수…] 여럿(차례대로 — P6-I1).
 ## 표에 없는 화면은 [{"state": "default", "args": {}}] — 인수가 꼭 필요한 새 화면은 여기에 한 줄 더한다(열지 못하면 순회가 실패로 알린다).
 ## 실제 W1 상태(월드맵 카드·스테이지 타일·미션 제안·보상·대화·컷신·HUD·일시정지·퍼즐)는 W1 흐름 멈춤이 만든다(이 표는 인수 없이 여는 자동 열거).
 static func states_of(screen_id: StringName) -> Array[Dictionary]:
@@ -88,8 +89,10 @@ static func states_of(screen_id: StringName) -> Array[Dictionary]:
 		&"boot_error":
 			return [{"state": "boot_failed", "args": {"error": BokoError.make(&"core_catalog_invalid", "ux-a tour", "core.ui.notice.boot_failed")}},
 					{"state": "already_running", "args": {"error": BokoError.make(&"already_running", "ux-a tour", "core.ui.notice.already_running")}}]
-		&"settings":
-			return [{"state": "sound", "args": {}}, {"state": "language", "args": {}, "call": [&"select_tab", &"language"]}]
+		&"settings":   # (P6-I1 — 요청 R-F3-6) ℹ 정보 탭: 「만든 사람들」(접힘) · 라이선스 전문 펼침(BUG-0084 — 원문 안 웹 주소는 UX-H10 예외, Queen D-120 Q-F3-2)
+			return [{"state": "sound", "args": {}}, {"state": "language", "args": {}, "call": [&"select_tab", &"language"]},
+					{"state": "info", "args": {}, "call": [&"select_tab", &"info"]},
+					{"state": "info_licenses", "args": {}, "calls": [[&"select_tab", &"info"], [&"set_licenses_shown", true]]}]
 		&"notice":
 			return [{"state": "read_only", "args": {"key": "core.ui.notice.read_only"}}]
 		&"confirm":
@@ -554,6 +557,8 @@ func _after_open(sh: ShellFixture, node: Control, st: Dictionary) -> void:
 	if st.has("call"):
 		var c: Array = st["call"]
 		node.callv(StringName(c[0]), c.slice(1))
+	for c2: Variant in (st.get("calls", []) as Array):
+		node.callv(StringName((c2 as Array)[0]), (c2 as Array).slice(1))
 	await sh.frames(SETTLE_FRAMES)
 
 
