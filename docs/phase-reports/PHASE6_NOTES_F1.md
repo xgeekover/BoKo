@@ -15,7 +15,7 @@
 | 2 | BUG-0076(RB-02·03) 쉬어 가기가 스택 밖 겹창을 기다리지 않음 | 끝 | `UIManager.is_overlay_open()` = 스택에 모달 **또는** 보이는 스택 화면의 선택 계약 `has_blocking_overlay()`가 참. 화면이 알림: 편집기(새 블록 카드 · 코치 말풍선) · 탐험 HUD(허브 대화 · 컷신 — 셸에선 모달이지만 방어) · 보코 상태(구매 확인). `BreakReminderClock._modal_open` = 그것 | `83b1f02` |
 | 3 | BUG-0077(RB-04) 넘기는 글 영역 포커스 링 | 끝 | 테마 `ScrollContainer/focus`(안쪽 링 — 바깥은 부모가 자름) · 배움 노트 `PageScroll` · 실패 패널 몸통 `draw_focus_border` · `uxh_check.focus_ring`이 초점 받는 넘김 영역도 셈(`scroll` 수) + "엔진이 실제로 그리는가"(`ring_not_drawn`). UX-A01 누를 것 셈(D-066 D3)은 그대로 | `0fd0e83` |
 | 4 | BUG-0078(RB-05) 대화 Enter 끝 SCRIPT ERROR | 끝 | `DialogueBox._unhandled_key_input`이 `advance()` 전에 뷰포트를 잡아 둠(마지막 줄이면 advance가 상자를 닫아 트리 밖 → `get_viewport()` null) | `83b1f02` |
-| 5 | BUG-0079(RB-06) HUD 「조작 안내」 ✕ · 길 안내 키보드 길 | 끝(요청 R-F1-1 합친 뒤 실제 키) | ✕ = **Esc**(`ExploreHud.handle_back` — 뒤로 규칙 "맨 위 것부터", 그다음 Esc = 일시정지) · 길 안내 = **G**(새 액션 `guide_toggle` — EXPLORE 맨 위일 때만 · 대화·컷신 중 제외 · Space 점프 · E 말하기와 안 겹침) · 카드 글 ko「… · G 길 안내」 en「… · G show the way」. 👕 · 🗺은 Q-I0-2대로 Tab 정지점 아님 | `d6816dc` |
+| 5 | BUG-0079(RB-06) HUD 「조작 안내」 ✕ · 길 안내 키보드 길 | 끝(요청 R-F1-1 합친 뒤 실제 키) | ✕ = **Esc**(`ExploreHud.handle_back` — 뒤로 규칙 "맨 위 것부터", 그다음 Esc = 일시정지) · 길 안내 = **G**(새 액션 `guide_toggle` — EXPLORE 맨 위일 때만 · 대화·컷신 중 제외 · Space 점프 · E 말하기와 안 겹침) · 카드 둘째 줄 새 키 `core.ui.hub.controls_guide` ko「G 길 안내」 en「G show the way」(첫 줄은 UX-A07 ko 30자 상한이 차서 따로 — 7절 첫 CI). 👕 · 🗺은 Q-I0-2대로 Tab 정지점 아님 | `d6816dc` |
 | 6a | BUG-0071 끝낸 스테이지 타일이 다음 미션을 수락 | 끝 | `StageSelectScreen._offer_for`: NPC 지금 제안이 타일 미션이면 그대로, 아니면 타일 미션의 제안(`mission_state` — 끝냈으면 completed = 다시 하기, 「시작!」이 수락 안 함) | `9e395de` |
 | 6b | BUG-0072 옷장 칸 · 입기 뒤 초점 | 끝 | `CharacterStatusScreen._rebuild_content`가 내용 칸 안 초점 자리(경로)를 적고 다시 만든 같은 자리에 돌려줌(없으면 지금 칸 단추) — 칸 단추 · 입기 · 벗기 · 거절 · 배지 · 보석 칸 모두 | `accfd62` |
 | 6c | BUG-0073 Compact 제어 바 넘침(xx · 큰 글자) | 끝 | `ControlBar.relayout` 마지막 단계 = **줄임표**: 아이콘 · 여백 단계를 다 써도 칩 최소 너비가 안 남으면 넓힌 칸을 정본 칸 쪽으로 비율대로 되돌림(정본 칸 아래로는 안 감) · 단추 글 85 %에서 `…` · `is_squeezed()`. 알려진 결함 줄 CD-P6-11 걷음 | `1aa1e1c` |
@@ -63,6 +63,7 @@
 | m72 | 다시 그린 뒤 초점 돌려주기 끔 | 잡힘(1 오류 · 2 실패) |
 | m73 | 줄임표 단계 끔 | 잡힘 — xx 시험(「힌트」 1280 밖) |
 | mcrd1 | `palette_view.gd` `keyboard_tile` 이름 바꿈 | 잡힘 — 계약 시험 |
+| mxx | `test_puzzle_layout.gd` `is_xx_compact_bar_line`이 언어를 안 봄(예외가 ko까지 넓어짐 — 자기 검사 판별력) | 잡힘 — `test_xx_exemption_is_narrow` |
 
 ## 4. 정한 것 (N-F1-nn)
 
@@ -73,7 +74,8 @@
 - **N-F1-05 넘김 영역 링 = 안쪽**: `ScrollContainer/focus` 상자는 바깥 여백 없이 안쪽 테두리(바깥으로 그리면 부모 넘김 · 카드 자르기에 잘림). 두께 · 색은 단추 링과 같은 토큰(§7.1 `focus`).
 - **N-F1-06 슬라이더 링 = 붙는 위젯**: 엔진(4.7.2)이 Slider에 `focus` 상자를 그리지 않음(실측 — 테마 항목 `slider` · `grabber_area` · `grabber_area_highlight`뿐). 설정 화면(F3 소유)을 고치지 않고 UIManager가 화면 · 겹창 호스트 아래에 들어오는 Slider마다 `FocusRing`(내부 자식 · 마우스 무시 · 초점 없음)을 붙임 — 앞으로 생길 슬라이더도 저절로.
 - **N-F1-07 uxh H13 링 판정 넓힘**: 링 대상 = 초점 받는 단추 + 초점 받는 보이는 넘김 영역. "엔진이 실제로 그리는가": ScrollContainer = `draw_focus_border`, 그 밖 = 클래스에 `theme_override_styles/focus` 속성이 있음 또는 `is_drawing()`을 가진 내부 자식(FocusRing — 덕 타이핑, tools → presentation 의존 없음). 아니면 "has no focus ring (사유)".
-- **N-F1-08 BUG-0079 키**: 정본 표(ADR-0026)에 맞는 줄이 없어 **G = 길 안내**(Guide · 한 손 WASD 근처 · Space 점프 · E 말하기 · Q/R 카메라 · Shift와 안 겹침)로 정함. ✕는 새 키 대신 **Esc**(이미 있는 `ui_back` 뒤로 규칙 — "맨 위 것부터 닫기", 카드가 없으면 예전대로 일시정지). 카드 글에 G만 적음(Esc = 닫기는 모든 화면 공통 규칙).
+- **N-F1-08 BUG-0079 키**: 정본 표(ADR-0026)에 맞는 줄이 없어 **G = 길 안내**(Guide · 한 손 WASD 근처 · Space 점프 · E 말하기 · Q/R 카메라 · Shift와 안 겹침)로 정함. ✕는 새 키 대신 **Esc**(이미 있는 `ui_back` 뒤로 규칙 — "맨 위 것부터 닫기", 카드가 없으면 예전대로 일시정지). 카드에는 G만 적음(Esc = 닫기는 모든 화면 공통 규칙) — 첫 줄 `core.ui.hub.controls`(29자)에 붙이면 UX-A07 줄 상한(ko 30)을 넘어 **둘째 줄 새 키** `core.ui.hub.controls_guide`(text_limits.json 규칙상 `core.ui.` 단추 범주 — ko 6 · en 14 안: 「G 길 안내」 6 · "G show the way" 14). 배움 노트 「조작 안내」 다시 보기(`CONTROLS_KEY` 한 줄)는 그대로 첫 줄만.
+- **N-F1-12 D-059 예외 자기 검사의 줄 모으기**: `test_xx_exemption_is_narrow`의 실제 화면 부분이 배치 판정 줄을 머리 없이 더해 분류기(`": ControlBar:"`)에 닿지 않았다 — 실제 판정 몸통(`test_puzzle_layout_windowed.puzzle_problems`)과 같이 "자리: " 머리를 붙임. 줄임표 단계 뒤로 1000 px ko 넘침은 "단추가 바 밖"이 아니라 "ControlBar: … does not fit" 줄 → 그 제어 바 줄이 ko 실패 · xx 보고인지 본다(제어 바 줄이 하나도 안 생기면 실패 — 단언 더함). 예외의 뜻(xx · Compact · 제어 바만)은 그대로.
 - **N-F1-09 BUG-0071 제안 채움**: `MissionOffer`(값 객체 — 채우는 쪽 = MissionService.get_offer)를 화면이 같은 필드로 채움(npc_id · mission · state = `MissionService.mission_state` · next_stage_id = 타일). `core/**`는 F2 소유라 새 API를 더하지 않음 — Q-F1-3.
 - **N-F1-10 BUG-0073 줄임표 · 아이콘만 아님**: UI_UX_SPEC "아이콘만 허용 목록(10종)"에 제어 바 단추가 없어 아이콘만은 고르지 않음. 줄임표 단계는 ko · en(보통 · 큰 글자)에서 쓰이지 않음(시험 짝) — xx(번역 여유)에서만. 맞춤 실패는 `is_layout_ok() = false`로 그대로 보고(숨기지 않음).
 - **N-F1-11 BUG-0072 초점 자리 = 경로**: 다시 만든 단추는 같은 이름이라 내용 칸 기준 NodePath로 찾음(칸 · 타일 · 벗기 · 배지 · 보석 칸 한 길).
@@ -97,6 +99,7 @@
 | `run_tests.sh --add test_playcheck_contract.gd` | 2/2 PASS |
 | `caffeinate -dimsu tools/development/auto_playcheck/run_p4_flow.sh --plan p6_full_kbd --headless` | `AUTO_P4_01_VERDICT RESULT: PASS` · 걸음 92/92 |
 | H13 숫자(headless — 24 조합×언어) | 링 대상 = 화면당 단추 + 넘김 영역(예: 보통 ko 325) · `ring_min_px` 3.0(고대비 4.0) · `ring_min_cr` 8.12(고대비 10.52) · `ring_below=0 · ring_none=0` · xx 글 잘림 보고 12~70(보고만 — Q-D-2) |
+| 첫 끝 CI 실패 2 고친 뒤 `run_tests.sh --add test_puzzle_layout.gd test_puzzle_translation_keys.gd test_p6_f1_hud_keys.gd test_explore_screens.gd test_learning_guide.gd test_screen_hit_areas.gd test_uxh_check.gd` | 43/43 PASS · `UXH H13 PASS judged=112 problems=0` |
 | 끝 CI(7절) | 7절 |
 
 - 엔진 종료 줄 `ERROR: 7 resources still in use at exit`(시험 실행 끝)은 판정 밖(GdUnit 결과 0 실패) — CI 판정에 쓰지 않는 줄.
@@ -108,7 +111,15 @@
 
 ## 7. 끝 CI
 
-(마지막 코드 커밋 위 깨끗한 트리 — 결과는 아래 줄에 채운다)
+명령: `caffeinate -dimsu tools/ci/to 7200 tools/ci/run_ci.sh --phase 6`(headless · 깨끗한 트리).
+
+| 돌림 | 커밋 | run_id | 마지막 줄 | testcases · failed | 그 밖 |
+|---|---|---|---|---|---|
+| 1 | `d2f9883` | `20261213T190807Z-d2f9883-0ep8` | `CI_VERDICT RESULT: FAIL failed_checks=4` | 1860 · 2 | V2 C6 · V5 2 · R3 not_executed=9 failed=1(UX-A07) · PR1 not_run · R1 missing=0 · R2 · CU1 · M3 · S1 PASS |
+
+- 돌림 1 실패 ① `test_puzzle_translation_keys.gd` `test_translation_keys_complete_and_short`(UX-A07): BUG-0079에서 `core.ui.hub.controls` ko를 「… · G 길 안내」 38자로 늘림 — 줄 상한 ko 30 넘김 = **제품 잘못**. 첫 줄 원래 글로 되돌리고 G 안내를 카드 둘째 줄 새 키로(N-F1-08 · 상한 그대로) — `1a04305`.
+- 돌림 1 실패 ② `test_puzzle_layout.gd` `test_xx_exemption_is_narrow`: BUG-0073 줄임표 단계로 단추가 1000 px 바 안에 남아 "단추가 바 밖" 줄이 사라지고, 남은 "ControlBar: … does not fit" 줄은 시험이 머리 없이 모아 분류기에 안 닿음 = **시험 차림 낡음**(예외 뜻은 그대로 — N-F1-12 · 변이 mxx 잡힘) — `1a04305`.
+
 
 ## 8. 태그 뒤 Core 변경 (core-v0.3.0 뒤 — 0.3.1로 묶을 것)
 
@@ -128,7 +139,7 @@
 | `presentation/explore/world_hub_controller.gd` | BUG-0079 `guide_toggle` → `toggle_guide` |
 | `presentation/menus/stage_select/stage_select_screen.gd` | BUG-0071 타일 미션의 제안 |
 | `presentation/editor/control_bar.gd` | BUG-0073 줄임표 단계 · `is_squeezed` |
-| `localization/ko/explore.json` · `localization/en/explore.json` | BUG-0079 `core.ui.hub.controls`에 G 길 안내 |
+| `localization/ko/explore.json` · `localization/en/explore.json` | BUG-0079 새 키 `core.ui.hub.controls_guide`(「G 길 안내」 · "G show the way") — `core.ui.hub.controls`는 원래 글 그대로 |
 | `tools/development/uxh_check.gd` | BUG-0077 · 0074 H13 링 판정(넘김 영역 셈 · 엔진이 그리는가) — 개발 도구(출시물 아님) |
 
 - 시험만(Core 밖): `tests/integration/ui/{test_p6_f1_modal_focus,test_p6_f1_focus_rings,test_p6_f1_hud_keys,test_p6_f1_control_bar_fit}.gd`(+ `.uid`) · `test_break_reminder.gd` · `test_stage_select_screen.gd` · `test_character_status_keys.gd` · `screen_tour.gd` · `tests/unit/tools/{test_uxh_check,test_playcheck_contract}.gd`.
@@ -139,7 +150,8 @@
 | # | 누구 · 파일 | 무엇 |
 |---|---|---|
 | R-F1-1 | I1 · `project.godot` [input] · `tests/unit/tools/expected_input_actions.json` | 새 액션 `guide_toggle` = 물리 키 G 하나(`InputEventKey` physical_keycode 71 · 게임패드 없음 — 결정 7) · 기대 목록 `actions`에 `"guide_toggle"`(PS-T14). 합친 뒤 `test_p6_f1_hud_keys.gd`의 잠깐 세우는 줄은 저절로 아무 일 안 함(지워도 됨) |
-| R-F1-2 | ID2(또는 Queen) · ADR-0026 결정 4 표 · WF-04 39행 · UI_UX_SPEC 접근성 표 | `guide_toggle` · EXPLORE · **G** · 미션 추적 카드 · "길 안내 켜기/끄기" 줄 · 조작 안내 카드 "✕ 닫기 · Esc도 닫음(뒤로 규칙)" · 카드 글 「… · G 길 안내」(브리프 5절 2 "F1이 정한 키" = G) |
+| R-F1-2 | ID2(또는 Queen) · ADR-0026 결정 4 표 · WF-04 39행 · UI_UX_SPEC 접근성 표 | `guide_toggle` · EXPLORE · **G** · 미션 추적 카드 · "길 안내 켜기/끄기" 줄 · 조작 안내 카드 "✕ 닫기 · Esc도 닫음(뒤로 규칙)" · 카드 둘째 줄 `core.ui.hub.controls_guide` 「G 길 안내」(브리프 5절 2 "F1이 정한 키" = G) |
+| R-F1-5 | `tools/development/text_limits.json` 주인(I1 · Queen) | `core.ui.hub.controls_guide`를 줄(line) 범주 규칙(`^core\.ui\.hub\.(…\|controls\|…)$`)에 더할지 — 지금은 단추 범주(ko 6 · en 14)로 재고 그 안에 들어감(더 좁은 상한이라 판정이 약해지지 않음) |
 | R-F1-3 | I1 · `tests/integration/save/test_save_load_flow.gd`(IT-SL-07) | BUG-0071 고침 — "NPC 제안 = 그 미션"인 스테이지만 고르는 우회를 걷을 수 있음(브리프 5절) |
 | R-F1-4 | I1 · `tools/development/auto_playcheck/p6_plans.gd` 454행 주석 | "칸 단추를 누르지 않는다(누르면 초점이 사라짐 …)" — BUG-0072 고친 뒤 옛 사정(대본은 그대로 통과) |
 
