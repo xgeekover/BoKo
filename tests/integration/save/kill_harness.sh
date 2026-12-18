@@ -21,7 +21,9 @@
 #            판정(이름 앞에 `<지점>.`): A가 그 지점에서 죽음 · 남은 파일 = 온전한 boko.save · **마지막 확정 상태가 그 지점의 것**(hub = 이번 실행이 쓴
 #            허브 last_location · draft = 이번 실행이 쓴 s11 last_location + **이번 실행이 편집한 초안**(시작 저장 초안과 다르고 블록 수 = dev edit blocks) ·
 #            run = 실행 시작 뒤 쓰기 0 → 파일 = 시작 저장 + 부팅 때 불러온 직후 업적 커밋(P6-I0 CR-PR-3 — `save` INFO "achievements unlocked"
-#            trigger load → save_now(achievement), 실행 전) 그대로, s11 미완료. 그 밖 칸이 하나라도 다르면 실행이 커밋한 것) ·
+#            trigger load → save_now(achievement), 실행 전) 그대로, s11 미완료. 쓰기 표지 둘(updated_at · core_version — SaveManager 쓰기 공통 경로가
+#            쓸 때마다 찍는다)은 시작 저장 값으로 되돌려 비교하되, core_version은 이번 실행이 썼으면 지금 Core 판(`project.godot` config/version),
+#            안 썼으면 시작 저장 값이어야 한다(P6-I1 — Core 0.3.1이 0.3.0 견본을 부팅 커밋으로 다시 쓰면 판 글자만 바뀐다). 그 밖 칸이 하나라도 다르면 실행이 커밋한 것) ·
 #            시작 저장의 P6 키 보존 → (오래된 잠금 STALE_WAIT 초 뒤) B = 같은 HOME으로 다시 실행(--save-probe — 불러온 상태를 그대로 한 번 쓴다) →
 #            loaded · 손상 보관 0 · tmp 0 · ERROR 0 · 스테이지·미션·월드·초안·last_location·바람방울 수가 A가 남긴 파일과 같음 →
 #            대조 C = A가 남긴 파일을 새 HOME에 두고 B와 같은 실행(= 깨끗이 닫힌 같은 바이트에서 다시 연 것) → B 뒤 문서 = C 뒤 문서
@@ -52,6 +54,7 @@ fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 G="$REPO/tools/ci/g"; TO="$REPO/tools/ci/to"
+CORE_NOW="$(grep -Eo '^config/version="[^"]+"' "$REPO/project.godot" | head -1 | cut -d'"' -f2)"   # run 지점 쓰기 표지 core_version 기대값
 HOME_C="$HOME_DIR/control"
 HOME_A="$HOME_DIR/killed"
 mkdir -p "$HOME_A" "$HOME_C" "$OUT"
@@ -168,6 +171,7 @@ elif cmd == "point":                   # point <지점> <A가 남긴 파일> <�
     edited = int(a[4]) if len(a) > 4 and a[4].isdigit() else -1
     load_ids = json.loads(a[5]) if len(a) > 5 and a[5] else []
     catalog = load(a[6]).get("achievements", []) if len(a) > 6 and a[6] else []
+    core_now = a[7] if len(a) > 7 else ""   # 지금 Core 판(project.godot config/version — PS-T05가 CORE_VERSION과 같음을 본다)
     loc = snap.get("progress", {}).get("last_location") or {}
     done = snap.get("progress", {}).get("stages", {}).get(sid, {}).get("completed", False)
     draft = (snap.get("drafts", {}).get(sid) or {}).get("program")
@@ -182,6 +186,7 @@ elif cmd == "point":                   # point <지점> <A가 남긴 파일> <�
     else:                              # run: 실행 전 커밋(부팅 때 불러온 직후 업적 — CR-PR-3)만 걷어 내면 시작 저장 그대로여야 한다
         rest = json.loads(json.dumps(snap))
         rest["updated_at"] = seed.get("updated_at")
+        rest["core_version"] = seed.get("core_version")   # 쓰기 표지 — 아래 stamp가 따로 본다
         defs = {d.get("achievement_id"): d.get("reward") or {} for d in catalog}
         got = rest.setdefault("achievements", {})
         for i in load_ids:
@@ -196,10 +201,12 @@ elif cmd == "point":                   # point <지점> <A가 남긴 파일> <�
                     owned.remove(it)
         if "achievements" not in seed and not got:
             rest.pop("achievements", None)
-        ok = rest == seed and not done and set(load_ids) <= set(snap.get("achievements", {}).keys())
+        stamp = snap.get("core_version") == (core_now if wrote else seed.get("core_version"))
+        ok = stamp and rest == seed and not done and set(load_ids) <= set(snap.get("achievements", {}).keys())
     print(json.dumps({"written_this_session": wrote, "last_location": loc, "stage_completed": done,
                       "draft_is_seed": draft == seed_draft, "draft_blocks": len((draft or {}).get("main", [])), "dev_edit_blocks": edited,
-                      "same_as_seed": snap == seed, "load_achievements": load_ids}, sort_keys=True))
+                      "same_as_seed": snap == seed, "load_achievements": load_ids,
+                      "core_version": snap.get("core_version"), "core_now": core_now}, sort_keys=True))
     sys.exit(0 if ok else 1)
 elif cmd == "p6keys":                  # p6keys <파일> <시작 저장> — DATA_MODEL §12.3 새 선택 키 셋이 그대로(play_time_sec은 줄지 않음)
     snap, seed = load(a[0]), load(a[1])
@@ -279,7 +286,7 @@ play_once() {   # play_once <hub|draft|run> — 지점 하나. 폴더 <home>/<�
   # 불러온 직후 업적(CR-PR-3 — trigger load)의 id 목록(JSON) — run 지점의 "실행 전 커밋"
   local LOAD_IDS; LOAD_IDS="$(grep -Eo 'save: achievements unlocked \{"ids":\[[^]]*\],"trigger":"load"\}' "$O/a.log" | head -1 \
     | grep -Eo '\[[^]]*\]')"
-  POINT="$(pq point "$m" "$O/snapshot.json" "$SEED" "$PLAY_STAGE" "${EDITED:-x}" "${LOAD_IDS:-[]}" "$REPO/core/data/progression/achievements.json")"; PC=$?
+  POINT="$(pq point "$m" "$O/snapshot.json" "$SEED" "$PLAY_STAGE" "${EDITED:-x}" "${LOAD_IDS:-[]}" "$REPO/core/data/progression/achievements.json" "$CORE_NOW")"; PC=$?
   if [ "$m" = "run" ] && [ -n "$(awk '/boot: dev solve \{/{f=1;next} f && /save: saved/{print; exit}' "$O/a.log")" ]; then
     PC=1; POINT="$POINT (a save line after the run started)"
   fi
