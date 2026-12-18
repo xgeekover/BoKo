@@ -27,6 +27,10 @@
 #   4개/쪽(0.2.0 월드맵), 1920×1080 = Regular 6개/쪽)마다. --warmup-s·--window-s를 주면 모든 실행에 그 값. 품질 low(--qualities 첫 값).
 #   요약·판정 = python3 -I tools/performance/p5_tables.py <세션> <출력 폴더>(PT-01 = judge_perf.py pt01을 묶음(실제 4 · 리허설) × 창마다,
 #   BENCH-03 프레임 = summarize_bench.py).
+# --plan p6(P6-M — PHASE6_STEP4_BRIEF 1~3 · REQ-UI-016 · ADR-0024 · OD-10): 반복 r(--reps-real, 기본 5)마다 ① BENCH-05 `p6_ui`(UI-016 틀 기록 —
+#   화면 전환 · 모달 4개 · 보코 동작 · 알림)를 --p6-windows(기본 "1280x720 1920x1080" — Compact · Regular)마다 ② `p6_status`(보코 상태 열고 닫기
+#   10번 × 월드맵·허브)를 같은 창마다 ③ `p6_music`(곡 바꾸기 · 네 월드 흐름 두 바퀴)을 첫 창이 아닌 마지막 창(Regular) 하나에서. 워밍업 1 s + 창 5 s
+#   (대본이 측정 — 창은 허브·월드맵 체류), 외부 시간 제한 600 s, 품질 low. 요약 = python3 -I tools/performance/p6_tables.py <세션> <출력 폴더>.
 # 출력: <세션>/plan.json(이 계획 — summarize가 읽는다) · conditions_session.txt(세션 시작·이어 쓰기 때 조건 — 부하·Godot 수만) ·
 #   runs/<stamp>/<run_id>/…(run_bench.sh) · home/(실사용·여유 공용 사용자 폴더) · home_cold_rN/(냉시작마다 새 폴더).
 #   요약: python3 -I tools/development/summarize_bench.py <세션> <출력 폴더>
@@ -35,7 +39,7 @@
 #         [--out <세션 폴더>(기본 build/perf/<UTC>_<device_id>)] [--resume <세션 폴더>(이미 결과가 있는 실행은 건너뜀 — 중간에 멈춘 세션 이어 쓰기)]
 #         [--device-id M4-DEV] [--device-class ref_dev] [--windows "1920x1080 1280x720"] [--qualities "low medium high"]
 #         [--reps-real 5] [--reps-headroom 3] [--reps-sweep 3] [--reps-coldwarm 5] [--sweep-scales "0.75 0.5"]
-#         [--plan p2|p3|p4|p5](기본 p2 = 위 ①②③) [--p5-windows "1920x1080 headless"] [--map-windows "1280x720 1920x1080"] [--reps-map 3](p5) [--reps-ab 5] [--ab-modes "run edit"] [--ab-measurements "headroom real_use"](p3 — 줄이면
+#         [--plan p2|p3|p4|p5|p6](기본 p2 = 위 ①②③) [--p5-windows "1920x1080 headless"] [--p6-windows "1280x720 1920x1080"] [--map-windows "1280x720 1920x1080"] [--reps-map 3](p5) [--reps-ab 5] [--ab-modes "run edit"] [--ab-measurements "headroom real_use"](p3 — 줄이면
 #         기록에 "설정 축소"로 적는다. 예: M4 참고 측정은 vsync 상한(약 40 FPS) 때문에 실사용 A/B가 의미 없어 --ab-measurements headroom)
 #         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--timeout 120]
 #         [--warmup-s 3] [--window-s 30] [--dry-run](실행 목록만 출력)
@@ -50,7 +54,7 @@ RUN_BENCH="$HERE/run_bench.sh"
 HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
 P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
-P5_WINDOWS="1920x1080 headless"; MAP_WINDOWS="1280x720 1920x1080"; REPS_MAP=3
+P5_WINDOWS="1920x1080 headless"; MAP_WINDOWS="1280x720 1920x1080"; REPS_MAP=3; P6_WINDOWS="1280x720 1920x1080"
 MPLAN="p2"; REPS_AB=5; WINDOWS_SET=0; QUALITIES_SET=0; AB_MODES="run edit"; AB_MEAS="headroom real_use"
 EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
 REPS_REAL=5; REPS_HEAD=3; REPS_SWEEP=3; REPS_CW=5; SWEEP_SCALES="0.75 0.5"; PAUSE_S=10; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"
@@ -69,6 +73,7 @@ while [ $# -gt 0 ]; do
     --plan) MPLAN="$2"; shift 2 ;;
     --reps-ab) REPS_AB="$2"; shift 2 ;;
     --p5-windows) P5_WINDOWS="$2"; shift 2 ;;
+    --p6-windows) P6_WINDOWS="$2"; shift 2 ;;
     --map-windows) MAP_WINDOWS="$2"; shift 2 ;;
     --reps-map) REPS_MAP="$2"; shift 2 ;;
     --ab-modes) AB_MODES="$2"; shift 2 ;;
@@ -98,8 +103,9 @@ done
 
 # --- 계획(한 줄 = bench|kind|rep|meas|quality|window|tag|scale|home) ---------------------------------------------------
 # kind: hub = 허브 실제 장면 · puzzle<A|B>_<run|edit> = 퍼즐 실제 장면(방식·구간) · - = 대리/빈 장면 ·
-#   (p5) transition_<world> = BENCH-05 한 바퀴 · boot_<real|rehearsal> = BENCH-08 · worldmap = BENCH-03. 창 headless = --headless
-case "$MPLAN" in p2|p3|p4|p5) ;; *) echo "[run_matrix] --plan must be p2, p3, p4 or p5" >&2; exit 2 ;; esac
+#   (p5) transition_<world> = BENCH-05 한 바퀴 · boot_<real|rehearsal> = BENCH-08 · worldmap = BENCH-03. 창 headless = --headless ·
+#   (p6) p6_<ui|status|music> = BENCH-05 P6 확장
+case "$MPLAN" in p2|p3|p4|p5|p6) ;; *) echo "[run_matrix] --plan must be p2, p3, p4, p5 or p6" >&2; exit 2 ;; esac
 if [ "$MPLAN" = "p4" ] && [ "$TIMEOUT_SET" = "0" ]; then TIMEOUT=600; fi
 if [ "$MPLAN" = "p3" ]; then
   [ "$WINDOWS_SET" = "1" ] || WINDOWS="1920x1080 1366x768"
@@ -156,6 +162,20 @@ elif [ "$MPLAN" = "p5" ]; then
     r=$((r + 1))
   done
   REPS_CW=0; REPS_REAL_P2=0
+elif [ "$MPLAN" = "p6" ]; then
+  [ "$QUALITIES_SET" = "1" ] || QUALITIES="low"
+  q6="${QUALITIES%% *}"
+  [ "$WINDOWS_SET" = "1" ] && P6_WINDOWS="$WINDOWS"
+  WINDOWS="$P6_WINDOWS"
+  p6_last="${P6_WINDOWS##* }"
+  r=1
+  while [ $r -le "$REPS_REAL" ]; do
+    for w in $P6_WINDOWS; do add BENCH-05 p6_ui $r real_use "$q6" "$w" "$(res_of "$w")-$q6" "" home; done
+    for w in $P6_WINDOWS; do add BENCH-05 p6_status $r real_use "$q6" "$w" "$(res_of "$w")-$q6" "" home; done
+    add BENCH-05 p6_music $r real_use "$q6" "$p6_last" "$(res_of "$p6_last")-$q6" "" home
+    r=$((r + 1))
+  done
+  REPS_CW=0; REPS_REAL_P2=0
 else
   REPS_REAL_P2=$REPS_REAL
 fi
@@ -178,7 +198,7 @@ while [ $r -le "$REPS_REAL_P2" ]; do
   r=$((r + 1))
 done
 max_h=$REPS_HEAD; [ "$REPS_SWEEP" -gt "$max_h" ] && max_h=$REPS_SWEEP
-if [ "$MPLAN" = "p3" ] || [ "$MPLAN" = "p4" ] || [ "$MPLAN" = "p5" ]; then max_h=0; fi
+if [ "$MPLAN" = "p3" ] || [ "$MPLAN" = "p4" ] || [ "$MPLAN" = "p5" ] || [ "$MPLAN" = "p6" ]; then max_h=0; fi
 r=1
 while [ $r -le "$max_h" ]; do
   if [ $r -le "$REPS_HEAD" ]; then
@@ -219,6 +239,12 @@ plan_json() {
       "${WARMUP_S:-1}" "${WINDOW_S:-5}" "${WARMUP_S:-3}" "${WINDOW_S:-30}"
     printf ' "timeouts_s": {"BENCH-05": %s, "BENCH-08": %s, "BENCH-03": %s},\n' "$([ "$TIMEOUT_SET" = "1" ] && echo "$TIMEOUT" || echo 600)" "$TIMEOUT" "$TIMEOUT"
     printf ' "contract": {"real_use": 5, "map": 3},\n'
+  elif [ "$MPLAN" = "p6" ]; then
+    printf ' "reps": {"real_use": %s},\n "bench": "BENCH-05",\n "p6_parts": ["ui", "status", "music"],\n "p6_windows": %s,\n' "$REPS_REAL" \
+      "$(json_list "$P6_WINDOWS")"
+    printf ' "p6_warmup_window_s": [%s, %s],\n "timeouts_s": {"BENCH-05": %s},\n' "${WARMUP_S:-1}" "${WINDOW_S:-5}" \
+      "$([ "$TIMEOUT_SET" = "1" ] && echo "$TIMEOUT" || echo 600)"
+    printf ' "contract": {"real_use": 5},\n'
   else
     printf ' "reps": {"real_use": %s, "headroom": %s, "sweep": %s, "cold": %s, "warm1": %s},\n' "$REPS_REAL" "$REPS_HEAD" "$REPS_SWEEP" "$REPS_CW" "$REPS_CW"
     printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5},\n'
@@ -291,7 +317,7 @@ for line in "${PLAN[@]}"; do
   IFS='|' read -r b k rp m q w t s h <<EOF
 $line
 EOF
-  kind=""; scene="-"; layout=""; pmode=""; world=""; modules=""; warm="$WARMUP_S"; win="$WINDOW_S"; tmo="$TIMEOUT"
+  kind=""; scene="-"; layout=""; pmode=""; world=""; modules=""; p6part=""; warm="$WARMUP_S"; win="$WINDOW_S"; tmo="$TIMEOUT"
   [ "$k" = hub ] && kind="hub" && scene="$HUB_SCENE"
   [ "$k" = transition ] && kind="transition"
   case "$k" in puzzle*) kind="$k"; scene="$PUZZLE_SCENE"; layout="${k:6:1}"; pmode="${k#*_}" ;; esac
@@ -300,6 +326,7 @@ EOF
                   warm="${WARMUP_S:-3}"; win="${WINDOW_S:-10}"; [ "$TIMEOUT_SET" = "0" ] && tmo=600 ;;
     boot_*) kind="$k"; modules="${k#boot_}"; warm="${WARMUP_S:-1}"; win="${WINDOW_S:-5}" ;;
     worldmap) kind="$k"; modules="map" ;;
+    p6_*) kind="$k"; p6part="${k#p6_}"; warm="${WARMUP_S:-1}"; win="${WINDOW_S:-5}"; [ "$TIMEOUT_SET" = "0" ] && tmo=600 ;;
   esac
   wargs="--windowed --resolution $w"
   [ "$w" = "headless" ] && wargs="--headless"
@@ -315,6 +342,7 @@ EOF
   [ -n "$layout" ] && args+=(--layout "$layout" --puzzle-mode "$pmode")
   [ -n "$world" ] && args+=(--world "$world")
   [ -n "$modules" ] && args+=(--modules "$modules")
+  [ -n "$p6part" ] && args+=(--p6 "$p6part")
   [ -n "$warm" ] && args+=(--warmup-s "$warm")
   [ -n "$win" ] && args+=(--window-s "$win")
   "$RUN_BENCH" "${args[@]}" ${pass_test[@]+"${pass_test[@]}"} | grep -v '^\[run_bench\] session' | tee -a "$SESSION/matrix.log"

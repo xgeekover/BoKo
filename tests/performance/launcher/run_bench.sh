@@ -26,7 +26,7 @@
 #
 # 사용:
 #   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full|p4|p5]
-#       [--bench BENCH-02(BENCH-00|01|02|03|05|08|09) --rep 1 --measurement real_use] [--world <module_id>(BENCH-05 P5)] [--modules real|rehearsal|map] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
+#       [--bench BENCH-02(BENCH-00|01|02|03|05|08|09) --rep 1 --measurement real_use] [--world <module_id>(BENCH-05 P5)] [--modules real|rehearsal|map] [--p6 ui|status|music(BENCH-05 P6)] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
@@ -44,6 +44,8 @@
 #     `transition_<world>`, 워밍업 3 s + 창 10 s, 외부 시간 제한 600 s) ② BENCH-08 discover·부팅 4개 vs 5개 모듈(`boot_real` · `boot_rehearsal`,
 #     1 s + 5 s) ③ r ≤ 3이면 BENCH-03 섬 8개 월드맵(`worldmap`, 3 s + 30 s). 창은 --window-args 하나(headless 행·월드맵 Compact 창까지 도는
 #     행렬 = run_matrix.sh --plan p5). 판정 = python3 -I tools/performance/p5_tables.py <세션> <출력>(PT-01은 judge_perf.py pt01을 묶음마다 부른다)
+#   · --p6 ui|status|music(P6-M — PHASE6_STEP4_BRIEF 1~3) = BENCH-05 P6 확장(bench_p6.tscn — 실행 이름 조각 `p6_<part>`, 외부 시간 제한 600 s).
+#     5회 × 창 두 크기 행렬 = run_matrix.sh --plan p6. 요약 = python3 -I tools/performance/p6_tables.py <세션> <출력>
 #   · --plan full = (BENCH-00 · BENCH-02 허브(실제 장면) · BENCH-01 · BENCH-02 대리 번갈아) × 5 + BENCH-02 허브 여유 측정 3회(§3.2·PT-06 ①),
 #     quick = BENCH-00·BENCH-02 허브·BENCH-01 각 1회(반복 수 미달 — 요약이 표시). 실행 사이 10 s 쉼(MC-4). 허브 = HUB_SCENE(아래 — P2-D).
 #     품질·창·배율 스윕·냉/온까지 도는 측정 행렬 = run_matrix.sh(P3 퍼즐·PT-AB 행렬 = run_matrix.sh --plan p3).
@@ -55,7 +57,7 @@
 set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
 DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --resolution 1920x1080"; TIMEOUT=120; COMMIT=""; DIRTY=""
-TIMEOUT_SET=0; TRANSITION_TIMEOUT=600; WORLD=""; MODULES=""
+TIMEOUT_SET=0; TRANSITION_TIMEOUT=600; WORLD=""; MODULES=""; P6=""
 P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
 LAYOUT=""; PMODE=""
@@ -84,6 +86,7 @@ while [ $# -gt 0 ]; do
     --scene) SCENE="$2"; shift 2 ;;
     --world) WORLD="$2"; shift 2 ;;
     --modules) MODULES="$2"; shift 2 ;;
+    --p6) P6="$2"; shift 2 ;;
     --render-scale) RENDER_SCALE="$2"; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
     --layout) LAYOUT="$2"; shift 2 ;;
@@ -254,6 +257,7 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ "$bench" = "BENCH-05" ] && [ -n "$world" ] && kind="transition_$world"   # P5 한 바퀴(bench_worlds.tscn)
   [ "$bench" = "BENCH-08" ] && kind="boot_${modules:-real}"                   # P5 discover·부팅(bench_boot.tscn)
   [ "$bench" = "BENCH-03" ] && kind="worldmap"                                # P5 섬 8개 월드맵(bench_worldmap.tscn)
+  [ "$bench" = "BENCH-05" ] && [ -n "$P6" ] && kind="p6_$P6"                   # P6 UI-016 · 보코 상태 · 음악(bench_p6.tscn)
   local tmo="$TIMEOUT"
   [ "$bench" = "BENCH-05" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$TRANSITION_TIMEOUT"
   local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
@@ -290,6 +294,7 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ -n "$RENDER_SCALE" ] && args+=("--render-scale=$RENDER_SCALE")
   [ -n "$world" ] && args+=("--world=$world")
   [ -n "$modules" ] && args+=("--modules=$modules")
+  [ -n "$P6" ] && [ "$bench" = "BENCH-05" ] && args+=("--p6=$P6")
   [ -n "$win" ] && args+=("--window=$win")
   [ -n "$warm" ] && args+=("--warmup=$warm")
   if [ -n "$ISO_HOME" ]; then

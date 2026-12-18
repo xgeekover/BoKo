@@ -13,6 +13,7 @@ extends Node
 ##       [--layout=A|B] [--puzzle-mode=run|edit] [--puzzle-program=worst|busy](퍼즐 장면 — BENCH-01 실제 장면·BENCH-09, busy = Q-G2 측정용)
 ##       [--screenshot=<파일.png|.jpg>](측정 창이 끝난 뒤 루트 화면을 절반 크기로 한 장 — PT-AB 조명·그림자 확인용, 측정 값에 들지 않음. 창 모드만)
 ##       [--world=<module_id>](BENCH-05 P5 한 바퀴의 대상 월드) [--modules=real|rehearsal|map](P5 모듈 묶음)
+##       [--p6=ui|status|music](BENCH-05 P6 확장 — P6_SCENE, bench_p6.gd 머리 주석)
 ##   장면(P3-M): BENCH-01 `--scene=res://tests/performance/bench/bench_puzzle.tscn` = **실제 퍼즐 장면**(제품 셸·퍼즐 화면·PuzzleStage·견본 모듈
 ##     perf_worst — bench_puzzle.gd 머리 주석), 없으면 대리 장면(standin). BENCH-09 = 같은 퍼즐 장면(PUZZLE_SCENE)의 배치 방식 --layout=A(제품
 ##     SubViewport)·B(전체 화면 3D — 비교용 Mock, PT-AB). 장면 루트에 bench_is_ready()가 있으면 true가 될 때까지 워밍업을 시작하지 않고(셸 부팅·
@@ -26,6 +27,8 @@ extends Node
 ##     리허설 견본 한 바퀴 — 첫 진입 · 가장 큰·작은 보드 · 퍼즐에서 돌아옴 · 다음 월드로 교차 진입, bench_worlds.gd 머리 주석. --world가 없으면 위
 ##     W1 축약 그대로) · `--bench=BENCH-08 [--modules=…]` = BOOT_SCENE(제품 조립 새 ModuleService의 discover_all 시간 + 셸 부팅 — bench_boot.gd) ·
 ##     `--bench=BENCH-03` = WORLDMAP_SCENE(섬 8개 월드맵 — bench_worldmap.gd). 모듈 묶음 = bench_p5.gd 머리 주석.
+##   P6(P6-M — PHASE6_STEP4_BRIEF 1~3): `--bench=BENCH-05 --p6=ui|status|music` = P6_SCENE(UI-016 틀 시간 · 보코 상태 미리보기 열고 닫기 · 음악 메모리 —
+##     bench_p6.gd 머리 주석. --p6이 --world보다 먼저).
 ##   빌드 출처(결과 `build` — MC-6, Phase 2 수정 라운드 B-08): --build-commit·--build-dirty를 주면 그 값(source "args"), 없으면 **실행 파일 옆
 ##   build_info.json**(벤치 빌드 — tools/development/build_windows_bench.sh가 커밋·dirty·파일별 SHA-256을 쓴다 — source "build_info.json",
 ##   + pck_sha256), 둘 다 없으면 git_commit "unknown"·git_dirty null(source "none" — 깨끗하다고 적지 않는다).
@@ -51,6 +54,7 @@ const TRANSITION_SCENE: String = "res://tests/performance/bench/bench_transition
 const WORLDS_SCENE: String = "res://tests/performance/bench/bench_worlds.tscn"
 const BOOT_SCENE: String = "res://tests/performance/bench/bench_boot.tscn"
 const WORLDMAP_SCENE: String = "res://tests/performance/bench/bench_worldmap.tscn"
+const P6_SCENE: String = "res://tests/performance/bench/bench_p6.tscn"
 const SCENE_BENCHES: Array[String] = ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-05", "BENCH-08", "BENCH-09"]   # 장면 벤치(BENCH-03·05·08·09는 늘 고정 장면)
 const READY_MAX_S: float = 60.0
 
@@ -176,12 +180,12 @@ func _process(_delta: float) -> void:
 
 
 ## 사용자 인수(`--` 뒤) → 사전. 키: bench, rep, quality, measurement, warmup, window, bench_out, run_id, scene, render_scale, device_id,
-## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program, screenshot, world, modules. 모르는 인수는 무시한다.
+## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program, screenshot, world, modules, p6. 모르는 인수는 무시한다.
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	var keys: Array[String] = ["bench", "rep", "quality", "measurement", "warmup", "window", "bench-out", "run-id", "scene",
 			"render-scale", "device-id", "device-class", "build-commit", "build-dirty", "layout", "puzzle-mode", "puzzle-program", "screenshot",
-			"world", "modules"]
+			"world", "modules", "p6"]
 	for a: String in args:
 		for k: String in keys:
 			var prefix := "--%s=" % k
@@ -236,6 +240,8 @@ func _build_content(bench_id: String) -> Dictionary:
 		scene_path = PUZZLE_SCENE                                # 배치 방식 A/B는 늘 실제 퍼즐 장면으로(PT-AB)
 	elif bench_id == "BENCH-05":
 		scene_path = WORLDS_SCENE if not String(_args.get("world", "")).is_empty() else TRANSITION_SCENE   # P5 네 월드 한 바퀴 | W1 축약(P4)
+		if not String(_args.get("p6", "")).is_empty():
+			scene_path = P6_SCENE                                # P6 UI-016 · 보코 상태 · 음악(P6-M)
 	elif bench_id == "BENCH-08":
 		scene_path = BOOT_SCENE                                  # discover·부팅(P5)
 	elif bench_id == "BENCH-03":
@@ -349,7 +355,7 @@ func _meta() -> Dictionary:
 				"puzzle_layout": String(_args.get("layout", "A")).to_upper() if String(_content.get("content", "")) == "scene:" + PUZZLE_SCENE else "",
 				"puzzle_mode": String(_args.get("puzzle_mode", "run")) if String(_content.get("content", "")) == "scene:" + PUZZLE_SCENE else "",
 				"quality_applied": _quality_report.duplicate(), "display_server": DisplayServer.get_name(),
-				"world": String(_args.get("world", "")), "modules": String(_args.get("modules", ""))},
+				"world": String(_args.get("world", "")), "modules": String(_args.get("modules", "")), "p6": String(_args.get("p6", ""))},
 		"conditions": {"load_avg_1m_before": -1.0, "other_godot_processes": -1, "power": "",
 				"notes": "conditions are recorded by the launcher (conditions.json)"},
 		"measurement_note": "content=%s; headless=%s" % [String(_content.get("content", "")), str(DisplayServer.get_name() == "headless")],

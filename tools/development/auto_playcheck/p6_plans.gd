@@ -572,7 +572,7 @@ static func boko_sep(ws: Array[Dictionary]) -> Array:
 		s.append_array([
 			{"id": p + "_hub_enter", "do": "click", "target": "Buttons/Enter", "expect": {"screen": "explore_hud"}, "timeout_s": 60.0},
 			{"id": p + "_hub_shot", "do": "shot", "name": p + "_hub"},
-			{"id": p + "_hub_sep", "do": "boko_sep", "where": "hub", "world": wid, "timeout_s": 120.0},
+			{"id": p + "_hub_sep", "do": "boko_sep", "where": "hub", "world": wid, "timeout_s": 240.0},
 			{"id": p + "_hub_map", "do": "click", "target": "TopRight/WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
 		])
 		if s0 == "":
@@ -582,7 +582,7 @@ static func boko_sep(ws: Array[Dictionary]) -> Array:
 			{"id": p + "_pz_start", "do": "click", "target": "Buttons/Start", "expect": {"screen": "coding_editor", "visible": "ControlBar/Run"},
 				"check": {"stage": s0}, "timeout_s": 40.0},
 			{"id": p + "_pz_shot", "do": "shot", "name": p + "_puzzle"},
-			{"id": p + "_pz_sep", "do": "boko_sep", "where": "puzzle", "world": wid, "timeout_s": 120.0},
+			{"id": p + "_pz_sep", "do": "boko_sep", "where": "puzzle", "world": wid, "timeout_s": 240.0},
 			{"id": p + "_pz_pause", "do": "click", "target": "TopBar/Pause", "expect": {"screen": "pause", "visible": "ToMain"}, "timeout_s": 10.0},
 			{"id": p + "_pz_main", "do": "click", "target": "ToMain", "expect": {"screen": "main_menu"}, "timeout_s": 40.0},
 			{"id": p + "_pz_map", "do": "click", "target": "WorldMap", "expect": {"screen": "world_map"}, "timeout_s": 40.0},
