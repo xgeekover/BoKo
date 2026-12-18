@@ -116,6 +116,7 @@
 | 돌림 | 커밋 | run_id | 마지막 줄 | testcases · failed | 그 밖 |
 |---|---|---|---|---|---|
 | 1 | `d2f9883` | `20261213T190807Z-d2f9883-0ep8` | `CI_VERDICT RESULT: FAIL failed_checks=4` | 1860 · 2 | V2 C6 · V5 2 · R3 not_executed=9 failed=1(UX-A07) · PR1 not_run · R1 missing=0 · R2 · CU1 · M3 · S1 PASS |
+| 2 | `c3d7fa3` | `20261218T082517Z-c3d7fa3-gycj` | `CI_VERDICT RESULT: FAIL failed_checks=2` | 1860 · **0** | 남은 둘 = R3 not_executed=9 failed=0(창 전용) · PR1 not_run — 그 밖 모두 PASS(V2 all 0 · V5 0 · R1 required=663 missing=0 · R2 dup=0 · R5 · CU1 · M3 · S1 · G1 dirty=False) |
 
 - 돌림 1 실패 ① `test_puzzle_translation_keys.gd` `test_translation_keys_complete_and_short`(UX-A07): BUG-0079에서 `core.ui.hub.controls` ko를 「… · G 길 안내」 38자로 늘림 — 줄 상한 ko 30 넘김 = **제품 잘못**. 첫 줄 원래 글로 되돌리고 G 안내를 카드 둘째 줄 새 키로(N-F1-08 · 상한 그대로) — `1a04305`.
 - 돌림 1 실패 ② `test_puzzle_layout.gd` `test_xx_exemption_is_narrow`: BUG-0073 줄임표 단계로 단추가 1000 px 바 안에 남아 "단추가 바 밖" 줄이 사라지고, 남은 "ControlBar: … does not fit" 줄은 시험이 머리 없이 모아 분류기에 안 닿음 = **시험 차림 낡음**(예외 뜻은 그대로 — N-F1-12 · 변이 mxx 잡힘) — `1a04305`.
