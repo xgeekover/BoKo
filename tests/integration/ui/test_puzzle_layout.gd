@@ -632,7 +632,10 @@ func test_xx_exemption_is_narrow() -> void:
 	assert_bool(is_xx_compact_bar_line("w: TopBar/Guide leaves its bar", "xx", "compact")).is_false()
 	assert_bool(is_xx_compact_bar_line("w: overlay FailurePanel leaves the board frame", "xx", "compact")).is_false()
 	assert_bool(is_xx_compact_bar_line("w: BoardFrame is covered by ControlBar", "xx", "compact")).is_false()
-	# 실제 화면: ko로 제어 바가 넘치게(논리 너비 1000 — 지원 밖 크기로 일부러) 만들면 실패 줄이 남는다
+	# 실제 화면: ko로 제어 바가 넘치게(논리 너비 1000 — 지원 밖 크기로 일부러) 만들면 실패 줄이 남는다.
+	# 줄 모으기 = 실제 판정 몸통과 같은 꼴(test_puzzle_layout_windowed.puzzle_problems — 배치 판정 줄에 "자리: " 머리). (P6-F1 BUG-0073) 제어 바가
+	# 줄임표 단계로 바 안에 머물게 된 뒤로 1000 px의 넘침은 "단추가 바 밖"이 아니라 "글이 칸에 안 맞음"(ControlBar: … does not fit) 줄로 남는다 —
+	# 그 제어 바 줄이 ko에서는 실패, xx에서는 보고 줄인지 본다(예외가 ko 넘침을 가리지 않음)
 	_sh = ShellFixture.new()
 	await _sh.open(self)
 	var screen: CodingEditorScreen = open_screen(_sh, sample_session())
@@ -641,13 +644,17 @@ func test_xx_exemption_is_narrow() -> void:
 	screen.size = Vector2(1000, 720)
 	drive(screen, "failed")
 	await _sh.frames(2)
-	var lines: PackedStringArray = cover_problems(screen, "1000x720/ko/failed")
-	lines.append_array(screen.layout_problems())
+	var where: String = "1000x720/ko/failed"
+	var lines: PackedStringArray = cover_problems(screen, where)
+	for p: String in screen.layout_problems():
+		lines.append("%s: %s" % [where, p])
+	var bar_lines: Array = Array(lines).filter(func(l: String) -> bool: return l.contains(": ControlBar/") or l.contains(": ControlBar:"))
+	assert_array(bar_lines).override_failure_message("the 1000 px screen made no control bar line: %s" % str(lines)).is_not_empty()
 	var parts: Dictionary = split_problems(lines, "ko", screen.get_layout_mode())
-	assert_array(parts["fail"] as Array).is_not_empty()
+	assert_array(parts["fail"] as Array).contains(bar_lines)
 	assert_array(parts["report"] as Array).is_empty()
 	var as_xx: Dictionary = split_problems(lines, "xx", screen.get_layout_mode())
-	assert_array(as_xx["report"] as Array).is_not_empty()
+	assert_array(as_xx["report"] as Array).contains_exactly_in_any_order(bar_lines)
 
 
 # §6.1 제어 바 상태 표(행마다 버튼 활성·글·의도)

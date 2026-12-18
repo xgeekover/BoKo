@@ -12,7 +12,8 @@ extends Control
 ##   "게시판에서 스테이지를 골라 봐"(길 안내 목표도 게시판 — WorldHubController.guide_target). 진행 글 = 「스테이지 n / m」(아이 말 사전 — 한 단계 ≠ 스테이지).
 ## - 조작 안내 카드 760×96(왼쪽 아래): 월드 첫 방문에만(허브가 show_controls_card) · ✕ 닫기.
 ##   (P6-F1 BUG-0079) 키보드 길: 카드가 떠 있으면 Esc(뒤로 규칙 — 맨 위 것부터)가 먼저 카드를 닫는다(handle_back), 그다음 Esc = 일시정지.
-##   길 안내 켜기/끄기 키 = G(InputManager.GUIDE_TOGGLE — 허브가 받음) — 카드 글 `core.ui.hub.controls`에 적힌다.
+##   길 안내 켜기/끄기 키 = G(InputManager.GUIDE_TOGGLE — 허브가 받음) — 카드 둘째 줄 `core.ui.hub.controls_guide`(「G 길 안내」 — 첫 줄은
+##   UX-A07 줄 상한 ko 30자가 차서 따로).
 ## - 허브(WorldHubController)와는 그룹으로 서로 찾는다(HUD_GROUP·WorldHubController.HUB_GROUP — 어느 쪽이 먼저 트리에 붙어도 된다).
 ##   허브는 이 HUD를 통해 모달(대화·컷신·미션 패널)을 연다(open_overlay — UIManager). 컷신 동안 HUD 숨김, 끝나면 300 ms 페이드로 나타남.
 ## R-14 ②: 이 폴더(presentation/hud)는 세션·레지스트리의 그 이름(월드 꺼내기)을 쓰지 않는다 — 섬 이름은 WorldManager 카드로.
@@ -34,6 +35,7 @@ const KEY_FIND_BOARD: String = "core.ui.status.find_board"   # (P4-FH RB-11) 받
 const KEY_TALK: String = "core.ui.hub.talk"
 const KEY_USE: String = "core.ui.hub.use"
 const KEY_CONTROLS: String = "core.ui.hub.controls"
+const KEY_CONTROLS_GUIDE: String = "core.ui.hub.controls_guide"   # (P6-F1 BUG-0079) 「G 길 안내」
 const KEY_WORLD_MAP: String = "core.ui.hub.world_map"
 const KEY_COINS: String = "core.ui.hub.coins"
 const KEY_PROGRESS: String = "core.ui.hub.mission_progress"
@@ -426,10 +428,19 @@ func _build() -> void:
 	_controls.offset_bottom = -EDGE
 	_controls.grow_vertical = Control.GROW_DIRECTION_BEGIN   # 내용이 커지면 위로(화면 밖으로 잘리지 않게)
 	var crow: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	var ccol: VBoxContainer = UiBuild.vbox(0)
+	ccol.name = "Lines"
+	ccol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ccol.alignment = BoxContainer.ALIGNMENT_CENTER
 	var ctext: Label = UiBuild.wrap_label(KEY_CONTROLS, &"BodyLabel")
 	ctext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ctext.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	crow.add_child(ctext)
+	ccol.add_child(ctext)
+	var gtext: Label = UiBuild.wrap_label(KEY_CONTROLS_GUIDE, &"BodyLabel")   # (BUG-0079) 길 안내 키
+	gtext.name = "GuideKey"
+	gtext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ccol.add_child(gtext)
+	crow.add_child(ccol)
 	var close: Button = _icon_button("close.svg")
 	close.name = "Close"
 	close.tooltip_text = "core.ui.close"

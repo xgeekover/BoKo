@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## (P6-F1 — Phase 6 단계 6 수정, Core 0.3.1 PATCH · 계획 ID 없음 — 결함 회귀) 탐험 HUD의 키보드 길(BUG-0079 · R-β RB-06):
 ##   「조작 안내」 카드(첫 방문) — Esc가 먼저 카드를 닫는다(뒤로 규칙 — 맨 위 것부터 · ✕와 같은 길), 그다음 Esc = 일시정지.
-##   길 안내 켜기/끄기 = G(InputManager.GUIDE_TOGGLE — 미션 추적 카드 누름과 같은 길 · Space 점프와 겹치지 않음) · 카드 글에 G가 적힘.
+##   길 안내 켜기/끄기 = G(InputManager.GUIDE_TOGGLE — 미션 추적 카드 누름과 같은 길 · Space 점프와 겹치지 않음) · 카드 둘째 줄에 「G 길 안내」.
 ##   일시정지 중에는 G가 길 안내를 바꾸지 않는다(EXPLORE 맨 위일 때만).
 ## 키는 실제 입력 길(Viewport.push_input — GUI → InputManager._unhandled_input → UIManager · 허브).
 ## **실물**: 셸 전부(ShellFixture — main.tscn · App.boot · SceneManager · UIManager · InputManager · 일시정지 메뉴) · W1 모듈 · 허브 · 탐험 HUD.
@@ -101,8 +101,11 @@ func test_hud_keyboard_closes_the_controls_card_and_toggles_the_way_guide() -> v
 	# ③ 일시정지 위에서는 G가 아무 일도 하지 않는다(EXPLORE가 맨 위가 아님)
 	await _key(KEY_G)
 	assert_bool(hub.is_guide_visible()).is_false()
-	# ④ HUD 안내(조작 안내 카드 글)에 길 안내 키 — ko · en
+	# ④ HUD 안내(조작 안내 카드 둘째 줄)에 길 안내 키 — 카드 안 줄 · ko · en 글
+	var guide_line: Label = hud.find_child("Controls", true, false).find_child("GuideKey", true, false) as Label
+	assert_object(guide_line).override_failure_message("controls card has no guide key line").is_not_null()
+	assert_str(guide_line.text).is_equal(ExploreHud.KEY_CONTROLS_GUIDE)
 	for loc: String in ["ko", "en"]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://localization/%s/explore.json" % loc)) as Dictionary
-		var text: String = String((d["messages"] as Dictionary)[ExploreHud.KEY_CONTROLS])
-		assert_bool(text.contains("G ")).override_failure_message("%s controls card does not show the guide key: %s" % [loc, text]).is_true()
+		var text: String = String((d["messages"] as Dictionary)[ExploreHud.KEY_CONTROLS_GUIDE])
+		assert_bool(text.begins_with("G ")).override_failure_message("%s controls card does not show the guide key: %s" % [loc, text]).is_true()
