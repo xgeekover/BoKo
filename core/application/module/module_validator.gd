@@ -1041,7 +1041,8 @@ func _check_stage_rules(run: _Run, manifest: ModuleManifest, stages: Dictionary)
 
 # ---- G9 로컬라이즈(MODULE_SYSTEM §3.8) ----
 ## 참조 키 집합 R → 각 로케일 카탈로그(ko·en 오류, 그 밖 경고) · core.* = Core 카탈로그 · 카탈로그 항목 규칙(JsonCatalogLoader.check_messages —
-## Core 카탈로그와 같은 함수) · ko ↔ en 키 집합 · URL(B*·F — builtin 경고 / external 오류).
+## Core 카탈로그와 같은 함수) · ko ↔ en 키 집합 · URL(B*·F — builtin 경고 / external 오류) ·
+## (P6-F2 BUG-0083) 글 안 태그 꼴·제어 문자 = LOC_BAD_VALUE(B — builtin 경고 / external 오류: 읽어 주기가 운영체제 음성에 넘기는 글).
 func _check_locales(run: _Run, manifest: ModuleManifest, world: WorldDefinition, stages: Dictionary) -> void:
 	var own: String = String(manifest.module_id)
 	var external: bool = run.rec.trust_level != &"builtin"
@@ -1056,6 +1057,11 @@ func _check_locales(run: _Run, manifest: ModuleManifest, world: WorldDefinition,
 				code = &"LOC_WRONG_TYPE"
 			var key: String = str(e.args.get("key", ""))
 			run.add(&"error", code, rel, _msg_path(key), e.message, {"key": key})
+		for wm: BokoError in checked["warnings"]:
+			if wm.code == &"LOC_BAD_VALUE":
+				var key4: String = str(wm.args.get("key", ""))
+				run.add(&"error" if external else &"warning", &"LOC_BAD_VALUE", rel, _msg_path(key4), wm.message,
+						{"key": key4, "rule": "text_markup_or_control"})
 		if run.text_checks:
 			for w: BokoError in checked["warnings"]:
 				if w.code != &"LOC_URL_IN_TEXT":

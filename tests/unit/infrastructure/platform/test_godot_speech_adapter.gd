@@ -79,3 +79,40 @@ func test_fake_port_keeps_the_contract() -> void:
 	assert_int(f.stop_calls).is_equal(1)
 	f.clear_calls()
 	assert_int(f.speak_calls.size() + f.rejected_calls.size() + f.stop_calls + f.list_calls.size()).is_equal(0)
+
+
+## (P6-F2 — BUG-0083 · RA-03) 운영체제 음성에 넘길 글(speech_text — 순수 함수): 표시 꼴을 풀거나 지우고, SSML로 읽을 수 있는 운영체제
+## (Windows · Linux)에서는 남은 & < >를 XML 글자로. 검토가 찾은 출시 글 꼴(「Island Tour & Treasure Quest」 · 「작다(<)」 · 「크기 > 4」)과
+## 외부 모듈이 넣을 수 있는 태그(<silence …/> · <volume …>)·제어 문자·양방향 제어. 실제 운영체제가 읽는 소리는 창/실기기 확인 몫.
+## @test-id BUG-0083
+func test_speech_text_strips_display_forms_before_the_engine() -> void:
+	# 운영체제 고르기: SSML로 읽을 수 있는 쪽만
+	assert_bool(GodotSpeechAdapter.uses_markup("Windows")).is_true()
+	assert_bool(GodotSpeechAdapter.uses_markup("Linux")).is_true()
+	assert_bool(GodotSpeechAdapter.uses_markup("macOS")).is_false()
+	# 평문 운영체제(macOS): 엔티티는 풀고 홑 글자는 남김
+	assert_str(GodotSpeechAdapter.speech_text("Island Tour &amp; Treasure Quest", false)).is_equal("Island Tour & Treasure Quest")
+	assert_str(GodotSpeechAdapter.speech_text("작다(<)", false)).is_equal("작다(<)")
+	assert_str(GodotSpeechAdapter.speech_text("크기 &gt; 4 &#51060;&#xBA74;", false)).is_equal("크기 > 4 이면")
+	assert_str(GodotSpeechAdapter.speech_text("&amp;lt;b&amp;gt;", false)).is_equal("&lt;b&gt;")          # 한 번만 푼다
+	assert_str(GodotSpeechAdapter.speech_text("&bogus; &#0; &#xD800; & ;", false)).is_equal("&bogus; &#0; &#xD800; & ;")
+	# 태그 꼴은 지움(푼 뒤 생긴 태그 포함) — 소리 크기·빠르기·긴 쉼을 바꾸지 못한다
+	assert_str(GodotSpeechAdapter.speech_text("안녕<silence msec=\"60000\"/>보코", false)).is_equal("안녕 보코")
+	assert_str(GodotSpeechAdapter.speech_text("<volume level=\"100\"><rate speed=\"10\">빨리</rate></volume>", false)).is_equal("빨리")
+	assert_str(GodotSpeechAdapter.speech_text("&lt;silence msec=\"60000\"/&gt;끝", false)).is_equal("끝")
+	assert_str(GodotSpeechAdapter.speech_text("<!-- x -->a <?xml v?>b </p>c", false)).is_equal("a b c")
+	assert_str(GodotSpeechAdapter.speech_text("a < b > c", false)).is_equal("a < b > c")                 # 태그 꼴 아님
+	# 제어 문자: 줄바꿈(화면 글 사이 쉼)은 남김 · 탭·CR = 빈칸 · 그 밖과 양방향 제어는 지움 · 빈칸 겹침 하나로
+	var ctrl: String = "a\u0007b\tc\r\nd\u202Ee\u2066f\u0085g\u007F  h"
+	assert_str(GodotSpeechAdapter.speech_text(ctrl, false)).is_equal("ab c \ndefg h")
+	assert_str(GodotSpeechAdapter.speech_text("미션 제목\n브리핑", false)).is_equal("미션 제목\n브리핑")
+	# 길이 상한 · 빈 글
+	var long: String = "가".repeat(GodotSpeechAdapter.MAX_TEXT_CHARS + 50)
+	assert_int(GodotSpeechAdapter.speech_text(long, false).length()).is_equal(GodotSpeechAdapter.MAX_TEXT_CHARS)
+	assert_str(GodotSpeechAdapter.speech_text("<b></b> \u0001 ", false)).is_empty()
+	# SSML 운영체제(Windows · Linux): 지운 뒤 남은 & < >는 XML 글자로 — 태그·엔티티로 읽히지 않는다
+	assert_str(GodotSpeechAdapter.speech_text("Island Tour & Treasure Quest", true)).is_equal("Island Tour &amp; Treasure Quest")
+	assert_str(GodotSpeechAdapter.speech_text("작다(<) · 크기 > 4", true)).is_equal("작다(&lt;) · 크기 &gt; 4")
+	assert_str(GodotSpeechAdapter.speech_text("&lt;silence msec=\"1\"/&gt;끝 &amp;", true)).is_equal("끝 &amp;")
+	# 빈 글이 되면 말하지 않는다(엔진을 부르지 않음 — headless는 어차피 음성 없음)
+	assert_bool(GodotSpeechAdapter.new().speak("<b></b>", "ko", 1.0)).is_false()

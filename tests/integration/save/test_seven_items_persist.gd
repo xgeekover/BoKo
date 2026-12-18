@@ -32,7 +32,6 @@ const SEED: String = "res://tests/fixtures/saves/v1/p6_w1_m01_m04_by_flow.json"
 const W1: StringName = &"adventure_island"
 const ITEMS: Array[String] = ["settings", "worlds_completed", "stages_completed", "rewards", "xp", "character", "missions", "p6"]
 const REWARD_PARTS: Array[String] = ["coins", "cosmetics", "achievements", "bells"]
-const CUE_SETTLE_MS: int = 2000
 ## 표(7행): item = 원문 §11.1 항목(G.seven 키) · flow = 그 항목을 바꾸는 게임 흐름 · quit = 끝내는 게임 길
 const ROWS: Array[Dictionary] = [
 	{"item": "settings", "flow": &"_row_settings", "quit": "main_menu"},
@@ -363,10 +362,7 @@ func _step_runs(n: int) -> bool:
 		if not await _d.wait_until(func() -> bool: return [ExecutionController.State.IDLE, ExecutionController.State.STOPPED] \
 				.has(_p.controller().get_state()), "stopped %d" % i):
 			return false
-	# 멈춘 실행이 걸어 둔 보드 소리(AudioManager 대기열)가 보드가 있는 동안 다 지나가게 잠깐 둔다 — 곧바로 퍼즐을 떠나면 제품이 풀린 presenter를
-	# 형변환해 런타임 오류를 낸다(Core 결함 — 노트 PHASE6_NOTES_T 단계 3 D-T3-1). 아이가 멈춘 뒤 잠깐 보는 것과 같다
-	var t0: int = Time.get_ticks_msec()
-	await _d.wait_until(func() -> bool: return Time.get_ticks_msec() - t0 >= CUE_SETTLE_MS, "board cues settle", CUE_SETTLE_MS + 1000, false)
+	# (P6-F2) 멈춘 실행의 보드 소리가 대기열에 남은 채 곧바로 퍼즐을 떠난다 — BUG-0070을 고쳐 2 s 기다림(N-T-09)을 뺐다
 	return true
 
 

@@ -46,6 +46,18 @@ func test_url_marker() -> void:
 	assert_bool(LocKey.has_url("보코가 웃어요")).is_false()
 
 
+## (P6-F2 BUG-0083 보조 — 회귀 표지는 읽어 주기 어댑터 쪽) 글 안 태그 꼴 · 제어 문자 찾기(모듈 검증기 LOC_BAD_VALUE의 근거)
+func test_markup_and_control_char_markers() -> void:
+	for t: String in ["<b>굵게</b>", "a</i>", "<silence msec=\"9\"/>", "<!-- x -->", "<?xml v?>", "x<volume level=\"1\">"]:
+		assert_bool(LocKey.has_markup(t)).override_failure_message(t).is_true()
+	for t2: String in ["작다(<)", "크기 > 4", "a < b > c", "<3", "<", "x <b", "1<2>", "Island Tour & Treasure Quest", "&lt;b&gt;"]:
+		assert_bool(LocKey.has_markup(t2)).override_failure_message(t2).is_false()
+	for t3: String in ["a\nb", "a\tb", "a\u0001", "a\u007F", "a\u0085", "a\u202Eb", "a\u2069"]:
+		assert_bool(LocKey.has_control_char(t3)).override_failure_message(t3.c_escape()).is_true()
+	for t4: String in ["보코가 웃어요", "작다(<)", "{name} 안녕!", "가\u00A0나"]:
+		assert_bool(LocKey.has_control_char(t4)).override_failure_message(t4).is_false()
+
+
 func test_pseudo_expand_accents_length_and_brackets() -> void:
 	var src := "Run again"
 	var p := PseudoLocale.expand(src)

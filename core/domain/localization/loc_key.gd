@@ -99,6 +99,40 @@ static func has_url(text: String) -> bool:
 	return false
 
 
+## (P6-F2 BUG-0083 · RA-03) 글 안 표시 꼴(태그 꼴): `<` 다음 (`/`·`!`·`?` 하나) + 영문자로 시작하거나 `<!-`(주석)이고 다음 `<` 전에 `>`로 닫힘 — 예: `<b>` ·
+## `</i>` · `<silence msec="9"/>` · `<!-- -->`. 「작다(<)」·「크기 > 4」 같은 홑 글자는 아니다. 읽어 주기(운영체제 음성 — Windows·Linux는 SSML)가
+## 해석할 수 있어 모듈 글에 넣지 않는다(검증기 LOC_BAD_VALUE — 외부 오류 / builtin 경고)
+static func has_markup(text: String) -> bool:
+	var n: int = text.length()
+	var i: int = text.find("<")
+	while i >= 0 and i < n:
+		var j: int = i + 1
+		var bang: bool = j < n and text.unicode_at(j) == 33
+		if j < n and [47, 33, 63].has(text.unicode_at(j)):
+			j += 1
+		if j < n and (_is_ascii_letter(text.unicode_at(j)) or (bang and text.unicode_at(j) == 45)):
+			var close: int = text.find(">", j)
+			var reopen: int = text.find("<", j)
+			if close >= 0 and (reopen < 0 or close < reopen):
+				return true
+		i = text.find("<", i + 1)
+	return false
+
+
+## (P6-F2 BUG-0083) 제어 문자(U+0000–U+001F — 줄바꿈 포함 · U+007F · U+0080–U+009F) 또는 양방향 제어(U+202A–U+202E · U+2066–U+2069)가 있는가.
+## 화면 글은 자동 줄바꿈이라 줄바꿈 글자를 쓰지 않는다(출시 글 0개)
+static func has_control_char(text: String) -> bool:
+	for i: int in range(text.length()):
+		var c: int = text.unicode_at(i)
+		if c < 32 or (c >= 127 and c <= 159) or (c >= 0x202A and c <= 0x202E) or (c >= 0x2066 and c <= 0x2069):
+			return true
+	return false
+
+
+static func _is_ascii_letter(c: int) -> bool:
+	return (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
+
+
 ## 키 하나 + 값 하나의 규칙 위반 코드 목록(비면 통과). expected_namespace = "core" 또는 module_id.
 ## 코드: key_invalid · namespace_mismatch · asset_key · value_not_string · value_empty · value_too_long · numeric_placeholder
 static func check_entry(key: String, value: Variant, expected_namespace: String) -> PackedStringArray:

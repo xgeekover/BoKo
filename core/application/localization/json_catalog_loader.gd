@@ -7,7 +7,7 @@ extends RefCounted
 ## (ARCHITECTURE §10.1 표는 infrastructure/localization이지만 LocalizationManager가 불러야 한다 — PHASE1_NOTES_C N-C01).
 ##
 ## parse() 결과: ok → value = {"locale": String, "namespace": String, "messages": Dictionary(String → String)},
-##   warnings = 비치명 문제(LOC_URL_IN_TEXT·F_UNKNOWN_FIELD).
+##   warnings = 비치명 문제(LOC_URL_IN_TEXT·F_UNKNOWN_FIELD · (P6-F2 BUG-0083) LOC_BAD_VALUE = 글 안 태그 꼴·제어 문자 — 모듈 검증기가 외부 = 오류로 올린다).
 ## 실패 → error = catalog_invalid(첫 문제를 cause로), value = Array[BokoError] 문제 전부(code = 문제 코드, args = file·key·line).
 
 const FORMAT: String = "boko.locale"
@@ -39,6 +39,7 @@ const LOC_EMPTY_MESSAGE: StringName = &"LOC_EMPTY_MESSAGE"
 const LOC_MESSAGE_TOO_LONG: StringName = &"LOC_MESSAGE_TOO_LONG"
 const LOC_BAD_PLACEHOLDER: StringName = &"LOC_BAD_PLACEHOLDER"
 const LOC_URL_IN_TEXT: StringName = &"LOC_URL_IN_TEXT"
+const LOC_BAD_VALUE: StringName = &"LOC_BAD_VALUE"
 
 
 static func issue(code: StringName, message: String, file: String, key: String = "", line: int = 0) -> BokoError:
@@ -163,6 +164,8 @@ static func check_messages(messages: Dictionary, expected_namespace: String, fil
 					issues.append(issue(LOC_BAD_PLACEHOLDER, "invalid numeric placeholder in \"%s\"" % key, file, key))
 		if typeof(value) == TYPE_STRING and LocKey.has_url(String(value)):
 			warnings.append(issue(LOC_URL_IN_TEXT, "message \"%s\" contains a URL" % key, file, key))
+		if typeof(value) == TYPE_STRING and (LocKey.has_markup(String(value)) or LocKey.has_control_char(String(value))):
+			warnings.append(issue(LOC_BAD_VALUE, "message \"%s\" contains markup (<…>) or a control character" % key, file, key))
 	return {"issues": issues, "warnings": warnings}
 
 

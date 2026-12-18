@@ -1029,11 +1029,14 @@ func _on_board_command(events: Array[SimulationEvent], generation: int, _command
 			set_process(true)
 
 
-## 대기 중인 보드 소리를 delta만큼 당긴다(트리가 일시정지면 _process가 부르지 않는다 — 표현과 함께 멈춤)
+## 대기 중인 보드 소리를 delta만큼 당긴다(트리가 일시정지면 _process가 부르지 않는다 — 표현과 함께 멈춤).
+## (P6-F2 BUG-0070) 보드(퍼즐 장면)가 이미 해제됐으면 그 소리는 **캐스트하기 전에** 조용히 버린다 — 해제된 객체를 `as`로 바꾸면 SCRIPT ERROR
 func _advance_cues(delta: float) -> void:
 	var due: Array[Dictionary] = []
 	var keep: Array[Dictionary] = []
 	for item: Dictionary in _cue_queue:
+		if not is_instance_valid(item.get("presenter")):
+			continue
 		item["left"] = float(item["left"]) - delta
 		if float(item["left"]) <= 0.0:
 			due.append(item)

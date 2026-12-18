@@ -19,6 +19,7 @@ extends GdUnitTestSuite
 ##   "first_run": true) · MemoryLogSink).
 
 const P4Shell := preload("res://tests/support/p4_shell.gd")
+const G := preload("res://tests/scenario/full_game_support.gd")
 
 const W1: StringName = &"adventure_island"
 ## 지금의 W2(P5-T — 실제 robo_factory가 res://modules에 있으면 그것(원형), 없으면 견본 sample_w2 — TestModuleRoots)
@@ -155,9 +156,16 @@ func test_w1_full_autoplay(timeout: int = 600000) -> void:
 		for aid: String in (e3[2] as RewardGrant).achievements:
 			in_grants[aid] = true
 	var outside: int = 0
+	var outside_ids: Array = []
 	for aid2: String in view.get_achievement_ids():
 		if not in_grants.has(aid2):
+			outside_ids.append(aid2)
 			outside += int(s.progression.get_achievement(StringName(aid2)).reward.get("coins", 0))
+	# (P6-F2 BUG-0082 · RA-02) grant 밖 = 실행 시작 길뿐 — 새 게임에서 W1만 하면 정확히 「보코가 움직였다!」(core.ach_first_run). 스테이지 문턱 업적
+	# (10스테이지 · 힌트 없이 10번 …)이 보상 화면 배지에서 다음 실행 토스트로 밀리면 여기서 진다
+	assert_array(G.misplaced_outside(s, outside_ids)).override_failure_message("achievements unlocked outside the stage grant: %s" % str(outside_ids)) \
+			.is_empty()
+	assert_array(outside_ids).override_failure_message("outside the stage grants: %s" % str(outside_ids)).is_equal(["core.ach_first_run"])
 	assert_int(view.get_coins()).override_failure_message("wallet %d ≠ grants %d + run-start achievements %d" % [view.get_coins(), coins, outside]) \
 			.is_equal(coins + outside)
 	assert_int(view.get_xp_total()).override_failure_message("xp %d ≠ grants %d" % [view.get_xp_total(), xp]).is_equal(xp)

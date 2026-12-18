@@ -179,6 +179,106 @@ func test_achievement_awarded_once_and_notified() -> void:
 	_log.consume_all_errors()
 
 
+## (P6-F2 — BUG-0082 · RA-02) 문턱을 넘는 **그 스테이지 성공**에서 count-N 업적이 RewardGrant(= 보상 화면 배지 카드)에 든다 —
+## 다음 실행 시작(토스트)이나 다음 불러오기로 밀리면 실패(검토 변이 M1 · M2가 여기서 진다). 두 꼴(저장을 미리 채워 문턱 바로 앞에 둠 →
+## 불러오기 평가로 이미 채운 업적은 흡수 → W1 s01을 ★3 · 힌트 없이 한 번):
+##   ㉠ 완료 9개(★3) · 힌트 없이 9번 → grant ∋ core.ach_stages_10 · core.ach_no_hint_10
+##   ㉡ 완료 19개(★3 — 별 57) → grant ∋ core.ach_three_stars_20 · core.ach_stars_60
+## 각 업적 알림은 그 성공 안에서 한 번 · 그 뒤 실행 시작 · 불러오기 평가 = 새 업적 0. 실행 시작 업적(core.ach_first_run)은 grant 밖(PS-5).
+## @test-id BUG-0082
+func test_count_achievements_arrive_with_the_stage_success_that_meets_them() -> void:
+	var cases: Array = [
+		[9, 9, [&"core.ach_stages_10", &"core.ach_no_hint_10"]],
+		[19, 0, [&"core.ach_three_stars_20", &"core.ach_stars_60"]],
+	]
+	for c: Array in cases:
+		before_test()
+		_s = _build()
+		var data: SaveData = _s.save.get_data()
+		for i: int in range(int(c[0])):
+			data.stages["old_world.s%02d" % (i + 1)] = {"completed": true, "best_stars": 3, "attempts": 1}
+		data.stats["no_hint_clears_total"] = int(c[1])
+		_s.progression.evaluate_achievements(&"load")                                    # 미리 채운 진행으로 이미 참인 것은 여기서
+		var want: Array = c[2]
+		for id: StringName in want:
+			assert_bool(_s.save.get_progress_view().has_achievement(id)).override_failure_message("%s already met by the seed" % id).is_false()
+		_unlocked.clear()
+		_to_stage(S01)
+		_play_par()
+		assert_int(_grants.size()).is_equal(1)
+		var g: RewardGrant = _grants[0]
+		assert_bool(g.achievements.has(String(FIRST_RUN))).is_false()                 # 실행 시작 길(토스트) — 스테이지 grant 밖
+		var count_n: int = 0
+		for id2: StringName in want:
+			assert_bool(g.achievements.has(String(id2))).override_failure_message("%s not in the grant of the stage that met it: %s" % [id2,
+					str(g.achievements)]).is_true()
+			assert_int(_count(id2)).override_failure_message(String(id2)).is_equal(1)
+			if int(_s.progression.get_achievement(id2).condition.get("count", 1)) >= 2:
+				count_n += 1
+		assert_int(count_n).is_greater_equal(2)                                          # count ≥ 2 업적 둘 이상(RW-T19 보강)
+		var notified: int = _unlocked.size()
+		_s.progression.record_run_started(S01, &"run")
+		assert_array(_s.progression.evaluate_achievements(&"load")).is_empty()
+		assert_int(_unlocked.size()).override_failure_message(str(_unlocked)).is_equal(notified)
+		_s.stage_manager.close_stage(&"leave")
+		_s.dispose()
+		_s = null
+		assert_array(_log.unconsumed_errors()).is_empty()
+
+
+## (P6-F2 — BUG-0080 · RB-07 · D-119) Core 업적 이름 = 받는 순간 아이가 이해하는 조건 뜻(ko · en 로캘 글):
+## ① 스테이지 수로 받는 업적(stages_completed_total)은 이름에 「미션」/"mission"을 쓰지 않는다(첫 업적은 미션 m01이 끝나기 전 s01에서 받는다)
+## ② 블록 업적(first_success_with_block)은 조건 블록이 아닌 논리 블록 이름(그리고 · 또는 · 아니다 / And · Or · Not)을 이름에 쓰지 않는다
+## ③ 8~12세에게 어른 업무 말(「효율」 / "Efficiency")을 쓰지 않는다
+## @test-id BUG-0080
+func test_achievement_names_match_their_conditions() -> void:
+	var logic: Array[String] = ["logic_and", "logic_or", "logic_not"]
+	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/data/progression/achievements.json"))
+	for loc: String in ["ko", "en"]:
+		var names: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://localization/%s/achievements.json" % loc)) as Dictionary)["messages"]
+		var blocks: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://localization/%s/blocks.json" % loc)) as Dictionary)["messages"]
+		var checked: int = 0
+		for a: Variant in (catalog["achievements"] as Array):
+			var ad: Dictionary = a
+			var key: String = "core.ach.%s.name" % String(ad["achievement_id"]).trim_prefix("core.ach_")
+			assert_bool(names.has(key)).override_failure_message(key).is_true()
+			var nm: String = String(names.get(key, ""))
+			var words: PackedStringArray = _words(nm)
+			var cond: Dictionary = ad["condition"]
+			if String(cond["type"]) == "stages_completed_total":
+				assert_bool(nm.to_lower().contains("미션") or nm.to_lower().contains("mission")).override_failure_message(
+						"%s %s '%s' counts stages but says mission" % [loc, key, nm]).is_false()
+			if String(cond["type"]) == "first_success_with_block":
+				for b: String in logic:
+					if b == String(cond.get("block_id", "")):
+						continue
+					var other: String = String(blocks.get("core.block.%s.name" % b, ""))
+					assert_bool(not other.is_empty() and words.has(other)).override_failure_message("%s %s '%s' names block %s ('%s') but counts %s" % [
+							loc, key, nm, b, other, cond.get("block_id", "")]).is_false()
+			for adult: String in ["효율", "efficiency"]:
+				assert_bool(nm.to_lower().contains(adult)).override_failure_message("%s %s '%s' uses '%s'" % [loc, key, nm, adult]).is_false()
+			checked += 1
+		assert_int(checked).is_equal(21)
+
+
+## 이름을 낱말로(글자·숫자 밖은 모두 가름 — 「그리고·또는 탐정」 → 그리고 · 또는 · 탐정, "And-Or Detective" → And · Or · Detective)
+static func _words(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var cur: String = ""
+	for i: int in range(text.length()):
+		var ch: String = text.substr(i, 1)
+		var c: int = text.unicode_at(i)
+		var letter: bool = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 0xAC00 and c <= 0xD7A3)
+		if letter:
+			cur += ch
+		elif not cur.is_empty():
+			out.append(cur)
+			cur = ""
+	if not cur.is_empty():
+		out.append(cur)
+	return out
+
+
 ## 저장을 불러온 직후 평가(&"load" — 새로 정의된 업적을 옛 저장에 한 번): 조건을 이미 채운 옛 진행 → 한 번 받고(보상 = 코인·꾸미기), 두 번째는 0.
 ## 숨김 업적 core.ach_three_stars_all의 보상 = 꾸미기 core.cos_hat_crown(코인 0). 저장 쓰기·알림은 부른 쪽(App — 변경 요청) 몫이라 여기서는 기록만 본다
 func test_load_evaluation_grants_old_progress_once() -> void:
