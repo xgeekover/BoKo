@@ -19,7 +19,7 @@
 | 4 | BENCH 회귀(P2 · P3 · P4 · P5 대비 10 %) | **끝** — headless VM(4.1) · P5 headless 35번(4.2 — 전환 −0.3 ~ 0 %) · 창은 화면이 바뀌어 **같은 시각 A/B**(옛 P5 빌드 `9b62ee1` ↔ 지금, 72번 — 4.3) · 넘은 셋 원인 좁힘(4.4): **퍼즐 화면 여유 틀 ×2.2 = `da44ea1`(P6-ED 1b)** · **월드 허브 여유 틀 ×1.5 ~ 1.9 = 바람방울 반짝 입자(공장 `9d2c0f9`)** · discover +10 ~ 12 %(BUG-0083 글 검사 +2.65 ms 포함). 모두 MC-1 · MC-2 235/235 | 측정 기록 4절 · §9 Q-6M-5 ~ 7 |
 | 5 | Windows 벤치 zip(MC-6) | **끝** — `BoKo_bench_windows_4f19a24.zip` 53,951,473 B · SHA-256 `f85cc64b…2a7705` · PCK = 잰 빌드와 같은 해시 · HOWTO P6 줄 | 측정 기록 5절 · HOWTO |
 | 6 | BUG-0064 다시 재기(ΔE00 · INVALID · 카메라) | **끝** — 자가 시험 24/24 · 창 Compact · Regular 80행 INVALID 0 · 규칙 ② 후보 E1 80 · E2 75 · R1 76(옛 27). 도구 계약 시험에 걸려 도구를 고친 뒤(N-6M-12) 같은 시각 A/B로 결과 같음 확인 | 측정 기록 6절 · §9 Q-6M-1 · `data/…/boko_sep/tool_fix_ab.json` |
-| 7 | CI 시간 3표본 → 한도 | **반만** — headless 3표본(P6-I1 `faac11c` · 내 실행 2) → C6 9900 → **15000** · PR 11000 → **16100** · SCN-06 1,500 → **2,200 s**, W1 · W2 그대로(창 표본 없음). **창 게이트 2번은 못 함**(주 모니터 1920x1080 — `WAITING reason=display_too_small`, N-6M-13) → R3 · W2 줄은 Queen 창 게이트 몫 | §7 · §9 |
+| 7 | CI 시간 3표본 → 한도 | **반만** — headless 3표본(P6-I1 `faac11c` · 내 실행 2) → C6 9900 → **15000** · PR 11000 → **16100** · SCN-06 1,500 → **2,200 s**, W1 · W2 그대로(창 표본 없음). 창 게이트는 주 모니터가 1920x1080이던 동안 못 돌리고(`WAITING reason=display_too_small`, N-6M-13) headless 3표본으로 정함. 22:24Z에 2560x1440으로 돌아와 **이 메모가 든 마지막 커밋 위에서 창 게이트 1번 = 이 단계 끝 CI**(결과 = 최종 응답) | §7 · §9 |
 | 8 | 측정 기록 문서 + 줄인 원자료 | **끝** — `docs/release/perf/2026-12-18_M4-DEV_P6_polish.md` · `data/2026-12-18_M4-DEV_P6_polish/` | — |
 
 ## 2. 만든 것 (코드 — 커밋 `15fa4a3` · `4f19a24` · `050105e`의 `p6_regression.py` · 마지막 코드 커밋의 `boko_sep.gd` 고침 — N-6M-12)
@@ -89,7 +89,8 @@
 - **N-6M-13 CI 시간 표본 = headless, 창 게이트는 못 함** — 브리프 7은 `run_windowed_gate.sh --phase 6` 2번인데 주 모니터가 1920x1080이라 게이트가 `WAITING reason=display_too_small`로
   멈춘다(D-108 — 2560×1440 미만이면 W2 큰 창이 줄어 버려짐). 모니터 설정은 사용자 것이라 바꾸지 않았고 게이트 검사를 우회하지 않았다. 대신 같은 깨끗한 트리에서
   `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(headless — 게이트와 같은 C0 ~ C10 · CU · PR, 창 W1 · W2 없음)을 2번 — C6 · PR · SCN-06 표본은 브리프 셋째 표본과 같은 꼴.
-  W1 · W2 한도는 표본이 없어 그대로, R3(창 시험 9개)은 headless에서 `not_executed=9`로 FAIL이 정상 — 창 게이트는 Queen 몫(§9).
+  W1 · W2 한도는 표본이 없어 그대로, R3(창 시험 9개)은 headless에서 `not_executed=9`로 FAIL이 정상. 주 모니터가 22:24Z에 2560x1440으로 돌아와(Queen 알림 · preflight READY)
+  이 메모가 든 마지막 커밋 위에서 `caffeinate -dimsu tools/development/run_windowed_gate.sh --phase 6`을 1번 돌린다 — 이 단계 끝 CI(R3 · W2 줄). 그 W1 · W2 시간은 표본 1개라 이 단계에서 한도를 바꾸지 않는다(§9 Q-6M-8).
 
 ## 4. 돌린 명령과 결과
 
@@ -116,6 +117,8 @@
 | `tools/ci/g … GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/unit/tools/test_playcheck_contract.gd`(도구 고친 뒤) · `check_scripts.gd` · `boko_sep_check.gd` | 2 cases 0 failures · CHECK files=732 errors=0 · `BOKO_SEP_CHECK PASS 24/24` |
 | 도구 고침 A/B: 옛(`050105e` 임시 작업 트리) ↔ 새 `run_p4_flow.sh --plan p6_boko --size 1280x720` 2회 번갈아(스크래치 `build/scratch/m/bs_ab.sh`) → `boko_sep_table.py` | 4/4 `AUTO_P4_01_VERDICT RESULT: PASS` · 모두 `rows=40 invalid=0 E1=40/40 E2=38/40 R1=38/40 R2=39/40`(old 12 · 13 · 12 · 12) · 잠김 0 |
 | `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(커밋 `ef726d2` — 도구 고침 + 표본 1 · 2 한도, 19:50 ~ 21:27Z) | run `20261218T195008Z-ef726d2-4hn4` — `CI_VERDICT RESULT: FAIL failed_checks=1`(R3 not_executed=9 — 창 시험) · testcase 1,880 · 실패 0(C6 · PR 안) · R1 missing 0 · PR1 · CU1 · M3 · S1 PASS · C6 2,995.8 s → 한도 다시(§7) |
+| `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(커밋 `464ce9a` — 3표본 한도, 21:28Z ~) | run `20261218T212838Z-464ce9a-tk6v` — `CI_VERDICT RESULT: FAIL failed_checks=1(R3 not_executed=9)` · testcase 1,880 · 실패 0(C6 · PR 안) · C6 2,763.3 s · PR 2,834.3 s · SCN-06 410.6 · 411.3 s(한도 표본 아님 — 끝 확인) |
+| `tools/development/run_windowed_gate.sh --phase 6 --preflight`(22:2xZ) | `WINDOWED_GATE RESULT: READY phase=6 display=2560x1440>=2560x1440` → 마지막 커밋 위 창 게이트(결과 = 최종 응답) |
 
 ## 5. 측정 결과 (숫자는 측정 기록이 정본)
 
@@ -140,6 +143,7 @@
 - **P5 headless 한 번 부하 통제 실패**(15:05Z `robo_factory` r2 — CPU 77 % · 303 s 기다림): 빼고(`build/perf/p5h_m4_excluded/`) `--resume`으로 그 한 번만 다시 쟀다.
 - **화면은 18:05Z까지 1920x1080@60 그대로**(`build/perf/display.log` — 14:50Z 뒤 60 s마다 기록이 모두 같음). 창 A/B는 이 화면에서 1280 창으로(N-6M-10).
 - **CI 1회차가 내 도구의 계약 위반을 잡음**(18:54Z): 위 N-6M-12 — 고친 뒤 마지막 CI를 다시 돌렸다(§7).
+- **주 모니터 돌아옴(22:24Z)**: `build/perf/display.log`에 2560x1440@144(주) + 1920x1080@60 — 창 게이트 preflight READY.
 - 화면 잠김: 30 s마다 기록(`build/perf/screen_lock.log`) — 측정 동안 0번.
 
 ## 7. CI 시간 3표본 → 한도 (할 일 7)
@@ -158,7 +162,8 @@ headless `--phase 6 --rehearsal`(N-6M-13 — 창 게이트는 주 모니터가 �
 - **SCN-06**: 최대 × 5 = 427.1 × 5 = 2,135 > 1,500 → **2,200 s**(`tests/scenario/test_full_game_playthrough.gd` 한도 상수 한 줄 — 그 줄 끝 주석에 근거).
 - **W1 · W2**: 이 단계 창 표본 없음 → 그대로(3000 · 1500).
 - 고친 차례: 표본 1 · 2로 C6 14,100 · PR 15,200을 넣은 커밋 `ef726d2` 위에서 표본 3을 쟀더니 C6이 2,995.8 s(× 5 = 14,979 > 14,100) → 3표본으로 다시 정해 이 메모와 같은 커밋에 넣었다.
-  그 커밋 위 마지막 CI는 한도 표본이 아니라 이 단계 끝 확인이다(결과 = 아래 줄).
+  그 커밋(`464ce9a`) 위 headless CI는 한도 표본이 아니라 확인이다: run `20261218T212838Z-464ce9a-tk6v` — C6 2,763.3 s · PR 2,834.3 s(한도 15,000 · 16,100 안) · testcase 1,880 · 실패 0 · `CI_VERDICT RESULT: FAIL failed_checks=1(R3 not_executed=9)`.
+  이 단계 끝 CI = 이 메모가 든 마지막 커밋 위 창 게이트(N-6M-13 — 결과는 최종 응답).
 - `tools/ci/run_tests.sh` 기본 `TIMEOUT=9900` · `tools/ci/plug_rehearsal.py` 안쪽 `"tests": 9900`은 내 파일이 아님 → §8 정본 요청 6(CI는 `--timeout`을 넘겨 쓰므로 C6에는 영향 없음, PR 안쪽 시험 실행은 9,900 s가 상한으로 남는다 — 실측 ~2,900 s).
 
 ## 8. 정본 요청 (Queen이 반영 — 이 단계에서 PLAN · PERFORMANCE_PLAN · TEST_PLAN 본문은 고치지 않았다)
@@ -191,6 +196,5 @@ headless `--phase 6 --rehearsal`(N-6M-13 — 창 게이트는 주 모니터가 �
   설계대로 더한 콘텐츠의 새 비용이다(D-110 OD-28) — 그대로 둘지, 반짝을 가까울 때만 · 화면에 보일 때만 켜거나 CPUParticles · 한 이미터로 묶는 고치기를 P6-AR 몫으로 줄지 결정(P7 RD-LOW 측정으로 판단해도 됨).
 - **Q-6M-7 discover +10 ~ 12 %**(4.4 ③ — 66 ms, 예산 300 ms의 22 %): 뒤 계단은 BUG-0083 글 검사(GDScript 글자마다 — 네 월드 2.65 ms 직접 잼). 예산 안이라 그대로 둬도 된다고 본다 —
   줄이려면 Core(LocKey의 has_control_char — 정규식 한 번 또는 PackedByteArray 검사)라 Core 동결 뒤 다음 Core 판에서. 첫 계단(`d0596e4..794107d` ~+3 ms)은 원인 못 찾음.
-- **Q-6M-8 창 게이트(R3 · W2)**: 주 모니터가 1920x1080이라 이 단계에서 창 게이트를 못 돌렸다(N-6M-13). 마지막 커밋 위에서 2560×1440 모니터로
-  `caffeinate -dimsu tools/development/run_windowed_gate.sh --phase 6`을 돌려 R3(창 시험 9개) · W2 결과 줄을 받아 달라 — 그 W1 · W2 단계 시간이 한도(3000 · 1500)의 표본이 된다
-  (P5-M 최대 580.3 s · 160.4 s × 5 = 2,902 · 802 — W1이 testcase 증가로 늘었을 수 있다).
+- **Q-6M-8 창 게이트(R3 · W2) · W1 · W2 한도**: 주 모니터가 1920x1080이던 동안 창 표본을 못 모아 W1 · W2 한도는 그대로 두었다(N-6M-13). 마지막 커밋 위 창 게이트 1번(결과 = 최종 응답)의
+  W1 · W2 시간은 표본 1개 — 한도(3000 · 1500)를 다시 정할 표본 셋은 다음 창 게이트들에서 모아 달라(P5-M 최대 580.3 s · 160.4 s × 5 = 2,902 · 802 — W1이 testcase 증가로 늘었을 수 있다). W2 기준 그림 후보는 Queen 몫.
