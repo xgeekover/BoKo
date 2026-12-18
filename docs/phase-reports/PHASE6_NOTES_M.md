@@ -19,7 +19,7 @@
 | 4 | BENCH 회귀(P2 · P3 · P4 · P5 대비 10 %) | **끝** — headless VM(4.1) · P5 headless 35번(4.2 — 전환 −0.3 ~ 0 %) · 창은 화면이 바뀌어 **같은 시각 A/B**(옛 P5 빌드 `9b62ee1` ↔ 지금, 72번 — 4.3) · 넘은 셋 원인 좁힘(4.4): **퍼즐 화면 여유 틀 ×2.2 = `da44ea1`(P6-ED 1b)** · **월드 허브 여유 틀 ×1.5 ~ 1.9 = 바람방울 반짝 입자(공장 `9d2c0f9`)** · discover +10 ~ 12 %(BUG-0083 글 검사 +2.65 ms 포함). 모두 MC-1 · MC-2 235/235 | 측정 기록 4절 · §9 Q-6M-5 ~ 7 |
 | 5 | Windows 벤치 zip(MC-6) | **끝** — `BoKo_bench_windows_4f19a24.zip` 53,951,473 B · SHA-256 `f85cc64b…2a7705` · PCK = 잰 빌드와 같은 해시 · HOWTO P6 줄 | 측정 기록 5절 · HOWTO |
 | 6 | BUG-0064 다시 재기(ΔE00 · INVALID · 카메라) | **끝** — 자가 시험 24/24 · 창 Compact · Regular 80행 INVALID 0 · 규칙 ② 후보 E1 80 · E2 75 · R1 76(옛 27). 도구 계약 시험에 걸려 도구를 고친 뒤(N-6M-12) 같은 시각 A/B로 결과 같음 확인 | 측정 기록 6절 · §9 Q-6M-1 · `data/…/boko_sep/tool_fix_ab.json` |
-| 7 | CI 시간 3표본 → 한도 | **반만** — headless 표본 3(P6-I1 `faac11c` · 내 실행 2) → C6 9900 → **14100** · PR 11000 → **15200** · SCN-06 1,500 → **2,200 s**, W1 · W2 그대로(창 표본 없음). **창 게이트 2번은 못 함**(주 모니터 1920x1080 — `WAITING reason=display_too_small`, N-6M-13) → R3 · W2 줄은 Queen 창 게이트 몫 | §7 · §9 |
+| 7 | CI 시간 3표본 → 한도 | **반만** — headless 3표본(P6-I1 `faac11c` · 내 실행 2) → C6 9900 → **15000** · PR 11000 → **16100** · SCN-06 1,500 → **2,200 s**, W1 · W2 그대로(창 표본 없음). **창 게이트 2번은 못 함**(주 모니터 1920x1080 — `WAITING reason=display_too_small`, N-6M-13) → R3 · W2 줄은 Queen 창 게이트 몫 | §7 · §9 |
 | 8 | 측정 기록 문서 + 줄인 원자료 | **끝** — `docs/release/perf/2026-12-18_M4-DEV_P6_polish.md` · `data/2026-12-18_M4-DEV_P6_polish/` | — |
 
 ## 2. 만든 것 (코드 — 커밋 `15fa4a3` · `4f19a24` · `050105e`의 `p6_regression.py` · 마지막 코드 커밋의 `boko_sep.gd` 고침 — N-6M-12)
@@ -115,6 +115,7 @@
 | `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(커밋 `050105e`, 깨끗한 트리, 18:06 ~ 19:42Z) | run `20261218T180657Z-050105e-x1cj` — `CI_VERDICT RESULT: FAIL failed_checks=3`(V2 · V5 = C6 · PR 안 `test_playcheck_contract` 1건 — N-6M-12, R3 = 창 시험 9개 not_executed) · testcase 1,880 · 시간 표본은 씀(§7) |
 | `tools/ci/g … GdUnitCmdTool.gd --ignoreHeadlessMode -c -a res://tests/unit/tools/test_playcheck_contract.gd`(도구 고친 뒤) · `check_scripts.gd` · `boko_sep_check.gd` | 2 cases 0 failures · CHECK files=732 errors=0 · `BOKO_SEP_CHECK PASS 24/24` |
 | 도구 고침 A/B: 옛(`050105e` 임시 작업 트리) ↔ 새 `run_p4_flow.sh --plan p6_boko --size 1280x720` 2회 번갈아(스크래치 `build/scratch/m/bs_ab.sh`) → `boko_sep_table.py` | 4/4 `AUTO_P4_01_VERDICT RESULT: PASS` · 모두 `rows=40 invalid=0 E1=40/40 E2=38/40 R1=38/40 R2=39/40`(old 12 · 13 · 12 · 12) · 잠김 0 |
+| `caffeinate -dimsu tools/ci/run_ci.sh --phase 6 --rehearsal`(커밋 `ef726d2` — 도구 고침 + 표본 1 · 2 한도, 19:50 ~ 21:27Z) | run `20261218T195008Z-ef726d2-4hn4` — `CI_VERDICT RESULT: FAIL failed_checks=1`(R3 not_executed=9 — 창 시험) · testcase 1,880 · 실패 0(C6 · PR 안) · R1 missing 0 · PR1 · CU1 · M3 · S1 PASS · C6 2,995.8 s → 한도 다시(§7) |
 
 ## 5. 측정 결과 (숫자는 측정 기록이 정본)
 
@@ -144,19 +145,21 @@
 ## 7. CI 시간 3표본 → 한도 (할 일 7)
 
 headless `--phase 6 --rehearsal`(N-6M-13 — 창 게이트는 주 모니터가 작아 못 함). 시간은 `run.json` 단계 시간, SCN-06 = `test_full_game_autoplay` testcase 시간(C6 · PR 안 리허설 둘 다).
+모두 깨끗한 트리(dirty false) · 다른 프로젝트 파이썬 시험 프로세스가 코어 하나를 쓰던 같은 기계 상태(§6).
 
-| 표본 | run_id(커밋 · dirty) | C6 s | PR s | SCN-06 s(C6 · PR 안) | testcase · 실패 |
-|---|---|---|---|---|---|
-| 1(브리프 셋째) | `20261218T111417Z-faac11c-zwle`(P6-I1 · false) | 2,800.5 | 2,835.5 | 410.7 · 411.6 | 1,880 · 0 |
-| 2 | `20261218T180657Z-050105e-x1cj`(false) | 2,791.7 | 2,881.7 | 410.6 · 427.1 | 1,880 · 1(N-6M-12 — 0.08 s짜리 시험, 시간에 영향 없음) |
-| 3(마지막 CI) | (이 메모 다음 줄 — 한도를 바꾼 커밋 위 실행) | | | | |
+| 표본 | run_id(커밋) | C6 s | PR s | SCN-06 s(C6 · PR 안) | testcase · 실패 | 판정 |
+|---|---|---|---|---|---|---|
+| 1(브리프 셋째) | `20261218T111417Z-faac11c-zwle`(P6-I1) | 2,800.5 | 2,835.5 | 410.7 · 411.6 | 1,880 · 0 | (P6-I1 실행) |
+| 2 | `20261218T180657Z-050105e-x1cj` | 2,791.7 | 2,881.7 | 410.6 · 427.1 | 1,880 · 1(N-6M-12 — 0.08 s짜리 시험, 시간에 영향 없음) | FAIL 3(V2 · V5 · R3) |
+| 3 | `20261218T195008Z-ef726d2-4hn4` | **2,995.8** | 2,811.2 | 410.6 · 410.5 | 1,880 · 0 | FAIL 1(R3 not_executed=9 — 창 시험) · R1 0 · PR1 · CU1 · M3 · S1 · G1 PASS |
 
-- **C6**: 최대 × 5 = 2,800.5 × 5 = 14,003 > 9,900 → **14,100 s**(`TIMEOUTS["C6"]` · TEST_PLAN C6 줄). 이전 9,900 = P5-M 1,974.7 s × 5 — testcase 1,656 → 1,880 · 네 월드 SCN-06(~411 s) 따위로 ~1.4배.
-- **PR**: 최대 × 5 = 2,881.7 × 5 = 14,409 → 14,500보다 **안쪽 한도 합**(worktree 120 + pre_import 60 + import 300 + modules 300 + tests 14,100 + status 120 + cleanup 120 = 15,120)이 커서 **15,200 s**.
+- **C6**: 3표본 최대 × 5 = 2,995.8 × 5 = 14,979 > 9,900 → **15,000 s**(`TIMEOUTS["C6"]` · TEST_PLAN C6 줄). 이전 9,900 = P5-M 1,974.7 s × 5 — testcase 1,656 → 1,880 · 네 월드 SCN-06(~411 s) 따위로 ~1.5배.
+- **PR**: 최대 × 5 = 2,881.7 × 5 = 14,409 → 14,500보다 **안쪽 한도 합**(worktree 120 + pre_import 60 + import 300 + modules 300 + tests 15,000 + status 120 + cleanup 120 = 16,020)이 커서 **16,100 s**.
 - **SCN-06**: 최대 × 5 = 427.1 × 5 = 2,135 > 1,500 → **2,200 s**(`tests/scenario/test_full_game_playthrough.gd` 한도 상수 한 줄 — 그 줄 끝 주석에 근거).
 - **W1 · W2**: 이 단계 창 표본 없음 → 그대로(3000 · 1500).
-- 한도는 표본 1 · 2로 정하고(올림 100 s), 표본 3(바꾼 커밋 위 마지막 CI)이 넘지 않는지 확인한다 — 넘으면 다시 고치고 다시 돌린다.
-- `tools/ci/run_tests.sh` 기본 `TIMEOUT=9900` · `tools/ci/plug_rehearsal.py` 안쪽 `"tests": 9900`은 내 파일이 아님 → §8 정본 요청 6(CI는 `--timeout`을 넘겨 쓰므로 C6에는 영향 없음, PR 안쪽 시험 실행은 9,900 s가 상한으로 남는다).
+- 고친 차례: 표본 1 · 2로 C6 14,100 · PR 15,200을 넣은 커밋 `ef726d2` 위에서 표본 3을 쟀더니 C6이 2,995.8 s(× 5 = 14,979 > 14,100) → 3표본으로 다시 정해 이 메모와 같은 커밋에 넣었다.
+  그 커밋 위 마지막 CI는 한도 표본이 아니라 이 단계 끝 확인이다(결과 = 아래 줄).
+- `tools/ci/run_tests.sh` 기본 `TIMEOUT=9900` · `tools/ci/plug_rehearsal.py` 안쪽 `"tests": 9900`은 내 파일이 아님 → §8 정본 요청 6(CI는 `--timeout`을 넘겨 쓰므로 C6에는 영향 없음, PR 안쪽 시험 실행은 9,900 s가 상한으로 남는다 — 실측 ~2,900 s).
 
 ## 8. 정본 요청 (Queen이 반영 — 이 단계에서 PLAN · PERFORMANCE_PLAN · TEST_PLAN 본문은 고치지 않았다)
 
@@ -165,8 +168,8 @@ headless `--phase 6 --rehearsal`(N-6M-13 — 창 게이트는 주 모니터가 �
 3. **PERFORMANCE_PLAN §10.1 P6 행 · §3.2**: 10 % 회귀 잣대는 M4에서 **같은 시각 A/B**(옛 커밋 작업 트리 ↔ 지금)로만 판단할 수 있다 — 같은 코드끼리도 몇 분 사이에 12 % 흔들림(N-6M-09). 회귀 조사 절차에 "10 % 넘으면 옛 커밋과 같은 시각 A/B"를 더해 달라.
 4. **PERFORMANCE_PLAN §10.1 P6 행 기록 값**: 측정 기록 1 · 2 · 3 · 4절(M4 참고 — 판정 불가).
 5. **REQ-UI-016 증거 줄**: "성능 측정 기록" = 이 측정 기록 1절(M4) — 기준 기기 측정은 아직 없음(Windows P6 런처 없음 — N-6M-03).
-6. **CI 한도(§7)**: TEST_PLAN 고친 이력 줄(새 판 — "P6-M CI 시간 3표본 → C6 14100 · PR 15200 · SCN-06 2,200 s, W1 · W2 그대로") · `tools/ci/run_tests.sh` 기본 `TIMEOUT` 14100(4줄 주석 포함) ·
-   `tools/ci/plug_rehearsal.py` `TIMEOUTS["tests"]` 14100(32줄 주석 포함)을 소유자에게 — 이 단계는 TIMEOUTS 줄 · TEST_PLAN 한도 칸 · SCN-06 상수 줄만 고쳤다.
+6. **CI 한도(§7)**: TEST_PLAN 고친 이력 줄(새 판 — "P6-M CI 시간 3표본 → C6 15000 · PR 16100 · SCN-06 2,200 s, W1 · W2 그대로") · `tools/ci/run_tests.sh` 기본 `TIMEOUT` 15000(4줄 주석 포함) ·
+   `tools/ci/plug_rehearsal.py` `TIMEOUTS["tests"]` 15000(32줄 주석 포함)을 소유자에게 — 이 단계는 TIMEOUTS 줄 · TEST_PLAN 한도 칸 · SCN-06 상수 줄만 고쳤다.
 7. **PERFORMANCE_PLAN §7 BENCH-05 · P5 기록 읽는 법**: `bench_worlds` 런의 측정 창(허브 체류)은 **마지막에 건너 들어간 다음 월드의 허브**다(결과 `content_stats.window_world` — 런 모험 섬 → 공장 허브).
    P5 기록 표의 "허브 draw call" 줄을 읽을 때 월드 이름을 측정 창 월드로 적어 달라(이번 회귀 표는 `런>측정 창` 꼴로 적음).
 8. **PERFORMANCE_PLAN §3.2 실측 주의**: M4 실사용(vsync 켬 + max_fps 60) 틀 시간은 화면 주사율에 매인다(144 Hz ~28 ms · 60 Hz ~25 ms, 16.7/33.3 섞임) — 회귀 비교의 틀 비용은 여유 측정으로 본다고 적어 달라.
