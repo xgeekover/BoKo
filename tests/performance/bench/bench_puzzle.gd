@@ -22,7 +22,12 @@ extends Node
 ##   그림(TextureRect)을 숨겨 3D가 비쳐 보이게. 남는 차이: SubViewport는 크기 그대로 남지만 3D를 그리지 않는다(빈 화면 지우기만), 보드 위 표시
 ##   (BoardOverlay 경로·말풍선)는 퍼즐 카메라 투영으로 그려 B에서 어긋날 수 있다(성능 비교용 — 보이는 모양은 판정하지 않음).
 ##   B는 **임시 비교 코드**다 — 제품 코드가 아니고 제품에 들어가지 않는다(tests/performance/ 안, 벤치 빌드에만).
-## 인수(실행기가 bench_prepare(args)로 넘김): layout = A(기본)|B · puzzle_mode = run(기본)|edit(실행 없이 편집만 — SV-2 30 Hz 구간) ·
+## **새 블록 카드(P7-K — Queen 결정 P7-O1 Q-O1-1, BUG-0090)**: 견본 스테이지 perf_worst.s01은 처음에 새 블록 카드(블록 21종 그림)를 띄운다. P3~P6 값은
+##   모두 **카드가 열린 화면**이다(벤치가 닫지 않았다). 인수 card = open(기본 — 옛 값과 이어서 비교)|closed(측정 창 전에 카드를 아이와 같은 UI 길 —
+##   「알았어!」 단추의 pressed — 로 닫는다: 본 블록 기록 → 편집기 welcome_blocks(팔레트로 날아가기 · "NEW" 리본) → start_tutorial). 어느 쪽이든 카드가
+##   뜨도록 화면을 열기 전에 이 스테이지 팔레트 블록을 저장 ui_state.seen_blocks에서 뺀다(벤치 저장 루트 — 앞선 closed 실행이 남긴 기록 때문에 open
+##   실행에서 카드가 사라지지 않게). 결과 content_stats.card · card_open_at_ready · card_close · seen_blocks_reset.
+## 인수(실행기가 bench_prepare(args)로 넘김): layout = A(기본)|B · puzzle_mode = run(기본)|edit(실행 없이 편집만 — SV-2 30 Hz 구간) · card = open|closed ·
 ##   puzzle_program = worst(기본 — 300노드, BENCH-01 정의)|busy(명령 없는 무한 반복 — 프레임마다 frame_step_budget 200단계를 다 쓰는 최악 프레임,
 ##   Q-G2 "실제 퍼즐에서 예산 200의 프레임 비용" 측정용 · 측정 표에는 BENCH-01 값으로 쓰지 않는다) · quality(실행기 --quality) · measurement.
 ## 실행기와의 약속: bench_is_ready()가 true가 될 때까지 실행기는 측정(워밍업)을 시작하지 않는다 · bench_failed()가 비어 있지 않으면 ABORTED ·
@@ -38,10 +43,14 @@ const IDLE_MAX_MS: int = 30000
 const LAYOUTS: Array[String] = ["A", "B"]
 const MODES: Array[String] = ["run", "edit"]
 const PROGRAMS: Array[String] = ["worst", "busy"]
+const CARDS: Array[String] = ["open", "closed"]
+## 카드가 뜨기를 · 닫히기를 기다리는 최대 프레임(약 4 s — 화면 _ready 다음 틀에 뜬다)
+const CARD_WAIT_FRAMES: int = 240
 
 var layout: String = "A"
 var puzzle_mode: String = "run"
 var puzzle_program: String = "worst"
+var card: String = "open"
 var services: AppServices = null
 var main: Node = null
 var screen: CodingEditorScreen = null
@@ -62,6 +71,10 @@ var _last_steps: int = 0
 var _product_process: bool = false
 var _b_check: Dictionary = {}
 var _old_root_world: World3D = null
+var _card_open_at_ready: bool = false
+var _card_blocks: int = 0
+var _card_close: Dictionary = {}
+var _seen_reset: int = 0
 
 
 func bench_prepare(args: Dictionary) -> void:
@@ -74,6 +87,9 @@ func bench_prepare(args: Dictionary) -> void:
 	puzzle_program = String(args.get("puzzle_program", "worst")).to_lower()
 	if not PROGRAMS.has(puzzle_program):
 		_failed = "unknown puzzle_program %s" % puzzle_program
+	card = String(args.get("card", "open")).to_lower()
+	if not CARDS.has(card):
+		_failed = "unknown card %s" % card
 	_quality = QualityPresets.normalize(StringName(String(args.get("quality", String(QualityPresets.DEFAULT_QUALITY)))))
 
 
@@ -149,6 +165,7 @@ func _setup() -> void:
 	if not put.ok:
 		_fail("program: %s" % put.error.message)
 		return
+	_seen_reset = _unsee_palette_blocks(session)          # 새 블록 카드가 늘 뜨게(open · closed 같은 출발 — 머리 주석)
 	# ③ 실행기 표본기를 제품 길로(CR-M1): PUZZLE 콘텐츠·화면 args.perf_sampler → 제품 _process가 vm_sim·editor 구간을 잰다
 	_sampler = get_parent().get(&"_sampler") as PerfSampler if get_parent() != null else null
 	if _sampler != null:
@@ -169,6 +186,8 @@ func _setup() -> void:
 		_make_layout_b()
 	for i: int in range(3):
 		await get_tree().process_frame
+	if not await _settle_card():
+		return
 	if puzzle_mode == "run":
 		_press_run()
 	_ready_ok = true
@@ -224,6 +243,8 @@ func bench_stats() -> Dictionary:
 			"display_clock_ms": snappedf(float(screen.get(&"_display_ms")), 0.1) if screen != null else 0.0,
 			"vm_steps_per_frame": {"p50": _pct(sorted, 0.5), "p95": _pct(sorted, 0.95), "max": sorted.back() if not sorted.is_empty() else 0,
 				"frames_at_budget": at_budget, "total": steps_total, "frames_with_steps": frames_with_steps},
+			"card": card, "card_open_at_ready": _card_open_at_ready, "card_blocks": _card_blocks, "card_close": _card_close,
+			"seen_blocks_reset": _seen_reset,
 			"failed": _failed}
 	if stage != null and stage.get_controller() != null:
 		var c: ExecutionController = stage.get_controller()
@@ -289,6 +310,55 @@ static func set_program(session: StageSession, program: Dictionary) -> Result:
 			return r
 		i += 1
 	return Result.success(pm)
+
+
+## 이 스테이지 팔레트 블록을 저장 ui_state.seen_blocks에서 뺀다(벤치 저장 루트만 — MC-7) → 뺀 수
+func _unsee_palette_blocks(session: StageSession) -> int:
+	var palette: PaletteSpec = session.get_palette()
+	var data: SaveData = services.save.get_data() if services != null and services.save != null else null
+	if palette == null or data == null:
+		return 0
+	var raw: Variant = data.ui_state.get("seen_blocks", [])
+	var seen: Array = (raw as Array).duplicate() if raw is Array else []
+	var n: int = 0
+	for block_id: StringName in palette.blocks:
+		while seen.has(String(block_id)):
+			seen.erase(String(block_id))
+			n += 1
+	if n > 0:
+		data.ui_state["seen_blocks"] = seen
+	return n
+
+
+## 새 블록 카드: 뜨기를 기다리고(open · closed 모두 — card_open_at_ready), closed면 「알았어!」 단추로 닫은 뒤 겹창이 없어지기를 기다린다.
+## 카드가 끝내 안 뜨면 기록만(closed = 이미 닫힌 화면). 닫았는데 남으면 실패(측정하지 않음)
+func _settle_card() -> bool:
+	var waited: int = 0
+	while not is_instance_valid(screen.new_block_card) and waited < CARD_WAIT_FRAMES:
+		await get_tree().process_frame
+		waited += 1
+	var shown: bool = is_instance_valid(screen.new_block_card)
+	_card_blocks = screen.new_block_card.block_ids().size() if shown else 0
+	_card_open_at_ready = shown
+	if card != "closed" or not shown:
+		_card_close = {"shown": shown, "frames_to_show": waited}
+		return true
+	var ok: Button = screen.new_block_card.ok_button()
+	if ok == null:
+		_fail("new block card has no ok button")
+		return false
+	ok.pressed.emit()                                     # 아이가 「알았어!」를 누른 것과 같은 길(NewBlockCard.close → closed → 편집기)
+	var gone: int = 0
+	while (is_instance_valid(screen.new_block_card) or screen.has_blocking_overlay()) and gone < CARD_WAIT_FRAMES:
+		await get_tree().process_frame
+		gone += 1
+	_card_open_at_ready = is_instance_valid(screen.new_block_card)
+	_card_close = {"shown": true, "frames_to_show": waited, "closed_by": "ok_button", "frames_to_close": gone,
+			"overlay_after_close": screen.has_blocking_overlay()}
+	if _card_open_at_ready:
+		_fail("new block card did not close")
+		return false
+	return true
 
 
 func _idle() -> bool:

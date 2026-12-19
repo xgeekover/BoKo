@@ -487,3 +487,34 @@ func test_puzzle_runs_are_named_and_planned() -> void:
 	assert_str(String(dry2["output"])).contains("\"ab_measurements\": [\"headroom\"]")
 	# 기본 p2 계획은 그대로(146회)
 	assert_str(String(_sh(MATRIX, ["--dry-run"])["output"])).contains("\"runs_planned\": 146")
+
+
+# ------------------------------------------------------------------------------------------------ v0.6.1 footprint_kib(Queen D-131 · BUG-0094)
+# rss.csv = t_s,rss_kib,footprint_kib. 줄마다 세 칸, 셋째 칸 = 빈 칸 또는 정수(KiB). 기본 = 표본마다(1 s) 읽음 · --footprint-every-s 5면 첫 표본에서
+# 읽고 그 사이 줄은 빈 칸. 가짜 실행 파일 = 2 s 머무는 bash(footprint 대상 — 이 사용자의 프로세스 · macOS phys_footprint / Linux RssAnon + VmSwap).
+func test_rss_csv_has_footprint_column() -> void:
+	var exe := _root.path_join("slow").path_join("BoKo_bench")
+	_write(exe, FAKE_EXE.replace("printf '%s\\n' \"$@\" > \"$out/args.txt\"", "printf '%s\\n' \"$@\" > \"$out/args.txt\"\nsleep 2.2"))
+	OS.execute("/bin/chmod", PackedStringArray(["+x", exe]))
+	var quiet := _list("quiet.txt", QUIET)
+	for every: String in ["", "5"]:
+		var out := _root.path_join("fp" + every)
+		var extra: Array = [] if every.is_empty() else ["--footprint-every-s", every]
+		var r := _sh(LAUNCHER, ["--exe", exe, "--out", out, "--bench", "BENCH-00", "--mc-wait", "0"] + extra + _calm(quiet), 120)
+		assert_int(int(r["exit"])).override_failure_message(String(r["output"])).is_equal(0)
+		var lines := FileAccess.get_file_as_string(_run_dirs(out)[0].path_join("rss.csv")).strip_edges().split("\n")
+		assert_str(lines[0]).is_equal("t_s,rss_kib,footprint_kib")
+		assert_int(lines.size()).override_failure_message("\n".join(lines)).is_greater_equal(3)
+		var filled := 0
+		for i: int in range(1, lines.size()):
+			var c := lines[i].split(",")
+			assert_int(c.size()).override_failure_message(lines[i]).is_equal(3)
+			assert_bool(c[2].is_empty() or c[2].is_valid_int()).override_failure_message(lines[i]).is_true()
+			if not c[2].is_empty():
+				filled += 1
+				assert_int(int(c[2])).is_greater(0)
+		assert_str(lines[1].split(",")[2]).override_failure_message("first sample reads footprint").is_not_empty()
+		if every.is_empty():
+			assert_int(filled).override_failure_message("\n".join(lines)).is_equal(lines.size() - 1)
+		else:
+			assert_int(filled).override_failure_message("every 5 s within 2 s = first sample only").is_equal(1)
