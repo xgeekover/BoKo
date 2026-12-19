@@ -105,3 +105,19 @@
 
 - **Q-O3-1**(판정 방법): 규칙 ② 80칸을 자리마다 세 번 재 중앙값으로 판정해도 되는가(대안: 몸 화소끼리만 가장자리 쌍을 세도록 `boko_sep.gd` 고침 — 도구 소유 밖, 또는 재는 동안 숨쉬기 멈춤). 받으면 BUG-0064 `수정됨`.
 - **변경 요청**: GAME_DESIGN 7.6절 몸 색 표 두 행 — 라벤더 `#A7B1FE` · 바다 파랑 `#0096D6`(이름 그대로) + 7.6 개정 이력. 사람 눈 검토(아트 — 새 두 색이 이름 · 카드 아이콘과 맞는지)도 함께.
+
+## 6. 마감 점검 (깨끗한 트리 · 마지막 작업 커밋 `35e8001`)
+
+- `tools/ci/run_ci.sh --phase 6`(headless 한 번): run_id `20261219T114532Z-35e8001-s77a` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2` · testcase **1892**(기존 1,883 + 새 headless 9) · 실패 **0** (C6 51분 — 부하 중 · 참고).
+  떨어진 검사 둘 = 예상한 것뿐: **PR1** `PR:not_run` · **R3** `not_executed=10 failed=0`(창 ID 9개 + **BUG-0064** — 계획에 없는 창 BUG ID라 headless 결과에서 찾음, 5.2절).
+  `required_tests.json`: failed 0 · missing_in_source 0 · R1 · R2 · R4 · R5 통과(R5 BUG-0088 ok — headless 통과) · `REQUIRED_TESTS RESULT: FAIL phase=6 required=663 missing=0 failed=0`.
+- R1 `run_all.py` exit 0(ALL PASS) · R2 `req_coverage.py` exit 0(`out/req_coverage.json`은 되돌림 · 커밋 안 함) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass` ·
+  층 검사 `LAYER_CHECK RESULT: PASS violations=0` · 스크립트 검사 `CHECK errors=0`.
+- 창 시험(BUG-0064)은 따로 실제 창으로 돌렸다(5.1절 t4w9 · t4w10 — 80/80 두 번). 바람방울 반짝의 창 확인(화면 밖 멈춤 · 틀 시간)은 P7-M 몫(2절).
+
+### 6.1 변경 요청 · Queen 결정 모음
+
+- **Q-O3-1**(5.3절) — 규칙 ② 회귀 판정 = 자리마다 세 번 중앙값. 받으면 BUG-0064 `수정됨`(그리고 창 ID를 R5가 알아보는 P7-T 합류 뒤 CI 통과).
+- **변경 요청 1**(5.3절) — GAME_DESIGN 7.6절 몸 색 표 두 행(라벤더 `#A7B1FE` · 바다 파랑 `#0096D6`) · 규칙 ② 글의 "지금 76/80 · 지금 색은 그대로" + 사람 아트 검토.
+- **변경 요청 2**(4절) — 대문자 `README.md`를 쓰는 곳: `export_presets.cfg` exclude_filter · `tools/development/check_export_uids.sh` 91 · 188줄 · ARCHITECTURE 3324줄 표(해 없음 — `.md`는 내보내지 않음).
+- **알림**(2절) — 조사 PB C-2 "방울마다 방출기 둘"은 코드와 다름(하나). 바람방울 화면 밖 멈춤 · 그리기 수 확인은 창 + P7-M.
