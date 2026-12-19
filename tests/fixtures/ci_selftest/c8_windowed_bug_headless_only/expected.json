@@ -1,0 +1,24 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "(P7-T) 창 폴더 BUG 태그 시험이 headless XML에만 있음(W1 안 돎) → R3 not_executed BUG-9001(windowed) · R5 실패 — headless 결과로 대신하지 않는다",
+ "phase": 1,
+ "result": "FAIL",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "fail",
+  "R4": "pass",
+  "R5": "fail"
+ },
+ "contains": {
+  "not_executed": [
+   "BUG-9001(windowed)"
+  ]
+ },
+ "empty": [
+  "failed",
+  "orphan_or_typo_ids",
+  "duplicate_ids"
+ ]
+}
