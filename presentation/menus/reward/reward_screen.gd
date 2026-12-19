@@ -193,7 +193,35 @@ func _clamp_body() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var buttons_h: float = BUTTON_H + 2.0 * UiTokens.GAP_M
 	var avail: float = view.y - 2.0 * UiTokens.GAP_L - buttons_h - 2.0 * float(UiTokens.GAP_L)
-	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
+	var full: float = content.get_combined_minimum_size().y
+	_body.custom_minimum_size.y = maxf(0.0, full if full <= avail else _cut_above_pressable(content, avail))
+
+
+## (Core 0.3.2 BUG-0092) 몸통이 넘칠 때 아래 끝(한도 h)이 누를 것이 든 줄(🎬 다시 보기 등)을 가로지르면 그 줄 위에서 끊는다 — 단추가 몇 px만
+## 보이는(누를 곳이 64보다 작은) 채로 서지 않고 넘겨서 다 보게(UX-A01 · CR-F4). 다시 재면서 한도가 화면마다 달라져 드러남(xx · Compact 카드를
+## 1920×1080에서: 내용 929 · 한도 864 → 다시 보기 단추 7 px만 보임 · ko · en 1536×864에서 57 · 25 px — 창 폴더 IT-LO-08). 줄 위치 = 앞 줄 최소 높이 +
+## 줄 사이(내용 VBox — 늘어나는 줄 없음)
+func _cut_above_pressable(content: Control, h: float) -> float:
+	var sep: float = float(content.get_theme_constant(&"separation"))
+	var top: float = 0.0
+	for c: Node in content.get_children():
+		var row := c as Control
+		if row == null or not row.visible:
+			continue
+		var bottom: float = top + row.get_combined_minimum_size().y
+		if top > 0.0 and top < h and h < bottom and _has_pressable(row):
+			return top
+		top = bottom + sep
+	return h
+
+
+static func _has_pressable(n: Node) -> bool:
+	if n is BaseButton and (n as Control).visible:
+		return true
+	for c: Node in n.get_children():
+		if c is Control and (c as Control).visible and _has_pressable(c):
+			return true
+	return false
 
 
 func _gui_input(event: InputEvent) -> void:

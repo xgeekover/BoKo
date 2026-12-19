@@ -10,13 +10,18 @@ extends GdUnitTestSuite
 ##   밀었다. 창 시험에서는 보상 모달이 성공 배너 1.2 s(실제 시간 Timer) 뒤 열리는데 그때 퍼즐 성공 멈춤이 어느 조합을 재고 있었는지가 기계 빠르기에
 ##   따라 달라 "가끔"이었다(1920×1080@1.25 = 논리 1536×864에서 열리면 몸통 648 = 864 − 216 → 높이 720 · 768 논리 화면 54조합 × 단추 3 = 162줄).
 ##   이 시험은 그 조건을 일부러 만든다(큰 화면에서 열기 → 작은 화면으로).
+## ③ BUG-0092 고침의 짝: 다시 재면 몸통 한도가 화면마다 달라져, 넘치는 몸통의 아래 끝이 🎬 다시 보기 단추를 가로질러 몇 px만 보이게 될 수 있다
+##   (실제 W1 s01 보상 · Compact · xx를 1920×1080에서: 내용 929 · 한도 864 → 305×7 — 창 폴더 IT-LO-08이 찾음, 메모 6절 N-FL-05) → 그 줄 위에서 끊는다.
 ## **실물**: 셸(App.boot · UIManager 배율 · 테마 교체 · 글꼴 · Core 카탈로그 · 의사 로케일 xx) · 실제 W1 모듈 · SettingsScreen · RewardScreen(UIManager
-##   open_modal — 실제 모달 자리). **대역**: TestServices(ShellFixture 기본). 보상 값은 시험이 만든 StageResult · RewardGrant(args — 화면이
-##   GameManager에서 읽는 것과 같은 값 객체, test_puzzle_overlays_fit.gd reward_full과 같은 꼴).
+##   open_modal — 실제 모달 자리) · ③은 screen_tour W1 흐름(실제 W1 + 견본 W2 모듈 · 실제 퍼즐 풀이 → GameManager 보상).
+## **대역**: TestServices(ShellFixture 기본). ②의 보상 값은 시험이 만든 StageResult · RewardGrant(args — 화면이 GameManager에서 읽는 것과 같은 값 객체,
+##   test_puzzle_overlays_fit.gd reward_full과 같은 꼴).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const Layout = preload("res://tests/integration/ui/test_puzzle_layout.gd")
 const Windowed = preload("res://tests/ui/test_puzzle_layout_windowed.gd")
+const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
 const S03: StringName = &"adventure_island.s03"
 ## 설정 상태(창 시험 화면 순회 = 소리 · 언어 · 정보 · 정보 라이선스 펼침) + _desc를 쓰는 다른 탭 둘(보기 편하게 · 보호자).
 ## 화면 · 게임 탭은 이 결함과 다른 원인(고정 폭 선택 단추 줄 — 줄바꿈 없음)으로 xx · 큰 글자에서 넘친다 — 고침 밖, PHASE6_NOTES_FL.md Q-FL-1
@@ -187,5 +192,53 @@ func test_reward_buttons_stay_on_screen_after_the_screen_shrinks() -> void:
 	assert_int(judged).is_equal(REWARD_OPEN.size() * Layout.TEXT_SIZES.size() * Layout.LANGS.size()
 			* REWARD_THEN.size() * Layout.UI_SCALES.size() * Layout.TEXT_SIZES.size() * Layout.LANGS.size())
 	assert_int(tall_opens).override_failure_message("no opening made the body taller than the 1280×720 limit — the test lost its case").is_greater(0)
+	Layout.report_problems(problems)
+	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
+
+
+## @test-id BUG-0092
+## 실제 W1 첫 스테이지 보상(🎬 다시 보기 줄 포함 — 아래에 퍼즐 화면, screen_tour W1 흐름)을 Compact 1280×720 · xx에서 연 뒤(창 시험 IT-LO-08
+## `test_pseudo_locale_xx_no_overflow`에서 보상이 열리는 순간과 같음) 창 · 배율 · 언어 · 글자 크기를 바꿔도 단추 줄이 화면 안 · UX-A03 판정 몸통 0 ·
+## 누를 것의 보이는 크기 ≥ 64(IT-LO-08과 같은 `UiCheck.min_size_problems` — 보이는 사각형). 다시 잰 몸통 한도가 🎬 줄을 가로지르면 그 줄 위에서 끊는다
+## (reward_screen.gd _cut_above_pressable). 조건이 실제로 섰다: 1920×1080 · xx · 보통 글자에서 내용이 한도(1080 − 216)보다 길고 한도가 🎬 줄을 가로지른다.
+## 변이(메모 3절): 끊기를 빼면(다시 재기만) 1920×1080 줄 `Replay hit area 305.0x7.0 < 64x64`로 실패한다(창 폴더 IT-LO-08 실패 줄과 같음).
+func test_reward_replay_row_is_not_cut_to_a_sliver() -> void:
+	await _sh.close()
+	_sh = await ScreenTour.open_shell(self)
+	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
+	_set_combo(Vector2i(1280, 720), 0.0, "normal", "xx")
+	await _sh.frames(2)
+	var problems: Array = []
+	var judged: Array[int] = [0]
+	var sliced: Array[bool] = [false]
+	var tour := ScreenTour.new()
+	var at_stop := func(stop: Dictionary) -> void:
+		if String(stop["id"]) != "reward":
+			return
+		var reward := ScreenTour.root_of(stop) as RewardScreen
+		var replay: Control = reward.find_child("ReplayRow", true, false) as Control if reward != null else null
+		if replay == null:
+			problems.append("reward:w1_s01: no reward screen with the replay row")
+			return
+		for win: Vector2i in REWARD_THEN:
+			for manual: float in Layout.UI_SCALES:
+				for text_size: String in Layout.TEXT_SIZES:
+					for lang: String in Layout.LANGS:
+						_set_combo(win, manual, text_size, lang)
+						await _sh.frames(3)
+						var view: Rect2 = reward.get_viewport_rect()
+						var where: String = "open 1280x720@auto/xx/normal → %s (%dx%d)/reward:w1_s01" % [_tag(win, manual, lang, text_size), int(view.size.x), int(view.size.y)]
+						problems.append_array(Array(_buttons_outside(reward, view, where)))
+						problems.append_array(Array(Windowed.clip_problems(reward, view, where)))
+						problems.append_array(Array(UiCheck.min_size_problems(UiCheck.hit_controls(reward), reward, where, {})))
+						if win == Vector2i(1920, 1080) and manual == 0.0 and text_size == "normal" and lang == "xx":
+							var limit: float = view.size.y - REWARD_OUTSIDE_BODY
+							var content: Control = replay.get_parent() as Control
+							sliced[0] = content.get_combined_minimum_size().y > limit and replay.position.y < limit and replay.position.y + replay.size.y > limit
+						judged[0] += 1
+	await tour.walk(_sh, at_stop, ["w1"] as Array[String])
+	assert_array(Array(tour.open_failures)).override_failure_message("W1 states that did not open: %s" % str(tour.open_failures)).is_empty()
+	assert_int(judged[0]).is_equal(REWARD_THEN.size() * Layout.UI_SCALES.size() * Layout.TEXT_SIZES.size() * Layout.LANGS.size())
+	assert_bool(sliced[0]).override_failure_message("1920×1080 xx: the body limit did not cross the replay row — the test lost its case").is_true()
 	Layout.report_problems(problems)
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()

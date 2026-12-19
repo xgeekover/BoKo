@@ -26,11 +26,13 @@ UX-A03(`tests/ui/test_puzzle_layout_windowed.gd`)이 찾은 Core 화면의 배�
   제품 이름도 쪽보다 길면 줄바꿈(`presentation/menus/settings/settings_screen.gd`). ko · en 보통 글자 · Regular 화면은 보이는 것이 같다(전에도 쪽 폭만큼 채움)
 - **BUG-0092** 보상 카드 몸통 높이 한도를 열 때 한 번만 재서, 큰 논리 화면(예: 1920×1080 창 · UI 배율 1.25 = 1536×864)에서 연 카드가 그 뒤 작아진 화면
   (1280×720 · 1366×768)에서 단추 줄(다시 하기 · 섬으로 · 다음)을 화면 아래로 밀던 것(창 시험에서 보상이 열리는 순간의 화면 크기에 따라 "가끔" — 162줄) →
-  화면 크기 · UI 배율이 바뀔 때와 몸통 내용 높이(언어 · 글자 크기)가 바뀔 때 다시 잼(미션 패널 · 새 블록 카드와 같은 꼴 — `presentation/menus/reward/reward_screen.gd`)
+  화면 크기 · UI 배율이 바뀔 때와 몸통 내용 높이(언어 · 글자 크기)가 바뀔 때 다시 잼(미션 패널 · 새 블록 카드와 같은 꼴 — `presentation/menus/reward/reward_screen.gd`).
+  넘치는 몸통의 아래 끝이 🎬 다시 보기 단추를 가로지르면 그 줄 위에서 끊는다(단추가 몇 px만 보이는 채로 서지 않게 — 넘겨서 다 봄. 다시 재면서 한도가 화면마다
+  달라져 창 시험 IT-LO-08이 찾음: xx · Compact 카드를 1920×1080에서 305×7)
 
 ### Changed
 - 판 글자: `core/domain/common/core_info.gd` `CORE_VERSION` · `project.godot` `config/version` = 0.3.2 · 저장 견본 `tests/fixtures/saves/v1/new_default.json` `core_version`
-- 시험: `tests/integration/ui/test_p6_fl_layout_fixes.gd`(headless — `@test-id BUG-0091` · `BUG-0092`) · 판 시험 `test_core_version_is_semver_0_3_2`
+- 시험: `tests/integration/ui/test_p6_fl_layout_fixes.gd`(headless — `@test-id BUG-0091` · `BUG-0092` 둘 — 큰 화면에서 연 카드 · 실제 W1 보상의 🎬 줄) · 판 시험 `test_core_version_is_semver_0_3_2`
 
 ## [0.3.1] — 2026-12-18 (Core PATCH — Phase 6 단계 5 반박 검토 R-α · R-β가 찾은 결함 고침 BUG-0070~0087(0064 제외) · 단계 6 F1 · F2 · F3 · 통합 P6-I1, BRIEF D-119 · D-120 · 태그 `core-v0.3.1` = Queen)
 
