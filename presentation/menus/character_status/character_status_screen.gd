@@ -20,6 +20,9 @@ extends Control
 ## 키보드: Tab·화살표로 탭 → 칸 → 타일, Enter = 누름. 확인 상자·말풍선이 열려 있으면 Esc = 닫기만, **Backspace는 닫지 않는다(Q-PB-13)**, 확인 상자 동안 아래는 초점 없음.
 ## 색: 직접 그리는 것(XP 막대 · 바람방울 칸 · 아직 배지 회색)은 테마 색 묶음 BokoPalette(UiTokens.PALETTE_TYPE — 고대비를 따라감, CR-AX-4). 3D 미리보기는
 ##   고대비 밖(Q-PB-11). 닫히면(teardown) 미리보기 SubViewport·리그를 트리에서 떼어 해제한다.
+## (Core 다음 PATCH BUG-0089) 3D 미리보기(SubViewport · 빛 · 환경 · 리그)는 **연 틀에 만들지 않고 다음 틀에** 만든다(PREVIEW_DELAY_FRAMES — 자리 카드는
+##   연 틀부터 같은 크기라 배치가 바뀌지 않는다). 연 틀 = 2D 화면만. 다음 틀 전에 입기가 일어나면(반짝 = 소리 core.sfx.equip의 화면 짝) 그때 바로 만든다.
+##   ADR-0024 "닫으면 해제"는 그대로 — 다시 열면 다시 만든다.
 
 const TABS: Array[StringName] = [&"record", &"wardrobe", &"achievements", &"collection"]
 const DEFAULT_TAB: StringName = &"wardrobe"
@@ -60,6 +63,8 @@ const BLOCKED_CODES: Array[StringName] = [&"save_read_only", &"save_unavailable"
 const CAM_EYE := Vector3(0.0, 0.62, 2.7)
 const CAM_TARGET := Vector3(0.0, 0.45, 0.0)
 const CAM_FOV: float = 32.0
+## (BUG-0089) 미리보기를 만드는 _process 차례 — 1번째 = 연 틀(입력 · 흐름 처리 안에서 열렸으면 그 틀의 _process)이라 건너뛰고 2번째(다음 틀)에 만든다
+const PREVIEW_DELAY_FRAMES: int = 2
 
 
 ## 직접 그리는 XP 막대(바탕 disabled_bg · 채움 brand_blue · 테두리 ink — BokoPalette, 고대비를 따라감)
@@ -157,6 +162,7 @@ var _viewport_box: SubViewportContainer = null
 var _viewport: SubViewport = null
 var _pivot: Node3D = null
 var _rig: CharacterRig = null
+var _preview_wait: int = 0                      # (BUG-0089) > 0 = 미리보기를 아직 안 만듦(남은 _process 수) · 0 = 만듦 · -1 = 해제됨(다시 만들지 않음)
 var _dragging: bool = false
 var _slot_buttons: Dictionary = {}         # slot → Button
 var _tiles: Dictionary = {}                # cosmetic_id(또는 TAKE_OFF) → Button
@@ -221,6 +227,11 @@ func handle_back() -> bool:
 
 
 func _process(delta: float) -> void:
+	if _preview_wait > 0:
+		_preview_wait -= 1
+		if _preview_wait == 0:
+			_build_preview_scene()
+		return
 	if _pivot != null and not _reduce and not _dragging and is_visible_in_tree():
 		_pivot.rotation.y = wrapf(_pivot.rotation.y + SPIN_RAD_PER_SEC * delta, -PI, PI)
 
@@ -265,11 +276,15 @@ func get_back_button() -> Button:
 	return _back
 
 
+## 미리보기 SubViewport(시험 · 진단 — (BUG-0089) 아직 안 만들었으면 지금 만든다. 닫힌 뒤 = null)
 func get_preview_viewport() -> SubViewport:
+	_ensure_preview()
 	return _viewport
 
 
+## 미리보기 리그(시험 · 진단 — 아직 안 만들었으면 지금 만든다. 닫힌 뒤 = null)
 func get_preview_rig() -> CharacterRig:
+	_ensure_preview()
 	return _rig
 
 
@@ -323,8 +338,9 @@ func finish_animation() -> void:
 	_set_coins_text(_coins_now())
 
 
-## 3D 미리보기 해제(닫을 때 — teardown·_exit_tree). 다시 부르면 아무것도 하지 않는다
+## 3D 미리보기 해제(닫을 때 — teardown·_exit_tree). 다시 부르면 아무것도 하지 않는다. 아직 안 만들었으면 만들지 않게 막는다
 func release_preview() -> void:
+	_preview_wait = -1
 	if _viewport_box != null and is_instance_valid(_viewport_box):
 		if _viewport_box.get_parent() != null:
 			_viewport_box.get_parent().remove_child(_viewport_box)
@@ -427,12 +443,28 @@ func _build_top_bar() -> Control:
 	return bar
 
 
-## 3D 미리보기(WF-12 — 퍼즐과 같은 방식 SubViewport own_world_3d): 카메라 · 해 · 환경 · 돌림 축(Pivot) 아래 보코 리그(LoadoutResolver로 입힘)
+## 3D 미리보기 자리(카드 — 연 틀에 만든다. 안의 3D는 다음 틀 _build_preview_scene — BUG-0089)
 func _build_preview() -> Control:
 	_preview_panel = PanelContainer.new()
 	_preview_panel.name = "Preview"
 	_preview_panel.theme_type_variation = &"CardPanel"
 	_preview_panel.custom_minimum_size = Vector2(PREVIEW_REGULAR.x, 0.0)
+	_preview_wait = PREVIEW_DELAY_FRAMES
+	return _preview_panel
+
+
+## (BUG-0089) 아직 안 만든 미리보기를 지금 만든다(다음 틀을 기다리지 않음 — 입기 반짝 · 시험 · 진단). 이미 만들었거나 해제됐으면 아무 일 없음
+func _ensure_preview() -> void:
+	if _preview_wait > 0:
+		_preview_wait = 0
+		_build_preview_scene()
+
+
+## 3D 미리보기(WF-12 — 퍼즐과 같은 방식 SubViewport own_world_3d): 카메라 · 해 · 환경 · 돌림 축(Pivot) 아래 보코 리그(LoadoutResolver로 입힘 — 만드는
+## 순간의 장착). 자리 카드 안에 넣는다(SubViewportContainer stretch — 최소 크기가 없어 카드 크기가 바뀌지 않는다)
+func _build_preview_scene() -> void:
+	if _preview_panel == null or not is_instance_valid(_preview_panel) or _viewport_box != null:
+		return
 	_viewport_box = SubViewportContainer.new()
 	_viewport_box.name = "Viewport"
 	_viewport_box.stretch = true
@@ -475,7 +507,6 @@ func _build_preview() -> Control:
 		_rig.name = "Boko"
 		_pivot.add_child(_rig)
 		_rig.set_reduce_motion(_reduce)                     # (P6-I0) CharacterRig 계약 메서드(ARCHITECTURE v0.9.18 §9.1)
-	return _preview_panel
 
 
 func _make_rig() -> CharacterRig:
@@ -906,6 +937,7 @@ func _blocked(r: Result) -> bool:
 
 
 func _after_loadout_change() -> void:
+	_ensure_preview()                                   # (BUG-0089) 다음 틀 전에 입었어도 반짝(소리의 화면 짝)이 빠지지 않게
 	if _rig != null:
 		LoadoutResolver.apply(_rig, _services.progression)
 		_sparkle()

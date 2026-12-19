@@ -12,7 +12,8 @@ extends Control
 ##   토스트**(UIManager.show_action_toast — 새 언어로 "언어를 바꿨어요 · <원래 언어 이름>" + 「↶ 되돌리기」, UI_UX_SPEC §9.2-5·§10.2). 되돌리기 =
 ##   SettingsService.set_locale(원래 값) — 이 화면이 닫혀도 된다(Callable이 SettingsService를 쥔다).
 ## - 보기 편하게: 움직임 줄이기 · 글자 크기(보통/크게) · (P6-AX) 고대비 · 색 무늬 · 읽어 주기(**이 기기에 지금 언어의 운영체제 음성이 없으면 줄·설명을
-##   숨긴다** — SP-1 · U-UX-14, 언어를 바꾸면 다시 판정). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
+##   숨긴다** — SP-1 · U-UX-14, 언어를 바꾸면 다시 판정. (Core 다음 PATCH BUG-0089) 음성 목록은 이 탭을 볼 때 묻고 이 화면 동안 같은 언어로는 다시 묻지
+##   않는다 — 여는 틀에 묻지 않음). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
 ##   멈추기. 소리 탭 끝: (P6-AX) 자동 음소거(audio.mute_when_unfocused — 창을 떠나면 소리 끄기). 각 항목 아래 한 줄 설명(core.settings.<item>.desc — 22 px).
 ##   **아직 쓰는 곳이 없는 설정은 보이지 않는다**(눌러도 아무 일이 없는 스위치를 두지 않는다 — PHASE4_NOTES_U N-U04): 클릭으로 집기(편집기)·
 ##   지나온 길 보이기(퍼즐)·카메라 돌리기·쉬는 시간 알림(P6 단계 1a 지시 — 계속 숨김).
@@ -31,6 +32,10 @@ const TAB_SIZE_REGULAR := Vector2(280.0, 80.0)
 const TAB_SIZE_COMPACT := Vector2(240.0, 64.0)
 const CARD_SIZE := Vector2(400.0, 160.0)
 const SLIDER_WIDTH: float = 480.0
+## 게임 탭 실행 속도 슬라이더(소리 슬라이더의 3/4)
+const SPEED_SLIDER_WIDTH: float = SLIDER_WIDTH * 0.75
+## (BUG-0093) 카드 안쪽이 좁을 때 슬라이더가 줄어드는 하한(트랙이 쓸 만한 길이 — 손잡이 히트 64의 2.5배)
+const SLIDER_MIN_WIDTH: float = 160.0
 const LABEL_WIDTH: float = 240.0
 const CHOICE_SIZE := Vector2(120.0, 64.0)
 const DEFAULTS_SIZE := Vector2(240.0, 64.0)
@@ -87,6 +92,9 @@ var _read_aloud_parts: Array[Control] = []   # 읽어 주기 줄 + 설명(음성
 var _parent_button: Button = null             # (P6-I0) 👪 보호자 공간으로
 var _licenses_button: Button = null           # (P6-F3) 정보 탭 「전문 보기」/「전문 접기」
 var _licenses: VBoxContainer = null           # (P6-F3) 라이선스 원문 묶음(처음 펼칠 때 채움)
+var _stack: Control = null                    # 쪽 자리(카드 안쪽 — Pages)
+var _fit_sliders: Array[Dictionary] = []      # (BUG-0093) {slider, row, tab, max} — 카드 안쪽 폭에 맞춰 줄이는 슬라이더
+var _voice_ok: Dictionary = {}                # (BUG-0089) "<음성 포트 id>|<언어>" → 그 언어 음성이 있나(이 화면이 열린 동안 — 다시 묻지 않음)
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -127,6 +135,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	stack.name = "Pages"
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel_col.add_child(stack)
+	_stack = stack
 	_defaults = UiBuild.button("core.settings.defaults", &"SecondaryButton", DEFAULTS_SIZE)
 	_defaults.name = "Defaults"
 	_set_icon(_defaults, "reset")
@@ -140,6 +149,11 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_add_tab(tab_col, stack, &"gameplay", _build_gameplay())
 	_add_tab(tab_col, stack, &"parent", _build_parent())
 	_add_tab(tab_col, stack, &"info", _build_info(), true)
+	stack.resized.connect(_fit_slider_widths)
+	for f: Dictionary in _fit_sliders:
+		var page: ScrollContainer = _pages[f["tab"]] as ScrollContainer
+		if not page.sort_children.is_connected(_fit_slider_widths):
+			page.sort_children.connect(_fit_slider_widths)   # 세로 막대가 나타나거나 숨으면 다시(쪽 안 폭이 바뀐다)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = SAVE_DEBOUNCE_SEC
@@ -264,11 +278,36 @@ static func license_text(id: String) -> String:
 	return ""
 
 
-## (P6-AX) 읽어 주기를 이 기기·지금 언어에서 쓸 수 있는가(SP-1: 포트 있음 · 음성 ≥ 1) — 아니면 설정 줄을 숨긴다
+## (P6-AX) 읽어 주기를 이 기기·지금 언어에서 쓸 수 있는가(SP-1: 포트 있음 · 음성 ≥ 1) — 아니면 설정 줄을 숨긴다.
+## (Core 다음 PATCH BUG-0089) 운영체제 음성 목록은 한 번 묻는 데 수십 ms다(macOS 실측 42 ~ 69 ms — PHASE7_NOTES_O2.md 3절, 참고) — 이 화면이 열린 동안
+## 같은 포트 · 같은 언어로는 다시 묻지 않는다(언어 · 포트가 바뀌면 다시 묻는다. 운영체제 음성을 새로 깔면 설정을 다시 열 때 보인다)
 func is_read_aloud_available() -> bool:
-	if _services == null or _services.speech == null or _services.localization == null:
+	var key: String = _voice_key()
+	if key.is_empty():
 		return false
-	return not _services.speech.list_voices(_services.localization.get_locale()).is_empty()
+	if not _voice_ok.has(key):
+		_voice_ok[key] = not _services.speech.list_voices(_services.localization.get_locale()).is_empty()
+	return bool(_voice_ok[key])
+
+
+## 음성 답 칸 이름(포트 · 언어) — 포트가 없으면 ""
+func _voice_key() -> String:
+	if _services == null or _services.speech == null or _services.localization == null:
+		return ""
+	return "%d|%s" % [_services.speech.get_instance_id(), _services.localization.get_locale()]
+
+
+## (BUG-0089) 읽어 주기 줄 · 설명을 다시 판정 — 그 줄이 있는 「보기 편하게」 탭을 볼 때, 또는 묻지 않고 알 때(포트 없음 · 이미 물음)만.
+## 전에는 화면을 열 때(소리 탭)와 값이 바뀔 때마다 음성 목록을 물어 여는 틀이 그만큼 길었다. 판정 전 줄은 숨김(보이는 탭이 아니다)
+func _refresh_read_aloud() -> void:
+	if _read_aloud_parts.is_empty():
+		return
+	var key: String = _voice_key()
+	if _tab != &"accessibility" and not key.is_empty() and not _voice_ok.has(key):
+		return
+	var speech_ok: bool = is_read_aloud_available()
+	for c: Control in _read_aloud_parts:
+		c.visible = speech_ok
 
 
 # ------------------------------------------------------------------------------------------------ 탭·쪽
@@ -305,6 +344,25 @@ func _select_tab(tab: StringName) -> void:
 		(_pages[t] as Control).visible = t == tab
 		(_tabs[t] as Button).theme_type_variation = &"SelectedButton" if t == tab else &"SecondaryButton"
 	_defaults.visible = DEFAULT_KEYS.has(tab)
+	_refresh_read_aloud()
+
+
+## (Core 다음 PATCH BUG-0093) 슬라이더 폭 = min(정한 폭, 카드 안쪽 폭 − 세로 막대 − 그 줄의 다른 칸) · 하한 SLIDER_MIN_WIDTH. 큰 글자 · 긴 번역으로 탭 줄이
+## 넓어져 카드 안쪽이 좁아지면(xx · large 1280×720 — 704) 고정 폭 슬라이더 줄(소리 · 실행 속도)이 쪽을 카드 밖으로 밀었다. 넓을 때는 정한 폭 그대로
+## (WF-11 트랙 480). 다시 재는 때 = 카드 안쪽 크기 · 그 쪽 다시 놓기(세로 막대) — 슬라이더 폭은 줄 높이를 바꾸지 않아 되먹임이 없다(같은 값이면 그대로)
+func _fit_slider_widths() -> void:
+	if _stack == null:
+		return
+	for f: Dictionary in _fit_sliders:
+		var s: HSlider = f["slider"]
+		var row: Control = f["row"]
+		var page: ScrollContainer = _pages.get(f["tab"]) as ScrollContainer
+		var bar: VScrollBar = page.get_v_scroll_bar() if page != null else null
+		var room: float = _stack.size.x - (bar.get_combined_minimum_size().x if bar != null and bar.visible else 0.0)
+		var others: float = row.get_combined_minimum_size().x - s.get_combined_minimum_size().x
+		var w: float = clampf(room - others, SLIDER_MIN_WIDTH, float(f["max"]))
+		if not is_equal_approx(s.custom_minimum_size.x, w):
+			s.custom_minimum_size = Vector2(w, s.custom_minimum_size.y)
 
 
 func _build_sound() -> Control:
@@ -326,6 +384,7 @@ func _build_sound() -> Control:
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		s.value_changed.connect(_on_slider.bind(k))
 		row.add_child(s)
+		_fit_sliders.append({"slider": s, "row": row, "tab": &"sound", "max": SLIDER_WIDTH})
 		var val := Label.new()
 		val.theme_type_variation = &"BodyLabel"
 		val.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -401,6 +460,8 @@ func _build_accessibility() -> Control:
 	_read_aloud_parts.append(v.get_child(v.get_child_count() - 1) as Control)
 	_desc(v, "core.settings.read_aloud.desc")
 	_read_aloud_parts.append(v.get_child(v.get_child_count() - 1) as Control)
+	for c: Control in _read_aloud_parts:
+		c.visible = false   # (BUG-0089) 판정 전 = 숨김 — 이 탭을 볼 때 음성 목록을 물어 정한다(_refresh_read_aloud)
 	return v
 
 
@@ -410,6 +471,7 @@ func _build_gameplay() -> Control:
 	var name_label: Label = UiBuild.label("core.settings.speed", &"BodyLabel")
 	name_label.custom_minimum_size = Vector2(LABEL_WIDTH, 64.0)
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (BUG-0093) 선택 줄 이름과 같게 — 긴 이름은 240 칸에서 줄바꿈
 	row.add_child(name_label)
 	row.add_child(_icon("speed_slow"))
 	_speed = HSlider.new()
@@ -417,7 +479,7 @@ func _build_gameplay() -> Control:
 	_speed.min_value = 0.5
 	_speed.max_value = 3.0
 	_speed.step = 0.25
-	_speed.custom_minimum_size = Vector2(SLIDER_WIDTH * 0.75, 64.0)
+	_speed.custom_minimum_size = Vector2(SPEED_SLIDER_WIDTH, 64.0)
 	_speed.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_speed.drag_started.connect(func() -> void: _speed_dragging = true)
 	_speed.drag_ended.connect(_on_speed_drag_ended)
@@ -425,6 +487,7 @@ func _build_gameplay() -> Control:
 	row.add_child(_speed)
 	row.add_child(_icon("speed_fast"))
 	v.add_child(row)
+	_fit_sliders.append({"slider": _speed, "row": row, "tab": &"gameplay", "max": SPEED_SLIDER_WIDTH})
 	_choice_row(v, "gameplay", "show_step_numbers", "core.settings.step_numbers", _on_off())
 	_desc(v, "core.settings.step_numbers.desc")
 	var hints: Array = [{"value": "0", "key": "core.settings.off", "int": true}]
@@ -526,6 +589,9 @@ func _build_licenses() -> void:
 ## 선택 줄: 이름 + 버튼 묶음(SegmentedButtons — 고른 것 = SelectedButton, 아이콘 없이 글만 — 색만이 아니라 바탕 모양이 바뀐다).
 ## opts = [{value(문자열), key(글 키 또는 숫자), int(값을 정수로)}]. read = 지금 값 → 값 문자열(없으면 설정 값 str), write = 값 문자열 → 저장
 ## (없으면 set_value), after = 저장 뒤 부를 것(화면 적용 등)
+## (Core 다음 PATCH BUG-0093) 줄 = [이름 칸 240(넘치면 줄바꿈) | 단추 묶음 HFlow(남은 폭 — 넘치면 다음 줄로)]. 전에는 이름 + 단추를 HBox 한 줄로 놓아
+## 큰 글자 · 긴 번역 · 좁은 창에서 줄이 줄바꿈 없이 넓어져 쪽이 카드 안쪽 폭 밖 · 화면 오른쪽 밖으로 밀렸다(en · large 1280×720 「1.5」 끝 1298 > 1280).
+## 넓을 때는 예전과 같은 한 줄이다. 단추 차례(트리 차례 = Tab 차례) · 이름 · 크기는 그대로
 func _choice_row(parent: VBoxContainer, section: String, key: String, label_key: String, opts: Array, read: Callable = Callable(),
 		after: Callable = Callable(), write: Callable = Callable(), button_size: Vector2 = CHOICE_SIZE) -> void:
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
@@ -533,14 +599,21 @@ func _choice_row(parent: VBoxContainer, section: String, key: String, label_key:
 	var name_label: Label = UiBuild.label(label_key, &"BodyLabel")
 	name_label.custom_minimum_size = Vector2(LABEL_WIDTH, 64.0)
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (BUG-0093) 긴 이름은 240 칸에서 줄바꿈(소리 줄 이름과 같은 꼴 — P4-I2 uxfix 6)
 	row.add_child(name_label)
+	var flow := HFlowContainer.new()
+	flow.name = "Choices"
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	flow.add_theme_constant_override(&"v_separation", UiTokens.GAP_M)
+	row.add_child(flow)
 	var buttons: Dictionary = {}
 	for o: Variant in opts:
 		var od: Dictionary = o
 		var b: Button = UiBuild.button(String(od["key"]), &"SecondaryButton", button_size)
 		b.name = "Choice_%s_%s" % [key, String(od["value"]).replace(".", "_")]
 		b.pressed.connect(_on_choice.bind(section, key, String(od["value"]), bool(od.get("int", false)), write, after))
-		row.add_child(b)
+		flow.add_child(b)
 		buttons[String(od["value"])] = b
 	parent.add_child(row)
 	_choices.append({"section": section, "key": key, "buttons": buttons, "read": read})
@@ -577,9 +650,7 @@ func _refresh() -> void:
 		_speed.set_value_no_signal(float(s.get_value("gameplay", "execution_speed")))
 	if _at_least_auto != null:
 		_at_least_auto.visible = _manual_below_auto(s)
-	var speech_ok: bool = is_read_aloud_available()
-	for c: Control in _read_aloud_parts:
-		c.visible = speech_ok
+	_refresh_read_aloud()
 
 
 static func _value_str(v: Variant) -> String:

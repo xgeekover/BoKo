@@ -1,0 +1,112 @@
+# Phase 7 메모 — P7-O2 설정 · 보코 상태 (BUG-0089 · BUG-0093) (작업자 메모, 정본 아님)
+
+> 지시: Queen → P7-O2(2026-12-19 — 브리프 `PHASE7_STEP1_BRIEF.md` 3.5절, D-130). 기준 커밋 `c998796`(`git merge-base --is-ancestor` 참 — 확인함).
+> 읽은 것: 브리프 1 · 2 · 3.5절 · `PHASE4_STEP2_BRIEF.md` 2 · 3절 · `PHASE6_STEP1_BRIEF.md` 2절 · `PHASE7_PLAN.md` 부록 A "BUG-0093 범위" ·
+> `PHASE7_SURVEY_STRUCTURE.md` C-3 · C-4 · `PHASE7_SURVEY_TESTS.md` D절 · `docs/quality/defects/{BUG-0089,BUG-0093,BUG-0091}.md` ·
+> `docs/adr/ADR-0024-scene-and-resource-lifecycle.md` · `settings_screen.gd` · `character_status_screen.gd` · `screen_tour.gd` · `test_p6_fl_layout_fixes.gd`(BUG-0091 회귀) ·
+> 설정 · 보코 상태를 여는 기존 시험 전부(2절 표) · `bench_p6.gd`(측정 대본) · `2026-12-18_M4-DEV_P6_polish.md`(측정 기록).
+> 격리 홈 `BOKO_GODOT_HOME=build/scratch/O2/home`(headless). 다른 작업자가 동시에 시험을 돌린다 — **시간 값은 모두 "부하 중 · 참고"**(판정 · 주장에 쓰지 않음, 브리프 2절).
+> 화면 = 잠김(`CGSSessionScreenIsLocked` = true, 2026-12-19 확인) → 창 레이아웃 시험(UX-A03 · W1)은 **창 실행 대기**.
+
+## 1. 진행 표
+
+| # | 할 일 | 상태 | 근거 |
+|---|---|---|---|
+| 0 | 시작 확인 · import | 끝 — 기준 커밋 조상 참 · `--import` exit 0 | — |
+| 1 | 기존 시험이 기대는 것 조사 · 비용 나눠 보기 | 끝 | 2 · 3절 |
+| 2 | 회귀 시험 먼저 — 고치기 전 실패 확인 | 끝 — 두 태그 시험 모두 고치기 전 FAILED(11 failures) | 4절 |
+| 3 | 설정(BUG-0089): 여는 틀의 운영체제 음성 목록 묻기 빼기 · 화면 동안 한 번 | 끝 | 3 · 5절 |
+| 3′ | 설정 탭 지연 생성(브리프 문구) | **하지 않음 — 소유 밖 기존 시험 둘이 깨짐**(N-O2-01 · Q-O2-1) | 2절 |
+| 4 | 선택 줄 줄바꿈(BUG-0093) + 슬라이더 폭 맞춤 + 화면 순회 탭 넷 | 끝(같은 커밋) | 5절 |
+| 5 | 보코 상태 미리보기 다음 틀(BUG-0089) · 미리 데우기 검토 | 끝(데우기 = 검토만 — Q-O2-2) | 5 · 6절 |
+| 6 | 결함 파일 두 개 `수정됨` | 끝(고침과 같은 커밋) | 결함 파일 |
+| 7 | 관련 기존 headless suite · 끝 CI `--phase 6` 한 번 | headless suite 끝(실패 0) · CI (진행) | 7절 |
+
+## 2. 기존 시험이 설정 · 보코 상태에 기대는 것 (조사)
+
+| 시험(소유 밖) | 기대는 것 | 탭 지연 생성이면 |
+|---|---|---|
+| `tests/integration/ui/test_settings_p4.gd` `test_p6_accessibility_switches_are_shown` | `ui.push(&"settings")` **바로 뒤(틀 0)** `find_child("Row_high_contrast" · "Row_color_patterns" · "Row_read_aloud")`(보기 편하게 탭 — 고르지 않음) | **실패**(노드 없음) |
+| `tests/integration/ui/test_p6_fl_layout_fixes.gd` BUG-0091 `test_settings_pages_stay_on_screen_with_large_text` | 열고 3틀 뒤 고르기 전에 `find_child("Page_info")` · `find_child("Product")`를 잡아 두고 뒤에 씀 | **실패**(null — `Product.get_line_count()`) · BUG-0091 R5도 깨짐 |
+| `test_settings_p4.gd` `test_accessibility_and_gameplay_choices_store_values` | 고르지 않은 탭의 `press_choice` | 시험 API가 쪽을 만들게 하면 통과 |
+| `test_settings_p4.gd` `test_settings_without_a_consumer_are_not_shown` | 숨은 설정 줄 = null | 통과(뜻이 약해짐) |
+| `test_accessibility_p6.gd` 둘 · `test_screen_hit_areas.gd` · `screen_tour` · `test_p6_i0_wiring.gd` · `test_full_game_playthrough.gd` · `test_asset_check.gd` | `select_tab` 뒤에 찾음 | 통과 |
+| `test_character_status_screen.gd` · `test_equipped_cosmetic.gd` · `test_full_game_playthrough.gd` | 열고 ≥ 2틀 뒤 `get_preview_rig()` · `get_preview_viewport()` | 통과(다음 틀에 만듦) |
+| `tests/performance/bench/bench_p6.gd`(측정 대본) | 열고 **1틀** 뒤 `get_preview_viewport()` · `get_preview_rig()` 약한 참조(`had_preview`) | 게터가 아직 안 만든 미리보기를 그때 만들게 함 → 그대로(1틀 뒤 = 연 틀이 끝난 뒤) |
+
+→ **N-O2-01**: 브리프 3.5절 "처음 보이는 탭만 첫 틀에 만들고 나머지는 탭을 고를 때"는 위 두 시험(소유 밖 — 지시 "기존 설정 시험은 모두 통과")과 함께 설 수 없다
+(틀 0에 고르지 않은 탭의 노드를 찾는다). 그래서 **탭 지연 생성은 하지 않았다**. 대신 3절 실측으로 여는 틀의 가장 큰 몫(운영체제 음성 목록)을 뺐다. Queen 결정 Q-O2-1.
+
+## 3. 비용 나눠 보기 (실측 — 부하 중 · 참고, 판정 · 주장에 쓰지 않음)
+
+- **headless 설정 열기**(임시 탐침 시험 — 커밋 안 함, Apple M4 · 셸 `Rig`): `ui.push(&"settings")` 10.4 ~ 11.1 ms(첫 번째 37.2 ms) — 나눠 보면 장면 만들기 · setup · bind_ui
+  2.9 ~ 3.3 ms + **트리에 붙이기 7.1 ~ 7.4 ms**, 그다음 틀 0.5 ~ 0.8 ms. 노드 192개 중 탭 쪽 내용 118(소리 21 · 화면 25 · 언어 4 · 보기 편하게 25 · 게임 24 · 보호자 2 · 정보 17).
+  쪽 만들기 함수만(트리 밖): 소리 0.11 · 화면 0.21 · 언어 0.03 · 보기 편하게 0.18 · 게임 0.46 · 보호자 0.02 · 정보 0.24 ms. → 소리 밖 여섯 쪽을 미루면 아끼는 몫 ≈ 5 ms(추정 — 노드 비율).
+- **운영체제 음성 목록**(창 모드 짧은 탐침 `DisplayServer.tts_get_voices_for_language` — 창은 그리지 않고 바로 끝남, M4 · macOS 27.2): ko 9개 **68.7 ms**(첫 번) · en 41개 42.9 ·
+  ko 41.6 · en 43.1 · ko 41.8 ms. headless 표시 서버는 TTS가 없어 headless 시험에서는 이 비용이 안 보인다.
+- 고치기 전 코드는 설정을 열 때 `_refresh()`(setup) → `is_read_aloud_available()` → `list_voices()`로 **한 번**, 값 하나를 바꿀 때마다 **두 번 더**(`_on_choice` → `_refresh` ·
+  `settings_changed` → `_refresh`) 물었다(4절 고치기 전 실패 줄 `["ko", "ko", "ko"]`). 제품 · 벤치 빌드는 `GodotSpeechAdapter`(project.godot `text_to_speech=true`).
+- **해석(추정)**: M4 설정 열기 ~110 ms(P6-M 기록) = 음성 목록 ~42 ~ 69 + 만들기 · 붙이기 ~10 + 그리기 첫 틀(글리프 · 아이콘 · 캔버스 — 벤치는 실행마다 새 프로세스라 차가움) 나머지.
+  탭 지연 생성보다 음성 목록 빼기가 몫이 크다. 확인은 단계 2 · 4 P7-M 같은 시각 A/B(BENCH-05 `--p6=ui`).
+- **새 결함 후보(Queen에게 — 번호는 Queen)**: `presentation/ui/widgets/speak_button.gd` `is_available()`도 읽어 주기가 켜져 있으면 단추를 만들 때마다 · 설정 · 언어가 바뀔 때마다
+  `list_voices()`를 묻는다(실패 패널 · 힌트 카드 · 미션 패널 · 배움 노트 — 그때마다 ~42 ms 추정). 근본 고침 후보 = `core/infrastructure/platform/godot_speech_adapter.gd`가 언어별 목록을 잠깐(또는 앱 동안) 기억.
+  둘 다 소유 밖 — 변경 요청 CR-O2-2.
+
+## 4. 회귀 시험 (`tests/integration/ui/test_p7_o2_settings_status.gd` — 새 파일, headless C6)
+
+| 함수 | 태그 | 고치기 전(`c998796` 코드 + 이 시험) | 고친 뒤 |
+|---|---|---|---|
+| `test_settings_every_tab_stays_inside_the_screen_and_the_card` | `## @test-id BUG-0093` | **FAILED** — 문제 216줄 = 화면 밖 101줄(화면 탭 74 · 게임 탭 27 — 결함 파일의 101줄과 같음) + 쪽 > 카드 안쪽 115줄(화면 66 · 게임 20 · 소리 20 · 보기 편하게 9 — ko · en 보통 Compact 화면 탭도 812 > 800) + "Row_ui_scale · Row_offer_hints_after_failures did not wrap" | PASSED(문제 0) |
+| `test_wrapped_choice_rows_keep_the_keyboard_order` | 없음(짝) | — | PASSED — 접힌 줄에서 실제 Tab 차례 = 트리 차례 14단추 · FOCUS_ALL · Enter로 고름 |
+| `test_opening_settings_and_status_keeps_slow_work_out_of_the_first_frame` | `## @test-id BUG-0089` | **FAILED** — "settings asked the OS voice list while opening: [ko]" · 소리 탭에서 값 하나 바꾸니 `[ko, ko, ko]` · 같은 언어 다시 `[ko ×5]` · "preview built in setup" · "the preview was built in the frame that opened the screen" | PASSED |
+
+- 조합(BUG-0093) = BUG-0091 시험과 같은 C-11: 창 7 × UI 배율 3 × 언어 3(ko · en · xx) × 글자 2 × 설정 상태 8(탭 일곱 + 정보 라이선스 펼침) = 1,008 판정. 판정 몸통 = 창 UX-A03 `clip_problems` + **쪽 폭 ≤ Pages 폭**(BUG-0091 시험의 정보 탭 검사를 모든 탭으로). 읽어 주기 줄도 재도록 FakeSpeechPort(ko · en · xx 음성).
+- **변이**: 슬라이더 폭 맞춤을 끄면(`_fit_slider_widths` 첫 줄 return) BUG-0093 FAILED — 카드 밖 38줄(소리 20 · 게임 18). 고치기 전 실행이 선택 줄 · 음성 목록 · 미리보기 셋을 모두 잡았다(위 표).
+- BUG-0089 대리 판별(시간 아님): ① 설정 — FakeSpeechPort `list_calls`: 열 때 · 소리 탭에서 값 바꿈 = 0 → 「보기 편하게」 탭 = `[ko]`(줄 보임) → 값 바꿈 · 탭 오감 = 그대로 → xx(음성 없음) = `[ko, xx]`(줄 숨김) → ko = 그대로(줄 보임) → 포트 바꿈 = 새 포트에 `[ko]`.
+  ② 보코 상태 — 연 직후 · 1틀 뒤 SubViewport 0개(자리 카드 `Preview`는 있음) → 3틀 뒤 1개 · own_world_3d · 카메라 · 리그 = 장착을 입힌 기준 리그와 같은 모습 · 카드 사각형 그대로 → ← 뒤로 → 뷰포트 · 리그 해제.
+
+## 5. 고침 (Core 다음 PATCH — 판 글자 · CHANGELOG는 단계 3 P7-I)
+
+- `presentation/menus/settings/settings_screen.gd`
+  - **선택 줄(BUG-0093)**: `[이름 칸 240 — 줄바꿈 | 단추 묶음 HFlowContainer "Choices"(남은 폭 · 간격 16)]`. 넓으면 예전과 같은 한 줄, 좁으면 단추가 이름 칸 오른쪽에서 다음 줄로. 단추 이름 · 크기 · 차례(Tab = 트리 차례) 그대로.
+  - **슬라이더 폭(BUG-0093 — 결함 파일 "소리 탭 슬라이더 줄 최소 폭도 함께")**: 소리 4개 · 실행 속도 = `min(정한 폭 480 · 360, 카드 안쪽 폭 − 세로 막대 − 그 줄의 다른 칸)`, 하한 160. 다시 재는 때 = Pages 크기 · 그 쪽 다시 놓기. 넓을 때는 WF-11 트랙 480 그대로.
+    실행 속도 이름 칸도 줄바꿈(선택 줄과 같게).
+  - **음성 목록(BUG-0089)**: `is_read_aloud_available()` = 포트 id · 언어별로 이 화면 동안 한 번만 묻는다. 읽어 주기 줄 · 설명은 처음 숨김, 「보기 편하게」 탭을 볼 때(또는 묻지 않고 알 때 — 포트 없음 · 이미 물음) 정한다.
+    「기본값으로」의 "보이는 값만"(N-AX-09)은 그대로(그 탭에서 부름).
+- `presentation/menus/character_status/character_status_screen.gd`(BUG-0089): 미리보기 자리 카드는 연 틀에, 안의 3D(SubViewport · 환경 · 해 · 카메라 · 리그)는 `_process` 2번째(다음 틀)에 만든다.
+  게터(`get_preview_viewport` · `get_preview_rig` — 시험 · 진단)와 입기(반짝 = `core.sfx.equip`의 화면 짝)는 아직이면 그때 만든다. `release_preview()`는 아직 안 만든 것도 막는다 — "닫으면 해제" 그대로.
+- `tests/integration/ui/screen_tour.gd` `states_of(&"settings")`: sound · **display** · language · **accessibility** · **gameplay** · **parent** · info · info_licenses(탭 차례) — 고침과 같은 커밋.
+
+## 6. 보코 상태 "리그 · 재질 미리 데우기" 검토 (구현 안 함 — Q-O2-2)
+
+- P6-M 기록: 월드맵 위 열기 196.6 · 206.3 ms, 허브 위 52 ~ 59 ms. 허브에는 보코 리그가 이미 그려져 셰이더 · 재질이 데워져 있고 월드맵에는 없다 → 차이 ~150 ms는 **리그 재질의 첫 그리기(셰이더 컴파일)**로 보인다(추정 — 조사 PB C-3과 같음, 확인 안 함).
+- 이번 고침은 그 일을 **연 틀에서 다음 틀로 옮길 뿐**이다 — 월드맵 위에서는 둘째 틀이 여전히 100 ms를 넘을 수 있다(측정 몫 P7-M). 연 틀(2D)과 3D 첫 그리기가 한 틀에 겹치지 않게 된 것.
+- 데우기 후보: 부팅 로딩 덮개 뒤(또는 월드맵 첫 진입 덮개 뒤)에서 보코 리그를 화면 밖 SubViewport(own_world_3d)에 한 틀 그리고 해제 — 노드 · 자원은 남지 않아 ADR-0024 "닫으면 해제"를 바꾸지 않는다(GPU 셰이더 캐시만 남음).
+  자리는 App 부팅 순서 · SceneManager(소유 밖 · Core). Compatibility 렌더러에 디스크 셰이더 캐시가 있는지 · 꾸미기 재질 변형까지 데워지는지는 확인 안 함. → 단계 3에서 기준 기기 값을 보고 Queen이 정함.
+
+## 7. 실행한 명령과 결과
+
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/to 900 tools/ci/g --headless --path . --import`(시작 · 새 시험 파일 `.uid`) | exit 0 |
+| `run_tests.sh --add …/zz_o2_probe.gd`(임시 탐침 — 지움) | 3절 값 |
+| `tools/ci/g --path . --resolution 320x240 -s build/scratch/O2/tts/tts_probe.gd`(창 모드 짧은 탐침 — 그리기 없음) | 3절 값 |
+| `run_tests.sh --add …/test_p7_o2_settings_status.gd`(고치기 전 — `BOKO_UI_DEBUG=1`) | 2 testcase · 11 failures · exit 100(4절) |
+| 같은 것(고친 뒤) | 3 testcase · 실패 0 · exit 0(4.1 s) |
+| 변이 — 슬라이더 폭 맞춤 끔 | BUG-0093 FAILED 38줄 · 나머지 PASSED(되돌림 확인 `cmp`) |
+| 변이 — 선택 단추를 줄(HBox)에 바로 넣음(HFlow 안 씀) | BUG-0093 FAILED(화면 밖 349 · 카드 밖 95 — 화면 탭 375 · 게임 60 · 보기 편하게 9, "did not wrap" 둘) · 키보드 차례 시험 FAILED(조건 단언) · BUG-0089 PASSED(되돌림 확인 `cmp`) |
+| `run_tests.sh --add res://tests/integration/ui --add res://tests/integration/app` + `test_equipped_cosmetic` · `test_asset_check` · `test_uxh_check` · `test_localization_screens` · `test_scene_transition_leaks` · `test_full_game_playthrough`(고친 뒤 · headless · 부하 중) | **68 suite · 348 testcase · 0 errors · 0 failures** · exit 0(23 min — 부하 중 · 참고). 설정 · 보코 상태 · 화면 순회(설정 상태 8) · 접근성 · BUG-0091 · 장착 · 키보드 · 장면 누수 포함. 끝에 엔진 줄 `ERROR: 9 resources still in use at exit` — GdUnit 판정 밖(PHASE6_NOTES_F1 105줄과 같은 종류), 고치기 전 같은 묶음과 비교는 안 함 |
+| 마지막 시험 파일로 다시: 새 시험 + `test_settings_p4` · `test_accessibility_p6` · `test_p6_fl_layout_fixes` | 16 testcase · 실패 0 · exit 0(위 큰 묶음이 도는 사이 새 시험에 줄 검사를 더해서 다시 돌림) |
+| 창 레이아웃 시험 UX-A03 · W1(`tests/ui/*_windowed.gd`) | **창 실행 대기** — 화면 잠김(2026-12-19) |
+
+## 8. 변경 요청 · Queen 결정 요청
+
+- **Q-O2-1(탭 지연 생성)**: 브리프대로 탭 지연 생성까지 하려면 소유 밖 시험 두 곳을 "탭을 고른 뒤 찾기"로 바꿔야 한다 — CR-O2-1: ① `tests/integration/ui/test_settings_p4.gd` `test_p6_accessibility_switches_are_shown` 처음에
+  `screen.call(&"select_tab", &"accessibility")`(자동 음소거 줄은 소리 탭이라 그 전에 확인) ② `tests/integration/ui/test_p6_fl_layout_fixes.gd` 90 · 91줄 `Page_info` · `Product`를 정보 탭을 고른 뒤 찾기.
+  그다음 P7-O2(또는 단계 3)가 `settings_screen.gd`에 "처음 고를 때 쪽 만들기 + 시험 API(`press_choice` · `selected_choice` · `apply_defaults_now` · `get_parent_button` · `set_licenses_shown`)가 그 쪽을 만들기"를 넣는다.
+  실측(3절)으로는 아끼는 몫이 M4에서 ~5 ms(추정)라 음성 목록(~42 ~ 69 ms)보다 작다 — 권장: P7-M 같은 시각 A/B로 이번 고침 뒤 설정 열기 첫 틀을 재고, 기준 기기에서 아직 100 ms를 넘으면 그때.
+- **CR-O2-2(새 결함 후보)**: 3절 끝 — `speak_button.gd` · `godot_speech_adapter.gd`의 음성 목록 반복 묻기(소유 밖).
+- **CR-O2-3**: `tests/integration/ui/test_accessibility_p6.gd` 134 ~ 138줄은 `row.get_children()`에서 Button을 찾는데, 선택 단추가 이제 `Row_*/Choices` 아래라 그 고리는 **아무것도 단언하지 않고 통과**한다(뜻이 약해짐 — 실패는 아님).
+  제안: `row.find_children("*", "Button", true, false)`. 같은 뜻의 단언은 새 시험 `test_wrapped_choice_rows_keep_the_keyboard_order`가 한다(FOCUS_ALL · Tab 차례).
+- **Q-O2-2(미리 데우기)**: 6절 — 월드맵 위 보코 상태 둘째 틀이 기준 기기에서 100 ms를 넘으면 부팅 덮개 뒤 리그 데우기(App · SceneManager 소유) — 단계 3 결정.
+- **측정 대본 참고(변경 요청 아님)**: `bench_p6.gd` `_status_cycles`는 1틀 뒤 게터로 미리보기 참조를 잡는다 — 게터가 그때 만들므로 `had_preview`는 그대로 참. 다만 그 틀의 시간에는 미리보기 만들기가 들어간다(고치기 전에는 연 틀에 들어갔다).
