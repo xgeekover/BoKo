@@ -12,7 +12,8 @@
 | 0. 시작 확인 | 완료 | worktree = `c998796`, 깨끗한 트리 |
 | 1. 창 BUG 태그 → `gdunit_wnd` + 견본 | 완료 | 2절 — 견본 2(대조 PASS · 음성 FAIL R3 · R5), 옛 코드로는 대조가 FAIL · 음성 R5가 PASS(판별력 확인) |
 | 2. `--evidence` 최소판 + 견본 | 완료 | 3절 — 명세 P7 항목 9 · 행 9, 견본 2(COMPLETE · INCOMPLETE), 일부러 깨뜨린 판(칸 검사 끔)을 견본이 잡음 |
-| 3. `run_windowed_gate.sh` 다른 Godot · CI 프로세스 0 | 대기 | 4절 |
+| 3. `run_windowed_gate.sh` 다른 Godot · CI 프로세스 0 | 완료 | 4절 — 가짜 목록 3갈래 + 이 기계 실제(다른 작업자 벤치를 잡아 WAITING) |
+| 3b. 자기 시험 새 파일 | 완료 | 5절 — `tests/unit/tools/test_ci_tools_p7.gd` 6 testcase 통과 |
 | 4. 마지막 CI(`--phase 6`) | 대기 | 7절 |
 
 ## 2. 창 BUG 태그 → `gdunit_wnd` (TEST_PLAN §5.6 v0.7.29 — Q-PA7-4)
@@ -88,3 +89,38 @@
 - 판별력: `ev_text_fields`가 늘 `[]`(칸 검사 끔)을 내게 바꾼 사본(스크래치)으로 돌리면 `ev_p7_partial`이 `MISMATCH`(PERF-REPORT · SCN06이 PRESENT로 나옴) — 견본이 잡는다.
 - 실제 저장소(`c998796` 위): `REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=7 items=9 present=0 incomplete=0 not_run=9`(P7 기록이 아직 없음 — 맞음) · `--phase 6` → `NO_SPEC`(종료 1).
 - 전체 자기 검증: `CI_SELFTEST RESULT: PASS cases=55 mismatches=0`.
+
+## 4. `run_windowed_gate.sh` — "다른 Godot · CI 프로세스 0" (조사 PA E-4 ① · PLAN 위험 R-11)
+
+- **확인 0)** 을 다른 확인보다 **먼저** 둔다(화면 잠금 1) · 모니터 1b) · 트리 2) 앞). `--preflight`와 게이트 시작이 같은 길이라 둘 다 이 확인을 지난다.
+  먼저 둔 까닭: 화면이 잠겨 있으면 1)에서 끝나 이 확인을 시험할 수 없다 — 먼저 두면 검사 자체 시험이 잠긴 화면에서도 판별한다(N-T-02).
+- **무엇을 세나**: 이 스크립트 자신 · **조상**(부른 셸 · `caffeinate` · 터미널 — 명령줄에 `run_windowed_gate.sh`가 들어 있어도) · **자손**(검사하는 파이썬 · `ps`)을 뺀 프로세스 중
+  ① 실행 파일 이름(`ps -A -o comm`의 마지막 조각)이 `godot*` · `boko*`(대소문자 무시 — 벤치 런처 MC-1(`run_bench.sh` `count_godot`)과 같은 꼴, 명령줄은 보지 않음 — 저장소 경로 `…/Boko/…`가 든 셸을 세지 않게, N-D13 교훈)
+  ② 셸 · 파이썬 · perl이 **실행 중인 스크립트 파일** 이름이 `run_ci.sh` · `ci_pipeline.py` · `run_tests.sh` · `run_windowed_gate.sh` · `run_matrix.sh` · `run_bench.sh` · `run_scn06_repeat.sh` · `selftest_live.*`인 것(`-c` 명령 문자열 감싸개 · `grep run_ci.sh` · `less …` 같은 "글로 읽는" 프로세스는 세지 않음 — 감싸개의 자식이 걸린다).
+- **결과 줄**: 없으면 `WINDOWED_GATE CHECK others=0 (… 자기 · 조상 · 자손 <n>개 뺌)` 다음 확인으로. 있으면 줄마다 `WINDOWED_GATE OTHER pid=<pid> kind=godot|ci name=<이름> cmd=<명령줄 160자>`(최대 20) 다음
+  `WINDOWED_GATE RESULT: WAITING reason=other_godot godot=<g> ci=<c> pids=<…> (창 실행 대기 — …)` **종료 6**. 목록을 못 읽으면 `WAITING reason=others_unknown detail=<까닭>` 종료 6.
+  (OTHER 줄의 명령줄은 화면 출력일 뿐 — 커밋하는 파일에 남지 않는다. 게이트 로그 `build/windowed_gate_last.log`는 run_ci 출력만 담고 이 줄들은 담지 않는다.)
+- 종료 코드 표를 머리 주석에 적음: 0 READY/PASS · 2 사용법 · 3 화면 · 4 트리 · 5 모니터 · **6 다른 Godot · CI**.
+- 시험용 환경 변수 `BOKO_PS_SNAPSHOT_JSON=<파일>`(`{"self_pid", "processes": [{"pid", "ppid", "comm", "args"}]}`) — `BOKO_DISPLAY_PROFILE_JSON`과 같은 "검사 자체 시험용" 꼴.
+- 실행(손 확인, 모두 `--preflight --allow-dirty --phase 7` + 가짜 모니터 2560×1440):
+
+| 가짜 목록 | 결과 |
+|---|---|
+| 자기 · 조상(caffeinate) · 자손 + 저장소 경로 든 `zsh -c … run_ci.sh` 감싸개 · `grep -n run_ci.sh` · `less ci_pipeline.py` · `git` | `CHECK others=0 (… 4개 뺌)` → 다음 확인(이때 화면 잠김 → `screen_locked` 3) |
+| 위 + 다른 `godot --headless …GdUnitCmdTool` · `/bin/bash tools/ci/run_ci.sh` · 파이썬 프레임워크 `Python -I tools/ci/ci_pipeline.py` · `BoKo_bench` | `WAITING reason=other_godot godot=2 ci=2 pids=700,710,720,730` 6 |
+| JSON 아님 | `WAITING reason=others_unknown detail=JSONDecodeError` 6 |
+| **이 기계 실제 ps**(가짜 목록 없음) | 다른 작업자의 `run_bench.sh` · `godot … bench_runner.tscn` · `BoKo_bench`를 잡아 `WAITING reason=other_godot godot=2 ci=1` 6 — 동시에 도는 단계 1 작업자(벤치)를 실제로 잡음 |
+
+## 5. 자기 시험 새 파일 `tests/unit/tools/test_ci_tools_p7.gd`(+ `.uid`) — 계획 표 밖(ID 태그 없음)
+
+| 함수 | 보는 것 |
+|---|---|
+| `test_windowed_bug_tags_are_found_in_w1_results` | 견본 `c8_windowed_bug` PASS 재생 · `c8_windowed_bug_headless_only` 재생 `failed=[R3,R5]` · 기대 `BUG-9001(windowed)` |
+| `test_evidence_minimal_fixtures` | 견본 `ev_p7_complete` COMPLETE · `ev_p7_partial` INCOMPLETE 재생 · 서식만 베낀 보고서 빠진 칸 7 |
+| `test_evidence_without_spec_is_not_complete` | 실제 저장소 `--evidence --phase 6` → `NO_SPEC` 종료 1 · JSON `format` |
+| `test_windowed_gate_waits_for_other_godot_and_ci` | 가짜 목록(다른 godot · run_ci.sh · ci_pipeline.py · BoKo_bench) → `other_godot godot=2 ci=2` 종료 6 · 감싸개 · 자기 · 조상은 안 셈 |
+| `test_windowed_gate_counts_nothing_but_others` | 자기 · 조상 · 자손 · 글로 읽는 프로세스만 → `others=0` · 다음 확인으로(종료 0 또는 화면 잠김 3 — 둘 다 이 검사 뒤) |
+| `test_windowed_gate_unreadable_process_list_waits` | 못 읽는 목록 → `others_unknown` 종료 6 |
+
+- 실행: `tools/ci/run_tests.sh --report-dir res://build/scratch/T/gd1 --add …test_ci_tools_p7.gd --add …test_ci_selftest.gd --add …test_gate_evidence.gd`(격리 HOME) → **31 testcase 실패 0**(새 suite 6 · `test_ci_selftest` 23 — 전체 자기 검증이 견본 55를 돎 · `test_gate_evidence` 2 — C8 인수 해석을 바꿔서 함께 돌림). 화면이 잠긴 때 돌렸다(그래도 판별됨 — 4절 첫 확인).
+- `.uid` = `--import`(격리 HOME)로 만듦.
