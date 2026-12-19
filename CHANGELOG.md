@@ -6,6 +6,14 @@
 
 (Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
 
+### Added — Phase 6 (Game Progression & Polish, 2026-12-13 ~ 2026-12-19 — 게이트 PASS, 승인 대기)
+- Core 쪽 기능 · 고침은 `[0.3.0]` · `[0.3.1]` · `[0.3.2]`에 있다(Core는 Phase 6 동안 세 번 바뀜 — 보고서 §2.2)
+- 콘텐츠(데이터만 — 모듈 G-1′ 넷, Core 파일 변경 0 · CU1 merges=8): 네 월드 바람방울 8씩(32) · `theme.music` = `core.music.*` · W4 `s12` 다시 만들기(덫 스위치 · 손 · 만약 한도 — BUG-0061) · 네 모듈 `module_version` 1.1.0 · `minimum_core_version` 0.3.0
+- 검증 도구 · 시험: SCN-06(새 게임 → 4월드 44스테이지 → 보상 · 업적 · 꾸미기) · IT-SL-07(저장 7항목) · IT-SL-08(중간 강제 종료 하네스) · 자동 대리 점검 대본 `p6_full` · `p6_full_kbd` · `p6_tour` · `p6_menu` · `p6_kbd` · `p6_bells` · `p6_boko` · 결함 기록부 `docs/quality/defects/`(BUG-0064부터 파일) · 창 게이트 run `20261219T064745Z-f4182ea-yarq` — `docs/phase-reports/PHASE6_REPORT.md`
+
+### Changed — Phase 6
+- ARCHITECTURE v0.9.20 · DATA_MODEL v0.7.18 · MODULE_SYSTEM v0.7.21 · UI_UX_SPEC v0.4.21 · GAME_DESIGN v0.4.14 · CODING_ENGINE v0.4.11 · TEST_PLAN v0.7.27 · PERFORMANCE_PLAN v0.5.7 정본 동기화(BRIEF D-110~D-124) · CI 한도 C6 15,000 s · PR 16,100 s · SCN-06 2,200 s · W1 3,400 s(D-122)
+
 ### Added — Phase 5 (World Module Expansion, 2026-12-11 ~ 2026-12-13 — 게이트 PASS, 2026-12-13 승인)
 - 월드 모듈 셋(데이터만 — Core 파일 변경 0, G-1·G-1′): `robo_factory` "로보 공장섬"(스테이지 10 · 반복 — `minimum_core_version` 0.2.1) · `mystery_forest` "신비의 숲섬"(10 · 조건 · 안개 — 0.2.0) · `space_adventure` "별항구"(12 · 함수·변수 · 마지막 월드 → 엔딩 — 0.2.2). 네 월드 44 스테이지 · 기준 해답 44/44 · 해금 W1 s10 → W2 · W2 s09 → W3 · W3 s09 → W4
 - 검증 도구: G-1·G-1′ `tools/ci/check_core_untouched.sh`(콘텐츠 병합이 `modules/`만 건드리는지 — 두 점·세 점·first-parent) · G-3 `tools/ci/plug_rehearsal.py`(예제 월드 `sky_garden`을 Core 변경 없이 꽂고 기존 결과 차이 0) · CI CU·PR 단계(판정 CU1·PR1) · 개념 필수성 탐색 `concept_search.py` · 월드 데이터에서 만든 자동 대리 점검 대본(`w1_full`~`w4_full` · `all_worlds` · `w4_kbd`) · 대본 밖 입력 막음·기록

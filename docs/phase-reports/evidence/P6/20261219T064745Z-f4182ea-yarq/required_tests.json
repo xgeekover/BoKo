@@ -1,0 +1,130 @@
+{
+ "phase": 6,
+ "planned_total": 664,
+ "required": 663,
+ "conditional_pending": [],
+ "found_in_source": 663,
+ "executed_passed": 663,
+ "tagged_total": 689,
+ "missing_in_source": [],
+ "not_executed": [],
+ "failed": [],
+ "orphan_or_typo_ids": [],
+ "duplicate_ids": [],
+ "tag_placement_problems": [],
+ "waived": [],
+ "removed_since_last_gate": [],
+ "last_gate_evidence": "docs/phase-reports/evidence/P5/20261212T220128Z-4e99025-fzva/planned_tests.json",
+ "r1": true,
+ "r2": true,
+ "r3": true,
+ "r4": true,
+ "r5": true,
+ "r5_detail": {
+  "tp_solve": "checked",
+  "bugs": [
+   {
+    "id": "BUG-0065",
+    "ok": true
+   },
+   {
+    "id": "BUG-0066",
+    "ok": true
+   },
+   {
+    "id": "BUG-0067",
+    "ok": true
+   },
+   {
+    "id": "BUG-0068",
+    "ok": true
+   },
+   {
+    "id": "BUG-0069",
+    "ok": true
+   },
+   {
+    "id": "BUG-0070",
+    "ok": true
+   },
+   {
+    "id": "BUG-0071",
+    "ok": true
+   },
+   {
+    "id": "BUG-0072",
+    "ok": true
+   },
+   {
+    "id": "BUG-0073",
+    "ok": true
+   },
+   {
+    "id": "BUG-0074",
+    "ok": true
+   },
+   {
+    "id": "BUG-0075",
+    "ok": true
+   },
+   {
+    "id": "BUG-0076",
+    "ok": true
+   },
+   {
+    "id": "BUG-0077",
+    "ok": true
+   },
+   {
+    "id": "BUG-0078",
+    "ok": true
+   },
+   {
+    "id": "BUG-0079",
+    "ok": true
+   },
+   {
+    "id": "BUG-0080",
+    "ok": true
+   },
+   {
+    "id": "BUG-0081",
+    "ok": true
+   },
+   {
+    "id": "BUG-0082",
+    "ok": true
+   },
+   {
+    "id": "BUG-0083",
+    "ok": true
+   },
+   {
+    "id": "BUG-0084",
+    "ok": true
+   },
+   {
+    "id": "BUG-0085",
+    "ok": true
+   },
+   {
+    "id": "BUG-0086",
+    "ok": true
+   },
+   {
+    "id": "BUG-0087",
+    "ok": true
+   },
+   {
+    "id": "BUG-0091",
+    "ok": true
+   },
+   {
+    "id": "BUG-0092",
+    "ok": true
+   }
+  ],
+  "tp_solve_tagged_functions": 1
+ },
+ "result": "PASS"
+}
