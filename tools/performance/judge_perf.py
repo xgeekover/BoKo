@@ -57,6 +57,29 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
   · pt06: BENCH-01~04 실사용 · 여유 행 × §1.3 묶음(cpu_process_ms_1s · cpu_physics_ms_1s · cpu_script_ms(+vm_sim · player · editor · hook) · cpu_render_ms ·
     gpu_render_ms 또는 미지원 · proc_cpu_pct(_norm) · gpu_util_pct — 측정 창 = 결과 표식 bench_measure_start + window_s) 중앙값 · p95 · 최대, 스윕
     BENCH-01 · 02 여유 × 배율 1.0 · 0.75 · 0.5 frame_ms_p50 감소율 → 병목(≥ 25 % GPU · ≤ 5 % CPU), 칸이 다 있으면 COMPLETE(빠진 칸 목록 = gaps)
+
+**v0.6.2(PERFORMANCE_PLAN 0.6.2 · Queen D-134 · D-135 — Phase 7 단계 1 P7-J 후속)**:
+  · 퍼즐 카드(P7-K 변경 요청 9): 실행 이름 종류 `puzzle<A|B>_<run|edit>[_closed]` · 결과 `content_stats.card`(요청 값 — 이름보다 먼저) ·
+    `card_open_at_ready`를 읽는다. 카드 정보가 없는 BENCH-01 실행(옛 결과)은 카드 열림(`card_source = default` — §7.1 기본 open).
+    퍼즐 실제 장면 변형 = `puzzle:<A|B>:<run|edit>`(settings.puzzle_layout · puzzle_mode), 장면 키 = 변형 + 닫힘이면 `_closed`.
+    pt03 · pt04 · pt06은 카드 열림 · 닫힘을 **다른 설정으로 따로 묶는다**(한 표본으로 섞지 않음). pt06 스윕(② — 열림만, D-134 Q-K-4)은 닫힘 실행을 뺀다.
+  · pt04 퍼즐(D-134): BENCH-01 판정 행을 카드 설정마다 계산(`role = card_part`)하고, 판정 칸 = 둘 중 나쁜 쪽인 행(`role = puzzle_worst` ·
+    `worst_card` · `by_card{open, closed}` 두 값 모두). 한쪽만 있으면 그 값으로 판정 + `card_missing=<open|closed>`(행 칸 · 표시). 결과의
+    `card_open_at_ready`가 요청과 다른 실행(열림인데 카드가 안 떴음 · 닫힘인데 떠 있음)은 판정에서 빼고 `card_mismatch_runs`로 센다.
+  · pt05 정적 메모리(D-135 ①): 기준 뒤 검사점 `static_mib`가 모두 0이거나 없으면(릴리스 템플릿) L-4 · L-5 정적 칸 = UNDECIDABLE
+    `static_unavailable`(칸 상태 `unavailable` — 묶음 판정에서 뺌) → L-4 · L-5는 RSS · footprint(· 객체) 칸만으로 판정. D-135 ② 20바퀴 · 2 h 미만
+    L-4 기울기 = 참고(reference_*) — 그대로.
+  · 판정 줄(§8 머리 v0.6.2): 기기 등급 행마다 한 줄, 마지막 줄 `device=low`. 자료 없는 등급도 줄을 낸다 — pt03 · pt04 normal = UNDECIDABLE
+    no_reference_device(D-128) · pt06 normal = NO_DATA no_reference_device(보고형) · pt05 · pt02 = NO_DATA(기기 등급 판정 규칙의 예외 — 아래).
+  · pt02(D-135 ④ — PT-02 허브 노드 수, 새 하위 명령):
+      python3 -I tools/performance/judge_perf.py pt02 <결과 폴더…> [--out <폴더>]
+    입력 = BENCH-06 스테이지 패스(`--soak-pass=stages`) 실행 폴더의 `soak_stage_pass.jsonl`(줄 = `boko.soak_stage_row` — kind
+    map_start · hub_first · hub_after_stage · map_end, 결과 JSON이 없어도 — 크래시) + 결과 `soak.stage_pass[]`. 월드마다 기준 = 그 허브 **두 번째 진입**
+    (첫 hub_after_stage) node_count — 첫 진입(hub_first)은 참고 값. 그 뒤 진입이 기준보다 크면 NOT_MET(increased), 작으면 통과 + `decreased` 표시와
+    값, 모든 줄 orphan_nodes = 0. 패스가 끝나지 않았으면(결과 COMPLETED · map_end 없음) UNDECIDABLE pass_incomplete, 허브 진입이 한 번뿐인 월드 =
+    UNDECIDABLE baseline_missing. 정확 기준이라 **기기와 무관**(P7-L N-L07 — M4 1회) → 자료가 있는 기기 행은 등급과 상관없이 MET · NOT_MET.
+    시간 예산(stage_enter_ms 등)은 pt01 몫 — pt02는 노드 · orphan만. 출력 pt02.json(format boko.pt02_verdict) · pt02.md ·
+    `PT02_RESULT: <값> device=<class> worlds=<n> increased=<k> decreased=<m> id=<device_id>`(k · m = 늘어난 · 줄어든 진입이 있는 월드 수)
 """
 import csv
 import json
@@ -336,6 +359,15 @@ PT06_BUDGETS = (("cpu_script_ms", "p95", "cpu_script_ms_p95"), ("vm_sim_ms", "p9
                 ("proc_cpu_pct_norm", "median", "proc_cpu_pct_norm_median"))
 ERROR_LINE_RE = re.compile(r"^(?:USER |SCRIPT |SHADER )?ERROR:|\[BoKo ERROR\]")
 HOOK_RE = re.compile(r"HOOK_[A-Z_]+")
+# v0.6.2 — 퍼즐 카드(D-134 · P7-K 변경 요청 9). 실행 이름 = <stamp>-BENCH-01puzzleA_run_closed-r1-real_use[-tag](summarize_bench.py TAG_RE와 같은 종류 조각)
+CARDS = ("open", "closed")
+CARD_KIND_RE = re.compile(r"-BENCH-\d\d(puzzle([AB])_(run|edit)(_closed)?)-r\d+-")
+PUZZLE_SCENE_TAIL = "/bench_puzzle.tscn"
+PUZZLE_BENCH = "BENCH-01"
+VERDICT_SEVERITY = {"NOT_MET": 4, "UNDECIDABLE": 3, "MET": 1}   # 나쁜 쪽 고르기(G-RULE-7 가장 나쁜 값 꼴)
+STAGE_PASS_FILE = "soak_stage_pass.jsonl"                        # bench_soak --soak-pass=stages(PT-02 — P7-L 메모 0절)
+STATIC_UNAVAILABLE = {"status": "unavailable", "verdict": "UNDECIDABLE", "reason": "static_unavailable",   # D-135 ① PT-05 정적 칸
+                      "note": "static_mib 0 · 없음 — 릴리스 템플릿 MEMORY_STATIC 측정 불가(정적 메모리는 M4 headless 디버그 실행을 참고로)"}
 
 
 def load_runtime_budgets(path):
@@ -478,11 +510,16 @@ def _make_run(root, run_dir, res_path, d):
     is_soak = bench == SOAK_BENCH or soak is not None or os.path.exists(cp_path)
     cycle = str(((d or {}).get("content_stats") or {}).get("cycle") or "")
     stage_pass = (isinstance(soak, dict) and soak.get("mode") == "stages") or cycle == "soak_stage_pass" \
-        or (d is not None and os.path.exists(os.path.join(run_dir, "soak_stage_pass.jsonl")) and not os.path.exists(cp_path))
+        or (os.path.exists(os.path.join(run_dir, STAGE_PASS_FILE)) and not os.path.exists(cp_path))
     content = str(settings.get("content") or "")
+    card, card_source, kind_m = card_of(d, run_dir, bench, content)
     variant = str(settings.get("world") or "") or (("p6_" + str(settings.get("p6"))) if settings.get("p6") else "")
+    if not variant and content.endswith(PUZZLE_SCENE_TAIL):         # v0.6.2 — 퍼즐 실제 장면 = puzzle:<A|B>:<run|edit>(summarize_bench 장면 키)
+        variant = "puzzle:%s:%s" % (str(settings.get("puzzle_layout") or (kind_m.group(2) if kind_m else "") or "A").upper(),
+                                    str(settings.get("puzzle_mode") or (kind_m.group(3) if kind_m else "") or "run"))
     if not variant and content.startswith("scene:"):
         variant = os.path.basename(content[6:]).rsplit(".", 1)[0]
+    ready = ((d or {}).get("content_stats") or {}).get("card_open_at_ready")
     frames = (d or {}).get("frames")
     drawn = (d or {}).get("frames_drawn")
     run = {"root": root, "dir": run_dir, "result": d, "result_path": res_path,
@@ -498,10 +535,43 @@ def _make_run(root, run_dir, res_path, d):
            "render_scale": _num(settings.get("render_scale")), "variant": variant, "content": content,
            "redraw": bool(settings.get("redraw_counters")) or isinstance((d or {}).get("redraw_counters"), dict),
            "draw_short": isinstance(frames, (int, float)) and isinstance(drawn, (int, float)) and frames > 0 and drawn < 0.9 * frames,
-           "summary": summary}
+           "summary": summary,
+           "card": card, "card_source": card_source,
+           "card_open_at_ready": ready if isinstance(ready, bool) else None,
+           # 카드 상태가 요청과 다름(열림 요청인데 카드가 안 떴음 · 닫힘 요청인데 떠 있음) — 기록이 없으면 None(옛 결과)
+           "card_state_ok": (None if card is None or not isinstance(ready, bool) else ready == (card == "open"))}
     if os.path.exists(os.path.join(run_dir, "skipped.json")) and d is None:
         run["status"] = "SKIPPED"
     return run
+
+
+def card_of(d, run_dir, bench, content):
+    """퍼즐 카드 설정(v0.6.2 — D-134 · P7-K 변경 요청 9) → (card open|closed|None, 출처 result|name|default|None, 이름 종류 match).
+    결과 content_stats.card(요청 값) > 실행 이름 종류 조각 `puzzle<A|B>_<run|edit>[_closed]` > BENCH-01 · 퍼즐 장면인데 정보 없음(옛 결과 =
+    카드 열린 화면, §7.1 기본 open) > None(카드 없는 장면 — 대리 장면 standin 포함)"""
+    cs = (d or {}).get("content_stats") or {}
+    kind_m = None
+    for name in (str((d or {}).get("run_id") or ""), os.path.basename(run_dir)):
+        kind_m = CARD_KIND_RE.search(name + "-")
+        if kind_m:
+            break
+    req = str(cs.get("card") or "").lower() if isinstance(cs, dict) else ""
+    if req in CARDS:
+        return req, "result", kind_m
+    if kind_m:
+        return ("closed" if kind_m.group(4) else "open"), "name", kind_m
+    if content.endswith(PUZZLE_SCENE_TAIL) or (bench == PUZZLE_BENCH and content != "standin"):
+        return "open", "default", kind_m
+    return None, None, kind_m
+
+
+def scene_key(variant, card):
+    """표 장면 키 — 변형 + 카드 닫힘이면 `_closed`(summarize_bench.py `puzzle:A:run_closed`와 같은 꼴)"""
+    return "%s_closed" % variant if card == "closed" else variant
+
+
+def _card_order(card):
+    return {"open": 1, "closed": 2}.get(card or "", 0)
 
 
 def find_runs(paths):
@@ -515,12 +585,13 @@ def find_runs(paths):
             cands = [p]
         else:
             for dp, _dn, fn in os.walk(p):
-                cands += [os.path.join(dp, f) for f in fn if f.endswith(".json") or f == "soak_checkpoints.jsonl"]
+                cands += [os.path.join(dp, f) for f in fn if f.endswith(".json") or f in ("soak_checkpoints.jsonl", STAGE_PASS_FILE)]
         result_dirs = set()
         soak_dirs = []
         for c in sorted(cands):
-            if c.endswith("soak_checkpoints.jsonl"):
-                soak_dirs.append(os.path.dirname(c))
+            if c.endswith("soak_checkpoints.jsonl") or c.endswith(STAGE_PASS_FILE):   # 스테이지 패스(PT-02)도 결과 JSON 없이 읽는다
+                if os.path.dirname(c) not in soak_dirs:
+                    soak_dirs.append(os.path.dirname(c))
                 continue
             d = _read_json(c)
             if not (isinstance(d, dict) and d.get("format") == "boko.perf_result"):
@@ -653,10 +724,11 @@ def judge_pt03(runs, budgets):
         mine = [r for r in use if device_key(r) == key]
         groups = {}
         for r in mine:
-            gk = (r["bench"], "soak" if r["soak"] else r["variant"], r["resolution"], r["window_mode"], r["quality"])
+            # v0.6.2 — 카드 열림 · 닫힘 = 다른 설정(D-134): 끝 칸 card로 따로 묶는다
+            gk = (r["bench"], "soak" if r["soak"] else r["variant"], r["resolution"], r["window_mode"], r["quality"], r["card"] or "")
             groups.setdefault(gk, []).append(r)
         drows = []
-        for gk, rs in sorted(groups.items()):
+        for gk, rs in sorted(groups.items(), key=lambda kv: (kv[0][:5], _card_order(kv[0][5]))):
             peaks = [rss_peak_mib(r) for r in rs]
             pk = [x for x in peaks if x is not None]
             fpeaks = [footprint_peak_mib(r) for r in rs]
@@ -686,7 +758,8 @@ def judge_pt03(runs, budgets):
             else:
                 v = "MET" if rep <= RSS_TARGET_MIB else "NOT_MET"
             row = {"device_id": key[0], "class": key[1], "bench": gk[0], "variant": gk[1], "resolution": gk[2], "window_mode": gk[3],
-                   "quality": gk[4], "runs": len(rs), "mem_peak_mib": rep, "memory_basis": basis,
+                   "quality": gk[4], "card": gk[5] or None, "scene_key": scene_key(gk[1], gk[5]),
+                   "runs": len(rs), "mem_peak_mib": rep, "memory_basis": basis,
                    "memory_note": None if with_fp else ("footprint 없음 — RSS만 씀(v0.6.1)" if not fpk else "footprint가 일부 실행에만 — RSS만 씀(v0.6.1)"),
                    "rss_peak_mib": rss_rep, "rss_peak_max_mib": max(pk) if pk else None,
                    "footprint_peak_mib": round(statistics.median(fpk), 1) if fpk else None, "footprint_peak_max_mib": max(fpk) if fpk else None,
@@ -757,6 +830,117 @@ def run_low1(run):
     return _num(run["summary"].get("low1_fps"))
 
 
+def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch):
+    """판정 묶음 하나(장면 · 변형 · 측정 · 품질 · 해상도 · 창 · 카드) → 행. base_verdict = 기준 기기 규칙을 걸기 전 값(나쁜 쪽 고르기에 씀)"""
+    cls = key[1]
+    judged = gk[2] == "real_use" and gk[3] == quality
+    fps = [run_fps(r) for r in rs]
+    l1 = [run_low1(r) for r in rs]
+    fv = [x for x in fps if x is not None]
+    lv = [x for x in l1 if x is not None]
+    med_fps = round(statistics.median(fv), 3) if fv else None
+    med_l1 = round(statistics.median(lv), 3) if lv else None
+    peaks = [x for x in (rss_peak_mib(r) for r in rs) if x is not None]
+    sp_fps, sp_rss = spread(fv), spread(peaks)
+    crit = FPS_CRIT[crit_cls]
+    reasons = []
+    flags = []
+    if not judged:
+        v = "-"
+    elif not rs:
+        v = "NO_DATA"
+    elif len(rs) < REAL_USE_REPS:
+        v = "UNDECIDABLE"
+        reasons.append("reps_short")
+    elif (sp_fps is not None and sp_fps > SPREAD_FPS) or (sp_rss is not None and sp_rss > SPREAD_RSS):
+        v = "UNDECIDABLE"
+        reasons.append("unstable")
+    elif med_l1 is None or med_fps is None:
+        v = "UNDECIDABLE"
+        reasons.append("frames_short")
+    else:
+        v = "MET" if (med_fps >= crit[0] and med_l1 >= crit[1]) else "NOT_MET"
+        worst_f = min(fv) if fv else None
+        worst_l = min(lv) if lv else None
+        if (worst_f is not None and worst_f < WORST_FACTOR * crit[0]) or (worst_l is not None and worst_l < WORST_FACTOR * crit[1]):
+            flags.append("unstable_worst")
+    base_v = v
+    note = class_note(cls)
+    if judged and note and v in ("MET", "NOT_MET", "UNDECIDABLE"):
+        reasons = [note] + reasons
+        v = "REFERENCE_ONLY"
+    ref = FPS_REF_098.get(crit_cls)
+    card = gk[6] or None
+    return {"device_id": key[0], "class": cls, "bench": gk[0], "variant": gk[1], "measurement": gk[2], "quality": gk[3],
+            "resolution": gk[4], "window_mode": gk[5], "card": card, "scene_key": scene_key(gk[1], card),
+            "role": "card_part" if (judged and gk[0] == PUZZLE_BENCH and card) else "row",
+            "runs": len(rs), "invalid_runs": n_invalid, "card_mismatch_runs": n_mismatch,
+            "fps_avg": med_fps, "fps_min": round(min(fv), 3) if fv else None, "fps_max": round(max(fv), 3) if fv else None,
+            "low1_fps": med_l1, "low1_min": round(min(lv), 3) if lv else None,
+            "fps_spread_pct": round(sp_fps * 100, 1) if sp_fps is not None else None,
+            "rss_spread_pct": round(sp_rss * 100, 1) if sp_rss is not None else None,
+            "criterion": {"fps_avg": crit[0], "low1_fps": crit[1]} if judged else None,
+            "reference_0_98": (None if not (judged and ref and med_fps is not None and med_l1 is not None)
+                               else ("MET" if med_fps >= ref[0] and med_l1 >= ref[1] else "NOT_MET")),
+            "judged": judged, "base_verdict": base_v, "verdict": v, "reason": reasons, "flags": flags,
+            "evidence": [e for r in rs for e in run_evidence(r)]}
+
+
+def _pt04_margin(row):
+    """기준 대비 여유(작을수록 나쁨) = min(fps_avg ÷ 기준, low1 ÷ 기준) — 값이 없으면 None(모름 = 더 나쁜 쪽으로 본다)"""
+    c = row.get("criterion") or {}
+    if row.get("fps_avg") is None or row.get("low1_fps") is None or not c:
+        return None
+    return min(row["fps_avg"] / c["fps_avg"], row["low1_fps"] / c["low1_fps"])
+
+
+PT04_CARD_FIELDS = ("verdict", "base_verdict", "reason", "flags", "runs", "invalid_runs", "card_mismatch_runs", "fps_avg", "fps_min", "fps_max",
+                    "low1_fps", "low1_min", "fps_spread_pct", "rss_spread_pct", "reference_0_98")
+
+
+def _pt04_puzzle_worst(parts):
+    """D-134 — BENCH-01 퍼즐 판정 칸 = 카드 열림 · 닫힘 중 나쁜 쪽. parts = {card: 판정 행}(같은 장면 · 변형 · 측정 · 품질 · 해상도 · 창).
+    유효 실행이 없는 설정 = 빠짐(card_missing) — 한쪽만 있으면 그 값으로 판정. 나쁜 쪽 = 판정 심각도(NOT_MET > UNDECIDABLE > MET — 기준 기기 규칙
+    전 값) → 같으면 기준 대비 여유가 작은 쪽. 표 · JSON에는 두 값(by_card)을 모두 남긴다"""
+    one = next(iter(parts.values()))
+    have = {c: r for c, r in parts.items() if r["runs"] > 0}
+    missing = [c for c in CARDS if c not in have]
+    row = {k: one[k] for k in ("device_id", "class", "bench", "variant", "measurement", "quality", "resolution", "window_mode", "criterion", "judged")}
+    row.update({"card": "worst", "scene_key": one["variant"], "role": "puzzle_worst",
+                "by_card": {c: ({k: parts[c][k] for k in PT04_CARD_FIELDS} if c in parts else None) for c in CARDS},
+                "card_missing": (missing[0] if len(missing) == 1 else ("both" if missing else None)),
+                "runs": sum(r["runs"] for r in parts.values()), "invalid_runs": sum(r["invalid_runs"] for r in parts.values()),
+                "card_mismatch_runs": sum(r["card_mismatch_runs"] for r in parts.values()),
+                "evidence": [e for c in CARDS if c in parts for e in parts[c]["evidence"]]})
+    if not have:
+        row.update({"worst_card": None, "verdict": "NO_DATA", "base_verdict": "NO_DATA", "reason": [], "flags": [],
+                    "fps_avg": None, "fps_min": None, "fps_max": None, "low1_fps": None, "low1_min": None, "fps_spread_pct": None,
+                    "rss_spread_pct": None, "reference_0_98": None})
+        return row
+
+    def badness(c):
+        m = _pt04_margin(have[c])
+        return (VERDICT_SEVERITY.get(have[c]["base_verdict"], 0), -m if m is not None else float("inf"))
+
+    worst = max(sorted(have), key=badness)
+    w = have[worst]
+    reasons = list(w["reason"])
+    flags = []
+    for c in CARDS:
+        if c not in have:
+            continue
+        if c != worst and VERDICT_SEVERITY.get(have[c]["base_verdict"]) == VERDICT_SEVERITY.get(w["base_verdict"]):
+            reasons += [x for x in have[c]["reason"] if x not in reasons]
+        flags += [f for f in have[c]["flags"] if f not in flags]
+    flags += ["card_missing=%s" % c for c in missing]
+    refs = [have[c]["reference_0_98"] for c in have]
+    row.update({"worst_card": worst, "verdict": w["verdict"], "base_verdict": w["base_verdict"], "reason": reasons, "flags": flags,
+                "fps_avg": w["fps_avg"], "fps_min": w["fps_min"], "fps_max": w["fps_max"], "low1_fps": w["low1_fps"], "low1_min": w["low1_min"],
+                "fps_spread_pct": w["fps_spread_pct"], "rss_spread_pct": w["rss_spread_pct"],
+                "reference_0_98": "NOT_MET" if "NOT_MET" in refs else ("MET" if refs and all(x == "MET" for x in refs) else None)})
+    return row
+
+
 def judge_pt04(runs):
     rows = []
     devices = []
@@ -768,74 +952,47 @@ def judge_pt04(runs):
         mine = [r for r in base if device_key(r) == key]
         groups = {}
         invalid = {}
+        mismatch = {}
         for r in mine:
-            gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"])
+            # v0.6.2 — 카드 열림 · 닫힘 = 다른 설정(D-134): 끝 칸 card로 따로 묶는다
+            gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["card"] or "")
             if r["status"] != "COMPLETED" or r["draw_short"]:
                 invalid.setdefault(gk, []).append(r)
                 continue
+            if r["card_state_ok"] is False:                      # 카드 상태가 요청과 다름 → 판정에서 빼고 센다(D-134)
+                mismatch.setdefault(gk, []).append(r)
+                continue
             groups.setdefault(gk, []).append(r)
-        for gk in invalid:
+        for gk in list(invalid) + list(mismatch):
             groups.setdefault(gk, [])
         drows = []
-        for gk, rs in sorted(groups.items()):
-            judged = gk[2] == "real_use" and gk[3] == quality
-            fps = [run_fps(r) for r in rs]
-            l1 = [run_low1(r) for r in rs]
-            fv = [x for x in fps if x is not None]
-            lv = [x for x in l1 if x is not None]
-            med_fps = round(statistics.median(fv), 3) if fv else None
-            med_l1 = round(statistics.median(lv), 3) if lv else None
-            peaks = [x for x in (rss_peak_mib(r) for r in rs) if x is not None]
-            sp_fps, sp_rss = spread(fv), spread(peaks)
-            crit = FPS_CRIT[crit_cls]
-            reasons = []
-            flags = []
-            if not judged:
-                v = "-"
-            elif not rs:
-                v = "NO_DATA"
-            elif len(rs) < REAL_USE_REPS:
-                v = "UNDECIDABLE"
-                reasons.append("reps_short")
-            elif (sp_fps is not None and sp_fps > SPREAD_FPS) or (sp_rss is not None and sp_rss > SPREAD_RSS):
-                v = "UNDECIDABLE"
-                reasons.append("unstable")
-            elif med_l1 is None or med_fps is None:
-                v = "UNDECIDABLE"
-                reasons.append("frames_short")
-            else:
-                v = "MET" if (med_fps >= crit[0] and med_l1 >= crit[1]) else "NOT_MET"
-                worst_f = min(fv) if fv else None
-                worst_l = min(lv) if lv else None
-                if (worst_f is not None and worst_f < WORST_FACTOR * crit[0]) or (worst_l is not None and worst_l < WORST_FACTOR * crit[1]):
-                    flags.append("unstable_worst")
-            note = class_note(cls)
-            if judged and note and v in ("MET", "NOT_MET", "UNDECIDABLE"):
-                reasons = [note] + reasons
-                v = "REFERENCE_ONLY"
-            ref = FPS_REF_098.get(crit_cls)
-            row = {"device_id": key[0], "class": cls, "bench": gk[0], "variant": gk[1], "measurement": gk[2], "quality": gk[3],
-                   "resolution": gk[4], "window_mode": gk[5], "runs": len(rs), "invalid_runs": len(invalid.get(gk, [])),
-                   "fps_avg": med_fps, "fps_min": round(min(fv), 3) if fv else None, "fps_max": round(max(fv), 3) if fv else None,
-                   "low1_fps": med_l1, "low1_min": round(min(lv), 3) if lv else None,
-                   "fps_spread_pct": round(sp_fps * 100, 1) if sp_fps is not None else None,
-                   "rss_spread_pct": round(sp_rss * 100, 1) if sp_rss is not None else None,
-                   "criterion": {"fps_avg": crit[0], "low1_fps": crit[1]} if judged else None,
-                   "reference_0_98": (None if not (judged and ref and med_fps is not None and med_l1 is not None)
-                                      else ("MET" if med_fps >= ref[0] and med_l1 >= ref[1] else "NOT_MET")),
-                   "judged": judged, "verdict": v, "reason": reasons, "flags": flags,
-                   "evidence": [e for r in rs for e in run_evidence(r)]}
+        puzzle_parts = {}
+        for gk, rs in sorted(groups.items(), key=lambda kv: (kv[0][:6], _card_order(kv[0][6]))):
+            row = _pt04_row(key, crit_cls, quality, gk, rs, len(invalid.get(gk, [])), len(mismatch.get(gk, [])))
             drows.append(row)
+            if row["role"] == "card_part":
+                puzzle_parts.setdefault(gk[:6], {})[row["card"]] = row
+        for pk, parts in sorted(puzzle_parts.items()):          # 나쁜 쪽 행을 그 설정 행들 바로 뒤에
+            worst = _pt04_puzzle_worst(parts)
+            last = max(i for i, r in enumerate(drows) if r["role"] == "card_part" and
+                       (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"]) == pk)
+            drows.insert(last + 1, worst)
         rows += drows
-        judged_rows = [r for r in drows if r["judged"] and r["verdict"] != "NO_DATA"]
+        judged_rows = [r for r in drows if r["judged"] and r["verdict"] != "NO_DATA" and r["role"] != "card_part"]
         dv = _device_verdict(key, judged_rows, SCENE_BENCHES, lambda rr: rr["bench"])
-        dv["reps"] = "short" if any("reps_short" in r["reason"] for r in judged_rows) or dv["missing"] else "ok"
+        # 반복 수는 카드 설정 행도 본다(나쁜 쪽이 다른 카드여도 한 설정이 5회 미만이면 short — §2.4 p7 ① 카드마다 5 + 3)
+        dv["reps"] = "short" if any("reps_short" in r["reason"] for r in drows if r["judged"] and r["verdict"] != "NO_DATA") or dv["missing"] else "ok"
         dv["flags"] = sorted({f for r in judged_rows for f in r["flags"]})
         dv["quality"] = quality
         dv["criterion"] = {"fps_avg": FPS_CRIT[crit_cls][0], "low1_fps": FPS_CRIT[crit_cls][1]}
+        dv["card_missing"] = ["%s %s: %s" % (r["bench"], r["variant"], r["card_missing"]) for r in drows
+                              if r["role"] == "puzzle_worst" and r["judged"] and r.get("card_missing")]
+        dv["card_mismatch_runs"] = sum(r["card_mismatch_runs"] for r in drows if r["role"] != "puzzle_worst")
         devices.append(dv)
     return {"format": "boko.pt04_verdict", "criteria": FPS_CRIT, "reference_0_98": FPS_REF_098, "rows": rows, "devices": devices,
-            "note": "OD-29 승인 전 기본값(PF-2 계수 1.0) — 58.8은 참고 열 reference_0_98. 판정 행 = 실사용 · 판정 품질(low = low, normal = medium)"}
+            "note": "OD-29 승인 전 기본값(PF-2 계수 1.0) — 58.8은 참고 열 reference_0_98. 판정 행 = 실사용 · 판정 품질(low = low, normal = medium). "
+                    "v0.6.2 D-134: BENCH-01 퍼즐 = 카드 열림 · 닫힘 설정마다 계산(role card_part)하고 판정 칸은 나쁜 쪽(role puzzle_worst · worst_card · "
+                    "by_card), 한쪽만 있으면 card_missing. card_open_at_ready가 요청과 다른 실행은 판정에서 빼고 card_mismatch_runs로 셈"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- PT-05
@@ -930,6 +1087,7 @@ def judge_one_soak(run):
     crit = {}
     leak_fail = []
     unknown = []
+    cells_undecidable = []
     base_i = next((i for i, c in enumerate(cps) if int(c["lap"]) == SOAK_WARMUP_LAPS + 1), None)
     orphan_bad = [int(c["lap"]) for c in cps if int(_num(c.get("orphan_nodes")) or 0) != 0]
     crit["L-1"] = {"status": "fail" if orphan_bad else ("ok" if cps else "unknown"), "laps_bad": orphan_bad}
@@ -945,8 +1103,10 @@ def judge_one_soak(run):
             crit[k] = {"status": "fail" if bad else "ok", "base": b.get(field), "laps_bad": bad, "end": cps[-1].get(field)}
         dres = (_num(cps[-1].get("resource_count")) or 0) - (_num(b.get("resource_count")) or 0)
         crit["L-6"] = {"status": "fail" if dres > L6_RESOURCES else "ok", "delta": dres, "limit": L6_RESOURCES}
-        static = [_num(c.get("static_mib")) for c in after]
-        static_ok = any(x for x in static)
+        # D-135 ①: 0 · 없음 = 측정 못 함(릴리스 템플릿 MEMORY_STATIC = 0) — 0을 값으로 쓰지 않는다
+        static = [x if (x is not None and x > 0) else None for x in (_num(c.get("static_mib")) for c in after)]
+        static_pts = [x for x in static if x is not None]
+        static_ok = bool(static_pts)
         rss_after = rss[base_i:]
         rss_ok = all(x is not None for x in rss_after) and bool(rss_after)
         fp_after = fpt[base_i:]
@@ -954,10 +1114,10 @@ def judge_one_soak(run):
         hours = [(_num(c.get("t_ms")) or 0.0) / 3600000.0 for c in after]
         l5 = {}
         if static_ok:
-            ds = static[-1] - static[0]
+            ds = static_pts[-1] - static_pts[0]
             l5["static"] = {"delta_mib": round(ds, 2), "limit": L5_STATIC_MIB, "status": "fail" if ds > L5_STATIC_MIB else "ok"}
         else:
-            l5["static"] = {"status": "unsupported", "note": "static_mib 0 — 릴리스 템플릿 MEMORY_STATIC 미지원"}
+            l5["static"] = dict(STATIC_UNAVAILABLE)
         if rss_ok:
             dr = rss_after[-1] - rss_after[0]
             l5["rss"] = {"delta_mib": round(dr, 1), "limit": L5_RSS_MIB, "status": "fail" if dr > L5_RSS_MIB else "ok", "source": rss_src}
@@ -983,7 +1143,7 @@ def judge_one_soak(run):
                                       ("footprint_mib_per_h", sl_f, L4_FOOTPRINT_MIB_H, fp_ok),
                                       ("object_pct_per_h", sl_o_pct, L4_OBJECT_PCT_H, True)):
             if name == "static_mib_per_h" and not static_ok:
-                l4[name] = {"status": "unsupported"}
+                l4[name] = dict(STATIC_UNAVAILABLE)
                 continue
             if val is None:
                 l4[name] = {"status": "unknown"}
@@ -993,8 +1153,9 @@ def judge_one_soak(run):
                 st = "reference_" + st                          # 짧은 실행의 기울기 = 참고(판정에 넣지 않음)
             l4[name] = {"value": round(val, 3), "limit": lim, "status": st}
         crit["L-4"] = {"status": _combine([x["status"] for x in l4.values()]), "parts": l4}
-        if not static_ok:
-            unknown.append("static_unsupported")
+        if not static_ok:                                   # 칸만 판정 불가 — L-4 · L-5 묶음은 RSS · footprint(· 객체)로(D-135 ①)
+            cells_undecidable += [{"cell": "L-4 static_mib_per_h", "verdict": "UNDECIDABLE", "reason": "static_unavailable"},
+                                  {"cell": "L-5 static", "verdict": "UNDECIDABLE", "reason": "static_unavailable"}]
         if not rss_ok:
             unknown.append("rss_missing")
         if not fp_ok:
@@ -1039,10 +1200,16 @@ def judge_one_soak(run):
             "laps": laps, "duration_s": round(dur, 1) if dur is not None else None, "stopped": sf.get("stopped"),
             "leak": leak, "leak_fail": leak_fail, "stability": stability, "stability_fail": stab_fail, "criteria": crit, "stability_detail": stab,
             "rss_source": rss_src, "footprint_source": fp_src, "checkpoints": table,
+            "static_memory": "unavailable" if any(c["reason"] == "static_unavailable" for c in cells_undecidable) else
+                             ("measured" if base_i is not None else "unknown"),
+            "cells_undecidable": cells_undecidable,
             "evidence": run_evidence(run, ("soak_checkpoints.jsonl", "stdout.log", "timeout.json", "conditions.json"))}
 
 
 def _combine(sts):
+    sts = [s for s in sts if s != "unavailable"]           # D-135 ① 측정 못 한 칸(정적 메모리 — 릴리스)은 묶음 판정에서 뺀다
+    if not sts:
+        return "unknown"
     if "fail" in sts:
         return "fail"
     if all(s == "ok" for s in sts):
@@ -1055,11 +1222,14 @@ def _combine(sts):
 def judge_pt05(runs):
     soaks = [r for r in runs if r["soak"]]
     rows = [judge_one_soak(r) for r in soaks]
-    if not any(r["class"] == "low" for r in rows):
-        rows.append({"device_id": "-", "class": "low", "os_share": "windows", "verdict": "NO_DATA", "reason": [], "laps": 0, "duration_s": None,
-                     "stopped": None, "leak": "unknown", "leak_fail": [], "stability": "unknown", "stability_fail": [], "criteria": {},
-                     "stability_detail": {}, "rss_source": "none", "footprint_source": "none", "checkpoints": [], "evidence": []})
-    order = {"low": 1}
+    # 판정 줄(§8 머리 v0.6.2): 자료 없는 등급도 줄 — PT-05는 기기 등급 규칙의 예외(그 OS 몫)라 normal도 NO_DATA(UNDECIDABLE no_reference_device 아님)
+    for cls, share in (("normal", "unknown"), ("low", "windows")):
+        if not any(r["class"] == cls for r in rows):
+            rows.append({"device_id": "-", "class": cls, "os_share": share, "verdict": "NO_DATA", "reason": [], "laps": 0, "duration_s": None,
+                         "stopped": None, "leak": "unknown", "leak_fail": [], "stability": "unknown", "stability_fail": [], "criteria": {},
+                         "stability_detail": {}, "rss_source": "none", "footprint_source": "none", "checkpoints": [], "static_memory": "unknown",
+                         "cells_undecidable": [], "evidence": []})
+    order = {"normal": 1, "low": 2}
     rows.sort(key=lambda r: (order.get(r["class"], 0), r["class"], r["device_id"]))
     return {"format": "boko.pt05_verdict", "rows": rows,
             "limits": {"laps_min": SOAK_MIN_LAPS, "duration_min_s": SOAK_MIN_S, "warmup_laps": SOAK_WARMUP_LAPS, "L4_static_mib_h": L4_STATIC_MIB_H,
@@ -1067,7 +1237,8 @@ def judge_pt05(runs):
                        "L5_static_mib": L5_STATIC_MIB, "L5_rss_mib": L5_RSS_MIB, "L5_footprint_mib": L5_FOOTPRINT_MIB,
                        "L6_resources": L6_RESOURCES},
             "note": "PT-05 — 기기 행마다 그 OS 몫(M4 = macOS 몫). L-4 · L-5는 RSS와 footprint(v0.6.1 D-131)에 같은 한도 — 둘 다 만족해야 하고 "
-                    "footprint가 없으면 판정 불가(footprint_missing). L-4 기울기는 20바퀴 · 2시간이 안 되면 참고(reference_*). 정적 메모리 0 = 릴리스 템플릿 미지원"}
+                    "footprint가 없으면 판정 불가(footprint_missing). L-4 기울기는 20바퀴 · 2시간이 안 되면 참고(reference_*, D-135 ②). 정적 메모리가 모두 0 · 없음"
+                    "(릴리스 템플릿) = L-4 · L-5 정적 칸만 UNDECIDABLE static_unavailable(cells_undecidable) — L-4 · L-5는 RSS · footprint로(D-135 ①)"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- PT-06
@@ -1132,11 +1303,12 @@ def judge_pt06(runs, budgets):
         for r in mine:
             if r["measurement"] not in ("real_use", "headroom"):
                 continue
-            gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["render_scale"])
+            # v0.6.2 — 카드 열림 · 닫힘 = 다른 설정(D-134): 끝 칸 card로 따로 묶는다
+            gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["render_scale"], r["card"] or "")
             groups.setdefault(gk, []).append(r)
         drows = []
         over = 0
-        for gk, rs in sorted(groups.items(), key=lambda kv: tuple(str(x) for x in kv[0])):
+        for gk, rs in sorted(groups.items(), key=lambda kv: (tuple(str(x) for x in kv[0][:7]), _card_order(kv[0][7]))):
             cells = {n: _agg([_scalar_stat(r, n) for r in rs]) for n in PT06_SCALAR}
             outer = [_outer_stats(r) for r in rs]
             for n in PT06_OUTER:
@@ -1152,13 +1324,14 @@ def judge_pt06(runs, budgets):
                     bud[bname] = "over" if v[stat] > b["max"] else "ok"
             over += sum(1 for x in bud.values() if x == "over")
             drows.append({"device_id": key[0], "class": key[1], "bench": gk[0], "variant": gk[1], "measurement": gk[2], "quality": gk[3],
-                          "resolution": gk[4], "window_mode": gk[5], "render_scale": gk[6], "runs": len(rs), "cells": cells, "missing": missing,
+                          "resolution": gk[4], "window_mode": gk[5], "render_scale": gk[6], "card": gk[7] or None,
+                          "scene_key": scene_key(gk[1], gk[7]), "runs": len(rs), "cells": cells, "missing": missing,
                           "budget": bud, "evidence": [e for r in rs for e in run_evidence(r, ("cpu.csv", "gpu_util.csv"))]})
         sw = []
         for b in (SWEEP_BENCHES if mine else ()):
             by_scale = {}
-            for r in mine:
-                if r["bench"] == b and r["measurement"] == "headroom" and r["render_scale"] is not None:
+            for r in mine:                                      # 스윕 ② = 카드 열림만(D-134 Q-K-4) — 0.75 점의 ① 여유 닫힘 실행을 섞지 않는다
+                if r["bench"] == b and r["measurement"] == "headroom" and r["render_scale"] is not None and r["card"] != "closed":
                     by_scale.setdefault(round(r["render_scale"], 2), []).append(r)
             p50 = {}
             for sc in SWEEP_SCALES:
@@ -1215,7 +1388,156 @@ def judge_pt06(runs, budgets):
                         "reference": note is not None,
                         "evidence": sorted({e for r in drows for e in r["evidence"]})})
     return {"format": "boko.pt06_verdict", "rows": rows, "sweeps": sweeps, "devices": devices,
-            "note": "보고형(TEST_PLAN §6.4) — COMPLETE = 표가 빠짐없음. §1.3 예산 = 경고 열(budget). 기준 기기 아닌 행은 reference"}
+            "note": "보고형(TEST_PLAN §6.4) — COMPLETE = 표가 빠짐없음. §1.3 예산 = 경고 열(budget). 기준 기기 아닌 행은 reference. "
+                    "v0.6.2: 카드 열림 · 닫힘은 다른 행(card), 스윕은 카드 열림만(D-134)"}
+
+
+# -------------------------------------------------------------------------------------------------------------------- PT-02
+def stage_pass_rows(run):
+    """스테이지 패스 줄(`boko.soak_stage_row`) — soak_stage_pass.jsonl(바로 덧붙인 줄 — 크래시에도 남음) 먼저, 결과 soak.stage_pass[]로 채움. 차례 = i"""
+    rows = {}
+    for idx, line in enumerate(_read_text(os.path.join(run["dir"], STAGE_PASS_FILE)).splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            c = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(c, dict) and c.get("kind"):
+            rows[int(c["i"]) if _num(c.get("i")) is not None else idx] = c
+    field = (run["soak_field"] or {}).get("stage_pass")
+    if isinstance(field, list):
+        for idx, c in enumerate(field):
+            if isinstance(c, dict) and c.get("kind"):
+                rows.setdefault(int(c["i"]) if _num(c.get("i")) is not None else idx, c)
+    return [rows[k] for k in sorted(rows)]
+
+
+def _nodes(row):
+    v = _num(row.get("node_count"))
+    return int(v) if v is not None else None
+
+
+def judge_one_stage_pass(run):
+    """D-135 ④ — 월드마다 기준 = 허브 두 번째 진입(첫 hub_after_stage) node_count. 그 뒤 진입 > 기준 = increased(NOT_MET), < 기준 = decreased
+    (통과 · 값을 적음 — 무엇이 사라졌는지는 측정 보고서 몫), 모든 줄 orphan_nodes = 0"""
+    rows = stage_pass_rows(run)
+    worlds = {}
+    order = []
+    orphan_bad = []
+    unstable = 0
+    for r in rows:
+        kind = str(r.get("kind") or "")
+        orph = int(_num(r.get("orphan_nodes")) or 0)
+        if orph != 0:
+            orphan_bad.append({"kind": kind, "world": r.get("world") or "", "stage": r.get("stage") or "", "orphans": orph})
+        if r.get("stable") is False:
+            unstable += 1
+        if kind in ("hub_first", "hub_after_stage"):
+            w = str(r.get("world") or "")
+            if w not in worlds:
+                worlds[w] = {"first": None, "after": []}
+                order.append(w)
+            if kind == "hub_first":
+                if worlds[w]["first"] is None:
+                    worlds[w]["first"] = r
+            else:
+                worlds[w]["after"].append(r)
+    kinds = [str(r.get("kind") or "") for r in rows]
+    complete = run["status"] == "COMPLETED" and "map_end" in kinds
+    wrows = []
+    for w in order:
+        first, after = worlds[w]["first"], worlds[w]["after"]
+        orph_w = [o for o in orphan_bad if o["world"] == w]
+        wr = {"world": w, "hub_first_nodes": _nodes(first) if first else None, "visits": len(after), "baseline_nodes": None,
+              "baseline_stage": None, "max_nodes": None, "min_nodes": None, "increased": [], "decreased": [], "orphans": orph_w,
+              "verdict": "UNDECIDABLE", "reason": [], "flags": []}
+        if not after:
+            wr["reason"].append("baseline_missing")             # 허브 진입이 한 번뿐 — 두 번째 진입 기준이 없다
+        else:
+            base = _nodes(after[0])
+            later = [(a, _nodes(a)) for a in after[1:]]
+            if base is None or any(n is None for _a, n in later):
+                wr["reason"].append("nodes_missing")
+            else:
+                wr["baseline_nodes"] = base
+                wr["baseline_stage"] = after[0].get("stage") or ""
+                vals = [base] + [n for _a, n in later]
+                wr["max_nodes"], wr["min_nodes"] = max(vals), min(vals)
+                wr["increased"] = [{"stage": a.get("stage") or "", "nodes": n, "delta": n - base} for a, n in later if n > base]
+                wr["decreased"] = [{"stage": a.get("stage") or "", "nodes": n, "delta": n - base} for a, n in later if n < base]
+                if wr["hub_first_nodes"] is not None:
+                    wr["first_to_baseline_delta"] = base - wr["hub_first_nodes"]   # 첫 진입에만 있는 노드(안내 · 첫 캐시) — 참고
+        if wr["increased"]:
+            wr["reason"].append("increased")
+        if orph_w:
+            wr["reason"].append("orphans")
+        if wr["increased"] or orph_w:
+            wr["verdict"] = "NOT_MET"
+        elif not wr["reason"]:
+            wr["verdict"] = "MET"
+        if wr["decreased"]:
+            wr["flags"].append("decreased")
+        wrows.append(wr)
+    run_orph = [o for o in orphan_bad if o["world"] not in worlds]   # 월드맵 줄(map_start · map_end)
+    reasons = []
+    flags = []
+    if not rows:
+        v = "NO_DATA"
+    elif any(w["verdict"] == "NOT_MET" for w in wrows) or run_orph:
+        v = "NOT_MET"
+        reasons += sorted({x for w in wrows for x in w["reason"] if x in ("increased", "orphans")} | ({"orphans"} if run_orph else set()))
+    elif not complete:
+        v = "UNDECIDABLE"
+        reasons.append("pass_incomplete")
+    elif not wrows:
+        v = "UNDECIDABLE"
+        reasons.append("no_hub_rows")
+    elif any(w["verdict"] == "UNDECIDABLE" for w in wrows):
+        v = "UNDECIDABLE"
+        reasons += sorted({x for w in wrows for x in w["reason"]})
+    else:
+        v = "MET"
+    if any(w["decreased"] for w in wrows):
+        flags.append("decreased")
+    if unstable:
+        flags.append("unstable_checkpoints=%d" % unstable)
+    return {"device_id": run["device_id"], "class": run["class"], "status": run["status"], "complete": complete, "verdict": v, "reason": reasons,
+            "flags": flags, "worlds": len(wrows), "increased": sum(1 for w in wrows if w["increased"]),
+            "decreased": sum(1 for w in wrows if w["decreased"]),
+            "increased_entries": sum(len(w["increased"]) for w in wrows), "decreased_entries": sum(len(w["decreased"]) for w in wrows),
+            "hub_visits": sum(w["visits"] for w in wrows), "rows": len(rows), "orphans_map": run_orph, "world_rows": wrows,
+            "evidence": run_evidence(run, (STAGE_PASS_FILE, "stdout.log", "timeout.json"))}
+
+
+def judge_pt02(runs):
+    """PT-02 허브 노드 수(D-135 ④) — 정확 기준이라 기기와 무관(P7-L N-L07: M4 1회): 자료가 있는 기기 행은 등급과 상관없이 MET · NOT_MET.
+    기기 행 판정 = 실행 중 나쁜 값(NOT_MET > UNDECIDABLE > MET). 자료 없는 등급(normal · low) = NO_DATA 줄"""
+    passes = [r for r in runs if r["bench"] == STAGE_PASS_BENCH]
+    prow = [judge_one_stage_pass(r) for r in passes]
+    devices = []
+    for key in _device_rows(passes):
+        mine = [p for p in prow if (p["device_id"], p["class"]) == key]
+        if not mine:
+            devices.append({"device_id": key[0], "class": key[1], "verdict": "NO_DATA", "reason": [], "flags": [], "worlds": 0, "increased": 0,
+                            "decreased": 0, "passes": 0, "evidence": []})
+            continue
+        worst = max(mine, key=lambda p: VERDICT_SEVERITY.get(p["verdict"], 0))
+        reasons = []
+        for p in mine:
+            if VERDICT_SEVERITY.get(p["verdict"], 0) == VERDICT_SEVERITY.get(worst["verdict"], 0):
+                reasons += [x for x in p["reason"] if x not in reasons]
+        wset = {w["world"] for p in mine for w in p["world_rows"]}
+        devices.append({"device_id": key[0], "class": key[1], "verdict": worst["verdict"], "reason": reasons,
+                        "flags": sorted({f for p in mine for f in p["flags"]}), "worlds": len(wset),
+                        "increased": len({w["world"] for p in mine for w in p["world_rows"] if w["increased"]}),
+                        "decreased": len({w["world"] for p in mine for w in p["world_rows"] if w["decreased"]}),
+                        "passes": len(mine), "evidence": sorted({e for p in mine for e in p["evidence"]})})
+    return {"format": "boko.pt02_verdict", "rows": prow, "devices": devices, "exact_device_independent": True,
+            "note": "PT-02 허브 노드 수(D-135 ④) — 월드마다 기준 = 허브 두 번째 진입(첫 hub_after_stage) node_count, 그 뒤 진입이 크면 NOT_MET(increased) · "
+                    "작으면 통과 + decreased(값은 world_rows — 무엇이 사라졌는지는 측정 보고서), orphan_nodes = 0. 정확 기준이라 기기와 무관(N-L07). "
+                    "시간 예산(stage_enter_ms · stage_exit_ms)은 pt01. increased · decreased = 그런 진입이 있는 월드 수(진입 수는 *_entries)"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- 출력
@@ -1232,6 +1554,16 @@ def _fmt_cell(c, k="median"):
     return c
 
 
+CARD_LABEL = {"open": "열림", "closed": "닫힘"}
+
+
+def _pt04_card_cell(r):
+    if r.get("role") == "puzzle_worst":
+        return "나쁜 쪽(%s)%s" % (CARD_LABEL.get(r.get("worst_card") or "", "-"),
+                               (" · 빠짐 %s" % r["card_missing"]) if r.get("card_missing") else "")
+    return CARD_LABEL.get(r.get("card") or "", "-")
+
+
 def write_p7(out_dir, cmd, v):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, cmd + ".json"), "w", encoding="utf-8") as f:
@@ -1243,30 +1575,38 @@ def write_p7(out_dir, cmd, v):
         md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "빠진 장면", "설계 상한 넘음"],
                         [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], ",".join(d.get("missing", [])),
                           d.get("over_design", 0)] for d in v["devices"]])
-        md += [""] + _md_table(["기기", "장면", "변형", "해상도", "품질", "실행", "판정 값 MiB", "기준", "RSS 대표(최대) MiB", "footprint 대표(최대) MiB",
+        md += [""] + _md_table(["기기", "장면", "변형", "카드", "해상도", "품질", "실행", "판정 값 MiB", "기준", "RSS 대표(최대) MiB", "footprint 대표(최대) MiB",
                                 "편차 %", "정적 MiB", "비디오 MiB", "텍스처 MiB", "RSS+비디오", "예산", "판정", "까닭"],
-                               [[r["device_id"], r["bench"], r["variant"], r["resolution"], r["quality"], r["runs"], r["mem_peak_mib"], r["memory_basis"],
+                               [[r["device_id"], r["bench"], r["variant"], CARD_LABEL.get(r.get("card") or "", "-"), r["resolution"], r["quality"], r["runs"],
+                                 r["mem_peak_mib"], r["memory_basis"],
                                  "%s (%s)" % (r["rss_peak_mib"], r["rss_peak_max_mib"]),
                                  "%s (%s)" % (r["footprint_peak_mib"], r["footprint_peak_max_mib"]) if r["footprint_peak_mib"] is not None else "없음",
                                  r["rss_spread_pct"], r["static_peak_mib"] or "미지원",
                                  r["video_peak_mib"], r["texture_mib"], r["rss_plus_video_mib"], r["budget"], r["verdict"], ",".join(r["reason"])]
                                 for r in v["rows"]])
     elif cmd == "pt04":
-        md += ["# PT-04 프레임 레이트 판정", "", "- 기준(OD-29 승인 전 기본값): low fps_avg ≥ 30 ∧ low1 ≥ 24 · normal fps_avg ≥ 60 ∧ low1 ≥ 48 — 58.8은 참고 열", ""]
-        md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "반복", "표시"],
-                        [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], d["reps"], ",".join(d["flags"])]
+        md += ["# PT-04 프레임 레이트 판정", "", "- 기준(OD-29 승인 전 기본값): low fps_avg ≥ 30 ∧ low1 ≥ 24 · normal fps_avg ≥ 60 ∧ low1 ≥ 48 — 58.8은 참고 열",
+               "- BENCH-01 퍼즐(v0.6.2 — D-134): 카드 열림 · 닫힘을 따로 계산하고 판정 칸 = 둘 중 나쁜 쪽(카드 칸 \"나쁜 쪽\" 행). 한쪽만 있으면 그 값 + "
+               "card_missing. 카드 상태가 요청과 다른 실행은 판정에서 뺌(\"카드 다름\" 셈)", ""]
+        md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "반복", "표시", "카드 빠짐", "카드 다름(뺀 실행)"],
+                        [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], d["reps"], ",".join(d["flags"]),
+                          "; ".join(d.get("card_missing", [])), d.get("card_mismatch_runs", 0)]
                          for d in v["devices"]])
-        md += [""] + _md_table(["기기", "장면", "변형", "측정", "품질", "해상도", "실행(무효)", "fps_avg 중앙(최소–최대)", "low1 중앙(최소)", "편차 fps %",
-                                "판정", "까닭 · 표시", "참고 0.98"],
-                               [[r["device_id"], r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"],
-                                 "%d (%d)" % (r["runs"], r["invalid_runs"]), "%s (%s–%s)" % (r["fps_avg"], r["fps_min"], r["fps_max"]),
+        md += [""] + _md_table(["기기", "장면", "변형", "카드", "측정", "품질", "해상도", "실행(무효 · 카드 다름)", "fps_avg 중앙(최소–최대)", "low1 중앙(최소)",
+                                "편차 fps %", "판정", "까닭 · 표시", "참고 0.98"],
+                               [[r["device_id"], r["bench"], r["variant"], _pt04_card_cell(r), r["measurement"], r["quality"], r["resolution"],
+                                 "%d (%d · %d)" % (r["runs"], r["invalid_runs"], r.get("card_mismatch_runs", 0)),
+                                 "%s (%s–%s)" % (r["fps_avg"], r["fps_min"], r["fps_max"]),
                                  "%s (%s)" % (r["low1_fps"], r["low1_min"]), r["fps_spread_pct"], r["verdict"], ",".join(r["reason"] + r["flags"]),
                                  r["reference_0_98"]] for r in v["rows"]])
     elif cmd == "pt05":
         md += ["# PT-05 장시간 실행(누수 · 안정성) 판정", ""]
-        md += _md_table(["기기", "등급", "OS 몫", "판정", "까닭", "바퀴", "시간 s", "누수", "어긴 것", "안정성", "안정성 문제", "RSS 출처", "footprint 출처"],
+        md += _md_table(["기기", "등급", "OS 몫", "판정", "까닭", "바퀴", "시간 s", "누수", "어긴 것", "안정성", "안정성 문제", "RSS 출처", "footprint 출처",
+                         "정적 메모리", "판정 불가 칸"],
                         [[r["device_id"], r["class"], r["os_share"], r["verdict"], ",".join(r["reason"]), r["laps"], r["duration_s"], r["leak"],
-                          ",".join(r["leak_fail"]), r["stability"], "; ".join(r["stability_fail"]), r["rss_source"], r.get("footprint_source", "none")]
+                          ",".join(r["leak_fail"]), r["stability"], "; ".join(r["stability_fail"]), r["rss_source"], r.get("footprint_source", "none"),
+                          r.get("static_memory", "-"),
+                          "; ".join("%s %s %s" % (c["cell"], c["verdict"], c["reason"]) for c in r.get("cells_undecidable", []))]
                          for r in v["rows"]])
         for r in v["rows"]:
             if not r["checkpoints"]:
@@ -1286,14 +1626,33 @@ def write_p7(out_dir, cmd, v):
                         [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], d["over"], "; ".join(d["gaps"][:12])]
                          for d in v["devices"]])
         md += ["", "칸 = 중앙값 / p95 / 최대", ""]
-        md += _md_table(["기기", "장면", "측정", "품질", "배율", "실행"] + list(PT06_SCALAR) + list(PT06_OUTER) + ["예산 넘음"],
-                        [[r["device_id"], r["bench"], r["measurement"], r["quality"], r["render_scale"], r["runs"]]
+        md += _md_table(["기기", "장면", "카드", "측정", "품질", "배율", "실행"] + list(PT06_SCALAR) + list(PT06_OUTER) + ["예산 넘음"],
+                        [[r["device_id"], r["bench"], CARD_LABEL.get(r.get("card") or "", "-"), r["measurement"], r["quality"], r["render_scale"], r["runs"]]
                          + [_fmt_cell(r["cells"][n]) for n in PT06_SCALAR + PT06_OUTER]
                          + [",".join(k for k, x in r["budget"].items() if x == "over")] for r in v["rows"]])
-        md += ["", "스윕(여유 측정 frame_ms_p50 — 1.0 / 0.75 / 0.5, 감소율 %, 병목):", ""]
+        md += ["", "스윕(여유 측정 frame_ms_p50 — 1.0 / 0.75 / 0.5, 감소율 %, 병목 · 카드 열림만 — D-134):", ""]
         md += _md_table(["기기", "장면", "p50 1.0", "p50 0.75", "p50 0.5", "감소 0.75 %", "감소 0.5 %", "병목", "실행 수"],
                         [[s["device_id"], s["bench"], s["frame_ms_p50"]["1.0"], s["frame_ms_p50"]["0.75"], s["frame_ms_p50"]["0.5"],
                           s["reduction_pct"]["0.75"], s["reduction_pct"]["0.5"], s["bottleneck"], json.dumps(s["runs"])] for s in v["sweeps"]])
+    elif cmd == "pt02":
+        md += ["# PT-02 스테이지 전환 — 허브 노드 수 판정(D-135 ④)", "",
+               "- 기준 = 월드마다 허브 **두 번째 진입**(첫 hub_after_stage) node_count. 그 뒤 진입이 크면 NOT_MET · 작으면 통과 + decreased(값을 적음) · "
+               "orphan_nodes = 0. 정확 기준 — 기기와 무관", ""]
+        md += _md_table(["기기", "등급", "판정", "까닭", "표시", "월드", "늘어난 월드", "줄어든 월드", "패스"],
+                        [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), ",".join(d["flags"]), d["worlds"], d["increased"],
+                          d["decreased"], d["passes"]] for d in v["devices"]])
+        for p in v["rows"]:
+            md += ["", "## %s (%s) — %s · 줄 %d · 허브 재진입 %d · 끝까지 %s" % (p["device_id"], p["class"], p["verdict"], p["rows"], p["hub_visits"],
+                                                                         "예" if p["complete"] else "아니오"), ""]
+            md += _md_table(["월드", "첫 진입 nodes(참고)", "기준 nodes(스테이지)", "재진입 수", "최대", "최소", "늘어남(스테이지 nodes Δ)",
+                             "줄어듦(스테이지 nodes Δ)", "orphan", "판정", "까닭 · 표시"],
+                            [[w["world"], w["hub_first_nodes"], "%s (%s)" % (w["baseline_nodes"], w["baseline_stage"]), w["visits"], w["max_nodes"],
+                              w["min_nodes"], "; ".join("%s %d %+d" % (x["stage"], x["nodes"], x["delta"]) for x in w["increased"]),
+                              "; ".join("%s %d %+d" % (x["stage"], x["nodes"], x["delta"]) for x in w["decreased"]),
+                              "; ".join("%s %s %d" % (o["kind"], o["stage"], o["orphans"]) for o in w["orphans"]), w["verdict"],
+                              ",".join(w["reason"] + w["flags"])] for w in p["world_rows"]])
+            for o in p["orphans_map"]:
+                md.append("- 월드맵 줄 orphan: %s %d" % (o["kind"], o["orphans"]))
     md += ["", "- %s" % v["note"]]
     with open(os.path.join(out_dir, cmd + ".md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md) + "\n")
@@ -1316,12 +1675,16 @@ def result_lines(cmd, v):
     elif cmd == "pt06":
         for d in v["devices"]:
             out.append("PT06_RESULT: %s device=%s scenes=%d over=%d id=%s" % (d["verdict"], d["class"], d["scenes"], d["over"], d["device_id"]))
+    elif cmd == "pt02":
+        for d in v["devices"]:
+            out.append("PT02_RESULT: %s device=%s worlds=%d increased=%d decreased=%d id=%s" % (d["verdict"], d["class"], d["worlds"], d["increased"],
+                                                                                                d["decreased"], d["device_id"]))
     return out
 
 
-P7_COMMANDS = ("pt03", "pt04", "pt05", "pt06")
+P7_COMMANDS = ("pt02", "pt03", "pt04", "pt05", "pt06")
 USAGE = ("usage: judge_perf.py pt01 <result dirs/files…> [--out DIR] [--budgets FILE] [--budget-ms N] [--reps N]\n"
-         "       judge_perf.py pt03|pt04|pt05|pt06 <result dirs/files…> [--out DIR] [--budgets FILE]")
+         "       judge_perf.py pt02|pt03|pt04|pt05|pt06 <result dirs/files…> [--out DIR] [--budgets FILE]")
 
 
 P7_PATH_RE = re.compile(r"_P7")      # E 게이트(check_required_tests.py --evidence, P7-T C-T-3): pt0N.json은 경로에 _P7이 든 폴더 아래여야 찾는다
@@ -1358,13 +1721,17 @@ def main_p7(cmd, args):
     if not paths:
         print(USAGE, file=sys.stderr)
         return 2
-    try:
-        budgets = load_runtime_budgets(budgets_file)
-    except ValueError as e:
-        print("judge_perf: %s (%s)" % (e, os.path.basename(budgets_file)), file=sys.stderr)
-        return 2
+    budgets = {}
+    if cmd != "pt02":                                          # pt02는 예산을 읽지 않는다(시간 예산 = pt01)
+        try:
+            budgets = load_runtime_budgets(budgets_file)
+        except ValueError as e:
+            print("judge_perf: %s (%s)" % (e, os.path.basename(budgets_file)), file=sys.stderr)
+            return 2
     runs = find_runs(paths)
-    if cmd == "pt03":
+    if cmd == "pt02":
+        v = judge_pt02(runs)
+    elif cmd == "pt03":
         v = judge_pt03(runs, budgets)
     elif cmd == "pt04":
         v = judge_pt04(runs)

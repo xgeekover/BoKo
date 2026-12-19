@@ -38,13 +38,22 @@ static func fresh_dir(user_rel: String) -> String:
 	return dir_path
 
 
+## 폴더 통째 지우기 — **숨은 파일 · 폴더 포함**(격리 HOME `.config` · `.local` 등 — P7-K 변경 요청 6: `get_files_at` · `get_directories_at`은
+## 숨은 것을 빼서 폴더가 남았다). 링크는 따라가지 않고 링크만 지운다(링크 너머 폴더를 비우지 않게 — test_p5_f2_symlink_gate.gd와 같은 꼴).
 static func remove_tree(dir_path: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir_path):
 		return
-	for f: String in DirAccess.get_files_at(dir_path):
-		DirAccess.remove_absolute(dir_path.path_join(f))
-	for d: String in DirAccess.get_directories_at(dir_path):
-		remove_tree(dir_path.path_join(d))
+	var da: DirAccess = DirAccess.open(dir_path)
+	if da == null:
+		return
+	da.include_hidden = true
+	for f: String in da.get_files():
+		da.remove(f)
+	for d: String in da.get_directories():
+		if da.is_link(d):
+			da.remove(d)
+		else:
+			remove_tree(dir_path.path_join(d))
 	DirAccess.remove_absolute(dir_path)
 
 
