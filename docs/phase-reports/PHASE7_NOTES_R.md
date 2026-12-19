@@ -15,7 +15,7 @@
 | 2 | UX-A03 §9 15 + 전체 화면 두 크기 | 코드 끝 · C2 통과 · **창 실행 대기**(4절) | 창 한 번 시도 = 0 프레임 |
 | 3 | IT-LO-06 · 08 화면 표 부분까지 · 낡은 주석 | 코드 끝 · C2 통과 · **창 실행 대기**(4절) | 같음 |
 | 4 | BUG-0058 보상 모달 Backspace 시험 | 끝 — headless 통과 · 변이에서 실패(5절) · R5 밖(5절) | `test_character_status_keys` 4/4 |
-| 5 | 끝 CI · R1 · R2 · 추출기 | 9절 | — |
+| 5 | 끝 CI · R1 · R2 · 추출기 | 끝 — CI `qg62` FAIL 5(예상 3 + **UX-A08 결함 실패로 V2 · V5 · R3 failed 1**) · R1 · R2 exit 0 · 추출 665 | 9절 |
 
 ## 2. UX-A08 — §9 15해상도 × UI 배율 3 = 45 → 같은 논리 화면 빼고 23
 
@@ -47,7 +47,7 @@
 
 - 23조합이 예전 21조합과 거의 같아서 시간도 비슷하다(예전에도 중복을 빼지 않고 21조합을 돌았다).
 - **UX-A08 `timeout` 1,500,000 → 1,600,000 ms**: 실측 301.9 s × 5 = 1,510 s → 100 s 단위 올림(TEST_PLAN §4.1 실측 × 5 · 앞선 반올림 꼴). 끝 CI C6 표본이 나오면 9절에 함께 적는다.
-  C6 · PR 단계 한도(15,000 · 16,100 s)는 바꿀 까닭이 없다(UX-A08 시간이 줄었다).
+  C6 · PR 단계 한도(15,000 · 16,100 s)는 바꿀 까닭이 없다(UX-A08 시간이 줄었다). **끝 CI C6 표본 = 303.0 s**(run `qg62`) → 두 표본 최대 303.0 × 5 = 1,515 → 1,600 s 그대로.
 - UX-A03 `timeout` 1,800,000 → **임시 3,000,000 ms**(창 실측 못 함): P6 게이트 run `yarq` UX-A03 357.2 s × 조합 306/126 ≈ 870 s(+ 둘째 셸 · 전체 화면 전환) 추정.
   첫 창 실측 뒤 × 5로 다시 정해야 한다(변경 요청 CR-R-2). IT-LO-06 · 08은 timeout 인수 없음(GdUnit 기본 300 s) — yarq 19.9 · 37.6 s → 화면 표 부분이 붙어 약 2 ~ 2.5배 추정.
 
@@ -129,4 +129,5 @@
 | `test_character_status_keys.gd` | 4/4 PASSED · 변이 실패 확인(5절) |
 | C2 `check_scripts.gd` | `CHECK files=750 errors=0` |
 | 창 시도 IT-LO-06 | 창 실행 대기(0 프레임) |
-| 끝 CI `run_ci.sh --phase 7` · R1 · R2 · 추출기 | (아래에 채움) |
+| 끝 CI `run_ci.sh --phase 7`(커밋 `b7f0418` · 깨끗한 트리 · run `20261219T171503Z-b7f0418-qg62`) | `CI_VERDICT RESULT: FAIL failed_checks=5` — 예상한 셋: **PR1** `not_run` · **R3** not_executed 10(창 ID — BUG-0064 · ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · 02 · 03 · UX-A03 · UX-A09) · **R5** `BUG-0064(windowed)`. 예상 밖 둘 + 하나: **V2**(C6 exit 100) · **V5**(실패 1) · **R3 failed = [UX-A08]** — 모두 6절 결함 때문(`UX_A08_BAND_STORM trips=4`, 다른 문제 0). C6 3,014.3 s · testcase 1,936 · 실패 1 · R1 required 664 missing 0 · R2 0 · R4 665. BUG-0058 시험 headless 통과(2.3 s — R3에 안 걸림, R5 목록에 없음 = 5절 확인). UX-A08 303.0 s · 견본 6.6 s |
+| R1 · R2 · 추출기(마지막 메모 내용 위) | R1 exit 0 `R1 ALL PASS`(checks 192) · R2 exit 0(출력 폴더 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
