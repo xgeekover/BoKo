@@ -1,6 +1,13 @@
 #!/bin/bash
 # 창 모드 게이트 실행(P4-I2 처음 · P5-T `--phase` 인수 — "창 실행 대기": 화면이 잠긴 동안 만들고, 화면 잠금이 풀린 기계에서 사람이(Queen) 그대로 한 번 돌린다).
 # 하는 일:
+#   0) (P7-T — 조사 PA E-4 ① · PLAN 위험 R-11) 다른 Godot · CI 프로세스 0 확인: 이 스크립트 자신 · 조상(부른 셸 · caffeinate 등) · 자손을 뺀
+#      프로세스 가운데 ① 실행 파일 이름(`ps -o comm`의 마지막 조각)이 godot* · boko*(대소문자 무시 — 벤치 런처 MC-1과 같은 꼴, 명령줄은 보지 않음:
+#      저장소 경로 …/Boko/…가 든 셸을 세지 않게 — N-D13) ② 셸 · 파이썬 · perl이 실행 중인 스크립트 파일 이름이 CI · 벤치 스크립트
+#      (run_ci.sh · ci_pipeline.py · run_tests.sh · run_windowed_gate.sh · run_matrix.sh · run_bench.sh · run_scn06_repeat.sh · selftest_live.*)
+#      인 것이 하나라도 있으면 돌리지 않고 끝(종료 6: `WAITING reason=other_godot` — 다른 작업 트리 CI · 열린 편집기가 W1 · UX-A08 시간을 흔든다,
+#      E-4: 튄 값 10개 중 7개가 동시 CI). 프로세스 목록을 못 읽으면 `WAITING reason=others_unknown`(종료 6). `--preflight`와 게이트 시작이 같은 검사다.
+#      첫 확인으로 둔 까닭: 화면 잠금과 무관하게 판별되게(검사 자체 시험이 잠긴 화면에서도 돈다 — tests/unit/tools/test_ci_tools_p7.gd).
 #   1) 화면 잠금 확인(macOS `ioreg -n Root -d1` CGSSessionScreenIsLocked) — 잠겨 있으면 돌리지 않고 끝(종료 3: 창 실행 대기 그대로)
 #   1b) (P6-T — Q-PA-7 · D-108) 주 모니터 크기 확인: macOS `system_profiler -json SPDisplaysDataType`의 주 모니터(`spdisplays_main`)
 #      논리 크기(= 시스템 설정 "UI Looks like" `_spdisplays_resolution`, 없으면 화소 `_spdisplays_pixels`)가 2560×1440 미만이면 돌리지 않고 끝
@@ -15,8 +22,11 @@
 #   5) 요약 줄: run_id · CI_VERDICT · W1 단계 시간(초 — 타임아웃 개정 자료, 한도는 숫자를 여기 적지 않고 tools/ci/ci_pipeline.py TIMEOUTS에서 읽어 적는다) · C6 시간 · 그림 수
 # 사용: tools/development/run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight]
 #   --allow-dirty = 2) 건너뜀 — 연습용, 게이트 증거로 쓰지 않는다
-#   --preflight   = 1) · 1b) · 2) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다)
+#   --preflight   = 0) · 1) · 1b) · 2) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다)
 #   시험용 환경 변수 BOKO_DISPLAY_PROFILE_JSON=<파일>: 1b)가 system_profiler 대신 이 JSON(같은 꼴)을 읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다).
+#   시험용 환경 변수 BOKO_PS_SNAPSHOT_JSON=<파일>: 0)이 ps 대신 이 JSON `{"self_pid": n, "processes": [{"pid", "ppid", "comm", "args"}…]}`을
+#     읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다. self_pid가 없으면 이 스크립트의 pid).
+# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터 · 6 다른 Godot · CI · 그 밖 = run_ci.sh 종료 코드.
 # 그림은 사람이 직접 열어 본다(W2 후보·시연 그림 = 사람 확인 대기 — Queen D-079 D-Q2).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -36,6 +46,90 @@ done
 case "$PHASE" in ''|*[!0-9]*) echo "usage: --phase takes a number" >&2; exit 2 ;; esac
 EXTRA=()
 [ "$PHASE" -ge 5 ] && EXTRA=(--rehearsal)
+# 0) 다른 Godot · BoKo 실행 파일 · CI 프로세스 0 — 줄: "CLEAR <뺀 수>" | "UNKNOWN <까닭>" | "OTHER <pid> <kind> <이름> <명령줄>"… + "FOUND <godot> <ci>"
+OTHERS="$(python3 -I - "$$" "${BOKO_PS_SNAPSHOT_JSON:-}" <<'PY'
+import json, os, re, subprocess, sys
+CI_SCRIPTS = {"run_ci.sh", "ci_pipeline.py", "run_tests.sh", "run_windowed_gate.sh", "run_matrix.sh", "run_bench.sh",
+              "run_scn06_repeat.sh", "selftest_live.sh", "selftest_live.py"}
+INTERP = re.compile(r"^((ba|z|da|k)?sh|python[0-9.]*|Python|perl[0-9.]*)$")
+me, snap = int(sys.argv[1]), sys.argv[2]
+def ps(fields):
+    return subprocess.run(["ps", "-A", "-o", fields], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30).stdout
+try:
+    if snap:
+        doc = json.load(open(snap, encoding="utf-8"))
+        me = int(doc.get("self_pid", me))
+        procs = [(int(p["pid"]), int(p["ppid"]), str(p.get("comm", "")), str(p.get("args", ""))) for p in doc["processes"]]
+    else:
+        args = {}
+        for line in ps("pid=,args=").splitlines():
+            part = line.strip().split(None, 1)
+            if part and part[0].isdigit():
+                args[int(part[0])] = part[1] if len(part) > 1 else ""
+        procs = []
+        for line in ps("pid=,ppid=,comm=").splitlines():
+            part = line.strip().split(None, 2)
+            if len(part) >= 2 and part[0].isdigit() and part[1].isdigit():
+                procs.append((int(part[0]), int(part[1]), part[2] if len(part) > 2 else "", args.get(int(part[0]), "")))
+except Exception as e:
+    print("UNKNOWN %s" % type(e).__name__); sys.exit(0)
+if not procs:
+    print("UNKNOWN empty_process_list"); sys.exit(0)
+parent = {p[0]: p[1] for p in procs}
+mine = {me}
+x = me
+while x in parent and parent[x] > 0 and parent[x] not in mine:   # 조상: 부른 셸 · caffeinate · 터미널 …
+    x = parent[x]; mine.add(x)
+kids = {}
+for pid, ppid, _, _ in procs:
+    kids.setdefault(ppid, []).append(pid)
+todo = [me]
+while todo:                                                      # 자손: 이 파이썬 · ps
+    for k in kids.get(todo.pop(), []):
+        if k not in mine:
+            mine.add(k); todo.append(k)
+def script_of(cmd):
+    toks = cmd.split()
+    if not toks:
+        return ""
+    first = os.path.basename(toks[0])
+    if first in CI_SCRIPTS:
+        return first
+    if not INTERP.match(first):
+        return ""
+    i = 1
+    while i < len(toks) and toks[i].startswith("-"):
+        if toks[i] in ("-c", "-m"):
+            return ""                                            # 명령 문자열 · 모듈 — 스크립트 파일이 아니다(그 자식이 걸린다)
+        i += 1
+    return os.path.basename(toks[i]) if i < len(toks) else ""
+found = {"godot": 0, "ci": 0}
+for pid, ppid, comm, cmd in sorted(procs):
+    if pid in mine:
+        continue
+    exe = os.path.basename(comm.strip()).lower()
+    script = script_of(cmd)
+    kind = "godot" if exe.startswith(("godot", "boko")) else "ci" if script in CI_SCRIPTS else ""
+    if kind:
+        found[kind] += 1
+        print("OTHER %d %s %s %s" % (pid, kind, exe if kind == "godot" else script, " ".join(cmd.split())[:160]))
+print("FOUND %d %d" % (found["godot"], found["ci"]) if found["godot"] + found["ci"] else "CLEAR %d" % (len(mine) - 1))
+PY
+)"
+case "$OTHERS" in
+  UNKNOWN*)
+    echo "WINDOWED_GATE RESULT: WAITING reason=others_unknown detail=${OTHERS#UNKNOWN } (창 실행 대기 — 프로세스 목록을 못 읽음: ps가 되는 세션에서 다시)"
+    exit 6 ;;
+  CLEAR*)
+    echo "WINDOWED_GATE CHECK others=0 (다른 Godot · BoKo 실행 파일 · CI 프로세스 없음 — 자기 · 조상 · 자손 ${OTHERS#CLEAR }개 뺌)" ;;
+  *)
+    LAST="$(printf '%s\n' "$OTHERS" | tail -1)"
+    printf '%s\n' "$OTHERS" | sed -n 's/^OTHER \([0-9]*\) \([a-z]*\) \([^ ]*\) \(.*\)$/WINDOWED_GATE OTHER pid=\1 kind=\2 name=\3 cmd=\4/p' | head -20
+    PIDS="$(printf '%s\n' "$OTHERS" | sed -n 's/^OTHER \([0-9]*\) .*/\1/p' | head -20 | paste -sd, -)"
+    set -- $LAST
+    echo "WINDOWED_GATE RESULT: WAITING reason=other_godot godot=${2:-?} ci=${3:-?} pids=$PIDS (창 실행 대기 — 다른 Godot · BoKo · CI가 끝난 뒤 다시: 동시 실행은 W1 · UX-A08 시간을 흔든다, 조사 PA E-4)"
+    exit 6 ;;
+esac
 if command -v ioreg > /dev/null 2>&1; then
   if ioreg -n Root -d1 | grep -q '"CGSSessionScreenIsLocked"=Yes'; then
     echo "WINDOWED_GATE RESULT: WAITING reason=screen_locked (창 실행 대기 — 화면 잠금을 풀고 다시)"
