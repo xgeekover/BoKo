@@ -98,3 +98,4 @@
 - 2026-12-19 Phase 6 승인(D-125) → 착수 사용자 결정(D-126) · W1 한도 3,500 → 착수 조사 두 건 → 이 계획 · Queen 결정(D-127). 다음 = 사용자 확인(계획 · U-1~U-3) → 단계 0 P7-S.
 - 2026-12-19 사용자: 계획대로 시작 · 기준 PC = 저사양 1대만(172 일반 PC 행 판정 불가) · 그 PC 두 번 · 결과 = 세션이 측정 전용 가지에 push — D-128. 단계 0 P7-S 착수.
 - 2026-12-19 단계 0 P7-S 병합 `7221a79`(PERFORMANCE_PLAN 0.6.0 · TEST_PLAN 0.7.29 — LK-T11 · 합계 665 · MODULE_SYSTEM 0.7.22 · `RD_SESSION_GUIDE.md` 뼈대 v0.1 · `budgets.json` `runtime_budgets` — 메모 `PHASE7_NOTES_S.md`) · Queen 결정 Q-S-1~12(D-129). 다음 = 단계 1(K · L · T · O1 · O2 · O3 · R).
+- 2026-12-19 단계 1 착수 — 브리프 `PHASE7_STEP1_BRIEF.md`(D-130): 1a T · K · L · O1 · O2 · O3, 1b R. 병합 T → L → K → 측정 zip(기준선) → O · R.
