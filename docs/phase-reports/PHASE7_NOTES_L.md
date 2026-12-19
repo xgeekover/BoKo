@@ -31,7 +31,7 @@
 | 4. `judge_perf.py` pt03 · pt04 · pt05 · pt06 + 시험 | 완료 | `cd88568` · `54b058d`(PERFORMANCE_PLAN 0.6.1 footprint — D-131, main `41ad507` 병합 `2f4e095`) — `test_judge_perf.gd` 11/11 |
 | 5. `run_scn06_repeat.sh` | 완료 | `c0967d6` · `13539d9`(E 게이트 이름 규칙 C-T-3) — 실제 2회 PASS(4절) |
 | 6. M4 짧은 soak 시험 운전 | 완료 | 6절 |
-| 7. 끝 CI(`--phase 6` · `--phase 7`) · R1 · R2 · 추출 | 7절 | |
+| 7. 끝 CI(`--phase 6` · `--phase 7`) · R1 · R2 · 추출 | 완료 | 7절 — 예상한 FAIL 2(PR1 · R3 창 9) · required failed 0 · LK-T11 통과 |
 
 ## 2. 벗어남 · 정한 것 (N-L)
 
@@ -103,6 +103,12 @@
 - **판정 도구(0.6.1 규칙)**: `python3 -I tools/performance/judge_perf.py pt05 build/perf/L_soak_trial` → `PT05_RESULT: UNDECIDABLE device=ref_dev laps=44 leak=unknown stability=ok id=M4-DEV`(사유 `duration_short` — 30분 · L-4 참고: RSS −88.3 MiB/h `reference_ok` · footprint 열 없음 → L-4 · L-5 `unknown`) · 마지막 줄 `PT05_RESULT: NO_DATA device=low …`. 이 실행 런처에는 footprint 열이 없으므로 판정 도구도 footprint 증가를 못 본다 — 0.6.1 규칙대로 "판정 불가"가 맞게 나옴(RSS만 보고 달성이라 하지 않음).
 - 원인 가르기는 하지 않는다(Queen — L 병합 뒤 새 작업자, BUG-0094).
 
-## 7. 끝 점검
+## 7. 끝 점검 (커밋된 깨끗한 트리 `7a0b509` — 그 뒤 커밋은 이 메모뿐)
 
-(작성 중)
+| 무엇 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 6` | run_id `20261219T113049Z-7a0b509-lf37` · `CI_VERDICT RESULT: FAIL failed_checks=2` = **PR1 `not_run` · R3 창 9개 `not_executed`**(예상한 FAIL — 창 모드 ID · 플러그 리허설은 이 CI 밖) · required 663 · failed 0 · missing_in_source 0 · testcase **1,897 · 실패 0 · 오류 0** · C6 3,342 s(다른 작업자 부하) |
+| `tools/ci/run_ci.sh --phase 7` | run_id `20261219T122730Z-7a0b509-huy9` · `CI_VERDICT RESULT: FAIL failed_checks=2` = 같은 둘(PR1 · R3 창 9) · required **664** · failed 0 · missing_in_source 0 · **LK-T11 실행 · 통과**(`test_long_cycle_leaks` 87.0 s — not_executed · missing에 없음) · testcase 1,897 · 실패 0 · C6 2,919 s |
+| R1 · R2 · 추출 | R1 종료 0(`R1 ALL PASS` · checks 192 · findings 0) · R2 종료 0(출력 폴더는 `git checkout`으로 되돌림) · `extract_planned_tests.py` → `PLANNED_TESTS RESULT: PASS total=665 r4=pass` — 이 7절을 적은 트리에서 |
+
+- 첫 `--phase 6` 시도(`118b61a`)는 P7-T 병합(이름 규칙 C-T-3) 요청이 와서 C6 도중 멈췄다(트리를 바꿔야 해서) — 위 두 실행이 최종.
