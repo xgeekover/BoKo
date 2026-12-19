@@ -16,7 +16,7 @@
 | 3 | IT-LO-06 · 08 화면 표 부분까지 · 낡은 주석 | 코드 끝 · C2 통과 · **창 실행 대기**(4절) | 같음 |
 | 4 | BUG-0058 보상 모달 Backspace 시험 | 끝 — headless 통과 · 변이에서 실패(5절) · R5 밖(5절) | `test_character_status_keys` 4/4 |
 | 6 | (Queen D-140) BUG-0096 고침 — 회귀 시험 먼저 · 고침 · 결함 파일 수정됨 · UX-A08 문제 0 · 놀이 길 확인 | 끝 — 10절 | 회귀 시험 옛 코드 실패 · 고친 코드 통과 |
-| 5 | 끝 CI · R1 · R2 · 추출기 | 끝 — CI `qg62` FAIL 5(예상 3 + **UX-A08 결함 실패로 V2 · V5 · R3 failed 1**) · R1 · R2 exit 0 · 추출 665 | 9절 |
+| 5 | 끝 CI · R1 · R2 · 추출기 | 끝 — 고치기 전 CI `qg62` FAIL 5(예상 3 + UX-A08 결함 실패) → **고친 뒤 CI `sbc9` FAIL 3 = 예상한 셋뿐** · R1 · R2 exit 0 · 추출 665 | 9절 |
 
 ## 2. UX-A08 — §9 15해상도 × UI 배율 3 = 45 → 같은 논리 화면 빼고 23
 
@@ -133,6 +133,7 @@
 | C2 `check_scripts.gd` | `CHECK files=750 errors=0` |
 | 창 시도 IT-LO-06 | 창 실행 대기(0 프레임) |
 | 끝 CI `run_ci.sh --phase 7`(커밋 `b7f0418` · 깨끗한 트리 · run `20261219T171503Z-b7f0418-qg62`) | `CI_VERDICT RESULT: FAIL failed_checks=5` — 예상한 셋: **PR1** `not_run` · **R3** not_executed 10(창 ID — BUG-0064 · ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · 02 · 03 · UX-A03 · UX-A09) · **R5** `BUG-0064(windowed)`. 예상 밖 둘 + 하나: **V2**(C6 exit 100) · **V5**(실패 1) · **R3 failed = [UX-A08]** — 모두 6절 결함 때문(`UX_A08_BAND_STORM trips=4`, 다른 문제 0). C6 3,014.3 s · testcase 1,936 · 실패 1 · R1 required 664 missing 0 · R2 0 · R4 665. BUG-0058 시험 headless 통과(2.3 s — R3에 안 걸림, R5 목록에 없음 = 5절 확인). UX-A08 303.0 s · 견본 6.6 s |
+| **BUG-0096 고친 뒤 끝 CI** `run_ci.sh --phase 7`(커밋 `66bd8db` · 깨끗한 트리 · run `20261219T182607Z-66bd8db-sbc9`) | `CI_VERDICT RESULT: FAIL failed_checks=3` = **예상한 셋뿐**: PR1 `not_run` · R3 not_executed 10(창 ID — failed 0) · R5 `BUG-0064(windowed)`. V2 · V5 통과(C6 exit 0 · 3,005.3 s · testcase 1,938 · 실패 0). R5 `BUG-0096` ok · BUG-0058 headless 통과. UX-A08 296.0 s(`trips=0` · 최대 2번/프레임) · 회귀 시험 0.8 s · 보조 0.5 s. CU1 통과 |
 | R1 · R2 · 추출기(마지막 메모 내용 위) | R1 exit 0 `R1 ALL PASS`(checks 192) · R2 exit 0(출력 폴더 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
 
 ## 10. BUG-0096 고침 (Queen D-140 — `git merge main`으로 결함 파일 받음, main `4b6fe9b7`)
