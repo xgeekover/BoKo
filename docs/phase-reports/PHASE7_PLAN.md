@@ -7,7 +7,7 @@
   - 173 = PT-05 L-1~L-6 + PT-01 + LK — macOS 판정 가능
   - 174 = 원문 §10 표 5행 + CPU/GPU 표 — **〔보고형〕** 보고가 완전하면 통과
   - **사람 체크리스트(MAN-P7)는 없다.** 사람 몫은 기기 위 실행(OD-05)과 174 리뷰뿐이다.
-- **R 게이트는 P7 일을 거의 보지 않는다**(조사 PA B절): `--phase 7` 필수 계획 ID = 663(P6와 같은 집합 · 없는 것 0). PT · BENCH는 측정 보고서로 판정한다(설계대로). 그래서 `--phase 7` CI PASS는 **회귀 막이**일 뿐이고, P7 기준의 근거는 측정 보고서(`docs/release/perf/`)와 E 게이트 대조다. 아래 Q-PA7-3으로 headless 긴 반복 누수 시험 하나를 P7 계획 ID로 더한다.
+- **R 게이트는 P7 일을 거의 보지 않는다**(조사 PA B절): `--phase 7` 필수 계획 ID = 663(조사 시점 — P6와 같은 집합 · 없는 것 0) → 단계 0이 LK-T11을 더해 **664**(계획 합계 665 — TEST_PLAN 0.7.29). PT · BENCH는 측정 보고서로 판정한다(설계대로). 그래서 `--phase 7` CI PASS는 **회귀 막이**일 뿐이고, P7 기준의 근거는 측정 보고서(`docs/release/perf/`)와 E 게이트 대조다. 아래 Q-PA7-3으로 headless 긴 반복 누수 시험 하나를 P7 계획 ID로 더한다.
 - **조사 근거**: 착수 조사 두 건(읽기 전용) `PHASE7_SURVEY_TESTS.md`(게이트 · 시험 · CI) · `PHASE7_SURVEY_STRUCTURE.md`(측정 도구 · 저사양 PC 세션 꾸러미 · 최적화 후보 · 작업 분해 · 위험). 세부는 그 문서, **결정은 이 문서와 BRIEF D-126 · D-127이 정본**.
 
 ## 사용자 결정
@@ -58,7 +58,7 @@
 ### 단계 0 — 계약 목록
 
 1. **측정 계획 이름 · 내용**(PERFORMANCE_PLAN §2 · §7): `smoke`(장면마다 1회 · 드라이버 · GPU 타이머 · RSS 읽기 확인) · `p7`(PT-04 BENCH-01~04 low 실사용 5 + 여유 3 · 배율 스윕 · BENCH-05 · BENCH-08 냉/온 · P6 화면 · 창 1280×720) · `soak`(PT-05 2 h 10 m) · `compat`(`--rendering-driver opengl3_angle` 짧은 한 바퀴). sh · ps1 같은 이름.
-2. **결과 이름 · 자리**: `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>.zip` · 맥 `build/perf/incoming/` → `docs/release/perf/data/<날짜>_<device_id>_P7/`(§7.3) · `session_notes.md`(측정값 아님).
+2. **결과 이름 · 자리**: `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>.zip` · 회수 = 그 PC의 세션이 측정 전용 가지 `perf/rd-low-<YYYYMMDD>-<n>`의 `docs/release/perf/incoming/<결과 이름>/` 한 폴더로 push(D-128) → Queen 검토 → `docs/release/perf/data/<날짜>_<device_id>_P7/`(PERFORMANCE_PLAN 7.3절) · `session_notes.md`(측정값 아님).
 3. **판정 스크립트 입출력**(`judge_perf.py` pt03 · pt04 · pt05 · pt06): 입력 = 결과 폴더들 · 출력 = 4값(달성 · 미달 · 판정 불가 · 참고) 표 + 근거 경로. OD-29 기본값 식 · 58.8 참고 열.
 4. **기기 등급 기록 규칙**: ps1 `Get-DeviceInfo` + 사람 메모(출시 연도 · 모델 — 모델명은 사용자 동의 때만) → RD-LOW · RD-NORMAL · **근사**(§4.4) 표시. 컴퓨터 · 사용자 이름은 적지 않음.
 5. **T-2 표식**: 벤치 빌드는 이미 릴리스 템플릿 + `bench` 태그 → PERFORMANCE_PLAN §2.2를 "초기 로딩 판정 = 벤치 빌드 `bench_boot` 값"으로 고치고 T-2 릴리스 표식은 미룸(Q-PB-6).
@@ -97,3 +97,4 @@
 
 - 2026-12-19 Phase 6 승인(D-125) → 착수 사용자 결정(D-126) · W1 한도 3,500 → 착수 조사 두 건 → 이 계획 · Queen 결정(D-127). 다음 = 사용자 확인(계획 · U-1~U-3) → 단계 0 P7-S.
 - 2026-12-19 사용자: 계획대로 시작 · 기준 PC = 저사양 1대만(172 일반 PC 행 판정 불가) · 그 PC 두 번 · 결과 = 세션이 측정 전용 가지에 push — D-128. 단계 0 P7-S 착수.
+- 2026-12-19 단계 0 P7-S 병합 `7221a79`(PERFORMANCE_PLAN 0.6.0 · TEST_PLAN 0.7.29 — LK-T11 · 합계 665 · MODULE_SYSTEM 0.7.22 · `RD_SESSION_GUIDE.md` 뼈대 v0.1 · `budgets.json` `runtime_budgets` — 메모 `PHASE7_NOTES_S.md`) · Queen 결정 Q-S-1~12(D-129). 다음 = 단계 1(K · L · T · O1 · O2 · O3 · R).
