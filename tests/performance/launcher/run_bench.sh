@@ -62,9 +62,9 @@
 #     에디터 실행 = …/BoKo)에 셰이더 캐시를 쓴다.
 #   · P7(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 종류 조각 `menu`(BENCH-04 메인 메뉴 — bench_menu.tscn) · `hub_<world>`(BENCH-02
 #     --world <module_id> = 실제 월드 허브 — bench_hub.gd 월드 모드. --scene 허브 = 옛 시험 허브 `hub`, A/B 기준만) · `soak`(BENCH-06 — bench_soak.tscn,
-#     외부 시간 제한 기본 7800 s = 2 h 10 m). 더한 인수: [--rendering-driver opengl3|opengl3_angle](엔진 인수 — compat 계획) ·
+#     외부 시간 제한 기본 7800 s = 2 h 10 m) · `soak_stages`(BENCH-06 + --bench-args에 --soak-pass=stages — 44스테이지 메모리 패스, 시간 제한 기본 4200 s). 더한 인수: [--rendering-driver opengl3|opengl3_angle](엔진 인수 — compat 계획) ·
 #     [--redraw-counters](실행기 진단 전용 계수기 — 태그 끝에 `redraw`가 붙고 summarize_bench.py가 판정 표에서 뺀다) · [--screenshot](측정 뒤 게임 창
-#     그림 한 장 → 실행 폴더 screen.png) · [--bench-args "--키=값 …"](실행기에 그대로 — 예: BENCH-06 길이 인수).
+#     그림 한 장 → 실행 폴더 screen.png) · [--bench-args "--키=값 …"](실행기에 그대로 — 예: BENCH-06 `--soak-s=<초> --soak-laps=<n>` · `--soak-pass=stages`, PHASE7_NOTES_L 0절).
 #     실행 폴더에 run_env.json(사용자 폴더 이름(경로 아님) · 격리 여부 · 창 · 드라이버 인수 · 계수기)을 더 쓴다. 측정 계획 smoke · p7 · soak · compat와
 #     끝 요약 줄 RD_RESULT는 run_matrix.sh(이 스크립트는 실행 한 번 · 옛 계획).
 # bash 3.2(macOS 기본)에서 돈다 — 연관 배열·빈 배열 "${a[@]}"(set -u)를 쓰지 않는다.
@@ -293,9 +293,11 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ "$bench" = "BENCH-02" ] && [ -n "$world" ] && kind="hub_$world"             # P7 실제 월드 허브(bench_hub.gd 월드 모드)
   [ "$bench" = "BENCH-04" ] && kind="menu"                                      # P7 메인 메뉴(bench_menu.tscn)
   [ "$bench" = "BENCH-06" ] && kind="soak"                                      # P7 장시간(bench_soak.tscn — P7-L)
+  case " $BENCH_ARGS " in *" --soak-pass=stages "*) [ "$bench" = "BENCH-06" ] && kind="soak_stages" ;; esac   # PT-02 44스테이지 메모리 패스(N-L07)
   local tmo="$TIMEOUT"
   [ "$bench" = "BENCH-05" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$TRANSITION_TIMEOUT"
   [ "$bench" = "BENCH-06" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$SOAK_TIMEOUT"
+  [ "$kind" = "soak_stages" ] && [ "$TIMEOUT_SET" = "0" ] && tmo=4200           # 스테이지 패스 상한 3600 s + 600
   local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
   local dir="$SESSION/$run_id"
   mkdir -p "$dir"

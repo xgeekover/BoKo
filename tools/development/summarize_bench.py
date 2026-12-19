@@ -31,7 +31,7 @@ P4-D(CR-J2-4 — P3 회귀의 주기적 끊김은 p50·p95로는 늦게 보였�
 `over_10ms_gap_frames_min`)을 summary.json `runs`에 적고, 설정별 대표값(중앙값·최소–최대·n)과 tables.md "실행별 10 ms 넘는 프레임" 표로 낸다.
 판정이 아니다(달성/미달 없음 — 측정 기록용 칸).
 P7-K(PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 실행 이름 종류 조각 `hub_<world>` = BENCH-02 **실제 월드 허브**(장면 키 `hub:<world>` — 옛 시험
-허브 `hub`는 A/B 기준으로 따로 남는다) · `menu` = BENCH-04 메인 메뉴 · `soak` = BENCH-06(판정은 judge_perf.py pt05 — 여기서는 프레임 표만).
+허브 `hub`는 A/B 기준으로 따로 남는다) · `menu` = BENCH-04 메인 메뉴 · `soak` = BENCH-06(판정은 judge_perf.py pt05 — 여기서는 프레임 표만) · `soak_stages` = BENCH-06 44스테이지 메모리 패스(PT-02 — 판정 도구가 읽음).
 설정 묶음 키에 **렌더링 드라이버**(결과 device.rendering_driver — compat 계획의 opengl3 · opengl3_angle을 가른다)를 더했다(opengl3이 아니면 이름에 붙음).
 `--redraw-counters` 실행(결과 settings.redraw_counters = true — 세는 일이 틀 시간을 늘린다)은 **설정 · 판정 표에서 빼고** "다시 그리기 계수(진단 전용)"
 표와 summary.json `redraw_runs`에만 낸다. 배율 스윕(gpu_bound_sweep)은 실제 월드 허브가 있으면 그것, 없으면 옛 시험 허브 — 장면마다의 스윕은
@@ -139,12 +139,12 @@ def num(v):
     return None if f < 0 else f
 
 
-TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak|puzzle[AB]_(?:run|edit)(?:_closed)?)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak(?:_stages)?|puzzle[AB]_(?:run|edit)(?:_closed)?)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
 PT_AB_CONTRACT = 5
 OVER_MS = 10.0                   # P4-D CR-J2-4: "10 ms 넘는 프레임" 문턱(넘는 = 초과 — 10.0 ms 자체는 세지 않음)
 DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
 SCENE_NAMES = {"hub": "허브(실제)", "worldmap": "월드맵(실제 — 섬 8개)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
-               "menu": "메뉴(실제)", "soak": "장시간(실제)",
+               "menu": "메뉴(실제)", "soak": "장시간(실제)", "soak_stages": "장시간 — 44스테이지 메모리 패스(실제)",
                "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만",
                "puzzle:A:run_closed": "퍼즐(실제) A 실행 중 · 카드 닫힘", "puzzle:A:edit_closed": "퍼즐(실제) A 편집만 · 카드 닫힘",
                "puzzle:B:run_closed": "퍼즐 B(Mock 비교용) 실행 중 · 카드 닫힘", "puzzle:B:edit_closed": "퍼즐 B(Mock 비교용) 편집만 · 카드 닫힘"}
@@ -153,7 +153,7 @@ AB_MODE_NAMES = {"run": "실행 중", "edit": "편집만", "run_closed": "실행
 
 def scene_of(kind, bench):
     """실행 이름의 종류 조각 → 장면 키(hub · hub:<world> · worldmap · menu · soak · puzzle:<A|B>:<run|edit> · empty · standin)"""
-    if kind in ("hub", "worldmap", "menu", "soak"):
+    if kind in ("hub", "worldmap", "menu", "soak", "soak_stages"):
         return kind
     if kind and kind.startswith("hub_"):
         return "hub:" + kind[4:]
@@ -655,7 +655,7 @@ def scene_kind(scene):
     """§10.2 장면 행 칸 — 실제 장면 / 대리 장면 / 빈 장면 / 비교용 Mock(PT-AB 방식 B)"""
     if str(scene).startswith("puzzle:B"):
         return "비교용 Mock(방식 B)"
-    if scene in ("hub", "worldmap", "menu", "soak") or str(scene).startswith(("puzzle:", "hub:")):
+    if scene in ("hub", "worldmap", "menu", "soak", "soak_stages") or str(scene).startswith(("puzzle:", "hub:")):
         return "실제 장면"
     return {"standin": "대리 장면", "empty": "빈 장면"}.get(scene, str(scene))
 
@@ -710,6 +710,8 @@ def tables(d):
             return "BENCH-04 메뉴(실제)"
         if e["scene"] == "soak":
             return "BENCH-06 장시간(실제)"
+        if e["scene"] == "soak_stages":
+            return "BENCH-06 44스테이지 메모리 패스(실제 — PT-02)"
         if e["bench"] == "BENCH-01":
             return "BENCH-01 퍼즐(대리)"
         if e["bench"] == "BENCH-02":

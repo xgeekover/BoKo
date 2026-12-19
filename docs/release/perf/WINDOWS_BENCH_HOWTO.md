@@ -121,7 +121,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 |---|---|---|---|
 | `smoke` | `run_bench_smoke.cmd` = `run_bench.ps1 -Plan smoke` | `run_matrix.sh --plan smoke --exe <벤치 빌드>` | 8(BENCH-01 카드 열림 · 닫힘) |
 | `p7` | `run_bench_p7.cmd` = `-Plan p7 [-Cards "open,closed"]` | `--plan p7 [--p7-cards "open closed"]` | 140(카드 하나만이면 112) |
-| `soak` | `run_bench_soak.cmd` = `-Plan soak [-SoakMinutes 120]` | `--plan soak [--soak-minutes 120]` | 1 |
+| `soak` | `run_bench_soak.cmd` = `-Plan soak [-SoakS 7200] [-SoakLaps N] [-SoakPass stages]` | `--plan soak [--soak-s 7200] [--soak-laps N] [--soak-pass stages]` | 1(2시간 바퀴 또는 `stages` = 44스테이지 메모리 패스 — 부탁받은 때만) |
 | `compat` | `run_bench_compat.cmd` = `-Plan compat [-Drivers "opengl3_angle,opengl3"]` | `--plan compat [--drivers "opengl3_angle opengl3"]` | 14 |
 
   더한 인수(ps1 / sh): 창 `-Window fs|WxH` / `--p7-window`(기본 `fs` = `--fullscreen`, 태그 첫 조각 `fs`) · `-SmallWindow` / `--p7-small-window` · `-P6Window` / `--p7-p6-window`(기본 1280x720) · 허브 `-HubWorld` / `--hub-world`(기본 `robo_factory`) ·

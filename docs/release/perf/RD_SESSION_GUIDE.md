@@ -1,4 +1,4 @@
-# BoKo 기준 기기 측정 세션 지시서 (v0.4, Phase 7 단계 1 — `[P7-K]` 칸 채움 · Queen D-134 반영)
+# BoKo 기준 기기 측정 세션 지시서 (v0.5, Phase 7 단계 1 — `[P7-K]` 칸 채움 · Queen D-134 반영 · BENCH-06 연결)
 
 > **사용자가 그 PC의 Claude Code 세션에 붙일 첫 문장**(저장소를 clone한 폴더에서 세션을 연 뒤 그대로 붙인다):
 >
@@ -8,7 +8,7 @@
 |---|---|
 | 목적 | 사용자의 저사양 PC(기준 기기 RD-LOW — 사용자 결정 D-128)에서 BoKo 벤치 빌드로 Phase 7 측정을 돌리고, 결과를 **측정 전용 가지**에 올리는 일을 그 PC의 Claude Code 세션이 이 글만 보고 따라 하게 한다 |
 | 범위 | 준비 · 기기 기록 · 측정 계획 넷(`smoke` · `p7` · `soak` · `compat`) · 선택 스크린샷 · 묶음 · 회수(push). **판정은 하지 않는다**(맥 쪽 도구와 사람이 한다) |
-| 상태 | **v0.4**(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=`) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. **남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋**(단계 1.5에서 Queen이 zip을 만든 뒤 채운다 — 그 전에는 이 지시서로 세션을 돌리지 않는다). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
+| 상태 | **v0.5**(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. **남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋**(단계 1.5에서 Queen이 zip을 만든 뒤 채운다 — 그 전에는 이 지시서로 세션을 돌리지 않는다). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
 | 관련 문서 | `docs/quality/PERFORMANCE_PLAN.md` §2.4(측정 계획) · §4.1 · §4.3(기기 등급 · 기록 규칙) · §7.3(결과 이름 · 회수), `docs/release/perf/WINDOWS_BENCH_HOWTO.md`(사람이 직접 할 때 — 옛 방식), `docs/phase-reports/PHASE7_PLAN.md`(단계 0 계약 목록 9), `docs/phase-reports/PHASE7_SURVEY_STRUCTURE.md`(B.3 · B.7 · B.8) |
 | 관련 REQ | REQ-TEST-027 · REQ-PROC-171 · REQ-PROC-173 · REQ-PROC-174 · REQ-PERF-011 · REQ-PERF-016 · REQ-PERF-017 · REQ-PLAT-007 |
 
@@ -131,7 +131,8 @@ RD_RESULT: plan=smoke name=<결과 이름> runs=8 completed=8 failed=0 skipped=0
 
 - 사람이 먼저: 절전 · 화면 보호기 · 화면 잠금 끄기, Windows Update 일시 중지, 전원선 연결. 밤에 돌려도 된다.
 - 명령: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\BoKo_bench\run_bench.ps1" -Plan soak -DeviceId RD-LOW-01 -DeviceClass low` (사람이 직접이면 `run_bench_soak.cmd`). 5절처럼 끝 알림만 기다린다.
-- BENCH-06 1번(2시간 — 실행기 인수 `--soak-minutes=120`, 런처 시간 제한 = 2시간 10분). 길이를 바꾸지 않는다(`-SoakMinutes`는 시험용). **BENCH-06 장면 연결은 P7-L 병합 뒤 확인**(PHASE7_NOTES_K) — 2차 회차 zip에서 처음 쓴다.
+- BENCH-06 1번(2시간 — 실행기 인수 `--soak-s=7200`, 장면이 2시간이 지나도 20바퀴까지 돈다 · 런처 시간 제한 = 7200 + 600 s = 2시간 10분). 길이를 바꾸지 않는다(`-SoakS` · `-SoakLaps`는 시험용). 장면 = P7-L `bench_soak.tscn`(인수 꼴 `docs/phase-reports/PHASE7_NOTES_L.md` 0절) — 2차 회차 zip에서 처음 쓴다.
+- 44스테이지 메모리 패스(PT-02 — soak 바퀴와 다른 실행 1번, 최대 약 70분): Queen이 부탁한 때만 `-Plan soak -SoakPass stages`(실행 이름 조각 `soak_stages`, 실행기 인수 `--soak-pass=stages`, 시간 제한 4200 s). 결과 이름은 `soak`와 같은 꼴이라 같은 날이면 끝에 `-2`가 붙는다.
 
 ## 7. 선택 — 호환 `compat`(20분) · OS 배율 스크린샷(30분)
 
@@ -237,6 +238,7 @@ git diff --name-only origin/main...HEAD                    # 그 폴더 밖 파�
 
 | 날짜 | 판 | 내용 | 작성 |
 |---|---|---|---|
+| 2026-12-19 | 0.5 | P7-L 병합 뒤 BENCH-06 연결: 6절 실행기 인수 `--soak-s=7200`(분 단위 `--soak-minutes` 폐기) · 44스테이지 메모리 패스 `-SoakPass stages`(부탁받은 때만) | P7-K |
 | 2026-12-19 | 0.4 | Queen D-134: 1-6 사용자 폴더 두 겹(① 벤치 `override.cfg` `BoKo_bench` · ② `APPDATA` 돌리기) · 4절 `smoke` 8번(BENCH-01 카드 닫힘 1번) · 끝 요약 줄 `userdir=` · `card=` 칸과 멈춤 조건 · 5절 `p7` 140번(카드 닫힘은 ① ④만) · 약 3~4 h | P7-K |
 | 2026-12-19 | 0.3 | 5절 `p7` 152번(퍼즐 카드 열림 · 닫힘 둘 다 — Queen 결정 P7-O1 Q-O1-1, BUG-0090) · 시간 약 3~4.5 h(추정) | P7-K |
 | 2026-12-19 | 0.2 | `[P7-K]` 칸 채움(P7-K — `docs/phase-reports/PHASE7_NOTES_K.md`): 1-6 사용자 폴더 격리(런처가 실행마다 `APPDATA`를 `bench_home`으로) · 2절 zip 이름 꼴(크기 · SHA-256 · 커밋은 단계 1.5) · 3절 `-RecordModel` · 4절 명령 줄 · `-DryRun` · 끝 요약 줄 `RD_RESULT` 칸 표와 멈춤 조건 대응 · 5절 112번 구성 · 배경 실행 · `.cmd` 대안 · 6절 BENCH-06(L 병합 뒤 확인) · 7절 compat · `-Screenshots` 방법 · 8절 런처가 만드는 결과 폴더 · RS-1~3 · 4절 확인 항목에 footprint 칸(PERFORMANCE_PLAN 0.6.1 · Queen D-131 — `footprint=` · `check` 까닭 `footprint`) | P7-K |

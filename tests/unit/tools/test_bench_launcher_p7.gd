@@ -232,7 +232,11 @@ func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
 		assert_int(c.size()).is_equal(9)
 	# 잘못된 계획 · 길이 인수는 거절
 	assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "p8"])["exit"])).is_equal(2)
-	assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "soak", "--soak-minutes", "0"])["exit"])).is_equal(2)
+	for bad: Array in [["--soak-s", "0"], ["--soak-laps", "0"], ["--soak-pass", "half"]]:
+		assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "soak"] + bad)["exit"])).override_failure_message(str(bad)).is_equal(2)
+	# soak: 바퀴(기본 — 종류 soak) · 44스테이지 메모리 패스(--soak-pass stages — 종류 soak_stages, PHASE7_NOTES_L 0절 · N-L07)
+	assert_str(_dry(["--plan", "soak"])[0][1]).is_equal("BENCH-06soak")
+	assert_str(_dry(["--plan", "soak", "--soak-pass", "stages"])[0][1]).is_equal("BENCH-06soak_stages")
 
 
 # ------------------------------------------------------------------------------------------------ smoke 실제 흐름
@@ -313,7 +317,8 @@ func test_smoke_session_name_folder_and_rd_result() -> void:
 
 # ------------------------------------------------------------------------------------------------ compat · soak 인수
 ## compat: 엔진 인수 --rendering-driver가 계획 줄대로, RD_RESULT driver = 실제로 쓴 드라이버들(compat은 opengl3 밖이어도 check에 driver 없음).
-## 요약 도구는 드라이버로 설정을 가른다. soak: BENCH-06 + 실행기 인수 --soak-minutes, 외부 시간 제한 = 분 × 60 + 600.
+## 요약 도구는 드라이버로 설정을 가른다. soak(PHASE7_NOTES_L 0절): BENCH-06 + 실행기 인수 --soak-s=<초>(+ --soak-laps=<n>), 외부 시간 제한 = soak_s + 600 ·
+## --soak-pass stages = 실행기 인수 --soak-pass=stages(종류 soak_stages · 시간 제한 4200).
 func test_compat_and_soak_pass_driver_and_length_arguments() -> void:
 	var exe := _fake_exe("bin")
 	var out := _root.path_join("compat")
@@ -336,27 +341,47 @@ func test_compat_and_soak_pass_driver_and_length_arguments() -> void:
 	assert_int(angle).is_equal(7)
 	var s := _summarize(out)
 	assert_str(String(s["_tables"])).contains("[opengl3_angle]")
-	# soak 1분(가짜 실행 파일이라 곧 끝난다)
+	# soak 60 s · 2바퀴(가짜 실행 파일이라 곧 끝난다)
 	var so := _root.path_join("soak")
-	var rs := _matrix_in(_root, ["--exe", exe, "--plan", "soak", "--soak-minutes", "1", "--out", so] + _calm())
+	var rs := _matrix_in(_root, ["--exe", exe, "--plan", "soak", "--soak-s", "60", "--soak-laps", "2", "--out", so] + _calm())
 	assert_int(int(rs["exit"])).override_failure_message(String(rs["output"])).is_equal(0)
 	var dirs := _run_dirs(so)
 	assert_int(dirs.size()).is_equal(1)
+	assert_str(dirs[0]).contains("BENCH-06soak-r1-real_use")
 	var args := FileAccess.get_file_as_string(dirs[0].path_join("args.txt"))
 	assert_str(args).contains("--bench=BENCH-06")
-	assert_str(args).contains("--soak-minutes=1")
+	assert_str(args).contains("\n--soak-s=60\n")
+	assert_str(args).contains("\n--soak-laps=2\n")
+	assert_str(args).not_contains("--soak-pass")
 	var plan := _json(so.path_join("plan.json"))
-	assert_int(int(plan["soak_minutes"])).is_equal(1)
+	assert_int(int(plan["soak_s"])).is_equal(60)
+	assert_int(int(plan["soak_laps"])).is_equal(2)
+	assert_str(String(plan["soak_pass"])).is_equal("laps")
 	assert_int(int(plan["timeout_s"])).is_equal(660)
 	assert_str(_field(_rd_line(String(rs["output"])), "plan")).is_equal("soak")
+	# 44스테이지 메모리 패스: --soak-pass=stages만 넘김(길이 인수 없음), 시간 제한 4200, 요약 도구 이름
+	var sp := _root.path_join("soak_stages")
+	var rp := _matrix_in(_root, ["--exe", exe, "--plan", "soak", "--soak-pass", "stages", "--out", sp] + _calm())
+	assert_int(int(rp["exit"])).override_failure_message(String(rp["output"])).is_equal(0)
+	var sdirs := _run_dirs(sp)
+	assert_int(sdirs.size()).is_equal(1)
+	assert_str(sdirs[0]).contains("BENCH-06soak_stages-r1-real_use")
+	var sargs := FileAccess.get_file_as_string(sdirs[0].path_join("args.txt"))
+	assert_str(sargs).contains("\n--soak-pass=stages\n")
+	assert_str(sargs).not_contains("--soak-s=")
+	var splan := _json(sp.path_join("plan.json"))
+	assert_str(String(splan["soak_pass"])).is_equal("stages")
+	assert_int(int(splan["timeout_s"])).is_equal(4200)
+	assert_str(String(_summarize(sp)["_tables"])).contains("BENCH-06 44스테이지 메모리 패스")
 
 
 # ------------------------------------------------------------------------------------------------ 실행기 인수
 ## --redraw-counters는 값 없는 깃발(= true), 그 밖의 --키=값은 '-'를 '_'로 바꿔 장면에 넘긴다(BENCH-06 길이 인수 등).
 func test_runner_parses_redraw_flag_and_passes_scene_arguments() -> void:
-	var a := BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-01", "--redraw-counters", "--soak-minutes=5"]))
+	var a := BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-06", "--redraw-counters", "--soak-s=5", "--soak-pass=stages"]))
 	assert_bool(BenchRunner.is_redraw_run(a)).is_true()
-	assert_str(String(a.get("soak_minutes", ""))).is_equal("5")
+	assert_str(String(a.get("soak_s", ""))).is_equal("5")
+	assert_str(String(a.get("soak_pass", ""))).is_equal("stages")
 	assert_bool(BenchRunner.is_redraw_run(BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-01"])))).is_false()
 	# 사용자 폴더 기록(D-134 Q-K-1): 이름 = 마지막 조각, 경로 앞부분은 ~ · %APPDATA%로(사용자 이름이 결과에 남지 않게), 그 밖은 그대로
 	var home := OS.get_environment("HOME") if OS.get_name() != "Windows" else OS.get_environment("USERPROFILE")

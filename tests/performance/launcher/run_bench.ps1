@@ -15,7 +15,7 @@
 #   번역되므로 Get-Counter 경로 대신 — 클래스 이름은 번역되지 않는다). 못 읽으면 빈 칸("미측정").
 # 사용: run_bench_smoke.cmd · run_bench_p7.cmd · run_bench_soak.cmd 더블클릭(이 스크립트를 부른다) 또는
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 -Plan smoke|p7|soak|compat [-DeviceId RD-LOW-01] [-DeviceClass low]
-#     [-Window fs|WxH] [-SmallWindow 1280x720] [-P6Window 1280x720] [-HubWorld robo_factory] [-SoakMinutes 120] [-Drivers "opengl3_angle,opengl3"]
+#     [-Window fs|WxH] [-SmallWindow 1280x720] [-P6Window 1280x720] [-HubWorld robo_factory] [-SoakS 7200] [-SoakLaps N] [-SoakPass laps|stages] [-Drivers "opengl3_angle,opengl3"]
 #     [-Cards "open,closed"]
 #     [-RecordModel] [-Screenshots] [-RedrawCounters] [-KeepHome] [-DryRun] [-McWaitS 300] [-McPollS 10] [-PauseS 10]
 # ── Phase 7 계획(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.3, macOS run_matrix.sh --plan과 **같은 실행 목록 · 같은 실행 이름**) ──
@@ -27,7 +27,8 @@
 #     ⑦ BENCH-05 P6 `ui` · `status`(r ≤ 3, 창 -P6Window) ⑧ BENCH-01 · 02 실사용(r ≤ 3, 창 -SmallWindow).
 #     퍼즐 카드(Queen 결정 P7-O1 Q-O1-1 · D-134 Q-K-4): ① BENCH-01 · ④ BENCH-09 줄은 -Cards(기본 open,closed)마다 한 줄씩 — open 바로 뒤 closed(종류 조각
 #     끝 _closed, 실행기 인수 --card=closed = 측정 전에 새 블록 카드를 「알았어!」로 닫음). ② ③ ⑧은 open만. 기본 112 + 28 = 140번(-Cards open이면 옛 112번).
-#   soak(1번): BENCH-06(장시간 장면 — 실행기 인수 --soak-minutes=<-SoakMinutes>, 외부 시간 제한 = 분 × 60 + 600 s).
+#   soak(1번): BENCH-06(장시간 장면 bench_soak.tscn — PHASE7_NOTES_L 0절): 실행기 인수 --soak-s=<-SoakS, 기본 7200 초>(+ -SoakLaps를 주면 --soak-laps=),
+#     외부 시간 제한 = soak_s + 600 s. -SoakPass stages = PT-02 44스테이지 메모리 패스(다른 실행 1회 — 종류 조각 soak_stages, --soak-pass=stages, 4200 s).
 #   compat(14번): -Drivers를 번갈아(엔진 인수 --rendering-driver) r ≤ 3마다 BENCH-01 · 02 실사용, 끝에 BENCH-08 온 1번씩. 태그 끝 angle | gl3.
 #   창 -Window fs(기본) = 기기 기본 해상도 전체 화면(--fullscreen — 태그 첫 조각 fs), WxH = 그 크기의 창(--windowed --resolution WxH).
 #   결과 = results\<결과 이름>\ — plan.json(계획 이름 · 실행 목록 runs[] · 반복 수) · summary.txt · rd_result.txt · runs\<stamp>\(device.json ·
@@ -82,7 +83,9 @@ param(
   [string]$SmallWindow = "1280x720",
   [string]$P6Window = "1280x720",
   [string]$HubWorld = "robo_factory",
-  [int]$SoakMinutes = 120,
+  [int]$SoakS = 7200,
+  [int]$SoakLaps = 0,
+  [string]$SoakPass = "laps",
   [string]$Drivers = "opengl3_angle,opengl3",
   [string]$Cards = "open,closed",
   [int]$PauseS = 10,
@@ -104,7 +107,9 @@ if ((@("all", "p2", "p3", "p4", "p5") + $p7Plans) -notcontains $Plan) {
 foreach ($w in @($Window, $SmallWindow, $P6Window)) {
   if ($w -ne "fs" -and $w -notmatch '^[0-9]+x[0-9]+$') { Write-Host ("창 크기는 fs 또는 1280x720 꼴이어야 해요: " + $w); exit 2 }
 }
-if ($SoakMinutes -lt 1) { Write-Host "-SoakMinutes 는 1 이상이어야 해요."; exit 2 }
+if ($SoakS -lt 1) { Write-Host "-SoakS 는 1 이상(초)이어야 해요."; exit 2 }
+if ($SoakLaps -lt 0) { Write-Host "-SoakLaps 는 1 이상이어야 해요(주지 않으면 장면 기본 20바퀴)."; exit 2 }
+if (@("laps", "stages") -notcontains $SoakPass) { Write-Host "-SoakPass 는 laps 또는 stages 만 돼요."; exit 2 }
 $driverList = @($Drivers -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
 foreach ($d in $driverList) {
   if (@("opengl3", "opengl3_angle", "opengl3_es") -notcontains $d) { Write-Host ("-Drivers 는 opengl3, opengl3_angle, opengl3_es 만 돼요: " + $d); exit 2 }
@@ -361,7 +366,12 @@ function New-Row($bench, $kind, [int]$rep, $meas, $q, $win, $tail, $scale, $home
     }
     '^boot_(.+)$' { $row.modules = $Matches[1]; if (-not $row.warm) { $row.warm = "1" }; if (-not $row.win) { $row.win = "5" } }
     '^p6_(.+)$' { $row.p6 = $Matches[1]; if (-not $row.warm) { $row.warm = "1" }; if (-not $row.win) { $row.win = "5" }; $row.timeout = 600 }
-    '^soak$' { $row.bargs = @("--soak-minutes=" + $SoakMinutes); $row.timeout = $SoakMinutes * 60 + 600 }
+    '^soak$' {
+      $row.bargs = @("--soak-s=" + $SoakS)
+      if ($SoakLaps -gt 0) { $row.bargs = @($row.bargs + @("--soak-laps=" + $SoakLaps)) }
+      $row.timeout = $SoakS + 600
+    }
+    '^soak_stages$' { $row.bargs = @("--soak-pass=stages"); $row.timeout = 4200 }
   }
   return $row
 }
@@ -543,7 +553,8 @@ if ($Plan -eq "smoke") {
     }
   }
 } elseif ($Plan -eq "soak") {
-  $runPlan.Add((New-Row "BENCH-06" "soak" 1 "real_use" "low" $Window "" "" "" "" "" ""))
+  $soakKind = if ($SoakPass -eq "stages") { "soak_stages" } else { "soak" }
+  $runPlan.Add((New-Row "BENCH-06" $soakKind 1 "real_use" "low" $Window "" "" "" "" "" ""))
 } elseif ($Plan -eq "compat") {
   for ($r = 1; $r -le 3; $r++) {
     foreach ($d in $driverList) {
@@ -604,7 +615,8 @@ if ($isP7) {
   }
   $planInfo = [ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1"; plan = $Plan;
                           result_name = $resultName; hub_world = $HubWorld; p7_window = $Window; p7_small_window = $SmallWindow; p7_p6_window = $P6Window;
-                          reps = $repsInfo; contract = $contract; soak_minutes = $SoakMinutes; drivers = $driverList;
+                          reps = $repsInfo; contract = $contract; soak_s = $SoakS; soak_laps = $(if ($SoakLaps -gt 0) { $SoakLaps } else { $null });
+                          soak_pass = $SoakPass; drivers = $driverList;
                           puzzle_cards = @(if ($Plan -eq "p7") { $cardList } elseif ($Plan -eq "smoke") { "open", "closed" } else { "open" });
                           redraw_counters = [bool]$RedrawCounters; screenshots = [bool]$Screenshots;
                           runs = @($runPlan | ForEach-Object { Get-RowTail $_ }); runs_planned = $runPlan.Count;
@@ -640,7 +652,7 @@ if ($DryRun) {   # 계획 목록 · 결과 이름 · plan.json만(아무것도 �
 
 Write-Host ""
 if ($isP7) {
-  $minutes = switch ($Plan) { "smoke" { "약 10~15분" } "p7" { "약 3~4시간" } "soak" { "약 {0}분" -f ($SoakMinutes + 10) } "compat" { "약 20분" } }
+  $minutes = switch ($Plan) { "smoke" { "약 10~15분" } "p7" { "약 3~4시간" } "soak" { if ($SoakPass -eq "stages") { "최대 약 70분" } else { "약 {0}분" -f ([int][math]::Ceiling($SoakS / 60) + 10) } } "compat" { "약 20분" } }
   Write-Host ("BoKo 성능 측정({0})을 시작해요({1} + 조건 기다림). 화면이 몇 번 바뀌어도 그대로 두세요." -f $Plan, $minutes)
 } else {
   Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 80분 — -Quick이면 약 16분, -Plan p3이면 약 50분, -Plan p4이면 약 6분, -Plan p5이면 약 40분)."

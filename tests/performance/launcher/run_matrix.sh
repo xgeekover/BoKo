@@ -44,8 +44,9 @@
 #     **퍼즐 카드(Queen 결정 P7-O1 Q-O1-1 · D-134 Q-K-4)**: ① BENCH-01(PT-04) · ④ BENCH-09(PT-AB) 줄은 --p7-cards(기본 "open closed")마다 한 줄씩 — 같은 반복
 #     안에서 open 바로 뒤 closed(종류 조각 `puzzleA_run_closed` — 측정 전에 새 블록 카드를 「알았어!」로 닫은 화면). ② 스윕 · ③ medium · ⑧ 작은 창은 open만.
 #     기본 = 112 + 28 = 140번(--p7-cards open이면 옛 112번, closed면 ① ④가 closed인 112번).
-#   soak(1번): BENCH-06 `soak`(P7-L 장면 — 실행기 인수 --soak-minutes=<--soak-minutes, 기본 120>, 외부 시간 제한 = 분 × 60 + 600 s).
-#     **BENCH-06 연결은 P7-L 병합 뒤 확인**(인수 이름 · 시간 제한 — PHASE7_NOTES_K).
+#   soak(1번): BENCH-06 `soak`(P7-L 장면 bench_soak.tscn — PHASE7_NOTES_L 0절 진입 꼴): 실행기 인수 --soak-s=<--soak-s, 기본 7200 초>
+#     (+ --soak-laps=<n> — 주면만, 장면 기본 20바퀴), 외부 시간 제한 = soak_s + 600 s. --soak-pass stages = PT-02 44스테이지 메모리 패스(soak 바퀴와
+#     다른 실행 1회 — 종류 조각 `soak_stages`, 실행기 인수 --soak-pass=stages, 시간 제한 3600 + 600 s).
 #   compat(14번): --drivers(기본 "opengl3_angle opengl3")를 번갈아 r ≤ 3마다 BENCH-01 · 02 실사용, 끝에 BENCH-08 온 1번씩(태그 끝 angle | gl3 — 엔진 인수
 #     --rendering-driver). 요약 도구는 결과 device.rendering_driver(실제 경로)로 설정을 가른다.
 #   결과 폴더 = --out(기본 build/perf/<결과 이름>) — 결과 이름 `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>`(§7.3 — 날짜 = 이 컴퓨터의 오늘,
@@ -69,6 +70,8 @@
 #         기록에 "설정 축소"로 적는다. 예: M4 참고 측정은 vsync 상한(약 40 FPS) 때문에 실사용 A/B가 의미 없어 --ab-measurements headroom)
 #         [--pause-s 10] [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--timeout 120]
 #         [--warmup-s 3] [--window-s 30] [--dry-run](실행 목록만 출력)
+#         · P7(smoke|p7|soak|compat): [--p7-window fs] [--p7-small-window 1280x720] [--p7-p6-window 1280x720] [--p7-sweep "1.0 0.5"] [--p7-cards "open closed"]
+#           [--hub-world robo_factory] [--soak-s 7200] [--soak-laps N] [--soak-pass laps|stages] [--drivers "opengl3_angle opengl3"] [--redraw-counters] [--screenshots]
 #         · 시험 전용(run_bench.sh로 넘김): [--process-list-file F] [--cpu-override X] [--load-override X] [--mc2-metric cpu|load]
 # MC-2(Q-M1): macOS = 측정 전 10 s 평균 CPU 사용률 ≤ --cpu-max-pct, Linux = 1분 load ≤ --load-max — 판정은 run_bench.sh(머리 주석).
 # 경로(P2-M N-M-02): --out·--resume은 절대 경로로 바꿔 쓴다(상대 경로면 실행마다 넘기는 HOME·XDG_*_HOME이 상대가 되어 냉시작 격리가
@@ -81,7 +84,7 @@ HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
 P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
 P5_WINDOWS="1920x1080 headless"; MAP_WINDOWS="1280x720 1920x1080"; REPS_MAP=3; P6_WINDOWS="1280x720 1920x1080"
-P7_WINDOW="fs"; P7_SMALL="1280x720"; P7_P6W="1280x720"; P7_SWEEP="1.0 0.5"; P7_CARDS="open closed"; HUB_WORLD="robo_factory"; SOAK_MIN=120
+P7_WINDOW="fs"; P7_SMALL="1280x720"; P7_P6W="1280x720"; P7_SWEEP="1.0 0.5"; P7_CARDS="open closed"; HUB_WORLD="robo_factory"; SOAK_S=7200; SOAK_LAPS=""; SOAK_PASS="laps"
 DRIVERS="opengl3_angle opengl3"; REDRAW=0; SHOTS=0; RESULT_NAME=""
 MPLAN="p2"; REPS_AB=5; WINDOWS_SET=0; QUALITIES_SET=0; AB_MODES="run edit"; AB_MEAS="headroom real_use"
 EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
@@ -127,7 +130,9 @@ while [ $# -gt 0 ]; do
     --p7-sweep) P7_SWEEP="$2"; shift 2 ;;
     --p7-cards) P7_CARDS="$2"; shift 2 ;;
     --hub-world) HUB_WORLD="$2"; shift 2 ;;
-    --soak-minutes) SOAK_MIN="$2"; shift 2 ;;
+    --soak-s) SOAK_S="$2"; shift 2 ;;
+    --soak-laps) SOAK_LAPS="$2"; shift 2 ;;
+    --soak-pass) SOAK_PASS="$2"; shift 2 ;;
     --drivers) DRIVERS="$2"; shift 2 ;;
     --redraw-counters) REDRAW=1; shift ;;
     --screenshots) SHOTS=1; shift ;;
@@ -145,7 +150,9 @@ done
 #   (p6) p6_<ui|status|music> = BENCH-05 P6 확장 · (P7) hub_<world> = 실제 월드 허브 · menu = BENCH-04 · soak = BENCH-06. 창 fs = --fullscreen
 case "$MPLAN" in p2|p3|p4|p5|p6|smoke|p7|soak|compat) ;;
   *) echo "[run_matrix] --plan must be p2, p3, p4, p5, p6, smoke, p7, soak or compat" >&2; exit 2 ;; esac
-case "$SOAK_MIN" in ''|*[!0-9]*|0) echo "[run_matrix] --soak-minutes must be a whole number >= 1" >&2; exit 2 ;; esac
+case "$SOAK_S" in ''|*[!0-9]*|0) echo "[run_matrix] --soak-s must be a whole number of seconds >= 1" >&2; exit 2 ;; esac
+case "$SOAK_LAPS" in '') ;; *[!0-9]*|0) echo "[run_matrix] --soak-laps must be a whole number >= 1" >&2; exit 2 ;; esac
+case "$SOAK_PASS" in laps|stages) ;; *) echo "[run_matrix] --soak-pass must be laps or stages" >&2; exit 2 ;; esac
 [ -n "$(echo $P7_CARDS)" ] || { echo "[run_matrix] --p7-cards must name open and/or closed" >&2; exit 2; }
 for c0 in $P7_CARDS; do case "$c0" in open|closed) ;; *) echo "[run_matrix] --p7-cards must name open and/or closed" >&2; exit 2 ;; esac; done
 IS_P7=0; case "$MPLAN" in smoke|p7|soak|compat) IS_P7=1 ;; esac
@@ -213,8 +220,13 @@ elif [ "$MPLAN" = "p7" ]; then
   done
   WINDOWS="$W $P7_SMALL $P7_P6W"; QUALITIES="low medium"; SWEEP_SCALES="$P7_SWEEP"; REPS_CW=0; REPS_REAL_P2=0
 elif [ "$MPLAN" = "soak" ]; then
-  [ "$TIMEOUT_SET" = "1" ] || TIMEOUT=$((SOAK_MIN * 60 + 600))
-  p7 BENCH-06 soak 1 real_use low "$P7_WINDOW"
+  if [ "$SOAK_PASS" = "stages" ]; then
+    [ "$TIMEOUT_SET" = "1" ] || TIMEOUT=4200                     # 스테이지 패스 상한 3600 s(+ 부팅 여유 — 장면 bench_ready_max_s) + 600
+    p7 BENCH-06 soak_stages 1 real_use low "$P7_WINDOW"
+  else
+    [ "$TIMEOUT_SET" = "1" ] || TIMEOUT=$((SOAK_S + 600))
+    p7 BENCH-06 soak 1 real_use low "$P7_WINDOW"
+  fi
   WINDOWS="$P7_WINDOW"; QUALITIES="low"; SWEEP_SCALES=""; REPS_CW=0; REPS_REAL_P2=0
 elif [ "$MPLAN" = "compat" ]; then
   W="$P7_WINDOW"
@@ -381,7 +393,8 @@ plan_json() {
             "$P7_SWEEP" "$P7_SMALL" "$P7_P6W"
           printf ' "puzzle_cards": %s,\n "card_note": "BENCH-01 real_use/headroom and BENCH-09 rows run once per card state (sweep, medium and small window rows: open only); closed = new block card closed with its OK button before measuring",\n' \
             "$(json_list "$P7_CARDS")" ;;
-      soak) printf ' "reps": {"soak": 1},\n "soak_minutes": %s,\n "contract": {"soak": 1, "min_laps": 20},\n' "$SOAK_MIN" ;;
+      soak) printf ' "reps": {"soak": 1},\n "soak_s": %s,\n "soak_laps": %s,\n "soak_pass": "%s",\n "contract": {"soak": 1, "min_laps": 20},\n' \
+              "$SOAK_S" "${SOAK_LAPS:-null}" "$SOAK_PASS" ;;
       compat) printf ' "reps": {"real_use": 3, "boot_warm": 1},\n "drivers": %s,\n "contract": {"real_use": 3},\n' "$(json_list "$DRIVERS")" ;;
     esac
     printf ' "redraw_counters": %s,\n "screenshots": %s,\n' "$([ "$REDRAW" = "1" ] && echo true || echo false)" "$([ "$SHOTS" = "1" ] && echo true || echo false)"
@@ -546,7 +559,8 @@ EOF
     p6_*) kind="$k"; p6part="${k#p6_}"; warm="${WARMUP_S:-1}"; win="${WINDOW_S:-5}"; [ "$TIMEOUT_SET" = "0" ] && tmo=600 ;;
     hub_*) kind="$k"; world="${k#hub_}" ;;
     menu) kind="$k" ;;
-    soak) kind="$k"; bargs="--soak-minutes=$SOAK_MIN" ;;
+    soak) kind="$k"; bargs="--soak-s=$SOAK_S${SOAK_LAPS:+ --soak-laps=$SOAK_LAPS}" ;;     # PHASE7_NOTES_L 0절 — 장면이 사용자 인수를 읽는다
+    soak_stages) kind="$k"; bargs="--soak-pass=stages" ;;                                 # PT-02 44스테이지 메모리 패스(N-L07)
   esac
   [ -n "$wu" ] && warm="$wu"
   [ -n "$ws" ] && win="$ws"

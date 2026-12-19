@@ -3,6 +3,7 @@
 - 작업자: P7-K · 기준 커밋 `c998796`(브리프 D-130 — `git merge-base --is-ancestor c998796 HEAD` 참 확인) · 가지 = 이 worktree 가지(병합 · push 안 함 — Queen).
   중간에 Queen 지시(D-131)로 main `41ad507`(PERFORMANCE_PLAN 0.6.1)을 `git merge main`으로 받았다(문서만 — 겹친 파일 없음).
   검증 뒤 Queen 결정 D-134로 main `4b37c3d`(P7-T 병합 · D-132~134)를 다시 `git merge main`(병합 커밋 `def6689` — 겹친 파일 없음).
+  P7-L 병합 알림으로 main `603c819`(BENCH-06 장면 `bench_soak` · `judge_perf.py` pt03~pt06)를 `git merge main`(병합 커밋 `3047d7c` — 겹친 파일 없음) → BENCH-06 연결(4.9절).
 - 지시: `PHASE7_STEP1_BRIEF.md` 3.2절(전부) · 공통 규칙 `PHASE4_STEP2_BRIEF.md` 2 · 3절 · `PHASE6_STEP1_BRIEF.md` 2절 · `PHASE7_PLAN.md` · `PHASE7_NOTES_S.md` 7절 ·
   `PHASE7_SURVEY_STRUCTURE.md` A · B절 · PERFORMANCE_PLAN v0.6.0(→ 0.6.1) 2.3 · 2.4 · 3 · 4.3 · 7.1 · 7.2 · 7.3절 · `RD_SESSION_GUIDE.md` v0.1 · `WINDOWS_BENCH_HOWTO.md` ·
   Queen 추가 지시 D-131(rss.csv `footprint_kib` 열) · Queen 결정 P7-O1 Q-O1-1(퍼즐 벤치 "카드 닫힘" 구간 — 이 일로 `bench_puzzle.gd`(+ `.tscn`)도 K 소유).
@@ -23,7 +24,7 @@
 | 6 | ps1 확인(홈랩 Docker 샌드박스 — **Windows가 아니다**) | 끝 | 6.4절 |
 | 7 | 맥 리허설 `run_matrix.sh --plan smoke` | 끝 — headless · 1280×720 창(부하 중 — 값은 참고). p7은 셈만(돌리지 않음) | 6.2 · 6.6절 |
 | 8 | 지시서 `[P7-K]` 칸 · RS-1~3 · HOWTO "사람이 직접 · USB" 판 | 끝 | 4.5절 |
-| 9 | BENCH-06 연결 확인 | **L 병합 뒤 확인**(장면은 P7-L) | 5절 N-K-12 |
+| 9 | BENCH-06 연결 — L 진입 꼴(`PHASE7_NOTES_L.md` 0절)대로 `--soak-s` · `--soak-laps` · `--soak-pass=stages` 넘김 · 맥 짧은 soak | 끝(맥 값은 참고) | 4.9절 · 6.10절 |
 | 10 | D-131 `footprint_kib` 열(sh · ps1 · summarize · 시험 · 지시서) | 끝 | 4.6절 · 6.5절 |
 | 10b | Q-O1-1 퍼즐 카드 `--card=open|closed` · p7 퍼즐 줄 둘 다(152번 → D-134로 140번) · 시험 · 지시서 | 끝 | 4.7절 · 6.8절 |
 | 10c | D-134: Q-K-4(카드 닫힘 ① ④만 — 140번) · Q-K-5(smoke 8) · Q-K-1(벤치 `override.cfg` `BoKo_bench` + 맥 실측) · 끝 줄 `userdir=` · `card=` | 끝(Windows는 첫 smoke) | 4.8절 · 6.9절 |
@@ -56,7 +57,7 @@
 |---|---|---|
 | `smoke` | 8 | BENCH-00 · 01 `puzzleA_run` · 01 `puzzleA_run_closed`(D-134 Q-K-5) · 02 `hub_robo_factory` · 03 `worldmap` · 04 `menu` · 05 `transition_<첫 월드>` · 08 `boot_real` — 모두 워밍업 1 s + 창 5 s, low, 실사용, 전체 화면 |
 | `p7` | 140 | **① BENCH-01 · ④ BENCH-09 줄은 카드 열림 · 닫힘 두 줄 — 112 + 28(4.7 · 4.8절, D-134 Q-K-4 — ② ③ ⑧은 열림만)**. ① 01 · 02 · 03 · 04 실사용 5(20) + 여유 3(12, 품질 기본 배율 = low 0.75) ② 01 · 02 여유 배율 1.0 · 0.5 × 3(12 — 0.75 점은 ①) ③ 01 · 02 medium 여유 3(6) ④ BENCH-09 A · B × low · medium × 5(20 — 여유) ⑤ BENCH-05 네 월드 × 5(20) ⑥ BENCH-08 냉 5 · 온 5(10 — 냉 = 새 사용자 폴더 `home_cold_r<r>`, 온 = 같은 폴더 바로 다음) ⑦ P6 `ui` · `status` × 3(6, 1280×720 창) ⑧ 01 · 02 1280×720 창 실사용 3(6). 반복 r마다 설정을 번갈아(MC-4) |
-| `soak` | 1 | BENCH-06 `soak`(`--soak-minutes=N`, 기본 120 · 시간 제한 N×60+600 s) |
+| `soak` | 1 | BENCH-06 `soak`(실행기 인수 `--soak-s=N`, 기본 7200 · 시간 제한 N + 600 s — 4.9절). `--soak-pass stages`(ps1 `-SoakPass stages`)면 대신 `soak_stages` 1번(`--soak-pass=stages` · 4200 s) |
 | `compat` | 14 | r ≤ 3마다 `opengl3_angle` · `opengl3` 번갈아 01 · 02 실사용(12) + 끝에 08 한 번씩(2, 워밍업 1 + 창 5) |
 
 - 결과 이름 = `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>`(같은 이름이 있으면 `-2`, `-3` …). 결과 폴더 = `{plan.json, summary.txt, rd_result.txt, runs/<stamp>/…}`, ps1은 `<이름>.zip`도.
@@ -71,17 +72,17 @@
 
 - BENCH-04 `menu`: 메인 메뉴를 띄운 뒤 업적 토스트를 정산하고(`settle_achievements` — 처음 실행에 토스트 10개가 쌓여 측정 창을 덮었다) 준비. stats로 토스트 수 · 화면을 남긴다.
 - BENCH-02 + 월드: 실제 월드 허브(`robo_factory`)를 9점 경로로 돌린다(바퀴 · 닿은 점 · 막혀 건너뛴 점 · 종 그려짐 · 주운 종 · 복구 수 기록). 옛 시험 허브는 `--world` 없이 그대로(A/B 기준).
-- BENCH-06: 장면 경로만 등록(`bench_soak.tscn` — P7-L이 만든다). 런처는 `--soak-minutes`를 실행기 인수로 넘긴다.
+- BENCH-06: `bench_soak.tscn`(P7-L). 실행기는 사용자 인수를 그대로 장면에 두고(장면이 `OS.get_cmdline_user_args()`를 스스로 읽음), 준비 상한은 장면 `bench_ready_max_s()`, 결과 최상위 `soak` = `bench_soak()`(4.9절).
 - `--redraw-counters`: CanvasItem 다시 그리기 · 크기 바뀜을 1 s마다 세어 `content_stats.redraw` 위 N개 — **진단 전용**(측정 비용이 있어 판정 묶음에서 뺀다).
 
 ### 4.2 맥 · 리눅스 런처
 
-- `run_matrix.sh --plan smoke|p7|soak|compat` + `--p7-window`(기본 `fs` = 전체 화면) · `--p7-small-window` · `--p7-p6-window` · `--p7-sweep` · `--hub-world` · `--soak-minutes` · `--drivers` · `--redraw-counters` · `--screenshots`. 옛 계획 개수 그대로(p2 146 · p3 192 · p4 5 · p5 66 · p6 25 — 시험으로 확인).
+- `run_matrix.sh --plan smoke|p7|soak|compat` + `--p7-window`(기본 `fs` = 전체 화면) · `--p7-small-window` · `--p7-p6-window` · `--p7-sweep` · `--hub-world` · `--soak-s` · `--soak-laps` · `--soak-pass` · `--drivers` · `--redraw-counters` · `--screenshots`. 옛 계획 개수 그대로(p2 146 · p3 192 · p4 5 · p5 66 · p6 25 — 시험으로 확인).
 - 커밋 7자리 = `--project` git → 실행 파일 옆 `build_info.json` → `unknown`.
 
 ### 4.3 Windows 런처 `run_bench.ps1`
 
-- 새 인수: `-Plan smoke|p7|soak|compat` · `-Window` · `-SmallWindow` · `-P6Window` · `-HubWorld` · `-SoakMinutes` · `-Drivers` · `-PauseS` · `-RecordModel` · `-Screenshots` · `-RedrawCounters` · `-KeepHome` · `-DryRun`. 옛 계획(`all` · `p2`~`p5`) 그대로.
+- 새 인수: `-Plan smoke|p7|soak|compat` · `-Window` · `-SmallWindow` · `-P6Window` · `-HubWorld` · `-SoakS` · `-SoakLaps` · `-SoakPass` · `-Drivers` · `-PauseS` · `-RecordModel` · `-Screenshots` · `-RedrawCounters` · `-KeepHome` · `-DryRun`. 옛 계획(`all` · `p2`~`p5`) 그대로.
 - 계획 줄은 `run_matrix.sh`와 **같은 꼴**(DryRun 출력이 sh dry-run과 바이트까지 같음 — 6.4절).
 - `Get-DeviceInfo`: 제조사 · 모델은 `-RecordModel`일 때만(`model_recorded`). OS 배율 = HKCU AppliedDPI(`os_scale_percent`).
 - `Wait-Conditions`: 주기 = `-McPollS`(10 s) − 그 반복에 걸린 시간(잰 10 s CPU 표본 포함) — v0.6.0 §2.3 MC 10 s.
@@ -139,6 +140,17 @@
 - 시간: 카드 닫힘 28번 × 약 1분(4.7절 셈) ≈ 약 30분 더 → p7 M4 셈 약 2.3 h, 지시서 · HOWTO는 정본 추정 2.5~3.5 h + 30분 ≈ **약 3~4 h**. smoke는 1번(약 30 s) 더.
 - **맥 실측(Q-K-1)**: 6.9절. 이 worktree에는 공식 릴리스 템플릿이 없어(내려받기 = 네트워크 금지) `--export-pack bench_macos`로 만든 PCK + `write_override`가 쓴 `override.cfg`를 같은 폴더에 두고 에디터 실행 파일 `--main-pack`으로 돌렸다(엔진은 `--main-pack` PCK 폴더의 `override.cfg`를 읽는다 — 실행 파일 옆 `override.cfg`와 같은 설정 덮어쓰기 길). `user://` = `~/Library/Application Support/BoKo_bench`, 대조(이름 줄을 뺀 옛 `override.cfg`) = `…/BoKo`. **된다 → 1차 방법으로 삼고 지시서에 그렇게 적었다**(APPDATA는 둘째 안전장치 · `home=shared` 멈춤 그대로 — N-K-21).
 
+### 4.9 BENCH-06 연결 — P7-L 진입 꼴(`PHASE7_NOTES_L.md` 0절)
+
+| 곳 | 어떻게 |
+|---|---|
+| `run_matrix.sh` | `--soak-minutes` → `--soak-s <초>`(기본 7200) · `--soak-laps <n>`(주면만) · `--soak-pass laps|stages`(기본 laps). soak 줄 실행기 인수 = `--soak-s=<초>`(+ `--soak-laps=<n>`), 시간 제한 = soak_s + 600. `stages`면 줄 `BENCH-06 soak_stages` · 인수 `--soak-pass=stages` · 4200 s. `plan.json` `soak_minutes` → `soak_s` · `soak_laps` · `soak_pass`. 잘못된 값은 exit 2 |
+| `run_bench.sh` | `--bench-args`에 `--soak-pass=stages`가 있으면 종류 조각 `soak_stages` · 시간 제한 4200(그 밖의 BENCH-06은 그대로 `soak` · 7800) |
+| `run_bench.ps1` | `-SoakMinutes` → `-SoakS`(7200) · `-SoakLaps`(0 = 안 넘김) · `-SoakPass laps|stages` — sh와 같은 줄 · 같은 인수 · 같은 시간 제한. 끝 알림 시간 `약 (soak_s/60 + 10)분`, stages = "최대 약 70분" |
+| `bench_runner.gd` | 고칠 것 없음 — `--bench=BENCH-06` = `SOAK_SCENE`, `SCENE_BENCHES`에 BENCH-06, 준비 상한 = 장면 `bench_ready_max_s()`(soak_s + 540 + 180), 결과 `soak` = `bench_soak()`가 이미 있었다. 사용자 인수는 `parse_args`가 `soak_s` · `soak_pass`로도 넘기지만 장면은 명령 줄을 스스로 읽는다 |
+| `summarize_bench.py` | 실행 이름 종류 `soak_stages`를 앎(장면 키 `soak_stages`, 이름 "BENCH-06 44스테이지 메모리 패스(실제 — PT-02)" — soak 바퀴와 따로 묶음). 판정은 하지 않음(`judge_perf.py pt05`가 결과 JSON `soak.mode`로 가름 — 이름에 기대지 않음) |
+| 지시서 v0.5 · HOWTO · `run_bench_soak.cmd` | 6절 `--soak-s=7200` · `-SoakS` · `-SoakLaps`는 시험용 · 스테이지 패스는 부탁받은 때만. HOWTO 계획 표 인수 |
+
 ## 5. 정본과 다르게 한 곳 · 내가 정한 것 (N-K)
 
 | # | 무엇 | 까닭 |
@@ -154,7 +166,9 @@
 | N-K-9 | 옛 `run_bench.ps1` 결함: 계획 목록 변수 `$plan`이 PowerShell에서 매개변수 `$Plan`과 같은 변수라(대소문자 무시) `[string]` 제약에 List가 들어가 빈 문자열 → **어떤 계획이든 "-Plan 은 all, p2, p3, p4, p5 중 하나예요."로 끝났다** | 컨테이너에서 옛 파일로 재현(`-Plan p2 -Quick`). `$runPlan`으로 고침 → 같은 명령 4번 모두 COMPLETED(6.4절). P6까지 Windows에서 이 ps1이 실제로 돈 적이 없다는 뜻(추정) |
 | N-K-10 | ps1 인수 붙음 결함(이번 손질 중 생긴 것 — 컨테이너에서 찾음): if 식이 원소 하나 배열을 문자열로 풀어 `--fullscreen--` · `--device-class=low--world=…` | `[string[]]` 제약으로 고침 → 인수가 모두 따로(6.4절) |
 | N-K-11 | 사용자 폴더 격리는 `APPDATA`를 바꿔 자식에게 물려준다 | Windows Godot `user://` = `%APPDATA%\Godot\app_userdata\…` 또는 프로젝트 설정의 사용자 폴더 이름 — **추정**. smoke `home=isolated`가 그 확인 |
-| N-K-12 | BENCH-06은 등록만 — 장면 · `--soak-minutes` 인수 이름이 L 장면과 맞는지는 **L 병합 뒤 확인** | 장면 주인 = P7-L |
+| N-K-12 | ~~BENCH-06은 등록만 — 인수 이름은 L 병합 뒤 확인~~ → **L 0절대로 맞춤**(4.9절): `--soak-minutes`(분)는 없앴고 별칭도 두지 않았다 | 장면이 읽는 이름은 `--soak-s`뿐이라 분 인수를 남기면 조용히 무시된다(기본 7200 s로 돎). 아직 기기에서 돈 적이 없어 옛 이름을 쓰는 곳이 없다 |
+| N-K-23 | 44스테이지 메모리 패스 = 같은 계획 `soak` + `--soak-pass stages`(ps1 `-SoakPass stages`) — 새 계획 이름을 만들지 않음 | L 변경 요청 3의 두 안 중 런처 인수 쪽. 계획 넷(smoke · p7 · soak · compat)과 `.cmd` 넷을 그대로 둔다. 실행 이름 조각 `soak_stages`(요약 도구가 soak 바퀴와 따로 묶음), 실행기 인수는 `--soak-pass=stages` 하나(길이 인수 안 넘김), 시간 제한 4200 s(장면 상한 3600 + 600 — 바퀴와 같은 여유) |
+| N-K-24 | `--soak-laps`(ps1 `-SoakLaps`)는 줬을 때만 `--soak-laps=`로 넘김 | 장면 기본 20바퀴가 계약(7.1절 `min_laps` 20). 짧은 시험 운전에서만 줄인다 |
 | N-K-13 | 맥 창 smoke 리허설은 1280×720 창(전체 화면 아님) | 사용자가 이 Mac을 쓰고 있어 전체 화면이 방해 — 결과 값은 참고 |
 | N-K-15 | 카드 닫기 = 단추의 `pressed` 신호를 낸다(마우스 · 키 입력 사건을 꾸며 넣지 않음) | 통합 시험(`test_break_reminder.gd`)과 같은 길 — 단추가 누름을 받으면 내는 신호라 그 뒤 처리(`close` → 본 블록 → 편집기)가 아이 클릭과 같다. 입력 사건은 창 · 초점 · 좌표에 기대 기기마다 흔들린다 |
 | N-K-16 | open · closed 모두 화면을 열기 전에 그 스테이지 블록을 "본 블록"에서 뺀다 | closed 실행이 저장에 "본 블록"을 남기면(저장이 디스크에 쓰이면) 다음 open 실행에 카드가 안 떠 옛 값과 이어지지 않는다. 벤치 저장 루트만(MC-7) |
@@ -260,6 +274,24 @@
   `test_bench_runner_smoke` 7 = **32 cases 실패 0**. R1 exit 0 `R1 ALL PASS` · R2 exit 0(out 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass`.
   CI 전체(`--phase 6`)는 Queen 지시대로 BENCH-06 확인(L 병합) 뒤 한 번만 돌린다.
 
+### 6.10 BENCH-06 연결 확인(L 병합 `603c819` 뒤)
+
+- 맥 짧은 soak(M4 · 에디터 실행 파일 `--project` · 1280×720 창 · low · 격리 HOME · 다른 작업자 Godot이 도는 중 — **값은 참고**, 13:27:17 → 13:30:27 UTC = 3분 10초):
+  `run_matrix.sh --exe <godot> --project <저장소> --plan soak --soak-s 120 --soak-laps 3 --p7-window 1280x720 --device-id M4-DEV --device-class ref_dev --process-list-file <빈 목록> --mc-wait 0`
+  - 끝 줄 `RD_RESULT: plan=soak name=soak_mac runs=1 completed=1 failed=0 skipped=0 timeout=0 missing=0 load_failed=1 driver=opengl3 gpu_timer=no rss=ok footprint=ok drawn=ok errors=0 home=isolated userdir=BoKo card=none zip=- check=userdir`
+    (에디터 실행이라 `userdir=BoKo` → `check=userdir`가 맞다 · `load_failed=1` = MC-2 부하 cpu 41 %).
+  - 장면이 인수를 받음: `BOKO_MARK soak_start … soak_s=120 laps_min=3 worlds=4` → `soak_end laps=3 stopped=done duration_s=121`. 결과 `settings.content` = `scene:…/bench_soak.tscn`,
+    최상위 `soak` = `{mode: laps, laps: 3, soak_s_requested: 120.0, laps_min: 3, stopped: done, duration_s: 121.8}`, 실행 폴더 `soak_checkpoints.jsonl` 3줄. `plan.json` `soak_s` 120 · `soak_laps` 3 · `soak_pass` laps · `timeout_s` 720.
+  - **`rss.csv` `footprint_kib` 열이 참**: 146줄(1 s) 모두 값 있음(최대 596,465 KiB — 참고). 요약 도구 장면 행 "BENCH-06 장시간(실제)".
+  - `judge_perf.py pt05 <세션>` → `PT05_RESULT: UNDECIDABLE device=ref_dev laps=3 leak=unknown stability=ok id=M4-DEV`(사유 `laps_short` — 3바퀴라 당연), L-5 footprint 출처 = `rss.csv:footprint_kib`(판정 도구가 이 열을 읽음).
+  - 그 전에 실행기만 headless 1초 · 1바퀴(`--soak-s=1 --soak-laps=1`): COMPLETED, 28.8 s, 오류 줄 0.
+- ps1(홈랩 Docker 리눅스 컨테이너 — **Windows 아님**, 새 컨테이너 · 끝나고 지움): 파서 errors=0 · DryRun smoke 8 · p7 140 · soak 1 · compat 14 · `-SoakPass stages` 1이 sh와 바이트까지 같음 ·
+  `-SoakS 0` · `-SoakPass half` · `-SoakLaps -1` → exit 2. 가짜 `-SoakS 60 -SoakLaps 2` → 실행기 인수 `--soak-s=60` · `--soak-laps=2`, `plan.json` `soak_s` 60 · `soak_laps` 2 · `soak_pass` laps, `RD_RESULT … check=ok`.
+  가짜 `-SoakPass stages` → 실행 `BENCH-06soak_stages-r1-real_use-fs-low` · 인수 `--soak-pass=stages`만 · `soak_pass` stages · `check=ok`(같은 날 둘째라 이름 끝 `-2`).
+- 시험(5개 묶음): `test_bench_launcher` 9 · `test_bench_launcher_p7` 5(soak 잘못된 값 셋 exit 2 · dry 종류 `soak` / `soak_stages` · 가짜 soak `--soak-s=60` · `--soak-laps=2` · `--soak-pass` 없음 ·
+  `plan.json` · `timeout_s` 660 · 스테이지 패스 `--soak-pass=stages`만 · `timeout_s` 4200 · 요약 표 "BENCH-06 44스테이지 메모리 패스" · `parse_args` `soak_s` · `soak_pass`) · `test_summarize_bench` 7 ·
+  `test_bench_runner_p7` 5(새 `test_bench_06_soak_takes_launcher_arguments` — 실물 장면 1초 · 1바퀴: `soak_s=1 laps_min=1` 표시 · `soak` 칸 · 검사점 파일) · `test_bench_runner_smoke` 7 = **33 cases 실패 0**.
+
 ### 6.7 Mock · 스텁 목록
 
 | 무엇 | 어디 | 대신하는 것 |
@@ -290,6 +322,9 @@
    D-134 PT-04 = 열림 · 닫힘 중 나쁜 값 — `puzzle:A:run` · `puzzle:A:run_closed` 두 설정을 같이 읽어야 한다.
 10. **PERFORMANCE_PLAN §7.3 · §7.2**(무엇) 끝 요약 줄에 `userdir=` · `card=` 칸(그리고 `check` 까닭 `userdir` · `card`), 실행기 끝 줄 `userdir=` · `card=`, 결과 JSON `user_dir` {`name`, `path`}.
     (왜) D-134 Q-K-1 · Q-K-5 확인을 세션이 끝 줄만으로 하게 하려고 더했다(N-K-18~20). §2.4 · §7.1 · §7.2의 140번 · 카드 인수 · smoke 8은 Queen이 고친다고 했다 — 이 두 칸도 같이.
+11. **PERFORMANCE_PLAN §2.4 · §7.3**(무엇) `soak` 인수 이름 `--soak-s`(초 — 분 아님) · `--soak-laps` · `--soak-pass stages`(실행 이름 `soak_stages`, 시간 제한 4200 s), `plan.json` `soak_s` · `soak_laps` · `soak_pass`.
+    (왜) L 진입 꼴(0절)과 맞추면서 정본 §2.4 "2 h" 문구 밖의 인수가 생겼다. 스테이지 패스를 기준 기기에서도 돌릴지(지시서는 "부탁받은 때만")는 Queen.
+- L 변경 요청 3(`--soak-s` 넘김 · 스테이지 패스 칸)은 4.9절로 처리 — N-K-23.
 - 8번은 D-134에서 Queen이 고친다(140번 · smoke 8). 6번 `remove_tree` = **`tests/support/subprocess_runner.gd` 41~48행**(소유 밖 — 변경 요청 그대로).
 
 ## 8. 못 한 것
@@ -298,7 +333,8 @@
 - 맥 **공식 릴리스 템플릿** 벤치 빌드(`build_windows_bench.sh --step macos-local`)로는 `BoKo_bench` 폴더를 확인하지 못했다 — 이 worktree에 템플릿이 없고 내려받기(네트워크)는 금지.
   같은 PCK · 같은 `override.cfg`를 에디터 실행 파일 `--main-pack`으로 돌려 확인했다(4.8절 — 엔진은 PCK 폴더의 `override.cfg`를 읽는다). 공식 템플릿 실측 = 단계 1.5 맥 빌드 또는 Windows 첫 smoke.
 - 맥 p7 리허설(140번, 수 시간)은 돌리지 않았다 — 이 Mac에 다른 worktree 작업이 늘 돌아 MC-1/MC-2가 맞지 않고, 사용자가 화면을 쓰고 있다. 그래서 §2.4 시간 추정은 그대로 두었다.
-- BENCH-06 연결(L 병합 뒤). 단계 1.5 zip 빌드(Queen이 부를 때).
+- 44스테이지 메모리 패스(`--soak-pass stages`, 최대 약 1 h)는 실물로 돌리지 않았다 — 인수 전달은 가짜 실행 파일 시험(6.10절)으로만 확인. 2 h soak도 돌리지 않았다(맥은 짧은 것 1번).
+- 단계 1.5 zip 빌드는 Queen(메인 체크아웃 공식 템플릿).
 
 ## 9. Queen 결정 요청 · 끝 결과
 

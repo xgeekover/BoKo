@@ -131,3 +131,22 @@ func test_bench_01_card_closed_then_open_again() -> void:
 	assert_str(String(bad["output"])).contains("BOKO_BENCH RESULT: ABORTED bench=BENCH-01")
 	assert_str(FileAccess.get_file_as_string(out_dir.path_join("p7_card_bad.json"))).contains("unknown card half")
 	SubprocessRunner.remove_tree(out_dir)
+
+
+## BENCH-06 장시간(P7-L bench_soak.tscn — PHASE7_NOTES_L 0절 진입 꼴): 런처가 넘기는 사용자 인수 `--soak-s=<초>` · `--soak-laps=<n>`를 장면이
+## 그대로 받는다(결과 `soak.soak_s_requested` · `laps_min`) · 결과 최상위 `soak` 칸 · 실행 폴더 `soak_checkpoints.jsonl`. 1초 · 1바퀴(headless 약 30 s).
+func test_bench_06_soak_takes_launcher_arguments() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_soak")
+	var r := _run(["--bench=BENCH-06", "--soak-s=1", "--soak-laps=1", "--warmup=0.3", "--window=0.5", "--quality=low",
+			"--bench-out=" + out_dir, "--run-id=p7_soak", "--device-id=CI", "--build-commit=test"], 240)
+	var res := _result(r, out_dir, "p7_soak", "BENCH-06")
+	assert_str(String(r["output"])).contains("BOKO_MARK soak_start")
+	assert_str(String(r["output"])).contains("soak_s=1 laps_min=1")
+	var soak: Dictionary = res["soak"]
+	assert_str(String(soak["mode"])).is_equal("laps")
+	assert_float(float(soak["soak_s_requested"])).is_equal(1.0)
+	assert_int(int(soak["laps_min"])).is_equal(1)
+	assert_int(int(soak["laps"])).is_greater_equal(1)
+	assert_str(String(soak["stopped"])).is_equal("done")
+	assert_bool(FileAccess.file_exists(out_dir.path_join("soak_checkpoints.jsonl"))).is_true()
+	SubprocessRunner.remove_tree(out_dir)
