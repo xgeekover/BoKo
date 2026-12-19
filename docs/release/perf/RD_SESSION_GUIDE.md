@@ -1,4 +1,4 @@
-# BoKo 기준 기기 측정 세션 지시서 (v0.5, Phase 7 단계 1 — `[P7-K]` 칸 채움 · Queen D-134 반영 · BENCH-06 연결)
+# BoKo 기준 기기 측정 세션 지시서 (v0.6, Phase 7 단계 1.5 — 1차 회차 zip 표 채움 · 세션 시작 가능)
 
 > **사용자가 그 PC의 Claude Code 세션에 붙일 첫 문장**(저장소를 clone한 폴더에서 세션을 연 뒤 그대로 붙인다):
 >
@@ -8,7 +8,7 @@
 |---|---|
 | 목적 | 사용자의 저사양 PC(기준 기기 RD-LOW — 사용자 결정 D-128)에서 BoKo 벤치 빌드로 Phase 7 측정을 돌리고, 결과를 **측정 전용 가지**에 올리는 일을 그 PC의 Claude Code 세션이 이 글만 보고 따라 하게 한다 |
 | 범위 | 준비 · 기기 기록 · 측정 계획 넷(`smoke` · `p7` · `soak` · `compat`) · 선택 스크린샷 · 묶음 · 회수(push). **판정은 하지 않는다**(맥 쪽 도구와 사람이 한다) |
-| 상태 | **v0.5**(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. **남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋**(단계 1.5에서 Queen이 zip을 만든 뒤 채운다 — 그 전에는 이 지시서로 세션을 돌리지 않는다). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
+| 상태 | **v0.6**(Queen, 2026-12-19 — 단계 1.5: 2절 1차 회차 zip 이름 · 크기 · SHA-256 · 커밋을 채웠다 → **1차 회차 세션을 시작할 수 있다**. 공식 macOS 릴리스 템플릿 같은 커밋 빌드에서 `userdir=BoKo_bench` 확인(경로 앞부분 `~`로 적힘 — 사용자 이름 없음) · Windows 실행 파일에 ANGLE이 정적으로 들어 있음(`compat` 계획 가능, 별도 DLL 없음)) · v0.5(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. ~~남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋~~ → v0.6에서 1차 회차 채움(2차 회차 행은 단계 4). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
 | 관련 문서 | `docs/quality/PERFORMANCE_PLAN.md` §2.4(측정 계획) · §4.1 · §4.3(기기 등급 · 기록 규칙) · §7.3(결과 이름 · 회수), `docs/release/perf/WINDOWS_BENCH_HOWTO.md`(사람이 직접 할 때 — 옛 방식), `docs/phase-reports/PHASE7_PLAN.md`(단계 0 계약 목록 9), `docs/phase-reports/PHASE7_SURVEY_STRUCTURE.md`(B.3 · B.7 · B.8) |
 | 관련 REQ | REQ-TEST-027 · REQ-PROC-171 · REQ-PROC-173 · REQ-PROC-174 · REQ-PERF-011 · REQ-PERF-016 · REQ-PERF-017 · REQ-PLAT-007 |
 
@@ -45,7 +45,7 @@
 
 | 회차 | zip 이름 | 크기 | SHA-256 | 커밋 · Core |
 |---|---|---|---|---|
-| 1차(기준선) | `BoKo_bench_windows_<커밋 7자리>.zip` | `[단계 1.5 — Queen]` | `[단계 1.5 — Queen]` | `[단계 1.5 — Queen]` · Core 0.3.2 + 도구 |
+| 1차(기준선) | `BoKo_bench_windows_3f90687.zip` | 54,034,110 바이트 | `2014eabc4571906afc8662932e6ef8cd9a962d92925fb7ce785c51d5b05283c5` | `3f90687`(main — P7-T · P7-L · P7-K 병합 뒤 깨끗한 트리 · `build_info.json` `git_dirty: false`) · Core 0.3.2 + 도구 |
 | 2차 | `BoKo_bench_windows_<커밋 7자리>.zip` | `[단계 4 — Queen]` | `[단계 4 — Queen]` | `[단계 4 — Queen]` · Core 0.3.3 |
 
 - zip 이름 = `tools/development/build_windows_bench.sh --step all`이 만드는 이름(커밋 = 그 zip을 만든 깨끗한 `main` 커밋 앞 7자리). 풀면 `BoKo_bench\` 폴더 하나 — 2-3의 `C:\BoKo_bench`에 그 **안의 파일들**이 오도록 푼다(`C:\BoKo_bench\run_bench.ps1`이 있어야 한다. `C:\BoKo_bench\BoKo_bench\…`이면 한 단계 안쪽 폴더를 쓴다).
@@ -230,7 +230,7 @@ git diff --name-only origin/main...HEAD                    # 그 폴더 밖 파�
 
 | # | 내용 | 기본안 | 결정 |
 |---|---|---|---|
-| RS-1 | `[P7-K]` 칸 — zip 이름 · 크기 · SHA-256, 런처 명령 줄, 끝 요약 줄 형식, 모델명 동의 인수, 게임 창 스크린샷 방법, 결과 폴더 이름을 런처가 직접 만드는지 | **채움(v0.2)**: 명령 줄 · `RD_RESULT` · `-RecordModel` · `-Screenshots`(게임이 자기 화면만 저장) · 런처가 결과 이름으로 폴더 · zip을 만듦. **남음**: zip 크기 · SHA-256 · 커밋(단계 1.5) | P7-K(채움) · Queen(1.5) |
+| RS-1 | `[P7-K]` 칸 — zip 이름 · 크기 · SHA-256, 런처 명령 줄, 끝 요약 줄 형식, 모델명 동의 인수, 게임 창 스크린샷 방법, 결과 폴더 이름을 런처가 직접 만드는지 | **채움(v0.2)**: 명령 줄 · `RD_RESULT` · `-RecordModel` · `-Screenshots`(게임이 자기 화면만 저장) · 런처가 결과 이름으로 폴더 · zip을 만듦. **채움(v0.6 — 단계 1.5)**: 1차 회차 zip 크기 · SHA-256 · 커밋. **남음**: 2차 회차 행(단계 4) | P7-K(채움) · Queen(1.5) |
 | RS-2 | 세션 도구가 몇 시간짜리 계획을 기다릴 수 있는가(5 · 6절) | 배경 실행 + 끝 알림을 기본으로, 안 되면 사람이 `.cmd`. 첫 `smoke`에서 정한다(맥에서는 정할 수 없다 — 그 PC의 세션 도구에 달림) | 1차 세션 `smoke` |
 | RS-3 | 결과 폴더가 커서(실행마다 프레임 원자료) push가 무거우면 | 그대로 push. 맥 리허설 크기 = `PHASE7_NOTES_K.md` "결과 크기"(창 실행 기준 추정) — 줄인 사본은 맥에서(PERFORMANCE_PLAN 7.3절) | Queen |
 
@@ -238,6 +238,7 @@ git diff --name-only origin/main...HEAD                    # 그 폴더 밖 파�
 
 | 날짜 | 판 | 내용 | 작성 |
 |---|---|---|---|
+| 2026-12-19 | 0.6 | 단계 1.5: 2절 1차 회차 zip(`BoKo_bench_windows_3f90687.zip` · 54,034,110 바이트 · SHA-256 · 커밋 `3f90687` · Core 0.3.2 + 도구) 채움 → 1차 세션 시작 가능. 같은 커밋 공식 macOS 템플릿 빌드에서 `userdir=BoKo_bench` · 경로 `~` 시작 확인, Windows 실행 파일 ANGLE 정적 포함 확인 | Queen |
 | 2026-12-19 | 0.5 | P7-L 병합 뒤 BENCH-06 연결: 6절 실행기 인수 `--soak-s=7200`(분 단위 `--soak-minutes` 폐기) · 44스테이지 메모리 패스 `-SoakPass stages`(부탁받은 때만) | P7-K |
 | 2026-12-19 | 0.4 | Queen D-134: 1-6 사용자 폴더 두 겹(① 벤치 `override.cfg` `BoKo_bench` · ② `APPDATA` 돌리기) · 4절 `smoke` 8번(BENCH-01 카드 닫힘 1번) · 끝 요약 줄 `userdir=` · `card=` 칸과 멈춤 조건 · 5절 `p7` 140번(카드 닫힘은 ① ④만) · 약 3~4 h | P7-K |
 | 2026-12-19 | 0.3 | 5절 `p7` 152번(퍼즐 카드 열림 · 닫힘 둘 다 — Queen 결정 P7-O1 Q-O1-1, BUG-0090) · 시간 약 3~4.5 h(추정) | P7-K |
