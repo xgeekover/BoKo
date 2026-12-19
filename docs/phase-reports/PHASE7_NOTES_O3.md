@@ -15,7 +15,7 @@
 | 1. 바람방울 반짝(재질 공유 · 화면 밖 멈춤 · 비율 연결) | 완료(headless) · 창 확인 대기 | 아래 2절 |
 | 2. `LocKey.has_control_char` 빠른 길 | 완료 | 아래 3절 |
 | 3. BUG-0088 | 완료 — `수정됨` | 아래 4절 |
-| 4. BUG-0064 그림 몫 | 완료 — 색 두 개 고침 · 창 시험 80/80(두 번) · 결함은 `분석됨` 유지(Q-O3-1 · 변경 요청 · P7-T 대기) | 아래 5절 |
+| 4. BUG-0064 그림 몫 | 완료 — 색 두 개 고침 · 창 시험 80/80(두 번) · Queen Q-O3-1 받음 → GAME_DESIGN v0.4.15 · 결함 `수정됨`(창 게이트 재검증 · 사람 아트 검토 대기) | 아래 5 · 7절 |
 
 ## 2. 바람방울 반짝 (조사 PB C-2 — 구현만)
 
@@ -98,7 +98,7 @@
 - 고친 곳 = `core/data/progression/cosmetics.json`(`core.cos_color_lavender` `#B69CFF` → `#A7B1FE`, `core.cos_color_ocean` `#4D8BFF` → `#0096D6` — id · 이름 키 · 슬롯 · 아이콘 경로 그대로, 저장은 id만 들고 있음) + 아이콘 `assets/ui/icons/cosmetics/color_{lavender,ocean}.svg` 채움. `modules/**` · 리그 · 바닥은 건드리지 않았다.
 - 회귀 = `tests/ui/test_boko_separation_windowed.gd`(`## @test-id BUG-0064` — 창 시험, 실제 창 80칸 · 세 번 중앙값). 옛 색에서 76/80으로 실패(t4w_old), 새 색에서 80/80(t4w9 · t4w10).
 - headless에서는 "창 실행 대기"로 실패한다(지킴이). CI(`run_ci.sh --phase 6`, headless)에서는 계획에 없는 BUG ID라 R3가 headless 결과에서 찾아 **`not_executed`**로 나온다 — 창 ID를 R3 · R5가 알아보는 것은 P7-T 도구 변경이 합쳐진 뒤다.
-- **BUG-0064는 `분석됨` 그대로 둔다**(수정 · 회귀 · 재검증 칸만 채움). 까닭: (1) 판정을 세 번 중앙값으로 바꾼 것이 정본과 다르다 — Queen 결정 대기(Q-O3-1), (2) 정본 GAME_DESIGN 7.6절 색 표(626 · 627행)가 아직 옛 값 — 소유 밖, 변경 요청, (3) 지금 `수정됨`이면 R5가 headless 통과 시험을 찾지 못해 CI가 실패한다(P7-T 합류 전). Queen이 Q-O3-1을 받고 7.6절 표를 고치면 그때 `수정됨`으로 바꾼다.
+- (이 줄은 Queen 결정 전 기록 — 7절에서 `수정됨`으로 바꿈) **BUG-0064는 `분석됨` 그대로 둔다**(수정 · 회귀 · 재검증 칸만 채움). 까닭: (1) 판정을 세 번 중앙값으로 바꾼 것이 정본과 다르다 — Queen 결정 대기(Q-O3-1), (2) 정본 GAME_DESIGN 7.6절 색 표(626 · 627행)가 아직 옛 값 — 소유 밖, 변경 요청, (3) 지금 `수정됨`이면 R5가 headless 통과 시험을 찾지 못해 CI가 실패한다(P7-T 합류 전). Queen이 Q-O3-1을 받고 7.6절 표를 고치면 그때 `수정됨`으로 바꾼다.
 - 함께 돈 headless 시험(색 값을 쓰는 곳): 진행 · 상점 · 꾸미기 · 보상 화면 · 아이콘 · 리그 81케이스 실패 0. `test_procedural_rigs.gd`의 `#4D8BFF`는 시험 자체 입력값이라 그대로.
 
 ### 5.3 Queen 결정 · 변경 요청 (5절)
@@ -121,3 +121,13 @@
 - **변경 요청 1**(5.3절) — GAME_DESIGN 7.6절 몸 색 표 두 행(라벤더 `#A7B1FE` · 바다 파랑 `#0096D6`) · 규칙 ② 글의 "지금 76/80 · 지금 색은 그대로" + 사람 아트 검토.
 - **변경 요청 2**(4절) — 대문자 `README.md`를 쓰는 곳: `export_presets.cfg` exclude_filter · `tools/development/check_export_uids.sh` 91 · 188줄 · ARCHITECTURE 3324줄 표(해 없음 — `.md`는 내보내지 않음).
 - **알림**(2절) — 조사 PB C-2 "방울마다 방출기 둘"은 코드와 다름(하나). 바람방울 화면 밖 멈춤 · 그리기 수 확인은 창 + P7-M.
+
+## 7. Queen 결정 뒤 마무리 (Q-O3-1 받음 — 2026-12-19, 병합은 측정 zip 뒤)
+
+- **main 합침**: `git merge main` → `90f3c1a`(P7-T `c72314b` · D-131 · D-132 — 충돌 없음). 이제 `tests/ui/` 아래 BUG 태그는 R3 · R5가 W1 XML(`gdunit_wnd`)에서 찾는다.
+- **GAME_DESIGN v0.4.15**(Queen이 7.6절 · 머리 · 이력 행 소유를 줌): 7.6절 색 표 라벤더 `#A7B1FE` · 바다 파랑 `#0096D6`(옛 값 괄호) · 규칙 ② 측정 = 칸마다 같은 카메라로 세 번 · 두 숫자의 중앙값(문턱 그대로 · INVALID는 세 번 중 하나라도면 실패 · 화면이 Regular 크기면 화면 전체) · "지금 76/80 · 지금 색은 그대로" → 옛 색 76/80, 새 색 80/80 두 번(가장 낮은 칸 13.9 · 13.5) · 사람 아트 리뷰 대기에 새 라벤더 한 줄 · 제목 판 · 작성 칸 · 12.6절 이력 행 0.4.15.
+- 결정 번호: Queen은 D-133이라 했으나 브리프 결정 표에 아직 없어(132개) R1 REF-D가 떨어진다 → 정본 · 결함 파일에는 "Queen Q-O3-1"로 적었다(D-133이 결정 표에 들어가면 번호를 붙일 수 있다).
+- **BUG-0064 `수정됨`**: 수정 칸 = 색 두 개 + GAME_DESIGN v0.4.15, 회귀 칸 = 창 시험(창 태그 → `gdunit_wnd`, headless CI에는 R3 `BUG-0064(windowed)` · R5 실패가 예상 — P7-T C-T-5), 재검증 칸 = 창 게이트 예정 + P7-O3 실측 + 사람 아트 검토 대기.
+- **창 시험 다시 돌리기 = 창 실행 대기**: 주 화면 1920×1080(하나). main 합친 뒤 돌렸을 때 화면이 잠겨 있었다(`CGSSessionScreenIsLocked` 참) — 지킴이가 "창 실행 대기 — the window cannot draw 30 frames … frames drawn meanwhile 0"으로 멈춤. 통과 근거는 5.1절 t4w9 · t4w10(합치기 전, 같은 시험 · 같은 색).
+- **확인**: R1 exit 0(ALL PASS) · R2 exit 0(out 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass`. CI 전체는 다시 돌리지 않았다(바뀐 것 = 문서 · 결함 파일). 앞 CI 실행 폴더 사본에 지금 소스로 판정기만 다시 돌림: `REQUIRED_TESTS RESULT: FAIL phase=6 required=663 missing=0 failed=0` — not_executed 첫째 `BUG-0064(windowed)` · `r5_bugs_not_passed: BUG-0064(windowed)` · BUG-0088 ok(예상 그대로).
+- **알림**: 개발용 미리보기 스크립트 `tests/unit/presentation/characters/preview/rig_preview_capture.gd` 212 · 213줄(바다 · 라벤더 미리보기)이 옛 색 값을 직접 쓴다(시험 아님 · 소유 밖). 단계 6 정본 동기화 때 맞출지 정하면 된다. README 대문자 자리는 Queen 말대로 단계 6으로 넘김.
