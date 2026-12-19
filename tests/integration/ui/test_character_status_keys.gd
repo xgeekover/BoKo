@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ##   Esc = 상자만 닫힘(초점이 타일로) → Enter → →(사기) → Enter = 삼(코인 시작 − 80 · 장착) → Esc = 월드맵으로(코인 칩도 그 값으로 다시 읽음).
 ##   (P6-I0 — CR-PR-3) 시작 코인 = 견본 300 + 부팅 때(불러온 직후) 새로 풀린 업적의 보상 코인 합(카탈로그 값 — IT-SL-13과 같은 셈)
 ## ② 모달(확인 상자 confirm)에서 Backspace = 닫히지 않음 · Esc = 닫힘 / 모달이 아닌 push 화면(보코 상태)에서는 Backspace도 뒤로(그대로).
+## ③ (P7-R — BUG-0058) 보상 화면(실제 스테이지 성공 뒤 GameManager RESULT가 연 모달 &"reward")에서 Backspace = 아무 일 없음 · Esc = 보상만 닫고 퍼즐로.
 ## **실물**: 셸 전부(ShellFixture — main.tscn + App.boot · SceneManager · UIManager · InputManager · 테마) · 실제 W1 모듈 · ProgressionService · 화면.
 ## **대역**: TestServices 기본(FakeClock · FakePlatform · InMemorySaveStorage · MemoryLogSink). 저장 = 견본 tests/fixtures/saves/v1/p6_old_level_reward_items.json
 ##   (부팅 전에 PRIMARY로 — 코인 300 · XP 760 · W1 s01~s10 · 장식 깃발·등불 — P6-T 견본).
@@ -135,6 +136,42 @@ func test_backspace_is_not_back_on_a_modal_but_still_back_on_a_screen() -> void:
 	await _key(KEY_BACKSPACE)
 	await _p.idle()
 	assert_str(_top_id()).override_failure_message("Backspace must still go back on a pushed screen").is_equal("world_map")
+
+
+## @test-id BUG-0058
+## (P7-R — INDEX BUG-0058 줄 · 근거 PHASE5_REPORT 4.5절 · PHASE6_NOTES_CS N-CS-09) **보상 화면에서 Backspace는 Esc처럼 닫지 않는다**: 새 저장에서
+## 월드맵 → 실제 W1 s01(★3 기준 해답) 실행 → 평가 사슬 → GameManager RESULT가 연 보상 모달(&"reward") → 진짜 Backspace(Viewport.push_input →
+## InputManager ui_back) → 맨 위 reward 그대로 · Flow RESULT · 그 성공의 보상 기록(get_last_grant) 그대로. 짝(같은 길이 살아 있음 — 뒤로가 다 막힌 것이
+## 아님): 진짜 Esc = 보상만 닫고 퍼즐로(RewardScreen.handle_back → dismiss_result T9, RESULT → PUZZLE).
+## 변이(메모 PHASE7_NOTES_R 5절): UIManager 모달 Backspace 규칙(_on_action의 버림 줄)을 지우면 Backspace가 보상을 닫아 첫 단언에서 실패한다
+func test_backspace_does_not_close_the_reward_modal() -> void:
+	_p = P4Shell.new()
+	await _p.open(self)                                                                 # 새 저장(첫 실행을 마친 저장) — s01 = 첫 성공
+	var s01: StringName = P4Shell.W1_S01
+	_p.mark_stage_guides_seen(s01)                                                      # 새 블록 카드 · 튜토리얼이 보상보다 위에 오지 않게
+	assert_bool(await _p.to_world_map()).is_true()
+	assert_bool(await _p.enter_stage(s01, _p.reference_program(s01))).override_failure_message(str(_p.transitions)).is_true()
+	_p.set_speed(3.0)
+	_p.press_run()
+	assert_bool(await _p.wait_until(func() -> bool: return _p.sh.ui().top_screen_id() == &"reward")).override_failure_message(
+			"no reward after the ★3 run (top %s, flow %s, controller %s)" % [_top_id(), GameState.flow_name(_p.flow()), _p.state_name()]).is_true()
+	assert_bool(UIManager.MODALS.has(&"reward")).is_true()                             # 보상 화면 = 모달(규칙이 거는 자리)
+	var reward := _p.sh.ui().get_top_screen() as RewardScreen
+	assert_object(reward).is_not_null()
+	reward.finish_animation()
+	await _p.idle()
+	var grant: RewardGrant = _p.game().get_last_grant()
+	assert_object(grant).is_not_null()
+	await _key(KEY_BACKSPACE)
+	await _p.idle()
+	assert_str(_top_id()).override_failure_message("Backspace closed the reward like Esc (BUG-0058)").is_equal("reward")
+	assert_int(_p.flow()).override_failure_message("flow left RESULT: %s" % GameState.flow_name(_p.flow())).is_equal(GameState.Flow.RESULT)
+	assert_object(_p.game().get_last_grant()).is_same(grant)
+	assert_object(_p.sh.ui().get_top_screen()).is_same(reward)
+	await _key(KEY_ESCAPE)
+	await _p.idle()
+	assert_str(_top_id()).override_failure_message("Esc must still close the reward").is_equal("coding_editor")
+	assert_int(_p.flow()).is_equal(GameState.Flow.PUZZLE)
 
 
 func _focus_name() -> String:
