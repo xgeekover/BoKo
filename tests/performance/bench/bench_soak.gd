@@ -15,7 +15,7 @@ extends Node
 ##   OS.add_logger로 붙인 셈 전용 Logger, 제품 조립은 건드리지 않음) · rss_mib(ps · tasklist — bench_transition.rss_mib, 못 읽으면 null) + 표식
 ##   `BOKO_MARK soak_checkpoint lap=<n>`(런처 rss.csv와 맞춤용). 검사점마다 `<bench_out>/soak_checkpoints.jsonl`에 바로 한 줄 덧붙인다(크래시가 나도 앞 검사점이 남게).
 ## 길이: `--soak-s=<초>`(기본 7200) · `--soak-laps=<n>`(기본 20 — 시간이 끝나도 이 바퀴까지, 상한 soak_s + 540 s · 다음 바퀴가 상한을 넘을 듯하면 시작하지 않음).
-##   이 두 인수는 실행기 parse_args를 거치지 않고 이 장면이 OS.get_cmdline_user_args()에서 직접 읽는다(실행기를 고치지 않아도 된다).
+##   이 두 인수는 실행기 parse_args를 거치지 않고 이 장면이 명령줄에서 직접 읽는다(`--` 뒤 사용자 인수 · 앞 엔진 인수 둘 다 — 실행기를 고치지 않아도 된다).
 ## **제품 길과 다른 점(측정 때문 — 숨기지 않는다)**: ① 저장 = bench_p5.seed_save(모든 월드를 끝낸 저장 — bench_worlds와 같음: 오프닝 컷신 · 안내 카드 없이
 ##   같은 상태를 되풀이) ② NPC 대화 · 미션 창 대신 MissionService.accept + enter_stage를 직접 ③ 퍼즐 카메라 소개 건너뜀 ④ 보상 화면의 「섬으로」 대신
 ##   leave_stage(HUB)를 직접 ⑤ 일시정지 메뉴는 아이의 Esc와 같은 InputManager 액션(ui_back)으로 열고 닫는다(월드맵에는 일시정지 메뉴가 없어 첫 월드 허브에서).
@@ -112,7 +112,7 @@ var _accept_fail: int = 0
 func bench_prepare(args: Dictionary) -> void:
 	_quality = QualityPresets.normalize(StringName(String(args.get("quality", String(QualityPresets.DEFAULT_QUALITY)))))
 	_out_dir = String(args.get("bench_out", DEFAULT_OUT))
-	var own: Dictionary = parse_soak_args(OS.get_cmdline_user_args())
+	var own: Dictionary = parse_soak_args(OS.get_cmdline_args() + OS.get_cmdline_user_args())
 	_soak_s = float(own.get("soak_s", DEFAULT_SOAK_S))
 	_laps_min = int(own.get("soak_laps", DEFAULT_LAPS_MIN))
 
@@ -176,7 +176,8 @@ func _ready() -> void:
 	_run_soak.call_deferred()
 
 
-## `--soak-s=<초>` · `--soak-laps=<n>` → {soak_s, soak_laps}(없거나 0 이하 = 빠짐 — 기본값). 모르는 인수는 무시
+## `--soak-s=<초>` · `--soak-laps=<n>` → {soak_s, soak_laps}(없거나 0 이하 = 빠짐 — 기본값, 같은 키가 여럿이면 뒤의 것). 모르는 인수는 무시.
+## 엔진 인수(`--` 앞)와 사용자 인수(`--` 뒤)를 함께 본다 — K 연결 전 run_bench.sh는 사용자 인수를 더할 칸이 없어 시험 운전은 --window-args에 싣는다
 static func parse_soak_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	for a: String in args:
