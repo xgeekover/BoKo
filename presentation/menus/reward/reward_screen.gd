@@ -176,7 +176,16 @@ func handle_back() -> bool:
 	return true
 
 
-## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴)
+## (Core 0.3.2 BUG-0092) 창 크기 · UI 배율이 바뀌면 몸통 한도를 다시 잰다(언어 · 글자 크기로 몸통 길이가 바뀌면 몸통 최소 크기 신호로 — _build).
+## 전에는 열 때 한 번만 재서, 큰 논리 화면(예: 1536×864)에서 연 카드가 그 뒤 작아진 화면(1280×720)에서 단추 줄을 화면 아래로 밀었다
+## (창 게이트 UX-A03 162줄 — 보상이 열리는 순간의 화면 크기에 따라 가끔). 미션 패널 · 새 블록 카드와 같은 꼴
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and is_inside_tree():
+		_clamp_body.call_deferred()
+
+
+## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴).
+## 지금 화면 높이로 잰다 — 열 때 · 화면 크기가 바뀔 때 · 몸통 내용 높이가 바뀔 때(BUG-0092)
 func _clamp_body() -> void:
 	if _body == null or not is_inside_tree():
 		return
@@ -184,7 +193,35 @@ func _clamp_body() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var buttons_h: float = BUTTON_H + 2.0 * UiTokens.GAP_M
 	var avail: float = view.y - 2.0 * UiTokens.GAP_L - buttons_h - 2.0 * float(UiTokens.GAP_L)
-	_body.custom_minimum_size.y = maxf(0.0, minf(content.get_combined_minimum_size().y, avail))
+	var full: float = content.get_combined_minimum_size().y
+	_body.custom_minimum_size.y = maxf(0.0, full if full <= avail else _cut_above_pressable(content, avail))
+
+
+## (Core 0.3.2 BUG-0092) 몸통이 넘칠 때 아래 끝(한도 h)이 누를 것이 든 줄(🎬 다시 보기 등)을 가로지르면 그 줄 위에서 끊는다 — 단추가 몇 px만
+## 보이는(누를 곳이 64보다 작은) 채로 서지 않고 넘겨서 다 보게(UX-A01 · CR-F4). 다시 재면서 한도가 화면마다 달라져 드러남(xx · Compact 카드를
+## 1920×1080에서: 내용 929 · 한도 864 → 다시 보기 단추 7 px만 보임 · ko · en 1536×864에서 57 · 25 px — 창 폴더 IT-LO-08). 줄 위치 = 앞 줄 최소 높이 +
+## 줄 사이(내용 VBox — 늘어나는 줄 없음)
+func _cut_above_pressable(content: Control, h: float) -> float:
+	var sep: float = float(content.get_theme_constant(&"separation"))
+	var top: float = 0.0
+	for c: Node in content.get_children():
+		var row := c as Control
+		if row == null or not row.visible:
+			continue
+		var bottom: float = top + row.get_combined_minimum_size().y
+		if top > 0.0 and top < h and h < bottom and _has_pressable(row):
+			return top
+		top = bottom + sep
+	return h
+
+
+static func _has_pressable(n: Node) -> bool:
+	if n is BaseButton and (n as Control).visible:
+		return true
+	for c: Node in n.get_children():
+		if c is Control and (c as Control).visible and _has_pressable(c):
+			return true
+	return false
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -241,6 +278,7 @@ func _build() -> void:
 	col.name = "Content"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(col)
+	col.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)   # (Core 0.3.2 BUG-0092) 언어 · 글자 크기 · 줄바꿈으로 몸통 길이가 바뀌면 다시
 	col.add_child(_title_row())
 	col.add_child(_stars_row(float(STAR_PX[mode]), card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL))   # ModalPanel 좌우 여백 = GAP_XL
 	var stats: Control = _stats_line()

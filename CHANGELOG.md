@@ -14,6 +14,26 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.3.2] — 2026-12-19 (Core PATCH — Phase 6 단계 4 창 게이트 W1을 막은 화면 결함 BUG-0091 · 0092만 고침, BRIEF D-122 · 작업자 P6-FL · 태그 `core-v0.3.2` = Queen)
+
+고침뿐인 PATCH다 — Core 0.3.1 동결의 예외(게이트를 막는 결함만, Queen D-122). 네 모듈 `minimum_core_version` 0.3.0은 그대로 읽힌다(같은 MAJOR · 더 새 판 —
+새 요구 없음). 저장 `boko.save` v1 · 모듈 `schema_version` · 검증 코드 수(157) · 번역 키 그대로. **월드 추가가 Core 변경을 요구했나 = 아니오** — 두 결함 모두 창 시험
+UX-A03(`tests/ui/test_puzzle_layout_windowed.gd`)이 찾은 Core 화면의 배치 결함이다. 반영표 `docs/phase-reports/PHASE6_NOTES_FL.md` · 결함 기록 `docs/quality/defects/`.
+
+### Fixed — 화면 배치(P6-FL)
+- **BUG-0091** 설정 쪽 한 줄 설명(`_desc`)과 라이선스 원문에 걸린 최소 폭 800(카드 둘) 때문에, 큰 글자 · 긴 번역으로 탭 줄이 넓어지면(xx · large — 1280×720)
+  정보 쪽이 카드와 화면 오른쪽 밖으로 넘치던 것(창 게이트 126줄 — 정보 접힘 63 + 라이선스 펼침 63) → 설명 · 원문은 쪽 폭에서 줄바꿈(언어 탭 설명과 같은 꼴),
+  제품 이름도 쪽보다 길면 줄바꿈(`presentation/menus/settings/settings_screen.gd`). ko · en 보통 글자 · Regular 화면은 보이는 것이 같다(전에도 쪽 폭만큼 채움)
+- **BUG-0092** 보상 카드 몸통 높이 한도를 열 때 한 번만 재서, 큰 논리 화면(예: 1920×1080 창 · UI 배율 1.25 = 1536×864)에서 연 카드가 그 뒤 작아진 화면
+  (1280×720 · 1366×768)에서 단추 줄(다시 하기 · 섬으로 · 다음)을 화면 아래로 밀던 것(창 시험에서 보상이 열리는 순간의 화면 크기에 따라 "가끔" — 162줄) →
+  화면 크기 · UI 배율이 바뀔 때와 몸통 내용 높이(언어 · 글자 크기)가 바뀔 때 다시 잼(미션 패널 · 새 블록 카드와 같은 꼴 — `presentation/menus/reward/reward_screen.gd`).
+  넘치는 몸통의 아래 끝이 🎬 다시 보기 단추를 가로지르면 그 줄 위에서 끊는다(단추가 몇 px만 보이는 채로 서지 않게 — 넘겨서 다 봄. 다시 재면서 한도가 화면마다
+  달라져 창 시험 IT-LO-08이 찾음: xx · Compact 카드를 1920×1080에서 305×7)
+
+### Changed
+- 판 글자: `core/domain/common/core_info.gd` `CORE_VERSION` · `project.godot` `config/version` = 0.3.2 · 저장 견본 `tests/fixtures/saves/v1/new_default.json` `core_version`
+- 시험: `tests/integration/ui/test_p6_fl_layout_fixes.gd`(headless — `@test-id BUG-0091` · `BUG-0092`(큰 화면에서 연 카드) + 짝 시험(실제 W1 보상의 🎬 줄 — 태그 없음)) · 판 시험 `test_core_version_is_semver_0_3_2`
+
 ## [0.3.1] — 2026-12-18 (Core PATCH — Phase 6 단계 5 반박 검토 R-α · R-β가 찾은 결함 고침 BUG-0070~0087(0064 제외) · 단계 6 F1 · F2 · F3 · 통합 P6-I1, BRIEF D-119 · D-120 · 태그 `core-v0.3.1` = Queen)
 
 고침뿐인 PATCH다. 네 모듈 `minimum_core_version` 0.3.0은 그대로 읽힌다(같은 MAJOR · 더 새 판 — 새 요구 없음). 저장 `boko.save` v1 그대로 — 선택 칸
