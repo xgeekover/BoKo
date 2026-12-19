@@ -446,10 +446,11 @@ static func run_combos(sh: ShellFixture, screen: CodingEditorScreen, states: Arr
 	return n
 
 
-## (P7-R — 제품 결함 후보, 메모 PHASE7_NOTES_R 6절) 편집기 ◀ ▶ 띠(ProgramAreaView.scroll_band)가 **한 프레임에 BAND_STORM번** 번갈아 켜지면(정상 = 0~2)
+## (P7-R — BUG-0096 회귀 감시, 메모 PHASE7_NOTES_R 6 · 10절) 편집기 ◀ ▶ 띠(ProgramAreaView.scroll_band)가 **한 프레임에 BAND_STORM번** 번갈아 켜지면(정상 = 0~2)
 ## 판정 실패 줄을 하나 남기고 그 화면의 띠 갱신 연결(넘김 칸 resized · 내용 minimum_size_changed → _queue_hscroll)을 끊는다. 끊지 않으면 지연 호출이 한
 ## 프레임 안에서 끝없이 쌓여 메시지 큐가 넘치고 엔진이 강제 종료한다(signal 11 — 이 시험 · 뒤 시험이 결과 없이 사라진다). 띠를 고치는 것이 아니다(실패 줄이
-## 남아 시험은 실패한다). 결함이 고쳐지면 번갈아 켜짐이 없어 아무 일도 하지 않는다. 결과 = take_band_storm(where)로 꺼내는 실패 줄 · st["max"] 한 프레임 최대
+## 남아 시험은 실패한다). BUG-0096을 고친 뒤(needs_hscroll이 띠를 끈 칸 크기로만 판단)에는 번갈아 켜짐이 없어 아무 일도 하지 않는다 — 다시 걸리면 회귀.
+## 결과 = take_band_storm(where)로 꺼내는 실패 줄 · st["max"] 한 프레임 최대
 const BAND_STORM: int = 32
 static func watch_band_storm(screen: CodingEditorScreen) -> Dictionary:
 	var st: Dictionary = {"frame": -1, "n": 0, "max": 0, "trips": 0, "pending": ""}
@@ -608,7 +609,7 @@ static func mission_panel_problems(sh: ShellFixture, screen: CodingEditorScreen,
 ## 다른 조합만**(logical_matrix 23 — 뺀 22는 UX_A08_LOGICAL_SKIP 줄에 대표와 함께) × 언어 3 × 글자 크기 2 × 화면 상태 8 + 보상 미리보기 자리(상단 바
 ## RewardPreview · 📜 미션 패널 보상 줄). 월드마다 진행 줄 UX_A08_PROGRESS(UTC 시각 · 시험 시작부터 초 · 그 월드 초 — 시간 튐 구간을 좁힌다, 조사 E-4 ②).
 ## 시간 한도 = `timeout` 인수(TEST_PLAN §4.1 실측 × 5 — P7-R 실측 301.9 s(논리 화면 23 · 44 스테이지 · 방문 48,576) × 5 = 1,510 → 1,600 s, 메모
-## PHASE7_NOTES_R 3절. 그 앞 1,500 s = C-11 창 7 · P5-I 실측 336 s). 편집기 ◀ ▶ 띠 번갈아 켜짐은 watch_band_storm이 실패 줄로 잡는다(강제 종료 막기 — 메모 6절)
+## PHASE7_NOTES_R 3절. 그 앞 1,500 s = C-11 창 7 · P5-I 실측 336 s). 편집기 ◀ ▶ 띠 번갈아 켜짐(BUG-0096 — 고침)은 watch_band_storm이 실패 줄로 잡는다(강제 종료 막기)
 func test_puzzle_board_not_covered(timeout: int = 1600000) -> void:
 	var t0: int = Time.get_ticks_msec()
 	_sh = ShellFixture.new()
