@@ -711,22 +711,7 @@ func test_pt03_pt06_card_settings_are_separate_rows() -> void:
 			by[String((r as Dictionary)["scene_key"])] = [String((r as Dictionary)["verdict"]), float((r as Dictionary)["mem_peak_mib"]), int((r as Dictionary)["runs"])]
 	assert_dict(by).is_equal({"puzzle:A:run": ["MET", 500.0, 5], "puzzle:A:run_closed": ["NOT_MET", 1100.0, 5]})
 	assert_str(String(p3["md"])).contains("| 닫힘 |")
-	# pt06: BENCH-01 실사용 · 여유를 열림 · 닫힘 모두 + 스윕(열림) 1.0 p50 30 · 0.5 p50 15, 0.75 = ① 여유(열림 p50 25 · 닫힘 p50 40)
-	for b2: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04"]:
-		var c := "open" if b2 == "BENCH-01" else ""
-		for rep3: int in range(1, 6):
-			_run7("c6", {"bench": b2, "rep": rep3, "card": c})
-			if b2 == "BENCH-01":
-				_run7("c6", {"bench": b2, "rep": rep3, "card": "closed"})
-		for rep4: int in range(1, 4):
-			_run7("c6", {"bench": b2, "rep": rep4, "meas": "headroom", "card": c})
-			if b2 == "BENCH-01":
-				_run7("c6", {"bench": b2, "rep": rep4, "meas": "headroom", "card": "closed", "p50": 40.0})
-	for b3: String in ["BENCH-01", "BENCH-02"]:
-		var c2 := "open" if b3 == "BENCH-01" else ""
-		for sc: float in [1.0, 0.5]:
-			for rep5: int in range(1, 4):
-				_run7("c6", {"bench": b3, "rep": rep5, "meas": "headroom", "render_scale": sc, "p50": 30.0 if sc == 1.0 else 15.0, "card": c2})
+	_pt06_card_set("c6")
 	var p6 := _judge7("pt06", "c6")
 	assert_str(String(p6["line"])).is_equal("PT06_RESULT: COMPLETE device=low scenes=4 over=0 id=RD-LOW-01")
 	var keys: Array = []
@@ -740,6 +725,61 @@ func test_pt03_pt06_card_settings_are_separate_rows() -> void:
 	assert_float(float((sw["frame_ms_p50"] as Dictionary)["0.75"])).is_equal(25.0)        # 닫힘(40)을 섞었다면 32.5
 	assert_float(float((sw["reduction_pct"] as Dictionary)["0.75"])).is_equal(16.7)
 	assert_int(int((sw["runs"] as Dictionary)["0.75"])).is_equal(3)
+
+
+## pt06 카드 세트: BENCH-01 실사용 · 여유를 열림 · 닫힘 모두 + 스윕(열림) 1.0 p50 30 · 0.5 p50 15, 0.75 = ① 여유(열림 p50 25 · 닫힘 p50 40)
+func _pt06_card_set(dir: String) -> void:
+	for b2: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04"]:
+		var c := "open" if b2 == "BENCH-01" else ""
+		for rep3: int in range(1, 6):
+			_run7(dir, {"bench": b2, "rep": rep3, "card": c})
+			if b2 == "BENCH-01":
+				_run7(dir, {"bench": b2, "rep": rep3, "card": "closed"})
+		for rep4: int in range(1, 4):
+			_run7(dir, {"bench": b2, "rep": rep4, "meas": "headroom", "card": c})
+			if b2 == "BENCH-01":
+				_run7(dir, {"bench": b2, "rep": rep4, "meas": "headroom", "card": "closed", "p50": 40.0})
+	for b3: String in ["BENCH-01", "BENCH-02"]:
+		var c2 := "open" if b3 == "BENCH-01" else ""
+		for sc: float in [1.0, 0.5]:
+			for rep5: int in range(1, 4):
+				_run7(dir, {"bench": b3, "rep": rep5, "meas": "headroom", "render_scale": sc, "p50": 30.0 if sc == 1.0 else 15.0, "card": c2})
+
+
+## Queen 결정(P7-J 검증 뒤): 카드 상태가 요청과 다른 실행은 pt03 · pt06에서도 뺀다(설정 이름이 틀린 실행 — 어느 표에도 넣지 않음) · 같은 셈
+## card_mismatch_runs(행 · 기기). pt03: 닫힘 요청인데 카드가 떠 있던 실행(RSS 1100)을 넣었다면 편차 120 % → UNDECIDABLE. pt06: 실사용 표 실행 수 ·
+## 스윕 0.75 점 실행 수가 그대로
+func test_pt03_pt06_card_mismatch_runs_are_excluded() -> void:
+	for b: String in ["BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05"]:
+		for rep: int in range(1, 6):
+			_run7("cm3", {"bench": b, "rep": rep})
+	_run7("cm3", {"bench": "BENCH-06", "rep": 1, "rss_mib": 500.0})
+	for rep2: int in range(1, 6):
+		_run7("cm3", {"bench": "BENCH-01", "rep": rep2, "card": "open"})
+		_run7("cm3", {"bench": "BENCH-01", "rep": rep2, "card": "closed"})
+	_run7("cm3", {"bench": "BENCH-01", "rep": 6, "card": "closed", "card_ready": true, "rss_mib": 1100.0})
+	var p3 := _judge7("pt03", "cm3")
+	assert_str(String(p3["line"])).is_equal("PT03_RESULT: MET device=low scenes=7 over_design=0 id=RD-LOW-01")
+	for r: Variant in ((p3["v"] as Dictionary)["rows"] as Array):
+		var d: Dictionary = r
+		if String(d["scene_key"]) == "puzzle:A:run_closed":
+			assert_int(int(d["runs"])).is_equal(5)
+			assert_int(int(d["card_mismatch_runs"])).is_equal(1)
+			assert_float(float(d["mem_peak_mib"])).is_equal(500.0)
+	assert_int(int(((p3["v"] as Dictionary)["devices"] as Array).back()["card_mismatch_runs"])).is_equal(1)
+	_pt06_card_set("cm6")
+	_run7("cm6", {"bench": "BENCH-01", "rep": 6, "card": "closed", "card_ready": true})
+	_run7("cm6", {"bench": "BENCH-01", "rep": 4, "meas": "headroom", "card": "open", "card_ready": false, "p50": 40.0})
+	var p6 := _judge7("pt06", "cm6")
+	assert_str(String(p6["line"])).is_equal("PT06_RESULT: COMPLETE device=low scenes=4 over=0 id=RD-LOW-01")
+	for r2: Variant in ((p6["v"] as Dictionary)["rows"] as Array):
+		var d2: Dictionary = r2
+		if String(d2["bench"]) == "BENCH-01" and String(d2["measurement"]) == "real_use" and String(d2["scene_key"]) == "puzzle:A:run_closed":
+			assert_int(int(d2["runs"])).is_equal(5)
+			assert_int(int(d2["card_mismatch_runs"])).is_equal(1)
+	var sw: Dictionary = ((p6["v"] as Dictionary)["sweeps"] as Array)[0]
+	assert_int(int((sw["runs"] as Dictionary)["0.75"])).is_equal(3)                 # 넣었다면 4
+	assert_int(int(((p6["v"] as Dictionary)["devices"] as Array).back()["card_mismatch_runs"])).is_equal(2)
 
 
 ## D-135 ①: static_mib가 모두 0 · 없음 → L-4 · L-5 정적 칸 = UNDECIDABLE static_unavailable, 묶음은 RSS · footprint로(어김이면 그대로 NOT_MET).
@@ -794,6 +834,8 @@ func test_p7_result_lines_one_per_class_low_last() -> void:
 		assert_int(ls.size()).is_equal(2)
 		assert_str(ls[0]).starts_with("%s_RESULT: %s device=normal" % [cmd.to_upper(), String(want_normal[cmd])])
 		assert_str(ls[1]).starts_with("%s_RESULT: NO_DATA device=low" % cmd.to_upper())
+		if cmd == "pt02":                                                   # 게이트 값 줄 — 자료가 없으면 NO_DATA · devices=-
+			assert_str(String(e["text"])).contains("PT02_OVERALL: NO_DATA devices=-")
 	# 자료 있는 기기 둘(M4 · RD-LOW) → M4 줄 · normal 줄 · low 줄 차례(low가 마지막)
 	_soak7("ln_two", 22, {"cls": "ref_dev", "dev": "M4-DEV", "os": "macOS 27.2"})
 	_soak7("ln_two", 22)
@@ -865,6 +907,11 @@ func test_pt02_hub_nodes_second_visit_baseline() -> void:
 	assert_array(Array(ok["lines"] as PackedStringArray)).is_equal(["PT02_RESULT: MET device=ref_dev worlds=2 increased=0 decreased=0 id=M4-DEV",
 		"PT02_RESULT: NO_DATA device=normal worlds=0 increased=0 decreased=0 id=-",
 		"PT02_RESULT: NO_DATA device=low worlds=0 increased=0 decreased=0 id=-"])
+	# 게이트 값(Queen 결정) = 자료가 있는 행 가운데 가장 나쁜 값(NO_DATA 뺌) — OVERALL 줄은 마지막 줄(device=low) 바로 앞
+	var okp: PackedStringArray = SubprocessRunner.lines_with_prefix(String(ok["text"]), "PT02_")
+	assert_str(okp[okp.size() - 2]).is_equal("PT02_OVERALL: MET devices=ref_dev")
+	assert_str(okp[okp.size() - 1]).starts_with("PT02_RESULT: NO_DATA device=low")
+	assert_str(String(((ok["v"] as Dictionary)["overall"] as Dictionary)["verdict"])).is_equal("MET")
 	var w1: Dictionary = _world_rows(ok["v"] as Dictionary)["adventure_island"]
 	assert_int(int(w1["hub_first_nodes"])).is_equal(132)
 	assert_int(int(w1["baseline_nodes"])).is_equal(127)
@@ -888,6 +935,17 @@ func test_pt02_hub_nodes_second_visit_baseline() -> void:
 	var inc := _judge7("pt02", "sp_inc")
 	assert_str(String((inc["lines"] as PackedStringArray)[0])).is_equal("PT02_RESULT: NOT_MET device=ref_dev worlds=2 increased=1 decreased=0 id=M4-DEV")
 	assert_array((((inc["v"] as Dictionary)["devices"] as Array)[0] as Dictionary)["reason"]).contains(["increased"])
+	assert_str(String(inc["text"])).contains("PT02_OVERALL: NOT_MET devices=ref_dev")
+	# M4 늘어남(NOT_MET) + RD-LOW 달성 → 게이트 값 = NOT_MET(마지막 줄 device=low는 MET 그대로 — 두 규칙이 따로)
+	_stage_pass7("sp_mix", [["adventure_island", 132, [127, 128]]])
+	_stage_pass7("sp_mix", [["adventure_island", 132, [127, 127]]], {"cls": "low", "dev": "RD-LOW-01", "os": "Windows 11"})
+	var mix := _judge7("pt02", "sp_mix")
+	var mixp: PackedStringArray = SubprocessRunner.lines_with_prefix(String(mix["text"]), "PT02_")
+	assert_array(Array(mixp)).is_equal(["PT02_RESULT: NOT_MET device=ref_dev worlds=1 increased=1 decreased=0 id=M4-DEV",
+		"PT02_RESULT: NO_DATA device=normal worlds=0 increased=0 decreased=0 id=-",
+		"PT02_OVERALL: NOT_MET devices=ref_dev,low",
+		"PT02_RESULT: MET device=low worlds=1 increased=0 decreased=0 id=RD-LOW-01"])
+	assert_array(((mix["v"] as Dictionary)["overall"] as Dictionary)["devices"]).is_equal(["ref_dev", "low"])
 	# orphan 1(노드 수는 그대로) → NOT_MET
 	_stage_pass7("sp_orph", [["adventure_island", 132, [127, 127]]], {"orphan": ["adventure_island", 1, 1]})
 	var orph := _judge7("pt02", "sp_orph")
@@ -903,6 +961,7 @@ func test_pt02_hub_nodes_second_visit_baseline() -> void:
 	var cr := _judge7("pt02", "sp_crash")
 	assert_str(String(cr["line"])).is_equal("PT02_RESULT: UNDECIDABLE device=low worlds=1 increased=0 decreased=0 id=RD-LOW-01")
 	assert_array(((cr["v"] as Dictionary)["devices"] as Array).back()["reason"]).contains(["pass_incomplete"])
+	assert_str(String(cr["text"])).contains("PT02_OVERALL: UNDECIDABLE devices=low")
 	# 끝나지 않은 패스라도 늘어남은 그대로 NOT_MET(확정 어김)
 	_stage_pass7("sp_crash_inc", [["adventure_island", 132, [127, 128]]], {"crash": true, "cls": "low", "dev": "RD-LOW-01", "os": "Windows 11"})
 	assert_str(String(_judge7("pt02", "sp_crash_inc")["line"])).starts_with("PT02_RESULT: NOT_MET device=low worlds=1 increased=1")

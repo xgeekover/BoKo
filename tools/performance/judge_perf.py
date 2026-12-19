@@ -65,7 +65,8 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
     pt03 · pt04 · pt06은 카드 열림 · 닫힘을 **다른 설정으로 따로 묶는다**(한 표본으로 섞지 않음). pt06 스윕(② — 열림만, D-134 Q-K-4)은 닫힘 실행을 뺀다.
   · pt04 퍼즐(D-134): BENCH-01 판정 행을 카드 설정마다 계산(`role = card_part`)하고, 판정 칸 = 둘 중 나쁜 쪽인 행(`role = puzzle_worst` ·
     `worst_card` · `by_card{open, closed}` 두 값 모두). 한쪽만 있으면 그 값으로 판정 + `card_missing=<open|closed>`(행 칸 · 표시). 결과의
-    `card_open_at_ready`가 요청과 다른 실행(열림인데 카드가 안 떴음 · 닫힘인데 떠 있음)은 판정에서 빼고 `card_mismatch_runs`로 센다.
+    `card_open_at_ready`가 요청과 다른 실행(열림인데 카드가 안 떴음 · 닫힘인데 떠 있음)은 판정에서 빼고 `card_mismatch_runs`로 센다 —
+    pt03 · pt06도 같은 규칙(Queen 결정: 설정 이름이 틀린 실행은 어느 표에도 넣지 않는다 · 행 · 기기 `card_mismatch_runs`, pt06 스윕도 뺌).
   · pt05 정적 메모리(D-135 ①): 기준 뒤 검사점 `static_mib`가 모두 0이거나 없으면(릴리스 템플릿) L-4 · L-5 정적 칸 = UNDECIDABLE
     `static_unavailable`(칸 상태 `unavailable` — 묶음 판정에서 뺌) → L-4 · L-5는 RSS · footprint(· 객체) 칸만으로 판정. D-135 ② 20바퀴 · 2 h 미만
     L-4 기울기 = 참고(reference_*) — 그대로.
@@ -79,7 +80,9 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
     값, 모든 줄 orphan_nodes = 0. 패스가 끝나지 않았으면(결과 COMPLETED · map_end 없음) UNDECIDABLE pass_incomplete, 허브 진입이 한 번뿐인 월드 =
     UNDECIDABLE baseline_missing. 정확 기준이라 **기기와 무관**(P7-L N-L07 — M4 1회) → 자료가 있는 기기 행은 등급과 상관없이 MET · NOT_MET.
     시간 예산(stage_enter_ms 등)은 pt01 몫 — pt02는 노드 · orphan만. 출력 pt02.json(format boko.pt02_verdict) · pt02.md ·
-    `PT02_RESULT: <값> device=<class> worlds=<n> increased=<k> decreased=<m> id=<device_id>`(k · m = 늘어난 · 줄어든 진입이 있는 월드 수)
+    `PT02_RESULT: <값> device=<class> worlds=<n> increased=<k> decreased=<m> id=<device_id>`(k · m = 늘어난 · 줄어든 진입이 있는 월드 수).
+    **게이트 값(Queen 결정)** = 자료가 있는 기기 행 가운데 가장 나쁜 값(NO_DATA 행은 뺌) — pt02.json `overall{verdict, devices}` + 표준 출력
+    `PT02_OVERALL: <값> devices=<자료 있는 등급 목록|->`(마지막 줄 device=low 바로 앞 — 마지막 줄 규칙은 그대로)
 """
 import csv
 import json
@@ -723,9 +726,13 @@ def judge_pt03(runs, budgets):
     for key in _device_rows(use):
         mine = [r for r in use if device_key(r) == key]
         groups = {}
+        mismatch = {}
         for r in mine:
             # v0.6.2 — 카드 열림 · 닫힘 = 다른 설정(D-134): 끝 칸 card로 따로 묶는다
             gk = (r["bench"], "soak" if r["soak"] else r["variant"], r["resolution"], r["window_mode"], r["quality"], r["card"] or "")
+            if r["card_state_ok"] is False:                      # 카드 상태가 요청과 다름 = 설정 이름이 틀린 실행 → 빼고 센다(Queen 결정 — pt04와 같음)
+                mismatch[gk] = mismatch.get(gk, 0) + 1
+                continue
             groups.setdefault(gk, []).append(r)
         drows = []
         for gk, rs in sorted(groups.items(), key=lambda kv: (kv[0][:5], _card_order(kv[0][5]))):
@@ -759,7 +766,7 @@ def judge_pt03(runs, budgets):
                 v = "MET" if rep <= RSS_TARGET_MIB else "NOT_MET"
             row = {"device_id": key[0], "class": key[1], "bench": gk[0], "variant": gk[1], "resolution": gk[2], "window_mode": gk[3],
                    "quality": gk[4], "card": gk[5] or None, "scene_key": scene_key(gk[1], gk[5]),
-                   "runs": len(rs), "mem_peak_mib": rep, "memory_basis": basis,
+                   "runs": len(rs), "card_mismatch_runs": mismatch.get(gk, 0), "mem_peak_mib": rep, "memory_basis": basis,
                    "memory_note": None if with_fp else ("footprint 없음 — RSS만 씀(v0.6.1)" if not fpk else "footprint가 일부 실행에만 — RSS만 씀(v0.6.1)"),
                    "rss_peak_mib": rss_rep, "rss_peak_max_mib": max(pk) if pk else None,
                    "footprint_peak_mib": round(statistics.median(fpk), 1) if fpk else None, "footprint_peak_max_mib": max(fpk) if fpk else None,
@@ -775,6 +782,7 @@ def judge_pt03(runs, budgets):
         rows += drows
         devices.append(_device_verdict(key, drows, PT03_REQUIRED, lambda rr: rr["bench"]))
         devices[-1]["over_design"] = sum(1 for rr in drows if rr["over_design"])
+        devices[-1]["card_mismatch_runs"] = sum(mismatch.values())        # 유효 실행이 하나도 없는 설정 몫도(행이 없어도) 센다
     return {"format": "boko.pt03_verdict", "rss_target_mib": RSS_TARGET_MIB, "design_cap_mib": design, "rows": rows, "devices": devices,
             "note": "판정 값 mem_peak_mib = 실행마다 max(rss 최대(Windows peak_kib 포함), footprint_kib 최대)의 중앙값(§3.2 대표값 · v0.6.1 D-131) — "
                     "footprint가 없으면 RSS만(memory_basis = rss_only). 정적 메모리 0 = 릴리스 템플릿 미지원"}
@@ -1298,7 +1306,14 @@ def judge_pt06(runs, budgets):
     sweeps = []
     devices = []
     for key in _device_rows(base, always=("low",) + PLANNED_CLASSES):
-        mine = [r for r in base if device_key(r) == key]
+        mine_all = [r for r in base if device_key(r) == key]
+        # 카드 상태가 요청과 다른 실행 = 설정 이름이 틀린 실행 → 표 · 스윕 어디에도 넣지 않고 센다(Queen 결정 — pt04와 같음)
+        mine = [r for r in mine_all if r["card_state_ok"] is not False]
+        mismatch = {}
+        for r in mine_all:
+            if r["card_state_ok"] is False:
+                mk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["render_scale"], r["card"] or "")
+                mismatch[mk] = mismatch.get(mk, 0) + 1
         groups = {}
         for r in mine:
             if r["measurement"] not in ("real_use", "headroom"):
@@ -1325,7 +1340,8 @@ def judge_pt06(runs, budgets):
             over += sum(1 for x in bud.values() if x == "over")
             drows.append({"device_id": key[0], "class": key[1], "bench": gk[0], "variant": gk[1], "measurement": gk[2], "quality": gk[3],
                           "resolution": gk[4], "window_mode": gk[5], "render_scale": gk[6], "card": gk[7] or None,
-                          "scene_key": scene_key(gk[1], gk[7]), "runs": len(rs), "cells": cells, "missing": missing,
+                          "scene_key": scene_key(gk[1], gk[7]), "runs": len(rs), "card_mismatch_runs": mismatch.get(gk, 0),
+                          "cells": cells, "missing": missing,
                           "budget": bud, "evidence": [e for r in rs for e in run_evidence(r, ("cpu.csv", "gpu_util.csv"))]})
         sw = []
         for b in (SWEEP_BENCHES if mine else ()):
@@ -1377,14 +1393,15 @@ def judge_pt06(runs, budgets):
                 if n < HEADROOM_REPS:
                     gaps.append("sweep %s x%s: runs %d < %d" % (s["bench"], sc, n, HEADROOM_REPS))
         note = class_note(key[1])
-        if not mine:
+        if not mine_all:
             v = "NO_DATA"
             reason = ["no_reference_device"] if key[1] in PLANNED_CLASSES else []
         else:
             v = "INCOMPLETE" if gaps else "COMPLETE"
             reason = [note] if note else []
         devices.append({"device_id": key[0], "class": key[1], "verdict": v, "reason": reason, "scenes": len({r["bench"] for r in drows}),
-                        "over": over, "gaps": gaps, "bottlenecks": [{"bench": s["bench"], "bottleneck": s["bottleneck"]} for s in sw],
+                        "over": over, "gaps": gaps, "card_mismatch_runs": sum(mismatch.values()),
+                        "bottlenecks": [{"bench": s["bench"], "bottleneck": s["bottleneck"]} for s in sw],
                         "reference": note is not None,
                         "evidence": sorted({e for r in drows for e in r["evidence"]})})
     return {"format": "boko.pt06_verdict", "rows": rows, "sweeps": sweeps, "devices": devices,
@@ -1534,7 +1551,16 @@ def judge_pt02(runs):
                         "increased": len({w["world"] for p in mine for w in p["world_rows"] if w["increased"]}),
                         "decreased": len({w["world"] for p in mine for w in p["world_rows"] if w["decreased"]}),
                         "passes": len(mine), "evidence": sorted({e for p in mine for e in p["evidence"]})})
-    return {"format": "boko.pt02_verdict", "rows": prow, "devices": devices, "exact_device_independent": True,
+    # Queen 결정(P7-J 검증 뒤): 게이트가 읽는 값 = 자료가 있는 행 가운데 가장 나쁜 값(NO_DATA 행은 뺀다) — 마지막 줄 device=low 규칙과 따로
+    with_data = [d for d in devices if d["verdict"] != "NO_DATA"]
+    classes = []
+    for d in with_data:
+        if d["class"] not in classes:
+            classes.append(d["class"])
+    overall = {"verdict": max((d["verdict"] for d in with_data), key=lambda x: VERDICT_SEVERITY.get(x, 0)) if with_data else "NO_DATA",
+               "devices": classes,
+               "rule": "자료가 있는 기기 행 가운데 가장 나쁜 값(NOT_MET > UNDECIDABLE > MET) · NO_DATA 행은 뺀다 — 게이트가 읽는 값"}
+    return {"format": "boko.pt02_verdict", "overall": overall, "rows": prow, "devices": devices, "exact_device_independent": True,
             "note": "PT-02 허브 노드 수(D-135 ④) — 월드마다 기준 = 허브 두 번째 진입(첫 hub_after_stage) node_count, 그 뒤 진입이 크면 NOT_MET(increased) · "
                     "작으면 통과 + decreased(값은 world_rows — 무엇이 사라졌는지는 측정 보고서), orphan_nodes = 0. 정확 기준이라 기기와 무관(N-L07). "
                     "시간 예산(stage_enter_ms · stage_exit_ms)은 pt01. increased · decreased = 그런 진입이 있는 월드 수(진입 수는 *_entries)"}
@@ -1572,9 +1598,9 @@ def write_p7(out_dir, cmd, v):
     if cmd == "pt03":
         md += ["# PT-03 메모리 사용량 판정", "", "- 달성 기준 max(rss_peak_mib, footprint_peak_mib) ≤ %.0f MiB(v0.6.1 — 대표값 = 실행 중앙값, footprint가 없으면 RSS만 = 기준 칸 rss_only) · 설계 상한 %.0f MiB 넘음 = 경고" % (
             v["rss_target_mib"], v["design_cap_mib"]), ""]
-        md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "빠진 장면", "설계 상한 넘음"],
+        md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "빠진 장면", "설계 상한 넘음", "카드 다름(뺀 실행)"],
                         [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], ",".join(d.get("missing", [])),
-                          d.get("over_design", 0)] for d in v["devices"]])
+                          d.get("over_design", 0), d.get("card_mismatch_runs", 0)] for d in v["devices"]])
         md += [""] + _md_table(["기기", "장면", "변형", "카드", "해상도", "품질", "실행", "판정 값 MiB", "기준", "RSS 대표(최대) MiB", "footprint 대표(최대) MiB",
                                 "편차 %", "정적 MiB", "비디오 MiB", "텍스처 MiB", "RSS+비디오", "예산", "판정", "까닭"],
                                [[r["device_id"], r["bench"], r["variant"], CARD_LABEL.get(r.get("card") or "", "-"), r["resolution"], r["quality"], r["runs"],
@@ -1622,9 +1648,9 @@ def write_p7(out_dir, cmd, v):
                               c["video_mib"], c["event_connections"], c["error_lines"], c["rss_mib"], c.get("footprint_mib")] for c in r["checkpoints"]])
     elif cmd == "pt06":
         md += ["# PT-06 CPU/GPU 사용량 프로파일(보고형)", ""]
-        md += _md_table(["기기", "등급", "값", "까닭", "장면 수", "예산 넘음", "빠진 칸"],
-                        [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], d["over"], "; ".join(d["gaps"][:12])]
-                         for d in v["devices"]])
+        md += _md_table(["기기", "등급", "값", "까닭", "장면 수", "예산 넘음", "빠진 칸", "카드 다름(뺀 실행)"],
+                        [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], d["over"], "; ".join(d["gaps"][:12]),
+                          d.get("card_mismatch_runs", 0)] for d in v["devices"]])
         md += ["", "칸 = 중앙값 / p95 / 최대", ""]
         md += _md_table(["기기", "장면", "카드", "측정", "품질", "배율", "실행"] + list(PT06_SCALAR) + list(PT06_OUTER) + ["예산 넘음"],
                         [[r["device_id"], r["bench"], CARD_LABEL.get(r.get("card") or "", "-"), r["measurement"], r["quality"], r["render_scale"], r["runs"]]
@@ -1638,6 +1664,8 @@ def write_p7(out_dir, cmd, v):
         md += ["# PT-02 스테이지 전환 — 허브 노드 수 판정(D-135 ④)", "",
                "- 기준 = 월드마다 허브 **두 번째 진입**(첫 hub_after_stage) node_count. 그 뒤 진입이 크면 NOT_MET · 작으면 통과 + decreased(값을 적음) · "
                "orphan_nodes = 0. 정확 기준 — 기기와 무관", ""]
+        md += ["- **전체(게이트 값)**: %s · 자료 있는 등급 %s — 자료가 있는 행 가운데 가장 나쁜 값(NO_DATA 행 뺌)" % (
+            v["overall"]["verdict"], ",".join(v["overall"]["devices"]) or "-"), ""]
         md += _md_table(["기기", "등급", "판정", "까닭", "표시", "월드", "늘어난 월드", "줄어든 월드", "패스"],
                         [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), ",".join(d["flags"]), d["worlds"], d["increased"],
                           d["decreased"], d["passes"]] for d in v["devices"]])
@@ -1679,6 +1707,9 @@ def result_lines(cmd, v):
         for d in v["devices"]:
             out.append("PT02_RESULT: %s device=%s worlds=%d increased=%d decreased=%d id=%s" % (d["verdict"], d["class"], d["worlds"], d["increased"],
                                                                                                 d["decreased"], d["device_id"]))
+        # 게이트 값 줄 — 마지막 줄(device=low) 바로 앞(Queen 결정)
+        ov = v["overall"]
+        out.insert(max(len(out) - 1, 0), "PT02_OVERALL: %s devices=%s" % (ov["verdict"], ",".join(ov["devices"]) or "-"))
     return out
 
 
