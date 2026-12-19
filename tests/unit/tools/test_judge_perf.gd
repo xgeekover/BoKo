@@ -531,3 +531,55 @@ func test_p7_usage_errors() -> void:
 	assert_str(String(bad["text"])).contains("runtime_budgets")
 	var r := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(TOOL), "pt05"]), 60)
 	assert_int(int(r["exit"])).is_equal(2)
+
+
+## E 게이트 이름 규칙(P7-T C-T-3 — check_required_tests.py --evidence --phase 7): pt0N.json은 경로에 `_P7`이 든 폴더 아래, SCN-06 기록은 이름에
+## scn06 + 칸(실행자 · 일시 · 커밋 · 결과). 판정 도구 · run_scn06_repeat.sh의 **기본** 출력이 그 꼴인지, 실제 검사기가 "있음"으로 찾는지 본다
+func test_p7_default_outputs_follow_evidence_names() -> void:
+	var perf := "ev/docs/release/perf"
+	var session := perf.path_join("data/2026-12-20_RD-LOW-01_P7/2026-12-20_RD-LOW-01_P7_soak_abc1234")
+	_soak7(session, 22)
+	var tool := SubprocessRunner.repo_root().path_join(TOOL)
+	# --out 없음 + 경로에 _P7 → 그 세션 폴더에 pt05.json · pt05.md
+	var r1 := SubprocessRunner.run(PackedStringArray(["python3", "-I", tool, "pt05", _root.path_join(session)]), 60)
+	assert_int(int(r1["exit"])).is_equal(0)
+	assert_bool(FileAccess.file_exists(_root.path_join(session).path_join("pt05.json"))).is_true()
+	assert_bool(FileAccess.file_exists(_root.path_join(session).path_join("pt05.md"))).is_true()
+	# --out 없음 + 경로에 _P7 없음 → 그 아래 judge_P7/
+	_soak7("plain", 22)
+	var r2 := SubprocessRunner.run(PackedStringArray(["python3", "-I", tool, "pt05", _root.path_join("plain")]), 60)
+	assert_int(int(r2["exit"])).is_equal(0)
+	assert_bool(FileAccess.file_exists(_root.path_join("plain/judge_P7/pt05.json"))).is_true()
+	# --out에 _P7이 없으면 경고(출력은 그대로)
+	var r3 := SubprocessRunner.run(PackedStringArray(["python3", "-I", tool, "pt05", _root.path_join("plain"), "--out", _root.path_join("elsewhere")]), 60)
+	assert_int(int(r3["exit"])).is_equal(0)
+	assert_str(String(r3["output"])).contains("no _P7")
+	# SCN-06 기록: 실행 없이 작업 폴더(meta.json · runs.tsv · 결과 XML)에서 기록만 — --record-dir = 견본 저장소의 docs/release/perf
+	var work := _root.path_join("scn06_work")
+	DirAccess.make_dir_recursive_absolute(work.path_join("run1/report_1"))
+	var xml := "<?xml version=\"1.0\"?>\n<testsuites><testsuite name=\"scn06\" tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\">" \
+		+ "<testcase name=\"test_full_game_autoplay\"/></testsuite></testsuites>\n"
+	_write_text("scn06_work/run1/report_1/results.xml", xml)
+	_write_text("scn06_work/runs.tsv", "1\t2026-12-21T01:02:03Z\t420.5\t0\trun1/report_1/results.xml\t-\n")
+	_write_json("scn06_work/meta.json", {"format": "boko.scn06_meta", "run_id": "20261221T010203Z-scn06x1-abc1234", "commit": "abc1234",
+		"commit_full": "abc1234def", "dirty": false, "started_at_utc": "2026-12-21T01:02:03Z", "suite": "res://tests/scenario/x.gd", "timeout_s": 2600,
+		"runs_planned": 1})
+	var sh := SubprocessRunner.repo_root().path_join("tools/performance/run_scn06_repeat.sh")
+	var r4 := SubprocessRunner.run(PackedStringArray(["/bin/bash", sh, "--from-out", work, "--record-dir", _root.path_join(perf), "--executor", "P7-M"]), 60)
+	assert_str(String(r4["output"])).contains("SCN06_REPEAT RESULT: PASS runs=1 passed=1 commit=abc1234")
+	assert_bool(FileAccess.file_exists(_root.path_join(perf).path_join("2026-12-21_M4-DEV_P7_scn06.md"))).is_true()
+	assert_bool(FileAccess.file_exists(_root.path_join(perf).path_join("data/2026-12-21_M4-DEV_P7/scn06_20261221T010203Z-scn06x1-abc1234/run1_results.xml"))).is_true()
+	var md := FileAccess.get_file_as_string(_root.path_join(perf).path_join("2026-12-21_M4-DEV_P7_scn06.md"))
+	assert_str(md).not_contains(_root)                                        # 절대 경로를 남기지 않는다
+	# 실제 E 게이트 검사기가 둘 다 "있음"으로 찾는다
+	var ev_out := _root.path_join("evidence.json")
+	SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join("tools/ci/check_required_tests.py"), "--evidence",
+		"--phase", "7", "--repo", _root.path_join("ev"), "--out", ev_out]), 60)
+	var ev: Variant = JSON.parse_string(FileAccess.get_file_as_string(ev_out))
+	assert_bool(ev is Dictionary).is_true()
+	var status := {}
+	for it: Variant in ((ev as Dictionary)["items"] as Array):
+		status[String((it as Dictionary)["id"])] = String((it as Dictionary)["status"])
+	assert_str(String(status.get("PT05", ""))).is_equal("PRESENT")
+	assert_str(String(status.get("SCN06-3RUN", ""))).is_equal("PRESENT")
+	assert_str(String(status.get("PT03", ""))).is_equal("NOT_RUN")              # 대조: 내지 않은 판정은 없다고 나온다

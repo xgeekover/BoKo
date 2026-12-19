@@ -31,6 +31,9 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
 
 **P7(v0.6.0 · v0.6.1 — PERFORMANCE_PLAN §8 머리 입출력 계약 + D-131 footprint, 구현 Phase 7 단계 1 P7-L)**:
   python3 -I tools/performance/judge_perf.py pt03|pt04|pt05|pt06 <결과 폴더…> [--out <폴더>] [--budgets <budgets.json>]
+  --out 기본 = 첫 입력 폴더(경로에 `_P7`이 있을 때 — §7.3 세션 이름 <YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>), 없으면 그 아래 judge_P7/.
+  E 게이트(check_required_tests.py --evidence --phase 7 — P7-T C-T-3)는 docs/release/perf 아래 경로에 `_P7`이 든 pt0N.json만 찾는다
+  (--out에 _P7이 없으면 표준 오류에 경고).
   입력 = 결과 폴더들(재귀, `format`으로 가림 — 기기 · 계획이 섞여도 됨) + 같은 실행 폴더의 런처 파일(rss.csv · cpu.csv · gpu_util.csv · conditions.json ·
   stdout.log · timeout.json) + BENCH-06 `soak_checkpoints.jsonl`(결과 JSON이 없어도 — 크래시). 기기(device_id · class)마다 행.
   판정 값 = MET · NOT_MET · UNDECIDABLE · REFERENCE_ONLY · NO_DATA(pt06 = 보고형 COMPLETE · INCOMPLETE · NO_DATA) + reason[] + evidence[](입력 폴더 기준
@@ -1321,6 +1324,17 @@ USAGE = ("usage: judge_perf.py pt01 <result dirs/files…> [--out DIR] [--budget
          "       judge_perf.py pt03|pt04|pt05|pt06 <result dirs/files…> [--out DIR] [--budgets FILE]")
 
 
+P7_PATH_RE = re.compile(r"_P7")      # E 게이트(check_required_tests.py --evidence, P7-T C-T-3): pt0N.json은 경로에 _P7이 든 폴더 아래여야 찾는다
+
+
+def default_out_p7(paths):
+    """--out을 주지 않을 때: 첫 입력 폴더(파일이면 그 폴더)의 경로에 _P7이 있으면 그 폴더 — PERFORMANCE_PLAN §7.3 결과 이름
+    <YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7> 세션 폴더 그대로. 없으면 그 아래 judge_P7/(이름 규칙을 맞춤)"""
+    first = os.path.abspath(paths[0])
+    d = first if os.path.isdir(first) else os.path.dirname(first)
+    return d if P7_PATH_RE.search(d.replace(os.sep, "/")) else os.path.join(d, "judge_P7")
+
+
 def main_p7(cmd, args):
     out = None
     budgets_file = BUDGETS_FILE
@@ -1360,8 +1374,12 @@ def main_p7(cmd, args):
         v = judge_pt06(runs, budgets)
     v["inputs"] = len(paths)
     v["runs"] = len(runs)
-    if out:
-        write_p7(out, cmd, v)
+    if not out:
+        out = default_out_p7(paths)
+    elif not P7_PATH_RE.search(os.path.abspath(out).replace(os.sep, "/")):
+        print("judge_perf: warning: --out path has no _P7 — the E gate (check_required_tests.py --evidence) will not find %s.json there"
+              % cmd, file=sys.stderr)
+    write_p7(out, cmd, v)
     for line in result_lines(cmd, v):
         print(line)
     return 0
