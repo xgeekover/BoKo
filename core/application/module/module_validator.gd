@@ -19,7 +19,9 @@ const LOCALE_KEYS: Array[String] = ["format", "schema_version", "locale", "names
 const MAX_LEX_ISSUES_PER_FILE: int = 200   # U-MS-19
 # --- G0 인벤토리(MODULE_SYSTEM §2.1) ---
 const MAX_FILES: int = 4096
-const TOP_FILES: Array[String] = ["manifest.json", "README.md", "CREDITS.md", "LICENSE.txt", "third_party.md"]   # third_party.md = 모듈 자산 대장(선택 — P6-I1, Queen D-120 Q-F3-1 · 이름 규칙 FILE_BAD_NAME 때문에 소문자)
+## 최상위 허용 파일 — 모두 파일 이름 규칙(FILE_BAD_NAME `^[a-z0-9_][a-z0-9_.-]*$`)에 맞는 소문자. third_party.md = 모듈 자산 대장(선택 — P6-I1, Queen D-120 Q-F3-1).
+## (P7-O3 BUG-0088) 예전 목록의 대문자 `README.md` · `CREDITS.md` · `LICENSE.txt`는 이름 규칙 오류라 둘 수 없었다(허용 목록과 규칙이 서로 어긋남) → 소문자로. 대문자 이름은 지금처럼 오류
+const TOP_FILES: Array[String] = ["manifest.json", "readme.md", "credits.md", "license.txt", "third_party.md"]
 const DIR_EXTS: Dictionary = {
 	"stages": ["json"],
 	"scenes": ["tscn", "scn", "tres", "res"],

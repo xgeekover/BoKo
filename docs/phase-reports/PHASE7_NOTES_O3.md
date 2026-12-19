@@ -13,7 +13,7 @@
 | 0. 시작 확인 · 메모 | 완료 | — |
 | 1. 바람방울 반짝(재질 공유 · 화면 밖 멈춤 · 비율 연결) | 완료(headless) · 창 확인 대기 | 아래 2절 |
 | 2. `LocKey.has_control_char` 빠른 길 | 완료 | 아래 3절 |
-| 3. BUG-0088 | 대기 | — |
+| 3. BUG-0088 | 완료 — `수정됨` | 아래 4절 |
 | 4. BUG-0064 그림 몫 | 대기 — 고칠 곳은 아래 5절에 먼저 정함 | — |
 
 ## 2. 바람방울 반짝 (조사 PB C-2 — 구현만)
@@ -44,6 +44,20 @@
   기존 `test_loc_key.gd` 9 · `test_locale_text_markup.gd` 1 · 로더 · 카탈로그 · 흐름 suite 4개 21 cases 실패 0. **계층 검사 L1**(`tools/ci/check_layers.sh`) `PASS violations=0`. 스크립트 검사 C2 `errors=0`.
 - **시간(부하 중 · 참고 — 판정 · 주장 아님, MC-1)**: 스크래치 `build/scratch/O3/gd/bench_ctrl.gd`(에디터 바이너리 headless) — 같은 글 2,806개를 예전 · 새 함수로 번갈아 15번, 가장 짧은 값:
   예전 5.69 ms → 새 1.35 ms(같은 판정 59,668 견본 불일치 0). 그때 부하 평균 2.2, 내 Godot 하나. `discover_all` BENCH-08 값은 P7-M이 조용한 기계에서 같은 시각 A/B로.
+
+## 4. BUG-0088 — 모듈 최상위 허용 파일 이름
+
+- **고친 곳**: `core/application/module/module_validator.gd` `TOP_FILES` = `manifest.json` · `readme.md` · `credits.md` · `license.txt` · `third_party.md`(소문자 — 같은 검증기 이름 규칙
+  `^[a-z0-9_][a-z0-9_.-]*$`과 맞춤). 대문자 `README.md` 등은 지금처럼 `FILE_BAD_NAME`(오류 → 격리) — 이제 허용 목록에도 없으니 `FILE_UNEXPECTED` 경고도 같이 붙는다(다른 나쁜 루트 이름과 같은 꼴).
+  새 코드 없음 — 157 · 케이스 수 164 불변. Core 판은 그대로(MODULE_SYSTEM 10.3절 "Phase 7" 1 — 단계 3 뒤 0.3.3 태그에 든다).
+- **정본**: MODULE_SYSTEM **0.7.22 → 0.7.23** — 2.1절 트리(`README.md` → `readme.md`) · "최상위 허용 항목" 줄 · 머리 "작성" 칸 · 14.7 이력 행.
+- **회귀**: 새 `tests/module/test_module_top_files.gd`(`## @test-id BUG-0088`, headless — CI가 읽는다) — 견본 `sky_garden_min` + 파일 하나 더함(raw_text) → builtin · external × FULL · BOOT:
+  소문자 넷 → 그 파일 문제 0 · 문제 목록이 기준과 같음 · 오류 0 · 로드됨 / 대문자 셋 하나씩 → `FILE_BAD_NAME` 오류 · 격리.
+  **고치기 전 코드로 먼저 돌려 실패 확인**: 16 failures(소문자 파일마다 `W:FILE_UNEXPECTED`) → 고친 뒤 1/1 통과. `tests/module` + `tests/unit/application/module` 139 cases ·
+  검증기를 쓰는 다른 suite(모듈 CLI 둘 · P6 견본 · 모듈 소스 · 통합 모듈 셋 · 스테이지 정의) 52 cases 실패 0.
+- **결함 파일**: `docs/quality/defects/BUG-0088.md` → `수정됨`(같은 커밋 — R5가 이 태그의 통과를 요구). `INDEX.md`는 지시대로 고치지 않았다(Queen 몫).
+- **변경 요청(정합 — 해 없음, 남의 파일)**: 내보내기 · 문서에 남은 대문자 이름 — `export_presets.cfg` `exclude_filter`의 `modules/*/README.md` · `tools/development/check_export_uids.sh`
+  91 · 188줄 · ARCHITECTURE 3324줄 표. `.md`는 include_filter에 없어 내보내지지 않으므로 지금 해는 없다 — 소문자 `modules/*/readme.md`로 맞출지 Queen이 정한다.
 
 ## 5. BUG-0064 — 고칠 곳 결정(코드를 고치기 전에 적음)
 
