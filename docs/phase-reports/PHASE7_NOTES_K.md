@@ -162,7 +162,7 @@
 | N-K-18 | smoke "카드를 실제로 닫았는지" 확인을 끝 요약 줄 칸 `card=ok|wrong:<n>|none`으로 | 세션은 끝 줄만 읽고 결과 JSON을 열지 않는다(지시서 4절). 실행기가 `content_stats.card` · `card_open_at_ready`를 끝 줄 `card=<요청>:<open|shut>`로 옮기고 런처가 센다. 열림 실행인데 카드가 없던 것도 `wrong`(옛 값과 이어지지 않음). `check` 까닭 `card` |
 | N-K-19 | 사용자 폴더 1차 방법 확인도 끝 줄 칸 `userdir=`(실행기 끝 줄 `userdir=<OS.get_user_data_dir() 마지막 조각>`) — `BoKo_bench`가 아니면 `check=userdir` | Windows에서 override가 먹었는지 첫 smoke에서 바로 보게. 경로 대신 이름만(공개 저장소) |
 | N-K-20 | 결과 JSON `user_dir` = {`name`, `path`} — `path` 앞부분을 `%APPDATA%` · `$XDG_DATA_HOME` · `~`(HOME · USERPROFILE)로 바꿈 | Queen 제안 "`OS.get_user_data_dir()`를 결과에" 그대로면 사용자 이름이 담긴 절대 경로가 공개 zip에 남는다 |
-| N-K-21 | `home=shared`면 멈추는 규칙은 1차 방법이 된 뒤에도 그대로 | 아이 저장은 ①로 안전해도, `APPDATA`가 안 먹으면 냉시작(BENCH-08 cold)이 새 폴더가 아니어서 측정이 무효. 풀지 여부는 Q-K-6 |
+| N-K-21 | `home=shared`면 멈추는 규칙은 1차 방법이 된 뒤에도 그대로 | 아이 저장은 ①로 안전해도, `APPDATA`가 안 먹으면 냉시작(BENCH-08 cold)이 새 폴더가 아니어서 측정이 무효. Q-K-6 → Queen: 유지 |
 | N-K-22 | 격리 확인(`home=`)은 `BoKo_bench` · `BoKo` 폴더 둘 다 셈 | 옛 빌드(override에 이름 줄 없음)로 돌려도 격리 판정은 그대로 — 이름 문제는 `userdir`가 따로 잡는다 |
 | N-K-14 | footprint 기본 간격 = 모든 OS 1 s(macOS도 — 정본은 15 s까지 허용) · Windows PrivateMemorySize64 > 0만 채움 | 15 s면 짧은 실행이 시작 순간 한 점만 읽혀 최대가 틀어졌다(4.6절) · 한 번 0.02 s · 대상 멈춤 안 보임. 0은 읽기 실패로 본다 |
 
@@ -303,7 +303,8 @@
 ## 9. Queen 결정 요청 · 끝 결과
 
 - **D-134로 닫힘**: Q-K-1(벤치 `override.cfg` `BoKo_bench` = 1차, 맥 실측 4.8절 · APPDATA = 둘째) · Q-K-2(1 s) · Q-K-3(1920×1080보다 클 때만) · Q-K-4(① ④만 — 140) · Q-K-5(smoke 8). 아래 다섯 줄은 기록으로 둔다.
-- **Q-K-6**(새) 1차 방법(`userdir=BoKo_bench`)이 확인된 뒤에도 `home=shared`면 멈출지(N-K-21 — 지금은 멈춤: 냉시작 무효). 냉시작을 다른 길(예: 냉시작 전에 런처가 `BoKo_bench` 폴더만 비움)로 새로 만들면 풀 수 있다.
+- **Q-K-6 → Queen: 멈춤 유지**(냉시작 무효 막기 — 구현 그대로). 변경 요청 10(§7.2 · §7.3 `userdir=` · `card=` · `user_dir`) · 6(`remove_tree`)은 Queen이 받음. 단계 1.5 zip은 Queen이 메인 체크아웃 공식 템플릿으로(K는 템플릿을 받지 않음).
+- (기록) **Q-K-6** 1차 방법(`userdir=BoKo_bench`)이 확인된 뒤에도 `home=shared`면 멈출지(N-K-21 — 지금은 멈춤: 냉시작 무효). 냉시작을 다른 길(예: 냉시작 전에 런처가 `BoKo_bench` 폴더만 비움)로 새로 만들면 풀 수 있다.
 - **Q-K-1** Windows `APPDATA` 격리 추정이 틀리면(smoke `home=shared`) 세션을 멈추게 해 두었다 — 그때 대안(`--user-data-dir` 같은 실행 인수 · 프로젝트 설정 `use_custom_user_dir`)을 정해 달라.
 - **Q-K-2** footprint 간격 기본 1 s(macOS 포함 — N-K-14)로 둔 것을 받아 줄지. 15 s가 필요하면 `--footprint-every-s 15`(그때 짧은 실행 최대는 믿을 수 없다).
 - **Q-K-4** 퍼즐 카드 closed를 ① ④만 돌고 ② 스윕 · ③ medium · ⑧ 작은 창은 open만 둘지(그러면 152 → 140, 약 12분 덜). 지금은 지시 글자대로 모두(N-K-17).
