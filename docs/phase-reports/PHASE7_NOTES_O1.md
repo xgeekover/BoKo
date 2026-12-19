@@ -15,7 +15,7 @@
 | 2. 고침 | 완료 | 3절 — `presentation/procedural/new_block_art.gd`만(층 + 변환 움직임). 카드 · 편집기 · HUD 코드는 그대로 |
 | 3. headless 회귀 `## @test-id BUG-0090` | 완료 | 새 `tests/integration/ui/test_p7_o1_puzzle_redraw.gd` — **고치기 전 실패 확인**(4절) → 고친 뒤 통과 |
 | 4. 결함 파일 `수정됨` | 완료 | 고침 · 회귀 시험과 같은 커밋(R5) — 원인 · 수정 · 회귀 칸, 재검증 = P7-M A/B 예정 |
-| 5. 끝 CI `--phase 6` | 대기 | |
+| 5. 끝 CI `--phase 6` | 완료 | run `20261219T103904Z-fc76ceb-rrty`(커밋 `fc76ceb` · 깨끗) — `CI_VERDICT RESULT: FAIL failed_checks=2` = R3(창 모드 ID 9개 `not_executed`) · PR1 `not_run`뿐(정상 FAIL). 5절 |
 
 ## 2. 원인 노드 확정 (단계 1 — 임시 계측, 병합하지 않음)
 
@@ -94,6 +94,7 @@ BENCH-09 "편집만" · "실행 중"과 BENCH-01은 **모두 새 블록 카드(�
 | 관련 suite 18개(새 블록 카드 · 그림 · 배움 노트 · 접근성 P6 · 코치 · 쉬어 가기 · 초점 고리 · 모달 초점 · 오버레이 맞춤 · 누름 영역 · 장면 전환 누수 · I0 잇기 · playcheck 계약 + 이 시험) `run_tests.sh --add …` | 종료 0 · **81 cases 실패 0** |
 | `… tools/ci/g --windowed --resolution 1280x720 --path . -s res://build/scratch/O1/art_compare.gd` | 종료 0 · 3절 그림 비교 표(270 + 30장) |
 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py`(R2 `out/` 되돌림) · `python3 -I tools/ci/extract_planned_tests.py --repo . --out …` | R1 처음 종료 1(메모의 신호 이름을 R1 ID-EVT-USAGE가 사건 이름으로 읽음 — 낱말을 풀어 씀) → **R1 ALL PASS 종료 0** · **R2 종료 0** · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| `tools/ci/run_ci.sh --phase 6`(깨끗한 커밋 `fc76ceb`) | run_id `20261219T103904Z-fc76ceb-rrty` · 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2`(R3 창 모드 9 `not_executed` · PR1 `not_run` — 정상) · `required_tests.json` failed **0** · missing 0 · R5 `BUG-0090 ok` · V6 testcase **1,884**(P6 게이트 1,883 + 이 시험 1 — 깨진 것 0) · V3 · V11 · V12 · L1 · T1 · PI · CU1 · M1~M7 · S1 · R1 · R2 · R4(665) · G1 PASS · C6 2,954 s(부하 중) |
 | `build/scratch/O1/ab_ref.sh edit` · `ab_ref.sh run` | 12번 모두 `BOKO_BENCH RESULT: COMPLETED` · 4.1절(참고) · 끝에 새 파일로 되돌림 확인(`cmp`) |
 
 ## 6. 정본과 다르게 한 곳 · 변경 요청 · Queen 결정 요청
