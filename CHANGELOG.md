@@ -6,7 +6,7 @@
 
 (Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
 
-### Added — Phase 6 (Game Progression & Polish, 2026-12-13 ~ 2026-12-19 — 게이트 PASS, 승인 대기)
+### Added — Phase 6 (Game Progression & Polish, 2026-12-13 ~ 2026-12-19 — 게이트 PASS, 2026-12-19 승인)
 - Core 쪽 기능 · 고침은 `[0.3.0]` · `[0.3.1]` · `[0.3.2]`에 있다(Core는 Phase 6 동안 세 번 바뀜 — 보고서 §2.2)
 - 콘텐츠(데이터만 — 모듈 G-1′ 넷, Core 파일 변경 0 · CU1 merges=8): 네 월드 바람방울 8씩(32) · `theme.music` = `core.music.*` · W4 `s12` 다시 만들기(덫 스위치 · 손 · 만약 한도 — BUG-0061) · 네 모듈 `module_version` 1.1.0 · `minimum_core_version` 0.3.0
 - 검증 도구 · 시험: SCN-06(새 게임 → 4월드 44스테이지 → 보상 · 업적 · 꾸미기) · IT-SL-07(저장 7항목) · IT-SL-08(중간 강제 종료 하네스) · 자동 대리 점검 대본 `p6_full` · `p6_full_kbd` · `p6_tour` · `p6_menu` · `p6_kbd` · `p6_bells` · `p6_boko` · 결함 기록부 `docs/quality/defects/`(BUG-0064부터 파일) · 창 게이트 run `20261219T064745Z-f4182ea-yarq` — `docs/phase-reports/PHASE6_REPORT.md`
