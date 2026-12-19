@@ -470,6 +470,7 @@ func _build_info() -> Control:
 	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
 	var product: Label = UiBuild.label("core.brand.product_name", &"HeadingLabel")
 	product.name = "Product"
+	product.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (Core 0.3.2 BUG-0091) 쪽보다 길면(긴 번역 · 큰 글자) 줄바꿈 — 쪽을 카드 밖으로 넓히지 않게
 	v.add_child(product)
 	var version: LocText = UiBuild.loc_text("core.ui.menu.version", {"version": CoreInfo.CORE_VERSION}, &"BodyLabel")
 	version.name = "Version"
@@ -516,8 +517,7 @@ func _build_licenses() -> void:
 		body.name = "LicenseText_" + id
 		body.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		body.theme_type_variation = &"CaptionLabel"
-		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.custom_minimum_size.x = 2.0 * CARD_SIZE.x
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (Core 0.3.2 BUG-0091) 쪽 폭에서 줄바꿈 — 최소 폭 800을 걸지 않는다(_desc와 같음)
 		body.text = license_text(id)
 		body.set_meta(&"license_original", true)   # (P6-I1 · Queen D-120 Q-F3-2) 원문 안 웹 주소 = UX-H10 예외 표지(uxh_check LICENSE_ORIGINAL_META와 같은 이름)
 		_licenses.add_child(body)
@@ -546,10 +546,10 @@ func _choice_row(parent: VBoxContainer, section: String, key: String, label_key:
 	_choices.append({"section": section, "key": key, "buttons": buttons, "read": read})
 
 
+## 한 줄 설명(CaptionLabel) — 쪽 폭에서 줄바꿈(언어 탭 설명과 같은 꼴 — P4-I2 uxfix 6). (Core 0.3.2 BUG-0091) 전에는 최소 폭 800(카드 둘)을
+## 걸어, 큰 글자 · 긴 번역으로 탭 줄이 넓어지면 쪽이 그 폭으로 밀려 카드와 화면 오른쪽 밖으로 넘쳤다(정보 탭 1280×720 — 483 + 800 > 1280)
 func _desc(parent: VBoxContainer, key: String) -> void:
-	var d: Label = UiBuild.wrap_label(key, &"CaptionLabel")
-	d.custom_minimum_size.x = 2.0 * CARD_SIZE.x
-	parent.add_child(d)
+	parent.add_child(UiBuild.wrap_label(key, &"CaptionLabel"))
 
 
 static func _on_off() -> Array:

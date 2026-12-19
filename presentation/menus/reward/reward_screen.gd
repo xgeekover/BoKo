@@ -176,7 +176,16 @@ func handle_back() -> bool:
 	return true
 
 
-## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴)
+## (Core 0.3.2 BUG-0092) 창 크기 · UI 배율이 바뀌면 몸통 한도를 다시 잰다(언어 · 글자 크기로 몸통 길이가 바뀌면 몸통 최소 크기 신호로 — _build).
+## 전에는 열 때 한 번만 재서, 큰 논리 화면(예: 1536×864)에서 연 카드가 그 뒤 작아진 화면(1280×720)에서 단추 줄을 화면 아래로 밀었다
+## (창 게이트 UX-A03 162줄 — 보상이 열리는 순간의 화면 크기에 따라 가끔). 미션 패널 · 새 블록 카드와 같은 꼴
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and is_inside_tree():
+		_clamp_body.call_deferred()
+
+
+## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴).
+## 지금 화면 높이로 잰다 — 열 때 · 화면 크기가 바뀔 때 · 몸통 내용 높이가 바뀔 때(BUG-0092)
 func _clamp_body() -> void:
 	if _body == null or not is_inside_tree():
 		return
@@ -241,6 +250,7 @@ func _build() -> void:
 	col.name = "Content"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(col)
+	col.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)   # (Core 0.3.2 BUG-0092) 언어 · 글자 크기 · 줄바꿈으로 몸통 길이가 바뀌면 다시
 	col.add_child(_title_row())
 	col.add_child(_stars_row(float(STAR_PX[mode]), card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL))   # ModalPanel 좌우 여백 = GAP_XL
 	var stats: Control = _stats_line()
