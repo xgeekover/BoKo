@@ -14,7 +14,7 @@
 | 2. `--evidence` 최소판 + 견본 | 완료 | 3절 — 명세 P7 항목 9 · 행 9, 견본 2(COMPLETE · INCOMPLETE), 일부러 깨뜨린 판(칸 검사 끔)을 견본이 잡음 |
 | 3. `run_windowed_gate.sh` 다른 Godot · CI 프로세스 0 | 완료 | 4절 — 가짜 목록 3갈래 + 이 기계 실제(다른 작업자 벤치를 잡아 WAITING) |
 | 3b. 자기 시험 새 파일 | 완료 | 5절 — `tests/unit/tools/test_ci_tools_p7.gd` 6 testcase 통과 |
-| 4. 마지막 CI(`--phase 6`) | 대기 | 7절 |
+| 4. 문서 검사 · 마지막 CI(`--phase 6`) | 진행 중 | 9절 |
 
 ## 2. 창 BUG 태그 → `gdunit_wnd` (TEST_PLAN §5.6 v0.7.29 — Q-PA7-4)
 
@@ -124,3 +124,35 @@
 
 - 실행: `tools/ci/run_tests.sh --report-dir res://build/scratch/T/gd1 --add …test_ci_tools_p7.gd --add …test_ci_selftest.gd --add …test_gate_evidence.gd`(격리 HOME) → **31 testcase 실패 0**(새 suite 6 · `test_ci_selftest` 23 — 전체 자기 검증이 견본 55를 돎 · `test_gate_evidence` 2 — C8 인수 해석을 바꿔서 함께 돌림). 화면이 잠긴 때 돌렸다(그래도 판별됨 — 4절 첫 확인).
 - `.uid` = `--import`(격리 HOME)로 만듦.
+
+## 6. 정본과 다르게 한 곳 · 내가 정한 것 (N-T)
+
+| # | 무엇 | 까닭 |
+|---|---|---|
+| N-T-01 | headless만 돈 실행에서 `수정됨` 이상 창 BUG 태그 = R3 `not_executed`(`(windowed)`) **+ R5 실패**(엄격) | 계약 "R3 · R5를 `gdunit_wnd`에서 찾는다" 그대로. 창 모드 계획 ID의 R3 `not_executed`와 같은 "FAIL이 정상" — 병합 CI(`--phase 6`)를 읽는 법에 한 줄 더함(Q-T-1) |
+| N-T-02 | `run_windowed_gate.sh` 확인 0)을 화면 잠금 **앞**에 둠 — TEST_PLAN 4절 창 게이트 줄(724행)의 차례 ① 잠금 ② 모니터 ③ 트리보다 앞 | 잠긴 화면에서도 검사 자체 시험이 판별(V8 — 건너뛴 시험 금지). 기능상 차이 없음(모두 즉시 끝나는 확인) |
+| N-T-03 | `--evidence` P7 명세에 `GATE-RUN`(게이트 증거 — TEST-026 · 173 행) · `PHASE-REPORT`(PHASE7_REPORT — 브리프 3.1 "P7 보고서")를 더하고, 수동 체크리스트 기록은 뺌 | §5.6 v0.7.29 파일 목록에 둘은 없지만 TEST-026(W1 · W2 자동) 행이 비지 않게 · 브리프가 "P7 보고서"를 적음. 수동 체크리스트는 PHASE7_PLAN "사람 체크리스트(MAN-P7)는 없다" |
+| N-T-04 | SELF 견본 4개(`c8_windowed_bug*` · `ev_p7_*`)를 `tests/fixtures/ci_selftest/`에 두고 `test_ci_selftest.gd`는 고치지 않음 | 소유 = `tests/unit/tools/**` 중 새 파일 · 견본 폴더(브리프 3.1). §5.6 "자기 검증 시험 `test_ci_selftest.gd`에 견본 경우 1 이상"은 그 파일의 `test_full_selftest_covers_every_fixture`가 견본 폴더 전체를 돌아 채움. 이름 붙은 재생은 새 파일 `test_ci_tools_p7.gd` |
+| N-T-05 | `tools/ci/judge_ci.py`를 고침(견본 종류 `evidence_live`) | 브리프 3.1 "필요할 때만" — `--evidence` 견본을 판정기 자기 검증에 넣으려면 필요. 기존 판정 경로는 그대로 |
+| N-T-06 | `check_required_tests.py` 인수 해석을 위치 무관으로(`--evidence` · `--out` 추가) | 기존 호출(`<run_dir> --phase N --repo …` — ci_pipeline · judge_ci · test_gate_evidence)은 그대로 — 시험으로 확인(5절) |
+| N-T-07 | E 게이트 칸 찾기 규칙(3절 표)을 내가 정함 | §5.6 "출력 표식 줄 이름과 JSON 칸은 P7-T가 정한다". 서식(§10.2)을 베끼고 안 채운 보고서가 "있음"이 되지 않게 자리 표시 · 고를 값 나열을 지움 |
+
+## 7. 변경 요청 (내 소유가 아닌 곳)
+
+| 받는 이 | 요청 |
+|---|---|
+| Queen(단계 6 정본 동기화) — TEST_PLAN §5.6 | **C-T-1** §5.6 v0.7.29 문단 "출력 표식 줄 이름과 JSON 칸은 P7-T가 정하고 이 절에 옮겨 적는다"에 3절 표(표식 줄 셋 · 상태 셋 · JSON 칸 · P7 항목 9 · 칸 찾기 규칙)를 옮김. 견본 이름 `ev_p7_complete` · `ev_p7_partial` · `c8_windowed_bug` · `c8_windowed_bug_headless_only` |
+| Queen — TEST_PLAN 4절 창 게이트 줄(v0.7.24 "창 모드 게이트 한 번 실행") | **C-T-2** 확인 차례에 ⓪ "다른 Godot · BoKo 실행 파일 · CI 프로세스 0(종료 6 `WAITING reason=other_godot` · `others_unknown`)"을 맨 앞에 · `--preflight` "세 확인" → "네 확인" · 시험용 `BOKO_PS_SNAPSHOT_JSON` |
+| P7-L | **C-T-3** SCN-06 3회 기록(`run_scn06_repeat.sh` 출력)은 `docs/release/perf/` 아래 **이름에 `SCN-06` 또는 `scn06`**이 든 `.md` · `.json`으로, 칸 실행자 · 일시(`YYYY-MM-DD`) · 커밋 · 결과(PASS · 종료 코드)를 넣어 주세요. `judge_perf.py` 출력 `pt0N.json`은 **경로에 `_P7`**이 든 곳(원자료 보관본 `docs/release/perf/data/<날짜>_<device_id>_P7/…` 안)에, `format` = `boko.pt0N_verdict`(PERFORMANCE_PLAN 8절 그대로). 다르면 `--evidence`가 "미실행"으로 냄 — 이름을 바꾸면 메모로 알려 주면 명세(`EVIDENCE_SPEC`)를 맞춤 |
+| P7-M · Queen — PERFORMANCE_PLAN §10.2 서식 | **C-T-4** 서식에 `\| 실행자 · 일시 \|` 줄이 없고 측정자가 「조건」 칸 안에 있다 → 서식대로 쓰면 일시가 빠짐. 제안: 머리 표에 `\| 실행자 · 일시 \| <역할> · <YYYY-MM-DD> … \|` 줄을 더함(P5 · P6 기록이 이미 그 꼴). 원자료 SHA-256은 **「원자료」 줄에 64자 그대로**(앞뒤 줄임 `…` 꼴은 칸으로 세지 않음) |
+| Queen — 병합 검사 읽는 법(브리프 2절 CI) | **C-T-5** P7-O3가 창 시험 `BUG-0064`를 `수정됨`으로 병합한 뒤부터 headless 병합 CI(`--phase 6`)에 R3 `not_executed: BUG-0064(windowed)` · R5 FAIL(`r5_bugs_not_passed: BUG-0064(windowed)`)이 **정상**으로 더해진다. 창 게이트(`run_windowed_gate.sh`)에서만 통과로 확인 |
+
+## 8. Queen 결정 요청
+
+| # | 물음 | 권장 |
+|---|---|---|
+| Q-T-1 | N-T-01: headless만 돈 실행에서 창 BUG(`수정됨`)를 R5도 실패로 볼까(지금 · 엄격), R5는 W1 XML이 없으면 건너뛰고 R3만 알리게 할까(느슨) | 엄격 그대로(계약 문장 · 실행 안 한 회귀를 통과로 보이지 않음). 병합 검사 읽는 법에 C-T-5 한 줄 |
+| Q-T-2 | N-T-02: 확인 0)을 맨 앞에 둔 것 | 그대로 |
+| Q-T-3 | N-T-03: E 게이트 명세에 게이트 증거 · PHASE7_REPORT를 넣은 것(보고서를 쓰는 중에는 `PHASE-REPORT`가 늘 NOT_RUN) | 그대로 — 보고서를 다 쓴 뒤 한 번 더 돌려 COMPLETE를 확인 |
+
+새 결함: 찾지 못함.
