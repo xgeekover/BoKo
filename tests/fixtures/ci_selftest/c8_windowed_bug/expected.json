@@ -1,0 +1,22 @@
+{
+ "self_id": null,
+ "kind": "c8_live",
+ "note": "(P7-T — TEST_PLAN §5.6 v0.7.29) 창 폴더(tests/ui/) BUG 태그는 W1 XML(gdunit_wnd)에서 R3 · R5 — 통과면 PASS. headless 폴더 BUG 태그는 그대로 gdunit에서",
+ "phase": 1,
+ "result": "PASS",
+ "checks": {
+  "R1": "pass",
+  "R2": "pass",
+  "R3": "pass",
+  "R4": "pass",
+  "R5": "pass"
+ },
+ "empty": [
+  "missing_in_source",
+  "not_executed",
+  "failed",
+  "orphan_or_typo_ids",
+  "duplicate_ids",
+  "tag_placement_problems"
+ ]
+}

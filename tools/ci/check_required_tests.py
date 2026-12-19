@@ -6,8 +6,10 @@ R2 유일·정합 — 한 ID가 두 함수에 없음 · 태그된 ID는 계획�
              계획 ID처럼 생긴 오타(`^[A-Z]{2,6}(-[A-Z]{2})?-T?\\d{2,3}$`, 계획에 없음)는 실패(ID-5).
 R3 실행·통과 — 태그된 ID의 함수가 이번 XML에 <testcase name=… classname=…>로 있고 failure·error·skipped가 없다.
              (창 모드 ID는 W1 XML에서 — headless 실행만 했으면 "창 모드 미실행"으로 R3 실패. 요구되는 ID에만 적용)
+             (P7-T — TEST_PLAN §5.6 v0.7.29: 파일이 tests/ui/ 아래인 BUG-* 태그도 W1 XML `gdunit_wnd`에서 찾는다. 없으면 `BUG-NNNN(windowed)`)
 R4 추출 개수 — planned_tests.json의 r4_pass(문서 합계 = 추출 수).
-R5 동적 케이스 — TP-SOLVE 케이스 수 = C7 S1의 스테이지 수(모듈 CLI가 없는 Phase 4 전에는 해당 없음), `수정됨` 이상 BUG-*는 R1·R3.
+R5 동적 케이스 — TP-SOLVE 케이스 수 = C7 S1의 스테이지 수(모듈 CLI가 없는 Phase 4 전에는 해당 없음), `수정됨` 이상 BUG-*는 R1·R3
+             (tests/ui/ 태그는 gdunit_wnd에서 — r5_detail.bugs[].source = "gdunit_wnd").
 면제: tests/waivers.json(승인자 = 사용자). 면제된 ID는 통과로 세지 않고 따로 보인다. 채택 상태: tests/plan_decisions.json.
 사라진 계획 ID(§5.3 끝 — 수정 라운드 B-11): 가장 최근 게이트 증거 `docs/phase-reports/evidence/P<N>/<run_id>/planned_tests.json`
   (Phase 번호가 가장 큰 것, 같으면 run_id가 가장 늦은 것 — tools/ci/save_gate_evidence.py가 남긴다)의 ID 중 이번 계획 목록에 없는 것을
@@ -27,6 +29,7 @@ TYPO_RE = re.compile(r"^[A-Z]{2,6}(-[A-Z]{2})?-T?\d{2,3}$")
 TAG_RE = re.compile(r"^\s*##\s*@test-id\s+(.+?)\s*$")
 FUNC_RE = re.compile(r"^func\s+(test_\w+)\s*\(")
 TEST_ROOTS = ["tests/unit", "tests/integration", "tests/module", "tests/scenario", "tests/ui", "tests/performance"]
+WINDOWED_BUG_ROOT = "tests/ui/"   # 이 아래 파일의 BUG-* 태그는 R3 · R5를 gdunit_wnd(W1 XML)에서 찾는다(TEST_PLAN §5.6 v0.7.29 — judge_ci.py WINDOWED_SUITE_ROOTS와 같은 폴더)
 
 
 def expand(token):
@@ -183,16 +186,23 @@ def main(argv):
     orphan = sorted(pid for pid in by_id if pid not in planned and not pid.startswith("BUG-") and pid != "TP-SOLVE")
     typo = orphan   # 계획에 없는 ID — 계획 ID 꼴(TYPO_RE)이면 오타, 아니면 알 수 없는 표기: 둘 다 R2 실패(ID-5)
     missing = [pid for pid in required if pid not in by_id and pid not in waived]
+    def windowed(pid, p, t):
+        """창 모드 결과(gdunit_wnd)에서 찾을 태그인가: 계획 ID는 계획의 mode, 결함 회귀 BUG-*는 파일 자리(tests/ui/ — TEST_PLAN §5.6 v0.7.29)"""
+        if p:
+            return p.get("mode") == "windowed"
+        return pid.startswith("BUG-") and t["file"].startswith(WINDOWED_BUG_ROOT)
+
     not_executed, failed, executed_passed = [], [], []
     for pid, ts in sorted(by_id.items()):
         p = planned.get(pid, {})
         for t in ts:
             key = (t["classname"], t["func"])
-            src = xml_windowed if p.get("mode") == "windowed" else xml_headless
+            wnd = windowed(pid, p, t)
+            src = xml_windowed if wnd else xml_headless
             status = src.get(key)
             if status is None:
                 if pid in required or not p:
-                    not_executed.append(pid if p.get("mode") != "windowed" else pid + "(windowed)")
+                    not_executed.append(pid + "(windowed)" if wnd else pid)
             elif status != "passed":
                 failed.append(pid)
             elif pid in required:
@@ -217,8 +227,13 @@ def main(argv):
                 body = f.read()
             if re.search(r"상태[^\n]*(수정됨|검증됨|닫힘)", body):
                 bid = m.group(1)
-                ok = bid in by_id and all(xml_headless.get((t["classname"], t["func"])) == "passed" for t in by_id[bid])
-                r5["bugs"].append({"id": bid, "ok": ok})
+                ts = by_id.get(bid, [])
+                ok = bool(ts) and all((xml_windowed if windowed(bid, {}, t) else xml_headless).get((t["classname"], t["func"])) == "passed"
+                                      for t in ts)
+                entry = {"id": bid, "ok": ok}
+                if any(windowed(bid, {}, t) for t in ts):
+                    entry["source"] = "gdunit_wnd"   # 창 BUG 태그(tests/ui/) — W1 XML에서 찾음. headless만 돈 실행이면 ok=false(R3 not_executed와 같은 까닭)
+                r5["bugs"].append(entry)
                 r5_pass = r5_pass and ok
     gate_path, gate_ids = last_gate_planned(repo)
     removed = sorted(gate_ids - set(planned))
@@ -246,6 +261,9 @@ def main(argv):
     for k in ("not_executed", "failed", "orphan_or_typo_ids", "duplicate_ids", "tag_placement_problems"):
         if doc[k]:
             print("%s: %s" % (k, ", ".join(doc[k][:40])))
+    bad_bugs = [b["id"] + ("(windowed)" if b.get("source") == "gdunit_wnd" else "") for b in r5["bugs"] if not b["ok"]]
+    if bad_bugs:
+        print("r5_bugs_not_passed: " + ", ".join(bad_bugs[:40]))
     if removed:
         print("WARN removed_since_last_gate (vs %s): %s" % (gate_path, ", ".join(removed[:40]) + (" …" if len(removed) > 40 else "")))
     print("REQUIRED_TESTS RESULT: %s phase=%d required=%d missing=%d failed=%d" % (result, phase, len(required), len(missing), len(doc["failed"])))
