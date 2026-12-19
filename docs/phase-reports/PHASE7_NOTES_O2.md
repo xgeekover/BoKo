@@ -182,3 +182,7 @@ Queen 결정: N-O2-01 받아들임(탭 지연 생성은 지금 안 함 — CR-O2
   **변이**: 조립 두 줄을 빼면 FAILED — "the product speech adapter does not listen to settings_changed" + 읽어 주기 뒤 질의 0번(세 단언). 되돌림 `cmp` 확인.
 - L1 `LAYER_CHECK RESULT: PASS violations=0 files=842`. 관련 23 suite(`tests/integration/app` · `tests/integration/scene`(LK-T11 긴 순환 포함) · BUG-0095 · 설정 · 보코 상태 ·
   읽어 주기 · 접근성 · 설정 P4 · 메뉴 P4 · 어댑터 단위 · EventManager · 계층 규칙 · 포트 계약) **134 testcase 실패 0**.
+- `tools/ci/run_ci.sh --phase 7`(깨끗한 트리 `c6f5c87` · G1 dirty=False phase=7 · 부하 중): run_id `20261219T132612Z-c6f5c87-jzpc` · `CI_VERDICT RESULT: FAIL failed_checks=2` =
+  PR1 `not_run` · R3 창 모드 `not_executed` 9개뿐(D-135 `huy9`와 같은 꼴). `required_tests.json` failed **0** · missing 0 · R1 required **664** missing 0 · R2 dup 0 ·
+  R4 665 · R5 PASS(BUG 28개 모두 ok — BUG-0089 · BUG-0093 · BUG-0095). testcase **1,903**(= `huy9` 1,897 + O2 새 6) · XML 실패 0 · LK-T11
+  `test_long_transition_cycles_return_to_baseline` 통과(89.3 s — 부하 중 · 참고). 그 밖 검사 29개 pass. R1 · R2 exit 0 · `total=665 r4=pass`(커밋 전).
