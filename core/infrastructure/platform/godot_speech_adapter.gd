@@ -10,6 +10,11 @@ extends SpeechPort
 ## (P6-F2 BUG-0083 · RA-03) 보낼 글 = speech_text(): 화면 글의 표시 꼴(엔티티 `&amp;`… · 태그 `<…>` · 제어 문자 · 양방향 제어)을 풀거나 지우고
 ##   길이를 자른다. 엔진 문서 "Windows·Linux는 글이 SSML일 수 있다" → 그 운영체제에서는 남은 `& < >`를 XML 글자로 바꿔 넘긴다(태그로 읽히지 않게).
 ##   macOS(AVSpeechUtterance — 평문)는 바꾸지 않는다. 실제 운영체제 음성이 어떻게 읽는지는 창/실기기 확인 몫.
+## (Core 다음 PATCH BUG-0095 — P7-O2) **음성 목록 기억**: 운영체제 음성 목록은 한 번 묻는 데 수십 ms다(M4 42 ~ 69 ms — 부하 중 · 참고). 이 어댑터가 언어별로
+##   기억하고(list_voices · speak 모두) 🔊 단추 · 설정 화면은 그때마다 포트에 물어도 운영체제에는 언어당 한 번만 간다. 비우는 때: ① **언어가 바뀔 때** —
+##   전과 다른 언어를 물으면 기억을 비우고 그 언어로 새로 묻는다(돌아온 언어도 다시 묻는다 — 그사이 음성을 깔거나 지웠을 수 있다) ② **읽어 주기 설정이
+##   바뀔 때** — watch_settings(조립이 부른다)로 설정 버스를 들으면 accessibility.read_aloud 값이 바뀔 때 비운다 ③ forget_voices(). 운영체제에 묻는 자리는
+##   _voices 하나다(시험이 이 자리만 바꿔 묻는 수를 센다).
 
 const TTS_SETTING: String = "audio/general/text_to_speech"
 ## 한 번에 넘기는 글 상한(글자) — 화면 글 몇 개(이름 + 설명 + 도움말)를 잇는 크기보다 넉넉히
@@ -20,6 +25,11 @@ const _NAMED: Dictionary = {"amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apo
 
 var _available: bool = false
 var _markup: bool = false
+var _known: Dictionary = {}              # (BUG-0095) 언어 → 운영체제 음성 id(운영체제가 준 차례) — 지금 언어 것만(언어가 바뀌면 비움)
+var _known_locale: String = ""           # 기억이 어느 언어 것인가
+var _events: EventManager = null         # watch_settings로 듣는 설정 버스(없으면 읽어 주기 설정 변화로는 비우지 않음)
+var _settings: SettingsService = null
+var _read_aloud_seen: bool = false        # 마지막으로 본 accessibility.read_aloud
 
 
 func _init() -> void:
@@ -33,7 +43,7 @@ func is_available() -> bool:
 
 
 func list_voices(locale: String) -> PackedStringArray:
-	var out: PackedStringArray = _voices(locale).duplicate()
+	var out: PackedStringArray = _known_voices(locale).duplicate()
 	out.sort()
 	return out
 
@@ -42,7 +52,7 @@ func speak(text: String, locale: String, volume: float) -> bool:
 	var said: String = speech_text(text, _markup)
 	if said.strip_edges().is_empty():
 		return false
-	var voices: PackedStringArray = _voices(locale)
+	var voices: PackedStringArray = _known_voices(locale)
 	if voices.is_empty():
 		return false
 	var vol: int = clampi(roundi(clampf(volume, 0.0, 1.0) * 100.0), 0, 100)
@@ -165,7 +175,56 @@ func is_speaking() -> bool:
 	return _available and DisplayServer.tts_is_speaking()
 
 
-## 그 언어("ko" · "en")의 운영체제 음성 id — 운영체제가 준 차례 그대로(쓸 수 없거나 언어가 비면 빈 목록)
+## (BUG-0095) 기억을 비운다 — 다음에 물을 때 운영체제에 다시 묻는다
+func forget_voices() -> void:
+	_known.clear()
+	_known_locale = ""
+
+
+## (BUG-0095) 설정 버스를 듣는다(조립 — CompositionRoot가 설정 서비스를 만든 뒤 부른다): accessibility.read_aloud 값이 바뀌면 기억을 비운다.
+## 다시 부르면 앞의 구독은 끊는다. 메서드 Callable 구독(람다 금지 — EventManager §4.4). RefCounted라 끊기는 unwatch_settings · 앱 종료 때 버스 dispose
+func watch_settings(events: EventManager, settings: SettingsService) -> void:
+	unwatch_settings()
+	if events == null or settings == null:
+		return
+	_events = events
+	_settings = settings
+	_read_aloud_seen = _read_aloud_on()
+	_events.settings_changed.connect(_on_settings_changed)
+
+
+func unwatch_settings() -> void:
+	if _events != null and _events.settings_changed.is_connected(_on_settings_changed):
+		_events.settings_changed.disconnect(_on_settings_changed)
+	_events = null
+	_settings = null
+
+
+func _on_settings_changed(section: StringName) -> void:
+	if section != &"accessibility":
+		return
+	var on: bool = _read_aloud_on()
+	if on != _read_aloud_seen:
+		_read_aloud_seen = on
+		forget_voices()
+
+
+func _read_aloud_on() -> bool:
+	return _settings != null and bool(_settings.get_settings().get_value("accessibility", "read_aloud"))
+
+
+## (BUG-0095) 기억한 음성 목록 — 지금 기억과 다른 언어면 비우고 새로 묻는다(언어당 한 번)
+func _known_voices(locale: String) -> PackedStringArray:
+	if locale != _known_locale:
+		_known.clear()
+		_known_locale = locale
+	if not _known.has(locale):
+		_known[locale] = _voices(locale)
+	return PackedStringArray(_known[locale])
+
+
+## 그 언어("ko" · "en")의 운영체제 음성 id — 운영체제가 준 차례 그대로(쓸 수 없거나 언어가 비면 빈 목록). **운영체제에 묻는 유일한 자리**(BUG-0095 —
+## 부르는 쪽은 _known_voices)
 func _voices(locale: String) -> PackedStringArray:
 	if not _available or locale.strip_edges().is_empty():
 		return PackedStringArray()

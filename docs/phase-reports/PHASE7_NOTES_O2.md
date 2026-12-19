@@ -129,3 +129,22 @@ Queen 결정: N-O2-01 받아들임(탭 지연 생성은 지금 안 함 — CR-O2
 | 없음 | PASSED | — |
 | 색 무늬 줄 「켬」 단추 숨김(`visible = false`) | **FAILED** "color_patterns: Choice_color_patterns_true hidden" | PASSED(아무것도 단언 안 함) |
 | 색 무늬 줄 「켬」 단추 뺌(만들고 바로 free) | **FAILED** "color_patterns: 1 choice buttons (want off + on)" | PASSED(아무것도 단언 안 함) |
+
+### 9.2 BUG-0095 — 음성 목록 기억을 어댑터 한 곳에 (소유 넘겨받음: `speak_button.gd` · `godot_speech_adapter.gd` · `test_godot_speech_adapter.gd`)
+
+- **고치기 전 실측**(새 시험을 먼저 씀 — headless, 운영체제 질의 자리 `_voices`만 바꿔 세는 하위 클래스): 설정 「보기 편하게」 두 번 = 2번(화면마다 따로 기억) ·
+  🔊 다섯(미션 패널 + 따로 넷) = 누적 12 · 고대비 바꿈 · 패널 다시 열기 · 설정 다시 = 20 · en = 36 · ko로 돌아옴 = **51**(기대 3) → FAILED 5 단언.
+- **고침**: `GodotSpeechAdapter`가 언어별로 기억(`_known_voices` — `list_voices` · `speak` 둘 다). 운영체제 질의 = `_voices` 한 자리(시험 이음매).
+  비우기: ① 기억과 다른 언어를 물으면(언어 바뀜 — 조립 없이 돈다) ② `watch_settings(events, settings)` — `accessibility.read_aloud` 값이 바뀔 때만(메서드 Callable 구독 ·
+  다시 부르면 앞 구독 끊음 · `unwatch_settings`) ③ `forget_voices()`. 설정 화면의 `_voice_ok`(BUG-0089 때 넣은 화면별 기억)는 지움 — 「보기 편하게」 탭을 볼 때만
+  포트에 묻는 것(BUG-0089)은 그대로. 🔊 단추는 머리말만. BUG-0089 시험의 "같은 언어 다시 안 묻기" 단언은 BUG-0095 시험으로 옮김(대역 포트는 질의를 모두 센다).
+- **계층(L1) 확인**: ⓐ presentation(`speak_button.gd`)에서 어댑터를 바로 부르는 줄을 잠깐 넣음 → `LAYER_VIOLATION … presentation->infrastructure R-2 GodotSpeechAdapter`
+  2건 · FAIL(되돌림) — 비우기 신호를 presentation이 어댑터에 바로 줄 수는 없다(포트 계약에 메서드를 더하거나 버스를 거쳐야 함). ⓑ 어댑터(infrastructure 계층)가 `EventManager` ·
+  `SettingsService`(application)를 참조 = PASS. ⓒ 조립(`presentation/app/composition/` — composition 계층은 infrastructure 참조 허용)에 아래 두 줄을 잠깐
+  넣음 → L1 PASS · `test_p6_i0_wiring` · `test_scene_transition_leaks` · `test_menu_p4` · `test_event_manager` · `test_read_aloud` 29 testcase 통과 → 되돌림(소유 밖).
+- **CR-O2-4(변경 요청 — composition_root 소유자)**: 무엇 = `presentation/app/composition/composition_root.gd` 설정 서비스를 만드는 줄(`s.settings = …`) 바로 다음에
+  `if s.speech is GodotSpeechAdapter:` / `	(s.speech as GodotSpeechAdapter).watch_settings(s.events, s.settings)`. 왜 = BUG-0095 비우기 ②(읽어 주기 설정이 바뀔 때)가
+  제품에서 돌게(지금은 ①언어 · ③만 돈다 — 그사이 운영체제 음성을 지우거나 깔면 언어를 바꾸거나 다시 켤 때까지 옛 목록). 제안 = 위 두 줄(검증 ⓒ). 참고: 설정을 읽기 전에
+  부르므로 저장된 read_aloud가 켜짐이면 첫 accessibility 변경 때 한 번 더 비운다(질의 1번 — 무해).
+- **실행**: 새 시험 고치기 전 FAILED(위) → 고친 뒤 PASSED. 관련 11 suite(새 시험 · 어댑터 단위 · 설정 · 보코 상태 · 읽어 주기 IT-LO-09 · 접근성 · 설정 P4 · I0 조립 ·
+  ED 1b · ED 표현 · 배움 노트 · 포트 계약) **55 testcase 실패 0**. 시간 값 없음.

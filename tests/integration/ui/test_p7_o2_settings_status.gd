@@ -188,11 +188,12 @@ func _key(code: Key) -> void:
 
 
 ## @test-id BUG-0089
-## 모달 열기 첫 틀에서 무거운 일을 뺐다(대리 판별 — 시간이 아니라 그 틀에 하는 일): ① 설정을 열고(소리 탭) 값을 바꿔도 운영체제 음성 목록을 묻지 않는다 →
-## 「보기 편하게」 탭을 볼 때 그 언어로 한 번(읽어 주기 줄 = 음성이 있으면 보임) → 그 화면 동안 값을 바꾸거나 탭을 오가도 다시 묻지 않음 → 언어를 바꾸면
-## 그 언어로 한 번 더(음성이 없는 언어면 줄을 숨김) · 음성 포트가 바뀌면 다시 묻는다. ② 보코 상태: 연 틀에는 미리보기 SubViewport · 리그가 없고(자리 카드는 있음)
+## 모달 열기 첫 틀에서 무거운 일을 뺐다(대리 판별 — 시간이 아니라 그 틀에 하는 일): ① 설정을 열고(소리 탭) 값을 바꿔도 음성 포트에 목록을 묻지 않는다 →
+## 「보기 편하게」 탭을 볼 때 그 언어로 묻는다(읽어 주기 줄 = 음성이 있으면 보임) → 다른 탭에서 값을 바꾸면 묻지 않음 → 언어를 바꾸면 그 언어로 묻고(음성이
+## 없는 언어면 줄을 숨김) · 음성 포트가 바뀌면 새 포트에 묻는다. 같은 언어로 다시 물어도 운영체제에 가지 않는 것은 음성 어댑터의 기억(BUG-0095 —
+## test_p7_o2_voice_list_cache.gd)이 지킨다 — 여기 대역 포트는 받은 질의를 모두 센다. ② 보코 상태: 연 틀에는 미리보기 SubViewport · 리그가 없고(자리 카드는 있음)
 ## 다음 틀에 생긴다 — 카드 크기는 그대로 · 리그는 장착을 입은 채 트리 안 · 닫으면 해제(ADR-0024).
-## 변이(메모 4절): 설정 `_refresh`가 음성 줄을 늘 다시 판정하게 되돌리면 ①의 첫 단언(0회)에서, 미리보기를 setup에서 만들게 되돌리면 ②의 연 틀 단언에서 실패한다.
+## 변이(메모 4절): 설정 `_refresh`가 음성 줄을 탭과 상관없이 다시 판정하게 되돌리면 ①의 첫 단언(0회)에서, 미리보기를 setup에서 만들게 되돌리면 ②의 연 틀 단언에서 실패한다.
 func test_opening_settings_and_status_keeps_slow_work_out_of_the_first_frame() -> void:
 	var s: AppServices = _sh.services
 	var ui: UIManager = _sh.ui()
@@ -211,23 +212,24 @@ func test_opening_settings_and_status_keeps_slow_work_out_of_the_first_frame() -
 	settings.call(&"select_tab", &"accessibility")
 	assert_array(Array(speech.list_calls)).is_equal(["ko"])
 	assert_bool(read_row.is_visible_in_tree()).override_failure_message("read_aloud hidden although ko has a voice").is_true()
-	assert_bool(bool(settings.call(&"press_choice", "accessibility", "color_patterns", "true"))).is_true()
-	settings.call(&"select_tab", &"sound")
-	settings.call(&"select_tab", &"accessibility")
+	settings.call(&"select_tab", &"sound")                                    # 다른 탭에서 값을 바꿈 → 묻지 않음
+	assert_bool(bool(settings.call(&"press_choice", "audio", "mute_when_unfocused", "true"))).is_true()
 	await _sh.frames(1)
-	assert_array(Array(speech.list_calls)).override_failure_message("asked the voice list again for the same locale: %s" % str(speech.list_calls)) \
+	assert_array(Array(speech.list_calls)).override_failure_message("asked the voice list off the accessibility tab: %s" % str(speech.list_calls)) \
 			.is_equal(["ko"])
-	assert_bool(s.localization.set_locale("xx").ok).is_true()                 # 음성이 없는 언어 → 한 번 묻고 줄을 숨김
+	settings.call(&"select_tab", &"accessibility")
+	assert_bool(s.localization.set_locale("xx").ok).is_true()                 # 음성이 없는 언어 → 그 언어로 묻고 줄을 숨김
 	await _sh.frames(1)
-	assert_array(Array(speech.list_calls)).is_equal(["ko", "xx"])
+	assert_str(speech.list_calls[speech.list_calls.size() - 1]).is_equal("xx")
 	assert_bool(read_row.visible).override_failure_message("read_aloud shown in xx without a voice").is_false()
-	assert_bool(s.localization.set_locale("ko").ok).is_true()                 # 이미 물은 언어 → 다시 묻지 않음
+	assert_bool(s.localization.set_locale("ko").ok).is_true()
 	await _sh.frames(1)
-	assert_array(Array(speech.list_calls)).is_equal(["ko", "xx"])
+	assert_str(speech.list_calls[speech.list_calls.size() - 1]).is_equal("ko")
 	assert_bool(read_row.visible).is_true()
 	var other: FakeSpeechPort = FakeSpeechPort.with_voices({"en": ["en.voice.a"]})
-	s.speech = other                                                          # 포트가 바뀜 → 그 포트에 다시 묻는다(ko 음성 없음 → 숨김)
-	assert_bool(bool(settings.call(&"is_read_aloud_available"))).is_false()
+	s.speech = other                                                          # 포트가 바뀜 → 새 포트에 묻는다(ko 음성 없음 → 숨김)
+	settings.call(&"select_tab", &"accessibility")
+	assert_bool(read_row.visible).override_failure_message("read_aloud shown although the new port has no ko voice").is_false()
 	assert_array(Array(other.list_calls)).is_equal(["ko"])
 	ui.pop()
 	await _sh.frames(2)

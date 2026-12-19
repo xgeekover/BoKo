@@ -61,6 +61,56 @@ static func _code_only(src: String) -> String:
 	return "\n".join(out)
 
 
+## (P7-O2 — BUG-0095 짝, 태그 없음: 결함 ID는 화면 시험 하나에만) 음성 목록 기억: 같은 언어 = 운영체제에 한 번 · 다른 언어를 물으면 비우고 새로(돌아온 언어도
+## 다시) · forget_voices = 다시 묻기 · watch_settings = 읽어 주기 값이 바뀔 때만 비움(다른 보기 설정은 그대로) · unwatch = 구독 0. 정렬 사본(계약)은 그대로.
+## **대역**: 운영체제 질의 한 자리(_voices)만 바꾼 하위 클래스 · TestServices(실제 EventManager · SettingsService).
+func test_adapter_remembers_the_voice_list_per_language() -> void:
+	var a := CountingAdapter.new()
+	a.os_voices = {"ko": PackedStringArray(["ko.b", "ko.a"]), "en": PackedStringArray(["en.a"])}
+	for i: int in range(3):
+		assert_array(Array(a.list_voices("ko"))).is_equal(["ko.a", "ko.b"])
+	assert_array(Array(a.os_calls)).is_equal(["ko"])
+	assert_array(Array(a.list_voices("en"))).is_equal(["en.a"])
+	assert_array(Array(a.list_voices("en"))).is_equal(["en.a"])
+	assert_array(Array(a.list_voices("ko"))).is_equal(["ko.a", "ko.b"])
+	assert_array(Array(a.os_calls)).is_equal(["ko", "en", "ko"])
+	a.forget_voices()
+	a.list_voices("ko")
+	assert_array(Array(a.os_calls)).is_equal(["ko", "en", "ko", "ko"])
+	var s: AppServices = TestServices.build()
+	s.settings.load_or_default()
+	var before: int = s.events.connection_count()
+	a.watch_settings(s.events, s.settings)
+	a.watch_settings(s.events, s.settings)                                  # 다시 불러도 구독 하나
+	assert_int(s.events.connection_count()).is_equal(before + 1)
+	assert_bool(s.settings.set_value(&"accessibility", &"high_contrast", true).ok).is_true()   # 다른 보기 설정 → 그대로
+	a.list_voices("ko")
+	assert_int(a.os_calls.size()).is_equal(4)
+	s.settings.set_value(&"accessibility", &"read_aloud", true)             # 읽어 주기 켬 → 비움
+	a.list_voices("ko")
+	a.list_voices("ko")
+	assert_int(a.os_calls.size()).is_equal(5)
+	s.settings.set_value(&"accessibility", &"read_aloud", false)            # 끔 → 비움
+	a.list_voices("ko")
+	assert_int(a.os_calls.size()).is_equal(6)
+	a.unwatch_settings()
+	assert_int(s.events.connection_count()).is_equal(before)
+	s.settings.set_value(&"accessibility", &"read_aloud", true)
+	a.list_voices("ko")
+	assert_int(a.os_calls.size()).is_equal(6)
+	s.dispose()
+
+
+## 운영체제 질의 한 자리만 바꾼 어댑터(기억 · 정렬은 실물)
+class CountingAdapter extends GodotSpeechAdapter:
+	var os_voices: Dictionary = {}
+	var os_calls: PackedStringArray = PackedStringArray()
+
+	func _voices(locale: String) -> PackedStringArray:
+		os_calls.append(locale)
+		return PackedStringArray(os_voices.get(locale, PackedStringArray()))
+
+
 func test_fake_port_keeps_the_contract() -> void:
 	var f: FakeSpeechPort = FakeSpeechPort.with_voices({"ko": ["b.voice", "a.voice"]})
 	assert_object(f).is_instanceof(SpeechPort)

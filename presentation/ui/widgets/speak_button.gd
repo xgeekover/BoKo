@@ -4,7 +4,8 @@ extends Button
 ## (끼우는 자리 = 그 패널 소유자 — 단계 1 ED, 늦으면 I0). 운영체제 음성은 포트(`AppServices.speech`)로만 — `DisplayServer.*`를 부르지 않는다(R-16).
 ## **보이는 조건(SP-1 · D-110 · U-UX-14)**: 포트가 있고(null 아님) · 설정 `accessibility.read_aloud`가 켜져 있고(기본 꺼짐) · 지금 로케일의 음성이 1개 이상.
 ##   아니면 `visible = false`(컨테이너 안 자리도 비움 — 오류 아님). 설정·로케일이 바뀌면 다시 판정한다(EventManager settings_changed · locale_changed ·
-##   NOTIFICATION_TRANSLATION_CHANGED).
+##   NOTIFICATION_TRANSLATION_CHANGED). (BUG-0095) 판정마다 포트에 음성 목록을 물어도 운영체제에는 언어당 한 번만 간다 — 음성 어댑터가 기억한다
+##   (단추는 따로 기억하지 않는다 — 기억은 어댑터 한 곳).
 ## **읽는 글(SP-2)**: 원천 라벨(sources)의 **화면 글 그대로** — 자동 번역 라벨이면 `atr(text)`(번역 뒤), LocText처럼 자동 번역을 끈 라벨이면 text(자리표시자를
 ##   채운 뒤). 보이지 않는 원천은 건너뛰고 줄바꿈으로 잇는다. 키·코드·경로를 읽지 않는다.
 ## **누름**: 읽는 중이 아니면 speak(글, 지금 로케일, 음량 = audio.voice × audio.master — SP-5) 1회, 읽는 중이면(이 단추가 시작한 것) stop()(단추 모양 ■ —

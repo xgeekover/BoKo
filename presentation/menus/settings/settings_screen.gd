@@ -12,8 +12,8 @@ extends Control
 ##   토스트**(UIManager.show_action_toast — 새 언어로 "언어를 바꿨어요 · <원래 언어 이름>" + 「↶ 되돌리기」, UI_UX_SPEC §9.2-5·§10.2). 되돌리기 =
 ##   SettingsService.set_locale(원래 값) — 이 화면이 닫혀도 된다(Callable이 SettingsService를 쥔다).
 ## - 보기 편하게: 움직임 줄이기 · 글자 크기(보통/크게) · (P6-AX) 고대비 · 색 무늬 · 읽어 주기(**이 기기에 지금 언어의 운영체제 음성이 없으면 줄·설명을
-##   숨긴다** — SP-1 · U-UX-14, 언어를 바꾸면 다시 판정. (Core 다음 PATCH BUG-0089) 음성 목록은 이 탭을 볼 때 묻고 이 화면 동안 같은 언어로는 다시 묻지
-##   않는다 — 여는 틀에 묻지 않음). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
+##   숨긴다** — SP-1 · U-UX-14, 언어를 바꾸면 다시 판정. (Core 다음 PATCH BUG-0089) 음성 목록은 이 탭을 볼 때만 묻는다 — 여는 틀에 묻지 않음. 같은 언어로
+##   다시 물어도 운영체제에는 가지 않는다 — 음성 어댑터가 기억(BUG-0095)). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
 ##   멈추기. 소리 탭 끝: (P6-AX) 자동 음소거(audio.mute_when_unfocused — 창을 떠나면 소리 끄기). 각 항목 아래 한 줄 설명(core.settings.<item>.desc — 22 px).
 ##   **아직 쓰는 곳이 없는 설정은 보이지 않는다**(눌러도 아무 일이 없는 스위치를 두지 않는다 — PHASE4_NOTES_U N-U04): 클릭으로 집기(편집기)·
 ##   지나온 길 보이기(퍼즐)·카메라 돌리기·쉬는 시간 알림(P6 단계 1a 지시 — 계속 숨김).
@@ -94,7 +94,6 @@ var _licenses_button: Button = null           # (P6-F3) 정보 탭 「전문 보
 var _licenses: VBoxContainer = null           # (P6-F3) 라이선스 원문 묶음(처음 펼칠 때 채움)
 var _stack: Control = null                    # 쪽 자리(카드 안쪽 — Pages)
 var _fit_sliders: Array[Dictionary] = []      # (BUG-0093) {slider, row, tab, max} — 카드 안쪽 폭에 맞춰 줄이는 슬라이더
-var _voice_ok: Dictionary = {}                # (BUG-0089) "<음성 포트 id>|<언어>" → 그 언어 음성이 있나(이 화면이 열린 동안 — 다시 묻지 않음)
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -279,31 +278,17 @@ static func license_text(id: String) -> String:
 
 
 ## (P6-AX) 읽어 주기를 이 기기·지금 언어에서 쓸 수 있는가(SP-1: 포트 있음 · 음성 ≥ 1) — 아니면 설정 줄을 숨긴다.
-## (Core 다음 PATCH BUG-0089) 운영체제 음성 목록은 한 번 묻는 데 수십 ms다(macOS 실측 42 ~ 69 ms — PHASE7_NOTES_O2.md 3절, 참고) — 이 화면이 열린 동안
-## 같은 포트 · 같은 언어로는 다시 묻지 않는다(언어 · 포트가 바뀌면 다시 묻는다. 운영체제 음성을 새로 깔면 설정을 다시 열 때 보인다)
+## (BUG-0095) 운영체제 음성 목록(한 번에 수십 ms — PHASE7_NOTES_O2.md 3절, 참고)은 음성 어댑터가 언어별로 기억한다 — 이 화면은 따로 기억하지 않는다
 func is_read_aloud_available() -> bool:
-	var key: String = _voice_key()
-	if key.is_empty():
-		return false
-	if not _voice_ok.has(key):
-		_voice_ok[key] = not _services.speech.list_voices(_services.localization.get_locale()).is_empty()
-	return bool(_voice_ok[key])
-
-
-## 음성 답 칸 이름(포트 · 언어) — 포트가 없으면 ""
-func _voice_key() -> String:
 	if _services == null or _services.speech == null or _services.localization == null:
-		return ""
-	return "%d|%s" % [_services.speech.get_instance_id(), _services.localization.get_locale()]
+		return false
+	return not _services.speech.list_voices(_services.localization.get_locale()).is_empty()
 
 
-## (BUG-0089) 읽어 주기 줄 · 설명을 다시 판정 — 그 줄이 있는 「보기 편하게」 탭을 볼 때, 또는 묻지 않고 알 때(포트 없음 · 이미 물음)만.
-## 전에는 화면을 열 때(소리 탭)와 값이 바뀔 때마다 음성 목록을 물어 여는 틀이 그만큼 길었다. 판정 전 줄은 숨김(보이는 탭이 아니다)
+## (BUG-0089) 읽어 주기 줄 · 설명을 다시 판정 — 그 줄이 있는 「보기 편하게」 탭을 볼 때만(다른 탭에서는 그 쪽이 숨어 있다). 전에는 화면을 열 때(소리 탭)와
+## 값이 바뀔 때마다 음성 목록을 물어 여는 틀이 그만큼 길었다. 판정 전 줄은 숨김
 func _refresh_read_aloud() -> void:
-	if _read_aloud_parts.is_empty():
-		return
-	var key: String = _voice_key()
-	if _tab != &"accessibility" and not key.is_empty() and not _voice_ok.has(key):
+	if _read_aloud_parts.is_empty() or _tab != &"accessibility":
 		return
 	var speech_ok: bool = is_read_aloud_available()
 	for c: Control in _read_aloud_parts:
