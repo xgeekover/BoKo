@@ -1,0 +1,198 @@
+{
+ "format": "boko.p6_bench01_headless",
+ "note": "BENCH-01 headless 에디터 바이너리 — VM이 돈 프레임(vm_sim_ms > 0.05)만, 실행마다",
+ "runs": [
+  {
+   "program": "busy",
+   "n": 1,
+   "run_id": "m_busy_1",
+   "result": "COMPLETED",
+   "build": {
+    "build_kind": "debug",
+    "core_version": "0.3.1",
+    "export_preset": "",
+    "git_commit": "4f19a24",
+    "git_dirty": null,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "",
+    "source": "args"
+   },
+   "frames": 10752,
+   "vm_frames": 1923,
+   "vm_ms_median": 1.128,
+   "vm_ms_p95": 1.994,
+   "vm_ms_max": 3.212,
+   "over_2ms": 73,
+   "over_3ms": 2,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 1923,
+    "max": 93,
+    "p50": 0,
+    "p95": 51,
+    "total": 100000
+   },
+   "frame_step_budget": 200
+  },
+  {
+   "program": "busy",
+   "n": 2,
+   "run_id": "m_busy_2",
+   "result": "COMPLETED",
+   "build": {
+    "build_kind": "debug",
+    "core_version": "0.3.1",
+    "export_preset": "",
+    "git_commit": "4f19a24",
+    "git_dirty": null,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "",
+    "source": "args"
+   },
+   "frames": 11568,
+   "vm_frames": 2070,
+   "vm_ms_median": 1.116,
+   "vm_ms_p95": 1.63,
+   "vm_ms_max": 5.005,
+   "over_2ms": 21,
+   "over_3ms": 2,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 2070,
+    "max": 93,
+    "p50": 0,
+    "p95": 49,
+    "total": 100000
+   },
+   "frame_step_budget": 200
+  },
+  {
+   "program": "busy",
+   "n": 3,
+   "run_id": "m_busy_3",
+   "result": "COMPLETED",
+   "build": {
+    "build_kind": "debug",
+    "core_version": "0.3.1",
+    "export_preset": "",
+    "git_commit": "4f19a24",
+    "git_dirty": null,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "",
+    "source": "args"
+   },
+   "frames": 11372,
+   "vm_frames": 2057,
+   "vm_ms_median": 1.123,
+   "vm_ms_p95": 1.948,
+   "vm_ms_max": 2.355,
+   "over_2ms": 37,
+   "over_3ms": 0,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 2056,
+    "max": 93,
+    "p50": 0,
+    "p95": 49,
+    "total": 100000
+   },
+   "frame_step_budget": 200
+  },
+  {
+   "program": "worst",
+   "n": 1,
+   "run_id": "m_worst_1",
+   "result": "COMPLETED",
+   "build": {
+    "build_kind": "debug",
+    "core_version": "0.3.1",
+    "export_preset": "",
+    "git_commit": "4f19a24",
+    "git_dirty": null,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "",
+    "source": "args"
+   },
+   "frames": 30459,
+   "vm_frames": 77,
+   "vm_ms_median": 0.376,
+   "vm_ms_p95": 0.429,
+   "vm_ms_max": 1.758,
+   "over_2ms": 0,
+   "over_3ms": 0,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 76,
+    "max": 7,
+    "p50": 0,
+    "p95": 0,
+    "total": 230
+   },
+   "frame_step_budget": 200
+  },
+  {
+   "program": "worst",
+   "n": 2,
+   "run_id": "m_worst_2",
+   "result": "COMPLETED",
+   "build": {
+    "build_kind": "debug",
+    "core_version": "0.3.1",
+    "export_preset": "",
+    "git_commit": "4f19a24",
+    "git_dirty": null,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "",
+    "source": "args"
+   },
+   "frames": 31300,
+   "vm_frames": 76,
+   "vm_ms_median": 0.356,
+   "vm_ms_p95": 0.422,
+   "vm_ms_max": 1.753,
+   "over_2ms": 0,
+   "over_3ms": 0,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 76,
+    "max": 7,
+    "p50": 0,
+    "p95": 0,
+    "total": 230
+   },
+   "frame_step_budget": 200
+  },
+  {
+   "program": "worst",
+   "n": 3,
+   "run_id": "m_worst_3",
+   "result": "COMPLETED",
+   "build": {
+    "build_kind": "debug",
+    "core_version": "0.3.1",
+    "export_preset": "",
+    "git_commit": "4f19a24",
+    "git_dirty": null,
+    "godot_version": "4.7.2.stable.official.ed1daf0bf",
+    "pck_sha256": "",
+    "source": "args"
+   },
+   "frames": 31240,
+   "vm_frames": 76,
+   "vm_ms_median": 0.366,
+   "vm_ms_p95": 0.423,
+   "vm_ms_max": 1.739,
+   "over_2ms": 0,
+   "over_3ms": 0,
+   "vm_steps_per_frame": {
+    "frames_at_budget": 0,
+    "frames_with_steps": 76,
+    "max": 7,
+    "p50": 0,
+    "p95": 0,
+    "total": 230
+   },
+   "frame_step_budget": 200
+  }
+ ]
+}

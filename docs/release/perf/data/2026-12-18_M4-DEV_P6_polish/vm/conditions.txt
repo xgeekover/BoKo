@@ -1,0 +1,22 @@
+# headless VM 회귀 — 시각 · 1분 load(sysctl vm.loadavg) · 다른 Godot(직접 셈 0 — 아래 'other godot: 1'은 셈 명령 자신의 셸이 잡힌 것)
+[h] start 14:24:13Z commit=4f19a24 dirty=4 load={ 2.85 2.77 3.11 }
+[h] other godot: 1
+[h] vm_microbench exit=0 14:25:31Z load={ 3.88 3.16 3.23 }
+[h] vm_profile exit=0 14:27:00Z load={ 3.42 3.21 3.24 }
+[h] BENCH-01 busy 1 exit=0 14:27:13Z load={ 3.36 3.20 3.24 }
+[h] BENCH-01 worst 1 exit=0 14:27:36Z load={ 3.60 3.28 3.27 }
+[h] BENCH-01 busy 2 exit=0 14:27:49Z load={ 3.58 3.29 3.27 }
+[h] BENCH-01 worst 2 exit=0 14:28:12Z load={ 3.56 3.30 3.27 }
+[h] BENCH-01 busy 3 exit=0 14:28:25Z load={ 4.46 3.50 3.34 }
+[h] BENCH-01 worst 3 exit=0 14:28:48Z load={ 3.96 3.46 3.33 }
+[h] DONE 14:28:48Z
+# A/B(옛 = 작업 트리 9459ef8 · 지금 = 4f19a24) — 둘째 쌍은 다른 작업 부하(load 8 ~ 14) 중 — 쓰지 않음
+[ab] microbench old 1 exit=0 14:30:32Z load={ 3.01 3.24 3.25 }
+[ab] profile old 1 exit=0 14:31:55Z load={ 3.41 3.31 3.28 }
+[ab] microbench now 1 exit=0 14:33:09Z load={ 3.71 3.38 3.30 }
+[ab] profile now 1 exit=0 14:34:32Z load={ 3.74 3.52 3.36 }
+[ab] microbench old 2 exit=0 14:36:31Z load={ 13.90 7.71 5.05 }
+[ab] profile old 2 exit=0 14:39:08Z load={ 8.99 8.66 5.92 }
+[ab] microbench now 2 exit=0 14:41:21Z load={ 12.22 9.71 6.69 }
+[ab] profile now 2 exit=0 14:43:38Z load={ 8.25 9.53 7.11 }
+[ab] DONE

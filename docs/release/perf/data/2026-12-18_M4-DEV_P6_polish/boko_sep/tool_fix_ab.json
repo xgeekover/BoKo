@@ -1,0 +1,352 @@
+{
+ "format": "boko.p6m_boko_sep_tool_fix_ab",
+ "note": "boko_sep.gd 도구 고침(pc_contract 밖 이름 is_intro_playing · get_camera_rig · BoardTexture 빼기) 전후 같은 시각 A/B — 옛 = 커밋 050105e 임시 작업 트리 · 새 = 고친 트리, 창 1280x720, 옛 → 새 2회 번갈아, M4-DEV 참고(기준 기기 아님). 화면 1920x1080@60(기록 때는 2560x1440@144)",
+ "window": "2026-12-18T19:43Z ~ 19:52Z",
+ "screen_locked_after_each": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "display": "1920x1080@60",
+ "runs": {
+  "committed_1280": {
+   "rows": 40,
+   "pass": {
+    "old": 12,
+    "E1": 40,
+    "E2": 38,
+    "R1": 38,
+    "R2": 39
+   },
+   "invalid": 0,
+   "body_px_median": 2970.5
+  },
+  "old_r1": {
+   "rows": 40,
+   "pass": {
+    "old": 12,
+    "E1": 40,
+    "E2": 38,
+    "R1": 38,
+    "R2": 39
+   },
+   "invalid": 0,
+   "body_px_median": 2970.0,
+   "verdict": "PASS",
+   "cam_still": 40,
+   "cam_same": 40,
+   "moved_or_intro_at_start": 4
+  },
+  "new_r1": {
+   "rows": 40,
+   "pass": {
+    "old": 13,
+    "E1": 40,
+    "E2": 38,
+    "R1": 38,
+    "R2": 39
+   },
+   "invalid": 0,
+   "body_px_median": 2969.5,
+   "verdict": "PASS",
+   "cam_still": 40,
+   "cam_same": 40,
+   "moved_or_intro_at_start": 5
+  },
+  "old_r2": {
+   "rows": 40,
+   "pass": {
+    "old": 12,
+    "E1": 40,
+    "E2": 38,
+    "R1": 38,
+    "R2": 39
+   },
+   "invalid": 0,
+   "body_px_median": 2970.0,
+   "verdict": "PASS",
+   "cam_still": 40,
+   "cam_same": 40,
+   "moved_or_intro_at_start": 4
+  },
+  "new_r2": {
+   "rows": 40,
+   "pass": {
+    "old": 12,
+    "E1": 40,
+    "E2": 38,
+    "R1": 38,
+    "R2": 39
+   },
+   "invalid": 0,
+   "body_px_median": 2969.0,
+   "verdict": "PASS",
+   "cam_still": 40,
+   "cam_same": 40,
+   "moved_or_intro_at_start": 5
+  }
+ },
+ "pairs": {
+  "committed_1280|old_r1": {
+   "de_med": {
+    "max": 6.7,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 2.1,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 1.2,
+    "median": 0.1
+   },
+   "dl_med": {
+    "max": 2.1,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.4,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 23.0,
+    "median": 2.0
+   }
+  },
+  "committed_1280|new_r1": {
+   "de_med": {
+    "max": 7.4,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.8,
+    "median": 0.2
+   },
+   "region_de": {
+    "max": 1.2,
+    "median": 0.1
+   },
+   "dl_med": {
+    "max": 2.1,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.4,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 23.0,
+    "median": 2.0
+   }
+  },
+  "committed_1280|old_r2": {
+   "de_med": {
+    "max": 7.1,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.2,
+    "median": 0.1
+   },
+   "region_de": {
+    "max": 1.2,
+    "median": 0.1
+   },
+   "dl_med": {
+    "max": 2.1,
+    "median": 0.1
+   },
+   "dl_p10": {
+    "max": 1.3,
+    "median": 0.1
+   },
+   "body_px": {
+    "max": 18.0,
+    "median": 4.0
+   }
+  },
+  "committed_1280|new_r2": {
+   "de_med": {
+    "max": 7.1,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.2,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 1.2,
+    "median": 0.1
+   },
+   "dl_med": {
+    "max": 2.1,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.4,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 20.0,
+    "median": 3.0
+   }
+  },
+  "old_r1|new_r1": {
+   "de_med": {
+    "max": 3.4,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.8,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 0.2,
+    "median": 0.0
+   },
+   "dl_med": {
+    "max": 1.7,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.3,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 23.0,
+    "median": 0.0
+   }
+  },
+  "old_r1|old_r2": {
+   "de_med": {
+    "max": 0.7,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.2,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 0.2,
+    "median": 0.0
+   },
+   "dl_med": {
+    "max": 1.7,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.3,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 15.0,
+    "median": 0.0
+   }
+  },
+  "old_r1|new_r2": {
+   "de_med": {
+    "max": 0.7,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.2,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 0.2,
+    "median": 0.0
+   },
+   "dl_med": {
+    "max": 1.3,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.4,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 15.0,
+    "median": 1.0
+   }
+  },
+  "new_r1|old_r2": {
+   "de_med": {
+    "max": 3.4,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.8,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 0.3,
+    "median": 0.0
+   },
+   "dl_med": {
+    "max": 1.7,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.3,
+    "median": 0.1
+   },
+   "body_px": {
+    "max": 19.0,
+    "median": 1.0
+   }
+  },
+  "new_r1|new_r2": {
+   "de_med": {
+    "max": 3.5,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 3.8,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 0.3,
+    "median": 0.1
+   },
+   "dl_med": {
+    "max": 1.7,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 2.4,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 21.0,
+    "median": 2.0
+   }
+  },
+  "old_r2|new_r2": {
+   "de_med": {
+    "max": 0.6,
+    "median": 0.0
+   },
+   "de_p10": {
+    "max": 1.6,
+    "median": 0.0
+   },
+   "region_de": {
+    "max": 0.3,
+    "median": 0.0
+   },
+   "dl_med": {
+    "max": 1.3,
+    "median": 0.0
+   },
+   "dl_p10": {
+    "max": 1.3,
+    "median": 0.0
+   },
+   "body_px": {
+    "max": 14.0,
+    "median": 0.0
+   }
+  }
+ }
+}

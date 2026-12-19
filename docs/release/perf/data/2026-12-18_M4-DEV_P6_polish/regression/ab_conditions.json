@@ -1,0 +1,1307 @@
+{
+ "ab_b08_now": {
+  "runs": 10,
+  "mc1_ok": 10,
+  "mc2_ok": 10,
+  "cpu_pct": [
+   11,
+   14.0,
+   15
+  ],
+  "load1": [
+   2.29,
+   2.92
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:36:29Z",
+  "last": "2026-12-18T15:42:00Z"
+ },
+ "ab_b08_old": {
+  "runs": 10,
+  "mc1_ok": 10,
+  "mc2_ok": 10,
+  "cpu_pct": [
+   11,
+   13.0,
+   15
+  ],
+  "load1": [
+   2.48,
+   2.99
+  ],
+  "waited_s_max": 20,
+  "commits": [
+   "9b62ee1"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:36:09Z",
+  "last": "2026-12-18T15:41:42Z"
+ },
+ "abw_now": {
+  "runs": 36,
+  "mc1_ok": 36,
+  "mc2_ok": 36,
+  "cpu_pct": [
+   13,
+   14.0,
+   15
+  ],
+  "load1": [
+   2.57,
+   3.77
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T15:59:56Z",
+  "last": "2026-12-18T17:27:59Z"
+ },
+ "abw_old": {
+  "runs": 36,
+  "mc1_ok": 36,
+  "mc2_ok": 36,
+  "cpu_pct": [
+   13,
+   14.0,
+   15
+  ],
+  "load1": [
+   2.26,
+   4.25
+  ],
+  "waited_s_max": 60,
+  "commits": [
+   "9b62ee1"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T15:59:11Z",
+  "last": "2026-12-18T17:27:13Z"
+ },
+ "b09_04c0796_at_04c0796": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   2.94,
+   3.34
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "04c0796"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:52:07Z",
+  "last": "2026-12-18T16:55:22Z"
+ },
+ "b09_794107d_at_794107d": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   11,
+   15,
+   15
+  ],
+  "load1": [
+   2.96,
+   3.7
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "794107d"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:36:34Z",
+  "last": "2026-12-18T16:39:47Z"
+ },
+ "b09_c4372e0_at_c4372e0": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   2.81,
+   4.42
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "c4372e0"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:57:19Z",
+  "last": "2026-12-18T17:00:23Z"
+ },
+ "b09_d0596e4_at_d0596e4": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   2.82,
+   3.55
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "d0596e4"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:41:42Z",
+  "last": "2026-12-18T16:44:45Z"
+ },
+ "b09_da44ea1_at_da44ea1": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   12,
+   14,
+   14
+  ],
+  "load1": [
+   3.41,
+   3.85
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "da44ea1"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:46:40Z",
+  "last": "2026-12-18T16:50:05Z"
+ },
+ "b09_noband_at_noband": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   3.13,
+   3.63
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "True"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:02:38Z",
+  "last": "2026-12-18T17:05:41Z"
+ },
+ "b09_now_at_04c0796": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   14,
+   15
+  ],
+  "load1": [
+   3.29,
+   3.6
+  ],
+  "waited_s_max": 20,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:52:54Z",
+  "last": "2026-12-18T16:56:07Z"
+ },
+ "b09_now_at_794107d": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   15
+  ],
+  "load1": [
+   3.08,
+   3.88
+  ],
+  "waited_s_max": 21,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:37:20Z",
+  "last": "2026-12-18T16:40:33Z"
+ },
+ "b09_now_at_c4372e0": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   15,
+   15,
+   15
+  ],
+  "load1": [
+   3.13,
+   3.72
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:58:07Z",
+  "last": "2026-12-18T17:01:09Z"
+ },
+ "b09_now_at_d0596e4": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   15
+  ],
+  "load1": [
+   2.97,
+   3.91
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:42:28Z",
+  "last": "2026-12-18T16:45:31Z"
+ },
+ "b09_now_at_da44ea1": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   15,
+   15
+  ],
+  "load1": [
+   2.99,
+   3.36
+  ],
+  "waited_s_max": 30,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T16:47:47Z",
+  "last": "2026-12-18T16:50:50Z"
+ },
+ "b09_now_at_noband": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   15,
+   15
+  ],
+  "load1": [
+   3.5,
+   3.84
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:03:25Z",
+  "last": "2026-12-18T17:06:27Z"
+ },
+ "bis_b08_6edd434_at_6edd434": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   14,
+   14
+  ],
+  "load1": [
+   2.39,
+   2.89
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "6edd434"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:52:16Z",
+  "last": "2026-12-18T15:53:31Z"
+ },
+ "bis_b08_794107d_at_794107d": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   11,
+   14,
+   15
+  ],
+  "load1": [
+   2.26,
+   2.75
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "794107d"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:54:26Z",
+  "last": "2026-12-18T15:57:51Z"
+ },
+ "bis_b08_9b62ee1_at_9b62ee1": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   14,
+   14
+  ],
+  "load1": [
+   2.85,
+   3.16
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "9b62ee1"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:50:04Z",
+  "last": "2026-12-18T15:51:18Z"
+ },
+ "bis_b08_d0596e4_at_d0596e4": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   12,
+   14,
+   14
+  ],
+  "load1": [
+   2.96,
+   3.02
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "d0596e4"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:47:55Z",
+  "last": "2026-12-18T15:49:09Z"
+ },
+ "bis_b08_d5f9085_at_d5f9085": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   12,
+   13,
+   14
+  ],
+  "load1": [
+   2.29,
+   2.63
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "d5f9085"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:45:36Z",
+  "last": "2026-12-18T15:47:01Z"
+ },
+ "bis_b08_fb9f0ff": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   14,
+   14
+  ],
+  "load1": [
+   2.52,
+   2.95
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "fb9f0ff"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:43:19Z",
+  "last": "2026-12-18T15:44:34Z"
+ },
+ "bis_b08_now": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   13,
+   14
+  ],
+  "load1": [
+   2.73,
+   2.84
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:43:39Z",
+  "last": "2026-12-18T15:44:52Z"
+ },
+ "bis_b08_now_at_6edd434": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   14,
+   14
+  ],
+  "load1": [
+   2.51,
+   3.06
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:52:36Z",
+  "last": "2026-12-18T15:53:50Z"
+ },
+ "bis_b08_now_at_794107d": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   13,
+   14
+  ],
+  "load1": [
+   2.12,
+   2.55
+  ],
+  "waited_s_max": 131,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:56:46Z",
+  "last": "2026-12-18T15:58:09Z"
+ },
+ "bis_b08_now_at_9b62ee1": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   2.73,
+   3.15
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:50:23Z",
+  "last": "2026-12-18T15:51:37Z"
+ },
+ "bis_b08_now_at_d0596e4": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   12,
+   13,
+   14
+  ],
+  "load1": [
+   2.98,
+   3.11
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:48:14Z",
+  "last": "2026-12-18T15:49:28Z"
+ },
+ "bis_b08_now_at_d5f9085": {
+  "runs": 3,
+  "mc1_ok": 3,
+  "mc2_ok": 3,
+  "cpu_pct": [
+   13,
+   13,
+   14
+  ],
+  "load1": [
+   2.35,
+   2.48
+  ],
+  "waited_s_max": 21,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T15:46:06Z",
+  "last": "2026-12-18T15:47:19Z"
+ },
+ "diag_count": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.5,
+   15
+  ],
+  "load1": [
+   3.37,
+   4.1
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "True"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T18:01:41Z",
+  "last": "2026-12-18T18:02:27Z"
+ },
+ "diag_noband": {
+  "runs": 4,
+  "mc1_ok": 4,
+  "mc2_ok": 4,
+  "cpu_pct": [
+   14,
+   14.0,
+   15
+  ],
+  "load1": [
+   2.85,
+   3.62
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "True"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:29:07Z",
+  "last": "2026-12-18T17:36:10Z"
+ },
+ "diag_nopal": {
+  "runs": 4,
+  "mc1_ok": 4,
+  "mc2_ok": 4,
+  "cpu_pct": [
+   14,
+   14.0,
+   15
+  ],
+  "load1": [
+   2.87,
+   3.58
+  ],
+  "waited_s_max": 20,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "True"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:29:53Z",
+  "last": "2026-12-18T17:36:55Z"
+ },
+ "diag_now": {
+  "runs": 4,
+  "mc1_ok": 4,
+  "mc2_ok": 4,
+  "cpu_pct": [
+   12,
+   13.5,
+   15
+  ],
+  "load1": [
+   3.13,
+   3.72
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:30:40Z",
+  "last": "2026-12-18T17:37:41Z"
+ },
+ "diag_sample_now": {
+  "runs": 1,
+  "mc1_ok": 1,
+  "mc2_ok": 1,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   2.64,
+   2.64
+  ],
+  "waited_s_max": 61,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:57:59Z",
+  "last": "2026-12-18T17:57:59Z"
+ },
+ "diag_sample_old": {
+  "runs": 1,
+  "mc1_ok": 1,
+  "mc2_ok": 1,
+  "cpu_pct": [
+   14,
+   14,
+   14
+  ],
+  "load1": [
+   2.74,
+   2.74
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "9b62ee1"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:56:23Z",
+  "last": "2026-12-18T17:56:23Z"
+ },
+ "hub_794107d_at_794107d": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.0,
+   14
+  ],
+  "load1": [
+   3.12,
+   3.15
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "794107d"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:38:46Z",
+  "last": "2026-12-18T17:40:08Z"
+ },
+ "hub_8a8e03a_at_8a8e03a": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.0,
+   14
+  ],
+  "load1": [
+   3.25,
+   3.89
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "8a8e03a"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:41:46Z",
+  "last": "2026-12-18T17:43:18Z"
+ },
+ "hub_9d2c0f9_at_9d2c0f9": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.5,
+   15
+  ],
+  "load1": [
+   3.07,
+   3.43
+  ],
+  "waited_s_max": 20,
+  "commits": [
+   "9d2c0f9"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:48:33Z",
+  "last": "2026-12-18T17:50:15Z"
+ },
+ "hub_fb9f0ff_at_fb9f0ff": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.0,
+   14
+  ],
+  "load1": [
+   2.92,
+   3.36
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "fb9f0ff"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:45:17Z",
+  "last": "2026-12-18T17:46:39Z"
+ },
+ "hub_now_at_794107d": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.5,
+   15
+  ],
+  "load1": [
+   3.13,
+   3.16
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:39:27Z",
+  "last": "2026-12-18T17:40:48Z"
+ },
+ "hub_now_at_8a8e03a": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.0,
+   14
+  ],
+  "load1": [
+   3.42,
+   3.6
+  ],
+  "waited_s_max": 20,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:42:38Z",
+  "last": "2026-12-18T17:43:58Z"
+ },
+ "hub_now_at_9d2c0f9": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.0,
+   14
+  ],
+  "load1": [
+   3.28,
+   3.35
+  ],
+  "waited_s_max": 20,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:49:24Z",
+  "last": "2026-12-18T17:50:55Z"
+ },
+ "hub_now_at_fb9f0ff": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.5,
+   15
+  ],
+  "load1": [
+   2.65,
+   3.4
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:45:59Z",
+  "last": "2026-12-18T17:47:19Z"
+ },
+ "hubdiag_noglint": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.5,
+   15
+  ],
+  "load1": [
+   3.32,
+   3.61
+  ],
+  "waited_s_max": 10,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "True"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:53:32Z",
+  "last": "2026-12-18T17:54:53Z"
+ },
+ "hubdiag_now": {
+  "runs": 2,
+  "mc1_ok": 2,
+  "mc2_ok": 2,
+  "cpu_pct": [
+   14,
+   14.5,
+   15
+  ],
+  "load1": [
+   3.1,
+   3.12
+  ],
+  "waited_s_max": 11,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "1920x1080@60"
+  ],
+  "first": "2026-12-18T17:54:13Z",
+  "last": "2026-12-18T17:55:33Z"
+ },
+ "p5h_m4": {
+  "runs": 35,
+  "mc1_ok": 35,
+  "mc2_ok": 35,
+  "cpu_pct": [
+   8,
+   14,
+   15
+  ],
+  "load1": [
+   2.39,
+   7.95
+  ],
+  "waited_s_max": 172,
+  "commits": [
+   "15fa4a3"
+  ],
+  "dirty": [
+   "False"
+  ],
+  "results": [
+   "COMPLETED"
+  ],
+  "displays": [
+   "0x0@-1"
+  ],
+  "first": "2026-12-18T14:54:44Z",
+  "last": "2026-12-18T15:34:02Z"
+ }
+}

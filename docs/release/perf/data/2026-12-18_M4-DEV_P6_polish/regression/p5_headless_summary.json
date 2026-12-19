@@ -1,0 +1,694 @@
+{
+ "format": "boko.p5_tables",
+ "results": 35,
+ "conditions": {
+  "rows": {
+   "BENCH-05|real|headless": {
+    "n": 20,
+    "mc1": 20,
+    "mc2": 20,
+    "loads": [
+     15,
+     13,
+     14,
+     13,
+     14,
+     14,
+     15,
+     15,
+     13,
+     14,
+     10,
+     14,
+     13,
+     14,
+     8,
+     14,
+     13,
+     14,
+     14,
+     13
+    ],
+    "waited": [
+     20,
+     10,
+     10,
+     20,
+     101,
+     10,
+     121,
+     141,
+     10,
+     172,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "completed": 20
+   },
+   "BENCH-08|rehearsal|headless": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     14,
+     14,
+     14,
+     15,
+     14
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     20,
+     10
+    ],
+    "completed": 5
+   },
+   "BENCH-05|rehearsal|headless": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     13,
+     12,
+     13,
+     15,
+     14
+    ],
+    "waited": [
+     10,
+     10,
+     10,
+     20,
+     10
+    ],
+    "completed": 5
+   },
+   "BENCH-08|real|headless": {
+    "n": 5,
+    "mc1": 5,
+    "mc2": 5,
+    "loads": [
+     15,
+     14,
+     14,
+     15,
+     15
+    ],
+    "waited": [
+     20,
+     10,
+     10,
+     20,
+     10
+    ],
+    "completed": 5
+   }
+  },
+  "builds": {
+   "15fa4a3 dirty=False source=build_info.json": 35
+  },
+  "skipped": []
+ },
+ "pt01": {
+  "real_headless": {
+   "verdict": "REFERENCE_ONLY",
+   "exact": "ok",
+   "exact_problems": [],
+   "budget": "ok",
+   "budget_over": [],
+   "reps": "ok",
+   "reps_short": [],
+   "device": "ref_dev",
+   "transitions": 80,
+   "results": 20
+  },
+  "rehearsal_headless": {
+   "verdict": "REFERENCE_ONLY",
+   "exact": "ok",
+   "exact_problems": [],
+   "budget": "ok",
+   "budget_over": [],
+   "reps": "ok",
+   "reps_short": [],
+   "device": "ref_dev",
+   "transitions": 25,
+   "results": 5
+  }
+ },
+ "stages": {
+  "headless|real|space_adventure|big|space_adventure.s05|stage_enter_ms|first": {
+   "ms": [
+    793.5,
+    793.9,
+    793.7,
+    793.8,
+    793.7
+   ],
+   "fail": 0,
+   "cells": 63,
+   "fog": false
+  },
+  "headless|real|space_adventure|big|space_adventure.s05|stage_exit_ms|return": {
+   "ms": [
+    791.2,
+    789.7,
+    791.0,
+    790.7,
+    790.8
+   ],
+   "fail": 0,
+   "cells": 63,
+   "fog": false
+  },
+  "headless|real|space_adventure|small|space_adventure.s01|stage_enter_ms|hub": {
+   "ms": [
+    794.7,
+    794.7,
+    794.5,
+    794.7,
+    795.0
+   ],
+   "fail": 0,
+   "cells": 24,
+   "fog": false
+  },
+  "headless|real|space_adventure|next|space_adventure.s02|stage_enter_ms|next": {
+   "ms": [
+    794.9,
+    794.6,
+    794.9,
+    794.9,
+    794.8
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|space_adventure|next|space_adventure.s02|stage_exit_ms|return": {
+   "ms": [
+    790.9,
+    790.0,
+    789.9,
+    790.0,
+    789.9
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|robo_factory|big|robo_factory.s10|stage_enter_ms|first": {
+   "ms": [
+    794.1,
+    793.7,
+    793.7,
+    794.1,
+    793.8
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|robo_factory|big|robo_factory.s10|stage_exit_ms|return": {
+   "ms": [
+    795.0,
+    795.1,
+    792.0,
+    795.0,
+    794.9
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|robo_factory|small|robo_factory.s09|stage_enter_ms|hub": {
+   "ms": [
+    795.0,
+    794.8,
+    790.6,
+    795.1,
+    795.0
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|real|robo_factory|small|robo_factory.s09|stage_exit_ms|return": {
+   "ms": [
+    795.0,
+    795.0,
+    793.1,
+    795.0,
+    795.0
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|real|adventure_island|big|adventure_island.s11|stage_enter_ms|first": {
+   "ms": [
+    793.9,
+    793.9,
+    793.8,
+    793.8,
+    793.8
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|adventure_island|big|adventure_island.s11|stage_exit_ms|return": {
+   "ms": [
+    795.1,
+    795.1,
+    795.3,
+    795.3,
+    794.8
+   ],
+   "fail": 0,
+   "cells": 42,
+   "fog": false
+  },
+  "headless|real|adventure_island|small|adventure_island.s01|stage_enter_ms|hub": {
+   "ms": [
+    794.6,
+    794.5,
+    795.3,
+    794.7,
+    794.7
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "headless|real|adventure_island|next|adventure_island.s02|stage_enter_ms|next": {
+   "ms": [
+    795.1,
+    795.0,
+    795.4,
+    795.1,
+    795.1
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "headless|real|adventure_island|next|adventure_island.s02|stage_exit_ms|return": {
+   "ms": [
+    790.1,
+    790.2,
+    791.0,
+    790.4,
+    790.2
+   ],
+   "fail": 0,
+   "cells": 9,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|big|sky_garden.s02|stage_enter_ms|first": {
+   "ms": [
+    794.4,
+    794.6,
+    794.8,
+    794.7,
+    794.5
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|big|sky_garden.s02|stage_exit_ms|return": {
+   "ms": [
+    795.0,
+    794.9,
+    794.9,
+    795.2,
+    795.0
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|small|sky_garden.s01|stage_enter_ms|hub": {
+   "ms": [
+    794.6,
+    794.6,
+    795.0,
+    794.8,
+    794.6
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|next|sky_garden.s02|stage_enter_ms|next": {
+   "ms": [
+    794.8,
+    794.9,
+    794.9,
+    795.0,
+    794.5
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|rehearsal|sky_garden|next|sky_garden.s02|stage_exit_ms|return": {
+   "ms": [
+    790.2,
+    790.2,
+    790.5,
+    790.3,
+    790.1
+   ],
+   "fail": 0,
+   "cells": 15,
+   "fog": false
+  },
+  "headless|real|mystery_forest|big|mystery_forest.s05|stage_enter_ms|first": {
+   "ms": [
+    793.8,
+    793.9,
+    793.8,
+    793.9,
+    793.7
+   ],
+   "fail": 0,
+   "cells": 49,
+   "fog": true
+  },
+  "headless|real|mystery_forest|big|mystery_forest.s05|stage_exit_ms|return": {
+   "ms": [
+    795.2,
+    795.4,
+    794.9,
+    795.3,
+    795.3
+   ],
+   "fail": 0,
+   "cells": 49,
+   "fog": true
+  },
+  "headless|real|mystery_forest|small|mystery_forest.s07|stage_enter_ms|hub": {
+   "ms": [
+    794.7,
+    795.4,
+    794.8,
+    795.0,
+    794.6
+   ],
+   "fail": 0,
+   "cells": 27,
+   "fog": true
+  },
+  "headless|real|mystery_forest|next|mystery_forest.s08|stage_enter_ms|next": {
+   "ms": [
+    794.9,
+    794.9,
+    794.9,
+    794.8,
+    794.9
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  },
+  "headless|real|mystery_forest|next|mystery_forest.s08|stage_exit_ms|return": {
+   "ms": [
+    790.2,
+    790.0,
+    790.5,
+    790.0,
+    790.3
+   ],
+   "fail": 0,
+   "cells": 30,
+   "fog": false
+  }
+ },
+ "fog": [
+  {
+   "run": "20261218T145834Z-BENCH-05transition_mystery_forest-r1-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 793.8,
+   "max_frame_ms": 32.0,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T145834Z-BENCH-05transition_mystery_forest-r1-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 794.7,
+   "max_frame_ms": 30.0,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T153005Z-BENCH-05transition_mystery_forest-r5-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 793.9,
+   "max_frame_ms": 31.1,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T153005Z-BENCH-05transition_mystery_forest-r5-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 795.4,
+   "max_frame_ms": 29.3,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T151116Z-BENCH-05transition_mystery_forest-r2-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 793.8,
+   "max_frame_ms": 31.8,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T151116Z-BENCH-05transition_mystery_forest-r2-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 794.8,
+   "max_frame_ms": 29.4,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T152439Z-BENCH-05transition_mystery_forest-r4-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 793.9,
+   "max_frame_ms": 31.1,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T152439Z-BENCH-05transition_mystery_forest-r4-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 795.0,
+   "max_frame_ms": 30.9,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T151924Z-BENCH-05transition_mystery_forest-r3-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s05",
+   "entry": "first",
+   "first_fog_in_process": true,
+   "ms": 793.7,
+   "max_frame_ms": 31.3,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  },
+  {
+   "run": "20261218T151924Z-BENCH-05transition_mystery_forest-r3-real_use-headless-low",
+   "display": "headless",
+   "world": "mystery_forest",
+   "stage": "mystery_forest.s07",
+   "entry": "hub",
+   "first_fog_in_process": false,
+   "ms": 794.6,
+   "max_frame_ms": 29.5,
+   "slow_over_100": 0,
+   "slow_over_100_uncovered": 0,
+   "slow_ms": [],
+   "shader_cache_files_at_start": 0
+  }
+ ],
+ "boot": {
+  "BENCH-05|real|headless": {
+   "cold": [],
+   "warm": [],
+   "boot": [
+    493.2,
+    480.2,
+    485.4,
+    490.8,
+    532.0,
+    484.2,
+    491.2,
+    542.1,
+    493.2,
+    530.3,
+    483.0,
+    492.4,
+    493.2,
+    491.6,
+    483.0,
+    492.0,
+    492.1,
+    492.1,
+    482.3,
+    481.4
+   ],
+   "eng": [],
+   "reg": [
+    4
+   ]
+  },
+  "BENCH-05|rehearsal|headless": {
+   "cold": [],
+   "warm": [],
+   "boot": [
+    489.1,
+    489.1,
+    490.9,
+    493.4,
+    493.5
+   ],
+   "eng": [],
+   "reg": [
+    5
+   ]
+  },
+  "BENCH-08|real|headless": {
+   "cold": [
+    66.07,
+    64.58,
+    63.67,
+    65.88,
+    66.74
+   ],
+   "warm": [
+    64.85,
+    64.02,
+    64.71,
+    64.34,
+    67.62
+   ],
+   "boot": [
+    478.8,
+    471.3,
+    471.7,
+    480.9,
+    484.1
+   ],
+   "eng": [
+    1310,
+    1293,
+    1276,
+    1310,
+    1344
+   ],
+   "reg": [
+    4
+   ]
+  },
+  "BENCH-08|rehearsal|headless": {
+   "cold": [
+    66.91,
+    69.95,
+    67.06,
+    67.08,
+    66.8
+   ],
+   "warm": [
+    67.31,
+    66.83,
+    67.91,
+    67.2,
+    67.57
+   ],
+   "boot": [
+    475.5,
+    482.5,
+    481.8,
+    473.8,
+    481.6
+   ],
+   "eng": [
+    1311,
+    1310,
+    1327,
+    1310,
+    1311
+   ],
+   "reg": [
+    5
+   ]
+  }
+ },
+ "worldmap": {}
+}

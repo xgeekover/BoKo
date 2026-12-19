@@ -1,0 +1,72 @@
+{
+  "bench": "BENCH-07",
+  "device": {
+    "cores": 10,
+    "cpu": "Apple M4",
+    "os": "macOS"
+  },
+  "format": "boko.vm_microbench",
+  "frame_step_budget_low": 50,
+  "method": "tick_loop",
+  "programs": {
+    "forever_worst_board": {
+      "ended_by": "failed:step_limit:steps=10000 commands=0 node=n3",
+      "frame_time_cap_ms": 0.0,
+      "runs": 10,
+      "setup_usec_per_run": 2648.0,
+      "steps_total": 100000,
+      "ticks_total": 510,
+      "usec_total": 4558521,
+      "vm_us_per_step": 45.58521,
+      "vm_us_per_step_raw": 45.85001
+    },
+    "maze": {
+      "ended_by": "finished:",
+      "frame_time_cap_ms": 0.0,
+      "runs": 1000,
+      "setup_usec_per_run": 419.163,
+      "steps_total": 57000,
+      "ticks_total": 1000,
+      "usec_total": 1884757,
+      "vm_us_per_step": 33.0659122807018,
+      "vm_us_per_step_raw": 40.419649122807
+    },
+    "nested_12": {
+      "ended_by": "finished:",
+      "frame_time_cap_ms": 0.0,
+      "runs": 1000,
+      "setup_usec_per_run": 847.313,
+      "steps_total": 23000,
+      "ticks_total": 1000,
+      "usec_total": 467242,
+      "vm_us_per_step": 20.3148695652174,
+      "vm_us_per_step_raw": 57.1545652173913
+    },
+    "no_command_loop": {
+      "ended_by": "finished:",
+      "frame_time_cap_ms": 0.0,
+      "runs": 1000,
+      "setup_usec_per_run": 891.68,
+      "steps_total": 3241000,
+      "ticks_total": 17000,
+      "usec_total": 70101587,
+      "vm_us_per_step": 21.6296164763962,
+      "vm_us_per_step_raw": 21.9047414378278
+    },
+    "sense_worst": {
+      "ended_by": "finished:goals_not_met",
+      "frame_time_cap_ms": 0.0,
+      "runs": 1000,
+      "setup_usec_per_run": 1268.219,
+      "steps_total": 1641000,
+      "ticks_total": 9000,
+      "usec_total": 48016170,
+      "vm_us_per_step": 29.260310786106,
+      "vm_us_per_step_raw": 30.0331438147471
+    }
+  },
+  "reps": 1000,
+  "schema_version": 2,
+  "unix": 1797604881,
+  "worst_us_per_step": 45.58521
+}
