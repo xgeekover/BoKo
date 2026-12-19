@@ -2,7 +2,9 @@ class_name OverlayMarks
 extends Control
 ## BoardOverlay 아래층 그림(누를 수 없음 — P3-V): 보드 칸 위 2D 표시. 칸 → 오버레이 좌표는 화면이 준 투영(projector — 보드 카메라
 ## unproject_position을 BoardFrame 비율로, ARCHITECTURE §7.2)으로 구한다. 3D 비용 없음.
-##   · 발자국 번호(§6.3 — 지나간 칸에 순번, 같은 칸을 다시 지나면 가장 최근 번호만): 흰 원 + 잉크 테두리 + 번호
+##   · 발자국 번호(§6.3 — 지나간 칸에 순번, 같은 칸을 다시 지나면 가장 최근 번호만): (P7 — Queen D-142, 사용자 결정) **원판 없이 숫자만** —
+##     22 px 숫자(caption — 최소 글자 UX-R09 그대로) + 종이색 테두리 NUMBER_OUTLINE px, 불투명도 NUMBER_ALPHA(고대비 = 1.0). 예전 흰 원판(지름 28)
+##     + 잉크 테두리는 칸을 가려 보드 그림을 해친다는 사용자 의견으로 뺐다
 ##   · 실패 고리(§6.8 — mark_cells에 주황 고리(지름 0.9칸) + board_marker 아이콘): 고리 모양 + 아이콘 = 색만으로 구분하지 않음(§8)
 ##   · 힌트 별빛 고리(§6.10 highlight_cells): 점선 고리(실패 고리와 모양이 다름)
 ##   · (P3-J — R-β B7) 구름 발판 박자 구슬·4상태 예고(§6.15): 발판마다 칸 둘레에 period개 구슬(위에서 시계 방향 = 틱 순서, 구슬 j = 틱 mod period),
@@ -19,10 +21,11 @@ extends Control
 ## 투영이 없으면(3D 없는 시험·준비 전) 아무것도 그리지 않는다.
 ## (P3-J2 — Queen D-067 K-Q3) 그리기 = **CanvasBatch 삼각형 묶음**(층마다 명령 하나): 발자국·구슬·고리를 하나씩 draw_circle·draw_arc로 그리면
 ##   모양마다 draw call 하나라 실행 중 화면 draw call이 수백 개 늘었다(측정 기록 2026-12-08_M4-DEV_P3_frame_regression). 모양·색·층 순서는 그대로 —
-##   구름 그림 → ⏳ 아이콘 → 힌트 별빛·발자국 원 → 발자국 번호 → 실패 고리 → 고리 아이콘. 같은 길을 다시 받으면 다시 그리지 않는다(set_path).
+##   구름 그림 → ⏳ 아이콘 → 힌트 별빛 → 발자국 번호(테두리 → 숫자) → 실패 고리 → 고리 아이콘. 같은 길을 다시 받으면 다시 그리지 않는다(set_path).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
-const NUMBER_R: float = 14.0
+const NUMBER_ALPHA: float = 0.7          # (D-142) 발자국 번호 불투명도 — 고대비에서는 1.0(path_number_alpha)
+const NUMBER_OUTLINE: int = 4            # (D-142) 발자국 번호 종이색 테두리 굵기(px) — 어느 칸 색 위에서도 숫자가 읽히게
 const RING_RATIO: float = 0.45            # 반지름 = 칸 한 변 × 0.45(지름 0.9칸)
 const MIN_RING_R: float = 16.0
 
@@ -36,6 +39,7 @@ var _rings: Array[Vector2i] = []
 var _ring_icon: Texture2D = null
 var _hint_cells: Array[Vector2i] = []
 var _font: Font = null
+var _drawn_numbers: int = 0                # (D-142 시험) 지난 _draw가 그린 발자국 번호 수(테두리 + 숫자 한 쌍 = 1)
 var _clouds: Array[Dictionary] = []       # {id, cell, params} — 구름 발판(스테이지 정의 + StageSession.cloud_params())
 var _tick: int = 0
 var _hourglass: Texture2D = null
@@ -222,6 +226,16 @@ func cell_point(cell: Vector2i) -> Variant:
 	return p as Vector2 if p is Vector2 else null
 
 
+## (D-142) 발자국 번호 불투명도 — 보통 NUMBER_ALPHA, 고대비 테마면 1.0(대비를 낮추지 않음 — §8)
+func path_number_alpha() -> float:
+	return 1.0 if BlockView.is_high_contrast(self) else NUMBER_ALPHA
+
+
+## (D-142 시험) 지난 그리기에서 그린 발자국 번호 수
+func drawn_path_number_count() -> int:
+	return _drawn_numbers
+
+
 ## 그 칸 한 변의 화면 길이(이웃 칸 가운데까지 — 원근 때문에 칸마다 다르다)
 func cell_px(cell: Vector2i) -> float:
 	var a: Variant = cell_point(cell)
@@ -250,24 +264,23 @@ func _draw() -> void:
 		if p != null:
 			var r: float = maxf(MIN_RING_R, cell_px(cell) * RING_RATIO)
 			b.put(CanvasBatch.dashed(r, 16, 6, 5.0), p as Vector2, BlockView.pal(self, &"glow_star"))
-	var texts: Array = []                          # [자리, 글] — 발자국 번호(원 위)
+	b.draw_into(self)
+	var texts: Array = []                          # [자리, 글] — 발자국 번호(원판 없음 — D-142)
 	var fs: int = UiTokens.FONT_CAPTION
-	var face: Array = CanvasBatch.disc(NUMBER_R)
-	var edge: Array = CanvasBatch.band(NUMBER_R, 0.0, TAU, 24, 2.0, true)
-	for item: Dictionary in _path:
-		var p2: Variant = cell_point(item["cell"] as Vector2i)
-		if p2 == null:
-			continue
-		var at: Vector2 = p2 as Vector2
-		b.put(face, at, _paper)
-		b.put(edge, at, _ink)
-		if _font != null:
+	if _font != null:
+		for item: Dictionary in _path:
+			var p2: Variant = cell_point(item["cell"] as Vector2i)
+			if p2 == null:
+				continue
 			var txt: String = str(int(item["n"]))
 			var w: float = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			texts.append([at + Vector2(-w * 0.5, fs * 0.35), txt])
-	b.draw_into(self)
+			texts.append([(p2 as Vector2) + Vector2(-w * 0.5, fs * 0.35), txt])
+	var na: float = path_number_alpha()
+	for t: Array in texts:                         # 테두리를 모두 먼저 — 이웃 번호의 테두리가 숫자를 덮지 않게
+		draw_string_outline(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NUMBER_OUTLINE, Color(_paper, na))
 	for t: Array in texts:
-		draw_string(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _ink)
+		draw_string(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_ink, na))
+	_drawn_numbers = texts.size()
 	var ring_icons: Array = []
 	for cell2: Vector2i in _rings:
 		var p3: Variant = cell_point(cell2)
