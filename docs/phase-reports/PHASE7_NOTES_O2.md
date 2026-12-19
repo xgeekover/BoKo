@@ -164,3 +164,10 @@ Queen 결정: N-O2-01 받아들임(탭 지연 생성은 지금 안 함 — CR-O2
 - `run_tests.sh --windowed --add tests/ui/test_puzzle_layout_windowed.gd --add tests/ui/test_shell_windowed.gd`(`12e94be` · 격리 홈 따로 · headless 묶음 둘과 동시 — 레이아웃 판정이라 부하와 무관):
   **5 testcase 모두 PASSED** — UX-A03 `test_no_clipping_or_overlap_matrix`(멈춤 65 × 조합 126, 설정 상태 8 — sound · display · language · accessibility · gameplay ·
   parent · info · info_licenses 모두 방문) · IT-SL-04 · IT-LO-06 · IT-LO-08 · 메뉴 배경. → BUG-0093의 "창 실행 대기"가 풀림(창 게이트 UX-A03 = 설정 탭 일곱 통과).
+
+### 9.5 마무리 실행
+
+| 명령 | 결과 |
+|---|---|
+| R1 · R2 · 추출기(각 커밋 전) | R1 exit 0 `ALL PASS`(BUG-0095 메모 · 결함 파일의 계층 표기 두 줄을 R1 API-USE · API-LAYER-USE에 맞게 고친 뒤) · R2 exit 0(출력 폴더 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| `tools/ci/run_ci.sh --phase 6`(깨끗한 트리 `8c2e016` · G1 dirty=False · 부하 중) | run_id `20261219T123230Z-8c2e016-5x7m` · `CI_VERDICT RESULT: FAIL failed_checks=2` = PR1 `not_run` · R3 창 모드 `not_executed` 9개(모두 windowed)뿐. `required_tests.json` failed **0** · missing 0 · R1 663 · R2 dup 0 · R4 665 · R5 PASS(BUG 28개 모두 ok — BUG-0089 · BUG-0093 · **BUG-0095** ok). testcase **1,894**(XML 실패 0 — main 병합분 포함, 새 BUG-0095 시험 · 어댑터 기억 시험 · 고친 접근성 시험 ok). 그 밖 검사 29개 pass(L1 `violations=0 files=839`). C6 끝 줄 `123 resources` — 9.3절과 같이 기존 |
