@@ -112,3 +112,20 @@
   제안: `row.find_children("*", "Button", true, false)`. 같은 뜻의 단언은 새 시험 `test_wrapped_choice_rows_keep_the_keyboard_order`가 한다(FOCUS_ALL · Tab 차례).
 - **Q-O2-2(미리 데우기)**: 6절 — 월드맵 위 보코 상태 둘째 틀이 기준 기기에서 100 ms를 넘으면 부팅 덮개 뒤 리그 데우기(App · SceneManager 소유) — 단계 3 결정.
 - **측정 대본 참고(변경 요청 아님)**: `bench_p6.gd` `_status_cycles`는 1틀 뒤 게터로 미리보기 참조를 잡는다 — 게터가 그때 만들므로 `had_preview`는 그대로 참. 다만 그 틀의 시간에는 미리보기 만들기가 들어간다(고치기 전에는 연 틀에 들어갔다).
+
+## 9. 후속 — Queen D-132 (2026-12-19 · main `95c1307` 병합 뒤)
+
+Queen 결정: N-O2-01 받아들임(탭 지연 생성은 지금 안 함 — CR-O2-1 보류, RD-LOW 값을 본 뒤) · Q-O2-2(부팅 리그 데우기) 단계 3으로. 할 일 셋(각각 커밋).
+`git merge main`(`95c1307` — BUG-0095 파일 · P7-T 도구 등) = 충돌 없음.
+
+### 9.1 CR-O2-3 판별력 복구 (`tests/integration/ui/test_accessibility_p6.gd` — 소유 넘겨받음)
+
+- `test_settings_new_rows_fit_and_take_focus` 끝 키보드 확인: `row.get_children()`(바로 아래 자식만 — 줄바꿈 뒤 단추가 `Row_*/Choices` 아래라 0개) →
+  `row.find_children("Choice_*", "Button", true, false)` + **단추 수 = 2(끔 · 켬)** + 단추마다 `visible` · FOCUS_ALL.
+- 변이(설정 화면에 잠깐 넣고 되돌림 — `cmp` 확인):
+
+| 변이 | 고친 시험 | 고치기 전 시험 |
+|---|---|---|
+| 없음 | PASSED | — |
+| 색 무늬 줄 「켬」 단추 숨김(`visible = false`) | **FAILED** "color_patterns: Choice_color_patterns_true hidden" | PASSED(아무것도 단언 안 함) |
+| 색 무늬 줄 「켬」 단추 뺌(만들고 바로 free) | **FAILED** "color_patterns: 1 choice buttons (want off + on)" | PASSED(아무것도 단언 안 함) |
