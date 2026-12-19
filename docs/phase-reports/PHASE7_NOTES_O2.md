@@ -20,7 +20,7 @@
 | 4 | 선택 줄 줄바꿈(BUG-0093) + 슬라이더 폭 맞춤 + 화면 순회 탭 넷 | 끝(같은 커밋) | 5절 |
 | 5 | 보코 상태 미리보기 다음 틀(BUG-0089) · 미리 데우기 검토 | 끝(데우기 = 검토만 — Q-O2-2) | 5 · 6절 |
 | 6 | 결함 파일 두 개 `수정됨` | 끝(고침과 같은 커밋) | 결함 파일 |
-| 7 | 관련 기존 headless suite · 끝 CI `--phase 6` 한 번 | headless suite 끝(실패 0) · CI (진행) | 7절 |
+| 7 | 관련 기존 headless suite · 끝 CI `--phase 6` 한 번 | 끝 — 고침 커밋 `5eb22d6`에서 run `20261219T110124Z-5eb22d6-19qd` | 7절 |
 
 ## 2. 기존 시험이 설정 · 보코 상태에 기대는 것 (조사)
 
@@ -97,6 +97,8 @@
 | 변이 — 선택 단추를 줄(HBox)에 바로 넣음(HFlow 안 씀) | BUG-0093 FAILED(화면 밖 349 · 카드 밖 95 — 화면 탭 375 · 게임 60 · 보기 편하게 9, "did not wrap" 둘) · 키보드 차례 시험 FAILED(조건 단언) · BUG-0089 PASSED(되돌림 확인 `cmp`) |
 | `run_tests.sh --add res://tests/integration/ui --add res://tests/integration/app` + `test_equipped_cosmetic` · `test_asset_check` · `test_uxh_check` · `test_localization_screens` · `test_scene_transition_leaks` · `test_full_game_playthrough`(고친 뒤 · headless · 부하 중) | **68 suite · 348 testcase · 0 errors · 0 failures** · exit 0(23 min — 부하 중 · 참고). 설정 · 보코 상태 · 화면 순회(설정 상태 8) · 접근성 · BUG-0091 · 장착 · 키보드 · 장면 누수 포함. 끝에 엔진 줄 `ERROR: 9 resources still in use at exit` — GdUnit 판정 밖(PHASE6_NOTES_F1 105줄과 같은 종류), 고치기 전 같은 묶음과 비교는 안 함 |
 | 마지막 시험 파일로 다시: 새 시험 + `test_settings_p4` · `test_accessibility_p6` · `test_p6_fl_layout_fixes` | 16 testcase · 실패 0 · exit 0(위 큰 묶음이 도는 사이 새 시험에 줄 검사를 더해서 다시 돌림) |
+| R1 · R2 · 추출기(커밋 전) | R1 exit 0 `checks=192 passed=192 findings=0` · R2 exit 0(`Must REQ 457` · `owner-exact 456` · `nowhere 0` — 출력 폴더 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| `tools/ci/run_ci.sh --phase 6`(깨끗한 트리 `5eb22d6` · G1 dirty=False · 부하 중) | run_id `20261219T110124Z-5eb22d6-19qd` · `CI_VERDICT RESULT: FAIL failed_checks=2` = **PR1 `not_run` · R3 창 모드 `not_executed` 9개(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09 — 모두 windowed)뿐**(브리프가 정상이라 한 FAIL). `required_tests.json` failed **0** · missing 0 · R1 required 663 missing 0 · R2 dup 0 · R4 665 · R5 PASS(BUG 27개 모두 ok — BUG-0089 · BUG-0093 ok). testcase **1,886**(게이트 1,883 + 새 3) · XML 실패 0. 그 밖 검사 모두 pass(V1~V12 · CU1 · PI · L1 · T1 · M1~M7 · S1 · G1). 52 min |
 | 창 레이아웃 시험 UX-A03 · W1(`tests/ui/*_windowed.gd`) | **창 실행 대기** — 화면 잠김(2026-12-19) |
 
 ## 8. 변경 요청 · Queen 결정 요청
