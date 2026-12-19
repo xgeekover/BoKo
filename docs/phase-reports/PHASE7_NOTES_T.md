@@ -14,7 +14,7 @@
 | 2. `--evidence` 최소판 + 견본 | 완료 | 3절 — 명세 P7 항목 9 · 행 9, 견본 2(COMPLETE · INCOMPLETE), 일부러 깨뜨린 판(칸 검사 끔)을 견본이 잡음 |
 | 3. `run_windowed_gate.sh` 다른 Godot · CI 프로세스 0 | 완료 | 4절 — 가짜 목록 3갈래 + 이 기계 실제(다른 작업자 벤치를 잡아 WAITING) |
 | 3b. 자기 시험 새 파일 | 완료 | 5절 — `tests/unit/tools/test_ci_tools_p7.gd` 6 testcase 통과 |
-| 4. 문서 검사 · 마지막 CI(`--phase 6`) | 진행 중 | 9절 |
+| 4. 문서 검사 · 마지막 CI(`--phase 6`) | 완료 | 9절 — `mt8h` 예상한 FAIL 2(R3 창 9 · PR1) · required failed 0 · testcase 1,889 실패 0 |
 
 ## 2. 창 BUG 태그 → `gdunit_wnd` (TEST_PLAN §5.6 v0.7.29 — Q-PA7-4)
 
@@ -156,3 +156,18 @@
 | Q-T-3 | N-T-03: E 게이트 명세에 게이트 증거 · PHASE7_REPORT를 넣은 것(보고서를 쓰는 중에는 `PHASE-REPORT`가 늘 NOT_RUN) | 그대로 — 보고서를 다 쓴 뒤 한 번 더 돌려 COMPLETE를 확인 |
 
 새 결함: 찾지 못함.
+
+## 9. 실제로 돌린 검사 · 마지막 CI
+
+| 명령 | 결과 |
+|---|---|
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=55 mismatches=0`(견본 51 → 55) |
+| `tools/ci/run_tests.sh … --add test_ci_tools_p7.gd --add test_ci_selftest.gd --add test_gate_evidence.gd`(격리 HOME) | 31 testcase 실패 0 · 건너뜀 0 |
+| `python3 docs/_shared/review/r1/run_all.py` | 종료 0 · `checks=192 passed=192 findings=0` |
+| `python3 docs/_shared/review/r2/run_all.py` | 종료 0(다시 쓴 `out/req_coverage.json` · `out/text_length.json`은 되돌림 — Queen 소유) |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out …` | `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| **`tools/ci/run_ci.sh --phase 6`**(깨끗한 커밋 `dff843f` · dirty false) | run **`20261219T103444Z-dff843f-mt8h`** · `CI_VERDICT RESULT: FAIL failed_checks=2` = **R3 · PR1만**(예상) |
+
+- `mt8h` 읽기(브리프 2절): ① `required_tests.json` `failed` **0** · `missing_in_source` 0 · `required` 663 · `not_executed` 9 = 창 모드 ID(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01~03 · UX-A03 · UX-A09 — P6 게이트 전 headless CI와 같은 9) · 내 몫 계획 ID 없음 ② 그 밖 검사 PASS — C0~C7 종료 0 · V2 · V5(실패 · 오류 0) · V6(xml 1,889 = 정적 1,889) · V7 · V8(건너뜀 0) · V11 · R1 · R2 · R4 · R5(결함 25건 모두 ok — 창 BUG 태그는 아직 0) · C4_extract `total=665 r4=pass` · PR1만 `not_run`(정상) ③ testcase **1,889 = 1,883(P6 게이트 `yarq` C6) + 6(새 `test_ci_tools_p7`)** — 깨진 기존 시험 0.
+- C6 2,956 s — 다른 작업자 CI · 벤치가 함께 돌던 때(4절 실제 ps에서 본 대로) — **부하 중 · 참고**, 판정 · 주장에 쓰지 않는다(MC-1).
+- 이 절을 적은 뒤의 커밋은 이 메모만 바꾼다(코드 · 시험 · 견본은 `dff843f`와 같음).
