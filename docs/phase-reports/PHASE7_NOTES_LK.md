@@ -31,7 +31,7 @@
 | 2. 후보 끈 변형 비교 | 완료 | 2절 표 — 음악 · 언어 · RSR 무관, 허브 · 퍼즐 진입 수에 비례, 리그는 일부(같은 원인) |
 | 3. 원인 확정 · 최소 재현 · 고침 | 완료 | 3 · 4절 — memgraph 스택 + keepmat 변형 + 셰이더 RID 시험 + BoKo 밖 최소 재현, 고침 `ShaderKeeper` |
 | 4. 고친 뒤 다시 잼 | 완료 | 5절 — 1차(사본만) +4.90 남음 → 파티클 몫 찾음 → 2차(파티클 원본) 평탄 |
-| 5. 끝 CI · R1 · R2 · 추출 | 8절 | |
+| 5. 끝 CI · R1 · R2 · 추출 | 완료 | 8절 — 예상한 FAIL 2(PR1 · R3 창 9) · required failed 0 · BUG-0094 R5 통과 |
 
 ## 2. 측정 방법과 변형별 기울기 (원자료 `build/scratch/LK/runs/<이름>/` — 커밋 안 함)
 
@@ -179,6 +179,12 @@
    - Godot `ParticleProcessMaterial.duplicate()` 사본이 원본 셰이더를 잇지 못한다(headless 재현 가능).
    - 둘 다 이 저장소 밖 일이다. 네트워크 금지라 보고는 하지 않았다.
 
-## 8. 끝 CI · R1 · R2 · 추출
+## 8. 끝 CI · R1 · R2 · 추출 (고친 커밋 `bbc18f0` · 깨끗한 트리)
 
-(끝 CI 뒤 채움)
+| 항목 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 7` | run_id `20261219T144349Z-bbc18f0-mo49` · `CI_VERDICT RESULT: FAIL failed_checks=2` = 예상한 둘(**PR1** `PR:not_run` · **R3** `not_executed=9 failed=0` — 창 모드 ID 9개) · G1 `dirty=False phase=7` |
+| 요구 시험 | required **664** · found 664 · executed_passed 655 · failed 0 · missing_in_source 0 · R4 planned_total 665 · **R5 `BUG-0094` ok** |
+| 이 작업의 시험 | `test_scene_reentry_reuses_material_shaders` 통과(`new on re-entry 0` · keeper 8) · `test_keeper_holds_one_copy_per_shader_key` 통과 · LK-T11 `test_long_transition_cycles_return_to_baseline` 통과(86.9 s — 부하 중, load 25) |
+| GdUnit4 | testcase 1,899 · `<failure>`+`<error>` 0 · V1 ~ V12 pass |
+| R1 · R2 · 추출 | R1 종료 0(`R1 ALL PASS` · checks 192 · findings 0) · R2 종료 0(출력 폴더는 `git checkout`으로 되돌림) · `extract_planned_tests.py` → `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
