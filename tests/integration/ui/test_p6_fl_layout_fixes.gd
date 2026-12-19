@@ -196,7 +196,7 @@ func test_reward_buttons_stay_on_screen_after_the_screen_shrinks() -> void:
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
 
 
-## @test-id BUG-0092
+## (BUG-0092 짝 — 태그 없음: 계획 ID · 결함 ID는 함수 하나에만(R2 중복 금지), BUG-0092 태그는 위 시험. BUG-0073 짝 시험과 같은 꼴)
 ## 실제 W1 첫 스테이지 보상(🎬 다시 보기 줄 포함 — 아래에 퍼즐 화면, screen_tour W1 흐름)을 Compact 1280×720 · xx에서 연 뒤(창 시험 IT-LO-08
 ## `test_pseudo_locale_xx_no_overflow`에서 보상이 열리는 순간과 같음) 창 · 배율 · 언어 · 글자 크기를 바꿔도 단추 줄이 화면 안 · UX-A03 판정 몸통 0 ·
 ## 누를 것의 보이는 크기 ≥ 64(IT-LO-08과 같은 `UiCheck.min_size_problems` — 보이는 사각형). 다시 잰 몸통 한도가 🎬 줄을 가로지르면 그 줄 위에서 끊는다

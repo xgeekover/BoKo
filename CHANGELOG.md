@@ -32,7 +32,7 @@ UX-A03(`tests/ui/test_puzzle_layout_windowed.gd`)이 찾은 Core 화면의 배�
 
 ### Changed
 - 판 글자: `core/domain/common/core_info.gd` `CORE_VERSION` · `project.godot` `config/version` = 0.3.2 · 저장 견본 `tests/fixtures/saves/v1/new_default.json` `core_version`
-- 시험: `tests/integration/ui/test_p6_fl_layout_fixes.gd`(headless — `@test-id BUG-0091` · `BUG-0092` 둘 — 큰 화면에서 연 카드 · 실제 W1 보상의 🎬 줄) · 판 시험 `test_core_version_is_semver_0_3_2`
+- 시험: `tests/integration/ui/test_p6_fl_layout_fixes.gd`(headless — `@test-id BUG-0091` · `BUG-0092`(큰 화면에서 연 카드) + 짝 시험(실제 W1 보상의 🎬 줄 — 태그 없음)) · 판 시험 `test_core_version_is_semver_0_3_2`
 
 ## [0.3.1] — 2026-12-18 (Core PATCH — Phase 6 단계 5 반박 검토 R-α · R-β가 찾은 결함 고침 BUG-0070~0087(0064 제외) · 단계 6 F1 · F2 · F3 · 통합 P6-I1, BRIEF D-119 · D-120 · 태그 `core-v0.3.1` = Queen)
 

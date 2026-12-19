@@ -17,7 +17,7 @@
 | 5 | 회귀 시험(`@test-id BUG-0091` · `BUG-0092` — headless) | 끝 — 고치기 전 실패 · 뒤 통과 · 변이 잡힘 | 3절 |
 | 6 | Core 0.3.2 판 글자 · CHANGELOG | 끝 | 2.3절 |
 | 7 | 창 UX-A03 3번 이어서 · 창 폴더 전체 1번 | 1회차(`ea33f2f`): UX-A03 3/3 통과(0 · 0 · 0) · 창 폴더 15 중 14 — IT-LO-08 실패 1줄(🎬 305×7) → 고침 `2e720f6` · 2회차(`2e720f6`): UX-A03 3/3 통과(0 · 0 · 0) · 창 폴더 15/15 통과 | 4절 |
-| 8 | 전체 headless CI(`--phase 6 --rehearsal`) | 문서 커밋 위에서 돌림 — 결과는 끝 메모 커밋 | 5절 |
+| 8 | 전체 headless CI(`--phase 6 --rehearsal`) | 1회(`3b7871d`) FAIL — R2 dup(BUG-0092 태그 둘) + R3(창 ID만) → 태그 걷음 → 2회는 끝 메모 커밋에 | 5절 |
 | 9 | 결함 파일 · INDEX | 끝 — 둘 다 `수정됨`(`검증됨` = Queen 창 게이트 뒤) · BUG-0092 중(추정) → 하 · INDEX 셈 다시 | `BUG-0091.md` · `BUG-0092.md` · INDEX |
 
 ## 2. 원인과 고침
@@ -77,7 +77,7 @@
 |---|---|---|---|
 | `test_settings_pages_stay_on_screen_with_large_text`(`@test-id BUG-0091`) | 창 7 × 배율 3 × 언어 3 × 글자 크기 2 × 설정 상태 6(소리 · 언어 · 보기 편하게 · 보호자 · 정보 · 정보 펼침) = 756 — 창 시험 판정 몸통 `clip_problems` + 정보 쪽 ≤ 카드 안쪽 폭 + 조건 단언(xx · large 1280×720: 탭 줄 > 240 · 제품 이름 줄바꿈) | 실패 238줄(화면 밖 126 = 창 게이트와 같은 줄 + 카드 폭 112) + 조건 단언 실패 | 통과 |
 | `test_reward_buttons_stay_on_screen_after_the_screen_shrinks`(`@test-id BUG-0092`) | 값이 많은 보상 카드를 1536×864 · 1920×1080 × 글자 크기 2 × 언어 3에서 열고(UIManager `open_modal`) → 창 1280×720 · 1366×768 · 1920×1080 × 배율 3 × 글자 크기 2 × 언어 3 = 648 — 단추 줄 화면 안 + `clip_problems` + 조건 단언(연 순간 몸통 > 504인 열기 ≥ 1) | 실패 2,486줄(논리 1280×720 1,795 · 1365×768 618 · 1536×864 73 — 첫 줄들 = 창 게이트 162줄과 같은 좌표) | 통과 |
-| `test_reward_replay_row_is_not_cut_to_a_sliver`(`@test-id BUG-0092` — `2e720f6`) | screen_tour W1 흐름(실제 퍼즐 풀이 → 실제 s01 보상, 🎬 줄 있음)을 Compact 1280×720 · xx에서 열고 창 1280×720 · 1366×768 · 1920×1080 × 배율 3 × 글자 크기 2 × 언어 3 = 54 — 단추 줄 + `clip_problems` + IT-LO-08과 같은 크기 판정(`UiCheck.min_size_problems`) + 조건 단언(1920×1080 xx 보통: 내용 > 한도이고 한도가 🎬 줄을 가로지름) | 통과(고치기 전 코드는 다시 재지 않아 한도 504가 남음 — 가로지름이 없다. 이 시험은 ①의 짝 ②를 지킨다 — 변이 m3) | 통과(11 s) |
+| `test_reward_replay_row_is_not_cut_to_a_sliver`(BUG-0092 짝 — 태그 없음, `2e720f6` · 태그 걷음 = 끝 커밋 — 6절 N-FL-06) | screen_tour W1 흐름(실제 퍼즐 풀이 → 실제 s01 보상, 🎬 줄 있음)을 Compact 1280×720 · xx에서 열고 창 1280×720 · 1366×768 · 1920×1080 × 배율 3 × 글자 크기 2 × 언어 3 = 54 — 단추 줄 + `clip_problems` + IT-LO-08과 같은 크기 판정(`UiCheck.min_size_problems`) + 조건 단언(1920×1080 xx 보통: 내용 > 한도이고 한도가 🎬 줄을 가로지름) | 통과(고치기 전 코드는 다시 재지 않아 한도 504가 남음 — 가로지름이 없다. 이 시험은 ①의 짝 ②를 지킨다 — 변이 m3) | 통과(11 s) |
 
 - 창 크기는 제품 길: `UIManager.window_size_override` + 설정 `display.ui_scale(_auto)` → `recompute_scale`(배율 · 레이아웃 모드) · 글자 크기 = 설정 + `apply_text_size` · 언어 = `set_locale`.
   headless 창은 1280×720 고정이라 실제 뷰포트 논리 크기 = 1920×1080 ÷ 배율(16:9 — 보상 시험은 이 실제 뷰포트로), 16:10 · 21:9는 화면 노드 크기로(설정 시험 — `run_matrix`와 같음).
@@ -125,7 +125,15 @@
 
 ## 5. 전체 headless CI
 
-(문서 커밋 위 `caffeinate -dimsu tools/ci/to 18000 tools/ci/run_ci.sh --phase 6 --rehearsal` — 결과는 끝 메모 커밋에서 이 절에 적는다)
+`BOKO_GODOT_HOME=build/scratch/FL/home caffeinate -dimsu tools/ci/to 18000 tools/ci/run_ci.sh --phase 6 --rehearsal`(깨끗한 나무):
+
+| 회 | run | 커밋 | 판정 | 실패한 검사 | 그 밖 |
+|---|---|---|---|---|---|
+| 1 | `20261219T033003Z-3b7871d-fr86` | `3b7871d`(문서 커밋) | FAIL failed_checks=2 | **R2 dup=1(`BUG-0092` — 두 함수에 태그)** · R3 not_executed=9(모두 창 ID — 허용) | C6 1,883 testcase 실패 0(46 min 50 s) · R1 missing 0 · R5 BUG-0091 · 0092 ok · PR1 · CU1 · M3 · S1 · G1 PASS |
+| 2 | (끝 메모 커밋에 적음) | 짝 시험 태그 걷은 커밋 | | | |
+
+- 1회 R2: `check_required_tests.py`는 ID 하나에 함수 하나(BUG-* 포함 — 중복 금지). 짝 시험의 `@test-id BUG-0092`를 걷어 BUG-0073 짝 시험과 같은 꼴로(N-FL-06).
+  1회 증거(planned_tests.json · gdunit XML)를 scratch에 복사해 고친 나무로 검사기만 다시 돌림 → dup 0 · R2 통과 · R5 둘 다 ok · 남은 실패 = R3(창 ID 9)뿐.
 
 ## 6. 지시와 다르게 한 것 · 내가 정한 것
 
@@ -136,6 +144,7 @@
 | N-FL-03 | BUG-0091 시험 상태에서 화면 · 게임 탭을 뺌 | 그 둘은 다른 원인(고정 폭 선택 단추 줄)으로 넘친다 — 고침 밖, 7절 Q-FL-1. 판정 규칙을 줄인 것이 아니라 이 시험이 보는 상태를 고른 것(창 시험 · 화면 순회 · 판정기는 손대지 않음) |
 | N-FL-04 | 창 기준 실행은 고친 파일을 저장하기 전에 띄웠지만, 설정 화면 스크립트는 시험 도중(표 걷기 — 화면을 처음 열 때) 읽히므로 고친 `_desc`가 섞였을 수 있었다 → 결과는 126줄 그대로(고치기 전 동작)라 기준으로 씀 | 실제로 섞이지 않았음 = 결과 줄이 게이트와 같음. 보상 스크립트는 `class_name`이라 시험 시작 때 읽힘(고치기 전) |
 | N-FL-05 | 보상 몸통 끊기(`_cut_above_pressable` — `2e720f6`)를 더함 — 지시 "두 결함만 고침"에서 한 걸음 더 | ①(다시 재기)만으로는 창 폴더 IT-LO-08이 새로 실패했다(2.4절 — 게이트를 막음). 판정을 고칠 수 없으니 제품이 "넘치는 몸통 끝에 단추가 몇 px만 보이는" 상태를 만들지 않게 했다. 넘치지 않는 카드는 전과 같고, 넘칠 때 몸통이 최대 한 줄만큼 짧아진다(🎬는 넘겨서 다 봄). BUG-0092의 고침 안(같은 `_clamp_body`)이라 따로 결함 번호를 받지 않음 — Q-FL-6 |
+| N-FL-06 | 짝 시험 `test_reward_replay_row_is_not_cut_to_a_sliver`의 `@test-id BUG-0092` 태그를 걷음(끝 커밋) | 전체 CI 1회(`3b7871d`)가 R2 dup=1로 실패 — ID 하나에 함수 하나. BUG-0092 태그는 조건을 만드는 시험 하나에, 짝 시험은 태그 없이(BUG-0073 짝과 같음). 시험 내용은 그대로 |
 
 ## 7. Queen 질문 · 요청
 
