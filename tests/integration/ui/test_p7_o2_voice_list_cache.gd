@@ -106,6 +106,41 @@ func test_voice_list_is_asked_once_per_language_across_screens_and_buttons() -> 
 	_assert_calls(speech, ["ko", "en", "ko"], "back to ko")
 
 
+## (BUG-0095 짝 — 태그 없음: 결함 ID는 위 함수 하나에만) **제품 조립 길**: CompositionRoot가 음성 어댑터를 설정 버스에 잇는다(CR-O2-4).
+## ① 제품 그대로 조립(`product_speech` — 음성 = GodotSpeechAdapter 실물): 설정 버스 settings_changed에 그 어댑터 구독이 하나 있다.
+## ② 같은 조립 길에 운영체제 질의만 세는 하위 클래스를 넣음(조립의 `is GodotSpeechAdapter` 분기를 그대로 탄다): 설정을 읽고 한 번 물음 → 같은 언어 다시 = 0번 →
+## 읽어 주기 켬 → 다시 물으면 운영체제 **1번** → 고대비(다른 보기 설정) = 0번 → 읽어 주기 끔 → 1번. 조립 줄을 빼면 ① 구독 0 · ② 읽어 주기 뒤 0번으로 실패(메모 9.6절).
+func test_composition_root_wires_the_adapter_to_read_aloud_changes() -> void:
+	var product: AppServices = TestServices.build({"product_speech": true})
+	assert_bool(product.speech is GodotSpeechAdapter).is_true()
+	var subscribed: int = 0
+	for c: Dictionary in product.events.settings_changed.get_connections():
+		var cb: Callable = c["callable"]
+		if cb.get_object() == product.speech:
+			subscribed += 1
+	assert_int(subscribed).override_failure_message("the product speech adapter does not listen to settings_changed").is_equal(1)
+	product.dispose()
+	var speech := CountingSpeech.new()
+	speech.os_voices = {"ko": PackedStringArray(["ko.voice.a"])}
+	var s: AppServices = TestServices.build({"speech": speech})
+	assert_object(s.speech).is_same(speech)
+	s.settings.load_or_default()
+	speech.list_voices("ko")
+	speech.list_voices("ko")
+	_assert_calls(speech, ["ko"], "built")
+	assert_bool(s.settings.set_value(&"accessibility", &"read_aloud", true).ok).is_true()
+	speech.list_voices("ko")
+	speech.list_voices("ko")
+	_assert_calls(speech, ["ko", "ko"], "read_aloud on")
+	assert_bool(s.settings.set_value(&"accessibility", &"high_contrast", true).ok).is_true()
+	speech.list_voices("ko")
+	_assert_calls(speech, ["ko", "ko"], "high contrast")
+	assert_bool(s.settings.set_value(&"accessibility", &"read_aloud", false).ok).is_true()
+	speech.list_voices("ko")
+	_assert_calls(speech, ["ko", "ko", "ko"], "read_aloud off")
+	s.dispose()
+
+
 ## 설정을 열어 「보기 편하게」 탭을 보고(읽어 주기 줄이 보여야 한다) 닫는다
 func _settings_accessibility_round(ui: UIManager, where: String) -> void:
 	var st: Control = ui.push(&"settings", {})

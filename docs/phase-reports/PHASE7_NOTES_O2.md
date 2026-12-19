@@ -171,3 +171,14 @@ Queen 결정: N-O2-01 받아들임(탭 지연 생성은 지금 안 함 — CR-O2
 |---|---|
 | R1 · R2 · 추출기(각 커밋 전) | R1 exit 0 `ALL PASS`(BUG-0095 메모 · 결함 파일의 계층 표기 두 줄을 R1 API-USE · API-LAYER-USE에 맞게 고친 뒤) · R2 exit 0(출력 폴더 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
 | `tools/ci/run_ci.sh --phase 6`(깨끗한 트리 `8c2e016` · G1 dirty=False · 부하 중) | run_id `20261219T123230Z-8c2e016-5x7m` · `CI_VERDICT RESULT: FAIL failed_checks=2` = PR1 `not_run` · R3 창 모드 `not_executed` 9개(모두 windowed)뿐. `required_tests.json` failed **0** · missing 0 · R1 663 · R2 dup 0 · R4 665 · R5 PASS(BUG 28개 모두 ok — BUG-0089 · BUG-0093 · **BUG-0095** ok). testcase **1,894**(XML 실패 0 — main 병합분 포함, 새 BUG-0095 시험 · 어댑터 기억 시험 · 고친 접근성 시험 ok). 그 밖 검사 29개 pass(L1 `violations=0 files=839`). C6 끝 줄 `123 resources` — 9.3절과 같이 기존 |
+
+### 9.6 CR-O2-4 반영 — Queen 받아들임(`composition_root.gd`를 이 일 하나에 한해 O2 소유로)
+
+- `git merge main`(`2a0b00c` — P7-L · D-135) 충돌 없음.
+- `presentation/app/composition/composition_root.gd`: 설정 서비스를 만드는 줄 바로 다음에 `if s.speech is GodotSpeechAdapter:` → `watch_settings(s.events, s.settings)`
+  두 줄 + 머리말 한 구절. overrides로 넣은 하위 클래스도 같은 분기를 탄다(대역 FakeSpeechPort는 어댑터가 아니라 안 탄다).
+- 시험 `test_composition_root_wires_the_adapter_to_read_aloud_changes`(태그 없음 — `test_p7_o2_voice_list_cache.gd`): ① 제품 그대로 조립(`product_speech`)한 실물 어댑터가
+  settings_changed에 구독 1 ② 같은 조립 길에 질의를 세는 하위 클래스 → 설정 읽기 · 두 번 물음 = 1번 · 읽어 주기 켬 뒤 = **다시 1번** · 고대비 = 0번 · 읽어 주기 끔 = 1번.
+  **변이**: 조립 두 줄을 빼면 FAILED — "the product speech adapter does not listen to settings_changed" + 읽어 주기 뒤 질의 0번(세 단언). 되돌림 `cmp` 확인.
+- L1 `LAYER_CHECK RESULT: PASS violations=0 files=842`. 관련 23 suite(`tests/integration/app` · `tests/integration/scene`(LK-T11 긴 순환 포함) · BUG-0095 · 설정 · 보코 상태 ·
+  읽어 주기 · 접근성 · 설정 P4 · 메뉴 P4 · 어댑터 단위 · EventManager · 계층 규칙 · 포트 계약) **134 testcase 실패 0**.
