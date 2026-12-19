@@ -17,6 +17,11 @@ extends RefCounted
 ##   꾸미기를 입을 때 보코 둘레 고리에서 솟는 반짝, 한 번, 입자 ≤ 24). 번쩍임 ≤ 3회/초(REQ-UI-804 — 입자마다 크기 곡선 봉우리 1개 · 수명 ≥ 1 s,
 ##   늘 도는 바람방울 반짝은 효과 전체 봉우리 수/초 = 입자 수 ÷ 수명 ≤ 3). **움직임 줄이기 = 멈춘 반짝 하나**(UI_UX_SPEC §7.7 "색종이·반짝이 →
 ##   정지 반짝이 그림"): build_still(입자 없이 반짝 조각 메시 하나 — 한 번 효과는 같은 시간 뒤 스스로 지워짐) · build_for(…, reduce_motion)가 고른다.
+## (P7-O3 — 조사 PB C-2, 구현만) 같은 효과를 여러 번 붙이는 쪽(허브 바람방울 8개)이 **자원을 나눠 쓰게**: build · build_for · build_still의 마지막 인수
+##   `shared`(부르는 쪽이 들고 있는 빈 Dictionary)를 주면 같은 (효과 · 모드 · 방출기 · 색 · 팔레트)의 ParticleProcessMaterial(크기 곡선 텍스처 포함) ·
+##   조각 메시 · 멈춘 반짝 메시를 한 번만 만들고 다시 쓴다(방출기마다 새 재질을 만들지 않는다 — 값은 그대로라 그림이 같다). 주지 않으면 예전처럼 매번 새로.
+##   보이는 상자(visibility_aabb — 엔진은 이 상자가 화면에 들 때만 입자를 처리 · 그린다): 효과마다 VISIBILITY_BOXES(없으면 예전 8 m 상자).
+##   바람방울 반짝은 반짝이 닿는 곳(종 몸 둘레 + 오름 + 흔들림 여유)에 맞춘 상자라 화면 밖 방울은 처리 · 그리기를 멈춘다(예전 8 m 상자는 화면 밖 방울도 "보임").
 
 const EFFECTS: Array[StringName] = [&"fx_sparkle", &"fx_smoke", &"fx_wind", &"fx_block_scatter", &"fx_fireflies", &"fx_bubbles",
 		&"fx_stardust", &"fx_bell_glint", &"fx_equip_twinkle"]
@@ -43,6 +48,12 @@ const SPEC: Dictionary = {
 }
 ## (P6-AR) 효과마다 입자 상한(GAME_DESIGN §9.9 — 표에 없는 효과는 MAX_PARTICLES_PER_EFFECT)
 const PARTICLE_CAPS: Dictionary = {&"fx_bell_glint": 12, &"fx_equip_twinkle": 24}
+## 보이는 상자 기본값(효과 루트 기준 — 표에 없는 효과)
+const DEFAULT_VISIBILITY_BOX: AABB = AABB(Vector3(-4.0, -2.0, -4.0), Vector3(8.0, 8.0, 8.0))
+## (P7-O3) 효과마다 보이는 상자. 바람방울 반짝 = 종 몸 가운데(LowPolyCollectibles.BELL_CENTER y −0.19) 둘레 반지름 0.2 구에서 나 0.15 m/s 이하로
+##   2.4 s 오른다(≤ 0.36 m · 옆 30° ≤ 0.18 m · 조각 반 높이 0.08) → x · z ±0.41 · y −0.47 ~ +0.45에 흔들림(±0.12 rad — 입자는 세계 좌표에 남는다) ·
+##   여유 0.25~0.3 m를 더한 1.4 × 1.5 × 1.4 m
+const VISIBILITY_BOXES: Dictionary = {&"fx_bell_glint": AABB(Vector3(-0.7, -0.75, -0.7), Vector3(1.4, 1.5, 1.4))}
 ## 바람방울 반짝 · 입기 반짝 색(바람방울 종 몸 옅은 빛 · 보코 주머니 무늬 노랑)
 const BELL_GLINT: Color = Color("#FFF6C2")
 const EQUIP_TWINKLE: Color = Color("#FFE27A")
@@ -65,17 +76,34 @@ static func particle_cap(gen: StringName) -> int:
 	return int(PARTICLE_CAPS.get(gen, MAX_PARTICLES_PER_EFFECT))
 
 
-## (P6-AR) 움직임 줄이기면 멈춘 반짝 하나(build_still), 아니면 입자 효과(build) — 바람방울 · 입기 반짝을 붙이는 쪽(허브 배치기 · 꾸미기 미리보기)이 쓴다
-static func build_for(gen: StringName, palette: LowPolyPalette, loop: bool, amount_ratio: float, reduce_motion: bool) -> Node3D:
+## (P6-AR) 움직임 줄이기면 멈춘 반짝 하나(build_still), 아니면 입자 효과(build) — 바람방울 · 입기 반짝을 붙이는 쪽(허브 배치기 · 꾸미기 미리보기)이 쓴다.
+## shared = (P7-O3) 자원 나눠 쓰기 사전(머리 주석 — 부르는 쪽이 들고 있는 것. 비어 있으면 채운다)
+static func build_for(gen: StringName, palette: LowPolyPalette, loop: bool, amount_ratio: float, reduce_motion: bool,
+		shared: Variant = null) -> Node3D:
 	if reduce_motion:
-		return build_still(gen, palette, loop)
-	return build(gen, palette, loop, amount_ratio)
+		return build_still(gen, palette, loop, shared)
+	return build(gen, palette, loop, amount_ratio, shared)
+
+
+## (P7-O3) 그 효과의 보이는 상자(효과 루트 기준 — VISIBILITY_BOXES, 없으면 DEFAULT_VISIBILITY_BOX)
+static func visibility_box(gen: StringName) -> AABB:
+	return VISIBILITY_BOXES.get(gen, DEFAULT_VISIBILITY_BOX) as AABB
+
+
+## (P7-O3) 나눠 쓰는 자원 하나: shared(Dictionary)에 key가 있으면 그것, 없으면 make()로 만들어 넣는다. shared가 Dictionary가 아니면 매번 make()
+static func _shared(shared: Variant, key: String, make: Callable) -> Resource:
+	if not (shared is Dictionary):
+		return make.call() as Resource
+	var d: Dictionary = shared
+	if not d.has(key):
+		d[key] = make.call()
+	return d[key] as Resource
 
 
 ## (P6-AR — UI_UX_SPEC §7.7 "색종이·반짝이 → 정지 반짝이 그림") 입자 없는 멈춘 반짝 하나: 루트 "Fx_<효과>"(메타 boko_fx = 효과 이름) 아래
 ## MeshInstance3D "Still"(네 갈래 반짝 판 — 효과 색 정점 색 · 공유 정점 색 재질) 하나. 자리 = 그 효과가 나는 곳 가운데(바람방울 = 종 몸 위 ·
 ## 입기 = 보코 머리 옆). 한 번 효과(loop = false)는 같은 시간(duration_sec) 뒤 스스로 지워진다. 모르는 효과 = null
-static func build_still(gen: StringName, palette: LowPolyPalette = null, loop: bool = false) -> Node3D:
+static func build_still(gen: StringName, palette: LowPolyPalette = null, loop: bool = false, shared: Variant = null) -> Node3D:
 	if not SPEC.has(gen):
 		return null
 	var p: LowPolyPalette = palette if palette != null else LowPolyPalette.new()
@@ -85,7 +113,8 @@ static func build_still(gen: StringName, palette: LowPolyPalette = null, loop: b
 	var mi := MeshInstance3D.new()
 	mi.name = STILL_NODE
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.mesh = still_builder(gen, p).commit(p.vertex_material())
+	mi.mesh = _shared(shared, "still|%s|%d" % [gen, p.get_instance_id()],
+			func() -> Resource: return still_builder(gen, p).commit(p.vertex_material())) as Mesh
 	mi.position = still_position(gen)
 	root.add_child(mi)
 	if not loop:
@@ -141,8 +170,10 @@ static func duration_sec(gen: StringName) -> float:
 
 
 ## 효과 노드(Node3D "Fx_<효과>" — 자식 GPUParticles3D 1개 이상, 메타 boko_fx = 효과 이름). 모르는 효과 = null.
-## amount_ratio = 품질 입자 비율(0~1 — 트리에 붙은 뒤 QualityPresets.apply가 다시 맞출 수도 있다)
-static func build(gen: StringName, palette: LowPolyPalette = null, loop: bool = false, amount_ratio: float = 1.0) -> Node3D:
+## amount_ratio = 품질 입자 비율(0~1 — 트리에 붙은 뒤 QualityPresets.apply가 다시 맞출 수도 있다).
+## shared = (P7-O3) 자원 나눠 쓰기 사전(머리 주석 — 없으면 방출기마다 새 재질 · 메시)
+static func build(gen: StringName, palette: LowPolyPalette = null, loop: bool = false, amount_ratio: float = 1.0,
+		shared: Variant = null) -> Node3D:
 	if not SPEC.has(gen):
 		return null
 	var p: LowPolyPalette = palette if palette != null else LowPolyPalette.new()
@@ -154,9 +185,9 @@ static func build(gen: StringName, palette: LowPolyPalette = null, loop: bool = 
 	if gen == &"fx_block_scatter":
 		for k: int in range(BLOCK_CATEGORIES.size()):
 			var c: Color = BlockStyles.CATEGORY_FILL[BLOCK_CATEGORIES[k]]
-			root.add_child(_emitter(gen, p, spec, mode, c, amount_ratio, k))
+			root.add_child(_emitter(gen, p, spec, mode, c, amount_ratio, k, shared))
 	else:
-		root.add_child(_emitter(gen, p, spec, mode, _color_of(gen, p), amount_ratio, 0))
+		root.add_child(_emitter(gen, p, spec, mode, _color_of(gen, p), amount_ratio, 0, shared))
 	if not loop:
 		var timer := Timer.new()
 		timer.name = "Expire"
@@ -232,7 +263,7 @@ static func _color_of(gen: StringName, p: LowPolyPalette) -> Color:
 
 
 static func _emitter(gen: StringName, p: LowPolyPalette, spec: Dictionary, mode: int, color: Color, amount_ratio: float,
-		index: int) -> GPUParticles3D:
+		index: int, shared: Variant = null) -> GPUParticles3D:
 	var e := GPUParticles3D.new()
 	e.name = "Emitter%d" % index
 	e.amount = int((spec["amount"] as Array)[mode])
@@ -245,8 +276,16 @@ static func _emitter(gen: StringName, p: LowPolyPalette, spec: Dictionary, mode:
 	e.seed = SEED + index * 7919
 	e.amount_ratio = clampf(amount_ratio, 0.0, 1.0)
 	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	e.visibility_aabb = AABB(Vector3(-4.0, -2.0, -4.0), Vector3(8.0, 8.0, 8.0))
-	e.draw_pass_1 = piece_builder(gen).commit(p.vertex_material())
+	e.visibility_aabb = visibility_box(gen)
+	e.draw_pass_1 = _shared(shared, "piece|%s|%d" % [gen, p.get_instance_id()],
+			func() -> Resource: return piece_builder(gen).commit(p.vertex_material())) as Mesh
+	e.process_material = _shared(shared, "process|%s|%s" % [gen, color.to_html()],
+			func() -> Resource: return process_material(gen, color)) as ParticleProcessMaterial
+	return e
+
+
+## 효과 하나의 입자 처리 재질(색 · 나는 모양 · 속도 · 크기 곡선 — 효과마다 수치). (P7-O3) 나눠 쓰려고 방출기 만들기에서 떼어 냈다 — 값은 그대로
+static func process_material(gen: StringName, color: Color) -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.color = color
 	m.gravity = Vector3.ZERO
@@ -366,8 +405,7 @@ static func _emitter(gen: StringName, p: LowPolyPalette, spec: Dictionary, mode:
 			m.angular_velocity_min = 90.0
 			m.angular_velocity_max = 180.0
 			m.scale_curve = _curve([Vector2(0.0, 0.0), Vector2(0.35, 1.0), Vector2(1.0, 0.0)])
-	e.process_material = m
-	return e
+	return m
 
 
 static func _curve(points: Array[Vector2]) -> CurveTexture:
