@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## P7 측정 계획 — `run_matrix.sh --plan smoke|p7|soak|compat`(PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.3) · 결과 이름 · 끝 요약 줄 `RD_RESULT` ·
 ## summarize_bench.py의 P7 장면 키(실제 월드 허브 · 메뉴) · 드라이버 묶음 · 다시 그리기 계수 진단 표 · 실행기 인수 해석. 계획 표 밖 회귀 시험(ID 없음 — P7-K).
-## **대역**: 실행 파일 = 이 시험이 쓰는 가짜 벤치 실행 파일(bash — 받은 인수를 적고, 격리 사용자 폴더에 BoKo 폴더를 만들고, 결과 파일 하나와
+## **대역**: 실행 파일 = 이 시험이 쓰는 가짜 벤치 실행 파일(bash — 받은 인수를 적고, 격리 사용자 폴더에 BoKo_bench 폴더를 만들고, 결과 파일 하나와
 ##   실행기 끝 줄을 쓴다. Godot을 띄우지 않음) · 프로세스 목록 · CPU 사용률 = 런처의 시험 전용 주입(`--process-list-file` · `--cpu-override`).
 ## **실물**: 런처 · 행렬(bash 3.2) · summarize_bench.py · bench_runner.gd 정적 함수.
 
@@ -13,9 +13,10 @@ const BenchRunner = preload("res://tests/performance/bench/bench_runner.gd")
 const ROOT_REL := "test/bench_launcher_p7"
 const QUIET: Array[String] = ["/bin/zsh", "sleep", "bash"]
 const FAKE_EXE := """#!/bin/bash
-# 가짜 벤치 실행 파일(시험 전용): 인수를 args.txt에, 사용자 폴더(격리 HOME) 안에 BoKo 폴더를, 결과 파일 하나와 실행기 끝 줄을 쓴다.
-# 옆에 fail_menu 파일이 있으면 BENCH-04는 FAILED로 끝난다(RD_RESULT check 시험). 퍼즐 카드: --card=closed면 card_open_at_ready false
-# (옆에 card_stuck 파일이 있으면 닫혀야 할 카드가 열린 채 — 요약 도구의 "카드 상태 다름" 시험).
+# 가짜 벤치 실행 파일(시험 전용): 인수를 args.txt에, 사용자 폴더(격리 HOME) 안에 BoKo_bench 폴더(벤치 빌드 override.cfg — D-134)를, 결과 파일
+# 하나와 실행기 끝 줄(… driver= userdir= [퍼즐만 card=<요청>:<open|shut>])을 쓴다. 옆에 fail_menu 파일이 있으면 BENCH-04는 FAILED(RD_RESULT check 시험),
+# wrong_dir 파일이 있으면 사용자 폴더 BoKo(override가 안 먹은 빌드 — check userdir). 퍼즐 카드: --card=closed면 card_open_at_ready false
+# (옆에 card_stuck 파일이 있으면 닫혀야 할 카드가 열린 채 — 요약 도구의 "카드 상태 다름" · RD_RESULT card=wrong 시험).
 out=""; id=""; bench=""; drv="opengl3"; redraw=false; prev=""; card="open"
 for a in "$@"; do
   case "$a" in --bench-out=*) out="${a#--bench-out=}" ;; --run-id=*) id="${a#--run-id=}" ;; --bench=*) bench="${a#--bench=}" ;;
@@ -24,13 +25,15 @@ for a in "$@"; do
   prev="$a"
 done
 printf '%s\\n' "$@" > "$out/args.txt"
-case "$HOME" in *bench_launcher_p7*) mkdir -p "$HOME/Library/Application Support/BoKo" "$HOME/.local/share/BoKo" ;; esac   # 격리 폴더에서만
+ud=BoKo_bench; [ -f "$(dirname "$0")/wrong_dir" ] && ud=BoKo
+case "$HOME" in *bench_launcher_p7*) mkdir -p "$HOME/Library/Application Support/$ud" "$HOME/.local/share/$ud" ;; esac   # 격리 폴더에서만
 sleep 0.4
 st=COMPLETED
 [ "$bench" = "BENCH-04" ] && [ -f "$(dirname "$0")/fail_menu" ] && st=FAILED
 cardopen=true; [ "$card" = "closed" ] && cardopen=false; [ -f "$(dirname "$0")/card_stuck" ] && cardopen=true
 printf '{"format":"boko.perf_result","run_id":"%s","bench_id":"%s","result":"%s","frames":3,"frames_drawn":3,"window_s":1.0,"frame_ms":[16.6,16.7,16.8],"summary":{"fps_avg":60.0},"settings":{"quality":"low","resolution":"1280x720","render_scale":0.75,"vsync":true,"redraw_counters":%s},"device":{"os":"macOS","threads":8,"rendering_driver":"%s"},"build":{"git_commit":"unknown","git_dirty":null,"source":"none"},"gpu_timer_supported":false,"content_stats":{"card":"%s","card_open_at_ready":%s},"redraw_counters":{"window_s":1.0,"nodes_counted":2,"total_draw_per_s":4.0,"total_resized_per_s":1.0,"top":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}],"top_resized":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}]}}\\n' "$id" "$bench" "$st" "$redraw" "$drv" "$card" "$cardopen" > "$out/$id.json"
-echo "BOKO_BENCH RESULT: $st bench=$bench rep=1 file=$id.json written=true frames=3 fps_avg=60.0 gpu_timer=unsupported drawn=3 driver=$drv"
+ct=""; case "$bench" in BENCH-01|BENCH-09) ct=" card=$card:$([ "$cardopen" = true ] && echo open || echo shut)" ;; esac
+echo "BOKO_BENCH RESULT: $st bench=$bench rep=1 file=$id.json written=true frames=3 fps_avg=60.0 gpu_timer=unsupported drawn=3 driver=$drv userdir=$ud$ct"
 """
 const BAD_LINES: Array[String] = ["unbound variable", "syntax error", "command not found", "integer expression expected", "Traceback", "ERROR:"]
 
@@ -144,10 +147,10 @@ func _summarize(session: String) -> Dictionary:
 
 
 # ------------------------------------------------------------------------------------------------ 계획 수 · 차례
-## smoke 7 · p7 152(112 + 퍼즐 카드 닫힘 40 — Queen 결정 P7-O1 Q-O1-1) · soak 1 · compat 14(§2.4 표). 옛 계획 수는 그대로(p2 146 · p3 192 · p4 5 ·
-## p5 66 · p6 25). p7은 이웃한 실행의 설정이 다르다(MC-4).
+## smoke 8(BENCH-01 카드 닫힘 1번 — D-134 Q-K-5) · p7 140(112 + 퍼즐 카드 닫힘 28 — Q-O1-1 · D-134 Q-K-4: ① BENCH-01 · ④ BENCH-09만) · soak 1 ·
+## compat 14(§2.4 표). 옛 계획 수는 그대로(p2 146 · p3 192 · p4 5 · p5 66 · p6 25). p7은 이웃한 실행의 설정이 다르다(MC-4).
 func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
-	var want := {"smoke": 7, "p7": 152, "soak": 1, "compat": 14, "p2": 146, "p3": 192, "p4": 5, "p5": 66, "p6": 25}
+	var want := {"smoke": 8, "p7": 140, "soak": 1, "compat": 14, "p2": 146, "p3": 192, "p4": 5, "p5": 66, "p6": 25}
 	for plan: String in want:
 		assert_int(_dry(["--plan", plan]).size()).override_failure_message("plan " + plan).is_equal(int(want[plan]))
 	var rows := _dry(["--plan", "p7"])
@@ -177,21 +180,30 @@ func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
 		else:
 			cat = c[3]
 		counts[cat] = int(counts.get(cat, 0)) + 1
-	assert_dict(counts).is_equal({"real_use": 25, "headroom": 15, "sweep": 18, "medium_headroom": 9, "pt_ab": 40, "worlds": 20,
-			"boot_cold": 5, "boot_warm1": 5, "p6": 6, "small_window": 9})
+	assert_dict(counts).is_equal({"real_use": 25, "headroom": 15, "sweep": 12, "medium_headroom": 6, "pt_ab": 40, "worlds": 20,
+			"boot_cold": 5, "boot_warm1": 5, "p6": 6, "small_window": 6})
 	assert_int(same).is_equal(0)
-	# 퍼즐 카드: BENCH-01 · 09 줄마다 open 바로 뒤 같은 설정의 closed(종류 끝 _closed) — 40줄. --p7-cards open = 옛 112번, 잘못된 값은 거절
+	# 퍼즐 카드: ① BENCH-01(창 fs · low · 기본 배율) · ④ BENCH-09 줄마다 open 바로 뒤 같은 설정의 closed(종류 끝 _closed) — 28줄.
+	# ② 스윕 · ③ medium · ⑧ 작은 창의 BENCH-01은 open만. --p7-cards open|closed = 112번, 잘못된 값은 거절
 	var closed := 0
 	for i: int in range(rows.size()):
-		if rows[i][1].ends_with("_closed"):
+		var c: PackedStringArray = rows[i]
+		if c[1].ends_with("_closed"):
 			closed += 1
 			var twin := rows[i - 1]
-			assert_str(twin[1] + "_closed").is_equal(rows[i][1])
+			assert_str(twin[1] + "_closed").is_equal(c[1])
 			for col: int in [2, 3, 4, 5, 6, 7]:
-				assert_str(twin[col]).is_equal(rows[i][col])
-		elif rows[i][1].begins_with("BENCH-01") or rows[i][1].begins_with("BENCH-09"):
-			assert_str(rows[i + 1][1]).is_equal(rows[i][1] + "_closed")
-	assert_int(closed).is_equal(40)
+				assert_str(twin[col]).is_equal(c[col])
+			assert_bool(c[1].begins_with("BENCH-09") or (c[5] == "fs" and c[4] == "low" and c[7] == "scale=quality")) \
+					.override_failure_message("closed outside step 1/4: " + " ".join(c)).is_true()
+		elif c[1].begins_with("BENCH-09") or (c[1].begins_with("BENCH-01") and c[5] == "fs" and c[4] == "low" and c[7] == "scale=quality"):
+			assert_str(rows[i + 1][1]).is_equal(c[1] + "_closed")
+		elif c[1].begins_with("BENCH-01"):
+			assert_bool(rows[i + 1][1].ends_with("_closed")).override_failure_message("open-only row has a twin: " + " ".join(c)).is_false()
+	assert_int(closed).is_equal(28)
+	var smoke := _dry(["--plan", "smoke"])
+	assert_str(smoke[1][1]).is_equal("BENCH-01puzzleA_run")
+	assert_str(smoke[2][1]).is_equal("BENCH-01puzzleA_run_closed")
 	assert_int(_dry(["--plan", "p7", "--p7-cards", "open"]).size()).is_equal(112)
 	assert_int(_dry(["--plan", "p7", "--p7-cards", "closed"]).size()).is_equal(112)
 	assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "p7", "--p7-cards", "half"])["exit"])).is_equal(2)
@@ -236,20 +248,21 @@ func test_smoke_session_name_folder_and_rd_result() -> void:
 	var session := cwd.path_join("build/perf").path_join(name)
 	for f: String in ["plan.json", "summary.txt", "rd_result.txt", "conditions_session.txt"]:
 		assert_bool(FileAccess.file_exists(session.path_join(f))).override_failure_message(f + "\n" + out).is_true()
-	assert_int(_run_dirs(session).size()).is_equal(7)
+	assert_int(_run_dirs(session).size()).is_equal(8)
 	var plan := _json(session.path_join("plan.json"))
 	assert_str(String(plan["plan"])).is_equal("smoke")
 	assert_str(String(plan["result_name"])).is_equal(name)
-	assert_int((plan["runs"] as Array).size()).is_equal(7)
+	assert_int((plan["runs"] as Array).size()).is_equal(8)
+	assert_array(plan["puzzle_cards"] as Array).contains_exactly(["open", "closed"])
 	var rd := _rd_line(out)
 	assert_str(rd).is_equal(FileAccess.get_file_as_string(session.path_join("rd_result.txt")).strip_edges())
 	assert_str(rd).not_contains("/")
 	assert_str(rd).not_contains("\\")
 	assert_str(_field(rd, "plan")).is_equal("smoke")
 	assert_str(_field(rd, "name")).is_equal(name)
-	for kv: Array in [["runs", "7"], ["completed", "7"], ["failed", "0"], ["skipped", "0"], ["timeout", "0"], ["missing", "0"],
-			["driver", "opengl3"], ["gpu_timer", "no"], ["rss", "ok"], ["footprint", "ok"], ["drawn", "ok"], ["errors", "0"], ["home", "isolated"], ["zip", "-"],
-			["check", "ok"]]:
+	for kv: Array in [["runs", "8"], ["completed", "8"], ["failed", "0"], ["skipped", "0"], ["timeout", "0"], ["missing", "0"],
+			["driver", "opengl3"], ["gpu_timer", "no"], ["rss", "ok"], ["footprint", "ok"], ["drawn", "ok"], ["errors", "0"], ["home", "isolated"],
+			["userdir", "BoKo_bench"], ["card", "ok"], ["zip", "-"], ["check", "ok"]]:
 		assert_str(_field(rd, String(kv[0]))).override_failure_message(rd).is_equal(String(kv[1]))
 	# 실행 인수: 실제 월드 허브 = --world=robo_factory, 메뉴 = BENCH-04, 창 fs = --fullscreen, 워밍업 1 s + 창 5 s
 	var hub_args := ""
@@ -276,7 +289,7 @@ func test_smoke_session_name_folder_and_rd_result() -> void:
 	var r2 := _matrix_in(cwd, ["--exe", exe, "--plan", "smoke", "--device-id", "TESTDEV", "--redraw-counters"] + _calm())
 	var rd2 := _rd_line(String(r2["output"]))
 	assert_str(_field(rd2, "name")).is_equal(name + "-2")
-	assert_str(_field(rd2, "completed")).is_equal("6")
+	assert_str(_field(rd2, "completed")).is_equal("7")
 	assert_str(_field(rd2, "failed")).is_equal("1")
 	assert_str(_field(rd2, "check")).is_equal("failed")
 	var session2 := cwd.path_join("build/perf").path_join(name + "-2")
@@ -285,8 +298,17 @@ func test_smoke_session_name_folder_and_rd_result() -> void:
 		assert_str(FileAccess.get_file_as_string(d.path_join("args.txt"))).contains("--redraw-counters")
 	var s2 := _summarize(session2)
 	assert_array(s2["configs"] as Array).is_empty()
-	assert_int((s2["redraw_runs"] as Array).size()).is_equal(4)      # BENCH-00 · 01 · 02 · 03(04 실패 · 05 · 08은 이 표 밖)
+	assert_int((s2["redraw_runs"] as Array).size()).is_equal(5)      # BENCH-00 · 01 열림 · 01 닫힘 · 02 · 03(04 실패 · 05 · 08은 이 표 밖)
 	assert_str(String(s2["_tables"])).contains("다시 그리기 계수 (진단 전용")
+	# 셋째(D-134): override가 안 먹은 빌드(사용자 폴더 BoKo) + 닫혀야 할 카드가 열린 채 → userdir=BoKo · card=wrong:1 · check에 userdir · card
+	_write(exe.get_base_dir().path_join("wrong_dir"), "1\n")
+	_write(exe.get_base_dir().path_join("card_stuck"), "1\n")
+	var rd3 := _rd_line(String(_matrix_in(cwd, ["--exe", exe, "--plan", "smoke", "--device-id", "TESTDEV"] + _calm())["output"]))
+	assert_str(_field(rd3, "name")).is_equal(name + "-3")
+	assert_str(_field(rd3, "home")).override_failure_message(rd3).is_equal("isolated")      # 옛 이름(BoKo) 폴더도 격리로 셈
+	assert_str(_field(rd3, "userdir")).is_equal("BoKo")
+	assert_str(_field(rd3, "card")).is_equal("wrong:1")
+	assert_str(_field(rd3, "check")).is_equal("failed,userdir,card")
 
 
 # ------------------------------------------------------------------------------------------------ compat · soak 인수
@@ -336,6 +358,15 @@ func test_runner_parses_redraw_flag_and_passes_scene_arguments() -> void:
 	assert_bool(BenchRunner.is_redraw_run(a)).is_true()
 	assert_str(String(a.get("soak_minutes", ""))).is_equal("5")
 	assert_bool(BenchRunner.is_redraw_run(BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-01"])))).is_false()
+	# 사용자 폴더 기록(D-134 Q-K-1): 이름 = 마지막 조각, 경로 앞부분은 ~ · %APPDATA%로(사용자 이름이 결과에 남지 않게), 그 밖은 그대로
+	var home := OS.get_environment("HOME") if OS.get_name() != "Windows" else OS.get_environment("USERPROFILE")
+	var info := BenchRunner.user_dir_info(home.path_join("Library/Application Support/BoKo_bench"))
+	assert_dict(info).is_equal({"name": "BoKo_bench", "path": "~/Library/Application Support/BoKo_bench"})
+	assert_dict(BenchRunner.user_dir_info("/opt/boko test/BoKo")).is_equal({"name": "BoKo", "path": "/opt/boko test/BoKo"})
+	# 끝 줄 card 조각: 퍼즐 벤치(content_stats.card)만
+	assert_str(BenchRunner.card_token({})).is_empty()
+	assert_str(BenchRunner.card_token({"card": "closed", "card_open_at_ready": false})).is_equal(" card=closed:shut")
+	assert_str(BenchRunner.card_token({"card": "open", "card_open_at_ready": true})).is_equal(" card=open:open")
 
 
 # ------------------------------------------------------------------------------------------------ 퍼즐 카드(Queen 결정 P7-O1 Q-O1-1)

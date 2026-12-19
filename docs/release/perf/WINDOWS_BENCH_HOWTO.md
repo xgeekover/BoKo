@@ -28,7 +28,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 |---|---|
 | Windows 10 또는 11 (64비트) PC | 측정하기로 한 저사양 PC(기준 기기 RD-LOW-01) |
 | 위 zip 파일 | 개발자에게 받은 파일 — USB 메모리로 옮깁니다 |
-| 시간 | `smoke` 약 10~15분 · `p7` 약 3~4.5시간 · (부탁받은 때만) `soak` 약 2시간 10분 · (선택) `compat` 약 20분. 날을 나눠도 됩니다 — 계획 하나는 한 번에(중간에 멈추면 다음에 처음부터) |
+| 시간 | `smoke` 약 10~15분 · `p7` 약 3~4시간 · (부탁받은 때만) `soak` 약 2시간 10분 · (선택) `compat` 약 20분. 날을 나눠도 됩니다 — 계획 하나는 한 번에(중간에 멈추면 다음에 처음부터) |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
 | USB 메모리 | 결과를 개발자의 맥으로 옮길 때 |
 
@@ -52,16 +52,16 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 
 1. `C:\BoKo_bench` 안의 **`run_bench_smoke.cmd`** 를 두 번 클릭합니다.
 2. 파란 창 **"Windows의 PC 보호"** 가 뜨면: **"추가 정보"** → **"실행"**(정식 서명이 없는 시험용 프로그램이라 Windows가 한 번 확인합니다. 백신이 물으면 "허용").
-3. 화면 전체가 메뉴 · 섬 · 블록 코딩 화면 · 섬 지도로 7번 바뀝니다. 장면마다 시작 전에 약 10초 동안 컴퓨터가 얼마나 바쁜지 잽니다(바쁘면 최대 5분 기다림 — 검은 창에 변화가 없어도 정상).
+3. 화면 전체가 메뉴 · 섬 · 블록 코딩 화면 · 섬 지도로 8번 바뀝니다(블록 코딩 화면은 두 번 — 두 번째에는 큰 "새 블록" 카드가 떴다가 저절로 닫힙니다). 장면마다 시작 전에 약 10초 동안 컴퓨터가 얼마나 바쁜지 잽니다(바쁘면 최대 5분 기다림 — 검은 창에 변화가 없어도 정상).
 4. 끝나면 검은 창 맨 아래에 이런 줄이 나옵니다(같은 줄이 결과 폴더 `rd_result.txt`에도):
-   `RD_RESULT: plan=smoke name=… runs=7 completed=7 failed=0 … check=ok`
+   `RD_RESULT: plan=smoke name=… runs=8 completed=8 failed=0 … home=isolated userdir=BoKo_bench card=ok … check=ok`
    - 줄 끝이 **`check=ok`** 이면 다음(4단계)으로 갑니다.
    - `check=` 뒤가 `ok`가 아니면 **멈추고** 이 결과만 7단계로 넘겨 주세요. 뜻: `failed` 실행 실패 · `skipped` BoKo/Godot이 켜져 있었음 · `missing` 중간에 멈춤 · `driver` 그래픽이 호환 경로로 바뀜 · `rss` 메모리 칸이 빔 · `footprint` 혼자 쓴 메모리 칸이 빔 · `drawn` 화면이 가려지거나 잠김 · `home` 측정용 사용자 폴더가 따로 만들어지지 않음.
    - 모델명(제조사 · 기종)을 결과에 적어도 된다고 하셨으면: 폴더 주소창에 `cmd` → Enter → `run_bench_smoke.cmd -RecordModel` → Enter로 돌립니다(적지 않는 것이 기본입니다).
 
-### 4. 본 측정 `p7` (약 3~4.5시간)
+### 4. 본 측정 `p7` (약 3~4시간)
 
-1. **`run_bench_p7.cmd`** 를 두 번 클릭합니다(152번 측정 — 퍼즐 · 섬 · 섬 지도 · 메뉴를 품질 · 배율 · 창 크기를 바꿔 가며, 섬 네 곳 오가기, 부팅, 모달 열기).
+1. **`run_bench_p7.cmd`** 를 두 번 클릭합니다(140번 측정 — 퍼즐 · 섬 · 섬 지도 · 메뉴를 품질 · 배율 · 창 크기를 바꿔 가며, 섬 네 곳 오가기, 부팅, 모달 열기).
    어떤 때는 화면이 작은 창(1280×720)으로 나옵니다 — 정상이에요. 퍼즐 화면에 큰 "새 블록" 카드가 떴다가 저절로 닫히는 것도 정상이에요(카드가 열린 화면과 닫힌 화면을 둘 다 잽니다).
 2. 그동안 컴퓨터를 쓰지 않습니다. 끝나면 3단계 4번처럼 `RD_RESULT` 줄을 봅니다.
 
@@ -107,7 +107,7 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 
 ## 끝난 뒤 정리
 
-- `C:\BoKo_bench` 폴더와 zip 파일을 지우면 됩니다. Phase 7 계획(`run_bench_smoke` · `p7` · `soak` · `compat`)은 `%APPDATA%\BoKo`에 아무것도 남기지 않습니다(측정용 폴더 `C:\BoKo_bench\bench_home`은 계획이 끝날 때 지워집니다).
+- `C:\BoKo_bench` 폴더와 zip 파일을 지우면 됩니다. Phase 7 계획(`run_bench_smoke` · `p7` · `soak` · `compat`)은 `%APPDATA%\BoKo`에 아무것도 남기지 않습니다(벤치의 사용자 폴더 이름은 `BoKo_bench`이고, 측정용 폴더 `C:\BoKo_bench\bench_home`은 계획이 끝날 때 지워집니다). 혹시 `%APPDATA%\BoKo_bench` 폴더가 생겼다면 통째로 지워도 됩니다 — 아이의 저장이 아닙니다.
 - 옛 계획(`run_bench.cmd` · `run_bench_p5.cmd` — 개발자가 따로 부탁할 때만)은 그래픽 준비 파일을 `%APPDATA%\BoKo\shader_cache`에 남길 수 있습니다. **BoKo 게임을 이 컴퓨터에서 쓴 적이 없다면**
   `%APPDATA%\BoKo` 폴더를 통째로 지워도 됩니다. 게임을 쓰고 있다면 `shader_cache` 폴더만 지우세요(아이의 저장은 그대로 둡니다).
 
@@ -119,8 +119,8 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 
 | 계획 | Windows | macOS · Linux | 실행 수 |
 |---|---|---|---|
-| `smoke` | `run_bench_smoke.cmd` = `run_bench.ps1 -Plan smoke` | `run_matrix.sh --plan smoke --exe <벤치 빌드>` | 7 |
-| `p7` | `run_bench_p7.cmd` = `-Plan p7 [-Cards "open,closed"]` | `--plan p7 [--p7-cards "open closed"]` | 152(카드 하나만이면 112) |
+| `smoke` | `run_bench_smoke.cmd` = `run_bench.ps1 -Plan smoke` | `run_matrix.sh --plan smoke --exe <벤치 빌드>` | 8(BENCH-01 카드 열림 · 닫힘) |
+| `p7` | `run_bench_p7.cmd` = `-Plan p7 [-Cards "open,closed"]` | `--plan p7 [--p7-cards "open closed"]` | 140(카드 하나만이면 112) |
 | `soak` | `run_bench_soak.cmd` = `-Plan soak [-SoakMinutes 120]` | `--plan soak [--soak-minutes 120]` | 1 |
 | `compat` | `run_bench_compat.cmd` = `-Plan compat [-Drivers "opengl3_angle,opengl3"]` | `--plan compat [--drivers "opengl3_angle opengl3"]` | 14 |
 
@@ -130,15 +130,21 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 - **결과(§7.3)**: `results\<결과 이름>\`(`plan.json` · `summary.txt` · `rd_result.txt` · `runs\<stamp>\{device.json, build_info.json, <run_id>\…}`) + `results\<결과 이름>.zip`.
   결과 이름 `<YYYY-MM-DD>_<DeviceId>_P7_<plan>_<commit7>`(commit7 = `-Commit` 또는 실행 파일 옆 `build_info.json`, 같은 날 다시 → `-2`). 실행 폴더에 `run_env.json`(사용자 폴더 이름 · 격리 여부 · 창 · 드라이버 인수 · 계수기).
   맥에서: zip을 `build/perf/incoming/`에 풀고 `python3 -I tools/development/summarize_bench.py build/perf/incoming/<결과 이름> <출력>`(실제 월드 허브 · 메뉴 이름, 드라이버별 설정, 계수기 진단 표).
-- **끝 요약 줄**: `RD_RESULT: plan= name= runs= completed= failed= skipped= timeout= missing= load_failed= driver= gpu_timer= rss= footprint= drawn= errors= home= zip= check=` — 실행기 끝 줄
+- **끝 요약 줄**: `RD_RESULT: plan= name= runs= completed= failed= skipped= timeout= missing= load_failed= driver= gpu_timer= rss= footprint= drawn= errors= home= userdir= card= zip= check=` — 실행기 끝 줄
   (`BOKO_BENCH RESULT … frames= gpu_timer= drawn= driver=`)과 런처 파일만 읽는다(결과 JSON을 풀지 않음). 칸 뜻 = `RD_SESSION_GUIDE.md` 4절 표.
-- **사용자 폴더 격리(ps1)**: 실행마다 `Start-Process` 직전에 이 PowerShell의 `APPDATA`를 `<exe 폴더>\bench_home\<결과 이름>\<home>`으로 바꾸고 직후 되돌린다(자식만 그 값을 물려받음).
-  게임은 `use_custom_user_dir` → `%APPDATA%\BoKo`를 쓴다 — **Windows Godot이 `APPDATA` 환경 변수를 따른다는 것은 추정**(엔진 소스 기억 — 확인은 `smoke`의 `home=isolated`).
-  안 따르면 `home=shared` · `check=home`으로 멈춘다(그때도 벤치는 `user://bench/` 저장 루트만 쓴다). `LOCALAPPDATA`는 건드리지 않는다.
+- **사용자 폴더 1차 — 벤치 `override.cfg`(Queen D-134 Q-K-1)**: `build_windows_bench.sh`가 쓰는 `override.cfg`(실행 파일 옆)에 `config/custom_user_dir_name="BoKo_bench"` — 제품은
+  `project.godot` `BoKo`. 실행기는 결과 `user_dir` = {`name`, `path`(앞부분 `%APPDATA%` · `~` — 사용자 이름 없음)}과 끝 줄 `userdir=<이름>`을 쓰고, 끝 요약 줄 `userdir=`가 `BoKo_bench`가 아니면
+  `check=userdir`. 맥 실측(M4 · 에디터 실행 파일 + 같은 PCK `--main-pack` — PCK 옆 `override.cfg`): `user://` = `~/Library/Application Support/BoKo_bench`, 그 줄을 뺀 대조 = `…/BoKo`
+  (`PHASE7_NOTES_K.md` 4.8절 — 공식 릴리스 템플릿 실행 파일 실측은 아님. Windows는 첫 `smoke`의 `userdir=BoKo_bench`로 확인).
+- **사용자 폴더 둘째 안전장치 — 격리(ps1)**: 실행마다 `Start-Process` 직전에 이 PowerShell의 `APPDATA`를 `<exe 폴더>\bench_home\<결과 이름>\<home>`으로 바꾸고 직후 되돌린다(자식만 그 값을 물려받음).
+  게임은 `use_custom_user_dir` → `%APPDATA%\BoKo_bench`(벤치 빌드)를 쓴다 — **Windows Godot이 `APPDATA` 환경 변수를 따른다는 것은 추정**(엔진 소스 기억 — 확인은 `smoke`의
+  `home=isolated`). 안 따르면 `home=shared` · `check=home`으로 멈춘다(냉시작이 새 폴더가 아니어서 — 아이 저장은 1차로 따로). `LOCALAPPDATA`는 건드리지 않는다.
+  격리 확인 = 실행 뒤 `bench_home\…\<home>` 안에 `BoKo_bench`(옛 빌드 `BoKo`) 폴더가 생겼나.
 - **퍼즐 카드(Queen 결정 P7-O1 Q-O1-1 · BUG-0090)**: 견본 스테이지 `perf_worst.s01`은 새 블록 카드(블록 21종)를 띄운다 — P3~P6 BENCH-01 · 09 값은 카드가 열린 화면이었다.
   실행기 인수 `--card=open|closed`(기본 open — 옛 값과 이어서), 런처 `--card closed`(sh) · 종류 조각 끝 `_closed`. closed = 측정 창 전에 카드의 「알았어!」 단추(`pressed` — 아이가 누르는 것과
   같은 처리 길)로 닫음. 두 쪽 모두 화면을 열기 전에 그 스테이지 블록을 벤치 저장의 "본 블록"에서 빼서 카드가 늘 뜨게 한다. 결과 `content_stats.card` · `card_open_at_ready` ·
-  `card_close` — 요약 도구는 카드 닫힘을 다른 설정("· 카드 닫힘")으로 묶고, 설정과 카드 상태가 다르면 점검 칸에 "카드 상태 다름". p7 = BENCH-01 · 09 줄마다 open 바로 뒤 closed.
+  `card_close` — 요약 도구는 카드 닫힘을 다른 설정("· 카드 닫힘")으로 묶고, 설정과 카드 상태가 다르면 점검 칸에 "카드 상태 다름". p7 = ① BENCH-01 · ④ BENCH-09 줄마다 open 바로 뒤
+  closed(② 스윕 · ③ medium · ⑧ 작은 창은 open만 — D-134 Q-K-4), smoke = BENCH-01 open · closed 1번씩(Q-K-5). 실행기 끝 줄 `card=<요청>:<open|shut>` → 끝 요약 줄 `card=ok|wrong:<n>`.
 - **footprint 열(PERFORMANCE_PLAN v0.6.1 · Queen D-131 · BUG-0094)**: `rss.csv` = `t_s,rss_kib,peak_kib,footprint_kib`(ps1 — `PrivateMemorySize64`, 1 s마다) ·
   `t_s,rss_kib,footprint_kib`(sh — macOS `footprint -f bytes -p`의 phys_footprint · Linux `RssAnon + VmSwap`, 기본 1 s마다 — `--footprint-every-s N`이면 N s마다). 못 읽으면 빈 칸.
   `summarize_bench.py` = 실행마다 `footprint_peak_mib` · "메모리 — RSS · footprint 최대" 표. 끝 요약 줄 `footprint=ok|empty:<n>`.

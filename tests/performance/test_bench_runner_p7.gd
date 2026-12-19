@@ -28,6 +28,7 @@ func _result(r: Dictionary, out_dir: String, run_id: String, bench: String) -> D
 	assert_int(int(r["exit"])).override_failure_message(text).is_equal(0)
 	assert_str(text).contains("BOKO_BENCH RESULT: COMPLETED bench=%s rep=1 file=%s.json written=true" % [bench, run_id])
 	assert_str(text).contains(" driver=")
+	assert_str(text).contains(" userdir=")                       # 사용자 폴더 이름(D-134 Q-K-1 — 에디터 실행 = BoKo, 벤치 빌드 = BoKo_bench)
 	assert_str(text).not_contains("SCRIPT ERROR")
 	assert_str(text).not_contains("ERROR:")
 	var parser := JSON.new()
@@ -101,7 +102,13 @@ func test_bench_01_card_closed_then_open_again() -> void:
 	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_card")
 	var common: Array[String] = ["--bench=BENCH-01", "--scene=" + PUZZLE_SCENE, "--layout=A", "--puzzle-mode=edit", "--warmup=0.3", "--window=0.6",
 			"--quality=low", "--bench-out=" + out_dir, "--device-id=CI", "--build-commit=test"]
-	var closed := _result(_run(_with(common, ["--run-id=p7_card_closed", "--card=closed"])), out_dir, "p7_card_closed", "BENCH-01")
+	var rc := _run(_with(common, ["--run-id=p7_card_closed", "--card=closed"]))
+	var closed := _result(rc, out_dir, "p7_card_closed", "BENCH-01")
+	assert_str(String(rc["output"])).contains(" card=closed:shut")   # 끝 줄 card 조각(런처 RD_RESULT card=)
+	var ud: Dictionary = closed["user_dir"]
+	assert_str(String(ud["name"])).is_equal(String(ud["path"]).get_file().replace(" ", "_"))
+	assert_bool(String(ud["path"]).begins_with("~") or String(ud["path"]).begins_with("%APPDATA%") or String(ud["path"]).begins_with("$XDG_DATA_HOME")) \
+			.override_failure_message(str(ud)).is_true()                 # 사용자 이름이 담긴 절대 경로를 남기지 않음
 	var st: Dictionary = closed["content_stats"]
 	assert_str(String(st["card"])).is_equal("closed")
 	assert_bool(bool(st["card_open_at_ready"])).override_failure_message(str(st["card_close"])).is_false()
@@ -111,7 +118,9 @@ func test_bench_01_card_closed_then_open_again() -> void:
 	assert_str(String(cc["closed_by"])).is_equal("ok_button")
 	assert_bool(bool(cc["overlay_after_close"])).is_false()
 	assert_str(String(st["failed"])).is_empty()
-	var opened := _result(_run(_with(common, ["--run-id=p7_card_open"])), out_dir, "p7_card_open", "BENCH-01")
+	var ro := _run(_with(common, ["--run-id=p7_card_open"]))
+	var opened := _result(ro, out_dir, "p7_card_open", "BENCH-01")
+	assert_str(String(ro["output"])).contains(" card=open:open")
 	var so: Dictionary = opened["content_stats"]
 	assert_str(String(so["card"])).is_equal("open")
 	assert_bool(bool(so["card_open_at_ready"])).override_failure_message(str(so)).is_true()

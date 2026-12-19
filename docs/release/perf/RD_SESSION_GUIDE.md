@@ -1,4 +1,4 @@
-# BoKo 기준 기기 측정 세션 지시서 (v0.2, Phase 7 단계 1 — `[P7-K]` 칸 채움)
+# BoKo 기준 기기 측정 세션 지시서 (v0.4, Phase 7 단계 1 — `[P7-K]` 칸 채움 · Queen D-134 반영)
 
 > **사용자가 그 PC의 Claude Code 세션에 붙일 첫 문장**(저장소를 clone한 폴더에서 세션을 연 뒤 그대로 붙인다):
 >
@@ -8,7 +8,7 @@
 |---|---|
 | 목적 | 사용자의 저사양 PC(기준 기기 RD-LOW — 사용자 결정 D-128)에서 BoKo 벤치 빌드로 Phase 7 측정을 돌리고, 결과를 **측정 전용 가지**에 올리는 일을 그 PC의 Claude Code 세션이 이 글만 보고 따라 하게 한다 |
 | 범위 | 준비 · 기기 기록 · 측정 계획 넷(`smoke` · `p7` · `soak` · `compat`) · 선택 스크린샷 · 묶음 · 회수(push). **판정은 하지 않는다**(맥 쪽 도구와 사람이 한다) |
-| 상태 | **v0.2**(P7-K, 2026-12-19) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. **남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋**(단계 1.5에서 Queen이 zip을 만든 뒤 채운다 — 그 전에는 이 지시서로 세션을 돌리지 않는다). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
+| 상태 | **v0.4**(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=`) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. **남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋**(단계 1.5에서 Queen이 zip을 만든 뒤 채운다 — 그 전에는 이 지시서로 세션을 돌리지 않는다). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
 | 관련 문서 | `docs/quality/PERFORMANCE_PLAN.md` §2.4(측정 계획) · §4.1 · §4.3(기기 등급 · 기록 규칙) · §7.3(결과 이름 · 회수), `docs/release/perf/WINDOWS_BENCH_HOWTO.md`(사람이 직접 할 때 — 옛 방식), `docs/phase-reports/PHASE7_PLAN.md`(단계 0 계약 목록 9), `docs/phase-reports/PHASE7_SURVEY_STRUCTURE.md`(B.3 · B.7 · B.8) |
 | 관련 REQ | REQ-TEST-027 · REQ-PROC-171 · REQ-PROC-173 · REQ-PROC-174 · REQ-PERF-011 · REQ-PERF-016 · REQ-PERF-017 · REQ-PLAT-007 |
 
@@ -27,7 +27,7 @@
 3. 측정 계획이 도는 동안 도구 호출 · 웹 검색 · 큰 작업을 하지 않는다(부하 조건 MC-2 — 측정이 흔들린다). 끝 알림만 기다린다.
 4. 아무것도 설치하지 않는다 — Godot 에디터 · 내보내기 템플릿 · 파이썬 · 패키지 · 드라이버. 이 일에는 필요 없다.
 5. 품질 · 그래픽 드라이버 · 해상도 · 전원 · 절전 · 백신 설정을 계획 밖에서 바꾸지 않는다(필요하면 사람에게 부탁하고 기록).
-6. 아이 저장 폴더를 건드리지 않는다 — Windows `%APPDATA%\BoKo\`(게임 저장이 여기 있다). 세션은 이 폴더의 파일을 지우거나 옮기거나 열어 고치지 않는다. 런처(P7 계획)는 실행마다 게임 프로세스의 `APPDATA`를 `C:\BoKo_bench\bench_home\<결과 이름>\<home>`으로 돌려 **진짜 `%APPDATA%\BoKo`를 쓰지 않는다**(냉시작 = 새 폴더 `home_cold_r<n>`, 엔진 셰이더 캐시도 그 아래) — 계획이 끝나면 런처가 그 `bench_home` 폴더를 지운다. 그래픽 드라이버 캐시(`%LOCALAPPDATA%`)는 건드리지 않는다. 격리가 됐는지는 끝 요약 줄 `home=`이 알려 준다(4절).
+6. 아이 저장 폴더를 건드리지 않는다 — Windows `%APPDATA%\BoKo\`(게임 저장이 여기 있다). 세션은 이 폴더의 파일을 지우거나 옮기거나 열어 고치지 않는다. 벤치는 두 겹으로 **진짜 `%APPDATA%\BoKo`를 쓰지 않는다**(Queen D-134 Q-K-1): ① 1차 — 벤치 빌드의 `override.cfg`가 사용자 폴더 이름을 `BoKo_bench`로 바꾼다(제품은 `BoKo`) ② 둘째 안전장치 — 런처(P7 계획)가 실행마다 게임 프로세스의 `APPDATA`를 `C:\BoKo_bench\bench_home\<결과 이름>\<home>`으로 돌린다(냉시작 = 새 폴더 `home_cold_r<n>`, 엔진 셰이더 캐시도 그 아래) — 계획이 끝나면 런처가 그 `bench_home` 폴더를 지운다. 그래픽 드라이버 캐시(`%LOCALAPPDATA%`)는 건드리지 않는다. 둘이 됐는지는 끝 요약 줄 `userdir=`(①) · `home=`(②)이 알려 준다(4절).
 7. 판정(달성 · 미달)을 내리지 않는다. 등급도 **초안**만 적는다(3절).
 8. 실패한 실행을 빼거나 결과 파일을 고쳐 쓰지 않는다. 실패도 결과다.
 9. 자격 증명 · 토큰 · 비밀번호를 저장소 파일 · 결과 폴더 · 메모 · 명령 줄에 쓰지 않는다.
@@ -82,13 +82,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\BoKo_bench\run_bench
 ```
 
   - 모델명 동의가 "예"일 때만 끝에 ` -RecordModel`(3절).
-  - 계획 목록만 먼저 보고 싶으면(아무것도 실행 · 생성하지 않음): 같은 명령 끝에 ` -DryRun` — 7줄과 `[run_bench] result name = …`, `plan.json` 내용이 나온다.
-- 7번 실행(BENCH-00 빈 장면 · 01 퍼즐 · 02 섬(robo_factory) · 03 섬 지도 · 04 메인 메뉴 · 05 섬 오가기 한 바퀴 · 08 부팅), 실행마다 시작 전 조건 확인(약 10 s, 바쁘면 최대 5분) + 10 s 쉼. 맥 리허설 실측은 `docs/phase-reports/PHASE7_NOTES_K.md`.
+  - 계획 목록만 먼저 보고 싶으면(아무것도 실행 · 생성하지 않음): 같은 명령 끝에 ` -DryRun` — 8줄과 `[run_bench] result name = …`, `plan.json` 내용이 나온다.
+- 8번 실행(BENCH-00 빈 장면 · 01 퍼즐(새 블록 카드가 열린 화면 · 이어서 카드를 닫은 화면 — D-134 Q-K-5) · 02 섬(robo_factory) · 03 섬 지도 · 04 메인 메뉴 · 05 섬 오가기 한 바퀴 · 08 부팅), 실행마다 시작 전 조건 확인(약 10 s, 바쁘면 최대 5분) + 10 s 쉼. 맥 리허설 실측은 `docs/phase-reports/PHASE7_NOTES_K.md`.
 - 사람은 화면이 나오는지 눈으로 본다.
 - 끝나면 런처가 마지막 줄에 **끝 요약 줄** 하나를 낸다(같은 줄이 결과 폴더 `rd_result.txt`에도). 세션은 이 줄만 읽고 `session_notes.md`에 그대로 옮긴다(결과 JSON을 열어 값을 옮기지 않는다):
 
 ```text
-RD_RESULT: plan=smoke name=<결과 이름> runs=7 completed=7 failed=0 skipped=0 timeout=0 missing=0 load_failed=0 driver=opengl3 gpu_timer=yes|no rss=ok footprint=ok drawn=ok errors=0 home=isolated zip=<결과 이름>.zip check=ok
+RD_RESULT: plan=smoke name=<결과 이름> runs=8 completed=8 failed=0 skipped=0 timeout=0 missing=0 load_failed=0 driver=opengl3 gpu_timer=yes|no rss=ok footprint=ok drawn=ok errors=0 home=isolated userdir=BoKo_bench card=ok zip=<결과 이름>.zip check=ok
 ```
 
 | 칸 | 뜻 |
@@ -101,24 +101,28 @@ RD_RESULT: plan=smoke name=<결과 이름> runs=7 completed=7 failed=0 skipped=0
 | `footprint` | 프로세스가 혼자 쥔 메모리 칸(`rss.csv` `footprint_kib` — Windows Private Bytes, PERFORMANCE_PLAN v0.6.1 · Queen D-131: 누수 판정 PT-05에 쓴다) — `ok` 또는 `empty:<빈 실행 수>` |
 | `drawn` | 측정 창 동안 화면이 실제로 그려졌는지 — `ok` 또는 `short:<n>`(화면 잠김 · 가려짐) |
 | `errors` | 게임 출력의 `ERROR` 줄 수(기록만) |
-| `home` | 측정용 사용자 폴더 격리 — `isolated`(정상) · `shared` · `mixed` |
+| `home` | 측정용 사용자 폴더 격리(1-6 ②) — `isolated`(정상) · `shared` · `mixed` |
+| `userdir` | 게임이 실제로 쓴 사용자 폴더 이름(1-6 ① — 실행기 끝 줄, 경로 없음). 정상 = `BoKo_bench`(아이 저장 `BoKo`와 다름) |
+| `card` | 퍼즐 실행에서 새 블록 카드가 설정대로였는지 — `ok` · `wrong:<n>`(카드 닫힘 실행인데 측정 직전 카드가 떠 있었거나, 열림 실행인데 카드가 없던 수) · `none`(퍼즐 실행 없음). 결과 JSON `content_stats.card` · `card_open_at_ready` · `card_close`를 실행기가 끝 줄 `card=<요청>:<open\|shut>`로 옮긴 것 |
 | `zip` | 런처가 만든 묶음 파일 이름(폴더 이름 + `.zip` — 경로 없음) |
-| `check` | `ok` 또는 문제 까닭(쉼표): `failed` · `skipped` · `missing` · `driver`(compat 밖에서 opengl3이 아님) · `rss` · `footprint` · `drawn` · `home` |
+| `check` | `ok` 또는 문제 까닭(쉼표): `failed` · `skipped` · `missing` · `driver`(compat 밖에서 opengl3이 아님) · `rss` · `footprint` · `drawn` · `home` · `userdir` · `card` |
 
 - **멈춤 조건**(하나라도 맞으면 기록하고 멈춘 뒤, 이 결과만 8~9절로 올린다) — 끝 요약 줄의 `check`가 `ok`가 아니면 멈춘다. 그 뜻:
   - 화면이 안 나오거나 실행이 실패한다 → `failed` · `missing` · `drawn`(사람이 본 화면도 `session_notes.md`에).
   - 결과의 그래픽 드라이버가 기본 경로(opengl3)가 아니다(호환 경로로 떨어졌다) → `driver`.
   - 메모리(RSS) 칸이 비어 있다 → `rss`.
   - footprint 칸이 비어 있다(누수 판정에 쓸 값이 없음) → `footprint`.
-  - 측정용 사용자 폴더가 격리되지 않았다(게임이 `APPDATA`를 따르지 않음 — 냉시작 측정이 무효) → `home`.
+  - 측정용 사용자 폴더가 격리되지 않았다(게임이 `APPDATA`를 따르지 않음 — 냉시작이 새 폴더가 아니어서 측정이 무효. 아이 저장은 ①로 따로라 안전) → `home`.
+  - 게임 사용자 폴더 이름이 `BoKo_bench`가 아니다(벤치 빌드 `override.cfg`가 안 먹음 — 아이 저장 폴더를 쓸 수 있는 빌드) → `userdir`.
+  - **카드 닫힘 실행이 카드를 실제로 닫지 못했다**(`content_stats.card*` — 퍼즐 카드가 설정과 다름, D-134 Q-K-5) → `card`. 카드를 닫는 단추가 안 먹어 측정이 끝나지 못하면 `failed`로도 나온다.
   - BoKo · Godot이 켜져 있어 건너뛰었다 → `skipped`(사람에게 닫아 달라고 하고, 다시 돌리지 말고 멈춘다).
 
-## 5. 본 측정 `p7` (약 3~4.5 h — 추정)
+## 5. 본 측정 `p7` (약 3~4 h — 추정)
 
 - 사람: 측정 중 컴퓨터를 쓰지 않는다. 전원선 연결.
 - 명령: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\BoKo_bench\run_bench.ps1" -Plan p7 -DeviceId RD-LOW-01 -DeviceClass low`
-- 152번 실행(반복 r = 1~5마다 설정을 번갈아): ① 퍼즐 · 섬 · 섬 지도 · 메뉴 실사용 5 + 여유 3 ② 퍼즐 · 섬 3D 배율 1.0 · 0.5 여유 3 ③ 퍼즐 · 섬 `medium` 여유 3 ④ 퍼즐 배치 A · B × `low` · `medium` 5 ⑤ 네 섬 오가기 5 ⑥ 부팅 냉 5 · 온 5 ⑦ P6 화면(모달 · 보코 상태) 1280×720 창 3 ⑧ 퍼즐 · 섬 1280×720 창 3. 창은 기본 전체 화면(기기 기본 해상도).
-- **퍼즐 줄은 두 번씩**(Queen 결정 P7-O1 Q-O1-1 — 112 + 40 = 152): ①②③④⑧의 퍼즐 실행마다 "새 블록 카드가 열린 화면"(옛 값과 같은 꼴) 바로 뒤에 "카드를 닫은 화면"(런처가 측정 전에 카드의 「알았어!」를 누름 — 실행 이름 `…puzzleA_run_closed…`)을 잰다. 사람은 할 일이 없다 — 퍼즐 화면에 큰 카드가 떴다가 저절로 닫히는 것이 정상이다. 카드 닫힘 40번 = 추정 약 40분 더.
+- 140번 실행(반복 r = 1~5마다 설정을 번갈아): ① 퍼즐 · 섬 · 섬 지도 · 메뉴 실사용 5 + 여유 3 ② 퍼즐 · 섬 3D 배율 1.0 · 0.5 여유 3 ③ 퍼즐 · 섬 `medium` 여유 3 ④ 퍼즐 배치 A · B × `low` · `medium` 5 ⑤ 네 섬 오가기 5 ⑥ 부팅 냉 5 · 온 5 ⑦ P6 화면(모달 · 보코 상태) 1280×720 창 3 ⑧ 퍼즐 · 섬 1280×720 창 3. 창은 기본 전체 화면(기기 기본 해상도).
+- **① ④의 퍼즐 줄은 두 번씩**(Queen 결정 P7-O1 Q-O1-1 · D-134 Q-K-4 — 112 + 28 = 140): ① 퍼즐(PT-04) · ④ 퍼즐 배치 A · B(PT-AB) 실행마다 "새 블록 카드가 열린 화면"(옛 값과 같은 꼴) 바로 뒤에 "카드를 닫은 화면"(런처가 측정 전에 카드의 「알았어!」를 누름 — 실행 이름 `…puzzleA_run_closed…`)을 잰다. ② ③ ⑧의 퍼즐은 열린 화면만. PT-04 퍼즐 판정은 둘 중 나쁜 값(D-134). 사람은 할 일이 없다 — 퍼즐 화면에 큰 카드가 떴다가 저절로 닫히는 것이 정상이다. 카드 닫힘 28번 = 추정 약 30분 더.
 - 세션은 명령을 **배경 실행**(끝나면 알림이 오는 방식)으로 띄운 뒤 **끝 알림이 올 때까지 도구를 부르지 않는다**(중간 출력 파일을 들여다보지 않는다). 끝나면 4절처럼 끝 요약 줄만 읽는다(멈춤 조건도 같다 — 단 `load_failed`는 기록만).
 - 세션 도구가 몇 시간짜리 명령을 배경으로 띄울 수 없거나 시간 제한에 걸리면: 사람이 `C:\BoKo_bench\run_bench_p7.cmd`를 두 번 클릭해 직접 띄우고(같은 명령), 세션은 끝난 뒤 결과 폴더의 `rd_result.txt`를 읽고 8절부터 한다. 이것은 첫 `smoke`에서 정한다 — `smoke`를 배경 실행으로 띄워 끝 알림이 왔으면 `p7`도 같게(RS-2).
 - 중간에 멈추면 이어 돌리지 않는다 — 다음에 처음부터 다시(같은 날이면 결과 이름 끝에 `-2`). 멈춘 결과도 8 · 9절로 올린다(실패도 결과다).
@@ -233,6 +237,7 @@ git diff --name-only origin/main...HEAD                    # 그 폴더 밖 파�
 
 | 날짜 | 판 | 내용 | 작성 |
 |---|---|---|---|
+| 2026-12-19 | 0.4 | Queen D-134: 1-6 사용자 폴더 두 겹(① 벤치 `override.cfg` `BoKo_bench` · ② `APPDATA` 돌리기) · 4절 `smoke` 8번(BENCH-01 카드 닫힘 1번) · 끝 요약 줄 `userdir=` · `card=` 칸과 멈춤 조건 · 5절 `p7` 140번(카드 닫힘은 ① ④만) · 약 3~4 h | P7-K |
 | 2026-12-19 | 0.3 | 5절 `p7` 152번(퍼즐 카드 열림 · 닫힘 둘 다 — Queen 결정 P7-O1 Q-O1-1, BUG-0090) · 시간 약 3~4.5 h(추정) | P7-K |
 | 2026-12-19 | 0.2 | `[P7-K]` 칸 채움(P7-K — `docs/phase-reports/PHASE7_NOTES_K.md`): 1-6 사용자 폴더 격리(런처가 실행마다 `APPDATA`를 `bench_home`으로) · 2절 zip 이름 꼴(크기 · SHA-256 · 커밋은 단계 1.5) · 3절 `-RecordModel` · 4절 명령 줄 · `-DryRun` · 끝 요약 줄 `RD_RESULT` 칸 표와 멈춤 조건 대응 · 5절 112번 구성 · 배경 실행 · `.cmd` 대안 · 6절 BENCH-06(L 병합 뒤 확인) · 7절 compat · `-Screenshots` 방법 · 8절 런처가 만드는 결과 폴더 · RS-1~3 · 4절 확인 항목에 footprint 칸(PERFORMANCE_PLAN 0.6.1 · Queen D-131 — `footprint=` · `check` 까닭 `footprint`) | P7-K |
 | 2026-12-19 | 0.1 | 뼈대(Queen D-127 Q-PB-3 · 사용자 D-128 — `docs/phase-reports/PHASE7_PLAN.md` 단계 0 계약 목록 9): 첫 문장 · 하지 말 일 · 단계 틀(준비 · 기기 기록 · `smoke` · `p7` · `soak` · 선택 `compat` · OS 배율 · 묶음 · 회수) · 두 회차 · 측정 전용 가지 push와 개인 정보 검사 · Windows 함정 · 결과 이름. `[P7-K]` 칸은 단계 1 | P7-S |

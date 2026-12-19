@@ -2,6 +2,7 @@
 
 - 작업자: P7-K · 기준 커밋 `c998796`(브리프 D-130 — `git merge-base --is-ancestor c998796 HEAD` 참 확인) · 가지 = 이 worktree 가지(병합 · push 안 함 — Queen).
   중간에 Queen 지시(D-131)로 main `41ad507`(PERFORMANCE_PLAN 0.6.1)을 `git merge main`으로 받았다(문서만 — 겹친 파일 없음).
+  검증 뒤 Queen 결정 D-134로 main `4b37c3d`(P7-T 병합 · D-132~134)를 다시 `git merge main`(병합 커밋 `def6689` — 겹친 파일 없음).
 - 지시: `PHASE7_STEP1_BRIEF.md` 3.2절(전부) · 공통 규칙 `PHASE4_STEP2_BRIEF.md` 2 · 3절 · `PHASE6_STEP1_BRIEF.md` 2절 · `PHASE7_PLAN.md` · `PHASE7_NOTES_S.md` 7절 ·
   `PHASE7_SURVEY_STRUCTURE.md` A · B절 · PERFORMANCE_PLAN v0.6.0(→ 0.6.1) 2.3 · 2.4 · 3 · 4.3 · 7.1 · 7.2 · 7.3절 · `RD_SESSION_GUIDE.md` v0.1 · `WINDOWS_BENCH_HOWTO.md` ·
   Queen 추가 지시 D-131(rss.csv `footprint_kib` 열) · Queen 결정 P7-O1 Q-O1-1(퍼즐 벤치 "카드 닫힘" 구간 — 이 일로 `bench_puzzle.gd`(+ `.tscn`)도 K 소유).
@@ -24,8 +25,9 @@
 | 8 | 지시서 `[P7-K]` 칸 · RS-1~3 · HOWTO "사람이 직접 · USB" 판 | 끝 | 4.5절 |
 | 9 | BENCH-06 연결 확인 | **L 병합 뒤 확인**(장면은 P7-L) | 5절 N-K-12 |
 | 10 | D-131 `footprint_kib` 열(sh · ps1 · summarize · 시험 · 지시서) | 끝 | 4.6절 · 6.5절 |
-| 10b | Q-O1-1 퍼즐 카드 `--card=open|closed` · p7 퍼즐 줄 둘 다(152번) · 시험 · 지시서 | 끝 | 4.7절 · 6.8절 |
-| 11 | 끝 CI `--phase 6` · R1 · R2 · 추출기 | 9절 | 9절 |
+| 10b | Q-O1-1 퍼즐 카드 `--card=open|closed` · p7 퍼즐 줄 둘 다(152번 → D-134로 140번) · 시험 · 지시서 | 끝 | 4.7절 · 6.8절 |
+| 10c | D-134: Q-K-4(카드 닫힘 ① ④만 — 140번) · Q-K-5(smoke 8) · Q-K-1(벤치 `override.cfg` `BoKo_bench` + 맥 실측) · 끝 줄 `userdir=` · `card=` | 끝(Windows는 첫 smoke) | 4.8절 · 6.9절 |
+| 11 | 끝 CI `--phase 6` · R1 · R2 · 추출기 | 9절(카드 작업까지) · D-134 뒤 R1 · R2 · 추출기는 6.9절, CI는 BENCH-06 확인 뒤 한 번 | 9절 · 6.9절 |
 | 12 | 단계 1.5(zip 빌드) | **Queen이 다시 부를 때** | — |
 
 ## 2. 만든 것 · 바꾼 것
@@ -52,16 +54,16 @@
 
 | 계획 | 실행 수 | 구성(계획 줄 `bench|kind|rep|meas|quality|window|tag|scale|home|driver|warmup|window_s`) |
 |---|---|---|
-| `smoke` | 7 | BENCH-00 · 01 `puzzleA_run` · 02 `hub_robo_factory` · 03 `worldmap` · 04 `menu` · 05 `transition_<첫 월드>` · 08 `boot_real` — 모두 워밍업 1 s + 창 5 s, low, 실사용, 전체 화면 |
-| `p7` | 152 | **퍼즐 줄(① ② ③ ④ ⑧의 BENCH-01 · 09)은 카드 열림 · 닫힘 두 줄 — 112 + 40(4.7절)**. ① 01 · 02 · 03 · 04 실사용 5(20) + 여유 3(12, 품질 기본 배율 = low 0.75) ② 01 · 02 여유 배율 1.0 · 0.5 × 3(12 — 0.75 점은 ①) ③ 01 · 02 medium 여유 3(6) ④ BENCH-09 A · B × low · medium × 5(20 — 여유) ⑤ BENCH-05 네 월드 × 5(20) ⑥ BENCH-08 냉 5 · 온 5(10 — 냉 = 새 사용자 폴더 `home_cold_r<r>`, 온 = 같은 폴더 바로 다음) ⑦ P6 `ui` · `status` × 3(6, 1280×720 창) ⑧ 01 · 02 1280×720 창 실사용 3(6). 반복 r마다 설정을 번갈아(MC-4) |
+| `smoke` | 8 | BENCH-00 · 01 `puzzleA_run` · 01 `puzzleA_run_closed`(D-134 Q-K-5) · 02 `hub_robo_factory` · 03 `worldmap` · 04 `menu` · 05 `transition_<첫 월드>` · 08 `boot_real` — 모두 워밍업 1 s + 창 5 s, low, 실사용, 전체 화면 |
+| `p7` | 140 | **① BENCH-01 · ④ BENCH-09 줄은 카드 열림 · 닫힘 두 줄 — 112 + 28(4.7 · 4.8절, D-134 Q-K-4 — ② ③ ⑧은 열림만)**. ① 01 · 02 · 03 · 04 실사용 5(20) + 여유 3(12, 품질 기본 배율 = low 0.75) ② 01 · 02 여유 배율 1.0 · 0.5 × 3(12 — 0.75 점은 ①) ③ 01 · 02 medium 여유 3(6) ④ BENCH-09 A · B × low · medium × 5(20 — 여유) ⑤ BENCH-05 네 월드 × 5(20) ⑥ BENCH-08 냉 5 · 온 5(10 — 냉 = 새 사용자 폴더 `home_cold_r<r>`, 온 = 같은 폴더 바로 다음) ⑦ P6 `ui` · `status` × 3(6, 1280×720 창) ⑧ 01 · 02 1280×720 창 실사용 3(6). 반복 r마다 설정을 번갈아(MC-4) |
 | `soak` | 1 | BENCH-06 `soak`(`--soak-minutes=N`, 기본 120 · 시간 제한 N×60+600 s) |
 | `compat` | 14 | r ≤ 3마다 `opengl3_angle` · `opengl3` 번갈아 01 · 02 실사용(12) + 끝에 08 한 번씩(2, 워밍업 1 + 창 5) |
 
 - 결과 이름 = `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>`(같은 이름이 있으면 `-2`, `-3` …). 결과 폴더 = `{plan.json, summary.txt, rd_result.txt, runs/<stamp>/…}`, ps1은 `<이름>.zip`도.
 - 끝 요약 줄(세션은 이 줄만 읽는다):
-  `RD_RESULT: plan= name= runs= completed= failed= skipped= timeout= missing= load_failed= driver= gpu_timer=yes|no|mixed|none rss=ok|empty:n footprint=ok|empty:n drawn=ok|short:n errors= home=isolated|shared|mixed|none zip= check=ok|<까닭,…>`
-  (sh는 `zip=-`). check 까닭 = `failed` · `skipped` · `missing` · `driver`(compat 밖에서 opengl3이 아님) · `rss` · `footprint` · `drawn` · `home`.
-- 실행기 끝 줄: `BOKO_BENCH RESULT: <ST> bench= rep= file= written= frames= fps_avg= gpu_timer=supported|unsupported drawn=<n> driver=<name>` — 런처는 이 줄만 읽는다.
+  `RD_RESULT: plan= name= runs= completed= failed= skipped= timeout= missing= load_failed= driver= gpu_timer=yes|no|mixed|none rss=ok|empty:n footprint=ok|empty:n drawn=ok|short:n errors= home=isolated|shared|mixed|none userdir=<이름들> card=ok|wrong:n|none zip= check=ok|<까닭,…>`
+  (sh는 `zip=-`). check 까닭 = `failed` · `skipped` · `missing` · `driver`(compat 밖에서 opengl3이 아님) · `rss` · `footprint` · `drawn` · `home` · `userdir` · `card`(`userdir` · `card` = D-134, 4.8절).
+- 실행기 끝 줄: `BOKO_BENCH RESULT: <ST> bench= rep= file= written= frames= fps_avg= gpu_timer=supported|unsupported drawn=<n> driver=<name> userdir=<이름> [card=<요청>:<open|shut>]` — 런처는 이 줄만 읽는다.
 
 ## 4. 구현 요지
 
@@ -122,6 +124,20 @@
 | 지시서 · HOWTO · 읽어주세요 · .cmd | p7 152번 · 약 3~4.5 h(추정) · "카드가 떴다가 저절로 닫히는 것이 정상" |
 
 - smoke · compat에는 closed 줄을 넣지 않았다(지시 = p7). 시간: 더한 40번 × (덧붙는 26 s + 워밍업 3 + 창 30 s) ≈ **약 40분 더**(M4 셈 — 6.6절) → p7 M4 셈 약 2.5 h, 정본 추정 2.5~3.5 h → 약 3~4.5 h로 적었다.
+- **D-134로 바뀜(4.8절)**: closed는 ① ④만(28줄 — 140번), smoke에 closed 1번(8번), 시간 약 3~4 h.
+
+### 4.8 D-134 — 카드 줄 줄임 · smoke 8 · 벤치 사용자 폴더 `BoKo_bench`
+
+| 곳 | 어떻게 |
+|---|---|
+| 계획(sh · ps1) | p7: ② 스윕 · ③ medium · ⑧ 작은 창 BENCH-01은 `p7`(열림만), ① 실사용 · 여유 BENCH-01과 ④ BENCH-09만 카드마다 — 112 + 28 = **140번**(`--p7-cards open`/`closed` = 112). smoke: BENCH-01 열림 바로 뒤 `puzzleA_run_closed` 1번 — **8번**. `plan.json` smoke `puzzle_cards` = `["open", "closed"]`, p7 `card_note`에 "sweep · medium · small window rows: open only" |
+| `build_windows_bench.sh` | `write_override`(Windows zip · 맥 `macos-local` 공용)가 `[application]`에 `config/use_custom_user_dir=true` · `config/custom_user_dir_name="BoKo_bench"`를 더 쓴다(제품 `project.godot` = `BoKo`). 읽어주세요 문구 · p7 시간 약 3~4시간 |
+| `bench_runner.gd` | 결과 JSON `user_dir` = `user_dir_info(OS.get_user_data_dir())` → {`name` = 마지막 조각, `path` = 앞부분을 `%APPDATA%` · `$XDG_DATA_HOME` · `~`(HOME · USERPROFILE)로 바꾼 경로}. 끝 줄 끝에 `userdir=<name>` + 퍼즐 벤치만 `card=<요청>:<open|shut>`(`card_token(content_stats)`) |
+| 런처 sh · ps1 | 끝 줄에서 `userdir=` · `card=` 읽음(완료된 실행만). 끝 요약 줄에 `userdir=<이름들>`(쉼표) · `card=ok|wrong:<n>|none`을 `home=` 뒤에. `check` 까닭에 `userdir`(이름이 `BoKo_bench` 하나가 아님) · `card`(`open:open` · `closed:shut` 밖). 격리 확인(`home=`)은 격리 폴더 안 `BoKo_bench` 또는 `BoKo` |
+| 지시서 v0.4 · HOWTO | 1-6 두 겹(① override · ② APPDATA) · 4절 smoke 8 · 칸 표 `userdir` · `card` · 멈춤 조건 둘(`userdir` · **카드 닫힘 실행이 카드를 실제로 닫지 못함 → `card`**) · 5절 140번 · ① ④만 · 약 3~4 h. HOWTO 계획 표 · 끝 요약 줄 꼴 · 사용자 폴더 1차/둘째 · 지울 때 `%APPDATA%\BoKo_bench` 안내 |
+
+- 시간: 카드 닫힘 28번 × 약 1분(4.7절 셈) ≈ 약 30분 더 → p7 M4 셈 약 2.3 h, 지시서 · HOWTO는 정본 추정 2.5~3.5 h + 30분 ≈ **약 3~4 h**. smoke는 1번(약 30 s) 더.
+- **맥 실측(Q-K-1)**: 6.9절. 이 worktree에는 공식 릴리스 템플릿이 없어(내려받기 = 네트워크 금지) `--export-pack bench_macos`로 만든 PCK + `write_override`가 쓴 `override.cfg`를 같은 폴더에 두고 에디터 실행 파일 `--main-pack`으로 돌렸다(엔진은 `--main-pack` PCK 폴더의 `override.cfg`를 읽는다 — 실행 파일 옆 `override.cfg`와 같은 설정 덮어쓰기 길). `user://` = `~/Library/Application Support/BoKo_bench`, 대조(이름 줄을 뺀 옛 `override.cfg`) = `…/BoKo`. **된다 → 1차 방법으로 삼고 지시서에 그렇게 적었다**(APPDATA는 둘째 안전장치 · `home=shared` 멈춤 그대로 — N-K-21).
 
 ## 5. 정본과 다르게 한 곳 · 내가 정한 것 (N-K)
 
@@ -142,7 +158,12 @@
 | N-K-13 | 맥 창 smoke 리허설은 1280×720 창(전체 화면 아님) | 사용자가 이 Mac을 쓰고 있어 전체 화면이 방해 — 결과 값은 참고 |
 | N-K-15 | 카드 닫기 = 단추의 `pressed` 신호를 낸다(마우스 · 키 입력 사건을 꾸며 넣지 않음) | 통합 시험(`test_break_reminder.gd`)과 같은 길 — 단추가 누름을 받으면 내는 신호라 그 뒤 처리(`close` → 본 블록 → 편집기)가 아이 클릭과 같다. 입력 사건은 창 · 초점 · 좌표에 기대 기기마다 흔들린다 |
 | N-K-16 | open · closed 모두 화면을 열기 전에 그 스테이지 블록을 "본 블록"에서 뺀다 | closed 실행이 저장에 "본 블록"을 남기면(저장이 디스크에 쓰이면) 다음 open 실행에 카드가 안 떠 옛 값과 이어지지 않는다. 벤치 저장 루트만(MC-7) |
-| N-K-17 | ② 배율 스윕 · ③ medium · ⑧ 작은 창의 BENCH-01도 closed를 돈다 | 지시 "p7에서 BENCH-01 · 09는 둘 다" 글자 그대로. 줄이려면 Q-K-4 |
+| N-K-17 | ~~② 배율 스윕 · ③ medium · ⑧ 작은 창의 BENCH-01도 closed를 돈다~~ → **D-134 Q-K-4로 ① ④만**(140번) | 처음엔 지시 글자 그대로 했고, Queen이 Q-K-4를 받아들임 |
+| N-K-18 | smoke "카드를 실제로 닫았는지" 확인을 끝 요약 줄 칸 `card=ok|wrong:<n>|none`으로 | 세션은 끝 줄만 읽고 결과 JSON을 열지 않는다(지시서 4절). 실행기가 `content_stats.card` · `card_open_at_ready`를 끝 줄 `card=<요청>:<open|shut>`로 옮기고 런처가 센다. 열림 실행인데 카드가 없던 것도 `wrong`(옛 값과 이어지지 않음). `check` 까닭 `card` |
+| N-K-19 | 사용자 폴더 1차 방법 확인도 끝 줄 칸 `userdir=`(실행기 끝 줄 `userdir=<OS.get_user_data_dir() 마지막 조각>`) — `BoKo_bench`가 아니면 `check=userdir` | Windows에서 override가 먹었는지 첫 smoke에서 바로 보게. 경로 대신 이름만(공개 저장소) |
+| N-K-20 | 결과 JSON `user_dir` = {`name`, `path`} — `path` 앞부분을 `%APPDATA%` · `$XDG_DATA_HOME` · `~`(HOME · USERPROFILE)로 바꿈 | Queen 제안 "`OS.get_user_data_dir()`를 결과에" 그대로면 사용자 이름이 담긴 절대 경로가 공개 zip에 남는다 |
+| N-K-21 | `home=shared`면 멈추는 규칙은 1차 방법이 된 뒤에도 그대로 | 아이 저장은 ①로 안전해도, `APPDATA`가 안 먹으면 냉시작(BENCH-08 cold)이 새 폴더가 아니어서 측정이 무효. 풀지 여부는 Q-K-6 |
+| N-K-22 | 격리 확인(`home=`)은 `BoKo_bench` · `BoKo` 폴더 둘 다 셈 | 옛 빌드(override에 이름 줄 없음)로 돌려도 격리 판정은 그대로 — 이름 문제는 `userdir`가 따로 잡는다 |
 | N-K-14 | footprint 기본 간격 = 모든 OS 1 s(macOS도 — 정본은 15 s까지 허용) · Windows PrivateMemorySize64 > 0만 채움 | 15 s면 짧은 실행이 시작 순간 한 점만 읽혀 최대가 틀어졌다(4.6절) · 한 번 0.02 s · 대상 멈춤 안 보임. 0은 읽기 실패로 본다 |
 
 ## 6. 실제로 돌린 명령과 결과
@@ -217,6 +238,28 @@
   `-Cards half` → exit 2. 가짜 p7 전체(152번, 스텁) 1분 42초 → `RD_RESULT: plan=p7 … runs=152 completed=152 … footprint=ok … home=isolated … check=ok`, closed 실행 40개 ·
   `args.txt`에 `--card=closed`(open 실행에는 없음). 컨테이너는 지웠다.
 
+### 6.9 D-134 확인
+
+- 맥 Q-K-1(M4 · `--export-pack bench_macos` PCK 17,489,656 B — export.log 알려진 무해 줄 6 · `check-log` PASS · 격리 HOME):
+  - 새 `override.cfg`(이름 줄 있음) + headless BENCH-00 → `BOKO_BENCH RESULT: COMPLETED … driver=opengl3 userdir=BoKo_bench`, 결과 `user_dir` =
+    `{'name': 'BoKo_bench', 'path': '~/Library/Application Support/BoKo_bench'}`, 격리 HOME 안에 `Library/Application Support/BoKo_bench`만 생김.
+  - 대조(옛 `override.cfg` — 이름 줄 없음) → `userdir=BoKo`, `…/Application Support/BoKo`만 생김. → **override.cfg의 `custom_user_dir_name`이 `user://`를 바꾼다**(맥 · 에디터 실행 파일 `--main-pack` 길).
+  - 같은 대역(감싸개 `exec godot --main-pack <PCK>`)으로 `run_matrix.sh --plan smoke --p7-window 1280x720`(22:03:11 → 22:06:47): BENCH-00 · 03 · 04 · 08 COMPLETED(`userdir=BoKo_bench`),
+    BENCH-01 열림 · 닫힘 · 02 · 05는 ABORTED — 모듈 4개가 `SECURITY_FORBIDDEN_FILE_TYPE`로 격리(에디터 실행 파일이 PCK의 내보낸 파일을 원본 트리처럼 보는 것으로 추정 — 대역 한계, 공식 템플릿에서는 확인 안 함).
+    끝 줄 `RD_RESULT: plan=smoke name=smoke_ud runs=8 completed=4 failed=4 … home=isolated userdir=BoKo_bench card=none zip=- check=failed`.
+  - 처음 대역(에디터 실행 파일을 복사해 이름만 바꿈)은 macOS가 띄우지 못했다(서명 깨짐 → 137, 다시 서명해도 `_dyld_start`에서 멈춤) — 그 길은 버렸다.
+- 맥 창 smoke(에디터 실행 파일 `--project` — 카드 길 · 끝 줄 칸 확인, 부하 중 — **참고**, 22:07:06 → 22:11:35 = 4분 29초):
+  `RD_RESULT: plan=smoke name=smoke_ed runs=8 completed=8 failed=0 skipped=0 timeout=0 missing=0 load_failed=8 driver=opengl3 gpu_timer=no rss=ok footprint=ok drawn=ok errors=0 home=isolated userdir=BoKo card=ok zip=- check=userdir`
+  (에디터 실행이라 `userdir=BoKo` → `check=userdir`가 맞다). 끝 줄 `card=open:open` · `card=closed:shut`. 요약 도구 장면 `puzzle:A:run` · `puzzle:A:run_closed` 따로, "카드 상태 다름" 없음. 결과 폴더 0.66 MB.
+- ps1(홈랩 Docker 리눅스 컨테이너 — **Windows 아님**, 새 컨테이너 · 끝나고 지움): 파서 errors=0 · DryRun 계획 줄 smoke 8 · p7 140 · soak 1 · compat 14 · `-Cards open` · `-Cards closed`(112)가 sh와 바이트까지 같음 ·
+  smoke `plan.json` `puzzle_cards` = open · closed. 가짜 smoke → `… home=isolated userdir=BoKo_bench card=ok … check=ok`, `wrong_dir` + `card_stuck` 가짜 → `userdir=BoKo card=wrong:1 … check=userdir,card`,
+  가짜 p7 → `runs=140 completed=140 … userdir=BoKo_bench card=ok … check=ok`, closed 실행 28개(BENCH-01 실사용 5 · 여유 3 + BENCH-09 20).
+- 시험(`tools/ci/run_tests.sh --add` 5개 묶음 — D-134 반영 뒤): `test_bench_launcher` 9 · `test_bench_launcher_p7` 5(계획 수 smoke 8 · p7 140 · 범주별 수 ·
+  closed 28줄이 ① ④에만 · 쌍 순서 · `--p7-cards open|closed` 112 + smoke 흐름 8번 · `userdir=BoKo_bench` · `card=ok` · 셋째 smoke `check=failed,userdir,card` +
+  `user_dir_info` · `card_token`) · `test_summarize_bench` 7 · `test_bench_runner_p7` 4(끝 줄 `userdir=` · `card=closed:shut` · `card=open:open` · 결과 `user_dir` 경로가 `~` 등으로 시작) ·
+  `test_bench_runner_smoke` 7 = **32 cases 실패 0**. R1 exit 0 `R1 ALL PASS` · R2 exit 0(out 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass`.
+  CI 전체(`--phase 6`)는 Queen 지시대로 BENCH-06 확인(L 병합) 뒤 한 번만 돌린다.
+
 ### 6.7 Mock · 스텁 목록
 
 | 무엇 | 어디 | 대신하는 것 |
@@ -225,6 +268,8 @@
 | 가짜 `BoKo_bench.exe`(bash) · `build_info.json`(커밋 `abcdef1…`) | Docker 컨테이너 | Windows 벤치 빌드 |
 | `stub.ps1`(`Get-CimInstance` · `Start-Sleep` 가짜) | Docker 컨테이너 | Windows WMI · 실제 대기 |
 | 프로세스 목록 주입 `--process-list-file`(빈 목록) | 맥 headless · 창 리허설 | MC-1(다른 작업의 Godot을 세지 않게) — 그래서 그 결과 값은 부하 중 참고 |
+| 가짜 실행 파일의 `wrong_dir` · `card_stuck` 표시 파일(D-134) | `test_bench_launcher_p7.gd` · Docker 가짜 `BoKo_bench.exe` | override가 안 먹은 빌드(`userdir=BoKo`) · 닫혀야 할 카드가 열린 채(`card=closed:open`) |
+| 에디터 실행 파일 + `--main-pack` 감싸개(scratch bash, 커밋 안 함) | 맥 Q-K-1 실측 · 대역 smoke(6.9절) | 맥 공식 템플릿 벤치 빌드(`macos-local`) — 사용자 폴더 계산은 같은 엔진 설정 길, 모듈 적재는 다름(6.9절) |
 
 ## 7. 변경 요청 (내 소유가 아닌 곳)
 
@@ -242,15 +287,23 @@
 8. **PERFORMANCE_PLAN §2.4 · §7.1 · §7.2**(무엇) p7 = 152번(퍼즐 카드 열림 · 닫힘), 시간 추정, BENCH-01 · 09 인수 `card`, 결과 `content_stats.card*` 칸, 실행 이름 `…_closed`.
    (왜) Q-O1-1 구현이 정본 표와 달라졌다. PT-04 퍼즐 FPS가 어느 쪽을 쓰는지는 Queen이 정본에서(지시대로 둘 다 기록만).
 9. **P7-L 판정 도구**(무엇) 실행 이름 종류 `puzzle<A|B>_<run|edit>_closed`를 알아야 한다(`summarize_bench.py`는 장면 키 `puzzle:A:run_closed`로 따로 묶음).
+   D-134 PT-04 = 열림 · 닫힘 중 나쁜 값 — `puzzle:A:run` · `puzzle:A:run_closed` 두 설정을 같이 읽어야 한다.
+10. **PERFORMANCE_PLAN §7.3 · §7.2**(무엇) 끝 요약 줄에 `userdir=` · `card=` 칸(그리고 `check` 까닭 `userdir` · `card`), 실행기 끝 줄 `userdir=` · `card=`, 결과 JSON `user_dir` {`name`, `path`}.
+    (왜) D-134 Q-K-1 · Q-K-5 확인을 세션이 끝 줄만으로 하게 하려고 더했다(N-K-18~20). §2.4 · §7.1 · §7.2의 140번 · 카드 인수 · smoke 8은 Queen이 고친다고 했다 — 이 두 칸도 같이.
+- 8번은 D-134에서 Queen이 고친다(140번 · smoke 8). 6번 `remove_tree` = **`tests/support/subprocess_runner.gd` 41~48행**(소유 밖 — 변경 요청 그대로).
 
 ## 8. 못 한 것
 
 - Windows 실물에서 ps1을 돌리지 않았다(컨테이너 마른 실행뿐). Windows의 `APPDATA` 격리 · `PrivateMemorySize64` · `Get-Counter` GPU 표본 · 전체 화면은 smoke로 처음 확인된다.
-- 맥 p7 리허설(112번, 수 시간)은 돌리지 않았다 — 이 Mac에 다른 worktree 작업이 늘 돌아 MC-1/MC-2가 맞지 않고, 사용자가 화면을 쓰고 있다. 그래서 §2.4 시간 추정은 그대로 두었다.
+- 맥 **공식 릴리스 템플릿** 벤치 빌드(`build_windows_bench.sh --step macos-local`)로는 `BoKo_bench` 폴더를 확인하지 못했다 — 이 worktree에 템플릿이 없고 내려받기(네트워크)는 금지.
+  같은 PCK · 같은 `override.cfg`를 에디터 실행 파일 `--main-pack`으로 돌려 확인했다(4.8절 — 엔진은 PCK 폴더의 `override.cfg`를 읽는다). 공식 템플릿 실측 = 단계 1.5 맥 빌드 또는 Windows 첫 smoke.
+- 맥 p7 리허설(140번, 수 시간)은 돌리지 않았다 — 이 Mac에 다른 worktree 작업이 늘 돌아 MC-1/MC-2가 맞지 않고, 사용자가 화면을 쓰고 있다. 그래서 §2.4 시간 추정은 그대로 두었다.
 - BENCH-06 연결(L 병합 뒤). 단계 1.5 zip 빌드(Queen이 부를 때).
 
 ## 9. Queen 결정 요청 · 끝 결과
 
+- **D-134로 닫힘**: Q-K-1(벤치 `override.cfg` `BoKo_bench` = 1차, 맥 실측 4.8절 · APPDATA = 둘째) · Q-K-2(1 s) · Q-K-3(1920×1080보다 클 때만) · Q-K-4(① ④만 — 140) · Q-K-5(smoke 8). 아래 다섯 줄은 기록으로 둔다.
+- **Q-K-6**(새) 1차 방법(`userdir=BoKo_bench`)이 확인된 뒤에도 `home=shared`면 멈출지(N-K-21 — 지금은 멈춤: 냉시작 무효). 냉시작을 다른 길(예: 냉시작 전에 런처가 `BoKo_bench` 폴더만 비움)로 새로 만들면 풀 수 있다.
 - **Q-K-1** Windows `APPDATA` 격리 추정이 틀리면(smoke `home=shared`) 세션을 멈추게 해 두었다 — 그때 대안(`--user-data-dir` 같은 실행 인수 · 프로젝트 설정 `use_custom_user_dir`)을 정해 달라.
 - **Q-K-2** footprint 간격 기본 1 s(macOS 포함 — N-K-14)로 둔 것을 받아 줄지. 15 s가 필요하면 `--footprint-every-s 15`(그때 짧은 실행 최대는 믿을 수 없다).
 - **Q-K-4** 퍼즐 카드 closed를 ① ④만 돌고 ② 스윕 · ③ medium · ⑧ 작은 창은 open만 둘지(그러면 152 → 140, 약 12분 덜). 지금은 지시 글자대로 모두(N-K-17).

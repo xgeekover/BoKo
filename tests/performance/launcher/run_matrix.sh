@@ -34,14 +34,16 @@
 # --plan smoke|p7|soak|compat(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.3, Windows run_bench.ps1 -Plan과 같은 이름 · 같은 실행 목록):
 #   창 = --p7-window(기본 fs = 기기 기본 해상도 전체 화면 — 태그 첫 조각 fs, 요약 표 "기본") · 품질 low(③ ④만 medium) · 허브 = 실제 월드 허브
 #   --hub-world(기본 robo_factory — BENCH-02 `hub_<world>`, Q-S-11) · 메뉴 = BENCH-04 `menu`.
-#   smoke(7번): BENCH-00 · 01(퍼즐 A 실행 중) · 02 · 03 · 04 · 05(한 월드 한 바퀴 — 지도 첫 월드) · 08(온 — 공용 사용자 폴더, 맨 끝) 각 1회, 워밍업 1 s + 창 5 s.
-#   p7(152번 = 112 + 퍼즐 카드 닫힘 40 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, 품질 기본 배율 = low 0.75)
+#   smoke(8번): BENCH-00 · 01(퍼즐 A 실행 중 — 카드 열림 · 이어서 카드 닫힘 `puzzleA_run_closed`, Queen 결정 D-134 Q-K-5) · 02 · 03 · 04 · 05(한 월드 한 바퀴 —
+#     지도 첫 월드) · 08(온 — 공용 사용자 폴더, 맨 끝) 각 1회, 워밍업 1 s + 창 5 s.
+#   p7(140번 = 112 + 퍼즐 카드 닫힘 28 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, 품질 기본 배율 = low 0.75)
 #     ② BENCH-01 · 02 여유 배율 스윕 --p7-sweep(기본 "1.0 0.5" — 0.75 점 = ① 여유) r ≤ 3, 태그 끝 s<배율> ③ BENCH-01 · 02 medium 여유 r ≤ 3
 #     ④ BENCH-09 방식 A · B 번갈아(실행 중 · 여유 — PT-AB Δ 판정 값) × low · medium r ≤ 5 ⑤ BENCH-05 네 월드 한 바퀴씩 r ≤ 5(3 s + 10 s)
 #     ⑥ BENCH-08 냉(새 사용자 폴더 home_cold_r<r>) → 온(같은 폴더 바로 다음) r ≤ 5(1 s + 5 s) ⑦ BENCH-05 P6 `ui` · `status` r ≤ 3(창 --p7-p6-window,
 #     기본 1280x720 — 1 s + 5 s) ⑧ BENCH-01 · 02 실사용 r ≤ 3(창 --p7-small-window, 기본 1280x720 — §9 P 열 참고).
-#     **퍼즐 카드(Queen 결정 P7-O1 Q-O1-1)**: BENCH-01 · 09 줄(① ② ③ ④ ⑧)은 --p7-cards(기본 "open closed")마다 한 줄씩 — 같은 반복 안에서 open 바로 뒤
-#     closed(종류 조각 `puzzleA_run_closed` — 측정 전에 새 블록 카드를 「알았어!」로 닫은 화면). 기본 = 112 + 40 = 152번.
+#     **퍼즐 카드(Queen 결정 P7-O1 Q-O1-1 · D-134 Q-K-4)**: ① BENCH-01(PT-04) · ④ BENCH-09(PT-AB) 줄은 --p7-cards(기본 "open closed")마다 한 줄씩 — 같은 반복
+#     안에서 open 바로 뒤 closed(종류 조각 `puzzleA_run_closed` — 측정 전에 새 블록 카드를 「알았어!」로 닫은 화면). ② 스윕 · ③ medium · ⑧ 작은 창은 open만.
+#     기본 = 112 + 28 = 140번(--p7-cards open이면 옛 112번, closed면 ① ④가 closed인 112번).
 #   soak(1번): BENCH-06 `soak`(P7-L 장면 — 실행기 인수 --soak-minutes=<--soak-minutes, 기본 120>, 외부 시간 제한 = 분 × 60 + 600 s).
 #     **BENCH-06 연결은 P7-L 병합 뒤 확인**(인수 이름 · 시간 제한 — PHASE7_NOTES_K).
 #   compat(14번): --drivers(기본 "opengl3_angle opengl3")를 번갈아 r ≤ 3마다 BENCH-01 · 02 실사용, 끝에 BENCH-08 온 1번씩(태그 끝 angle | gl3 — 엔진 인수
@@ -52,7 +54,9 @@
 #   끝 줄 **RD_RESULT**(세션은 이 줄만 읽는다 — 절대 경로 없음): `RD_RESULT: plan=<p> name=<결과 이름> runs=<계획 수> completed=<n> failed=<n>
 #   skipped=<n> timeout=<n> missing=<n> load_failed=<n> driver=<실제 드라이버들> gpu_timer=yes|no|mixed|none rss=ok|empty:<n>
 #   footprint=ok|empty:<n>(v0.6.1 — rss.csv footprint_kib 열이 모두 빈 실행 수) drawn=ok|short:<n> errors=<ERROR 줄 수> home=isolated|shared|mixed|none
-#   zip=- check=ok|<까닭,…>` — check 까닭 = failed · skipped · missing · driver(compat 밖에서 opengl3가 아님) · rss · footprint · drawn · home. --redraw-counters(모든 실행에 진단 계수기 — 판정 표에서 빠진다) · --screenshots(실행마다 게임 창 그림 screen.png).
+#   userdir=<게임 사용자 폴더 이름들> card=ok|wrong:<n>|none zip=- check=ok|<까닭,…>` — userdir = 실행기 끝 줄 userdir=(벤치 빌드 override.cfg
+#   custom_user_dir_name = BoKo_bench — D-134 Q-K-1), card = 퍼즐 실행의 카드 상태가 설정과 다른 수(끝 줄 card=<요청>:<측정 직전 open|shut>).
+#   check 까닭 = failed · skipped · missing · driver(compat 밖에서 opengl3가 아님) · rss · footprint · drawn · home · userdir(BoKo_bench가 아님) · card. --redraw-counters(모든 실행에 진단 계수기 — 판정 표에서 빠진다) · --screenshots(실행마다 게임 창 그림 screen.png).
 # 출력: <세션>/plan.json(이 계획 — summarize가 읽는다) · conditions_session.txt(세션 시작·이어 쓰기 때 조건 — 부하·Godot 수만) ·
 #   runs/<stamp>/<run_id>/…(run_bench.sh) · home/(실사용·여유 공용 사용자 폴더) · home_cold_rN/(냉시작마다 새 폴더).
 #   요약: python3 -I tools/development/summarize_bench.py <세션> <출력 폴더>
@@ -157,12 +161,13 @@ add() { PLAN+=("$1|$2|$3|$4|$5|$6|$7|$8|$9|${10:-}|${11:-}|${12:-}"); }
 drv_tag() { case "$1" in opengl3_angle) echo angle ;; opengl3) echo gl3 ;; *) echo "$1" ;; esac; }
 # P7 한 줄: bench kind rep meas quality window [태그 꼬리] [배율] [home] [driver] [warmup] [window_s] — 태그 = <창 첫 조각>-<품질>[-꼬리]
 p7() { add "$1" "$2" "$3" "$4" "$5" "$6" "$(res_of "$6")-$5${7:+-$7}" "${8:-}" "${9:-home}" "${10:-}" "${11:-}" "${12:-}"; }
-# 퍼즐 줄(BENCH-01 · 09)을 --p7-cards마다: open = 옛 종류 조각, closed = 끝에 _closed(같은 인수 — 종류만 다름)
+# 퍼즐 줄(① BENCH-01 · ④ BENCH-09 — D-134 Q-K-4)을 --p7-cards마다: open = 옛 종류 조각, closed = 끝에 _closed(같은 인수 — 종류만 다름)
 p7pz() { local c0 k0; for c0 in $P7_CARDS; do k0="$2"; [ "$c0" = "closed" ] && k0="${2}_closed"; p7 "$1" "$k0" "${@:3}"; done; }
 if [ "$MPLAN" = "smoke" ]; then
   W="$P7_WINDOW"; first_w="${P5_WORLDS%% *}"
   p7 BENCH-00 - 1 real_use low "$W" "" "" home "" 1 5
   p7 BENCH-01 puzzleA_run 1 real_use low "$W" "" "" home "" 1 5
+  p7 BENCH-01 puzzleA_run_closed 1 real_use low "$W" "" "" home "" 1 5
   p7 BENCH-02 "hub_$HUB_WORLD" 1 real_use low "$W" "" "" home "" 1 5
   p7 BENCH-03 worldmap 1 real_use low "$W" "" "" home "" 1 5
   p7 BENCH-04 menu 1 real_use low "$W" "" "" home "" 1 5
@@ -185,10 +190,10 @@ elif [ "$MPLAN" = "p7" ]; then
     done
     if [ $r -le 3 ]; then
       for sc in $P7_SWEEP; do
-        p7pz BENCH-01 puzzleA_run $r headroom low "$W" "s$sc" "$sc"
+        p7 BENCH-01 puzzleA_run $r headroom low "$W" "s$sc" "$sc"
         p7 BENCH-02 "hub_$HUB_WORLD" $r headroom low "$W" "s$sc" "$sc"
       done
-      p7pz BENCH-01 puzzleA_run $r headroom medium "$W"
+      p7 BENCH-01 puzzleA_run $r headroom medium "$W"
       p7 BENCH-02 "hub_$HUB_WORLD" $r headroom medium "$W"
     fi
     for q in low medium; do
@@ -201,7 +206,7 @@ elif [ "$MPLAN" = "p7" ]; then
     if [ $r -le 3 ]; then
       p7 BENCH-05 p6_ui $r real_use low "$P7_P6W"
       p7 BENCH-05 p6_status $r real_use low "$P7_P6W"
-      p7pz BENCH-01 puzzleA_run $r real_use low "$P7_SMALL"
+      p7 BENCH-01 puzzleA_run $r real_use low "$P7_SMALL"
       p7 BENCH-02 "hub_$HUB_WORLD" $r real_use low "$P7_SMALL"
     fi
     r=$((r + 1))
@@ -369,12 +374,12 @@ plan_json() {
   elif [ "$IS_P7" = "1" ]; then
     printf ' "result_name": "%s",\n "hub_world": "%s",\n "p7_window": "%s",\n' "$RESULT_NAME" "$HUB_WORLD" "$P7_WINDOW"
     case "$MPLAN" in
-      smoke) printf ' "reps": {"each": 1},\n "contract": {"each": 1, "note": "smoke is not for judgement"},\n' ;;
+      smoke) printf ' "reps": {"each": 1},\n "contract": {"each": 1, "note": "smoke is not for judgement"},\n "puzzle_cards": ["open", "closed"],\n' ;;
       p7) printf ' "reps": {"real_use": 5, "headroom": 3, "sweep": 3, "medium_headroom": 3, "pt_ab": 5, "worlds": 5, "cold": 5, "warm1": 5, "p6": 3, "small_window": 3},\n'
           printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5, "pt_ab": 5},\n'
           printf ' "sweep_note": "render scale %s = this sweep, 0.75 = step 1 headroom (low default)",\n "p7_small_window": "%s",\n "p7_p6_window": "%s",\n' \
             "$P7_SWEEP" "$P7_SMALL" "$P7_P6W"
-          printf ' "puzzle_cards": %s,\n "card_note": "BENCH-01 and BENCH-09 rows run once per card state; closed = new block card closed with its OK button before measuring",\n' \
+          printf ' "puzzle_cards": %s,\n "card_note": "BENCH-01 real_use/headroom and BENCH-09 rows run once per card state (sweep, medium and small window rows: open only); closed = new block card closed with its OK button before measuring",\n' \
             "$(json_list "$P7_CARDS")" ;;
       soak) printf ' "reps": {"soak": 1},\n "soak_minutes": %s,\n "contract": {"soak": 1, "min_laps": 20},\n' "$SOAK_MIN" ;;
       compat) printf ' "reps": {"real_use": 3, "boot_warm": 1},\n "drivers": %s,\n "contract": {"real_use": 3},\n' "$(json_list "$DRIVERS")" ;;
@@ -462,9 +467,10 @@ done_already() {  # $1 = run_id 꼬리(<bench><kind>-r<rep>-<meas>-<tag>) — �
 }
 
 # 끝 요약 줄 RD_RESULT(P7 — 머리 주석). 계획 줄마다 가장 새 실행 폴더 하나를 본다(--resume으로 다시 돈 것 포함). 결과 JSON을 풀지 않고
-# 실행기 끝 줄(BOKO_BENCH RESULT … gpu_timer= drawn= driver=) · 런처 파일(skipped.json · timeout.json · rss.csv · conditions.json · run_env.json)만 읽는다
+# 실행기 끝 줄(BOKO_BENCH RESULT … gpu_timer= drawn= driver= userdir= [card=]) · 런처 파일(skipped.json · timeout.json · rss.csv · conditions.json · run_env.json)만 읽는다
 rd_result() {
   local line tail d last c=0 f=0 sk=0 to=0 mi=0 lf=0 rss_empty=0 fp_empty=0 short=0 errs=0 gt_yes=0 gt_no=0 iso=0 shared=0 drivers="" res st fr dr drv e
+  local udirs="" ud cs card_n=0 card_bad=0
   for line in "${PLAN[@]}"; do
     tail="$(row_tail "$line")"; last=""
     for d in "$SESSION"/runs/*/*Z-"$tail"; do [ -d "$d" ] && last="$d"; done
@@ -486,8 +492,18 @@ rd_result() {
     [ -n "$fr" ] && [ -n "$dr" ] && [ $((dr * 10)) -lt $((fr * 9)) ] && short=$((short + 1))
     drv="$(printf '%s' "$res" | sed -n 's/.* driver=\([A-Za-z0-9_]*\).*/\1/p')"
     case ",$drivers," in *",${drv:-unknown},"*) ;; *) drivers="${drivers:+$drivers,}${drv:-unknown}" ;; esac
+    # 게임 사용자 폴더 이름(D-134 Q-K-1 — 벤치 빌드 override.cfg = BoKo_bench) · 퍼즐 카드(끝 줄 card=<요청>:<측정 직전 open|shut>)
+    ud="$(printf '%s' "$res" | sed -n 's/.* userdir=\([^ ]*\).*/\1/p')"
+    case ",$udirs," in *",${ud:-unknown},"*) ;; *) udirs="${udirs:+$udirs,}${ud:-unknown}" ;; esac
+    cs="$(printf '%s' "$res" | sed -n 's/.* card=\([a-z]*:[a-z]*\).*/\1/p')"
+    if [ -n "$cs" ]; then
+      card_n=$((card_n + 1))
+      case "$cs" in open:open|closed:shut) ;; *) card_bad=$((card_bad + 1)) ;; esac
+    fi
   done
-  local gt="none" home="none" rss="ok" fpst="ok" drawn="ok" check=""
+  local gt="none" home="none" rss="ok" fpst="ok" drawn="ok" check="" card="none"
+  [ $card_n -gt 0 ] && card="ok"
+  [ $card_bad -gt 0 ] && card="wrong:$card_bad"
   [ $gt_yes -gt 0 ] && [ $gt_no -eq 0 ] && gt="yes"
   [ $gt_no -gt 0 ] && [ $gt_yes -eq 0 ] && gt="no"
   [ $gt_yes -gt 0 ] && [ $gt_no -gt 0 ] && gt="mixed"
@@ -505,7 +521,9 @@ rd_result() {
   [ $fp_empty -gt 0 ] && check="${check:+$check,}footprint"
   [ $short -gt 0 ] && check="${check:+$check,}drawn"
   { [ "$home" = "shared" ] || [ "$home" = "mixed" ]; } && check="${check:+$check,}home"
-  echo "RD_RESULT: plan=$MPLAN name=$RESULT_NAME runs=$N completed=$c failed=$f skipped=$sk timeout=$to missing=$mi load_failed=$lf driver=${drivers:-none} gpu_timer=$gt rss=$rss footprint=$fpst drawn=$drawn errors=$errs home=$home zip=- check=${check:-ok}"
+  [ -n "$udirs" ] && [ "$udirs" != "BoKo_bench" ] && check="${check:+$check,}userdir"
+  [ $card_bad -gt 0 ] && check="${check:+$check,}card"
+  echo "RD_RESULT: plan=$MPLAN name=$RESULT_NAME runs=$N completed=$c failed=$f skipped=$sk timeout=$to missing=$mi load_failed=$lf driver=${drivers:-none} gpu_timer=$gt rss=$rss footprint=$fpst drawn=$drawn errors=$errs home=$home userdir=${udirs:-none} card=$card zip=- check=${check:-ok}"
 }
 
 i=0; ran=0; skipped_done=0

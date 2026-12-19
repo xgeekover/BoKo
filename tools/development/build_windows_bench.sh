@@ -15,7 +15,7 @@
 #              `WINDOWS_BENCH_BUILD RESULT: PASS|FAIL <이유>`
 #
 # 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info] [--godot <godot 실행 파일>]
-#   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기) · run_bench.cmd·.ps1 · run_bench_p5.cmd(P5 계획) ·
+#   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기 · 사용자 폴더 이름 BoKo_bench — D-134) · run_bench.cmd·.ps1 · run_bench_p5.cmd(P5 계획) ·
 #   run_bench_smoke.cmd · run_bench_p7.cmd · run_bench_soak.cmd · run_bench_compat.cmd(P7 계획 — PERFORMANCE_PLAN §2.4, P7-K) ·
 #   읽어주세요.txt · build_info.json + 이것을 묶은 BoKo_bench_windows_<커밋>.zip(사용자에게 건넬 파일 하나).
 #   macos-local(선택) = 이 Mac에서 돌릴 벤치 빌드 build/macos_bench_local/(M4 측정용 — 판정 불가 꼬리표): BoKo_bench · BoKo_bench.pck ·
@@ -73,8 +73,9 @@ BENCH_SCENE="res://tests/performance/bench/bench_runner.tscn"
 MAC_DIR="$REPO/build/macos_bench_local"
 # 공식 릴리스 템플릿은 명령줄 씬 경로·--main-pack·--path를 거부한다(disable_path_overrides — P2-C 실측, PHASE2_NOTES_C N-C03).
 # 그래서 시작 씬을 실행 파일 옆 override.cfg로 정한다(엔진이 실행 파일 폴더의 override.cfg를 프로젝트 설정 위에 덮는다 — 실측 확인).
+# 사용자 폴더도 여기서 가른다(D-134 Q-K-1): 제품 = project.godot custom_user_dir_name "BoKo", 벤치 빌드 = "BoKo_bench" — 아이 저장 폴더를 건드리지 않는다.
 write_override() {  # $1 = 폴더
-  printf '; BoKo bench build only - start scene = bench runner (PERFORMANCE_PLAN 7). Without --bench=... it hands off to the game.\n[application]\n\nrun/main_scene="%s"\n' \
+  printf '; BoKo bench build only - start scene = bench runner (PERFORMANCE_PLAN 7). Without --bench=... it hands off to the game.\n; User data folder = BoKo_bench (the game uses BoKo) so bench runs never touch the real save.\n[application]\n\nrun/main_scene="%s"\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="BoKo_bench"\n' \
     "$BENCH_SCENE" > "$1/override.cfg"
 }
 # build_info.json 쓰기(export·macos-local·build-info 공용 — B-08). $1 = 폴더, $2 = 프리셋, $3 = godot 버전 줄, $4 = 알려진 무해 줄 수,
@@ -240,14 +241,14 @@ BoKo 성능 측정용 프로그램 (Windows) — Phase 7
    화면이 여러 번 바뀝니다(메뉴 · 섬 · 블록 코딩 화면 · 지도). 마우스와 키보드를 만지지 말고 기다려 주세요.
    BoKo 게임이 켜져 있으면 먼저 닫아 주세요.
 2. 끝나면 검은 창 맨 아래에 RD_RESULT: 로 시작하는 줄이 나옵니다. 그 줄 끝이 check=ok 가 아니면 멈추고 개발자에게 알려 주세요.
-3. run_bench_p7.cmd 를 두 번 클릭하세요(약 3~4.5시간 — 본 측정). 그동안 컴퓨터를 쓰지 말고 전원선을 꽂아 두세요.
+3. run_bench_p7.cmd 를 두 번 클릭하세요(약 3~4시간 — 본 측정). 그동안 컴퓨터를 쓰지 말고 전원선을 꽂아 두세요.
 4. (부탁받은 때만) run_bench_soak.cmd — 약 2시간 10분. 시작 전에 절전 · 화면 보호기 · 화면 잠금을 끄고 Windows 업데이트를 잠시 멈춰 주세요.
    (부탁받은 때만) run_bench_compat.cmd — 약 20분.
 5. 결과는 results 폴더 안에 <날짜>_<기기>_P7_<계획>_<커밋>.zip 으로 생깁니다(같은 이름의 폴더도). 이 zip 파일을 개발자에게 보내 주세요.
 
 옛 측정(개발자가 따로 부탁할 때만): run_bench.cmd(약 80분) · run_bench_p5.cmd(약 40분) — 결과 results\BoKo_bench_results_....zip
 
-이 프로그램은 인터넷에 연결하지 않고, 아이의 저장 파일(%APPDATA%\BoKo)을 건드리지 않습니다.
+이 프로그램은 인터넷에 연결하지 않고, 아이의 저장 파일(%APPDATA%\BoKo)을 건드리지 않습니다(벤치는 이름이 다른 BoKo_bench 폴더를 씁니다).
 측정용 사용자 폴더는 이 폴더 안 bench_home 에 잠깐 만들었다가 끝나면 지웁니다.
 자세한 안내: 저장소의 docs/release/perf/WINDOWS_BENCH_HOWTO.md · docs/release/perf/RD_SESSION_GUIDE.md
 TXT

@@ -43,7 +43,10 @@ extends Node
 ##   real_use(판정용, 기본) = vsync 켬 + max_fps 60 · headroom(여유 측정) = vsync 끔 + max_fps 0(§3.2)
 ## 출력: <bench-out>/<run_id>.json(기본 bench-out = user://bench/results/) · 표준 출력 표식(절대 경로 없음 — 개인정보)
 ##   `BOKO_MARK bench_measure_start t=<ms> bench=<id>` · 끝 줄 `BOKO_BENCH RESULT: COMPLETED|ABORTED|REFUSED bench=<id> rep=<n> file=<name> …
-##   gpu_timer=<supported|unsupported> drawn=<n> driver=<name>`(drawn · driver = P7-K — 런처 RD_RESULT가 이 줄만 읽는다)
+##   gpu_timer=<supported|unsupported> drawn=<n> driver=<name> userdir=<사용자 폴더 이름> [card=<open|closed>:<open|shut>]`(drawn · driver · userdir ·
+##   card = P7-K — 런처 RD_RESULT가 이 줄만 읽는다. userdir = OS.get_user_data_dir() 마지막 조각 — 벤치 빌드 override.cfg = BoKo_bench, D-134 Q-K-1 ·
+##   card = 퍼즐 벤치만 — 요청한 카드 상태:측정 직전 카드가 떠 있었나). 결과 JSON `user_dir` = {name, path}(path = 앞부분을 %APPDATA% · ~ 등으로 바꾼
+##   경로 — 사용자 이름이 공개 결과에 남지 않게).
 ##   종료 코드 0 = COMPLETED, 4 = ABORTED, 2 = 인수 오류, 3 = 벤치·디버그 빌드 아님.
 ## 안전망: 워밍업 + 측정 창 + 60 s가 지나도 끝나지 않으면 ABORTED(timeout_internal). 바깥 시간 제한은 런처가 따로 건다(§2.3 5단계).
 ## 대본 결정성: 장면 움직임 = "측정 창 시작 뒤 경과 초"의 함수(워밍업 중에는 음수 시각), 난수 고정 시드(bench_scenes.gd).
@@ -320,6 +323,7 @@ func _on_finished() -> void:
 		result["marks"] = early                                  # 측정 창 앞 전환 표식 + 측정 창 표식
 	if root != null and root.has_method(&"bench_soak"):
 		result["soak"] = root.call(&"bench_soak")               # BENCH-06 바퀴 · 검사점(§7.2 ② — P7-L 장면)
+	result["user_dir"] = user_dir_info(OS.get_user_data_dir())  # 아이 저장(BoKo)과 벤치 저장(BoKo_bench) 분리 확인(D-134 Q-K-1)
 	if _redraw != null:
 		result["redraw_counters"] = _redraw.stop(REDRAW_TOP)    # §7.2 ① — 진단 전용
 		_redraw = null
@@ -339,11 +343,33 @@ func _on_finished() -> void:
 	var summ: Dictionary = result["summary"]
 	var status := String(result["result"])
 	# 끝 줄(P7-K — 런처 RD_RESULT가 결과 JSON을 풀지 않고 이 줄만 읽는다): … gpu_timer=… drawn=<측정 창에서 그린 프레임> driver=<렌더링 드라이버>
-	print("BOKO_BENCH RESULT: %s bench=%s rep=%d file=%s written=%s frames=%d fps_avg=%s gpu_timer=%s drawn=%d driver=%s" % [status,
+	# userdir=<사용자 폴더 이름> [card=<요청>:<측정 직전 open|shut>]
+	print("BOKO_BENCH RESULT: %s bench=%s rep=%d file=%s written=%s frames=%d fps_avg=%s gpu_timer=%s drawn=%d driver=%s userdir=%s%s" % [status,
 			String(result["bench_id"]), int(result["rep"]), file_name, str(written), int(result["frames"]), str(summ["fps_avg"]),
 			"supported" if bool(result["gpu_timer_supported"]) else "unsupported", int(result["frames_drawn"]),
-			RenderingServer.get_current_rendering_driver_name()])
+			RenderingServer.get_current_rendering_driver_name(), String((result["user_dir"] as Dictionary)["name"]),
+			card_token(result.get("content_stats", {}) as Dictionary)])
 	get_tree().quit(0 if status == "COMPLETED" and written else EXIT_ABORTED)
+
+
+## 사용자 폴더 기록(머리 주석): name = 마지막 조각(빈칸 → _), path = %APPDATA% · $XDG_DATA_HOME · ~(HOME · USERPROFILE)로 앞부분을 바꾼 경로 — 그 밖이면 그대로
+## (런처가 APPDATA를 bench_home으로 돌렸으면 %APPDATA%로 시작 — 사용자 이름 없음)
+static func user_dir_info(dir: String) -> Dictionary:
+	var norm := dir.replace("\\", "/").trim_suffix("/")
+	var path := norm
+	for pair: Array in [["APPDATA", "%APPDATA%"], ["XDG_DATA_HOME", "$XDG_DATA_HOME"], ["HOME", "~"], ["USERPROFILE", "~"]]:
+		var base := OS.get_environment(String(pair[0])).replace("\\", "/").trim_suffix("/")
+		if not base.is_empty() and (norm.nocasecmp_to(base) == 0 or norm.to_lower().begins_with(base.to_lower() + "/")):  # Windows 드라이브 글자 대소문자
+			path = String(pair[1]) + norm.substr(base.length())
+			break
+	return {"name": norm.get_file().replace(" ", "_"), "path": path}
+
+
+## 끝 줄 card 조각(퍼즐 벤치 content_stats.card가 있을 때만): " card=<요청>:<open|shut>"
+static func card_token(stats: Dictionary) -> String:
+	if not stats.has("card"):
+		return ""
+	return " card=%s:%s" % [String(stats["card"]), "open" if bool(stats.get("card_open_at_ready", false)) else "shut"]
 
 
 ## --screenshot(머리 주석): 측정 창이 끝난 뒤 루트 화면 한 장(절반 크기). headless·빈 경로면 하지 않는다

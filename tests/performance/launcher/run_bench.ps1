@@ -19,13 +19,14 @@
 #     [-Cards "open,closed"]
 #     [-RecordModel] [-Screenshots] [-RedrawCounters] [-KeepHome] [-DryRun] [-McWaitS 300] [-McPollS 10] [-PauseS 10]
 # ── Phase 7 계획(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.3, macOS run_matrix.sh --plan과 **같은 실행 목록 · 같은 실행 이름**) ──
-#   smoke(7번): BENCH-00 · 01(퍼즐 A 실행 중) · 02(실제 월드 허브) · 03(월드맵) · 04(메인 메뉴) · 05(첫 월드 한 바퀴) · 08(온) 각 1회, 워밍업 1 s + 창 5 s.
-#   p7(152번 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, low 기본 배율 0.75)
+#   smoke(8번): BENCH-00 · 01(퍼즐 A 실행 중 — 카드 열림 · 이어서 카드 닫힘, D-134 Q-K-5) · 02(실제 월드 허브) · 03(월드맵) · 04(메인 메뉴) ·
+#     05(첫 월드 한 바퀴) · 08(온) 각 1회, 워밍업 1 s + 창 5 s.
+#   p7(140번 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, low 기본 배율 0.75)
 #     ② BENCH-01 · 02 여유 배율 1.0 · 0.5(r ≤ 3 — 0.75 점 = ①) ③ BENCH-01 · 02 medium 여유(r ≤ 3) ④ BENCH-09 방식 A · B × low · medium(r ≤ 5)
 #     ⑤ BENCH-05 네 월드 한 바퀴씩(r ≤ 5 — 3 s + 10 s, 시간 제한 600 s) ⑥ BENCH-08 냉(새 사용자 폴더 home_cold_r<r>) → 온(같은 폴더 바로 다음)
 #     ⑦ BENCH-05 P6 `ui` · `status`(r ≤ 3, 창 -P6Window) ⑧ BENCH-01 · 02 실사용(r ≤ 3, 창 -SmallWindow).
-#     퍼즐 카드(Queen 결정 P7-O1 Q-O1-1): BENCH-01 · 09 줄(① ② ③ ④ ⑧)은 -Cards(기본 open,closed)마다 한 줄씩 — open 바로 뒤 closed(종류 조각 끝 _closed,
-#     실행기 인수 --card=closed = 측정 전에 새 블록 카드를 「알았어!」로 닫음). 기본 112 + 40 = 152번(-Cards open이면 옛 112번).
+#     퍼즐 카드(Queen 결정 P7-O1 Q-O1-1 · D-134 Q-K-4): ① BENCH-01 · ④ BENCH-09 줄은 -Cards(기본 open,closed)마다 한 줄씩 — open 바로 뒤 closed(종류 조각
+#     끝 _closed, 실행기 인수 --card=closed = 측정 전에 새 블록 카드를 「알았어!」로 닫음). ② ③ ⑧은 open만. 기본 112 + 28 = 140번(-Cards open이면 옛 112번).
 #   soak(1번): BENCH-06(장시간 장면 — 실행기 인수 --soak-minutes=<-SoakMinutes>, 외부 시간 제한 = 분 × 60 + 600 s).
 #   compat(14번): -Drivers를 번갈아(엔진 인수 --rendering-driver) r ≤ 3마다 BENCH-01 · 02 실사용, 끝에 BENCH-08 온 1번씩. 태그 끝 angle | gl3.
 #   창 -Window fs(기본) = 기기 기본 해상도 전체 화면(--fullscreen — 태그 첫 조각 fs), WxH = 그 크기의 창(--windowed --resolution WxH).
@@ -33,14 +34,16 @@
 #   build_info.json · <run_id>\{결과 JSON, conditions.json, run_env.json, rss.csv, cpu.csv, gpu_util.csv, stdout.log, stderr.log})
 #   + 묶음 results\<결과 이름>.zip. 결과 이름 = <YYYY-MM-DD>_<DeviceId>_P7_<plan>_<commit7>(§7.3 — 날짜 = 이 PC의 오늘, commit7 = build_info.json
 #   커밋 앞 7자리, 없으면 unknown. 같은 날 같은 계획이 이미 있으면 끝에 -2 · -3).
-#   **사용자 폴더 격리**: 실행마다 자식 프로세스의 APPDATA = <이 폴더>\bench_home\<결과 이름>\<home>(냉시작 = 새 폴더). 게임은 사용자 폴더를
-#   APPDATA 아래에 만든다(추정 — smoke 끝 줄 home=isolated로 확인). 진짜 %APPDATA%\BoKo(아이 저장)는 읽지도 쓰지도 지우지도 않는다.
+#   **사용자 폴더 분리(D-134 Q-K-1)**: ① 1차 = 벤치 빌드 override.cfg의 application/config/custom_user_dir_name="BoKo_bench"(제품 = BoKo) — 벤치는
+#   %APPDATA%\BoKo_bench를 쓴다(끝 줄 userdir=BoKo_bench로 확인). ② 둘째 안전장치 = 실행마다 자식 프로세스의 APPDATA = <이 폴더>\bench_home\<결과 이름>\<home>
+#   (냉시작 = 새 폴더 — 게임이 APPDATA를 따르는지는 추정, smoke 끝 줄 home=isolated로 확인). 진짜 %APPDATA%\BoKo(아이 저장)는 읽지도 쓰지도 지우지도 않는다.
 #   LOCALAPPDATA(그래픽 드라이버 셰이더 캐시)는 건드리지 않는다. 계획이 끝나면 bench_home\<결과 이름>을 지운다(-KeepHome이면 둔다).
 #   끝 줄 RD_RESULT(세션은 이 줄만 읽는다 — 절대 경로 없음, macOS run_matrix.sh와 같은 꼴):
 #     RD_RESULT: plan=<p> name=<결과 이름> runs=<계획 수> completed=<n> failed=<n> skipped=<n> timeout=<n> missing=<n> load_failed=<n>
 #       driver=<실제 드라이버들> gpu_timer=yes|no|mixed|none rss=ok|empty:<n> footprint=ok|empty:<n> drawn=ok|short:<n> errors=<ERROR 줄 수>
-#       home=isolated|shared|mixed|none zip=<묶음 파일 이름> check=ok|<까닭,…>   — 까닭 = failed · skipped · missing · driver(compat 밖에서 opengl3이
-#       아님) · rss · footprint · drawn · home
+#       home=isolated|shared|mixed|none userdir=<게임 사용자 폴더 이름들> card=ok|wrong:<n>|none zip=<묶음 파일 이름> check=ok|<까닭,…>
+#       — 까닭 = failed · skipped · missing · driver(compat 밖에서 opengl3이 아님) · rss · footprint · drawn · home · userdir(BoKo_bench가 아님) ·
+#       card(퍼즐 실행의 측정 직전 카드 상태가 설정과 다름 — 끝 줄 card=<요청>:<open|shut>)
 #   -RecordModel: 제조사 · 모델을 device.json에 적는다(**사람이 동의했을 때만** — 기본은 안 적고 model_recorded = false).
 #   -Screenshots: 실행마다 측정 끝에 게임 창 그림 한 장(screen.png — 실행기가 게임 화면만 저장, 바탕 화면 · 작업 표시줄 아님).
 #   -RedrawCounters: 진단 전용 다시 그리기 계수(판정 표에서 빠진다 — 태그 끝 redraw). -DryRun: 계획 목록 · 결과 이름 · plan.json만 보이고 끝.
@@ -381,7 +384,7 @@ function Invoke-P7Run($row) {
   $dir = Join-Path $session $runId
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $out = [ordered]@{ line = ""; status = ""; driver = ""; gpu_timer = ""; frames = 0; drawn = 0; rss_samples = 0; footprint_samples = 0; errors = 0; isolated = $false;
-                     load_failed = $false }
+                     load_failed = $false; userdir = ""; card = "" }
   $cond = Wait-Conditions
   Write-Json $cond (Join-Path $dir "conditions.json")
   if (-not $cond.mc1_ok) {
@@ -415,10 +418,12 @@ function Invoke-P7Run($row) {
   $m = Invoke-Measured $argList $dir $row.timeout $homeDir
   $out.rss_samples = $m.rss_samples
   $out.footprint_samples = $m.footprint_samples
-  $out.isolated = (Test-Path (Join-Path $homeDir "BoKo")) -or (Test-Path (Join-Path $homeDir "Godot\app_userdata\BoKo"))
+  # 게임 사용자 폴더가 APPDATA(bench_home) 아래 생겼나 — 벤치 빌드 = BoKo_bench(override.cfg — D-134 Q-K-1), 옛 빌드 = BoKo
+  $out.isolated = (Test-Path (Join-Path $homeDir "BoKo_bench")) -or (Test-Path (Join-Path $homeDir "BoKo")) -or
+                  (Test-Path (Join-Path $homeDir "Godot\app_userdata\BoKo"))
   Write-Json ([ordered]@{ home = $row.home; home_isolated = $out.isolated; window_args = ($engine -join " "); rendering_driver_arg = [string]$row.driver;
                           redraw_counters = [bool]$RedrawCounters; screenshot = (Test-Path (Join-Path $dir "screen.png")) }) (Join-Path $dir "run_env.json")
-  # 실행기 끝 줄(BOKO_BENCH RESULT <상태> … frames= gpu_timer= drawn= driver=)과 ERROR 줄 — 결과 JSON을 풀지 않는다(macOS run_matrix.sh와 같게)
+  # 실행기 끝 줄(BOKO_BENCH RESULT <상태> … frames= gpu_timer= drawn= driver= userdir= [card=])과 ERROR 줄 — 결과 JSON을 풀지 않는다(macOS run_matrix.sh와 같게)
   $logLines = @()
   foreach ($f in @("stdout.log", "stderr.log")) {
     $lp = Join-Path $dir $f
@@ -433,6 +438,8 @@ function Invoke-P7Run($row) {
   if ($endLine -match ' drawn=([0-9]+)') { $out.drawn = [int]$Matches[1] }
   if ($endLine -match ' driver=([A-Za-z0-9_]+)') { $out.driver = $Matches[1] }
   if ($endLine -match ' gpu_timer=([a-z]+)') { $out.gpu_timer = $Matches[1] }
+  if ($endLine -match ' userdir=(\S+)') { $out.userdir = $Matches[1] }
+  if ($endLine -match ' card=([a-z]+:[a-z]+)') { $out.card = $Matches[1] }
   if ($m.timed_out) { $status = "TIMEOUT"; Write-Json @{ result = "TIMEOUT"; timeout_s = $row.timeout } (Join-Path $dir "timeout.json") }
   $out.status = $status
   $out.line = "{0}`t{1}`t{2}`texit={3}`ttimeout={4}`tmc2={5}`t{6}" -f $label, $row.rep, $row.meas, $m.exit, $(if ($m.timed_out) { 1 } else { 0 }), $mc2,
@@ -444,6 +451,8 @@ function Invoke-P7Run($row) {
 function Get-RdResult($results, [int]$planned, $zipName) {
   $c = 0; $f = 0; $sk = 0; $to = 0; $lf = 0; $rssEmpty = 0; $fpEmpty = 0; $short = 0; $errs = 0; $gtYes = 0; $gtNo = 0; $iso = 0; $shared = 0
   $seenDrivers = New-Object System.Collections.Generic.List[string]
+  $seenDirs = New-Object System.Collections.Generic.List[string]
+  $cardN = 0; $cardBad = 0
   foreach ($x in $results) {
     if ($x.status -eq "SKIPPED") { $sk++; continue }
     if ($x.status -eq "TIMEOUT") { $to++; $f++ } elseif ($x.status -eq "COMPLETED") { $c++ } else { $f++ }
@@ -457,6 +466,12 @@ function Get-RdResult($results, [int]$planned, $zipName) {
     if ($x.frames -gt 0 -and ($x.drawn * 10) -lt ($x.frames * 9)) { $short++ }
     $dn = if ($x.driver) { $x.driver } else { "unknown" }
     if (-not $seenDrivers.Contains($dn)) { $seenDrivers.Add($dn) }
+    $un = if ($x.userdir) { $x.userdir } else { "unknown" }
+    if (-not $seenDirs.Contains($un)) { $seenDirs.Add($un) }
+    if ($x.card) {
+      $cardN++
+      if ($x.card -ne "open:open" -and $x.card -ne "closed:shut") { $cardBad++ }
+    }
   }
   $mi = $planned - $c - $f - $sk
   $gt = "none"
@@ -467,6 +482,8 @@ function Get-RdResult($results, [int]$planned, $zipName) {
   $fpState = if ($fpEmpty -gt 0) { "empty:$fpEmpty" } else { "ok" }
   $drawnState = if ($short -gt 0) { "short:$short" } else { "ok" }
   $driverText = if ($seenDrivers.Count -gt 0) { $seenDrivers -join "," } else { "none" }
+  $dirText = if ($seenDirs.Count -gt 0) { $seenDirs -join "," } else { "none" }
+  $cardState = if ($cardBad -gt 0) { "wrong:$cardBad" } elseif ($cardN -gt 0) { "ok" } else { "none" }
   $why = New-Object System.Collections.Generic.List[string]
   if ($f -gt 0) { $why.Add("failed") }
   if ($sk -gt 0) { $why.Add("skipped") }
@@ -476,17 +493,19 @@ function Get-RdResult($results, [int]$planned, $zipName) {
   if ($fpEmpty -gt 0) { $why.Add("footprint") }
   if ($short -gt 0) { $why.Add("drawn") }
   if ($homeState -eq "shared" -or $homeState -eq "mixed") { $why.Add("home") }
+  if ($seenDirs.Count -gt 0 -and $dirText -ne "BoKo_bench") { $why.Add("userdir") }
+  if ($cardBad -gt 0) { $why.Add("card") }
   $check = if ($why.Count -gt 0) { $why -join "," } else { "ok" }
   return ("RD_RESULT: plan={0} name={1} runs={2} completed={3} failed={4} skipped={5} timeout={6} missing={7} load_failed={8} driver={9} " +
-          "gpu_timer={10} rss={11} footprint={12} drawn={13} errors={14} home={15} zip={16} check={17}") -f $Plan, $resultName, $planned, $c, $f, $sk,
-          $to, $mi, $lf, $driverText, $gt, $rssState, $fpState, $drawnState, $errs, $homeState, $zipName, $check
+          "gpu_timer={10} rss={11} footprint={12} drawn={13} errors={14} home={15} userdir={16} card={17} zip={18} check={19}") -f $Plan, $resultName,
+          $planned, $c, $f, $sk, $to, $mi, $lf, $driverText, $gt, $rssState, $fpState, $drawnState, $errs, $homeState, $dirText, $cardState, $zipName, $check
 }
 
 # ── 계획 목록 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 $runPlan = New-Object System.Collections.Generic.List[object]
 $reps = if ($Quick) { 1 } else { $Rep }
 if ($Plan -eq "smoke") {
-  $smokeRows = @(@("BENCH-00", "-"), @("BENCH-01", "puzzleA_run"), @("BENCH-02", "hub_$HubWorld"), @("BENCH-03", "worldmap"), @("BENCH-04", "menu"),
+  $smokeRows = @(@("BENCH-00", "-"), @("BENCH-01", "puzzleA_run"), @("BENCH-01", "puzzleA_run_closed"), @("BENCH-02", "hub_$HubWorld"), @("BENCH-03", "worldmap"), @("BENCH-04", "menu"),
                  @("BENCH-05", "transition_$($p5Worlds[0])"), @("BENCH-08", "boot_real"))
   foreach ($bk in $smokeRows) { $runPlan.Add((New-Row $bk[0] $bk[1] 1 "real_use" "low" $Window "" "" "home" "" "1" "5")) }
 } elseif ($Plan -eq "p7") {
@@ -503,10 +522,10 @@ if ($Plan -eq "smoke") {
     }
     if ($r -le 3) {
       foreach ($sc in @("1.0", "0.5")) {
-        Add-PzRows "BENCH-01" "puzzleA_run" $r "headroom" "low" $Window ("s" + $sc) $sc
+        $runPlan.Add((New-Row "BENCH-01" "puzzleA_run" $r "headroom" "low" $Window ("s" + $sc) $sc "" "" "" ""))
         $runPlan.Add((New-Row "BENCH-02" "hub_$HubWorld" $r "headroom" "low" $Window ("s" + $sc) $sc "" "" "" ""))
       }
-      Add-PzRows "BENCH-01" "puzzleA_run" $r "headroom" "medium" $Window "" ""
+      $runPlan.Add((New-Row "BENCH-01" "puzzleA_run" $r "headroom" "medium" $Window "" "" "" "" "" ""))
       $runPlan.Add((New-Row "BENCH-02" "hub_$HubWorld" $r "headroom" "medium" $Window "" "" "" "" "" ""))
     }
     foreach ($q in @("low", "medium")) {
@@ -519,7 +538,7 @@ if ($Plan -eq "smoke") {
     if ($r -le 3) {
       $runPlan.Add((New-Row "BENCH-05" "p6_ui" $r "real_use" "low" $P6Window "" "" "" "" "" ""))
       $runPlan.Add((New-Row "BENCH-05" "p6_status" $r "real_use" "low" $P6Window "" "" "" "" "" ""))
-      Add-PzRows "BENCH-01" "puzzleA_run" $r "real_use" "low" $SmallWindow "" ""
+      $runPlan.Add((New-Row "BENCH-01" "puzzleA_run" $r "real_use" "low" $SmallWindow "" "" "" "" "" ""))
       $runPlan.Add((New-Row "BENCH-02" "hub_$HubWorld" $r "real_use" "low" $SmallWindow "" "" "" "" "" ""))
     }
   }
@@ -586,11 +605,11 @@ if ($isP7) {
   $planInfo = [ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1"; plan = $Plan;
                           result_name = $resultName; hub_world = $HubWorld; p7_window = $Window; p7_small_window = $SmallWindow; p7_p6_window = $P6Window;
                           reps = $repsInfo; contract = $contract; soak_minutes = $SoakMinutes; drivers = $driverList;
-                          puzzle_cards = @(if ($Plan -eq "p7") { $cardList } else { "open" });
+                          puzzle_cards = @(if ($Plan -eq "p7") { $cardList } elseif ($Plan -eq "smoke") { "open", "closed" } else { "open" });
                           redraw_counters = [bool]$RedrawCounters; screenshots = [bool]$Screenshots;
                           runs = @($runPlan | ForEach-Object { Get-RowTail $_ }); runs_planned = $runPlan.Count;
                           mc = [ordered]@{ wait_s = $McWaitS; poll_s = $McPollS; load_max_pct = $LoadMaxPct }; pause_s = $PauseS;
-                          user_folder = "APPDATA per run = bench_home\<result name>\<home> (cold = new folder)"; keep_home = [bool]$KeepHome;
+                          user_folder = "override.cfg custom_user_dir_name = BoKo_bench; APPDATA per run = bench_home\<result name>\<home> (cold = new folder)"; keep_home = [bool]$KeepHome;
                           device_id = $DeviceId; device_class = $DeviceClass; started_at_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
 } else {
   $planInfo = [ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1";
@@ -621,7 +640,7 @@ if ($DryRun) {   # 계획 목록 · 결과 이름 · plan.json만(아무것도 �
 
 Write-Host ""
 if ($isP7) {
-  $minutes = switch ($Plan) { "smoke" { "약 10~15분" } "p7" { "약 3~4.5시간" } "soak" { "약 {0}분" -f ($SoakMinutes + 10) } "compat" { "약 20분" } }
+  $minutes = switch ($Plan) { "smoke" { "약 10~15분" } "p7" { "약 3~4시간" } "soak" { "약 {0}분" -f ($SoakMinutes + 10) } "compat" { "약 20분" } }
   Write-Host ("BoKo 성능 측정({0})을 시작해요({1} + 조건 기다림). 화면이 몇 번 바뀌어도 그대로 두세요." -f $Plan, $minutes)
 } else {
   Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 80분 — -Quick이면 약 16분, -Plan p3이면 약 50분, -Plan p4이면 약 6분, -Plan p5이면 약 40분)."

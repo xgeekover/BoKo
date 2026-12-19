@@ -58,7 +58,8 @@
 #     (예: `…-BENCH-09puzzleB_run-r3-headroom-1920-low`) — summarize_bench.py가 이것으로 장면·방식·구간을 가른다. --card closed면 끝에 `_closed`
 #     (`puzzleA_run_closed` — P7, 카드를 닫은 퍼즐 화면 · 옛 이름 = 카드 열린 화면).
 #   · --home <폴더> = 측정 전용 사용자 폴더(MC-7 — 셰이더 캐시·user://가 진짜 BoKo 폴더를 건드리지 않게, 냉시작 = 새 폴더 — §1.2).
-#     주지 않으면 실행 파일이 보통 사용자 폴더(~/Library/Application Support/BoKo 등)에 셰이더 캐시를 쓴다.
+#     주지 않으면 실행 파일이 보통 사용자 폴더(벤치 빌드 = ~/Library/Application Support/BoKo_bench — override.cfg custom_user_dir_name, D-134 ·
+#     에디터 실행 = …/BoKo)에 셰이더 캐시를 쓴다.
 #   · P7(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 종류 조각 `menu`(BENCH-04 메인 메뉴 — bench_menu.tscn) · `hub_<world>`(BENCH-02
 #     --world <module_id> = 실제 월드 허브 — bench_hub.gd 월드 모드. --scene 허브 = 옛 시험 허브 `hub`, A/B 기준만) · `soak`(BENCH-06 — bench_soak.tscn,
 #     외부 시간 제한 기본 7800 s = 2 h 10 m). 더한 인수: [--rendering-driver opengl3|opengl3_angle](엔진 인수 — compat 계획) ·
@@ -382,10 +383,14 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
 # 실행 환경(P7-K): 사용자 폴더 이름(경로 아님 — 공개 저장소) · 격리 확인(그 폴더 안에 BoKo 사용자 폴더가 생겼나 — macOS ~/Library/Application Support,
 # Linux XDG_DATA_HOME) · 창 인수 · 드라이버 인수 · 계수기 · 스크린샷
 run_env_json() {
-  local iso=false hname="" shot=false
+  local iso=false hname="" shot=false ud
   if [ -n "$ISO_HOME" ]; then
     hname="$(basename "$ISO_HOME")"
-    { [ -d "$ISO_HOME/Library/Application Support/BoKo" ] || [ -d "$ISO_HOME/.local/share/BoKo" ] || [ -d "$ISO_HOME/.local/share/godot/app_userdata/BoKo" ]; } && iso=true
+    # 게임 사용자 폴더가 격리 HOME 아래 생겼나 — 벤치 빌드 = BoKo_bench(override.cfg custom_user_dir_name — D-134 Q-K-1), 에디터 실행 = BoKo
+    for ud in "Library/Application Support/BoKo_bench" "Library/Application Support/BoKo" ".local/share/BoKo_bench" ".local/share/BoKo" \
+              ".local/share/godot/app_userdata/BoKo"; do
+      [ -d "$ISO_HOME/$ud" ] && iso=true
+    done
   fi
   [ -f "$1/screen.png" ] && shot=true
   printf '{\n "home": "%s",\n "home_isolated": %s,\n "window_args": "%s",\n "rendering_driver_arg": "%s",\n "redraw_counters": %s,\n "screenshot": %s\n}\n' \
