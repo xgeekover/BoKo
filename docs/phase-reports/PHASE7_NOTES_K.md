@@ -346,6 +346,12 @@
 - **Q-K-4** 퍼즐 카드 closed를 ① ④만 돌고 ② 스윕 · ③ medium · ⑧ 작은 창은 open만 둘지(그러면 152 → 140, 약 12분 덜). 지금은 지시 글자대로 모두(N-K-17).
 - **Q-K-5** smoke에 BENCH-01 closed 1번을 더할지(7 → 8) — 카드 닫기 길이 기준 기기에서 도는지 p7 전에 볼 수 있다. 지금은 계약(smoke 7)대로 넣지 않았다.
 - **Q-K-3** "1920×1080보다 크면 1920×1080도"(N-K-5)를 p7 두 번으로 처리하는 것 — 기준 기기 기본 해상도가 1920×1080이면 필요 없다.
+- **끝 결과 — BENCH-06 연결 뒤**(커밋 `bd67409` 깨끗한 트리 — 그 뒤 커밋은 이 메모뿐):
+  - `tools/ci/run_ci.sh --phase 6` run_id `20261219T133147Z-bd67409-onft`(13:31:47 → 14:25:56 UTC) — 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2`
+    = PR1 `not_run` · R3 `not_executed=9 failed=0`(창 모드 ID 9개 — 앞과 같은, 정상으로 보는 FAIL). testcase 1,908(앞 1,893 + K 새 1 `test_bench_06_soak_takes_launcher_arguments` + P7-L 병합분),
+    XML 실패 0, `REQUIRED_TESTS RESULT: FAIL phase=6 required=663 missing=0 failed=0`, G1 `dirty=False`. 내 묶음: `test_bench_launcher` 9 · `_p7` 5 · `test_summarize_bench` 7 ·
+    `test_bench_runner_p7` 5 · `_smoke` 7 실패 0(L의 `test_judge_perf` 12 · `test_long_cycle_leaks` 1도 실패 0).
+  - R1 exit 0 `R1 ALL PASS` · R2 exit 0(out 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass`.
 - **끝 결과**(커밋 `9110235` 깨끗한 트리 — 카드 작업까지):
   - `tools/ci/run_ci.sh --phase 6` run_id `20261219T114954Z-9110235-59t3`(20:49:54 → 21:43:29) — 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2`
     = PR1 `not_run` · R3 `not_executed=9 failed=0`(창 모드 ID 9개 — 정상으로 보는 FAIL). testcase 1,893(기존 1,883 + 새 10 — `test_bench_launcher_p7` 5 ·
