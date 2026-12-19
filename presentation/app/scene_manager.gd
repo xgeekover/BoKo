@@ -4,6 +4,8 @@ extends Node
 ## 전환 절차 정본 = §7.4 S1~S7(ADR-0024):
 ##   S1(request 안, 동기): load_generation++ · 입력 잠금 · 덮개 시작 · transition_started — 나머지는 call_deferred(SC-8).
 ##   S2(덮개가 다 덮인 뒤 + 다음 유휴 시점): 떠나는 콘텐츠 teardown()·(허브면 HookHost.release_all)·queue_free · 범위 해제(스테이지·이전 월드).
+##     teardown **앞**에 떠나는 콘텐츠 · UIRoot의 재질 셰이더를 ShaderKeeper에 남긴다(BUG-0094 — 같은 셰이더를 장면마다 다시 컴파일하지 않게,
+##     키마다 재질 하나(BaseMaterial3D = 텍스처 없는 사본 · 파티클 처리 재질 = 원본) · 앱 수명. 노드 인스턴스는 그대로 캐시하지 않는다 — SC-2).
 ##   S3·S4: 새 자원 요청(메뉴·월드맵 = core load_now, 시험 씬 = stage request_async, 허브 = 모듈 entry_scene world:<id> + world_hub core)
 ##   → load_finished 수신(세대가 다르면 버림).
 ##   S5: (모듈 씬이면 입구 검사) → 인스턴스 → root.setup(services, args) **먼저** → add_child · UIManager replace/clear.
@@ -83,6 +85,8 @@ var _finishing: bool = false             # S7 덮개 걷는 중
 var _hub_entry: String = ""              # HUB 전환 — 이번에 요청한 모듈 entry_scene 경로
 var _requested_scope: StringName = &""   # 이번 전환이 새로 쥔 범위(S6에서 놓는다 — world:<id>·stage)
 var _unregistered_warned: Dictionary = {}   # 화면 ID → true(화면 표에 없음 WARN은 한 번)
+var _shader_keeper: ShaderKeeper = ShaderKeeper.new()   # (BUG-0094) 재질 셰이더 살려 두기 — 앱 수명
+var _keeper_cap_warned: bool = false
 
 
 func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_root: CanvasLayer, input: InputManager) -> void:
@@ -184,6 +188,11 @@ func get_current_route() -> Route:
 	return _current_route
 
 
+## (BUG-0094) 재질 셰이더 살려 두기(시험 · 진단)
+func get_shader_keeper() -> ShaderKeeper:
+	return _shader_keeper
+
+
 ## ContentRoot의 현재 씬 루트(시험 씬·메뉴 배경). 없으면 null(LK-T01·T02)
 func get_current_content() -> Node:
 	if _current_content != null and is_instance_valid(_current_content):
@@ -223,6 +232,7 @@ func _try_leave(gen: int) -> void:
 ## S2 — 떠나는 쪽 정리(새 자원을 요청하기 전에)
 func _leave_current(next: Route) -> void:
 	var content: Node = get_current_content()
+	_keep_shaders(content)
 	if content != null:
 		if content.has_method("teardown"):
 			content.call("teardown")
@@ -242,6 +252,16 @@ func _leave_current(next: Route) -> void:
 	var next_world: StringName = next.world_id if next.kind == Route.Kind.HUB or next.kind == Route.Kind.PUZZLE else &""
 	if prev_world != &"" and prev_world != next_world:
 		_services.assets.release_scope(AssetLoaderPort.world_scope(prev_world))
+
+
+## (BUG-0094) 떠나는 콘텐츠 · UIRoot(퍼즐 보드는 화면 안 SubViewport) 재질의 셰이더 키를 남긴다 — teardown · queue_free 앞
+func _keep_shaders(content: Node) -> void:
+	_shader_keeper.retain_from(content)
+	_shader_keeper.retain_from(_ui)
+	if _shader_keeper.over_cap_count() > 0 and not _keeper_cap_warned and _services != null and _services.logger != null:
+		_keeper_cap_warned = true
+		_services.logger.warn(&"scene", "shader keeper is full - later material shaders may be recompiled on every scene entry",
+				{"held": _shader_keeper.held_count(), "cap": ShaderKeeper.MAX_HELD})
 
 
 ## S3 — 새 자원 요청
