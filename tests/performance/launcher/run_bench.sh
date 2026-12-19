@@ -5,6 +5,10 @@
 #   (+ 세션 폴더에 device.json · summary.txt · 실행 파일 옆에 있으면 build_info.json 사본)
 #   rss = `ps -o rss=`(KiB) · cpu = `ps -o time=` 누적 CPU 시간 차분(F4-E4) · gpu = macOS `ioreg … IOAccelerator` "Device Utilization %"(시스템 전체 —
 #   F4-E5), Linux /sys/class/drm/card*/device/gpu_busy_percent(장치 전체 = scope system, 없으면 빈 칸 = 미측정). 컴퓨터 이름·사용자 이름은 적지 않는다.
+#   rss.csv 셋째 열 footprint_kib(PERFORMANCE_PLAN v0.6.1 — Queen D-131, BUG-0094: 프로세스가 혼자 쥔 메모리, 압축 · 스왑 몫 포함 — macOS RSS는 그 몫을
+#   빼서 누수 추세를 가린다) = macOS `footprint -f bytes -p <pid>`의 phys_footprint · Linux /proc/<pid>/status RssAnon + VmSwap. 기본 1 s마다
+#   (--footprint-every-s N이면 N s마다 — 그 사이 줄은 빈 칸; 정본은 macOS 15 s까지 허용. M4 실측 한 번 0.02 s · 대상 멈춤 안 보임 —
+#   15 s면 30 s 창에 2~3점, 짧은 smoke 실행은 시작 순간 한 점뿐이라 최대가 틀어져 1 s로 둠). 못 읽으면 빈 칸(측정은 계속 · 다음 표본에서 다시).
 #
 # 측정 조건(§3.1 — Phase 2 수정 라운드 E-7·B-10·N-D13 · PERFORMANCE_PLAN v0.5.1 Queen Q-M1): 실행마다 시작 전에
 #   MC-1 다른 Godot·BoKo **실행 파일** 수 = `ps -A -o comm=`의 실행 파일 이름(경로 마지막 조각)이 godot*·boko*(대소문자 무시)인 프로세스
@@ -26,7 +30,7 @@
 #
 # 사용:
 #   tests/performance/launcher/run_bench.sh --exe <실행 파일> [--project <저장소>(에디터 바이너리일 때만)] [--plan quick|full|p4|p5]
-#       [--bench BENCH-02(BENCH-00|01|02|03|05|08|09) --rep 1 --measurement real_use] [--world <module_id>(BENCH-05 P5)] [--modules real|rehearsal|map] [--p6 ui|status|music(BENCH-05 P6)] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
+#       [--bench BENCH-02(BENCH-00|01|02|03|04|05|06|08|09) --rep 1 --measurement real_use] [--world <module_id>(BENCH-05 P5)] [--modules real|rehearsal|map] [--p6 ui|status|music(BENCH-05 P6)] [--quality low] [--out <폴더>] [--device-id REF-DEV] [--device-class ref_dev]
 #       [--window-args "--windowed --resolution 1920x1080"] [--timeout 120] [--warmup-s 3] [--window-s 30](기본 = 실행기 기본 3 s + 30 s)
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
@@ -53,6 +57,13 @@
 #     (예: `…-BENCH-09puzzleB_run-r3-headroom-1920-low`) — summarize_bench.py가 이것으로 장면·방식·구간을 가른다.
 #   · --home <폴더> = 측정 전용 사용자 폴더(MC-7 — 셰이더 캐시·user://가 진짜 BoKo 폴더를 건드리지 않게, 냉시작 = 새 폴더 — §1.2).
 #     주지 않으면 실행 파일이 보통 사용자 폴더(~/Library/Application Support/BoKo 등)에 셰이더 캐시를 쓴다.
+#   · P7(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 종류 조각 `menu`(BENCH-04 메인 메뉴 — bench_menu.tscn) · `hub_<world>`(BENCH-02
+#     --world <module_id> = 실제 월드 허브 — bench_hub.gd 월드 모드. --scene 허브 = 옛 시험 허브 `hub`, A/B 기준만) · `soak`(BENCH-06 — bench_soak.tscn,
+#     외부 시간 제한 기본 7800 s = 2 h 10 m). 더한 인수: [--rendering-driver opengl3|opengl3_angle](엔진 인수 — compat 계획) ·
+#     [--redraw-counters](실행기 진단 전용 계수기 — 태그 끝에 `redraw`가 붙고 summarize_bench.py가 판정 표에서 뺀다) · [--screenshot](측정 뒤 게임 창
+#     그림 한 장 → 실행 폴더 screen.png) · [--bench-args "--키=값 …"](실행기에 그대로 — 예: BENCH-06 길이 인수).
+#     실행 폴더에 run_env.json(사용자 폴더 이름(경로 아님) · 격리 여부 · 창 · 드라이버 인수 · 계수기)을 더 쓴다. 측정 계획 smoke · p7 · soak · compat와
+#     끝 요약 줄 RD_RESULT는 run_matrix.sh(이 스크립트는 실행 한 번 · 옛 계획).
 # bash 3.2(macOS 기본)에서 돈다 — 연관 배열·빈 배열 "${a[@]}"(set -u)를 쓰지 않는다.
 set -u
 EXE=""; PROJECT=""; ISO_HOME=""; PLAN=""; BENCH="BENCH-02"; REP=1; MEAS="real_use"; QUALITY="low"; OUT=""; DEVICE_ID="REF-DEV"
@@ -60,7 +71,7 @@ DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --reso
 TIMEOUT_SET=0; TRANSITION_TIMEOUT=600; WORLD=""; MODULES=""; P6=""
 P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
-LAYOUT=""; PMODE=""
+LAYOUT=""; PMODE=""; DRIVER=""; REDRAW=0; SHOT=0; BENCH_ARGS=""; SOAK_TIMEOUT=7800; FP_EVERY_S=""
 CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
 HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
@@ -91,6 +102,11 @@ while [ $# -gt 0 ]; do
     --tag) TAG="$2"; shift 2 ;;
     --layout) LAYOUT="$2"; shift 2 ;;
     --puzzle-mode) PMODE="$2"; shift 2 ;;
+    --rendering-driver) DRIVER="$2"; shift 2 ;;
+    --redraw-counters) REDRAW=1; shift ;;
+    --screenshot) SHOT=1; shift ;;
+    --bench-args) BENCH_ARGS="$2"; shift 2 ;;
+    --footprint-every-s) FP_EVERY_S="$2"; shift 2 ;;
     --mc-wait) MC_WAIT="$2"; shift 2 ;;
     --mc-poll) MC_POLL="$2"; shift 2 ;;
     --load-max) LOAD_MAX="$2"; shift 2 ;;
@@ -113,6 +129,8 @@ if [ -z "$MC2_METRIC" ]; then
 fi
 case "$MC2_METRIC" in cpu|load) ;; *) echo "[run_bench] --mc2-metric must be cpu or load" >&2; exit 2 ;; esac
 case "$CPU_SAMPLE_S" in ''|*[!0-9]*|0) echo "[run_bench] --cpu-sample-s must be a whole number of seconds >= 1" >&2; exit 2 ;; esac
+case "$DRIVER" in ''|opengl3|opengl3_angle|opengl3_es) ;; *) echo "[run_bench] --rendering-driver must be opengl3, opengl3_angle or opengl3_es" >&2; exit 2 ;; esac
+[ "$REDRAW" = "1" ] && case "$TAG" in *redraw) ;; *) TAG="${TAG:+$TAG-}redraw" ;; esac
 
 json_str() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -229,7 +247,7 @@ device_json() {
   fi
   printf '{\n "device_id": "%s",\n "class": "%s",\n "cpu": "%s",\n "threads": %s,\n "ram_mib": %s,\n "os": "%s",\n "arch": "%s",\n' \
     "$(json_str "$DEVICE_ID")" "$(json_str "$DEVICE_CLASS")" "$(json_str "$cpu")" "$threads" "$ram" "$(json_str "$os")" "$(uname -m)"
-  printf ' "build_source": "%s",\n "note": "computer name and user name are intentionally not recorded",\n "recorded_at_utc": "%s"\n}\n' \
+  printf ' "build_source": "%s",\n "model_recorded": false,\n "note": "computer name, user name and device model are intentionally not recorded",\n "recorded_at_utc": "%s"\n}\n' \
     "$BUILD_SOURCE" "$(utc_now)"
 }
 
@@ -238,6 +256,15 @@ gpu_util() {
     ioreg -r -d 1 -w 0 -c IOAccelerator 2>/dev/null | grep -o '"Device Utilization %"=[0-9]*' | head -n 1 | cut -d= -f2
   else
     cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n 1
+  fi
+}
+
+# footprint_kib(머리 주석 — v0.6.1): macOS phys_footprint(바이트 → KiB) · Linux RssAnon + VmSwap(kB). 못 읽으면 빈 출력
+footprint_kib() {
+  if [ "$OS_NAME" = "Darwin" ]; then
+    footprint -f bytes -p "$1" 2>/dev/null | sed -n 's/.*Footprint: \([0-9][0-9]*\) B.*/\1/p' | head -n 1 | awk '{ printf "%d", $1 / 1024 }'
+  elif [ -r "/proc/$1/status" ]; then
+    awk '/^RssAnon:/ { a = $2; f = 1 } /^VmSwap:/ { s = $2 } END { if (f) printf "%d", a + s }' "/proc/$1/status" 2>/dev/null
   fi
 }
 
@@ -258,8 +285,12 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ "$bench" = "BENCH-08" ] && kind="boot_${modules:-real}"                   # P5 discover·부팅(bench_boot.tscn)
   [ "$bench" = "BENCH-03" ] && kind="worldmap"                                # P5 섬 8개 월드맵(bench_worldmap.tscn)
   [ "$bench" = "BENCH-05" ] && [ -n "$P6" ] && kind="p6_$P6"                   # P6 UI-016 · 보코 상태 · 음악(bench_p6.tscn)
+  [ "$bench" = "BENCH-02" ] && [ -n "$world" ] && kind="hub_$world"             # P7 실제 월드 허브(bench_hub.gd 월드 모드)
+  [ "$bench" = "BENCH-04" ] && kind="menu"                                      # P7 메인 메뉴(bench_menu.tscn)
+  [ "$bench" = "BENCH-06" ] && kind="soak"                                      # P7 장시간(bench_soak.tscn — P7-L)
   local tmo="$TIMEOUT"
   [ "$bench" = "BENCH-05" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$TRANSITION_TIMEOUT"
+  [ "$bench" = "BENCH-06" ] && [ "$TIMEOUT_SET" = "0" ] && tmo="$SOAK_TIMEOUT"
   local run_id="$STAMP-$bench$kind-r$rep-$meas${TAG:+-$TAG}"
   local dir="$SESSION/$run_id"
   mkdir -p "$dir"
@@ -282,6 +313,7 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   # shellcheck disable=SC2206
   local wargs=($WINDOW_ARGS)
   [ ${#wargs[@]} -gt 0 ] && args+=("${wargs[@]}")
+  [ -n "$DRIVER" ] && args+=(--rendering-driver "$DRIVER")
   # 에디터 바이너리(--project)만 씬 경로를 받는다. 벤치 빌드(릴리스 템플릿)는 옆의 override.cfg가 시작 씬을 정한다
   [ -n "$PROJECT" ] && args+=(res://tests/performance/bench/bench_runner.tscn)
   args+=(-- "--bench=$bench" "--rep=$rep" "--quality=$QUALITY"
@@ -297,6 +329,11 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ -n "$P6" ] && [ "$bench" = "BENCH-05" ] && args+=("--p6=$P6")
   [ -n "$win" ] && args+=("--window=$win")
   [ -n "$warm" ] && args+=("--warmup=$warm")
+  [ "$REDRAW" = "1" ] && args+=("--redraw-counters")
+  [ "$SHOT" = "1" ] && args+=("--screenshot=$dir/screen.png")
+  # shellcheck disable=SC2206
+  local bargs=($BENCH_ARGS)
+  [ ${#bargs[@]} -gt 0 ] && args+=("${bargs[@]}")
   if [ -n "$ISO_HOME" ]; then
     mkdir -p "$ISO_HOME/.local/share" "$ISO_HOME/.config"
     env HOME="$ISO_HOME" XDG_DATA_HOME="$ISO_HOME/.local/share" XDG_CONFIG_HOME="$ISO_HOME/.config" "$EXE" "${args[@]}" \
@@ -305,8 +342,9 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
     "$EXE" "${args[@]}" < /dev/null > "$dir/stdout.log" 2>&1 &
   fi
   local pid=$!
-  echo "t_s,rss_kib" > "$dir/rss.csv"; echo "t_s,proc_cpu_time_s,proc_cpu_pct" > "$dir/cpu.csv"; echo "t_s,gpu_util_pct,scope" > "$dir/gpu_util.csv"
-  local t0 prev_c=0 prev_t=0 timed_out=0
+  echo "t_s,rss_kib,footprint_kib" > "$dir/rss.csv"; echo "t_s,proc_cpu_time_s,proc_cpu_pct" > "$dir/cpu.csv"; echo "t_s,gpu_util_pct,scope" > "$dir/gpu_util.csv"
+  local t0 prev_c=0 prev_t=0 timed_out=0 fp_last=-999 fp_every="$FP_EVERY_S"
+  [ -n "$fp_every" ] || fp_every=1
   t0=$(perl -MTime::HiRes=time -e 'printf "%.3f", time')
   while kill -0 "$pid" 2>/dev/null; do
     local now t rss c pct
@@ -316,7 +354,9 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
     c="$(cpu_seconds "$pid")"
     if [ -n "$rss" ] && [ -n "$c" ]; then
       pct=$(awk -v c="$c" -v pc="$prev_c" -v t="$t" -v pt="$prev_t" 'BEGIN { if (t > pt) printf "%.1f", (c - pc) / (t - pt) * 100; else print "0.0" }')
-      echo "$t,$rss" >> "$dir/rss.csv"; echo "$t,$c,$pct" >> "$dir/cpu.csv"
+      local fp=""
+      if awk -v t="$t" -v l="$fp_last" -v e="$fp_every" 'BEGIN { exit !(t - l >= e) }'; then fp="$(footprint_kib "$pid")"; [ -n "$fp" ] && fp_last="$t"; fi   # 못 읽으면 다음 표본에서 다시
+      echo "$t,$rss,$fp" >> "$dir/rss.csv"; echo "$t,$c,$pct" >> "$dir/cpu.csv"
       prev_c="$c"; prev_t="$t"
     fi
     echo "$t,$(gpu_util),system" >> "$dir/gpu_util.csv"   # macOS ioreg·Linux gpu_busy_percent = 장치 전체 값
@@ -327,10 +367,24 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   done
   wait "$pid" 2>/dev/null
   local code=$?
+  run_env_json "$dir" > "$dir/run_env.json"
   [ $timed_out -eq 1 ] && printf '{ "result": "TIMEOUT", "timeout_s": %s }\n' "$tmo" > "$dir/timeout.json"
   local line
   line="$(grep '^BOKO_BENCH RESULT:' "$dir/stdout.log" | tail -n 1)"
   echo "$bench$kind	$rep	$meas	exit=$code	timeout=$timed_out	mc2=$mc2	${line:-no result line}" | tee -a "$SESSION/summary.txt"
+}
+
+# 실행 환경(P7-K): 사용자 폴더 이름(경로 아님 — 공개 저장소) · 격리 확인(그 폴더 안에 BoKo 사용자 폴더가 생겼나 — macOS ~/Library/Application Support,
+# Linux XDG_DATA_HOME) · 창 인수 · 드라이버 인수 · 계수기 · 스크린샷
+run_env_json() {
+  local iso=false hname="" shot=false
+  if [ -n "$ISO_HOME" ]; then
+    hname="$(basename "$ISO_HOME")"
+    { [ -d "$ISO_HOME/Library/Application Support/BoKo" ] || [ -d "$ISO_HOME/.local/share/BoKo" ] || [ -d "$ISO_HOME/.local/share/godot/app_userdata/BoKo" ]; } && iso=true
+  fi
+  [ -f "$1/screen.png" ] && shot=true
+  printf '{\n "home": "%s",\n "home_isolated": %s,\n "window_args": "%s",\n "rendering_driver_arg": "%s",\n "redraw_counters": %s,\n "screenshot": %s\n}\n' \
+    "$(json_str "$hname")" "$iso" "$(json_str "$WINDOW_ARGS")" "$(json_str "$DRIVER")" "$([ "$REDRAW" = "1" ] && echo true || echo false)" "$shot"
 }
 
 device_json > "$SESSION/device.json"

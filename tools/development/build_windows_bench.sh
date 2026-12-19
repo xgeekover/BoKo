@@ -16,6 +16,7 @@
 #
 # 사용: tools/development/build_windows_bench.sh [--step fetch|verify|install|export|all|macos-local|build-info] [--godot <godot 실행 파일>]
 #   export 결과 = build/windows_bench/: BoKo_bench.exe · BoKo_bench.pck · override.cfg(시작 씬 = 벤치 실행기) · run_bench.cmd·.ps1 · run_bench_p5.cmd(P5 계획) ·
+#   run_bench_smoke.cmd · run_bench_p7.cmd · run_bench_soak.cmd · run_bench_compat.cmd(P7 계획 — PERFORMANCE_PLAN §2.4, P7-K) ·
 #   읽어주세요.txt · build_info.json + 이것을 묶은 BoKo_bench_windows_<커밋>.zip(사용자에게 건넬 파일 하나).
 #   macos-local(선택) = 이 Mac에서 돌릴 벤치 빌드 build/macos_bench_local/(M4 측정용 — 판정 불가 꼬리표): BoKo_bench · BoKo_bench.pck ·
 #   override.cfg · run_bench.sh · run_matrix.sh · **build_info.json**(Phase 2 수정 라운드 B-08 — export와 같은 형식).
@@ -206,6 +207,7 @@ step_export() {
   grep -q "^name=\"$PRESET\"" "$REPO/export_presets.cfg" || finish FAIL "preset_missing:$PRESET"
   mkdir -p "$OUT_DIR" "$ISO_HOME/.local/share" "$ISO_HOME/.config"
   rm -f "$OUT_DIR/BoKo_bench.exe" "$OUT_DIR/BoKo_bench.pck" "$OUT_DIR/BoKo_bench.console.exe" "$OUT_DIR/run_bench.ps1" "$OUT_DIR/run_bench.cmd" "$OUT_DIR/run_bench_p5.cmd" "$OUT_DIR/build_info.json" "$OUT_DIR/override.cfg"
+  rm -f "$OUT_DIR/run_bench_smoke.cmd" "$OUT_DIR/run_bench_p7.cmd" "$OUT_DIR/run_bench_soak.cmd" "$OUT_DIR/run_bench_compat.cmd"
   local env_iso=(env HOME="$ISO_HOME" XDG_DATA_HOME="$ISO_HOME/.local/share" XDG_CONFIG_HOME="$ISO_HOME/.config")
   say "export: --import (isolated HOME)"
   "${env_iso[@]}" "$TO" 600 "$GODOT_BIN" --headless --path "$REPO" --import < /dev/null > "$OUT_DIR/import.log" 2>&1
@@ -223,30 +225,36 @@ step_export() {
   local benign="$BENIGN"
   # 사용자 실행 도구(tests/performance/launcher/)를 실행 파일 옆에 — Windows 줄 끝(CRLF)으로 바꿔 둔다. .ps1의 UTF-8 BOM은 그대로
   local launcher="$REPO/tests/performance/launcher"
-  for f in run_bench.ps1 run_bench.cmd run_bench_p5.cmd; do
+  for f in run_bench.ps1 run_bench.cmd run_bench_p5.cmd run_bench_smoke.cmd run_bench_p7.cmd run_bench_soak.cmd run_bench_compat.cmd; do
     [ -f "$launcher/$f" ] || finish FAIL "launcher_missing:$f"
     perl -pe 's/\r?\n/\r\n/' "$launcher/$f" > "$OUT_DIR/$f"
   done
   write_override "$OUT_DIR"
   printf '\xef\xbb\xbf' > "$OUT_DIR/읽어주세요.txt"
   perl -pe 's/\r?\n/\r\n/' >> "$OUT_DIR/읽어주세요.txt" <<'TXT'
-BoKo 성능 측정용 프로그램 (Windows)
+BoKo 성능 측정용 프로그램 (Windows) — Phase 7
 
-1. 이 폴더 안의 run_bench.cmd 를 두 번 클릭하세요.
+순서(개발자가 부탁한 것만 하세요):
+1. run_bench_smoke.cmd 를 두 번 클릭하세요(약 10~15분 — 짧은 연기 시험).
    ("Windows의 PC 보호" 창이 뜨면: "추가 정보" → "실행")
-2. 약 80분 동안 화면이 여러 번 바뀝니다(섬 장면과 블록 코딩 화면, 마지막에는 지도 → 섬 → 퍼즐 → 섬으로 오가는 장면 — 컴퓨터가 바쁘면 조용해질 때까지 더 기다려요). 마우스와 키보드를 만지지 말고 기다려 주세요.
+   화면이 여러 번 바뀝니다(메뉴 · 섬 · 블록 코딩 화면 · 지도). 마우스와 키보드를 만지지 말고 기다려 주세요.
    BoKo 게임이 켜져 있으면 먼저 닫아 주세요.
-3. 끝나면 검은 창에 "끝났어요!"와 파일 이름이 나옵니다.
-   results 폴더 안의 BoKo_bench_results_....zip 파일 하나를 개발자에게 보내 주세요.
-4. (개발자가 따로 부탁할 때만) run_bench_p5.cmd 를 두 번 클릭하면 네 섬을 차례로 오가는 측정을 따로 합니다(약 40분).
-   끝나면 3번과 같이 새 zip 파일 하나를 보내 주세요.
+2. 끝나면 검은 창 맨 아래에 RD_RESULT: 로 시작하는 줄이 나옵니다. 그 줄 끝이 check=ok 가 아니면 멈추고 개발자에게 알려 주세요.
+3. run_bench_p7.cmd 를 두 번 클릭하세요(약 3~4시간 — 본 측정). 그동안 컴퓨터를 쓰지 말고 전원선을 꽂아 두세요.
+4. (부탁받은 때만) run_bench_soak.cmd — 약 2시간 10분. 시작 전에 절전 · 화면 보호기 · 화면 잠금을 끄고 Windows 업데이트를 잠시 멈춰 주세요.
+   (부탁받은 때만) run_bench_compat.cmd — 약 20분.
+5. 결과는 results 폴더 안에 <날짜>_<기기>_P7_<계획>_<커밋>.zip 으로 생깁니다(같은 이름의 폴더도). 이 zip 파일을 개발자에게 보내 주세요.
 
-이 프로그램은 인터넷에 연결하지 않고, 아이의 저장 파일을 건드리지 않습니다.
-자세한 안내: 저장소의 docs/release/perf/WINDOWS_BENCH_HOWTO.md
+옛 측정(개발자가 따로 부탁할 때만): run_bench.cmd(약 80분) · run_bench_p5.cmd(약 40분) — 결과 results\BoKo_bench_results_....zip
+
+이 프로그램은 인터넷에 연결하지 않고, 아이의 저장 파일(%APPDATA%\BoKo)을 건드리지 않습니다.
+측정용 사용자 폴더는 이 폴더 안 bench_home 에 잠깐 만들었다가 끝나면 지웁니다.
+자세한 안내: 저장소의 docs/release/perf/WINDOWS_BENCH_HOWTO.md · docs/release/perf/RD_SESSION_GUIDE.md
 TXT
   local files=()
   for f in "$OUT_DIR"/BoKo_bench.exe "$OUT_DIR"/BoKo_bench.pck "$OUT_DIR"/BoKo_bench.console.exe "$OUT_DIR"/override.cfg \
-      "$OUT_DIR"/run_bench.ps1 "$OUT_DIR"/run_bench.cmd "$OUT_DIR"/run_bench_p5.cmd "$OUT_DIR"/읽어주세요.txt; do
+      "$OUT_DIR"/run_bench.ps1 "$OUT_DIR"/run_bench.cmd "$OUT_DIR"/run_bench_p5.cmd "$OUT_DIR"/run_bench_smoke.cmd "$OUT_DIR"/run_bench_p7.cmd \
+      "$OUT_DIR"/run_bench_soak.cmd "$OUT_DIR"/run_bench_compat.cmd "$OUT_DIR"/읽어주세요.txt; do
     [ -f "$f" ] && files+=("$f")
   done
   write_build_info "$OUT_DIR" "$PRESET" "$v" "$benign" "${files[@]}"

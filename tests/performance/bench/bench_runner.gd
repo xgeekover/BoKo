@@ -7,13 +7,13 @@ extends Node
 ##     tools/development/build_windows_bench.sh가 실행 파일 옆에 `override.cfg`(application/run/main_scene = 이 씬)를 둔다 →
 ##     `<BoKo_bench> --fullscreen -- --bench=BENCH-02 …`. `--bench`가 없으면 보통 게임 메인 씬(main.tscn)으로 넘긴다(HANDOFF).
 ##   · 에디터 바이너리(참고값 — §2.2): `godot --path . res://tests/performance/bench/bench_runner.tscn -- --bench=…`
-##   인수: --bench=BENCH-00|01|02|03|05|08|09 [--rep=1] [--quality=low|medium|high]
+##   인수: --bench=BENCH-00|01|02|03|04|05|06|08|09 [--rep=1] [--quality=low|medium|high]
 ##       [--measurement=real_use|headroom] [--warmup=3] [--window=30] [--bench-out=<폴더>] [--run-id=<id>] [--scene=res://…(BENCH-01·02)]
 ##       [--render-scale=<0.5~1.0>] [--device-id=RD-LOW-01] [--device-class=low] [--build-commit=<hash>] [--build-dirty=true|false]
 ##       [--layout=A|B] [--puzzle-mode=run|edit] [--puzzle-program=worst|busy](퍼즐 장면 — BENCH-01 실제 장면·BENCH-09, busy = Q-G2 측정용)
 ##       [--screenshot=<파일.png|.jpg>](측정 창이 끝난 뒤 루트 화면을 절반 크기로 한 장 — PT-AB 조명·그림자 확인용, 측정 값에 들지 않음. 창 모드만)
 ##       [--world=<module_id>](BENCH-05 P5 한 바퀴의 대상 월드) [--modules=real|rehearsal|map](P5 모듈 묶음)
-##       [--p6=ui|status|music](BENCH-05 P6 확장 — P6_SCENE, bench_p6.gd 머리 주석)
+##       [--p6=ui|status|music](BENCH-05 P6 확장 — P6_SCENE, bench_p6.gd 머리 주석) [--redraw-counters](진단 전용 — 아래 P7)
 ##   장면(P3-M): BENCH-01 `--scene=res://tests/performance/bench/bench_puzzle.tscn` = **실제 퍼즐 장면**(제품 셸·퍼즐 화면·PuzzleStage·견본 모듈
 ##     perf_worst — bench_puzzle.gd 머리 주석), 없으면 대리 장면(standin). BENCH-09 = 같은 퍼즐 장면(PUZZLE_SCENE)의 배치 방식 --layout=A(제품
 ##     SubViewport)·B(전체 화면 3D — 비교용 Mock, PT-AB). 장면 루트에 bench_is_ready()가 있으면 true가 될 때까지 워밍업을 시작하지 않고(셸 부팅·
@@ -29,12 +29,21 @@ extends Node
 ##     `--bench=BENCH-03` = WORLDMAP_SCENE(섬 8개 월드맵 — bench_worldmap.gd). 모듈 묶음 = bench_p5.gd 머리 주석.
 ##   P6(P6-M — PHASE6_STEP4_BRIEF 1~3): `--bench=BENCH-05 --p6=ui|status|music` = P6_SCENE(UI-016 틀 시간 · 보코 상태 미리보기 열고 닫기 · 음악 메모리 —
 ##     bench_p6.gd 머리 주석. --p6이 --world보다 먼저).
+##   P7(P7-K — PERFORMANCE_PLAN v0.6.0 §7.1 · §7.2): `--bench=BENCH-04` = MENU_SCENE(제품 셸 메인 메뉴 대기 — bench_menu.gd) ·
+##     `--bench=BENCH-02 --world=<module_id>` = HUB_SCENE의 **실제 월드 허브** 모드(제품 셸 + 출시 모듈 허브 — bench_hub.gd 머리 주석. --world가 없고
+##     --scene=HUB_SCENE이면 옛 시험 허브 = A/B 기준) · `--bench=BENCH-06` = SOAK_SCENE(장시간 — bench_soak.gd, P7-L. 장면이 bench_soak()를 주면 결과
+##     `soak`(§7.2 ②)으로 싣는다) · `--redraw-counters`(진단 전용 — 측정 창 동안 모든 CanvasItem `draw` · Control `resized` 신호를 노드마다 센다 →
+##     결과 `redraw_counters`(§7.2 ①) · `settings.redraw_counters` true. 세는 일이 틀 시간을 늘리므로 판정 표에 넣지 않는다 — summarize_bench.py가 뺀다).
+##     `--render-scale`은 장면이 준비된 뒤(측정 시작 때) 한 번 더 건다 — 제품 셸 장면은 허브 진입 때 품질 배율을 다시 걸고, 퍼즐 3D는 루트가 아니라
+##     BoardFrame SubViewport에 그린다(그래서 BoardFrame 배율도 같은 값으로 — 결과 settings.quality_applied.board_render_scale).
+##   모르는 `--키=값`도 사전에 싣는다(장면이 읽는다 — 예: BENCH-06 길이 인수. 장면이 모르는 키는 무시).
 ##   빌드 출처(결과 `build` — MC-6, Phase 2 수정 라운드 B-08): --build-commit·--build-dirty를 주면 그 값(source "args"), 없으면 **실행 파일 옆
 ##   build_info.json**(벤치 빌드 — tools/development/build_windows_bench.sh가 커밋·dirty·파일별 SHA-256을 쓴다 — source "build_info.json",
 ##   + pck_sha256), 둘 다 없으면 git_commit "unknown"·git_dirty null(source "none" — 깨끗하다고 적지 않는다).
 ##   real_use(판정용, 기본) = vsync 켬 + max_fps 60 · headroom(여유 측정) = vsync 끔 + max_fps 0(§3.2)
 ## 출력: <bench-out>/<run_id>.json(기본 bench-out = user://bench/results/) · 표준 출력 표식(절대 경로 없음 — 개인정보)
-##   `BOKO_MARK bench_measure_start t=<ms> bench=<id>` · 끝 줄 `BOKO_BENCH RESULT: COMPLETED|ABORTED|REFUSED bench=<id> rep=<n> file=<name> …`
+##   `BOKO_MARK bench_measure_start t=<ms> bench=<id>` · 끝 줄 `BOKO_BENCH RESULT: COMPLETED|ABORTED|REFUSED bench=<id> rep=<n> file=<name> …
+##   gpu_timer=<supported|unsupported> drawn=<n> driver=<name>`(drawn · driver = P7-K — 런처 RD_RESULT가 이 줄만 읽는다)
 ##   종료 코드 0 = COMPLETED, 4 = ABORTED, 2 = 인수 오류, 3 = 벤치·디버그 빌드 아님.
 ## 안전망: 워밍업 + 측정 창 + 60 s가 지나도 끝나지 않으면 ABORTED(timeout_internal). 바깥 시간 제한은 런처가 따로 건다(§2.3 5단계).
 ## 대본 결정성: 장면 움직임 = "측정 창 시작 뒤 경과 초"의 함수(워밍업 중에는 음수 시각), 난수 고정 시드(bench_scenes.gd).
@@ -55,8 +64,12 @@ const WORLDS_SCENE: String = "res://tests/performance/bench/bench_worlds.tscn"
 const BOOT_SCENE: String = "res://tests/performance/bench/bench_boot.tscn"
 const WORLDMAP_SCENE: String = "res://tests/performance/bench/bench_worldmap.tscn"
 const P6_SCENE: String = "res://tests/performance/bench/bench_p6.tscn"
-const SCENE_BENCHES: Array[String] = ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-05", "BENCH-08", "BENCH-09"]   # 장면 벤치(BENCH-03·05·08·09는 늘 고정 장면)
+const HUB_SCENE: String = "res://tests/performance/bench/bench_hub.tscn"       # BENCH-02 — --world면 실제 월드 허브, 없으면 옛 시험 허브(A/B 기준)
+const MENU_SCENE: String = "res://tests/performance/bench/bench_menu.tscn"     # BENCH-04 메인 메뉴(P7-K)
+const SOAK_SCENE: String = "res://tests/performance/bench/bench_soak.tscn"     # BENCH-06 장시간(P7-L)
+const SCENE_BENCHES: Array[String] = ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05", "BENCH-06", "BENCH-08", "BENCH-09"]   # 장면 벤치(BENCH-03·04·05·06·08·09는 늘 고정 장면)
 const READY_MAX_S: float = 60.0
+const REDRAW_TOP: int = 10
 
 var _args: Dictionary = {}
 var _sampler: PerfSampler = null
@@ -72,6 +85,7 @@ var _waiting_ready: bool = false
 var _drawn0: int = -1                    # 측정 창 시작 때 Engine.get_frames_drawn() — 창이 실제로 그렸는가(잠긴 화면 — P3-M)
 var _ready_deadline_usec: int = 0
 var _ready_max_s: float = READY_MAX_S
+var _redraw: RedrawCounter = null        # --redraw-counters(진단 전용 — 측정 창 동안만)
 
 
 func _ready() -> void:
@@ -122,8 +136,8 @@ func _ready() -> void:
 	_args["quality_name"] = String(quality)
 	_sampler.run_finished.connect(_on_finished)
 	var root: Node = _content["root"] as Node
-	if root.has_method(&"bench_is_ready"):
-		_waiting_ready = true                                    # 장면이 준비될 때까지 워밍업을 미룬다(머리 주석)
+	if root.has_method(&"bench_is_ready") and not bool(root.call(&"bench_is_ready")):
+		_waiting_ready = true                                    # 장면이 준비될 때까지 워밍업을 미룬다(머리 주석) — 이미 준비면 바로(옛 시험 허브)
 		_ready_max_s = float(root.call(&"bench_ready_max_s")) if root.has_method(&"bench_ready_max_s") else READY_MAX_S
 		_ready_deadline_usec = Time.get_ticks_usec() + int(_ready_max_s * 1000000.0)
 	else:
@@ -136,6 +150,7 @@ func _begin_measure() -> void:
 	var warmup := float(_args.get("warmup_s", DEFAULT_WARMUP_S))
 	var window := float(_args.get("window_s", DEFAULT_WINDOW_S))
 	var rep := int(_args.get("rep", 1))
+	_reapply_render_scale()
 	_started_unix = int(Time.get_unix_time_from_system())
 	_start_usec = Time.get_ticks_usec()
 	_deadline_usec = _start_usec + int((warmup + window + SAFETY_EXTRA_S) * 1000000.0)
@@ -171,6 +186,9 @@ func _process(_delta: float) -> void:
 		_drawn0 = Engine.get_frames_drawn()
 		_sampler.mark("bench_measure_start", {"bench": String(_args.get("bench", ""))})
 		print("BOKO_MARK bench_measure_start t=%d bench=%s" % [Time.get_ticks_msec(), String(_args.get("bench", ""))])
+		if is_redraw_run(_args):
+			_redraw = RedrawCounter.new()
+			_redraw.start(get_tree(), _content["root"] as Node)
 	var t := float(Time.get_ticks_usec() - _start_usec) / 1000000.0 - float(_args.get("warmup_s", DEFAULT_WARMUP_S))
 	var animate: Callable = _content.get("animate", Callable())
 	if animate.is_valid():
@@ -180,18 +198,35 @@ func _process(_delta: float) -> void:
 
 
 ## 사용자 인수(`--` 뒤) → 사전. 키: bench, rep, quality, measurement, warmup, window, bench_out, run_id, scene, render_scale, device_id,
-## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program, screenshot, world, modules, p6. 모르는 인수는 무시한다.
+## device_class, build_commit, build_dirty, layout, puzzle_mode, puzzle_program, screenshot, world, modules, p6, redraw_counters(값 없는 깃발
+## `--redraw-counters` = "true"). P7(P7-K): 그 밖의 `--키=값`도 키의 `-`를 `_`로 바꿔 싣는다(장면 인수 — 예: BENCH-06 길이). `--`로 시작하지 않는 것은 무시.
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	var keys: Array[String] = ["bench", "rep", "quality", "measurement", "warmup", "window", "bench-out", "run-id", "scene",
 			"render-scale", "device-id", "device-class", "build-commit", "build-dirty", "layout", "puzzle-mode", "puzzle-program", "screenshot",
-			"world", "modules", "p6"]
+			"world", "modules", "p6", "redraw-counters"]
 	for a: String in args:
+		var known := false
 		for k: String in keys:
 			var prefix := "--%s=" % k
 			if a.begins_with(prefix):
 				out[k.replace("-", "_")] = a.substr(prefix.length())
+				known = true
+		if known or not a.begins_with("--") or a.length() <= 2:
+			continue
+		if a == "--redraw-counters":
+			out["redraw_counters"] = "true"
+		elif a.contains("="):
+			var key := a.substr(2, a.find("=") - 2)
+			if not key.is_empty():
+				out[key.replace("-", "_")] = a.substr(a.find("=") + 1)
 	return out
+
+
+## 다시 그리기 계수 실행인가(--redraw-counters · --redraw-counters=true|1)
+static func is_redraw_run(args: Dictionary) -> bool:
+	var v := String(args.get("redraw_counters", "")).to_lower()
+	return v == "true" or v == "1"
 
 
 ## 빌드 출처(머리 주석 — B-08). args = parse_args 결과, build_info = 실행 파일 옆 build_info.json(없으면 {}).
@@ -238,6 +273,12 @@ func _build_content(bench_id: String) -> Dictionary:
 	var scene_path := String(_args.get("scene", ""))
 	if bench_id == "BENCH-09":
 		scene_path = PUZZLE_SCENE                                # 배치 방식 A/B는 늘 실제 퍼즐 장면으로(PT-AB)
+	elif bench_id == "BENCH-02" and not String(_args.get("world", "")).is_empty():
+		scene_path = HUB_SCENE                                   # 실제 월드 허브(P7-K — bench_hub.gd 월드 모드)
+	elif bench_id == "BENCH-04":
+		scene_path = MENU_SCENE                                  # 메인 메뉴(P7-K)
+	elif bench_id == "BENCH-06":
+		scene_path = SOAK_SCENE                                  # 장시간(P7-L 장면)
 	elif bench_id == "BENCH-05":
 		scene_path = WORLDS_SCENE if not String(_args.get("world", "")).is_empty() else TRANSITION_SCENE   # P5 네 월드 한 바퀴 | W1 축약(P4)
 		if not String(_args.get("p6", "")).is_empty():
@@ -277,6 +318,11 @@ func _on_finished() -> void:
 		var early: Array = (root.call(&"bench_marks") as Array).duplicate(true)
 		early.append_array(result["marks"] as Array)
 		result["marks"] = early                                  # 측정 창 앞 전환 표식 + 측정 창 표식
+	if root != null and root.has_method(&"bench_soak"):
+		result["soak"] = root.call(&"bench_soak")               # BENCH-06 바퀴 · 검사점(§7.2 ② — P7-L 장면)
+	if _redraw != null:
+		result["redraw_counters"] = _redraw.stop(REDRAW_TOP)    # §7.2 ① — 진단 전용
+		_redraw = null
 	var out_dir := String(_args.get("bench_out", DEFAULT_OUT))
 	if out_dir.begins_with("user://") or out_dir.begins_with("res://"):
 		out_dir = ProjectSettings.globalize_path(out_dir)
@@ -292,9 +338,11 @@ func _on_finished() -> void:
 		root.call(&"bench_cleanup")                             # 장면 정리(퍼즐 장면 = 단일 인스턴스 잠금 풀기·셸 서비스 정리)
 	var summ: Dictionary = result["summary"]
 	var status := String(result["result"])
-	print("BOKO_BENCH RESULT: %s bench=%s rep=%d file=%s written=%s frames=%d fps_avg=%s gpu_timer=%s" % [status,
+	# 끝 줄(P7-K — 런처 RD_RESULT가 결과 JSON을 풀지 않고 이 줄만 읽는다): … gpu_timer=… drawn=<측정 창에서 그린 프레임> driver=<렌더링 드라이버>
+	print("BOKO_BENCH RESULT: %s bench=%s rep=%d file=%s written=%s frames=%d fps_avg=%s gpu_timer=%s drawn=%d driver=%s" % [status,
 			String(result["bench_id"]), int(result["rep"]), file_name, str(written), int(result["frames"]), str(summ["fps_avg"]),
-			"supported" if bool(result["gpu_timer_supported"]) else "unsupported"])
+			"supported" if bool(result["gpu_timer_supported"]) else "unsupported", int(result["frames_drawn"]),
+			RenderingServer.get_current_rendering_driver_name()])
 	get_tree().quit(0 if status == "COMPLETED" and written else EXIT_ABORTED)
 
 
@@ -346,7 +394,8 @@ func _meta() -> Dictionary:
 						RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_name()],
 				"rendering_driver": RenderingServer.get_current_rendering_driver_name(),
 				"display": "%dx%d@%d" % [screen_size.x, screen_size.y, roundi(DisplayServer.screen_get_refresh_rate(screen))],
-				"os_scale_percent": roundi(DisplayServer.screen_get_scale(screen) * 100.0)},
+				"os_scale_percent": roundi(DisplayServer.screen_get_scale(screen) * 100.0),
+				"model_recorded": false},                     # 실행기는 제조사 · 모델을 적지 않는다(§4.3 — 동의 때만 런처 device.json)
 		"settings": {"quality": String(_quality_report.get("quality", "")), "resolution": "%dx%d" % [win.x, win.y],
 				"window_mode": "fullscreen" if mode >= DisplayServer.WINDOW_MODE_FULLSCREEN else "windowed",
 				"vsync": DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED, "max_fps": Engine.max_fps,
@@ -355,8 +404,122 @@ func _meta() -> Dictionary:
 				"puzzle_layout": String(_args.get("layout", "A")).to_upper() if String(_content.get("content", "")) == "scene:" + PUZZLE_SCENE else "",
 				"puzzle_mode": String(_args.get("puzzle_mode", "run")) if String(_content.get("content", "")) == "scene:" + PUZZLE_SCENE else "",
 				"quality_applied": _quality_report.duplicate(), "display_server": DisplayServer.get_name(),
-				"world": String(_args.get("world", "")), "modules": String(_args.get("modules", "")), "p6": String(_args.get("p6", ""))},
+				"world": String(_args.get("world", "")), "modules": String(_args.get("modules", "")), "p6": String(_args.get("p6", "")),
+				"redraw_counters": is_redraw_run(_args)},
 		"conditions": {"load_avg_1m_before": -1.0, "other_godot_processes": -1, "power": "",
 				"notes": "conditions are recorded by the launcher (conditions.json)"},
 		"measurement_note": "content=%s; headless=%s" % [String(_content.get("content", "")), str(DisplayServer.get_name() == "headless")],
 	}
+
+
+## --render-scale을 장면이 준비된 뒤 다시 건다(머리 주석 P7): 루트 뷰포트(허브 · 메뉴 — 제품 셸이 진입 때 품질 배율을 다시 건다) +
+## 트리의 BoardFrame(퍼즐 3D SubViewport — 제품 배율 칸을 같은 값으로 바꾸고 크기를 다시 계산). 인수가 없으면 아무것도 하지 않는다
+func _reapply_render_scale() -> void:
+	if not _args.has("render_scale"):
+		return
+	var scale := clampf(float(_args["render_scale"]), 0.25, 1.0)
+	var vp: Viewport = _content["viewport"] as Viewport if _content.get("viewport") != null else get_viewport()
+	vp.scaling_3d_scale = scale
+	_quality_report["scaling_3d_scale"] = vp.scaling_3d_scale
+	var frames: Array[Node] = []
+	_collect_board_frames(get_tree().root, frames)
+	for f: Node in frames:
+		f.set(&"_render_scale", scale)                           # 벤치 전용 덮어쓰기(제품 API 없음 — 진단 · 스윕만, 결과에 적는다)
+		f.call(&"update_render_size")
+	if not frames.is_empty():
+		_quality_report["board_render_scale"] = scale
+		_quality_report["board_render_size"] = str((frames[0] as BoardFrame).get_render_size())
+
+
+static func _collect_board_frames(n: Node, out: Array[Node]) -> void:
+	if n is BoardFrame:
+		out.append(n)
+	for c: Node in n.get_children():
+		_collect_board_frames(c, out)
+
+
+## 다시 그리기 계수기(PERFORMANCE_PLAN v0.6.0 §7.1 · §7.2 ① — BUG-0090 진단, 벤치 전용): start 때 트리의 모든 CanvasItem `draw`와 Control `resized`에
+## 노드마다 세는 함수를 잇고(측정 창 동안 새로 생긴 노드도 node_added로), stop 때 끊고 초당 횟수를 낸다. path = 장면 루트 기준 노드 경로(장면 밖이면
+## 트리 경로 /root/… — 파일 · 사용자 경로가 아니다), class = 스크립트 class_name(없으면 엔진 클래스).
+class RedrawCounter extends RefCounted:
+	var _tree: SceneTree = null
+	var _base: Node = null
+	var _t0: int = 0
+	var _draw: Dictionary = {}                # instance_id → 횟수
+	var _resized: Dictionary = {}
+	var _info: Dictionary = {}                # instance_id → {path, class}
+	var _links: Array = []                    # [노드, 신호 이름, Callable]
+
+	func start(tree: SceneTree, base: Node) -> void:
+		_tree = tree
+		_base = base
+		_t0 = Time.get_ticks_usec()
+		_walk(tree.root)
+		tree.node_added.connect(_hook)
+
+	func stop(top_n: int) -> Dictionary:
+		var dt: float = maxf(float(Time.get_ticks_usec() - _t0) / 1000000.0, 0.001)
+		if _tree != null and _tree.node_added.is_connected(_hook):
+			_tree.node_added.disconnect(_hook)
+		for l: Array in _links:
+			if not is_instance_valid(l[0]):
+				continue                                         # 측정 창 동안 풀린 노드(신호도 함께 사라졌다)
+			var o: Object = l[0]
+			if o.is_connected(StringName(l[1]), l[2] as Callable):
+				o.disconnect(StringName(l[1]), l[2] as Callable)
+		_links.clear()
+		var rows: Array[Dictionary] = []
+		var total_draw: int = 0
+		var total_resized: int = 0
+		for id: int in _info.keys():
+			var d: int = int(_draw.get(id, 0))
+			var r: int = int(_resized.get(id, 0))
+			total_draw += d
+			total_resized += r
+			if d > 0 or r > 0:
+				var info: Dictionary = _info[id]
+				rows.append({"path": info["path"], "class": info["class"], "draw_per_s": snappedf(float(d) / dt, 0.01),
+						"resized_per_s": snappedf(float(r) / dt, 0.01)})
+		var by_draw: Array[Dictionary] = rows.duplicate()
+		by_draw.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return float(a["draw_per_s"]) > float(b["draw_per_s"]) or (float(a["draw_per_s"]) == float(b["draw_per_s"]) and String(a["path"]) < String(b["path"])))
+		var by_resized: Array[Dictionary] = rows.duplicate()
+		by_resized.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return float(a["resized_per_s"]) > float(b["resized_per_s"]) or (float(a["resized_per_s"]) == float(b["resized_per_s"]) and String(a["path"]) < String(b["path"])))
+		var top_resized: Array[Dictionary] = []
+		for x: Dictionary in by_resized.slice(0, top_n):
+			if float(x["resized_per_s"]) > 0.0:
+				top_resized.append(x)
+		return {"window_s": snappedf(dt, 0.001), "nodes_counted": _info.size(), "total_draw_per_s": snappedf(float(total_draw) / dt, 0.01),
+				"total_resized_per_s": snappedf(float(total_resized) / dt, 0.01), "top": by_draw.slice(0, top_n), "top_resized": top_resized}
+
+	func _walk(n: Node) -> void:
+		_hook(n)
+		for c: Node in n.get_children(true):
+			_walk(c)
+
+	func _hook(n: Node) -> void:
+		if not (n is CanvasItem):
+			return
+		var id: int = n.get_instance_id()
+		if _info.has(id):
+			return
+		var cls: String = n.get_class()
+		var sc: Script = n.get_script() as Script
+		if sc != null and not String(sc.get_global_name()).is_empty():
+			cls = String(sc.get_global_name())
+		var path: String = String(_base.get_path_to(n)) if _base != null and is_instance_valid(_base) and _base.is_ancestor_of(n) else String(n.get_path())
+		_info[id] = {"path": path, "class": cls}
+		var cd: Callable = _on_draw.bind(id)
+		n.connect(&"draw", cd)
+		_links.append([n, "draw", cd])
+		if n is Control:
+			var cr: Callable = _on_resized.bind(id)
+			n.connect(&"resized", cr)
+			_links.append([n, "resized", cr])
+
+	func _on_draw(id: int) -> void:
+		_draw[id] = int(_draw.get(id, 0)) + 1
+
+	func _on_resized(id: int) -> void:
+		_resized[id] = int(_resized.get(id, 0)) + 1

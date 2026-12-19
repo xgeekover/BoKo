@@ -1,0 +1,318 @@
+extends GdUnitTestSuite
+## P7 측정 계획 — `run_matrix.sh --plan smoke|p7|soak|compat`(PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.3) · 결과 이름 · 끝 요약 줄 `RD_RESULT` ·
+## summarize_bench.py의 P7 장면 키(실제 월드 허브 · 메뉴) · 드라이버 묶음 · 다시 그리기 계수 진단 표 · 실행기 인수 해석. 계획 표 밖 회귀 시험(ID 없음 — P7-K).
+## **대역**: 실행 파일 = 이 시험이 쓰는 가짜 벤치 실행 파일(bash — 받은 인수를 적고, 격리 사용자 폴더에 BoKo 폴더를 만들고, 결과 파일 하나와
+##   실행기 끝 줄을 쓴다. Godot을 띄우지 않음) · 프로세스 목록 · CPU 사용률 = 런처의 시험 전용 주입(`--process-list-file` · `--cpu-override`).
+## **실물**: 런처 · 행렬(bash 3.2) · summarize_bench.py · bench_runner.gd 정적 함수.
+
+const MATRIX := "tests/performance/launcher/run_matrix.sh"
+const SUMMARIZE := "tools/development/summarize_bench.py"
+const BenchRunner = preload("res://tests/performance/bench/bench_runner.gd")
+const ROOT_REL := "test/bench_launcher_p7"
+const QUIET: Array[String] = ["/bin/zsh", "sleep", "bash"]
+const FAKE_EXE := """#!/bin/bash
+# 가짜 벤치 실행 파일(시험 전용): 인수를 args.txt에, 사용자 폴더(격리 HOME) 안에 BoKo 폴더를, 결과 파일 하나와 실행기 끝 줄을 쓴다.
+# 옆에 fail_menu 파일이 있으면 BENCH-04는 FAILED로 끝난다(RD_RESULT check 시험).
+out=""; id=""; bench=""; drv="opengl3"; redraw=false; prev=""
+for a in "$@"; do
+  case "$a" in --bench-out=*) out="${a#--bench-out=}" ;; --run-id=*) id="${a#--run-id=}" ;; --bench=*) bench="${a#--bench=}" ;;
+    --redraw-counters) redraw=true ;; esac
+  [ "$prev" = "--rendering-driver" ] && drv="$a"
+  prev="$a"
+done
+printf '%s\\n' "$@" > "$out/args.txt"
+case "$HOME" in *bench_launcher_p7*) mkdir -p "$HOME/Library/Application Support/BoKo" "$HOME/.local/share/BoKo" ;; esac   # 격리 폴더에서만
+sleep 0.4
+st=COMPLETED
+[ "$bench" = "BENCH-04" ] && [ -f "$(dirname "$0")/fail_menu" ] && st=FAILED
+printf '{"format":"boko.perf_result","run_id":"%s","bench_id":"%s","result":"%s","frames":3,"frames_drawn":3,"window_s":1.0,"frame_ms":[16.6,16.7,16.8],"summary":{"fps_avg":60.0},"settings":{"quality":"low","resolution":"1280x720","render_scale":0.75,"vsync":true,"redraw_counters":%s},"device":{"os":"macOS","threads":8,"rendering_driver":"%s"},"build":{"git_commit":"unknown","git_dirty":null,"source":"none"},"gpu_timer_supported":false,"redraw_counters":{"window_s":1.0,"nodes_counted":2,"total_draw_per_s":4.0,"total_resized_per_s":1.0,"top":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}],"top_resized":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}]}}\\n' "$id" "$bench" "$st" "$redraw" "$drv" > "$out/$id.json"
+echo "BOKO_BENCH RESULT: $st bench=$bench rep=1 file=$id.json written=true frames=3 fps_avg=60.0 gpu_timer=unsupported drawn=3 driver=$drv"
+"""
+const BAD_LINES: Array[String] = ["unbound variable", "syntax error", "command not found", "integer expression expected", "Traceback", "ERROR:"]
+
+var _root := ""
+
+
+## 격리 HOME 안 숨은 폴더(.config · .local)는 SubprocessRunner.remove_tree가 못 지운다(DirAccess.get_directories_at = 숨은 폴더 뺌) —
+## 남으면 다음 실행의 결과 이름이 -2 · -3 …이 되어 이름 단언이 틀린다. 그래서 rm -rf로 지운다(ROOT_REL 밑만).
+func _wipe(dir_path: String) -> void:
+	if dir_path.contains(ROOT_REL):
+		OS.execute("/bin/rm", PackedStringArray(["-rf", dir_path]))
+
+
+func before_test() -> void:
+	_wipe(ProjectSettings.globalize_path("user://" + ROOT_REL))
+	_root = SubprocessRunner.fresh_dir(ROOT_REL)
+
+
+func after_test() -> void:
+	_wipe(_root)
+
+
+# ------------------------------------------------------------------------------------------------ 보조
+func _write(file_path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(file_path.get_base_dir())
+	var f := FileAccess.open(file_path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## 가짜 실행 파일 + 옆 build_info.json(결과 이름의 commit7 출처 — 실행 파일 옆, §7.3)
+func _fake_exe(dir_name: String) -> String:
+	var p := _root.path_join(dir_name).path_join("BoKo_bench")
+	_write(p, FAKE_EXE)
+	OS.execute("/bin/chmod", PackedStringArray(["+x", p]))
+	_write(p.get_base_dir().path_join("build_info.json"), "{\"format\": \"boko.build_info\", \"git_commit\": \"abcdef1234567890\", \"git_dirty\": false}\n")
+	return p
+
+
+func _calm() -> Array:
+	var quiet := _root.path_join("quiet.txt")
+	_write(quiet, "\n".join(PackedStringArray(QUIET)) + "\n")
+	return ["--process-list-file", quiet, "--mc2-metric", "cpu", "--cpu-override", "2", "--pause-s", "0", "--mc-wait", "0"]
+
+
+## 작업 폴더 cwd에서 행렬을 부른다(--out 없이 기본 결과 폴더 build/perf/<결과 이름>을 보려고) + 예상 밖 오류 줄 0
+func _matrix_in(cwd: String, args: Array, timeout_s: int = 300) -> Dictionary:
+	DirAccess.make_dir_recursive_absolute(cwd)
+	var cmd := "cd '%s' && /bin/bash '%s'" % [cwd, SubprocessRunner.repo_root().path_join(MATRIX)]
+	for a: Variant in args:
+		cmd += " '%s'" % String(a).replace("'", "'\\''")
+	var r := SubprocessRunner.run(PackedStringArray(["/bin/bash", "-c", cmd]), timeout_s)
+	for bad: String in BAD_LINES:
+		assert_str(String(r["output"])).override_failure_message("%s %s printed '%s':\n%s" % [MATRIX, str(args), bad, String(r["output"])]) \
+				.not_contains(bad)
+	return r
+
+
+func _dry(args: Array) -> Array[PackedStringArray]:
+	var r := _matrix_in(_root, ["--dry-run"] + args)
+	assert_int(int(r["exit"])).override_failure_message(String(r["output"])).is_equal(0)
+	var rows: Array[PackedStringArray] = []
+	for line: String in String(r["output"]).split("\n"):
+		var c := line.split("\t")
+		if c.size() >= 9 and c[0].is_valid_int():
+			rows.append(c)
+	return rows
+
+
+func _json(file_path: String) -> Dictionary:
+	var parser := JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(file_path)) != OK or typeof(parser.data) != TYPE_DICTIONARY:
+		return {}
+	return parser.data
+
+
+func _rd_line(output: String) -> String:
+	for line: String in output.split("\n"):
+		if line.begins_with("RD_RESULT: "):
+			return line
+	return ""
+
+
+func _field(rd: String, key: String) -> String:
+	for part: String in rd.split(" "):
+		if part.begins_with(key + "="):
+			return part.substr(key.length() + 1)
+	return ""
+
+
+## session 아래 runs/<stamp>/<run_id>/ 실행 폴더들(이름 순)
+func _run_dirs(session: String) -> Array[String]:
+	var found: Array[String] = []
+	var runs := session.path_join("runs")
+	if not DirAccess.dir_exists_absolute(runs):
+		return found
+	for stamp: String in DirAccess.get_directories_at(runs):
+		for rid: String in DirAccess.get_directories_at(runs.path_join(stamp)):
+			found.append(runs.path_join(stamp).path_join(rid))
+	found.sort()
+	return found
+
+
+func _summarize(session: String) -> Dictionary:
+	var out_dir := session + "_summary"
+	var r := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join(SUMMARIZE), session, out_dir]), 60)
+	assert_str(String(r["output"])).not_contains("Traceback")
+	var s := _json(out_dir.path_join("summary.json"))
+	s["_tables"] = FileAccess.get_file_as_string(out_dir.path_join("tables.md"))
+	return s
+
+
+# ------------------------------------------------------------------------------------------------ 계획 수 · 차례
+## smoke 7 · p7 112 · soak 1 · compat 14(§2.4 표). 옛 계획 수는 그대로(p2 146 · p3 192 · p4 5 · p5 66 · p6 25). p7은 이웃한 실행의 설정이 다르다(MC-4).
+func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
+	var want := {"smoke": 7, "p7": 112, "soak": 1, "compat": 14, "p2": 146, "p3": 192, "p4": 5, "p5": 66, "p6": 25}
+	for plan: String in want:
+		assert_int(_dry(["--plan", plan]).size()).override_failure_message("plan " + plan).is_equal(int(want[plan]))
+	var rows := _dry(["--plan", "p7"])
+	var counts := {}
+	var prev := ""
+	var same := 0
+	for c: PackedStringArray in rows:
+		var key := "%s %s %s %s %s %s" % [c[1], c[3], c[4], c[5], c[6], c[7]]
+		if key == prev:
+			same += 1
+		prev = key
+		var cat := ""
+		if c[1] == "BENCH-08boot_real":
+			cat = "boot_" + c[6].get_slice("-", 2)
+		elif c[1].begins_with("BENCH-09"):
+			cat = "pt_ab"
+		elif c[1].begins_with("BENCH-05transition_"):
+			cat = "worlds"
+		elif c[1].begins_with("BENCH-05p6_"):
+			cat = "p6"
+		elif c[5] == "1280x720":
+			cat = "small_window"
+		elif c[7] != "scale=quality":
+			cat = "sweep"
+		elif c[4] == "medium":
+			cat = "medium_headroom"
+		else:
+			cat = c[3]
+		counts[cat] = int(counts.get(cat, 0)) + 1
+	assert_dict(counts).is_equal({"real_use": 20, "headroom": 12, "sweep": 12, "medium_headroom": 6, "pt_ab": 20, "worlds": 20,
+			"boot_cold": 5, "boot_warm1": 5, "p6": 6, "small_window": 6})
+	assert_int(same).is_equal(0)
+	# 냉 → 온은 같은 새 사용자 폴더(home_cold_r<r>), 그 밖은 공용 home. 허브는 실제 월드 허브(robo_factory), 창 fs = 태그 첫 조각 fs
+	for c: PackedStringArray in rows:
+		if c[1] == "BENCH-08boot_real":
+			assert_str(c[8]).is_equal("home=home_cold_" + c[2])
+		else:
+			assert_str(c[8]).is_equal("home=home")
+		assert_bool(c[1] == "BENCH-02hub").override_failure_message("old test hub in p7").is_false()
+	assert_str(rows[2][1]).is_equal("BENCH-02hub_robo_factory")
+	assert_str(rows[0][6]).is_equal("fs-low")
+	# compat: 드라이버 번갈아(실사용 3씩) + 끝에 BENCH-08 온 1번씩, 태그 끝 angle | gl3
+	var compat := _dry(["--plan", "compat"])
+	var drivers: Array[String] = []
+	for c: PackedStringArray in compat:
+		assert_int(c.size()).is_equal(10)
+		drivers.append(c[9])
+	assert_str(drivers[0]).is_equal("driver=opengl3_angle")
+	assert_str(drivers[2]).is_equal("driver=opengl3")
+	assert_int(drivers.count("driver=opengl3_angle")).is_equal(7)
+	assert_str(compat[0][6]).is_equal("fs-low-angle")
+	assert_str(compat[13][1]).is_equal("BENCH-08boot_real")
+	# 옛 계획 dry-run 줄은 9칸 그대로(드라이버 칸 없음)
+	for c: PackedStringArray in _dry(["--plan", "p6"]):
+		assert_int(c.size()).is_equal(9)
+	# 잘못된 계획 · 길이 인수는 거절
+	assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "p8"])["exit"])).is_equal(2)
+	assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "soak", "--soak-minutes", "0"])["exit"])).is_equal(2)
+
+
+# ------------------------------------------------------------------------------------------------ smoke 실제 흐름
+## 결과 폴더 = build/perf/<YYYY-MM-DD>_<device_id>_P7_smoke_<commit7>(같은 날 다시 → -2) · 그 안 plan.json · summary.txt · rd_result.txt ·
+## runs/… · 끝 줄 RD_RESULT(절대 경로 없음). 실패 · 계수기 · 요약 도구의 P7 장면 이름도 본다.
+func test_smoke_session_name_folder_and_rd_result() -> void:
+	var exe := _fake_exe("bin")
+	var cwd := _root.path_join("work")
+	var r := _matrix_in(cwd, ["--exe", exe, "--plan", "smoke", "--device-id", "TESTDEV"] + _calm())
+	var out := String(r["output"])
+	assert_int(int(r["exit"])).override_failure_message(out).is_equal(0)
+	var name := "%s_TESTDEV_P7_smoke_abcdef1" % Time.get_date_string_from_system()
+	var session := cwd.path_join("build/perf").path_join(name)
+	for f: String in ["plan.json", "summary.txt", "rd_result.txt", "conditions_session.txt"]:
+		assert_bool(FileAccess.file_exists(session.path_join(f))).override_failure_message(f + "\n" + out).is_true()
+	assert_int(_run_dirs(session).size()).is_equal(7)
+	var plan := _json(session.path_join("plan.json"))
+	assert_str(String(plan["plan"])).is_equal("smoke")
+	assert_str(String(plan["result_name"])).is_equal(name)
+	assert_int((plan["runs"] as Array).size()).is_equal(7)
+	var rd := _rd_line(out)
+	assert_str(rd).is_equal(FileAccess.get_file_as_string(session.path_join("rd_result.txt")).strip_edges())
+	assert_str(rd).not_contains("/")
+	assert_str(rd).not_contains("\\")
+	assert_str(_field(rd, "plan")).is_equal("smoke")
+	assert_str(_field(rd, "name")).is_equal(name)
+	for kv: Array in [["runs", "7"], ["completed", "7"], ["failed", "0"], ["skipped", "0"], ["timeout", "0"], ["missing", "0"],
+			["driver", "opengl3"], ["gpu_timer", "no"], ["rss", "ok"], ["footprint", "ok"], ["drawn", "ok"], ["errors", "0"], ["home", "isolated"], ["zip", "-"],
+			["check", "ok"]]:
+		assert_str(_field(rd, String(kv[0]))).override_failure_message(rd).is_equal(String(kv[1]))
+	# 실행 인수: 실제 월드 허브 = --world=robo_factory, 메뉴 = BENCH-04, 창 fs = --fullscreen, 워밍업 1 s + 창 5 s
+	var hub_args := ""
+	for d: String in _run_dirs(session):
+		if d.contains("BENCH-02hub_robo_factory"):
+			hub_args = FileAccess.get_file_as_string(d.path_join("args.txt"))
+	assert_str(hub_args).contains("--world=robo_factory")
+	assert_str(hub_args).contains("--fullscreen")
+	assert_str(hub_args).contains("--warmup=1")
+	assert_str(hub_args).contains("--window=5")
+	# 요약 도구: 실제 월드 허브 · 메뉴 이름, §10.2 메뉴 행 = 측정
+	var s := _summarize(session)
+	var tables := String(s["_tables"])
+	assert_str(tables).contains("BENCH-02 허브(실제 월드 — robo_factory)")
+	assert_str(tables).contains("BENCH-04 메뉴(실제)")
+	assert_str(tables).contains("| BENCH-04 | 메뉴 | 측정(실제 장면)")
+	# v0.6.1 footprint: 실행마다 footprint_peak_mib(가짜 실행 파일 = 첫 표본에서 읽힘), 메모리 표
+	for run: Dictionary in s["runs"] as Array:
+		if String(run["result"]) == "COMPLETED":
+			assert_float(float(run.get("footprint_peak_mib", 0.0))).override_failure_message(String(run["run_id"])).is_greater(0.0)
+	assert_str(tables).contains("| 장면 | 측정 | 창 | 품질 | render_scale | RSS 최대 MiB | footprint 최대 MiB | footprint 표본 있는 실행 |")
+	# 같은 날 다시(BENCH-04 실패 + 계수기) → -2, failed 1, check=failed, 계수기 실행은 판정 표에서 빠지고 진단 표에만
+	_write(exe.get_base_dir().path_join("fail_menu"), "1\n")
+	var r2 := _matrix_in(cwd, ["--exe", exe, "--plan", "smoke", "--device-id", "TESTDEV", "--redraw-counters"] + _calm())
+	var rd2 := _rd_line(String(r2["output"]))
+	assert_str(_field(rd2, "name")).is_equal(name + "-2")
+	assert_str(_field(rd2, "completed")).is_equal("6")
+	assert_str(_field(rd2, "failed")).is_equal("1")
+	assert_str(_field(rd2, "check")).is_equal("failed")
+	var session2 := cwd.path_join("build/perf").path_join(name + "-2")
+	for d: String in _run_dirs(session2):
+		assert_str(d).ends_with("-redraw")
+		assert_str(FileAccess.get_file_as_string(d.path_join("args.txt"))).contains("--redraw-counters")
+	var s2 := _summarize(session2)
+	assert_array(s2["configs"] as Array).is_empty()
+	assert_int((s2["redraw_runs"] as Array).size()).is_equal(4)      # BENCH-00 · 01 · 02 · 03(04 실패 · 05 · 08은 이 표 밖)
+	assert_str(String(s2["_tables"])).contains("다시 그리기 계수 (진단 전용")
+
+
+# ------------------------------------------------------------------------------------------------ compat · soak 인수
+## compat: 엔진 인수 --rendering-driver가 계획 줄대로, RD_RESULT driver = 실제로 쓴 드라이버들(compat은 opengl3 밖이어도 check에 driver 없음).
+## 요약 도구는 드라이버로 설정을 가른다. soak: BENCH-06 + 실행기 인수 --soak-minutes, 외부 시간 제한 = 분 × 60 + 600.
+func test_compat_and_soak_pass_driver_and_length_arguments() -> void:
+	var exe := _fake_exe("bin")
+	var out := _root.path_join("compat")
+	var r := _matrix_in(_root, ["--exe", exe, "--plan", "compat", "--out", out] + _calm())
+	assert_int(int(r["exit"])).override_failure_message(String(r["output"])).is_equal(0)
+	var rd := _rd_line(String(r["output"]))
+	assert_str(_field(rd, "runs")).is_equal("14")
+	assert_str(_field(rd, "completed")).is_equal("14")
+	assert_str(_field(rd, "driver")).is_equal("opengl3_angle,opengl3")
+	assert_str(_field(rd, "check")).is_equal("ok")
+	var angle := 0
+	for d: String in _run_dirs(out):
+		var a := FileAccess.get_file_as_string(d.path_join("args.txt"))
+		if d.ends_with("-angle"):
+			angle += 1
+			assert_str(a).contains("--rendering-driver\nopengl3_angle\n")
+		else:
+			assert_str(a).contains("--rendering-driver\nopengl3\n")
+		assert_str(FileAccess.get_file_as_string(d.path_join("run_env.json"))).contains("\"rendering_driver_arg\": \"opengl3")
+	assert_int(angle).is_equal(7)
+	var s := _summarize(out)
+	assert_str(String(s["_tables"])).contains("[opengl3_angle]")
+	# soak 1분(가짜 실행 파일이라 곧 끝난다)
+	var so := _root.path_join("soak")
+	var rs := _matrix_in(_root, ["--exe", exe, "--plan", "soak", "--soak-minutes", "1", "--out", so] + _calm())
+	assert_int(int(rs["exit"])).override_failure_message(String(rs["output"])).is_equal(0)
+	var dirs := _run_dirs(so)
+	assert_int(dirs.size()).is_equal(1)
+	var args := FileAccess.get_file_as_string(dirs[0].path_join("args.txt"))
+	assert_str(args).contains("--bench=BENCH-06")
+	assert_str(args).contains("--soak-minutes=1")
+	var plan := _json(so.path_join("plan.json"))
+	assert_int(int(plan["soak_minutes"])).is_equal(1)
+	assert_int(int(plan["timeout_s"])).is_equal(660)
+	assert_str(_field(_rd_line(String(rs["output"])), "plan")).is_equal("soak")
+
+
+# ------------------------------------------------------------------------------------------------ 실행기 인수
+## --redraw-counters는 값 없는 깃발(= true), 그 밖의 --키=값은 '-'를 '_'로 바꿔 장면에 넘긴다(BENCH-06 길이 인수 등).
+func test_runner_parses_redraw_flag_and_passes_scene_arguments() -> void:
+	var a := BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-01", "--redraw-counters", "--soak-minutes=5"]))
+	assert_bool(BenchRunner.is_redraw_run(a)).is_true()
+	assert_str(String(a.get("soak_minutes", ""))).is_equal("5")
+	assert_bool(BenchRunner.is_redraw_run(BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-01"])))).is_false()

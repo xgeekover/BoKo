@@ -1,0 +1,89 @@
+extends GdUnitTestSuite
+## 벤치 실행기 P7 연기 시험(headless — **성능 수치 확인이 아니다**). 계획 표 밖(ID 없음 — P7-K). PERFORMANCE_PLAN v0.6.0 §7.1 · §7.2:
+## BENCH-04 메인 메뉴(bench_menu.tscn — 제품 셸, 업적 정산 뒤 토스트 0) · BENCH-02 실제 월드 허브(bench_hub.gd 월드 모드 — 정해진 길을 돌며
+## 바람방울을 줍지 않음 · 막힘 0) · 다시 그리기 계수기(`--redraw-counters` — 진단 칸 `redraw_counters`, 주지 않으면 칸 없음) · 3D 배율 덮어쓰기.
+## 실물만(대역 없음) — 하위 프로세스(에디터 바이너리 + 실행기 장면). 이 폴더는 C6 기본 묶음 밖이다(TEST_PLAN §4.1 — 성능 suite는 따로):
+##   tools/ci/run_tests.sh --report-dir res://build/scratch/<이름> --add res://tests/performance/test_bench_runner_p7.gd
+
+const RUNNER := "res://tests/performance/bench/bench_runner.tscn"
+const OUT_REL := "test/bench_p7"
+const PUZZLE_SCENE := "res://tests/performance/bench/bench_puzzle.tscn"
+const MENU_SCENE := "res://tests/performance/bench/bench_menu.tscn"
+
+
+func _run(args: Array[String], timeout_s: int = 120) -> Dictionary:
+	var argv := PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", SubprocessRunner.repo_root(), RUNNER, "--"])
+	argv.append_array(PackedStringArray(args))
+	return SubprocessRunner.run(argv, timeout_s)
+
+
+func _result(r: Dictionary, out_dir: String, run_id: String, bench: String) -> Dictionary:
+	var text := String(r["output"])
+	assert_int(int(r["exit"])).override_failure_message(text).is_equal(0)
+	assert_str(text).contains("BOKO_BENCH RESULT: COMPLETED bench=%s rep=1 file=%s.json written=true" % [bench, run_id])
+	assert_str(text).contains(" driver=")
+	assert_str(text).not_contains("SCRIPT ERROR")
+	assert_str(text).not_contains("ERROR:")
+	var parser := JSON.new()
+	assert_int(parser.parse(FileAccess.get_file_as_string(out_dir.path_join(run_id + ".json")))).is_equal(OK)
+	return parser.data
+
+
+## BENCH-04: 제품 셸 메인 메뉴. 부팅 때 열린 업적은 측정 전에 정산(토스트 0 — 측정 창에 토스트가 끼지 않게), 기기 기록에 모델 칸 없음.
+func test_bench_04_menu_runs_the_product_shell_menu() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_menu")
+	var res := _result(_run(["--bench=BENCH-04", "--warmup=0.2", "--window=0.5", "--quality=low", "--bench-out=" + out_dir, "--run-id=p7_menu",
+			"--device-id=CI", "--build-commit=test"]), out_dir, "p7_menu", "BENCH-04")
+	var settings: Dictionary = res["settings"]
+	assert_str(String(settings["content"])).is_equal("scene:" + MENU_SCENE)
+	assert_bool(bool(settings["redraw_counters"])).is_false()
+	assert_bool(res.has("redraw_counters")).is_false()
+	assert_bool(bool((res["device"] as Dictionary)["model_recorded"])).is_false()
+	var st: Dictionary = res["content_stats"]
+	assert_str(String(st["cycle"])).is_equal("p7_menu")
+	assert_int(int(st["toasts_at_ready"])).is_equal(0)
+	assert_str(String(st["quality_setting"])).is_equal("low")
+	assert_str(String(st["failed"])).is_empty()
+	SubprocessRunner.remove_tree(out_dir)
+
+
+## BENCH-02 실제 월드 허브(robo_factory): 한 바퀴 넘게 돌며 막힘 건너뛰기 0 · 바람방울 줍기 0 · 회복 0(길이 방울에서 떨어져 있다).
+func test_bench_02_world_hub_walks_the_route_without_picking_bells() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_hub")
+	var res := _result(_run(["--bench=BENCH-02", "--world=robo_factory", "--warmup=0.5", "--window=16", "--quality=low", "--bench-out=" + out_dir,
+			"--run-id=p7_hub", "--device-id=CI", "--build-commit=test"]), out_dir, "p7_hub", "BENCH-02")
+	assert_str(String((res["settings"] as Dictionary)["content"])).is_equal("scene:res://tests/performance/bench/bench_hub.tscn")
+	var st: Dictionary = res["content_stats"]
+	assert_str(String(st["mode"])).is_equal("world_hub")
+	assert_str(String(st["world_id"])).is_equal("robo_factory")
+	assert_int(int(st["route_points"])).is_equal(9)
+	assert_int(int(st["laps"])).is_greater_equal(1)
+	assert_int(int(st["stuck_skips"])).is_equal(0)
+	assert_int(int(st["bells_picked"])).is_equal(0)
+	assert_int(int(st["recovered"])).is_equal(0)
+	assert_int(int(st["bells_drawn_at_end"])).is_equal(int(st["bells_drawn_at_ready"]))
+	assert_str(String(st["failed"])).is_empty()
+	SubprocessRunner.remove_tree(out_dir)
+
+
+## --redraw-counters: 결과 `redraw_counters`(창 길이 · 센 노드 · 초당 합 · 상위 표 두 개)와 settings.redraw_counters = true.
+## --render-scale은 퍼즐 판 SubViewport에도 다시 적용된다(quality_applied.board_render_scale).
+func test_redraw_counters_and_board_render_scale_on_the_puzzle_scene() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_redraw")
+	var res := _result(_run(["--bench=BENCH-01", "--scene=" + PUZZLE_SCENE, "--layout=A", "--puzzle-mode=run", "--warmup=0.3", "--window=1.0",
+			"--quality=low", "--render-scale=0.5", "--redraw-counters", "--bench-out=" + out_dir, "--run-id=p7_redraw", "--device-id=CI",
+			"--build-commit=test"]), out_dir, "p7_redraw", "BENCH-01")
+	assert_bool(bool((res["settings"] as Dictionary)["redraw_counters"])).is_true()
+	var rc: Dictionary = res["redraw_counters"]
+	assert_int(int(rc["nodes_counted"])).is_greater(0)
+	assert_float(float(rc["total_draw_per_s"])).is_greater(0.0)
+	assert_bool(rc.has("total_resized_per_s")).is_true()
+	var top: Array = rc["top"]
+	assert_int(top.size()).is_greater(0)
+	assert_int(top.size()).is_less_equal(10)
+	for k: String in ["path", "class", "draw_per_s", "resized_per_s"]:
+		assert_bool((top[0] as Dictionary).has(k)).override_failure_message(k).is_true()
+	assert_bool(rc.has("top_resized")).is_true()
+	var applied: Dictionary = (res["settings"] as Dictionary)["quality_applied"]
+	assert_float(float(applied["board_render_scale"])).is_equal(0.5)
+	SubprocessRunner.remove_tree(out_dir)

@@ -1,31 +1,17 @@
-# BoKo 성능 측정 — Windows PC에서 실행하는 방법 (보호자용 안내 · 초안)
+# BoKo 성능 측정 — Windows PC에서 사람이 직접 실행하는 방법 (보호자용 안내 · Phase 7 판)
 
-> 이 글은 **아이 보호자**가 따라 할 수 있게 쓴 안내입니다. 개발자용 설명은 맨 아래 "개발자에게"에 따로 있습니다.
-> 초안(Phase 2 P2-C, 2026-11-30) → P2-D 고침(2026-11-30 — 조립된 시험 섬이 들어간 빌드, 실제 파일 이름·결과 보내는 법) → Phase 2 수정 라운드
-> 고침(2026-12-05 — 측정 도구가 컴퓨터가 조용해질 때까지 기다림, 측정 23번, 결과 요약 방법) → Phase 3 P3-M 고침(2026-12-07 — **블록 코딩 퍼즐
-> 화면 측정을 더함**: 측정 68번, 약 75분) → Phase 4 P4-I2 고침(2026-12-08 — **섬 사이 오가기 측정을 더함**: 지도 → 모험 섬 → 블록 코딩 화면 → 섬,
-> 측정 73번, 약 80분) → Phase 5 P5-M 고침(2026-12-12 — **네 섬 오가기·부팅·섬 8개 지도 측정을 따로 더함**: `run_bench_p5.cmd`, 측정 38번, 약 40분 —
-> 기본 측정(73번)은 그대로, 개발자가 부탁할 때만) → Phase 6 P6-M 새 zip(2026-12-18 — Core 0.3.1 게임으로 다시 만든 파일. **보호자가 하실 일은 같습니다**:
-> 측정 순서 · 횟수 · 시간 그대로).
-> Windows 기기에서 아직 아무도 따라 해 보지 않았습니다. 처음 실행하신 분의 경험으로 고칩니다.
+> 이 글은 **Claude Code 세션 없이 사람이 직접** 측정하고, 결과를 **USB로** 개발자의 맥에 넘길 때 따라 하는 안내입니다(Queen D-129 Q-S-9).
+> 그 PC의 Claude Code 세션이 따라 하는 지시서는 `docs/release/perf/RD_SESSION_GUIDE.md`이고, **측정 계획 · 명령 · 결과 이름은 그 지시서와 같습니다**.
+> 세션이 결과를 올리지 못했을 때(개인 정보 검사에 걸림 · push 실패)도 이 글의 "7. 결과 넘기기(USB)"를 씁니다.
+> 개발자용 설명은 맨 아래 "개발자에게"에 따로 있습니다.
+> 고친 이력: 초안 P2-C(2026-11-30) → P2-D · Phase 2 수정 라운드 · P3-M · P4-I2 · P5-M · P6-M(측정 계획 `run_bench.cmd` 73번 · `run_bench_p5.cmd` 38번 — 아래 "개발자에게"에 그대로 남김)
+> → **P7-K(2026-12-19) — Phase 7 판**: 측정 계획 넷(`smoke` · `p7` · `soak` · `compat`)과 `.cmd` 넷, 결과 이름 `<날짜>_<기기>_P7_<계획>_<커밋>`, 끝 요약 줄 `RD_RESULT`, 측정용 사용자 폴더 격리.
+> Windows 기기에서 아직 아무도 따라 해 보지 않았습니다(런처는 Linux 컨테이너의 PowerShell 7에서 가짜 실행 파일로 흐름만 확인 — Windows 실행이 아님). 처음 실행하신 분의 경험으로 고칩니다.
 
-**이번에 받을 파일**: **`BoKo_bench_windows_4f19a24.zip`** — 크기 **53,951,473 바이트**(약 52 MB),
-SHA-256 **`f85cc64b67da8b43db6ea49738506712f74b6b25729b11071b1cc8f1112a7705`**
-(2026-12-18 P6-M이 **커밋된 깨끗한 트리**(커밋 `4f19a24` = Core 0.3.1 main `7b0c2ab` + P6-M 벤치 · 측정 도구 코드)에서 `tools/development/build_windows_bench.sh --step all`로
-만든 zip — 기본 측정 73번 · `run_bench_p5.cmd` 38번은 이전 zip과 같은 계획이고 게임만 Core 0.3.1이다. 안의 `build_info.json`: 커밋 `4f19a24` · **`git_dirty: false`** ·
-`git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-256 `f298490b…248011` · `BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…`) ·
-`BoKo_bench.pck` SHA-256 `7931d4a4…7fd34`(= M4 측정 `2026-12-18_M4-DEV_P6_polish.md`가 잰 macOS 벤치 빌드 PCK와 같은 해시 — 그 빌드는 커밋 `15fa4a3`, 차이는 저장소의 파이썬 표 도구뿐))
-(이 파일이 대신하는 이전 zip: `BoKo_bench_windows_9b62ee1.zip` — 44,078,930 B · SHA-256 `e73c315abf079c544d07ad7c8629c7ca40457201f8e1c928ef258c651cebd14e`
-(2026-12-12 P5-M이 **커밋된 깨끗한 트리**(커밋 `9b62ee1` = Core 0.2.2 main `b5ffee6` + P5 벤치 코드)에서 `tools/development/build_windows_bench.sh --step all`로 만든 zip —
-기본 측정 73번(아래)은 이전 zip과 같은 계획이고, 새로 `run_bench_p5.cmd`(네 섬 오가기 · 부팅 · 섬 8개 지도 — 38번)가 들었다. 안의 `build_info.json`: 커밋 `9b62ee1` ·
-**`git_dirty: false`** · `git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf · 템플릿 tpz SHA-256 `f298490b…248011` ·
-`BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…`) · `BoKo_bench.pck` SHA-256 `73d1edc0…fb92a`(= M4 측정 `2026-12-12_M4-DEV_P5_worlds.md`가 잰 macOS 벤치 빌드 PCK와 같은 해시)).
-(그 앞 zip: `BoKo_bench_windows_67aa88b.zip` — 43,783,003 B · SHA-256 `ae422bb9…92b3` — Phase 4 게이트 뒤 2026-12-11 Queen이 **커밋된 깨끗한 트리**에서 `tools/development/build_windows_bench.sh`(기본 `--step all`)로 만든 zip — 측정 73번(섬 사이 오가기 BENCH-05 W1 축약) 포함. 안의 `build_info.json`: 커밋 `67aa88b`
-(게이트 커밋 `6de6498` + 보고서·증거·W1 타임아웃 설정만 — 제품 코드 같음) · **`git_dirty: false`** · `git_untracked` 없음 · 프리셋 `bench_windows` · Godot 4.7.2.stable.official.ed1daf0bf ·
-템플릿 tpz SHA-256 `f298490b…248011` · `BoKo_bench.exe` = 공식 템플릿 그대로(`d34d36f3…0562`) · `BoKo_bench.pck` SHA-256 `4315317e…fabe`.
-이전 `BoKo_bench_windows_e987625.zip`(P4-I2, dirty — 측정에 쓰지 않음)·`BoKo_bench_windows_0e175d9.zip`(P3-J2, 깨끗함 — 섬 사이 오가기 측정 없음)은 이 파일이 대신한다. 이미 받은 P2·P3 결과는 그대로 쓴다)
-— 받은 파일이 맞는지 확인하고 싶으면(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash BoKo_bench_windows_4f19a24.zip` →
-위 SHA-256과 같으면 맞음(대소문자는 상관없음).
+**이번에 받을 파일**: `BoKo_bench_windows_<커밋 7자리>.zip` — 이름 · 크기 · SHA-256은 **단계 1.5에서 Queen이 zip을 만든 뒤** 여기와 `RD_SESSION_GUIDE.md` 2절 표에 적습니다(아직 없음).
+이 판의 zip인지는 압축을 푼 폴더에 **`run_bench_smoke.cmd`** 가 있는지로 알 수 있습니다. 그 앞 zip(`BoKo_bench_windows_4f19a24.zip` — P6-M, 53,951,473 B ·
+SHA-256 `f85cc64b67da8b43db6ea49738506712f74b6b25729b11071b1cc8f1112a7705`)에는 Phase 7 계획이 없고 런처 결함(아래 "개발자에게 — P7-K")이 있어 **쓰지 않습니다**.
+— 받은 파일이 맞는지 확인(선택): 파일이 있는 폴더 주소창에 `powershell` 입력 → Enter → `Get-FileHash <zip 이름>` → 적힌 SHA-256과 같으면 맞음(대소문자 상관없음).
 
 ## 이 프로그램은 무엇인가요?
 
@@ -33,93 +19,131 @@ BoKo 게임이 **이 컴퓨터에서 얼마나 부드럽게 움직이는지** �
 화면이 1초에 몇 번 바뀌는지, 컴퓨터가 얼마나 바쁜지, 메모리를 얼마나 쓰는지를 기록합니다.
 
 - **인터넷에 연결하지 않습니다.** 결과는 이 컴퓨터의 폴더에만 저장됩니다.
-- **아이의 게임 저장 파일을 건드리지 않습니다.**
+- **아이의 게임 저장 파일을 건드리지 않습니다.** 측정용 사용자 폴더는 압축을 푼 폴더 안 `bench_home`에 잠깐 만들었다가 끝나면 지웁니다.
 - 아무것도 설치하지 않습니다. 압축을 푼 폴더 하나만 쓰고, 끝나면 그 폴더를 지우면 됩니다.
 
 ## 준비물
 
 | 무엇 | 설명 |
 |---|---|
-| Windows 10 또는 11 (64비트) PC | 아이가 실제로 쓸 컴퓨터가 가장 좋습니다 |
-| 파일 `BoKo_bench_windows_4f19a24.zip` | 개발자에게 받은 파일(약 52 MB) — USB 메모리·메일·클라우드 무엇으로 옮겨도 됩니다 |
-| 시간 약 1시간 30분 | 측정은 약 80분(컴퓨터가 바쁘면 더 — 아래 4단계) — 그동안 컴퓨터를 쓰지 않습니다. 시간이 모자라면 나눠도 됩니다(아래 "잘 안 될 때") |
+| Windows 10 또는 11 (64비트) PC | 측정하기로 한 저사양 PC(기준 기기 RD-LOW-01) |
+| 위 zip 파일 | 개발자에게 받은 파일 — USB 메모리로 옮깁니다 |
+| 시간 | `smoke` 약 10~15분 · `p7` 약 3~4시간 · (부탁받은 때만) `soak` 약 2시간 10분 · (선택) `compat` 약 20분. 날을 나눠도 됩니다 — 계획 하나는 한 번에(중간에 멈추면 다음에 처음부터) |
 | (노트북이면) 전원선 | 배터리로 재면 결과가 달라집니다 |
+| USB 메모리 | 결과를 개발자의 맥으로 옮길 때 |
 
 ## 따라 하기
 
 ### 1. 압축 풀기
 
-1. 받은 zip 파일을 바탕 화면 같은 곳에 둡니다.
-2. 인터넷(메일·메신저·클라우드)으로 받았다면 먼저 **차단 해제**를 해 주세요:
-   zip 파일을 **마우스 오른쪽 단추로 클릭 → 속성 → 아래쪽 "차단 해제"에 체크 → 확인**.
-   ("차단 해제" 칸이 없으면 이미 괜찮은 것이니 넘어가세요.)
-3. zip 파일을 마우스 오른쪽 단추로 클릭 → **"압축 풀기…" → "압축 풀기"**. `BoKo_bench`라는 폴더가 생깁니다.
+1. 받은 zip 파일을 마우스 오른쪽 단추로 클릭 → **속성 → 아래쪽 "차단 해제"에 체크 → 확인**("차단 해제" 칸이 없으면 넘어가세요).
+2. zip 파일을 마우스 오른쪽 단추로 클릭 → **"압축 풀기…"** → 위치를 **`C:\BoKo_bench`** 처럼 짧은 곳으로(공백 · 한글 · OneDrive 바탕 화면 폴더는 피해 주세요) → "압축 풀기".
+   `C:\BoKo_bench` 안에 `run_bench_smoke.cmd`가 보이면 됩니다(`C:\BoKo_bench\BoKo_bench\` 안에 있으면 그 안쪽 폴더를 씁니다).
    (zip 파일 안을 열어 본 채로 실행하면 동작하지 않습니다 — 꼭 압축을 풀어 주세요.)
 
 ### 2. 측정 전에
 
 - 다른 프로그램(인터넷 창, 게임, 동영상)을 모두 닫아 주세요. **BoKo 게임이 켜져 있으면 꼭 닫아 주세요** — 켜져 있으면 측정을 시작하지 않습니다.
 - 노트북이면 전원선을 꽂아 주세요. 전원 모드는 평소 그대로 두세요(바꾸지 않습니다).
-- Windows 업데이트가 진행 중이면 끝난 뒤에 해 주세요.
+- 화면 보호기 · 절전 · 화면 잠금을 잠시 끄고, Windows 업데이트를 잠시 멈춰 주세요(`soak`는 꼭).
+- 측정 중에는 **마우스와 키보드를 만지지 마세요.** 중간에 꼭 멈춰야 하면: 게임 화면에서 **Alt + F4**, 바로 검은 창도 닫으세요.
 
-### 3. 실행
+### 3. 연기 시험 `smoke` (약 10~15분)
 
-1. `BoKo_bench` 폴더 안의 **`run_bench.cmd`** 를 두 번 클릭합니다.
-2. 파란 창 **"Windows의 PC 보호"** 가 뜨면: **"추가 정보"** 를 누르고 **"실행"** 을 누릅니다.
-   (아직 정식 서명을 받지 않은 시험용 프로그램이라 Windows가 한 번 확인합니다. 백신 프로그램이 물으면 "허용"을 골라 주세요.)
-3. 검은 창이 뜨고 "BoKo 성능 측정을 시작해요"라는 글이 나옵니다.
+1. `C:\BoKo_bench` 안의 **`run_bench_smoke.cmd`** 를 두 번 클릭합니다.
+2. 파란 창 **"Windows의 PC 보호"** 가 뜨면: **"추가 정보"** → **"실행"**(정식 서명이 없는 시험용 프로그램이라 Windows가 한 번 확인합니다. 백신이 물으면 "허용").
+3. 화면 전체가 메뉴 · 섬 · 블록 코딩 화면 · 섬 지도로 7번 바뀝니다. 장면마다 시작 전에 약 10초 동안 컴퓨터가 얼마나 바쁜지 잽니다(바쁘면 최대 5분 기다림 — 검은 창에 변화가 없어도 정상).
+4. 끝나면 검은 창 맨 아래에 이런 줄이 나옵니다(같은 줄이 결과 폴더 `rd_result.txt`에도):
+   `RD_RESULT: plan=smoke name=… runs=7 completed=7 failed=0 … check=ok`
+   - 줄 끝이 **`check=ok`** 이면 다음(4단계)으로 갑니다.
+   - `check=` 뒤가 `ok`가 아니면 **멈추고** 이 결과만 7단계로 넘겨 주세요. 뜻: `failed` 실행 실패 · `skipped` BoKo/Godot이 켜져 있었음 · `missing` 중간에 멈춤 · `driver` 그래픽이 호환 경로로 바뀜 · `rss` 메모리 칸이 빔 · `footprint` 혼자 쓴 메모리 칸이 빔 · `drawn` 화면이 가려지거나 잠김 · `home` 측정용 사용자 폴더가 따로 만들어지지 않음.
+   - 모델명(제조사 · 기종)을 결과에 적어도 된다고 하셨으면: 폴더 주소창에 `cmd` → Enter → `run_bench_smoke.cmd -RecordModel` → Enter로 돌립니다(적지 않는 것이 기본입니다).
 
-### 4. 기다리기 (약 80분)
+### 4. 본 측정 `p7` (약 3~4시간)
 
-- 화면 전체가 3D 장면(섬·블록 판)으로 **여러 번**(73번) 바뀝니다. 장면 하나가 약 40초이고, 사이사이 10초씩 쉽니다.
-  그중 몇 번은 주황색 보코가 섬을 혼자 달리며 점프합니다 — 정상이에요(정해진 길을 도는 측정용 장면).
-- 뒤쪽 45번은 **블록 코딩 화면**입니다: 왼쪽에 블록이 가득 쌓여 있고, 오른쪽 큰 퍼즐 판 가장자리를 보코가 빙글빙글 돕니다. 어떤 때는 퍼즐 판이
-  화면 전체에 깔린 모양(블록 칸이 그 위를 덮음)으로 보이는데, **비교용으로 일부러 다르게 그린 것**이니 정상이에요. 보코가 가만히 있는 장면(블록만
-  보이는 편집 화면)도 있습니다.
-- 마지막 5번은 **섬 사이 오가기**입니다: 섬 지도 → 모험 섬(보코가 서 있음) → 블록 코딩 화면에서 보코가 혼자 퍼즐을 풂 → 칭찬 화면 → 다시 섬.
-  화면이 구름·타일로 가려졌다 열리는 것이 정상이에요(그 시간을 잽니다). 그 뒤 섬에서 약 30초 그대로 있습니다.
-- 장면마다 시작 전에 약 10초 동안 컴퓨터가 얼마나 바쁜지 잽니다. **바쁘면 조용해질 때까지 최대 5분 기다립니다**(검은 창에 아무 변화가 없어도
-  정상이에요). 그래도 바쁘면 그 장면을 재되 "바빴음"으로 표시해 둡니다. BoKo나 Godot 프로그램이 켜져 있으면 그 장면은 건너뜁니다.
-- **마우스와 키보드를 만지지 말고** 기다려 주세요. 화면 보호기가 켜지지 않게 가까이 계시면 좋습니다.
-- 중간에 꼭 멈춰야 하면: 게임 화면에서 **Alt + F4** 를 누르고, 바로 검은 창도 닫으세요(그때까지의 결과는 `results` 폴더에 남습니다).
+1. **`run_bench_p7.cmd`** 를 두 번 클릭합니다(112번 측정 — 퍼즐 · 섬 · 섬 지도 · 메뉴를 품질 · 배율 · 창 크기를 바꿔 가며, 섬 네 곳 오가기, 부팅, 모달 열기).
+   어떤 때는 화면이 작은 창(1280×720)으로 나옵니다 — 정상이에요.
+2. 그동안 컴퓨터를 쓰지 않습니다. 끝나면 3단계 4번처럼 `RD_RESULT` 줄을 봅니다.
 
-### 5. 결과 보내기
+### 5. (부탁받은 때만) 장시간 `soak` · (선택) 호환 `compat`
 
-1. 끝나면 검은 창에 **"끝났어요!"** 와 파일 이름이 나옵니다.
-2. `BoKo_bench` 폴더 → **`results`** 폴더 안에 있는 **`BoKo_bench_results_<날짜시각>.zip`** 파일 **하나**를 개발자에게 보내 주세요
-   (예: `BoKo_bench_results_20261201T103000Z.zip` — 크기는 보통 1~3 MB. 메일 첨부·메신저·USB 무엇이든 괜찮습니다).
-   이 Mac으로 가져오셔도 됩니다 — USB 메모리에 옮겨 이 Mac의 BoKo 폴더 안 `build/perf/incoming/`에 넣어 주시면 개발자가 거기서 엽니다.
-3. 검은 창은 아무 키나 누르면 닫힙니다.
+- **`run_bench_soak.cmd`** — 약 2시간 10분. 섬 오가기를 2시간 동안 되풀이합니다. 시작 전에 2단계(절전 · 화면 보호기 · 잠금 끄기, 업데이트 멈춤)를 꼭 해 주세요. 밤에 돌려도 됩니다.
+- **`run_bench_compat.cmd`** — 약 20분. 그래픽 경로 두 가지를 번갈아 잽니다. 이 계획만은 `driver=opengl3_angle,opengl3`가 정상입니다.
+
+### 6. (선택) 화면 배율 스크린샷
+
+1. 설정 → 시스템 → 디스플레이 → **배율**을 125 %로 바꿉니다(가능하면 로그아웃했다가 다시 로그인).
+2. 폴더 주소창에 `cmd` → Enter → `run_bench_smoke.cmd -Screenshots` → Enter. 실행마다 **게임이 자기 화면만** `screen.png`로 저장합니다(바탕 화면 · 작업 표시줄 · 다른 창은 찍히지 않습니다).
+3. 150 %로 한 번 더. 끝나면 **원래 배율로 되돌립니다.** 어느 결과가 125 % · 150 %인지 적어 두세요(결과 이름 끝이 `-2` · `-3`).
+
+### 7. 결과 넘기기 (USB)
+
+1. `C:\BoKo_bench\results` 폴더 안에 계획마다 **폴더 하나와 같은 이름의 zip 하나**가 생깁니다:
+   `<날짜>_RD-LOW-01_P7_<계획>_<커밋>`(예 `2026-12-20_RD-LOW-01_P7_smoke_1a2b3c4` — 같은 날 다시 돌리면 끝에 `-2`).
+2. 그 **zip 파일들**(적어 둔 메모가 있으면 메모도)을 USB 메모리에 복사합니다. 크기는 `smoke` 약 1 MB 이하(맥 리허설 결과 폴더 0.7 MB), `p7` 약 수십 MB(추정 — 개발자 메모 `PHASE7_NOTES_K.md`).
+3. 개발자의 맥에서 BoKo 저장소 폴더 안 **`build/perf/incoming/`** 에 넣습니다(개발자가 합니다).
+4. 검은 창은 아무 키나 누르면 닫힙니다.
 
 ## 결과 파일에 들어 있는 것
 
 | 들어 있음 | 들어 있지 않음 |
 |---|---|
-| 측정 수치(화면이 바뀐 간격, 바쁜 정도, 메모리) | 컴퓨터 이름, 사용자(로그인) 이름 |
-| 부품 정보: CPU·그래픽 카드 이름과 드라이버 버전, 메모리 크기, 저장 장치 종류, 화면 해상도, Windows 버전, 제조사·모델 이름, 노트북인지 | 다른 프로그램·파일 목록, 사진·문서, 아이의 게임 기록 |
-| 측정 직전 컴퓨터가 얼마나 바빴는지, 전원선 연결 여부 | 인터넷 주소, 위치 |
+| 측정 수치(화면이 바뀐 간격, 바쁜 정도, 메모리), 게임 출력 기록 | 컴퓨터 이름, 사용자(로그인) 이름, 사용자 폴더 경로가 든 기록(측정용 폴더는 `C:\BoKo_bench` 아래) |
+| 부품 정보: CPU · 그래픽 카드 이름과 드라이버 버전, 메모리 크기, 저장 장치 종류, 화면 해상도 · 배율, Windows 버전, 노트북인지 | **제조사 · 모델 이름**(`-RecordModel`을 붙였을 때만 들어감) |
+| 측정 직전 컴퓨터가 얼마나 바빴는지, 전원선 연결 여부 | 다른 프로그램 · 파일 목록, 사진 · 문서, 아이의 게임 기록, 인터넷 주소, 위치 |
+| (`-Screenshots`일 때만) 게임 화면 그림 | 바탕 화면 캡처 |
 
 ## 잘 안 될 때
 
 | 이런 일이 생기면 | 이렇게 해 보세요 |
 |---|---|
-| 검은 창에 "BoKo_bench.exe 를 찾지 못했어요"가 나온다 | zip 안에서 바로 실행한 경우입니다. 1단계 3번처럼 **압축을 푼 폴더**에서 다시 실행해 주세요 |
-| 검은 창이 잠깐 떴다가 바로 사라진다 | 1단계 2번 "차단 해제"를 하고 다시 해 보세요. 그래도 안 되면 `results` 폴더가 있는지 보고, 있으면 그 안의 것을 모두 zip으로 묶어 보내 주세요 |
-| 화면이 검게만 보이거나 깜박이다 멈춘다 | 그래픽 드라이버 문제일 수 있습니다. 끝날 때까지(또는 5분) 기다린 뒤 `results` 폴더를 보내 주세요 — 그 기록도 도움이 됩니다 |
+| 검은 창에 "BoKo_bench.exe 를 찾지 못했어요"가 나온다 | zip 안에서 바로 실행한 경우입니다. 1단계처럼 **압축을 푼 폴더**에서 다시 실행해 주세요 |
+| 검은 창이 잠깐 떴다가 바로 사라진다 | 1단계 1번 "차단 해제"를 하고 다시 해 보세요. 그래도 안 되면 `results` 폴더가 있는지 보고, 있으면 그 안의 것을 모두 USB로 넘겨 주세요 |
+| 화면이 검게만 보이거나 깜박이다 멈춘다 | 그래픽 드라이버 문제일 수 있습니다. 끝날 때까지(또는 5분) 기다린 뒤 결과를 넘겨 주세요 — 그 기록도 도움이 됩니다 |
 | 백신이 파일을 지웠다 | 백신의 "검역소/격리"에서 복원하고 허용해 주세요. 어렵다면 개발자에게 알려 주세요 |
-| 짧게 먼저 시험해 보고 싶다 | `BoKo_bench` 폴더 주소창에 `cmd` 를 입력하고 Enter → 뜬 창에 `run_bench.cmd -Quick` 입력 → Enter(약 16분 — 측정 기록으로는 횟수가 모자라 연습용) |
-| 80분을 한 번에 내기 어렵다 | 나눠 주세요: `run_bench.cmd -Plan p2`(약 25분 — 섬 장면), `run_bench.cmd -Plan p3`(약 50분 — 블록 코딩 화면), `run_bench.cmd -Plan p4`(약 6분 — 섬 사이 오가기). 결과 zip을 모두 보내 주세요 |
-| 개발자가 "네 섬 측정"을 따로 부탁했다 | `BoKo_bench` 폴더의 **`run_bench_p5.cmd`** 를 두 번 클릭합니다(= `run_bench.cmd -Plan p5` — 약 40분, 섬 네 곳을 차례로 오가고 섬 지도를 넘겨 봅니다). 끝나면 `results` 폴더의 새 zip 하나를 보내 주세요 |
 | 검은 창에 `SKIPPED` 가 보인다 | BoKo 게임이나 Godot이 켜져 있어 그 장면을 건너뛴 것입니다. 그 프로그램을 닫고 처음부터 다시 실행해 주세요 |
-| 검은 창에 `LOAD_CONTROL_FAILED` 가 보인다 | 측정하는 동안 컴퓨터가 바빴다는 표시입니다(백신 검사·업데이트 등). 끝까지 기다렸다가 결과를 보내 주시고, 가능하면 다른 시간에 한 번 더 해 주세요 |
+| 검은 창에 `LOAD_CONTROL_FAILED` 가 보인다 | 측정하는 동안 컴퓨터가 바빴다는 표시입니다(백신 검사 · 업데이트 등). 끝까지 기다렸다가 결과를 넘겨 주시고, 가능하면 다른 시간에 한 번 더 해 주세요 |
+| `p7`을 한 번에 돌릴 시간이 없다 | 다른 날 처음부터 돌려 주세요(이어 돌리기는 없습니다). 멈춘 결과도 넘겨 주세요 — 실패도 기록입니다 |
 
 ## 끝난 뒤 정리
 
-- `BoKo_bench` 폴더와 zip 파일을 지우면 됩니다.
-- 측정 중 그래픽 준비 파일이 `%APPDATA%\BoKo\shader_cache` 에 생길 수 있습니다. **BoKo 게임을 이 컴퓨터에서 쓴 적이 없다면**
+- `C:\BoKo_bench` 폴더와 zip 파일을 지우면 됩니다. Phase 7 계획(`run_bench_smoke` · `p7` · `soak` · `compat`)은 `%APPDATA%\BoKo`에 아무것도 남기지 않습니다(측정용 폴더 `C:\BoKo_bench\bench_home`은 계획이 끝날 때 지워집니다).
+- 옛 계획(`run_bench.cmd` · `run_bench_p5.cmd` — 개발자가 따로 부탁할 때만)은 그래픽 준비 파일을 `%APPDATA%\BoKo\shader_cache`에 남길 수 있습니다. **BoKo 게임을 이 컴퓨터에서 쓴 적이 없다면**
   `%APPDATA%\BoKo` 폴더를 통째로 지워도 됩니다. 게임을 쓰고 있다면 `shader_cache` 폴더만 지우세요(아이의 저장은 그대로 둡니다).
 
 ---
+
+## 개발자에게 — Phase 7 P7-K(2026-12-19): 계획 넷 · 결과 이름 · `RD_RESULT` · 사용자 폴더 격리 · 옛 ps1 결함
+
+- **계획(PERFORMANCE_PLAN v0.6.0 §2.4 — sh · ps1 같은 실행 목록 · 같은 실행 이름)**:
+
+| 계획 | Windows | macOS · Linux | 실행 수 |
+|---|---|---|---|
+| `smoke` | `run_bench_smoke.cmd` = `run_bench.ps1 -Plan smoke` | `run_matrix.sh --plan smoke --exe <벤치 빌드>` | 7 |
+| `p7` | `run_bench_p7.cmd` = `-Plan p7` | `--plan p7` | 112 |
+| `soak` | `run_bench_soak.cmd` = `-Plan soak [-SoakMinutes 120]` | `--plan soak [--soak-minutes 120]` | 1 |
+| `compat` | `run_bench_compat.cmd` = `-Plan compat [-Drivers "opengl3_angle,opengl3"]` | `--plan compat [--drivers "opengl3_angle opengl3"]` | 14 |
+
+  더한 인수(ps1 / sh): 창 `-Window fs|WxH` / `--p7-window`(기본 `fs` = `--fullscreen`, 태그 첫 조각 `fs`) · `-SmallWindow` / `--p7-small-window` · `-P6Window` / `--p7-p6-window`(기본 1280x720) · 허브 `-HubWorld` / `--hub-world`(기본 `robo_factory`) ·
+  `-RedrawCounters` / `--redraw-counters`(진단 전용 — 판정 표에서 빠짐) · `-Screenshots` / `--screenshots` · `-RecordModel`(ps1만 — 모델명 동의) · `-KeepHome`(ps1 — `bench_home` 남김) · `-DryRun` / `--dry-run` · `-PauseS`.
+  ps1 `-DryRun`의 계획 줄은 `run_matrix.sh --dry-run`과 **바이트까지 같다**(네 계획 모두 — Linux 컨테이너 PowerShell 7.4에서 대조, `PHASE7_NOTES_K.md`).
+- **결과(§7.3)**: `results\<결과 이름>\`(`plan.json` · `summary.txt` · `rd_result.txt` · `runs\<stamp>\{device.json, build_info.json, <run_id>\…}`) + `results\<결과 이름>.zip`.
+  결과 이름 `<YYYY-MM-DD>_<DeviceId>_P7_<plan>_<commit7>`(commit7 = `-Commit` 또는 실행 파일 옆 `build_info.json`, 같은 날 다시 → `-2`). 실행 폴더에 `run_env.json`(사용자 폴더 이름 · 격리 여부 · 창 · 드라이버 인수 · 계수기).
+  맥에서: zip을 `build/perf/incoming/`에 풀고 `python3 -I tools/development/summarize_bench.py build/perf/incoming/<결과 이름> <출력>`(실제 월드 허브 · 메뉴 이름, 드라이버별 설정, 계수기 진단 표).
+- **끝 요약 줄**: `RD_RESULT: plan= name= runs= completed= failed= skipped= timeout= missing= load_failed= driver= gpu_timer= rss= footprint= drawn= errors= home= zip= check=` — 실행기 끝 줄
+  (`BOKO_BENCH RESULT … frames= gpu_timer= drawn= driver=`)과 런처 파일만 읽는다(결과 JSON을 풀지 않음). 칸 뜻 = `RD_SESSION_GUIDE.md` 4절 표.
+- **사용자 폴더 격리(ps1)**: 실행마다 `Start-Process` 직전에 이 PowerShell의 `APPDATA`를 `<exe 폴더>\bench_home\<결과 이름>\<home>`으로 바꾸고 직후 되돌린다(자식만 그 값을 물려받음).
+  게임은 `use_custom_user_dir` → `%APPDATA%\BoKo`를 쓴다 — **Windows Godot이 `APPDATA` 환경 변수를 따른다는 것은 추정**(엔진 소스 기억 — 확인은 `smoke`의 `home=isolated`).
+  안 따르면 `home=shared` · `check=home`으로 멈춘다(그때도 벤치는 `user://bench/` 저장 루트만 쓴다). `LOCALAPPDATA`는 건드리지 않는다.
+- **footprint 열(PERFORMANCE_PLAN v0.6.1 · Queen D-131 · BUG-0094)**: `rss.csv` = `t_s,rss_kib,peak_kib,footprint_kib`(ps1 — `PrivateMemorySize64`, 1 s마다) ·
+  `t_s,rss_kib,footprint_kib`(sh — macOS `footprint -f bytes -p`의 phys_footprint · Linux `RssAnon + VmSwap`, 기본 1 s마다 — `--footprint-every-s N`이면 N s마다). 못 읽으면 빈 칸.
+  `summarize_bench.py` = 실행마다 `footprint_peak_mib` · "메모리 — RSS · footprint 최대" 표. 끝 요약 줄 `footprint=ok|empty:<n>`.
+- **MC 주기 10 s(§2.3 v0.6.0)**: `Wait-Conditions`가 잰 10 s 표본을 쉼에서 뺀다(전에는 표본 10 s + 쉼 10 s = 20 s). 옛 계획에도 적용.
+- **옛 ps1 결함(P7-K가 찾아 고침)**: PowerShell 변수 이름은 대소문자를 가리지 않아, 계획 목록 `$plan = New-Object List[object]`가 `[string]$Plan` 매개변수에 들어가 **빈 문자열**이 되었다 → 바로 다음 줄의 계획 검사에서 늘 "-Plan 은 all, p2, p3, p4, p5 중 하나예요."로 끝났다(어떤 `-Plan`이든, 기본 `all`도 — `device.json`만 쓰고 측정 0번).
+  옛 파일 그대로 Linux 컨테이너 PowerShell 7.4에서 재현했다(Windows PowerShell 5.1도 같은 언어 규칙이라 같을 것으로 **추정**). P3 판(`-Plan` 추가) 이후의 모든 Windows zip에 해당 — Windows 결과가 돌아온 적이 없어 드러나지 않았다. 이제 목록 이름은 `$runPlan`.
+- **확인한 것 / 못 한 것**: 홈랩 Docker 샌드박스(`mcr.microsoft.com/powershell` 7.4.2, Linux)에서 ① `Parser.ParseFile` 구문 오류 0 ② `-DryRun` 네 계획 = sh와 같은 줄 ③ Windows 전용 cmdlet(`Get-CimInstance` · `Start-Sleep`)을 가짜로 바꾸고 가짜 `BoKo_bench.exe`(bash)로 `smoke` · `compat` · `soak` · `-Plan p2 -Quick` 실행 → 결과 폴더 · zip · `RD_RESULT` · `-2` 이름 · `-RecordModel` · `-RedrawCounters` · 실패 줄 셈.
+  **Windows에서 돈 것이 아니다** — 레지스트리(배율) · WMI · `Start-Process` 창 · GPU 사용률 · `APPDATA` 격리는 첫 `smoke`가 첫 시험이다.
+- **1920×1080보다 큰 화면(§2.4 ① 괄호)**: Godot `--fullscreen`은 바탕 화면 해상도를 바꾸지 않는다 — 그 행은 `-Window 1920x1080`(창) 계획을 따로 돌려야 한다(기본 계획에 없음 — `PHASE7_NOTES_K.md` N-K).
 
 ## 개발자에게 — Phase 6 P6-M(2026-12-18): Core 0.3.1 새 zip · P6 측정(BENCH-05 `--p6`)은 macOS · Linux만
 

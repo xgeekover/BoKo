@@ -30,6 +30,14 @@ P4-D(CR-J2-4 — P3 회귀의 주기적 끊김은 p50·p95로는 늦게 보였�
 "넘는" = frame_ms > 10.0)와 **몰림 간격**(`over_10ms_gap_frames_med` — 이웃한 두 10 ms 초과 프레임 사이 프레임 수의 중앙값, 2개 미만이면 없음 ·
 `over_10ms_gap_frames_min`)을 summary.json `runs`에 적고, 설정별 대표값(중앙값·최소–최대·n)과 tables.md "실행별 10 ms 넘는 프레임" 표로 낸다.
 판정이 아니다(달성/미달 없음 — 측정 기록용 칸).
+P7-K(PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 실행 이름 종류 조각 `hub_<world>` = BENCH-02 **실제 월드 허브**(장면 키 `hub:<world>` — 옛 시험
+허브 `hub`는 A/B 기준으로 따로 남는다) · `menu` = BENCH-04 메인 메뉴 · `soak` = BENCH-06(판정은 judge_perf.py pt05 — 여기서는 프레임 표만).
+설정 묶음 키에 **렌더링 드라이버**(결과 device.rendering_driver — compat 계획의 opengl3 · opengl3_angle을 가른다)를 더했다(opengl3이 아니면 이름에 붙음).
+`--redraw-counters` 실행(결과 settings.redraw_counters = true — 세는 일이 틀 시간을 늘린다)은 **설정 · 판정 표에서 빼고** "다시 그리기 계수(진단 전용)"
+표와 summary.json `redraw_runs`에만 낸다. 배율 스윕(gpu_bound_sweep)은 실제 월드 허브가 있으면 그것, 없으면 옛 시험 허브 — 장면마다의 스윕은
+`gpu_bound_sweep_by_scene`(퍼즐 BENCH-01 포함).
+v0.6.1(Queen D-131 — BUG-0094): rss.csv `footprint_kib` 열(프로세스가 혼자 쥔 메모리 — 압축 · 스왑 몫 포함, 런처 표본)을 읽어 실행마다 `footprint_peak_mib`,
+설정마다 그 중앙값 (최소–최대, n)을 낸다 — tables.md "메모리 — RSS · footprint 최대" 표. 열이 없거나 빈 실행은 "—"(0으로 적지 않음).
 """
 import csv
 import hashlib
@@ -129,21 +137,36 @@ def num(v):
     return None if f < 0 else f
 
 
-TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub|worldmap|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
 PT_AB_CONTRACT = 5
 OVER_MS = 10.0                   # P4-D CR-J2-4: "10 ms 넘는 프레임" 문턱(넘는 = 초과 — 10.0 ms 자체는 세지 않음)
 DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
 SCENE_NAMES = {"hub": "허브(실제)", "worldmap": "월드맵(실제 — 섬 8개)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
+               "menu": "메뉴(실제)", "soak": "장시간(실제)",
                "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만"}
 
 
 def scene_of(kind, bench):
-    """실행 이름의 종류 조각 → 장면 키(hub · worldmap · puzzle:<A|B>:<run|edit> · empty · standin)"""
-    if kind in ("hub", "worldmap"):
+    """실행 이름의 종류 조각 → 장면 키(hub · hub:<world> · worldmap · menu · soak · puzzle:<A|B>:<run|edit> · empty · standin)"""
+    if kind in ("hub", "worldmap", "menu", "soak"):
         return kind
+    if kind and kind.startswith("hub_"):
+        return "hub:" + kind[4:]
     if kind and kind.startswith("puzzle"):
         return "puzzle:%s:%s" % (kind[6], kind.split("_", 1)[1])
     return "empty" if bench == "BENCH-00" else "standin"
+
+
+def scene_name(scene):
+    """장면 키 → 표 이름(실제 월드 허브 = 월드 id를 붙인다)"""
+    if str(scene).startswith("hub:"):
+        return "허브(실제 월드 — %s)" % str(scene)[4:]
+    return SCENE_NAMES.get(scene, scene)
+
+
+def is_hub(scene):
+    """허브 장면(옛 시험 허브 · 실제 월드 허브)"""
+    return scene == "hub" or str(scene).startswith("hub:")
 
 
 def res_num(v):
@@ -277,6 +300,13 @@ def run_metrics(run_dir, session_device):
     dev = d.get("device", {}) or {}
     out["device"] = {k: dev.get(k) for k in ("os", "cpu", "threads", "ram_mib", "gpu", "gpu_driver", "video_api_line", "rendering_driver",
                                              "display", "os_scale_percent")}
+    out["driver"] = dev.get("rendering_driver")
+    out["redraw"] = s.get("redraw_counters") is True
+    rc = d.get("redraw_counters")
+    if isinstance(rc, dict):
+        out["redraw_counters"] = {k: rc.get(k) for k in ("window_s", "nodes_counted", "total_draw_per_s", "total_resized_per_s")}
+        out["redraw_counters"]["top"] = (rc.get("top") or [])[:10]
+        out["redraw_counters"]["top_resized"] = (rc.get("top_resized") or [])[:10]
     out["cores"] = cores_of(dev, session_device)
     out["build"] = d.get("build")
     out["build_key"] = build_key(d.get("build"))
@@ -330,6 +360,8 @@ def run_metrics(run_dir, session_device):
     out["rss_peak_mib"] = round(max(rv) / 1024.0, 1) if rv else None
     rv4 = outer(rss, 'rss_kib', OUTER_FROM_S)
     out["rss_med_mib"] = round(statistics.median(rv4) / 1024.0, 1) if rv4 else None
+    fv = outer(rss, 'footprint_kib', 0.0)                          # v0.6.1 — 없거나 빈 칸이면 None
+    out["footprint_peak_mib"] = round(max(fv) / 1024.0, 1) if fv else None
     cpu = outer(read_csv(os.path.join(run_dir, 'cpu.csv')), 'proc_cpu_pct', OUTER_FROM_S)
     cpu = cpu[:-1] if len(cpu) > 2 else cpu        # 마지막 표본 = 종료 직전(부분 구간)
     out["proc_cpu_pct"] = {"med": round(statistics.median(cpu), 1), "max": round(max(cpu), 1)} if cpu else None
@@ -344,6 +376,7 @@ def run_metrics(run_dir, session_device):
                "frame_cpu_gpu_stats": {k: stats(v) for k, v in fc.items() if isinstance(v, list) and v and not isinstance(v[0], str)},
                "summary_on_device": summ, "result": d.get("result"), "conditions_launcher": cond, "content_stats": cs,
                "outer": {"rss_kib": [[float(r['t_s']), int(float(r['rss_kib']))] for r in rss if r.get('rss_kib')],
+                         "footprint_kib": [[float(r['t_s']), int(float(r['footprint_kib']))] for r in rss if r.get('footprint_kib')],
                          "proc_cpu_pct": cpu, "gpu_util_pct": g,
                          "gpu_util_scope": next((r.get('scope') for r in read_csv(os.path.join(run_dir, 'gpu_util.csv')) if r.get('scope')), "")}}
     return out, reduced
@@ -351,7 +384,8 @@ def run_metrics(run_dir, session_device):
 
 # ------------------------------------------------------------------------------------------------ 설정 묶기 · 점검
 def group_key(r):
-    return (r["bench"], r["scene"], r["measurement"], r.get("resolution_req"), r.get("quality"), r.get("render_scale"), r.get("phase"))
+    return (r["bench"], r["scene"], r["measurement"], r.get("resolution_req"), r.get("quality"), r.get("render_scale"), r.get("phase"),
+            r.get("driver"))
 
 
 def med_range(vals):
@@ -390,8 +424,10 @@ def pt_ab(cfg):
 
 
 def label(e):
-    scene = SCENE_NAMES.get(e["scene"], e["scene"])
+    scene = scene_name(e["scene"])
     parts = [e["bench"], scene, e["measurement"]]
+    if e.get("driver") not in (None, "opengl3"):
+        parts.append(str(e["driver"]))
     for k in ("resolution_req", "quality"):
         if e.get(k):
             parts.append(str(e[k]))
@@ -451,6 +487,24 @@ def check_config(e, rs):
         p.append("창 그리기 부족 %d/%d(frames_drawn < %d %% — 잠긴 화면·가려진 창)" % (short, n, round(DRAWN_MIN_RATIO * 100)))
     e["problems"] = p
     e["valid"] = not p
+
+
+def sweep_of(rep, scene):
+    """장면 하나의 배율 스윕 {"<배율>": frame_ms_p50 중앙값, window, reduction_*} — 여유 측정 · low · 냉/온 아님 · 기본 드라이버, 배율을 바꾼 설정이 있는 창 하나"""
+    sweep = {}
+    swept = sorted({e["resolution_req"] for e in rep if e["measurement"] == "headroom" and e["scene"] == scene and e["quality"] == "low"
+                    and e["render_scale"] not in (None, 1.0)}, key=str)
+    for e in rep:
+        if swept and e["measurement"] == "headroom" and e["frame_ms_p50"] and e["scene"] == scene and e["resolution_req"] == swept[0] \
+                and e["quality"] == "low" and not e["phase"] and e.get("driver") in (None, "opengl3"):
+            sweep[str(e["render_scale"])] = e["frame_ms_p50"]["med"]
+    if swept:
+        sweep["window"] = swept[0]
+    if "1.0" in sweep and "0.5" in sweep and sweep["1.0"]:
+        sweep["reduction_1_to_0.5_pct"] = round((sweep["1.0"] - sweep["0.5"]) / sweep["1.0"] * 100.0, 1)
+    if "1.0" in sweep and "0.75" in sweep and sweep["1.0"]:
+        sweep["reduction_1_to_0.75_pct"] = round((sweep["1.0"] - sweep["0.75"]) / sweep["1.0"] * 100.0, 1)
+    return sweep
 
 
 def make_checks(runs, cfg, plan):
@@ -525,17 +579,21 @@ def main():
             if red is not None:
                 reduced_all[rid] = red
     groups = {}
+    redraw_runs = []
     for r in runs:
         if r.get("result") != "COMPLETED":
+            continue
+        if r.get("redraw"):
+            redraw_runs.append(r)                            # 진단 전용(P7-K) — 설정 · 판정 표에서 뺀다
             continue
         groups.setdefault(group_key(r), []).append(r)
     rep = []
     for k, rs in sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]]):
         e = {"bench": k[0], "scene": k[1], "measurement": k[2], "resolution_req": k[3], "quality": k[4], "render_scale": k[5],
-             "phase": k[6], "n": len(rs), "resolution_actual": sorted({str(x["resolution"]) for x in rs})}
+             "phase": k[6], "driver": k[7], "n": len(rs), "resolution_actual": sorted({str(x["resolution"]) for x in rs})}
         for f in ("fps_avg", "frame_ms_p50", "frame_ms_p95", "frame_ms_p99", "frame_ms_max", "low1_fps", "hitches_50ms",
                   "first_entry_hitch_ms", "draw_calls_med", "primitives_med", "objects_med", "static_mem_peak_mib", "video_mem_peak_mib",
-                  "rss_peak_mib", "rss_med_mib", "proc_cpu_pct_norm_med", "load_avg_1m_before", "bench_start_ms", "nodes_med",
+                  "rss_peak_mib", "rss_med_mib", "footprint_peak_mib", "proc_cpu_pct_norm_med", "load_avg_1m_before", "bench_start_ms", "nodes_med",
                   "vm_steps_p95", "vm_steps_max", "frames_at_budget", "reruns", "subviewport_px",
                   "frames_over_10ms", "frames_over_10ms_pct", "over_10ms_gap_frames_med"):
             e[f] = med_range([x.get(f) for x in rs])
@@ -546,20 +604,14 @@ def main():
         e["quality_applied"] = rs[0].get("quality_applied")
         check_config(e, rs)
         rep.append(e)
-    # GPU 한계 판단(여유 측정 배율 스윕 — PT-06 ②: 허브 실제 장면 low, 배율을 바꾼 설정이 있는 창 하나)
-    sweep = {}
-    swept = sorted({e["resolution_req"] for e in rep if e["measurement"] == "headroom" and e["scene"] == "hub" and e["quality"] == "low"
-                    and e["render_scale"] not in (None, 1.0)}, key=str)
-    for e in rep:
-        if swept and e["measurement"] == "headroom" and e["frame_ms_p50"] and e["scene"] == "hub" and e["resolution_req"] == swept[0] \
-                and e["quality"] == "low" and not e["phase"]:
-            sweep[str(e["render_scale"])] = e["frame_ms_p50"]["med"]
-    if swept:
-        sweep["window"] = swept[0]
-    if "1.0" in sweep and "0.5" in sweep and sweep["1.0"]:
-        sweep["reduction_1_to_0.5_pct"] = round((sweep["1.0"] - sweep["0.5"]) / sweep["1.0"] * 100.0, 1)
-    if "1.0" in sweep and "0.75" in sweep and sweep["1.0"]:
-        sweep["reduction_1_to_0.75_pct"] = round((sweep["1.0"] - sweep["0.75"]) / sweep["1.0"] * 100.0, 1)
+    # GPU 한계 판단(여유 측정 배율 스윕 — PT-06 ②: 장면마다 low, 배율을 바꾼 설정이 있는 창 하나). 대표 = 실제 월드 허브(없으면 옛 시험 허브)
+    by_scene = {}
+    for sc in sorted({e["scene"] for e in rep if e["measurement"] == "headroom"}, key=str):
+        sw = sweep_of(rep, sc)
+        if len([k for k in sw if k[0].isdigit()]) >= 2:
+            by_scene[sc] = sw
+    hubs = sorted([sc for sc in by_scene if str(sc).startswith("hub:")]) + [sc for sc in by_scene if sc == "hub"]
+    sweep = dict(by_scene[hubs[0]], scene=hubs[0]) if hubs else {}
     os.makedirs(keep, exist_ok=True)
     device = next((r["device"] for r in runs if r.get("device")), {})
     build = next((r["build"] for r in runs if r.get("build")), {})
@@ -572,7 +624,10 @@ def main():
     plan = read_json(os.path.join(session, 'plan.json'))
     checks = make_checks(runs, rep, plan)
     summary = {"format": "boko.p2_m4_summary", "schema": 2, "device": device, "build": build, "session_builds": session_builds,
-               "runs": runs, "configs": rep, "gpu_bound_sweep": sweep, "pt_ab": pt_ab(rep), "checks": checks, "session_conditions": cond_txt}
+               "runs": runs, "configs": rep, "gpu_bound_sweep": sweep, "gpu_bound_sweep_by_scene": by_scene, "pt_ab": pt_ab(rep), "checks": checks,
+               "session_conditions": cond_txt,
+               "redraw_runs": [{"run_id": r["run_id"], "bench": r["bench"], "scene": r["scene"], "measurement": r["measurement"],
+                                "quality": r.get("quality"), "redraw_counters": r.get("redraw_counters")} for r in redraw_runs]}
     with open(os.path.join(keep, 'summary.json'), 'w', encoding='utf-8') as f:
         json.dump(summary, f, ensure_ascii=False, indent=1)
     with open(os.path.join(keep, 'runs_reduced.json'), 'w', encoding='utf-8') as f:
@@ -589,7 +644,7 @@ def scene_kind(scene):
     """§10.2 장면 행 칸 — 실제 장면 / 대리 장면 / 빈 장면 / 비교용 Mock(PT-AB 방식 B)"""
     if str(scene).startswith("puzzle:B"):
         return "비교용 Mock(방식 B)"
-    if scene in ("hub", "worldmap") or str(scene).startswith("puzzle:"):
+    if scene in ("hub", "worldmap", "menu", "soak") or str(scene).startswith(("puzzle:", "hub:")):
         return "실제 장면"
     return {"standin": "대리 장면", "empty": "빈 장면"}.get(scene, str(scene))
 
@@ -628,12 +683,22 @@ def tables(d):
         return "; ".join(e["problems"]) if e["problems"] else "—"
 
     def name(e):
+        drv = "" if e.get("driver") in (None, "opengl3") else " [%s]" % e["driver"]
+        return _name(e) + drv
+
+    def _name(e):
         if str(e["scene"]).startswith("puzzle:"):
             return "%s %s" % (e["bench"], SCENE_NAMES.get(e["scene"], e["scene"]))
+        if str(e["scene"]).startswith("hub:"):
+            return "BENCH-02 %s" % scene_name(e["scene"])
         if e["scene"] == "hub":
-            return "BENCH-02 허브(실제)"
+            return "BENCH-02 허브(실제)" if not any(str(x["scene"]).startswith("hub:") for x in cfg) else "BENCH-02 허브(옛 시험 허브 — A/B 기준)"
         if e["scene"] == "worldmap":
             return "BENCH-03 월드맵(실제 — 섬 8개)"
+        if e["scene"] == "menu":
+            return "BENCH-04 메뉴(실제)"
+        if e["scene"] == "soak":
+            return "BENCH-06 장시간(실제)"
         if e["bench"] == "BENCH-01":
             return "BENCH-01 퍼즐(대리)"
         if e["bench"] == "BENCH-02":
@@ -645,6 +710,9 @@ def tables(d):
 
     rows = [e for e in cfg if e["measurement"] == "real_use" and not e["phase"]]
     order = {"BENCH-02 허브(실제)": 0, "BENCH-02 허브(대리)": 1, "BENCH-01 퍼즐(대리)": 2, "BENCH-00 빈 장면": 3}
+    for e in cfg:
+        if str(e["scene"]).startswith("hub:"):
+            order.setdefault(name(e), 0)
     qorder = {"low": 0, "medium": 1, "high": 2}
     rows.sort(key=lambda e: (order.get(name(e), 4), name(e), -res_num(e["resolution_req"]), qorder.get(e["quality"], 9)))
 
@@ -690,7 +758,17 @@ def tables(d):
             m(e["frame_ms_p95"], 2), m(e["frame_ms_p99"], 2), tri(e["cpu_process_ms_1s"]), tri(e["cpu_render_ms"]),
             tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gus(e),
             m(e["draw_calls_med"], 0), mr(e["rss_peak_mib"]), chk(e)))
+    # v0.6.1(D-131): 메모리 두 지표 — RSS(OS가 압축 · 스왑 몫을 빼면 떨어진다)와 footprint(혼자 쥔 메모리 — 누수 추세 · PT-03 큰 값)
+    _p("\n### 메모리 — RSS · footprint 최대 (바깥 표본, MiB; 값 = 실행별 최대의 중앙값 (최소–최대, n) — PERFORMANCE_PLAN v0.6.1 footprint_mib)\n")
+    _p("| 장면 | 측정 | 창 | 품질 | render_scale | RSS 최대 MiB | footprint 최대 MiB | footprint 표본 있는 실행 |")
+    _p("|---|---|---|---|---|---|---|---|")
+    for e in rows + hr:
+        _p("| %s | %s | %s | %s | %s | %s | %s | %s / %d |" % (
+            name(e), e["measurement"] + (" " + e["phase"] if e["phase"] else ""), e["resolution_req"] or "기본", e["quality"], e["render_scale"],
+            mr(e["rss_peak_mib"]), mr(e["footprint_peak_mib"]), (e["footprint_peak_mib"] or {}).get("n", 0), e["n"]))
     _p("\ngpu_bound_sweep:", json.dumps(d["gpu_bound_sweep"], ensure_ascii=False))
+    for sc, sw in sorted(d.get("gpu_bound_sweep_by_scene", {}).items(), key=lambda kv: str(kv[0])):
+        _p("gpu_bound_sweep[%s]: %s" % (sc, json.dumps(sw, ensure_ascii=False)))
 
     # --- P3: 퍼즐 실제 장면 프레임 비용(스크립트 계측 구간 — vm_sim = controller.tick, editor = 화면 refresh_run_view)
     pz = [e for e in cfg if str(e["scene"]).startswith("puzzle:")]
@@ -728,6 +806,20 @@ def tables(d):
                 "—" if r.get("frames_over_10ms") is None else r["frames_over_10ms"],
                 "—" if r.get("frames_over_10ms_pct") is None else "%.2f" % r["frames_over_10ms_pct"],
                 "—" if gm is None else ("%g / %g" % (gm, gn))))
+
+    # --- P7-K: 다시 그리기 계수(진단 전용 — 판정 표에 넣지 않았다)
+    if d.get("redraw_runs"):
+        _p("\n### 다시 그리기 계수 (진단 전용 — `--redraw-counters` 실행, 판정 · 설정 표에서 뺌; 초당 횟수, 경로 = 장면 루트 기준)\n")
+        _p("| 실행 | 장면 | 측정 | 창 s | 센 노드 | draw/s 합 | resized/s 합 | draw/s 상위 3 | resized/s 상위 3 |")
+        _p("|---|---|---|---|---|---|---|---|---|")
+        for x in d["redraw_runs"]:
+            rc = x.get("redraw_counters") or {}
+
+            def top3(rows, key):
+                return "<br>".join("%s (%s) %s" % (t.get("path"), t.get("class"), t.get(key)) for t in (rows or [])[:3]) or "—"
+            _p("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+                x["run_id"], scene_name(x["scene"]), x["measurement"], rc.get("window_s"), rc.get("nodes_counted"), rc.get("total_draw_per_s"),
+                rc.get("total_resized_per_s"), top3(rc.get("top"), "draw_per_s"), top3(rc.get("top_resized"), "resized_per_s")))
 
     # --- §10.2 장면 행: 미측정 행을 지우지 않는다(B-09) — 이 세션에 없는 벤치는 "미측정"으로 남긴다
     _p("\n### §10.2 장면 행 (미측정 행을 지우지 않는다 — 보고서 CPU/GPU 표·목표 대비 표에 그대로)\n")

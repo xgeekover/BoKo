@@ -1,0 +1,223 @@
+# Phase 7 단계 1 — P7-K 측정 꾸러미 메모 (작업자 메모, 정본 아님)
+
+- 작업자: P7-K · 기준 커밋 `c998796`(브리프 D-130 — `git merge-base --is-ancestor c998796 HEAD` 참 확인) · 가지 = 이 worktree 가지(병합 · push 안 함 — Queen).
+  중간에 Queen 지시(D-131)로 main `41ad507`(PERFORMANCE_PLAN 0.6.1)을 `git merge main`으로 받았다(문서만 — 겹친 파일 없음).
+- 지시: `PHASE7_STEP1_BRIEF.md` 3.2절(전부) · 공통 규칙 `PHASE4_STEP2_BRIEF.md` 2 · 3절 · `PHASE6_STEP1_BRIEF.md` 2절 · `PHASE7_PLAN.md` · `PHASE7_NOTES_S.md` 7절 ·
+  `PHASE7_SURVEY_STRUCTURE.md` A · B절 · PERFORMANCE_PLAN v0.6.0(→ 0.6.1) 2.3 · 2.4 · 3 · 4.3 · 7.1 · 7.2 · 7.3절 · `RD_SESSION_GUIDE.md` v0.1 · `WINDOWS_BENCH_HOWTO.md` ·
+  Queen 추가 지시 D-131(rss.csv `footprint_kib` 열).
+- 소유 = `tests/performance/launcher/**` · `tests/performance/bench/{bench_runner,bench_hub}.gd` · 새 `tests/performance/bench/bench_menu.gd`(+ 장면) ·
+  `tools/development/{build_windows_bench.sh,summarize_bench.py}` · `docs/release/perf/{RD_SESSION_GUIDE,WINDOWS_BENCH_HOWTO}.md` · 그 시험 · 이 메모.
+- K에게는 계획 ID가 없다(TEST_PLAN 665 그대로).
+
+## 1. 진행 표
+
+| # | 할 일 | 상태 | 근거 |
+|---|---|---|---|
+| 0 | 시작 확인 · 읽기 | 끝 | 기준 커밋 조상 확인 · 문서 · 코드 읽음 |
+| 1 | 실행기: BENCH-04 `menu` · BENCH-02 실제 월드 허브 `robo_factory` · BENCH-06 등록 · `--redraw-counters` | 끝 | 4.1절 · 6.3절 |
+| 2 | 런처 `run_matrix.sh` · `run_bench.sh` 계획 smoke · p7 · soak · compat · `RD_RESULT` | 끝 | 4.2절 · 6.1 · 6.2절 |
+| 3 | 런처 `run_bench.ps1` 계획 넷 · 창 · 냉/온 · 배율 스윕 · P6 화면 · MC 주기 10 s · `RD_RESULT` · 동의 인수 · 사용자 폴더 격리 | 끝(컨테이너 마른 실행만) | 4.3절 · 6.4절 |
+| 4 | `build_windows_bench.sh` · `summarize_bench.py` | 끝 | 4.4절 |
+| 5 | 시험(런처 · 실행기) | 끝 | 6.3절 |
+| 6 | ps1 확인(홈랩 Docker 샌드박스 — **Windows가 아니다**) | 끝 | 6.4절 |
+| 7 | 맥 리허설 `run_matrix.sh --plan smoke` | 끝 — headless · 1280×720 창(부하 중 — 값은 참고). p7은 셈만(돌리지 않음) | 6.2 · 6.6절 |
+| 8 | 지시서 `[P7-K]` 칸 · RS-1~3 · HOWTO "사람이 직접 · USB" 판 | 끝 | 4.5절 |
+| 9 | BENCH-06 연결 확인 | **L 병합 뒤 확인**(장면은 P7-L) | 5절 N-K-12 |
+| 10 | D-131 `footprint_kib` 열(sh · ps1 · summarize · 시험 · 지시서) | 끝 | 4.6절 · 6.5절 |
+| 11 | 끝 CI `--phase 6` · R1 · R2 · 추출기 | 9절 | 9절 |
+| 12 | 단계 1.5(zip 빌드) | **Queen이 다시 부를 때** | — |
+
+## 2. 만든 것 · 바꾼 것
+
+| 파일 | 무엇 |
+|---|---|
+| `tests/performance/bench/bench_runner.gd` | BENCH-02 + `--world` → 실제 월드 허브 장면 · BENCH-04 → `bench_menu.tscn` · BENCH-06 → `bench_soak.tscn`(P7-L 장면 — 등록만) · `RedrawCounter`(`--redraw-counters`) · `--k=v` 인수를 실행기 인수 사전으로(`-`→`_`) · 끝 줄에 `drawn=` · `driver=` · `device.model_recorded=false` · `settings.redraw_counters` · 배율 다시 적용 기록 `quality_applied.board_render_scale` |
+| `tests/performance/bench/bench_menu.gd` · `.tscn` · `.gd.uid`(새) | BENCH-04 메인 메뉴 — 업적 토스트 정산 뒤 준비, stats `cycle` · `toasts_at_ready` · `quality_setting` · `top_screen_at_end` · `toasts_at_end` · `failed` |
+| `tests/performance/bench/bench_hub.gd` | 월드 허브 모드(`robo_factory` 9점 경로 · 막힘 건너뛰기 · 종 수 기록) — 옛 시험 허브 모드는 그대로(A/B 기준) |
+| `tests/performance/launcher/run_bench.sh` | kind `hub_<world>` · `menu` · `soak` · `--rendering-driver` · `--redraw-counters` · `--screenshot` · `--bench-args` · `run_env.json` · `footprint_kib` 열(4.6절) |
+| `tests/performance/launcher/run_matrix.sh` | `--plan smoke|p7|soak|compat`(옛 계획 그대로) · 결과 이름 · `plan.json` · `RD_RESULT`(`rd_result.txt`) · `--p7-window` 등 인수 |
+| `tests/performance/launcher/run_bench.ps1` | 전면 손질(UTF-8 BOM 유지) — 4.3절 |
+| `tests/performance/launcher/run_bench_{smoke,p7,soak,compat}.cmd`(새) | 두 번 클릭 대안(ASCII만) — `-Plan <p> %*` 다음 `pause` |
+| `tools/development/build_windows_bench.sh` | 새 .cmd 넷을 묶음에 · `읽어주세요.txt` P7 판 |
+| `tools/development/summarize_bench.py` | 장면 키 `hub:<world>` · `menu` · `soak` · 묶음 키에 driver · redraw 실행은 판정 묶음에서 빼고 진단 표 · `gpu_bound_sweep_by_scene` · `footprint_peak_mib` 표 |
+| `tests/unit/tools/test_bench_launcher_p7.gd` · `.uid`(새) | P7 계획 개수 · smoke 세션 이름 · 폴더 · `RD_RESULT` · compat/soak 인수 · 실행기 인수 해석(4개) |
+| `tests/unit/tools/test_bench_launcher.gd` | `test_rss_csv_has_footprint_column` 1개 더함(기존 시험은 그대로) |
+| `tests/performance/test_bench_runner_p7.gd` · `.uid`(새) | 실제 실행기: BENCH-04 메뉴 · BENCH-02 월드 허브 · 다시 그리기 + 배율 0.5(3개) |
+| `docs/release/perf/RD_SESSION_GUIDE.md` | v0.2 — `[P7-K]` 칸 · RS-1~3 · footprint 칸 |
+| `docs/release/perf/WINDOWS_BENCH_HOWTO.md` | 맨 위를 "사람이 직접 · USB" Phase 7 판으로(Q-S-9) · 개발자 절 "Phase 7 P7-K" 더함 · P6 이하 개발자 절은 그대로 |
+
+## 3. 계약 → 구현 대응 (PERFORMANCE_PLAN 2.4)
+
+| 계획 | 실행 수 | 구성(계획 줄 `bench|kind|rep|meas|quality|window|tag|scale|home|driver|warmup|window_s`) |
+|---|---|---|
+| `smoke` | 7 | BENCH-00 · 01 `puzzleA_run` · 02 `hub_robo_factory` · 03 `worldmap` · 04 `menu` · 05 `transition_<첫 월드>` · 08 `boot_real` — 모두 워밍업 1 s + 창 5 s, low, 실사용, 전체 화면 |
+| `p7` | 112 | ① 01 · 02 · 03 · 04 실사용 5(20) + 여유 3(12, 품질 기본 배율 = low 0.75) ② 01 · 02 여유 배율 1.0 · 0.5 × 3(12 — 0.75 점은 ①) ③ 01 · 02 medium 여유 3(6) ④ BENCH-09 A · B × low · medium × 5(20 — 여유) ⑤ BENCH-05 네 월드 × 5(20) ⑥ BENCH-08 냉 5 · 온 5(10 — 냉 = 새 사용자 폴더 `home_cold_r<r>`, 온 = 같은 폴더 바로 다음) ⑦ P6 `ui` · `status` × 3(6, 1280×720 창) ⑧ 01 · 02 1280×720 창 실사용 3(6). 반복 r마다 설정을 번갈아(MC-4) |
+| `soak` | 1 | BENCH-06 `soak`(`--soak-minutes=N`, 기본 120 · 시간 제한 N×60+600 s) |
+| `compat` | 14 | r ≤ 3마다 `opengl3_angle` · `opengl3` 번갈아 01 · 02 실사용(12) + 끝에 08 한 번씩(2, 워밍업 1 + 창 5) |
+
+- 결과 이름 = `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>`(같은 이름이 있으면 `-2`, `-3` …). 결과 폴더 = `{plan.json, summary.txt, rd_result.txt, runs/<stamp>/…}`, ps1은 `<이름>.zip`도.
+- 끝 요약 줄(세션은 이 줄만 읽는다):
+  `RD_RESULT: plan= name= runs= completed= failed= skipped= timeout= missing= load_failed= driver= gpu_timer=yes|no|mixed|none rss=ok|empty:n footprint=ok|empty:n drawn=ok|short:n errors= home=isolated|shared|mixed|none zip= check=ok|<까닭,…>`
+  (sh는 `zip=-`). check 까닭 = `failed` · `skipped` · `missing` · `driver`(compat 밖에서 opengl3이 아님) · `rss` · `footprint` · `drawn` · `home`.
+- 실행기 끝 줄: `BOKO_BENCH RESULT: <ST> bench= rep= file= written= frames= fps_avg= gpu_timer=supported|unsupported drawn=<n> driver=<name>` — 런처는 이 줄만 읽는다.
+
+## 4. 구현 요지
+
+### 4.1 실행기
+
+- BENCH-04 `menu`: 메인 메뉴를 띄운 뒤 업적 토스트를 정산하고(`settle_achievements` — 처음 실행에 토스트 10개가 쌓여 측정 창을 덮었다) 준비. stats로 토스트 수 · 화면을 남긴다.
+- BENCH-02 + 월드: 실제 월드 허브(`robo_factory`)를 9점 경로로 돌린다(바퀴 · 닿은 점 · 막혀 건너뛴 점 · 종 그려짐 · 주운 종 · 복구 수 기록). 옛 시험 허브는 `--world` 없이 그대로(A/B 기준).
+- BENCH-06: 장면 경로만 등록(`bench_soak.tscn` — P7-L이 만든다). 런처는 `--soak-minutes`를 실행기 인수로 넘긴다.
+- `--redraw-counters`: CanvasItem 다시 그리기 · 크기 바뀜을 1 s마다 세어 `content_stats.redraw` 위 N개 — **진단 전용**(측정 비용이 있어 판정 묶음에서 뺀다).
+
+### 4.2 맥 · 리눅스 런처
+
+- `run_matrix.sh --plan smoke|p7|soak|compat` + `--p7-window`(기본 `fs` = 전체 화면) · `--p7-small-window` · `--p7-p6-window` · `--p7-sweep` · `--hub-world` · `--soak-minutes` · `--drivers` · `--redraw-counters` · `--screenshots`. 옛 계획 개수 그대로(p2 146 · p3 192 · p4 5 · p5 66 · p6 25 — 시험으로 확인).
+- 커밋 7자리 = `--project` git → 실행 파일 옆 `build_info.json` → `unknown`.
+
+### 4.3 Windows 런처 `run_bench.ps1`
+
+- 새 인수: `-Plan smoke|p7|soak|compat` · `-Window` · `-SmallWindow` · `-P6Window` · `-HubWorld` · `-SoakMinutes` · `-Drivers` · `-PauseS` · `-RecordModel` · `-Screenshots` · `-RedrawCounters` · `-KeepHome` · `-DryRun`. 옛 계획(`all` · `p2`~`p5`) 그대로.
+- 계획 줄은 `run_matrix.sh`와 **같은 꼴**(DryRun 출력이 sh dry-run과 바이트까지 같음 — 6.4절).
+- `Get-DeviceInfo`: 제조사 · 모델은 `-RecordModel`일 때만(`model_recorded`). OS 배율 = HKCU AppliedDPI(`os_scale_percent`).
+- `Wait-Conditions`: 주기 = `-McPollS`(10 s) − 그 반복에 걸린 시간(잰 10 s CPU 표본 포함) — v0.6.0 §2.3 MC 10 s.
+- 사용자 폴더 격리: 실행마다 자식 프로세스 `APPDATA` = `<exe 폴더>\bench_home\<결과 이름>\<home>`(냉 = 새 폴더). 계획이 끝나면 지운다(`-KeepHome`이면 남김). **Windows Godot이 APPDATA를 따른다는 것은 추정** — smoke `home=`으로 확인(9절 결정 요청).
+- 옛 ps1 결함 둘(아래 N-K-9 · N-K-10)을 고쳤다.
+
+### 4.4 묶음 · 요약
+
+- `build_windows_bench.sh`: .cmd 넷 · `읽어주세요.txt`(smoke → `check=ok` 확인 → p7 → soak/compat → zip 보내기. 옛 계획은 부탁할 때만). `bash -n` 통과. **빌드는 돌리지 않았다**(단계 1.5).
+- `summarize_bench.py`: 장면 이름(월드 허브 · 옛 시험 허브 "A/B 기준" · 메뉴 · soak · `[driver]`) · redraw 진단 표 · 장면별 배율 스윕 · footprint 표.
+
+### 4.5 지시서 · HOWTO
+
+- `RD_SESSION_GUIDE.md` v0.2: 1-6 격리 · 2절 zip 이름 꼴(크기 · SHA · 커밋 = `[단계 1.5 — Queen]`으로 남김) · 3절 `-RecordModel` · 4절 명령 · `-DryRun` · `RD_RESULT` 칸 표 · 멈춤 조건 ↔ check 까닭 · 5절 112번 구성 · 배경 실행 · .cmd 대안 · 6절 soak · 7절 compat · `-Screenshots` · 8절 결과 폴더 · RS-1~3.
+- `WINDOWS_BENCH_HOWTO.md`: 맨 위 = "사람이 직접 · USB" 판(Q-S-9), 개발자 절에 P7-K 요약.
+
+### 4.6 D-131 `footprint_kib`(PERFORMANCE_PLAN 0.6.1)
+
+| 곳 | 어떻게 |
+|---|---|
+| `run_bench.sh`(→ `run_matrix.sh`도 이것을 부른다) | `rss.csv` = `t_s,rss_kib,footprint_kib`. macOS `footprint -f bytes -p <pid>`의 `Footprint: <n> B` → KiB · Linux `/proc/<pid>/status` `RssAnon + VmSwap`. 기본 **1 s마다**(`--footprint-every-s N`이면 N s마다 — 그 사이 줄은 빈 칸). 못 읽으면 빈 칸, 측정은 계속, 다음 표본에서 다시 |
+| `run_bench.ps1` | `rss.csv` = `t_s,rss_kib,peak_kib,footprint_kib` — `(Get-Process).PrivateMemorySize64 / 1KB`, 1 s마다(같은 `$p` 객체 — `Refresh()` 뒤). 못 읽거나 0이면 빈 칸 |
+| `RD_RESULT` (sh · ps1) | `footprint=ok|empty:<n>` — 실행의 footprint 칸이 모두 비면 1 · check 까닭 `footprint` |
+| `summarize_bench.py` | 실행마다 `footprint_peak_mib`(없으면 None — 0으로 적지 않음) · 설정마다 중앙값 (최소–최대, n) · `runs_reduced.json` `outer.footprint_kib` · tables.md "메모리 — RSS · footprint 최대" 표 |
+| 시험 | `test_bench_launcher.gd` `test_rss_csv_has_footprint_column`(열 머리 · 줄마다 세 칸 · 셋째 칸 = 빈 칸 또는 양의 정수 · 첫 표본은 채움 · 기본 = 모든 줄, `--footprint-every-s 5` = 2 s 실행에 1칸) · `test_bench_launcher_p7.gd` RD_RESULT `footprint=ok` · summarize `footprint_peak_mib > 0` · 표 머리 |
+| 지시서 | 4절 끝 요약 줄 예 · 칸 표 · 멈춤 조건 "footprint 칸이 비어 있다" · 변경 이력 |
+
+- `footprint` 비용(맥, 참고 — 다른 작업 부하 중): Godot 실행기 프로세스에 한 번 0.02 s(real). 대상 프로세스를 멈추게 하는지 본 시험 — 6초 바쁜 루프(200 MB 쥠)의 가장 긴 틈: footprint 없이 11.2 ms · 0.4 s마다 10번 부를 때 10.9 ms(3 ms 넘는 틈 1 → 2개). 멈춤은 보이지 않았다.
+- **처음엔 macOS 기본을 15 s로 했다가 1 s로 바꿨다**(N-K-14): 창 smoke 리허설(6.6절 첫 회)에서 15 s 간격이면 10 s 안팎 실행은 시작 순간(t≈0) 한 점만 읽혀 footprint 최대가 8.6~8.8 MiB(같은 실행 RSS 최대 377~642 MiB)로 나왔다 — 값이 틀린 채 `footprint=ok`가 된다. 26 s짜리 BENCH-05만 두 점(최대 460 MiB). 정본 "1 s(macOS는 15 s까지 허용)"의 1 s 쪽.
+
+## 5. 정본과 다르게 한 곳 · 내가 정한 것 (N-K)
+
+| # | 무엇 | 까닭 |
+|---|---|---|
+| N-K-1 | BENCH-04 메뉴: 준비 전에 업적 토스트를 정산한다 | 새 사용자 폴더 첫 실행에 토스트 10개가 측정 창을 덮었다 — 메뉴 비용이 아니라 토스트 비용을 재게 됨 |
+| N-K-2 | BENCH-08(부팅)은 토스트 정산 없음 | 부팅 비용에 첫 실행 토스트도 들어가는 것이 아이가 겪는 그대로 |
+| N-K-3 | p7 ② 배율 스윕 = 1.0 · 0.5만 더 돈다(0.75 점 = ① 여유 — low 품질 기본 배율) | 같은 설정을 두 번 돌리지 않으려고. 실행 수 계약(112)과 맞음 |
+| N-K-4 | p7 ④ BENCH-09 A · B는 **여유 측정만** 5회 | PT-AB 판정 값이 여유 Δ(§8). 실사용까지 돌면 +20회 |
+| N-K-5 | "기기 기본 해상도가 1920×1080보다 크면 1920×1080 전체 화면도"(§3.2)는 자동 행으로 만들지 않았다 — `-Window 1920x1080`(sh `--p7-window 1920x1080`)으로 p7을 한 번 더 | 기본 해상도를 런처가 미리 알 수 없고, 112번에 또 붙이면 시간이 두 배 |
+| N-K-6 | `--redraw-counters` 결과의 칸 이름 `top_resized`(정본 7.2절에 칸 이름 없음) | 크기 바뀜이 많은 노드 목록 — 7.2절에 적어 달라(7절 변경 요청) |
+| N-K-7 | 실행기가 `--render-scale`을 BoardFrame 3D 배율에도 다시 적용(`quality_applied.board_render_scale`) | 퍼즐 장면이 준비 때 품질 기본 배율로 덮어써서 스윕이 무효였다 |
+| N-K-8 | smoke BENCH-05는 워밍업 1 + 창 5 s(대본 한 바퀴를 끝까지 보장하지 않음) | smoke는 "뜨고 끝나는지"만 본다. 한 바퀴 전체는 p7 ⑤ |
+| N-K-9 | 옛 `run_bench.ps1` 결함: 계획 목록 변수 `$plan`이 PowerShell에서 매개변수 `$Plan`과 같은 변수라(대소문자 무시) `[string]` 제약에 List가 들어가 빈 문자열 → **어떤 계획이든 "-Plan 은 all, p2, p3, p4, p5 중 하나예요."로 끝났다** | 컨테이너에서 옛 파일로 재현(`-Plan p2 -Quick`). `$runPlan`으로 고침 → 같은 명령 4번 모두 COMPLETED(6.4절). P6까지 Windows에서 이 ps1이 실제로 돈 적이 없다는 뜻(추정) |
+| N-K-10 | ps1 인수 붙음 결함(이번 손질 중 생긴 것 — 컨테이너에서 찾음): if 식이 원소 하나 배열을 문자열로 풀어 `--fullscreen--` · `--device-class=low--world=…` | `[string[]]` 제약으로 고침 → 인수가 모두 따로(6.4절) |
+| N-K-11 | 사용자 폴더 격리는 `APPDATA`를 바꿔 자식에게 물려준다 | Windows Godot `user://` = `%APPDATA%\Godot\app_userdata\…` 또는 프로젝트 설정의 사용자 폴더 이름 — **추정**. smoke `home=isolated`가 그 확인 |
+| N-K-12 | BENCH-06은 등록만 — 장면 · `--soak-minutes` 인수 이름이 L 장면과 맞는지는 **L 병합 뒤 확인** | 장면 주인 = P7-L |
+| N-K-13 | 맥 창 smoke 리허설은 1280×720 창(전체 화면 아님) | 사용자가 이 Mac을 쓰고 있어 전체 화면이 방해 — 결과 값은 참고 |
+| N-K-14 | footprint 기본 간격 = 모든 OS 1 s(macOS도 — 정본은 15 s까지 허용) · Windows PrivateMemorySize64 > 0만 채움 | 15 s면 짧은 실행이 시작 순간 한 점만 읽혀 최대가 틀어졌다(4.6절) · 한 번 0.02 s · 대상 멈춤 안 보임. 0은 읽기 실패로 본다 |
+
+## 6. 실제로 돌린 명령과 결과
+
+### 6.1 dry-run 개수(맥)
+
+- `tests/performance/launcher/run_matrix.sh --plan <p> --dry-run` → smoke 7 · p7 112 · soak 1 · compat 14 · 옛 p2 146 · p3 192 · p4 5 · p5 66 · p6 25(시험 `test_p7_plans_have_the_contract_counts_and_old_plans_stay`로도).
+
+### 6.2 맥 리허설(M4 개발 머신 — 기준 기기 아님, 값은 참고)
+
+- **headless smoke**: `run_matrix.sh --exe <godot 4.7.2 편집기> --project . --plan smoke --p7-window headless --out build/scratch/K/smoke_headless …`
+  - 첫 시도: 다른 worktree 작업의 Godot 프로세스 때문에 MC-1 → 7개 모두 SKIPPED, 끝 줄 `check=skipped`(멈춤 조건이 동작함을 확인).
+  - 프로세스 목록 주입(`--process-list-file` 빈 목록 — **MC-1을 일부러 비운 것**)으로 다시: `RD_RESULT: plan=smoke name=smoke_headless runs=7 completed=7 failed=0 skipped=0 timeout=0 missing=0 load_failed=7 driver=opengl3 gpu_timer=no rss=ok drawn=short:7 errors=0 home=isolated zip=- check=drawn`(footprint 열을 넣기 전 실행). `drawn=short` = headless라 그리지 않음 — 예상대로.
+  - 결과 `runs` 크기 5.7 MB(실행마다 0.3~1.7 MB). `summarize_bench.py`: 장면 이름 · §10.2 BENCH-04 "측정(실제 장면)" 정상, Traceback 없음.
+- **창 smoke(1280×720)**: 첫 시도는 BENCH-00이 MC-1 대기(다른 worktree들의 gdUnit Godot 6개)로 4분 넘게 멈춰 있어 내가 끊었다(폴더 = `build/scratch/K/smoke_win_aborted_mc1` — device.json만). 다시 돌린 결과는 6.6절.
+
+### 6.3 시험(headless GdUnit — 격리 HOME `build/scratch/K/home`)
+
+- `test_bench_launcher_p7.gd` 4/4 PASS(footprint 단언을 넣기 전). `test_bench_launcher.gd` + `test_summarize_bench.gd` 15 cases 0 failures(footprint 시험을 넣기 전).
+- footprint 뒤 다시 돌린 결과는 6.6절.
+
+### 6.4 ps1 — 홈랩 Docker 샌드박스(**Linux 컨테이너 PowerShell 7.4.2 — Windows에서 돈 것이 아니다**)
+
+- 컨테이너 `sbx-boko-pwsh`(`--label sandbox=claude --memory 2g --cpus 2`, 이미지 `mcr.microsoft.com/powershell:latest`, 바인드 마운트 없음 — `docker cp`). 끝나면 `docker rm -f`(두 번 모두). 이미지는 라벨이 없어 지우지 않았다. 다른 프로젝트 샌드박스 컨테이너는 건드리지 않았다.
+- 파서: `[System.Management.Automation.Language.Parser]::ParseFile` — 새 파일 · 옛 파일 모두 errors=0.
+- `-DryRun` 넷: smoke 7 · p7 112 · soak 1 · compat 14 — 계획 줄이 `run_matrix.sh --dry-run`과 **바이트까지 같음**(`diff`).
+- 가짜 실행(스텁 — 6.7절):
+  - smoke → `check=ok home=isolated`, zip 69 항목, `bench_home` 지워짐.
+  - compat `-RecordModel -RedrawCounters -KeepHome` → `driver=opengl3_angle,opengl3 check=ok`, 모델 기록됨, `bench_home` 남음.
+  - 두 번째 smoke → 이름 끝 `-2`. BENCH-04 크래시 가짜 → `completed=6 failed=1 errors=1 check=failed`. soak → `--soak-minutes=1`.
+  - 옛 파일 `-Plan p2 -Quick` → "-Plan 은 … 중 하나예요."로 끝(N-K-9 재현). 새 파일 같은 명령 → 4번 COMPLETED.
+- footprint 뒤(새 컨테이너): 파서 errors=0 · DryRun 넷 계획 줄 다시 같음 · 가짜 smoke `RD_RESULT: … rss=ok footprint=ok drawn=ok errors=0 home=isolated … check=ok`, `rss.csv` 머리 `t_s,rss_kib,peak_kib,footprint_kib`, 줄 예 `0.00,3868,3868,436`(Linux .NET의 PrivateMemorySize64 — Windows 값의 뜻과 같다고 보지 않는다).
+
+### 6.5 D-131 확인(맥)
+
+- `footprint -f bytes -p <pid>` 출력 꼴 `… Footprint: 183059584 B (16384 bytes per page)` 확인 · 걸린 시간 0.02 s · 대상 멈춤 시험(4.6절).
+
+### 6.6 footprint 뒤 시험 · 창 리허설
+
+- 시험(`tools/ci/run_tests.sh --add` 5개 묶음 — `test_bench_launcher` · `test_bench_launcher_p7` · `test_summarize_bench` · `test_bench_runner_p7` · `test_bench_runner_smoke`):
+  첫 실행 30 cases 중 `test_smoke_session_name_folder_and_rd_result` 1개 실패 — 결과 이름이 `…_abcdef1-4`였다. 원인 = 앞선 실행이 남긴 폴더:
+  `SubprocessRunner.remove_tree`가 숨은 폴더(격리 HOME의 `.config` · `.local`)를 못 지워(`DirAccess.get_directories_at`은 숨은 폴더를 뺀다) 세션 폴더가 남았다.
+  내 시험 파일에서 `rm -rf`(시험 폴더 밑만)로 지우게 고쳤다 → 같은 묶음을 두 번 잇달아 돌려 8 cases 0 failures(두 번째도 이름 `-2` 없이 맞음).
+  나머지 26 cases(런처 9 — footprint 시험 포함 · summarize 7 · 실행기 P7 3 · 실행기 smoke 7) 0 failures. 공용 도우미 고침은 7절 변경 요청 6.
+- footprint 기본 1 s로 바꾼 뒤(N-K-14) 런처 · summarize 묶음 다시: `test_bench_launcher` 9 · `test_bench_launcher_p7` 4 · `test_summarize_bench` 7 = 20 cases 0 failures.
+- 리눅스 `/proc/<pid>/status` 읽기는 **리눅스에서 돌리지 않았다** — 같은 awk 식을 예시 status 글(RssAnon 250000 + VmSwap 1234 → 251234 · RssAnon 없음 → 빈 칸)로만 확인.
+- **창 smoke 리허설(1280×720 창, 프로세스 목록 주입 · `--mc-wait 0` — 다른 worktree 작업 부하 중이라 값은 참고)**:
+  `run_matrix.sh --exe <godot 4.7.2> --project . --plan smoke --p7-window 1280x720 --device-id M4-DEV --device-class ref_dev --process-list-file <빈 목록> --mc-wait 0 --out build/scratch/K/smoke_win3`
+  - 첫 회(`smoke_win2`, footprint 15 s 간격): `RD_RESULT … completed=7 … load_failed=7 … rss=ok footprint=ok drawn=ok errors=0 home=isolated zip=- check=ok` —
+    그러나 footprint 최대가 틀렸다(4.6절) · 로그에 `line 418: @]}: command not found` · `syntax error near unexpected token 'done'` 두 줄 = **실행 중에 내가
+    `run_bench.sh`를 고쳐** 돌고 있던 bash가 밀린 위치를 읽은 것(1번째 실행 직후). 그래서 고친 뒤 다시 돌렸다.
+  - 둘째 회(`smoke_win3`, 마지막 런처): 20:21:51 → 20:25:53 = **4분 2초**(실행 7번, 실행마다 MC-2 10 s 표본 + 쉼 10 s 포함, 대기 없음).
+    `RD_RESULT: plan=smoke name=smoke_win3 runs=7 completed=7 failed=0 skipped=0 timeout=0 missing=0 load_failed=7 driver=opengl3 gpu_timer=no rss=ok footprint=ok drawn=ok errors=0 home=isolated zip=- check=ok`.
+    오류 줄 0. 결과 폴더 0.66 MB(`runs` 0.38 MB — 실행마다 약 50~60 KB).
+  - 실행별(표본 줄 수 = footprint 채운 줄 수): RSS 최대 / footprint 최대 MiB — BENCH-00 377 / 356 · 01 퍼즐 644 / 611 · 02 월드 허브 453 / 431 · 03 월드맵 426 / 408 ·
+    04 메뉴 410 / 391 · 05 섬 오가기(25 s) 481 / 463 · 08 부팅 420 / 401. `summarize_bench.py` Traceback 0, 메모리 표에 footprint 열.
+  - `load_failed=7` = MC-2(CPU ≤ 15 %)가 다른 작업 부하로 맞지 않음 — 예상대로 기록만.
+- **p7 시간 셈(추정 — 돌리지 않음)**: 위 리허설에서 실행마다 덧붙는 시간 ≈ 26 s(조건 확인 10 s + 쉼 10 s + 뜨고 닫기). p7 = 112 × 26 s(약 49분) +
+  워밍업 3 + 창 30 s × 76번(약 42분) + BENCH-05 20번(약 12분 — 한 바퀴 25~40 s 가정) + P6 6번 · 부팅 10번(약 6분) ≈ **1.8 h(M4, 조용할 때)**.
+  기준 기기(저사양)는 뜨는 시간 · 조건 대기가 늘어 §2.4 "2.5~3.5 h"를 바꾸지 않았다(HOWTO는 "3~4시간"으로 넉넉히).
+
+### 6.7 Mock · 스텁 목록
+
+| 무엇 | 어디 | 대신하는 것 |
+|---|---|---|
+| 가짜 실행 파일(bash 스크립트) | `test_bench_launcher*.gd`(HOME에 `bench_launcher_p7`이 있을 때만 BoKo 폴더를 만들고, 옆에 `fail_menu`가 있으면 BENCH-04를 FAILED로) | 실제 BoKo 벤치 빌드 |
+| 가짜 `BoKo_bench.exe`(bash) · `build_info.json`(커밋 `abcdef1…`) | Docker 컨테이너 | Windows 벤치 빌드 |
+| `stub.ps1`(`Get-CimInstance` · `Start-Sleep` 가짜) | Docker 컨테이너 | Windows WMI · 실제 대기 |
+| 프로세스 목록 주입 `--process-list-file`(빈 목록) | 맥 headless · 창 리허설 | MC-1(다른 작업의 Godot을 세지 않게) — 그래서 그 결과 값은 부하 중 참고 |
+
+## 7. 변경 요청 (내 소유가 아닌 곳)
+
+1. **PERFORMANCE_PLAN §7.2**(무엇) `content_stats.redraw` 칸(`total_redraw_per_s` · `total_resized_per_s` · `top` · `top_resized` · `nodes_counted`)과 BENCH-04 · 월드 허브 stats 칸 이름을 적어 달라. (왜) 판정 · 요약 도구가 읽는 칸인데 정본에 없다. (제안) 4.1절 칸 이름 그대로.
+2. **PERFORMANCE_PLAN §2.4**(무엇) 예상 시간 · smoke "BENCH-05 한 바퀴" 문구. (왜) smoke는 창 5 s라 한 바퀴를 보장하지 않는다(N-K-8) · 시간은 리허설 값으로. (제안) 6.6절 실측과 "BENCH-05 1회(5 s)".
+3. **PERFORMANCE_PLAN §2.4 p7 ② ④**(무엇) 0.75 점 = ① 여유, ④ = 여유만(N-K-3 · N-K-4)을 표에 적어 달라.
+4. **기록**(무엇) 옛 `run_bench.ps1`이 어떤 계획도 돌지 못했다(N-K-9). (왜) P2~P6 HOWTO가 이 ps1을 안내했다. (제안) BUG 등록 여부는 Queen.
+5. **`export_presets.cfg` · ANGLE**(무엇) Windows 벤치 빌드에 ANGLE 라이브러리가 들어가는지(compat `opengl3_angle`) 확인하지 못했다. (제안) 단계 1.5 빌드 때 확인.
+6. **`tests/support/subprocess_runner.gd` `remove_tree`**(무엇) 숨은 파일 · 폴더를 지우지 못한다(`DirAccess.get_files_at` · `get_directories_at`은 숨은 것을 뺀다).
+   (왜) 격리 HOME(`.config` · `.local`)을 쓰는 런처 시험이 폴더를 남겨, 이름에 기대는 시험이 다음 실행에서 틀린다(6.6절). (제안) `DirAccess.open(dir)` +
+   `include_hidden = true`로 돌거나 `rm -rf`. 지금은 내 시험 파일만 피해 갔다.
+7. **P7-L 판정(`judge_perf.py`) · `p5_tables.py`**(무엇) footprint 값은 런처 `rss.csv` 셋째 열 `footprint_kib`(KiB, 빈 칸 = 못 읽음, 기본 1 s마다 — sh는
+   `--footprint-every-s`로 늘릴 수 있음)에만 있다 — 실행기 결과 JSON에는 없다. `summarize_bench.py`는 BENCH-05 · 08 실행을 세지 않고(옛 규칙) 실행마다 최대만 내므로, 월드별(BENCH-05) footprint와 soak 추세
+   (L-4 기울기 · L-5 차)는 판정 도구가 `rss.csv`(또는 `runs_reduced.json` `outer.footprint_kib`)를 읽어야 한다. (제안) L-4 · L-5 · pt03이 이 열 이름 그대로.
+
+## 8. 못 한 것
+
+- Windows 실물에서 ps1을 돌리지 않았다(컨테이너 마른 실행뿐). Windows의 `APPDATA` 격리 · `PrivateMemorySize64` · `Get-Counter` GPU 표본 · 전체 화면은 smoke로 처음 확인된다.
+- 맥 p7 리허설(112번, 수 시간)은 돌리지 않았다 — 이 Mac에 다른 worktree 작업이 늘 돌아 MC-1/MC-2가 맞지 않고, 사용자가 화면을 쓰고 있다. 그래서 §2.4 시간 추정은 그대로 두었다.
+- BENCH-06 연결(L 병합 뒤). 단계 1.5 zip 빌드(Queen이 부를 때).
+
+## 9. Queen 결정 요청 · 끝 결과
+
+- **Q-K-1** Windows `APPDATA` 격리 추정이 틀리면(smoke `home=shared`) 세션을 멈추게 해 두었다 — 그때 대안(`--user-data-dir` 같은 실행 인수 · 프로젝트 설정 `use_custom_user_dir`)을 정해 달라.
+- **Q-K-2** footprint 간격 기본 1 s(macOS 포함 — N-K-14)로 둔 것을 받아 줄지. 15 s가 필요하면 `--footprint-every-s 15`(그때 짧은 실행 최대는 믿을 수 없다).
+- **Q-K-3** "1920×1080보다 크면 1920×1080도"(N-K-5)를 p7 두 번으로 처리하는 것 — 기준 기기 기본 해상도가 1920×1080이면 필요 없다.
+- 끝 결과(CI · R1 · R2 · 추출기)는 커밋 뒤 이 절 아래에 덧붙인다.
