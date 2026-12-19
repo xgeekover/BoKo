@@ -45,7 +45,7 @@
 | `tests/unit/tools/test_bench_launcher_p7.gd` · `.uid`(새) | P7 계획 개수(카드 줄 포함) · smoke 세션 이름 · 폴더 · `RD_RESULT` · compat/soak 인수 · 실행기 인수 해석 · 퍼즐 카드 이름 · 인수 · 요약(5개) |
 | `tests/unit/tools/test_bench_launcher.gd` | `test_rss_csv_has_footprint_column` 1개 더함(기존 시험은 그대로) |
 | `tests/performance/test_bench_runner_p7.gd` · `.uid`(새) | 실제 실행기: BENCH-04 메뉴 · BENCH-02 월드 허브 · 다시 그리기 + 배율 0.5 · 퍼즐 카드 closed → open(4개) |
-| `docs/release/perf/RD_SESSION_GUIDE.md` | v0.2 — `[P7-K]` 칸 · RS-1~3 · footprint 칸 |
+| `docs/release/perf/RD_SESSION_GUIDE.md` | v0.2 — `[P7-K]` 칸 · RS-1~3 · footprint 칸 · v0.3 — 5절 `p7` 152번(퍼즐 카드 열림 · 닫힘) |
 | `docs/release/perf/WINDOWS_BENCH_HOWTO.md` | 맨 위를 "사람이 직접 · USB" Phase 7 판으로(Q-S-9) · 개발자 절 "Phase 7 P7-K" 더함 · P6 이하 개발자 절은 그대로 |
 
 ## 3. 계약 → 구현 대응 (PERFORMANCE_PLAN 2.4)
@@ -256,4 +256,9 @@
 - **Q-K-4** 퍼즐 카드 closed를 ① ④만 돌고 ② 스윕 · ③ medium · ⑧ 작은 창은 open만 둘지(그러면 152 → 140, 약 12분 덜). 지금은 지시 글자대로 모두(N-K-17).
 - **Q-K-5** smoke에 BENCH-01 closed 1번을 더할지(7 → 8) — 카드 닫기 길이 기준 기기에서 도는지 p7 전에 볼 수 있다. 지금은 계약(smoke 7)대로 넣지 않았다.
 - **Q-K-3** "1920×1080보다 크면 1920×1080도"(N-K-5)를 p7 두 번으로 처리하는 것 — 기준 기기 기본 해상도가 1920×1080이면 필요 없다.
-- 끝 결과(CI · R1 · R2 · 추출기)는 커밋 뒤 이 절 아래에 덧붙인다.
+- **끝 결과**(커밋 `9110235` 깨끗한 트리 — 카드 작업까지):
+  - `tools/ci/run_ci.sh --phase 6` run_id `20261219T114954Z-9110235-59t3`(20:49:54 → 21:43:29) — 마지막 줄 `CI_VERDICT RESULT: FAIL failed_checks=2`
+    = PR1 `not_run` · R3 `not_executed=9 failed=0`(창 모드 ID 9개 — 정상으로 보는 FAIL). testcase 1,893(기존 1,883 + 새 10 — `test_bench_launcher_p7` 5 ·
+    `test_bench_runner_p7` 4 · `test_bench_launcher` footprint 1), `REQUIRED_TESTS RESULT: FAIL phase=6 required=663 missing=0 failed=0`, G1 dirty=False.
+    내 시험 묶음 5개 = 32 cases 실패 0(CI XML). K에게는 계획 ID가 없다.
+  - R1 exit 0 `checks=192 passed=192 findings=0 … R1 ALL PASS` · R2 exit 0(out 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass`.
