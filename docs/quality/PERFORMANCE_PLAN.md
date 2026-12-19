@@ -1,10 +1,10 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.5.7, Phase 6 단계 4 — P6 측정 기록)
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.6.0, Phase 7 착수 계약 — 측정 계획 넷 · 판정 스크립트 · 기준 기기 한 대)
 
 | 항목 | 내용 |
 |---|---|
 | 목적 | 원문 §10 저사양 최적화 목표를 **측정 가능한 지표·예산·절차**로 바꾸고, "목표 달성" 주장을 할 수 있는 조건(측정 기록 형식·기준 기기·판정 규칙)을 정한다. 원문: 「성능 목표를 달성했다고 주장하려면 반드시 측정 결과를 남긴다」 |
 | 범위 | 성능 지표 정의, 측정 도구·방법론, 기준 기기 정의안, 씬별 성능 예산, 품질 설정 값, 벤치마크 씬, 성능 테스트 5종(원문 §14), 해상도 매트릭스(Phase 7), Phase별 측정 시점·보고 형식, 최적화 기법 백로그. 테스트 파이프라인·게이트 판정 전체는 `TEST_PLAN.md` |
-| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) · v0.5.3 Phase 3 단계 6b 측정·정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: M1 고친 뒤 실측·BENCH-07 방법 v2·AP-PP-3 문구) · v0.5.2 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058·D-061·D-063~D-065: AP-PP-3 채택, SC-PUZZLE draw call 뜻, 퍼즐 그림자·glow 실측 반영, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.5.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-077 Q-W1 · D-079 CR-D2 · D-083 CR-K6: 모듈 안 builtin 바이너리 = 경고 · 땅 덮개 예산 행 · `transitions[]` 기록, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.5.5 Phase 5 단계 1.5**(P5-I0, 2026-12-12 — Queen D-098: TX-1·MM-6 안개 보드 Core 셰이더 하나 예외, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.5.7 Phase 6 단계 4 — P6 측정 기록**(Queen, 2026-12-19 — D-122: BENCH-05 P6 부분 · 모달 열기 끊김 · 같은 시각 A/B, `docs/phase-reports/PHASE6_NOTES_M.md` 8절) |
+| 작성 | B5 품질(QA) 설계자 · 2026-11-28 · 상태 **Proposed** · v0.5 Phase 2 정본 동기화(P2-H(Queen 배정), 2026-12-05 — 지표·예산·반복 수·판정 규칙 불변, `docs/phase-reports/PHASE2_DOCSYNC.md`) · v0.5.1 Phase 3 착수 계약(P3-S(Queen 배정), 2026-12-07 — Queen Q-M1(macOS MC-2)·D-056 C-9·C-14, 지표·예산·반복 수 불변) · v0.5.3 Phase 3 단계 6b 측정·정본 마무리(P3-K(Queen 배정), 2026-12-08 — Queen D-066: M1 고친 뒤 실측·BENCH-07 방법 v2·AP-PP-3 문구) · v0.5.2 Phase 3 단계 6 정본 맞춤(P3-N(Queen 배정), 2026-12-08 — Queen D-058·D-061·D-063~D-065: AP-PP-3 채택, SC-PUZZLE draw call 뜻, 퍼즐 그림자·glow 실측 반영, `docs/phase-reports/PHASE3_NOTES_N.md`) · **v0.5.4 Phase 4 단계 6 정본 동기화**(P4-FD(Queen 배정), 2026-12-09 — Queen D-077 Q-W1 · D-079 CR-D2 · D-083 CR-K6: 모듈 안 builtin 바이너리 = 경고 · 땅 덮개 예산 행 · `transitions[]` 기록, 반영표 `docs/phase-reports/PHASE4_NOTES_FD.md`) · **v0.5.5 Phase 5 단계 1.5**(P5-I0, 2026-12-12 — Queen D-098: TX-1·MM-6 안개 보드 Core 셰이더 하나 예외, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`) · **v0.5.7 Phase 6 단계 4 — P6 측정 기록**(Queen, 2026-12-19 — D-122: BENCH-05 P6 부분 · 모달 열기 끊김 · 같은 시각 A/B, `docs/phase-reports/PHASE6_NOTES_M.md` 8절) · **v0.6.0 Phase 7 착수 계약**(P7-S(Queen 배정), 2026-12-19 — Queen D-127 · 사용자 D-128: 측정 계획 `smoke` · `p7` · `soak` · `compat`(§2.4) · BENCH-02 실제 월드 허브 · BENCH-04 · BENCH-06 대본 · 다시 그리기 계수기 칸 · 결과 이름 · 측정 전용 가지 회수 · 판정 스크립트 pt03~pt06 계약 · 기기 등급 기록 · T-2 릴리스 표식 미룸 · P7 실패 예산 규칙 — 지표 정의 · 예산 값 · 반복 수 불변, 반영표 `docs/phase-reports/PHASE7_NOTES_S.md`) |
 | 관련 문서 | `docs/_shared/BRIEF.md`(D-001·D-005·D-017·D-028·D-031·D-033·D-036·D-037), `docs/_shared/ORIGINAL_SPEC.md` §10·§13 P2·P7·§14, `docs/PRD.md` §4.15 PERF·§5.1·§6 I-21~I-25·§8.2, `docs/architecture/TECH_SPIKE_REPORT.md` §4·§12, `docs/architecture/ARCHITECTURE.md` §6.1·§7·§13, `docs/architecture/DATA_MODEL.md` §1.5·§12.4, `docs/coding-system/CODING_ENGINE.md` §5.12·§6.7·§7.1, `docs/module-system/MODULE_SYSTEM.md` §11, `docs/game-design/GAME_DESIGN.md` §4.2.1, `docs/game-design/UI_UX_SPEC.md` §4.5·§4.6, ADR-0001, ADR-0020, **ADR-0022**(이 문서의 방법론 결정), `docs/quality/TEST_PLAN.md` |
 | 관련 REQ ID (PRD §0.2) | **주 담당**: REQ-PERF 전부(원문 §10 · §13 P7 — 특히 REQ-PERF-009 「CPU/GPU 사용량 모니터링」·REQ-PERF-017 「CPU/GPU 프로파일링」 — §1.3, 개별 ID는 부록 A), REQ-PLAT-007·008, REQ-PROC-011·124·172·173·174 / 공동: REQ-TEST-019~023·026·027, REQ-PLAT-006·902, REQ-WORLD-017, REQ-UI-906(PT-AB), REQ-ARCH-013·023, REQ-EXEC-020, REQ-UI-020. 개별 목록은 **부록 A REQ 추적표** |
 
@@ -163,13 +163,13 @@
 | # | 도구 | 위치 (제안) | 무엇을 | 어디서 | 비고 |
 |---|---|---|---|---|---|
 | T-1 | **PerfSampler** (엔진 안 표본기) | `presentation/app/perf/perf_sampler.gd`(v0.5 — P2 구현 위치, P2-C N-C01. 엔진 읽기 경계 `PerfSource`(@abstract)·실물 `GodotPerfSource`·품질 적용 `QualityPresets`도 같은 폴더, 시험 대역 `tests/support/fake_perf_source.gd`) (RefCounted — 디버그 오버레이 또는 벤치 실행기가 `_process`에서 구동) — 처음 제안 위치 `presentation/app/debug/`(ARCHITECTURE v0.3 §7.1·§10.1, AP-PP-1)에는 오버레이만 둔다 | 프레임 시간 배열, 30프레임마다 `Performance` 모니터 표본, **CPU/GPU 시간**(§1.3 — 프레임마다 `RenderingServer` 뷰포트 렌더 시간 CPU/GPU, 1 s마다 `TIME_PROCESS`·`TIME_PHYSICS_PROCESS`, 계측 구간 `cpu_script_ms`), 측정 창 관리(워밍업 → 측정 → JSON 저장) | 벤치 빌드·디버그 빌드 | 릴리스 빌드에서는 생성하지 않는다(벤치 빌드만 — §2.2) |
-| T-2 | **표식 줄(perf marks)** `BOKO_MARK <name> t=<ticks_ms> [k=v…]` | `BokoLog` `perf` 범주가 표준 출력에도 쓴다 | 부팅·월드 진입·스테이지 진입·복귀 시각, 모듈 발견 시간 | **모든 빌드**(릴리스 포함), 사용자 인수 `--perf-marks`가 있을 때만 표준 출력 | 동작을 바꾸지 않고 줄만 찍으므로 릴리스에 둬도 안전(제안 AP-PP-2 — MODULE_SYSTEM §8.1의 "릴리스는 개발 인수 무시" 규칙의 예외로 등록) |
+| T-2 | **표식 줄(perf marks)** `BOKO_MARK <name> t=<ticks_ms> [k=v…]` | `BokoLog` `perf` 범주가 표준 출력에도 쓴다 | 부팅·월드 진입·스테이지 진입·복귀 시각, 모듈 발견 시간 | **모든 빌드**(릴리스 포함), 사용자 인수 `--perf-marks`가 있을 때만 표준 출력 | 동작을 바꾸지 않고 줄만 찍으므로 릴리스에 둬도 안전(제안 AP-PP-2 — MODULE_SYSTEM §8.1의 "릴리스는 개발 인수 무시" 규칙의 예외로 등록). **v0.6.0(Queen D-127 Q-PB-6)**: 릴리스 빌드 표식은 **미룬다**(P8 — 제품이 아직 이 줄을 내지 않는다). P7 초기 로딩 판정 = 벤치 빌드 BENCH-08 `bench_boot` 값(§2.2) |
 | T-3 | **벤치 씬** | `tests/performance/bench/*.tscn` + 고정 견본 `tests/performance/fixtures/` | §7 BENCH-01~08 | 창 모드 | 결정적 대본(카메라·캐릭터 경로 고정) |
 | T-4 | **런처·OS 샘플러** | `tests/performance/launcher/run_bench.sh` / `run_bench.ps1` / `run_bench.cmd`(v0.5 — Queen Q-C4, P2-C N-C12: `tools/**`는 벤치 내보내기에서 빠지므로 `tests/performance/`에 두고 빌드 스크립트 `tools/development/build_windows_bench.sh`가 실행 파일 옆에 복사) + 측정 행렬 `run_matrix.sh`(같은 폴더 — 계약 반복 수, §2.3) | 프로세스 실행, 바깥 시계(부팅 시간), 1 s 간격 RSS·**프로세스 CPU 시간(`proc_cpu_pct`)·GPU 사용률(`gpu_util_pct`)** 표본, 결과 폴더 정리, 외부 타임아웃 | 기기 쪽 | 기준 기기에는 **내보낸 벤치 빌드 + 이 스크립트 하나**만 필요(Python·Godot 에디터 불필요) |
-| T-5 | **판정 스크립트** | `tools/performance/judge_perf.py` (Python 3 표준 라이브러리만, `python3 -I`) — v0.5: **아직 없다**(첫 판정 PT-01 = P4). P2에는 요약 도구 `tools/development/summarize_bench.py`(세션 → `summary.json`·`runs_reduced.json`·`tables.md` + "측정 품질 점검(자동)" — 편차·반복 수 미달·GPU 사용률 무효·부하 통제 실패를 설정마다 센다. 판정은 하지 않는다)가 있다 | `boko.perf_result` JSON 모아 지표 계산(백분위·1 % low·기울기)·예산 대조·보고서 표 생성 | 개발 머신 | 기기에서 가져온 결과 폴더를 입력으로 |
+| T-5 | **판정 스크립트** | `tools/performance/judge_perf.py` (Python 3 표준 라이브러리만, `python3 -I`) — v0.5: **아직 없다**(첫 판정 PT-01 = P4). P2에는 요약 도구 `tools/development/summarize_bench.py`(세션 → `summary.json`·`runs_reduced.json`·`tables.md` + "측정 품질 점검(자동)" — 편차·반복 수 미달·GPU 사용률 무효·부하 통제 실패를 설정마다 센다. 판정은 하지 않는다)가 있다. **v0.6.0**: `pt01`(P4~) + **`pt03` · `pt04` · `pt05` · `pt06`**(P7 — 입출력 계약 §8 머리, 구현 단계 1 P7-L) | `boko.perf_result` JSON 모아 지표 계산(백분위·1 % low·기울기)·예산 대조·보고서 표 생성 | 개발 머신 | 기기에서 가져온 결과 폴더를 입력으로 |
 | T-6 | **VM 마이크로 벤치** | `tests/performance/test_vm_step_cost.gd` | `vm_us_per_step`, `frame_step_budget` 조정 근거(U-CE-06) | headless(CPU만) | 기준 기기에서도 실행 가능하도록 벤치 빌드에 포함 |
 | T-7 | **Godot 에디터 프로파일러·모니터** | 에디터 원격 디버거 | 함수별 CPU 시간, 물리·스크립트 시간, 비주얼 프로파일러(GPU 패스별 — Compatibility·macOS에서는 GPU 값이 0일 수 있다: F4-E1과 같은 타이머를 쓴다고 추정, Phase 2 확인) | P7 프로파일링(수동, PT-06) | 결과는 스크린샷 + 병목 목록으로 기록(PERF-017) |
-| T-8 | `--benchmark-file` (B5-E4) | 에디터 바이너리 전용 | 시작 단계별 시간 | 개발 머신 | 릴리스 빌드에는 없음 → 초기 로딩 판정에는 T-2·T-4 |
+| T-8 | `--benchmark-file` (B5-E4) | 에디터 바이너리 전용 | 시작 단계별 시간 | 개발 머신 | 릴리스 빌드에는 없음 → 초기 로딩 판정에는 T-2·T-4(v0.6.0: P7은 벤치 빌드 `bench_boot` + T-4 — §2.2) |
 | T-9 | `--gpu-profile` (B5-E7) | — | 프레임에서 GPU 시간이 큰 작업 출력 | 창 모드 | **Compatibility에서는 값 없음**(F4-E6: 출력 "GPU PROFILE (total 0.0ms)", macOS M4) — Windows·Linux opengl3에서 값이 나오는지 Phase 2 실측 예정, 안 나오면 GPU 병목 조사는 `gpu_bound_sweep`·`gpu_util_pct`(§1.3) |
 | T-10 | 개발용 성능 오버레이(REQ-PERF-009) | `presentation/app/debug/perf_overlay.gd`(`PerfOverlay`) — `DebugRoot` 자식(ARCHITECTURE §7.1·§4.1 — v0.5: 디버그·`dev_scene`·벤치 프로필, §1.3) | FPS·프레임 ms · **CPU 시간(프로세스·물리·스크립트·렌더 ms)** · **GPU 시간(렌더 ms 또는 "미지원")** · draw call·정적/비디오 메모리·노드 수·VM 단계/프레임(§1.3 표 — OS 수준 CPU %·GPU 사용률은 엔진 밖이라 벤치 보고서에만) | 디버그·벤치 빌드 | F3 키로 켜고 끔(셸 InputManager `debug_overlay` → App이 `toggle()` — ARCHITECTURE §4.1). 검사 TEST_PLAN PB-T09 |
 
@@ -180,7 +180,7 @@
 | 에디터 바이너리(`godot --path .`) | 개발 중 | **쓰지 않는다**(참고값). 에디터 빌드는 디버그 코드·`assert`가 남아 있다(TECH_SPIKE §2.2 f) |
 | 디버그 내보내기 | `--export-debug` | 쓰지 않는다 |
 | **벤치 빌드** | 내보내기 프리셋 `bench_<os>`(이름 `bench_windows`·`bench_linux`·`bench_macos` — ARCHITECTURE v0.3 §10.2와 같음 확인, AP-PP-5·U-PP-12 반영됨): **릴리스 템플릿** + 사용자 기능 태그 `bench` + `tests/performance/**` 포함(나머지 `tests/**`·`tools/**`는 제외). `OS.has_feature("bench")`일 때만 PerfSampler·벤치 씬 경로가 켜진다(v0.5 — 셸 프로필 `bench` = `CompositionRoot.build_profile()`, ARCHITECTURE §4.1). **시작 씬 = 실행 파일 옆 `override.cfg`**(`application/run/main_scene` = `tests/performance/bench/bench_runner.tscn` — 공식 릴리스 템플릿은 `--main-pack`·명령줄 씬 경로를 거부한다: `disable_path_overrides`, P2-C N-C03 실측. Queen Q-C2: P2는 `override.cfg` 유지, `project.godot` 기능 태그 덮어쓰기는 P8에 재검토). `--bench` 인수가 없으면 실행기가 보통 게임 부팅(`main.tscn`)으로 넘긴다. 빌드 출처는 빌드 스크립트가 쓰는 `build_info.json`(커밋·dirty·파일별 SHA-256 — §7.2 `build.source`) | **판정에 쓴다**(FPS·메모리·전환 시간) |
-| 릴리스 빌드 | `--export-release` | 부팅 시간(T-2 표식 + T-4 바깥 시계)과 RSS만 확인 — 벤치 빌드와 차이가 5 % 넘으면 벤치 빌드 결과를 쓰지 않고 원인 조사 |
+| 릴리스 빌드 | `--export-release` | 부팅 시간(T-2 표식 + T-4 바깥 시계)과 RSS만 확인 — 벤치 빌드와 차이가 5 % 넘으면 벤치 빌드 결과를 쓰지 않고 원인 조사. **v0.6.0(Queen D-127 Q-PB-6 · 단계 0 계약 목록 5)**: 벤치 빌드가 이미 **릴리스 템플릿 + `bench` 태그**라 **P7 초기 로딩 판정 = 벤치 빌드 BENCH-08 `bench_boot` 값**(`boot_ms` · `engine_ms_at_menu` + 런처 바깥 시계 — §7.1). 릴리스 빌드 대조(5 %)는 T-2 릴리스 표식과 함께 미룬다(§10.1 P8 행) |
 
 > 벤치 빌드에만 있는 코드(PerfSampler·대본)는 측정 대상 장면에 노드 1개·프레임당 수 µs를 더한다(추정). 이 비용을 측정해 보고서에 적는다(BENCH-00 "빈 대본" 기준선).
 
@@ -209,6 +209,21 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 - **v0.5.2 런처 인수·조건 칸 정리(Queen D-058 — P3-D 요청 4, P3-M이 더한 것 포함)**: MC-2 = `run_bench.sh`·`run_matrix.sh` `--cpu-max-pct`(기본 15)·`--cpu-sample-s`(기본 10 — macOS `iostat` 10 s 평균), Linux는 `--load-max`(1.0). 시험 전용 덮어쓰기 `--cpu-override`·`--load-override`·`--mc2-metric`·`--process-list-file`(측정에 쓰지 않음). Windows `run_bench.ps1 -LoadMaxPct 15 -McWaitS 300 -McPollS 10`. **conditions.json MC-2 칸**: macOS·Linux(`run_bench.sh`) `mc2_metric`(`cpu_pct_10s` | `load_1m`) — macOS `cpu_load_pct_10s_before`·`load_max_pct`·`cpu_sample_s`(+ 기록만 `load_avg_1m_record` — 판정 안 함) · Linux `load_avg_1m_before`·`load_max` / Windows(`run_bench.ps1` — `mc2_metric` 칸 없이 늘 CPU 10 s) `cpu_load_pct_10s_before`·`load_max_pct`·`load_ok`. 요약 도구는 `cpu_load_pct_10s_before` ≤ 15를 읽는다. **P3 퍼즐 측정(P3-M)**: `run_bench.sh --layout A|B --puzzle-mode run|edit` · `run_matrix.sh --plan p2|p3 [--reps-ab --ab-modes --ab-measurements --windows --qualities]` · `run_bench.ps1 -Plan all|p2|p3` · 실행기 인수 `--layout=`·`--puzzle-mode=`·`--puzzle-program=worst|busy`(busy = 명령 없는 끝나지 않는 반복 — VM 프레임 비용 측정용)·`--screenshot=` · 결과 `frames_drawn`(측정 창 동안 창이 실제로 그린 프레임 — 요약이 90 % 아래를 "창 그리기 부족"(판정 무효)으로 센다, 잠긴 화면 확인). **Windows 기다림 주기**: `run_bench.ps1`은 표본 10 s + 쉼 `McPollS` 10 s = 주기 20 s로 §3.1 "10 s마다"와 다르다 — Queen D-065 Q18 (b): 이미 만든 Windows zip을 다시 만들지 않게 그대로, P7 RD-LOW 측정 전에 함께 고친다(macOS `run_bench.sh`는 잰 10 s를 쉼에서 빼 주기 10 s).
 - macOS에는 `timeout` 명령이 없다(TECH_SPIKE §1) → 스파이크의 perl 래퍼(`spike/tools/to`)를 `tools/performance/`·`tools/ci/`에 옮겨 쓴다(TEST_PLAN §4).
 - Windows의 `WorkingSet64`는 RSS와 정의가 조금 다르다(공유 페이지 포함 방식 — 추정). 플랫폼 사이 메모리 비교는 하지 않고, **같은 플랫폼 안의 추세·한도 판정**에만 쓴다.
+- **v0.6.0 — Windows 기다림 주기 10 s(Queen D-127 · D-065 Q18 (b) 이행, 구현 단계 1 P7-K)**: `run_bench.ps1`도 잰 10 s 표본을 쉼에서 빼 **주기 10 s**로 고친다(§3.1 MC-1 · MC-2 "10 s마다"와 같게 — macOS `run_bench.sh`와 같은 꼴). 기준 기기에 줄 새 zip은 이 고침 뒤에만 만든다.
+
+### 2.4 측정 계획 `smoke` · `p7` · `soak` · `compat` (v0.6.0 — Phase 7, Queen D-127 Q-PB-2 · 단계 0 계약 목록 1)
+
+기준 기기 세션(사용자 D-128 — 지시서 `docs/release/perf/RD_SESSION_GUIDE.md`)과 M4 리허설이 **같은 이름**의 계획을 돈다: Windows `run_bench.ps1 -Plan smoke|p7|soak|compat` · macOS · Linux `run_matrix.sh --plan smoke|p7|soak|compat`(옛 계획 `all` · `p2`~`p6`은 그대로 둔다). 계획 한 번 = 결과 폴더 하나(이름 §7.3) + `plan.json`(계획 이름 · 실행 목록 · 반복 수). 구현 = 단계 1 P7-K. 아래 반복 수 · 시간은 **추정**이다 — 맥 리허설(`run_matrix.sh --plan p7`) 실측으로 이 표를 고친다(반복 수 계약 §3.2는 줄이지 않는다).
+
+| 계획 | 장면 · 반복 | 품질 · 측정 · 창 | 예상 시간(추정) | 보는 것 · 판정 |
+|---|---|---|---|---|
+| `smoke` | BENCH-00 · 01 · 02 · 03 · 04 · 08(온) 각 1회(워밍업 1 s + 창 5 s) + BENCH-05 한 월드 한 바퀴 1회 | `low` · 실사용 · 기기 기본 해상도 전체 화면 | 10~15분 | 실행 파일이 뜨고 끝나는지 · 결과 `device.rendering_driver`(opengl3인지, 호환 경로로 떨어졌는지) · `gpu_timer_supported` · RSS 칸이 비지 않았는지(`tasklist` 지역화) · `frames_drawn`. **판정에 쓰지 않는다**(반복 수 미달) — 이상이 보이면 세션은 기록하고 멈춘다 |
+| `p7` | ① BENCH-01 · 02 · 03 · 04 실사용 5 + 여유 3(PT-04 · PT-06 ① — 설정 번갈아, MC-4) ② BENCH-01 · 02 여유 × 3D 배율 1.0 · 0.75 · 0.5 × 3(PT-06 ② 스윕) ③ BENCH-01 · 02 `medium` 여유 3(품질 프리셋 자료 — 참고) ④ BENCH-09 방식 A · B 번갈아 5씩 × `low` · `medium`(PT-AB 재판정) ⑤ BENCH-05 네 월드 × 5(PT-01 · PT-02 · PT-03 월드별 — 실행마다 새 프로세스) ⑥ BENCH-08 냉 5 · 온 5(초기 로딩 — §2.2) ⑦ BENCH-05 P6 부분 `ui` · `status` 각 3(모달 열기 끊김 — §5.8, BUG-0089 전후) ⑧ 최소 창 1280×720으로 BENCH-01 · 02 실사용 3(§9 P 열 — 참고) | ①~⑥ `low`(RD-LOW 판정 품질 — PT-04) · 기기 기본 해상도 전체 화면(1920×1080보다 크면 1920×1080 전체 화면도 — §3.2) · ⑦ ⑧ 창 | 2.5~3.5 h | PT-01 · 02 · 03 · 04 · 06 · PT-AB 원자료. 판정은 맥에서 `judge_perf.py`(§8). 측정 중 세션 도구 호출 0 |
+| `soak` | BENCH-06 1회(§7.1 대본 — 2 h, 최소 20바퀴) | `low` · 실사용 · 전체 화면 | 2 h 10분 | PT-05 누수 L-1~L-6 · 안정성(§8). 절전 · 화면 보호기 · 업데이트 재부팅은 사람이 미리 끈다 |
+| `compat` | 호환 그래픽 경로(`--rendering-driver opengl3_angle`)와 기본 경로(`opengl3`)를 번갈아: BENCH-08 온 1 + BENCH-01 · 02 실사용 3씩 | `low` · 전체 화면 | 20분 | 두 경로의 FPS · 오류 비교(U-PP-10 판단 자료 — 참고) + REQ-PLAT-007 구동 기록(부팅 · 퍼즐 1개 · 종료 오류 0 — 기기의 GL 판이 3.3 전용이 아니면 "근사", §4.4). 선택 계획 |
+
+- 시간이 모자라면 계획을 나눠 다른 날 돈다 — 반복 수를 줄이지 않는다. `soak`는 2차 세션(Core 0.3.3 뒤)에 돈다(누수는 마지막 코드로 판정 — D-127).
+- 계획 끝에 런처가 한 줄 요약(완료 · 실패 수 · 드라이버 · GPU 타이머 — 이름 `RD_RESULT`, 형식은 P7-K)을 낸다. 세션은 파이썬 없이 이 줄만 읽는다.
 
 ---
 
@@ -256,6 +271,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | **미측정** | 측정하지 않음 | ✘ |
 
 - 근사 환경(§4.4)에서 잰 값은 언제나 "판정 불가(근사)"로 적고 수치는 참고로만 남긴다. M4 값은 "(실측 M4, 기준 기기 아님)" 꼬리표를 붙인다.
+- **판정 스크립트의 값(v0.6.0 — §8 머리)**: 달성 `MET` · 미달 `NOT_MET` · 판정 불가 `UNDECIDABLE`(측정 불안정 · 반복 수 미달 · 기록 불충분 · 그 등급 기기 없음) · 미측정 `NO_DATA`에 **참고 `REFERENCE_ONLY`**(값은 있으나 기준 기기가 아님 — M4 · 근사)를 더한다. 참고는 넷째 값이 아니다 — 보고서 판정 칸에는 "판정 불가(기준 기기 아님 — 값은 참고)" 또는 "판정 불가(근사)"로 적는다(통과가 아니다). §1.1의 58.8 경계 판정(OD-29 승인 전)은 판정 칸이 아니라 **참고 열**에 적는다.
 
 ---
 
@@ -275,6 +291,8 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 - 등급은 **기기 하나가 아니라 사양 범위**다. 실제로 쓰는 기기마다 `device_id`(예: `RD-LOW-01`)를 붙이고 사양 기록(§10.2 `device`)을 남긴다. 같은 등급에 기기가 둘 이상이면 **더 나쁜 결과로 판정**한다.
 - 사양을 정할 때 고려한 것(추정): 8~12세 아이가 쓰는 가정 PC는 형제·부모와 함께 쓰는 오래된 노트북이 흔하다 — 그래서 저사양을 "최신 저가형"이 아니라 "5~8년 된 보급형"으로 잡았다. 사용자가 실제 대상 기기를 알려 주면 그 기기를 RD-LOW로 바꾼다(U-PP-01).
+- **v0.6.0 — Phase 7 기준 기기(사용자 결정 D-128)**: 기준 기기 = 사용자의 **저사양 PC 한 대**(`device_id` `RD-LOW-01`), 두 세션(1차 = Core 0.3.2 기준선 · 2차 = 0.3.3 뒤 + `soak`). RD-NORMAL · RD-FLOOR 기기는 없다 → REQ-PERF-010 · REQ-PROC-172 일반 PC 행은 **계획된 판정 불가**(그 행을 두고 다음 Phase로 가려면 사용자가 그 행 이름을 지정해 승인 — ADR-0023), REQ-PLAT-007은 근사 기록이거나 판정 불가(§4.4 · TEST_PLAN §6.3).
+- **등급 기록 규칙(v0.6.0 — 단계 0 계약 목록 4)**: 세션은 `device.json`(런처 수집)과 사람 메모 `device_notes.md`(출시 연도 · 화면 크기 · OS 배율 · 외장 화면 · 노트북 여부)를 위 표 사양 범위와 항목마다 대조한 **초안**만 쓴다(판정하지 않는다). 등급은 맥 쪽(Queen · 측정 기록 작업자)이 정한다 — 모든 항목이 범위 안이면 `class: low`(RD-LOW), 하나라도 범위 밖이면 **근사**(`class: approx` — 보고서 판정 칸 "판정 불가(근사)"). 범위 밖 기기를 RD-LOW로 쓰려면 사용자가 그 기기를 "합의한 대체 환경"(PRD Q-01 · REQ-TEST-027)으로 이름 지정해 승인해야 하고, 그 결정 번호를 `device_notes.md`와 보고서 기기 칸에 적는다.
 
 ### 4.2 결정이 필요한 것 (사용자에게)
 
@@ -288,6 +306,8 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 ### 4.3 기기마다 남기는 사양 기록
 
 `device.json`: `device_id`, `class`(low/normal/floor/mac_low/ref_dev/approx), 제조사·모델, CPU 모델·코어/스레드·기본/최대 클럭, GPU 모델·드라이버 버전·**엔진이 출력한 API 줄**(예: `OpenGL API 4.6 … Compatibility - Using Device: …` — TECH_SPIKE §4.2처럼 실행 로그 첫 줄), RAM 용량, 저장 장치 종류, 화면 해상도·주사율·OS 배율(Windows 125 % 등), OS 이름·빌드, 전원 모드, 측정자, 기록 일자.
+
+**v0.6.0 기록 규칙(Queen D-127 · 단계 0 계약 목록 4 — 개인 정보)**: 컴퓨터 이름 · 사용자 이름 · 사용자 폴더 경로(`C:\Users\…`) · 메일 주소는 **어느 결과 파일에도 적지 않는다**(Windows 런처는 이미 컴퓨터 · 사용자 이름을 적지 않는다 — `note` 칸). **제조사 · 모델명은 사용자가 동의할 때만** 적는다 — 동의가 없으면 그 두 칸을 비우고 `model_recorded: false`로 적으며, 등급 판정에는 CPU · GPU · RAM · 출시 연도만 쓴다(런처 기본 = 적지 않음, 동의 때만 켜는 인수 — 구현 P7-K). 측정자 칸은 사람 이름이 아니라 역할(`보호자` · `세션`)로 적는다.
 
 ### 4.4 실기기가 없을 때 — 근사 방법과 한계 (판정에 쓰지 않는다)
 
@@ -422,6 +442,8 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 **예산 위반 처리**: P2~P6에서는 자동 검사 **경고**(보고서에 목록) — 측정이 쌓이기 전 수치라서. P7 게이트에서는 기준 기기 측정으로 확정한 예산을 **실패 기준**으로 올린다. 예산을 고치려면 근거 측정 파일 링크와 변경 이력이 필요하다(REQ-PERF-015).
 
+**v0.6.0 — P7에서 실패로 올리는 범위(Queen D-127 · 단계 0 계약 목록 6)**: 실패로 올리는 것은 **기준 기기(RD-LOW) 측정값으로 확정한 예산만**이다. 확정은 Phase 7 단계 6(수정 + 정본 동기화)에서 하고, 확정한 행마다 근거 측정 파일 링크 · 확정 값 · 변경 이력을 적는다. 확정하지 않은 예산과 **M4 값에 기댄 대조는 경고 그대로**다. 기계 판독본 = `tests/performance/budgets.json` — `transitions_ms`(위 전환 세 행) · `runtime_budgets`(이 표의 나머지 + §1.3 CPU/GPU 예산, 항목마다 `severity: warn`). 확정한 항목만 그 파일에서 `fail`로 바꾼다(`transitions_ms`는 확정 때 심각도 칸을 더한다 — 지금은 없음 = 경고). 대조 코드 = `judge_perf.py`(§8).
+
 ### 5.9 "필요 없는 오브젝트 비활성화" · "불필요한 노드 생성 최소화" 정책 (REQ-PERF-006·007)
 
 | # | 정책 | 확인 |
@@ -485,13 +507,13 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 |---|---|---|---|---|---|
 | BENCH-00 | `empty_baseline` | 빈 3D 장면 + PerfSampler만 | 창 모드 | 33 s · 90 s | 계측 비용 기준선 |
 | BENCH-01 | `worst_puzzle` | 퍼즐 화면 최악: **16×16 보드**(스키마 상한, F-7), 높이 0~9 섞음, **엔티티 128개**(BRIEF §5 메커닉 전부 — 컨베이어 연쇄·`timed_platform` 포함), 프로그램 영역에 **300노드** 프로그램 표시, `repeat_forever` 실행을 **3배속**으로 돌리는 중, 21:9가 아니면 기기 기본 해상도 전체 화면 | 창 모드 | 워밍업 3 s + 30 s · 120 s | PT-04, 예산 SC-PUZZLE, ADR-0020 A/B 비교 |
-| BENCH-02 | `worst_hub` | 4개 허브 중 가장 큰 섬 + 소품 25 % 더 많게 만든 견본, NPC 전원, 보코가 정해진 경로를 달리기·점프로 한 바퀴(결정적 대본), 카메라 고정 경로, 바람 깃발 등 연출 켬. **v0.5 P2 실제 장면** = `tests/performance/bench/bench_hub.tscn`(조립된 시험 허브 — 보코·NPC 2 절차 리그·P2-A 소품·카메라, 섬 한 바퀴 달리기 + 2.5 s마다 점프 대본, 제품 InputMap 액션, `--scene=`, 결과 `settings.content = "scene:…"`, P2-D) | 창 모드 | 3 s + 30 s · 120 s | PT-04, 예산 SC-HUB |
+| BENCH-02 | `worst_hub` | 4개 허브 중 가장 큰 섬 + 소품 25 % 더 많게 만든 견본, NPC 전원, 보코가 정해진 경로를 달리기·점프로 한 바퀴(결정적 대본), 카메라 고정 경로, 바람 깃발 등 연출 켬. **v0.5 P2 실제 장면** = `tests/performance/bench/bench_hub.tscn`(조립된 시험 허브 — 보코·NPC 2 절차 리그·P2-A 소품·카메라, 섬 한 바퀴 달리기 + 2.5 s마다 점프 대본, 제품 InputMap 액션, `--scene=`, 결과 `settings.content = "scene:…"`, P2-D). **v0.6.0 — 실제 월드 허브(Queen D-127 Q-PB-8, 구현 단계 1 P7-K)**: 제품 셸(main.tscn + App.boot, 프로필 bench)로 실제 출시 모듈 허브 하나에 들어가 잰다. 허브 = **가장 무거운 허브** — P6 M4 기록에서 draw call · 여유 틀이 가장 큰 공장 `robo_factory` 허브(바람방울 8개 `hub.collectibles` 포함, `docs/release/perf/2026-12-18_M4-DEV_P6_polish.md` 4절). 1차 RD-LOW 값에서 다른 허브가 더 무거우면 그 허브로 바꾸고 이 칸에 적는다. 대본 = 보코가 정해진 경로로 허브를 한 바퀴(달리기 · 점프 — 결정적), NPC · 바람방울 반짝 · 효과음 그대로. 옛 시험 허브 장면 `bench_hub.tscn`은 **A/B 기준으로만** 남긴다(P2~P6 기록과 같은 장면끼리 비교 — 결과 `settings.content`로 가린다) | 창 모드 | 3 s + 30 s · 120 s | PT-04, 예산 SC-HUB |
 | BENCH-03 | `world_map_full` | 월드맵에 섬 8개(4 + 견본 4) — 자리 자동 배치까지(MODULE_SYSTEM §10.2 전제), 카드 썸네일 자원 모두 로드(v0.5.6 — 제품 월드맵 0.2.x는 썸네일을 그리지 않고 `WorldCard.thumbnail_ref`만 푼다 · 섬 = 절차 메시. 그래서 벤치가 자원을 로드해 쥔다 — 제품이 그리게 되면 그 장면으로 잰다, Queen D-106) | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MAP |
-| BENCH-04 | `menu` | 메인 메뉴(3D 배경 섬) | 창 모드 | 3 s + 30 s · 120 s | PT-04, SC-MENU |
+| BENCH-04 | `menu` | 메인 메뉴(3D 배경 섬). **v0.6.0 정의(Queen D-127, 구현 단계 1 P7-K — 새 장면 `tests/performance/bench/bench_menu.tscn`)**: 제품 셸(main.tscn + App.boot, 프로필 bench)로 부팅해 **메인 메뉴가 입력 가능해진 뒤** 그 화면에 머문다 — 배경 섬 연출 그대로, 입력 · 커서 움직임 없음(결정적). 저장 = 돌아온 사용자(네 월드를 연 저장 — 첫 실행 화면 없이 메인 메뉴, BENCH-08과 같은 저장). 결과 `settings.content = "scene:…/bench_menu.tscn"` | 창 모드 | 3 s + 30 s · 120 s | PT-04 · PT-06, SC-MENU |
 | BENCH-05 | `transition_cycle` | 대본 한 바퀴: 메인 메뉴 → 월드맵 → 월드 k 허브 → 미션 수락 → 스테이지(기준 해답을 3배속으로 실제 표현과 함께 실행) → 보상 → 허브 → 월드맵 → 다음 월드 … 4개 월드. 전환마다 표식·검사점(월드맵 idle 상태) | 창 모드(벤치 빌드) | 1바퀴 약 3~5분(추정) · 바퀴당 600 s | PT-01·02·03 |
-| BENCH-06 | `soak` | BENCH-05를 정해진 시간 동안 반복 + 퍼즐에서 Run/Stop/Reset 50회 묶음, 언어 전환, 일시정지 메뉴 열고 닫기, 저장(전용 프로필) | 창 모드(벤치 빌드) | 2 h(§8 PT-05) · 2 h + 10 min | PT-05 |
+| BENCH-06 | `soak` | BENCH-05를 정해진 시간 동안 반복 + 퍼즐에서 Run/Stop/Reset 50회 묶음, 언어 전환, 일시정지 메뉴 열고 닫기, 저장(전용 프로필). **v0.6.0 대본 · 검사점(Queen D-127, 구현 단계 1 P7-L — 새 장면 `tests/performance/bench/bench_soak.tscn`)**: **1바퀴** = 월드맵 → 지도 순서 네 월드마다 [허브 → 미션 수락 → 그 월드의 **고정 스테이지 1개** 진입 → (첫 월드에서) Run/Stop/Reset 50회 묶음 → 기준 해답 실행(3배속 · 실제 표현) → 보상 → 허브 → 월드맵] → 언어 ko → en → ko 한 번 · 일시정지 메뉴 열고 닫기 한 번 → **검사점**. 스테이지를 바퀴마다 바꾸지 않는다(바퀴 끝 상태가 같아야 L-2 정확 판정이 선다 — 보상 · 업적은 첫 바퀴에만 생기고 그 뒤 상태가 같다. 처음 2바퀴 예열이 이것을 덮는다). 저장 = 제품 저장 흐름 그대로, 측정 전용 프로필(MC-7). **검사점** = 바퀴 끝 월드맵 대기(전환 끝 + 2 s): `node_count` · `object_count` · `resource_count` · `orphan_nodes` · `static_mem_mib` · `video_mem_mib` · EventManager 연결 수 합 · BokoLog ERROR 줄 수 + 표식 `BOKO_MARK soak_checkpoint lap=<n>`(런처 RSS 표본을 이 시각에 맞춘다 — 엔진에 RSS API가 없다, B5-E3). 검사점은 그때마다 결과 폴더에 덧붙여 쓴다(크래시가 나도 앞 검사점이 남게). 길이 = 2 h(인수로 바꿈), 2 h에 20바퀴가 안 되면 20바퀴까지 | 창 모드(벤치 빌드) | 2 h(§8 PT-05) · 2 h + 10 min | PT-05(`judge_perf.py pt05`) |
 | BENCH-07 | `vm_microbench` | CODING_ENGINE §5.12 시험 프로그램 묶음(미로·감지 최악·명령 없는 반복·12겹 중첩) **+ 최악 보드 forever**(v0.5.3 — `forever{v1 += 1}`을 BENCH-01 최악 견본 16×16·엔티티 128에서, 반복 상한 10)을 HeadlessRunner와 같은 조립(한도 사본 `frame_time_cap_ms` 0)으로 각 1,000회(측정 실행. CI C6 안의 TEST_PLAN PB-T07은 같은 묶음 각 100회 기록 전용 — v0.5.1 Queen D-056 C-14). **방법 v2(v0.5.3 — VM-P5, Queen D-064)**: `vm_us_per_step` = **tick 루프만**의 µs ÷ 단계(조립·prepare·검증은 `setup_usec_per_run`으로 따로 — v1은 빈 프로그램 조립 평균을 빼는 방식이라 짧은 실행이 조립 비용에 끌렸다), 결과 `method: tick_loop`·`schema_version` 2 — v1 값과 비교하지 않는다 | **headless**(CPU만 — 결과 유효) | 60 s · 180 s | §5.7 |
-| BENCH-08 | `boot` | 실행 → 메인 메뉴 입력 가능(표식) → 종료. 냉시작 5회 + 온시작 5회 | 런처(바깥 시계) | 회당 60 s 타임아웃 | PERF-013·019 |
+| BENCH-08 | `boot` | 실행 → 메인 메뉴 입력 가능(표식) → 종료. 냉시작 5회 + 온시작 5회. v0.6.0: P7 초기 로딩 판정 값(벤치 빌드 `bench_boot` — §2.2) | 런처(바깥 시계) | 회당 60 s 타임아웃 | PERF-013·019 |
 | BENCH-09 | `puzzle_view_ab` (**Phase 3**) | 퍼즐 3D 배치 방식 비교(ADR-0020·BRIEF D-037): **방식 A** = BoardView 사각형의 SubViewport(`own_world_3d`, TextureRect, 물리 해상도 직접 계산) / **방식 B** = 전체 화면 3D + 카메라 투영 오프셋, 코딩 패널이 위를 덮음. 같은 BENCH-01 보드·프로그램·카메라, 품질 `low`·`medium` 각각 | 창 모드 | A·B 각 5회 × 3 s + 30 s · 회당 120 s | §8 PT-AB, ADR-0020 재검토 조건 |
 | BENCH-10 | `font_warmup` (**Phase 1 첫 측정 · Phase 2 확정**, 수정 라운드 2 — AR3-017) | 한글 동적 폰트 비용: ① 냉시작·온시작 각각 메인 메뉴 → 처음 보는 문장 화면 10종(보호자 공간·도움말 등 긴 문장) 순회, 화면마다 첫 프레임 `frame_ms`·`first_glyph_ms` ② 설정에서 UI 배율 1.0 → 1.25 → 1.5 바꾼 직후 120프레임 `frame_ms` ③ FN-1 워밍 켬/끔 ④ (FN-3 필요 시) 비트맵 vs MSDF | 창 모드 | 화면당 3 s · 전체 180 s | §5.10 FN-1~3, TX-6 |
 
@@ -501,6 +523,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 - **BENCH-05 네 월드 런의 측정 창 읽는 법(v0.5.7 — P6-M 정본 요청 7)**: `bench_worlds` 런의 측정 창(허브 체류)은 **그 런이 마지막에 건너 들어간 다음 월드의 허브**다(결과 `content_stats.window_world` — 예: 모험 섬 런의 측정 창 = 공장 허브). P5 기록의 "허브 draw call" 줄은 측정 창 월드 이름으로 읽는다(P6 회귀 표는 `런>측정 창` 꼴로 적음).
 - 최악 견본 데이터는 `tests/performance/fixtures/modules/perf_worst/`(모듈 형식 그대로, **모듈 검증 FULL을 통과**해야 한다 — 비현실적인 데이터로 재지 않게). 벤치 빌드에만 들어간다(§2.2).
 - 대본 결정성: 카메라·보코 경로는 "측정 창 시작 뒤 경과 시간"의 함수로 정하고, 난수는 고정 시드(`AppConfig` 시드 — TEST_PLAN §1.3). `--fixed-fps`는 **쓰지 않는다**(실시간 동기화를 꺼서 FPS 측정을 망친다 — B5-E7 도움말 문구).
+- **v0.6.0 — 벤치 전용 다시 그리기 계수기(BUG-0090 진단, Queen D-127 — 구현 단계 1 P7-K, 쓰는 쪽 P7-O1)**: 실행기 인수 `--redraw-counters`를 줄 때만(벤치 기능 태그 빌드의 벤치 코드 — 제품 코드에는 넣지 않는다) 측정 창 동안 장면의 모든 CanvasItem `draw` 신호와 Control `resized` 신호 횟수를 노드마다 센다. 세는 일 자체가 틀 시간을 늘리므로 **이 인수를 준 실행은 진단 전용**이다(결과 `settings.redraw_counters = true` — 요약 · 판정 도구는 판정 표에서 뺀다). 결과 칸은 §7.2.
 
 ### 7.2 결과 JSON 형식 `boko.perf_result` v1 (PerfSampler가 쓴다 — 실행 1회 = 파일 1개)
 
@@ -546,6 +569,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 - **빌드 출처(v0.5 — P2 수정 라운드 B-08·N-FX2-03, MC-6)**: 실행기가 정한다 — `--build-commit`·`--build-dirty` 인수(`source: "args"`) > 실행 파일 옆 `build_info.json`(벤치 빌드 — 빌드 스크립트가 커밋·dirty·파일별 SHA-256을 쓴다, `source: "build_info.json"`, `pck_sha256`) > 모름(`source: "none"`, `git_commit: "unknown"`, `git_dirty: null` — **false로 적지 않는다**). macOS 로컬 벤치 빌드도 `build_info.json`을 쓴다. 런처는 그 파일을 결과 폴더에 복사한다.
 - **`transitions[]`(P4 — BENCH-05, P4-D N-D08 · P4-I2, `schema_version` 1 상위 집합)**: 전환마다 `{kind: world_enter|stage_enter, metric: world_enter_ms|stage_enter_ms|stage_exit_ms, world, stage, entry: first|return|cross, ms, ok, stale_cached[](이전 월드 전용 경로 중 `has_cached` 참), stale_checked, core_reloads, before·after{static_mib, rss_mib, resource_count, node_count, orphan_nodes}, max_frame_ms}` — 퍼즐에서 돌아온 재진입 = `kind world_enter · entry return · metric stage_exit_ms`, 측정 창 앞 전환 표식(`world_enter_request`→`hub_interactive` 등)은 `marks` 앞에. 판정 `tools/performance/judge_perf.py pt01`(PT-01 + `tests/performance/budgets.json` `transitions_ms` 예산 대조 — §5.8).
 - `result` ∈ {`COMPLETED`, `ABORTED`(대본 오류), `TIMEOUT`(런처가 기록)} — `COMPLETED`가 아니면 그 실행은 판정에 쓰지 않고 실패로 센다.
+- **v0.6.0 더한 칸(`schema_version` 1 상위 집합 — Queen D-127 단계 0, 이름 확정은 구현 작업자 P7-K · P7-L이 이 줄을 고친다)**: ① `redraw_counters`(§7.1 계수기 — `--redraw-counters` 실행만): `{window_s, nodes_counted, total_draw_per_s, total_resized_per_s, top: [{path, class, draw_per_s, resized_per_s}]}` — `top`은 `draw_per_s` 큰 순 최대 10개, `path` = 장면 루트 기준 노드 경로(파일 경로 · 사용자 경로가 아니다) ② `soak`(BENCH-06): `{laps, duration_s, checkpoints: [{lap, t_ms, node_count, object_count, resource_count, orphan_nodes, static_mib, video_mib, event_connections, error_lines}]}` — 검사점 줄은 실행 중에도 같은 폴더 `soak_checkpoints.jsonl`에 바로 덧붙인다 ③ 기기 칸 `model_recorded`(§4.3 — 제조사 · 모델은 동의 때만).
 
 ### 7.3 기록 위치
 
@@ -553,7 +577,9 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 |---|---|---|
 | 벤치 씬·대본·최악 견본·예산 표 기계 판독본 | `tests/performance/bench/`, `tests/performance/fixtures/`, `tests/performance/budgets.json`(§5 표를 옮긴 것 — 판정 스크립트 입력) | ✔ |
 | 원자료(실행 폴더 전체) | `build/perf/<run_id>/` | ✘ (`build/`는 `.gdignore`·git 제외) |
-| 판정용 원자료 보관본 | `docs/release/perf/data/<YYYY-MM-DD>_<device_id>_<phase>/` — 판정에 쓴 실행 폴더를 압축 없이 복사(파일 크기가 크면 `frame_ms`만 남기고 `samples`는 1/10로 줄인 사본 + 원본 SHA-256) | ✔ |
+| 판정용 원자료 보관본 | `docs/release/perf/data/<YYYY-MM-DD>_<device_id>_<phase>/` — 판정에 쓴 실행 폴더를 압축 없이 복사(파일 크기가 크면 `frame_ms`만 남기고 `samples`는 1/10로 줄인 사본 + 원본 SHA-256). P7 기준 기기 결과 = `docs/release/perf/data/<YYYY-MM-DD>_<device_id>_P7/<결과 이름>/`(아래 행) | ✔ |
+| **기준 기기 결과 이름(v0.6.0 — Queen D-127 · 단계 0 계약 목록 2)** | `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>` — 날짜 = 그 계획을 시작한 날, `plan` = §2.4 이름, `commit7` = 벤치 빌드 `build_info.json` 커밋 앞 7자리. 같은 날 같은 계획을 다시 돌리면 끝에 `-2` · `-3`. 결과 폴더와 묶음(zip) 이름이 같다. 세션 메모 `session_notes.md`(단계별 시각 · 멈춘 까닭 · 사람이 본 화면 이상)를 그 폴더에 함께 둔다 — **측정값이 아니다** | — |
+| **기준 기기 결과 회수(v0.6.0 — 사용자 D-128)** | 세션이 **측정 전용 가지** `perf/rd-low-<YYYYMMDD>-<n>`(그날 n번째 push)를 만들고, 그 가지에는 결과 폴더 하나만 `docs/release/perf/incoming/<결과 이름>/`으로 더해(다른 파일 0) 커밋 · push한다 — 개인 정보 검사(§4.3 규칙 — 지시서의 PowerShell 검사)가 0건일 때만. Queen이 맥에서 가지를 받아 검토한 뒤 위 보관본 자리로 옮긴다. **가지는 병합하지 않는다**. 검사에 걸리거나 push를 못 하면 USB로 맥 `build/perf/incoming/`(옛 방식 — `docs/release/perf/WINDOWS_BENCH_HOWTO.md`). SHA-256은 맥에서 가지 내용으로 계산한다(커밋 때 `.gitattributes`가 Windows 줄 끝을 LF로 바꿔 Windows 쪽 해시와 다를 수 있다) | 측정 전용 가지만(main ✘) |
 | 측정 보고서 | `docs/release/perf/<YYYY-MM-DD>_<device_id>_<phase>.md` (§10.2 형식) | ✔ |
 | Phase 게이트 증거 링크 | Phase 보고서(`docs/phase-reports/`)가 위 보고서를 링크(Queen) | — |
 
@@ -561,7 +587,22 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 ## 8. 성능 테스트 5종 (원문 §14 Performance Test — REQ-TEST-019~023)
 
-모든 PT는 **벤치 빌드 + 기준 기기**에서 돈 것만 "달성/미달" 판정에 쓴다. 같은 절차를 M4에서 먼저 돌려 절차 자체를 검증하고(결과 꼬리표 "실측 M4, 기준 기기 아님"), headless로 돌 수 있는 누수 부분은 매 CI에서 회귀 테스트로 돈다(TEST_PLAN LK-T*).
+모든 PT는 **벤치 빌드 + 기준 기기**에서 돈 것만 "달성/미달" 판정에 쓴다. 같은 절차를 M4에서 먼저 돌려 절차 자체를 검증하고(결과 꼬리표 "실측 M4, 기준 기기 아님"), headless로 돌 수 있는 누수 부분은 매 CI에서 회귀 테스트로 돈다(TEST_PLAN LK-T* — v0.6.0: 긴 반복 누수 정확 판정 LK-T11, TEST_PLAN §3.9).
+
+**판정 스크립트 입출력(v0.6.0 — Queen D-127 · 단계 0 계약 목록 3, 구현 단계 1 P7-L — `tools/performance/judge_perf.py`)**:
+
+- **명령**: `python3 -I tools/performance/judge_perf.py pt03|pt04|pt05|pt06 <결과 폴더…> [--out <폴더>] [--budgets <budgets.json>]`(`pt01`은 그대로). 입력 = 결과 폴더들 — 재귀로 찾고 `format`으로 가린다(파일 이름 무관). 기기 · 계획이 섞여 있어도 되고, 기기(`device.device_id` · `class`)마다 따로 판정한다.
+- **출력**: `<out>/pt0N.json`(`format` = `boko.pt0N_verdict`) · `<out>/pt0N.md`(사람용 표) · 표준 출력 마지막 줄 `PT0N_RESULT: <값> device=<class> …`(아래 표). 종료 코드 0(판정을 냄 — 미달도 0) · 2(사용법 오류) — `pt01`과 같다.
+- **판정 값(§3.3)**: 행마다 `MET` · `NOT_MET` · `UNDECIDABLE` · `REFERENCE_ONLY` · `NO_DATA` + 까닭 `reason`(예: `reps_short` · `unstable` · `not_reference_device` · `approx` · `no_reference_device` · `laps_short`). 행마다 **근거 경로** `evidence[]` = 입력 폴더 기준 상대 경로(결과 JSON · CSV — 절대 경로 · 사용자 경로를 쓰지 않는다).
+- **기준 기기 규칙**: 달성 · 미달은 기준 기기 행만 — Phase 7은 `class: low`(RD-LOW — §4.1 D-128). 결과가 없는 등급(`normal`)은 그 행을 `UNDECIDABLE`(`no_reference_device` — 계획된 판정 불가)로 **남긴다**(지우지 않는다). M4(`ref_dev`) · 근사(`approx`)는 `REFERENCE_ONLY`. 예외: PT-05 누수 · 안정성은 그 OS 몫을 그 OS 기기로 판정한다(M4 = macOS 몫 — PT-05 기기 행).
+- **예산 대조(경고)**: `budgets.json` `transitions_ms` · `runtime_budgets`를 읽어 `budget: ok|over|-` 열로 적는다 — 판정 값에 들지 않는다(§5.8 — `severity: fail`로 확정한 항목만 판정에 든다).
+
+| 명령 | 입력(계획 — §2.4) | 행 | 판정식 | 표준 출력 마지막 줄 |
+|---|---|---|---|---|
+| `pt03` | `p7`(BENCH-01~05) · `soak` | 장면 · 월드 × {RSS 최대 · 정적 · 비디오 · 텍스처} | `rss_peak_mib ≤ 1024` → 달성(판정 목표 §1.1), 설계 상한 600 MiB 넘음 = 경고 열 | `PT03_RESULT: <값> device=<class> scenes=<n> over_design=<k>` |
+| `pt04` | `p7` ① | BENCH-01~04 × 기기 등급(normal · low) | §1.1 PF-1~PF-3 — **OD-29 승인 전 기본값**: 일반 `fps_avg ≥ 60 ∧ low1_fps ≥ 48` · 저사양 `fps_avg ≥ 30 ∧ low1_fps ≥ 24`, 네 장면 모두 + 편차 한도(§3.2). **58.8 판정은 참고 열**(`reference_0_98`) — 판정 칸에 쓰지 않는다. 가장 나쁜 실행이 기준의 90 % 미만이면 `unstable_worst` 표시("달성(불안정)" — §3.2) | `PT04_RESULT: <값> device=<class> scenes=<n> reps=ok\|short` |
+| `pt05` | `soak` | L-1 · L-2 · L-3 · L-4(기울기 셋) · L-5(둘) · L-6 · 안정성(크래시 · 타임아웃 · ERROR · `presentation_timeout` · `HOOK_*`) · 바퀴 수 | PT-05 표 그대로(20바퀴 미만 → `UNDECIDABLE` `laps_short`) | `PT05_RESULT: <값> device=<class> laps=<n> leak=ok\|fail\|unknown stability=ok\|fail` |
+| `pt06` | `p7` ① ② | 장면 × §1.3 지표 묶음(중앙값 · p95 · 최대) + 스윕 감소율 + 병목 판단(§1.2 `gpu_bound_sweep` 경계) | **보고형**(TEST_PLAN §6.4): 표가 빠짐없으면 `COMPLETE`, 빠진 칸이 있으면 `INCOMPLETE`(어느 칸인지 적음). §1.3 예산 = 경고 열 | `PT06_RESULT: COMPLETE\|INCOMPLETE\|NO_DATA device=<class> scenes=<n> over=<k>` |
 
 ### PT-01 월드 로딩 (REQ-TEST-019 · PERF-014 · PERF-008)
 
@@ -576,7 +617,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 | 항목 | 내용 |
 |---|---|
-| 절차 | 월드마다 가장 큰 보드 스테이지 1개 + 가장 작은 스테이지 1개 × (허브 → 스테이지 진입, 스테이지 → 허브 복귀, 보상 → 다음 스테이지) × 5회. 메모리 변화는 **모든 스테이지(44개, F-8)** 를 BENCH-06 한 바퀴에서 한 번씩 거쳐 잰다 |
+| 절차 | 월드마다 가장 큰 보드 스테이지 1개 + 가장 작은 스테이지 1개 × (허브 → 스테이지 진입, 스테이지 → 허브 복귀, 보상 → 다음 스테이지) × 5회. 메모리 변화는 **모든 스테이지(44개, F-8)** 를 BENCH-06 한 바퀴에서 한 번씩 거쳐 잰다(v0.6.0: BENCH-06 `soak` 바퀴는 고정 스테이지 — 44스테이지 한 번씩 메모리 패스는 soak 바퀴가 아니라 따로 한 번 돈다, 어디서 돌지는 단계 1 P7-L이 정해 이 칸에 적는다) |
 | 통과 기준 | **(정확)** 허브로 돌아온 검사점의 `node_count` = 같은 허브 첫 진입 검사점 값 · `orphan_nodes` = 0 / **(예산)** `stage_enter_ms` ≤ 1.5 s, `stage_exit_ms` ≤ 2 s(RD-LOW, 추정) · 전환 중 입력 유실 0 |
 | 자동화 | 자동 |
 
@@ -587,14 +628,14 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 절차 | BENCH-01~04 실행 중 RSS(1 s 표본)·정적·비디오 메모리 최대값, BENCH-05 월드별 허브 체류 30 s 동안 최대값(월드별 측정표), BENCH-06 전 구간 최대값 |
 | 통과 기준 | **요구(측정)**: 기준 기기별 대표 장면 최대 메모리가 기록됨 → 측정 요구 충족. **달성 판정**: `rss_peak_mib ≤ 1024` → 달성 / 넘으면 미달 + 원인(어느 장면·어느 자원)·대책 보고. 설계 상한 600 MiB 초과는 경고 |
 | 자동화 | 자동 |
-| 표 | 장면·월드 × {RSS 최대, 정적 최대, 비디오 최대, 텍스처, RSS+비디오} |
+| 표 | 장면·월드 × {RSS 최대, 정적 최대, 비디오 최대, 텍스처, RSS+비디오}. v0.6.0 판정 출력 `judge_perf.py pt03`(이 절 머리 표) |
 
 ### PT-04 프레임 레이트 (REQ-TEST-022 · PERF-010 · PERF-011)
 
 | 항목 | 내용 |
 |---|---|
 | 절차 | 기준 기기마다 BENCH-01~04를 판정 품질(RD-LOW `low`, RD-NORMAL `medium`)·실사용 측정(vsync 켬)으로 5회씩, 설정 순서를 번갈아. 같은 장면을 여유 측정(vsync 끔)으로 3회(참고) |
-| 통과 기준 | §1.1: RD-NORMAL `fps_avg ≥ 58.8 ∧ low1_fps ≥ 48`, RD-LOW `fps_avg ≥ 30 ∧ low1_fps ≥ 24`, 4개 장면 모두. 편차 한도(§3.2) 안 |
+| 통과 기준 | §1.1: RD-NORMAL `fps_avg ≥ 58.8 ∧ low1_fps ≥ 48`, RD-LOW `fps_avg ≥ 30 ∧ low1_fps ≥ 24`, 4개 장면 모두. 편차 한도(§3.2) 안. **v0.6.0**: OD-29 승인 전에는 §1.1 계수 1.0(RD-NORMAL 평균 ≥ 60)으로 판정하고 58.8은 참고 열 — 판정 출력 `judge_perf.py pt04`(이 절 머리 표). D-128: RD-NORMAL 행 = 계획된 판정 불가 |
 | 자동화 | 자동(판정), 실행 시작은 수동 |
 | 함께 보고 | `frame_ms_p95/p99/max`, `hitches_50ms`, draw call·프리미티브 vs 예산(§5.1), `first_entry_hitch_ms` |
 
@@ -608,7 +649,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 누수 판정 (모두 만족해야 "누수 없음") | **L-1 (정확)** 모든 검사점 `orphan_nodes` = 0 · **L-2 (정확)** 3바퀴 이후 모든 검사점의 `node_count` = 기준 검사점 값 · **L-3 (정확)** EventManager 연결 수 = 기준값 · **L-4 (추세)** 3바퀴~끝 검사점에 최소제곱 직선을 맞춘 `static_mem_mib` 기울기 ≤ **2 MiB/시간**, `rss_mib` 기울기 ≤ **10 MiB/시간**, `object_count` 기울기 ≤ **1 %/시간**(기준값 대비) · **L-5 (경계)** 끝 검사점 − 기준 검사점: `static_mem` ≤ +8 MiB, `rss` ≤ +32 MiB(PERF-008 "10회 전환 뒤 허용치"와 같은 값) · **L-6** `resource_count` 끝 − 기준 ≤ 2 (제안 — Godot 내부 캐시 흔들림 여유, 추정) |
 | 안정성 판정 (REQ-PROC-171) | 크래시 0(프로세스가 `result: COMPLETED`로 끝남), 외부 타임아웃 0, BokoLog ERROR 0, `presentation_timeout` 경고 0, `HOOK_*` 런타임 오류 0 |
 | 자동화 | 자동. 결과 그래프(검사점별 메모리·노드 수)는 판정 스크립트가 CSV + 표로 낸다(그림은 선택) |
-| 기기 | 기준 기기 각각. 기기가 없으면 M4에서만 → **macOS 누수 판정은 가능**(엔진·게임 코드의 누수는 대부분 플랫폼과 무관 — 추정), Windows·Linux는 "판정 불가"(드라이버 메모리는 플랫폼마다 다름) |
+| 기기 | 기준 기기 각각. 기기가 없으면 M4에서만 → **macOS 누수 판정은 가능**(엔진·게임 코드의 누수는 대부분 플랫폼과 무관 — 추정), Windows·Linux는 "판정 불가"(드라이버 메모리는 플랫폼마다 다름). **v0.6.0 — D-128**: Windows 몫 = RD-LOW 2차 세션 `soak`(§2.4), macOS 몫 = M4(Windows 세션보다 먼저 시험 운전 — PHASE7_PLAN), Linux = 판정 불가. 판정 출력 `judge_perf.py pt05` |
 
 - 기울기 기준의 근거: 2시간 동안 정적 메모리가 4 MiB 넘게 꾸준히 는다면 아이가 하루 몇 시간씩 쓸 때 문제가 커진다(추정). 측정 잡음(RSS는 OS 페이지 관리로 흔들림)을 고려해 RSS 기준을 정적 메모리보다 느슨하게 했다. 첫 측정 뒤 잡음 크기를 보고 조정한다(REQ-PERF-015).
 
@@ -622,7 +663,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 결과 | 장면 × {`cpu_process_ms_1s`·`cpu_physics_ms_1s`·`cpu_script_ms`(구간 4종)·`cpu_render_ms`·`gpu_render_ms` 또는 "미지원"·`proc_cpu_pct(_norm)`·`gpu_util_pct`} 중앙값·p95·최대 + 스윕 감소율 + **병목 목록**(장면마다 "CPU 한계: 스크립트/렌더 CPU" 또는 "GPU 한계" 판단과 근거 수치) |
 | 판정 | **보고형**(TEST_PLAN §6.4): P2 REQ-PERF-009 = 지표가 오버레이·결과 파일·보고서에 값으로 있음, P7 REQ-PERF-017 = 대표 장면별 프로파일 + 병목 목록 있음. §1.3 예산은 P7 전까지 경고, P7에 실패 기준으로 올림(§5.8) |
 | 기기 | 기준 기기 각각. M4 값은 "(실측 M4, 기준 기기 아님)". GPU 타이머 "미지원" 기기는 ④·⑤로 — 대체 사용은 사용자 확인(U-PP-13) |
-| 기록 | §10.2 보고서의 "CPU/GPU 사용량" 표 |
+| 기록 | §10.2 보고서의 "CPU/GPU 사용량" 표. v0.6.0 판정 출력 `judge_perf.py pt06`(이 절 머리 표). 에디터 프로파일러 ③은 M4만("기준 기기 아님" — D-127 Q-PB-9) |
 
 ### PT-AB 퍼즐 3D 배치 방식 A/B 프레임 시간 비교 (Phase 3 측정 항목 — ADR-0020 후속 1, BRIEF D-037)
 
@@ -683,7 +724,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | P4 | W1로 BENCH-05 축약(월드 1개) — `world_enter_ms`·`stage_enter_ms` 첫 값, 예산 대조(경고) | (P4 게이트에 성능 항목 없음 — 기록) | M4 |
 | P5 | 4개 월드 부팅 `module_discover_ms` ≤ 300 ms 확인(예산), BENCH-03 월드맵, 리허설 모듈 추가 전후 부팅 시간 비교 — **기록 [`docs/release/perf/2026-12-12_M4-DEV_P5_worlds.md`](../release/perf/2026-12-12_M4-DEV_P5_worlds.md)**(v0.5.6 · Queen D-106 — M4 참고, 기준 기기 아님 · 66번 MC-1·MC-2 모두 맞음): `module_discover_ms` 냉 59.5 ms(4모듈) · 63.8 ms(5모듈) — 예산의 20 %(제품은 이 값을 로그로 내지 않아 벤치가 제품 조립을 재현해 잼 — 제품 계측 한 줄은 Phase 6 Core 후보, MODULE_SYSTEM §11.1) · BENCH-05 PT-01·PT-02 네 월드 + `sky_garden` 예산 넘음 0 · BENCH-03 섬 8개 Compact 4개/쪽 · Regular 6개/쪽, 2쪽 — **창 3회(브리프)라 PT-04 반복 수 5에 모자람 → "판정 무효(반복 수 미달)"로 기록, P7 PT-04 전체 측정에서 5회** | MODULE_SYSTEM §11.1 예산 | M4 (+RD-LOW) |
 | P6 | 다듬기(사운드·효과·튜토리얼) 뒤 BENCH-01~04 회귀 비교(P3·P4 값 대비 10 % 넘게 나빠지면 조사 — v0.5.7: 넘어 보이면 같은 시각 A/B, §3.2) — **기록 [`docs/release/perf/2026-12-18_M4-DEV_P6_polish.md`](../release/perf/2026-12-18_M4-DEV_P6_polish.md)**(v0.5.7 · Queen D-122 — M4 참고, 기준 기기 아님 · 판정 불가 · Core 0.3.1): ① **REQ-UI-016 끊김**(BENCH-05 P6 `ui`) — 보코 동작 · 알림 · 모달 닫기는 덮개 밖 50 ms 넘는 틀 0, 한 번 튀는 틀 다섯 군데(메인 → 월드맵 첫 틀 ~97 ms · 보상 연출 ~52 · 설정 열기 **107~119 ms > 100** · 보코 상태 열기 52~59 · 배움 노트 열기 ~67) → §5.8 넘음 = BUG-0089 ② **보코 상태 미리보기**(`status`) — 닫으면 해제 90/90 · 자원 · 노드 수 처음 값으로, RSS만 10번에 +3~5 MiB(판정 불가) · 월드맵 위 열기 196.6~206.3 ms(BUG-0089) ③ **음악**(`music`) — 곡 = 압축 OggVorbis 통째(7.5 MB) · 세션 캐시, 최대 RSS 413.6 MiB(≤ 600), 흐름 바퀴마다 RSS +13 MiB(자원 수 그대로 — 판정 불가, P7 PT-05에서 긴 놀이 추이) ④ **회귀(같은 시각 A/B)** — VM(BENCH-07 · L2) −1.6~+2.4 % 회귀 아님 · BENCH-05 전환 40칸 −0.3~0.0 % · **퍼즐 화면 여유 틀 ×2.2(+117~+128 %, `da44ea1`부터) = BUG-0090(중 · Phase 7 첫 최적화)** · 월드 허브 여유 틀 +45~+94 %(바람방울 반짝 GPUParticles3D 방울마다 둘 — 설계대로 더한 콘텐츠의 비용, P7 RD-LOW 측정으로 판단) · `discover_all` +10~12 %(65.9 ms — 예산 300의 22 %, 그대로) | — (기록 · 경고) | M4 |
-| P7 | **전체 프로파일링**: 기준 기기마다 PT-01~06 전부(PT-06 = CPU/GPU 사용량 프로파일·병목 목록 — PERF-017), BENCH-08 냉·온, 에디터 프로파일러로 대표 장면별 병목 목록(PERF-017), 월드별 메모리표(PERF-018), 로딩 개선 전후 비교(PERF-019), 해상도 매트릭스(§9), RD-FLOOR 구동 확인(PLAT-007), 예산 확정(경고 → 실패) | **게이트 REQ-PROC-171~174** | RD-LOW, RD-NORMAL, (RD-FLOOR), M4 |
+| P7 | **전체 프로파일링**: 기준 기기마다 PT-01~06 전부(PT-06 = CPU/GPU 사용량 프로파일·병목 목록 — PERF-017), BENCH-08 냉·온, 에디터 프로파일러로 대표 장면별 병목 목록(PERF-017), 월드별 메모리표(PERF-018), 로딩 개선 전후 비교(PERF-019), 해상도 매트릭스(§9), RD-FLOOR 구동 확인(PLAT-007), 예산 확정(경고 → 실패). **v0.6.0**: 측정 계획 `smoke` · `p7` · `soak` · `compat`(§2.4), 1차 = Core 0.3.2 기준선 · 2차 = 0.3.3 뒤 + `soak`, 판정 `judge_perf.py` pt01 · pt03~pt06(§8), 예산 확정은 단계 6 — 기준 기기 값으로 확정한 것만 실패(§5.8) | **게이트 REQ-PROC-171~174** | **v0.6.0 — D-128: RD-LOW 한 대(두 세션) · M4**. RD-NORMAL · RD-FLOOR 없음 → 일반 PC 행(PERF-010 · PROC-172) = 계획된 판정 불가, PLAT-007 = 근사 또는 판정 불가(§4.1) |
 | P8 | 플랫폼별 **릴리스 빌드**로 BENCH-08 부팅·RSS 스모크(벤치 빌드와 5 % 이내인지), 각 OS에서 PT-04 축약(BENCH-02 10 s) | PROC-182·183 보조 | 각 OS 기기(없으면 판정 불가) |
 
 ### 10.2 측정 보고서 형식 (`docs/release/perf/<YYYY-MM-DD>_<device_id>_<phase>.md`) — REQ-PERF-016 "기기 사양·OS·빌드·장면·명령·수치·일시"
@@ -719,6 +760,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 
 - 표의 **판정 칸에 "달성"을 쓰려면** 그 행의 근거 링크가 기준 기기 벤치 빌드 원자료를 가리켜야 한다. M4 값은 "(실측 M4, 기준 기기 아님)"과 함께 측정값 칸에만 쓰고 판정 칸은 "판정 불가".
 - 미측정 행을 지우지 않는다 — "미측정"으로 남긴다.
+- **v0.6.0 — D-128 P7 보고서**: "일반 PC" 행의 판정 칸 = "판정 불가(계획 — RD-NORMAL 없음, D-128)". 행을 지우지 않는다. 이 행을 두고 다음 Phase로 가려면 사용자가 "REQ-PROC-172 일반 PC 행"을 이름으로 지정해 승인한다(ADR-0023). 저사양 · 메모리 · 초기 로딩 · 월드 전환 행은 RD-LOW 값으로 판정하고 기기 칸에 등급(RD-LOW 또는 근사 — §4.1)을 적는다. 원자료 자리 · 결과 이름은 §7.3, 판정 값 · 참고 열은 §3.3 · §8.
 - CPU/GPU 표의 GPU 칸이 "미지원"이면 표 아래에 **실측 근거**(렌더러·드라이버·API 줄, F4-E1과 같은 확인)와 대체 지표(`gpu_util_pct`·`gpu_bound_sweep`)를 쓰고, 대체 사용에 대한 사용자 확인 상태(U-PP-13)를 적는다.
 
 ---
@@ -747,8 +789,8 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 
 | ID | 내용 | 기본안 | 결정 주체 |
 |---|---|---|---|
-| U-PP-01 | 저사양 기준 기기(RD-LOW) 실기기 확보와 사양(PRD Q-01) | §4.1 초안, 없으면 근사 + "판정 불가" | **사용자** |
-| U-PP-02 | 일반 PC 기준 사양(PRD Q-21) | §4.1 RD-NORMAL 초안 | **사용자** |
+| U-PP-01 | 저사양 기준 기기(RD-LOW) 실기기 확보와 사양(PRD Q-01) | §4.1 초안, 없으면 근사 + "판정 불가". **v0.6.0 — 사용자 D-128**: 사용자 저사양 PC 한 대(`RD-LOW-01`)로 두 세션 — 등급은 §4.1 규칙(범위 밖이면 근사, 또는 사용자가 합의 대체 환경으로 승인) | **사용자** |
+| U-PP-02 | 일반 PC 기준 사양(PRD Q-21) | §4.1 RD-NORMAL 초안. **v0.6.0 — 사용자 D-128**: Phase 7에 일반 PC를 두지 않음 → REQ-PERF-010 · REQ-PROC-172 일반 PC 행 = 계획된 판정 불가(이름 지정 승인 필요) | **사용자** |
 | U-PP-03 | FPS 판정에 `low1_fps ≥ 0.8 × 목표`를 더하는가(원문은 평균 FPS만 — 더 엄격한 해석) | 더한다(끊김이 아이 경험을 해침). 사용자가 원하면 `fps_avg`만으로 판정하고 `low1_fps`는 보고만 | 사용자 |
 | U-PP-04 | 초기 로딩·월드 전환 수치 목표(PRD I-23) | 잠정 추정값(§1.1·§5.8) → P1·P4 첫 측정 뒤 확정 제안 | B5(측정 후) · 사용자 |
 | U-PP-05 | `RENDER_TOTAL_DRAW_CALLS_IN_FRAME`에 UI(2D) 그리기가 포함되는가 | Phase 2에 UI 숨김/보임 둘 다 재서 확정 — **v0.5.2 해소: 포함한다**(P3-M 실측 M4 Compatibility — 퍼즐 low 실행 중 849 = 2D 630 + 3D 219). SC-PUZZLE draw call 예산 = 3D 몫(Queen D-065 Q5 (a)), 2D UI는 따로 한 행(§5.1) | P3 실측(완료) |
@@ -801,6 +843,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-12-12 | 0.5.5 | **Phase 5 단계 1.5**(Queen D-098 — 반영 P5-I0, 반영표 `docs/phase-reports/PHASE5_NOTES_I0.md`, 지표 정의·예산 값·판정 규칙 불변): §5 TX-1·MM-6에 **안개 보드 Core 셰이더 하나 예외**(P5-P N-P06 · CR-P2 — 모듈 셰이더 금지 D-033과 다른 문제, 첫 컴파일 끊김은 단계 4 측정) | P5-I0 |
 | 2026-12-13 | 0.5.6 | **Phase 5 단계 4 — P5 측정 기록**(Queen D-106 — 측정 P5-M, 메모 `docs/phase-reports/PHASE5_NOTES_M.md` 8절 정본 요청, 지표 정의·예산 값·판정 규칙 불변): §10.1 P5 행에 측정 기록 링크와 첫 값(REQ-PERF-015) · §7.1 BENCH-03 "썸네일 모두 로드" → 카드 썸네일 자원을 벤치가 로드해 쥠(제품 월드맵이 그리지 않음 — N-5M-03) · §8 PT-01 결과에 "검사 경로 수를 함께 적는다" · P5 BENCH-03 창 3회 = PT-04 반복 수 미달로 기록(P7에 5회) | Queen |
 | 2026-12-19 | 0.5.7 | **Phase 6 단계 4 — P6 측정 기록**(Queen D-122 — 측정 P6-M, 메모 `docs/phase-reports/PHASE6_NOTES_M.md` 8절 정본 요청 1~8, 지표 정의 · 예산 값 · 반복 수 · 판정 규칙 불변): §10.1 P6 행에 측정 기록 링크와 값(REQ-PERF-015) · §7.1 BENCH-05 P6 부분 `--p6=ui|status|music`(따로 번호 없음 — BENCH-10은 `font_warmup`) · BENCH-05 네 월드 런 측정 창 = 다음 월드 허브(`content_stats.window_world`) · §5.8 "전환 중 끊김"에 모달 열기가 든다(P6 넘음 = BUG-0089) · §3.2 회귀는 같은 시각 A/B로 판단 · 실사용 틀 시간은 화면 주사율에 매임 — 틀 비용은 여유 측정으로 | Queen |
+| 2026-12-19 | 0.6.0 | **Phase 7 착수 계약**(Queen D-127 · 사용자 D-128 — `docs/phase-reports/PHASE7_PLAN.md` 단계 0 계약 목록 1~6, 반영 P7-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE7_NOTES_S.md`, **지표 정의 · 예산 값 · 반복 수 · 판정 기준 불변**): 새 §2.4 **측정 계획 `smoke` · `p7` · `soak` · `compat`**(sh · ps1 같은 이름, 반복 수 · 시간 추정) · §2.3 Windows 기다림 주기 20 → **10 s**(D-065 Q18 (b) 이행) · §2.1 T-2 · §2.2 **초기 로딩 판정 = 벤치 빌드 `bench_boot`**, 릴리스 표식 미룸(Q-PB-6) · §3.3 판정 스크립트 값(`MET` · `NOT_MET` · `UNDECIDABLE` · `NO_DATA` + 참고 `REFERENCE_ONLY`, 58.8 = 참고 열) · §4.1 **D-128 기준 기기 = 저사양 PC 한 대**(일반 PC 행 · PERF-010 = 계획된 판정 불가, PLAT-007 = 근사 또는 판정 불가)와 등급 기록 규칙(근사 표시) · §4.3 개인 정보 규칙(컴퓨터 · 사용자 이름 안 적음, 모델명은 동의 때만) · §5.8 **P7 실패 = 기준 기기 값으로 확정한 예산만**(단계 6, M4 대조는 경고), 기계 판독본 `budgets.json` `runtime_budgets` · §7.1 **BENCH-02 실제 월드 허브**(가장 무거운 허브 — 옛 시험 허브는 A/B 기준만, Q-PB-8) · **BENCH-04 `menu` 정의** · **BENCH-06 대본 · 검사점** · 다시 그리기 계수기(BUG-0090 진단) · §7.2 칸 `redraw_counters` · `soak` · `model_recorded` · §7.3 **결과 이름 `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>`** · 측정 전용 가지 회수(D-128) · §8 **판정 스크립트 pt03 · pt04 · pt05 · pt06 입출력 계약** · PT-02 · PT-03 · PT-04 · PT-05 · PT-06 칸 · §10.1 P7 행 · §10.2 일반 PC 행 · §12.1 U-PP-01 · 02 | P7-S |
 
 ---
 
