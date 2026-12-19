@@ -4,7 +4,7 @@
 > P6-M 좁히기 기록(그 worktree의 `build/perf/lay_*.log` · 게이트 run `20261218T230319Z-ce2c44d-8ljd` W1 로그 — 읽기만).
 > 기준 = main `86ab840`(이 worktree 가지). 격리 홈 `BOKO_GODOT_HOME=build/scratch/FL/home`(headless) · `build/scratch/FL/home_wnd`(창). 주 모니터 2560×1440 · 화면 풀림(`CGSSessionScreenIsLocked` 0).
 > 커밋: `ea33f2f`(고침 · 시험 · 0.3.2 판 글자 · CHANGELOG) · `2e720f6`(보상 몸통 끊기 — 창 폴더 IT-LO-08이 찾은 ①의 짝 · 시험) · 문서 커밋(결함 파일 · INDEX · 이 메모 — 전체 CI를 돌린 커밋) ·
-> 끝 메모 커밋(CI 결과 — 5절). push · 태그 · 병합 없음(Queen).
+> `05ac53e`(짝 시험 태그 걷음 — CI 1회 R2) · 끝 메모 커밋(CI 결과 — 5절, 문서만). push · 태그 · 병합 없음(Queen).
 
 ## 1. 진행 표
 
@@ -17,7 +17,7 @@
 | 5 | 회귀 시험(`@test-id BUG-0091` · `BUG-0092` — headless) | 끝 — 고치기 전 실패 · 뒤 통과 · 변이 잡힘 | 3절 |
 | 6 | Core 0.3.2 판 글자 · CHANGELOG | 끝 | 2.3절 |
 | 7 | 창 UX-A03 3번 이어서 · 창 폴더 전체 1번 | 1회차(`ea33f2f`): UX-A03 3/3 통과(0 · 0 · 0) · 창 폴더 15 중 14 — IT-LO-08 실패 1줄(🎬 305×7) → 고침 `2e720f6` · 2회차(`2e720f6`): UX-A03 3/3 통과(0 · 0 · 0) · 창 폴더 15/15 통과 | 4절 |
-| 8 | 전체 headless CI(`--phase 6 --rehearsal`) | 1회(`3b7871d`) FAIL — R2 dup(BUG-0092 태그 둘) + R3(창 ID만) → 태그 걷음 → 2회는 끝 메모 커밋에 | 5절 |
+| 8 | 전체 headless CI(`--phase 6 --rehearsal`) | 1회(`3b7871d`) FAIL — R2 dup(BUG-0092 태그 둘) + R3(창 ID만) → 태그 걷음 → **2회(`05ac53e`) 실패 = R3(창 ID 9)뿐** · 시험 실패 0 · R1 · R2 · R5 · PR1 · CU1 · M3 · S1 · G1 PASS | 5절 |
 | 9 | 결함 파일 · INDEX | 끝 — 둘 다 `수정됨`(`검증됨` = Queen 창 게이트 뒤) · BUG-0092 중(추정) → 하 · INDEX 셈 다시 | `BUG-0091.md` · `BUG-0092.md` · INDEX |
 
 ## 2. 원인과 고침
@@ -130,10 +130,12 @@
 | 회 | run | 커밋 | 판정 | 실패한 검사 | 그 밖 |
 |---|---|---|---|---|---|
 | 1 | `20261219T033003Z-3b7871d-fr86` | `3b7871d`(문서 커밋) | FAIL failed_checks=2 | **R2 dup=1(`BUG-0092` — 두 함수에 태그)** · R3 not_executed=9(모두 창 ID — 허용) | C6 1,883 testcase 실패 0(46 min 50 s) · R1 missing 0 · R5 BUG-0091 · 0092 ok · PR1 · CU1 · M3 · S1 · G1 PASS |
-| 2 | (끝 메모 커밋에 적음) | 짝 시험 태그 걷은 커밋 | | | |
+| **2** | `20261219T050742Z-05ac53e-pnsm` | `05ac53e`(짝 시험 태그 걷음) | FAIL failed_checks=1 | **R3만** not_executed=9(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · SCN-02 · SCN-03 · UX-A03 · UX-A09 — 모두 창 ID, failed 0) | **C6 1,883 testcase 실패 0**(47 min 26 s) · V1~V12 PASS · **R1** required 663 missing 0 · **R2** dup 0 · **R5** BUG-0091 · 0092 ok · **PR1** PASS(worlds 4 → 5 · diffs 0) · **CU1** PASS · **M3** PASS(157 checks · 44 stages) · **S1** PASS · **G1** PASS(dirty=False) · C6 단계 2,857 s(한도 15,000) · PR 2,874 s(한도 16,100) |
 
 - 1회 R2: `check_required_tests.py`는 ID 하나에 함수 하나(BUG-* 포함 — 중복 금지). 짝 시험의 `@test-id BUG-0092`를 걷어 BUG-0073 짝 시험과 같은 꼴로(N-FL-06).
   1회 증거(planned_tests.json · gdunit XML)를 scratch에 복사해 고친 나무로 검사기만 다시 돌림 → dup 0 · R2 통과 · R5 둘 다 ok · 남은 실패 = R3(창 ID 9)뿐.
+- 2회 = 지시서 기대와 같음(시험 실패 0 · R1 missing 0 · PR1 · CU1 · M3 · S1 · G1 PASS · R3의 창 ID not_executed만 실패). 끝 메모 커밋은 이 메모만 바꾼다(코드 · 시험 그대로 — P6-M `ce2c44d`와 같은 꼴).
+- 창 결과(4절 2회차)는 `2e720f6`에서 쟀다. `05ac53e`는 headless 시험 파일의 주석 한 줄(태그) · 문서만 바꿔 제품 코드가 같다(`git diff 2e720f6 05ac53e -- presentation core` 빈 것).
 
 ## 6. 지시와 다르게 한 것 · 내가 정한 것
 
