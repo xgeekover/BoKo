@@ -49,10 +49,14 @@
 | 무엇 | 명령(요지) | 결과 |
 |---|---|---|
 | 가져오기 | `tools/ci/to 1800 tools/ci/g --headless --path . --import` | 종료 0 |
-| 판정 도구 시험 | `tools/ci/run_tests.sh --add res://tests/unit/tools/test_judge_perf.gd` | (끝 점검에 적음) |
+| 판정 도구 시험 | `tools/ci/run_tests.sh --add res://tests/unit/tools/test_judge_perf.gd` | **19/19 통과**(기존 12 + 새 7: 카드 나쁜 쪽 · 카드 다름 제외 · pt03 · pt06 카드 행 + 스윕 · pt05 정적 칸 + 짧은 기울기 참고 · 판정 줄 꼴 · pt02 · `remove_tree` 숨은 것 · 링크). 기존 pt05 정적 0 단정 1곳은 D-135대로 UNDECIDABLE → MET으로 고침 |
+| `remove_tree`를 쓰는 시험 | `tools/ci/run_tests.sh --add res://tests/unit/tools` | 202 testcase · 실패 0 · 오류 0(통합 · 성능 쪽 사용처는 끝 CI C6에서) |
 | 돌연변이 점검 | 판정 도구 5곳 + `remove_tree` 1곳을 고장 낸 뒤 같은 시험 → 되돌림 | pt04 카드 섞기 · 스윕에 닫힘 섞기 · 정적 0을 다시 판정 불가로 · pt02 기준 = 첫 진입 · 카드 다름을 빼지 않기 · `include_hidden = false` → 새 시험 7개(+ 기존 pt05 1개) 모두 FAILED. 되돌린 뒤 통과 |
 | 실제 기록 확인 | `judge_perf.py pt02 ~ pt06 docs/release/perf/data/…P3 · P5 · P6` | Traceback 없음 · 모두 NO_DATA — 커밋된 기록은 줄인 표(`runs_reduced.json`)뿐이라 `boko.perf_result` 원자료가 없다(카드 · 스테이지 패스 실제 자료로 돌려 본 것은 **없음** — 시험 견본뿐) |
 
-## 5. 끝 점검
+## 5. 끝 점검 (커밋된 깨끗한 트리 `550979b` — 그 뒤 커밋은 이 메모뿐)
 
-(끝 CI 뒤에 적음)
+| 무엇 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 7` | run_id `20261219T144947Z-550979b-jx57` · `CI_VERDICT RESULT: FAIL failed_checks=2` = **PR1 `not_run` · R3 창 9개 `not_executed`**(ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · SCN-02 · SCN-03 · UX-A03 · UX-A09 — 예상한 FAIL) · G1 pass(dirty=False) · required 664 · failed 0 · missing_in_source 0 · testcase **1,915 · 실패 0**(P7-K 끝 1,908 + 이 일 7) · C6 3,049.6 s(다른 작업자 부하 — 참고) |
+| R1 · R2 · 추출 | R1 종료 0(`R1 ALL PASS` · checks 192 · findings 0) · R2 종료 0(출력 폴더는 `git checkout`으로 되돌림) · `extract_planned_tests.py --repo . --out <임시>` → `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
