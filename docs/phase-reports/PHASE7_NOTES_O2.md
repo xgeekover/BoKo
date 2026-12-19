@@ -148,3 +148,19 @@ Queen 결정: N-O2-01 받아들임(탭 지연 생성은 지금 안 함 — CR-O2
   부르므로 저장된 read_aloud가 켜짐이면 첫 accessibility 변경 때 한 번 더 비운다(질의 1번 — 무해).
 - **실행**: 새 시험 고치기 전 FAILED(위) → 고친 뒤 PASSED. 관련 11 suite(새 시험 · 어댑터 단위 · 설정 · 보코 상태 · 읽어 주기 IT-LO-09 · 접근성 · 설정 P4 · I0 조립 ·
   ED 1b · ED 표현 · 배움 노트 · 포트 계약) **55 testcase 실패 0**. 시간 값 없음.
+
+### 9.3 엔진 종료 줄 "ERROR: 9 resources still in use at exit" 대조 → **기존**
+
+- 같은 묶음(7절의 큰 묶음 — `tests/integration/ui` · `tests/integration/app` + 6 파일)을 기준 커밋 `c998796` 사본(`git archive` → `build/scratch/O2/base` · 따로 import ·
+  따로 격리 홈)에서 돌림 → 끝 줄 **`ERROR: 9 resources still in use at exit`** + `WARNING: 126 ObjectDB instances were leaked at exit` — 고친 뒤(7절 `5eb22d6` 때 ·
+  이번 `12e94be` 때)와 **같은 두 줄 · 같은 수**. 고친 뒤에만 나오는 것이 아니다 → **기존**(내 변경과 무관 — 원인은 찾지 않음, GdUnit 판정 밖).
+  참고: 전체 C6(CI) 끝 줄은 `123 resources` — P6 게이트 `yarq`(`f4182ea`) C6 로그와 이번 CI(`5eb22d6`)가 같은 123.
+- 기준 사본 실행: 67 suite · 345 testcase 중 `test_dev_scene_fallback` `test_dev_lock_released_so_next_run_is_not_refused` 1 FAILED("another BoKo holds the dev
+  lock") — 기준 사본과 고친 뒤 묶음을 **동시에** 돌려 개발 잠금이 겹친 것(같은 시험이 고친 뒤 묶음에서는 PASSED · 기준 코드라 내 변경과 무관). 판정 밖.
+- 고친 뒤 묶음(`12e94be` + 어댑터 단위 시험): **70 suite · 356 testcase · 0 errors · 0 failures**.
+
+### 9.4 창 레이아웃 시험 (화면 풀림 — 2026-12-19 확인)
+
+- `run_tests.sh --windowed --add tests/ui/test_puzzle_layout_windowed.gd --add tests/ui/test_shell_windowed.gd`(`12e94be` · 격리 홈 따로 · headless 묶음 둘과 동시 — 레이아웃 판정이라 부하와 무관):
+  **5 testcase 모두 PASSED** — UX-A03 `test_no_clipping_or_overlap_matrix`(멈춤 65 × 조합 126, 설정 상태 8 — sound · display · language · accessibility · gameplay ·
+  parent · info · info_licenses 모두 방문) · IT-SL-04 · IT-LO-06 · IT-LO-08 · 메뉴 배경. → BUG-0093의 "창 실행 대기"가 풀림(창 게이트 UX-A03 = 설정 탭 일곱 통과).
