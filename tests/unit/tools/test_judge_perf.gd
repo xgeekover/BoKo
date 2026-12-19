@@ -218,11 +218,21 @@ func _write_text(rel: String, text: String) -> void:
 
 
 ## 실행 하나(벤치 실행기 결과 꼴): o = {bench, rep, meas, quality, cls, dev, os, fps, frame_ms(한 값 — 900틀), slow(느린 틀 수), slow_ms, rss_mib,
-## render_scale, p50, cpu_script_p95, result, static, video}
+## render_scale, p50, cpu_script_p95, result, static, video, card(v0.6.2 — open|closed: 퍼즐 실제 장면 · 런처 이름 종류 puzzleA_run[_closed]),
+## card_ready(content_stats.card_open_at_ready — 기본 = 요청대로), name_only(content_stats.card 없이 이름 종류로만)}
 func _run7(dir: String, o: Dictionary) -> String:
 	_n += 1
+	var card := String(o.get("card", ""))
 	var name := "%s-%s-r%d-%s-%d" % [String(o.get("bench", "BENCH-01")), String(o.get("quality", "low")), int(o.get("rep", 1)),
 		String(o.get("meas", "real_use")), _n]
+	var content := "scene:res://x/" + String(o.get("bench", "")) + ".tscn"
+	var stats := {}
+	if not card.is_empty():                                                  # 런처 실행 이름 꼴 <stamp>-BENCH-01puzzleA_run_closed-r1-real_use-<tag>
+		name = "20261220T0102%02dZ-%spuzzleA_run%s-r%d-%s-%d" % [_n % 60, String(o.get("bench", "BENCH-01")), "_closed" if card == "closed" else "",
+			int(o.get("rep", 1)), String(o.get("meas", "real_use")), _n]
+		content = "scene:res://tests/performance/bench/bench_puzzle.tscn"
+		if not bool(o.get("name_only", false)):
+			stats = {"card": card, "card_open_at_ready": bool(o.get("card_ready", card == "open")), "card_blocks": 21}
 	var rel := dir.path_join(name)
 	var fm: Array = []
 	var slow: int = int(o.get("slow", 0))
@@ -239,8 +249,9 @@ func _run7(dir: String, o: Dictionary) -> String:
 		"device": {"device_id": String(o.get("dev", "RD-LOW-01")), "class": String(o.get("cls", "low")), "os": String(o.get("os", "Windows 11")),
 			"threads": 4},
 		"settings": {"measurement": String(o.get("meas", "real_use")), "quality": String(o.get("quality", "low")), "resolution": "1920x1080",
-			"window_mode": "fullscreen", "render_scale": float(o.get("render_scale", 0.75)), "content": "scene:res://x/" + String(o.get("bench", "")) + ".tscn"},
-		"summary": summary, "frame_ms": fm, "marks": [{"name": "bench_measure_start", "t_ms": 5000}]})
+			"window_mode": "fullscreen", "render_scale": float(o.get("render_scale", 0.75)), "content": content,
+			"puzzle_layout": "A" if not card.is_empty() else "", "puzzle_mode": "run" if not card.is_empty() else ""},
+		"content_stats": stats, "summary": summary, "frame_ms": fm, "marks": [{"name": "bench_measure_start", "t_ms": 5000}]})
 	var fp_on: bool = o.has("fp_mib")                                            # v0.6.1 footprint_kib 열(없으면 옛 결과 꼴)
 	var rss := "t_s,rss_kib,footprint_kib\n" if fp_on else "t_s,rss_kib\n"
 	var cpu := "t_s,proc_cpu_time_s,proc_cpu_pct\n"
@@ -391,6 +402,8 @@ func _soak7(dir: String, laps: int, o: Dictionary = {}) -> String:
 			"resource_count": 365 + (5 if lap >= int(o.get("res_jump_lap", 1 << 30)) else 0),
 			"orphan_nodes": 1 if lap == int(o.get("orphan_lap", -1)) else 0, "static_mib": float(o.get("static", 200.0)), "video_mib": 45.0,
 			"event_connections": 8, "error_lines": 0, "presentation_timeouts": 0, "hook_errors": 0}
+		if bool(o.get("no_static", false)):
+			cp.erase("static_mib")
 		cps.append(JSON.stringify(cp))
 		cp_list.append(cp)
 		var rss_kib: int = int((500.0 + float(o.get("rss_step", 0.0)) * float(lap)) * 1024.0)
@@ -453,11 +466,12 @@ func test_pt05_soak_met_and_each_fault() -> void:
 	assert_array(nfrow["reason"]).contains(["footprint_missing"])
 	assert_str(String(((nfrow["criteria"] as Dictionary)["L-5"] as Dictionary)["status"])).is_equal("unknown")
 	assert_str(String(((nfrow["criteria"] as Dictionary)["L-4"] as Dictionary)["status"])).is_equal("unknown")
-	# 정적 메모리 0(릴리스 템플릿) → 누수 판정 못 함(달성이라 하지 않는다)
+	# 정적 메모리 0(릴리스 템플릿) — v0.6.2 D-135 ①: 정적 칸만 판정 불가(static_unavailable), L-4 · L-5는 RSS · footprint로 → 나머지가 평탄하면 MET
+	# (자세한 칸 · 기울기 참고 규칙 = test_pt05_static_unavailable_cells_and_short_slope_reference)
 	_soak7("s_static0", 22, {"static": 0.0})
 	var s0 := _judge7("pt05", "s_static0")
-	assert_str(String(s0["line"])).starts_with("PT05_RESULT: UNDECIDABLE device=low laps=22 leak=unknown")
-	assert_array(((s0["v"] as Dictionary)["rows"] as Array).back()["reason"]).contains(["static_unsupported"])
+	assert_str(String(s0["line"])).is_equal("PT05_RESULT: MET device=low laps=22 leak=ok stability=ok id=RD-LOW-01")
+	assert_str(String(((s0["v"] as Dictionary)["rows"] as Array).back()["static_memory"])).is_equal("unavailable")
 	# 20바퀴 미만
 	_soak7("s_short", 10)
 	assert_str(String(_judge7("pt05", "s_short")["line"])).starts_with("PT05_RESULT: UNDECIDABLE device=low laps=10")
@@ -583,3 +597,394 @@ func test_p7_default_outputs_follow_evidence_names() -> void:
 	assert_str(String(status.get("PT05", ""))).is_equal("PRESENT")
 	assert_str(String(status.get("SCN06-3RUN", ""))).is_equal("PRESENT")
 	assert_str(String(status.get("PT03", ""))).is_equal("NOT_RUN")              # 대조: 내지 않은 판정은 없다고 나온다
+
+
+# ================================================================================================ v0.6.2 — D-134 · D-135 후속(P7-J)
+## 판별력: 카드 열림 · 닫힘을 섞으면 판정이 바뀌는 숫자를 고른다(열림 40 · 닫힘 32 fps를 한 표본으로 섞으면 편차 (40 − 32) ÷ 36 = 22 % > 15 % →
+## UNDECIDABLE unstable — 따로 묶어야 MET).
+
+## pt04 기준 세트 + BENCH-01을 카드 설정마다(fps 0 = 그 설정 없음)
+func _pt04_card_set(dir: String, open_fps: float, closed_fps: float, o: Dictionary = {}) -> void:
+	for b: String in ["BENCH-02", "BENCH-03", "BENCH-04"]:
+		for rep: int in range(1, 6):
+			_run7(dir, {"bench": b, "rep": rep})
+	for rep2: int in range(1, 6):
+		if open_fps > 0.0:
+			_run7(dir, {"bench": "BENCH-01", "rep": rep2, "card": "open", "fps": open_fps, "frame_ms": 1000.0 / open_fps})
+		if closed_fps > 0.0:
+			_run7(dir, {"bench": "BENCH-01", "rep": rep2, "card": "closed", "fps": closed_fps, "frame_ms": 1000.0 / closed_fps,
+				"name_only": bool(o.get("name_only", false))})
+
+
+## pt04 결과에서 BENCH-01 행 → {"open": 행, "closed": 행, "worst": 나쁜 쪽 행}
+func _puzzle_rows(v: Dictionary) -> Dictionary:
+	var out := {}
+	for r: Variant in (v["rows"] as Array):
+		var d: Dictionary = r
+		if String(d["bench"]) != "BENCH-01" or String(d["measurement"]) != "real_use":
+			continue
+		out["worst" if String(d["role"]) == "puzzle_worst" else String(d["card"])] = d
+	return out
+
+
+func test_pt04_puzzle_card_worst_of_open_and_closed() -> void:
+	# 둘 다 달성 — 닫힘(32)이 나쁜 쪽, 판정 칸 = 닫힘 값 · 두 값 모두 남김(섞였다면 unstable)
+	_pt04_card_set("c_both", 40.0, 32.0)
+	var both := _judge7("pt04", "c_both")
+	assert_str(String(both["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	var pr := _puzzle_rows(both["v"] as Dictionary)
+	assert_str(String((pr["open"] as Dictionary)["scene_key"])).is_equal("puzzle:A:run")
+	assert_str(String((pr["closed"] as Dictionary)["scene_key"])).is_equal("puzzle:A:run_closed")
+	assert_float(float((pr["open"] as Dictionary)["fps_avg"])).is_equal(40.0)
+	assert_float(float((pr["closed"] as Dictionary)["fps_avg"])).is_equal(32.0)
+	var w: Dictionary = pr["worst"]
+	assert_str(String(w["worst_card"])).is_equal("closed")
+	assert_float(float(w["fps_avg"])).is_equal(32.0)
+	assert_float(float(((w["by_card"] as Dictionary)["open"] as Dictionary)["fps_avg"])).is_equal(40.0)
+	assert_float(float(((w["by_card"] as Dictionary)["closed"] as Dictionary)["fps_avg"])).is_equal(32.0)
+	assert_bool(w["card_missing"] == null).is_true()
+	assert_str(String(both["md"])).contains("나쁜 쪽(닫힘)")
+	# 닫힘만 미달(28 < 30) → 퍼즐 NOT_MET(열림이 달성이어도)
+	_pt04_card_set("c_closed_bad", 40.0, 28.0)
+	var cb := _judge7("pt04", "c_closed_bad")
+	assert_str(String(cb["line"])).starts_with("PT04_RESULT: NOT_MET device=low scenes=4")
+	var cbr := _puzzle_rows(cb["v"] as Dictionary)
+	assert_str(String((cbr["open"] as Dictionary)["verdict"])).is_equal("MET")
+	assert_str(String((cbr["worst"] as Dictionary)["verdict"])).is_equal("NOT_MET")
+	assert_str(String((cbr["worst"] as Dictionary)["worst_card"])).is_equal("closed")
+	# 열림만 미달 — 반대쪽도 같은 규칙
+	_pt04_card_set("c_open_bad", 28.0, 40.0)
+	var ob := _judge7("pt04", "c_open_bad")
+	assert_str(String(ob["line"])).starts_with("PT04_RESULT: NOT_MET device=low scenes=4")
+	assert_str(String((_puzzle_rows(ob["v"] as Dictionary)["worst"] as Dictionary)["worst_card"])).is_equal("open")
+	# 열림만 있음 → 그 값으로 판정 + card_missing=closed
+	_pt04_card_set("c_open_only", 40.0, 0.0)
+	var oo := _judge7("pt04", "c_open_only")
+	assert_str(String(oo["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	var oow: Dictionary = _puzzle_rows(oo["v"] as Dictionary)["worst"]
+	assert_str(String(oow["card_missing"])).is_equal("closed")
+	assert_array(oow["flags"] as Array).contains(["card_missing=closed"])
+	assert_array(((oo["v"] as Dictionary)["devices"] as Array).back()["flags"]).contains(["card_missing=closed"])
+	# 닫힘만 있음 · 결과에 content_stats.card가 없음 → 실행 이름 종류 조각 puzzleA_run_closed로 알아본다 → card_missing=open
+	_pt04_card_set("c_closed_only", 0.0, 32.0, {"name_only": true})
+	var co := _judge7("pt04", "c_closed_only")
+	assert_str(String(co["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	var cow: Dictionary = _puzzle_rows(co["v"] as Dictionary)["worst"]
+	assert_str(String(cow["worst_card"])).is_equal("closed")
+	assert_str(String(cow["card_missing"])).is_equal("open")
+	# 한 설정만 반복 미달(닫힘 3회) — 나쁜 쪽이 열림(NOT_MET)이어도 reps=short(카드마다 5회)
+	_pt04_card_set("c_short", 28.0, 0.0)
+	for rep: int in range(1, 4):
+		_run7("c_short", {"bench": "BENCH-01", "rep": rep, "card": "closed", "fps": 40.0, "frame_ms": 25.0})
+	assert_str(String(_judge7("pt04", "c_short")["line"])).is_equal("PT04_RESULT: NOT_MET device=low scenes=4 reps=short id=RD-LOW-01")
+
+
+## card_open_at_ready가 요청과 다른 실행(닫힘인데 떠 있음 · 열림인데 안 떴음)은 판정에서 빼고 센다 — 넣었다면 fps 10 실행 때문에 편차 UNDECIDABLE
+func test_pt04_card_state_mismatch_runs_are_excluded_and_counted() -> void:
+	_pt04_card_set("c_mis", 40.0, 32.0)
+	_run7("c_mis", {"bench": "BENCH-01", "rep": 6, "card": "closed", "card_ready": true, "fps": 10.0, "frame_ms": 100.0})
+	_run7("c_mis", {"bench": "BENCH-01", "rep": 6, "card": "open", "card_ready": false, "fps": 10.0, "frame_ms": 100.0})
+	var got := _judge7("pt04", "c_mis")
+	assert_str(String(got["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	var pr := _puzzle_rows(got["v"] as Dictionary)
+	assert_int(int((pr["closed"] as Dictionary)["runs"])).is_equal(5)
+	assert_int(int((pr["closed"] as Dictionary)["card_mismatch_runs"])).is_equal(1)
+	assert_int(int((pr["open"] as Dictionary)["card_mismatch_runs"])).is_equal(1)
+	assert_int(int((pr["worst"] as Dictionary)["card_mismatch_runs"])).is_equal(2)
+	assert_int(int(((got["v"] as Dictionary)["devices"] as Array).back()["card_mismatch_runs"])).is_equal(2)
+
+
+## pt03 · pt06도 카드 열림 · 닫힘을 다른 행으로 — pt06 스윕(② 열림만)은 0.75 점에 ① 여유 닫힘 실행을 섞지 않는다
+func test_pt03_pt06_card_settings_are_separate_rows() -> void:
+	for b: String in ["BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05"]:
+		for rep: int in range(1, 6):
+			_run7("c3", {"bench": b, "rep": rep})
+	_run7("c3", {"bench": "BENCH-06", "rep": 1})
+	for rep2: int in range(1, 6):
+		_run7("c3", {"bench": "BENCH-01", "rep": rep2, "card": "open", "rss_mib": 500.0})
+		_run7("c3", {"bench": "BENCH-01", "rep": rep2, "card": "closed", "rss_mib": 1100.0})
+	var p3 := _judge7("pt03", "c3")
+	assert_str(String(p3["line"])).starts_with("PT03_RESULT: NOT_MET device=low")
+	var by := {}
+	for r: Variant in ((p3["v"] as Dictionary)["rows"] as Array):
+		if String((r as Dictionary)["bench"]) == "BENCH-01":
+			by[String((r as Dictionary)["scene_key"])] = [String((r as Dictionary)["verdict"]), float((r as Dictionary)["mem_peak_mib"]), int((r as Dictionary)["runs"])]
+	assert_dict(by).is_equal({"puzzle:A:run": ["MET", 500.0, 5], "puzzle:A:run_closed": ["NOT_MET", 1100.0, 5]})
+	assert_str(String(p3["md"])).contains("| 닫힘 |")
+	_pt06_card_set("c6")
+	var p6 := _judge7("pt06", "c6")
+	assert_str(String(p6["line"])).is_equal("PT06_RESULT: COMPLETE device=low scenes=4 over=0 id=RD-LOW-01")
+	var keys: Array = []
+	for r2: Variant in ((p6["v"] as Dictionary)["rows"] as Array):
+		var d2: Dictionary = r2
+		if String(d2["bench"]) == "BENCH-01" and String(d2["measurement"]) == "real_use":
+			keys.append([String(d2["scene_key"]), int(d2["runs"])])
+	assert_array(keys).is_equal([["puzzle:A:run", 5], ["puzzle:A:run_closed", 5]])
+	var sw: Dictionary = ((p6["v"] as Dictionary)["sweeps"] as Array)[0]
+	assert_str(String(sw["bench"])).is_equal("BENCH-01")
+	assert_float(float((sw["frame_ms_p50"] as Dictionary)["0.75"])).is_equal(25.0)        # 닫힘(40)을 섞었다면 32.5
+	assert_float(float((sw["reduction_pct"] as Dictionary)["0.75"])).is_equal(16.7)
+	assert_int(int((sw["runs"] as Dictionary)["0.75"])).is_equal(3)
+
+
+## pt06 카드 세트: BENCH-01 실사용 · 여유를 열림 · 닫힘 모두 + 스윕(열림) 1.0 p50 30 · 0.5 p50 15, 0.75 = ① 여유(열림 p50 25 · 닫힘 p50 40)
+func _pt06_card_set(dir: String) -> void:
+	for b2: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04"]:
+		var c := "open" if b2 == "BENCH-01" else ""
+		for rep3: int in range(1, 6):
+			_run7(dir, {"bench": b2, "rep": rep3, "card": c})
+			if b2 == "BENCH-01":
+				_run7(dir, {"bench": b2, "rep": rep3, "card": "closed"})
+		for rep4: int in range(1, 4):
+			_run7(dir, {"bench": b2, "rep": rep4, "meas": "headroom", "card": c})
+			if b2 == "BENCH-01":
+				_run7(dir, {"bench": b2, "rep": rep4, "meas": "headroom", "card": "closed", "p50": 40.0})
+	for b3: String in ["BENCH-01", "BENCH-02"]:
+		var c2 := "open" if b3 == "BENCH-01" else ""
+		for sc: float in [1.0, 0.5]:
+			for rep5: int in range(1, 4):
+				_run7(dir, {"bench": b3, "rep": rep5, "meas": "headroom", "render_scale": sc, "p50": 30.0 if sc == 1.0 else 15.0, "card": c2})
+
+
+## Queen 결정(P7-J 검증 뒤): 카드 상태가 요청과 다른 실행은 pt03 · pt06에서도 뺀다(설정 이름이 틀린 실행 — 어느 표에도 넣지 않음) · 같은 셈
+## card_mismatch_runs(행 · 기기). pt03: 닫힘 요청인데 카드가 떠 있던 실행(RSS 1100)을 넣었다면 편차 120 % → UNDECIDABLE. pt06: 실사용 표 실행 수 ·
+## 스윕 0.75 점 실행 수가 그대로
+func test_pt03_pt06_card_mismatch_runs_are_excluded() -> void:
+	for b: String in ["BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05"]:
+		for rep: int in range(1, 6):
+			_run7("cm3", {"bench": b, "rep": rep})
+	_run7("cm3", {"bench": "BENCH-06", "rep": 1, "rss_mib": 500.0})
+	for rep2: int in range(1, 6):
+		_run7("cm3", {"bench": "BENCH-01", "rep": rep2, "card": "open"})
+		_run7("cm3", {"bench": "BENCH-01", "rep": rep2, "card": "closed"})
+	_run7("cm3", {"bench": "BENCH-01", "rep": 6, "card": "closed", "card_ready": true, "rss_mib": 1100.0})
+	var p3 := _judge7("pt03", "cm3")
+	assert_str(String(p3["line"])).is_equal("PT03_RESULT: MET device=low scenes=7 over_design=0 id=RD-LOW-01")
+	for r: Variant in ((p3["v"] as Dictionary)["rows"] as Array):
+		var d: Dictionary = r
+		if String(d["scene_key"]) == "puzzle:A:run_closed":
+			assert_int(int(d["runs"])).is_equal(5)
+			assert_int(int(d["card_mismatch_runs"])).is_equal(1)
+			assert_float(float(d["mem_peak_mib"])).is_equal(500.0)
+	assert_int(int(((p3["v"] as Dictionary)["devices"] as Array).back()["card_mismatch_runs"])).is_equal(1)
+	_pt06_card_set("cm6")
+	_run7("cm6", {"bench": "BENCH-01", "rep": 6, "card": "closed", "card_ready": true})
+	_run7("cm6", {"bench": "BENCH-01", "rep": 4, "meas": "headroom", "card": "open", "card_ready": false, "p50": 40.0})
+	var p6 := _judge7("pt06", "cm6")
+	assert_str(String(p6["line"])).is_equal("PT06_RESULT: COMPLETE device=low scenes=4 over=0 id=RD-LOW-01")
+	for r2: Variant in ((p6["v"] as Dictionary)["rows"] as Array):
+		var d2: Dictionary = r2
+		if String(d2["bench"]) == "BENCH-01" and String(d2["measurement"]) == "real_use" and String(d2["scene_key"]) == "puzzle:A:run_closed":
+			assert_int(int(d2["runs"])).is_equal(5)
+			assert_int(int(d2["card_mismatch_runs"])).is_equal(1)
+	var sw: Dictionary = ((p6["v"] as Dictionary)["sweeps"] as Array)[0]
+	assert_int(int((sw["runs"] as Dictionary)["0.75"])).is_equal(3)                 # 넣었다면 4
+	assert_int(int(((p6["v"] as Dictionary)["devices"] as Array).back()["card_mismatch_runs"])).is_equal(2)
+
+
+## D-135 ①: static_mib가 모두 0 · 없음 → L-4 · L-5 정적 칸 = UNDECIDABLE static_unavailable, 묶음은 RSS · footprint로(어김이면 그대로 NOT_MET).
+## D-135 ②: 20바퀴 · 2 h 미만 L-4 기울기 = 참고(reference_*) — 기울기가 한도를 넘어도 L-4 어김으로 세지 않는다(laps_short · duration_short와 같은 규칙)
+func test_pt05_static_unavailable_cells_and_short_slope_reference() -> void:
+	_soak7("st0", 22, {"static": 0.0})
+	var s0 := _judge7("pt05", "st0")
+	assert_str(String(s0["line"])).is_equal("PT05_RESULT: MET device=low laps=22 leak=ok stability=ok id=RD-LOW-01")
+	var row: Dictionary = ((s0["v"] as Dictionary)["rows"] as Array).back()
+	var l4p: Dictionary = ((row["criteria"] as Dictionary)["L-4"] as Dictionary)["parts"]
+	var l5p: Dictionary = ((row["criteria"] as Dictionary)["L-5"] as Dictionary)["parts"]
+	for part: Dictionary in [l4p["static_mib_per_h"], l5p["static"]]:
+		assert_str(String(part["verdict"])).is_equal("UNDECIDABLE")
+		assert_str(String(part["reason"])).is_equal("static_unavailable")
+	assert_str(String(((row["criteria"] as Dictionary)["L-4"] as Dictionary)["status"])).is_equal("ok")   # RSS · footprint · 객체로
+	assert_str(String(((row["criteria"] as Dictionary)["L-5"] as Dictionary)["status"])).is_equal("ok")
+	assert_int((row["cells_undecidable"] as Array).size()).is_equal(2)
+	assert_str(String(s0["md"])).contains("static_unavailable")
+	# 칸이 아예 없음(static_mib 키 없음)도 같은 규칙
+	_soak7("stn", 22, {"no_static": true})
+	assert_str(String(_judge7("pt05", "stn")["line"])).is_equal("PT05_RESULT: MET device=low laps=22 leak=ok stability=ok id=RD-LOW-01")
+	# 정적 칸이 없어도 footprint가 늘면 L-4 · L-5 어김(RSS · footprint로 판정한다는 뜻 — 판정 불가로 덮지 않는다)
+	_soak7("st0fp", 22, {"static": 0.0, "fp_step": 2.0})
+	var sf := _judge7("pt05", "st0fp")
+	assert_str(String(sf["line"])).starts_with("PT05_RESULT: NOT_MET device=low laps=22 leak=fail")
+	assert_array(((sf["v"] as Dictionary)["rows"] as Array).back()["leak_fail"]).contains(["L-5", "L-4"])
+	# 10바퀴(20 미만) · RSS 바퀴마다 0.5 MiB(기울기 40 MiB/h > 10 — L-5 차 3.5 MiB ≤ 32) → L-4 = reference_fail, 어김 아님 → UNDECIDABLE laps_short
+	_soak7("sts", 10, {"span_s": 45.0, "rss_step": 0.5})
+	var ss := _judge7("pt05", "sts")
+	assert_str(String(ss["line"])).starts_with("PT05_RESULT: UNDECIDABLE device=low laps=10 leak=unknown")
+	var srow: Dictionary = ((ss["v"] as Dictionary)["rows"] as Array).back()
+	assert_str(String((((srow["criteria"] as Dictionary)["L-4"] as Dictionary)["parts"] as Dictionary)["rss_mib_per_h"]["status"])).is_equal("reference_fail")
+	assert_array(srow["leak_fail"] as Array).not_contains(["L-4"])
+	assert_array(srow["reason"] as Array).contains(["laps_short"])
+	# 40바퀴지만 30분(2 h 미만) · 같은 기울기 → reference_fail · duration_short
+	_soak7("std", 40, {"span_s": 45.0, "rss_step": 0.5})
+	var sd := _judge7("pt05", "std")
+	var drow: Dictionary = ((sd["v"] as Dictionary)["rows"] as Array).back()
+	assert_str(String((((drow["criteria"] as Dictionary)["L-4"] as Dictionary)["parts"] as Dictionary)["rss_mib_per_h"]["status"])).is_equal("reference_fail")
+	assert_array(drow["reason"] as Array).contains(["duration_short"])
+	assert_str(String(drow["verdict"])).is_equal("UNDECIDABLE")
+
+
+## 판정 줄(§8 머리 v0.6.2): 기기 등급 행마다 한 줄 · 마지막 줄 device=low · 자료 없는 등급도 줄(pt03 · pt04 normal = UNDECIDABLE no_reference_device,
+## pt05 · pt06 · pt02 = NO_DATA)
+func test_p7_result_lines_one_per_class_low_last() -> void:
+	DirAccess.make_dir_recursive_absolute(_root.path_join("ln_empty"))
+	var want_normal := {"pt02": "NO_DATA", "pt03": "UNDECIDABLE", "pt04": "UNDECIDABLE", "pt05": "NO_DATA", "pt06": "NO_DATA"}
+	for cmd: String in ["pt02", "pt03", "pt04", "pt05", "pt06"]:
+		var e := _judge7(cmd, "ln_empty")
+		var ls: PackedStringArray = e["lines"]
+		assert_int(ls.size()).is_equal(2)
+		assert_str(ls[0]).starts_with("%s_RESULT: %s device=normal" % [cmd.to_upper(), String(want_normal[cmd])])
+		assert_str(ls[1]).starts_with("%s_RESULT: NO_DATA device=low" % cmd.to_upper())
+		if cmd == "pt02":                                                   # 게이트 값 줄 — 자료가 없으면 NO_DATA · devices=-
+			assert_str(String(e["text"])).contains("PT02_OVERALL: NO_DATA devices=-")
+	# 자료 있는 기기 둘(M4 · RD-LOW) → M4 줄 · normal 줄 · low 줄 차례(low가 마지막)
+	_soak7("ln_two", 22, {"cls": "ref_dev", "dev": "M4-DEV", "os": "macOS 27.2"})
+	_soak7("ln_two", 22)
+	var two: PackedStringArray = _judge7("pt05", "ln_two")["lines"]
+	assert_array(Array(two)).is_equal(["PT05_RESULT: MET device=ref_dev laps=22 leak=ok stability=ok id=M4-DEV",
+		"PT05_RESULT: NO_DATA device=normal laps=0 leak=unknown stability=unknown id=-",
+		"PT05_RESULT: MET device=low laps=22 leak=ok stability=ok id=RD-LOW-01"])
+	_pt04_set("ln_p4", {"cls": "ref_dev", "dev": "M4-DEV", "os": "macOS 27.2"})
+	_pt04_set("ln_p4")
+	var p4: PackedStringArray = _judge7("pt04", "ln_p4")["lines"]
+	assert_int(p4.size()).is_equal(3)
+	assert_str(p4[0]).starts_with("PT04_RESULT: REFERENCE_ONLY device=ref_dev")
+	assert_str(p4[1]).starts_with("PT04_RESULT: UNDECIDABLE device=normal")
+	assert_str(p4[2]).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+
+
+## 스테이지 패스 실행 하나(bench_soak --soak-pass=stages 꼴): worlds = [[world, 첫 진입 nodes, [스테이지 뒤 허브 nodes…]]…],
+## o = {cls, dev, os, crash(결과 JSON 없음 · map_end 없음 — 세션 device.json), orphan = [world, 스테이지 뒤 순번, 수], no_map_end}
+func _stage_pass7(dir: String, worlds: Array, o: Dictionary = {}) -> String:
+	_n += 1
+	var name := "20261220T0203%02dZ-BENCH-06soak_stages-r1-real_use-%d" % [_n % 60, _n]
+	var rel := dir.path_join(name)
+	var rows: Array = [{"kind": "map_start", "world": "", "stage": "", "node_count": 100, "orphan_nodes": 0, "stable": true}]
+	var orphan: Array = o.get("orphan", [])
+	for wv: Variant in worlds:
+		var wa: Array = wv
+		rows.append({"kind": "hub_first", "world": wa[0], "stage": "", "node_count": wa[1], "orphan_nodes": 0, "stable": true})
+		var k: int = 0
+		for nv: Variant in (wa[2] as Array):
+			var orph: int = int(orphan[2]) if (not orphan.is_empty() and String(orphan[0]) == String(wa[0]) and int(orphan[1]) == k) else 0
+			rows.append({"kind": "hub_after_stage", "world": wa[0], "stage": "%s.s%02d" % [String(wa[0]), k + 1], "run": "RESULT", "node_count": nv,
+				"orphan_nodes": orph, "stable": true, "node_delta_vs_hub_first": int(nv) - int(wa[1])})
+			k += 1
+	if not bool(o.get("crash", false)) and not bool(o.get("no_map_end", false)):
+		rows.append({"kind": "map_end", "world": "", "stage": "", "node_count": 100, "orphan_nodes": 0, "stable": true})
+	var lines: PackedStringArray = PackedStringArray()
+	for i: int in range(rows.size()):
+		var r: Dictionary = rows[i]
+		r["format"] = "boko.soak_stage_row"
+		r["i"] = i
+		lines.append(JSON.stringify(r))
+	_write_text(rel.path_join("soak_stage_pass.jsonl"), "\n".join(lines) + "\n")
+	var dev := {"device_id": String(o.get("dev", "M4-DEV")), "class": String(o.get("cls", "ref_dev")), "os": String(o.get("os", "macOS 27.2"))}
+	if bool(o.get("crash", false)):
+		_write_json(dir.path_join("device.json"), dev)
+	else:
+		_write_json(rel.path_join(name + ".json"), {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-06", "result": "COMPLETED",
+			"device": dev, "settings": {"measurement": "real_use", "quality": "low"}, "summary": {}, "content_stats": {"cycle": "soak_stage_pass"},
+			"soak": {"format": "boko.soak", "mode": "stages", "laps": 0, "stopped": "stage_pass", "checkpoints": [], "stage_pass_file": "soak_stage_pass.jsonl",
+				"stage_pass": rows}})
+	return rel
+
+
+func _world_rows(v: Dictionary) -> Dictionary:
+	var out := {}
+	for p: Variant in (v["rows"] as Array):
+		for w: Variant in ((p as Dictionary)["world_rows"] as Array):
+			out[String((w as Dictionary)["world"])] = w
+	return out
+
+
+## D-135 ④ PT-02: 기준 = 허브 두 번째 진입(첫 hub_after_stage) — 첫 진입에만 있는 노드(132 → 127)는 어김이 아니다. 그 뒤 늘면 NOT_MET, 줄면 통과 +
+## decreased(값). orphan 0. 정확 기준이라 M4 행도 MET · NOT_MET, 마지막 줄은 늘 device=low
+func test_pt02_hub_nodes_second_visit_baseline() -> void:
+	_stage_pass7("sp_ok", [["adventure_island", 132, [127, 127, 127]], ["robo_factory", 120, [120, 120]]])
+	var ok := _judge7("pt02", "sp_ok")
+	assert_int(int(ok["exit"])).is_equal(0)
+	assert_str(String((ok["v"] as Dictionary)["format"])).is_equal("boko.pt02_verdict")
+	assert_array(Array(ok["lines"] as PackedStringArray)).is_equal(["PT02_RESULT: MET device=ref_dev worlds=2 increased=0 decreased=0 id=M4-DEV",
+		"PT02_RESULT: NO_DATA device=normal worlds=0 increased=0 decreased=0 id=-",
+		"PT02_RESULT: NO_DATA device=low worlds=0 increased=0 decreased=0 id=-"])
+	# 게이트 값(Queen 결정) = 자료가 있는 행 가운데 가장 나쁜 값(NO_DATA 뺌) — OVERALL 줄은 마지막 줄(device=low) 바로 앞
+	var okp: PackedStringArray = SubprocessRunner.lines_with_prefix(String(ok["text"]), "PT02_")
+	assert_str(okp[okp.size() - 2]).is_equal("PT02_OVERALL: MET devices=ref_dev")
+	assert_str(okp[okp.size() - 1]).starts_with("PT02_RESULT: NO_DATA device=low")
+	assert_str(String(((ok["v"] as Dictionary)["overall"] as Dictionary)["verdict"])).is_equal("MET")
+	var w1: Dictionary = _world_rows(ok["v"] as Dictionary)["adventure_island"]
+	assert_int(int(w1["hub_first_nodes"])).is_equal(132)
+	assert_int(int(w1["baseline_nodes"])).is_equal(127)
+	assert_str(String(w1["baseline_stage"])).is_equal("adventure_island.s01")
+	assert_bool(FileAccess.file_exists(_root.path_join("sp_ok_pt02/pt02.md"))).is_true()
+	for e: Variant in (((ok["v"] as Dictionary)["devices"] as Array)[0] as Dictionary)["evidence"]:
+		assert_bool(String(e).begins_with("/")).is_false()                   # 근거 = 입력 폴더 기준 상대 경로
+	# 기준 뒤 줄어듦(W1 허브 −1 · −5 — P7-L 4절 관찰 꼴) → 통과 + decreased 표시와 값
+	_stage_pass7("sp_dec", [["adventure_island", 132, [127, 126, 122]], ["robo_factory", 120, [120, 120]]])
+	var dec := _judge7("pt02", "sp_dec")
+	assert_str(String((dec["lines"] as PackedStringArray)[0])).is_equal("PT02_RESULT: MET device=ref_dev worlds=2 increased=0 decreased=1 id=M4-DEV")
+	var dw: Dictionary = _world_rows(dec["v"] as Dictionary)["adventure_island"]
+	assert_array(dw["flags"] as Array).contains(["decreased"])
+	var got_dec: Array = []
+	for x: Variant in (dw["decreased"] as Array):
+		got_dec.append([String((x as Dictionary)["stage"]), int((x as Dictionary)["nodes"]), int((x as Dictionary)["delta"])])
+	assert_array(got_dec).is_equal([["adventure_island.s02", 126, -1], ["adventure_island.s03", 122, -5]])
+	assert_str(String(dec["md"])).contains("adventure_island.s03 122 -5")
+	# 기준 뒤 늘어남 → NOT_MET(늘어난 월드 수)
+	_stage_pass7("sp_inc", [["adventure_island", 132, [127, 127]], ["robo_factory", 120, [120, 121, 120]]])
+	var inc := _judge7("pt02", "sp_inc")
+	assert_str(String((inc["lines"] as PackedStringArray)[0])).is_equal("PT02_RESULT: NOT_MET device=ref_dev worlds=2 increased=1 decreased=0 id=M4-DEV")
+	assert_array((((inc["v"] as Dictionary)["devices"] as Array)[0] as Dictionary)["reason"]).contains(["increased"])
+	assert_str(String(inc["text"])).contains("PT02_OVERALL: NOT_MET devices=ref_dev")
+	# M4 늘어남(NOT_MET) + RD-LOW 달성 → 게이트 값 = NOT_MET(마지막 줄 device=low는 MET 그대로 — 두 규칙이 따로)
+	_stage_pass7("sp_mix", [["adventure_island", 132, [127, 128]]])
+	_stage_pass7("sp_mix", [["adventure_island", 132, [127, 127]]], {"cls": "low", "dev": "RD-LOW-01", "os": "Windows 11"})
+	var mix := _judge7("pt02", "sp_mix")
+	var mixp: PackedStringArray = SubprocessRunner.lines_with_prefix(String(mix["text"]), "PT02_")
+	assert_array(Array(mixp)).is_equal(["PT02_RESULT: NOT_MET device=ref_dev worlds=1 increased=1 decreased=0 id=M4-DEV",
+		"PT02_RESULT: NO_DATA device=normal worlds=0 increased=0 decreased=0 id=-",
+		"PT02_OVERALL: NOT_MET devices=ref_dev,low",
+		"PT02_RESULT: MET device=low worlds=1 increased=0 decreased=0 id=RD-LOW-01"])
+	assert_array(((mix["v"] as Dictionary)["overall"] as Dictionary)["devices"]).is_equal(["ref_dev", "low"])
+	# orphan 1(노드 수는 그대로) → NOT_MET
+	_stage_pass7("sp_orph", [["adventure_island", 132, [127, 127]]], {"orphan": ["adventure_island", 1, 1]})
+	var orph := _judge7("pt02", "sp_orph")
+	assert_str(String((orph["lines"] as PackedStringArray)[0])).starts_with("PT02_RESULT: NOT_MET device=ref_dev worlds=1 increased=0")
+	assert_array((((orph["v"] as Dictionary)["devices"] as Array)[0] as Dictionary)["reason"]).contains(["orphans"])
+	# 허브 진입이 한 번뿐인 월드(스테이지 뒤 줄 없음) → 기준 없음 = UNDECIDABLE
+	_stage_pass7("sp_one", [["adventure_island", 132, []]])
+	var one := _judge7("pt02", "sp_one")
+	assert_str(String((one["lines"] as PackedStringArray)[0])).starts_with("PT02_RESULT: UNDECIDABLE device=ref_dev")
+	assert_array((((one["v"] as Dictionary)["devices"] as Array)[0] as Dictionary)["reason"]).contains(["baseline_missing"])
+	# 결과 JSON 없음(크래시 — 줄은 남음) · RD-LOW → 그 폴더도 읽고, 끝나지 않은 패스 = UNDECIDABLE pass_incomplete(마지막 줄 = low)
+	_stage_pass7("sp_crash", [["adventure_island", 132, [127, 127]]], {"crash": true, "cls": "low", "dev": "RD-LOW-01", "os": "Windows 11"})
+	var cr := _judge7("pt02", "sp_crash")
+	assert_str(String(cr["line"])).is_equal("PT02_RESULT: UNDECIDABLE device=low worlds=1 increased=0 decreased=0 id=RD-LOW-01")
+	assert_array(((cr["v"] as Dictionary)["devices"] as Array).back()["reason"]).contains(["pass_incomplete"])
+	assert_str(String(cr["text"])).contains("PT02_OVERALL: UNDECIDABLE devices=low")
+	# 끝나지 않은 패스라도 늘어남은 그대로 NOT_MET(확정 어김)
+	_stage_pass7("sp_crash_inc", [["adventure_island", 132, [127, 128]]], {"crash": true, "cls": "low", "dev": "RD-LOW-01", "os": "Windows 11"})
+	assert_str(String(_judge7("pt02", "sp_crash_inc")["line"])).starts_with("PT02_RESULT: NOT_MET device=low worlds=1 increased=1")
+	# 스테이지 패스는 pt03 · pt04 표에 들어가지 않는다
+	assert_str(String(_judge7("pt03", "sp_ok")["line"])).starts_with("PT03_RESULT: NO_DATA device=low scenes=0")
+
+
+## K 변경 요청 6: SubprocessRunner.remove_tree가 숨은 파일 · 폴더까지 지운다(격리 HOME .config · .local 꼴) · 링크는 따라가지 않고 링크만 지운다
+func test_subprocess_runner_remove_tree_removes_hidden_entries() -> void:
+	var tree := _root.path_join("rm_tree")
+	_write_text("rm_tree/.hidden_file", "x")
+	_write_text("rm_tree/.hidden_dir/.inner", "x")
+	_write_text("rm_tree/home/.config/godot/x.cfg", "x")
+	_write_text("rm_tree/home/.local/share/y.txt", "x")
+	_write_text("rm_tree/plain/z.txt", "x")
+	_write_text("rm_outside/keep.txt", "keep")
+	var da := DirAccess.open(tree)
+	assert_int(da.create_link(_root.path_join("rm_outside"), tree.path_join(".link_dir"))).is_equal(OK)
+	SubprocessRunner.remove_tree(tree)
+	assert_bool(DirAccess.dir_exists_absolute(tree)).is_false()
+	assert_bool(FileAccess.file_exists(_root.path_join("rm_outside/keep.txt"))).is_true()   # 링크 너머는 그대로
+	# fresh_dir도 숨은 것을 남기지 않는다(같은 도우미를 씀)
+	_write_text("rm_fresh/.hidden_dir/.inner", "x")
+	var fresh := SubprocessRunner.fresh_dir("test/judge_perf/rm_fresh")
+	assert_bool(DirAccess.dir_exists_absolute(fresh)).is_true()
+	assert_bool(DirAccess.dir_exists_absolute(fresh.path_join(".hidden_dir"))).is_false()
