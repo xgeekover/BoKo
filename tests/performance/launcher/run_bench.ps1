@@ -16,13 +16,16 @@
 # 사용: run_bench_smoke.cmd · run_bench_p7.cmd · run_bench_soak.cmd 더블클릭(이 스크립트를 부른다) 또는
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File run_bench.ps1 -Plan smoke|p7|soak|compat [-DeviceId RD-LOW-01] [-DeviceClass low]
 #     [-Window fs|WxH] [-SmallWindow 1280x720] [-P6Window 1280x720] [-HubWorld robo_factory] [-SoakMinutes 120] [-Drivers "opengl3_angle,opengl3"]
+#     [-Cards "open,closed"]
 #     [-RecordModel] [-Screenshots] [-RedrawCounters] [-KeepHome] [-DryRun] [-McWaitS 300] [-McPollS 10] [-PauseS 10]
 # ── Phase 7 계획(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.3, macOS run_matrix.sh --plan과 **같은 실행 목록 · 같은 실행 이름**) ──
 #   smoke(7번): BENCH-00 · 01(퍼즐 A 실행 중) · 02(실제 월드 허브) · 03(월드맵) · 04(메인 메뉴) · 05(첫 월드 한 바퀴) · 08(온) 각 1회, 워밍업 1 s + 창 5 s.
-#   p7(112번 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, low 기본 배율 0.75)
+#   p7(152번 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, low 기본 배율 0.75)
 #     ② BENCH-01 · 02 여유 배율 1.0 · 0.5(r ≤ 3 — 0.75 점 = ①) ③ BENCH-01 · 02 medium 여유(r ≤ 3) ④ BENCH-09 방식 A · B × low · medium(r ≤ 5)
 #     ⑤ BENCH-05 네 월드 한 바퀴씩(r ≤ 5 — 3 s + 10 s, 시간 제한 600 s) ⑥ BENCH-08 냉(새 사용자 폴더 home_cold_r<r>) → 온(같은 폴더 바로 다음)
 #     ⑦ BENCH-05 P6 `ui` · `status`(r ≤ 3, 창 -P6Window) ⑧ BENCH-01 · 02 실사용(r ≤ 3, 창 -SmallWindow).
+#     퍼즐 카드(Queen 결정 P7-O1 Q-O1-1): BENCH-01 · 09 줄(① ② ③ ④ ⑧)은 -Cards(기본 open,closed)마다 한 줄씩 — open 바로 뒤 closed(종류 조각 끝 _closed,
+#     실행기 인수 --card=closed = 측정 전에 새 블록 카드를 「알았어!」로 닫음). 기본 112 + 40 = 152번(-Cards open이면 옛 112번).
 #   soak(1번): BENCH-06(장시간 장면 — 실행기 인수 --soak-minutes=<-SoakMinutes>, 외부 시간 제한 = 분 × 60 + 600 s).
 #   compat(14번): -Drivers를 번갈아(엔진 인수 --rendering-driver) r ≤ 3마다 BENCH-01 · 02 실사용, 끝에 BENCH-08 온 1번씩. 태그 끝 angle | gl3.
 #   창 -Window fs(기본) = 기기 기본 해상도 전체 화면(--fullscreen — 태그 첫 조각 fs), WxH = 그 크기의 창(--windowed --resolution WxH).
@@ -78,6 +81,7 @@ param(
   [string]$HubWorld = "robo_factory",
   [int]$SoakMinutes = 120,
   [string]$Drivers = "opengl3_angle,opengl3",
+  [string]$Cards = "open,closed",
   [int]$PauseS = 10,
   [switch]$RecordModel,
   [switch]$Screenshots,
@@ -101,6 +105,11 @@ if ($SoakMinutes -lt 1) { Write-Host "-SoakMinutes 는 1 이상이어야 해요.
 $driverList = @($Drivers -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
 foreach ($d in $driverList) {
   if (@("opengl3", "opengl3_angle", "opengl3_es") -notcontains $d) { Write-Host ("-Drivers 는 opengl3, opengl3_angle, opengl3_es 만 돼요: " + $d); exit 2 }
+}
+$cardList = @($Cards -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+if ($cardList.Count -eq 0) { Write-Host "-Cards 는 open, closed 중 하나 이상이어야 해요."; exit 2 }
+foreach ($cd in $cardList) {
+  if (@("open", "closed") -notcontains $cd) { Write-Host ("-Cards 는 open, closed 만 돼요: " + $cd); exit 2 }
 }
 if (-not $DryRun -and -not (Test-Path $exe)) { Write-Host "BoKo_bench.exe 를 찾지 못했어요. 압축을 푼 폴더 안에서 실행해 주세요."; exit 2 }
 $buildInfo = Join-Path $here "build_info.json"
@@ -336,7 +345,10 @@ function New-Row($bench, $kind, [int]$rep, $meas, $q, $win, $tail, $scale, $home
                      home = $(if ($homeName) { $homeName } else { "home" }); driver = $driver; warm = $warm; win = $winS
                      scene = ""; layout = ""; pmode = ""; world = ""; modules = ""; p6 = ""; bargs = @(); timeout = 120 }
   switch -Regex ($kind) {
-    '^puzzle([AB])_(run|edit)$' { $row.scene = $puzzleScene; $row.layout = $Matches[1]; $row.pmode = $Matches[2] }
+    '^puzzle([AB])_(run|edit)(_closed)?$' {
+      $row.scene = $puzzleScene; $row.layout = $Matches[1]; $row.pmode = $Matches[2]
+      if ($Matches[3]) { $row.bargs = @("--card=closed") }
+    }
     '^hub_(.+)$' { $row.world = $Matches[1] }
     '^worldmap$' { $row.modules = "map" }
     '^transition_(.+)$' {
@@ -349,6 +361,14 @@ function New-Row($bench, $kind, [int]$rep, $meas, $q, $win, $tail, $scale, $home
     '^soak$' { $row.bargs = @("--soak-minutes=" + $SoakMinutes); $row.timeout = $SoakMinutes * 60 + 600 }
   }
   return $row
+}
+
+# 퍼즐 줄(BENCH-01 · 09)을 -Cards마다 한 줄씩(open = 옛 종류 조각, closed = 끝에 _closed)
+function Add-PzRows($bench, $kind, [int]$rep, $meas, $q, $win, $tail, $scale) {
+  foreach ($cd in $cardList) {
+    $k = if ($cd -eq "closed") { $kind + "_closed" } else { $kind }
+    $runPlan.Add((New-Row $bench $k $rep $meas $q $win $tail $scale "" "" "" ""))
+  }
 }
 
 function Get-RowLabel($row) { if ($row.kind -eq "-") { return $row.bench } else { return $row.bench + $row.kind } }
@@ -473,20 +493,25 @@ if ($Plan -eq "smoke") {
   $mainRows = @(@("BENCH-01", "puzzleA_run"), @("BENCH-02", "hub_$HubWorld"), @("BENCH-03", "worldmap"), @("BENCH-04", "menu"))
   for ($r = 1; $r -le 5; $r++) {
     foreach ($bk in $mainRows) {
-      $runPlan.Add((New-Row $bk[0] $bk[1] $r "real_use" "low" $Window "" "" "" "" "" ""))
-      if ($r -le 3) { $runPlan.Add((New-Row $bk[0] $bk[1] $r "headroom" "low" $Window "" "" "" "" "" "")) }
+      if ($bk[0] -eq "BENCH-01") {
+        Add-PzRows $bk[0] $bk[1] $r "real_use" "low" $Window "" ""
+        if ($r -le 3) { Add-PzRows $bk[0] $bk[1] $r "headroom" "low" $Window "" "" }
+      } else {
+        $runPlan.Add((New-Row $bk[0] $bk[1] $r "real_use" "low" $Window "" "" "" "" "" ""))
+        if ($r -le 3) { $runPlan.Add((New-Row $bk[0] $bk[1] $r "headroom" "low" $Window "" "" "" "" "" "")) }
+      }
     }
     if ($r -le 3) {
       foreach ($sc in @("1.0", "0.5")) {
-        $runPlan.Add((New-Row "BENCH-01" "puzzleA_run" $r "headroom" "low" $Window ("s" + $sc) $sc "" "" "" ""))
+        Add-PzRows "BENCH-01" "puzzleA_run" $r "headroom" "low" $Window ("s" + $sc) $sc
         $runPlan.Add((New-Row "BENCH-02" "hub_$HubWorld" $r "headroom" "low" $Window ("s" + $sc) $sc "" "" "" ""))
       }
-      $runPlan.Add((New-Row "BENCH-01" "puzzleA_run" $r "headroom" "medium" $Window "" "" "" "" "" ""))
+      Add-PzRows "BENCH-01" "puzzleA_run" $r "headroom" "medium" $Window "" ""
       $runPlan.Add((New-Row "BENCH-02" "hub_$HubWorld" $r "headroom" "medium" $Window "" "" "" "" "" ""))
     }
     foreach ($q in @("low", "medium")) {
-      $runPlan.Add((New-Row "BENCH-09" "puzzleA_run" $r "headroom" $q $Window "" "" "" "" "" ""))
-      $runPlan.Add((New-Row "BENCH-09" "puzzleB_run" $r "headroom" $q $Window "" "" "" "" "" ""))
+      Add-PzRows "BENCH-09" "puzzleA_run" $r "headroom" $q $Window "" ""
+      Add-PzRows "BENCH-09" "puzzleB_run" $r "headroom" $q $Window "" ""
     }
     foreach ($w in $p5Worlds) { $runPlan.Add((New-Row "BENCH-05" "transition_$w" $r "real_use" "low" $Window "" "" "" "" "" "")) }
     $runPlan.Add((New-Row "BENCH-08" "boot_real" $r "real_use" "low" $Window "cold" "" "home_cold_r$r" "" "" ""))
@@ -494,7 +519,7 @@ if ($Plan -eq "smoke") {
     if ($r -le 3) {
       $runPlan.Add((New-Row "BENCH-05" "p6_ui" $r "real_use" "low" $P6Window "" "" "" "" "" ""))
       $runPlan.Add((New-Row "BENCH-05" "p6_status" $r "real_use" "low" $P6Window "" "" "" "" "" ""))
-      $runPlan.Add((New-Row "BENCH-01" "puzzleA_run" $r "real_use" "low" $SmallWindow "" "" "" "" "" ""))
+      Add-PzRows "BENCH-01" "puzzleA_run" $r "real_use" "low" $SmallWindow "" ""
       $runPlan.Add((New-Row "BENCH-02" "hub_$HubWorld" $r "real_use" "low" $SmallWindow "" "" "" "" "" ""))
     }
   }
@@ -561,6 +586,7 @@ if ($isP7) {
   $planInfo = [ordered]@{ format = "boko.bench_plan"; schema_version = 1; launcher = "tests/performance/launcher/run_bench.ps1"; plan = $Plan;
                           result_name = $resultName; hub_world = $HubWorld; p7_window = $Window; p7_small_window = $SmallWindow; p7_p6_window = $P6Window;
                           reps = $repsInfo; contract = $contract; soak_minutes = $SoakMinutes; drivers = $driverList;
+                          puzzle_cards = @(if ($Plan -eq "p7") { $cardList } else { "open" });
                           redraw_counters = [bool]$RedrawCounters; screenshots = [bool]$Screenshots;
                           runs = @($runPlan | ForEach-Object { Get-RowTail $_ }); runs_planned = $runPlan.Count;
                           mc = [ordered]@{ wait_s = $McWaitS; poll_s = $McPollS; load_max_pct = $LoadMaxPct }; pause_s = $PauseS;
@@ -595,7 +621,7 @@ if ($DryRun) {   # 계획 목록 · 결과 이름 · plan.json만(아무것도 �
 
 Write-Host ""
 if ($isP7) {
-  $minutes = switch ($Plan) { "smoke" { "약 10~15분" } "p7" { "약 3~4시간" } "soak" { "약 {0}분" -f ($SoakMinutes + 10) } "compat" { "약 20분" } }
+  $minutes = switch ($Plan) { "smoke" { "약 10~15분" } "p7" { "약 3~4.5시간" } "soak" { "약 {0}분" -f ($SoakMinutes + 10) } "compat" { "약 20분" } }
   Write-Host ("BoKo 성능 측정({0})을 시작해요({1} + 조건 기다림). 화면이 몇 번 바뀌어도 그대로 두세요." -f $Plan, $minutes)
 } else {
   Write-Host "BoKo 성능 측정을 시작해요. 화면이 몇 번 바뀌어도 그대로 두세요(약 80분 — -Quick이면 약 16분, -Plan p3이면 약 50분, -Plan p4이면 약 6분, -Plan p5이면 약 40분)."

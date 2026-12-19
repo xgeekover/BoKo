@@ -17,6 +17,12 @@ func _run(args: Array[String], timeout_s: int = 120) -> Dictionary:
 	return SubprocessRunner.run(argv, timeout_s)
 
 
+func _with(base: Array[String], more: Array[String]) -> Array[String]:
+	var a: Array[String] = base.duplicate()
+	a.append_array(more)
+	return a
+
+
 func _result(r: Dictionary, out_dir: String, run_id: String, bench: String) -> Dictionary:
 	var text := String(r["output"])
 	assert_int(int(r["exit"])).override_failure_message(text).is_equal(0)
@@ -86,4 +92,33 @@ func test_redraw_counters_and_board_render_scale_on_the_puzzle_scene() -> void:
 	assert_bool(rc.has("top_resized")).is_true()
 	var applied: Dictionary = (res["settings"] as Dictionary)["quality_applied"]
 	assert_float(float(applied["board_render_scale"])).is_equal(0.5)
+	SubprocessRunner.remove_tree(out_dir)
+
+
+## BENCH-01 새 블록 카드(Queen 결정 P7-O1 Q-O1-1 · BUG-0090): --card=closed = 측정 창 전에 「알았어!」 단추로 닫음(겹창 없음) ·
+## 기본(open) = 옛 값과 같은 카드 열린 화면. closed 실행이 블록을 "본 것"으로 저장해도 다음 open 실행은 카드가 다시 뜬다(벤치가 본 기록을 뺀다).
+func test_bench_01_card_closed_then_open_again() -> void:
+	var out_dir := SubprocessRunner.fresh_dir(OUT_REL + "_card")
+	var common: Array[String] = ["--bench=BENCH-01", "--scene=" + PUZZLE_SCENE, "--layout=A", "--puzzle-mode=edit", "--warmup=0.3", "--window=0.6",
+			"--quality=low", "--bench-out=" + out_dir, "--device-id=CI", "--build-commit=test"]
+	var closed := _result(_run(_with(common, ["--run-id=p7_card_closed", "--card=closed"])), out_dir, "p7_card_closed", "BENCH-01")
+	var st: Dictionary = closed["content_stats"]
+	assert_str(String(st["card"])).is_equal("closed")
+	assert_bool(bool(st["card_open_at_ready"])).override_failure_message(str(st["card_close"])).is_false()
+	assert_int(int(st["card_blocks"])).is_greater(0)
+	var cc: Dictionary = st["card_close"]
+	assert_bool(bool(cc["shown"])).is_true()
+	assert_str(String(cc["closed_by"])).is_equal("ok_button")
+	assert_bool(bool(cc["overlay_after_close"])).is_false()
+	assert_str(String(st["failed"])).is_empty()
+	var opened := _result(_run(_with(common, ["--run-id=p7_card_open"])), out_dir, "p7_card_open", "BENCH-01")
+	var so: Dictionary = opened["content_stats"]
+	assert_str(String(so["card"])).is_equal("open")
+	assert_bool(bool(so["card_open_at_ready"])).override_failure_message(str(so)).is_true()
+	assert_int(int(so["card_blocks"])).is_equal(int(st["card_blocks"]))
+	assert_int(int(so["seen_blocks_reset"])).is_greater_equal(0)
+	# 잘못된 값은 거절(측정하지 않음)
+	var bad := _run(_with(common, ["--run-id=p7_card_bad", "--card=half"]))
+	assert_str(String(bad["output"])).contains("BOKO_BENCH RESULT: ABORTED bench=BENCH-01")
+	assert_str(FileAccess.get_file_as_string(out_dir.path_join("p7_card_bad.json"))).contains("unknown card half")
 	SubprocessRunner.remove_tree(out_dir)

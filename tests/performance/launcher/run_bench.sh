@@ -35,6 +35,7 @@
 #       [--scene res://…(BENCH-02 실제 장면 — 예: res://tests/performance/bench/bench_hub.tscn = 조립된 시험 허브, P2-D)] [--render-scale 0.5~1.0]
 #       [--tag <해상도-품질[-cold|-warm1]>] [--home <폴더>] [--commit <hash> --dirty true|false]
 #       [--layout A|B] [--puzzle-mode run|edit](퍼즐 실제 장면 — BENCH-01 --scene=…/bench_puzzle.tscn · BENCH-09 A/B, P3-M)
+#       [--card open|closed](퍼즐 새 블록 카드 — 기본 open = 옛 값과 같은 카드 열린 화면, closed = 측정 전에 「알았어!」로 닫음 · 종류 조각 끝 _closed, P7-K Q-O1-1)
 #       [--mc-wait 300] [--mc-poll 10] [--cpu-max-pct 15] [--cpu-sample-s 10] [--load-max 1.0] [--pause-s 10](--plan 실행 사이 쉼 — MC-4, 시험은 0)
 #   tests/performance/launcher/run_bench.sh --check-conditions     # 지금 조건 한 번(JSON) — 기다리지 않음(macOS는 CPU 10 s 표본), --exe 필요 없음
 #   · 시험 전용 주입: --process-list-file <파일>(ps 대신 이 파일의 실행 파일 이름 줄) · --cpu-override <%>(CPU 사용률 대신) ·
@@ -54,7 +55,8 @@
 #     quick = BENCH-00·BENCH-02 허브·BENCH-01 각 1회(반복 수 미달 — 요약이 표시). 실행 사이 10 s 쉼(MC-4). 허브 = HUB_SCENE(아래 — P2-D).
 #     품질·창·배율 스윕·냉/온까지 도는 측정 행렬 = run_matrix.sh(P3 퍼즐·PT-AB 행렬 = run_matrix.sh --plan p3).
 #   · 실행 이름의 종류 조각(P3-M): 허브 장면 = `hub`, 퍼즐 실제 장면(BENCH-01 --scene=PUZZLE_SCENE · BENCH-09) = `puzzle<A|B>_<run|edit>`
-#     (예: `…-BENCH-09puzzleB_run-r3-headroom-1920-low`) — summarize_bench.py가 이것으로 장면·방식·구간을 가른다.
+#     (예: `…-BENCH-09puzzleB_run-r3-headroom-1920-low`) — summarize_bench.py가 이것으로 장면·방식·구간을 가른다. --card closed면 끝에 `_closed`
+#     (`puzzleA_run_closed` — P7, 카드를 닫은 퍼즐 화면 · 옛 이름 = 카드 열린 화면).
 #   · --home <폴더> = 측정 전용 사용자 폴더(MC-7 — 셰이더 캐시·user://가 진짜 BoKo 폴더를 건드리지 않게, 냉시작 = 새 폴더 — §1.2).
 #     주지 않으면 실행 파일이 보통 사용자 폴더(~/Library/Application Support/BoKo 등)에 셰이더 캐시를 쓴다.
 #   · P7(P7-K — PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 종류 조각 `menu`(BENCH-04 메인 메뉴 — bench_menu.tscn) · `hub_<world>`(BENCH-02
@@ -71,7 +73,7 @@ DEVICE_CLASS="ref_dev"; WINDOW_S=""; WARMUP_S=""; WINDOW_ARGS="--windowed --reso
 TIMEOUT_SET=0; TRANSITION_TIMEOUT=600; WORLD=""; MODULES=""; P6=""
 P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
 SCENE=""; RENDER_SCALE=""; TAG=""; MC_WAIT=300; MC_POLL=10; LOAD_MAX="1.0"; CHECK_ONLY=0; PS_LIST_FILE=""; LOAD_OVERRIDE=""; PAUSE_S=10
-LAYOUT=""; PMODE=""; DRIVER=""; REDRAW=0; SHOT=0; BENCH_ARGS=""; SOAK_TIMEOUT=7800; FP_EVERY_S=""
+LAYOUT=""; PMODE=""; CARD=""; DRIVER=""; REDRAW=0; SHOT=0; BENCH_ARGS=""; SOAK_TIMEOUT=7800; FP_EVERY_S=""
 CPU_MAX_PCT="15"; CPU_SAMPLE_S=10; CPU_OVERRIDE=""; MC2_METRIC=""
 HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
@@ -102,6 +104,7 @@ while [ $# -gt 0 ]; do
     --tag) TAG="$2"; shift 2 ;;
     --layout) LAYOUT="$2"; shift 2 ;;
     --puzzle-mode) PMODE="$2"; shift 2 ;;
+    --card) CARD="$2"; shift 2 ;;
     --rendering-driver) DRIVER="$2"; shift 2 ;;
     --redraw-counters) REDRAW=1; shift ;;
     --screenshot) SHOT=1; shift ;;
@@ -129,6 +132,7 @@ if [ -z "$MC2_METRIC" ]; then
 fi
 case "$MC2_METRIC" in cpu|load) ;; *) echo "[run_bench] --mc2-metric must be cpu or load" >&2; exit 2 ;; esac
 case "$CPU_SAMPLE_S" in ''|*[!0-9]*|0) echo "[run_bench] --cpu-sample-s must be a whole number of seconds >= 1" >&2; exit 2 ;; esac
+case "$CARD" in ''|open|closed) ;; *) echo "[run_bench] --card must be open or closed" >&2; exit 2 ;; esac
 case "$DRIVER" in ''|opengl3|opengl3_angle|opengl3_es) ;; *) echo "[run_bench] --rendering-driver must be opengl3, opengl3_angle or opengl3_es" >&2; exit 2 ;; esac
 [ "$REDRAW" = "1" ] && case "$TAG" in *redraw) ;; *) TAG="${TAG:+$TAG-}redraw" ;; esac
 
@@ -279,7 +283,7 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ "$modules" = "-" ] && modules=""
   local kind=""
   [ -n "$scene" ] && kind="hub"
-  if [ "$bench" = "BENCH-09" ] || [ "$scene" = "$PUZZLE_SCENE" ]; then kind="puzzle${LAYOUT:-A}_${PMODE:-run}"; fi
+  if [ "$bench" = "BENCH-09" ] || [ "$scene" = "$PUZZLE_SCENE" ]; then kind="puzzle${LAYOUT:-A}_${PMODE:-run}"; [ "$CARD" = "closed" ] && kind="${kind}_closed"; fi
   [ "$bench" = "BENCH-05" ] && kind="transition"   # W1 축약 전환 대본(늘 bench_transition.tscn — --scene 무시)
   [ "$bench" = "BENCH-05" ] && [ -n "$world" ] && kind="transition_$world"   # P5 한 바퀴(bench_worlds.tscn)
   [ "$bench" = "BENCH-08" ] && kind="boot_${modules:-real}"                   # P5 discover·부팅(bench_boot.tscn)
@@ -323,6 +327,7 @@ one_run() {  # $1 bench $2 rep $3 measurement [$4 scene — "-" = 대리 장면]
   [ -n "$scene" ] && args+=("--scene=$scene")
   [ -n "$LAYOUT" ] && args+=("--layout=$LAYOUT")
   [ -n "$PMODE" ] && args+=("--puzzle-mode=$PMODE")
+  [ -n "$CARD" ] && args+=("--card=$CARD")
   [ -n "$RENDER_SCALE" ] && args+=("--render-scale=$RENDER_SCALE")
   [ -n "$world" ] && args+=("--world=$world")
   [ -n "$modules" ] && args+=("--modules=$modules")

@@ -35,11 +35,13 @@
 #   창 = --p7-window(기본 fs = 기기 기본 해상도 전체 화면 — 태그 첫 조각 fs, 요약 표 "기본") · 품질 low(③ ④만 medium) · 허브 = 실제 월드 허브
 #   --hub-world(기본 robo_factory — BENCH-02 `hub_<world>`, Q-S-11) · 메뉴 = BENCH-04 `menu`.
 #   smoke(7번): BENCH-00 · 01(퍼즐 A 실행 중) · 02 · 03 · 04 · 05(한 월드 한 바퀴 — 지도 첫 월드) · 08(온 — 공용 사용자 폴더, 맨 끝) 각 1회, 워밍업 1 s + 창 5 s.
-#   p7(112번 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, 품질 기본 배율 = low 0.75)
+#   p7(152번 = 112 + 퍼즐 카드 닫힘 40 — 반복 r = 1..5마다 설정을 번갈아, MC-4): ① BENCH-01 · 02 · 03 · 04 실사용(r ≤ 5) · 여유(r ≤ 3, 품질 기본 배율 = low 0.75)
 #     ② BENCH-01 · 02 여유 배율 스윕 --p7-sweep(기본 "1.0 0.5" — 0.75 점 = ① 여유) r ≤ 3, 태그 끝 s<배율> ③ BENCH-01 · 02 medium 여유 r ≤ 3
 #     ④ BENCH-09 방식 A · B 번갈아(실행 중 · 여유 — PT-AB Δ 판정 값) × low · medium r ≤ 5 ⑤ BENCH-05 네 월드 한 바퀴씩 r ≤ 5(3 s + 10 s)
 #     ⑥ BENCH-08 냉(새 사용자 폴더 home_cold_r<r>) → 온(같은 폴더 바로 다음) r ≤ 5(1 s + 5 s) ⑦ BENCH-05 P6 `ui` · `status` r ≤ 3(창 --p7-p6-window,
 #     기본 1280x720 — 1 s + 5 s) ⑧ BENCH-01 · 02 실사용 r ≤ 3(창 --p7-small-window, 기본 1280x720 — §9 P 열 참고).
+#     **퍼즐 카드(Queen 결정 P7-O1 Q-O1-1)**: BENCH-01 · 09 줄(① ② ③ ④ ⑧)은 --p7-cards(기본 "open closed")마다 한 줄씩 — 같은 반복 안에서 open 바로 뒤
+#     closed(종류 조각 `puzzleA_run_closed` — 측정 전에 새 블록 카드를 「알았어!」로 닫은 화면). 기본 = 112 + 40 = 152번.
 #   soak(1번): BENCH-06 `soak`(P7-L 장면 — 실행기 인수 --soak-minutes=<--soak-minutes, 기본 120>, 외부 시간 제한 = 분 × 60 + 600 s).
 #     **BENCH-06 연결은 P7-L 병합 뒤 확인**(인수 이름 · 시간 제한 — PHASE7_NOTES_K).
 #   compat(14번): --drivers(기본 "opengl3_angle opengl3")를 번갈아 r ≤ 3마다 BENCH-01 · 02 실사용, 끝에 BENCH-08 온 1번씩(태그 끝 angle | gl3 — 엔진 인수
@@ -75,7 +77,7 @@ HUB_SCENE="res://tests/performance/bench/bench_hub.tscn"
 PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
 P5_WORLDS="adventure_island robo_factory mystery_forest space_adventure"; P5_REHEARSAL="sky_garden"
 P5_WINDOWS="1920x1080 headless"; MAP_WINDOWS="1280x720 1920x1080"; REPS_MAP=3; P6_WINDOWS="1280x720 1920x1080"
-P7_WINDOW="fs"; P7_SMALL="1280x720"; P7_P6W="1280x720"; P7_SWEEP="1.0 0.5"; HUB_WORLD="robo_factory"; SOAK_MIN=120
+P7_WINDOW="fs"; P7_SMALL="1280x720"; P7_P6W="1280x720"; P7_SWEEP="1.0 0.5"; P7_CARDS="open closed"; HUB_WORLD="robo_factory"; SOAK_MIN=120
 DRIVERS="opengl3_angle opengl3"; REDRAW=0; SHOTS=0; RESULT_NAME=""
 MPLAN="p2"; REPS_AB=5; WINDOWS_SET=0; QUALITIES_SET=0; AB_MODES="run edit"; AB_MEAS="headroom real_use"
 EXE=""; PROJECT=""; OUT=""; RESUME=""; DEVICE_ID="REF-DEV"; DEVICE_CLASS="ref_dev"; WINDOWS="1920x1080 1280x720"; QUALITIES="low medium high"
@@ -119,6 +121,7 @@ while [ $# -gt 0 ]; do
     --p7-small-window) P7_SMALL="$2"; shift 2 ;;
     --p7-p6-window) P7_P6W="$2"; shift 2 ;;
     --p7-sweep) P7_SWEEP="$2"; shift 2 ;;
+    --p7-cards) P7_CARDS="$2"; shift 2 ;;
     --hub-world) HUB_WORLD="$2"; shift 2 ;;
     --soak-minutes) SOAK_MIN="$2"; shift 2 ;;
     --drivers) DRIVERS="$2"; shift 2 ;;
@@ -139,6 +142,8 @@ done
 case "$MPLAN" in p2|p3|p4|p5|p6|smoke|p7|soak|compat) ;;
   *) echo "[run_matrix] --plan must be p2, p3, p4, p5, p6, smoke, p7, soak or compat" >&2; exit 2 ;; esac
 case "$SOAK_MIN" in ''|*[!0-9]*|0) echo "[run_matrix] --soak-minutes must be a whole number >= 1" >&2; exit 2 ;; esac
+[ -n "$(echo $P7_CARDS)" ] || { echo "[run_matrix] --p7-cards must name open and/or closed" >&2; exit 2; }
+for c0 in $P7_CARDS; do case "$c0" in open|closed) ;; *) echo "[run_matrix] --p7-cards must name open and/or closed" >&2; exit 2 ;; esac; done
 IS_P7=0; case "$MPLAN" in smoke|p7|soak|compat) IS_P7=1 ;; esac
 if [ "$MPLAN" = "p4" ] && [ "$TIMEOUT_SET" = "0" ]; then TIMEOUT=600; fi
 if [ "$MPLAN" = "p3" ]; then
@@ -152,6 +157,8 @@ add() { PLAN+=("$1|$2|$3|$4|$5|$6|$7|$8|$9|${10:-}|${11:-}|${12:-}"); }
 drv_tag() { case "$1" in opengl3_angle) echo angle ;; opengl3) echo gl3 ;; *) echo "$1" ;; esac; }
 # P7 한 줄: bench kind rep meas quality window [태그 꼬리] [배율] [home] [driver] [warmup] [window_s] — 태그 = <창 첫 조각>-<품질>[-꼬리]
 p7() { add "$1" "$2" "$3" "$4" "$5" "$6" "$(res_of "$6")-$5${7:+-$7}" "${8:-}" "${9:-home}" "${10:-}" "${11:-}" "${12:-}"; }
+# 퍼즐 줄(BENCH-01 · 09)을 --p7-cards마다: open = 옛 종류 조각, closed = 끝에 _closed(같은 인수 — 종류만 다름)
+p7pz() { local c0 k0; for c0 in $P7_CARDS; do k0="$2"; [ "$c0" = "closed" ] && k0="${2}_closed"; p7 "$1" "$k0" "${@:3}"; done; }
 if [ "$MPLAN" = "smoke" ]; then
   W="$P7_WINDOW"; first_w="${P5_WORLDS%% *}"
   p7 BENCH-00 - 1 real_use low "$W" "" "" home "" 1 5
@@ -168,20 +175,25 @@ elif [ "$MPLAN" = "p7" ]; then
   while [ $r -le 5 ]; do
     for bk in "BENCH-01 puzzleA_run" "BENCH-02 hub_$HUB_WORLD" "BENCH-03 worldmap" "BENCH-04 menu"; do
       bb="${bk%% *}"; kk="${bk#* }"
-      p7 "$bb" "$kk" $r real_use low "$W"
-      [ $r -le 3 ] && p7 "$bb" "$kk" $r headroom low "$W"
+      if [ "$bb" = "BENCH-01" ]; then
+        p7pz "$bb" "$kk" $r real_use low "$W"
+        [ $r -le 3 ] && p7pz "$bb" "$kk" $r headroom low "$W"
+      else
+        p7 "$bb" "$kk" $r real_use low "$W"
+        [ $r -le 3 ] && p7 "$bb" "$kk" $r headroom low "$W"
+      fi
     done
     if [ $r -le 3 ]; then
       for sc in $P7_SWEEP; do
-        p7 BENCH-01 puzzleA_run $r headroom low "$W" "s$sc" "$sc"
+        p7pz BENCH-01 puzzleA_run $r headroom low "$W" "s$sc" "$sc"
         p7 BENCH-02 "hub_$HUB_WORLD" $r headroom low "$W" "s$sc" "$sc"
       done
-      p7 BENCH-01 puzzleA_run $r headroom medium "$W"
+      p7pz BENCH-01 puzzleA_run $r headroom medium "$W"
       p7 BENCH-02 "hub_$HUB_WORLD" $r headroom medium "$W"
     fi
     for q in low medium; do
-      p7 BENCH-09 puzzleA_run $r headroom "$q" "$W"
-      p7 BENCH-09 puzzleB_run $r headroom "$q" "$W"
+      p7pz BENCH-09 puzzleA_run $r headroom "$q" "$W"
+      p7pz BENCH-09 puzzleB_run $r headroom "$q" "$W"
     done
     for wid in $P5_WORLDS; do p7 BENCH-05 "transition_$wid" $r real_use low "$W"; done
     p7 BENCH-08 boot_real $r real_use low "$W" cold "" "home_cold_r$r"
@@ -189,7 +201,7 @@ elif [ "$MPLAN" = "p7" ]; then
     if [ $r -le 3 ]; then
       p7 BENCH-05 p6_ui $r real_use low "$P7_P6W"
       p7 BENCH-05 p6_status $r real_use low "$P7_P6W"
-      p7 BENCH-01 puzzleA_run $r real_use low "$P7_SMALL"
+      p7pz BENCH-01 puzzleA_run $r real_use low "$P7_SMALL"
       p7 BENCH-02 "hub_$HUB_WORLD" $r real_use low "$P7_SMALL"
     fi
     r=$((r + 1))
@@ -361,7 +373,9 @@ plan_json() {
       p7) printf ' "reps": {"real_use": 5, "headroom": 3, "sweep": 3, "medium_headroom": 3, "pt_ab": 5, "worlds": 5, "cold": 5, "warm1": 5, "p6": 3, "small_window": 3},\n'
           printf ' "contract": {"real_use": 5, "headroom": 3, "sweep": 3, "cold": 5, "warm1": 5, "pt_ab": 5},\n'
           printf ' "sweep_note": "render scale %s = this sweep, 0.75 = step 1 headroom (low default)",\n "p7_small_window": "%s",\n "p7_p6_window": "%s",\n' \
-            "$P7_SWEEP" "$P7_SMALL" "$P7_P6W" ;;
+            "$P7_SWEEP" "$P7_SMALL" "$P7_P6W"
+          printf ' "puzzle_cards": %s,\n "card_note": "BENCH-01 and BENCH-09 rows run once per card state; closed = new block card closed with its OK button before measuring",\n' \
+            "$(json_list "$P7_CARDS")" ;;
       soak) printf ' "reps": {"soak": 1},\n "soak_minutes": %s,\n "contract": {"soak": 1, "min_laps": 20},\n' "$SOAK_MIN" ;;
       compat) printf ' "reps": {"real_use": 3, "boot_warm": 1},\n "drivers": %s,\n "contract": {"real_use": 3},\n' "$(json_list "$DRIVERS")" ;;
     esac
@@ -503,7 +517,9 @@ EOF
   kind=""; scene="-"; layout=""; pmode=""; world=""; modules=""; p6part=""; warm="$WARMUP_S"; win="$WINDOW_S"; tmo="$TIMEOUT"; bargs=""
   [ "$k" = hub ] && kind="hub" && scene="$HUB_SCENE"
   [ "$k" = transition ] && kind="transition"
-  case "$k" in puzzle*) kind="$k"; scene="$PUZZLE_SCENE"; layout="${k:6:1}"; pmode="${k#*_}" ;; esac
+  card=""
+  case "$k" in puzzle*) kind="$k"; scene="$PUZZLE_SCENE"; layout="${k:6:1}"; pmode="${k#*_}"; pmode="${pmode%%_*}"
+                        case "$k" in *_closed) card="closed" ;; esac ;; esac
   case "$k" in
     transition_*) kind="$k"; world="${k#transition_}"; modules="real"; [ "$world" = "$P5_REHEARSAL" ] && modules="rehearsal"
                   warm="${WARMUP_S:-3}"; win="${WINDOW_S:-10}"; [ "$TIMEOUT_SET" = "0" ] && tmo=600 ;;
@@ -529,6 +545,7 @@ EOF
   [ "$scene" != "-" ] && args+=(--scene "$scene")
   [ -n "$s" ] && args+=(--render-scale "$s")
   [ -n "$layout" ] && args+=(--layout "$layout" --puzzle-mode "$pmode")
+  [ -n "$card" ] && args+=(--card "$card")
   [ -n "$world" ] && args+=(--world "$world")
   [ -n "$modules" ] && args+=(--modules "$modules")
   [ -n "$p6part" ] && args+=(--p6 "$p6part")

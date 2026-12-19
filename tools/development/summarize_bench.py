@@ -36,6 +36,8 @@ P7-K(PERFORMANCE_PLAN v0.6.0 §2.4 · §7.1 · §7.2): 실행 이름 종류 조�
 `--redraw-counters` 실행(결과 settings.redraw_counters = true — 세는 일이 틀 시간을 늘린다)은 **설정 · 판정 표에서 빼고** "다시 그리기 계수(진단 전용)"
 표와 summary.json `redraw_runs`에만 낸다. 배율 스윕(gpu_bound_sweep)은 실제 월드 허브가 있으면 그것, 없으면 옛 시험 허브 — 장면마다의 스윕은
 `gpu_bound_sweep_by_scene`(퍼즐 BENCH-01 포함).
+P7-K 퍼즐 카드(Queen 결정 P7-O1 Q-O1-1 · BUG-0090): 종류 조각 끝 `_closed`(`puzzleA_run_closed` — 측정 전에 새 블록 카드를 닫은 화면) = 장면 키
+`puzzle:<A|B>:<run|edit>_closed`(따로 묶임 · PT-AB 짝도 같은 카드끼리). 끝이 없으면 옛 값과 같은 카드 열린 화면.
 v0.6.1(Queen D-131 — BUG-0094): rss.csv `footprint_kib` 열(프로세스가 혼자 쥔 메모리 — 압축 · 스왑 몫 포함, 런처 표본)을 읽어 실행마다 `footprint_peak_mib`,
 설정마다 그 중앙값 (최소–최대, n)을 낸다 — tables.md "메모리 — RSS · footprint 최대" 표. 열이 없거나 빈 실행은 "—"(0으로 적지 않음).
 """
@@ -137,13 +139,16 @@ def num(v):
     return None if f < 0 else f
 
 
-TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak|puzzle[AB]_(?:run|edit))?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak|puzzle[AB]_(?:run|edit)(?:_closed)?)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
 PT_AB_CONTRACT = 5
 OVER_MS = 10.0                   # P4-D CR-J2-4: "10 ms 넘는 프레임" 문턱(넘는 = 초과 — 10.0 ms 자체는 세지 않음)
 DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
 SCENE_NAMES = {"hub": "허브(실제)", "worldmap": "월드맵(실제 — 섬 8개)", "standin": "대리", "empty": "빈 장면", "puzzle:A:run": "퍼즐(실제) A 실행 중",
                "menu": "메뉴(실제)", "soak": "장시간(실제)",
-               "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만"}
+               "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만",
+               "puzzle:A:run_closed": "퍼즐(실제) A 실행 중 · 카드 닫힘", "puzzle:A:edit_closed": "퍼즐(실제) A 편집만 · 카드 닫힘",
+               "puzzle:B:run_closed": "퍼즐 B(Mock 비교용) 실행 중 · 카드 닫힘", "puzzle:B:edit_closed": "퍼즐 B(Mock 비교용) 편집만 · 카드 닫힘"}
+AB_MODE_NAMES = {"run": "실행 중", "edit": "편집만", "run_closed": "실행 중 · 카드 닫힘", "edit_closed": "편집만 · 카드 닫힘"}
 
 
 def scene_of(kind, bench):
@@ -348,6 +353,7 @@ def run_metrics(run_dir, session_device):
     out["vm_steps_max"] = vspf.get("max")
     out["frames_at_budget"] = vspf.get("frames_at_budget")
     out["reruns"] = cs.get("reruns")
+    out["card_open_at_ready"] = cs.get("card_open_at_ready")      # P7-K 퍼즐 카드(없으면 None — 옛 결과)
     svp = cs.get("subviewport_px")
     out["subviewport_px"] = svp[0] * svp[1] if isinstance(svp, list) and len(svp) == 2 and None not in svp else None
     out["gpu_timer_supported"] = bool(d.get("gpu_timer_supported"))
@@ -485,6 +491,11 @@ def check_config(e, rs):
     short = sum(1 for x in rs if x.get("draw_short"))
     if short:
         p.append("창 그리기 부족 %d/%d(frames_drawn < %d %% — 잠긴 화면·가려진 창)" % (short, n, round(DRAWN_MIN_RATIO * 100)))
+    if str(e["scene"]).startswith("puzzle:"):                       # P7-K: 카드 상태가 설정 이름과 다른 실행(기록이 있는 것만 — 옛 결과는 None)
+        want = not str(e["scene"]).endswith("_closed")
+        wrong = sum(1 for x in rs if x.get("card_open_at_ready") is not None and bool(x["card_open_at_ready"]) != want)
+        if wrong:
+            p.append("카드 상태 다름 %d/%d(%s이어야 함)" % (wrong, n, "열림" if want else "닫힘"))
     e["problems"] = p
     e["valid"] = not p
 
@@ -788,7 +799,7 @@ def tables(d):
         _p("|---|---|---|---|---|---|---|---|---|---|---|---|")
         for x in d["pt_ab"]:
             _p("| %s | %s | %s | %s | %s (%d) | %s (%d) | %s | %s | %s | %s | %s | %s |" % (
-                {"run": "실행 중", "edit": "편집만"}.get(x["mode"], x["mode"]), x["measurement"], x["resolution_req"] or "기본", x["quality"],
+                AB_MODE_NAMES.get(x["mode"], x["mode"]), x["measurement"], x["resolution_req"] or "기본", x["quality"],
                 x["a_p50"], x["n_a"], x["b_p50"], x["n_b"], ("%+.1f %%" % x["delta_pct"]) if x["delta_pct"] is not None else "—",
                 x["a_p95"], x["b_p95"], ("%+.1f %%" % x["delta_p95_pct"]) if x["delta_p95_pct"] is not None else "—",
                 "예" if x["same_direction"] else "아니오", "; ".join(x["problems"]) if x["problems"] else "—"))

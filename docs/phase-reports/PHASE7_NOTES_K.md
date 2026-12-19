@@ -4,7 +4,7 @@
   중간에 Queen 지시(D-131)로 main `41ad507`(PERFORMANCE_PLAN 0.6.1)을 `git merge main`으로 받았다(문서만 — 겹친 파일 없음).
 - 지시: `PHASE7_STEP1_BRIEF.md` 3.2절(전부) · 공통 규칙 `PHASE4_STEP2_BRIEF.md` 2 · 3절 · `PHASE6_STEP1_BRIEF.md` 2절 · `PHASE7_PLAN.md` · `PHASE7_NOTES_S.md` 7절 ·
   `PHASE7_SURVEY_STRUCTURE.md` A · B절 · PERFORMANCE_PLAN v0.6.0(→ 0.6.1) 2.3 · 2.4 · 3 · 4.3 · 7.1 · 7.2 · 7.3절 · `RD_SESSION_GUIDE.md` v0.1 · `WINDOWS_BENCH_HOWTO.md` ·
-  Queen 추가 지시 D-131(rss.csv `footprint_kib` 열).
+  Queen 추가 지시 D-131(rss.csv `footprint_kib` 열) · Queen 결정 P7-O1 Q-O1-1(퍼즐 벤치 "카드 닫힘" 구간 — 이 일로 `bench_puzzle.gd`(+ `.tscn`)도 K 소유).
 - 소유 = `tests/performance/launcher/**` · `tests/performance/bench/{bench_runner,bench_hub}.gd` · 새 `tests/performance/bench/bench_menu.gd`(+ 장면) ·
   `tools/development/{build_windows_bench.sh,summarize_bench.py}` · `docs/release/perf/{RD_SESSION_GUIDE,WINDOWS_BENCH_HOWTO}.md` · 그 시험 · 이 메모.
 - K에게는 계획 ID가 없다(TEST_PLAN 665 그대로).
@@ -24,6 +24,7 @@
 | 8 | 지시서 `[P7-K]` 칸 · RS-1~3 · HOWTO "사람이 직접 · USB" 판 | 끝 | 4.5절 |
 | 9 | BENCH-06 연결 확인 | **L 병합 뒤 확인**(장면은 P7-L) | 5절 N-K-12 |
 | 10 | D-131 `footprint_kib` 열(sh · ps1 · summarize · 시험 · 지시서) | 끝 | 4.6절 · 6.5절 |
+| 10b | Q-O1-1 퍼즐 카드 `--card=open|closed` · p7 퍼즐 줄 둘 다(152번) · 시험 · 지시서 | 끝 | 4.7절 · 6.8절 |
 | 11 | 끝 CI `--phase 6` · R1 · R2 · 추출기 | 9절 | 9절 |
 | 12 | 단계 1.5(zip 빌드) | **Queen이 다시 부를 때** | — |
 
@@ -33,6 +34,7 @@
 |---|---|
 | `tests/performance/bench/bench_runner.gd` | BENCH-02 + `--world` → 실제 월드 허브 장면 · BENCH-04 → `bench_menu.tscn` · BENCH-06 → `bench_soak.tscn`(P7-L 장면 — 등록만) · `RedrawCounter`(`--redraw-counters`) · `--k=v` 인수를 실행기 인수 사전으로(`-`→`_`) · 끝 줄에 `drawn=` · `driver=` · `device.model_recorded=false` · `settings.redraw_counters` · 배율 다시 적용 기록 `quality_applied.board_render_scale` |
 | `tests/performance/bench/bench_menu.gd` · `.tscn` · `.gd.uid`(새) | BENCH-04 메인 메뉴 — 업적 토스트 정산 뒤 준비, stats `cycle` · `toasts_at_ready` · `quality_setting` · `top_screen_at_end` · `toasts_at_end` · `failed` |
+| `tests/performance/bench/bench_puzzle.gd` | 인수 `card` = open(기본 — 옛 값)|closed(측정 전에 새 블록 카드를 「알았어!」 단추로 닫음) · 화면 열기 전에 그 스테이지 블록을 벤치 저장 "본 블록"에서 뺌 · stats `card` · `card_open_at_ready` · `card_blocks` · `card_close` · `seen_blocks_reset`(4.7절) |
 | `tests/performance/bench/bench_hub.gd` | 월드 허브 모드(`robo_factory` 9점 경로 · 막힘 건너뛰기 · 종 수 기록) — 옛 시험 허브 모드는 그대로(A/B 기준) |
 | `tests/performance/launcher/run_bench.sh` | kind `hub_<world>` · `menu` · `soak` · `--rendering-driver` · `--redraw-counters` · `--screenshot` · `--bench-args` · `run_env.json` · `footprint_kib` 열(4.6절) |
 | `tests/performance/launcher/run_matrix.sh` | `--plan smoke|p7|soak|compat`(옛 계획 그대로) · 결과 이름 · `plan.json` · `RD_RESULT`(`rd_result.txt`) · `--p7-window` 등 인수 |
@@ -40,9 +42,9 @@
 | `tests/performance/launcher/run_bench_{smoke,p7,soak,compat}.cmd`(새) | 두 번 클릭 대안(ASCII만) — `-Plan <p> %*` 다음 `pause` |
 | `tools/development/build_windows_bench.sh` | 새 .cmd 넷을 묶음에 · `읽어주세요.txt` P7 판 |
 | `tools/development/summarize_bench.py` | 장면 키 `hub:<world>` · `menu` · `soak` · 묶음 키에 driver · redraw 실행은 판정 묶음에서 빼고 진단 표 · `gpu_bound_sweep_by_scene` · `footprint_peak_mib` 표 |
-| `tests/unit/tools/test_bench_launcher_p7.gd` · `.uid`(새) | P7 계획 개수 · smoke 세션 이름 · 폴더 · `RD_RESULT` · compat/soak 인수 · 실행기 인수 해석(4개) |
+| `tests/unit/tools/test_bench_launcher_p7.gd` · `.uid`(새) | P7 계획 개수(카드 줄 포함) · smoke 세션 이름 · 폴더 · `RD_RESULT` · compat/soak 인수 · 실행기 인수 해석 · 퍼즐 카드 이름 · 인수 · 요약(5개) |
 | `tests/unit/tools/test_bench_launcher.gd` | `test_rss_csv_has_footprint_column` 1개 더함(기존 시험은 그대로) |
-| `tests/performance/test_bench_runner_p7.gd` · `.uid`(새) | 실제 실행기: BENCH-04 메뉴 · BENCH-02 월드 허브 · 다시 그리기 + 배율 0.5(3개) |
+| `tests/performance/test_bench_runner_p7.gd` · `.uid`(새) | 실제 실행기: BENCH-04 메뉴 · BENCH-02 월드 허브 · 다시 그리기 + 배율 0.5 · 퍼즐 카드 closed → open(4개) |
 | `docs/release/perf/RD_SESSION_GUIDE.md` | v0.2 — `[P7-K]` 칸 · RS-1~3 · footprint 칸 |
 | `docs/release/perf/WINDOWS_BENCH_HOWTO.md` | 맨 위를 "사람이 직접 · USB" Phase 7 판으로(Q-S-9) · 개발자 절 "Phase 7 P7-K" 더함 · P6 이하 개발자 절은 그대로 |
 
@@ -51,7 +53,7 @@
 | 계획 | 실행 수 | 구성(계획 줄 `bench|kind|rep|meas|quality|window|tag|scale|home|driver|warmup|window_s`) |
 |---|---|---|
 | `smoke` | 7 | BENCH-00 · 01 `puzzleA_run` · 02 `hub_robo_factory` · 03 `worldmap` · 04 `menu` · 05 `transition_<첫 월드>` · 08 `boot_real` — 모두 워밍업 1 s + 창 5 s, low, 실사용, 전체 화면 |
-| `p7` | 112 | ① 01 · 02 · 03 · 04 실사용 5(20) + 여유 3(12, 품질 기본 배율 = low 0.75) ② 01 · 02 여유 배율 1.0 · 0.5 × 3(12 — 0.75 점은 ①) ③ 01 · 02 medium 여유 3(6) ④ BENCH-09 A · B × low · medium × 5(20 — 여유) ⑤ BENCH-05 네 월드 × 5(20) ⑥ BENCH-08 냉 5 · 온 5(10 — 냉 = 새 사용자 폴더 `home_cold_r<r>`, 온 = 같은 폴더 바로 다음) ⑦ P6 `ui` · `status` × 3(6, 1280×720 창) ⑧ 01 · 02 1280×720 창 실사용 3(6). 반복 r마다 설정을 번갈아(MC-4) |
+| `p7` | 152 | **퍼즐 줄(① ② ③ ④ ⑧의 BENCH-01 · 09)은 카드 열림 · 닫힘 두 줄 — 112 + 40(4.7절)**. ① 01 · 02 · 03 · 04 실사용 5(20) + 여유 3(12, 품질 기본 배율 = low 0.75) ② 01 · 02 여유 배율 1.0 · 0.5 × 3(12 — 0.75 점은 ①) ③ 01 · 02 medium 여유 3(6) ④ BENCH-09 A · B × low · medium × 5(20 — 여유) ⑤ BENCH-05 네 월드 × 5(20) ⑥ BENCH-08 냉 5 · 온 5(10 — 냉 = 새 사용자 폴더 `home_cold_r<r>`, 온 = 같은 폴더 바로 다음) ⑦ P6 `ui` · `status` × 3(6, 1280×720 창) ⑧ 01 · 02 1280×720 창 실사용 3(6). 반복 r마다 설정을 번갈아(MC-4) |
 | `soak` | 1 | BENCH-06 `soak`(`--soak-minutes=N`, 기본 120 · 시간 제한 N×60+600 s) |
 | `compat` | 14 | r ≤ 3마다 `opengl3_angle` · `opengl3` 번갈아 01 · 02 실사용(12) + 끝에 08 한 번씩(2, 워밍업 1 + 창 5) |
 
@@ -108,6 +110,19 @@
 - `footprint` 비용(맥, 참고 — 다른 작업 부하 중): Godot 실행기 프로세스에 한 번 0.02 s(real). 대상 프로세스를 멈추게 하는지 본 시험 — 6초 바쁜 루프(200 MB 쥠)의 가장 긴 틈: footprint 없이 11.2 ms · 0.4 s마다 10번 부를 때 10.9 ms(3 ms 넘는 틈 1 → 2개). 멈춤은 보이지 않았다.
 - **처음엔 macOS 기본을 15 s로 했다가 1 s로 바꿨다**(N-K-14): 창 smoke 리허설(6.6절 첫 회)에서 15 s 간격이면 10 s 안팎 실행은 시작 순간(t≈0) 한 점만 읽혀 footprint 최대가 8.6~8.8 MiB(같은 실행 RSS 최대 377~642 MiB)로 나왔다 — 값이 틀린 채 `footprint=ok`가 된다. 26 s짜리 BENCH-05만 두 점(최대 460 MiB). 정본 "1 s(macOS는 15 s까지 허용)"의 1 s 쪽.
 
+### 4.7 Q-O1-1 퍼즐 "카드 닫힘"(Queen 결정 — P7-O1 BUG-0090 원인)
+
+| 곳 | 어떻게 |
+|---|---|
+| `bench_puzzle.gd` | `--card=open|closed`(그 밖 값 = ABORTED `unknown card`). 퍼즐 길을 열기 전에 이 스테이지 팔레트 블록을 저장 `ui_state.seen_blocks`에서 뺀다(벤치 저장 루트 `user://bench/puzzle/`만 — 앞선 closed 실행이 "본 블록"을 남겨도 open 실행에서 카드가 사라지지 않게). 화면이 뜬 뒤 카드가 뜨기를 기다리고(최대 240틀), closed면 `screen.new_block_card.ok_button().pressed.emit()` — 「알았어!」를 누른 것과 같은 처리 길(`NewBlockCard.close` → 본 블록 기록 → `closed` → 편집기 `welcome_blocks`(팔레트로 날아가기 · "NEW" 리본) → `start_tutorial`) — 그 뒤 겹창(`has_blocking_overlay`)이 없어지기를 기다린다. 그다음 실행 중이면 「실행」. 카드가 안 닫히면 실패(측정하지 않음) |
+| 결과 | `content_stats.card` · `card_open_at_ready`(측정 직전 카드가 떠 있나) · `card_blocks`(21) · `card_close`(`shown` · `frames_to_show` · `closed_by` = `ok_button` · `frames_to_close` · `overlay_after_close`) · `seen_blocks_reset` |
+| 런처 sh | `run_bench.sh --card open|closed`(closed면 종류 조각 끝 `_closed` · 실행기 인수 `--card=closed`, open이면 인수 없음 — 옛 실행 인수 그대로). `run_matrix.sh --p7-cards`(기본 `"open closed"`) — p7의 BENCH-01 · 09 줄(① ② ③ ④ ⑧)마다 open 바로 뒤 같은 설정의 closed. p7 = 112 + 40 = **152번**(`--p7-cards open`이면 옛 112번). `plan.json` `puzzle_cards` · `card_note` |
+| 런처 ps1 | `-Cards`(기본 `"open,closed"`) · 종류 `^puzzle([AB])_(run|edit)(_closed)?$` → `--card=closed`. DryRun 계획 줄이 sh와 바이트까지 같음(152 · open만 112 · closed만 112) |
+| `summarize_bench.py` | `TAG_RE`에 `(?:_closed)?` → 장면 키 `puzzle:<A|B>:<run|edit>_closed`(따로 묶임 · 이름 "· 카드 닫힘" · PT-AB 짝도 같은 카드끼리 — 구간 이름 "실행 중 · 카드 닫힘"). 결과의 `card_open_at_ready`가 설정과 다르면 점검 칸 "카드 상태 다름 k/n(열림|닫힘이어야 함)" |
+| 지시서 · HOWTO · 읽어주세요 · .cmd | p7 152번 · 약 3~4.5 h(추정) · "카드가 떴다가 저절로 닫히는 것이 정상" |
+
+- smoke · compat에는 closed 줄을 넣지 않았다(지시 = p7). 시간: 더한 40번 × (덧붙는 26 s + 워밍업 3 + 창 30 s) ≈ **약 40분 더**(M4 셈 — 6.6절) → p7 M4 셈 약 2.5 h, 정본 추정 2.5~3.5 h → 약 3~4.5 h로 적었다.
+
 ## 5. 정본과 다르게 한 곳 · 내가 정한 것 (N-K)
 
 | # | 무엇 | 까닭 |
@@ -125,6 +140,9 @@
 | N-K-11 | 사용자 폴더 격리는 `APPDATA`를 바꿔 자식에게 물려준다 | Windows Godot `user://` = `%APPDATA%\Godot\app_userdata\…` 또는 프로젝트 설정의 사용자 폴더 이름 — **추정**. smoke `home=isolated`가 그 확인 |
 | N-K-12 | BENCH-06은 등록만 — 장면 · `--soak-minutes` 인수 이름이 L 장면과 맞는지는 **L 병합 뒤 확인** | 장면 주인 = P7-L |
 | N-K-13 | 맥 창 smoke 리허설은 1280×720 창(전체 화면 아님) | 사용자가 이 Mac을 쓰고 있어 전체 화면이 방해 — 결과 값은 참고 |
+| N-K-15 | 카드 닫기 = 단추의 `pressed` 신호를 낸다(마우스 · 키 입력 사건을 꾸며 넣지 않음) | 통합 시험(`test_break_reminder.gd`)과 같은 길 — 단추가 누름을 받으면 내는 신호라 그 뒤 처리(`close` → 본 블록 → 편집기)가 아이 클릭과 같다. 입력 사건은 창 · 초점 · 좌표에 기대 기기마다 흔들린다 |
+| N-K-16 | open · closed 모두 화면을 열기 전에 그 스테이지 블록을 "본 블록"에서 뺀다 | closed 실행이 저장에 "본 블록"을 남기면(저장이 디스크에 쓰이면) 다음 open 실행에 카드가 안 떠 옛 값과 이어지지 않는다. 벤치 저장 루트만(MC-7) |
+| N-K-17 | ② 배율 스윕 · ③ medium · ⑧ 작은 창의 BENCH-01도 closed를 돈다 | 지시 "p7에서 BENCH-01 · 09는 둘 다" 글자 그대로. 줄이려면 Q-K-4 |
 | N-K-14 | footprint 기본 간격 = 모든 OS 1 s(macOS도 — 정본은 15 s까지 허용) · Windows PrivateMemorySize64 > 0만 채움 | 15 s면 짧은 실행이 시작 순간 한 점만 읽혀 최대가 틀어졌다(4.6절) · 한 번 0.02 s · 대상 멈춤 안 보임. 0은 읽기 실패로 본다 |
 
 ## 6. 실제로 돌린 명령과 결과
@@ -186,6 +204,19 @@
   워밍업 3 + 창 30 s × 76번(약 42분) + BENCH-05 20번(약 12분 — 한 바퀴 25~40 s 가정) + P6 6번 · 부팅 10번(약 6분) ≈ **1.8 h(M4, 조용할 때)**.
   기준 기기(저사양)는 뜨는 시간 · 조건 대기가 늘어 §2.4 "2.5~3.5 h"를 바꾸지 않았다(HOWTO는 "3~4시간"으로 넉넉히).
 
+### 6.8 Q-O1-1 확인
+
+- 실행기 직접(headless, 에디터 바이너리 — **값은 참고**): closed → `card_open_at_ready false · card_blocks 21 · card_close {shown, closed_by ok_button, frames_to_close 0, overlay_after_close false}`,
+  이어서 같은 저장으로 open → `card_open_at_ready true · card_blocks 21`. 1 s 창 fps(headless — 그리지 않음) closed 6321 · open 1484.
+- 창(M4 1280×720, 여유 측정, 워밍업 3 + 창 10 s, 다른 작업 부하 중 — `load_failed` · **참고**): `run_bench.sh … --card open|closed` → open p50 5.67 ms(149 fps) · closed p50 2.44 ms(284 fps).
+  카드가 열린 화면이 퍼즐 프레임 비용을 두 배 넘게 만든다 — BUG-0090 원인 설명(P7-O1)과 같은 방향. 판정은 기준 기기에서.
+- 시험: `test_bench_runner_p7.gd` `test_bench_01_card_closed_then_open_again`(closed → open 같은 저장 · 잘못된 값 ABORTED) — 4/4 PASS.
+  `test_bench_launcher_p7.gd` 계획 수 152 · 범주별 수 · closed 40줄이 open 쌍 바로 뒤 · `--p7-cards open|closed` 112 · 잘못된 값 2 + `test_card_closed_runs_are_named_passed_and_summarized_apart`
+  (이름 `_closed` · 인수 `--card=closed` · open은 인수 없음 · 요약 장면 키 · "카드 상태 다름") — 5/5 PASS. 기존 `test_bench_launcher` 9 · `test_summarize_bench` 7 PASS.
+- ps1(홈랩 Docker 리눅스 컨테이너 — **Windows 아님**): 파서 errors=0 · DryRun 계획 줄 smoke 7 · p7 152 · soak 1 · compat 14가 sh와 같음 · `-Cards open` · `-Cards closed`도 같음 ·
+  `-Cards half` → exit 2. 가짜 p7 전체(152번, 스텁) 1분 42초 → `RD_RESULT: plan=p7 … runs=152 completed=152 … footprint=ok … home=isolated … check=ok`, closed 실행 40개 ·
+  `args.txt`에 `--card=closed`(open 실행에는 없음). 컨테이너는 지웠다.
+
 ### 6.7 Mock · 스텁 목록
 
 | 무엇 | 어디 | 대신하는 것 |
@@ -208,6 +239,9 @@
 7. **P7-L 판정(`judge_perf.py`) · `p5_tables.py`**(무엇) footprint 값은 런처 `rss.csv` 셋째 열 `footprint_kib`(KiB, 빈 칸 = 못 읽음, 기본 1 s마다 — sh는
    `--footprint-every-s`로 늘릴 수 있음)에만 있다 — 실행기 결과 JSON에는 없다. `summarize_bench.py`는 BENCH-05 · 08 실행을 세지 않고(옛 규칙) 실행마다 최대만 내므로, 월드별(BENCH-05) footprint와 soak 추세
    (L-4 기울기 · L-5 차)는 판정 도구가 `rss.csv`(또는 `runs_reduced.json` `outer.footprint_kib`)를 읽어야 한다. (제안) L-4 · L-5 · pt03이 이 열 이름 그대로.
+8. **PERFORMANCE_PLAN §2.4 · §7.1 · §7.2**(무엇) p7 = 152번(퍼즐 카드 열림 · 닫힘), 시간 추정, BENCH-01 · 09 인수 `card`, 결과 `content_stats.card*` 칸, 실행 이름 `…_closed`.
+   (왜) Q-O1-1 구현이 정본 표와 달라졌다. PT-04 퍼즐 FPS가 어느 쪽을 쓰는지는 Queen이 정본에서(지시대로 둘 다 기록만).
+9. **P7-L 판정 도구**(무엇) 실행 이름 종류 `puzzle<A|B>_<run|edit>_closed`를 알아야 한다(`summarize_bench.py`는 장면 키 `puzzle:A:run_closed`로 따로 묶음).
 
 ## 8. 못 한 것
 
@@ -219,5 +253,7 @@
 
 - **Q-K-1** Windows `APPDATA` 격리 추정이 틀리면(smoke `home=shared`) 세션을 멈추게 해 두었다 — 그때 대안(`--user-data-dir` 같은 실행 인수 · 프로젝트 설정 `use_custom_user_dir`)을 정해 달라.
 - **Q-K-2** footprint 간격 기본 1 s(macOS 포함 — N-K-14)로 둔 것을 받아 줄지. 15 s가 필요하면 `--footprint-every-s 15`(그때 짧은 실행 최대는 믿을 수 없다).
+- **Q-K-4** 퍼즐 카드 closed를 ① ④만 돌고 ② 스윕 · ③ medium · ⑧ 작은 창은 open만 둘지(그러면 152 → 140, 약 12분 덜). 지금은 지시 글자대로 모두(N-K-17).
+- **Q-K-5** smoke에 BENCH-01 closed 1번을 더할지(7 → 8) — 카드 닫기 길이 기준 기기에서 도는지 p7 전에 볼 수 있다. 지금은 계약(smoke 7)대로 넣지 않았다.
 - **Q-K-3** "1920×1080보다 크면 1920×1080도"(N-K-5)를 p7 두 번으로 처리하는 것 — 기준 기기 기본 해상도가 1920×1080이면 필요 없다.
 - 끝 결과(CI · R1 · R2 · 추출기)는 커밋 뒤 이 절 아래에 덧붙인다.

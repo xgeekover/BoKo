@@ -6,17 +6,20 @@ extends GdUnitTestSuite
 ## **실물**: 런처 · 행렬(bash 3.2) · summarize_bench.py · bench_runner.gd 정적 함수.
 
 const MATRIX := "tests/performance/launcher/run_matrix.sh"
+const LAUNCHER := "tests/performance/launcher/run_bench.sh"
+const PUZZLE_SCENE := "res://tests/performance/bench/bench_puzzle.tscn"
 const SUMMARIZE := "tools/development/summarize_bench.py"
 const BenchRunner = preload("res://tests/performance/bench/bench_runner.gd")
 const ROOT_REL := "test/bench_launcher_p7"
 const QUIET: Array[String] = ["/bin/zsh", "sleep", "bash"]
 const FAKE_EXE := """#!/bin/bash
 # 가짜 벤치 실행 파일(시험 전용): 인수를 args.txt에, 사용자 폴더(격리 HOME) 안에 BoKo 폴더를, 결과 파일 하나와 실행기 끝 줄을 쓴다.
-# 옆에 fail_menu 파일이 있으면 BENCH-04는 FAILED로 끝난다(RD_RESULT check 시험).
-out=""; id=""; bench=""; drv="opengl3"; redraw=false; prev=""
+# 옆에 fail_menu 파일이 있으면 BENCH-04는 FAILED로 끝난다(RD_RESULT check 시험). 퍼즐 카드: --card=closed면 card_open_at_ready false
+# (옆에 card_stuck 파일이 있으면 닫혀야 할 카드가 열린 채 — 요약 도구의 "카드 상태 다름" 시험).
+out=""; id=""; bench=""; drv="opengl3"; redraw=false; prev=""; card="open"
 for a in "$@"; do
   case "$a" in --bench-out=*) out="${a#--bench-out=}" ;; --run-id=*) id="${a#--run-id=}" ;; --bench=*) bench="${a#--bench=}" ;;
-    --redraw-counters) redraw=true ;; esac
+    --redraw-counters) redraw=true ;; --card=*) card="${a#--card=}" ;; esac
   [ "$prev" = "--rendering-driver" ] && drv="$a"
   prev="$a"
 done
@@ -25,7 +28,8 @@ case "$HOME" in *bench_launcher_p7*) mkdir -p "$HOME/Library/Application Support
 sleep 0.4
 st=COMPLETED
 [ "$bench" = "BENCH-04" ] && [ -f "$(dirname "$0")/fail_menu" ] && st=FAILED
-printf '{"format":"boko.perf_result","run_id":"%s","bench_id":"%s","result":"%s","frames":3,"frames_drawn":3,"window_s":1.0,"frame_ms":[16.6,16.7,16.8],"summary":{"fps_avg":60.0},"settings":{"quality":"low","resolution":"1280x720","render_scale":0.75,"vsync":true,"redraw_counters":%s},"device":{"os":"macOS","threads":8,"rendering_driver":"%s"},"build":{"git_commit":"unknown","git_dirty":null,"source":"none"},"gpu_timer_supported":false,"redraw_counters":{"window_s":1.0,"nodes_counted":2,"total_draw_per_s":4.0,"total_resized_per_s":1.0,"top":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}],"top_resized":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}]}}\\n' "$id" "$bench" "$st" "$redraw" "$drv" > "$out/$id.json"
+cardopen=true; [ "$card" = "closed" ] && cardopen=false; [ -f "$(dirname "$0")/card_stuck" ] && cardopen=true
+printf '{"format":"boko.perf_result","run_id":"%s","bench_id":"%s","result":"%s","frames":3,"frames_drawn":3,"window_s":1.0,"frame_ms":[16.6,16.7,16.8],"summary":{"fps_avg":60.0},"settings":{"quality":"low","resolution":"1280x720","render_scale":0.75,"vsync":true,"redraw_counters":%s},"device":{"os":"macOS","threads":8,"rendering_driver":"%s"},"build":{"git_commit":"unknown","git_dirty":null,"source":"none"},"gpu_timer_supported":false,"content_stats":{"card":"%s","card_open_at_ready":%s},"redraw_counters":{"window_s":1.0,"nodes_counted":2,"total_draw_per_s":4.0,"total_resized_per_s":1.0,"top":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}],"top_resized":[{"path":"A","class":"Control","draw_per_s":3.0,"resized_per_s":1.0}]}}\\n' "$id" "$bench" "$st" "$redraw" "$drv" "$card" "$cardopen" > "$out/$id.json"
 echo "BOKO_BENCH RESULT: $st bench=$bench rep=1 file=$id.json written=true frames=3 fps_avg=60.0 gpu_timer=unsupported drawn=3 driver=$drv"
 """
 const BAD_LINES: Array[String] = ["unbound variable", "syntax error", "command not found", "integer expression expected", "Traceback", "ERROR:"]
@@ -140,9 +144,10 @@ func _summarize(session: String) -> Dictionary:
 
 
 # ------------------------------------------------------------------------------------------------ 계획 수 · 차례
-## smoke 7 · p7 112 · soak 1 · compat 14(§2.4 표). 옛 계획 수는 그대로(p2 146 · p3 192 · p4 5 · p5 66 · p6 25). p7은 이웃한 실행의 설정이 다르다(MC-4).
+## smoke 7 · p7 152(112 + 퍼즐 카드 닫힘 40 — Queen 결정 P7-O1 Q-O1-1) · soak 1 · compat 14(§2.4 표). 옛 계획 수는 그대로(p2 146 · p3 192 · p4 5 ·
+## p5 66 · p6 25). p7은 이웃한 실행의 설정이 다르다(MC-4).
 func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
-	var want := {"smoke": 7, "p7": 112, "soak": 1, "compat": 14, "p2": 146, "p3": 192, "p4": 5, "p5": 66, "p6": 25}
+	var want := {"smoke": 7, "p7": 152, "soak": 1, "compat": 14, "p2": 146, "p3": 192, "p4": 5, "p5": 66, "p6": 25}
 	for plan: String in want:
 		assert_int(_dry(["--plan", plan]).size()).override_failure_message("plan " + plan).is_equal(int(want[plan]))
 	var rows := _dry(["--plan", "p7"])
@@ -172,9 +177,24 @@ func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
 		else:
 			cat = c[3]
 		counts[cat] = int(counts.get(cat, 0)) + 1
-	assert_dict(counts).is_equal({"real_use": 20, "headroom": 12, "sweep": 12, "medium_headroom": 6, "pt_ab": 20, "worlds": 20,
-			"boot_cold": 5, "boot_warm1": 5, "p6": 6, "small_window": 6})
+	assert_dict(counts).is_equal({"real_use": 25, "headroom": 15, "sweep": 18, "medium_headroom": 9, "pt_ab": 40, "worlds": 20,
+			"boot_cold": 5, "boot_warm1": 5, "p6": 6, "small_window": 9})
 	assert_int(same).is_equal(0)
+	# 퍼즐 카드: BENCH-01 · 09 줄마다 open 바로 뒤 같은 설정의 closed(종류 끝 _closed) — 40줄. --p7-cards open = 옛 112번, 잘못된 값은 거절
+	var closed := 0
+	for i: int in range(rows.size()):
+		if rows[i][1].ends_with("_closed"):
+			closed += 1
+			var twin := rows[i - 1]
+			assert_str(twin[1] + "_closed").is_equal(rows[i][1])
+			for col: int in [2, 3, 4, 5, 6, 7]:
+				assert_str(twin[col]).is_equal(rows[i][col])
+		elif rows[i][1].begins_with("BENCH-01") or rows[i][1].begins_with("BENCH-09"):
+			assert_str(rows[i + 1][1]).is_equal(rows[i][1] + "_closed")
+	assert_int(closed).is_equal(40)
+	assert_int(_dry(["--plan", "p7", "--p7-cards", "open"]).size()).is_equal(112)
+	assert_int(_dry(["--plan", "p7", "--p7-cards", "closed"]).size()).is_equal(112)
+	assert_int(int(_matrix_in(_root, ["--dry-run", "--plan", "p7", "--p7-cards", "half"])["exit"])).is_equal(2)
 	# 냉 → 온은 같은 새 사용자 폴더(home_cold_r<r>), 그 밖은 공용 home. 허브는 실제 월드 허브(robo_factory), 창 fs = 태그 첫 조각 fs
 	for c: PackedStringArray in rows:
 		if c[1] == "BENCH-08boot_real":
@@ -182,7 +202,7 @@ func test_p7_plans_have_the_contract_counts_and_old_plans_stay() -> void:
 		else:
 			assert_str(c[8]).is_equal("home=home")
 		assert_bool(c[1] == "BENCH-02hub").override_failure_message("old test hub in p7").is_false()
-	assert_str(rows[2][1]).is_equal("BENCH-02hub_robo_factory")
+	assert_str(rows[4][1]).is_equal("BENCH-02hub_robo_factory")          # 0 · 1 = BENCH-01 실사용 open · closed, 2 · 3 = 여유 open · closed
 	assert_str(rows[0][6]).is_equal("fs-low")
 	# compat: 드라이버 번갈아(실사용 3씩) + 끝에 BENCH-08 온 1번씩, 태그 끝 angle | gl3
 	var compat := _dry(["--plan", "compat"])
@@ -316,3 +336,55 @@ func test_runner_parses_redraw_flag_and_passes_scene_arguments() -> void:
 	assert_bool(BenchRunner.is_redraw_run(a)).is_true()
 	assert_str(String(a.get("soak_minutes", ""))).is_equal("5")
 	assert_bool(BenchRunner.is_redraw_run(BenchRunner.parse_args(PackedStringArray(["--bench=BENCH-01"])))).is_false()
+
+
+# ------------------------------------------------------------------------------------------------ 퍼즐 카드(Queen 결정 P7-O1 Q-O1-1)
+## run_bench.sh --card closed: 실행 이름 종류 끝 _closed · 실행기 인수 --card=closed(open이면 인수 없음 — 옛 실행 그대로) · 잘못된 값 거절.
+## 요약 도구: 카드 닫힘은 다른 설정(장면 키 puzzle:A:run_closed — 이름 "· 카드 닫힘"), 카드 상태가 설정과 다른 실행은 점검 칸에.
+func test_card_closed_runs_are_named_passed_and_summarized_apart() -> void:
+	var exe := _fake_exe("cardbin")
+	var out := _root.path_join("card")
+	var base: Array = ["--exe", exe, "--out", out, "--scene", PUZZLE_SCENE, "--layout", "A", "--puzzle-mode", "run", "--mc-wait", "0"]
+	var calm := _calm()
+	for card: String in ["", "closed"]:
+		var extra: Array = [] if card.is_empty() else ["--card", card]
+		var r := SubprocessRunner.run(PackedStringArray(["/bin/bash", SubprocessRunner.repo_root().path_join(LAUNCHER), "--bench", "BENCH-01"]
+				+ base + extra + calm), 120)
+		assert_int(int(r["exit"])).override_failure_message(String(r["output"])).is_equal(0)
+	var dirs := _run_dirs(out)
+	if dirs.is_empty():                                         # run_bench.sh --out = <out>/<stamp>/<run_id>(runs 폴더 없음)
+		for stamp: String in DirAccess.get_directories_at(out):
+			for rid: String in DirAccess.get_directories_at(out.path_join(stamp)):
+				dirs.append(out.path_join(stamp).path_join(rid))
+	assert_int(dirs.size()).is_equal(2)
+	var names := PackedStringArray()
+	for d: String in dirs:
+		names.append(d.get_file().get_slice("Z-", 1))
+		var args_text := FileAccess.get_file_as_string(d.path_join("args.txt"))
+		if d.get_file().contains("_closed"):
+			assert_str(args_text).contains("--card=closed")
+		else:
+			assert_str(args_text).not_contains("--card")
+	names.sort()
+	assert_array(Array(names)).contains_exactly(["BENCH-01puzzleA_run-r1-real_use", "BENCH-01puzzleA_run_closed-r1-real_use"])
+	var bad := SubprocessRunner.run(PackedStringArray(["/bin/bash", SubprocessRunner.repo_root().path_join(LAUNCHER), "--bench", "BENCH-01"]
+			+ base + ["--card", "half"] + calm), 60)
+	assert_int(int(bad["exit"])).is_equal(2)
+	var s := _summarize(out)
+	var scenes := PackedStringArray()
+	for e: Dictionary in s["configs"] as Array:
+		scenes.append(String(e["scene"]))
+		assert_array(e["problems"] as Array).not_contains(["카드 상태 다름 1/1(닫힘이어야 함)"])
+	scenes.sort()
+	assert_array(Array(scenes)).contains_exactly(["puzzle:A:run", "puzzle:A:run_closed"])
+	assert_str(String(s["_tables"])).contains("BENCH-01 퍼즐(실제) A 실행 중 · 카드 닫힘")
+	# 닫혀야 할 카드가 열린 채(가짜 — card_stuck) → 점검 칸
+	_write(exe.get_base_dir().path_join("card_stuck"), "1\n")
+	var out2 := _root.path_join("card_stuck")
+	var r2 := SubprocessRunner.run(PackedStringArray(["/bin/bash", SubprocessRunner.repo_root().path_join(LAUNCHER), "--bench", "BENCH-09", "--exe", exe,
+			"--out", out2, "--layout", "B", "--puzzle-mode", "run", "--card", "closed", "--mc-wait", "0"] + calm), 120)
+	assert_int(int(r2["exit"])).override_failure_message(String(r2["output"])).is_equal(0)
+	var s2 := _summarize(out2)
+	var e2: Dictionary = (s2["configs"] as Array)[0]
+	assert_str(String(e2["scene"])).is_equal("puzzle:B:run_closed")
+	assert_array(e2["problems"] as Array).contains(["카드 상태 다름 1/1(닫힘이어야 함)"])
