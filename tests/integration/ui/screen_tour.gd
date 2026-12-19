@@ -90,7 +90,13 @@ static func states_of(screen_id: StringName) -> Array[Dictionary]:
 			return [{"state": "boot_failed", "args": {"error": BokoError.make(&"core_catalog_invalid", "ux-a tour", "core.ui.notice.boot_failed")}},
 					{"state": "already_running", "args": {"error": BokoError.make(&"already_running", "ux-a tour", "core.ui.notice.already_running")}}]
 		&"settings":   # (P6-I1 — 요청 R-F3-6) ℹ 정보 탭: 「만든 사람들」(접힘) · 라이선스 전문 펼침(BUG-0084 — 원문 안 웹 주소는 UX-H10 예외, Queen D-120 Q-F3-2)
-			return [{"state": "sound", "args": {}}, {"state": "language", "args": {}, "call": [&"select_tab", &"language"]},
+			# (P7-O2 — BUG-0093 고침과 같은 커밋, PHASE7_PLAN 부록 A) 설정 탭 일곱 모두 — 화면 · 보기 편하게 · 게임 · 보호자 탭을 더했다(선택 단추 줄이 넘치던 탭.
+			# 고치기 전에 더하면 창 게이트 UX-A03이 그 넘침으로 실패한다)
+			return [{"state": "sound", "args": {}}, {"state": "display", "args": {}, "call": [&"select_tab", &"display"]},
+					{"state": "language", "args": {}, "call": [&"select_tab", &"language"]},
+					{"state": "accessibility", "args": {}, "call": [&"select_tab", &"accessibility"]},
+					{"state": "gameplay", "args": {}, "call": [&"select_tab", &"gameplay"]},
+					{"state": "parent", "args": {}, "call": [&"select_tab", &"parent"]},
 					{"state": "info", "args": {}, "call": [&"select_tab", &"info"]},
 					{"state": "info_licenses", "args": {}, "calls": [[&"select_tab", &"info"], [&"set_licenses_shown", true]]}]
 		&"notice":

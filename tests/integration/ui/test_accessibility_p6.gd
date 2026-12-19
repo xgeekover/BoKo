@@ -130,13 +130,16 @@ func test_settings_new_rows_fit_and_take_focus() -> void:
 	print("AX settings fit: %d combos, view %s" % [combos, str(ui.get_viewport().get_visible_rect())])
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 20)))]) \
 			.is_empty()
-	# 키보드: 새 선택 단추가 포커스를 받는다
+	# 키보드: 새 선택 단추가 포커스를 받는다. (P7-O2 CR-O2-3) 단추는 줄 바로 아래가 아니라 줄의 단추 묶음(`Row_*/Choices` — BUG-0093 줄바꿈) 아래라
+	# 자손까지 찾고, 끔 · 켬 두 단추가 모두 있고 숨지 않았는지도 본다(전에는 바로 아래 자식만 봐서 줄바꿈 뒤 아무것도 단언하지 않고 지나갔다)
 	for key: String in ["mute_when_unfocused", "high_contrast", "color_patterns", "read_aloud"]:
 		var row: Control = screen.find_child("Row_" + key, true, false) as Control
 		assert_object(row).is_not_null()
-		for c: Node in row.get_children():
-			if c is Button:
-				assert_int((c as Button).focus_mode).override_failure_message(key).is_equal(Control.FOCUS_ALL)
+		var buttons: Array[Node] = row.find_children("Choice_*", "Button", true, false)
+		assert_int(buttons.size()).override_failure_message("%s: %d choice buttons (want off + on)" % [key, buttons.size()]).is_equal(2)
+		for c: Node in buttons:
+			assert_bool((c as Button).visible).override_failure_message("%s: %s hidden" % [key, c.name]).is_true()
+			assert_int((c as Button).focus_mode).override_failure_message("%s: %s" % [key, c.name]).is_equal(Control.FOCUS_ALL)
 	# 음성이 없는 언어로 바꾸면 읽어 주기 줄이 숨는다(SP-1) · 「기본값으로」가 숨은 값을 건드리지 않는다
 	s.localization.set_locale("ko")
 	s.speech = FakeSpeechPort.with_voices({"en": ["en.voice.a"]})
