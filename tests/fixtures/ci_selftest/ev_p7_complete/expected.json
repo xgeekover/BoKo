@@ -1,0 +1,29 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P7-T — TEST_PLAN §5.6 v0.7.29 E 게이트 최소판) 대조군: P7 기록 파일 · 필수 칸이 모두 있음 → COMPLETE(종료 0). 값 · 판정은 보지 않는다",
+ "phase": 7,
+ "result": "COMPLETE",
+ "items": {
+  "PERF-REPORT": "PRESENT",
+  "PERF-DATA": "PRESENT",
+  "PT03": "PRESENT",
+  "PT04": "PRESENT",
+  "PT05": "PRESENT",
+  "PT06": "PRESENT",
+  "SCN06-3RUN": "PRESENT",
+  "GATE-RUN": "PRESENT",
+  "PHASE-REPORT": "PRESENT"
+ },
+ "rows": {
+  "REQ-PROC-171": "PRESENT",
+  "REQ-PROC-172": "PRESENT",
+  "REQ-PROC-173": "PRESENT",
+  "REQ-PROC-174": "PRESENT",
+  "REQ-PERF-017": "PRESENT",
+  "REQ-TEST-026": "PRESENT",
+  "REQ-TEST-027": "PRESENT",
+  "REQ-PLAT-007": "PRESENT",
+  "PHASE7_REPORT": "PRESENT"
+ }
+}

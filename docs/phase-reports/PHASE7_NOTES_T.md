@@ -11,7 +11,7 @@
 |---|---|---|
 | 0. 시작 확인 | 완료 | worktree = `c998796`, 깨끗한 트리 |
 | 1. 창 BUG 태그 → `gdunit_wnd` + 견본 | 완료 | 2절 — 견본 2(대조 PASS · 음성 FAIL R3 · R5), 옛 코드로는 대조가 FAIL · 음성 R5가 PASS(판별력 확인) |
-| 2. `--evidence` 최소판 + 견본 | 대기 | 3절 |
+| 2. `--evidence` 최소판 + 견본 | 완료 | 3절 — 명세 P7 항목 9 · 행 9, 견본 2(COMPLETE · INCOMPLETE), 일부러 깨뜨린 판(칸 검사 끔)을 견본이 잡음 |
 | 3. `run_windowed_gate.sh` 다른 Godot · CI 프로세스 0 | 대기 | 4절 |
 | 4. 마지막 CI(`--phase 6`) | 대기 | 7절 |
 
@@ -30,3 +30,61 @@
   결함 번호 9001 · 9002는 견본 전용 가짜(실제 기록부 다음 번호는 BUG-0094). 견본 결함 파일은 `.gdignore` 폴더 안이라 실제 R5 · 기록부와 섞이지 않는다.
 - `test_ci_selftest.gd` `test_full_selftest_covers_every_fixture`가 견본 폴더 전체(이제 53)를 돈다 — 그 파일은 고치지 않았다(소유 밖 — 브리프 3.1 "새 파일"만). 이름 붙은 재생은 새 시험 파일(5절)이 한다.
 - 실행: `python3 -I tools/ci/judge_ci.py --selftest` → `CI_SELFTEST RESULT: PASS cases=53 mismatches=0`. 옛 코드 대조는 `git show HEAD:tools/ci/check_required_tests.py`를 스크래치에 두고 같은 견본에 돌림(위 표 오른쪽 열).
+
+## 3. `--evidence` 최소판 (TEST_PLAN §5.6 v0.7.29 — Q-PA7-6)
+
+**명령**(CI 단계 아님 — Phase 보고서를 쓸 때 Queen이 돌림):
+`python3 -I tools/ci/check_required_tests.py --evidence --phase 7 [--repo <root>] [--out <file.json>]`
+(`<run_dir>`를 함께 주면 `<run_dir>/required_evidence.json`). 기존 R 게이트 호출(`<run_dir> --phase N --repo …`)은 그대로다 — 인수 해석만 위치 무관으로 바꿈.
+
+**있는지만 본다**: 기록 파일이 있는가 · 필수 칸이 **값과 함께** 있는가. 값이 맞는지 · 판정이 옳은지는 보지 않는다(사람 · `judge_perf.py` 몫).
+
+**표식 줄 · JSON 칸(§5.6 "P7-T가 정하고 이 절에 옮겨 적는다" — 변경 요청 6절 C-T-1)**:
+
+| 무엇 | 꼴 |
+|---|---|
+| 항목 줄 | `EVIDENCE_ITEM <id> PRESENT\|INCOMPLETE\|NOT_RUN files=<n> missing=<칸,…\|-> path=<첫 파일\|-> (있음\|증거 불완전\|미실행)` |
+| 행 줄 | `EVIDENCE_ROW <REQ> <가장 나쁜 항목 상태> items=<id:상태,…> (…)` |
+| 마지막 줄 | `REQUIRED_EVIDENCE RESULT: COMPLETE\|INCOMPLETE\|NO_SPEC phase=<N> items=<n> present=<p> incomplete=<i> not_run=<m>` — 종료 0 = COMPLETE만 · 1 = 그 밖 · 2 = 사용법 |
+| JSON | `format: boko.required_evidence` · `version 1` · `phase` · `spec` · `fields`(칸 설명) · `items[]`(`id` · `what` · `status` · `status_ko` · `files[]`(`path` · `missing`) · `missing_fields`) · `rows[]`(`row` · `status` · `items[]`) · `counts` · `result` |
+| 상태 | `NOT_RUN` = 파일 없음(§5.6 "미실행") · `INCOMPLETE` = 칸 빠짐(§5.6 "증거 불완전") — **둘 다 통과로 세지 않는다** · `PRESENT` = 있음(통과가 아니다 — 판정은 사람) |
+| 명세 없는 Phase | `NO_SPEC`(종료 1) — 최소판 명세는 P7만. 앞 Phase의 MAN-* · UX-H 기록 대조는 이 최소판 밖 |
+
+**P7 항목(코드 `EVIDENCE_SPEC[7]`)**:
+
+| 항목 | 찾는 곳 | 필수 칸 |
+|---|---|---|
+| `PERF-REPORT` | `docs/release/perf/<YYYY-MM-DD>_<device_id>_P7*.md`(바로 아래, 이름에 SCN-06 든 것 빼고) — 맞는 파일 **모두** | 실행자 · 일시 · 빌드(커밋) · 결과 · 기기 등급 · 원자료 SHA-256 · 판정 4값 열 |
+| `PERF-DATA` | `docs/release/perf/data/<YYYY-MM-DD>_<device_id>_P7/`(PERFORMANCE_PLAN 7.3절) | 비어 있지 않음 |
+| `PT03` · `PT04` · `PT05` · `PT06` | `docs/release/perf/**/pt0N.json`, 경로에 `_P7` | `format` = `boko.pt0N_verdict`(PERFORMANCE_PLAN 8절 머리) |
+| `SCN06-3RUN` | `docs/release/perf/**` 이름에 `SCN-06`(`scn06`)이 든 `.md` · `.json` | 실행자 · 일시 · 빌드(커밋) · 결과 |
+| `GATE-RUN` | `docs/phase-reports/evidence/P7/<run_id>/`(save_gate_evidence.py) — 하나라도 칸이 다 있으면 됨 | `run.json` `start_utc` · `commit` · `windowed: true` + `verdict.json` `result` |
+| `PHASE-REPORT` | `docs/phase-reports/PHASE7_REPORT.md` | 게이트 run_id · 결과 |
+
+행 = TEST_PLAN §6.2 171(PT05 · SCN06 · 보고서 · 원자료) · 172(PT04 · PT06 · 보고서 · 원자료) · 173(PT05 · 보고서 · 원자료 · 게이트) · 174(보고서 · 원자료 · PT03 · PT04 · PT06) · PERF-017(PT06 · 보고서) · TEST-026(게이트 — W1 · W2 자동) · TEST-027(보고서 · 원자료 · PT03 · PT04) · PLAT-007(보고서) · `PHASE7_REPORT`(보고서 자신). 행 상태 = 그 행 항목 중 가장 나쁜 것.
+
+**칸 찾기 규칙(줄 단위)**: 제목 줄(`#`)은 보지 않는다. 표 줄이면 칸 이름이 **첫 칸**에 있을 때 값 = 나머지 칸, 다른 칸 안이면 값 = 이름 뒤 그 칸의 첫 마디(`,` `;` `·`까지 — 「조건」 칸 안 "측정자 …" 꼴). 표가 아니면 값 = 이름 뒤 그 줄 나머지(`이름: 값` · JSON `"commit": "…"`). 값에서 `<…>` 자리 표시 · `…`를 지운 뒤 칸마다 꼴을 찾는다:
+
+| 칸 | 이름(대소문자 무시) | 값 꼴 |
+|---|---|---|
+| executor | 실행자 · 측정자 · executor · operator | 글자 하나 이상 |
+| datetime | 일시 · 날짜 · 측정일 · date · start_utc · started | `YYYY-MM-DD` |
+| build | 커밋 · commit | 16진 7~40자(글자 a~f 하나 이상) — 「빌드」 칸 안의 Godot 판 해시는 세지 않게 `커밋` 뒤만 |
+| result | 결과 · 판정 · 게이트 실행 · result · verdict · exit · 종료 코드 | 달성 · 미달 · 판정 불가 · 미측정 · 측정 완료 · 참고 · 통과 · 실패 · MET 등 코드 값 · COMPLETED · PASS · FAIL · 종료 코드 n. **고를 값 나열 줄**(`달성 / 미달 / …` · `달성/미달`)은 서식이라 세지 않는다 |
+| device_class | 기기 · 등급 · class · device | RD-LOW · RD-NORMAL · RD-FLOOR · ref_dev · approx · 근사 · 기준 기기 아님 · M4 · low · normal |
+| raw_sha256 | 원자료 · `data/` | 16진 64자 |
+| verdict_column | (표) 머리 칸이 `판정`으로 시작 | 그 표 몸 줄 하나 이상의 그 칸이 4값 낱말로 시작(나열 줄 빼고) |
+| gate_run | (아무 줄) | `YYYYMMDDTHHMMSSZ-<commit7>-<4자>` |
+
+**실제 기록으로 본 판별력(스크래치 — 이름만 `_P7`로 바꾼 사본)**: P6 · P5 측정 기록(`2026-12-18_M4-DEV_P6_polish.md` · `2026-12-12_M4-DEV_P5_worlds.md`)은 **원자료 SHA-256만 빠짐**(둘 다 원자료 줄에 해시가 없고, 있는 64자 해시는 zip · 템플릿 것 — 맞게 잡음) · PERFORMANCE_PLAN §10.2 서식을 베끼고 안 채운 것은 **7칸 모두 빠짐** · PHASE6_REPORT는 run_id · 결과 둘 다 있음 · P6 게이트 증거 폴더는 칸 넷 모두 있음. 처음 판은 「빌드」 칸의 Godot 판 해시 · 제목 줄의 "결과(판정 불가 …)" · 서식 나열 "달성 / 미달 / …"을 칸으로 셌다 → 위 규칙으로 좁힘.
+
+**견본**(`tests/fixtures/ci_selftest/`, `kind: evidence_live` — `judge_ci.py --selftest`가 매번 지금의 `--evidence`를 견본 `repo/`에 돌림, `self_id` null):
+
+| 견본 | 무엇 | 기대 |
+|---|---|---|
+| `ev_p7_complete` | 9항목 모두 있고 칸 모두 채움(값은 가짜) | `COMPLETE` · 종료 0 · 행 9 모두 PRESENT |
+| `ev_p7_partial` | 서식만 베낀 성능 보고서 · `format` 틀린 pt04 · 빈 원자료 폴더(`.keep`만) · 실행자 없는 SCN-06 기록 · `windowed: false` 게이트 증거 · pt03 · pt05 · pt06 · 보고서 없음 | `INCOMPLETE` · 종료 1 · 항목마다 상태 · 빠진 칸 정확히 · 행 상태 |
+
+- 판별력: `ev_text_fields`가 늘 `[]`(칸 검사 끔)을 내게 바꾼 사본(스크래치)으로 돌리면 `ev_p7_partial`이 `MISMATCH`(PERF-REPORT · SCN06이 PRESENT로 나옴) — 견본이 잡는다.
+- 실제 저장소(`c998796` 위): `REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=7 items=9 present=0 incomplete=0 not_run=9`(P7 기록이 아직 없음 — 맞음) · `--phase 6` → `NO_SPEC`(종료 1).
+- 전체 자기 검증: `CI_SELFTEST RESULT: PASS cases=55 mismatches=0`.

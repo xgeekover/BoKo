@@ -17,6 +17,9 @@ R5 동적 케이스 — TP-SOLVE 케이스 수 = C7 S1의 스테이지 수(모�
 --phase 0(기본) = 요구 집합 없음(R1 공집합) — 매 작업 단위 실행용. Phase 게이트는 --phase N(PHASE1_NOTES N-14).
 출력: <run_dir>/required_tests.json(§5.4 꼴) · 마지막 줄 `REQUIRED_TESTS RESULT: PASS|FAIL phase=<N> required=<r> missing=<m> failed=<f>`.
 실행: python3 -I tools/ci/check_required_tests.py <run_dir> --phase N [--repo <root>]
+E 게이트 최소판(§5.6 v0.7.29 — P7-T, CI 단계 아님 · Phase 보고서를 쓸 때): 기록 파일 · 필수 칸이 **있는지만** 본다(값 · 판정은 사람).
+  python3 -I tools/ci/check_required_tests.py --evidence --phase 7 [--repo <root>] [--out <file.json>]
+  → 줄 `EVIDENCE_ITEM …` · `EVIDENCE_ROW …` · 마지막 줄 `REQUIRED_EVIDENCE RESULT: COMPLETE|INCOMPLETE|NO_SPEC …`(종료 0 = COMPLETE만). 명세 = 아래 EVIDENCE_SPEC.
 """
 import glob
 import json
@@ -144,21 +147,293 @@ def load_json(path, default):
         return default
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# E 게이트 최소판 `--evidence` (TEST_PLAN §5.6 v0.7.29 — Queen D-127 Q-PA7-6, 구현 P7-T). **있는지만** 본다: 기록 파일이 있는가 ·
+# 필수 칸(실행자 · 일시 · 빌드(커밋) · 결과 · 성능 보고서는 + 기기 등급 · 원자료 SHA-256 · 판정 4값 열)이 값과 함께 있는가.
+# 값이 맞는지 · 판정이 옳은지는 보지 않는다(사람 · judge_perf.py 몫). 파일 없음 = NOT_RUN(미실행) · 칸 빠짐 = INCOMPLETE(증거 불완전) —
+# 둘 다 통과로 세지 않는다. 지금 명세는 Phase 7만(앞 Phase의 MAN-* · UX-H 기록 대조는 이 최소판 밖 — NO_SPEC).
+# 칸 찾기(줄 단위): 표 줄이면 첫 칸에 이름이 있을 때 값 = 나머지 칸, 다른 칸 안이면 값 = 이름 뒤 그 칸의 첫 마디(`,` `;` `·`까지).
+#   표가 아니면 값 = 이름 뒤 그 줄 나머지(`이름: 값` · JSON `"commit": "…"` 꼴). 값에서 `<…>` 자리 표시 · `…`를 지운 뒤 칸마다 정한 꼴을 찾는다.
+# 표식 줄: `EVIDENCE_ITEM <id> PRESENT|INCOMPLETE|NOT_RUN files=<n> missing=<칸,…|-> path=<첫 파일|->` ·
+#   `EVIDENCE_ROW <REQ> <상태> items=<id:상태,…>` · 마지막 줄 `REQUIRED_EVIDENCE RESULT: COMPLETE|INCOMPLETE|NO_SPEC phase=<N> items=<n>
+#   present=<p> incomplete=<i> not_run=<m>`. JSON(`--out` 또는 <run_dir>/required_evidence.json) format = `boko.required_evidence`.
+# ---------------------------------------------------------------------------------------------------------------------
+EV_ORDER = {"PRESENT": 0, "INCOMPLETE": 1, "NOT_RUN": 2}
+EV_KO = {"PRESENT": "있음", "INCOMPLETE": "증거 불완전", "NOT_RUN": "미실행"}
+EV_PLACEHOLDER = re.compile(r"<[^<>\n]*>|…|\.\.\.")
+EV_HEX_COMMIT = r"(?<![0-9A-Za-z])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9A-Za-z])"
+EV_RESULT_WORDS = (r"달성|미달|판정 불가|미측정|측정 완료|참고|통과|실패|REFERENCE_ONLY|UNDECIDABLE|NOT_MET|NO_DATA|\bMET\b|"
+                   r"\bCOMPLETED?\b|\bINCOMPLETE\b|\bPASS(ED)?\b|\bFAIL(ED)?\b|\bSKIPPED\b|\bTIMEOUT\b|(종료 코드|exit(_code)?)\W{0,3}\d+")
+EV_VERDICT_WORDS = ("달성", "미달", "판정 불가", "미측정", "참고", "측정 완료", "MET", "NOT_MET", "UNDECIDABLE", "REFERENCE_ONLY", "NO_DATA")
+# 고를 값을 나열한 서식 줄(PERFORMANCE_PLAN §10.2 견본의 "달성 / 미달 / 판정 불가 / 미측정" · "측정 완료 + 달성/미달")은 결과 · 판정 칸으로 세지 않는다
+EV_OPTION_LIST = re.compile(r"(달성|미달|판정 불가|미측정|PASS|FAIL)\s*/\s*(달성|미달|판정 불가|미측정|PASS|FAIL)")
+EV_FIELDS = {   # 칸 이름 → (이름 꼴, 값 꼴, 설명). 이름은 대소문자 무시
+    "executor": (r"실행자|측정자|executor|operator|measured_by|run_by", r"[0-9A-Za-z가-힣]", "실행자(측정자)"),
+    "datetime": (r"일시|날짜|측정일|\bdate\b|start_utc|started", r"\d{4}-\d{2}-\d{2}", "일시(YYYY-MM-DD)"),
+    "build": (r"커밋|\bcommit\b", EV_HEX_COMMIT, "빌드(커밋) — `커밋`(commit) 뒤 해시 7자 이상"),
+    "result": (r"결과|판정|게이트 실행|\bresult\b|\bverdict\b|\bexit(_code)?\b|종료 코드", EV_RESULT_WORDS, "결과(달성 · 미달 · PASS · 종료 코드 등)"),
+    "device_class": (r"기기|등급|\bclass\b|\bdevice\b", r"RD-LOW|RD-NORMAL|RD-FLOOR|ref_dev|approx|근사|기준 기기 아님|\bM4\b|\blow\b|\bnormal\b",
+                     "기기 등급(RD-LOW · M4 · 근사 등 — PERFORMANCE_PLAN §4.1)"),
+    "raw_sha256": (r"원자료|data/", r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])",
+                   "원자료 SHA-256(64자리 — `원자료` 줄 또는 data/ 경로가 든 줄, PERFORMANCE_PLAN §10.2 원자료 행)"),
+    "gate_run": (r"", r"\b\d{8}T\d{6}Z-[0-9a-f]{7}-[a-z0-9]{4}\b", "게이트 run_id"),
+}
+EV_SCN06 = r"(?i)scn-?06"
+EV_P7_DATE_DEVICE = r"^\d{4}-\d{2}-\d{2}_[A-Za-z0-9][A-Za-z0-9_-]*?_P7"
+EVIDENCE_SPEC = {
+    7: {
+        "source": "TEST_PLAN §5.6 v0.7.29 — Phase 7 최소판(있는지만) · 행 = §6.2 171~174 · P7 목표 행",
+        "items": [
+            {"id": "PERF-REPORT", "what": "성능 측정 보고서 docs/release/perf/<YYYY-MM-DD>_<device_id>_P7*.md (PERFORMANCE_PLAN §10.2)",
+             "kind": "text", "root": "docs/release/perf", "recursive": False, "name_re": EV_P7_DATE_DEVICE + r"(?![0-9])[^/]*\.md$",
+             "exclude_re": EV_SCN06,
+             "fields": ["executor", "datetime", "build", "result", "device_class", "raw_sha256", "verdict_column"]},
+            {"id": "PERF-DATA", "what": "원자료 보관본 docs/release/perf/data/<YYYY-MM-DD>_<device_id>_P7/ (PERFORMANCE_PLAN §7.3 — 비어 있지 않음)",
+             "kind": "dir", "root": "docs/release/perf/data", "name_re": EV_P7_DATE_DEVICE + r"$"},
+            {"id": "PT03", "what": "판정 출력 judge_perf.py pt03 — pt03.json (경로에 _P7, PERFORMANCE_PLAN §8)", "kind": "json",
+             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt03\.json$", "path_re": r"_P7", "format": "boko.pt03_verdict"},
+            {"id": "PT04", "what": "판정 출력 judge_perf.py pt04 — pt04.json", "kind": "json",
+             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt04\.json$", "path_re": r"_P7", "format": "boko.pt04_verdict"},
+            {"id": "PT05", "what": "판정 출력 judge_perf.py pt05 — pt05.json", "kind": "json",
+             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt05\.json$", "path_re": r"_P7", "format": "boko.pt05_verdict"},
+            {"id": "PT06", "what": "판정 출력 judge_perf.py pt06 — pt06.json", "kind": "json",
+             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt06\.json$", "path_re": r"_P7", "format": "boko.pt06_verdict"},
+            {"id": "SCN06-3RUN", "what": "SCN-06 3회 기록 — docs/release/perf/ 아래 이름에 SCN-06(scn06)이 든 .md · .json (TEST_PLAN §6.2 171 행)",
+             "kind": "text", "root": "docs/release/perf", "recursive": True, "name_re": EV_SCN06 + r".*\.(md|json)$",
+             "fields": ["executor", "datetime", "build", "result"]},
+            {"id": "GATE-RUN", "what": "게이트 실행 증거 docs/phase-reports/evidence/P7/<run_id>/ run.json · verdict.json (save_gate_evidence.py)",
+             "kind": "gate", "root": "docs/phase-reports/evidence/P7"},
+            {"id": "PHASE-REPORT", "what": "Phase 7 결과 보고서 docs/phase-reports/PHASE7_REPORT.md (게이트 run_id · 결과)",
+             "kind": "text", "root": "docs/phase-reports", "recursive": False, "name_re": r"^PHASE7_REPORT\.md$",
+             "fields": ["gate_run", "result"]},
+        ],
+        "rows": [
+            ("REQ-PROC-171", ["PT05", "SCN06-3RUN", "PERF-REPORT", "PERF-DATA"]),
+            ("REQ-PROC-172", ["PT04", "PT06", "PERF-REPORT", "PERF-DATA"]),
+            ("REQ-PROC-173", ["PT05", "PERF-REPORT", "PERF-DATA", "GATE-RUN"]),
+            ("REQ-PROC-174", ["PERF-REPORT", "PERF-DATA", "PT03", "PT04", "PT06"]),
+            ("REQ-PERF-017", ["PT06", "PERF-REPORT"]),
+            ("REQ-TEST-026", ["GATE-RUN"]),
+            ("REQ-TEST-027", ["PERF-REPORT", "PERF-DATA", "PT03", "PT04"]),
+            ("REQ-PLAT-007", ["PERF-REPORT"]),
+            ("PHASE7_REPORT", ["PHASE-REPORT"]),
+        ],
+    },
+}
+
+
+def ev_field_value_spans(line, label_re):
+    """줄에서 칸 이름이 나온 곳마다 값 후보 문자열(위 머리 주석의 규칙)"""
+    out = []
+    if not label_re:
+        return [line]
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        cells = stripped.strip("|").split("|")
+        for ci, cell in enumerate(cells):
+            m = re.search(label_re, cell, re.I)
+            if not m:
+                continue
+            if ci == 0:
+                out.append("|".join(cells[1:]))
+            else:
+                out.append(re.split(r"[,;·]", cell[m.end():], maxsplit=1)[0])
+        return out
+    for m in re.finditer(label_re, line, re.I):
+        out.append(line[m.end():])
+    return out
+
+
+def ev_has_verdict_column(lines):
+    """판정 4값 열: 표 머리 칸이 `판정`으로 시작하고, 그 표의 몸 줄 하나 이상에서 그 칸 값이 4값 낱말로 시작"""
+    for i in range(len(lines) - 1):
+        head, sep = lines[i].strip(), lines[i + 1].strip()
+        if not (head.startswith("|") and re.match(r"^\|[\s:|-]+\|?$", sep) and "-" in sep):
+            continue
+        cells = [c.strip().strip("*` ") for c in head.strip("|").split("|")]
+        cols = [k for k, c in enumerate(cells) if c.startswith("판정")]
+        if not cols:
+            continue
+        for row in lines[i + 2:]:
+            row = row.strip()
+            if not row.startswith("|"):
+                break
+            if EV_OPTION_LIST.search(row):
+                continue
+            rc = [c.strip().strip("*` ") for c in row.strip("|").split("|")]
+            for k in cols:
+                if k < len(rc) and rc[k].startswith(EV_VERDICT_WORDS):
+                    return True
+    return False
+
+
+def ev_text_fields(path, fields):
+    """→ 빠진 칸 목록"""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().split("\n")
+    except OSError:
+        return list(fields)
+    missing = []
+    for name in fields:
+        if name == "verdict_column":
+            if not ev_has_verdict_column(lines):
+                missing.append(name)
+            continue
+        label_re, value_re, _ = EV_FIELDS[name]
+        found = False
+        for line in lines:
+            if line.lstrip().startswith("#") or (name == "result" and EV_OPTION_LIST.search(line)):
+                continue   # 제목 줄은 칸이 아니다 · 고를 값 나열(서식)은 결과가 아니다
+            for span in ev_field_value_spans(line, label_re):
+                if re.search(value_re, EV_PLACEHOLDER.sub("", span), re.I if name not in ("raw_sha256", "build", "gate_run") else 0):
+                    found = True
+                    break
+            if found:
+                break
+        if not found:
+            missing.append(name)
+    return missing
+
+
+def ev_find(repo, item):
+    """→ 맞는 파일 · 폴더의 저장소 기준 상대 경로 목록(정렬)"""
+    root = os.path.join(repo, item["root"])
+    if not os.path.isdir(root):
+        return []
+    found = []
+    if item["kind"] in ("dir", "gate"):
+        for name in sorted(os.listdir(root)):
+            full = os.path.join(root, name)
+            if os.path.isdir(full) and (item["kind"] == "gate" or re.search(item["name_re"], name)):
+                found.append(os.path.relpath(full, repo).replace(os.sep, "/"))
+        return found
+    walker = os.walk(root) if item.get("recursive") else [(root, [], os.listdir(root))]
+    for dirpath, dirnames, filenames in walker:
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        for name in sorted(filenames):
+            rel = os.path.relpath(os.path.join(dirpath, name), repo).replace(os.sep, "/")
+            if not os.path.isfile(os.path.join(dirpath, name)) or not re.search(item["name_re"], name):
+                continue
+            if item.get("exclude_re") and re.search(item["exclude_re"], name):
+                continue
+            if item.get("path_re") and not re.search(item["path_re"], rel):
+                continue
+            found.append(rel)
+    return sorted(found)
+
+
+def ev_check_item(repo, item):
+    paths = ev_find(repo, item)
+    per_file = []
+    for rel in paths:
+        full = os.path.join(repo, rel)
+        if item["kind"] == "text":
+            missing = ev_text_fields(full, item["fields"])
+        elif item["kind"] == "json":
+            doc = load_json(full, None)
+            missing = [] if isinstance(doc, dict) and doc.get("format") == item["format"] else ["format"]
+        elif item["kind"] == "dir":
+            missing = [] if any(not n.startswith(".") for n in os.listdir(full)) else ["contents"]
+        else:   # gate — run.json(start_utc · commit · windowed) · verdict.json(result)
+            run = load_json(os.path.join(full, "run.json"), None) or {}
+            verdict = load_json(os.path.join(full, "verdict.json"), None) or {}
+            missing = []
+            if not re.match(r"\d{4}-\d{2}-\d{2}", str(run.get("start_utc", ""))):
+                missing.append("datetime")
+            if not re.search(EV_HEX_COMMIT, str(run.get("commit", ""))):
+                missing.append("build")
+            if verdict.get("result") not in ("PASS", "FAIL"):
+                missing.append("result")
+            if run.get("windowed") is not True:
+                missing.append("windowed")
+        per_file.append({"path": rel, "missing": missing})
+    if not per_file:
+        status = "NOT_RUN"
+    elif item["kind"] == "gate":   # 게이트 증거는 하나라도 칸이 다 있으면 됨(앞선 실패 실행 증거가 남아 있을 수 있다)
+        status = "PRESENT" if any(not f["missing"] for f in per_file) else "INCOMPLETE"
+    else:
+        status = "INCOMPLETE" if any(f["missing"] for f in per_file) else "PRESENT"
+    missing_all = sorted({m for f in per_file for m in f["missing"]}) if status == "INCOMPLETE" else []
+    return {"id": item["id"], "what": item["what"], "status": status, "status_ko": EV_KO[status], "files": per_file,
+            "missing_fields": missing_all}
+
+
+def evidence_main(repo, phase, out_path):
+    spec = EVIDENCE_SPEC.get(phase)
+    if spec is None:
+        doc = {"format": "boko.required_evidence", "version": 1, "phase": phase, "result": "NO_SPEC",
+               "note": "최소판 명세는 Phase 7만 — TEST_PLAN §5.6 v0.7.29"}
+        line = "REQUIRED_EVIDENCE RESULT: NO_SPEC phase=%d items=0 present=0 incomplete=0 not_run=0" % phase
+    else:
+        items = [ev_check_item(repo, it) for it in spec["items"]]
+        by = {it["id"]: it for it in items}
+        rows = []
+        for req, ids in spec["rows"]:
+            worst = max((by[i]["status"] for i in ids), key=lambda s: EV_ORDER[s])
+            rows.append({"row": req, "status": worst, "status_ko": EV_KO[worst], "items": [{"id": i, "status": by[i]["status"]} for i in ids]})
+        counts = {s: sum(1 for it in items if it["status"] == s) for s in EV_ORDER}
+        result = "COMPLETE" if counts["PRESENT"] == len(items) else "INCOMPLETE"
+        for it in items:
+            print("EVIDENCE_ITEM %s %s files=%d missing=%s path=%s (%s)" % (
+                it["id"], it["status"], len(it["files"]), ",".join(it["missing_fields"]) or "-",
+                it["files"][0]["path"] if it["files"] else "-", it["status_ko"]))
+        for r in rows:
+            print("EVIDENCE_ROW %s %s items=%s (%s)" % (r["row"], r["status"], ",".join("%s:%s" % (x["id"], x["status"]) for x in r["items"]),
+                                                       r["status_ko"]))
+        doc = {"format": "boko.required_evidence", "version": 1, "phase": phase, "spec": spec["source"],
+               "note": "있는지만 본다 — 값 · 판정은 사람과 판정 스크립트 몫. NOT_RUN(미실행) · INCOMPLETE(증거 불완전)은 통과로 세지 않는다",
+               "fields": {k: v[2] for k, v in EV_FIELDS.items()}, "items": items, "rows": rows,
+               "counts": {"items": len(items), "present": counts["PRESENT"], "incomplete": counts["INCOMPLETE"], "not_run": counts["NOT_RUN"]},
+               "result": result}
+        line = "REQUIRED_EVIDENCE RESULT: %s phase=%d items=%d present=%d incomplete=%d not_run=%d" % (
+            result, phase, len(items), counts["PRESENT"], counts["INCOMPLETE"], counts["NOT_RUN"])
+    if out_path:
+        os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(doc, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+    print(line)
+    return 0 if doc["result"] == "COMPLETE" else 1
+
+
 def main(argv):
-    if len(argv) < 2:
-        print("usage: check_required_tests.py <run_dir> [--phase N] [--repo <dir>]", file=sys.stderr)
-        return 2
-    run_dir = os.path.abspath(argv[1])
+    usage = ("usage: check_required_tests.py <run_dir> [--phase N] [--repo <dir>]\n"
+             "       check_required_tests.py --evidence --phase N [--repo <dir>] [--out <file.json>] [<run_dir>]")
     repo = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     phase = 0
-    i = 2
-    while i < len(argv):
-        if argv[i] == "--phase":
-            phase = int(argv[i + 1]); i += 2
-        elif argv[i] == "--repo":
-            repo = os.path.abspath(argv[i + 1]); i += 2
-        else:
-            print("unknown arg " + argv[i], file=sys.stderr); return 2
+    evidence = False
+    out_path = None
+    positional = []
+    i = 1
+    try:
+        while i < len(argv):
+            if argv[i] == "--phase":
+                phase = int(argv[i + 1]); i += 2
+            elif argv[i] == "--repo":
+                repo = os.path.abspath(argv[i + 1]); i += 2
+            elif argv[i] == "--evidence":
+                evidence = True; i += 1
+            elif argv[i] == "--out":
+                out_path = os.path.abspath(argv[i + 1]); i += 2
+            elif argv[i].startswith("--"):
+                print("unknown arg " + argv[i], file=sys.stderr); return 2
+            else:
+                positional.append(argv[i]); i += 1
+    except (IndexError, ValueError):
+        print(usage, file=sys.stderr)
+        return 2
+    if evidence:
+        if len(positional) > 1:
+            print(usage, file=sys.stderr)
+            return 2
+        if out_path is None and positional:
+            out_path = os.path.join(os.path.abspath(positional[0]), "required_evidence.json")
+        return evidence_main(repo, phase, out_path)
+    if len(positional) != 1 or out_path is not None:
+        print(usage, file=sys.stderr)
+        return 2
+    run_dir = os.path.abspath(positional[0])
     planned_doc = load_json(os.path.join(run_dir, "planned_tests.json"), None)
     if planned_doc is None:
         print("REQUIRED_TESTS RESULT: FAIL phase=%d reason=no_planned_tests_json" % phase)
