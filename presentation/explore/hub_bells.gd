@@ -15,6 +15,13 @@ extends Node3D
 ## 모양·반짝 = 자산 키 표의 두 줄(core.mesh.wind_bell · core.fx.bell_glint — P6-AR 1b)이 가리키는 생성기만(P6-I0 CR-EX-3: 단계 1b의 `procedural:` 대체 길은
 ##   지웠다). 키가 풀리지 않으면 그 그림 없이(방울 줍기는 그대로) WARN 한 줄 `bell_asset_unresolved`.
 ## R-8: module_id 문자열이 없다(world_id·collectible_id·marker는 데이터에서 온다).
+## (P7-O3 — 조사 PB C-2 구현만, '낮음'에서 끌지는 단계 3 — Q-PB-7) 반짝 비용 줄이기 — 그림 · 움직임 줄이기 대체는 그대로:
+##   ① 재질 공유: 방울마다 반짝을 만들 때 자원 사전 `_fx_shared`를 넘겨 입자 처리 재질(크기 곡선 포함) · 조각 메시 · 멈춘 반짝 메시를 허브 하나에서
+##      한 벌만 만든다(예전 = 방출기마다 새 ParticleProcessMaterial · 메시 · 곡선 텍스처). 허브가 사라지면 이 노드와 함께 풀린다(정적 캐시 아님).
+##   ② 화면 밖이면 멈춤: 반짝의 보이는 상자 = ProceduralFx.visibility_box(fx_bell_glint)(반짝이 닿는 곳에 맞춤 — 예전 8 m 상자는 화면 밖 방울도
+##      보인다고 셌다). 엔진은 보이는 상자가 화면에 들지 않는 입자를 처리하지도 그리지도 않는다.
+##   ③ 비율 연결: set_fx_ratio가 **이미 붙은 반짝에도** 곧바로 입자 비율을 건다(예전 = 다음에 만드는 반짝만 — 지금 붙은 것은 허브의
+##      QualityPresets.apply가 트리를 돌 때만 맞았다). 다시 만드는 반짝(움직임 줄이기 바뀜 · 새로 보이는 방울)도 지금 비율로 만든다.
 
 signal bell_picked(collectible_id: StringName, value: Dictionary)
 signal bell_refused(collectible_id: StringName, code: StringName)
@@ -46,6 +53,7 @@ var _armed: Dictionary = {}          # collectible_id → bool(이번에 들어�
 var _skipped: Array[Dictionary] = [] # [{collectible_id, marker, code}]
 var _reduce_motion: bool = false
 var _fx_ratio: float = 1.0
+var _fx_shared: Dictionary = {}      # (P7-O3 ①) ProceduralFx 자원 나눠 쓰기 사전(반짝 재질 · 조각 메시 · 멈춘 반짝 메시 — 이 허브 하나)
 var _mesh: ArrayMesh = null
 var _unresolved_warned: Dictionary = {}   # 자산 키 → true(풀리지 않음 WARN 한 번)
 var _player: Node3D = null
@@ -81,9 +89,20 @@ func set_reduce_motion(on: bool) -> void:
 		_replace_glint(bell)
 
 
-## 늘 도는 반짝의 입자 비율(품질 particle_ratio — 허브 apply_quality가 넘긴다)
+## 늘 도는 반짝의 입자 비율(품질 particle_ratio — 허브 apply_quality가 넘긴다). (P7-O3 ③) 이미 붙은 반짝에도 곧바로 건다
 func set_fx_ratio(ratio: float) -> void:
 	_fx_ratio = clampf(ratio, 0.0, 1.0)
+	for id: Variant in _bells.keys():
+		var glint: Node = (_bells[id] as Node3D).get_node_or_null(^"Glint")
+		if glint == null:
+			continue
+		for e: Node in glint.find_children("*", "GPUParticles3D", true, false):
+			(e as GPUParticles3D).amount_ratio = _fx_ratio
+
+
+## 지금 입자 비율(시험 · 진단)
+func get_fx_ratio() -> float:
+	return _fx_ratio
 
 
 ## 진행에 맞춰 다시 그린다: 줍지 않았고 보이는 것 = 있음, 나머지 = 없음
@@ -268,7 +287,7 @@ func _replace_glint(bell: Node3D) -> void:
 		bell.remove_child(old)
 		old.queue_free()
 	var gen: StringName = _generator(GLINT_KEY)
-	var fx: Node3D = ProceduralFx.build_for(gen, _palette, true, _fx_ratio, _reduce_motion) if gen != &"" else null
+	var fx: Node3D = ProceduralFx.build_for(gen, _palette, true, _fx_ratio, _reduce_motion, _fx_shared) if gen != &"" else null
 	if fx == null:
 		return
 	fx.name = "Glint"
