@@ -1,4 +1,4 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.6.0, Phase 7 착수 계약 — 측정 계획 넷 · 판정 스크립트 · 기준 기기 한 대)
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.6.1, Phase 7 단계 1 — 누수 추세 지표 `footprint_mib`(Queen D-131))
 
 | 항목 | 내용 |
 |---|---|
@@ -102,6 +102,7 @@
 | `static_mem_mib` | `MEMORY_STATIC` / 2²⁰ (순간값 — 누수 추세용) | MiB | PerfSampler | ✔ |
 | `video_mem_peak_mib` / `texture_mem_mib` / `buffer_mem_mib` | `RENDER_VIDEO_MEM_USED` / `RENDER_TEXTURE_MEM_USED` / `RENDER_BUFFER_MEM_USED` (최대) | MiB | PerfSampler | ✘ |
 | `rss_peak_mib` / `rss_med_mib` | 프로세스 상주 메모리, 1 s 간격 바깥 표본의 최대·중앙값. macOS·Linux `ps -o rss= -p <pid>`(KiB), Linux 보조 `/proc/<pid>/status`의 `VmRSS`·`VmHWM`, Windows `(Get-Process -Id <pid>).WorkingSet64` · `PeakWorkingSet64` | MiB | OS 샘플러(§2.3) | ✔ |
+| `footprint_mib` / `footprint_peak_mib`(v0.6.1 — Queen D-131) | 프로세스가 **혼자 쥔 메모리**(압축 · 스왑으로 내보낸 몫 포함) — 1 s(macOS는 15 s까지 허용) 간격 바깥 표본. macOS `footprint -p <pid>`의 phys_footprint, Windows `(Get-Process -Id <pid>).PrivateMemorySize64`(Private Bytes), Linux `/proc/<pid>/status`의 `RssAnon + VmSwap`. **까닭**: macOS RSS는 메모리 압축 · 스왑된 몫을 빼서 압박이 생기면 **떨어진다**(P7-L M4 soak 시험 운전 — 같은 순간 RSS 252 MiB · phys_footprint 902 MB, BUG-0094) — 누수 추세를 가린다. Windows `WorkingSet64`도 OS가 잘라 낸다(추정) | MiB | OS 샘플러(§2.3) | ✔ |
 | `node_count` / `object_count` / `resource_count` / `orphan_nodes` | `OBJECT_NODE_COUNT` / `OBJECT_COUNT` / `OBJECT_RESOURCE_COUNT` / `OBJECT_ORPHAN_NODE_COUNT` (B5-E2) | 개 | PerfSampler·누수 테스트 | ✔ |
 | `boot_to_menu_ms` | **바깥 시계**: 런처가 프로세스를 만들기 직전 시각 → 표준 출력에 `BOKO_MARK menu_interactive` 줄이 나온 시각. 표식은 메인 메뉴가 `setup()`을 끝내고 입력 처리를 켠 뒤 **첫 프레임이 그려진 다음 프레임**(`RenderingServer.frame_post_draw` 1회 뒤)에 1회 출력한다 | ms | 런처(§2.3) + 표식 | ✔(렌더 제외 시간만) |
 | `boot_to_menu_internal_ms` | 같은 표식 줄에 실린 `Time.get_ticks_msec()` 값(엔진 시작 기준 — B5-E5처럼 프로세스 생성 일부가 빠짐) | ms | 표식 | ✔ |
@@ -197,6 +198,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 2) t_launch = 단조 시계(ms)  →  실행:  <BoKo 실행 파일> --fullscreen|--windowed --resolution WxH -- --perf-marks --bench=<bench_id> --bench-out=<out_dir>/<run_id>.json
 3) 표준 출력을 한 줄씩 읽어 BOKO_MARK 줄마다 (바깥 시각 − t_launch)를 marks.jsonl에 기록
 4) 1 s마다 RSS 표본 → rss.csv  (macOS/Linux: ps -o rss= -p PID · Windows: Get-Process -Id PID 의 WorkingSet64, 끝에 PeakWorkingSet64)
+   + (v0.6.1 — D-131) 같은 표본에 footprint_kib 열(macOS footprint -p PID phys_footprint — 느리면 15 s마다 · Windows PrivateMemorySize64 · Linux RssAnon+VmSwap)
 4b) 같은 1 s마다 CPU·GPU 사용 표본 → cpu.csv(t_s, proc_cpu_time_s, proc_cpu_pct) · gpu_util.csv(t_s, gpu_util_pct, scope=process|system)
     CPU: macOS/Linux "ps -o time= -p PID" 차분, Linux 보조 /proc/PID/stat · Windows (Get-Process -Id PID).TotalProcessorTime 차분
     GPU: macOS ioreg IOAccelerator "Device Utilization %"(system) · Windows Get-Counter GPU Engine pid_PID *engtype_3D(process)
@@ -599,7 +601,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 | 명령 | 입력(계획 — §2.4) | 행 | 판정식 | 표준 출력 마지막 줄 |
 |---|---|---|---|---|
-| `pt03` | `p7`(BENCH-01~05) · `soak` | 장면 · 월드 × {RSS 최대 · 정적 · 비디오 · 텍스처} | `rss_peak_mib ≤ 1024` → 달성(판정 목표 §1.1), 설계 상한 600 MiB 넘음 = 경고 열 | `PT03_RESULT: <값> device=<class> scenes=<n> over_design=<k>` |
+| `pt03` | `p7`(BENCH-01~05) · `soak` | 장면 · 월드 × {RSS 최대 · footprint 최대(v0.6.1) · 정적 · 비디오 · 텍스처} | `max(rss_peak_mib, footprint_peak_mib) ≤ 1024` → 달성(v0.6.1 — D-131: 둘 중 큰 값 · footprint가 없으면 rss만 쓰고 표에 적음)(판정 목표 §1.1), 설계 상한 600 MiB 넘음 = 경고 열 | `PT03_RESULT: <값> device=<class> scenes=<n> over_design=<k>` |
 | `pt04` | `p7` ① | BENCH-01~04 × 기기 등급(normal · low) | §1.1 PF-1~PF-3 — **OD-29 승인 전 기본값**: 일반 `fps_avg ≥ 60 ∧ low1_fps ≥ 48` · 저사양 `fps_avg ≥ 30 ∧ low1_fps ≥ 24`, 네 장면 모두 + 편차 한도(§3.2). **58.8 판정은 참고 열**(`reference_0_98`) — 판정 칸에 쓰지 않는다. 가장 나쁜 실행이 기준의 90 % 미만이면 `unstable_worst` 표시("달성(불안정)" — §3.2) | `PT04_RESULT: <값> device=<class> scenes=<n> reps=ok\|short` |
 | `pt05` | `soak` | L-1 · L-2 · L-3 · L-4(기울기 셋) · L-5(둘) · L-6 · 안정성(크래시 · 타임아웃 · ERROR · `presentation_timeout` · `HOOK_*`) · 바퀴 수 | PT-05 표 그대로(20바퀴 미만 → `UNDECIDABLE` `laps_short`) | `PT05_RESULT: <값> device=<class> laps=<n> leak=ok\|fail\|unknown stability=ok\|fail` |
 | `pt06` | `p7` ① ② | 장면 × §1.3 지표 묶음(중앙값 · p95 · 최대) + 스윕 감소율 + 병목 판단(§1.2 `gpu_bound_sweep` 경계) | **보고형**(TEST_PLAN §6.4): 표가 빠짐없으면 `COMPLETE`, 빠진 칸이 있으면 `INCOMPLETE`(어느 칸인지 적음). §1.3 예산 = 경고 열 | `PT06_RESULT: COMPLETE\|INCOMPLETE\|NO_DATA device=<class> scenes=<n> over=<k>` |
@@ -646,7 +648,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 시간 · 반복 | **2시간**(PRD 예시값 채택, 추정 — 아이 한 세션 15~40분(PRD A-4)의 3배 이상 여유) · BENCH-05 바퀴를 끝없이 반복(바퀴당 3~5분 추정 → **24~40바퀴**). 바퀴마다 퍼즐 Run/Stop/Reset 묶음 50회, 언어 ko↔en 1회, 일시정지 메뉴 1회, 저장 여러 번. **최소 20바퀴**가 안 되면 시간을 늘린다 |
 | 검사점 | 바퀴 끝 **월드맵 idle**(같은 화면·같은 상태)에서: `node_count`, `object_count`, `resource_count`, `orphan_nodes`, `static_mem_mib`, `rss_mib`, `video_mem_mib`, EventManager 시그널 연결 수 합계, BokoLog ERROR 줄 수 |
 | 워밍업 제외 | 처음 2바퀴(캐시·셰이더가 채워지는 구간)는 기준선 계산에서 뺀다. 기준 검사점 = 3번째 바퀴 |
-| 누수 판정 (모두 만족해야 "누수 없음") | **L-1 (정확)** 모든 검사점 `orphan_nodes` = 0 · **L-2 (정확)** 3바퀴 이후 모든 검사점의 `node_count` = 기준 검사점 값 · **L-3 (정확)** EventManager 연결 수 = 기준값 · **L-4 (추세)** 3바퀴~끝 검사점에 최소제곱 직선을 맞춘 `static_mem_mib` 기울기 ≤ **2 MiB/시간**, `rss_mib` 기울기 ≤ **10 MiB/시간**, `object_count` 기울기 ≤ **1 %/시간**(기준값 대비) · **L-5 (경계)** 끝 검사점 − 기준 검사점: `static_mem` ≤ +8 MiB, `rss` ≤ +32 MiB(PERF-008 "10회 전환 뒤 허용치"와 같은 값) · **L-6** `resource_count` 끝 − 기준 ≤ 2 (제안 — Godot 내부 캐시 흔들림 여유, 추정) |
+| 누수 판정 (모두 만족해야 "누수 없음") | **L-1 (정확)** 모든 검사점 `orphan_nodes` = 0 · **L-2 (정확)** 3바퀴 이후 모든 검사점의 `node_count` = 기준 검사점 값 · **L-3 (정확)** EventManager 연결 수 = 기준값 · **L-4 (추세)** 3바퀴~끝 검사점에 최소제곱 직선을 맞춘 `static_mem_mib` 기울기 ≤ **2 MiB/시간**, `rss_mib` 기울기 ≤ **10 MiB/시간**(v0.6.1 — D-131: **`footprint_mib`에도 같은 한도**를 걸고 둘 다 만족해야 한다. `footprint_mib`가 없는 실행은 L-4 · L-5 = 판정 불가), `object_count` 기울기 ≤ **1 %/시간**(기준값 대비) · **L-5 (경계)** 끝 검사점 − 기준 검사점: `static_mem` ≤ +8 MiB, `rss` ≤ +32 MiB · `footprint` ≤ +32 MiB(v0.6.1 — D-131)(PERF-008 "10회 전환 뒤 허용치"와 같은 값) · **L-6** `resource_count` 끝 − 기준 ≤ 2 (제안 — Godot 내부 캐시 흔들림 여유, 추정) |
 | 안정성 판정 (REQ-PROC-171) | 크래시 0(프로세스가 `result: COMPLETED`로 끝남), 외부 타임아웃 0, BokoLog ERROR 0, `presentation_timeout` 경고 0, `HOOK_*` 런타임 오류 0 |
 | 자동화 | 자동. 결과 그래프(검사점별 메모리·노드 수)는 판정 스크립트가 CSV + 표로 낸다(그림은 선택) |
 | 기기 | 기준 기기 각각. 기기가 없으면 M4에서만 → **macOS 누수 판정은 가능**(엔진·게임 코드의 누수는 대부분 플랫폼과 무관 — 추정), Windows·Linux는 "판정 불가"(드라이버 메모리는 플랫폼마다 다름). **v0.6.0 — D-128**: Windows 몫 = RD-LOW 2차 세션 `soak`(§2.4), macOS 몫 = M4(Windows 세션보다 먼저 시험 운전 — PHASE7_PLAN), Linux = 판정 불가. 판정 출력 `judge_perf.py pt05` |
@@ -844,6 +846,7 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-12-13 | 0.5.6 | **Phase 5 단계 4 — P5 측정 기록**(Queen D-106 — 측정 P5-M, 메모 `docs/phase-reports/PHASE5_NOTES_M.md` 8절 정본 요청, 지표 정의·예산 값·판정 규칙 불변): §10.1 P5 행에 측정 기록 링크와 첫 값(REQ-PERF-015) · §7.1 BENCH-03 "썸네일 모두 로드" → 카드 썸네일 자원을 벤치가 로드해 쥠(제품 월드맵이 그리지 않음 — N-5M-03) · §8 PT-01 결과에 "검사 경로 수를 함께 적는다" · P5 BENCH-03 창 3회 = PT-04 반복 수 미달로 기록(P7에 5회) | Queen |
 | 2026-12-19 | 0.5.7 | **Phase 6 단계 4 — P6 측정 기록**(Queen D-122 — 측정 P6-M, 메모 `docs/phase-reports/PHASE6_NOTES_M.md` 8절 정본 요청 1~8, 지표 정의 · 예산 값 · 반복 수 · 판정 규칙 불변): §10.1 P6 행에 측정 기록 링크와 값(REQ-PERF-015) · §7.1 BENCH-05 P6 부분 `--p6=ui|status|music`(따로 번호 없음 — BENCH-10은 `font_warmup`) · BENCH-05 네 월드 런 측정 창 = 다음 월드 허브(`content_stats.window_world`) · §5.8 "전환 중 끊김"에 모달 열기가 든다(P6 넘음 = BUG-0089) · §3.2 회귀는 같은 시각 A/B로 판단 · 실사용 틀 시간은 화면 주사율에 매임 — 틀 비용은 여유 측정으로 | Queen |
 | 2026-12-19 | 0.6.0 | **Phase 7 착수 계약**(Queen D-127 · 사용자 D-128 — `docs/phase-reports/PHASE7_PLAN.md` 단계 0 계약 목록 1~6, 반영 P7-S(Queen 배정) — 반영표 `docs/phase-reports/PHASE7_NOTES_S.md`, **지표 정의 · 예산 값 · 반복 수 · 판정 기준 불변**): 새 §2.4 **측정 계획 `smoke` · `p7` · `soak` · `compat`**(sh · ps1 같은 이름, 반복 수 · 시간 추정) · §2.3 Windows 기다림 주기 20 → **10 s**(D-065 Q18 (b) 이행) · §2.1 T-2 · §2.2 **초기 로딩 판정 = 벤치 빌드 `bench_boot`**, 릴리스 표식 미룸(Q-PB-6) · §3.3 판정 스크립트 값(`MET` · `NOT_MET` · `UNDECIDABLE` · `NO_DATA` + 참고 `REFERENCE_ONLY`, 58.8 = 참고 열) · §4.1 **D-128 기준 기기 = 저사양 PC 한 대**(일반 PC 행 · PERF-010 = 계획된 판정 불가, PLAT-007 = 근사 또는 판정 불가)와 등급 기록 규칙(근사 표시) · §4.3 개인 정보 규칙(컴퓨터 · 사용자 이름 안 적음, 모델명은 동의 때만) · §5.8 **P7 실패 = 기준 기기 값으로 확정한 예산만**(단계 6, M4 대조는 경고), 기계 판독본 `budgets.json` `runtime_budgets` · §7.1 **BENCH-02 실제 월드 허브**(가장 무거운 허브 — 옛 시험 허브는 A/B 기준만, Q-PB-8) · **BENCH-04 `menu` 정의** · **BENCH-06 대본 · 검사점** · 다시 그리기 계수기(BUG-0090 진단) · §7.2 칸 `redraw_counters` · `soak` · `model_recorded` · §7.3 **결과 이름 `<YYYY-MM-DD>_<device_id>_P7_<plan>_<commit7>`** · 측정 전용 가지 회수(D-128) · §8 **판정 스크립트 pt03 · pt04 · pt05 · pt06 입출력 계약** · PT-02 · PT-03 · PT-04 · PT-05 · PT-06 칸 · §10.1 P7 행 · §10.2 일반 PC 행 · §12.1 U-PP-01 · 02 | P7-S |
+| 2026-12-19 | 0.6.1 | **누수 추세 지표 `footprint_mib`**(Queen D-131 — P7-L M4 soak 시험 운전: macOS RSS는 압축 · 스왑 몫을 빼서 바퀴마다 떨어지는데 phys_footprint는 바퀴마다 약 +12~14 MB, BUG-0094): 1.2절 지표 행 · 2.3절 표본 `footprint_kib` 열(macOS `footprint -p` · Windows `PrivateMemorySize64` · Linux `RssAnon + VmSwap`) · PT-05 L-4 · L-5에 footprint도 같은 한도(없으면 판정 불가) · `pt03` = RSS · footprint 중 큰 값. 구현 = P7-K(런처) · P7-L(판정) | Queen |
 
 ---
 

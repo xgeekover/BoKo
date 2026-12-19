@@ -1,0 +1,58 @@
+{
+ "format": "boko.planned_tests",
+ "total": 5,
+ "ids": [
+  {
+   "id": "ZQ-T01",
+   "source": "fixture",
+   "section": "c8 sample",
+   "line": 1,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "ZQ-T02",
+   "source": "fixture",
+   "section": "c8 sample",
+   "line": 1,
+   "phase": 1,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "ZQ-T03",
+   "source": "fixture",
+   "section": "c8 sample",
+   "line": 1,
+   "phase": 1,
+   "conditional": "",
+   "mode": "windowed",
+   "name": ""
+  },
+  {
+   "id": "ZQ-T04",
+   "source": "fixture",
+   "section": "c8 sample",
+   "line": 1,
+   "phase": 2,
+   "conditional": "",
+   "mode": "headless",
+   "name": ""
+  },
+  {
+   "id": "ZQ-T05",
+   "source": "fixture",
+   "section": "c8 sample",
+   "line": 1,
+   "phase": 1,
+   "conditional": "채택 시",
+   "mode": "headless",
+   "name": ""
+  }
+ ],
+ "r4_pass": true,
+ "duplicate_planned_ids": []
+}
