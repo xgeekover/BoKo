@@ -14,6 +14,9 @@ extends Node
 ##   resource_count · orphan_nodes · static_mib · video_mib · EventManager 연결 수 합 · 로그 셈(ERROR · 경고 · presentation_timeout · HOOK_ — 이 장면이
 ##   OS.add_logger로 붙인 셈 전용 Logger, 제품 조립은 건드리지 않음) · rss_mib(ps · tasklist — bench_transition.rss_mib, 못 읽으면 null) + 표식
 ##   `BOKO_MARK soak_checkpoint lap=<n>`(런처 rss.csv와 맞춤용). 검사점마다 `<bench_out>/soak_checkpoints.jsonl`에 바로 한 줄 덧붙인다(크래시가 나도 앞 검사점이 남게).
+## **44스테이지 메모리 패스**(`--soak-pass=stages` — PT-02 "모든 스테이지(44개)를 한 번씩 거쳐 잰 메모리 변화", soak 바퀴와 **다른 실행 1회**, P7-L 결정):
+##   월드마다 허브 첫 검사점 → 스테이지 목록 차례로 진입 · 기준 해답 · 허브 검사점(node_count − 허브 첫 값 · orphan · resource · RSS) → 월드맵. 줄은
+##   `<bench_out>/soak_stage_pass.jsonl`, 결과 칸 soak.mode = "stages" · soak.stage_pass[] · content_stats.cycle = "soak_stage_pass"(판정 도구 pt03 · pt05는 이 실행을 뺀다).
 ## 길이: `--soak-s=<초>`(기본 7200) · `--soak-laps=<n>`(기본 20 — 시간이 끝나도 이 바퀴까지, 상한 soak_s + 540 s · 다음 바퀴가 상한을 넘을 듯하면 시작하지 않음).
 ##   이 두 인수는 실행기 parse_args를 거치지 않고 이 장면이 명령줄에서 직접 읽는다(`--` 뒤 사용자 인수 · 앞 엔진 인수 둘 다 — 실행기를 고치지 않아도 된다).
 ## **제품 길과 다른 점(측정 때문 — 숨기지 않는다)**: ① 저장 = bench_p5.seed_save(모든 월드를 끝낸 저장 — bench_worlds와 같음: 오프닝 컷신 · 안내 카드 없이
@@ -23,12 +26,13 @@ extends Node
 ##   bench_soak() → 결과 `soak`(K 연결) · bench_stats() → content_stats · bench_marks() → 결과 marks 앞에 · bench_cleanup().
 
 const BenchTransition := preload("res://tests/performance/bench/bench_transition.gd")
-const BenchPuzzle := preload("res://tests/performance/bench/bench_puzzle.gd")
 const BenchP5 := preload("res://tests/performance/bench/bench_p5.gd")
 const MAIN_SCENE: String = "res://presentation/app/main.tscn"
 const SAVE_ROOT: String = "user://bench/soak/"
 const DEFAULT_OUT: String = "user://bench/results/"
 const CHECKPOINT_FILE: String = "soak_checkpoints.jsonl"
+const STAGE_PASS_FILE: String = "soak_stage_pass.jsonl"
+const STAGE_PASS_MAX_S: float = 3600.0   # 44스테이지 패스 상한(스테이지 하나 ≈ 진입 + 기준 해답 3배속 + 허브 ≈ 15 s 미만 — 넉넉히)
 const DEFAULT_SOAK_S: float = 7200.0     # §8 PT-05 2시간
 const DEFAULT_LAPS_MIN: int = 20         # §8 PT-05 최소 20바퀴
 const TAIL_S: float = 540.0              # 20바퀴가 안 될 때 더 도는 상한(런처 외부 시간 제한 soak_s + 600 s 안)
@@ -44,6 +48,154 @@ const STABLE_FRAMES: int = 20
 const STABLE_MAX_MS: int = 3000
 const LOCALE_A: String = "ko"
 const LOCALE_B: String = "en"
+
+
+## 기준 해답 프로그램 전체(main · functions · variables)를 편집 원본에 채운다 — `tests/support/program_fill.gd`(ProgramFill)의 **사본**.
+## 벤치 빌드는 tests/support를 빼고 내보내므로(export_presets bench_* exclude) 여기 둔다. BenchPuzzle.set_program은 main만 넣어 함수를 쓰는 W4 스테이지
+## (s02 ~ s04 · s12)를 못 푼다 — 44스테이지 패스(P7-L)가 이 몫을 쓴다. 규칙은 원본 머리 주석 그대로(편집 연산 EditOp만, 잠긴 것은 그대로).
+class SoakFill:
+	extends RefCounted
+
+	static func fill(pm: ProgramModel, program: Dictionary) -> Result:
+		var parsed: Result = ProgramModel.from_dict(program)
+		if not parsed.ok:
+			return parsed
+		var src: ProgramModel = parsed.value
+		var fmap: Dictionary = {}     # 기준 해답 function_id → 편집 원본 function_id
+		var vmap: Dictionary = {}     # 기준 해답 variable_id → 편집 원본 variable_id
+		# (1) 잠기지 않은 main 노드 지우기
+		var locked_main: Dictionary = {}
+		for old: ProgramNode in pm.get_main():
+			if old.locked:
+				locked_main[old.node_id] = true
+				continue
+			var rr: Result = pm.apply(EditOp.remove_node(old.node_id))
+			if not rr.ok:
+				return _why(rr, "remove main node %s" % old.node_id)
+		# (2) 변수
+		for vd: VariableDecl in src.get_variables():
+			var have: VariableDecl = _var(pm, vd.variable_id)
+			if have != null:
+				vmap[vd.variable_id] = vd.variable_id
+				if have.initial != vd.initial:
+					var ri: Result = pm.apply(EditOp.set_variable_initial(vd.variable_id, vd.initial))
+					if not ri.ok:
+						return _why(ri, "set initial of %s" % vd.variable_id)
+				continue
+			var rv: Result = pm.apply(EditOp.declare_variable(vd.label_key, vd.initial))
+			if not rv.ok:
+				return _why(rv, "declare variable %s" % vd.variable_id)
+			vmap[vd.variable_id] = String(rv.value)
+		# (3) 함수
+		for fn: ProgramNode in src.get_functions():
+			var fid: String = String(fn.params.get("function_id", ""))
+			var have_fn: ProgramNode = _fn(pm, fid)
+			if have_fn != null:
+				fmap[fid] = fid
+				if have_fn.locked:
+					continue
+				for old_b: ProgramNode in have_fn.body.duplicate():
+					var rb: Result = pm.apply(EditOp.remove_node(old_b.node_id))
+					if not rb.ok:
+						return _why(rb, "clear body of %s" % fid)
+				var rf0: Result = _fill_body(pm, have_fn.node_id, fn, fmap, vmap)
+				if not rf0.ok:
+					return rf0
+				continue
+			var before := PackedStringArray()
+			for f0: ProgramNode in pm.get_functions():
+				before.append(String(f0.params.get("function_id", "")))
+			var rd: Result = pm.apply(EditOp.define_function(String(fn.params.get("label_key", ""))))
+			if not rd.ok:
+				return _why(rd, "define function %s" % fid)
+			var made: ProgramNode = pm.find_node(String(rd.value))
+			if made == null:
+				return Result.failure_code(&"fill_function_missing", "defined function node %s not found" % str(rd.value))
+			fmap[fid] = String(made.params.get("function_id", ""))
+			var rf: Result = _fill_body(pm, made.node_id, fn, fmap, vmap)
+			if not rf.ok:
+				return rf
+		# (4) main
+		var i: int = 0
+		for n: ProgramNode in src.get_main():
+			if locked_main.has(n.node_id):
+				i += 1
+				continue
+			var at := SlotAddress.new()
+			at.parent_id = ""
+			at.slot = &"main"
+			at.index = i
+			var r: Result = pm.apply(EditOp.insert_node(_remap(n.to_dict(), fmap, vmap), at))
+			if not r.ok:
+				return _why(r, "insert main[%d] %s" % [i, n.block_id])
+			i += 1
+		return Result.success(pm)
+
+
+	static func _fill_body(pm: ProgramModel, fn_node_id: String, fn: ProgramNode, fmap: Dictionary, vmap: Dictionary) -> Result:
+		var i: int = 0
+		for b: ProgramNode in fn.body:
+			var at := SlotAddress.new()
+			at.parent_id = fn_node_id
+			at.slot = &"body"
+			at.index = i
+			var r: Result = pm.apply(EditOp.insert_node(_remap(b.to_dict(), fmap, vmap), at))
+			if not r.ok:
+				return _why(r, "insert body[%d] %s of %s" % [i, b.block_id, String(fn.params.get("function_id", ""))])
+			i += 1
+		return Result.success(null)
+
+
+	## 노드 사전(부분 트리)의 params.function_id·variable_id를 표에 따라 바꾼 사본(잠금 표시는 뺀다 — 아이가 넣는 블록)
+	static func _remap(d: Dictionary, fmap: Dictionary, vmap: Dictionary) -> Dictionary:
+		var out: Dictionary = {}
+		for k: Variant in d.keys():
+			var key: String = String(k)
+			var v: Variant = d[k]
+			if key == "locked":
+				continue
+			if key == "params" and v is Dictionary:
+				var p: Dictionary = {}
+				for pk: Variant in (v as Dictionary).keys():
+					var pv: Variant = (v as Dictionary)[pk]
+					if String(pk) == "function_id" and fmap.has(String(pv)):
+						p[pk] = fmap[String(pv)]
+					elif String(pk) == "variable_id" and vmap.has(String(pv)):
+						p[pk] = vmap[String(pv)]
+					elif pv is Dictionary:
+						p[pk] = _remap(pv as Dictionary, fmap, vmap)
+					else:
+						p[pk] = pv
+				out[key] = p
+			elif v is Dictionary:
+				out[key] = _remap(v as Dictionary, fmap, vmap)
+			elif v is Array:
+				var arr: Array = []
+				for e: Variant in v as Array:
+					arr.append(_remap(e as Dictionary, fmap, vmap) if e is Dictionary else e)
+				out[key] = arr
+			else:
+				out[key] = v
+		return out
+
+
+	static func _var(pm: ProgramModel, variable_id: String) -> VariableDecl:
+		for v: VariableDecl in pm.get_variables():
+			if v.variable_id == variable_id:
+				return v
+		return null
+
+
+	static func _fn(pm: ProgramModel, function_id: String) -> ProgramNode:
+		for f: ProgramNode in pm.get_functions():
+			if String(f.params.get("function_id", "")) == function_id:
+				return f
+		return null
+
+
+	static func _why(r: Result, what: String) -> Result:
+		var code: StringName = r.error.code if r.error != null else &"fill_failed"
+		return Result.failure_code(code, "%s: %s" % [what, r.error.message if r.error != null else ""])
 
 
 ## 엔진 로그 셈(검사점 error_lines 등) — 제품 조립(ConsoleLogSink · EngineErrorCapture)은 그대로 두고 따로 붙는다. 여러 스레드에서 불린다
@@ -88,6 +240,8 @@ var _quality: StringName = QualityPresets.DEFAULT_QUALITY
 var _out_dir: String = DEFAULT_OUT
 var _soak_s: float = DEFAULT_SOAK_S
 var _laps_min: int = DEFAULT_LAPS_MIN
+var _pass: String = ""                   # "" = soak 바퀴(기본) · "stages" = 44스테이지 메모리 패스(PT-02 — 머리 주석)
+var _stage_rows: Array[Dictionary] = []
 var _ready_ok: bool = false
 var _failed: String = ""
 var _stopped: String = ""
@@ -115,6 +269,7 @@ func bench_prepare(args: Dictionary) -> void:
 	var own: Dictionary = parse_soak_args(OS.get_cmdline_args() + OS.get_cmdline_user_args())
 	_soak_s = float(own.get("soak_s", DEFAULT_SOAK_S))
 	_laps_min = int(own.get("soak_laps", DEFAULT_LAPS_MIN))
+	_pass = String(own.get("pass", ""))
 
 
 func bench_is_ready() -> bool:
@@ -126,6 +281,8 @@ func bench_failed() -> String:
 
 
 func bench_ready_max_s() -> float:
+	if _pass == "stages":
+		return STAGE_PASS_MAX_S + BOOT_MARGIN_S
 	return _soak_s + TAIL_S + BOOT_MARGIN_S
 
 
@@ -135,14 +292,19 @@ func bench_marks() -> Array[Dictionary]:
 
 ## 결과 최상위 칸 `soak`(§7.2 ② — 실행기가 싣는다, P7-K)
 func bench_soak() -> Dictionary:
-	return {"format": "boko.soak", "laps": _checkpoints.size(), "duration_s": snappedf(_duration_s, 0.1), "soak_s_requested": _soak_s,
-			"laps_min": _laps_min, "stopped": _stopped if not _stopped.is_empty() else ("failed" if not _failed.is_empty() else "running"),
+	var out: Dictionary = {"format": "boko.soak", "mode": "stages" if _pass == "stages" else "laps", "laps": _checkpoints.size(),
+			"duration_s": snappedf(_duration_s, 0.1), "soak_s_requested": _soak_s, "laps_min": _laps_min,
+			"stopped": _stopped if not _stopped.is_empty() else ("failed" if not _failed.is_empty() else "running"),
 			"world_order": _order.duplicate(), "stages": _stages.duplicate(), "checkpoint_file": CHECKPOINT_FILE,
 			"checkpoints": _checkpoints.duplicate(true)}
+	if _pass == "stages":
+		out["stage_pass_file"] = STAGE_PASS_FILE
+		out["stage_pass"] = _stage_rows.duplicate(true)
+	return out
 
 
 func bench_stats() -> Dictionary:
-	return {"cycle": "soak", "laps": _checkpoints.size(), "duration_s": snappedf(_duration_s, 0.1), "soak_s_requested": _soak_s,
+	return {"cycle": "soak_stage_pass" if _pass == "stages" else "soak", "stage_pass_rows": _stage_rows.size(), "laps": _checkpoints.size(), "duration_s": snappedf(_duration_s, 0.1), "soak_s_requested": _soak_s,
 			"laps_min": _laps_min, "stopped": _stopped, "world_order": _order.duplicate(), "stages": _stages.duplicate(),
 			"run_stop_reset": _rsr.duplicate(), "reference_runs": _reference_runs.duplicate(), "pause_menu": _pause.duplicate(),
 			"locale_switches": _locale_switches, "mission_accept_failures": _accept_fail, "boot_ms": _boot_ms,
@@ -176,7 +338,8 @@ func _ready() -> void:
 	_run_soak.call_deferred()
 
 
-## `--soak-s=<초>` · `--soak-laps=<n>` → {soak_s, soak_laps}(없거나 0 이하 = 빠짐 — 기본값, 같은 키가 여럿이면 뒤의 것). 모르는 인수는 무시.
+## `--soak-s=<초>` · `--soak-laps=<n>` · `--soak-pass=stages` → {soak_s, soak_laps, pass}(없거나 0 이하 = 빠짐 — 기본값, 같은 키가 여럿이면 뒤의 것).
+## 모르는 인수는 무시.
 ## 엔진 인수(`--` 앞)와 사용자 인수(`--` 뒤)를 함께 본다 — K 연결 전 run_bench.sh는 사용자 인수를 더할 칸이 없어 시험 운전은 --window-args에 싣는다
 static func parse_soak_args(args: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
@@ -189,6 +352,8 @@ static func parse_soak_args(args: PackedStringArray) -> Dictionary:
 			var n: int = int(a.substr(12))
 			if n > 0:
 				out["soak_laps"] = n
+		elif a == "--soak-pass=stages":
+			out["pass"] = "stages"
 	return out
 
 
@@ -199,7 +364,7 @@ func _run_soak() -> void:
 			"vsync": DisplayServer.window_get_vsync_mode(), "max_fps": Engine.max_fps}
 	_counter = SoakLogCounter.new()
 	OS.add_logger(_counter)
-	_reset_checkpoint_file()
+	_reset_file(STAGE_PASS_FILE if _pass == "stages" else CHECKPOINT_FILE)
 	BenchTransition.clear_dir(SAVE_ROOT)
 	var roots: PackedStringArray = BenchP5.module_roots("real")
 	var mods: Array[Dictionary] = BenchP5.list_modules(roots)
@@ -256,6 +421,16 @@ func _run_soak() -> void:
 	if not await _go(func() -> Result: return services.game.open_world_map(), _map_idle, "world map after boot"):
 		return
 	_soak_t0_usec = Time.get_ticks_usec()
+	if _pass == "stages":
+		_mark("soak_start", {"pass": "stages", "worlds": _order.size()})
+		var ok: bool = await _stage_pass()
+		_duration_s = float(Time.get_ticks_usec() - _soak_t0_usec) / 1000000.0
+		_stopped = "stage_pass" if ok else "failed"
+		_mark("soak_end", {"pass": "stages", "rows": _stage_rows.size(), "stopped": _stopped, "duration_s": int(_duration_s)})
+		if ok:
+			_restore_display()
+			_ready_ok = true
+		return
 	_mark("soak_start", {"soak_s": int(_soak_s), "laps_min": _laps_min, "worlds": _order.size()})
 	var last_lap_s: float = 0.0
 	var lap_no: int = 0
@@ -344,7 +519,7 @@ func _run_stop_reset(sid: StringName) -> void:
 		return
 	stage.get_camera_rig().skip_intro()
 	var program: Dictionary = BenchTransition.reference_program(services.worlds.get_stage(sid))
-	if program.is_empty() or not BenchPuzzle.set_program(services.stage_manager.get_session(), program).ok:
+	if program.is_empty() or not SoakFill.fill(services.stage_manager.get_session().get_program(), program).ok:
 		return
 	await _frames(2)
 	var bar: ControlBar = screen.control_bar
@@ -376,8 +551,8 @@ func _running(screen: CodingEditorScreen) -> bool:
 			or st == ExecutionController.State.STEPPING or st == ExecutionController.State.PAUSED
 
 
-## 기준 해답(★3)을 3배속으로 실행 → 보상(RESULT)까지(bench_worlds._run_reference와 같은 꼴). 마지막 상태를 센다
-func _run_reference(sid: StringName) -> void:
+## 기준 해답(★3)을 3배속으로 실행 → 보상(RESULT)까지(bench_worlds._run_reference와 같은 꼴). 마지막 상태를 세고 돌려준다
+func _run_reference(sid: StringName) -> String:
 	var ui: UIManager = main.call(&"ui")
 	var screen: CodingEditorScreen = ui.get_top_screen() as CodingEditorScreen
 	var stage: PuzzleStage = scenes.get_current_content() as PuzzleStage
@@ -389,7 +564,7 @@ func _run_reference(sid: StringName) -> void:
 		var program: Dictionary = BenchTransition.reference_program(services.worlds.get_stage(sid))
 		if program.is_empty():
 			key = "no reference solution"
-		elif not BenchPuzzle.set_program(services.stage_manager.get_session(), program).ok:
+		elif not SoakFill.fill(services.stage_manager.get_session().get_program(), program).ok:
 			key = "program rejected"
 		else:
 			await _frames(2)
@@ -408,6 +583,7 @@ func _run_reference(sid: StringName) -> void:
 				key = "timeout"
 			await _frames(10)
 	_reference_runs[key] = int(_reference_runs.get(key, 0)) + 1
+	return key
 
 
 ## 일시정지 메뉴 열고 닫기 한 번(허브 — 아이의 Esc = InputManager ui_back)
@@ -431,13 +607,7 @@ func _pause_once() -> void:
 func _checkpoint(lap_no: int, lap_ms: float) -> void:
 	await _wait_ms(CHECKPOINT_WAIT_MS)
 	var t0: int = Time.get_ticks_msec()
-	var same: int = 0
-	var last: Array[int] = [_count(Performance.OBJECT_NODE_COUNT), _count(Performance.OBJECT_COUNT)]
-	while same < STABLE_FRAMES and Time.get_ticks_msec() - t0 < STABLE_MAX_MS:
-		await get_tree().process_frame
-		var now: Array[int] = [_count(Performance.OBJECT_NODE_COUNT), _count(Performance.OBJECT_COUNT)]
-		same = same + 1 if now == last else 0
-		last = now
+	var same: int = await _stabilize()
 	var cp: Dictionary = {"format": "boko.soak_checkpoint", "lap": lap_no, "t_ms": Time.get_ticks_msec(),
 			"wall_s": snappedf(float(Time.get_ticks_usec() - _soak_t0_usec) / 1000000.0, 0.01), "lap_ms": snappedf(lap_ms, 0.1),
 			"node_count": _count(Performance.OBJECT_NODE_COUNT), "object_count": _count(Performance.OBJECT_COUNT),
@@ -449,7 +619,7 @@ func _checkpoint(lap_no: int, lap_ms: float) -> void:
 			"locale": services.localization.get_locale() if services.localization != null else ""}
 	cp.merge(_counter.snapshot() if _counter != null else {}, true)
 	_checkpoints.append(cp)
-	_append_checkpoint(cp)
+	_append_line(CHECKPOINT_FILE, cp)
 	_mark("soak_checkpoint", {"lap": lap_no, "nodes": cp["node_count"], "orphans": cp["orphan_nodes"], "conns": cp["event_connections"],
 			"resources": cp["resource_count"], "static_mib": cp["static_mib"]})
 
@@ -458,26 +628,83 @@ static func _count(monitor: Performance.Monitor) -> int:
 	return int(Performance.get_monitor(monitor))
 
 
-func _checkpoint_path() -> String:
-	return _out_dir.path_join(CHECKPOINT_FILE)
+## node_count · object_count가 STABLE_FRAMES틀 같을 때까지(상한 STABLE_MAX_MS) → 같았던 틀 수
+func _stabilize() -> int:
+	var t0: int = Time.get_ticks_msec()
+	var same: int = 0
+	var last: Array[int] = [_count(Performance.OBJECT_NODE_COUNT), _count(Performance.OBJECT_COUNT)]
+	while same < STABLE_FRAMES and Time.get_ticks_msec() - t0 < STABLE_MAX_MS:
+		await get_tree().process_frame
+		var now: Array[int] = [_count(Performance.OBJECT_NODE_COUNT), _count(Performance.OBJECT_COUNT)]
+		same = same + 1 if now == last else 0
+		last = now
+	return same
 
 
-func _reset_checkpoint_file() -> void:
+func _reset_file(file_name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	var f: FileAccess = FileAccess.open(_checkpoint_path(), FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(_out_dir.path_join(file_name), FileAccess.WRITE)
 	if f != null:
 		f.close()
 
 
-func _append_checkpoint(cp: Dictionary) -> void:
-	var f: FileAccess = FileAccess.open(_checkpoint_path(), FileAccess.READ_WRITE)
+func _append_line(file_name: String, row: Dictionary) -> void:
+	var path: String = _out_dir.path_join(file_name)
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ_WRITE)
 	if f == null:
-		f = FileAccess.open(_checkpoint_path(), FileAccess.WRITE)
+		f = FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return
 	f.seek_end()
-	f.store_line(JSON.stringify(cp, "", false))
+	f.store_line(JSON.stringify(row, "", false))
 	f.close()
+
+
+# ------------------------------------------------------------------------------------------------ 44스테이지 메모리 패스(PT-02 — --soak-pass=stages)
+## 한 번만: 월드맵 → 지도 순서 월드마다 [허브(첫 검사점 hub_first) → 스테이지 목록 차례로 진입 → 기준 해답 → 허브(검사점 hub_after_stage — 허브 첫 값과
+## node_count 차) → … → 월드맵]. 검사점은 soak_stage_pass.jsonl에 바로 덧붙인다. PT-02 정확 기준(허브로 돌아온 node_count = 같은 허브 첫 진입 값 ·
+## orphan 0)의 자료 — 판정은 측정 기록(P7-M)
+func _stage_pass() -> bool:
+	await _wait_ms(CHECKPOINT_WAIT_MS)
+	await _stage_row("map_start", "", "", "", -1)
+	for wid_s: String in _order:
+		var wid: StringName = StringName(wid_s)
+		if not await _go(func() -> Result: return services.game.enter_world(wid), _hub_interactive.bind(wid), "enter %s" % wid):
+			return false
+		await _wait_ms(HUB_IDLE_MS)
+		var first: Dictionary = await _stage_row("hub_first", wid_s, "", "", -1)
+		for st: StageDefinition in services.worlds.list_stages(wid):
+			var sid: StringName = st.stage_id
+			if not await _go(func() -> Result: return services.game.enter_stage(sid), _puzzle_interactive.bind(sid), "stage %s" % sid):
+				return false
+			var run: String = await _run_reference(sid)
+			if not await _go(func() -> Result: return services.game.leave_stage(Route.Kind.HUB), _hub_interactive.bind(wid),
+					"back to %s hub" % wid):
+				return false
+			await _wait_ms(HUB_IDLE_MS)
+			await _stage_row("hub_after_stage", wid_s, String(sid), run, int(first["node_count"]))
+		if not await _go(func() -> Result: return services.game.open_world_map(), _map_idle, "world map from %s" % wid):
+			return false
+	await _wait_ms(CHECKPOINT_WAIT_MS)
+	await _stage_row("map_end", "", "", "", -1)
+	return true
+
+
+func _stage_row(kind: String, world: String, stage: String, run: String, hub_first_nodes: int) -> Dictionary:
+	var same: int = await _stabilize()
+	var nodes: int = _count(Performance.OBJECT_NODE_COUNT)
+	var row: Dictionary = {"format": "boko.soak_stage_row", "i": _stage_rows.size(), "kind": kind, "world": world, "stage": stage, "run": run,
+			"t_ms": Time.get_ticks_msec(), "node_count": nodes, "object_count": _count(Performance.OBJECT_COUNT),
+			"resource_count": _count(Performance.OBJECT_RESOURCE_COUNT), "orphan_nodes": _count(Performance.OBJECT_ORPHAN_NODE_COUNT),
+			"static_mib": snappedf(float(Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, 0.01),
+			"video_mib": snappedf(float(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576.0, 0.01),
+			"rss_mib": BenchTransition.rss_mib(), "event_connections": services.events.connection_count(), "stable": same >= STABLE_FRAMES,
+			"node_delta_vs_hub_first": nodes - hub_first_nodes if hub_first_nodes >= 0 else null}
+	_stage_rows.append(row)
+	_append_line(STAGE_PASS_FILE, row)
+	_mark("soak_stage", {"kind": kind, "stage": stage if not stage.is_empty() else world, "nodes": nodes, "orphans": row["orphan_nodes"],
+			"rss_mib": row["rss_mib"]})
+	return row
 
 
 # ------------------------------------------------------------------------------------------------ 도착 조건(bench_worlds와 같은 정의)

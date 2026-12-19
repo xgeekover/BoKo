@@ -29,7 +29,7 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
   `PT01_RESULT: MET|NOT_MET|REFERENCE_ONLY|NO_DATA exact=ok|fail|unknown budget=ok|over|- reps=ok|short device=<class> transitions=<n>`
   종료 코드 = 0(판정을 냈음 — 게이트 아님) · 2(사용법 오류). NOT_MET도 0 — 이 도구는 기록·대조용이고 게이트는 사람이 본다(P4).
 
-**P7(v0.6.0 — PERFORMANCE_PLAN §8 머리 입출력 계약, 구현 Phase 7 단계 1 P7-L)**:
+**P7(v0.6.0 · v0.6.1 — PERFORMANCE_PLAN §8 머리 입출력 계약 + D-131 footprint, 구현 Phase 7 단계 1 P7-L)**:
   python3 -I tools/performance/judge_perf.py pt03|pt04|pt05|pt06 <결과 폴더…> [--out <폴더>] [--budgets <budgets.json>]
   입력 = 결과 폴더들(재귀, `format`으로 가림 — 기기 · 계획이 섞여도 됨) + 같은 실행 폴더의 런처 파일(rss.csv · cpu.csv · gpu_util.csv · conditions.json ·
   stdout.log · timeout.json) + BENCH-06 `soak_checkpoints.jsonl`(결과 JSON이 없어도 — 크래시). 기기(device_id · class)마다 행.
@@ -38,16 +38,19 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
   normal 결과가 없으면 그 행을 UNDECIDABLE no_reference_device로 남긴다(pt03 · pt04 · pt06 — 계획된 판정 불가). **PT-05 예외**: 기기 행마다 그 OS 몫을
   판정한다(M4 = macOS 몫 — approx만 참고). 예산 대조(경고) = budgets.json runtime_budgets(`budget` 열 — 판정에 들지 않음).
   출력 = <out>/pt0N.json(format boko.pt0N_verdict) · pt0N.md · 표준 출력 `PT0N_RESULT: …`(기기 행마다 한 줄 — 기준 기기 low 행이 **마지막 줄**, 줄 끝 id=<device_id>).
-  · pt03: BENCH-01~06(실사용 · 완료 실행 + soak 실행 전체) 장면 · 월드 · 해상도 · 품질 행 × {RSS 대표(실행 rss.csv 최대의 중앙값) · 최대 · 정적(0 = 릴리스
-    미지원) · 비디오 · 텍스처 · RSS+비디오}. 행 ≤ 1024 MiB → MET, 편차 > 10 % → UNDECIDABLE unstable, 600 MiB(runtime_budgets rss_design_cap_mib) 넘음 = 경고.
+  · pt03: BENCH-01~06(실사용 · 완료 실행 + soak 실행 전체) 장면 · 월드 · 해상도 · 품질 행 × {판정 값 = 실행마다 max(RSS 최대, footprint 최대)의 중앙값
+    (v0.6.1 — rss.csv footprint_kib 열, 한 실행이라도 없으면 RSS만 = memory_basis rss_only) · RSS · footprint 대표(최대) · 정적(0 = 릴리스 미지원) · 비디오 ·
+    텍스처 · RSS+비디오}. 행 ≤ 1024 MiB → MET, 편차 > 10 % → UNDECIDABLE unstable, 600 MiB(runtime_budgets rss_design_cap_mib) 넘음 = 경고.
     기기 MET = BENCH-01~06 모두 있음(빠지면 UNDECIDABLE scenes_missing)
   · pt04: BENCH-01~04 실사용 · 판정 품질(low = low, normal = medium) 행: fps_avg(결과 summary) · low1_fps(frame_ms에서 §1.2 — 100틀 미만 = 표본 부족)
     중앙값 vs OD-29 기본값(low 30 · 24 / normal 60 · 48), 5회 미만 reps_short · 편차(fps 15 % · RSS 10 %) unstable · 가장 나쁜 실행 < 90 % = unstable_worst
     표시, 58.8 = 참고 열 reference_0_98. 창이 덜 그린 실행(frames_drawn < 90 %) · 완료 아닌 실행은 무효로 셈
   · pt05: soak 실행마다 L-1 ~ L-6 · 안정성(결과 COMPLETED · timeout.json 없음 · stdout ERROR 줄 · presentation_timeout · HOOK_ — 검사점 누계와 큰 쪽).
-    기준 = 3번째 바퀴, RSS = 검사점 t_ms ↔ rss.csv t_s 가장 가까운 표본(± 2.5 s, 없으면 검사점 rss_mib). L-4 기울기 = 최소제곱(시간 축 = t_ms), 20바퀴 ·
+    기준 = 3번째 바퀴, RSS = 검사점 t_ms ↔ rss.csv t_s 가장 가까운 표본(± 2.5 s, 없으면 검사점 rss_mib), footprint = rss.csv footprint_kib 가장 가까운
+    표본(± 8 s — macOS 15 s 간격 허용). L-4 · L-5는 RSS와 footprint에 같은 한도 · 둘 다 만족(v0.6.1 D-131), footprint가 없으면 footprint_missing →
+    L-4 · L-5 판정 불가. L-4 기울기 = 최소제곱(시간 축 = t_ms), 20바퀴 ·
     2 h가 안 되면 참고(reference_*). 확정 어김(L-1 · L-2 · L-3 · L-5 · L-6 · 안정성)은 바퀴가 모자라도 NOT_MET, 아니면 20바퀴 미만 laps_short ·
-    2 h 미만 duration_short · 정적 메모리 0(릴리스 템플릿) static_unsupported → UNDECIDABLE
+    2 h 미만 duration_short · 정적 메모리 0(릴리스 템플릿) static_unsupported · footprint_missing → UNDECIDABLE
   · pt06: BENCH-01~04 실사용 · 여유 행 × §1.3 묶음(cpu_process_ms_1s · cpu_physics_ms_1s · cpu_script_ms(+vm_sim · player · editor · hook) · cpu_render_ms ·
     gpu_render_ms 또는 미지원 · proc_cpu_pct(_norm) · gpu_util_pct — 측정 창 = 결과 표식 bench_measure_start + window_s) 중앙값 · p95 · 최대, 스윕
     BENCH-01 · 02 여유 × 배율 1.0 · 0.75 · 0.5 frame_ms_p50 감소율 → 병목(≥ 25 % GPU · ≤ 5 % CPU), 칸이 다 있으면 COMPLETE(빠진 칸 목록 = gaps)
@@ -279,7 +282,7 @@ def write(out_dir, v):
 
 
 # ================================================================================================================================
-# P7 판정(v0.6.0 — PERFORMANCE_PLAN §8 머리 "판정 스크립트 입출력" · PT-03 · PT-04 · PT-05 · PT-06, 구현 Phase 7 단계 1 P7-L)
+# P7 판정(v0.6.0 · v0.6.1 — PERFORMANCE_PLAN §8 머리 "판정 스크립트 입출력" · PT-03 · PT-04 · PT-05 · PT-06, 구현 Phase 7 단계 1 P7-L)
 # 입력 = 결과 폴더들(재귀 — `boko.perf_result` JSON을 `format`으로 가린다) + 같은 실행 폴더의 런처 파일(rss.csv · cpu.csv · gpu_util.csv ·
 # conditions.json · stdout.log · timeout.json · skipped.json) + BENCH-06 `soak_checkpoints.jsonl`(결과 JSON이 없어도 = 크래시 — 그 폴더를 soak 실행으로
 # 읽고 기기는 세션 device.json에서). 기기(device_id · class)마다 행을 나눈다. 근거 `evidence[]` = 입력 폴더 기준 상대 경로(절대 · 사용자 경로 없음).
@@ -291,6 +294,7 @@ SCENE_BENCHES = ("BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04")            # �
 PT03_REQUIRED = ("BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05", "BENCH-06")
 PT03_BENCHES = PT03_REQUIRED
 SOAK_BENCH = "BENCH-06"
+STAGE_PASS_BENCH = "BENCH-06/stages"   # bench_soak --soak-pass=stages(PT-02 44스테이지 메모리 패스) — pt03 · pt04 · pt05 · pt06 어느 표에도 넣지 않는다
 RSS_TARGET_MIB = 1024.0             # §1.1 1 GB = 1,024 MiB
 SPREAD_FPS = 0.15                   # §3.2 편차 한도
 SPREAD_RSS = 0.10
@@ -311,6 +315,9 @@ L5_STATIC_MIB = 8.0
 L5_RSS_MIB = 32.0
 L6_RESOURCES = 2
 RSS_ALIGN_S = 2.5                   # 검사점 t_ms(엔진 시계) ↔ rss.csv t_s(런처 시계) 가장 가까운 표본 허용 거리
+FOOTPRINT_ALIGN_S = 8.0             # footprint_kib 표본 허용 거리(v0.6.1 — macOS는 15 s 간격까지 허용 → 반 간격 + 여유)
+L4_FOOTPRINT_MIB_H = L4_RSS_MIB_H   # v0.6.1 — D-131: footprint에도 RSS와 같은 한도(둘 다 만족해야 함)
+L5_FOOTPRINT_MIB = L5_RSS_MIB
 SWEEP_SCALES = (1.0, 0.75, 0.5)     # PT-06 ② gpu_bound_sweep
 SWEEP_BENCHES = ("BENCH-01", "BENCH-02")
 SWEEP_GPU_PCT = 25.0                # §1.2 gpu_bound_sweep: 감소율 ≥ 25 % = GPU 한계 가능성 높음
@@ -466,6 +473,9 @@ def _make_run(root, run_dir, res_path, d):
     soak = _soak_from_result(d)
     bench = str((d or {}).get("bench_id") or "")
     is_soak = bench == SOAK_BENCH or soak is not None or os.path.exists(cp_path)
+    cycle = str(((d or {}).get("content_stats") or {}).get("cycle") or "")
+    stage_pass = (isinstance(soak, dict) and soak.get("mode") == "stages") or cycle == "soak_stage_pass" \
+        or (d is not None and os.path.exists(os.path.join(run_dir, "soak_stage_pass.jsonl")) and not os.path.exists(cp_path))
     content = str(settings.get("content") or "")
     variant = str(settings.get("world") or "") or (("p6_" + str(settings.get("p6"))) if settings.get("p6") else "")
     if not variant and content.startswith("scene:"):
@@ -477,7 +487,8 @@ def _make_run(root, run_dir, res_path, d):
            "class": str(dev.get("class") or session_dev.get("class") or "unknown"),
            "os": str(dev.get("os") or session_dev.get("os") or ""),
            "threads": _num(dev.get("threads")) or _num(session_dev.get("threads")),
-           "bench": SOAK_BENCH if is_soak else bench, "bench_id_raw": bench, "soak": is_soak, "soak_field": soak,
+           "bench": STAGE_PASS_BENCH if stage_pass else (SOAK_BENCH if is_soak else bench), "bench_id_raw": bench,
+           "soak": is_soak and not stage_pass, "soak_field": soak,
            "status": str((d or {}).get("result") or ("TIMEOUT" if os.path.exists(os.path.join(run_dir, "timeout.json")) else "MISSING")),
            "measurement": str(settings.get("measurement") or ""), "quality": str(settings.get("quality") or ""),
            "resolution": str(settings.get("resolution") or ""), "window_mode": str(settings.get("window_mode") or ""),
@@ -545,6 +556,21 @@ def rss_rows(run):
         if t is not None and k is not None and k > 0:
             out.append((t, k))
     return out
+
+
+def footprint_rows(run):
+    """rss.csv footprint_kib 열(v0.6.1 — D-131: macOS phys_footprint · Windows PrivateMemorySize64 · Linux RssAnon + VmSwap) → [(t_s, kib)]"""
+    out = []
+    for r in _read_csv(os.path.join(run["dir"], "rss.csv")):
+        t, k = _num(r.get("t_s")), _num(r.get("footprint_kib"))
+        if t is not None and k is not None and k > 0:
+            out.append((t, k))
+    return out
+
+
+def footprint_peak_mib(run):
+    vals = [k for _t, k in footprint_rows(run)]
+    return round(max(vals) / 1024.0, 1) if vals else None
 
 
 def rss_peak_mib(run):
@@ -630,8 +656,15 @@ def judge_pt03(runs, budgets):
         for gk, rs in sorted(groups.items()):
             peaks = [rss_peak_mib(r) for r in rs]
             pk = [x for x in peaks if x is not None]
-            rep = round(statistics.median(pk), 1) if pk else None
-            sp = spread(pk)
+            fpeaks = [footprint_peak_mib(r) for r in rs]
+            fpk = [x for x in fpeaks if x is not None]
+            # v0.6.1 — D-131: 판정 값 = 실행마다 max(RSS 최대, footprint 최대)의 중앙값. footprint가 한 실행이라도 없으면 RSS만(표에 적음)
+            with_fp = bool(rs) and len(fpk) == len(rs)
+            mem = [max(x for x in (a, f) if x is not None) for a, f in zip(peaks, fpeaks) if a is not None or f is not None] if with_fp else pk
+            basis = "max(rss,footprint)" if with_fp else "rss_only"
+            rss_rep = round(statistics.median(pk), 1) if pk else None
+            rep = round(statistics.median(mem), 1) if mem else None
+            sp = spread(mem)
             stat_v = [_num(r["summary"].get("static_mem_peak_mib")) for r in rs]
             static_max = max([x for x in stat_v if x], default=None)            # 릴리스 템플릿 = 0 → 미지원(None)
             video = max([x for x in (_num(r["summary"].get("video_mem_peak_mib")) for r in rs) if x is not None], default=None)
@@ -650,11 +683,14 @@ def judge_pt03(runs, budgets):
             else:
                 v = "MET" if rep <= RSS_TARGET_MIB else "NOT_MET"
             row = {"device_id": key[0], "class": key[1], "bench": gk[0], "variant": gk[1], "resolution": gk[2], "window_mode": gk[3],
-                   "quality": gk[4], "runs": len(rs), "rss_peak_mib": rep, "rss_peak_max_mib": max(pk) if pk else None,
+                   "quality": gk[4], "runs": len(rs), "mem_peak_mib": rep, "memory_basis": basis,
+                   "memory_note": None if with_fp else ("footprint 없음 — RSS만 씀(v0.6.1)" if not fpk else "footprint가 일부 실행에만 — RSS만 씀(v0.6.1)"),
+                   "rss_peak_mib": rss_rep, "rss_peak_max_mib": max(pk) if pk else None,
+                   "footprint_peak_mib": round(statistics.median(fpk), 1) if fpk else None, "footprint_peak_max_mib": max(fpk) if fpk else None,
                    "rss_spread_pct": round(sp * 100, 1) if sp is not None else None, "static_peak_mib": static_max,
                    "static_note": None if static_max else "미지원(릴리스 템플릿 MEMORY_STATIC = 0)",
                    "video_peak_mib": video, "texture_mib": tex,
-                   "rss_plus_video_mib": round(rep + video, 1) if rep is not None and video is not None else None,
+                   "rss_plus_video_mib": round(rss_rep + video, 1) if rss_rep is not None and video is not None else None,
                    "over_design": rep is not None and rep > design,
                    "budget": "-" if rep is None else ("over" if rep > design or (video_cap is not None and video is not None and video > video_cap)
                                                       else "ok"),
@@ -664,7 +700,8 @@ def judge_pt03(runs, budgets):
         devices.append(_device_verdict(key, drows, PT03_REQUIRED, lambda rr: rr["bench"]))
         devices[-1]["over_design"] = sum(1 for rr in drows if rr["over_design"])
     return {"format": "boko.pt03_verdict", "rss_target_mib": RSS_TARGET_MIB, "design_cap_mib": design, "rows": rows, "devices": devices,
-            "note": "rss_peak_mib = 실행별 rss.csv 최대(Windows peak_kib 포함)의 중앙값(§3.2 대표값) — 최대는 따로. 정적 메모리 0 = 릴리스 템플릿 미지원"}
+            "note": "판정 값 mem_peak_mib = 실행마다 max(rss 최대(Windows peak_kib 포함), footprint_kib 최대)의 중앙값(§3.2 대표값 · v0.6.1 D-131) — "
+                    "footprint가 없으면 RSS만(memory_basis = rss_only). 정적 메모리 0 = 릴리스 템플릿 미지원"}
 
 
 def _device_verdict(key, drows, required, bench_of):
@@ -840,6 +877,22 @@ def align_rss(run, cps):
     return out, ",".join(sorted(src)) or "none"
 
 
+def align_footprint(run, cps):
+    """검사점마다 footprint(MiB): rss.csv footprint_kib에서 t_ms/1000과 가장 가까운 표본(±FOOTPRINT_ALIGN_S). (값 목록, 출처)"""
+    rows = footprint_rows(run)
+    out = []
+    for c in cps:
+        t = _num(c.get("t_ms"))
+        v = None
+        if rows and t is not None:
+            ts = t / 1000.0
+            best = min(rows, key=lambda r: abs(r[0] - ts))
+            if abs(best[0] - ts) <= FOOTPRINT_ALIGN_S:
+                v = round(best[1] / 1024.0, 1)
+        out.append(v)
+    return out, ("rss.csv:footprint_kib" if rows else "none")
+
+
 def judge_one_soak(run):
     cps = soak_checkpoints(run)
     laps = len(cps)
@@ -850,6 +903,7 @@ def judge_one_soak(run):
         if dur is None and _num(cps[-1].get("t_ms")) is not None and _num(cps[0].get("t_ms")) is not None:
             dur = (float(cps[-1]["t_ms"]) - float(cps[0]["t_ms"])) / 1000.0 + (_num(cps[0].get("lap_ms")) or 0.0) / 1000.0
     rss, rss_src = align_rss(run, cps)
+    fpt, fp_src = align_footprint(run, cps)
     log = _read_text(os.path.join(run["dir"], "stdout.log"))
     err_lines = [ln for ln in log.splitlines() if ERROR_LINE_RE.search(ln)]
     pt_lines = [ln for ln in log.splitlines() if "presentation_timeout" in ln]
@@ -892,6 +946,8 @@ def judge_one_soak(run):
         static_ok = any(x for x in static)
         rss_after = rss[base_i:]
         rss_ok = all(x is not None for x in rss_after) and bool(rss_after)
+        fp_after = fpt[base_i:]
+        fp_ok = all(x is not None for x in fp_after) and bool(fp_after)
         hours = [(_num(c.get("t_ms")) or 0.0) / 3600000.0 for c in after]
         l5 = {}
         if static_ok:
@@ -904,15 +960,24 @@ def judge_one_soak(run):
             l5["rss"] = {"delta_mib": round(dr, 1), "limit": L5_RSS_MIB, "status": "fail" if dr > L5_RSS_MIB else "ok", "source": rss_src}
         else:
             l5["rss"] = {"status": "unknown", "note": "rss missing at some checkpoints", "source": rss_src}
-        crit["L-5"] = {"status": _combine([l5["static"]["status"], l5["rss"]["status"]]), "parts": l5}
+        if fp_ok:
+            df = fp_after[-1] - fp_after[0]
+            l5["footprint"] = {"delta_mib": round(df, 1), "limit": L5_FOOTPRINT_MIB, "status": "fail" if df > L5_FOOTPRINT_MIB else "ok",
+                               "source": fp_src}
+        else:
+            l5["footprint"] = {"status": "unknown", "note": "footprint_kib 없음(또는 검사점 근처 표본 없음) — L-4 · L-5 판정 불가(v0.6.1 D-131)",
+                               "source": fp_src}
+        crit["L-5"] = {"status": _combine([l5["static"]["status"], l5["rss"]["status"], l5["footprint"]["status"]]), "parts": l5}
         l4 = {}
         sl_s = lsq_slope(hours, static) if static_ok else None
         sl_r = lsq_slope(hours, rss_after) if rss_ok else None
+        sl_f = lsq_slope(hours, fp_after) if fp_ok else None
         objs = [_num(c.get("object_count")) for c in after]
         sl_o = lsq_slope(hours, objs)
         base_obj = _num(b.get("object_count"))
         sl_o_pct = (sl_o / base_obj * 100.0) if (sl_o is not None and base_obj) else None
         for name, val, lim, ok_in in (("static_mib_per_h", sl_s, L4_STATIC_MIB_H, static_ok), ("rss_mib_per_h", sl_r, L4_RSS_MIB_H, rss_ok),
+                                      ("footprint_mib_per_h", sl_f, L4_FOOTPRINT_MIB_H, fp_ok),
                                       ("object_pct_per_h", sl_o_pct, L4_OBJECT_PCT_H, True)):
             if name == "static_mib_per_h" and not static_ok:
                 l4[name] = {"status": "unsupported"}
@@ -929,6 +994,8 @@ def judge_one_soak(run):
             unknown.append("static_unsupported")
         if not rss_ok:
             unknown.append("rss_missing")
+        if not fp_ok:
+            unknown.append("footprint_missing")
     for k in ("L-1", "L-2", "L-3", "L-5", "L-6"):
         if crit.get(k, {}).get("status") == "fail":
             leak_fail.append(k)
@@ -962,13 +1029,13 @@ def judge_one_soak(run):
     else:
         v = "MET"
     table = []
-    for c, rv in zip(cps, rss):
+    for c, rv, fv in zip(cps, rss, fpt):
         table.append(dict({k: c.get(k) for k in ("lap", "t_ms", "wall_s", "lap_ms", "node_count", "object_count", "resource_count", "orphan_nodes",
-                                             "static_mib", "video_mib", "event_connections", "error_lines")}, rss_mib=rv))
+                                             "static_mib", "video_mib", "event_connections", "error_lines")}, rss_mib=rv, footprint_mib=fv))
     return {"device_id": run["device_id"], "class": run["class"], "os_share": os_share(run["os"]), "verdict": v, "reason": reasons,
             "laps": laps, "duration_s": round(dur, 1) if dur is not None else None, "stopped": sf.get("stopped"),
             "leak": leak, "leak_fail": leak_fail, "stability": stability, "stability_fail": stab_fail, "criteria": crit, "stability_detail": stab,
-            "rss_source": rss_src, "checkpoints": table,
+            "rss_source": rss_src, "footprint_source": fp_src, "checkpoints": table,
             "evidence": run_evidence(run, ("soak_checkpoints.jsonl", "stdout.log", "timeout.json", "conditions.json"))}
 
 
@@ -988,14 +1055,16 @@ def judge_pt05(runs):
     if not any(r["class"] == "low" for r in rows):
         rows.append({"device_id": "-", "class": "low", "os_share": "windows", "verdict": "NO_DATA", "reason": [], "laps": 0, "duration_s": None,
                      "stopped": None, "leak": "unknown", "leak_fail": [], "stability": "unknown", "stability_fail": [], "criteria": {},
-                     "stability_detail": {}, "rss_source": "none", "checkpoints": [], "evidence": []})
+                     "stability_detail": {}, "rss_source": "none", "footprint_source": "none", "checkpoints": [], "evidence": []})
     order = {"low": 1}
     rows.sort(key=lambda r: (order.get(r["class"], 0), r["class"], r["device_id"]))
     return {"format": "boko.pt05_verdict", "rows": rows,
             "limits": {"laps_min": SOAK_MIN_LAPS, "duration_min_s": SOAK_MIN_S, "warmup_laps": SOAK_WARMUP_LAPS, "L4_static_mib_h": L4_STATIC_MIB_H,
-                       "L4_rss_mib_h": L4_RSS_MIB_H, "L4_object_pct_h": L4_OBJECT_PCT_H, "L5_static_mib": L5_STATIC_MIB, "L5_rss_mib": L5_RSS_MIB,
+                       "L4_rss_mib_h": L4_RSS_MIB_H, "L4_footprint_mib_h": L4_FOOTPRINT_MIB_H, "L4_object_pct_h": L4_OBJECT_PCT_H,
+                       "L5_static_mib": L5_STATIC_MIB, "L5_rss_mib": L5_RSS_MIB, "L5_footprint_mib": L5_FOOTPRINT_MIB,
                        "L6_resources": L6_RESOURCES},
-            "note": "PT-05 — 기기 행마다 그 OS 몫(M4 = macOS 몫). L-4 기울기는 20바퀴 · 2시간이 안 되면 참고(reference_*). 정적 메모리 0 = 릴리스 템플릿 미지원"}
+            "note": "PT-05 — 기기 행마다 그 OS 몫(M4 = macOS 몫). L-4 · L-5는 RSS와 footprint(v0.6.1 D-131)에 같은 한도 — 둘 다 만족해야 하고 "
+                    "footprint가 없으면 판정 불가(footprint_missing). L-4 기울기는 20바퀴 · 2시간이 안 되면 참고(reference_*). 정적 메모리 0 = 릴리스 템플릿 미지원"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- PT-06
@@ -1166,15 +1235,17 @@ def write_p7(out_dir, cmd, v):
         json.dump(v, f, ensure_ascii=False, indent=1)
     md = []
     if cmd == "pt03":
-        md += ["# PT-03 메모리 사용량 판정", "", "- 달성 기준 rss_peak_mib ≤ %.0f MiB(대표값 = 실행 중앙값) · 설계 상한 %.0f MiB 넘음 = 경고" % (
+        md += ["# PT-03 메모리 사용량 판정", "", "- 달성 기준 max(rss_peak_mib, footprint_peak_mib) ≤ %.0f MiB(v0.6.1 — 대표값 = 실행 중앙값, footprint가 없으면 RSS만 = 기준 칸 rss_only) · 설계 상한 %.0f MiB 넘음 = 경고" % (
             v["rss_target_mib"], v["design_cap_mib"]), ""]
         md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "빠진 장면", "설계 상한 넘음"],
                         [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], ",".join(d.get("missing", [])),
                           d.get("over_design", 0)] for d in v["devices"]])
-        md += [""] + _md_table(["기기", "장면", "변형", "해상도", "품질", "실행", "RSS 대표(최대) MiB", "편차 %", "정적 MiB", "비디오 MiB", "텍스처 MiB",
-                                "RSS+비디오", "예산", "판정", "까닭"],
-                               [[r["device_id"], r["bench"], r["variant"], r["resolution"], r["quality"], r["runs"],
-                                 "%s (%s)" % (r["rss_peak_mib"], r["rss_peak_max_mib"]), r["rss_spread_pct"], r["static_peak_mib"] or "미지원",
+        md += [""] + _md_table(["기기", "장면", "변형", "해상도", "품질", "실행", "판정 값 MiB", "기준", "RSS 대표(최대) MiB", "footprint 대표(최대) MiB",
+                                "편차 %", "정적 MiB", "비디오 MiB", "텍스처 MiB", "RSS+비디오", "예산", "판정", "까닭"],
+                               [[r["device_id"], r["bench"], r["variant"], r["resolution"], r["quality"], r["runs"], r["mem_peak_mib"], r["memory_basis"],
+                                 "%s (%s)" % (r["rss_peak_mib"], r["rss_peak_max_mib"]),
+                                 "%s (%s)" % (r["footprint_peak_mib"], r["footprint_peak_max_mib"]) if r["footprint_peak_mib"] is not None else "없음",
+                                 r["rss_spread_pct"], r["static_peak_mib"] or "미지원",
                                  r["video_peak_mib"], r["texture_mib"], r["rss_plus_video_mib"], r["budget"], r["verdict"], ",".join(r["reason"])]
                                 for r in v["rows"]])
     elif cmd == "pt04":
@@ -1190,9 +1261,10 @@ def write_p7(out_dir, cmd, v):
                                  r["reference_0_98"]] for r in v["rows"]])
     elif cmd == "pt05":
         md += ["# PT-05 장시간 실행(누수 · 안정성) 판정", ""]
-        md += _md_table(["기기", "등급", "OS 몫", "판정", "까닭", "바퀴", "시간 s", "누수", "어긴 것", "안정성", "안정성 문제", "RSS 출처"],
+        md += _md_table(["기기", "등급", "OS 몫", "판정", "까닭", "바퀴", "시간 s", "누수", "어긴 것", "안정성", "안정성 문제", "RSS 출처", "footprint 출처"],
                         [[r["device_id"], r["class"], r["os_share"], r["verdict"], ",".join(r["reason"]), r["laps"], r["duration_s"], r["leak"],
-                          ",".join(r["leak_fail"]), r["stability"], "; ".join(r["stability_fail"]), r["rss_source"]] for r in v["rows"]])
+                          ",".join(r["leak_fail"]), r["stability"], "; ".join(r["stability_fail"]), r["rss_source"], r.get("footprint_source", "none")]
+                         for r in v["rows"]])
         for r in v["rows"]:
             if not r["checkpoints"]:
                 continue
@@ -1201,9 +1273,10 @@ def write_p7(out_dir, cmd, v):
                 c = r["criteria"].get(k, {})
                 md.append("- %s: %s %s" % (k, c.get("status"), json.dumps({x: y for x, y in c.items() if x != "status"}, ensure_ascii=False)))
             md += ["", "검사점(바퀴 끝 월드맵):", ""]
-            md += _md_table(["바퀴", "t_ms", "nodes", "objects", "resources", "orphans", "static MiB", "video MiB", "conns", "errors", "RSS MiB"],
+            md += _md_table(["바퀴", "t_ms", "nodes", "objects", "resources", "orphans", "static MiB", "video MiB", "conns", "errors", "RSS MiB",
+                             "footprint MiB"],
                             [[c["lap"], c["t_ms"], c["node_count"], c["object_count"], c["resource_count"], c["orphan_nodes"], c["static_mib"],
-                              c["video_mib"], c["event_connections"], c["error_lines"], c["rss_mib"]] for c in r["checkpoints"]])
+                              c["video_mib"], c["event_connections"], c["error_lines"], c["rss_mib"], c.get("footprint_mib")] for c in r["checkpoints"]])
     elif cmd == "pt06":
         md += ["# PT-06 CPU/GPU 사용량 프로파일(보고형)", ""]
         md += _md_table(["기기", "등급", "값", "까닭", "장면 수", "예산 넘음", "빠진 칸"],

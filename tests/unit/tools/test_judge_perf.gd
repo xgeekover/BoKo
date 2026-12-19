@@ -205,7 +205,8 @@ func _judge7(cmd: String, dir: String, extra: PackedStringArray = PackedStringAr
 	var fp := out.path_join(cmd + ".json")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp)) if FileAccess.file_exists(fp) else null
 	return {"exit": int(r["exit"]), "line": lines[lines.size() - 1] if not lines.is_empty() else text, "lines": lines,
-		"v": parsed if parsed is Dictionary else {}, "text": text}
+		"v": parsed if parsed is Dictionary else {}, "text": text,
+		"md": FileAccess.get_file_as_string(out.path_join(cmd + ".md")) if FileAccess.file_exists(out.path_join(cmd + ".md")) else ""}
 
 
 func _write_text(rel: String, text: String) -> void:
@@ -240,11 +241,15 @@ func _run7(dir: String, o: Dictionary) -> String:
 		"settings": {"measurement": String(o.get("meas", "real_use")), "quality": String(o.get("quality", "low")), "resolution": "1920x1080",
 			"window_mode": "fullscreen", "render_scale": float(o.get("render_scale", 0.75)), "content": "scene:res://x/" + String(o.get("bench", "")) + ".tscn"},
 		"summary": summary, "frame_ms": fm, "marks": [{"name": "bench_measure_start", "t_ms": 5000}]})
-	var rss := "t_s,rss_kib\n"
+	var fp_on: bool = o.has("fp_mib")                                            # v0.6.1 footprint_kib 열(없으면 옛 결과 꼴)
+	var rss := "t_s,rss_kib,footprint_kib\n" if fp_on else "t_s,rss_kib\n"
 	var cpu := "t_s,proc_cpu_time_s,proc_cpu_pct\n"
 	var gpu := "t_s,gpu_util_pct,scope\n"
 	for t: int in range(0, 40):
-		rss += "%d,%d\n" % [t, int(float(o.get("rss_mib", 500.0)) * 1024.0)]
+		if fp_on:
+			rss += "%d,%d,%d\n" % [t, int(float(o.get("rss_mib", 500.0)) * 1024.0), int(float(o["fp_mib"]) * 1024.0)]
+		else:
+			rss += "%d,%d\n" % [t, int(float(o.get("rss_mib", 500.0)) * 1024.0)]
 		cpu += "%d,%d,%.1f\n" % [t, t, 120.0]
 		gpu += "%d,%d,system\n" % [t, 30 + t % 5]
 	_write_text(rel.path_join("rss.csv"), rss)
@@ -322,12 +327,18 @@ func test_pt04_worst_run_marks_unstable_worst() -> void:
 	assert_array(((got["v"] as Dictionary)["devices"] as Array).back()["flags"]).contains(["unstable_worst"])
 
 
-func _pt03_set(dir: String, rss: float, soak_rss: float = 700.0, with_soak: bool = true) -> void:
+func _pt03_set(dir: String, rss: float, soak_rss: float = 700.0, with_soak: bool = true, fp: float = -1.0) -> void:
 	for b: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05"]:
 		for rep: int in range(1, 6):
-			_run7(dir, {"bench": b, "rep": rep, "rss_mib": rss})
+			var o := {"bench": b, "rep": rep, "rss_mib": rss}
+			if fp > 0.0:
+				o["fp_mib"] = fp
+			_run7(dir, o)
 	if with_soak:
-		_run7(dir, {"bench": "BENCH-06", "rep": 1, "rss_mib": soak_rss})
+		var so := {"bench": "BENCH-06", "rep": 1, "rss_mib": soak_rss}
+		if fp > 0.0:
+			so["fp_mib"] = maxf(fp, soak_rss)
+		_run7(dir, so)
 
 
 func test_pt03_memory_rows_and_faults() -> void:
@@ -345,16 +356,33 @@ func test_pt03_memory_rows_and_faults() -> void:
 	var ns := _judge7("pt03", "p3nosoak")
 	assert_str(String(ns["line"])).starts_with("PT03_RESULT: UNDECIDABLE device=low scenes=5")
 	assert_array(((ns["v"] as Dictionary)["devices"] as Array).back()["missing"]).contains(["BENCH-06"])
+	# v0.6.1(D-131): footprint 열이 없는 옛 결과 = RSS만(표에 rss_only로 적음)
+	assert_str(String(row["memory_basis"])).is_equal("rss_only")
+	assert_str(String(row["memory_note"])).contains("RSS만")
+	assert_str(String(got["md"])).contains("rss_only")
+	# footprint가 RSS보다 크면 판정 값 = footprint(둘 중 큰 값) — RSS 500 · footprint 1100 > 1024 → NOT_MET
+	_pt03_set("p3fp", 500.0, 700.0, true, 1100.0)
+	var fp := _judge7("pt03", "p3fp")
+	assert_str(String(fp["line"])).starts_with("PT03_RESULT: NOT_MET device=low")
+	var frow: Dictionary = ((fp["v"] as Dictionary)["rows"] as Array)[0]
+	assert_str(String(frow["memory_basis"])).is_equal("max(rss,footprint)")
+	assert_float(float(frow["mem_peak_mib"])).is_equal(1100.0)
+	assert_float(float(frow["rss_peak_mib"])).is_equal(500.0)
+	# footprint 900 ≤ 1024 → MET(footprint 열이 있어도 한도 안이면)
+	_pt03_set("p3fpok", 500.0, 700.0, true, 900.0)
+	assert_str(String(_judge7("pt03", "p3fpok")["line"])).starts_with("PT03_RESULT: MET device=low")
 
 
-## soak 실행 하나: laps 바퀴 · 바퀴 사이 span_s초 · 검사점 값 고정(o로 바꿈) + rss.csv(검사점 시각에 맞춘 표본 — rss_step MiB씩 늘어남)
+## soak 실행 하나: laps 바퀴 · 바퀴 사이 span_s초 · 검사점 값 고정(o로 바꿈) + rss.csv(검사점 시각에 맞춘 표본 — rss_step MiB씩 늘어남,
+## footprint_kib 열 = 기본 있음(v0.6.1 — fp_step MiB씩 늘어남 · no_fp = 옛 결과 꼴로 열 없음)
 func _soak7(dir: String, laps: int, o: Dictionary = {}) -> String:
 	_n += 1
 	var name := "soak-%d" % _n
 	var rel := dir.path_join(name)
 	var span: float = float(o.get("span_s", 7300.0 / float(maxi(laps, 1))))
 	var cps: PackedStringArray = PackedStringArray()
-	var rss := "t_s,rss_kib\n"
+	var fp_on: bool = not bool(o.get("no_fp", false))
+	var rss := "t_s,rss_kib,footprint_kib\n" if fp_on else "t_s,rss_kib\n"
 	var cp_list: Array = []
 	for lap: int in range(1, laps + 1):
 		var t_ms: int = int(10000.0 + span * 1000.0 * float(lap))
@@ -365,7 +393,11 @@ func _soak7(dir: String, laps: int, o: Dictionary = {}) -> String:
 			"event_connections": 8, "error_lines": 0, "presentation_timeouts": 0, "hook_errors": 0}
 		cps.append(JSON.stringify(cp))
 		cp_list.append(cp)
-		rss += "%.2f,%d\n" % [float(t_ms) / 1000.0, int((500.0 + float(o.get("rss_step", 0.0)) * float(lap)) * 1024.0)]
+		var rss_kib: int = int((500.0 + float(o.get("rss_step", 0.0)) * float(lap)) * 1024.0)
+		if fp_on:
+			rss += "%.2f,%d,%d\n" % [float(t_ms) / 1000.0, rss_kib, int((700.0 + float(o.get("fp_step", 0.0)) * float(lap)) * 1024.0)]
+		else:
+			rss += "%.2f,%d\n" % [float(t_ms) / 1000.0, rss_kib]
 	_write_text(rel.path_join("soak_checkpoints.jsonl"), "\n".join(cps) + "\n")
 	_write_text(rel.path_join("rss.csv"), rss)
 	_write_text(rel.path_join("stdout.log"), String(o.get("stdout", "BOKO_MARK soak_start t=100\n")))
@@ -405,6 +437,22 @@ func test_pt05_soak_met_and_each_fault() -> void:
 	_soak7("s_rss", 22, {"rss_step": 2.0})
 	var rs := _judge7("pt05", "s_rss")
 	assert_array(((rs["v"] as Dictionary)["rows"] as Array).back()["leak_fail"]).contains(["L-5", "L-4"])
+	# v0.6.1(D-131): RSS는 평탄한데 footprint가 바퀴마다 2 MiB씩(M4 시험 운전 꼴 — 압축으로 RSS가 가림) → L-4 · L-5 어김
+	_soak7("s_fp", 22, {"fp_step": 2.0})
+	var fp := _judge7("pt05", "s_fp")
+	assert_str(String(fp["line"])).starts_with("PT05_RESULT: NOT_MET device=low laps=22 leak=fail")
+	var fprow: Dictionary = ((fp["v"] as Dictionary)["rows"] as Array).back()
+	assert_array(fprow["leak_fail"]).contains(["L-5", "L-4"])
+	assert_str(String((((fprow["criteria"] as Dictionary)["L-5"] as Dictionary)["parts"] as Dictionary)["footprint"]["status"])).is_equal("fail")
+	assert_str(String((((fprow["criteria"] as Dictionary)["L-5"] as Dictionary)["parts"] as Dictionary)["rss"]["status"])).is_equal("ok")
+	# footprint 열이 없는 옛 결과 → L-4 · L-5 판정 불가(달성이라 하지 않음)
+	_soak7("s_nofp", 22, {"no_fp": true})
+	var nf := _judge7("pt05", "s_nofp")
+	assert_str(String(nf["line"])).starts_with("PT05_RESULT: UNDECIDABLE device=low laps=22 leak=unknown stability=ok")
+	var nfrow: Dictionary = ((nf["v"] as Dictionary)["rows"] as Array).back()
+	assert_array(nfrow["reason"]).contains(["footprint_missing"])
+	assert_str(String(((nfrow["criteria"] as Dictionary)["L-5"] as Dictionary)["status"])).is_equal("unknown")
+	assert_str(String(((nfrow["criteria"] as Dictionary)["L-4"] as Dictionary)["status"])).is_equal("unknown")
 	# 정적 메모리 0(릴리스 템플릿) → 누수 판정 못 함(달성이라 하지 않는다)
 	_soak7("s_static0", 22, {"static": 0.0})
 	var s0 := _judge7("pt05", "s_static0")
@@ -433,6 +481,12 @@ func test_pt05_soak_met_and_each_fault() -> void:
 	assert_str(String(m4["line"])).starts_with("PT05_RESULT: NO_DATA device=low")
 	_soak7("s_ap", 22, {"cls": "approx", "dev": "PC-2"})
 	assert_str("\n".join(_judge7("pt05", "s_ap")["lines"] as PackedStringArray)).contains("PT05_RESULT: REFERENCE_ONLY device=approx")
+	# 44스테이지 메모리 패스(bench_soak --soak-pass=stages — PT-02 자료)는 soak 실행으로 세지 않는다
+	_write_json("s_pass/pass-1/pass-1.json", {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-06", "result": "COMPLETED",
+		"device": {"device_id": "RD-LOW-01", "class": "low", "os": "Windows 11"}, "settings": {"measurement": "real_use", "quality": "low"},
+		"summary": {}, "content_stats": {"cycle": "soak_stage_pass"}, "soak": {"mode": "stages", "laps": 0, "checkpoints": []}})
+	_write_text("s_pass/pass-1/soak_stage_pass.jsonl", "{\"kind\":\"map_start\",\"node_count\":120}\n")
+	assert_str(String(_judge7("pt05", "s_pass")["line"])).starts_with("PT05_RESULT: NO_DATA device=low")
 
 
 func test_pt06_profile_complete_and_gaps() -> void:
