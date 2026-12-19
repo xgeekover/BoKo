@@ -21,7 +21,7 @@
 
 **계측**: `build/scratch/O1/diag_redraw.gd`(git 무시 폴더 — 커밋하지 않음). headless SceneTree 대본이 **BENCH-09 장면 그대로**(`tests/performance/bench/bench_puzzle.gd`를
 `bench_prepare({puzzle_mode: edit|run, layout: A})`로 세움 — 제품 셸 · 견본 모듈 `perf_worst` · 300노드 프로그램)를 띄우고, 준비 뒤 90틀 + 2 s 정착 →
-**모든 CanvasItem**의 `draw`와 Control의 `resized` · `theme_changed` · `minimum_size_changed` · `item_rect_changed`, Container의 `sort_children`에 계수기를 달고
+**모든 CanvasItem**의 `draw`와 Control의 `resized` · `theme_changed` · `minimum_size_changed` · 사각형 바뀜 신호(item rect changed), Container의 `sort_children`에 계수기를 달고
 120틀 동안 센다(+ 트리 노드 추가 · 제거 수). headless 더미 렌더러라도 `queue_redraw` → `_draw` · `draw` 신호는 그대로 돈다(그림 명령만 버림).
 
 | 실행(HEAD `c998796`) | 120틀 동안 틀마다(120/120) 다시 그린 노드 | 그 밖 |
@@ -93,6 +93,7 @@ BENCH-09 "편집만" · "실행 중"과 BENCH-01은 **모두 새 블록 카드(�
 | 같은 명령 + `test_p6_new_block_art.gd`(고친 뒤) | 종료 0 · 4 cases 실패 0 |
 | 관련 suite 18개(새 블록 카드 · 그림 · 배움 노트 · 접근성 P6 · 코치 · 쉬어 가기 · 초점 고리 · 모달 초점 · 오버레이 맞춤 · 누름 영역 · 장면 전환 누수 · I0 잇기 · playcheck 계약 + 이 시험) `run_tests.sh --add …` | 종료 0 · **81 cases 실패 0** |
 | `… tools/ci/g --windowed --resolution 1280x720 --path . -s res://build/scratch/O1/art_compare.gd` | 종료 0 · 3절 그림 비교 표(270 + 30장) |
+| `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py`(R2 `out/` 되돌림) · `python3 -I tools/ci/extract_planned_tests.py --repo . --out …` | R1 처음 종료 1(메모의 신호 이름을 R1 ID-EVT-USAGE가 사건 이름으로 읽음 — 낱말을 풀어 씀) → **R1 ALL PASS 종료 0** · **R2 종료 0** · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
 | `build/scratch/O1/ab_ref.sh edit` · `ab_ref.sh run` | 12번 모두 `BOKO_BENCH RESULT: COMPLETED` · 4.1절(참고) · 끝에 새 파일로 되돌림 확인(`cmp`) |
 
 ## 6. 정본과 다르게 한 곳 · 변경 요청 · Queen 결정 요청
