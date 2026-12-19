@@ -10,6 +10,8 @@
   expected.json `kind: "c8_live"` 견본(`c8_*` — 수정 라운드 B-01)은 재생이 아니라 **매번 실행**이다: 견본 소스 트리 `repo/`와 실행 폴더
   `run/`(계획 목록·XML)의 임시 사본에 **지금의** check_required_tests.py(C8)를 돌려 required_tests.json을 새로 만들고, 그 결과를
   이 판정기의 R1~R5로 판정해 기대와 대조한다(얼린 결과 파일을 다시 읽지 않는다 — C8이 늘 참을 내게 망가지면 여기서 잡힌다).
+  `kind: "evidence_live"` 견본(`ev_*` — P7-T, TEST_PLAN §5.6 v0.7.29 E 게이트 최소판)도 매번 실행이다: 견본 저장소 `repo/`에
+  지금의 `check_required_tests.py --evidence`를 돌려 마지막 줄 · 종료 코드 · required_evidence.json의 항목 · 행 상태 · 빠진 칸을 기대와 대조한다.
 CU1 · PR1(P5-T — MODULE_SYSTEM §10.3 G-1·G-1′·G-3, REQ-PROC-154): `--phase` ≥ 5(DUE_PHASE)면 CU 단계(check_core_untouched.sh --list — 선언된 콘텐츠
   병합마다 G-1/G-1′ 표식) · PR 단계(plug_rehearsal.py run — `--rehearsal`)가 있어야 하고 PASS여야 한다. 그 전 Phase에서 단계 기록도 요청도
   없으면 검사를 만들지 않는다(기존 판정 불변 — test_ci_selftest.gd).
@@ -680,6 +682,49 @@ def selftest_c8_live(case_dir, exp):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def selftest_evidence_live(case_dir, exp):
+    """E 게이트 최소판 살아 있는 자기 검증(P7-T): 견본 repo/에 **지금의** check_required_tests.py --evidence를 돌려
+    결과 줄 · 종료 코드 · JSON(result · items[].status · items[].missing_fields · rows[].status)을 expected.json과 대조한다.
+    → (good, got_result, not_present_ids, note)"""
+    tmp = tempfile.mkdtemp(prefix="boko_evidence_selftest_")
+    try:
+        out_json = os.path.join(tmp, "required_evidence.json")
+        try:
+            p = subprocess.run([sys.executable, "-I", CHECK_REQUIRED, "--evidence", "--phase", str(int(exp.get("phase", 0))),
+                                "--repo", os.path.join(case_dir, "repo"), "--out", out_json],
+                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, "ERROR", [], "evidence did not run: %s" % e
+        doc = load_json(out_json)
+        if doc is None:
+            return False, "ERROR", [], "evidence wrote no json (exit %s) %s" % (p.returncode, p.stderr.strip()[-200:])
+        got = doc.get("result")
+        want = exp.get("result")
+        problems = []
+        last = [l for l in p.stdout.split("\n") if l.strip()]
+        if not (last and last[-1].startswith("REQUIRED_EVIDENCE RESULT: %s phase=" % want)):
+            problems.append("result line %r" % (last[-1] if last else ""))
+        if p.returncode != (0 if want == "COMPLETE" else 1):
+            problems.append("exit %s" % p.returncode)
+        items = {it.get("id"): it for it in doc.get("items", [])}
+        for iid, st in sorted((exp.get("items") or {}).items()):
+            if (items.get(iid) or {}).get("status") != st:
+                problems.append("%s=%s(want %s)" % (iid, (items.get(iid) or {}).get("status"), st))
+        for iid, fields in sorted((exp.get("missing") or {}).items()):
+            have = (items.get(iid) or {}).get("missing_fields") or []
+            if sorted(have) != sorted(fields):
+                problems.append("%s missing %s(want %s)" % (iid, have, fields))
+        rows = {r.get("row"): r.get("status") for r in doc.get("rows", [])}
+        for row, st in sorted((exp.get("rows") or {}).items()):
+            if rows.get(row) != st:
+                problems.append("row %s=%s(want %s)" % (row, rows.get(row), st))
+        not_present = [iid for iid, it in sorted(items.items()) if it.get("status") != "PRESENT"]
+        good = got == want and not problems
+        return good, got, not_present, ";".join(problems)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def selftest(fixtures, only=None):
     cases = sorted(d for d in os.listdir(fixtures) if os.path.isdir(os.path.join(fixtures, d)))
     mismatches = 0
@@ -693,6 +738,12 @@ def selftest(fixtures, only=None):
             if not good:
                 mismatches += 1
             rows.append((c, exp.get("result"), got, ",".join(failed) or "-", "OK live-c8" if good else "MISMATCH live-c8 " + note))
+            continue
+        if exp.get("kind") == "evidence_live":
+            good, got, failed, note = selftest_evidence_live(os.path.join(fixtures, c), exp)
+            if not good:
+                mismatches += 1
+            rows.append((c, exp.get("result"), got, ",".join(failed) or "-", "OK live-evidence" if good else "MISMATCH live-evidence " + note))
             continue
         v = judge_dir(os.path.join(fixtures, c, "run"), True, write=False)
         must = exp.get("must_fail", [])
