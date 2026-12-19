@@ -1,11 +1,16 @@
 extends GdUnitTestSuite
 ## 창 모드 suite(TEST_PLAN §4.1 W1 — `tools/ci/run_ci.sh --windowed`가 실제 창으로 돌린다, XML = build/ci/<run_id>/gdunit_wnd/) — P3-V.
 ## **UX-A03** `test_no_clipping_or_overlap_matrix`(UI_UX_SPEC §11.2 · REQ-UI-020 · TEST-026): 잘림·겹침 0 — 화면 × 해상도 × UI 배율 × 언어 × 글자 크기.
-## 조합(Queen D-056 C-11 — P3·P4 = P4 부분집합): 창 1280×720 + 16:9(1366×768·1920×1080) + 16:10(1280×800·1920×1200) + 21:9(2560×1080·3440×1440)
-##   × UI 배율(자동 · 수동 1.25 · 1.5 — settings display.ui_scale_auto/ui_scale → UIManager 실제 경로) × 언어(ko·en·xx 의사 로케일)
-##   × 글자 크기(normal·large — settings accessibility.text_size → UIManager가 ThemeOptions로 테마 교체).
+## 조합(**P7-R — REQ-TEST-026 v0.7.29 계약**, Queen D-127 Q-PA7-5): 창 = PERFORMANCE_PLAN §9 해상도 15(Layout.MATRIX_WINDOWS — 중복 제거 없음) +
+##   **전체 화면 두 크기**(FULLSCREEN_SIZES 1280×720 · 1920×1080 — 실제 전체 화면 모드에서) × UI 배율(자동 · 수동 1.25 · 1.5 — settings
+##   display.ui_scale_auto/ui_scale → UIManager 실제 경로) × 언어(ko·en·xx 의사 로케일) × 글자 크기(normal·large — settings accessibility.text_size →
+##   UIManager가 ThemeOptions로 테마 교체) = 멈춤마다 (15 + 2) × 18 = 306. (예전 C-11 창 7 × 18 = 126)
 ##   창: 실제 창을 그 크기로. 화면(모니터)보다 크면 같은 비율로 줄인 창 + UIManager.window_size_override = 목표 크기(배율·레이아웃 모드를 목표
-##   창으로 계산 — 논리 화면은 목표와 같다, 메모 N-V07). 어느 쪽이었는지 줄로 남긴다.
+##   창으로 계산 — 논리 화면은 목표와 같다, 메모 N-V07). 어느 쪽이었는지 줄로 남긴다(UX_A03_WINDOWS).
+##   전체 화면: 순회를 두 번 한다 — ① 창 15(셸 하나) ② 새 셸(같은 새 저장 → 같은 멈춤)을 띄워 전체 화면으로 한 번 들어간 채 두 크기(모니터가 그 크기면
+##   덮어쓰기 없음 "fs_real", 아니면 window_size_override = 그 크기 "fs_scaled"). 전환을 멈춤마다 하지 않는다(macOS 전체 화면 전환 연출 · 흔들림).
+##   (P7-R) 조합마다 보이는 화면 크기 = 그 조합의 논리 화면(§4.2 식, 0.5 % 안)인지 본다 — 창 · 모니터 조건이 어긋나 다른 화면을 잰 경우를 실패로 남긴다.
+##   멈춤마다 진행 줄 UX_A03_PROGRESS(UTC 시각 · 지난 초).
 ## **원형(P4-I2 — PHASE4_PLAN 부록 B-1 VR-4)**: 화면·상태 = screen_tour.gd의 멈춤 전부 — ① **실제 W1 흐름**(실제 W1 모듈 `res://modules` + 견본 W2 잠김
 ##   카드, 공개 흐름 요청만: 월드맵 · 오프닝 컷신 자막 · 탐험 HUD · NPC 대화 · 미션 패널 제안·진행 중·다시 보기 · 허브·퍼즐 일시정지 · 스테이지 선택 ·
 ##   새 블록 카드 · **실제 W1 스테이지 s01** 퍼즐(튜토리얼·준비·한 단계·실행·실패·같은 실패 3회·힌트·둘러보기·성공 — 실제 컨트롤러·평가 사슬) · 그 성공의
@@ -33,6 +38,13 @@ const PAGED_EXEMPT: Dictionary = {}
 ## 배치 계산 몫은 headless에서도 같은 규칙으로 본다: tests/integration/ui/test_puzzle_header_fit.gd(창 7 × 배율 3 × ko·en·xx × 글자 크기 2).
 const SETTLE_FRAMES: int = 2
 const EPS: float = 1.0
+## (P7-R — REQ-TEST-026 v0.7.29) 전체 화면 두 크기(PERFORMANCE_PLAN §9 "창 모드 {창, 전체 화면}" 축 — Q-PA7-5: 1280×720 · 1920×1080만)
+const FULLSCREEN_SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
+## 전체 화면 전환이 끝났다고 보는 조건: 모드가 바뀌고 창 크기가 이만큼 그대로(macOS 전환 연출) · 벽시계 상한
+const MODE_STABLE_MS: int = 600
+const MODE_WAIT_MS: int = 15000
+## 보이는 화면 크기 ↔ 목표 논리 화면 허용 차(비율 — 줄인 창의 floor 반올림 몫)
+const VIEW_TOL: float = 0.005
 
 var _sh: ShellFixture = null
 var _report_lines: Array = []
@@ -49,6 +61,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	if DisplayServer.get_name() != "headless" and DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		await _set_mode(DisplayServer.WINDOW_MODE_WINDOWED)            # (P7-R) 전체 화면 중에 실패해 끝났어도 창으로
 	if _sh != null:
 		_sh.services.settings.set_value(&"display", &"ui_scale_auto", true)
 		_sh.services.settings.set_value(&"accessibility", &"text_size", "normal")
@@ -62,20 +76,68 @@ func after_test() -> void:
 
 ## 목표 창 크기를 실제 창으로(화면에 안 들어가면 같은 비율로 줄이고 window_size_override) — 돌려주는 값 = "real" | "scaled"
 func _set_window(target: Vector2i) -> String:
+	return await set_window(_sh, get_window(), target, SETTLE_FRAMES)
+
+
+## (P7-R — IT-LO-08도 쓴다) 목표 창 크기 → 실제 창. 모니터에 안 들어가면 같은 비율로 줄인 창 + window_size_override = 목표(논리 화면 = 목표).
+## 들어간다고 보고 크기를 줬는데 창 관리자가 줄였으면(실제 창 ≠ 목표) 그 자리에서 덮어쓰기로 바꾼다 — 줄어든 창의 다른 논리 화면을 "목표"로 재지 않게.
+## 돌려주는 값 = "real"(실제 창 = 목표) | "scaled"(덮어쓰기)
+static func set_window(sh: ShellFixture, win: Window, target: Vector2i, settle: int = 2) -> String:
 	var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
 	var fit: bool = target.x <= usable.size.x and target.y <= usable.size.y - 40
-	var ui: UIManager = _sh.ui()
+	var ui: UIManager = sh.ui()
 	if fit:
 		ui.window_size_override = Vector2i.ZERO
-		get_window().size = target
+		win.size = target
 	else:
 		var k: float = minf(float(usable.size.x) / float(target.x), float(usable.size.y - 40) / float(target.y))
-		get_window().size = Vector2i(floori(float(target.x) * k), floori(float(target.y) * k))
+		win.size = Vector2i(floori(float(target.x) * k), floori(float(target.y) * k))
 		ui.window_size_override = target
-	await _sh.frames(8)
+	await sh.frames(8)
+	if fit and win.size != target:
+		ui.window_size_override = target
+	ui.recompute_scale()
+	await sh.frames(settle)
+	return "real" if fit and win.size == target else "scaled"
+
+
+## (P7-R) 창 모드 바꾸기(제품 GodotPlatformAdapter.apply_display와 같은 DisplayServer.window_set_mode) → 모드가 바뀌고 창 크기가 MODE_STABLE_MS 동안
+## 그대로일 때까지(벽시계 상한 MODE_WAIT_MS). 돌려주는 값 = 그 모드가 되었나
+func _set_mode(mode: DisplayServer.WindowMode) -> bool:
+	DisplayServer.window_set_mode(mode)
+	var t0: int = Time.get_ticks_msec()
+	var last: Vector2i = Vector2i(-1, -1)
+	var since: int = t0
+	while Time.get_ticks_msec() - t0 < MODE_WAIT_MS:
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_msec()
+		var sz: Vector2i = get_window().size
+		if sz != last or DisplayServer.window_get_mode() != mode:
+			last = sz
+			since = now
+		elif now - since >= MODE_STABLE_MS:
+			return true
+	return DisplayServer.window_get_mode() == mode
+
+
+## (P7-R) 전체 화면 안에서 목표 크기: 창(= 모니터)이 그 크기면 덮어쓰기 없음, 아니면 window_size_override = 목표 → "fs_real <창>" | "fs_scaled <창>"
+func _set_fullscreen_size(target: Vector2i) -> String:
+	var ui: UIManager = _sh.ui()
+	var real: bool = get_window().size == target
+	ui.window_size_override = Vector2i.ZERO if real else target
+	await _sh.frames(4)
 	ui.recompute_scale()
 	await _sh.frames(SETTLE_FRAMES)
-	return "real" if fit and get_window().size == target else "scaled"
+	return "%s %dx%d" % ["fs_real" if real else "fs_scaled", get_window().size.x, get_window().size.y]
+
+
+## (P7-R) 보이는 화면 크기가 그 조합의 논리 화면인가(빈 = 맞음) — 창 · 모니터 조건이 어긋나 다른 화면을 잰 것을 실패로 남긴다
+static func view_problem(view: Rect2, target: Vector2i, manual: float, where: String) -> String:
+	var want: Vector2 = Layout.logical_size(target, manual)
+	if absf(view.size.x - want.x) > want.x * VIEW_TOL or absf(view.size.y - want.y) > want.y * VIEW_TOL:
+		return "%s: the visible screen %s is not the logical screen %s of this combo (window %s · mode %d — 창 조건 어긋남)" \
+				% [where, view.size, want, DisplayServer.window_get_size(), DisplayServer.window_get_mode()]
+	return ""
 
 
 ## 화면 하나(맨 위 노드)의 잘림·겹침 문제 줄.
@@ -175,69 +237,157 @@ func _shot(where: String) -> void:
 
 
 ## @test-id UX-A03
-## 잘림·겹침 0: 멈춤 전부(실제 W1 흐름 + 화면 표) × 창 7 × UI 배율 3 × 언어 3 × 글자 크기 2(C-11 — 멈춤마다 126)
-func test_no_clipping_or_overlap_matrix(timeout := 1800000) -> void:
+## 잘림·겹침 0: 멈춤 전부(실제 W1 흐름 + 화면 표) × (P7-R — REQ-TEST-026) PERFORMANCE_PLAN §9 창 15 + 전체 화면 두 크기 × UI 배율 3 × 언어 3 × 글자 크기 2
+## (멈춤마다 306). 순회 ① 창 15(셸 하나) · ② 새 셸 + 전체 화면 한 번 → 두 크기. 시간 한도 = `timeout` 인수 — **임시 3,000 s**(P7-R 추정: P6 게이트 yarq
+## 357.2 s × 조합 306/126 ≈ 870 s + 둘째 셸 · 전체 화면 — 창 실측 전. 첫 창 실측 뒤 TEST_PLAN §4.1 실측 × 5로 W1 단계 한도와 함께 다시 정한다, 메모 3절)
+func test_no_clipping_or_overlap_matrix(timeout := 3000000) -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
+	var t0: int = Time.get_ticks_msec()
 	_sh = await ScreenTour.open_shell(self)
 	assert_bool(DisplayServer.get_name() != "headless").override_failure_message("W1 must run with a real window").is_true()
 	assert_bool(DisplayServer.window_can_draw()).override_failure_message("the window cannot draw (screen locked?) — 창 실행 대기").is_true()
-	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
-	var ui: UIManager = _sh.ui()
-	var settings: SettingsService = _sh.services.settings
-	settings.set_value(&"accessibility", &"reduce_motion", true)   # §11.2 "결정적으로 만들기: reduce_motion=true" — 튀어 오름·흔들림 없이 끝 모양을 잰다
 	var problems: Array = []
 	var per_stop: Dictionary = {}                                  # "<화면>:<상태>" → 잰 조합 수
 	var windows_mode: Dictionary = {}
-	var tour := ScreenTour.new()
 	var skipped: PackedStringArray = PackedStringArray()
+	var n_stops: Array[int] = [0]
+	var storms: Dictionary = {}                                    # (P7-R) 퍼즐 화면 인스턴스 → Layout.watch_band_storm(편집기 ◀ ▶ 띠 번갈아 켜짐 — 강제 종료 막기, 메모 6절)
+	var watch := func(stop: Dictionary) -> void:
+		var r: Node = ScreenTour.root_of(stop)
+		if r is CodingEditorScreen and not storms.has(r.get_instance_id()):
+			storms[r.get_instance_id()] = Layout.watch_band_storm(r as CodingEditorScreen)
+	# 조합 몸통: 지금 창(크기 = size_tag의 목표)에서 UI 배율 × 글자 크기 × 언어
+	var combo := func(stop: Dictionary, key: String, size_tag: String, target: Vector2i, shots: bool) -> void:
+		var ui: UIManager = _sh.ui()
+		var settings: SettingsService = _sh.services.settings
+		for manual: float in Layout.UI_SCALES:
+			settings.set_value(&"display", &"ui_scale_auto", manual == 0.0)
+			if manual > 0.0:
+				settings.set_value(&"display", &"ui_scale", manual)
+			await _sh.frames(1)
+			for text_size: String in Layout.TEXT_SIZES:
+				settings.set_value(&"accessibility", &"text_size", text_size)
+				for lang: String in Layout.LANGS:
+					_sh.services.localization.set_locale(lang)
+					await _sh.frames(1)
+					await ScreenTour.ensure(stop)
+					await _sh.frames(SETTLE_FRAMES)
+					var view: Rect2 = ui.get_viewport().get_visible_rect()
+					var where: String = "%s@%s/%s/%s/%s" % [size_tag, "auto" if manual == 0.0 else str(manual), lang, text_size, key]
+					var root: Node = ScreenTour.root_of(stop)
+					per_stop[key] = int(per_stop.get(key, 0)) + 1
+					var vp: String = view_problem(view, target, manual, where)
+					if vp != "":
+						problems.append(vp)
+					if root == null:
+						problems.append("%s: the state has no screen node" % where)
+						continue
+					if root is CodingEditorScreen:
+						if storms.has(root.get_instance_id()):
+							problems.append_array(Layout.take_band_storm(storms[root.get_instance_id()] as Dictionary, where))
+						problems.append_array(_puzzle_problems(root as CodingEditorScreen, view, where, lang))
+						if shots and manual == 0.0 and lang == "ko" and text_size == "normal" and ["ready", "failed"].has(String(stop["state"])) \
+								and (target == Vector2i(1920, 1080) or target == Vector2i(1280, 720)):
+							await _shot("puzzle_%s_%dx%d_%s" % [(root as CodingEditorScreen).get_layout_mode(), target.x, target.y, String(stop["state"])])
+					else:
+						problems.append_array(Array(clip_problems(root, view, where)))
+	# ① 창 15(§9 — 중복 제거 없음)
+	var tour := ScreenTour.new()
 	var at_stop := func(stop: Dictionary) -> void:
 		var key: String = "%s:%s" % [String(stop["id"]), String(stop["state"])]
 		if stop["id"] == &"coding_editor" and not ScreenTour.PUZZLE_WANT.has(String(stop["state"])):
 			skipped.append(key)                                     # (P3 그대로) 퍼즐 화면은 실제 세션 상태로만 잰다 — 세션 없는 퍼즐 화면(표 자동 열거)은 놀이에 없는 상태
 			return
-		for win: Vector2i in Layout.WINDOWS:
+		watch.call(stop)
+		for win: Vector2i in Layout.MATRIX_WINDOWS:
 			windows_mode["%dx%d" % [win.x, win.y]] = await _set_window(win)
-			for manual: float in Layout.UI_SCALES:
-				settings.set_value(&"display", &"ui_scale_auto", manual == 0.0)
-				if manual > 0.0:
-					settings.set_value(&"display", &"ui_scale", manual)
-				await _sh.frames(1)
-				for text_size: String in Layout.TEXT_SIZES:
-					settings.set_value(&"accessibility", &"text_size", text_size)
-					for lang: String in Layout.LANGS:
-						_sh.services.localization.set_locale(lang)
-						await _sh.frames(1)
-						await ScreenTour.ensure(stop)
-						await _sh.frames(SETTLE_FRAMES)
-						var view: Rect2 = ui.get_viewport().get_visible_rect()
-						var where: String = "%dx%d@%s/%s/%s/%s" % [win.x, win.y, "auto" if manual == 0.0 else str(manual), lang, text_size, key]
-						var root: Node = ScreenTour.root_of(stop)
-						per_stop[key] = int(per_stop.get(key, 0)) + 1
-						if root == null:
-							problems.append("%s: the state has no screen node" % where)
-							continue
-						if root is CodingEditorScreen:
-							problems.append_array(_puzzle_problems(root as CodingEditorScreen, view, where, lang))
-							if manual == 0.0 and lang == "ko" and text_size == "normal" and ["ready", "failed"].has(String(stop["state"])) \
-									and (win == Vector2i(1920, 1080) or win == Vector2i(1280, 720)):
-								await _shot("puzzle_%s_%dx%d_%s" % [(root as CodingEditorScreen).get_layout_mode(), win.x, win.y, String(stop["state"])])
-						else:
-							problems.append_array(Array(clip_problems(root, view, where)))
+			await combo.call(stop, key, "%dx%d" % [win.x, win.y], win, true)
+		n_stops[0] += 1
+		_progress("window", key, n_stops[0], t0)
+	await _prepare(_sh)
 	await tour.walk(_sh, at_stop)
 	_sh.services.localization.set_locale("ko")
-	var combos: int = Layout.WINDOWS.size() * Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size()
+	_tour_problems(tour, skipped, problems, "window")
+	var window_keys: Array = per_stop.keys()
+	# ② 전체 화면 두 크기 — 새 셸(같은 새 저장 → 같은 멈춤)을 전체 화면으로 한 번 들어간 채 순회
+	var first: ShellFixture = _sh
+	await _reset_settings(first)
+	first.ui().window_size_override = Vector2i.ZERO
+	await first.close()
+	assert_array(first.mem_log.unconsumed_errors()).override_failure_message(str(first.mem_log.unconsumed_errors())).is_empty()
+	_sh = await ScreenTour.open_shell(self)
+	var fs_ok: bool = await _set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	windows_mode["fullscreen"] = "%s %dx%d" % ["ok" if fs_ok else "NOT FULLSCREEN", get_window().size.x, get_window().size.y]
+	if not fs_ok:
+		problems.append("fullscreen: the window did not enter fullscreen mode in %d ms (mode %d, size %s)" % [MODE_WAIT_MS, DisplayServer.window_get_mode(), get_window().size])
+	var fs_tour := ScreenTour.new()
+	var fs_skipped: PackedStringArray = PackedStringArray()
+	var n_fs: Array[int] = [0]
+	var at_fs_stop := func(stop: Dictionary) -> void:
+		var key: String = "%s:%s" % [String(stop["id"]), String(stop["state"])]
+		if stop["id"] == &"coding_editor" and not ScreenTour.PUZZLE_WANT.has(String(stop["state"])):
+			fs_skipped.append(key)
+			return
+		watch.call(stop)
+		for fs: Vector2i in FULLSCREEN_SIZES:
+			windows_mode["fs%dx%d" % [fs.x, fs.y]] = await _set_fullscreen_size(fs)
+			await combo.call(stop, key, "fs%dx%d" % [fs.x, fs.y], fs, false)
+		n_fs[0] += 1
+		_progress("fullscreen", key, n_fs[0], t0)
+	await _prepare(_sh)
+	await fs_tour.walk(_sh, at_fs_stop)
+	_sh.services.localization.set_locale("ko")
+	_sh.ui().window_size_override = Vector2i.ZERO
+	await _set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	_tour_problems(fs_tour, fs_skipped, problems, "fullscreen")
+	var combos: int = (Layout.MATRIX_WINDOWS.size() + FULLSCREEN_SIZES.size()) * Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size()
 	print("UX_A03_WINDOWS %s" % str(windows_mode))
-	print("UX_A03_STOPS %d combos_per_stop=%d skipped=%s visited=%s" % [per_stop.size(), combos, str(skipped), str(tour.visited)])
+	print("UX_A03_STOPS %d combos_per_stop=%d (windows %d + fullscreen %d) skipped=%s visited=%s fullscreen_visited=%d elapsed_s=%.1f (timeout %d ms)"
+			% [per_stop.size(), combos, Layout.MATRIX_WINDOWS.size(), FULLSCREEN_SIZES.size(), str(skipped), str(tour.visited), fs_tour.visited.size(),
+			(Time.get_ticks_msec() - t0) / 1000.0, timeout])
 	Layout.print_reports("UX_A03", _report_lines)
 	Layout.report_problems(problems)
-	assert_array(Array(tour.open_failures)).override_failure_message("states that did not open: %s" % str(tour.open_failures)).is_empty()
-	assert_array(Array(tour.not_visited())).override_failure_message("screen table ids not visited: %s" % str(tour.not_visited())).is_empty()
-	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
-	assert_array(Array(tour.puzzle_state_problems())).is_empty()
 	assert_array(Array(skipped)).is_equal(["coding_editor:default"])                    # 건너뛴 것은 세션 없는 퍼즐 화면 하나뿐
+	assert_array(Array(fs_skipped)).is_equal(["coding_editor:default"])
 	assert_int(per_stop.size()).is_equal(tour.visited.size() - skipped.size())
+	assert_array(per_stop.keys()).contains_exactly_in_any_order(window_keys)          # 전체 화면 순회가 같은 멈춤을 지났다(새 멈춤 · 빠진 멈춤 없음)
+	assert_int(fs_tour.visited.size()).is_equal(tour.visited.size())
 	for k: Variant in per_stop.keys():
 		assert_int(int(per_stop[k])).override_failure_message("%s measured in %d combos" % [k, int(per_stop[k])]).is_equal(combos)
 	assert_bool(per_stop.has("main_menu:default")).is_true()
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
+
+
+## 순회 준비: 의사 로케일 · 움직임 줄이기(§11.2 "결정적으로 만들기: reduce_motion=true" — 튀어 오름·흔들림 없이 끝 모양을 잰다)
+func _prepare(sh: ShellFixture) -> void:
+	assert_bool(sh.services.localization.register_pseudo_locale().ok).is_true()
+	sh.services.settings.set_value(&"accessibility", &"reduce_motion", true)
+	await sh.frames(1)
+
+
+func _reset_settings(sh: ShellFixture) -> void:
+	sh.services.settings.set_value(&"display", &"ui_scale_auto", true)
+	sh.services.settings.set_value(&"accessibility", &"text_size", "normal")
+	sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
+	await sh.frames(1)
+
+
+## 순회 확인(열지 못한 상태 · 표에서 빠진 화면 · W1 흐름 멈춤 · 퍼즐 상태) → 문제 줄(pass = "window" | "fullscreen")
+func _tour_problems(tour: ScreenTour, skipped: PackedStringArray, problems: Array, pass_name: String) -> void:
+	for f: String in tour.open_failures:
+		problems.append("%s: state did not open: %s" % [pass_name, f])
+	for f: String in tour.not_visited():
+		problems.append("%s: screen table id not visited: %s" % [pass_name, f])
+	for f: String in tour.w1_missing():
+		problems.append("%s: W1 flow state not reached: %s" % [pass_name, f])
+	for f: String in tour.puzzle_state_problems():
+		problems.append("%s: %s" % [pass_name, f])
+	if skipped.size() != 1:
+		problems.append("%s: skipped stops %s (expected coding_editor:default only)" % [pass_name, str(skipped)])
+
+
+## (P7-R) 멈춤마다 진행 줄(판정 아님): 순회 · 멈춤 · UTC 시각 · 시험 시작부터 초
+static func _progress(pass_name: String, key: String, i: int, t0: int) -> void:
+	print("UX_A03_PROGRESS %s stop=%s n=%d at=%sZ elapsed_s=%.1f" % [pass_name, key, i, Time.get_datetime_string_from_system(true),
+			(Time.get_ticks_msec() - t0) / 1000.0])

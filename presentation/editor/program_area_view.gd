@@ -27,6 +27,7 @@ var scroll_right: BlockView.Part = null
 var _folded: bool = false
 var _band_wanted: bool = false              # 변수 띠를 보일 스테이지인가(변수가 있거나 만들 수 있음)
 var _hband_queued: bool = false
+var _hscroll_updates: int = 0               # (P7-R — BUG-0096) ◀ ▶ 띠 판단(_update_hscroll)을 한 횟수(시험이 한 프레임 안 횟수를 본다)
 
 var handler: Callable = Callable()
 var key_handler: Callable = Callable()   # 키(초점이 여기일 때) → BlockEditor. 처리했으면 true
@@ -590,9 +591,39 @@ func _visible_scroll_w() -> float:
 	return _scroll.size.x - (vb.size.x if vb.visible else 0.0)
 
 
-## 내용이 보이는 폭보다 넓은가(◀ ▶ 띠를 보일까)
+## ◀ ▶ 띠를 보일까 — 띠를 **끈** 칸에서 내용이 보이는 폭보다 넓은가. (P7-R — BUG-0096) 넘김 칸의 지금 크기 · 세로 막대 상태를 읽지 않는다: 그 값은
+## 띠를 켜고 끈 뒤 칸이 다시 정렬되기 전이면 낡아서, 띠를 켜면 칸이 낮아져 세로 막대가 생기고 끄면 사라지는 자리(내용 최소 가로가 칸 폭 − 세로 막대 폭과
+## 칸 폭 사이 · 내용 높이가 띠 켬 · 끔 두 칸 높이 사이)에서 판단이 매번 뒤집혀 한 프레임 안 지연 호출이 끝없이 쌓였다(메시지 큐 넘침 → 엔진 강제 종료).
+## 지금은 열(Column) 크기와 다른 칸의 최소 높이로 띠를 끈 칸 크기를 바로 세고, 세로 막대는 "내용 높이 > 그 칸 높이"일 때 있다고 본다 — 띠 상태가 입력에 없어
+## 같은 입력에서 판단은 하나다. 그 자리에서는 끈 쪽을 고른다(끈 칸에서 세로 막대 없이 내용이 다 보인다 — 가려지는 열 없음)
 func needs_hscroll() -> bool:
-	return _content.get_combined_minimum_size().x > _visible_scroll_w() + 0.5
+	if _col == null or _col.size.x <= 1.0:
+		return false                                      # 아직 배치 전
+	var panel: Vector2 = Vector2.ZERO
+	var sb: StyleBox = _scroll.get_theme_stylebox(&"panel")
+	if sb != null:
+		panel = sb.get_minimum_size()
+	var w: float = _col.size.x - panel.x                  # 넘김 칸 폭 = 열 폭(띠와 무관)
+	var c: Vector2 = _content.get_combined_minimum_size()
+	if c.x > w + 0.5:
+		return true                                       # 세로 막대가 없어도 넓다
+	var v_bar: bool = c.y > _scroll_h_without_band() - panel.y + 0.5
+	return v_bar and c.x > w - _scroll.get_v_scroll_bar().get_combined_minimum_size().x + 0.5
+
+
+## (P7-R — BUG-0096) 띠를 끈 꼴의 넘김 칸 높이 = 열 높이 − 보이는 다른 칸(머리줄 · 변수 띠 · 따라 넣기 띠)의 최소 높이 − 칸 사이 간격.
+## 넘김 칸만 늘어나는 칸(SIZE_EXPAND_FILL)이라는 열 배치를 그대로 셈한다 — 열에 늘어나는 칸을 더하면 이 셈도 고친다
+func _scroll_h_without_band() -> float:
+	var h: float = _col.size.y
+	var n: int = 0
+	for node: Node in _col.get_children():
+		var c: Control = node as Control
+		if c == null or c == scroll_band or not c.visible or c.top_level:
+			continue
+		n += 1
+		if c != _scroll:
+			h -= c.get_combined_minimum_size().y
+	return h - float(_col.get_theme_constant(&"separation")) * float(maxi(n - 1, 0))
 
 
 func _queue_hscroll() -> void:
@@ -602,15 +633,23 @@ func _queue_hscroll() -> void:
 	_update_hscroll.call_deferred()
 
 
-## ◀ ▶ 띠 보이기 — 띠가 나타나 넘김 칸이 낮아져도(세로 막대가 생겨 폭이 줄어도) 넓은 내용은 여전히 넓다 → 번갈아 켜지지 않는다
+## ◀ ▶ 띠 보이기 — (P7-R — BUG-0096) 판단(needs_hscroll)이 띠를 끈 칸 크기로만 정해져 띠를 켜고 끄는 것이 판단을 바꾸지 않는다 → 띠가 바뀌어 칸이
+## 다시 정렬되면(resized) 한 번 더 불려도 같은 답이라 멈춘다(입력이 바뀔 때마다 판단 1 + 띠가 바뀐 뒤 1). 예전 주석의 가정("띠가 나타나 칸이 낮아져도 넓은 내용은
+## 여전히 넓다")은 낡은 칸 크기를 읽는 동안 맞지 않았다 — 켬 · 끔 두 상태가 다 스스로 맞는 자리가 있다
 func _update_hscroll() -> void:
 	_hband_queued = false
+	_hscroll_updates += 1
 	if not is_inside_tree():
 		return
 	var want: bool = needs_hscroll()
 	if want != scroll_band.visible:
 		scroll_band.visible = want
 	_refresh_hscroll_dim()
+
+
+## (P7-R — BUG-0096 회귀 시험) 지금까지 ◀ ▶ 띠 판단을 한 횟수
+func hscroll_update_count() -> int:
+	return _hscroll_updates
 
 
 func _refresh_hscroll_dim() -> void:

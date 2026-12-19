@@ -11,8 +11,10 @@ extends GdUnitTestSuite
 ##   미션 패널의 다른 요소(카드 틀·단추)가 화면 밖이면 UX-A08 판정 밖 → 보고 줄 `UX_A08_MISSION_PANEL_LINE`(숨기지 않음 — 모달 배치 = UX-A03·P4-R 몫).
 ##   계획 ID 없는 보조 `test_puzzle_board_not_covered_sample_8x8` = 예전 변형 입력(BoardFixtures 8×8 견본 — W1 보드 한도 8×8 · 구름 발판, 견본 이름
 ##   카탈로그 p3v_sample)을 그대로 남겨 W1 보드(최대 7×6)로는 볼 수 없는 경계를 계속 본다(판정 축소 없음).
-## 조합(Queen D-056 C-11 — P3·P4 = P4 부분집합): 창 = 1280×720 + 16:9 두 개(1366×768·1920×1080) + 16:10 두 개(1280×800·1920×1200) +
-##   21:9 두 개(2560×1080·3440×1440) × UI 배율(자동 · 수동 1.25 · 1.5 — 실제 = max(자동, 수동), D-036) × 언어(ko·en·xx) × 글자 크기(normal·large).
+## 조합(**P7-R — REQ-TEST-026 v0.7.29 계약**, Queen D-127 Q-PA7-5): 창 = PERFORMANCE_PLAN §9 해상도 15(MATRIX_WINDOWS) × UI 배율(자동 · 수동 1.25 · 1.5 —
+##   실제 = max(자동, 수동), D-036) → **같은 논리 화면(크기 · 실제 배율)은 한 번만**(logical_matrix — 45 → 23, 뺀 조합과 대표를 결과 줄
+##   UX_A08_LOGICAL_SKIP에 함께) × 언어(ko·en·xx) × 글자 크기(normal·large). 월드마다 진행 줄 UX_A08_PROGRESS(UTC 시각 · 지난 초).
+##   예전 조합(Queen D-056 C-11 — 창 7 WINDOWS: 1280×720 + 종횡비마다 2)은 계획 ID 없는 다른 시험이 run_matrix로 그대로 쓴다.
 ##   headless 창은 1280×720 고정이라 논리 화면은 §4.2 식(창 ÷ (기준 배율 × UI 배율))으로 계산해 화면 노드 크기로 준다(사각형 계산 — U-UX-12).
 ## **D-059 ①(Queen — 좁은 예외)**: 의사 로케일 xx × Compact(논리 너비 < 1760)의 **제어 바(상태·경고 칩 포함) 넘침 줄만** 실패가 아니라
 ##   "사람 확인 요청 — xx 길이 스트레스" 보고 줄(개수와 함께 출력)로 센다. xx의 Regular, ko·en 모든 조합, 다른 모든 요소는 그대로 실패 —
@@ -40,6 +42,11 @@ const SAMPLE_ROWS: PackedStringArray = [
 ## UX-A03·A08 조합의 창 목록(C-11 — 종횡비마다 2 + 1280×720)
 const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(1280, 800),
 		Vector2i(1920, 1200), Vector2i(2560, 1080), Vector2i(3440, 1440)]
+## (P7-R — REQ-TEST-026 v0.7.29 계약) PERFORMANCE_PLAN §9 해상도 매트릭스 15(표 순서 그대로 — 16:9 6 · 16:10 4 · 21:9 2 · 32:9 · 4:3 · 5:4).
+## UX-A08(headless)은 같은 논리 화면을 한 번만(logical_matrix), UX-A03(창)은 15 모두
+const MATRIX_WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080),
+		Vector2i(2560, 1440), Vector2i(3840, 2160), Vector2i(1280, 800), Vector2i(1440, 900), Vector2i(1920, 1200), Vector2i(2560, 1600),
+		Vector2i(2560, 1080), Vector2i(3440, 1440), Vector2i(3840, 1080), Vector2i(1600, 1200), Vector2i(1280, 1024)]
 const UI_SCALES: Array[float] = [0.0, 1.25, 1.5]            # 0 = 자동
 const LANGS: Array[String] = ["ko", "en", "xx"]
 const TEXT_SIZES: Array[String] = ["normal", "large"]
@@ -150,6 +157,51 @@ static func logical_size(window: Vector2i, manual: float) -> Vector2:
 	var base: float = minf(win.x / UIManager.BASE_SIZE.x, win.y / UIManager.BASE_SIZE.y)
 	var s: float = maxf(UIManager.auto_scale_for(win), manual)
 	return win / (base * s)
+
+
+## 조합 이름(결과 줄 · 문제 줄의 머리) — 예 "2560x1440@auto" · "1920x1080@1.25"
+static func combo_tag(win: Vector2i, manual: float) -> String:
+	return "%dx%d@%s" % [win.x, win.y, ("auto" if manual == 0.0 else str(manual))]
+
+
+## (P7-R — TEST_PLAN §6.2 REQ-TEST-026 v0.7.29 "같은 논리 화면 크기는 한 번만") 창 × UI 배율 → 논리 화면이 같은 조합을 뺀다. headless 몸통(run_combos)은
+## 화면 노드 크기 = 논리 화면만 주고 재므로, 논리 크기와 실제 배율 max(자동, 수동)이 같으면 같은 배치다(실제 창 크기는 쓰지 않는다).
+## 열쇠 = 논리 크기(0.01 px 반올림) + 실제 배율(0.001). 대표 = 창 목록 · 배율 차례로 먼저 나온 조합.
+## → {"runs": [{win, manual, logical, scale, tag}], "skipped": [{win, manual, logical, scale, tag, same_as(대표 tag)}]}
+static func logical_matrix(windows: Array[Vector2i] = MATRIX_WINDOWS, scales: Array[float] = UI_SCALES) -> Dictionary:
+	var runs: Array[Dictionary] = []
+	var skipped: Array[Dictionary] = []
+	var first: Dictionary = {}                   # 열쇠 → 대표 tag
+	for win: Vector2i in windows:
+		for manual: float in scales:
+			var logical: Vector2 = logical_size(win, manual)
+			var s: float = maxf(UIManager.auto_scale_for(Vector2(win)), manual)
+			var key: String = "%d:%d:%d" % [roundi(logical.x * 100.0), roundi(logical.y * 100.0), roundi(s * 1000.0)]
+			var c: Dictionary = {"win": win, "manual": manual, "logical": logical, "scale": s, "tag": combo_tag(win, manual)}
+			if first.has(key):
+				c["same_as"] = first[key]
+				skipped.append(c)
+			else:
+				first[key] = c["tag"]
+				runs.append(c)
+	return {"runs": runs, "skipped": skipped}
+
+
+## 결과 줄(판정 아님): 돈 조합 · 뺀 조합과 그 대표(TEST_PLAN §6.2 REQ-TEST-026 — "뺀 해상도와 대표 해상도를 결과 줄에 함께")
+static func print_logical_matrix(test_id: String, m: Dictionary, windows: int, scales: int) -> void:
+	var runs: Array = m["runs"]
+	var skipped: Array = m["skipped"]
+	print("%s_LOGICAL runs=%d skipped=%d of %d (windows %d x UI scales %d)" % [test_id, runs.size(), skipped.size(), windows * scales, windows, scales])
+	for c: Variant in runs:
+		var d: Dictionary = c
+		print("%s_LOGICAL_RUN %s logical=%s scale=%.3f" % [test_id, d["tag"], _wh(d["logical"] as Vector2), float(d["scale"])])
+	for c: Variant in skipped:
+		var d: Dictionary = c
+		print("%s_LOGICAL_SKIP %s = %s logical=%s scale=%.3f" % [test_id, d["tag"], d["same_as"], _wh(d["logical"] as Vector2), float(d["scale"])])
+
+
+static func _wh(v: Vector2) -> String:
+	return "%sx%s" % [String.num(v.x, 2), String.num(v.y, 2)]
 
 
 ## 화면 상태를 만들 칸·힌트(견본 8×8 — 예전 값 그대로. UX-A03 창 시험·머리줄 시험이 인수 없이 부른다)
@@ -357,9 +409,20 @@ static func visible_descendants(root: Node) -> Array[Control]:
 	return out
 
 
-## 조합 순회(창 × 배율 × 언어 × 글자 크기) — visit(where, screen, lang) 를 상태마다. ctx = drive의 칸·힌트(비면 견본 8×8)
+## 조합 순회(창 × 배율 × 언어 × 글자 크기 — 중복 제거 없음, C-11 창 7이 기본) — visit(where, screen, lang) 를 상태마다. ctx = drive의 칸·힌트(비면 견본 8×8)
 static func run_matrix(sh: ShellFixture, screen: CodingEditorScreen, states: Array[String], visit: Callable,
 		windows: Array[Vector2i] = WINDOWS, ctx: Dictionary = {}) -> int:
+	var combos: Array[Dictionary] = []
+	for win: Vector2i in windows:
+		for manual: float in UI_SCALES:
+			combos.append({"win": win, "manual": manual, "logical": logical_size(win, manual)})
+	return await run_combos(sh, screen, states, visit, combos, ctx)
+
+
+## (P7-R) 조합 순회 몸통 — 글자 크기 × 언어 × 조합({win, manual, logical} — logical_matrix의 runs 또는 run_matrix가 만든 전부) × 상태.
+## 화면 노드 크기 = 그 조합의 논리 화면. 문제 줄 머리 = "<창>@<배율>/<언어>/<글자>/<상태>"(예전과 같은 꼴)
+static func run_combos(sh: ShellFixture, screen: CodingEditorScreen, states: Array[String], visit: Callable,
+		combos: Array[Dictionary], ctx: Dictionary = {}) -> int:
 	var n: int = 0
 	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	for text_size: String in TEXT_SIZES:
@@ -367,20 +430,67 @@ static func run_matrix(sh: ShellFixture, screen: CodingEditorScreen, states: Arr
 		for lang: String in LANGS:
 			sh.services.localization.set_locale(lang)
 			await sh.frames(1)
-			for win: Vector2i in windows:
-				for manual: float in UI_SCALES:
-					var logical: Vector2 = logical_size(win, manual)
-					screen.position = Vector2.ZERO
-					screen.size = logical
-					for st: String in states:
-						drive(screen, st, ctx)
-						await sh.frames(2)
-						var tag: String = "%dx%d@%s/%s/%s/%s" % [win.x, win.y, ("auto" if manual == 0.0 else str(manual)), lang, text_size, st]
-						await visit.call(tag, screen, lang)
-						n += 1
+			for c: Dictionary in combos:
+				var win: Vector2i = c["win"]
+				var manual: float = c["manual"]
+				screen.position = Vector2.ZERO
+				screen.size = c["logical"] as Vector2
+				for st: String in states:
+					drive(screen, st, ctx)
+					await sh.frames(2)
+					var tag: String = "%s/%s/%s/%s" % [combo_tag(win, manual), lang, text_size, st]
+					await visit.call(tag, screen, lang)
+					n += 1
 	sh.services.localization.set_locale("ko")
 	sh.ui().apply_text_size("normal")
 	return n
+
+
+## (P7-R — BUG-0096 회귀 감시, 메모 PHASE7_NOTES_R 6 · 10절) 편집기 ◀ ▶ 띠(ProgramAreaView.scroll_band)가 **한 프레임에 BAND_STORM번** 번갈아 켜지면(정상 = 0~2)
+## 판정 실패 줄을 하나 남기고 그 화면의 띠 갱신 연결(넘김 칸 resized · 내용 minimum_size_changed → _queue_hscroll)을 끊는다. 끊지 않으면 지연 호출이 한
+## 프레임 안에서 끝없이 쌓여 메시지 큐가 넘치고 엔진이 강제 종료한다(signal 11 — 이 시험 · 뒤 시험이 결과 없이 사라진다). 띠를 고치는 것이 아니다(실패 줄이
+## 남아 시험은 실패한다). BUG-0096을 고친 뒤(needs_hscroll이 띠를 끈 칸 크기로만 판단)에는 번갈아 켜짐이 없어 아무 일도 하지 않는다 — 다시 걸리면 회귀.
+## 결과 = take_band_storm(where)로 꺼내는 실패 줄 · st["max"] 한 프레임 최대
+const BAND_STORM: int = 32
+static func watch_band_storm(screen: CodingEditorScreen) -> Dictionary:
+	var st: Dictionary = {"frame": -1, "n": 0, "max": 0, "trips": 0, "pending": ""}
+	var pav: Control = screen.find_child("ProgramAreaView", true, false) as Control
+	var band: Control = pav.get("scroll_band") as Control if pav != null else null
+	var sc: ScrollContainer = pav.get_node_or_null("Column/Scroll") as ScrollContainer if pav != null else null
+	var content: Control = sc.get_node_or_null("Content") as Control if sc != null else null
+	if band == null or content == null:
+		st["pending"] = "no ProgramAreaView scroll band to watch (ProgramAreaView/Column/Scroll/Content)"
+		return st
+	band.visibility_changed.connect(func() -> void:
+		var f: int = Engine.get_process_frames()
+		if f != int(st["frame"]):
+			st["frame"] = f
+			st["n"] = 0
+		st["n"] = int(st["n"]) + 1
+		st["max"] = maxi(int(st["max"]), int(st["n"]))
+		if int(st["n"]) == BAND_STORM:
+			st["trips"] = int(st["trips"]) + 1
+			st["pending"] = ("editor scroll band toggled %d times in one frame (endless deferred _update_hscroll — message queue overflow crash) scroll=%s v_bar=%s content_min=%s"
+					% [BAND_STORM, sc.size, sc.get_v_scroll_bar().visible, content.get_combined_minimum_size()])
+			_cut_band_link(sc, &"resized", pav)
+			_cut_band_link(content, &"minimum_size_changed", pav))
+	return st
+
+
+static func _cut_band_link(src: Object, sig: StringName, pav: Object) -> void:
+	for con: Dictionary in src.get_signal_connection_list(sig):
+		var cb: Callable = con["callable"]
+		if cb.get_object() == pav and cb.get_method() == &"_queue_hscroll":
+			src.disconnect(sig, cb)
+
+
+## watch_band_storm이 잡은 것을 실패 줄로 꺼낸다(where = 바로 앞 크기 · 상태 바꿈의 조합 머리)
+static func take_band_storm(st: Dictionary, where: String) -> Array:
+	if String(st["pending"]).is_empty():
+		return []
+	var line: String = "%s: %s" % [where, String(st["pending"])]
+	st["pending"] = ""
+	return [line]
 
 
 # ------------------------------------------------------------------ (P4-I2 — 원형) 실제 W1 스테이지
@@ -495,75 +605,105 @@ static func mission_panel_problems(sh: ShellFixture, screen: CodingEditorScreen,
 
 ## @test-id UX-A08
 ## 퍼즐 비가림: BoardFrame ∩ (ProgramArea ∪ Palette ∪ TopBar ∪ ControlBar) = ∅, 모두 화면 안 — **등록된 모든 월드의 모든 스테이지**(P5-I — 실제
-## res://modules 열거: 출시 4개 44 스테이지, W4 함수 영역·변수 띠 포함) × UX-A03과 같은 조합(C-11) × 화면 상태 8 + 보상 미리보기 자리(상단 바
-## RewardPreview · 📜 미션 패널 보상 줄). 시간 한도 = `timeout` 인수(P5-I 실측 44 스테이지 336 s — GdUnit 기본 300 s를 넘는다, W1만일 때는 한도 안)
-func test_puzzle_board_not_covered(timeout: int = 1500000) -> void:
+## res://modules 열거: 출시 4개 44 스테이지, W4 함수 영역·변수 띠 포함) × (P7-R — REQ-TEST-026) PERFORMANCE_PLAN §9 15해상도 × UI 배율 3에서 **논리 화면이
+## 다른 조합만**(logical_matrix 23 — 뺀 22는 UX_A08_LOGICAL_SKIP 줄에 대표와 함께) × 언어 3 × 글자 크기 2 × 화면 상태 8 + 보상 미리보기 자리(상단 바
+## RewardPreview · 📜 미션 패널 보상 줄). 월드마다 진행 줄 UX_A08_PROGRESS(UTC 시각 · 시험 시작부터 초 · 그 월드 초 — 시간 튐 구간을 좁힌다, 조사 E-4 ②).
+## 시간 한도 = `timeout` 인수(TEST_PLAN §4.1 실측 × 5 — P7-R 실측 301.9 s(논리 화면 23 · 44 스테이지 · 방문 48,576) × 5 = 1,510 → 1,600 s, 메모
+## PHASE7_NOTES_R 3절. 그 앞 1,500 s = C-11 창 7 · P5-I 실측 336 s). 편집기 ◀ ▶ 띠 번갈아 켜짐(BUG-0096 — 고침)은 watch_band_storm이 실패 줄로 잡는다(강제 종료 막기)
+func test_puzzle_board_not_covered(timeout: int = 1600000) -> void:
+	var t0: int = Time.get_ticks_msec()
 	_sh = ShellFixture.new()
 	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
 	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
 	var problems: Array = []
 	register_module_pseudo(_sh, W1_ROOT, problems)
 	assert_int(_sh.services.worlds.list_stages(W1_ID).size()).override_failure_message("W1 %s stages" % W1_ID).is_equal(W1_STAGE_COUNT)
-	var stages: Array[StageDefinition] = []
+	var worlds: Array[StringName] = []
 	var per_world: Dictionary = {}
+	var total_stages: int = 0
 	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
-		var ws: Array[StageDefinition] = _sh.services.worlds.list_stages(w.module_id)
-		stages.append_array(ws)
-		per_world[String(w.module_id)] = ws.size()
+		worlds.append(w.module_id)
+		per_world[String(w.module_id)] = _sh.services.worlds.list_stages(w.module_id).size()
+		total_stages += int(per_world[String(w.module_id)])
 	for rid: String in TestModuleRoots.release_worlds():
 		assert_bool(per_world.has(rid)).override_failure_message("release world %s not registered: %s" % [rid, str(per_world)]).is_true()
+	# (P7-R) §9 15해상도 × UI 배율 3 → 논리 화면이 다른 조합만 — 결과 줄을 먼저(시간 한도에 걸려도 남게)
+	var matrix: Dictionary = logical_matrix(MATRIX_WINDOWS, UI_SCALES)
+	var combos: Array[Dictionary] = []
+	combos.assign(matrix["runs"] as Array)
+	assert_int(combos.size() + (matrix["skipped"] as Array).size()).is_equal(MATRIX_WINDOWS.size() * UI_SCALES.size())
+	print_logical_matrix("UX_A08", matrix, MATRIX_WINDOWS.size(), UI_SCALES.size())
 	var reports: Array = []
 	var shown: Array[int] = [0]
 	var mission_checks: Array[int] = [0]
 	var mission_reports: Array = []                 # UX-A08 판정 밖 — 미션 패널 카드 틀·단추가 화면 밖(UX-A03·P4-R 배치 몫, 보고 줄)
 	var n: int = 0
-	var per_stage: int = WINDOWS.size() * UI_SCALES.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size()
-	for st: StageDefinition in stages:
-		var screen: CodingEditorScreen = open_screen(_sh, stage_session(_sh, st))
-		await _sh.frames(3)
-		assert_object(screen).is_not_null()
-		assert_bool(screen.board_frame.get_overlay().marks.has_projector()).is_true()
-		var pstage: PuzzleStage = screen.get_3d_host().get_child(0) as PuzzleStage
-		var ctx: Dictionary = stage_ctx(pstage.get_presenter().get_board_view().get_board_size(), st)
-		if String(ctx["hint_key"]).is_empty():
-			problems.append("%s: no level-2 hint to show" % st.stage_id)
-		var sid: String = String(st.stage_id) if String(st.stage_id).get_slice(".", 0) != String(W1_ID) else String(st.stage_id).get_slice(".", 1)   # W1 = 옛 꼴 s01 · 그 밖 = stage_id 전체(월드 구별)
-		var visit := func(where: String, s: CodingEditorScreen, lang: String) -> void:
-			var tag: String = "%s@%s" % [sid, where]
-			var parts: Dictionary = split_problems(cover_problems(s, tag), lang, s.get_layout_mode())
-			problems.append_array(parts["fail"] as Array)
-			reports.append_array(parts["report"] as Array)
-			problems.append_array(Array(reward_preview_problems(s, tag, shown)))
-		var visited: int = await run_matrix(_sh, screen, STATES, visit, WINDOWS, ctx)
-		n += visited
-		# 보상 미리보기 자리 — 미션 패널(실제 📜 · 화면을 셸 크기로 되돌려 UIManager 배율로)
-		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		drive(screen, "ready", ctx)
-		for text_size: String in TEXT_SIZES:
-			_sh.ui().apply_text_size(text_size)
-			for win: Vector2i in MISSION_WINDOWS:
-				_sh.ui().window_size_override = win
-				_sh.ui().recompute_scale()
-				await _sh.frames(3)
-				for lang: String in LANGS:
-					_sh.services.localization.set_locale(lang)
-					await _sh.frames(2)
-					var where: String = "%s@%dx%d/%s/%s/mission_review" % [sid, win.x, win.y, lang, text_size]
-					var mp: Dictionary = await mission_panel_problems(_sh, screen, st.stage_id, where, lang, mission_checks)
-					problems.append_array(mp["fail"] as Array)
-					mission_reports.append_array(mp["report"] as Array)
-					reports.append_array(mp["xx"] as Array)
-		_sh.ui().window_size_override = Vector2i.ZERO
-		_sh.ui().recompute_scale()
-		_sh.ui().apply_text_size("normal")
-		_sh.services.localization.set_locale("ko")
-		_sh.ui().pop()
-		await _sh.frames(2)
-	assert_int(n).is_equal(stages.size() * per_stage)
-	assert_int(mission_checks[0]).is_equal(stages.size() * MISSION_WINDOWS.size() * LANGS.size() * TEXT_SIZES.size())
-	print("UX_A08_WORLDS worlds=%s stages=%d visits=%d mission_reviews=%d (timeout %d ms)" % [str(per_world), stages.size(), n, mission_checks[0], timeout])
+	var done_stages: int = 0
+	var storm_max: Array[int] = [0]                 # (P7-R) 편집기 ◀ ▶ 띠 한 프레임 최대 번갈아 켜짐 · 끊은 횟수(watch_band_storm)
+	var storm_trips: Array[int] = [0]
+	var per_stage: int = combos.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size()
+	for wi: int in range(worlds.size()):
+		var world: StringName = worlds[wi]
+		var stages: Array[StageDefinition] = _sh.services.worlds.list_stages(world)
+		var tw: int = Time.get_ticks_msec()
+		_progress("begin", world, wi, worlds.size(), stages.size(), done_stages, total_stages, n, t0, tw)
+		for st: StageDefinition in stages:
+			var screen: CodingEditorScreen = open_screen(_sh, stage_session(_sh, st))
+			await _sh.frames(3)
+			assert_object(screen).is_not_null()
+			assert_bool(screen.board_frame.get_overlay().marks.has_projector()).is_true()
+			var pstage: PuzzleStage = screen.get_3d_host().get_child(0) as PuzzleStage
+			var ctx: Dictionary = stage_ctx(pstage.get_presenter().get_board_view().get_board_size(), st)
+			if String(ctx["hint_key"]).is_empty():
+				problems.append("%s: no level-2 hint to show" % st.stage_id)
+			var sid: String = String(st.stage_id) if String(st.stage_id).get_slice(".", 0) != String(W1_ID) else String(st.stage_id).get_slice(".", 1)   # W1 = 옛 꼴 s01 · 그 밖 = stage_id 전체(월드 구별)
+			var storm: Dictionary = watch_band_storm(screen)
+			var visit := func(where: String, s: CodingEditorScreen, lang: String) -> void:
+				var tag: String = "%s@%s" % [sid, where]
+				problems.append_array(take_band_storm(storm, tag))
+				var parts: Dictionary = split_problems(cover_problems(s, tag), lang, s.get_layout_mode())
+				problems.append_array(parts["fail"] as Array)
+				reports.append_array(parts["report"] as Array)
+				problems.append_array(Array(reward_preview_problems(s, tag, shown)))
+			var visited: int = await run_combos(_sh, screen, STATES, visit, combos, ctx)
+			n += visited
+			# 보상 미리보기 자리 — 미션 패널(실제 📜 · 화면을 셸 크기로 되돌려 UIManager 배율로)
+			screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			drive(screen, "ready", ctx)
+			for text_size: String in TEXT_SIZES:
+				_sh.ui().apply_text_size(text_size)
+				for win: Vector2i in MISSION_WINDOWS:
+					_sh.ui().window_size_override = win
+					_sh.ui().recompute_scale()
+					await _sh.frames(3)
+					for lang: String in LANGS:
+						_sh.services.localization.set_locale(lang)
+						await _sh.frames(2)
+						var where: String = "%s@%dx%d/%s/%s/mission_review" % [sid, win.x, win.y, lang, text_size]
+						var mp: Dictionary = await mission_panel_problems(_sh, screen, st.stage_id, where, lang, mission_checks)
+						problems.append_array(mp["fail"] as Array)
+						mission_reports.append_array(mp["report"] as Array)
+						reports.append_array(mp["xx"] as Array)
+			_sh.ui().window_size_override = Vector2i.ZERO
+			_sh.ui().recompute_scale()
+			_sh.ui().apply_text_size("normal")
+			_sh.services.localization.set_locale("ko")
+			await _sh.frames(2)
+			problems.append_array(take_band_storm(storm, "%s@mission_review" % sid))
+			storm_max[0] = maxi(storm_max[0], int(storm["max"]))
+			storm_trips[0] += int(storm["trips"])
+			_sh.ui().pop()
+			await _sh.frames(2)
+			done_stages += 1
+		_progress("end", world, wi, worlds.size(), stages.size(), done_stages, total_stages, n, t0, tw)
+	assert_int(done_stages).is_equal(total_stages)
+	assert_int(n).is_equal(total_stages * per_stage)
+	assert_int(mission_checks[0]).is_equal(total_stages * MISSION_WINDOWS.size() * LANGS.size() * TEXT_SIZES.size())
+	print("UX_A08_WORLDS worlds=%s stages=%d logical_screens=%d visits=%d mission_reviews=%d elapsed_s=%.1f (timeout %d ms)"
+			% [str(per_world), total_stages, combos.size(), n, mission_checks[0], (Time.get_ticks_msec() - t0) / 1000.0, timeout])
 	print("UX_A08_REWARD_PREVIEW top_bar visible=%d/%d (0 = 상단 바 보상 미리보기 자리 없음 — 미션 패널에서 봄, P4-R N-R04) · mission panel reward row checked=%d"
 			% [shown[0], n, mission_checks[0]])
+	print("UX_A08_BAND_STORM max_toggles_per_frame=%d trips=%d (limit %d — trips > 0 = 실패 줄, 메모 PHASE7_NOTES_R 6절)" % [storm_max[0], storm_trips[0], BAND_STORM])
 	print_reports("UX_A08", reports)
 	print("UX_A08_MISSION_PANEL_REPORT 사람 확인 요청 — UX-A08 판정 밖(모달 배치 = UX-A03·P4-R 몫): %d lines" % mission_reports.size())
 	for ml: Variant in mission_reports:
@@ -572,10 +712,17 @@ func test_puzzle_board_not_covered(timeout: int = 1500000) -> void:
 	assert_array(problems).override_failure_message(summary(problems)).is_empty()
 
 
+## (P7-R — 조사 E-4 ②) 월드마다 진행 줄: UTC 시각 · 시험 시작부터 초 · 그 월드 초 — 다음 시간 튐이 어느 월드 구간인지 로그로 가린다(판정 아님)
+static func _progress(phase: String, world: StringName, i: int, count: int, stages: int, done: int, total: int, visits: int, t0: int, tw: int) -> void:
+	var now: int = Time.get_ticks_msec()
+	print("UX_A08_PROGRESS %s world=%s (%d/%d) stages=%d done=%d/%d visits=%d at=%sZ elapsed_s=%.1f world_s=%.1f"
+			% [phase, world, i + 1, count, stages, done, total, visits, Time.get_datetime_string_from_system(true), (now - t0) / 1000.0, (now - tw) / 1000.0])
+
+
 # ================================================================== 계획 ID 없는 확인(화면 동작)
 
-# (P4-I2 — 보조, 예전 UX-A08 변형 입력 그대로) 견본 8×8(W1 보드 한도 · 구름 발판 · 목표 2 · 힌트 3단계) × C-11 조합 × 화면 상태 8 — 실제 W1 보드(최대
-# 7×6)로는 볼 수 없는 한도 크기 보드의 비가림을 계속 본다
+# (P4-I2 — 보조, 예전 UX-A08 변형 입력 그대로) 견본 8×8(W1 보드 한도 · 구름 발판 · 목표 2 · 힌트 3단계) × UX-A08과 같은 조합(P7-R — §9 15해상도의
+# 논리 화면 23, 예전 C-11 창 7의 논리 화면 14를 모두 포함) × 화면 상태 8 — 실제 W1 보드(최대 7×6)로는 볼 수 없는 한도 크기 보드의 비가림을 계속 본다
 func test_puzzle_board_not_covered_sample_8x8() -> void:
 	_sh = ShellFixture.new()
 	await _sh.open(self)
@@ -587,15 +734,70 @@ func test_puzzle_board_not_covered_sample_8x8() -> void:
 	assert_bool(screen.board_frame.get_overlay().marks.has_projector()).is_true()
 	var problems: Array = []
 	var reports: Array = []
+	var storm: Dictionary = watch_band_storm(screen)   # (P7-R) 편집기 ◀ ▶ 띠 번갈아 켜짐(메모 6절) — 실패 줄 + 강제 종료 막기
 	var visit := func(where: String, s: CodingEditorScreen, lang: String) -> void:
+		problems.append_array(take_band_storm(storm, where))
 		var parts: Dictionary = split_problems(cover_problems(s, where), lang, s.get_layout_mode())
 		problems.append_array(parts["fail"] as Array)
 		reports.append_array(parts["report"] as Array)
-	var n: int = await run_matrix(_sh, screen, STATES, visit)
-	assert_int(n).is_equal(WINDOWS.size() * UI_SCALES.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size())
+	var combos: Array[Dictionary] = []
+	combos.assign(logical_matrix(MATRIX_WINDOWS, UI_SCALES)["runs"] as Array)
+	var n: int = await run_combos(_sh, screen, STATES, visit, combos)
+	await _sh.frames(2)
+	problems.append_array(take_band_storm(storm, "after_matrix"))
+	assert_int(n).is_equal(combos.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size())
+	print("UX_A08_SAMPLE_BAND_STORM max_toggles_per_frame=%d trips=%d (limit %d)" % [int(storm["max"]), int(storm["trips"]), BAND_STORM])
 	print_reports("UX_A08_SAMPLE", reports)
 	report_problems(problems)
 	assert_array(problems).override_failure_message(summary(problems)).is_empty()
+
+
+# (P7-R — REQ-TEST-026 v0.7.29 "같은 논리 화면은 한 번만") 중복 제거가 **같은 논리 화면만** 뺀다: §9 15 × 배율 3 = 45 → 돈 조합의 논리 화면은 서로 다르고,
+# 45개의 논리 화면(따로 센 집합) 하나하나가 돈 조합에 꼭 한 번 있고, 뺀 조합은 대표와 논리 크기 · 실제 배율이 같다. 예전 C-11 창 7의 논리 화면도 모두 남는다
+# (판정 범위가 예전보다 줄지 않음). TEST_PLAN 예(2560×1440 · 3840×2160 = 1920×1080 · 2560×1600 = 1920×1200) · D-036 max 규칙(1280×720 세 배율 같음) ·
+# 0.6 px 차이(1366×768@1.5 = 논리 1280.625×720)는 남는다(반올림이 거칠지 않음)
+func test_logical_matrix_keeps_every_distinct_screen_once() -> void:
+	var m: Dictionary = logical_matrix(MATRIX_WINDOWS, UI_SCALES)
+	var runs: Array = m["runs"]
+	var skipped: Array = m["skipped"]
+	assert_int(MATRIX_WINDOWS.size()).is_equal(15)
+	assert_int(runs.size() + skipped.size()).is_equal(45)
+	var key := func(v: Vector2) -> String: return "%d:%d" % [roundi(v.x * 100.0), roundi(v.y * 100.0)]
+	var all_screens: Dictionary = {}
+	for win: Vector2i in MATRIX_WINDOWS:
+		for manual: float in UI_SCALES:
+			all_screens[key.call(logical_size(win, manual))] = true
+	var run_screens: Dictionary = {}
+	var by_tag: Dictionary = {}
+	for c: Variant in runs:
+		var d: Dictionary = c
+		var k: String = key.call(d["logical"] as Vector2)
+		assert_bool(run_screens.has(k)).override_failure_message("logical screen %s runs twice (%s)" % [k, d["tag"]]).is_false()
+		run_screens[k] = true
+		by_tag[d["tag"]] = d
+	assert_array(run_screens.keys()).contains_exactly_in_any_order(all_screens.keys())
+	for c: Variant in skipped:
+		var d: Dictionary = c
+		assert_bool(by_tag.has(d["same_as"])).override_failure_message("%s points at %s which did not run" % [d["tag"], d["same_as"]]).is_true()
+		var rep: Dictionary = by_tag.get(d["same_as"], {})
+		assert_bool((rep.get("logical", Vector2.ZERO) as Vector2).is_equal_approx(d["logical"] as Vector2)).override_failure_message(
+				"%s logical %s != %s %s" % [d["tag"], d["logical"], d["same_as"], rep.get("logical")]).is_true()
+		assert_float(float(rep.get("scale", 0.0))).is_equal_approx(float(d["scale"]), 0.001)
+	for win: Vector2i in WINDOWS:          # 예전 C-11 창 7의 논리 화면이 모두 남는다
+		for manual: float in UI_SCALES:
+			assert_bool(run_screens.has(key.call(logical_size(win, manual)))).override_failure_message(
+					"old C-11 screen %s lost" % combo_tag(win, manual)).is_true()
+	var same_as: Dictionary = {}
+	for c: Variant in skipped:
+		same_as[(c as Dictionary)["tag"]] = (c as Dictionary)["same_as"]
+	assert_str(String(same_as.get("2560x1440@auto", ""))).is_equal("1920x1080@auto")
+	assert_str(String(same_as.get("3840x2160@auto", ""))).is_equal("1920x1080@auto")
+	assert_str(String(same_as.get("2560x1600@auto", ""))).is_equal("1920x1200@auto")
+	assert_str(String(same_as.get("1280x720@1.25", ""))).is_equal("1280x720@auto")
+	assert_str(String(same_as.get("1280x720@1.5", ""))).is_equal("1280x720@auto")
+	assert_bool(by_tag.has("1366x768@1.5")).override_failure_message("1366x768@1.5 (logical 1280.625x720) must run").is_true()
+	assert_bool(by_tag.has("3840x1080@auto") and by_tag.has("1280x1024@auto") and by_tag.has("1600x1200@1.5")).is_true()
+	assert_int(runs.size()).is_equal(23)       # §4.2 식으로 손 계산한 값(메모 PHASE7_NOTES_R 2절 표)
 
 
 # §4.3·§4.4 정본 수치 그대로(1920×1080 Regular · 1280×720 Compact) + 두 모드 경계(1760×900)

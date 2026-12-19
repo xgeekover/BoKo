@@ -12,7 +12,9 @@ extends GdUnitTestSuite
 ##   탐험 HUD(첫 진입 · 진행 중 미션) · NPC 대화(루미 소개 · 바우) · 미션 패널(제안 · 진행 중 · 다시 보기) · 일시정지(허브 · 퍼즐) · 스테이지 선택
 ##   (게시판 · 별 뒤) · 새 블록 카드 · 퍼즐(실제 W1 s01 — 튜토리얼·준비·한 단계·실행·실패·같은 실패 3회·힌트·둘러보기·성공) · 그 성공의 보상).
 ##   P3 변형의 견본 모듈(engine_lab) 퍼즐 5상태는 실제 W1 퍼즐 멈춤으로 바꿨다. IT-LO-06 = ko·en 각 멈춤 · IT-LO-08 = xx × 두 창 각 멈춤.
-##   P6 몫 — 보코 상태·배움 노트·보호자 공간(그 화면이 생기는 Phase — 화면 19종의 나머지).
+##   **(P7-R — REQ-TEST-026 v0.7.29 · Queen Q-PA7-8, VR-4 원형 마감) ② 화면 표 부분까지**: screen_tour.walk 두 부분(인수 없이 — UX-A03이 도는 같은 멈춤:
+##   UIManager 화면 표 자동 열거 + states_of 상태 — P5 끝 화면 · P6 보코 상태 탭 넷 · 배움 노트 탭 다섯 · 보호자 공간 · 쉬어 가기 · 설정 탭 여덟 · 토스트 등).
+##   세션 없는 퍼즐 화면(coding_editor:default) 하나만 건너뛴다(UX-A03과 같은 까닭 — 놀이에 없는 상태, 실제 퍼즐 상태는 ①이 잰다).
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
@@ -32,6 +34,8 @@ var _re := RegEx.new()
 ## (P4-D — PLAN 부록 C E-14 ④, Queen D-069 후보) 창 그리기 지킴이(tests/support/window_draw_guard.gd): 시험마다 창을 되살린 뒤 몇 프레임 안에
 ## window_can_draw()가 거짓이면 준비를 건너뛰고 시험 몸통 첫 줄에서 "창 실행 대기"로 바로 실패한다(GdUnit 300 s 한도까지 기다리지 않는다).
 var _draw: String = ""
+## (P7-R) IT-LO-08 창 크기마다 "real" | "scaled"(Windowed.set_window — 모니터보다 크면 줄인 창 + 덮어쓰기)
+var _modes: Dictionary = {}
 
 
 func before_test() -> void:
@@ -44,6 +48,7 @@ func after_test() -> void:
 		await (sh as ShellFixture).close()
 		assert_array((sh as ShellFixture).mem_log.unconsumed_errors()).is_empty()
 	_shells.clear()
+	_modes.clear()
 	get_window().size = Vector2i(1920, 1080)
 	SubprocessRunner.remove_tree(ProjectSettings.globalize_path(ROOT_SL04))
 
@@ -155,7 +160,8 @@ func _tour(sh: ShellFixture, visit: Callable) -> void:
 
 
 ## @test-id IT-LO-06
-## 화면 순회 ko·en — 보이는 글자(UIRoot·OverlayRoot·콘텐츠)에 키 모양 문자열 0: P1 화면·상태 15 + **P4 새 화면**(실제 W1 흐름 멈춤 전부 — 멈춤마다 ko·en)
+## 화면 순회 ko·en — 보이는 글자(UIRoot·OverlayRoot·콘텐츠)에 키 모양 문자열 0: P1 화면·상태 15 + **P4 새 화면**(실제 W1 흐름 멈춤 전부) +
+## **(P7-R) 화면 표 멈춤 전부**(UIManager 화면 표 · 모달 표 자동 열거 — 세션 없는 퍼즐 화면 하나 빼고) — 멈춤마다 ko·en
 func test_ui_tour_no_raw_keys() -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
@@ -173,30 +179,36 @@ func test_ui_tour_no_raw_keys() -> void:
 	for loc: String in ["ko", "en"]:
 		assert_bool(sh.services.settings.set_locale(loc).ok).is_true()
 		await _tour(sh, look.bind(loc))
-	# P4 새 화면(원형 — 실제 W1 흐름): 상태를 한 번 만들고 그 안에서 ko·en
+	# P4 새 화면(원형 — 실제 W1 흐름) + (P7-R) 화면 표: 상태를 한 번 만들고 그 안에서 ko·en
 	var tour := ScreenTour.new()
+	var skipped: PackedStringArray = PackedStringArray()
 	var at_stop := func(stop: Dictionary) -> void:
+		var key: String = "%s:%s" % [String(stop["id"]), String(stop["state"])]
+		if _session_less_puzzle(stop):
+			skipped.append(key)
+			return
 		for loc: String in ["ko", "en"]:
 			assert_bool(sh.services.settings.set_locale(loc).ok).is_true()
 			await sh.frames(2)
 			await ScreenTour.ensure(stop)
-			await look.call("%s:%s" % [String(stop["id"]), String(stop["state"])], loc)
-	await tour.walk(sh, at_stop, ["w1"] as Array[String])
+			await look.call(key, loc)
+	await tour.walk(sh, at_stop)
 	sh.services.settings.set_locale("ko")
-	assert_array(Array(tour.open_failures)).override_failure_message("W1 states that did not open: %s" % str(tour.open_failures)).is_empty()
-	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
+	print("IT_LO_06_STOPS p1=%d tour=%d skipped=%s seen=%d" % [P1_STOPS, tour.visited.size(), str(skipped), seen.size()])
+	_assert_tour(tour, skipped)
 	assert_array(hits).override_failure_message(str(hits)).is_empty()
-	assert_int(seen.size()).is_equal(2 * (P1_STOPS + tour.visited.size()))   # (P1 화면·상태 15 + W1 멈춤) × ko·en
+	assert_int(seen.size()).is_equal(2 * (P1_STOPS + tour.visited.size() - skipped.size()))   # (P1 화면·상태 15 + W1 멈춤 + 화면 표 멈춤) × ko·en
 
 
 ## @test-id IT-LO-08
 ## 의사 로케일 xx(1.4배·악센트, 실제 TranslationServer — register_pseudo_locale + set_locale("xx"))로 1920×1080·1280×720 실제 창에서 연다:
 ## **P1 화면 15 상태**(P1 13 + 첫 실행 2 — P1 기준: ① 보이는 Label·Button이 화면 밖으로 넘치지 않음 ② 버튼끼리 겹치지 않음 ③ 버튼 크기 ≥ 64×64
 ## 논리 px(UX-R05). 넘침 = 글자가 길어져 컨트롤이 커지며 화면·이웃을 밀어내는 것) + **P4 새 화면**(원형 P4-I2 — 실제 W1 흐름 멈춤 전부, TEST_PLAN §3.8
-## "화면이 생기는 Phase에 같은 순회로 더한다"): **UX-A03 기하 검사 몸통**(test_puzzle_layout_windowed.gd clip_problems — 보이는 사각형이 화면 안 ·
-## 버튼 겹침 0 · 글자 넘침 0 · 넘겨 볼 수 없는 영역에 다 가려진 누를 것 0, 퍼즐 화면은 배치 판정·비가림 + D-059 ① 보고 갈래) + 히트 영역 ≥ 64
-## (UX-A01 몸통 ui_check.min_size_problems — 편집기 보조 48). ①~③과 같은 뜻을 스크롤·편집기 보조 대상까지 바르게 잰다(P1 몸통은 자르는 조상을 모른다).
-## 판정 기준이 UX-A03 전부는 아니다(글자 수 상한 UX-A07·기준 그림 — 그 시험 몫, 화면 19종의 나머지는 P6).
+## "화면이 생기는 Phase에 같은 순회로 더한다") + **(P7-R) 화면 표 멈춤 전부**(UX-A03이 도는 표 — 세션 없는 퍼즐 화면 하나 빼고): **UX-A03 기하 검사
+## 몸통**(test_puzzle_layout_windowed.gd clip_problems — 보이는 사각형이 화면 안 · 버튼 겹침 0 · 글자 넘침 0 · 넘겨 볼 수 없는 영역에 다 가려진 누를 것 0,
+## 퍼즐 화면은 배치 판정·비가림 + D-059 ① 보고 갈래) + 히트 영역 ≥ 64(UX-A01 몸통 ui_check.min_size_problems — 편집기 보조 48). ①~③과 같은 뜻을
+## 스크롤·편집기 보조 대상까지 바르게 잰다(P1 몸통은 자르는 조상을 모른다). 판정 기준이 UX-A03 전부는 아니다(글자 수 상한 UX-A07·기준 그림 — 그 시험 몫).
+## 창: 모니터에 안 들어가면 같은 비율로 줄인 창 + 덮어쓰기(UX-A03과 같은 Windowed.set_window — 결과 줄 IT_LO_08_WINDOWS)
 func test_pseudo_locale_xx_no_overflow() -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
@@ -212,30 +224,51 @@ func test_pseudo_locale_xx_no_overflow() -> void:
 			await sh.frames(2)
 			problems.append_array(_geometry_problems(sh, "%dx%d/%s" % [size.x, size.y, screen]))
 		await _tour(sh, visit)
-	# P4 새 화면(원형 — 실제 W1 흐름): 상태를 한 번 만들고 그 안에서 두 창
+	# P4 새 화면(원형 — 실제 W1 흐름) + (P7-R) 화면 표: 상태를 한 번 만들고 그 안에서 두 창
 	var tour := ScreenTour.new()
+	var skipped: PackedStringArray = PackedStringArray()
+	var measured: Array[int] = [0]
 	var at_stop := func(stop: Dictionary) -> void:
+		var key: String = "%s:%s" % [String(stop["id"]), String(stop["state"])]
+		if _session_less_puzzle(stop):
+			skipped.append(key)
+			return
 		for size: Vector2i in sizes:
 			await _resize(sh, size)
 			await ScreenTour.ensure(stop)
 			await sh.frames(2)
-			var where: String = "%dx%d/%s:%s" % [size.x, size.y, String(stop["id"]), String(stop["state"])]
+			var where: String = "%dx%d/%s" % [size.x, size.y, key]
 			problems.append_array(_p4_geometry_problems(sh, ScreenTour.root_of(stop), where, reports))
-	await tour.walk(sh, at_stop, ["w1"] as Array[String])
+			measured[0] += 1
+	await tour.walk(sh, at_stop)
+	sh.ui().window_size_override = Vector2i.ZERO
+	print("IT_LO_08_WINDOWS %s" % str(_modes))
+	print("IT_LO_08_STOPS p1=%d tour=%d skipped=%s measured=%d" % [P1_STOPS, tour.visited.size(), str(skipped), measured[0]])
 	print("IT_LO_08_REPORT 사람 확인 요청 — xx 길이 스트레스(D-059): %d lines" % reports.size())
 	for l: Variant in reports.slice(0, 12):
 		print("IT_LO_08_REPORT_LINE %s" % String(l))
-	assert_array(Array(tour.open_failures)).override_failure_message("W1 states that did not open: %s" % str(tour.open_failures)).is_empty()
-	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
+	_assert_tour(tour, skipped)
+	assert_int(measured[0]).is_equal(sizes.size() * (tour.visited.size() - skipped.size()))
 	assert_array(problems).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(PackedStringArray(problems.slice(0, 60)))]).is_empty()
 
 
-## 실제 창 크기 → UIManager 배율 재계산(100 ms 디바운스)
+## 실제 창 크기 → UIManager 배율 재계산(100 ms 디바운스). (P7-R) 모니터에 안 들어가면 같은 비율로 줄인 창 + 덮어쓰기(UX-A03과 같은 길) — 어느 쪽이었는지 _modes
 func _resize(sh: ShellFixture, size: Vector2i) -> void:
-	get_window().size = size
-	await sh.frames(12)
-	sh.ui().recompute_scale()
-	await sh.frames(2)
+	_modes["%dx%d" % [size.x, size.y]] = await Windowed.set_window(sh, get_window(), size, 2)
+	await sh.frames(10)
+
+
+## (P7-R) 세션 없는 퍼즐 화면(화면 표 자동 열거의 coding_editor:default) — UX-A03과 같이 건너뛴다(놀이에 없는 상태 · 실제 퍼즐 상태는 W1 흐름이 잰다)
+static func _session_less_puzzle(stop: Dictionary) -> bool:
+	return stop["id"] == &"coding_editor" and not ScreenTour.PUZZLE_WANT.has(String(stop["state"]))
+
+
+## (P7-R) 두 부분 순회 확인: 열지 못한 상태 0 · 화면 표의 모든 화면 · 모달을 지남 · W1 흐름 멈춤 전부 · 건너뛴 것은 세션 없는 퍼즐 화면 하나
+func _assert_tour(tour: ScreenTour, skipped: PackedStringArray) -> void:
+	assert_array(Array(tour.open_failures)).override_failure_message("states that did not open: %s" % str(tour.open_failures)).is_empty()
+	assert_array(Array(tour.w1_missing())).override_failure_message("W1 flow states not reached: %s" % str(tour.w1_missing())).is_empty()
+	assert_array(Array(tour.not_visited())).override_failure_message("screen table ids not visited: %s" % str(tour.not_visited())).is_empty()
+	assert_array(Array(skipped)).is_equal(["coding_editor:default"])
 
 
 ## P4 새 화면 멈춤의 기하 문제(UX-A03 몸통 + UX-A01 크기 몸통). 퍼즐 화면의 D-059 ① 줄은 reports로(실패 아님 — UX-A03과 같은 갈래)
