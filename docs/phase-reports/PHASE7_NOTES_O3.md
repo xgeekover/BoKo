@@ -12,7 +12,7 @@
 |---|---|---|
 | 0. 시작 확인 · 메모 | 완료 | — |
 | 1. 바람방울 반짝(재질 공유 · 화면 밖 멈춤 · 비율 연결) | 완료(headless) · 창 확인 대기 | 아래 2절 |
-| 2. `LocKey.has_control_char` 빠른 길 | 대기 | — |
+| 2. `LocKey.has_control_char` 빠른 길 | 완료 | 아래 3절 |
 | 3. BUG-0088 | 대기 | — |
 | 4. BUG-0064 그림 몫 | 대기 — 고칠 곳은 아래 5절에 먼저 정함 | — |
 
@@ -33,6 +33,17 @@
   ⑤ 움직임 줄이기 대체 그대로 · 멈춘 메시 공유. 실행: 5/5 통과. 기존 관련 suite 8개(바람방울 · 효과 · 소품 · 리그 다듬기 등 69 cases) 실패 0.
   고치기 전 코드면 ①(재질 7) · ②(8 m) · ④ 중 `set_fx_ratio(0.25)` 줄 · ⑤ 멈춘 메시 공유가 실패한다(코드 읽기로 확인 — 실행은 안 함).
 - **창 확인 대기**: 실제 화면 밖 멈춤(draw call · 그려진 입자 수) · 허브 틀 시간 = 창 + 같은 시각 A/B(P7-M — 성능 주장은 하지 않는다). 그림이 같은지 눈 확인도 창 몫.
+
+## 3. `LocKey.has_control_char` 빠른 길 (조사 PB C-5)
+
+- **바꾼 것**(`core/domain/localization/loc_key.gd`): 글자마다 GDScript `unicode_at` 반복 → 엔진 안 연산 몇 번 — `to_utf32_buffer().to_int32_array()`(코드 포인트 그대로 —
+  `unicode_at`과 같은 값) → `sort()` → 가장 작은 값 < 32 · 가장 큰 값 < 127이면 끝 · `bsearch(127)` · `bsearch(0x202A)` · (필요하면) `bsearch(0x2066)` 자리 값으로 네 범위를 본다.
+  RegEx · 엔진 클래스 없음(domain 허용 목록 — String · PackedByteArray · PackedInt32Array 메서드뿐). 다른 후보(`strip_escapes` 길이 + UTF-8 바이트 `find`)도 같은 판정이었고 조금 느려 버렸다.
+- **같은 판정 확인**: 새 `tests/unit/domain/localization/test_loc_key_control_fast.gd` 3 cases — 고치기 전 코드를 기준 함수로 옮겨 대조: 경계 26개(범위 시작 · 끝 · 바로 바깥 ·
+  가운뎃점 · 한글 · BOM · 이모지) × 자리 7 · 코드 포인트 U+0001–U+2FFF 전수 × 3꼴(36,861) · 출시 글 전부(Core 로캘 + 네 월드 · 견본 로캘 — 2,806개 · 61,364자) · 고정 씨앗 무작위 5,000. 통과.
+  기존 `test_loc_key.gd` 9 · `test_locale_text_markup.gd` 1 · 로더 · 카탈로그 · 흐름 suite 4개 21 cases 실패 0. **계층 검사 L1**(`tools/ci/check_layers.sh`) `PASS violations=0`. 스크립트 검사 C2 `errors=0`.
+- **시간(부하 중 · 참고 — 판정 · 주장 아님, MC-1)**: 스크래치 `build/scratch/O3/gd/bench_ctrl.gd`(에디터 바이너리 headless) — 같은 글 2,806개를 예전 · 새 함수로 번갈아 15번, 가장 짧은 값:
+  예전 5.69 ms → 새 1.35 ms(같은 판정 59,668 견본 불일치 0). 그때 부하 평균 2.2, 내 Godot 하나. `discover_all` BENCH-08 값은 P7-M이 조용한 기계에서 같은 시각 A/B로.
 
 ## 5. BUG-0064 — 고칠 곳 결정(코드를 고치기 전에 적음)
 

@@ -120,13 +120,35 @@ static func has_markup(text: String) -> bool:
 
 
 ## (P6-F2 BUG-0083) 제어 문자(U+0000–U+001F — 줄바꿈 포함 · U+007F · U+0080–U+009F) 또는 양방향 제어(U+202A–U+202E · U+2066–U+2069)가 있는가.
-## 화면 글은 자동 줄바꿈이라 줄바꿈 글자를 쓰지 않는다(출시 글 0개)
+## 화면 글은 자동 줄바꿈이라 줄바꿈 글자를 쓰지 않는다(출시 글 0개).
+## (P7-O3 — 조사 PB C-5) 빠른 길 · 같은 판정: 글자마다 GDScript로 돌던 것을 엔진 안 연산 몇 번으로 — 글의 코드 포인트(`to_utf32_buffer` = 글자 그대로,
+##   unicode_at과 같은 값)를 정렬해 가장 작은 값 · 가장 큰 값 · 범위 시작의 이분 탐색(bsearch = 그 값 이상인 첫 자리)으로 네 범위에 드는 글자가 있는지 본다.
+##   RegEx · 엔진 클래스를 쓰지 않는다(domain — String · PackedByteArray · PackedInt32Array 메서드뿐). 판정이 예전 글자 반복과 같음 = 시험
+##   `tests/unit/domain/localization/test_loc_key_control_fast.gd`(경계 견본 · 코드 포인트 전수 0x1~0x2FFF · 출시 글 전부 · 무작위).
 static func has_control_char(text: String) -> bool:
-	for i: int in range(text.length()):
-		var c: int = text.unicode_at(i)
-		if c < 32 or (c >= 127 and c <= 159) or (c >= 0x202A and c <= 0x202E) or (c >= 0x2066 and c <= 0x2069):
-			return true
-	return false
+	var cps: PackedInt32Array = text.to_utf32_buffer().to_int32_array()
+	var n: int = cps.size()
+	if n == 0:
+		return false
+	cps.sort()
+	if cps[0] < 32:                       # U+0000–U+001F
+		return true
+	var hi: int = cps[n - 1]
+	if hi < 127:
+		return false
+	if cps[cps.bsearch(127)] <= 159:      # U+007F–U+009F (hi ≥ 127이라 자리가 있다)
+		return true
+	if hi < 0x202A:
+		return false
+	var c: int = cps[cps.bsearch(0x202A)]
+	if c <= 0x202E:                       # U+202A–U+202E
+		return true
+	if c < 0x2066:
+		var i: int = cps.bsearch(0x2066)
+		if i >= n:
+			return false
+		c = cps[i]
+	return c <= 0x2069                    # U+2066–U+2069
 
 
 static func _is_ascii_letter(c: int) -> bool:
