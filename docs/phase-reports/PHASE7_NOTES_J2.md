@@ -86,3 +86,12 @@ D-143 Q-M-5(PT-02 노드 줄어듦 — adventure_island 허브 −1 · −5 — 
 | 보관본 다시 판정(`build/scratch/J2/rejudge.sh` — 전 · 후) | 3절 |
 | `python3 -I tools/ci/check_required_tests.py --evidence --phase 7 --repo .`(이 저장소) | `EVIDENCE_ITEM PT02 PRESENT files=1`(보관본 `…_soak_437af16-2/pt02.json`) · `REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=7 items=10 present=7 incomplete=0 not_run=3`(SCN06-3RUN · GATE-RUN · PHASE-REPORT — 아직 없음) |
 | `python3 docs/_shared/review/r1/run_all.py` · `r2/run_all.py`(뒤 `git checkout docs/_shared/review/r2/out/`) · `extract_planned_tests.py` | R1 종료 0(192/192) · R2 종료 0 · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` — 커밋 전 작업 트리 |
+
+## 9. 끝 점검 (커밋된 깨끗한 트리 `93144f42` — 그 뒤 커밋은 이 메모뿐)
+
+| 명령 | 결과 |
+|---|---|
+| `tools/ci/run_ci.sh --phase 7` | run_id `20261220T070754Z-93144f4-ikli` · `CI_VERDICT RESULT: FAIL failed_checks=3` = **예상한 셋만**: PR1 `PR:not_run` · R3 `not_executed=10 failed=0`(창 시험 — BUG-0064 · ES-T05 · IT-LO-06 · IT-LO-08 · IT-SL-04 · SCN-01 · SCN-02 · SCN-03 · UX-A03 · UX-A09, 모두 `(windowed)`) · R5 `BUG-0064`(`gdunit_wnd` — 창 결과 없음)만. C0 ~ C7 종료 0 · C6 1943 cases · `<failure>+<error>` 0 · V1 ~ V12 · CU1 · PI · L1 · T1 pass |
+| `python3 docs/_shared/review/r1/run_all.py` | 종료 0 · `checks=192 passed=192 findings=0` · R1 ALL PASS |
+| `python3 docs/_shared/review/r2/run_all.py` 뒤 `git checkout docs/_shared/review/r2/out/` | 종료 0 · 트리 깨끗 |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out <임시>` | `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
