@@ -11,6 +11,19 @@ extends Node
 ##   S5: (모듈 씬이면 입구 검사) → 인스턴스 → root.setup(services, args) **먼저** → add_child · UIManager replace/clear.
 ##   S6(실패): 만들던 것 정리(이번에 새로 쥔 범위 포함) → transition_failed → GameManager.on_route_failed(T18). 빈 화면으로 남지 않는다.
 ##   S7: 덮개 걷기 → 입력 풀기 → transition_finished → GameManager.on_route_finished(Flow 확정 — GM-1).
+## **(BUG-0097 · BUG-0089 — P7-I1) 덮개 연출이 있는 전환(_duration > 0 — 제품)의 틀 차례**: 새 장면의 무거운 일(S2~S5 · 첫 그리기 = 처음 쓰는 재질
+##   셰이더 컴파일)을 **덮인 채 시작한 틀**에서 하고, 그 첫 그리기가 덮개 아래에서 끝난 뒤에 걷는다.
+##   ① 덮개가 다 덮인 틀(덮개 트윈 끝 → covered)에서는 S2를 하지 않는다 — 그 틀은 다 덮인 덮개를 바로 그리고, S2는 다음 틀(_process → call_deferred,
+##      그 틀의 _process들이 모두 돈 뒤)에. 전에는 덮개를 다 덮은 그 틀 안에서 메인 → 월드맵 S2~S5(M4 탐침 31 ~ 80 ms) + 첫 그리기(처음 75 ms)를 해,
+##      틀 시작 때 덮개가 아직 덜 덮였던 그 틀이 100 ms를 넘었다(BUG-0097 — 측정은 덮개 밖으로 셈).
+##   ② 마지막 무거운 틀(S5를 마친 틀 = 그 끝에 새 장면 첫 그리기 · ③을 붙인 틀)을 지나고 보통 틀 하나 더 덮어 둔 뒤 걷는다
+##      (UNCOVER_AFTER_BUILD_FRAMES) — 걷기 트윈의 첫 걸음이 긴 틀의 시간을 한꺼번에 받아 덮개가 한 번에 크게 열리지 않게.
+##   ③ 미리 그리기(화면 계약 선택 메서드 `make_warmup() -> Node` — 새 콘텐츠 · 맨 위 화면이 가지면): S5 **다음 틀**에(새 장면 첫 그리기와 한 틀에
+##      겹치지 않게) 그 노드(보통 own_world_3d SubViewport · UPDATE_ONCE)를 이 노드 아래 붙여 덮개 아래에서 한 번 그리고, 그 재질의 셰이더 키를
+##      ShaderKeeper에 남긴 뒤 다음 틀에 떼어 해제한다(노드는 캐시하지 않음 — ADR-0024 결정 5). 이 앱에서 이미 미리 그린 키뿐이면 그리지 않고 바로 해제(틀을
+##      더 쓰지 않음). 예: 월드맵 화면 = 👕 보코 상태 3D 미리보기(BUG-0089).
+##   덮개 연출이 없으면(길이 0 — 시험 셸 · none) 예전 그대로(같은 틀 S2 · 바로 걷기 · 미리 그리기 없음 — 덮개가 없어 숨길 곳이 없다).
+## (BUG-0089) GROUP — 화면이 자기 재질 셰이더 키를 남길 때 이 노드를 찾는 길(keep_shaders_from — 보코 상태 미리보기).
 ## **있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE · PUZZLE(P3-G) + **WORLD_MAP · HUB(P4-G 단계 3 — §5.14.3 표·§7.3·§7.4)**. 콘텐츠
 ##   인스턴스(Node)는 캐시하지 않는다(SC-2).
 ## PUZZLE: ContentRoot는 비움(D-037). S3 = core 씬 puzzle_stage.tscn을 stage 범위로 request_async(모듈 backdrop_scene은 P6). S5 =
@@ -56,6 +69,14 @@ const SLOW_LOAD_WARN_MSEC: int = 10000
 const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE,
 		Route.Kind.WORLD_MAP, Route.Kind.HUB]
 const LOADING_OVERLAY_SCRIPT: String = "res://presentation/ui/overlays/loading_overlay.gd"
+## (BUG-0089) 화면 · 콘텐츠가 SceneManager를 찾는 그룹(keep_shaders_from)
+const GROUP: StringName = &"boko_scene_manager"
+## (BUG-0097) S5를 마친 틀부터 걷기를 시작하는 틀까지(2 = 마친 틀의 첫 그리기 + 그다음 보통 틀 하나)
+const UNCOVER_AFTER_BUILD_FRAMES: int = 2
+## (BUG-0089) 화면 계약 선택 메서드 — 덮개 아래에서 한 번 그려 둘 노드를 준다(없으면 null)
+const WARMUP_METHOD: StringName = &"make_warmup"
+## (BUG-0089) 미리 그리기 기록(get_warmup_log)은 최근 이만큼만(긴 실행에서 쌓이지 않게)
+const WARMUP_LOG_MAX: int = 16
 
 ## 전환 연출 길이 배율(테스트는 0 — 연출 없이 같은 S1~S7 순서). 제품 = 1.0.
 var transition_time_scale: float = 1.0
@@ -87,6 +108,16 @@ var _requested_scope: StringName = &""   # 이번 전환이 새로 쥔 범위(S6
 var _unregistered_warned: Dictionary = {}   # 화면 ID → true(화면 표에 없음 WARN은 한 번)
 var _shader_keeper: ShaderKeeper = ShaderKeeper.new()   # (BUG-0094) 재질 셰이더 살려 두기 — 앱 수명
 var _keeper_cap_warned: bool = false
+# (BUG-0097 · BUG-0089) 덮개 연출이 있는 전환의 틀 차례(머리 주석 ①②③) — Engine.get_process_frames 기준
+var _covered_frame: int = -1             # 덮개가 다 덮인 틀(그 틀에서는 S2를 하지 않는다)
+var _leave_queued: bool = false          # 다음 틀 S2를 걸었다
+var _holding: bool = false               # S5를 마치고 첫 그리기를 기다리며 덮어 두는 중
+var _built_frame: int = -1               # S5를 마친 틀
+var _heavy_frame: int = -1               # 마지막 무거운 틀(S5 · 미리 그리기를 붙인 틀) — 그 뒤 보통 틀 하나를 지나 걷는다
+var _warm_pending: bool = false          # S5 다음 틀에 미리 그리기를 붙일 차례
+var _warmups: Array[Node] = []           # 덮개 아래에서 그리는 중인 미리 그리기 노드(다음 틀에 해제)
+var _warmed_keys: Dictionary = {}        # 이 앱에서 미리 그린 셰이더 키(ShaderKeeper.key_of) → true
+var _warmup_log: Array[Dictionary] = []  # 시험 · 진단: 미리 그리기마다 {name, frame, keys, drawn} — 최근 WARMUP_LOG_MAX개
 
 
 func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_root: CanvasLayer, input: InputManager) -> void:
@@ -95,6 +126,7 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	_ui = ui
 	_overlay_root = overlay_root
 	_input = input
+	add_to_group(GROUP)
 	services.game.route_requested.connect(request)
 	transition_finished.connect(_report_finished)
 	transition_failed.connect(_report_failed)
@@ -162,6 +194,13 @@ func request(route: Route) -> int:
 	_finishing = false
 	_waiting.clear()
 	_slow_warned = false
+	_covered_frame = -1
+	_leave_queued = false
+	_holding = false
+	_built_frame = -1
+	_heavy_frame = -1
+	_warm_pending = false
+	_drop_warmups()
 	if _input != null:
 		_input.set_locked(true, &"transition")
 	_hub_entry = ""
@@ -193,6 +232,24 @@ func get_shader_keeper() -> ShaderKeeper:
 	return _shader_keeper
 
 
+## (BUG-0089) 화면이 닫히기 전에(또는 재질을 만든 뒤) 자기 재질의 셰이더 키를 앱 수명 ShaderKeeper에 남긴다(S2 _keep_shaders와 같은 keeper · 같은 규칙 —
+## 키마다 재질 하나). 새로 쥔 키 수
+func keep_shaders_from(root: Node) -> int:
+	var added: int = _shader_keeper.retain_from(root)
+	_warn_keeper_cap()
+	return added
+
+
+## (BUG-0089) 시험 · 진단 — 미리 그리기 기록 {name, frame(붙인 틀), keys(셰이더 키 수), drawn(덮개 아래 그렸나 — 새 키가 없으면 false)}
+func get_warmup_log() -> Array[Dictionary]:
+	return _warmup_log.duplicate(true)
+
+
+## (BUG-0097) 시험 · 진단 — 지금 S5를 마치고 첫 그리기를 기다리며 덮어 두는 중인가
+func is_holding_cover() -> bool:
+	return _holding
+
+
 ## ContentRoot의 현재 씬 루트(시험 씬·메뉴 배경). 없으면 null(LK-T01·T02)
 func get_current_content() -> Node:
 	if _current_content != null and is_instance_valid(_current_content):
@@ -201,11 +258,40 @@ func get_current_content() -> Node:
 
 
 func _process(_delta: float) -> void:
-	if not _transitioning or _waiting.is_empty() or _slow_warned or _services == null:
+	if not _transitioning:
+		return
+	_step_cover_frames()
+	if _waiting.is_empty() or _slow_warned or _services == null:
 		return
 	if _services.clock.now_msec() - _wait_started_msec >= SLOW_LOAD_WARN_MSEC:
 		_slow_warned = true
 		_services.logger.warn(&"scene", "scene load is taking longer than 10 s", {"route": _route.to_dict()})
+
+
+## (BUG-0097 · BUG-0089) 덮개 연출이 있는 전환의 틀 차례(머리 주석 ①②③) — 틀마다(_process, 일시정지 중에도 — main ALWAYS)
+func _step_cover_frames() -> void:
+	if _route == null or not _animated():
+		return
+	var now: int = Engine.get_process_frames()
+	if _covered and _deferred_ready and not _left and not _leave_queued and now > _covered_frame:
+		_leave_queued = true
+		_try_leave.call_deferred(_load_generation)       # ① 이 틀의 _process들이 모두 돈 뒤(덮인 채 시작한 틀)
+	if not _holding or now <= _heavy_frame:
+		return
+	_drop_warmups()                                      # ③ 미리 그리기는 붙인 틀 끝에 그려졌다
+	if _warm_pending:
+		_warm_pending = false
+		if _start_warmups() > 0:
+			_heavy_frame = now                           # ③ 새 장면 첫 그리기와 다른 틀에서 그린다(한 틀에 두 컴파일이 겹치지 않게)
+			return
+	if now >= _heavy_frame + UNCOVER_AFTER_BUILD_FRAMES:
+		_holding = false
+		_finish(_load_generation)                        # ② 마지막 무거운 틀(첫 그리기 · 미리 그리기) 뒤 보통 틀 하나를 지나 걷는다
+
+
+## 덮개 연출이 있는 전환인가(길이 > 0 — 제품). 시험 셸(배율 0) · none = false(예전 틀 차례 그대로)
+func _animated() -> bool:
+	return _duration(_route) > 0.0
 
 
 # ------------------------------------------------------------------------------------------------ S2~S7
@@ -218,12 +304,15 @@ func _continue(gen: int) -> void:
 
 func _on_covered() -> void:
 	_covered = true
+	_covered_frame = Engine.get_process_frames()
 	_try_leave(_load_generation)
 
 
 func _try_leave(gen: int) -> void:
 	if gen != _load_generation or not _transitioning or _left or not _deferred_ready or not _covered:
 		return
+	if _animated() and Engine.get_process_frames() <= _covered_frame:
+		return                                           # (BUG-0097 ①) 덮개를 다 덮은 그 틀에서는 떠나지 않는다 — 다음 틀(_step_cover_frames)
 	_left = true
 	_leave_current(_route)                       # S2
 	_request_assets(gen)                         # S3
@@ -258,6 +347,10 @@ func _leave_current(next: Route) -> void:
 func _keep_shaders(content: Node) -> void:
 	_shader_keeper.retain_from(content)
 	_shader_keeper.retain_from(_ui)
+	_warn_keeper_cap()
+
+
+func _warn_keeper_cap() -> void:
 	if _shader_keeper.over_cap_count() > 0 and not _keeper_cap_warned and _services != null and _services.logger != null:
 		_keeper_cap_warned = true
 		_services.logger.warn(&"scene", "shader keeper is full - later material shaders may be recompiled on every scene entry",
@@ -368,7 +461,7 @@ func _build(gen: int) -> void:
 		Route.Kind.HUB:
 			if not _build_hub(gen, route):
 				return
-			_finish(gen)
+			_after_build(gen)
 			return
 		Route.Kind.TEST_SCENE:
 			content = _instance(_services.assets.get_loaded(route.scene_path), content_args(route))
@@ -379,12 +472,12 @@ func _build(gen: int) -> void:
 		Route.Kind.PUZZLE:
 			if not _build_puzzle(gen, route):
 				return
-			_finish(gen)
+			_after_build(gen)
 			return
 	if content != null:
 		_content_root.add_child(content)
 		_current_content = content
-	_finish(gen)
+	_after_build(gen)
 
 
 ## S5 PUZZLE — 화면 먼저(replace) → 그 화면의 3D 호스트 안에 PuzzleStage(setup 먼저 → add_child). 실패면 만든 것을 거두고 S6
@@ -544,6 +637,60 @@ func _instance(res: Resource, args: Dictionary) -> Node:
 	return node
 
 
+## S5 끝(BUG-0097 · BUG-0089 — 머리 주석 ②③): 덮개 연출이 있으면 미리 그리기를 붙이고 이 틀(새 장면 첫 그리기)을 지난 뒤까지 덮어 둔다
+## (_step_cover_frames가 걷는다). 덮개 연출이 없으면 바로 S7
+func _after_build(gen: int) -> void:
+	if gen != _load_generation:
+		return
+	if not _animated():
+		_finish(gen)
+		return
+	_built_frame = Engine.get_process_frames()
+	_heavy_frame = _built_frame
+	_warm_pending = true
+	_holding = true
+
+
+## (BUG-0089 ③) 새 콘텐츠 · 맨 위 화면의 make_warmup() 노드를 덮개 아래에서 한 번 그린다 — 그 재질의 셰이더 키를 ShaderKeeper에 남기고(앱 수명),
+## 이 앱에서 이미 미리 그린 키뿐이면 그리지 않고 바로 해제. 붙인(이 틀에 그릴) 수
+func _start_warmups() -> int:
+	var sources: Array[Node] = [get_current_content()]
+	if _ui != null:
+		sources.append(_ui.get_screen(_ui.top_screen_id()))
+	for src: Node in sources:
+		if src == null or not is_instance_valid(src) or not src.has_method(WARMUP_METHOD):
+			continue
+		var w: Node = src.call(WARMUP_METHOD) as Node
+		if w == null:
+			continue
+		var keys: PackedStringArray = ShaderKeeper.keys_under(w)
+		var fresh: bool = false
+		for k: String in keys:
+			fresh = fresh or not _warmed_keys.has(k)
+		_warmup_log.append({"name": String(w.name), "frame": Engine.get_process_frames(), "keys": keys.size(), "drawn": fresh})
+		if _warmup_log.size() > WARMUP_LOG_MAX:
+			_warmup_log.pop_front()
+		if not fresh:
+			w.free()
+			continue
+		for k2: String in keys:
+			_warmed_keys[k2] = true
+		add_child(w)
+		keep_shaders_from(w)
+		_warmups.append(w)
+	return _warmups.size()
+
+
+## 미리 그리기 노드를 뗀다(그린 뒤 · 새 전환 · 실패) — 셰이더 키는 ShaderKeeper가 쥐고 있다
+func _drop_warmups() -> void:
+	for w: Node in _warmups:
+		if is_instance_valid(w):
+			if w.get_parent() != null:
+				w.get_parent().remove_child(w)
+			w.queue_free()
+	_warmups.clear()
+
+
 ## S7 — 덮개 걷기 → (걷힌 뒤) 입력 풀기 → transition_finished
 func _finish(gen: int) -> void:
 	if gen != _load_generation:
@@ -574,6 +721,9 @@ func _fail(gen: int, error: BokoError) -> void:
 	var route: Route = _route
 	_transitioning = false
 	_finishing = false
+	_holding = false
+	_warm_pending = false
+	_drop_warmups()
 	_waiting.clear()
 	_route = null
 	_release_requested(route)

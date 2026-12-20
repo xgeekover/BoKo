@@ -18,6 +18,7 @@ extends RefCounted
 ##   - 그 밖의 재질(하늘 · 안개 등 — 엔진이 셰이더를 따로 둔다)은 보지 않는다. 쥔 재질은 어디에도 붙이지 않고 바꾸지도 않으므로 그림 · 접근성 설정과 무관하다.
 ## **크기**: 서명 수만큼(출시 네 월드 + 메뉴 실측은 메모) · 상한 MAX_HELD — 넘으면 더 쥐지 않고 over_cap_count()로 센다(SceneManager가 WARN 한 번).
 ##   본 재질 instance id는 한 번 훑는 동안만 기억한다(전환마다 쌓이지 않게).
+## (BUG-0089 — P7-I1) keys_under(root) = retain_from과 같은 훑기로 셰이더 키만 읽는다(쥐지 않음 — SceneManager 덮개 아래 미리 그리기가 새 키가 있는지 본다).
 
 const MAX_HELD: int = 512
 ## 서명에서 뺄 속성 — 셰이더와 무관하거나(그리기 순서 · 장면 사본 표시) 따로 훑는 것(next_pass)
@@ -34,13 +35,37 @@ func retain_from(root: Node) -> int:
 	if root == null or not is_instance_valid(root):
 		return 0
 	var before: int = _held.size()
-	_scan(root, {})
+	_walk(root, {}, _hold)
 	return _held.size() - before
 
 
 ## 재질 하나(+ next_pass 사슬) → 새로 쥐었으면 true
 func retain(m: Material) -> bool:
-	return _take(m, {})
+	var before: int = _held.size()
+	_visit(m, {}, _hold)
+	return _held.size() > before
+
+
+## (BUG-0089) root 아래 재질의 셰이더 키(retain_from과 같은 훑기 · 같은 키 규칙 — 쥐지 않는다). null이면 빈 것
+static func keys_under(root: Node) -> PackedStringArray:
+	var found: Dictionary = {}
+	if root != null and is_instance_valid(root):
+		_walk(root, {}, func(m: Material) -> bool:
+			var k: String = key_of(m)
+			if not k.is_empty():
+				found[k] = true
+			return false)
+	return PackedStringArray(found.keys())
+
+
+## 재질 하나의 셰이더 키(_hold와 같은 규칙 — 파일 셰이더 = "shader:<경로>" · BaseMaterial3D · 파티클 · 캔버스 재질 = signature). 쥘 수 없는 종류 = ""
+static func key_of(m: Material) -> String:
+	if m is ShaderMaterial:
+		var sh: Shader = (m as ShaderMaterial).shader
+		return "" if sh == null or sh.resource_path.is_empty() else "shader:" + sh.resource_path
+	if m is BaseMaterial3D or m is ParticleProcessMaterial or m is CanvasItemMaterial:
+		return signature(m)
+	return ""
 
 
 func held_count() -> int:
@@ -82,70 +107,61 @@ static func signature(m: Material) -> String:
 
 
 # ------------------------------------------------------------------------------------------------
-func _scan(n: Node, seen: Dictionary) -> void:
+## 훑기(retain_from · keys_under 공용): 노드마다 재질을 찾아 visit(재질)을 부른다 — 재질은 한 번만(seen · next_pass 사슬 포함)
+static func _walk(n: Node, seen: Dictionary, visit: Callable) -> void:
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D
-		_take(g.material_override, seen)
-		_take(g.material_overlay, seen)
+		_visit(g.material_override, seen, visit)
+		_visit(g.material_overlay, seen, visit)
 		if n is MeshInstance3D:
 			var mi := n as MeshInstance3D
-			_take_mesh(mi.mesh, seen)
+			_visit_mesh(mi.mesh, seen, visit)
 			for i: int in range(mi.get_surface_override_material_count()):
-				_take(mi.get_surface_override_material(i), seen)
+				_visit(mi.get_surface_override_material(i), seen, visit)
 		elif n is MultiMeshInstance3D:
 			var mm: MultiMesh = (n as MultiMeshInstance3D).multimesh
 			if mm != null:
-				_take_mesh(mm.mesh, seen)
+				_visit_mesh(mm.mesh, seen, visit)
 		elif n is GPUParticles3D:
 			var gp := n as GPUParticles3D
-			_take(gp.process_material, seen)
+			_visit(gp.process_material, seen, visit)
 			for k: int in range(gp.draw_passes):
-				_take_mesh(gp.get_draw_pass_mesh(k), seen)
+				_visit_mesh(gp.get_draw_pass_mesh(k), seen, visit)
 		elif n is CPUParticles3D:
-			_take_mesh((n as CPUParticles3D).mesh, seen)
+			_visit_mesh((n as CPUParticles3D).mesh, seen, visit)
 	elif n is CanvasItem:
-		_take((n as CanvasItem).material, seen)
+		_visit((n as CanvasItem).material, seen, visit)
 		if n is GPUParticles2D:
-			_take((n as GPUParticles2D).process_material, seen)
+			_visit((n as GPUParticles2D).process_material, seen, visit)
 	for c: Node in n.get_children(true):
-		_scan(c, seen)
+		_walk(c, seen, visit)
 
 
-func _take_mesh(mesh: Mesh, seen: Dictionary) -> void:
+static func _visit_mesh(mesh: Mesh, seen: Dictionary, visit: Callable) -> void:
 	if mesh == null:
 		return
 	for i: int in range(mesh.get_surface_count()):
-		_take(mesh.surface_get_material(i), seen)
+		_visit(mesh.surface_get_material(i), seen, visit)
 
 
-func _take(m: Material, seen: Dictionary) -> bool:
+static func _visit(m: Material, seen: Dictionary, visit: Callable) -> void:
 	if m == null or seen.has(m.get_instance_id()):
-		return false
+		return
 	seen[m.get_instance_id()] = true
-	var added: bool = _hold(m)
+	visit.call(m)
 	if m.next_pass != null:
-		added = _take(m.next_pass, seen) or added
-	return added
+		_visit(m.next_pass, seen, visit)
 
 
 func _hold(m: Material) -> bool:
-	var key: String = ""
+	var key: String = key_of(m)
+	if key.is_empty() or _held.has(key):
+		return false
 	var keep: Resource = null
 	if m is ShaderMaterial:
-		var sh: Shader = (m as ShaderMaterial).shader
-		if sh == null or sh.resource_path.is_empty():
-			return false
-		key = "shader:" + sh.resource_path
-		if _held.has(key):
-			return false
-		keep = sh
-	elif m is BaseMaterial3D or m is ParticleProcessMaterial or m is CanvasItemMaterial:
-		key = signature(m)
-		if _held.has(key):
-			return false
-		keep = _copy(m) if m is BaseMaterial3D else m
+		keep = (m as ShaderMaterial).shader
 	else:
-		return false
+		keep = _copy(m) if m is BaseMaterial3D else m
 	if _held.size() >= MAX_HELD:
 		_over_cap += 1
 		return false
