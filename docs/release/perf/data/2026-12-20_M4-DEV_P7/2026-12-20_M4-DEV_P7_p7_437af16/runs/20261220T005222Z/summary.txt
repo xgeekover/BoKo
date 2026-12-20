@@ -1,0 +1,1 @@
+BENCH-01puzzleA_run	1	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-01 rep=1 file=20261220T005222Z-BENCH-01puzzleA_run-r1-real_use-fs-low.json written=true frames=1287 fps_avg=42.877 gpu_timer=unsupported drawn=1287 driver=opengl3 userdir=BoKo_bench card=open:open

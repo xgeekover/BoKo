@@ -1,0 +1,337 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4
+
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+[BoKo INFO] save: settings not found — defaults {"locale":"en"}
+[BoKo INFO] i18n: locale changed {"locale":"en"}
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":62}
+[BoKo INFO] save: save loaded {"errors":0,"migrated_from":0,"preserved":[],"status":"loaded"}
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_clear","core.ach_stages_10","core.ach_stages_30","core.ach_stars_60","core.ach_three_stars_20","core.ach_three_stars_all","adventure_island.ach_world_complete","robo_factory.ach_world_complete","mystery_forest.ach_world_complete","space_adventure.ach_world_complete"],"trigger":"load"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] boot: boot finished — starting {"notice":false,"save":"loaded"}
+[BoKo INFO] i18n: locale changed {"locale":"ko"}
+BOKO_MARK soak_start t=2298 pass=stages worlds=4
+BOKO_MARK soak_stage t=4542 kind=map_start stage= nodes=132 orphans=0 rss_mib=406.7
+BOKO_MARK soak_stage t=6530 kind=hub_first stage=adventure_island nodes=574 orphans=0 rss_mib=436.7
+[BoKo INFO] exec: stage opened {"serial":1,"stage_id":"adventure_island.s01"}
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_run"],"trigger":"run_started"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s01","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"1:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s01","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s01"}
+BOKO_MARK soak_stage t=10894 kind=hub_after_stage stage=adventure_island.s01 nodes=574 orphans=0 rss_mib=454.2
+[BoKo INFO] exec: stage opened {"serial":2,"stage_id":"adventure_island.s02"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s02","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"2:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s02","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s02"}
+BOKO_MARK soak_stage t=16224 kind=hub_after_stage stage=adventure_island.s02 nodes=574 orphans=0 rss_mib=458.2
+[BoKo INFO] exec: stage opened {"serial":3,"stage_id":"adventure_island.s03"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s03","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"3:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s03","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s03"}
+BOKO_MARK soak_stage t=22004 kind=hub_after_stage stage=adventure_island.s03 nodes=573 orphans=0 rss_mib=459.3
+[BoKo INFO] exec: stage opened {"serial":4,"stage_id":"adventure_island.s04"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"adventure_island.s04","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"4:1","coins":2,"first_clear":false,"save":0,"stage_id":"adventure_island.s04","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s04"}
+BOKO_MARK soak_stage t=28112 kind=hub_after_stage stage=adventure_island.s04 nodes=573 orphans=0 rss_mib=459.3
+[BoKo INFO] exec: stage opened {"serial":5,"stage_id":"adventure_island.s05"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s05","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"5:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s05","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s05"}
+BOKO_MARK soak_stage t=34616 kind=hub_after_stage stage=adventure_island.s05 nodes=569 orphans=0 rss_mib=461.3
+[BoKo INFO] exec: stage opened {"serial":6,"stage_id":"adventure_island.s06"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s06","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"6:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s06","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s06"}
+BOKO_MARK soak_stage t=40145 kind=hub_after_stage stage=adventure_island.s06 nodes=569 orphans=0 rss_mib=461.8
+[BoKo INFO] exec: stage opened {"serial":7,"stage_id":"adventure_island.s07"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s07","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"7:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s07","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s07"}
+BOKO_MARK soak_stage t=46519 kind=hub_after_stage stage=adventure_island.s07 nodes=569 orphans=0 rss_mib=462.3
+[BoKo INFO] exec: stage opened {"serial":8,"stage_id":"adventure_island.s08"}
+[BoKo INFO] save: stage success applied {"coins":12,"first_clear":false,"stage_id":"adventure_island.s08","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"8:1","coins":12,"first_clear":false,"save":0,"stage_id":"adventure_island.s08","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s08"}
+BOKO_MARK soak_stage t=53457 kind=hub_after_stage stage=adventure_island.s08 nodes=569 orphans=0 rss_mib=462.7
+[BoKo INFO] exec: stage opened {"serial":9,"stage_id":"adventure_island.s09"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s09","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"9:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s09","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s09"}
+BOKO_MARK soak_stage t=59136 kind=hub_after_stage stage=adventure_island.s09 nodes=569 orphans=0 rss_mib=462.8
+[BoKo INFO] exec: stage opened {"serial":10,"stage_id":"adventure_island.s10"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"adventure_island.s10","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"10:1","coins":0,"first_clear":false,"save":0,"stage_id":"adventure_island.s10","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s10"}
+BOKO_MARK soak_stage t=64783 kind=hub_after_stage stage=adventure_island.s10 nodes=569 orphans=0 rss_mib=462.8
+[BoKo INFO] exec: stage opened {"serial":11,"stage_id":"adventure_island.s11"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"adventure_island.s11","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"11:1","coins":2,"first_clear":false,"save":0,"stage_id":"adventure_island.s11","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s11"}
+BOKO_MARK soak_stage t=71938 kind=hub_after_stage stage=adventure_island.s11 nodes=569 orphans=0 rss_mib=471.9
+[BoKo INFO] exec: stage opened {"serial":12,"stage_id":"adventure_island.s12"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"adventure_island.s12","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"12:1","coins":2,"first_clear":false,"save":0,"stage_id":"adventure_island.s12","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s12"}
+BOKO_MARK soak_stage t=81081 kind=hub_after_stage stage=adventure_island.s12 nodes=569 orphans=0 rss_mib=473.0
+BOKO_MARK soak_stage t=84232 kind=hub_first stage=robo_factory nodes=563 orphans=0 rss_mib=474.0
+[BoKo INFO] exec: stage opened {"serial":13,"stage_id":"robo_factory.s01"}
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"robo_factory.s01","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"13:1","coins":10,"first_clear":false,"save":0,"stage_id":"robo_factory.s01","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s01"}
+BOKO_MARK soak_stage t=90142 kind=hub_after_stage stage=robo_factory.s01 nodes=563 orphans=0 rss_mib=478.0
+[BoKo INFO] exec: stage opened {"serial":14,"stage_id":"robo_factory.s02"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"robo_factory.s02","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"14:1","coins":1,"first_clear":false,"save":0,"stage_id":"robo_factory.s02","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s02"}
+BOKO_MARK soak_stage t=96471 kind=hub_after_stage stage=robo_factory.s02 nodes=563 orphans=0 rss_mib=478.6
+[BoKo INFO] exec: stage opened {"serial":15,"stage_id":"robo_factory.s03"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"robo_factory.s03","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"15:1","coins":1,"first_clear":false,"save":0,"stage_id":"robo_factory.s03","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s03"}
+BOKO_MARK soak_stage t=103271 kind=hub_after_stage stage=robo_factory.s03 nodes=563 orphans=0 rss_mib=478.5
+[BoKo INFO] exec: stage opened {"serial":16,"stage_id":"robo_factory.s04"}
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"robo_factory.s04","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"16:1","coins":1,"first_clear":false,"save":0,"stage_id":"robo_factory.s04","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s04"}
+BOKO_MARK soak_stage t=112810 kind=hub_after_stage stage=robo_factory.s04 nodes=563 orphans=0 rss_mib=478.8
+[BoKo INFO] exec: stage opened {"serial":17,"stage_id":"robo_factory.s05"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"robo_factory.s05","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"17:1","coins":0,"first_clear":false,"save":0,"stage_id":"robo_factory.s05","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s05"}
+BOKO_MARK soak_stage t=120579 kind=hub_after_stage stage=robo_factory.s05 nodes=563 orphans=0 rss_mib=479.0
+[BoKo INFO] exec: stage opened {"serial":18,"stage_id":"robo_factory.s06"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"robo_factory.s06","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"18:1","coins":0,"first_clear":false,"save":0,"stage_id":"robo_factory.s06","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s06"}
+BOKO_MARK soak_stage t=133715 kind=hub_after_stage stage=robo_factory.s06 nodes=563 orphans=0 rss_mib=479.2
+[BoKo INFO] exec: stage opened {"serial":19,"stage_id":"robo_factory.s07"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"robo_factory.s07","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"19:1","coins":0,"first_clear":false,"save":0,"stage_id":"robo_factory.s07","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s07"}
+BOKO_MARK soak_stage t=146872 kind=hub_after_stage stage=robo_factory.s07 nodes=563 orphans=0 rss_mib=479.3
+[BoKo INFO] exec: stage opened {"serial":20,"stage_id":"robo_factory.s08"}
+[BoKo INFO] save: stage success applied {"coins":11,"first_clear":false,"stage_id":"robo_factory.s08","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"20:1","coins":11,"first_clear":false,"save":0,"stage_id":"robo_factory.s08","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s08"}
+BOKO_MARK soak_stage t=156657 kind=hub_after_stage stage=robo_factory.s08 nodes=563 orphans=0 rss_mib=479.2
+[BoKo INFO] exec: stage opened {"serial":21,"stage_id":"robo_factory.s09"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"robo_factory.s09","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"21:1","coins":0,"first_clear":false,"save":0,"stage_id":"robo_factory.s09","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s09"}
+BOKO_MARK soak_stage t=165426 kind=hub_after_stage stage=robo_factory.s09 nodes=563 orphans=0 rss_mib=480.2
+[BoKo INFO] exec: stage opened {"serial":22,"stage_id":"robo_factory.s10"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"robo_factory.s10","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"22:1","coins":0,"first_clear":false,"save":0,"stage_id":"robo_factory.s10","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"robo_factory.s10"}
+BOKO_MARK soak_stage t=181850 kind=hub_after_stage stage=robo_factory.s10 nodes=563 orphans=0 rss_mib=483.7
+BOKO_MARK soak_stage t=184873 kind=hub_first stage=mystery_forest nodes=629 orphans=0 rss_mib=484.4
+[BoKo INFO] exec: stage opened {"serial":23,"stage_id":"mystery_forest.s01"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"mystery_forest.s01","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"23:1","coins":2,"first_clear":false,"save":0,"stage_id":"mystery_forest.s01","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s01"}
+BOKO_MARK soak_stage t=191070 kind=hub_after_stage stage=mystery_forest.s01 nodes=629 orphans=0 rss_mib=486.2
+[BoKo INFO] exec: stage opened {"serial":24,"stage_id":"mystery_forest.s02"}
+[BoKo INFO] save: stage success applied {"coins":11,"first_clear":false,"stage_id":"mystery_forest.s02","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"24:1","coins":11,"first_clear":false,"save":0,"stage_id":"mystery_forest.s02","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s02"}
+BOKO_MARK soak_stage t=199087 kind=hub_after_stage stage=mystery_forest.s02 nodes=629 orphans=0 rss_mib=487.1
+[BoKo INFO] exec: stage opened {"serial":25,"stage_id":"mystery_forest.s03"}
+[BoKo INFO] save: stage success applied {"coins":20,"first_clear":false,"stage_id":"mystery_forest.s03","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"25:1","coins":20,"first_clear":false,"save":0,"stage_id":"mystery_forest.s03","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s03"}
+BOKO_MARK soak_stage t=206156 kind=hub_after_stage stage=mystery_forest.s03 nodes=629 orphans=0 rss_mib=490.7
+[BoKo INFO] exec: stage opened {"serial":26,"stage_id":"mystery_forest.s04"}
+[BoKo INFO] save: stage success applied {"coins":11,"first_clear":false,"stage_id":"mystery_forest.s04","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"26:1","coins":11,"first_clear":false,"save":0,"stage_id":"mystery_forest.s04","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s04"}
+BOKO_MARK soak_stage t=214161 kind=hub_after_stage stage=mystery_forest.s04 nodes=629 orphans=0 rss_mib=491.6
+[BoKo INFO] exec: stage opened {"serial":27,"stage_id":"mystery_forest.s05"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"mystery_forest.s05","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"27:1","coins":0,"first_clear":false,"save":0,"stage_id":"mystery_forest.s05","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s05"}
+BOKO_MARK soak_stage t=225341 kind=hub_after_stage stage=mystery_forest.s05 nodes=629 orphans=0 rss_mib=492.2
+[BoKo INFO] exec: stage opened {"serial":28,"stage_id":"mystery_forest.s06"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"mystery_forest.s06","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"28:1","coins":2,"first_clear":false,"save":0,"stage_id":"mystery_forest.s06","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s06"}
+BOKO_MARK soak_stage t=234448 kind=hub_after_stage stage=mystery_forest.s06 nodes=629 orphans=0 rss_mib=492.2
+[BoKo INFO] exec: stage opened {"serial":29,"stage_id":"mystery_forest.s07"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"mystery_forest.s07","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"29:1","coins":0,"first_clear":false,"save":0,"stage_id":"mystery_forest.s07","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s07"}
+BOKO_MARK soak_stage t=241345 kind=hub_after_stage stage=mystery_forest.s07 nodes=629 orphans=0 rss_mib=491.9
+[BoKo INFO] exec: stage opened {"serial":30,"stage_id":"mystery_forest.s08"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"mystery_forest.s08","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"30:1","coins":2,"first_clear":false,"save":0,"stage_id":"mystery_forest.s08","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s08"}
+BOKO_MARK soak_stage t=250410 kind=hub_after_stage stage=mystery_forest.s08 nodes=629 orphans=0 rss_mib=492.3
+[BoKo INFO] exec: stage opened {"serial":31,"stage_id":"mystery_forest.s09"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"mystery_forest.s09","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"31:1","coins":0,"first_clear":false,"save":0,"stage_id":"mystery_forest.s09","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s09"}
+BOKO_MARK soak_stage t=260649 kind=hub_after_stage stage=mystery_forest.s09 nodes=629 orphans=0 rss_mib=492.8
+[BoKo INFO] exec: stage opened {"serial":32,"stage_id":"mystery_forest.s10"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"mystery_forest.s10","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"32:1","coins":0,"first_clear":false,"save":0,"stage_id":"mystery_forest.s10","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s10"}
+BOKO_MARK soak_stage t=271322 kind=hub_after_stage stage=mystery_forest.s10 nodes=629 orphans=0 rss_mib=493.1
+BOKO_MARK soak_stage t=274381 kind=hub_first stage=space_adventure nodes=460 orphans=0 rss_mib=492.5
+[BoKo INFO] exec: stage opened {"serial":33,"stage_id":"space_adventure.s01"}
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"space_adventure.s01","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"33:1","coins":10,"first_clear":false,"save":0,"stage_id":"space_adventure.s01","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s01"}
+BOKO_MARK soak_stage t=280785 kind=hub_after_stage stage=space_adventure.s01 nodes=460 orphans=0 rss_mib=495.5
+[BoKo INFO] exec: stage opened {"serial":34,"stage_id":"space_adventure.s02"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s02","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"34:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s02","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s02"}
+BOKO_MARK soak_stage t=291388 kind=hub_after_stage stage=space_adventure.s02 nodes=460 orphans=0 rss_mib=504.8
+[BoKo INFO] exec: stage opened {"serial":35,"stage_id":"space_adventure.s03"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s03","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"35:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s03","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s03"}
+BOKO_MARK soak_stage t=303599 kind=hub_after_stage stage=space_adventure.s03 nodes=460 orphans=0 rss_mib=505.1
+[BoKo INFO] exec: stage opened {"serial":36,"stage_id":"space_adventure.s04"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s04","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"36:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s04","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s04"}
+BOKO_MARK soak_stage t=312455 kind=hub_after_stage stage=space_adventure.s04 nodes=460 orphans=0 rss_mib=505.4
+[BoKo INFO] exec: stage opened {"serial":37,"stage_id":"space_adventure.s05"}
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"space_adventure.s05","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"37:1","coins":10,"first_clear":false,"save":0,"stage_id":"space_adventure.s05","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s05"}
+BOKO_MARK soak_stage t=324544 kind=hub_after_stage stage=space_adventure.s05 nodes=460 orphans=0 rss_mib=505.7
+[BoKo INFO] exec: stage opened {"serial":38,"stage_id":"space_adventure.s06"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s06","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"38:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s06","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s06"}
+BOKO_MARK soak_stage t=334137 kind=hub_after_stage stage=space_adventure.s06 nodes=460 orphans=0 rss_mib=506.1
+[BoKo INFO] exec: stage opened {"serial":39,"stage_id":"space_adventure.s07"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s07","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"39:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s07","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s07"}
+BOKO_MARK soak_stage t=346135 kind=hub_after_stage stage=space_adventure.s07 nodes=460 orphans=0 rss_mib=506.5
+[BoKo INFO] exec: stage opened {"serial":40,"stage_id":"space_adventure.s08"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s08","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"40:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s08","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s08"}
+BOKO_MARK soak_stage t=354186 kind=hub_after_stage stage=space_adventure.s08 nodes=460 orphans=0 rss_mib=507.1
+[BoKo INFO] exec: stage opened {"serial":41,"stage_id":"space_adventure.s09"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s09","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"41:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s09","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s09"}
+BOKO_MARK soak_stage t=367409 kind=hub_after_stage stage=space_adventure.s09 nodes=460 orphans=0 rss_mib=508.1
+[BoKo INFO] exec: stage opened {"serial":42,"stage_id":"space_adventure.s10"}
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"space_adventure.s10","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"42:1","coins":10,"first_clear":false,"save":0,"stage_id":"space_adventure.s10","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s10"}
+BOKO_MARK soak_stage t=375511 kind=hub_after_stage stage=space_adventure.s10 nodes=460 orphans=0 rss_mib=507.5
+[BoKo INFO] exec: stage opened {"serial":43,"stage_id":"space_adventure.s11"}
+[BoKo INFO] save: stage success applied {"coins":0,"first_clear":false,"stage_id":"space_adventure.s11","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"43:1","coins":0,"first_clear":false,"save":0,"stage_id":"space_adventure.s11","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s11"}
+BOKO_MARK soak_stage t=383879 kind=hub_after_stage stage=space_adventure.s11 nodes=460 orphans=0 rss_mib=507.7
+[BoKo INFO] exec: stage opened {"serial":44,"stage_id":"space_adventure.s12"}
+[BoKo INFO] save: stage success applied {"coins":50,"first_clear":false,"stage_id":"space_adventure.s12","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"44:1","coins":50,"first_clear":false,"save":0,"stage_id":"space_adventure.s12","stars":3,"success":true,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s12"}
+BOKO_MARK soak_stage t=396412 kind=hub_after_stage stage=space_adventure.s12 nodes=460 orphans=0 rss_mib=510.2
+BOKO_MARK soak_stage t=399771 kind=map_end stage= nodes=127 orphans=0 rss_mib=506.9
+BOKO_MARK soak_end t=399772 pass=stages rows=50 stopped=stage_pass duration_s=397
+BOKO_MARK bench_start t=399772 bench=BENCH-06 rep=1 quality=low measurement=real_use content=scene:res://tests/performance/bench/bench_soak.tscn
+BOKO_MARK bench_measure_start t=402798 bench=BENCH-06
+[BoKo INFO] save: saved {"reason":"debounce"}
+BOKO_BENCH RESULT: COMPLETED bench=BENCH-06 rep=1 file=20261220T062127Z-BENCH-06soak_stages-r1-real_use-fs-low.json written=true frames=983 fps_avg=32.754 gpu_timer=unsupported drawn=983 driver=opengl3 userdir=BoKo_bench
