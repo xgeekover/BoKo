@@ -24,8 +24,12 @@ P3-M(퍼즐 실제 장면·PT-AB): 실행 이름 `<벤치>puzzle<A|B>_<run|edit>
 요약하고, BENCH-09 A/B 짝마다 PT-AB Δ = (A의 frame_ms_p50 − B의 frame_ms_p50) / B(설정별 실행 중앙값끼리 — 여유 측정이 판정 값, PERFORMANCE_PLAN
 §8 PT-AB)와 p95 방향을 표로 낸다. BENCH-09 설정의 계약 반복 수는 실사용·여유 모두 5(PT-AB "A·B를 번갈아 5회씩"). 창 크기 칸이 숫자가 아니면
 (Windows 전체 화면 태그 `fs-<품질>`) "기본"으로 적는다.
-P5-M: 실행 이름 `BENCH-03worldmap` = 섬 8개 월드맵 실제 장면(bench_worldmap.tscn — 장면 키 worldmap). BENCH-05 `transition_<world>`·BENCH-08
-`boot_<묶음>` 실행은 세지 않는다(전환·부팅 값 = tools/performance/p5_tables.py).
+P5-M: 실행 이름 `BENCH-03worldmap` = 섬 8개 월드맵 실제 장면(bench_worldmap.tscn — 장면 키 worldmap). BENCH-05 `transition_<world>` 실행은 세지 않는다
+(전환 값 = tools/performance/p5_tables.py · judge_perf.py pt01). BENCH-08 `boot_<묶음>`은 장면 프레임 설정 · 판정 표(configs · runs)에 넣지 않는다.
+P7-J2(J-4 — PERFORMANCE_PLAN §1.2 냉/온 각 5 · §2.2 v0.6.0 "P7 초기 로딩 판정 값 = BENCH-08 bench_boot 값"): BENCH-08 `boot_<묶음>` 실행(장면 키
+`boot:<묶음>`)을 따로 모아 (장면 · 창 · 품질 · 냉/온 · 드라이버)마다 결과 content_stats `engine_ms_at_menu`(엔진 시작 → 메인 메뉴 입력) · `boot_ms` ·
+`discover_cold.ms` 대표값과 점검(반복 수 · 완료 아님 · MC-1 · MC-2 · boot_outcome)을 summary.json `boot_configs` · `boot_runs`와 tables.md "냉시작 / 온시작"
+표에 낸다(옛 BENCH-02 허브 냉/온 행도 같은 표에 그대로).
 P4-D(CR-J2-4 — P3 회귀의 주기적 끊김은 p50·p95로는 늦게 보였다): 실행마다 **10 ms 넘는 프레임 수·%**(`frames_over_10ms` · `frames_over_10ms_pct` —
 "넘는" = frame_ms > 10.0)와 **몰림 간격**(`over_10ms_gap_frames_med` — 이웃한 두 10 ms 초과 프레임 사이 프레임 수의 중앙값, 2개 미만이면 없음 ·
 `over_10ms_gap_frames_min`)을 summary.json `runs`에 적고, 설정별 대표값(중앙값·최소–최대·n)과 tables.md "실행별 10 ms 넘는 프레임" 표로 낸다.
@@ -139,7 +143,8 @@ def num(v):
     return None if f < 0 else f
 
 
-TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak(?:_stages)?|puzzle[AB]_(?:run|edit)(?:_closed)?)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+TAG_RE = re.compile(r'^\d{8}T\d{6}Z-(BENCH-\d\d)(hub(?:_[a-z0-9_]+)?|worldmap|menu|soak(?:_stages)?|puzzle[AB]_(?:run|edit)(?:_closed)?|boot(?:_[a-z0-9_]+)?)?-r(\d+)-(real_use|headroom)(?:-(.*))?$')
+BOOT_FIELDS = ("engine_ms_at_menu", "boot_ms", "discover_cold_ms", "engine_ms_at_start", "discover_warm_ms")   # P7-J2 J-4 — bench_boot content_stats
 PT_AB_CONTRACT = 5
 OVER_MS = 10.0                   # P4-D CR-J2-4: "10 ms 넘는 프레임" 문턱(넘는 = 초과 — 10.0 ms 자체는 세지 않음)
 DRAWN_MIN_RATIO = 0.9            # P3-M: 측정 창 프레임 중 실제로 그린 프레임이 이보다 적으면 "창 그리기 부족"(잠긴 화면·가려진 창 — 판정 무효)               # PERFORMANCE_PLAN §8 PT-AB "A·B를 번갈아 5회씩"(여유 측정 Δ가 판정 값)
@@ -147,7 +152,8 @@ SCENE_NAMES = {"hub": "허브(실제)", "worldmap": "월드맵(실제 — 섬 8�
                "menu": "메뉴(실제)", "soak": "장시간(실제)", "soak_stages": "장시간 — 44스테이지 메모리 패스(실제)",
                "puzzle:A:edit": "퍼즐(실제) A 편집만", "puzzle:B:run": "퍼즐 B(Mock 비교용) 실행 중", "puzzle:B:edit": "퍼즐 B(Mock 비교용) 편집만",
                "puzzle:A:run_closed": "퍼즐(실제) A 실행 중 · 카드 닫힘", "puzzle:A:edit_closed": "퍼즐(실제) A 편집만 · 카드 닫힘",
-               "puzzle:B:run_closed": "퍼즐 B(Mock 비교용) 실행 중 · 카드 닫힘", "puzzle:B:edit_closed": "퍼즐 B(Mock 비교용) 편집만 · 카드 닫힘"}
+               "puzzle:B:run_closed": "퍼즐 B(Mock 비교용) 실행 중 · 카드 닫힘", "puzzle:B:edit_closed": "퍼즐 B(Mock 비교용) 편집만 · 카드 닫힘",
+               "boot:real": "부팅(실제)"}
 AB_MODE_NAMES = {"run": "실행 중", "edit": "편집만", "run_closed": "실행 중 · 카드 닫힘", "edit_closed": "편집만 · 카드 닫힘"}
 
 
@@ -159,6 +165,8 @@ def scene_of(kind, bench):
         return "hub:" + kind[4:]
     if kind and kind.startswith("puzzle"):
         return "puzzle:%s:%s" % (kind[6], kind.split("_", 1)[1])
+    if kind and kind.startswith("boot"):                    # P7-J2 J-4 — BENCH-08 boot_<묶음>(boot_real = 제품 모듈)
+        return "boot:" + (kind[5:] or "default")
     return "empty" if bench == "BENCH-00" else "standin"
 
 
@@ -166,6 +174,8 @@ def scene_name(scene):
     """장면 키 → 표 이름(실제 월드 허브 = 월드 id를 붙인다)"""
     if str(scene).startswith("hub:"):
         return "허브(실제 월드 — %s)" % str(scene)[4:]
+    if str(scene).startswith("boot:") and scene not in SCENE_NAMES:
+        return "부팅(%s)" % str(scene)[5:]
     return SCENE_NAMES.get(scene, scene)
 
 
@@ -354,6 +364,12 @@ def run_metrics(run_dir, session_device):
     out["frames_at_budget"] = vspf.get("frames_at_budget")
     out["reruns"] = cs.get("reruns")
     out["card_open_at_ready"] = cs.get("card_open_at_ready")      # P7-K 퍼즐 카드(없으면 None — 옛 결과)
+    if str(out["scene"]).startswith("boot:"):                      # P7-J2 J-4 — BENCH-08 부팅 값(bench_boot.gd content_stats)
+        dc, dw = cs.get("discover_cold"), cs.get("discover_warm")
+        out["boot"] = {"engine_ms_at_menu": num(cs.get("engine_ms_at_menu")), "engine_ms_at_start": num(cs.get("engine_ms_at_start")),
+                       "boot_ms": num(cs.get("boot_ms")), "boot_outcome": cs.get("boot_outcome"),
+                       "discover_cold_ms": num(dc.get("ms")) if isinstance(dc, dict) else None,
+                       "discover_warm_ms": num(dw.get("ms")) if isinstance(dw, dict) else None}
     svp = cs.get("subviewport_px")
     out["subviewport_px"] = svp[0] * svp[1] if isinstance(svp, list) and len(svp) == 2 and None not in svp else None
     out["gpu_timer_supported"] = bool(d.get("gpu_timer_supported"))
@@ -500,6 +516,47 @@ def check_config(e, rs):
     e["valid"] = not p
 
 
+def boot_configs(boot_runs):
+    """P7-J2 J-4 — BENCH-08 부팅 실행 → (벤치 · 장면 · 창 · 품질 · 냉/온 · 드라이버)마다 대표값(중앙값 (최소–최대, n)) + 점검.
+    n = 완료 실행 수, 계약 = §1.2 냉/온 각 5(그 밖 실사용 5). 점검: 반복 수 미달 · 완료 아님 · MC-1 · MC-2 · boot_outcome이 started 아님"""
+    groups = {}
+    for r in boot_runs:
+        if r.get("redraw"):
+            continue
+        k = (r["bench"], r["scene"], r.get("resolution_req"), r.get("quality"), r.get("phase") or "", r.get("driver"))
+        groups.setdefault(k, []).append(r)
+    out = []
+    for k, rs in sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]]):
+        done = [x for x in rs if x.get("result") == "COMPLETED"]
+        e = {"bench": k[0], "scene": k[1], "measurement": "real_use", "resolution_req": k[2], "quality": k[3], "phase": k[4], "driver": k[5],
+             "n": len(done), "n_runs": len(rs), "n_contract": CONTRACT_REPS.get(("real_use", k[4]), 5),
+             "resolution_actual": sorted({str(x.get("resolution")) for x in done})}
+        for f in BOOT_FIELDS:
+            e[f] = med_range([(x.get("boot") or {}).get(f) for x in done])
+        for f in ("bench_start_ms", "first_entry_hitch_ms", "fps_avg", "frame_ms_p99", "rss_peak_mib", "footprint_peak_mib"):
+            e[f] = med_range([x.get(f) for x in done])
+        p = []
+        if len(done) < e["n_contract"]:
+            p.append("반복 수 미달 %d/%d" % (len(done), e["n_contract"]))
+        if len(rs) > len(done):
+            p.append("완료 아님 %d/%d(%s)" % (len(rs) - len(done), len(rs), ",".join(sorted({str(x.get("result")) for x in rs
+                                                                                          if x.get("result") != "COMPLETED"}))))
+        for mc, words in (("mc1", "MC-1"), ("mc2", "MC-2")):
+            bad = sum(1 for x in done if x[mc]["ok"] is False)
+            unk = sum(1 for x in done if x[mc]["ok"] is None)
+            if bad:
+                p.append("%s 실패 %d/%d" % (words, bad, len(done)))
+            if unk:
+                p.append("%s 기록 없음 · 믿을 수 없음 %d/%d" % (words, unk, len(done)))
+        odd = sum(1 for x in done if (x.get("boot") or {}).get("boot_outcome") not in (None, "started"))
+        if odd:
+            p.append("boot_outcome started 아님 %d/%d" % (odd, len(done)))
+        e["problems"] = p
+        e["valid"] = not p
+        out.append(e)
+    return out
+
+
 def sweep_of(rep, scene):
     """장면 하나의 배율 스윕 {"<배율>": frame_ms_p50 중앙값, window, reduction_*} — 여유 측정 · low · 냉/온 아님 · 기본 드라이버, 배율을 바꾼 설정이 있는 창 하나"""
     sweep = {}
@@ -563,6 +620,7 @@ def make_checks(runs, cfg, plan):
 def main():
     session, keep = sys.argv[1], sys.argv[2]
     runs = []
+    boot_runs = []
     reduced_all = {}
     base = os.path.join(session, 'runs') if os.path.isdir(os.path.join(session, 'runs')) else session
     session_builds = []
@@ -586,6 +644,9 @@ def main():
             tag = r["tag"]
             r["resolution_req"] = tag.split('-')[0] if tag and tag.split('-')[0].isdigit() else None
             r["phase"] = "cold" if tag.endswith('cold') else ("warm1" if tag.endswith('warm1') else "")
+            if str(r["scene"]).startswith("boot:"):
+                boot_runs.append(r)                          # P7-J2 J-4 — 장면 설정 · 판정 표 밖(냉/온 표 · boot_configs만)
+                continue
             runs.append(r)
             if red is not None:
                 reduced_all[rid] = red
@@ -636,6 +697,7 @@ def main():
     checks = make_checks(runs, rep, plan)
     summary = {"format": "boko.p2_m4_summary", "schema": 2, "device": device, "build": build, "session_builds": session_builds,
                "runs": runs, "configs": rep, "gpu_bound_sweep": sweep, "gpu_bound_sweep_by_scene": by_scene, "pt_ab": pt_ab(rep), "checks": checks,
+               "boot_configs": boot_configs(boot_runs), "boot_runs": boot_runs,
                "session_conditions": cond_txt,
                "redraw_runs": [{"run_id": r["run_id"], "bench": r["bench"], "scene": r["scene"], "measurement": r["measurement"],
                                 "quality": r.get("quality"), "redraw_counters": r.get("redraw_counters")} for r in redraw_runs]}
@@ -747,17 +809,29 @@ def tables(d):
             tri(e["cpu_script_ms"]), tri(e["player_ms"], 3), tri(e["cpu_render_ms"]), e["gpu_render_ms"],
             m(e["proc_cpu_pct"]["med"]), m(e["proc_cpu_pct_norm_med"]), gus(e)))
 
+    # 냉시작 / 온시작 — BENCH-08 부팅(p7 ⑥ · §2.2 v0.6.0 P7 초기 로딩 값, P7-J2 J-4) + 옛 BENCH-02 허브 냉/온(P2 꼴 — 그대로)
+    boot = d.get("boot_configs") or []
     cw_res = sorted({e["resolution_req"] for e in cfg if e["phase"]}, key=str)
-    _p("\n### 냉시작 / 온시작 (BENCH-02 허브 실제 장면, %s 요청 창, low)\n" % (", ".join(str(x) for x in cw_res) or "—"))
-    _p("| 구분 | n (계약) | 엔진 시작 → 장면 시작(bench_start, ms) | 첫 진입 끊김 first_entry_hitch_ms | fps_avg | frame_ms p99 | 점검 |")
-    _p("|---|---|---|---|---|---|---|")
-    if not cw_res:
-        _p("| 냉시작·온시작 | **미측정** — 이 세션에 냉/온 실행 없음 | — | — | — | — | — |")
-    for e in cfg:
-        if e["scene"] == "hub" and e["measurement"] == "real_use" and e["resolution_req"] in cw_res and e["quality"] == "low":
-            lab = {"cold": "냉시작(새 사용자 폴더 — 셰이더 캐시 없음)", "warm1": "온시작(바로 다음 실행)", "": "온시작(행렬 실행들)"}[e["phase"]]
-            _p("| %s | %d (%d) | %s | %s | %s | %s | %s |" % (lab, e["n"], e["n_contract"], mr(e["bench_start_ms"], 0),
-                                                         mr(e["first_entry_hitch_ms"]), mr(e["fps_avg"]), m(e["frame_ms_p99"]), chk(e)))
+    hub_cw = [e for e in cfg if e["scene"] == "hub" and e["measurement"] == "real_use" and e["resolution_req"] in cw_res and e["quality"] == "low"]
+    cw_lab = {"cold": "냉시작(새 사용자 폴더 — 셰이더 캐시 없음)", "warm1": "온시작(바로 다음 실행)", "": "온시작(행렬 실행들)"}
+    _p("\n### 냉시작 / 온시작 (BENCH-08 부팅 · 옛 BENCH-02 허브 냉/온; 값 = 중앙값 (최소–최대, n) — engine_ms_at_menu = 엔진 시작 → 메인 메뉴 입력 가능, "
+       "PERFORMANCE_PLAN §2.2 P7 초기 로딩 값)\n")
+    _p("| 벤치 · 구분 | 창 · 품질 | n (계약) | 엔진 시작 → 메뉴 입력 engine_ms_at_menu (ms) | 셸 boot_ms | 모듈 발견 discover_cold ms | "
+       "엔진 시작 → 장면 시작(bench_start, ms) | 첫 진입 끊김 first_entry_hitch_ms | fps_avg | frame_ms p99 | 점검 |")
+    _p("|---|---|---|---|---|---|---|---|---|---|---|")
+    if not boot and not hub_cw:
+        _p("| 냉시작·온시작 | **미측정** — 이 세션에 냉/온 실행 없음(BENCH-08 부팅 · BENCH-02 냉/온) | — | — | — | — | — | — | — | — | — |")
+    porder = {"cold": 0, "warm1": 1, "": 2}
+    for e in sorted(boot, key=lambda e: (str(e["scene"]), -res_num(e["resolution_req"]), str(e["quality"]), porder.get(e["phase"], 9), str(e["driver"]))):
+        drv = "" if e.get("driver") in (None, "opengl3") else " [%s]" % e["driver"]
+        _p("| %s %s%s · %s | %s · %s | %d (%d) | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            e["bench"], scene_name(e["scene"]), drv, cw_lab.get(e["phase"], e["phase"]), e["resolution_req"] or "기본", e["quality"], e["n"],
+            e["n_contract"], mr(e["engine_ms_at_menu"], 0), mr(e["boot_ms"]), mr(e["discover_cold_ms"]), mr(e["bench_start_ms"], 0),
+            mr(e["first_entry_hitch_ms"]), mr(e["fps_avg"]), m(e["frame_ms_p99"]), chk(e)))
+    for e in hub_cw:
+        _p("| BENCH-02 허브 · %s | %s · %s | %d (%d) | — | — | — | %s | %s | %s | %s | %s |" % (
+            cw_lab[e["phase"]], e["resolution_req"] or "기본", e["quality"], e["n"], e["n_contract"], mr(e["bench_start_ms"], 0),
+            mr(e["first_entry_hitch_ms"]), mr(e["fps_avg"]), m(e["frame_ms_p99"]), chk(e)))
 
     _p("\n### 여유 측정(vsync 끔·상한 없음 — 장면 비용; 값 = 중앙값 (최소–최대, n))\n")
     _p("| 장면 | 창 | 품질 | render_scale | fps_avg | frame_ms p50 / p95 / p99 | cpu_process_ms_1s | cpu_render_ms | cpu_script_ms (player) | proc_cpu_pct 중앙값 (norm) | gpu_util_pct 중앙값 / 최대 (scope) | draw call | RSS 최대 MiB | 점검 |")

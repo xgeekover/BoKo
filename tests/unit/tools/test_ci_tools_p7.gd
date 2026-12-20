@@ -136,3 +136,47 @@ func test_windowed_gate_unreadable_process_list_waits() -> void:
 	var out := String(res["output"])
 	assert_str(out).override_failure_message(out).contains("WINDOWED_GATE RESULT: WAITING reason=others_unknown")
 	assert_int(int(res["exit"])).is_equal(6)
+
+
+## P7-J2(D-139 · D-143 — E 게이트 PT02): `pt02.json`(format boko.pt02_verdict — 게이트 값 overall · 표준 출력 PT02_OVERALL)도 다른 PT 항목과 같은 꼴로
+## 찾는다(docs/release/perf 아래 재귀 · 경로에 _P7 · format). 행 = REQ-PROC-173(메모리 누수 확인 — PT-02 허브 노드 수 · orphan 정확 기준).
+## 견본 ev_p7_complete = PRESENT · ev_p7_partial = NOT_RUN(위 재생 시험이 기대 파일과 대조), 여기서는 꼴이 틀린 · 경로에 _P7이 없는 경우를 직접 본다.
+## 고치기 전: 항목이 없어 PT02 상태가 없다(재생 = MISMATCH "PT02=None")
+func _ev_pt02(case_name: String, rel_dir: String, fmt: String) -> Dictionary:
+	var repo := _tmp.path_join(case_name)
+	if not rel_dir.is_empty():
+		var d := repo.path_join(rel_dir)
+		DirAccess.make_dir_recursive_absolute(d)
+		var f := FileAccess.open(d.path_join("pt02.json"), FileAccess.WRITE)
+		f.store_string(JSON.stringify({"format": fmt, "overall": {"verdict": "MET", "devices": ["ref_dev"]}}))
+		f.close()
+	else:
+		DirAccess.make_dir_recursive_absolute(repo.path_join("docs/release/perf"))
+	var out_file := _tmp.path_join(case_name + "_evidence.json")
+	var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/ci/check_required_tests.py",
+		"--evidence", "--phase", "7", "--repo", repo, "--out", out_file]), 60)
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_file))
+	var item := {}
+	for it: Variant in (doc["items"] as Array):
+		if String((it as Dictionary)["id"]) == "PT02":
+			item = it
+	var row := {}
+	for r: Variant in (doc["rows"] as Array):
+		if String((r as Dictionary)["row"]) == "REQ-PROC-173":
+			row = r
+	return {"output": String(res["output"]), "item": item, "row": row}
+
+
+func test_evidence_pt02_item() -> void:
+	assert_str(String((_expected("ev_p7_complete")["items"] as Dictionary)["PT02"])).is_equal("PRESENT")
+	assert_str(String((_expected("ev_p7_partial")["items"] as Dictionary)["PT02"])).is_equal("NOT_RUN")
+	var ok := _ev_pt02("pt02_ok", "docs/release/perf/data/2026-12-20_M4-DEV_P7/2026-12-20_M4-DEV_P7_soak_abc1234-2", "boko.pt02_verdict")
+	assert_str(String(ok["output"])).override_failure_message(String(ok["output"])).contains("EVIDENCE_ITEM PT02 PRESENT files=1")
+	assert_str(JSON.stringify(ok["row"])).contains("PT02")
+	var bad := _ev_pt02("pt02_fmt", "docs/release/perf/data/2026-12-20_M4-DEV_P7/x", "boko.pt05_verdict")
+	assert_str(String((bad["item"] as Dictionary).get("status", ""))).is_equal("INCOMPLETE")
+	assert_array((bad["item"] as Dictionary).get("missing_fields", []) as Array).contains_exactly(["format"])
+	var no_p7 := _ev_pt02("pt02_nop7", "docs/release/perf/judge", "boko.pt02_verdict")      # 경로에 _P7 없음 — E 게이트 이름 규칙(P7-T C-T-3)
+	assert_str(String((no_p7["item"] as Dictionary).get("status", ""))).is_equal("NOT_RUN")
+	var none := _ev_pt02("pt02_none", "", "")
+	assert_str(String((none["item"] as Dictionary).get("status", ""))).is_equal("NOT_RUN")

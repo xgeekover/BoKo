@@ -219,7 +219,8 @@ func _write_text(rel: String, text: String) -> void:
 
 ## 실행 하나(벤치 실행기 결과 꼴): o = {bench, rep, meas, quality, cls, dev, os, fps, frame_ms(한 값 — 900틀), slow(느린 틀 수), slow_ms, rss_mib,
 ## render_scale, p50, cpu_script_p95, result, static, video, card(v0.6.2 — open|closed: 퍼즐 실제 장면 · 런처 이름 종류 puzzleA_run[_closed]),
-## card_ready(content_stats.card_open_at_ready — 기본 = 요청대로), name_only(content_stats.card 없이 이름 종류로만)}
+## card_ready(content_stats.card_open_at_ready — 기본 = 요청대로), name_only(content_stats.card 없이 이름 종류로만),
+## win(P7-J2 — 런처 실행 이름 꼴 <stamp>-<벤치><종류>-r<n>-<측정>-<창 태그>-<품질>: 창 태그 = fs 또는 가로 폭), res(settings.resolution), wmode(settings.window_mode)}
 func _run7(dir: String, o: Dictionary) -> String:
 	_n += 1
 	var card := String(o.get("card", ""))
@@ -233,6 +234,12 @@ func _run7(dir: String, o: Dictionary) -> String:
 		content = "scene:res://tests/performance/bench/bench_puzzle.tscn"
 		if not bool(o.get("name_only", false)):
 			stats = {"card": card, "card_open_at_ready": bool(o.get("card_ready", card == "open")), "card_blocks": 21}
+	var win := String(o.get("win", ""))
+	if not win.is_empty():                                                   # run_matrix.sh · run_bench.ps1 p7 줄 이름(창 태그 = res_of(창))
+		var kinds := {"BENCH-01": "puzzleA_run" + ("_closed" if card == "closed" else ""), "BENCH-02": "hub_robo_factory", "BENCH-03": "worldmap",
+			"BENCH-04": "menu"}
+		name = "20261220T%06dZ-%s%s-r%d-%s-%s-%s" % [_n, String(o.get("bench", "BENCH-01")), String(kinds.get(String(o.get("bench", "BENCH-01")), "")),
+			int(o.get("rep", 1)), String(o.get("meas", "real_use")), win, String(o.get("quality", "low"))]
 	var rel := dir.path_join(name)
 	var fm: Array = []
 	var slow: int = int(o.get("slow", 0))
@@ -248,8 +255,8 @@ func _run7(dir: String, o: Dictionary) -> String:
 		"rep": int(o.get("rep", 1)), "result": String(o.get("result", "COMPLETED")), "frames": 900, "frames_drawn": 900, "window_s": 30.0,
 		"device": {"device_id": String(o.get("dev", "RD-LOW-01")), "class": String(o.get("cls", "low")), "os": String(o.get("os", "Windows 11")),
 			"threads": 4},
-		"settings": {"measurement": String(o.get("meas", "real_use")), "quality": String(o.get("quality", "low")), "resolution": "1920x1080",
-			"window_mode": "fullscreen", "render_scale": float(o.get("render_scale", 0.75)), "content": content,
+		"settings": {"measurement": String(o.get("meas", "real_use")), "quality": String(o.get("quality", "low")), "resolution": String(o.get("res", "1920x1080")),
+			"window_mode": String(o.get("wmode", "fullscreen")), "render_scale": float(o.get("render_scale", 0.75)), "content": content,
 			"puzzle_layout": "A" if not card.is_empty() else "", "puzzle_mode": "run" if not card.is_empty() else ""},
 		"content_stats": stats, "summary": summary, "frame_ms": fm, "marks": [{"name": "bench_measure_start", "t_ms": 5000}]})
 	var fp_on: bool = o.has("fp_mib")                                            # v0.6.1 footprint_kib 열(없으면 옛 결과 꼴)
@@ -988,3 +995,124 @@ func test_subprocess_runner_remove_tree_removes_hidden_entries() -> void:
 	var fresh := SubprocessRunner.fresh_dir("test/judge_perf/rm_fresh")
 	assert_bool(DirAccess.dir_exists_absolute(fresh)).is_true()
 	assert_bool(DirAccess.dir_exists_absolute(fresh.path_join(".hidden_dir"))).is_false()
+
+
+# ================================================================================================ P7-J2 — 판정 도구 결함 J-1 ~ J-3(D-143 Q-M-6)
+## 판별력: 시험마다 고치기 전 도구가 내던 줄(PHASE7_NOTES_J2.md 2절)과 다른 줄을 단정한다.
+
+## J-1: PT-01 입력 = BENCH-05 월드 전환 대본(§8 PT-01 절차 · §2.4 p7 ⑤). 같은 입력 폴더의 다른 벤치(BENCH-02 허브 — 진입 표식 world_enter_request →
+## hub_interactive가 있다 · BENCH-08 부팅)와 BENCH-05 P6 부분(settings.p6 — p7 ⑦)은 세지 않고 까닭별 수만 남긴다. bench_id가 없는 옛 결과는 그대로 읽는다
+## (위 표식 짝 시험). 고치기 전: BENCH-02 표식 짝이 진입으로 들어가 REFERENCE_ONLY exact=unknown transitions=7 · 끝나지 않은 P6 실행이 진입 실패로 NOT_MET
+func test_pt01_counts_only_bench05_transition_runs() -> void:
+	for dir: String in ["j1", "j1p6"]:
+		_five(dir, 1500.0)
+		for i: int in range(2):
+			_write_json("%s/b02_%d.json" % [dir, i], {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-02",
+				"device": {"device_id": "X", "class": "low"}, "result": "COMPLETED", "settings": {"world": "robo_factory", "p6": ""},
+				"marks": [{"name": "world_enter_request", "t_ms": 1000, "args": {"world": "robo_factory", "entry": "first"}},
+					{"name": "hub_interactive", "t_ms": 2400 + i, "args": {"world": "robo_factory"}}]})
+		_write_json(dir + "/b08.json", {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-08",
+			"device": {"device_id": "X", "class": "low"}, "result": "COMPLETED", "settings": {"p6": ""}})
+	_write_json("j1p6/p6.json", {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-05", "device": {"device_id": "X", "class": "low"},
+		"result": "ABORTED", "settings": {"p6": "ui"}})
+	var got := _judge("j1")
+	assert_str(String(got["line"])).is_equal("PT01_RESULT: MET exact=ok budget=ok reps=ok device=low transitions=5")
+	var v: Dictionary = got["v"]
+	assert_int(int(v["results"])).is_equal(5)
+	assert_int(int(v.get("results_read", -1))).is_equal(8)
+	assert_int(int((v.get("excluded_runs", {}) as Dictionary).get("BENCH-02", -1))).is_equal(2)
+	assert_int(int((v.get("excluded_runs", {}) as Dictionary).get("BENCH-08", -1))).is_equal(1)
+	assert_int((v["table"] as Array).size()).is_equal(1)                            # robo_factory 진입 행 없음
+	assert_str(FileAccess.get_file_as_string(_root.path_join("j1_out/pt01.md"))).contains("넣지 않은 실행")
+	var p6 := _judge("j1p6")
+	assert_str(String(p6["line"])).is_equal("PT01_RESULT: MET exact=ok budget=ok reps=ok device=low transitions=5")
+	assert_int(int(((p6["v"] as Dictionary).get("excluded_runs", {}) as Dictionary).get("BENCH-05 p6", -1))).is_equal(1)
+
+
+## J-2: p7 ⑧ 최소 창(1280x720 창 · BENCH-01 · 02 실사용 3 — §2.4 "참고 · 카드 열림만")은 PT-04 입력(§8 머리 표 = p7 ①)이 아니다. 세션 plan.json의
+## p7_small_window와 실행 이름 창 태그로 가려 참고 행(판정 "-" · reference_small_window)으로 두고, 반복 수는 그 행의 계획 반복 수(reps.small_window)와
+## 대조한다(모자라면 reps_below_plan 표시 — 기기 판정 밖). 고치기 전: ⑧ 행이 판정 행이 되어 3 < 5 → UNDECIDABLE scenes=6 reps=short
+func _p7_plan(dir: String, window: String = "fs") -> void:
+	_write_json(dir.path_join("plan.json"), {"format": "boko.bench_plan", "schema_version": 1, "plan": "p7", "p7_window": window,
+		"p7_small_window": "1280x720", "reps": {"real_use": 5, "headroom": 3, "small_window": 3}})
+
+
+## ① BENCH-01 ~ 04 실사용 5(BENCH-01 카드 열림 · 닫힘) + ⑧ BENCH-01(열림) · 02 실사용 small회(1280 창)
+func _p7_main_and_small(dir: String, win: String, res: String, mode: String, small: int) -> void:
+	for b: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04"]:
+		for rep: int in range(1, 6):
+			if b == "BENCH-01":
+				for c: String in ["open", "closed"]:
+					_run7(dir, {"bench": b, "rep": rep, "card": c, "win": win, "res": res, "wmode": mode})
+			else:
+				_run7(dir, {"bench": b, "rep": rep, "win": win, "res": res, "wmode": mode})
+	for b2: String in ["BENCH-01", "BENCH-02"]:
+		for rep2: int in range(1, small + 1):
+			_run7(dir, {"bench": b2, "rep": rep2, "card": "open" if b2 == "BENCH-01" else "", "win": "1280", "res": "1280x720", "wmode": "windowed"})
+
+
+## pt04 결과의 1280x720 행 → [[bench, verdict, runs, planned_reps, plan_part, flags]]
+func _small_rows(v: Dictionary) -> Array:
+	var out: Array = []
+	for r: Variant in (v["rows"] as Array):
+		var d: Dictionary = r
+		if String(d["resolution"]) == "1280x720":
+			out.append([String(d["bench"]), String(d["verdict"]), int(d["runs"]), int(d.get("planned_reps", -1)), String(d.get("plan_part", "")),
+				Array(d["flags"])])
+	return out
+
+
+func test_pt04_small_window_rows_are_reference_by_plan() -> void:
+	_p7_plan("sw")
+	_p7_main_and_small("sw", "fs", "1920x1080", "fullscreen", 3)
+	var got := _judge7("pt04", "sw")
+	assert_str(String(got["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	var dv: Dictionary = ((got["v"] as Dictionary)["devices"] as Array).back()
+	assert_int(int(dv.get("small_window_rows", -1))).is_equal(2)
+	assert_array(dv["card_missing"] as Array).is_empty()                     # ⑧은 카드 열림만(§2.4) — 닫힘 빠짐으로 세지 않는다
+	assert_array(_small_rows(got["v"] as Dictionary)).is_equal([["BENCH-01", "-", 3, 3, "small_window", ["reference_small_window"]],
+		["BENCH-02", "-", 3, 3, "small_window", ["reference_small_window"]]])
+	assert_str(String(got["md"])).contains("⑧")
+	# ⑧ 반복이 계획(3)보다 적음 → 그 행에 reps_below_plan 표시 · 기기 판정(①)은 그대로
+	_p7_plan("sw2")
+	_p7_main_and_small("sw2", "fs", "1920x1080", "fullscreen", 2)
+	var g2 := _judge7("pt04", "sw2")
+	assert_str(String(g2["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	assert_array(_small_rows(g2["v"] as Dictionary)[1]).is_equal(["BENCH-02", "-", 2, 3, "small_window", ["reference_small_window", "reps_below_plan"]])
+	# ①을 창으로 돈 세션(run_bench.ps1 -Window 1920x1080 — P7-K N-K-5): 창 모드가 아니라 계획의 창 태그로 가르므로 ① = 판정 행 그대로
+	_p7_plan("swwin", "1920x1080")
+	_p7_main_and_small("swwin", "1920", "1920x1080", "windowed", 3)
+	assert_str(String(_judge7("pt04", "swwin")["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	# 대조군: plan.json 없음 → 가를 근거가 없어 예전대로(⑧ 행 = 판정 행)
+	_p7_main_and_small("swnp", "fs", "1920x1080", "fullscreen", 3)
+	assert_str(String(_judge7("pt04", "swnp")["line"])).is_equal("PT04_RESULT: UNDECIDABLE device=low scenes=6 reps=short id=RD-LOW-01")
+
+
+## J-3: PT-06 ② 스윕은 같은 품질끼리만 — §2.4 p7 ② "0.75 점 = ① 여유 실행(low 기본 배율)" → low. ③ medium 여유(medium 기본 배율 1.0)를 1.0 점에
+## 섞으면 p50 · 감소율이 바뀐다. 고치기 전: 1.0 점 실행 6 · p50 30(20 · 40 섞임) · 감소 0.5 = 60 %
+func test_pt06_sweep_compares_same_quality_only() -> void:
+	for b: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04"]:
+		for rep: int in range(1, 6):
+			_run7("sq", {"bench": b, "rep": rep})
+		for rep2: int in range(1, 4):
+			_run7("sq", {"bench": b, "rep": rep2, "meas": "headroom"})
+	for b2: String in ["BENCH-01", "BENCH-02"]:
+		for rep3: int in range(1, 4):
+			for sc: float in [1.0, 0.5]:
+				_run7("sq", {"bench": b2, "rep": rep3, "meas": "headroom", "render_scale": sc, "p50": 20.0 if sc == 1.0 else 12.0})
+			_run7("sq", {"bench": b2, "rep": rep3, "meas": "headroom", "quality": "medium", "render_scale": 1.0, "p50": 40.0})
+	var got := _judge7("pt06", "sq")
+	assert_str(String(got["line"])).is_equal("PT06_RESULT: COMPLETE device=low scenes=4 over=0 id=RD-LOW-01")
+	for s: Variant in ((got["v"] as Dictionary)["sweeps"] as Array):
+		var sw: Dictionary = s
+		assert_int(int((sw["runs"] as Dictionary)["1.0"])).is_equal(3)
+		assert_float(float((sw["frame_ms_p50"] as Dictionary)["1.0"])).is_equal(20.0)
+		assert_float(float((sw["reduction_pct"] as Dictionary)["0.5"])).is_equal(40.0)
+		assert_str(String(sw.get("quality", ""))).is_equal("low")
+		assert_int(int(sw.get("other_quality_runs", -1))).is_equal(3)
+	# medium 여유 행은 표에 따로 남는다(품질이 다른 설정 — 지우지 않음)
+	var medium: int = 0
+	for r: Variant in ((got["v"] as Dictionary)["rows"] as Array):
+		if String((r as Dictionary)["quality"]) == "medium":
+			medium += int((r as Dictionary)["runs"])
+	assert_int(medium).is_equal(6)

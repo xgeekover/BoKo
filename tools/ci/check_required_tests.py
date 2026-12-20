@@ -182,7 +182,7 @@ EV_SCN06 = r"(?i)scn-?06"
 EV_P7_DATE_DEVICE = r"^\d{4}-\d{2}-\d{2}_[A-Za-z0-9][A-Za-z0-9_-]*?_P7"
 EVIDENCE_SPEC = {
     7: {
-        "source": "TEST_PLAN §5.6 v0.7.29 — Phase 7 최소판(있는지만) · 행 = §6.2 171~174 · P7 목표 행",
+        "source": "TEST_PLAN §5.6 v0.7.31 — Phase 7 최소판(있는지만) · 행 = §6.2 171~174 · P7 목표 행",
         "items": [
             {"id": "PERF-REPORT", "what": "성능 측정 보고서 docs/release/perf/<YYYY-MM-DD>_<device_id>_P7*.md (PERFORMANCE_PLAN §10.2)",
              "kind": "text", "root": "docs/release/perf", "recursive": False, "name_re": EV_P7_DATE_DEVICE + r"(?![0-9])[^/]*\.md$",
@@ -190,6 +190,9 @@ EVIDENCE_SPEC = {
              "fields": ["executor", "datetime", "build", "result", "device_class", "raw_sha256", "verdict_column"]},
             {"id": "PERF-DATA", "what": "원자료 보관본 docs/release/perf/data/<YYYY-MM-DD>_<device_id>_P7/ (PERFORMANCE_PLAN §7.3 — 비어 있지 않음)",
              "kind": "dir", "root": "docs/release/perf/data", "name_re": EV_P7_DATE_DEVICE + r"$"},
+            # P7-J2(D-139 — PT-02 게이트 값 = pt02.json overall · 표준 출력 PT02_OVERALL): 다른 PT 항목과 같은 꼴(있는지 · format만)
+            {"id": "PT02", "what": "판정 출력 judge_perf.py pt02 — pt02.json(게이트 값 overall — D-139, 경로에 _P7, PERFORMANCE_PLAN §8)", "kind": "json",
+             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt02\.json$", "path_re": r"_P7", "format": "boko.pt02_verdict"},
             {"id": "PT03", "what": "판정 출력 judge_perf.py pt03 — pt03.json (경로에 _P7, PERFORMANCE_PLAN §8)", "kind": "json",
              "root": "docs/release/perf", "recursive": True, "name_re": r"^pt03\.json$", "path_re": r"_P7", "format": "boko.pt03_verdict"},
             {"id": "PT04", "what": "판정 출력 judge_perf.py pt04 — pt04.json", "kind": "json",
@@ -210,7 +213,7 @@ EVIDENCE_SPEC = {
         "rows": [
             ("REQ-PROC-171", ["PT05", "SCN06-3RUN", "PERF-REPORT", "PERF-DATA"]),
             ("REQ-PROC-172", ["PT04", "PT06", "PERF-REPORT", "PERF-DATA"]),
-            ("REQ-PROC-173", ["PT05", "PERF-REPORT", "PERF-DATA", "GATE-RUN"]),
+            ("REQ-PROC-173", ["PT05", "PT02", "PERF-REPORT", "PERF-DATA", "GATE-RUN"]),
             ("REQ-PROC-174", ["PERF-REPORT", "PERF-DATA", "PT03", "PT04", "PT06"]),
             ("REQ-PERF-017", ["PT06", "PERF-REPORT"]),
             ("REQ-TEST-026", ["GATE-RUN"]),
