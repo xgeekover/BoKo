@@ -22,6 +22,62 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.3.3] — 2026-12-20 (Core PATCH — Phase 7 단계 1 · 3 Core 고침 BUG-0064 · 0088 · 0089 · 0090 · 0093 · 0094 · 0095 · 0096 · 0097 + 발자국 번호 모양(사용자 결정 D-142), BRIEF D-130 ~ D-146 · 판 올림 = 통합 P7-I2 · 태그 `core-v0.3.3` = Queen)
+
+고침뿐인 PATCH다(MODULE_SYSTEM 10.3절 "Phase 7" 1 — 단계 1 Core 고침은 작업마다 main에 병합하되 판은 그대로, 단계 3 통합 뒤 한 번 올림 · 0.3.2와 0.3.3 사이 다른 태그 없음).
+네 모듈 `minimum_core_version` 0.3.0은 그대로 읽힌다(같은 MAJOR · 더 새 판 — 새 요구 없음). 저장 `boko.save` v1 · 설정 키 · 모듈 `schema_version` · 검증 코드 수(157) ·
+케이스 수(164) · 번역 키 그대로. 모듈 최상위 허용 파일 이름(BUG-0088)은 정본 목록과 이름 규칙이 서로 어긋나던 것을 맞춘 고침이다 — 0.3.2에서 읽히던 모듈은 0.3.3에서도
+읽힌다(소문자 `readme.md` 등은 0.3.2에서 경고 `FILE_UNEXPECTED`뿐이었고 0.3.3에서는 경고 없음 · 대문자 이름은 두 판 모두 `FILE_BAD_NAME` 오류). OD-30 호환 그래픽 모드 칸은 열지
+않아(D-149) 설정 키가 늘지 않았다 — MINOR 사유 없음. **월드 추가가 Core 변경을 요구했나 = 아니오** — Phase 7은 월드를 더하지 않았고(새 G-1′ · 새 모듈 없음), 이 판의
+Core 변경은 측정(P6-M · P7-M · RD-LOW 1차)과 창 시험이 찾은 결함 고침 · 사용자 보기 결정(D-142)이다. **성능 개선을 주장하지 않는다** — 판정은 단계 4 P7-M 2차 · 기준 기기 기록
+(D-149: 저사양 PC 2차 회차 없음). 반영표 `docs/phase-reports/PHASE7_NOTES_{O1,O2,O3,LK,R,I1,I2}.md` · 결함 기록 `docs/quality/defects/`.
+
+### Fixed — 틀 시간 · 메모리(P7-O1 · P7-O2 · P7-LK · P7-I1)
+- **BUG-0090** 퍼즐 화면 새 블록 카드 그림이 틀마다 장면 전체를 다시 그리던 것(P6에서 퍼즐 여유 틀 +117 ~ 128 %) → 장면을 층(바탕 · 소품 · "?" · 보코 · 방향 화살 · 칩과 리본)으로
+  나눠 한 번 그리고 움직임은 층의 변환으로만, 다시 그리는 때는 준비 · 리본 글 · 움직임 줄이기 · 테마 · 크기 · 정해진 박자뿐(`presentation/procedural/new_block_art.gd` —
+  장면 값 · 그리는 차례 · 공개 함수 그대로, 움직임 줄이기 그림은 옛 코드와 같음 0 px)
+- **BUG-0094** 허브 · 퍼즐 · 월드맵에 들어갈 때마다 같은 재질 셰이더를 다시 컴파일하고 macOS GL → Metal 층이 지운 프로그램 몫을 남겨, 장면에 들어갈 때마다 프로세스 메모리
+  (phys_footprint)가 약 +12 ~ 14 MB 늘던 것 → 새 `presentation/app/shader_keeper.gd`(`ShaderKeeper` — 셰이더 키마다 재질 하나를 앱 수명 동안 쥠 · 상한 512 · 노드는
+  캐시하지 않음) + `presentation/app/scene_manager.gd` S2(ADR-0024 개정 — 결정 5 보충)
+- **BUG-0097** 메인 → 월드맵 전환에서 덮개가 다 덮이는 틀 안에 새 장면 짓기 · 첫 그리기(셰이더 컴파일)를 해 그 틀(98.7 ~ 116.3 ms)이 덮개 밖으로 잡히던 것 → 덮개 연출이 있는
+  전환은 다 덮인 **다음 틀**에 짓고, 첫 그리기 뒤 보통 틀 하나를 지나 덮개를 걷는다(`scene_manager.gd` — 전환이 2 ~ 3틀 길어짐 · 덮개 길이 0 · 실패 길은 그대로 · ADR-0024 개정)
+- **BUG-0089** 설정 열기 첫 틀 107 ~ 119 ms · 월드맵 위 보코 상태(꾸미기 탭) 열기 첫 틀 ~200 ms(덮개 밖 > 100 ms) → ① 설정: 운영체제 음성 목록은 「보기 편하게」 탭을 볼 때만
+  묻는다(P7-O2 — `presentation/menus/settings/settings_screen.gd`) ② 보코 상태: 미리보기 3D는 연 다음 틀에 짓고(P7-O2), 월드맵에 들어가는 덮개 아래에서 미리보기를 한 번
+  미리 그린 뒤 그 셰이더 키를 앱 수명 동안 남긴다(P7-I1 — 화면 계약 선택 메서드 `make_warmup()` · `SceneManager.keep_shaders_from` — `presentation/menus/character_status/character_status_screen.gd` ·
+  `presentation/menus/world_map/world_map_screen.gd`). ADR-0024 "닫으면 해제"(노드)는 그대로
+- **BUG-0095** 읽어 주기를 켜면 🔊 단추 · 음성 어댑터가 확인마다 운영체제 음성 목록을 새로 묻던 것(M4 한 번 42 ~ 69 ms) → 음성 어댑터 한 곳이 언어별로 기억하고 언어 ·
+  읽어 주기 설정이 바뀔 때만 비운다(`core/infrastructure/platform/godot_speech_adapter.gd` · 조립 `presentation/app/composition/composition_root.gd` — 🔊 단추 동작 그대로)
+- 허브 바람방울 반짝(P7-O3 — 결함 번호 없음, 조사 PB C-2): 방울마다 따로 만들던 입자 재질 · 조각 메시 · 곡선을 허브 하나에서 한 벌만 만들고, 보이는 상자를 반짝이 닿는 곳
+  (1.4 × 1.5 × 1.4 m — 예전 8 m)으로 줄여 화면 밖 방울은 엔진이 처리 · 그리기를 하지 않으며, 품질 입자 비율을 이미 붙은 반짝에도 곧바로 건다(`presentation/procedural/procedural_fx.gd` ·
+  `presentation/explore/hub_bells.gd`). 그림 · 움직임 줄이기 대체(멈춘 반짝) 그대로, '낮음' 품질 규칙은 바꾸지 않음(Q-PB-7 — D-149)
+- 글 검사 빠른 길(P7-O3 — 조사 PB C-5): `LocKey.has_control_char`를 글자마다 돌던 반복 대신 코드 포인트 정렬 + 이분 탐색으로(같은 판정 — `core/domain/localization/loc_key.gd`)
+
+### Fixed — 화면 · 크래시(P7-O2 · P7-R)
+- **BUG-0096** 편집기 프로그램 칸의 가로 넘김 띠(◀ ▶)가 어떤 칸 크기(예: 논리 1280×1024 · 1600×1200)에서 한 프레임 안에 켬 · 끔을 끝없이 번갈아 엔진이 강제 종료되던 것 →
+  띠를 끈 꼴의 칸 크기로만 판단(같은 입력 = 같은 답 — `presentation/editor/program_area_view.gd`). 띠가 꺼진 채 세로 막대가 마지막 13 px를 가리던 것도 같이 없어짐
+- **BUG-0093** 설정 「화면」 · 「게임」 탭의 선택 단추 줄이 큰 글자 · 긴 번역에서 줄바꿈하지 않아 화면이나 카드 밖으로 넘치던 것(출시 언어 en · large · 1280×720에서도) →
+  이름 칸 240(넘치면 줄바꿈) + 단추 묶음이 남은 폭에서 다음 줄로 · 소리 · 실행 속도 슬라이더 폭을 카드 안쪽 폭에 맞춤(`settings_screen.gd` — 넓을 때는 예전과 같은 한 줄,
+  단추 이름 · 크기 · Tab 차례 그대로)
+
+### Fixed — 데이터 · 모듈(P7-O3)
+- **BUG-0064** 꾸미기 몸 색 일부가 타일과 갈라져 보이지 않던 것(창 실측 규칙 ② 76/80) → 라벤더 `#B69CFF` → `#A7B1FE` · 바다 파랑 `#4D8BFF` → `#0096D6`
+  (`core/data/progression/cosmetics.json` · 카드 아이콘 `assets/ui/icons/cosmetics/color_{lavender,ocean}.svg` — id · 이름 · 슬롯 · 가격 그대로 · GAME_DESIGN v0.4.15 · 창 실측 80/80).
+  새 색 이름 어울림은 사람 아트 검토 대기
+- **BUG-0088** 모듈 검증기 최상위 허용 파일 `README.md` · `CREDITS.md` · `LICENSE.txt`(대문자)를 같은 검증기의 이름 규칙(`FILE_BAD_NAME`)이 오류로 막던 것 → 허용 목록을
+  소문자 `readme.md` · `credits.md` · `license.txt`로(`core/application/module/module_validator.gd` · MODULE_SYSTEM v0.7.23). 새 코드 없음 · 대문자 이름은 그대로 오류
+
+### Changed — 보기(사용자 결정 D-142)
+- 퍼즐 보드 발자국 번호: 흰 원판 · 잉크 테두리를 빼고 **숫자만**(22 px caption + 종이색 테두리 4 px · 불투명도 55 % · 고대비 100 %) — 지나간 칸 번호가 크고 진해 보드 그림을
+  해친다는 사용자 의견(`presentation/hud/overlay_marks.gd` · UI_UX_SPEC 0.4.22 6.3절). 최소 글자 22 px(UX-R09) 그대로
+
+### Changed
+- 판 글자: `core/domain/common/core_info.gd` `CORE_VERSION` · `project.godot` `config/version` = 0.3.3 · 저장 견본 `tests/fixtures/saves/v1/new_default.json` `core_version`
+- 시험(회귀 `@test-id`): BUG-0090 `tests/integration/ui/test_p7_o1_puzzle_redraw.gd` · BUG-0089 · 0093 `tests/integration/ui/test_p7_o2_settings_status.gd` · BUG-0095
+  `tests/integration/ui/test_p7_o2_voice_list_cache.gd` · BUG-0094 `tests/integration/scene/test_shader_keeper.gd` · BUG-0097 `tests/integration/scene/test_p7_i1_first_frame.gd` ·
+  BUG-0096 `tests/integration/ui/test_p7_r_hscroll_band.gd` · BUG-0088 `tests/module/test_module_top_files.gd` · BUG-0064 `tests/ui/test_boko_separation_windowed.gd`(창) ·
+  발자국 번호 `tests/unit/presentation/puzzle/test_overlay_path_numbers.gd` · 반짝 `tests/integration/explore/test_hub_bells_glint.gd` · 글 검사
+  `tests/unit/domain/localization/test_loc_key_control_fast.gd` · 판 시험 `test_core_version_is_semver_0_3_3`
+
 ## [0.3.2] — 2026-12-19 (Core PATCH — Phase 6 단계 4 창 게이트 W1을 막은 화면 결함 BUG-0091 · 0092만 고침, BRIEF D-122 · 작업자 P6-FL · 태그 `core-v0.3.2` = Queen)
 
 고침뿐인 PATCH다 — Core 0.3.1 동결의 예외(게이트를 막는 결함만, Queen D-122). 네 모듈 `minimum_core_version` 0.3.0은 그대로 읽힌다(같은 MAJOR · 더 새 판 —
