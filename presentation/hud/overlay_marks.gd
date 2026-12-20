@@ -24,7 +24,7 @@ extends Control
 ##   구름 그림 → ⏳ 아이콘 → 힌트 별빛 → 발자국 번호(테두리 → 숫자) → 실패 고리 → 고리 아이콘. 같은 길을 다시 받으면 다시 그리지 않는다(set_path).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
-const NUMBER_ALPHA: float = 0.7          # (D-142) 발자국 번호 불투명도 — 고대비에서는 1.0(path_number_alpha)
+const NUMBER_ALPHA: float = 0.55         # (D-142) 발자국 번호 불투명도 — 고대비에서는 1.0(path_number_alpha)
 const NUMBER_OUTLINE: int = 4            # (D-142) 발자국 번호 종이색 테두리 굵기(px) — 어느 칸 색 위에서도 숫자가 읽히게
 const RING_RATIO: float = 0.45            # 반지름 = 칸 한 변 × 0.45(지름 0.9칸)
 const MIN_RING_R: float = 16.0

@@ -49,7 +49,7 @@ func test_path_numbers_are_drawn_without_a_disc() -> void:
 
 func test_path_number_alpha_is_translucent_and_opaque_in_high_contrast() -> void:
 	assert_float(OverlayMarks.NUMBER_ALPHA).is_less(1.0)
-	assert_float(OverlayMarks.NUMBER_ALPHA).is_greater_equal(0.6)
+	assert_float(OverlayMarks.NUMBER_ALPHA).is_greater_equal(0.5)
 	assert_int(OverlayMarks.NUMBER_OUTLINE).is_greater(0)
 	var normal: OverlayMarks = _marks(false)
 	var hc: OverlayMarks = _marks(true)
