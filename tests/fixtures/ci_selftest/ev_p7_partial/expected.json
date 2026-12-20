@@ -7,6 +7,7 @@
  "items": {
   "PERF-REPORT": "INCOMPLETE",
   "PERF-DATA": "INCOMPLETE",
+  "PT02": "NOT_RUN",
   "PT03": "NOT_RUN",
   "PT04": "INCOMPLETE",
   "PT05": "NOT_RUN",

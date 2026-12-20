@@ -1,0 +1,5 @@
+{
+ "format": "boko.pt02_verdict",
+ "overall": {"verdict": "MET", "devices": ["low"], "rule": "fixture"},
+ "result": "fixture"
+}

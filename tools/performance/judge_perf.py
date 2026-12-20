@@ -83,6 +83,14 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
     `PT02_RESULT: <값> device=<class> worlds=<n> increased=<k> decreased=<m> id=<device_id>`(k · m = 늘어난 · 줄어든 진입이 있는 월드 수).
     **게이트 값(Queen 결정)** = 자료가 있는 기기 행 가운데 가장 나쁜 값(NO_DATA 행은 뺌) — pt02.json `overall{verdict, devices}` + 표준 출력
     `PT02_OVERALL: <값> devices=<자료 있는 등급 목록|->`(마지막 줄 device=low 바로 앞 — 마지막 줄 규칙은 그대로)
+
+**v0.6.4(PERFORMANCE_PLAN 0.6.4 · D-143 Q-M-6 — Phase 7 단계 3 P7-J2: 판정 규칙은 그대로, 도구가 정본 입력대로 읽게)**:
+  · J-1 pt01: 입력 = BENCH-05 월드 전환 대본 결과만(§8 PT-01). bench_id가 BENCH-05가 아닌 결과(BENCH-02 허브 진입 표식 · BENCH-08 등)와 BENCH-05 P6 부분
+    (settings.p6 — p7 ⑦)은 빼고 pt01.json `excluded_runs{까닭: 수}` · `results_read`로 남긴다(bench_id 없는 옛 결과는 그대로). 표준 출력 꼴 그대로
+  · J-2 pt04: 세션 plan.json(format boko.bench_plan — 실행 폴더에서 위로 4단계 안)이 p7이면 실행 이름 창 태그 = res_of(p7_small_window)
+    (≠ res_of(p7_window))인 BENCH-01 · 02 실행 = ⑧ 최소 창(§2.4 참고) → 행 plan_part small_window · 판정 "-" · reference_small_window, 반복 수는
+    planned_reps(plan reps.small_window)와 대조(모자라면 reps_below_plan). 기기 행 small_window_rows. plan.json이 없으면 예전 동작
+  · J-3 pt06: 스윕 ②는 품질 low만(§2.4 ② — 0.75 점 = ① 여유 low 기본 배율). 다른 품질 여유 실행(③ medium 배율 1.0)은 스윕에서 빼고 other_quality_runs
 """
 import csv
 import json
@@ -121,6 +129,35 @@ def load_budgets(path):
 
 def metric_of(t):
     return t.get("metric") or KIND_METRIC.get(t.get("kind"))
+
+
+PT01_BENCH = "BENCH-05"            # §8 PT-01 절차 "BENCH-05 대본에서 월드마다" · §2.4 p7 ⑤(P7-J2 J-1)
+
+
+def pt01_exclusion(result):
+    """PT-01 입력이 아닌 결과 → 까닭(넣으면 None). §8 PT-01 입력 = BENCH-05 월드 전환 대본 실행. 같은 세션 폴더의 다른 벤치(BENCH-02 허브 —
+    진입 표식 world_enter_request → hub_interactive가 있어 표식 짝 진입으로 잘못 세던 것 · BENCH-08 등) = 그 bench_id, BENCH-05 P6 부분
+    (settings.p6 — p7 ⑦ 모달 끊김) = "BENCH-05 p6". bench_id가 없는 옛 · 손 견본 결과는 그대로 넣는다(P4 꼴)"""
+    bench = result.get("bench_id")
+    if bench not in (None, "") and str(bench) != PT01_BENCH:
+        return str(bench)
+    settings = result.get("settings")
+    if isinstance(settings, dict) and settings.get("p6"):
+        return "%s p6" % PT01_BENCH
+    return None
+
+
+def pt01_inputs(results):
+    """결과 목록 → (PT-01에 넣을 결과, {까닭: 뺀 수})"""
+    kept = []
+    excluded = {}
+    for r in results:
+        why = pt01_exclusion(r)
+        if why is None:
+            kept.append(r)
+        else:
+            excluded[why] = excluded.get(why, 0) + 1
+    return kept, dict(sorted(excluded.items()))
 
 
 def find_results(paths):
@@ -206,7 +243,9 @@ def judge_transition_budgets(results, budgets):
     return {"table": table, "over": over, "status": "over" if over else ("ok" if any(t["status"] == "ok" for t in table) else "-")}
 
 
-def judge_pt01(results, budget_ms, reps=CONTRACT_REPS, budgets=None):
+def judge_pt01(results, budget_ms, reps=CONTRACT_REPS, budgets=None, excluded=None):
+    """results = PT-01 입력(pt01_inputs로 거른 것), excluded = {까닭: 뺀 수} — JSON results_read · excluded_runs로만 남긴다(판정에 들지 않음)"""
+    excluded = dict(excluded or {})
     rows = {}
     exact_problems = []
     exact_unknown = 0
@@ -272,7 +311,9 @@ def judge_pt01(results, budget_ms, reps=CONTRACT_REPS, budgets=None):
             "exact_unknown_transitions": exact_unknown, "budget_ms": budget_ms, "budget_over": budget_over,
             "budget": "over" if budget_over else ("ok" if rows else "-"), "reps": "short" if reps_short else "ok", "reps_short": reps_short,
             "device": device, "transitions": n_trans, "results": len(results), "table": table,
-            "note": "P4 첫 판정 — 게이트 아님(PERFORMANCE_PLAN §10.1 P4: 기록·예산 대조 경고). 기준 기기 아닌 값은 참고"}
+            "results_read": len(results) + sum(excluded.values()), "excluded_runs": excluded,
+            "note": "P4 첫 판정 — 게이트 아님(PERFORMANCE_PLAN §10.1 P4: 기록·예산 대조 경고). 기준 기기 아닌 값은 참고. "
+                    "입력 = BENCH-05 월드 전환 대본 결과만(§8 PT-01 — 다른 벤치 · BENCH-05 P6 부분은 excluded_runs로 셈, P7-J2)"}
 
 
 def write(out_dir, v):
@@ -281,7 +322,11 @@ def write(out_dir, v):
         json.dump(v, f, ensure_ascii=False, indent=1)
     md = ["# PT-01 월드 로딩 판정(첫 판정 — 게이트 아님)", "",
           "- 판정: **%s** · 정확 %s · 예산 %s(중앙값 ≤ %.0f ms) · 반복 %s · 기기 class %s · 진입 %d · 결과 %d" % (
-              v["verdict"], v["exact"], v["budget"], v["budget_ms"], v["reps"], v["device"], v["transitions"], v["results"]), "",
+              v["verdict"], v["exact"], v["budget"], v["budget_ms"], v["reps"], v["device"], v["transitions"], v["results"])]
+    if v.get("excluded_runs"):
+        md.append("- 넣지 않은 실행(§8 PT-01 입력 = BENCH-05 월드 전환 대본): %s — 읽은 결과 %d" % (
+            " · ".join("%s %d" % kv for kv in v["excluded_runs"].items()), v.get("results_read", v["results"])))
+    md += ["",
           "| 월드 | 진입 | 지표 | 실행 | 중앙값 ms (최소–최대) | 전 static/rss/resources | 후 static/rss/resources |",
           "|---|---|---|---|---|---|---|"]
     for t in v["table"]:
@@ -349,6 +394,14 @@ L4_FOOTPRINT_MIB_H = L4_RSS_MIB_H   # v0.6.1 — D-131: footprint에도 RSS와 �
 L5_FOOTPRINT_MIB = L5_RSS_MIB
 SWEEP_SCALES = (1.0, 0.75, 0.5)     # PT-06 ② gpu_bound_sweep
 SWEEP_BENCHES = ("BENCH-01", "BENCH-02")
+SWEEP_QUALITY = "low"               # §2.4 p7 ② — 0.75 점 = ① 여유 실행(low 기본 배율) → 세 점 모두 low. ③ medium 여유(배율 1.0)는 섞지 않는다(P7-J2 J-3)
+# P7-J2 J-2 — 세션 계획 plan.json(run_matrix.sh · run_bench.ps1, format boko.bench_plan)으로 p7 ⑧ 최소 창 실행을 가른다(§2.4 ⑧ = 참고 · PT-04 입력 아님)
+PLAN_FILE = "plan.json"
+PLAN_FORMAT = "boko.bench_plan"
+PLAN_UP_LEVELS = 4                  # 실행 폴더 · <stamp> · runs · 세션(런처 꼴 <세션>/runs/<stamp>/<실행>)
+SMALL_WINDOW_PART = "small_window"  # plan.json reps 열쇠와 같은 이름
+SMALL_WINDOW_BENCHES = ("BENCH-01", "BENCH-02")
+RUN_WINDOW_TAG_RE = re.compile(r"-r\d+-(?:real_use|headroom)-([^-]+)-")   # 실행 이름 <…>-r<n>-<측정>-<창 태그>-<품질>…(창 태그 = res_of(창))
 SWEEP_GPU_PCT = 25.0                # §1.2 gpu_bound_sweep: 감소율 ≥ 25 % = GPU 한계 가능성 높음
 SWEEP_CPU_PCT = 5.0                 # ≤ 5 % = CPU 한계
 GPU_ZERO_SHARE_MAX = 0.25           # §1.2 gpu_util_pct 샘플러 0 규칙(summarize_bench.py와 같은 문턱)
@@ -502,6 +555,56 @@ def _soak_from_result(d):
     return None
 
 
+_PLAN_CACHE = {}
+
+
+def _plan_at(d):
+    if d not in _PLAN_CACHE:
+        p = _read_json(os.path.join(d, PLAN_FILE))
+        _PLAN_CACHE[d] = p if isinstance(p, dict) and p.get("format") == PLAN_FORMAT else None
+    return _PLAN_CACHE[d]
+
+
+def plan_of(run_dir):
+    """실행 폴더에서 위로 PLAN_UP_LEVELS 단계 안의 세션 plan.json(format boko.bench_plan — 없으면 None)"""
+    d = os.path.abspath(run_dir)
+    for _ in range(PLAN_UP_LEVELS):
+        p = _plan_at(d)
+        if p is not None:
+            return p
+        up = os.path.dirname(d)
+        if up == d:
+            break
+        d = up
+    return None
+
+
+def _res_tag(window):
+    """런처 창 값 → 실행 이름 창 태그(run_matrix.sh res_of · run_bench.ps1와 같음 — "1280x720" → "1280", "fs" → "fs")"""
+    return str(window or "").split("x", 1)[0]
+
+
+def plan_part_of(run_dir, d, bench):
+    """(계획 부분, 계획 반복 수) — 지금은 p7 ⑧ 최소 창만 가린다(P7-J2 J-2): plan.json 계획 p7 · BENCH-01 · 02 · 실행 이름 창 태그 =
+    res_of(p7_small_window)이고 그것이 res_of(p7_window)와 다를 때. 창 모드로 가르지 않는다(①을 창으로 도는 세션 — run_bench.ps1 -Window WxH,
+    P7-K N-K-5). plan.json이 없거나 두 태그가 같으면 가를 근거가 없어 (None, None) — 예전 동작 그대로"""
+    plan = plan_of(run_dir)
+    if not plan or plan.get("plan") != "p7" or bench not in SMALL_WINDOW_BENCHES:
+        return None, None
+    small, main = _res_tag(plan.get("p7_small_window")), _res_tag(plan.get("p7_window") or "fs")
+    if not small or small == main:
+        return None, None
+    for name in (str((d or {}).get("run_id") or ""), os.path.basename(run_dir)):
+        m = RUN_WINDOW_TAG_RE.search(name + "-")
+        if m:
+            if m.group(1) != small:
+                return None, None
+            reps = plan.get("reps") if isinstance(plan.get("reps"), dict) else {}
+            n = _num(reps.get(SMALL_WINDOW_PART))
+            return SMALL_WINDOW_PART, (int(n) if n else None)
+    return None, None
+
+
 def _make_run(root, run_dir, res_path, d):
     session_dev = _read_json(os.path.join(os.path.dirname(run_dir), "device.json")) or _read_json(os.path.join(run_dir, "device.json")) or {}
     dev = (d or {}).get("device") or {}
@@ -523,6 +626,7 @@ def _make_run(root, run_dir, res_path, d):
     if not variant and content.startswith("scene:"):
         variant = os.path.basename(content[6:]).rsplit(".", 1)[0]
     ready = ((d or {}).get("content_stats") or {}).get("card_open_at_ready")
+    part, planned_reps = plan_part_of(run_dir, d, bench)
     frames = (d or {}).get("frames")
     drawn = (d or {}).get("frames_drawn")
     run = {"root": root, "dir": run_dir, "result": d, "result_path": res_path,
@@ -542,7 +646,9 @@ def _make_run(root, run_dir, res_path, d):
            "card": card, "card_source": card_source,
            "card_open_at_ready": ready if isinstance(ready, bool) else None,
            # 카드 상태가 요청과 다름(열림 요청인데 카드가 안 떴음 · 닫힘 요청인데 떠 있음) — 기록이 없으면 None(옛 결과)
-           "card_state_ok": (None if card is None or not isinstance(ready, bool) else ready == (card == "open"))}
+           "card_state_ok": (None if card is None or not isinstance(ready, bool) else ready == (card == "open")),
+           # P7-J2 — 계획 부분(plan.json · 실행 이름 창 태그): "small_window" = p7 ⑧(참고 행) · None = 그 밖(가를 근거 없음 포함)
+           "plan_part": part, "planned_reps": planned_reps}
     if os.path.exists(os.path.join(run_dir, "skipped.json")) and d is None:
         run["status"] = "SKIPPED"
     return run
@@ -838,10 +944,12 @@ def run_low1(run):
     return _num(run["summary"].get("low1_fps"))
 
 
-def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch):
-    """판정 묶음 하나(장면 · 변형 · 측정 · 품질 · 해상도 · 창 · 카드) → 행. base_verdict = 기준 기기 규칙을 걸기 전 값(나쁜 쪽 고르기에 씀)"""
+def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch, planned=None):
+    """판정 묶음 하나(장면 · 변형 · 측정 · 품질 · 해상도 · 창 · 카드 · 계획 부분) → 행. base_verdict = 기준 기기 규칙을 걸기 전 값(나쁜 쪽 고르기에 씀).
+    계획 부분 small_window(p7 ⑧ — P7-J2 J-2) = 참고 행(판정 "-" · reference_small_window), 실행 수 < 계획 반복 수(planned)면 reps_below_plan"""
     cls = key[1]
-    judged = gk[2] == "real_use" and gk[3] == quality
+    part = gk[7] if len(gk) > 7 else ""
+    judged = gk[2] == "real_use" and gk[3] == quality and part != SMALL_WINDOW_PART
     fps = [run_fps(r) for r in rs]
     l1 = [run_low1(r) for r in rs]
     fv = [x for x in fps if x is not None]
@@ -872,6 +980,10 @@ def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch):
         worst_l = min(lv) if lv else None
         if (worst_f is not None and worst_f < WORST_FACTOR * crit[0]) or (worst_l is not None and worst_l < WORST_FACTOR * crit[1]):
             flags.append("unstable_worst")
+    if part == SMALL_WINDOW_PART:
+        flags.append("reference_small_window")
+        if planned and len(rs) < planned:
+            flags.append("reps_below_plan")
     base_v = v
     note = class_note(cls)
     if judged and note and v in ("MET", "NOT_MET", "UNDECIDABLE"):
@@ -882,6 +994,7 @@ def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch):
     return {"device_id": key[0], "class": cls, "bench": gk[0], "variant": gk[1], "measurement": gk[2], "quality": gk[3],
             "resolution": gk[4], "window_mode": gk[5], "card": card, "scene_key": scene_key(gk[1], card),
             "role": "card_part" if (judged and gk[0] == PUZZLE_BENCH and card) else "row",
+            "plan_part": part or None, "planned_reps": planned,
             "runs": len(rs), "invalid_runs": n_invalid, "card_mismatch_runs": n_mismatch,
             "fps_avg": med_fps, "fps_min": round(min(fv), 3) if fv else None, "fps_max": round(max(fv), 3) if fv else None,
             "low1_fps": med_l1, "low1_min": round(min(lv), 3) if lv else None,
@@ -913,7 +1026,8 @@ def _pt04_puzzle_worst(parts):
     one = next(iter(parts.values()))
     have = {c: r for c, r in parts.items() if r["runs"] > 0}
     missing = [c for c in CARDS if c not in have]
-    row = {k: one[k] for k in ("device_id", "class", "bench", "variant", "measurement", "quality", "resolution", "window_mode", "criterion", "judged")}
+    row = {k: one[k] for k in ("device_id", "class", "bench", "variant", "measurement", "quality", "resolution", "window_mode", "criterion", "judged",
+                               "plan_part", "planned_reps")}
     row.update({"card": "worst", "scene_key": one["variant"], "role": "puzzle_worst",
                 "by_card": {c: ({k: parts[c][k] for k in PT04_CARD_FIELDS} if c in parts else None) for c in CARDS},
                 "card_missing": (missing[0] if len(missing) == 1 else ("both" if missing else None)),
@@ -961,9 +1075,12 @@ def judge_pt04(runs):
         groups = {}
         invalid = {}
         mismatch = {}
+        planned = {}
         for r in mine:
-            # v0.6.2 — 카드 열림 · 닫힘 = 다른 설정(D-134): 끝 칸 card로 따로 묶는다
-            gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["card"] or "")
+            # v0.6.2 — 카드 열림 · 닫힘 = 다른 설정(D-134): 칸 card로 따로 묶는다. P7-J2 — 끝 칸 = 계획 부분(p7 ⑧ small_window · 그 밖 "")
+            gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["card"] or "", r["plan_part"] or "")
+            if r["planned_reps"]:
+                planned[gk] = r["planned_reps"]
             if r["status"] != "COMPLETED" or r["draw_short"]:
                 invalid.setdefault(gk, []).append(r)
                 continue
@@ -975,8 +1092,8 @@ def judge_pt04(runs):
             groups.setdefault(gk, [])
         drows = []
         puzzle_parts = {}
-        for gk, rs in sorted(groups.items(), key=lambda kv: (kv[0][:6], _card_order(kv[0][6]))):
-            row = _pt04_row(key, crit_cls, quality, gk, rs, len(invalid.get(gk, [])), len(mismatch.get(gk, [])))
+        for gk, rs in sorted(groups.items(), key=lambda kv: (kv[0][:6], kv[0][7], _card_order(kv[0][6]))):
+            row = _pt04_row(key, crit_cls, quality, gk, rs, len(invalid.get(gk, [])), len(mismatch.get(gk, [])), planned.get(gk))
             drows.append(row)
             if row["role"] == "card_part":
                 puzzle_parts.setdefault(gk[:6], {})[row["card"]] = row
@@ -996,11 +1113,14 @@ def judge_pt04(runs):
         dv["card_missing"] = ["%s %s: %s" % (r["bench"], r["variant"], r["card_missing"]) for r in drows
                               if r["role"] == "puzzle_worst" and r["judged"] and r.get("card_missing")]
         dv["card_mismatch_runs"] = sum(r["card_mismatch_runs"] for r in drows if r["role"] != "puzzle_worst")
+        dv["small_window_rows"] = sum(1 for r in drows if r.get("plan_part") == SMALL_WINDOW_PART)
         devices.append(dv)
     return {"format": "boko.pt04_verdict", "criteria": FPS_CRIT, "reference_0_98": FPS_REF_098, "rows": rows, "devices": devices,
             "note": "OD-29 승인 전 기본값(PF-2 계수 1.0) — 58.8은 참고 열 reference_0_98. 판정 행 = 실사용 · 판정 품질(low = low, normal = medium). "
                     "v0.6.2 D-134: BENCH-01 퍼즐 = 카드 열림 · 닫힘 설정마다 계산(role card_part)하고 판정 칸은 나쁜 쪽(role puzzle_worst · worst_card · "
-                    "by_card), 한쪽만 있으면 card_missing. card_open_at_ready가 요청과 다른 실행은 판정에서 빼고 card_mismatch_runs로 셈"}
+                    "by_card), 한쪽만 있으면 card_missing. card_open_at_ready가 요청과 다른 실행은 판정에서 빼고 card_mismatch_runs로 셈. "
+                    "P7-J2: p7 ⑧ 최소 창(plan.json p7_small_window · 실행 이름 창 태그 — §2.4 참고)은 판정 행이 아님(plan_part small_window · "
+                    "reference_small_window, 반복 수는 planned_reps와 대조 — reps_below_plan)"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- PT-05
@@ -1346,8 +1466,12 @@ def judge_pt06(runs, budgets):
         sw = []
         for b in (SWEEP_BENCHES if mine else ()):
             by_scale = {}
+            other_q = 0
             for r in mine:                                      # 스윕 ② = 카드 열림만(D-134 Q-K-4) — 0.75 점의 ① 여유 닫힘 실행을 섞지 않는다
                 if r["bench"] == b and r["measurement"] == "headroom" and r["render_scale"] is not None and r["card"] != "closed":
+                    if r["quality"] != SWEEP_QUALITY:           # P7-J2 J-3 — 같은 품질끼리만(③ medium 여유 배율 1.0을 1.0 점에 섞지 않음)
+                        other_q += 1
+                        continue
                     by_scale.setdefault(round(r["render_scale"], 2), []).append(r)
             p50 = {}
             for sc in SWEEP_SCALES:
@@ -1370,7 +1494,8 @@ def judge_pt06(runs, budgets):
             else:
                 bott = "혼합(경계 사이)"
             reps = {str(sc): len(by_scale.get(sc, [])) for sc in SWEEP_SCALES}
-            sw.append({"device_id": key[0], "class": key[1], "bench": b, "frame_ms_p50": {str(k): v for k, v in p50.items()},
+            sw.append({"device_id": key[0], "class": key[1], "bench": b, "quality": SWEEP_QUALITY, "other_quality_runs": other_q,
+                       "frame_ms_p50": {str(k): v for k, v in p50.items()},
                        "reduction_pct": red, "bottleneck": bott, "runs": reps,
                        "evidence": [e for sc in SWEEP_SCALES for r in by_scale.get(sc, []) for e in run_evidence(r)]})
         rows += drows
@@ -1406,7 +1531,7 @@ def judge_pt06(runs, budgets):
                         "evidence": sorted({e for r in drows for e in r["evidence"]})})
     return {"format": "boko.pt06_verdict", "rows": rows, "sweeps": sweeps, "devices": devices,
             "note": "보고형(TEST_PLAN §6.4) — COMPLETE = 표가 빠짐없음. §1.3 예산 = 경고 열(budget). 기준 기기 아닌 행은 reference. "
-                    "v0.6.2: 카드 열림 · 닫힘은 다른 행(card), 스윕은 카드 열림만(D-134)"}
+                    "v0.6.2: 카드 열림 · 닫힘은 다른 행(card), 스윕은 카드 열림만(D-134). P7-J2: 스윕은 품질 low만(§2.4 ② — 다른 품질 = other_quality_runs)"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- PT-02
@@ -1613,10 +1738,12 @@ def write_p7(out_dir, cmd, v):
     elif cmd == "pt04":
         md += ["# PT-04 프레임 레이트 판정", "", "- 기준(OD-29 승인 전 기본값): low fps_avg ≥ 30 ∧ low1 ≥ 24 · normal fps_avg ≥ 60 ∧ low1 ≥ 48 — 58.8은 참고 열",
                "- BENCH-01 퍼즐(v0.6.2 — D-134): 카드 열림 · 닫힘을 따로 계산하고 판정 칸 = 둘 중 나쁜 쪽(카드 칸 \"나쁜 쪽\" 행). 한쪽만 있으면 그 값 + "
-               "card_missing. 카드 상태가 요청과 다른 실행은 판정에서 뺌(\"카드 다름\" 셈)", ""]
-        md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "반복", "표시", "카드 빠짐", "카드 다름(뺀 실행)"],
+               "card_missing. 카드 상태가 요청과 다른 실행은 판정에서 뺌(\"카드 다름\" 셈)",
+               "- p7 ⑧ 최소 창(P7-J2 — 세션 plan.json p7_small_window와 실행 이름 창 태그로 가림, §2.4 \"참고 · 카드 열림만\"): 판정 행이 아니다"
+               "(판정 \"-\" · reference_small_window). 반복 수는 그 행의 계획 반복 수(reps.small_window)와 대조 — 모자라면 reps_below_plan", ""]
+        md += _md_table(["기기", "등급", "판정", "까닭", "장면 수", "반복", "표시", "카드 빠짐", "카드 다름(뺀 실행)", "⑧ 참고 행"],
                         [[d["device_id"], d["class"], d["verdict"], ",".join(d["reason"]), d["scenes"], d["reps"], ",".join(d["flags"]),
-                          "; ".join(d.get("card_missing", [])), d.get("card_mismatch_runs", 0)]
+                          "; ".join(d.get("card_missing", [])), d.get("card_mismatch_runs", 0), d.get("small_window_rows", 0)]
                          for d in v["devices"]])
         md += [""] + _md_table(["기기", "장면", "변형", "카드", "측정", "품질", "해상도", "실행(무효 · 카드 다름)", "fps_avg 중앙(최소–최대)", "low1 중앙(최소)",
                                 "편차 fps %", "판정", "까닭 · 표시", "참고 0.98"],
@@ -1656,10 +1783,11 @@ def write_p7(out_dir, cmd, v):
                         [[r["device_id"], r["bench"], CARD_LABEL.get(r.get("card") or "", "-"), r["measurement"], r["quality"], r["render_scale"], r["runs"]]
                          + [_fmt_cell(r["cells"][n]) for n in PT06_SCALAR + PT06_OUTER]
                          + [",".join(k for k, x in r["budget"].items() if x == "over")] for r in v["rows"]])
-        md += ["", "스윕(여유 측정 frame_ms_p50 — 1.0 / 0.75 / 0.5, 감소율 %, 병목 · 카드 열림만 — D-134):", ""]
-        md += _md_table(["기기", "장면", "p50 1.0", "p50 0.75", "p50 0.5", "감소 0.75 %", "감소 0.5 %", "병목", "실행 수"],
-                        [[s["device_id"], s["bench"], s["frame_ms_p50"]["1.0"], s["frame_ms_p50"]["0.75"], s["frame_ms_p50"]["0.5"],
-                          s["reduction_pct"]["0.75"], s["reduction_pct"]["0.5"], s["bottleneck"], json.dumps(s["runs"])] for s in v["sweeps"]])
+        md += ["", "스윕(여유 측정 frame_ms_p50 — 1.0 / 0.75 / 0.5, 감소율 %, 병목 · 카드 열림만 — D-134 · 품질 low만 — §2.4 ② · P7-J2):", ""]
+        md += _md_table(["기기", "장면", "품질", "p50 1.0", "p50 0.75", "p50 0.5", "감소 0.75 %", "감소 0.5 %", "병목", "실행 수", "다른 품질(뺀 실행)"],
+                        [[s["device_id"], s["bench"], s.get("quality", "-"), s["frame_ms_p50"]["1.0"], s["frame_ms_p50"]["0.75"], s["frame_ms_p50"]["0.5"],
+                          s["reduction_pct"]["0.75"], s["reduction_pct"]["0.5"], s["bottleneck"], json.dumps(s["runs"]), s.get("other_quality_runs", 0)]
+                         for s in v["sweeps"]])
     elif cmd == "pt02":
         md += ["# PT-02 스테이지 전환 — 허브 노드 수 판정(D-135 ④)", "",
                "- 기준 = 월드마다 허브 **두 번째 진입**(첫 hub_after_stage) node_count. 그 뒤 진입이 크면 NOT_MET · 작으면 통과 + decreased(값을 적음) · "
@@ -1814,7 +1942,8 @@ def main(argv):
         return 2
     if budget_override is not None:
         budgets["world_enter_ms"] = budget_override
-    v = judge_pt01(find_results(paths), budgets["world_enter_ms"], reps, budgets)
+    kept, excluded = pt01_inputs(find_results(paths))
+    v = judge_pt01(kept, budgets["world_enter_ms"], reps, budgets, excluded)
     if out:
         write(out, v)
     tb = v["transition_budgets"]

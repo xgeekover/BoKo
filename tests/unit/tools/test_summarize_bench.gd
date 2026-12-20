@@ -363,3 +363,54 @@ func test_frames_over_10ms_count_percent_and_gap_per_run() -> void:
 	assert_str(tables).contains("### 실행별 10 ms 넘는 프레임")
 	assert_str(tables).contains("| %s | real_use | 기본 | low | 100 | 4 | 4.00 | 25 / 25 |" % r1)
 	assert_str(tables).contains("| %s | real_use | 기본 | low | 51 | 1 | 1.96 | — |" % r2)
+
+
+# ------------------------------------------------------------------------------------------------ P7-J2 J-4 — BENCH-08 냉/온
+## p7 ⑥ BENCH-08 `boot_real` 냉 5 · 온 5(PERFORMANCE_PLAN §1.2 · §2.2 v0.6.0 — P7 초기 로딩 값 = 결과 content_stats.engine_ms_at_menu · boot_ms)를
+## 냉시작 / 온시작 표에 낸다. 부팅 실행은 장면 프레임 설정 · 판정 표(configs · runs)에 넣지 않는다(옛 동작 그대로 — summary.json boot_configs · boot_runs만).
+## 옛 BENCH-02 허브 냉/온 행도 같은 표에 그대로. 고치기 전: 실행 이름이 TAG_RE에 맞지 않아 건너뛰고 표 = "미측정 — 이 세션에 냉/온 실행 없음"
+func _boot(base: String, phase: String, rep: int, menu_ms: int) -> void:
+	_run(base, {"bench": "BENCH-08", "kind": "boot_real", "rep": rep, "tag": "fs-low-" + phase,
+		"content_stats": {"cycle": "p5_boot", "boot_outcome": "started", "engine_ms_at_menu": menu_ms, "engine_ms_at_start": 1089,
+			"boot_ms": 530.0 + rep, "discover_cold": {"ms": 64.0 + 0.1 * rep}, "discover_warm": {"ms": 63.0}}})
+
+
+func test_boot_real_cold_warm_rows_are_in_cold_warm_table() -> void:
+	var s := _root.path_join("boot")
+	var base := s.path_join("runs").path_join(STAMP)
+	var cold: Array = [1724, 1750, 1762, 1770, 1780]
+	var warm: Array = [1675, 1700, 1744, 1760, 2033]
+	for i: int in range(5):
+		_boot(base, "cold", i + 1, int(cold[i]))
+		_boot(base, "warm1", i + 1, int(warm[i]))
+	_run(base, {"bench": "BENCH-02", "kind": "hub_robo_factory", "rep": 1, "tag": "fs-low"})   # 장면 실행 하나(표 · configs는 그대로)
+	var got := _summarize(s)
+	assert_int(int(got["exit"])).override_failure_message(String(got["output"])).is_equal(0)
+	var t := String(got["tables"])
+	assert_str(t).not_contains("이 세션에 냉/온 실행 없음")
+	assert_str(t).contains("| BENCH-08 부팅(실제) · 냉시작(새 사용자 폴더 — 셰이더 캐시 없음) | 기본 · low | 5 (5) | 1762 (1724–1780, 5) | 533.0 (531.0–535.0, 5) |")
+	assert_str(t).contains("| BENCH-08 부팅(실제) · 온시작(바로 다음 실행) | 기본 · low | 5 (5) | 1744 (1675–2033, 5) |")
+	var summary: Dictionary = got["summary"]
+	var boot: Array = summary.get("boot_configs", [])
+	assert_int(boot.size()).is_equal(2)
+	var by_phase := {}
+	for e: Dictionary in boot:
+		by_phase[String(e["phase"])] = e
+	var ce: Dictionary = by_phase.get("cold", {})
+	assert_float(float((ce.get("engine_ms_at_menu", {}) as Dictionary).get("med", -1.0))).is_equal(1762.0)
+	assert_float(float((ce.get("discover_cold_ms", {}) as Dictionary).get("med", -1.0))).is_equal_approx(64.3, 0.001)
+	assert_bool(bool((by_phase.get("warm1", {}) as Dictionary).get("valid", false))).is_true()
+	for e2: Dictionary in (summary["configs"] as Array):                     # 부팅 실행은 장면 설정 표 밖
+		assert_str(String(e2["bench"])).is_not_equal("BENCH-08")
+	assert_int((summary["runs"] as Array).size()).is_equal(1)
+	# 옛 BENCH-02 허브 냉/온(P2 꼴) + BENCH-08 온 4회(계약 5) → 두 벤치 행이 한 표에 · 반복 수 미달은 점검 칸에
+	var mix := _root.path_join("boot_mix")
+	var mb := mix.path_join("runs").path_join(STAMP)
+	for i2: int in range(4):
+		_boot(mb, "warm1", i2 + 1, 1700 + i2)
+	_run(mb, {"bench": "BENCH-02", "hub": true, "rep": 1, "tag": "1280-low-cold"})
+	var g2 := _summarize(mix)
+	var t2 := String(g2["tables"])
+	assert_str(t2).contains("| BENCH-08 부팅(실제) · 온시작(바로 다음 실행) | 기본 · low | 4 (5) |")
+	assert_str(t2).contains("반복 수 미달 4/5")
+	assert_str(t2).contains("| BENCH-02 허브 · 냉시작(새 사용자 폴더 — 셰이더 캐시 없음) | 1280 · low | 1 (5) |")
