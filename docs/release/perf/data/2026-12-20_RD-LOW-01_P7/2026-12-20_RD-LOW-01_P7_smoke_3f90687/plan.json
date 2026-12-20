@@ -1,0 +1,53 @@
+{
+    "format":  "boko.bench_plan",
+    "schema_version":  1,
+    "launcher":  "tests/performance/launcher/run_bench.ps1",
+    "plan":  "smoke",
+    "result_name":  "2026-12-20_RD-LOW-01_P7_smoke_3f90687",
+    "hub_world":  "robo_factory",
+    "p7_window":  "fs",
+    "p7_small_window":  "1280x720",
+    "p7_p6_window":  "1280x720",
+    "reps":  {
+                 "each":  1
+             },
+    "contract":  {
+                     "each":  1,
+                     "note":  "smoke is not for judgement"
+                 },
+    "soak_s":  7200,
+    "soak_laps":  null,
+    "soak_pass":  "laps",
+    "drivers":  [
+                    "opengl3_angle",
+                    "opengl3"
+                ],
+    "puzzle_cards":  [
+                         "open",
+                         "closed"
+                     ],
+    "redraw_counters":  false,
+    "screenshots":  false,
+    "runs":  [
+                 "BENCH-00-r1-real_use-fs-low",
+                 "BENCH-01puzzleA_run-r1-real_use-fs-low",
+                 "BENCH-01puzzleA_run_closed-r1-real_use-fs-low",
+                 "BENCH-02hub_robo_factory-r1-real_use-fs-low",
+                 "BENCH-03worldmap-r1-real_use-fs-low",
+                 "BENCH-04menu-r1-real_use-fs-low",
+                 "BENCH-05transition_adventure_island-r1-real_use-fs-low",
+                 "BENCH-08boot_real-r1-real_use-fs-low"
+             ],
+    "runs_planned":  8,
+    "mc":  {
+               "wait_s":  300,
+               "poll_s":  10,
+               "load_max_pct":  15
+           },
+    "pause_s":  10,
+    "user_folder":  "override.cfg custom_user_dir_name = BoKo_bench; APPDATA per run = bench_home\\\u003cresult name\u003e\\\u003chome\u003e (cold = new folder)",
+    "keep_home":  false,
+    "device_id":  "RD-LOW-01",
+    "device_class":  "low",
+    "started_at_utc":  "2026-12-20T08:30:03Z"
+}

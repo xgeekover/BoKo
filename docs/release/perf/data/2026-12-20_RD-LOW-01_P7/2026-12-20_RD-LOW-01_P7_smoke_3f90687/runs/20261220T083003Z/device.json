@@ -1,0 +1,45 @@
+{
+    "device_id":  "RD-LOW-01",
+    "class":  "low",
+    "manufacturer":  "SAMSUNG ELECTRONICS CO., LTD.",
+    "model":  "900X5T",
+    "model_recorded":  true,
+    "cpu":  "Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz",
+    "cores":  4,
+    "threads":  8,
+    "base_clock_mhz":  1992,
+    "ram_mib":  8101,
+    "gpus":  [
+                 {
+                     "driver_version":  "26.20.100.7324",
+                     "adapter_ram_mib":  1024,
+                     "name":  "Intel(R) UHD Graphics 620",
+                     "refresh_hz":  59,
+                     "resolution":  "1920x1080"
+                 },
+                 {
+                     "driver_version":  "12.40.44.247",
+                     "adapter_ram_mib":  0,
+                     "name":  "Citrix Indirect Display Adapter",
+                     "refresh_hz":  null,
+                     "resolution":  "x"
+                 }
+             ],
+    "disks":  [
+                  {
+                      "bus_type":  17,
+                      "size_gib":  238,
+                      "media_type":  4
+                  }
+              ],
+    "os":  "Microsoft Windows 10 Pro 10.0.19045 (build 19045)",
+    "os_arch":  "64비트",
+    "os_scale_percent":  100,
+    "os_scale_source":  "HKCU AppliedDPI (sign-in value)",
+    "laptop":  true,
+    "build_source":  "build_info.json",
+    "plan":  "smoke",
+    "result_name":  "2026-12-20_RD-LOW-01_P7_smoke_3f90687",
+    "recorded_at_utc":  "2026-12-20T08:30:06Z",
+    "note":  "computer name and user name are intentionally not recorded; manufacturer and model only with -RecordModel (consent)"
+}

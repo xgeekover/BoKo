@@ -3,7 +3,8 @@
 표준 라이브러리만, `python3 -I`. PERFORMANCE_PLAN §7.3 "판정에 쓴 실행 폴더를 압축 없이 복사(파일 크기가 크면 frame_ms만 남기고 samples는
 1/10로 줄인 사본 + 원본 SHA-256)"를 따른다.
 
-  · 옮기는 것: 계획 · 요약 · 조건 파일(plan.json · ab_plan.json · summary.txt · rd_result.txt · conditions_session.txt · device.json · build_info.json)과
+  · 옮기는 것: 계획 · 요약 · 조건 파일(plan.json · ab_plan.json · summary.txt · rd_result.txt · conditions_session.txt · device.json · build_info.json ·
+    RD 세션 메모 session_notes.md · device_notes.md — D-147)과
     실행 폴더마다 런처 파일(conditions.json · run_env.json · rss.csv · cpu.csv · gpu_util.csv · stdout.log · skipped.json · timeout.json ·
     soak_checkpoints.jsonl · soak_stage_pass.jsonl)과 결과 JSON(`boko.perf_result`). 사용자 폴더(home*/) · 로그(matrix.log · ab.log)는 옮기지 않는다.
   · 결과 JSON이 --max-json-kb(기본 160)보다 크면 줄인 사본: frame_ms는 그대로, samples · samples_1s · frame_cpu_gpu의 틀마다 배열 ·
@@ -22,7 +23,8 @@ import re
 import shutil
 import sys
 
-KEEP_TOP = {"plan.json", "ab_plan.json", "summary.txt", "rd_result.txt", "conditions_session.txt", "device.json", "build_info.json"}
+KEEP_TOP = {"plan.json", "ab_plan.json", "summary.txt", "rd_result.txt", "conditions_session.txt", "device.json", "build_info.json",
+            "session_notes.md", "device_notes.md"}   # (D-147) RD 세션 메모 — RD_SESSION_GUIDE 3절 · 8절이 결과 폴더에 둔다
 KEEP_RUN = {"conditions.json", "run_env.json", "rss.csv", "cpu.csv", "gpu_util.csv", "stdout.log", "skipped.json", "timeout.json",
             "soak_checkpoints.jsonl", "soak_stage_pass.jsonl", "build_info.json", "device.json", "summary.txt"}
 TEXT_EXT = (".json", ".jsonl", ".csv", ".log", ".txt")

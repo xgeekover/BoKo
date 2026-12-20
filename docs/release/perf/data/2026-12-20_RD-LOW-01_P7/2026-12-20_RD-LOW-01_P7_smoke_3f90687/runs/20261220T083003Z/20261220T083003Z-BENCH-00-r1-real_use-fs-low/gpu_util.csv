@@ -1,0 +1,13 @@
+t_s,gpu_util_pct,scope
+0.00,,process
+1.01,0,process
+2.03,0,process
+3.04,0,process
+4.05,0,process
+5.07,0,process
+6.08,60,process
+7.09,62,process
+8.11,60,process
+9.13,59,process
+10.14,59,process
+11.15,61,process

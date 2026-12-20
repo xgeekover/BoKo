@@ -1,0 +1,12 @@
+# device_notes — RD-LOW-01
+- 등급 초안: 범위 밖(항목: CPU 기본 클럭 — 이름 1.80 GHz · `device.json` `base_clock_mhz` 1992, PERFORMANCE_PLAN 4.1 범위 2.0~2.5 GHz) — 초안, 맥 쪽이 정함
+  - 범위 안: 출시 연도 2018 · CPU 저전력 4코어(4코어 8스레드) · 내장 GPU Intel UHD Graphics 620 · OpenGL 3.3 이상(`smoke` `driver=opengl3`) · RAM 8 GB(`ram_mib` 8101) · 화면 1920×1080 · Windows 10 Pro 64비트
+  - 맥 쪽 확인: CPU가 4.1 표 예시(i3-7100U / i5-7200U)보다 윗 제품군(i7-8550U) · 저장 장치 NVMe SSD(`bus_type` 17 · `media_type` 4 — 표는 eMMC/HDD를 "허용"으로만 적음) · 주사율 `refresh_hz` 59(표는 60 Hz) · `device.json` `gpus` 둘째 = Citrix Indirect Display Adapter(가상 디스플레이 어댑터, 해상도 없음)
+- 출시 연도(사람이 말한 값): 2018
+- 화면 크기 · 해상도 · 주사율: 15인치 · 1920×1080 · 59 Hz(`device.json`)
+- OS 배율(%): 100(사람이 말한 값 — `device.json` `os_scale_percent` 100과 같음)
+- 외장 화면: 없음
+- 노트북: 예
+- 모델명 기록 동의: 예
+- 모델명: SAMSUNG ELECTRONICS CO., LTD. 900X5T
+- 측정자: 보호자 · 세션

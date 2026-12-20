@@ -1,4 +1,4 @@
-# BoKo 기준 기기 측정 세션 지시서 (v0.7, Phase 7 — Windows clone 경로 길이 규칙)
+# BoKo 기준 기기 측정 세션 지시서 (v0.8, Phase 7 — 개인 정보 검사 낱말 단위)
 
 > **사용자가 그 PC의 Claude Code 세션에 붙일 첫 문장**(저장소를 clone한 폴더에서 세션을 연 뒤 그대로 붙인다):
 >
@@ -14,7 +14,7 @@
 |---|---|
 | 목적 | 사용자의 저사양 PC(기준 기기 RD-LOW — 사용자 결정 D-128)에서 BoKo 벤치 빌드로 Phase 7 측정을 돌리고, 결과를 **측정 전용 가지**에 올리는 일을 그 PC의 Claude Code 세션이 이 글만 보고 따라 하게 한다 |
 | 범위 | 준비 · 기기 기록 · 측정 계획 넷(`smoke` · `p7` · `soak` · `compat`) · 선택 스크린샷 · 묶음 · 회수(push). **판정은 하지 않는다**(맥 쪽 도구와 사람이 한다) |
-| 상태 | **v0.7**(Queen, 2026-12-20 — Windows clone 경로 길이 규칙: 맨 위 clone 방법 · 2-1 확인. 1차 회차 zip · 내용은 v0.6 그대로) · v0.6(Queen, 2026-12-19 — 단계 1.5: 2절 1차 회차 zip 이름 · 크기 · SHA-256 · 커밋을 채웠다 → **1차 회차 세션을 시작할 수 있다**. 공식 macOS 릴리스 템플릿 같은 커밋 빌드에서 `userdir=BoKo_bench` 확인(경로 앞부분 `~`로 적힘 — 사용자 이름 없음) · Windows 실행 파일에 ANGLE이 정적으로 들어 있음(`compat` 계획 가능, 별도 DLL 없음)) · v0.5(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. ~~남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋~~ → v0.6에서 1차 회차 채움(2차 회차 행은 단계 4). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
+| 상태 | **v0.8**(Queen, 2026-12-20 — 9절 개인 정보 검사: 사용자 · 컴퓨터 이름을 낱말로만 찾음 · 클라우드 폴더 전달 허용. 1차 회차 끝남 — 2차 회차 zip은 단계 3 끝에 채움) · v0.7(Queen, 2026-12-20 — Windows clone 경로 길이 규칙: 맨 위 clone 방법 · 2-1 확인. 1차 회차 zip · 내용은 v0.6 그대로) · v0.6(Queen, 2026-12-19 — 단계 1.5: 2절 1차 회차 zip 이름 · 크기 · SHA-256 · 커밋을 채웠다 → **1차 회차 세션을 시작할 수 있다**. 공식 macOS 릴리스 템플릿 같은 커밋 빌드에서 `userdir=BoKo_bench` 확인(경로 앞부분 `~`로 적힘 — 사용자 이름 없음) · Windows 실행 파일에 ANGLE이 정적으로 들어 있음(`compat` 계획 가능, 별도 DLL 없음)) · v0.5(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. ~~남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋~~ → v0.6에서 1차 회차 채움(2차 회차 행은 단계 4). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
 | 관련 문서 | `docs/quality/PERFORMANCE_PLAN.md` §2.4(측정 계획) · §4.1 · §4.3(기기 등급 · 기록 규칙) · §7.3(결과 이름 · 회수), `docs/release/perf/WINDOWS_BENCH_HOWTO.md`(사람이 직접 할 때 — 옛 방식), `docs/phase-reports/PHASE7_PLAN.md`(단계 0 계약 목록 9), `docs/phase-reports/PHASE7_SURVEY_STRUCTURE.md`(B.3 · B.7 · B.8) |
 | 관련 REQ | REQ-TEST-027 · REQ-PROC-171 · REQ-PROC-173 · REQ-PROC-174 · REQ-PERF-011 · REQ-PERF-016 · REQ-PERF-017 · REQ-PLAT-007 |
 
@@ -173,8 +173,8 @@ RD_RESULT: plan=smoke name=<결과 이름> runs=8 completed=8 failed=0 skipped=0
 ```powershell
 $dir  = "docs\release\perf\incoming\<결과 이름>"
 $pats = @(
-  [regex]::Escape($env:USERNAME),
-  [regex]::Escape($env:COMPUTERNAME),
+  ('(?<![A-Za-z0-9_])' + [regex]::Escape($env:USERNAME) + '(?![A-Za-z0-9_])'),       # 낱말로만(v0.8) · 괄호 필수(쉼표가 + 보다 먼저 묶임)
+  ('(?<![A-Za-z0-9_])' + [regex]::Escape($env:COMPUTERNAME) + '(?![A-Za-z0-9_])'),
   'C:[\\/]Users[\\/]',          # C:\Users\ 와 슬래시 꼴 둘 다
   '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 )
@@ -189,6 +189,8 @@ if ($hits.Count -gt 0) {
 
    - `PII_CHECK: FAIL`이면: 복사한 폴더를 지우고(`Remove-Item -Recurse` — 원본은 그대로), `git switch main` → `git branch -D perf/rd-low-<YYYYMMDD>-<n>`. 결과 파일을 고쳐서 통과시키지 않는다. 사람에게 알리고, 결과는 USB로 맥에 넘긴다(옛 방식 — `docs/release/perf/WINDOWS_BENCH_HOWTO.md`).
    - 사용자 이름이 아주 짧아 엉뚱한 곳에 걸려 보여도 스스로 판단하지 않는다 — 똑같이 멈추고 사람에게 알린다.
+   - (v0.8) 사용자 이름 · 컴퓨터 이름 패턴은 **낱말로만** 찾는다(앞뒤가 영문자 · 숫자 · `_`가 아닐 때). 1차 회차에서 짧은 사용자 이름이 월드 이름 `mystery_forest` 안 글자와 겹쳐 멈췄다(맥에서 확인: 걸린 줄은 모두 게임 글자 — D-147). 경로 조각(`\<이름>\`) · 따로 선 이름은 그대로 걸린다.
+   - 결과를 USB 대신 사람이 고른 **본인 클라우드 폴더**(예: 구글 드라이브의 비공개 폴더)로 넘겨도 된다 — 결과 폴더를 고치지 않고 통째로(zip 하나) 올린다. 맥에서 Queen이 같은 검사를 다시 한다.
 4. 커밋 — 신원은 반드시 아래 값(이 주소는 이미 공개 커밋에 있다). **다른 이름 · 메일을 쓰지 않는다**:
 
 ```powershell
@@ -244,6 +246,7 @@ git diff --name-only origin/main...HEAD                    # 그 폴더 밖 파�
 
 | 날짜 | 판 | 내용 | 작성 |
 |---|---|---|---|
+| 2026-12-20 | 0.8 | 1차 세션(RD-LOW-01 · `smoke` 8/8 · `p7` 140/140)이 9-3 `PII_CHECK: FAIL`로 push 안 함 — 짧은 사용자 이름이 `mystery_forest` 안 글자와 겹침(맥 확인: 걸린 줄 모두 게임 글자 · 경로 · 메일 · 컴퓨터 이름 0). 사용자 · 컴퓨터 이름 패턴을 낱말 단위(앞뒤 `[A-Za-z0-9_]` 아님)로 바꿈 — 1차 결과에 대어 보니 짧은 이름 후보 모두 0줄. 클라우드 폴더 전달 허용(사람이 구글 드라이브로 넘김). Queen D-147 |
 | 2026-12-20 | 0.7 | 1차 세션이 2-1에서 멈춤(색인 없음 · 7,570파일이 삭제 · 추적 안 됨) — 원인 = Windows 경로 260자 제한(저장소 안 최장 경로 246자 — P7-M 보관본 `docs/release/perf/data/2026-12-20_M4-DEV_P7/…`)으로 clone checkout 실패. 맨 위에 사람의 clone 방법(`-c core.longpaths=true` · 짧은 폴더 `C:\bk`) · 2-1에 `core.longpaths` · 짧은 경로 확인을 더함(Queen D-145) |
 | 2026-12-19 | 0.6 | 단계 1.5: 2절 1차 회차 zip(`BoKo_bench_windows_3f90687.zip` · 54,034,110 바이트 · SHA-256 · 커밋 `3f90687` · Core 0.3.2 + 도구) 채움 → 1차 세션 시작 가능. 같은 커밋 공식 macOS 템플릿 빌드에서 `userdir=BoKo_bench` · 경로 `~` 시작 확인, Windows 실행 파일 ANGLE 정적 포함 확인 | Queen |
 | 2026-12-19 | 0.5 | P7-L 병합 뒤 BENCH-06 연결: 6절 실행기 인수 `--soak-s=7200`(분 단위 `--soak-minutes` 폐기) · 44스테이지 메모리 패스 `-SoakPass stages`(부탁받은 때만) | P7-K |

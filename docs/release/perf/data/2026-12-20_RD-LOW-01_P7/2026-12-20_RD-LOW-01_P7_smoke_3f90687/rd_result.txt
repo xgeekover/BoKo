@@ -1,0 +1,1 @@
+RD_RESULT: plan=smoke name=2026-12-20_RD-LOW-01_P7_smoke_3f90687 runs=8 completed=8 failed=0 skipped=0 timeout=0 missing=0 load_failed=0 driver=opengl3 gpu_timer=yes rss=ok footprint=ok drawn=ok errors=0 home=isolated userdir=BoKo_bench card=ok zip=2026-12-20_RD-LOW-01_P7_smoke_3f90687.zip check=ok

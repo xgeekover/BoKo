@@ -1,0 +1,15 @@
+{
+    "other_godot_processes":  0,
+    "process_count_method":  "executable_name",
+    "mc1_ok":  true,
+    "cpu_load_pct_10s_before":  2,
+    "load_max_pct":  15,
+    "load_ok":  true,
+    "load_control_failed":  false,
+    "mc_waited_s":  13,
+    "mc_wait_limit_s":  300,
+    "mc_poll_s":  10,
+    "power":  "ac",
+    "logical_cpus":  8,
+    "recorded_at_utc":  "2026-12-20T09:48:41Z"
+}
