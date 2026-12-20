@@ -1,0 +1,1 @@
+BENCH-06soak_stages	1	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-06 rep=1 file=20261220T062127Z-BENCH-06soak_stages-r1-real_use-fs-low.json written=true frames=983 fps_avg=32.754 gpu_timer=unsupported drawn=983 driver=opengl3 userdir=BoKo_bench

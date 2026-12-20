@@ -1,0 +1,35 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4
+
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+BOKO_MARK discover_start t=1166
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":64}
+BOKO_MARK discover_end t=1230
+BOKO_BENCH discover label=cold modules=real ms=64.14 build_ms=17.24 registered=4 worlds=4
+BOKO_MARK boot_request t=1238
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+[BoKo INFO] save: settings not found — defaults {"locale":"en"}
+[BoKo INFO] i18n: locale changed {"locale":"en"}
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":74}
+[BoKo INFO] save: save loaded {"errors":0,"migrated_from":0,"preserved":[],"status":"loaded"}
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_clear","core.ach_stages_10","core.ach_stages_30","core.ach_stars_60","core.ach_three_stars_20","core.ach_three_stars_all","adventure_island.ach_world_complete","robo_factory.ach_world_complete","mystery_forest.ach_world_complete","space_adventure.ach_world_complete"],"trigger":"load"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] boot: boot finished — starting {"notice":false,"save":"loaded"}
+BOKO_MARK main_menu_interactive t=1780
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+BOKO_MARK discover_start t=1824
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":64}
+BOKO_MARK discover_end t=1888
+BOKO_BENCH discover label=warm modules=real ms=63.97 build_ms=16.57 registered=4 worlds=4
+BOKO_MARK bench_start t=1890 bench=BENCH-08 rep=4 quality=low measurement=real_use content=scene:res://tests/performance/bench/bench_boot.tscn
+BOKO_MARK bench_measure_start t=2899 bench=BENCH-08
+BOKO_BENCH RESULT: COMPLETED bench=BENCH-08 rep=4 file=20261220T040033Z-BENCH-08boot_real-r4-real_use-fs-low-cold.json written=true frames=458 fps_avg=91.53 gpu_timer=unsupported drawn=458 driver=opengl3 userdir=BoKo_bench

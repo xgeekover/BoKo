@@ -1,0 +1,1 @@
+BENCH-04menu	5	headroom	exit=0	timeout=0	mc2=LOAD_CONTROL_FAILED(cpu=27% waited=302s)	BOKO_BENCH RESULT: COMPLETED bench=BENCH-04 rep=5 file=20261219T234134Z-BENCH-04menu-r5-headroom-fs-low.json written=true frames=10929 fps_avg=364.284 gpu_timer=unsupported drawn=10929 driver=opengl3 userdir=BoKo_bench

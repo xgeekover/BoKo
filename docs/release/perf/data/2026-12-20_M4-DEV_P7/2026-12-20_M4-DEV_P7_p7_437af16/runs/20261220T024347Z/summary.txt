@@ -1,0 +1,1 @@
+BENCH-01puzzleA_run	3	headroom	exit=0	timeout=0	mc2=LOAD_CONTROL_FAILED(cpu=72% waited=302s)	BOKO_BENCH RESULT: COMPLETED bench=BENCH-01 rep=3 file=20261220T024347Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0.json written=true frames=3035 fps_avg=101.132 gpu_timer=unsupported drawn=3035 driver=opengl3 userdir=BoKo_bench card=open:open

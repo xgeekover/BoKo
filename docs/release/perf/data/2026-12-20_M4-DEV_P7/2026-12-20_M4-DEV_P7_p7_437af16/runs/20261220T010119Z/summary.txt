@@ -1,0 +1,1 @@
+BENCH-03worldmap	1	headroom	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-03 rep=1 file=20261220T010119Z-BENCH-03worldmap-r1-headroom-fs-low.json written=true frames=10492 fps_avg=349.674 gpu_timer=unsupported drawn=10492 driver=opengl3 userdir=BoKo_bench

@@ -1,0 +1,1 @@
+BENCH-02hub_robo_factory	5	headroom	exit=0	timeout=0	mc2=LOAD_CONTROL_FAILED(cpu=20% waited=302s)	BOKO_BENCH RESULT: COMPLETED bench=BENCH-02 rep=5 file=20261219T233425Z-BENCH-02hub_robo_factory-r5-headroom-fs-low.json written=true frames=6325 fps_avg=210.822 gpu_timer=unsupported drawn=6325 driver=opengl3 userdir=BoKo_bench

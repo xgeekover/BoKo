@@ -1,0 +1,1 @@
+BENCH-08boot_real	4	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-08 rep=4 file=20261220T004421Z-BENCH-08boot_real-r4-real_use-fs-low-cold.json written=true frames=423 fps_avg=84.311 gpu_timer=unsupported drawn=423 driver=opengl3 userdir=BoKo_bench
