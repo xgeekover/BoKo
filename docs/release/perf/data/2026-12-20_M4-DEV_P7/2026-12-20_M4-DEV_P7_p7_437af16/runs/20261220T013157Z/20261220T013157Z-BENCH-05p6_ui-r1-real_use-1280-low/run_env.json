@@ -1,0 +1,8 @@
+{
+ "home": "home",
+ "home_isolated": true,
+ "window_args": "--windowed --resolution 1280x720",
+ "rendering_driver_arg": "",
+ "redraw_counters": false,
+ "screenshot": false
+}

@@ -1,0 +1,1 @@
+BENCH-04menu	1	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-04 rep=1 file=20261220T010216Z-BENCH-04menu-r1-real_use-fs-low.json written=true frames=1260 fps_avg=41.966 gpu_timer=unsupported drawn=1260 driver=opengl3 userdir=BoKo_bench

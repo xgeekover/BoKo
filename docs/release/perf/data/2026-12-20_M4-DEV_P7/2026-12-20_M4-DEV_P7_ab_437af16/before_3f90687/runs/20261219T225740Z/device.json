@@ -1,0 +1,13 @@
+{
+ "device_id": "M4-DEV",
+ "class": "ref_dev",
+ "cpu": "Apple M4",
+ "threads": 10,
+ "ram_mib": 16384,
+ "os": "macOS 27.2 (26B123)",
+ "arch": "arm64",
+ "build_source": "build_info.json",
+ "model_recorded": false,
+ "note": "computer name, user name and device model are intentionally not recorded",
+ "recorded_at_utc": "2026-12-19T22:57:40Z"
+}
