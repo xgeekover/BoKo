@@ -7,7 +7,7 @@
 > MODULE_SYSTEM 10.3절 "Phase 7" · 도구 `tools/development/auto_playcheck/**` · `tools/development/{ui_check,uxh_check,ui_w2.sh}` · `presentation/app/debug/ui_tour.gd` ·
 > `tests/unit/tools/test_uxh_check.gd`.
 > 격리 홈 `BOKO_GODOT_HOME=build/scratch/i2/home`(시작 때 `tools/ci/to 600 tools/ci/g --headless --path . --import` exit 0). 임시 파일 = `build/scratch/i2/`(git 무시 — 대본 결과 · 로그).
-> **화면 = 잠김**(`CGSSessionScreenIsLocked` = true — 작업 시작 · headless 동안 · 끝 CI 동안). 주 모니터 = 1920×1080 하나(게이트 조건 2560×1440 아님).
+> **화면 = 잠김**(`CGSSessionScreenIsLocked` = true — 작업 시작 · headless 동안 · 끝 CI 동안 · 주 모니터 1920×1080 하나) → 2026-12-21 03:39 풀림 뒤 창 몫(5절 — 모니터가 둘로 바뀜). 게이트 조건(단일 2560×1440) 아님.
 > **이 대리 점검은 사람 몫(MAN-P6-01 · UX-H 사람 행 · 아이 확인)을 대신하지 않는다**(D-052 · D-112 — NOTES_D 머리와 같음). 시간 값은 판정 · 주장에 쓰지 않는다
 > (다른 프로젝트 node 프로세스 부하 — 시작 때 load 10 안팎 · 대본 둘 + GdUnit 하나를 나란히 돌림).
 
@@ -16,7 +16,7 @@
 | 할 일 | 상태 | 커밋 · 근거 |
 |---|---|---|
 | A-1 headless 대리 점검(대본 7 · ui_tour 둘 · 접근성 suite 11) | **끝 — 모두 PASS · 결함 0** | 2 · 3절(main `0f8d75b0`) |
-| A-2 창 대리 점검 | **창 실행 대기** — 작업 내내 화면 잠김(5절 — 풀리면 이어서 돌리고 이 메모에 덧붙임) | 5절 |
+| A-2 창 대리 점검 | **끝** — 대본 3 · ui_tour · W2 · 창 suite 15/16 통과, **UX-A03 실패 = 창 조건 어긋남뿐**(모니터 — 제품 결함 아님) · 첫 레인 대본 둘은 사람 손(환경)으로 실패 → 다시 PASS | 5절 · 이 커밋 |
 | A-3 다섯 모드 덮음 정리 | 끝 | 4절 |
 | B Core 0.3.3 PATCH(태그 없음) | **끝** — MINOR 사유 없음(7절) | `fdd21bc5` |
 | 끝 CI `--phase 7` | **예상한 FAIL 3뿐** — run `20261220T145142Z-fdd21bc-iac7` | 8절 |
@@ -81,11 +81,11 @@ Compact 1280×720 · 격리 HOME — 런처가 만듦). 두 줄로 나란히(줄
 
 | 모드 | headless(이번에 돌림) | 창(5절) | 지금 도구로 못 덮는 것 |
 |---|---|---|---|
-| **고대비** | UX-H13 8조합 중 4(고대비 켬) × ko · en · xx — 글 대비 ≥ 7 · 링 4 px · 링 대비 ≥ 3(3절) · 테마 · 링 · 발자국 번호 불투명 suite | 창 도구 가운데 고대비를 켜는 것 없음(UX-A03 조합 = 창 · 배율 · 언어 · 글자 크기) — 창 그림은 사람 몫 | 대본(`p6_*`)은 설정을 바꾸는 시작 인수가 없어 **고대비 켠 채 놀이 한 바퀴는 없다** · 3D · 그림 위 글과 링(`no_bg` 186 ~ 206)은 숫자 밖 — 창 그림을 사람이 봄(UX-H13 사람 행) |
-| **움직임 줄이기** | UX-H13 8조합 중 4(움직임 줄임) × 3언어 — 배치 · 대비 · 링 숫자 같음 · ui_tour W2(`reduce_motion=true` 고정) | UX-A03 · W2가 `reduce_motion=true`로 고정해 잰다(결정적 그림 — 창 대기) | 대본 놀이 한 바퀴는 움직임 그대로(켜는 인수 없음). 줄인 움직임의 그림 자체(새 블록 카드 같은 그림 0 px · 멈춘 반짝)는 C6 시험(`test_p7_o1_puzzle_redraw.gd` · `test_hub_bells_glint.gd` ⑤ — 끝 CI) 몫 |
-| **읽어 주기** | 대본 4개(`p6_full` 마우스 · `p6_full_kbd` 키보드 · `p6_menu` · `p6_tour`)가 설정 화면에서 **실제로 켬** → 🔊 누름 → 도구 음성 `said 1`(글 = 화면 글) · suite 4개(BUG-0095 기억 포함) | `p6_tour` 창 = 제품 음성 포트(`GodotSpeechAdapter`)의 이 맥 ko 음성 수 판정(창 대기) | 소리 자체 · Windows(SAPI) · Linux 실기기 음성(Phase 6부터 미확인 — REPORT 4.1절) |
-| **xx(의사 로캘)** | UX-H13 × 8조합(잘림 = 보고 · 0.3.2와 같음) · BUG-0091 · 0093 배치 suite(xx × 큰 글자) | UX-A03(창 15 + 전체 화면 × 배율 × ko · en · xx × 글자 2) · IT-LO-08(xx 기하) — 창 대기 | 대본 놀이는 ko · en(대본에 따라 — `p6_bells` HUD "Bells 8/8") — xx로 놀이 한 바퀴는 없다 |
-| **큰 글자(large)** | UX-H13 8조합 중 4(large) × 3언어 · BUG-0091 · 0093 suite · 히트 영역 | UX-A03 글자 크기 2 — 창 대기 | 대본 놀이 한 바퀴는 보통 글자 |
+| **고대비** | UX-H13 8조합 중 4(고대비 켬) × ko · en · xx — 글 대비 ≥ 7 · 링 4 px · 링 대비 ≥ 3(3절) · 테마 · 링 · 발자국 번호 불투명 suite | 창 도구 가운데 고대비를 켜는 것 없음(UX-A03 조합 = 창 · 배율 · 언어 · 글자 크기) — 창 그림 27 · 12장(ui_tour · W2)은 보통 설정, 고대비 그림은 사람 몫 | 대본(`p6_*`)은 설정을 바꾸는 시작 인수가 없어 **고대비 켠 채 놀이 한 바퀴는 없다** · 3D · 그림 위 글과 링(`no_bg` 186 ~ 206)은 숫자 밖 — 창 그림을 사람이 봄(UX-H13 사람 행) |
+| **움직임 줄이기** | UX-H13 8조합 중 4(움직임 줄임) × 3언어 — 배치 · 대비 · 링 숫자 같음 · ui_tour W2(`reduce_motion=true` 고정) | W2 12장 PASS(`reduce_motion=true`) · UX-A03 순회도 움직임 줄임으로 잼(창 조건 어긋남 밖 조합 잘림 0) | 대본 놀이 한 바퀴는 움직임 그대로(켜는 인수 없음). 줄인 움직임의 그림 자체(새 블록 카드 같은 그림 0 px · 멈춘 반짝)는 C6 시험(`test_p7_o1_puzzle_redraw.gd` · `test_hub_bells_glint.gd` ⑤ — 끝 CI) 몫 |
+| **읽어 주기** | 대본 4개(`p6_full` 마우스 · `p6_full_kbd` 키보드 · `p6_menu` · `p6_tour`)가 설정 화면에서 **실제로 켬** → 🔊 누름 → 도구 음성 `said 1`(글 = 화면 글) · suite 4개(BUG-0095 기억 포함) | `p6_tour` 창 = 제품 음성 포트 ko 음성 **9 · `judged=true ok`** · `p6_full_kbd` 창 읽어 주기 켬(키보드) PASS | 소리 자체 · Windows(SAPI) · Linux 실기기 음성(Phase 6부터 미확인 — REPORT 4.1절) |
+| **xx(의사 로캘)** | UX-H13 × 8조합(잘림 = 보고 · 0.3.2와 같음) · BUG-0091 · 0093 배치 suite(xx × 큰 글자) | **IT-LO-08 통과**(xx 기하 · 1920×1080 · 1280×720 실제 창) · UX-A03 xx 조합 잘림 0(창 조건 어긋남 창 셋 밖) · xx 길이 보고 1,966줄(판정 밖) | 대본 놀이는 ko · en(대본에 따라 — `p6_bells` HUD "Bells 8/8") — xx로 놀이 한 바퀴는 없다 |
+| **큰 글자(large)** | UX-H13 8조합 중 4(large) × 3언어 · BUG-0091 · 0093 suite · 히트 영역 | UX-A03 큰 글자 조합 잘림 0(창 조건 어긋남 창 셋 밖) | 대본 놀이 한 바퀴는 보통 글자 |
 
 - **조합**: 고대비 × 움직임 줄이기 × 큰 글자 × (ko · en · xx)의 **모든 조합(24)**을 UX-H13 순회가 한 번에 본다(실제 셸 화면 63 ~ 66상태 — 화면 표 전부 + 퍼즐 상태 + 설정 일곱 탭).
   읽어 주기는 그 조합에 들지 않는다(UX-H13 조합 표 = 세 설정 — `uxh_check.gd` COMBOS). 읽어 주기 + 다른 모드의 조합은 지금 도구에 없다 — 놀이 대본에 설정 시작 인수를 더하는 것은 단계 6 선택 후보(9절 Q-I2-2).
@@ -95,25 +95,42 @@ Compact 1280×720 · 격리 HOME — 런처가 만듦). 두 줄로 나란히(줄
 
 ## 5. 창 대리 점검
 
-**상태: 창 실행 대기** — 작업 내내 `CGSSessionScreenIsLocked` = true(시작 · headless · 끝 CI 동안 — 잠금 상태 감시 기록 `screen=locked`). 잠긴 화면에서는 창이 그리지 못해
-그림 판정이 "판정 안 함"이 되고(런처 머리) 창 시험은 숨는다(D-069) — 그래서 돌리지 않았다. 화면이 풀리면 다른 Godot · CI가 없을 때 이 작업자가 아래 한 묶음을 돌리고 결과를 이 절에 덧붙인다
-(대본 = `build/scratch/i2/lane_windowed.sh` — 걸음마다 잠김 · 다른 Godot을 다시 보고 멈춤). 주 모니터가 1920×1080이라 **게이트 대신이 아니다**(게이트 = 2560×1440 · Queen).
+**환경**: 화면 = 2026-12-21 03:39(로컬) 풀림 → 걸음마다 다시 확인(잠김 · 다른 Godot · CI 없음). 모니터 = 풀린 뒤 **주 2560×1440@144 + 둘째 1920×1080@60**
+(시작 때 1920×1080 하나 — P7-M 메모 "측정 조건 어긋남 — 화면"과 같은 사람 쪽 바뀜 · 이 작업이 바꾸지 않음), 마지막 UX-A03 다시 돌림 끝에는 **다시 1920×1080 하나**(실행 중 2560이 빠짐).
+**게이트 대신이 아니다**(게이트 = `run_windowed_gate.sh` · 단일 주 모니터 2560×1440 · Queen). 트리 = 메모 커밋 `1ae7f66c`(깨끗함 — 제품 · 시험 코드는 `fdd21bc5`와 같음).
+첫 레인 `build/scratch/i2/lane_windowed.sh` → 사람 손이 닿아(아래 ①) 멈추고, 둘째 레인 `lane_windowed2.sh`(걸음마다 HIDIdleTime ≥ 90 s도 기다림) · 셋째 `lane_a03_debug.sh`(UX-A03만 · `BOKO_UI_DEBUG=1`).
 
-| 몫 | 명령(모두 `caffeinate -dimsu`) | 보는 모드 |
-|---|---|---|
-| 키보드 한 바퀴 창 | `tools/development/auto_playcheck/run_p4_flow.sh --plan p6_full_kbd --out <폴더>`(Compact 1280×720) | 읽어 주기(키보드로 켬) · 그림 판정 ⑤ |
-| 둘러보기 창 | `run_p4_flow.sh --plan p6_tour --out <폴더>` | 읽어 주기 — 제품 음성 포트 ko 음성 ≥ 1(`p6_product_voices`) |
-| 보코 몸 색 창 | `run_p4_flow.sh --plan p6_boko --out <폴더>` | 새 몸 색 `BOKO_SEP` 숫자(한 번 찍기 — 참고) |
-| ui_tour 창 | `BOKO_GODOT_HOME=<격리> tools/ci/to 900 tools/ci/g --path . --windowed --resolution 1280x720 -- --ui-tour --out=<절대 폴더>` | P6 새 화면 그림 · 발자국 번호(D-142)는 퍼즐 그림 |
-| W2 한 크기 | `tools/development/ui_w2.sh --out <폴더> --sizes "1280x720"` | 대표 화면 6 × ko · en(`reduce_motion=true`) |
-| 창 suite(W1과 같은 묶음) | `BOKO_CI_PHASE=7 BOKO_GODOT_HOME=<격리> tools/ci/run_tests.sh --windowed --report-dir res://build/scratch/i2/gd_wnd --timeout 5400` | UX-A03(xx · large) · IT-LO-06 · 08 · BUG-0064(80칸) · SCN-01 ~ 03 · ES-T05 · IT-SL-04 · UX-A09 — **CI R3에는 세지 않는다**(R3 = 같은 CI run의 창 XML) |
+| 몫 | 명령(모두 `caffeinate -dimsu`) | 결과 | 시간(참고) | 보는 모드 · 메모 |
+|---|---|---|---|---|
+| 키보드 한 바퀴 창 | `tools/development/auto_playcheck/run_p4_flow.sh --plan p6_full_kbd --out <폴더>`(Compact 1280×720) | **PASS** 92/92 · 검출기 0 · 그림 18장 모두 판정(밝기 폭 ≥ 0.77 — 빈 그림 0) · check 22 · 토스트 11 | 113 s | 읽어 주기(키보드로 켬) · 대본 밖 마우스 28(막힘 — 키보드 대본이라 영향 없음) |
+| 둘러보기 창 | `run_p4_flow.sh --plan p6_tour --out <폴더>` | ① 첫 레인 **FAIL**(3/337 — 첫 누름 `Locale_ko` "mouse reaches no control" · 대본 밖 마우스 45 · 분석기 "환경 간섭 의심" · HIDIdleTime 0 = 사람이 쓰는 중) → **다시 PASS** 337/337 · 그림 47장 판정 · check 75 · 배지 5 · 배너 7 · 토스트 1 · **제품 음성 포트 ko 음성 9 `judged=true ok`** · 대본 밖 입력 0 | 386 s | 읽어 주기 — 제품 `GodotSpeechAdapter` |
+| 보코 몸 색 창 | `run_p4_flow.sh --plan p6_boko --out <폴더>` | ① 첫 레인 FAIL(같은 까닭 — 3걸음) → **다시 PASS** 62/62 · 그림 15장 판정 · `BOKO_SEP` 40 모두 `applied=true`(새 색 — 숫자 참고 · 판정 = BUG-0064 시험) | 76 s | — |
+| ui_tour 창 | `BOKO_GODOT_HOME=<격리> tools/ci/to 900 tools/ci/g --path . --windowed --resolution 1280x720 -- --ui-tour --out=<절대 폴더>` | **`UI_TOUR RESULT: PASS shots=27 missing=none waiting=none opened=20 headless=0`**(그림 27장) | 51 s | P6 새 화면 그림(사람이 볼 몫 — `build/scratch/i2/runs/w_uitour/`) |
+| W2 한 크기 | `tools/development/ui_w2.sh --out <폴더> --sizes "1280x720"` | **`W2_RESULT: PASS shots=12 expected=12 review=0 … missing=none`** | — | 대표 화면 6 × ko · en(`reduce_motion=true`) |
+| 창 suite 전부(`tests/ui` — W1과 같은 묶음) | `BOKO_CI_PHASE=7 BOKO_GODOT_HOME=<격리> tools/ci/run_tests.sh --windowed --report-dir res://build/scratch/i2/gd_wnd --timeout 5400` | **16 testcase · 15 통과 · 1 실패(UX-A03 — 아래 ②)** · exit 100 | 1,395 s | 아래 |
+
+창 suite 통과 15: **BUG-0064**(80칸 몸 색 — 새 색 `#A7B1FE` · `#0096D6`, `BOKO_SEP` 줄 323) · **SCN-01** · **SCN-02** · **SCN-03** · **IT-SL-04** · **IT-LO-06**(`seen=160` · 순회 66) ·
+**IT-LO-08**(xx 기하 1920×1080 · 1280×720 `real` · 잰 130 · 보고 17줄) · **ES-T05** · **UX-A09**(누름 6.4 ~ 16.2 ms · 이동 6.9 ~ 11.1 ms) · W1 창 놀이 `W1_WINDOWED RESULT: DONE steps=212/212 findings=0` ·
+창 성능 둘 · 탐험 그림 둘 · 메인 배경. → CI R3의 창 ID 10개 중 **9개가 이 기계 창에서 통과**(CI R3에는 세지 않는다 — R3 = 같은 CI run의 창 XML).
+
+② **UX-A03 실패 = 창 조건 어긋남뿐(제품 결함 아님 — 결함 파일 안 만듦, 9절 Q-I2-3)**:
+- 첫 실행: 문제 2,538줄(보이는 40줄 모두 "창 조건 어긋남"). 다시 돌림(`BOKO_UI_DEBUG=1` — 문제 줄 전부): **1,242줄 = 모두 "창 조건 어긋남"**, 창 셋뿐
+  — `3840x1080` · `1600x1200` · `1280x1024` 각 414(23 멈춤 × 배율 3 × 언어 3 × 글자 2). **잘림 · 겹침 문제 0**(나머지 창 12 + 전체 화면 두 크기 × 65 멈춤 × 18조합 — 그리고 어긋난 조합도 잰 값에는 잘림 0).
+- 까닭(재현 탐침 — `screen_probe` · `seq_probe`, 저장소 밖 스크립트): 창이 1920×1080 모니터(메뉴 막대 · Dock을 뺀 쓸 수 있는 높이 ≈ 971 — 추정)에 있을 때 시험 `set_window`가 줄인 창을 계산하면
+  `1600x1200` → 1241×931 · `1280x1024` → 1163×931 · `3840x1080` → 1920×540 — **제품 창 최소 크기 1280×720**(`min_size`)보다 작아 창 관리자가 (1280, 931) · (1920, 720)으로 키움 →
+  비율이 달라져 보이는 화면 ≠ 목표 논리 화면 → P7-R이 넣은 창 조건 확인이 그대로 잡음(설계대로 — 다른 화면을 잰 것을 통과로 두지 않음). 2560×1440 모니터 위 창에서는 같은 순서로 창 15를 줘도 모두 목표대로(탐침 — `1600x1200` · `1280x1024` 실제 창, `3840x1080` → 2560×720).
+  첫 실행은 2560 모니터가 있었으나(`fullscreen ok 2560x1440`) 멈춤 47곳에서 창이 1920×1080 쪽에 있었던 것으로 보이고(추정 — 그때 창 크기 (1280, 931) · (1920, 720)이 위 계산과 같음), 다시 돌림 끝에는 2560 모니터가 빠져 있었다 → **모니터 조건(게이트 = 단일 2560×1440)을 못 갖춘 기계의 몫**.
+- xx 길이 보고(판정 밖 — D-059): 1,966 · 1,964줄(제어 바 상태 칩 · 단추 — 3절 H13 xx 잘림과 같은 자리).
 
 ## 6. 결함
 
-**새 결함 없음** — headless 대본 7 · ui_tour 둘 · 접근성 suite 11(51 testcase) · 판 suite 6(39) · 끝 CI(1,947 testcase)에서 실패 · 멈춤 · 오류 줄 0. BUG-0098 초안을 만들지 않았다.
+**새 결함 없음** — headless 대본 7 · ui_tour 둘 · 접근성 suite 11(51 testcase) · 판 suite 6(39) · 끝 CI(1,947 testcase)에서 실패 · 멈춤 · 오류 줄 0.
+창 몫(5절)의 실패 셋은 모두 환경으로 확인: 대본 둘 = 사람 손(다시 돌려 PASS) · UX-A03 = 창 조건 어긋남뿐(모니터 · 제품 창 최소 크기 — 잘림 · 겹침 0). BUG-0098 초안을 만들지 않았다.
 고친 것도 없다(제품 · 시험 코드 변경 = 판 글자와 판 시험뿐 — 7절).
 
-관찰(결함 아님 — 2절): ⑦ 컨트롤 수 1,749 → 1,740은 Core 0.3.2 P6-FL의 보상 🎬 줄 끊기(`2e720f60`) 때문으로, Phase 7 변경 밖이다.
+관찰(결함 아님):
+- (2절) ⑦ 컨트롤 수 1,749 → 1,740은 Core 0.3.2 P6-FL의 보상 🎬 줄 끊기(`2e720f60`) 때문으로, Phase 7 변경 밖이다.
+- (5절 ②) P7-R이 다시 짠 UX-A03(창 15 + 전체 화면 두 크기 · 306조합)이 창에서 돈 기록은 **이번이 처음**이다(P7 메모를 찾아봄 — P7-R 4절은 잠김, P7-O2 9.4절 창 통과는 P7-R 전 126조합). 작은 모니터(1920×1080 + Dock)에서는 줄인 창이 제품 최소 크기 1280×720 아래로 계산되는 창 셋이 늘 "창 조건 어긋남"이 된다 — 게이트 모니터(단일 2560×1440)에서는 생기지 않는다(탐침). 시험 도구 쪽 다듬기 후보(9절 Q-I2-3).
 
 ## 7. Core 0.3.3 PATCH 판 올림(`fdd21bc5` — 태그 없음)
 
@@ -160,6 +177,9 @@ testcase 1,947 = I1 병합 뒤 main CI `20261220T083205Z-c1354b2-vtkn`(D-146 —
 | 판 suite 6(7절 — 판 올린 트리, `p6_full`과 동시) | 39 · 실패 0 · exit 0 · 179 s |
 | R1(판 올림 커밋 전) | exit 0 `checks=192 passed=192 findings=0` |
 | 끝 CI | 위 |
+| 창 레인 1(`lane_windowed.sh` — 03:39 ~ 03:42 · 사람 손으로 멈춤) | `p6_full_kbd` PASS · `p6_tour` · `p6_boko` FAIL(환경) · ui_tour PASS · W2 PASS(레인 셸을 멈춘 뒤 혼자 끝남 — 결과는 로그에서) |
+| 창 레인 2(`lane_windowed2.sh` — 손 없음 ≥ 90 s 기다림) | `p6_tour` · `p6_boko` PASS(대본 밖 입력 0) · 창 suite 16 중 15 통과 · UX-A03 실패(창 조건) · 1,395 s |
+| 창 레인 3(`lane_a03_debug.sh` — UX-A03만 · `BOKO_UI_DEBUG=1`) | 실패 1,242줄 모두 창 조건 어긋남 · 849 s · 끝에 모니터 1920×1080 하나 |
 
 ## 9. Queen 요청
 
@@ -168,6 +188,7 @@ testcase 1,947 = I1 병합 뒤 main CI `20261220T083205Z-c1354b2-vtkn`(D-146 —
 | 1 | **태그 `core-v0.3.3`** | 이 가지 병합 뒤 main의 병합 커밋에(판 글자 = `fdd21bc5`에서 0.3.3) — MODULE_SYSTEM 10.3절 "Phase 7" 1(태그 한 번) · 0.3.2 꼴. 새 벤치 zip 없음(D-149) |
 | 2 | INDEX | **더할 행 · 바꿀 상태 없음**(새 결함 0). 선택: Phase 7 고침 행(BUG-0064 · 0088 · 0089 · 0090 · 0093 · 0094 · 0095 · 0096 · 0097) 처리 칸에 "Core 0.3.3(`core-v0.3.3`)" 한 마디 — 결함 파일 "수정" 칸의 "판 글자는 단계 3 P7-I" 문구도 같은 뜻으로 바꿀지(파일은 각 작업자 소유였음 — 이 작업은 건드리지 않음). `검증됨`은 게이트 CI 뒤(그대로) |
 | 3 | CHANGELOG `[Unreleased]` · README | Phase 7 줄("Added — Phase 7" · 도구 · 측정)은 Phase 끝 보고 때(Queen — 0.3.2 때와 같음). `[0.3.3]` 절은 `fdd21bc5`에 있음 |
-| 4 | 창 몫 | 5절 — 화면이 풀리면 이 작업자가 이어서 돌린다(지시대로 잠금 풀림만 기다림). 풀리지 않은 채 Queen이 끝내려면 5절 표 그대로 |
+| 4 | 창 몫 | 5절 — 대리로 돌린 것 끝(UX-A03 빼고 통과). **UX-A03 · R3 창 ID 10 · R5 BUG-0064(windowed)는 창 게이트(`run_windowed_gate.sh` — 단일 2560×1440 주 모니터)에서** — 이 기계의 지금 모니터 구성(둘 · 실행 중 바뀜)으로는 게이트 조건이 안 된다 |
 | Q-I2-1 | ⑦ 컨트롤 수 −9(2절) | 결함 아님으로 받기(0.3.2 P6-FL 🎬 줄 끊기 — 넘겨서 봄) |
 | Q-I2-2 | 놀이 대본에 접근성 시작 설정이 없음(4절) | 단계 6 선택 후보(도구만 — Core 아님): `run_p4_flow.sh --a11y hc,rm,large` · `--locale xx` 같은 시작 견본 인수(VR-2 — 시작 견본은 허용, 바꾸는 것은 게임 흐름)로 고대비 · 움직임 줄이기 · 큰 글자 · xx 켠 채 `p6_full_kbd` · `p6_menu` 한 바퀴. 지금은 UX-H13 순회(24조합) + 놀이 대본(보통 설정 + 읽어 주기)으로 나눠 덮음 |
+| Q-I2-3 | UX-A03 창 조건 어긋남(5절 ②) | 결함 아님으로 받기(제품 결함 0 — 잘림 · 겹침 0). 선택(도구 · 시험만, Core 아님): ① `set_window` 줄인 창 계산에 창 최소 크기(1280×720)를 넣어, 줄여도 비율을 못 지키면 "창 조건 어긋남" 대신 "이 모니터로 못 잼"(대기)로 남기기 · ② 게이트 앞 확인(`run_windowed_gate.sh` 1b)에 모니터 수(하나) · 실행 중 바뀜 확인을 더하기 · ③ 첫 게이트에서 P7-R CR-R-2(W1 한도 · UX-A03 시험 인수) 실측 — 이번 대리 창 suite 1,395 s · UX-A03 847 s(모니터 조건 밖이라 참고만) |
