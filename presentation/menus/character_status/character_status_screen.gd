@@ -23,6 +23,12 @@ extends Control
 ## (Core 다음 PATCH BUG-0089) 3D 미리보기(SubViewport · 빛 · 환경 · 리그)는 **연 틀에 만들지 않고 다음 틀에** 만든다(PREVIEW_DELAY_FRAMES — 자리 카드는
 ##   연 틀부터 같은 크기라 배치가 바뀌지 않는다). 연 틀 = 2D 화면만. 다음 틀 전에 입기가 일어나면(반짝 = 소리 core.sfx.equip의 화면 짝) 그때 바로 만든다.
 ##   ADR-0024 "닫으면 해제"는 그대로 — 다시 열면 다시 만든다.
+## (BUG-0089 남은 몫 — P7-I1 · Queen D-143 리그 미리 데우기) 월드맵 위에서 열 때마다 미리보기 첫 그리기 틀이 160 ~ 214 ms였던 까닭 = 리그 재질(셰이더 키 2)이
+##   닫을 때 모두 풀려 셰이더가 지워지고, 열 때마다 새로 컴파일(GL 프로그램 · macOS Metal 변환)했다(BUG-0094와 같은 길 — 허브 위는 허브 리그가 키를 살려 둠).
+##   ① 미리보기를 만들 때 · 장착이 바뀔 때 그 재질의 셰이더 키를 앱 수명 ShaderKeeper(SceneManager.keep_shaders_from — 그룹으로 찾음)에 남긴다 →
+##      닫아도 셰이더와 미리보기 환경에서 만든 변형이 남아 다시 열 때 컴파일하지 않는다.
+##   ② 처음 여는 것: 월드맵 화면의 make_warmup()이 make_preview_warmup(같은 build_preview_viewport — 같은 환경 · 빛 · 리그 · 지금 장착 · 움직임 줄이기,
+##      크기만 작게)을 주고, SceneManager가 월드맵에 들어가는 덮개 아래에서 한 번 그려 키를 남긴 뒤 해제한다(노드는 남지 않음).
 
 const TABS: Array[StringName] = [&"record", &"wardrobe", &"achievements", &"collection"]
 const DEFAULT_TAB: StringName = &"wardrobe"
@@ -65,6 +71,9 @@ const CAM_TARGET := Vector3(0.0, 0.45, 0.0)
 const CAM_FOV: float = 32.0
 ## (BUG-0089) 미리보기를 만드는 _process 차례 — 1번째 = 연 틀(입력 · 흐름 처리 안에서 열렸으면 그 틀의 _process)이라 건너뛰고 2번째(다음 틀)에 만든다
 const PREVIEW_DELAY_FRAMES: int = 2
+## (BUG-0089 — P7-I1) 덮개 아래 미리 그리기(make_preview_warmup) — 셰이더 변형은 렌더 타깃 크기와 무관해서 작게(64 × 64 RGBA8 + 깊이 ≈ 32 KB, 한 틀만)
+const WARMUP_NAME: String = "StatusPreviewWarmup"
+const WARMUP_SIZE := Vector2i(64, 64)
 
 
 ## 직접 그리는 XP 막대(바탕 disabled_bg · 채움 brand_blue · 테두리 ink — BokoPalette, 고대비를 따라감)
@@ -472,12 +481,22 @@ func _build_preview_scene() -> void:
 	_viewport_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport_box.gui_input.connect(_on_preview_input)
 	_preview_panel.add_child(_viewport_box)
-	_viewport = SubViewport.new()
-	_viewport.name = "SubViewport"
-	_viewport.own_world_3d = true
-	_viewport.transparent_bg = true
-	_viewport.size = Vector2i(PREVIEW_REGULAR)
+	_viewport = build_preview_viewport(_services, _reduce)
 	_viewport_box.add_child(_viewport)
+	_pivot = _viewport.get_node_or_null(^"Pivot") as Node3D
+	_rig = _pivot.get_node_or_null(^"Boko") as CharacterRig if _pivot != null else null
+	_keep_preview_shaders()
+
+
+## (BUG-0089 — P7-I1) 3D 미리보기 SubViewport(own_world_3d · 투명 바탕 · 환경 · 해 Sun · 카메라 Camera · 돌림 축 Pivot 아래 리그 Pivot/Boko — 지금 장착 ·
+## 움직임 줄이기). 화면(_build_preview_scene)과 덮개 아래 미리 그리기(make_preview_warmup)가 같은 것을 쓴다 — 같은 환경 · 빛이라야 같은 셰이더 변형을
+## 그려 둔다(허브 리그만으로는 미리보기 첫 틀에 변형 컴파일이 남았다 — 메모 PHASE7_NOTES_I1.md). services가 없으면 리그 없이
+static func build_preview_viewport(services: AppServices, reduce_motion: bool) -> SubViewport:
+	var vp := SubViewport.new()
+	vp.name = "SubViewport"
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.size = Vector2i(PREVIEW_REGULAR)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var p := LowPolyPalette.new()
@@ -487,33 +506,56 @@ func _build_preview_scene() -> void:
 	e.ambient_light_energy = 0.7
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
-	_viewport.add_child(env)
+	vp.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-45.0, 30.0, 0.0)
 	sun.shadow_enabled = false
-	_viewport.add_child(sun)
+	vp.add_child(sun)
 	var cam := Camera3D.new()
 	cam.name = "Camera"
 	cam.fov = CAM_FOV
 	cam.transform = Transform3D(Basis.looking_at(CAM_TARGET - CAM_EYE, Vector3.UP), CAM_EYE)
 	cam.current = true
-	_viewport.add_child(cam)
-	_pivot = Node3D.new()
-	_pivot.name = "Pivot"
-	_viewport.add_child(_pivot)
-	_rig = _make_rig()
-	if _rig != null:
-		_rig.name = "Boko"
-		_pivot.add_child(_rig)
-		_rig.set_reduce_motion(_reduce)                     # (P6-I0) CharacterRig 계약 메서드(ARCHITECTURE v0.9.18 §9.1)
+	vp.add_child(cam)
+	var pivot := Node3D.new()
+	pivot.name = "Pivot"
+	vp.add_child(pivot)
+	var rig: CharacterRig = _make_rig(services)
+	if rig != null:
+		rig.name = "Boko"
+		pivot.add_child(rig)
+		rig.set_reduce_motion(reduce_motion)                 # (P6-I0) CharacterRig 계약 메서드(ARCHITECTURE v0.9.18 §9.1)
+	return vp
 
 
-func _make_rig() -> CharacterRig:
-	if _services == null or _services.assets == null:
+## (BUG-0089 — P7-I1) 덮개 아래에서 한 번 그릴 미리보기(SceneManager 미리 그리기 — 월드맵 화면 make_warmup): build_preview_viewport와 같고 크기만
+## WARMUP_SIZE · 한 번만 그림(UPDATE_ONCE). 움직임 줄이기 = 지금 설정(꾸미기 움직임 표면이 같게). 그린 뒤 SceneManager가 키를 남기고 해제한다
+static func make_preview_warmup(services: AppServices) -> SubViewport:
+	var reduce: bool = false
+	if services != null and services.settings != null and services.settings.is_loaded():
+		reduce = bool(services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+	var vp: SubViewport = build_preview_viewport(services, reduce)
+	vp.name = WARMUP_NAME
+	vp.size = WARMUP_SIZE
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return vp
+
+
+static func _make_rig(services: AppServices) -> CharacterRig:
+	if services == null or services.assets == null:
 		return null
-	var factory: RigFactory = RigFactory.from_assets(_services.assets, null, _services.logger)
-	return factory.create(RIG_KEY, LoadoutResolver.visuals(_services.progression))
+	var factory: RigFactory = RigFactory.from_assets(services.assets, null, services.logger)
+	return factory.create(RIG_KEY, LoadoutResolver.visuals(services.progression))
+
+
+## (BUG-0089 — P7-I1 머리 주석 ①) 미리보기 재질의 셰이더 키를 앱 수명 ShaderKeeper에 남긴다(SceneManager — 그룹으로 찾음, 없으면 = 시험 단독 · 아무 일 없음)
+func _keep_preview_shaders() -> void:
+	if _viewport == null or not is_instance_valid(_viewport) or not is_inside_tree():
+		return
+	var sm: SceneManager = get_tree().get_first_node_in_group(SceneManager.GROUP) as SceneManager
+	if sm != null:
+		sm.keep_shaders_from(_viewport)
 
 
 func _build_tabs() -> Control:
@@ -941,6 +983,7 @@ func _after_loadout_change() -> void:
 	if _rig != null:
 		LoadoutResolver.apply(_rig, _services.progression)
 		_sparkle()
+		_keep_preview_shaders()                         # (BUG-0089 ①) 새로 입은 꾸미기(유리 · 발광 표면 등)의 셰이더 키도 남긴다
 	_play_sfx(SFX_EQUIP)
 	_rebuild_content()
 

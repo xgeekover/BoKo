@@ -8,6 +8,9 @@ extends GdUnitTestSuite
 ## ② BUG-0089 모달 열기 첫 틀(대리 판별 — 시간 값이 아니라 "여는 틀에 하는 일"): 설정을 열 때 운영체제 음성 목록을 묻지 않는다(macOS에서 한 번 묻는 데
 ##   42 ~ 69 ms — 메모 `PHASE7_NOTES_O2.md` 3절, 부하 중 · 참고). 「보기 편하게」 탭을 볼 때 한 번 묻고 그 화면이 열린 동안 같은 언어 · 같은 포트로는 다시 묻지 않는다.
 ##   보코 상태를 열 때 3D 미리보기(SubViewport · 리그)는 연 틀에 만들지 않고 다음 틀에 만든다 — 자리(카드)는 연 틀부터 같은 크기, 닫으면 해제(ADR-0024 그대로).
+##   (P7-I1 — BUG-0089 남은 몫, Queen D-143 리그 미리 데우기) 미리보기 재질의 셰이더 키는 앱 수명 ShaderKeeper에 남아 닫아도 다음 열기에 다시 컴파일하지
+##   않고, 월드맵에 들어가는 덮개(제품 길이) 아래에서 같은 미리보기(환경 · 해 · 카메라 · 리그 장착)를 한 번 그려 둔다 — 판정은 키를 쥐었나 · 덮개 아래 그렸나 ·
+##   같은 셋업인가(시간 값 아님). 고치기 전 코드에서도 같은 판정이 돌도록 제품의 새 공개 함수를 쓰지 않는다(ShaderKeeper.held() · signature · 노드 이름).
 ## **실물**: 셸(App.boot · UIManager 배율 · 테마 교체 · 글꼴 · Core 카탈로그 · 의사 로케일 xx) · 실제 W1 모듈 · SettingsScreen · CharacterStatusScreen(실제 리그 · 자산).
 ## **대역**: TestServices(ShellFixture 기본) · FakeSpeechPort(음성 목록 · 부른 로케일 기록 — 실제 운영체제 음성은 시험이 부르지 않는다).
 
@@ -21,6 +24,9 @@ const TAB_COMPACT_W: float = 240.0
 ## 단추가 두 줄 이상으로 접혀야 하는 선택 줄(xx · large · 1280×720 — 결함 줄: 화면 탭 UI 크기 · 게임 탭 힌트 권하기)
 const MUST_WRAP: Array[String] = ["Row_ui_scale", "Row_offer_hints_after_failures"]
 const VOICES: Dictionary = {"ko": ["ko.voice.a"], "en": ["en.voice.a"], "xx": ["xx.voice.a"]}
+## (P7-I1) 월드맵 덮개 아래 미리 그리기 노드 이름(CharacterStatusScreen.WARMUP_NAME — 제품 상수를 쓰지 않는다, 머리 주석)
+const WARMUP_NAME: String = "StatusPreviewWarmup"
+const WAIT_MAX_MS: int = 20000
 
 var _sh: ShellFixture = null
 
@@ -192,8 +198,11 @@ func _key(code: Key) -> void:
 ## 「보기 편하게」 탭을 볼 때 그 언어로 묻는다(읽어 주기 줄 = 음성이 있으면 보임) → 다른 탭에서 값을 바꾸면 묻지 않음 → 언어를 바꾸면 그 언어로 묻고(음성이
 ## 없는 언어면 줄을 숨김) · 음성 포트가 바뀌면 새 포트에 묻는다. 같은 언어로 다시 물어도 운영체제에 가지 않는 것은 음성 어댑터의 기억(BUG-0095 —
 ## test_p7_o2_voice_list_cache.gd)이 지킨다 — 여기 대역 포트는 받은 질의를 모두 센다. ② 보코 상태: 연 틀에는 미리보기 SubViewport · 리그가 없고(자리 카드는 있음)
-## 다음 틀에 생긴다 — 카드 크기는 그대로 · 리그는 장착을 입은 채 트리 안 · 닫으면 해제(ADR-0024).
+## 다음 틀에 생긴다 — 카드 크기는 그대로 · 리그는 장착을 입은 채 트리 안 · 닫으면 해제(ADR-0024) · (P7-I1) 닫아도 그 재질의 셰이더 키는 ShaderKeeper에 남는다.
+## ③ (P7-I1 — Q-O2-2 리그 미리 데우기) 메인 메뉴 → 월드맵(덮개 제품 길이): 다 덮인 덮개 아래에 미리보기와 같은 셋업의 미리 그리기가 있었고 그때 이미 그 키를
+## 쥐었다 → 월드맵 위에서 연 미리보기 = 같은 셋업(크기만 다름) · 재질 키 모두 쥔 것 → 닫은 뒤 미리 그리기 · 미리보기 노드는 남지 않는다.
 ## 변이(메모 4절): 설정 `_refresh`가 음성 줄을 탭과 상관없이 다시 판정하게 되돌리면 ①의 첫 단언(0회)에서, 미리보기를 setup에서 만들게 되돌리면 ②의 연 틀 단언에서 실패한다.
+## (P7-I1 — 메모 PHASE7_NOTES_I1.md 5절) 고치기 전 코드(3ba4a955)에서는 ②의 키 단언과 ③의 미리 그리기 단언에서 실패한다.
 func test_opening_settings_and_status_keeps_slow_work_out_of_the_first_frame() -> void:
 	var s: AppServices = _sh.services
 	var ui: UIManager = _sh.ui()
@@ -262,7 +271,116 @@ func test_opening_settings_and_status_keeps_slow_work_out_of_the_first_frame() -
 			str(panel_rect), str(panel.get_global_rect())]).is_true()
 	var vp_id: int = vp.get_instance_id()
 	var rig_id: int = rig.get_instance_id()
+	var sigs: PackedStringArray = _signatures(vp)
+	vps.clear()
+	vp = null
+	rig = null
 	cs.get_back_button().pressed.emit()
 	await _sh.frames(3)
 	assert_bool(is_instance_id_valid(vp_id)).override_failure_message("preview viewport not released").is_false()
 	assert_bool(is_instance_id_valid(rig_id)).override_failure_message("preview rig not released").is_false()
+	var keeper: ShaderKeeper = _sh.scenes().get_shader_keeper()
+	assert_bool(sigs.is_empty()).override_failure_message("the preview had no 3D materials").is_false()
+	for sig: String in sigs:                                                  # (P7-I1) 닫아 재질이 모두 풀려도 그 셰이더 키는 남는다
+		assert_bool(_held(keeper, sig)).override_failure_message(
+				"the preview material key was not kept after closing (recompiles on the next open - BUG-0089): %s" % sig).is_true()
+	# ③ (P7-I1) 월드맵에 들어가는 덮개 아래 미리 그리기 → 월드맵 위에서 열기
+	var sm: SceneManager = _sh.scenes()
+	sm.transition_time_scale = 1.0
+	assert_bool(s.game.open_world_map().ok).is_true()
+	var warm: Dictionary = {}
+	var t0: int = Time.get_ticks_msec()
+	while sm.is_transitioning() and Time.get_ticks_msec() - t0 < WAIT_MAX_MS:
+		await get_tree().process_frame
+		var w: SubViewport = _sh.main.find_child(WARMUP_NAME, true, false) as SubViewport
+		if w != null and warm.is_empty():
+			var wsigs: PackedStringArray = _signatures(w)
+			var all_held: bool = not wsigs.is_empty()
+			for ws: String in wsigs:
+				all_held = all_held and _held(keeper, ws)
+			warm = {"setup": _preview_setup(w), "held": all_held, "covered": sm.is_transitioning() and _cover_full()}
+	sm.transition_time_scale = 0.0
+	assert_bool(sm.is_transitioning()).is_false()
+	assert_bool(warm.is_empty()).override_failure_message(
+			"the status preview was not drawn under the world map cover (first open on the map compiles the rig shaders - BUG-0089)").is_false()
+	if warm.is_empty():
+		return
+	assert_bool(bool(warm["covered"])).override_failure_message("the warm-up existed while the cover was not full").is_true()
+	assert_bool(bool(warm["held"])).override_failure_message("the warm-up keys were not kept by the ShaderKeeper").is_true()
+	var cs2: CharacterStatusScreen = ui.push(&"character_status", {"tab": &"wardrobe"}) as CharacterStatusScreen
+	assert_object(cs2).is_not_null()
+	await _sh.frames(4)
+	var vp2: SubViewport = cs2.get_preview_viewport()
+	assert_object(vp2).is_not_null()
+	assert_dict(_preview_setup(vp2)).override_failure_message("the warm-up is not the same setup as the preview (environment · light · camera · rig)") \
+			.is_equal(warm["setup"] as Dictionary)
+	for sig2: String in _signatures(vp2):
+		assert_bool(_held(keeper, sig2)).override_failure_message("a preview key on the map was not warmed: %s" % sig2).is_true()
+	var vp2_id: int = vp2.get_instance_id()
+	vp2 = null
+	cs2.get_back_button().pressed.emit()
+	await _sh.frames(3)
+	assert_bool(is_instance_id_valid(vp2_id)).override_failure_message("preview viewport on the map not released").is_false()
+	assert_object(_sh.main.find_child(WARMUP_NAME, true, false)).override_failure_message("the warm-up stayed in the tree").is_null()
+
+
+## (P7-I1) 덮개가 다 덮였나(SceneManager 덮개 — 셸 오버레이 루트의 LoadingOverlay 스크립트 노드)
+func _cover_full() -> bool:
+	for n: Node in _sh.main.find_children("*", "Control", true, false):
+		var sc: Script = n.get_script() as Script
+		if sc != null and sc.resource_path == SceneManager.LOADING_OVERLAY_SCRIPT:
+			return bool(n.call(&"is_covered"))
+	return false
+
+
+## (P7-I1) root 아래 3D 재질(BaseMaterial3D — 표면 · 덮어쓰기 · 다음 패스)의 ShaderKeeper 서명 — 시험 쪽 독립 훑기(제품 ShaderKeeper의 훑기를 쓰지 않는다)
+static func _signatures(root: Node) -> PackedStringArray:
+	var found: Dictionary = {}
+	for n: Node in [root] + root.find_children("*", "GeometryInstance3D", true, false):
+		var mats: Array[Material] = []
+		if n is GeometryInstance3D:
+			mats.append((n as GeometryInstance3D).material_override)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			for i: int in range(mi.get_surface_override_material_count()):
+				mats.append(mi.get_surface_override_material(i))
+			if mi.mesh != null:
+				for j: int in range(mi.mesh.get_surface_count()):
+					mats.append(mi.mesh.surface_get_material(j))
+		for m: Material in mats:
+			while m != null:
+				if m is BaseMaterial3D:
+					found[ShaderKeeper.signature(m)] = m
+				m = m.next_pass
+	return PackedStringArray(found.keys())
+
+
+## (P7-I1) ShaderKeeper가 그 서명을 쥐었나(고치기 전에도 있는 held() · signature로 — 서명이 같은 재질이 쥐어져 있나)
+static func _held(keeper: ShaderKeeper, sig: String) -> bool:
+	for m: Resource in keeper.held():
+		if m is Material and ShaderKeeper.signature(m as Material) == sig:
+			return true
+	return false
+
+
+## (P7-I1) 미리보기 셋업(크기 뺌): 세계 · 바탕 · 환경 · 해 · 카메라 · 리그 장착 · 재질 서명 — 덮개 아래 미리 그리기가 같은 셰이더 변형을 그리는지 보는 비교 값
+static func _preview_setup(vp: SubViewport) -> Dictionary:
+	var d: Dictionary = {"own_world": vp.own_world_3d, "transparent": vp.transparent_bg}
+	var we: WorldEnvironment = vp.find_children("*", "WorldEnvironment", true, false).front() as WorldEnvironment \
+			if not vp.find_children("*", "WorldEnvironment", true, false).is_empty() else null
+	if we != null and we.environment != null:
+		var e: Environment = we.environment
+		d["env"] = [e.background_mode, e.ambient_light_source, e.ambient_light_color, e.ambient_light_energy, e.tonemap_mode]
+	var sun: DirectionalLight3D = vp.find_child("Sun", true, false) as DirectionalLight3D
+	if sun != null:
+		d["sun"] = [sun.shadow_enabled, sun.rotation_degrees.snapped(Vector3.ONE * 0.01), sun.light_energy]
+	var cam: Camera3D = vp.get_camera_3d()
+	if cam != null:
+		d["cam"] = [cam.fov, cam.transform]
+	var rig: CharacterRig = vp.find_child("Boko", true, false) as CharacterRig
+	if rig != null:
+		d["rig"] = LoadoutResolver.describe(rig)
+	var sigs: PackedStringArray = _signatures(vp)
+	sigs.sort()
+	d["sigs"] = sigs
+	return d

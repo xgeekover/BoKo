@@ -169,6 +169,15 @@ func _notification(what: int) -> void:
 		_refit_top_bar_next_frame()
 
 
+## (BUG-0089 — P7-I1) 화면 계약 선택 메서드(SceneManager 머리 주석 ③): 월드맵에 들어가는 덮개 아래에서 한 번 그려 둘 것 = 👕 보코 상태의 3D 미리보기
+## (CharacterStatusScreen.make_preview_warmup — 같은 환경 · 리그 · 지금 장착). 월드맵 위에서 처음 열 때 리그 재질 셰이더를 컴파일하지 않게(그 키는
+## SceneManager ShaderKeeper가 앱 수명 동안 쥔다). 👕 목적지가 없으면 null
+func make_warmup() -> Node:
+	if _ui == null or not _ui.has_screen(CHARACTER_SCREEN):
+		return null
+	return CharacterStatusScreen.make_preview_warmup(_services)
+
+
 func teardown() -> void:
 	if _map != null and is_instance_valid(_map) and _map.island_pressed.is_connected(_on_island_pressed):
 		_map.island_pressed.disconnect(_on_island_pressed)
