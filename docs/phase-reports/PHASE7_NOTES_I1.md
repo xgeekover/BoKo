@@ -19,7 +19,7 @@
 | 3 | 회귀 시험(headless 대리) — 고치기 전 실패 확인 | 끝 — 두 시험 모두 고치기 전 FAILED | 5절 |
 | 4 | 실측(같은 때 A/B ≥ 5) | 벤치 실측은 **창 실행 대기**(화면 잠김) → 단계 4 P7-M 2차. 창 탐침 같은 때 A/B 5 × 5는 함(부하 중 — 참고) | 3절 |
 | 5 | 결함 파일 두 개 `수정됨` | 끝(고침과 같은 커밋) | 결함 파일 |
-| 6 | 관련 suite · R1 · R2 · `run_ci.sh --phase 7` | 7절 | 7절 |
+| 6 | 관련 suite · R1 · R2 · `run_ci.sh --phase 7` | 끝 — 고침 커밋 `e7a20b3`에서 run `20261220T073810Z-e7a20b3-mq1z`, FAIL = 기대한 셋뿐 | 7절 |
 
 ## 2. 원인 확인
 
@@ -186,6 +186,7 @@ headless 더미 렌더러라 GPU · 드라이버 쪽은 재지 못함. 다른 �
 | `build/scratch/I1/ab/run_ab.sh`(창 탐침 A/B 5 × 5 — 커밋 안 함) | 3.2절 값 · 되돌림 `cmp` 4/4 |
 | `tools/ci/to 900 tools/ci/g --headless --path . --import`(새 시험 `.uid`) | exit 0 · `test_p7_i1_first_frame.gd.uid` 생김 |
 | R1 · R2 · 추출기(커밋 전) | R1 exit 0 `checks=192 passed=192 findings=0` · R2 exit 0(출력 폴더 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| `tools/ci/run_ci.sh --phase 7`(깨끗한 트리 `e7a20b3` · G1 dirty=False phase=7 · Queen · P7-J2 CI와 동시 — 부하 중) | run_id `20261220T073810Z-e7a20b3-mq1z` · `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1 `not_run` · R3 `not_executed=10 failed=0`(창 모드) · R5 `BUG-0064(windowed)`뿐**(지시가 기대한 셋). R1 required 664 missing 0 · R2 dup 0 · R4 665 · R5 BUG-0089 ok · **BUG-0097 ok**. C6 testcase **1,939** · 실패 0(새 BUG-0097 시험 · 늘린 BUG-0089 함수 PASSED) · C6 3,038 s(부하 중 — 참고). 그 밖 검사 모두 pass(V1 ~ V12 · CU1 · PI · L1 `files=855` · T1 · M1 ~ M7 · S1 · G1) |
 
 ## 8. Queen 요청
 
