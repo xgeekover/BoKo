@@ -233,3 +233,12 @@
 
 없음(다음 번호 BUG-0102는 쓰지 않음).
 
+## 14. 끝 CI
+
+- `BOKO_GODOT_HOME=build/scratch/f/ghome caffeinate -dimsu tools/ci/to 10800 tools/ci/run_ci.sh --phase 7` — 깨끗한 트리 `f5b01e21`(G1 `commit=f5b01e21862a dirty=False phase=7`) ·
+  run **`20261221T071156Z-f5b01e2-j3gx`**(07:11:56Z → 08:03:44Z) · 마지막 줄 **`CI_VERDICT RESULT: FAIL failed_checks=3`** = 브리프가 기대한 셋뿐:
+  PR1 `not_run` · R3 `not_executed=10 failed=0` · R5 BUG-0064(`gdunit_wnd` — 창 몫).
+- R5 이 작업 태그: BUG-0090 · 0099 · 0100 · 0101 모두 `ok`(BUG-0098은 `분석됨`이라 R5가 요구하지 않음 — 시험은 C6에서 통과). R1 `required=664 missing=0` · R2 `dup=0 orphan=0 placement=0` ·
+  R4 `planned_total=665` · S1 44/44 · L1 PASS `files=862` · CU1 PASS · M3 · M6 PASS(`checks=157`).
+- GdUnit4 testcase **1,959 · 0 errors · 0 failures**(P7-M2 `2gv5` 1,947 + 이 작업 새 시험 12 = 3 · 2 · 4 · 3) → 기존 testcase 깨짐 0. 이 줄은 CI 뒤 문서만 고친 커밋으로 더했다.
+
