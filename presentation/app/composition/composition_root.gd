@@ -21,7 +21,7 @@ extends RefCounted
 ##   P6(P6-PR): progression/cosmetics.json·achievements.json → CoreProgressionCatalog → ProgressionService.set_core_catalog(같은 규칙 —
 ##   없음·깨짐 = boot_errors, 빈 카탈로그) · 플레이 시간 시계 PlayTimeClock 하나(GameManager 신호에 잇고 해제 때 끊는다 — DATA_MODEL §12.3).
 ##   (P6-I0) AppServices.speech = GodotSpeechAdapter(CR-AX-1 — (BUG-0095 · CR-O2-4) 설정 서비스를 만든 뒤 설정 버스에 잇는다: 읽어 주기 값이 바뀌면 음성 목록
-##   기억을 비움) · 시계 둘(플레이 시간 · 쉬어 가기)의 "세는 때" 규칙 = PlayGate 하나 —
+##   기억을 비움 · (BUG-0101) 앱 창(SceneTree root)에 잇는다: 포커스를 다시 얻으면 "음성 없음" 기억을 잊음) · 시계 둘(플레이 시간 · 쉬어 가기)의 "세는 때" 규칙 = PlayGate 하나 —
 ##   AppServices.play_clock(Main poll · App 종료 flush · 창 포커스).
 ## 빌드 프로필(build_profile — App._make_config가 부른다): 기능 태그 bench = &"bench"(벤치 빌드는 릴리스 템플릿 + bench 태그 —
 ##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
@@ -131,6 +131,9 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.settings = SettingsService.new(s.save_storage, s.localization, s.platform, s.events, s.logger)
 	if s.speech is GodotSpeechAdapter:   # (BUG-0095 · CR-O2-4) 음성 어댑터의 음성 목록 기억 — 읽어 주기 값이 바뀌면 비운다(언어가 바뀔 때는 어댑터가 스스로)
 		(s.speech as GodotSpeechAdapter).watch_settings(s.events, s.settings)
+		var tree: SceneTree = Engine.get_main_loop() as SceneTree
+		if tree != null:
+			(s.speech as GodotSpeechAdapter).watch_focus(tree.root)   # (BUG-0101) 앱 창이 포커스를 다시 얻으면 "음성 없음" 기억을 잊음
 	s.save = SaveManager.new(s.save_storage, s.clock, s.events, s.logger)
 	s.worlds = WorldRegistry.new()
 	_read_presentation_data(s)

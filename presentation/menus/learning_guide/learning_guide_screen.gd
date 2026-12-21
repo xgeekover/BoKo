@@ -12,6 +12,9 @@ extends Control
 ## 움직임: 보코 그림(NewBlockArt)만 — 설정 accessibility.reduce_motion이면 멈춘 한 장(바뀌면 바로 따른다). 고대비 = 테마 변형만 쓴다(직접 색 없음 —
 ##   ○ 고리는 테마 글자색). 키보드: Tab 차례 = ← 뒤로 → 탭 → 쪽 안 단추(목록 카드·보기·이전/다음) · 글만 있는 쪽은 넘기는 영역이 초점을 받아 ↑↓로 넘긴다.
 ## Compact(1280×720): 바깥 여백·탭·목록 카드를 줄인다(layout_mode_changed).
+## (Core 0.3.4 BUG-0099 — P7-F) **쪽은 처음 고를 때 짓는다**(_ensure_page): 여는 틀에는 탭 단추 다섯 + 여는 탭 쪽 하나만. 전에는 다섯 쪽(벤치 저장 = 노드
+##   616개 · 글 · 블록 그림)을 한 틀에 지어 그 틀이 100 ms를 넘었다(허브 위 📖). 지은 쪽은 닫을 때까지 그대로 · 블록 고르기 · 다시 보기 공개 메서드도 그 쪽을
+##   먼저 짓는다. 씬 · 스크립트 읽기는 SceneManager 미리 읽기(머리 주석 ④)가 맡는다.
 
 const TAB_ICONS: Dictionary = {&"blocks": "list", &"learned": "cap", &"journal": "flag", &"parents": "info", &"tutorial": "restart"}
 const TAB_SIZE_REGULAR := Vector2(240.0, 80.0)
@@ -156,7 +159,9 @@ var _margin: MarginContainer = null
 var _back: Button = null
 var _tab_row: HFlowContainer = null
 var _tabs: Dictionary = {}               # tab → Button
-var _pages: Dictionary = {}              # tab → Control(Page_<tab>)
+var _pages: Dictionary = {}              # tab → Control(Page_<tab>) — (BUG-0099) 처음 고를 때 짓는다(지은 쪽만 있다)
+var _stack: Control = null               # 쪽 더미(Pages)
+var _layout: UIManager.LayoutMode = UIManager.LayoutMode.REGULAR   # 마지막으로 맞춘 배치(나중에 지은 쪽에도 같은 크기)
 var _lists: Array[ScrollContainer] = []  # 목록 열(블록·튜토리얼) — Compact 폭
 var _cards: Array[Button] = []           # 목록 카드(블록·튜토리얼) — Compact 높이
 var _block_buttons: Dictionary = {}      # block_id → Button
@@ -206,15 +211,12 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	_tab_row.add_theme_constant_override("h_separation", UiTokens.GAP_M)
 	_tab_row.add_theme_constant_override("v_separation", LIST_GAP)
 	col.add_child(_tab_row)
-	var stack := Control.new()
-	stack.name = "Pages"
-	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(stack)
-	_add_tab(stack, &"blocks", _build_blocks())
-	_add_tab(stack, &"learned", _build_learned())
-	_add_tab(stack, &"journal", _build_journal())
-	_add_tab(stack, &"parents", _build_parents())
-	_add_tab(stack, &"tutorial", _build_tutorial())
+	_stack = Control.new()
+	_stack.name = "Pages"
+	_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(_stack)
+	for t: StringName in LearningGuideModel.TABS:
+		_add_tab(t)                                  # (BUG-0099) 탭 단추만 — 쪽은 처음 고를 때 짓는다(_ensure_page)
 	if services != null and services.events != null:
 		services.events.settings_changed.connect(_on_settings_changed)
 	_apply_layout(UIManager.LayoutMode.REGULAR)
@@ -257,6 +259,7 @@ func get_stage_id() -> StringName:
 
 
 func select_block(block_id: StringName) -> void:
+	_ensure_page(&"blocks")
 	_select_block(block_id)
 
 
@@ -265,6 +268,7 @@ func get_selected_block() -> StringName:
 
 
 func open_replay(id: StringName) -> void:
+	_ensure_page(&"tutorial")
 	_open_replay(id)
 
 
@@ -273,6 +277,7 @@ func get_replay() -> Dictionary:
 
 
 func replay_step(delta: int) -> void:
+	_ensure_page(&"tutorial")
 	_step_replay(delta)
 
 
@@ -282,33 +287,58 @@ static func node_name_for(prefix: String, id: String) -> String:
 
 
 # ------------------------------------------------------------------------------------------------ 탭
-func _add_tab(stack: Control, tab: StringName, page: Control) -> void:
+func _add_tab(tab: StringName) -> void:
 	var b: Button = UiBuild.button("core.ui.guide.tab." + String(tab), &"SecondaryButton", TAB_SIZE_REGULAR)
 	b.name = "Tab_" + String(tab)
 	UiBuild.set_icon(b, String(TAB_ICONS.get(tab, "")), ICON_PX)
 	b.pressed.connect(_select_tab.bind(tab))
 	_tab_row.add_child(b)
 	_tabs[tab] = b
+
+
+## (BUG-0099) 그 탭의 쪽(Page_<tab>)을 처음 쓸 때 짓는다 — 연 틀에는 여는 탭 하나만(예전: 다섯 쪽 · 노드 616개를 한 틀에). 지은 쪽은 화면을 닫을
+## 때까지 그대로(다시 고르면 그 쪽을 보인다). 공개 메서드(블록 고르기 · 다시 보기)도 그 쪽을 먼저 짓는다
+func _ensure_page(tab: StringName) -> Control:
+	if _pages.has(tab):
+		return _pages[tab] as Control
+	var page: Control = null
+	match tab:
+		&"blocks":
+			page = _build_blocks()
+		&"learned":
+			page = _build_learned()
+		&"journal":
+			page = _build_journal()
+		&"parents":
+			page = _build_parents()
+		&"tutorial":
+			page = _build_tutorial()
+	if page == null:
+		return null
 	page.name = "Page_" + String(tab)
 	UiBuild.full_rect(page)
 	page.visible = false
-	stack.add_child(page)
+	_stack.add_child(page)
 	_pages[tab] = page
 	for sc: Node in page.find_children("*", "ScrollContainer", true, false):
 		if sc is PageScroll:
 			(sc as PageScroll).watch()
+	_apply_layout(_layout)                       # 새 목록 열 · 카드에도 지금 배치 크기
+	return page
 
 
 func _select_tab(tab: StringName) -> void:
-	if not _pages.has(tab):
+	if not _tabs.has(tab) or _ensure_page(tab) == null:
 		return
 	_tab = tab
 	for t: Variant in _pages.keys():
 		(_pages[t] as Control).visible = t == tab
-		(_tabs[t] as Button).theme_type_variation = &"SelectedButton" if t == tab else &"SecondaryButton"
+	for b: Variant in _tabs.keys():
+		(_tabs[b] as Button).theme_type_variation = &"SelectedButton" if b == tab else &"SecondaryButton"
 
 
 func _apply_layout(mode: UIManager.LayoutMode) -> void:
+	_layout = mode
 	var compact: bool = mode == UIManager.LayoutMode.COMPACT
 	var m: int = UiTokens.GAP_L if compact else UiTokens.GAP_XL
 	for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
