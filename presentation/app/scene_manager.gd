@@ -27,7 +27,11 @@ extends Node
 ##      (원인마다 한 번)하고 **건너뛴다(해제하지 않는다 — 그 노드는 아직 화면 것)**. 셰이더 키는 그 노드가 **한 틀 실제로 그려진 뒤**에만 "데워짐"으로 적는다
 ##      (붙인 뒤 엔진이 그린 틀 수가 늘었나 — Engine.get_frames_drawn). 창이 최소화돼 그 틀이 안 그려지면 적지 않아 다음 들어갈 때 다시 그린다. 그린 틀이
 ##      하나도 없는 실행(headless — 그리기 · 셰이더 컴파일 자체가 없다)은 붙였다 뗀 것을 그린 것으로 본다(다시 해도 얻는 것이 없음).
-##   덮개 연출이 없으면(길이 0 — 시험 셸 · none) 예전 그대로(같은 틀 S2 · 바로 걷기 · 미리 그리기 없음 — 덮개가 없어 숨길 곳이 없다).
+##   ④ (Core 0.3.4 — BUG-0098 · BUG-0099, P7-F) **메뉴 화면 미리 읽기**: 앱에서 처음 덮개 연출이 있는 전환(부팅 → 메인 메뉴)의 ③ 차례에 한 번,
+##      처음 열 때 멈칫하던 메뉴 화면(WARM_SCREENS — ⚙ 설정 · 📖 배움 노트 · 👕 보코 상태)의 씬을 core 범위(앱 수명)로 **스레드 로딩**(request_async)
+##      한다. 처음 여는 틀의 대부분이 그 씬 · 스크립트를 디스크에서 읽고 컴파일하는 일이었다(headless M4 탐침: 배움 노트 load 38 ms · 설정 22 ms —
+##      메모 PHASE7_NOTES_F.md 5절). 노드는 만들지 않는다(RM-6 — 연 화면은 닫으면 해제 그대로, ADR-0024). 틀을 더 쓰지 않는다(기다리지 않음).
+##   덮개 연출이 없으면(길이 0 — 시험 셸 · none) 예전 그대로(같은 틀 S2 · 바로 걷기 · 미리 그리기 · 미리 읽기 없음 — 덮개가 없어 숨길 곳이 없다).
 ## (BUG-0089) GROUP — 화면이 자기 재질 셰이더 키를 남길 때 이 노드를 찾는 길(keep_shaders_from — 보코 상태 미리보기).
 ## **있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE · PUZZLE(P3-G) + **WORLD_MAP · HUB(P4-G 단계 3 — §5.14.3 표·§7.3·§7.4)**. 콘텐츠
 ##   인스턴스(Node)는 캐시하지 않는다(SC-2).
@@ -87,6 +91,8 @@ const WARMUP_METHOD: StringName = &"make_warmup"
 const WARMUP_LOG_MAX: int = 16
 ## (R-β 5) 넘겨받은 미리 그리기 노드 id를 이만큼 기억한다(같은 노드를 다시 주는 계약 위반 판별)
 const WARMUP_TAKEN_MAX: int = 32
+## (BUG-0098 · BUG-0099 — 머리 주석 ④) 미리 읽을 메뉴 화면 id(UIManager.SCREENS 키 — 경로는 화면 표에서). 탐험 · 퍼즐 위에서 여는 화면
+const WARM_SCREENS: Array[StringName] = [&"settings", &"learning_guide", &"character_status"]
 
 ## 전환 연출 길이 배율(테스트는 0 — 연출 없이 같은 S1~S7 순서). 제품 = 1.0.
 var transition_time_scale: float = 1.0
@@ -135,6 +141,7 @@ var _warm_open: Array[Dictionary] = []   # (R-β 5) 붙인 미리 그리기마�
 var _warm_drawn_mark: int = -1           # (R-β 5) 붙일 때 엔진이 그린 틀 수
 var _warm_taken: Array[int] = []         # (R-β 5) 넘겨받은 미리 그리기 노드 id(최근 WARMUP_TAKEN_MAX개)
 var _warm_warned: Dictionary = {}        # (R-β 5) 계약 위반 경고를 낸 "화면 스크립트|원인" → true(한 번만)
+var _screens_warm: PackedStringArray = PackedStringArray()   # (BUG-0098 · 0099 ④) 미리 읽기를 요청한 화면 씬 경로(앱에서 한 번 — 비면 아직)
 
 
 func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_root: CanvasLayer, input: InputManager) -> void:
@@ -301,6 +308,7 @@ func _step_cover_frames() -> void:
 	_drop_warmups()                                      # ③ 미리 그리기는 붙인 틀 끝에 그려졌다
 	if _warm_pending:
 		_warm_pending = false
+		_warm_screens()                                  # ④ 앱에서 한 번 — 스레드 로딩이라 이 틀을 늘리지 않는다
 		if _start_warmups() > 0:
 			_heavy_frame = now                           # ③ 새 장면 첫 그리기와 다른 틀에서 그린다(한 틀에 두 컴파일이 겹치지 않게)
 			return
@@ -698,6 +706,30 @@ func _start_warmups() -> int:
 		_warmups.append(w)
 		_warm_open.append({"entry": entry, "keys": keys})
 	return _warmups.size()
+
+
+## (BUG-0098 · BUG-0099 — 머리 주석 ④) 메뉴 화면 씬을 core 범위로 스레드 로딩 요청(앱에서 한 번). 결과는 기다리지 않는다 — 다 읽기 전에 그 화면을
+## 열면 UIManager의 load가 같은 로딩을 이어받는다(예전과 같은 비용). 화면 표에 없거나 파일이 없는 id는 건너뛴다
+func _warm_screens() -> void:
+	if not _screens_warm.is_empty() or _services == null or _services.assets == null:
+		return
+	for id: StringName in WARM_SCREENS:
+		var path: String = String(UIManager.SCREENS.get(id, ""))
+		if path.is_empty() or not ResourceLoader.exists(path):
+			continue
+		_screens_warm.append(path)
+		_services.assets.request_async(path, AssetLoaderPort.SCOPE_CORE)
+	if _screens_warm.is_empty():
+		_screens_warm.append("")                          # 읽을 것이 없어도 다시 묻지 않는다
+
+
+## 시험 · 진단 — 미리 읽기를 요청한 메뉴 화면 씬 경로(머리 주석 ④ — 아직이면 빈 것)
+func get_warmed_screens() -> PackedStringArray:
+	var out := PackedStringArray()
+	for p: String in _screens_warm:
+		if not p.is_empty():
+			out.append(p)
+	return out
 
 
 ## (R-β 5) make_warmup이 준 값을 계약대로 넘겨받는다 — 새로 만든 · 부모 없는 노드면 그 노드(소유가 이 SceneManager로), null이면 null(미리 그리기 없음),

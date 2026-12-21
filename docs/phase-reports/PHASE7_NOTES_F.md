@@ -12,11 +12,11 @@
 | 1 | BUG-0100 움직임 줄이기 → 전환 덮개 · 셸 경로 회귀 시험 | 끝 | 2절 |
 | 2 | BUG-0101 음성 목록 다시 묻기(BUG-0095 그대로) | 끝 | 3절 |
 | 3 | `make_warmup()` 방어(계약 — 브리프 3.1-3) | 끝 | 4절 |
-| 4 | BUG-0099 허브 위 배움 노트 열기 첫 틀 | 진행 전 | — |
-| 5 | BUG-0098 설정 열기 첫 틀 | 진행 전 | — |
+| 4 | BUG-0099 허브 위 배움 노트 열기 첫 틀 | 고침 · 시험 끝 — A/B 남음 | 5절 |
+| 5 | BUG-0098 설정 열기 첫 틀 | 고침 · 시험 끝 — A/B 남음 | 6절 |
 | 6 | BUG-0090 시험 보강 | 진행 전 | — |
 | 7 | (선택) N-I1-01 | 진행 전 | — |
-| 8 | 발자국 번호 대비 — Queen이 전하는 사용자 결정 뒤 | 결정 대기 | — |
+| 8 | 발자국 번호 대비 — Queen이 전하는 사용자 결정 뒤 | 결정 받음(사용자 2026-12-21 — 안 A 그대로 · BRIEF 다음 결정 번호로 적힐 예정 — Queen 전달) · 진행 전 | — |
 | 9 | Core 0.3.4 PATCH(마지막) | 진행 전 | — |
 
 ## 2. BUG-0100 — 움직임 줄이기가 전환 덮개에 닿지 않음
@@ -87,6 +87,36 @@
 - 관련 suite(고친 뒤 · 부하 중): `tests/integration/scene` 전부(BUG-0097 ④ 포함) · BUG-0089 미리 그리기(`test_p7_o2_settings_status`) · `test_menu_p4` · `tests/unit/presentation/menus`
   = **35 testcase 실패 0** · L1 PASS violations=0 files=861.
 
+## 5. BUG-0099 — 허브 위 배움 노트 열기 첫 틀
+
+- **방법**: ① headless 탐침(scratch `build/scratch/f/probe/test_lg_probe.gd` — 커밋 안 함): 벤치와 같은 저장(`bench_p5.seed_save` — 네 월드 ★3) · 제품 조립(벤치 프로필) ·
+  허브 위에서 설정 → 보코 상태 → 배움 노트 순서로 열며 `UIManager.push`를 쪼갬(`_instance` · `_hide_top` · `add_child` · 남은 틀) + 글꼴 캐시 글자 수.
+  ② BENCH-05 P6 `ui` 대본 그대로를 **편집기 실행 파일 headless**로(`bench_runner.tscn -- --bench=BENCH-05 --p6=ui`) — 열린 첫 틀 = 그 틀의 CPU 일(그리기 없음).
+  ③ 창 프로파일(**자물쇠** · 잠김 아님 · 입력 없음 ≥ 90 s 확인 · 실행마다 쉼 시간 대조 — 입력 0): 같은 흐름을 창(1280×720 · 편집기 실행 파일)으로 — 틀 간격 · 여는 호출 시간.
+  GL 호환 렌더러라 뷰포트 렌더 시간 측정(CPU 0.5 ms 안팎 · GPU 0)은 쓸 수 없었다 — 첫 틀 간격 − 여는 호출 시간을 보통 틀과 견줌. **모두 부하 중 · 참고**(다른 작업자).
+- **headless 쪼갬(M4 · 참고)**: 첫 push 74.6 ms = **`load()` 38.3**(씬 · 스크립트 읽기 · 컴파일) + 짓기 8.1(바깥) + 트리에 붙이기 2.3 + 남은 틀 1.9 · 새 글자 16개.
+  두 번째 push 23.9 ms. 짓기 = 다섯 쪽 모두(노드 616: 블록 76 · 배운 것 211 · 일지 248 · 어른 45 · 튜토리얼 21 — 보이는 것은 하나).
+  설정(6절)도 같은 꼴. → **여는 틀은 디스크 읽기 · 컴파일 + 안 보이는 쪽 짓기**.
+- **창 프로파일(참고)**: 첫 틀 간격 ≈ 여는 호출 + 보통 틀 하나(25 ~ 30 ms) — 기준 96.3 · 102.0 · 176.1(호출 66.0 · 74.7 · 147.2) / 고친 뒤 38.9 · 38.9 · 45.5
+  (호출 11.2 · 11.9 · 22.6). 첫 그리기에 따로 붙는 몫(셰이더 컴파일 · 글자 올리기)은 보이지 않았다. N-I1-01(입기 반짝)과 같은 원인은 보이지 않음 → 7번은 하지 않음.
+- **고침**: ① SceneManager 머리 주석 ④ 메뉴 화면 미리 읽기(처음 연출 있는 전환의 덮개 아래 · core 범위 스레드 로딩 · 앱에서 한 번 · 노드 없음 · 틀 안 늘림 ·
+  연출 없는 시험 셸은 예전 그대로 · 진단 `get_warmed_screens()`). ② 배움 노트 쪽은 처음 고를 때 짓기(`_ensure_page` — 여는 틀 616 → 91 노드).
+  UIManager(소유 밖)는 건드리지 않았다 — 같은 `load()`가 캐시에서 바로 돌아온다(RM-1 같은 경로 = 같은 인스턴스).
+- **headless 벤치(같은 대본 · 번갈아 · 참고 — 열린 첫 틀 ms)**: 기준 73.6 · 64.5 · 62.5 → 미리 읽기만 38.8 · 26.5 · 36.3 → 미리 읽기 + 쪽 나중에 21.8 · 23.2.
+  쪽 나중에만(미리 읽기 없이) 49.8.
+- **시험** `tests/integration/scene/test_p7_f_menu_first_open.gd`(새 · C6): BUG-0099 · BUG-0098 태그 함수 + 연출 없는 셸은 미리 읽기 없음.
+  고치기 전(SceneManager · 배움 노트 = `dd53580f`) **3 함수 모두 FAILED(13 실패)** · 고친 뒤 PASSED. 관련 suite 108 testcase 실패 0 · L1 PASS.
+- **같은 시각 A/B**: (남음 — 벤치 빌드 둘 · 자물쇠)
+
+## 6. BUG-0098 — 설정 열기 첫 틀
+
+- **headless 쪼갬(참고)**: 첫 열기 48 ~ 54 ms = `load()` 22.1 + 짓기 4.1(바깥) + **트리에 붙이기 22.8**(두 번째 5.6 — 새 글자 85개 · 일곱 탭 207 노드를 한 틀에) · 두 번째 열기 9 ms.
+- **창 프로파일(참고)**: 기준 73.6 · 76.1 · 80.3(호출 47.1 · 50.1 · 54.0) → 고친 뒤 49.2 · 51.4 · 58.2(호출 25.1 · 25.3 · 28.4).
+- **고침**: 5절 ① 미리 읽기(설정 씬이 `WARM_SCREENS`에 든다). headless 벤치(참고): 51.8 · 49.7 · 47.7 → 34.5 · 25.7 · 28.3(+ 배움 노트 고침과 함께 32.2 · 32.8).
+- **남은 몫(건드리지 않음 — Q-F-2)**: 일곱 탭을 한 틀에 짓고 그 글자를 처음 그리는 몫(창 호출 25 ms 중 16 ~ 19). 배움 노트처럼 쪽을 처음 고를 때 지으면 줄지만,
+  설정 화면은 공개 메서드(`press_choice` · `selected_choice` · `get_parent_button` · `set_licenses_shown` …)와 시험 22개 파일이 숨은 탭의 줄을 바로 찾는다 — 따로 할 일로 남긴다.
+- **BUG-0089 설정 몫(P7-O2)**: 그대로 — 여는 틀에 음성 목록을 묻지 않음(`test_p7_o2_settings_status` · `test_p7_o2_voice_list_cache` PASSED).
+
 ## 9. 실행한 명령과 결과
 
 | 명령 | 결과 |
@@ -101,3 +131,8 @@
 | 짧은 탐침(`build/scratch/f/probe/variant_probe.gd`) — `make_warmup`이 null · 해제된 노드를 줄 때 | null = typeof 0 · 해제된 노드 = typeof 24(OBJECT) · 둘 다 `== null` 참 · `is_instance_valid` 거짓 → typeof로 가름 |
 | `run_tests.sh --add …/test_p7_f_warmup_contract.gd`(SceneManager를 `d1b0cade`로 되돌린 채 / 고친 뒤) | 4 testcase · 3 errors · 14 failures / 실패 0(4절) |
 | `run_tests.sh --add res://tests/integration/scene --add …/test_p7_o2_settings_status.gd --add …/test_menu_p4.gd --add res://tests/unit/presentation/menus` | 35 testcase 실패 0 · L1 PASS |
+| headless 탐침 `build/scratch/f/probe/test_lg_probe.gd`(벤치 저장 · 허브 위 열기 쪼갬 — `LGP_SPLIT=1/2/3`) | 5 · 6절 쪼갬 값 |
+| `tools/ci/g --headless --path . res://tests/performance/bench/bench_runner.tscn -- --bench=BENCH-05 --p6=ui --quality=low --warmup=1 --window=5`(기준 · 미리 읽기 · 둘 다 — 번갈아 9번) | 5 · 6절 headless 벤치 값 |
+| 창 탐침 `build/scratch/f/probe/test_lg_window.gd`(`run_tests.sh --windowed` · **자물쇠** · 기준 ↔ 고친 것 번갈아 4 + 4 · 2번은 단일 실행 잠금 잔재로 시작 실패 → 버리고 다시) | 5 · 6절 창 값 · 실행마다 입력 없음 |
+| `run_tests.sh`(배움 노트 · 설정 · 보코 상태 · 장면 · 접근성 등 18 suite) · `check_layers.sh` | 108 testcase 실패 0 · L1 PASS violations=0 files=862 |
+| `run_tests.sh --add …/test_p7_f_menu_first_open.gd`(고치기 전 / 고친 뒤) | 3 testcase · 13 failures / 실패 0 |
