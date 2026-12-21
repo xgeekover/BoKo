@@ -1,0 +1,128 @@
+# Phase 7 메모 — P7-T2 단계 6 (도구 · 시험 · 정본) (작업자 메모, 정본 아님)
+
+> 지시: Queen → P7-T2(2026-12-21, 브리프 `PHASE7_STEP6_BRIEF.md` 3.3절 1 ~ 8). 기준 커밋 `ac7d1001`(D-155 + 자물쇠 고침) — 작업 트리 HEAD = 그 커밋 확인.
+> 읽은 것: 브리프 1 · 2 · 3.3절 · 부록 A, `PHASE7_STEP1_BRIEF.md` 2절(→ `PHASE4_STEP2_BRIEF.md` 2 · 3절 · `PHASE6_STEP1_BRIEF.md` 2절), `PHASE7_NOTES_I2.md` 5절 ② · 9절 Q-I2-3,
+> `PHASE7_NOTES_O3.md` 4 · 7절(README 대문자 · 미리보기 옛 색), `PHASE7_NOTES_S.md` Q-S-12, `PHASE7_NOTES_L.md` 변경 요청 4, `PHASE7_NOTES_J2.md` O-4, BRIEF D-145 · D-147 · D-155,
+> 코드(`run_windowed_gate.sh` · `test_puzzle_layout_windowed.gd` · `ci_pipeline.py` · `judge_ci.py` · `check_export_uids.sh` · `scene_manager.gd` · `shader_keeper.gd` · `app.gd`).
+> 임시 파일 = `build/scratch/t2/`(git 무시). 격리 HOME `build/scratch/t2/home`. **push 하지 않는다.** 소유 밖은 고치지 않았다(아래 6절 변경 요청).
+
+## 1. 진행
+
+| 할 일 | 상태 | 바꾼 파일 |
+|---|---|---|
+| 1. 게이트 사전 검사(모니터) | 완료 | `tools/development/run_windowed_gate.sh` |
+| 2. UX-A03 창 크기(건너뜀(창 조건)) | 완료 · 창 실행 2절 | `tests/ui/test_puzzle_layout_windowed.gd` |
+| 3. 저장소 경로 길이 검사 | 완료(경고 검사 — 지금 WARN) | `tools/ci/check_path_length.py`(새) · `tools/ci/ci_pipeline.py` · `tools/ci/judge_ci.py` |
+| 4. README 대문자 잔재 | 완료 · 내보내기 결과 같음 확인 | `export_presets.cfg` · `tools/development/check_export_uids.sh` · ARCHITECTURE §10.2 |
+| 5. MODULE_SYSTEM 10.3절 태그 이름 | 완료(v0.7.24) | `docs/module-system/MODULE_SYSTEM.md` |
+| 6. ARCHITECTURE · ADR-0024 계약 | 완료(ARCHITECTURE v0.9.21 · ADR 개정 줄) | `docs/architecture/ARCHITECTURE.md` · `docs/adr/ADR-0024-scene-and-resource-lifecycle.md` |
+| 7. 미리보기 캡처 옛 색 | 완료 | `tests/unit/presentation/characters/preview/rig_preview_capture.gd` |
+| 8. 남은 변경 요청 | L 4 = 이미 반영됨(바꿀 것 없음) · J2 O-4 = v1.1 | — |
+
+## 2. 할 일별
+
+### 2.1 게이트 사전 검사 — `run_windowed_gate.sh` 1b) (Q-I2-3 ②)
+
+- 예전: 주 모니터 논리 크기가 2560×1440 **미만**이면 `WAITING reason=display_too_small`. 더 큰 모니터 · 둘째 모니터는 지나갔다(P7-I2 5절 ② — 2560 + 1920 두 대 → 실행 중 2560이 빠짐).
+- 이제: 켜진 모니터 수(`spdisplays_online`이 no가 아닌 것)와 주 모니터 논리 크기가 **모니터 하나 · 정확히 2560×1440**이 아니면
+  `WINDOWED_GATE RESULT: WAITING reason=monitor main=<W>x<H> displays=<n> need=single 2560x1440 source=…` · 종료 5(예전 모니터 종료 코드 그대로 — 실패가 아니라 "창 실행 대기").
+  못 읽으면 `display_unknown`(그대로). 게이트 실행 뒤 같은 값을 다시 읽어 바뀌었으면 `WINDOWED_GATE WARNING monitor_changed before=… after=…` 한 줄(종료 코드 그대로 — Queen이 봄).
+- 크기 줄을 `read -r`로 나눈다(예전 꼴과 같이 `?`가 파일 이름 글롭으로 펼쳐지지 않게).
+- 확인(가짜 프로필 `BOKO_DISPLAY_PROFILE_JSON` + 조용한 가짜 프로세스 목록 `BOKO_PS_SNAPSHOT_JSON`, `--preflight --allow-dirty --phase 7`):
+
+| 프로필 | 결과 |
+|---|---|
+| 하나 2560×1440(기존 자기 시험 `test_ci_tools_p7.gd`와 같은 꼴) | `READY … display=single 2560x1440` 종료 0 |
+| 하나 1920×1080 | `WAITING reason=monitor main=1920x1080 displays=1` 종료 5 |
+| 2560×1440 + 1920×1080 | `WAITING reason=monitor main=2560x1440 displays=2` 종료 5 |
+| 하나 3840×2160 · 화소만 5120×2880 | `WAITING reason=monitor` 종료 5 |
+| 둘째가 꺼짐(`spdisplays_online=no`) | `READY` 종료 0 |
+| 주 모니터 없음 · 깨진 JSON | `WAITING reason=display_unknown` 종료 5 |
+| **이 기계 실제**(system_profiler) | `WAITING reason=monitor main=1920x1080 displays=1` 종료 5 |
+
+### 2.2 UX-A03 창 크기 — `tests/ui/test_puzzle_layout_windowed.gd` (Q-I2-3 ①)
+
+- 줄인 창 계산을 `fits_screen` · `shrunk_window`(정적 — `set_window`와 같은 식, IT-LO-08도 그대로 씀)로 떼고, `window_condition(target)`이 **목표가 모니터에 안 들어가고 같은 비율로 줄인 창이
+  제품 최소 창 `App.MIN_WINDOW_SIZE`(1280×720 — `presentation/app/app.gd`를 preload해 같은 값) 아래로 계산되면** 까닭 한 줄을 준다.
+- 그 창은 멈춤마다 조합 18(배율 3 × 언어 3 × 글자 2)을 재지 않고 "건너뜀(창 조건)"으로 센다: 결과 줄 `UX_A03_WINDOW_SKIP <창> combos_per_stop=18 stops=<n> reason=<까닭>` ·
+  `UX_A03_STOPS … skipped_window_combos=<합> (windows [...] — 창 조건)` · `UX_A03_WINDOWS`의 그 창 = `skipped(window condition)`.
+- **느슨하게 하지 않은 것**: 잰 조합의 판정(보이는 화면 = 논리 화면 · 잘림 · 겹침 · 글자 넘침 · 배치 · 비가림 · 띠 번갈아 켜짐)은 한 줄도 안 바뀜. 계산이 최소 이상인데 창이 목표와 다르면
+  예전처럼 "창 조건 어긋남" 실패. 단언 = 멈춤마다 잰 조합 + 건너뜀 = 306(건너뜀은 18 단위로만 생김) · **제품 최소 창 1280×720 자신을 건너뛰면 실패**(그 모니터는 최소 화면도 못 보임 — 공허 통과 막기).
+  전체 화면 두 크기는 그대로.
+- 창 실행 결과 = 5절(작성 중).
+
+### 2.3 저장소 경로 길이 — `tools/ci/check_path_length.py` · CI `C4_paths` · 판정 PL1 (D-145)
+
+- **문턱 제안 = 230자**(브리프 값 그대로 — 근거): Windows MAX_PATH 260(끝 NUL 포함 → 경로 259자). 230이면 clone 폴더(드라이브 · 구분자 포함)에 259 − 1 − 230 = **28자**가 남는다 —
+  `C:\Users\<이름 14자 안쪽>\BoKo` 정도까지는 `core.longpaths` 없이 받는다. D-145 예시값 200은 지금 612파일이 넘어(모두 성능 보관본 — 그 밖 최장 140자) 보관본 이름을 줄여도 경고가 남기 쉽고,
+  253(= 259 − `C:\bk\` 6자)은 지시서의 짧은 폴더만 지키는 값이라 사용자 폴더 clone을 지키지 못한다.
+- **지금 값**: 추적 11,354파일 · 최장 **255자**(`docs/release/perf/data/2026-12-20_RD-LOW-01_P7/…/…-BENCH-05transition_adventure_island-r1-real_use-fs-low.json`) · 230 넘는 파일 **255개** —
+  전부 성능 보관본 셋(`2026-12-21_M4-DEV_P7` 116 · 최장 253 / `2026-12-20_M4-DEV_P7` 76 · 246 / `2026-12-20_RD-LOW-01_P7` 63 · 255). 보관본 밖 최장 = 140자.
+  지금 최장으로 남는 clone 폴더 = 3자(`clone_root_budget=3`) — 지시서의 `C:\bk` + `core.longpaths`가 있어야 받는다(D-145 그대로).
+- **판정 = 경고**: 도구는 PASS · WARN 모두 종료 0(그래서 V2 그대로) · 판정기 PL1 = `warn` + `verdict.json` `warnings` 한 줄(failed에 세지 않음 — 예상 FAIL 셋 그대로).
+  표식이 없거나 `FAIL`(git 목록을 못 읽음)이면 PL1 fail. 단계 기록이 없는 옛 실행 · 자기 검증 견본에는 검사를 만들지 않는다(`judge_ci.py --selftest` 55건 그대로 PASS).
+- **이름 줄이기 제안**(Queen 결정 — 보관본은 매니페스트 · 보고서 인용이 걸림): 계산(지금 추적 경로에 이름 규칙만 바꿔 셈):
+  - A. 결과 폴더 이름의 보관본 이름 되풀이 빼기(`data/<A>/<A>_smoke_3f90687/` → `data/<A>/smoke_3f90687/`) → 최장 232 · 넘는 파일 11(혼자로는 모자람).
+  - B. (v1.1 — 런처 · 벤치 실행기 · `judge_perf.py`가 함께 바뀜) 실행 폴더 안 결과 JSON 이름이 실행 폴더 이름을 되풀이하지 않게(`<run>/<run>.json` → `<run>/result.json`) → 최장 196 · 넘는 파일 0.
+  - A + B → 175. 앞으로의 보관(`p7m_archive.py` — P 소유)은 옮기기 전에 230을 넘는지 보는 줄을 더하면 좋다(변경 요청 6절 3).
+
+### 2.4 README 대문자 잔재 (O3 변경 요청 2)
+
+- 실제 이름 규칙 = 소문자 `readme.md`(MODULE_SYSTEM 2.1절 v0.7.23 — 대문자는 `FILE_BAD_NAME`). `git ls-files modules | grep -i readme` = **0개**(지금 모듈에 제작 메모 없음).
+- 바꿈: `export_presets.cfg` 프리셋 6개 `exclude_filter`의 `modules/*/README.md` → `modules/*/readme.md` · `check_export_uids.sh` 91줄(목록에서 뺄 이름) · 188줄(점검 프리셋 제외) · ARCHITECTURE §10.2 표.
+- **내보내기 결과 같음 확인**(`check_export_uids.sh` — 템플릿은 주 checkout `build/godot_templates/4.7.2-stable/download` 링크 + 이 작업 트리에서 `build_windows_bench.sh --step verify` 다시 = `PASS verified`(SHA-512 일치), 앞 작업자와 같은 방식):
+  - 전(기준 파일 둘로 되돌려서) `U_MS_18 RESULT: PASS real=PASS fixture=PASS` · 뒤 `U_MS_18 RESULT: PASS real=PASS fixture=PASS`(둘 다 `resolved=22/22 files_present=101/101 scenes_clean=8/8 boot=started modules_registered=true`).
+  - PCK 목차 비교(저장소 밖 파이썬 — PCK 형식 3 목차): **real PCK = 바이트까지 같음**(SHA-256 같음 · 1,398항목). fixture PCK = 1,422항목 같음 · 크기 모두 같음 · 다른 것 41개 = 모두
+    `.godot/exported/…/*.scn`(내보낼 때 씬을 바이너리로 바꾼 것 — fixture는 실행마다 새 사본을 새로 가져오기 때문, 필터와 무관). `.md` 항목 = 전 · 뒤 모두 0.
+
+### 2.5 MODULE_SYSTEM 10.3절 (Q-S-12) — v0.7.24
+
+- "Phase 6" 1번 "`v0.3.0` 태그" → `core-v0.3.0`(실제 태그 꼴 `core-v<판>` — `git tag` = core-v0.2.0 ~ core-v0.3.3). "Phase 7" 2번에 판 줄: `core-v0.3.3` → 단계 6 Core 고침을 모아 **0.3.4** PATCH 한 번 → `core-v0.3.4` 태그(Queen).
+  머리 · 작성 칸 · 변경 이력 0.7.24. 규칙 · 코드 157 · 케이스 164 불변.
+
+### 2.6 ARCHITECTURE v0.9.21 · ADR-0024 개정 줄
+
+- §5.14.3 SceneManager 블록에 지금 코드 그대로의 보조: `GROUP` · `WARMUP_METHOD` · `get_shader_keeper` · `keep_shaders_from(root) -> int` · `get_warmup_log` · `is_holding_cover` + **화면 계약 `make_warmup() -> Node`**
+  (브리프 3.1절 3번 그대로: ① 새로 만든 · 부모 없는 노드(또는 null) — 소유는 SceneManager로, 덮개 아래 붙였다가 해제 ② 위반(부모 있음 · 같은 노드 다시) = 경고 + 건너뜀 · 해제 안 함
+  ③ "데워짐"은 그 노드가 한 틀 그려진 뒤에만 — 안 그려졌으면 다음 전환에 다시). 새 gdscript 블록 `ShaderKeeper`(상한 `MAX_HELD` 512 · 앱 수명 · 공개 함수 9개 — 코드 그대로).
+  §7.4 SC-9(셰이더 살려 두기) · SC-10(덮개 틀 차례 · 미리 그리기). §10.2 `readme.md` · 저장소 경로 길이 문단. 머리 · 작성 칸 · 변경 이력 0.9.21.
+- ADR-0024: 개정 줄(2026-12-21) — 미리 그리기 계약 ①~③ · 정본 선언 위치. 결정 1 ~ 8은 그대로.
+- R1 API-USE: 문서에 나오는 `SceneManager.<이름>(` · `ShaderKeeper.<이름>(`(`ShaderKeeper.held(` 2곳 — P7-I1 메모)이 모두 선언됨 → R1 통과(8절).
+- **P7-F와 맞춤**: 계약 글은 브리프 문구대로 썼다 — P7-F 구현이 다른 이름 · 동작(예: 경고 코드 이름)을 쓰면 병합 때 이 두 줄만 맞추면 된다(시그니처는 지금 코드 그대로라 바뀌지 않음).
+
+### 2.7 미리보기 캡처 옛 색
+
+- `rig_preview_capture.gd` 212줄 바다 `#4D8BFF` → `#0096D6` · 213줄 라벤더 `#B69CFF` → `#A7B1FE`(`core/data/progression/cosmetics.json` · GAME_DESIGN 7.6절 v0.4.15와 같음). 베리 `#E05A8A` · 잎 모자 `#5FBF4A`는 원래 같음.
+  개발용 SceneTree 스크립트(시험 아님) — 전수 로드(C2 `check_scripts.gd`) `CHECK files=751 errors=0`로 확인.
+
+### 2.8 남은 변경 요청
+
+- `PHASE7_NOTES_L.md` 변경 요청 4(macOS `rss.csv` footprint 열): **이미 반영됨** — 런처 `run_bench.sh` 머리말 · `rss.csv` 머리 `t_s,rss_kib,footprint_kib`(P7-K · D-131 · PERFORMANCE_PLAN 0.6.1), 판정 P7-L N-L12. 바꿀 것 없음.
+- `PHASE7_NOTES_J2.md` O-4(⑧ 실행 이름 구분 조각): **v1.1** — 런처 실행 이름을 바꾸면 `judge_perf.py`(P 소유 · 이번에 P가 고치는 중) 가르기와 RD-LOW 지시서(P 소유)가 함께 바뀌어야 하고,
+  이름이 길어져 경로 길이(2.3절)도 늘어난다. 새 세션은 `plan.json`이 ①과 ⑧을 이미 가른다(J2 6절) — 옛 세션 · 손으로 모은 폴더만 남은 빈틈. 이번에 고치지 않음.
+
+## 3. 정본과 다르게 한 곳
+
+- N-T2-01: 판정 PL1은 정본(TEST_PLAN §4.2 검사 표)에 아직 없다 — TEST_PLAN은 P 소유라 변경 요청(6절 1). 정의는 ARCHITECTURE §10.2 문단 · `judge_ci.py` 머리말.
+
+## 4. 새 결함
+
+- 없음(작성 중).
+
+## 5. 창 실행 (자물쇠)
+
+- (작성 중)
+
+## 6. 변경 요청
+
+1. **TEST_PLAN(P 소유)**: §4.1 C4 행에 `python3 -I tools/ci/check_path_length.py`(`C4_paths` — 경고 검사) · §4.2 검사 표에 PL1 행(PASS = pass · WARN = warn(실패로 세지 않음) · 표식 없음 · FAIL = fail · 단계 기록 없으면 검사 없음) · C9 행 검사 목록에 PL1.
+2. **`tests/unit/tools/test_ci_tools_p7.gd`(소유 없음 — P7-T 자기 시험)**: `reason=monitor` 견본 셋(1920×1080 하나 · 2560 + 1920 둘 · 3840×2160 하나 → 종료 5) + `check_path_length.py` 견본(작은 git 저장소 — 한도 안 PASS · 넘으면 WARN 종료 0 · 저장소 아님 FAIL 종료 1) + PL1 판정 견본. 이번에는 2.1절 · 8절 손 확인만.
+3. **`tools/performance/p7m_archive.py`(P 소유)**: 보관하기 전에 옮길 경로가 230자를 넘는지 보고 넘으면 멈추는 줄(M2 메모 6절 255자 점검을 도구로).
+
+## 7. Queen 결정 요청
+
+- (작성 중)
+
+## 8. 실행한 명령 · 결과
+
+- (작성 중)

@@ -2,7 +2,8 @@
 """BoKo CI 파이프라인 C0~C10 (TEST_PLAN §4.1, ADR-0021 결정 1). 진입점은 tools/ci/run_ci.sh(이 파일을 부른다).
 
 순서: C0 환경 → C0b 가져오기 전 텍스트 검사(FAIL이면 중단) → C1 `.godot/` 삭제 후 --import(실패면 중단) → C2 스크립트 전수 로드
-      → C3 계층 검사 → C4 정적 도구·계획 ID 추출 → C5 모듈 CLI → C6 GdUnit4(-c) → C7 풀이 가능성 → C8 있어야 할 테스트 → C9 판정 → C10 요약.
+      → C3 계층 검사 → C4 정적 도구·계획 ID 추출·저장소 경로 길이(C4_paths — P7-T2, 경고만) → C5 모듈 CLI → C6 GdUnit4(-c) → C7 풀이 가능성
+      → C8 있어야 할 테스트 → C9 판정 → C10 요약.
 C0·C0b·C1 실패만 중단, 나머지는 끝까지 돌고 C9에서 한 번에 판정한다. 모든 Godot 호출은 tools/ci/to(외부 시간 제한) 안에서, `< /dev/null`,
 격리 HOME(<run_dir>/home — TEST_PLAN DT-5)으로. 산출물 = build/ci/<run_id>/ (새 폴더여야 한다 — V9 ①).
 마지막 줄: `CI_VERDICT RESULT: PASS|FAIL failed_checks=<n>`.
@@ -145,6 +146,8 @@ class Pipeline:
                 self.skip(sid, name, "tool_not_present")
         self.stage("C4_extract", "extract_planned", [sys.executable, "-I", os.path.join(HERE, "extract_planned_tests.py"), "--repo", self.repo,
                                                      "--out", os.path.join(self.run_dir, "planned_tests.json")], TIMEOUTS["C4"])
+        # (P7-T2 — D-145 · D-155) 추적 파일 경로 최대 길이 ≤ 230자 — 경고 검사(넘어도 종료 0 · WARN 표식, 판정 PL1 = warn)
+        self.stage("C4_paths", "path_length", [sys.executable, "-I", os.path.join(HERE, "check_path_length.py"), "--repo", self.repo], TIMEOUTS["C4"])
         # ---------------- CU G-1·G-1′ 변경 범위(--phase ≥ 5 — 선언된 콘텐츠 병합 목록, MODULE_SYSTEM §10.3)
         if self.phase >= GATE_PHASE_G1:
             self.stage("CU", "core_untouched", ["/bin/bash", os.path.join(HERE, "check_core_untouched.sh"), "--repo", self.repo, "--list",

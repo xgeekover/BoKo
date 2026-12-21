@@ -15,6 +15,9 @@
 CU1 · PR1(P5-T — MODULE_SYSTEM §10.3 G-1·G-1′·G-3, REQ-PROC-154): `--phase` ≥ 5(DUE_PHASE)면 CU 단계(check_core_untouched.sh --list — 선언된 콘텐츠
   병합마다 G-1/G-1′ 표식) · PR 단계(plug_rehearsal.py run — `--rehearsal`)가 있어야 하고 PASS여야 한다. 그 전 Phase에서 단계 기록도 요청도
   없으면 검사를 만들지 않는다(기존 판정 불변 — test_ci_selftest.gd).
+PL1(P7-T2 — Queen D-145 · D-155, ARCHITECTURE §10.2 "저장소 경로 길이"): C4_paths 단계(check_path_length.py — 추적 파일 경로 최대 길이 ≤ 230자)의
+  마지막 줄 `PATH_LENGTH RESULT:` 하나 — PASS면 pass, WARN(넘는 경로 있음 — Windows 260자 한도, 짧은 clone 폴더 전제)이면 **warn**(경고 — failed에 세지
+  않음, verdict.json `warnings`), 표식이 없거나 FAIL이면 fail(검사 도구가 망가짐). 단계 기록이 없으면(옛 실행 · 자기 검증 견본) 검사를 만들지 않는다.
 G1(수정 라운드 C-5, Queen D-048 — B-08): `--phase` ≥ 1 게이트 실행은 커밋된 깨끗한 트리(run.json commit ≠ nogit, dirty = false)에서만 pass,
   일반 실행(--phase 0)은 dirty여도 경고(warn — 실패로 세지 않음)만. 경고는 verdict.json `warnings`·summary.md에 따로 보인다.
 실행: python3 -I tools/ci/judge_ci.py <run_dir> [--replay]   /   python3 -I tools/ci/judge_ci.py --selftest [<fixtures_dir>] [--only <id>]
@@ -550,6 +553,26 @@ class Judge:
         else:
             self.add("G1", "pass", val, exp, "run.json")
 
+    def check_pl(self):
+        """PL1 — 저장소 경로 길이(P7-T2, D-145): C4_paths 단계가 있으면 마지막 줄 표식 하나로 pass | warn(넘는 경로) | fail(표식 없음 · FAIL · 단계 종료 ≠ 0)."""
+        st = self.stages.get("C4_paths")
+        if st is None:
+            return
+        ls = nonempty_lines(self.log("C4_paths"))
+        marks = [l for l in ls if l.startswith("PATH_LENGTH RESULT:")]
+        m = re.match(r"^PATH_LENGTH RESULT: (PASS|WARN) max=(\d+) limit=(\d+) over=(\d+) files=(\d+) clone_root_budget=(-?\d+)", marks[0]) \
+            if len(marks) == 1 and ls and ls[-1] == marks[0] else None
+        exp = "PATH_LENGTH RESULT: PASS (tracked path max ≤ limit) — WARN = warning only (Windows MAX_PATH 260, D-145)"
+        val = marks[0][:160] if marks else "no marker"
+        if st.get("skipped") or st.get("exit") != 0 or not m:
+            self.add("PL1", "fail", val, exp, "logs/C4_paths.log", "path length tool did not finish with one PASS|WARN marker (exit=%s)" % st.get("exit"))
+        elif m.group(1) == "WARN":
+            self.add("PL1", "warn", val, exp, "logs/C4_paths.log", "tracked paths longer than %s chars: %s" % (m.group(3), m.group(4)))
+            self.warnings.append("PL1 tracked path max %s > %s chars (%s files) — Windows clone needs a folder ≤ %s chars or core.longpaths (D-145)" % (
+                m.group(2), m.group(3), m.group(4), m.group(6)))
+        else:
+            self.add("PL1", "pass", val, exp, "logs/C4_paths.log")
+
     def check_r(self):
         req = load_json(os.path.join(self.run_dir, "required_tests.json"))
         for k in ("r1", "r2", "r3", "r4", "r5"):
@@ -589,6 +612,7 @@ class Judge:
         self.check_pi()
         self.check_l1()
         self.check_t1()
+        self.check_pl()
         m_state = self.check_m()
         self.check_s1(m_state)
         self.check_r()

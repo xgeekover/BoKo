@@ -10,6 +10,12 @@ extends GdUnitTestSuite
 ##   전체 화면: 순회를 두 번 한다 — ① 창 15(셸 하나) ② 새 셸(같은 새 저장 → 같은 멈춤)을 띄워 전체 화면으로 한 번 들어간 채 두 크기(모니터가 그 크기면
 ##   덮어쓰기 없음 "fs_real", 아니면 window_size_override = 그 크기 "fs_scaled"). 전환을 멈춤마다 하지 않는다(macOS 전체 화면 전환 연출 · 흔들림).
 ##   (P7-R) 조합마다 보이는 화면 크기 = 그 조합의 논리 화면(§4.2 식, 0.5 % 안)인지 본다 — 창 · 모니터 조건이 어긋나 다른 화면을 잰 경우를 실패로 남긴다.
+##   (P7-T2 — Q-I2-3 · Queen D-155) **건너뜀(창 조건)**: 목표 창이 모니터에 안 들어가 같은 비율로 줄인 창이 **제품 최소 창**(App.MIN_WINDOW_SIZE 1280×720)
+##   아래로 계산되면(1920×1080 모니터 — Dock을 뺀 높이 ≈ 971: 1600×1200 → 1241×931 · 1280×1024 → 1163×931 · 3840×1080 → 1920×540) 창 관리자가 그 창을
+##   최소 크기로 키워 비율이 바뀐다 → 그 목표의 논리 화면을 이 모니터에서 만들 수 없다. 그 창의 조합(18)은 재지 않고 "건너뜀(창 조건)"으로 세며
+##   까닭을 결과 줄 UX_A03_WINDOW_SKIP에 남긴다. 판정은 그대로다 — 잰 조합의 덮개 · 잘림 · 겹침 · 보이는 화면 확인은 바뀌지 않고, 계산이 최소 이상인데
+##   창이 목표와 다르면 지금처럼 "창 조건 어긋남" 실패다. 제품 최소 창 1280×720 자신을 건너뛰면(모니터가 그것도 못 보임) 실패. 게이트 모니터(단일 2560×1440 —
+##   run_windowed_gate.sh 1b)에서는 건너뜀 0이 정상이다.
 ##   멈춤마다 진행 줄 UX_A03_PROGRESS(UTC 시각 · 지난 초).
 ## **원형(P4-I2 — PHASE4_PLAN 부록 B-1 VR-4)**: 화면·상태 = screen_tour.gd의 멈춤 전부 — ① **실제 W1 흐름**(실제 W1 모듈 `res://modules` + 견본 W2 잠김
 ##   카드, 공개 흐름 요청만: 월드맵 · 오프닝 컷신 자막 · 탐험 HUD · NPC 대화 · 미션 패널 제안·진행 중·다시 보기 · 허브·퍼즐 일시정지 · 스테이지 선택 ·
@@ -45,6 +51,10 @@ const MODE_STABLE_MS: int = 600
 const MODE_WAIT_MS: int = 15000
 ## 보이는 화면 크기 ↔ 목표 논리 화면 허용 차(비율 — 줄인 창의 floor 반올림 몫)
 const VIEW_TOL: float = 0.005
+## (P7-T2) 제품 최소 창 크기 = App.MIN_WINDOW_SIZE(창 관리자가 창을 이보다 작게 두지 않는다 — 건너뜀(창 조건)의 기준)
+const AppScript = preload("res://presentation/app/app.gd")
+## (P7-T2) 줄인 창을 계산할 때 쓸 수 있는 높이에서 뺄 몫(창 제목 막대 — set_window와 같은 값)
+const TITLE_BAR: int = 40
 
 var _sh: ShellFixture = null
 var _report_lines: Array = []
@@ -84,14 +94,13 @@ func _set_window(target: Vector2i) -> String:
 ## 돌려주는 값 = "real"(실제 창 = 목표) | "scaled"(덮어쓰기)
 static func set_window(sh: ShellFixture, win: Window, target: Vector2i, settle: int = 2) -> String:
 	var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
-	var fit: bool = target.x <= usable.size.x and target.y <= usable.size.y - 40
+	var fit: bool = fits_screen(target, usable)
 	var ui: UIManager = sh.ui()
 	if fit:
 		ui.window_size_override = Vector2i.ZERO
 		win.size = target
 	else:
-		var k: float = minf(float(usable.size.x) / float(target.x), float(usable.size.y - 40) / float(target.y))
-		win.size = Vector2i(floori(float(target.x) * k), floori(float(target.y) * k))
+		win.size = shrunk_window(target, usable)
 		ui.window_size_override = target
 	await sh.frames(8)
 	if fit and win.size != target:
@@ -99,6 +108,31 @@ static func set_window(sh: ShellFixture, win: Window, target: Vector2i, settle: 
 	ui.recompute_scale()
 	await sh.frames(settle)
 	return "real" if fit and win.size == target else "scaled"
+
+
+## (P7-T2) 목표 창이 모니터(쓸 수 있는 영역 − 제목 막대)에 그대로 들어가는가 — set_window · window_condition 공용(같은 계산)
+static func fits_screen(target: Vector2i, usable: Rect2i) -> bool:
+	return target.x <= usable.size.x and target.y <= usable.size.y - TITLE_BAR
+
+
+## (P7-T2) 안 들어갈 때 같은 비율로 줄인 창 크기(floor) — set_window · window_condition 공용(같은 계산)
+static func shrunk_window(target: Vector2i, usable: Rect2i) -> Vector2i:
+	var k: float = minf(float(usable.size.x) / float(target.x), float(usable.size.y - TITLE_BAR) / float(target.y))
+	return Vector2i(floori(float(target.x) * k), floori(float(target.y) * k))
+
+
+## (P7-T2 — Q-I2-3 · D-155) 건너뜀(창 조건) 판단: 목표가 모니터에 안 들어가고 줄인 창이 제품 최소 창(App.MIN_WINDOW_SIZE) 아래로 계산되면 그 까닭(영문 한 줄),
+## 아니면 빈 문자열(잴 수 있음 — set_window로 그대로). 창을 바꾸지 않는다(읽기만)
+static func window_condition(target: Vector2i) -> String:
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	if fits_screen(target, usable):
+		return ""
+	var shrunk: Vector2i = shrunk_window(target, usable)
+	var least: Vector2i = AppScript.MIN_WINDOW_SIZE
+	if shrunk.x >= least.x and shrunk.y >= least.y:
+		return ""
+	return "window %dx%d does not fit the usable screen %dx%d (screen %d) and its same-ratio window %dx%d is below the product minimum %dx%d — the window manager would enlarge it and change the ratio (창 조건 — 건너뜀)" \
+			% [target.x, target.y, usable.size.x, usable.size.y, DisplayServer.window_get_current_screen(), shrunk.x, shrunk.y, least.x, least.y]
 
 
 ## (P7-R) 창 모드 바꾸기(제품 GodotPlatformAdapter.apply_display와 같은 DisplayServer.window_set_mode) → 모드가 바뀌고 창 크기가 MODE_STABLE_MS 동안
@@ -252,6 +286,10 @@ func test_no_clipping_or_overlap_matrix(timeout := 3000000) -> void:
 	var windows_mode: Dictionary = {}
 	var skipped: PackedStringArray = PackedStringArray()
 	var n_stops: Array[int] = [0]
+	# (P7-T2) 건너뜀(창 조건): 멈춤 → 건너뛴 조합 수 · 창 → {까닭(마지막), 멈춤 수}
+	var per_window: int = Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size()
+	var window_skipped: Dictionary = {}
+	var window_skips: Dictionary = {}
 	var storms: Dictionary = {}                                    # (P7-R) 퍼즐 화면 인스턴스 → Layout.watch_band_storm(편집기 ◀ ▶ 띠 번갈아 켜짐 — 강제 종료 막기, 메모 6절)
 	var watch := func(stop: Dictionary) -> void:
 		var r: Node = ScreenTour.root_of(stop)
@@ -301,8 +339,16 @@ func test_no_clipping_or_overlap_matrix(timeout := 3000000) -> void:
 			return
 		watch.call(stop)
 		for win: Vector2i in Layout.MATRIX_WINDOWS:
-			windows_mode["%dx%d" % [win.x, win.y]] = await _set_window(win)
-			await combo.call(stop, key, "%dx%d" % [win.x, win.y], win, true)
+			var tag: String = "%dx%d" % [win.x, win.y]
+			var why: String = window_condition(win)
+			if why != "":
+				windows_mode[tag] = "skipped(window condition)"
+				var seen: Dictionary = window_skips.get(tag, {"stops": 0}) as Dictionary
+				window_skips[tag] = {"reason": why, "stops": int(seen["stops"]) + 1}
+				window_skipped[key] = int(window_skipped.get(key, 0)) + per_window
+				continue
+			windows_mode[tag] = await _set_window(win)
+			await combo.call(stop, key, tag, win, true)
 		n_stops[0] += 1
 		_progress("window", key, n_stops[0], t0)
 	await _prepare(_sh)
@@ -342,10 +388,16 @@ func test_no_clipping_or_overlap_matrix(timeout := 3000000) -> void:
 	await _set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	_tour_problems(fs_tour, fs_skipped, problems, "fullscreen")
 	var combos: int = (Layout.MATRIX_WINDOWS.size() + FULLSCREEN_SIZES.size()) * Layout.UI_SCALES.size() * Layout.LANGS.size() * Layout.TEXT_SIZES.size()
+	var skipped_combos: int = 0
+	for k2: Variant in window_skipped.keys():
+		skipped_combos += int(window_skipped[k2])
 	print("UX_A03_WINDOWS %s" % str(windows_mode))
-	print("UX_A03_STOPS %d combos_per_stop=%d (windows %d + fullscreen %d) skipped=%s visited=%s fullscreen_visited=%d elapsed_s=%.1f (timeout %d ms)"
+	for tag2: Variant in window_skips.keys():
+		var s: Dictionary = window_skips[tag2] as Dictionary
+		print("UX_A03_WINDOW_SKIP %s combos_per_stop=%d stops=%d reason=%s" % [String(tag2), per_window, int(s["stops"]), String(s["reason"])])
+	print("UX_A03_STOPS %d combos_per_stop=%d (windows %d + fullscreen %d) skipped=%s visited=%s fullscreen_visited=%d skipped_window_combos=%d (windows %s — 창 조건) elapsed_s=%.1f (timeout %d ms)"
 			% [per_stop.size(), combos, Layout.MATRIX_WINDOWS.size(), FULLSCREEN_SIZES.size(), str(skipped), str(tour.visited), fs_tour.visited.size(),
-			(Time.get_ticks_msec() - t0) / 1000.0, timeout])
+			skipped_combos, str(window_skips.keys()), (Time.get_ticks_msec() - t0) / 1000.0, timeout])
 	Layout.print_reports("UX_A03", _report_lines)
 	Layout.report_problems(problems)
 	assert_array(Array(skipped)).is_equal(["coding_editor:default"])                    # 건너뛴 것은 세션 없는 퍼즐 화면 하나뿐
@@ -354,7 +406,12 @@ func test_no_clipping_or_overlap_matrix(timeout := 3000000) -> void:
 	assert_array(per_stop.keys()).contains_exactly_in_any_order(window_keys)          # 전체 화면 순회가 같은 멈춤을 지났다(새 멈춤 · 빠진 멈춤 없음)
 	assert_int(fs_tour.visited.size()).is_equal(tour.visited.size())
 	for k: Variant in per_stop.keys():
-		assert_int(int(per_stop[k])).override_failure_message("%s measured in %d combos" % [k, int(per_stop[k])]).is_equal(combos)
+		# (P7-T2) 잰 조합 + 건너뜀(창 조건) = 멈춤마다 306 — 건너뜀은 window_condition이 정한 창의 18조합 단위로만
+		assert_int(int(per_stop[k]) + int(window_skipped.get(k, 0))).override_failure_message("%s measured in %d combos + %d skipped (window condition)"
+				% [k, int(per_stop[k]), int(window_skipped.get(k, 0))]).is_equal(combos)
+	var least: Vector2i = AppScript.MIN_WINDOW_SIZE
+	assert_bool(window_skips.has("%dx%d" % [least.x, least.y])).override_failure_message(
+			"the product minimum window %dx%d itself was skipped — this monitor cannot show it (창 실행 대기 — 모니터): %s" % [least.x, least.y, str(window_skips)]).is_false()
 	assert_bool(per_stop.has("main_menu:default")).is_true()
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
 

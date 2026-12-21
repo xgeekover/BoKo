@@ -9,11 +9,17 @@
 #      E-4: 튄 값 10개 중 7개가 동시 CI). 프로세스 목록을 못 읽으면 `WAITING reason=others_unknown`(종료 6). `--preflight`와 게이트 시작이 같은 검사다.
 #      첫 확인으로 둔 까닭: 화면 잠금과 무관하게 판별되게(검사 자체 시험이 잠긴 화면에서도 돈다 — tests/unit/tools/test_ci_tools_p7.gd).
 #   1) 화면 잠금 확인(macOS `ioreg -n Root -d1` CGSSessionScreenIsLocked) — 잠겨 있으면 돌리지 않고 끝(종료 3: 창 실행 대기 그대로)
-#   1b) (P6-T — Q-PA-7 · D-108) 주 모니터 크기 확인: macOS `system_profiler -json SPDisplaysDataType`의 주 모니터(`spdisplays_main`)
-#      논리 크기(= 시스템 설정 "UI Looks like" `_spdisplays_resolution`, 없으면 화소 `_spdisplays_pixels`)가 2560×1440 미만이면 돌리지 않고 끝
-#      (종료 5: `WAITING reason=display_too_small` — W2가 2560×1080·1920×1200 창을 찍는데 작은 주 모니터에서는 macOS가 창을 줄여
-#      ~2시간 실행이 끝에서 W2 size_mismatch 하나로 버려진다. D-101 · D-108 1회차). 크기를 못 읽으면 `display_unknown`(종료 5). macOS 밖은 건너뜀(P8).
+#   1b) (P6-T — Q-PA-7 · D-108 · P7-T2 — Q-I2-3 · D-155) 모니터 = 게이트 조건 **단일 2560×1440**인지 확인: macOS `system_profiler -json SPDisplaysDataType`의
+#      켜진 모니터 수(`spdisplays_online`이 no가 아닌 것)와 주 모니터(`spdisplays_main`) 논리 크기(= 시스템 설정 "UI Looks like" `_spdisplays_resolution`,
+#      없으면 화소 `_spdisplays_pixels`)가 **모니터 하나 · 정확히 2560×1440**이 아니면 돌리지 않고 끝(종료 5: `WAITING reason=monitor main=<W>x<H>
+#      displays=<n> need=single 2560x1440` — 실패가 아니라 "창 실행 대기"). 까닭: ① 작은 주 모니터에서는 macOS가 W2 2560×1080·1920×1200 창을 줄여
+#      ~2시간 실행이 끝에서 W2 size_mismatch 하나로 버려진다(D-101 · D-108 1회차 — 예전 이름 `display_too_small`) ② 1920×1080 모니터(Dock을 뺀 높이
+#      ≈ 971)에서는 UX-A03이 줄인 창(1600×1200 · 1280×1024 · 3840×1080)이 제품 최소 1280×720 아래로 계산돼 "건너뜀(창 조건)"이 되고(P7-T2),
+#      둘째 모니터가 있으면 창이 어느 쪽에 있느냐로 줄인 크기가 바뀐다(P7-I2 5절 ② — 실행 중 2560 모니터가 빠짐) ③ 더 큰 모니터는 창 15의 real ·
+#      scaled 갈림이 게이트 기록과 달라진다(같은 조건 비교가 안 됨). 크기를 못 읽으면 `display_unknown`(종료 5). macOS 밖은 건너뜀(P8).
 #      논리 크기로 재는 까닭: 통과가 확인된 것은 배율 1 모니터 2560×1440(D-108 2회차)뿐 — 배율 2(Retina) 화면의 화소 기준 통과는 확인 안 됨, 보수적으로.
+#      게이트 실행 뒤(3) 끝) 같은 값을 다시 읽어 달라졌으면 `WINDOWED_GATE WARNING monitor_changed before=… after=…` 한 줄(종료 코드는 그대로 —
+#      실행 중 모니터가 바뀐 증거는 Queen이 보고 버린다).
 #   2) 커밋된 깨끗한 트리 확인(G1 — 게이트 실행 조건) — 아니면 끝(종료 4)
 #   3) `tools/ci/run_ci.sh --phase <N> --windowed --w2` 한 번(C0~C10 + W1 창 suite + W2 화면 순회·기준 그림 후보) → build/ci/<run_id>/
 #      (P5-T: N = --phase 인수, 기본 4. N ≥ 5면 `--rehearsal`도 — G-3 플러그 리허설 단계 PR, 그리고 CI가 CU 단계(G-1·G-1′ 목록)를 스스로 돈다)
@@ -22,11 +28,12 @@
 #   5) 요약 줄: run_id · CI_VERDICT · W1 단계 시간(초 — 타임아웃 개정 자료, 한도는 숫자를 여기 적지 않고 tools/ci/ci_pipeline.py TIMEOUTS에서 읽어 적는다) · C6 시간 · 그림 수
 # 사용: tools/development/run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight]
 #   --allow-dirty = 2) 건너뜀 — 연습용, 게이트 증거로 쓰지 않는다
-#   --preflight   = 0) · 1) · 1b) · 2) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다)
+#   --preflight   = 0) · 1) · 1b) · 2) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다. 조건이 어긋나면 같은
+#                   `WAITING reason=…` 줄 · 같은 종료 코드 — 모니터면 `reason=monitor` 종료 5)
 #   시험용 환경 변수 BOKO_DISPLAY_PROFILE_JSON=<파일>: 1b)가 system_profiler 대신 이 JSON(같은 꼴)을 읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다).
 #   시험용 환경 변수 BOKO_PS_SNAPSHOT_JSON=<파일>: 0)이 ps 대신 이 JSON `{"self_pid": n, "processes": [{"pid", "ppid", "comm", "args"}…]}`을
 #     읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다. self_pid가 없으면 이 스크립트의 pid).
-# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터 · 6 다른 Godot · CI · 그 밖 = run_ci.sh 종료 코드.
+# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터(reason=monitor · display_unknown) · 6 다른 Godot · CI · 그 밖 = run_ci.sh 종료 코드.
 # 그림은 사람이 직접 열어 본다(W2 후보·시연 그림 = 사람 확인 대기 — Queen D-079 D-Q2).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -34,7 +41,7 @@ REPO="$(cd "$HERE/../.." && pwd)"
 ALLOW_DIRTY=0
 PHASE=4
 PREFLIGHT=0
-NEED_W=2560; NEED_H=1440
+NEED_W=2560; NEED_H=1440; NEED_DISPLAYS=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
@@ -137,14 +144,15 @@ if command -v ioreg > /dev/null 2>&1; then
   fi
 fi
 DISPLAY_NOTE="display=skipped(not macOS)"
-if [ "$(uname)" = "Darwin" ]; then
-  # 1b) 주 모니터 논리 크기 — 한 줄 "<W> <H> <근거>" 또는 "? ? <까닭>"
+# 1b) 모니터 읽기 — 한 줄 "<W> <H> <켜진 모니터 수> <근거>" 또는 "? ? ? <까닭>"(시험용 BOKO_DISPLAY_PROFILE_JSON이 있으면 그 파일)
+read_display() {
+  local profile
   if [ -n "${BOKO_DISPLAY_PROFILE_JSON:-}" ]; then
-    PROFILE="$(cat "$BOKO_DISPLAY_PROFILE_JSON" 2>/dev/null)"; PROFILE_SRC="file"
+    profile="$(cat "$BOKO_DISPLAY_PROFILE_JSON" 2>/dev/null)"
   else
-    PROFILE="$(system_profiler -json SPDisplaysDataType 2>/dev/null)"; PROFILE_SRC="system_profiler"
+    profile="$(system_profiler -json SPDisplaysDataType 2>/dev/null)"
   fi
-  MAIN="$(printf '%s' "$PROFILE" | python3 -I -c '
+  printf '%s' "$profile" | python3 -I -c '
 import json, re, sys
 def wh(text):
     m = re.match(r"\s*(\d+)\s*x\s*(\d+)", text or "")
@@ -152,24 +160,31 @@ def wh(text):
 try:
     gpus = json.load(sys.stdin).get("SPDisplaysDataType", [])
 except Exception:
-    print("? ? unreadable_profile"); sys.exit(0)
-mains = [d for g in gpus for d in g.get("spdisplays_ndrvs", []) if d.get("spdisplays_main") == "spdisplays_yes"]
+    print("? ? ? unreadable_profile"); sys.exit(0)
+shown = [d for g in gpus for d in g.get("spdisplays_ndrvs", []) if d.get("spdisplays_online") != "spdisplays_no"]
+mains = [d for d in shown if d.get("spdisplays_main") == "spdisplays_yes"]
 if len(mains) != 1:
-    print("? ? main_displays=%d" % len(mains)); sys.exit(0)
+    print("? ? %d main_displays=%d" % (len(shown), len(mains))); sys.exit(0)
 size = wh(mains[0].get("_spdisplays_resolution")) or wh(mains[0].get("_spdisplays_pixels"))
-print("%d %d looks_like" % size if size else "? ? no_size")
-')"
-  MAIN_W="${MAIN%% *}"; REST="${MAIN#* }"; MAIN_H="${REST%% *}"
+print("%d %d %d looks_like" % (size + (len(shown),)) if size else "? ? %d no_size" % len(shown))
+'
+}
+DISPLAY_BEFORE=""
+if [ "$(uname)" = "Darwin" ]; then
+  PROFILE_SRC="system_profiler"; [ -n "${BOKO_DISPLAY_PROFILE_JSON:-}" ] && PROFILE_SRC="file"
+  DISPLAY_BEFORE="$(read_display)"
+  read -r MAIN_W MAIN_H N_DISP WHY <<< "$DISPLAY_BEFORE"   # read — "?"가 파일 이름 글롭으로 펼쳐지지 않게
+  MAIN_W="${MAIN_W:-?}"; MAIN_H="${MAIN_H:-?}"; N_DISP="${N_DISP:-?}"; WHY="${WHY:-?}"
   case "$MAIN_W$MAIN_H" in
     ''|*[!0-9]*)
-      echo "WINDOWED_GATE RESULT: WAITING reason=display_unknown source=$PROFILE_SRC detail=${MAIN##* } need=${NEED_W}x${NEED_H} (창 실행 대기 — 주 모니터 크기를 못 읽음: 모니터가 켜진 macOS 세션에서 다시)"
+      echo "WINDOWED_GATE RESULT: WAITING reason=display_unknown source=$PROFILE_SRC detail=$WHY displays=$N_DISP need=single ${NEED_W}x${NEED_H} (창 실행 대기 — 주 모니터 크기를 못 읽음: 모니터가 켜진 macOS 세션에서 다시)"
       exit 5 ;;
   esac
-  if [ "$MAIN_W" -lt "$NEED_W" ] || [ "$MAIN_H" -lt "$NEED_H" ]; then
-    echo "WINDOWED_GATE RESULT: WAITING reason=display_too_small main=${MAIN_W}x${MAIN_H} need=${NEED_W}x${NEED_H} source=$PROFILE_SRC (창 실행 대기 — 주 모니터를 ${NEED_W}×${NEED_H} 이상으로: 작으면 W2 큰 창이 줄어 size_mismatch, D-108)"
+  if [ "$MAIN_W" != "$NEED_W" ] || [ "$MAIN_H" != "$NEED_H" ] || [ "$N_DISP" != "$NEED_DISPLAYS" ]; then
+    echo "WINDOWED_GATE RESULT: WAITING reason=monitor main=${MAIN_W}x${MAIN_H} displays=$N_DISP need=single ${NEED_W}x${NEED_H} source=$PROFILE_SRC (창 실행 대기 — 게이트 모니터 조건 = 모니터 하나 · 논리 ${NEED_W}×${NEED_H}: 작으면 W2 큰 창이 줄어 size_mismatch(D-108) · UX-A03 줄인 창이 최소 1280×720 아래로 계산돼 건너뜀, 둘 이상이면 창이 놓인 모니터에 따라 결과가 바뀜(Q-I2-3))"
     exit 5
   fi
-  DISPLAY_NOTE="display=${MAIN_W}x${MAIN_H}>=${NEED_W}x${NEED_H}(source=$PROFILE_SRC)"
+  DISPLAY_NOTE="display=single ${MAIN_W}x${MAIN_H}(source=$PROFILE_SRC)"
 fi
 echo "WINDOWED_GATE CHECK $DISPLAY_NOTE"
 if [ "$ALLOW_DIRTY" = "0" ] && [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no)" ]; then
@@ -193,6 +208,14 @@ if [ -n "$DEMO_SRC" ] && [ -d "$DEMO_SRC/shots" ]; then
   mkdir -p "$DEMO_DST"
   cp -R "$DEMO_SRC"/. "$DEMO_DST"/
   SHOTS=$(ls -1 "$DEMO_DST/shots" 2>/dev/null | wc -l | tr -d ' ')
+fi
+if [ -n "$DISPLAY_BEFORE" ]; then
+  DISPLAY_AFTER="$(read_display)"
+  if [ "$DISPLAY_AFTER" != "$DISPLAY_BEFORE" ]; then
+    read -r BW BH BN _ <<< "$DISPLAY_BEFORE"; read -r AW AH AN _ <<< "$DISPLAY_AFTER"
+    B="${BW}x${BH} displays=${BN}"; A="${AW:-?}x${AH:-?} displays=${AN:-?}"
+    echo "WINDOWED_GATE WARNING monitor_changed before=\"$B\" after=\"$A\" (실행 중 모니터가 바뀜 — 창 결과를 게이트 증거로 쓰기 전에 Queen 확인, Q-I2-3)"
+  fi
 fi
 python3 -I - "$RUN_DIR" "$RUN_ID" "$SHOTS" "$STAMP_BEFORE" "$PHASE" "$REPO/tools/ci/ci_pipeline.py" <<'PY'
 import json, os, re, sys
