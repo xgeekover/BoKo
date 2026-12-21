@@ -11,7 +11,7 @@
 | 할 일 | 상태 | 바꾼 파일 |
 |---|---|---|
 | 1. 게이트 사전 검사(모니터) | 완료 | `tools/development/run_windowed_gate.sh` |
-| 2. UX-A03 창 크기(건너뜀(창 조건)) | 완료 · 창 실행 2절 | `tests/ui/test_puzzle_layout_windowed.gd` |
+| 2. UX-A03 창 크기(건너뜀(창 조건)) | 완료 · 창 실행 PASS(5절) | `tests/ui/test_puzzle_layout_windowed.gd` |
 | 3. 저장소 경로 길이 검사 | 완료(경고 검사 — 지금 WARN) | `tools/ci/check_path_length.py`(새) · `tools/ci/ci_pipeline.py` · `tools/ci/judge_ci.py` |
 | 4. README 대문자 잔재 | 완료 · 내보내기 결과 같음 확인 | `export_presets.cfg` · `tools/development/check_export_uids.sh` · ARCHITECTURE §10.2 |
 | 5. MODULE_SYSTEM 10.3절 태그 이름 | 완료(v0.7.24) | `docs/module-system/MODULE_SYSTEM.md` |
@@ -49,7 +49,7 @@
 - **느슨하게 하지 않은 것**: 잰 조합의 판정(보이는 화면 = 논리 화면 · 잘림 · 겹침 · 글자 넘침 · 배치 · 비가림 · 띠 번갈아 켜짐)은 한 줄도 안 바뀜. 계산이 최소 이상인데 창이 목표와 다르면
   예전처럼 "창 조건 어긋남" 실패. 단언 = 멈춤마다 잰 조합 + 건너뜀 = 306(건너뜀은 18 단위로만 생김) · **제품 최소 창 1280×720 자신을 건너뛰면 실패**(그 모니터는 최소 화면도 못 보임 — 공허 통과 막기).
   전체 화면 두 크기는 그대로.
-- 창 실행 결과 = 5절(작성 중).
+- 창 실행 결과 = 5절(1920×1080 모니터 — 창 3개 건너뜀 · 나머지 통과).
 
 ### 2.3 저장소 경로 길이 — `tools/ci/check_path_length.py` · CI `C4_paths` · 판정 PL1 (D-145)
 
@@ -60,7 +60,8 @@
   전부 성능 보관본 셋(`2026-12-21_M4-DEV_P7` 116 · 최장 253 / `2026-12-20_M4-DEV_P7` 76 · 246 / `2026-12-20_RD-LOW-01_P7` 63 · 255). 보관본 밖 최장 = 140자.
   지금 최장으로 남는 clone 폴더 = 3자(`clone_root_budget=3`) — 지시서의 `C:\bk` + `core.longpaths`가 있어야 받는다(D-145 그대로).
 - **판정 = 경고**: 도구는 PASS · WARN 모두 종료 0(그래서 V2 그대로) · 판정기 PL1 = `warn` + `verdict.json` `warnings` 한 줄(failed에 세지 않음 — 예상 FAIL 셋 그대로).
-  표식이 없거나 `FAIL`(git 목록을 못 읽음)이면 PL1 fail. 단계 기록이 없는 옛 실행 · 자기 검증 견본에는 검사를 만들지 않는다(`judge_ci.py --selftest` 55건 그대로 PASS).
+  표식이 없거나 `FAIL`(목록을 못 읽음 · 파일 0)이면 PL1 fail. 단계 기록이 없는 옛 실행 · 자기 검증 견본에는 검사를 만들지 않는다(`judge_ci.py --selftest` 55건 그대로 PASS).
+- **git 밖 사본**: CI 실제 실행 자기 검증(`selftest_live.py`)은 `.git` 없는 사본에서 파이프라인을 돈다 — 그대로 두면 `git ls-files`가 실패해 C4_paths 종료 1 → V2 · PL1 fail로 기대 판정이 깨진다. 그래서 `--repo`가 git 작업 트리의 맨 위가 아니면 폴더를 직접 훑는다(`.git` · `.godot` · `build` · `__pycache__` 폴더 뺌 — 그 사본을 만들 때 빼는 이름과 같음) · 표식 `source=walk`. 확인: 같은 꼴 사본에서 `WARN max=255 … files=11355 source=walk`(git 11,356 — 차이 1 = 추적되는 `build/.gdignore`) · 없는 폴더 = `FAIL reason=list_failed` 종료 1.
 - **이름 줄이기 제안**(Queen 결정 — 보관본은 매니페스트 · 보고서 인용이 걸림): 계산(지금 추적 경로에 이름 규칙만 바꿔 셈):
   - A. 결과 폴더 이름의 보관본 이름 되풀이 빼기(`data/<A>/<A>_smoke_3f90687/` → `data/<A>/smoke_3f90687/`) → 최장 232 · 넘는 파일 11(혼자로는 모자람).
   - B. (v1.1 — 런처 · 벤치 실행기 · `judge_perf.py`가 함께 바뀜) 실행 폴더 안 결과 JSON 이름이 실행 폴더 이름을 되풀이하지 않게(`<run>/<run>.json` → `<run>/result.json`) → 최장 196 · 넘는 파일 0.
@@ -107,22 +108,46 @@
 
 ## 4. 새 결함
 
-- 없음(작성 중).
+- 없음.
 
 ## 5. 창 실행 (자물쇠)
 
-- (작성 중)
+- 자물쇠 = 공유 git 폴더 `boko_windowed.lock`(`mkdir` → 끝나고 `rmdir` — 확인함). 시작 전: 화면 풀림(`CGSSessionScreenIsLocked` 없음) · 입력 없음 39,266 s(≥ 90 s) · 다른 Godot 0.
+  실행 중 입력 감시(HIDIdleTime 5 s마다 — 실행 내내 시작 값 + 경과와 같음 → **입력 없음**, 버린 실행 없음). `caffeinate -dimsu`. 격리 HOME `build/scratch/t2/home`.
+- 명령: `BOKO_CI_PHASE=7 BOKO_GODOT_HOME=<격리 HOME> tools/ci/run_tests.sh --windowed --add res://tests/ui/test_puzzle_layout_windowed.gd --report-dir res://build/scratch/t2/a03_r1/gd --timeout 3000`
+- 모니터: **하나 · 1920×1080**(C22F390 — 게이트 조건 아님, 2.1절 사전 검사는 이 모니터에 `WAITING reason=monitor`). 쓸 수 있는 영역 1920×972.
+- 결과: `test_no_clipping_or_overlap_matrix` **PASSED**(10분 31초) · `1 test cases | 0 errors | 0 failures`. 멈춤 65 · 멈춤마다 306 = 잰 조합 252(창 12 × 18 + 전체 화면 2 × 18) + 건너뜀 54.
+  - 건너뜀(창 조건) 3창 × 18 × 65 멈춤 = **3,510 조합**: `3840x1080`(→ 1920×540) · `1600x1200`(→ 1242×931) · `1280x1024`(→ 1165×932) — 모두 줄인 창이 1280×720 아래(가로 또는 세로).
+    결과 줄 `UX_A03_WINDOW_SKIP <창> combos_per_stop=18 stops=65 reason=…`에 까닭이 남음.
+  - 잰 창: `real` 5(1280×720 · 1366×768 · 1600×900 · 1280×800 · 1440×900) · `scaled` 7(1920×1080 · 2560×1440 · 3840×2160 · 1920×1200 · 2560×1600 · 2560×1080 · 3440×1440) · 전체 화면 2 — 실패 0.
+  - 멈춤 건너뜀 `coding_editor:default`(예전과 같음 — 시험 자체 규칙) · `fullscreen_visited=66`.
+- 실행 뒤 시험 머리 주석의 예시 크기만 실측값으로 고침(동작 변화 없음).
+- 게이트 모니터(2560×1440 하나)에서는 건너뜀 0이 기대값 — 확인은 다음 창 게이트 때(이 기계에 그 모니터가 없음).
 
 ## 6. 변경 요청
 
-1. **TEST_PLAN(P 소유)**: §4.1 C4 행에 `python3 -I tools/ci/check_path_length.py`(`C4_paths` — 경고 검사) · §4.2 검사 표에 PL1 행(PASS = pass · WARN = warn(실패로 세지 않음) · 표식 없음 · FAIL = fail · 단계 기록 없으면 검사 없음) · C9 행 검사 목록에 PL1.
+1. **TEST_PLAN(P 소유)**: ⓐ §4.1 "창 모드 게이트 한 번 실행" 줄(724줄 근처)의 ② 모니터 확인 — "주 모니터 논리 크기 2560×1440 **이상** · `display_too_small`" → "켜진 모니터 **하나** · 주 모니터 논리 크기 **정확히 2560×1440** · 아니면 `WAITING reason=monitor main= displays= need=single 2560x1440`(종료 5 그대로) · 실행 뒤 바뀌면 `WINDOWED_GATE WARNING monitor_changed`"(2.1절) ⓑ §4.1 C4 행에 `python3 -I tools/ci/check_path_length.py`(`C4_paths` — 경고 검사) · §4.2 검사 표에 PL1 행(PASS = pass · WARN = warn(실패로 세지 않음) · 표식 없음 · FAIL = fail · 단계 기록 없으면 검사 없음) · C9 행 검사 목록에 PL1.
 2. **`tests/unit/tools/test_ci_tools_p7.gd`(소유 없음 — P7-T 자기 시험)**: `reason=monitor` 견본 셋(1920×1080 하나 · 2560 + 1920 둘 · 3840×2160 하나 → 종료 5) + `check_path_length.py` 견본(작은 git 저장소 — 한도 안 PASS · 넘으면 WARN 종료 0 · 저장소 아님 FAIL 종료 1) + PL1 판정 견본. 이번에는 2.1절 · 8절 손 확인만.
 3. **`tools/performance/p7m_archive.py`(P 소유)**: 보관하기 전에 옮길 경로가 230자를 넘는지 보고 넘으면 멈추는 줄(M2 메모 6절 255자 점검을 도구로).
 
 ## 7. Queen 결정 요청
 
-- (작성 중)
+- **Q-T2-1 성능 보관본 이름**: 230 넘는 255파일은 모두 보관본 셋 — 2.3절 A(결과 폴더 이름의 보관본 이름 되풀이 빼기 · 매니페스트 · 보고서 인용 함께 고침)를 할지, 보관본은 그대로 두고 PL1 경고 + 지시서 `C:\bk` · `core.longpaths`(D-145)로 갈지.
+  A만으로는 최장 232(11파일)라 경고가 남는다 — 0으로 만들려면 v1.1 런처 결과 이름(B)까지 필요.
+- **Q-T2-2 PL1 등급**: 지금 경고(실패로 세지 않음). 보관본 이름이 정리되면 fail로 올릴지(같은 230 · 또는 "지시서 폴더만 지키는" 253을 넘으면 fail 두 단계).
+- **Q-T2-3 게이트 모니터 조건**: 1b)를 "정확히 2560×1440 하나"로 좁혔다(브리프 3.3절 1). Retina 등 다른 모니터에서 W2 · UX-A03 통과를 한 번 확인하면 넓힐지 — TEST_PLAN 줄(6절 1 ⓐ)과 함께 정해 주세요.
 
 ## 8. 실행한 명령 · 결과
 
-- (작성 중)
+| 명령 | 결과 |
+|---|---|
+| `python3 docs/_shared/review/r1/run_all.py` | 종료 0 · `R1 ALL PASS`(첫 실행 = 이 메모가 아직 없어 REF-PATH MINOR 1 → 메모를 만든 뒤 0) |
+| `python3 docs/_shared/review/r2/run_all.py` → `git checkout docs/_shared/review/r2/out/` | 종료 0 |
+| `python3 -I tools/ci/extract_planned_tests.py --repo . --out <scratch>` | `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| `python3 -I tools/ci/check_required_tests.py --evidence --phase 7` | `REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=7 items=10 present=7 incomplete=0 not_run=3`(기준과 같음) |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=55 mismatches=0` |
+| `python3 -I tools/ci/check_path_length.py` | `WARN max=255 limit=230 over=255 files=11356 clone_root_budget=3 source=git` 종료 0 · `--max 255` PASS · 없는 폴더 FAIL 종료 1 · 잘못된 인수 종료 2 |
+| PL1 판정 손 확인(지난 CI 실행 사본에 `C4_paths` 단계를 심어서 — 저장소 밖) | PASS 표식 → pass · WARN → warn + warnings 줄 · 표식 없음 → fail · FAIL 표식 → fail(+ V2) |
+| `tools/ci/g --headless --script res://tools/ci/check_scripts.gd`(격리 HOME) | `CHECK files=751 errors=0` |
+| `check_export_uids.sh --out <scratch>` 전 · 뒤 | 둘 다 `U_MS_18 RESULT: PASS real=PASS fixture=PASS`(2.4절) |
+| `run_windowed_gate.sh --preflight --allow-dirty --phase 7`(가짜 프로필 9가지 · 실제) | 2.1절 표 |
