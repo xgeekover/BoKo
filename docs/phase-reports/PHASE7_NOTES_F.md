@@ -242,3 +242,6 @@
   R4 `planned_total=665` · S1 44/44 · L1 PASS `files=862` · CU1 PASS · M3 · M6 PASS(`checks=157`).
 - GdUnit4 testcase **1,959 · 0 errors · 0 failures**(P7-M2 `2gv5` 1,947 + 이 작업 새 시험 12 = 3 · 2 · 4 · 3) → 기존 testcase 깨짐 0. 이 줄은 CI 뒤 문서만 고친 커밋으로 더했다.
 
+## 15. Queen 병합 메모(2026-12-21 — D-159)
+
+- Q-F-6: A/B 원자료를 `docs/release/perf/data/2026-12-21_M4-DEV_P7F/`에 보관(`p7m_archive.py` — 파일 123 · 줄임 0 · `ab.log`는 보관 대상 밖). Q-F-4: UI_UX_SPEC · CHANGELOG의 "사용자 결정 2026-12-21"을 D-156으로 바꿈. 나머지 결정은 BRIEF D-159.

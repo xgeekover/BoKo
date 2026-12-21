@@ -1,0 +1,15 @@
+{
+ "format": "boko.p7m_ab_plan",
+ "schema_version": 1,
+ "script": "tools/performance/p7m_ab.sh",
+ "before": {"build": "macos_ac7d100", "commit7": "ac7d100", "session": "before_ac7d100"},
+ "after": {"build": "macos_ef43feb", "commit7": "ef43feb", "session": "after_ef43feb"},
+ "device_id": "M4-DEV",
+ "device_class": "ref_dev",
+ "reps": {"headroom": 5, "p6": 3, "boot": 5, "transition": 5},
+ "groups": "p6",
+ "p6_window": "1280x720",
+ "pause_s": 10,
+ "order": "per rep r, per config: before then after on odd r, after then before on even r; boot cold+warm pairs per build",
+ "runs": ["before/BENCH-05p6_ui-r1-real_use-1280-low", "after/BENCH-05p6_ui-r1-real_use-1280-low", "before/BENCH-05p6_status-r1-real_use-1280-low", "after/BENCH-05p6_status-r1-real_use-1280-low", "after/BENCH-05p6_ui-r2-real_use-1280-low", "before/BENCH-05p6_ui-r2-real_use-1280-low", "after/BENCH-05p6_status-r2-real_use-1280-low", "before/BENCH-05p6_status-r2-real_use-1280-low", "before/BENCH-05p6_ui-r3-real_use-1280-low", "after/BENCH-05p6_ui-r3-real_use-1280-low", "before/BENCH-05p6_status-r3-real_use-1280-low", "after/BENCH-05p6_status-r3-real_use-1280-low"]
+}

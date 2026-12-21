@@ -53,7 +53,7 @@
 - 시험(회귀 `@test-id`): BUG-0100 `tests/integration/scene/test_p7_f_cover_reduce_motion.gd` · BUG-0101 `tests/integration/ui/test_p7_f_voice_recheck.gd` · BUG-0099 · 0098
   `tests/integration/scene/test_p7_f_menu_first_open.gd` · 미리 그리기 방어 `tests/integration/scene/test_p7_f_warmup_contract.gd` · BUG-0090 보강(움직임 줄이기 강제 구동 · 고대비 다시 그림)
   `tests/integration/ui/test_p7_o1_puzzle_redraw.gd` · 판 시험 `test_core_version_is_semver_0_3_4`
-- 문서: 발자국 번호 대비 — 보통 모드 UX-R11 예외 · 고대비 100 %가 접근 경로(사용자 결정 2026-12-21 — UI_UX_SPEC 0.4.23 · 코드 바뀜 없음)
+- 문서: 발자국 번호 대비 — 보통 모드 UX-R11 예외 · 고대비 100 %가 접근 경로(사용자 결정 D-156 — UI_UX_SPEC 0.4.23 · 코드 바뀜 없음)
 
 ## [0.3.3] — 2026-12-20 (Core PATCH — Phase 7 단계 1 · 3 Core 고침 BUG-0064 · 0088 · 0089 · 0090 · 0093 · 0094 · 0095 · 0096 · 0097 + 발자국 번호 모양(사용자 결정 D-142), BRIEF D-130 ~ D-146 · 판 올림 = 통합 P7-I2 · 태그 `core-v0.3.3` = Queen)
 
