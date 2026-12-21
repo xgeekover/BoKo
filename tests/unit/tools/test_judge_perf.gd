@@ -220,7 +220,8 @@ func _write_text(rel: String, text: String) -> void:
 ## 실행 하나(벤치 실행기 결과 꼴): o = {bench, rep, meas, quality, cls, dev, os, fps, frame_ms(한 값 — 900틀), slow(느린 틀 수), slow_ms, rss_mib,
 ## render_scale, p50, cpu_script_p95, result, static, video, card(v0.6.2 — open|closed: 퍼즐 실제 장면 · 런처 이름 종류 puzzleA_run[_closed]),
 ## card_ready(content_stats.card_open_at_ready — 기본 = 요청대로), name_only(content_stats.card 없이 이름 종류로만),
-## win(P7-J2 — 런처 실행 이름 꼴 <stamp>-<벤치><종류>-r<n>-<측정>-<창 태그>-<품질>: 창 태그 = fs 또는 가로 폭), res(settings.resolution), wmode(settings.window_mode)}
+## win(P7-J2 — 런처 실행 이름 꼴 <stamp>-<벤치><종류>-r<n>-<측정>-<창 태그>-<품질>: 창 태그 = fs 또는 가로 폭), res(settings.resolution), wmode(settings.window_mode),
+## load_failed(P7-P — conditions.json 부하 통제 실패: load_ok false · load_control_failed true, 런처가 MC-2를 못 맞춘 채 측정한 실행)}
 func _run7(dir: String, o: Dictionary) -> String:
 	_n += 1
 	var card := String(o.get("card", ""))
@@ -273,7 +274,11 @@ func _run7(dir: String, o: Dictionary) -> String:
 	_write_text(rel.path_join("rss.csv"), rss)
 	_write_text(rel.path_join("cpu.csv"), cpu)
 	_write_text(rel.path_join("gpu_util.csv"), gpu)
-	_write_json(rel.path_join("conditions.json"), {"mc1_ok": true, "load_ok": true, "other_godot_processes": 0})
+	if bool(o.get("load_failed", false)):
+		_write_json(rel.path_join("conditions.json"), {"mc1_ok": true, "load_ok": false, "load_control_failed": true, "other_godot_processes": 0,
+			"cpu_load_pct_10s_before": 66.0, "load_max_pct": 15, "mc_waited_s": 300})
+	else:
+		_write_json(rel.path_join("conditions.json"), {"mc1_ok": true, "load_ok": true, "other_godot_processes": 0})
 	return rel
 
 
@@ -343,6 +348,31 @@ func test_pt04_worst_run_marks_unstable_worst() -> void:
 	var got := _judge7("pt04", "p4w")
 	assert_str(String(got["line"])).starts_with("PT04_RESULT: MET device=low")
 	assert_array(((got["v"] as Dictionary)["devices"] as Array).back()["flags"]).contains(["unstable_worst"])
+
+
+## P7-P(R-α L · PERFORMANCE_PLAN §3.1 MC-2 "부하 통제 실패 → 판정 무효" — 있던 규칙): 부하 통제 실패 실행은 PT-04 판정에 들지 않는다.
+## 판별력: 고치기 전 판정기는 ① 섞인 느린 실행(fps 30 — 편차 25 % > 15 %)으로 UNDECIDABLE unstable ② 다섯 중 하나가 실패여도 reps=ok였다
+func test_pt04_load_control_failed_runs_are_invalid() -> void:
+	_pt04_set("p4load")
+	_run7("p4load", {"bench": "BENCH-02", "rep": 6, "fps": 30.0, "load_failed": true})
+	var got := _judge7("pt04", "p4load")
+	assert_str(String(got["line"])).is_equal("PT04_RESULT: MET device=low scenes=4 reps=ok id=RD-LOW-01")
+	var dev: Dictionary = ((got["v"] as Dictionary)["devices"] as Array).back()
+	assert_int(int(dev["load_failed_runs"])).is_equal(1)
+	var hub: Dictionary = {}
+	for r: Variant in ((got["v"] as Dictionary)["rows"] as Array):
+		if String((r as Dictionary)["bench"]) == "BENCH-02":
+			hub = r
+	assert_int(int(hub["runs"])).is_equal(5)
+	assert_int(int(hub["invalid_runs"])).is_equal(1)
+	assert_int(int(hub["load_failed_runs"])).is_equal(1)
+	assert_str(String(got["md"])).contains("5 (1 — 부하 1 · 0)")
+	# 다섯 중 하나가 부하 통제 실패면 유효 4 → 반복 수 미달(실패 실행을 판정 표본으로 세지 않는다)
+	for b: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04"]:
+		for rep: int in range(1, 6):
+			_run7("p4load2", {"bench": b, "rep": rep, "load_failed": b == "BENCH-04" and rep == 3})
+	var short := _judge7("pt04", "p4load2")
+	assert_str(String(short["line"])).is_equal("PT04_RESULT: UNDECIDABLE device=low scenes=4 reps=short id=RD-LOW-01")
 
 
 func _pt03_set(dir: String, rss: float, soak_rss: float = 700.0, with_soak: bool = true, fp: float = -1.0) -> void:
