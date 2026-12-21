@@ -1,7 +1,7 @@
 {
  "self_id": null,
  "kind": "evidence_live",
- "note": "(P7-T) 서식만 베낀 성능 보고서 → 칸 7개 모두 빠짐 · 형식 틀린 판정 출력 · 빈 원자료 폴더 · 실행자 없는 SCN-06 기록 · 창 아닌 게이트 증거 → INCOMPLETE, 없는 파일 → NOT_RUN. 둘 다 통과로 세지 않음(종료 1)",
+ "note": "(P7-T) 서식만 베낀 성능 보고서 → 칸 7개 모두 빠짐 · 형식 틀린 판정 출력 · 빈 원자료 폴더 · 실행자 없는 SCN-06 기록 · 창 아닌 게이트 증거(완전한 게이트가 없어 SCN-06 커밋 대조도 못 함 — P8-T) → INCOMPLETE, 없는 파일 → NOT_RUN. 둘 다 통과로 세지 않음(종료 1)",
  "phase": 7,
  "result": "INCOMPLETE",
  "items": {
@@ -20,7 +20,7 @@
   "PERF-REPORT": ["build", "datetime", "device_class", "executor", "raw_sha256", "result", "verdict_column"],
   "PERF-DATA": ["contents"],
   "PT04": ["format"],
-  "SCN06-3RUN": ["executor"],
+  "SCN06-3RUN": ["executor", "gate_commit"],
   "GATE-RUN": ["windowed"]
  },
  "rows": {

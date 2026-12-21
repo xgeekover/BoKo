@@ -1,0 +1,42 @@
+{
+ "format": "boko.release_manifest",
+ "version": 1,
+ "core_version": "0.3.4",
+ "commit": "1234567def5678abc1234def5678abc1234def56",
+ "git_dirty": true,
+ "module_full": "MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 quarantined=0 disabled=0 errors=0 warnings=1 stages_solved=44 checks=157",
+ "packages": {
+  "windows": {
+   "preset": "windows",
+   "export_exit": 0,
+   "log_errors": 0,
+   "file": "Zip archive data",
+   "name": "BoKo-0.3.4-windows-x86_64.zip",
+   "size": 1000,
+   "sha256": "74119f4786ce0dccfeb6814688180b37491fc1909e14f0deeee0b64f18bb3e6",
+   "pck_check": "PASS compared=1 mismatch=0 forbidden=0",
+   "repack_same_hash": true
+  },
+  "linux": {
+   "preset": "linux",
+   "log_errors": 0,
+   "file": "gzip compressed data",
+   "name": "BoKo-0.3.4-linux-x86_64.tar.gz",
+   "size": 1001,
+   "sha256": "24fbb072e55471a8cc6640dfa62413585af9b2efe8db2bce1066b176302d708a",
+   "pck_check": "PASS compared=1 mismatch=0 forbidden=0",
+   "repack_same_hash": true
+  },
+  "macos": {
+   "preset": "macos",
+   "export_exit": 0,
+   "log_errors": 0,
+   "file": "Mach-O universal binary with 2 architectures",
+   "name": "BoKo-0.3.4-macos-universal.dmg",
+   "size": 1002,
+   "sha256": "5ae310bb21f755fc053b2a8f4b5c46252fe7b632f590a244e217258532e932e7",
+   "pck_check": "PASS compared=1 mismatch=0 forbidden=0",
+   "repack_same_hash": true
+  }
+ }
+}

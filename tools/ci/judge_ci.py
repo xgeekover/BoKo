@@ -12,6 +12,7 @@
   이 판정기의 R1~R5로 판정해 기대와 대조한다(얼린 결과 파일을 다시 읽지 않는다 — C8이 늘 참을 내게 망가지면 여기서 잡힌다).
   `kind: "evidence_live"` 견본(`ev_*` — P7-T, TEST_PLAN §5.6 v0.7.29 E 게이트 최소판)도 매번 실행이다: 견본 저장소 `repo/`에
   지금의 `check_required_tests.py --evidence`를 돌려 마지막 줄 · 종료 코드 · required_evidence.json의 항목 · 행 상태 · 빠진 칸을 기대와 대조한다.
+  (P8-T — §5.6 v0.7.35) `ev_p8_*`는 다른 견본에 겹치는 견본(`base` · `remove`)이고 `basis` · `undecidable`(판정 불가 기록으로 채운 항목)도 대조한다.
 CU1 · PR1(P5-T — MODULE_SYSTEM §10.3 G-1·G-1′·G-3, REQ-PROC-154): `--phase` ≥ 5(DUE_PHASE)면 CU 단계(check_core_untouched.sh --list — 선언된 콘텐츠
   병합마다 G-1/G-1′ 표식) · PR 단계(plug_rehearsal.py run — `--rehearsal`)가 있어야 하고 PASS여야 한다. 그 전 Phase에서 단계 기록도 요청도
   없으면 검사를 만들지 않는다(기존 판정 불변 — test_ci_selftest.gd).
@@ -717,13 +718,25 @@ def selftest_c8_live(case_dir, exp):
 def selftest_evidence_live(case_dir, exp):
     """E 게이트 최소판 살아 있는 자기 검증(P7-T): 견본 repo/에 **지금의** check_required_tests.py --evidence를 돌려
     결과 줄 · 종료 코드 · JSON(result · items[].status · items[].missing_fields · rows[].status)을 expected.json과 대조한다.
+    (P8-T) `base` = 다른 견본의 repo/를 먼저 깔고 `remove`(상대 경로)를 지운 뒤 이 견본의 repo/를 덮는다 — 이 견본 폴더에는 **다른 것만** 있다.
+    `basis`(항목 → record | undecidable) = JSON items[].basis · 항목 줄 끝 ` basis=…` · `undecidable` = counts.undecidable. `basis`가 없는 견본(P7)은
+    출력에 basis가 전혀 없어야 한다(P7 출력 꼴 유지).
     → (good, got_result, not_present_ids, note)"""
     tmp = tempfile.mkdtemp(prefix="boko_evidence_selftest_")
     try:
         out_json = os.path.join(tmp, "required_evidence.json")
+        repo = os.path.join(case_dir, "repo")
+        if exp.get("base"):
+            merged = os.path.join(tmp, "repo")
+            shutil.copytree(os.path.join(os.path.dirname(case_dir), exp["base"], "repo"), merged)
+            for rel in exp.get("remove", []):
+                os.remove(os.path.join(merged, rel))   # 없는 파일을 지우라는 견본은 잘못된 견본 — 조용히 넘기지 않는다
+            if os.path.isdir(repo):
+                shutil.copytree(repo, merged, dirs_exist_ok=True)
+            repo = merged
         try:
             p = subprocess.run([sys.executable, "-I", CHECK_REQUIRED, "--evidence", "--phase", str(int(exp.get("phase", 0))),
-                                "--repo", os.path.join(case_dir, "repo"), "--out", out_json],
+                                "--repo", repo, "--out", out_json],
                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as e:
             return False, "ERROR", [], "evidence did not run: %s" % e
@@ -746,6 +759,15 @@ def selftest_evidence_live(case_dir, exp):
             have = (items.get(iid) or {}).get("missing_fields") or []
             if sorted(have) != sorted(fields):
                 problems.append("%s missing %s(want %s)" % (iid, have, fields))
+        if "basis" in exp:
+            printed = {l.split()[1]: l.rsplit(" basis=", 1)[1] for l in last if l.startswith("EVIDENCE_ITEM ") and " basis=" in l}
+            have = {iid: it.get("basis") for iid, it in items.items() if it.get("basis")}
+            if have != exp["basis"] or printed != exp["basis"]:
+                problems.append("basis json %s / printed %s (want %s)" % (have, printed, exp["basis"]))
+            if (doc.get("counts") or {}).get("undecidable") != exp.get("undecidable"):
+                problems.append("undecidable %s(want %s)" % ((doc.get("counts") or {}).get("undecidable"), exp.get("undecidable")))
+        elif "basis" in p.stdout or "undecidable" in doc.get("counts", {}) or any("basis" in it for it in items.values()):
+            problems.append("basis in an output without basis")
         rows = {r.get("row"): r.get("status") for r in doc.get("rows", [])}
         for row, st in sorted((exp.get("rows") or {}).items()):
             if rows.get(row) != st:

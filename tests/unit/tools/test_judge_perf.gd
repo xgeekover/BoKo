@@ -663,6 +663,13 @@ func test_p7_usage_errors() -> void:
 	assert_int(int(r["exit"])).is_equal(2)
 
 
+## (P8-T — D-163 ⑤) SCN06-3RUN은 게이트 커밋과 같은 기록만 센다 → 견본 저장소에 완전한 게이트 증거(run.json · verdict.json)를 하나 둔다
+func _write_gate(run_id: String, commit_full: String) -> void:
+	var dir := "ev/docs/phase-reports/evidence/P7/" + run_id
+	_write_json(dir + "/run.json", {"format": "boko.ci_run", "run_id": run_id, "phase": 7, "start_utc": "2026-12-21T01:02:03Z", "commit": commit_full, "windowed": true})
+	_write_json(dir + "/verdict.json", {"format": "boko.ci_verdict", "run_id": run_id, "phase": 7, "result": "PASS"})
+
+
 ## E 게이트 이름 규칙(P7-T C-T-3 — check_required_tests.py --evidence --phase 7): pt0N.json은 경로에 `_P7`이 든 폴더 아래, SCN-06 기록은 이름에
 ## scn06 + 칸(실행자 · 일시 · 커밋 · 결과). 판정 도구 · run_scn06_repeat.sh의 **기본** 출력이 그 꼴인지, 실제 검사기가 "있음"으로 찾는지 본다
 func test_p7_default_outputs_follow_evidence_names() -> void:
@@ -702,6 +709,7 @@ func test_p7_default_outputs_follow_evidence_names() -> void:
 	var md := FileAccess.get_file_as_string(_root.path_join(perf).path_join("2026-12-21_M4-DEV_P7_scn06.md"))
 	assert_str(md).not_contains(_root)                                        # 절대 경로를 남기지 않는다
 	# 실제 E 게이트 검사기가 둘 다 "있음"으로 찾는다
+	_write_gate("20261221T000000Z-abc1234-qwer", "abc1234def5678abc1234def5678abc1234def56")
 	var ev_out := _root.path_join("evidence.json")
 	SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join("tools/ci/check_required_tests.py"), "--evidence",
 		"--phase", "7", "--repo", _root.path_join("ev"), "--out", ev_out]), 60)
@@ -733,6 +741,7 @@ func test_scn06_record_with_all_digit_short_commit_is_present() -> void:
 	assert_str(String(r["output"])).contains("SCN06_REPEAT RESULT: PASS runs=1 passed=1 commit=0918939")
 	var md := FileAccess.get_file_as_string(_root.path_join(perf).path_join("2026-12-21_M4-DEV_P7_scn06.md"))
 	assert_str(md).contains("전체 `09189399ff4ca90db6d47da6d11189be3015d6a1`")
+	_write_gate("20261221T122439Z-0918939-hvvs", "09189399ff4ca90db6d47da6d11189be3015d6a1")
 	var ev_out := _root.path_join("evidence_digits.json")
 	SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join("tools/ci/check_required_tests.py"), "--evidence",
 		"--phase", "7", "--repo", _root.path_join("ev"), "--out", ev_out]), 60)
