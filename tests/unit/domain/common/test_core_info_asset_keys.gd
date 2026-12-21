@@ -11,7 +11,7 @@ extends GdUnitTestSuite
 ## (P6-FL — Queen D-122) Core PATCH 0.3.2(Phase 6 창 게이트 W1을 막은 화면 결함 BUG-0091 · 0092만 — 0.3.1 동결의 예외): 고침뿐, 새 요구 없음.
 ## (P7-I2 — Queen D-127 · MODULE_SYSTEM 10.3절 "Phase 7" 1) Core PATCH 0.3.3(Phase 7 단계 1 · 3 Core 고침 BUG-0064 · 0088 · 0089 · 0090 · 0093 · 0094 · 0095 ·
 ## 0096 · 0097 + 발자국 번호 모양 D-142 — 판 올림 한 번): 고침뿐, 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
-## (P7-F — Queen D-155 · PHASE7_STEP6_BRIEF 3.1-9) Core PATCH 0.3.4(Phase 7 단계 6 Core 고침 BUG-0098 · 0099 · 0100 · 0101 + 미리 그리기 계약 방어 — 판 올림 한 번):
+## (P7-F — Queen D-155 · PHASE7_STEP6_BRIEF 3.1-9) Core PATCH 0.3.4(Phase 7 단계 6 Core 고침 BUG-0099 · 0100 · 0101 · BUG-0098 일부 + 미리 그리기 계약 방어 — 판 올림 한 번):
 ## 고침뿐, 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
 ## 0.3.5 · 0.4.0은 아직 없음
 func test_core_version_is_semver_0_3_4() -> void:
