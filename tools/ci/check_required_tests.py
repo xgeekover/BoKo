@@ -20,6 +20,8 @@ R5 동적 케이스 — TP-SOLVE 케이스 수 = C7 S1의 스테이지 수(모�
 E 게이트 최소판(§5.6 v0.7.29 — P7-T, CI 단계 아님 · Phase 보고서를 쓸 때): 기록 파일 · 필수 칸이 **있는지만** 본다(값 · 판정은 사람).
   python3 -I tools/ci/check_required_tests.py --evidence --phase 7 [--repo <root>] [--out <file.json>]
   → 줄 `EVIDENCE_ITEM …` · `EVIDENCE_ROW …` · 마지막 줄 `REQUIRED_EVIDENCE RESULT: COMPLETE|INCOMPLETE|NO_SPEC …`(종료 0 = COMPLETE만). 명세 = 아래 EVIDENCE_SPEC.
+  json 항목은 `format` + (있으면) `keys`의 점 경로 칸이 허용 값 가운데 하나인지 본다 — PT02 `overall.verdict`(P7-T2 — Queen D-157 Q-P-3 · D-144 ④:
+  게이트 값 칸이 없거나 값이 MET · NOT_MET · UNDECIDABLE · NO_DATA 밖이면 INCOMPLETE, missing_fields = ["overall.verdict"]).
 """
 import glob
 import json
@@ -190,9 +192,11 @@ EVIDENCE_SPEC = {
              "fields": ["executor", "datetime", "build", "result", "device_class", "raw_sha256", "verdict_column"]},
             {"id": "PERF-DATA", "what": "원자료 보관본 docs/release/perf/data/<YYYY-MM-DD>_<device_id>_P7/ (PERFORMANCE_PLAN §7.3 — 비어 있지 않음)",
              "kind": "dir", "root": "docs/release/perf/data", "name_re": EV_P7_DATE_DEVICE + r"$"},
-            # P7-J2(D-139 — PT-02 게이트 값 = pt02.json overall · 표준 출력 PT02_OVERALL): 다른 PT 항목과 같은 꼴(있는지 · format만)
-            {"id": "PT02", "what": "판정 출력 judge_perf.py pt02 — pt02.json(게이트 값 overall — D-139, 경로에 _P7, PERFORMANCE_PLAN §8)", "kind": "json",
-             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt02\.json$", "path_re": r"_P7", "format": "boko.pt02_verdict"},
+            # P7-J2(D-139 — PT-02 게이트 값 = pt02.json overall · 표준 출력 PT02_OVERALL): 다른 PT 항목과 같은 꼴(있는지 · format)
+            # + (P7-T2 — D-157 Q-P-3 · D-144 ④) 게이트 값 칸 overall.verdict 필수(값 = judge_perf.py pt02가 쓰는 넷 — 자료 없으면 NO_DATA)
+            {"id": "PT02", "what": "판정 출력 judge_perf.py pt02 — pt02.json(게이트 값 overall.verdict 필수 — D-139 · D-157, 경로에 _P7, PERFORMANCE_PLAN §8)", "kind": "json",
+             "root": "docs/release/perf", "recursive": True, "name_re": r"^pt02\.json$", "path_re": r"_P7", "format": "boko.pt02_verdict",
+             "keys": {"overall.verdict": ["MET", "NOT_MET", "UNDECIDABLE", "NO_DATA"]}},
             {"id": "PT03", "what": "판정 출력 judge_perf.py pt03 — pt03.json (경로에 _P7, PERFORMANCE_PLAN §8)", "kind": "json",
              "root": "docs/release/perf", "recursive": True, "name_re": r"^pt03\.json$", "path_re": r"_P7", "format": "boko.pt03_verdict"},
             {"id": "PT04", "what": "판정 출력 judge_perf.py pt04 — pt04.json", "kind": "json",
@@ -336,6 +340,12 @@ def ev_check_item(repo, item):
         elif item["kind"] == "json":
             doc = load_json(full, None)
             missing = [] if isinstance(doc, dict) and doc.get("format") == item["format"] else ["format"]
+            for dotted, allowed in sorted((item.get("keys") or {}).items()):   # (P7-T2 — D-157 Q-P-3) 점 경로 칸 · 허용 값
+                cur = doc
+                for part in dotted.split("."):
+                    cur = cur.get(part) if isinstance(cur, dict) else None
+                if cur not in allowed:
+                    missing.append(dotted)
         elif item["kind"] == "dir":
             missing = [] if any(not n.startswith(".") for n in os.listdir(full)) else ["contents"]
         else:   # gate — run.json(start_utc · commit · windowed) · verdict.json(result)

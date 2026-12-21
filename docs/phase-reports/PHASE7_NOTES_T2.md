@@ -28,6 +28,7 @@
   `WINDOWED_GATE RESULT: WAITING reason=monitor main=<W>x<H> displays=<n> need=single 2560x1440 source=…` · 종료 5(예전 모니터 종료 코드 그대로 — 실패가 아니라 "창 실행 대기").
   못 읽으면 `display_unknown`(그대로). 게이트 실행 뒤 같은 값을 다시 읽어 바뀌었으면 `WINDOWED_GATE WARNING monitor_changed before=… after=…` 한 줄(종료 코드 그대로 — Queen이 봄).
 - 크기 줄을 `read -r`로 나눈다(예전 꼴과 같이 `?`가 파일 이름 글롭으로 펼쳐지지 않게).
+- (후속 — 사용자 D-158) 기대 크기는 `--monitor <W>x<H>`로 바꿀 수 있다(기본 2560×1440 그대로, Phase 7 = `--monitor 1920x1080`) — 9.3절.
 - 확인(가짜 프로필 `BOKO_DISPLAY_PROFILE_JSON` + 조용한 가짜 프로세스 목록 `BOKO_PS_SNAPSHOT_JSON`, `--preflight --allow-dirty --phase 7`):
 
 | 프로필 | 결과 |
@@ -156,3 +157,54 @@
 run_id `20261221T054918Z-d64521c-wovs` · `CI_VERDICT RESULT: FAIL failed_checks=3` = **예상한 셋만**: PR1 `PR:not_run` · R3 `not_executed=10 failed=0`(창 시험 10 — UX-A03(windowed) 포함) · R5 `BUG-0064(windowed)`.
 V2 `all 0`(새 단계 `C4_paths` 종료 0 포함) · **PL1 `warn`**(`WARN max=255 limit=230 over=255 files=11356 clone_root_budget=3 source=git` + 경고 줄 한 개 — 실패로 세지 않음) ·
 V5 실패 · 오류 0 · V6 `xml=1947 static=1947` · R1 `required=664 missing=0` · R4 `planned_total=665` · `required_tests.json` `failed` = [] · M3 · M6 `checks=157` · S1 44 · CU1 PASS.
+
+## 9. 후속 (Queen → P7-T2 — 병합 `fc4ac381` 뒤, D-157)
+
+> 지시: Queen(D-157 — Q-T2-1 · 2 = 보관본 이름 그대로 · PL1은 경고 유지(v1.1에서 결과 파일 이름을 줄인 뒤 fail), Q-T2-3 = 사용자에게 물음). 같은 작업 트리에서
+> `git merge --ff-only main`(→ `dcb026b0`, P7-P 병합 `d90bdaee` 포함). **Godot 규칙**: P7-F 동시 A/B(MC-1) 중이라 Godot 프로세스(headless 시험 · CI 포함)는 모두
+> 공유 자물쇠(`boko_windowed.lock`) 안에서만 — 기다렸다가 잡고 끝나면 놓음(저장소 밖 감싸개 스크립트).
+
+### 9.1 PT-02 `overall.verdict` E 게이트 필수 (Q-P-3 — `PHASE7_NOTES_P.md` 3절 패치)
+
+- `tools/ci/check_required_tests.py`: EVIDENCE_SPEC[7] PT02에 `keys: {"overall.verdict": [MET, NOT_MET, UNDECIDABLE, NO_DATA]}`(값 = `judge_perf.py` pt02가 쓰는 넷 —
+  자료 없으면 NO_DATA) · json 가지에 점 경로 검사(칸이 없거나 · 사전이 아니거나 · 값이 넷 밖이면 빠진 칸 `overall.verdict`). 머리말 · 항목 설명 한 줄.
+- 실제 자료(main): `REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=7 items=10 present=7 incomplete=0 not_run=3` 그대로 — pt02.json 둘 다 `overall.verdict = MET`.
+  견본 `ev_p7_complete`(pt02.json에 overall 있음) = COMPLETE 그대로 · `judge_ci.py --selftest` 55/55.
+- TEST_PLAN §5.6 문구는 P7-P가 맞춤(고치지 않음).
+
+### 9.2 CI 도구 자기 시험 (내 변경 요청 6절 2 — `tests/unit/tools/test_ci_tools_p7.gd`, 계획 표 밖 · ID 태그 없음 · 합계 665 불변)
+
+- `test_evidence_pt02_item`에 더함: overall 없음 → INCOMPLETE · `missing_fields == ["overall.verdict"]` · 값 `PASS` · overall이 글(사전 아님) → 같은 빠진 칸 · `NO_DATA` → PRESENT.
+- `test_windowed_gate_monitor_must_be_single_2560x1440`: 2560×1440 하나 READY 0 · 1920×1080 · 3840×2160 하나 · 2560 + 1920 둘 → `reason=monitor` 종료 5 · 둘째 꺼짐 READY 0 ·
+  주 모니터 없음 `display_unknown` 5 · 잠금 시험 값 locked → `screen_locked` 3.
+  - 이를 위해 `run_windowed_gate.sh`에 시험용 `BOKO_SCREEN_LOCK_STATE=locked|unlocked` — **`--preflight`일 때만** 1)이 ioreg 대신 씀(게이트 실행에서는 무시 —
+    잠금 확인을 건너뛰는 길이 아님). 없으면 예전처럼 화면이 잠긴 CI에서 모니터 시험이 1)에서 멈춰(종료 3) 공허해진다.
+- `test_path_length_check_marks_and_exit_codes`: 임시 git 저장소(추적 2 · 추적 안 한 긴 파일 1) — `--max 18` PASS · `--max 17` WARN 종료 0 + OVER · GROUP 줄 ·
+  git 밖 폴더 = `source=walk`(build 폴더 뺌) · 없는 폴더 FAIL 1 · `--max 0` · `260` 사용법 2.
+- `test_pl1_judges_path_length_marker`: 견본 `self_12/run`을 임시 폴더에 복사하고 C4_paths 단계를 심어(재생 문맥 mtimes 포함) `judge_ci.py --replay` —
+  단계 없음 = PL1 없음 · PASS → pass · WARN → warn + 경고 줄 · 판정 PASS(failed_checks=0) · 표식 없음 · 끝 줄 아님 → fail · FAIL 표식 종료 1 → PL1 fail + V2 fail.
+  자기 검증 견본(`tests/fixtures/ci_selftest`)은 더하지 않음(55 그대로 — Queen 지시). 견본 심기 스크립트는 임시 폴더에 파일로 써서 넘긴다 —
+  Godot `OS.execute`(출력 읽기)는 인수를 큰따옴표로 감싼 명령 줄로 돌려 `python3 -c "<큰따옴표가 든 코드>"`가 깨졌다(첫 headless 실행에서 이 시험만 실패 → 고침).
+
+### 9.3 게이트 모니터 = 단일 1920×1080 (사용자 D-158) — `run_windowed_gate.sh --monitor <W>x<H>`
+
+- 옵션 `--monitor <W>x<H>`(환경 변수가 아니라 옵션 — 게이트 명령 한 줄에 조건이 보이게): 1b)의 기대 크기만 바꾼다. 모니터 **하나**는 그대로 요구 — 크기가 다르거나
+  둘 이상이면 같은 `WAITING reason=monitor`(종료 5). 기본 = 2560×1440(`need_from=default`). 꼴이 틀리면(`1920` · `x1080` · `1920x` · `1920x1080x2` · 글자) 사용법 종료 2.
+  **Phase 7 게이트 명령 = `tools/development/run_windowed_gate.sh --phase 7 --monitor 1920x1080`**.
+- 기대 · 실제 모니터 기록: READY 줄 `display=single <실제>(source=…) need=single <기대>(from=default|option)` · WAITING 줄 `… need=single <기대> source=… need_from=…` ·
+  게이트 끝 요약 `WINDOWED_GATE MONITOR need=single <기대>(from=…) got=<실제> displays=<n> after=same|changed(…)` · 마지막 줄 `WINDOWED_GATE RESULT: … monitor=<실제>(need <기대>) ux_a03=<상태>(skipped <n>) …`.
+  요약 줄은 `build/windowed_gate_last.log`에도 덧붙는다(그 파일 = 실행 출력 tee).
+- **UX-A03 건너뜀은 통과로 세지 않는다**: 게이트 끝에 W1 로그(`logs/W1_gdunit_wnd.log`)의 `UX_A03_WINDOW_SKIP` · `UX_A03_STOPS` 줄과 창 XML(`gdunit_wnd`)의 `test_no_clipping_or_overlap_matrix` 결과를 읽어
+  `WINDOWED_GATE UX_A03 status=PASS_WITH_SKIPS stops=… combos_per_stop=306 measured=… skipped=… skipped_windows=…` + 창마다 `WINDOWED_GATE UX_A03_SKIP <창> combos=<18 × 멈춤> reason=<까닭>`.
+  상태 = PASS(건너뜀 0) · PASS_WITH_SKIPS · FAIL · SKIPPED · NOT_RUN. CI 판정(W1 · R3)은 그대로 — 시험 함수는 통과로 기록되므로 게이트 요약이 건너뜀을 따로 드러낸다.
+- 확인(가짜 프로필 · 잠금 시험 값 · 조용한 프로세스 목록): `--monitor 1920x1080` + 1920×1080 하나 = READY 0 · + 2560×1440 = monitor 5 · + 2560 + 1920 = displays=2 5 · + 3840×2160 = 5 ·
+  옵션 없음 + 1920×1080 = monitor 5(기본 그대로) · 틀린 꼴 6가지 = 2. **이 기계 실제**: `--monitor 1920x1080` = `READY … display=single 1920x1080(source=system_profiler) need=single 1920x1080(from=option)`
+  (다른 프로세스 확인은 가짜 목록 — 그때 P7-F A/B가 돌고 있어 실제 목록은 `other_godot` 6). 끝 요약 스크립트는 5절 창 실행 로그 · XML을 가짜 실행 폴더에 넣어 돌림:
+  `WINDOWED_GATE UX_A03 status=PASS_WITH_SKIPS stops=65 combos_per_stop=306 measured=16380 skipped=3510 skipped_windows=3840x1080,1600x1200,1280x1024` + `UX_A03_SKIP` 세 줄(까닭 포함) ·
+  `RESULT: PASS … monitor=1920x1080(need 1920x1080) ux_a03=PASS_WITH_SKIPS(skipped 3510)`. W1 로그가 없으면 `NOT_RUN`.
+- GdUnit: `test_windowed_gate_monitor_must_be_single_2560x1440`에 `--monitor` 세 경우 + 틀린 꼴 다섯(종료 2) 더함.
+- ARCHITECTURE에는 게이트 모니터 글이 없다(사전 검사는 이 메모 2.1절 · 스크립트 머리말에만) — 정본 문구는 TEST_PLAN §4.1(P7-P가 D-158대로).
+- **Queen 확인 필요 — W2 위험**: W2(`ui_w2.sh` 기본 크기 1280×720 · 1920×1080 · 2560×1080 · 1920×1200)는 창을 그 크기로 띄워 찍은 그림 크기가 다르면 `size_mismatch` → `W2_RESULT: FAIL` → 판정 W2 fail.
+  1920×1080 모니터(쓸 수 있는 높이 972)에서는 1920×1080 · 2560×1080 · 1920×1200 세 크기가 줄어 W2가 실패할 것으로 본다(D-101 · D-108 1회차와 같은 까닭 — 이번에 실행하지는 않음).
+  게이트 전에 정할 것: W2를 이 모니터에서 맞는 크기(1280×720)만 돌릴지(`ui_w2.sh --sizes` — CI 단계 인수) · 줄어든 크기를 UX-A03처럼 "건너뜀(창 조건)"으로 셀지 · W2 fail을 예상 FAIL로 둘지.
+  `ui_w2.sh` · `ui_baseline.gd`는 이번 지시 범위 밖이라 고치지 않았다.
