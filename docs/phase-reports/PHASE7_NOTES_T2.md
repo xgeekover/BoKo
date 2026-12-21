@@ -151,3 +151,8 @@
 | `tools/ci/g --headless --script res://tools/ci/check_scripts.gd`(격리 HOME) | `CHECK files=751 errors=0` |
 | `check_export_uids.sh --out <scratch>` 전 · 뒤 | 둘 다 `U_MS_18 RESULT: PASS real=PASS fixture=PASS`(2.4절) |
 | `run_windowed_gate.sh --preflight --allow-dirty --phase 7`(가짜 프로필 9가지 · 실제) | 2.1절 표 |
+
+**끝 CI**(한 번) — `caffeinate -dimsu tools/ci/to 10800 tools/ci/run_ci.sh --phase 7`, 깨끗한 커밋 트리 `d64521ca`(G1 `dirty=False phase=7`) · 내 Godot 다른 것 없음:
+run_id `20261221T054918Z-d64521c-wovs` · `CI_VERDICT RESULT: FAIL failed_checks=3` = **예상한 셋만**: PR1 `PR:not_run` · R3 `not_executed=10 failed=0`(창 시험 10 — UX-A03(windowed) 포함) · R5 `BUG-0064(windowed)`.
+V2 `all 0`(새 단계 `C4_paths` 종료 0 포함) · **PL1 `warn`**(`WARN max=255 limit=230 over=255 files=11356 clone_root_budget=3 source=git` + 경고 줄 한 개 — 실패로 세지 않음) ·
+V5 실패 · 오류 0 · V6 `xml=1947 static=1947` · R1 `required=664 missing=0` · R4 `planned_total=665` · `required_tests.json` `failed` = [] · M3 · M6 `checks=157` · S1 44 · CU1 PASS.
