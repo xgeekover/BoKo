@@ -6,6 +6,9 @@
 
 (Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
 
+### Added — Phase 8 (Multi-platform Build & Release — 진행 중)
+- 보호자용 설치 안내 ko/en · 릴리스 노트 0.3.4(초안 — 게이트 뒤에 채울 칸 비움) · 패키지 안내 글 ko/en · Windows 실행 확인 세션 지시서 뼈대(P8-D) — Core 변경 0
+
 ### Added — Phase 6 (Game Progression & Polish, 2026-12-13 ~ 2026-12-19 — 게이트 PASS, 2026-12-19 승인)
 - Core 쪽 기능 · 고침은 `[0.3.0]` · `[0.3.1]` · `[0.3.2]`에 있다(Core는 Phase 6 동안 세 번 바뀜 — 보고서 §2.2)
 - 콘텐츠(데이터만 — 모듈 G-1′ 넷, Core 파일 변경 0 · CU1 merges=8): 네 월드 바람방울 8씩(32) · `theme.music` = `core.music.*` · W4 `s12` 다시 만들기(덫 스위치 · 손 · 만약 한도 — BUG-0061) · 네 모듈 `module_version` 1.1.0 · `minimum_core_version` 0.3.0
