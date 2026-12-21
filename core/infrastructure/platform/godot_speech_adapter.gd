@@ -15,6 +15,9 @@ extends SpeechPort
 ##   전과 다른 언어를 물으면 기억을 비우고 그 언어로 새로 묻는다(돌아온 언어도 다시 묻는다 — 그사이 음성을 깔거나 지웠을 수 있다) ② **읽어 주기 설정이
 ##   바뀔 때** — watch_settings(조립이 부른다)로 설정 버스를 들으면 accessibility.read_aloud 값이 바뀔 때 비운다 ③ forget_voices(). 운영체제에 묻는 자리는
 ##   _voices 하나다(시험이 이 자리만 바꿔 묻는 수를 센다).
+## (Core 0.3.4 BUG-0101 — P7-F) **"음성 없음"은 앱 창이 포커스를 다시 얻으면 잊는다**: 그 언어 음성이 없어 빈 목록을 기억한 뒤 운영체제 음성을 깔면(깔려면 앱을
+##   떠나야 한다) 돌아온 뒤 처음 물을 때 운영체제에 다시 묻는다 — 설정 「보기 편하게」의 읽어 주기 줄 · 🔊 단추가 다시 나타난다. 음성이 있던 목록은 그대로 둔다
+##   (BUG-0095 — 돌아올 때마다 느린 질의를 하지 않는다). watch_focus(조립이 앱 창을 준다) · forget_missing_voices().
 
 const TTS_SETTING: String = "audio/general/text_to_speech"
 ## 한 번에 넘기는 글 상한(글자) — 화면 글 몇 개(이름 + 설명 + 도움말)를 잇는 크기보다 넉넉히
@@ -30,6 +33,7 @@ var _known_locale: String = ""           # 기억이 어느 언어 것인가
 var _events: EventManager = null         # watch_settings로 듣는 설정 버스(없으면 읽어 주기 설정 변화로는 비우지 않음)
 var _settings: SettingsService = null
 var _read_aloud_seen: bool = false        # 마지막으로 본 accessibility.read_aloud
+var _focus_window: Window = null          # (BUG-0101) watch_focus로 듣는 앱 창(포커스를 다시 얻으면 "음성 없음" 기억을 잊음)
 
 
 func _init() -> void:
@@ -198,6 +202,33 @@ func unwatch_settings() -> void:
 		_events.settings_changed.disconnect(_on_settings_changed)
 	_events = null
 	_settings = null
+
+
+## (BUG-0101) "음성 없음"(빈 목록)으로 기억한 언어만 잊는다 — 다음에 물을 때 운영체제에 다시 묻는다. 음성이 있던 목록은 그대로(BUG-0095)
+func forget_missing_voices() -> void:
+	for loc: Variant in _known.keys():
+		if PackedStringArray(_known[loc]).is_empty():
+			_known.erase(loc)
+
+
+## (BUG-0101) 앱 창을 듣는다(조립 — CompositionRoot가 앱 창을 준다): 창이 포커스를 다시 얻으면 forget_missing_voices(). 다시 부르면 앞 구독은 끊는다.
+## 메서드 Callable 구독(람다 금지). 어댑터가 풀리면 엔진이 구독을 지운다
+func watch_focus(window: Window) -> void:
+	unwatch_focus()
+	if window == null:
+		return
+	_focus_window = window
+	window.focus_entered.connect(_on_focus_entered)
+
+
+func unwatch_focus() -> void:
+	if _focus_window != null and is_instance_valid(_focus_window) and _focus_window.focus_entered.is_connected(_on_focus_entered):
+		_focus_window.focus_entered.disconnect(_on_focus_entered)
+	_focus_window = null
+
+
+func _on_focus_entered() -> void:
+	forget_missing_voices()
 
 
 func _on_settings_changed(section: StringName) -> void:

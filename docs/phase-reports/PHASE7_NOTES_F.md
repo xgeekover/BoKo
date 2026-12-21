@@ -10,7 +10,7 @@
 | # | 할 일 | 상태 | 근거 |
 |---|---|---|---|
 | 1 | BUG-0100 움직임 줄이기 → 전환 덮개 · 셸 경로 회귀 시험 | 끝 | 2절 |
-| 2 | BUG-0101 음성 목록 다시 묻기(BUG-0095 그대로) | 진행 전 | — |
+| 2 | BUG-0101 음성 목록 다시 묻기(BUG-0095 그대로) | 끝 | 3절 |
 | 3 | `make_warmup()` 방어(계약 — 브리프 3.1-3) | 진행 전 | — |
 | 4 | BUG-0099 허브 위 배움 노트 열기 첫 틀 | 진행 전 | — |
 | 5 | BUG-0098 설정 열기 첫 틀 | 진행 전 | — |
@@ -41,6 +41,25 @@
   - 관련 suite(고친 뒤 · 부하 중): `tests/integration/scene` 전부(BUG-0097 틀 차례 · 장면 누수 · LK-T11 긴 순환 · ShaderKeeper) + `test_menu_p4`(덮개 모양) +
     `test_p7_o2_settings_status`(BUG-0089 미리 그리기) = **9 suite · 27 testcase 실패 0**.
 
+## 3. BUG-0101 — 게임 중 음성을 깔아도 읽어 주기 줄이 숨은 채
+
+- **어느 때에 다시 묻나(N-F-01 — 브리프 문구와 다르게 한 곳)**: 브리프 · 결함 파일은 "설정 화면을 열 때(또는 앱이 포커스를 다시 얻을 때) 한 번 `forget_voices()`".
+  **설정을 열 때마다 비우기는 하지 않았다**: ① BUG-0095 회귀 시험(소유 밖)이 "설정 「보기 편하게」를 열고 닫고 다시 열기 = 운영체제 질의 `["ko"]` 1번"을 단언한다 —
+  열 때마다 비우면 2번(BUG-0095를 되돌림) ② 설정 화면(presentation)은 어댑터를 바로 부를 수 없다(L1 R-2 — P7-O2 실험) · 포트 `SpeechPort`에는 비우기가 없다
+  (포트 계약 = 소유 밖 — 넣으려면 변경 요청). → **"앱 창이 포커스를 다시 얻을 때"**(운영체제 음성을 깔려면 앱을 떠나야 한다)로 하고, 비우는 것은 **"음성 없음"으로
+  기억한 언어만**(음성이 있던 목록은 그대로 — 돌아올 때마다 느린 질의 0, BUG-0095).
+- **고침**: 어댑터 `watch_focus(window)` · `unwatch_focus()` · `forget_missing_voices()` · 조립(`composition_root.gd` — 소유 "필요할 때만")이 `watch_settings` 다음에
+  `watch_focus(SceneTree root)`. 설정 화면은 앱 창 `focus_entered`를 `CONNECT_DEFERRED`로 받아 「보기 편하게」를 보고 있으면 줄을 다시 판정(어댑터가 먼저 잊은 뒤 —
+  탭을 다시 열지 않아도 줄이 나타남). 여는 틀에 묻지 않음(BUG-0089) 그대로.
+- **알려진 한계(적음 — 고치지 않음)**: 게임 중 음성을 **지운** 경우 그 언어 기억(음성 있음)은 남는다 — BUG-0095 때와 같음(언어를 바꾸거나 다시 시작하면 다시 묻는다).
+  말하기가 지운 음성 id로 가면 운영체제가 무시한다(추정 — 확인 안 함).
+- **시험** `tests/integration/ui/test_p7_f_voice_recheck.gd`(새 파일 · `.uid` — headless C6): `test_read_aloud_row_comes_back_after_a_voice_is_installed`(`## @test-id BUG-0101`)
+  ①~⑥(결함 파일 회귀 칸) · 짝 `test_composition_root_wires_the_adapter_to_the_app_window`. 대역 = 운영체제 질의 `_voices`만 바꾼 하위 클래스(BUG-0095 시험과 같은 방식) ·
+  앱 창 포커스는 headless에 운영체제 사건이 없어 root 창 `focus_entered`를 시험이 낸다(엔진이 창을 다시 앞으로 가져올 때 내는 신호). **고치기 전** = FAILED
+  (② "row stayed hidden … BUG-0101" · 질의 `["ko"]` · ⑥ en 숨김 · 짝 `watch_focus` 없음) → **고친 뒤** PASSED.
+- 관련 14 suite(새 시험 · BUG-0095 · 어댑터 단위 · 포트 계약 · 소리 P6 · 설정 P4 · 설정 화면 · 읽어 주기 · 접근성 · ED 1b · ED 표현 · I0 조립 · BUG-0089/0093 · BUG-0091)
+  **75 testcase 실패 0** · L1 `LAYER_CHECK RESULT: PASS violations=0 files=858`.
+
 ## 9. 실행한 명령과 결과
 
 | 명령 | 결과 |
@@ -50,3 +69,5 @@
 | `run_tests.sh --add …/test_p7_f_cover_reduce_motion.gd`(제품 두 파일을 `ac7d1001`로 되돌린 채) | 3 testcase · 13 failures · exit 100(2절 표) |
 | 같은 것(고친 뒤) | 3 testcase · 실패 0 · exit 0 |
 | `run_tests.sh --add res://tests/integration/scene --add …/test_menu_p4.gd --add …/test_p7_o2_settings_status.gd`(고친 뒤) | 9 suite · 27 testcase · 0 errors · 0 failures · exit 0 |
+| `run_tests.sh --add …/test_p7_f_voice_recheck.gd`(제품 세 파일을 `ac7d1001`로 되돌린 채 / 고친 뒤) | FAILED(3절) / 2 testcase 실패 0 |
+| 관련 14 suite(3절) · `tools/ci/check_layers.sh` | 75 testcase 실패 0 · L1 PASS violations=0 |
