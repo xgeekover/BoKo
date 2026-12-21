@@ -172,7 +172,9 @@ EV_OPTION_LIST = re.compile(r"(달성|미달|판정 불가|미측정|PASS|FAIL)\
 EV_FIELDS = {   # 칸 이름 → (이름 꼴, 값 꼴, 설명). 이름은 대소문자 무시
     "executor": (r"실행자|측정자|executor|operator|measured_by|run_by", r"[0-9A-Za-z가-힣]", "실행자(측정자)"),
     "datetime": (r"일시|날짜|측정일|\bdate\b|start_utc|started", r"\d{4}-\d{2}-\d{2}", "일시(YYYY-MM-DD)"),
-    "build": (r"커밋|\bcommit\b", EV_HEX_COMMIT, "빌드(커밋) — `커밋`(commit) 뒤 해시 7자 이상"),
+    # (Queen D-162) `commit_full`도 이름으로 받는다 — 7자 짧은 해시가 숫자뿐이면(`0918939`) EV_HEX_COMMIT(글자 하나 이상)에 안 걸려
+    # 전체 해시(40자 — 숫자뿐일 일은 사실상 없음)를 같은 줄 · 칸에 적거나 `commit_full`로 남긴 기록을 찾는다
+    "build": (r"커밋|\bcommit(?:_full)?\b", EV_HEX_COMMIT, "빌드(커밋) — `커밋`(commit) 뒤 해시 7자 이상(숫자뿐인 짧은 해시는 전체 해시도)"),
     "result": (r"결과|판정|게이트 실행|\bresult\b|\bverdict\b|\bexit(_code)?\b|종료 코드", EV_RESULT_WORDS, "결과(달성 · 미달 · PASS · 종료 코드 등)"),
     "device_class": (r"기기|등급|\bclass\b|\bdevice\b", r"RD-LOW|RD-NORMAL|RD-FLOOR|ref_dev|approx|근사|기준 기기 아님|\bM4\b|\blow\b|\bnormal\b",
                      "기기 등급(RD-LOW · M4 · 근사 등 — PERFORMANCE_PLAN §4.1)"),

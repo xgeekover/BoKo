@@ -715,6 +715,38 @@ func test_p7_default_outputs_follow_evidence_names() -> void:
 	assert_str(String(status.get("PT03", ""))).is_equal("NOT_RUN")              # 대조: 내지 않은 판정은 없다고 나온다
 
 
+## (Queen D-162) 짧은 해시가 숫자뿐인 커밋(게이트 `0918939`): 검사기의 해시 꼴은 글자 하나 이상이어야 해서 짧은 해시만 적은 기록은
+## "증거 불완전"(build)이었다. 기록이 전체 해시를 함께 적고(md 커밋 칸) 검사기가 `commit_full`도 이름으로 받아 둘 다 "있음"이어야 한다
+func test_scn06_record_with_all_digit_short_commit_is_present() -> void:
+	var perf := "ev/docs/release/perf"
+	var work := _root.path_join("scn06_digits")
+	DirAccess.make_dir_recursive_absolute(work.path_join("run1/report_1"))
+	var xml := "<?xml version=\"1.0\"?>\n<testsuites><testsuite name=\"scn06\" tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\">" \
+		+ "<testcase name=\"test_full_game_autoplay\"/></testsuite></testsuites>\n"
+	_write_text("scn06_digits/run1/report_1/results.xml", xml)
+	_write_text("scn06_digits/runs.tsv", "1\t2026-12-21T14:28:48Z\t412.4\t0\trun1/report_1/results.xml\t-\n")
+	_write_json("scn06_digits/meta.json", {"format": "boko.scn06_meta", "run_id": "20261221T142844Z-scn06x1-0918939", "commit": "0918939",
+		"commit_full": "09189399ff4ca90db6d47da6d11189be3015d6a1", "dirty": false, "started_at_utc": "2026-12-21T14:28:44Z",
+		"suite": "res://tests/scenario/x.gd", "timeout_s": 2600, "runs_planned": 1})
+	var sh := SubprocessRunner.repo_root().path_join("tools/performance/run_scn06_repeat.sh")
+	var r := SubprocessRunner.run(PackedStringArray(["/bin/bash", sh, "--from-out", work, "--record-dir", _root.path_join(perf), "--executor", "Queen"]), 60)
+	assert_str(String(r["output"])).contains("SCN06_REPEAT RESULT: PASS runs=1 passed=1 commit=0918939")
+	var md := FileAccess.get_file_as_string(_root.path_join(perf).path_join("2026-12-21_M4-DEV_P7_scn06.md"))
+	assert_str(md).contains("전체 `09189399ff4ca90db6d47da6d11189be3015d6a1`")
+	var ev_out := _root.path_join("evidence_digits.json")
+	SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root().path_join("tools/ci/check_required_tests.py"), "--evidence",
+		"--phase", "7", "--repo", _root.path_join("ev"), "--out", ev_out]), 60)
+	var ev: Variant = JSON.parse_string(FileAccess.get_file_as_string(ev_out))
+	assert_bool(ev is Dictionary).is_true()
+	var item := {}
+	for it: Variant in ((ev as Dictionary)["items"] as Array):
+		if String((it as Dictionary)["id"]) == "SCN06-3RUN":
+			item = it
+	assert_str(String(item.get("status", ""))).is_equal("PRESENT")
+	for f: Variant in (item.get("files", []) as Array):                         # md · json 둘 다 build 칸이 있다
+		assert_array((f as Dictionary)["missing"] as Array).override_failure_message(str(f)).is_empty()
+
+
 # ================================================================================================ v0.6.2 — D-134 · D-135 후속(P7-J)
 ## 판별력: 카드 열림 · 닫힘을 섞으면 판정이 바뀌는 숫자를 고른다(열림 40 · 닫힘 32 fps를 한 표본으로 섞으면 편차 (40 − 32) ÷ 36 = 22 % > 15 % →
 ## UNDECIDABLE unstable — 따로 묶어야 MET).

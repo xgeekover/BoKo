@@ -1,0 +1,62 @@
+{
+ "format": "boko.scn06_repeat",
+ "run_id": "20261221T142844Z-scn06x3-0918939",
+ "executor": "Queen (Phase 7 단계 7)",
+ "date": "2026-12-21",
+ "device_id": "M4-DEV",
+ "commit": "0918939",
+ "commit_full": "09189399ff4ca90db6d47da6d11189be3015d6a1",
+ "dirty": false,
+ "same_commit_at_end": true,
+ "suite": "res://tests/scenario/test_full_game_playthrough.gd",
+ "timeout_s": 2600,
+ "started_at_utc": "2026-12-21T14:28:44Z",
+ "runs": [
+  {
+   "run": 1,
+   "started_at_utc": "2026-12-21T14:28:48Z",
+   "duration_s": 412.4,
+   "exit_code": 0,
+   "xml": "docs/release/perf/data/2026-12-21_M4-DEV_P7/scn06_20261221T142844Z-scn06x3-0918939/run1_results.xml",
+   "xml_sha256": "7471645cfe43502441a1b0e8a487f578e099800c4c0a0678151e51fe5cb8ef15",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "fresh_home": true,
+   "pass": true
+  },
+  {
+   "run": 2,
+   "started_at_utc": "2026-12-21T14:35:40Z",
+   "duration_s": 412.4,
+   "exit_code": 0,
+   "xml": "docs/release/perf/data/2026-12-21_M4-DEV_P7/scn06_20261221T142844Z-scn06x3-0918939/run2_results.xml",
+   "xml_sha256": "2523cc7339ae5e8faa3d561d679c0d469c8f55cf7927010b1b812e34458ac689",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "fresh_home": true,
+   "pass": true
+  },
+  {
+   "run": 3,
+   "started_at_utc": "2026-12-21T14:42:33Z",
+   "duration_s": 412.4,
+   "exit_code": 0,
+   "xml": "docs/release/perf/data/2026-12-21_M4-DEV_P7/scn06_20261221T142844Z-scn06x3-0918939/run3_results.xml",
+   "xml_sha256": "67fa373dbbe30a7f0adb2a45bc6901ec05519c80de0b9a059d42430e3d5cb219",
+   "tests": 1,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "fresh_home": true,
+   "pass": true
+  }
+ ],
+ "passed": 3,
+ "result": "PASS",
+ "data_dir": "docs/release/perf/data/2026-12-21_M4-DEV_P7/scn06_20261221T142844Z-scn06x3-0918939",
+ "note": "TEST_PLAN §6.2 171 행(v0.7.29): 같은 커밋 · 새 프로세스 · 실행마다 새 격리 HOME(시험 루트 user://test/scn_06/ 새로) — 경로는 저장소 기준 상대"
+}
