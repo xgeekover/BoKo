@@ -208,3 +208,17 @@ V5 실패 · 오류 0 · V6 `xml=1947 static=1947` · R1 `required=664 missing=0
   1920×1080 모니터(쓸 수 있는 높이 972)에서는 1920×1080 · 2560×1080 · 1920×1200 세 크기가 줄어 W2가 실패할 것으로 본다(D-101 · D-108 1회차와 같은 까닭 — 이번에 실행하지는 않음).
   게이트 전에 정할 것: W2를 이 모니터에서 맞는 크기(1280×720)만 돌릴지(`ui_w2.sh --sizes` — CI 단계 인수) · 줄어든 크기를 UX-A03처럼 "건너뜀(창 조건)"으로 셀지 · W2 fail을 예상 FAIL로 둘지.
   `ui_w2.sh` · `ui_baseline.gd`는 이번 지시 범위 밖이라 고치지 않았다.
+
+### 9.4 후속 끝 CI · P7-F 구현 정본 맞춤 (Queen — D-159 · CR-F-4 · Q-F-1)
+
+- **끝 CI**(9.1 ~ 9.3 커밋 `83d41247` — 깨끗한 트리 · 공유 자물쇠 안 · 다른 Godot 없음): run_id `20261221T080126Z-83d4124-2tg1` · `CI_VERDICT RESULT: FAIL failed_checks=3` = **예상한 셋만**
+  (PR1 `PR:not_run` · R3 `not_executed=10 failed=0` · R5 `BUG-0064(windowed)`) · PL1 warn(max 255) · V2 `all 0` · V5 0 · V6 `xml=1951 static=1951` · R1 `required=664 missing=0` · R4 665 · G1 `dirty=False`.
+  CI 도구 suite(자물쇠 안 headless) `test_ci_tools_p7.gd` 10 testcase 실패 0.
+- `git merge main`(P7-F `01345ecb` · D-159 `51925637` — 충돌 없음, 병합 커밋 `6f15d2b5`).
+- ARCHITECTURE **v0.9.22**: §5.14.3 SceneManager 블록에 코드(Core 0.3.4) 그대로 — `WARM_SCREENS` · `frames_drawn_source`(시험 손잡이) · `get_warmed_screens()` · 진단 기록 칸
+  (`attached` · `drawn` · `skipped`) · 위반 원인 다섯(`has_parent` · `in_tree` · `reused` · `freed` · `not_a_node`, 경고 code `warmup_contract`) · ③ "그려진 뒤에만 데워짐"의 **headless 예외**
+  (그린 틀 0 = 그린 것 — Q-F-1 받음) · ④ **메뉴 화면 미리 읽기**(앱에서 처음 덮개 연출이 있는 전환의 미리 그리기 차례에 한 번 · core 범위 스레드 로딩 · 노드 없음 · 기다리지 않음 ·
+  배움 노트 탭 쪽은 처음 고를 때 짓기 — ADR-0024 "닫으면 해제"와 부딪히지 않음: 리소스만 core 범위) · §7.4 SC-10 ④ · 머리 · 작성 칸 · 변경 이력 0.9.22.
+- ADR-0024: 개정 줄(2026-12-21, P7-F 병합 뒤) ① 메뉴 화면 미리 읽기 ② headless 예외 · `frames_drawn_source`. 결정 1 ~ 8 그대로.
+- MODULE_SYSTEM 10.3절 Phase 7 줄은 이미 `core-v0.3.3` → 0.3.4 PATCH → `core-v0.3.4`(v0.7.24 — CR-F-3 반영됨, 바꿀 것 없음).
+- 확인: R1 종료 0(`R1 ALL PASS` — API-USE 포함) · R2 종료 0(out 되돌림) · 추출기 `total=665 r4=pass`. 문서만 바뀌어 CI는 다시 돌리지 않음(Queen 지시).
