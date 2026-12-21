@@ -13,7 +13,8 @@ extends Control
 ##   SettingsService.set_locale(원래 값) — 이 화면이 닫혀도 된다(Callable이 SettingsService를 쥔다).
 ## - 보기 편하게: 움직임 줄이기 · 글자 크기(보통/크게) · (P6-AX) 고대비 · 색 무늬 · 읽어 주기(**이 기기에 지금 언어의 운영체제 음성이 없으면 줄·설명을
 ##   숨긴다** — SP-1 · U-UX-14, 언어를 바꾸면 다시 판정. (Core 다음 PATCH BUG-0089) 음성 목록은 이 탭을 볼 때만 묻는다 — 여는 틀에 묻지 않음. 같은 언어로
-##   다시 물어도 운영체제에는 가지 않는다 — 음성 어댑터가 기억(BUG-0095)). 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
+##   다시 물어도 운영체제에는 가지 않는다 — 음성 어댑터가 기억(BUG-0095)). (Core 0.3.4 BUG-0101) 앱 창이 포커스를 다시 얻으면(운영체제 음성을 깔고 돌아옴) 이 탭을
+##   보고 있을 때 줄을 다시 판정한다 — 어댑터가 "음성 없음" 기억을 잊은 뒤(창 신호를 미뤄 받음), 탭을 다시 열지 않아도 줄이 나타난다. 게임: 실행 속도(0.5~3.0) · 실행 번호 보이기 · 힌트 권하기(끔/1~5번 실패 뒤) · 창을 떠나면
 ##   멈추기. 소리 탭 끝: (P6-AX) 자동 음소거(audio.mute_when_unfocused — 창을 떠나면 소리 끄기). 각 항목 아래 한 줄 설명(core.settings.<item>.desc — 22 px).
 ##   **아직 쓰는 곳이 없는 설정은 보이지 않는다**(눌러도 아무 일이 없는 스위치를 두지 않는다 — PHASE4_NOTES_U N-U04): 클릭으로 집기(편집기)·
 ##   지나온 길 보이기(퍼즐)·카메라 돌리기·쉬는 시간 알림(P6 단계 1a 지시 — 계속 숨김).
@@ -168,6 +169,9 @@ func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
 		return
 	_back.grab_focus()
+	var win: Window = get_window()
+	if win != null and not win.focus_entered.is_connected(_on_window_focus_entered):
+		win.focus_entered.connect(_on_window_focus_entered, CONNECT_DEFERRED)   # (BUG-0101) 어댑터가 먼저 잊은 뒤(미룸)
 
 
 func bind_ui(ui: UIManager) -> void:
@@ -802,6 +806,12 @@ func _on_settings_changed(_section: StringName) -> void:
 
 func _on_locale_changed(_locale: String) -> void:
 	_refresh()
+
+
+## (BUG-0101) 앱 창이 포커스를 다시 얻음 — 「보기 편하게」 탭을 보고 있으면 읽어 주기 줄을 다시 판정(음성 목록은 어댑터 기억 — 음성이 있던 목록이면 운영체제에 묻지 않음)
+func _on_window_focus_entered() -> void:
+	if is_inside_tree():
+		_refresh_read_aloud()
 
 
 func _on_back() -> void:

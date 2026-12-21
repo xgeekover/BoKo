@@ -22,6 +22,39 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.3.4] — 2026-12-21 (Core PATCH — Phase 7 단계 6 Core 고침 BUG-0099 · 0100 · 0101 + BUG-0098 부분 + 미리 그리기 계약 방어, BRIEF D-153 ~ D-155 · 판 올림 = P7-F · 태그 `core-v0.3.4` = Queen)
+
+고침뿐인 PATCH다(MODULE_SYSTEM 10.3절 "Phase 7" — 단계 6 고침 뒤 한 번 올림 · 0.3.3과 0.3.4 사이 다른 태그 없음). 네 모듈 `minimum_core_version` 0.3.0은 그대로 읽힌다
+(같은 MAJOR · 더 새 판 — 새 요구 없음). 저장 `boko.save` v1 · 설정 키 · 모듈 `schema_version` · 검증 코드 수 · 케이스 수 · 번역 키 그대로 — 새 공개 함수는 진단 · 선택 계약뿐
+(`SceneManager.get_warmed_screens()` · `LoadingOverlay.get_drawn_style()` · 음성 어댑터 `watch_focus` · `unwatch_focus` · `forget_missing_voices`). MINOR 사유 없음. **월드 추가가 Core
+변경을 요구했나 = 아니오**(Phase 7은 월드를 더하지 않음). **성능 개선을 주장하지 않는다** — 값은 맥(M4) 참고 · 같은 시각 A/B(D-154: 저사양 PC 2차 회차 없음).
+반영표 `docs/phase-reports/PHASE7_NOTES_F.md` · 결함 기록 `docs/quality/defects/`. 같은 단계의 다른 작업(P7-P · P7-T2)이 Core 경로를 바꿔 이 판보다 먼저 병합되면 그 줄은 병합 때 더한다(Queen).
+
+### Fixed — 접근성(P7-F)
+- **BUG-0100** 움직임 줄이기를 켜도 장면 전환 덮개가 구름 닦기 · 타일 뒤집기 모양으로 움직이던 것(설정이 덮개에 닿지 않음) → `presentation/app/scene_manager.gd`가 전환마다
+  덮개에 `set_transition(종류, 움직임 줄이기)`를 넘기고, 덮인 채 설정이 바뀌면 다시 알린다(걷기부터 새 모양). `presentation/ui/overlays/loading_overlay.gd`는 덮기 · 걷기를 시작한
+  모양으로 끝까지 그린다(도중에 바뀌어도 덮개가 사라지지 않음). 움직임 줄이기면 모든 전환 = 페이드
+- **BUG-0101** 게임 중 운영체제 음성을 깔아도 설정 「보기 편하게」의 읽어 주기 줄이 숨은 채이던 것(BUG-0095 기억이 "음성 없음"도 붙잡음) → 앱 창이 포커스를 다시 얻으면 음성 어댑터가
+  **"음성 없음"으로 기억한 언어만** 잊고 다시 묻는다(음성이 있던 목록은 그대로 — BUG-0095 그대로 · `core/infrastructure/platform/godot_speech_adapter.gd` · 조립
+  `presentation/app/composition/composition_root.gd` · 설정 탭은 탭을 다시 열지 않아도 다시 판정 — `presentation/menus/settings/settings_screen.gd`). 알려진 한계: 게임 중 음성을
+  **지운** 언어는 언어를 바꾸거나 다시 시작할 때까지 기억이 남는다
+
+### Fixed — 틀 시간(P7-F — 맥 참고 값)
+- **BUG-0099** 허브 위에서 배움 노트를 처음 열 때 첫 틀이 길던 것(씬 · 스크립트 디스크 읽기 + 안 보이는 쪽 다섯을 한 틀에 짓기) → ① 메뉴 화면 미리 읽기: 앱에서 처음 덮개 연출이 있는
+  전환의 덮개 아래에서 한 번, 설정 · 배움 노트 · 보코 상태 씬을 core 범위(앱 수명)로 스레드 로딩(노드는 만들지 않음 — 닫으면 해제 그대로 · 틀을 늘리지 않음 · 연출 없는 전환은 예전 그대로 —
+  `scene_manager.gd`) ② 배움 노트 쪽은 처음 고를 때 짓는다(`presentation/menus/learning_guide/learning_guide_screen.gd` — 탭 · 블록 고르기 · 다시 보기 동작 그대로)
+- **BUG-0098(부분 — 결함 상태 `분석됨`)** 설정을 처음 열 때 첫 틀이 길던 것 → BUG-0099 ① 미리 읽기(설정 씬 — 여는 호출에서 디스크 읽기가 빠짐). 같은 시각 A/B(맥 참고)에서
+  첫 틀 개선은 보이지 않았다(두 쪽 모두 3번 중 1번 100 ms 넘음) — 일곱 탭을 한 틀에 짓고 처음 그리는 남은 몫은 그대로(BUG-0089 설정 몫 — 여는 틀에 음성 목록을 묻지 않음 — 그대로)
+- 미리 그리기 계약 방어(R-β 5 — 결함 번호 없음): 화면 계약 `make_warmup()`이 부모가 있거나 트리에 있거나 다시 쓰는 · 해제된 · 노드가 아닌 것을 주면 경고 한 번(`warmup_contract`) 뒤
+  건너뛰고(해제하지 않음), 셰이더 키는 실제로 그려진 틀 뒤에만 "데워짐"으로 친다(`scene_manager.gd` — headless는 그리기가 없어 예외)
+
+### Changed
+- 판 글자: `core/domain/common/core_info.gd` `CORE_VERSION` · `project.godot` `config/version` = 0.3.4 · 저장 견본 `tests/fixtures/saves/v1/new_default.json` `core_version`
+- 시험(회귀 `@test-id`): BUG-0100 `tests/integration/scene/test_p7_f_cover_reduce_motion.gd` · BUG-0101 `tests/integration/ui/test_p7_f_voice_recheck.gd` · BUG-0099 · 0098
+  `tests/integration/scene/test_p7_f_menu_first_open.gd` · 미리 그리기 방어 `tests/integration/scene/test_p7_f_warmup_contract.gd` · BUG-0090 보강(움직임 줄이기 강제 구동 · 고대비 다시 그림)
+  `tests/integration/ui/test_p7_o1_puzzle_redraw.gd` · 판 시험 `test_core_version_is_semver_0_3_4`
+- 문서: 발자국 번호 대비 — 보통 모드 UX-R11 예외 · 고대비 100 %가 접근 경로(사용자 결정 D-156 — UI_UX_SPEC 0.4.23 · 코드 바뀜 없음)
+
 ## [0.3.3] — 2026-12-20 (Core PATCH — Phase 7 단계 1 · 3 Core 고침 BUG-0064 · 0088 · 0089 · 0090 · 0093 · 0094 · 0095 · 0096 · 0097 + 발자국 번호 모양(사용자 결정 D-142), BRIEF D-130 ~ D-146 · 판 올림 = 통합 P7-I2 · 태그 `core-v0.3.3` = Queen)
 
 고침뿐인 PATCH다(MODULE_SYSTEM 10.3절 "Phase 7" 1 — 단계 1 Core 고침은 작업마다 main에 병합하되 판은 그대로, 단계 3 통합 뒤 한 번 올림 · 0.3.2와 0.3.3 사이 다른 태그 없음).

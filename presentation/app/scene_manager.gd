@@ -22,7 +22,16 @@ extends Node
 ##      겹치지 않게) 그 노드(보통 own_world_3d SubViewport · UPDATE_ONCE)를 이 노드 아래 붙여 덮개 아래에서 한 번 그리고, 그 재질의 셰이더 키를
 ##      ShaderKeeper에 남긴 뒤 다음 틀에 떼어 해제한다(노드는 캐시하지 않음 — ADR-0024 결정 5). 이 앱에서 이미 미리 그린 키뿐이면 그리지 않고 바로 해제(틀을
 ##      더 쓰지 않음). 예: 월드맵 화면 = 👕 보코 상태 3D 미리보기(BUG-0089).
-##   덮개 연출이 없으면(길이 0 — 시험 셸 · none) 예전 그대로(같은 틀 S2 · 바로 걷기 · 미리 그리기 없음 — 덮개가 없어 숨길 곳이 없다).
+##      (Core 0.3.4 — 단계 5 R-β 5 · 단계 6 P7-F) **make_warmup 계약**: 화면은 **새로 만든 · 부모 없는(트리 밖) 노드**를 돌려주고(없으면 null) 소유는 이
+##      SceneManager로 넘어온다(덮개 아래 붙였다가 해제). 위반 — 부모가 있음 · 트리 안 · 이미 넘겨받은 노드를 다시 줌 · 해제된 객체 · 노드 아님 — 이면 경고
+##      (원인마다 한 번)하고 **건너뛴다(해제하지 않는다 — 그 노드는 아직 화면 것)**. 셰이더 키는 그 노드가 **한 틀 실제로 그려진 뒤**에만 "데워짐"으로 적는다
+##      (붙인 뒤 엔진이 그린 틀 수가 늘었나 — Engine.get_frames_drawn). 창이 최소화돼 그 틀이 안 그려지면 적지 않아 다음 들어갈 때 다시 그린다. 그린 틀이
+##      하나도 없는 실행(headless — 그리기 · 셰이더 컴파일 자체가 없다)은 붙였다 뗀 것을 그린 것으로 본다(다시 해도 얻는 것이 없음).
+##   ④ (Core 0.3.4 — BUG-0098 · BUG-0099, P7-F) **메뉴 화면 미리 읽기**: 앱에서 처음 덮개 연출이 있는 전환(부팅 → 메인 메뉴)의 ③ 차례에 한 번,
+##      처음 열 때 멈칫하던 메뉴 화면(WARM_SCREENS — ⚙ 설정 · 📖 배움 노트 · 👕 보코 상태)의 씬을 core 범위(앱 수명)로 **스레드 로딩**(request_async)
+##      한다. 처음 여는 틀의 대부분이 그 씬 · 스크립트를 디스크에서 읽고 컴파일하는 일이었다(headless M4 탐침: 배움 노트 load 38 ms · 설정 22 ms —
+##      메모 PHASE7_NOTES_F.md 5절). 노드는 만들지 않는다(RM-6 — 연 화면은 닫으면 해제 그대로, ADR-0024). 틀을 더 쓰지 않는다(기다리지 않음).
+##   덮개 연출이 없으면(길이 0 — 시험 셸 · none) 예전 그대로(같은 틀 S2 · 바로 걷기 · 미리 그리기 · 미리 읽기 없음 — 덮개가 없어 숨길 곳이 없다).
 ## (BUG-0089) GROUP — 화면이 자기 재질 셰이더 키를 남길 때 이 노드를 찾는 길(keep_shaders_from — 보코 상태 미리보기).
 ## **있는 Route**: MAIN_MENU · BOOT_ERROR · TEST_SCENE · PUZZLE(P3-G) + **WORLD_MAP · HUB(P4-G 단계 3 — §5.14.3 표·§7.3·§7.4)**. 콘텐츠
 ##   인스턴스(Node)는 캐시하지 않는다(SC-2).
@@ -44,6 +53,9 @@ extends Node
 ##   §7.2) → ContentRoot add_child → UIRoot = replace(&"explore_hud", {world_id})(화면 표에 없으면 clear() — 위와 같은 규칙).
 ## 전환 연출(UI_UX_SPEC §2.2): route.transition(cloud_wipe·tile_flip 0.8 s·none)을 덮개에 알린다(덮개가 set_transition을 가지면 — 그림은
 ##   덮개 소유자 P4-U). 길이 = _duration.
+##   (Core 0.3.4 BUG-0100) **움직임 줄이기**(설정 `accessibility.reduce_motion` — UX-R20 · UI_UX_SPEC §7.7)도 함께 넘긴다(`set_transition(kind, reduce_motion)`
+##   → 덮개 = 페이드). 전에는 kind만 넘겨 덮개가 늘 구름 닦기 · 타일 넘김이었다(P4부터). 덮인 채(전환 중) 그 설정이 바뀌면 덮개에 다시 알린다 — 걷기부터
+##   새 모양(덮개 규칙: 모양으로 덮였으면 모양으로, 페이드로 덮였으면 페이드로 걷고, 움직임 줄이기가 켜지면 페이드로 걷는다).
 ## 구독은 메서드 Callable만(D44-6). get_tree().change_scene_*는 쓰지 않는다(SC-1·R-16).
 ## S5 args(P2-D — Queen Q-B1): TEST_SCENE·HUB 콘텐츠 루트의 setup(services, args)에 **셸의 InputManager**(`args["input"]` — 허브가
 ##   자기 것을 따로 만들지 않게: 모달 UI_MODAL·전환 잠금이 탐험 입력을 막는다)와 **AudioManager**(`args["audio"]` — 탐험 효과음, set_audio로
@@ -77,9 +89,16 @@ const UNCOVER_AFTER_BUILD_FRAMES: int = 2
 const WARMUP_METHOD: StringName = &"make_warmup"
 ## (BUG-0089) 미리 그리기 기록(get_warmup_log)은 최근 이만큼만(긴 실행에서 쌓이지 않게)
 const WARMUP_LOG_MAX: int = 16
+## (R-β 5) 넘겨받은 미리 그리기 노드 id를 이만큼 기억한다(같은 노드를 다시 주는 계약 위반 판별)
+const WARMUP_TAKEN_MAX: int = 32
+## (BUG-0098 · BUG-0099 — 머리 주석 ④) 미리 읽을 메뉴 화면 id(UIManager.SCREENS 키 — 경로는 화면 표에서). 탐험 · 퍼즐 위에서 여는 화면
+const WARM_SCREENS: Array[StringName] = [&"settings", &"learning_guide", &"character_status"]
 
 ## 전환 연출 길이 배율(테스트는 0 — 연출 없이 같은 S1~S7 순서). 제품 = 1.0.
 var transition_time_scale: float = 1.0
+## (R-β 5) 시험 보조 — 미리 그리기가 그려졌나를 볼 "엔진이 그린 틀 수"를 주는 Callable(-> int). 비면 Engine.get_frames_drawn()(제품). headless 시험이
+## 최소화 창(그 틀이 안 그려짐)과 그려진 틀을 흉내 낸다
+var frames_drawn_source: Callable = Callable()
 
 var _services: AppServices = null
 var _content_root: Node3D = null
@@ -116,8 +135,13 @@ var _built_frame: int = -1               # S5를 마친 틀
 var _heavy_frame: int = -1               # 마지막 무거운 틀(S5 · 미리 그리기를 붙인 틀) — 그 뒤 보통 틀 하나를 지나 걷는다
 var _warm_pending: bool = false          # S5 다음 틀에 미리 그리기를 붙일 차례
 var _warmups: Array[Node] = []           # 덮개 아래에서 그리는 중인 미리 그리기 노드(다음 틀에 해제)
-var _warmed_keys: Dictionary = {}        # 이 앱에서 미리 그린 셰이더 키(ShaderKeeper.key_of) → true
-var _warmup_log: Array[Dictionary] = []  # 시험 · 진단: 미리 그리기마다 {name, frame, keys, drawn} — 최근 WARMUP_LOG_MAX개
+var _warmed_keys: Dictionary = {}        # 이 앱에서 미리 그린(그 틀이 실제로 그려진) 셰이더 키(ShaderKeeper.key_of) → true
+var _warmup_log: Array[Dictionary] = []  # 시험 · 진단: 미리 그리기마다 {name, frame, keys, attached, drawn, skipped} — 최근 WARMUP_LOG_MAX개
+var _warm_open: Array[Dictionary] = []   # (R-β 5) 붙인 미리 그리기마다 {entry(기록), keys} — 뗄 때 그려졌으면 키를 데워짐으로
+var _warm_drawn_mark: int = -1           # (R-β 5) 붙일 때 엔진이 그린 틀 수
+var _warm_taken: Array[int] = []         # (R-β 5) 넘겨받은 미리 그리기 노드 id(최근 WARMUP_TAKEN_MAX개)
+var _warm_warned: Dictionary = {}        # (R-β 5) 계약 위반 경고를 낸 "화면 스크립트|원인" → true(한 번만)
+var _screens_warm: PackedStringArray = PackedStringArray()   # (BUG-0098 · 0099 ④) 미리 읽기를 요청한 화면 씬 경로(앱에서 한 번 — 비면 아직)
 
 
 func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_root: CanvasLayer, input: InputManager) -> void:
@@ -131,6 +155,8 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	transition_finished.connect(_report_finished)
 	transition_failed.connect(_report_failed)
 	services.assets.load_finished.connect(_on_load_finished)
+	if services.events != null:
+		services.events.settings_changed.connect(_on_settings_changed)   # (BUG-0100) 덮인 채 움직임 줄이기가 바뀌면 덮개에 다시 알림
 	if ui != null:
 		ui.back_unhandled.connect(_on_back_unhandled)
 		# (P4-I1 — P4-U CR-U2) UIManager 콘텐츠 알림: 화면이 지금 콘텐츠 루트를 물을 길(허브 일시정지 「🏠 출발점으로」 = 콘텐츠 respawn() — WF-10).
@@ -206,8 +232,7 @@ func request(route: Route) -> int:
 	_hub_entry = ""
 	_requested_scope = &""
 	_cover.move_to_front()
-	if _cover.has_method(&"set_transition"):
-		_cover.call(&"set_transition", route.transition)   # 연출 종류(그림 = 덮개 소유자 P4-U)
+	_tell_cover_style(route)
 	_cover.call(&"cover", _duration(route))
 	_debug("transition started", {"route": route.to_dict(), "generation": gen})
 	transition_started.emit(route, gen)
@@ -240,7 +265,9 @@ func keep_shaders_from(root: Node) -> int:
 	return added
 
 
-## (BUG-0089) 시험 · 진단 — 미리 그리기 기록 {name, frame(붙인 틀), keys(셰이더 키 수), drawn(덮개 아래 그렸나 — 새 키가 없으면 false)}
+## (BUG-0089) 시험 · 진단 — 미리 그리기 기록 {name, frame(받은 틀), keys(셰이더 키 수), attached(덮개 아래 붙였나 — 새 키가 없으면 false),
+## drawn(붙인 틀이 실제로 그려져 키를 데워짐으로 적었나 — 떼기 전에는 false), skipped(계약 위반 원인 — "has_parent" · "in_tree" · "reused" · "freed" ·
+## "not_a_node", 지켰으면 "")}
 func get_warmup_log() -> Array[Dictionary]:
 	return _warmup_log.duplicate(true)
 
@@ -281,6 +308,7 @@ func _step_cover_frames() -> void:
 	_drop_warmups()                                      # ③ 미리 그리기는 붙인 틀 끝에 그려졌다
 	if _warm_pending:
 		_warm_pending = false
+		_warm_screens()                                  # ④ 앱에서 한 번 — 스레드 로딩이라 이 틀을 늘리지 않는다
 		if _start_warmups() > 0:
 			_heavy_frame = now                           # ③ 새 장면 첫 그리기와 다른 틀에서 그린다(한 틀에 두 컴파일이 겹치지 않게)
 			return
@@ -652,7 +680,7 @@ func _after_build(gen: int) -> void:
 
 
 ## (BUG-0089 ③) 새 콘텐츠 · 맨 위 화면의 make_warmup() 노드를 덮개 아래에서 한 번 그린다 — 그 재질의 셰이더 키를 ShaderKeeper에 남기고(앱 수명),
-## 이 앱에서 이미 미리 그린 키뿐이면 그리지 않고 바로 해제. 붙인(이 틀에 그릴) 수
+## 이 앱에서 이미 미리 그린 키뿐이면 그리지 않고 바로 해제. 계약을 어긴 노드는 경고하고 건너뛴다(머리 주석 ③ 계약). 붙인(이 틀에 그릴) 수
 func _start_warmups() -> int:
 	var sources: Array[Node] = [get_current_content()]
 	if _ui != null:
@@ -660,35 +688,126 @@ func _start_warmups() -> int:
 	for src: Node in sources:
 		if src == null or not is_instance_valid(src) or not src.has_method(WARMUP_METHOD):
 			continue
-		var w: Node = src.call(WARMUP_METHOD) as Node
+		var w: Node = _take_warmup(src, src.call(WARMUP_METHOD))
 		if w == null:
 			continue
 		var keys: PackedStringArray = ShaderKeeper.keys_under(w)
 		var fresh: bool = false
 		for k: String in keys:
 			fresh = fresh or not _warmed_keys.has(k)
-		_warmup_log.append({"name": String(w.name), "frame": Engine.get_process_frames(), "keys": keys.size(), "drawn": fresh})
-		if _warmup_log.size() > WARMUP_LOG_MAX:
-			_warmup_log.pop_front()
+		var entry: Dictionary = _log_warmup(String(w.name), keys.size(), fresh, "")
 		if not fresh:
 			w.free()
 			continue
-		for k2: String in keys:
-			_warmed_keys[k2] = true
+		if _warmups.is_empty():
+			_warm_drawn_mark = _frames_drawn()
 		add_child(w)
 		keep_shaders_from(w)
 		_warmups.append(w)
+		_warm_open.append({"entry": entry, "keys": keys})
 	return _warmups.size()
 
 
-## 미리 그리기 노드를 뗀다(그린 뒤 · 새 전환 · 실패) — 셰이더 키는 ShaderKeeper가 쥐고 있다
+## (BUG-0098 · BUG-0099 — 머리 주석 ④) 메뉴 화면 씬을 core 범위로 스레드 로딩 요청(앱에서 한 번). 결과는 기다리지 않는다 — 다 읽기 전에 그 화면을
+## 열면 UIManager의 load가 같은 로딩을 이어받는다(예전과 같은 비용). 화면 표에 없거나 파일이 없는 id는 건너뛴다
+func _warm_screens() -> void:
+	if not _screens_warm.is_empty() or _services == null or _services.assets == null:
+		return
+	for id: StringName in WARM_SCREENS:
+		var path: String = String(UIManager.SCREENS.get(id, ""))
+		if path.is_empty() or not ResourceLoader.exists(path):
+			continue
+		_screens_warm.append(path)
+		_services.assets.request_async(path, AssetLoaderPort.SCOPE_CORE)
+	if _screens_warm.is_empty():
+		_screens_warm.append("")                          # 읽을 것이 없어도 다시 묻지 않는다
+
+
+## 시험 · 진단 — 미리 읽기를 요청한 메뉴 화면 씬 경로(머리 주석 ④ — 아직이면 빈 것)
+func get_warmed_screens() -> PackedStringArray:
+	var out := PackedStringArray()
+	for p: String in _screens_warm:
+		if not p.is_empty():
+			out.append(p)
+	return out
+
+
+## (R-β 5) make_warmup이 준 값을 계약대로 넘겨받는다 — 새로 만든 · 부모 없는 노드면 그 노드(소유가 이 SceneManager로), null이면 null(미리 그리기 없음),
+## 위반이면 경고(화면 스크립트 · 원인마다 한 번) + 기록 skipped + null — **해제하지 않는다**(그 노드는 아직 화면 것)
+func _take_warmup(src: Node, got: Variant) -> Node:
+	if typeof(got) == TYPE_NIL:
+		return null
+	var why: String = ""
+	var w: Node = null
+	if typeof(got) != TYPE_OBJECT:
+		why = "not_a_node"
+	elif not is_instance_valid(got):
+		why = "freed"
+	else:
+		w = got as Node
+		if w == null:
+			why = "not_a_node"
+		elif w.get_parent() != null:
+			why = "has_parent"
+		elif w.is_inside_tree():
+			why = "in_tree"
+		elif _warm_taken.has(w.get_instance_id()):
+			why = "reused"
+	if why.is_empty():
+		_warm_taken.append(w.get_instance_id())
+		if _warm_taken.size() > WARMUP_TAKEN_MAX:
+			_warm_taken.pop_front()
+		return w
+	_log_warmup(String(w.name) if w != null else "", 0, false, why)
+	var scr: Script = src.get_script() as Script
+	var who: String = scr.resource_path if scr != null else String(src.name)
+	if not _warm_warned.has(who + "|" + why) and _services != null and _services.logger != null:
+		_warm_warned[who + "|" + why] = true
+		_services.logger.warn(&"scene", "make_warmup broke its contract (a new node without a parent) - skipped, not freed",
+				{"code": "warmup_contract", "reason": why, "screen": who})
+	return null
+
+
+func _log_warmup(node_name: String, key_count: int, attached: bool, skipped: String) -> Dictionary:
+	var entry: Dictionary = {"name": node_name, "frame": Engine.get_process_frames(), "keys": key_count, "attached": attached, "drawn": false,
+			"skipped": skipped}
+	_warmup_log.append(entry)
+	if _warmup_log.size() > WARMUP_LOG_MAX:
+		_warmup_log.pop_front()
+	return entry
+
+
+## 미리 그리기 노드를 뗀다(그린 뒤 · 새 전환 · 실패) — 셰이더 재질은 ShaderKeeper가 쥐고 있다. (R-β 5) 붙인 뒤 엔진이 한 틀이라도 그렸으면 그 키를
+## "데워짐"으로 적는다 — 안 그려졌으면(최소화 창) 적지 않아 다음 들어갈 때 다시 그린다
 func _drop_warmups() -> void:
+	if _warmups.is_empty():
+		return
+	var drawn: bool = _warmup_drawn()
 	for w: Node in _warmups:
 		if is_instance_valid(w):
 			if w.get_parent() != null:
 				w.get_parent().remove_child(w)
 			w.queue_free()
 	_warmups.clear()
+	for o: Dictionary in _warm_open:
+		(o["entry"] as Dictionary)["drawn"] = drawn
+		if drawn:
+			for k: String in (o["keys"] as PackedStringArray):
+				_warmed_keys[k] = true
+	_warm_open.clear()
+
+
+## (R-β 5) 엔진이 그린 틀 수(시험 보조 frames_drawn_source가 있으면 그 값)
+func _frames_drawn() -> int:
+	if frames_drawn_source.is_valid():
+		return int(frames_drawn_source.call())
+	return Engine.get_frames_drawn()
+
+
+## (R-β 5) 미리 그리기를 붙인 뒤 한 틀이 실제로 그려졌나. 그린 틀이 하나도 없는 실행(headless)은 그린 것으로 본다(머리 주석 ③)
+func _warmup_drawn() -> bool:
+	var now: int = _frames_drawn()
+	return now > _warm_drawn_mark or now == 0
 
 
 ## S7 — 덮개 걷기 → (걷힌 뒤) 입력 풀기 → transition_finished
@@ -763,6 +882,25 @@ func _on_back_unhandled() -> void:
 	var content: Node = get_current_content()
 	if content != null and content.has_method("handle_back"):
 		content.call("handle_back")
+
+
+## (BUG-0100) 덮개에 이 전환의 모양 + 움직임 줄이기를 알린다(그림 = 덮개 — 움직임 줄이기면 페이드)
+func _tell_cover_style(route: Route) -> void:
+	if route != null and _cover != null and _cover.has_method(&"set_transition"):
+		_cover.call(&"set_transition", route.transition, _reduce_motion())
+
+
+## (BUG-0100) 설정 accessibility.reduce_motion(UX-R20). 설정 서비스가 없거나 아직 읽지 않았으면 false(기본값)
+func _reduce_motion() -> bool:
+	if _services == null or _services.settings == null or not _services.settings.is_loaded():
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+
+
+## (BUG-0100) 덮인 채(전환 중) 보기 설정이 바뀌면 덮개에 다시 알린다 — 걷기부터 새 모양. 전환 밖이면 다음 request()가 알린다
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"accessibility" and _transitioning:
+		_tell_cover_style(_route)
 
 
 func _duration(route: Route) -> float:

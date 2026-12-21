@@ -375,6 +375,85 @@ func test_pt04_load_control_failed_runs_are_invalid() -> void:
 	assert_str(String(short["line"])).is_equal("PT04_RESULT: UNDECIDABLE device=low scenes=4 reps=short id=RD-LOW-01")
 
 
+## P7-P 후속(Queen D-157 Q-P-5 · PERFORMANCE_PLAN §5.8 v0.6.6): budgets.json `severity: fail` 예산은 기준 기기 등급(low · normal) 실행에서만 따로
+## 대조한다(`BUDGET_CHECK:` 줄 — PT 줄 앞 · `budget_check` 칸). PT 판정 줄 · 종료 코드는 그대로. 판별력: 저장소 예산 파일의 fail = 확정 10행 ·
+## 넘는 값 → NOT_MET · 미지원 → NO_DATA · 자료 없음 → NO_DATA · warn 예산(vm_sim · RSS 설계 상한 · 온시작 부팅)과 ref_dev(M4) 기기는 줄 없음 ·
+## fail이 없는 예산 파일 → 줄 0. 고치기 전 판정기는 `BUDGET_CHECK:` 줄을 내지 않았다
+func test_budget_check_fail_budgets_on_reference_classes_only() -> void:
+	# ① 저장소 예산 파일: fail = 기준선에서 달성한 10행(값은 그대로 — 이 시험은 이름만 본다)
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/performance/budgets.json"))
+	var fails: Array = []
+	var tsev: Dictionary = doc["transitions_severity"]
+	for k: Variant in tsev:
+		if String(tsev[k]) == "fail":
+			fails.append(String(k))
+	var items: Dictionary = (doc["runtime_budgets"] as Dictionary)["items"]
+	for k2: Variant in items:
+		if String((items[k2] as Dictionary)["severity"]) == "fail":
+			fails.append(String(k2))
+	fails.sort()
+	assert_array(fails).is_equal(["boot_to_menu_ms_cold", "cpu_render_ms_p95", "cpu_script_ms_p95", "gpu_render_ms_p95", "module_discover_ms",
+		"proc_cpu_pct_norm_median", "stage_enter_ms", "stage_exit_ms", "video_mem_mib", "world_enter_ms"])
+	# ② pt06: low BENCH-01 cpu_script p95 9 > 8 → NOT_MET · gpu 미지원 → NO_DATA · vm_sim(warn) 줄 없음 · M4(ref_dev — 12 ms) 줄 없음
+	_run7("bc6", {"bench": "BENCH-01", "rep": 1, "cpu_script_p95": 9.0})
+	_run7("bc6", {"bench": "BENCH-01", "rep": 1, "cpu_script_p95": 12.0, "cls": "ref_dev", "dev": "M4-DEV", "os": "macOS 27.2"})
+	var p6 := _judge7("pt06", "bc6")
+	assert_int(int(p6["exit"])).is_equal(0)
+	var t6 := String(p6["text"])
+	var bc6 := "\n".join(SubprocessRunner.lines_with_prefix(t6, "BUDGET_CHECK:"))
+	assert_int(SubprocessRunner.lines_with_prefix(t6, "BUDGET_CHECK:").size()).is_equal(4)
+	assert_str(bc6).contains("BUDGET_CHECK: NOT_MET budget=cpu_script_ms_p95 value=9 max=8 unit=ms device=low id=RD-LOW-01 source=BENCH-01")
+	assert_str(bc6).contains("BUDGET_CHECK: MET budget=cpu_render_ms_p95 value=3 max=12 unit=ms device=low")
+	assert_str(bc6).contains("BUDGET_CHECK: NO_DATA budget=gpu_render_ms_p95 value=미지원 max=25")
+	assert_str(bc6).contains("BUDGET_CHECK: MET budget=proc_cpu_pct_norm_median value=30 max=70")    # 120 % ÷ 4스레드
+	assert_str(bc6).not_contains("vm_sim_ms_p95")
+	assert_str(bc6).not_contains("device=ref_dev")
+	assert_bool(t6.rfind("BUDGET_CHECK:") < t6.find("PT06_RESULT:")).is_true()           # PT 줄 앞(마지막 줄 = low PT 줄 규칙 그대로)
+	assert_str(String(p6["line"])).is_equal("PT06_RESULT: INCOMPLETE device=low scenes=1 over=1 id=RD-LOW-01")   # 판정 · 경고 열 그대로
+	var v6: Dictionary = (p6["v"] as Dictionary)["budget_check"]
+	assert_int(int((v6["counts"] as Dictionary)["NOT_MET"])).is_equal(1)
+	assert_int(int((v6["counts"] as Dictionary)["NO_DATA"])).is_equal(1)
+	assert_str(String(((v6["skipped_devices"] as Array)[0] as Dictionary)["device_id"])).is_equal("M4-DEV")
+	assert_str(String(p6["md"])).contains("확정 예산 대조")
+	# ③ pt03: 비디오 300 > 256 → NOT_MET · RSS 설계 상한(warn — 700 > 600)은 줄 없음(경고 열 over_design만)
+	_run7("bc3", {"bench": "BENCH-02", "rep": 1, "video": 300.0, "rss_mib": 700.0})
+	var p3 := _judge7("pt03", "bc3")
+	var bc3 := "\n".join(SubprocessRunner.lines_with_prefix(String(p3["text"]), "BUDGET_CHECK:"))
+	assert_str(bc3).contains("BUDGET_CHECK: NOT_MET budget=video_mem_mib value=300 max=256 unit=MiB device=low id=RD-LOW-01")
+	assert_str(bc3).not_contains("rss_design_cap_mib")
+	assert_str(String(p3["line"])).is_equal("PT03_RESULT: UNDECIDABLE device=low scenes=1 over_design=1 id=RD-LOW-01")
+	# ④ pt01: BENCH-05 전환(stage_enter 1.6 s > 1.5 s · stage_exit 자료 없음) + BENCH-08 냉 · 온(PT-01 입력 밖 — 예산 대조만)
+	for i: int in range(5):
+		var ts: Array = []
+		for row: Array in [["world_enter", "world_enter_ms", "", 1000.0], ["stage_enter", "stage_enter_ms", "adventure_island.s01", 1600.0]]:
+			ts.append({"kind": row[0], "metric": row[1], "world": "adventure_island", "entry": "first", "stage": row[2], "ms": float(row[3]) + float(i),
+				"ok": true, "stale_cached": [], "core_reloads": 0})
+		_write_json("bc1/t%d.json" % i, {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-05", "result": "COMPLETED",
+			"device": {"device_id": "RD-LOW-01", "class": "low"}, "transitions": ts})
+		for kind: String in ["cold", "warm1"]:
+			_write_json("bc1/b-%s-%d.json" % [kind, i], {"format": "boko.perf_result", "schema_version": 1, "bench_id": "BENCH-08", "result": "COMPLETED",
+				"run_id": "20261220T083720Z-BENCH-08boot_real-r%d-real_use-fs-low-%s" % [i + 1, kind], "device": {"device_id": "RD-LOW-01", "class": "low"},
+				"content_stats": {"engine_ms_at_menu": (7700 if kind == "cold" else 6100) + i, "discover_cold": {"ms": (197.0 if kind == "cold" else 194.0) + float(i)}}})
+	var p1 := _judge("bc1")
+	assert_str(String(p1["line"])).is_equal("PT01_RESULT: MET exact=ok budget=ok reps=ok device=low transitions=5")
+	var t1 := String(p1["text"])
+	var bc1 := "\n".join(SubprocessRunner.lines_with_prefix(t1, "BUDGET_CHECK:"))
+	assert_str(bc1).contains("BUDGET_CHECK: MET budget=world_enter_ms value=1002 max=3000 unit=ms device=low id=RD-LOW-01")
+	assert_str(bc1).contains("BUDGET_CHECK: NOT_MET budget=stage_enter_ms value=1602 max=1500")
+	assert_str(bc1).contains("BUDGET_CHECK: NO_DATA budget=stage_exit_ms value=- max=2000")
+	assert_str(bc1).contains("BUDGET_CHECK: MET budget=boot_to_menu_ms_cold value=7702 max=10000")
+	assert_str(bc1).contains("BUDGET_CHECK: MET budget=module_discover_ms value=199 max=300 unit=ms device=low id=RD-LOW-01 source=BENCH-08 냉")
+	assert_str(bc1).not_contains("boot_to_menu_ms_warm")                                   # warn(BUG-0102) — 6,102 > 5,000이어도 줄 없음
+	assert_str(t1).contains("TRANSITION_BUDGETS: over rows=2 over=1 device=low")
+	assert_int(int(((p1["v"] as Dictionary)["excluded_runs"] as Dictionary)["BENCH-08"])).is_equal(10)
+	# ⑤ fail이 없는 예산 파일(전환 표만 = 모두 경고) → BUDGET_CHECK 줄 0 · PT01_RESULT 같음
+	var warn := _write_json("budgets_warn.json", {"format": "boko.perf_budgets", "transitions_ms": {"world_enter_ms": 3000, "stage_enter_ms": 1500,
+		"stage_exit_ms": 2000}})
+	var p1w := _judge("bc1", PackedStringArray(["--budgets", warn]))
+	assert_int(SubprocessRunner.lines_with_prefix(String(p1w["text"]), "BUDGET_CHECK:").size()).is_equal(0)
+	assert_str(String(p1w["line"])).is_equal("PT01_RESULT: MET exact=ok budget=ok reps=ok device=low transitions=5")
+
+
 func _pt03_set(dir: String, rss: float, soak_rss: float = 700.0, with_soak: bool = true, fp: float = -1.0) -> void:
 	for b: String in ["BENCH-01", "BENCH-02", "BENCH-03", "BENCH-04", "BENCH-05"]:
 		for rep: int in range(1, 6):

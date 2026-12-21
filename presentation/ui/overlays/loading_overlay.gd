@@ -8,6 +8,8 @@ extends Control
 ##   kind 자리에는 Route(그 transition 값을 쓴다)도 받는다. 둘째 인수: bool = 움직임 줄이기, 숫자 = 무시(길이는 cover/uncover의 duration).
 ##   길이·신호(covered·uncovered)·입력 막기는 모양과 무관하게 같다 — 덮개가 다 덮인 뒤에만 covered(그때 화면 전체가 하늘색).
 ## (P6-I0 — CR-AX-4 나머지) 색 = 테마 색 묶음 BokoPalette(`sky_bottom` 덮개 · `paper` 구름 공 — 고대비를 따라감, 테마가 바뀌면 다시 칠함).
+## (Core 0.3.4 BUG-0100) SceneManager가 움직임 줄이기를 둘째 인수로 넘긴다. 덮거나 걷는 **도중**에 모양이 바뀌어도(덮인 채 설정이 바뀜) 그 덮기 · 걷기는
+##   시작한 모양으로 끝까지 그린다(_anim_style — 전에는 그리기가 지금 모양을 다시 물어 도중에 페이드가 되면 덮개가 안 보였다). 새 모양은 다음 덮기 · 걷기부터.
 signal covered()
 signal uncovered()
 
@@ -27,6 +29,7 @@ var _active: bool = false
 var _kind: StringName = &"none"
 var _reduce_motion: bool = false
 var _progress: float = 0.0            # 0 = 걷힘, 1 = 다 덮임(모양 있는 전환만 — 페이드는 modulate)
+var _anim_style: StringName = &"fade" # (BUG-0100) 지금(또는 마지막) 덮기 · 걷기가 그리는 모양 — 시작할 때 정한다
 
 
 func _init() -> void:
@@ -86,7 +89,8 @@ func cover(duration: float) -> void:
 	_text.visible = false
 	_text.text = "core.ui.loading"
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var styled: bool = get_transition() != &"fade"
+	_anim_style = get_transition()
+	var styled: bool = _anim_style != &"fade"
 	_fill.visible = not styled
 	if duration <= 0.0:
 		modulate.a = 1.0
@@ -111,9 +115,11 @@ func uncover(duration: float) -> void:
 		return
 	_tween = create_tween()
 	if get_transition() != &"fade" and _progress > 0.0:     # 모양으로 덮였으면 같은 모양으로 걷는다(페이드로 덮였으면 페이드)
+		_anim_style = get_transition()
 		_fill.visible = false
 		_tween.tween_method(_set_progress, _progress, 0.0, duration * _progress)
 	else:
+		_anim_style = &"fade"
 		_set_progress(0.0)
 		_fill.visible = true
 		_tween.tween_property(self, "modulate:a", 0.0, duration * modulate.a)
@@ -127,6 +133,11 @@ func is_covered() -> bool:
 ## 시험·진단 — 모양 있는 전환의 진행(0 걷힘 ~ 1 다 덮임)
 func get_progress() -> float:
 	return _progress
+
+
+## (BUG-0100) 시험·진단 — 지금 그리는 모양: 페이드(하늘색 판 + 불투명도) 또는 덮기 · 걷기를 시작할 때 정한 모양(&"tile_flip" | &"cloud_wipe")
+func get_drawn_style() -> StringName:
+	return &"fade" if _fill.visible else _anim_style
 
 
 func _process(delta: float) -> void:
@@ -152,7 +163,7 @@ func _draw() -> void:
 	if _progress >= 1.0:
 		draw_rect(area, _sky())
 		return
-	match get_transition():
+	match _anim_style:
 		&"tile_flip":
 			_draw_tiles(area)
 		&"cloud_wipe":

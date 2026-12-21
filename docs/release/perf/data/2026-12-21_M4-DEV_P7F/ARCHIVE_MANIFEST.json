@@ -1,0 +1,624 @@
+{
+ "format": "boko.p7m_archive",
+ "schema_version": 1,
+ "script": "tools/performance/p7m_archive.py",
+ "max_json_kb": 160,
+ "decimate": 10,
+ "files": [
+  {
+   "path": "ab_plan.json",
+   "sha256": "e183075a4fc7754587c409d745e5be6e3b8418c7e44567a7ee0aae8ae330c23d",
+   "size": 1143
+  },
+  {
+   "path": "after_ef43feb/summary.txt",
+   "sha256": "a8ee3eead708e7b1eba1380b3edde674b9743ed209d2b4856b5418078e3578ca",
+   "size": 1658
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/build_info.json",
+   "sha256": "9b0ac6e6a2fb3c4a1b3acab2171f94be70b4e9d252fc657645496678233a32c5",
+   "size": 1075
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/device.json",
+   "sha256": "8c428d16ff3b4308b7d7e47947e44e612c58f0d129f4c9fc6a005a21d1c94aed",
+   "size": 342
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/summary.txt",
+   "sha256": "1b81e6ea7bf3af9db7479c8b2dea8c8609dfe35bbade22f1e6c6808f8a521b06",
+   "size": 266
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low.json",
+   "sha256": "3dfec8fa1c5ee302f8449c7163a70951098f80a4d02c07394536a2c75d23b3cc",
+   "size": 33789
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/conditions.json",
+   "sha256": "7a1b29bd3ca86342e2c6e3d3a2edea319d24492543d66f3f66322bc5026a41e9",
+   "size": 406
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/cpu.csv",
+   "sha256": "acd42bf835eb83524d8a558fbabf32b9997c967ad4d228292655504e0a9c1787",
+   "size": 852
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/gpu_util.csv",
+   "sha256": "8389eace6e32faa36fcf22ceee31ca239e38775bdbf278503d5a8cae65587fbb",
+   "size": 836
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/rss.csv",
+   "sha256": "1a12990508d2fc41af42fcdad909b43bf0f8a69dc969b3ee131aa461adf8878e",
+   "size": 1039
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064302Z/20261221T064302Z-BENCH-05p6_ui-r1-real_use-1280-low/stdout.log",
+   "sha256": "5d841cbc0be7959112e08a3a175323ad8230b68c02c2b5c94e8bdee919661071",
+   "size": 2579
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/build_info.json",
+   "sha256": "9b0ac6e6a2fb3c4a1b3acab2171f94be70b4e9d252fc657645496678233a32c5",
+   "size": 1075
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/device.json",
+   "sha256": "f617e239b50964d635460f8dd9753dd2bbdd988c311f03deb5cd60f721272470",
+   "size": 342
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/summary.txt",
+   "sha256": "49d8ad26727c69a1428f61785290c673a73c8c76ce023ba170c5d27ebe519a08",
+   "size": 313
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low.json",
+   "sha256": "6196eeb8345284da82c7d69c6b760c6024c51c1be1da3a82ccd09fc648378d49",
+   "size": 50708
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/conditions.json",
+   "sha256": "b558a3e1ba703c43e4ed0091163bcd9fa8fc087fdd45d807ecbab5b0f93b0fee",
+   "size": 410
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/cpu.csv",
+   "sha256": "55c8b666c4cca6413b0ed7e6274827070e5f31ebd5e53f9689bf7afebc30fb53",
+   "size": 1290
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/gpu_util.csv",
+   "sha256": "f855e9c77b8b69e3360c4e76ed54231df7452edf01f3245e4f90eb22537f7ea0",
+   "size": 1246
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/rss.csv",
+   "sha256": "7904473abf08a15493d549d57b8218c1fe5cbe5b76626b05d03f7144299a6b31",
+   "size": 1567
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T064557Z/20261221T064557Z-BENCH-05p6_status-r1-real_use-1280-low/stdout.log",
+   "sha256": "1e8dc6acccc316ac7617369c5d1f03e43ac5fbd8a7543757fad9d1e2002797ce",
+   "size": 1729
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/build_info.json",
+   "sha256": "9b0ac6e6a2fb3c4a1b3acab2171f94be70b4e9d252fc657645496678233a32c5",
+   "size": 1075
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/device.json",
+   "sha256": "eb84b8efecadf56a81b9662cd8382e71305ecdab55e1c94a39f78f72e21d5285",
+   "size": 342
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/summary.txt",
+   "sha256": "8ef1bf221cfe2dce12448675d4da90638c3a83cac35b553c947fa44df9850ee0",
+   "size": 266
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low.json",
+   "sha256": "6ecc10778cf5bc21726c7d19c9ad402f299ea0a1f35593e1f46f377a9f8df35d",
+   "size": 33519
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/conditions.json",
+   "sha256": "0518bce8ac797e257106172293ac0f2e02c4706ac63904606b46ed16ff4579d5",
+   "size": 409
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/cpu.csv",
+   "sha256": "504a7bf6a253cb22495c9d720490e848d035b29cf67d06a45b546b0286fd161e",
+   "size": 848
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/gpu_util.csv",
+   "sha256": "2df83d5b8807fea0fc720a262034de744d1d7151a04e472c09e7350fa6cdb038",
+   "size": 822
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/rss.csv",
+   "sha256": "8e0d3d60d37997861704ccfa80f46efb00cbcfb45ce2efe767550ff2e56f70f8",
+   "size": 1030
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065248Z/20261221T065248Z-BENCH-05p6_ui-r2-real_use-1280-low/stdout.log",
+   "sha256": "99d94f160658b4b0cb7552cedda36795bfb329d11dfac38360b4495aa29e4e5f",
+   "size": 2579
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/build_info.json",
+   "sha256": "9b0ac6e6a2fb3c4a1b3acab2171f94be70b4e9d252fc657645496678233a32c5",
+   "size": 1075
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/device.json",
+   "sha256": "a1cf0c5f636bcf44aab123cea18a666ba5c96b02b56992f95c750fd390cb1017",
+   "size": 342
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/summary.txt",
+   "sha256": "793e5fb3627698357c7b284c2bc6d5e638cab492deec58d52363489ef75f84f6",
+   "size": 274
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low.json",
+   "sha256": "2eaad8d4f2d45a524737f5e14bb6c98370c9c891f2cb731f7c9cdac03467c076",
+   "size": 52662
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/conditions.json",
+   "sha256": "13aa5b507ad240491ece9fe73f4dabbedfdadba33954c41b6291b1a1c2b46964",
+   "size": 407
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/cpu.csv",
+   "sha256": "7391fe65b979eaa0338b911b5aa80462394d87570c7b63bae02064e932cf4050",
+   "size": 1128
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/gpu_util.csv",
+   "sha256": "9c661e7f34bd34f1143cfd2a0e4499a5ec5bfa93722bf7eeb1dcc96647f253ba",
+   "size": 1099
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/rss.csv",
+   "sha256": "c97b74d267ebbd00af07f17f5bdcec1c480d697edd9f2e18608dafff707dbda8",
+   "size": 1373
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T065726Z/20261221T065726Z-BENCH-05p6_status-r2-real_use-1280-low/stdout.log",
+   "sha256": "cea12e03baa911769468ba998ee2fb762dc291dfdb327ebb14fa46a4ad6b24ba",
+   "size": 1728
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/build_info.json",
+   "sha256": "9b0ac6e6a2fb3c4a1b3acab2171f94be70b4e9d252fc657645496678233a32c5",
+   "size": 1075
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/device.json",
+   "sha256": "d7cf2c3e5a0859e80469b093064bb0790157f709fbdffbb97e973611be55785f",
+   "size": 342
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/summary.txt",
+   "sha256": "690b11f2ff96191b4f961f73e2ef54901354f3759120c7efd7e57ee66fc6a367",
+   "size": 266
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low.json",
+   "sha256": "4da24aea8a6da3cf26f0013a17d3423ee3ff4044e57cc2584c201b9fae6e589d",
+   "size": 34324
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/conditions.json",
+   "sha256": "caa583004792e73e7a3305216ee7252847c32367f8517c58869e6b39e5af9423",
+   "size": 407
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/cpu.csv",
+   "sha256": "0a067908c9babf4f808de2078102aabbe922990ef30214c563ad16ab840191a6",
+   "size": 852
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/gpu_util.csv",
+   "sha256": "c5ecc35209565f5e285c85538b9f00b161e5d08457579b38b1f95cdfedd7a94c",
+   "size": 827
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/rss.csv",
+   "sha256": "fed81a99f5fc5215e980de62d13da91799d61460c8583734539a1c959add66a3",
+   "size": 1032
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070414Z/20261221T070414Z-BENCH-05p6_ui-r3-real_use-1280-low/stdout.log",
+   "sha256": "1dc74575d4804bddfa55ab4e906500f866d9a853d39e0206f58ae695d91d5d86",
+   "size": 2579
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/build_info.json",
+   "sha256": "9b0ac6e6a2fb3c4a1b3acab2171f94be70b4e9d252fc657645496678233a32c5",
+   "size": 1075
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/device.json",
+   "sha256": "2bac92ea81852a2027afb1cabfaaa9e370ac15fae19a01ff29ec2ddfcec711a3",
+   "size": 342
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/summary.txt",
+   "sha256": "c8cd0d7e14af623de4caeb5a9cb42a4a8b35fef03c10b5201de21e0b2371ed0a",
+   "size": 273
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low.json",
+   "sha256": "fcc2e700941bd898bcef1bfd2610c6bd3d109c37fd12bc5a74973c91431fc576",
+   "size": 52365
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/conditions.json",
+   "sha256": "5e07c179e19826ed5702691e0ef240b7983d4097c44d7abf90fc14d327138591",
+   "size": 406
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/cpu.csv",
+   "sha256": "955defa4169e7462c8734da6c47cad76fd1301ea60bf797880ecc868a2d753ec",
+   "size": 1137
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/gpu_util.csv",
+   "sha256": "d8aa21eeefa689bd1db5c794010a48e780a3e8c0a084dc4a1147b51fc6c3b14b",
+   "size": 1099
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/rss.csv",
+   "sha256": "48a963d3e2b6f19213c0cd2f6cba2ff071bfe38820803f6069f3e16ed207b8e5",
+   "size": 1373
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "after_ef43feb/runs/20261221T070706Z/20261221T070706Z-BENCH-05p6_status-r3-real_use-1280-low/stdout.log",
+   "sha256": "9d20ac4686937295967bd53690f588106290abda2cb4dca87fcf589adfd396b7",
+   "size": 1727
+  },
+  {
+   "path": "before_ac7d100/summary.txt",
+   "sha256": "52f631194616fd70f4239a32ff898b4d3f3f4b5a457b68de73d43ff38ee91e54",
+   "size": 1620
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/build_info.json",
+   "sha256": "c0835de24e153d87c6a6c7f356a8cb956a6b594b82d4209f5bf48a20d31fd18f",
+   "size": 1075
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/device.json",
+   "sha256": "490e6fe096784e9961c26fe6c685a691a40a762cf391d9a3adb6905f29cc37fc",
+   "size": 342
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/summary.txt",
+   "sha256": "c638d3b48b194b0463bbd4fd1ec80bcc8aaa47ba1e7cdd56755efeb6b1261e2a",
+   "size": 266
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low.json",
+   "sha256": "025a2a893231374038fbfaddaf71081aebf6886c34907324901c95eb0d06aa16",
+   "size": 36123
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/conditions.json",
+   "sha256": "bb620996e0a096182aa730e74ac0c9a152b66b3447701c7e96a6fa1fa2578cee",
+   "size": 407
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/cpu.csv",
+   "sha256": "0e6c9be2db8de5d9ddfc47f31e2fbbb9af49d974868975e10ea57579bb8b92cb",
+   "size": 865
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/gpu_util.csv",
+   "sha256": "fb7653ec3fb4af552d2efd917d754a01feed78fcf08a3b691c58d326bf1e6110",
+   "size": 857
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/rss.csv",
+   "sha256": "0fa9df9930788728a7a56a8fbf55078b2bb599d7070c153ea4afacf708e1e173",
+   "size": 1057
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064144Z/20261221T064144Z-BENCH-05p6_ui-r1-real_use-1280-low/stdout.log",
+   "sha256": "3c515cb62c4cf6bbb2fab80db7577e280f28372f27a86bb0147933606620a14e",
+   "size": 2579
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/build_info.json",
+   "sha256": "c0835de24e153d87c6a6c7f356a8cb956a6b594b82d4209f5bf48a20d31fd18f",
+   "size": 1075
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/device.json",
+   "sha256": "aebded7e426541f14fb41550a019186f9737c6acf0e54c8b13cbb48bc13cd7ff",
+   "size": 342
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/summary.txt",
+   "sha256": "805fe11b2588f51a9279d8f2be7a8774c04dfe178955ecea6fbe0a2135c87d78",
+   "size": 274
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low.json",
+   "sha256": "97a2a08373119e49372e9ec6503bc79d73cfc758f41d10d58e4cec7175b0fca6",
+   "size": 52985
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/conditions.json",
+   "sha256": "0043bd5e1beea35e1207250e43dd472ad0a1ed38e87dfaea30aa1b3e68eaca96",
+   "size": 407
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/cpu.csv",
+   "sha256": "b1a8323ec791f7880536491707ceb31105b5df54c0de639ed69298446b24f4e3",
+   "size": 1141
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/gpu_util.csv",
+   "sha256": "8d1f06bb18299cd33ef89ebe69ccb55497f936eed3b79fd2c4f5db3f42882c7a",
+   "size": 1114
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/rss.csv",
+   "sha256": "14ad3f776af7f2fa3297d1c0e6dd3e2a447c335aade06b2948d215a74b374e5b",
+   "size": 1392
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T064420Z/20261221T064420Z-BENCH-05p6_status-r1-real_use-1280-low/stdout.log",
+   "sha256": "60f5cec66c4461f05004a1d1177092ee2cf6f049cc94a372609382bbebd46d1d",
+   "size": 1728
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/build_info.json",
+   "sha256": "c0835de24e153d87c6a6c7f356a8cb956a6b594b82d4209f5bf48a20d31fd18f",
+   "size": 1075
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/device.json",
+   "sha256": "d70bd8fc34d0a274e573be6fa1c4777bed67e5b08e82a888db47b4241dc2f560",
+   "size": 342
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/summary.txt",
+   "sha256": "63eb7f06bbac9cdbb0911e47315241cccdd0193fbe38629ba4f71f3422407623",
+   "size": 266
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low.json",
+   "sha256": "44cf4c852397787354af390e7cca4afbcc2f8ee30e94d673f755a0c2723cd86b",
+   "size": 33865
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/conditions.json",
+   "sha256": "91fee0b1627c9c53e997ce247478a368e2bb8555449a83b837fed604b85c6f75",
+   "size": 407
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/cpu.csv",
+   "sha256": "0fdcf716b05f2aa8287e3cd2be460449713a598a95e1909cc1a07d0f99788e03",
+   "size": 852
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/gpu_util.csv",
+   "sha256": "e415fb80210d15390c325cb898b6133e7ba845820d00f906cca6404ad8f6de3d",
+   "size": 827
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/rss.csv",
+   "sha256": "3f7c7ac82d0b1e87bb63c8b33905f93d840fbb73bc709187ce4204baad90f887",
+   "size": 1032
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065609Z/20261221T065609Z-BENCH-05p6_ui-r2-real_use-1280-low/stdout.log",
+   "sha256": "c5c1404b5b29080ff8cb4d934bc0f44c3482d7333e32e34c528a2bbec598b9af",
+   "size": 2579
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/build_info.json",
+   "sha256": "c0835de24e153d87c6a6c7f356a8cb956a6b594b82d4209f5bf48a20d31fd18f",
+   "size": 1075
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/device.json",
+   "sha256": "69ed9f946ad7cf937a7fa4a43c6e02dc268a193597ea4d902e13da4afded6624",
+   "size": 342
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/summary.txt",
+   "sha256": "064a6720745d8c78c91064a932253f8f54c065bada7bd7b996afe94e0f223924",
+   "size": 274
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low.json",
+   "sha256": "5e5f5f6128937efb3b1e46723b89731582bc456bde4edc03c856235e49f88bab",
+   "size": 54199
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/conditions.json",
+   "sha256": "9fe0e00f1a804493647a948b9be32ce38a95c4af8f219cf002b764bd931f9033",
+   "size": 407
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/cpu.csv",
+   "sha256": "5d2f033b70bc0ac0cb68c44d831533f1f8514458fd09af07813484d12abe4478",
+   "size": 1114
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/gpu_util.csv",
+   "sha256": "d234b0e80928ce34363dd49cb36e1af133b4a58dd1cf429ff733a85bae90c6a5",
+   "size": 1099
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/rss.csv",
+   "sha256": "a3c6733d5b80abdc4620a1552f7ac8892e3407f6d98e48dc1f1d01c27c2c3b9e",
+   "size": 1373
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T065941Z/20261221T065941Z-BENCH-05p6_status-r2-real_use-1280-low/stdout.log",
+   "sha256": "ae453b58f589b99a1a841b6999d26fe4ea53a9f80a9b74ae0acbb6221e289f95",
+   "size": 1728
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/build_info.json",
+   "sha256": "c0835de24e153d87c6a6c7f356a8cb956a6b594b82d4209f5bf48a20d31fd18f",
+   "size": 1075
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/device.json",
+   "sha256": "87e21f88239efa64da0334d79f3296e10d8f00bc05b4d8e128c1477dbd33c198",
+   "size": 342
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/summary.txt",
+   "sha256": "c1673135e93647f731090e49cc6b048cdd575fd7184fdf086300fb96849ff007",
+   "size": 266
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low.json",
+   "sha256": "9690d83ffe45df9e4254265d0c7d7ee70dc1ab0ec60947fec8d49697088995c0",
+   "size": 35144
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/conditions.json",
+   "sha256": "cb5e7fd055496c2d675aaf2e6e2dbe231a2d43906b21d0331ebc71d66b7461fe",
+   "size": 408
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/cpu.csv",
+   "sha256": "099aba38fd6d9606aa67f6c3eb705798f7b320f8cca8b74aa47941a4b9fe7f41",
+   "size": 851
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/gpu_util.csv",
+   "sha256": "585ff1863c7826e3b89b3557929b96262e8cadda6ff566279b4d061816698bec",
+   "size": 827
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/rss.csv",
+   "sha256": "7d3cc8bd97750f4e748ccd448308a95a7cedde1d7506c639ffab245f91f5f8be",
+   "size": 1032
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070116Z/20261221T070116Z-BENCH-05p6_ui-r3-real_use-1280-low/stdout.log",
+   "sha256": "731dadcf8a581d4bf48efc3f427c8e7d179a5c9d6bcc3e5768e934b8ef418a7a",
+   "size": 2579
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/build_info.json",
+   "sha256": "c0835de24e153d87c6a6c7f356a8cb956a6b594b82d4209f5bf48a20d31fd18f",
+   "size": 1075
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/device.json",
+   "sha256": "579bf404d4d844cdd34cc80003a9e59f8b85c754c848f7cc9ee00471cb9b7728",
+   "size": 342
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/summary.txt",
+   "sha256": "17837e5ce42402f51449fda47fecf1f9f3bec35c8465f991d35e42dcfa05e1d8",
+   "size": 274
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low.json",
+   "sha256": "20fb8f89c73eae271bb9fb97543ec2ce502e3239a202dbfa62ad212ff5946a47",
+   "size": 52363
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/conditions.json",
+   "sha256": "e51daf4677322fbef59e2392a7ffe4fa2cf485bfa4ef85cf0ebfb268e6bd88e2",
+   "size": 406
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/cpu.csv",
+   "sha256": "2cc1b1b51c303ae7ecabc214dfb81f6904fa165f60cb3ca964141fd6a3d47f81",
+   "size": 1132
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/gpu_util.csv",
+   "sha256": "853a88e80f7cd9b3a63485b4ce49257017d5276df637ea32f18cb3f793cdaed0",
+   "size": 1099
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/rss.csv",
+   "sha256": "847549a341b45a5fec981b59631af94e852d201423044133ff9cd826268d9de3",
+   "size": 1373
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/run_env.json",
+   "sha256": "db14ce961f2b254d5d68eeece446c94a8e2cc2e3f3042d7ace2ed2b8a5d2762c",
+   "size": 174
+  },
+  {
+   "path": "before_ac7d100/runs/20261221T070531Z/20261221T070531Z-BENCH-05p6_status-r3-real_use-1280-low/stdout.log",
+   "sha256": "46766cfc2b8c33b0315a9b003770e09b22bc58272ca6c66da7de7339efab1222",
+   "size": 1728
+  }
+ ]
+}
