@@ -1,0 +1,2173 @@
+{
+ "format": "boko.pt06_verdict",
+ "rows": [
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.5,
+   "card": "open",
+   "scene_key": "puzzle:A:run",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 11.858,
+     "p95": 14.042,
+     "max": 37.242
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.025,
+     "p95": 0.046,
+     "max": 0.05
+    },
+    "cpu_script_ms": {
+     "median": 0.002,
+     "p95": 0.08,
+     "max": 2.857
+    },
+    "vm_sim_ms": {
+     "median": 0.002,
+     "p95": 0.004,
+     "max": 2.21
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.001,
+     "p95": 0.079,
+     "max": 1.414
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 1.888,
+     "p95": 3.065,
+     "max": 6.276
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 66.1,
+     "p95": 68.2,
+     "max": 68.5
+    },
+    "proc_cpu_pct_norm": {
+     "median": 6.61,
+     "p95": 6.82,
+     "max": 6.85
+    },
+    "gpu_util_pct": {
+     "median": 50.0,
+     "p95": 52.0,
+     "max": 53.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5.json",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5.json",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5.json",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": "open",
+   "scene_key": "puzzle:A:run",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 11.545,
+     "p95": 13.787,
+     "max": 38.087
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.024,
+     "p95": 0.046,
+     "max": 0.076
+    },
+    "cpu_script_ms": {
+     "median": 0.003,
+     "p95": 0.08,
+     "max": 3.093
+    },
+    "vm_sim_ms": {
+     "median": 0.002,
+     "p95": 0.004,
+     "max": 2.454
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.001,
+     "p95": 0.079,
+     "max": 1.46
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 1.879,
+     "p95": 3.104,
+     "max": 6.27
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 66.4,
+     "p95": 68.5,
+     "max": 69.6
+    },
+    "proc_cpu_pct_norm": {
+     "median": 6.64,
+     "p95": 6.85,
+     "max": 6.96
+    },
+    "gpu_util_pct": {
+     "median": 51.0,
+     "p95": 54.0,
+     "max": 56.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low.json",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low.json",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low.json",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": "closed",
+   "scene_key": "puzzle:A:run_closed",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 11.132,
+     "p95": 12.904,
+     "max": 37.036
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.024,
+     "p95": 0.047,
+     "max": 0.056
+    },
+    "cpu_script_ms": {
+     "median": 0.002,
+     "p95": 0.009,
+     "max": 2.913
+    },
+    "vm_sim_ms": {
+     "median": 0.002,
+     "p95": 0.003,
+     "max": 2.385
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.004,
+     "max": 1.362
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 1.564,
+     "p95": 2.645,
+     "max": 6.64
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 65.2,
+     "p95": 66.7,
+     "max": 68.8
+    },
+    "proc_cpu_pct_norm": {
+     "median": 6.52,
+     "p95": 6.67,
+     "max": 6.88
+    },
+    "gpu_util_pct": {
+     "median": 53.0,
+     "p95": 56.0,
+     "max": 58.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low.json",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low.json",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low.json",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 1.0,
+   "card": "open",
+   "scene_key": "puzzle:A:run",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 11.587,
+     "p95": 14.877,
+     "max": 49.198
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.025,
+     "p95": 0.041,
+     "max": 0.046
+    },
+    "cpu_script_ms": {
+     "median": 0.002,
+     "p95": 0.078,
+     "max": 2.838
+    },
+    "vm_sim_ms": {
+     "median": 0.002,
+     "p95": 0.004,
+     "max": 2.265
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.001,
+     "p95": 0.077,
+     "max": 1.385
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 1.899,
+     "p95": 3.067,
+     "max": 6.033
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 66.1,
+     "p95": 68.5,
+     "max": 68.8
+    },
+    "proc_cpu_pct_norm": {
+     "median": 6.61,
+     "p95": 6.85,
+     "max": 6.88
+    },
+    "gpu_util_pct": {
+     "median": 52.0,
+     "p95": 56.0,
+     "max": 57.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0.json",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0.json",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0.json",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "headroom",
+   "quality": "medium",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 1.0,
+   "card": "open",
+   "scene_key": "puzzle:A:run",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 10.681,
+     "p95": 13.722,
+     "max": 34.086
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.024,
+     "p95": 0.039,
+     "max": 0.047
+    },
+    "cpu_script_ms": {
+     "median": 0.002,
+     "p95": 0.079,
+     "max": 3.14
+    },
+    "vm_sim_ms": {
+     "median": 0.002,
+     "p95": 0.004,
+     "max": 2.448
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.001,
+     "p95": 0.077,
+     "max": 1.124
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 2.237,
+     "p95": 3.329,
+     "max": 4.527
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 70.0,
+     "p95": 71.2,
+     "max": 72.7
+    },
+    "proc_cpu_pct_norm": {
+     "median": 7.0,
+     "p95": 7.12,
+     "max": 7.27
+    },
+    "gpu_util_pct": {
+     "median": 63.0,
+     "p95": 65.0,
+     "max": 67.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium.json",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/rss.csv",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/cpu.csv",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/gpu_util.csv",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium.json",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/rss.csv",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/cpu.csv",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/gpu_util.csv",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium.json",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/rss.csv",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/cpu.csv",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1280x720",
+   "window_mode": "windowed",
+   "render_scale": 0.75,
+   "card": "open",
+   "scene_key": "puzzle:A:run",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 24.435,
+     "p95": 30.663,
+     "max": 61.525
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.092,
+     "p95": 0.107,
+     "max": 0.178
+    },
+    "cpu_script_ms": {
+     "median": 0.015,
+     "p95": 3.9,
+     "max": 15.035
+    },
+    "vm_sim_ms": {
+     "median": 0.009,
+     "p95": 2.043,
+     "max": 3.475
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.005,
+     "p95": 2.389,
+     "max": 12.78
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 3.345,
+     "p95": 8.543,
+     "max": 11.484
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 33.9,
+     "p95": 41.1,
+     "max": 51.8
+    },
+    "proc_cpu_pct_norm": {
+     "median": 3.39,
+     "p95": 4.11,
+     "max": 5.18
+    },
+    "gpu_util_pct": {
+     "median": 11.0,
+     "p95": 22.0,
+     "max": 30.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "over",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low.json",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/rss.csv",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/cpu.csv",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/gpu_util.csv",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low.json",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/rss.csv",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/cpu.csv",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/gpu_util.csv",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low.json",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/rss.csv",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/cpu.csv",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": "open",
+   "scene_key": "puzzle:A:run",
+   "runs": 5,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 21.86,
+     "p95": 27.841,
+     "max": 64.482
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.087,
+     "p95": 0.105,
+     "max": 0.208
+    },
+    "cpu_script_ms": {
+     "median": 0.015,
+     "p95": 3.734,
+     "max": 7.631
+    },
+    "vm_sim_ms": {
+     "median": 0.009,
+     "p95": 1.976,
+     "max": 5.234
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.004,
+     "p95": 2.313,
+     "max": 3.594
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 3.786,
+     "p95": 9.016,
+     "max": 12.904
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 33.6,
+     "p95": 43.8,
+     "max": 56.8
+    },
+    "proc_cpu_pct_norm": {
+     "median": 3.36,
+     "p95": 4.38,
+     "max": 5.68
+    },
+    "gpu_util_pct": {
+     "median": 10.0,
+     "p95": 32.0,
+     "max": 35.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low.json",
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low.json",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low.json",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low.json",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low.json",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "variant": "puzzle:A:run",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": "closed",
+   "scene_key": "puzzle:A:run_closed",
+   "runs": 5,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 22.222,
+     "p95": 27.842,
+     "max": 69.211
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.086,
+     "p95": 0.103,
+     "max": 0.18
+    },
+    "cpu_script_ms": {
+     "median": 0.016,
+     "p95": 3.897,
+     "max": 7.948
+    },
+    "vm_sim_ms": {
+     "median": 0.01,
+     "p95": 2.109,
+     "max": 5.596
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.004,
+     "p95": 2.552,
+     "max": 4.357
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 3.381,
+     "p95": 8.862,
+     "max": 11.008
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 33.0,
+     "p95": 50.0,
+     "max": 55.0
+    },
+    "proc_cpu_pct_norm": {
+     "median": 3.3,
+     "p95": 5.0,
+     "max": 5.5
+    },
+    "gpu_util_pct": {
+     "median": 10.0,
+     "p95": 32.0,
+     "max": 33.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "over",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low.json",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low.json",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low.json",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low.json",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low.json",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "variant": "robo_factory",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.5,
+   "card": null,
+   "scene_key": "robo_factory",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 6.499,
+     "p95": 9.004,
+     "max": 13.453
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.491,
+     "p95": 1.37,
+     "max": 2.153
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.054,
+     "max": 1.662
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.054,
+     "max": 1.662
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 0.469,
+     "p95": 1.578,
+     "max": 3.929
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 45.2,
+     "p95": 62.5,
+     "max": 64.0
+    },
+    "proc_cpu_pct_norm": {
+     "median": 4.52,
+     "p95": 6.25,
+     "max": 6.4
+    },
+    "gpu_util_pct": {
+     "median": 72.0,
+     "p95": 74.0,
+     "max": 75.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5.json",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5.json",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5.json",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "variant": "robo_factory",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "robo_factory",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 6.676,
+     "p95": 10.399,
+     "max": 13.557
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.497,
+     "p95": 1.248,
+     "max": 2.308
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.054,
+     "max": 1.768
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.054,
+     "max": 1.768
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 0.484,
+     "p95": 1.758,
+     "max": 4.219
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 44.0,
+     "p95": 61.6,
+     "max": 65.8
+    },
+    "proc_cpu_pct_norm": {
+     "median": 4.4,
+     "p95": 6.16,
+     "max": 6.58
+    },
+    "gpu_util_pct": {
+     "median": 72.5,
+     "p95": 74.0,
+     "max": 82.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low.json",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low.json",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low.json",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "variant": "robo_factory",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 1.0,
+   "card": null,
+   "scene_key": "robo_factory",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 6.009,
+     "p95": 7.201,
+     "max": 10.013
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.465,
+     "p95": 0.744,
+     "max": 1.11
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.031,
+     "max": 0.586
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.031,
+     "max": 0.586
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 0.232,
+     "p95": 0.324,
+     "max": 1.573
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 39.4,
+     "p95": 40.7,
+     "max": 56.3
+    },
+    "proc_cpu_pct_norm": {
+     "median": 3.94,
+     "p95": 4.07,
+     "max": 5.63
+    },
+    "gpu_util_pct": {
+     "median": 70.5,
+     "p95": 73.0,
+     "max": 74.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0.json",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0.json",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0.json",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "variant": "robo_factory",
+   "measurement": "headroom",
+   "quality": "medium",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 1.0,
+   "card": null,
+   "scene_key": "robo_factory",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 7.223,
+     "p95": 9.228,
+     "max": 11.643
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.477,
+     "p95": 1.411,
+     "max": 1.85
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.048,
+     "max": 1.361
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.048,
+     "max": 1.361
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 0.44,
+     "p95": 1.248,
+     "max": 3.726
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 40.9,
+     "p95": 60.9,
+     "max": 62.5
+    },
+    "proc_cpu_pct_norm": {
+     "median": 4.09,
+     "p95": 6.09,
+     "max": 6.25
+    },
+    "gpu_util_pct": {
+     "median": 77.0,
+     "p95": 79.0,
+     "max": 80.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium.json",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/rss.csv",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/cpu.csv",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/gpu_util.csv",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium.json",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/rss.csv",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/cpu.csv",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/gpu_util.csv",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium.json",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/rss.csv",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/cpu.csv",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "variant": "robo_factory",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1280x720",
+   "window_mode": "windowed",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "robo_factory",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 14.11,
+     "p95": 22.509,
+     "max": 26.462
+    },
+    "cpu_physics_ms_1s": {
+     "median": 2.011,
+     "p95": 3.064,
+     "max": 4.44
+    },
+    "cpu_script_ms": {
+     "median": 0.326,
+     "p95": 0.588,
+     "max": 2.529
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.326,
+     "p95": 0.588,
+     "max": 2.529
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 2.709,
+     "p95": 3.86,
+     "max": 5.67
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 31.2,
+     "p95": 35.7,
+     "max": 41.1
+    },
+    "proc_cpu_pct_norm": {
+     "median": 3.12,
+     "p95": 3.57,
+     "max": 4.11
+    },
+    "gpu_util_pct": {
+     "median": 22.0,
+     "p95": 27.0,
+     "max": 47.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low.json",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/rss.csv",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/cpu.csv",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/gpu_util.csv",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low.json",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/rss.csv",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/cpu.csv",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/gpu_util.csv",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low.json",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/rss.csv",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/cpu.csv",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "variant": "robo_factory",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "robo_factory",
+   "runs": 5,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 14.222,
+     "p95": 19.945,
+     "max": 29.287
+    },
+    "cpu_physics_ms_1s": {
+     "median": 1.431,
+     "p95": 2.963,
+     "max": 3.162
+    },
+    "cpu_script_ms": {
+     "median": 0.323,
+     "p95": 0.616,
+     "max": 2.505
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.323,
+     "p95": 0.616,
+     "max": 2.505
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 3.044,
+     "p95": 4.239,
+     "max": 5.043
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 31.3,
+     "p95": 35.7,
+     "max": 53.6
+    },
+    "proc_cpu_pct_norm": {
+     "median": 3.13,
+     "p95": 3.57,
+     "max": 5.36
+    },
+    "gpu_util_pct": {
+     "median": 21.0,
+     "p95": 26.0,
+     "max": 58.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low.json",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low.json",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low.json",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low.json",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low.json",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-03",
+   "variant": "bench_worldmap",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "bench_worldmap",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 5.365,
+     "p95": 8.253,
+     "max": 11.167
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.022,
+     "p95": 0.027,
+     "max": 0.03
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 0.626,
+     "p95": 1.541,
+     "max": 3.416
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 57.3,
+     "p95": 61.3,
+     "max": 61.6
+    },
+    "proc_cpu_pct_norm": {
+     "median": 5.73,
+     "p95": 6.13,
+     "max": 6.16
+    },
+    "gpu_util_pct": {
+     "median": 76.0,
+     "p95": 79.0,
+     "max": 81.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low.json",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low.json",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low.json",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-03",
+   "variant": "bench_worldmap",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "bench_worldmap",
+   "runs": 5,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 9.037,
+     "p95": 14.288,
+     "max": 22.885
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.056,
+     "p95": 0.076,
+     "max": 0.196
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 3.341,
+     "p95": 4.244,
+     "max": 6.014
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 22.3,
+     "p95": 24.3,
+     "max": 53.2
+    },
+    "proc_cpu_pct_norm": {
+     "median": 2.23,
+     "p95": 2.43,
+     "max": 5.32
+    },
+    "gpu_util_pct": {
+     "median": 15.0,
+     "p95": 20.0,
+     "max": 40.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low.json",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low.json",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low.json",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low.json",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low.json",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-04",
+   "variant": "bench_menu",
+   "measurement": "headroom",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "bench_menu",
+   "runs": 3,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 5.393,
+     "p95": 7.131,
+     "max": 11.684
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.024,
+     "p95": 0.035,
+     "max": 0.04
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 0.516,
+     "p95": 1.524,
+     "max": 2.835
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 57.1,
+     "p95": 60.7,
+     "max": 61.3
+    },
+    "proc_cpu_pct_norm": {
+     "median": 5.71,
+     "p95": 6.07,
+     "max": 6.13
+    },
+    "gpu_util_pct": {
+     "median": 76.0,
+     "p95": 80.0,
+     "max": 80.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low.json",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low.json",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low.json",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/gpu_util.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-04",
+   "variant": "bench_menu",
+   "measurement": "real_use",
+   "quality": "low",
+   "resolution": "1920x1080",
+   "window_mode": "fullscreen",
+   "render_scale": 0.75,
+   "card": null,
+   "scene_key": "bench_menu",
+   "runs": 5,
+   "card_mismatch_runs": 0,
+   "cells": {
+    "cpu_process_ms_1s": {
+     "median": 5.865,
+     "p95": 14.344,
+     "max": 21.007
+    },
+    "cpu_physics_ms_1s": {
+     "median": 0.046,
+     "p95": 0.067,
+     "max": 0.103
+    },
+    "cpu_script_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "vm_sim_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "player_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "editor_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "hook_ms": {
+     "median": 0.0,
+     "p95": 0.0,
+     "max": 0.0
+    },
+    "cpu_render_ms": {
+     "median": 2.719,
+     "p95": 3.074,
+     "max": 3.715
+    },
+    "gpu_render_ms": "미지원",
+    "proc_cpu_pct": {
+     "median": 18.7,
+     "p95": 39.3,
+     "max": 45.9
+    },
+    "proc_cpu_pct_norm": {
+     "median": 1.87,
+     "p95": 3.93,
+     "max": 4.59
+    },
+    "gpu_util_pct": {
+     "median": 15.0,
+     "p95": 38.0,
+     "max": 40.0
+    }
+   },
+   "missing": [],
+   "budget": {
+    "cpu_script_ms_p95": "ok",
+    "vm_sim_ms_p95": "ok",
+    "cpu_render_ms_p95": "ok",
+    "gpu_render_ms_p95": "-",
+    "proc_cpu_pct_norm_median": "ok"
+   },
+   "evidence": [
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low.json",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low.json",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low.json",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low.json",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low.json",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/gpu_util.csv"
+   ]
+  }
+ ],
+ "sweeps": [
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-01",
+   "quality": "low",
+   "other_quality_runs": 3,
+   "frame_ms_p50": {
+    "1.0": 4.29,
+    "0.75": 4.286,
+    "0.5": 4.271
+   },
+   "reduction_pct": {
+    "0.75": 0.1,
+    "0.5": 0.4
+   },
+   "bottleneck": "CPU 한계",
+   "runs": {
+    "1.0": 3,
+    "0.75": 3,
+    "0.5": 3
+   },
+   "evidence": [
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0.json",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0.json",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0.json",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low.json",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low.json",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/rss.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low.json",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/rss.csv",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5.json",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5.json",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5.json",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/rss.csv"
+   ]
+  },
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "bench": "BENCH-02",
+   "quality": "low",
+   "other_quality_runs": 3,
+   "frame_ms_p50": {
+    "1.0": 2.44,
+    "0.75": 3.526,
+    "0.5": 3.387
+   },
+   "reduction_pct": {
+    "0.75": -44.5,
+    "0.5": -38.8
+   },
+   "bottleneck": "CPU 한계",
+   "runs": {
+    "1.0": 3,
+    "0.75": 3,
+    "0.5": 3
+   },
+   "evidence": [
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0.json",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0.json",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0.json",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low.json",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low.json",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/rss.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low.json",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/rss.csv",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5.json",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5.json",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5.json",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/rss.csv"
+   ]
+  }
+ ],
+ "devices": [
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "verdict": "COMPLETE",
+   "reason": [
+    "not_reference_device"
+   ],
+   "scenes": 4,
+   "over": 2,
+   "gaps": [],
+   "card_mismatch_runs": 0,
+   "bottlenecks": [
+    {
+     "bench": "BENCH-01",
+     "bottleneck": "CPU 한계"
+    },
+    {
+     "bench": "BENCH-02",
+     "bottleneck": "CPU 한계"
+    }
+   ],
+   "reference": true,
+   "evidence": [
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low.json",
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T225723Z/20261220T225723Z-BENCH-01puzzleA_run-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low.json",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T225819Z/20261220T225819Z-BENCH-01puzzleA_run_closed-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low.json",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T225915Z/20261220T225915Z-BENCH-01puzzleA_run-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low.json",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T230010Z/20261220T230010Z-BENCH-01puzzleA_run_closed-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low.json",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T230106Z/20261220T230106Z-BENCH-02hub_robo_factory-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low.json",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T230204Z/20261220T230204Z-BENCH-02hub_robo_factory-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low.json",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T230303Z/20261220T230303Z-BENCH-03worldmap-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low.json",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T230400Z/20261220T230400Z-BENCH-03worldmap-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low.json",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/cpu.csv",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T230457Z/20261220T230457Z-BENCH-04menu-r1-real_use-fs-low/rss.csv",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low.json",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/cpu.csv",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T230553Z/20261220T230553Z-BENCH-04menu-r1-headroom-fs-low/rss.csv",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0.json",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261220T230649Z/20261220T230649Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0.json",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261220T230744Z/20261220T230744Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5.json",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261220T230843Z/20261220T230843Z-BENCH-01puzzleA_run-r1-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5.json",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261220T230939Z/20261220T230939Z-BENCH-02hub_robo_factory-r1-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium.json",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/cpu.csv",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/gpu_util.csv",
+    "runs/20261220T231037Z/20261220T231037Z-BENCH-01puzzleA_run-r1-headroom-fs-medium/rss.csv",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium.json",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/cpu.csv",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/gpu_util.csv",
+    "runs/20261220T231133Z/20261220T231133Z-BENCH-02hub_robo_factory-r1-headroom-fs-medium/rss.csv",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low.json",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/cpu.csv",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/gpu_util.csv",
+    "runs/20261220T232736Z/20261220T232736Z-BENCH-01puzzleA_run-r1-real_use-1280-low/rss.csv",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low.json",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/cpu.csv",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/gpu_util.csv",
+    "runs/20261220T232831Z/20261220T232831Z-BENCH-02hub_robo_factory-r1-real_use-1280-low/rss.csv",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low.json",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T232930Z/20261220T232930Z-BENCH-01puzzleA_run-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low.json",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233025Z/20261220T233025Z-BENCH-01puzzleA_run_closed-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low.json",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233121Z/20261220T233121Z-BENCH-01puzzleA_run-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low.json",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233217Z/20261220T233217Z-BENCH-01puzzleA_run_closed-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low.json",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233313Z/20261220T233313Z-BENCH-02hub_robo_factory-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low.json",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233412Z/20261220T233412Z-BENCH-02hub_robo_factory-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low.json",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233510Z/20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low.json",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233607Z/20261220T233607Z-BENCH-03worldmap-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low.json",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/cpu.csv",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/gpu_util.csv",
+    "runs/20261220T233704Z/20261220T233704Z-BENCH-04menu-r2-real_use-fs-low/rss.csv",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low.json",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/cpu.csv",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/gpu_util.csv",
+    "runs/20261220T233800Z/20261220T233800Z-BENCH-04menu-r2-headroom-fs-low/rss.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0.json",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261220T233855Z/20261220T233855Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0.json",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261220T233951Z/20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5.json",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261220T234050Z/20261220T234050Z-BENCH-01puzzleA_run-r2-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5.json",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261220T234146Z/20261220T234146Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium.json",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/cpu.csv",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/gpu_util.csv",
+    "runs/20261220T234244Z/20261220T234244Z-BENCH-01puzzleA_run-r2-headroom-fs-medium/rss.csv",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium.json",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/cpu.csv",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/gpu_util.csv",
+    "runs/20261220T234340Z/20261220T234340Z-BENCH-02hub_robo_factory-r2-headroom-fs-medium/rss.csv",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low.json",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/cpu.csv",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/gpu_util.csv",
+    "runs/20261220T235942Z/20261220T235942Z-BENCH-01puzzleA_run-r2-real_use-1280-low/rss.csv",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low.json",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/cpu.csv",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/gpu_util.csv",
+    "runs/20261221T000038Z/20261221T000038Z-BENCH-02hub_robo_factory-r2-real_use-1280-low/rss.csv",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low.json",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000136Z/20261221T000136Z-BENCH-01puzzleA_run-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low.json",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000232Z/20261221T000232Z-BENCH-01puzzleA_run_closed-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low.json",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000328Z/20261221T000328Z-BENCH-01puzzleA_run-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low.json",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000424Z/20261221T000424Z-BENCH-01puzzleA_run_closed-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low.json",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000520Z/20261221T000520Z-BENCH-02hub_robo_factory-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low.json",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000618Z/20261221T000618Z-BENCH-02hub_robo_factory-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low.json",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000716Z/20261221T000716Z-BENCH-03worldmap-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low.json",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T000813Z/20261221T000813Z-BENCH-03worldmap-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low.json",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/cpu.csv",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T000910Z/20261221T000910Z-BENCH-04menu-r3-real_use-fs-low/rss.csv",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low.json",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/cpu.csv",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/gpu_util.csv",
+    "runs/20261221T001006Z/20261221T001006Z-BENCH-04menu-r3-headroom-fs-low/rss.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0.json",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261221T001102Z/20261221T001102Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0.json",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/cpu.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/gpu_util.csv",
+    "runs/20261221T001158Z/20261221T001158Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s1.0/rss.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5.json",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261221T001256Z/20261221T001256Z-BENCH-01puzzleA_run-r3-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5.json",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/cpu.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/gpu_util.csv",
+    "runs/20261221T001352Z/20261221T001352Z-BENCH-02hub_robo_factory-r3-headroom-fs-low-s0.5/rss.csv",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium.json",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/cpu.csv",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/gpu_util.csv",
+    "runs/20261221T001451Z/20261221T001451Z-BENCH-01puzzleA_run-r3-headroom-fs-medium/rss.csv",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium.json",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/cpu.csv",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/gpu_util.csv",
+    "runs/20261221T001546Z/20261221T001546Z-BENCH-02hub_robo_factory-r3-headroom-fs-medium/rss.csv",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low.json",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/cpu.csv",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/gpu_util.csv",
+    "runs/20261221T003150Z/20261221T003150Z-BENCH-01puzzleA_run-r3-real_use-1280-low/rss.csv",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low.json",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/cpu.csv",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/gpu_util.csv",
+    "runs/20261221T003246Z/20261221T003246Z-BENCH-02hub_robo_factory-r3-real_use-1280-low/rss.csv",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low.json",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003344Z/20261221T003344Z-BENCH-01puzzleA_run-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low.json",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003440Z/20261221T003440Z-BENCH-01puzzleA_run_closed-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low.json",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003536Z/20261221T003536Z-BENCH-02hub_robo_factory-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low.json",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003634Z/20261221T003634Z-BENCH-03worldmap-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low.json",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/cpu.csv",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T003731Z/20261221T003731Z-BENCH-04menu-r4-real_use-fs-low/rss.csv",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low.json",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005039Z/20261221T005039Z-BENCH-01puzzleA_run-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low.json",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005135Z/20261221T005135Z-BENCH-01puzzleA_run_closed-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low.json",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005231Z/20261221T005231Z-BENCH-02hub_robo_factory-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low.json",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005329Z/20261221T005329Z-BENCH-03worldmap-r5-real_use-fs-low/rss.csv",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low.json",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/cpu.csv",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/gpu_util.csv",
+    "runs/20261221T005426Z/20261221T005426Z-BENCH-04menu-r5-real_use-fs-low/rss.csv"
+   ]
+  },
+  {
+   "device_id": "-",
+   "class": "normal",
+   "verdict": "NO_DATA",
+   "reason": [
+    "no_reference_device"
+   ],
+   "scenes": 0,
+   "over": 0,
+   "gaps": [
+    "BENCH-01 real_use: no run",
+    "BENCH-01 headroom: no run",
+    "BENCH-02 real_use: no run",
+    "BENCH-02 headroom: no run",
+    "BENCH-03 real_use: no run",
+    "BENCH-03 headroom: no run",
+    "BENCH-04 real_use: no run",
+    "BENCH-04 headroom: no run"
+   ],
+   "card_mismatch_runs": 0,
+   "bottlenecks": [],
+   "reference": true,
+   "evidence": []
+  },
+  {
+   "device_id": "-",
+   "class": "low",
+   "verdict": "NO_DATA",
+   "reason": [],
+   "scenes": 0,
+   "over": 0,
+   "gaps": [
+    "BENCH-01 real_use: no run",
+    "BENCH-01 headroom: no run",
+    "BENCH-02 real_use: no run",
+    "BENCH-02 headroom: no run",
+    "BENCH-03 real_use: no run",
+    "BENCH-03 headroom: no run",
+    "BENCH-04 real_use: no run",
+    "BENCH-04 headroom: no run"
+   ],
+   "card_mismatch_runs": 0,
+   "bottlenecks": [],
+   "reference": false,
+   "evidence": []
+  }
+ ],
+ "note": "보고형(TEST_PLAN §6.4) — COMPLETE = 표가 빠짐없음. §1.3 예산 = 경고 열(budget). 기준 기기 아닌 행은 reference. v0.6.2: 카드 열림 · 닫힘은 다른 행(card), 스윕은 카드 열림만(D-134). P7-J2: 스윕은 품질 low만(§2.4 ② — 다른 품질 = other_quality_runs)",
+ "inputs": 1,
+ "runs": 140
+}

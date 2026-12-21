@@ -1,0 +1,1 @@
+BENCH-05transition_space_adventure	5	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=5 file=20261220T211111Z-BENCH-05transition_space_adventure-r5-real_use-fs.json written=true frames=330 fps_avg=32.973 gpu_timer=unsupported drawn=330 driver=opengl3 userdir=BoKo_bench

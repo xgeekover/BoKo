@@ -1,0 +1,57 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4
+
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+[BoKo INFO] save: settings not found — defaults {"locale":"en"}
+[BoKo INFO] i18n: locale changed {"locale":"en"}
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":60}
+[BoKo INFO] save: save loaded {"errors":0,"migrated_from":0,"preserved":[],"status":"loaded"}
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_clear","core.ach_stages_10","core.ach_stages_30","core.ach_stars_60","core.ach_three_stars_20","core.ach_three_stars_all","adventure_island.ach_world_complete","robo_factory.ach_world_complete","mystery_forest.ach_world_complete","space_adventure.ach_world_complete"],"trigger":"load"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] boot: boot finished — starting {"notice":false,"save":"loaded"}
+BOKO_MARK world_enter_request t=2942 world=mystery_forest entry=first
+BOKO_MARK hub_interactive t=3692 world=mystery_forest entry=first
+BOKO_BENCH transition metric=world_enter_ms world=mystery_forest entry=first stage= ok=true ms=750.5 max_frame_ms=152.5 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_enter_request t=4718 world=mystery_forest entry=first stage=mystery_forest.s05
+[BoKo INFO] exec: stage opened {"serial":1,"stage_id":"mystery_forest.s05"}
+BOKO_MARK puzzle_interactive t=5754 world=mystery_forest entry=first stage=mystery_forest.s05
+BOKO_BENCH transition metric=stage_enter_ms world=mystery_forest entry=first stage=mystery_forest.s05 ok=true ms=1035.2 max_frame_ms=210.9 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_run"],"trigger":"run_started"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"mystery_forest.s05","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"1:1","coins":10,"first_clear":false,"save":0,"stage_id":"mystery_forest.s05","stars":3,"success":true,"xp":2}
+BOKO_MARK stage_exit_request t=13382 world=mystery_forest entry=return stage=mystery_forest.s05
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s05"}
+BOKO_MARK hub_interactive t=14402 world=mystery_forest entry=return stage=mystery_forest.s05
+BOKO_BENCH transition metric=stage_exit_ms world=mystery_forest entry=return stage=mystery_forest.s05 ok=true ms=1019.8 max_frame_ms=101.2 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_enter_request t=15457 world=mystery_forest entry=hub stage=mystery_forest.s07
+[BoKo INFO] exec: stage opened {"serial":2,"stage_id":"mystery_forest.s07"}
+BOKO_MARK puzzle_interactive t=16452 world=mystery_forest entry=hub stage=mystery_forest.s07
+BOKO_BENCH transition metric=stage_enter_ms world=mystery_forest entry=hub stage=mystery_forest.s07 ok=true ms=994.7 max_frame_ms=91.5 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"mystery_forest.s07","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"2:1","coins":10,"first_clear":false,"save":0,"stage_id":"mystery_forest.s07","stars":3,"success":true,"xp":2}
+BOKO_MARK stage_enter_request t=19908 world=mystery_forest entry=next stage=mystery_forest.s08
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"next","stage_id":"mystery_forest.s07"}
+[BoKo INFO] exec: stage opened {"serial":3,"stage_id":"mystery_forest.s08"}
+BOKO_MARK puzzle_interactive t=20893 world=mystery_forest entry=next stage=mystery_forest.s08
+BOKO_BENCH transition metric=stage_enter_ms world=mystery_forest entry=next stage=mystery_forest.s08 ok=true ms=985.4 max_frame_ms=83.2 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_exit_request t=20929 world=mystery_forest entry=return stage=mystery_forest.s08
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"mystery_forest.s08"}
+BOKO_MARK hub_interactive t=21861 world=mystery_forest entry=return stage=mystery_forest.s08
+BOKO_BENCH transition metric=stage_exit_ms world=mystery_forest entry=return stage=mystery_forest.s08 ok=true ms=932.1 max_frame_ms=75.6 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK map_enter_request t=22930 world=mystery_forest entry=from_hub
+BOKO_MARK map_interactive t=23633 world=mystery_forest entry=from_hub
+BOKO_BENCH transition metric=map_enter_ms world=mystery_forest entry=from_hub stage= ok=true ms=702.2 max_frame_ms=41.0 slow=0 slow_uncovered=0 core_reloads=0 stale=0/1
+BOKO_MARK world_enter_request t=24439 world=space_adventure entry=cross
+BOKO_MARK hub_interactive t=25219 world=space_adventure entry=cross
+BOKO_BENCH transition metric=world_enter_ms world=space_adventure entry=cross stage= ok=true ms=779.7 max_frame_ms=84.3 slow=0 slow_uncovered=0 core_reloads=0 stale=0/1
+BOKO_MARK bench_start t=25234 bench=BENCH-05 rep=5 quality=low measurement=real_use content=scene:res://tests/performance/bench/bench_worlds.tscn
+BOKO_MARK bench_measure_start t=28262 bench=BENCH-05
+BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=5 file=20261221T010445Z-BENCH-05transition_mystery_forest-r5-real_use-fs-low.json written=true frames=329 fps_avg=32.873 gpu_timer=unsupported drawn=329 driver=opengl3 userdir=BoKo_bench

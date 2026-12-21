@@ -1,0 +1,53 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4
+
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+[BoKo INFO] save: settings not found — defaults {"locale":"en"}
+[BoKo INFO] i18n: locale changed {"locale":"en"}
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":63}
+[BoKo INFO] save: save loaded {"errors":0,"migrated_from":0,"preserved":[],"status":"loaded"}
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_clear","core.ach_stages_10","core.ach_stages_30","core.ach_stars_60","core.ach_three_stars_20","core.ach_three_stars_all","adventure_island.ach_world_complete","robo_factory.ach_world_complete","mystery_forest.ach_world_complete","space_adventure.ach_world_complete"],"trigger":"load"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] boot: boot finished — starting {"notice":false,"save":"loaded"}
+BOKO_MARK world_enter_request t=3118 world=space_adventure entry=first
+BOKO_MARK hub_interactive t=3924 world=space_adventure entry=first
+BOKO_BENCH transition metric=world_enter_ms world=space_adventure entry=first stage= ok=true ms=806.4 max_frame_ms=165.7 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_enter_request t=4958 world=space_adventure entry=first stage=space_adventure.s05
+[BoKo INFO] exec: stage opened {"serial":1,"stage_id":"space_adventure.s05"}
+BOKO_MARK puzzle_interactive t=5897 world=space_adventure entry=first stage=space_adventure.s05
+BOKO_BENCH transition metric=stage_enter_ms world=space_adventure entry=first stage=space_adventure.s05 ok=true ms=939.0 max_frame_ms=130.2 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_exit_request t=5921 world=space_adventure entry=return stage=space_adventure.s05
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s05"}
+BOKO_MARK hub_interactive t=6775 world=space_adventure entry=return stage=space_adventure.s05
+BOKO_BENCH transition metric=stage_exit_ms world=space_adventure entry=return stage=space_adventure.s05 ok=true ms=853.2 max_frame_ms=50.8 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_enter_request t=7803 world=space_adventure entry=hub stage=space_adventure.s01
+[BoKo INFO] exec: stage opened {"serial":2,"stage_id":"space_adventure.s01"}
+BOKO_MARK puzzle_interactive t=8848 world=space_adventure entry=hub stage=space_adventure.s01
+BOKO_BENCH transition metric=stage_enter_ms world=space_adventure entry=hub stage=space_adventure.s01 ok=true ms=1044.2 max_frame_ms=108.5 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_run"],"trigger":"run_started"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] save: stage success applied {"coins":10,"first_clear":false,"stage_id":"space_adventure.s01","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"2:1","coins":10,"first_clear":false,"save":0,"stage_id":"space_adventure.s01","stars":3,"success":true,"xp":2}
+BOKO_MARK stage_enter_request t=11804 world=space_adventure entry=next stage=space_adventure.s02
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"next","stage_id":"space_adventure.s01"}
+[BoKo INFO] exec: stage opened {"serial":3,"stage_id":"space_adventure.s02"}
+BOKO_MARK puzzle_interactive t=12756 world=space_adventure entry=next stage=space_adventure.s02
+BOKO_BENCH transition metric=stage_enter_ms world=space_adventure entry=next stage=space_adventure.s02 ok=true ms=951.8 max_frame_ms=58.4 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_exit_request t=12792 world=space_adventure entry=return stage=space_adventure.s02
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"space_adventure.s02"}
+BOKO_MARK hub_interactive t=13733 world=space_adventure entry=return stage=space_adventure.s02
+BOKO_BENCH transition metric=stage_exit_ms world=space_adventure entry=return stage=space_adventure.s02 ok=true ms=940.2 max_frame_ms=47.9 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK map_enter_request t=14779 world=space_adventure entry=from_hub
+BOKO_MARK map_interactive t=15489 world=space_adventure entry=from_hub
+BOKO_BENCH transition metric=map_enter_ms world=space_adventure entry=from_hub stage= ok=true ms=709.9 max_frame_ms=56.8 slow=0 slow_uncovered=0 core_reloads=0 stale=0/1
+BOKO_MARK world_enter_request t=16294 world=adventure_island entry=cross
+BOKO_MARK hub_interactive t=17015 world=adventure_island entry=cross
+BOKO_BENCH transition metric=world_enter_ms world=adventure_island entry=cross stage= ok=true ms=720.3 max_frame_ms=50.4 slow=0 slow_uncovered=0 core_reloads=0 stale=0/1
+BOKO_MARK bench_start t=17029 bench=BENCH-05 rep=1 quality=low measurement=real_use content=scene:res://tests/performance/bench/bench_worlds.tscn
+BOKO_MARK bench_measure_start t=20048 bench=BENCH-05
+BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=1 file=20261220T204200Z-BENCH-05transition_space_adventure-r1-real_use-fs.json written=true frames=341 fps_avg=34.06 gpu_timer=unsupported drawn=341 driver=opengl3 userdir=BoKo_bench

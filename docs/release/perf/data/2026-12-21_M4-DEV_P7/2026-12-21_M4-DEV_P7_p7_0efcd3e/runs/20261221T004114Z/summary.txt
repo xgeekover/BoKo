@@ -1,0 +1,1 @@
+BENCH-09puzzleB_run_closed	4	headroom	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-09 rep=4 file=20261221T004114Z-BENCH-09puzzleB_run_closed-r4-headroom-fs-low.json written=true frames=7753 fps_avg=258.409 gpu_timer=unsupported drawn=7753 driver=opengl3 userdir=BoKo_bench card=closed:shut

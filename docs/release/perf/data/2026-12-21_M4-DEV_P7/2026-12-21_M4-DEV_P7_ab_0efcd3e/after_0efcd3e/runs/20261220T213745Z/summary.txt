@@ -1,0 +1,1 @@
+BENCH-01puzzleA_run	2	headroom	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-01 rep=2 file=20261220T213745Z-BENCH-01puzzleA_run-r2-headroom-fs-low.json written=true frames=6460 fps_avg=215.328 gpu_timer=unsupported drawn=6460 driver=opengl3 userdir=BoKo_bench card=open:open

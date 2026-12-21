@@ -1,0 +1,732 @@
+{
+ "format": "boko.pt01_verdict",
+ "transition_budgets": {
+  "table": [
+   {
+    "metric": "map_enter_ms",
+    "world": "adventure_island",
+    "entry": "from_hub",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 674.2,
+    "min_ms": 659.5,
+    "max_ms": 693.9,
+    "budget_ms": null,
+    "status": "-",
+    "max_frame_ms_max": 35.6,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "map_enter_ms",
+    "world": "mystery_forest",
+    "entry": "from_hub",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 687.2,
+    "min_ms": 677.6,
+    "max_ms": 703.0,
+    "budget_ms": null,
+    "status": "-",
+    "max_frame_ms_max": 56.9,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "map_enter_ms",
+    "world": "robo_factory",
+    "entry": "from_hub",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 686.3,
+    "min_ms": 657.7,
+    "max_ms": 706.4,
+    "budget_ms": null,
+    "status": "-",
+    "max_frame_ms_max": 57.3,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "map_enter_ms",
+    "world": "space_adventure",
+    "entry": "from_hub",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 736.8,
+    "min_ms": 669.6,
+    "max_ms": 768.8,
+    "budget_ms": null,
+    "status": "-",
+    "max_frame_ms_max": 59.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "adventure_island",
+    "entry": "first",
+    "stage": "adventure_island.s11",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 998.0,
+    "min_ms": 987.0,
+    "max_ms": 999.6,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 155.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "adventure_island",
+    "entry": "hub",
+    "stage": "adventure_island.s01",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 963.2,
+    "min_ms": 905.2,
+    "max_ms": 979.7,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 83.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "adventure_island",
+    "entry": "next",
+    "stage": "adventure_island.s02",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 969.6,
+    "min_ms": 919.4,
+    "max_ms": 1002.9,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 83.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "mystery_forest",
+    "entry": "first",
+    "stage": "mystery_forest.s05",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1061.6,
+    "min_ms": 1035.2,
+    "max_ms": 1076.0,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 217.1,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "mystery_forest",
+    "entry": "hub",
+    "stage": "mystery_forest.s07",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1020.7,
+    "min_ms": 994.7,
+    "max_ms": 1037.1,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 91.5,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "mystery_forest",
+    "entry": "next",
+    "stage": "mystery_forest.s08",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1000.7,
+    "min_ms": 985.4,
+    "max_ms": 1019.6,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 83.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "robo_factory",
+    "entry": "first",
+    "stage": "robo_factory.s10",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1002.3,
+    "min_ms": 976.4,
+    "max_ms": 1004.9,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 162.0,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "robo_factory",
+    "entry": "hub",
+    "stage": "robo_factory.s09",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 946.0,
+    "min_ms": 894.6,
+    "max_ms": 995.3,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 83.3,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "space_adventure",
+    "entry": "first",
+    "stage": "space_adventure.s05",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 982.8,
+    "min_ms": 955.3,
+    "max_ms": 985.9,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 152.8,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "space_adventure",
+    "entry": "hub",
+    "stage": "space_adventure.s01",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1000.3,
+    "min_ms": 966.8,
+    "max_ms": 1021.3,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 108.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_enter_ms",
+    "world": "space_adventure",
+    "entry": "next",
+    "stage": "space_adventure.s02",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 944.9,
+    "min_ms": 922.5,
+    "max_ms": 965.9,
+    "budget_ms": 1500.0,
+    "status": "ok",
+    "max_frame_ms_max": 83.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "adventure_island",
+    "entry": "return",
+    "stage": "adventure_island.s02",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 985.3,
+    "min_ms": 957.9,
+    "max_ms": 1023.0,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 92.8,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "adventure_island",
+    "entry": "return",
+    "stage": "adventure_island.s11",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 946.6,
+    "min_ms": 929.1,
+    "max_ms": 956.8,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 59.0,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "mystery_forest",
+    "entry": "return",
+    "stage": "mystery_forest.s05",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1013.2,
+    "min_ms": 1001.9,
+    "max_ms": 1051.1,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 101.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "mystery_forest",
+    "entry": "return",
+    "stage": "mystery_forest.s08",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 940.9,
+    "min_ms": 932.1,
+    "max_ms": 960.1,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 88.9,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "robo_factory",
+    "entry": "return",
+    "stage": "robo_factory.s09",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 1023.5,
+    "min_ms": 1016.7,
+    "max_ms": 1053.7,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 92.9,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "robo_factory",
+    "entry": "return",
+    "stage": "robo_factory.s10",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 979.7,
+    "min_ms": 928.7,
+    "max_ms": 992.2,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 75.6,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "space_adventure",
+    "entry": "return",
+    "stage": "space_adventure.s02",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 976.2,
+    "min_ms": 932.8,
+    "max_ms": 990.5,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 84.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "stage_exit_ms",
+    "world": "space_adventure",
+    "entry": "return",
+    "stage": "space_adventure.s05",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 862.4,
+    "min_ms": 838.6,
+    "max_ms": 899.0,
+    "budget_ms": 2000.0,
+    "status": "ok",
+    "max_frame_ms_max": 55.9,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "adventure_island",
+    "entry": "cross",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 760.2,
+    "min_ms": 721.3,
+    "max_ms": 811.3,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 92.4,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "adventure_island",
+    "entry": "first",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 760.6,
+    "min_ms": 756.6,
+    "max_ms": 774.0,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 157.6,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "mystery_forest",
+    "entry": "cross",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 771.0,
+    "min_ms": 747.3,
+    "max_ms": 798.1,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 92.7,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "mystery_forest",
+    "entry": "first",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 758.8,
+    "min_ms": 745.9,
+    "max_ms": 777.1,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 180.9,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "robo_factory",
+    "entry": "cross",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 827.3,
+    "min_ms": 813.9,
+    "max_ms": 829.8,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 89.5,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "robo_factory",
+    "entry": "first",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 775.4,
+    "min_ms": 765.6,
+    "max_ms": 797.5,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 160.1,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "space_adventure",
+    "entry": "cross",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 779.7,
+    "min_ms": 770.7,
+    "max_ms": 821.0,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 86.2,
+    "slow_uncovered_total": 0
+   },
+   {
+    "metric": "world_enter_ms",
+    "world": "space_adventure",
+    "entry": "first",
+    "stage": "",
+    "runs": 5,
+    "failed": 0,
+    "median_ms": 757.3,
+    "min_ms": 749.8,
+    "max_ms": 775.3,
+    "budget_ms": 3000.0,
+    "status": "ok",
+    "max_frame_ms_max": 163.5,
+    "slow_uncovered_total": 0
+   }
+  ],
+  "over": [],
+  "status": "ok"
+ },
+ "budgets_ms": {
+  "world_enter_ms": 3000.0,
+  "stage_enter_ms": 1500.0,
+  "stage_exit_ms": 2000.0
+ },
+ "verdict": "REFERENCE_ONLY",
+ "exact": "ok",
+ "exact_problems": [],
+ "exact_unknown_transitions": 0,
+ "budget_ms": 3000.0,
+ "budget_over": [],
+ "budget": "ok",
+ "reps": "ok",
+ "reps_short": [],
+ "device": "ref_dev",
+ "transitions": 80,
+ "results": 20,
+ "table": [
+  {
+   "world": "adventure_island",
+   "entry": "cross",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 760.2,
+   "min_ms": 721.3,
+   "max_ms": 811.3,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 399.9,
+    "resource_count": 346.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 402.1,
+    "resource_count": 340.0
+   }
+  },
+  {
+   "world": "adventure_island",
+   "entry": "first",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 760.6,
+   "min_ms": 756.6,
+   "max_ms": 774.0,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 349.0,
+    "resource_count": 334.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 372.9,
+    "resource_count": 330.0
+   }
+  },
+  {
+   "world": "adventure_island",
+   "entry": "return",
+   "metric": "stage_exit_ms",
+   "runs": 10,
+   "median_ms": 957.3,
+   "min_ms": 929.1,
+   "max_ms": 1023.0,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 402.7,
+    "resource_count": 405.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 402.2,
+    "resource_count": 355.0
+   }
+  },
+  {
+   "world": "mystery_forest",
+   "entry": "cross",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 771.0,
+   "min_ms": 747.3,
+   "max_ms": 798.1,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 393.9,
+    "resource_count": 346.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 398.7,
+    "resource_count": 340.0
+   }
+  },
+  {
+   "world": "mystery_forest",
+   "entry": "first",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 758.8,
+   "min_ms": 745.9,
+   "max_ms": 777.1,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 349.1,
+    "resource_count": 334.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 377.8,
+    "resource_count": 330.0
+   }
+  },
+  {
+   "world": "mystery_forest",
+   "entry": "return",
+   "metric": "stage_exit_ms",
+   "runs": 10,
+   "median_ms": 981.0,
+   "min_ms": 932.1,
+   "max_ms": 1051.1,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 402.9,
+    "resource_count": 395.5
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 402.2,
+    "resource_count": 338.0
+   }
+  },
+  {
+   "world": "robo_factory",
+   "entry": "cross",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 827.3,
+   "min_ms": 813.9,
+   "max_ms": 829.8,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 401.0,
+    "resource_count": 363.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 404.5,
+    "resource_count": 358.0
+   }
+  },
+  {
+   "world": "robo_factory",
+   "entry": "first",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 775.4,
+   "min_ms": 765.6,
+   "max_ms": 797.5,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 349.4,
+    "resource_count": 334.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 376.6,
+    "resource_count": 332.0
+   }
+  },
+  {
+   "world": "robo_factory",
+   "entry": "return",
+   "metric": "stage_exit_ms",
+   "runs": 10,
+   "median_ms": 1004.5,
+   "min_ms": 928.7,
+   "max_ms": 1053.7,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 397.4,
+    "resource_count": 392.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 396.6,
+    "resource_count": 339.0
+   }
+  },
+  {
+   "world": "space_adventure",
+   "entry": "cross",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 779.7,
+   "min_ms": 770.7,
+   "max_ms": 821.0,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 401.3,
+    "resource_count": 346.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 404.7,
+    "resource_count": 340.0
+   }
+  },
+  {
+   "world": "space_adventure",
+   "entry": "first",
+   "metric": "world_enter_ms",
+   "runs": 5,
+   "median_ms": 757.3,
+   "min_ms": 749.8,
+   "max_ms": 775.3,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 349.4,
+    "resource_count": 334.0
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 376.0,
+    "resource_count": 330.0
+   }
+  },
+  {
+   "world": "space_adventure",
+   "entry": "return",
+   "metric": "stage_exit_ms",
+   "runs": 10,
+   "median_ms": 915.9,
+   "min_ms": 838.6,
+   "max_ms": 990.5,
+   "mem_before": {
+    "static_mib": 0.0,
+    "rss_mib": 397.9,
+    "resource_count": 390.5
+   },
+   "mem_after": {
+    "static_mib": 0.0,
+    "rss_mib": 396.4,
+    "resource_count": 334.0
+   }
+  }
+ ],
+ "results_read": 140,
+ "excluded_runs": {
+  "BENCH-01": 28,
+  "BENCH-02": 20,
+  "BENCH-03": 8,
+  "BENCH-04": 8,
+  "BENCH-05 p6": 6,
+  "BENCH-08": 10,
+  "BENCH-09": 40
+ },
+ "note": "P4 첫 판정 — 게이트 아님(PERFORMANCE_PLAN §10.1 P4: 기록·예산 대조 경고). 기준 기기 아닌 값은 참고. 입력 = BENCH-05 월드 전환 대본 결과만(§8 PT-01 — 다른 벤치 · BENCH-05 P6 부분은 excluded_runs로 셈, P7-J2)"
+}

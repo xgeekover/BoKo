@@ -1,0 +1,1 @@
+BENCH-05p6_ui	1	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=1 file=20261220T211253Z-BENCH-05p6_ui-r1-real_use-1280-low.json written=true frames=170 fps_avg=33.887 gpu_timer=unsupported drawn=170 driver=opengl3 userdir=BoKo_bench
