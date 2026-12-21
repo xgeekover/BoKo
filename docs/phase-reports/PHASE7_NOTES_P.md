@@ -159,4 +159,9 @@ D-149/D-154로 하지 않은 약속이 남은 줄: 23(측정 횟수 "그 PC를 �
 
 ## 11. 후속 검사
 
-(아래는 CI 뒤 채운다)
+- 판정기 시험(공유 자물쇠 안 · 격리 홈 headless): `test_judge_perf.gd` **25/25 PASSED**(새 시험 포함) · `main` 판정기로 바꿔 돌리면 새 시험만 FAILED(1/25) — 판별력 있음.
+- 다시 판정: 9.1절(PT 줄 · 판정 JSON 차이 0 · RD-LOW `BUDGET_CHECK` 10줄 MET · M4 줄 없음).
+- R1 `run_all.py` 종료 0(ALL PASS — D-158은 `849a17e0`까지 빨리 감은 뒤) · R2 종료 0(`out/` 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass` · E 게이트 `--evidence --phase 7` = `present=7 incomplete=0 not_run=3`(그대로).
+- 더한 줄 검사(로컬 절대 경로 · 로컬 사용자 이름 · 개인 메일 · 컴퓨터 이름) = 0.
+- CI(커밋 `396f8bad` · 깨끗한 트리 · 공유 자물쇠 안) run `20261221T070921Z-396f8ba-mibt`: `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1 not_run · R3 not_executed=10 failed=0 · R5 BUG-0064(창 시험)** — 예상한 셋뿐 · PL1 **warn**(`max=255 limit=230 over=255` — 실패로 세지 않음). GdUnit testcase **1,949**(1,948 + 새 시험 1) · 실패 0 · orphans 0 · `required_tests` executed_passed 655 · R1 required 664 missing 0 · G1 dirty=False.
+- 이 절은 CI 뒤 문서만 커밋.
