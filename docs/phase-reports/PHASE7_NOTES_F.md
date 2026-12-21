@@ -11,7 +11,7 @@
 |---|---|---|---|
 | 1 | BUG-0100 움직임 줄이기 → 전환 덮개 · 셸 경로 회귀 시험 | 끝 | 2절 |
 | 2 | BUG-0101 음성 목록 다시 묻기(BUG-0095 그대로) | 끝 | 3절 |
-| 3 | `make_warmup()` 방어(계약 — 브리프 3.1-3) | 진행 전 | — |
+| 3 | `make_warmup()` 방어(계약 — 브리프 3.1-3) | 끝 | 4절 |
 | 4 | BUG-0099 허브 위 배움 노트 열기 첫 틀 | 진행 전 | — |
 | 5 | BUG-0098 설정 열기 첫 틀 | 진행 전 | — |
 | 6 | BUG-0090 시험 보강 | 진행 전 | — |
@@ -60,6 +60,33 @@
 - 관련 14 suite(새 시험 · BUG-0095 · 어댑터 단위 · 포트 계약 · 소리 P6 · 설정 P4 · 설정 화면 · 읽어 주기 · 접근성 · ED 1b · ED 표현 · I0 조립 · BUG-0089/0093 · BUG-0091)
   **75 testcase 실패 0** · L1 `LAYER_CHECK RESULT: PASS violations=0 files=858`.
 
+## 4. `make_warmup()` 계약 방어 (R-β 5 — 브리프 3.1-3)
+
+- **계약(구현 = 브리프 문구 그대로 — T2가 ARCHITECTURE · ADR-0024에 같은 꼴로 씀)**: 화면은 **새로 만든 · 부모 없는 노드**(또는 null)를 준다 → 소유가 SceneManager로
+  (덮개 아래 붙였다가 해제). 위반이면 **경고(화면 스크립트 · 원인마다 한 번, `code = warmup_contract`) + 건너뜀 · 해제하지 않음**. 원인 = `has_parent` · `in_tree` ·
+  `reused`(이미 넘겨받은 노드 id — 최근 32개) · `freed`(해제된 객체 — 화면이 첫 미리 그리기를 쥐고 다시 준 "같은 노드 재사용"은 실제로 이 꼴) · `not_a_node`.
+  셰이더 키는 **붙인 뒤 엔진이 한 틀이라도 그렸을 때**(`Engine.get_frames_drawn()`이 늘었나) 뗄 때 "데워짐"으로 적는다 — 안 그려졌으면(최소화 창) 적지 않아
+  다음 들어갈 때 다시 그린다.
+- **정본과 다르게 · 더한 것(N-F-02 — T2 · Queen 확인 요청 Q-F-1)**: ⓐ **headless 예외** — headless는 그리기가 아예 없어 그린 틀 수가 늘 0이다(탐침 9절).
+  "그려진 뒤에만"을 그대로 두면 headless에서는 매번 다시 붙여 BUG-0097 시험 ④("두 번째 들어가기 = 미리 그리기 없음" — 소유 밖)가 깨진다. 그래서 **그린 틀이
+  하나도 없는 실행(= 0)은 붙였다 뗀 것을 그린 것으로 본다**(다시 해도 셰이더 컴파일이 없어 얻는 것이 없음). `DisplayServer.get_name()`으로 headless를 묻는 길은
+  L1 `forbidden_outside`(`DisplayServer.`는 `core/infrastructure/platform/` 밖 금지)라 쓰지 않았다. 창 제품 실행은 메인 메뉴를 그린 뒤라 0일 수 없다.
+  ⓑ **시험 보조** `SceneManager.frames_drawn_source: Callable`(비면 `Engine.get_frames_drawn`) — headless 시험이 최소화 창 · 그려진 틀을 흉내 낸다(`transition_time_scale`과
+  같은 시험 손잡이). ⓒ 진단 기록 `get_warmup_log()` 칸: `drawn`(옛 뜻 = 붙였나)을 `attached`로 옮기고 `drawn` = 실제로 그려져 키를 적었나 · `skipped` = 위반 원인
+  (읽는 곳 없음 — 확인함).
+- **시험** `tests/integration/scene/test_p7_f_warmup_contract.gd`(새 · headless C6 · 태그 없음 — 계획 ID · 결함 ID 없음) + 시험 도우미 `warmup_probe.gd` · `warmup_probe.tscn`
+  (콘텐츠 씬 — `make_warmup`이 정적 mode대로 줌, 셸 시험 씬 길 T13):
+
+| 함수 | 고치기 전(SceneManager = `d1b0cade`) | 고친 뒤 |
+|---|---|---|
+| `test_warmup_keys_count_as_warmed_only_after_a_drawn_frame` — 최소화(그린 틀 그대로) → 다시 들어가면 재시도 · 그려짐 → 데워짐 → 셋째 = 안 붙임 | **FAILED** — "no frame was drawn … but the keys were marked warmed" · "not tried again" | PASSED |
+| `test_a_warmup_with_a_parent_is_skipped_not_freed` — 화면 자기 자식 → 경고 1번 · 건너뜀 · 그 노드 제자리 · 전환 끝 · 입력 풀림 | **FAILED** — 화면 자식을 붙였다가 해제(`Trying to cast a freed object`) | PASSED |
+| `test_a_reused_or_non_node_warmup_is_skipped` — 쥐어 둔 첫 노드를 다시 줌(해제됨) · 자원을 줌 | **FAILED** — `_start_warmups`에서 `Trying to cast a freed object`(스크립트 오류) | PASSED |
+| `test_the_same_live_node_given_twice_is_refused` — 살아 있는 같은 노드 두 번(전환 길로는 생기지 않음 — 안 함수 `_take_warmup` 직접) | (함수 없음) | PASSED |
+
+- 관련 suite(고친 뒤 · 부하 중): `tests/integration/scene` 전부(BUG-0097 ④ 포함) · BUG-0089 미리 그리기(`test_p7_o2_settings_status`) · `test_menu_p4` · `tests/unit/presentation/menus`
+  = **35 testcase 실패 0** · L1 PASS violations=0 files=861.
+
 ## 9. 실행한 명령과 결과
 
 | 명령 | 결과 |
@@ -71,3 +98,6 @@
 | `run_tests.sh --add res://tests/integration/scene --add …/test_menu_p4.gd --add …/test_p7_o2_settings_status.gd`(고친 뒤) | 9 suite · 27 testcase · 0 errors · 0 failures · exit 0 |
 | `run_tests.sh --add …/test_p7_f_voice_recheck.gd`(제품 세 파일을 `ac7d1001`로 되돌린 채 / 고친 뒤) | FAILED(3절) / 2 testcase 실패 0 |
 | 관련 14 suite(3절) · `tools/ci/check_layers.sh` | 75 testcase 실패 0 · L1 PASS violations=0 |
+| 짧은 탐침(`build/scratch/f/probe/variant_probe.gd`) — `make_warmup`이 null · 해제된 노드를 줄 때 | null = typeof 0 · 해제된 노드 = typeof 24(OBJECT) · 둘 다 `== null` 참 · `is_instance_valid` 거짓 → typeof로 가름 |
+| `run_tests.sh --add …/test_p7_f_warmup_contract.gd`(SceneManager를 `d1b0cade`로 되돌린 채 / 고친 뒤) | 4 testcase · 3 errors · 14 failures / 실패 0(4절) |
+| `run_tests.sh --add res://tests/integration/scene --add …/test_p7_o2_settings_status.gd --add …/test_menu_p4.gd --add res://tests/unit/presentation/menus` | 35 testcase 실패 0 · L1 PASS |
