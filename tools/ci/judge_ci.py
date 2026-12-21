@@ -362,7 +362,9 @@ class Judge:
     def check_w2(self):
         """W2 화면 순회·기준 그림(--w2 선택 — P4-D E-7. 기록에 W2 단계도 w2 요청도 없는 실행은 이 검사를 만들지 않는다: 판정·SELF 결과 불변).
         통과 = W2 단계가 시간 안·종료 0 · 로그 마지막 `W2_RESULT: PASS` 줄(앱이 끝까지 돌고 찍어야 할 그림을 다 찍음 · 창 크기 맞음).
-        그림 차이(review)·기준 없음(candidates)은 **사람 확인 요청 경고**(UI_UX_SPEC §11.2 — 자동 실패 아님)."""
+        그림 차이(review)·기준 없음(candidates)은 **사람 확인 요청 경고**(UI_UX_SPEC §11.2 — 자동 실패 아님).
+        (P7-T2 — Queen D-160) `W2_RESULT: PASS_WITH_SKIPS … skipped=<해상도,…>` = 쓸 수 있는 화면에 안 들어가 창 관리자가 줄인 해상도를 건너뜀(창 조건 —
+        ui_baseline.gd · 줄 `W2_SKIP <해상도> got=… reason=…`): 단계 종료 0이면 **warn**(통과로 세지 않음 · 실패도 아님) + 경고 줄 하나."""
         if "W2" not in self.stages and not self.run.get("w2"):
             return
         bad = []
@@ -372,15 +374,21 @@ class Judge:
         elif st.get("exit") in (124, 137):
             bad.append("V1:timeout")
         res = [l for l in nonempty_lines(self.log("W2")) if l.startswith("W2_RESULT:")]
-        m = re.match(r"^W2_RESULT: (PASS|FAIL) shots=(\d+) expected=(\d+) review=(\d+) candidates=(\d+)", res[-1]) if res else None
+        m = re.match(r"^W2_RESULT: (PASS_WITH_SKIPS|PASS|FAIL) shots=(\d+) expected=(\d+) review=(\d+) candidates=(\d+)", res[-1]) if res else None
         if not m:
             bad.append("no W2_RESULT line")
-        elif m.group(1) != "PASS" or (st or {}).get("exit") != 0:
+        elif m.group(1) == "FAIL" or (st or {}).get("exit") != 0:
             bad.append(res[-1][:160])
-        if m and m.group(1) == "PASS" and (int(m.group(4)) or int(m.group(5))):
+        if m and m.group(1) != "FAIL" and (int(m.group(4)) or int(m.group(5))):
             self.warnings.append("W2 사람 확인 요청 — 그림 차이 %s · 기준 없음(후보) %s (w2/w2_report.md — 자동 실패 아님)" % (m.group(4), m.group(5)))
-        self.ok("W2", not bad, ",".join(bad) or res[-1][:160], "W2 tour finished · every expected picture taken (diffs = human review, not fail)",
-                "w2/w2_report.json · logs/W2")
+        exp = "W2 tour finished · every expected picture taken (diffs = human review, not fail; sizes the monitor cannot hold = skipped, warn)"
+        if not bad and m and m.group(1) == "PASS_WITH_SKIPS":
+            sk = re.search(r" skipped=(\S+)", res[-1])
+            sizes = sk.group(1) if sk else "?"
+            self.add("W2", "warn", res[-1][:160], exp, "w2/w2_report.json · logs/W2", "sizes skipped (window condition): %s" % sizes)
+            self.warnings.append("W2 건너뜀(창 조건 — 통과 아님, D-160) — 해상도 %s는 쓸 수 있는 화면에 안 들어가 창이 줄어 재지 않음(logs/W2 W2_SKIP 줄 · w2/w2_report.md)" % sizes)
+            return
+        self.ok("W2", not bad, ",".join(bad) or res[-1][:160], exp, "w2/w2_report.json · logs/W2")
 
     def check_cu(self):
         """CU1 — G-1·G-1′ 변경 범위(MODULE_SYSTEM §10.3, P5-T). CU 단계 = `check_core_untouched.sh --list tools/ci/check_core_untouched.json`:

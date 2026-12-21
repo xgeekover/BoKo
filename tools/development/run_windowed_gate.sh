@@ -24,12 +24,14 @@
 #      크기가 다르거나 둘 이상이면 같은 `WAITING reason=monitor`. 기대 · 실제 모니터를 READY 줄 · 끝 요약(`WINDOWED_GATE MONITOR`)에 남긴다.
 #      2560×1440이 아닌 모니터에서는 UX-A03의 일부 창이 "건너뜀(창 조건)"이 된다(1920×1080: 3840×1080 · 1600×1200 · 1280×1024 — 그 크기는 headless UX-A08이 봄) →
 #      끝 요약 `WINDOWED_GATE UX_A03 … status=PASS_WITH_SKIPS` + 창마다 `WINDOWED_GATE UX_A03_SKIP <창> … reason=…`(통과로 세지 않고 건너뜀 · 까닭으로 남김).
+#      W2도 같다(Queen D-160): 쓸 수 있는 화면에 안 들어가 창이 줄어든 해상도(1920×1080 모니터: 1920×1080 · 2560×1080 · 1920×1200)는 ui_w2.sh · ui_baseline.gd가
+#      건너뜀(창 조건)으로 세고(`W2_RESULT: PASS_WITH_SKIPS … skipped=…` · 판정 W2 = warn) 끝 요약 `WINDOWED_GATE W2 status=PASS_WITH_SKIPS …` + `WINDOWED_GATE W2_SKIP <해상도> reason=…`.
 #   2) 커밋된 깨끗한 트리 확인(G1 — 게이트 실행 조건) — 아니면 끝(종료 4)
 #   3) `tools/ci/run_ci.sh --phase <N> --windowed --w2` 한 번(C0~C10 + W1 창 suite + W2 화면 순회·기준 그림 후보) → build/ci/<run_id>/
 #      (P5-T: N = --phase 인수, 기본 4. N ≥ 5면 `--rehearsal`도 — G-3 플러그 리허설 단계 PR, 그리고 CI가 CU 단계(G-1·G-1′ 목록)를 스스로 돈다)
 #   4) 시연 그림 모으기: W1 창 suite의 SCN-04 창 짝 시험(tests/ui/test_w1_playthrough_windowed.gd)이 남긴 build/evidence/P4/demo/<UTC>/shots/*.png
 #      (첫 실행 → 오프닝 → 허브 첫 진입 → s01 보상 → 미션마다 허브 변화 → 다음 섬 카드 → 끝 월드맵)를 build/evidence/P4/demo/gate_<run_id>/로 복사
-#   5) 요약 줄(P7-T2 — 앞에 `WINDOWED_GATE MONITOR` · `WINDOWED_GATE UX_A03` 줄, 마지막 줄에 monitor= · ux_a03=): run_id · CI_VERDICT · W1 단계 시간(초 — 타임아웃 개정 자료, 한도는 숫자를 여기 적지 않고 tools/ci/ci_pipeline.py TIMEOUTS에서 읽어 적는다) · C6 시간 · 그림 수
+#   5) 요약 줄(P7-T2 — 앞에 `WINDOWED_GATE MONITOR` · `WINDOWED_GATE UX_A03` · `WINDOWED_GATE W2` 줄, 마지막 줄에 monitor= · ux_a03= · w2=): run_id · CI_VERDICT · W1 단계 시간(초 — 타임아웃 개정 자료, 한도는 숫자를 여기 적지 않고 tools/ci/ci_pipeline.py TIMEOUTS에서 읽어 적는다) · C6 시간 · 그림 수
 # 사용: tools/development/run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight] [--monitor <W>x<H>]
 #   --monitor     = 1b)의 기대 크기(기본 2560x1440 · 모니터 하나는 그대로 요구 — D-158 Phase 7 = `--monitor 1920x1080`)
 #   --allow-dirty = 2) 건너뜀 — 연습용, 게이트 증거로 쓰지 않는다
@@ -272,6 +274,20 @@ print("WINDOWED_GATE UX_A03 status=%s %s skipped_windows=%s (건너뜀(창 조�
     status, counts, ",".join(s[0] for s in skips) or "-"))
 for s in skips:
     print("WINDOWED_GATE UX_A03_SKIP %s combos=%d reason=%s" % (s[0], int(s[1]) * int(s[2]), s[3].strip()))
+# (P7-T2 — D-160) W2 건너뜀(창 조건)도 통과로 세지 않는다: W2 로그의 W2_SKIP 줄 · 마지막 W2_RESULT 줄
+try:
+    w2 = open(os.path.join(run_dir, "logs", "W2_ui_w2.log"), encoding="utf-8", errors="replace").read()
+except OSError:
+    w2 = ""
+w2_skips = re.findall(r"^W2_SKIP (\S+) got=(\S+) reason=(.*)$", w2, re.M)
+w2_res = re.findall(r"^W2_RESULT: (PASS_WITH_SKIPS|PASS|FAIL) (.*)$", w2, re.M)
+w2_status = w2_res[-1][0] if w2_res else "NOT_RUN"
+w2_screen = re.findall(r"^\[w2\] screen=(\S+)", w2, re.M)
+print("WINDOWED_GATE W2 status=%s screen=%s skipped=%s%s (건너뜀(창 조건) = 통과 아님 — D-160)" % (
+    w2_status, w2_screen[-1] if w2_screen else "?", ",".join(s[0] for s in w2_skips) or "-",
+    (" " + re.sub(r" skipped=\S+$", "", w2_res[-1][1].strip())[:140]) if w2_res else ""))
+for s in w2_skips:
+    print("WINDOWED_GATE W2_SKIP %s got=%s reason=%s" % (s[0], s[1], s[2].strip()))
 def w1_limit():   # 한도는 CI 파이프라인 TIMEOUTS가 정본 — 안내문이 숫자를 따로 들고 있으면 어긋난다(조사 Q-PA-7: 2900 vs 3000)
     try:
         m = re.search(r'"W1":\s*(\d+)', open(pipeline, encoding="utf-8").read())
@@ -292,7 +308,7 @@ try:
     verdict = json.load(open(os.path.join(run_dir, "verdict.json"))).get("result", "?")
 except Exception:
     pass
-print("WINDOWED_GATE RESULT: %s phase=%s run_id=%s monitor=%s(need %s) ux_a03=%s(skipped %d) W1_s=%s C6_s=%s W2_s=%s PR_s=%s demo_shots=%s (W1 한도 %s s — 실측 × 5가 넘으면 개정)" % (
-    verdict, phase, run_id, got_short, need, status, skipped, secs("W1"), secs("C6"), secs("W2"), secs("PR"), shots, w1_limit()))
+print("WINDOWED_GATE RESULT: %s phase=%s run_id=%s monitor=%s(need %s) ux_a03=%s(skipped %d) w2=%s(skipped %d) W1_s=%s C6_s=%s W2_s=%s PR_s=%s demo_shots=%s (W1 한도 %s s — 실측 × 5가 넘으면 개정)" % (
+    verdict, phase, run_id, got_short, need, status, skipped, w2_status, len(w2_skips), secs("W1"), secs("C6"), secs("W2"), secs("PR"), shots, w1_limit()))
 PY
 exit "$CODE"

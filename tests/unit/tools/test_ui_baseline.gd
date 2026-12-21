@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## 판정 규칙을 손으로 만든 그림 폴더로 경계 양쪽에서 본다 — **일부러 넣은 고장**: 픽셀 1 %를 40만큼 바꿈(사람 확인 요청) · 창 크기 다름(FAIL) ·
 ## 그림 빠짐(FAIL) · 앱이 끝나지 않음(FAIL). 잡음 수준(채널 차이 ≤ 16)은 같음, 기준 없음은 후보(사람 확인 대기), 화면 표에 아직 없는 화면(WAITING)은
 ## 기대에서 뺀다. 같은 파일 CLI를 하위 프로세스로 한 번(마지막 줄·종료 코드). 실제 앱 순회(창)는 tools/development/ui_w2.sh — 메모에 실행 기록.
+## (P7-T2 — Queen D-160) 건너뜀(창 조건): 쓸 수 있는 화면(--screen)에 안 들어가 줄어든 해상도 = 건너뜀(PASS_WITH_SKIPS — 통과 아님) · 들어가는데 줄었으면 그대로 FAIL ·
+## 안 들어가도 그림 크기가 맞으면 그대로 판정 · 화면을 모르면 예전 그대로 FAIL · 모두 건너뛰면 FAIL.
 ## **실물만**(대역 없음 — 그림은 이 시험이 만든 Image).
 
 const UiBaseline = preload("res://tools/development/ui_baseline.gd")
@@ -108,3 +110,63 @@ func test_cli_last_line_and_exit_code() -> void:
 	assert_array(Array(SubprocessRunner.lines_with_prefix(out, "W2_RESULT: PASS shots=8 expected=8 review=0 candidates=8"))).has_size(1)
 	assert_bool(FileAccess.file_exists(_root.path_join("shots/w2_report.json"))).is_true()
 	assert_bool(FileAccess.file_exists(_root.path_join("shots/w2_report.md"))).is_true()
+
+
+## (P7-T2 — D-160) 화면 100×80(제목 막대 40 → 세로 40까지): 64x36은 들어가고 128x72는 안 들어간다
+func test_sizes_the_screen_cannot_hold_are_skipped_not_passed() -> void:
+	var shots := _root.path_join("shots")
+	var base := _root.path_join("base")
+	var screen := Vector2i(100, 80)
+	var both := PackedStringArray(["64x36", "128x72"])
+	_tour_dir("64x36", EIGHT, OK_LOG)
+	_tour_dir("128x72", EIGHT, OK_LOG, Color8(100, 150, 200), 100, 40)            # 창 관리자가 줄인 그림
+	var r: Dictionary = UiBaseline.judge(shots, base, both, screen)
+	assert_str(String(r["verdict"])).override_failure_message(str(r)).is_equal("PASS_WITH_SKIPS")
+	assert_array(r["problems"] as Array).is_empty()
+	assert_int((r["skipped"] as Array).size()).is_equal(1)
+	var sk: Dictionary = (r["skipped"] as Array)[0]
+	assert_str(String(sk["size"])).is_equal("128x72")
+	assert_str(String(sk["got"])).is_equal("100x40")
+	assert_str(String(sk["reason"])).contains("does not fit the usable screen 100x80")
+	assert_int(int(r["candidates"])).is_equal(8)                                    # 들어가는 64x36은 예전처럼 판정(기준 없음 = 후보)
+	var skipped_rows: Array = (r["rows"] as Array).filter(func(x: Variant) -> bool: return String((x as Dictionary)["status"]) == "skipped_window")
+	assert_int(skipped_rows.size()).is_equal(8)
+	assert_str(UiBaseline.result_line(r)).starts_with("W2_RESULT: PASS_WITH_SKIPS shots=16 expected=16 review=0 candidates=8")
+	assert_str(UiBaseline.result_line(r)).ends_with(" judged=8 skipped=128x72")                # 건너뛴 8장은 판정하지 않음
+	# 화면을 모르면(macOS 밖 · --screen 없음) 예전 그대로 크기 다름 = FAIL
+	var unknown: Dictionary = UiBaseline.judge(shots, base, both)
+	assert_str(String(unknown["verdict"])).is_equal("FAIL")
+	assert_str(str(unknown["problems"])).contains("128x72/main_menu_ko: window was 100x40")
+	assert_str(UiBaseline.result_line(unknown)).ends_with(" skipped=none")
+	# 들어가는 해상도가 줄었으면(고장) 건너뜀이 아니라 그대로 FAIL
+	SubprocessRunner.remove_tree(shots)
+	_tour_dir("64x36", EIGHT, OK_LOG, Color8(100, 150, 200), 60, 36)
+	_tour_dir("128x72", EIGHT, OK_LOG, Color8(100, 150, 200), 100, 40)
+	var broken: Dictionary = UiBaseline.judge(shots, base, both, screen)
+	assert_str(String(broken["verdict"])).is_equal("FAIL")
+	assert_str(str(broken["problems"])).contains("64x36/main_menu_ko: window was 60x36")
+	# 안 들어가도 그림 크기가 맞으면(창 관리자가 줄이지 않음) 예전처럼 판정 — 건너뜀 없음
+	SubprocessRunner.remove_tree(shots)
+	_tour_dir("64x36", EIGHT, OK_LOG)
+	_tour_dir("128x72", EIGHT, OK_LOG, Color8(100, 150, 200), 128, 72)
+	var held: Dictionary = UiBaseline.judge(shots, base, both, screen)
+	assert_str(String(held["verdict"])).override_failure_message(str(held)).is_equal("PASS")
+	assert_array(held["skipped"] as Array).is_empty()
+	# 모든 해상도를 건너뛰면 잴 것이 없다 — FAIL
+	SubprocessRunner.remove_tree(shots)
+	_tour_dir("128x72", EIGHT, OK_LOG, Color8(100, 150, 200), 100, 40)
+	var nothing: Dictionary = UiBaseline.judge(shots, base, PackedStringArray(["128x72"]), screen)
+	assert_str(String(nothing["verdict"])).is_equal("FAIL")
+	assert_str(str(nothing["problems"])).contains("every W2 size was skipped")
+
+
+func test_cli_prints_skip_lines_and_exits_zero_with_skips() -> void:
+	_tour_dir("64x36", EIGHT, OK_LOG)
+	_tour_dir("128x72", EIGHT, OK_LOG, Color8(100, 150, 200), 100, 40)
+	var r := SubprocessRunner.run(PackedStringArray([SubprocessRunner.godot_bin(), "--headless", "--path", SubprocessRunner.repo_root(), "--script",
+			"res://tools/development/ui_baseline.gd", "--", "--shots=" + _root.path_join("shots"), "--baseline=" + _root.path_join("base"),
+			"--sizes=64x36 128x72", "--screen=100x80"]), 120)
+	var out := String(r["output"])
+	assert_int(int(r["exit"])).override_failure_message(out).is_equal(0)
+	assert_array(Array(SubprocessRunner.lines_with_prefix(out, "W2_SKIP 128x72 got=100x40 reason=window 128x72 does not fit"))).has_size(1)
+	assert_array(Array(SubprocessRunner.lines_with_prefix(out, "W2_RESULT: PASS_WITH_SKIPS shots=16 expected=16"))).has_size(1)
