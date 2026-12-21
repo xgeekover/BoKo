@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 ## ⑤ (P7-T2 — D-145 · D-155) check_path_length.py: 한도 안 PASS · 넘으면 WARN(종료 0) · git 밖 사본 = 폴더 훑기(build 뺌) · 목록 못 읽음 FAIL 종료 1 · 사용법 2.
 ## ⑥ (P7-T2) 판정 PL1: 기록 재생 견본 self_12에 C4_paths 단계를 심어 PASS → pass · WARN → warn(+ 경고 줄, 실패로 세지 않음) · 표식 없음 · 끝 줄 아님 · FAIL → fail.
 ## ⑦ (P7-T2 — D-157 Q-P-3) E 게이트 PT02 = format + overall.verdict(MET · NOT_MET · UNDECIDABLE · NO_DATA) — 없거나 값 밖이면 INCOMPLETE.
+## ⑧ (P7-T2 — D-160) 판정 W2: 기록 재생 견본 self_w2_pass의 W2 로그를 `PASS_WITH_SKIPS … skipped=…`로 바꾸면 warn(+ 경고 줄 · 실패로 세지 않음) · 종료 ≠ 0이면 fail.
 ## 견본은 tests/fixtures/ci_selftest/(judge_ci.py --selftest가 매번 지금의 도구를 돌린다 — test_ci_selftest.gd의 전체 자기 검증도 같은 견본을 돈다).
 ## TEST_PLAN §5.6 v0.7.29 · 근거 docs/phase-reports/PHASE7_NOTES_T.md.
 
@@ -373,3 +374,46 @@ func test_pl1_judges_path_length_marker() -> void:
 	assert_str(String(failed["pl1"])).override_failure_message(String(failed["output"])).is_equal("fail")
 	assert_str(String(failed["output"])).contains("C4_paths:1")       # V2(C4 단계 종료 0)도 함께 실패
 	assert_str(String(failed["verdict"])).is_equal("CI_VERDICT RESULT: FAIL failed_checks=2")
+
+
+## (P7-T2 — D-160) 견본 run 폴더를 dst로 복사하고 단계 stage의 종료 코드 · 로그 글을 바꾼다
+const STAGE_PLANT := """
+import json, os, shutil, sys
+src, dst, stage, code, text = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
+shutil.copytree(src, dst)
+rp = os.path.join(dst, "run.json")
+run = json.load(open(rp, encoding="utf-8"))
+st = [s for s in run["stages"] if s["id"] == stage][0]
+st["exit"] = code
+open(rp, "w", encoding="utf-8").write(json.dumps(run, indent=1))
+open(os.path.join(dst, st["log"]), "w", encoding="utf-8").write(text)
+"""
+
+
+## → judge_ci.py --replay 출력(견본 fixture/run을 복사해 stage 로그 · 종료 코드를 바꾼 뒤)
+func _judge_with_stage_log(fixture: String, case_name: String, stage: String, code: int, log_text: String) -> String:
+	var script_file := _tmp.path_join("stage_plant.py")
+	if not FileAccess.file_exists(script_file):
+		_write(script_file, STAGE_PLANT)
+	var dst := _tmp.path_join("stage_" + case_name)
+	var plant := SubprocessRunner.run(PackedStringArray(["python3", "-I", script_file,
+		ProjectSettings.globalize_path(FIXTURES + "/" + fixture + "/run"), dst, stage, str(code), log_text]), 60)
+	assert_int(int(plant["exit"])).override_failure_message(String(plant["output"])).is_equal(0)
+	return String(SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/ci/judge_ci.py", dst, "--replay"]), 120)["output"])
+
+
+## (P7-T2 — Queen D-160) W2 건너뜀(창 조건) = warn — 통과로 세지 않고 실패도 아님
+func test_w2_skips_are_judged_warn_not_pass() -> void:
+	var skip_log := "[w2] screen=1920x972 source=NSScreen.visibleFrame\n[w2] 1280x720 UI_TOUR RESULT: PASS shots=8 missing=none waiting=world_map,reward\n" \
+			+ "W2_SKIP 1920x1080 got=1920x931 reason=window 1920x1080 does not fit the usable screen 1920x972 (title bar 40)\n" \
+			+ "W2_RESULT: PASS_WITH_SKIPS shots=32 expected=32 review=0 candidates=0 waiting=world_map,reward missing=none skipped=1920x1080,2560x1080,1920x1200\n"
+	var out := _judge_with_stage_log("self_w2_pass", "w2_skips", "W2", 0, skip_log)
+	assert_str(out).override_failure_message(out).contains("W2   warn           W2_RESULT: PASS_WITH_SKIPS")
+	assert_str(out).contains("WARN W2 건너뜀(창 조건 — 통과 아님, D-160) — 해상도 1920x1080,2560x1080,1920x1200")
+	assert_str(out).contains("CI_VERDICT RESULT: PASS failed_checks=0")
+	var bad_exit := _judge_with_stage_log("self_w2_pass", "w2_skips_exit1", "W2", 1, skip_log)
+	assert_str(bad_exit).override_failure_message(bad_exit).contains("W2   fail")
+	var plain := _judge_with_stage_log("self_w2_pass", "w2_plain", "W2", 0,
+			"W2_RESULT: PASS shots=8 expected=8 review=0 candidates=0 waiting=world_map,reward missing=none skipped=none\n")
+	assert_str(plain).override_failure_message(plain).contains("W2   pass")      # 건너뜀 없음 = 예전 그대로 pass
+	assert_str(plain).not_contains("W2 건너뜀")

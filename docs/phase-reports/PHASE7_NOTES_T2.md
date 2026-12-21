@@ -222,3 +222,31 @@ V5 실패 · 오류 0 · V6 `xml=1947 static=1947` · R1 `required=664 missing=0
 - ADR-0024: 개정 줄(2026-12-21, P7-F 병합 뒤) ① 메뉴 화면 미리 읽기 ② headless 예외 · `frames_drawn_source`. 결정 1 ~ 8 그대로.
 - MODULE_SYSTEM 10.3절 Phase 7 줄은 이미 `core-v0.3.3` → 0.3.4 PATCH → `core-v0.3.4`(v0.7.24 — CR-F-3 반영됨, 바꿀 것 없음).
 - 확인: R1 종료 0(`R1 ALL PASS` — API-USE 포함) · R2 종료 0(out 되돌림) · 추출기 `total=665 r4=pass`. 문서만 바뀌어 CI는 다시 돌리지 않음(Queen 지시).
+
+### 9.5 W2 건너뜀(창 조건) (Queen D-160 — 선택 2, 9.3절 "W2 위험"의 답)
+
+- 규칙: W2 해상도 창이 모니터의 **쓸 수 있는 영역**에 안 들어가고(가로 > W 또는 세로 > H − 제목 막대 40 — UX-A03 `window_condition`과 같은 규칙 · 같은 값 40) **찍힌 그림이 목표보다 작으면**
+  (창 관리자가 줄임 — 예전 `size_mismatch`) 그 해상도는 실패가 아니라 **건너뜀** — 까닭을 남기고 통과로 세지 않는다. 들어가는 해상도는 예전 그대로 판정(크기 다름 · 앱 실패 · 그림 빠짐 = FAIL).
+  안 들어가는데 그림이 제 크기면(창이 줄지 않음) 예전 그대로 판정. 모든 해상도를 건너뛰면 FAIL(잴 것 없음 — 공허 통과 막기). 화면을 모르면(macOS 밖) 건너뜀 없음 = 예전 그대로.
+- 쓸 수 있는 영역: `ui_w2.sh`가 macOS 주 모니터 `NSScreen.visibleFrame`(메뉴 막대 · Dock 뺌 — Godot `screen_get_usable_rect`와 같은 값)을 `osascript -l JavaScript`로 읽는다
+  (이 Mac: `1920x972` — 9.3절 "쓸 수 있는 높이 972"와 같음). `--screen <W>x<H>`로 줄 수도 있다(시험 · 다른 모니터). 로그 첫 줄 `[w2] screen=<W>x<H> source=…`.
+  ui_tour는 화면 정보를 찍지 않아(소유 밖) 바깥에서 읽었다.
+- 출력: `ui_baseline.gd`(`--screen=`) — 해상도마다 `W2_SKIP <W>x<H> got=<찍힌 크기> reason=…` · 마지막 줄 `W2_RESULT: PASS|PASS_WITH_SKIPS|FAIL … missing=… judged=<건너뛰지 않은 그림 수> skipped=<해상도,…|none>`
+  (앞부분은 그대로 — 옛 정규식이 읽음) · 보고 `w2_report.json`에 `skipped`(size · got · reason) · `screen`, 줄 상태 `skipped_window` · `w2_report.md`에 건너뜀 줄. 종료 0 = PASS · PASS_WITH_SKIPS.
+- 판정 `judge_ci.py` W2: `PASS_WITH_SKIPS` + 단계 종료 0 → **warn**(failed에 세지 않음 · 통과로 세지 않음 · `warnings` 한 줄 `W2 건너뜀(창 조건 — 통과 아님, D-160) — 해상도 …`).
+  `PASS` → 예전 그대로 pass · `FAIL` · 종료 ≠ 0 → fail. 자기 검증 견본은 그대로(55/55).
+- 게이트 요약 `run_windowed_gate.sh`: `WINDOWED_GATE W2 status=PASS_WITH_SKIPS screen=… skipped=… …` + 해상도마다 `WINDOWED_GATE W2_SKIP <W>x<H> got=… reason=…` ·
+  마지막 줄에 `w2=<status>(skipped N)`(UX-A03 줄 옆). W2 로그가 없으면 `status=NOT_RUN`.
+- 시험(계획 표 밖 · ID 태그 없음 · 합계 665 불변): `test_ui_baseline.gd` +2 — `test_sizes_the_screen_cannot_hold_are_skipped_not_passed`(화면 100×80: 안 들어가 줄어든 128x72 = 건너뜀 ·
+  64x36은 판정 · 화면 모름 = FAIL · 들어가는데 줄면 FAIL · 안 들어가도 제 크기면 판정 · 모두 건너뜀 = FAIL) · `test_cli_prints_skip_lines_and_exits_zero_with_skips`(CLI `W2_SKIP` 줄 · 종료 0).
+  `test_ci_tools_p7.gd` +1 — `test_w2_skips_are_judged_warn_not_pass`(견본 `self_w2_pass` 복사본의 W2 로그를 바꿔 warn · 종료 1이면 fail · 건너뜀 없으면 pass).
+- TEST_PLAN **v0.7.34**(이제 내 몫 — P7-P 끝): §4.1 W2 행 · 창 게이트 줄(W2 건너뜀 요약 · 게이트 명령 `--monitor 1920x1080`) · 머리 · 작성 칸 · 변경 이력. 계획 ID · 합계 665 불변.
+- **실제 W2 한 번**(이 Mac — 단일 1920×1080 · 공유 자물쇠 안 · 화면 풀림 · 입력 없음(시작 idle 15 h · 실행 중 입력 없음) · 다른 Godot 없음 · 2026-12-21 09:48 ~ 09:51 UTC, 200 s ·
+  `ui_w2.sh --out build/scratch/t2/w2_real --timeout 300` 기본 크기 넷): `[w2] screen=1920x972 source=NSScreen.visibleFrame` · 네 크기 모두 `UI_TOUR RESULT: PASS shots=12` ·
+  `W2_SKIP 1920x1080 got=1900x920` · `W2_SKIP 2560x1080 got=1900x920` · `W2_SKIP 1920x1200 got=1900x920`(셋 다 까닭 줄) ·
+  `W2_RESULT: PASS_WITH_SKIPS shots=48 expected=48 review=0 candidates=12 waiting=none missing=none judged=12 skipped=1920x1080,2560x1080,1920x1200` = **1280×720 12장 판정 · 3 크기 건너뜀**.
+  이 로그를 견본 run에 넣어 `judge_ci --replay`: W2 **warn** + 경고 둘(후보 12 — 사람 확인 대기 · 건너뜀 3) · `CI_VERDICT PASS`. 게이트 요약 스크립트: `WINDOWED_GATE W2 status=PASS_WITH_SKIPS` + `W2_SKIP` 3줄 · `w2=PASS_WITH_SKIPS(skipped 3)`.
+  참고: 1280×720 기준 그림이 `tests/baselines/ui`에 없어 12장이 후보(사람 확인 대기 — 예전부터 · 자동 실패 아님). 기준 승인은 내 범위 밖.
+- 자물쇠 안 headless: `check_scripts.gd` `CHECK files=756 errors=0` · GdUnit `test_ci_tools_p7.gd` + `test_ui_baseline.gd` **17 testcase 실패 0**(11 + 6). 자물쇠 밖: `judge_ci --selftest` 55/55 ·
+  추출기 `total=665 r4=pass` · R2 종료 0(out 되돌림) · R1 종료 0(`R1 ALL PASS` — D-160이 BRIEF에 적힌 `19423f91`로 `git merge --ff-only main` 뒤. 그 전에는 REF-D 하나뿐).
+  자물쇠를 놓은 뒤 게이트 요약의 W2 줄에서 `skipped=` 겹침만 덜어냄(요약 스크립트를 실제 로그로 다시 돌려 확인 — Godot 안 씀). 새 전체 CI는 돌리지 않음(도구 · 시험 · 문서만 — Queen 지시).
