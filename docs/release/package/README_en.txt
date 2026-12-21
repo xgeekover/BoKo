@@ -1,0 +1,94 @@
+BoKo - Coding Adventure
+Build with code, learn through adventure!
+
+A 3D adventure game where children aged 8-12 learn coding by snapping
+blocks together. This is a short note for the grown-up who sets it up.
+
+
+* You will see a security warning the first time
+
+BoKo has not gone through the process that registers its maker with Apple
+or Microsoft (signing and notarizing). So your computer says it "could not
+verify" the game. It does not mean something bad was found.
+Follow the steps below only if someone you know gave you the file directly.
+
+
+* Mac (macOS)
+
+ 1. In the window that opens from the dmg file, click BoKo once.
+    Hold command and press C.
+ 2. In the menu at the very top of the screen, click Go, then Applications.
+ 3. Hold command and press V. BoKo appears in the folder.
+ 4. Double-click BoKo. When the "Not Opened" window appears, click Done.
+    Do not click Move to Trash.
+ 5. Click the Apple menu (top left), then System Settings,
+    then Privacy & Security.
+ 6. Scroll down to "Security" and click Open Anyway next to BoKo.
+ 7. If you are asked once more, click Open Anyway.
+    If you are asked for a password or fingerprint, do the same as when
+    you log in to your Mac. On a child's account you may need a
+    grown-up's (administrator) password.
+ From now on, just double-click BoKo.
+
+
+* Windows (we have not opened it on Windows yet; your screen may differ)
+
+ 1. Right-click the zip file you received and choose Extract All.
+    Do not start the game from inside the zip file.
+ 2. In the BoKo folder, double-click BoKo.exe.
+    It must stay in the same folder as BoKo.pck.
+ 3. If "Windows protected your PC" appears, click More info, then Run anyway.
+
+
+* Linux (we have not opened it on Linux yet; your screen may differ)
+
+ 1. Extract the tar.gz file you received.
+ 2. In the BoKo folder, double-click BoKo.x86_64.
+    It must stay in the same folder as BoKo.pck.
+
+
+* Stop if you see one of these
+
+ - "contains malware" or "virus found"
+   ("could not verify" is the normal warning described above.)
+   -> Delete the file and tell the person who gave it to you.
+ - "is damaged and can't be opened"
+   -> Delete the file and get it again.
+ You never need to switch off your computer's security.
+
+
+* Your child's progress
+
+ The game saves by itself, in a different folder from the game.
+   Mac      ~/Library/Application Support/BoKo
+   Windows  %APPDATA%\BoKo
+   Linux    ~/.local/share/BoKo
+ You can also see the place in the game under Grown-ups.
+ The only personal detail in it is the nickname your child picks.
+
+
+* Internet, accounts, ads and payments
+
+ There are none. The game works without the internet and never sends
+ your child's progress anywhere.
+
+
+* If something goes wrong
+
+ In the progress folder above, open the logs folder and send the file
+ boko.log to the person who gave you the game.
+ It does not contain your child's nickname.
+
+
+* Removing BoKo
+
+ On a Mac, move BoKo from the Applications folder to the Trash.
+ On Windows and Linux, delete the BoKo folder.
+ To remove the progress too, delete the progress folder above.
+ Deleted progress cannot be brought back.
+
+
+------------------------------------------------------------
+© 2026 BoKo · All rights reserved
+Copyrights and licenses for the fonts, sounds and game engine we use
+are in THIRD_PARTY.txt and the licenses folder.
