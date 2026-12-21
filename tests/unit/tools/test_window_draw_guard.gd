@@ -24,6 +24,26 @@ func test_restore_fails_fast_when_the_window_cannot_draw() -> void:
 	assert_int(Time.get_ticks_msec() - t0).override_failure_message("guard waited too long").is_less(5000)
 
 
+## (Queen D-161) 시간 하한: 프레임 수가 다 돌아도 settle_ms가 지나기 전에는 포기하지 않는다(그리지 못하는 창은 프레임이 빨리 돈다 — 게이트 jk34)
+func test_restore_waits_at_least_settle_ms_before_giving_up() -> void:
+	var never_draws := func() -> bool: return false
+	var t0: int = Time.get_ticks_msec()
+	var why: String = await WindowDrawGuard.restore(get_tree(), 3, never_draws, 400)
+	var waited: int = Time.get_ticks_msec() - t0
+	assert_str(why).starts_with(WindowDrawGuard.WAIT_TAG)
+	assert_int(waited).override_failure_message("gave up before the time floor: %d ms" % waited).is_greater_equal(400)
+	assert_int(waited).override_failure_message("waited far past the time floor: %d ms" % waited).is_less(3000)
+
+
+## (Queen D-161) 시간 하한 안에 그릴 수 있게 되면 바로 "" — 하한 끝까지 기다리지 않는다
+func test_restore_returns_as_soon_as_drawable_within_the_time_floor() -> void:
+	var t0: int = Time.get_ticks_msec()
+	var draws_after_150ms := func() -> bool: return Time.get_ticks_msec() - t0 >= 150
+	var why: String = await WindowDrawGuard.restore(get_tree(), 3, draws_after_150ms, 2000)
+	assert_str(why).is_empty()
+	assert_int(Time.get_ticks_msec() - t0).is_less(1500)
+
+
 func test_restore_passes_once_the_window_can_draw() -> void:
 	var calls: Array[int] = [0]
 	var draws_on_third := func() -> bool:

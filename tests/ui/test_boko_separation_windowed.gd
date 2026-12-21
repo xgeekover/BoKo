@@ -52,7 +52,11 @@ func after_test() -> void:
 	if DisplayServer.get_name() != "headless" and _size0 != Vector2i.ZERO:
 		if _full:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			# (Queen D-161) macOS 화면 전체 → 창 모드 공간 전환이 끝나 다시 그릴 수 있을 때까지(60프레임 + 최대 5 s) — 다음 suite가 전환 중에 시작하지 않게
+			var t0: int = Time.get_ticks_msec()
 			for i: int in range(60):
+				await get_tree().process_frame
+			while not DisplayServer.window_can_draw() and Time.get_ticks_msec() - t0 < 5000:
 				await get_tree().process_frame
 			_full = false
 		DisplayServer.window_set_size(_size0)

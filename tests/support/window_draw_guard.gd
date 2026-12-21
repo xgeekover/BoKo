@@ -11,26 +11,38 @@ extends RefCounted
 ## 판정 기준은 `window_can_draw()` 하나다(정본 D-069 — 잠긴 화면에서 그 값이 참이면 지금처럼 돈다; 실제로 그린 프레임 수는 이유 줄에만 적는다).
 
 const SETTLE_FRAMES: int = 30            # 되살린 뒤 window_can_draw()가 참이 되기를 기다리는 프레임(창 관리자가 되살리는 데 몇 프레임 걸린다)
+## (P7 단계 7 — Queen D-161) 실제 창의 **시간 하한**: 그리지 못하는 창은 프레임이 빨리 돈다(게이트 jk34 — 30프레임이 약 250 ms). macOS가 화면 전체 →
+## 창 모드로 되돌리는 공간 전환(1920×1080 모니터에서 `test_boko_separation_windowed`가 화면 전체를 쓴 뒤 — D-158)은 1 s 넘게 걸려 다음 suite가
+## 그 사이에 "창 실행 대기"로 실패했다. 실제 창은 frames 프레임 **그리고** 이 시간이 모두 지나야 포기한다(그리게 되면 그 자리에서 바로 돌아옴).
+const SETTLE_MS: int = 5000
 const POST_DRAW_TIMEOUT_MS: int = 3000   # frame_post_draw 한 번 기다림의 상한(그리는 창은 16~33 ms마다 온다 — 부하가 높아도 넉넉히)
 const WAIT_TAG: String = "창 실행 대기"
 
 
-## 창을 창 모드로 되살리고 앞으로 가져온 뒤 frames 프레임 안에 그릴 수 있게 되는지 → "" | 이유("창 실행 대기 — …").
+## 창을 창 모드로 되살리고 앞으로 가져온 뒤 frames 프레임(실제 창은 + 최소 settle_ms) 안에 그릴 수 있게 되는지 → "" | 이유("창 실행 대기 — …").
 ## can_draw = 그릴 수 있는지 묻는 함수(기본 DisplayServer.window_can_draw — 시험이 고장을 넣을 때만 바꾼다).
-static func restore(tree: SceneTree, frames: int = SETTLE_FRAMES, can_draw: Callable = Callable()) -> String:
+## settle_ms = 시간 하한(음수 = 기본: 실제 창 SETTLE_MS · 넣은 함수 0 — 고장 시험이 프레임 수만으로 빨리 끝나게).
+static func restore(tree: SceneTree, frames: int = SETTLE_FRAMES, can_draw: Callable = Callable(), settle_ms: int = -1) -> String:
 	var probe: Callable = can_draw if can_draw.is_valid() else func() -> bool: return DisplayServer.window_can_draw()
 	if not can_draw.is_valid():
 		if DisplayServer.get_name() == "headless":
 			return "%s — headless display server (W1 must run with a real window: tools/ci/run_ci.sh --windowed)" % WAIT_TAG
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_move_to_foreground()
+	var min_ms: int = settle_ms if settle_ms >= 0 else (0 if can_draw.is_valid() else SETTLE_MS)
+	var n: int = maxi(1, frames)
 	var drawn0: int = Engine.get_frames_drawn()
-	for i: int in range(maxi(1, frames)):
+	var t0: int = Time.get_ticks_msec()
+	var i: int = 0
+	while true:
 		await tree.process_frame
 		if bool(probe.call()):
 			return ""
-	return "%s — the window cannot draw %d frames after restoring it (window_can_draw=false, frames drawn meanwhile %d; screen locked or window minimized?)" \
-			% [WAIT_TAG, maxi(1, frames), Engine.get_frames_drawn() - drawn0]
+		i += 1
+		if i >= n and Time.get_ticks_msec() - t0 >= min_ms:
+			break
+	return "%s — the window cannot draw %d frames after restoring it (waited %d frames · %d ms, window_can_draw=false, frames drawn meanwhile %d; screen locked or window minimized?)" \
+			% [WAIT_TAG, n, i, Time.get_ticks_msec() - t0, Engine.get_frames_drawn() - drawn0]
 
 
 ## frame_post_draw 한 번 기다림(상한 timeout_ms) → 그렸으면 true, 상한이면 false
