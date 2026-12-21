@@ -115,4 +115,8 @@ D-149/D-154로 하지 않은 약속이 남은 줄: 23(측정 횟수 "그 PC를 �
 
 ## 8. 검사
 
-(커밋 뒤 채움)
+- 판정기 시험: `test_judge_perf.gd` 24/24 PASSED(격리 홈 headless) · 기준 커밋 판정기로 돌리면 새 시험 FAILED(2절).
+- R1 `docs/_shared/review/r1/run_all.py` 종료 0(`checks=192 passed=192 findings=0`) · R2 종료 0(`out/` 되돌림) · 추출기 `PLANNED_TESTS RESULT: PASS total=665 r4=pass` · E 게이트 `--evidence --phase 7` = `present=7 incomplete=0 not_run=3`(PERF-REPORT 3파일 모두 칸 빠짐 없음 — RD-LOW 보고서 포함).
+- 더한 줄 검사(로컬 절대 경로 — 사용자 · 볼륨 · 임시 폴더 머리 · 로컬 사용자 이름 · 개인 메일 · 컴퓨터 이름) = 0.
+- CI(커밋 `93416eea` · 깨끗한 트리) run `20261221T054820Z-93416ee-mjhi`: `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1 not_run · R3 not_executed=10 failed=0 · R5 BUG-0064(창 시험)** — 예상한 셋뿐. GdUnit testcase **1,948**(P7-M2 기준 1,947 + 새 시험 1) · 실패 0 · `required_tests.json` executed_passed 655 · R1 required 664 missing 0 · G1 dirty=False.
+- 이 절과 보고서 문구 셋(2절 PT-01 예산 칸 · PT-04 `unstable_worst` 문장 · 2.4절 summarize 출처)은 CI 뒤 문서만 커밋.
