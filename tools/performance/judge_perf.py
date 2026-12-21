@@ -47,7 +47,7 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
     기기 MET = BENCH-01~06 모두 있음(빠지면 UNDECIDABLE scenes_missing)
   · pt04: BENCH-01~04 실사용 · 판정 품질(low = low, normal = medium) 행: fps_avg(결과 summary) · low1_fps(frame_ms에서 §1.2 — 100틀 미만 = 표본 부족)
     중앙값 vs OD-29 기본값(low 30 · 24 / normal 60 · 48), 5회 미만 reps_short · 편차(fps 15 % · RSS 10 %) unstable · 가장 나쁜 실행 < 90 % = unstable_worst
-    표시, 58.8 = 참고 열 reference_0_98. 창이 덜 그린 실행(frames_drawn < 90 %) · 완료 아닌 실행은 무효로 셈
+    표시, 58.8 = 참고 열 reference_0_98. 창이 덜 그린 실행(frames_drawn < 90 %) · 완료 아닌 실행 · (P7-P) 부하 통제 실패(MC-2) 실행은 무효로 셈
   · pt05: soak 실행마다 L-1 ~ L-6 · 안정성(결과 COMPLETED · timeout.json 없음 · stdout ERROR 줄 · presentation_timeout · HOOK_ — 검사점 누계와 큰 쪽).
     기준 = 3번째 바퀴, RSS = 검사점 t_ms ↔ rss.csv t_s 가장 가까운 표본(± 2.5 s, 없으면 검사점 rss_mib), footprint = rss.csv footprint_kib 가장 가까운
     표본(± 8 s — macOS 15 s 간격 허용). L-4 · L-5는 RSS와 footprint에 같은 한도 · 둘 다 만족(v0.6.1 D-131), footprint가 없으면 footprint_missing →
@@ -91,6 +91,11 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
     (≠ res_of(p7_window))인 BENCH-01 · 02 실행 = ⑧ 최소 창(§2.4 참고) → 행 plan_part small_window · 판정 "-" · reference_small_window, 반복 수는
     planned_reps(plan reps.small_window)와 대조(모자라면 reps_below_plan). 기기 행 small_window_rows. plan.json이 없으면 예전 동작
   · J-3 pt06: 스윕 ②는 품질 low만(§2.4 ② — 0.75 점 = ① 여유 low 기본 배율). 다른 품질 여유 실행(③ medium 배율 1.0)은 스윕에서 빼고 other_quality_runs
+
+**P7-P(Phase 7 단계 6 — R-α L · D-155: 판정 규칙은 그대로, 있던 규칙을 PT-04에도)**:
+  · pt04: 실행 폴더 conditions.json이 부하 통제 실패(`load_control_failed: true` 또는 `load_ok: false` — §3.1 MC-2 "판정 무효")인 실행은
+    무효(invalid_runs)로 빼고 행 · 기기 `load_failed_runs`로 따로 센다(md 칸 "n (무효 — 부하 k · 카드 다름)"). 예전에는 pt06 gpu_util 칸만 뺐다.
+    conditions.json이 없는 옛 결과는 예전 동작. 다른 명령(pt01 · pt03 · pt05 · pt06 그 밖 칸)은 바꾸지 않았다(메모 PHASE7_NOTES_P.md — Queen 결정 요청)
 """
 import csv
 import json
@@ -629,6 +634,7 @@ def _make_run(root, run_dir, res_path, d):
     part, planned_reps = plan_part_of(run_dir, d, bench)
     frames = (d or {}).get("frames")
     drawn = (d or {}).get("frames_drawn")
+    cond = _read_json(os.path.join(run_dir, "conditions.json")) or {}
     run = {"root": root, "dir": run_dir, "result": d, "result_path": res_path,
            "device_id": str(dev.get("device_id") or session_dev.get("device_id") or "unknown"),
            "class": str(dev.get("class") or session_dev.get("class") or "unknown"),
@@ -642,6 +648,9 @@ def _make_run(root, run_dir, res_path, d):
            "render_scale": _num(settings.get("render_scale")), "variant": variant, "content": content,
            "redraw": bool(settings.get("redraw_counters")) or isinstance((d or {}).get("redraw_counters"), dict),
            "draw_short": isinstance(frames, (int, float)) and isinstance(drawn, (int, float)) and frames > 0 and drawn < 0.9 * frames,
+           # P7-P(R-α L · §3.1 MC-2 "부하 통제 실패 → 판정 무효" — 있던 규칙): 런처 conditions.json이 부하 통제 실패를 적은 실행.
+           # conditions.json이 없는 옛 결과는 False(모름 = 예전 동작). 지금 쓰는 곳 = pt04 무효 · pt06 gpu_util 칸(_outer_stats)
+           "load_control_failed": cond.get("load_control_failed") is True or cond.get("load_ok") is False,
            "summary": summary,
            "card": card, "card_source": card_source,
            "card_open_at_ready": ready if isinstance(ready, bool) else None,
@@ -944,9 +953,10 @@ def run_low1(run):
     return _num(run["summary"].get("low1_fps"))
 
 
-def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch, planned=None):
+def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch, planned=None, n_load=0):
     """판정 묶음 하나(장면 · 변형 · 측정 · 품질 · 해상도 · 창 · 카드 · 계획 부분) → 행. base_verdict = 기준 기기 규칙을 걸기 전 값(나쁜 쪽 고르기에 씀).
-    계획 부분 small_window(p7 ⑧ — P7-J2 J-2) = 참고 행(판정 "-" · reference_small_window), 실행 수 < 계획 반복 수(planned)면 reps_below_plan"""
+    계획 부분 small_window(p7 ⑧ — P7-J2 J-2) = 참고 행(판정 "-" · reference_small_window), 실행 수 < 계획 반복 수(planned)면 reps_below_plan.
+    n_invalid = 무효 실행 수(완료 아님 · 덜 그림 · 부하 통제 실패) 가운데 n_load = 부하 통제 실패(MC-2 — P7-P)"""
     cls = key[1]
     part = gk[7] if len(gk) > 7 else ""
     judged = gk[2] == "real_use" and gk[3] == quality and part != SMALL_WINDOW_PART
@@ -995,7 +1005,7 @@ def _pt04_row(key, crit_cls, quality, gk, rs, n_invalid, n_mismatch, planned=Non
             "resolution": gk[4], "window_mode": gk[5], "card": card, "scene_key": scene_key(gk[1], card),
             "role": "card_part" if (judged and gk[0] == PUZZLE_BENCH and card) else "row",
             "plan_part": part or None, "planned_reps": planned,
-            "runs": len(rs), "invalid_runs": n_invalid, "card_mismatch_runs": n_mismatch,
+            "runs": len(rs), "invalid_runs": n_invalid, "load_failed_runs": n_load, "card_mismatch_runs": n_mismatch,
             "fps_avg": med_fps, "fps_min": round(min(fv), 3) if fv else None, "fps_max": round(max(fv), 3) if fv else None,
             "low1_fps": med_l1, "low1_min": round(min(lv), 3) if lv else None,
             "fps_spread_pct": round(sp_fps * 100, 1) if sp_fps is not None else None,
@@ -1015,8 +1025,8 @@ def _pt04_margin(row):
     return min(row["fps_avg"] / c["fps_avg"], row["low1_fps"] / c["low1_fps"])
 
 
-PT04_CARD_FIELDS = ("verdict", "base_verdict", "reason", "flags", "runs", "invalid_runs", "card_mismatch_runs", "fps_avg", "fps_min", "fps_max",
-                    "low1_fps", "low1_min", "fps_spread_pct", "rss_spread_pct", "reference_0_98")
+PT04_CARD_FIELDS = ("verdict", "base_verdict", "reason", "flags", "runs", "invalid_runs", "load_failed_runs", "card_mismatch_runs", "fps_avg",
+                    "fps_min", "fps_max", "low1_fps", "low1_min", "fps_spread_pct", "rss_spread_pct", "reference_0_98")
 
 
 def _pt04_puzzle_worst(parts):
@@ -1032,6 +1042,7 @@ def _pt04_puzzle_worst(parts):
                 "by_card": {c: ({k: parts[c][k] for k in PT04_CARD_FIELDS} if c in parts else None) for c in CARDS},
                 "card_missing": (missing[0] if len(missing) == 1 else ("both" if missing else None)),
                 "runs": sum(r["runs"] for r in parts.values()), "invalid_runs": sum(r["invalid_runs"] for r in parts.values()),
+                "load_failed_runs": sum(r.get("load_failed_runs", 0) for r in parts.values()),
                 "card_mismatch_runs": sum(r["card_mismatch_runs"] for r in parts.values()),
                 "evidence": [e for c in CARDS if c in parts for e in parts[c]["evidence"]]})
     if not have:
@@ -1074,6 +1085,7 @@ def judge_pt04(runs):
         mine = [r for r in base if device_key(r) == key]
         groups = {}
         invalid = {}
+        load_failed = {}
         mismatch = {}
         planned = {}
         for r in mine:
@@ -1081,8 +1093,11 @@ def judge_pt04(runs):
             gk = (r["bench"], r["variant"], r["measurement"], r["quality"], r["resolution"], r["window_mode"], r["card"] or "", r["plan_part"] or "")
             if r["planned_reps"]:
                 planned[gk] = r["planned_reps"]
-            if r["status"] != "COMPLETED" or r["draw_short"]:
+            # P7-P(R-α L): §3.1 MC-2 부하 통제 실패 실행 = 판정 무효(있던 규칙 — 판정기가 GPU 칸에서만 빼던 것을 PT-04 판정에도). 무효로 세고 따로 셈
+            if r["status"] != "COMPLETED" or r["draw_short"] or r["load_control_failed"]:
                 invalid.setdefault(gk, []).append(r)
+                if r["load_control_failed"]:
+                    load_failed.setdefault(gk, []).append(r)
                 continue
             if r["card_state_ok"] is False:                      # 카드 상태가 요청과 다름 → 판정에서 빼고 센다(D-134)
                 mismatch.setdefault(gk, []).append(r)
@@ -1093,7 +1108,8 @@ def judge_pt04(runs):
         drows = []
         puzzle_parts = {}
         for gk, rs in sorted(groups.items(), key=lambda kv: (kv[0][:6], kv[0][7], _card_order(kv[0][6]))):
-            row = _pt04_row(key, crit_cls, quality, gk, rs, len(invalid.get(gk, [])), len(mismatch.get(gk, [])), planned.get(gk))
+            row = _pt04_row(key, crit_cls, quality, gk, rs, len(invalid.get(gk, [])), len(mismatch.get(gk, [])), planned.get(gk),
+                            len(load_failed.get(gk, [])))
             drows.append(row)
             if row["role"] == "card_part":
                 puzzle_parts.setdefault(gk[:6], {})[row["card"]] = row
@@ -1113,6 +1129,7 @@ def judge_pt04(runs):
         dv["card_missing"] = ["%s %s: %s" % (r["bench"], r["variant"], r["card_missing"]) for r in drows
                               if r["role"] == "puzzle_worst" and r["judged"] and r.get("card_missing")]
         dv["card_mismatch_runs"] = sum(r["card_mismatch_runs"] for r in drows if r["role"] != "puzzle_worst")
+        dv["load_failed_runs"] = sum(r["load_failed_runs"] for r in drows if r["role"] != "puzzle_worst")
         dv["small_window_rows"] = sum(1 for r in drows if r.get("plan_part") == SMALL_WINDOW_PART)
         devices.append(dv)
     return {"format": "boko.pt04_verdict", "criteria": FPS_CRIT, "reference_0_98": FPS_REF_098, "rows": rows, "devices": devices,
@@ -1120,7 +1137,8 @@ def judge_pt04(runs):
                     "v0.6.2 D-134: BENCH-01 퍼즐 = 카드 열림 · 닫힘 설정마다 계산(role card_part)하고 판정 칸은 나쁜 쪽(role puzzle_worst · worst_card · "
                     "by_card), 한쪽만 있으면 card_missing. card_open_at_ready가 요청과 다른 실행은 판정에서 빼고 card_mismatch_runs로 셈. "
                     "P7-J2: p7 ⑧ 최소 창(plan.json p7_small_window · 실행 이름 창 태그 — §2.4 참고)은 판정 행이 아님(plan_part small_window · "
-                    "reference_small_window, 반복 수는 planned_reps와 대조 — reps_below_plan)"}
+                    "reference_small_window, 반복 수는 planned_reps와 대조 — reps_below_plan). "
+                    "P7-P: conditions.json 부하 통제 실패(MC-2 — §3.1 판정 무효) 실행은 무효(invalid_runs)로 빼고 load_failed_runs로 따로 셈"}
 
 
 # -------------------------------------------------------------------------------------------------------------------- PT-05
@@ -1748,7 +1766,8 @@ def write_p7(out_dir, cmd, v):
         md += [""] + _md_table(["기기", "장면", "변형", "카드", "측정", "품질", "해상도", "실행(무효 · 카드 다름)", "fps_avg 중앙(최소–최대)", "low1 중앙(최소)",
                                 "편차 fps %", "판정", "까닭 · 표시", "참고 0.98"],
                                [[r["device_id"], r["bench"], r["variant"], _pt04_card_cell(r), r["measurement"], r["quality"], r["resolution"],
-                                 "%d (%d · %d)" % (r["runs"], r["invalid_runs"], r.get("card_mismatch_runs", 0)),
+                                 ("%d (%d · %d)" % (r["runs"], r["invalid_runs"], r.get("card_mismatch_runs", 0)) if not r.get("load_failed_runs")
+                                  else "%d (%d — 부하 %d · %d)" % (r["runs"], r["invalid_runs"], r["load_failed_runs"], r.get("card_mismatch_runs", 0))),
                                  "%s (%s–%s)" % (r["fps_avg"], r["fps_min"], r["fps_max"]),
                                  "%s (%s)" % (r["low1_fps"], r["low1_min"]), r["fps_spread_pct"], r["verdict"], ",".join(r["reason"] + r["flags"]),
                                  r["reference_0_98"]] for r in v["rows"]])

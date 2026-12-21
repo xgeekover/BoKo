@@ -14,7 +14,7 @@
 |---|---|
 | 목적 | 사용자의 저사양 PC(기준 기기 RD-LOW — 사용자 결정 D-128)에서 BoKo 벤치 빌드로 Phase 7 측정을 돌리고, 결과를 **측정 전용 가지**에 올리는 일을 그 PC의 Claude Code 세션이 이 글만 보고 따라 하게 한다 |
 | 범위 | 준비 · 기기 기록 · 측정 계획 넷(`smoke` · `p7` · `soak` · `compat`) · 선택 스크린샷 · 묶음 · 회수(push). **판정은 하지 않는다**(맥 쪽 도구와 사람이 한다) |
-| 상태 | **v0.8**(Queen, 2026-12-20 — 9절 개인 정보 검사: 사용자 · 컴퓨터 이름을 낱말로만 찾음 · 클라우드 폴더 전달 허용. 1차 회차 끝남 — 2차 회차 zip은 단계 3 끝에 채움) · v0.7(Queen, 2026-12-20 — Windows clone 경로 길이 규칙: 맨 위 clone 방법 · 2-1 확인. 1차 회차 zip · 내용은 v0.6 그대로) · v0.6(Queen, 2026-12-19 — 단계 1.5: 2절 1차 회차 zip 이름 · 크기 · SHA-256 · 커밋을 채웠다 → **1차 회차 세션을 시작할 수 있다**. 공식 macOS 릴리스 템플릿 같은 커밋 빌드에서 `userdir=BoKo_bench` 확인(경로 앞부분 `~`로 적힘 — 사용자 이름 없음) · Windows 실행 파일에 ANGLE이 정적으로 들어 있음(`compat` 계획 가능, 별도 DLL 없음)) · v0.5(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. ~~남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋~~ → v0.6에서 1차 회차 채움(2차 회차 행은 단계 4). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
+| 상태 | **v0.8**(Queen, 2026-12-20 — 9절 개인 정보 검사: 사용자 · 컴퓨터 이름을 낱말로만 찾음 · 클라우드 폴더 전달 허용. 1차 회차 끝남 — 2차 회차 zip은 단계 3 끝에 채움 → 2차 회차 · `soak` · `compat`은 **D-149/D-154로 하지 않음**(2026-12-21 P7-P 표시 — 영향: 2차 zip 칸은 비어 있고 저사양 값은 1차 기준선뿐. 지시 내용은 다음 저사양 측정 때 쓰려고 그대로 둔다)) · v0.7(Queen, 2026-12-20 — Windows clone 경로 길이 규칙: 맨 위 clone 방법 · 2-1 확인. 1차 회차 zip · 내용은 v0.6 그대로) · v0.6(Queen, 2026-12-19 — 단계 1.5: 2절 1차 회차 zip 이름 · 크기 · SHA-256 · 커밋을 채웠다 → **1차 회차 세션을 시작할 수 있다**. 공식 macOS 릴리스 템플릿 같은 커밋 빌드에서 `userdir=BoKo_bench` 확인(경로 앞부분 `~`로 적힘 — 사용자 이름 없음) · Windows 실행 파일에 ANGLE이 정적으로 들어 있음(`compat` 계획 가능, 별도 DLL 없음)) · v0.5(P7-K, 2026-12-19 — v0.2 칸 채움 · v0.3 퍼즐 카드 닫힘 · v0.4 Queen D-134: `smoke` 8 · `p7` 140 · 사용자 폴더 두 겹 · `userdir=` · `card=` · v0.5 `soak` 인수 `-SoakS` · `-SoakPass`(P7-L 장면 연결)) — 런처 명령 줄 · 끝 요약 줄 `RD_RESULT` 형식 · 모델명 동의 인수 · 스크린샷 방법 · 결과 폴더 이름을 채웠다. ~~남은 빈칸 = 2절 표의 zip 크기 · SHA-256 · 커밋~~ → v0.6에서 1차 회차 채움(2차 회차 행은 단계 4). 런처(`run_bench.ps1`)는 Windows에서 아직 한 번도 돌지 않았다 — Linux 컨테이너의 PowerShell 7.4에서 가짜 실행 파일로 계획 · 이름 · 요약 줄만 확인했다(첫 실제 실행 = 1차 회차 `smoke`) |
 | 관련 문서 | `docs/quality/PERFORMANCE_PLAN.md` §2.4(측정 계획) · §4.1 · §4.3(기기 등급 · 기록 규칙) · §7.3(결과 이름 · 회수), `docs/release/perf/WINDOWS_BENCH_HOWTO.md`(사람이 직접 할 때 — 옛 방식), `docs/phase-reports/PHASE7_PLAN.md`(단계 0 계약 목록 9), `docs/phase-reports/PHASE7_SURVEY_STRUCTURE.md`(B.3 · B.7 · B.8) |
 | 관련 REQ | REQ-TEST-027 · REQ-PROC-171 · REQ-PROC-173 · REQ-PROC-174 · REQ-PERF-011 · REQ-PERF-016 · REQ-PERF-017 · REQ-PLAT-007 |
 
@@ -52,7 +52,7 @@
 | 회차 | zip 이름 | 크기 | SHA-256 | 커밋 · Core |
 |---|---|---|---|---|
 | 1차(기준선) | `BoKo_bench_windows_3f90687.zip` | 54,034,110 바이트 | `2014eabc4571906afc8662932e6ef8cd9a962d92925fb7ce785c51d5b05283c5` | `3f90687`(main — P7-T · P7-L · P7-K 병합 뒤 깨끗한 트리 · `build_info.json` `git_dirty: false`) · Core 0.3.2 + 도구 |
-| 2차 | `BoKo_bench_windows_<커밋 7자리>.zip` | `[단계 4 — Queen]` | `[단계 4 — Queen]` | `[단계 4 — Queen]` · Core 0.3.3 |
+| 2차 | `BoKo_bench_windows_<커밋 7자리>.zip` | `[단계 4 — Queen]` | `[단계 4 — Queen]` | `[단계 4 — Queen]` · Core 0.3.3 — **D-149/D-154로 하지 않음**(칸 채우지 않음) |
 
 - zip 이름 = `tools/development/build_windows_bench.sh --step all`이 만드는 이름(커밋 = 그 zip을 만든 깨끗한 `main` 커밋 앞 7자리). 풀면 `BoKo_bench\` 폴더 하나 — 2-3의 `C:\BoKo_bench`에 그 **안의 파일들**이 오도록 푼다(`C:\BoKo_bench\run_bench.ps1`이 있어야 한다. `C:\BoKo_bench\BoKo_bench\…`이면 한 단계 안쪽 폴더를 쓴다).
 - 이 판의 zip인지: 폴더에 `run_bench_smoke.cmd`가 있어야 한다(옛 zip에는 없다 — 옛 런처는 결함이 있어 쓰지 않는다, `WINDOWS_BENCH_HOWTO.md` "개발자에게 — P7-K").
@@ -133,7 +133,7 @@ RD_RESULT: plan=smoke name=<결과 이름> runs=8 completed=8 failed=0 skipped=0
 - 세션 도구가 몇 시간짜리 명령을 배경으로 띄울 수 없거나 시간 제한에 걸리면: 사람이 `C:\BoKo_bench\run_bench_p7.cmd`를 두 번 클릭해 직접 띄우고(같은 명령), 세션은 끝난 뒤 결과 폴더의 `rd_result.txt`를 읽고 8절부터 한다. 이것은 첫 `smoke`에서 정한다 — `smoke`를 배경 실행으로 띄워 끝 알림이 왔으면 `p7`도 같게(RS-2).
 - 중간에 멈추면 이어 돌리지 않는다 — 다음에 처음부터 다시(같은 날이면 결과 이름 끝에 `-2`). 멈춘 결과도 8 · 9절로 올린다(실패도 결과다).
 
-## 6. 장시간 `soak` (2 h 10분 — 2차 회차만)
+## 6. 장시간 `soak` (2 h 10분 — 2차 회차만 · 2차 회차는 D-149/D-154로 하지 않음 — Windows PT-05 미측정)
 
 - 사람이 먼저: 절전 · 화면 보호기 · 화면 잠금 끄기, Windows Update 일시 중지, 전원선 연결. 밤에 돌려도 된다.
 - 명령: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\BoKo_bench\run_bench.ps1" -Plan soak -DeviceId RD-LOW-01 -DeviceClass low` (사람이 직접이면 `run_bench_soak.cmd`). 5절처럼 끝 알림만 기다린다.
@@ -210,7 +210,7 @@ git diff --name-only origin/main...HEAD                    # 그 폴더 밖 파�
 | 회차 | zip | 차례 | 비고 |
 |---|---|---|---|
 | 1차 | Core 0.3.2 기준선 | 2 → 3 → 4 `smoke` → 5 `p7` → (선택 7) → 8 · 9 | 최적화 전 값 |
-| 2차 | Core 0.3.3 | 2 → 4 `smoke` → 5 `p7` → 6 `soak` → (선택 7) → 8 · 9 | 1차와 같은 순서 · 같은 설정. 기기 기록(3절)은 바뀐 것만 |
+| 2차 | Core 0.3.3 | 2 → 4 `smoke` → 5 `p7` → 6 `soak` → (선택 7) → 8 · 9 | 1차와 같은 순서 · 같은 설정. 기기 기록(3절)은 바뀐 것만 — **D-149/D-154로 하지 않음** |
 
 ## 11. Windows 함정 (조사 `docs/phase-reports/PHASE7_SURVEY_STRUCTURE.md` B.8 요약)
 
