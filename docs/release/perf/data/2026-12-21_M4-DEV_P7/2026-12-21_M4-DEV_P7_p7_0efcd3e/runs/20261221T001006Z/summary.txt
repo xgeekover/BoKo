@@ -1,0 +1,1 @@
+BENCH-04menu	3	headroom	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-04 rep=3 file=20261221T001006Z-BENCH-04menu-r3-headroom-fs-low.json written=true frames=13054 fps_avg=435.11 gpu_timer=unsupported drawn=13054 driver=opengl3 userdir=BoKo_bench

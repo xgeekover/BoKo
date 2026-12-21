@@ -1,0 +1,1 @@
+BENCH-05transition_robo_factory	4	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=4 file=20261220T205935Z-BENCH-05transition_robo_factory-r4-real_use-fs.json written=true frames=324 fps_avg=32.377 gpu_timer=unsupported drawn=324 driver=opengl3 userdir=BoKo_bench

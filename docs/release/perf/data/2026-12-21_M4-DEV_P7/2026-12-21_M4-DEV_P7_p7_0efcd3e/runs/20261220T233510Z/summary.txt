@@ -1,0 +1,1 @@
+BENCH-03worldmap	2	real_use	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-03 rep=2 file=20261220T233510Z-BENCH-03worldmap-r2-real_use-fs-low.json written=true frames=1246 fps_avg=41.511 gpu_timer=unsupported drawn=1246 driver=opengl3 userdir=BoKo_bench

@@ -1,0 +1,1 @@
+RD_RESULT: plan=soak name=2026-12-21_M4-DEV_P7_soak_0efcd3e-2 runs=1 completed=1 failed=0 skipped=0 timeout=0 missing=0 load_failed=0 driver=opengl3 gpu_timer=no rss=ok footprint=ok drawn=ok errors=0 home=isolated userdir=BoKo_bench card=none zip=- check=ok

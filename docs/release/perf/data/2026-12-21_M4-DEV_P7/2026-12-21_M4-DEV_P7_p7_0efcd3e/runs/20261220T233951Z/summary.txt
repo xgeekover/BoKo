@@ -1,0 +1,1 @@
+BENCH-02hub_robo_factory	2	headroom	exit=0	timeout=0	mc2=ok	BOKO_BENCH RESULT: COMPLETED bench=BENCH-02 rep=2 file=20261220T233951Z-BENCH-02hub_robo_factory-r2-headroom-fs-low-s1.0.json written=true frames=11591 fps_avg=386.351 gpu_timer=unsupported drawn=11591 driver=opengl3 userdir=BoKo_bench

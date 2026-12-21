@@ -1,0 +1,57 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.1 Metal - 91.7 - Compatibility - Using Device: Apple - Apple M4
+
+[BoKo INFO] save: core progression catalog set {"achievements":21,"cosmetics":19}
+[BoKo INFO] boot: services assembled {"boot_errors":0,"file_log":false,"lock":"acquired","profile":"bench"}
+[BoKo INFO] i18n: core catalogs registered {"keys":865,"locales":["en","ko"]}
+[BoKo INFO] save: settings not found — defaults {"locale":"en"}
+[BoKo INFO] i18n: locale changed {"locale":"en"}
+[BoKo INFO] module: modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+[BoKo INFO] perf: module.discover_ms {"loaded":4,"modules":4,"ms":62}
+[BoKo INFO] save: save loaded {"errors":0,"migrated_from":0,"preserved":[],"status":"loaded"}
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_clear","core.ach_stages_10","core.ach_stages_30","core.ach_stars_60","core.ach_three_stars_20","core.ach_three_stars_all","adventure_island.ach_world_complete","robo_factory.ach_world_complete","mystery_forest.ach_world_complete","space_adventure.ach_world_complete"],"trigger":"load"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] boot: boot finished — starting {"notice":false,"save":"loaded"}
+BOKO_MARK world_enter_request t=3088 world=adventure_island entry=first
+BOKO_MARK hub_interactive t=3851 world=adventure_island entry=first
+BOKO_BENCH transition metric=world_enter_ms world=adventure_island entry=first stage= ok=true ms=762.5 max_frame_ms=143.3 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_enter_request t=4887 world=adventure_island entry=first stage=adventure_island.s11
+[BoKo INFO] exec: stage opened {"serial":1,"stage_id":"adventure_island.s11"}
+BOKO_MARK puzzle_interactive t=5846 world=adventure_island entry=first stage=adventure_island.s11
+BOKO_BENCH transition metric=stage_enter_ms world=adventure_island entry=first stage=adventure_island.s11 ok=true ms=959.2 max_frame_ms=141.0 slow=1 slow_uncovered=0 core_reloads=0 stale=0/0
+[BoKo INFO] save: achievements unlocked {"ids":["core.ach_first_run"],"trigger":"run_started"}
+[BoKo INFO] save: saved {"reason":"achievement"}
+[BoKo INFO] save: stage success applied {"coins":2,"first_clear":false,"stage_id":"adventure_island.s11","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"1:1","coins":2,"first_clear":false,"save":0,"stage_id":"adventure_island.s11","stars":3,"success":true,"xp":2}
+BOKO_MARK stage_exit_request t=9666 world=adventure_island entry=return stage=adventure_island.s11
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s11"}
+BOKO_MARK hub_interactive t=10629 world=adventure_island entry=return stage=adventure_island.s11
+BOKO_BENCH transition metric=stage_exit_ms world=adventure_island entry=return stage=adventure_island.s11 ok=true ms=962.8 max_frame_ms=84.3 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_enter_request t=11691 world=adventure_island entry=hub stage=adventure_island.s01
+[BoKo INFO] exec: stage opened {"serial":2,"stage_id":"adventure_island.s01"}
+BOKO_MARK puzzle_interactive t=12569 world=adventure_island entry=hub stage=adventure_island.s01
+BOKO_BENCH transition metric=stage_enter_ms world=adventure_island entry=hub stage=adventure_island.s01 ok=true ms=877.6 max_frame_ms=41.7 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+[BoKo INFO] save: stage success applied {"coins":1,"first_clear":false,"stage_id":"adventure_island.s01","stars":3,"xp":2}
+[BoKo INFO] save: saved {"reason":"stage_success"}
+[BoKo INFO] exec: stage evaluated {"attempt_id":"2:1","coins":1,"first_clear":false,"save":0,"stage_id":"adventure_island.s01","stars":3,"success":true,"xp":2}
+BOKO_MARK stage_enter_request t=13393 world=adventure_island entry=next stage=adventure_island.s02
+[BoKo INFO] save: saved {"reason":"stage_leave"}
+[BoKo INFO] exec: stage closed {"reason":"next","stage_id":"adventure_island.s01"}
+[BoKo INFO] exec: stage opened {"serial":3,"stage_id":"adventure_island.s02"}
+BOKO_MARK puzzle_interactive t=14327 world=adventure_island entry=next stage=adventure_island.s02
+BOKO_BENCH transition metric=stage_enter_ms world=adventure_island entry=next stage=adventure_island.s02 ok=true ms=933.6 max_frame_ms=41.7 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK stage_exit_request t=14338 world=adventure_island entry=return stage=adventure_island.s02
+[BoKo INFO] exec: stage closed {"reason":"leave","stage_id":"adventure_island.s02"}
+BOKO_MARK hub_interactive t=15320 world=adventure_island entry=return stage=adventure_island.s02
+BOKO_BENCH transition metric=stage_exit_ms world=adventure_island entry=return stage=adventure_island.s02 ok=true ms=981.6 max_frame_ms=84.0 slow=0 slow_uncovered=0 core_reloads=0 stale=0/0
+BOKO_MARK map_enter_request t=16360 world=adventure_island entry=from_hub
+BOKO_MARK map_interactive t=17036 world=adventure_island entry=from_hub
+BOKO_BENCH transition metric=map_enter_ms world=adventure_island entry=from_hub stage= ok=true ms=675.6 max_frame_ms=34.0 slow=0 slow_uncovered=0 core_reloads=0 stale=0/1
+BOKO_MARK world_enter_request t=17841 world=robo_factory entry=cross
+BOKO_MARK hub_interactive t=18611 world=robo_factory entry=cross
+BOKO_BENCH transition metric=world_enter_ms world=robo_factory entry=cross stage= ok=true ms=770.3 max_frame_ms=84.4 slow=0 slow_uncovered=0 core_reloads=0 stale=0/1
+BOKO_MARK bench_start t=18624 bench=BENCH-05 rep=3 quality=low measurement=real_use content=scene:res://tests/performance/bench/bench_worlds.tscn
+BOKO_MARK bench_measure_start t=21638 bench=BENCH-05
+BOKO_BENCH RESULT: COMPLETED bench=BENCH-05 rep=3 file=20261220T205113Z-BENCH-05transition_adventure_island-r3-real_use-fs.json written=true frames=283 fps_avg=28.253 gpu_timer=unsupported drawn=283 driver=opengl3 userdir=BoKo_bench

@@ -1,0 +1,205 @@
+{
+ "format": "boko.pt02_verdict",
+ "overall": {
+  "verdict": "MET",
+  "devices": [
+   "ref_dev"
+  ],
+  "rule": "자료가 있는 기기 행 가운데 가장 나쁜 값(NOT_MET > UNDECIDABLE > MET) · NO_DATA 행은 뺀다 — 게이트가 읽는 값"
+ },
+ "rows": [
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "status": "COMPLETED",
+   "complete": true,
+   "verdict": "MET",
+   "reason": [],
+   "flags": [
+    "decreased"
+   ],
+   "worlds": 4,
+   "increased": 0,
+   "decreased": 1,
+   "increased_entries": 0,
+   "decreased_entries": 10,
+   "hub_visits": 44,
+   "rows": 50,
+   "orphans_map": [],
+   "world_rows": [
+    {
+     "world": "adventure_island",
+     "hub_first_nodes": 574,
+     "visits": 12,
+     "baseline_nodes": 574,
+     "baseline_stage": "adventure_island.s01",
+     "max_nodes": 574,
+     "min_nodes": 569,
+     "increased": [],
+     "decreased": [
+      {
+       "stage": "adventure_island.s03",
+       "nodes": 573,
+       "delta": -1
+      },
+      {
+       "stage": "adventure_island.s04",
+       "nodes": 573,
+       "delta": -1
+      },
+      {
+       "stage": "adventure_island.s05",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s06",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s07",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s08",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s09",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s10",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s11",
+       "nodes": 569,
+       "delta": -5
+      },
+      {
+       "stage": "adventure_island.s12",
+       "nodes": 569,
+       "delta": -5
+      }
+     ],
+     "orphans": [],
+     "verdict": "MET",
+     "reason": [],
+     "flags": [
+      "decreased"
+     ],
+     "first_to_baseline_delta": 0
+    },
+    {
+     "world": "robo_factory",
+     "hub_first_nodes": 563,
+     "visits": 10,
+     "baseline_nodes": 563,
+     "baseline_stage": "robo_factory.s01",
+     "max_nodes": 563,
+     "min_nodes": 563,
+     "increased": [],
+     "decreased": [],
+     "orphans": [],
+     "verdict": "MET",
+     "reason": [],
+     "flags": [],
+     "first_to_baseline_delta": 0
+    },
+    {
+     "world": "mystery_forest",
+     "hub_first_nodes": 629,
+     "visits": 10,
+     "baseline_nodes": 629,
+     "baseline_stage": "mystery_forest.s01",
+     "max_nodes": 629,
+     "min_nodes": 629,
+     "increased": [],
+     "decreased": [],
+     "orphans": [],
+     "verdict": "MET",
+     "reason": [],
+     "flags": [],
+     "first_to_baseline_delta": 0
+    },
+    {
+     "world": "space_adventure",
+     "hub_first_nodes": 460,
+     "visits": 12,
+     "baseline_nodes": 460,
+     "baseline_stage": "space_adventure.s01",
+     "max_nodes": 460,
+     "min_nodes": 460,
+     "increased": [],
+     "decreased": [],
+     "orphans": [],
+     "verdict": "MET",
+     "reason": [],
+     "flags": [],
+     "first_to_baseline_delta": 0
+    }
+   ],
+   "evidence": [
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low.json",
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/rss.csv",
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/soak_stage_pass.jsonl",
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/stdout.log"
+   ]
+  }
+ ],
+ "devices": [
+  {
+   "device_id": "M4-DEV",
+   "class": "ref_dev",
+   "verdict": "MET",
+   "reason": [],
+   "flags": [
+    "decreased"
+   ],
+   "worlds": 4,
+   "increased": 0,
+   "decreased": 1,
+   "passes": 1,
+   "evidence": [
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low.json",
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/rss.csv",
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/soak_stage_pass.jsonl",
+    "runs/20261221T030932Z/20261221T030932Z-BENCH-06soak_stages-r1-real_use-fs-low/stdout.log"
+   ]
+  },
+  {
+   "device_id": "-",
+   "class": "normal",
+   "verdict": "NO_DATA",
+   "reason": [],
+   "flags": [],
+   "worlds": 0,
+   "increased": 0,
+   "decreased": 0,
+   "passes": 0,
+   "evidence": []
+  },
+  {
+   "device_id": "-",
+   "class": "low",
+   "verdict": "NO_DATA",
+   "reason": [],
+   "flags": [],
+   "worlds": 0,
+   "increased": 0,
+   "decreased": 0,
+   "passes": 0,
+   "evidence": []
+  }
+ ],
+ "exact_device_independent": true,
+ "note": "PT-02 허브 노드 수(D-135 ④) — 월드마다 기준 = 허브 두 번째 진입(첫 hub_after_stage) node_count, 그 뒤 진입이 크면 NOT_MET(increased) · 작으면 통과 + decreased(값은 world_rows — 무엇이 사라졌는지는 측정 보고서), orphan_nodes = 0. 정확 기준이라 기기와 무관(N-L07). 시간 예산(stage_enter_ms · stage_exit_ms)은 pt01. increased · decreased = 그런 진입이 있는 월드 수(진입 수는 *_entries)",
+ "inputs": 1,
+ "runs": 1
+}

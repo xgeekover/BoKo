@@ -1,0 +1,8 @@
+{
+ "home": "home_cold_r3",
+ "home_isolated": true,
+ "window_args": "--fullscreen",
+ "rendering_driver_arg": "",
+ "redraw_counters": false,
+ "screenshot": false
+}

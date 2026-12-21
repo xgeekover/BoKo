@@ -11,19 +11,22 @@
 #   ② BENCH-05 P6 부분 ui · status(실사용 · 창 --p6-window 기본 1280x720 · 워밍업 1 s + 창 5 s — BUG-0089 모달 열기 · P7-O2) × --reps-p6(기본 3)
 #   ③ BENCH-08 냉(새 사용자 폴더 home_cold_r<r>) → 온(같은 폴더 바로 다음) · 전체 화면 · 워밍업 1 s + 창 5 s × --reps-boot(기본 5)
 #      — 냉 · 온 짝은 같은 빌드끼리 붙여 돈다(온 = 바로 앞 냉의 셰이더 캐시를 쓰는 다음 실행 — §1.2)
+#   ④ (P7-M 2차 — 고르면만: --only에 transition · 계획 순서는 ① 다음 ② 앞 — ②가 1차처럼 데워진 사용자 폴더에서 돌게) BENCH-05 네 월드 전환 한 바퀴(transition_<world> — run_matrix.sh --plan p7 ⑤와 같은 인수:
+#      실사용 · 전체 화면 · low · --modules real · 워밍업 3 s + 창 10 s · 외부 시간 제한 600 s) × --reps-transition(기본 5). 태그는 `fs`(짧게 —
+#      보관본 경로가 저장소 최장 255자를 넘지 않게, D-145 · D-147). 기본 묶음(--only 없음)은 ①②③ 그대로(1차 72번과 같은 계획).
 #   실행 사이 --pause-s(기본 10 s) 쉼(MC-4). 결과 폴더 = <out>/before_<commit7>/runs/… · <out>/after_<commit7>/runs/…(빌드마다 따로 — 요약 도구가
 #   빌드를 섞지 않게, MC-6). 사용자 폴더 = <out>/<쪽>/home · home_cold_r<r>(MC-7 — 빌드끼리 공유하지 않음).
 #
 # 사용: tools/performance/p7m_ab.sh --before <벤치 빌드 폴더> --after <벤치 빌드 폴더> --out <결과 폴더>
 #         [--device-id M4-DEV] [--device-class ref_dev] [--reps-headroom 5] [--reps-p6 3] [--reps-boot 5] [--p6-window 1280x720]
-#         [--pause-s 10] [--mc-wait 300] [--only headroom|p6|boot](그 묶음만) [--dry-run](실행 목록만)
+#         [--reps-transition 5] [--pause-s 10] [--mc-wait 300] [--only headroom|p6|boot|transition[,…]](그 묶음만 — 쉼표로 여럿) [--dry-run](실행 목록만)
 #   · 빌드 폴더 = BoKo_bench · BoKo_bench.pck · override.cfg · build_info.json · run_bench.sh가 든 폴더(build_windows_bench.sh --step macos-local).
 #   · 이어 돌리기: 같은 --out으로 다시 부르면 결과 JSON이 이미 있는 실행(run_id 꼬리)을 건너뛴다(SKIPPED · TIMEOUT은 다시 돈다).
 # 요약: python3 -I tools/performance/p7m_ab_table.py <결과 폴더> --out <폴더>
 # 절대 경로 · 사용자 이름은 표준 출력에 내지 않는다(빌드 폴더는 이름 마지막 조각만). bash 3.2(macOS 기본)에서 돈다.
 set -u
 BEFORE=""; AFTER=""; OUT=""; DEVICE_ID="M4-DEV"; DEVICE_CLASS="ref_dev"; REPS_H=5; REPS_P6=3; REPS_BOOT=5; P6_WINDOW="1280x720"
-PAUSE_S=10; MC_WAIT=300; ONLY=""; DRY=0
+PAUSE_S=10; MC_WAIT=300; ONLY=""; DRY=0; REPS_T=5
 PUZZLE_SCENE="res://tests/performance/bench/bench_puzzle.tscn"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -35,19 +38,25 @@ while [ $# -gt 0 ]; do
     --reps-headroom) REPS_H="$2"; shift 2 ;;
     --reps-p6) REPS_P6="$2"; shift 2 ;;
     --reps-boot) REPS_BOOT="$2"; shift 2 ;;
+    --reps-transition) REPS_T="$2"; shift 2 ;;
     --p6-window) P6_WINDOW="$2"; shift 2 ;;
     --pause-s) PAUSE_S="$2"; shift 2 ;;
     --mc-wait) MC_WAIT="$2"; shift 2 ;;
     --only) ONLY="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
-    *) echo "usage: p7m_ab.sh --before DIR --after DIR --out DIR [--reps-headroom 5] [--reps-p6 3] [--reps-boot 5] [--only headroom|p6|boot] [--dry-run]" >&2; exit 2 ;;
+    *) echo "usage: p7m_ab.sh --before DIR --after DIR --out DIR [--reps-headroom 5] [--reps-p6 3] [--reps-boot 5] [--reps-transition 5] [--only headroom|p6|boot|transition[,...]] [--dry-run]" >&2; exit 2 ;;
   esac
 done
 for d in "$BEFORE" "$AFTER"; do
   [ -n "$d" ] && [ -x "$d/BoKo_bench" ] && [ -x "$d/run_bench.sh" ] && [ -f "$d/build_info.json" ] || { echo "[p7m_ab] --before/--after must be bench build folders" >&2; exit 2; }
 done
 [ -n "$OUT" ] || { echo "[p7m_ab] --out is required" >&2; exit 2; }
-case "$ONLY" in ''|headroom|p6|boot) ;; *) echo "[p7m_ab] --only must be headroom, p6 or boot" >&2; exit 2 ;; esac
+for g0 in $(echo "$ONLY" | tr ',' ' '); do
+  case "$g0" in headroom|p6|boot|transition) ;; *) echo "[p7m_ab] --only must list headroom, p6, boot or transition (comma separated)" >&2; exit 2 ;; esac
+done
+# 묶음을 도나: --only가 없으면 headroom · p6 · boot(1차와 같은 72번 — transition은 고를 때만), 있으면 그 목록
+want() { if [ -z "$ONLY" ]; then [ "$1" != transition ]; else case ",$ONLY," in *",$1,"*) return 0 ;; *) return 1 ;; esac; fi; }
+WORLDS_T="adventure_island robo_factory mystery_forest space_adventure"
 commit7() { sed -n 's/.*"git_commit": *"\([0-9a-f]\{7\}\)[0-9a-f]*".*/\1/p' "$1/build_info.json" | head -n 1; }
 C_BEFORE="$(commit7 "$BEFORE")"; C_AFTER="$(commit7 "$AFTER")"
 [ -n "$C_BEFORE" ] && [ -n "$C_AFTER" ] || { echo "[p7m_ab] build_info.json has no git_commit" >&2; exit 2; }
@@ -58,7 +67,7 @@ mkdir -p "$S_BEFORE/runs" "$S_AFTER/runs"
 # 계획 줄: 묶음|쪽(before|after)|bench|kind|rep|measurement|window|tag|home|warmup|window_s
 PLAN=()
 side_order() { if [ $(( $1 % 2 )) -eq 1 ]; then echo "before after"; else echo "after before"; fi; }
-if [ -z "$ONLY" ] || [ "$ONLY" = headroom ]; then
+if want headroom; then
   r=1
   while [ $r -le "$REPS_H" ]; do
     for cfg in "BENCH-01|puzzleA_run" "BENCH-01|puzzleA_run_closed" "BENCH-02|hub_robo_factory" "BENCH-04|menu"; do
@@ -67,7 +76,16 @@ if [ -z "$ONLY" ] || [ "$ONLY" = headroom ]; then
     r=$((r + 1))
   done
 fi
-if [ -z "$ONLY" ] || [ "$ONLY" = p6 ]; then
+if want transition; then
+  r=1
+  while [ $r -le "$REPS_T" ]; do
+    for wid in $WORLDS_T; do
+      for sd in $(side_order $r); do PLAN+=("transition|$sd|BENCH-05|transition_$wid|$r|real_use|fs|fs|home|3|10"); done
+    done
+    r=$((r + 1))
+  done
+fi
+if want p6; then
   r=1; wtag="${P6_WINDOW%%x*}-low"
   while [ $r -le "$REPS_P6" ]; do
     for part in ui status; do
@@ -76,7 +94,7 @@ if [ -z "$ONLY" ] || [ "$ONLY" = p6 ]; then
     r=$((r + 1))
   done
 fi
-if [ -z "$ONLY" ] || [ "$ONLY" = boot ]; then
+if want boot; then
   r=1
   while [ $r -le "$REPS_BOOT" ]; do
     for sd in $(side_order $r); do
@@ -105,8 +123,8 @@ done_already() {  # $1 = 세션 · $2 = run_id 꼬리
   printf '{\n "format": "boko.p7m_ab_plan",\n "schema_version": 1,\n "script": "tools/performance/p7m_ab.sh",\n'
   printf ' "before": {"build": "%s", "commit7": "%s", "session": "before_%s"},\n' "$(basename "$BEFORE")" "$C_BEFORE" "$C_BEFORE"
   printf ' "after": {"build": "%s", "commit7": "%s", "session": "after_%s"},\n' "$(basename "$AFTER")" "$C_AFTER" "$C_AFTER"
-  printf ' "device_id": "%s",\n "device_class": "%s",\n "reps": {"headroom": %s, "p6": %s, "boot": %s},\n "p6_window": "%s",\n "pause_s": %s,\n' \
-    "$DEVICE_ID" "$DEVICE_CLASS" "$REPS_H" "$REPS_P6" "$REPS_BOOT" "$P6_WINDOW" "$PAUSE_S"
+  printf ' "device_id": "%s",\n "device_class": "%s",\n "reps": {"headroom": %s, "p6": %s, "boot": %s, "transition": %s},\n "groups": "%s",\n "p6_window": "%s",\n "pause_s": %s,\n' \
+    "$DEVICE_ID" "$DEVICE_CLASS" "$REPS_H" "$REPS_P6" "$REPS_BOOT" "$REPS_T" "${ONLY:-headroom,p6,boot}" "$P6_WINDOW" "$PAUSE_S"
   printf ' "order": "per rep r, per config: before then after on odd r, after then before on even r; boot cold+warm pairs per build",\n "runs": ['
   i=0
   for line in "${PLAN[@]}"; do
@@ -151,6 +169,7 @@ EOF
     puzzleA_run_closed) args+=(--scene "$PUZZLE_SCENE" --layout A --puzzle-mode run --card closed) ;;
     hub_*) args+=(--world "${k#hub_}") ;;
     p6_*) args+=(--p6 "${k#p6_}" --timeout 600) ;;
+    transition_*) args+=(--world "${k#transition_}" --modules real --timeout 600) ;;
     boot_real) args+=(--modules real) ;;
   esac
   [ -n "$wu" ] && args+=(--warmup-s "$wu")

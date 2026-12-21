@@ -1,0 +1,1 @@
+BENCH-08boot_real	1	real_use	exit=0	timeout=0	mc2=LOAD_CONTROL_FAILED(cpu=67% waited=302s)	BOKO_BENCH RESULT: COMPLETED bench=BENCH-08 rep=1 file=20261220T224103Z-BENCH-08boot_real-r1-real_use-fs-low-warm1.json written=true frames=499 fps_avg=99.541 gpu_timer=unsupported drawn=499 driver=opengl3 userdir=BoKo_bench

@@ -1,0 +1,17 @@
+{
+ "mc2_metric": "cpu_pct_10s",
+ "cpu_load_pct_10s_before": 65,
+ "load_max_pct": 15,
+ "cpu_sample_s": 10,
+ "load_avg_1m_record": 9.94,
+ "load_ok": false,
+ "load_control_failed": true,
+ "other_godot_processes": 0,
+ "process_count_method": "executable_name",
+ "mc1_ok": true,
+ "mc_waited_s": 303,
+ "mc_wait_limit_s": 300,
+ "power": "AC Power",
+ "logical_cpus": 10,
+ "recorded_at_utc": "2026-12-20T22:14:14Z"
+}
