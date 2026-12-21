@@ -120,3 +120,43 @@ D-149/D-154로 하지 않은 약속이 남은 줄: 23(측정 횟수 "그 PC를 �
 - 더한 줄 검사(로컬 절대 경로 — 사용자 · 볼륨 · 임시 폴더 머리 · 로컬 사용자 이름 · 개인 메일 · 컴퓨터 이름) = 0.
 - CI(커밋 `93416eea` · 깨끗한 트리) run `20261221T054820Z-93416ee-mjhi`: `CI_VERDICT RESULT: FAIL failed_checks=3` = **PR1 not_run · R3 not_executed=10 failed=0 · R5 BUG-0064(창 시험)** — 예상한 셋뿐. GdUnit testcase **1,948**(P7-M2 기준 1,947 + 새 시험 1) · 실패 0 · `required_tests.json` executed_passed 655 · R1 required 664 missing 0 · G1 dirty=False.
 - 이 절과 보고서 문구 셋(2절 PT-01 예산 칸 · PT-04 `unstable_worst` 문장 · 2.4절 summarize 출처)은 CI 뒤 문서만 커밋.
+
+---
+
+# 후속(Queen D-157 · 사용자 D-158 — 병합 `d90bdaee` 뒤 같은 가지, `main` `dcb026b0` → `849a17e0`(D-158)으로 빨리 감기)
+
+- 지시: ① 예산 확정(Q-P-5 · REQ-PERF-015) ② T2 변경 요청 중 TEST_PLAN 몫 · `p7m_archive.py` 경로 길이 ③ 추출기 · R1 · R2 · E 게이트 유지 · 메모 · 커밋(push 안 함). Godot은 공유 자물쇠(`<git 공통 폴더>/boko_windowed.lock`) 안에서만.
+- 고친 파일: `tests/performance/budgets.json` · `tools/performance/judge_perf.py` · `tests/unit/tools/test_judge_perf.gd`(시험 1개 더함) · `tools/performance/p7m_archive.py` · `docs/quality/PERFORMANCE_PLAN.md`(0.6.6) · `docs/quality/TEST_PLAN.md`(0.7.33) · 이 메모.
+- 고치지 않음: `tools/ci/**`(T2 — PT-02 `overall.verdict` 검사 · 모니터 선언 선택지는 T2가 같은 때에) · 보관본 · 보고서 · BRIEF · INDEX · PHASE7_PLAN.
+
+## 9. 예산 확정(D-157 Q-P-5)
+
+- `budgets.json`: 기준선에서 달성한 **10행 = `severity: fail`**(값 그대로) — 전환 세 행은 `transitions_ms`가 수만 두는 표(`load_budgets` · `p5_tables.py`가 수로 읽음)라 **옆 표 `transitions_severity`**를 더했다(§5.8 v0.6.0 "확정 때 심각도 칸을 더한다"). `runtime_budgets` 7행(`module_discover_ms` · `boot_to_menu_ms_cold` · `video_mem_mib` · `cpu_script_ms_p95` · `cpu_render_ms_p95` · `gpu_render_ms_p95` · `proc_cpu_pct_norm_median`) fail. 나머지 6행 warn 그대로. `note`에 확정 줄.
+- `PERFORMANCE_PLAN` 0.6.6: §5.8 **확정 표 16행**(행마다 확정 값 · 심각도 · 기준선 값 · 근거 파일 링크 · 대조 코드 · 변경 이력) — warn 6행에 "확정 안 함 — 기준선 미달/보류 · P7 게이트 이름 지정 승인 목록(D-157)"(5 → BUG-0102 · 7~9 → BUG-0097 · 0098 · 0099). §1.3 예산 문단 확정 줄. §8 머리 "예산 대조" — 옛 문구 "`severity: fail`로 확정한 항목만 판정에 든다"를 D-157대로 바꿈(확정 예산 = PT 판정 밖 따로 대조 · 게이트 예산 실패 기준 = 그 대조). §5.8 예산 표 머리 · PT-01 통과 기준에 확정 표시.
+- `judge_perf.py` — **확정 예산 대조**(PT 판정 · PT 줄 · 종료 코드 그대로):
+  - 기준 기기 등급(`low` · `normal`) 실행만. `ref_dev`(M4) · `approx` 등은 `skipped_devices`(경고 열 그대로).
+  - 대조 코드가 있는 명령만: `pt01`(전환 세 행 = 전환 예산 표 행 중앙값 · **BENCH-08** = `boot_to_menu_ms_cold|warm`(`engine_ms_at_menu` 중앙값) · `module_discover_ms`(`discover_cold.ms` 중앙값, 냉 · 온 부팅 중 나쁜 쪽) — BENCH-08은 PT-01 입력 밖 그대로 `excluded_runs`) · `pt03`(`rss_design_cap_mib` · `video_mem_mib`) · `pt06`(§1.3 다섯). #4 · #6은 결과 칸만으로 싸고 시험 가능해서 넣었다(사람 대조 아님). 단서: 부팅 값은 엔진 시계 — §1.2 정의(바깥 시계)보다 엔진 시작 전 몫만큼 짧다(런처 기록 없음 · §5.8 표에 적음).
+  - 예산 × 기기 한 항목: 그 기기 행들 가운데 가장 나쁜 값 → MET · NOT_MET(넘는 행 하나라도) · NO_DATA(값 없음 — `미지원`이면 그 글). 행 범위 = 경고 열과 같음(품질 · 측정 · 배율을 가리지 않음 — RD-LOW `gpu_render` 최대 14.83은 ③ medium 여유 행).
+  - 출력: `<cmd>.json` `budget_check` · `.md` 절 · 표준 출력 **PT 줄 앞** `BUDGET_CHECK: <상태> budget= value= max= unit= device= id= source=`(마지막 줄 = low PT 줄 규칙 그대로). warn 예산 · 다른 등급 = 줄 없음.
+- 시험 `test_budget_check_fail_budgets_on_reference_classes_only`(1개): 저장소 `budgets.json` fail = 정확히 10행 · pt06(넘음 NOT_MET · 미지원 NO_DATA · vm_sim warn 줄 없음 · M4 줄 없음 · PT 줄 앞) · pt03(비디오 NOT_MET · RSS 설계 상한 warn 줄 없음) · pt01(전환 MET · NOT_MET · 자료 없음 NO_DATA · BENCH-08 냉 부팅 · discover MET · 온 부팅 warn 줄 없음 · PT01_RESULT 그대로) · fail 없는 예산 파일 = 줄 0.
+
+### 9.1 다시 판정(세 보관본 — `build/scratch/p/rejudge2_P7/`, git 밖)
+
+같은 입력 · 같은 `budgets.json`으로 `main` 판정기(`dcb026b0`)와 고친 판정기를 돌려 비교(`rejudge.py`의 작업 21개 그대로).
+
+| 보관본 | 명령 | PT 줄 · 종료 코드 · 판정 JSON(`budget_check` 밖) | `BUDGET_CHECK` |
+|---|---|---|---|
+| RD-LOW(`…_p7_3f90687`) | pt01 · pt03 · pt04 · pt06 | 차이 **0** | **10줄 모두 MET · NOT_MET 0 · NO_DATA 0** — 전환 518.9 / 752.5 / 725.6 ms · 냉시작 부팅 7,696 ms · discover 197.2 ms · 비디오 72.85 MiB · script 2.949 · render 7.274 · gpu 14.83 ms · proc 12.5 % |
+| M2(`2026-12-21_M4-DEV_P7`) | pt01 × 3 · pt02 · pt03 × 2 · pt04 · pt05 · pt06 | 차이 **0** | 줄 없음 — `skipped_devices` M4-DEV(`ref_dev`) |
+| M1(`2026-12-20_M4-DEV_P7`) | pt01 · pt02 · pt03 × 2 · pt04 · pt05 · pt06 | 차이 **0** | 줄 없음 — 〃 |
+
+## 10. TEST_PLAN 0.7.33 · 보관 경로 길이(D-157 · D-158)
+
+- §4.1 창 게이트 확인 ② 모니터: 켜진 모니터 하나 · 선언한 게이트 모니터 크기와 정확히 같음(기본 2560×1440 — 선언 선택지는 T2가 `run_windowed_gate.sh`에 더함) · 아니면 `WAITING reason=monitor`(종료 5) · `monitor_changed` 경고 · **게이트 모니터 = 단일 1920×1080(사용자 D-158 — 기본 2560×1440) · UX-A03 3840×1080 · 1600×1200 · 1280×1024 창은 건너뜀(창 조건 — 이유 기록) · 그 크기는 headless UX-A08이 덮음**. 문구 = Queen 전갈 그대로 + D-158 "통과로 세지 않음"(`main` `849a17e0`까지 빨리 감음).
+- C4 행에 `C4_paths`(`check_path_length.py` — 경고 검사) · C9 행에 PL1 · §4.2 **PL1 행**(PASS → pass · WARN → warn(실패로 세지 않음) · 표식 없음 · FAIL · 종료 ≠ 0 → fail · 단계 기록 없으면 검사 없음 · 230자 · v1.1 결과 파일 이름 줄인 뒤 fail — Q-T2-2 · 보관본 폴더 이름 그대로 — Q-T2-1).
+- §5.6 `PT02` 칸 = `format` + **`overall.verdict`**(Q-P-3 — 검사 구현 T2).
+- `p7m_archive.py`: 옮기기 전에 보관될 경로(목록 포함 · 저장소 기준 글자 수 — `check_path_length.py`와 같은 셈)가 230자(`--max-path`)를 넘으면 `P7M_ARCHIVE_PATH_OVER <n> <경로>`를 긴 순서로 찍고 **아무것도 쓰지 않은 채** 종료 1(`P7M_ARCHIVE: REFUSED …`). `--allow-long-paths` = 경고만 · 보관 폴더가 저장소 밖 = 재지 않음. 이 도구에는 시험이 없어(지시: "시험이 있으면") 손 확인만: 짧은 경로 = 목록이 고치기 전 도구와 같음(`script` 칸 빼고) · 긴 보관 폴더 = 2경로 287 · 234자 → 거절 · 폴더 안 생김 · `--allow-long-paths` = 경고 뒤 3파일 · 저장소 밖 = `skipped=outside_repo` · `--max-path 60` = 거절.
+
+## 11. 후속 검사
+
+(아래는 CI 뒤 채운다)

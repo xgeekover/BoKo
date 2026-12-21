@@ -96,6 +96,17 @@ PT-01이 읽는 칸(BENCH-05 실행기 tests/performance/bench/bench_transition.
   · pt04: 실행 폴더 conditions.json이 부하 통제 실패(`load_control_failed: true` 또는 `load_ok: false` — §3.1 MC-2 "판정 무효")인 실행은
     무효(invalid_runs)로 빼고 행 · 기기 `load_failed_runs`로 따로 센다(md 칸 "n (무효 — 부하 k · 카드 다름)"). 예전에는 pt06 gpu_util 칸만 뺐다.
     conditions.json이 없는 옛 결과는 예전 동작. 다른 명령(pt01 · pt03 · pt05 · pt06 그 밖 칸)은 바꾸지 않았다(메모 PHASE7_NOTES_P.md — Queen 결정 요청)
+
+**확정 예산 대조(P7-P 후속 — Queen D-157 Q-P-5 · REQ-PERF-015 · PERFORMANCE_PLAN §5.8 v0.6.6)**: budgets.json에서 `severity: fail`인 예산
+  (`transitions_severity` — 전환 세 행 · `runtime_budgets.items[].severity`)을 **기준 기기 등급(low · normal) 실행에서만** 따로 대조한다 —
+  ref_dev(M4) · approx 등 다른 등급은 대조하지 않고(skipped_devices) 경고 열 그대로. **PT 판정 · 표준 출력 PT 줄 · 종료 코드는 바꾸지 않는다**.
+  대조 코드가 있는 명령만: pt01(전환 세 행 = 전환 예산 표 행 중앙값 · BENCH-08 결과 = `boot_to_menu_ms_cold|warm`(content_stats.engine_ms_at_menu
+  중앙값 — 엔진 시계, 바깥 시계 기록 없음) · `module_discover_ms`(content_stats.discover_cold.ms 중앙값, 냉 · 온 부팅 따로 — 나쁜 쪽). BENCH-08은
+  PT-01 입력 밖 그대로(excluded_runs) — 예산 대조만) · pt03(`rss_design_cap_mib` = 행 판정 값 · `video_mem_mib` = 행 비디오 최대) · pt06(§1.3 다섯 —
+  행 칸 p95 · 중앙값). 예산마다 = 그 기기 행들 가운데 가장 나쁜 값 → MET(≤ 한도) · NOT_MET(넘는 행 하나라도) · NO_DATA(값 없음 — 미지원 문자열이면
+  그 값). 출력 = <cmd>.json `budget_check{rule, classes, fail_budgets, items[], counts, skipped_devices}` · .md 절 · 표준 출력 PT 줄 **앞에**
+  `BUDGET_CHECK: MET|NOT_MET|NO_DATA budget=<이름> value=<값|-> max=<한도> unit=<단위> device=<class> id=<device_id> source=<가장 나쁜 행>`
+  (예산 × 기준 기기 한 줄 — warn 예산 · 다른 등급은 줄 없음, 마지막 줄 규칙 그대로)
 """
 import csv
 import json
@@ -134,6 +145,172 @@ def load_budgets(path):
 
 def metric_of(t):
     return t.get("metric") or KIND_METRIC.get(t.get("kind"))
+
+
+# ---------------------------------------------------------------------------------------------- 확정 예산 대조(D-157 — 머리 주석)
+BUDGET_CHECK_CLASSES = ("low", "normal")   # 확정(fail) 예산 대조 = 기준 기기 등급 실행만(ref_dev · approx 등은 대조 안 함 — 경고 그대로)
+BUDGET_CHECK_RULE = ("budgets.json severity fail 예산만 · 기준 기기 등급(low · normal) 실행만 · 예산마다 가장 나쁜 행 값 vs 한도 — "
+                     "PT 판정 · 종료 코드 밖(Queen D-157 · PERFORMANCE_PLAN §5.8 v0.6.6)")
+BOOT_BENCH = "BENCH-08"
+BOOT_KIND_RE = re.compile(r"-(cold|warm)\d*$")          # 런처 실행 이름 끝 …-low-cold · …-low-warm1(p7m_ab_table.py와 같은 가름)
+PT01_BUDGET_NAMES = BUDGET_KEYS + ("boot_to_menu_ms_cold", "boot_to_menu_ms_warm", "module_discover_ms")
+PT03_BUDGET_NAMES = ("rss_design_cap_mib", "video_mem_mib")
+
+
+def load_budget_table(path):
+    """budgets.json → {예산: {max, unit, severity, source}} — transitions_ms(심각도 = transitions_severity, 없으면 warn) + runtime_budgets.items.
+    읽지 못하거나 표가 없으면 그 몫만 빈다(대조 없음 — 각 명령의 예산 읽기 · 사용법 오류 규칙은 그대로)"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    out = {}
+    tm = d.get("transitions_ms")
+    sev = d.get("transitions_severity") if isinstance(d.get("transitions_severity"), dict) else {}
+    if isinstance(tm, dict):
+        for k in BUDGET_KEYS:
+            v = tm.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                out[k] = {"max": float(v), "unit": "ms", "severity": str(sev.get(k, "warn")), "source": "PERFORMANCE_PLAN §5.8"}
+    rb = d.get("runtime_budgets")
+    items = rb.get("items") if isinstance(rb, dict) else None
+    if isinstance(items, dict):
+        for k, v in items.items():
+            if isinstance(v, dict) and isinstance(v.get("max"), (int, float)) and not isinstance(v.get("max"), bool):
+                out[k] = {"max": float(v["max"]), "unit": str(v.get("unit", "")), "severity": str(v.get("severity", "warn")),
+                          "source": str(v.get("source", ""))}
+    return out
+
+
+def _fmt_num(x):
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return "-" if x is None else str(x)
+    return ("%.3f" % x).rstrip("0").rstrip(".")
+
+
+def make_budget_check(table, compared, per):
+    """compared = 이 명령에 대조 코드가 있는 예산 이름, per = {(device_id, class): {예산: [(값, 출처, 근거[])…]}}(값 = 수 또는 "미지원" 같은 글).
+    fail 예산 × 기준 기기 등급 기기마다 한 항목 — 가장 나쁜 수 값으로 MET · NOT_MET, 수가 없으면 NO_DATA"""
+    fails = [n for n in compared if (table.get(n) or {}).get("severity") == "fail"]
+    items = []
+    skipped = []
+    for key in sorted(per):
+        dev, cls = key
+        if cls not in BUDGET_CHECK_CLASSES:
+            skipped.append({"device_id": dev, "class": cls, "reason": class_note(cls) or "not_reference_device"})
+            continue
+        for n in fails:
+            b = table[n]
+            cands = per[key].get(n, [])
+            nums = [c for c in cands if isinstance(c[0], (int, float)) and not isinstance(c[0], bool)]
+            item = {"budget": n, "device_id": dev, "class": cls, "max": b["max"], "unit": b["unit"], "budget_source": b["source"],
+                    "rows": len(nums)}
+            if not nums:
+                txt = sorted({str(c[0]) for c in cands if isinstance(c[0], str)})
+                item.update({"status": "NO_DATA", "value": txt[0] if txt else None, "source": "-", "over_rows": 0, "over_sources": [],
+                             "evidence": [], "reason": "no_numeric_value" if txt else "no_rows"})
+            else:
+                worst = max(nums, key=lambda c: c[0])
+                over = [c for c in nums if c[0] > b["max"]]
+                item.update({"status": "NOT_MET" if over else "MET", "value": round(float(worst[0]), 3), "source": worst[1],
+                             "over_rows": len(over), "over_sources": [c[1] for c in over][:10], "evidence": list(worst[2])})
+            items.append(item)
+    return {"rule": BUDGET_CHECK_RULE, "classes": list(BUDGET_CHECK_CLASSES), "fail_budgets": fails, "items": items,
+            "counts": {s: sum(1 for i in items if i["status"] == s) for s in ("MET", "NOT_MET", "NO_DATA")}, "skipped_devices": skipped}
+
+
+def budget_check_lines(bc):
+    """표준 출력 줄(PT 줄 앞에 낸다 — 마지막 줄 규칙 그대로)"""
+    return ["BUDGET_CHECK: %s budget=%s value=%s max=%s unit=%s device=%s id=%s source=%s" % (
+        i["status"], i["budget"], _fmt_num(i["value"]), _fmt_num(i["max"]), i["unit"] or "-", i["class"], i["device_id"], i["source"])
+        for i in (bc or {}).get("items", [])]
+
+
+def budget_check_md(bc):
+    if not bc:
+        return []
+    md = ["", "## 확정 예산 대조(D-157 — budgets.json severity fail · 기준 기기 등급 %s 실행만 · PT 판정 · 종료 코드 밖)" % " · ".join(bc["classes"]), ""]
+    if not bc["fail_budgets"]:
+        return md + ["- 이 명령이 대조하는 예산 가운데 fail 예산 없음(모두 경고 — 위 표의 예산 열)", ""]
+    if bc["items"]:
+        md += _md_table(["예산", "기기", "등급", "결과", "값", "한도", "출처(가장 나쁜 행)", "대조 행(넘음)"],
+                        [[i["budget"], i["device_id"], i["class"], i["status"], _fmt_num(i["value"]), "%s %s" % (_fmt_num(i["max"]), i["unit"]),
+                          i["source"], "%d (%d)" % (i["rows"], i["over_rows"])] for i in bc["items"]])
+    else:
+        md.append("- 기준 기기 등급 실행 없음 — 대조 항목 없음(fail 예산: %s)" % " · ".join(bc["fail_budgets"]))
+    for s in bc["skipped_devices"]:
+        md.append("- 대조하지 않은 기기: %s(%s — %s · 경고 열 그대로)" % (s["device_id"], s["class"], s["reason"]))
+    return md + [""]
+
+
+def _dev_of_result(r):
+    dev = r.get("device") or {}
+    return (str(dev.get("device_id") or "unknown"), str(dev.get("class") or "unknown"))
+
+
+def _boot_kind(result):
+    for name in (str(result.get("run_id") or ""), str(result.get("_file") or "").rsplit(".", 1)[0]):
+        m = BOOT_KIND_RE.search(name)
+        if m:
+            return m.group(1)
+    return None
+
+
+def pt01_budget_candidates(kept, all_results, budgets):
+    """pt01 명령의 확정 예산 대조 후보 {기기: {예산: [(값, 출처, 근거)]}} — 전환 세 행 = 기기마다 전환 예산 표(judge_transition_budgets) 행 중앙값,
+    부팅 · discover = BENCH-08 완료 결과(PT-01 입력 밖 — 예산 대조만). 부팅 = engine_ms_at_menu(엔진 시계 — §1.2 바깥 시계 기록 없음)"""
+    per = {}
+    for key in sorted({_dev_of_result(r) for r in kept}):
+        tb = judge_transition_budgets([r for r in kept if _dev_of_result(r) == key], budgets)
+        c = per.setdefault(key, {})
+        for t in tb["table"]:
+            if t["median_ms"] is not None:
+                c.setdefault(t["metric"], []).append((t["median_ms"], "%s/%s%s 중앙값(실행 %d)" % (
+                    t["world"], t["entry"], (" " + t["stage"]) if t["stage"] else "", t["runs"]), []))
+    boots = [r for r in all_results if str(r.get("bench_id") or "") == BOOT_BENCH and r.get("result") == "COMPLETED"]
+    for key in sorted({_dev_of_result(r) for r in boots}):
+        mine = [r for r in boots if _dev_of_result(r) == key]
+        c = per.setdefault(key, {})
+        for kind, label in (("cold", "냉"), ("warm", "온"), (None, "종류 모름")):
+            rs = [r for r in mine if _boot_kind(r) == kind]
+            files = [str(r.get("_file")) for r in rs]
+            disc = [x for x in (_num(((r.get("content_stats") or {}).get("discover_cold") or {}).get("ms")) for r in rs) if x is not None]
+            if disc:
+                c.setdefault("module_discover_ms", []).append((round(statistics.median(disc), 1), "BENCH-08 %s discover_cold.ms 중앙값(%d회)" % (
+                    label, len(disc)), files))
+            eng = [x for x in (_num((r.get("content_stats") or {}).get("engine_ms_at_menu")) for r in rs) if x is not None]
+            if kind and eng:
+                c.setdefault("boot_to_menu_ms_" + kind, []).append((round(statistics.median(eng), 1),
+                                                                    "BENCH-08 %s engine_ms_at_menu 중앙값(%d회 · 엔진 시계)" % (label, len(eng)), files))
+    return per
+
+
+def pt03_budget_candidates(v):
+    per = {}
+    for r in v["rows"]:
+        c = per.setdefault((r["device_id"], r["class"]), {})
+        src = "%s %s %s %s" % (r["bench"], r["scene_key"] or "-", r["resolution"] or "-", r["quality"] or "-")
+        for name, val in (("rss_design_cap_mib", r["mem_peak_mib"]), ("video_mem_mib", r["video_peak_mib"])):
+            if val is not None:
+                c.setdefault(name, []).append((val, src, r["evidence"]))
+    return per
+
+
+def pt06_budget_candidates(v):
+    per = {}
+    for r in v["rows"]:
+        c = per.setdefault((r["device_id"], r["class"]), {})
+        src = "%s %s %s %s x%s" % (r["bench"], r["scene_key"] or "-", r["measurement"], r["quality"] or "-", _fmt_num(r["render_scale"]))
+        for metric, stat, name in PT06_BUDGETS:
+            cell = r["cells"].get(metric)
+            if isinstance(cell, dict) and cell.get(stat) is not None:
+                c.setdefault(name, []).append((cell[stat], src, r["evidence"]))
+            elif isinstance(cell, str):
+                c.setdefault(name, []).append((cell, src, r["evidence"]))
+    return per
 
 
 PT01_BENCH = "BENCH-05"            # §8 PT-01 절차 "BENCH-05 대본에서 월드마다" · §2.4 p7 ⑤(P7-J2 J-1)
@@ -355,6 +532,7 @@ def write(out_dir, v):
             t["budget_ms"], t["status"], t["max_frame_ms_max"], "모름" if t["slow_uncovered_total"] is None else t["slow_uncovered_total"]))
     for p in tb["over"]:
         md.append("- 예산 초과(경고): %s" % p)
+    md += budget_check_md(v.get("budget_check"))
     md.append("- %s" % v["note"])
     with open(os.path.join(out_dir, "pt01.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md) + "\n")
@@ -1828,6 +2006,7 @@ def write_p7(out_dir, cmd, v):
                               ",".join(w["reason"] + w["flags"])] for w in p["world_rows"]])
             for o in p["orphans_map"]:
                 md.append("- 월드맵 줄 orphan: %s %d" % (o["kind"], o["orphans"]))
+    md += budget_check_md(v.get("budget_check"))
     md += ["", "- %s" % v["note"]]
     with open(os.path.join(out_dir, cmd + ".md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md) + "\n")
@@ -1919,13 +2098,19 @@ def main_p7(cmd, args):
         v = judge_pt06(runs, budgets)
     v["inputs"] = len(paths)
     v["runs"] = len(runs)
+    if cmd in ("pt03", "pt06"):                                # 확정 예산 대조(D-157) — 판정 · 종료 코드 밖
+        table = load_budget_table(budgets_file)
+        if cmd == "pt03":
+            v["budget_check"] = make_budget_check(table, PT03_BUDGET_NAMES, pt03_budget_candidates(v))
+        else:
+            v["budget_check"] = make_budget_check(table, tuple(b for _m, _s, b in PT06_BUDGETS), pt06_budget_candidates(v))
     if not out:
         out = default_out_p7(paths)
     elif not P7_PATH_RE.search(os.path.abspath(out).replace(os.sep, "/")):
         print("judge_perf: warning: --out path has no _P7 — the E gate (check_required_tests.py --evidence) will not find %s.json there"
               % cmd, file=sys.stderr)
     write_p7(out, cmd, v)
-    for line in result_lines(cmd, v):
+    for line in budget_check_lines(v.get("budget_check")) + result_lines(cmd, v):
         print(line)
     return 0
 
@@ -1961,10 +2146,17 @@ def main(argv):
         return 2
     if budget_override is not None:
         budgets["world_enter_ms"] = budget_override
-    kept, excluded = pt01_inputs(find_results(paths))
+    all_results = find_results(paths)
+    kept, excluded = pt01_inputs(all_results)
     v = judge_pt01(kept, budgets["world_enter_ms"], reps, budgets, excluded)
+    table = load_budget_table(budgets_file)                    # 확정 예산 대조(D-157) — 판정 · 종료 코드 밖
+    if budget_override is not None and "world_enter_ms" in table:
+        table["world_enter_ms"]["max"] = budget_override
+    v["budget_check"] = make_budget_check(table, PT01_BUDGET_NAMES, pt01_budget_candidates(kept, all_results, budgets))
     if out:
         write(out, v)
+    for line in budget_check_lines(v["budget_check"]):
+        print(line)
     tb = v["transition_budgets"]
     print("TRANSITION_BUDGETS: %s rows=%d over=%d device=%s" % (tb["status"], len(tb["table"]), len(tb["over"]), v["device"]))
     print("PT01_RESULT: %s exact=%s budget=%s reps=%s device=%s transitions=%d" % (v["verdict"], v["exact"], v["budget"], v["reps"],
