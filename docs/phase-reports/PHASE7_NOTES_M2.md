@@ -59,7 +59,7 @@
 
 - **`tools/performance/p7m_ab.sh`** — ④ 전환 묶음 더함: I1 효과(전환 2 ~ 3틀 길어짐 — I1 메모 8절 확인 요청)를 같은 시각 A/B로 보려면 BENCH-05 네 월드 전환이 묶음에 있어야 했다.
   `--only`가 쉼표 목록(headroom · p6 · boot · transition)을 받고, transition은 `--only`로만 켠다(기본 = 1차와 같은 72실행 · 같은 순서 — 마른 실행으로 1차 `ab_plan.json`과 같음 확인). 전환 실행 = `--world <id> --modules real --timeout 600`,
-  반복 `--reps-transition`(기본 5 = §3.2 · `p7` ⑤와 같음). **실행 태그를 `fs`로 짧게** 했다(보관 경로 길이 — 7절). `ab_plan.json`에 `transition` 반복 수 · `groups` 칸.
+  반복 `--reps-transition`(기본 5 = §3.2 · `p7` ⑤와 같음). **실행 태그를 `fs`로 짧게** 했다(보관 경로 길이 — 6절). `ab_plan.json`에 `transition` 반복 수 · `groups` 칸.
 - **`tools/performance/p7m_ab_table.py`** — ④ 표(결과 최상위 `transitions[]`: 지표 · 월드 · 진입 · 스테이지마다 ms · 틀 수 · 전환 중 최대 틀 · 덮개 밖 > 100 합 · 실패)와 P6 표의 "> 100 표본"(§5.8 — 표본마다 덮개 밖 최대 틀이 100 ms를 넘은 수 / 표본 수) 열.
   `content_stats.transitions`는 정수(수)라 쓰지 않는다. 1차 보관본으로 회귀 확인: 65행 · 값 그대로 + 새 열(보코 상태 월드맵 위 20/20 → 30/30 · 메인 → 월드맵 2/2 · 3/3 — 1차 보고서 값과 맞음).
 - 판정 도구 · 런처 · 제품 코드는 고치지 않았다. 도구 코드가 바뀌어 측정 뒤 `tools/ci/run_ci.sh --phase 7`을 돌렸다(9절).
@@ -99,7 +99,7 @@
 
 ## 8. Queen 결정 요청
 
-- **Q-M2-1 BUG-0097 상태**: 437af16이 1920x1080에서도 재현(3/3 · 132.8 ~ 136.0 ms)하고 마지막 빌드는 0/8(≤ 21.7 ms) · 전환 160개 덮개 밖 100 넘음 0 → **측정 근거 충족, `검증됨` 제안**(M4 참고 · INDEX 2절 뜻대로 게이트 CI 통과 뒤 Queen이 바꿈).
+- **Q-M2-1 BUG-0097 상태**: 437af16이 1920x1080에서도 재현(3/3 · 132.8 ~ 136.0 ms)하고 마지막 빌드는 0/8(≤ 21.7 ms) · 전환 160개 덮개 밖 100 넘음 0 → **측정 근거 충족, `검증됨` 제안**(M4 참고 · INDEX 1절 뜻대로 게이트 CI 통과 뒤 Queen이 바꿈).
 - **Q-M2-2 BUG-0089 상태**: 보코 상태 몫은 재현(30/30) → 0/80으로 고침 확인. **설정 몫은 마지막 빌드에서 2/8이 100 ms를 넘는다**(103.2 · 112.4 — 437af16 3/3 · 3f90687 3/3) → **`검증됨` 제안 안 함**.
   ⓐ `분석됨`으로 되돌리고(D-143 선례) 설정 몫을 남은 일로 적기 또는 ⓑ 설정 몫을 새 결함으로 떼고 BUG-0089를 보코 상태 몫으로 좁혀 `검증됨` — 결정 바란다. 1차(2560x1440)의 437af16 설정 58 ~ 65 ms와의 차는 화면 조건 다름 — 직접 비교 아님(결론 없음).
 - **Q-M2-3 새 결함 후보 C-M2-1 — 배움 노트(`learning_guide` 블록 탭 · 허브 위) 열기 첫 틀 > 100 ms**: 같은 시각 A/B 437af16 0/3(62.9 ~ 69.3) → 마지막 3/3(108.1 ~ 113.1, +70.6 %) · `p7` 3/3(102.9 ~ 119.5) · ab 유효 0/2(71.1 · 93.8).
@@ -118,3 +118,7 @@
 - **E 게이트** `python3 -I tools/ci/check_required_tests.py --evidence --phase 7 --repo .` → `REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=7 items=10 present=6 incomplete=1 not_run=3`(측정 전과 같음).
   PERF-DATA · PT02 · PT03 · PT04 · PT05 · PT06 = PRESENT. **PERF-REPORT INCOMPLETE = `2026-12-20_RD-LOW-01_P7_r1.md` 몫**(그 파일만 executor · datetime · build · raw_sha256 · verdict_column 빠짐 — 판정기 함수로 파일마다 확인: m1 · m2 빠짐 0). SCN06-3RUN · GATE-RUN · PHASE-REPORT = NOT_RUN(게이트 몫).
 - **개인정보 · 경로**: 커밋 전 더한 줄 전부(`git diff --cached -U0`의 `+` 줄)에서 사용자 홈 · 외부 볼륨 · 임시 폴더 절대 경로 꼴 · 사용자 이름 · 컴퓨터 이름 grep 0줄(지시의 grep 그대로 — 패턴 글자는 이 메모에 적지 않음) · 스테이징한 보관본 파일 목록 대조(`ARCHIVE_MANIFEST.json`의 보관본 SHA-256 = `git show :<경로> | shasum -a 256`) · `git ls-files` 경로 최대 길이 — 아래 커밋 기록.
+- **커밋** `e047929d`(도구 고침 둘 · 보관본 · 보고서 · 이 메모) — 스테이징한 보관본 2,680파일을 `ARCHIVE_MANIFEST.json` 다섯과 대조(`git show :<경로>` SHA-256 = 목록 값, 어긋남 0 · 빠짐 0) · 더한 경로 최대 253자(저장소 전체 최대 255 = 앞선 RD-LOW 보관본 파일).
+- **CI**(도구 코드가 바뀌어서 — 측정이 모두 끝난 뒤, 커밋한 깨끗한 트리) `tools/ci/run_ci.sh --phase 7` → run `20261221T033224Z-e047929-2gv5` · `CI_VERDICT RESULT: FAIL failed_checks=3` —
+  **예상한 FAIL 3만**: PR1 `not_run` · R3 `not_executed=10 failed=0` · R5 BUG-0064(`gdunit_wnd` — 창 몫). 나머지 판정 통과(G1 `commit=e047929dc434 dirty=False phase=7` · R1 `required=664 missing=0` · R2 `dup=0 orphan=0 placement=0` · R4 `planned_total=665` · S1 44/44 · GdUnit4 testcase 1947).
+- 이 줄과 절 번호 몇 개(보고서 · 메모의 교차 참조)는 CI 뒤 문서만 고친 둘째 커밋으로 더했다(R1 다시 통과 확인).
