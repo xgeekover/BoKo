@@ -44,6 +44,9 @@ extends Node
 ##   §7.2) → ContentRoot add_child → UIRoot = replace(&"explore_hud", {world_id})(화면 표에 없으면 clear() — 위와 같은 규칙).
 ## 전환 연출(UI_UX_SPEC §2.2): route.transition(cloud_wipe·tile_flip 0.8 s·none)을 덮개에 알린다(덮개가 set_transition을 가지면 — 그림은
 ##   덮개 소유자 P4-U). 길이 = _duration.
+##   (Core 0.3.4 BUG-0100) **움직임 줄이기**(설정 `accessibility.reduce_motion` — UX-R20 · UI_UX_SPEC §7.7)도 함께 넘긴다(`set_transition(kind, reduce_motion)`
+##   → 덮개 = 페이드). 전에는 kind만 넘겨 덮개가 늘 구름 닦기 · 타일 넘김이었다(P4부터). 덮인 채(전환 중) 그 설정이 바뀌면 덮개에 다시 알린다 — 걷기부터
+##   새 모양(덮개 규칙: 모양으로 덮였으면 모양으로, 페이드로 덮였으면 페이드로 걷고, 움직임 줄이기가 켜지면 페이드로 걷는다).
 ## 구독은 메서드 Callable만(D44-6). get_tree().change_scene_*는 쓰지 않는다(SC-1·R-16).
 ## S5 args(P2-D — Queen Q-B1): TEST_SCENE·HUB 콘텐츠 루트의 setup(services, args)에 **셸의 InputManager**(`args["input"]` — 허브가
 ##   자기 것을 따로 만들지 않게: 모달 UI_MODAL·전환 잠금이 탐험 입력을 막는다)와 **AudioManager**(`args["audio"]` — 탐험 효과음, set_audio로
@@ -131,6 +134,8 @@ func setup(services: AppServices, content_root: Node3D, ui: UIManager, overlay_r
 	transition_finished.connect(_report_finished)
 	transition_failed.connect(_report_failed)
 	services.assets.load_finished.connect(_on_load_finished)
+	if services.events != null:
+		services.events.settings_changed.connect(_on_settings_changed)   # (BUG-0100) 덮인 채 움직임 줄이기가 바뀌면 덮개에 다시 알림
 	if ui != null:
 		ui.back_unhandled.connect(_on_back_unhandled)
 		# (P4-I1 — P4-U CR-U2) UIManager 콘텐츠 알림: 화면이 지금 콘텐츠 루트를 물을 길(허브 일시정지 「🏠 출발점으로」 = 콘텐츠 respawn() — WF-10).
@@ -206,8 +211,7 @@ func request(route: Route) -> int:
 	_hub_entry = ""
 	_requested_scope = &""
 	_cover.move_to_front()
-	if _cover.has_method(&"set_transition"):
-		_cover.call(&"set_transition", route.transition)   # 연출 종류(그림 = 덮개 소유자 P4-U)
+	_tell_cover_style(route)
 	_cover.call(&"cover", _duration(route))
 	_debug("transition started", {"route": route.to_dict(), "generation": gen})
 	transition_started.emit(route, gen)
@@ -763,6 +767,25 @@ func _on_back_unhandled() -> void:
 	var content: Node = get_current_content()
 	if content != null and content.has_method("handle_back"):
 		content.call("handle_back")
+
+
+## (BUG-0100) 덮개에 이 전환의 모양 + 움직임 줄이기를 알린다(그림 = 덮개 — 움직임 줄이기면 페이드)
+func _tell_cover_style(route: Route) -> void:
+	if route != null and _cover != null and _cover.has_method(&"set_transition"):
+		_cover.call(&"set_transition", route.transition, _reduce_motion())
+
+
+## (BUG-0100) 설정 accessibility.reduce_motion(UX-R20). 설정 서비스가 없거나 아직 읽지 않았으면 false(기본값)
+func _reduce_motion() -> bool:
+	if _services == null or _services.settings == null or not _services.settings.is_loaded():
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+
+
+## (BUG-0100) 덮인 채(전환 중) 보기 설정이 바뀌면 덮개에 다시 알린다 — 걷기부터 새 모양. 전환 밖이면 다음 request()가 알린다
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"accessibility" and _transitioning:
+		_tell_cover_style(_route)
 
 
 func _duration(route: Route) -> float:
