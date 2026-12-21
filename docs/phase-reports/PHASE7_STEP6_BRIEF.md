@@ -20,7 +20,7 @@
 - **CI**: 끝낼 때 한 번 깨끗한 커밋 트리에서 `tools/ci/run_ci.sh --phase 7`. 정상 FAIL = PR1 `not_run` · R3 `not_executed=10` · R5 `BUG-0064(windowed)` 셋뿐. 확인: `required_tests.json` `failed` = 0 · 자기 BUG 태그가 R3 · R5에 통과로 · 기존 testcase가 하나도 깨지지 않음(P7-M2 CI `2gv5` 기준).
 - 문서를 고치면 R1 · R2 종료 0(R2 `out/`은 되돌림) · 추출기 마지막 줄 `total=665 r4=pass` · E 게이트 `check_required_tests.py --evidence --phase 7` `incomplete=0` 유지.
 - **결함 파일**: F = BUG-0098 · 0099 · 0100 · 0101 · P = BUG-0089 · 0094 · 그 밖은 아무도 고치지 않음. `INDEX.md` · `BRIEF.md` · `PHASE7_PLAN.md` 진행 기록은 Queen만. 새 결함은 메모에 적고 Queen에게(다음 번호 BUG-0102).
-- **창 실행 · 측정 자물쇠(셋 공통)**: 창(비-headless) Godot 실행 · 측정 전에 `mkdir /private/tmp/claude-501/s/919418525573/scratchpad/boko_windowed.lock`이 성공해야 한다(실패면 기다렸다 다시). 끝나면 `rmdir`. 잡은 동안에는 ① 화면 잠김 아님(`ioreg -n Root -d1 -a` `CGSSessionScreenIsLocked` 없음) ② **사람 입력 없음 90 s 이상**(`ioreg -c IOHIDSystem` `HIDIdleTime`)을 확인하고 시작 · 실행 중 입력이 들어오면 그 실행은 버리고 다시. 사용자가 맥을 쓰는 중일 수 있다 — 기다리는 것은 실패가 아니다("창 실행 대기"로 적음).
+- **창 실행 · 측정 자물쇠(셋 공통)**: 창(비-headless) Godot 실행 · 측정 전에 `mkdir "$(git rev-parse --git-common-dir)/boko_windowed.lock"`(모든 worktree가 함께 보는 자리)이 성공해야 한다(실패면 기다렸다 다시). 끝나면 `rmdir`. 잡은 동안에는 ① 화면 잠김 아님(`ioreg -n Root -d1 -a` `CGSSessionScreenIsLocked` 없음) ② **사람 입력 없음 90 s 이상**(`ioreg -c IOHIDSystem` `HIDIdleTime`)을 확인하고 시작 · 실행 중 입력이 들어오면 그 실행은 버리고 다시. 사용자가 맥을 쓰는 중일 수 있다 — 기다리는 것은 실패가 아니다("창 실행 대기"로 적음).
 - **성능 주장**은 같은 시각 A/B(PERFORMANCE_PLAN 3.2절 · `tools/performance/p7m_ab.sh`)로만 · MC-1(다른 Godot · CI 0) 지킴. 고침은 **맥(M4) 참고 값**으로만 확인한다(D-154) — "저사양에서 고쳐졌다"고 쓰지 않는다.
 - **접근성 회귀 금지**: 고대비 · 움직임 줄이기 · 읽어 주기 · `large` · `xx` · 키보드만 길.
 
