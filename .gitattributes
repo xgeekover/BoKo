@@ -39,3 +39,5 @@
 *.zip   binary
 *.exe   binary
 *.dmg   binary
+*.ico   binary
+*.icns  binary
