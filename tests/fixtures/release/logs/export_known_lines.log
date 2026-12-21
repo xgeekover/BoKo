@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+ERROR: Cannot get keys from nonexistent section "preset.0.options".
+   at: get_section_keys (core/io/config_file.cpp:95)
+[1;31mERROR: Cannot get keys from nonexistent section "preset.1.options".[0m
+[ DONE ] savepack

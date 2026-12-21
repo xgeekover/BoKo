@@ -1,0 +1,74 @@
+{
+  "core_version": "0.3.4",
+  "format": "boko.module_report",
+  "generated_at": 1797895542,
+  "mode": "set",
+  "modules": [
+    {
+      "issues": [],
+      "issues_truncated": false,
+      "load_order": 1,
+      "module_id": "adventure_island",
+      "module_version": "1.1.0",
+      "path": "res://modules/adventure_island",
+      "source": "builtin",
+      "status": "loaded",
+      "trust_level": "builtin"
+    },
+    {
+      "issues": [],
+      "issues_truncated": false,
+      "load_order": 2,
+      "module_id": "mystery_forest",
+      "module_version": "1.1.0",
+      "path": "res://modules/mystery_forest",
+      "source": "builtin",
+      "status": "loaded",
+      "trust_level": "builtin"
+    },
+    {
+      "issues": [],
+      "issues_truncated": false,
+      "load_order": 3,
+      "module_id": "robo_factory",
+      "module_version": "1.1.0",
+      "path": "res://modules/robo_factory",
+      "source": "builtin",
+      "status": "loaded",
+      "trust_level": "builtin"
+    },
+    {
+      "issues": [
+        {
+          "code": "STAGE_PALETTE_INCONSISTENT",
+          "details": {
+            "rule": "max_functions > 0 but function blocks are not in the palette"
+          },
+          "file": "stages/s01.json",
+          "json_path": "$.palette.max_functions",
+          "line": null,
+          "message": "palette: max_functions > 0 but function blocks are not in the palette",
+          "phase": "boot",
+          "severity": "warning"
+        }
+      ],
+      "issues_truncated": false,
+      "load_order": 4,
+      "module_id": "space_adventure",
+      "module_version": "1.1.0",
+      "path": "res://modules/space_adventure",
+      "source": "builtin",
+      "status": "loaded",
+      "trust_level": "builtin"
+    }
+  ],
+  "profile": "boot",
+  "schema_version": 1,
+  "sources": [
+    {
+      "error": null,
+      "root": "res://modules",
+      "source_id": "builtin"
+    }
+  ]
+}

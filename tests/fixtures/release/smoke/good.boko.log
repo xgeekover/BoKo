@@ -1,0 +1,9 @@
+2026-12-21T23:25:42Z INFO save core progression catalog set {"achievements":21,"cosmetics":19}
+2026-12-21T23:25:42Z INFO boot services assembled {"boot_errors":0,"file_log":true,"lock":"acquired","profile":"release"}
+2026-12-21T23:25:42Z INFO i18n core catalogs registered {"keys":865,"locales":["en","ko"]}
+2026-12-21T23:25:42Z INFO save settings not found — defaults {"locale":"en"}
+2026-12-21T23:25:42Z INFO i18n locale changed {"locale":"en"}
+2026-12-21T23:25:42Z INFO module modules discovered {"disabled_dependency":0,"loaded":4,"quarantined":0}
+2026-12-21T23:25:42Z INFO perf module.discover_ms {"loaded":4,"modules":4,"ms":114}
+2026-12-21T23:25:42Z INFO save save loaded {"errors":0,"migrated_from":0,"preserved":[],"status":"created_new"}
+2026-12-21T23:25:42Z INFO boot boot finished — starting {"notice":false,"save":"created_new"}
