@@ -29,8 +29,9 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = "PLUG_REHEARSAL RESULT:"
-# 단계 시간 상한(초 — 안쪽 단계 한도와 같다: C0b 60 · C1 300 · C5 300 · C6 15000 — Queen D-122(P6-M 3표본), ci_pipeline.py TIMEOUTS["C6"]와 같은 값. 이전 C6 9900 — D-106 · 5000)
-TIMEOUTS = {"pre_import": 60, "import": 300, "modules": 300, "tests": 15000, "git": 120}
+# 단계 시간 상한(초 — 안쪽 단계 한도와 같다: C0b 60 · C1 300 · C5 300 · C6 16000 — P8-T(D-168 Q-S8-1): 안쪽 시험 실측 최대 3,035.3 s(jk34 · hvvs 3,030.4) × 5 = 15,177 이상, ci_pipeline.py TIMEOUTS["C6"]와 같은 값.
+# 이전 C6 15000 — D-122 · 9900 — D-106 · 5000). 안쪽 한도 합이 바뀌면 ci_pipeline.py TIMEOUTS["PR"]도 같은 커밋에서(tests/unit/tools/test_ci_tools_p8.gd가 대조)
+TIMEOUTS = {"pre_import": 60, "import": 300, "modules": 300, "tests": 16000, "git": 120}
 
 
 # ------------------------------------------------------------------------------------------------ 비교기
