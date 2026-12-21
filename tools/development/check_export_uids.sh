@@ -88,7 +88,7 @@ def walk(set_name, rel, info, src_root, expect=""):
                 if m:
                     entries.append({"set": set_name, "uid": m.group(1), "path": res(p[:-7]), "source": "import", "info": info})
                 continue
-            if f in (".gitkeep", "README.md"):
+            if f in (".gitkeep", "readme.md"):   # 모듈 제작 메모 = 소문자 readme.md(MODULE_SYSTEM 2.1절 v0.7.23 — export_presets.cfg exclude_filter와 같은 이름)
                 continue
             files.append({"set": set_name, "path": res(p)})
             if f.endswith(".tscn") or f.endswith(".tres"):
@@ -185,7 +185,7 @@ for parent in keep:
         if rel in keep or rel in want:
             continue
         ex.append(rel + ("/*" if os.path.isdir(os.path.join(copy, rel)) else ""))
-ex += ["tools/*", "addons/gdUnit4/*", "modules/*/README.md"]
+ex += ["tools/*", "addons/gdUnit4/*", "modules/*/readme.md"]
 m = re.search(r'^\[preset\.\d+\]\n\nname="macos"\n(.*?)(?=^\[preset\.\d+\.options\])', text, re.M | re.S)
 assert m, "macos preset not found"
 body = m.group(1)

@@ -209,8 +209,8 @@ func _plan_shots() -> void:
 	# 꾸미기
 	var looks: Array = [
 		["cos_straw_scarf", {"hat": {"kind": "procedural", "key": "core.mesh.hat_straw"}, "outfit": {"kind": "procedural", "key": "core.mesh.outfit_scarf"}}],
-		["cos_captain_glasses_ocean", {"hat": {"kind": "procedural", "key": "core.mesh.hat_captain"}, "accessory": {"kind": "procedural", "key": "core.mesh.outfit_glasses", "socket": "face"}, "body_color": {"kind": "procedural", "key": "", "color": "#4D8BFF"}}],
-		["cos_leaf_cape_lavender", {"hat": {"kind": "procedural", "key": "core.mesh.hat_leaf", "color": "#5FBF4A"}, "accessory": {"kind": "procedural", "key": "core.mesh.acc_cape"}, "body_color": {"kind": "procedural", "key": "", "color": "#B69CFF"}}],
+		["cos_captain_glasses_ocean", {"hat": {"kind": "procedural", "key": "core.mesh.hat_captain"}, "accessory": {"kind": "procedural", "key": "core.mesh.outfit_glasses", "socket": "face"}, "body_color": {"kind": "procedural", "key": "", "color": "#0096D6"}}],
+		["cos_leaf_cape_lavender", {"hat": {"kind": "procedural", "key": "core.mesh.hat_leaf", "color": "#5FBF4A"}, "accessory": {"kind": "procedural", "key": "core.mesh.acc_cape"}, "body_color": {"kind": "procedural", "key": "", "color": "#A7B1FE"}}],
 		["cos_flag_berry", {"accessory": {"kind": "procedural", "key": "core.mesh.acc_flag", "socket": "hand_r"}, "body_color": {"kind": "procedural", "key": "", "color": "#E05A8A"}}],
 	]
 	for lk: Array in looks:
