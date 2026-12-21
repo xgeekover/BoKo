@@ -131,6 +131,7 @@ func test_evidence_p8_gate_run_and_version_folder() -> void:
 	r = _evidence(repo)
 	assert_str(String(((r["doc"] as Dictionary)["gate"] as Dictionary)["run_id"])).is_equal(RUN_ID)
 	assert_str(String((r["doc"] as Dictionary)["result"])).override_failure_message(String(r["output"])).is_equal("COMPLETE")
+	assert_str(String(r["output"])).contains("EVIDENCE_ITEM GATE-RUN PRESENT files=2 missing=- path=%s%s " % [EV, RUN_ID])   # 대조에 쓴 run이 보인다
 	# 지난 판 폴더의 짝(체크섬 = manifest)이 이번 판의 빠진 체크섬을 채우지 못한다
 	SubprocessRunner.copy_tree(repo.path_join("docs/release/0.3.4"), repo.path_join("docs/release/0.3.3"))
 	DirAccess.rename_absolute(repo.path_join("docs/release/0.3.3/BoKo-0.3.4-SHA256SUMS.txt"), repo.path_join("docs/release/0.3.3/BoKo-0.3.3-SHA256SUMS.txt"))

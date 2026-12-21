@@ -670,8 +670,8 @@ def evidence_main(repo, phase, out_path):
         for it in items:
             if not spec.get("basis"):
                 del it["basis"]   # P7 출력 꼴 그대로(§5.6 v0.7.35 — basis는 P8만)
-            elif it["basis"]:     # path= · files[0] = "있음"의 근거가 된 파일(지난 커밋의 기록이 먼저 보이지 않게)
-                it["files"].sort(key=lambda f: bool(f["missing"]))
+            elif it["basis"]:     # path= · files[0] = "있음"의 근거가 된 파일(지난 커밋의 기록 · 앞선 게이트 run이 먼저 보이지 않게)
+                it["files"].sort(key=lambda f: (bool(f["missing"]), it["id"] == "GATE-RUN" and os.path.basename(f["path"]) != (gate or {}).get("run_id")))
         by = {it["id"]: it for it in items}
         rows = []
         for req, ids in spec["rows"]:
