@@ -14,8 +14,8 @@
 | 3 | `make_warmup()` 방어(계약 — 브리프 3.1-3) | 끝 | 4절 |
 | 4 | BUG-0099 허브 위 배움 노트 열기 첫 틀 | 고침 · 시험 끝 — A/B 남음 | 5절 |
 | 5 | BUG-0098 설정 열기 첫 틀 | 고침 · 시험 끝 — A/B 남음 | 6절 |
-| 6 | BUG-0090 시험 보강 | 진행 전 | — |
-| 7 | (선택) N-I1-01 | 진행 전 | — |
+| 6 | BUG-0090 시험 보강(R-β 4) | 끝 | 7절 |
+| 7 | (선택) N-I1-01 | 하지 않음 — 창 프로파일에서 같은 원인이 보이지 않음 | 5절 |
 | 8 | 발자국 번호 대비 — Queen이 전하는 사용자 결정 뒤 | 결정 받음(사용자 2026-12-21 — 안 A 그대로 · BRIEF 다음 결정 번호로 적힐 예정 — Queen 전달) · 진행 전 | — |
 | 9 | Core 0.3.4 PATCH(마지막) | 진행 전 | — |
 
@@ -117,6 +117,22 @@
   설정 화면은 공개 메서드(`press_choice` · `selected_choice` · `get_parent_button` · `set_licenses_shown` …)와 시험 22개 파일이 숨은 탭의 줄을 바로 찾는다 — 따로 할 일로 남긴다.
 - **BUG-0089 설정 몫(P7-O2)**: 그대로 — 여는 틀에 음성 목록을 묻지 않음(`test_p7_o2_settings_status` · `test_p7_o2_voice_list_cache` PASSED).
 
+## 7. BUG-0090 시험 보강 (R-β 4 — 브리프 3.1-6)
+
+- **빈 곳**: ②의 움직임 줄이기 그림(`still`)은 `_process`를 한 번도 부르지 않았고(시험이 부르지 않음 · 엔진도 부르지 않음) — "다시 그림 0"이 저절로 참이었다.
+  층 변환을 보지 않았고 고대비는 다루지 않았다.
+- **보강**(`tests/integration/ui/test_p7_o1_puzzle_redraw.gd` ② — 같은 `@test-id BUG-0090` 함수, 제품 코드 바꾸지 않음):
+  ②-a 제품의 멈춤 장치 = `is_processing()` 거짓 + 엔진 틀 한 주기 동안 층 변환 · 보이기가 틀마다 그대로 + 다시 그림 0.
+  ②-b `_process`를 **강제로** 한 주기(돌기 · 뛰기 · 손): 움직임 줄이기 그림의 보코 층 크기 변환이 틀마다 항등(눌림은 그 값 그대로 그림 — 변환으로 흉내 내지 않음) ·
+  주기 끝 = 처음 자세 · 시계 = `STILL_PHASE`. 같은 구동의 보통 그림은 항등이 아닌 틀이 있어야 한다(이 확인이 실패할 수 있음을 함께 봄).
+  ②-c 고대비를 켜면(제품 설정 → UIManager 테마 — 그림을 퍼즐 화면 아래에 둠) 그림 아홉 모두 고대비 색 묶음을 읽고, 보이는 그리는 층(그림 노드 + 스크립트 있는 층)이 모두 다시 그려진다.
+- **"층 변환이 항등"의 범위**: 강제 구동에서 움직임 줄이기 그림의 자리 · 돌림은 바뀐다(탐침 — 걷기 · 뛰기 · 되풀이의 보코 · 화살 자리, 돌기의 화살 돌림, 손 · 감지의 소품) —
+  `_process`가 시계를 미는 함수라 그렇다. 제품은 엔진이 그 그림을 돌리지 않는 것(②-a)으로 멈춘다. 그래서 "강제로 돌려도 항등"은 **크기 변환**(눌림)과 주기 끝 복귀로 잡았다.
+  자리까지 항등을 요구하려면 제품을 바꿔야 한다(`_process`가 움직임 줄이기에서 시계를 밀지 않게) — 브리프는 시험 보강만이라 하지 않았다(Q-F-3).
+- **실패할 수 있는지(변이 — 되돌림)**: `new_block_art.gd`에서 ① 고대비(테마 바뀜)에 다시 그리지 않게 ② 움직임 줄이기에도 눌림을 눈금으로 그리게 바꾼 채 → **FAILED 240 failures**
+  (고대비 다시 그림 · 크기 변환 항등 둘 다 잡힘). 되돌린 뒤 PASSED. `git checkout`으로 되돌림 확인.
+- **결과**: 그 suite + `tests/unit/presentation/procedural` 10 suite 실패 0.
+
 ## 9. 실행한 명령과 결과
 
 | 명령 | 결과 |
@@ -136,3 +152,5 @@
 | 창 탐침 `build/scratch/f/probe/test_lg_window.gd`(`run_tests.sh --windowed` · **자물쇠** · 기준 ↔ 고친 것 번갈아 4 + 4 · 2번은 단일 실행 잠금 잔재로 시작 실패 → 버리고 다시) | 5 · 6절 창 값 · 실행마다 입력 없음 |
 | `run_tests.sh`(배움 노트 · 설정 · 보코 상태 · 장면 · 접근성 등 18 suite) · `check_layers.sh` | 108 testcase 실패 0 · L1 PASS violations=0 files=862 |
 | `run_tests.sh --add …/test_p7_f_menu_first_open.gd`(고치기 전 / 고친 뒤) | 3 testcase · 13 failures / 실패 0 |
+| headless 탐침 `build/scratch/f/probe/test_art_probe.gd`(움직임 줄이기 그림 여덟에 `_process` 144번) | 크기 변환 항등 · 자리 · 돌림은 바뀜(7절) |
+| `run_tests.sh --add …/test_p7_o1_puzzle_redraw.gd`(`new_block_art.gd` 변이 / 되돌린 뒤) + `tests/unit/presentation/procedural` | 1 testcase · 240 failures / 실패 0 · procedural 실패 0 |
