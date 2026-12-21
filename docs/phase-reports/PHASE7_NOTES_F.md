@@ -17,7 +17,7 @@
 | 6 | BUG-0090 시험 보강(R-β 4) | 끝 | 7절 |
 | 7 | (선택) N-I1-01 | 하지 않음 — 창 프로파일에서 같은 원인이 보이지 않음 | 5절 |
 | 8 | 발자국 번호 대비 — Queen이 전하는 사용자 결정 뒤 | 끝 — 사용자 결정 2026-12-21(안 A 그대로 · BRIEF 다음 결정 번호로 적힐 예정 — Queen 전달) · 코드 바뀜 없음 · UI_UX_SPEC v0.4.23 | 8절 |
-| 9 | Core 0.3.4 PATCH(마지막) | 진행 전 | — |
+| 9 | Core 0.3.4 PATCH(마지막) | 판 글자 · CHANGELOG · 판 시험 끝 — 확인 10절 | 10절 |
 
 ## 2. BUG-0100 — 움직임 줄이기가 전환 덮개에 닿지 않음
 
@@ -163,3 +163,53 @@
 | `run_tests.sh --add …/test_p7_f_menu_first_open.gd`(고치기 전 / 고친 뒤) | 3 testcase · 13 failures / 실패 0 |
 | headless 탐침 `build/scratch/f/probe/test_art_probe.gd`(움직임 줄이기 그림 여덟에 `_process` 144번) | 크기 변환 항등 · 자리 · 돌림은 바뀜(7절) |
 | `run_tests.sh --add …/test_p7_o1_puzzle_redraw.gd`(`new_block_art.gd` 변이 / 되돌린 뒤) + `tests/unit/presentation/procedural` | 1 testcase · 240 failures / 실패 0 · procedural 실패 0 |
+| R1 · R2 · 추출기(7 · 8절 문서 바뀜 뒤 — 각 커밋 전) | R1 ALL PASS · R2 exit 0(`out/` 되돌림) · `PLANNED_TESTS RESULT: PASS total=665 r4=pass` |
+| `tools/ci/g --headless --path . --import`(판 올린 뒤) | exit 0 |
+| `BOKO_CI_PHASE=7 run_tests.sh --timeout 5400 …`(판 suite 6 · 접근성 suite 11 · 새 시험 5 — 10절) | 22 suite · 103 testcase · 0 errors · 0 failures · exit 0 · 350 s |
+
+## 10. Core 0.3.4 PATCH (브리프 3.1-9 — P7-I2 방식, 태그 없음)
+
+0.3.3 판 올림(`fdd21bc5`)과 같은 꼴 · MODULE_SYSTEM 10.3절 "Phase 7"(판 글자 · project.godot · CHANGELOG 같은 커밋). 태그 `core-v0.3.4` = Queen(병합 순서 T2 → P → F).
+
+| 파일 | 바뀜 |
+|---|---|
+| `core/domain/common/core_info.gd` | `CORE_VERSION` 0.3.3 → **0.3.4** |
+| `project.godot` | `application/config/version` 0.3.3 → **0.3.4**(PS-T05 `test_project_settings.gd`가 같음을 봄) |
+| `tests/fixtures/saves/v1/new_default.json` | 저장 견본 `core_version` 0.3.4 |
+| `tests/unit/domain/common/test_core_info_asset_keys.gd` | 판 시험 `test_core_version_is_semver_0_3_3` → `test_core_version_is_semver_0_3_4`(0.2.0 ~ 0.3.4 받아들임 · 0.3.5 · 0.4.0은 아직 없음) — 함수 이름을 읽는 곳 없음(grep) |
+| `CHANGELOG.md` | `[0.3.4]` 절 — `core-v0.3.3..HEAD` Core 경로 = 이 가지 6파일뿐(`core-v0.3.3..ac7d1001` Core 경로 바뀜 0): BUG-0100 · 0101 · 0099 · 0098 · 미리 그리기 방어 + 시험 · 문서 줄 |
+
+- **PATCH 근거(MINOR 사유 없음)**: 저장 `boko.save` v1 · 설정 키 · 모듈 `schema_version` · 검증 코드 · 케이스 · 번역 키(`localization/` 바뀜 0) 그대로. 새 공개 함수는 진단 · 선택 계약
+  (`get_warmed_screens()` · `get_drawn_style()` · 음성 어댑터 `watch_focus` · `unwatch_focus` · `forget_missing_voices` · 시험 손잡이 `frames_drawn_source`)뿐 — 모듈이 쓰는 계약 아님.
+  네 모듈 · `sky_garden` `minimum_core_version` 0.3.0 그대로(`modules/**` 안 건드림).
+- **병합 때(Queen)**: P7-P · P7-T2가 Core 경로를 바꿔 먼저 병합되면 그 줄을 `[0.3.4]`에 더한다(이 가지는 그 일을 볼 수 없음 — Q-F-5).
+- **확인(headless — 판 올린 트리 · `--import` 다시 exit 0)**: 판을 읽는 suite 6개(`test_core_info_asset_keys` · `test_project_settings` · `test_save_data` · `test_save_migrator` ·
+  `test_kill_mid_session`(IT-SL-08) · `test_save_load_flow`) + **접근성 suite 11개**(P7-I2 3절 묶음 그대로 — UX-H 순회 · 히트 영역 · 읽어 주기 넷 · 고대비 셋 · large/xx 둘) +
+  이 단계 새 시험 5개(BUG-0100 · 0101 · 0099/0098 · 미리 그리기 방어 · BUG-0090) = **22 suite · 103 testcase · 0 errors · 0 failures**(exit 0 · 350 s — 끝 엔진 줄
+  `7 resources still in use at exit`은 GdUnit 판정 밖, I2와 같음). `IT_SL_08 … KILL_HARNESS RESULT: PASS mode=mid checks=40 failed=0` · `UXH H13_NUM PASS combos×langs=24 problems=0` ·
+  글자 대비 최솟값 보통 4.55 · 고대비 10.52(I2와 같은 자리 — 움직임 줄이기 · 고대비 · ko · en · xx 조합). **headless 전부 = 끝 CI**(14절 — I2와 같은 방식).
+
+## 11. 변경 요청 (소유 밖)
+
+| # | 파일 | 요청 | 왜 |
+|---|---|---|---|
+| CR-F-1 | `presentation/procedural/new_block_art.gd`(P7-O1 몫 — 이 단계 소유자 없음) | 움직임 줄이기에서 `_process`가 시계를 밀지 않게(첫 줄 `if _reduce_motion: return`) | 지금은 엔진이 그 그림을 돌리지 않는 것(`set_process(false)`)으로만 멈춘다 — 누가 `_process`를 부르면 자리 · 돌림이 움직인다(7절 탐침). 화면에는 안 보임 · 선택 |
+| CR-F-2 | `INDEX.md`(Queen) | BUG-0098 · 0099 · 0100 · 0101 행 처리 칸 → `수정됨`(결함 파일은 같은 커밋에서 바꿈) | 결함 파일 상태 = `수정됨(2026-12-21 P7-F)` |
+| CR-F-3 | `docs/module-system/MODULE_SYSTEM.md` 10.3절(브리프 5 — T2 몫) | Phase 7 줄에 0.3.4 | 판 올림 = 이 가지 |
+| CR-F-4 | `docs/architecture/ARCHITECTURE.md` · ADR-0024(T2 몫 — 브리프 6) | SceneManager ④ **메뉴 화면 미리 읽기** 한 줄: 앱에서 처음 덮개 연출이 있는 전환의 미리 그리기 차례에 한 번 `WARM_SCREENS`(설정 · 배움 노트 · 보코 상태) 씬을 core 범위 스레드 로딩 · 노드 없음 · 기다리지 않음 · 진단 `get_warmed_screens()`. 배움 노트 쪽은 처음 고를 때 짓기 | 5절 — ADR-0024 "닫으면 해제"(노드)와 부딪히지 않음(리소스만 core 범위) |
+
+## 12. Queen 확인 요청
+
+| # | 내용 |
+|---|---|
+| Q-F-1 | 미리 그리기 "그려진 뒤에만 데워짐"의 **headless 예외**(그린 틀 0 = 그린 것으로 봄) · 시험 손잡이 `frames_drawn_source`(4절 N-F-02) — ADR-0024 정본 줄은 T2가 적을지 |
+| Q-F-2 | 설정 화면 일곱 탭을 처음 고를 때 짓기(BUG-0098 남은 몫 — 6절) — 시험 22개 파일 · 공개 메서드가 숨은 탭 줄을 바로 찾아 따로 할 일로 둘지 |
+| Q-F-3 | CR-F-1을 받을지(BUG-0090 시험은 지금 제품의 멈춤 장치 = `is_processing()` 거짓을 보고, 강제 구동은 크기 변환 · 주기 끝 복귀만 본다 — 7절) |
+| Q-F-4 | 발자국 결정 번호: main에 그 결정 행(`6c2ad0dc` — 다음 번호)이 생겼으나 이 가지 기준(`ac7d1001`)의 BRIEF에는 없어(R1 REF-D) UI_UX_SPEC 0.4.23 · CHANGELOG · 이 메모에 "사용자 결정 2026-12-21, Queen 전달"로 적음 — 병합 때 그 결정 번호로 바꿀지 |
+| Q-F-5 | CHANGELOG `[0.3.4]`에 P7-P · T2 Core 줄(있으면) 더하기 · 태그 `core-v0.3.4` |
+| N-F-01 | BUG-0101을 "설정을 열 때마다"가 아니라 "앱 창이 포커스를 다시 얻을 때 · 음성 없음 기억만"으로 고친 것(3절 — BUG-0095 회귀 시험을 지키려고) 받아들일지 · 알려진 한계(게임 중 음성을 지운 언어는 기억 남음) |
+
+## 13. 새 결함
+
+없음(다음 번호 BUG-0102는 쓰지 않음).
+
