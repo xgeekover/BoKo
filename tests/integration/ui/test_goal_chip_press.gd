@@ -28,13 +28,6 @@ func after_test() -> void:
 	assert_array(errs).override_failure_message(str(errs)).is_empty()
 
 
-## 화면 배선 한 줄(coding_editor_screen.gd `_load_stage` — P8-E 파일이라 Queen이 병합 때 넣는다, 메모 PHASE8_NOTES_H "연결 요청"). 그 줄이 들어오면
-## 이 함수는 아무 일도 하지 않는다 — **병합 때 이 함수와 부르는 줄을 지우면** 이 시험이 그 배선도 지킨다
-static func wire_if_missing(sh: ShellFixture, screen: CodingEditorScreen, stage: StageDefinition) -> void:
-	if screen.top_bar.goal_chip_pressed.get_connections().is_empty():
-		screen.top_bar.bind_stage(sh.services, stage, screen.board_frame.get_overlay().show_goals)
-
-
 func _open_s05(program: Dictionary = {}) -> void:
 	_p = P4Shell.new()
 	await _p.open(self, {}, ["res://modules"], JSON.stringify(preload("res://tools/development/auto_playcheck/p4_main.gd").worlds_done_data(1700000000, 4).to_dict()))
@@ -42,7 +35,6 @@ func _open_s05(program: Dictionary = {}) -> void:
 	await _p.idle()
 	_p.mark_stage_guides_seen(S05)
 	assert_bool(await _p.enter_stage(S05, program)).is_true()
-	wire_if_missing(_p.sh, _p.screen, _p.session().stage)
 	await _p.sh.frames(3)
 
 
@@ -164,7 +156,6 @@ func test_every_goal_chip_of_every_stage_answers() -> void:
 	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
 		for st: StageDefinition in _sh.services.worlds.list_stages(w.module_id):
 			var screen: CodingEditorScreen = L.open_screen(_sh, L.stage_session(_sh, st))
-			wire_if_missing(_sh, screen, st)
 			await _sh.frames(3)
 			var d: Dictionary = st.to_dict()
 			var goals: Array = (d["goals"] as Dictionary)["list"]

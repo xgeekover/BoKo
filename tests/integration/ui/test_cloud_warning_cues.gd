@@ -80,6 +80,7 @@ func _step_to(tick: int) -> void:
 	assert_bool(await _p.wait_until(func() -> bool: return _overlay().marks.get_tick() == tick)).override_failure_message("never reached beat %d" % tick).is_true()
 
 
+## @test-id BUG-0105
 ## ①
 func test_cloud_marks_are_drawn_before_the_first_run() -> void:
 	await _open()
