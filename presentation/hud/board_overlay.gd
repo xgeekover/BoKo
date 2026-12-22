@@ -30,6 +30,9 @@ extends Control
 ##   없음 — 목소리 · 몸짓과 같은 때). 배속에 맞춰 1.2 s 뒤 사라지되, 보드가 멈춰 있으면 읽을 시간을 준다: 한 단계 모드 = 다음 단계까지 · **부탁하는 말로 끝난
 ##   실패** = 실패 패널이 있는 동안(다음 실행 · 처음 자리로까지 — 까닭을 말로 알려 주는 것이 그 말뿐이다). 다른 표시 · 보코를 덮지 않는 자리에만.
 
+## (P8-M — BUG-0119 · §6.14) 붙은 보드의 다른 반응도 스스로 그린다: 처음 자리로 = 시작 칸의 작은 연기 · 코인 줍기 = 그 칸의 반짝(OverlayMarks) · 연료가 바닥남 = 보코 상태
+##   칩의 연료 칸이 주황 테두리로 깜빡(1초에 2번, 3번 뒤 켜진 채 — 다음 실행 · 처음 자리로까지. 움직임 줄이기 = 깜빡이지 않고 켜진 채).
+
 signal hint_requested()
 signal try_step_requested()
 signal hint_more_requested()
@@ -53,6 +56,8 @@ const PATTERN_MAX_W: float = 420.0         # (P8-H) 리듬 말풍선 글 너비 
 const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
 const BOKO_NAME_KEY: String = "core.ui.character"
 const SUCCESS_FACE_PX: Dictionary = {"regular": 88, "compact": 64}
+const FUEL_BLINKS: int = 3
+const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
 const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
 
 var marks: OverlayMarks = null
@@ -112,6 +117,9 @@ var _npc_cell: Vector2i = Vector2i.ZERO     # 말하는 NPC의 칸
 var _npc_asks: bool = false                 # 부탁하는 말인가(고마움 말이 아님)
 var _npc_due: bool = false                  # 1.2 s가 지났지만 보드가 멈춰 있어 남겨 둠
 var _npc_tween: Tween = null
+var _fuel_out: bool = false                 # (P8-M) 연료가 바닥난 실행
+var _fuel_lit: bool = false                 # 지금 연료 칸의 테두리를 그리는가
+var _fuel_tween: Tween = null
 
 
 func _init() -> void:
@@ -125,6 +133,8 @@ func _init() -> void:
 	_actor_row.add_theme_constant_override("separation", UiTokens.GAP_S)
 	_actor_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	actor_chip.add_child(_actor_row)
+	actor_chip.draw.connect(_draw_fuel_alarm)
+	_actor_row.sort_children.connect(actor_chip.queue_redraw)
 	actor_chip.visible = false
 	actor_chip.minimum_size_changed.connect(_queue_layout)
 	add_child(actor_chip)
@@ -409,7 +419,9 @@ func show_step_info(info: StepInfo) -> void:
 	var keys: Array = counts.keys()
 	keys.sort()
 	for k: Variant in keys:
-		_actor_row.add_child(_icon_rect(String(ACTOR_ICONS.get(String(k), "package")), 32))
+		var icon: TextureRect = _icon_rect(String(ACTOR_ICONS.get(String(k), "package")), 32)
+		icon.set_meta(&"kind", String(k))
+		_actor_row.add_child(icon)
 		var n := Label.new()
 		n.theme_type_variation = &"NumberLabel"
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -482,6 +494,7 @@ func clear() -> void:
 	_hide_banners()
 	_hide_warning()
 	hide_npc_line()
+	_stop_fuel_alarm()
 	actor_chip.visible = false
 	marks.clear_marks()
 	_layout()
@@ -728,6 +741,7 @@ func bind_board(stage: PuzzleStage) -> void:
 	var presenter: BoardPresenter = stage.get_presenter()
 	if presenter != null and not presenter.command_started.is_connected(_on_board_command):
 		presenter.command_started.connect(_on_board_command)
+		presenter.returned_to_start.connect(marks.puff)
 	var controller: ExecutionController = stage.get_controller()
 	if controller != null and not controller.state_changed.is_connected(_on_board_state):
 		controller.state_changed.connect(_on_board_state)
@@ -745,6 +759,8 @@ func _on_host_child_left(node: Node) -> void:
 		marks.show_goal_cells([] as Array[Vector2i])
 		hide_pattern()
 		hide_npc_line()
+		_stop_fuel_alarm()
+		marks.clear_bursts()
 
 
 func _on_projection_changed() -> void:
@@ -752,13 +768,86 @@ func _on_projection_changed() -> void:
 	_queue_layout()                                # 칸에 붙은 말풍선 자리도 새 시점으로
 
 
-# ------------------------------------------------------------------ (P8-M — BUG-0117) NPC 말풍선
+# ------------------------------------------------------------------ (P8-M — BUG-0117 · 0119) 보드 사건 → 2D 반응
 
-## 보드가 명령 하나를 그리기 시작했다 — NPC가 말하는 명령이면 말풍선
+## 보드가 명령 하나를 그리기 시작했다: NPC가 말함 = 말풍선 · 코인을 주움 = 반짝(그 코인이 떠오르는 때) · 연료가 바닥남 = 연료 칸 깜빡
 func _on_board_command(events: Array[SimulationEvent], _generation: int, _command_seq: int) -> void:
 	for e: SimulationEvent in events:
-		if e != null and e.type == SimulationEventTypes.NPC_SPOKE:
+		if e == null:
+			continue
+		if e.type == SimulationEventTypes.NPC_SPOKE:
 			show_npc_line(String(e.data.get("entity_id", "")), String(e.data.get("line_key", "")))
+		elif e.type == SimulationEventTypes.OUT_OF_FUEL:
+			_start_fuel_alarm()
+		elif e.type == SimulationEventTypes.ITEM_COLLECTED and String(e.data.get("entity_type", "")) == "coin":
+			_glint_coin(e, events)
+
+
+func _glint_coin(e: SimulationEvent, events: Array[SimulationEvent]) -> void:
+	var presenter: BoardPresenter = _board.get_presenter() if is_instance_valid(_board) else null
+	var coin: EntityView = presenter.get_entity_view(String(e.data.get("entity_id", ""))) if presenter != null else null
+	if coin == null or coin.fog_hidden:
+		return
+	for step: Dictionary in (BoardPresenter.plan(events)["steps"] as Array):
+		if step["event"] == e:
+			marks.glint(coin.cell, float(step["t"]) / maxf(0.01, presenter.get_speed()))
+			return
+
+
+func _start_fuel_alarm() -> void:
+	_stop_fuel_alarm()
+	_fuel_out = true
+	_set_fuel_lit(true)
+	if _reduce_motion:
+		return
+	_fuel_tween = create_tween()
+	for i: int in range(FUEL_BLINKS - 1):
+		_fuel_tween.tween_interval(FUEL_BLINK_SEC)
+		_fuel_tween.tween_callback(_set_fuel_lit.bind(false))
+		_fuel_tween.tween_interval(FUEL_BLINK_SEC)
+		_fuel_tween.tween_callback(_set_fuel_lit.bind(true))
+
+
+func _stop_fuel_alarm() -> void:
+	if _fuel_tween != null and _fuel_tween.is_valid():
+		_fuel_tween.kill()
+	_fuel_tween = null
+	_fuel_out = false
+	_set_fuel_lit(false)
+
+
+func _set_fuel_lit(on: bool) -> void:
+	_fuel_lit = on
+	actor_chip.queue_redraw()
+
+
+## 연료가 바닥난 실행인가 · 지금 켜져 있는가(시험 · 진단)
+func is_fuel_out() -> bool:
+	return _fuel_out
+
+
+func is_fuel_lit() -> bool:
+	return _fuel_lit
+
+
+## 연료 그림 + 숫자를 두르는 주황 테두리(칩 바탕 위 · 그림 아래)
+func _draw_fuel_alarm() -> void:
+	if not _fuel_lit:
+		return
+	for i: int in range(_actor_row.get_child_count() - 1):
+		var icon: Control = _actor_row.get_child(i) as Control
+		if String(icon.get_meta(&"kind", "")) != "fuel":
+			continue
+		var both: Rect2 = Rect2(icon.position, icon.size).merge(Rect2((_actor_row.get_child(i + 1) as Control).position, (_actor_row.get_child(i + 1) as Control).size))
+		var ring := StyleBoxFlat.new()
+		ring.bg_color = Color(BlockView.pal(self, &"oops_orange"), 0.35)
+		ring.border_color = BlockView.pal(self, &"oops_line")
+		ring.set_border_width_all(4)
+		ring.set_corner_radius_all(UiTokens.RADIUS_M)
+		actor_chip.draw_style_box(ring, Rect2(_actor_row.position + both.position, both.size).grow_individual(6.0, 2.0, 8.0, 2.0))
+
+
+# ------------------------------------------------------------------ (P8-M — BUG-0117) NPC 말풍선
 
 
 ## 그 보드 NPC(엔티티 id)가 line_key를 말한다. 말이 없거나 이 언어에 문장이 없거나 안개에 숨었으면 아무것도 안 함

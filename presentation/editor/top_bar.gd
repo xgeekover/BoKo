@@ -16,6 +16,9 @@ extends Control
 ## (P8-J — §4.1 · §4.3 · WF-06 "섬 이름 · 3 제목") **섬 이름과 스테이지 번호** = 제목 줄 앞의 섬 그림(P8-M: 그 섬의 `map.icon`) + 이름, 그리고 제목과 같은 글자의 번호(스테이지 선택 타일의 번호와
 ##   같은 StageCard.number). 누르는 것이 아니라서 칩 모양이 아니다. 제목 줄에서 **제목이 지금 글자 크기 그대로 들어가고 남는 자리에만** 놓는다 — 번호가 먼저고
 ##   (짧고, 아이가 "3번"으로 찾는다) 섬 이름은 그다음. 안 들어가면 그리지 않는다. 그래서 미션 줄 · 목표 칩 · 제목 글자 · 보상 미리보기는 둘이 있으나 없으나 똑같다.
+## (P8-M — BUG-0119 · §6.14 "목표 진행" · §6.11-1) **목표 칩의 반응**: 진행 숫자가 늘면 그 칩이 한 번 튀어 오른다(BUMP → 1, 300 ms). 마지막 목표가 채워져 목표가 모두 이뤄지면
+##   칩이 왼쪽부터 150 ms 간격으로 ✔로 뒤집힌다(그림 = 체크, 숫자는 그대로). 다시 하나라도 풀리면(깃발에서 벗어남 · 처음 자리로) 바로 예전 그림. 움직임 줄이기 = 튀지 않고
+##   흐렸다 또렷해짐(150 ms) · 뒤집지 않고 차례로 그림만 바뀜. 그림만 움직인다(offset_transform_visual_only) — 칩의 자리 · 누를 곳 64 px은 그대로.
 
 signal pause_pressed()
 signal mission_pressed()
@@ -54,6 +57,10 @@ const COIN_ICON: String = "res://assets/ui/icons/editor/coin.svg"          # 미
 const POPOVER_MIN_W: float = 360.0
 const WORLD_ICON_PX: float = 28.0          # 섬 이름 앞 그림
 const WORLD_GAP: float = 14.0              # 섬 이름 ↔ 번호 · 제목
+const BUMP: float = 1.16                   # 숫자가 늘 때 칩이 튀는 배율(이웃 칩과의 틈 안)
+const FLIP_GAP_SEC: float = 0.15           # 칩과 칩 사이(§6.11-1)
+const FLIP_SEC: float = 0.24               # 칩 하나가 뒤집히는 시간
+const DONE_ICON: String = "check"
 const NUMBER_GAP: float = 10.0             # 스테이지 번호 ↔ 제목
 
 var pause_button: Button = null
@@ -73,6 +80,9 @@ var _briefing: Label = null
 var _chips_box: Control = null
 var _chips: Array[Button] = []
 var _goals: Array[Dictionary] = []         # {type, current, required, label_key}
+var _done: bool = false                    # (P8-M) 목표가 모두 이뤄졌다
+var _flipped: int = 0                      # ✔로 뒤집힌 칩 수(왼쪽부터)
+var _flip_tween: Tween = null
 var _layout_ok: bool = true
 var _popover_text: Label = null
 var _popover_owner: Button = null          # 지금 팝오버를 연 단추(미션 줄 · 목표 칩)
@@ -181,18 +191,30 @@ func set_stage(title_key: String, briefing_key: String, goals: Array[Dictionary]
 	_briefing.text = briefing_key
 	_briefing.visible = not briefing_key.is_empty()
 	_goals = goals.duplicate(true)
+	_set_done(false)
 	_rebuild_chips()
 	if is_inside_tree():
 		relayout()
 
 
-## 목표 진행 갱신(goal_progress — P4 목표 칩 연결 · P3-H)
+## 목표 진행 갱신(goal_progress — P4 목표 칩 연결 · P3-H). 화면이 실행을 반영할 때마다 부른다 — 같은 값이면 아무것도 안 함
 func set_goal_progress(index: int, current: int, required: int) -> void:
 	if index < 0 or index >= _goals.size():
+		return
+	var before: int = int(_goals[index].get("current", 0))
+	if before == current and int(_goals[index].get("required", 1)) == required:
 		return
 	_goals[index]["current"] = current
 	_goals[index]["required"] = required
 	_render_chip(index)
+	if current > before and index < _chips.size():
+		_bump_chip(_chips[index])
+	_set_done(_goals.all(func(g: Dictionary) -> bool: return int(g.get("current", 0)) >= int(g.get("required", 1))))
+
+
+## 그 칩이 ✔로 뒤집혔는가(시험 · 진단)
+func is_chip_done(i: int) -> bool:
+	return i < _flipped
 
 
 func get_goal_chips() -> Array[Button]:
@@ -726,8 +748,68 @@ func _set_chip_count(shown: int, force: bool = false) -> void:
 		c.focus_exited.connect(_on_chip_blur.bind(c))
 		_chips_box.add_child(c)
 		_chips.append(c)
+	if _flip_tween != null and _flip_tween.is_valid():
+		_flip_tween.kill()                       # 옛 칩의 뒤집기
+	_flipped = _chips.size() if _done else 0
 	for i: int in range(_chips.size()):          # 다 만든 뒤에("+n" 칩 판정이 칩 수를 본다)
 		_render_chip(i)
+
+
+## (P8-M) 모두 이뤄짐이 바뀜: 이뤄지면 왼쪽부터 차례로 뒤집고, 풀리면 바로 예전 그림
+func _set_done(done: bool) -> void:
+	if done == _done:
+		return
+	_done = done
+	if _flip_tween != null and _flip_tween.is_valid():
+		_flip_tween.kill()
+	_flip_tween = null
+	if not done or not is_inside_tree():
+		_show_flipped(_chips.size() if done else 0)
+		return
+	_flip_tween = create_tween()
+	_flip_tween.set_parallel(true)
+	var still: bool = _is_motion_reduced()
+	for i: int in range(_chips.size()):
+		var at: float = FLIP_GAP_SEC * float(i)
+		if still:
+			_flip_tween.tween_callback(_show_flipped.bind(i + 1)).set_delay(at)
+			continue
+		var c: Button = _chips[i]
+		_free_draw(c)
+		_flip_tween.tween_property(c, ^"offset_transform_scale", Vector2(0.0, 1.0), FLIP_SEC * 0.4).set_delay(at).from(Vector2.ONE)
+		_flip_tween.tween_callback(_show_flipped.bind(i + 1)).set_delay(at + FLIP_SEC * 0.4)
+		_flip_tween.tween_property(c, ^"offset_transform_scale", Vector2.ONE, FLIP_SEC * 0.6).set_delay(at + FLIP_SEC * 0.4).from(Vector2(0.0, 1.0)) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _show_flipped(n: int) -> void:
+	_flipped = n
+	for i: int in range(_chips.size()):
+		_chips[i].offset_transform_scale = Vector2.ONE if n == 0 else _chips[i].offset_transform_scale
+		_render_chip(i)
+
+
+## (P8-M) 숫자가 늘어난 칩 한 번 튀기(out_back). 움직임 줄이기 = 흐렸다 또렷하게
+func _bump_chip(c: Button) -> void:
+	if not c.is_inside_tree():
+		return
+	var tw: Tween = c.create_tween()
+	if _is_motion_reduced():
+		tw.tween_property(c, ^"modulate:a", 1.0, UiTokens.POP_REDUCED_SEC).from(0.35)
+		return
+	_free_draw(c)
+	tw.tween_property(c, ^"offset_transform_scale", Vector2.ONE, UiTokens.POP_SEC).from(Vector2.ONE * BUMP).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## 그림만 움직이는 변환을 켠다(자리 · 누를 곳은 그대로)
+static func _free_draw(c: Control) -> void:
+	c.offset_transform_enabled = true
+	c.offset_transform_visual_only = true
+	c.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+
+
+func _is_motion_reduced() -> bool:
+	return _services != null and _services.settings != null and bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 
 
 func _render_chip(i: int) -> void:
@@ -736,13 +818,13 @@ func _render_chip(i: int) -> void:
 	var c: Button = _chips[i]
 	var last_more: bool = i == _chips.size() - 1 and _goals.size() > _chips.size()
 	if last_more:
-		c.icon = null
+		c.icon = _icon(DONE_ICON) if is_chip_done(i) else null
 		c.text = tr("core.ui.goal.more").format({"n": _goals.size() - _chips.size() + 1})
 		c.tooltip_text = ""
 		return
 	var goal: Dictionary = _goals[i]
 	var type: StringName = StringName(String(goal.get("type", "")))
-	c.icon = _icon(String(GOAL_ICONS.get(type, "flag")))
+	c.icon = _icon(DONE_ICON) if is_chip_done(i) else _icon(String(GOAL_ICONS.get(type, "flag")))
 	c.text = tr("core.ui.goal.progress").format({"current": int(goal.get("current", 0)), "required": int(goal.get("required", 1))})
 	var args: Dictionary = summary_args_of(goal)
 	# (P6-ED) 인수가 있는 Core 요약(resource_at_least 양)은 그려질 문장 그대로(칩은 자동 번역을 끈다 — 언어가 바뀌면 _notification이 다시 그린다)
