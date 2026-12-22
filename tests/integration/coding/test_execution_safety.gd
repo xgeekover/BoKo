@@ -556,7 +556,7 @@ func test_success_saved_before_outcome_presentation() -> void:
 ## @test-id ES-T14
 ## 성공 연출(ENDING) 중 ① Esc → 일시정지 메뉴 → 「섬으로」 ② 상단 ☰(일시정지) 단추 → 「메인 메뉴」 ③ Stop·Reset·Restart 연타(고정 시드 20회) →
 ## 같은 저장 루트로 다시 조립한 서비스에서 그 스테이지 성공 기록·별·보상 **1회**(평가 사슬이 준 RewardGrant 그대로), 초안 보존, 결과 화면 상태 일관
-## (떠난 화면에 보상 모달 없음 · run_finished 1회 · 갇힘 없음 — EC-END2). R3 AR3-004 재현. FileSaveStorage(user://test/es_t14/<사례>/)
+## (떠난 화면에 보상 모달 없음 · 연타에는 보상 모달 하나 · run_finished 1회 · 갇힘 없음 — EC-END2). R3 AR3-004 재현. FileSaveStorage(user://test/es_t14/<사례>/)
 func test_leave_during_ending_keeps_success() -> void:
 	for case_name: String in ["esc_to_hub", "pause_button_to_main", "mash"]:
 		var root: String = ES_T14_ROOT + case_name + "/"
@@ -618,7 +618,9 @@ func test_leave_during_ending_keeps_success() -> void:
 				p.game().request_quit()                                                # T16 — 초안·진행 flush
 				assert_array(platform.quit_calls).is_equal([0])
 		assert_int(grants.size()).override_failure_message("%s: evaluated again" % case_name).is_equal(1)
-		assert_bool(p.sh.ui().get_stack_ids().has("reward")).override_failure_message("%s: reward modal on a leaving screen" % case_name).is_false()
+		# (P8-L BUG-0129) 연타는 떠나는 것이 아니다 — 처음 자리로 · 다시 실행을 눌러도 그 성공의 보상이 **하나** 뜬다. 떠난 화면에는 여전히 없음
+		assert_int(p.sh.ui().get_stack_ids().count("reward")).override_failure_message("%s: reward modals %s" % [case_name, p.sh.ui().get_stack_ids()]) \
+				.is_equal(1 if case_name == "mash" else 0)
 		if case_name != "mash":
 			assert_int(finished[0]).override_failure_message("%s: run_finished" % case_name).is_equal(1)
 			assert_bool(is_instance_valid(c)).is_true()
