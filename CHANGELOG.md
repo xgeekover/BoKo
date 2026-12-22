@@ -6,7 +6,7 @@
 
 (Core 0.2.0 동결 뒤 변경 — 동결 규칙 MODULE_SYSTEM §10.3: `core/ presentation/ localization/ assets/ addons/ project.godot` 변경은 Core PATCH로 보고)
 
-### Added — Phase 8 (Multi-platform Build & Release, 2026-12-22 ~ 2026-12-23 — 게이트 PASS, 승인 대기)
+### Added — Phase 8 (Multi-platform Build & Release, 2026-12-22 ~ 2026-12-23 — 게이트 PASS, 2026-12-23 승인)
 - 보호자용 설치 안내 ko/en · 릴리스 노트 0.3.5 · 패키지 안내 글 ko/en · Windows 실행 확인 세션 지시서 뼈대(P8-D) — Core 변경 0
 - 릴리스 포장 도구 `tools/ci/package_release.sh`(세 OS 패키지 · 출시 PCK 바이트 대조 · 고지 글 · 스모크 — P8-P) · 릴리스 프리셋과 앱 아이콘(P8-X) · Phase 8 증거 게이트와 시간 한도(P8-T). Core 쪽 기능 · 고침은 `[0.3.5]`
 - **BUG-0140**(출시 도구 — 게임 안의 결함 아님): 자기 자산 대장이 있는 섬을 더하면 포장이 멈추던 것 → 서드파티 행이 없는 대장은 통과. 섬 · 스테이지 개수를 보는 시험은 출시 섬만 센다(섬을 더해도 기존 시험 결과가 그대로 — D-182)

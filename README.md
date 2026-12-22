@@ -16,7 +16,7 @@
 | Phase 5 — World Module Expansion | **게이트 PASS · 2026-12-13 승인** ([결과 보고](docs/phase-reports/PHASE5_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 654/654 · 테스트 1,665 + 창 모드 15, run `20261212T220128Z-4e99025-fzva` — 2회차, 1회차는 W2만 모니터 크기로 실패), 네 월드 44 스테이지(로보 공장섬 · 신비의 숲섬 · 별항구 추가) · 5번째 예제 월드를 Core 변경 없이 꽂는 리허설 PASS · Core 0.2.0 → 0.2.2 · 사람 확인 대기 항목은 나중에(보고서 §9) |
 | Phase 6 — Game Progression & Polish | **게이트 PASS · 2026-12-19 승인** ([결과 보고](docs/phase-reports/PHASE6_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 663/663 · 테스트 1,883 + 창 모드 15, run `20261219T064745Z-f4182ea-yarq` — 앞 창 게이트 `8ljd`는 설정 정보 탭 넘침 BUG-0091로 실패 → Core 0.3.2로 고친 뒤 다시), 보상 · 업적 25 · 꾸미기 23 · 바람방울 32 · 효과음 31 · 음악 6 · 배움 노트 · 보호자 공간 · 쉬어 가기 · 읽어 주기 · 고대비 · Core 0.2.2 → 0.3.0 → 0.3.2 · 사람 확인 대기 항목은 나중에(보고서 §9) |
 | Phase 7 — Optimization & QA | **게이트 PASS · 2026-12-22 승인** ([결과 보고](docs/phase-reports/PHASE7_REPORT.md)) — 저사양 목표 미달 · 판정 불가 행이 있는 채로 이름 지정 승인(보고서 11절) · Core 0.3.2 → 0.3.4 |
-| Phase 8 — Multi-platform Build & Release | **게이트 PASS · 승인 대기** ([결과 보고](docs/phase-reports/PHASE8_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 665/665 · 테스트 2,191 + 창 모드 16, run `20261222T133422Z-a5651f6-4crr` — 2회차, 1회차는 다섯째 섬 꽂기 검사로 실패), 세 OS 출시 파일 · 설치 안내 · 릴리스 노트 · Core 0.3.4 → 0.3.5. Windows · Linux 실행과 사람 확인은 판정 불가(보고서 8절) |
+| Phase 8 — Multi-platform Build & Release | **게이트 PASS · 2026-12-23 승인** ([결과 보고](docs/phase-reports/PHASE8_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 665/665 · 테스트 2,191 + 창 모드 16, run `20261222T133422Z-a5651f6-4crr` — 2회차, 1회차는 다섯째 섬 꽂기 검사로 실패), 세 OS 출시 파일 · 설치 안내 · 릴리스 노트 · Core 0.3.4 → 0.3.5. Windows · Linux 실행과 사람 확인은 판정 불가(보고서 8절) |
 
 ## 설치
 
