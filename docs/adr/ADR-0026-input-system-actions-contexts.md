@@ -17,7 +17,7 @@
 ## 결정
 
 1. **액션만 읽는다**: 게임 코드는 키·버튼 코드를 직접 보지 않고 InputMap **액션 이름**만 본다(`Input.is_action_*`·`InputEvent.is_action*`). 키 배정은 `project.godot` `[input]` 한 곳이고 아래 표가 정본이다.
-2. **입력 문맥 스택**(InputManager, ARCHITECTURE §5.15): `EXPLORE`(허브) · `PUZZLE`(퍼즐 화면) · `UI_MODAL`(모달·텍스트 입력). **맨 위 문맥만** 입력을 받는다. 빈 스택 = 메뉴 문맥(`ui_*`만). 문맥은 `push_context(ctx, owner)` 토큰으로 쌓고, owner가 해제되면 자동으로 빠진다(누수 방지). 전환 중에는 SceneManager가 `set_locked(true)`로 전부 막는다(ADR-0024).
+2. **입력 문맥 스택**(InputManager, ARCHITECTURE §5.15): `EXPLORE`(허브) · `PUZZLE`(퍼즐 화면) · `UI_MODAL`(모달·텍스트 입력). **맨 위 문맥만** 입력을 받는다. 빈 스택 = 메뉴 문맥(`ui_*`만). 문맥은 `push_context(ctx, owner)` 토큰으로 쌓고, owner가 해제되면 자동으로 빠진다(누수 방지). 전환 중에는 SceneManager가 `set_locked(true)`로 전부 막는다(ADR-0024). **구현 기록(2026-12-22, D-180)**: 퍼즐 화면은 `PUZZLE` 문맥을 쌓지 않는다 — 허브를 떠나며 `EXPLORE`가 빠져 빈 스택이 되고, 편집 · 실행 키는 화면이 스스로 받는다. 아이가 겪는 결과는 이 결정과 같다(걷는 키가 퍼즐에서 아무 일도 하지 않음 — `tests/integration/ui/test_move_keys_in_puzzle.gd`).
 3. **읽는 자리**: GUI(Control)가 먼저 먹도록 InputManager는 `_unhandled_input`에서 액션을 의도로 바꾼다. 이동 벡터는 `get_move_vector()`가 맨 위가 `EXPLORE`일 때만 값을 준다. InputManager는 `process_mode = ALWAYS`(일시정지 중 Esc).
 4. **기본 액션·키 표**(정본):
 

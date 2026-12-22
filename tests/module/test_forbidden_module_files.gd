@@ -10,7 +10,7 @@ const Runner := preload("res://tests/module/module_case_runner.gd")
 const Table := preload("res://tests/fixtures/modules/manifest_cases/module_case_table.gd")
 const Kit := preload("res://tests/module/module_test_kit.gd")
 
-const FONTS: Array[String] = ["ttf", "otf", "woff", "woff2"]
+const FONTS: Array[String] = ["ttf", "otf", "woff", "woff2", "ttc", "otc", "pfb", "pfm", "fnt"]
 const NATIVE: Array[String] = ["gdextension", "gdnlib", "dll", "so", "dylib", "cs"]
 const SCRIPT_OR_PACK: Array[String] = ["gdc", "pck", "zip", "remap", "gdshader", "gdshaderinc", "shader"]
 const PROGRAMS: Array[String] = ["exe", "bat", "cmd", "sh", "ps1", "py", "js"]

@@ -32,9 +32,10 @@ const DIR_EXTS: Dictionary = {
 const SIDECAR_EXTS: Array[String] = ["import", "uid"]
 ## `remap`(P4-FS — RA-01, Queen D-086): 엔진은 load(p) 때 `p.remap` 의 path 로 **다른 파일**을 로드한다 — 원본 트리에서는 언제나 금지.
 ## (내보낸 빌드의 `.remap` 은 내보내기 도구가 만든 것이고 ResourceLoader.list_directory 가 원래 이름에 합쳐 보여 주므로 여기 오지 않는다.)
-## 글꼴 넷(P8-N — PRD REQ-MOD-910 Must: 글꼴은 Core가 소유, 모듈에 있으면 거부): 전에는 FILE_UNEXPECTED 경고만 내고 적재됐다
+## 글꼴 아홉(P8-N · D-180 — PRD REQ-MOD-910 Must: 글꼴은 Core가 소유, 모듈에 있으면 거부): 전에는 FILE_UNEXPECTED 경고만 내고 적재됐다
 const FORBIDDEN_EXTS: Array[String] = ["cs", "gdextension", "gdnlib", "dll", "so", "dylib", "framework", "exe", "app", "bat", "cmd",
-		"sh", "ps1", "py", "js", "pck", "zip", "gdc", "gdshader", "gdshaderinc", "shader", "remap", "ttf", "otf", "woff", "woff2"]
+		"sh", "ps1", "py", "js", "pck", "zip", "gdc", "gdshader", "gdshaderinc", "shader", "remap",
+		"ttf", "otf", "woff", "woff2", "ttc", "otc", "pfb", "pfm", "fnt"]
 const SCENE_FILE_EXTS: Array[String] = ["tscn", "scn", "tres", "res"]
 const TEXT_SCENE_EXTS: Array[String] = ["tscn", "tres"]
 const PROBE_SCENE_EXTS: Array[String] = ["tscn", "scn", "glb", "gltf"]

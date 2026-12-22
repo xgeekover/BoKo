@@ -2310,7 +2310,7 @@ PRD에서 **CODING_ENGINE이 담당(공동 담당 포함)인 Must REQ 전부**(8
 | REQ-BLOCK-028 | §1.1 · §1.5 · §2.3 REG-03 |  |
 | REQ-BLOCK-029 | §1.1 · §1.5 · §2.3 REG-03 |  |
 | REQ-BLOCK-030 | §1.1 · §2.3 REG-04 |  |
-| REQ-BLOCK-031 | §1.3 · §2.3 REG-05 · REG-T05 |  |
+| REQ-BLOCK-031 | §1.3 · §2.3 REG-05 · 시험 `tests/unit/coding/test_block_type_enum.gd`(REG-T05는 REG-06을 본다) |  |
 | REQ-BLOCK-032 | §1.3 · §2.3 REG-09 · §4.2 `param_out_of_range` · §3.8 `input_limits` |  |
 | REQ-BLOCK-033 | §1.3 · §2.5 · §3.1 |  |
 | REQ-BLOCK-034 | §2.4 · §2.3 REG-08 · REG-T06 |  |
