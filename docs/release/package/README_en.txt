@@ -18,8 +18,8 @@ Follow the steps below only if someone you know gave you the file directly.
  1. Double-click the dmg file to open it.
  2. In the window that opens, drag BoKo onto the Applications folder.
  3. In the menu at the very top of the screen, click Go, then Applications.
- 4. Double-click BoKo. When the "Not Opened" window appears, click Done.
-    Do not click Move to Trash.
+ 4. Double-click BoKo. When the "Not Opened" window appears, click Done,
+    the lower button. Do not click the blue Move to Trash button.
  5. Click the Apple menu (top left), then System Settings,
     then Privacy & Security.
  6. Scroll down to "Security" and click Open Anyway next to BoKo.

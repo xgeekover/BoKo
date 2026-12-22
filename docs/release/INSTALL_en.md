@@ -41,49 +41,45 @@ If you would like to make sure the file was not changed on the way, see "Extra: 
 
 ## 2. Install on a Mac (macOS)
 
-**You need**: macOS 11 or later. Macs with an Apple chip (M1, M2 and so on) need macOS 13 or later [not checked M-1].
+**You need**: macOS 11 or later. Macs with an Apple chip (M1, M2 and so on) need macOS 13 or later 
 To see your version, click the **Apple menu** in the top left corner, then **About This Mac**.
 
 ### 2-1. Put BoKo in the Applications folder
 
 1. Double-click `BoKo-0.3.5-macos-universal.dmg`.
-   → A window with BoKo in it opens. [not checked M-2]
+   → A window with BoKo in it opens.
 
-   > Picture goes here (taken in stage 3) — M-a: the window you see after opening the file
+   ![The window after opening the file: the Applications folder, BoKo and the notes](images/mac_1_open_dmg.png)
 
 2. Drag **BoKo** onto the **Applications** folder shown in the same window. The text files next to it are notes for you.
    → Wait a moment for it to copy. If you are asked for a password, use the one you log in to this Mac with.
 3. In the menu at the very top of the screen, click **Go**, then **Applications**.
    → If BoKo is in the Applications folder, it worked.
 
-   > Picture goes here (taken in stage 3) — M-b: BoKo in the Applications folder
-
 4. Close the window from step 1. You can leave the file you received where it is.
 
 ### 2-2. First time only: getting past the warning
 
 1. In the Applications folder, double-click **BoKo**.
-   → A window says **"BoKo" Not Opened**. [not checked M-3]
+   → A window says **"BoKo" Not Opened**.
    Under it you will read: 'Apple **could not verify** "BoKo" is free of malware…'
    That means "we could not check". It does not mean malware was found.
 
-   > Picture goes here (taken in stage 3) — M-c: the warning the first time you open BoKo
+   ![The warning the first time you open BoKo: a blue Move to Trash button with Done below it](images/mac_2_first_warning.png)
 
-2. Click **Done**. **Do not click Move to Trash.**
+2. Click **Done**, the lower button. **Do not click the blue Move to Trash button.** It stands out more, so it is easy to click by mistake.
    (If you did, just start again from 2-1.)
 3. Click the **Apple menu** in the top left corner, then **System Settings**.
 4. In the list on the left, click **Privacy & Security**.
 5. Scroll down on the right until you see the heading **Security**.
    → You will see: "BoKo" was blocked to protect your Mac.
 
-   > Picture goes here (taken in stage 3) — M-d: the text under "Security" and the Open Anyway button
+   ![The Security section with the text about BoKo and the Open Anyway button](images/mac_3_open_anyway.png)
 
 6. Check that the name is **BoKo**, then click **Open Anyway** next to it.
 7. If you are asked once more, click **Open Anyway**. [not checked M-4]
 8. If you are asked for your password or fingerprint, do the same as when you log in to your Mac. On a child's account you may need the name and password of a grown-up's (administrator) account.
    → BoKo opens.
-
-   > Picture goes here (taken in stage 3) — M-e: the second question and the password window
 
 **From now on, just double-click BoKo.**
 
@@ -242,15 +238,12 @@ If the lines are different, do not open the file. Get it again.
 
 © 2026 BoKo · All rights reserved
 
-## For the makers — not checked yet (check in stage 3, then remove this part)
+## For the makers — not checked yet
 
-The Mac wording was read from the system text tables of the Mac this project is built on (macOS 27.2). **We have not yet seen the windows themselves or the order they appear in.** Reasons and evidence for each mark are in the Korean guide's last part.
+We saw the warning and the Open Anyway button ourselves with a 0.3.5 candidate marked as downloaded, on the Mac this project is built on (macOS 27.2, 2026-12-22). We did not click through to the end. Reasons and evidence for each mark are in the Korean guide's last part.
 
 | Mark | To check |
 |---|---|
-| M-1 | The oldest supported macOS version |
-| M-2 | What the dmg window looks like, what is in it, and whether opening it shows a warning |
-| M-3 | Whether the warning says "BoKo" or "BoKo – Coding Adventure" |
 | M-4 | Whether a second question and a password window follow Open Anyway |
 | M-5 | How long the Open Anyway button stays |
 | M-6 | Whether a file copied from a USB stick opens without a warning |
