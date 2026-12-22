@@ -15,6 +15,7 @@ const S09: StringName = &"adventure_island.s09"
 const S11: StringName = &"adventure_island.s11"
 const W3_S08: StringName = &"mystery_forest.s08"
 const SCREENS: Dictionary = {"compact": Vector2(1280.0, 720.0), "regular": Vector2(1920.0, 1080.0)}
+const AWAY_MAX: int = 42                  # 꼬리 없이 떨어져 놓인 장면 수(1280×720에서 실패 패널이 NPC까지 덮은 때)
 const LOOKS: Array = [["ko", "normal"], ["en", "normal"], ["ko", "large"], ["en", "large"], ["xx", "large"]]
 
 var _p: P4Shell = null
@@ -205,6 +206,7 @@ func test_the_words_never_cover_anything() -> void:
 				seen += 1
 				await _walk_around(st, npc, problems, no_place)
 	print("NPC_BUBBLE_NO_PLACE %s" % str(no_place))
+	assert_int(int(no_place.get("away from the NPC", 0))).override_failure_message("more words than before stand away from their NPC").is_less_equal(AWAY_MAX)
 	assert_int(int(no_place.get("until folded", 0))).override_failure_message("more scenes than before have no room next to the failure panel").is_less_equal(4)
 	assert_int(seen).override_failure_message("a new NPC stage — look at it, then change this number").is_equal(3)
 	assert_array(problems).override_failure_message(L.summary(problems)).is_empty()
@@ -233,8 +235,14 @@ func _walk_around(st: StageDefinition, npc: Dictionary, problems: Array, no_plac
 						ov.hide_hint()
 						ov.reset_failure_streak()
 						ov.set_actor_cell(at + d)
-						_stage_the_scene(ov, screen, with)
-						ov.show_npc_line(String(npc["id"]), line)
+						if with == "failure":                                      # 실제 차례: 말이 먼저, 패널이 그다음
+							ov.failure_panel.visible = false
+							ov.show_npc_line(String(npc["id"]), line)
+							_stage_the_scene(ov, screen, with)
+							await get_tree().create_timer(BoardOverlay.NPC_SETTLE_SEC + 0.03).timeout
+						else:
+							_stage_the_scene(ov, screen, with)
+							ov.show_npc_line(String(npc["id"]), line)
 						await _sh.frames(2)                                      # 상자들이 제 크기를 찾은 뒤(아이가 보는 모습)
 						if not ov.npc_bubble.visible and with == "failure":              # 패널이 보드를 거의 다 덮은 작은 화면 — 접으면 돌아온다
 							no_place["until folded"] = int(no_place.get("until folded", 0)) + 1
@@ -245,6 +253,10 @@ func _walk_around(st: StageDefinition, npc: Dictionary, problems: Array, no_plac
 							if with != "hint" and look[0] != "xx":
 								problems.append("%s: no place for the words" % tag)
 							continue
+						if int(ov.npc_bubble.get("_side")) == NpcBubble.NO_TAIL:
+							no_place["away from the NPC"] = int(no_place.get("away from the NPC", 0)) + 1
+							if mode == "regular" and with != "hint":
+								problems.append("%s: the words stand away from the NPC although there is room" % tag)
 						problems.append_array(_problems(ov, tag, look[0] == "xx"))
 	_sh.ui().apply_text_size("normal")
 	_sh.services.localization.set_locale("ko")

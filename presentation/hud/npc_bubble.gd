@@ -20,6 +20,7 @@ var _name: LocText = null
 var _text: LocText = null
 var _head: Vector2 = Vector2.INF                                 # 꼬리가 가리키는 곳(부모 좌표)
 var _side: int = SIDE_BOTTOM                                     # 꼬리가 나오는 변
+var _rank: int = -1                                              # 지금 자리가 찾는 차례의 몇째인가(작을수록 좋은 자리)
 
 
 func _init() -> void:
@@ -76,35 +77,33 @@ func place(bounds: Rect2, head: Vector2, npc: Rect2, blocked: Array[Rect2], mode
 	var avoid: Array[Rect2] = [npc]
 	for b: Rect2 in blocked:
 		avoid.append(b.grow(CLEAR))
-	if head.is_equal_approx(_head) and size.is_equal_approx(get_combined_minimum_size()) and _free(Rect2(position, size), bounds, avoid):
-		return true                                               # 그대로 둘 수 있으면 그대로(보코가 걸을 때마다 튀지 않게)
+	var keep: int = _rank if head.is_equal_approx(_head) else -1       # 지금 자리의 순위 — 더 나은 자리가 없으면 그대로(보코가 걸을 때마다 튀지 않게)
 	_head = head
-	for near: bool in [true, false]:
-		if _find_spot(bounds, npc, avoid, near):
-			queue_redraw()
-			return true
-	return false
-
-
-## near = NPC 곁(꼬리로 가리킨다), 아니면 보드의 빈 곳 어디든(꼬리 없이 — 큰 실패 패널이 NPC까지 덮은 작은 화면. 누가 한 말인지는 얼굴 · 이름이 알린다)
-func _find_spot(bounds: Rect2, npc: Rect2, avoid: Array[Rect2], near: bool) -> bool:
+	var rank: int = 0
 	var last: Vector2 = Vector2.ZERO
 	var base: int = AutoFit.base_size(_text)
-	for px: int in [base, AutoFit.min_size(base)]:                 # 글자는 줄이지 않는 것이 먼저, 안 되면 단추와 같은 규칙으로 85 %(22 px 이상)
-		if px == base:
-			_text.remove_theme_font_size_override(&"font_size")
-		else:
-			_text.add_theme_font_size_override(&"font_size", px)
-		for text_w: float in TEXT_W:
-			_fit(minf(text_w, bounds.size.x - _chrome(_badge.custom_minimum_size.x)))
-			if size.is_equal_approx(last):
-				continue
-			last = size
-			for spot: Array in (_spots(bounds, npc) if near else _loose_spots(bounds, avoid)):
-				if _free(Rect2(spot[0] as Vector2, size), bounds, avoid):
-					position = spot[0] as Vector2
-					_side = spot[1] as int
+	for near: bool in [true, false]:                               # 곁(꼬리로 가리킨다) → 보드의 빈 곳 어디든(꼬리 없이 — 큰 실패 패널이 NPC까지 덮은 작은 화면)
+		for px: int in [base, AutoFit.min_size(base)]:             # 글자는 줄이지 않는 것이 먼저, 안 되면 단추와 같은 규칙으로 85 %(22 px 이상)
+			if px == base:
+				_text.remove_theme_font_size_override(&"font_size")
+			else:
+				_text.add_theme_font_size_override(&"font_size", px)
+			for text_w: float in TEXT_W:
+				rank += 1
+				_fit(minf(text_w, bounds.size.x - _chrome(face)))
+				if rank == keep and _free(Rect2(position, size), bounds, avoid):
 					return true
+				if size.is_equal_approx(last):
+					continue
+				last = size
+				for spot: Array in (_spots(bounds, npc) if near else _loose_spots(bounds, avoid)):
+					if _free(Rect2(spot[0] as Vector2, size), bounds, avoid):
+						position = spot[0] as Vector2
+						_side = spot[1] as int
+						_rank = rank
+						queue_redraw()
+						return true
+	_rank = -1
 	return false
 
 

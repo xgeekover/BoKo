@@ -56,6 +56,7 @@ const PATTERN_MAX_W: float = 420.0         # (P8-H) 리듬 말풍선 글 너비 
 const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
 const BOKO_NAME_KEY: String = "core.ui.character"
 const SUCCESS_FACE_PX: Dictionary = {"regular": 88, "compact": 64}
+const NPC_SETTLE_SEC: float = 0.06          # 실패 패널이 제 높이를 찾는 시간(처음 배치는 한 틀 동안 크게 잰다) — 그 뒤에 NPC 말풍선 자리를 본다
 const FUEL_BLINKS: int = 3
 const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
 const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
@@ -116,6 +117,7 @@ var _npc_on: bool = false                   # (P8-M) NPC가 말하는 중(자리
 var _npc_cell: Vector2i = Vector2i.ZERO     # 말하는 NPC의 칸
 var _npc_asks: bool = false                 # 부탁하는 말인가(고마움 말이 아님)
 var _npc_due: bool = false                  # 1.2 s가 지났지만 보드가 멈춰 있어 남겨 둠
+var _npc_waits: bool = false                # 실패 패널이 막 떠서 자리를 아직 다시 보지 않음(패널은 아직 투명하다)
 var _npc_tween: Tween = null
 var _fuel_out: bool = false                 # (P8-M) 연료가 바닥난 실행
 var _fuel_lit: bool = false                 # 지금 연료 칸의 테두리를 그리는가
@@ -377,8 +379,11 @@ func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 		_failure_edge = &"bottom"
 	failure_chip.visible = false
 	failure_panel.visible = true
+	_npc_waits = _npc_on
 	_layout()
 	UiMotion.panel_in(failure_panel, _reduce_motion)
+	if _npc_waits:
+		create_tween().tween_callback(_settle_npc).set_delay(NPC_SETTLE_SEC)
 
 
 ## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다
@@ -875,7 +880,13 @@ func hide_npc_line() -> void:
 	_npc_tween = null
 	_npc_due = false
 	_npc_on = false
+	_npc_waits = false
 	npc_bubble.visible = false
+
+
+func _settle_npc() -> void:
+	_npc_waits = false
+	_layout()
 
 
 ## 1.2 s가 지났다: 보드가 멈춰 있으면(한 단계 사이 · 부탁하는 말로 끝난 실패) 남겨 두고, 아니면 사라진다
@@ -1151,7 +1162,7 @@ func _layout() -> void:
 		banner.size = Vector2(bw, minf(banner.get_combined_minimum_size().y, h - 2.0 * m))
 		banner.position = Vector2((w - bw) * 0.5, (h - banner.size.y) * 0.5)
 		banner.pivot_offset = banner.size * 0.5        # 튀어 오름 중심 = 지금 크기의 가운데(크기가 정해진 뒤 다시)
-	if _npc_on:                                        # 맨 나중 — 다른 표시가 자리 잡은 뒤 빈 곳에
+	if _npc_on and not _npc_waits:                     # 맨 나중 — 다른 표시가 자리 잡은 뒤 빈 곳에
 		_layout_npc(Rect2(m, m, w - 2.0 * m, h - 2.0 * m))
 
 
