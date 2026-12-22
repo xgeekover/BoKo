@@ -25,6 +25,9 @@ extends Node
 ##   play_for_events(사건 열) = 사건마다 소리, 한 명령 안 같은 키는 한 번(규칙 ②). 보드 표현기에서 받은 명령은 BoardPresenter.plan의 시작 시각
 ##   (÷ 표현 속도)에 맞춰 낸다 — 표현이 취소되면(멈춤·처음 자리로 — 보드 즉시 배치 sync_to·새 세대) 남은 소리는 내지 않는다. goal은 그 목표가 참으로 **바뀔 때만**(실행 세대마다 새로).
 ##   발소리 = 그 월드 theme.tile_style(grass·metal·forest·space → foot_grass·metal·moss·panel, 모르는 값 = grass).
+## - **실행 결과 소리(BUG-0111 — UI_UX_SPEC §6.14 "성공"·"실패" 줄)**: play_result(성공, 별 수, 보드 표현기) = 퍼즐 화면이 성공 말풍선·배너나 실패 패널을 띄우는
+##   바로 그때 한 번(화면 짝이 없으면 소리도 없다). 성공 = 별 수별 success_1~3, 실패 = fail(부드러운 "어—오"). 떨어짐·목표처럼 막 나고 있는 보드 소리가 있으면
+##   그 소리가 잦아든 뒤에 낸다(겹쳐 시끄럽지 않게 — 최대 RESULT_WAIT_MAX_SEC). 기다리는 동안 멈춤·다시 하기·떠나기로 끊기면 내지 않는다(보드 소리와 같은 규칙).
 ## - **NPC 옹알이**: play_npc_voice(npc_id) = core.sfx.npc_voice를 npc_voice_pitch(npc_id)(FNV-1a 32비트 해시 → 0.85~1.25배)로.
 ## - **업적 소리(P6)**: `events.achievement_unlocked` → `core.sfx.achievement`(화면 짝 = 업적 토스트 — UI_UX_SPEC §6.14. 토스트를 띄우는 쪽은 소리를 따로 내지 않는다).
 ## - **창 떠나면 소리 끄기(P6 규칙 ③)**: 앱이 포커스를 잃으면(NOTIFICATION_APPLICATION_FOCUS_OUT) settings audio.mute_when_unfocused가 참일 때 Master 음소거 +
@@ -167,6 +170,13 @@ const NOTHING_SFX: StringName = &"core.sfx.nothing"
 const LOCKED_SFX: StringName = &"core.sfx.door_locked"
 const ACHIEVEMENT_SFX: StringName = &"core.sfx.achievement"
 
+# --- 실행 결과 소리(BUG-0111) ---
+const FAIL_SFX: StringName = &"core.sfx.fail"
+const SUCCESS_SFX: Array[StringName] = [&"core.sfx.success_1", &"core.sfx.success_2", &"core.sfx.success_3"]   # 별 1 · 2 · 3
+const RESULT_WAIT_MAX_SEC: float = 1.0                # 앞 보드 소리를 기다리는 상한(그림과 너무 떨어지지 않게)
+## 끝부분이 이미 작은 소리 — 그만큼은 결과 소리와 겹쳐도 된다(s). 파일을 0.1 s씩 잰 값: goal은 0.48 s 뒤, pickup_gem은 0.45 s 뒤 시작보다 10 dB 안팎 작다
+const RESULT_TAIL_SEC: Dictionary = {&"core.sfx.goal": 0.45, &"core.sfx.pickup_gem": 0.45}
+
 var _services: AppServices = null
 var _applied_master: float = -1.0
 var _applied: Dictionary = {}    # key(String) → 적용한 0~1
@@ -219,6 +229,7 @@ var _cue_queue: Array[Dictionary] = []
 # 보드 사건
 var _board_gen: int = -1
 var _goal_satisfied: Dictionary = {}       # goal_index → bool(이번 실행 세대)
+var _board_ring_end_ms: int = 0            # (BUG-0111) 낸 보드 소리가 잦아드는 때(Time.get_ticks_msec 기준 — 결과 소리가 기다린다)
 var _npc_ids: Dictionary = {}              # 보드 엔티티 id → npc_id(스테이지마다 — _npc_stage)
 var _npc_stage: StringName = &""
 
@@ -381,7 +392,42 @@ func _cues_for(events: Array[SimulationEvent], tile_style: StringName, at_by_seq
 
 
 func _play_cue(cue: Dictionary) -> void:
-	_play(cue["key"] as StringName, float(cue["pitch"]))
+	var key: StringName = cue["key"]
+	_play(key, float(cue["pitch"]))
+	_board_ring_end_ms = maxi(_board_ring_end_ms, Time.get_ticks_msec() + int(_ring_sec(key) * 1000.0))
+
+
+# ------------------------------------------------------------------ 실행 결과 소리(BUG-0111)
+
+## 결과 소리 키: 성공 = 별 수별(1~3 밖이면 가까운 쪽), 실패 = fail
+static func result_key(success: bool, stars: int) -> StringName:
+	return SUCCESS_SFX[clampi(stars, 1, SUCCESS_SFX.size()) - 1] if success else FAIL_SFX
+
+
+## 실행 하나의 결과 소리(머리 주석) — 부르는 쪽(퍼즐 화면)이 실행마다 한 번만 부른다. 앞 보드 소리가 남아 있으면 대기열에 넣어 그 뒤에
+func play_result(success: bool, stars: int, presenter: BoardPresenter) -> void:
+	var cue: Dictionary = {"key": result_key(success, stars), "pitch": 1.0}
+	var wait: float = minf(_board_ring_left(presenter), RESULT_WAIT_MAX_SEC)
+	if wait <= 0.01 or not is_inside_tree() or not is_instance_valid(presenter):
+		_play_cue(cue)
+		return
+	_cue_queue.append({"left": wait, "cue": cue, "gen": _board_gen, "presenter": presenter, "sync": presenter.sync_calls})
+	set_process(true)
+
+
+## 보드 소리가 잦아들 때까지 남은 시간(s): 이미 나는 것 + 아직 대기 중인 그 보드의 것(마지막 박자의 목표 소리는 결과와 같은 프레임에 아직 대기열에 있다)
+func _board_ring_left(presenter: BoardPresenter) -> float:
+	var left: float = float(_board_ring_end_ms - Time.get_ticks_msec()) / 1000.0
+	for item: Dictionary in _cue_queue:
+		if is_instance_valid(item["presenter"]) and item["presenter"] == presenter:
+			left = maxf(left, float(item["left"]) + _ring_sec((item["cue"] as Dictionary)["key"] as StringName))
+	return maxf(0.0, left)
+
+
+## 그 소리가 크게 들리는 길이(s) — 파일 길이 − 시작 위치 − 끝부분. 무작위 묶음(발소리)은 길이 0 = 기다리지 않음
+func _ring_sec(key: StringName) -> float:
+	var stream: AudioStream = _stream_for(String(key))
+	return maxf(0.0, stream.get_length() - sfx_start_sec(key) - float(RESULT_TAIL_SEC.get(key, 0.0))) if stream != null else 0.0
 
 
 # ------------------------------------------------------------------ NPC 옹알이(P6)

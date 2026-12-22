@@ -5,7 +5,8 @@ extends Control
 ## 자리(겹치지 않게): 왼쪽 위 = 힌트 카드(§6.10) · 오른쪽 위 = 카메라 단추 세로 줄(🔍 위에서 보기, 설정이 켜면 ⟲ ⟳ — §4.7) ·
 ##   위/아래 가장자리 = 실패 패널(§6.8 — 실패 칸·보코의 반대쪽, 위면 카메라 줄 아래) · 아래 가운데 = 접힌 실패 칩 · 왼쪽 아래 = 보코 상태 칩(§6.4,
 ##   한 단계 정보) · 오른쪽 아래 = 박자 칩(§6.15 — 구름 발판 스테이지만) · 보코 머리 위 = 경고 말풍선(§6.9 — 버튼 없음, 배속에 맞춰 1.2 s 뒤
-##   사라짐) · 가운데 = 성공·둘러보기 배너(§6.11·§5.9) · 맨 아래층 = 칸 표시(발자국 번호·실패 고리·힌트 별빛 — OverlayMarks).
+##   사라짐) · 가운데 = 성공·둘러보기 배너(§6.11·§5.9) · 아래(보코를 가리면 위) = 성공 말풍선(§6.11) · 맨 아래층 = 칸 표시(발자국 번호·실패 고리·힌트 별빛 —
+##   OverlayMarks).
 ## 힌트 카드가 열리면 펼친 실패 패널은 칩으로 접힌다(둘이 왼쪽 위에서 겹치지 않게). 움직임 줄이기면 튀어 오름·맥박·색종이 대신 페이드·정지.
 ## (P3-J 단계 6) 실패 패널 높이 = min(필요, 상한, 줄 수 있는 높이) — 상한 WF-08 Regular 200 · Compact 176(U-UX-19 — R-β B5), 머리말·단추 줄 +
 ##   문장 첫 줄이 상한보다 크면(Compact·큰 글자·xx) 그만큼(단추·첫 줄은 늘 보임 — D-059 ②) · 해 보기(둘러보기) 실패는 같은 실패 횟수에 넣지 않는다(R-α A5) ·
@@ -22,6 +23,9 @@ extends Control
 ##   끝 신호에 칸 표시를 다시 그린다 — 전에는 스테이지를 열면 카메라가 준비되기 전에 한 번 그린 뒤 다시 그릴 일이 없어 박자 구슬·⏳·연결 점선이
 ##   첫 실행까지 보이지 않았다(정본 "실행 전(IDLE)에도 보인다" — §6.15). 소개 카메라가 움직이는 동안은 그리지 않는다(OverlayMarks.set_hold).
 ## (P8-H — BUG-0103) show_goals(목표 번호들) = 그 목표가 가리키는 칸(BoardPresenter.goal_cells)을 반짝인다 — 목표 칩 누름이 부른다(TopBar.bind_stage).
+## (P8-J — §6.11) **성공 말풍선** show_success(그 스테이지의 success_key, 말하는 이): 얼굴 + 이름 + 말 + ★. 초록 테두리(성공 배너와 같은 틀)로 아래 가장자리에(그동안 아래
+##   칩은 숨김 — 실패 패널과 같은 규칙). 기뻐하는 보코를 가리게 되면 위로 가되 업적 토스트 자리 아래에. 말이 없는 스테이지 = 예전 배너 그대로.
+##   말풍선·성공 배너·보드 아무 데나 누르면 닫히고 result_skip_requested(화면이 보상을 바로 연다).
 
 signal hint_requested()
 signal try_step_requested()
@@ -31,6 +35,7 @@ signal camera_top_toggled(on: bool)
 signal camera_rotate_requested(quarter_turns: int)
 signal together_accepted()
 signal together_declined()
+signal result_skip_requested()             # (P8-J) 성공 말풍선·배너가 떠 있을 때 보드를 누름(§6.11-3 "또는 아무 곳 클릭")
 
 const MARGIN: Dictionary = {"regular": 16, "compact": 12}
 const BUTTON_PX: int = 64
@@ -42,6 +47,10 @@ const ACTOR_ICONS: Dictionary = {"gem": "gem", "key": "key", "package": "package
 const FAILURE_MAX_H: Dictionary = {"regular": 200, "compact": 176}
 const PATTERN_KEY: String = "core.mechanic.timed_platform.pattern"
 const PATTERN_MAX_W: float = 420.0         # (P8-H) 리듬 말풍선 글 너비 상한(넘으면 줄바꿈)
+const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
+const BOKO_NAME_KEY: String = "core.ui.character"
+const SUCCESS_FACE_PX: Dictionary = {"regular": 88, "compact": 64}
+const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
 
 var marks: OverlayMarks = null
 var failure_panel: FailurePanel = null
@@ -49,6 +58,7 @@ var failure_chip: Button = null
 var hint_card: HintCard = null
 var warning_bubble: PanelContainer = null
 var banner: PanelContainer = null
+var success_bubble: PanelContainer = null  # (P8-J) 그 스테이지의 성공 말(§6.11)
 var actor_chip: PanelContainer = null
 var rhythm_chip: PanelContainer = null
 var camera_top_button: Button = null
@@ -65,6 +75,11 @@ var _warning_icon: TextureRect = null
 var _banner_icon: TextureRect = null
 var _banner_text: LocText = null
 var _confetti: CPUParticles2D = null
+var _success_face: TextureRect = null       # 보코 얼굴(말하는 이 = 보코)
+var _success_badge: HintCard.NpcBadge = null
+var _success_name: LocText = null
+var _success_text: LocText = null
+var _success_star: TextureRect = null
 var _actor_row: HBoxContainer = null
 var _rhythm_number: Label = null
 var _rhythm_enabled: bool = false
@@ -104,6 +119,7 @@ func _init() -> void:
 	actor_chip.minimum_size_changed.connect(_queue_layout)
 	add_child(actor_chip)
 	rhythm_chip = _chip_panel("RhythmChip")
+	rhythm_chip.custom_minimum_size = Vector2(BUTTON_PX, BUTTON_PX)     # (P8-J BUG-0112) 누르고 초점을 받는 칩 = 다른 단추와 같은 64(UX-R05 — 48은 편집기 보조 대상만)
 	var rr := HBoxContainer.new()
 	rr.add_theme_constant_override("separation", UiTokens.GAP_S)
 	rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,6 +128,7 @@ func _init() -> void:
 	_rhythm_number = Label.new()
 	_rhythm_number.theme_type_variation = &"NumberLabel"
 	_rhythm_number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_rhythm_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_rhythm_number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rr.add_child(_rhythm_number)
 	rhythm_chip.visible = false
@@ -200,6 +217,7 @@ func _init() -> void:
 	ramp.set_color(1, UiTokens.GO_GREEN)
 	_confetti.color_initial_ramp = ramp
 	add_child(_confetti)
+	_build_success_bubble()                                   # 색종이 위 — 말을 가리지 않게
 	failure_panel = FailurePanel.new()
 	failure_panel.visible = false
 	failure_panel.hint_requested.connect(hint_requested.emit)
@@ -267,6 +285,10 @@ func _enter_tree() -> void:
 
 ## (P8-H) 구름에 마우스를 올림·누름 → 그 구름의 리듬 말풍선(터치 = 누름). 구름 밖이면 닫는다
 func _gui_input(event: InputEvent) -> void:
+	if is_success_shown() and _is_press(event):
+		_skip_success()
+		accept_event()
+		return
 	if not _rhythm_enabled:
 		return
 	var at: Vector2 = Vector2.INF
@@ -321,7 +343,7 @@ func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 		_fail_signature = sig
 		repeat = _fail_repeat
 	_hide_warning()
-	banner.visible = false
+	_hide_banners()
 	marks.set_failure_rings(explanation.mark_cells, explanation.board_marker)
 	failure_panel.set_layout_mode(_mode)
 	failure_panel.show_explanation(explanation, repeat, _hint_preview_key)
@@ -389,17 +411,16 @@ func show_step_info(info: StepInfo) -> void:
 ## confetti = 성공 배너에 색종이(P6-ED 1b — 다시 보여 주기 끝 배너는 false: Queen Q-ED-1 "색종이 없음")
 func show_banner(message_key: String, confetti: bool = true) -> void:
 	_hide_warning()
-	var success: bool = message_key == "core.ui.success.header"
+	_hide_banners()
+	var success: bool = message_key == SUCCESS_BANNER_KEY
 	_banner_text.theme_type_variation = &"DisplayLabel" if success else &"HeadingLabel"
 	_banner_text.set_key(message_key, {})
 	_banner_icon.texture = load(ICON_DIR + ("banner_star.svg" if success else "status_explore.svg")) as Texture2D
 	banner.visible = true
 	_layout()
 	UiMotion.pop_in(banner, _reduce_motion)
-	if success and confetti and not _reduce_motion:
-		_confetti.position = banner.position + Vector2(banner.size.x * 0.5, banner.size.y * 0.3)
-		_confetti.restart()
-		_confetti.emitting = true
+	if success and confetti:
+		_throw_confetti(banner)
 
 
 ## (P6-ED) 지금 보이는 배너 문장 키(숨었으면 "" — 시험·진단)
@@ -407,12 +428,44 @@ func banner_key() -> String:
 	return _banner_text.get_key() if banner.visible else ""
 
 
+## (P8-J — §6.11-3) 성공 말풍선: line_key = 스테이지 success_key, 말하는 이 = NPC 이름 키 + 몸 색(빈 키 = 보코). 말이 없거나 이 언어에 문장이 없으면 예전 배너
+func show_success(line_key: String, npc_name_key: String = "", npc_color: Color = Color.WHITE) -> void:
+	if line_key.is_empty() or tr(line_key) == line_key:
+		show_banner(SUCCESS_BANNER_KEY)
+		return
+	_hide_warning()
+	_hide_banners()
+	var npc: bool = not npc_name_key.is_empty()
+	_success_face.visible = not npc
+	_success_badge.visible = npc
+	_success_badge.set_color(npc_color)
+	_success_name.set_key(npc_name_key if npc else BOKO_NAME_KEY, {})
+	_success_text.set_key(line_key, {})
+	success_bubble.visible = true
+	_layout()
+	UiMotion.pop_in(success_bubble, _reduce_motion)
+	_throw_confetti(success_bubble)
+
+
+## (P8-J) 지금 보이는 성공 말 키 · 말하는 이 이름 키(숨었으면 "" — 시험·진단)
+func success_key() -> String:
+	return _success_text.get_key() if success_bubble.visible else ""
+
+
+func success_speaker_key() -> String:
+	return _success_name.get_key() if success_bubble.visible else ""
+
+
+## 성공 말풍선이나 성공 배너가 떠 있는가
+func is_success_shown() -> bool:
+	return success_bubble.visible or banner_key() == SUCCESS_BANNER_KEY
+
+
 ## 새 실행·처음 자리로: 실패 패널·칩·경고·배너·칸 표시·보코 칩을 지운다(힌트 카드·카메라·박자 칩은 둔다)
 func clear() -> void:
 	failure_panel.visible = false
 	failure_chip.visible = false
-	banner.visible = false
-	_confetti.emitting = false
+	_hide_banners()
 	_hide_warning()
 	actor_chip.visible = false
 	marks.clear_marks()
@@ -780,7 +833,7 @@ func layout_problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var me := Rect2(Vector2.ZERO, size).grow(0.5)
 	var shown: Array[Control] = []
-	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, pattern_bubble, banner, actor_chip, rhythm_chip,
+	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, pattern_bubble, banner, success_bubble, actor_chip, rhythm_chip,
 			camera_top_button, camera_left_button, camera_right_button, together_chip]:
 		if c.visible:
 			shown.append(c)
@@ -794,7 +847,7 @@ func layout_problems() -> PackedStringArray:
 			var a: Control = shown[i]
 			var b: Control = shown[j]
 			if a == banner or b == banner or a == warning_bubble or b == warning_bubble or a == pattern_bubble or b == pattern_bubble:
-				continue   # 잠깐 떠서 사라지는 배너·말풍선은 위에 겹쳐도 된다(누를 것을 가리지 않게 배너는 눌러 닫힘)
+				continue   # 잠깐 떠서 사라지는 배너·말풍선은 위에 겹쳐도 된다(누를 것을 가리지 않게 배너는 눌러 닫힘). 성공 말풍선은 겹치지 않게 놓는다
 			if Rect2(a.position, a.size).grow(-0.5).intersects(Rect2(b.position, b.size).grow(-0.5)):
 				out.append("%s overlaps %s" % [a.name, b.name])
 	return out
@@ -865,11 +918,13 @@ func _layout() -> void:
 		var fw: float = maxf(b * 2.0, failure_chip.get_combined_minimum_size().x)
 		failure_chip.size = Vector2(minf(fw, w - 2.0 * m), b)
 		failure_chip.position = Vector2((w - failure_chip.size.x) * 0.5, h - m - b)
+	if success_bubble.visible and _layout_success(w, h, m, cam_w):
+		chips_hidden = true                                     # 아래 가장자리의 성공 말풍선 — 아래 칩을 잠깐 숨김
 	# 아래 칩: 왼쪽 = 보코 상태, 오른쪽 = 박자(실패 패널이 아래면 그 위로)
 	for chip: PanelContainer in [actor_chip, rhythm_chip]:
 		chip.set_meta(&"hidden_by_panel", chips_hidden and (chip.visible or bool(chip.get_meta(&"hidden_by_panel", false))))
 		if chip == rhythm_chip:
-			chip.visible = _rhythm_enabled and not chips_hidden
+			chip.visible = _rhythm_enabled and not chips_hidden and bottom_used - b >= cy      # 같은 오른쪽 줄의 카메라 단추(cy = 그 아래 + 12)에 붙지 않게
 		elif chips_hidden:
 			chip.visible = false
 		if not chip.visible:
@@ -920,6 +975,67 @@ func _layout() -> void:
 		banner.pivot_offset = banner.size * 0.5        # 튀어 오름 중심 = 지금 크기의 가운데(크기가 정해진 뒤 다시)
 
 
+## 성공 말풍선(§6.11) — 크기: 한 줄이면 글 너비만큼, 길면 낱말 사이에서 줄바꿈. 자리: 아래 가장자리. 보코를 가리면 위(SUCCESS_TOP_Y, 카메라 단추 줄 왼쪽).
+## 힌트 카드(왼쪽 위)가 열려 있으면 언제나 아래. → 아래에 놓았는가
+func _layout_success(w: float, h: float, m: float, cam_w: float) -> bool:
+	var face: float = float(SUCCESS_FACE_PX[_mode])
+	_success_face.custom_minimum_size = Vector2(face, face)
+	_success_badge.custom_minimum_size = Vector2(face, face)
+	_success_star.visible = _mode == "regular"
+	_success_text.theme_type_variation = &"HeadingLabel" if _mode == "regular" else &"MessageLabel"
+	_fit_success(w - 2.0 * m)
+	var boko: Rect2 = _boko_rect()
+	var low := Rect2(Vector2((w - success_bubble.size.x) * 0.5, h - m - success_bubble.size.y), success_bubble.size)
+	var at: Rect2 = low
+	if low.intersects(boko) and not hint_card.visible:
+		_fit_success(w - 2.0 * m - cam_w)
+		var y: float = clampf(boko.position.y - float(UiTokens.GAP_S) - success_bubble.size.y, m, SUCCESS_TOP_Y)      # 보코 머리가 더 위면 그만큼 올린다
+		var high := Rect2(Vector2(m + (w - 2.0 * m - cam_w - success_bubble.size.x) * 0.5, y), success_bubble.size)
+		if high.intersects(boko):
+			_fit_success(w - 2.0 * m)                              # 어디에도 다 비킬 수 없다 — 아래
+		else:
+			at = high
+	success_bubble.position = at.position
+	success_bubble.pivot_offset = success_bubble.size * 0.5
+	return at == low
+
+
+## 말풍선을 너비 room 안에 맞춘다
+func _fit_success(room: float) -> void:
+	var text_w: float = room - _panel_chrome(success_bubble) - float(SUCCESS_FACE_PX[_mode]) - float(UiTokens.GAP_M)
+	if _success_star.visible:
+		text_w -= _success_star.custom_minimum_size.x + float(UiTokens.GAP_M)
+	var line: String = tr(_success_text.get_key())
+	var px: int = _success_text.get_theme_font_size(&"font_size")
+	_success_text.text = _break_at_spaces(line, text_w, px)
+	_set_wrap_width(_success_text, minf(ceilf(AutoFit.text_width(_success_text, line, px)) + 2.0, text_w))
+	success_bubble.size = Vector2.ZERO
+	success_bubble.size = success_bubble.get_combined_minimum_size()
+
+
+## 낱말 사이에서만 줄을 바꾼 글(엔진은 한글을 글자 사이에서도 끊는다 — "대장'이라 / 고"). 한 낱말이 폭보다 길면 그 낱말은 엔진 줄바꿈에 맡긴다
+func _break_at_spaces(line: String, width: float, px: int) -> String:
+	var out: String = ""
+	var row: String = ""
+	for word: String in line.split(" ", false):
+		var longer: String = word if row.is_empty() else row + " " + word
+		if row.is_empty() or AutoFit.text_width(_success_text, longer, px) <= width:
+			row = longer
+		else:
+			out += row + "\n"
+			row = word
+	return out + row
+
+
+## 보코 몸이 그려지는 자리(오버레이 좌표 — 칸 윗면 가운데에서 위로 한 칸 남짓). 모르면 빈 사각형
+func _boko_rect() -> Rect2:
+	var p: Variant = marks.cell_point(_actor_cell as Vector2i) if _actor_cell is Vector2i else null
+	if p == null:
+		return Rect2()
+	var px: float = marks.cell_px(_actor_cell as Vector2i)
+	return Rect2((p as Vector2) - Vector2(px * 0.35, px), Vector2(px * 0.7, px * 1.35))
+
+
 ## 줄바꿈 라벨의 너비를 미리 정한다(최소 높이가 컨테이너 정렬 전의 옛 너비로 계산돼 상자가 잠깐 커지지 않게)
 func _set_wrap_width(l: Label, width: float) -> void:
 	var tw: float = floorf(maxf(32.0, width))
@@ -927,6 +1043,7 @@ func _set_wrap_width(l: Label, width: float) -> void:
 		return                                   # 같으면 건드리지 않는다(최소 크기 알림 → 다시 배치 고리가 생기지 않게)
 	l.custom_minimum_size = Vector2(tw, 0.0)
 	l.size = Vector2(tw, l.size.y)
+	l.update_minimum_size()                      # 라벨은 너비가 바뀌어도 앞 너비의 높이를 기억한다 — 처음 뜨는 상자가 한 프레임 크게 그려지지 않게
 
 
 ## 패널 스타일 좌우 안쪽 여백 합
@@ -966,9 +1083,81 @@ func _on_hint_closed() -> void:
 
 
 func _on_banner_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		banner.visible = false
-		_confetti.emitting = false
+	if not _is_press(event):
+		return
+	if is_success_shown():
+		_skip_success()
+	else:
+		_hide_banners()
+
+
+## 성공 연출을 누름: 닫고 화면에 알린다(보상이 기다리면 바로 연다 — 보상이 이미 끝났으면 닫히기만)
+func _skip_success() -> void:
+	_hide_banners()
+	if bool(actor_chip.get_meta(&"hidden_by_panel", false)):
+		actor_chip.visible = true                             # 말풍선이 잠깐 숨겼던 아래 칩을 되돌린다(박자 칩은 _layout이)
+	_layout()
+	result_skip_requested.emit()
+
+
+static func _is_press(event: InputEvent) -> bool:
+	return event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+
+
+func _hide_banners() -> void:
+	banner.visible = false
+	success_bubble.visible = false
+	_confetti.emitting = false
+
+
+## 색종이(움직임 줄이기 = 없음): 그 상자의 위쪽 가운데에서
+func _throw_confetti(from: Control) -> void:
+	if _reduce_motion:
+		return
+	_confetti.position = from.position + Vector2(from.size.x * 0.5, from.size.y * 0.3)
+	_confetti.restart()
+	_confetti.emitting = true
+
+
+## (P8-J) 성공 말풍선: [얼굴] [이름 / 말] [★] — 얼굴 = 보코 그림 또는 그 NPC(힌트 카드와 같은 NpcBadge — 색만으로 알리지 않게 이름이 함께)
+func _build_success_bubble() -> void:
+	success_bubble = PanelContainer.new()
+	success_bubble.name = "SuccessBubble"
+	success_bubble.theme_type_variation = &"BannerPanel"
+	success_bubble.mouse_filter = Control.MOUSE_FILTER_STOP
+	success_bubble.gui_input.connect(_on_banner_input)
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	success_bubble.add_child(row)
+	_success_face = _icon_rect("face", 88)
+	_success_face.name = "Boko"
+	var crop := AtlasTexture.new()                             # 얼굴 그림의 둘레 여백을 잘라 NPC 얼굴 원과 같은 크기로 보이게
+	crop.atlas = _success_face.texture
+	crop.region = Rect2(Vector2(10.0, 12.0), Vector2(76.0, 76.0)) if crop.atlas.get_width() == 96 else Rect2(Vector2.ZERO, crop.atlas.get_size())
+	_success_face.texture = crop
+	row.add_child(_success_face)
+	_success_badge = HintCard.NpcBadge.new(88.0)
+	_success_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_success_badge)
+	var col: VBoxContainer = UiBuild.vbox(0)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	_success_name = UiBuild.loc_text("", {}, &"CaptionLabel")
+	_success_name.name = "Speaker"
+	_success_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_success_name)
+	_success_text = UiBuild.loc_text("", {}, &"HeadingLabel")
+	_success_text.name = "Text"
+	_success_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_success_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_success_text)
+	_success_star = _icon_rect("banner_star", 56)
+	_success_star.name = "Star"
+	row.add_child(_success_star)
+	success_bubble.visible = false
+	success_bubble.minimum_size_changed.connect(_queue_layout)
+	add_child(success_bubble)
 
 
 func _chip_panel(node_name: String) -> PanelContainer:

@@ -381,6 +381,7 @@ func _build() -> void:
 	overlay.together_declined.connect(_on_together_declined)
 	overlay.camera_top_toggled.connect(_on_camera_top)
 	overlay.camera_rotate_requested.connect(_on_camera_rotate)
+	overlay.result_skip_requested.connect(skip_to_reward)
 	overlay.set_projector(_project_cell)
 	editor.run_requested.connect(_on_run_intent.bind(&"run"))
 	editor.step_requested.connect(_on_step)
@@ -1122,6 +1123,7 @@ func _on_run_concluded(report: RunReport) -> void:
 		pass                                      # Q-P4-16: 튜토리얼이 이 실행의 끝을 기다린다 — 실패 패널 대신 코치 마크가 다음을 안내한다
 	elif report.failure != null and report.failure.terminal and _debugger != null:
 		overlay.show_failure(explain_failure(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
+		_play_result(false)
 		if not report.exploration:
 			_after_terminal_failure()                     # (P5-E2) 함께 풀기 권유·마지막 단계 줄(평가 사슬이 시도를 이미 셌다 — 같은 run_concluded 안, 먼저 연결)
 		var offer: int = 2
@@ -1129,9 +1131,60 @@ func _on_run_concluded(report: RunReport) -> void:
 			offer = int(_services.settings.get_settings().get_value("gameplay", "offer_hints_after_failures"))
 		control_bar.glow_hint(not report.exploration and not _hints.is_empty() and offer > 0 and overlay.get_failure_repeat() >= offer)
 	elif _ending_success:
-		overlay.show_banner("core.ui.success.header")
+		refresh_run_view()                                # 말풍선은 보코 반대쪽 — 끝 칸을 먼저 알린다(이 프레임의 표시는 아직 앞 명령)
+		show_success_line()
+		_play_result(true)
 		tutorial.notify(&"stage_succeeded")
 	_refresh_bar()
+
+
+## (P8-J — §6.11-3) 그 스테이지의 성공 말을 보인다(말이 없으면 "해냈어!" 배너 — BoardOverlay)
+func show_success_line() -> void:
+	var overlay: BoardOverlay = board_frame.get_overlay()
+	var line: String = _session.stage.success_key if _session != null and _session.stage != null else ""
+	var npc: NpcDefinition = success_speaker()
+	if npc == null:
+		overlay.show_success(line)
+	else:
+		overlay.show_success(line, npc.name_key, _npc_color(npc))
+
+
+## 성공 말을 하는 이(§6.11 "보코/NPC"): 그 스테이지 미션을 준 NPC. null = 보코 — 미션이 없거나, 말 속에 그 NPC 이름이 나올 때("바우가 엄지척" — 바우가
+## 제 얘기를 남처럼 하게 된다)
+func success_speaker() -> NpcDefinition:
+	if _session == null or _session.stage == null or _services == null or _services.worlds == null:
+		return null
+	var mission: MissionDefinition = _services.worlds.get_mission_for_stage(_session.stage.stage_id)
+	var npc: NpcDefinition = _services.worlds.get_npc(mission.npc_id) if mission != null else null
+	return null if npc == null or mentions_name(tr(_session.stage.success_key), tr(npc.name_key)) else npc
+
+
+## 문장에 그 이름이 낱말로 나오는가: 앞이 글자가 아니고, 뒤도 글자가 아니거나 한글 조사("바우가")일 때. 한 글자 이름("도")은 낱말이 똑같을 때만("않아도"가 아니게)
+static func mentions_name(line: String, name_text: String) -> bool:
+	var at: int = line.find(name_text) if not name_text.is_empty() else -1
+	while at >= 0:
+		var before: String = line.substr(at - 1, 1) if at > 0 else ""
+		var after: String = line.substr(at + name_text.length(), 1)
+		if not _is_letter(before) and (not _is_letter(after) or (name_text.length() > 1 and _is_hangul(after))):
+			return true
+		at = line.find(name_text, at + 1)
+	return false
+
+
+static func _is_letter(c: String) -> bool:
+	return c.to_lower() != c.to_upper() or _is_hangul(c)
+
+
+static func _is_hangul(c: String) -> bool:
+	return not c.is_empty() and c.unicode_at(0) >= 0xAC00 and c.unicode_at(0) <= 0xD7A3
+
+
+## (BUG-0111 — §6.14) 결과 소리: 실패 패널·성공 말풍선이 뜬 그때만(튜토리얼이 실패 패널을 숨긴 실행 · 둘러보기 성공 · 멈춤 = 소리 없음). 별 수 = 보코의 마지막
+## 포즈가 쓰는 같은 값(평가가 이 신호보다 먼저 넣는다 — PuzzleStage)
+func _play_result(success: bool) -> void:
+	var stage: PuzzleStage = _puzzle_stage()
+	if _audio != null and stage != null:
+		_audio.play_result(success, stage.get_presenter().get_outcome_stars(), stage.get_presenter())
 
 
 func _on_run_finished(report: RunReport) -> void:
@@ -1147,6 +1200,15 @@ func _on_run_finished(report: RunReport) -> void:
 	if success and is_inside_tree() and _controller != null:
 		_reward_delay_gen = _controller.get_generation()
 		_reward_delay.start(UiTokens.BANNER_SEC)                       # §6.11 — 배너 1.2 s 뒤 보상(화면 자식 Timer — CR-I1-1)
+
+
+## (P8-J — §6.11-3 "또는 아무 곳 클릭") 성공 말풍선이 떠 있을 때 보드를 누름: 남은 연출·1.2 s를 건너뛰고 보상을 바로 연다. 보상이 기다리지 않으면 아무것도 안 함
+func skip_to_reward() -> void:
+	if _controller != null and _ending_success and _controller.get_state() == ExecutionController.State.ENDING:
+		_controller.stop()                                             # 연출 건너뛰기(EC-END2) → run_finished가 보상 지연을 건다
+	if _reward_delay != null and not _reward_delay.is_stopped():
+		_reward_delay.stop()
+		_on_reward_delay()
 
 
 func _on_reward_delay() -> void:
