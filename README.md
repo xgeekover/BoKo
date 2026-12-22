@@ -15,7 +15,13 @@
 | Phase 4 — First Playable World (Adventure Island) | **게이트 PASS · 2026-12-11 승인** ([결과 보고](docs/phase-reports/PHASE4_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 645/645 · 테스트 1,467 + 창 모드 15, run `20261211T094528Z-6de6498-cm6w`), 모험섬 12 스테이지 처음부터 끝까지 · 사람 확인 대기 항목은 나중에(보고서 §9) |
 | Phase 5 — World Module Expansion | **게이트 PASS · 2026-12-13 승인** ([결과 보고](docs/phase-reports/PHASE5_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 654/654 · 테스트 1,665 + 창 모드 15, run `20261212T220128Z-4e99025-fzva` — 2회차, 1회차는 W2만 모니터 크기로 실패), 네 월드 44 스테이지(로보 공장섬 · 신비의 숲섬 · 별항구 추가) · 5번째 예제 월드를 Core 변경 없이 꽂는 리허설 PASS · Core 0.2.0 → 0.2.2 · 사람 확인 대기 항목은 나중에(보고서 §9) |
 | Phase 6 — Game Progression & Polish | **게이트 PASS · 2026-12-19 승인** ([결과 보고](docs/phase-reports/PHASE6_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 663/663 · 테스트 1,883 + 창 모드 15, run `20261219T064745Z-f4182ea-yarq` — 앞 창 게이트 `8ljd`는 설정 정보 탭 넘침 BUG-0091로 실패 → Core 0.3.2로 고친 뒤 다시), 보상 · 업적 25 · 꾸미기 23 · 바람방울 32 · 효과음 31 · 음악 6 · 배움 노트 · 보호자 공간 · 쉬어 가기 · 읽어 주기 · 고대비 · Core 0.2.2 → 0.3.0 → 0.3.2 · 사람 확인 대기 항목은 나중에(보고서 §9) |
-| Phase 7 — Optimization & QA | **진행 중** — 계획(`docs/phase-reports/PHASE7_PLAN.md`) 확인됨(D-128) · 단계 0 |
+| Phase 7 — Optimization & QA | **게이트 PASS · 2026-12-22 승인** ([결과 보고](docs/phase-reports/PHASE7_REPORT.md)) — 저사양 목표 미달 · 판정 불가 행이 있는 채로 이름 지정 승인(보고서 11절) · Core 0.3.2 → 0.3.4 |
+| Phase 8 — Multi-platform Build & Release | **진행 중** — 계획(`docs/phase-reports/PHASE8_PLAN.md`) 확인됨(D-167) · 단계 1 |
+
+## 설치
+
+보호자용 설치 안내: [한국어](docs/release/INSTALL_ko.md) · [English](docs/release/INSTALL_en.md) · [릴리스 노트 0.3.4(초안)](docs/release/0.3.4/RELEASE_NOTES.md).
+게임 파일은 이 저장소에 올리지 않고 직접 전달한다. Windows와 Linux에서는 아직 켜 보지 않았다.
 
 ## 기술 스택
 
@@ -48,4 +54,4 @@ python3 docs/_shared/review/r2/run_all.py        # 원문 요구 반영·문구 
 
 ## 라이선스·자산
 
-BoKo는 독자 IP다. 서드파티 자산은 `assets/THIRD_PARTY.md`(Phase 1부터)에 기록한다. `docs/reference/moodboard/`의 참고 이미지는 내부 분위기 참고용이며 배포하지 않는다.
+BoKo는 독자 IP다. © 2026 BoKo · 모든 권리 보유. 소스 코드를 볼 수 있더라도 다시 쓰거나 나누려면 허락이 필요하다. 서드파티 자산은 `assets/THIRD_PARTY.md`(Phase 1부터)에 기록한다. `docs/reference/moodboard/`의 참고 이미지는 내부 분위기 참고용이며 배포하지 않는다.

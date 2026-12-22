@@ -349,5 +349,6 @@ func test_main_menu_backdrop_clear_of_text() -> void:
 			problems.append_array(Overlap.overlaps(backdrop, sh.ui().get_top_screen(), "%dx%d %s" % [size.x, size.y, loc]))
 			if not view.encloses(Overlap.island_rect(backdrop)):
 				problems.append("%dx%d %s: island leaves the screen" % [size.x, size.y, loc])
+			problems.append_array(Overlap.rig_problems(backdrop, sh.ui().get_top_screen(), "%dx%d %s" % [size.x, size.y, loc], 0.15))   # (P8-G — BUG-0104) 섬 위 보코
 	sh.services.settings.set_locale("ko")
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()

@@ -3,7 +3,7 @@
   "schema_version": 1,
   "locale": "en",
   "namespace": "core",
-  "note": "Puzzle board strings (P3-B — awaiting Queen approval, CR-B1): mechanic names core.mechanic.<id>.name (DATA_MODEL §3.2·§6.4 — name_key in core/data/mechanics/mechanics.json) and the NPC thank-you line core.dialog.npc_thanks (CODING_ENGINE §8.5 — BoardSimulation). Final wording belongs to UI_UX_SPEC.",
+  "note": "Puzzle board strings (P3-B — awaiting Queen approval, CR-B1): mechanic names core.mechanic.<id>.name (DATA_MODEL §3.2·§6.4 — name_key in core/data/mechanics/mechanics.json) and the NPC thank-you line core.dialog.npc_thanks (CODING_ENGINE §8.5 — BoardSimulation). Final wording belongs to UI_UX_SPEC. (P8-H) core.mechanic.timed_platform.pattern = the cloud rhythm bubble (UI_UX_SPEC §6.15 tooltip — solid and gap count the beats it is there and gone; worded so 1 needs no plural form).",
   "messages": {
     "core.mechanic.ground.name": "Ground",
     "core.mechanic.void.name": "Gap",
@@ -23,6 +23,7 @@
     "core.mechanic.device.name": "Device",
     "core.mechanic.fuel_cell.name": "Fuel cell",
     "core.mechanic.timed_platform.name": "Cloud platform",
+    "core.mechanic.timed_platform.pattern": "Cloud beats: {solid} on, {gap} off",
     "core.dialog.npc_thanks": "Thank you!"
   }
 }
