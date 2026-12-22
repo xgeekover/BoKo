@@ -50,8 +50,9 @@ func test_release_records_are_rechecked() -> void:
 	_group("Records", 5)
 
 
+## @test-id BUG-0140
 func test_notices_fail_on_gaps() -> void:
-	_group("Notices", 2)
+	_group("Notices", 3)
 
 
 func test_parent_guides_never_ship_broken_text() -> void:

@@ -209,7 +209,7 @@ func test_ui_tour_no_raw_keys() -> void:
 ## 퍼즐 화면은 배치 판정·비가림 + D-059 ① 보고 갈래) + 히트 영역 ≥ 64(UX-A01 몸통 ui_check.min_size_problems — 편집기 보조 48). ①~③과 같은 뜻을
 ## 스크롤·편집기 보조 대상까지 바르게 잰다(P1 몸통은 자르는 조상을 모른다). 판정 기준이 UX-A03 전부는 아니다(글자 수 상한 UX-A07·기준 그림 — 그 시험 몫).
 ## 창: 모니터에 안 들어가면 같은 비율로 줄인 창 + 덮어쓰기(UX-A03과 같은 Windowed.set_window — 결과 줄 IT_LO_08_WINDOWS)
-func test_pseudo_locale_xx_no_overflow() -> void:
+func test_pseudo_locale_xx_no_overflow(timeout := 600000) -> void:   # 실측 111 s × 5(기본 한도 300 s — D-182)
 	if WindowDrawGuard.stop(self, _draw):
 		return
 	var sh: ShellFixture = await _open({"module_sources": ScreenTour.module_sources()})

@@ -12,6 +12,7 @@ extends GdUnitTestSuite
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const P := preload("res://tests/support/program_builder.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const REGULAR := Vector2i(1920, 1080)
 const COMPACT := Vector2i(1280, 720)
 const WATCH_MS: int = 3200                      # 실패 뒤 지켜보는 시간(반짝이 끝날 때까지)
@@ -39,6 +40,11 @@ func _open(window: Vector2i, reduce_motion: bool = false) -> void:
 	await _p.open(self, {"window_size": window}, ["res://modules"],
 			JSON.stringify(preload("res://tools/development/auto_playcheck/p4_main.gd").worlds_done_data(1700000000, 4).to_dict()))
 	_p.services().settings.set_value(&"accessibility", &"reduce_motion", reduce_motion)
+
+
+## 출시 섬 넷 — 이 시험의 저장(worlds_done_data 4)이 여는 섬(끼운 섬은 잠겨 있어 들어갈 수 없다)
+func _shipped() -> Array:
+	return _p.services().worlds.list_worlds().filter(func(w: RegisteredWorld) -> bool: return Shipped.has(w.module_id))
 
 
 func _enter(stage_id: StringName, program: Dictionary, guides_seen: bool = true) -> void:
@@ -173,7 +179,7 @@ static func _sorted(cells: Array) -> Array:
 # ------------------------------------------------------------------ ①
 
 ## @test-id BUG-0132
-func test_what_is_missing_shakes_and_where_it_is_glints() -> void:
+func test_what_is_missing_shakes_and_where_it_is_glints(timeout := 700000) -> void:   # 실측 125 s × 5(기본 한도 300 s로는 여유가 적다 — D-182)
 	await _open(REGULAR)
 	var kinds: Dictionary = {}
 	for row: Array in [
@@ -206,7 +212,7 @@ func test_what_is_missing_shakes_and_where_it_is_glints() -> void:
 		if not want.is_empty():
 			assert_int(absi(int(seen["glint"]) - int(seen["chip"]))).override_failure_message("%s: %s" % [tag, seen]).is_less(120)
 	var used: Dictionary = {}
-	for w: RegisteredWorld in _p.services().worlds.list_worlds():
+	for w: RegisteredWorld in _shipped():
 		for st: StageDefinition in _p.services().worlds.list_stages(w.module_id):
 			for g: Dictionary in (st.to_dict()["goals"] as Dictionary)["list"]:
 				used[String(g["type"])] = true
@@ -220,7 +226,7 @@ func _every_missed_tile_glints_once_on_a_small_screen() -> void:
 	await _open(COMPACT)
 	var ended: int = 0
 	var shown: int = 0
-	for w: RegisteredWorld in _p.services().worlds.list_worlds():
+	for w: RegisteredWorld in _shipped():
 		for st: StageDefinition in _p.services().worlds.list_stages(w.module_id):
 			for sol: Dictionary in st.reference_solutions():
 				if String((sol["expect"] as Dictionary).get("failure_code", "")) != "goals_not_met":

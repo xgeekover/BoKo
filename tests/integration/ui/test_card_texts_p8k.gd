@@ -9,6 +9,7 @@ const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const UiCheck = preload("res://tools/development/ui_check.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
 const TEXT_SIZES: Array[String] = ["normal", "large"]
 const LANGS: Array[String] = ["ko", "en", "xx"]
@@ -58,7 +59,7 @@ func test_world_card_shows_the_manifest_description() -> void:
 	if desc == null:
 		return
 	var worlds: Array[RegisteredWorld] = _sh.services.worlds.list_worlds()
-	assert_int(worlds.size()).is_equal(4)
+	assert_array(worlds.map(func(w: RegisteredWorld) -> StringName: return w.module_id)).contains(Shipped.IDS)
 	var problems := PackedStringArray()
 	var check := func(where: String) -> void:
 		for w: RegisteredWorld in worlds:

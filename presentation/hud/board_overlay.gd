@@ -1029,13 +1029,14 @@ func _on_npc_time() -> void:
 	_npc_tween.tween_callback(hide_npc_line)
 
 
-## 다음 단계가 시작되면 앞 단계의 말은 사라진다 · 「계속」으로 다시 움직이면 시간이 지난 말만. (BUG-0135) 「멈춤」도 다음 단계와 같다 — 뒤에 올 단계가 없어
-## 고치는 동안 내내 남아 있었다
+## 다음 단계가 시작되면 앞 단계의 말은 사라진다 · 「계속」이나 「멈춤」이면 시간이 지난 말만. (BUG-0135) 「멈춤」 뒤에는 올 단계가 없어 고치는 동안 내내 남아
+## 있었다. 아직 1.2 s가 안 된 말은 제 시간까지 둔다 — 부딪힌 것을 보고 바로 멈춘 아이가 까닭을 읽게
 func _on_board_state(state: ExecutionController.State) -> void:
-	var over: bool = state == ExecutionController.State.STEPPING or state == ExecutionController.State.STOPPED
-	if over or (state == ExecutionController.State.RUNNING and _npc_due):
+	var over: bool = state == ExecutionController.State.STEPPING
+	var late: bool = state == ExecutionController.State.RUNNING or state == ExecutionController.State.STOPPED
+	if over or (late and _npc_due):
 		hide_npc_line()
-	if over or (state == ExecutionController.State.RUNNING and (_warning_due or _border_due)):
+	if over or (late and (_warning_due or _border_due)):
 		_hide_warning()
 
 

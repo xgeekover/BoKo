@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## 실물: BoardSimulation + Core 메커닉 표, 뒤 시험은 게임에 든 스테이지 전부 × 제품 HeadlessRunner(블록 `jump` → VM → 보드). 대역 없음.
 
 const P := preload("res://tests/support/program_builder.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const MODULES: String = "res://modules"
 const BLOCKS_PATH: String = "res://core/data/blocks/blocks.json"
 const STEPS: Dictionary = {"N": Vector2i(0, -1), "E": Vector2i(1, 0), "S": Vector2i(0, 1), "W": Vector2i(-1, 0)}
@@ -91,6 +92,8 @@ func test_jump_into_every_pond_of_the_shipped_stages() -> void:
 			var tiles: Array = doc["board"]["tiles"]
 			if not "~" in "".join(tiles):
 				continue
+			if not Shipped.has(StringName(world)) and not (doc["palette"]["blocks"] as Array).has("jump"):
+				continue                                       # 끼운 섬은 점프를 주지 않아도 된다(뛸 수 없으면 볼 것이 없다) — 출시 섬은 있어야 한다
 			assert_array(doc["palette"]["blocks"]).override_failure_message("%s has water but no jump block" % f).contains(["jump"])
 			stages += 1
 			var spots_before: int = spots

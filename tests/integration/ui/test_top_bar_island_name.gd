@@ -11,6 +11,7 @@ extends GdUnitTestSuite
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const L = preload("res://tests/integration/ui/test_puzzle_layout.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 ## ko · en에서 섬 이름이 숨어도 되는 스테이지 수(44 가운데 — 제목이 길어 번호까지 놓으면 자리가 없다: 보통 = W3 s10 "Forest Keeper's Challenge" · W4 s03).
 ## 표에 없는 조합 = 0
 const ISLAND_HIDDEN_MAX: Dictionary = {"compact/1280/en/normal": 2, "compact/1280/en/large": 7}
@@ -78,10 +79,10 @@ func test_the_number_is_the_one_on_the_stage_select_tile() -> void:
 			var number: Label = _label(tb, "StageNumber")
 			assert_bool(number != null and number.is_visible_in_tree()).override_failure_message("%s: no stage number in the top bar" % id2).is_true()
 			assert_str(number.text).override_failure_message("%s: puzzle says %s, stage select says %s" % [id2, number.text, drawn[id2]]).is_equal(String(drawn[id2]))
-			n += 1
+			n += 1 if Shipped.has(w.module_id) else 0
 			_sh.ui().pop()
 			await _sh.frames(1)
-	assert_int(n).is_equal(44)
+	assert_int(n).is_equal(Shipped.STAGES)
 
 
 ## 섬 이름 · 번호 말고 상단 바의 모습 전부

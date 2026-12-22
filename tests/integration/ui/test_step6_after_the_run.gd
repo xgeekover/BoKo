@@ -99,3 +99,43 @@ func test_stop_takes_the_step_mode_warning_away() -> void:
 	await _sec(1.0)
 	assert_bool(overlay.warning_bubble.visible).override_failure_message("the warning stayed after Stop").is_false()
 	assert_array(overlay.marks.get_warning_cells()).override_failure_message("the yellow border stayed after Stop").is_empty()
+
+
+## BUG-0135의 NPC 몫: 한 단계 모드에서 친구의 말도 다음 단계까지 남고, 멈추면 사라진다
+func test_stop_takes_the_npc_words_away() -> void:
+	await _open(&"adventure_island.s09", "fail_empty_hands")
+	var program: ProgramModel = _p.session().get_program()                       # 부탁하는 말로 끝나면 실패다 — 뒤에 블록 하나를 더해 멈출 단계를 남긴다
+	var main: Array = program.get_main()
+	await _press_control(_p.screen.editor.block_head(main[main.size() - 1].node_id))
+	await _press_control(_p.screen.editor.palette_tile(&"turn_left"))
+	assert_int(program.get_main().size()).is_equal(main.size() + 1)
+	var overlay: BoardOverlay = _p.screen.board_frame.get_overlay()
+	for i: int in range(14):
+		if overlay.npc_bubble.visible:
+			break
+		await _press_control(_p.screen.control_bar.step_button)
+		await _sec(1.2)
+	assert_bool(overlay.npc_bubble.visible).override_failure_message("the friend never spoke").is_true()
+	await _sec(1.5)
+	assert_int(_p.controller().get_state()).is_equal(ExecutionController.State.PAUSED)
+	assert_bool(overlay.npc_bubble.visible).override_failure_message("in step mode it stays until the next step").is_true()
+	await _press_control(_p.screen.control_bar.stop_button)
+	await _sec(0.5)
+	assert_bool(overlay.npc_bubble.visible).override_failure_message("the friend's words stayed after Stop").is_false()
+
+
+## 보통 실행에서 부딪히자마자 멈춘 아이: 까닭을 읽을 시간(1.2 s ÷ 배속)은 그대로 있고, 그 뒤에는 사라진다
+func test_stop_right_after_a_bump_leaves_time_to_read() -> void:
+	await _open(&"adventure_island.s06", "fail_walk_into_hill")
+	_p.set_speed(1.0)
+	var overlay: BoardOverlay = _p.screen.board_frame.get_overlay()
+	await _press_control(_p.screen.control_bar.run_button)
+	assert_bool(await _p.wait_until(func() -> bool: return overlay.warning_bubble.visible, 15000)).override_failure_message("the run never bumped").is_true()
+	await _press_control(_p.screen.control_bar.stop_button)
+	assert_int(_p.controller().get_state()).is_equal(ExecutionController.State.STOPPED)
+	await _sec(0.6)
+	assert_bool(overlay.warning_bubble.visible).override_failure_message("Stop took the reason away before it could be read").is_true()
+	assert_array(overlay.marks.get_warning_cells()).is_not_empty()
+	await _sec(1.4)
+	assert_bool(overlay.warning_bubble.visible).override_failure_message("the warning stayed after Stop").is_false()
+	assert_array(overlay.marks.get_warning_cells()).is_empty()

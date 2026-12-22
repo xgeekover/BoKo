@@ -1,4 +1,4 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.27, Phase 8 — 모듈 글꼴 = 오류(D-180); v0.7.26 Core 0.3.5 한 번 올림(D-176); v0.7.25 단계 0 — 10.3절 "Phase 8" 판 규칙 · Core 0.3.4 동결 · 릴리스 builtin 프로필)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.28, 모듈 대장과 출시 고지 글(D-182); v0.7.27 Phase 8 — 모듈 글꼴 = 오류(D-180); v0.7.26 Core 0.3.5 한 번 올림(D-176); v0.7.25 단계 0 — 10.3절 "Phase 8" 판 규칙 · Core 0.3.4 동결 · 릴리스 builtin 프로필)
 
 | 항목 | 내용 |
 |---|---|
@@ -176,7 +176,7 @@ modules/<module_id>/                 # 디렉터리 이름 = manifest.module_id 
 
 **최상위 허용 항목**: `manifest.json`, `world.json`(또는 `world_file`이 가리키는 루트의 `.json`), `stages/`, `scenes/`, `assets/`, `locales/`, `scripts/`, `readme.md`, `credits.md`, `license.txt`, `third_party.md` — 파일 이름은 모두 소문자다(아래 이름 규칙 `^[a-z0-9_][a-z0-9_.-]*$` · `third_party.md` v0.7.21 · 나머지 셋 v0.7.23 — BUG-0088: v0.7.22까지 이 목록에 적힌 대문자 `README.md` · `CREDITS.md` · `LICENSE.txt`는 이름 규칙에 걸려 `FILE_BAD_NAME`(오류 → 격리)이었다. 대문자 이름은 지금도 오류). 그 밖의 항목은 `FILE_UNEXPECTED`(경고, 무시·로드 안 함).
 
-**모듈 자산 대장(v0.7.21 — Queen D-120 Q-F3-1, Core 0.3.1)**: 모듈 폴더의 배포 자산은 Core 대장 `assets/THIRD_PARTY.md` **또는** 그 모듈의 `third_party.md`(선택 — 같은 표 꼴: 표 행 = 서드파티, "자체 제작" 목록 = 직접 만든 것, 경로는 모듈 폴더 기준 · `/` · `res://` · `..`로 시작하는 행은 모듈 밖이라 실패)에 있으면 통과한다 — CI C4 자산 검사(`tools/development/asset_check_ledger.gd`)가 둘을 함께 읽는다(TEST_PLAN §3.10 PS-T08). 새 월드를 더할 때 Core 대장을 고치지 않게 하려는 것이다(§10.3 G-1 — 콘텐츠 병합 = `modules/<id>/**`만). 지금 네 월드의 행은 Core 대장에 그대로 있다. 예제 = `docs/module-system/examples/sky_garden/third_party.md`(G-3 리허설 다섯째 월드).
+**모듈 자산 대장(v0.7.21 — Queen D-120 Q-F3-1, Core 0.3.1)**: 모듈 폴더의 배포 자산은 Core 대장 `assets/THIRD_PARTY.md` **또는** 그 모듈의 `third_party.md`(선택 — 같은 표 꼴: 표 행 = 서드파티, "자체 제작" 목록 = 직접 만든 것, 경로는 모듈 폴더 기준 · `/` · `res://` · `..`로 시작하는 행은 모듈 밖이라 실패)에 있으면 통과한다 — CI C4 자산 검사(`tools/development/asset_check_ledger.gd`)가 둘을 함께 읽는다(TEST_PLAN §3.10 PS-T08). 새 월드를 더할 때 Core 대장을 고치지 않게 하려는 것이다(§10.3 G-1 — 콘텐츠 병합 = `modules/<id>/**`만). 지금 네 월드의 행은 Core 대장에 그대로 있다. 예제 = `docs/module-system/examples/sky_garden/third_party.md`(G-3 리허설 다섯째 월드). **출시 고지 글**(v0.7.28 — BUG-0140): 서드파티 행이 없는 모듈 대장은 포장을 막지 않는다. 서드파티 행이나 모듈 `licenses/` 폴더가 있는 섬을 처음 출시할 때는 `tools/release/make_notices.py`가 그 행을 고지 글에 싣도록 먼저 넓혀야 한다 — 그전에는 고지를 빠뜨리지 않으려고 포장이 `module_ledger_not_handled`로 멈춘다.
 
 **디렉터리별 허용 파일 종류** (`list_files()` 결과에 적용. 원본 트리에서는 Godot가 만든 `*.import`·`*.uid` 옆 파일을 함께 허용한다)
 
@@ -2177,6 +2177,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-12-22 | 0.7.25 | **Phase 8 판 규칙**(Queen D-166 · 사용자 D-165 · D-167 U-P8-1 — 계획 `docs/phase-reports/PHASE8_PLAN.md`, 반영 P8-S(Queen 배정) — 메모 `docs/phase-reports/PHASE8_NOTES_S.md`): 10.3절에 "Phase 8" 줄 — ① Core 0.3.4 동결 · 릴리스 판 = Core 판 · 1.0.0 안 함(MAJOR 일치 규칙 때문에 네 모듈 격리) ② Core PATCH는 꼭 필요할 때만 모아서 0.3.5 한 번(같은 커밋 · 태그 한 번 · 다시 포장) ③ 모듈 데이터 그대로 ④ 프리셋 · 도구 · 시험 · 문서는 허용하되 전부 나열 ⑤ 릴리스 builtin 프로필(D-034 — 같은 게이트 커밋 FULL PASS + 출시 PCK 모듈 바이트 = 커밋, TEST_PLAN 181) ⑥ CU1 · PR1 `--phase 8` 필수. 규칙 · 코드 이름 · 개수 157 · M6 · 케이스 수 164 불변 | P8-S |
 | 2026-12-22 | 0.7.26 | **Core 0.3.5**(Queen D-176): 10.3절 "Phase 8" 2에 올린 까닭과 다시 얼림. 규칙 · 검증 코드 · 케이스 불변 |
 | 2026-12-22 | 0.7.27 | **모듈 글꼴 = 오류**(Queen D-180 · P8-N — `docs/phase-reports/PHASE8_NOTES_N.md` 3절): §2.1 금지 파일에 글꼴 아홉 종류(전에는 `FILE_UNEXPECTED` 경고 — PRD REQ-MOD-910과 맞춤) · 10.3절 "Phase 8" 2에 태그 전 더 넣은 것. 검증 코드 이름 · 개수 157 불변 |
+| 2026-12-22 | 0.7.28 | **모듈 대장과 출시 고지 글**(Queen D-182 · BUG-0140): §2.1 — 서드파티 행이 없는 모듈 대장은 포장을 막지 않음, 있으면 출시 도구를 먼저 넓힘. 검증 규칙 · 오류 코드 불변 |
 
 ---
 

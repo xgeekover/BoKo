@@ -11,6 +11,7 @@ extends GdUnitTestSuite
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const L = preload("res://tests/integration/ui/test_puzzle_layout.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const S09: StringName = &"adventure_island.s09"
 const S11: StringName = &"adventure_island.s11"
 const W3_S08: StringName = &"mystery_forest.s08"
@@ -203,8 +204,9 @@ func test_the_words_never_cover_anything() -> void:
 	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
 		for st: StageDefinition in _sh.services.worlds.list_stages(w.module_id):
 			for npc: Dictionary in (st.to_dict().get("entities", []) as Array).filter(func(e: Dictionary) -> bool: return String(e.get("type", "")) == "npc"):
-				seen += 1
-				await _walk_around(st, npc, problems, no_place)
+				var shipped: bool = Shipped.has(w.module_id)             # 셈과 실측 상한은 출시 섬만, 말이 가리는지는 모든 섬
+				seen += 1 if shipped else 0
+				await _walk_around(st, npc, problems, no_place if shipped else {})
 	print("NPC_BUBBLE_NO_PLACE %s" % str(no_place))
 	assert_int(int(no_place.get("away from the NPC", 0))).override_failure_message("more words than before stand away from their NPC").is_less_equal(AWAY_MAX)
 	assert_int(int(no_place.get("until folded", 0))).override_failure_message("more scenes than before have no room next to the failure panel").is_less_equal(4)
@@ -255,7 +257,7 @@ func _walk_around(st: StageDefinition, npc: Dictionary, problems: Array, no_plac
 							continue
 						if int(ov.npc_bubble.get("_side")) == NpcBubble.NO_TAIL:
 							no_place["away from the NPC"] = int(no_place.get("away from the NPC", 0)) + 1
-							if mode == "regular" and with != "hint":
+							if mode == "regular" and with != "hint" and (Shipped.has_stage(st.stage_id) or look[0] != "xx"):   # 끼운 섬은 실제 언어만(xx = 늘인 가짜 글)
 								problems.append("%s: the words stand away from the NPC although there is room" % tag)
 						problems.append_array(_problems(ov, tag, look[0] == "xx"))
 	_sh.ui().apply_text_size("normal")

@@ -4,7 +4,8 @@
 들어가는 것: ① BoKo 저작권 줄 ② 엔진 라이선스 원문과 엔진 안 서드파티 구성요소(engine_notices.gd가 뽑은 엔진 자신의 정보 — 고르지 않고 전부)
 ③ 글꼴 OFL 원문 ④ CC0 소리 목록과 팩 원문(대장 assets/THIRD_PARTY.md). licenses/ 안 원문은 저장소 파일과 **바이트까지 같다**.
 빠짐을 PASS로 두지 않는다 — 다음은 FAIL이다: 대장 행의 라이선스를 모름 · 빌드에 드는 행의 파일이 없음 · 글꼴/소리 파일이 대장에 없음 ·
-모듈 대장 · 모듈 라이선스 글(modules/<id>/third_party.md · licenses/ — 이 도구가 아직 다루지 않음)이 있음 ·
+모듈 대장(modules/<id>/third_party.md)에 서드파티 행이 있거나 모듈 라이선스 글(modules/<id>/licenses/)이 있음 — 이 도구가 아직 다루지 않음
+(서드파티 행이 없는 모듈 대장은 적을 것이 없으므로 통과한다 — BUG-0140) ·
 라이선스 원문 파일이 없음 · 엔진 구성요소가 가리키는 라이선스 글이 엔진 정보에 없음 · 엔진 판이 다름.
 
 사용: python3 -I tools/release/make_notices.py --src <저장소 사본> --engine <engine_notices JSON> --out <폴더> --copyright <저작권 줄>
@@ -53,6 +54,17 @@ def ledger_rows(text):
                 raise ValueError("ledger_row_shape:%s" % cells[0][:60])
             rows.append({"path": cells[0].strip("`"), "name": cells[1], "source": cells[2], "integrity": cells[3], "license": cells[4], "holder": cells[5], "use": cells[6]})
     return rows
+
+
+def module_ledger_has_rows(path):
+    """모듈 대장의 서드파티 표(첫 `## ` 앞)에 행이 있는가 — 머리 · 구분 두 줄 말고 `|`로 시작하는 줄이 하나라도 있으면 있다고 본다(꼴이 틀린 행도 놓치지 않게)."""
+    if not os.path.exists(path):
+        return False
+    with open(path, encoding="utf-8") as h:
+        top = re.split(r"(?m)^## ", h.read())[0]
+    table = [line for line in top.splitlines() if line.lstrip().startswith("|")]
+    header = len(table) >= 2 and re.fullmatch(r"[|\s:-]+", table[1]) is not None
+    return len(table) > 2 or (bool(table) and not header)
 
 
 def license_kind(cell):
@@ -109,8 +121,9 @@ def build(src, engine, out, copyright_line):
             reasons.append("asset_not_in_ledger:" + path)
     modules = os.path.join(src, "modules")
     for name in sorted(os.listdir(modules)) if os.path.isdir(modules) else []:
-        # 모듈 대장(D-120) · 모듈 라이선스 글(P8-X 포함 목록) — 지금은 없음. 생기면 이 도구를 넓힐 때까지 멈춘다(조용히 빠뜨리지 않는다)
-        if os.path.exists(os.path.join(modules, name, "third_party.md")) or os.path.isdir(os.path.join(modules, name, "licenses")):
+        # 모듈 대장(D-120) · 모듈 라이선스 글(P8-X 포함 목록): 서드파티 행이나 글이 생기면 이 도구를 넓힐 때까지 멈춘다(조용히 빠뜨리지 않는다).
+        # 직접 만든 것만 적은 대장은 고지할 것이 없다 → 섬을 더해도 포장이 멈추지 않는다(BUG-0140)
+        if module_ledger_has_rows(os.path.join(modules, name, "third_party.md")) or os.path.isdir(os.path.join(modules, name, "licenses")):
             reasons.append("module_ledger_not_handled:" + name)
     texts = sorted(p for p in listed if p.endswith(".txt"))
     for r in shipped:                                  # 이용 조건 글 = 대장에 적은 바로 그 글(빈 파일 · 잘린 파일 · 바뀐 글을 싣지 않는다)

@@ -581,6 +581,23 @@ class Notices(unittest.TestCase):
         self.make(root)
         self.assertIn("Zlib", open(os.path.join(out, "licenses/godot-engine-components.txt"), encoding="utf-8").read())
 
+    def test_module_ledger_without_third_party_rows(self):
+        """BUG-0140 — 직접 만든 것만 적은 모듈 대장(예제 섬 sky_garden 그대로)은 통과하고, 서드파티 행이 하나라도 있으면(꼴이 틀려도) 멈춘다."""
+        with open(os.path.join(REPO, "docs/module-system/examples/sky_garden/third_party.md"), encoding="utf-8") as h:
+            example = h.read()
+        rule = "|---|---|---|---|\n"
+        self.assertEqual(example.count(rule), 1)
+        row = "| `assets/audio/x.ogg` | X | CC0 1.0 | 게임 |\n"
+        for label, text, ok in (("own work only", example, True), ("a row", example.replace(rule, rule + row), False),
+                                ("a row without code marks", example.replace(rule, rule + row.replace("`", "")), False),
+                                ("a row and no header", row, False), ("no table at all", "# 대장\n", True)):
+            with self.subTest(label):
+                root = self.source("n4")
+                put(root, "modules/alpha/third_party.md", text)
+                code, out, folder = self.make(root)
+                self.assertEqual((code == 0, "module_ledger_not_handled:alpha" in out), (ok, not ok), out)
+                self.assertEqual(os.path.exists(os.path.join(folder, "THIRD_PARTY.txt")), ok)
+
     def test_gaps_fail(self):
         for label, change, engine, line, want in (
                 ("sound not listed", lambda r: put(r, "assets/audio/stray.ogg", b"o"), None, None, "asset_not_in_ledger:assets/audio/stray.ogg"),
