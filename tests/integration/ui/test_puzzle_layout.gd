@@ -289,7 +289,7 @@ static func drive(screen: CodingEditorScreen, state: String, ctx: Dictionary = {
 			overlay.show_banner("core.ui.banner.explore")
 		"success":
 			bar.show_state(ControlBar.UiState.ENDING, false, true)
-			overlay.show_banner("core.ui.success.header")
+			screen.show_success_line()                              # (P8-J) 그 스테이지의 성공 말풍선 — 말이 없는 견본 8×8은 예전 배너
 
 
 static func _failure(cell: Vector2i) -> FailureInfo:
