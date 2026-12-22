@@ -865,9 +865,22 @@ class RailList:
 		skipped = on
 		_apply_skipped()
 
+	## (BUG-0123) 흐림은 가장 바깥 하나에만 — 안쪽에 또 걸면 곱해져 0.4 × 0.4 = 16 %가 된다(글을 읽을 수 없다). 바깥이 바뀌면 안쪽도 다시 센다
 	func _apply_skipped() -> void:
-		modulate.a = SKIP_ALPHA if skipped and not BlockView.is_high_contrast(self) else 1.0
+		modulate.a = SKIP_ALPHA if skipped and not _is_faded_above() and not BlockView.is_high_contrast(self) else 1.0
 		queue_redraw()
+		for c: Control in items:
+			if c is BlockView:
+				for rl: RailList in (c as BlockView).lists:
+					rl._apply_skipped()
+
+	func _is_faded_above() -> bool:
+		var p: Node = get_parent()
+		while p != null and not (p is ProgramAreaView.Content):
+			if p is RailList and (p as RailList).skipped:
+				return true
+			p = p.get_parent()
+		return false
 
 	## 고대비에서 고르지 않은 몸통: 바탕 빗금(블록 · 빈 자리 뒤 — 그 자리는 바탕색으로 비워 글 대비를 지킨다) + 굵은 점선 둘레
 	func _draw_skipped() -> void:

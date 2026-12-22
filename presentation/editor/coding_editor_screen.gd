@@ -720,6 +720,7 @@ func _reset_run_display() -> void:
 	control_bar.set_counter(0)
 	control_bar.set_warning_count(0)
 	board_frame.get_overlay().clear()
+	editor.program_area.end_follow_rest()            # (BUG-0125) 새로 시작하는 모든 길(실행 · 해 보기 · 다시 보여 주기 · 일시정지 메뉴의 다시 실행) = 다시 따라간다
 	_clear_run_marks()
 
 

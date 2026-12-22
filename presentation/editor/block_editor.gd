@@ -148,6 +148,7 @@ var _run_values: Dictionary = {}          # variable_id → int(변수 띠와 �
 var _value_views: Array[BlockView] = []   # 변수를 가리키는 블록 · 알약(다시 만들 때 모아 둔다 — 값이 바뀔 때 이것만 본다)
 var _reason: ConditionExplanation = null  # 아이가 눌러 연 판단 까닭(꼬리표 하나를 한 단계 정보와 함께 쓴다 — 이것이 먼저)
 var _reason_node: String = ""             # 그 까닭을 연 블록(같은 블록을 다시 누르면 닫는다)
+var _reason_opening: bool = false         # (BUG-0122) 지금 막 여는 중 — 이때 한 번만 쉬는 중이어도 보이게 넘긴다
 var _run_edited: bool = false             # 마지막 실행 뒤 프로그램을 고쳤다 — 지난 판단 까닭을 더 보이지 않는다
 # (P8-L) 문제가 난 블록 — {id, own(그 블록 내용), parent, slot, before, after} · 실패는 + marker · note(말풍선 [키, 인수, 그림])
 var _failure: Dictionary = {}             # 실패한 블록 하나(빈 사전 = 없음) — 다음 실행 · 처음 자리로까지
@@ -312,6 +313,8 @@ func set_locked(locked: bool) -> void:
 		_more_menu.visible = false
 		_try.visible = false
 	program_area.set_locked(locked)
+	if not locked:
+		_cursor_dirty = maxi(_cursor_dirty, 2)         # (BUG-0121) 실행하는 동안 화면이 넘어가 숨긴 "▶ 여기" 띠를 다시 — 어디에 들어갈지 보이게
 	_refresh_lively()
 	palette_view.set_dimmed(locked)
 	_update_toolbar()
@@ -420,12 +423,16 @@ func show_callers(ids: PackedStringArray) -> void:
 func show_condition_reason(c: ConditionExplanation) -> void:
 	if c == _reason:
 		return
-	if _reason == null and c != null:
+	_reason_opening = _reason == null and c != null
+	if _reason_opening:
 		program_area.note_user_scroll()               # 까닭을 읽는 동안 자동 넘김이 바로 데려가지 않게(직접 넘긴 것과 같은 3초)
 	_reason = c if c != null and not c.nodes.is_empty() else null
 	if _reason == null:
 		_reason_node = ""
+		if not _locked:
+			_step_info = null                            # (BUG-0124) 끝난 뒤에 닫으면 정말 닫힌다 — 마지막 한 단계의 꼬리표가 같은 문장으로 되돌아오지 않게
 	_place_step_badge()
+	_reason_opening = false
 
 
 ## ④ 지금 눌러 연 까닭의 판단 블록("" = 없음)
@@ -439,6 +446,10 @@ func _ask_reason(node_id: String) -> void:
 	var again: bool = _reason != null and node_id == _reason_node
 	if _reason != null:
 		show_condition_reason(null)
+	elif not _locked and _step_info != null and _badge_mode != &"" and not _badge_is_note:
+		again = not node_id.is_empty() and _statement_id_of(node_id) == _badge_id      # (BUG-0124) 한 단계로 끝낸 뒤 남은 꼬리표 = 이미 열린 말풍선 — 그 블록 · 다른 블록 · Esc = 닫기
+		_step_info = null
+		_place_step_badge()
 	if again or node_id.is_empty() or _run_edited or _program == null:
 		return
 	var id: String = _statement_id_of(node_id)
@@ -1181,7 +1192,7 @@ func _on_program_changed(_change: ProgramChange) -> void:
 
 
 func _on_scrolled(_v: float) -> void:
-	_cursor_dirty = 1
+	_cursor_dirty = maxi(_cursor_dirty, 1)            # 더 늦게 다시 놓기로 한 것(틈이 열리고 닫힘)을 앞당기지 않는다
 	_try.visible = false
 	_update_toolbar()
 	if _step_badge != null and _badge_mode != &"":
@@ -1385,7 +1396,7 @@ func _set_cursor(parent_id: String, slot: StringName, index: int) -> void:
 	a.slot = slot
 	a.index = index
 	_program.set_cursor(a)
-	_cursor_dirty = 1
+	_cursor_dirty = maxi(_cursor_dirty, 1)
 
 
 ## 블록 선택(§5.7) — 문장이면 커서는 그 블록 **바로 뒤**(§5.2 삽입 커서)
@@ -3169,12 +3180,14 @@ func _place_step_badge() -> void:
 ## 멀리 있는 블록(함수 몸통)으로 자동 넘김이 막 일어난 틀에는 **넘기기 전 자리**로 셈해 한 번 더 넘어갔다(움직임 줄이기에서 지금 블록이 화면 밖으로)
 func _keep_step_in_view() -> void:
 	var id: String = _badge_id if _badge_mode != &"" else _highlight_id
+	if _reason != null and not _reason_opening:
+		return                                          # (BUG-0122) 열어 둔 까닭의 문장이 새 판단으로 바뀐 것뿐 — 화면은 지금 도는 블록(highlight)이나 아이가 정한다
 	if _reason == null and not failed_node_id().is_empty():
 		id = failed_node_id()                          # (P8-L) 끝난 뒤 다시 잴 때도 실패한 블록을 보인다
 	var v: BlockView = block_view(id)
 	var next: BlockView = block_view(_next_id)
 	if v != null and v.head != null:
-		program_area.follow_later(v.head, v.badge_gap, next.head if next != null else null, _reduce_motion, _reason != null)
+		program_area.follow_later(v.head, v.badge_gap, next.head if next != null else null, _reduce_motion, _reason_opening)
 
 
 ## 꼬리표 크기를 최대 폭 max_w 안에서 정한다: 글 한 줄 폭이 들어가면 한 줄, 아니면 그 폭에서 줄바꿈한 높이(글꼴로 바로 계산 —
@@ -3262,6 +3275,8 @@ func _set_badge_gap(view: BlockView, px: float) -> bool:
 	_badge_gap_view = view
 	if view != null:
 		changed = view.set_badge_gap(px) or changed
+	if changed:
+		_cursor_dirty = maxi(_cursor_dirty, 2)         # (BUG-0120) 아래 블록들이 그만큼 옮겨 간다 — "▶ 여기" 띠와 도구 띠도 배치가 끝난 뒤 따라가게
 	return changed
 
 
