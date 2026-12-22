@@ -84,6 +84,9 @@ P8-J가 가진 파일(상단 바 · 보드 위 · 퍼즐)에서 그림 없는 �
 | `test_spine_blocks.gd` +2 | 없는 아이콘 = 부팅 오류 · 걸린 시간 | 부팅 오류 시험 실패(부팅 오류가 나지 않음) · 시간 시험은 새 함수라 돌리지 않음 |
 | `test_new_mechanic_extension.gd` 3 | 5절 | 통과(시연) |
 
+**돌린 suite**(headless · 격리 HOME · 마지막 코드): 212개 **1,304개 시험 — 실패 2**(둘 다 `test_layer_rules.gd`, 8절의 main 실패 — `bc6f9aee`에서도 같은 둘이 떨어짐을 돌려 확인). 범위 = `integration/ui` 46개(퍼즐 편집기 배치 · 실행 표시 19개는 P8-J 몫이라 뺌) · `integration/app` · `explore` · `localization` · `module` · `scene`(전환 누수 포함) · `unit/presentation` · `localization` · `board` · `domain` · `infrastructure` · `progression` · `tools`.
+정적 검사: 상표 0 · 모듈 넷 통과(errors 0 · 풀림 44) · 번역 위반 0 · 자산 위반 0 · 스크립트 오류 0 · 계층 = 8절(내 것 0).
+
 ## 7. 넣을 글(제안 — Queen)
 
 **CHANGELOG `[0.3.5]`**
@@ -115,5 +118,5 @@ P8-J가 가진 파일(상단 바 · 보드 위 · 퍼즐)에서 그림 없는 �
 
 ## 9. 그림
 
-`build/scratch/K/shots/`(git 무시 — 이 작업 트리, 실제 창 1280×720): `SHEET_boxes_ko` 확인 넷 · 알림 · 첫 실행 · 시작 오류 · 안내 · `SHEET_hub_ko` 허브 · 일시정지 둘 · 미션 · 월드맵 둘 · `SHEET_settings` 설정 · 보호자 · 꾸미기 · 살까 · 업적(ko · en) · `SHEET_hard1` · `SHEET_hard2` en · xx 큰 글자 · ko 큰 글자 고대비 · `icon_sheet` 새 그림. 낱장은 같은 폴더.
+`build/scratch/K/shots/`(git 무시 — 이 작업 트리, 실제 창 1280×720 · 1920×1080): `SHEET_boxes_ko` 확인 넷 · 알림 · 첫 실행 · 시작 오류 · 안내 · `SHEET_hub_ko` 허브 · 일시정지 둘 · 미션 · 월드맵 둘 · `SHEET_settings` 설정 · 보호자 · 꾸미기 · 살까 · 업적(ko · en) · `SHEET_regular` 1920×1080(ko · en) · `SHEET_hard1` · `SHEET_hard2` en · xx 큰 글자 · ko 큰 글자 고대비 · `SHEET_hud_xx` 고친 위 띠 · `icon_sheet` 새 그림. 낱장은 같은 폴더.
 창 자물쇠를 잡고 화면 안 잠김 · 사람 입력 없음 90 s를 확인한 뒤 한 번에 12 s 안쪽으로 찍었다(운영체제 입력 0).
