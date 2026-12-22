@@ -28,6 +28,8 @@
     "core.ui.step.iteration": "{total}번 중 {n}번째",
     "core.ui.step.in_function": "함수 안이야",
     "core.ui.step.next": "다음",
+    "core.ui.step.next_check": "다음: 확인하기",
+    "core.ui.step.calling": "함수 실행 중",
     "core.ui.rhythm.next_appear": "다음 박자: 구름이 생겨",
     "core.ui.rhythm.next_vanish": "다음 박자: 구름이 사라져",
     "core.ui.event.actor_moved": "한 칸 움직였어",

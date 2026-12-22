@@ -28,6 +28,8 @@
     "core.ui.step.iteration": "Round {n} of {total}",
     "core.ui.step.in_function": "Inside a function",
     "core.ui.step.next": "Next",
+    "core.ui.step.next_check": "Next: check",
+    "core.ui.step.calling": "Function running",
     "core.ui.rhythm.next_appear": "Next beat: a cloud appears",
     "core.ui.rhythm.next_vanish": "Next beat: a cloud fades away",
     "core.ui.event.actor_moved": "Moved one tile",

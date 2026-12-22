@@ -494,6 +494,7 @@ func test_in_function_line_only_inside_functions() -> void:
 	assert_bool(ProgramValidator.has_errors(issues)).override_failure_message(str(issues.map(func(x: ValidationIssue) -> String: return String(x.code)))).is_false()
 	var keys: Array[String] = []
 	var stacks: Array[int] = []
+	var callings: Array[bool] = []                                                   # (P8-E) 부르기 블록(n2)의 "⤵ 함수 실행 중"
 	for i: int in range(4):
 		screen.control_bar.step_pressed.emit()
 		for f: int in range(60):
@@ -504,10 +505,16 @@ func test_in_function_line_only_inside_functions() -> void:
 			break
 		keys.append(screen.editor.step_badge_key())
 		stacks.append(_h.session.get_debugger().get_step_info().call_stack.size())
+		callings.append(bool(screen.editor.run_aids_of("n2")["calling"]))
 	assert_int(stacks[0]).is_equal(1)                                                # main의 기다리기 — ["main"]
 	assert_str(keys[0]).override_failure_message(str(keys)).is_not_equal("core.ui.step.in_function")
 	assert_bool(stacks.has(2)).override_failure_message(str(stacks)).is_true()        # 함수 안 단계가 있었다
-	assert_str(keys[stacks.find(2)]).override_failure_message(str(keys)).is_equal("core.ui.step.in_function")
+	# (P8-E ⑤) 부르기 블록 자신에는 "⤵ 함수 실행 중"이 붙으므로 "함수 안이야"를 겹치지 않는다 — 함수 안 블록에는 그대로
+	var call_at: int = stacks.find(2)
+	assert_str(keys[call_at]).override_failure_message(str(keys)).is_empty()
+	assert_bool(callings[call_at]).override_failure_message(str(callings)).is_true()
+	assert_str(keys[call_at + 1]).override_failure_message(str(keys)).is_equal("core.ui.step.in_function")
+	assert_bool(callings[0]).is_false()
 
 
 # ⑭ R-α A3 · C6-1(P3-I 병합 뒤): 목표 칩 = 표현까지 끝난 상태(ExecutionDebugger.get_goal_status()) — 시뮬레이션은 이미 깃발이어도 보코가

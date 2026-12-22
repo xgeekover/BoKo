@@ -27,6 +27,14 @@ const GLOW_GROW: float = 0.0
 const HC_EDGED: Array[StringName] = [&"tile", &"tail", &"start", &"end", &"tool", &"palette", &"hat", &"pill", &"hex", &"chip", &"tag",
 		&"trash", &"toggle_on", &"try"]
 
+# --- (P8-E) 실행을 따라가는 표시(UI_UX_SPEC §5.6 · §6.2~§6.4 — 다음 블록 · 함수 실행 중 · 값 · 고르지 않은 몸통)
+const NEXT_GROW: float = 5.0                # "다음" 점선 테두리 = 머리 바깥 5 px(지금 블록의 흰 · 잉크 테두리와 겹치지 않고 블록 사이 12 px 안)
+const NEXT_WIDTH: float = 3.0
+const SKIP_ALPHA: float = 0.4               # 고르지 않은 몸통의 불투명도(§6.3 "40 % 흐리게") — 고대비는 흐림 대신 빗금 + 점선(RailList)
+const SKIP_HATCH: float = 22.0              # 고대비 빗금 간격
+## 판단하는 문장(다음이면 "다음: 확인하기" — 어느 쪽으로 갈지는 판단한 뒤에야 안다). 디버거가 조건 설명을 만드는 블록과 같다
+const JUDGE_BLOCKS: Array[StringName] = [&"if", &"if_else", &"repeat_until"]
+
 # --- 모양별 기본(§5.1 표). 값 블록 유형 → 모양
 const TYPE_SHAPE: Dictionary = {
 	&"command": &"stack", &"variable": &"stack", &"function_call": &"stack", &"control": &"c_block",
@@ -125,6 +133,7 @@ class Part:
 	var hover: bool = false
 	var dim: bool = false
 	var pressed_look: bool = false
+	var next_mark: bool = false         # (P8-E) 한 단계에서 멈춰 있을 때 다음에 실행할 블록 — 바깥 점선 테두리(꼬리표는 RunTag)
 	var glow: bool = false              # (P5-E2) 힌트 2단계 팔레트 빛남 — accent(brand.blue) 3 px 테두리 + 안쪽 흰 줄(흐린 타일에도 보임, UI_UX_SPEC §6.10)
 	# (P6-ED CR-AX-4) 흰 조각(도구 단추·이름 칸·끝 발판 …)은 색 대신 테마 색 묶음 이름을 쥔다 — 그릴 때 읽어 고대비를 따라간다(빈 이름 = fill·side 그대로)
 	var fill_token: StringName = &""
@@ -274,6 +283,8 @@ class Part:
 		if highlight:
 			BlockView.outline(self, r.grow(3.0), ink, 2.0)
 			BlockView.outline(self, r, paper, 4.0)
+		if next_mark:
+			BlockView.draw_dashed_rect(self, r.grow(NEXT_GROW), Color(0, 0, 0, 0), BlockView.pal(self, &"brand_blue"), 16.0, NEXT_WIDTH)
 		if cursor_on:
 			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), BlockView.pal(self, &"warn_yellow").darkened(0.15), 12.0, 3.0)
 		if glow:
@@ -313,6 +324,122 @@ class Part:
 			_:
 				BlockView.outline(self, r, ink, w)
 		drawn_edge = ink
+
+
+# =====================================================================================================================
+# RunTag — (P8-E) 실행 중 블록 가장자리에 걸치는 작은 꼬리표(흰 바탕 · 잉크 글 · 색 테두리 — 잠금 베일 아래에서도 글이 읽힌다):
+#   next · check = 머리 위 왼쪽("다음" · "다음: 확인하기") · calling = 부르기 블록 아래 오른쪽("⤵ 함수 실행 중" — 화살표는 그림, 동봉 글꼴에 ⤵가 없다) ·
+#   value = 변수 이름 칩 아래 오른쪽("= 6").
+# 겹쳐 그리는 조각이라 머리 크기·줄 배치를 바꾸지 않는다: 블록 사이 틈(12)과 머리 여백만 쓰고 글자·숫자 칩을 가리지 않는다. 누를 수 없다.
+# =====================================================================================================================
+class RunTag:
+	extends Control
+	const H: float = 26.0
+	const PAD: float = 9.0
+	const ARROW: float = 20.0           # ⤵ 그림 폭(글 앞)
+	const FONT_PX: int = UiTokens.FONT_CAPTION
+	const TOP: float = -18.0            # next · check: 머리 위로 나가는 만큼(틈 12 + 앞 블록 옆면 6 — 앞 블록 글에 닿지 않음)
+	const HANG: float = 10.0            # calling: 머리 아래로 나가는 만큼(이름 칩 글을 가리지 않게)
+	var kind: StringName = &""          # &"next" · &"check" · &"calling" · &"value"
+	var edge: Color = UiTokens.INK
+	var edge_token: StringName = &""
+	var _key: String = ""
+	var _raw: String = ""
+
+	func _init(p_kind: StringName, p_edge: Color = UiTokens.INK, p_edge_token: StringName = &"") -> void:
+		kind = p_kind
+		edge = p_edge
+		edge_token = p_edge_token
+		name = "Tag_" + String(p_kind)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		set_meta(&"overlay", true)
+
+	## 문장 키로 보이기
+	func show_key(key: String) -> void:
+		_set_content(key, "")
+
+	## 글자 그대로(숫자) 보이기
+	func show_raw(t: String) -> void:
+		_set_content("", t)
+
+	func _set_content(key: String, raw: String) -> void:
+		if visible and _key == key and _raw == raw:
+			return
+		var same_place: bool = visible and is_inside_tree()
+		_key = key
+		_raw = raw
+		visible = true
+		if same_place and is_equal_approx(_width(), size.x):
+			queue_redraw()                                  # 숫자만 바뀌고 폭이 같다 — 자리는 그대로
+		else:
+			place()
+
+	func shown_text() -> String:
+		return tr(_key) if not _key.is_empty() else _raw
+
+	func _notification(what: int) -> void:
+		match what:
+			NOTIFICATION_PARENTED:
+				var p: Control = get_parent_control()
+				if p != null and not p.resized.is_connected(place):
+					p.resized.connect(place)                     # 블록을 다시 만든 뒤 첫 배치에서 부모 폭이 정해진다
+			NOTIFICATION_TRANSLATION_CHANGED, NOTIFICATION_THEME_CHANGED, NOTIFICATION_ENTER_TREE:
+				place()
+
+	func _font() -> Font:
+		return get_theme_font(&"font", &"MessageLabel")
+
+	func _width() -> float:
+		return ceilf(_font().get_string_size(shown_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_PX).x) + PAD * 2.0 + (ARROW if kind == &"calling" else 0.0)
+
+	## 폭 = 글 폭, 자리 = 부모(머리 · 이름 칩) 가장자리
+	func place() -> void:
+		var p: Control = get_parent_control()
+		if p == null or not visible or not is_inside_tree():
+			return
+		var w: float = _width()
+		size = Vector2(w, H)
+		match kind:
+			&"calling":
+				position = Vector2(_fit_x(p, maxf(18.0, p.size.x - w - 8.0)), p.size.y + HANG - H)
+			&"value":
+				position = Vector2(_fit_x(p, p.size.x - w + 3.0), p.size.y - 9.0)
+			_:
+				position = Vector2(_fit_x(p, 6.0), TOP)
+		queue_redraw()
+
+	## 좁은 화면에서 오른쪽 끝이 보이는 폭 밖이면 그만큼 왼쪽으로(가로로 넘기지 않아도 보이게 — 넘김 0일 때 자리로 센다)
+	func _fit_x(p: Control, x: float) -> float:
+		var left: float = 0.0                       # 내용 왼쪽 끝 → 부모 왼쪽 끝
+		var n: Control = p
+		while n != null:
+			var up: Control = n.get_parent_control()
+			if up is ScrollContainer:
+				# 세로 막대 자리는 언제나 비운다 — 막대는 꼬리표 틈이 열리고 닫힐 때 생겼다 사라졌다 한다
+				var seen: float = up.size.x
+				if n is ProgramAreaView.Content and (n as ProgramAreaView.Content).visible_w > 0.0:
+					seen = minf(seen, (n as ProgramAreaView.Content).visible_w)     # 긴 변수 이름이 띠를 넓히면 넘김 칸이 영역보다 넓어진다 — 보이는 폭으로
+				seen -= (up as ScrollContainer).get_v_scroll_bar().get_combined_minimum_size().x + 4.0
+				return maxf(-left, minf(x, seen - left - size.x))
+			left += n.position.x
+			n = up
+		return x
+
+	func _draw() -> void:
+		var hc: bool = BlockView.is_high_contrast(self)
+		var ink: Color = BlockView.pal(self, &"ink")
+		var line: Color = ink if hc else (edge if edge_token == &"" else BlockView.pal(self, edge_token))
+		draw_style_box(BlockView.box(BlockView.pal(self, &"paper"), line, H * 0.5, 0.0, float(UiTokens.HC_BORDER) if hc else 2.0), Rect2(Vector2.ZERO, size))
+		var x: float = PAD
+		if kind == &"calling":
+			var c := Vector2(PAD + 6.0, H * 0.5)
+			draw_polyline(PackedVector2Array([c + Vector2(-6.0, -6.0), c + Vector2(1.0, -5.0), c + Vector2(4.0, 0.0), c + Vector2(4.0, 5.0)]), ink, 2.5, true)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-0.5, 2.0), c + Vector2(8.5, 2.0), c + Vector2(4.0, 8.0)]), ink)
+			x += ARROW
+		var f: Font = _font()
+		var base: float = H * 0.5 + (f.get_ascent(FONT_PX) - f.get_descent(FONT_PX)) * 0.5
+		draw_string(f, Vector2(x, base), shown_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_PX, ink)
 
 
 # =====================================================================================================================
@@ -519,6 +646,7 @@ class RailList:
 	var run_counts: Dictionary = {}     # node_id → {count, last_visible_index}
 	var show_numbers: bool = true
 	var highlight_id: String = ""
+	var skipped: bool = false           # (P8-E — §6.3) 마지막 판단에서 고르지 않은 몸통 — 40 %로 흐리게 / 고대비 = 빗금 + 점선(글은 그대로 읽힌다)
 	var items: Array[Control] = []      # 블록(BlockView) 또는 빈 자리(Part empty)
 
 	var _dots: Control = null           # 점·번호·횟수는 블록 위에 그린다(블록 왼쪽 끝이 레일 점에 얹힌 모습 — §5.1)
@@ -555,6 +683,43 @@ class RailList:
 			fit_child_in_rect(_dots, Rect2(Vector2.ZERO, size))
 			queue_redraw()
 			_dots.queue_redraw()
+		elif (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE) and skipped:
+			_apply_skipped()
+
+	func set_skipped(on: bool) -> void:
+		if skipped == on:
+			return
+		skipped = on
+		_apply_skipped()
+
+	func _apply_skipped() -> void:
+		modulate.a = SKIP_ALPHA if skipped and not BlockView.is_high_contrast(self) else 1.0
+		queue_redraw()
+
+	## 고대비에서 고르지 않은 몸통: 바탕 빗금(블록 · 빈 자리 뒤 — 그 자리는 바탕색으로 비워 글 대비를 지킨다) + 굵은 점선 둘레
+	func _draw_skipped() -> void:
+		var ink: Color = BlockView.pal(self, &"ink")
+		var body: Control = get_parent_control()                # 빗금 = 몸통 폭 전체(블록 오른쪽 빈자리에서 뚜렷하게 보인다)
+		var w: float = maxf(size.x, body.size.x - position.x) if body is BlockView else size.x
+		var r := Rect2(2.0, 3.0, w - 4.0, size.y - 6.0)
+		var pts := PackedVector2Array()
+		var x: float = r.position.x - r.size.y + SKIP_HATCH * 0.5
+		while x < r.end.x:                                      # 왼쪽 아래 → 오른쪽 위(45°), 사각형 안으로 자른다
+			var a := Vector2(x, r.end.y)
+			var b := Vector2(x + r.size.y, r.position.y)
+			if a.x < r.position.x:
+				a = Vector2(r.position.x, r.end.y - (r.position.x - a.x))
+			if b.x > r.end.x:
+				b = Vector2(r.end.x, r.position.y + (b.x - r.end.x))
+			pts.append(a)
+			pts.append(b)
+			x += SKIP_HATCH
+		if not pts.is_empty():
+			draw_multiline(pts, ink, 2.0)
+		var paper: Color = BlockView.pal(self, &"paper")
+		for c: Control in items:
+			draw_rect(Rect2(c.position, c.size).grow(5.0), paper)
+		BlockView.draw_dashed_rect(self, r, Color(0, 0, 0, 0), ink, 10.0, float(UiTokens.HC_BORDER))
 
 	## 다시 그리기(실행 번호·강조가 바뀔 때)
 	func refresh() -> void:
@@ -586,6 +751,8 @@ class RailList:
 		return pad_left - 12.0
 
 	func _draw() -> void:
+		if skipped and BlockView.is_high_contrast(self):
+			_draw_skipped()
 		if items.is_empty() or not draw_rail:
 			return
 		var top: float = items[0].position.y + _dot_y(items[0])
@@ -705,6 +872,10 @@ var _tail_run: LocText = null              # 꼬리 실행 진행("2/3" · "2번
 var _tail_hc: int = 0                      #   그 글에 건 고대비 상태(0 보통 · 1 고대비 — 처음 = 보통 색)
 var _branch_icon: TextureRect = null       # 고른 분기 배지 ✔/✘(판단 머리 끝)
 var _branch_value: Variant = null
+var _next_tag: RunTag = null               # (P8-E) "다음" · "다음: 확인하기"
+var _calling_tag: RunTag = null            # (P8-E) "⤵ 함수 실행 중"
+var _value_tag: RunTag = null              # (P8-E) "= 6"(변수 이름 칩)
+var _variable_chip: Part = null            # (P8-E) 이 블록의 변수 이름 칩(변수 블록 · 변수 알약만)
 static var _shared_batch: CanvasBatch = null    # 레일 점 묶음(shared_batch)
 static var _normal_palette: Dictionary = {}     # (P6-ED CR-AX-4) 테마 밖에서 쓸 보통 색 묶음(pal)
 static var _name_plate: StyleBoxFlat = null      # (P6-ED CR-AX-4) 고대비 블록 이름판(name_plate)
@@ -1204,6 +1375,8 @@ func _name_chip(node: ProgramNode, input_name: StringName, ctx: Ctx) -> Part:
 	c.min_size = Vector2(m.chip_w, m.chip_h)
 	c.set_pad(6.0, 0.0, 10.0, 0.0)
 	c.gap = 4.0
+	if input_name == &"variable_id":
+		_variable_chip = c
 	c.add_child(icon_stone(preset_icon(label_key), 28.0))
 	if not label_key.is_empty():
 		c.add_child(name_label(label_key, UiTokens.INK, m.font - 2))
@@ -1315,14 +1488,96 @@ func set_branch_result(value: Variant) -> void:
 		_branch_icon.custom_minimum_size = Vector2(32.0, 32.0)
 		_branch_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_child(_branch_icon)
-	_branch_icon.texture = BlockView.texture("res://assets/ui/icons/ui/%s.svg" % ("tick" if bool(_branch_value) else "close"))
+	_branch_icon.texture = BlockView.texture(answer_icon(bool(_branch_value)))
 	_branch_icon.visible = true
+
+
+## 예 ✔ / 아니요 ✘ 그림(판단 머리 배지 · 판단 까닭 꼬리표). (P8-E — 이전 결함) 전에는 "예"에 tick.svg를 썼는데 그 그림은 ✔가 아니라 **박자 시계**다
+static func answer_icon(yes: bool) -> String:
+	return "res://assets/ui/icons/ui/%s.svg" % ("check" if yes else "close")
 
 
 func clear_run_marks() -> void:
 	set_unit_progress(0, 0)
 	set_loop_progress(0, 0)
 	set_branch_result(null)
+	set_skipped(PackedStringArray())
+
+
+# ---- (P8-E) 실행을 따라가는 표시 — 바뀔 때만 그린다 ----
+
+## 다음에 실행할 블록(§6.4): 바깥 점선 테두리 + 꼬리표. 판단 블록이면 "다음: 확인하기"(어느 쪽으로 갈지는 아직 모른다)
+func set_next(on: bool) -> void:
+	if head == null or head.next_mark == on:
+		return
+	head.next_mark = on
+	head.queue_redraw()
+	if on:
+		if _next_tag == null:
+			_next_tag = RunTag.new(&"check" if JUDGE_BLOCKS.has(block_id) else &"next", UiTokens.BRAND_BLUE, &"brand_blue")
+			head.add_child(_next_tag)
+		_next_tag.show_key("core.ui.step.next_check" if JUDGE_BLOCKS.has(block_id) else "core.ui.step.next")
+	elif _next_tag != null:
+		_next_tag.visible = false
+
+
+## 부른 함수가 도는 동안의 꼬리표(§6.2)
+func set_calling(on: bool) -> void:
+	if on == is_calling() or head == null:
+		return
+	if on:
+		if _calling_tag == null:
+			_calling_tag = RunTag.new(&"calling", side)
+			head.add_child(_calling_tag)
+		_calling_tag.show_key("core.ui.step.calling")
+	else:
+		_calling_tag.visible = false
+
+
+func is_calling() -> bool:
+	return _calling_tag != null and _calling_tag.visible
+
+
+## 이 블록이 가리키는 변수(변수 블록 · 변수 알약 — 그 밖 "")
+func variable_id() -> String:
+	return String(_variable_chip.payload) if _variable_chip != null else ""
+
+
+## 변수 이름 칩에 걸친 지금 값 "= 6"(§5.6 — 변수 띠와 같은 글). null = 숨김
+func set_variable_value(value: Variant) -> void:
+	if _variable_chip == null:
+		return
+	if typeof(value) != TYPE_INT:
+		if _value_tag != null:
+			_value_tag.visible = false
+		return
+	if _value_tag == null:
+		_value_tag = RunTag.new(&"value", BlockStyles.side_of(&"variable"))
+		_variable_chip.add_child(_value_tag)
+	_value_tag.show_raw("= %d" % int(value))
+
+
+## 마지막 판단에서 고르지 않은 몸통(문장 슬롯 이름들 — §6.3). 빈 목록 = 모두 원래대로
+func set_skipped(slots: PackedStringArray) -> void:
+	for rl: RailList in lists:
+		rl.set_skipped(slots.has(String(rl.slot)))
+
+
+## 머리 아래로 나온 꼬리표의 높이(한 단계 꼬리표가 그만큼 비켜 놓인다)
+func tag_hang() -> float:
+	if is_calling():
+		return RunTag.HANG
+	return 6.0 if _value_tag != null and _value_tag.visible else 0.0
+
+
+## 지금 따라가기 표시(시험·진단): {next: "" | "next" | "check", calling: bool, value: "= 6" | "", skipped: [슬롯…]}
+func run_aids() -> Dictionary:
+	var out: Array[String] = []
+	for rl: RailList in lists:
+		if rl.skipped:
+			out.append(String(rl.slot))
+	return {"next": String(_next_tag.kind) if _next_tag != null and _next_tag.visible else "", "calling": is_calling(),
+			"value": _value_tag.shown_text() if _value_tag != null and _value_tag.visible else "", "skipped": out}
 
 
 ## 지금 실행 표시(시험·진단): {unit: "k/n" | "", loop: 꼬리 진행 글 키·인수 | "", branch: true | false | null}

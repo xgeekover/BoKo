@@ -207,7 +207,7 @@ func test_step_info_badge_and_variable_values() -> void:
 	info.condition = ce
 	var content: Array = BlockEditor.step_badge_content(info)
 	assert_str(String(content[0])).is_equal("core.debug.sense.blocked.wall")
-	assert_str(String(content[2])).ends_with("tick.svg")
+	assert_str(String(content[2])).ends_with("check.svg")
 	ce.nodes = [ce.nodes[0]]
 	content = BlockEditor.step_badge_content(info)
 	assert_str(String(content[0])).is_equal("core.debug.logic.not")
