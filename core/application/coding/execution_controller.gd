@@ -396,6 +396,12 @@ func is_editing_locked() -> bool:
 	return [State.RUNNING, State.STEPPING, State.WAITING_PRESENTATION, State.PAUSED, State.ENDING].has(_state)
 
 
+## (P8-E — UI_UX_SPEC §6.4) 멈춰 있는 동안(PAUSED) 다음에 실행할 문장 node_id. 그 밖 상태 · 프로그램 끝 · 확실하지 않으면 "".
+## VM을 읽기만 한다(ProgramInterpreter.peek_next_statement_id — 부작용 0)
+func get_next_statement_id() -> String:
+	return _vm.peek_next_statement_id() if _state == State.PAUSED and _vm != null else ""
+
+
 ## 0.5~3.0으로 잘라 디스패처에 전달(다음 트윈부터 — LIM-T5). 시간 누적·감시 문턱에도 쓴다
 func set_speed(multiplier: float) -> void:
 	_speed = clamp(multiplier, SPEED_MIN, SPEED_MAX)

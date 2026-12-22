@@ -15,6 +15,7 @@ var iteration_total: int = -1
 var branch: StringName = &""
 var condition: ConditionExplanation = null  # 직전 판단(§9.3), 없으면 null
 var call_stack: PackedStringArray = PackedStringArray()
+var callers: PackedStringArray = PackedStringArray()   # (P8-E) 지금 들어와 있는 함수들을 부른 블록 node_id — 바깥부터(call_stack에서 "main"을 뺀 것과 같은 차례)
 var variables: Dictionary = {}              # variable_id → int
 var actor: Dictionary = {}                  # world.snapshot().actor — 칸·높이·방향·인벤토리·자원
 var last_events: Array[SimulationEvent] = []   # 방금 일어난 일

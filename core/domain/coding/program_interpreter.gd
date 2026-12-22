@@ -246,6 +246,35 @@ func get_commands_executed() -> int:
 	return _commands
 
 
+## (P8-E — UI_UX_SPEC §6.4 "다음") 다음 **보이는 단계**의 문장 node_id. 프로그램이 끝나거나 확실하지 않으면 ""(틀린 안내 금지):
+## 명령 결과를 아직 모름(AWAITING_COMMAND) · 그 단계 앞에서 단계·명령 한도에 걸림. 조건 문장(if·if_else·repeat_until)이면 그 문장까지만 —
+## 어느 쪽으로 갈지는 판단 전이라 모른다. 입력 범위·호출 깊이·무한 반복 실패도 그 문장에서 나므로 답은 그대로 맞다.
+## **읽기만 한다**: 프레임·값·변수·단계 수를 바꾸지 않고 월드(sense·state_key)를 부르지 않는다. 몇 번을 불러도 실행이 같다.
+func peek_next_statement_id() -> String:
+	if _state != State.RUNNING:
+		return ""
+	var before: int = 0                                   # 그 단계 앞에 남은 식 단계 수(세는 단계 — 한도 확인용)
+	for i: int in range(_frames.size() - 1, -1, -1):
+		var f: VmFrame = _frames[i]
+		match f.kind:
+			VmFrame.Kind.LIST:
+				if f.index < f.nodes.size():
+					var n: ProgramNode = f.nodes[f.index]
+					return _peek_result(n, _count_exprs(_expr_before_visible(n)))
+			VmFrame.Kind.EXPR:
+				before += 1 if f.phase == 1 else _count_exprs(f.node)
+			VmFrame.Kind.STMT:
+				return _peek_result(f.node, before + (0 if f.phase == 1 else _count_exprs(_expr_before_visible(f.node))))
+			VmFrame.Kind.LOOP:
+				if f.loop_kind == VmFrame.LoopKind.UNTIL and f.phase == 0:
+					before += _count_exprs(f.node.condition)
+				return _peek_result(f.node, before)
+			VmFrame.Kind.UNITS:
+				if f.unit_index < f.unit_count:
+					return _peek_result(f.node, 0)
+	return ""
+
+
 ## (보조 — P3-E) 스테이지 palette.input_limits(DATA_MODEL §7.6) — 식이 꽂힌 입력의 런타임 값도 좁힌 범위로 확인한다(CE §3.8 ③·VM-V7).
 ## 키 "<block_id>.<input>" → {min, max}. start() 전후 언제든(다음 입력 확인부터)
 func set_input_limits(input_limits: Dictionary) -> void:
@@ -305,27 +334,68 @@ func _exec_of(def: BlockDefinition) -> Array:
 
 ## 문장 phase 0: 이 문장의 식 자식을 쌓는다(문장마다 많아야 1개)
 func _push_statement_exprs(node: ProgramNode) -> void:
+	var expr: ProgramNode = _statement_expr(node)
+	if expr != null:
+		_frames.append(VmFrame.of(VmFrame.Kind.EXPR, expr))
+
+
+## 문장에 들어갈 때 먼저 계산할 식(없으면 null). repeat_until의 조건은 여기가 아니라 반복 머리마다 쌓는다
+func _statement_expr(node: ProgramNode) -> ProgramNode:
 	var def: BlockDefinition = _def_of(node)
 	if def == null:
-		return
+		return null
 	var ex: Array = _exec_of(def)
 	var kind: String = ex[0]
 	var op: String = ex[1]
-	var expr: ProgramNode = null
 	match kind:
 		"command":
 			var input_name: String = ex[2]
 			if not input_name.is_empty() and node.params.get(input_name, null) is ProgramNode:
-				expr = node.params[input_name]
+				return node.params[input_name]
 		"control":
 			if op == "repeat_times" and node.params.get("count", null) is ProgramNode:
-				expr = node.params["count"]
+				return node.params["count"]
 			elif op == "if" or op == "if_else":
-				expr = node.condition
+				return node.condition
 		"variable":
-			expr = node.value
-	if expr != null:
-		_frames.append(VmFrame.of(VmFrame.Kind.EXPR, expr))
+			return node.value
+	return null
+
+
+# --- (P8-E) peek_next_statement_id의 읽기 보조 ---
+
+## 아직 들어가지 않은 문장의 보이는 단계 앞에 계산할 식 — repeat_until은 첫 머리의 조건까지
+func _expr_before_visible(node: ProgramNode) -> ProgramNode:
+	var def: BlockDefinition = _def_of(node)
+	if def != null and String(_exec_of(def)[1]) == "repeat_until":
+		return node.condition
+	return _statement_expr(node)
+
+
+## 식 나무의 노드 수(= 세는 식 단계 수 — 단락 평가 없음). 명시적 스택(재귀 0)
+func _count_exprs(root: ProgramNode) -> int:
+	if root == null:
+		return 0
+	var n: int = 0
+	var stack: Array[ProgramNode] = [root]
+	while not stack.is_empty():
+		var e: ProgramNode = stack.pop_back()
+		n += 1
+		for slot: String in ["operand", "right", "left"]:
+			var c: ProgramNode = e.get_expr(slot)
+			if c != null:
+				stack.append(c)
+	return n
+
+
+## before = 보이는 단계 앞의 식 단계 수. 그 단계까지 단계 한도(VM-L1) · 명령 한도(VM-C2)에 걸리지 않으면 node_id, 걸리면 ""
+func _peek_result(node: ProgramNode, before: int) -> String:
+	var def: BlockDefinition = _def_of(node)
+	if def == null or _steps + before >= _limits.max_steps:
+		return ""
+	if String(_exec_of(def)[0]) == "command" and _commands >= _limits.max_commands:
+		return ""
+	return node.node_id
 
 
 ## 식 phase 0: 자식을 오른쪽부터 쌓는다(왼쪽이 먼저 계산되도록 — DET-3)
