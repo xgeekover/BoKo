@@ -16,6 +16,12 @@ extends Control
 ##   「같이 풀기」(그 NPC 얼굴)가 남아 언제든 다시(누름 = together_accepted). set_hint_presenter = 힌트 카드 머리 = 그 NPC. set_together_active =
 ##   실패 패널 💡 → 「다음 힌트」. show_together_last = 마지막 힌트까지 봤음 줄 + ▶| 강조. 힌트를 **자동으로 열지 않는다**(여는 것은 화면 — 아이가
 ##   누른 것에만).
+## (P8-H — §6.15) **구름 리듬 말풍선** pattern_bubble "2박자 있고 1박자 없어": 구름에 마우스를 올리거나 누르면 그 구름 위에, 벗어나면 닫힘. 키보드는 박자 칩이
+##   Tab 정지점(구름이 있는 스테이지만) — 초점이 오면 첫 구름의 말풍선, Enter·←·→ = 다음·앞 구름(초점이 나가면 닫힘).
+## (P8-H) **보드 붙이기** bind_board(PuzzleStage) = 부모 BoardFrame의 3D 호스트에 PuzzleStage가 들어올 때 스스로(화면 배선 없음): 보드 카메라의 맞춤·소개
+##   끝 신호에 칸 표시를 다시 그린다 — 전에는 스테이지를 열면 카메라가 준비되기 전에 한 번 그린 뒤 다시 그릴 일이 없어 박자 구슬·⏳·연결 점선이
+##   첫 실행까지 보이지 않았다(정본 "실행 전(IDLE)에도 보인다" — §6.15). 소개 카메라가 움직이는 동안은 그리지 않는다(OverlayMarks.set_hold).
+## (P8-H — BUG-0103) show_goals(목표 번호들) = 그 목표가 가리키는 칸(BoardPresenter.goal_cells)을 반짝인다 — 목표 칩 누름이 부른다(TopBar.bind_stage).
 
 signal hint_requested()
 signal try_step_requested()
@@ -34,6 +40,8 @@ const ACTOR_ITEMS: Array[String] = ["gem", "key", "package", "coin", "fuel_cell"
 const ACTOR_ICONS: Dictionary = {"gem": "gem", "key": "key", "package": "package", "coin": "star_outline", "fuel_cell": "fuel", "fuel": "fuel"}
 ## 실패 패널 높이 상한(WF-08 §2 · U-UX-19)
 const FAILURE_MAX_H: Dictionary = {"regular": 200, "compact": 176}
+const PATTERN_KEY: String = "core.mechanic.timed_platform.pattern"
+const PATTERN_MAX_W: float = 420.0         # (P8-H) 리듬 말풍선 글 너비 상한(넘으면 줄바꿈)
 
 var marks: OverlayMarks = null
 var failure_panel: FailurePanel = null
@@ -46,6 +54,7 @@ var rhythm_chip: PanelContainer = null
 var camera_top_button: Button = null
 var camera_left_button: Button = null
 var camera_right_button: Button = null
+var pattern_bubble: PanelContainer = null  # (P8-H) 구름 리듬 말풍선(§6.15)
 var together_chip: Button = null           # (P5-E2) 거절 뒤 🤝 「같이 풀기」 칩(그 NPC 얼굴 — 언제든 다시)
 
 var _mode: String = "regular"
@@ -74,6 +83,10 @@ var _together_color: Color = Color.WHITE
 var _together_chip_on: bool = false        # 칩을 보일 차례(거절함 — 힌트 카드가 열려 있으면 잠깐 숨김)
 var _together_chip_face: HintCard.NpcBadge = null
 var _speech_bound: bool = false             # (P6-ED 1b) 힌트 카드·실패 패널에 🔊 단추를 끼웠다
+var _home_cell: Variant = null              # (P8-H) 보코 처음 칸(박자 0 = 아직 명령 0 → 보코는 이 칸)
+var _board: PuzzleStage = null              # (P8-H) 지금 3D 호스트 안의 보드(목표 칸 · 카메라 신호)
+var _pattern_text: LocText = null
+var _pattern_cloud: String = ""             # 말풍선이 가리키는 구름 id("" = 닫힘)
 
 
 func _init() -> void:
@@ -103,6 +116,12 @@ func _init() -> void:
 	rr.add_child(_rhythm_number)
 	rhythm_chip.visible = false
 	rhythm_chip.minimum_size_changed.connect(_queue_layout)
+	rhythm_chip.focus_mode = Control.FOCUS_ALL                 # (P8-H) 구름 리듬 설명의 키보드 자리(§6.15 — 마우스는 구름에 올리면)
+	rhythm_chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	rhythm_chip.focus_entered.connect(_on_rhythm_focus)
+	rhythm_chip.focus_exited.connect(_on_rhythm_blur)
+	rhythm_chip.gui_input.connect(_on_rhythm_input)
+	rhythm_chip.draw.connect(_draw_rhythm_ring)
 	add_child(rhythm_chip)
 	warning_bubble = PanelContainer.new()
 	warning_bubble.name = "WarningBubble"
@@ -123,6 +142,24 @@ func _init() -> void:
 	warning_bubble.visible = false
 	warning_bubble.minimum_size_changed.connect(_queue_layout)
 	add_child(warning_bubble)
+	pattern_bubble = PanelContainer.new()
+	pattern_bubble.name = "PatternBubble"
+	pattern_bubble.theme_type_variation = &"BubblePanel"
+	pattern_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pr := HBoxContainer.new()
+	pr.add_theme_constant_override("separation", UiTokens.GAP_S)
+	pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pattern_bubble.add_child(pr)
+	pr.add_child(_icon_rect("tick", 32))
+	_pattern_text = UiBuild.loc_text("", {}, &"BodyLabel")
+	_pattern_text.name = "Text"
+	_pattern_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pattern_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pattern_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pr.add_child(_pattern_text)
+	pattern_bubble.visible = false
+	pattern_bubble.minimum_size_changed.connect(_queue_layout)
+	add_child(pattern_bubble)
 	banner = PanelContainer.new()
 	banner.name = "Banner"
 	banner.theme_type_variation = &"BannerPanel"
@@ -212,6 +249,38 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED:
 		_queue_layout()
 		queue_redraw()
+	elif what == NOTIFICATION_MOUSE_EXIT and not rhythm_chip.has_focus():
+		hide_pattern()
+
+
+func _enter_tree() -> void:
+	var frame: BoardFrame = get_parent() as BoardFrame              # (P8-H) 보드가 들어오는 3D 호스트 — 화면 배선 없이 스스로 붙인다
+	if frame == null:
+		return
+	var host: SubViewport = frame.get_board_viewport()
+	if not host.child_entered_tree.is_connected(_on_host_child):
+		host.child_entered_tree.connect(_on_host_child)
+		host.child_exiting_tree.connect(_on_host_child_left)
+	for c: Node in host.get_children():
+		_on_host_child(c)
+
+
+## (P8-H) 구름에 마우스를 올림·누름 → 그 구름의 리듬 말풍선(터치 = 누름). 구름 밖이면 닫는다
+func _gui_input(event: InputEvent) -> void:
+	if not _rhythm_enabled:
+		return
+	var at: Vector2 = Vector2.INF
+	if event is InputEventMouseMotion:
+		at = (event as InputEventMouseMotion).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		at = (event as InputEventMouseButton).position
+	if at == Vector2.INF:
+		return
+	var id: String = marks.cloud_at(at)
+	if not id.is_empty():
+		show_pattern(id)
+	elif not rhythm_chip.has_focus():
+		hide_pattern()
 
 
 ## 둥근 액자(§4.6 "3D가 둥근 액자 안 게임 창" — 모서리 r.l 24, 테두리 4 px): 3D 그림 위 네 모서리를 화면 바탕색으로 덮고 테두리를 그린다
@@ -288,7 +357,7 @@ func show_step_info(info: StepInfo) -> void:
 		return
 	var actor: Dictionary = info.actor
 	if actor.has("cell"):
-		_actor_cell = actor["cell"]
+		_actor_cell = actor["cell"]                    # 박자와 함께 칸 표시에 넣는다(_show_moment — 발밑 ⏳)
 	for c: Node in _actor_row.get_children():
 		_actor_row.remove_child(c)
 		c.queue_free()
@@ -312,7 +381,7 @@ func show_step_info(info: StepInfo) -> void:
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_actor_row.add_child(n)
 	actor_chip.visible = not keys.is_empty()
-	set_tick(info.tick)
+	_show_moment(info.tick)
 	_layout()
 
 
@@ -365,6 +434,7 @@ func get_layout_mode() -> String:
 
 func set_reduce_motion(on: bool) -> void:
 	_reduce_motion = on
+	marks.set_reduce_motion(on)
 
 
 func set_speed(multiplier: float) -> void:
@@ -381,9 +451,11 @@ func show_path(cells: Array[Vector2i]) -> void:
 	marks.set_path(cells)
 
 
-## 지금 보코 칸(경고 말풍선 자리 — 스냅숏 actor.cell)
+## 지금 보코 칸(경고 말풍선 자리 — 스냅숏 actor.cell). 화면은 스테이지를 열 때 처음 칸으로 부른다 → 박자 0의 보코 칸으로도 기억한다(P8-H)
 func set_actor_cell(cell: Vector2i) -> void:
 	_actor_cell = cell
+	_home_cell = cell
+	marks.set_moment(marks.get_tick(), _actor_cell)
 
 
 ## 힌트 카드(§6.10): level 단계 문장 + 보드 별빛 칸. 펼친 실패 패널은 접는다
@@ -517,15 +589,131 @@ func set_rhythm(enabled: bool, tick: int = 0) -> void:
 	_layout()
 
 
-## 지금 박자(표현 기준 StepInfo.tick — IDLE = 0): 박자 칩 숫자 + 구름 구슬
+## 지금 박자(표현 기준 StepInfo.tick — IDLE = 0): 박자 칩 숫자 + 구름 구슬. 박자 0 = 아직 명령 0개라 보코는 처음 칸이다(P8-H — 지난 실행의
+## 칸이 남아 아무도 없는 구름에서 발밑 ⏳가 튀지 않게)
 func set_tick(tick: int) -> void:
+	if tick == 0 and _home_cell is Vector2i:
+		_actor_cell = _home_cell
+	_show_moment(tick)
+
+
+func _show_moment(tick: int) -> void:
 	_rhythm_number.text = str(tick)
-	marks.set_tick(tick)
+	marks.set_moment(tick, _actor_cell)
 
 
 ## 구름 발판 박자 구슬·4상태 예고(§6.15 — R-β B7): [{id, cell, params}] (화면이 스테이지 정의 + StageSession.cloud_params()로 만든다)
 func set_cloud_beads(clouds: Array[Dictionary]) -> void:
 	marks.set_cloud_beads(clouds)
+	hide_pattern()
+
+
+# ------------------------------------------------------------------ (P8-H) 구름 리듬 말풍선 · 목표 칸 반짝 · 보드 붙이기
+
+## 그 구름의 리듬 "2박자 있고 1박자 없어"를 구름 위 말풍선으로(§6.15). 안개에 숨은 구름·모르는 id면 닫는다
+func show_pattern(cloud_id: String) -> void:
+	if cloud_id == _pattern_cloud and pattern_bubble.visible:
+		return
+	var args: Dictionary = marks.pattern_of(cloud_id)
+	if args.is_empty():
+		hide_pattern()
+		return
+	_pattern_cloud = cloud_id
+	_pattern_text.set_key(PATTERN_KEY, args)
+	pattern_bubble.visible = true
+	_layout()
+
+
+func hide_pattern() -> void:
+	_pattern_cloud = ""
+	pattern_bubble.visible = false
+
+
+## 말풍선이 가리키는 구름 id("" = 닫힘)
+func get_pattern_cloud() -> String:
+	return _pattern_cloud
+
+
+## 목표 번호들(스테이지 goals.list 차례)이 가리키는 칸을 반짝인다(§4.8 목표 칩 — BUG-0103). 자리가 없는 목표(연료 남기기)·다 채운 목표·안개에 숨은 칸은
+## 반짝일 것이 없다 — 그때도 목표 칩이 문장 말풍선을 띄운다(TopBar)
+func show_goals(goal_indices: PackedInt32Array) -> void:
+	var cells: Array[Vector2i] = []
+	var presenter: BoardPresenter = _board.get_presenter() if is_instance_valid(_board) else null
+	if presenter != null:
+		for i: int in goal_indices:
+			for c: Vector2i in presenter.goal_cells(i):
+				if not cells.has(c):
+					cells.append(c)
+	marks.show_goal_cells(cells)
+
+
+## 3D 보드를 붙인다(부모 BoardFrame의 호스트에 들어올 때 스스로 부른다 — 시험은 직접 불러도 된다). 카메라 맞춤이 바뀌거나 소개가 끝나면 칸 표시를 다시 그린다
+func bind_board(stage: PuzzleStage) -> void:
+	if stage == null or stage.get_camera_rig() == null:
+		return
+	_board = stage
+	var cam: CameraController = stage.get_camera_rig()
+	if not cam.board_fit_changed.is_connected(_on_projection_changed):
+		cam.board_fit_changed.connect(_on_projection_changed)
+		cam.board_intro_finished.connect(_on_projection_changed)
+	marks.set_hold(cam.is_intro_playing)
+
+
+func _on_host_child(node: Node) -> void:
+	if node is PuzzleStage:
+		bind_board(node as PuzzleStage)
+
+
+func _on_host_child_left(node: Node) -> void:
+	if node == _board:
+		_board = null
+		marks.set_hold(Callable())
+		marks.show_goal_cells([] as Array[Vector2i])
+		hide_pattern()
+
+
+func _on_projection_changed() -> void:
+	marks.queue_redraw()
+	_queue_layout()                                # 칸에 붙은 말풍선 자리도 새 시점으로
+
+
+## 키보드: 박자 칩에 초점 = 첫 구름의 리듬
+func _on_rhythm_focus() -> void:
+	rhythm_chip.queue_redraw()
+	_step_pattern(0)
+
+
+func _on_rhythm_blur() -> void:
+	rhythm_chip.queue_redraw()
+	hide_pattern()
+
+
+func _on_rhythm_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_right"):
+		_step_pattern(1)
+	elif event.is_action_pressed(&"ui_left"):
+		_step_pattern(-1)
+	else:
+		return
+	rhythm_chip.accept_event()
+
+
+## 지금 말풍선에서 by칸 옆 구름(보이는 구름만 — 안개 제외, 끝에서 처음으로). 닫혀 있으면 첫 구름
+func _step_pattern(by: int) -> void:
+	var ids: PackedStringArray = PackedStringArray()
+	for cm: Dictionary in marks.cloud_marks():
+		ids.append(String(cm["id"]))
+	if ids.is_empty():
+		hide_pattern()
+		return
+	var at: int = ids.find(_pattern_cloud)
+	show_pattern(ids[0] if at < 0 else ids[posmod(at + by, ids.size())])
+
+
+## 박자 칩의 포커스 링(PanelContainer는 엔진이 그리지 않는다 — 단추와 같은 테마 링, UI_UX_SPEC §7.1 focus)
+func _draw_rhythm_ring() -> void:
+	if rhythm_chip.has_focus():
+		rhythm_chip.draw_style_box(rhythm_chip.get_theme_stylebox(&"focus", &"Button"), Rect2(Vector2.ZERO, rhythm_chip.size))
 
 
 ## (P6-ED 1b CR-AX-2) 서비스를 받으면 힌트 카드·실패 패널의 🔊 자리에 AX 단추를 끼운다(한 번 — BoardFrame.bind_services가 부른다)
@@ -540,6 +728,7 @@ func bind_services(services: AppServices) -> void:
 ## 키보드 정지점(화면 루트 Tab 사슬 — 보이는 것 거르기는 화면 몫): 카메라 단추 → 실패 패널(단추·넘친 몸통) → 접힌 칩 → 힌트 카드
 func focus_order() -> Array[Control]:
 	var out: Array[Control] = [camera_top_button, camera_left_button, camera_right_button]
+	out.append(rhythm_chip)                     # (P8-H) 박자 칩(구름이 있는 스테이지만 보임) — 구름 리듬 설명
 	out.append_array(failure_panel.focus_order())
 	out.append(failure_chip)
 	out.append(together_chip)                   # (P5-E2) 🤝 칩(거절 뒤 — 힌트 카드가 닫혀 있을 때만 보임)
@@ -591,7 +780,7 @@ func layout_problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var me := Rect2(Vector2.ZERO, size).grow(0.5)
 	var shown: Array[Control] = []
-	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, banner, actor_chip, rhythm_chip,
+	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, pattern_bubble, banner, actor_chip, rhythm_chip,
 			camera_top_button, camera_left_button, camera_right_button, together_chip]:
 		if c.visible:
 			shown.append(c)
@@ -604,7 +793,7 @@ func layout_problems() -> PackedStringArray:
 		for j: int in range(i + 1, shown.size()):
 			var a: Control = shown[i]
 			var b: Control = shown[j]
-			if a == banner or b == banner or a == warning_bubble or b == warning_bubble:
+			if a == banner or b == banner or a == warning_bubble or b == warning_bubble or a == pattern_bubble or b == pattern_bubble:
 				continue   # 잠깐 떠서 사라지는 배너·말풍선은 위에 겹쳐도 된다(누를 것을 가리지 않게 배너는 눌러 닫힘)
 			if Rect2(a.position, a.size).grow(-0.5).intersects(Rect2(b.position, b.size).grow(-0.5)):
 				out.append("%s overlaps %s" % [a.name, b.name])
@@ -707,6 +896,20 @@ func _layout() -> void:
 		pos.x = clampf(pos.x, m, w - m - warning_bubble.size.x)
 		pos.y = clampf(pos.y, m, h - m - warning_bubble.size.y)
 		warning_bubble.position = pos
+	# (P8-H) 구름 리듬 말풍선: 그 구름 위(한 줄이면 글 너비만큼 — 길면 PATTERN_MAX_W에서 줄바꿈), 사각형 안으로 당김
+	if pattern_bubble.visible:
+		var chrome: float = _panel_chrome(pattern_bubble) + 32.0 + float(UiTokens.GAP_S)
+		var one: float = ceilf(AutoFit.text_width(_pattern_text, AutoFit.shown_text(_pattern_text), _pattern_text.get_theme_font_size(&"font_size"))) + 2.0
+		_set_wrap_width(_pattern_text, minf(one, minf(PATTERN_MAX_W, w - 2.0 * m - chrome)))
+		pattern_bubble.size = Vector2.ZERO
+		pattern_bubble.size = pattern_bubble.get_combined_minimum_size()
+		var pat := Vector2(w * 0.5, h * 0.35)
+		for cm: Dictionary in marks.cloud_marks():
+			var pp: Variant = marks.cell_point(cm["cell"]) if String(cm["id"]) == _pattern_cloud else null
+			if pp != null:
+				pat = (pp as Vector2) - Vector2(0.0, maxf(48.0, marks.cell_px(cm["cell"]) * 1.1))
+		pattern_bubble.position = Vector2(clampf(pat.x - pattern_bubble.size.x * 0.5, m, maxf(m, w - m - pattern_bubble.size.x)),
+				clampf(pat.y - pattern_bubble.size.y, m, maxf(m, h - m - pattern_bubble.size.y)))
 	# 배너: 가운데
 	if banner.visible:
 		var bw: float = minf(w - 2.0 * m, maxf(w * 0.7, 320.0))

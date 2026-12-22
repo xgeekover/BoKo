@@ -22,6 +22,13 @@ extends Control
 ## (P3-J2 — Queen D-067 K-Q3) 그리기 = **CanvasBatch 삼각형 묶음**(층마다 명령 하나): 발자국·구슬·고리를 하나씩 draw_circle·draw_arc로 그리면
 ##   모양마다 draw call 하나라 실행 중 화면 draw call이 수백 개 늘었다(측정 기록 2026-12-08_M4-DEV_P3_frame_regression). 모양·색·층 순서는 그대로 —
 ##   구름 그림 → ⏳ 아이콘 → 힌트 별빛 → 발자국 번호(테두리 → 숫자) → 실패 고리 → 고리 아이콘. 같은 길을 다시 받으면 다시 그리지 않는다(set_path).
+## (P8-H — §6.15) 보코가 **선** 구름이 곧 사라지면 그 ⏳는 칸 모서리가 아니라 **발밑**(구슬 사이, 가장 아래쪽)에 종이색 동그라미를 깔고 크게 그리며,
+##   그 순간 한 번 통통 튄다(BOUNCE_SEC — 움직임 줄이기 = 같은 자리에 멈춘 표시). 박자와 보코 칸은 set_moment가 함께 받는다(따로 받으면 한쪽만 바뀐
+##   사이에 엉뚱한 구름에서 튄다).
+## (P8-H — BUG-0103 · §4.8 목표 칩) 목표 칸 반짝 show_goal_cells: 잉크 테두리를 두른 별빛 고리 + 네 귀퉁이 별(GOAL_SEC 동안 두 번 커졌다 작아짐, 1초에
+##   3번 넘게 깜빡이지 않음 — UX-R19). 움직임 줄이기 = 같은 시간 동안 멈춘 고리(§4.7 소개 강조와 같은 규칙). 힌트 고리(점선)·실패 고리(주황 + 아이콘)와
+##   모양이 다르다.
+## (P8-H) set_hold(소개 카메라가 움직이는 중인가) = 참인 동안 아무것도 그리지 않는다(칸 자리가 프레임마다 바뀐다 — 끝나면 BoardOverlay가 다시 그리게 한다).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const NUMBER_ALPHA: float = 0.55         # (D-142) 발자국 번호 불투명도 — 고대비에서는 1.0(path_number_alpha)
@@ -50,6 +57,21 @@ const LINK_DASH: float = 14.0             # 연결 점선 한 칸(화면 px) —
 const LINK_W: float = 5.0
 const LINK_END_GAP: float = 0.32          # 칸 한 변 대비 끝에서 비우는 길이(엔티티 그림을 덮지 않게)
 const MAX_BEADS: int = 8
+const BOUNCE_SEC: float = 0.7             # (P8-H) 발밑 ⏳ 통통 한 번(큰 튐 + 작은 튐)
+const BOUNCE_PX: float = 18.0
+const FEET_R: float = 19.0                # 발밑 ⏳ 동그라미 반지름
+const GOAL_SEC: float = 1.8               # (P8-H) 목표 칸 반짝 길이
+const GOAL_PULSES: float = 2.0
+var _hold: Callable = Callable()          # (P8-H) func() -> bool — 참이면 그리지 않음(소개 카메라)
+var _reduce_motion: bool = false
+var _actor_cell: Variant = null           # (P8-H) 보코가 선 칸(표현 기준 — null = 모름)
+var _bounce: float = 1.0                  # 발밑 ⏳ 튐 진행 0~1(1 = 멈춤)
+var _bounce_key: String = ""              # 이미 튄 순간(칸 · 박자 — 같은 순간에 두 번 튀지 않게)
+var _bounce_tween: Tween = null
+var _goal_cells: Array[Vector2i] = []     # (P8-H) 반짝이는 목표 칸(끝나면 빈다)
+var _goal_t: float = 0.0
+var _goal_tween: Tween = null
+var _drawn_clouds: int = 0                # (P8-H 시험) 지난 _draw가 그린 구름 표시 수
 
 
 func _init() -> void:
@@ -68,6 +90,25 @@ func set_projector(projector: Callable) -> void:
 
 func has_projector() -> bool:
 	return _projector.is_valid()
+
+
+## (P8-H) 그리지 않을 때를 묻는 함수(func() -> bool — 소개 카메라가 움직이는 중). 빈 Callable = 언제나 그린다
+func set_hold(hold: Callable) -> void:
+	_hold = hold
+	queue_redraw()
+
+
+func is_held() -> bool:
+	return _hold.is_valid() and bool(_hold.call())
+
+
+## (P8-H) 움직임 줄이기: 발밑 ⏳ · 목표 칸 반짝이 움직이지 않는다(진행 중이던 것도 멈춘 모습으로)
+func set_reduce_motion(on: bool) -> void:
+	_reduce_motion = on
+	if on:
+		_kill(_bounce_tween)
+		_bounce = 1.0
+		queue_redraw()
 
 
 ## 지나간 길(ExecutionDebugger.get_path_cells() 순서) → 칸마다 가장 최근 순번
@@ -170,12 +211,102 @@ func link_marks() -> Array[Dictionary]:
 	return out
 
 
-## 지금 박자(BoardSnapshot.tick — 표현 기준 StepInfo.tick)
+## 지금 박자(BoardSnapshot.tick — 표현 기준 StepInfo.tick). 보코 칸은 그대로
 func set_tick(tick: int) -> void:
-	if tick == _tick:
+	set_moment(tick, _actor_cell)
+
+
+## (P8-H) 한 순간 = 박자 + 보코가 선 칸(Vector2i, 모르면 null). 보코가 선 구름이 막 "곧 사라짐"이 되면 발밑 ⏳가 한 번 통통 튄다
+func set_moment(tick: int, actor_cell: Variant) -> void:
+	if tick == _tick and actor_cell == _actor_cell:
 		return
 	_tick = tick
+	_actor_cell = actor_cell
 	queue_redraw()
+	if not is_actor_warned():
+		_bounce_key = ""
+		return
+	var key: String = "%s@%d" % [_actor_cell, _tick]
+	if key == _bounce_key:
+		return
+	_bounce_key = key
+	_kill(_bounce_tween)
+	_bounce = 1.0
+	if _reduce_motion or not is_inside_tree():
+		return
+	_bounce = 0.0
+	_bounce_tween = create_tween()
+	_bounce_tween.tween_method(_set_bounce, 0.0, 1.0, BOUNCE_SEC)
+
+
+## (P8-H) 보코가 선 구름이 곧 사라지는가(발밑 ⏳를 그리는 조건 — 그리기와 시험이 같은 값)
+func is_actor_warned() -> bool:
+	for cm: Dictionary in cloud_marks():
+		if _actor_cell == cm["cell"] and StringName(cm["state"]) == &"vanishing":
+			return true
+	return false
+
+
+## (P8-H 시험) 발밑 ⏳가 튀는 중인가 · 지금 위로 뜬 높이(px)
+func is_bouncing() -> bool:
+	return _bounce_tween != null and _bounce_tween.is_valid() and _bounce_tween.is_running()
+
+
+func bounce_height() -> float:
+	return bounce_height_at(_bounce)
+
+
+## 통통: 큰 튐(0~0.6) + 작은 튐(0.6~1), 양 끝 = 0
+static func bounce_height_at(t: float) -> float:
+	if t <= 0.0 or t >= 1.0:
+		return 0.0
+	return BOUNCE_PX * sin(PI * t / 0.6) if t < 0.6 else BOUNCE_PX * 0.4 * sin(PI * (t - 0.6) / 0.4)
+
+
+func _set_bounce(t: float) -> void:
+	_bounce = t
+	queue_redraw()
+
+
+## (P8-H — BUG-0103) 목표 칸 반짝(§4.8 목표 칩 "해당 칸 반짝임"): GOAL_SEC 뒤 저절로 사라진다. 다시 부르면 처음부터, 빈 목록 = 지움
+func show_goal_cells(cells: Array[Vector2i]) -> void:
+	_kill(_goal_tween)
+	_goal_cells = cells.duplicate()
+	_goal_t = 0.0
+	queue_redraw()
+	if _goal_cells.is_empty() or not is_inside_tree():
+		return
+	_goal_tween = create_tween()
+	if _reduce_motion:
+		_goal_tween.tween_interval(GOAL_SEC)
+	else:
+		_goal_tween.tween_method(_set_goal_t, 0.0, 1.0, GOAL_SEC)
+	_goal_tween.tween_callback(_end_goal)
+
+
+## (P8-H) 지금 반짝이는 목표 칸(그리는 목록 — 끝나면 빈 목록)
+func get_goal_cells() -> Array[Vector2i]:
+	return _goal_cells.duplicate()
+
+
+## (P8-H 시험) 목표 고리 크기 비율 — 움직임 줄이기면 언제나 1
+func goal_ring_scale() -> float:
+	return 1.0 if _reduce_motion else 1.0 + 0.14 * sin(TAU * GOAL_PULSES * _goal_t)
+
+
+func _set_goal_t(t: float) -> void:
+	_goal_t = t
+	queue_redraw()
+
+
+func _end_goal() -> void:
+	_goal_cells.clear()
+	queue_redraw()
+
+
+static func _kill(tw: Tween) -> void:
+	if tw != null and tw.is_valid():
+		tw.kill()
 
 
 func get_tick() -> int:
@@ -199,8 +330,7 @@ func cloud_marks() -> Array[Dictionary]:
 		if is_entity_fogged(String(c.get("id", "")), c.get("cell", Vector2i(-1, -1))):
 			continue
 		var params: Dictionary = c.get("params", {})
-		var pv: Variant = params.get("period", TimedPlatformRule.DEFAULT_PERIOD)
-		var period: int = clampi(int(pv) if (typeof(pv) == TYPE_INT or typeof(pv) == TYPE_FLOAT) else TimedPlatformRule.DEFAULT_PERIOD, 1, MAX_BEADS)
+		var period: int = _period_of(params)
 		var beads: Array[Dictionary] = []
 		for j: int in range(period):
 			beads.append({"solid": TimedPlatformRule.is_solid(params, j), "current": posmod(_tick, period) == j,
@@ -209,7 +339,38 @@ func cloud_marks() -> Array[Dictionary]:
 	return out
 
 
+static func _period_of(params: Dictionary) -> int:
+	var pv: Variant = params.get("period", TimedPlatformRule.DEFAULT_PERIOD)
+	return clampi(int(pv) if (typeof(pv) == TYPE_INT or typeof(pv) == TYPE_FLOAT) else TimedPlatformRule.DEFAULT_PERIOD, 1, MAX_BEADS)
+
+
+## (P8-H — §6.15 툴팁) 그 구름의 리듬 {solid: 있는 박자 수, gap: 없는 박자 수} — 한 바퀴의 구슬을 센다(규칙 = TimedPlatformRule.is_solid만).
+## 구름이 없거나 안개에 숨었으면 {}
+func pattern_of(cloud_id: String) -> Dictionary:
+	for cm: Dictionary in cloud_marks():
+		if String(cm["id"]) == cloud_id:
+			var on: int = 0
+			for bd: Dictionary in cm["beads"]:
+				on += 1 if bool(bd["solid"]) else 0
+			return {"solid": on, "gap": (cm["beads"] as Array).size() - on}
+	return {}
+
+
+## (P8-H) 오버레이 좌표 at이 가리키는 구름 id("" = 없음 · 안개에 숨은 구름은 못 찾음). 칸 윗면 가운데와 그 조금 아래(3D 구름 그림)까지 —
+## 아이 손으로도 짚이게 반지름은 구슬 고리만큼
+func cloud_at(at: Vector2) -> String:
+	for cm: Dictionary in cloud_marks():
+		var p: Variant = cell_point(cm["cell"])
+		if p == null:
+			continue
+		var px: float = maxf(32.0, cell_px(cm["cell"]))
+		if (at - (p as Vector2) - Vector2(0.0, px * 0.12)).length() <= px * 0.62:
+			return String(cm["id"])
+	return ""
+
+
 func clear_marks() -> void:
+	show_goal_cells([] as Array[Vector2i])
 	_path.clear()
 	_path_cells.clear()
 	_rings.clear()
@@ -231,6 +392,11 @@ func path_number_alpha() -> float:
 	return 1.0 if BlockView.is_high_contrast(self) else NUMBER_ALPHA
 
 
+## (P8-H 시험) 지난 그리기에서 그린 구름 표시(박자 구슬·예고) 수 — 0 = 화면에 없음
+func drawn_cloud_count() -> int:
+	return _drawn_clouds
+
+
 ## (D-142 시험) 지난 그리기에서 그린 발자국 번호 수
 func drawn_path_number_count() -> int:
 	return _drawn_numbers
@@ -247,7 +413,8 @@ func cell_px(cell: Vector2i) -> float:
 
 
 func _draw() -> void:
-	if not _projector.is_valid():
+	_drawn_clouds = 0
+	if not _projector.is_valid() or is_held():
 		return
 	_ink = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감) — 이 그리기 동안 쓴다
 	_paper = BlockView.pal(self, &"paper")
@@ -259,6 +426,8 @@ func _draw() -> void:
 	b.draw_into(self)
 	for ic: Array in icons:
 		draw_texture_rect(ic[0] as Texture2D, ic[1] as Rect2, false)
+	_draw_goal_cells(b)
+	b.draw_into(self)
 	for cell: Vector2i in _hint_cells:
 		var p: Variant = cell_point(cell)
 		if p != null:
@@ -314,12 +483,14 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 		var at: Vector2 = p as Vector2
 		var px: float = maxf(32.0, cell_px(cell))
 		var half: float = px * 0.42
+		var stood: bool = _actor_cell == cell and StringName(cm["state"]) == &"vanishing"
+		_drawn_clouds += 1
 		match StringName(cm["state"]):
 			&"vanishing":
 				_dashed_rect(b, Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), _ink)
 				if _hourglass == null:
 					_hourglass = load(ICON_DIR + "marker_hourglass.svg") as Texture2D
-				if _hourglass != null:
+				if _hourglass != null and not stood:
 					icons.append([_hourglass, Rect2(at + Vector2(half * 0.3, -half - 26.0), Vector2(28.0, 28.0))])
 			&"gone":
 				b.put(CanvasBatch.dashed(snappedf(half, 0.5), 16, 6, 5.0), at, Color(_ink, 0.6))
@@ -344,6 +515,50 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 				var tip: Vector2 = bp + dir * 18.0
 				var side: Vector2 = Vector2(-dir.y, dir.x) * 6.0
 				b.triangle(tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side, _ink)
+		if stood and _hourglass != null:                                     # (P8-H) 보코 발밑의 ⏳ — 구슬 위에(맨 나중에) 동그라미째 그린다
+			var fa: float = feet_angle(n)
+			var fp: Vector2 = at + Vector2(cos(fa), sin(fa)) * (ring + FEET_R) - Vector2(0.0, bounce_height())
+			b.put(CanvasBatch.disc(FEET_R, 32, true), fp, _paper)
+			b.put(CanvasBatch.band(FEET_R, 0.0, TAU, 32, 3.0, true), fp, _ink)
+			icons.append([_hourglass, Rect2(fp - Vector2(14.0, 14.0), Vector2(28.0, 28.0))])
+
+
+## (P8-H) 발밑 ⏳의 방향(각 — 화면 아래 = PI/2): 이웃한 두 구슬의 가운데 가운데 바로 아래에 가장 가까운 것(구슬 · ▶를 덮지 않게). 구슬 n개 = 위에서 시계 방향
+static func feet_angle(n: int) -> float:
+	var best: float = PI * 0.5
+	var off: float = INF
+	for j: int in range(maxi(1, n)):
+		var a: float = -PI * 0.5 + TAU * (float(j) + 0.5) / float(maxi(1, n))
+		var d: float = absf(wrapf(a - PI * 0.5, -PI, PI))
+		if d < off - 0.001:
+			off = d
+			best = a
+	return best
+
+
+## (P8-H — BUG-0103) 목표 칸 반짝: 별빛 고리(잉크 테두리 — 어느 칸 색 위에서도) + 네 귀퉁이의 네 갈래 별
+func _draw_goal_cells(b: CanvasBatch) -> void:
+	if _goal_cells.is_empty():
+		return
+	var glow: Color = BlockView.pal(self, &"glow_star")
+	var k: float = goal_ring_scale()
+	for cell: Vector2i in _goal_cells:
+		var p: Variant = cell_point(cell)
+		if p == null:
+			continue
+		var at: Vector2 = p as Vector2
+		var r: float = roundf(maxf(MIN_RING_R, cell_px(cell) * RING_RATIO) * k)       # 1 px 단위(틀 캐시가 프레임마다 늘지 않게)
+		b.put(CanvasBatch.band(r, 0.0, TAU, 40, 10.0, true), at, _ink)
+		b.put(CanvasBatch.band(r, 0.0, TAU, 40, 5.0, true), at, glow)
+		for i: int in range(4):
+			var a: float = PI * 0.25 + PI * 0.5 * float(i)
+			var c: Vector2 = at + Vector2(cos(a), sin(a)) * (r + 12.0)
+			var star: float = 13.0 * (k if i % 2 == 0 else 2.0 - k)                    # 마주 보는 별끼리 번갈아
+			var pts := PackedVector2Array()
+			for v: int in range(8):
+				pts.append(c + Vector2.from_angle(PI * 0.25 * float(v) - PI * 0.5) * (star if v % 2 == 0 else star * 0.36))
+			b.closed_outline(pts, _ink, 5.0, true)
+			b.fan(c, pts, glow)
 
 
 ## (P5-I0) 연결 표시: 보내는 칸 → 받는 칸 점선(흰 밑줄 위 잉크 점선) + 받는 쪽 끝 화살촉. 끝은 칸 한 변 × LINK_END_GAP만큼 비운다

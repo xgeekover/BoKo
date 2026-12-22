@@ -2,16 +2,23 @@ class_name TopBar
 extends Control
 ## 퍼즐 화면 상단 바(UI_UX_SPEC §4.3·§4.4·§4.8 — P3-V): ≡ 일시정지(아이콘만 허용 §1.5) · 제목 블록(스테이지 제목 + 미션 한 줄) ·
 ## 목표 칩(아이콘 + 진행 "{current}/{required}", 툴팁 core.goal.<type>.summary — R 112×64 최대 4 / C 96×64 최대 3, 넘치면 마지막 칩 "+n") ·
-## 보상 미리보기(R 192 — 별·코인 값은 P4 보상 연결 때 — 지금은 자리를 잡지 않음) · 📜 미션 · 📖 배움 노트(C는 core.ui.guide.short).
+## 보상 미리보기(R 192 — 최고 별 ☆☆☆ · 첫 클리어 코인 🪙 +n, 누르면 미션 패널) · 📜 미션 · 📖 배움 노트(C는 core.ui.guide.short).
 ## 미션 패널(WF-07)·배움 노트(WF-13)는 아직 화면 표에 없다 → 그 화면이 UIManager에 생기기 전까지 버튼은 비활성(눌러도 아무 일 없는 버튼을 두지 않는다).
 ## 배치: 오른쪽 묶음(배움·미션·보상 자리)은 오른쪽 끝에서, 왼쪽은 ≡ → 제목 → 목표 칩. 버튼 글자가 85 %로도 안 들어가면 칸을 넓히고 제목이 줄어든다.
 ## (P3-J — Queen D-065 R-β B18) Compact에서 미션 줄이 말줄임(…)될 때만 제목 블록 전체가 누를 수 있는 단추(BriefingButton)가 되고, 한 번 누르면
 ##   제목 블록 아래에 미션 전문 팝오버(BriefingPopover — 줄바꿈, 다시 누르기·팝오버 누르기·바깥 누르기·Esc = 닫힘)가 열린다. 말줄임은 이때만 허용(§9.1·§4.4 예외).
+## (P8-H — BUG-0103) 목표 칩을 누르면 ① 같은 팝오버가 칩 아래에 그 목표 문장으로 열리고(툴팁 글 — 키보드·터치에서도. "+n" 칩 = 묶인 목표 모두, 한 줄씩)
+##   ② goal_chip_pressed(목표 번호들) → 보드의 그 칸이 반짝인다(BoardOverlay.show_goals). 전에는 신호를 듣는 곳이 없어 눌러도 아무 일이 없었다.
+## (P8-H — §4.3·§4.8 보상 미리보기) bind_stage(서비스, 스테이지, 목표 칩이 부를 곳) = 화면이 스테이지를 열 때 한 줄. 별·코인 값과 "이미 깬 스테이지는 코인 없음"은
+##   미션 패널과 같은 규칙(MissionPanel.first_clear_preview · ProgressView) — 진행이 바뀌면(첫 성공 뒤 「다시 하기」) 다시 읽는다. **미션 줄이 먼저다**:
+##   보상 자리를 주면 미션 줄이 두 줄이 되거나 글자가 작아지거나 목표 칩이 줄어드는 조합(긴 말·큰 글자)에서는 미리보기를 그리지 않는다(미션 패널에 같은 값).
+##   Compact = 언제나 숨김.
 
 signal pause_pressed()
 signal mission_pressed()
 signal guide_pressed()
-signal goal_chip_pressed(index: int)
+## 그 칩이 뜻하는 목표 번호들(스테이지 goals.list 차례 — 보통 하나, "+n" 칩은 묶인 목표 모두)
+signal goal_chip_pressed(goal_indices: PackedInt32Array)
 
 const BAR_H: Dictionary = {"regular": 88, "compact": 72}
 const ITEM_H: int = 64
@@ -21,9 +28,10 @@ const TITLE_MAX_W: Dictionary = {"regular": 760, "compact": 516}
 const TITLE_MIN_W: int = 240
 const CHIP_W: Dictionary = {"regular": 112, "compact": 96}
 const CHIP_MAX: Dictionary = {"regular": 4, "compact": 3}
-## 보상 미리보기(R 192 — 최고 별·첫 클리어 코인)는 보상 값이 연결되는 P4에 넣는다. 그때까지 빈 자리를 잡아 두지 않는다(제목·칩이 쓴다 — N-V06).
-## Compact = 원래 숨김(미션 패널에서 봄 — §4.4)
-const REWARD_W: Dictionary = {"regular": 0, "compact": 0}
+## 보상 미리보기 칸(R 192 — 최고 별·첫 클리어 코인, 코인이 없으면 내용 너비). Compact = 숨김(미션 패널에서 봄 — §4.4)
+const REWARD_W: Dictionary = {"regular": 192, "compact": 0}
+const REWARD_STAR_PX: int = 30
+const REWARD_COIN_PX: int = 30
 const MISSION_W: Dictionary = {"regular": 128, "compact": 104}
 const GUIDE_W: Dictionary = {"regular": 168, "compact": 120}
 const ICON_PX: int = 40
@@ -39,6 +47,8 @@ const GOAL_SUMMARY: Dictionary = {
 	&"resource_at_least": "core.goal.resource_at_least.summary",
 }
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
+const COIN_ICON: String = "res://assets/ui/icons/editor/coin.svg"          # 미션 패널 보상 줄과 같은 그림
+const POPOVER_MIN_W: float = 360.0
 
 var pause_button: Button = null
 var briefing_button: Button = null         # 미션 줄이 말줄임일 때만 보임 — 누르면 전문 팝오버(B18)
@@ -46,7 +56,7 @@ var briefing_popover: PanelContainer = null
 var mission_button: Button = null
 var guide_button: Button = null
 var title_block: Control = null
-var reward_slot: Control = null
+var reward_slot: Button = null             # 보상 미리보기 — 누르면 미션 패널(mission_pressed)
 
 var _mode: String = "regular"
 var _title: Label = null
@@ -56,6 +66,15 @@ var _chips: Array[Button] = []
 var _goals: Array[Dictionary] = []         # {type, current, required, label_key}
 var _layout_ok: bool = true
 var _popover_text: Label = null
+var _popover_owner: Button = null          # 지금 팝오버를 연 단추(미션 줄 · 목표 칩)
+var _popover_x: float = 0.0                # 그 단추의 왼쪽 끝(화면 안으로 당기기 전)
+var _services: AppServices = null          # (P8-H) 보상 미리보기 값(bind_stage)
+var _stage: StageDefinition = null
+var _reward_row: HBoxContainer = null
+var _reward_stars: Array[TextureRect] = []
+var _reward_coin: TextureRect = null
+var _reward_coins: Label = null
+var _reward: Dictionary = {}               # {best: 0~3, coins: n(-1 = 그리지 않음)} — 빈 사전 = 스테이지를 모름
 
 
 func _init() -> void:
@@ -94,6 +113,7 @@ func _init() -> void:
 	briefing_popover.mouse_filter = Control.MOUSE_FILTER_STOP
 	briefing_popover.visible = false
 	briefing_popover.gui_input.connect(_on_popover_input)
+	briefing_popover.minimum_size_changed.connect(_fit_popover, CONNECT_DEFERRED)
 	_popover_text = UiBuild.label("", &"BodyLabel")
 	_popover_text.name = "Text"
 	_popover_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -104,10 +124,7 @@ func _init() -> void:
 	_chips_box.name = "GoalChips"
 	_chips_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_chips_box)
-	reward_slot = Control.new()
-	reward_slot.name = "RewardPreview"
-	reward_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(reward_slot)
+	_build_reward()
 	mission_button = UiBuild.button("core.ui.mission", &"SecondaryButton")
 	mission_button.name = "Mission"
 	mission_button.icon = _icon("mission")
@@ -130,6 +147,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		for i: int in range(_chips.size()):
 			_render_chip(i)
+		close_briefing()                        # 팝오버 문장은 연 순간의 언어 — 닫고 새 언어로 다시 열게
 	if (what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED) and is_inside_tree():
 		relayout.call_deferred()
 
@@ -158,11 +176,53 @@ func get_goal_chips() -> Array[Button]:
 	return _chips.duplicate()
 
 
-## 키보드 정지점 순서(화면 루트 Tab 사슬 — §5.11): ≡ → (말줄임이면) 미션 줄 → 목표 칩 → 미션 → 배움 노트
+## (P8-H) 화면이 스테이지를 열 때(set_stage 뒤) 한 번: 보상 미리보기 값의 원천 + 목표 칩을 누르면 부를 곳(on_goal(목표 번호들: PackedInt32Array) —
+## BoardOverlay.show_goals). 다시 부르면 그 스테이지로 바꾼다(같은 곳을 두 번 잇지 않는다)
+func bind_stage(services: AppServices, stage: StageDefinition, on_goal: Callable = Callable()) -> void:
+	_services = services
+	_stage = stage
+	if on_goal.is_valid() and not goal_chip_pressed.is_connected(on_goal):
+		goal_chip_pressed.connect(on_goal)
+	if services != null and services.events != null and not services.events.progress_changed.is_connected(_on_progress_changed):
+		services.events.progress_changed.connect(_on_progress_changed)
+	refresh_reward()
+
+
+## (P8-H) 보상 미리보기 값을 다시 읽는다 — 최고 별 = 저장된 기록, 코인 = 첫 성공 보상(이미 깬 스테이지면 없음 — 미션 패널과 같은 규칙)
+func refresh_reward() -> void:
+	_reward = reward_of(_services, _stage)
+	_render_reward()
+	if is_inside_tree():
+		relayout()
+
+
+## 지금 보상 미리보기 값 {best, coins}(coins −1 = 코인 줄 없음 · 빈 사전 = 스테이지를 모름) — 보이는지는 reward_slot.visible
+func get_reward() -> Dictionary:
+	return _reward.duplicate()
+
+
+## 미션 패널 보상 줄(MissionPanel._reward_row)과 같은 값·같은 규칙
+static func reward_of(services: AppServices, stage: StageDefinition) -> Dictionary:
+	if stage == null or services == null:
+		return {}
+	var out: Dictionary = {"best": 0, "coins": -1}
+	var completed: bool = false
+	if services.save != null:
+		out["best"] = clampi(services.save.get_progress_view().get_stage_best_stars(stage.stage_id), 0, 3)
+		completed = services.save.get_progress_view().is_stage_completed(stage.stage_id)
+	if not completed:
+		var preview: Dictionary = MissionPanel.first_clear_preview(services, stage)
+		if not preview.is_empty():
+			out["coins"] = int(preview.get("coins", 0))
+	return out
+
+
+## 키보드 정지점 순서(화면 루트 Tab 사슬 — §5.11): ≡ → (말줄임이면) 미션 줄 → 목표 칩 → (보이면) 보상 미리보기 → 미션 → 배움 노트
 func focus_order() -> Array[Control]:
 	var out: Array[Control] = [pause_button, briefing_button]
 	for c: Button in _chips:
 		out.append(c)
+	out.append(reward_slot)
 	out.append(mission_button)
 	out.append(guide_button)
 	return out
@@ -175,26 +235,78 @@ func is_briefing_ellipsized() -> bool:
 
 ## 미션 전문 팝오버 열기/닫기(말줄임일 때만 열린다 — B18)
 func toggle_briefing() -> void:
-	if briefing_popover.visible:
+	if briefing_popover.visible and _popover_owner == briefing_button:
 		close_briefing()
 		return
 	if not is_briefing_ellipsized():
 		return
-	_popover_text.text = _briefing.text
-	var w: float = maxf(title_block.size.x, 360.0)
-	_popover_text.custom_minimum_size = Vector2(w - 32.0, 0.0)
+	var w: float = maxf(title_block.size.x, POPOVER_MIN_W)
+	_open_popover(briefing_button, _briefing.text, w - 32.0, title_block.position.x)
+
+
+## (P8-H — BUG-0103) 목표 칩 i를 누름: 칩 아래에 그 목표 문장(다시 누르면 닫힘) + 보드의 그 칸 반짝(goal_chip_pressed — 닫을 때도 다시 반짝인다)
+func press_goal_chip(i: int) -> void:
+	if i < 0 or i >= _chips.size():
+		return
+	var chip: Button = _chips[i]
+	var indices: PackedInt32Array = chip_goals(i)
+	if briefing_popover.visible and _popover_owner == chip:
+		close_briefing()
+	else:
+		var lines: PackedStringArray = PackedStringArray()
+		for g: int in indices:
+			lines.append(goal_text(g))
+		var text: String = "\n".join(lines)
+		var need: float = 0.0
+		for line: String in lines:
+			need = maxf(need, ceilf(AutoFit.text_width(_popover_text, line, _popover_text.get_theme_font_size(&"font_size"))))
+		_open_popover(chip, text, clampf(need + 2.0, 96.0, size.x * 0.5), _chips_box.position.x + chip.position.x)
+	goal_chip_pressed.emit(indices)
+
+
+## 칩 i가 뜻하는 목표 번호들("+n" 칩 = 자기 자리부터 끝까지)
+func chip_goals(i: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	if i < 0 or i >= _chips.size():
+		return out
+	var last: int = _goals.size() - 1 if i == _chips.size() - 1 else i
+	for g: int in range(i, last + 1):
+		out.append(g)
+	return out
+
+
+## 목표 하나의 그려질 문장(칩 툴팁과 같은 글)
+func goal_text(goal_index: int) -> String:
+	if goal_index < 0 or goal_index >= _goals.size():
+		return ""
+	var goal: Dictionary = _goals[goal_index]
+	return tr(summary_key_of(goal)).format(summary_args_of(goal))
+
+
+func _open_popover(owner_button: Button, text: String, text_w: float, x: float) -> void:
+	_popover_owner = owner_button
+	_popover_text.text = text
+	_popover_text.custom_minimum_size = Vector2(text_w, 0.0)
 	briefing_popover.visible = true
-	briefing_popover.size = Vector2.ZERO
+	_popover_x = x
+	_fit_popover()
+
+
+## 팝오버를 내용 크기로(글 줄 수는 상자가 글 너비를 준 뒤에야 정해져 최소 크기가 한 번 더 바뀐다 — 그때 다시 부른다, 같은 프레임 안)
+func _fit_popover() -> void:
+	if not briefing_popover.visible:
+		return
 	briefing_popover.size = briefing_popover.get_combined_minimum_size()
-	briefing_popover.position = Vector2(clampf(title_block.position.x, 0.0, maxf(0.0, size.x - briefing_popover.size.x)),
+	briefing_popover.position = Vector2(clampf(_popover_x, 0.0, maxf(0.0, size.x - briefing_popover.size.x)),
 			title_block.position.y + title_block.size.y + 4.0)
 
 
-## 열려 있으면 닫고 true(Esc — 화면 handle_back)
+## 열려 있으면 닫고 true(Esc — 화면 handle_back). 미션 줄·목표 칩 팝오버 공통
 func close_briefing() -> bool:
 	if not briefing_popover.visible:
 		return false
 	briefing_popover.visible = false
+	_popover_owner = null
 	return true
 
 
@@ -209,13 +321,15 @@ func _input(event: InputEvent) -> void:
 	if not briefing_popover.visible or not (event is InputEventMouseButton) or not (event as InputEventMouseButton).pressed:
 		return
 	var at: Vector2 = (event as InputEventMouseButton).global_position
-	if not briefing_popover.get_global_rect().has_point(at) and not briefing_button.get_global_rect().has_point(at):
+	var from: Button = _popover_owner if is_instance_valid(_popover_owner) else null
+	if not briefing_popover.get_global_rect().has_point(at) and (from == null or not from.get_global_rect().has_point(at)):
 		close_briefing()
 
 
 ## 미션 패널·배움 노트 화면이 있을 때만 누를 수 있다(P4·P6 — UIManager.has_screen)
 func set_targets_available(mission: bool, guide: bool) -> void:
 	mission_button.disabled = not mission
+	reward_slot.disabled = not mission          # 같은 곳(미션 패널)을 연다
 	guide_button.disabled = not guide
 
 
@@ -253,12 +367,6 @@ func relayout() -> void:
 	_place(guide_button, x_right, y, guide_w, h)
 	x_right -= g + mission_w
 	_place(mission_button, x_right, y, mission_w, h)
-	var reward_w: float = float(REWARD_W[_mode])
-	reward_slot.visible = reward_w > 0.0
-	if reward_w > 0.0:
-		x_right -= g + reward_w
-		reward_slot.position = Vector2(x_right, y)
-		reward_slot.size = Vector2(reward_w, h)
 	# 왼쪽: ≡ · 제목 · 목표 칩. 칩이 다 안 들어가면(en·xx·큰 글자) 칩 수를 줄이고 마지막 칩이 "+n"(§4.3 — 정본 규칙과 같은 꼴)
 	_place(pause_button, m, y, h, h)
 	var title_x: float = m + h + g
@@ -273,6 +381,21 @@ func relayout() -> void:
 	var want: int = mini(_goals.size(), int(CHIP_MAX[_mode]))
 	var n: int = want
 	var cw: float = float(CHIP_W[_mode])
+	# (P8-H) 보상 미리보기: 제목 · 미션 줄이 **지금 글자 크기 그대로** 한 줄이고 목표 칩도 다 들어갈 때만 — 글이 먼저다(값은 미션 패널에도 있다)
+	var reward_w: float = _reward_width()
+	reward_slot.visible = false
+	if reward_w > 0.0:
+		_set_chip_count(n)
+		for c: Button in _chips:
+			cw = maxf(cw, ceilf(AutoFit.min_width(c)))
+		var chips_need: float = (cw + g) * float(n)
+		var w0: float = minf(avail - chips_need, title_cap)                         # 미리보기가 없을 때 · 있을 때 제목 블록 너비
+		var w1: float = minf(avail - chips_need - reward_w - g, title_cap)
+		if w1 >= title_need - 0.5 and w1 >= minf(_title_full_width(), w0) - 0.5:
+			reward_slot.visible = true
+			x_right -= g + reward_w
+			avail -= g + reward_w
+			_place(reward_slot, x_right, y, reward_w, h)
 	while true:
 		_set_chip_count(n)
 		cw = float(CHIP_W[_mode])
@@ -308,11 +431,90 @@ func relayout() -> void:
 	briefing_button.visible = is_briefing_ellipsized()          # 말줄임일 때만 누를 수 있는 미션 줄(B18)
 	briefing_button.position = title_block.position + Vector2(0.0, y)
 	briefing_button.size = Vector2(title_w, h)
-	if not briefing_button.visible:
+	if not briefing_button.visible and _popover_owner == briefing_button:
 		close_briefing()
 
 
 # ------------------------------------------------------------------ 내부
+
+## (P8-H) 보상 미리보기 단추: 별 셋(칠한 별 / 테두리 별 — 모양으로) + 🪙 +n. 칩과 같은 모양의 누를 수 있는 알약
+func _build_reward() -> void:
+	reward_slot = UiBuild.button("", &"ChipButton")
+	reward_slot.name = "RewardPreview"
+	reward_slot.tooltip_text = "core.ui.mission.reward"
+	reward_slot.visible = false
+	reward_slot.disabled = true
+	reward_slot.pressed.connect(mission_pressed.emit)
+	add_child(reward_slot)
+	_reward_row = UiBuild.hbox(2)
+	_reward_row.name = "Row"
+	_reward_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_reward_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reward_slot.add_child(_reward_row)
+	_reward_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_reward_row.offset_bottom = -float(UiTokens.LIP)                         # 단추 옆면(아래 턱)을 뺀 윗면 가운데
+	for i: int in range(3):
+		var star: TextureRect = _reward_icon("Star%d" % i, _icon("star_outline"), REWARD_STAR_PX)
+		_reward_row.add_child(star)
+		_reward_stars.append(star)
+	_reward_coin = _reward_icon("Coin", load(COIN_ICON) as Texture2D, REWARD_COIN_PX)
+	_reward_row.add_child(_reward_coin)
+	_reward_coins = UiBuild.label("", &"ChipLabel")
+	_reward_coins.name = "Coins"
+	_reward_coins.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED        # 숫자만("+10")
+	_reward_coins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reward_row.add_child(_reward_coins)
+
+
+func _reward_icon(node_name: String, texture: Texture2D, px: int) -> TextureRect:
+	var t := TextureRect.new()
+	t.name = node_name
+	t.texture = texture
+	t.custom_minimum_size = Vector2(float(px), float(px))
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+func _render_reward() -> void:
+	var best: int = int(_reward.get("best", 0))
+	for i: int in range(_reward_stars.size()):
+		_reward_stars[i].texture = _icon("banner_star" if i < best else "star_outline")
+	var coins: int = int(_reward.get("coins", -1))
+	_reward_coin.visible = coins > 0
+	_reward_coins.visible = coins > 0
+	_reward_coins.text = "+%d" % coins if coins > 0 else ""
+
+
+## 미리보기 칸 너비: 코인까지 = 정본 192(글자가 크면 내용만큼), 별만(이미 깬 스테이지) = 내용 너비. 0 = 자리 없음(Compact · 스테이지를 모름)
+func _reward_width() -> float:
+	if float(REWARD_W[_mode]) <= 0.0 or _reward.is_empty():
+		return 0.0
+	var box: StyleBox = reward_slot.get_theme_stylebox(&"normal")
+	var pad: float = box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box != null else 0.0
+	var need: float = ceilf(_reward_row.get_combined_minimum_size().x + pad)
+	return maxf(float(REWARD_W[_mode]), need) if _reward_coin.visible else maxf(need, float(UiTokens.TARGET_MIN))
+
+
+## 제목 · 미션 한 줄을 테마 글자 크기(100 %) 그대로 넣는 너비
+func _title_full_width() -> float:
+	var out: float = AutoFit.text_width(_title, AutoFit.shown_text(_title), AutoFit.base_size(_title))
+	if _briefing.visible:
+		out = maxf(out, AutoFit.text_width(_briefing, AutoFit.shown_text(_briefing), AutoFit.base_size(_briefing)))
+	return ceilf(out)
+
+
+func _on_progress_changed(change: ProgressChange) -> void:
+	if change != null and change.kind == &"stage" and _stage != null and change.id == _stage.stage_id:
+		refresh_reward()
+
+
+func _on_chip_blur(chip: Button) -> void:
+	if briefing_popover.visible and _popover_owner == chip:
+		close_briefing()
+
 
 ## 제목 블록(§4.3·§4.4 — 1줄 스테이지 제목 + 2줄 미션 한 줄): ① 제목·미션 모두 1줄(100 % → 85 %) ② 안 되면 미션을 두 줄로 줄바꿈(블록 높이 안,
 ## 제목도 85 %까지) ③ 그래도 안 되면 Compact는 미션 줄을 말줄임(…) — WF-06 §3 Compact 그림이 그렇다, 전문은 📜 미션 패널(P4) — Regular는 넘침(false).
@@ -434,6 +636,7 @@ func _set_chip_count(shown: int, force: bool = false) -> void:
 	if shown == _chips.size() and not force:
 		return
 	for c: Button in _chips:
+		_on_chip_blur(c)                         # 칩이 사라지면 그 칩의 팝오버도
 		_chips_box.remove_child(c)
 		c.queue_free()
 	_chips.clear()
@@ -443,7 +646,8 @@ func _set_chip_count(shown: int, force: bool = false) -> void:
 		c.clip_text = true
 		c.add_theme_constant_override("icon_max_width", ICON_PX - 8)
 		c.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		c.pressed.connect(goal_chip_pressed.emit.bind(i))
+		c.pressed.connect(press_goal_chip.bind(i))
+		c.focus_exited.connect(_on_chip_blur.bind(c))
 		_chips_box.add_child(c)
 		_chips.append(c)
 	for i: int in range(_chips.size()):          # 다 만든 뒤에("+n" 칩 판정이 칩 수를 본다)
