@@ -45,12 +45,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-TAG="4.7.2-stable"
-ENGINE_VERSION="4.7.2.stable.official.ed1daf0bf"
-TEMPLATE_DIR_NAME="4.7.2.stable"          # export_templates/<버전> — 엔진이 찾는 폴더 이름(version.txt 내용과 같아야 한다)
-BASE_URL="https://github.com/godotengine/godot/releases/download/$TAG"
-TPZ="Godot_v${TAG}_export_templates.tpz"
-SUMS="SHA512-SUMS.txt"
+# 템플릿 이름 · 체크섬 · 설치 함수는 릴리스 포장 도구와 나눠 쓴다(P8-P — tools/release/godot_templates.sh)
+. "$REPO/tools/release/godot_templates.sh"
+TAG="$GT_TAG"
+ENGINE_VERSION="$GT_ENGINE_VERSION"
+BASE_URL="$GT_BASE_URL"
+TPZ="$GT_TPZ"
+SUMS="$GT_SUMS"
 ROOT="$REPO/build/godot_templates/$TAG"
 DL="$ROOT/download"
 VERIFY_JSON="$ROOT/verify.json"
@@ -66,9 +67,9 @@ finish() {  # $1 = PASS|FAIL, $2 = 이유
   echo "WINDOWS_BENCH_BUILD RESULT: $1 $2"
   [ "$1" = "PASS" ] && exit 0 || exit 1
 }
-sha512_of() { if command -v sha512sum >/dev/null 2>&1; then sha512sum "$1" | cut -d' ' -f1; else shasum -a 512 "$1" | cut -d' ' -f1; fi; }
-sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
-size_of() { wc -c < "$1" | tr -d ' '; }
+sha512_of() { gt_sha512 "$1"; }
+sha256_of() { gt_sha256 "$1"; }
+size_of() { gt_size "$1"; }
 BENCH_SCENE="res://tests/performance/bench/bench_runner.tscn"
 MAC_DIR="$REPO/build/macos_bench_local"
 # 공식 릴리스 템플릿은 명령줄 씬 경로·--main-pack·--path를 거부한다(disable_path_overrides — P2-C 실측, PHASE2_NOTES_C N-C03).
@@ -126,12 +127,7 @@ check_export_log() {
   return 0
 }
 
-template_home_dir() {  # 엔진이 내보내기 템플릿을 찾는 자리(격리 HOME 기준)
-  case "$(uname -s)" in
-    Darwin) echo "$ISO_HOME/Library/Application Support/Godot/export_templates/$TEMPLATE_DIR_NAME" ;;
-    *) echo "$ISO_HOME/.local/share/godot/export_templates/$TEMPLATE_DIR_NAME" ;;
-  esac
-}
+template_home_dir() { gt_home_dir "$ISO_HOME"; }  # 엔진이 내보내기 템플릿을 찾는 자리(격리 HOME 기준)
 
 step_fetch() {
   mkdir -p "$DL"
@@ -152,7 +148,8 @@ step_fetch() {
 step_verify() {
   [ -s "$DL/$TPZ" ] && [ -s "$DL/$SUMS" ] || finish FAIL "not_downloaded(run --step fetch)"
   local official
-  official="$(awk -v n="$TPZ" '$2 == n { print $1 }' "$DL/$SUMS")"
+  gt_official_sha512 "$DL"
+  official="$GT_OFFICIAL"
   [ -n "$official" ] || finish FAIL "checksum_line_missing:$TPZ in $SUMS"
   say "verify: computing SHA-512 / SHA-256 of $TPZ ($(size_of "$DL/$TPZ") bytes)"
   local got512 got256 sums256
@@ -185,17 +182,11 @@ step_install() {
   [ -f "$VERIFY_JSON" ] && grep -q '"sha512_match": true' "$VERIFY_JSON" || finish FAIL "not_verified(run --step verify)"
   local dest
   dest="$(template_home_dir)"
-  mkdir -p "$dest"
-  for f in "${NEEDED[@]}"; do
-    # 이름을 지정해 한 파일씩(-j: 폴더 구조 버림 — 압축 안 경로가 밖으로 나가지 않게) · -o 덮어쓰기
-    if ! unzip -o -j -q "$DL/$TPZ" "templates/$f" -d "$dest"; then
-      finish FAIL "extract_failed:$f"
-    fi
-  done
-  local ver
-  ver="$(tr -d '[:space:]' < "$dest/version.txt")"
-  say "install: $(ls "$dest" | tr '\n' ' ')(version.txt = $ver) → isolated HOME"
-  [ "$ver" = "$TEMPLATE_DIR_NAME" ] || finish FAIL "template_version_mismatch:$ver"
+  gt_install "$DL" "$ISO_HOME" "${NEEDED[@]}"
+  local rc=$?
+  [ $rc -ne 1 ] || finish FAIL "extract_failed:$GT_FAILED"
+  say "install: $(ls "$dest" | tr '\n' ' ')(version.txt = $GT_VERSION) → isolated HOME"
+  [ $rc -eq 0 ] || finish FAIL "template_version_mismatch:$GT_VERSION"
 }
 
 step_export() {
