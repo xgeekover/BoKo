@@ -37,6 +37,10 @@ const GROW_SCALE: float = 1.04              # 지금 실행 중인 블록 머리
 const GROW_SEC: float = 0.08
 const FLASH_HOLD_SEC: float = 0.35          # 바뀐 값 반짝(§5.6): 노랗게 머묾 → 흐려짐. 머무는 동안 또 바뀌면 그대로 노랗다(깜빡임 1초 3번 넘지 않음 — UX-R19)
 const FLASH_FADE_SEC: float = 0.35
+# --- (P8-L) 어디가 문제였나 — 실패한 블록(BUG-0116 — UI_UX_SPEC §6.8-2) · 경고가 난 블록(BUG-0118 — §6.9)
+const FAIL_RING: float = 5.0                # 실패 테두리 굵기(주황) — 바깥에 잉크 선, 안쪽에 종이 선(주황 · 노랑 블록 위에서도 끊겨 보이게)
+const FAIL_GROW: float = 6.0                # 머리 밖으로 나가는 만큼(블록 사이 틈 12 안 — 잉크 선까지 8)
+const GLOW_TIMES: int = 2                   # "빛" 두 번(1.2 s — 1초 3번 넘지 않음, UX-R19)
 ## 판단하는 문장(다음이면 "다음: 확인하기" — 어느 쪽으로 갈지는 판단한 뒤에야 안다). 디버거가 조건 설명을 만드는 블록과 같다
 const JUDGE_BLOCKS: Array[StringName] = [&"if", &"if_else", &"repeat_until"]
 
@@ -143,6 +147,11 @@ class Part:
 	var flash_ring: bool = false        # 움직임 줄이기 = 반짝 대신 둘레 고리만(같은 시간)
 	var _flash_tween: Tween = null
 	var next_mark: bool = false         # (P8-E) 한 단계에서 멈춰 있을 때 다음에 실행할 블록 — 바깥 점선 테두리(꼬리표는 RunTag)
+	var shift: float = 0.0              # (P8-L — §6.8) 그림만 옆으로(실패 흔들기) — 배치 · 누르는 자리는 그대로(apply_grow)
+	var fail_mark: bool = false         # (P8-L — §6.8) 실패한 블록 — 굵은 주황 테두리(배지는 BlockMark)
+	var fail_ring: float = 1.0          #   그 테두리의 진하기(움직임 줄이기 = 흔들기 대신 두 번 깜빡)
+	var fail_glow: float = 0.0          #   "빛"의 세기 0~1(한도 · 끝없는 되풀이)
+	var warn_ring: float = 0.0          # (P8-L — §6.9) 「살펴볼 것」을 눌렀을 때 그 블록 반짝(노란 테두리)
 	var glow: bool = false              # (P5-E2) 힌트 2단계 팔레트 빛남 — accent(brand.blue) 3 px 테두리 + 안쪽 흰 줄(흐린 타일에도 보임, UI_UX_SPEC §6.10)
 	# (P6-ED CR-AX-4) 흰 조각(도구 단추·이름 칸·끝 발판 …)은 색 대신 테마 색 묶음 이름을 쥔다 — 그릴 때 읽어 고대비를 따라간다(빈 이름 = fill·side 그대로)
 	var fill_token: StringName = &""
@@ -190,7 +199,7 @@ class Part:
 	## 그림만 배율 grow로(가운데 기준 — 안에 든 글 · 칩도 함께). Control.scale이 아니라 **그리기 변환**에만 건다: scale은 누르는 자리까지 키워 이웃 머리와의
 	## 간격이 12보다 좁아진다(UX-R06 — 10.7 px). 엔진은 다시 그릴 때마다 그리기 변환을 배치 값으로 되돌리므로 _draw에서도 다시 건다
 	func apply_grow() -> void:
-		RenderingServer.canvas_item_set_transform(get_canvas_item(), Transform2D(0.0, Vector2.ONE * grow, 0.0, position + size * 0.5 * (1.0 - grow)))
+		RenderingServer.canvas_item_set_transform(get_canvas_item(), Transform2D(0.0, Vector2.ONE * grow, 0.0, position + size * 0.5 * (1.0 - grow) + Vector2(shift, 0.0)))
 
 	## 값이 바뀌었다 — 잠깐 반짝(노랑 → 원래 바탕). reduce = 움직임 줄이기: 흐려지는 움직임 없이 둘레 고리만 같은 시간 보인다
 	func flash_change(reduce: bool) -> void:
@@ -261,7 +270,7 @@ class Part:
 			handler.call(self, event)
 
 	func _draw() -> void:
-		if grow != 1.0:
+		if grow != 1.0 or shift != 0.0:
 			apply_grow()
 		var r := Rect2(Vector2.ZERO, size)
 		var hc: bool = BlockView.is_high_contrast(self)
@@ -326,6 +335,11 @@ class Part:
 		if highlight:
 			BlockView.outline(self, r.grow(3.0), ink, 2.0)
 			BlockView.outline(self, r, paper, 4.0)
+		if warn_ring > 0.0:
+			BlockView.outline(self, r.grow(FAIL_GROW + 2.0), Color(ink, warn_ring), 2.0, 22.0)
+			BlockView.outline(self, r.grow(FAIL_GROW), Color(BlockView.pal(self, &"warn_yellow"), warn_ring), FAIL_RING, 20.0)
+		if fail_mark:
+			_draw_fail(r, ink, paper, hc)
 		if flash_ring:
 			BlockView.outline(self, r.grow(5.0), BlockView.pal(self, &"brand_blue"), 4.0, 16.0)
 		if next_mark:
@@ -337,6 +351,19 @@ class Part:
 			BlockView.outline(self, r.grow(GLOW_GROW - GLOW_WIDTH), paper, 2.0)
 		if has_focus() and role != &"head" and role != &"palette":
 			BlockView.outline(self, r.grow(3.0), ink, float(UiTokens.HC_FOCUS_OUTER) if hc else 3.0)
+
+	## (P8-L — §6.8) 실패한 블록의 테두리: 종이 선 · 굵은 주황 · 잉크 선(고대비 = 진한 주황 + 검정 3 px). 실행 중 강조(흰 테두리 + ▶ 별 점)와 굵기 · 색 · 배지가
+	## 모두 다르다. 빛 = 주황 번짐이 바깥으로(두 번)
+	func _draw_fail(r: Rect2, ink: Color, paper: Color, hc: bool) -> void:
+		var rad: float = r.size.y * 0.5 if style == &"pill" else 14.0
+		if fail_glow > 0.0:
+			var warm: Color = BlockView.pal(self, &"oops_orange")
+			for i: int in range(4):
+				BlockView.outline(self, r.grow(FAIL_GROW + 6.0 + 4.0 * float(i)), Color(warm, fail_glow * (0.6 - 0.13 * float(i))), 5.0, rad + 10.0 + 4.0 * float(i))
+		var line: Color = BlockView.pal(self, &"oops_line")
+		BlockView.outline(self, r.grow(1.0), paper, 2.0, rad + 1.0)
+		BlockView.outline(self, r.grow(FAIL_GROW + (3.0 if hc else 2.0)), Color(ink, fail_ring), 3.0 if hc else 2.0, rad + 8.0)
+		BlockView.outline(self, r.grow(FAIL_GROW), Color(line, fail_ring), FAIL_RING, rad + 6.0)
 
 	## 고대비 둘레(모양마다 — 육각 = 꺾은선 · 알약 = 반지름 h/2 · 모자 = 위 30 · 동그라미 = 원)
 	func _hc_edge(r: Rect2, ink: Color) -> void:
@@ -388,6 +415,7 @@ class RunTag:
 	var kind: StringName = &""          # &"next" · &"check" · &"calling" · &"value"
 	var edge: Color = UiTokens.INK
 	var edge_token: StringName = &""
+	var inset: float = 6.0              # next · check의 왼쪽 자리(P8-L — "!" 배지가 있으면 그 오른쪽으로)
 	var _key: String = ""
 	var _raw: String = ""
 
@@ -451,7 +479,7 @@ class RunTag:
 			&"value":
 				position = Vector2(_fit_x(p, p.size.x - w + 3.0), p.size.y - 9.0)
 			_:
-				position = Vector2(_fit_x(p, 6.0), TOP)
+				position = Vector2(_fit_x(p, inset), TOP)
 		queue_redraw()
 
 	## 좁은 화면에서 오른쪽 끝이 보이는 폭 밖이면 그만큼 왼쪽으로(가로로 넘기지 않아도 보이게 — 넘김 0일 때 자리로 센다)
@@ -485,6 +513,86 @@ class RunTag:
 		var f: Font = _font()
 		var base: float = H * 0.5 + (f.get_ascent(FONT_PX) - f.get_descent(FONT_PX)) * 0.5
 		draw_string(f, Vector2(x, base), shown_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_PX, ink)
+
+
+# =====================================================================================================================
+# BlockMark — (P8-L) 블록 머리 왼쪽 위 모서리의 "!" 배지. 글이 아니라 그림이라 읽지 않아도 안다. 누를 수 없다.
+#   fail(§6.8 — BUG-0116) = 큰 주황 **톱니**(만화의 "앗!") · warn(§6.9 — BUG-0118) = 작은 노란 **세모**(⚠ — 바로 옆의 노란 레일 점과도 모양이 다르다).
+#   색 · 크기 · 모양이 모두 달라 색만으로 가르지 않는다. 자리 = 레일 점과 아이콘 돌 사이(번호 · 아이콘 · 글 · 숫자 칩을 가리지 않는다 — 왼쪽이라 가로로 넘기지 않아도 보인다).
+# =====================================================================================================================
+class BlockMark:
+	extends Control
+	const FAIL_R: float = 22.0
+	const WARN_R: float = 18.0
+	const FAIL_AT := Vector2(8.0, 0.0)      # 머리 왼쪽 위 모서리에서 배지 가운데까지
+	const WARN_AT := Vector2(8.0, -1.0)
+	const PILL_UP := Vector2(-4.0, -5.0)    # 값 알약(높이 48 — 안쪽 내용이 더 가깝다)은 조금 더 바깥으로
+	const SPIKES: int = 11
+	var kind: StringName = &"fail"
+
+	func _init(p_kind: StringName) -> void:
+		kind = p_kind
+		name = "Mark_" + String(p_kind)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		set_meta(&"overlay", true)
+		var r: float = radius()
+		size = Vector2(r, r) * 2.0
+		position = (FAIL_AT if kind == &"fail" else WARN_AT) - Vector2(r, r)
+
+	func on_pill() -> void:
+		position += PILL_UP
+
+	func radius() -> float:
+		return FAIL_R if kind == &"fail" else WARN_R
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_THEME_CHANGED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var hc: bool = BlockView.is_high_contrast(self)
+		var ink: Color = BlockView.pal(self, &"ink")
+		var c: Vector2 = size * 0.5
+		var r: float = radius()
+		var line: float = 3.0 if hc else 2.5
+		var bar := Vector2(r * 0.21, r * 0.62)           # "!" 막대(폭 · 길이)
+		if kind == &"fail":
+			var pts: PackedVector2Array = spike_points(c, r - 1.5)
+			draw_colored_polygon(pts, BlockView.pal(self, &"oops_orange"))
+			pts.append(pts[0])
+			draw_polyline(pts, ink, line, true)
+		else:
+			var tri: PackedVector2Array = triangle_points(c, r - 1.5)
+			draw_colored_polygon(tri, BlockView.pal(self, &"warn_yellow"))
+			tri.append(tri[0])
+			draw_polyline(tri, ink, line, true)
+			draw_line(Vector2(c.x, c.y - r * 0.3), Vector2(c.x, c.y + r * 0.18), ink, 4.0, true)
+			draw_circle(Vector2(c.x, c.y + r * 0.46), 2.4, ink)
+			return
+		var top: float = c.y - r * 0.52
+		draw_line(Vector2(c.x, top), Vector2(c.x, top + bar.y), ink, bar.x, true)
+		draw_circle(Vector2(c.x, top), bar.x * 0.5, ink)
+		draw_circle(Vector2(c.x, top + bar.y), bar.x * 0.5, ink)
+		draw_circle(Vector2(c.x, c.y + r * 0.46), bar.x * 0.62, ink)
+
+	## 모서리가 둥근 세모(위가 뾰족 — 아래로 조금 내려 앉혀 눈으로 가운데)
+	static func triangle_points(c: Vector2, r: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		var soft_r: float = r * 0.24
+		for i: int in range(3):
+			var a: float = -PI * 0.5 + TAU * float(i) / 3.0
+			var corner: Vector2 = c + Vector2(0.0, r * 0.12) + Vector2.from_angle(a) * (r - soft_r)
+			for j: int in range(5):
+				pts.append(corner + Vector2.from_angle(a - PI / 3.0 + TAU / 3.0 * float(j) / 4.0) * soft_r)
+		return pts
+
+	static func spike_points(c: Vector2, r: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i: int in range(SPIKES * 2):
+			var a: float = -PI * 0.5 + PI * float(i) / float(SPIKES)
+			pts.append(c + Vector2.from_angle(a) * (r if i % 2 == 0 else r * 0.76))
+		return pts
 
 
 # =====================================================================================================================
@@ -982,6 +1090,10 @@ var _calling_tag: RunTag = null            # (P8-E) "⤵ 함수 실행 중"
 var _value_tag: RunTag = null              # (P8-E) "= 6"(변수 이름 칩)
 var _lively: bool = false                  # (P8-E) 지금 실행 중인 블록 — 머리 1.04배
 var _grow_tween: Tween = null
+var _fail_badge: BlockMark = null          # (P8-L) 실패 "!"
+var _warn_badge: BlockMark = null          # (P8-L) 경고 "!"
+var _warned: bool = false
+var _mark_tween: Tween = null
 var _variable_chip: Part = null            # (P8-E) 이 블록의 변수 이름 칩(변수 블록 · 변수 알약만)
 static var _shared_batch: CanvasBatch = null    # 레일 점 묶음(shared_batch)
 static var _normal_palette: Dictionary = {}     # (P6-ED CR-AX-4) 테마 밖에서 쓸 보통 색 묶음(pal)
@@ -1623,6 +1735,7 @@ func set_next(on: bool) -> void:
 		if _next_tag == null:
 			_next_tag = RunTag.new(&"check" if JUDGE_BLOCKS.has(block_id) else &"next", UiTokens.BRAND_BLUE, &"brand_blue")
 			head.add_child(_next_tag)
+		_next_tag.inset = _tag_inset()
 		_next_tag.show_key("core.ui.step.next_check" if JUDGE_BLOCKS.has(block_id) else "core.ui.step.next")
 	elif _next_tag != null:
 		_next_tag.visible = false
@@ -1696,6 +1809,154 @@ func set_variable_value(value: Variant) -> void:
 func set_skipped(slots: PackedStringArray) -> void:
 	for rl: RailList in lists:
 		rl.set_skipped(slots.has(String(rl.slot)))
+
+
+# ---- (P8-L) 어디가 문제였나 — 실패한 블록 · 경고가 난 블록 ----
+
+## 이 블록 때문에 실행이 멈췄다(§6.8-2): 굵은 주황 테두리 + 주황 "!" 배지(남는 표시 — 움직임은 play_failure). false = 지움
+func set_failed(on: bool) -> void:
+	if head == null or head.fail_mark == on:
+		return
+	_stop_mark_motion()
+	head.fail_mark = on
+	head.queue_redraw()
+	if on and _fail_badge == null:
+		_fail_badge = BlockMark.new(&"fail")
+		if is_expression():
+			_fail_badge.on_pill()
+		head.add_child(_fail_badge)
+	_refresh_badges()
+
+
+## 실패를 알리는 움직임 한 번(§6.8-2 · §7.7): shake = 3회 × 6 px, 300 ms(움직임 줄이기 = 테두리 깜빡 2회) · glow = 빛 두 번 · outline = 없음.
+## 배지는 셋 다 튀어 오른다. 그림만 움직인다 — 칸 · 누르는 자리는 그대로
+func play_failure(marker: StringName, reduce: bool) -> void:
+	if head == null or not head.fail_mark or not is_inside_tree():
+		return
+	_stop_mark_motion()
+	UiMotion.pop_in(_fail_badge, reduce)
+	if marker == &"shake":
+		_mark_tween = create_tween()
+		if reduce:
+			var beat: float = UiTokens.SHAKE_SEC / float(UiTokens.BLINK_TIMES * 2)
+			for i: int in range(UiTokens.BLINK_TIMES):
+				_mark_tween.tween_method(_set_fail_ring, 1.0, 0.15, beat)
+				_mark_tween.tween_method(_set_fail_ring, 0.15, 1.0, beat)
+			return
+		var step: float = UiTokens.SHAKE_SEC / float(UiTokens.SHAKE_TIMES * 2)
+		var from: float = 0.0
+		for i: int in range(UiTokens.SHAKE_TIMES * 2):
+			var to: float = UiTokens.SHAKE_PX if i % 2 == 0 else -UiTokens.SHAKE_PX
+			_mark_tween.tween_method(_set_shift, from, to, step)
+			from = to
+		_mark_tween.tween_callback(_set_shift.bind(0.0))
+	elif marker == &"glow" and not reduce:
+		_mark_tween = create_tween()
+		var half: float = UiTokens.PULSE_PERIOD_SEC / float(GLOW_TIMES * 2)
+		for i: int in range(GLOW_TIMES):
+			_mark_tween.tween_method(_set_fail_glow, 0.0, 1.0, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_mark_tween.tween_method(_set_fail_glow, 1.0, 0.0, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## 이 블록에서 부딪히거나 헛손질했다(§6.9 — 실행은 계속): 작은 노란 "!" 배지. 실패가 같은 블록이면 실패 배지만 보인다
+func set_warned(on: bool) -> void:
+	if head == null or _warned == on:
+		return
+	_warned = on
+	if on and _warn_badge == null:
+		_warn_badge = BlockMark.new(&"warn")
+		if is_expression():
+			_warn_badge.on_pill()
+		head.add_child(_warn_badge)
+	_refresh_badges()
+
+
+## 「⚠ 살펴볼 것」을 누름(§6.9): 그 블록이 반짝 — 노란 테두리 두 번 + 배지 튀어 오름(움직임 줄이기 = 같은 시간 동안 멈춘 테두리)
+func flash_warned(reduce: bool) -> void:
+	if head == null or not _warned or not is_inside_tree():
+		return
+	_stop_mark_motion()
+	if _warn_badge.visible:
+		UiMotion.pop_in(_warn_badge, reduce)
+	_mark_tween = create_tween()
+	if reduce:
+		_set_warn_ring(1.0)
+		_mark_tween.tween_interval(UiTokens.PULSE_PERIOD_SEC)
+	else:
+		var half: float = UiTokens.PULSE_PERIOD_SEC / float(GLOW_TIMES * 2)
+		for i: int in range(GLOW_TIMES):
+			_mark_tween.tween_method(_set_warn_ring, 0.0, 1.0, half)
+			_mark_tween.tween_method(_set_warn_ring, 1.0, 0.0, half)
+	_mark_tween.tween_callback(_set_warn_ring.bind(0.0))
+
+
+func _refresh_badges() -> void:
+	if _fail_badge != null:
+		_fail_badge.visible = head.fail_mark
+	if _warn_badge != null:
+		_warn_badge.visible = _warned and not head.fail_mark
+	if _next_tag != null:
+		_next_tag.inset = _tag_inset()
+		_next_tag.place()
+
+
+## 배지 오른쪽 끝(머리 왼쪽 끝에서 — 배지가 없으면 0)
+func badge_right() -> float:
+	for b: BlockMark in [_fail_badge, _warn_badge]:
+		if b != null and b.visible:
+			return b.position.x + b.size.x
+	return 0.0
+
+
+func _tag_inset() -> float:
+	return maxf(6.0, badge_right() + 2.0)
+
+
+## 배지가 머리 위로 나온 만큼(도구 띠 · 보이게 넘기기가 이것을 비켜 놓인다)
+func badge_rise() -> float:
+	for b: BlockMark in [_fail_badge, _warn_badge]:
+		if b != null and b.visible:
+			return maxf(0.0, -b.position.y)
+	return 0.0
+
+
+func _stop_mark_motion() -> void:
+	if _mark_tween != null and _mark_tween.is_valid():
+		_mark_tween.kill()
+	_mark_tween = null
+	_set_shift(0.0)
+	if head.fail_ring != 1.0 or head.fail_glow != 0.0 or head.warn_ring != 0.0:
+		head.fail_ring = 1.0
+		head.fail_glow = 0.0
+		head.warn_ring = 0.0
+		head.queue_redraw()
+
+
+func _set_shift(v: float) -> void:
+	if head.shift != v:
+		head.shift = v
+		head.apply_grow()
+
+
+func _set_fail_ring(v: float) -> void:
+	head.fail_ring = v
+	head.queue_redraw()
+
+
+func _set_fail_glow(v: float) -> void:
+	head.fail_glow = v
+	head.queue_redraw()
+
+
+func _set_warn_ring(v: float) -> void:
+	head.warn_ring = v
+	head.queue_redraw()
+
+
+## 지금 문제 표시(시험 · 진단): {fail: 실패 표시가 보이나, warn: 경고 배지가 보이나, moving: 흔들기 · 빛 · 반짝 중인가}
+func problem_marks() -> Dictionary:
+	return {"fail": head != null and head.fail_mark and _fail_badge != null and _fail_badge.visible,
+			"warn": _warn_badge != null and _warn_badge.visible, "moving": _mark_tween != null and _mark_tween.is_running()}
 
 
 ## 머리 아래로 나온 꼬리표의 높이(한 단계 꼬리표가 그만큼 비켜 놓인다)

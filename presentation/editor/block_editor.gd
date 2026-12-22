@@ -149,8 +149,12 @@ var _value_views: Array[BlockView] = []   # 변수를 가리키는 블록 · 알
 var _reason: ConditionExplanation = null  # 아이가 눌러 연 판단 까닭(꼬리표 하나를 한 단계 정보와 함께 쓴다 — 이것이 먼저)
 var _reason_node: String = ""             # 그 까닭을 연 블록(같은 블록을 다시 누르면 닫는다)
 var _run_edited: bool = false             # 마지막 실행 뒤 프로그램을 고쳤다 — 지난 판단 까닭을 더 보이지 않는다
+# (P8-L) 문제가 난 블록 — {id, own(그 블록 내용), parent, slot, before, after} · 실패는 + marker · note(말풍선 [키, 인수, 그림])
+var _failure: Dictionary = {}             # 실패한 블록 하나(빈 사전 = 없음) — 다음 실행 · 처음 자리로까지
+var _warned_blocks: Dictionary = {}       # 경고가 난 블록 node_id → 기록
 var _lively_id: String = ""               # 1.04배 · 별 맥박이 붙은 블록(도는 동안의 지금 블록 — 움직임 줄이기면 "")
 var _badge_id: String = ""                # 지금 꼬리표가 붙은 문장
+var _badge_is_note: bool = false          # (P8-L) 그 꼬리표가 실패한 블록의 말풍선인가("여기서 끝났어")
 # (P5-E2) 힌트 3단계 유령 블록(show_ghosts) — 유령마다 넣은 블록 node_id("" = 아직). ↶로 그 블록이 프로그램에서 사라지면 다시 "" → 차례로 돌아온다
 var _ghosts: Array[Dictionary] = []
 var _ghost_nodes: PackedStringArray = PackedStringArray()
@@ -279,6 +283,8 @@ func bind(program: ProgramModel, registry: BlockRegistry, palette: PaletteSpec, 
 	_selected_id = ""
 	_highlight_id = ""
 	_run_counts = {}
+	_failure = {}
+	_warned_blocks = {}
 	_clear_run_aids()
 	_ghosts.clear()                                   # (P5-E2) 다른 프로그램·스테이지 — 유령 띠 없음
 	_ghost_nodes = PackedStringArray()
@@ -443,6 +449,144 @@ func _ask_reason(node_id: String) -> void:
 	condition_reason_requested.emit(id)
 
 
+# ---- (P8-L) 어디가 문제였나 — 실패한 블록(BUG-0116 · UI_UX_SPEC §6.8-2) · 경고가 난 블록(BUG-0118 · §6.9) ----
+
+## 종료 실패의 원인 블록(FailureExplanation.node_id)을 표시한다: 굵은 주황 테두리 + 주황 "!" + block_marker 움직임(흔들기 · 빛 · 테두리) + 보이게 넘기기, 그리고
+## 두 코드는 옆에 말풍선(목표 미달 = "여기서 끝났어" · 값 범위 = 그 값). **눈에 띄는 블록은 하나** — 실행 중 강조(흰 테두리 · ▶ 별 점)는 지운다(실행이 끝났다).
+## 다음 실행 · 처음 자리로까지 남는다(clear_run_progress). 다른 블록을 고쳐도 남고, 그 블록을 고치거나 빼거나 옮기면 사라진다(되돌리면 다시 — CODING_ENGINE §3.5).
+## 표시할 블록이 없으면(내부 오류 · 해 보기의 팔레트 블록처럼 프로그램에 없는 블록) false — 아무것도 바꾸지 않는다
+func show_failure(e: FailureExplanation) -> bool:
+	if e == null or e.block_marker == &"" or block_view(e.node_id) == null or _program == null or _program.find_node(e.node_id) == null:
+		return false
+	_failure = _record_block(e.node_id)
+	_failure["marker"] = e.block_marker
+	_failure["note"] = failure_note(e)
+	highlight("")
+	_apply_problem_marks()
+	block_view(e.node_id).play_failure(e.block_marker, _reduce_motion)
+	_place_step_badge()
+	_show_problem(e.node_id)
+	return true
+
+
+## 실패한 블록 옆 말풍선 [키, 인수, 그림 경로](§6.8 표 "블록" 몫): 목표 미달 = "여기서 끝났어" · 값 범위 = "= 120". 그 밖 = [](까닭은 실패 패널이 말한다)
+static func failure_note(e: FailureExplanation) -> Array:
+	match e.code:
+		&"goals_not_met":
+			return ["core.editor.fail.ended", {}, "res://assets/ui/icons/ui/marker_goal.svg"]
+		&"value_out_of_range":
+			if e.message_args.has("value"):
+				return ["core.editor.fail.value", {"value": e.message_args["value"]}, "res://assets/ui/icons/ui/marker_number.svg"]
+	return []
+
+
+## 지금 실패 표시가 보이는 블록("" = 없음 — 시험 · 진단)
+func failed_node_id() -> String:
+	return String(_failure["id"]) if bool(_failure.get("on", false)) else ""
+
+
+## 비종료 경고가 난 블록에 작은 노란 "!"(§6.9). 다음 실행 · 처음 자리로 · 그 블록을 고칠 때까지
+func add_warning(node_id: String) -> void:
+	if _warned_blocks.has(node_id) or _program == null or _program.find_node(node_id) == null or block_view(node_id) == null:
+		return
+	_warned_blocks[node_id] = _record_block(node_id)
+	block_view(node_id).set_warned(true)
+
+
+## 「⚠ 살펴볼 것」을 누름(§6.9): 그 블록을 보이게 넘기고 반짝인다(그 사이 고쳤으면 아무 일도 안 함)
+func flash_warning(node_id: String) -> void:
+	var v: BlockView = block_view(node_id)
+	if v == null or not _warned_blocks.has(node_id) or not _is_same_block(_warned_blocks[node_id]):
+		return
+	v.flash_warned(_reduce_motion)
+	_show_problem(node_id)
+
+
+## (시험 · 진단) 블록의 문제 표시 — BlockView.problem_marks
+func problem_marks_of(node_id: String) -> Dictionary:
+	var v: BlockView = block_view(node_id)
+	return v.problem_marks() if v != null else {}
+
+
+func _show_problem(node_id: String) -> void:
+	var v: BlockView = block_view(node_id)
+	var line: BlockView = block_view(_statement_id_of(node_id))          # 알약이면 그 문장 — 말풍선 틈은 문장 머리 아래에 열린다
+	program_area.show_later(v.head, v.badge_rise(), line.badge_gap if line != null else 0.0, _reduce_motion)
+
+
+## 그 블록이 지금 어떤 블록인가(고쳤는지 나중에 견준다): 자기 내용(안에 든 문장 목록은 다른 블록 — 뺀다) + 자리(부모 · 칸 · 앞뒤 이웃)
+func _record_block(node_id: String) -> Dictionary:
+	var at: SlotAddress = _program.address_of(node_id)
+	var line: PackedStringArray = _siblings(at)
+	var i: int = maxi(0, line.find(node_id))
+	return {"id": node_id, "own": _own_text(node_id), "parent": at.parent_id, "slot": at.slot, "before": line.slice(0, i), "after": line.slice(i + 1)}
+
+
+## 기록한 뒤 그 블록을 고치거나 빼거나 옮기지 않았는가. 옆에 블록을 넣거나 빼는 것은 옮긴 것이 아니다(남아 있는 이웃과의 앞뒤만 본다)
+func _is_same_block(rec: Dictionary) -> bool:
+	var id: String = rec["id"]
+	var at: SlotAddress = _program.address_of(id) if _program != null else null
+	if at == null or at.parent_id != rec["parent"] or at.slot != rec["slot"] or _own_text(id) != rec["own"]:
+		return false
+	var seen: bool = false
+	for other: String in _siblings(at):
+		if other == id:
+			seen = true
+		elif (rec["before" if seen else "after"] as PackedStringArray).has(other):
+			return false
+	return true
+
+
+func _own_text(node_id: String) -> String:
+	var d: Dictionary = _program.find_node(node_id).to_dict()
+	for s: String in ProgramNode.LIST_SLOTS:
+		d.erase(s)
+	d.erase("ui")
+	return JSON.stringify(d)
+
+
+## 그 문장 목록의 블록 차례(식 칸이면 빈 목록)
+func _siblings(at: SlotAddress) -> PackedStringArray:
+	var out := PackedStringArray()
+	if at.index < 0:
+		return out
+	var rl: BlockView.RailList = _find_list(at.parent_id, at.slot)
+	if rl != null:
+		for c: Control in rl.items:
+			if c is BlockView:
+				out.append((c as BlockView).node_id)
+	return out
+
+
+## 기록을 지금 블록 나무에 건다(처음 · 다시 만든 뒤 — 움직임 없이)
+func _apply_problem_marks() -> void:
+	if not _failure.is_empty():
+		_failure["on"] = _is_same_block(_failure)                    # 바뀌는 것은 고칠 때뿐 — 여기(다시 만든 뒤)서 한 번만 견준다
+		var bad: BlockView = block_view(String(_failure["id"]))
+		if bad != null:
+			bad.set_failed(bool(_failure["on"]))
+	for id: Variant in _warned_blocks.keys():
+		var v: BlockView = block_view(String(id))
+		if v != null:
+			v.set_warned(_is_same_block(_warned_blocks[id]))
+
+
+func _clear_problem_marks() -> void:
+	var old: Array = _warned_blocks.keys()
+	var had_failure: bool = not _failure.is_empty()
+	if had_failure:
+		old.append(_failure["id"])
+	_failure = {}
+	_warned_blocks = {}
+	for id: Variant in old:
+		var v: BlockView = block_view(String(id))
+		if v != null and is_instance_valid(v):
+			v.set_failed(false)
+			v.set_warned(false)
+	if had_failure:
+		_place_step_badge()                                          # "여기서 끝났어" 말풍선도 함께
+
+
 func _clear_run_aids() -> void:
 	show_next_step("")
 	show_callers(PackedStringArray())
@@ -508,6 +652,7 @@ func clear_run_progress() -> void:
 	_run_dirty = false
 	_run_unit_shown = ""
 	_run_edited = false
+	_clear_problem_marks()
 	_clear_run_aids()
 	if _ctx == null:
 		return
@@ -573,7 +718,12 @@ func clear_program() -> bool:
 
 ## 지금 꼬리표 문장 키(시험·진단 — "" = 꼬리표 없음. 머리가 스크롤로 보이는 곳 밖이면 그리지 않지만 키는 남는다)
 func step_badge_key() -> String:
-	return _step_badge_text.get_key() if _badge_mode != &"" else ""
+	return _step_badge_text.get_key() if _badge_mode != &"" and not _badge_is_note else ""
+
+
+## (P8-L) 지금 실패한 블록 옆 말풍선의 문장 키(시험 · 진단 — "" = 없음). 꼬리표와 같은 자리 · 같은 노드를 쓴다
+func failure_note_key() -> String:
+	return _step_badge_text.get_key() if _badge_mode != &"" and _badge_is_note else ""
 
 
 func step_badge() -> Control:
@@ -921,6 +1071,7 @@ func _reapply_run_aids() -> void:
 		var v: BlockView = block_view(id)
 		if v != null:
 			v.set_calling(true)
+	_apply_problem_marks()                                          # (P8-L) 고친 뒤 다시 만들었을 때도 여기서(그 블록을 고쳤으면 안 건다)
 
 
 func _refresh_history() -> void:
@@ -1106,7 +1257,11 @@ func _place_cursor() -> void:
 		var y: float = rl.cursor_y(clampi(at.index, 0, rl.block_count()))
 		var p0: Vector2 = content.get_global_transform_with_canvas().affine_inverse() * (rl.get_global_transform_with_canvas()
 				* Vector2(rl.rail_x(), y))
-		cur.show_bar(p0, _m.min_w + 40.0)
+		var skip: float = 0.0                              # (P8-L) 바로 아래 블록의 "!" 배지를 띠가 가로지르지 않게 배지 오른쪽에서 시작한다
+		if at.index >= 0 and at.index < rl.items.size() and rl.items[at.index] is BlockView:
+			var below: float = (rl.items[at.index] as BlockView).badge_right()
+			skip = below + 12.0 + 8.0 if below > 0.0 else 0.0
+		cur.show_bar(p0 + Vector2(skip, 0.0), _m.min_w + 40.0 - skip)
 	else:
 		var part: BlockView.Part = _find_socket(at.parent_id, at.slot)
 		if part == null:
@@ -1696,7 +1851,7 @@ func _update_toolbar() -> void:
 	_toolbar.size = _toolbar.get_combined_minimum_size()
 	var head: Rect2 = _head_rect(v)
 	var area: Rect2 = _program_rect()
-	var y: float = head.position.y - _toolbar.size.y - 8.0
+	var y: float = head.position.y - v.badge_rise() - _toolbar.size.y - 8.0      # (P8-L) "!" 배지 위로
 	if y < area.position.y:
 		y = head.end.y + 8.0 + v.badge_gap                # (P8-E) 머리 아래 틈에 꼬리표(판단 까닭)가 있으면 그 아래로
 	var x: float = clampf(head.position.x, area.position.x, maxf(area.position.x, area.end.x - _toolbar.size.x))
@@ -2968,8 +3123,16 @@ func _place_step_badge() -> void:
 	if _step_badge == null:
 		return
 	var content: Array = condition_content(_reason) if _reason != null else step_badge_content(_step_info)
-	var key: String = content[0]
 	_badge_id = _reason.statement_id if _reason != null else (_step_info.statement_id if _step_info != null else "")
+	_badge_is_note = false
+	if _reason == null and not _failure.is_empty():
+		var failed: String = failed_node_id()                            # (P8-L) 실패한 블록 옆 말풍선 — 끝난 뒤에는 멈췄던 단계의 꼬리표보다 이것이 먼저
+		if not failed.is_empty():
+			var note: Array = _failure["note"]
+			content = note if not note.is_empty() else ["", {}, ""]
+			_badge_id = _statement_id_of(failed)
+			_badge_is_note = true
+	var key: String = content[0]
 	if key == "core.ui.step.in_function" and _caller_ids.has(_badge_id):
 		key = ""                                       # (P8-E ⑤) 부르기 블록에는 "⤵ 함수 실행 중"이 이미 같은 말을 한다 — 둘을 겹치지 않는다
 	var view: BlockView = null
@@ -2986,7 +3149,7 @@ func _place_step_badge() -> void:
 	var area: Rect2 = _program_rect()
 	# ① 오른쪽: 남는 폭(최소 160)에 맞춰 줄바꿈, 높이가 머리 줄 + 틈 안이면
 	var room: float = area.end.x - near.end.x - 8.0 - 8.0
-	if room >= 160.0:
+	if room >= 160.0 and not _badge_is_note:           # (P8-L) 실패 말풍선은 언제나 머리 아래 틈 — 끝난 뒤에는 "▶ 여기" 꼬리표가 머리 오른쪽 아래에 있다
 		_size_step_badge(room)
 		if _step_badge.size.y <= near.size.y + 8.0:
 			_set_badge_gap(null, 0.0)
@@ -3006,6 +3169,8 @@ func _place_step_badge() -> void:
 ## 멀리 있는 블록(함수 몸통)으로 자동 넘김이 막 일어난 틀에는 **넘기기 전 자리**로 셈해 한 번 더 넘어갔다(움직임 줄이기에서 지금 블록이 화면 밖으로)
 func _keep_step_in_view() -> void:
 	var id: String = _badge_id if _badge_mode != &"" else _highlight_id
+	if _reason == null and not failed_node_id().is_empty():
+		id = failed_node_id()                          # (P8-L) 끝난 뒤 다시 잴 때도 실패한 블록을 보인다
 	var v: BlockView = block_view(id)
 	var next: BlockView = block_view(_next_id)
 	if v != null and v.head != null:
@@ -3066,6 +3231,11 @@ static func _wrap_words(text: String, font: Font, fs: int, max_w: float) -> Pack
 	return out
 
 
+## (P8-L) 지금 말풍선이 문장이 아니라 **그 안의 값 알약**을 가리키는가(값 범위 실패 — "= 81000"). 그때는 문장 머리 왼쪽이 아니라 그 알약 바로 밑에 놓는다
+func _note_on_pill() -> bool:
+	return _badge_is_note and failed_node_id() != _badge_id and block_view(failed_node_id()) != null
+
+
 ## 꼬리표를 지금 머리 자리에 다시 놓는다(크기는 그대로). 머리가 프로그램 영역 보이는 곳 밖이면 그리지 않는다(꼬리표는 스크롤에 잘리지 않는
 ## 맨 위 층 — 보이는 곳 밖의 머리를 가리키며 팔레트·제어 바 위에 뜨지 않게). 문장 키는 그대로(step_badge_key)
 func _follow_step_badge() -> void:
@@ -3077,6 +3247,9 @@ func _follow_step_badge() -> void:
 	var near: Rect2 = _head_rect(view)
 	var at := Vector2(near.end.x + 8.0, near.position.y + (near.size.y - _step_badge.size.y) * 0.5) if _badge_mode == &"right" \
 			else Vector2(near.position.x + 4.0, near.end.y + 4.0 + view.tag_hang())
+	if _note_on_pill():
+		var seen: Rect2 = _program_rect()
+		at.x = clampf(_head_rect(block_view(failed_node_id())).position.x, seen.position.x + 4.0, maxf(seen.position.x + 4.0, seen.end.x - _step_badge.size.x - 4.0))
 	_step_badge.position = at
 	_step_badge.visible = _program_rect().grow(1.0).encloses(Rect2(at, _step_badge.size))
 
