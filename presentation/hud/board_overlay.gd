@@ -119,6 +119,7 @@ func _init() -> void:
 	actor_chip.minimum_size_changed.connect(_queue_layout)
 	add_child(actor_chip)
 	rhythm_chip = _chip_panel("RhythmChip")
+	rhythm_chip.custom_minimum_size = Vector2(BUTTON_PX, BUTTON_PX)     # (P8-J BUG-0112) 누르고 초점을 받는 칩 = 다른 단추와 같은 64(UX-R05 — 48은 편집기 보조 대상만)
 	var rr := HBoxContainer.new()
 	rr.add_theme_constant_override("separation", UiTokens.GAP_S)
 	rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -127,6 +128,7 @@ func _init() -> void:
 	_rhythm_number = Label.new()
 	_rhythm_number.theme_type_variation = &"NumberLabel"
 	_rhythm_number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_rhythm_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_rhythm_number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rr.add_child(_rhythm_number)
 	rhythm_chip.visible = false
@@ -922,7 +924,7 @@ func _layout() -> void:
 	for chip: PanelContainer in [actor_chip, rhythm_chip]:
 		chip.set_meta(&"hidden_by_panel", chips_hidden and (chip.visible or bool(chip.get_meta(&"hidden_by_panel", false))))
 		if chip == rhythm_chip:
-			chip.visible = _rhythm_enabled and not chips_hidden
+			chip.visible = _rhythm_enabled and not chips_hidden and bottom_used - b >= cy      # 같은 오른쪽 줄의 카메라 단추(cy = 그 아래 + 12)에 붙지 않게
 		elif chips_hidden:
 			chip.visible = false
 		if not chip.visible:

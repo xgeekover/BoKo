@@ -19,6 +19,8 @@ extends GdUnitTestSuite
 ## **D-059 ①(Queen — 좁은 예외)**: 의사 로케일 xx × Compact(논리 너비 < 1760)의 **제어 바(상태·경고 칩 포함) 넘침 줄만** 실패가 아니라
 ##   "사람 확인 요청 — xx 길이 스트레스" 보고 줄(개수와 함께 출력)로 센다. xx의 Regular, ko·en 모든 조합, 다른 모든 요소는 그대로 실패 —
 ##   예외가 그 밖을 숨기지 못하는지 test_xx_exemption_is_narrow가 확인한다(일부러 만든 ko 넘침은 실패).
+## **(P8-J — BUG-0112)** ⑥ 퍼즐 화면에서 누를 수 있는 것은 모두 64×64 이상(편집기 보조 48), 보드 위 누를 것끼리 간격 ≥ 12 — 모든 스테이지에서(press_size_problems).
+##   세션에 엔진을 붙여 구름 발판의 박자 칩 · 구슬도 나온다(stage_session). 결과 줄 UX_A08_BOARD_TARGETS = 보드 위에서 실제로 잰 것
 ## 판정: ① BoardFrame ∩ (TopBar ∪ ControlBar ∪ ProgramArea ∪ Palette ∪ 편집기) = ∅ ② 모두 논리 화면 안 ③ BoardFrame = §4.2 식의 칸, 3D 그림
 ##   (BoardTexture)은 BoardFrame 사각형 그대로 ④ 오버레이 표시(실패 패널·힌트 카드·칩·카메라 단추·말풍선·배너)는 모두 BoardFrame 안, 서로 겹치지 않음
 ##   ⑤ 상단 바·제어 바의 보이는 자식은 그 바 사각형 안(바가 3D를 덮지 않는다).
@@ -60,6 +62,7 @@ const W1_STAGE_COUNT: int = 12
 ## 미션 패널(📜 다시 보기) 보상 줄 확인 창 — Compact · Regular(UIManager.window_size_override — D-036 배율)
 const MISSION_WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
 const Keys = preload("res://tests/integration/ui/test_puzzle_translation_keys.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
 
 var _sh: ShellFixture = null
 
@@ -122,7 +125,9 @@ static func sample_session() -> StageSession:
 	var sim: Result = BoardSimulation.from_stage(st, BoardFixtures.core_mechanics())
 	var world: ProgramWorldPort = sim.value if sim.ok else ScriptedWorld.new()
 	var prog: ProgramModel = ProgramBuilder.program(ProgramBuilder.main([ProgramBuilder.move(2), ProgramBuilder.wait(), ProgramBuilder.move(1)]))
-	return StageSession.new(st, &"p3v_sample", prog, world, null, 1)
+	var session := StageSession.new(st, &"p3v_sample", prog, world, null, 1)
+	session.attach_engine(null, BoardFixtures.core_mechanics(), null, null)      # 아래 stage_session과 같은 까닭(구름 리듬 → 박자 칩)
+	return session
 
 
 ## 화면을 열고 3D(PuzzleStage — SceneManager가 하는 것처럼 get_3d_host() 안에) 붙인다.
@@ -358,6 +363,16 @@ static func cover_problems(screen: CodingEditorScreen, where: String) -> PackedS
 		for c: Control in visible_descendants(bar):
 			if not br.encloses(rect_in(screen, c)):
 				out.append("%s: %s/%s %s leaves its bar %s" % [where, bar.name, c.name, rect_in(screen, c), br])
+	out.append_array(press_size_problems(screen, where))
+	return out
+
+
+## (P8-J — BUG-0112) **퍼즐 화면에서 누를 수 있는 것은 모두 누를 만큼 크다**(UX-R05 — 64, 편집기 보조 48. 판정 = UX-A01과 같은 도구 ui_check.gd). UX-A01은 화면 순회가
+## 여는 스테이지(W1 s01)만 재므로 **어떤 스테이지에만 나오는 것**(구름 발판의 박자 칩 등)을 못 보고, 이 시험은 자리 · 겹침만 봤다 — 그래서 94×44 칩이 둘 다 통과했다.
+## 넘기는 영역에 일부만 보이는 것은 넘긴 뒤 크기로 잰다. 보드 위(BoardOverlay)의 누를 것끼리는 간격 · 겹침(UX-R06)도 본다 — 실패 패널 · 칩 · 카메라 단추가 상태마다 자리를 바꾼다
+static func press_size_problems(screen: CodingEditorScreen, where: String) -> PackedStringArray:
+	var out: PackedStringArray = UiCheck.min_size_problems(UiCheck.hit_controls(screen), screen, where, {}, true)
+	out.append_array(UiCheck.spacing_problems(UiCheck.hit_controls(screen.board_frame), screen, where, {}))
 	return out
 
 
@@ -366,12 +381,19 @@ static func is_xx_compact_bar_line(line: String, lang: String, mode: String) -> 
 	return lang == "xx" and mode == "compact" and (line.contains(": ControlBar/") or line.contains(": ControlBar:"))
 
 
+## (P8-J) xx · Compact에서 프로그램 영역 머리줄 · 넘김 띠가 영역보다 넓어 끝 단추가 잘리는 줄인가(W4 변수 띠가 있는 셋 — 이 판정이 생기며 처음 보인 것). D-059 ①과 같은
+## 까닭(의사 로케일 길이 · 좁은 화면)이라 보고 줄로 센다. 좁게: xx · Compact · 그 두 줄의 **크기** 줄만 — ko · en은 실패
+static func is_xx_compact_header_line(line: String, lang: String, mode: String) -> bool:
+	return lang == "xx" and mode == "compact" and line.contains(" hit area ") \
+			and (line.contains(": BlockEditor/Columns/ProgramAreaView/Column/Header/") or line.contains(": BlockEditor/Columns/ProgramAreaView/Column/ScrollBand/"))
+
+
 ## 문제 줄 → {fail: [...], report: [...]}
 static func split_problems(lines: PackedStringArray, lang: String, mode: String) -> Dictionary:
 	var fail: Array = []
 	var report: Array = []
 	for l: String in lines:
-		if is_xx_compact_bar_line(l, lang, mode):
+		if is_xx_compact_bar_line(l, lang, mode) or is_xx_compact_header_line(l, lang, mode):
 			report.append(l)
 		else:
 			fail.append(l)
@@ -507,7 +529,9 @@ static func register_module_pseudo(sh: ShellFixture, root: String, problems: Arr
 
 
 ## 실제 스테이지 → StageSession(공개 생성자 — StageManager.open_stage와 같은 재료: 실제 BoardSimulation·월드 ID·★3 기준 해답 프로그램(없으면 시작
-## 프로그램, 그것도 없으면 빈 프로그램)). 잠금 판정(StageManager)은 지나지 않는다 — 배치 시험이라 진행 저장을 꾸미지 않는다(VR-2)
+## 프로그램, 그것도 없으면 빈 프로그램)). 잠금 판정(StageManager)은 지나지 않는다 — 배치 시험이라 진행 저장을 꾸미지 않는다(VR-2).
+## (P8-J — BUG-0112) 엔진도 제품처럼 붙인다(attach_engine): 구름 발판의 리듬은 메커닉 표에서 온다(cloud_params) — 붙이지 않은 세션은 "구름 없음"이라
+## 박자 칩 · 구슬이 배치 시험에 한 번도 나오지 않았다(그래서 작은 칩을 놓쳤다)
 static func stage_session(sh: ShellFixture, st: StageDefinition) -> StageSession:
 	var program: Dictionary = st.starter_program
 	for sol: Dictionary in st.reference_solutions():
@@ -522,7 +546,9 @@ static func stage_session(sh: ShellFixture, st: StageDefinition) -> StageSession
 			pm = pr.value
 	var sim: Result = BoardSimulation.from_stage(st, sh.services.mechanics)
 	var world: ProgramWorldPort = sim.value if sim.ok else ScriptedWorld.new()
-	return StageSession.new(st, sh.services.worlds.get_stage_world_id(st.stage_id), pm, world, null, 1)
+	var session := StageSession.new(st, sh.services.worlds.get_stage_world_id(st.stage_id), pm, world, null, 1)
+	session.attach_engine(sh.services.blocks, sh.services.mechanics, sh.services.clock, sh.services.logger)
+	return session
 
 
 ## 상단 바 보상 미리보기(RewardPreview — UI_UX_SPEC §4.3 Regular 192, Compact 숨김): 보이면 BoardFrame과 겹치지 않고 상단 바 안. 보이면 shown[0] += 1
@@ -641,6 +667,7 @@ func test_puzzle_board_not_covered(timeout: int = 1600000) -> void:
 	var done_stages: int = 0
 	var storm_max: Array[int] = [0]                 # (P7-R) 편집기 ◀ ▶ 띠 한 프레임 최대 번갈아 켜짐 · 끊은 횟수(watch_band_storm)
 	var storm_trips: Array[int] = [0]
+	var on_board: Dictionary = {}                   # (P8-J BUG-0112) 보드 위에서 한 번이라도 재 본 누를 것 — 안 나온 것은 재지 않은 것이다
 	var per_stage: int = combos.size() * LANGS.size() * TEXT_SIZES.size() * STATES.size()
 	for wi: int in range(worlds.size()):
 		var world: StringName = worlds[wi]
@@ -665,6 +692,8 @@ func test_puzzle_board_not_covered(timeout: int = 1600000) -> void:
 				problems.append_array(parts["fail"] as Array)
 				reports.append_array(parts["report"] as Array)
 				problems.append_array(Array(reward_preview_problems(s, tag, shown)))
+				for c: Control in UiCheck.hit_controls(s.board_frame):
+					on_board[String(c.name)] = int(on_board.get(String(c.name), 0)) + 1
 			var visited: int = await run_combos(_sh, screen, STATES, visit, combos, ctx)
 			n += visited
 			# 보상 미리보기 자리 — 미션 패널(실제 📜 · 화면을 셸 크기로 되돌려 UIManager 배율로)
@@ -704,6 +733,8 @@ func test_puzzle_board_not_covered(timeout: int = 1600000) -> void:
 	print("UX_A08_REWARD_PREVIEW top_bar visible=%d/%d (0 = 상단 바 보상 미리보기 자리 없음 — 미션 패널에서 봄, P4-R N-R04) · mission panel reward row checked=%d"
 			% [shown[0], n, mission_checks[0]])
 	print("UX_A08_BAND_STORM max_toggles_per_frame=%d trips=%d (limit %d — trips > 0 = 실패 줄, 메모 PHASE7_NOTES_R 6절)" % [storm_max[0], storm_trips[0], BAND_STORM])
+	print("UX_A08_BOARD_TARGETS measured=%s" % str(on_board))
+	assert_int(int(on_board.get("RhythmChip", 0))).override_failure_message("the beat chip was never on screen — nothing here measured it").is_greater(0)
 	print_reports("UX_A08", reports)
 	print("UX_A08_MISSION_PANEL_REPORT 사람 확인 요청 — UX-A08 판정 밖(모달 배치 = UX-A03·P4-R 몫): %d lines" % mission_reports.size())
 	for ml: Variant in mission_reports:
@@ -750,6 +781,58 @@ func test_puzzle_board_not_covered_sample_8x8() -> void:
 	print_reports("UX_A08_SAMPLE", reports)
 	report_problems(problems)
 	assert_array(problems).override_failure_message(summary(problems)).is_empty()
+
+
+## @test-id BUG-0112
+## 구름 스테이지(W1 s10)의 박자 칩(누르고 Tab으로 닿는다 — §6.15)은 모든 논리 화면 × 글자 크기 × 화면 상태에서 64×64 이상이고, 커진 만큼 구름(구슬 · ⏳) · 보코가 서는 칸 ·
+## 다른 표시를 가리지 않는다. 그리고 칩이 예전 크기로 돌아가면 **이 파일의 판정(cover_problems)이 스스로 잡는다**(고치기 전에는 칩이 배치 시험에 나오지도, 재지지도 않았다)
+func test_the_beat_chip_is_big_enough_and_covers_nothing() -> void:
+	_sh = ShellFixture.new()
+	await _sh.open(self, {"module_sources": [ResModuleSource.new(W1_ROOT)]})
+	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
+	var st: StageDefinition = _sh.services.worlds.get_stage(&"adventure_island.s10")
+	var screen: CodingEditorScreen = open_screen(_sh, stage_session(_sh, st))
+	await _sh.frames(3)
+	var ov: BoardOverlay = screen.board_frame.get_overlay()
+	var chip: Control = ov.rhythm_chip
+	assert_bool(chip.is_visible_in_tree()).override_failure_message("the beat chip is not on screen in this suite").is_true()
+	var d: Dictionary = st.to_dict()
+	var rows: Array = (d["board"] as Dictionary)["tiles"]
+	var cells: Array[Vector2i] = []                                      # 보코가 설 수 있는 칸 전부 = 땅 · 깃발 · 구름(스테이지 원본)
+	for y: int in range(rows.size()):
+		for x: int in range(String(rows[y]).length()):
+			if String(rows[y])[x] != "_":
+				cells.append(Vector2i(x, y))
+	for e: Dictionary in (d["entities"] as Array):
+		cells.append(Vector2i(int((e["cell"] as Array)[0]), int((e["cell"] as Array)[1])))
+	assert_int(cells.size()).is_equal(7)
+	var ctx: Dictionary = stage_ctx((screen.get_3d_host().get_child(0) as PuzzleStage).get_presenter().get_board_view().get_board_size(), st)
+	var problems: Array = []
+	var seen: Array[int] = [0]
+	var visit := func(where: String, s: CodingEditorScreen, _lang: String) -> void:
+		if not chip.visible:
+			return                                                        # 실패 패널 · 성공 말풍선이 아래를 덮는 동안은 칩을 숨긴다
+		seen[0] += 1
+		if chip.size.x < 64.0 or chip.size.y < 64.0:
+			problems.append("%s: beat chip %s" % [where, chip.size])
+		problems.append_array(Array(press_size_problems(s, where)))
+		var r := Rect2(chip.position, chip.size)
+		for cell: Vector2i in cells:
+			var px: float = ov.marks.cell_px(cell)
+			var at: Vector2 = ov.marks.cell_point(cell) as Vector2
+			if r.intersects(Rect2(at - Vector2(px * 0.5, px), Vector2(px, px * 1.5))):
+				problems.append("%s: beat chip %s covers cell %s" % [where, r, cell])
+	var combos: Array[Dictionary] = []
+	combos.assign(logical_matrix(MATRIX_WINDOWS, UI_SCALES)["runs"] as Array)
+	var n: int = await run_combos(_sh, screen, STATES, visit, combos, ctx)
+	assert_int(seen[0]).override_failure_message("the chip was hidden in most states (%d of %d)" % [seen[0], n]).is_greater(n / 2)
+	assert_array(problems).override_failure_message(summary(problems)).is_empty()
+	drive(screen, "ready", ctx)
+	chip.custom_minimum_size = Vector2.ZERO                               # 고치기 전 크기 — 판정이 잡아야 한다
+	ov.set_rhythm(true, 0)
+	await _sh.frames(2)
+	assert_array(Array(cover_problems(screen, "old"))).override_failure_message("the layout judge does not notice a %s chip" % chip.size) \
+			.contains(["old: BoardFrame/BoardOverlay/RhythmChip hit area %.1fx%.1f < 64x64" % [chip.size.x, chip.size.y]])
 
 
 # (P7-R — REQ-TEST-026 v0.7.29 "같은 논리 화면은 한 번만") 중복 제거가 **같은 논리 화면만** 뺀다: §9 15 × 배율 3 = 45 → 돈 조합의 논리 화면은 서로 다르고,
@@ -834,6 +917,12 @@ func test_xx_exemption_is_narrow() -> void:
 	assert_bool(is_xx_compact_bar_line("w: TopBar/Guide leaves its bar", "xx", "compact")).is_false()
 	assert_bool(is_xx_compact_bar_line("w: overlay FailurePanel leaves the board frame", "xx", "compact")).is_false()
 	assert_bool(is_xx_compact_bar_line("w: BoardFrame is covered by ControlBar", "xx", "compact")).is_false()
+	var fold: String = "w: BlockEditor/Columns/ProgramAreaView/Column/Header/Fold hit area 4.0x64.0 < 64x64"
+	assert_bool(is_xx_compact_header_line(fold, "xx", "compact")).is_true()
+	for other: Array in [[fold, "ko", "compact"], [fold, "en", "compact"], [fold, "xx", "regular"],
+			["w: BoardFrame/BoardOverlay/RhythmChip hit area 94.0x44.0 < 64x64", "xx", "compact"],
+			["w: BlockEditor/Columns/PaletteView/Up hit area 40.0x64.0 < 64x64", "xx", "compact"]]:
+		assert_bool(is_xx_compact_header_line(String(other[0]), String(other[1]), String(other[2]))).override_failure_message(str(other)).is_false()
 	# 실제 화면: ko로 제어 바가 넘치게(논리 너비 1000 — 지원 밖 크기로 일부러) 만들면 실패 줄이 남는다.
 	# 줄 모으기 = 실제 판정 몸통과 같은 꼴(test_puzzle_layout_windowed.puzzle_problems — 배치 판정 줄에 "자리: " 머리). (P6-F1 BUG-0073) 제어 바가
 	# 줄임표 단계로 바 안에 머물게 된 뒤로 1000 px의 넘침은 "단추가 바 밖"이 아니라 "글이 칸에 안 맞음"(ControlBar: … does not fit) 줄로 남는다 —
