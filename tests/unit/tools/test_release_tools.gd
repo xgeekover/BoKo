@@ -47,7 +47,7 @@ func test_packing_is_repeatable_and_compared_by_content() -> void:
 
 
 func test_release_records_are_rechecked() -> void:
-	_group("Records", 3)
+	_group("Records", 4)
 
 
 func test_notices_fail_on_gaps() -> void:

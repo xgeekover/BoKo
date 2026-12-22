@@ -16,9 +16,10 @@
  10 기록        SHA256SUMS · release_manifest.json · PCK-CHECK_<날짜>.json(TEST_PLAN 5.6절 꼴) → 다시 읽어 스스로 검사
 
 산출물 = build/release/<core_version>/(git 무시). 실패하면 build/release/_work/에 로그만 남는다. 기록 · 로그에는 저장소 상대 경로만 남긴다.
-사용: package_release.sh [--allow-dirty] [--overlay <폴더>] [--placeholder-readme] [--templates <download 폴더>] [--godot <실행 파일>] [--out <폴더>] [--keep-work]
+사용: package_release.sh [--allow-dirty] [--overlay <폴더>] [--placeholder-readme] [--templates <download 폴더>] [--godot <실행 파일>] [--out <폴더>] [--keep-work] [--replace]
       package_release.sh --verify <build/release/판>             이미 만든 묶음을 다시 검사
       package_release.sh --install-records <build/release/판>    커밋할 기록만 docs/release/<판>/ · docs/phase-reports/evidence/P8/로 복사(시험 묶음은 거부)
+  --replace = 같은 판의 **끝난 릴리스 묶음**이 이미 있을 때 버리고 새로 만든다(없으면 멈춘다 — 다시 만들면 해시가 달라 기록과 어긋난다).
   --allow-dirty · --overlay(사본 위에 덮어쓸 파일들) · --placeholder-readme는 **시험용** — 하나라도 쓰면 `git_dirty: true` · 결과 TEST_ONLY(종료 3)로 출시할 수 없음을 남긴다.
 마지막 줄: `PACKAGE_RELEASE RESULT: PASS|TEST_ONLY|FAIL …`. 종료 0 PASS · 1 FAIL · 2 사용법 · 3 TEST_ONLY · 4 더러운 트리.
 """
@@ -387,7 +388,9 @@ class Packager:
         self.version = core_version(self.src)
         self.before = {r["path"]: r.get("sha256") for r in list_tree(self.src) if r["type"] == "file"}
         self.out = os.path.join(self.root, self.version)
-        shutil.rmtree(self.out, ignore_errors=True)    # 지난 묶음이 이번 실패 뒤에 남아 새것으로 보이지 않게
+        if finished_release(self.out) and not self.opts.get("replace"):
+            raise Stop("release_exists:%s (rebuilding cannot give the same hashes - use --replace to discard it)" % self.version)
+        shutil.rmtree(self.out, ignore_errors=True)    # 지난 시험 묶음이 이번 실패 뒤에 남아 새것으로 보이지 않게
         say("source: fresh copy of %s · version %s" % (self.commit[:7], self.version))
         code, text = self.run([self.godot, "--headless", "--path", self.src, "--import"], "import", 900)
         self.import_errors = count_errors(text)
@@ -699,6 +702,17 @@ def verify(folder):
     return bad
 
 
+def finished_release(folder):
+    """시험용이 아닌 묶음이 이미 있는가. 다시 만들면 해시가 달라져 커밋된 기록이 가리키는 패키지가 사라지므로 말없이 지우지 않는다."""
+    try:
+        with open(os.path.join(folder, "release_manifest.json"), encoding="utf-8") as h:
+            return json.load(h).get("git_dirty") is not True
+    except OSError:
+        return False
+    except ValueError:
+        return True
+
+
 def install_records(folder, repo):
     """커밋할 기록만 저장소 자리로 복사(패키지는 복사하지 않는다)."""
     problems = verify(folder)
@@ -729,7 +743,7 @@ def install_records(folder, repo):
 
 def main(argv):
     opts, args = {}, argv[1:]
-    flags = {"--allow-dirty": "allow_dirty", "--placeholder-readme": "placeholder_readme", "--keep-work": "keep_work"}
+    flags = {"--allow-dirty": "allow_dirty", "--placeholder-readme": "placeholder_readme", "--keep-work": "keep_work", "--replace": "replace"}
     values = {"--overlay": "overlay", "--templates": "templates", "--godot": "godot", "--out": "out", "--verify": "verify",
               "--install-records": "install", "--git-state": "git_state", "--check-log": "check_log", "--repo": "repo",
               "--tree-hash": "tree_hash", "--check-record": "check_record", "--core-version": "core_version"}
@@ -740,7 +754,7 @@ def main(argv):
         elif a in values and args:
             opts[values[a]] = args.pop(0)
         else:
-            print("usage: package_release.sh [--allow-dirty] [--overlay DIR] [--placeholder-readme] [--templates DIR] [--godot BIN] [--out DIR] [--keep-work]"
+            print("usage: package_release.sh [--allow-dirty] [--overlay DIR] [--placeholder-readme] [--templates DIR] [--godot BIN] [--out DIR] [--keep-work] [--replace]"
                   " | --verify DIR | --install-records DIR", file=sys.stderr)
             return 2
     try:

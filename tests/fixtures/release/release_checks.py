@@ -427,6 +427,13 @@ class Records(unittest.TestCase):
         self.problems(self.release(test_only=["overlay"])[0], "git_dirty")
         self.problems(self.release(module_full="MODULE_VALIDATOR RESULT: FAIL")[0], "module_full")
 
+    def test_finished_release_is_not_overwritten(self):
+        m = load_packager()
+        self.assertTrue(m.finished_release(self.release()[0]))
+        self.assertFalse(m.finished_release(self.release(git_dirty=True, test_only=["overlay"])[0]))
+        self.assertFalse(m.finished_release(os.path.join(TMP, "nothing_here")))
+        self.assertTrue(m.finished_release(os.path.dirname(put(TMP, "damaged/release_manifest.json", "{"))))
+
     def test_install_only_release_records(self):
         repo = make_repo("records_repo")
         head = git(repo, "rev-parse", "HEAD")
