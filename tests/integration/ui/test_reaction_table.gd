@@ -97,6 +97,7 @@ func after_test() -> void:
 	if _p == null:
 		return
 	_p.set_speed(1.0)
+	_p.sh.ui().window_size_override = Vector2i.ZERO
 	var errs: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
 	await _p.close()
 	_p = null
@@ -108,8 +109,8 @@ func test_every_row_of_the_reaction_table_is_seen_on_the_screen() -> void:
 	assert_array(_canon_rows()).override_failure_message("the table of UI_UX_SPEC 6.14 and this test's table differ:\n%s\n%s" % [str(_canon_rows()), str(ROWS.keys())]) \
 			.is_equal(ROWS.keys())
 	await _walk_the_editor_rows()
-	_p = P4Shell.new()
-	await _p.open(self, {}, ["res://modules"], JSON.stringify(preload("res://tools/development/auto_playcheck/p4_main.gd").worlds_done_data(1700000000, 4).to_dict()))
+	_p = P4Shell.new()                                                 # 넓은 화면 — 1280×720에서는 실패 패널이 못 이룬 목표의 칸을 덮어 칩만 흔들린다(test_missed_goals.gd)
+	await _p.open(self, {"window_size": Vector2i(1920, 1080)}, ["res://modules"], JSON.stringify(preload("res://tools/development/auto_playcheck/p4_main.gd").worlds_done_data(1700000000, 4).to_dict()))
 	await _walk_the_control_rows()
 	await _walk_the_board_rows()
 	await _walk_the_shop_row()
