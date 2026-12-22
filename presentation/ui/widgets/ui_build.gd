@@ -151,3 +151,29 @@ static func def_icon_path(services: AppServices, def_id: StringName, ref: String
 		return ""
 	var w: RegisteredWorld = services.worlds.get_world(StringName(Ids.namespace_of(String(def_id))))
 	return services.assets.resolve(ref, w.root) if w != null else ""
+
+
+## (P8-M — UI_UX_SPEC §4.1 "월드 아이콘" · WF-03 `map.icon`) 그 섬의 그림(world.json `map.icon`, 없으면 manifest `thumbnail` — DATA_MODEL §8.2) — 모듈 상대 경로를
+## def_icon_path와 같은 길(AssetLoaderPort)로 푼다. 그림(256)을 놓는 크기 px의 두 배로 미리 줄여 준다(그대로 28 ~ 48 px에 그리면 가장자리가 부서진다).
+## 섬을 모르거나 그림이 없거나 못 읽으면 null — 부르는 쪽은 예전 섬 그림을 둔다. 부를 때마다 새로 만든다(섬이 바뀔 때만 부른다)
+static func world_icon(services: AppServices, world_id: StringName, px: float) -> Texture2D:
+	if services == null or services.assets == null or services.worlds == null:
+		return null
+	var w: RegisteredWorld = services.worlds.get_world(world_id)
+	if w == null or w.manifest == null:
+		return null
+	var ref: String = w.world.map_icon if w.world != null and not w.world.map_icon.is_empty() else w.manifest.thumbnail
+	var path: String = services.assets.resolve(ref, w.root) if not ref.is_empty() else ""
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var full: Texture2D = services.assets.load_now(path, &"core") as Texture2D
+	var img: Image = full.get_image() if full != null else null
+	if img == null or img.is_empty():
+		return full
+	if img.is_compressed() and img.decompress() != OK:
+		return full
+	var k: float = px * 2.0 / float(maxi(img.get_width(), img.get_height()))
+	if k >= 1.0:
+		return full
+	img.resize(maxi(1, roundi(img.get_width() * k)), maxi(1, roundi(img.get_height() * k)), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(img)

@@ -39,6 +39,8 @@ signal presentation_finished(generation: int, command_seq: int)
 signal command_started(events: Array[SimulationEvent], generation: int, command_seq: int)
 ## (P5-P) 안개 칸 목록이 바뀌었다(행 우선 순서 — 빈 목록 = 안개 없음). 보드 위 칸 표시가 엔티티에 붙은 표시를 숨기는 데 쓴다(OverlayMarks.set_fog_cells)
 signal fog_changed(hidden_cells: Array[Vector2i])
+## (P8-M — BUG-0119, UI_UX_SPEC §6.14 "처음 자리로") 보코가 다른 자리(또는 다른 방향)에서 시작 칸으로 순간 이동했다 — 처음 자리로 · 다시 실행. 이미 처음 모습이면 보내지 않는다
+signal returned_to_start(cell: Vector2i)
 
 ## 1배속 길이(초) — GAME_DESIGN §3.3
 const WALK_SEC: float = 0.45
@@ -422,10 +424,14 @@ func sync_to(snapshot: BoardSnapshot) -> void:
 	if snapshot == null:
 		return
 	var actor: Dictionary = snapshot.actor
+	var was_at: Vector3 = _actor.position
+	var was_facing: String = _facing
 	_cell = EntityView.cell_of(actor.get("cell", Vector2i.ZERO))
 	_h = int(actor.get("h", 0))
 	_facing = String(actor.get("facing", "N"))
 	_actor.place(BoardView.cell_to_local(_cell, _h), _facing)
+	if snapshot.tick == 0 and is_inside_tree() and (was_facing != _facing or was_at.distance_to(_actor.position) > BoardView.CELL_SIZE * 0.1):
+		returned_to_start.emit(_cell)
 	var rig: CharacterRig = _actor.get_rig()
 	if rig != null:
 		rig.play_state(&"idle")

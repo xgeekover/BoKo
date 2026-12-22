@@ -95,6 +95,12 @@ func _reward_on_top() -> bool:
 	return await _p.wait_until(func() -> bool: return _p.sh.ui().top_screen_id() == &"reward")
 
 
+## (BUG-0127) 보상이 누름을 받기 시작할 때까지: 열린 지 0.5 s가 지나고 연출이 끝남(그 앞의 누름 · Esc는 화면이 먹는다 — test_reward_click_guard.gd)
+func _reward_ready() -> void:
+	var reward: RewardScreen = _p.sh.ui().get_top_screen() as RewardScreen
+	await _p.wait_until(func() -> bool: return not reward.is_animating() and reward.opened_for_sec() >= RewardScreen.SKIP_AFTER_SEC + 0.05)
+
+
 ## 대본 expect(RUN_EXPECT)가 맞을 때까지(전환 없음 ∧ 맨 위 reward ∧ Buttons 보임)
 func _expect_met() -> bool:
 	return await _p.wait_until(func() -> bool:
@@ -214,6 +220,7 @@ func test_back_key_after_the_reward_opened_gives_the_failing_signature() -> void
 	assert_bool(await _enter_s06()).is_true()
 	assert_bool(await _run_to_success()).override_failure_message(_state()).is_true()
 	assert_bool(await _expect_met()).override_failure_message(_state()).is_true()
+	await _reward_ready()
 	await _key(KEY_ESCAPE)
 	var bad: Array = await _check_like_the_script()
 	assert_array(bad).override_failure_message("%s (%s)" % [str(bad), _state()]).is_equal(FAILING_PROBLEMS)
@@ -234,6 +241,7 @@ func test_retry_click_after_the_reward_opened_gives_the_failing_signature() -> v
 	assert_bool(await _expect_met()).override_failure_message(_state()).is_true()
 	var retry: Button = _flow.call(&"find_target", "Buttons/Retry") as Button
 	assert_object(retry).is_not_null()
+	await _reward_ready()
 	await _click_at(retry.get_global_rect().get_center())
 	var bad: Array = await _check_like_the_script()
 	assert_array(bad).override_failure_message("%s (%s)" % [str(bad), _state()]).is_equal(FAILING_PROBLEMS)

@@ -28,6 +28,10 @@ extends Control
 ## (P8-H — BUG-0103 · §4.8 목표 칩) 목표 칸 반짝 show_goal_cells: 잉크 테두리를 두른 별빛 고리 + 네 귀퉁이 별(GOAL_SEC 동안 두 번 커졌다 작아짐, 1초에
 ##   3번 넘게 깜빡이지 않음 — UX-R19). 움직임 줄이기 = 같은 시간 동안 멈춘 고리(§4.7 소개 강조와 같은 규칙). 힌트 고리(점선)·실패 고리(주황 + 아이콘)와
 ##   모양이 다르다.
+## (P8-M — BUG-0119 · §6.14) **짧은 터짐** 둘: 처음 자리로 돌아온 보코 발밑의 작은 연기 puff(칸) · 코인을 주운 칸의 반짝 glint(칸, 기다림 초). 2D 그림이라 3D 비용이 없고
+##   (색종이와 같은 까닭 — §6.11) 도는 동안만 다시 그린다. 움직임 줄이기 = 같은 시간 동안 멈춘 그림(§7.7 "색종이·반짝이 → 정지 반짝이 그림").
+## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리** show_warning_cells: 그 타일의 네 변을 따라 두른 **네모**(노랑 + 잉크 바깥 선). 실패 고리(주황 원 + 그림) · 목표 반짝(원 + 별 넷) ·
+##   힌트(점선 원) · 구름 예고(점선 네모)와 모양이 다르다. 나타날 때 한 번 커졌다 앉고(WARN_POP_SEC — 움직임 줄이기 = 처음부터 제 크기) 그 뒤는 멈춰 있다. 언제 지우는지는 BoardOverlay.
 ## (P8-H) set_hold(소개 카메라가 움직이는 중인가) = 참인 동안 아무것도 그리지 않는다(칸 자리가 프레임마다 바뀐다 — 끝나면 BoardOverlay가 다시 그리게 한다).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
@@ -62,6 +66,13 @@ const BOUNCE_PX: float = 18.0
 const FEET_R: float = 19.0                # 발밑 ⏳ 동그라미 반지름
 const GOAL_SEC: float = 1.8               # (P8-H) 목표 칸 반짝 길이
 const GOAL_PULSES: float = 2.0
+const GOAL_SWELL: float = 0.14            # 고리가 커졌다 작아지는 폭
+const WARN_POP_SEC: float = 0.25          # (P8-M) 경고 칸 테두리가 앉는 시간 · 처음 크기
+const WARN_POP: float = 1.22
+const WARN_LINE: float = 6.0              # 노란 띠 두께(잉크 띠는 +5)
+const PUFF_SEC: float = 0.55              # (P8-M) 연기 · 코인 반짝 길이
+const GLINT_SEC: float = 0.45
+const PUFFS: int = 7
 var _hold: Callable = Callable()          # (P8-H) func() -> bool — 참이면 그리지 않음(소개 카메라)
 var _reduce_motion: bool = false
 var _actor_cell: Variant = null           # (P8-H) 보코가 선 칸(표현 기준 — null = 모름)
@@ -71,7 +82,22 @@ var _bounce_tween: Tween = null
 var _goal_cells: Array[Vector2i] = []     # (P8-H) 반짝이는 목표 칸(끝나면 빈다)
 var _goal_t: float = 0.0
 var _goal_tween: Tween = null
+var _warn_cells: Array[Vector2i] = []     # (P8-M — BUG-0133) 경고가 가리키는 칸
+var _warn_scale: float = 1.0
+var _warn_tween: Tween = null
+var _corners: Callable = Callable()       # func(cell: Vector2i) -> PackedVector2Array(타일 윗면 네 꼭짓점 — 못 구하면 빈 배열)
+var _bursts: Array[Burst] = []            # (P8-M) 도는 중인 연기 · 반짝
 var _drawn_clouds: int = 0                # (P8-H 시험) 지난 _draw가 그린 구름 표시 수
+
+
+## (P8-M) 연기 · 반짝 하나
+class Burst:
+	extends RefCounted
+	var kind: StringName = &""             # &"puff" | &"glint"
+	var cell: Vector2i = Vector2i.ZERO
+	var t: float = 0.0
+	var on: bool = false                   # 기다림이 끝나 그리는 중
+	var tween: Tween = null
 
 
 func _init() -> void:
@@ -291,7 +317,13 @@ func get_goal_cells() -> Array[Vector2i]:
 
 ## (P8-H 시험) 목표 고리 크기 비율 — 움직임 줄이기면 언제나 1
 func goal_ring_scale() -> float:
-	return 1.0 if _reduce_motion else 1.0 + 0.14 * sin(TAU * GOAL_PULSES * _goal_t)
+	return 1.0 if _reduce_motion else 1.0 + GOAL_SWELL * sin(TAU * GOAL_PULSES * _goal_t)
+
+
+## (P8-M — BUG-0132) 그 칸의 목표 표시(고리 · 네 귀퉁이 별)가 가장 클 때 가운데에서 가로 · 세로로 닿는 거리
+func goal_mark_reach(cell: Vector2i) -> float:
+	var r: float = maxf(MIN_RING_R, cell_px(cell) * RING_RATIO) * (1.0 + GOAL_SWELL)
+	return maxf(r + 5.0, (r + 12.0) * sqrt(0.5) + 15.0)
 
 
 func _set_goal_t(t: float) -> void:
@@ -302,6 +334,110 @@ func _set_goal_t(t: float) -> void:
 func _end_goal() -> void:
 	_goal_cells.clear()
 	queue_redraw()
+
+
+## (P8-M — BUG-0133) 타일 윗면의 네 꼭짓점을 오버레이 좌표로 바꾸는 함수(BoardOverlay가 붙은 보드의 카메라로 — 빈 Callable = 칸 크기의 네모로 대신)
+func set_corner_projector(corners: Callable) -> void:
+	_corners = corners
+	queue_redraw()
+
+
+## 경고가 가리키는 칸에 노란 테두리(빈 목록 = 지움)
+func show_warning_cells(cells: Array[Vector2i]) -> void:
+	_kill(_warn_tween)
+	_warn_cells = cells.duplicate()
+	_warn_scale = 1.0
+	queue_redraw()
+	if _warn_cells.is_empty() or _reduce_motion or not is_inside_tree():
+		return
+	_warn_scale = WARN_POP
+	_warn_tween = create_tween()
+	_warn_tween.tween_method(_set_warn_scale, WARN_POP, 1.0, WARN_POP_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func get_warning_cells() -> Array[Vector2i]:
+	return _warn_cells.duplicate()
+
+
+## 지금 테두리 크기 비율(시험 · 진단)
+func warning_border_scale() -> float:
+	return _warn_scale
+
+
+## 그 칸 윗면의 네 꼭짓점(차례대로 한 바퀴). 보드가 없으면 칸 크기의 네모, 자리를 모르면 빈 배열
+func warning_quad(cell: Vector2i) -> PackedVector2Array:
+	var quad: PackedVector2Array = _corners.call(cell) as PackedVector2Array if _corners.is_valid() else PackedVector2Array()
+	var p: Variant = cell_point(cell)
+	if quad.size() == 4 or p == null:
+		return quad
+	var h: float = maxf(16.0, cell_px(cell) * 0.5)
+	return PackedVector2Array([(p as Vector2) + Vector2(-h, -h), (p as Vector2) + Vector2(h, -h), (p as Vector2) + Vector2(h, h), (p as Vector2) + Vector2(-h, h)])
+
+
+func _set_warn_scale(k: float) -> void:
+	_warn_scale = k
+	queue_redraw()
+
+
+## (P8-M) 보코 발밑의 작은 연기 한 번
+func puff(cell: Vector2i) -> void:
+	_burst(&"puff", cell, PUFF_SEC, 0.0)
+
+
+## (P8-M) 코인을 주운 칸의 반짝 한 번(delay초 뒤 — 코인이 떠오르는 때)
+func glint(cell: Vector2i, delay: float = 0.0) -> void:
+	_burst(&"glint", cell, GLINT_SEC, delay)
+
+
+## 지금 그리는 연기 · 반짝의 칸(시험 · 진단)
+func burst_cells(kind: StringName) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for b: Burst in _bursts:
+		if b.kind == kind and b.on:
+			out.append(b.cell)
+	return out
+
+
+func _burst(kind: StringName, cell: Vector2i, sec: float, delay: float) -> void:
+	if not is_inside_tree():
+		return
+	var b := Burst.new()
+	b.kind = kind
+	b.cell = cell
+	b.t = 0.45 if _reduce_motion else 0.0
+	_bursts.append(b)
+	b.tween = create_tween()
+	if delay > 0.0:
+		b.tween.tween_interval(delay)
+	b.tween.tween_callback(_start_burst.bind(b))
+	if _reduce_motion:
+		b.tween.tween_interval(sec)
+	else:
+		b.tween.tween_method(_set_burst_t.bind(b), 0.0, 1.0, sec)
+	b.tween.tween_callback(_end_burst.bind(b))
+
+
+func _start_burst(b: Burst) -> void:
+	b.on = true
+	queue_redraw()
+
+
+func _set_burst_t(t: float, b: Burst) -> void:
+	b.t = t
+	queue_redraw()
+
+
+func _end_burst(b: Burst) -> void:
+	_bursts.erase(b)
+	queue_redraw()
+
+
+## kind만(빈 이름 = 모두) 멈추고 지운다
+func clear_bursts(kind: StringName = &"") -> void:
+	for b: Burst in _bursts.duplicate():
+		if kind == &"" or b.kind == kind:
+			_kill(b.tween)
+			_end_burst(b)
 
 
 static func _kill(tw: Tween) -> void:
@@ -371,6 +507,8 @@ func cloud_at(at: Vector2) -> String:
 
 func clear_marks() -> void:
 	show_goal_cells([] as Array[Vector2i])
+	show_warning_cells([] as Array[Vector2i])
+	clear_bursts(&"glint")                         # 연기는 남긴다 — 처음 자리로 돌아온 바로 그때 부른다
 	_path.clear()
 	_path_cells.clear()
 	_rings.clear()
@@ -426,7 +564,9 @@ func _draw() -> void:
 	b.draw_into(self)
 	for ic: Array in icons:
 		draw_texture_rect(ic[0] as Texture2D, ic[1] as Rect2, false)
+	_draw_warning_cells(b)
 	_draw_goal_cells(b)
+	_draw_bursts(b)
 	b.draw_into(self)
 	for cell: Vector2i in _hint_cells:
 		var p: Variant = cell_point(cell)
@@ -553,12 +693,56 @@ func _draw_goal_cells(b: CanvasBatch) -> void:
 		for i: int in range(4):
 			var a: float = PI * 0.25 + PI * 0.5 * float(i)
 			var c: Vector2 = at + Vector2(cos(a), sin(a)) * (r + 12.0)
-			var star: float = 13.0 * (k if i % 2 == 0 else 2.0 - k)                    # 마주 보는 별끼리 번갈아
-			var pts := PackedVector2Array()
-			for v: int in range(8):
-				pts.append(c + Vector2.from_angle(PI * 0.25 * float(v) - PI * 0.5) * (star if v % 2 == 0 else star * 0.36))
-			b.closed_outline(pts, _ink, 5.0, true)
-			b.fan(c, pts, glow)
+			_draw_star(b, c, 13.0 * (k if i % 2 == 0 else 2.0 - k), glow)              # 마주 보는 별끼리 번갈아
+
+
+## (P8-M — BUG-0133) 경고 칸: 타일 윗면을 따라 잉크 띠 위에 노란 띠. 이음매는 동그랗게
+func _draw_warning_cells(b: CanvasBatch) -> void:
+	for cell: Vector2i in _warn_cells:
+		var quad: PackedVector2Array = warning_quad(cell)
+		if quad.size() != 4:
+			continue
+		var mid: Vector2 = (quad[0] + quad[1] + quad[2] + quad[3]) * 0.25
+		for i: int in range(4):
+			quad[i] = mid + (quad[i] - mid) * _warn_scale
+		for band: Array in [[WARN_LINE + 5.0, _ink], [WARN_LINE, BlockView.pal(self, &"warn_yellow")]]:
+			b.closed_outline(quad, band[1] as Color, float(band[0]), true)
+			for q: Vector2 in quad:
+				b.put(CanvasBatch.disc(float(band[0]) * 0.5, 16, true), q, band[1] as Color)
+
+
+## 네 갈래 별(잉크 테두리)
+func _draw_star(b: CanvasBatch, c: Vector2, r: float, fill: Color) -> void:
+	var pts := PackedVector2Array()
+	for v: int in range(8):
+		pts.append(c + Vector2.from_angle(PI * 0.25 * float(v) - PI * 0.5) * (r if v % 2 == 0 else r * 0.36))
+	b.closed_outline(pts, _ink, clampf(r * 0.38, 2.0, 5.0), true)
+	b.fan(c, pts, fill)
+
+
+## (P8-M) 연기 = 발밑에서 옆으로 퍼지며 옅어지는 동그란 덩이 · 반짝 = 코인 위로 솟는 별 셋
+func _draw_bursts(b: CanvasBatch) -> void:
+	for burst: Burst in _bursts:
+		var p: Variant = cell_point(burst.cell) if burst.on else null
+		if p == null:
+			continue
+		var px: float = maxf(48.0, cell_px(burst.cell))              # 작은 보드(칸 24 ~ 40 px)에서도 보이는 크기
+		var t: float = burst.t
+		if burst.kind == &"glint":
+			for i: int in range(3):
+				var ti: float = clampf(t * 1.4 - 0.2 * float(i), 0.0, 1.0)
+				var r: float = px * [0.3, 0.21, 0.21][i] * sin(PI * ti)
+				if r > 2.0:
+					_draw_star(b, (p as Vector2) + Vector2([0.0, -0.46, 0.48][i], [-0.62, -0.3, -0.36][i] - 0.2 * ti) * px, r, BlockView.pal(self, &"glow_star"))
+			continue
+		var spread: float = 1.0 - (1.0 - t) * (1.0 - t)
+		var alpha: float = 1.0 - t * t
+		for i: int in range(PUFFS):
+			var a: float = TAU * (float(i) + 0.25) / float(PUFFS)
+			var at: Vector2 = (p as Vector2) + Vector2(cos(a), sin(a) * 0.55) * px * (0.22 + 0.34 * spread) - Vector2(0.0, px * 0.16 * spread)
+			var pr: float = roundf(px * (0.19 if i % 2 == 0 else 0.14) * (1.0 - 0.3 * t))          # 1 px 단위(틀 캐시)
+			b.put(CanvasBatch.band(pr, 0.0, TAU, 24, 3.0, true), at, Color(_ink, alpha * (1.0 if BlockView.is_high_contrast(self) else 0.3)))
+			b.put(CanvasBatch.disc(pr, 24, true), at, Color(_paper, alpha * 0.95))
 
 
 ## (P5-I0) 연결 표시: 보내는 칸 → 받는 칸 점선(흰 밑줄 위 잉크 점선) + 받는 쪽 끝 화살촉. 끝은 칸 한 변 × LINK_END_GAP만큼 비운다

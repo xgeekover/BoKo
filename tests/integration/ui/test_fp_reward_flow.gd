@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## GameManager RESULT → 퍼즐 화면이 보상 모달을 연다) 뒤 **실제 입력**(Viewport.push_input 키·마우스)으로 단추·키를 누르고 **실제 목적지·보드 상태**를 본다:
 ##   R08 Esc = 모달만 닫고 퍼즐로(dismiss_result) — 실행이 끝난 자리 그대로(컨트롤러 SUCCEEDED · 그려진 보코 칸 = 끝 칸). 대조: 「다시 하기」 = 처음 자리(IDLE · 시작 칸).
 ##   R09 「다음으로 ▶」(core.ui.reward.next) = 같은 미션 다음 스테이지 퍼즐(s02 PUZZLE) · 「🏝 섬으로」 = 허브(HUB W1).
-##   RB-10 Enter·Space 0.5 s 지킴이: 열리자마자의 Enter·Space는 아무것도 안 함 · 0.5 s 뒤 연출 중 Enter = 연출 끝내기(마우스 규칙과 같음) · 그다음 Enter = 주 행동.
+##   RB-10 Enter·Space 0.5 s 지킴이: 열리자마자의 Enter·Space는 아무것도 안 함 · 0.5 s 뒤 연출 중 Enter = 연출 끝내기(마우스 규칙과 같음) · (BUG-0127) 손을 멈춘 뒤의
+##   Enter = 주 행동(0.5 s 안에 이어 누른 Enter는 먹는다 — 마구 누르기는 test_reward_click_guard.gd).
 ## **실물**: 셸 전부(App.boot·SceneManager PUZZLE·HUB·UIManager·InputManager)·W1 모듈·StageManager·평가 사슬·GameManager·CodingEditorScreen·
 ##   PuzzleStage(절차 리그)·ExecutionController·RewardScreen. **대역**: TestServices(InMemory 저장·FakeClock 등).
 
@@ -96,9 +97,14 @@ func _button(reward: RewardScreen, node_name: String) -> Button:
 	return reward.find_child("Buttons", true, false).find_child(node_name, false, false) as Button
 
 
+## 열린 지 0.5 s가 지날 때까지(그 앞의 누름은 화면이 먹는다)
+func _past_the_guard(reward: RewardScreen) -> void:
+	await _p.wait_until(func() -> bool: return reward.opened_for_sec() >= RewardScreen.SKIP_AFTER_SEC + 0.05)
+
+
 ## 연출이 끝날 때까지(지킴이 0.5 s 뒤 바깥 어둠 누름 — 마우스 규칙 "아무 곳 클릭")
 func _finish(reward: RewardScreen) -> void:
-	await _p.wait_until(func() -> bool: return reward.opened_for_sec() >= RewardScreen.SKIP_AFTER_SEC + 0.05)
+	await _past_the_guard(reward)
 	if reward.is_animating():
 		await _click_at(OUTSIDE)
 	await _p.wait_until(func() -> bool: return not reward.is_animating())
@@ -114,6 +120,7 @@ func test_r08_esc_keeps_the_board_where_the_run_ended() -> void:
 	assert_vector(end_cell).override_failure_message("the run did not move Boko").is_not_equal(_start)
 	assert_vector(_actor_cell()).is_equal(end_cell)
 	var blocks: int = _p.screen.editor.block_count()
+	await _past_the_guard(reward)                                  # (BUG-0127) 열리자마자의 Esc는 먹는다
 	await _key(KEY_ESCAPE)
 	assert_str(String(_p.sh.ui().top_screen_id())).override_failure_message("Esc left %s on top" % _p.sh.ui().top_screen_id()).is_equal("coding_editor")
 	assert_int(_p.flow()).is_equal(GameState.Flow.PUZZLE)
@@ -187,6 +194,7 @@ func test_rb10_enter_and_space_are_guarded_for_half_a_second() -> void:
 	assert_bool(reward.is_animating()).override_failure_message("Enter during the animation did not finish it").is_false()
 	assert_str(String(_p.sh.ui().top_screen_id())).override_failure_message("Enter during the animation pressed the primary action").is_equal("reward")
 	assert_int(_p.flow()).is_equal(GameState.Flow.RESULT)
+	await get_tree().create_timer(RewardScreen.SKIP_AFTER_SEC + 0.05).timeout     # (BUG-0127) 이어 누르는 손이 아니게
 	await _key(KEY_ENTER)
 	await _p.idle()
 	assert_int(_p.flow()).override_failure_message("Enter after the animation did not press the primary action").is_equal(GameState.Flow.PUZZLE)

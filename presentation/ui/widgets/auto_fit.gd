@@ -151,6 +151,20 @@ static func wrapped_lines(c: Control, text: String, size: int, width: float) -> 
 	return maxi(1, roundi(h / line)) if line > 0.0 else 1
 
 
+## (P8-J · P8-M) 낱말 사이에서만 줄을 바꾼 글(엔진은 한글을 글자 사이에서도 끊는다 — "대장'이라 / 고"). 한 낱말이 폭보다 길면 그 낱말은 엔진 줄바꿈에 맡긴다
+static func break_at_spaces(c: Control, line: String, width: float, size: int) -> String:
+	var out: String = ""
+	var row: String = ""
+	for word: String in line.split(" ", false):
+		var longer: String = word if row.is_empty() else row + " " + word
+		if row.is_empty() or text_width(c, longer, size) <= width:
+			row = longer
+		else:
+			out += row + "\n"
+			row = word
+	return out + row
+
+
 ## 라벨 n줄 높이(지금 글자 크기 — 덮어쓰기 포함). Godot Label과 같은 식: n × 글꼴 높이 + (n − 1) × line_spacing
 static func label_height(l: Label, lines: int) -> float:
 	var font: Font = l.get_theme_font(&"font")
