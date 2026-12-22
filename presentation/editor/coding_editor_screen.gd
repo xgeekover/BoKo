@@ -133,6 +133,9 @@ var _reward_generation: int = -1          # 보상을 이미 요청한 실행 �
 ## 1.2 s 동안 트리에 남아 누수 시험 LK-T02의 object_count를 흔들었다). 세대 = 그 성공 실행의 세대
 var _reward_delay: Timer = null
 var _reward_delay_gen: int = -1
+## (P8-L BUG-0128 · 0129) 성공이 확정됐는데 그 보상 화면을 아직 못 봤다. **성공 하나 = 보상 화면 하나** — 이 동안의 실행 · 한 단계 · 해 보기 · 다시 실행은 보상부터 보인다
+var _reward_due: bool = false
+const REWARD_WAIT_SEC: float = 0.2    # 이 화면이 일시정지 메뉴 · 미션 패널에 덮여 있으면 이만큼씩 기다렸다가 다시 본다
 var _replaying: bool = false          # (P6-ED N-ED-09) 다시 보여 주기 중
 # (P5-E2) 함께 풀기(그 세션 — 스테이지를 열 때 처음으로)
 var _together_offered: bool = false       # 이 세션에 권했다(한 번만)
@@ -581,6 +584,7 @@ func _refresh_targets() -> void:
 
 
 func teardown() -> void:
+	_reward_due = false
 	if _reward_delay != null:
 		_reward_delay.stop()                                           # (CR-I1-1) 떠나는 화면은 보상을 부르지 않는다
 	_unbind_controller()
@@ -659,7 +663,7 @@ func _on_prepared(issues: Array[ValidationIssue]) -> void:
 
 
 func _on_run_intent(intent: StringName) -> void:
-	if _controller == null:
+	if _controller == null or _show_reward_first():
 		return
 	editor.program_area.end_follow_rest()              # (P8-E ⑦) 실행 · 계속 = 지금 블록을 따라가 보자
 	if intent == &"continue":
@@ -674,7 +678,7 @@ func _on_run_intent(intent: StringName) -> void:
 
 
 func _on_step() -> void:
-	if _controller == null:
+	if _controller == null or _show_reward_first():
 		return
 	editor.program_area.end_follow_rest()              # (P8-E ⑦) 한 단계를 누름 = 이번 블록을 보여 줘
 	match _controller.get_state():
@@ -695,6 +699,7 @@ func _on_reset() -> void:
 		_controller.reset()
 	board_frame.get_overlay().clear()
 	_clear_run_marks()
+	_show_reward_first()                         # (BUG-0129) 보드는 처음 자리로 — 받은 별은 지금 보인다
 
 
 ## 지난 실행 표시 지우기(편집기 강조·실행 번호·한 단계 꼬리표·변수 값·단위/반복/분기 표시) — 새 실행 시작·처음 자리로
@@ -720,7 +725,7 @@ func _reset_run_display() -> void:
 
 ## ▶ 해 보기(CE §11 IX-1): 해 보기는 실행 시작 신호를 내지 않으므로(N-E10) 여기서 먼저 지난 표시를 지운다(R-α A4 — "실행 중 · 2번째"·배너가 남지 않게)
 func _on_instant(program: ProgramModel) -> void:
-	if _controller == null or program == null:
+	if _controller == null or program == null or _show_reward_first():
 		return
 	_reset_run_display()
 	var issues: Array[ValidationIssue] = _controller.instant_run(program)
@@ -1105,6 +1110,9 @@ func _update_goals() -> void:
 
 
 func _on_run_started(_generation: int, _started_by: StringName) -> void:
+	if _is_reward_pending():                              # (BUG-0129) 일시정지 메뉴의 「다시 실행」은 이 화면을 거치지 않고 컨트롤러를 바로 부른다
+		_cancel_run_for_reward.call_deferred()             # 컨트롤러가 실행을 시작하는 중이다 — 첫 걸음을 떼기 전, 이 부름이 끝난 바로 뒤에 물린다
+		return
 	_reset_run_display()
 	tutorial.notify(&"run_started")
 
@@ -1144,6 +1152,7 @@ func _on_run_concluded(report: RunReport) -> void:
 			offer = int(_services.settings.get_settings().get_value("gameplay", "offer_hints_after_failures"))
 		control_bar.glow_hint(not report.exploration and not _hints.is_empty() and offer > 0 and overlay.get_failure_repeat() >= offer)
 	elif _ending_success:
+		_reward_due = _services != null and _services.game != null and _services.game.get_state() == GameState.Flow.RESULT
 		refresh_run_view()                                # 말풍선은 보코 반대쪽 — 끝 칸을 먼저 알린다(이 프레임의 표시는 아직 앞 명령)
 		show_success_line()
 		_play_result(true)
@@ -1226,8 +1235,39 @@ func skip_to_reward() -> void:
 		_on_reward_delay()
 
 
+## 보상을 열 때가 됐다. (BUG-0128) 이 화면이 겹창(일시정지 메뉴 · 미션 패널)에 덮여 있으면 풀릴 때까지 조금씩 기다린다 — 메뉴 위에 뜬 보상은 단추가 죽어 있고,
+## 닫아도 결과가 남아 다음 실행이 앞 결과의 별을 보였다. (배움 노트는 push라 이 화면의 처리가 멈춘다 — Timer가 화면과 같은 process_mode를 따르므로 함께 기다린다)
 func _on_reward_delay() -> void:
+	if _is_covered():
+		_reward_delay.start(REWARD_WAIT_SEC)
+		return
 	request_reward(_reward_delay_gen)
+
+
+func _is_covered() -> bool:
+	if _services != null and _services.game != null and (_services.game.has_overlay(GameState.Overlay.PAUSED) or _services.game.has_overlay(GameState.Overlay.SETTINGS)):
+		return true
+	return _ui != null and _ui.get_top_screen() != self
+
+
+## 성공했는데 아직 보상을 못 봤는가(결과 연출 중 · 1.2 s 기다리는 동안 · 덮여서 기다리는 동안)
+func _is_reward_pending() -> bool:
+	return _reward_due and _services != null and _services.game != null and _services.game.get_state() == GameState.Flow.RESULT
+
+
+## (BUG-0129) 보상이 기다리면 그것부터 보인다. true = 지금 누른 것은 하지 않는다(보상 화면의 「다시 하기」로 이어 간다)
+func _show_reward_first() -> bool:
+	if not _is_reward_pending():
+		return false
+	skip_to_reward()
+	return true
+
+
+func _cancel_run_for_reward() -> void:
+	if _controller == null or not _is_reward_pending():
+		return
+	_controller.reset()                                                # 보드는 처음 자리로(고른 것은 "처음부터 다시"였다) — 블록은 그대로
+	_show_reward_first()
 
 
 ## 보상 지연 Timer(시험·진단 — 화면 자식, 화면과 함께 해제)
@@ -1242,6 +1282,7 @@ func request_reward(generation: int = -1) -> void:
 	if generation >= 0 and generation == _reward_generation:
 		return
 	_reward_generation = generation
+	_reward_due = false
 	var args: Dictionary = {"stage_id": _stage_id()}
 	if _audio != null:
 		args["audio"] = _audio
