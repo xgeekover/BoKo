@@ -46,7 +46,8 @@
    "same_across_os"
   ],
   "RELEASE-NOTES": [
-   "known_issues"
+   "known_issues",
+   "manifest_match"
   ],
   "INSTALL-EN": [
    "heading_linux"
@@ -74,6 +75,16 @@
   "MAN-P8-02-LINUX": "record"
  },
  "undecidable": 0,
+ "outcome": {
+  "SMOKE-MACOS": "PASS",
+  "SMOKE-WINDOWS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "MAN-P8-01-WINDOWS": "PROBLEM",
+  "MAN-P8-01-LINUX": "PROBLEM",
+  "MAN-P8-02-MACOS": "PROBLEM",
+  "MAN-P8-02-WINDOWS": "PROBLEM",
+  "MAN-P8-02-LINUX": "PROBLEM"
+ },
  "rows": {
   "REQ-PROC-181": "INCOMPLETE",
   "REQ-PROC-182": "INCOMPLETE",

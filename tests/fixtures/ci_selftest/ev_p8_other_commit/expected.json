@@ -89,6 +89,7 @@
   "INSTALL-EN": "record"
  },
  "undecidable": 0,
+ "outcome": {},
  "rows": {
   "REQ-PROC-181": "INCOMPLETE",
   "REQ-PROC-182": "INCOMPLETE",

@@ -1,0 +1,99 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P8-T · Queen 2) 칸이 완전한 게이트 run이 모두 FAIL → 게이트 커밋을 정하지 못함: GATE-RUN INCOMPLETE(verdict_fail) · 대조 항목 모두 gate_commit",
+ "phase": 8,
+ "result": "INCOMPLETE",
+ "base": "ev_p8_complete",
+ "items": {
+  "RELEASE-MANIFEST": "INCOMPLETE",
+  "SHA256SUMS": "INCOMPLETE",
+  "PCK-CHECK": "INCOMPLETE",
+  "GATE-RUN": "INCOMPLETE",
+  "SMOKE-MACOS": "INCOMPLETE",
+  "SMOKE-WINDOWS": "INCOMPLETE",
+  "SMOKE-LINUX": "INCOMPLETE",
+  "AUTO-P8-01-MACOS": "INCOMPLETE",
+  "AUTO-P8-02-MACOS": "INCOMPLETE",
+  "MAN-P8-01-MACOS": "INCOMPLETE",
+  "MAN-P8-01-WINDOWS": "INCOMPLETE",
+  "MAN-P8-01-LINUX": "INCOMPLETE",
+  "MAN-P8-02-MACOS": "INCOMPLETE",
+  "MAN-P8-02-WINDOWS": "INCOMPLETE",
+  "MAN-P8-02-LINUX": "INCOMPLETE",
+  "MAN-P8-03": "INCOMPLETE",
+  "RELEASE-NOTES": "INCOMPLETE",
+  "INSTALL-KO": "PRESENT",
+  "INSTALL-EN": "PRESENT",
+  "PHASE-REPORT": "INCOMPLETE"
+ },
+ "missing": {
+  "RELEASE-MANIFEST": [
+   "gate_commit"
+  ],
+  "SHA256SUMS": [
+   "gate_commit"
+  ],
+  "PCK-CHECK": [
+   "gate_commit"
+  ],
+  "SMOKE-MACOS": [
+   "gate_commit"
+  ],
+  "SMOKE-WINDOWS": [
+   "gate_commit"
+  ],
+  "SMOKE-LINUX": [
+   "gate_commit"
+  ],
+  "AUTO-P8-01-MACOS": [
+   "gate_commit"
+  ],
+  "AUTO-P8-02-MACOS": [
+   "gate_commit"
+  ],
+  "MAN-P8-01-MACOS": [
+   "gate_commit"
+  ],
+  "MAN-P8-01-WINDOWS": [
+   "gate_commit"
+  ],
+  "MAN-P8-01-LINUX": [
+   "gate_commit"
+  ],
+  "MAN-P8-02-MACOS": [
+   "gate_commit"
+  ],
+  "MAN-P8-02-WINDOWS": [
+   "gate_commit"
+  ],
+  "MAN-P8-02-LINUX": [
+   "gate_commit"
+  ],
+  "MAN-P8-03": [
+   "gate_commit"
+  ],
+  "RELEASE-NOTES": [
+   "gate_commit"
+  ],
+  "PHASE-REPORT": [
+   "gate_commit"
+  ],
+  "GATE-RUN": [
+   "verdict_fail"
+  ]
+ },
+ "basis": {
+  "INSTALL-KO": "record",
+  "INSTALL-EN": "record"
+ },
+ "undecidable": 0,
+ "outcome": {},
+ "rows": {
+  "REQ-PROC-181": "INCOMPLETE",
+  "REQ-PROC-182": "INCOMPLETE",
+  "REQ-PROC-183": "INCOMPLETE",
+  "REQ-PROC-184": "INCOMPLETE",
+  "PHASE8_REPORT": "INCOMPLETE"
+ }
+}

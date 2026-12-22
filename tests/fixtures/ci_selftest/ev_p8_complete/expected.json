@@ -49,6 +49,21 @@
   "PHASE-REPORT": "record"
  },
  "undecidable": 0,
+ "outcome": {
+  "SMOKE-MACOS": "PASS",
+  "SMOKE-WINDOWS": "PASS",
+  "SMOKE-LINUX": "PASS",
+  "AUTO-P8-01-MACOS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "MAN-P8-01-MACOS": "PROBLEM",
+  "MAN-P8-01-WINDOWS": "PROBLEM",
+  "MAN-P8-01-LINUX": "PROBLEM",
+  "MAN-P8-02-MACOS": "PROBLEM",
+  "MAN-P8-02-WINDOWS": "PROBLEM",
+  "MAN-P8-02-LINUX": "PROBLEM",
+  "MAN-P8-03": "PASS",
+  "PCK-CHECK": "PASS"
+ },
  "rows": {
   "REQ-PROC-181": "PRESENT",
   "REQ-PROC-182": "PRESENT",

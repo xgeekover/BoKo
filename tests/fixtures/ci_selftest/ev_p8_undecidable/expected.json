@@ -61,6 +61,12 @@
   "PHASE-REPORT": "record"
  },
  "undecidable": 9,
+ "outcome": {
+  "SMOKE-MACOS": "PASS",
+  "AUTO-P8-01-MACOS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "PCK-CHECK": "PASS"
+ },
  "rows": {
   "REQ-PROC-181": "PRESENT",
   "REQ-PROC-182": "PRESENT",

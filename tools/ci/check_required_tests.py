@@ -25,6 +25,9 @@ E 게이트 최소판(§5.6 v0.7.29 — P7-T, CI 단계 아님 · Phase 보고�
 E 게이트 Phase 8(§5.6 v0.7.35 — P8-T, `--evidence --phase 8`): 같은 줄 꼴에 셋을 더한다 — **커밋 대조**(기록의 커밋 = 마지막 완전한 GATE-RUN의 `commit` 앞부분 ·
   RELEASE-NOTES · PHASE-REPORT는 그 run_id. P7 SCN06-3RUN도 같은 규칙 — D-163 ⑤), **판정 불가 기록**(`UNDECIDABLE_<항목 id>_<날짜>.md` — 명세의 `undecidable` 항목만,
   실제 기록이 먼저), JSON · SHA256SUMS · 제목 줄 꼴 검사. 항목 줄 끝 ` basis=record|undecidable`(P8 PRESENT만) · JSON `items[].basis` · `counts.undecidable`.
+  (Queen 결정 — 명세의 구멍 넷을 막음) ① 결과가 `판정 불가`인 실제 기록은 세지 않는다(`result_undecidable`) · 결과는 실제 결말이어야 하고 항목 줄에 ` outcome=PASS|PROBLEM|FAIL`로
+  보인다 ② 게이트 커밋은 PASS · dirty=false · 그 Phase · 창 게이트 run만 정한다 ③ 기록의 커밋은 그 기록의 커밋 칸(JSON `commit` 키)에서만 읽는다
+  ④ 릴리스 노트의 SHA-256은 모두 그 패키지의 manifest 값과 같고 셋 다 있어야 한다.
   판정 불가 기록은 "있음"일 뿐 **통과가 아니다**(ADR-0023) — COMPLETE도 마찬가지다.
 """
 import glob
@@ -194,19 +197,36 @@ EV_FIELDS = {   # 칸 이름 → (이름 꼴, 값 꼴, 설명). 이름은 대소
 }
 # (P8-T — §5.6 v0.7.35) 대조 · P8 꼴 검사가 쓰는 꼴. 대조에서는 숫자뿐인 짧은 해시도 낱말로 센다(EV_HEX_COMMIT은 칸이 있는지 볼 때만 — 규칙 그대로)
 EV_RUN_ID = re.compile(EV_FIELDS["gate_run"][1])
-EV_COMMIT_WORD = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{7,40}(?![0-9A-Za-z])")
+EV_COMMIT_WORD = re.compile(r"(?<![0-9A-Za-z.\-])[0-9A-Fa-f]{7,40}(?![0-9A-Za-z\-])")   # 앞의 `.` · `-` = 엔진 판(4.7.2.….ed1daf0bf) · run_id 조각은 커밋이 아니다
 EV_SHA256 = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{64}(?![0-9A-Za-z])")
 EV_TABLE_SEP = re.compile(r"^\|[\s:|-]*-[\s:|-]*\|?$")
 EV_FORM_OPTIONS = re.compile(r"통과\s*/\s*문제")   # §7.1 양식의 결과 칸 머리 "결과(통과 / 문제[심각도] / 해당 없음)" — 고를 값 나열이라 결과가 아니다
-EV_FORM_RESULT = re.compile(r"^(통과|문제|해당 없음)")
+# 기록의 커밋 칸(첫 칸 이름이 정확히 이것) — `빌드` 줄은 §7.1 양식의 `커밋 <hash> · Core …` 꼴이라 `커밋` 뒤 첫 마디만
+EV_COMMIT_LABEL = r"(?:커밋|commit|commit_full)(?:\s*\([^)]*\))?|빌드\s*\(커밋\)"
+EV_RESULT_LABEL = r"결과|result"
+# 기록의 결말(P8). 0건은 먼저 지운다(`failures=0` · `실패 0건`), "통과로 세지 않음"은 결말이 아니라 단서. 나머지는 가장 나쁜 낱말이 이긴다
+EV_NO_OUTCOME = re.compile(r"(?:FAIL(?:ED|URES?)?|실패|판정\s*불가)\s*[:=]?\s*(?:0\s*(?:건|개|번)?(?![0-9./])|없음)|통과로\s*(?:세지|치지|보지)\s*않\S*", re.I)
+EV_OUTCOMES = (
+    ("UNDECIDABLE", re.compile(r"판정\s*불가|UNDECIDABLE", re.I)),
+    ("FAIL", re.compile(r"불통과|미통과|불합격|실패|미달|(?:통과|PASS)(?:가|는)?\s*(?:하지|못|아님|아니)|(?<![A-Za-z_])(?:FAIL(?:ED|URE)?|TIMEOUT|NOT_MET)(?![A-Za-z_])"
+                        r"|failures?\W{0,3}[1-9]|(?:종료\s*코드|exit(?:_code)?)\W{0,3}0*[1-9]", re.I)),
+    ("PROBLEM", re.compile(r"문제(?!\s*(?:없|0))|단계에서\s*멈춤", re.I)),
+    ("PASS", re.compile(r"통과|성공|달성|문제\s*(?:없|0)|끝까지 혼자 함|(?<![A-Za-z_])(?:PASS(?:ED)?|MET)(?![A-Za-z_])|(?:종료\s*코드|exit(?:_code)?)\W{0,3}0(?![0-9])", re.I)),
+    ("NA", re.compile(r"해당 없음")),
+)
+EV_OUTCOME_ORDER = ("NA", "PASS", "PROBLEM", "FAIL")
+EV_OS_WORDS = {"windows": r"windows|윈도", "linux": r"linux|리눅스", "macos": r"(?<![A-Za-z])mac(?:os)?(?![A-Za-z])|(?<![가-힣])맥(?!락)"}
 EV_OSES = ("windows", "linux", "macos")
 EV_P8_FIELDS = {   # P8에서만 나오는 빠진 칸 이름(--out JSON `fields`)
-    "gate_commit": "완전한 GATE-RUN(run.json commit 40자)이 없어 대조할 수 없음",
-    "commit_match": "칸은 다 있으나 기록의 커밋이 게이트 커밋과 다름",
+    "gate_commit": "게이트 커밋을 정할 GATE-RUN(PASS · dirty=false · 그 Phase · 창 · commit 40자)이 없어 대조할 수 없음",
+    "verdict_fail": "게이트 run의 결과가 FAIL — 게이트 커밋을 정하지 못함", "dirty": "게이트 run의 작업 트리가 깨끗하지 않음(dirty=false가 아님)",
+    "phase": "게이트 run의 phase가 다름", "commit_40": "게이트 run의 commit이 40자가 아님",
+    "result_undecidable": "실제 기록의 결과가 `판정 불가` — 실제 기록으로 세지 않음(쓸 수 있는 항목이면 UNDECIDABLE_ 파일로)",
+    "commit_match": "칸은 다 있으나 기록의 커밋 칸이 게이트 커밋과 다름",
     "run_id_match": "칸은 다 있으나 적힌 run_id가 게이트 커밋을 정한 run_id와 다름",
     "item": "판정 불가 기록의 `항목`", "item_match": "판정 불가 기록의 `항목`이 파일 이름의 항목 id와 다름", "decision": "판정 불가 기록의 `결정 ID`(D- + 세 자리)",
-    "version": "판(semver) = 판 폴더 이름", "known_issues": "`알려진 문제`가 든 제목 줄", "sha256": "SHA-256(64자) 하나 이상",
-    "lines": "SHA256SUMS 꼴 — `<64자 16진>` + 빈칸 둘 + 이름, 정확히 3줄", "manifest_match": "이름 · 해시가 같은 폴더 release_manifest.json packages.*와 다름",
+    "version": "판(semver) = 판 폴더 이름", "known_issues": "`알려진 문제`가 든 제목 줄", "sha256": "세 패키지의 SHA-256(64자)이 다 있지 않음",
+    "lines": "SHA256SUMS 꼴 — `<64자 16진>` + 빈칸 둘 + 이름, 정확히 3줄", "manifest_match": "이름 · 해시가 같은 폴더 release_manifest.json packages.*와 다름(릴리스 노트는 해시와 같은 줄에 어느 패키지인지 하나만 적는다)",
     "contents": "비어 있지 않음(제목 줄 말고 글이 있음)", "heading_macos": "macOS만 든 제목 줄", "heading_windows": "Windows만 든 제목 줄",
     "heading_linux": "Linux만 든 제목 줄",
 }
@@ -221,7 +241,7 @@ def ev_p8_record(item_id, stem, what, undecidable):
     """P8 실행 · 대리 점검 · 수동 기록 항목(§7.1 칸 넷 · 커밋 대조). undecidable = 판정 불가 기록으로 채울 수 있음(§5.6 표의 "됨")"""
     return {"id": item_id, "what": "%s — %s/%s_<YYYY-MM-DD>.md%s" % (what, EV_P8_DIR, stem, " · 판정 불가 기록 됨" if undecidable else ""),
             "kind": "text", "root": EV_P8_DIR, "recursive": False, "name_re": r"^%s_%s\.md$" % (re.escape(stem), EV_DATE),
-            "fields": ["executor", "datetime", "build", "result"], "form": True, "match": "commit", "undecidable": undecidable}
+            "fields": ["executor", "datetime", "build"], "form": True, "outcome": True, "match": "commit", "undecidable": undecidable}
 
 
 EVIDENCE_SPEC = {
@@ -279,7 +299,7 @@ EVIDENCE_SPEC = {
              "kind": "sums", "root": "docs/release", "recursive": True, "name_re": r"-SHA256SUMS\.txt$",
              "path_re": EV_VERSION_DIR + r"BoKo-\1-SHA256SUMS\.txt$", "match": "manifest"},
             {"id": "PCK-CHECK", "what": "PCK 대조 %s/PCK-CHECK_<YYYY-MM-DD>.json (boko.release_pck_check)" % EV_P8_DIR, "kind": "pck_check",
-             "root": EV_P8_DIR, "recursive": False, "name_re": r"^PCK-CHECK_%s\.json$" % EV_DATE, "match": "commit"},
+             "root": EV_P8_DIR, "recursive": False, "name_re": r"^PCK-CHECK_%s\.json$" % EV_DATE, "outcome": True, "match": "commit"},
             {"id": "GATE-RUN", "what": "게이트 실행 증거 %s/<run_id>/ run.json · verdict.json (save_gate_evidence.py)" % EV_P8_DIR,
              "kind": "gate", "root": EV_P8_DIR, "name_re": r"^" + EV_FIELDS["gate_run"][1] + r"$"},
             ev_p8_record("SMOKE-MACOS", "SMOKE_macos", "릴리스 스모크(맥에서 실제로 돈다)", False),
@@ -368,24 +388,8 @@ def ev_lines(path):
         return None
 
 
-def ev_has_result_column(lines):
-    """§7.1 양식의 결과 열(P8-T): 표 머리 칸이 `결과`로 시작하고, 그 표의 몸 줄 하나 이상에서 그 칸이 통과 · 문제 · 해당 없음 또는 결과 낱말로 채워짐"""
-    for i in range(len(lines) - 1):
-        head = lines[i].strip()
-        if not (head.startswith("|") and EV_TABLE_SEP.match(lines[i + 1].strip())):
-            continue
-        cols = [k for k, c in enumerate(head.strip("|").split("|")) if k and c.strip().strip("*` ").startswith("결과")]
-        for row in lines[i + 2:]:
-            if not cols or not row.strip().startswith("|"):
-                break
-            rc = [EV_PLACEHOLDER.sub("", c).strip().strip("*` ") for c in row.strip().strip("|").split("|")]
-            if any(k < len(rc) and (EV_FORM_RESULT.match(rc[k]) or re.search(EV_RESULT_WORDS, rc[k], re.I)) for k in cols):
-                return True
-    return False
-
-
-def ev_text_fields(path, fields, form=False):
-    """→ 빠진 칸 목록. form(P8 기록 — §7.1 양식): 결과 칸 머리의 고를 값 나열은 결과로 세지 않고, 채워진 결과 열을 결과로 센다(빈 양식 = 결과 빠짐)"""
+def ev_text_fields(path, fields):
+    """→ 빠진 칸 목록"""
     lines = ev_lines(path)
     if lines is None:
         return list(fields)
@@ -398,7 +402,7 @@ def ev_text_fields(path, fields, form=False):
         label_re, value_re, _ = EV_FIELDS[name]
         found = False
         for line in lines:
-            if line.lstrip().startswith("#") or (name == "result" and (EV_OPTION_LIST.search(line) or (form and EV_FORM_OPTIONS.search(line)))):
+            if line.lstrip().startswith("#") or (name == "result" and EV_OPTION_LIST.search(line)):
                 continue   # 제목 줄은 칸이 아니다 · 고를 값 나열(서식)은 결과가 아니다
             for span in ev_field_value_spans(line, label_re):
                 if re.search(value_re, EV_PLACEHOLDER.sub("", span), re.I if name not in ("raw_sha256", "build", "gate_run") else 0):
@@ -406,7 +410,7 @@ def ev_text_fields(path, fields, form=False):
                     break
             if found:
                 break
-        if not found and not (form and name == "result" and ev_has_result_column(lines)):
+        if not found:
             missing.append(name)
     return missing
 
@@ -438,48 +442,92 @@ def ev_find(repo, item):
     return sorted(found)
 
 
-def ev_gate_missing(full):
-    """게이트 증거 폴더의 빠진 칸 — run.json(start_utc · commit · windowed) · verdict.json(result)"""
+def ev_gate_missing(full, phase):
+    """게이트 증거 폴더의 빠진 칸 — run.json(start_utc · commit · windowed) · verdict.json(result). 칸이 다 있으면 게이트 커밋을 정할 수 있는 run인지
+    (결과 PASS · dirty=false · 그 Phase · 커밋 40자)를 보고 어긋난 까닭을 돌려준다 — 실패한 run만 있으면 GATE-RUN은 `verdict_fail`이다"""
     run = load_dict(os.path.join(full, "run.json"))
     verdict = load_dict(os.path.join(full, "verdict.json"))
-    missing = []
-    if not re.match(r"\d{4}-\d{2}-\d{2}", str(run.get("start_utc", ""))):
-        missing.append("datetime")
-    if not re.search(EV_HEX_COMMIT, str(run.get("commit", ""))):
-        missing.append("build")
-    if verdict.get("result") not in ("PASS", "FAIL"):
-        missing.append("result")
-    if run.get("windowed") is not True:
-        missing.append("windowed")
-    return missing
+    checks = [("datetime", bool(re.match(r"\d{4}-\d{2}-\d{2}", str(run.get("start_utc", ""))))),
+              ("build", bool(re.search(EV_HEX_COMMIT, str(run.get("commit", ""))))),
+              ("result", verdict.get("result") in ("PASS", "FAIL")), ("windowed", run.get("windowed") is True)]
+    if all(ok for _, ok in checks):
+        checks = [("verdict_fail", verdict["result"] == "PASS"), ("dirty", run.get("dirty") is False), ("phase", run.get("phase") == phase),
+                  ("commit_40", bool(re.fullmatch(r"[0-9A-Fa-f]{40}", str(run["commit"]))))]
+    return [name for name, ok in checks if not ok]
 
 
-def ev_gate(repo, spec):
-    """게이트 커밋(§5.6 커밋 대조) = 완전한 GATE-RUN 폴더 가운데 run_id 순서(UTC 시각으로 시작 — 사전순 = 시간순) 마지막 것의 run.json commit(40자).
-    → {"run_id", "commit"} | None(완전한 것이 없거나 40자가 아님 — 대조할 수 없음)"""
+def ev_gate(repo, spec, phase):
+    """게이트 커밋(§5.6 커밋 대조) = 그 Phase의 PASS · 깨끗한 트리 · 창 게이트 run 가운데 run_id 순서(UTC 시각으로 시작 — 사전순 = 시간순) 마지막 것의
+    run.json commit(40자). → {"run_id", "commit"} | None(그런 run이 없음 — 대조할 수 없음)"""
     last = None
     for item in spec["items"]:
         if item["kind"] == "gate":
             for rel in ev_find(repo, item):
-                if EV_RUN_ID.fullmatch(os.path.basename(rel)) and not ev_gate_missing(os.path.join(repo, rel)):
+                if EV_RUN_ID.fullmatch(os.path.basename(rel)) and not ev_gate_missing(os.path.join(repo, rel), phase):
                     last = rel
-    if last is None:
+    return last and {"run_id": os.path.basename(last), "commit": load_dict(os.path.join(repo, last, "run.json"))["commit"].lower()}
+
+
+def ev_record_values(lines, label_re):
+    """이름이 **정확히** label_re인 칸의 값들(표 첫 칸 · `이름: 값` 줄). 표 머리 줄은 뺀다 — 결과 · 커밋 · 항목 · 결정 ID는 비고 · 사유 글 속 낱말로 채워지면 안 된다"""
+    out = []
+    for i, line in enumerate(lines):
+        text = line.strip()
+        if text.startswith("|"):
+            cells = [c.strip().strip("*` ") for c in text.strip("|").split("|")]
+            if not re.fullmatch(label_re, cells[0], re.I) or (i + 1 < len(lines) and EV_TABLE_SEP.match(lines[i + 1].strip())):
+                continue
+            value = " | ".join(cells[1:])
+        else:
+            m = re.match(r"^(?:[-*]\s+)?[*`]*(?:%s)[*`]*\s*[:：]\s*(.*)$" % label_re, text, re.I)
+            if not m:
+                continue
+            value = m.group(1)
+        out.append(EV_PLACEHOLDER.sub("", value).strip("*` "))
+    return [v for v in out if v]
+
+
+def ev_outcome(value):
+    """결과 글 하나 → UNDECIDABLE | FAIL | PROBLEM | PASS | NA | None(결말 낱말이 없거나 고를 값을 나열한 서식)"""
+    if EV_OPTION_LIST.search(value) or EV_FORM_OPTIONS.search(value):
         return None
-    commit = str(load_dict(os.path.join(repo, last, "run.json")).get("commit", "")).lower()
-    return {"run_id": os.path.basename(last), "commit": commit} if re.fullmatch(r"[0-9a-f]{40}", commit) else None
+    value = EV_NO_OUTCOME.sub(" ", value)
+    return next((name for name, pattern in EV_OUTCOMES if pattern.search(value)), None)
+
+
+def ev_record_outcome(lines):
+    """P8 기록의 결말 → UNDECIDABLE | FAIL | PROBLEM | PASS | None(없음). 결과 줄이 있으면 그것이 기록의 결과이고 결과 열은 더 나쁜 것만 보탠다.
+    결과 줄이 없으면(§7.1 양식) 결과 열이 기록의 결과다 — 한 칸이라도 비었거나 결말이 아니면 없음(§7.1 "결과 칸을 비우면 미실행")"""
+    column = []
+    for i in range(len(lines) - 1):
+        head = lines[i].strip()
+        if not (head.startswith("|") and EV_TABLE_SEP.match(lines[i + 1].strip())):
+            continue
+        cols = [k for k, c in enumerate(head.strip("|").split("|")) if k and c.strip().strip("*` ").startswith("결과")]
+        for row in lines[i + 2:]:
+            if not cols or not row.strip().startswith("|"):
+                break
+            cells = [EV_PLACEHOLDER.sub("", c) for c in row.strip().strip("|").split("|")]
+            column += [ev_outcome(cells[k] if k < len(cells) else "") for k in cols]
+    main = [ev_outcome(v) for v in ev_record_values(lines, EV_RESULT_LABEL)] or column
+    if "UNDECIDABLE" in main:
+        return "UNDECIDABLE"
+    if None in main or not set(main) - {"NA"}:
+        return None
+    column = ["PROBLEM" if o == "UNDECIDABLE" else o for o in column if o]
+    return max(main + column, key=EV_OUTCOME_ORDER.index)
 
 
 def ev_record_commits(path):
-    """기록의 커밋 낱말(소문자): JSON은 맨 위 `commit` · `commit_full` 키, 그 밖은 칸 이름 커밋 · commit · commit_full의 값(칸 찾기 규칙 그대로)"""
+    """그 기록의 커밋 낱말(소문자): JSON은 맨 위 `commit` · `commit_full` 키, 그 밖은 **그 기록의 커밋 칸**(커밋 · commit · commit_full · 빌드(커밋) 줄,
+    또는 `빌드` 줄의 `커밋` 뒤 첫 마디)에서만 — 비고 · 사유가 다른 커밋을 말해도 그 기록의 커밋이 아니다"""
     if path.endswith(".json"):
         values = [load_dict(path).get(k) for k in ("commit", "commit_full")]
         return [v.lower() for v in values if isinstance(v, str) and EV_COMMIT_WORD.fullmatch(v)]
-    out = []
-    for line in ev_lines(path) or []:
-        if not line.lstrip().startswith("#"):
-            for span in ev_field_value_spans(line, EV_FIELDS["build"][0]):
-                out += [w.lower() for w in EV_COMMIT_WORD.findall(EV_PLACEHOLDER.sub("", span))]
-    return out
+    lines = ev_lines(path) or []
+    values = ev_record_values(lines, EV_COMMIT_LABEL)
+    values += [re.split(r"[,;·]", m.group(1), maxsplit=1)[0] for m in (re.search(r"(?:커밋|commit)(.*)", v, re.I) for v in ev_record_values(lines, "빌드")) if m]
+    return [w.lower() for v in values for w in EV_COMMIT_WORD.findall(v)]
 
 
 def ev_match(match, full, missing, gate):
@@ -493,7 +541,8 @@ def ev_match(match, full, missing, gate):
         return [] if gate["run_id"] in found else ["run_id_match"]
     if match == "manifest":   # 체크섬 목록은 커밋 칸이 없다 — 이름 · 해시를 맞춘 같은 폴더 manifest의 커밋으로 본다(지난 판 폴더의 짝이 "있음"이 되지 않게)
         full = os.path.join(os.path.dirname(full), "release_manifest.json")
-    return [] if any(gate["commit"].startswith(c) for c in ev_record_commits(full)) else ["commit_match"]
+    commits = ev_record_commits(full)   # 짧은 꼴과 전체를 함께 적은 기록은 둘 다 맞아야 한다
+    return [] if commits and all(gate["commit"].startswith(c) for c in commits) else ["commit_match"]
 
 
 def ev_is_int(v):
@@ -525,6 +574,13 @@ def ev_manifest_missing(full):
     return [key for key, ok in checks if not ok]
 
 
+def ev_manifest_hashes(full):
+    """같은 폴더 release_manifest.json의 {OS: (이름, SHA-256 소문자)}"""
+    packages = load_dict(os.path.join(os.path.dirname(full), "release_manifest.json")).get("packages")
+    packages = packages if isinstance(packages, dict) else {}
+    return {name: (str(packages[name].get("name")), str(packages[name].get("sha256")).lower()) for name in EV_OSES if isinstance(packages.get(name), dict)}
+
+
 def ev_sums_missing(full):
     """SHA256SUMS 꼴 — 정확히 3줄 `<64자 16진>` + 빈칸 둘 + 이름, 이름 · 해시 = 같은 폴더 manifest packages.*"""
     lines = ev_lines(full) or []
@@ -533,17 +589,17 @@ def ev_sums_missing(full):
     rows = [re.fullmatch(r"([0-9A-Fa-f]{64})  (\S(?:.*\S)?)", line) for line in lines]
     if len(rows) != 3 or not all(rows):
         return ["lines"]
-    packages = load_dict(os.path.join(os.path.dirname(full), "release_manifest.json")).get("packages")
-    packages = packages if isinstance(packages, dict) else {}
-    want = sorted((str(p.get("name")), str(p.get("sha256")).lower()) for p in (packages.get(name) for name in EV_OSES) if isinstance(p, dict))
+    want = sorted(ev_manifest_hashes(full).values())
     return [] if sorted((m.group(2), m.group(1).lower()) for m in rows) == want and len({n for n, _ in want}) == 3 else ["manifest_match"]
 
 
 def ev_pck_check_missing(full):
-    """PCK-CHECK 꼴 — 키가 있는지만(mismatch · forbidden은 수든 빈 목록이든 됨)"""
+    """PCK-CHECK 꼴 — 키가 있는지만(mismatch · forbidden은 수든 빈 목록이든 됨). 결과는 실제 결말이어야 한다"""
     doc = load_dict(full)
+    outcome = ev_file_outcome(full)
     checks = [("format", doc.get("format") == "boko.release_pck_check"),
-              ("commit", isinstance(doc.get("commit"), str) and bool(EV_COMMIT_WORD.fullmatch(doc["commit"]))), ("result", ev_is_text(doc.get("result")))]
+              ("commit", isinstance(doc.get("commit"), str) and bool(EV_COMMIT_WORD.fullmatch(doc["commit"]))),
+              ("result", outcome is not None), ("result_undecidable", outcome != "UNDECIDABLE")]
     checks += [(key, doc.get(key) is not None) for key in ("compared", "mismatch", "forbidden")]
     checks.append(("same_across_os", isinstance(doc.get("same_across_os"), bool)))
     return [key for key, ok in checks if not ok]
@@ -561,15 +617,30 @@ def ev_headings(lines):
 
 
 def ev_notes_missing(full):
-    """RELEASE-NOTES 칸 — 판 = 판 폴더 이름 · "알려진 문제" 제목 줄 · 게이트 run_id · SHA-256 하나 이상"""
+    """RELEASE-NOTES 칸 — 판 = 판 폴더 이름 · "알려진 문제" 제목 줄 · 게이트 run_id · SHA-256은 **모두** 그 패키지의 manifest 값과 같고 셋 다 있음"""
     lines = ev_lines(full) or []
     body = [EV_PLACEHOLDER.sub("", line) for line in lines if not line.lstrip().startswith("#")]
     version = re.compile(r"(?<![0-9.])%s(?![0-9]|\.[0-9])" % re.escape(os.path.basename(os.path.dirname(full))))
     label = r"(?<![가-힣])판(?![가-힣])|버전|\bversion\b|\bcore_version\b"
     checks = [("version", any(version.search(span) for line in body for span in ev_field_value_spans(line, label))),
               ("known_issues", any("알려진 문제" in h for h in ev_headings(lines))),
-              ("gate_run", any(EV_RUN_ID.search(line) for line in body)), ("sha256", any(EV_SHA256.search(line) for line in body))]
+              ("gate_run", any(EV_RUN_ID.search(line) for line in body))]
+    want, found, wrong = ev_manifest_hashes(full), set(), False
+    for line in lines:   # 해시마다 어느 패키지 것인지 = 같은 줄에서 바로 앞(없으면 뒤 — `<해시>  <이름>` 꼴)에 나온 파일 이름 · OS 말 하나
+        hashes, start = list(EV_SHA256.finditer(line)), 0
+        for m in hashes:
+            names = ev_oses_in(line[start:m.start()]) or (ev_oses_in(line[m.end():]) if len(hashes) == 1 else [])
+            start = m.end()
+            if len(names) == 1 and want.get(names[0], ("", ""))[1] == m.group(0).lower():
+                found.add(names[0])
+            else:
+                wrong = True
+    checks += [("manifest_match", not wrong), ("sha256", wrong or found == set(EV_OSES))]
     return [key for key, ok in checks if not ok]
+
+
+def ev_oses_in(text):
+    return [name for name in EV_OSES if re.search(EV_OS_WORDS[name], text, re.I)]
 
 
 def ev_install_missing(full):
@@ -580,23 +651,23 @@ def ev_install_missing(full):
     return missing + ["heading_" + name for name in EV_OSES if {name} not in heads]
 
 
-def ev_record_values(lines, label):
-    """이름이 **정확히** label인 칸의 값들(표 첫 칸 · `이름: 값` 줄). 표 머리 줄은 뺀다 — 판정 불가 기록의 항목 · 결과 · 결정 ID는 사유 글 속 낱말로 채워지면 안 된다"""
-    out = []
-    for i, line in enumerate(lines):
-        text = line.strip()
-        if text.startswith("|"):
-            cells = [c.strip().strip("*` ") for c in text.strip("|").split("|")]
-            if cells[0] != label or (i + 1 < len(lines) and EV_TABLE_SEP.match(lines[i + 1].strip())):
-                continue
-            value = " | ".join(cells[1:])
-        else:
-            m = re.match(r"^(?:[-*]\s+)?[*`]*%s[*`]*\s*[:：]\s*(.*)$" % re.escape(label), text)
-            if not m:
-                continue
-            value = m.group(1)
-        out.append(EV_PLACEHOLDER.sub("", value).strip("*` "))
-    return [v for v in out if v]
+def ev_file_outcome(full):
+    """기록 파일의 결말 — PCK 대조 JSON은 `result` 키, 그 밖은 결과 칸 · 결과 열"""
+    if full.endswith(".json"):
+        value = load_dict(full).get("result")
+        return ev_outcome(value) if isinstance(value, str) else None
+    return ev_record_outcome(ev_lines(full) or [])
+
+
+def ev_form_missing(full, fields):
+    """P8 실행 · 대리 점검 · 수동 기록(§7.1)의 빠진 칸 — 빌드(커밋) = 그 기록의 커밋 칸, 결과 = 실제 결말"""
+    missing = ev_text_fields(full, fields)
+    if "build" not in missing and not ev_record_commits(full):
+        missing.append("build")
+    outcome = ev_file_outcome(full)
+    if outcome in (None, "UNDECIDABLE"):
+        missing.append("result" if outcome is None else "result_undecidable")
+    return missing
 
 
 def ev_undecidable_missing(full, item_id):
@@ -608,19 +679,20 @@ def ev_undecidable_missing(full, item_id):
         missing.append("result")
     if not any(re.search(r"(?<![0-9A-Za-z-])D-\d{3}(?!\d)", v) for v in ev_record_values(lines, "결정 ID")):
         missing.append("decision")
-    return missing + ev_text_fields(full, ["build", "datetime", "executor"])
+    missing += ev_text_fields(full, ["build", "datetime", "executor"])
+    return missing if "build" in missing or ev_record_commits(full) else missing + ["build"]
 
 
 EV_SHAPE = {"manifest": ev_manifest_missing, "sums": ev_sums_missing, "pck_check": ev_pck_check_missing, "notes": ev_notes_missing, "install": ev_install_missing}
 
 
-def ev_check_item(repo, item, gate=None, undecidable_root=None):
+def ev_check_item(repo, item, phase, gate=None, undecidable_root=None):
     paths = ev_find(repo, item)
     per_file = []
     for rel in paths:
         full = os.path.join(repo, rel)
         if item["kind"] == "text":
-            missing = ev_text_fields(full, item["fields"], item.get("form", False))
+            missing = (ev_form_missing if item.get("form") else ev_text_fields)(full, item["fields"])
         elif item["kind"] == "json":
             doc = load_json(full, None)
             missing = [] if isinstance(doc, dict) and doc.get("format") == item["format"] else ["format"]
@@ -633,17 +705,21 @@ def ev_check_item(repo, item, gate=None, undecidable_root=None):
         elif item["kind"] == "dir":
             missing = [] if any(not n.startswith(".") for n in os.listdir(full)) else ["contents"]
         elif item["kind"] == "gate":
-            missing = ev_gate_missing(full)
+            missing = ev_gate_missing(full, phase)
         else:
             missing = EV_SHAPE[item["kind"]](full)
         if item.get("match"):
             missing = ev_match(item["match"], full, missing, gate)
         per_file.append({"path": rel, "missing": missing})
+        if item.get("outcome"):
+            per_file[-1]["outcome"] = ev_file_outcome(full)
     # 게이트 증거 · 대조가 있는 항목은 하나라도 칸이 다 있으면 됨(앞선 실패 실행 증거 · 지난 커밋의 기록이 남아 있을 수 있다)
     any_ok = item["kind"] == "gate" or bool(item.get("match"))
-    basis = None
+    basis, outcome = None, None
     if per_file and (any if any_ok else all)(not f["missing"] for f in per_file):
         basis = "record"
+        if item.get("outcome"):   # 게이트 커밋의 기록이 여럿이면 가장 나쁜 결말 — FAIL 기록이 다음 PASS 기록에 가려지지 않게. 있음 ≠ 통과
+            outcome = max((f["outcome"] for f in per_file if not f["missing"]), key=EV_OUTCOME_ORDER.index)
     elif item.get("undecidable") and undecidable_root:   # 실제 기록(칸 완전 · 대조 맞음)이 없을 때만 판정 불가 기록을 본다
         found = ev_find(repo, {"kind": "text", "root": undecidable_root, "recursive": False,
                                "name_re": r"^UNDECIDABLE_%s_%s\.md$" % (re.escape(item["id"]), EV_DATE)})
@@ -655,7 +731,7 @@ def ev_check_item(repo, item, gate=None, undecidable_root=None):
     status = "PRESENT" if basis else ("INCOMPLETE" if per_file else "NOT_RUN")
     missing_all = sorted({m for f in per_file for m in f["missing"]}) if status == "INCOMPLETE" else []
     return {"id": item["id"], "what": item["what"], "status": status, "status_ko": EV_KO[status], "files": per_file,
-            "missing_fields": missing_all, "basis": basis}
+            "missing_fields": missing_all, "basis": basis, "outcome": outcome}
 
 
 def evidence_main(repo, phase, out_path):
@@ -665,13 +741,14 @@ def evidence_main(repo, phase, out_path):
                "note": "최소판 명세는 Phase 7 · 8만 — TEST_PLAN §5.6 v0.7.35"}
         line = "REQUIRED_EVIDENCE RESULT: NO_SPEC phase=%d items=0 present=0 incomplete=0 not_run=0" % phase
     else:
-        gate = ev_gate(repo, spec)
-        items = [ev_check_item(repo, it, gate, spec.get("undecidable_root")) for it in spec["items"]]
+        gate = ev_gate(repo, spec, phase)
+        items = [ev_check_item(repo, it, phase, gate, spec.get("undecidable_root")) for it in spec["items"]]
         for it in items:
             if not spec.get("basis"):
-                del it["basis"]   # P7 출력 꼴 그대로(§5.6 v0.7.35 — basis는 P8만)
+                del it["basis"], it["outcome"]   # P7 출력 꼴 그대로(§5.6 v0.7.35 — basis · outcome은 P8만)
             elif it["basis"]:     # path= · files[0] = "있음"의 근거가 된 파일(지난 커밋의 기록 · 앞선 게이트 run이 먼저 보이지 않게)
-                it["files"].sort(key=lambda f: (bool(f["missing"]), it["id"] == "GATE-RUN" and os.path.basename(f["path"]) != (gate or {}).get("run_id")))
+                it["files"].sort(key=lambda f: (bool(f["missing"]), it["id"] == "GATE-RUN" and os.path.basename(f["path"]) != (gate or {}).get("run_id"),
+                                                f.get("outcome") != it["outcome"]))
         by = {it["id"]: it for it in items}
         rows = []
         for req, ids in spec["rows"]:
@@ -680,9 +757,10 @@ def evidence_main(repo, phase, out_path):
         counts = {s: sum(1 for it in items if it["status"] == s) for s in EV_ORDER}
         result = "COMPLETE" if counts["PRESENT"] == len(items) else "INCOMPLETE"
         for it in items:
-            print("EVIDENCE_ITEM %s %s files=%d missing=%s path=%s (%s)%s" % (
+            print("EVIDENCE_ITEM %s %s files=%d missing=%s path=%s (%s)%s%s" % (
                 it["id"], it["status"], len(it["files"]), ",".join(it["missing_fields"]) or "-",
-                it["files"][0]["path"] if it["files"] else "-", it["status_ko"], " basis=" + it["basis"] if it.get("basis") else ""))
+                it["files"][0]["path"] if it["files"] else "-", it["status_ko"], " basis=" + it["basis"] if it.get("basis") else "",
+                " outcome=" + it["outcome"] if it.get("outcome") else ""))
         for r in rows:
             print("EVIDENCE_ROW %s %s items=%s (%s)" % (r["row"], r["status"], ",".join("%s:%s" % (x["id"], x["status"]) for x in r["items"]),
                                                        r["status_ko"]))

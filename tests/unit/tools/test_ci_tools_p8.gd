@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 ## ② 판정 불가 기록: "됨" 항목만 · 실제 기록이 먼저 · 틀린 기록은 세지 않음 · basis=undecidable로 따로 보임(통과가 아니다 — ADR-0023).
 ## ③ Phase 7은 이 저장소의 실제 기록으로 COMPLETE 그대로 · 출력에 basis 없음(D-163 ⑤ 커밋 대조를 넣은 뒤에도).
 ## ④ 시간 한도(TEST_PLAN §4.1 "P8 첫 CI 변경"): 게이트 run hvvs 실측 × 5 이상 · C6 = run_tests.sh 기본 = PR 안쪽 tests · PR 단계 ≥ 안쪽 한도 합.
+## ⑤ 명세의 구멍 넷(Queen 결정): 결과가 판정 불가인 실제 기록 · 게이트 커밋을 정하는 run · 기록 자신의 커밋 칸 · 릴리스 노트 해시. 규칙마다 견본이 있고,
+##    **일부러 망가뜨린 검사기**(그 규칙만 뺀 사본)에 그 견본을 돌리면 자기 시험이 실패하는지도 매번 본다.
 ## 견본은 tests/fixtures/ci_selftest/. 근거 docs/phase-reports/PHASE8_NOTES_T.md.
 
 const FIXTURES := "res://tests/fixtures/ci_selftest"
@@ -31,7 +33,7 @@ func after_test() -> void:
 
 func test_evidence_p8_fixtures() -> void:
 	for case_id: String in ["ev_p8_complete", "ev_p8_partial", "ev_p8_undecidable", "ev_p8_other_commit", "ev_p8_undecidable_not_allowed", "ev_p8_no_gate",
-			"ev_p7_scn06_old_commit"]:
+			"ev_p8_record_undecidable", "ev_p8_failed_record", "ev_p8_gate_failed", "ev_p8_commit_in_remark", "ev_p8_notes_wrong_hash", "ev_p7_scn06_old_commit"]:
 		var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/ci/judge_ci.py", "--selftest",
 			ProjectSettings.globalize_path(FIXTURES), "--only", case_id]), 120)
 		assert_str(String(res["output"])).override_failure_message("%s replay\n%s" % [case_id, res["output"]]) \
@@ -108,7 +110,12 @@ func test_evidence_p8_rejects_one_wrong_place() -> void:
 		["notes of another version", notes, "| 판 | 0.3.4(", "| 판 | 0.3.5(", "RELEASE-NOTES", ["version"]],
 		["no known-issues heading", notes, "## 알려진 문제", "알려진 문제", "RELEASE-NOTES", ["known_issues"]],
 		["another gate run", notes, RUN_ID, OLD_RUN_ID, "RELEASE-NOTES", ["run_id_match"]],
-		["no package hash", notes, "` | `", "` | `x", "RELEASE-NOTES", ["sha256"]],
+		["hash digit in the notes", notes, hash1, wrong, "RELEASE-NOTES", ["manifest_match"]],
+		["hash of another package", notes, "| Linux 파일 SHA-256 |", "| 맥 파일 SHA-256 다시 |", "RELEASE-NOTES", ["manifest_match"]],
+		["hash without a package", notes, "| Linux 파일 SHA-256 |", "| 파일 SHA-256 |", "RELEASE-NOTES", ["manifest_match"]],
+		["one package hash missing", notes, hash1, "(비어 있음)", "RELEASE-NOTES", ["sha256"]],
+		["PCK check undecidable", EV + "PCK-CHECK_2026-12-23.json", "\"PASS\"", "\"판정 불가\"", "PCK-CHECK", ["result_undecidable"]],
+		["no commit row, gate commit in a remark", EV + "SMOKE_macos_2026-12-23.md", "| 빌드 | 커밋", "| 비고 | 게이트 커밋", "SMOKE-MACOS", ["build", "commit_match"]],
 		["report of another run", "docs/phase-reports/PHASE8_REPORT.md", RUN_ID, OLD_RUN_ID, "PHASE-REPORT", ["run_id_match"]],
 		["no Windows heading", ko, "## Windows", "Windows", "INSTALL-KO", ["heading_windows"]],
 		["heading only inside a code fence", ko, "## macOS", "```\n## macOS\n```", "INSTALL-KO", ["heading_macos"]],
@@ -125,6 +132,17 @@ func test_evidence_p8_gate_run_and_version_folder() -> void:
 	var r := _evidence(repo)
 	assert_str(String(((r["doc"] as Dictionary)["gate"] as Dictionary)["run_id"])).is_equal(OLD_RUN_ID)
 	assert_array((((r["items"] as Dictionary)["AUTO-P8-01-MACOS"]) as Dictionary)["missing_fields"] as Array).contains_exactly(["commit_match"])
+	# 마지막 run이 FAIL · 더러운 트리 · 다른 Phase여도 같다 — 게이트 커밋은 앞의 PASS run
+	for c: Array in [["/verdict.json", "\"PASS\"", "\"FAIL\"", "verdict_fail"], ["/run.json", "\"dirty\": false", "\"dirty\": true", "dirty"],
+			["/run.json", "\"phase\": 8", "\"phase\": 7", "phase"], ["/run.json", "\"dirty\": false,", "", "dirty"]]:
+		repo = _repo()
+		_edit(repo, EV + RUN_ID + String(c[0]), String(c[1]), String(c[2]))
+		r = _evidence(repo)
+		assert_str(String(((r["doc"] as Dictionary)["gate"] as Dictionary)["run_id"])).override_failure_message(str(c)).is_equal(OLD_RUN_ID)
+		assert_str(String((r["doc"] as Dictionary)["result"])).is_equal("INCOMPLETE")
+		# 앞의 run까지 그러면 게이트가 없다 — GATE-RUN 줄이 까닭을 말한다
+		_edit(repo, EV + OLD_RUN_ID + String(c[0]), String(c[1]), String(c[2]))
+		_assert_incomplete(repo, "GATE-RUN", [c[3]], str(c))
 	# run_id 꼴이 아닌 폴더(그림 모음 등)는 게이트 run이 아니다
 	repo = _repo()
 	SubprocessRunner.copy_tree(repo.path_join(EV + OLD_RUN_ID), repo.path_join(EV + "z_shots"))
@@ -187,6 +205,67 @@ func test_real_record_wins_over_undecidable() -> void:
 	assert_str(String(((it["files"] as Array)[0] as Dictionary)["path"])).is_equal(UND_REHEARSAL)
 
 
+## 기록의 결말: 항목 줄 · JSON에 outcome으로 보인다. 있음 ≠ 통과. 결말이 아닌 것(판정 불가 · 아마 됨 · 해당 없음뿐)은 실제 기록이 아니다
+func test_record_outcome_is_visible() -> void:
+	var smoke := EV + "SMOKE_macos_2026-12-23.md"
+	for c: Array in [
+		# [결과 칸, 결말(빈 글 = INCOMPLETE), 빠진 칸]
+		["통과", "PASS", ""], ["RELEASE_SMOKE RESULT: PASS modules=4 failed=0 errors=0", "PASS", ""], ["**PASS** (3/3 — 종료 코드 · failures · errors)", "PASS", ""],
+		["문제 0건", "PASS", ""], ["PASS — 통과로 세지 않음(D-052)", "PASS", ""],
+		["FAIL", "FAIL", ""], ["RELEASE_SMOKE RESULT: FAIL reason=no_boot_line", "FAIL", ""], ["실패", "FAIL", ""], ["불통과", "FAIL", ""], ["통과하지 못함", "FAIL", ""],
+		["PASS 3 · FAIL 1", "FAIL", ""], ["PASS 9 · FAIL 0/3", "FAIL", ""], ["종료 코드 1", "FAIL", ""], ["통과, failures=2", "FAIL", ""], ["문제 2건", "PROBLEM", ""],
+		["판정 불가", "", "result_undecidable"], ["판정 불가 — 통과로 봄", "", "result_undecidable"], ["UNDECIDABLE", "", "result_undecidable"],
+		["아마 됨", "", "result"], ["해당 없음", "", "result"], ["통과로 세지 않음", "", "result"], ["통과 / 문제 n건", "", "result"], ["<통과 / 문제 n건>", "", "result"],
+	]:
+		var repo := _repo()
+		DirAccess.remove_absolute(repo.path_join(EV + "SMOKE_macos_2026-12-22.md"))
+		_edit(repo, smoke, "| 결과 | PASS(종료 코드 0) |", "| 결과 | %s |" % c[0])
+		if String(c[1]).is_empty():
+			_assert_incomplete(repo, "SMOKE-MACOS", [c[2]], String(c[0]))
+			continue
+		var r := _evidence(repo)
+		assert_str(String(((r["items"] as Dictionary)["SMOKE-MACOS"] as Dictionary)["outcome"])).override_failure_message("%s\n%s" % [c[0], r["output"]]).is_equal(String(c[1]))
+		assert_str(String(r["output"])).contains("path=%s (있음) basis=record outcome=%s" % [smoke, c[1]])
+	# 같은 커밋의 FAIL 기록은 다음 날 PASS 기록에 가려지지 않는다
+	var two := _repo()
+	_write(two, EV + "SMOKE_macos_2026-12-24.md", FileAccess.get_file_as_string(two.path_join(smoke)))
+	_edit(two, smoke, "PASS(종료 코드 0)", "FAIL(종료 코드 1)")
+	assert_str(String(_evidence(two)["output"])).contains("EVIDENCE_ITEM SMOKE-MACOS PRESENT files=3 missing=- path=%s (있음) basis=record outcome=FAIL" % smoke)
+	# 결과 줄이 없는 양식(§7.1): 결과 열의 한 칸이라도 비면 미실행 · 판정 불가면 판정 불가
+	var form := EV + "MAN-P8-02_macos_2026-12-23.md"
+	for c2: Array in [["| 문제[하] |", "| |", "result"], ["| 문제[하] |", "| 판정 불가 |", "result_undecidable"]]:
+		var repo2 := _repo()
+		_edit(repo2, form, String(c2[0]), String(c2[1]))
+		_assert_incomplete(repo2, "MAN-P8-02-MACOS", [c2[2]], str(c2))
+
+
+## 규칙 하나만 뺀 검사기 사본에 그 견본을 돌리면 자기 시험이 실패해야 한다 — 견본이 그 규칙을 실제로 지키는지(판별력)
+func test_broken_checkers_are_caught_by_fixtures() -> void:
+	var src := SubprocessRunner.repo_root() + "/tools/ci/"
+	var checker := FileAccess.get_file_as_string(src + "check_required_tests.py")
+	_write(_tmp, "judge_ci.py", FileAccess.get_file_as_string(src + "judge_ci.py"))
+	for c: Array in [
+		# [뺀 규칙, 원래 글, 망가뜨린 글, 잡아야 할 견본]
+		["1 undecidable result counts as a record", "if outcome in (None, \"UNDECIDABLE\"):", "if outcome is None:", "ev_p8_record_undecidable"],
+		["1 outcome not shown", "\" outcome=\" + it[\"outcome\"] if it.get(\"outcome\") else \"\"", "\"\"", "ev_p8_failed_record"],
+		["2 failed run sets the gate commit", "(\"verdict_fail\", verdict[\"result\"] == \"PASS\")", "(\"verdict_fail\", True)", "ev_p8_gate_failed"],
+		["3 commit from any line", "values = ev_record_values(lines, EV_COMMIT_LABEL)", "values = lines", "ev_p8_commit_in_remark"],
+		["3 one matching commit in the row is enough", "commits and all(gate", "commits and any(gate", "ev_p8_commit_in_remark"],
+		["4 notes hashes not compared", "                wrong = True", "                found.add(names[0] if names else \"\")", "ev_p8_notes_wrong_hash"],
+		["commit not matched", "commits and all(gate[\"commit\"].startswith(c) for c in commits)", "commits", "ev_p7_scn06_old_commit"],
+		["undecidable allowed everywhere", "elif item.get(\"undecidable\") and undecidable_root:", "elif undecidable_root:", "ev_p8_undecidable_not_allowed"],
+		["undecidable shown as a record", "basis = \"undecidable\"", "basis = \"record\"", "ev_p8_undecidable"],
+		["run_id not matched", "return [] if gate[\"run_id\"] in found else [\"run_id_match\"]", "return []", "ev_p8_other_commit"],
+	]:
+		assert_int(checker.count(String(c[1]))).override_failure_message("%s: %d x '%s'" % [c[0], checker.count(String(c[1])), c[1]]).is_equal(1)
+		for broken: bool in [false, true]:
+			_write(_tmp, "check_required_tests.py", checker.replace(String(c[1]), String(c[2])) if broken else checker)
+			var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", _tmp.path_join("judge_ci.py"), "--selftest",
+				ProjectSettings.globalize_path(FIXTURES), "--only", String(c[3])]), 120)
+			var want := "FAIL cases=1 mismatches=1" if broken else "PASS cases=1 mismatches=0"
+			assert_str(String(res["output"])).override_failure_message("%s broken=%s\n%s" % [c[0], broken, res["output"]]).contains("CI_SELFTEST RESULT: " + want)
+
+
 ## D-163 ⑤ — SCN06-3RUN에 커밋 대조를 넣은 뒤에도 승인된 Phase 7 기록은 COMPLETE 그대로, 출력 꼴도 그대로(basis · undecidable 없음)
 func test_phase7_records_stay_complete() -> void:
 	var r := _evidence(SubprocessRunner.repo_root(), "7")
@@ -195,6 +274,12 @@ func test_phase7_records_stay_complete() -> void:
 	assert_str(String(r["output"])).not_contains("basis")
 	assert_bool(((r["doc"] as Dictionary)["counts"] as Dictionary).has("undecidable")).is_false()
 	assert_bool((((r["items"] as Dictionary)["SCN06-3RUN"]) as Dictionary).has("basis")).is_false()
+	# 게이트 커밋 규칙(PASS run만)은 Phase 7에도 같다
+	var repo := _repo("ev_p7_complete")
+	_edit(repo, "docs/phase-reports/evidence/P7/20261221T010203Z-abc1234-qwer/verdict.json", "\"PASS\"", "\"FAIL\"")
+	var p7 := _evidence(repo, "7")["items"] as Dictionary
+	assert_array((p7["GATE-RUN"] as Dictionary)["missing_fields"] as Array).contains_exactly(["verdict_fail"])
+	assert_array((p7["SCN06-3RUN"] as Dictionary)["missing_fields"] as Array).contains_exactly(["gate_commit"])
 	# 게이트 전 커밋(100e797)의 기록은 있되 맞는 것으로 세지 않는다
 	for f: Variant in ((((r["items"] as Dictionary)["SCN06-3RUN"]) as Dictionary)["files"] as Array):
 		var d := f as Dictionary

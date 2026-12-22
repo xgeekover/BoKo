@@ -666,7 +666,8 @@ func test_p7_usage_errors() -> void:
 ## (P8-T — D-163 ⑤) SCN06-3RUN은 게이트 커밋과 같은 기록만 센다 → 견본 저장소에 완전한 게이트 증거(run.json · verdict.json)를 하나 둔다
 func _write_gate(run_id: String, commit_full: String) -> void:
 	var dir := "ev/docs/phase-reports/evidence/P7/" + run_id
-	_write_json(dir + "/run.json", {"format": "boko.ci_run", "run_id": run_id, "phase": 7, "start_utc": "2026-12-21T01:02:03Z", "commit": commit_full, "windowed": true})
+	_write_json(dir + "/run.json", {"format": "boko.ci_run", "run_id": run_id, "phase": 7, "start_utc": "2026-12-21T01:02:03Z", "commit": commit_full, "dirty": false,
+		"windowed": true})
 	_write_json(dir + "/verdict.json", {"format": "boko.ci_verdict", "run_id": run_id, "phase": 7, "result": "PASS"})
 
 
