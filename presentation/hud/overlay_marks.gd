@@ -300,6 +300,31 @@ static func _period_of(params: Dictionary) -> int:
 	return clampi(int(pv) if (typeof(pv) == TYPE_INT or typeof(pv) == TYPE_FLOAT) else TimedPlatformRule.DEFAULT_PERIOD, 1, MAX_BEADS)
 
 
+## (P8-H — §6.15 툴팁) 그 구름의 리듬 {solid: 있는 박자 수, gap: 없는 박자 수} — 한 바퀴의 구슬을 센다(규칙 = TimedPlatformRule.is_solid만).
+## 구름이 없거나 안개에 숨었으면 {}
+func pattern_of(cloud_id: String) -> Dictionary:
+	for cm: Dictionary in cloud_marks():
+		if String(cm["id"]) == cloud_id:
+			var on: int = 0
+			for bd: Dictionary in cm["beads"]:
+				on += 1 if bool(bd["solid"]) else 0
+			return {"solid": on, "gap": (cm["beads"] as Array).size() - on}
+	return {}
+
+
+## (P8-H) 오버레이 좌표 at이 가리키는 구름 id("" = 없음 · 안개에 숨은 구름은 못 찾음). 칸 윗면 가운데와 그 조금 아래(3D 구름 그림)까지 —
+## 아이 손으로도 짚이게 반지름은 구슬 고리만큼
+func cloud_at(at: Vector2) -> String:
+	for cm: Dictionary in cloud_marks():
+		var p: Variant = cell_point(cm["cell"])
+		if p == null:
+			continue
+		var px: float = maxf(32.0, cell_px(cm["cell"]))
+		if (at - (p as Vector2) - Vector2(0.0, px * 0.12)).length() <= px * 0.62:
+			return String(cm["id"])
+	return ""
+
+
 func clear_marks() -> void:
 	_path.clear()
 	_path_cells.clear()

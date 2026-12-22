@@ -3,7 +3,7 @@
   "schema_version": 1,
   "locale": "ko",
   "namespace": "core",
-  "note": "퍼즐 보드 문장(P3-B — Queen 승인 대기 CR-B1): 메커닉 이름 core.mechanic.<id>.name(DATA_MODEL §3.2·§6.4 — core/data/mechanics/mechanics.json의 name_key)과 NPC 고마움 말 core.dialog.npc_thanks(CODING_ENGINE §8.5 — BoardSimulation). 문구 최종은 UI_UX_SPEC 담당.",
+  "note": "퍼즐 보드 문장(P3-B — Queen 승인 대기 CR-B1): 메커닉 이름 core.mechanic.<id>.name(DATA_MODEL §3.2·§6.4 — core/data/mechanics/mechanics.json의 name_key)과 NPC 고마움 말 core.dialog.npc_thanks(CODING_ENGINE §8.5 — BoardSimulation). 문구 최종은 UI_UX_SPEC 담당. (P8-H) core.mechanic.timed_platform.pattern = 구름 리듬 말풍선(UI_UX_SPEC §6.15 툴팁 — 인수 solid·gap = 있는·없는 박자 수).",
   "messages": {
     "core.mechanic.ground.name": "땅",
     "core.mechanic.void.name": "빈 곳",
@@ -23,6 +23,7 @@
     "core.mechanic.device.name": "장치",
     "core.mechanic.fuel_cell.name": "연료 전지",
     "core.mechanic.timed_platform.name": "구름 발판",
+    "core.mechanic.timed_platform.pattern": "{solid}박자 있고 {gap}박자 없어",
     "core.dialog.npc_thanks": "고마워!"
   }
 }
