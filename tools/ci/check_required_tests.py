@@ -27,7 +27,8 @@ E 게이트 Phase 8(§5.6 v0.7.35 — P8-T, `--evidence --phase 8`): 같은 줄 
   실제 기록이 먼저), JSON · SHA256SUMS · 제목 줄 꼴 검사. 항목 줄 끝 ` basis=record|undecidable`(P8 PRESENT만) · JSON `items[].basis` · `counts.undecidable`.
   (Queen 결정 — 명세의 구멍 넷을 막음) ① 결과가 `판정 불가`인 실제 기록은 세지 않는다(`result_undecidable`) · 결과는 실제 결말이어야 하고 항목 줄에 ` outcome=PASS|PROBLEM|FAIL`로
   보인다 ② 게이트 커밋은 PASS · dirty=false · 그 Phase · 창 게이트 run만 정한다 ③ 기록의 커밋은 그 기록의 커밋 칸(JSON `commit` 키)에서만 읽는다
-  ④ 릴리스 노트의 SHA-256은 모두 그 패키지의 manifest 값과 같고 셋 다 있어야 한다.
+  ④ 릴리스 노트의 SHA-256은 모두 그 패키지의 manifest 값과 같고 셋 다 있어야 한다 ⑤ 릴리스 노트 · Phase 보고서의 게이트 run_id는 그것을 이름으로 적은 칸의 첫 run_id만
+  읽는다(회차 기록에 나온 run_id는 세지 않는다 — P7 보고서도) ⑥ manifest도 outcome을 보이고(내보내기 종료 · 로그 오류 · PCK 대조 · 모듈 FULL) `repack_same_hash` 값은 줄에 적기만 한다.
   판정 불가 기록은 "있음"일 뿐 **통과가 아니다**(ADR-0023) — COMPLETE도 마찬가지다.
 """
 import glob
@@ -204,6 +205,7 @@ EV_FORM_OPTIONS = re.compile(r"통과\s*/\s*문제")   # §7.1 양식의 결과 
 # 기록의 커밋 칸(첫 칸 이름이 정확히 이것) — `빌드` 줄은 §7.1 양식의 `커밋 <hash> · Core …` 꼴이라 `커밋` 뒤 첫 마디만
 EV_COMMIT_LABEL = r"(?:커밋|commit|commit_full)(?:\s*\([^)]*\))?|빌드\s*\(커밋\)"
 EV_RESULT_LABEL = r"결과|result"
+EV_GATE_RUN_LABEL = r"(?:Phase\s*\d+\s*)?게이트\s*(?:실행|run(?:[_ ]id)?)(?:\s*\([^)]*\))?|gate_run"   # "게이트 1회차" · "게이트 증거"는 그 칸이 아니다
 # 기록의 결말(P8). 0건은 먼저 지운다(`failures=0` · `실패 0건`), "통과로 세지 않음"은 결말이 아니라 단서. 나머지는 가장 나쁜 낱말이 이긴다
 EV_NO_OUTCOME = re.compile(r"(?:FAIL(?:ED|URES?)?|실패|판정\s*불가)\s*[:=]?\s*(?:0\s*(?:건|개|번)?(?![0-9./])|없음)|통과로\s*(?:세지|치지|보지)\s*않\S*", re.I)
 EV_OUTCOMES = (
@@ -223,7 +225,7 @@ EV_P8_FIELDS = {   # P8에서만 나오는 빠진 칸 이름(--out JSON `fields`
     "phase": "게이트 run의 phase가 다름", "commit_40": "게이트 run의 commit이 40자가 아님",
     "result_undecidable": "실제 기록의 결과가 `판정 불가` — 실제 기록으로 세지 않음(쓸 수 있는 항목이면 UNDECIDABLE_ 파일로)",
     "commit_match": "칸은 다 있으나 기록의 커밋 칸이 게이트 커밋과 다름",
-    "run_id_match": "칸은 다 있으나 적힌 run_id가 게이트 커밋을 정한 run_id와 다름",
+    "run_id_match": "칸은 다 있으나 게이트 run_id 칸의 run_id가 게이트 커밋을 정한 run_id와 다름",
     "item": "판정 불가 기록의 `항목`", "item_match": "판정 불가 기록의 `항목`이 파일 이름의 항목 id와 다름", "decision": "판정 불가 기록의 `결정 ID`(D- + 세 자리)",
     "version": "판(semver) = 판 폴더 이름", "known_issues": "`알려진 문제`가 든 제목 줄", "sha256": "세 패키지의 SHA-256(64자)이 다 있지 않음",
     "lines": "SHA256SUMS 꼴 — `<64자 16진>` + 빈칸 둘 + 이름, 정확히 3줄", "manifest_match": "이름 · 해시가 같은 폴더 release_manifest.json packages.*와 다름(릴리스 노트는 해시와 같은 줄에 어느 패키지인지 하나만 적는다)",
@@ -274,7 +276,7 @@ EVIDENCE_SPEC = {
              "kind": "gate", "root": "docs/phase-reports/evidence/P7"},
             {"id": "PHASE-REPORT", "what": "Phase 7 결과 보고서 docs/phase-reports/PHASE7_REPORT.md (게이트 run_id · 결과)",
              "kind": "text", "root": "docs/phase-reports", "recursive": False, "name_re": r"^PHASE7_REPORT\.md$",
-             "fields": ["gate_run", "result"]},
+             "fields": ["result"], "match": "run_id"},   # 게이트 run_id = 그 칸의 것(P8과 같은 규칙)
         ],
         "rows": [
             ("REQ-PROC-171", ["PT05", "SCN06-3RUN", "PERF-REPORT", "PERF-DATA"]),
@@ -294,7 +296,8 @@ EVIDENCE_SPEC = {
         "undecidable_root": EV_P8_DIR,
         "items": [
             {"id": "RELEASE-MANIFEST", "what": "포장 manifest docs/release/<core_version>/release_manifest.json (boko.release_manifest)", "kind": "manifest",
-             "root": "docs/release", "recursive": True, "name_re": r"^release_manifest\.json$", "path_re": EV_VERSION_DIR + r"release_manifest\.json$", "match": "commit"},
+             "root": "docs/release", "recursive": True, "name_re": r"^release_manifest\.json$", "path_re": EV_VERSION_DIR + r"release_manifest\.json$",
+             "outcome": True, "match": "commit"},
             {"id": "SHA256SUMS", "what": "체크섬 docs/release/<core_version>/BoKo-<core_version>-SHA256SUMS.txt (3줄 · 이름 · 해시 = 같은 폴더 manifest packages.*)",
              "kind": "sums", "root": "docs/release", "recursive": True, "name_re": r"-SHA256SUMS\.txt$",
              "path_re": EV_VERSION_DIR + r"BoKo-\1-SHA256SUMS\.txt$", "match": "manifest"},
@@ -322,7 +325,7 @@ EVIDENCE_SPEC = {
              "root": "docs/release", "recursive": False, "name_re": r"^INSTALL_en\.md$"},
             {"id": "PHASE-REPORT", "what": "Phase 8 결과 보고서 docs/phase-reports/PHASE8_REPORT.md (게이트 run_id · 결과)",
              "kind": "text", "root": "docs/phase-reports", "recursive": False, "name_re": r"^PHASE8_REPORT\.md$",
-             "fields": ["gate_run", "result"], "match": "run_id"},
+             "fields": ["result"], "match": "run_id"},
         ],
         "rows": [
             ("REQ-PROC-181", ["RELEASE-MANIFEST", "SHA256SUMS", "PCK-CHECK", "GATE-RUN"]),
@@ -479,7 +482,7 @@ def ev_record_values(lines, label_re):
                 continue
             value = " | ".join(cells[1:])
         else:
-            m = re.match(r"^(?:[-*]\s+)?[*`]*(?:%s)[*`]*\s*[:：]\s*(.*)$" % label_re, text, re.I)
+            m = re.match(r"^(?:>\s*)*(?:[-*]\s+)?[*`]*(?:%s)[*`]*\s*[:：]\s*(.*)$" % label_re, text, re.I)
             if not m:
                 continue
             value = m.group(1)
@@ -530,6 +533,12 @@ def ev_record_commits(path):
     return [w.lower() for v in values for w in EV_COMMIT_WORD.findall(v)]
 
 
+def ev_gate_runs(lines):
+    """문서가 말하는 게이트 run_id: 그것을 이름으로 적은 칸(게이트 실행 · 게이트 run_id · gate_run)마다 **첫** run_id — 같은 칸 뒤쪽이나 다른 줄의 회차 기록은 세지 않는다"""
+    found = [EV_RUN_ID.search(v) for v in ev_record_values(lines, EV_GATE_RUN_LABEL)]
+    return [m.group(0) for m in found if m]
+
+
 def ev_match(match, full, missing, gate):
     """대조가 있는 항목의 파일 하나 → 빠진 칸 목록(대조까지). 칸이 다 있을 때만 대조 결과(commit_match · run_id_match)를 더한다"""
     if gate is None:
@@ -537,8 +546,7 @@ def ev_match(match, full, missing, gate):
     if missing:
         return missing
     if match == "run_id":
-        found = {r for line in ev_lines(full) or [] if not line.lstrip().startswith("#") for r in EV_RUN_ID.findall(EV_PLACEHOLDER.sub("", line))}
-        return [] if gate["run_id"] in found else ["run_id_match"]
+        return [] if set(ev_gate_runs(ev_lines(full) or [])) == {gate["run_id"]} else ["run_id_match"]
     if match == "manifest":   # 체크섬 목록은 커밋 칸이 없다 — 이름 · 해시를 맞춘 같은 폴더 manifest의 커밋으로 본다(지난 판 폴더의 짝이 "있음"이 되지 않게)
         full = os.path.join(os.path.dirname(full), "release_manifest.json")
     commits = ev_record_commits(full)   # 짧은 꼴과 전체를 함께 적은 기록은 둘 다 맞아야 한다
@@ -624,7 +632,7 @@ def ev_notes_missing(full):
     label = r"(?<![가-힣])판(?![가-힣])|버전|\bversion\b|\bcore_version\b"
     checks = [("version", any(version.search(span) for line in body for span in ev_field_value_spans(line, label))),
               ("known_issues", any("알려진 문제" in h for h in ev_headings(lines))),
-              ("gate_run", any(EV_RUN_ID.search(line) for line in body))]
+              ("gate_run", bool(ev_gate_runs(lines)))]
     want, found, wrong = ev_manifest_hashes(full), set(), False
     for line in lines:   # 해시마다 어느 패키지 것인지 = 같은 줄에서 바로 앞(없으면 뒤 — `<해시>  <이름>` 꼴)에 나온 파일 이름 · OS 말 하나
         hashes, start = list(EV_SHA256.finditer(line)), 0
@@ -649,6 +657,27 @@ def ev_install_missing(full):
     heads = [{name for name in EV_OSES if name in h.lower()} for h in ev_headings(lines)]
     missing = [] if any(line.strip() and not line.lstrip().startswith("#") for line in lines) else ["contents"]
     return missing + ["heading_" + name for name in EV_OSES if {name} not in heads]
+
+
+def ev_manifest_outcome(full):
+    """manifest의 결말 — 모듈 FULL이 PASS 줄이고, 세 패키지 모두 내보내기 종료 0 · 로그 오류 0 · PCK 대조 통과면 PASS, 하나라도 아니면 FAIL.
+    `repack_same_hash`는 세지 않는다(.dmg는 다시 묶으면 해시가 다를 수 있다 — 값만 항목 줄에 적는다)"""
+    doc = load_dict(full)
+    packages = doc.get("packages") if isinstance(doc.get("packages"), dict) else {}
+    ok = bool(re.search(r"MODULE_VALIDATOR RESULT: PASS\b", str(doc.get("module_full"))))
+    for name in EV_OSES:
+        p = packages.get(name) if isinstance(packages.get(name), dict) else {}
+        check = p.get("pck_check").get("result") if isinstance(p.get("pck_check"), dict) else p.get("pck_check")
+        ok = ok and p.get("export_exit") == 0 and p.get("log_errors") == 0 and (check is True or (isinstance(check, str) and ev_outcome(check) == "PASS"))
+    return "PASS" if ok else "FAIL"
+
+
+def ev_manifest_repack(full):
+    """항목 줄에 적을 `repack_same_hash` 값 — `windows:true,linux:true,macos:false`(없으면 `?`)"""
+    packages = load_dict(full).get("packages")
+    packages = packages if isinstance(packages, dict) else {}
+    values = [packages[name].get("repack_same_hash") if isinstance(packages.get(name), dict) else None for name in EV_OSES]
+    return ",".join("%s:%s" % (name, str(v).lower() if isinstance(v, bool) else "?") for name, v in zip(EV_OSES, values))
 
 
 def ev_file_outcome(full):
@@ -693,6 +722,8 @@ def ev_check_item(repo, item, phase, gate=None, undecidable_root=None):
         full = os.path.join(repo, rel)
         if item["kind"] == "text":
             missing = (ev_form_missing if item.get("form") else ev_text_fields)(full, item["fields"])
+            if item.get("match") == "run_id" and not ev_gate_runs(ev_lines(full) or []):
+                missing.append("gate_run")
         elif item["kind"] == "json":
             doc = load_json(full, None)
             missing = [] if isinstance(doc, dict) and doc.get("format") == item["format"] else ["format"]
@@ -712,7 +743,9 @@ def ev_check_item(repo, item, phase, gate=None, undecidable_root=None):
             missing = ev_match(item["match"], full, missing, gate)
         per_file.append({"path": rel, "missing": missing})
         if item.get("outcome"):
-            per_file[-1]["outcome"] = ev_file_outcome(full)
+            per_file[-1]["outcome"] = (ev_manifest_outcome if item["kind"] == "manifest" else ev_file_outcome)(full)
+        if item["kind"] == "manifest":
+            per_file[-1]["repack_same_hash"] = ev_manifest_repack(full)
     # 게이트 증거 · 대조가 있는 항목은 하나라도 칸이 다 있으면 됨(앞선 실패 실행 증거 · 지난 커밋의 기록이 남아 있을 수 있다)
     any_ok = item["kind"] == "gate" or bool(item.get("match"))
     basis, outcome = None, None
@@ -757,10 +790,11 @@ def evidence_main(repo, phase, out_path):
         counts = {s: sum(1 for it in items if it["status"] == s) for s in EV_ORDER}
         result = "COMPLETE" if counts["PRESENT"] == len(items) else "INCOMPLETE"
         for it in items:
-            print("EVIDENCE_ITEM %s %s files=%d missing=%s path=%s (%s)%s%s" % (
+            repack = it["files"][0].get("repack_same_hash") if it["files"] else None
+            print("EVIDENCE_ITEM %s %s files=%d missing=%s path=%s (%s)%s%s%s" % (
                 it["id"], it["status"], len(it["files"]), ",".join(it["missing_fields"]) or "-",
                 it["files"][0]["path"] if it["files"] else "-", it["status_ko"], " basis=" + it["basis"] if it.get("basis") else "",
-                " outcome=" + it["outcome"] if it.get("outcome") else ""))
+                " outcome=" + it["outcome"] if it.get("outcome") else "", " repack_same_hash=" + repack if repack else ""))
         for r in rows:
             print("EVIDENCE_ROW %s %s items=%s (%s)" % (r["row"], r["status"], ",".join("%s:%s" % (x["id"], x["status"]) for x in r["items"]),
                                                        r["status_ko"]))

@@ -65,7 +65,8 @@
   "SMOKE-MACOS": "PASS",
   "AUTO-P8-01-MACOS": "PASS",
   "AUTO-P8-02-MACOS": "PASS",
-  "PCK-CHECK": "PASS"
+  "PCK-CHECK": "PASS",
+  "RELEASE-MANIFEST": "PASS"
  },
  "rows": {
   "REQ-PROC-181": "PRESENT",

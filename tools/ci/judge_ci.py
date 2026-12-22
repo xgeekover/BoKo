@@ -719,7 +719,7 @@ def selftest_evidence_live(case_dir, exp):
     """E 게이트 최소판 살아 있는 자기 검증(P7-T): 견본 repo/에 **지금의** check_required_tests.py --evidence를 돌려
     결과 줄 · 종료 코드 · JSON(result · items[].status · items[].missing_fields · rows[].status)을 expected.json과 대조한다.
     (P8-T) `base` = 다른 견본의 repo/를 먼저 깔고 `remove`(상대 경로)를 지운 뒤 이 견본의 repo/를 덮는다 — 이 견본 폴더에는 **다른 것만** 있다.
-    `basis`(항목 → record | undecidable) = JSON items[].basis · 항목 줄 끝 ` basis=…` · `undecidable` = counts.undecidable. `outcome`(항목 → PASS | PROBLEM | FAIL)도 같다. `basis`가 없는 견본(P7)은
+    `basis`(항목 → record | undecidable) = JSON items[].basis · 항목 줄 끝 ` basis=…` · `undecidable` = counts.undecidable. `outcome`(항목 → PASS | PROBLEM | FAIL)도 같다. `line_has`(항목 → 글) = 그 항목 줄에 있어야 할 글. `basis`가 없는 견본(P7)은
     출력에 basis · outcome이 전혀 없어야 한다(P7 출력 꼴 유지).
     → (good, got_result, not_present_ids, note)"""
     tmp = tempfile.mkdtemp(prefix="boko_evidence_selftest_")
@@ -768,6 +768,9 @@ def selftest_evidence_live(case_dir, exp):
                     problems.append("%s json %s / printed %s (want %s)" % (key, have, printed, exp.get(key)))
             if (doc.get("counts") or {}).get("undecidable") != exp.get("undecidable"):
                 problems.append("undecidable %s(want %s)" % ((doc.get("counts") or {}).get("undecidable"), exp.get("undecidable")))
+            for iid, text in sorted((exp.get("line_has") or {}).items()):
+                if not any(l.startswith("EVIDENCE_ITEM %s " % iid) and text in l for l in last):
+                    problems.append("%s line lacks %r" % (iid, text))
         elif "basis" in p.stdout or "outcome" in p.stdout or "undecidable" in doc.get("counts", {}) or any("basis" in it for it in items.values()):
             problems.append("basis in an output without basis")
         rows = {r.get("row"): r.get("status") for r in doc.get("rows", [])}

@@ -63,7 +63,8 @@
   "MAN-P8-02-WINDOWS": "PROBLEM",
   "MAN-P8-02-LINUX": "PROBLEM",
   "MAN-P8-03": "PASS",
-  "PCK-CHECK": "FAIL"
+  "PCK-CHECK": "FAIL",
+  "RELEASE-MANIFEST": "PASS"
  },
  "rows": {
   "REQ-PROC-181": "PRESENT",

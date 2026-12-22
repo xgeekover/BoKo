@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## ② 판정 불가 기록: "됨" 항목만 · 실제 기록이 먼저 · 틀린 기록은 세지 않음 · basis=undecidable로 따로 보임(통과가 아니다 — ADR-0023).
 ## ③ Phase 7은 이 저장소의 실제 기록으로 COMPLETE 그대로 · 출력에 basis 없음(D-163 ⑤ 커밋 대조를 넣은 뒤에도).
 ## ④ 시간 한도(TEST_PLAN §4.1 "P8 첫 CI 변경"): 게이트 run hvvs 실측 × 5 이상 · C6 = run_tests.sh 기본 = PR 안쪽 tests · PR 단계 ≥ 안쪽 한도 합.
-## ⑤ 명세의 구멍 넷(Queen 결정): 결과가 판정 불가인 실제 기록 · 게이트 커밋을 정하는 run · 기록 자신의 커밋 칸 · 릴리스 노트 해시. 규칙마다 견본이 있고,
+## ⑤ 명세의 구멍 여섯(Queen 결정): 결과가 판정 불가인 실제 기록 · 게이트 커밋을 정하는 run · 기록 자신의 커밋 칸 · 릴리스 노트 해시 · 게이트 run_id 칸 · manifest 결말. 규칙마다 견본이 있고,
 ##    **일부러 망가뜨린 검사기**(그 규칙만 뺀 사본)에 그 견본을 돌리면 자기 시험이 실패하는지도 매번 본다.
 ## 견본은 tests/fixtures/ci_selftest/. 근거 docs/phase-reports/PHASE8_NOTES_T.md.
 
@@ -33,7 +33,8 @@ func after_test() -> void:
 
 func test_evidence_p8_fixtures() -> void:
 	for case_id: String in ["ev_p8_complete", "ev_p8_partial", "ev_p8_undecidable", "ev_p8_other_commit", "ev_p8_undecidable_not_allowed", "ev_p8_no_gate",
-			"ev_p8_record_undecidable", "ev_p8_failed_record", "ev_p8_gate_failed", "ev_p8_commit_in_remark", "ev_p8_notes_wrong_hash", "ev_p7_scn06_old_commit"]:
+			"ev_p8_record_undecidable", "ev_p8_failed_record", "ev_p8_gate_failed", "ev_p8_commit_in_remark", "ev_p8_notes_wrong_hash", "ev_p8_run_id_in_history",
+			"ev_p8_manifest_failed", "ev_p7_scn06_old_commit"]:
 		var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/ci/judge_ci.py", "--selftest",
 			ProjectSettings.globalize_path(FIXTURES), "--only", case_id]), 120)
 		assert_str(String(res["output"])).override_failure_message("%s replay\n%s" % [case_id, res["output"]]) \
@@ -117,6 +118,11 @@ func test_evidence_p8_rejects_one_wrong_place() -> void:
 		["PCK check undecidable", EV + "PCK-CHECK_2026-12-23.json", "\"PASS\"", "\"판정 불가\"", "PCK-CHECK", ["result_undecidable"]],
 		["no commit row, gate commit in a remark", EV + "SMOKE_macos_2026-12-23.md", "| 빌드 | 커밋", "| 비고 | 게이트 커밋", "SMOKE-MACOS", ["build", "commit_match"]],
 		["report of another run", "docs/phase-reports/PHASE8_REPORT.md", RUN_ID, OLD_RUN_ID, "PHASE-REPORT", ["run_id_match"]],
+		["report names an earlier round first", "docs/phase-reports/PHASE8_REPORT.md", "실행**: `", "실행**: `" + OLD_RUN_ID + "` 다음 `", "PHASE-REPORT", ["run_id_match"]],
+		["another gate run, the right one in a remark", notes, "| 게이트 실행 | `" + RUN_ID + "` |", "| 게이트 실행 | `" + OLD_RUN_ID + "` |\n| 비고 | 다음 회차 `" + RUN_ID + "` |",
+				"RELEASE-NOTES", ["run_id_match"]],
+		["two fields disagree", notes, "| 판 | 0.3.4(", "| gate_run | `" + OLD_RUN_ID + "` |\n| 판 | 0.3.4(", "RELEASE-NOTES", ["run_id_match"]],
+		["run only in the text", notes, "| 게이트 실행 |", "| 시험 기록 |", "RELEASE-NOTES", ["gate_run"]],
 		["no Windows heading", ko, "## Windows", "Windows", "INSTALL-KO", ["heading_windows"]],
 		["heading only inside a code fence", ko, "## macOS", "```\n## macOS\n```", "INSTALL-KO", ["heading_macos"]],
 	]:
@@ -239,6 +245,25 @@ func test_record_outcome_is_visible() -> void:
 		_assert_incomplete(repo2, "MAN-P8-02-MACOS", [c2[2]], str(c2))
 
 
+## manifest의 결말: 내보내기 종료 · 로그 오류 · PCK 대조 · 모듈 FULL 가운데 하나라도 어긋나면 outcome=FAIL(있음 ≠ 통과). repack_same_hash는 값만 보인다
+func test_manifest_outcome_is_visible() -> void:
+	var manifest := REL + "release_manifest.json"
+	for c: Array in [
+		# [무엇, 바꿀 글, 바꾼 글, 결말, repack 값]
+		["as is", "\"macos\"", "\"macos\"", "PASS", "windows:true,linux:true,macos:true"],
+		["export failed", "\"export_exit\": 0", "\"export_exit\": 1", "FAIL", "windows:true,linux:true,macos:true"],
+		["errors in the log", "\"log_errors\": 0", "\"log_errors\": 3", "FAIL", "windows:true,linux:true,macos:true"],
+		["PCK check failed", "\"pck_check\": \"PASS", "\"pck_check\": \"FAIL", "FAIL", "windows:true,linux:true,macos:true"],
+		["PCK check without a verdict", "\"pck_check\": \"PASS ", "\"pck_check\": \"", "FAIL", "windows:true,linux:true,macos:true"],
+		["module check failed", "MODULE_VALIDATOR RESULT: PASS", "MODULE_VALIDATOR RESULT: FAIL", "FAIL", "windows:true,linux:true,macos:true"],
+		["repack differs", "\"repack_same_hash\": true", "\"repack_same_hash\": false", "PASS", "windows:false,linux:false,macos:false"],
+	]:
+		var repo := _repo()
+		_edit(repo, manifest, String(c[1]), String(c[2]))
+		assert_str(String(_evidence(repo)["output"])).override_failure_message("%s\n%s" % [c[0], _evidence(repo)["output"]]).contains(
+				"EVIDENCE_ITEM RELEASE-MANIFEST PRESENT files=1 missing=- path=%s (있음) basis=record outcome=%s repack_same_hash=%s\n" % [manifest, c[3], c[4]])
+
+
 ## 규칙 하나만 뺀 검사기 사본에 그 견본을 돌리면 자기 시험이 실패해야 한다 — 견본이 그 규칙을 실제로 지키는지(판별력)
 func test_broken_checkers_are_caught_by_fixtures() -> void:
 	var src := SubprocessRunner.repo_root() + "/tools/ci/"
@@ -252,10 +277,17 @@ func test_broken_checkers_are_caught_by_fixtures() -> void:
 		["3 commit from any line", "values = ev_record_values(lines, EV_COMMIT_LABEL)", "values = lines", "ev_p8_commit_in_remark"],
 		["3 one matching commit in the row is enough", "commits and all(gate", "commits and any(gate", "ev_p8_commit_in_remark"],
 		["4 notes hashes not compared", "                wrong = True", "                found.add(names[0] if names else \"\")", "ev_p8_notes_wrong_hash"],
+		["5 run_id from any line", "found = [EV_RUN_ID.search(v) for v in ev_record_values(lines, EV_GATE_RUN_LABEL)]", "found = [EV_RUN_ID.search(v) for v in lines if v[:1] != \"#\"]",
+				"ev_p8_run_id_in_history"],
+		["5 a later run_id in the field counts", "found = [EV_RUN_ID.search(v) for v in ev_record_values(lines, EV_GATE_RUN_LABEL)]",
+				"found = [m for v in ev_record_values(lines, EV_GATE_RUN_LABEL) for m in EV_RUN_ID.finditer(v)]", "ev_p8_complete"],
+		["5 one matching field is enough", "== {gate[\"run_id\"]} else", "& {gate[\"run_id\"]} else", "ev_p8_run_id_in_history"],
+		["6 manifest outcome ignored", "return \"PASS\" if ok else \"FAIL\"", "return \"PASS\"", "ev_p8_manifest_failed"],
+		["6 repack value not printed", "\" repack_same_hash=\" + repack if repack else \"\"", "\"\"", "ev_p8_manifest_failed"],
 		["commit not matched", "commits and all(gate[\"commit\"].startswith(c) for c in commits)", "commits", "ev_p7_scn06_old_commit"],
 		["undecidable allowed everywhere", "elif item.get(\"undecidable\") and undecidable_root:", "elif undecidable_root:", "ev_p8_undecidable_not_allowed"],
 		["undecidable shown as a record", "basis = \"undecidable\"", "basis = \"record\"", "ev_p8_undecidable"],
-		["run_id not matched", "return [] if gate[\"run_id\"] in found else [\"run_id_match\"]", "return []", "ev_p8_other_commit"],
+		["run_id not matched", "return [] if set(ev_gate_runs(ev_lines(full) or [])) == {gate[\"run_id\"]} else [\"run_id_match\"]", "return []", "ev_p8_other_commit"],
 	]:
 		assert_int(checker.count(String(c[1]))).override_failure_message("%s: %d x '%s'" % [c[0], checker.count(String(c[1])), c[1]]).is_equal(1)
 		for broken: bool in [false, true]:
@@ -280,6 +312,11 @@ func test_phase7_records_stay_complete() -> void:
 	var p7 := _evidence(repo, "7")["items"] as Dictionary
 	assert_array((p7["GATE-RUN"] as Dictionary)["missing_fields"] as Array).contains_exactly(["verdict_fail"])
 	assert_array((p7["SCN06-3RUN"] as Dictionary)["missing_fields"] as Array).contains_exactly(["gate_commit"])
+	# 게이트 run_id 칸 규칙도 — 보고서의 그 칸이 다른 run이면 PHASE7_REPORT도 불완전
+	repo = _repo("ev_p7_complete")
+	_edit(repo, "docs/phase-reports/PHASE7_REPORT.md", "20261221T010203Z-abc1234-qwer", "20261221T000000Z-abc1234-asdf")
+	p7 = _evidence(repo, "7")["items"] as Dictionary
+	assert_array((p7["PHASE-REPORT"] as Dictionary)["missing_fields"] as Array).contains_exactly(["run_id_match"])
 	# 게이트 전 커밋(100e797)의 기록은 있되 맞는 것으로 세지 않는다
 	for f: Variant in ((((r["items"] as Dictionary)["SCN06-3RUN"]) as Dictionary)["files"] as Array):
 		var d := f as Dictionary
