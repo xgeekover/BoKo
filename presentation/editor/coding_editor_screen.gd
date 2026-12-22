@@ -382,6 +382,7 @@ func _build() -> void:
 	overlay.camera_top_toggled.connect(_on_camera_top)
 	overlay.camera_rotate_requested.connect(_on_camera_rotate)
 	overlay.result_skip_requested.connect(skip_to_reward)
+	overlay.goals_missed.connect(top_bar.shake_goals)             # (P8-M — BUG-0132) 못 이룬 목표의 칩이 흔들린다
 	overlay.set_projector(_project_cell)
 	editor.run_requested.connect(_on_run_intent.bind(&"run"))
 	editor.step_requested.connect(_on_step)
