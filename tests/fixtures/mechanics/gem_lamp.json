@@ -1,0 +1,14 @@
+{
+  "note": "Test sample only (P8-K, REQ-ARCH-001 (2)): one new Core mechanic made only of rules the engine already has - an obstacle that takes one gem from the front, lights up, and switches the things linked to it. Never shipped: the tests folder is outside every export.",
+  "mechanic": {
+    "mechanic_id": "gem_lamp", "kind": "entity", "name_key": "core.mechanic.gem_lamp.name", "since_core": "0.3.5",
+    "states": ["off", "on"], "default_state": "off",
+    "params": [{ "name": "links", "type": "entity_list", "default": [] }],
+    "properties": { "passable": false, "sense_blocked": true, "sense_item": false },
+    "interaction": { "reach": "front", "rules": [
+      { "when_state": "off", "requires_inventory": { "gem": 1 }, "consume_inventory": { "gem": 1 }, "set_state": "on" }
+    ] },
+    "link": { "emits_links": true },
+    "allowed_tiles": ["ground"], "counts_for_goals": ["entity_state"], "visual_key": "core.visual.device"
+  }
+}
