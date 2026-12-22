@@ -13,6 +13,7 @@ const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const L = preload("res://tests/integration/ui/test_puzzle_layout.gd")
 const S01: StringName = &"adventure_island.s01"
 const S09: StringName = &"adventure_island.s09"
+const S10: StringName = &"adventure_island.s10"
 ## 말 속에 미션 NPC 이름이 나오는 스테이지 → 보코가 말한다(이 시험이 문장을 읽고 고른 것 — ko · en 같음)
 const BOKO_SAYS: Array[String] = ["adventure_island.s07", "adventure_island.s12", "space_adventure.s12"]
 const SCREENS: Dictionary = {"compact": Vector2(1280.0, 720.0), "regular": Vector2(1920.0, 1080.0)}
@@ -125,6 +126,23 @@ func test_a_click_skips_to_the_reward() -> void:
 	await _click_at(ov.success_bubble.get_global_rect().get_center())
 	assert_bool(ov.success_bubble.visible).is_false()
 	assert_str(String(_top())).is_equal("coding_editor")
+
+
+## 말풍선이 떠 있는 동안 숨긴 아래 칩 둘(보코 상태 · 박자)은 말풍선을 닫으면 돌아온다
+func test_the_chips_come_back_when_the_line_is_closed() -> void:
+	await _run_to(S10, ExecutionController.State.SUCCEEDED)
+	var ov: BoardOverlay = _overlay()
+	var info := StepInfo.new()
+	info.actor = {"inventory": {"gem": 2}}
+	ov.show_step_info(info)                                                                # 보석을 든 보코(s10에는 주울 것이 없어 만든 값)
+	await _p.sh.frames(2)
+	assert_bool(ov.success_bubble.visible).is_true()
+	assert_bool(ov.actor_chip.visible or ov.rhythm_chip.visible).override_failure_message("the line and the chips must not share the bottom edge").is_false()
+	await _click_at(ov.success_bubble.get_global_rect().get_center())
+	assert_bool(ov.success_bubble.visible).is_false()
+	assert_bool(ov.actor_chip.visible).override_failure_message("Boko's chip did not come back").is_true()
+	assert_bool(ov.rhythm_chip.visible).override_failure_message("the beat chip did not come back").is_true()
+	assert_array(Array(ov.layout_problems())).is_empty()
 
 
 # ------------------------------------------------------------------ ③ · ④ · ⑤

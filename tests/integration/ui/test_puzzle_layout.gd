@@ -381,7 +381,7 @@ static func is_xx_compact_bar_line(line: String, lang: String, mode: String) -> 
 	return lang == "xx" and mode == "compact" and (line.contains(": ControlBar/") or line.contains(": ControlBar:"))
 
 
-## (P8-J) xx · Compact에서 프로그램 영역 머리줄 · 넘김 띠가 영역보다 넓어 끝 단추가 잘리는 줄인가(W4 변수 띠가 있는 셋 — 이 판정이 생기며 처음 보인 것). D-059 ①과 같은
+## (P8-J) xx · Compact에서 프로그램 영역 머리줄 · 넘김 띠가 영역보다 넓어 끝 단추가 잘리는 줄인가(W4 변수 띠가 있는 s05 ~ s08 — 이 판정이 생기며 처음 보인 것). D-059 ①과 같은
 ## 까닭(의사 로케일 길이 · 좁은 화면)이라 보고 줄로 센다. 좁게: xx · Compact · 그 두 줄의 **크기** 줄만 — ko · en은 실패
 static func is_xx_compact_header_line(line: String, lang: String, mode: String) -> bool:
 	return lang == "xx" and mode == "compact" and line.contains(" hit area ") \

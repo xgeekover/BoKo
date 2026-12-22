@@ -217,13 +217,13 @@ func get_reward() -> Dictionary:
 	return _reward.duplicate()
 
 
-## (P8-J) 그 스테이지가 있는 섬의 이름 키(허브 · 월드맵과 같은 모듈 display_name). 모르면 ""
+## (P8-J) 그 스테이지가 있는 섬의 이름 키(탐험 HUD와 같은 월드 카드의 이름). 모르면 ""
 static func world_name_key(services: AppServices, stage: StageDefinition) -> String:
-	if stage == null or services == null or services.worlds == null:
+	if stage == null or services == null or services.worlds == null or services.world_manager == null:
 		return ""
 	var id: StringName = services.worlds.get_stage_world_id(stage.stage_id)
-	var world: RegisteredWorld = services.worlds.get_world(id) if id != &"" and services.worlds.has_world(id) else null
-	return world.manifest.display_name if world != null and world.manifest != null else ""
+	var card: WorldCard = services.world_manager.get_world_card(id) if id != &"" else null
+	return card.display_name_key if card != null else ""
 
 
 ## 미션 패널 보상 줄(MissionPanel._reward_row)과 같은 값·같은 규칙

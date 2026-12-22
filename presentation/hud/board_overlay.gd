@@ -1094,6 +1094,9 @@ func _on_banner_input(event: InputEvent) -> void:
 ## 성공 연출을 누름: 닫고 화면에 알린다(보상이 기다리면 바로 연다 — 보상이 이미 끝났으면 닫히기만)
 func _skip_success() -> void:
 	_hide_banners()
+	if bool(actor_chip.get_meta(&"hidden_by_panel", false)):
+		actor_chip.visible = true                             # 말풍선이 잠깐 숨겼던 아래 칩을 되돌린다(박자 칩은 _layout이)
+	_layout()
 	result_skip_requested.emit()
 
 
